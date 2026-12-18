@@ -1,0 +1,4 @@
+.godot/
+addons/ziva_agent/
+*.tgz
+*.import.tmp
