@@ -47,7 +47,7 @@ const CACHE_VERSION := 6
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 

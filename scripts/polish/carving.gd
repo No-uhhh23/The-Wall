@@ -192,7 +192,7 @@ static func stone(parent: Node, at: Vector3, yaw: float, text: String) -> Node3D
 
 ## Names a spot for the map and for whoever needs to find it again.
 static func place(node: Node3D, title: String, anchor: Vector3, facing := Vector3.ZERO) -> void:
-	node.add_to_group(GROUP)
+	node.add_to_group(GROUP, true)   # persistent, so the town build cache keeps it
 	node.set_meta("place", title)
 	node.set_meta("anchor", anchor)
 	node.set_meta("facing", facing)
