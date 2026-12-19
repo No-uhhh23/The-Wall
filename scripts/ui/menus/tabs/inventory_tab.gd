@@ -1,0 +1,582 @@
+extends MenuTab
+## Inventory: what you wear (paper doll around a live 3D preview of your
+## character), what you carry (the satchel grid) and a card describing the
+## selected item, compared with what you have on.
+
+const FILTERS := [
+	["all", "All"], ["weapon", "Weapons"], ["armor", "Armour"], ["relic", "Relics"],
+	["loot", "Loot"], ["consumable", "Supplies"],
+]
+const LEFT_SLOTS := ["head", "chest", "hands", "legs", "feet"]
+const RIGHT_SLOTS := ["main_hand", "off_hand", "back", "ring", "amulet"]
+const SHOWN_STATS := [["damage", "Damage"], ["magic", "Spellpower"], ["armor", "Armour"], ["block", "Block"],
+		["health", "Health"], ["stamina", "Stamina"]]
+
+var _filter := "all"
+var _selected_role := ""
+var _selected_key: Variant = null
+
+var _equip_slots: Dictionary = {}
+var _grid: GridContainer
+var _chips: Dictionary = {}
+var _weight_bar: ProgressBar
+var _weight_label: Label
+var _count_label: Label
+var _stats_box: GridContainer
+var _detail: VBoxContainer
+var _preview_pivot: Node3D
+var _preview_look: Node3D
+var _spin := 0.35
+var _dragging := false
+
+
+func _ready() -> void:
+	var row := UiTheme.hbox(22)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(row)
+	row.add_child(_build_doll())
+	row.add_child(_build_bag())
+	row.add_child(_build_detail())
+
+
+func hints() -> Array:
+	return [["Dbl-click", "Equip / use"], ["Drag", "Move"], ["Tab", "Close bag"]]
+
+
+func _process(delta: float) -> void:
+	if _preview_pivot and is_visible_in_tree() and not _dragging:
+		_preview_pivot.rotation.y += _spin * delta
+
+
+# --- Left: paper doll -------------------------------------------------------
+
+func _build_doll() -> Control:
+	var col := UiTheme.vbox(10)
+	col.custom_minimum_size.x = 300
+	col.add_child(section("Equipped"))
+
+	var doll := Control.new()
+	doll.custom_minimum_size = Vector2(300, 316)
+	col.add_child(doll)
+
+	# Pedestal glow behind the figure.
+	var halo := Halo.new()
+	halo.position = Vector2(60, 0)
+	halo.size = Vector2(180, 316)
+	doll.add_child(halo)
+
+	var vpc := SubViewportContainer.new()
+	vpc.stretch = true
+	vpc.position = Vector2(62, 0)
+	vpc.size = Vector2(176, 316)
+	vpc.mouse_filter = Control.MOUSE_FILTER_STOP
+	vpc.mouse_default_cursor_shape = Control.CURSOR_DRAG
+	vpc.gui_input.connect(_on_preview_input)
+	doll.add_child(vpc)
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	vp.transparent_bg = true
+	vp.msaa_3d = Viewport.MSAA_4X
+	vp.size = Vector2i(352, 632)
+	vpc.add_child(vp)
+	_build_preview(vp)
+
+	for i in LEFT_SLOTS.size():
+		_add_equip_slot(doll, LEFT_SLOTS[i], Vector2(0, 4 + i * 62))
+	for i in RIGHT_SLOTS.size():
+		_add_equip_slot(doll, RIGHT_SLOTS[i], Vector2(246, 4 + i * 62))
+
+	col.add_child(UiTheme.spacer(2))
+	col.add_child(section("Attributes"))
+	_stats_box = GridContainer.new()
+	_stats_box.columns = 4
+	_stats_box.add_theme_constant_override("h_separation", 12)
+	_stats_box.add_theme_constant_override("v_separation", 2)
+	col.add_child(_stats_box)
+	return col
+
+
+func _add_equip_slot(parent: Control, slot: String, pos: Vector2) -> void:
+	var s := ItemSlot.new()
+	s.role = "equip"
+	s.key = slot
+	s.slot_name = slot
+	s.position = pos
+	s.size = Vector2(54, 54)
+	s.selected.connect(_on_slot_selected)
+	s.activated.connect(_on_slot_activated)
+	s.dropped_on.connect(_on_dropped)
+	parent.add_child(s)
+	_equip_slots[slot] = s
+
+
+func _build_preview(vp: SubViewport) -> void:
+	var env := WorldEnvironment.new()
+	var e := Environment.new()
+	e.background_mode = Environment.BG_CLEAR_COLOR
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	e.ambient_light_color = Color(0.55, 0.55, 0.7)
+	e.ambient_light_energy = 0.6
+	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	e.glow_enabled = true
+	e.glow_intensity = 0.5
+	env.environment = e
+	vp.add_child(env)
+	var key := DirectionalLight3D.new()
+	key.rotation_degrees = Vector3(-30, 150, 0)
+	key.light_color = Color(1.0, 0.92, 0.78)
+	key.light_energy = 1.2
+	vp.add_child(key)
+	var rim := OmniLight3D.new()
+	rim.position = Vector3(0.8, 2.0, 1.4)
+	rim.omni_range = 5.0
+	rim.light_color = UiTheme.C.gold_bright
+	rim.light_energy = 2.0
+	vp.add_child(rim)
+	_preview_pivot = Node3D.new()
+	_preview_pivot.rotation.y = 0.35
+	vp.add_child(_preview_pivot)
+	if _has_class(&"CharacterLook"):
+		_preview_look = CharacterLook.new()
+		_preview_pivot.add_child(_preview_look)
+	var cam := Camera3D.new()
+	cam.fov = 30
+	vp.add_child(cam)
+	cam.look_at_from_position(Vector3(0, 1.05, -4.6), Vector3(0, 0.9, 0))
+	cam.current = true
+
+
+static func _has_class(n: StringName) -> bool:
+	for c in ProjectSettings.get_global_class_list():
+		if c["class"] == n:
+			return true
+	return false
+
+
+func _on_preview_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+	elif event is InputEventMouseMotion and _dragging:
+		_preview_pivot.rotation.y += event.relative.x * 0.012
+
+
+# --- Middle: the satchel ----------------------------------------------------
+
+func _build_bag() -> Control:
+	var col := UiTheme.vbox(10)
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_child(section("Satchel"))
+
+	var chips := UiTheme.hbox(6)
+	var group := ButtonGroup.new()
+	for f in FILTERS:
+		var b := UiTheme.button(f[1].to_upper(), "ChipButton")
+		b.toggle_mode = true
+		b.button_group = group
+		b.button_pressed = f[0] == _filter
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func(): _filter = f[0]; refresh())
+		chips.add_child(b)
+		_chips[f[0]] = b
+	col.add_child(chips)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	col.add_child(scroll)
+	var center := CenterContainer.new()
+	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	center.use_top_left = false
+	scroll.add_child(center)
+	_grid = GridContainer.new()
+	_grid.columns = 7
+	_grid.add_theme_constant_override("h_separation", 6)
+	_grid.add_theme_constant_override("v_separation", 6)
+	center.add_child(_grid)
+
+	var foot := UiTheme.hbox(10)
+	var wl := UiTheme.label("CARRY", "Subheading")
+	wl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	foot.add_child(wl)
+	_weight_bar = ProgressBar.new()
+	_weight_bar.show_percentage = false
+	_weight_bar.custom_minimum_size = Vector2(120, 4)
+	_weight_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_weight_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_weight_bar)
+	_weight_label = UiTheme.label("", "Caption")
+	foot.add_child(_weight_label)
+	foot.add_child(UiTheme.spacer(0, 8))
+	_count_label = UiTheme.label("", "Caption")
+	foot.add_child(_count_label)
+	var sort := UiTheme.button("SORT", "ChipButton")
+	sort.focus_mode = Control.FOCUS_NONE
+	sort.pressed.connect(_sort_bag)
+	foot.add_child(sort)
+	col.add_child(foot)
+	return col
+
+
+func _sort_bag() -> void:
+	var kinds := ["weapon", "armor", "relic", "map", "consumable", "loot"]
+	var rar := ["legendary", "epic", "rare", "uncommon", "common"]
+	PlayerData.bag.sort_custom(func(a, b):
+		var ia := PlayerData.item(a.id)
+		var ib := PlayerData.item(b.id)
+		var ka := kinds.find(ia.kind)
+		var kb := kinds.find(ib.kind)
+		if ka != kb:
+			return ka < kb
+		var ra := rar.find(ia.rarity)
+		var rb := rar.find(ib.rarity)
+		if ra != rb:
+			return ra < rb
+		return String(ia.name) < String(ib.name))
+	_selected_role = ""
+	PlayerData.notifier.changed.emit("items")
+
+
+# --- Right: the item card ---------------------------------------------------
+
+func _build_detail() -> Control:
+	var card := UiTheme.panel("Card")
+	card.custom_minimum_size.x = 290
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	card.add_child(scroll)
+	_detail = UiTheme.vbox(8)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_detail)
+	return card
+
+
+func _show_detail(it: Dictionary, equipped: bool) -> void:
+	for c in _detail.get_children():
+		c.queue_free()
+	if it.is_empty():
+		var hint := UiTheme.label("Select an item to see it up close.", "Italic", true)
+		_detail.add_child(UiTheme.spacer(90))
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_detail.add_child(hint)
+		var hint2 := UiTheme.label("Drag gear onto your figure to wear it.", "Muted", true)
+		hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_detail.add_child(hint2)
+		return
+	var rc := UiTheme.rarity_color(it.rarity)
+
+	var head := UiTheme.hbox(12)
+	var icon_bg := PanelContainer.new()
+	icon_bg.theme_type_variation = "Inset"
+	icon_bg.custom_minimum_size = Vector2(64, 64)
+	var glyph := ItemGlyph.new()
+	glyph.item = it
+	glyph.custom_minimum_size = Vector2(46, 46)
+	icon_bg.add_child(glyph)
+	head.add_child(icon_bg)
+	var names := UiTheme.vbox(0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var title := UiTheme.label(it.name, "Heading", true)
+	title.add_theme_color_override("font_color", rc.lerp(UiTheme.C.ivory, 0.25))
+	names.add_child(title)
+	var kind_line: String = it.rarity.capitalize()
+	var wt: String = it.weapon_type
+	kind_line += "  " + (wt.capitalize() if wt != "" else PlayerData.KIND_NAMES.get(it.kind, "Item"))
+	names.add_child(UiTheme.label(kind_line, "Caption"))
+	head.add_child(names)
+	_detail.add_child(head)
+
+	var slot_line: String = PlayerData.SLOT_NAMES.get(it.slot, "")
+	if slot_line != "":
+		var sl := UiTheme.label(("Worn  ·  " if equipped else "Fits  ·  ") + slot_line, "Subheading")
+		sl.add_theme_color_override("font_color", UiTheme.C.dim)
+		_detail.add_child(sl)
+	_detail.add_child(UiTheme.divider())
+
+	# Stats, with the difference to what is worn in the same slot.
+	var other: Dictionary = {}
+	if not equipped and it.slot != "" and PlayerData.equipment.has(it.slot):
+		other = PlayerData.item(PlayerData.equipment[it.slot])
+	var stats: Dictionary = it.stats
+	var keys: Array = stats.keys()
+	for k in other.get("stats", {}).keys():
+		if not k in keys:
+			keys.append(k)
+	if not keys.is_empty():
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 2)
+		for k in keys:
+			var v: float = float(stats.get(k, 0))
+			var nm := UiTheme.label(PlayerData.STAT_NAMES.get(k, String(k).capitalize()), "Caption")
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(nm)
+			grid.add_child(UiTheme.label(_fmt(k, v), "StatValue"))
+			var diff := UiTheme.label("", "Caption")
+			if not other.is_empty():
+				var d := v - float(other.stats.get(k, 0))
+				if absf(d) > 0.001:
+					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
+					diff.add_theme_color_override("font_color", UiTheme.C.good if d > 0 else UiTheme.C.bad)
+			grid.add_child(diff)
+		_detail.add_child(grid)
+		if not other.is_empty():
+			var cmp := UiTheme.label("Compared with your %s" % other.name, "Muted", true)
+			cmp.add_theme_font_size_override("font_size", 13)
+			_detail.add_child(cmp)
+
+	if it.description != "":
+		var d := UiTheme.label(it.description, "Italic", true)
+		_detail.add_child(d)
+	var wanted: String = preload("res://scripts/items/weapon_upgrade.gd").wanted_for(it.id) if it.kind in ["loot", "relic"] else ""
+	if wanted != "":
+		_detail.add_child(UiTheme.label("Holt at the Emberforge needs this to upgrade: %s." % wanted, "Caption", true))
+
+	var meta := UiTheme.hbox(14)
+	meta.add_child(UiTheme.gold_amount(it.value, 15))
+	var w := UiTheme.label("%.1f wt" % it.weight, "Caption")
+	meta.add_child(w)
+	_detail.add_child(UiTheme.spacer(2, 1))
+	_detail.add_child(meta)
+
+	var actions := UiTheme.hbox(8)
+	if equipped:
+		var b := UiTheme.button("UNEQUIP", "GhostButton")
+		b.pressed.connect(func(): PlayerData.unequip(_selected_key); _selected_role = "")
+		actions.add_child(b)
+	elif it.slot != "":
+		var b := UiTheme.button("EQUIP", "PrimaryButton")
+		b.pressed.connect(func(): _equip_selected())
+		actions.add_child(b)
+	elif it.kind == "consumable":
+		var b := UiTheme.button("USE", "PrimaryButton")
+		b.pressed.connect(func(): _use_selected())
+		actions.add_child(b)
+	if not equipped:
+		# Two presses: the first asks, the second leaves it on the ground in a
+		# pack you (or anyone) can pick back up.
+		var drop := UiTheme.button("DROP", "GhostButton")
+		drop.pressed.connect(func():
+			if not drop.has_meta("armed"):
+				drop.set_meta("armed", true)
+				drop.text = "DROP IT?  PRESS AGAIN"
+				drop.add_theme_color_override("font_color", UiTheme.C.bad)
+				get_tree().create_timer(2.5).timeout.connect(func():
+					if is_instance_valid(drop):
+						drop.remove_meta("armed")
+						drop.text = "DROP"
+						drop.remove_theme_color_override("font_color"))
+				return
+			_drop_selected())
+		actions.add_child(drop)
+	if not equipped and it.value > 0:
+		var worth := UiTheme.label("Merchants pay about %d" % maxi(int(it.value * 0.4), 1) if it.kind in ["weapon", "armor"] else "Worth %d at the Loot Exchange" % it.value if it.kind in ["loot", "map"] else "", "Muted")
+		worth.add_theme_font_size_override("font_size", 13)
+		if worth.text != "":
+			_detail.add_child(worth)
+	_detail.add_child(UiTheme.spacer(4, 1))
+	_detail.add_child(actions)
+
+
+static func _fmt(stat: String, v: float) -> String:
+	if stat == "speed" or absf(v - roundf(v)) > 0.001:
+		return ("%.2f" % v).trim_suffix("0") if absf(v) < 10.0 else "%.1f" % v
+	if stat in ["crit", "block"]:
+		return "%d%%" % roundi(v)
+	return str(roundi(v))
+
+
+# --- Refresh and actions ----------------------------------------------------
+
+func refresh() -> void:
+	if _grid == null:
+		return
+	for slot in _equip_slots:
+		var s: ItemSlot = _equip_slots[slot]
+		var id = PlayerData.equipment.get(slot, null)
+		s.set_item(PlayerData.item(id) if id != null else {})
+		s.is_selected = _selected_role == "equip" and _selected_key == slot
+
+	# Slots are reused, not rebuilt: no blank frame, no lost scroll, and a
+	# refresh costs a few redraws instead of dozens of new nodes.
+	var wanted: Array = []   # [bag index, item, count] or [-1, {}, 0]
+	for i in PlayerData.bag.size():
+		var e: Dictionary = PlayerData.bag[i]
+		var it := PlayerData.item(e.id)
+		if _filter != "all" and it.kind != _filter:
+			continue
+		wanted.append([i, it, e.count])
+	if _filter == "all":
+		for i in maxi(PlayerData.bag_capacity - wanted.size(), 0):
+			wanted.append([-1, {}, 0])
+	while _grid.get_child_count() < wanted.size():
+		var s := ItemSlot.new()
+		s.role = "bag"
+		s.selected.connect(_on_slot_selected)
+		s.activated.connect(_on_slot_activated)
+		s.dropped_on.connect(_on_dropped)
+		_grid.add_child(s)
+	while _grid.get_child_count() > wanted.size():
+		var extra := _grid.get_child(_grid.get_child_count() - 1)
+		_grid.remove_child(extra)
+		extra.queue_free()
+	for n in wanted.size():
+		var s: ItemSlot = _grid.get_child(n)
+		var w: Array = wanted[n]
+		s.key = w[0]
+		s.set_item(w[1], maxi(w[2], 1))
+		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() else Control.CURSOR_POINTING_HAND
+		s.is_selected = _selected_role == "bag" and _selected_key == w[0] and w[0] >= 0
+
+	var w := PlayerData.carried_weight()
+	_weight_bar.max_value = PlayerData.carry_limit
+	_weight_bar.value = w
+	_weight_bar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.bad if w > PlayerData.carry_limit else UiTheme.C.gold, Color(0, 0, 0, 0), 0, 2, Vector4.ZERO))
+	_weight_label.text = "%.1f / %d" % [w, int(PlayerData.carry_limit)]
+	_count_label.text = "%d / %d slots" % [PlayerData.bag.size(), PlayerData.bag_capacity]
+
+	if _stats_box.get_child_count() == 0:
+		for st in SHOWN_STATS:
+			var nm := UiTheme.label(st[1], "Caption")
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_stats_box.add_child(nm)
+			_stats_box.add_child(UiTheme.label("", "StatValue"))
+	for i in SHOWN_STATS.size():
+		var v := str(roundi(PlayerData.total_stat(SHOWN_STATS[i][0])))
+		var lab: Label = _stats_box.get_child(i * 2 + 1)
+		if lab.text != v and lab.text != "":
+			_pulse(lab)   # a number that just changed glows for a moment
+		lab.text = v
+
+	_show_detail(_selected_item(), _selected_role == "equip")
+	if _preview_look:
+		GameMenu.sync_equipment(_preview_pivot)
+
+
+func _pulse(c: CanvasItem) -> void:
+	c.modulate = Color(1.6, 1.4, 0.8)
+	c.create_tween().tween_property(c, "modulate", Color.WHITE, 0.5).set_trans(Tween.TRANS_SINE)
+
+
+func _selected_item() -> Dictionary:
+	if _selected_role == "equip" and PlayerData.equipment.has(_selected_key):
+		return PlayerData.item(PlayerData.equipment[_selected_key])
+	if _selected_role == "bag" and _selected_key is int and _selected_key >= 0 and _selected_key < PlayerData.bag.size():
+		return PlayerData.item(PlayerData.bag[_selected_key].id)
+	return {}
+
+
+func _on_slot_selected(s: ItemSlot) -> void:
+	if s.item.is_empty():
+		return
+	if _selected_role == s.role and _selected_key == s.key:
+		return
+	_selected_role = s.role
+	_selected_key = s.key
+	for c in _grid.get_children():
+		c.is_selected = s.role == "bag" and c.key == s.key
+	for k in _equip_slots:
+		_equip_slots[k].is_selected = s.role == "equip" and k == s.key
+	_show_detail(s.item, s.role == "equip")
+
+
+func _on_slot_activated(s: ItemSlot) -> void:
+	if s.item.is_empty():
+		return
+	_selected_role = s.role
+	_selected_key = s.key
+	if s.role == "equip":
+		PlayerData.unequip(s.key)
+		_selected_role = ""
+	elif s.item.slot != "":
+		_equip_selected()
+	elif s.item.kind == "consumable":
+		_use_selected()
+
+
+func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
+	if target.role == "equip" and data.from_role == "bag":
+		_selected_role = "bag"
+		_selected_key = data.from_key
+		_equip_selected()
+	elif target.role == "bag" and data.from_role == "equip":
+		PlayerData.unequip(data.from_key)
+		_selected_role = ""
+
+
+func _equip_selected() -> void:
+	var slot: String = _selected_item().get("slot", "")
+	if PlayerData.equip(_selected_key):
+		_selected_role = "equip"
+		_selected_key = slot
+
+
+func _use_selected() -> void:
+	var it := _selected_item()
+	if it.is_empty() or _selected_role != "bag":
+		return
+	var healed := PlayerData.use_item(_selected_key, _player_body())
+	if healed > 0.0:
+		_flash("+%d health" % roundi(healed))
+	elif healed == 0.0:
+		_flash("Eaten. You were already whole.")
+	if _selected_key >= PlayerData.bag.size() or PlayerData.bag[_selected_key].id != it.id:
+		_selected_role = ""
+
+
+## Leaves the selected bag item on the ground as a pack (the combat thread's
+## LootBag) at the player's feet, so a misclick can be undone by picking it up.
+func _drop_selected() -> void:
+	var it := _selected_item()
+	if it.is_empty() or _selected_role != "bag":
+		return
+	var count: int = PlayerData.bag[_selected_key].count
+	var body := _player_body() as Node3D
+	PlayerData.bag.remove_at(_selected_key)
+	PlayerData.notifier.changed.emit("items")
+	_selected_role = ""
+	if body and body.get_parent():
+		var pack := LootBag.new()
+		pack.items = [{"id": String(it.id), "name": it.name, "count": count, "value": it.value}]
+		pack.owner_name = PlayerData.player_name
+		body.get_parent().add_child(pack)
+		pack.global_position = body.global_position + body.global_basis.z * -0.9
+		_flash("Dropped %s. It's in a pack at your feet." % it.name)
+
+
+func _player_body() -> Node:
+	var scene := get_tree().current_scene
+	var ctl := scene.find_child("PlayerController", true, false) if scene else null
+	return ctl.get_parent() if ctl else null
+
+
+func _flash(text: String) -> void:
+	var l := UiTheme.label(text, "Subheading")
+	l.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+	l.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.position.y -= 30
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(l)
+	var tw := l.create_tween()
+	tw.tween_property(l, "position:y", l.position.y - 24, 1.6).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(l, "modulate:a", 0.0, 1.6).set_delay(0.6)
+	tw.tween_callback(l.queue_free)
+
+
+## Warm pool of light behind the figure on the paper doll.
+class Halo extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(size.x * 0.5, size.y * 0.5)
+		for i in 18:
+			var t := 1.0 - float(i) / 18.0
+			draw_circle(c, size.x * 0.5 * t + 4, Color(UiTheme.C.gold, 0.012))
+		# Floor ellipse.
+		var base := Vector2(size.x * 0.5, size.y - 18)
+		draw_set_transform(base, 0, Vector2(1.0, 0.22))
+		draw_arc(Vector2.ZERO, 64, 0, TAU, 48, Color(UiTheme.C.gold, 0.45), 1.5, true)
+		draw_arc(Vector2.ZERO, 80, 0, TAU, 48, Color(UiTheme.C.gold, 0.15), 1.0, true)
+		draw_set_transform(Vector2.ZERO)

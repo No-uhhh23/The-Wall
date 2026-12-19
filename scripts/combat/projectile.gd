@@ -1,0 +1,236 @@
+class_name Projectile
+extends Node3D
+## Crossbow bolts, arrows and spells. Moves itself, ray-casts each physics
+## step from where it was to where it is, and hurts the first damageable
+## thing it touches through Combat.deal_damage.
+
+var shooter: Node
+var velocity := Vector3.ZERO
+var damage := 10.0
+var info: Dictionary = {}
+var kind := "bolt"          # bolt, arrow, orb, lance
+var gravity := 0.0
+var homing_target: Node3D
+var homing := 0.0
+var life := 4.0
+var color := Color.WHITE
+var _exclude: Array[RID] = []
+var _done := false
+
+
+## Spawns one in the shooter's scene and returns it.
+static func fire(from_body: Node3D, origin: Vector3, dir: Vector3, speed: float, dmg: float,
+		hit_info: Dictionary, kind_: String = "bolt", color_: Color = Color.WHITE, target: Node3D = null) -> Projectile:
+	var p := Projectile.new()
+	p.shooter = from_body
+	p.kind = kind_
+	p.damage = dmg
+	p.info = hit_info
+	p.color = color_
+	p.velocity = dir.normalized() * speed
+	match kind_:
+		"bolt":
+			p.gravity = 2.0
+		"arrow":
+			p.gravity = 6.0
+		"orb":
+			p.homing_target = target
+			p.homing = 2.2
+			p.life = 3.0
+		"lance":
+			p.life = 1.5
+	if from_body is CollisionObject3D:
+		p._exclude.append((from_body as CollisionObject3D).get_rid())
+	var parent := from_body.get_parent() if from_body.get_parent() else from_body
+	parent.add_child(p)
+	p.global_position = origin
+	p._build_visual()
+	p._orient()
+	return p
+
+
+func _build_visual() -> void:
+	var mi := MeshInstance3D.new()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	match kind:
+		"bolt", "arrow":
+			var shaft := CylinderMesh.new()
+			shaft.top_radius = 0.018
+			shaft.bottom_radius = 0.018
+			shaft.height = 0.55 if kind == "bolt" else 0.8
+			mi.mesh = shaft
+			mi.rotation.x = -PI * 0.5   # cylinder Y -> -Z (forward)
+			mi.material_override = ArtStyle.toon(ArtStyle.PALETTE.wood_dark)
+			var head := MeshInstance3D.new()
+			var cone := CylinderMesh.new()
+			cone.top_radius = 0.0
+			cone.bottom_radius = 0.035
+			cone.height = 0.09
+			head.mesh = cone
+			head.position = Vector3(0, shaft.height * 0.5, 0)
+			head.material_override = ArtStyle.toon(ArtStyle.PALETTE.iron)
+			mi.add_child(head)
+			var fletch := MeshInstance3D.new()
+			var fl := BoxMesh.new()
+			fl.size = Vector3(0.07, 0.12, 0.004)
+			fletch.mesh = fl
+			fletch.position = Vector3(0, -shaft.height * 0.4, 0)
+			fletch.material_override = ArtStyle.toon(ArtStyle.PALETTE.crimson if kind == "bolt" else ArtStyle.PALETTE.ivory)
+			mi.add_child(fletch)
+			add_child(mi)
+			# A faint gold streak so the shot reads at speed.
+			var streak := MeshInstance3D.new()
+			streak.name = "Streak"
+			var sm := BoxMesh.new()
+			sm.size = Vector3(0.012, 0.012, 1.4)
+			streak.mesh = sm
+			streak.position = Vector3(0, 0, 0.8)
+			streak.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 2.0)
+			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(streak)
+		"orb", "lance":
+			var s := SphereMesh.new()
+			s.radius = 0.16 if kind == "orb" else 0.1
+			s.height = s.radius * 2.0
+			mi.mesh = s
+			if kind == "lance":
+				mi.scale = Vector3(1, 1, 7)
+			mi.material_override = ArtStyle.glow(color, 5.0)
+			add_child(mi)
+			var light := OmniLight3D.new()
+			light.light_color = color
+			light.light_energy = 1.6
+			light.omni_range = 4.0
+			light.shadow_enabled = false
+			add_child(light)
+
+
+func _orient() -> void:
+	if velocity.length_squared() > 0.001:
+		look_at(global_position + velocity, Vector3.UP if absf(velocity.normalized().y) < 0.99 else Vector3.RIGHT)
+
+
+func _physics_process(delta: float) -> void:
+	if _done:
+		return
+	life -= delta
+	if life <= 0.0:
+		queue_free()
+		return
+	if homing > 0.0 and homing_target and is_instance_valid(homing_target) and not Combat.is_dead(homing_target):
+		var want := (Combat.aim_point_of(homing_target) - global_position).normalized() * velocity.length()
+		velocity = velocity.lerp(want, clampf(homing * delta, 0.0, 1.0))
+	velocity.y -= gravity * delta
+	var from := global_position
+	var to := from + velocity * delta
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = _exclude
+	q.collide_with_areas = false
+	var hit := space.intersect_ray(q)
+	# Bodies are capsules; also catch near misses on damageable things, but
+	# never through a wall: the sweep stops where the ray hit the world.
+	var sweep_to := to
+	if not hit.is_empty() and _damageable_owner(hit.collider) == null:
+		sweep_to = hit.position
+	var victim := _victim_near(from, sweep_to)
+	if victim:
+		_impact(victim, Geometry3D.get_closest_point_to_segment(Combat.aim_point_of(victim), from, sweep_to))
+		return
+	if not hit.is_empty():
+		var col: Node = hit.collider
+		var target := _damageable_owner(col)
+		if target == null:
+			preload("res://scripts/plants/plant_motion.gd").impact(hit.position, to - from)
+		_impact(target, hit.position)
+		return
+	_whiz_check(from, to)
+	preload("res://scripts/water/water_world.gd").shot(from, to, kind)   # splash where it meets water
+	global_position = to
+	_orient()
+
+
+var _whizzed := false
+
+
+## An arrow or bolt that flies close past your head hisses by.
+func _whiz_check(from: Vector3, to: Vector3) -> void:
+	if _whizzed or not (kind in ["bolt", "arrow"]) or Combat.is_local_player(shooter):
+		return
+	var cam := get_viewport().get_camera_3d() if get_viewport() else null
+	if cam == null:
+		return
+	var ear := cam.global_position
+	var near := Geometry3D.get_closest_point_to_segment(ear, from, to)
+	if near.distance_to(ear) < 4.0:
+		_whizzed = true
+		CombatSounds.play("arrow_whiz", near)
+
+
+func _victim_near(from: Vector3, to: Vector3) -> Node3D:
+	var radius := 0.35 if kind == "orb" else 0.2
+	for n in get_tree().get_nodes_in_group("damageable"):
+		if n == shooter or not (n is Node3D) or Combat.is_dead(n):
+			continue
+		var r: float = Combat.hit_radius_of(n, 0.42) + radius
+		var c: Vector3 = (n as Node3D).global_position
+		# Vertical capsule from feet to head (monsters: their collision capsule).
+		var span := Combat.hit_span_of(n)
+		var lo := c + Vector3(0, span.x + 0.2, 0)
+		var hi := c + Vector3(0, span.y - 0.2, 0)
+		var segs := Geometry3D.get_closest_points_between_segments(from, to, lo, hi)
+		if segs[0].distance_to(segs[1]) <= r:
+			return n
+	return null
+
+
+func _damageable_owner(n: Node) -> Node:
+	while n:
+		if n.is_in_group("damageable") or Combat.health_of(n) or n.has_method("take_damage"):
+			return n
+		n = n.get_parent()
+	return null
+
+
+func _impact(target: Node, at: Vector3) -> void:
+	_done = true
+	var dealt := 0.0
+	if target and target != shooter:
+		var i := info.duplicate()
+		var wd: WeaponData = i.get("weapon_data")
+		i.erase("weapon_data")
+		if not i.has("knockback"):
+			i["knockback"] = velocity.normalized() * 2.0
+		var att: Node = shooter if is_instance_valid(shooter) else null
+		dealt = Combat.deal_damage(att, target, damage, i)
+		if wd and att:
+			WeaponEffects.after_hit(att, target, wd, dealt, i)
+	else:
+		CombatFX.spark(get_parent() as Node3D, at, color if kind in ["orb", "lance"] else ArtStyle.PALETTE.gold, 0.6)
+		CombatSounds.play("arrow_stick" if kind in ["bolt", "arrow"] else "spell_hit", at)
+	if kind in ["bolt", "arrow"] and (target == null or (dealt > 0.0 and target is Node3D)):
+		# Stick in the ground, a wall, or the one it hit (and ride along).
+		var dir := velocity.normalized()
+		set_physics_process(false)
+		var streak := get_node_or_null("Streak")
+		if streak:
+			streak.visible = false
+		if target is Node3D and target.is_inside_tree():
+			var keep := global_transform
+			keep.origin = at - dir * 0.25
+			_stick_to.call_deferred(target, keep)
+		else:
+			global_position = at - dir * 0.2
+		var tw := create_tween()
+		tw.tween_interval(4.0 if target else 6.0)
+		tw.tween_callback(queue_free)
+	else:
+		queue_free()
+
+
+func _stick_to(target: Node3D, xf: Transform3D) -> void:
+	if not is_instance_valid(target) or not target.is_inside_tree():
+		queue_free()
+		return
+	reparent(target, false)
+	global_transform = xf

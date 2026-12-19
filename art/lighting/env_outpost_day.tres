@@ -1,0 +1,40 @@
+[gd_resource type="Environment" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/stylized_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("1_sky")
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+radiance_size = 2
+
+[resource]
+; Outpost, midday. Warm hard sun against cool deep shade, dusty haze down the streets.
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.55
+ambient_light_color = Color(0.47, 0.53, 0.74, 1)
+ambient_light_energy = 0.8
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 2.2
+ssao_intensity = 1.9
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 0.6
+glow_strength = 0.9
+glow_bloom = 0.06
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.8, 0.76, 0.7, 1)
+fog_sun_scatter = 0.45
+fog_density = 0.0021
+fog_aerial_perspective = 0.7
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.09
+adjustment_saturation = 0.98

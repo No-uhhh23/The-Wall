@@ -1,0 +1,469 @@
+extends Node
+## Autoload "Journey": the player's story so far.
+##
+## Owns the intro flow, the quest list and the first-night lodging rules, and
+## plugs the right helpers into each scene as it loads, so nobody has to edit
+## main.gd or beyond.gd for it:
+##   * scenes/main.tscn   -> OutpostHosts (guide, innkeeper, assessor, bed,
+##                           quest tracker) and, during the intro, IntroDirector
+##                           (the cliff climb and the guided tour).
+##   * scenes/beyond/...  -> BeyondSatchels (lost satchels with loot for the first quest)
+##
+## Persistent data goes through SaveGame (scripts/ui/save_game.gd, made by the
+## start menu thread): nights_paid, nights_slept, intro_done, and
+## SaveGame.extra["journey"] for quests. Gold and items are PlayerData's.
+##
+## Other systems:
+##   Journey.add_loot(&"cinder_ore")        # PlayerData item + quest progress
+##   Journey.notify(&"sold_loot")           # quest events (see notify())
+##   Journey.quests / Journey.quest_changed  # also mirrored into PlayerData.quests
+
+signal quest_changed(quest_id: StringName)
+signal gold_changed(gold: int)
+signal loot_changed
+## A main questline chapter began (MainQuest, scripts/story/).
+signal story_started(quest_id: StringName)
+## The player made a story choice with someone. sway: character key -> amount
+## (+ warmer, - colder); the NPC relationships system (People) listens.
+signal story_choice(choice_id: StringName, pick: StringName, sway: Dictionary)
+
+const MAIN_SCENE := "res://scenes/main.tscn"
+const BEYOND_SCENE := "res://scenes/beyond/beyond.tscn"
+const INTRO_SCENE := "res://scenes/intro/intro.tscn"
+
+## Set by the prologue (scenes/intro/intro.tscn) right before main loads.
+var intro_pending := false
+## Set by the prologue's skip key: start at the top of the cliff.
+var skip_climb := false
+## True after the player has been through a shaft and not yet back.
+var came_from_beyond := false
+
+## Quest id -> { title, giver, summary, state ("active" | "done"),
+##               steps: [{ id, text, done }] }
+var quests: Dictionary = {}
+## Story flags (scripts/story/): which class the questline follows, acts done...
+var flags: Dictionary = {}
+
+
+var _loaded := false
+
+
+func _ready() -> void:
+	_setup_input()
+	MainQuest.register_items()
+	get_tree().node_added.connect(_on_node_added)
+
+
+# ----------------------------------------------------------------- save glue
+# Gold and items live in PlayerData (the menus thread; combat drops from it
+# too). Nights and intro progress live in SaveGame. Gold is mirrored into
+# SaveGame.gold on every change so the title screen and saves agree.
+
+func gold() -> int:
+	return PlayerData.gold
+
+
+func night_cost() -> int:
+	return SaveGame.NIGHT_COST
+
+
+func nights_paid() -> int:
+	return SaveGame.nights_paid
+
+
+func add_gold(n: int) -> void:
+	PlayerData.add_gold(n)
+	_sync_gold()
+
+
+func _sync_gold() -> void:
+	SaveGame.gold = PlayerData.gold
+	gold_changed.emit(PlayerData.gold)
+	save()
+
+
+## Pays for one more night. Returns false if there is not enough gold.
+func pay_night() -> bool:
+	if not PlayerData.spend_gold(night_cost()):
+		return false
+	SaveGame.nights_paid += 1
+	_sync_gold()
+	notify(&"paid_lodging")
+	return true
+
+
+## Uses up one paid night. Returns false if none was paid for.
+func sleep_night() -> bool:
+	if SaveGame.nights_paid <= 0:
+		return false
+	SaveGame.nights_paid -= 1
+	SaveGame.nights_slept += 1
+	save()
+	return true
+
+
+func intro_done() -> bool:
+	return SaveGame.intro_done
+
+
+func finish_intro() -> void:
+	intro_pending = false
+	skip_climb = false
+	start_quest(QUEST)
+	complete_step(QUEST, "rest")
+	SaveGame.mark_intro_done()   # also saves
+	save()
+
+
+func save() -> void:
+	SaveGame.extra["journey"] = {"quests": quests, "flags": flags}
+	PlayerData.save(false)   # refresh SaveGame.extra["player_data"] (bag, gold) first
+	SaveGame.save()
+
+
+## Picks up quests from whatever SaveGame holds (a new game or a Continue).
+func _load() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	var data: Dictionary = SaveGame.extra.get("journey", {})
+	quests = data.get("quests", {})
+	flags = data.get("flags", {})
+	for id in quests:
+		_publish(StringName(id))
+	# Saves from before the main questline existed pick it up here.
+	MainQuest.ensure_started()
+	_unstick()
+
+
+## Repairs quests a save left half-recorded so the tracker never waits on a
+## step that is already behind the player (see MainQuest.repair).
+func _unstick() -> void:
+	var fixed := MainQuest.repair()
+	# A quest whose steps are all done but was never closed: close it the
+	# normal way (rewards, next chapter) by re-completing its last step.
+	for id in quests.keys():
+		var q: Dictionary = quests[id]
+		var steps: Array = q.get("steps", [])
+		if q.get("state", "") == "done" or steps.is_empty():
+			continue
+		if steps.all(func(s: Dictionary) -> bool: return s["done"]):
+			steps[-1]["done"] = false
+			complete_step(StringName(id), String(steps[-1]["id"]))
+			fixed += 1
+	if fixed > 0:
+		print("Journey: repaired %d stuck quest step(s)" % fixed)
+		for id in quests:
+			_publish(StringName(id))
+		save()
+
+
+## A new journey: forget old quests; a climber arrives with empty pockets.
+func reset_for_new_game() -> void:
+	quests = {}
+	flags = {}
+	came_from_beyond = false
+	_loaded = true
+	SaveGame.extra.erase("journey")
+	PlayerData.started = false
+	PlayerData.ensure_started()   # honest starter kit for this save
+	PlayerData.gold = SaveGame.gold
+	PlayerData.quests = PlayerData.quests.filter(func(q: Dictionary) -> bool: return q.id != QUEST and not MainQuest.is_story(q.id))
+
+
+# ------------------------------------------------------------------- loot
+# Loot is real PlayerData items. Quillon at the Loot Exchange buys every
+# "loot" and "map" item in the bag at its catalogue value (relics are for the
+# Relic Vault, gear for the smiths).
+
+const SELLABLE_KINDS := ["loot", "map"]
+
+
+func add_loot(id: StringName, count := 1) -> void:
+	PlayerData.add_item(id, count)
+	loot_changed.emit()
+	notify(&"found_loot")
+
+
+func sellable() -> Array:
+	var out := []
+	# What the weapons in your hands need for their next level stays with you
+	# (sell it by hand at a shop if you want to).
+	var keep: Dictionary = preload("res://scripts/items/weapon_upgrade.gd").reserved() if SaveGame.intro_done else {}
+	for e in PlayerData.bag:
+		var it := PlayerData.item(e.id)
+		var n: int = int(e.count) - int(keep.get(StringName(str(e.id)), 0))
+		if it.kind in SELLABLE_KINDS and it.value > 0 and n > 0:
+			out.append({"id": e.id, "name": it.name, "count": n, "value": it.value * n})
+	return out
+
+
+func loot_value() -> int:
+	var total := 0
+	for e in sellable():
+		total += int(e["value"])
+	return total
+
+
+func has_loot() -> bool:
+	return not sellable().is_empty()
+
+
+## Sells every sellable item. Returns the gold earned.
+func sell_all_loot() -> int:
+	var total := 0
+	for e in sellable():
+		if PlayerData.remove_item(e["id"], e["count"]):
+			total += int(e["value"])
+	if total <= 0:
+		return 0
+	loot_changed.emit()
+	add_gold(total)
+	notify(&"sold_loot")
+	return total
+
+
+# ------------------------------------------------------------------- quests
+
+const QUEST := &"a_bed_for_the_night"   # same id the menus seeded, so it replaces theirs
+const QUEST_DEFS := {
+	&"a_bed_for_the_night": {
+		"title": "A Bed for the Night",
+		"giver": "Ilsabet, the Last Hearth",
+		"location": "The Last Hearth",
+		"summary": "Your free night is spent. A bed at the Last Hearth costs %d gold a night, and gold comes from the other side of the Wall. Cross, bring back something worth selling, and pay your way.\n\nThe outpost is safe. The other side is not.",
+		"steps": [
+			["rest", "Rest your first night at the Last Hearth"],
+			["cross", "Cross the Wall through any shaft in the Wallwood"],
+			["loot", "Find something worth selling"],
+			["return", "Make it back to the outpost alive"],
+			["sell", "Sell your loot at the Loot Exchange"],
+			["pay", "Pay Ilsabet for another night (%d gold)"],
+		],
+		"rewards": {"xp": 120, "items": [&"hearthbread"]},
+	},
+}
+
+
+## Records a story choice (flags.choices) and tells whoever listens.
+func record_choice(choice_id: StringName, pick: StringName, sway: Dictionary = {}) -> void:
+	if not flags.has("choices"):
+		flags["choices"] = {}
+	flags["choices"][String(choice_id)] = String(pick)
+	story_choice.emit(choice_id, pick, sway)
+	save()
+
+
+## A quest's definition: the first quest here, the main questline in MainQuest.
+func quest_def(id: StringName) -> Dictionary:
+	return QUEST_DEFS.get(id, MainQuest.def(id))
+
+
+func _quest_text(text: String) -> String:
+	if "%d" in text:
+		text = text % night_cost()
+	return MainQuest.fmt(text)
+
+
+func start_quest(id: StringName) -> void:
+	if quests.has(String(id)):
+		return
+	var def := quest_def(id)
+	if def.is_empty():
+		push_warning("Unknown quest '%s'" % id)
+		return
+	var steps := []
+	for st in def["steps"]:
+		var step := {"id": st[0], "text": _quest_text(st[1]), "done": false}
+		if st.size() > 2:   # a counted step: "Fight off ... (0/5)"
+			step["goal"] = int(st[2])
+			step["count"] = 0
+		steps.append(step)
+	quests[String(id)] = {
+		"title": def["title"], "giver": def["giver"], "summary": _quest_text(def["summary"]),
+		"state": "active", "steps": steps,
+	}
+	_publish(id)
+	quest_changed.emit(id)
+	save()
+
+
+## Moves a counted step along; completes it when the count reaches its goal.
+func add_step_progress(quest_id: StringName, step_id: String, amount := 1) -> void:
+	var q: Dictionary = quests.get(String(quest_id), {})
+	if q.is_empty() or q["state"] == "done":
+		return
+	for s in q["steps"]:
+		if s["id"] != step_id or s["done"]:
+			continue
+		s["count"] = mini(int(s.get("count", 0)) + amount, int(s.get("goal", 1)))
+		if s["count"] >= int(s.get("goal", 1)):
+			complete_step(quest_id, step_id)
+		else:
+			_publish(quest_id)
+			quest_changed.emit(quest_id)
+		return
+
+
+## Step text with its count, for trackers: "Fight off the creatures (2/5)".
+func step_label(step: Dictionary) -> String:
+	if step.is_empty():
+		return ""
+	if step.has("goal"):
+		return "%s (%d/%d)" % [step["text"], int(step.get("count", 0)), int(step["goal"])]
+	return String(step["text"])
+
+
+func complete_step(quest_id: StringName, step_id: String) -> void:
+	var q: Dictionary = quests.get(String(quest_id), {})
+	if q.is_empty() or q["state"] == "done":
+		return
+	var changed := false
+	for s in q["steps"]:
+		if s["id"] == step_id and not s["done"]:
+			s["done"] = true
+			changed = true
+	if not changed:
+		return
+	for s in q["steps"]:
+		if s["id"] == step_id and s.has("goal"):
+			s["count"] = s["goal"]
+	var all_done := true
+	for s in q["steps"]:
+		all_done = all_done and s["done"]
+	if all_done:
+		q["state"] = "done"
+	_publish(quest_id)
+	if all_done:
+		PlayerData.complete_quest(quest_id)   # pays the rewards
+		_sync_gold()
+	quest_changed.emit(quest_id)
+	save()
+	if all_done:
+		MainQuest.on_quest_done(quest_id)
+
+
+## Mirrors a quest into PlayerData so the quest log menu shows it.
+func _publish(id: StringName) -> void:
+	var q: Dictionary = quests.get(String(id), {})
+	if q.is_empty():
+		return
+	var def := quest_def(id)
+	var objectives := []
+	for st in q["steps"]:
+		if st.has("goal"):
+			objectives.append({"text": st["text"], "progress": int(st.get("count", 0)), "goal": int(st["goal"])})
+		else:
+			objectives.append({"text": st["text"], "progress": 1 if st["done"] else 0, "goal": 1})
+	var existing := PlayerData.get_quest(id)
+	if not existing.is_empty() and existing.state == "done":
+		return
+	PlayerData.add_quest({
+		"id": id, "title": q["title"], "category": "main", "giver": q["giver"],
+		"location": _quest_text(def.get("location", "")), "description": q["summary"],
+		"state": "active", "objectives": objectives, "rewards": def.get("rewards", {}),
+	})
+	PlayerData.tracked_quest = id
+
+
+## First quest step not done yet, or {} if the quest is done or unknown.
+func current_step(quest_id: StringName) -> Dictionary:
+	var q: Dictionary = quests.get(String(quest_id), {})
+	if q.is_empty() or q["state"] == "done":
+		return {}
+	for s in q["steps"]:
+		if not s["done"]:
+			return s
+	return {}
+
+
+func active_quest_id() -> StringName:
+	var tracked := String(PlayerData.tracked_quest)
+	if quests.has(tracked) and quests[tracked]["state"] == "active":
+		return StringName(tracked)
+	for id in quests:
+		if quests[id]["state"] == "active":
+			return StringName(id)
+	return &""
+
+
+## Game events that move quests along.
+func notify(event: StringName) -> void:
+	var q := QUEST
+	match event:
+		&"entered_beyond":
+			complete_step(q, "cross")
+		&"found_loot":
+			complete_step(q, "cross")
+			complete_step(q, "loot")
+		&"returned_home":
+			if has_loot():
+				complete_step(q, "return")
+		&"sold_loot":
+			for s in ["cross", "loot", "return", "sell"]:
+				complete_step(q, s)
+		&"paid_lodging":
+			if current_step(q).get("id", "") == "pay":
+				complete_step(q, "pay")
+
+
+# ------------------------------------------------------------ scene plug-ins
+
+func _on_node_added(node: Node) -> void:
+	if node.get_parent() != get_tree().root:
+		return
+	match node.scene_file_path:
+		MAIN_SCENE:
+			node.ready.connect(_on_main_ready.bind(node), CONNECT_ONE_SHOT)
+		BEYOND_SCENE:
+			node.ready.connect(_on_beyond_ready.bind(node), CONNECT_ONE_SHOT)
+
+
+func _on_main_ready(main: Node) -> void:
+	_load()
+	var hosts := OutpostHosts.new()
+	hosts.name = "OutpostHosts"
+	main.add_child(hosts)
+	if intro_pending or not intro_done():
+		var director := IntroDirector.new()
+		director.name = "IntroDirector"
+		director.hosts = hosts
+		director.skip_climb = skip_climb
+		main.add_child(director)
+	elif came_from_beyond:
+		came_from_beyond = false
+		notify(&"returned_home")
+	# The main questline's people, talks and waypoints (scripts/story/).
+	var story := StoryOutpost.new()
+	story.name = "StoryOutpost"
+	story.hosts = hosts
+	main.add_child(story)
+
+
+func _on_beyond_ready(beyond: Node) -> void:
+	_load()
+	came_from_beyond = true
+	notify(&"entered_beyond")
+	# The in-game menus (inventory, quests, map) in the land beyond too.
+	if beyond.get_node_or_null("GameMenu") == null:
+		var gm := GameMenu.new()
+		gm.name = "GameMenu"
+		beyond.add_child(gm)
+	var sat := BeyondSatchels.new()
+	sat.name = "JourneySatchels"
+	beyond.add_child(sat)
+	var story := StoryBeyond.new()
+	story.name = "StoryBeyond"
+	beyond.add_child(story)
+
+
+func _setup_input() -> void:
+	var keys := {"interact": [KEY_E], "skip": [KEY_TAB]}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for k in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)

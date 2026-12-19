@@ -1,0 +1,1273 @@
+@tool
+class_name TownBuilder
+extends Node3D
+## The outpost town: winding cobbled streets and dirt lanes, a stream from a
+## glowing spring that falls off the cliff, rolling grassy ground, and about
+## forty buildings, every one enterable and furnished.
+##
+## OutpostBuilder adds this node and calls build(). Everything here sits
+## between the cliff edge (z = +40) and the ring road (z = -190); the Wall,
+## the Wallwood forest and the shafts belong to OutpostBuilder.
+##
+## Map (top view, metres, north = -Z):
+##   z = +38   cliff lip: drystone wall, lookout (x = 0), arrival trailhead (x = -70),
+##             the stream's waterfall (x = +140)
+##   z = +28   Cliff Walk, a wavy promenade along the edge; The Ledge tavern, bathhouse
+##   z = +36 .. -80   Lantern Way: the market street, stalls and shops, bunting, sky lanterns
+##   z = -95   Shrine Plaza: the Heart Tree, the shrine fountain, Loot Exchange (E), inn (NE)
+##   west      Forge Lane: smithy, armory, runesmith, training yard, duel ring, windmill
+##   east      Hearth Lane: bunkhouses, stream with bridges, east hamlet
+##   north     Cartographer's tower, Relic Vault, chapel, stables, Moonwell spring, warden lodge
+##   z = -190  ring road (passes every shaft trail start)
+##
+## Intro / guide markers (Marker3D, see HANDOFF.md): OutpostArrival, group
+## "inn_markers" (InnDoor, InnkeeperSpot, FirstNightBed, FirstNightRoomDoor),
+## group "tour_stops" (TourMarket, TourShrine, TourDuelRing, TourExchange,
+## TourWallGate, TourInn).
+
+const RING_ROAD_Z := -190.0
+const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const Terraces := preload("res://scripts/outpost/town/town_terraces.gd")
+const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
+
+@export var town_seed: int = 4242
+## Grass tufts are the most expensive part; lower on weak machines.
+@export var grass_density: float = 1.0
+## Reuse the last build from user://cache/ when nothing that shapes the town
+## has changed (scripts, seed, specs). Turns a few seconds of building into a
+## quick scene load. The key covers every script in scripts/outpost/town/,
+## OutpostKit and ArtStyle, so editing any of them rebuilds automatically.
+@export var use_cache: bool = true
+
+## Bump to throw away every cached town (e.g. after changing a shader-free
+## build step outside the hashed scripts).
+const CACHE_VERSION := 3
+const CACHE_DIR := "user://cache"
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd"]
+## How the last build() went: "built", "cached" (loaded from the cache) or "".
+var cache_status := ""
+
+var ground: TownGround
+var anim: TownAnim
+var roads := {}          # name -> {pts: PackedVector2Array (sampled 1 m), w, kind}
+var stream_pts := PackedVector2Array()
+var buildings: Array = []   # results of TownBuilding.build
+var footprints: Array = []  # [center Vector2, half Vector2, yaw rad]
+var marker_nodes := {}
+
+var _rng := RandomNumberGenerator.new()
+var _shaft_xs: Array = []
+var _stalls: Array = []     # Vector2 of every market stall
+var _nav: AStar3D           # streets as a graph, see route()
+
+
+## shaft_xs: x of every shaft trail start (the ring road passes through them).
+func build(shaft_xs: Array) -> void:
+	for c in get_children():
+		remove_child(c)
+		c.queue_free()
+	_shaft_xs = shaft_xs
+	_rng.seed = town_seed
+	ground = TownGround.new(town_seed)
+	anim = TownAnim.new()
+	anim.name = "Anim"
+	add_child(anim)
+	buildings.clear()
+	footprints.clear()
+	marker_nodes.clear()
+	_stalls.clear()
+	_nav = null
+	var t0 := Time.get_ticks_msec()
+	_define_roads()
+	_define_stream()
+	var specs := _building_specs()
+	for s in specs:
+		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
+	var key := _cache_key(specs)
+	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
+	if not use_cache or not ground.load_grids(grids):
+		_stamp_all(specs)
+		ground.finish()
+		if use_cache:
+			DirAccess.make_dir_recursive_absolute(CACHE_DIR)
+			for f in DirAccess.get_files_at(CACHE_DIR):
+				if f.begins_with("ground_") and f.ends_with(".bin"):
+					DirAccess.remove_absolute(CACHE_DIR + "/" + f)
+			ground.save_grids(grids)
+	var td := Time.get_ticks_msec()
+	if use_cache and _load_cache(key, specs):
+		cache_status = "cached"
+		_grow_plants()
+		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
+		return
+	cache_status = "built"
+	_build_ground()
+	var t1 := Time.get_ticks_msec()
+	for s in specs:
+		buildings.append(TownBuilding.build(self, s))
+	var t2 := Time.get_ticks_msec()
+	_build_plaza()
+	_build_market()
+	_build_stream()
+	_build_districts()
+	_build_cliff_edge()
+	# the old city under the town: retaining walls with stairs, then the ruins
+	for st in Terraces.new().build(self, ground, _hits_footprint):
+		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
+		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
+	var old := Ruins.new()
+	footprints.append_array(old.build(self, ground, _hits_footprint))
+	for l in old.lights:
+		TownFx.light(self, l[0], l[1], l[2], l[3])
+	_build_lamps_and_lanterns()
+	_build_nature()
+	_build_markers()
+	print_verbose("Town: ground %d ms, buildings %d ms, rest %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
+	if use_cache:
+		var t3 := Time.get_ticks_msec()
+		_save_cache(key)
+		print_verbose("Town: cache saved in %d ms" % (Time.get_ticks_msec() - t3))
+	_grow_plants()
+
+
+## Trees and bushes are listed while building (and kept in the cache as a plain
+## list), then grown here.
+var _plants: Array = []
+
+
+func _grow_plants() -> void:
+	var n := get_node_or_null("PlantList")
+	if n:
+		TownProps.grow(self, n.get_meta("plants"))
+
+
+# ---------------------------------------------------------------- build cache
+
+func _cache_key(specs: Array) -> String:
+	var parts := PackedStringArray([str(CACHE_VERSION), Engine.get_version_info().string, str(town_seed),
+		str(grass_density), str(_shaft_xs), var_to_str(specs)])
+	for path in CACHE_HASHED:
+		if path.ends_with("/"):
+			var files := Array(DirAccess.get_files_at(path))
+			files.sort()
+			for f in files:
+				if f.ends_with(".gd") or f.ends_with(".gdc"):
+					parts.append(f + FileAccess.get_md5(path + f))
+		else:
+			parts.append(path + FileAccess.get_md5(path))
+	return "|".join(parts).md5_text().substr(0, 16)
+
+
+func _cache_path(key: String) -> String:
+	return "%s/town_%s.scn" % [CACHE_DIR, key]
+
+
+func _load_cache(key: String, specs: Array) -> bool:
+	var path := _cache_path(key)
+	if not FileAccess.file_exists(path):
+		return false
+	var ps := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+	if ps == null:
+		return false
+	var inst := ps.instantiate()
+	if inst == null:
+		return false
+	for c in inst.get_children():
+		_clear_owner(c)
+		inst.remove_child(c)
+		add_child(c)
+		_relink_materials(c)
+	inst.free()
+	# rebuild what the rest of the game asks the town for
+	buildings.clear()
+	for s in specs:
+		var n := get_node_or_null(NodePath(String(s.name))) as Node3D
+		if n == null or not n.has_meta("town_door"):
+			push_warning("Town cache is missing %s; rebuilding." % s.name)
+			for c in get_children():
+				if c != anim:
+					remove_child(c)
+					c.queue_free()
+			return false
+		buildings.append({"node": n, "door": n.get_meta("town_door"), "markers": n.get_meta("town_markers")})
+	anim.rescan(self)
+	return true
+
+
+func _save_cache(key: String) -> void:
+	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
+	for c in get_children():
+		if c != anim:
+			_set_owner(c, self)
+	var ps := PackedScene.new()
+	var err := ps.pack(self)
+	for c in get_children():
+		_clear_owner(c)
+	if err != OK:
+		push_warning("Town cache: pack failed (%d)" % err)
+		return
+	# keep just the newest cache
+	for f in DirAccess.get_files_at(CACHE_DIR):
+		if f.begins_with("town_") and f.ends_with(".scn"):
+			DirAccess.remove_absolute(CACHE_DIR + "/" + f)
+	err = ResourceSaver.save(ps, _cache_path(key), ResourceSaver.FLAG_COMPRESS)
+	if err != OK:
+		push_warning("Town cache: save failed (%d)" % err)
+
+
+func _set_owner(n: Node, o: Node) -> void:
+	n.owner = o
+	for c in n.get_children():
+		_set_owner(c, o)
+
+
+func _clear_owner(n: Node) -> void:
+	n.owner = null
+	for c in n.get_children():
+		_clear_owner(c)
+
+
+## Cached meshes carry copies of the town materials; point them back at the
+## shared ones in TownMats so a change there (or at runtime) reaches every building.
+func _relink_materials(n: Node) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+		var am := (n as MeshInstance3D).mesh as ArrayMesh
+		for i in am.get_surface_count():
+			var k := String(am.surface_get_name(i))
+			if k != "" and _is_town_mat(k):
+				am.surface_set_material(i, TownMats.get_mat(k))
+	for c in n.get_children():
+		_relink_materials(c)
+
+
+func _is_town_mat(k: String) -> bool:
+	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
+		or k in ["water", "void", "gold"]
+
+
+# ---------------------------------------------------------------- roads
+
+static func catmull(ctrl: Array, step: float = 1.0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := ctrl.size()
+	for i in n - 1:
+		var p0: Vector2 = ctrl[maxi(i - 1, 0)]
+		var p1: Vector2 = ctrl[i]
+		var p2: Vector2 = ctrl[i + 1]
+		var p3: Vector2 = ctrl[mini(i + 2, n - 1)]
+		var segs := maxi(1, int(p1.distance_to(p2) / step))
+		for k in segs:
+			var t := float(k) / segs
+			var t2 := t * t
+			var t3 := t2 * t
+			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	out.append(ctrl[n - 1])
+	return out
+
+
+func _road(name: String, ctrl: Array, w: float, kind: String) -> void:
+	roads[name] = {"pts": catmull(ctrl), "w": w, "kind": kind}
+
+
+func _define_roads() -> void:
+	roads.clear()
+	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
+	_road("lantern_way", [V.call(-2, 37), V.call(-8, 22), V.call(-4, 6), V.call(6, -12), V.call(9, -30), V.call(2, -50), V.call(-5, -66), V.call(0, -82)], 6.5, "cobble")
+	_road("lantern_north", [V.call(0, -108), V.call(4, -122), V.call(10, -136), V.call(3, -152), V.call(-5, -166), V.call(-2, -180), V.call(0, -192)], 6.0, "cobble")
+	_road("cliff_walk", [V.call(-262, 26), V.call(-215, 30), V.call(-175, 24), V.call(-135, 29), V.call(-100, 26), V.call(-70, 31),
+		V.call(-40, 27), V.call(-15, 31), V.call(15, 30), V.call(45, 26), V.call(80, 29), V.call(115, 25), V.call(150, 29), V.call(185, 24),
+		V.call(220, 28), V.call(262, 26)], 4.2, "dirt")
+	_road("forge_lane", [V.call(-22, -92), V.call(-42, -80), V.call(-55, -62), V.call(-72, -48), V.call(-100, -44), V.call(-130, -52),
+		V.call(-160, -46), V.call(-195, -55), V.call(-245, -48)], 5.0, "cobble")
+	_road("hearth_lane", [V.call(22, -90), V.call(40, -74), V.call(52, -56), V.call(70, -44), V.call(100, -42), V.call(128, -50),
+		V.call(160, -44), V.call(195, -56), V.call(245, -50)], 5.0, "cobble")
+	_road("west_link", [V.call(-5, 2), V.call(-30, -4), V.call(-52, -16), V.call(-62, -34), V.call(-72, -48)], 4.0, "dirt")
+	_road("east_link", [V.call(8, -22), V.call(30, -14), V.call(52, -20), V.call(66, -32), V.call(70, -44)], 4.0, "dirt")
+	_road("north_west", [V.call(5, -140), V.call(-25, -148), V.call(-55, -140), V.call(-90, -150), V.call(-125, -142), V.call(-160, -152),
+		V.call(-200, -145), V.call(-232, -162), V.call(-250, -190)], 4.5, "dirt")
+	_road("north_east", [V.call(9, -138), V.call(32, -146), V.call(62, -138), V.call(95, -150), V.call(130, -142), V.call(165, -152),
+		V.call(205, -146), V.call(236, -164), V.call(250, -190)], 4.5, "dirt")
+	_road("west_outer", [V.call(-175, 24), V.call(-183, 0), V.call(-178, -25), V.call(-195, -55)], 3.6, "dirt")
+	_road("east_outer", [V.call(185, 24), V.call(178, 0), V.call(182, -25), V.call(195, -56)], 3.6, "dirt")
+	_road("west_hamlet", [V.call(-130, -52), V.call(-142, -80), V.call(-128, -108), V.call(-125, -142)], 3.6, "dirt")
+	_road("east_hamlet", [V.call(128, -50), V.call(142, -80), V.call(128, -110), V.call(130, -142)], 3.6, "dirt")
+	_road("duel_path", [V.call(-18, -104), V.call(-30, -110), V.call(-42, -112)], 3.6, "dirt")
+	# Ring road: through every shaft trail start (exactly on z = -190), wandering in between.
+	var ring := [V.call(-262, RING_ROAD_Z)]
+	var xs := _shaft_xs.duplicate()
+	xs.sort()
+	for i in xs.size():
+		ring.append(V.call(xs[i], RING_ROAD_Z))
+		if i < xs.size() - 1:
+			var mid: float = (xs[i] + xs[i + 1]) / 2.0
+			ring.append(V.call(mid, RING_ROAD_Z + (3.5 if i % 2 == 0 else -1.5)))
+	ring.append(V.call(262, RING_ROAD_Z))
+	_road("ring_road", ring, 5.0, "dirt")
+
+
+func _define_stream() -> void:
+	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
+	stream_pts = catmull([V.call(68, -176), V.call(78, -160), V.call(88, -140), V.call(82, -118), V.call(92, -98), V.call(108, -80),
+		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 43)])
+
+
+## Nearest point on any road: {p: Vector2, dir: Vector2, w: float, road: String, dist: float}
+func nearest_road(p: Vector2, skip: Array = []) -> Dictionary:
+	var best := {"dist": INF}
+	for name in roads:
+		if name in skip:
+			continue
+		var pts: PackedVector2Array = roads[name].pts
+		for i in range(0, pts.size() - 1, 2):
+			var j := mini(i + 2, pts.size() - 1)
+			var c := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[j])
+			var dd := c.distance_to(p)
+			if dd < best.dist:
+				best = {"p": c, "dir": (pts[j] - pts[i]).normalized(), "w": roads[name].w, "road": name, "dist": dd}
+	return best
+
+
+func road_point(name: String, s: float) -> Dictionary:
+	var pts: PackedVector2Array = roads[name].pts
+	var i := clampi(int(s), 0, pts.size() - 2)
+	return {"p": pts[i], "dir": (pts[i + 1] - pts[i]).normalized()}
+
+
+# ---------------------------------------------------------------- buildings
+
+## Rough centre -> snapped to face its nearest road at a tidy distance.
+func _snap(spec: Dictionary, gap: float = 2.5) -> Dictionary:
+	var c: Vector2 = spec.at
+	var nr := nearest_road(c, spec.get("skip_roads", ["duel_path"]))
+	var to_road: Vector2 = (nr.p - c).normalized()
+	var d: float = spec.get("w", 8.0) if spec.get("round", false) else spec.get("d", 7.0)
+	if spec.get("round", false):
+		d = spec.get("w", 8.0)
+	var center: Vector2 = nr.p - to_road * (nr.w / 2.0 + gap + d / 2.0)
+	if spec.has("yaw"):
+		center = c
+	if not spec.has("yaw"):
+		spec.yaw = rad_to_deg(atan2(to_road.x, to_road.y)) + _rng.randf_range(-4, 4)
+	# stands at the level of the ground before its door
+	var front := center + Vector2(sin(deg_to_rad(spec.yaw)), cos(deg_to_rad(spec.yaw))) * (d / 2.0 + gap)
+	spec.pos = Vector3(center.x, Levels.smooth(front.x, front.y), center.y)
+	return spec
+
+
+func _building_specs() -> Array:
+	var B := []
+	var r := _rng
+	# --- Lantern Way: shops between the stalls
+	B.append({"name": "Bakery", "title": "Crust & Crumb\nbakery", "at": Vector2(-20, 14), "w": 9, "d": 7.5, "floors": 2, "kind": "bakery",
+		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true})
+	B.append({"name": "Tailor", "title": "Needle & Hem\ntailor & dyer", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
+		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1})
+	B.append({"name": "Apothecary", "title": "Mossbottle\napothecary", "at": Vector2(-20, -72), "w": 7.5, "d": 7.5, "floors": 3, "kind": "apothecary",
+		"wall": "stone", "upper": "plaster_sage", "roof": "shingle_moss", "turret": 1, "ivy": true, "stairs": false})
+	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books",
+		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
+	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods",
+		"wall": "boards", "roof": "shingle_wood", "porch": true})
+	# --- around the plaza
+	B.append({"name": "LootExchange", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
+		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100)})
+	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
+		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124)})
+	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nrelics bound to steel", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
+		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128)})
+	# --- forge quarter (west)
+	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(-38, -54), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
+		"wall": "stone_dark", "roof": "slate", "porch": true})
+	B.append({"name": "WallstoneArmory", "title": "Wallstone Armory\nplate, mail & shields", "at": Vector2(-90, -30), "w": 10, "d": 8, "floors": 2, "kind": "armory",
+		"wall": "stone", "upper": "boards_grey", "roof": "slate", "timber": false})
+	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
+		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false})
+	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 5.0, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
+		"wall": "plaster", "roof": "thatch"})
+	# --- east
+	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
+		"wall": "boards", "roof": "thatch"})
+	B.append({"name": "Bunkhouse2", "title": "Bunkhouse\na cot for a coin", "at": Vector2(84, -60), "w": 13, "d": 7, "floors": 1, "kind": "bunkhouse",
+		"wall": "boards_grey", "roof": "thatch"})
+	B.append({"name": "LedgeTavern", "title": "The Ledge\ntavern", "at": Vector2(50, 14), "w": 12, "d": 9, "floors": 2, "kind": "tavern",
+		"wall": "stone_warm", "upper": "plaster", "roof": "shingle_ochre", "porch": true, "skip_roads": ["east_link", "lantern_way"]})
+	B.append({"name": "Bathhouse", "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
+		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true})
+	# --- north quarter
+	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 5.5, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
+		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue"})
+	B.append({"name": "RelicVault", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
+		"wall": "stone_dark", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"]})
+	B.append({"name": "Chapel", "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
+		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5})
+	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
+		"wall": "boards", "roof": "thatch", "chimney": false})
+	B.append({"name": "WardenLodge", "title": "Shaft Wardens\nask which shaft goes where", "at": Vector2(18, -176), "w": 9, "d": 7, "floors": 2, "kind": "warden",
+		"wall": "stone", "upper": "boards_grey", "roof": "shingle_moss"})
+	B.append({"name": "NorthHouse1", "title": "", "at": Vector2(-22, -156), "w": 8, "d": 7, "floors": 2, "kind": "home",
+		"wall": "plaster", "roof": "shingle_red"})
+	# --- hamlets: cottages, each a little different
+	var walls := ["plaster", "plaster_rose", "plaster_sky", "plaster_sage", "plaster_ochre", "plaster_lilac", "stone", "stone_warm", "boards", "brick"]
+	var roofs := ["shingle_red", "shingle_blue", "shingle_plum", "shingle_ochre", "shingle_teal", "shingle_moss", "thatch", "slate", "shingle_wood"]
+	var spots := [Vector2(150, -30), Vector2(172, -66), Vector2(208, -38), Vector2(226, -68), Vector2(155, -98), Vector2(114, -100),
+		Vector2(150, -128), Vector2(186, -134), Vector2(-150, -30), Vector2(-172, -68), Vector2(-210, -38), Vector2(-226, -66),
+		Vector2(-155, -96), Vector2(-112, -102), Vector2(-150, -128), Vector2(-186, -132), Vector2(-120, 12), Vector2(160, 10)]
+	var k := 0
+	for p in spots:
+		var floors := 1 if r.randf() < 0.55 else 2
+		B.append({"name": "Cottage%02d" % k, "title": "", "at": p, "w": r.randf_range(6.5, 9.0), "d": r.randf_range(6.0, 7.5),
+			"floors": floors, "kind": "home", "wall": walls[r.randi() % walls.size()], "upper": walls[r.randi() % 6],
+			"roof": roofs[r.randi() % roofs.size()], "turret": (0 if r.randf() < 0.75 else (1 if r.randf() < 0.5 else -1)),
+			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
+		k += 1
+	for s in B:
+		s.seed = hash(s.name) + town_seed
+		if s.has("fixed"):
+			s.at = s.fixed
+		_snap(s)
+	return B
+
+
+# ---------------------------------------------------------------- ground
+
+func _stamp_all(specs: Array) -> void:
+	var chan := {"dirt": 0, "cobble": 1, "flag": 2}
+	for name in roads:
+		var rd: Dictionary = roads[name]
+		var pts: PackedVector2Array = rd.pts
+		var w: float = rd.w
+		var ch: int = chan[rd.kind]
+		for i in pts.size():
+			var p := pts[i]
+			ground.stamp_flat(p.x, p.y, w / 2 + 1.0, 5.0)
+			# slight width wobble so edges are not parallel lines
+			var ww := w / 2 + sin(i * 0.13 + w) * 0.35
+			ground.stamp_paint(p.x, p.y, ww, ch)
+			if rd.kind == "cobble":
+				ground.stamp_paint(p.x, p.y, ww + 0.9, 0, 0.55)   # worn earth along the kerb
+	# plaza: an irregular flagstone blob
+	for i in 60:
+		var a := TAU * i / 60.0
+		var rr := 1.0 + 0.12 * sin(a * 3.0 + 1.0) + 0.06 * sin(a * 7.0)
+		for t in [0.0, 0.35, 0.7, 1.0]:
+			var p: Vector2 = Vector2(0, -96) + Vector2(cos(a) * 25.0, sin(a) * 19.0) * rr * t
+			ground.stamp_flat(p.x, p.y, 4.0, 6.0)
+			ground.stamp_paint(p.x, p.y, 3.5, 2)
+	# open places: duel ring, training yard, camps, lookout, spring, arrival
+	for c in [[Vector2(-58, -112), 18.0, 0], [Vector2(-120, -16), 15.0, 0], [Vector2(-205, -100), 14.0, 0], [Vector2(205, -100), 14.0, 0],
+			[Vector2(0, 33), 8.0, 2], [Vector2(68, -178), 9.0, 2], [Vector2(-70, 34), 4.0, 0]]:
+		var cr: float = c[1]
+		ground.stamp_pad(c[0], Vector2(cr, cr) * (1.05 if cr > 17.0 else 0.85), 0.0, Levels.smooth(c[0].x, c[0].y), 8.0)
+		ground.stamp_paint(c[0].x, c[0].y, c[1] - 2.0, c[2], 0.6 if c[2] == 0 else 1.0)
+	for p in Levels.PITS:
+		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0)
+		for k in 8:
+			ground.stamp_paint(p.c.x + cos(k * PI / 4) * p.r * 0.45, p.c.y + sin(k * PI / 4) * p.r * 0.45, p.r * 0.5, 2, 0.9)
+	for s in specs:
+		var half := Vector2(s.w / 2 + 1.5, (s.w if s.get("round", false) else s.d) / 2 + 1.5)
+		var c2 := Vector2(s.pos.x, s.pos.z)
+		ground.stamp_pad(c2, half, deg_to_rad(s.yaw), s.pos.y, 9.0)
+		# worn path from the door to the road
+		var fwd := Vector2(sin(deg_to_rad(s.yaw)), cos(deg_to_rad(s.yaw)))
+		var dpos := c2 + fwd * (half.y + 0.5)
+		var nr := nearest_road(dpos)
+		var steps := int(dpos.distance_to(nr.p))
+		for k in steps + 1:
+			var p := dpos.lerp(nr.p, float(k) / maxf(steps, 1))
+			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
+	# the first stretch of every shaft trail, up to where the forest takes over
+	for x in _shaft_xs:
+		for k in 13:
+			ground.stamp_paint(x, RING_ROAD_Z - k, 1.4, 0, 0.9)
+	# stream bed: carved, wet banks
+	for i in stream_pts.size():
+		var p := stream_pts[i]
+		var t := float(i) / stream_pts.size()
+		var r := lerpf(1.6, 2.4, t)
+		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
+		ground.stamp_carve(p.x, p.y, r)
+		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
+
+
+func _build_ground() -> void:
+	var g := Node3D.new()
+	g.name = "Ground"
+	add_child(g)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/outpost/materials/town_ground.gdshader")
+	mat.set_shader_parameter("mask_tex", ground.paint_texture())
+	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
+	ground.build_meshes(mat, g)
+	var body := StaticBody3D.new()
+	body.name = "TerrainBody"
+	body.add_child(ground.build_shape())
+	g.add_child(body)
+
+
+# ---------------------------------------------------------------- places
+
+func _gy(x: float, z: float) -> float:
+	return ground.height(x, z)
+
+
+func _build_plaza() -> void:
+	var tm := TownMesh.new()
+	var c := Vector3(0, _gy(0, -96), -96)
+	# Shrine of Accord: a fountain where a crystal floats in rings of runes.
+	var fc := c + Vector3(10, 0, 4)
+	tm.lathe(fc, [Vector2(0, 0), Vector2(6.2, 0), Vector2(6.4, 0.75), Vector2(5.8, 0.85), Vector2(5.7, 0.3), Vector2(0, 0.3)], 28, "stone", Vector3.ZERO, true)
+	tm.cyl(fc + Vector3(0, 0.62, 0), 5.75, 0.02, "water", 28)
+	tm.lathe(fc, [Vector2(0, 0), Vector2(1.4, 0), Vector2(0.9, 1.2), Vector2(0.6, 2.6), Vector2(1.3, 3.0), Vector2(1.2, 3.2), Vector2(0, 3.2)], 12, "stone_big", Vector3.ZERO, true)
+	for i in 4:
+		var a := TAU * i / 4.0 + 0.4
+		var sp := fc + Vector3(cos(a) * 3.6, 0.3, sin(a) * 3.6)
+		tm.lathe(sp, [Vector2(0, 0), Vector2(0.35, 0.2), Vector2(0, 1.6)], 5, "crystal")
+	# benches around the fountain, facing it
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.25
+		TownFurniture.bench(tm, fc + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), rad_to_deg(atan2(-cos(a), -sin(a))), 2.4)
+	# The Heart Tree: an ancient tree whose roots grip the flagstones, hung with lanterns.
+	var ht := c + Vector3(-12, 0, -2)
+	_heart_tree(tm, ht)
+	# notice board for bounties and duel challenges
+	var nb := c + Vector3(18, 0, 14)
+	tm.push_at(nb, -30)
+	for sx in [-1.6, 1.6]:
+		tm.box(Vector3(sx, 1.4, 0), Vector3(0.22, 2.8, 0.22), "timber")
+	tm.box(Vector3(0, 1.8, 0), Vector3(3.2, 1.6, 0.12), "boards", Vector3.ZERO, false)
+	for i in 6:
+		tm.box(Vector3(-1.2 + i * 0.48, 1.8 + (0.3 if i % 2 else -0.2), 0.08), Vector3(0.4, 0.5, 0.02), "parchment", Vector3(0, 0, (i - 2) * 6.0), false)
+	tm.gable_roof(Vector3.ZERO, 3.6, 1.0, 2.75, 0.9, "shingle_red", 0.25, 0.05, 0.1, 0.1, "", false)
+	tm.pop()
+	_label(nb + Vector3(0, 3.6, 0), "Bounties & Duel Challenges", 40, -30.0, false)
+	# a well near the market end
+	TownProps.well(tm, c + Vector3(-14, 0, 18))
+	tm.commit(self, "Plaza")
+	TownFx.light(self, fc + Vector3(0, 6.5, 0), Color(0.5, 0.85, 1.0), 3.0, 22.0)
+	# floating crystal with spinning rune rings
+	var crystal := Node3D.new()
+	crystal.name = "ShrineCrystal"
+	crystal.position = fc + Vector3(0, 6.2, 0)
+	add_child(crystal)
+	var ctm := TownMesh.new()
+	ctm.lathe(Vector3(0, -1.4, 0), [Vector2(0, 0), Vector2(0.9, 1.2), Vector2(0, 3.0)], 6, "crystal")
+	ctm.commit(crystal, "Gem", false)
+	anim.bob(crystal, 0.35, 0.9, 0.0, 0.25)
+	for k in 2:
+		var ring := Node3D.new()
+		ring.name = "RuneRing%d" % k
+		ring.position = fc + Vector3(0, 6.2, 0)
+		ring.rotation = Vector3(0.35 if k == 0 else -0.5, 0, 0.2 if k == 0 else -0.3)
+		add_child(ring)
+		var rtm := TownMesh.new()
+		TownProps.shrine_ring(rtm, Vector3.ZERO, 2.1 + k * 0.7, "rune")
+		rtm.commit(ring, "Ring", false)
+		anim.spin(ring, Vector3(0, 0.5 if k == 0 else -0.35, 0))
+	add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.6, 0.9, 1.0), 30))
+	_label(fc + Vector3(0, 10.2, 0), "Shrine of Accord", 64, 0.0, true, Color(0.78, 0.93, 1.0))
+	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
+	marker_nodes["TourMarket"] = Vector3(-4, 0, 4)   # moved by _build_market
+
+
+func _heart_tree(tm: TownMesh, base: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	# twisting trunk: three strands wound together
+	for k in 3:
+		var pts := []
+		var radii := []
+		for i in 9:
+			var t := i / 8.0
+			var a := TAU * k / 3.0 + t * 2.4
+			pts.append(base + Vector3(cos(a) * (1.1 - t * 0.6), -0.3 + t * 9.0, sin(a) * (1.1 - t * 0.6)))
+			radii.append(lerpf(1.0, 0.5, t))
+		tm.tube(pts, radii, "bark", 9)
+	var cs := CylinderShape3D.new()
+	cs.radius = 1.9
+	cs.height = 6.0
+	tm.add_shape(cs, Transform3D(Basis(), base + Vector3(0, 3, 0)))
+	# roots over the flagstones
+	for k in 7:
+		var a := TAU * k / 7.0 + 0.2
+		var d := Vector3(cos(a), 0, sin(a))
+		var l := rng.randf_range(4.0, 6.5)
+		tm.tube([base + d * 1.0 + Vector3(0, 1.2, 0), base + d * 2.2 + Vector3(0, 0.5, 0), base + d * (l * 0.7) + Vector3(0, 0.15, 0), base + d * l + Vector3(0, -0.2, 0)],
+			[0.55, 0.42, 0.25, 0.08], "bark", 7)
+	# great branches with lanterns, and a canopy of gold and green
+	var top := base + Vector3(0, 8.6, 0)
+	for k in 6:
+		var a := TAU * k / 6.0 + rng.randf()
+		var d := Vector3(cos(a), 0, sin(a))
+		var tip := top + d * rng.randf_range(5.5, 7.5) + Vector3(0, rng.randf_range(1.0, 3.0), 0)
+		var mid := top + d * 3.0 + Vector3(0, 1.8, 0)
+		tm.tube([top - Vector3(0, 1.5, 0), mid, tip], [0.6, 0.38, 0.15], "bark", 7)
+		for j in 4:
+			var off := Vector3(rng.randf_range(-2, 2), rng.randf_range(-0.5, 1.5), rng.randf_range(-2, 2))
+			var rr := rng.randf_range(2.0, 3.0)
+			_plants.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rr * 0.42), tip + off + Vector3(0, 0.8, 0)),
+				Color(0.66, 0.54, 0.22) if (j + k) % 3 == 0 else Color(0.36, 0.45, 0.2)])
+		# lanterns hang from the branch
+		for j in 3:
+			var hp := mid.lerp(tip, 0.3 + j * 0.25) + Vector3(0, -0.2, 0)
+			var drop := rng.randf_range(0.8, 2.2)
+			tm.cyl(hp - Vector3(0, drop, 0), 0.01, drop, "iron", 3, -1.0, false, false)
+			TownFurniture.lantern(tm, hp - Vector3(0, drop - 0.05, 0), ["lantern", "lantern_blue", "lantern_rose"][(j + k) % 3], 1.6)
+	tm.blob(top + Vector3(0, 3.0, 0), Vector3(4.5, 3.0, 4.5), "leaf", 12, 6)
+	TownFx.light(self, top + Vector3(0, -3.0, 0), Color(1.0, 0.75, 0.45), 1.5, 14.0)
+	add_child(TownFx.motes(top + Vector3(0, -2, 0), 6.0, Color(1.0, 0.85, 0.45), 30))
+
+
+func _build_market() -> void:
+	var tm := TownMesh.new()
+	var stalls := [
+		["cloth_red", ["iron", "stone", "iron"]],            # plate & mail
+		["cloth_blue", ["iron", "wood", "iron", "wood"]],    # blades
+		["cloth_gold", ["cloth_gold", "wood", "crystal"]],   # loot barrow
+		["cloth_purple", ["relic", "stone", "relic"]],       # relics & curios
+		["cloth_cream", ["parchment", "wood", "parchment"]], # map data
+		["cloth_green", ["potion_green", "potion_red", "potion_blue", "crystal"]],
+		["cloth_orange", ["wood_dark", "straw", "wood_dark"]],  # furs & hides
+		["cloth_teal", ["crystal", "rune", "crystal"]],      # gems
+		["cloth_green", ["wood", "wood_dark", "wood"]],      # fletcher (bows, bolts)
+		["cloth_purple", ["rune", "parchment", "relic"]],    # charms
+		["cloth_red", ["straw", "cloth_gold", "wood"]],      # trail rations
+		["cloth_stripe", ["thatch", "iron", "thatch"]],      # rope & climbing gear
+		["cloth_rose", ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple"]],
+		["cloth_teal", ["boards", "iron", "boards"]],        # second-hand shields
+	]
+	var titles := ["Hollis Plate & Mail", "Keen Edge Blades", "Loot Barrow", "Relics & Curios", "Map Data", "Brews & Tonics",
+		"Furs & Hides", "Gems of the Deep", "Bolts & Strings", "Charms & Wards", "Trail Rations", "Rope & Climbing Gear",
+		"Cloth & Dyes", "Second-Hand Shields"]
+	var slots := [[16, 1], [26, -1], [36, 1], [46, -1], [54, 1], [64, 1], [70, -1], [80, -1], [86, 1], [96, 1], [104, -1], [112, 1], [118, -1], [58, -1]]
+	var used := []
+	for i in stalls.size():
+		var s: int = slots[i][0]
+		var side: int = slots[i][1]
+		var rp := road_point("lantern_way", s)
+		var n := Vector2(-rp.dir.y, rp.dir.x) * side
+		var p: Vector2 = rp.p + n * 6.2
+		if _hits_footprint(p, 2.6):
+			continue
+		var yaw := rad_to_deg(atan2(-n.x, -n.y))
+		# on a climbing street the stall stands level on a stone plinth
+		var lo := INF
+		var hi := -INF
+		for q in [Vector2(-2, -1.4), Vector2(2, -1.4), Vector2(-2, 1.4), Vector2(2, 1.4), Vector2.ZERO]:
+			var sp: Vector2 = p + q.rotated(-deg_to_rad(yaw))
+			lo = minf(lo, _gy(sp.x, sp.y))
+			hi = maxf(hi, _gy(sp.x, sp.y))
+		var sy := _gy(p.x, p.y) if hi - lo < 0.12 else hi + 0.03
+		if hi - lo >= 0.12:
+			tm.push_at(Vector3(p.x, (lo + hi) * 0.5 - 0.1, p.y), yaw)
+			tm.box(Vector3.ZERO, Vector3(4.8, hi - lo + 0.25, 3.4), "ancient_slab", Vector3.ZERO, true)
+			tm.pop()
+		_stalls.append(p)
+		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, stalls[i][0], stalls[i][1], _rng)
+		_label(Vector3(p.x, sy + 3.9, p.y) - Vector3(n.x, 0, n.y) * 1.2, titles[i], 40, yaw, false)
+		used.append(p)
+	# bunting zig-zagging across the street between stalls and shops
+	for s in range(14, 120, 9):
+		var a := road_point("lantern_way", s)
+		var b := road_point("lantern_way", s + 9)
+		var na := Vector2(-a.dir.y, a.dir.x)
+		var nb := Vector2(-b.dir.y, b.dir.x)
+		var pa: Vector2 = a.p + na * 5.0
+		var pb: Vector2 = b.p - nb * 5.0
+		if (s / 9) % 2 == 0:
+			pa = a.p - na * 5.0
+			pb = b.p + nb * 5.0
+		var ya := 4.6
+		var ga := _gy(pa.x, pa.y)
+		var gb := _gy(pb.x, pb.y)
+		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
+		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
+	tm.commit(self, "Market")
+	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+
+
+func near_stall(p: Vector2, r: float) -> bool:
+	for q in _stalls:
+		if (q as Vector2).distance_to(p) < r:
+			return true
+	return false
+
+
+func _hits_footprint(p: Vector2, r: float) -> bool:
+	for f in footprints:
+		var c: Vector2 = f[0]
+		var half: Vector2 = f[1]
+		var d := (p - c).rotated(f[2])
+		if absf(d.x) < half.x + r and absf(d.y) < half.y + r:
+			return true
+	return false
+
+
+func _build_stream() -> void:
+	var tm := TownMesh.new()
+	# water ribbon
+	var y := TownGround.WATER_Y
+	for i in stream_pts.size() - 1:
+		var a := stream_pts[i]
+		var b := stream_pts[i + 1]
+		var d := (b - a).normalized()
+		var n := Vector2(-d.y, d.x)
+		var t := float(i) / stream_pts.size()
+		var w := lerpf(1.7, 2.6, t)
+		var p0 := a + n * w
+		var p1 := a - n * w
+		var p2 := b - n * w
+		var p3 := b + n * w
+		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), Vector3(p3.x, y, p3.y), "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		if i % 5 == 0:
+			for side in [-1.0, 1.0]:
+				if _rng.randf() < 0.6:
+					var bp: Vector2 = a + n * side * (w + _rng.randf_range(0.2, 1.2))
+					TownProps.rock(tm, Vector3(bp.x, _gy(bp.x, bp.y) - 0.1, bp.y), _rng, _rng.randf_range(0.3, 0.6))
+	# bridges where roads cross
+	var done := []
+	for name in roads:
+		var pts: PackedVector2Array = roads[name].pts
+		for i in range(0, pts.size(), 1):
+			var p := pts[i]
+			var near := false
+			for q in done:
+				if (q as Vector2).distance_to(p) < 14.0:
+					near = true
+			if near:
+				continue
+			var best := INF
+			var sd := Vector2.ZERO
+			for k in range(0, stream_pts.size() - 1):
+				var c := Geometry2D.get_closest_point_to_segment(p, stream_pts[k], stream_pts[k + 1])
+				if c.distance_to(p) < best:
+					best = c.distance_to(p)
+					sd = (stream_pts[k + 1] - stream_pts[k]).normalized()
+			if best < 1.0:
+				var j0 := maxi(i - 6, 0)
+				var j1 := mini(i + 6, pts.size() - 1)
+				var a := pts[j0]
+				var b := pts[j1]
+				var stone: bool = roads[name].kind == "cobble" or name == "cliff_walk"
+				TownProps.bridge(tm, Vector3(a.x, _gy(a.x, a.y), a.y), Vector3(b.x, _gy(b.x, b.y), b.y), minf(roads[name].w, 4.5), stone)
+				done.append(p)
+	# the Moonwell: a ring of standing stones round a glowing pool
+	var sp := Vector3(68, 0, -178)
+	tm.lathe(sp + Vector3(0, -0.2, 0), [Vector2(0, -0.5), Vector2(4.2, -0.5), Vector2(4.5, 0.5), Vector2(3.9, 0.6), Vector2(3.8, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
+	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
+	for k in 7:
+		var a := TAU * k / 7.0
+		var p := sp + Vector3(cos(a) * 6.2, 0, sin(a) * 6.2)
+		tm.push_at(p, rad_to_deg(-a), Vector3(_rng.randf_range(-6, 6), 0, _rng.randf_range(-6, 6)))
+		tm.box(Vector3(0, 1.4, 0), Vector3(0.9, 2.8 + _rng.randf() * 1.2, 0.6), "stone_big")
+		tm.box(Vector3(0, 1.8, 0.31), Vector3(0.3, 0.7, 0.02), "rune", Vector3.ZERO, false)
+		tm.pop()
+		TownProps.mushrooms(tm, p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2), _rng, true)
+	tm.commit(self, "Stream")
+	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
+	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
+	_label(sp + Vector3(0, 5.2, 0), "The Moonwell", 56, 0.0, true, Color(0.7, 1.0, 0.95))
+	# waterfall over the cliff lip
+	var wf := TownMesh.new()
+	var e := stream_pts[stream_pts.size() - 1]
+	for k in 12:
+		var y0 := y - k * 6.0
+		var y1 := y - (k + 1) * 6.0
+		var z0 := 40.0 + sqrt(float(k)) * 1.6
+		var z1 := 40.0 + sqrt(float(k + 1)) * 1.6
+		wf.quad(Vector3(e.x - 2.4, y0, z0), Vector3(e.x + 2.4, y0, z0), Vector3(e.x + 2.6, y1, z1), Vector3(e.x - 2.6, y1, z1), "water", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	wf.commit(self, "Waterfall", false)
+	add_child(TownFx.motes(Vector3(e.x, -6, 43), 4.0, Color(0.9, 0.95, 1.0), 40))
+
+
+func _build_districts() -> void:
+	var tm := TownMesh.new()
+	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
+	var dr := Vector3(-58, _gy(-58, -112), -112)
+	tm.cyl(dr + Vector3(0, -0.02, 0), 12.5, 0.08, "flagstone", 36)
+	for i in 36:
+		var a := TAU * i / 36.0
+		tm.box(dr + Vector3(cos(a) * 13.0, 0.25, sin(a) * 13.0), Vector3(0.5, 0.5, 2.3), "stone_big", Vector3(0, rad_to_deg(-a), 0), true)
+	for k in 3:
+		for half in [0, 1]:
+			var a0: float = PI * 0.15 + half * PI
+			for i in 8:
+				var a: float = a0 + (PI * 0.7) * i / 7.0
+				var r := 15.5 + k * 1.6
+				var hh := 0.45 * (k + 1)
+				tm.box(dr + Vector3(cos(a) * r, hh / 2, sin(a) * r), Vector3(1.6, hh, 2.5), "stone", Vector3(0, rad_to_deg(-a), 0), true)
+				tm.box(dr + Vector3(cos(a) * r, hh + 0.04, sin(a) * r), Vector3(1.7, 0.08, 2.6), "wood", Vector3(0, rad_to_deg(-a), 0), false)
+	for i in 4:
+		var a := TAU * i / 4.0 + PI / 4
+		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
+		tm.cyl(p, 0.5, 1.2, "iron", 8, 0.7, true)
+		tm.lathe(p + Vector3(0, 1.2, 0), [Vector2(0, 0), Vector2(0.55, 0.05), Vector2(0.3, 0.6), Vector2(0, 1.1)], 7, "fire")
+		TownFx.light(self, p + Vector3(0, 2.2, 0), Color(1, 0.55, 0.25), 1.8, 10)
+		tm.cyl(p + Vector3(0.9, 0, 0), 0.08, 7.0, "wood_dark", 5)
+		tm.quad(p + Vector3(1.0, 6.8, 0), p + Vector3(2.4, 6.8, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
+			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	_label(dr + Vector3(0, 7.5, 0), "Duel Ring\nblood only by mutual accord", 60, 0.0, true, Color(1, 0.75, 0.65))
+	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
+	# Training yard: fence ring, straw dummies, archery targets.
+	var ty := Vector3(-120, _gy(-120, -16), -16)
+	var ring_pts := []
+	for i in 21:
+		var a := TAU * i / 20.0
+		if i == 5 or i == 6:
+			ring_pts.append(null)
+			continue
+		ring_pts.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
+	var seg := []
+	for p in ring_pts:
+		if p == null:
+			if seg.size() > 1:
+				TownProps.fence(tm, seg, ground, _rng)
+			seg = []
+		else:
+			seg.append(p)
+	if seg.size() > 1:
+		TownProps.fence(tm, seg, ground, _rng)
+	for i in 4:
+		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
+		tm.cyl(p, 0.08, 1.8, "wood_dark", 6, -1.0, true)
+		tm.lathe(p + Vector3(0, 0.9, 0), [Vector2(0, 0), Vector2(0.35, 0.05), Vector2(0.4, 0.5), Vector2(0.3, 0.9), Vector2(0, 0.95)], 8, "straw")
+		tm.blob(p + Vector3(0, 2.1, 0), Vector3(0.28, 0.3, 0.28), "straw", 7, 4)
+		tm.box(p + Vector3(0, 1.6, 0), Vector3(1.4, 0.1, 0.1), "wood_dark", Vector3.ZERO, false)
+	for i in 3:
+		var p := ty + Vector3(-5 + i * 5, 0, 5)
+		tm.push_at(p, 180, Vector3(-12, 0, 0))
+		tm.box(Vector3(0, 0.9, -0.3), Vector3(0.1, 1.8, 0.1), "wood_dark", Vector3(20, 0, 0), false)
+		tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 1.4, 0)))
+		for k in 4:
+			tm.cyl(Vector3(0, -0.05 - k * 0.01, 0), 0.75 - k * 0.18, 0.1 + k * 0.01, ["straw", "cloth_red", "cloth_cream", "cloth_red"][k], 14)
+		tm.pop()
+		tm.pop()
+	_label(ty + Vector3(0, 4, 0), "Training Yard", 52, 0.0, true)
+	# Wanderers' camps: tents round a fire.
+	var tents := ["cloth_cream", "cloth_red", "cloth_blue", "cloth_orange", "cloth_green", "cloth_teal", "cloth_stripe"]
+	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
+		TownProps.campfire(tm, cpos)
+		TownFx.light(self, cpos + Vector3(0, 1.4, 0), Color(1, 0.55, 0.2), 2.4, 12)
+		add_child(TownFx.smoke(cpos + Vector3(0, 1.5, 0)))
+		for i in 6:
+			var a := TAU * i / 6.0 + _rng.randf_range(-0.2, 0.2)
+			var p: Vector3 = cpos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 10.0)
+			TownProps.tent(tm, p, rad_to_deg(atan2(-cos(a), -sin(a))), tents[(i + int(cpos.x)) % tents.size()], _rng)
+		_label(cpos + Vector3(0, 6, 0), "Wanderers' Camp", 52, 0.0, true)
+	# Watchtowers at the corners: open timber towers with a lantern.
+	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-244, 0, -176), Vector3(244, 0, -176)]:
+		var gy := _gy(p.x, p.z)
+		var base := Vector3(p.x, gy, p.z)
+		for x in [-2.0, 2.0]:
+			for z in [-2.0, 2.0]:
+				tm.box(base + Vector3(x, 6, z), Vector3(0.45, 12.5, 0.45), "timber", Vector3(z * 1.5, 0, -x * 1.5))
+		for y in [3.5, 7.0]:
+			for k in 4:
+				tm.box(base + Vector3(0, y, 0), Vector3(4.4, 0.15, 0.15), "timber", Vector3(0, k * 90, 30 if k % 2 == 0 else -30), false)
+		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
+		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
+		for k in 4:
+			tm.box(base + Vector3(0, 10.9, 0) + Vector3(0, 0, 2.7).rotated(Vector3.UP, k * PI / 2), Vector3(5.4, 1.1, 0.12), "boards", Vector3(0, k * 90, 0), false)
+		TownFurniture.lantern(tm, base + Vector3(0, 12.6, 0), "lantern", 1.8)
+	# Windmill sails (the mill itself is a round building)
+	for b in buildings:
+		if (b.node as Node3D).name == "Windmill":
+			var mill: Node3D = b.node
+			var sails := Node3D.new()
+			sails.name = "Sails"
+			sails.position = Vector3(0, 9.6, 3.0)
+			mill.add_child(sails)
+			var stm := TownMesh.new()
+			stm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+			stm.cyl(Vector3(0, -0.4, 0), 0.35, 0.8, "wood_dark", 8)
+			stm.pop()
+			for k in 4:
+				stm.push(Transform3D(Basis(Vector3.BACK, k * PI / 2), Vector3(0, 0, 0.3)))
+				stm.box(Vector3(0, 3.6, 0), Vector3(0.22, 7.2, 0.18), "timber", Vector3.ZERO, false)
+				stm.box(Vector3(0.6, 4.2, -0.05), Vector3(1.1, 5.4, 0.04), "cloth_cream", Vector3.ZERO, false)
+				for j in 5:
+					stm.box(Vector3(0.6, 1.8 + j * 1.2, 0.0), Vector3(1.2, 0.06, 0.06), "wood", Vector3.ZERO, false)
+				stm.pop()
+			stm.commit(sails, "Sails")
+			anim.spin(sails, Vector3(0, 0, 0.45))
+	tm.commit(self, "Districts")
+
+
+func _build_cliff_edge() -> void:
+	## A low drystone wall along the lip, with a gap for the arrival trail.
+	var tm := TownMesh.new()
+	var z := 38.6
+	var arrival_x := -70.0
+	var x := -262.0
+	var blocker_start := x
+	var lookout := Vector2(-8, 8)
+	while x < 262.0:
+		var seg := _rng.randf_range(1.0, 1.8)
+		var in_gap := absf(x - arrival_x) < 2.6
+		var at_falls := absf(x - 140.0) < 4.5
+		var at_lookout := x > lookout.x and x < lookout.y
+		if not in_gap and not at_falls and not at_lookout:
+			var h := _rng.randf_range(0.6, 0.9)
+			tm.blob(Vector3(x + seg / 2, h * 0.45, z + _rng.randf_range(-0.15, 0.15)), Vector3(seg * 0.55, h * 0.6, 0.45), "stone" if _rng.randf() < 0.6 else "stone_dark", 7, 4)
+			if _rng.randf() < 0.4:
+				tm.blob(Vector3(x + seg / 2, h + 0.1, z), Vector3(seg * 0.4, 0.22, 0.35), "ivy" if _rng.randf() < 0.4 else "stone", 6, 3)
+		if in_gap or at_falls or at_lookout or x + seg >= 262.0:
+			if x - blocker_start > 0.5:
+				var s := BoxShape3D.new()
+				s.size = Vector3(x - blocker_start, 1.4, 0.8)
+				tm.add_shape(s, Transform3D(Basis(), Vector3((x + blocker_start) / 2, 0.7, z)))
+			blocker_start = x + seg
+		x += seg
+	# Lookout: a little stone balcony jutting over the drop with a railing.
+	var lc := Vector3(0, 0, 36.0)
+	tm.box(lc + Vector3(0, -0.15, 1.5), Vector3(16, 0.3, 7), "flagstone")
+	for k in 9:
+		var a := PI * k / 8.0
+		tm.box(lc + Vector3(-cos(a) * 7.6, 0.55, 1.5 + sin(a) * 3.4), Vector3(1.9, 1.1, 0.4), "stone", Vector3(0, rad_to_deg(a) - 90, 0))
+	tm.cyl(lc + Vector3(3, 0, 3), 0.08, 1.3, "wood_dark", 6, -1.0, true)
+	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), lc + Vector3(3, 1.4, 3.2)))
+	tm.cyl(Vector3(0, -0.6, 0), 0.1, 1.2, "brass", 10, 0.14)
+	tm.pop()
+	_label(lc + Vector3(0, 3.0, 2.0), "The Lookout", 50, 0.0, true)
+	# Arrival trailhead: rough steps coming up over the lip, two cairns and a post.
+	var ap := Vector3(arrival_x, 0, 38.0)
+	for k in 4:
+		tm.box(ap + Vector3(0, -0.15 - k * 0.3, 0.6 + k * 0.55), Vector3(3.2 - k * 0.2, 0.3, 0.6), "stone_big")
+	for sx in [-1, 1]:
+		var cp := ap + Vector3(sx * 2.4, 0, -0.6)
+		for k in 4:
+			tm.blob(cp + Vector3(0, 0.2 + k * 0.38, 0), Vector3(0.5 - k * 0.08, 0.22, 0.45 - k * 0.07), "stone", 6, 3)
+	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
+	tm.box(ap + Vector3(2.8, 2.2, -2.0), Vector3(1.6, 0.45, 0.1), "boards", Vector3(0, 0, -5), false)
+	_label(ap + Vector3(2.8, 2.2, -1.93), "the Outpost\nwelcome, climber", 34, 0.0, false)
+	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
+	tm.commit(self, "CliffEdge")
+
+
+func _build_lamps_and_lanterns() -> void:
+	var tm := TownMesh.new()
+	var lights := []
+	for name in roads:
+		if name in ["ring_road", "duel_path"]:
+			continue
+		var pts: PackedVector2Array = roads[name].pts
+		var w: float = roads[name].w
+		var spacing := 22.0 if roads[name].kind == "cobble" else 34.0
+		var s := 8.0
+		var side := 1.0
+		while s < pts.size() - 4:
+			var rp := road_point(name, s)
+			var n := Vector2(-rp.dir.y, rp.dir.x) * side
+			var p: Vector2 = rp.p + n * (w / 2 + 0.9)
+			if not _hits_footprint(p, 1.0) and ground.is_flat(p.x, p.y):
+				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
+				lights.append(lp)
+			s += spacing
+			side = -side
+	tm.commit(self, "Lamps")
+	for i in lights.size():
+		if i % 2 == 0:
+			TownFx.light(self, lights[i], Color(1, 0.7, 0.4), 1.2, 9.0)
+	# sky lanterns drifting over Lantern Way and the plaza
+	var lm := TownMesh.new()
+	lm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22, 0.02), Vector2(0.28, 0.35), Vector2(0.24, 0.6), Vector2(0, 0.62)], 8, "lantern")
+	var holder := Node3D.new()
+	holder.name = "SkyLanternTemplate"
+	var mi := lm.commit(holder, "L", false)
+	var mesh: Mesh = mi.mesh
+	holder.free()
+	var root := Node3D.new()
+	root.name = "SkyLanterns"
+	add_child(root)
+	for i in 34:
+		var p: Vector2
+		if i < 22:
+			var rp := road_point("lantern_way", _rng.randf_range(6, 118))
+			p = rp.p + Vector2(_rng.randf_range(-5, 5), _rng.randf_range(-3, 3))
+		else:
+			p = Vector2(_rng.randf_range(-22, 22), _rng.randf_range(-112, -80))
+		var l := MeshInstance3D.new()
+		l.mesh = mesh
+		l.position = Vector3(p.x, _gy(p.x, p.y) + _rng.randf_range(7.5, 12.0), p.y)
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var sc := _rng.randf_range(0.8, 1.3)
+		l.scale = Vector3(sc, sc, sc)
+		root.add_child(l)
+		anim.bob(l, _rng.randf_range(0.2, 0.5), _rng.randf_range(0.4, 0.8), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3))
+
+
+func _build_nature() -> void:
+	var tm := TownMesh.new()
+	tm.plants = _plants
+	var kinds_town := ["oak", "oak", "autumn", "blossom", "poplar", "gold", "oak"]
+	var placed := []
+	var tries := 0
+	while placed.size() < 190 and tries < 6000:
+		tries += 1
+		var x := _rng.randf_range(-258, 258)
+		var z := _rng.randf_range(-184, 34)
+		var p := Vector2(x, z)
+		if ground._cell(ground.flat, x, z) > 0.2 or ground._cell(ground.carve, x, z) > 0.1:
+			continue
+		if _hits_footprint(p, 4.0) or ground.relief(x, z) > 1.1 or _in_homestead(p):
+			continue
+		var ok := true
+		for q in placed:
+			if (q as Vector2).distance_to(p) < 7.0:
+				ok = false
+				break
+		if not ok:
+			continue
+		placed.append(p)
+		var kind: String = kinds_town[_rng.randi() % kinds_town.size()]
+		if z < -165:
+			kind = "pine" if _rng.randf() < 0.7 else "oak"
+		elif Vector2(68, -178).distance_to(p) < 30.0:
+			kind = "silver"
+		elif z > 15:
+			kind = "blossom" if _rng.randf() < 0.6 else "oak"
+		elif absf(x) > 200:
+			kind = "pine" if _rng.randf() < 0.5 else "autumn"
+		TownProps.tree(tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
+	# bushes, flowers, rocks, mushrooms
+	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
+	for i in 320:
+		var x := _rng.randf_range(-258, 258)
+		var z := _rng.randf_range(-186, 34)
+		var f := ground._cell(ground.flat, x, z)
+		if ground._cell(ground.carve, x, z) > 0.5:
+			if _rng.randf() < 0.3:
+				TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
+			continue
+		if f > 0.9 or _hits_footprint(Vector2(x, z), 1.5) or ground.relief(x, z) > 1.1 or _in_homestead(Vector2(x, z)):
+			continue
+		var roll := _rng.randf()
+		if roll < 0.55:
+			TownProps.bush(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.7, 1.3), flowers[_rng.randi() % flowers.size()])
+		elif roll < 0.8:
+			TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.4, 1.4))
+		else:
+			TownProps.mushrooms(tm, Vector3(x, _gy(x, z), z), _rng, z < -150 or _rng.randf() < 0.2)
+	# flower beds along house walls
+	for f in footprints:
+		var c: Vector2 = f[0]
+		var half: Vector2 = f[1]
+		if _rng.randf() < 0.5:
+			continue
+		var side := 1.0 if _rng.randf() < 0.5 else -1.0
+		var local := Vector2(side * (half.x + 0.7), _rng.randf_range(-half.y * 0.5, half.y * 0.5))
+		var wp: Vector2 = c + local.rotated(-f[2])
+		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
+	tm.commit(self, "Nature")
+	var list := Node3D.new()
+	list.name = "PlantList"
+	list.set_meta("plants", _plants)
+	add_child(list)
+	_build_grass()
+
+
+## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
+func _in_homestead(p: Vector2) -> bool:
+	for c in [Vector2(-213, 17), Vector2(-194, 11), Vector2(-167, 8), Vector2(-139, 12)]:
+		if absf(p.x - c.x) < 9.0 and p.y > c.y - 9.0 and p.y < c.y + 14.0:
+			return true
+	return false
+
+
+func _build_grass() -> void:
+	const BLADES := 60
+	const FAR_BLADES := 12
+	const CHUNK := 24.0
+	const STEP := 1.25
+	const NEAR := 43.0     # chunks nearer than this get the full blades
+	var turf := preload("res://scripts/plants/turf_mesh.gd")
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
+	mat.set_shader_parameter("mask_tex", ground.paint_texture())
+	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
+	mat.set_shader_parameter("far_share", float(FAR_BLADES) / BLADES)
+	mat.set_shader_parameter("flex", 0.2)
+	mat.set_shader_parameter("flex_height", 0.3)
+	mat.set_shader_parameter("push_ground", 1.0)
+	var meshes: Array[ArrayMesh] = [turf.patch(BLADES, BLADES, 1.6, 0.12, 0.3, 2, town_seed),
+			turf.patch(FAR_BLADES, BLADES, 1.6, 0.12, 0.3, 0, town_seed)]
+	for m in meshes:
+		m.surface_set_material(0, mat)
+	var root := Node3D.new()
+	root.name = "Grass"
+	add_child(root)
+	var rng := RandomNumberGenerator.new()   # its own, so grass never moves anything else
+	rng.seed = town_seed + 71
+	var n := int(CHUNK / STEP)
+	for cz in int(222.0 / CHUNK):
+		for cx in int(520.0 / CHUNK):
+			var xf: Array[Transform3D] = []
+			for i in n * n:
+				var x := -260.0 + cx * CHUNK + (i % n + rng.randf()) * STEP
+				var z := -186.0 + cz * CHUNK + (i / n + rng.randf()) * STEP
+				var yaw := rng.randf() * TAU
+				if rng.randf() > grass_density or ground._cell(ground.flat, x, z) > 0.8 or ground._cell(ground.carve, x, z) > 0.3:
+					continue
+				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
+				if up.y < 0.86:
+					continue
+				var side := up.cross(Vector3.FORWARD).normalized()
+				xf.append(Transform3D(Basis(side, up, side.cross(up)) * Basis(Vector3.UP, yaw).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), Vector3(x, _gy(x, z) - 0.01, z)))
+			if xf.is_empty():
+				continue
+			for far in 2:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.mesh = meshes[far]
+				mm.instance_count = xf.size()
+				for i in xf.size():
+					mm.set_instance_transform(i, xf[i])
+				var mmi := MultiMeshInstance3D.new()
+				mmi.multimesh = mm
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if far:
+					mmi.visibility_range_begin = NEAR
+				mmi.visibility_range_end = 96.0 if far else NEAR
+				root.add_child(mmi)
+
+
+# ---------------------------------------------------------------- markers & labels
+
+func _label(pos: Vector3, text: String, size: int, yaw: float, billboard: bool, color: Color = Color(1, 0.93, 0.75)) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.position = pos
+	l.rotation_degrees.y = yaw
+	l.font_size = size
+	l.outline_size = maxi(6, size / 6)
+	l.pixel_size = 0.008 if billboard else 0.006
+	l.modulate = color
+	l.outline_modulate = Color(0.16, 0.1, 0.07)
+	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if billboard else BaseMaterial3D.BILLBOARD_DISABLED
+	l.double_sided = true
+	l.visibility_range_end = 60.0
+	add_child(l)
+
+
+func _build_markers() -> void:
+	var root := Node3D.new()
+	root.name = "Markers"
+	add_child(root)
+	for b in buildings:
+		var nm := String((b.node as Node3D).name)
+		var mk: Dictionary = b.markers
+		if nm == "LastHearthInn":
+			_marker(root, "InnDoor", b.door, "inn_markers", (b.node as Node3D).rotation_degrees.y + 180.0)
+			_marker(root, "TourInn", b.door + ((b.node as Node3D).global_basis.z * 2.0), "tour_stops")
+			for k in ["InnkeeperSpot", "FirstNightBed", "FirstNightRoomDoor", "InnUpstairs", "InnStairsFoot"]:
+				if mk.has(k):
+					_marker(root, k, mk[k], "inn_markers" if not k in ["InnUpstairs", "InnStairsFoot"] else "")
+		if nm == "LootExchange" and mk.has("TourExchange"):
+			_marker(root, "TourExchange", mk["TourExchange"], "tour_stops")
+		for k in mk:
+			if k in ["Shopkeeper", "Barkeep", "Appraiser", "Warden"]:
+				_marker(root, "%s_%s" % [nm, k], mk[k], "npc_spots")
+		_marker(root, "%s_Door" % nm, b.door, "building_doors")
+	for k in marker_nodes:
+		var v = marker_nodes[k]
+		var group := "tour_stops" if String(k).begins_with("Tour") else ""
+		if v is Array:
+			_marker(root, k, v[0], group, v[1])
+		else:
+			_marker(root, k, v, group)
+	_marker(root, "TourWallGate", Vector3(0, 0, RING_ROAD_Z + 12), "tour_stops")
+
+
+func _marker(root: Node3D, name: String, pos: Vector3, group: String, yaw: float = 0.0) -> void:
+	var m := Marker3D.new()
+	m.name = name
+	root.add_child(m)
+	# spots inside buildings know their own floor; open-air ones take the ground
+	m.global_position = Vector3(pos.x, maxf(_gy(pos.x, pos.z), pos.y) if group in ["npc_spots", "inn_markers", "building_doors", ""] else _gy(pos.x, pos.z), pos.z)
+	m.rotation_degrees.y = yaw
+	if group != "":
+		m.add_to_group(group, true)
+
+
+## Inn spots for the intro, in global coordinates (same as the inn_markers group).
+func inn_info() -> Dictionary:
+	var b := building_named("LastHearthInn")
+	if b.is_empty():
+		return {}
+	var m: Dictionary = b.markers
+	return {"door": b.door, "counter": m.get("InnkeeperSpot", b.door), "first_night_bed": m.get("FirstNightBed", b.door),
+		"first_night_room_door": m.get("FirstNightRoomDoor", b.door)}
+
+
+## All building results (for tests and other systems).
+func building_named(n: String) -> Dictionary:
+	for b in buildings:
+		if (b.node as Node3D).name == n:
+			return b
+	return {}
+
+
+# ---------------------------------------------------------------- getting about
+
+## Way from a to b along the streets (world points, ground height), for people
+## who should not walk into a retaining wall. Short hops on open ground go
+## straight. Built the first time someone asks.
+func route(a: Vector3, b: Vector3) -> PackedVector3Array:
+	var flat_d := Vector2(a.x - b.x, a.z - b.z).length()
+	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
+		return PackedVector3Array([b])
+	if _nav == null:
+		_build_nav()
+	var ia := _nav.get_closest_point(a)
+	var ib := _nav.get_closest_point(b)
+	if ia < 0 or ib < 0:
+		return PackedVector3Array([b])
+	var out := _nav.get_point_path(ia, ib)
+	# skip the first corner if we are already past it
+	if out.size() > 1 and Vector2(out[1].x - a.x, out[1].z - a.z).length() < Vector2(out[1].x - out[0].x, out[1].z - out[0].z).length():
+		out.remove_at(0)
+	out.append(b)
+	return out
+
+
+## A random spot on a street, ground height.
+func street_point(r: RandomNumberGenerator) -> Vector3:
+	if _nav == null:
+		_build_nav()
+	var ids := _nav.get_point_ids()
+	if ids.is_empty():
+		return Vector3.ZERO
+	return _nav.get_point_position(ids[r.randi() % ids.size()])
+
+
+func _build_nav() -> void:
+	_nav = AStar3D.new()
+	var id := 0
+	var all: Array = []      # [id, Vector2, road]
+	for rname in roads:
+		var pts: PackedVector2Array = roads[rname].pts
+		var prev := -1
+		var k := 0
+		while k < pts.size():
+			var p := pts[k]
+			_nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
+			all.append([id, p, rname])
+			if prev >= 0:
+				_nav.connect_points(prev, id)
+			prev = id
+			id += 1
+			if k == pts.size() - 1:
+				break
+			k = mini(k + 5, pts.size() - 1)
+	# the plaza is open ground: spokes between the streets that meet it
+	for q in [Vector2(0, -84), Vector2(-16, -90), Vector2(-2, -104), Vector2(20, -100), Vector2(20, -90)]:
+		_nav.add_point(id, Vector3(q.x, _gy(q.x, q.y), q.y))
+		all.append([id, q, "plaza"])
+		id += 1
+	for i in all.size():
+		for j in range(i + 1, all.size()):
+			if all[i][2] == all[j][2] and all[i][2] != "plaza":
+				continue
+			var d: float = (all[i][1] as Vector2).distance_to(all[j][1])
+			var near_plaza: bool = all[i][2] == "plaza" or all[j][2] == "plaza"
+			if d < (24.0 if all[i][2] == "plaza" and all[j][2] == "plaza" else (11.0 if near_plaza else 5.5)):
+				_nav.connect_points(all[i][0], all[j][0])

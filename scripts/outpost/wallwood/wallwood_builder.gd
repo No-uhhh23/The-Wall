@@ -1,0 +1,381 @@
+class_name WallwoodBuilder
+extends RefCounted
+## The Wallwood: the forest between the ring road and the Wall that hides the
+## 16 shaft mouths. Built in code (called from OutpostBuilder._build_forest).
+##
+## It changes as you walk north: at the ring road it is a friendly broadleaf
+## wood (oaks, pale aspens, ferns, flowers in the light); deeper in, dark
+## pines take over; in the last stretch before the Wall the trees are dead and
+## black, the undergrowth is moss and glowing fungus, and the light goes cold.
+## Every trail has lanterns, edge stones and a cairn where it meets the Wall.
+##
+## Trees are procedural (curved trunks, branches, clustered canopies), a few
+## variants per species, drawn with one MultiMesh per variant. Trunks collide.
+
+const P := preload("res://scripts/wall/wall_props.gd")
+
+var half_width := 270.0
+var near_z := -196.0       ## forest edge (south)
+var wall_z := -300.0       ## the Wall's face
+var paths: Array = []      ## PackedVector2Array (x, z) per trail
+var clear_paths: Array = [] ## more polylines kept clear of trees (forks, gate forecourts)
+var _all_paths: Array = []
+var rng := RandomNumberGenerator.new()
+
+var _root: Node3D
+var _species := {}          # name -> Array of variant meshes
+const PlantField := preload("res://scripts/plants/plant_field.gd")
+const PLANTS := {"oak": ["oak", "spreading"], "aspen": ["aspen"], "pine": ["spruce", "fir"], "dead": ["dead", "mossy"]}
+var _field: PlantField
+var _placed := {}           # mesh -> {xf: Array[Transform3D], col: Array[Color]}
+var _colliders: Node3D
+var _strips := {}
+var _mats := {}
+
+
+func build(parent: Node3D, p_paths: Array, seed_value: int) -> Node3D:
+	paths = p_paths
+	_all_paths = paths + clear_paths
+	rng.seed = seed_value * 13 + 7
+	_root = Node3D.new()
+	_root.name = "Wallwood"
+	parent.add_child(_root)
+	_colliders = Node3D.new()
+	_colliders.name = "TreeColliders"
+	_root.add_child(_colliders)
+	_field = PlantField.new()
+	_field.name = "Plants"
+	_field.toon = true
+	_field.tree_range = 700.0
+	_field.low_range = 110.0
+	_root.add_child(_field)
+	_place_trees()
+	_place_undergrowth()
+	_place_trail_details()
+	_flush()
+	_field.finish()
+	return _root
+
+
+# ---------------------------------------------------------------- materials
+
+func _mat(key: String) -> Material:
+	if _mats.has(key):
+		return _mats[key]
+	var m: Material
+	match key:
+		"bark":
+			m = ArtStyle.toon(Color(0.36, 0.26, 0.18), {"paint_strength": 0.22, "paint_scale": 1.4})
+		"bark_pale":
+			m = ArtStyle.toon(Color(0.78, 0.75, 0.68), {"paint_strength": 0.25, "paint_scale": 2.5})
+		"bark_dead":
+			m = ArtStyle.toon(Color(0.17, 0.15, 0.16), {"paint_strength": 0.2, "paint_scale": 1.2,
+				"shadow_tint": Color(0.25, 0.25, 0.42), "rim_strength": 0.1, "rim_color": Color(0.7, 0.75, 0.95)})
+		"leaf":
+			m = ArtStyle.foliage(Color.WHITE, Color(1.3, 1.25, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 7.0, 0), "tip_height": 10.0, "sphere_normals": 0.6})
+		"leaf_aspen":
+			m = ArtStyle.foliage(Color.WHITE, Color(1.3, 1.25, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 9.0, 0), "tip_height": 13.0, "sphere_normals": 0.55})
+		"needles":
+			m = ArtStyle.foliage(Color.WHITE, Color(1.15, 1.2, 1.05), {"use_vertex_color": true, "canopy_center": Vector3(0, 7.0, 0), "tip_height": 14.0, "sphere_normals": 0.35, "wind_strength": 0.06})
+		"fern":
+			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.25, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, -0.5, 0), "tip_height": 1.0, "sphere_normals": 0.5, "wind_strength": 0.25})
+		"bush":
+			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 0.6, 0), "tip_height": 2.0, "sphere_normals": 0.7})
+		"moss_rock":
+			m = TheWall.rock_material(Color(0.5, 0.48, 0.44))
+		"stem":
+			m = ArtStyle.toon(Color(0.85, 0.82, 0.74))
+		"cap_glow":
+			m = ArtStyle.toon(Color(0.2, 0.5, 0.55), {"use_vertex_color": true, "emission_color": Color(0.3, 0.95, 0.85), "emission_energy": 1.6, "rim_color": Color(0.4, 1, 0.9), "rim_strength": 0.6})
+		"cap":
+			m = ArtStyle.toon(Color(0.62, 0.25, 0.18), {"use_vertex_color": true})
+		"lantern":
+			m = ArtStyle.glow(Color(1.0, 0.68, 0.32), 2.6)
+		"iron":
+			m = ArtStyle.toon(Color(0.24, 0.24, 0.26), {"specular_strength": 0.3})
+		"wood":
+			m = ArtStyle.toon(Color(0.4, 0.29, 0.19), {"paint_strength": 0.2, "paint_scale": 1.5})
+		"flower":
+			m = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "rim_strength": 0.3})
+	_mats[key] = m
+	return m
+
+
+# ---------------------------------------------------------------- placing
+
+func _near_path(p: Vector2, clearance: float) -> bool:
+	for path in _all_paths:
+		var pts: PackedVector2Array = path
+		if absf(p.x - pts[0].x) > 25.0:
+			continue
+		for i in pts.size() - 1:
+			var c := Geometry2D.get_closest_point_to_segment(p, pts[i], pts[i + 1])
+			if c.distance_to(p) < clearance:
+				return true
+	return false
+
+
+func _depth(z: float) -> float:
+	return clampf((near_z - z) / (near_z - wall_z), 0.0, 1.0)
+
+
+func _put(mesh: Mesh, xf: Transform3D, col: Color = Color.WHITE) -> void:
+	if not _placed.has(mesh):
+		_placed[mesh] = {"xf": [], "col": []}
+	_placed[mesh].xf.append(xf)
+	_placed[mesh].col.append(col)
+
+
+func _pick_species(t: float) -> String:
+	var r := rng.randf()
+	if t < 0.3:
+		return "oak" if r < 0.55 else ("aspen" if r < 0.78 else "pine")
+	if t < 0.72:
+		return "pine" if r < 0.5 else ("oak" if r < 0.85 else ("aspen" if r < 0.95 else "dead"))
+	return "pine" if r < 0.45 else ("dead" if r < 0.82 else "oak")
+
+
+func _place_trees() -> void:
+	var trunk_shape := CylinderShape3D.new()
+	trunk_shape.radius = 0.55
+	trunk_shape.height = 6.0
+	var step := 5.0
+	var z := near_z - 1.0
+	var count := 0
+	while z > wall_z + 3.0:
+		var x := -half_width + 6.0
+		while x < half_width - 6.0:
+			var p := Vector2(x + rng.randf_range(-2.2, 2.2), z + rng.randf_range(-2.2, 2.2))
+			x += step * rng.randf_range(0.85, 1.2)
+			var t := _depth(p.y)
+			# thinner at the forest edge so it fades in, and a few glades
+			var edge := clampf((near_z - p.y) / 16.0, 0.2, 1.0)
+			var glade := sin(p.x * 0.031) * sin(p.y * 0.057 + 1.3)
+			if rng.randf() > edge or glade > 0.82:
+				continue
+			if _near_path(p, 3.6):
+				continue
+			var sp := _pick_species(t)
+			var names: Array = PLANTS[sp]
+			var s := rng.randf_range(0.8, 1.3) * lerpf(1.0, 1.25, t)
+			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * s)
+			# Foliage tint: fresh and warm at the road, dark and cold by the Wall.
+			var col := Color.WHITE
+			match sp:
+				"oak":
+					col = Color(0.42, 0.62, 0.26).lerp(Color(0.24, 0.36, 0.22), t)
+					if rng.randf() < 0.12 and t < 0.4:
+						col = Color(0.78, 0.55, 0.22)   # an early-autumn tree now and then
+				"aspen":
+					col = Color(0.62, 0.72, 0.3).lerp(Color(0.5, 0.58, 0.3), t)
+				"pine":
+					col = Color(0.2, 0.4, 0.26).lerp(Color(0.12, 0.24, 0.2), t)
+			col = col.lightened(rng.randf_range(-0.08, 0.1))
+			if sp == "dead":
+				col = Color(0.16, 0.14, 0.15)
+			_field.add(names[rng.randi() % names.size()], Transform3D(b, Vector3(p.x, 0, p.y)), col.darkened(0.15))
+			var cs := CollisionShape3D.new()
+			cs.shape = trunk_shape
+			cs.position = Vector3(p.x, 3.0, p.y)
+			var strip := int(floor(p.x / 40.0))
+			if not _strips.has(strip):
+				var body := StaticBody3D.new()
+				body.name = "Strip%d" % (strip + 10)
+				_colliders.add_child(body)
+				_strips[strip] = body
+			(_strips[strip] as StaticBody3D).add_child(cs)
+			count += 1
+		z -= step
+	print_verbose("Wallwood: %d trees" % count)
+
+
+func _place_undergrowth() -> void:
+	var rocks: Array[ArrayMesh] = []
+	for k in 5:
+		var m := P.rock_mesh(Vector3(1.6, 1.0, 1.3), 900 + k, 0.25)
+		m.surface_set_material(0, _mat("moss_rock"))
+		rocks.append(m)
+	var shroom := _mushroom_mesh(true)
+	var shroom_red := _mushroom_mesh(false)
+	var flowers := _flower_mesh()
+	var log_mesh := _log_mesh()
+	var z := near_z
+	while z > wall_z + 2.0:
+		var x := -half_width + 4.0
+		while x < half_width - 4.0:
+			var p := Vector2(x + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-1.5, 1.5))
+			x += rng.randf_range(1.8, 3.2)
+			var t := _depth(p.y)
+			if _near_path(p, 2.2):
+				continue
+			var r := rng.randf()
+			var b := Basis(Vector3.UP, rng.randf() * TAU)
+			var pos := Vector3(p.x, 0, p.y)
+			if r < 0.34:
+				var c := Color(0.42, 0.6, 0.26).lerp(Color(0.22, 0.38, 0.24), t).lightened(rng.randf_range(-0.1, 0.1))
+				_field.add("fern", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.4)), pos), c)
+			elif r < 0.44:
+				var c := Color(0.36, 0.52, 0.24).lerp(Color(0.2, 0.32, 0.22), t)
+				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6)), pos), c)
+			elif r < 0.475:
+				_put(rocks[rng.randi() % 5], Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.5, 2.2)), pos + Vector3(0, -0.2, 0)))
+			elif r < 0.53 and t > 0.55:
+				# Glowing fungus in the dark near the Wall.
+				var c := Color(0.3, 0.95, 0.85) if rng.randf() < 0.7 else Color(0.7, 0.45, 1.0)
+				_put(shroom, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.7, 1.5)), pos), c)
+			elif r < 0.56 and t < 0.5:
+				_put(shroom_red, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.6, 1.1)), pos), Color(1, 1, 1))
+			elif r < 0.62 and t < 0.35:
+				var fc: Color = [Color(0.95, 0.85, 0.4), Color(0.9, 0.45, 0.55), Color(0.6, 0.6, 1.0), Color(1, 1, 0.95)][rng.randi() % 4]
+				_put(flowers, Transform3D(b, pos), fc)
+			elif r < 0.6025:
+				_put(log_mesh, Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.4)), pos))
+		z -= rng.randf_range(1.8, 3.2)
+
+
+## A lumpy low-poly blob added to `st` (mushroom caps, petals).
+func _puff(st: SurfaceTool, c: Vector3, r: Vector3, lumps: float = 0.22) -> void:
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 10
+	sm.rings = 6
+	var arr := sm.get_mesh_arrays()
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ids: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var ph := rng.randf() * 10.0
+	var out := PackedVector3Array()
+	out.resize(vs.size())
+	for i in vs.size():
+		var d := vs[i]
+		var k := 1.0 + (sin(d.x * 3.1 + ph) * sin(d.y * 2.7 + ph * 1.3) * sin(d.z * 3.3 + ph * 0.7)) * lumps * 2.0
+		# flatter underside, like a real canopy
+		var under := 0.75 if d.y < 0.0 else 1.0
+		out[i] = c + Vector3(d.x * r.x, d.y * r.y * under, d.z * r.z) * k
+	for i in range(0, ids.size(), 3):
+		for j in [0, 2, 1]:
+			var v := out[ids[i + j]]
+			st.set_normal((v - c).normalized())
+			st.add_vertex(v)
+
+
+func _mushroom_mesh(glow: bool) -> ArrayMesh:
+	var m := ArrayMesh.new()
+	var stems := []
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in rng.randi_range(3, 5):
+		var o := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25))
+		var h := rng.randf_range(0.12, 0.38)
+		stems.append([PackedVector3Array([o, o + Vector3(0, h, 0)]), PackedFloat32Array([0.035, 0.03])])
+		_puff(st, o + Vector3(0, h, 0), Vector3(0.11, 0.06, 0.11) * rng.randf_range(0.8, 1.6), 0.05)
+	m = P.tubes_mesh(stems, "", 5)
+	m.surface_set_material(0, _mat("stem"))
+	st.commit(m)
+	m.surface_set_material(1, _mat("cap_glow" if glow else "cap"))
+	return m
+
+
+func _flower_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for k in 6:
+		var o := Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.25, 0.5), rng.randf_range(-0.6, 0.6))
+		_puff(st, o, Vector3(0.09, 0.05, 0.09), 0.1)
+	var m := st.commit()
+	m.surface_set_material(0, _mat("flower"))
+	return m
+
+
+func _log_mesh() -> ArrayMesh:
+	var pts := P.bezier(Vector3(-2.2, 0.3, 0), Vector3(0, 0.45, 0.3), Vector3(2.4, 0.28, -0.1), 6)
+	var m := P.tubes_mesh([[pts, P.taper(pts.size(), 0.38, 0.3)]], "", 8)
+	m.surface_set_material(0, _mat("bark"))
+	return m
+
+
+# ---------------------------------------------------------------- trails
+
+## Lanterns on posts along every trail, stones lining the edges, and a cairn
+## with a lantern where the trail reaches the Wall.
+func _place_trail_details() -> void:
+	var post := P.tubes_mesh([[PackedVector3Array([Vector3(0, -0.2, 0), Vector3(0, 2.4, 0), Vector3(0.15, 2.65, 0), Vector3(0.6, 2.7, 0)]), PackedFloat32Array([0.09, 0.08, 0.06, 0.05])]], "", 6)
+	post.surface_set_material(0, _mat("wood"))
+	var lamp := BoxMesh.new()
+	lamp.size = Vector3(0.28, 0.38, 0.28)
+	lamp.material = _mat("lantern")
+	var cap := CylinderMesh.new()
+	cap.top_radius = 0.0
+	cap.bottom_radius = 0.24
+	cap.height = 0.18
+	cap.radial_segments = 4
+	cap.material = _mat("iron")
+	var stone := P.rock_mesh(Vector3(0.6, 0.35, 0.5), 77, 0.25)
+	stone.surface_set_material(0, _mat("moss_rock"))
+	for ti in paths.size():
+		var pts: PackedVector2Array = paths[ti]
+		# Walk the trail, dropping things at intervals.
+		var dist := 0.0
+		var next_lamp := 10.0
+		var next_stone := 0.0
+		var side := 1.0
+		for i in pts.size() - 1:
+			var a := pts[i]
+			var b := pts[i + 1]
+			var seg := a.distance_to(b)
+			var dir := (b - a) / maxf(seg, 0.001)
+			var nrm := Vector2(-dir.y, dir.x)
+			var s := 0.0
+			while s < seg:
+				var p := a + dir * s
+				var t := _depth(p.y)
+				if dist + s >= next_stone and p.y < near_z - 6.0 and p.y > wall_z + 14.0:
+					next_stone = dist + s + rng.randf_range(1.6, 3.0)
+					for sd: float in [-1.0, 1.0]:
+						if rng.randf() < 0.55:
+							var q := p + nrm * sd * rng.randf_range(2.0, 2.6)
+							_put(stone, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.6, 1.3)), Vector3(q.x, 0, q.y)))
+				if dist + s >= next_lamp and p.y < near_z - 8.0 and p.y > wall_z + 16.0:
+					next_lamp = dist + s + 21.0
+					side = -side
+					var q := p + nrm * side * 2.8
+					var yaw := atan2(-nrm.x * side, -nrm.y * side)
+					var xf := Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), Vector3(q.x, 0, q.y))
+					_put(post, xf)
+					var hang := xf * Vector3(0.6, 2.38, 0)
+					_put(lamp, Transform3D(Basis.IDENTITY, hang))
+					_put(cap, Transform3D(Basis.IDENTITY, hang + Vector3(0, 0.27, 0)))
+					# Real light only on some lamps, warmer near the road,
+					# fewer and dimmer near the Wall.
+					if rng.randf() < lerpf(0.5, 0.25, t):
+						var l := OmniLight3D.new()
+						l.position = hang + Vector3(0, -0.2, 0)
+						l.light_color = Color(1.0, 0.7, 0.4)
+						l.light_energy = lerpf(1.4, 0.8, t)
+						l.omni_range = 9.0
+						l.shadow_enabled = false
+						_root.add_child(l)
+				s += 1.0
+			dist += seg
+		# (The shaft gate has its own braziers and forecourt: no cairn here.)
+
+
+func _flush() -> void:
+	var i := 0
+	for mesh in _placed:
+		var d: Dictionary = _placed[mesh]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = mesh
+		var xfs: Array = d.xf
+		var cols: Array = d.col
+		mm.instance_count = xfs.size()
+		for k in xfs.size():
+			mm.set_instance_transform(k, xfs[k])
+			mm.set_instance_color(k, cols[k])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Set%02d" % i
+		mmi.multimesh = mm
+		_root.add_child(mmi)
+		i += 1

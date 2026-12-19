@@ -1,0 +1,516 @@
+shader_type spatial;
+// The Wall: ancient carved stone for the shaft gates (guardians, jambs,
+// arches, friezes). Same soft toon light as the rest of the game, plus a
+// procedural relief drawn from the mesh UVs (metres, see TownMesh):
+//
+//   style 0  ashlar: big chamfered blocks, the odd block carved with a motif
+//   style 1  carved panels: framed panels, each holding one of three motifs
+//   style 2  frieze: one long band (procession, serpent, waves...) per course
+//   style 3  rock-cut: rough eroded stone, no joints (statues, rubble)
+//   style 4  medallion: one motif centred on the UV origin (discs)
+//
+// Motifs: 0 spiral, 1 interlace, 2 vine and leaves, 3 glyph rows (incised,
+// can glow), 4 sunburst, 5 scales, 6 crystal facets, 7 eye and rings,
+// 8 procession of figures, 9 serpent, 10 antlers / branching, 11 waves.
+//
+// Age is part of the look: relief worn away in patches, chipped edges, faded
+// pigment left in the recesses, moss and lichen in the grooves, a cover
+// (snow, sand, ash) on everything facing up, rain streaks and hairline cracks.
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+group_uniforms stone;
+uniform vec4 base_color : source_color = vec4(0.62, 0.58, 0.52, 1.0);
+uniform vec4 groove_color : source_color = vec4(0.27, 0.25, 0.25, 1.0);
+// Old paint that survives in the recesses (ochre, lapis, cinnabar...).
+uniform vec4 pigment_color : source_color = vec4(0.62, 0.3, 0.18, 1.0);
+uniform float pigment_amount : hint_range(0.0, 1.0) = 0.3;
+uniform float tint_variation : hint_range(0.0, 0.5) = 0.12;
+group_uniforms carving;
+uniform int style = 1;
+uniform ivec3 motifs = ivec3(0, 1, 3);
+uniform vec2 panel_size = vec2(1.1, 1.5);
+uniform float border = 0.09;
+// Share of carved panels left plain (dressed stone, no motif).
+uniform float plain_panels : hint_range(0.0, 1.0) = 0.3;
+uniform vec2 block_size = vec2(1.5, 0.75);
+uniform float relief : hint_range(0.0, 4.0) = 1.0;
+uniform float wear : hint_range(0.0, 1.0) = 0.45;
+group_uniforms weathering;
+uniform float moss_amount : hint_range(0.0, 1.0) = 0.4;
+uniform vec4 moss_color : source_color = vec4(0.33, 0.44, 0.2, 1.0);
+uniform float lichen_amount : hint_range(0.0, 1.0) = 0.3;
+uniform vec4 lichen_color : source_color = vec4(0.78, 0.74, 0.44, 1.0);
+// Snow, sand or ash settled on top faces and in the upward grooves.
+uniform float cover_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 cover_color : source_color = vec4(0.92, 0.94, 1.0, 1.0);
+uniform float streak_amount : hint_range(0.0, 1.0) = 0.4;
+uniform float crack_amount : hint_range(0.0, 1.0) = 0.4;
+group_uniforms glow;
+// Inlay that glows in the incised glyphs (and in cracks when crack_glow > 0).
+uniform vec4 glow_color : source_color = vec4(0.45, 0.78, 1.0, 1.0);
+uniform float glow_energy : hint_range(0.0, 8.0) = 0.0;
+uniform float glow_pulse : hint_range(0.0, 1.0) = 0.4;
+uniform float crack_glow : hint_range(0.0, 8.0) = 0.0;
+group_uniforms;
+instance uniform float gate_seed = 0.0;
+
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+
+float h1(float n) { return fract(sin(n * 127.1 + gate_seed * 3.17) * 43758.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7)) + gate_seed * 1.37) * 43758.5453); }
+
+float seg(vec2 p, vec2 a, vec2 b) {
+	vec2 pa = p - a, ba = b - a;
+	float t = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0);
+	return length(pa - ba * t);
+}
+
+// Raised band of half-width w around distance d, with a soft rounded profile.
+float band(float d, float w) {
+	return 1.0 - smoothstep(w * 0.55, w, d);
+}
+
+// ------------------------------------------------------------ motifs
+// p: panel-local, y in -0.5..0.5, x in -a/2..a/2. Returns relief 0..1
+// (0 = deepest recess, 1 = the stone's face). out g = glow mask.
+
+float m_spiral(vec2 p, float id) {
+	float r = length(p);
+	float ang = atan(p.y, p.x);
+	float arms = 3.0;
+	float s = sin(ang * arms - log(r + 0.03) * 7.0 + id * 6.0);
+	float h = mix(0.45, 1.0, smoothstep(0.1, 0.55, s)) * (1.0 - smoothstep(0.38, 0.42, r));
+	h = max(h, band(abs(r - 0.44), 0.035));
+	h = max(h, (1.0 - smoothstep(0.05, 0.07, r)));
+	return max(h, 0.45);
+}
+
+float m_interlace(vec2 p, float id) {
+	float f = 2.0 * PI / 0.5;
+	float y1 = 0.26 * sin(p.y * f + id * 3.0);
+	float y2 = 0.26 * sin(p.y * f + id * 3.0 + PI);
+	float d1 = abs(p.x - y1);
+	float d2 = abs(p.x - y2);
+	float b1 = band(d1, 0.075);
+	float b2 = band(d2, 0.075);
+	// Over/under: alternate which strand is on top at each crossing.
+	float over = step(0.0, sin(p.y * f * 0.5 + id * 3.0));
+	float edge1 = band(abs(d1 - 0.075), 0.012);
+	float edge2 = band(abs(d2 - 0.075), 0.012);
+	float top = mix(b1, b2, over);
+	float bot = mix(b2, b1, over);
+	float h = 0.45 + 0.4 * bot;
+	h = mix(h, 1.0, top);
+	h -= (mix(edge1, edge2, over)) * 0.25;
+	return h;
+}
+
+float m_vine(vec2 p, float id) {
+	float stem_x = 0.12 * sin(p.y * 9.0 + id * 5.0);
+	float h = 0.45 + 0.5 * band(abs(p.x - stem_x), 0.03);
+	float k = floor(p.y / 0.2 + 0.5);
+	for (float j = -1.0; j <= 1.0; j += 1.0) {
+		float kk = k + j;
+		float side = mod(kk, 2.0) < 0.5 ? 1.0 : -1.0;
+		float yk = kk * 0.2;
+		float sx = 0.12 * sin(yk * 9.0 + id * 5.0);
+		vec2 c = vec2(sx + side * 0.15, yk + 0.05);
+		vec2 d = p - c;
+		float ang = side * 0.6;
+		d = mat2(vec2(cos(ang), -sin(ang)), vec2(sin(ang), cos(ang))) * d;
+		float e = length(d / vec2(0.15, 0.065));
+		float leaf = 1.0 - smoothstep(0.85, 1.0, e);
+		// midrib groove
+		leaf -= band(abs(d.y), 0.008) * leaf * 0.35;
+		h = max(h, 0.45 + 0.5 * leaf * (0.75 + 0.25 * (1.0 - e)));
+	}
+	return h;
+}
+
+float m_glyphs(vec2 p, float id, out float g) {
+	// 2 columns x 4 rows of glyphs, each a few strokes on a 3x3 lattice.
+	vec2 cell = vec2(0.24, 0.22);
+	vec2 q = p / cell;
+	vec2 ci = floor(q);
+	vec2 f = fract(q) - 0.5;
+	float s = h2(ci + id * 17.0);
+	float d = 10.0;
+	vec2 pts[9];
+	for (int i = 0; i < 9; i++) {
+		pts[i] = vec2(float(i % 3) - 1.0, float(i / 3) - 1.0) * 0.32;
+	}
+	for (int k = 0; k < 4; k++) {
+		float r1 = h1(s * 91.0 + float(k) * 7.3);
+		float r2 = h1(s * 57.0 + float(k) * 3.1);
+		int a = int(r1 * 8.99);
+		int b = int(r2 * 8.99);
+		if (a != b) {
+			d = min(d, seg(f, pts[a], pts[b]));
+		}
+	}
+	// a dot or ring on some glyphs
+	if (h1(s * 13.0) > 0.6) {
+		d = min(d, abs(length(f - vec2(0.0, 0.15)) - 0.1));
+	}
+	float groove = 1.0 - smoothstep(0.04, 0.075, d);
+	g = groove;
+	return 1.0 - groove * 0.75;
+}
+
+float m_sun(vec2 p, float id) {
+	float r = length(p);
+	float ang = atan(p.y, p.x);
+	float rays = 16.0;
+	float ra = abs(fract(ang / (2.0 * PI) * rays + id) - 0.5) * 2.0;
+	float ray = (1.0 - smoothstep(0.35 * (1.0 - (r - 0.2) * 1.6), 0.45 * (1.0 - (r - 0.2) * 1.6), ra)) * step(0.22, r) * (1.0 - smoothstep(0.43, 0.46, r));
+	float h = 0.45;
+	h = max(h, 0.45 + 0.45 * ray);
+	h = max(h, band(abs(r - 0.19), 0.03));
+	h = max(h, 0.8 * (1.0 - smoothstep(0.13, 0.15, r)) + 0.2 * (1.0 - r * 5.0));
+	// face in the disc: two eyes and a mouth line, incised
+	vec2 e = vec2(abs(p.x) - 0.045, p.y - 0.03);
+	h -= (1.0 - smoothstep(0.012, 0.022, length(e))) * 0.35;
+	h -= band(abs(p.y + 0.05), 0.012) * step(abs(p.x), 0.05) * 0.3;
+	return h;
+}
+
+float m_scales(vec2 p, float id) {
+	vec2 s = vec2(0.16, 0.11);
+	vec2 q = p / s;
+	float row = floor(q.y);
+	q.x += mod(row, 2.0) * 0.5;
+	vec2 f = fract(q) - vec2(0.5, 0.0);
+	// each scale is a disc hanging from the row above
+	float d = length(f * vec2(1.0, 1.35));
+	float sc = 1.0 - smoothstep(0.5, 0.58, d);
+	float bev = mix(0.55, 1.0, clamp(1.0 - d * 1.4, 0.0, 1.0));
+	return mix(0.5, bev, sc);
+}
+
+float m_facets(vec2 p, float id) {
+	vec2 q = p / 0.2;
+	q = vec2(q.x + q.y, q.y - q.x) * 0.7071;
+	vec2 f = fract(q) - 0.5;
+	float pyr = 1.0 - (abs(f.x) + abs(f.y)) * 1.3;
+	float h = 0.55 + 0.45 * clamp(pyr, 0.0, 1.0);
+	// one big crystal in the panel
+	vec2 c = p * vec2(2.4, 1.1);
+	float cr = max(abs(c.x) + abs(c.y) * 0.35, abs(c.y)) ;
+	float big = 1.0 - smoothstep(0.42, 0.46, cr);
+	float facet = 0.8 + 0.2 * sign(c.x) * 0.5 + 0.1 * sign(c.y);
+	return mix(h, facet, big);
+}
+
+float m_eye(vec2 p, float id, out float g) {
+	float r = length(p);
+	float h = 0.45;
+	for (float k = 0.0; k < 3.0; k += 1.0) {
+		h = max(h, band(abs(r - (0.28 + k * 0.07)), 0.022) * 0.95);
+	}
+	// almond
+	float a1 = length(p - vec2(0.0, 0.16));
+	float a2 = length(p + vec2(0.0, 0.16));
+	float almond = step(a1, 0.27) * step(a2, 0.27);
+	h = max(h, almond * 0.8);
+	float iris = 1.0 - smoothstep(0.065, 0.08, r);
+	h = mix(h, 0.35, iris);
+	g = iris;
+	return h;
+}
+
+float m_procession(vec2 p, float id) {
+	// figures walking right, each with a staff; spacing 0.42
+	float sp = 0.42;
+	float k = floor(p.x / sp + 0.5);
+	vec2 f = vec2(p.x - k * sp, p.y);
+	float var = h1(k * 7.7 + id * 3.0);
+	float d = 10.0;
+	d = min(d, length(f - vec2(0.0, 0.26)) - 0.055);                  // head
+	d = min(d, seg(f, vec2(0.0, 0.2), vec2(0.0, -0.05)) - 0.05);       // body
+	// robe flare
+	d = min(d, max(abs(f.x) - (0.05 + ( -0.05 - f.y) * 0.5), abs(f.y + 0.17) - 0.12));
+	d = min(d, seg(f, vec2(0.0, 0.14), vec2(0.1, 0.06 + var * 0.12)) - 0.022);   // arm
+	d = min(d, seg(f, vec2(0.12, -0.3), vec2(0.12, 0.34)) - 0.012);    // staff
+	if (var > 0.6) {
+		d = min(d, length(f - vec2(0.12, 0.36)) - 0.035);             // orb / lantern
+	}
+	float fig = 1.0 - smoothstep(0.0, 0.012, d);
+	float ground = band(abs(p.y + 0.31), 0.02);
+	return max(0.45 + 0.5 * fig, 0.45 + 0.4 * ground);
+}
+
+float m_serpent(vec2 p, float id) {
+	float y = 0.18 * sin(p.x * 7.0 + id * 4.0);
+	float d = abs(p.y - y);
+	float w = 0.08 + 0.02 * sin(p.x * 3.0);
+	float body = 1.0 - smoothstep(w * 0.8, w, d);
+	float stripes = 0.85 + 0.15 * sin(p.x * 60.0);
+	float edge = band(abs(d - w * 0.8), 0.01);
+	return max(0.45, 0.45 + 0.5 * body * stripes - edge * 0.2);
+}
+
+float m_antlers(vec2 p, float id) {
+	// a branching tree / antler rack growing up from the bottom
+	float d = 10.0;
+	vec2 a = vec2(0.0, -0.5);
+	vec2 b = vec2(0.0, -0.1);
+	d = min(d, seg(p, a, b) - 0.03);
+	for (float s = -1.0; s <= 1.0; s += 2.0) {
+		vec2 c = vec2(s * 0.2, 0.15);
+		d = min(d, seg(p, b, c) - 0.025);
+		d = min(d, seg(p, c, vec2(s * 0.3, 0.42)) - 0.018);
+		d = min(d, seg(p, c, vec2(s * 0.08, 0.4)) - 0.016);
+		vec2 m = mix(b, c, 0.5);
+		d = min(d, seg(p, m, m + vec2(s * 0.2, -0.02)) - 0.014);
+	}
+	float br = 1.0 - smoothstep(0.0, 0.012, d);
+	return 0.45 + 0.5 * br;
+}
+
+float m_waves(vec2 p, float id) {
+	float y = p.y * 5.0 + 0.35 * sin(p.x * 9.0 + id * 3.0);
+	float f = fract(y);
+	float crest = smoothstep(0.0, 0.7, f) * (1.0 - smoothstep(0.85, 1.0, f));
+	// curl at the crest
+	return 0.5 + 0.45 * crest;
+}
+
+float motif(int m, vec2 p, float id, out float g) {
+	g = 0.0;
+	if (m == 0) return m_spiral(p, id);
+	if (m == 1) return m_interlace(p, id);
+	if (m == 2) return m_vine(p, id);
+	if (m == 3) return m_glyphs(p, id, g);
+	if (m == 4) return m_sun(p, id);
+	if (m == 5) return m_scales(p, id);
+	if (m == 6) return m_facets(p, id);
+	if (m == 7) return m_eye(p, id, g);
+	if (m == 8) return m_procession(p, id);
+	if (m == 9) return m_serpent(p, id);
+	if (m == 10) return m_antlers(p, id);
+	return m_waves(p, id);
+}
+
+int pick(float r) {
+	if (r < 0.42) return motifs.x;
+	if (r < 0.78) return motifs.y;
+	return motifs.z;
+}
+
+// ------------------------------------------------------------ layouts
+// Returns (height, id, glow).
+
+vec3 carve(vec2 uv) {
+	float g = 0.0;
+	if (style == 3) {
+		float n = sn_fbm(uv * 1.3 + gate_seed) * 0.6 + sn_fbm(uv * 4.1) * 0.4;
+		return vec3(0.55 + 0.45 * n, h2(floor(uv * 0.5)), 0.0);
+	}
+	if (style == 4) {
+		// medallion: one motif centred on the UV origin, raised rim
+		vec2 p = uv / panel_size.y;
+		float r = length(p);
+		float h = motif(motifs.x, p * 1.12, 0.37, g);
+		float rim = band(abs(r - 0.47), 0.03);
+		h = max(h * (1.0 - smoothstep(0.44, 0.45, r)), rim);
+		h = mix(h, 0.95, smoothstep(0.49, 0.5, r));
+		return vec3(h, 0.5, g);
+	}
+	if (style == 0) {
+		vec2 bs = block_size;
+		float row = floor(uv.y / bs.y);
+		float x = uv.x / bs.x + h1(row + 2.0) * 3.0;
+		float col = floor(x);
+		vec2 f = vec2(fract(x), fract(uv.y / bs.y));
+		float id = h2(vec2(col, row));
+		vec2 dd = min(f, 1.0 - f) * bs;
+		float d = min(dd.x, dd.y);
+		float jw = 0.025 + 0.02 * sn_noise(uv * 3.0);
+		float h = smoothstep(0.0, jw, d) * (0.82 + 0.18 * smoothstep(0.0, 0.12, d));
+		// one block in five carries a carved motif
+		if (id > 0.88 && d > 0.06) {
+			vec2 p = (f - 0.5) * bs / bs.y;
+			float inner = smoothstep(0.06, 0.09, d);
+			float m = motif(pick(fract(id * 13.0)), p * 1.15, id, g);
+			h = mix(h, h * m, inner);
+			g *= inner;
+		}
+		return vec3(h, id, g);
+	}
+	vec2 ps = panel_size;
+	if (style == 2) {
+		// frieze: long panels, motif runs along x
+		float row = floor(uv.y / ps.y);
+		float len = ps.x * 3.0;
+		float x = uv.x / len + h1(row) * 2.0;
+		float col = floor(x);
+		vec2 f = vec2(fract(x), fract(uv.y / ps.y));
+		float id = h2(vec2(col, row) + 31.0);
+		vec2 dd = min(f, 1.0 - f) * vec2(len, ps.y);
+		float bd = dd.y;
+		vec2 p = vec2((f.x - 0.5) * len / ps.y, f.y - 0.5);
+		int m = (fract(id * 7.0) < 0.6) ? motifs.y : motifs.z;
+		if (m == 3 || m == 0 || m == 4 || m == 7 || m == 10 || m == 6) m = 8;
+		float h = motif(m, p * 1.08, id, g);
+		float frame = smoothstep(border * 0.6, border, bd);
+		float rim = band(abs(bd - border * 0.3), border * 0.25);
+		h = mix(max(0.92, rim), h, frame);
+		h *= smoothstep(0.0, 0.015, min(dd.x, dd.y)) * 0.15 + 0.85;
+		return vec3(h, id, g * frame);
+	}
+	// carved panels
+	float row = floor(uv.y / ps.y);
+	float x = uv.x / ps.x + mod(row, 2.0) * 0.5;
+	float col = floor(x);
+	vec2 f = vec2(fract(x), fract(uv.y / ps.y));
+	float id = h2(vec2(col, row));
+	vec2 dd = min(f, 1.0 - f) * ps;
+	float d = min(dd.x, dd.y);
+	vec2 p = (f - 0.5) * ps / ps.y;
+	float m = motif(pick(fract(id * 11.0)), p * 1.12, id, g);
+	// some panels were left plain, or have been worn blank
+	float blank = step(1.0 - plain_panels, fract(id * 5.31));
+	m = mix(m, 0.86 + 0.08 * sn_fbm(uv * 2.0), blank);
+	g *= 1.0 - blank;
+	float frame = smoothstep(border * 0.7, border, d);
+	// raised moulding around each panel with a fine incised line
+	float mould = 0.94 - band(abs(d - border * 0.45), border * 0.12) * 0.3;
+	float joint = smoothstep(0.0, 0.018, d);
+	float h = mix(mould, m, frame) * (0.78 + 0.22 * joint);
+	return vec3(h, id, g * frame);
+}
+
+// Worn-away relief: the carving fades into plain weathered stone in patches.
+vec3 aged(vec2 uv) {
+	vec3 c = carve(uv);
+	float erode = smoothstep(0.35, 0.85, sn_fbm(uv * 0.45 + gate_seed * 7.0) + (wear - 0.5) * 0.8);
+	float plain = 0.7 + 0.25 * sn_fbm(uv * 3.0);
+	c.x = mix(c.x, max(c.x, plain), erode * wear);
+	c.z *= 1.0 - erode * 0.8;
+	// pitting
+	c.x -= (smoothstep(0.62, 0.75, sn_noise(uv * 26.0 + 3.0))) * 0.12 * wear;
+	return c;
+}
+
+float cracks(vec2 uv) {
+	float n = sn_fbm(uv * 1.4 + 9.0);
+	float c = 1.0 - smoothstep(0.0, 0.012, abs(n - 0.5));
+	c *= smoothstep(0.45, 0.65, sn_fbm(uv * 0.5 + 21.0 + gate_seed));
+	return c;
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	vec2 uv = UV;
+	vec3 cv = aged(uv);
+	float hgt = cv.x;
+	float id = cv.y;
+	float gm = cv.z;
+	float dist = length(VERTEX);
+	float near = 1.0 - smoothstep(14.0, 55.0, dist);
+	vec3 wn = v_world_normal;
+	float up = smoothstep(0.45, 0.85, wn.y);
+	float vertical = 1.0 - smoothstep(0.3, 0.6, abs(wn.y));
+
+	vec3 c = base_color.rgb;
+	float t = (id - 0.5) * 2.0 * tint_variation;
+	c *= 1.0 + t;
+	c *= 0.9 + 0.2 * sn_fbm(uv * 0.7 + 5.0);
+	float fine = sn_fbm(uv * 9.0 + id * 40.0);
+	c *= 1.0 + (fine - 0.5) * 0.25 * near;
+
+	float recess = 1.0 - smoothstep(0.4, 0.85, hgt);
+	// faded pigment left in the recesses
+	float pig = pigment_amount * recess * smoothstep(0.35, 0.7, sn_fbm(uv * 0.9 + 13.0 + gate_seed));
+	c = mix(c, pigment_color.rgb, pig * 0.75);
+	// grime and shade in the recesses
+	c = mix(c, groove_color.rgb, recess * 0.55);
+	// worn, pale raised edges
+	float crest = smoothstep(0.85, 1.0, hgt);
+	c = mix(c, c * 1.12 + 0.03, crest * 0.4 * (1.0 - wear * 0.3));
+
+	if (crack_amount > 0.0) {
+		float ck = cracks(uv) * crack_amount;
+		c *= 1.0 - ck * 0.6;
+		hgt -= ck * 0.25;
+		gm = max(gm, ck * step(0.01, crack_glow) * 0.8);
+	}
+	// moss in the grooves, low down and on top faces
+	float low = 1.0 - smoothstep(0.0, 3.5, v_world_pos.y);
+	if (moss_amount > 0.0) {
+		float mn = sn_fbm(v_world_pos.xz * 0.3 + v_world_pos.y * 0.35 + uv * 0.5);
+		float spread = clamp(moss_amount * (0.35 + recess * 0.6 + low * 0.45 + up * 0.55) + (mn - 0.5) * 1.1, 0.0, 1.0);
+		vec3 moss = moss_color.rgb * (0.78 + 0.4 * sn_noise(uv * 17.0));
+		c = mix(c, moss, smoothstep(0.42, 0.7, spread));
+	}
+	if (lichen_amount > 0.0) {
+		vec2 lq = uv * 6.0 + id * 3.0;
+		float spot = smoothstep(0.72 - lichen_amount * 0.2, 0.8 - lichen_amount * 0.2, sn_noise(lq) * 0.6 + sn_noise(lq * 3.1) * 0.4);
+		spot *= smoothstep(0.4, 0.75, sn_fbm(uv * 0.5 + 11.0));
+		c = mix(c, lichen_color.rgb * (0.85 + 0.3 * fine), spot * 0.75);
+	}
+	// rain streaks
+	if (streak_amount > 0.0) {
+		float sx = v_world_pos.x * 0.7 + v_world_pos.z * 0.7;
+		float st = sn_noise(vec2(sx * 5.0, v_world_pos.y * 0.2)) * sn_noise(vec2(sx * 1.5 + 4.0, v_world_pos.y * 0.5));
+		c *= 1.0 - smoothstep(0.25, 0.6, st) * vertical * streak_amount * 0.4;
+	}
+	// cover: snow / sand / ash on top faces and caught in carvings
+	if (cover_amount > 0.0) {
+		float cn = sn_fbm(v_world_pos.xz * 0.6 + uv * 0.8);
+		float cov = clamp(cover_amount * (up * 1.3 + recess * vertical * 0.35) + (cn - 0.5) * 0.8, 0.0, 1.0);
+		c = mix(c, cover_color.rgb * (0.92 + 0.12 * cn), smoothstep(0.35, 0.6, cov));
+	}
+	// dark foot where the stone meets the ground
+	c *= 1.0 - (1.0 - smoothstep(0.0, 0.9, v_world_pos.y)) * 0.25;
+
+	float n = sn_triplanar(v_world_pos * 0.5, wn);
+	v_paint = n;
+	c *= 1.0 + (n - 0.5) * 0.16;
+	ALBEDO = clamp(c, 0.0, 1.0);
+
+	// Bump from the relief (surface gradient, three taps).
+	float fade = 1.0 - smoothstep(18.0, 70.0, dist);
+	if (relief > 0.0 && fade > 0.0) {
+		float e = 0.012;
+		float hx = aged(uv + vec2(e, 0.0)).x;
+		float hy = aged(uv + vec2(0.0, e)).x;
+		vec2 grad_uv = vec2(hx - cv.x, hy - cv.x) / e;
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec2 duvdx = dFdx(uv);
+		vec2 duvdy = dFdy(uv);
+		// tangent frame from screen derivatives
+		vec3 dp2perp = cross(dpdy, NORMAL);
+		vec3 dp1perp = cross(NORMAL, dpdx);
+		vec3 T = dp2perp * duvdx.x + dp1perp * duvdy.x;
+		vec3 B = dp2perp * duvdx.y + dp1perp * duvdy.y;
+		float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-12);
+		T *= invmax;
+		B *= invmax;
+		float s = relief * 0.045 * fade;
+		NORMAL = normalize(NORMAL - (T * grad_uv.x + B * grad_uv.y) * s);
+	}
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.1;
+	// ambient occlusion in the recesses
+	AO = mix(0.45, 1.0, smoothstep(0.25, 0.9, hgt));
+	AO_LIGHT_AFFECT = 0.35;
+	float pulse = 1.0 - glow_pulse * (0.5 + 0.5 * sin(TIME * 1.3 + v_world_pos.x * 0.25 + v_world_pos.y * 0.4));
+	// inlay glows softly from deep in the groove, not like paint on top
+	EMISSION = glow_color.rgb * gm * glow_energy * 0.5 * pulse;
+	ALBEDO = mix(ALBEDO, ALBEDO * 0.45 + glow_color.rgb * 0.08, gm * step(0.01, glow_energy) * 0.6);
+	if (crack_glow > 0.0) {
+		EMISSION += glow_color.rgb * cracks(uv) * crack_glow * pulse;
+	}
+}

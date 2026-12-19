@@ -1,0 +1,96 @@
+class_name SecretMats
+extends RefCounted
+## Surfaces for the hidden places: cave rock in each region's colours, earth
+## and a few glows. Everything else falls back to BeyondMats, then TownMats,
+## so every castle and town key works here too.
+
+const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
+const P := BeyondMats.P
+
+## key -> [pattern, base colour, gap colour, tile size (m), extra opts]
+const SURFACES := {
+	"cave_rock": [P.PLAIN, Color(0.5, 0.47, 0.43), Color(0, 0, 0), Vector2.ONE, {"grime": 0.2, "paint_strength": 0.32, "paint_scale": 0.14}],
+	"cave_moss": [P.PLAIN, Color(0.38, 0.44, 0.31), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3, "paint_strength": 0.34, "paint_scale": 0.16}],
+	"cave_mire": [P.PLAIN, Color(0.35, 0.37, 0.28), Color(0, 0, 0), Vector2.ONE, {"grime": 0.45, "paint_strength": 0.3, "paint_scale": 0.16}],
+	"cave_dark": [P.PLAIN, Color(0.25, 0.23, 0.24), Color(0, 0, 0), Vector2.ONE, {"grime": 0.2, "paint_strength": 0.3, "paint_scale": 0.14}],
+	"cave_cliff": [P.PLAIN, Color(0.6, 0.47, 0.35), Color(0, 0, 0), Vector2.ONE, {"grime": 0.2, "paint_strength": 0.32, "paint_scale": 0.13}],
+	"mound_vale": [P.PLAIN, Color(0.17, 0.32, 0.05), Color(0, 0, 0), Vector2.ONE, {"grime": 0.1, "paint_strength": 0.3, "paint_scale": 0.2}],
+	"mound_deep": [P.PLAIN, Color(0.09, 0.2, 0.05), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15, "paint_strength": 0.3, "paint_scale": 0.2}],
+	"mound_mire": [P.PLAIN, Color(0.16, 0.2, 0.09), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3, "paint_strength": 0.3, "paint_scale": 0.2}],
+	"mound_high": [P.PLAIN, Color(0.24, 0.29, 0.11), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15, "paint_strength": 0.3, "paint_scale": 0.2}],
+	"earth": [P.PLAIN, Color(0.4, 0.3, 0.21), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3, "paint_strength": 0.25, "paint_scale": 0.3}],
+	"bronze": [P.PLAIN, Color(0.62, 0.42, 0.22), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 0.8, "reflectivity": 0.25, "roughness": 0.35, "grime": 0.15}],
+	"carved": [P.MASONRY, Color(0.62, 0.58, 0.52), Color(0.34, 0.31, 0.28), Vector2(0.5, 0.5), {"grime": 0.3, "gap_width": 0.05}],
+	"carved_dark": [P.MASONRY, Color(0.32, 0.3, 0.31), Color(0.14, 0.13, 0.14), Vector2(0.5, 0.5), {"grime": 0.2, "gap_width": 0.05}],
+}
+
+const GLOWS := {
+	"sigil_gold": [Color(1.0, 0.78, 0.35), 3.0],
+	"moon": [Color(0.7, 0.82, 1.0), 2.6],
+	"moon_dim": [Color(0.3, 0.34, 0.42), 0.25],
+	"ember_dim": [Color(0.35, 0.16, 0.08), 0.4],
+	"rune_dim": [Color(0.22, 0.26, 0.3), 0.3],
+	"motes": [Color(0.75, 1.0, 0.85), 2.0],
+}
+
+static var _cache := {}
+
+
+static func get_mat(key: String) -> Material:
+	if _cache.has(key):
+		return _cache[key]
+	var m: Material
+	if SURFACES.has(key):
+		var d: Array = SURFACES[key]
+		var sm := ShaderMaterial.new()
+		sm.shader = SURFACE
+		sm.set_shader_parameter("pattern", d[0])
+		sm.set_shader_parameter("base_color", d[1])
+		sm.set_shader_parameter("gap_color", d[2])
+		sm.set_shader_parameter("tile_size", d[3])
+		for k in (d[4] as Dictionary):
+			sm.set_shader_parameter(k, d[4][k])
+		m = sm
+	elif GLOWS.has(key):
+		var g: Array = GLOWS[key]
+		m = ArtStyle.glow(g[0], g[1])
+	else:
+		m = BeyondMats.get_mat(key)
+	_cache[key] = m
+	return m
+
+
+## Turns a TownMesh into one MeshInstance3D (+ one StaticBody3D for its
+## shapes) under `parent`, resolving keys here first.
+static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
+	var mi: MeshInstance3D = null
+	if not tm._surfaces.is_empty():
+		var am := ArrayMesh.new()
+		for key in tm._surfaces:
+			var s: Dictionary = tm._surfaces[key]
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = s.v
+			arr[Mesh.ARRAY_NORMAL] = s.n
+			arr[Mesh.ARRAY_TEX_UV] = s.uv
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(am.get_surface_count() - 1, get_mat(key))
+			am.surface_set_name(am.get_surface_count() - 1, key)
+		mi = MeshInstance3D.new()
+		mi.name = node_name
+		mi.mesh = am
+		if not cast_shadows:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+	if not tm._shapes.is_empty():
+		var body := StaticBody3D.new()
+		body.name = node_name + "Body"
+		for sh in tm._shapes:
+			var cs := CollisionShape3D.new()
+			cs.shape = sh[0]
+			cs.transform = sh[1]
+			body.add_child(cs)
+		parent.add_child(body)
+	tm._surfaces.clear()
+	tm._shapes.clear()
+	return mi

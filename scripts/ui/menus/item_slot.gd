@@ -1,0 +1,143 @@
+class_name ItemSlot
+extends Control
+## One square in the bag or on the paper doll. Shows the item's icon,
+## a rarity edge and stack count. Click selects, double-click (or right-click)
+## uses it, and items can be dragged between the bag and the equipment slots.
+
+signal selected(slot: ItemSlot)
+signal activated(slot: ItemSlot)
+signal dropped_on(slot: ItemSlot, data: Dictionary)
+
+## "bag" or "equip"
+var role := "bag"
+## Bag index, or equipment slot name.
+var key: Variant = -1
+var item: Dictionary = {}
+var count := 1
+var is_selected := false:
+	set(v):
+		is_selected = v
+		queue_redraw()
+## For empty equipment slots: what belongs here.
+var slot_name := ""
+
+var _glyph: ItemGlyph
+var _hover := false
+var _drop_ok := false
+
+
+func _init() -> void:
+	custom_minimum_size = Vector2(54, 54)
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	focus_mode = Control.FOCUS_ALL
+	_glyph = ItemGlyph.new()
+	_glyph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_glyph.offset_left = 8
+	_glyph.offset_top = 8
+	_glyph.offset_right = -8
+	_glyph.offset_bottom = -8
+	add_child(_glyph)
+	mouse_entered.connect(func():
+		_hover = not item.is_empty()
+		if _hover:
+			UiSfx.play("hover")
+		queue_redraw())
+	mouse_exited.connect(func(): _hover = false; _drop_ok = false; queue_redraw())
+	focus_entered.connect(func(): selected.emit(self))
+
+
+func set_item(it: Dictionary, n := 1) -> void:
+	if n == count and it.get("id") == item.get("id") and it.size() == item.size() and (not it.is_empty() or not item.is_empty() or _glyph.ghost_shape != "" or slot_name == ""):
+		item = it
+		return   # same thing as before: nothing to redraw
+	item = it
+	count = n
+	_glyph.item = it
+	if it.is_empty() and slot_name != "":
+		_glyph.ghost_shape = ItemGlyph.shape_for_slot(slot_name)
+	else:
+		_glyph.ghost_shape = ""
+	tooltip_text = "" if not it.is_empty() else PlayerData.SLOT_NAMES.get(slot_name, "")
+	queue_redraw()
+
+
+func _draw() -> void:
+	var r := Rect2(Vector2.ZERO, size)
+	var C := UiTheme.C
+	var base := Color(0.03, 0.025, 0.05, 0.78)
+	draw_style_box(UiTheme.box(base, Color(1, 1, 1, 0.06), 1, 3), r)
+	if not item.is_empty():
+		var rc := UiTheme.rarity_color(item.rarity)
+		# Soft rarity light pooling at the bottom of the slot.
+		var steps := 10
+		for i in steps:
+			var t := float(i) / steps
+			var y0 := size.y * (0.45 + 0.55 * t)
+			draw_rect(Rect2(2, y0, size.x - 4, size.y * 0.055 + 1), Color(rc, 0.11 * t), true)
+		draw_style_box(UiTheme.box(Color(0, 0, 0, 0), Color(rc, 0.55 if item.rarity != "common" else 0.18), 1, 3), r)
+		if item.rarity in ["epic", "legendary"]:
+			UiTheme.draw_diamond(self, Vector2(size.x - 7, 7), 2.5, rc)
+	if _hover or _drop_ok:
+		draw_style_box(UiTheme.box(Color(C.gold, 0.08), Color(C.gold, 0.8), 1, 3), r)
+	if is_selected:
+		var sb := UiTheme.box(Color(0, 0, 0, 0), C.gold_bright, 2, 3)
+		sb.expand_margin_left = 1
+		sb.expand_margin_right = 1
+		sb.expand_margin_top = 1
+		sb.expand_margin_bottom = 1
+		draw_style_box(sb, r)
+	if count > 1:
+		var f := UiTheme.font("body_bold")
+		var txt := str(count)
+		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C.ivory)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			grab_focus()
+			selected.emit(self)
+			if event.double_click:
+				activated.emit(self)
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			selected.emit(self)
+			activated.emit(self)
+			accept_event()
+	elif event.is_action_pressed("ui_accept"):
+		activated.emit(self)
+		accept_event()
+
+
+func _get_drag_data(_at: Vector2) -> Variant:
+	if item.is_empty():
+		return null
+	var preview := ItemGlyph.new()
+	preview.item = item
+	preview.size = Vector2(48, 48)
+	preview.position = Vector2(-24, -24)
+	var holder := Control.new()
+	holder.add_child(preview)
+	set_drag_preview(holder)
+	return {"from_role": role, "from_key": key, "item": item}
+
+
+func _can_drop_data(_at: Vector2, data: Variant) -> bool:
+	if not data is Dictionary or not data.has("item"):
+		return false
+	var ok := false
+	if role == "equip":
+		ok = data.item.get("slot", "") == key
+	else:
+		ok = data.from_role == "equip"
+	if ok != _drop_ok:
+		_drop_ok = ok
+		queue_redraw()
+	return ok
+
+
+func _drop_data(_at: Vector2, data: Variant) -> void:
+	_drop_ok = false
+	dropped_on.emit(self, data)

@@ -1,0 +1,1550 @@
+class_name Mob
+extends CharacterBody3D
+## A monster: stats, a simple brain, attacks, and the shared damage interface.
+##
+##     var m := Mob.create(&"hollow_stalker", 2)   # id from MobCatalog, level
+##     add_child(m); m.global_position = p; m.home = p
+##
+## Interface other systems use (agreed with the combat thread):
+##   groups "mobs" and "damageable"; vars max_health, health, faction,
+##   take_damage(amount, source, info), is_dead(), signals damaged(amount,
+##   source) and died(mob). Mobs hurt things through Combat.deal_damage(mob,
+##   target, amount, info) when scripts/combat/combat.gd exists, otherwise by
+##   calling target.take_damage directly.
+##
+## Brain: IDLE <-> WANDER near home; notices a player (by temperament) ->
+## ALERT (a short roar pose) -> CHASE -> ATTACK; STAGGER when its poise
+## breaks or a player parries; RETURN home (healing) when led too far.
+
+signal damaged(amount: float, source: Node)
+signal died(mob: Mob)
+signal attack_landed(target: Node, amount: float)
+
+enum State { IDLE, WANDER, ALERT, CHASE, ATTACK, STAGGER, RETURN, DEAD }
+const STATE_NAMES := ["idle", "wander", "alert", "chase", "attack", "stagger", "return", "dead"]
+
+@export var mob_id: StringName = &"thornback_boar"
+@export var level := 1
+
+var def: Dictionary
+var display_name := ""
+var max_health := 50.0
+var health := 50.0
+var faction := "monster"
+var is_boss := false
+var flying := false
+var _low_t := 0.0       # seconds a flyer keeps low after a dive
+var _lunging := false   # set during an attack's lunge (flyers take its speed at once)
+var home := Vector3.ZERO
+## Where a travelling squad wants this one right now (mob_squads.gd); INF = it
+## wanders round home like any other.
+var march := Vector3.INF
+var state: State = State.IDLE
+var target: Node3D
+var rig: MobRig
+## Optional (x, z) -> ground height. Flyers use it; the spawner sets it.
+var ground_height: Callable
+## Seconds a corpse stays before sinking away.
+var corpse_time := 8.0
+## Off = the mob only does what it is told (gallery, cutscenes, tests).
+var ai_enabled := true
+## Guards (castle garrisons) hold their post instead of wandering, so archers
+## stay up on the walls until something comes for them.
+var stay_put := false
+
+var _damage_mult := 1.0
+var _attack: Dictionary = {}
+var _attack_t := 0.0
+var _attack_struck := false
+var _attack_hit := false
+var _breath_tick := 0.0
+var _cooldowns := {}
+var _state_t := 0.0
+var _think_t := 0.0
+var _wander_to := Vector3.ZERO
+var _poise := 20.0
+var _poise_regen_t := 0.0
+var _last_yaw := 0.0
+var _hover_t := 0.0
+var _plate: Node3D
+var _plate_fill: Sprite3D
+var _plate_t := 0.0
+var _rng := RandomNumberGenerator.new()
+
+# --- Fighting smarter (Dec 18) ----------------------------------------------
+## Elite affix ("" = an ordinary monster). Set before add_child (the spawner
+## rolls it). See ELITES.
+var elite := ""
+var title := ""             # a name of its own (quests)
+## Below ENRAGE_AT of its health a boss (or any "enrage": true monster) roars,
+## speeds up and unlocks its "phase": 2 attacks.
+var enraged := false
+## True while it is actually swinging at or pressing its target. A pack shares
+## a target between at most MAX_ENGAGED of these; the rest circle and wait
+## for an opening (usually behind you).
+var engaged := false
+var _tempo := 1.0          # windup and cooldown multiplier (lower = faster)
+var _speed_mult := 1.0
+var _circle_t := 0.0       # time spent circling, waiting for a slot
+var _strafe_dir := 1.0
+var _backoff_t := 0.0      # stepping out after an attack
+var _evade_t := 0.0        # cooldown on dodging a windup
+var _burrowed := false
+var _burrow_t := 0.0
+var _burrow_fx_t := 0.0
+var _attack_landed := false
+var _ward := 0.0           # warded elites: shield hit points left
+var _ward_t := 0.0
+var _ward_mesh: MeshInstance3D
+var _aura: CPUParticles3D
+var _hazards: Array = []   # delayed ground hits: line spikes, eruptions, death blasts
+var _summons: Array = []   # weakrefs to monsters this one called up
+var _hurt_t := 99.0        # seconds since something last hurt it
+## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
+var fight: Node
+
+const MAX_ENGAGED := 2
+const ENRAGE_AT := 0.4
+const ELITES := {
+	"frenzied": {"label": "Frenzied", "color": Color(1.0, 0.36, 0.18)},
+	"juggernaut": {"label": "Juggernaut", "color": Color(0.78, 0.8, 0.9)},
+	"vampiric": {"label": "Vampiric", "color": Color(0.85, 0.08, 0.25)},
+	"volatile": {"label": "Volatile", "color": Color(1.0, 0.72, 0.2)},
+	"warded": {"label": "Warded", "color": Color(0.45, 0.78, 1.0)},
+}
+
+static var _combat_script: Script = null
+## How far monsters see in this weather (scripts/polish/weather.gd).
+static var sight_scale := 1.0
+static var _combat_checked := false
+static var _plate_tex: Texture2D
+
+
+static func create(id: StringName, lvl: int = 1) -> Mob:
+	var m := Mob.new()
+	m.mob_id = id
+	m.level = lvl
+	return m
+
+
+func _ready() -> void:
+	if not MobCatalog.has(mob_id):
+		push_warning("Unknown mob '%s'" % mob_id)
+		mob_id = MobCatalog.ids()[0]
+	def = MobCatalog.get_def(mob_id)
+	_rng.randomize()
+	display_name = def.get("name", String(mob_id))
+	is_boss = def.get("boss", false)
+	flying = def.get("flying", false)
+	name = "%s_%d" % [String(mob_id), get_instance_id()]
+	_vary()
+	var lvl_mult := EconomyBalance.mob_hp_mult(level)
+	max_health = float(def.get("health", 50.0)) * lvl_mult
+	_damage_mult = EconomyBalance.mob_dmg_mult(level)
+	_tempo = float(def.get("tempo", 1.0))
+	if elite != "" and ELITES.has(elite) and not is_boss:
+		_make_elite()
+	if title != "":
+		display_name = title
+	health = max_health
+	_poise = def.get("poise", 20.0)
+	add_to_group("mobs")
+	add_to_group("damageable")
+	if is_boss:
+		add_to_group("bosses")
+		corpse_time = 25.0      # a fallen boss lies a while (tests may shorten it)
+	if home == Vector3.ZERO:
+		home = global_position
+
+	rig = MobRig.new()
+	rig.name = "Rig"
+	rig.setup(def)
+	MobDetail.dress(rig)
+	add_child(rig)
+	if elite != "" and ELITES.has(elite) and not is_boss:
+		_build_elite_look()
+	attack_landed.connect(_on_attack_landed)
+	if is_boss:
+		fight = load("res://scripts/bosses/boss_fight.gd").attach(self)
+	var cs := collision_size()
+	var shape := CapsuleShape3D.new()
+	shape.radius = cs.x
+	shape.height = maxf(cs.y, cs.x * 2.0)
+	var col := CollisionShape3D.new()
+	col.name = "Shape"
+	col.shape = shape
+	col.position = Vector3(0, 0.0 if flying else cs.y * 0.5, 0)
+	add_child(col)
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.5 * def.get("size", 1.0)
+	if flying:
+		motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	_build_nameplate(cs)
+	_set_state(State.IDLE)
+	_state_t = _rng.randf_range(0.5, 3.0)
+	_last_yaw = rotation.y
+
+
+func collision_size() -> Vector2:
+	return rig.collision_size()
+
+
+# --- Damage interface ------------------------------------------------------
+
+func is_dead() -> bool:
+	return state == State.DEAD
+
+
+## Called by combat (or anything) to hurt this mob. info may hold
+## "knockback": Vector3, "stagger": bool, "poise": float, "crit": bool, "type".
+func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> void:
+	if state == State.DEAD or amount <= 0.0 or _burrowed:
+		return
+	if fight:
+		amount = fight.filter_damage(amount)
+		if amount <= 0.0:
+			return
+	if info.get("guarded", false):
+		_guard_fx()
+	if _ward > 0.0 and not info.get("dot", false):
+		var soak := minf(_ward, amount)
+		_ward -= soak
+		amount -= soak
+		_ward_t = 12.0
+		if _ward <= 0.0:
+			_break_ward()
+		if amount <= 0.0:
+			_show_plate()
+			return
+	health = maxf(0.0, health - amount)
+	_hurt_t = 0.0
+	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
+	rig.hit(hurt)
+	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
+		rig.shove(global_position - (source as Node3D).global_position, hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
+	damaged.emit(amount, source)
+	_show_plate()
+	if health <= 0.0:
+		_die(source, info, amount)
+		return
+	var kb: Vector3 = info.get("knockback", Vector3.ZERO)
+	if kb != Vector3.ZERO:
+		var resist := 0.85 if is_boss else (1.0 if elite == "juggernaut" else 0.0)
+		velocity += kb * (1.0 - resist) / maxf(float(def.get("size", 1.0)) * 0.7, 0.6)
+	if fight == null and not enraged and def.get("enrage", is_boss) and health < max_health * float(def.get("enrage_at", ENRAGE_AT)):
+		_enrage()
+	# Poise: enough hits in a row (or a heavy one) breaks the current attack.
+	var pd: float = info.get("poise", amount)
+	if info.get("stagger", false):
+		pd += 25.0
+	_poise -= pd
+	_poise_regen_t = 3.0
+	if _poise <= 0.0:
+		_poise = def.get("poise", 20.0)
+		stagger(fight.BREAK_SEC if fight else (0.9 if is_boss else 0.6))
+	if fight:
+		fight.on_damaged()
+	# Being hit always gets attention.
+	if source is Node3D and _valid_target(source as Node3D):
+		var was_calm := state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash())
+		target = source as Node3D
+		if was_calm:
+			_set_state(State.CHASE)
+
+
+## Interrupts whatever it is doing (used for poise breaks and parries).
+func stagger(seconds: float) -> void:
+	if state == State.DEAD:
+		return
+	rig.stop_action()
+	rig.hit(0.8)
+	_attack = {}
+	_set_state(State.STAGGER)
+	_state_t = seconds
+
+
+## Deaths: the rig picks how it falls (MobDeath) from where the killing blow
+## came from and how hard it was; the body is knocked a little away from the
+## killer and falls away from them. Beats from the rig raise the dust and the
+## monster's death effect when it hits the ground.
+func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> void:
+	_set_state(State.DEAD)
+	_state_t = 0.0
+	var side := 0.0
+	var from_front := true
+	var heavy: bool = info.get("crit", false) or info.get("heavy", false) or info.get("stagger", false) \
+		or amount >= max_health * 0.35
+	var away := Vector3.ZERO
+	if killer is Node3D and is_instance_valid(killer):
+		var local := to_local((killer as Node3D).global_position)
+		side = 1.0 if local.x >= 0.0 else -1.0
+		from_front = local.z <= 0.0
+		away = global_position - (killer as Node3D).global_position
+		away.y = 0.0
+	if not rig.death_beat.is_connected(_on_death_beat):
+		rig.death_beat.connect(_on_death_beat)
+	rig.die(&"", side, heavy, from_front)
+	# A small corpse skids a little away from the blow that killed it.
+	if away.length() > 0.01 and not is_boss:
+		var push := (4.5 if heavy else 2.5) / maxf(float(def.get("size", 1.0)), 0.8)
+		velocity += away.normalized() * push
+	remove_from_group("damageable")
+	collision_layer = 0
+	if _plate:
+		_plate.visible = false
+	if is_boss:
+		_shake_players(0.25, 40.0)
+	_split()
+	if elite == "volatile":
+		_queue_death_blast()
+	if _aura:
+		_aura.emitting = false
+	if _ward_mesh:
+		_ward_mesh.visible = false
+	died.emit(self)
+
+
+func _on_death_beat(kind: StringName, strength: float) -> void:
+	var world := get_parent_node_3d() if get_parent_node_3d() else self
+	var sz := float(def.get("size", 1.0))
+	var cs := collision_size()
+	var centre := global_position + Vector3(0, cs.y * 0.35, 0)
+	var ground := global_position
+	match kind:
+		&"impact", &"land":
+			if rig.death_fx != &"shatter" or kind == &"impact":
+				var spread := minf(cs.x, cs.y * 0.6) * 1.4 * strength
+				if flying:
+					spread *= 0.5
+				MobFx.dust(world, ground + Vector3(0, 0.1, 0), _dust_color(), spread, int(10 + 10 * strength))
+			if strength >= 1.5:
+				MobFx.shockwave(world, ground, cs.x * 2.5 + 3.0 * strength, def.colors.get("glow", def.colors.get("eye", Color(1, 0.8, 0.5))))
+				_shake_players(0.5 if kind == &"land" else 0.25, 45.0)
+			if kind == &"land":
+				MobFx.death_burst(world, centre, rig.death_fx, def.colors, sz * (1.6 if is_boss else 1.0))
+		&"roar":
+			_shake_players(0.18, 40.0)
+		&"release":
+			MobFx.soul_release(world, centre, def.colors.get("glow", def.colors.get("eye", Color(1, 0.9, 0.6))), sz)
+
+
+## Dust the colour of the ground with a little of the monster in it.
+func _dust_color() -> Color:
+	return Color(0.66, 0.6, 0.52).lerp(def.colors.get("skin", Color.GRAY), 0.25)
+
+
+## Shakes the camera of players within range (bosses dying).
+func _shake_players(amount: float, within: float) -> void:
+	if not is_inside_tree():
+		return
+	for p in get_tree().get_nodes_in_group("players"):
+		if not (p is Node3D) or (p as Node3D).global_position.distance_to(global_position) > within:
+			continue
+		var pci := (p as Node).get_node_or_null("PlayerCombatInput")
+		if pci and "_shake" in pci:
+			pci.set("_shake", maxf(float(pci.get("_shake")), amount))
+
+
+## Monsters with "splits": {"into": id, "count": n} burst into smaller ones.
+func _split() -> void:
+	var sp: Dictionary = def.get("splits", {})
+	if sp.is_empty() or not MobCatalog.has(StringName(sp.get("into", ""))):
+		return
+	var parent := get_parent()
+	if parent == null:
+		return
+	var n := int(sp.get("count", 2))
+	for i in n:
+		var child := Mob.create(StringName(sp.into), level)
+		var a := TAU * (float(i) / n) + _rng.randf_range(-0.4, 0.4)
+		var off := Vector3(cos(a), 0, sin(a)) * collision_size().x * 1.2
+		child.home = home
+		child.ground_height = ground_height
+		parent.call_deferred("add_child", child)
+		child.set_deferred("global_position", global_position + off + Vector3(0, 0.3, 0))
+		child.set_deferred("velocity", off.normalized() * 5.0 + Vector3(0, 4.0, 0))
+		if is_instance_valid(target):
+			child.set_deferred("target", target)
+
+
+## Rolls this mob's loot table: [{ "id": String, "count": int }].
+## Items are names only for now; the gear/loot systems decide what they are.
+func roll_loot() -> Array:
+	var out: Array = []
+	for roll in (2 if elite != "" else 1):     # elites roll their table twice
+		for entry in def.get("loot", []):
+			if _rng.randf() < EconomyBalance.loot_chance(self, String(entry[0]), float(entry[1])):
+				out.append({"id": String(entry[0]), "count": 1 + (1 if _rng.randf() < EconomyBalance.extra_part_chance(level) else 0)})
+		out.append_array(LootTables.monster_bonus(self, _rng))  # region loot (scripts/loot/)
+	if fight:
+		out.append_array(fight.bonus_loot(_rng))
+	return out
+
+
+# --- Brain -----------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	_state_t -= delta
+	if _poise_regen_t > 0.0:
+		_poise_regen_t -= delta
+	elif fight == null and _poise < def.get("poise", 20.0):
+		_poise = def.get("poise", 20.0)
+	for k in _cooldowns.keys():
+		_cooldowns[k] = float(_cooldowns[k]) - delta
+	if not _hazards.is_empty():
+		_update_hazards(delta)
+	_evade_t -= delta
+	_backoff_t -= delta
+	_hurt_t += delta
+	if elite == "warded" and _ward <= 0.0 and state != State.DEAD:
+		_ward_t -= delta
+		if _ward_t <= 0.0:
+			_raise_ward()
+
+	if state == State.DEAD:
+		_physics_dead(delta)
+		return
+
+	_think_t -= delta
+	if _think_t <= 0.0 and ai_enabled:
+		_think_t = _rng.randf_range(0.2, 0.35)
+		_think()
+
+	var desired := Vector3.ZERO
+	var speed_walk: float = def.get("walk", 2.0)
+	var speed_run: float = def.get("run", 6.0)
+	var face: Variant = null
+	match state:
+		State.IDLE:
+			if march != Vector3.INF and ai_enabled:
+				if _flat(march - global_position).length() > 1.8:
+					_set_state(State.WANDER)
+			elif _state_t <= 0.0 and ai_enabled:
+				if stay_put:
+					_state_t = _rng.randf_range(2.0, 5.0)
+				else:
+					_pick_wander()
+		State.WANDER:
+			if march != Vector3.INF:
+				_wander_to = march
+				_state_t = 1.0
+			var to := _flat(_wander_to - global_position)
+			if march != Vector3.INF and to.length() > 5.0:
+				speed_walk = lerpf(speed_walk, speed_run, clampf((to.length() - 5.0) / 8.0, 0.0, 0.75))   # catch up with the column
+			if to.length() < 1.0 or _state_t <= 0.0:
+				_set_state(State.IDLE)
+				_state_t = _rng.randf_range(2.0, 6.0)
+			else:
+				desired = to.normalized() * speed_walk
+		State.ALERT:
+			if is_instance_valid(target):
+				face = target.global_position
+			if _state_t <= 0.0:
+				_set_state(State.CHASE)
+		State.CHASE:
+			if not _valid_target(target):
+				target = null
+				_set_state(State.RETURN)
+			elif _leashed():
+				target = null
+				_set_state(State.RETURN)
+			else:
+				var to := _flat(target.global_position - global_position)
+				var dist := to.length()
+				var waiting := _must_wait(dist)
+				var a: Dictionary = {} if (waiting or _backoff_t > 0.0 or (fight and fight.resting())) else _choose_attack(dist)
+				engaged = not waiting and dist < _closest_range() + 2.5
+				if not a.is_empty():
+					_circle_t = 0.0
+					_start_attack(a)
+				elif _backoff_t > 0.0:
+					# Stepping out after a blow: a gap to punish, or to breathe.
+					desired = (-to.normalized() + _tangent(to) * 0.6).normalized() * speed_walk * 1.6
+					face = target.global_position
+				elif waiting:
+					desired = _circle(to, dist, _closest_range() + 3.2, speed_walk * 1.5)
+					face = target.global_position
+				elif def.has("kite"):
+					desired = _kite(to, dist, speed_run)
+					face = target.global_position
+				else:
+					var back := _standoff_range()
+					if back > 0.0:
+						# Every attack needs some distance (a vulture's dive, a
+						# charge): keep to that ring instead of parking on top.
+						if dist < back and _low_t <= 0.0:
+							desired = -to.normalized() * speed_run * 0.7
+						elif dist > back + 2.0:
+							desired = to.normalized() * speed_run
+						else:
+							desired = _tangent(to) * speed_walk * 1.2
+					else:
+						var stop: float = _closest_range() * 0.75
+						if dist > stop:
+							desired = to.normalized() * speed_run
+						elif dist < stop * 0.5:
+							desired = _tangent(to) * speed_walk
+					face = target.global_position
+				desired *= _speed_mult
+		State.ATTACK:
+			desired = _update_attack(delta)
+		State.STAGGER:
+			if _state_t <= 0.0:
+				_set_state(State.CHASE if _valid_target(target) else State.RETURN)
+		State.RETURN:
+			var to := _flat(home - global_position)
+			if _hurt_t > 4.0:
+				# Heals on the way home, but never while someone is still shooting it.
+				health = minf(max_health, health + max_health * 0.15 * delta)
+			if to.length() < 2.0:
+				_set_state(State.IDLE)
+				_state_t = _rng.randf_range(1.0, 3.0)
+			else:
+				desired = to.normalized() * speed_run * 0.8
+
+	_move(desired, face, delta)
+	_update_plate(delta)
+
+
+## Led past its leash. A monster that is still being hurt keeps after the one
+## hurting it (kiting a boss with a bow no longer resets it), up to twice
+## the leash; past that, or 6 s without a hit, it gives up and goes home.
+func _leashed() -> bool:
+	var leash := float(def.get("leash", 40.0))
+	var d := _flat(global_position - home).length()
+	if d <= leash:
+		return false
+	return d > leash * 2.0 or _hurt_t > 6.0
+
+
+func _past_leash() -> bool:
+	return _flat(global_position - home).length() > float(def.get("leash", 40.0))
+
+
+func _think() -> void:
+	if state == State.CHASE and _valid_target(target):
+		_maybe_evade()
+	if state in [State.IDLE, State.WANDER] or (state == State.RETURN and not _past_leash()):
+		var temper: String = def.get("temperament", "aggressive")
+		if temper == "passive":
+			return
+		var reach: float = def.get("aggro", 20.0) * sight_scale
+		if temper == "territorial":
+			reach *= 0.55
+		if state == State.RETURN:
+			reach *= 0.5
+		var best: Node3D = null
+		var best_d := reach
+		for t in _hostiles():
+			var dd := global_position.distance_to(t.global_position)
+			if dd < best_d and _valid_target(t):
+				best = t
+				best_d = dd
+		if best:
+			target = best
+			_set_state(State.ALERT)
+			_state_t = 0.75 if not is_boss else 1.4
+			rig.play(&"alert", 0.25, 0.06, 0.35 if not is_boss else 0.9, 0.25)
+
+
+func _hostiles() -> Array:
+	var out: Array = get_tree().get_nodes_in_group("players")
+	if out.is_empty():
+		for n in get_tree().get_nodes_in_group("adventurers"):
+			out.append(n)
+	if out.is_empty():
+		# Before combat adds the "players" group: any body driven by a PlayerController.
+		var scene := get_tree().current_scene
+		if scene:
+			for n in scene.find_children("*", "CharacterBody3D", true, false):
+				if n.has_node("PlayerController"):
+					out.append(n)
+	return out
+
+
+## Untyped on purpose: a target freed mid-fight (a corpse cleared away) must
+## read as "not valid", not stop the game with a type error.
+func _valid_target(t) -> bool:
+	if t == null or not is_instance_valid(t) or not (t is Node3D) or not t.is_inside_tree():
+		return false
+	if t == self or t.is_in_group("mobs"):
+		return false
+	if "in_safe_zone" in t and t.in_safe_zone:
+		return false
+	var cs := _combat()
+	if cs and _has_static(cs, "is_dead"):
+		if cs.call("is_dead", t):
+			return false
+	elif t.has_method("is_dead") and t.call("is_dead"):
+		return false
+	return true
+
+
+func _pick_wander() -> void:
+	var r: float = minf(float(def.get("leash", 40.0)) * 0.4, 16.0)
+	var a := _rng.randf() * TAU
+	_wander_to = home + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(r * 0.3, r)
+	_set_state(State.WANDER)
+	_state_t = 12.0
+
+
+func _set_state(s: State) -> void:
+	state = s
+	engaged = s == State.ATTACK
+	if s != State.ATTACK:
+		rig.set_breath(false)
+
+
+## Plays an attack by index without needing a target (gallery and tests).
+func preview_attack(index: int) -> void:
+	if state == State.DEAD or def.attacks.is_empty():
+		return
+	_start_attack(def.attacks[index % def.attacks.size()])
+
+
+func preview_alert() -> void:
+	if state == State.DEAD:
+		return
+	rig.play(&"alert", 0.25, 0.06, 0.9 if is_boss else 0.35, 0.25)
+
+
+# --- Attacks -----------------------------------------------------------------
+
+func _closest_range() -> float:
+	var r := 99.0
+	for a: Dictionary in def.attacks:
+		if float(a.min_range) <= 0.01:
+			r = minf(r, float(a.range))
+	return r if r < 99.0 else 2.0
+
+
+## When no attack works up close, the distance to hang back at (the smallest
+## min_range plus a metre). 0 when some attack works at any distance.
+func _standoff_range() -> float:
+	var r := INF
+	for a: Dictionary in def.attacks:
+		var m := float(a.min_range)
+		if m <= 0.01:
+			return 0.0
+		r = minf(r, m + 1.0)
+	return r if r < INF else 0.0
+
+
+func _choose_attack(dist: float) -> Dictionary:
+	var ready: Array = []
+	var total := 0.0
+	var reach_bonus := collision_size().x
+	for a: Dictionary in def.attacks:
+		if float(_cooldowns.get(a.id, 0.0)) > 0.0:
+			continue
+		if a.get("follow_only", false):
+			continue
+		if fight and not fight.allows(a):
+			continue
+		if int(a.get("phase", 1)) >= 2 and not enraged:
+			continue
+		if a.kind == "summon" and _live_summons() >= int(a.get("max", 4)):
+			continue
+		if dist > float(a.range) + reach_bonus * 0.5 or dist < float(a.min_range):
+			continue
+		ready.append(a)
+		total += _weight_of(a)
+	if ready.is_empty():
+		return {}
+	var pick := _rng.randf() * total
+	for a: Dictionary in ready:
+		pick -= _weight_of(a)
+		if pick <= 0.0:
+			return a
+	return ready[0]
+
+
+func _weight_of(a: Dictionary) -> float:
+	if fight:
+		return fight.weight(a)
+	return float(a.weight) * (1.6 if enraged and int(a.get("phase", 1)) >= 2 else 1.0)
+
+
+func _attack_by_id(id: String) -> Dictionary:
+	for a: Dictionary in def.attacks:
+		if String(a.id) == id:
+			return a
+	return {}
+
+
+## windup_scale < 1 for a follow-up in a combo (still telegraphed, quicker).
+func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
+	var a: Dictionary = src.duplicate()
+	a["windup"] = maxf(float(a.windup) * windup_scale * _tempo, 0.18)
+	a["recover"] = float(a.recover) * lerpf(1.0, _tempo, 0.5)
+	match String(a.kind):
+		"leap":
+			# Land where the target stands now: the telegraph disc goes there.
+			var d := 0.0
+			if _valid_target(target):
+				d = _flat(target.global_position - global_position).length()
+			d = clampf(d, float(a.min_range), float(a.range))
+			a["offset"] = d
+			a["lunge"] = d
+		"line":
+			a["offset"] = float(a.range) * 0.5
+	if fight:
+		fight.on_attack_start(a)
+	_attack = a
+	_attack_t = 0.0
+	_attack_struck = false
+	_attack_hit = false
+	_attack_landed = false
+	_breath_tick = 0.0
+	_set_state(State.ATTACK)
+	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover)
+
+
+## Runs the attack timeline. Returns the velocity the mob wants this frame.
+func _update_attack(delta: float) -> Vector3:
+	var a := _attack
+	if a.is_empty():
+		_set_state(State.CHASE)
+		return Vector3.ZERO
+	if _burrowed:
+		return _update_burrow(delta)
+	_attack_t += delta
+	var w: float = a.windup
+	var s: float = a.strike
+	var h: float = a.hold
+	var r: float = a.recover
+	var fwd := -global_transform.basis.z
+	var vel := Vector3.ZERO
+	_lunging = false
+	# Track the target while winding up, then commit.
+	if _attack_t < w and _valid_target(target):
+		_face(target.global_position, delta, 10.0)
+	if not _attack_struck and _attack_t >= w:
+		_attack_struck = true
+		_on_strike()
+		if _burrowed:
+			return Vector3.ZERO
+		if a.kind == "leap" and not flying:
+			# Up and over: the arc lands at the end of the strike.
+			velocity.y = get_gravity().length() * s * 0.5
+	# The lunge happens during the strike.
+	if _attack_t >= w and _attack_t < w + s and float(a.lunge) > 0.0:
+		vel = fwd * float(a.lunge) / s
+		if flying and a.anim == "dive" and _valid_target(target):
+			# Aim the dive at the target: end just past it, at chest height.
+			var left := maxf(w + s - _attack_t, delta)
+			var to := _flat(target.global_position - global_position)
+			vel = fwd * minf(float(a.lunge) / s, (to.length() + 0.6) / left)
+			vel.y = ((target.global_position.y + 0.8) - global_position.y) / left
+		_lunging = true
+	if a.kind == "leap" and not _attack_landed and _attack_t >= w + s:
+		_attack_landed = true
+		_slam_at(global_position - global_transform.basis.z * 0.4, float(a.radius), float(a.damage) * _damage_mult, float(a.knockback))
+		if fight:
+			fight.on_land(a)
+	if fight:
+		fight.update_attack(a, _attack_t)
+	# Melee connects during the strike and the first part of the hold.
+	if a.kind == "melee" and not _attack_hit and _attack_t >= w and _attack_t < w + s + h * 0.5 + 0.05:
+		_melee_check()
+	if a.kind == "breath" and _attack_t >= w and _attack_t < w + s + h:
+		rig.set_breath(true)
+		_breath_tick -= delta
+		if _breath_tick <= 0.0:
+			_breath_tick = 0.25
+			_cone_damage(float(a.range), float(a.arc), float(a.damage) * _damage_mult)
+		if _valid_target(target):
+			_face(target.global_position, delta, 1.2)
+	elif a.kind == "breath":
+		rig.set_breath(false)
+	# Combos: cut the recovery short and go straight into the next blow.
+	var follow := String(a.get("combo", a.get("then", "")))
+	if follow != "" and _attack_t >= w + s + h + r * 0.3 and _valid_target(target):
+		var nxt := _attack_by_id(follow)
+		var chance := float(a.get("combo_chance", 1.0 if a.has("then") else 0.6))
+		if enraged:
+			chance = minf(chance + 0.25, 1.0)
+		if not nxt.is_empty() and _rng.randf() < chance:
+			var dist := _flat(target.global_position - global_position).length()
+			if dist <= float(nxt.range) + collision_size().x + 1.0 or a.has("then"):
+				_cooldowns[a.id] = float(a.cooldown) * _tempo * _rng.randf_range(0.85, 1.2)
+				_start_attack(nxt, 0.6)
+				return vel
+		_attack["combo"] = ""
+		_attack["then"] = ""
+	if _attack_t >= w + s + h + r:
+		_cooldowns[a.id] = float(a.cooldown) * _tempo * _rng.randf_range(0.85, 1.2)
+		_attack = {}
+		rig.set_breath(false)
+		_set_state(State.CHASE)
+		if fight:
+			fight.on_attack_end(a)
+		# Melee monsters sometimes step out after a blow instead of standing glued.
+		if a.kind in ["melee", "slam", "leap"] and not is_boss and not flying and _rng.randf() < float(def.get("backoff", 0.35)):
+			_backoff_t = _rng.randf_range(0.45, 0.9)
+			_strafe_dir = -1.0 if _rng.randf() < 0.5 else 1.0
+	return vel
+
+
+func _on_strike() -> void:
+	var a := _attack
+	var dmg := float(a.damage) * _damage_mult
+	if fight and fight.on_strike(a, dmg):
+		return
+	match String(a.kind):
+		"slam":
+			var centre := global_position - global_transform.basis.z * float(a.offset)
+			_slam_at(centre, float(a.radius), dmg, float(a.knockback))
+		"leap":
+			MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 1.5, 14)
+		"line":
+			_start_line(a, dmg)
+		"projectile":
+			if _valid_target(target):
+				var from := rig.mouth.global_position
+				var aim := _lead(target, from, float(a.speed), float(a.get("lead", 0.65)))
+				var n := int(a.get("count", 1))
+				var spread := deg_to_rad(float(a.get("spread", 0.0)))
+				for i in n:
+					var off := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (n - 1))
+					var dir := (aim - from).rotated(Vector3.UP, off)
+					MobProjectile.fire(get_parent_node_3d(), self, from, from + dir, float(a.speed), dmg, _info(a), String(a.get("projectile", "fire")),
+						def.colors.get("glow", def.colors.get("eye", Color(1, 0.6, 0.2))))
+		"summon":
+			_summon(a)
+		"blink":
+			_blink(a)
+		"burrow":
+			_dig_in()
+		"melee":
+			# Accent stroke for big claws and blades (E33 flair, darker for monsters).
+			if a.anim in ["swipe", "pinch", "dive"]:
+				var xf := Transform3D(global_transform.basis.rotated(global_transform.basis.z.normalized(), 0.5 if a.anim == "swipe" else 1.3),
+					global_position + Vector3(0, collision_size().y * 0.55, 0) - global_transform.basis.z * collision_size().x)
+				var slash := ArtStyle.spawn_slash(get_parent_node_3d(), xf, Color(0.25, 0.1, 0.18), 0.28)
+				slash.scale = Vector3.ONE * maxf(float(a.range) * 0.5, 0.8)
+
+
+## A ground blow: shockwave ring, damage and knockback to everyone inside.
+func _slam_at(centre: Vector3, radius: float, dmg: float, knock: float) -> void:
+	MobFx.shockwave(get_parent_node_3d(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
+	for t in _hostiles():
+		if _valid_target(t) and _flat(t.global_position - centre).length() <= radius:
+			var push := _flat(t.global_position - centre).normalized()
+			if push == Vector3.ZERO:
+				push = -global_transform.basis.z
+			_deal(t, dmg, push * knock + Vector3(0, 2.5, 0))
+	if radius >= 4.0:
+		_shake_players(0.12 + radius * 0.02, radius * 3.0)
+
+
+## Where to throw so a moving target walks into it (lead 0 = straight at it).
+func _lead(t: Node3D, from: Vector3, speed: float, lead: float) -> Vector3:
+	var aim := t.global_position + Vector3(0, 1.0, 0)
+	var v := Vector3.ZERO
+	if t is CharacterBody3D:
+		v = (t as CharacterBody3D).velocity
+	v.y = 0.0
+	var time := from.distance_to(aim) / maxf(speed, 1.0)
+	return aim + v * time * lead * _rng.randf_range(0.7, 1.15)
+
+
+func _melee_check() -> void:
+	var a := _attack
+	var reach := float(a.range) + collision_size().x * 0.6
+	var half := deg_to_rad(float(a.arc)) * 0.5
+	var fwd := _flat(-global_transform.basis.z).normalized()
+	for t in _hostiles():
+		if not _valid_target(t):
+			continue
+		var to := _flat(t.global_position - global_position)
+		if to.length() > reach + 0.4:
+			continue
+		if absf(t.global_position.y - global_position.y) > collision_size().y + 2.0:
+			continue
+		if to.length() > 0.3 and fwd.angle_to(to.normalized()) > half:
+			continue
+		_attack_hit = true
+		var dealt := _deal(t, float(a.damage) * _damage_mult * (0.4 if a.get("grab", false) else 1.0), to.normalized() * float(a.knockback) + Vector3(0, 1.5, 0))
+		if fight and dealt > 0.0:
+			fight.on_melee_hit(t, a)
+
+
+func _cone_damage(reach: float, arc_deg: float, dmg: float) -> void:
+	var from := rig.mouth.global_position
+	var fwd := _flat(-global_transform.basis.z).normalized()
+	for t in _hostiles():
+		if not _valid_target(t):
+			continue
+		var to := _flat(t.global_position - from)
+		if to.length() <= reach * def.get("size", 1.0) / 3.0 + reach * 0.7 and fwd.angle_to(to.normalized()) <= deg_to_rad(arc_deg) * 0.5:
+			_deal(t, dmg, to.normalized() * 1.5)
+
+
+func _info(a: Dictionary) -> Dictionary:
+	var info := {"type": a.get("type", &"slash"), "stagger": a.get("stagger", false),
+		"unblockable": a.get("unblockable", false), "poise": float(a.damage) * _damage_mult}
+	if a.kind == "projectile":
+		info["projectile"] = true
+	return info
+
+
+## Sends damage through the combat rules when they exist. Returns damage dealt.
+func _deal(t: Node, amount: float, knockback: Vector3) -> float:
+	var info := _info(_attack) if not _attack.is_empty() else {"type": &"blunt"}
+	info["knockback"] = knockback
+	return deal_damage_to(t, amount, info)
+
+
+func deal_damage_to(t: Node, amount: float, info: Dictionary) -> float:
+	var dealt := amount
+	var cs := _combat()
+	if cs and _has_static(cs, "deal_damage"):
+		dealt = float(cs.call("deal_damage", self, t, amount, info))
+	elif t.has_method("take_damage"):
+		t.call("take_damage", amount, self, info)
+	if info.get("parried", false):
+		stagger(1.2 if not is_boss else 0.7)
+		if fight:
+			fight.on_parried()
+	if dealt > 0.0:
+		attack_landed.emit(t, dealt)
+	return dealt
+
+
+static func _combat() -> Script:
+	if not _combat_checked:
+		_combat_checked = true
+		if ResourceLoader.exists("res://scripts/combat/combat.gd"):
+			_combat_script = load("res://scripts/combat/combat.gd")
+	return _combat_script
+
+
+static func _has_static(s: Script, method: String) -> bool:
+	for m in s.get_script_method_list():
+		if m.name == method:
+			return true
+	return false
+
+
+# --- Variety, elites, enrage -------------------------------------------------
+
+## No two of a pack quite alike: a little size and colour drift per monster.
+func _vary() -> void:
+	if is_boss or def.get("no_vary", false):
+		return
+	def["size"] = float(def.get("size", 1.0)) * _rng.randf_range(0.93, 1.08)
+	var cols: Dictionary = def.get("colors", {}).duplicate()
+	for key in ["skin", "belly", "detail"]:
+		if cols.has(key):
+			var c: Color = cols[key]
+			cols[key] = Color.from_hsv(fposmod(c.h + _rng.randf_range(-0.012, 0.012), 1.0),
+				clampf(c.s * _rng.randf_range(0.88, 1.12), 0.0, 1.0), clampf(c.v * _rng.randf_range(0.9, 1.08), 0.0, 1.0))
+	def["colors"] = cols
+
+
+func _make_elite() -> void:
+	var e: Dictionary = ELITES[elite]
+	display_name = "%s %s" % [e.label, display_name]
+	def["size"] = float(def.get("size", 1.0)) * 1.16
+	max_health *= 2.2
+	_damage_mult *= 1.25
+	def["poise"] = float(def.get("poise", 20.0)) * 1.5
+	match elite:
+		"frenzied":
+			_tempo *= 0.72
+			_speed_mult = 1.2
+		"juggernaut":
+			max_health *= 1.3
+			def["poise"] = float(def.poise) * 2.0
+			_speed_mult = 0.9
+		"warded":
+			_ward = max_health * 0.3
+	var cols: Dictionary = def.get("colors", {}).duplicate()
+	cols["glow"] = cols.get("glow", e.color)
+	def["colors"] = cols
+
+
+func _build_elite_look() -> void:
+	var col: Color = ELITES[elite].color
+	var cs := collision_size()
+	_aura = CPUParticles3D.new()
+	_aura.name = "EliteAura"
+	_aura.amount = 26
+	_aura.lifetime = 1.3
+	_aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	_aura.emission_ring_axis = Vector3.UP
+	_aura.emission_ring_radius = cs.x * 1.1
+	_aura.emission_ring_inner_radius = cs.x * 0.7
+	_aura.emission_ring_height = 0.1
+	_aura.direction = Vector3.UP
+	_aura.spread = 12.0
+	_aura.gravity = Vector3(0, 1.2, 0)
+	_aura.initial_velocity_min = 0.6
+	_aura.initial_velocity_max = 1.4
+	_aura.scale_amount_min = 0.5
+	_aura.scale_amount_max = 1.1
+	var curve := Curve.new()
+	curve.add_point(Vector2(0, 0.0))
+	curve.add_point(Vector2(0.3, 1.0))
+	curve.add_point(Vector2(1, 0.0))
+	_aura.scale_amount_curve = curve
+	var mote := SphereMesh.new()
+	mote.radius = 0.07
+	mote.height = 0.14
+	mote.radial_segments = 6
+	mote.rings = 3
+	_aura.mesh = mote
+	_aura.material_override = ArtStyle.glow(col, 3.0)
+	_aura.position.y = -cs.y * 0.5 if flying else 0.05
+	add_child(_aura)
+	if elite == "warded":
+		_ward_mesh = MeshInstance3D.new()
+		_ward_mesh.name = "Ward"
+		_ward_mesh.mesh = MobRig.sphere_mesh()
+		var m := StandardMaterial3D.new()
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(col, 0.16)
+		m.emission_enabled = true
+		m.emission = col
+		m.emission_energy_multiplier = 0.6
+		m.rim_enabled = true
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_ward_mesh.material_override = m
+		_ward_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_ward_mesh.scale = Vector3(cs.x * 1.5, cs.y * 0.75, cs.x * 1.5)
+		_ward_mesh.position.y = 0.0 if flying else cs.y * 0.5
+		add_child(_ward_mesh)
+	if _plate:
+		for c in _plate.get_children():
+			if c is Label3D:
+				(c as Label3D).text = "%s  ·  Lv %d" % [display_name, level]
+				(c as Label3D).modulate = Color(1.0, 0.78, 0.35)
+
+
+func _break_ward() -> void:
+	_ward = 0.0
+	_ward_t = 12.0
+	if _ward_mesh:
+		_ward_mesh.visible = false
+	MobFx.death_burst(get_parent_node_3d(), global_position + Vector3(0, collision_size().y * 0.5, 0), &"shatter",
+		{"detail": ELITES["warded"].color, "glow": ELITES["warded"].color, "skin": Color(0.6, 0.8, 1.0)}, 0.8)
+	CombatSounds.play("parry", global_position + Vector3(0, 1.2, 0))
+	stagger(1.1)
+
+
+func _raise_ward() -> void:
+	_ward = max_health * 0.3
+	if _ward_mesh:
+		_ward_mesh.visible = true
+		_ward_mesh.scale = Vector3.ONE * 0.01
+		var cs := collision_size()
+		_ward_mesh.create_tween().tween_property(_ward_mesh, "scale", Vector3(cs.x * 1.5, cs.y * 0.75, cs.x * 1.5), 0.4) \
+			.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _on_attack_landed(_t: Node, amount: float) -> void:
+	if elite == "vampiric" and state != State.DEAD:
+		health = minf(max_health, health + amount * 0.4)
+		MobFx.dust(get_parent_node_3d(), global_position + Vector3(0, collision_size().y * 0.6, 0), ELITES["vampiric"].color, 0.4, 8)
+
+
+## The second wind: a roar, faster attacks, and the "phase": 2 moves.
+func _enrage() -> void:
+	enraged = true
+	_tempo *= 0.78
+	_speed_mult *= 1.15
+	rig._eye_energy *= 1.7
+	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(1, 0.3, 0.2)))
+	MobFx.shockwave(get_parent_node_3d(), global_position, collision_size().x * 3.0 + 3.0, col)
+	_shake_players(0.35, 50.0)
+	CombatSounds.play("perilous", global_position + Vector3(0, collision_size().y, 0))
+	if _aura == null:
+		_aura = CPUParticles3D.new()
+		_aura.name = "RageAura"
+		_aura.amount = 40
+		_aura.lifetime = 1.0
+		_aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		_aura.emission_sphere_radius = collision_size().x
+		_aura.gravity = Vector3(0, 3.0, 0)
+		_aura.initial_velocity_min = 0.2
+		_aura.initial_velocity_max = 0.8
+		var mote := SphereMesh.new()
+		mote.radius = 0.09
+		mote.height = 0.18
+		mote.radial_segments = 6
+		mote.rings = 3
+		_aura.mesh = mote
+		_aura.material_override = ArtStyle.glow(col, 3.5)
+		_aura.position.y = 0.0 if flying else collision_size().y * 0.5
+		add_child(_aura)
+	if state != State.ATTACK:
+		_set_state(State.ALERT)
+		_state_t = 1.1 if is_boss else 0.7
+		rig.play(&"alert", 0.3, 0.06, 0.8 if is_boss else 0.4, 0.3)
+
+
+## Called by CombatDepth.modify before a blow lands: shields block from the
+## front unless the monster is mid-swing or staggered. info["guarded"] tells
+## the HUD and take_damage (sparks) that the guard took it.
+func incoming_damage_mult(attacker: Node, info: Dictionary) -> float:
+	if fight:
+		return fight.damage_mult(info)
+	var guard := float(def.get("guard", 0.0))
+	if guard <= 0.0 or state in [State.ATTACK, State.STAGGER, State.DEAD]:
+		return 1.0
+	if info.get("unblockable", false) or info.get("riposte", false) or info.get("dot", false):
+		return 1.0
+	if not (attacker is Node3D) or not is_instance_valid(attacker):
+		return 1.0
+	var to := _flat((attacker as Node3D).global_position - global_position)
+	if to.length() < 0.05 or _flat(-global_transform.basis.z).normalized().dot(to.normalized()) < 0.35:
+		return 1.0
+	info["guarded"] = true
+	info["poise"] = float(info.get("poise", 10.0)) * (2.2 if info.get("heavy", false) else 1.2)
+	return 1.0 - guard
+
+
+func _guard_fx() -> void:
+	var at := global_position + Vector3(0, collision_size().y * 0.6, 0) - global_transform.basis.z * collision_size().x
+	MobFx.dust(get_parent_node_3d(), at, Color(1.0, 0.85, 0.5), 0.3, 10)
+	CombatSounds.play("block", at)
+
+
+# --- Pack tactics ------------------------------------------------------------
+
+## True when enough of the pack is already on this target: wait your turn.
+## Bosses, ranged kiters and monsters that hang back never wait. Waiting too
+## long gets restless: it darts in anyway (usually from the flank by then).
+func _must_wait(dist: float) -> bool:
+	if is_boss or def.has("kite") or _standoff_range() > 0.0 or not _valid_target(target):
+		return false
+	if dist > _closest_range() + 6.0:
+		return false
+	var busy := 0
+	for m in get_tree().get_nodes_in_group("mobs"):
+		if m == self or not (m is Mob):
+			continue
+		var o := m as Mob
+		if o.engaged and o.target == target and o.state != State.DEAD:
+			busy += 1
+	if busy < MAX_ENGAGED:
+		_circle_t = 0.0
+		return false
+	_circle_t += get_physics_process_delta_time()
+	if busy <= MAX_ENGAGED and _circle_t > 3.5 + float(get_instance_id() % 7) * 0.4:
+		_circle_t = 0.0
+		return false
+	return true
+
+
+func _tangent(to: Vector3) -> Vector3:
+	if to.length() < 0.01:
+		return Vector3.ZERO
+	return to.normalized().cross(Vector3.UP) * _strafe_dir
+
+
+## Circles the target at `radius`, drifting round toward its back.
+func _circle(to: Vector3, dist: float, radius: float, speed: float) -> Vector3:
+	if is_on_wall() and _rng.randf() < 0.05:
+		_strafe_dir = -_strafe_dir
+	var radial := to.normalized() * clampf((dist - radius) * 0.6, -1.0, 1.0)
+	return (_tangent(to) + radial).normalized() * speed
+
+
+## Ranged monsters with "kite": [near, far] keep their distance and strafe
+## between shots.
+func _kite(to: Vector3, dist: float, speed_run: float) -> Vector3:
+	var k: Array = def.kite
+	if dist < float(k[0]):
+		return (-to.normalized() + _tangent(to) * 0.4).normalized() * speed_run * 0.85
+	if dist > float(k[1]):
+		return to.normalized() * speed_run
+	if _rng.randf() < 0.01:
+		_strafe_dir = -_strafe_dir
+	return _tangent(to) * float(def.get("walk", 2.0)) * 1.3
+
+
+## Agile monsters ("agile": chance) hop aside when you wind up a big blow or
+## draw a bow on them.
+func _maybe_evade() -> void:
+	var chance := float(def.get("agile", 0.0))
+	if chance <= 0.0 or _evade_t > 0.0 or flying or not is_on_floor():
+		return
+	var to := _flat(target.global_position - global_position)
+	if to.length() > 9.0:
+		return
+	var cs := _combat()
+	var winding := false
+	if cs and _has_static(cs, "is_winding_up"):
+		winding = bool(cs.call("is_winding_up", target))
+	if not winding or _rng.randf() > chance:
+		return
+	_evade_t = _rng.randf_range(2.2, 3.5)
+	_strafe_dir = -1.0 if _rng.randf() < 0.5 else 1.0
+	var hop := (_tangent(to) * 1.0 - to.normalized() * 0.5).normalized() * 8.5
+	velocity = Vector3(hop.x, 4.0, hop.z)
+	rig.flinch = 0.5
+	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), 0.6, 8)
+
+
+# --- Special attacks ---------------------------------------------------------
+
+## "line": spikes (roots, ice, crystal, stone) burst from the ground one after
+## another along a lane in front of the monster.
+func _start_line(a: Dictionary, dmg: float) -> void:
+	var fwd := _flat(-global_transform.basis.z).normalized()
+	var step := 1.4
+	var n := int(float(a.range) / step)
+	var col: Color = def.colors.get("glow", def.colors.get("detail", Color(0.8, 0.7, 0.5)))
+	var hit_ids := {}
+	for i in n:
+		_hazards.append({"at": global_position + fwd * (collision_size().x + 0.8 + i * step), "t": 0.06 * i,
+			"radius": float(a.get("radius", 1.3)), "dmg": dmg, "knock": float(a.knockback), "info": _info(a),
+			"hit": hit_ids, "fx": "spikes", "color": col, "spike": String(a.get("spike", "stone"))})
+
+
+func _update_hazards(delta: float) -> void:
+	var keep: Array = []
+	for hz: Dictionary in _hazards:
+		hz.t = float(hz.t) - delta
+		if float(hz.t) > 0.0:
+			keep.append(hz)
+			continue
+		var at := _ground_point(hz.at)
+		var parent := get_parent_node_3d()
+		match String(hz.fx):
+			"spikes":
+				MobFx.spikes(parent, at, float(hz.radius), hz.color, String(hz.spike))
+			"blast":
+				MobFx.shockwave(parent, at, float(hz.radius), hz.color)
+				MobFx.death_burst(parent, at + Vector3(0, 1, 0), &"embers", {"glow": hz.color, "eye": hz.color}, 1.4)
+				_shake_players(0.3, 30.0)
+		for t in _hostiles():
+			if not _valid_target(t) or (hz.hit as Dictionary).has(t.get_instance_id()):
+				continue
+			if _flat(t.global_position - at).length() <= float(hz.radius) and absf(t.global_position.y - at.y) < 2.5:
+				(hz.hit as Dictionary)[t.get_instance_id()] = true
+				var info: Dictionary = (hz.info as Dictionary).duplicate()
+				var push := _flat(t.global_position - at).normalized()
+				info["knockback"] = push * float(hz.knock) + Vector3(0, 4.0, 0)
+				deal_damage_to(t, float(hz.dmg), info)
+	_hazards = keep
+
+
+func _live_summons() -> int:
+	var n := 0
+	var alive: Array = []
+	for w: WeakRef in _summons:
+		var m = w.get_ref()
+		if m and is_instance_valid(m) and not (m as Mob).is_dead():
+			n += 1
+			alive.append(w)
+	_summons = alive
+	return n
+
+
+## "summon": calls up "count" monsters of "into" around itself.
+func _summon(a: Dictionary) -> void:
+	var into := StringName(a.get("into", ""))
+	var parent := get_parent()
+	if not MobCatalog.has(into) or parent == null:
+		return
+	var n := mini(int(a.get("count", 2)), int(a.get("max", 4)) - _live_summons())
+	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(0.6, 1.0, 0.5)))
+	for i in n:
+		var ang := TAU * (float(i) / maxf(n, 1)) + _rng.randf_range(-0.5, 0.5)
+		var at := global_position + Vector3(cos(ang), 0, sin(ang)) * (collision_size().x + 2.0)
+		at.y = _ground_y(at + Vector3(0, 3, 0)) if (flying or ground_height.is_valid()) else global_position.y
+		var m := Mob.create(into, level)
+		m.home = at
+		m.ground_height = ground_height
+		parent.add_child(m)
+		m.global_position = at + Vector3(0, 0.2, 0)
+		m.rig.spawn_in()
+		if _valid_target(target):
+			m.target = target
+			m._set_state(State.CHASE)
+		_summons.append(weakref(m))
+		MobFx.shockwave(get_parent_node_3d(), at, 2.0, col)
+
+
+## "blink": vanishes and reappears beside or behind its target, then goes
+## straight into its "then" attack.
+func _blink(_a: Dictionary) -> void:
+	if not _valid_target(target):
+		return
+	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(0.8, 0.5, 1.0)))
+	var parent := get_parent_node_3d()
+	MobFx.death_burst(parent, global_position + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
+	var t_fwd := _flat(-target.global_transform.basis.z).normalized()
+	if t_fwd == Vector3.ZERO:
+		t_fwd = Vector3.FORWARD
+	var side := t_fwd.cross(Vector3.UP) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	var then_range := float(_attack_by_id(String(_attack.get("then", ""))).get("range", 3.0))
+	var back := clampf(then_range * 0.6, 1.2, 3.2)
+	var at := target.global_position - t_fwd * back + side * _rng.randf_range(0.3, back * 0.6)
+	if not flying:
+		at.y = _ground_y(at + Vector3(0, 4, 0))
+	else:
+		at.y = target.global_position.y + float(def.get("hover", 2.0)) * 0.6
+	global_position = at
+	look_at(Vector3(target.global_position.x, global_position.y, target.global_position.z), Vector3.UP)
+	velocity = Vector3.ZERO
+	MobFx.death_burst(parent, at + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
+	rig.spawn_in()
+
+
+## "burrow": digs in, tunnels under its target (a trail of churned earth),
+## then bursts out with its "then" attack.
+func _dig_in() -> void:
+	_burrowed = true
+	_burrow_t = 0.0
+	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 1.6, 22)
+	rig.visible = false
+	collision_layer = 0
+	remove_from_group("damageable")
+	if _plate:
+		_plate.visible = false
+
+
+func _update_burrow(delta: float) -> Vector3:
+	_burrow_t += delta
+	_burrow_fx_t -= delta
+	if _burrow_fx_t <= 0.0:
+		_burrow_fx_t = 0.18
+		MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), 0.6, 6)
+	var vel := Vector3.ZERO
+	var close := false
+	if _valid_target(target):
+		var to := _flat(target.global_position - global_position)
+		close = to.length() < 1.2
+		vel = to.normalized() * float(def.get("run", 6.0)) * 1.5
+	if close or _burrow_t > 3.5 or not _valid_target(target):
+		_surface()
+	return vel
+
+
+func _surface() -> void:
+	_burrowed = false
+	rig.visible = true
+	rig.spawn_in()
+	collision_layer = 1
+	add_to_group("damageable")
+	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 2.0, 26)
+	var a := _attack
+	_cooldowns[a.id] = float(a.cooldown) * _tempo
+	var nxt := _attack_by_id(String(a.get("then", "")))
+	if nxt.is_empty() or not _valid_target(target):
+		_attack = {}
+		_set_state(State.CHASE)
+	else:
+		_start_attack(nxt)
+
+
+## Volatile elites: the corpse swells and bursts a moment after death.
+func _queue_death_blast() -> void:
+	var col: Color = ELITES["volatile"].color
+	var cs := collision_size()
+	var warn := MeshInstance3D.new()
+	warn.mesh = MobRig.sphere_mesh()
+	warn.material_override = ArtStyle.glow(col, 2.5)
+	warn.position.y = cs.y * 0.5
+	warn.scale = Vector3.ONE * cs.x * 0.4
+	add_child(warn)
+	warn.create_tween().tween_property(warn, "scale", Vector3.ONE * cs.x * 1.6, 1.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	_hazards.append({"at": global_position, "t": 1.35, "radius": 4.0 + cs.x, "dmg": float(def.get("health", 60.0)) * 0.2 * _damage_mult,
+		"knock": 10.0, "info": {"type": &"fire", "stagger": true}, "hit": {}, "fx": "blast", "color": col})
+	get_tree().create_timer(1.36, false).timeout.connect(func() -> void:
+		if is_instance_valid(warn):
+			warn.queue_free())
+
+
+# --- Movement --------------------------------------------------------------
+
+var _stuck_t: float = 0.0
+var _side: float = 0.0
+
+
+func _move(desired: Vector3, face: Variant, delta: float) -> void:
+	var accel := 14.0 if not is_boss else 8.0
+	if state == State.ATTACK and _attack_struck:
+		accel *= 4.0     # plant the feet once the lunge is spent
+	if flying:
+		var gy := _ground_y(global_position)
+		_hover_t += delta
+		var hover: float = def.get("hover", 3.0)
+		var want_y := gy + hover + sin(_hover_t * 1.3) * 0.4
+		if state in [State.CHASE, State.ALERT] and _valid_target(target):
+			want_y = maxf(gy + 1.5, target.global_position.y + hover * 0.7)
+		if state == State.ATTACK and String(_attack.get("anim", "")) == "dive" and _attack_t >= float(_attack.windup):
+			_low_t = 1.6
+		if _low_t > 0.0:
+			# After a dive it stays low for a moment: the melee player's opening.
+			_low_t -= delta
+			want_y = gy + 1.0
+		if _lunging:
+			# A dive or lunge is committed: take its speed at once.
+			velocity = desired
+			_lunging = false
+		else:
+			if desired.y == 0.0:
+				desired.y = clampf((want_y - global_position.y) * 2.0, -6.0, 6.0)
+			velocity = velocity.move_toward(desired, accel * 1.5 * delta)
+	else:
+		var hv := Vector3(velocity.x, 0, velocity.z)
+		var dv := Vector3(desired.x, 0, desired.z)
+		# Stuck on a rock: wants to move but barely does -> slide sideways a while.
+		if dv.length() > 1.0 and _flat(get_real_velocity()).length() < dv.length() * 0.2 and is_on_wall():
+			_stuck_t += delta
+		else:
+			_stuck_t = maxf(_stuck_t - delta * 0.5, 0.0)
+		if _stuck_t > 0.6:
+			if _side == 0.0:
+				_side = 1.0 if randf() < 0.5 else -1.0
+			dv = dv.rotated(Vector3.UP, _side * 1.3)
+			if _stuck_t > 2.5:
+				_side = -_side
+				_stuck_t = 0.7
+		else:
+			_side = 0.0
+		if _lunging:
+			# A lunge, pounce or leap is committed: take its speed at once
+			# (accelerating into it left short strikes moving a few cm).
+			hv = dv
+			_lunging = false
+		else:
+			hv = hv.move_toward(dv, accel * delta)
+		velocity.x = hv.x
+		velocity.z = hv.z
+		if not is_on_floor():
+			velocity += get_gravity() * delta
+		elif velocity.y < 0.0:
+			velocity.y = -0.5
+	var flat_v := _flat(velocity)
+	if face != null:
+		_face(face, delta, 7.0)
+	elif flat_v.length() > 0.4 and state != State.ATTACK:
+		_face(global_position + flat_v, delta, 6.0 if not is_boss else 3.0)
+	move_and_slide()
+	rig.move_speed = _flat(get_real_velocity()).length()
+	rig.turn_rate = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
+	_last_yaw = rotation.y
+
+
+func _face(point: Vector3, delta: float, rate: float) -> void:
+	var to := _flat(point - global_position)
+	if to.length() < 0.05:
+		return
+	var yaw := atan2(-to.x, -to.z)
+	rotation.y = lerp_angle(rotation.y, yaw, clampf(rate * delta, 0.0, 1.0))
+
+
+func _physics_dead(delta: float) -> void:
+	velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
+	velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	# Flyers drop out of the air: there is no collision layer now, so stop at the ground.
+	var gy := _ground_y(global_position)
+	if global_position.y + velocity.y * delta <= gy:
+		global_position.y = gy
+		velocity.y = 0.0
+	else:
+		global_position += Vector3(0, velocity.y * delta, 0)
+	global_position += Vector3(velocity.x, 0, velocity.z) * delta
+	rig.move_speed = 0.0
+	var t := -_state_t
+	if flying and rig and global_position.y <= gy + 0.05:
+		rig.landed()
+	if not _hazards.is_empty():
+		return
+	if rig and rig.is_gone() and rig._beats.is_empty() and t > 1.2:
+		queue_free()
+		return
+	if t > corpse_time:
+		rig.set_sink(clampf((t - corpse_time) / 2.5, 0.0, 1.0))
+	if t > corpse_time + 2.6 and _hazards.is_empty():
+		queue_free()
+
+
+func _ground_y(p: Vector3) -> float:
+	if ground_height.is_valid():
+		return float(ground_height.call(p.x, p.z))
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 2, 0), p - Vector3(0, 60, 0))
+	q.exclude = [get_rid()]
+	var hit := space.intersect_ray(q)
+	return hit.position.y if hit else p.y - 3.0
+
+
+func _ground_point(p: Vector3) -> Vector3:
+	return Vector3(p.x, _ground_y(p) if (flying or ground_height.is_valid()) else global_position.y, p.z)
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+
+# --- Name plate --------------------------------------------------------------
+
+func _build_nameplate(cs: Vector2) -> void:
+	if _plate_tex == null:
+		var img := Image.create(64, 6, false, Image.FORMAT_RGBA8)
+		img.fill(Color.WHITE)
+		_plate_tex = ImageTexture.create_from_image(img)
+	_plate = Node3D.new()
+	_plate.name = "Plate"
+	_plate.position = Vector3(0, (cs.y * 0.5 if flying else cs.y) + 0.45 + (0.6 if is_boss else 0.0), 0)
+	add_child(_plate)
+	var label := Label3D.new()
+	label.text = display_name if is_boss else "%s  ·  Lv %d" % [display_name, level]
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.font_size = 40 if is_boss else 28
+	label.pixel_size = 0.006
+	label.outline_size = 10
+	label.modulate = Color(1.0, 0.86, 0.6) if is_boss else Color(1.0, 0.95, 0.88)
+	label.outline_modulate = Color(0.1, 0.07, 0.12)
+	label.position = Vector3(0, 0.22, 0)
+	label.no_depth_test = false
+	_plate.add_child(label)
+	var bg := Sprite3D.new()
+	bg.texture = _plate_tex
+	bg.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	bg.centered = false
+	bg.offset = Vector2(-32, 0)
+	bg.pixel_size = 0.02 if not is_boss else 0.035
+	bg.modulate = Color(0.1, 0.07, 0.12, 0.85)
+	bg.shaded = false
+	_plate.add_child(bg)
+	_plate_fill = Sprite3D.new()
+	_plate_fill.texture = _plate_tex
+	_plate_fill.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_plate_fill.centered = false
+	_plate_fill.offset = Vector2(-32, 0)
+	_plate_fill.pixel_size = bg.pixel_size
+	_plate_fill.modulate = Color(0.62, 0.08, 0.12)   # crimson, the E33 accent
+	_plate_fill.shaded = false
+	_plate_fill.render_priority = 1
+	_plate.add_child(_plate_fill)
+	_plate.visible = false
+
+
+func _show_plate() -> void:
+	_plate_t = 6.0
+	if _plate:
+		_plate.visible = true
+
+
+func _update_plate(delta: float) -> void:
+	if _plate == null:
+		return
+	if state in [State.ALERT, State.CHASE, State.ATTACK, State.STAGGER]:
+		_plate_t = maxf(_plate_t, 3.0)
+	_plate_t -= delta
+	_plate.visible = _plate_t > 0.0
+	if _plate.visible:
+		var r := clampf(health / maxf(max_health, 1.0), 0.0, 1.0)
+		_plate_fill.scale = Vector3(maxf(r, 0.001), 1, 1)
+		_plate_fill.offset = Vector2(-32.0 / maxf(r, 0.001), 0)

@@ -1,0 +1,634 @@
+class_name Combat
+extends RefCounted
+## The rules of fighting, in one place. Everything that hurts anything goes
+## through Combat.deal_damage(), so the outpost peace, duels, blocks, parries
+## and dodges apply the same way to players, NPC stand-ins and monsters.
+##
+## Rules (from the game design):
+##  - Inside the outpost (SafeZone) nobody can hurt anybody, unless the two
+##    of them accepted a duel. Duels end when the loser yields on 1 HP.
+##  - Beyond the wall it is full PvP. Players (and their NPC stand-ins) who
+##    die there drop their pack; whoever picks it up keeps it.
+##  - If you were killed and looted, find the looter back in the outpost and
+##    challenge them (G). Win the duel and your loot comes back; lose and
+##    they keep it for good.
+##
+## Info keys for deal_damage (all optional):
+##   type: "slash", "blunt", "pierce", "magic", "fire", "frost", "shadow", "nature"
+##   knockback: Vector3, stagger: bool, crit: bool, poise: float,
+##   unblockable: bool, projectile: bool, heavy: bool, true_damage: bool
+## On return, info may also hold: blocked, parried, dodged, guard_broken,
+## refused (rules said no), yielded (duel loser), killed, and from
+## CombatDepth: weak, resisted, flank, riposte, focused, perfect_dodge,
+## exposed (this hit broke the target's stance), exposed_attacker (parried).
+
+const DUEL_RADIUS := 9.0
+## Duels need both people within this distance when one is offered.
+const DUEL_OFFER_RANGE := 14.0
+## Hit-stop: frozen real seconds on a hit involving the local player.
+const HITSTOP_LIGHT := 0.045
+const HITSTOP_HEAVY := 0.085
+
+
+## Signals for HUDs, quests, sound and other threads to listen to.
+class Events:
+	extends RefCounted
+	signal hit_landed(attacker: Node, target: Node, amount: float, info: Dictionary)
+	signal killed(victim: Node, killer: Node)
+	signal challenge_offered(challenger: Node, target: Node, reclaim: bool)
+	signal challenge_declined(challenger: Node, target: Node)
+	signal duel_started(duel: Dictionary)
+	signal duel_ended(winner: Node, loser: Node, duel: Dictionary)
+	signal loot_dropped(bag: Node)
+	signal loot_taken(bag: Node, taker: Node)
+	signal grudge_added(grudge: Dictionary)
+	signal grudge_settled(grudge: Dictionary, won: bool)
+	signal notice(text: String)   # one-line messages for the local player
+
+
+static var events := Events.new()
+## Live duels: {a, b, center: Vector3, reclaim: bool, grudge: Dictionary, started_msec}
+static var duels: Array = []
+## Pending offers: {challenger, target, reclaim, msec}
+static var offers: Array = []
+## Fallback pack (the real one is PlayerData.bag / PlayerData.gold).
+## Loot items are {"id", "count", "name", "value"}; ids are ItemCatalog / PlayerData ids.
+static var player_pack := {"items": [], "gold": 0}
+## People who killed the local player and took their pack.
+## {killer_name, items, gold, msec}
+static var grudges: Array = []
+static var _hitstop_until := 0
+static var _flags := {}
+
+
+## One-shot flags that survive a scene change (e.g. "woke_after_death").
+static func set_meta_flag(key: String, value: bool) -> void:
+	_flags[key] = value
+
+
+static func take_meta_flag(key: String) -> bool:
+	var v: bool = _flags.get(key, false)
+	_flags.erase(key)
+	return v
+
+
+## Game clock in milliseconds: physics frames, so it matches real time in
+## play but stays consistent in fixed-step simulations and tests.
+static func now_msec() -> int:
+	return int(Engine.get_physics_frames() * 1000 / maxi(Engine.physics_ticks_per_second, 1))
+
+
+# --- who is who ------------------------------------------------------------
+
+static func health_of(node: Node) -> Health:
+	if node == null or not is_instance_valid(node):
+		return null
+	if node is Health:
+		return node
+	return node.get_node_or_null("Health") as Health
+
+
+static func combatant_of(node: Node) -> Combatant:
+	if node == null or not is_instance_valid(node):
+		return null
+	return node.get_node_or_null("Combatant") as Combatant
+
+
+static func faction_of(node: Node) -> StringName:
+	var h := health_of(node)
+	if h:
+		return h.faction
+	if node and "faction" in node:
+		return StringName(node.faction)
+	if node and node.is_in_group("players"):
+		return &"player"
+	return &"neutral"
+
+
+static func is_dead(node: Node) -> bool:
+	if node == null or not is_instance_valid(node):
+		return true
+	var h := health_of(node)
+	if h:
+		return h.dead
+	if node.has_method("is_dead"):
+		return node.is_dead()
+	return false
+
+
+## How wide something is for hit checks: its `hit_radius` if it has one, a
+## monster's collision capsule radius, else a person's 0.45 m.
+static func hit_radius_of(node: Node, fallback: float = 0.45) -> float:
+	if node == null or not is_instance_valid(node):
+		return fallback
+	var r_v = node.get("hit_radius")
+	if r_v != null:
+		return float(r_v)
+	if node.has_method("collision_size"):
+		return float((node.call("collision_size") as Vector2).x)
+	return fallback
+
+
+## Vertical extent of something's body, relative to its origin: (bottom, top).
+## Monsters use their collision capsule (flyers are centred on their origin).
+static func hit_span_of(node: Node) -> Vector2:
+	if node and is_instance_valid(node) and node.has_method("collision_size"):
+		var cs: Vector2 = node.call("collision_size")
+		if bool(node.get("flying")):
+			return Vector2(-cs.y * 0.5, cs.y * 0.5)
+		return Vector2(0.0, cs.y)
+	return Vector2(0.0, 1.85)
+
+
+## Where to aim at something: chest height for people, the middle of a
+## monster's body (small imps, tall bosses, hovering wisps).
+static func aim_point_of(node: Node3D) -> Vector3:
+	if node == null or not is_instance_valid(node):
+		return Vector3.ZERO
+	if node.has_method("collision_size"):
+		var sp := hit_span_of(node)
+		return node.global_position + Vector3(0, (sp.x + sp.y) * 0.5, 0)
+	return node.global_position + Vector3(0, 1.1, 0)
+
+
+## True while `node` is winding up an attack (people and monsters): what NPCs
+## watch to decide when to block or roll.
+static func is_winding_up(node: Node) -> bool:
+	if node == null or not is_instance_valid(node):
+		return false
+	var c := combatant_of(node)
+	if c:
+		return c.is_winding_up()
+	if node.has_method("is_winding_up"):
+		return node.call("is_winding_up")
+	# Monsters (Mob): in the attack state and the strike hasn't happened yet.
+	var st = node.get("state")
+	var struck = node.get("_attack_struck")
+	return st != null and struck != null and int(st) == 4 and not bool(struck)
+
+
+static func is_local_player(node: Node) -> bool:
+	return node != null and is_instance_valid(node) and node.has_node("PlayerController")
+
+
+## True while the Accord has failed (main questline, Act II finale): the
+## outpost is no longer safe ground for anyone.
+static var accord_failing := false
+
+
+static func in_safe_zone(node: Node) -> bool:
+	if accord_failing:
+		return false
+	return node != null and "in_safe_zone" in node and node.in_safe_zone
+
+
+static func display_name_of(node: Node) -> String:
+	if node == null or not is_instance_valid(node):
+		return "someone"
+	if "display_name" in node:
+		return str(node.display_name)
+	return node.name
+
+
+# --- the rules -------------------------------------------------------------
+
+## May `attacker` hurt `target` right now?
+static func can_harm(attacker: Node, target: Node) -> bool:
+	if target == null or not is_instance_valid(target) or is_dead(target):
+		return false
+	if attacker == target:
+		return false
+	if attacker == null or not is_instance_valid(attacker):
+		return not in_safe_zone(target)   # falling rocks, traps
+	var fa := faction_of(attacker)
+	var ft := faction_of(target)
+	if fa == &"monster" and ft == &"monster":
+		return false
+	if are_dueling(attacker, target):
+		return true
+	# Someone in a duel can't be touched by outsiders, and can't touch them.
+	if duel_of(attacker) or duel_of(target):
+		return false
+	if in_safe_zone(attacker) or in_safe_zone(target):
+		return false
+	# Companions crossing together (People: party meta) never hurt each other.
+	if attacker.has_meta("party") and target.has_meta("party") and attacker.get_meta("party") == target.get_meta("party"):
+		return false
+	return true
+
+
+## The one way to hurt something. Returns the damage actually dealt (0 when
+## the rules refused it or it was dodged, parried or fully blocked).
+static func deal_damage(attacker: Node, target: Node, amount: float, info: Dictionary = {}) -> float:
+	if not can_harm(attacker, target):
+		info["refused"] = true
+		return 0.0
+	var dmg := SkillRuntime.before_damage(attacker, target, amount, info)   # skill trees
+	dmg = CombatDepth.modify(attacker, target, dmg, info)   # weak points, flanks, ripostes, focus
+	var state_before := CombatDepth.before_take(target)
+	var defender := combatant_of(target)
+	if defender:
+		dmg = defender.defend(dmg, attacker, info)
+		if info.get("parried", false):
+			# Combatants stagger here; mobs read info["parried"] themselves.
+			var att := combatant_of(attacker)
+			if att:
+				att.stagger(1.0, Vector3.ZERO)
+	if dmg <= 0.0:
+		CombatDepth.after_hit(attacker, target, 0.0, info, state_before)
+		SkillRuntime.after_damage(attacker, target, 0.0, info)
+		events.hit_landed.emit(attacker, target, 0.0, info)
+		_feedback(attacker, target, 0.0, info)
+		return 0.0
+
+	var duel := duel_of(target)
+	if duel and are_dueling(attacker, target):
+		info["min_health"] = 1.0
+	var dealt := 0.0
+	var h := health_of(target)
+	if h:
+		dealt = h.take_damage(dmg, attacker, info)
+		if duel and are_dueling(attacker, target) and h.health <= 1.0:
+			info["yielded"] = true
+			end_duel(duel, attacker, target)
+		elif h.dead:
+			info["killed"] = true
+	elif target.has_method("take_damage"):
+		var was_dead := is_dead(target)
+		target.take_damage(dmg, attacker, info)
+		dealt = dmg
+		info["killed"] = is_dead(target)
+		if info.killed and not was_dead:
+			on_monster_death(target, attacker)
+	if defender and dealt > 0.0:
+		defender.on_hit(dealt, attacker, info)
+	CombatDepth.after_hit(attacker, target, dealt, info, state_before)
+	SkillRuntime.after_damage(attacker, target, dealt, info)
+	events.hit_landed.emit(attacker, target, dealt, info)
+	_feedback(attacker, target, dealt, info)
+	return dealt
+
+
+static func _feedback(attacker: Node, target: Node, dealt: float, info: Dictionary) -> void:
+	var involves_player := is_local_player(attacker) or is_local_player(target)
+	if target is Node3D and target.is_inside_tree():
+		CombatFX.on_hit(target as Node3D, attacker, dealt, info)
+	if not info.get("dot", false) and target is Node3D:
+		var ev := CombatSounds.hit_event(info, dealt)
+		if ev != "":
+			if involves_player:
+				# Your own blows and arrows (and blows on you) are heard up close
+				# at any range: the hit has to land in your ears, not 40 m away.
+				CombatSounds.play_2d(ev)
+				if info.get("killed", false) and is_local_player(attacker):
+					CombatSounds.play_2d("kill_confirm")
+			else:
+				CombatSounds.play(ev, (target as Node3D).global_position + Vector3(0, 1.2, 0))
+	if involves_player and dealt > 0.0 and not info.get("dot", false):
+		var hs: float = info.get("hitstop", HITSTOP_HEAVY if info.get("heavy", false) or info.get("crit", false) else HITSTOP_LIGHT)
+		hitstop(hs, (target if target is Node else attacker).get_tree())
+
+
+## Freezes the game for a few real milliseconds: the E33 impact beat.
+static func hitstop(seconds: float, tree: SceneTree) -> void:
+	if tree == null or DisplayServer.get_name() == "headless":
+		return
+	var now := Time.get_ticks_msec()
+	_hitstop_until = maxi(_hitstop_until, now + int(seconds * 1000.0))
+	Engine.time_scale = 0.03
+	_restore_time_later(tree)
+
+
+## Slows the game to `scale` for `seconds` of real time (perfect dodges).
+static func slow_time(seconds: float, scale: float, tree: SceneTree) -> void:
+	if tree == null or DisplayServer.get_name() == "headless":
+		return
+	var now := Time.get_ticks_msec()
+	if now < _hitstop_until:
+		return
+	_hitstop_until = now + int(seconds * 1000.0)
+	Engine.time_scale = scale
+	_restore_time_later(tree)
+
+
+## Puts time back to normal once the latest hitstop or slow-down is over.
+## Timers count frame time, which can run a few ms behind the wall clock, so
+## a timer that wakes early re-arms for the rest instead of giving up (that
+## used to leave the game stuck in slow motion after overlapping hits).
+static func _restore_time_later(tree: SceneTree) -> void:
+	var left := maxi(_hitstop_until - Time.get_ticks_msec(), 1)
+	tree.create_timer(left / 1000.0, true, false, true).timeout.connect(func() -> void:
+		if Time.get_ticks_msec() >= _hitstop_until:
+			Engine.time_scale = 1.0
+		else:
+			_restore_time_later(tree))
+
+
+# --- duels -----------------------------------------------------------------
+
+static func duel_of(node: Node) -> Dictionary:
+	for d in duels:
+		if d.a == node or d.b == node:
+			return d
+	return {}
+
+
+static func are_dueling(a: Node, b: Node) -> bool:
+	for d in duels:
+		if (d.a == a and d.b == b) or (d.a == b and d.b == a):
+			return true
+	return false
+
+
+## Offer a duel. `reclaim` = the challenger wants their looted pack back.
+## Returns "" on success or the reason it could not be offered.
+static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false) -> String:
+	if challenger == null or target == null or challenger == target:
+		return "Nobody to challenge."
+	if faction_of(target) != &"player":
+		return "Only adventurers accept duels."
+	if is_dead(challenger) or is_dead(target):
+		return "Not now."
+	if duel_of(challenger) or duel_of(target):
+		return "%s is already in a duel." % display_name_of(target if duel_of(target) else challenger)
+	if challenger.global_position.distance_to(target.global_position) > DUEL_OFFER_RANGE:
+		return "Get closer to challenge %s." % display_name_of(target)
+	for o in offers:
+		if o.challenger == challenger and o.target == target:
+			return "You already challenged %s." % display_name_of(target)
+	offers.append({"challenger": challenger, "target": target, "reclaim": reclaim, "msec": now_msec()})
+	events.challenge_offered.emit(challenger, target, reclaim)
+	return ""
+
+
+static func pending_offer_for(target: Node) -> Dictionary:
+	for o in offers:
+		if is_instance_valid(o.target) and o.target == target:
+			return o
+	return {}
+
+
+## The challenged side answers. Starting the duel returns it.
+static func answer(challenger: Node3D, target: Node3D, accept: bool) -> Dictionary:
+	var offer := {}
+	for o in offers:
+		if o.challenger == challenger and o.target == target:
+			offer = o
+	if offer.is_empty():
+		return {}
+	offers.erase(offer)
+	if not accept or not is_instance_valid(challenger) or not is_instance_valid(target):
+		events.challenge_declined.emit(challenger, target)
+		return {}
+	return start_duel(challenger, target, offer.reclaim)
+
+
+static func start_duel(a: Node3D, b: Node3D, reclaim: bool = false) -> Dictionary:
+	var d := {
+		"a": a, "b": b, "reclaim": reclaim, "grudge": {},
+		"center": (a.global_position + b.global_position) * 0.5,
+		"started_msec": Time.get_ticks_msec(),
+	}
+	if reclaim:
+		d.grudge = grudge_against(display_name_of(b))
+	duels.append(d)
+	if a.get_parent() is Node3D:
+		d["ring"] = CombatFX.duel_ring(a.get_parent(), d.center, DUEL_RADIUS)
+	if is_local_player(a) or is_local_player(b):
+		CombatFX.set_combat_lighting(a.get_tree(), true)
+	for n in [a, b]:
+		var h := health_of(n)
+		if h:
+			h.heal(h.max_health)
+		var c := combatant_of(n)
+		if c:
+			c.on_duel_started(d)
+	events.duel_started.emit(d)
+	return d
+
+
+## Ends a duel. `winner` may be null (both walked away).
+static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
+	if not duels.has(d):
+		return
+	duels.erase(d)
+	if d.has("ring") and is_instance_valid(d.ring):
+		var ring: Node3D = d.ring
+		ring.create_tween().tween_property(ring, "scale", Vector3(0.01, 1, 0.01), 0.4)
+		ring.get_tree().create_timer(0.45).timeout.connect(ring.queue_free)
+	if is_local_player(d.a) or is_local_player(d.b):
+		CombatFX.set_combat_lighting(d.a.get_tree() if is_instance_valid(d.a) else null, false)
+	if d.reclaim and not d.grudge.is_empty():
+		var victim: Node = d.a
+		var won := winner == victim
+		if won:
+			if is_local_player(victim):
+				PlayerData.already_earned(int(d.grudge.gold))   # your own purse back is not new income
+			give_loot(victim, d.grudge.items, d.grudge.gold)
+		grudges.erase(d.grudge)
+		for pg in PlayerData.grudges:
+			if pg.get("killer", "") == d.grudge.killer_name and pg.get("state", "open") in ["open", "challenged"]:
+				pg["state"] = "won" if won else "lost"
+				break
+		PlayerData.notifier.changed.emit("friends")
+		events.grudge_settled.emit(d.grudge, won)
+	if is_local_player(d.a) or is_local_player(d.b):
+		var you_won := is_local_player(winner)
+		PlayerData.duel_record += Vector2i(1, 0) if you_won else Vector2i(0, 1)
+	for n in [d.a, d.b]:
+		var c := combatant_of(n)
+		if c and is_instance_valid(c):
+			c.on_duel_ended(d, n == winner)
+	events.duel_ended.emit(winner, loser, d)
+
+
+## Call every frame or so (the Combatant does): forfeits anyone who walks
+## out of the ring and expires old offers.
+static func tick() -> void:
+	var now := now_msec()
+	for o in offers.duplicate():
+		if now - o.msec > 20000 or not is_instance_valid(o.challenger) or not is_instance_valid(o.target):
+			offers.erase(o)
+	for d in duels.duplicate():
+		if not is_instance_valid(d.a) or not is_instance_valid(d.b):
+			duels.erase(d)
+			continue
+		for pair in [[d.a, d.b], [d.b, d.a]]:
+			var n: Node3D = pair[0]
+			var flat: Vector3 = n.global_position - d.center
+			flat.y = 0.0
+			if flat.length() > DUEL_RADIUS * 1.35:
+				events.notice.emit("%s left the ring and forfeits." % display_name_of(n))
+				end_duel(d, pair[1], n)
+				break
+
+
+# --- loot and grudges ------------------------------------------------------
+
+## What someone carries: {"items": Array, "gold": int}. NPCs keep theirs on
+## the Combatant. The local player's real bag and purse are PlayerData's (the
+## menus): take_all_loot / give_loot use those. player_pack is only a fallback.
+## An "Inventory" child offering take_all_loot() / give_loot(items, gold) wins.
+static func pack_of(node: Node) -> Dictionary:
+	if is_local_player(node):
+		return player_pack
+	var c := combatant_of(node)
+	return c.pack if c else {"items": [], "gold": 0}
+
+
+static func take_all_loot(node: Node) -> Dictionary:
+	var inv := node.get_node_or_null("Inventory") if node else null
+	if inv and inv.has_method("take_all_loot"):
+		return inv.take_all_loot()
+	if is_local_player(node):
+		# The bag and purse from the menus (PlayerData). Worn gear stays on you.
+		var out := {"items": [], "gold": PlayerData.gold}
+		var kept: Array = []   # quest items (main questline) never drop
+		for e in PlayerData.bag:
+			var it := PlayerData.item(e.id)
+			if it.get("kind", "") == "quest":
+				kept.append(e)
+				continue
+			out.items.append({"id": e.id, "count": e.get("count", 1), "name": it.get("name", str(e.id)), "value": it.get("value", 0)})
+		PlayerData.bag.clear()
+		PlayerData.bag.append_array(kept)
+		PlayerData.gold = 0
+		PlayerData.notifier.changed.emit("all")
+		return out
+	var p := pack_of(node)
+	var out := {"items": p.items.duplicate(), "gold": p.gold}
+	p.items.clear()
+	p.gold = 0
+	return out
+
+
+static func give_loot(node: Node, items: Array, gold: int) -> void:
+	var inv := node.get_node_or_null("Inventory") if node else null
+	if inv and inv.has_method("give_loot"):
+		inv.give_loot(items, gold)
+		return
+	if is_local_player(node):
+		for it in items:
+			PlayerData.add_item(StringName(str(it.get("id", "loot"))), int(it.get("count", 1)))
+		if gold > 0:
+			PlayerData.add_gold(gold)
+		return
+	var p := pack_of(node)
+	p.items.append_array(items)
+	p.gold += gold
+
+
+static func add_grudge(killer_name: String, items: Array, gold: int) -> Dictionary:
+	var g := {"killer_name": killer_name, "items": items, "gold": gold, "msec": Time.get_ticks_msec()}
+	grudges.append(g)
+	# Shown in the menus' Friends tab.
+	var ids: Array = []
+	for it in items:
+		ids.append(StringName(str(it.get("id", ""))))
+	PlayerData.add_grudge({"killer": killer_name, "items": ids, "gold": gold,
+			"where": str(_flags.get("region", "beyond the wall"))})
+	events.grudge_added.emit(g)
+	return g
+
+
+static func grudge_against(name: String) -> Dictionary:
+	for g in grudges:
+		if g.killer_name == name:
+			return g
+	return {}
+
+
+## Death of something with a Combatant (players, NPC stand-ins).
+static func on_death(victim: Node3D, killer: Node) -> void:
+	events.killed.emit(victim, killer)
+	if faction_of(victim) != &"player":
+		return
+	var loot := take_all_loot(victim)
+	if loot.items.is_empty() and loot.gold <= 0 and not is_local_player(victim):
+		return
+	var bag := LootBag.new()
+	bag.items = loot.items
+	bag.gold = loot.gold
+	bag.owner_name = display_name_of(victim)
+	bag.dropped_by_local_player = is_local_player(victim)
+	bag.killer_name = display_name_of(killer) if killer else ""
+	victim.get_parent().add_child(bag)
+	bag.global_position = victim.global_position + Vector3(0, 0.05, 0)
+	events.loot_dropped.emit(bag)
+
+
+## A monster (anything with take_damage and no Health node) died to `killer`.
+## Announces the kill and drops its loot table and some gold as a pack on the
+## ground, which anyone can pick up with E. The local player earns XP.
+static func on_monster_death(mob: Node, killer: Node) -> void:
+	if mob == null or not is_instance_valid(mob) or mob.has_meta("loot_dropped"):
+		return
+	mob.set_meta("loot_dropped", true)
+	events.killed.emit(mob, killer)
+	var boss := bool(mob.get("is_boss"))
+	var max_hp := float(mob.get("max_health")) if mob.get("max_health") != null else 50.0
+	EconomyBalance.mark_first_kill(mob)   # before XP records the kill: first boss kills drop relics more often
+	# XP (bosses' first kills double; beyond the Wall it's carried home).
+	SkillRuntime.on_monster_kill(mob, killer, boss, max_hp)
+	var items: Array = []
+	if mob.has_method("roll_loot"):
+		for e in mob.call("roll_loot"):
+			var id := StringName(str(e.get("id", "")))
+			if id == &"":
+				continue
+			var it := PlayerData.item(id)
+			var value := int(it.get("value", 0))
+			if value <= 0:
+				value = MONSTER_LOOT_VALUE_BOSS if boss else MONSTER_LOOT_VALUE
+			items.append({"id": id, "count": int(e.get("count", 1)), "name": it.get("name", String(id).capitalize()), "value": value})
+	var gold := EconomyBalance.kill_gold(mob)
+	if items.is_empty() and gold <= 0:
+		return
+	var parent := (mob as Node).get_parent()
+	if parent == null or not (mob is Node3D):
+		return
+	var bag := LootBag.new()
+	bag.items = items
+	bag.gold = gold
+	bag.owner_name = display_name_of(mob)
+	bag.killer_name = display_name_of(killer) if killer else ""
+	parent.add_child(bag)
+	bag.global_position = _ground_below(mob as Node3D)
+	events.loot_dropped.emit(bag)
+
+
+## Sell value for monster parts the item lists don't know yet.
+const MONSTER_LOOT_VALUE := 8
+const MONSTER_LOOT_VALUE_BOSS := 60
+
+
+static func _ground_below(n: Node3D) -> Vector3:
+	var p := n.global_position
+	if not n.is_inside_tree():
+		return p
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p - Vector3(0, 80, 0))
+	if n is CollisionObject3D:
+		q.exclude = [(n as CollisionObject3D).get_rid()]
+	q.collision_mask = 1
+	var hit := n.get_world_3d().direct_space_state.intersect_ray(q)
+	return (hit.position + Vector3(0, 0.05, 0)) if hit else p
+
+
+## Something worth carrying, for NPC packs. Uses the item catalogue
+## (ItemCatalog.random_loot()) once the armour and weapons thread has one.
+static func random_loot() -> Dictionary:
+	# Mostly trade goods, sometimes a piece of gear from the armoury.
+	if randf() < 0.35 and ItemCatalog.all_ids().size() > 0:
+		var gid := ItemCatalog.random_drop(randi_range(1, 3))
+		if gid != "":
+			var gi := ItemCatalog.get_item(gid)
+			return {"id": gid, "count": 1, "name": gi.get("name", gid), "value": gi.get("value", 0)}
+	var loot_ids: Array = []
+	for id in PlayerData.SAMPLE_ITEMS:
+		if PlayerData.SAMPLE_ITEMS[id].get("kind", "") == "loot":
+			loot_ids.append(id)
+	if loot_ids.is_empty():
+		return {"id": "relic_shard", "count": 1, "name": "Relic shard", "value": 30}
+	var lid: StringName = loot_ids.pick_random()
+	var li := PlayerData.item(lid)
+	return {"id": lid, "count": randi_range(1, 3), "name": li.get("name", str(lid)), "value": li.get("value", 0)}

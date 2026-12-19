@@ -1,0 +1,85 @@
+// Body shared by plant_card.gdshader (photo-lit, the land beyond) and
+// plant_card_toon.gdshader (the outpost's toon light).
+//
+// Mesh data (scripts/plants/plant_mesh.gd):
+//   UV       card coordinates          UV2      branch phase, branch sway
+//   CUSTOM0  flutter, ao, layer / 16, accent colour / 8
+//   NORMAL   points out of the crown, so a cloud of cards shades as one
+//   COLOR    vertex colour x MultiMesh instance colour = leaf colour
+// Layer 15 = plain geometry (grass blades): no texture read.
+
+#include "res://art/shaders/include/plant_motion.gdshaderinc"
+
+uniform sampler2DArray cards : filter_linear_mipmap, repeat_disable;
+uniform float brightness = 1.7;
+uniform float alpha_cut : hint_range(0.0, 1.0) = 0.4;
+uniform float leaf_glow : hint_range(0.0, 1.0) = 0.45;
+// Low plants shrink away between these distances instead of popping.
+uniform vec2 shrink = vec2(90000.0, 100000.0);
+
+varying flat vec2 v_fade;
+varying flat vec2 v_layer;     // texture layer, accent
+varying vec3 v_out;            // crown normal, world space
+varying vec2 v_shade;          // ao, per-plant hue
+
+void vertex() {
+	vec3 origin = MODEL_MATRIX[3].xyz;
+	v_fade = plant_lod(origin);
+	v_layer = vec2(floor(CUSTOM0.b * 16.0 + 0.5), floor(CUSTOM0.a * 8.0 + 0.5));
+	v_shade = vec2(CUSTOM0.g, fract(dot(origin.xz, vec2(0.371, 0.593))) - 0.5);
+	v_out = NORMAL;
+	if (v_fade.x * v_fade.y <= 0.0) {
+		VERTEX = origin;   // another LOD draws this plant
+	} else {
+		float size = length(MODEL_MATRIX[1].xyz);
+		VERTEX = plant_move(VERTEX, origin, size, UV2.x, UV2.y, CUSTOM0.r);
+		float far = plant_viewer.w > 0.5 ? smoothstep(shrink.x, shrink.y, distance(origin, plant_viewer.xyz)) : 0.0;
+		VERTEX = mix(VERTEX, origin, far);
+	}
+}
+
+vec3 accent_color(float i) {
+	if (i < 0.5) { return vec3(0.16, 0.105, 0.065); }   // twig
+	if (i < 1.5) { return vec3(0.95, 0.93, 0.88); }     // white
+	if (i < 2.5) { return vec3(0.95, 0.62, 0.08); }     // yellow
+	if (i < 3.5) { return vec3(0.42, 0.22, 0.85); }     // violet
+	if (i < 4.5) { return vec3(0.80, 0.07, 0.05); }     // red
+	if (i < 5.5) { return vec3(0.92, 0.42, 0.55); }     // pink
+	return vec3(0.25, 0.85, 0.95);                      // glass blue
+}
+
+void fragment() {
+	vec4 t = vec4(0.6, 0.0, 0.8, 1.0);
+	if (v_layer.x < 14.5) {
+		t = texture(cards, vec3(UV, v_layer.x));
+	}
+	vec3 c = COLOR.rgb * t.r * brightness;
+	c *= vec3(1.0 + v_shade.y * 0.16, 1.0, 1.0 - v_shade.y * 0.2);
+	c = mix(c, accent_color(v_layer.y) * t.r * 1.5, t.g);
+	// Leaves deep in the crown sit in their neighbours' shade.
+	float ao = v_shade.x * mix(0.62, 1.0, t.b);
+	c *= mix(0.55, 1.0, ao);
+	ALBEDO = clamp(c, 0.0, 1.0);
+	// Undo the flip for back faces: both sides of a leaf card take the crown's light.
+	NORMAL = normalize((VIEW_MATRIX * vec4(v_out, 0.0)).xyz);
+	AO = ao;
+	AO_LIGHT_AFFECT = 0.35;
+	ROUGHNESS = 0.82;
+	float a = t.a;
+	if (v_fade.x < 1.0 || v_fade.y < 1.0) {
+		// Dithered hand-over between LODs: the two meshes use opposite halves.
+		float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (n >= v_fade.x || n < 1.0 - v_fade.y) {
+			a = 0.0;
+		}
+	}
+	ALPHA = a;
+	ALPHA_SCISSOR_THRESHOLD = alpha_cut;
+#ifdef PLANT_TOON
+	SPECULAR = 0.0;
+	v_paint = t.r;
+#else
+	SPECULAR = 0.25;
+	BACKLIGHT = ALBEDO * leaf_glow;
+#endif
+}

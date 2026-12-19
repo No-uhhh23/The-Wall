@@ -1,0 +1,835 @@
+class_name PoseDriver
+extends Node
+## Puts combat poses, reactions and grips on a CharacterLook, on top of the
+## look's own locomotion. Lives as the look's "PoseDriver" child and runs after
+## the look and the Combatant each frame (process_priority 60).
+##
+## Layers, in order:
+##   1. locomotion: whatever CharacterLook wrote into the bones this frame
+##   2. pose: the held pose the Combatant asked for (set_pose), reached with a
+##      per-bone spring. Strikes use a looser spring so limbs overshoot a little
+##      and settle (follow-through), and the body leads the arm by a few
+##      milliseconds, hips first, hand last (overlap).
+##   3. moves the pose can't express: rolls, sidesteps, backsteps, deaths
+##      (they move the whole Rig node, not single bones)
+##   4. additive reactions: hit flinches, block jolts, landing, all springs
+##      that kick and settle back to zero
+##   5. grips: two-bone IK that puts the left hand on a two-handed weapon's
+##      OffGrip and the right hand on a bow's String
+##
+## Combat talks to it through Combatant._set_pose (pose dict + rate) and the
+## weight it sets each frame; everything else it reads itself (Health signals,
+## the Combatant's state, the Equipment's weapon markers).
+
+## How long the whole-body moves last (seconds). The dodge matches Combatant.DODGE_TIME.
+const ROLL_TIME := 0.48
+const DEATH_BUCKLE := 0.32
+const DEATH_FALL := 0.55
+
+## Body leads, hand follows: seconds each bone waits before chasing a strike.
+const STRIKE_LAG := {
+	"hips": 0.0, "spine": 0.008, "chest": 0.016, "neck": 0.02, "head": 0.026,
+	"shoulder_r": 0.022, "shoulder_l": 0.02, "elbow_r": 0.03, "elbow_l": 0.028,
+	"hand_r": 0.036, "hand_l": 0.034,
+}
+## Springiness per bone group (damping ratio): low = more overshoot.
+const ZETA_STRIKE := {"arm": 0.58, "torso": 0.72, "leg": 0.9, "head": 0.62}
+const ZETA_SOFT := {"arm": 0.92, "torso": 1.0, "leg": 1.0, "head": 0.95}
+
+var look: Node3D          # CharacterLook
+var body: CharacterBody3D
+var combatant: Node
+
+## 0..1, how much of the pose layer shows over locomotion (Combatant sets it).
+var weight := 0.0
+
+var _w := 0.0
+var _target: Dictionary = {}
+var _prev_target: Dictionary = {}
+var _name := ""
+var _rate := 10.0
+var _since := 0.0
+var _strike := false
+var _x: Dictionary = {}     # bone -> Vector3 spring position
+var _v: Dictionary = {}     # bone -> Vector3 spring velocity
+var _bw: Dictionary = {}    # bone -> 0..1 weight of the pose on that bone
+
+# additive reaction springs
+var _ax: Dictionary = {}
+var _av: Dictionary = {}
+
+# whole-body moves
+var _seq := ""
+var _seq_t := 0.0
+var _seq_dir := Vector3.ZERO   # local direction for dodges / falls
+var _last_hit_dir := Vector3(0, 0, -1)   # local: where the last hit came FROM
+var _dead := false
+
+# hand targets ("rh"/"lh": yaw, height, reach around the body; "rb": blade direction)
+var _hand: Dictionary = {}   # "r"/"l" -> {x: Vector3, v: Vector3, w: float, pos: Vector3}
+var _blade_x := Vector3(0, 0.7, -0.7)
+var _blade_v := Vector3.ZERO
+var _edge := Vector3(0, 0, -1)
+
+# grips
+var _ik_l := 0.0
+var _ik_r := 0.0
+var _health: Node
+
+
+func _ready() -> void:
+	process_priority = 60
+	look = get_parent() as Node3D
+	body = look.get_parent() as CharacterBody3D if look else null
+	_bind.call_deferred()
+
+
+func _bind() -> void:
+	if body == null:
+		return
+	combatant = body.get_node_or_null("Combatant")
+	_health = body.get_node_or_null("Health")
+	if _health:
+		if not _health.died.is_connected(_on_died):
+			_health.died.connect(_on_died)
+			_health.revived.connect(_on_revived)
+			_health.damaged.connect(_on_damaged)
+
+
+# --- input from combat ------------------------------------------------------
+
+## The Combatant's entry point: hold this pose, reached at `rate`
+## (8 = slow settle, 22 = windup, 40 = strike).
+func set_pose(p: Dictionary, rate: float) -> void:
+	var name_: String = str(p.get("_name", ""))
+	if p == _target:
+		return
+	_prev_target = _target
+	_target = p
+	_rate = rate
+	_since = 0.0
+	_strike = rate >= 30.0
+	if name_ != _name:
+		_name = name_
+		match name_:
+			"dodge":
+				_start_dodge()
+			"stagger":
+				kick(_last_hit_dir, 1.2)
+			"parry":
+				_kick_bone("shoulder_r", Vector3(3.0, 0, 0))
+				_kick_bone("spine", Vector3(1.2, 0, 0))
+
+
+## True while an attack pose is turning the weapon itself (melee "rb" poses).
+## Equipment's aim/carry layers leave the weapon alone then.
+func is_orienting_weapon() -> bool:
+	return _target.has("rb") and _w > 0.3 and _seq == "" and not _dead and not _aims()
+
+
+## Bows, crossbows, wands and staves are aimed by Equipment, not by the pose.
+func _aims() -> bool:
+	return combatant != null and combatant.has_method("uses_aim") and combatant.uses_aim()
+
+
+func clear() -> void:
+	_target = {}
+	_prev_target = {}
+	_name = ""
+
+
+## A flinch away from `from_dir` (local space, where the blow came from).
+func kick(from_dir: Vector3, strength: float) -> void:
+	var p := -from_dir
+	p.y = 0.0
+	if p.length_squared() < 0.001:
+		p = Vector3(0, 0, 1)
+	p = p.normalized()
+	var s := strength * 10.0
+	# Lean the way the blow pushes: +X on the spine leans back (+Z), -Z leans right (+X).
+	var lean := Vector3(p.z, 0, -p.x)
+	_kick_bone("spine", lean * s * 0.6)
+	_kick_bone("chest", lean * s * 0.5 + Vector3(0, p.x * s * 0.3, 0))
+	_kick_bone("head", lean * s * 0.9 + Vector3(0, p.x * s * 0.5, 0))
+	_kick_bone("hips", lean * s * 0.22)
+	_kick_bone("shoulder_r", Vector3(-p.z * s * 0.6, 0, s * 0.35))
+	_kick_bone("shoulder_l", Vector3(-p.z * s * 0.6, 0, -s * 0.35))
+
+
+func _kick_bone(bone: String, vel: Vector3) -> void:
+	_av[bone] = (_av.get(bone, Vector3.ZERO) as Vector3) + vel
+	if not _ax.has(bone):
+		_ax[bone] = Vector3.ZERO
+
+
+## A landing from a fall: the look calls this with the impact speed (m/s).
+func land(impact: float) -> void:
+	var s := clampf((impact - 3.0) / 9.0, 0.0, 1.0)
+	if s <= 0.0:
+		return
+	_kick_bone("spine", Vector3(-2.0 * s - 0.6, 0, 0))
+	_kick_bone("head", Vector3(2.0 * s, 0, 0))
+	_kick_bone("shoulder_r", Vector3(1.5 * s, 0, 2.0 * s))
+	_kick_bone("shoulder_l", Vector3(1.5 * s, 0, -2.0 * s))
+
+
+# --- health -----------------------------------------------------------------
+
+func _on_damaged(amount: float, source: Node, info: Dictionary) -> void:
+	if source is Node3D and body:
+		var d: Vector3 = (source as Node3D).global_position - body.global_position
+		_last_hit_dir = body.global_basis.inverse() * d
+		_last_hit_dir.y = 0.0
+		if _last_hit_dir.length_squared() > 0.0001:
+			_last_hit_dir = _last_hit_dir.normalized()
+	var max_h: float = float(_health.get("max_health")) if _health else 100.0
+	var s := clampf(amount / maxf(max_h, 1.0) * 6.0, 0.25, 1.4)
+	if info.get("heavy", false):
+		s *= 1.4
+	if info.get("blocked", false):
+		s *= 0.4
+	kick(_last_hit_dir, s)
+
+
+func _on_died(_killer: Node) -> void:
+	_dead = true
+	_seq = "death"
+	_seq_t = 0.0
+	_seq_dir = _last_hit_dir
+
+
+func _on_revived() -> void:
+	_dead = false
+	_seq = ""
+	clear()
+	_reset_rig()
+
+
+func _reset_rig() -> void:
+	var rig := _rig()
+	if rig:
+		rig.transform = Transform3D.IDENTITY
+
+
+func _rig() -> Node3D:
+	return look.get_node_or_null("Rig") as Node3D if look else null
+
+
+# --- the loop -----------------------------------------------------------------
+
+var _skipped := 0.0
+
+
+func _process(delta: float) -> void:
+	if look == null or not look.has_method("get_slot") or look.get_slot("hips") == null:
+		return
+	# Animation LOD: when the look skipped this frame (far / off screen), so do
+	# we, then catch up in steps of at most 0.05 s so the springs stay stable.
+	if not look.get("anim_frame") and look.get("anim_frame") != null:
+		_skipped += delta
+		return
+	delta = minf(delta + _skipped, 0.3)
+	_skipped = 0.0
+	while delta > 0.0001:
+		var step := minf(delta, 0.05)
+		_step(step)
+		delta -= step
+
+
+func _step(delta: float) -> void:
+	_since += delta
+	var target_w := weight
+	if _dead or _seq != "":
+		target_w = 0.0   # rolls and deaths own the body
+	_w = _approach(_w, target_w, (_rate if target_w > _w else (18.0 if _seq != "" else 6.0)), delta)
+
+	_pose_layer(delta)
+	_hand_layer(delta)
+	_sequence_layer(delta)
+	_additive_layer(delta)
+	_grip_layer(delta)
+
+
+func _pose_layer(delta: float) -> void:
+	# Bones fade in where the target names them and out where it doesn't.
+	var bones := {}
+	for b in _target:
+		bones[b] = true
+	for b in _bw:
+		bones[b] = true
+	for bone in bones:
+		if bone.begins_with("_") or bone == "drop":
+			continue
+		var n: Node3D = look.get_slot(bone)
+		if n == null:
+			continue
+		var base: Vector3 = n.rotation
+		var in_target: bool = _target.has(bone)
+		var bw: float = _bw.get(bone, 0.0)
+		bw = _approach(bw, 1.0 if in_target else 0.0, _rate if in_target else 8.0, delta)
+		_bw[bone] = bw
+		if bw < 0.004 and not in_target:
+			_bw.erase(bone)
+			_x.erase(bone)
+			_v.erase(bone)
+			continue
+		if not _x.has(bone) or bw < 0.02:
+			_x[bone] = base
+			_v[bone] = Vector3.ZERO
+		var goal: Vector3 = _x[bone]
+		if in_target:
+			goal = _target[bone]
+			var lag: float = STRIKE_LAG.get(bone, 0.0) if _strike else 0.0
+			if _since < lag and _prev_target.has(bone):
+				goal = _prev_target[bone]
+		_spring_bone(bone, goal, delta)
+		var c: Vector3 = _x[bone]
+		var w := bw * _w
+		if _group(bone) == "leg":
+			w *= _leg_scale()
+		n.rotation = Vector3(lerp_angle(base.x, c.x, w), lerp_angle(base.y, c.y, w), lerp_angle(base.z, c.z, w))
+	_ground_feet()
+
+
+## Keeps the lowest foot (or a kneeling knee) on the ground while a pose
+## bends the legs, so stances, lunges and crouches never sink or float.
+func _ground_feet() -> void:
+	var legw := 0.0
+	for b in ["thigh_l", "thigh_r", "knee_l", "knee_r"]:
+		legw = maxf(legw, float(_bw.get(b, 0.0)))
+	var gw := legw * _w * _leg_scale()
+	if gw < 0.01 or (body and not body.is_on_floor()):
+		return
+	var ground := look.global_position.y
+	var low := INF
+	for s in ["l", "r"]:
+		var ankle: Node3D = look.get_slot("ankle_" + s)
+		var knee: Node3D = look.get_slot("knee_" + s)
+		low = minf(low, ankle.global_position.y - 0.072)
+		low = minf(low, knee.global_position.y - 0.055)
+	var err := low - ground
+	var hips: Node3D = look.get_slot("hips")
+	hips.position.y -= err * gw
+	# Then bring the other foot down too and set both soles flat.
+	var flat := look.global_basis.orthonormalized()
+	for s in ["l", "r"]:
+		var ankle: Node3D = look.get_slot("ankle_" + s)
+		var a := ankle.global_position
+		if a.y - 0.072 > ground + 0.004:
+			_solve_leg(s, Vector3(a.x, ground + 0.072, a.z), gw)
+		ankle.global_basis = ankle.global_basis.orthonormalized().slerp(flat, gw * 0.85)
+
+
+## Guard stances only plant the legs while standing still; walking keeps the gait.
+func _leg_scale() -> float:
+	if not _name.begins_with("guard") or body == null:
+		return 1.0
+	var spd := Vector2(body.velocity.x, body.velocity.z).length()
+	return clampf(1.0 - spd / 1.5, 0.0, 1.0)
+
+
+func _omega() -> float:
+	return _rate * (0.95 if _strike else 0.75)
+
+
+func _group(bone: String) -> String:
+	if bone.begins_with("shoulder") or bone.begins_with("elbow") or bone.begins_with("hand"):
+		return "arm"
+	if bone.begins_with("thigh") or bone.begins_with("knee") or bone.begins_with("ankle"):
+		return "leg"
+	if bone == "head" or bone == "neck":
+		return "head"
+	return "torso"
+
+
+func _spring_bone(bone: String, goal: Vector3, delta: float) -> void:
+	var om := _omega()
+	var zeta: float = (ZETA_STRIKE if _strike else ZETA_SOFT)[_group(bone)]
+	var x: Vector3 = _x[bone]
+	var v: Vector3 = _v[bone]
+	# Substeps keep stiff springs stable at low frame rates.
+	var steps := int(ceil(om * delta / 0.35))
+	var h := delta / float(steps)
+	for i in steps:
+		var e := Vector3(wrapf(goal.x - x.x, -PI, PI), wrapf(goal.y - x.y, -PI, PI), wrapf(goal.z - x.z, -PI, PI))
+		var a := e * (om * om) - v * (2.0 * zeta * om)
+		v += a * h
+		x += v * h
+	_x[bone] = x
+	_v[bone] = v
+
+
+static func _approach(cur: float, goal: float, rate: float, delta: float) -> float:
+	return lerpf(cur, goal, 1.0 - exp(-rate * delta))
+
+
+# --- whole-body moves -------------------------------------------------------------
+
+func _start_dodge() -> void:
+	var dir := Vector3.ZERO
+	if combatant and "_dodge_vel" in combatant:
+		dir = combatant.get("_dodge_vel")
+	var local := Vector3(0, 0, -1)
+	if dir.length_squared() > 0.01 and body:
+		local = body.global_basis.inverse() * dir
+		local.y = 0.0
+		local = local.normalized()
+	_seq_dir = local
+	_seq_t = 0.0
+	# Moving forward or sideways: the body turns into it and rolls.
+	# Straight back (facing kept, e.g. locked on): a low hop back.
+	_seq = "backstep" if local.z > 0.55 else "roll"
+
+
+func _sequence_layer(delta: float) -> void:
+	var rig := _rig()
+	if rig == null:
+		return
+	if _seq == "":
+		if rig.transform != Transform3D.IDENTITY:
+			rig.transform = rig.transform.interpolate_with(Transform3D.IDENTITY, 1.0 - exp(-14.0 * delta))
+			if rig.transform.origin.length() < 0.001 and rig.transform.basis.is_equal_approx(Basis()):
+				rig.transform = Transform3D.IDENTITY
+		return
+	_seq_t += delta
+	match _seq:
+		"roll":
+			_do_roll(rig)
+		"backstep":
+			_do_backstep(rig)
+		"death":
+			_do_death(rig)
+
+
+func _set_bone(bone: String, rot: Vector3, w: float) -> void:
+	var n: Node3D = look.get_slot(bone)
+	if n == null:
+		return
+	n.rotation = Vector3(lerp_angle(n.rotation.x, rot.x, w), lerp_angle(n.rotation.y, rot.y, w), lerp_angle(n.rotation.z, rot.z, w))
+
+
+func _do_roll(rig: Node3D) -> void:
+	var t := clampf(_seq_t / ROLL_TIME, 0.0, 1.0)
+	# Tuck in fast, open out at the end.
+	var tuck := smoothstep(0.0, 0.18, t) * (1.0 - smoothstep(0.72, 1.0, t))
+	_set_bone("spine", Vector3(-0.45, 0, 0), tuck)
+	_set_bone("chest", Vector3(-0.25, 0, 0), tuck)
+	_set_bone("head", Vector3(-0.45, 0, 0), tuck)
+	_set_bone("thigh_l", Vector3(1.7, 0, -0.1), tuck)
+	_set_bone("thigh_r", Vector3(1.45, 0, 0.1), tuck)
+	_set_bone("knee_l", Vector3(-2.1, 0, 0), tuck)
+	_set_bone("knee_r", Vector3(-1.9, 0, 0), tuck)
+	_set_bone("shoulder_l", Vector3(0.9, 0, -0.4), tuck)
+	_set_bone("shoulder_r", Vector3(0.9, 0, 0.4), tuck)
+	_set_bone("elbow_l", Vector3(1.6, 0, 0), tuck)
+	_set_bone("elbow_r", Vector3(1.6, 0, 0), tuck)
+	# One full turn forward around the tucked middle (~0.45 m up).
+	var spin := -TAU * _ease_in_out(clampf((t - 0.08) / 0.78, 0.0, 1.0))
+	var pivot := Vector3(0, 0.55, 0)
+	var b := Basis(Vector3.RIGHT, spin)
+	rig.transform = Transform3D(b, pivot - b * pivot)
+	# Roll along the ground: whatever part is lowest touches the floor.
+	var contact := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.85, 1.0, t))
+	rig.position.y += _clearance() * contact
+	if t >= 1.0:
+		_end_seq()
+
+
+func _do_backstep(rig: Node3D) -> void:
+	var t := clampf(_seq_t / ROLL_TIME, 0.0, 1.0)
+	var hop := sin(clampf(t / 0.7, 0.0, 1.0) * PI) * 1.6
+	var crouch := smoothstep(0.0, 0.15, t) * (1.0 - smoothstep(0.7, 1.0, t))
+	_set_bone("spine", Vector3(-0.35, 0, 0), crouch)
+	_set_bone("head", Vector3(0.3, 0, 0), crouch)
+	_set_bone("thigh_l", Vector3(0.9, 0, -0.1), crouch)
+	_set_bone("knee_l", Vector3(-1.1, 0, 0), crouch)
+	_set_bone("thigh_r", Vector3(0.2, 0, 0.1), crouch)
+	_set_bone("knee_r", Vector3(-1.2, 0, 0), crouch)
+	_set_bone("shoulder_l", Vector3(0.7, 0, -0.5), crouch * 0.6)
+	rig.transform = Transform3D(Basis(Vector3.RIGHT, 0.12 * hop), Vector3(0, 0.12 * hop - 0.12 * crouch, 0))
+	if t >= 1.0:
+		_end_seq()
+
+
+func _do_death(rig: Node3D) -> void:
+	# Which way to fall: away from the killing blow.
+	var push := -_seq_dir
+	if push.length_squared() < 0.01:
+		push = Vector3(0, 0, 1)
+	var back := push.z >= -0.3   # pushed back (blow from the front): fall on the back
+	var side := clampf(push.x, -1.0, 1.0)
+	var t := _seq_t
+	# 1. Buckle: knees give, torso slumps, arms go limp.
+	var buckle := smoothstep(0.0, DEATH_BUCKLE, t)
+	var limp := Vector3(0.15, 0, 0)
+	_set_bone("spine", Vector3(0.25 if back else -0.45, side * 0.3, -side * 0.2), buckle)
+	_set_bone("chest", Vector3(0.1 if back else -0.25, 0, 0), buckle)
+	_set_bone("head", Vector3(0.45 if back else -0.5, side * 0.5, 0), buckle)
+	_set_bone("thigh_l", Vector3(0.6, 0, -0.08), buckle)
+	_set_bone("thigh_r", Vector3(0.35, 0, 0.12), buckle)
+	_set_bone("knee_l", Vector3(-1.1, 0, 0), buckle)
+	_set_bone("knee_r", Vector3(-0.8, 0, 0), buckle)
+	_set_bone("elbow_l", limp, buckle)
+	_set_bone("elbow_r", limp, buckle)
+	_set_bone("hand_l", Vector3.ZERO, buckle)
+	_set_bone("hand_r", Vector3.ZERO, buckle)
+	# 2. Fall: accelerate like a toppling plank, bounce once, lie still.
+	var ft := clampf((t - DEATH_BUCKLE * 0.6) / DEATH_FALL, 0.0, 1.0)
+	var fall := ft * ft
+	if ft >= 1.0:
+		var after := t - DEATH_BUCKLE * 0.6 - DEATH_FALL
+		fall = 1.0 + sin(minf(after * 14.0, PI)) * 0.06 * exp(-after * 4.0)
+	var lie := smoothstep(0.55, 1.0, ft)
+	if back:
+		_set_bone("thigh_l", Vector3(0.25, 0, -0.18), lie)
+		_set_bone("thigh_r", Vector3(0.05, 0, 0.2), lie)
+		_set_bone("knee_l", Vector3(-0.55, 0, 0), lie)
+		_set_bone("knee_r", Vector3(-0.15, 0, 0), lie)
+		_set_bone("shoulder_l", Vector3(0.4, 0, -1.25), lie)
+		_set_bone("shoulder_r", Vector3(1.2, 0, 0.9), lie)
+		_set_bone("elbow_r", Vector3(0.7, 0, 0), lie)
+		_set_bone("head", Vector3(0.1, 0.6 + side * 0.3, 0), lie)
+	else:
+		_set_bone("thigh_l", Vector3(-0.05, 0, -0.12), lie)
+		_set_bone("thigh_r", Vector3(0.35, 0, 0.18), lie)
+		_set_bone("knee_l", Vector3(-0.2, 0, 0), lie)
+		_set_bone("knee_r", Vector3(-0.9, 0, 0), lie)
+		_set_bone("shoulder_l", Vector3(2.4, 0, -0.5), lie)
+		_set_bone("shoulder_r", Vector3(0.3, 0, 0.6), lie)
+		_set_bone("elbow_l", Vector3(0.9, 0, 0), lie)
+		_set_bone("head", Vector3(-0.2, 1.1, 0), lie)
+	var sink: float = (0.42 * buckle) * (1.0 - fall)
+	# Rotate the whole body about the line under the heels (back) or toes (front).
+	var ang := (PI * 0.5 - 0.04) * fall
+	var axis := Vector3(1, 0, -side * 0.35).normalized()
+	var pivot := Vector3(0, 0, 0.12 if back else -0.14)
+	var b := Basis(axis, ang if back else -ang)
+	# Lying flat the body's back (or chest) is ~0.13 m thick: lift it so nothing sinks in.
+	var lift := Vector3(0, 0.12 * fall, 0)
+	rig.transform = Transform3D(b, pivot - b * pivot + lift + Vector3(0, -sink, 0))
+
+
+## How far the lowest part of the body is above (+) or below (-) the floor,
+## negated: add it to the rig height to rest the body on the ground.
+func _clearance() -> float:
+	var floor_y := look.global_position.y
+	var low := INF
+	for e in [["head", 0.13], ["chest", 0.16], ["spine", 0.15], ["hips", 0.15], ["knee_l", 0.06], ["knee_r", 0.06],
+			["ankle_l", 0.08], ["ankle_r", 0.08], ["elbow_l", 0.05], ["elbow_r", 0.05], ["shoulder_l", 0.07], ["shoulder_r", 0.07]]:
+		var n: Node3D = look.get_slot(e[0])
+		if n:
+			low = minf(low, n.global_position.y - float(e[1]))
+	return floor_y - low if low != INF else 0.0
+
+
+func _end_seq() -> void:
+	_seq = ""
+	_seq_t = 0.0
+
+
+static func _ease_in_out(t: float) -> float:
+	return t * t * (3.0 - 2.0 * t)
+
+
+# --- reactions ----------------------------------------------------------------------
+
+func _additive_layer(delta: float) -> void:
+	var om := 16.0
+	var zeta := 0.42
+	for bone in _av.keys():
+		var x: Vector3 = _ax[bone]
+		var v: Vector3 = _av[bone]
+		var a := -x * (om * om) - v * (2.0 * zeta * om)
+		v += a * delta
+		x += v * delta
+		_ax[bone] = x
+		_av[bone] = v
+		if x.length_squared() < 0.00001 and v.length_squared() < 0.0001:
+			_ax.erase(bone)
+			_av.erase(bone)
+			continue
+		var n: Node3D = look.get_slot(bone)
+		if n:
+			n.rotation += x
+
+
+# --- grips --------------------------------------------------------------------------
+
+func _weapon_node(slot: String) -> Node3D:
+	if body == null:
+		return null
+	var eq := body.get_node_or_null("Equipment")
+	if eq and eq.has_method("get_weapon_node"):
+		var n: Node3D = eq.get_weapon_node(slot)
+		if n and eq.has_method("is_drawn") and eq.is_drawn():
+			return n
+		return null
+	# Combat's placeholder weapons (no Equipment node).
+	if combatant and "_mounts" in combatant:
+		var m: Dictionary = combatant.get("_mounts")
+		var side := "right" if slot == "main_hand" else "left"
+		var mount: Node3D = m.get(side)
+		if mount and is_instance_valid(mount) and mount.get_child_count() > 0:
+			return mount.get_child(0) as Node3D
+	return null
+
+
+static func _marker(weapon: Node3D, marker: String) -> Node3D:
+	if weapon == null:
+		return null
+	var n := weapon.get_node_or_null(marker) as Node3D
+	if n == null:
+		n = weapon.find_child(marker, true, false) as Node3D
+	return n
+
+
+func _state() -> int:
+	return int(combatant.get("state")) if combatant else 0
+
+
+func _grip_layer(delta: float) -> void:
+	var st := _state()
+	# Combatant.State: IDLE 0, ATTACK 1, CAST 2, DRAW 3, RELOAD 4, BLOCK 5, DODGE 6, STAGGER 7, YIELD 8, DEAD 9
+	var free := _seq == "" and not _dead and st not in [6, 8, 9]
+	# Left hand on the haft of two-handers.
+	var main := _weapon_node("main_hand")
+	var off_grip: Node3D = _marker(main, "OffGrip")
+	var carry := 0.0
+	var eq := body.get_node_or_null("Equipment") if body else null
+	if eq and eq.has_method("carry_weight"):
+		carry = float(eq.carry_weight())
+	var want_l := (1.0 - carry) if (free and off_grip and not (st == 4)) else 0.0
+	_ik_l = _approach(_ik_l, want_l, 14.0 if want_l > _ik_l else 10.0, delta)
+	if _ik_l > 0.01 and off_grip:
+		_solve_arm("l", off_grip.global_position, _ik_l)
+	# Right hand on the bow string while drawing.
+	var bow := _weapon_node("off_hand")
+	if bow == null and main and str(main.get_meta("weapon_type", "")) == "bow":
+		bow = main
+	var string: Node3D = _marker(bow, "String")
+	var want_r := 1.0 if (free and string and st == 3) else 0.0
+	_ik_r = _approach(_ik_r, want_r, 18.0, delta)
+	if _ik_r > 0.01 and string:
+		var draw: float = float(combatant.get("draw_amount")) if combatant else 0.0
+		var head: Node3D = look.get_slot("head")
+		var anchor := head.global_position + body.global_basis * Vector3(0.06, -0.06, -0.08)
+		_solve_arm("r", string.global_position.lerp(anchor, clampf(draw, 0.0, 1.0)), _ik_r)
+
+
+## Two-bone IK for a leg: knee forward, shin bending back (negative knee angle).
+func _solve_leg(s: String, target: Vector3, w: float) -> void:
+	var th: Node3D = look.get_slot("thigh_" + s)
+	var kn: Node3D = look.get_slot("knee_" + s)
+	var an: Node3D = look.get_slot("ankle_" + s)
+	var upper := kn.position.length()
+	var lower := an.position.length()
+	var S := th.global_position
+	var to := target - S
+	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.999)
+	var n := to.normalized()
+	var pole := look.global_basis * Vector3(0, 0, -1)   # knees point ahead
+	var a := (upper * upper - lower * lower + d * d) / (2.0 * d)
+	var h := sqrt(maxf(upper * upper - a * a, 0.0))
+	var perp := pole - n * pole.dot(n)
+	if perp.length_squared() < 1e-6:
+		return
+	var E := S + n * a + perp.normalized() * h
+	var T := S + n * d
+	var u := (E - S).normalized()
+	var f := (T - E).normalized()
+	var fz := f - u * f.dot(u)
+	if fz.length_squared() < 1e-6:
+		fz = look.global_basis.z
+	var z_axis := fz.normalized()   # shin swings toward +Z of the thigh frame
+	var y_axis := -u
+	var x_axis := y_axis.cross(z_axis).normalized()
+	var goal := Basis(x_axis, y_axis, z_axis).orthonormalized()
+	th.global_basis = th.global_basis.orthonormalized().slerp(goal, w)
+	var kr := kn.rotation
+	kn.rotation = Vector3(lerp_angle(kr.x, -u.angle_to(f), w), kr.y * (1.0 - w), kr.z * (1.0 - w))
+
+
+## Two-bone IK: turns shoulder and elbow so the hand's grip point reaches `target`.
+func _solve_arm(s: String, target: Vector3, w: float) -> void:
+	var sh: Node3D = look.get_slot("shoulder_" + s)
+	var el: Node3D = look.get_slot("elbow_" + s)
+	var hand: Node3D = look.get_slot("hand_" + s)
+	if sh == null or el == null or hand == null:
+		return
+	var upper := el.position.length()
+	var fore := hand.position.length() + 0.065   # to the middle of the palm
+	var S := sh.global_position
+	var to := target - S
+	var d := clampf(to.length(), absf(upper - fore) + 0.01, (upper + fore) * 0.999)
+	var n := to.normalized()
+	# Elbows point down and out to the side.
+	var side := -1.0 if s == "l" else 1.0
+	var pole := body.global_basis * Vector3(side * 0.7, -1.0, 0.35)
+	var a := (upper * upper - fore * fore + d * d) / (2.0 * d)
+	var h := sqrt(maxf(upper * upper - a * a, 0.0))
+	var perp := pole - n * pole.dot(n)
+	if perp.length_squared() < 1e-6:
+		perp = body.global_basis.y
+	perp = perp.normalized()
+	var E := S + n * a + perp * h
+	var T := S + n * d
+	var u := (E - S).normalized()
+	var f := (T - E).normalized()
+	var y_axis := -u
+	var fz := f - u * f.dot(u)
+	if fz.length_squared() < 1e-6:
+		fz = -body.global_basis.z
+	var z_axis := -fz.normalized()
+	var x_axis := y_axis.cross(z_axis).normalized()
+	var goal_sh := Basis(x_axis, y_axis, z_axis).orthonormalized()
+	var cur_sh := sh.global_basis.orthonormalized()
+	sh.global_basis = cur_sh.slerp(goal_sh, w)
+	var bend := u.angle_to(f)
+	var er := el.rotation
+	el.rotation = Vector3(lerp_angle(er.x, bend, w), lerp_angle(er.y, 0.0, w), lerp_angle(er.z, 0.0, w))
+	var hr := hand.rotation
+	hand.rotation = Vector3(lerp_angle(hr.x, -0.2, w), hr.y * (1.0 - w), hr.z * (1.0 - w))
+
+
+# --- hand targets -------------------------------------------------------------------
+#
+# Attack poses place the weapon hand rather than bend the arm: "rh" is
+# Vector3(yaw, height, reach) around the body's upright axis (yaw 0 = straight
+# ahead, + = toward the body's left, height in metres above the feet, reach
+# in metres out from the spine), "rb" the blade direction in body space
+# (x right, y up, -z ahead). The springs run in those round coordinates, so
+# a swing from the right shoulder to the left hip sweeps around in front of
+# the body instead of through it. Arm IK then finds the shoulder and elbow,
+# and the wrist turns the weapon onto the blade direction with its edge
+# leading the swing. "lh" does the same for a free left hand (fists).
+
+func _hand_layer(delta: float) -> void:
+	if body == null:
+		return
+	var root := look.global_transform.orthonormalized()
+	for s: String in ["r", "l"]:
+		var key := s + "h"
+		var h: Dictionary = _hand.get(s, {})
+		var in_target: bool = _target.has(key)
+		var hw: float = h.get("w", 0.0)
+		hw = _approach(hw, 1.0 if in_target else 0.0, _rate if in_target else 8.0, delta)
+		if hw < 0.004 and not in_target:
+			_hand.erase(s)
+			continue
+		if h.is_empty() or hw < 0.02:
+			# Start from wherever the hand is now.
+			var hand_node: Node3D = look.get_slot("hand_" + s)
+			var local := root.affine_inverse() * hand_node.global_position
+			h = {"x": _to_cyl(local), "v": Vector3.ZERO, "pos": local}
+		h["w"] = hw
+		var goal: Vector3 = h.x
+		if in_target:
+			goal = _target[key]
+			var lag: float = STRIKE_LAG.get("hand_" + s, 0.0) if _strike else 0.0
+			if _since < lag and _prev_target.has(key):
+				goal = _prev_target[key]
+		var x: Vector3 = h.x
+		var v: Vector3 = h.v
+		var om := _omega()
+		var zeta: float = ZETA_STRIKE.arm if _strike else ZETA_SOFT.arm
+		var steps := int(ceil(om * delta / 0.35))
+		var dt := delta / float(steps)
+		for i in steps:
+			var e := Vector3(wrapf(goal.x - x.x, -PI, PI), goal.y - x.y, goal.z - x.z)
+			v += (e * (om * om) - v * (2.0 * zeta * om)) * dt
+			x += v * dt
+		x.z = maxf(x.z, 0.16)   # never through the spine
+		h.x = x
+		h.v = v
+		var pos := _from_cyl(x)
+		var vel: Vector3 = (pos - (h.pos as Vector3)) / maxf(delta, 0.001)
+		h.pos = pos
+		h["vel"] = vel
+		_hand[s] = h
+		var w := hw * _w
+		if w < 0.004:
+			continue
+		_solve_arm(s, root * pos, w)
+		if s == "r" and not _aims():
+			_orient_weapon(root, vel, w, delta)
+
+
+static func _to_cyl(p: Vector3) -> Vector3:
+	return Vector3(atan2(-p.x, -p.z), p.y, Vector2(p.x, p.z).length())
+
+
+static func _from_cyl(c: Vector3) -> Vector3:
+	return Vector3(-sin(c.x) * c.z, c.y, -cos(c.x) * c.z)
+
+
+## Turns the right hand so the weapon's blade (+Y) points along "rb" and its
+## edge (+X) leads the swing.
+func _orient_weapon(root: Transform3D, vel: Vector3, w: float, delta: float) -> void:
+	var goal_b: Vector3 = _target.get("rb", _blade_x)
+	if goal_b.length_squared() < 0.0001:
+		return
+	if _name.begins_with("thrust"):
+		var lt = combatant.get("lock_target") if combatant else null
+		if lt is Node3D and is_instance_valid(lt):
+			var to: Vector3 = root.basis.inverse() * ((lt as Node3D).global_position + Vector3(0, 1.1, 0) - look.get_slot("hand_r").global_position)
+			if to.length_squared() > 0.01:
+				goal_b = to.normalized()
+	goal_b = goal_b.normalized()
+	var om := _omega()
+	var zeta: float = ZETA_STRIKE.arm if _strike else ZETA_SOFT.arm
+	var steps := int(ceil(om * delta / 0.35))
+	var dt := delta / float(steps)
+	for i in steps:
+		_blade_v += ((goal_b - _blade_x) * (om * om) - _blade_v * (2.0 * zeta * om)) * dt
+		_blade_x += _blade_v * dt
+	if _blade_x.length_squared() < 0.0001:
+		_blade_x = goal_b
+	var blade := _blade_x.normalized()
+	# The edge leads when the hand moves fast, otherwise it faces ahead
+	# (or wherever the pose says with "re").
+	var want_edge: Vector3 = _target.get("re", Vector3(0, 0, -1))
+	if vel.length() > 1.5:
+		want_edge = want_edge.lerp(vel.normalized(), clampf((vel.length() - 1.5) / 3.0, 0.0, 1.0))
+	want_edge -= blade * want_edge.dot(blade)
+	if want_edge.length_squared() < 0.0001:
+		want_edge = _edge
+	_edge = _edge.lerp(want_edge.normalized(), 1.0 - exp(-20.0 * delta))
+	_edge -= blade * _edge.dot(blade)
+	if _edge.length_squared() < 0.0001:
+		_edge = blade.cross(Vector3.UP if absf(blade.y) < 0.9 else Vector3.RIGHT)
+	_edge = _edge.normalized()
+	var weapon := _weapon_node("main_hand")
+	var hand: Node3D = look.get_slot("hand_r")
+	if weapon == null or hand == null or not weapon.is_inside_tree():
+		return
+	# Weapon axes as seen from the hand.
+	var hb := hand.global_basis.orthonormalized()
+	var wb := weapon.global_basis.orthonormalized()
+	var blade_l := hb.inverse() * wb.y
+	var edge_l := hb.inverse() * wb.x
+	var m_local := Basis(edge_l, blade_l, edge_l.cross(blade_l)).orthonormalized()
+	var bw := root.basis * blade
+	var ew := root.basis * _edge
+	var m_world := Basis(ew, bw, ew.cross(bw)).orthonormalized()
+	var goal := (m_world * m_local.inverse()).orthonormalized()
+	hand.global_basis = hb.slerp(goal, w)
+	_keep_tip_above_ground(weapon, hand)
+
+
+## However a pose is authored, a blade or hammer head never goes into the floor:
+## if the Tip marker is below the ground, the wrist lifts it to rest on it.
+func _keep_tip_above_ground(weapon: Node3D, hand: Node3D) -> void:
+	var tip := _marker(weapon, "Tip")
+	if tip == null:
+		return
+	var floor_y := look.global_position.y + 0.03
+	var hp := hand.global_position
+	var v := tip.global_position - hp
+	var length := v.length()
+	if tip.global_position.y >= floor_y or length < 0.05 or hp.y <= floor_y:
+		return
+	var axis := v.cross(Vector3.UP)
+	if axis.length_squared() < 1e-6:
+		return
+	var ang := asin(clampf((floor_y - hp.y) / length, -1.0, 1.0)) - asin(clampf(v.y / length, -1.0, 1.0))
+	hand.global_basis = Basis(axis.normalized(), ang) * hand.global_basis

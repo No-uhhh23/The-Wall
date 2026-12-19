@@ -1,0 +1,262 @@
+extends Node3D
+## Root of the land beyond the wall.
+##
+## On load: builds the terrain data on a thread (cached after the first run),
+## then the ground, vegetation and landmarks, then drops the player at the
+## spawn BeyondTravel asked for. Each spawn has a glowing "way back" shaft
+## mouth that returns to the outpost.
+##
+## To test a spawn directly: run this scene with  -- --spawn=frostpeak_ledge
+
+const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
+const FALL_LIMIT := -150.0
+
+@onready var terrain: BeyondTerrain = $Terrain
+@onready var scatter: BeyondScatter = $Scatter
+@onready var landmarks: BeyondLandmarks = $Landmarks
+@onready var spawns_root: Node3D = $Spawns
+@onready var loading: Control = $HUD/Loading
+@onready var region_label: Label = $HUD/RegionLabel
+@onready var compass_label: Label = $HUD/CompassLabel
+@onready var message_label: Label = $HUD/MessageLabel
+
+var gen := BeyondWorldGen.new()
+var trails: Node3D = preload("res://scripts/beyond/beyond_trails.gd").new()   # rough trails between places
+var player: Adventurer
+var spawn_name: StringName
+var ready_to_play := false
+signal world_ready
+
+var _thread: Thread
+var _region := -1
+var _region_candidate := -1
+var _region_timer := 0.0
+var _beacon: Node3D
+var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
+
+
+func _enter_tree() -> void:
+	_setup_input()
+
+
+func _ready() -> void:
+	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
+	_apply_art_style()
+	spawn_name = BeyondTravel.take_spawn()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--spawn=") and BeyondTravel.SPAWNS.has(StringName(arg.substr(8))):
+			spawn_name = StringName(arg.substr(8))
+			BeyondTravel.last_spawn = spawn_name
+	loading.visible = true
+	region_label.modulate.a = 0.0
+	region_label.add_theme_font_override("font", UiTheme.font("heading_bold"))
+	trails.name = "Trails"
+	add_child(trails)
+	trails.prepare()   # reads the stored trail network on a worker
+	_thread = Thread.new()
+	_thread.start(gen.load_or_generate)
+
+
+func _process(delta: float) -> void:
+	if not ready_to_play:
+		if _thread != null and not _thread.is_alive():
+			_thread.wait_to_finish()
+			_thread = null
+			_finish_loading()
+		return
+	_update_region(delta)
+	_update_compass()
+
+
+func _physics_process(_delta: float) -> void:
+	if ready_to_play and player.global_position.y < FALL_LIMIT:
+		_place_player(spawn_name)
+
+
+func _exit_tree() -> void:
+	Adventurer.water_level = -INF
+	if _thread != null:
+		_thread.wait_to_finish()
+
+
+func _finish_loading() -> void:
+	terrain.setup(gen)
+	landmarks.build(gen)
+	_beacon = landmarks.get_node_or_null("BeaconofAster")
+	_make_spawns()
+	var clear := []
+	for m in spawns_root.get_children():
+		clear.append([Vector2(m.position.x, m.position.z), 30.0, 5.0])   # third: how far short grass stays away
+	for l in landmarks.get_children():
+		if not String(l.name).begins_with("FloatingIsland"):
+			clear.append([Vector2(l.position.x, l.position.z), 70.0])
+	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/)
+		clear.append_array(get_node("/root/Secrets").beyond_clearings(gen, landmarks))
+	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
+	var structures := BeyondStructures.new()
+	structures.name = "Structures"
+	add_child(structures)
+	structures.build(gen, clear.duplicate())
+	clear.append_array(structures.clearings())
+	trails.build(self)   # before the scatter, which stays off them
+	scatter.build(gen, clear)
+	if _art:
+		_art.toonify_tree(landmarks)
+		_art.toonify_tree(spawns_root)
+	player = PLAYER_SCENE.instantiate()
+	add_child(player)
+	var cam := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
+	if cam:
+		cam.far = 6000.0
+	terrain.viewer = player
+	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
+	_place_player(spawn_name)
+	loading.visible = false
+	ready_to_play = true
+	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
+	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
+	BeyondAtmosphere.attach(self)  # region fog, sky tint, sun, drifting particles
+	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
+	Mount.attach(self)  # your mount waits by the arch you came out of (scripts/mounts/); -- --no-mount skips
+	LootCache.attach(self)  # chests in castles, sites and "loot_spots" (scripts/loot/); -- --no-loot skips
+	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
+	world_ready.emit()
+
+
+## World position of a named spawn, on the ground.
+func spawn_position(spawn: StringName) -> Vector3:
+	var m := spawns_root.get_node_or_null(String(spawn)) as Marker3D
+	return m.global_position if m else Vector3.ZERO
+
+
+func _make_spawns() -> void:
+	for spawn in BeyondTravel.SPAWNS:
+		var data: Dictionary = BeyondTravel.SPAWNS[spawn]
+		var xz := gen.find_flat(data.xz, 120.0, 2.0)
+		var marker := Marker3D.new()
+		marker.name = String(spawn)
+		marker.add_to_group("beyond_spawns")
+		marker.set_meta("title", data.title)
+		marker.position = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
+		# Face roughly toward the heart of the land.
+		var to_centre := Vector2(-xz.x, -xz.y)
+		marker.rotation.y = atan2(-to_centre.x, -to_centre.y)
+		spawns_root.add_child(marker)
+		_make_way_back(marker)
+
+
+## The way back: a grand carved gate cut into a crag of the land's own rock
+## (scripts/beyond/beyond_arch.gd), behind the spawn point so the player
+## walks out of it. Walk into the mouth to return.
+func _make_way_back(marker: Marker3D) -> void:
+	var arch_script := load("res://scripts/beyond/beyond_arch.gd") as GDScript
+	# Turn the spawn (not move it) so the arch behind it sits on level ground.
+	marker.rotation.y = arch_script.best_yaw(gen, marker.position, marker.rotation.y)
+	var root: Node3D = arch_script.new()
+	root.name = "WayBack"
+	# Behind the spawn point, turned to face it.
+	root.position = Vector3(0, 0, 7.0)
+	root.rotation.y = PI
+	marker.add_child(root)
+	root.build(StringName(marker.name), gen, terrain.material)
+	root.area.body_entered.connect(func(b: Node3D) -> void:
+		if ready_to_play and b == player and b.has_node("PlayerController"):
+			_go_home())
+
+
+## Uses the shared art folder (toon terrain, water, sky, sun) when present;
+## the scene's own placeholders stay as a fallback.
+func _apply_art_style() -> void:
+	if _art == null:
+		return
+	if ResourceLoader.exists("res://art/materials/terrain_beyond.tres"):
+		terrain.material = load("res://art/materials/terrain_beyond.tres")
+	if ResourceLoader.exists("res://art/materials/water_lake.tres"):
+		($Water as MeshInstance3D).material_override = load("res://art/materials/water_lake.tres")
+	if ResourceLoader.exists("res://art/lighting/env_beyond_day.tres"):
+		$WorldEnvironment.environment = load("res://art/lighting/env_beyond_day.tres")
+	if ResourceLoader.exists("res://art/lighting/sun_rig.tscn"):
+		var sun: DirectionalLight3D = load("res://art/lighting/sun_rig.tscn").instantiate()
+		sun.directional_shadow_max_distance = 300.0
+		$Sun.queue_free()
+		add_child(sun)
+
+
+func _place_player(spawn: StringName) -> void:
+	var m := spawns_root.get_node(String(spawn)) as Marker3D
+	var pos := m.global_position
+	player.global_position = pos + Vector3(0, 1.2, 0)
+	player.velocity = Vector3.ZERO
+	player.rotation.y = m.rotation.y
+	var ctl := player.get_node_or_null("PlayerController")
+	if ctl and "_yaw" in ctl:
+		ctl._yaw = m.rotation.y
+	terrain.refresh_now(pos)
+	_region = -1
+	_region_candidate = -1
+	_flash(String(m.get_meta("title")))
+
+
+func _go_home() -> void:
+	ready_to_play = false
+	BeyondTravel.return_to_outpost(get_tree())
+
+
+func _update_region(delta: float) -> void:
+	var p := player.global_position
+	var b := gen.biome_at(p.x, p.z)
+	if b != _region_candidate:
+		_region_candidate = b
+		_region_timer = 1.5 if _region >= 0 else 0.0
+	if b != _region:
+		_region_timer -= delta
+		if _region_timer <= 0.0:
+			_region = b
+			region_label.text = BeyondWorldGen.BIOME_NAMES[b]
+			var tw := create_tween()
+			tw.tween_property(region_label, "modulate:a", 1.0, 0.8)
+			tw.tween_interval(3.0)
+			tw.tween_property(region_label, "modulate:a", 0.0, 1.5)
+
+
+func _update_compass() -> void:
+	var ctl := player.get_node_or_null("PlayerController")
+	var yaw: float = ctl._yaw if ctl and "_yaw" in ctl else player.rotation.y
+	# yaw 0 looks toward -Z (north).
+	var deg := fposmod(-rad_to_deg(yaw), 360.0)
+	var dirs := ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+	var text := "%s  %d°" % [dirs[int(round(deg / 45.0)) % 8], int(deg)]
+	if _beacon:
+		var to := _beacon.global_position - player.global_position
+		to.y = 0.0
+		var bdeg := fposmod(rad_to_deg(atan2(to.x, -to.z)), 360.0)
+		text += "     Beacon: %d m, %s" % [int(to.length()), dirs[int(round(bdeg / 45.0)) % 8]]
+	compass_label.text = text
+
+
+func _flash(text: String) -> void:
+	message_label.text = text
+	await get_tree().create_timer(3.0).timeout
+	if message_label.text == text:
+		message_label.text = ""
+
+
+func _setup_input() -> void:
+	# Same bindings as the outpost, so this scene also runs on its own.
+	var keys := {
+		"move_forward": [KEY_W, KEY_UP],
+		"move_back": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"jump": [KEY_SPACE],
+		"sprint": [KEY_SHIFT],
+		"toggle_mouse": [KEY_ESCAPE],
+	}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for k in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)

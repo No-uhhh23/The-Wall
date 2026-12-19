@@ -1,0 +1,225 @@
+class_name Adventurer
+extends CharacterBody3D
+## A body that walks, runs and jumps. It never reads the keyboard itself:
+## a "brain" child (PlayerController for you, NpcBrain for NPCs, and later a
+## network peer) fills in the intent fields below each frame. Keeping intent
+## separate from movement is what will let online players drop in later.
+
+@export var display_name: String = "Adventurer"
+@export var body_color: Color = Color(0.75, 0.55, 0.35)
+@export var walk_speed: float = 5.0
+@export var sprint_speed: float = 9.0
+@export var jump_velocity: float = 5.5
+@export var turn_speed: float = 10.0
+@export var acceleration: float = 30.0
+## Which of the five classes this body wears (see ClassCatalog). Empty or "random" means
+## pick one at random, which is what NPC stand-ins do.
+@export_enum("random", "shadow", "life", "metal", "water", "dragon") var class_id: String = ""
+## "male", "female", or empty / "random".
+@export_enum("random", "male", "female") var sex: String = ""
+## The local player takes class and sex from the select screen (PlayerChoice).
+@export var use_player_choice: bool = false
+
+## The visible body. Equip armour through look.get_slot(...) later.
+var look: CharacterLook
+
+## Intent, written by whatever controls this body.
+var move_intent: Vector3 = Vector3.ZERO   # world-space direction, length 0..1
+var wants_jump: bool = false
+var wants_sprint: bool = false
+var wants_rise: bool = false                # jump held: swim upward
+## Mounts that fly or climb walls (scripts/mounts/) turn gravity off while they do.
+var gravity_scale: float = 1.0
+
+## Water surface height for the current scene (-INF = no swimmable water).
+## The land beyond sets this to its sea level; the outpost has none.
+static var water_level: float = -INF
+const SWIM_DEPTH := 1.35    # feet this far under the surface = float, head above water
+var swimming: bool = false
+
+## True while inside the outpost. Combat code will check this later
+## (no PvP here unless both players accept a duel).
+var in_safe_zone: bool = false
+
+## Combat hooks, written each frame by the Combatant child (scripts/combat/).
+var move_scale: float = 1.0                 # 0 roots the body (strikes, staggers)
+var push_velocity: Vector3 = Vector3.ZERO   # dodges, lunges, knockback
+var push_weight: float = 0.0                # 1 = push_velocity replaces walking
+var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the walk direction
+
+## Unstick (NPCs only): brains may set nav_goal to the point they walk toward;
+## it is the last-resort teleport spot if the body stays stuck on a rock.
+var nav_goal: Vector3 = Vector3.INF
+var _stuck_check_pos: Vector3
+var _stuck_check_t: float = 0.0
+var _stuck_time: float = 0.0
+var _detour: Vector3 = Vector3.ZERO
+var _detour_t: float = 0.0
+var _is_npc: bool = true
+
+@onready var _mesh: MeshInstance3D = $Body
+@onready var _name_label: Label3D = $NameLabel
+
+
+func _ready() -> void:
+	_name_label.text = display_name
+	floor_max_angle = deg_to_rad(52.0)   # road banks and yards are walkable
+	_setup_look()
+	Combatant.attach(self)
+	_is_npc = not use_player_choice and get_node_or_null("PlayerController") == null \
+		and not get_children().any(func(c): return c is PlayerController)
+	_stuck_check_pos = global_position
+
+
+## Swaps the placeholder capsule for the class body (CharacterLook).
+## body_color is no longer used for the body; kept so old callers still work.
+func _setup_look() -> void:
+	if use_player_choice:
+		class_id = PlayerChoice.class_id
+		sex = PlayerChoice.sex
+	if not ClassCatalog.is_valid(class_id):
+		class_id = ClassCatalog.random_id()
+	if sex != "male" and sex != "female":
+		sex = ClassCatalog.random_sex()
+	_mesh.visible = false
+	if has_node("Visor"):
+		$Visor.visible = false
+	look = CharacterLook.new()
+	look.name = "Look"
+	look.class_id = class_id
+	look.sex = sex
+	look.walk_speed = walk_speed
+	look.run_speed = sprint_speed
+	add_child(look)
+
+
+var _lod := 1             # people far from the camera move in fewer, longer steps
+var _lod_t := 0
+var _rest := 0
+
+
+## How many ticks this person may skip. Walking a crowd was the biggest cost in
+## the outpost after posing it.
+func _physics_interval() -> int:
+	if push_weight > 0.0 or swimming or is_dead():
+		return 1
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 1
+	var d2 := cam.global_position.distance_squared_to(global_position)
+	return 1 if d2 < 1600.0 else (2 if d2 < 6400.0 else 4)
+
+
+func _physics_process(delta: float) -> void:
+	if _is_npc:
+		_lod_t += 1
+		# Standing still on the ground: look for the floor again now and then.
+		if move_intent == Vector3.ZERO and push_weight <= 0.0 and not wants_jump and not swimming \
+				and velocity.length_squared() < 0.0004 and is_on_floor() and face_dir.length_squared() <= 0.01:
+			_rest += 1
+			if _rest % 12 != 0:
+				return
+		else:
+			_rest = 0
+			if _lod_t >= 1000000:
+				_lod_t = 0
+			if _lod_t % _lod != 0:
+				return
+			if _lod_t % 12 == 0:
+				_lod = _physics_interval()
+			delta *= _lod
+	var depth := water_level - global_position.y
+	swimming = depth > SWIM_DEPTH - 0.25 and not (is_on_floor() and depth < SWIM_DEPTH)
+	if swimming:
+		# Buoyancy: spring toward floating depth, heavily damped by the water.
+		velocity.y += (depth - SWIM_DEPTH) * 14.0 * delta
+		velocity.y = lerpf(velocity.y, 0.0, clampf(3.0 * delta, 0.0, 1.0))
+		if wants_jump and move_scale > 0.0:   # stroke up / leap out onto a bank
+			velocity.y = maxf(velocity.y, jump_velocity * 0.8)
+		elif wants_rise and depth > SWIM_DEPTH + 0.1:
+			velocity.y = maxf(velocity.y, 3.0)
+	elif not is_on_floor():
+		velocity += get_gravity() * delta * gravity_scale
+	elif wants_jump and move_scale > 0.0:
+		velocity.y = jump_velocity
+	wants_jump = false
+
+	if _is_npc:
+		_unstick(delta)
+	var speed := (sprint_speed if wants_sprint else walk_speed) * move_scale
+	if swimming:
+		speed *= 0.5
+	var target := move_intent.limit_length(1.0) * speed
+	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
+	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
+	if push_weight > 0.0:
+		velocity.x = lerpf(velocity.x, push_velocity.x, push_weight)
+		velocity.z = lerpf(velocity.z, push_velocity.z, push_weight)
+
+	var facing := face_dir if face_dir.length_squared() > 0.01 else move_intent * move_scale
+	if facing.length_squared() > 0.01:
+		var yaw := atan2(-facing.x, -facing.z)
+		rotation.y = lerp_angle(rotation.y, yaw, clampf(turn_speed * delta, 0.0, 1.0))
+
+	if _is_npc and _lod > 1 and _rest == 0:
+		velocity *= _lod
+		move_and_slide()
+		velocity /= _lod
+	else:
+		move_and_slide()
+
+
+## Cheap stuck detection: if we try to walk but barely move, raycast for a free
+## side and walk that way for a moment; after ~3 s teleport to nav_goal.
+func _unstick(delta: float) -> void:
+	if _detour_t > 0.0:
+		_detour_t -= delta
+		move_intent = _detour
+	var trying := move_intent.length_squared() > 0.09 and move_scale > 0.0 and push_weight <= 0.0
+	_stuck_check_t += delta
+	if _stuck_check_t < 0.5:
+		return
+	var moved := Vector2(global_position.x - _stuck_check_pos.x, global_position.z - _stuck_check_pos.z).length()
+	var expected := walk_speed * move_scale * _stuck_check_t
+	_stuck_check_t = 0.0
+	_stuck_check_pos = global_position
+	if not trying or moved > expected * 0.25:
+		_stuck_time = 0.0
+		return
+	_stuck_time += 0.5
+	if _stuck_time >= 3.0:
+		var spot := nav_goal if nav_goal.is_finite() else global_position + Vector3(move_intent.x, 0, move_intent.z).normalized() * 3.0
+		global_position = spot + Vector3.UP * 1.5
+		velocity = Vector3.ZERO
+		_stuck_time = 0.0
+		_detour_t = 0.0
+		_stuck_check_pos = global_position
+		return
+	var fwd := Vector3(move_intent.x, 0, move_intent.z).normalized()
+	var best := Vector3.ZERO
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 0.9
+	for ang in [0.8, -0.8, 1.57, -1.57, 2.4, -2.4]:
+		var d := fwd.rotated(Vector3.UP, ang * (1.0 if randf() < 0.5 else -1.0))
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * 2.5)
+		q.exclude = [get_rid()]
+		if space.intersect_ray(q).is_empty():
+			best = d
+			break
+	_detour = best if best != Vector3.ZERO else -fwd
+	_detour_t = 0.6 + _stuck_time * 0.3
+	wants_jump = true
+
+
+func set_safe_zone(value: bool) -> void:
+	in_safe_zone = value
+
+
+## For code that hits things directly (e.g. mobs): goes through the combat
+## rules, so the outpost peace, blocks and dodges still apply.
+func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> void:
+	Combat.deal_damage(source, self, amount, info)
+
+
+func is_dead() -> bool:
+	return Combat.is_dead(self)

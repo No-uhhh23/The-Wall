@@ -1,0 +1,535 @@
+class_name Mount
+extends Node3D
+## Your mount in the land beyond the Wall.
+##
+## When you own one (MountCatalog), the beyond scene calls Mount.attach() and
+## the animal waits beside the arch you walk out of: placed from the spawn
+## marker (where you arrive, facing into the land; the arch stands behind
+## you), not from the arch's own geometry, so the arch can change shape
+## freely. Walk up and press E to ride, E again to get down. Shift gallops.
+## H whistles it over when you have wandered off on foot.
+##
+## Abilities (MountCatalog "ability"):
+##   surefoot  walks up slopes to ~68 degrees (a horse stops at 45)
+##   climb     runs straight up cliffs and walls: push into one to climb,
+##             let go to drop off; it scrambles over the top
+##   fly       hold Space in the air to take off. In the air: Space climbs,
+##             Ctrl/C dives, moving forward follows the camera up or down,
+##             Shift for full speed. Touch down to land.
+##
+## Riding keeps the player's own body as the thing that moves (so combat,
+## the camera and the network split all keep working): the rider's speeds
+## are swapped for the mount's, gravity is turned off while flying or
+## climbing (Adventurer.gravity_scale), CharacterLook sits the body on the
+## saddle and leans it with the animal, and the animal (MountRig) follows
+## the rider and picks its gait from the rider's speed.
+##
+## Run the beyond scene with  -- --no-mount  to leave it at home.
+
+const RIDE_RANGE := 3.6
+## Where it waits, in the spawn marker's space (x right, -z into the land,
+## the way-back arch is behind you at about z = +7): off to your right, a
+## step back toward the arch, so it is in view as you come out. The others
+## are tried in order when something solid stands there.
+const WAIT_SPOTS := [Vector3(3.6, 0, 1.2), Vector3(-3.6, 0, 1.2), Vector3(3.8, 0, -1.8),
+	Vector3(-3.8, 0, -1.8), Vector3(2.8, 0, -4.8), Vector3(-2.8, 0, -4.8), Vector3(6.0, 0, -3.0)]
+const WAIT_TURN := 0.5   # turned a little toward you
+const CALL_DISTANCE := 7.0
+const SUREFOOT_ANGLE := 68.0
+## Highest a flyer goes above the ground under it.
+const FLY_CEILING := 320.0
+
+var info: Dictionary
+var player: Adventurer
+var gen: BeyondWorldGen
+var rig: MountRig
+var rider: Adventurer = null
+
+## State while ridden (read by tests and the HUD).
+var flying := false
+var climbing := false
+
+var _seat_y := 1.3          # top of the saddle above the ground, metres
+var _half := Vector3(0.4, 0.8, 1.0)
+var _body: StaticBody3D
+var _saved := {}
+var _yaw_prev := 0.0
+var _fly_w := 0.0
+var _climb_w := 0.0
+var _climb_grace := 0.0
+var _takeoff_hold := 0.0
+var _land_t := 0.0
+var _hud: CanvasLayer
+var _prompt: Label
+var _toast: Label
+var _toast_t := 0.0
+var _hint: Label
+
+
+## Called by the beyond scene once the world and the player exist.
+static func attach(beyond: Node) -> Mount:
+	if not MountCatalog.owns_any() or "--no-mount" in OS.get_cmdline_user_args():
+		return null
+	var m := Mount.new()
+	m.name = "Mount"
+	m.info = MountCatalog.active()
+	m.player = beyond.get("player")
+	m.gen = beyond.get("gen")
+	beyond.add_child(m)
+	var marker: Node3D = null
+	var spawns := beyond.get_node_or_null("Spawns")
+	var spawn_name = beyond.get("spawn_name")
+	if spawns and spawn_name != null:
+		marker = spawns.get_node_or_null(String(spawn_name)) as Node3D
+	if marker:
+		m.wait_at_arch(marker)
+	elif m.player:
+		m.call_to(m.player.global_position)
+	m.toast("Your %s is waiting by the arch.   E  ride   ·   H  whistle" % m.info.name, 6.0)
+	return m
+
+
+func _ready() -> void:
+	# Between the player's controls (-10) and the body's move (0), so the
+	# flight and climb forces land in the same tick as the keys.
+	process_physics_priority = -5
+	_ensure_input()
+	_build()
+	_build_hud()
+
+
+func ability() -> String:
+	return String(info.get("ability", ""))
+
+
+# ------------------------------------------------------------------ placing
+
+## Stands it beside the arch that `marker` (a beyond spawn) comes out of.
+## The arch's crag has shoulders and boulders of its own shape, so once the
+## physics world has them it moves to the first of a few spots that is clear.
+func wait_at_arch(marker: Node3D) -> void:
+	_stand_at(marker, WAIT_SPOTS[0])
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if not is_instance_valid(marker) or rider:
+		return
+	for spot: Vector3 in WAIT_SPOTS:
+		_stand_at(marker, spot)
+		if _is_clear():
+			return
+	_stand_at(marker, WAIT_SPOTS[0])
+
+
+func _stand_at(marker: Node3D, spot: Vector3) -> void:
+	var p := marker.global_transform * spot
+	global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
+	rotation = Vector3(0, marker.global_rotation.y + (WAIT_TURN if spot.x >= 0.0 else -WAIT_TURN), 0)
+
+
+## Nothing solid where the animal stands (the arch, rocks, trees).
+func _is_clear() -> bool:
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(_half.x * 2.0, maxf(_half.y * 2.0 - 0.6, 0.4), _half.z * 2.0)
+	q.shape = box
+	q.transform = Transform3D(global_basis, global_position + Vector3(0, _half.y + 0.3, 0))
+	var skip: Array[RID] = [_body.get_rid()]
+	if player:
+		skip.append(player.get_rid())
+	q.exclude = skip
+	return space.intersect_shape(q, 1).is_empty()
+
+
+## Brings it to stand beside `at` (a whistle).
+func call_to(at: Vector3) -> void:
+	var side := Vector3.RIGHT
+	if player:
+		side = player.global_basis.x
+		rotation.y = player.global_rotation.y
+	var p := at + side * (2.2 + _half.x)
+	global_position = Vector3(p.x, ground_y(p.x, p.z), p.z)
+	rig.spawn_in()
+
+
+func ground_y(x: float, z: float) -> float:
+	if gen:
+		return gen.height_at(x, z)
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	if space:
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 500, z), Vector3(x, -500, z))
+		if _body:
+			q.exclude = [_body.get_rid()]
+		var hit := space.intersect_ray(q)
+		if hit:
+			return hit.position.y
+	return global_position.y
+
+
+# ------------------------------------------------------------------ riding
+
+func is_ridden() -> bool:
+	return rider != null
+
+
+func can_ride() -> bool:
+	return rider == null and player != null and is_instance_valid(player) and not player.is_dead() \
+		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x
+
+
+func ride(who: Adventurer = player) -> void:
+	if rider or who == null:
+		return
+	rider = who
+	_saved = {"walk": who.walk_speed, "sprint": who.sprint_speed, "jump": who.jump_velocity,
+		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle}
+	_ground_speeds()
+	who.jump_velocity = float(info.jump)
+	who.acceleration = 24.0   # an animal's weight: a touch slower to get going and to stop
+	who.turn_speed = 7.0
+	if ability() == "surefoot":
+		who.floor_max_angle = deg_to_rad(SUREFOOT_ANGLE)
+	_body.collision_layer = 0
+	_body.collision_mask = 0
+	who.global_position = Vector3(global_position.x, maxf(who.global_position.y, global_position.y) + 0.05, global_position.z)
+	who.velocity = Vector3.ZERO
+	who.rotation.y = rotation.y
+	if who.look:
+		who.look.seat_height = _seat_height_for(who)
+		who.look.seated = true
+	_yaw_prev = rotation.y
+	flying = false
+	climbing = false
+	_prompt.visible = false
+	_show_hint()
+
+
+func dismount(step_off := true) -> void:
+	if rider == null:
+		return
+	var who := rider
+	rider = null
+	flying = false
+	climbing = false
+	_fly_w = 0.0
+	_climb_w = 0.0
+	if is_instance_valid(who):
+		who.walk_speed = _saved.get("walk", 5.0)
+		who.sprint_speed = _saved.get("sprint", 9.0)
+		who.jump_velocity = _saved.get("jump", 5.5)
+		who.acceleration = _saved.get("accel", 30.0)
+		who.turn_speed = _saved.get("turn", 10.0)
+		who.floor_max_angle = _saved.get("floor", deg_to_rad(52.0))
+		who.gravity_scale = 1.0
+		if who.look:
+			who.look.walk_speed = who.walk_speed
+			who.look.run_speed = who.sprint_speed
+			who.look.seat_height = 0.0
+			who.look.seat_pitch = 0.0
+			who.look.seated = false
+		if step_off:
+			# Down on the left, clear of the animal's flank.
+			var p := global_position - global_basis.x * (_half.x + 0.9)
+			who.global_position = Vector3(p.x, maxf(ground_y(p.x, p.z), global_position.y) + 0.1, p.z)
+			who.velocity = Vector3.ZERO
+	# If it was let go in the air or on a wall, it lands below.
+	global_position.y = ground_y(global_position.x, global_position.z)
+	rotation = Vector3(0, rotation.y, 0)
+	rig.rotation = Vector3.ZERO
+	rig.position = Vector3.ZERO
+	rig.move_speed = 0.0
+	rig.fly = 0.0
+	rig.vert_speed = 0.0
+	_body.collision_layer = 1
+	_body.collision_mask = 1
+	_hint.visible = false
+
+
+func _ground_speeds() -> void:
+	rider.walk_speed = float(info.walk)
+	rider.sprint_speed = float(info.gallop)
+	_sync_look_speeds()
+
+
+func _air_speeds() -> void:
+	var f: Dictionary = info.get("fly", {})
+	rider.walk_speed = float(f.get("speed", 16.0))
+	rider.sprint_speed = float(f.get("boost", 28.0))
+	_sync_look_speeds()
+
+
+func _sync_look_speeds() -> void:
+	rig.walk_speed = rider.walk_speed
+	rig.gallop_speed = rider.sprint_speed
+	if rider.look:
+		rider.look.walk_speed = rider.walk_speed
+		rider.look.run_speed = rider.sprint_speed
+
+
+## How high the rider's look sits so the hips rest on the saddle.
+func _seat_height_for(who: Adventurer) -> float:
+	var hip := 0.95
+	if who.look and who.look.get("_d") is Dictionary:
+		hip = float(who.look.get("_d").get("hip_y", hip))
+	return _seat_y + 0.05 - hip
+
+
+# ------------------------------------------------------------------ abilities
+
+func _physics_process(delta: float) -> void:
+	if rider == null:
+		return
+	if not is_instance_valid(rider) or rider.is_dead():
+		dismount(false)
+		return
+	# No dodge rolls from the saddle (Ctrl is the dive key in the air).
+	var cb := rider.get_node_or_null("Combatant")
+	if cb and "want_dodge" in cb:
+		cb.want_dodge = false
+	match ability():
+		"fly":
+			_fly_step(delta)
+		"climb":
+			_climb_step(delta)
+
+
+func _fly_step(delta: float) -> void:
+	var f: Dictionary = info.get("fly", {})
+	var climb_rate := float(f.get("climb", 9.0))
+	var up_held := Input.is_action_pressed("jump") or rider.wants_rise
+	var dive := Input.is_action_pressed("dodge")
+	if not flying:
+		# Hold Space after a jump (or when falling) to spread the wings.
+		if not rider.is_on_floor() and up_held:
+			_takeoff_hold += delta
+			if _takeoff_hold > 0.12:
+				take_off()
+		else:
+			_takeoff_hold = 0.0
+		return
+	var vy := 0.0
+	if up_held:
+		vy = climb_rate
+	elif dive:
+		vy = -climb_rate * 1.8
+	else:
+		# Forward flight follows the camera: look up to climb, down to dive.
+		var push := rider.move_intent.length()
+		var pitch := 0.0
+		var ctl := rider.get_node_or_null("PlayerController")
+		if ctl and "_pitch" in ctl:
+			pitch = float(ctl._pitch) + 0.22   # the resting camera looks a little down
+		var hs := Vector2(rider.velocity.x, rider.velocity.z).length()
+		vy = clampf(sin(pitch) * hs * 1.2, -climb_rate * 2.0, climb_rate) * push
+		vy += sin(Time.get_ticks_msec() * 0.002) * 0.4 * (1.0 - push)   # a hover's rise and fall
+	var ground := ground_y(rider.global_position.x, rider.global_position.z)
+	if rider.global_position.y > ground + FLY_CEILING:
+		vy = minf(vy, -1.0)
+	rider.velocity.y = lerpf(rider.velocity.y, vy, 1.0 - exp(-3.5 * delta))
+	# Touch down: on the floor and not climbing away.
+	if rider.is_on_floor() and not up_held:
+		_land_t += delta
+		if _land_t > 0.18:
+			land()
+	else:
+		_land_t = 0.0
+
+
+func take_off() -> void:
+	if rider == null or ability() != "fly" or flying:
+		return
+	flying = true
+	_land_t = 0.0
+	_takeoff_hold = 0.0
+	rider.gravity_scale = 0.0
+	rider.velocity.y = maxf(rider.velocity.y, 4.0)
+	_air_speeds()
+
+
+func land() -> void:
+	if not flying:
+		return
+	flying = false
+	rider.gravity_scale = 1.0
+	_ground_speeds()
+
+
+func _climb_step(delta: float) -> void:
+	var want := rider.move_intent
+	want.y = 0.0
+	var on_wall := rider.is_on_wall()
+	var pressing := false
+	if on_wall and want.length() > 0.2:
+		var n := rider.get_wall_normal()
+		var into := -Vector3(n.x, 0, n.z)
+		if n.y < 0.8 and into.length() > 0.1 and want.normalized().dot(into.normalized()) > 0.25:
+			pressing = true
+	if pressing:
+		_climb_grace = 0.25
+		if not climbing:
+			climbing = true
+	elif climbing:
+		_climb_grace -= delta
+		if _climb_grace <= 0.0:
+			climbing = false
+			rider.gravity_scale = 1.0
+			# Over the lip: a scramble up and forward onto the top.
+			if want.length() > 0.2 and not rider.is_on_floor():
+				rider.velocity.y = maxf(rider.velocity.y, 4.5)
+	if climbing:
+		rider.gravity_scale = 0.0
+		var speed := float(info.get("climb_speed", 6.0))
+		rider.velocity.y = speed * clampf(want.length(), 0.0, 1.0) * (1.5 if rider.wants_sprint else 1.0)
+
+
+# ------------------------------------------------------------------ per frame
+
+func _process(delta: float) -> void:
+	if rider and is_instance_valid(rider):
+		_follow_rider(delta)
+	elif rider == null:
+		rig.move_speed = 0.0
+		rig.turn_rate = 0.0
+		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
+		_prompt.visible = can_ride()
+		if _prompt.visible:
+			_prompt.text = "E   Ride %s" % info.name
+	if _toast_t > 0.0:
+		_toast_t -= delta
+		_toast.modulate.a = clampf(_toast_t / 0.8, 0.0, 1.0)
+
+
+func _follow_rider(delta: float) -> void:
+	# The rider's look is drawn between physics ticks; follow it, not the
+	# stepped body, so the two never drift apart on a fast screen.
+	var look := rider.look
+	var at := rider.global_position
+	var yaw := rider.global_rotation.y
+	if look and is_instance_valid(look) and int(look.get("_ticks")) >= 2:
+		var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
+		var t: Transform3D = (look.get("_tick_prev") as Transform3D).interpolate_with(look.get("_tick_cur"), f)
+		at = t.origin
+		yaw = t.basis.get_euler().y
+	global_position = at
+	rotation = Vector3(0, yaw, 0)
+	var hs := Vector2(rider.velocity.x, rider.velocity.z).length()
+	_fly_w = move_toward(_fly_w, 1.0 if flying else 0.0, delta * 1.6)
+	_climb_w = move_toward(_climb_w, 1.0 if climbing else 0.0, delta * 4.0)
+	rig.move_speed = hs if not climbing else maxf(absf(rider.velocity.y), hs)
+	rig.vert_speed = rider.velocity.y
+	rig.fly = _fly_w
+	rig.turn_rate = wrapf(yaw - _yaw_prev, -PI, PI) / maxf(delta, 0.001)
+	_yaw_prev = yaw
+	# Climbing: the animal turns nose-up against the wall, about the saddle,
+	# and the rider leans forward with it.
+	var climb_pitch := _climb_w * 1.25
+	var s := Vector3(0, _seat_y, 0)
+	var R := Basis(Vector3.RIGHT, climb_pitch)
+	rig.basis = R
+	rig.position = s - R * s
+	if look and is_instance_valid(look):
+		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("interact"):
+		if rider:
+			if flying and not rider.is_on_floor():
+				toast("Land first: touch down, then get off.")
+			else:
+				dismount()
+			get_viewport().set_input_as_handled()
+		elif can_ride():
+			ride()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):
+		if player.global_position.distance_to(global_position) > CALL_DISTANCE:
+			call_to(player.global_position)
+			toast("Your %s %s." % [info.name, "swoops down to you" if ability() == "fly" else "comes at a run"])
+		else:
+			toast("Your %s is right here." % info.name)
+		get_viewport().set_input_as_handled()
+
+
+# ------------------------------------------------------------------ building
+
+func _build() -> void:
+	rig = MountRig.new()
+	rig.name = "Rig"
+	add_child(rig)
+	rig.setup(info.look)
+	_seat_y = rig.seat_y
+	_half = rig.half_size
+
+	_body = StaticBody3D.new()
+	_body.name = "Body"
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(_half.x * 2.0, _half.y * 2.0, _half.z * 2.0)
+	cs.shape = box
+	cs.position = Vector3(0, _half.y, 0)
+	_body.add_child(cs)
+	add_child(_body)
+
+
+func _build_hud() -> void:
+	_hud = CanvasLayer.new()
+	_hud.layer = 5
+	add_child(_hud)
+	_prompt = _label(24)
+	_prompt.anchor_top = 0.7
+	_prompt.anchor_bottom = 0.7
+	_prompt.visible = false
+	_toast = _label(22)
+	_toast.anchor_top = 0.26   # under the region's name
+	_toast.anchor_bottom = 0.26
+	_toast.modulate.a = 0.0
+	_hint = _label(17)
+	_hint.anchor_top = 0.93
+	_hint.anchor_bottom = 0.93
+	_hint.modulate = Color(1, 1, 1, 0.8)
+	_hint.visible = false
+
+
+func _show_hint() -> void:
+	var t := "E  get down    ·    Shift  gallop"
+	match ability():
+		"fly":
+			t = "E  get down    ·    Shift  gallop    ·    hold Space in the air  fly    ·    Space up  ·  Ctrl down  ·  the camera steers"
+		"climb":
+			t = "E  get down    ·    Shift  gallop    ·    run into a cliff to climb it, let go to drop"
+		"surefoot":
+			t = "E  get down    ·    Shift  gallop    ·    sure-footed: takes steep slopes"
+	_hint.text = t
+	_hint.visible = true
+
+
+func _label(size: int) -> Label:
+	var l := Label.new()
+	l.anchor_left = 0.0
+	l.anchor_right = 1.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(1, 0.94, 0.8))
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(l)
+	return l
+
+
+func toast(text: String, hold := 3.5) -> void:
+	_toast.text = text
+	_toast_t = hold
+	_toast.modulate.a = 1.0
+
+
+## H whistles the mount over (rebindable like the rest in Controls).
+static func _ensure_input() -> void:
+	for pair in [["call_mount", KEY_H], ["interact", KEY_E], ["dodge", KEY_CTRL], ["jump", KEY_SPACE]]:
+		if InputMap.has_action(pair[0]):
+			continue
+		InputMap.add_action(pair[0])
+		var ev := InputEventKey.new()
+		ev.physical_keycode = pair[1]
+		InputMap.action_add_event(pair[0], ev)

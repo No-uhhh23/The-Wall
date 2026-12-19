@@ -1,0 +1,155 @@
+class_name GameSettings
+extends RefCounted
+## Player options, saved to user://settings.cfg and applied at startup by the
+## title screen. Static: no autoload needed.
+##
+##   GameSettings.load_and_apply()          # once at boot (title screen does it)
+##   GameSettings.set_value("fov", 80.0)    # applies immediately
+##   GameSettings.save()
+##   GameSettings.get_value("mouse_sensitivity")
+##
+## Gameplay code reads fov / mouse_sensitivity / invert_y and listens to
+## GameSettings.changed() if it wants live updates.
+
+const PATH := "user://settings.cfg"
+
+const WINDOW_MODES := ["Windowed", "Borderless Fullscreen", "Fullscreen"]
+const FPS_LIMITS := [0, 30, 60, 120, 144, 240]
+
+const DEFAULTS := {
+	"master_volume": 0.85,
+	"music_volume": 0.7,
+	"sfx_volume": 0.9,
+	"ambience_volume": 0.8,
+	"window_mode": 0,
+	"vsync": true,
+	"fps_limit": 0,
+	"render_scale": 1.0,
+	"fov": 70.0,
+	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
+	"invert_y": false,
+	"camera_shake": true,
+	"aim_first_person": false,  # right mouse with a bow/crossbow/staff: look down the sights
+	"aim_zoom": 1.6,  # how far aiming zooms in (1 = none)
+}
+
+## Audio buses the game uses. Created at startup if the bus layout lacks them.
+const BUSES := {"music_volume": "Music", "sfx_volume": "SFX", "ambience_volume": "Ambience"}
+
+static var _values: Dictionary = DEFAULTS.duplicate()
+static var _loaded := false
+static var _notifier := _Notifier.new()
+
+
+class _Notifier:
+	extends RefCounted
+	signal changed(key: String, value: Variant)
+
+
+## Connect to this to react when a setting changes: (key, value).
+static func changed() -> Signal:
+	return _notifier.changed
+
+
+static func get_value(key: String) -> Variant:
+	_ensure_loaded()
+	return _values.get(key, DEFAULTS.get(key))
+
+
+static func set_value(key: String, value: Variant) -> void:
+	_ensure_loaded()
+	_values[key] = value
+	_apply_one(key)
+	_notifier.changed.emit(key, value)
+
+
+static func load_and_apply() -> void:
+	_load()
+	for k in _values:
+		_apply_one(k)
+
+
+static func save() -> void:
+	var cf := ConfigFile.new()
+	for k in _values:
+		cf.set_value("settings", k, _values[k])
+	cf.save(PATH)
+
+
+static func reset_to_defaults() -> void:
+	_values = DEFAULTS.duplicate()
+	for k in _values:
+		_apply_one(k)
+		_notifier.changed.emit(k, _values[k])
+
+
+static func _ensure_loaded() -> void:
+	if not _loaded:
+		_load()
+
+
+static func _load() -> void:
+	_loaded = true
+	_values = DEFAULTS.duplicate()
+	var cf := ConfigFile.new()
+	if cf.load(PATH) != OK:
+		return
+	for k in DEFAULTS:
+		var v: Variant = cf.get_value("settings", k, DEFAULTS[k])
+		if typeof(v) == typeof(DEFAULTS[k]) or (v is float and DEFAULTS[k] is int) or (v is int and DEFAULTS[k] is float):
+			_values[k] = v
+
+
+static func _headless() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
+static func _apply_one(key: String) -> void:
+	var v: Variant = _values.get(key)
+	match key:
+		"master_volume":
+			_set_bus_volume("Master", v)
+		"music_volume", "sfx_volume", "ambience_volume":
+			_set_bus_volume(BUSES[key], v)
+		"window_mode":
+			if _headless() or OS.has_feature("editor_hint"):
+				return
+			match int(v):
+				0:
+					if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+						DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+				1:
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+				2:
+					DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		"vsync":
+			if not _headless():
+				# "On" means mailbox: no tearing, but the newest finished frame is
+				# shown at each refresh instead of waiting in a queue, which cuts
+				# a frame or two of input lag versus classic V-Sync. Drivers that
+				# lack mailbox fall back to regular V-Sync on their own.
+				DisplayServer.window_set_vsync_mode(
+						DisplayServer.VSYNC_MAILBOX if v else DisplayServer.VSYNC_DISABLED)
+		"fps_limit":
+			Engine.max_fps = int(v)
+		"render_scale":
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree:
+				tree.root.scaling_3d_scale = clampf(float(v), 0.5, 1.0)
+				tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR \
+						if float(v) < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		"fov":
+			var tree := Engine.get_main_loop() as SceneTree
+			if tree and tree.root.get_camera_3d() and tree.root.get_camera_3d().is_in_group("player_camera"):
+				tree.root.get_camera_3d().fov = float(v)
+
+
+static func _set_bus_volume(bus_name: String, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, bus_name)
+		AudioServer.set_bus_send(idx, "Master")
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(linear, 0.0001)))
+	AudioServer.set_bus_mute(idx, linear <= 0.001)

@@ -1,0 +1,123 @@
+class_name BeyondMats
+extends RefCounted
+## Materials for the castles, ruins and sites of the land beyond.
+##
+## Builders draw with TownMesh (UVs in metres, one surface per material key)
+## and commit through BeyondMats.commit(), which resolves keys here first and
+## then falls back to the town's TownMats, so every town key (stone, slate,
+## shingle_red, cloth_red, leaf, fire, ...) also works out here.
+
+const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
+
+enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS }
+
+## key -> [pattern, base colour, gap colour, tile size (m), extra opts]
+const SURFACES := {
+	"stone_sand": [P.MASONRY, Color(0.80, 0.62, 0.44), Color(0.48, 0.34, 0.24), Vector2(0.9, 0.45), {"alt_color": Color(0.86, 0.5, 0.32), "alt_amount": 0.35, "grime": 0.2}],
+	"stone_frost": [P.MASONRY, Color(0.62, 0.66, 0.72), Color(0.32, 0.35, 0.42), Vector2(0.8, 0.42), {"alt_color": Color(0.85, 0.9, 0.96), "alt_amount": 0.5}],
+	"stone_black": [P.MASONRY, Color(0.27, 0.24, 0.25), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.45, 0.25, 0.18), "alt_amount": 0.35, "grime": 0.25}],
+	"stone_lilac": [P.MASONRY, Color(0.68, 0.64, 0.74), Color(0.38, 0.34, 0.45), Vector2(0.7, 0.4), {"alt_color": Color(0.58, 0.72, 0.8), "alt_amount": 0.35}],
+	"stone_moss": [P.MASONRY, Color(0.5, 0.52, 0.46), Color(0.28, 0.29, 0.25), Vector2(0.8, 0.45), {"alt_color": Color(0.36, 0.5, 0.26), "alt_amount": 0.7, "grime": 0.25}],
+	"stone_mire": [P.MASONRY, Color(0.46, 0.48, 0.4), Color(0.24, 0.26, 0.2), Vector2(1.0, 0.55), {"alt_color": Color(0.3, 0.42, 0.26), "alt_amount": 0.8, "grime": 0.45}],
+	"rubble": [P.COBBLES, Color(0.55, 0.52, 0.47), Color(0.3, 0.28, 0.26), Vector2(0.7, 0.7), {"grime": 0.0}],
+	"sand_floor": [P.FLAGSTONE, Color(0.78, 0.64, 0.48), Color(0.5, 0.38, 0.28), Vector2(1.2, 1.2), {"grime": 0.0}],
+	"floor_black": [P.FLAGSTONE, Color(0.3, 0.27, 0.27), Color(0.14, 0.12, 0.12), Vector2(1.1, 1.1), {"grime": 0.0}],
+	"floor_frost": [P.FLAGSTONE, Color(0.66, 0.7, 0.76), Color(0.36, 0.4, 0.46), Vector2(1.0, 1.0), {"grime": 0.0}],
+	"floor_lilac": [P.FLAGSTONE, Color(0.7, 0.66, 0.76), Color(0.4, 0.36, 0.48), Vector2(1.0, 1.0), {"grime": 0.0}],
+	"roof_rust": [P.SHINGLES, Color(0.45, 0.22, 0.16), Color(0.16, 0.08, 0.06), Vector2(0.36, 0.24), {"alt_color": Color(0.3, 0.28, 0.26), "alt_amount": 0.4}],
+	"roof_ice": [P.SLATE, Color(0.5, 0.62, 0.74), Color(0.22, 0.28, 0.36), Vector2(0.4, 0.28), {"alt_color": Color(0.9, 0.94, 1.0), "alt_amount": 0.55}],
+	"roof_dome": [P.SHINGLES, Color(0.3, 0.55, 0.56), Color(0.12, 0.22, 0.24), Vector2(0.3, 0.2), {"alt_color": Color(0.85, 0.7, 0.4), "alt_amount": 0.2}],
+	"rock_lilac": [P.PLAIN, Color(0.6, 0.56, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.1, "paint_strength": 0.3, "paint_scale": 0.3}],
+	"sandstone_smooth": [P.PLAIN, Color(0.78, 0.5, 0.32), Color(0, 0, 0), Vector2.ONE, {"grime": 0.25, "paint_strength": 0.3, "paint_scale": 0.15}],
+	"sand_plain": [P.PLAIN, Color(0.86, 0.66, 0.44), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.15}],
+	"rock_frost": [P.PLAIN, Color(0.56, 0.6, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.3, "paint_scale": 0.12}],
+	"bone": [P.PLAIN, Color(0.86, 0.82, 0.7), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15}],
+	"sandstone_red": [P.MASONRY, Color(0.74, 0.42, 0.26), Color(0.5, 0.27, 0.17), Vector2(2.4, 0.9), {"alt_color": Color(0.82, 0.58, 0.38), "alt_amount": 0.4, "gap_width": 0.03, "bump_strength": 0.6}],
+	"basalt": [P.SLATE, Color(0.3, 0.3, 0.33), Color(0.14, 0.14, 0.16), Vector2(1.4, 1.2), {"grime": 0.0}],
+	"ice_block": [P.PLAIN, Color(0.72, 0.86, 0.95), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.35, "roughness": 0.25, "grime": 0.0}],
+	"snow_cap": [P.PLAIN, Color(0.92, 0.95, 1.0), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"obsidian": [P.PLAIN, Color(0.12, 0.1, 0.13), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.4, "roughness": 0.2, "grime": 0.0}],
+	"marble": [P.FLAGSTONE, Color(0.86, 0.84, 0.8), Color(0.62, 0.6, 0.56), Vector2(1.6, 1.6), {"grime": 0.1, "gap_width": 0.02}],
+}
+
+## Glows (magic and fire only, style rule 8): key -> [colour, energy]
+const GLOWS := {
+	"lava": [Color(1.0, 0.42, 0.1), 3.2],
+	"ember_seam": [Color(1.0, 0.5, 0.15), 2.4],
+	"frost_rune": [Color(0.5, 0.85, 1.0), 2.6],
+	"prism": [Color(0.75, 0.55, 1.0), 2.4],
+	"prism_teal": [Color(0.35, 0.95, 0.9), 2.2],
+	"spirit": [Color(0.55, 1.0, 0.75), 2.4],
+	"bog_glow": [Color(0.6, 1.0, 0.4), 2.0],
+}
+
+static var _cache := {}
+
+
+static func get_mat(key: String) -> Material:
+	if _cache.has(key):
+		return _cache[key]
+	var m: Material
+	if SURFACES.has(key):
+		var d: Array = SURFACES[key]
+		var sm := ShaderMaterial.new()
+		sm.shader = SURFACE
+		sm.set_shader_parameter("pattern", d[0])
+		sm.set_shader_parameter("base_color", d[1])
+		sm.set_shader_parameter("gap_color", d[2])
+		sm.set_shader_parameter("tile_size", d[3])
+		for k in (d[4] as Dictionary):
+			sm.set_shader_parameter(k, d[4][k])
+		m = sm
+	elif GLOWS.has(key):
+		var g: Array = GLOWS[key]
+		m = ArtStyle.glow(g[0], g[1])
+	else:
+		m = TownMats.get_mat(key)
+	_cache[key] = m
+	return m
+
+
+static func has_own(key: String) -> bool:
+	return SURFACES.has(key) or GLOWS.has(key)
+
+
+## Like TownMesh.commit, but materials come from get_mat (ours first, then
+## the town's).
+static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
+	return _commit_with(tm, parent, node_name, cast_shadows, {})
+
+
+static func _commit_with(tm: TownMesh, parent: Node, node_name: String, cast_shadows: bool, renames: Dictionary) -> MeshInstance3D:
+	var mi: MeshInstance3D = null
+	if not tm._surfaces.is_empty():
+		var am := ArrayMesh.new()
+		for key in tm._surfaces:
+			var s: Dictionary = tm._surfaces[key]
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = s.v
+			arr[Mesh.ARRAY_NORMAL] = s.n
+			arr[Mesh.ARRAY_TEX_UV] = s.uv
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var real: String = renames.get(key, key)
+			am.surface_set_material(am.get_surface_count() - 1, get_mat(real))
+			am.surface_set_name(am.get_surface_count() - 1, real)
+		mi = MeshInstance3D.new()
+		mi.name = node_name
+		mi.mesh = am
+		if not cast_shadows:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+	if not tm._shapes.is_empty():
+		var body := StaticBody3D.new()
+		body.name = node_name + "Body"
+		for sh in tm._shapes:
+			var cs := CollisionShape3D.new()
+			cs.shape = sh[0]
+			cs.transform = sh[1]
+			body.add_child(cs)
+		parent.add_child(body)
+	tm._surfaces.clear()
+	tm._shapes.clear()
+	return mi

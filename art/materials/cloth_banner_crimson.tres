@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/toon_cloth.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/base_color = Color(0.62, 0.08, 0.12, 1)
+shader_parameter/inner_color = Color(0.35, 0.04, 0.07, 1)
+shader_parameter/trim_color = Color(0.85, 0.66, 0.3, 1)
+shader_parameter/trim_width = 0.1
+shader_parameter/flutter = 0.15
+shader_parameter/translucency = 0.4
+shader_parameter/translucency_color = Color(1.0, 0.4, 0.3, 1)

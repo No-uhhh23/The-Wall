@@ -1,0 +1,421 @@
+shader_type spatial;
+// The Wall: textured surfaces for the outpost (stone, planks, shingles,
+// cobbles, thatch, plaster, brick, flagstones, slate). Same soft toon light
+// as art/shaders/toon_soft, plus a procedural pattern drawn from the mesh UVs,
+// which the town builder writes in metres (so a 0.4 m stone is 0.4 m on every
+// wall). The pattern also bumps the normal a little, so the toon terminator
+// breaks along the joints and the surface reads as hand-made, not flat.
+//
+// pattern: 0 plain, 1 masonry, 2 planks, 3 shingles, 4 cobbles, 5 thatch,
+//          6 plaster, 7 brick, 8 flagstones, 9 slate, 10 log ends / rings,
+//          11 leaded glass (diamond lattice; sky reflection by day, emission glows behind)
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+group_uniforms surface;
+uniform vec4 base_color : source_color = vec4(0.8, 0.78, 0.72, 1.0);
+// Colour of the joints: mortar, gaps between boards, shadow under tiles.
+uniform vec4 gap_color : source_color = vec4(0.35, 0.31, 0.28, 1.0);
+uniform int pattern = 0;
+// Size of one unit of the pattern in metres (width, height).
+uniform vec2 tile_size = vec2(0.6, 0.35);
+// Joint width as a fraction of the smaller tile side.
+uniform float gap_width : hint_range(0.0, 0.5) = 0.08;
+// Per-stone / per-board colour variation.
+uniform float tint_variation : hint_range(0.0, 0.6) = 0.14;
+// A second colour some tiles drift towards (moss on stone, sun-bleach on wood).
+uniform vec4 alt_color : source_color = vec4(0.55, 0.6, 0.35, 1.0);
+uniform float alt_amount : hint_range(0.0, 1.0) = 0.0;
+uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
+// Darkening near the ground (splash, dirt) and soot near the top, in metres.
+uniform float grime : hint_range(0.0, 1.0) = 0.12;
+uniform bool use_vertex_color = false;
+group_uniforms weathering;
+// Fine texture inside each stone / board / tile (chisel marks, wood fibre,
+// plaster trowel strokes). Fades out with distance so far walls stay calm.
+uniform float detail_strength : hint_range(0.0, 1.0) = 0.55;
+// Lighter, chipped edges on stones, tiles and board ends.
+uniform float edge_wear : hint_range(0.0, 1.0) = 0.5;
+// Moss creeping out of joints, low on walls and on top of ledges.
+uniform float moss_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 moss_color : source_color = vec4(0.36, 0.46, 0.2, 1.0);
+// Yellow-green lichen dots (roofs, old stone).
+uniform float lichen_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 lichen_color : source_color = vec4(0.78, 0.74, 0.42, 1.0);
+// Dark rain streaks running down vertical walls.
+uniform float streak_amount : hint_range(0.0, 1.0) = 0.25;
+// Plaster only: patches where the plaster fell off and the bricks show.
+uniform float patch_amount : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 under_color : source_color = vec4(0.62, 0.36, 0.27, 1.0);
+// Nail heads near the ends of boards (planks pattern).
+uniform float nail_amount : hint_range(0.0, 1.0) = 1.0;
+// Fine hairline cracks (plaster, flagstones, slate).
+uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
+group_uniforms surface_extra;
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;
+uniform float roughness : hint_range(0.0, 1.0) = 1.0;
+uniform float reflectivity : hint_range(0.0, 1.0) = 0.0;
+uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
+uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
+group_uniforms painterly;
+uniform float paint_strength : hint_range(0.0, 1.0) = 0.10;
+uniform float paint_scale : hint_range(0.01, 20.0) = 0.5;
+group_uniforms;
+
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+varying float v_local_y;   // height above the mesh origin: a building on a terrace still has a damp, mossy foot
+
+float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+vec2 h2(vec2 p) {
+	p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)));
+	return fract(sin(p) * 43758.5453);
+}
+
+// Returns (height 0..1, tile id 0..1, extra 0..1).
+vec3 pat_masonry(vec2 uv) {
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float rh = h1(row + 3.1);
+	// Rows wobble a little so courses are not ruler-straight.
+	float x = uv.x / ts.x + rh * 7.0 + (sn_noise(vec2(uv.y * 2.0, row)) - 0.5) * 0.25;
+	float col = floor(x);
+	// Stones of different widths: merge some neighbours.
+	float merge = step(0.62, h1(col * 1.7 + row * 9.3));
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	float jx = (sn_noise(uv * 3.0) - 0.5) * 0.12;
+	float dx = min(fx + jx, 1.0 - fx - jx) * ts.x;
+	if (merge > 0.5 && fx > 0.5) { dx = (1.0 - fx) * ts.x + ts.x * 0.5; }
+	float dy = min(fy, 1.0 - fy) * ts.y;
+	float d = min(dx, dy);
+	float g = gap_width * min(ts.x, ts.y);
+	float hgt = smoothstep(0.0, g, d);
+	// Rounded faces: stones bulge.
+	hgt *= 0.75 + 0.25 * smoothstep(0.0, min(ts.x, ts.y) * 0.5, d);
+	hgt *= 0.9 + 0.1 * sn_noise(uv * 9.0);
+	return vec3(hgt, h1(col * 3.3 + row * 17.7), merge);
+}
+
+vec3 pat_brick(vec2 uv) {
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float x = uv.x / ts.x + mod(row, 2.0) * 0.5;
+	float col = floor(x);
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	float d = min(min(fx, 1.0 - fx) * ts.x, min(fy, 1.0 - fy) * ts.y);
+	float hgt = smoothstep(0.0, gap_width * ts.y, d);
+	return vec3(hgt, h1(col * 3.3 + row * 17.7), 0.0);
+}
+
+vec3 pat_planks(vec2 uv) {
+	// Boards run along U; tile_size = (board length, board width).
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float x = uv.x / (ts.x * (0.7 + h1(row) * 0.6)) + h1(row + 1.3) * 5.0;
+	float col = floor(x);
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	float dy = min(fy, 1.0 - fy) * ts.y;
+	float dx = min(fx, 1.0 - fx) * ts.x;
+	float hgt = smoothstep(0.0, gap_width * ts.y, dy) * smoothstep(0.0, 0.012, dx);
+	float id = h1(col * 5.1 + row * 11.9);
+	// Grain: long streaks plus the odd knot.
+	float grain = sn_noise(vec2(uv.x * 1.5 + id * 30.0, uv.y * 34.0 / ts.y * 0.22));
+	vec2 kc = vec2(fract(id * 7.0), 0.5);
+	float knot = 1.0 - smoothstep(0.0, 0.18, length((vec2(fx, fy) - kc) * vec2(ts.x * 3.0, ts.y * 6.0)));
+	knot *= step(0.7, fract(id * 13.0));
+	return vec3(hgt * (0.94 + 0.06 * grain), id, grain * 0.7 + knot * 0.6);
+}
+
+vec3 pat_shingles(vec2 uv) {
+	// V runs up the roof slope. Rounded tile bottoms, each row overlapping the one below.
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float x = uv.x / ts.x + mod(row, 2.0) * 0.5 + (h1(row) - 0.5) * 0.2;
+	float col = floor(x);
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	float id = h1(col * 2.7 + row * 13.1);
+	float curve = 0.28 * pow(abs(fx * 2.0 - 1.0), 2.0);
+	float bottom = smoothstep(curve, curve + 0.12, fy);
+	float side = smoothstep(0.0, gap_width, min(fx, 1.0 - fx));
+	// Tiles thicken toward their exposed lower edge.
+	float hgt = bottom * side * (0.65 + 0.35 * (1.0 - fy));
+	// Chipped / slipped tiles here and there.
+	hgt *= 1.0 - step(0.965, id) * 0.4;
+	return vec3(hgt, id, fy);
+}
+
+vec3 pat_slate(vec2 uv) {
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float x = uv.x / ts.x + mod(row, 2.0) * 0.5;
+	float col = floor(x);
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	float id = h1(col * 2.7 + row * 13.1);
+	float hgt = smoothstep(0.0, 0.08, fy) * smoothstep(0.0, gap_width, min(fx, 1.0 - fx));
+	hgt *= 0.7 + 0.3 * (1.0 - fy);
+	return vec3(hgt, id, fy);
+}
+
+vec3 voronoi(vec2 p, float jitter) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float f1 = 8.0;
+	float f2 = 8.0;
+	vec2 id = vec2(0.0);
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = h2(i + g) * jitter + (1.0 - jitter) * 0.5;
+			vec2 r = g + o - f;
+			float d = dot(r, r);
+			if (d < f1) { f2 = f1; f1 = d; id = i + g; }
+			else if (d < f2) { f2 = d; }
+		}
+	}
+	return vec3(sqrt(f1), sqrt(f2), h2(id).x);
+}
+
+vec3 pat_cobbles(vec2 uv, float flat_top) {
+	vec3 v = voronoi(uv / tile_size.x, 0.85);
+	float edge = v.y - v.x;
+	float hgt = smoothstep(0.0, gap_width * 2.0, edge);
+	// Domed stones (less so for flagstones).
+	hgt *= mix(1.0 - v.x * v.x * 0.6, 1.0, flat_top);
+	return vec3(hgt, v.z, edge);
+}
+
+vec3 pat_thatch(vec2 uv) {
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float fy = fract(uv.y / ts.y);
+	float streak = sn_noise(vec2(uv.x * 22.0, uv.y * 1.5 + row * 3.0));
+	float streak2 = sn_noise(vec2(uv.x * 61.0, uv.y * 3.0));
+	float hgt = (0.45 + 0.55 * smoothstep(0.0, 0.5, fy)) * (0.75 + 0.25 * streak);
+	return vec3(hgt, h1(row), streak * 0.6 + streak2 * 0.4);
+}
+
+vec3 pat_rings(vec2 uv) {
+	float r = length(fract(uv / tile_size.x) - 0.5) * tile_size.x;
+	float rings = sin(r * 90.0) * 0.5 + 0.5;
+	return vec3(0.9 + 0.1 * rings, 0.5, rings);
+}
+
+vec3 eval_pattern(vec2 uv) {
+	if (pattern == 1) return pat_masonry(uv);
+	if (pattern == 2) return pat_planks(uv);
+	if (pattern == 3) return pat_shingles(uv);
+	if (pattern == 4) return pat_cobbles(uv, 0.0);
+	if (pattern == 5) return pat_thatch(uv);
+	if (pattern == 6) return vec3(0.92 + 0.08 * sn_fbm(uv * 1.7), 0.5, sn_fbm(uv * 0.35));
+	if (pattern == 7) return pat_brick(uv);
+	if (pattern == 8) return pat_cobbles(uv, 0.85);
+	if (pattern == 9) return pat_slate(uv);
+	if (pattern == 10) return pat_rings(uv);
+	if (pattern == 11) {
+		// diamond lattice of lead cames
+		vec2 q = vec2(uv.x / tile_size.x + uv.y / tile_size.y, uv.x / tile_size.x - uv.y / tile_size.y);
+		vec2 f = abs(fract(q) - 0.5);
+		float lead = 1.0 - smoothstep(0.42, 0.46, max(f.x, f.y));
+		return vec3(lead, h1(dot(floor(q), vec2(7.0, 13.0))), 0.0);
+	}
+	return vec3(1.0, 0.5, 0.5);
+}
+
+// Nail heads near the ends of boards (planks only), 0..1.
+float nails(vec2 uv) {
+	vec2 ts = tile_size;
+	float row = floor(uv.y / ts.y);
+	float len = ts.x * (0.7 + h1(row) * 0.6);
+	float x = uv.x / len + h1(row + 1.3) * 5.0;
+	float fx = fract(x);
+	float fy = fract(uv.y / ts.y);
+	vec2 q = vec2(min(fx, 1.0 - fx) * len - 0.06, (fy - 0.5) * ts.y);
+	q.y = abs(q.y) - ts.y * 0.22;
+	return 1.0 - smoothstep(0.008, 0.016, length(q));
+}
+
+// Thin crack lines: edges of a coarse voronoi, only inside a noisy region.
+float cracks(vec2 uv) {
+	vec3 v = voronoi(uv * 2.2 + sn_noise(uv * 3.0) * 0.6, 1.0);
+	float line = 1.0 - smoothstep(0.0, 0.035, v.y - v.x);
+	float region = smoothstep(0.62, 0.75, sn_fbm(uv * 0.45 + 7.3));
+	return line * region;
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	v_local_y = VERTEX.y;
+}
+
+void fragment() {
+	vec2 uv = UV;
+	vec3 p = eval_pattern(uv);
+	float hgt = p.x;
+	float id = p.y;
+	float dist = length(VERTEX);
+	float near = 1.0 - smoothstep(10.0, 40.0, dist);
+	vec3 wn = v_world_normal;
+	float up = smoothstep(0.55, 0.9, wn.y);           // top of a ledge / sill
+	float vertical = 1.0 - smoothstep(0.3, 0.6, abs(wn.y));
+	vec3 c = base_color.rgb;
+	if (use_vertex_color) {
+		c *= COLOR.rgb;
+	}
+	// Per-tile tint: brightness and a warm/cool shift.
+	float t = (id - 0.5) * 2.0 * tint_variation;
+	c *= 1.0 + t;
+	c = mix(c, c * vec3(1.05, 0.98, 0.9), clamp(t * 2.0, -1.0, 1.0));
+	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, fract(id * 7.31)) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
+
+	// Fine detail inside each unit; also feeds the bump.
+	float fine = 0.5;
+	if (pattern == 1 || pattern == 4 || pattern == 8 || pattern == 9) {
+		// stone: chisel pits and grain, different on every stone
+		fine = sn_fbm(uv * 7.0 + id * 53.0) * 0.7 + sn_noise(uv * 23.0 + id * 11.0) * 0.3;
+	} else if (pattern == 2 || pattern == 10) {
+		// wood: fine fibres along the board
+		fine = sn_noise(vec2(uv.x * 2.5 + id * 40.0, uv.y * 90.0)) * 0.6 + sn_noise(vec2(uv.x * 9.0, uv.y * 260.0)) * 0.4;
+	} else if (pattern == 3) {
+		fine = sn_noise(vec2(uv.x * 40.0 + id * 9.0, uv.y * 12.0));
+	} else if (pattern == 6) {
+		// trowel strokes in the plaster
+		fine = sn_fbm(vec2(uv.x * 3.0 + uv.y * 1.2, uv.y * 5.5) + 3.0) * 0.6 + sn_noise(uv * 31.0) * 0.4;
+	} else if (pattern == 7) {
+		fine = sn_noise(uv * 38.0 + id * 7.0) * 0.6 + sn_noise(uv * 90.0) * 0.4;
+	} else if (pattern == 5) {
+		fine = p.z;
+	}
+	float fd = detail_strength * near;
+	c *= 1.0 + (fine - 0.5) * 0.32 * fd;
+
+	if (pattern == 2) {
+		c *= 0.88 + 0.24 * p.z;  // grain and knots
+		// sun-bleached tops of boards
+		c = mix(c, c * vec3(1.12, 1.1, 1.06) + 0.03, up * 0.35);
+		// nail heads
+		float nl = nails(uv) * near * nail_amount;
+		c = mix(c, vec3(0.16, 0.15, 0.16), nl * 0.85);
+		hgt -= nl * 0.25;
+	} else if (pattern == 5) {
+		c *= 0.8 + 0.35 * p.z;
+	} else if (pattern == 6) {
+		// Plaster: big soft stains, a bit warmer where the wash wore thin.
+		c = mix(c, c * vec3(0.9, 0.85, 0.78), smoothstep(0.55, 0.85, p.z) * 0.6);
+		// Worn patches show the bricks underneath, mostly low and near corners.
+		if (patch_amount > 0.0) {
+			float pm = sn_fbm(uv * 0.9 + vec2(3.7, 1.9)) + sn_noise(uv * 4.0) * 0.12;
+			// more likely low on the wall, where knocks and damp do their work
+			float low_bias = (1.0 - smoothstep(0.3, 2.2, uv.y)) * 0.1;
+			float th = 0.9 - patch_amount * 0.2 - low_bias;
+			float inside = smoothstep(th, th + 0.01, pm);
+			float rim = smoothstep(th - 0.025, th, pm) - inside;
+			vec2 bt = vec2(0.24, 0.085);
+			float row = floor(uv.y / bt.y);
+			float bx = uv.x / bt.x + mod(row, 2.0) * 0.5;
+			float bfx = fract(bx);
+			float bfy = fract(uv.y / bt.y);
+			float bd = min(min(bfx, 1.0 - bfx) * bt.x, min(bfy, 1.0 - bfy) * bt.y);
+			float bh = smoothstep(0.0, 0.014, bd);
+			vec3 brick = under_color.rgb * (0.85 + 0.3 * h1(floor(bx) * 3.3 + row * 17.7));
+			brick = mix(gap_color.rgb * 1.1, brick, bh);
+			c = mix(c, brick, inside);
+			c *= 1.0 - rim * 0.35;
+			hgt = mix(hgt, 0.55 + 0.25 * bh, inside);
+		}
+	} else if (pattern == 10) {
+		c *= 0.85 + 0.2 * p.z;
+	} else if (pattern == 11) {
+		// Old crown glass: each diamond a slightly different tint and wobble,
+		// a cool sky reflection on top and a soft streak of sunlight.
+		vec3 vdir = normalize(-VERTEX);
+		float fres = pow(1.0 - clamp(dot(vdir, NORMAL), 0.0, 1.0), 2.0);
+		float wob = sn_noise(uv * 9.0 + id * 20.0);
+		vec3 sky = mix(vec3(0.32, 0.4, 0.52), vec3(0.62, 0.68, 0.76), clamp(0.5 + (uv.y - floor(uv.y)) * 0.4 + wob * 0.2, 0.0, 1.0));
+		c = mix(c * (0.85 + 0.3 * id), sky, 0.22 + fres * 0.35);
+		float streak = smoothstep(0.88, 0.97, sin((uv.x + uv.y) * 6.0 + wob * 1.5) * 0.5 + 0.5);
+		c += streak * 0.12;
+	}
+	// Chipped, paler edges just inside each joint.
+	if (pattern == 1 || pattern == 3 || pattern == 4 || pattern == 7 || pattern == 8 || pattern == 9) {
+		float edge = smoothstep(0.35, 0.6, hgt) * (1.0 - smoothstep(0.6, 0.85, hgt));
+		float chip = step(0.55, sn_noise(uv * 18.0 + id * 31.0));
+		c = mix(c, c * 1.18 + 0.03, edge * chip * edge_wear * near);
+	}
+	// Hairline cracks.
+	if (crack_amount > 0.0) {
+		float ck = cracks(uv) * crack_amount * near;
+		c *= 1.0 - ck * 0.45;
+		hgt -= ck * 0.2;
+	}
+	// Joints and gaps.
+	float joint = 1.0 - smoothstep(0.0, 0.35, hgt);
+	vec3 gap = gap_color.rgb;
+	// Moss and grass grow in the joints, more on the ground and low on walls.
+	float low = 1.0 - smoothstep(0.0, 1.6, v_local_y);
+	if (moss_amount > 0.0) {
+		float mn = sn_fbm(v_world_pos.xz * 0.35 + v_world_pos.y * 0.5 + uv * 0.7);
+		float ground_pave = (pattern == 4 || pattern == 8) ? 1.0 : 0.0;
+		float spread = clamp(moss_amount * (0.55 + low * 0.6 * (1.0 - ground_pave) + up * 0.5 * (1.0 - ground_pave)) + (mn - 0.5) * 0.9, 0.0, 1.0);
+		vec3 moss = moss_color.rgb * (0.8 + 0.4 * sn_noise(uv * 14.0));
+		gap = mix(gap, moss, smoothstep(0.25, 0.6, spread));
+		// moss also climbs onto the stones near the joints and over ledges
+		// (ground paving keeps its moss in the joints)
+		float ledge = (pattern == 4 || pattern == 8) ? 0.0 : up;
+		float creep = smoothstep(0.55, 0.95, spread) * (1.0 - smoothstep(0.2, 0.9, hgt) * (1.0 - ledge));
+		c = mix(c, moss, creep * 0.75);
+	}
+	c = mix(gap, c, smoothstep(0.0, 0.35, hgt));
+	// Lichen spots on tiles and old stone.
+	if (lichen_amount > 0.0) {
+		vec3 lv = voronoi(uv * 9.0 + id * 3.0, 1.0);
+		float spot = (1.0 - smoothstep(0.12, 0.3, lv.x)) * step(1.0 - lichen_amount * 0.6, lv.z);
+		spot *= smoothstep(0.4, 0.8, sn_fbm(uv * 0.6 + 11.0));
+		c = mix(c, lichen_color.rgb * (0.85 + 0.3 * lv.z), spot * 0.8);
+	}
+	// Rain streaks down vertical walls (world space, so they line up across pieces).
+	if (streak_amount > 0.0 && pattern != 0) {
+		float sx = v_world_pos.x * 0.7 + v_world_pos.z * 0.7;
+		float st = sn_noise(vec2(sx * 6.0, v_world_pos.y * 0.25)) * sn_noise(vec2(sx * 1.7 + 4.0, v_world_pos.y * 0.6));
+		st = smoothstep(0.25, 0.6, st) * vertical;
+		c *= 1.0 - st * streak_amount * 0.35;
+	}
+	// Grime: darker low on walls, in world space so it follows the ground.
+	c *= 1.0 - grime * low * vertical * (0.6 + 0.4 * sn_noise(v_world_pos.xz * 1.3 + v_world_pos.y));
+	// Painterly breakup, like toon_soft.
+	float n = sn_triplanar(v_world_pos * paint_scale, v_world_normal);
+	v_paint = n;
+	float k = (n - 0.5) * 2.0 * paint_strength;
+	c *= 1.0 + k;
+	ALBEDO = clamp(c, 0.0, 1.0);
+
+	// Bump from the pattern height (surface-gradient method, no tangents needed).
+	hgt += (fine - 0.5) * 0.18 * fd;
+	if (bump_strength > 0.0 && (pattern != 0 || crack_amount > 0.0)) {
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		float dhx = dFdx(hgt);
+		float dhy = dFdy(hgt);
+		vec3 r1 = cross(dpdy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpdx);
+		float det = dot(dpdx, r1);
+		vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+		// Fade the bump out with distance so far walls do not shimmer.
+		float fade = 1.0 - smoothstep(12.0, 45.0, dist);
+		float s = bump_strength * 0.04 * fade;
+		NORMAL = normalize(abs(det) * NORMAL - grad * s);
+	}
+	METALLIC = metallic;
+	ROUGHNESS = roughness;
+	SPECULAR = reflectivity;
+	float glow_mask = pattern == 11 ? smoothstep(0.3, 0.6, p.x) * (0.75 + 0.5 * id) : 1.0;
+	EMISSION = emission_color.rgb * emission_energy * glow_mask;
+}

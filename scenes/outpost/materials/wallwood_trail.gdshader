@@ -1,0 +1,127 @@
+shader_type spatial;
+// The Wall: the Wallwood trails. A soft-edged ribbon of worn earth laid on
+// the forest floor (see WallwoodTrails). UV.x = metres across (0 = centre),
+// UV.y = metres along; COLOR.a = 0 at the ribbon's edges.
+// Packed earth in the middle with two faint ruts, pebbles and roots, fallen
+// leaves (gold and red near the town, dark needles deeper in), stretches of
+// old mossy stepping stones, and grass and moss nibbling at a ragged edge.
+render_mode blend_mix, depth_draw_never, cull_back;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+uniform vec4 earth : source_color = vec4(0.5, 0.39, 0.27, 1.0);
+uniform vec4 earth_dark : source_color = vec4(0.32, 0.25, 0.19, 1.0);
+uniform vec4 stone_color : source_color = vec4(0.6, 0.58, 0.53, 1.0);
+uniform vec4 moss : source_color = vec4(0.34, 0.45, 0.2, 1.0);
+uniform vec4 leaf_a : source_color = vec4(0.86, 0.58, 0.2, 1.0);
+uniform vec4 leaf_b : source_color = vec4(0.72, 0.28, 0.16, 1.0);
+uniform vec4 needle : source_color = vec4(0.36, 0.26, 0.17, 1.0);
+// Forest depth: z of the forest edge and of the Wall (world space).
+uniform float forest_z = -196.0;
+uniform float wall_z = -300.0;
+
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+varying vec3 v_world;
+
+vec3 vor(vec2 p) {
+	// (distance to nearest, edge distance, cell id)
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float d1 = 8.0;
+	float d2 = 8.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = vec2(float(x), float(y));
+			vec2 o = vec2(sn_hash(i + g), sn_hash(i + g + 17.3));
+			vec2 r = g + o * 0.8 + 0.1 - f;
+			float d = dot(r, r);
+			if (d < d1) { d2 = d1; d1 = d; id = sn_hash(i + g + 5.1); }
+			else if (d < d2) { d2 = d; }
+		}
+	}
+	return vec3(sqrt(d1), sqrt(d2) - sqrt(d1), id);
+}
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 uv = UV;
+	float across = uv.x;
+	float along = uv.y;
+	float depth = clamp((forest_z - v_world.z) / (forest_z - wall_z), 0.0, 1.0);
+	vec2 wp = v_world.xz;
+
+	// packed earth, darker and damper deeper in
+	float n1 = sn_fbm(wp * 0.35);
+	float n2 = sn_fbm(wp * 2.2 + 7.0);
+	vec3 c = mix(earth.rgb, earth_dark.rgb, clamp(depth * 0.7 + (n1 - 0.5) * 0.8, 0.0, 1.0));
+	c *= 0.86 + 0.28 * n2;
+	// two worn ruts and a lighter crown between them
+	float rut = exp(-pow((abs(across) - 0.55) / 0.22, 2.0));
+	c *= 1.0 - rut * 0.12;
+	c = mix(c, c * 1.1 + 0.02, exp(-pow(across / 0.3, 2.0)) * 0.4);
+	float bump = -rut * 0.3;
+
+	// pebbles
+	vec3 pv = vor(wp * 5.5);
+	float peb = (1.0 - smoothstep(0.12, 0.2, pv.x)) * step(0.72, pv.z);
+	c = mix(c, stone_color.rgb * (0.75 + 0.4 * pv.z), peb * 0.85);
+	bump += peb * 0.6;
+
+	// old stepping stones in some stretches
+	float stretch = smoothstep(0.35, 0.6, sin(along * 0.045 + n1 * 2.0 + v_world.x * 0.05) * 0.5 + 0.5);
+	float spacing = 1.15;
+	float k = floor(along / spacing);
+	float fz = fract(along / spacing) - 0.5;
+	float jit = sn_hash(vec2(k, 3.0)) - 0.5;
+	vec2 sp = vec2((across - jit * 0.5) / 0.55, fz / 0.36);
+	float sd = length(sp) + (sn_noise(vec2(atan(sp.y, sp.x) * 2.0, k)) - 0.5) * 0.25;
+	float stone = (1.0 - smoothstep(0.88, 1.0, sd)) * stretch * step(0.15, sn_hash(vec2(k, 9.0)));
+	vec3 sc = stone_color.rgb * (0.82 + 0.3 * sn_hash(vec2(k, 1.0))) * (0.9 + 0.2 * n2);
+	// moss creeping over the stones
+	sc = mix(sc, moss.rgb, smoothstep(0.55, 0.9, sn_fbm(wp * 1.7 + k) + (sd - 0.6) * 0.8) * 0.85);
+	c = mix(c, sc, stone);
+	bump += stone * (1.0 - smoothstep(0.7, 1.0, sd)) * 0.8;
+
+	// fallen leaves (bright near the town) and needles (deeper in)
+	vec3 lv = vor(wp * 3.2 + 11.0);
+	float leaf = (1.0 - smoothstep(0.18, 0.26, lv.x * (1.0 + 0.6 * sin(lv.z * 40.0)))) * step(mix(0.74, 0.88, depth), lv.z);
+	leaf *= 1.0 - stone * 0.7;
+	vec3 lc = mix(leaf_a.rgb, leaf_b.rgb, fract(lv.z * 13.0));
+	lc = mix(lc, needle.rgb, smoothstep(0.35, 0.8, depth));
+	c = mix(c, lc * (0.85 + 0.3 * n2), leaf * 0.9);
+
+	// grass and moss at the edges
+	float edge = 1.0 - COLOR.a;
+	float creep = smoothstep(0.25, 0.9, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + abs(across) * 0.05);
+	c = mix(c, moss.rgb * (0.8 + 0.4 * n2), creep * 0.8);
+
+	// painterly breakup like the rest of the game
+	float pn = sn_fbm(wp * 0.5 + 3.0);
+	v_paint = pn;
+	c *= 1.0 + (pn - 0.5) * 0.18;
+	ALBEDO = clamp(c, 0.0, 1.0);
+
+	// ragged dissolve into the forest floor
+	float a = COLOR.a;
+	float ragged = sn_fbm(wp * 1.6 + 4.0);
+	ALPHA = clamp(smoothstep(0.0, 0.55, a + (ragged - 0.5) * 0.7) + stone * 0.3, 0.0, 1.0) * 0.97;
+
+	// small bump from pebbles, ruts and stones
+	vec3 dpdx = dFdx(VERTEX);
+	vec3 dpdy = dFdy(VERTEX);
+	float dhx = dFdx(bump);
+	float dhy = dFdy(bump);
+	vec3 r1 = cross(dpdy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+	float fade = 1.0 - smoothstep(10.0, 35.0, length(VERTEX));
+	NORMAL = normalize(abs(det) * NORMAL - grad * 0.05 * fade);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.15;
+}

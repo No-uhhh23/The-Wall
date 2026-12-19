@@ -1,0 +1,540 @@
+class_name MobSpawner
+extends Node3D
+## Fills the land beyond with monsters around the player, and keeps the boss lairs.
+##
+## The land is cut into CELL-sized squares. When the player comes within
+## ACTIVE_RADIUS of a cell, it may get a pack of the monsters that live in its
+## biome (MobCatalog "biomes"), placed on dry, walkable ground. Cells beyond
+## DESPAWN_RADIUS are emptied again. A cleared cell stays empty for
+## RESPAWN_TIME seconds. Monsters get tougher further north, away from the Wall.
+##
+## Hook (one line in beyond.gd, after the player exists):
+##     MobSpawner.attach(self)
+## Run the beyond scene with  -- --no-mobs  to turn monsters off.
+
+const CELL := 150.0
+const ACTIVE_RADIUS := 290.0
+const DESPAWN_RADIUS := 420.0
+const MAX_MOBS := 46
+const SAFE_RADIUS := 70.0          # no monsters this close to a way-back shaft
+const RESPAWN_TIME := 240.0
+const BOSS_RESPAWN_TIME := 900.0
+const BOSS_RADIUS := 330.0
+const PACK_CHANCE := 0.8
+const GARRISON_RADIUS := 240.0     # castles fill with their garrison inside this
+const GARRISON_RESPAWN := 600.0
+const BOSS_BAR_RANGE := 70.0
+const WORLD_TIME_PATH := "res://scripts/time/world_time.gd"
+
+static var _world_time: GDScript = null
+
+var gen: BeyondWorldGen
+var player: Node3D
+var safe_points: Array = []       # Vector2 xz
+var clear_points: Array = []      # [Vector2 xz, radius]
+
+var _cells := {}                  # Vector2i -> Array[Mob]
+var _cleared := {}                # Vector2i -> time when it may refill
+var squads: Node3D                # wandering warbands (mob_squads.gd), null without trails
+var _bosses := {}                 # id -> Mob
+var _boss_dead_until := {}        # id -> time
+var _lairs := {}                  # id -> Vector3
+var _tick := 0.0
+var _time := 0.0
+var landmarks_node: Node3D
+var _built_lairs := {}             # boss id -> true when its lair is a built place (floors, not terrain)
+var _garrisons: Array = []        # {name, pos: Vector3, spots: Array, mobs: Array, until: float}
+var _pois: Array = []             # smaller places (BeyondStructures): {name, pos, kind, radius, mobs, until}
+var _pois_read := false
+const POI_RADIUS := 200.0
+const POI_RESPAWN := 600.0
+var _bar: CanvasLayer
+var _bar_name: Label
+var _bar_fill: ColorRect
+var _bar_back: ColorRect
+var _bar_boss: Mob
+
+
+## Adds a spawner to the beyond scene. Returns it (or null with --no-mobs).
+static func attach(beyond: Node3D) -> MobSpawner:
+	if "--no-mobs" in OS.get_cmdline_user_args():
+		return null
+	var s := MobSpawner.new()
+	s.name = "Mobs"
+	s.gen = beyond.gen
+	s.player = beyond.player
+	var spawns := beyond.get_node_or_null("Spawns")
+	if spawns:
+		for m: Node3D in spawns.get_children():
+			s.safe_points.append(Vector2(m.global_position.x, m.global_position.z))
+	var landmarks := beyond.get_node_or_null("Landmarks")
+	if landmarks:
+		s.landmarks_node = landmarks
+		for l: Node3D in landmarks.get_children():
+			if String(l.name).begins_with("FloatingIsland"):
+				continue  # up in the air: the ground under it is fair game
+			s.clear_points.append([Vector2(l.global_position.x, l.global_position.z), 60.0])
+			if l.has_meta("garrison_spots"):
+				s._garrisons.append({"name": l.get_meta("landmark_name", l.name), "pos": l.global_position,
+					"spots": l.get_meta("garrison_spots"), "mobs": [], "until": -1.0})
+	beyond.add_child(s)
+	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
+	return s
+
+
+func _ready() -> void:
+	for id in MobCatalog.bosses():
+		var d: Dictionary = MobCatalog.MOBS[id]
+		var lair: Dictionary = d.get("lair", {})
+		if lair.has("landmark"):
+			var l: Node3D = null
+			if landmarks_node and landmarks_node.has_method("find_landmark"):
+				l = landmarks_node.find_landmark(String(lair.landmark))
+			if l:
+				_lairs[id] = l.get_meta("boss_spot", l.global_position)
+				_built_lairs[id] = true
+			continue
+		var near: StringName = lair.get("near", &"")
+		if not BeyondTravel.SPAWNS.has(near):
+			continue
+		var xz: Vector2 = BeyondTravel.SPAWNS[near].xz + lair.get("offset", Vector2.ZERO)
+		xz = gen.find_flat(xz, 80.0, 2.0)
+		_lairs[id] = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
+
+
+func _physics_process(delta: float) -> void:
+	_time += delta
+	_tick -= delta
+	if _tick > 0.0 or player == null or not is_instance_valid(player):
+		return
+	_tick = 0.5
+	var p := player.global_position
+	var pc := _cell_of(p)
+	var reach := int(ceil(ACTIVE_RADIUS / CELL))
+	# Fill nearby cells.
+	for dx in range(-reach, reach + 1):
+		for dz in range(-reach, reach + 1):
+			var c := pc + Vector2i(dx, dz)
+			if _cells.has(c):
+				continue
+			if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > ACTIVE_RADIUS:
+				continue
+			if _time < float(_cleared.get(c, -1.0)):
+				continue
+			if count() >= MAX_MOBS:
+				break
+			_populate(c)
+	# Empty far cells.
+	for c: Vector2i in _cells.keys():
+		if _cell_centre(c).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS:
+			for m in _cells[c]:
+				if is_instance_valid(m) and not m.is_dead():
+					m.queue_free()
+			_cells.erase(c)
+	_update_bosses(p)
+	_update_garrisons(p)
+	_update_pois(p)
+
+
+func _process(_delta: float) -> void:
+	_update_boss_bar()
+
+
+## Live monsters.
+func count() -> int:
+	var n := 0
+	for c in _cells:
+		for m in _cells[c]:
+			if is_instance_valid(m) and not m.is_dead():
+				n += 1
+	return n
+
+
+## All monsters this spawner has out (including corpses).
+func all_mobs() -> Array:
+	var out: Array = []
+	for c in _cells:
+		for m in _cells[c]:
+			if is_instance_valid(m):
+				out.append(m)
+	for id in _bosses:
+		if is_instance_valid(_bosses[id]):
+			out.append(_bosses[id])
+	for g in _garrisons:
+		for m in g.mobs:
+			if is_instance_valid(m):
+				out.append(m)
+	if squads:
+		out.append_array(squads.all_mobs())
+	return out
+
+
+func _cell_of(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+
+
+func _cell_centre(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL
+
+
+func _populate(c: Vector2i) -> void:
+	var list: Array = []
+	_cells[c] = list
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([c.x, c.y, int(_time / RESPAWN_TIME)])
+	if rng.randf() > PACK_CHANCE:
+		return
+	# A few tries to find walkable ground in the cell (mountain cells are mostly cliff).
+	var centre := Vector2.INF
+	for attempt in 6:
+		var c2 := _cell_centre(c) + Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.42, 0.42)) * CELL
+		if absf(c2.x) > BeyondWorldGen.HALF - 120.0 or absf(c2.y) > BeyondWorldGen.HALF - 120.0:
+			continue
+		if _spot_ok(c2):
+			centre = c2
+			break
+	if centre == Vector2.INF:
+		return
+	var biome := gen.biome_at(centre.x, centre.y)
+	var choices := MobCatalog.for_biome(biome)
+	if choices.is_empty():
+		return
+	var total := 0.0
+	for id in choices:
+		total += float(MobCatalog.MOBS[id].get("weight", 1.0))
+	var pick := rng.randf() * total
+	var id: StringName = choices[0]
+	for cid in choices:
+		pick -= float(MobCatalog.MOBS[cid].get("weight", 1.0))
+		if pick <= 0.0:
+			id = cid
+			break
+	var d: Dictionary = MobCatalog.MOBS[id]
+	var pack: Array = d.get("pack", [1, 1])
+	var n := rng.randi_range(int(pack[0]), int(pack[1]))
+	var level := level_at(centre, rng.randi_range(-1, 1))
+	# Night (day/night thread's WorldTime): bigger packs, a level tougher.
+	var night := night_amount()
+	if night > 0.5:
+		if int(pack[1]) > 1 or rng.randf() < 0.5:
+			n += 1
+		level += 1
+	var home := Vector3(centre.x, gen.height_at(centre.x, centre.y), centre.y)
+	for i in n:
+		var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 4.0 + n * 2.0)
+		var xz := centre + off
+		if not _spot_ok(xz):
+			xz = centre
+		var m := Mob.create(id, level)
+		m.ground_height = gen.height_at
+		var y := gen.height_at(xz.x, xz.y) + 0.3
+		if d.get("flying", false):
+			y += float(d.get("hover", 3.0))
+		m.position = Vector3(xz.x, y, xz.y)
+		m.rotation.y = rng.randf() * TAU
+		m.home = home
+		m.elite = roll_elite(rng, level, night)
+		add_child(m)
+		list.append(m)
+		m.died.connect(_on_died.bind(c))
+
+
+## One monster in ~14 is an elite (more by night and further north): a
+## named affix, an aura, twice the loot. Returns "" for an ordinary one.
+static func roll_elite(rng: RandomNumberGenerator, level: int, night: float) -> String:
+	var chance := 0.07 + clampf(level / 40.0, 0.0, 1.0) * 0.06 + (0.05 if night > 0.5 else 0.0)
+	if rng.randf() >= chance:
+		return ""
+	var keys := Mob.ELITES.keys()
+	return String(keys[rng.randi() % keys.size()])
+
+
+func _spot_ok(xz: Vector2) -> bool:
+	if gen.height_at(xz.x, xz.y) < BeyondWorldGen.SEA_LEVEL + 0.6:
+		return false
+	if gen.normal_at(xz.x, xz.y).y < 0.72:
+		return false
+	for s in safe_points:
+		if (s as Vector2).distance_to(xz) < SAFE_RADIUS:
+			return false
+	for cp in clear_points:
+		if (cp[0] as Vector2).distance_to(xz) < float(cp[1]):
+			return false
+	return true
+
+
+## 0 by day, 1 at full night. Reads WorldTime (scripts/time/) if it exists, so
+## the spawner still works in tests or builds without the day/night cycle.
+static func night_amount() -> float:
+	if _world_time == null:
+		if not ResourceLoader.exists(WORLD_TIME_PATH):
+			return 0.0
+		_world_time = load(WORLD_TIME_PATH)
+	return float(_world_time.night_amount())
+
+
+## Monsters match your level inside each region's band: 1..12 next to the
+## Wall (south, +Z), rising to 13..40 at the far north (EconomyBalance).
+func level_at(xz: Vector2, jitter := 0) -> int:
+	return EconomyBalance.mob_level(EconomyBalance.zone_t(xz), -1, jitter)
+
+
+func _on_died(_mob: Mob, c: Vector2i) -> void:
+	if not _cells.has(c):
+		return
+	for m in _cells[c]:
+		if is_instance_valid(m) and not m.is_dead():
+			return
+	_cleared[c] = _time + RESPAWN_TIME
+
+
+func _update_bosses(p: Vector3) -> void:
+	for id in _lairs:
+		var lair: Vector3 = _lairs[id]
+		var near := Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) < BOSS_RADIUS
+		var b: Mob = _bosses.get(id)
+		if b != null and not is_instance_valid(b):
+			_bosses.erase(id)
+			b = null
+		if near and b == null and _time >= float(_boss_dead_until.get(id, -1.0)):
+			b = Mob.create(id, EconomyBalance.boss_level(EconomyBalance.zone_t(Vector2(lair.x, lair.z))))
+			if not _built_lairs.has(id):
+				b.ground_height = gen.height_at
+			b.position = lair + Vector3(0, 0.5, 0)
+			b.home = lair
+			add_child(b)
+			_bosses[id] = b
+			b.died.connect(func(_m: Mob) -> void: _boss_dead_until[id] = _time + BOSS_RESPAWN_TIME)
+		elif not near and b != null and Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS and not b.is_dead():
+			b.queue_free()
+			_bosses.erase(id)
+
+
+## Where each boss lives (for maps and quests).
+func lair_positions() -> Dictionary:
+	return _lairs.duplicate()
+
+
+# --- Castle garrisons --------------------------------------------------------
+
+## Castles (landmarks with garrison_spots) fill with revenants when the player
+## comes near: archers up on the walls and gate towers, swordsmen in the
+## courtyard and the hall. A cleared castle stays empty for GARRISON_RESPAWN s.
+func _update_garrisons(p: Vector3) -> void:
+	for g: Dictionary in _garrisons:
+		var c: Vector3 = g.pos
+		var d := Vector2(c.x, c.z).distance_to(Vector2(p.x, p.z))
+		var alive := 0
+		for m in g.mobs:
+			if is_instance_valid(m) and not m.is_dead():
+				alive += 1
+		if d < GARRISON_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until):
+			_fill_garrison(g)
+		elif d > DESPAWN_RADIUS and not (g.mobs as Array).is_empty():
+			for m in g.mobs:
+				if is_instance_valid(m):
+					m.queue_free()
+			g.mobs = []
+		elif not (g.mobs as Array).is_empty() and alive == 0:
+			g.until = _time + GARRISON_RESPAWN
+			var all_gone := true
+			for m in g.mobs:
+				if is_instance_valid(m):
+					all_gone = false
+			if all_gone:
+				g.mobs = []
+
+
+func _fill_garrison(g: Dictionary) -> void:
+	var c: Vector3 = g.pos
+	var level := level_at(Vector2(c.x, c.z)) + 1
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(g.name), int(_time / GARRISON_RESPAWN)])
+	var list: Array = []
+	for spot: Vector3 in g.spots:
+		var high := spot.y > c.y + 3.0
+		var id: StringName = &"revenant_archer" if high else &"revenant"
+		if not high and rng.randf() < 0.3:
+			id = &"revenant_archer"
+		elif not high and rng.randf() < 0.35:
+			id = &"revenant_shieldbearer"
+		var m := Mob.create(id, level)
+		m.position = spot + Vector3(0, 0.4, 0)
+		m.rotation.y = rng.randf() * TAU
+		m.home = spot
+		m.stay_put = true
+		add_child(m)
+		list.append(m)
+	g.mobs = list
+
+
+# --- Smaller places (camps, watchtowers, forts, dig sites...) ---------------
+
+## Every BeyondStructures place (group "beyond_pois") gets keepers fitting its
+## kind and region when the player comes within POI_RADIUS: fort ruins and
+## watchtowers hold revenants (shieldbearers, archers), camps and dig sites
+## the region's raiders, shrines and cairns a guardian beast. The strongest
+## of each band is often an elite. Cleared places refill after POI_RESPAWN s.
+func _update_pois(p: Vector3) -> void:
+	if not _pois_read:
+		_pois_read = true
+		for n in get_tree().get_nodes_in_group("beyond_pois"):
+			if n is Node3D:
+				_pois.append({"name": String(n.get_meta("poi_name", n.name)), "pos": (n as Node3D).global_position,
+					"kind": String(n.get_meta("poi_kind", "camp")), "radius": float(n.get_meta("poi_radius", 18.0)),
+					"mobs": [], "until": -1.0})
+	for g: Dictionary in _pois:
+		var c: Vector3 = g.pos
+		var d := Vector2(c.x, c.z).distance_to(Vector2(p.x, p.z))
+		var alive := 0
+		var any := false
+		for m in g.mobs:
+			if is_instance_valid(m):
+				any = true
+				if not m.is_dead():
+					alive += 1
+		if d < POI_RADIUS and (g.mobs as Array).is_empty() and _time >= float(g.until) and count() < MAX_MOBS + 12:
+			_fill_poi(g)
+		elif d > DESPAWN_RADIUS and not (g.mobs as Array).is_empty():
+			for m in g.mobs:
+				if is_instance_valid(m):
+					m.queue_free()
+			g.mobs = []
+		elif not (g.mobs as Array).is_empty() and alive == 0:
+			g.until = _time + POI_RESPAWN
+			if not any:
+				g.mobs = []
+
+
+## Which monsters keep a place of this kind in this biome: [id, ...].
+func poi_keepers(kind: String, biome: int, rng: RandomNumberGenerator) -> Array:
+	match kind:
+		"fort_ruin", "watchtower":
+			var out: Array = [&"revenant_shieldbearer", &"revenant_archer", &"revenant"]
+			if kind == "fort_ruin":
+				out.append(&"revenant_archer" if rng.randf() < 0.5 else &"revenant")
+			return out
+	var choices := MobCatalog.for_biome(biome)
+	if choices.is_empty():
+		return []
+	var tough: Array = choices.duplicate()
+	tough.sort_custom(func(a, b) -> bool: return float(MobCatalog.MOBS[a].get("health", 50)) > float(MobCatalog.MOBS[b].get("health", 50)))
+	match kind:
+		"shrine", "cairn":
+			return [tough[0]]                       # one big guardian
+		_:
+			var id: StringName = choices[rng.randi() % choices.size()]
+			var pack: Array = MobCatalog.MOBS[id].get("pack", [1, 2])
+			var out: Array = []
+			for i in clampi(rng.randi_range(int(pack[0]), int(pack[1])) + 1, 2, 4):
+				out.append(id)
+			return out
+
+
+func _fill_poi(g: Dictionary) -> void:
+	var c: Vector3 = g.pos
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([String(g.name), int(_time / POI_RESPAWN)])
+	var biome := gen.biome_at(c.x, c.z)
+	var ids := poi_keepers(String(g.kind), biome, rng)
+	var level := level_at(Vector2(c.x, c.z)) + 1
+	var night := night_amount()
+	var list: Array = []
+	for i in ids.size():
+		var id: StringName = ids[i]
+		var ang := TAU * float(i) / maxf(ids.size(), 1) + rng.randf() * 0.5
+		var xz := Vector2(c.x, c.z) + Vector2.from_angle(ang) * float(g.radius) * rng.randf_range(0.25, 0.6)
+		var m := Mob.create(id, level)
+		m.ground_height = gen.height_at
+		var y := gen.height_at(xz.x, xz.y) + 0.4
+		if MobCatalog.MOBS[id].get("flying", false):
+			y += float(MobCatalog.MOBS[id].get("hover", 3.0))
+		m.position = Vector3(xz.x, y, xz.y)
+		m.rotation.y = rng.randf() * TAU
+		m.home = Vector3(xz.x, y, xz.y)
+		if i == 0 and rng.randf() < 0.35:
+			var keys := Mob.ELITES.keys()
+			m.elite = String(keys[rng.randi() % keys.size()])
+		elif i > 0:
+			m.elite = roll_elite(rng, level, night)
+		if String(g.kind) in ["fort_ruin", "watchtower"]:
+			m.stay_put = true
+		add_child(m)
+		list.append(m)
+	g.mobs = list
+
+
+## The smaller places and who keeps them (maps and tests).
+func poi_sites() -> Array:
+	return _pois
+
+
+## Where each castle's garrison stands (for maps and tests).
+func garrison_sites() -> Array:
+	return _garrisons
+
+
+# --- Boss health bar ---------------------------------------------------------
+
+## A big bar at the top of the screen while a boss is fighting the player.
+func _update_boss_bar() -> void:
+	var boss: Mob = null
+	if player and is_instance_valid(player):
+		var best := BOSS_BAR_RANGE
+		for id in _bosses:
+			var b: Mob = _bosses[id]
+			if b == null or not is_instance_valid(b) or b.is_dead() or b.fight != null:   # fights draw their own bar
+				continue
+			if b.state in [Mob.State.ALERT, Mob.State.CHASE, Mob.State.ATTACK, Mob.State.STAGGER]:
+				var d := b.global_position.distance_to(player.global_position)
+				if d < best:
+					best = d
+					boss = b
+	if boss == null:
+		if _bar:
+			_bar.visible = false
+		_bar_boss = null
+		return
+	if _bar == null:
+		_build_bar()
+	_bar.visible = true
+	if boss != _bar_boss:
+		_bar_boss = boss
+		_bar_name.text = boss.display_name
+	var f := clampf(boss.health / maxf(boss.max_health, 1.0), 0.0, 1.0)
+	_bar_fill.size.x = _bar_back.size.x * f
+
+
+func _build_bar() -> void:
+	_bar = CanvasLayer.new()
+	_bar.name = "BossBar"
+	_bar.layer = 5
+	add_child(_bar)
+	var box := Control.new()
+	box.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	box.position = Vector2(-360, 28)
+	box.size = Vector2(720, 60)
+	_bar.add_child(box)
+	_bar_name = Label.new()
+	_bar_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bar_name.size = Vector2(720, 30)
+	_bar_name.add_theme_font_size_override("font_size", 24)
+	_bar_name.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62))
+	_bar_name.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.12))
+	_bar_name.add_theme_constant_override("outline_size", 6)
+	box.add_child(_bar_name)
+	var frame := ColorRect.new()
+	frame.color = Color(0.85, 0.66, 0.3)   # gold trim
+	frame.position = Vector2(-3, 33)
+	frame.size = Vector2(726, 18)
+	box.add_child(frame)
+	_bar_back = ColorRect.new()
+	_bar_back.color = Color(0.1, 0.07, 0.12)
+	_bar_back.position = Vector2(0, 36)
+	_bar_back.size = Vector2(720, 12)
+	box.add_child(_bar_back)
+	_bar_fill = ColorRect.new()
+	_bar_fill.color = Color(0.62, 0.08, 0.12)  # crimson
+	_bar_fill.position = Vector2(0, 36)
+	_bar_fill.size = Vector2(720, 12)
+	box.add_child(_bar_fill)

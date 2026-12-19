@@ -1,0 +1,254 @@
+class_name PlayerAssist
+extends Node
+## Rides on the local player (Essentials adds it as a child of the body that
+## has a PlayerController). Small things the genre expects:
+##   * quick heal (R / D-pad up): uses the best healing item in the pack,
+##   * toggle sprint and toggle block (accessibility options),
+##   * right-stick camera for controllers,
+##   * mark a spot on the compass (T / D-pad down),
+##   * controller rumble on hits taken,
+##   * the tips that depend on what happens to you (first fight, low health,
+##     a pack nearby, death).
+
+const HEAL_COOLDOWN := 1.2
+const STICK_SPEED := 2.6      # radians per second at full tilt
+
+var body: Node3D
+var controller: Node
+var hud: EssentialsHud
+
+var _heal_ready_at := 0
+var _sprint_on := false
+var _block_on := false
+var _idle_t := 0.0
+var _check_t := 0.0
+var _fight_seen := false
+
+
+func _ready() -> void:
+	body = get_parent() as Node3D
+	controller = body.get_node_or_null("PlayerController")
+	process_physics_priority = -20     # before PlayerController reads "sprint"
+	Combat.events.hit_landed.connect(_on_hit)
+	Combat.events.loot_dropped.connect(_on_loot_dropped)
+	var h := Combat.health_of(body)
+	if h:
+		h.died.connect(_on_died)
+
+
+func _exit_tree() -> void:
+	for s in [Combat.events.hit_landed, Combat.events.loot_dropped]:
+		for c in s.get_connections():
+			if c.callable.get_object() == self:
+				s.disconnect(c.callable)
+	if _sprint_on:
+		Input.action_release("sprint")
+	if _block_on:
+		Input.action_release("block")
+
+
+func _playing() -> bool:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or Combat.is_dead(body):
+		return false
+	if controller and controller.process_mode == Node.PROCESS_MODE_DISABLED:
+		return false
+	for n in get_tree().get_nodes_in_group("modal_ui"):
+		if n.get("is_open"):
+			return false
+	return true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not _playing():
+		return
+	if event.is_action_pressed("quick_heal"):
+		quick_heal()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("mark_spot"):
+		mark_spot()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("sprint") and EssentialsSettings.get_value("toggle_sprint"):
+		_sprint_on = not _sprint_on
+		if not _sprint_on:
+			Input.action_release("sprint")
+	elif event.is_action_pressed("block") and EssentialsSettings.get_value("toggle_block"):
+		_block_on = not _block_on
+		if not _block_on:
+			Input.action_release("block")
+
+
+func _physics_process(delta: float) -> void:
+	var playing := _playing()
+	# Toggle sprint: keep the action held; stop when you stop moving.
+	if _sprint_on:
+		var moving := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.2
+		_idle_t = 0.0 if moving else _idle_t + delta
+		if not playing or _idle_t > 0.6 or not EssentialsSettings.get_value("toggle_sprint"):
+			_sprint_on = false
+			Input.action_release("sprint")
+		else:
+			Input.action_press("sprint")
+	if _block_on:
+		if not playing or not EssentialsSettings.get_value("toggle_block"):
+			_block_on = false
+			Input.action_release("block")
+		else:
+			Input.action_press("block")
+
+
+func _process(delta: float) -> void:
+	if not _playing():
+		return
+	_stick_look(delta)
+	_check_t -= delta
+	if _check_t <= 0.0:
+		_check_t = 0.5
+		_situation_tips()
+
+
+func _stick_look(delta: float) -> void:
+	if controller == null or not "_yaw" in controller or not InputMap.has_action("look_left"):
+		return
+	var v := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if v == Vector2.ZERO:
+		return
+	# Gentle curve: precise near the centre, fast at full tilt.
+	v = v * v.length()
+	var speed: float = STICK_SPEED * float(EssentialsSettings.get_value("stick_look_speed"))
+	var inv := -1.0 if EssentialsSettings.get_value("stick_invert_y") else 1.0
+	controller._yaw -= v.x * speed * delta
+	var lo := deg_to_rad(controller.min_pitch_deg) if "min_pitch_deg" in controller else -1.2
+	var hi := deg_to_rad(controller.max_pitch_deg) if "max_pitch_deg" in controller else 0.6
+	controller._pitch = clampf(controller._pitch - v.y * speed * 0.7 * delta * inv, lo, hi)
+
+
+# --- Quick heal ---------------------------------------------------------------
+
+## Picks the smallest healing item that covers the missing health, or the
+## biggest one if none does. Returns the amount healed (-1 if nothing used).
+func quick_heal() -> float:
+	var h := Combat.health_of(body)
+	if h == null:
+		return -1.0
+	var now := Time.get_ticks_msec()
+	if now < _heal_ready_at:
+		return -1.0
+	var missing := h.max_health - h.health
+	if missing < 1.0:
+		Combat.events.notice.emit("You are not hurt.")
+		return -1.0
+	var best := -1
+	var best_heal := 0.0
+	var cover := -1
+	var cover_heal := INF
+	for i in PlayerData.bag.size():
+		var it := PlayerData.item(PlayerData.bag[i].id)
+		if it.kind != "consumable":
+			continue
+		var amt := float(it.stats.get("heal", 0))
+		if amt <= 0.0:
+			continue
+		if amt > best_heal:
+			best_heal = amt
+			best = i
+		if amt >= missing and amt < cover_heal:
+			cover_heal = amt
+			cover = i
+	var pick := cover if cover >= 0 else best
+	if pick < 0:
+		Combat.events.notice.emit("Nothing in your pack heals.")
+		if hud:
+			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
+		return -1.0
+	var name: String = PlayerData.item(PlayerData.bag[pick].id).name
+	var healed := PlayerData.use_item(pick, body)
+	_heal_ready_at = now + int(HEAL_COOLDOWN * 1000)
+	var left := 0
+	for e in PlayerData.bag:
+		if PlayerData.item(e.id).kind == "consumable" and float(PlayerData.item(e.id).stats.get("heal", 0)) > 0.0:
+			left += int(e.count)
+	Combat.events.notice.emit("%s  +%d health  (%d left)" % [name, int(round(healed)), left])
+	return healed
+
+
+# --- Marking a spot -----------------------------------------------------------
+
+func mark_spot() -> void:
+	if hud == null:
+		return
+	var cam := get_viewport().get_camera_3d()
+	var target := body.global_position
+	if cam:
+		var from := cam.global_position
+		var to := from - cam.global_basis.z * 800.0
+		var q := PhysicsRayQueryParameters3D.create(from, to)
+		if body is CollisionObject3D:
+			q.exclude = [(body as CollisionObject3D).get_rid()]
+		var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			target = hit.position
+	if hud.pin is Vector3 and (hud.pin as Vector3).distance_to(target) < 10.0:
+		hud.pin = null
+		Combat.events.notice.emit("Mark cleared.")
+		return
+	hud.pin = target
+	Combat.events.notice.emit("Marked a spot %d m away." % int(body.global_position.distance_to(target)))
+
+
+# --- Things that happen to you ------------------------------------------------
+
+func _on_hit(attacker: Node, target: Node, amount: float, _info: Dictionary) -> void:
+	if target != body and attacker != body:
+		return
+	if not _fight_seen and hud:
+		_fight_seen = true
+		hud.tip("fight", Tips.title("fight"), Tips.text("fight"))
+	if target == body and amount > 0.0 and EssentialsSettings.get_value("vibration"):
+		for pad in Input.get_connected_joypads():
+			var k := clampf(amount / 40.0, 0.15, 1.0)
+			Input.start_joy_vibration(pad, 0.35 * k, 0.8 * k, 0.12 + 0.18 * k)
+
+
+func _on_loot_dropped(bag: Node) -> void:
+	if hud == null or bag == null or bag.get("dropped_by_local_player") != true:
+		return
+	var items: Array = bag.get("items") if bag.get("items") is Array else []
+	var n := 0
+	for e in items:
+		n += int(e.get("count", 1)) if e is Dictionary else 1
+	var gold := int(bag.get("gold"))
+	if n == 0 and gold == 0:
+		hud.recap("You carried nothing of value. Nothing was lost.")
+	else:
+		hud.recap("Left where you fell: %d item%s and %d gold.\nIt shows on your compass until someone takes it." % [n, "" if n == 1 else "s", gold])
+
+
+func _on_died(_killer: Node) -> void:
+	if hud:
+		get_tree().create_timer(9.0).timeout.connect(func():
+			if is_instance_valid(hud):
+				hud.tip("died", Tips.title("died"), Tips.text("died")))
+
+
+func _situation_tips() -> void:
+	if hud == null or hud.tip_visible():
+		return
+	var h := Combat.health_of(body)
+	if h and h.ratio() < 0.35 and not Combat.is_dead(body):
+		var has_heal := false
+		for e in PlayerData.bag:
+			var it := PlayerData.item(e.id)
+			if it.kind == "consumable" and float(it.stats.get("heal", 0)) > 0.0:
+				has_heal = true
+				break
+		if has_heal:
+			hud.tip("heal", Tips.title("heal"), Tips.text("heal"))
+		else:
+			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
+		return
+	for b in get_tree().get_nodes_in_group("loot_bags"):
+		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:
+			hud.tip("pack", Tips.title("pack"), Tips.text("pack"))
+			return
+	if PlayerData.carried_weight() > PlayerData.carry_limit * 0.85:
+		hud.tip("heavy", Tips.title("heavy"), Tips.text("heavy"))

@@ -1,0 +1,535 @@
+extends MenuTab
+## Skills: one constellation at a time. Your class tree (three branches that
+## meet in an ultimate) and the three disciplines anyone can learn are picked
+## on the left, under your level, points and the ability bar. Hover a star to
+## read it, click to spend a point; actives can be put on keys 1-4.
+
+const WeaponMastery := preload("res://scripts/skills/weapon_mastery.gd")
+const MasteryPage := preload("res://scripts/ui/menus/tabs/mastery_page.gd")
+
+var _canvas: SkillCanvas
+var _mastery: MasteryPage
+var _on_mastery := false
+var _family := ""
+var _points: Label
+var _level: Label
+var _xpbar: ProgressBar
+var _carried: Label
+var _tree_list: VBoxContainer
+var _slots: HBoxContainer
+var _detail: VBoxContainer
+var _respec: Button
+var _focus: StringName = &""
+var _tree_index := 0
+
+
+func _ready() -> void:
+	var row := UiTheme.hbox(18)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(row)
+
+	# Left: level, trees, ability bar, unlearn.
+	var left := UiTheme.vbox(10)
+	left.custom_minimum_size.x = 236
+	row.add_child(left)
+	var lv_card := UiTheme.panel("Card")
+	left.add_child(lv_card)
+	var lv := UiTheme.vbox(4)
+	lv_card.add_child(lv)
+	var pt_row := UiTheme.hbox(12)
+	_points = UiTheme.label("0", "TitleLabel")
+	_points.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+	pt_row.add_child(_points)
+	var ptxt := UiTheme.vbox(0)
+	ptxt.alignment = BoxContainer.ALIGNMENT_CENTER
+	ptxt.add_child(UiTheme.label("SKILL POINTS", "Subheading"))
+	_level = UiTheme.label("", "Caption")
+	ptxt.add_child(_level)
+	pt_row.add_child(ptxt)
+	lv.add_child(pt_row)
+	_xpbar = ProgressBar.new()
+	_xpbar.show_percentage = false
+	_xpbar.custom_minimum_size = Vector2(0, 6)
+	_xpbar.max_value = 1.0
+	_xpbar.step = 0.0
+	_xpbar.add_theme_stylebox_override("background", UiTheme.box(UiTheme.C.inset, UiTheme.C.gold_line, 1, 2))
+	_xpbar.add_theme_stylebox_override("fill", UiTheme.box(UiTheme.C.gold, Color(0, 0, 0, 0), 0, 2))
+	lv.add_child(_xpbar)
+	_carried = UiTheme.label("", "Muted", true)
+	lv.add_child(_carried)
+
+	left.add_child(UiTheme.label("TREES", "Subheading"))
+	_tree_list = UiTheme.vbox(4)
+	left.add_child(_tree_list)
+
+	left.add_child(UiTheme.label("ABILITY BAR  ·  KEYS 1-4", "Subheading"))
+	_slots = UiTheme.hbox(6)
+	left.add_child(_slots)
+	left.add_child(UiTheme.spacer(0))
+	var grow := Control.new()
+	grow.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(grow)
+	_respec = UiTheme.button("UNLEARN ALL", "GhostButton")
+	_respec.pressed.connect(_on_respec)
+	left.add_child(_respec)
+
+	_canvas = SkillCanvas.new()
+	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_canvas.hovered.connect(func(id): _focus = id; _show_detail())
+	_canvas.clicked.connect(_try_learn)
+	row.add_child(_canvas)
+	_mastery = MasteryPage.new()
+	_mastery.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_mastery.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_mastery.visible = false
+	_mastery.hovered.connect(func(f: String): _family = f; _show_detail())
+	row.add_child(_mastery)
+
+	var side := UiTheme.vbox(10)
+	side.custom_minimum_size.x = 280
+	row.add_child(side)
+	var card := UiTheme.panel("Card")
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(card)
+	_detail = UiTheme.vbox(8)
+	card.add_child(_detail)
+
+
+func hints() -> Array:
+	return [["Hover", "Read"], ["Click", "Learn"], ["1-4", "Use abilities in the field"]]
+
+
+func refresh() -> void:
+	if _canvas == null:
+		return
+	_points.text = str(PlayerData.skill_points)
+	if PlayerData.level >= PlayerData.MAX_LEVEL:
+		_level.text = "Level %d  ·  the summit" % PlayerData.level
+		_xpbar.value = 1.0
+	else:
+		_level.text = "Level %d  ·  %d / %d" % [PlayerData.level, PlayerData.xp, PlayerData.xp_to_next()]
+		_xpbar.value = float(PlayerData.xp) / maxf(PlayerData.xp_to_next(), 1)
+	_carried.text = ("Carrying %d XP from beyond the Wall. Get home alive to keep it all." % PlayerData.carried_xp) if PlayerData.carried_xp > 0 else ""
+	_carried.visible = PlayerData.carried_xp > 0
+	var trees := SkillTreeData.trees()
+	_tree_index = clampi(_tree_index, 0, trees.size() - 1)
+	_build_tree_list(trees)
+	_build_slots()
+	var cost := PlayerData.respec_cost()
+	_respec.text = "UNLEARN ALL  ·  FREE" if cost == 0 else "UNLEARN ALL  ·  %d GOLD" % cost
+	_respec.disabled = PlayerData.points_spent() == 0 or not _respec_allowed() or PlayerData.gold < cost
+	_respec.tooltip_text = "Only in the outpost." if not _respec_allowed() else ""
+	_canvas.set_tree(trees[_tree_index])
+	_canvas.visible = not _on_mastery
+	_mastery.visible = _on_mastery
+	var p := SkillRuntime.player()
+	var c := Combat.combatant_of(p) if p else null
+	_mastery.held = WeaponMastery.family_of(String(c.weapon.kind)) if c and c.weapon else ""
+	_mastery.queue_redraw()
+	_show_detail()
+
+
+func _respec_allowed() -> bool:
+	return not SkillRuntime.beyond
+
+
+func _build_tree_list(trees: Array) -> void:
+	for c in _tree_list.get_children():
+		c.queue_free()
+	for i in trees.size():
+		var t: Dictionary = trees[i]
+		var b := UiTheme.button("", "GhostButton")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var spent := SkillTreeData.points_in(t)
+		b.text = ("%s%s   %d" % ["CLASS  ·  " if t.get("is_class", false) else "", String(t.name).to_upper(), spent])
+		b.add_theme_color_override("font_color", (t.accent as Color).lerp(UiTheme.C.ivory, 0.35) if i == _tree_index and not _on_mastery else UiTheme.C.dim)
+		var idx := i
+		b.pressed.connect(func():
+			_tree_index = idx
+			_on_mastery = false
+			_focus = &""
+			refresh())
+		_tree_list.add_child(b)
+	var sum := 0
+	for f: String in WeaponMastery.FAMILIES:
+		sum += WeaponMastery.rank(f)
+	var mb := UiTheme.button("WEAPON MASTERY   %d" % sum, "GhostButton")
+	mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	mb.add_theme_color_override("font_color", UiTheme.C.ivory if _on_mastery else UiTheme.C.dim)
+	mb.pressed.connect(func():
+		_on_mastery = true
+		_family = ""
+		_focus = &""
+		refresh())
+	_tree_list.add_child(mb)
+
+
+func _build_slots() -> void:
+	for c in _slots.get_children():
+		c.queue_free()
+	for i in 4:
+		var id := StringName(PlayerData.ability_slots[i])
+		var s := SlotChip.new()
+		s.index = i
+		s.skill = id
+		s.custom_minimum_size = Vector2(52, 52)
+		s.tooltip_text = SkillTreeData.get_node_info(id).get("name", "Empty") if id != &"" else "Empty: learn an active skill, then put it here."
+		s.pressed.connect(func():
+			if id != &"":
+				_focus = id
+				var t := SkillTreeData.tree_of(id)
+				_tree_index = SkillTreeData.trees().find(t)
+				_on_mastery = false
+				refresh())
+		_slots.add_child(s)
+
+
+func _on_respec() -> void:
+	if not _respec_allowed():
+		return
+	if PlayerData.respec():
+		_focus = &""
+		if menu and menu.has_method("toast"):
+			menu.call("toast", "Every skill unlearned. Your points are back.")
+
+
+func _try_learn(id: StringName) -> void:
+	if PlayerData.learn(id):
+		_canvas.flash(id)
+
+
+func _show_detail() -> void:
+	for c in _detail.get_children():
+		c.queue_free()
+	if _on_mastery and _family != "":
+		var f: Dictionary = WeaponMastery.FAMILIES[_family]
+		var fr := WeaponMastery.rank(_family)
+		_detail.add_child(UiTheme.label("WEAPON MASTERY", "Subheading"))
+		_detail.add_child(UiTheme.label(f.name, "HeadingLarge", true))
+		_detail.add_child(UiTheme.label("Rank %d of %d   ·   +%s%% damage" % [fr, WeaponMastery.MAX_RANK, String.num(WeaponMastery.PER_RANK * 100.0 * fr, 1)], "Caption"))
+		for i in 3:
+			var have: bool = fr >= int(WeaponMastery.PERK_RANKS[i])
+			_detail.add_child(UiTheme.divider(false))
+			var pl := UiTheme.label("RANK %d  ·  %s" % [WeaponMastery.PERK_RANKS[i], String(f.perks[i][0]).to_upper()], "Subheading", true)
+			pl.add_theme_color_override("font_color", UiTheme.C.gold_bright if have else UiTheme.C.dim)
+			_detail.add_child(pl)
+			_detail.add_child(UiTheme.label(String(f.perks[i][1]), "" if have else "Muted", true))
+		return
+	if _on_mastery:
+		_detail.add_child(UiTheme.label("WEAPON MASTERY", "Subheading"))
+		_detail.add_child(UiTheme.label("The hand learns what the hand does.", "Italic", true))
+		_detail.add_child(UiTheme.divider(false))
+		_detail.add_child(UiTheme.label("You get better at the weapons you really use. Every blow that lands on something that fights back counts; heavy blows, criticals and kills count for more.", "", true))
+		_detail.add_child(UiTheme.label("Each rank adds 1.5% damage with that kind of weapon. Ranks 3, 6 and 10 each teach a technique, which works while the weapon is in your hand.", "Caption", true))
+		_detail.add_child(UiTheme.label("Mastery costs no skill points and is never unlearned.", "Muted", true))
+		return
+	var n := SkillTreeData.get_node_info(_focus)
+	var tree: Dictionary = _canvas.tree
+	if n.is_empty():
+		var head := UiTheme.label(String(tree.get("name", "")).to_upper(), "Subheading")
+		head.add_theme_color_override("font_color", tree.get("accent", UiTheme.C.gold))
+		_detail.add_child(head)
+		_detail.add_child(UiTheme.label(String(tree.get("blurb", "")), "Italic", true))
+		_detail.add_child(UiTheme.divider(false))
+		if tree.get("is_class", false):
+			for b in tree.get("branches", []):
+				_detail.add_child(UiTheme.label(String(b.name).to_upper(), "Subheading"))
+				_detail.add_child(UiTheme.label(String(b.blurb), "Caption", true))
+			_detail.add_child(UiTheme.spacer(4))
+			_detail.add_child(UiTheme.label("Deeper rows open as you level: 1, 3, 7, 12, 18. The ultimate opens at 25 once you hold a keystone.", "Muted", true))
+		else:
+			_detail.add_child(UiTheme.label("Every class can learn these. Rows open at levels 1, 3, 7, 12 and 18. At 25 you may swear an oath: a strong promise with a price. Only one, across all three trees.", "Muted", true))
+		_detail.add_child(UiTheme.spacer(4))
+		_detail.add_child(UiTheme.label("One point a level, two at 10, 20, 30 and 40. Experience earned beyond the Wall only counts once you bring it home.", "Muted", true))
+		return
+	var rank := PlayerData.rank_of(_focus)
+	var kick := UiTheme.label(_kind_line(n, tree), "Subheading")
+	kick.add_theme_color_override("font_color", tree.get("accent", UiTheme.C.gold))
+	_detail.add_child(kick)
+	_detail.add_child(UiTheme.label(n.name, "HeadingLarge", true))
+	_detail.add_child(UiTheme.label("Rank %d of %d   ·   Level %d" % [rank, n.max, int(n.get("level", 1))], "Caption"))
+	_detail.add_child(UiTheme.divider(false))
+	_detail.add_child(UiTheme.label(SkillTreeData.describe(n, maxi(rank, 1)), "", true))
+	if rank > 0 and rank < int(n.max) and "{v}" in String(n.text):
+		_detail.add_child(UiTheme.label("Next rank: " + SkillTreeData.describe(n, rank + 1), "Muted", true))
+	if n.has("ability"):
+		var ab: Dictionary = n.ability
+		var res := "mana" if ab.get("res", "mana") == "mana" else "stamina"
+		_detail.add_child(UiTheme.label("%d %s   ·   %d s cooldown" % [int(ab.cost), res, int(ab.cd)], "Caption"))
+	var why := SkillTreeData.blocker(_focus)
+	if why != "" and why != "Mastered.":
+		var l := UiTheme.label(why, "Muted", true)
+		l.add_theme_color_override("font_color", UiTheme.C.bad)
+		_detail.add_child(l)
+	_detail.add_child(UiTheme.spacer(6))
+	if rank < int(n.max):
+		var b := UiTheme.button("SWEAR IT" if n.get("kind", "") == "oath" else "LEARN" if rank == 0 else "IMPROVE", "PrimaryButton")
+		b.disabled = why != "" or PlayerData.skill_points <= 0
+		var id := _focus
+		b.pressed.connect(func(): _try_learn(id))
+		_detail.add_child(b)
+	else:
+		_detail.add_child(UiTheme.label("MASTERED", "Subheading"))
+	if n.has("ability") and rank > 0:
+		_detail.add_child(UiTheme.label("PUT ON KEY", "Subheading"))
+		var keys := UiTheme.hbox(6)
+		for i in 4:
+			var kb := UiTheme.button(str(i + 1), "PrimaryButton" if StringName(PlayerData.ability_slots[i]) == _focus else "GhostButton")
+			kb.custom_minimum_size = Vector2(44, 0)
+			var idx := i
+			var id2 := _focus
+			kb.pressed.connect(func(): PlayerData.set_ability_slot(idx, id2))
+			keys.add_child(kb)
+		_detail.add_child(keys)
+
+
+func _kind_line(n: Dictionary, tree: Dictionary) -> String:
+	var kind: String = n.get("kind", "passive")
+	var word: String = {"passive": "Passive", "active": "Ability", "upgrade": "Upgrade", "keystone": "Keystone", "oath": "Oath, swear only one", "ultimate": "Ultimate"}.get(kind, "Skill")
+	var branch := ""
+	if tree.get("is_class", false) and kind != "ultimate":
+		var bi := int(n.pos.x) / 3
+		var br: Array = tree.get("branches", [])
+		if bi < br.size():
+			branch = String(br[bi].name).to_upper() + "  ·  "
+	return branch + word.to_upper()
+
+
+## One ability-bar slot in the menu.
+class SlotChip extends Button:
+	var index := 0
+	var skill: StringName = &""
+
+	func _init() -> void:
+		flat = true
+		focus_mode = Control.FOCUS_NONE
+
+	func _draw() -> void:
+		var C := UiTheme.C
+		var r := Rect2(Vector2.ZERO, size)
+		draw_rect(r, Color(C.ink, 0.8))
+		var n := SkillTreeData.get_node_info(skill) if skill != &"" else {}
+		if n.is_empty():
+			draw_rect(r, Color(C.faint, 0.4), false, 1.0)
+		else:
+			var acc: Color = SkillTreeData.tree_of(skill).get("accent", C.gold)
+			draw_rect(r.grow(-2), Color(acc, 0.15))
+			SkillGlyph.draw(self, r.get_center(), size.x * 0.26, String(skill), C.ivory, n.get("kind", ""))
+			draw_rect(r, acc.lerp(C.gold_bright, 0.3), false, 1.5)
+		var f := UiTheme.font("heading_bold")
+		draw_string(f, Vector2(size.x - 11, size.y - 4), str(index + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold)
+
+
+## The selected constellation.
+class SkillCanvas extends Control:
+	signal hovered(id: StringName)
+	signal clicked(id: StringName)
+
+	var tree: Dictionary = {}
+	var _pos: Dictionary = {}        # id -> Vector2 (centre)
+	var _hover: StringName = &""
+	var _flash_id: StringName = &""
+	var _flash_t := 0.0
+	var _time := 0.0
+	var _top := 86.0
+	var _row_h := 80.0
+	var _unit := 60.0
+	## Extra space between the class tree's branches, in columns.
+	const BRANCH_GAP := 0.7
+
+	func _col_x(col: float) -> float:
+		if not tree.get("is_class", false):
+			return col + 0.5
+		return col + 0.5 + BRANCH_GAP * floorf(col / 3.0)
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		resized.connect(_layout)
+
+	func set_tree(t: Dictionary) -> void:
+		tree = t
+		_layout()
+
+	func flash(id: StringName) -> void:
+		_flash_id = id
+		_flash_t = 1.0
+
+	func _layout() -> void:
+		_pos.clear()
+		if tree.is_empty():
+			return
+		var cols := int(tree.get("cols", 3))
+		var rows := int(tree.get("rows", 5))
+		var gutter := 54.0
+		var w := size.x - gutter - 10.0
+		if not tree.get("is_class", false):
+			w = minf(w, 660.0)
+		var x0 := gutter + (size.x - gutter - 10.0 - w) * 0.5
+		var gaps := BRANCH_GAP * 2.0 if tree.get("is_class", false) else 0.0
+		var cw := w / (cols + gaps)
+		_unit = cw
+		_top = 92.0 if tree.get("is_class", false) else 70.0
+		_row_h = (size.y - _top - 40.0) / maxf(rows - 1, 1)
+		for n in tree.nodes:
+			var p: Vector2i = n.pos
+			_pos[n.id] = Vector2(x0 + cw * (_col_x(p.x)), _top + _row_h * p.y)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_time += delta
+		_flash_t = maxf(_flash_t - delta * 1.6, 0.0)
+		queue_redraw()
+
+	func _gui_input(event: InputEvent) -> void:
+		if event is InputEventMouseMotion:
+			var h := _hit(event.position)
+			if h != _hover:
+				_hover = h
+				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if h != &"" else Control.CURSOR_ARROW
+				if h != &"":
+					hovered.emit(h)
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			var h := _hit(event.position)
+			if h != &"":
+				hovered.emit(h)
+				clicked.emit(h)
+
+	func _hit(p: Vector2) -> StringName:
+		for id in _pos:
+			if p.distance_to(_pos[id]) < 24.0:
+				return id
+		return &""
+
+	func _draw() -> void:
+		if tree.is_empty():
+			return
+		var C := UiTheme.C
+		var acc: Color = tree.accent
+		var hf := UiTheme.font("heading_bold")
+		var bf := UiTheme.font("body")
+		var is_class: bool = tree.get("is_class", false)
+		var cols := int(tree.get("cols", 3))
+		# Row levels in the gutter; rows above your level are dimmed.
+		var row_levels: Array = ClassSkillTrees.ROW_LEVEL if is_class else SkillTreeData.DISCIPLINE_ROW_LEVEL
+		for r in row_levels.size():
+			if r >= int(tree.get("rows", 5)):
+				break
+			var y := _top + _row_h * r
+			var open := PlayerData.level >= int(row_levels[r])
+			var lt := "LV %d" % int(row_levels[r])
+			draw_string(hf, Vector2(6, y + 4), lt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, C.gold if open else Color(C.faint, 0.6))
+			_hline(46, size.x - 10, y, Color(C.gold, 0.05 if open else 0.025))
+		# Branch headers and dividers.
+		if is_class:
+			var gutter := 54.0
+			var cw := _unit
+			var branches: Array = tree.get("branches", [])
+			for b in branches.size():
+				var cx := gutter + cw * _col_x(b * 3 + 1.0)
+				var title := String(branches[b].name).to_upper()
+				var spent := 0
+				for n in tree.nodes:
+					if int(n.pos.x) / 3 == b and n.get("kind", "") != "ultimate":
+						spent += PlayerData.rank_of(n.id)
+				var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+				draw_string(hf, Vector2(cx - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, acc.lerp(C.ivory, 0.35))
+				var sub := "%d spent" % spent
+				var ssz := bf.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12)
+				draw_string(bf, Vector2(cx - ssz.x * 0.5, 42), sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, C.faint)
+				if b > 0:
+					_vline(gutter + cw * (_col_x(b * 3) - 0.5 - BRANCH_GAP * 0.5), 14, _top + _row_h * 4.4, Color(C.gold, 0.14))
+		else:
+			var title := String(tree.name).to_upper()
+			var tsz := hf.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15)
+			draw_string(hf, Vector2(size.x * 0.5 + 22 - tsz.x * 0.5, 24), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, acc.lerp(C.ivory, 0.35))
+		# Threads first.
+		for n in tree.nodes:
+			var reqs: Array = n.requires
+			if n.get("kind", "") == "ultimate":
+				reqs = []
+				for o in tree.nodes:
+					if o.get("kind", "") == "keystone":
+						reqs.append(o.id)
+			for r in reqs:
+				if not _pos.has(r) or not _pos.has(n.id):
+					continue
+				var a: Vector2 = _pos[r]
+				var b2: Vector2 = _pos[n.id]
+				var dir := (b2 - a).normalized()
+				a += dir * 24.0
+				b2 -= dir * (28.0 if n.get("capstone", false) else 22.0)
+				var lit := PlayerData.rank_of(r) > 0 and PlayerData.rank_of(n.id) > 0
+				var open := PlayerData.rank_of(r) > 0
+				var col := acc.lerp(C.gold_bright, 0.3) if lit else (Color(acc, 0.55) if open else Color(C.faint, 0.3))
+				draw_line(a, b2, col, 2.0 if lit else 1.0, true)
+		for n in tree.nodes:
+			_draw_node(n, acc, bf)
+
+	func _hline(x0: float, x1: float, y: float, col: Color) -> void:
+		draw_line(Vector2(x0, y), Vector2(x1, y), col, 1.0)
+
+	func _vline(x: float, y0: float, y1: float, col: Color) -> void:
+		var n := 20
+		for i in n:
+			var a := float(i) / n
+			var b := float(i + 1) / n
+			var alpha := col.a * sin(PI * (a + b) * 0.5)
+			draw_line(Vector2(x, lerpf(y0, y1, a)), Vector2(x, lerpf(y0, y1, b)), Color(col, alpha), 1.0)
+
+	func _draw_node(n: Dictionary, acc: Color, bf: Font) -> void:
+		var C := UiTheme.C
+		if not _pos.has(n.id):
+			return
+		var c: Vector2 = _pos[n.id]
+		var rank := PlayerData.rank_of(n.id)
+		var avail := SkillTreeData.can_learn(n.id)
+		var kind: String = n.get("kind", "passive")
+		var cap: bool = n.get("capstone", false)
+		var r := 23.0 if kind == "ultimate" else (21.0 if cap else 18.0)
+		var hover: bool = n.id == _hover
+		var level_ok := PlayerData.level >= int(n.get("level", 1))
+		if rank > 0:
+			for i in 8:
+				draw_circle(c, r + 2 + i * 2.2, Color(acc, 0.035))
+			draw_circle(c, r, Color(0.06, 0.05, 0.09))
+			draw_circle(c, r, Color(acc, 0.28))
+			draw_arc(c, r, 0, TAU, 48, acc.lerp(C.gold_bright, 0.35), 2.0, true)
+		else:
+			draw_circle(c, r, Color(0.03, 0.025, 0.05, 0.95))
+			var ring := Color(acc, 0.5 + 0.35 * sin(_time * 3.0)) if avail and PlayerData.skill_points > 0 else Color(C.faint, 0.45 if level_ok else 0.22)
+			draw_arc(c, r, 0, TAU, 48, ring, 1.3, true)
+		if kind == "active" or kind == "ultimate":
+			# Actives wear a square frame: they go on the ability bar.
+			var s := r + 5.0
+			draw_rect(Rect2(c - Vector2(s, s), Vector2(s, s) * 2), Color(acc, 0.65 if rank > 0 else 0.25), false, 1.0)
+		if cap:
+			var d := r + 8.0
+			var dpts := PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0), c + Vector2(0, -d)])
+			draw_polyline(dpts, Color(acc, 0.7 if rank > 0 else 0.3), 1.0, true)
+		if hover:
+			draw_arc(c, r + 4, 0, TAU, 48, C.gold_bright, 1.2, true)
+		if n.id == _flash_id and _flash_t > 0.0:
+			draw_arc(c, r + 4 + (1.0 - _flash_t) * 26.0, 0, TAU, 48, Color(C.gold_bright, _flash_t), 2.0, true)
+		var rune_col: Color = C.ivory if rank > 0 else (Color(acc, 0.9) if avail else Color(C.faint, 0.7 if level_ok else 0.4))
+		SkillGlyph.draw(self, c, r * 0.5, String(n.id), rune_col, kind)
+		var mx: int = n.max
+		if mx > 1:
+			for i in mx:
+				var px := c + Vector2((i - (mx - 1) * 0.5) * 9.0, r + 9)
+				UiTheme.draw_diamond(self, px, 2.6, acc.lerp(C.gold_bright, 0.3) if i < rank else Color(C.faint, 0.5), i < rank, 1.0)
+		# Name under each star.
+		var fs := 11
+		var lines: Array = [String(n.name)]
+		if bf.get_string_size(lines[0], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > _unit * 1.05 and " " in lines[0]:
+			# Long names break onto two lines at the middle space.
+			var words: PackedStringArray = String(n.name).split(" ")
+			var half := int(ceil(words.size() / 2.0))
+			lines = [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
+		var ny := c.y + r + (22.0 if mx > 1 else 15.0)
+		var ncol: Color = C.ivory if rank > 0 else (C.dim if level_ok else Color(C.faint, 0.6))
+		for li in lines.size():
+			var nsz := bf.get_string_size(lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			draw_string(bf, Vector2(c.x - nsz.x * 0.5, ny + li * 12.0), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ncol)

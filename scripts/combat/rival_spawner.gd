@@ -1,0 +1,82 @@
+class_name RivalSpawner
+extends Node
+## Beyond the wall you are not alone. Until real players are online, this
+## keeps a few rival adventurers (NPC stand-ins) roaming near you: armed,
+## carrying loot, and some of them looking for a fight. Kill one and its
+## pack is yours; let one kill you and it walks off with yours.
+## PlayerCombatInput adds this to the beyond scene.
+
+const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const NPC_SCENE := "res://scenes/characters/npc.tscn"
+const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear", "dagger", "crossbow", "bow", "staff", "wand"]
+
+@export var max_rivals: int = 3
+@export var spawn_every: float = 25.0
+@export var spawn_distance := Vector2(45.0, 75.0)
+@export var despawn_distance: float = 160.0
+
+var player: Node3D
+var rivals: Array = []
+var _t := 6.0
+
+
+func _physics_process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var scene := get_parent()
+	if "ready_to_play" in scene and not scene.ready_to_play:
+		return
+	for r in rivals.duplicate():
+		if not is_instance_valid(r):
+			rivals.erase(r)
+		elif (r as Node3D).global_position.distance_to(player.global_position) > despawn_distance and not Combat.is_dead(r):
+			rivals.erase(r)
+			r.queue_free()
+	_t -= delta
+	if _t <= 0.0:
+		_t = spawn_every * randf_range(0.7, 1.3)
+		if rivals.size() < max_rivals:
+			spawn_one()
+
+
+func spawn_one() -> Node3D:
+	var pos := _find_ground()
+	if pos == Vector3.INF:
+		return null
+	var npc: CharacterBody3D = load(NPC_SCENE).instantiate()
+	npc.display_name = NpcBrain.NAMES.pick_random()
+	get_parent().add_child(npc)
+	npc.global_position = pos + Vector3(0, 0.6, 0)
+	var brain := npc.get_node_or_null("NpcBrain")
+	if brain:
+		brain.area_min = Vector2(pos.x - 40, pos.z - 40)
+		brain.area_max = Vector2(pos.x + 40, pos.z + 40)
+		brain.shaft_point = pos
+	var c := Combat.combatant_of(npc)
+	if c:
+		var kit: String = KITS.pick_random()
+		c.equip(WeaponData.make(kit))
+		if kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4:
+			c.equip(WeaponData.make("shield"))
+		for i in randi_range(1, 3):
+			c.pack.items.append(Combat.random_loot())
+		c.pack.gold = EconomyBalance.rival_gold()
+	Wardrobe.fighter(npc, 3)
+	var cb := npc.get_node_or_null("NpcCombatBrain")
+	if cb:
+		cb.aggression = randf_range(0.25, 0.7)
+	rivals.append(npc)
+	return npc
+
+
+func _find_ground() -> Vector3:
+	var space := player.get_world_3d().direct_space_state
+	for attempt in 8:
+		var a := randf() * TAU
+		var d := randf_range(spawn_distance.x, spawn_distance.y)
+		var xz := player.global_position + Vector3(cos(a) * d, 0, sin(a) * d)
+		var q := PhysicsRayQueryParameters3D.create(xz + Vector3(0, 400, 0), xz + Vector3(0, -400, 0))
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and absf(hit.position.y - player.global_position.y) < 40.0:
+			return hit.position
+	return Vector3.INF

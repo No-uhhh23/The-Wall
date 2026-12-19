@@ -1,0 +1,365 @@
+@tool
+class_name TownGround
+extends RefCounted
+## The outpost ground: a rolling height field instead of a flat box.
+##
+## Two 1 m grids cover the plateau town (x -272..272, z -200..40):
+##  - flat: 0..1, how strongly the ground is pressed to the street level
+##    (roads, buildings, plazas). That level comes from town_levels.gd: long
+##    ramps up onto the old city's terraces, 0 everywhere else.
+##  - paint: RGBA mask for the ground shader (R dirt, G cobbles, B flagstones,
+##    A wet banks), saved as a texture.
+## finish() then bakes hgt: street level where flat, stepped terraces plus
+## hills elsewhere, minus the stream carve. height(x, z) reads that grid, so
+## mesh, collision and everything placed agree. Hills fade to 0 at
+## the cliff lip and north of z = -186, so the forest, shaft trails and the
+## vista's cliff keep meeting the ground at y = 0.
+
+const X0 := -272.0
+const Z0 := -200.0
+const SX := 545     # cells along x (1 m)
+const SZ := 241     # cells along z (1 m)
+const STREAM_DEPTH := 1.4
+const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const CHUNK := 32   # metres per ground mesh chunk (so off-screen ground is culled)
+const WATER_Y := -0.45
+
+var flat := PackedFloat32Array()
+var paint := PackedByteArray()      # RGBA8
+var carve := PackedFloat32Array()   # 0..1 stream carve
+var lvl := PackedFloat32Array()     # street level per cell (ramps and building pads)
+var hgt := PackedFloat32Array()     # final height per cell, filled by finish()
+var _pads: Array = []               # [center, half, yaw, level, feather, round]
+var _noise := FastNoiseLite.new()
+
+
+func _init(seed_value: int = 7) -> void:
+	flat.resize(SX * SZ)
+	carve.resize(SX * SZ)
+	paint.resize(SX * SZ * 4)
+	_noise.seed = seed_value
+	_noise.frequency = 0.012
+	_noise.fractal_octaves = 3
+
+
+# ---------------------------------------------------------------- stamping
+
+## Disc stamp: full strength inside r_full, fading out to r_full + feather.
+func stamp_flat(x: float, z: float, r_full: float, feather: float) -> void:
+	var r := r_full + feather
+	var i0 := maxi(0, int(floor(x - r - X0)))
+	var i1 := mini(SX - 1, int(ceil(x + r - X0)))
+	var j0 := maxi(0, int(floor(z - r - Z0)))
+	var j1 := mini(SZ - 1, int(ceil(z + r - Z0)))
+	for j in range(j0, j1 + 1):
+		var dz := Z0 + j - z
+		for i in range(i0, i1 + 1):
+			var dx := X0 + i - x
+			var d := sqrt(dx * dx + dz * dz)
+			if d >= r:
+				continue
+			var v := 1.0 if d <= r_full else 1.0 - smoothstep(r_full, r, d)
+			var k := j * SX + i
+			if v > flat[k]:
+				flat[k] = v
+
+
+## Rotated rectangle stamp (building footprints).
+func stamp_flat_rect(center: Vector2, half: Vector2, yaw: float, feather: float) -> void:
+	var r := half.length() + feather
+	var c := cos(yaw)
+	var s := sin(yaw)
+	var i0 := maxi(0, int(floor(center.x - r - X0)))
+	var i1 := mini(SX - 1, int(ceil(center.x + r - X0)))
+	var j0 := maxi(0, int(floor(center.y - r - Z0)))
+	var j1 := mini(SZ - 1, int(ceil(center.y + r - Z0)))
+	for j in range(j0, j1 + 1):
+		for i in range(i0, i1 + 1):
+			var dx := X0 + i - center.x
+			var dz := Z0 + j - center.y
+			# into the rect's frame (yaw about Y: local x = c*dx - s*dz ...)
+			var lx := absf(c * dx - s * dz) - half.x
+			var lz := absf(s * dx + c * dz) - half.y
+			var d := Vector2(maxf(lx, 0.0), maxf(lz, 0.0)).length()
+			if d >= feather:
+				continue
+			var v := 1.0 - smoothstep(0.0, feather, d)
+			var k := j * SX + i
+			if v > flat[k]:
+				flat[k] = v
+
+
+## A level pad (building footprint, ring, camp): pressed flat at one height.
+## Pads are applied together by finish(): every pad's core stays perfectly
+## level, and only the ground between pads blends.
+func stamp_pad(center: Vector2, half: Vector2, yaw: float, level: float, feather: float = 9.0) -> void:
+	stamp_flat_rect(center, half, yaw, feather)
+	_pads.append([center, half, yaw, level, feather])
+
+
+func _apply_pads() -> void:
+	var core := PackedByteArray()
+	core.resize(SX * SZ)
+	for pass_no in 2:
+		for pd in _pads:
+			var center: Vector2 = pd[0]
+			var half: Vector2 = pd[1]
+			var feather: float = pd[4]
+			var r := half.length() + feather
+			var c := cos(pd[2])
+			var s := sin(pd[2])
+			for j in range(maxi(0, int(center.y - r - Z0)), mini(SZ - 1, int(center.y + r - Z0) + 1) + 1):
+				for i in range(maxi(0, int(center.x - r - X0)), mini(SX - 1, int(center.x + r - X0) + 1) + 1):
+					var k := j * SX + i
+					if pass_no == 1 and core[k] == 1:
+						continue
+					var dx := X0 + i - center.x
+					var dz := Z0 + j - center.y
+					var lx := maxf(absf(c * dx - s * dz) - half.x, 0.0)
+					var lz := maxf(absf(s * dx + c * dz) - half.y, 0.0)
+					if pass_no == 0:
+						if lx <= 0.0 and lz <= 0.0:
+							lvl[k] = pd[3]
+							core[k] = 1
+					else:
+						var d := sqrt(lx * lx + lz * lz)
+						if d < feather:
+							lvl[k] = lerpf(lvl[k], pd[3], 1.0 - smoothstep(0.0, feather, d))
+
+
+## Bakes the height grid once every road, pad and stream cell is stamped.
+func finish() -> void:
+	lvl.resize(SX * SZ)
+	hgt.resize(SX * SZ)
+	for j in SZ:
+		for i in SX:
+			if flat[j * SX + i] > 0.0:
+				lvl[j * SX + i] = Levels.smooth(X0 + i, Z0 + j)
+	_apply_pads()
+	for j in SZ:
+		var z := Z0 + j
+		for i in SX:
+			var x := X0 + i
+			var k := j * SX + i
+			var f := flat[k]
+			var h := lvl[k] * f
+			if f < 1.0:
+				h += (Levels.sharp(x, z) + hills(x, z)) * (1.0 - f)
+			hgt[k] = h - Levels.pit(x, z) - carve[k] * STREAM_DEPTH
+
+
+## The baked grids, kept in user://cache so a normal start skips the stamping.
+func save_grids(path: String) -> void:
+	var f := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	if f:
+		f.store_var([flat, carve, paint, hgt])
+
+
+func load_grids(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return false
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return false
+	var v = f.get_var()
+	if not (v is Array) or v.size() != 4 or not (v[3] is PackedFloat32Array) or v[3].size() != SX * SZ:
+		return false
+	flat = v[0]
+	carve = v[1]
+	paint = v[2]
+	hgt = v[3]
+	return true
+
+
+## Paint channel (0 R, 1 G, 2 B, 3 A) with a soft disc.
+func stamp_paint(x: float, z: float, r: float, channel: int, strength: float = 1.0) -> void:
+	var rr := r + 1.5
+	var i0 := maxi(0, int(floor(x - rr - X0)))
+	var i1 := mini(SX - 1, int(ceil(x + rr - X0)))
+	var j0 := maxi(0, int(floor(z - rr - Z0)))
+	var j1 := mini(SZ - 1, int(ceil(z + rr - Z0)))
+	for j in range(j0, j1 + 1):
+		var dz := Z0 + j - z
+		for i in range(i0, i1 + 1):
+			var dx := X0 + i - x
+			var d := sqrt(dx * dx + dz * dz)
+			if d >= rr:
+				continue
+			var v := int(255.0 * strength * (1.0 - smoothstep(r - 1.0, rr, d)))
+			var k := (j * SX + i) * 4 + channel
+			if v > paint[k]:
+				paint[k] = v
+
+
+func stamp_carve(x: float, z: float, r: float) -> void:
+	var rr := r + 2.5
+	var i0 := maxi(0, int(floor(x - rr - X0)))
+	var i1 := mini(SX - 1, int(ceil(x + rr - X0)))
+	var j0 := maxi(0, int(floor(z - rr - Z0)))
+	var j1 := mini(SZ - 1, int(ceil(z + rr - Z0)))
+	for j in range(j0, j1 + 1):
+		var dz := Z0 + j - z
+		for i in range(i0, i1 + 1):
+			var dx := X0 + i - x
+			var d := sqrt(dx * dx + dz * dz)
+			if d >= rr:
+				continue
+			var v := 1.0 - smoothstep(r * 0.4, rr, d)
+			var k := j * SX + i
+			if v > carve[k]:
+				carve[k] = v
+
+
+# ---------------------------------------------------------------- queries
+
+func _cell(grid: PackedFloat32Array, x: float, z: float) -> float:
+	var fx := clampf(x - X0, 0.0, SX - 1.001)
+	var fz := clampf(z - Z0, 0.0, SZ - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var tx := fx - i
+	var tz := fz - j
+	var a := grid[j * SX + i]
+	var b := grid[j * SX + i + 1]
+	var c := grid[(j + 1) * SX + i]
+	var d := grid[(j + 1) * SX + i + 1]
+	return lerpf(lerpf(a, b, tx), lerpf(c, d, tx), tz)
+
+
+## Natural lie of the land before roads and buildings press it flat.
+func hills(x: float, z: float) -> float:
+	var h := (_noise.get_noise_2d(x, z) * 0.5 + 0.5) * 2.2
+	h += maxf(_noise.get_noise_2d(x * 2.3 + 100.0, z * 2.3) , 0.0) * 0.8
+	# rising toward the side ridges
+	h += smoothstep(205.0, 268.0, absf(x)) * 9.0
+	# an old grassy knoll in the east
+	h += 4.0 * exp(-((x - 200.0) * (x - 200.0) + (z + 120.0) * (z + 120.0)) / 700.0)
+	# fade to 0 at the cliff lip and north of the ring road
+	h *= smoothstep(38.0, 24.0, z) * smoothstep(-188.0, -170.0, z)
+	return h
+
+
+func height(x: float, z: float) -> float:
+	return _cell(hgt, x, z)
+
+
+## Biggest height difference within r of a point: > ~0.8 means a wall or bank.
+func relief(x: float, z: float, r: float = 1.5) -> float:
+	var lo := INF
+	var hi := -INF
+	for k in 9:
+		var h := height(x + (k % 3 - 1) * r, z + (k / 3 - 1) * r)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	return hi - lo
+
+
+func is_flat(x: float, z: float) -> bool:
+	return _cell(flat, x, z) > 0.98 and _cell(carve, x, z) < 0.02
+
+
+# ---------------------------------------------------------------- output
+
+func paint_texture() -> ImageTexture:
+	var img := Image.create_from_data(SX, SZ, false, Image.FORMAT_RGBA8, paint)
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
+## Ground meshes: one per CHUNK metres. Chunks with a terrace edge use the
+## full 1 m grid, the rest 2 m; a fine chunk's odd border vertices sit on the
+## coarse line so neighbours meet without cracks. Outer edges get a skirt.
+func build_meshes(mat: Material, parent: Node3D) -> void:
+	var j0 := 0
+	while j0 < SZ - 1:
+		var j1 := mini(j0 + CHUNK, SZ - 1)
+		var i0 := 0
+		while i0 < SX - 1:
+			var i1 := mini(i0 + CHUNK, SX - 1)
+			var mi := MeshInstance3D.new()
+			mi.name = "Terrain_%d_%d" % [i0 / CHUNK, j0 / CHUNK]
+			mi.mesh = _chunk_mesh(i0, j0, i1, j1, mat)
+			parent.add_child(mi)
+			i0 = i1
+		j0 = j1
+
+
+func _steep(i0: int, j0: int, i1: int, j1: int) -> bool:
+	for j in range(j0, j1):
+		for i in range(i0, i1):
+			var k := j * SX + i
+			if absf(hgt[k] - hgt[k + 1]) > 0.7 or absf(hgt[k] - hgt[k + SX]) > 0.7:
+				return true
+	return false
+
+
+func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh:
+	var step := 1 if _steep(i0, j0, i1, j1) else 2
+	var nx := (i1 - i0) / step + 1
+	var nz := (j1 - j0) / step + 1
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var idx := PackedInt32Array()
+	for jj in nz:
+		for ii in nx:
+			var i := i0 + ii * step
+			var j := j0 + jj * step
+			var k := j * SX + i
+			var h := hgt[k]
+			if step == 1:
+				if (jj == 0 or jj == nz - 1) and ii % 2 == 1:
+					h = (hgt[k - 1] + hgt[k + 1]) * 0.5
+				elif (ii == 0 or ii == nx - 1) and jj % 2 == 1:
+					h = (hgt[k - SX] + hgt[k + SX]) * 0.5
+			verts.append(Vector3(X0 + i, h, Z0 + j))
+			# normals from the same 2 m neighbourhood everywhere, so chunk seams do not show
+			var hl := hgt[j * SX + maxi(i - 2, 0)]
+			var hr := hgt[j * SX + mini(i + 2, SX - 1)]
+			var hd := hgt[maxi(j - 2, 0) * SX + i]
+			var hu := hgt[mini(j + 2, SZ - 1) * SX + i]
+			norms.append(Vector3(hl - hr, 4.0, hd - hu).normalized())
+	for jj in nz - 1:
+		for ii in nx - 1:
+			var a := jj * nx + ii
+			# clockwise seen from above
+			idx.append_array([a, a + 1, a + nx + 1, a, a + nx + 1, a + nx])
+	# skirt along the outer edge of the plateau
+	var edges: Array = []
+	if i0 == 0:
+		edges.append(range(0, nz).map(func(q): return q * nx))
+	if i1 == SX - 1:
+		edges.append(range(0, nz).map(func(q): return q * nx + nx - 1))
+	if j0 == 0:
+		edges.append(range(0, nx))
+	if j1 == SZ - 1:
+		edges.append(range(0, nx).map(func(q): return (nz - 1) * nx + q))
+	for e in edges:
+		var base := verts.size()
+		for q in e:
+			var v := verts[q]
+			verts.append(Vector3(v.x, -4.0, v.z))
+			norms.append(Vector3(0, 0, 1))
+		for q in e.size() - 1:
+			idx.append_array([e[q], base + q, base + q + 1, e[q], base + q + 1, e[q + 1]])
+			idx.append_array([e[q], base + q + 1, base + q, e[q], e[q + 1], base + q + 1])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, mat)
+	return am
+
+
+## Collision at 1 m.
+func build_shape() -> CollisionShape3D:
+	var hm := HeightMapShape3D.new()
+	hm.map_width = SX
+	hm.map_depth = SZ
+	hm.map_data = hgt
+	var cs := CollisionShape3D.new()
+	cs.shape = hm
+	cs.position = Vector3(X0 + (SX - 1) / 2.0, 0, Z0 + (SZ - 1) / 2.0)
+	return cs

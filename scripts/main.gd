@@ -1,0 +1,157 @@
+extends Node3D
+## Sets up controls, spawns NPC stand-ins, and runs the simple HUD.
+
+const NPC_SCENE := preload("res://scenes/characters/npc.tscn")
+
+const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+
+@export var npc_count: int = 24
+@export var fall_limit: float = -40.0
+
+@onready var player: Adventurer = $Player
+@onready var spawn_point: Marker3D = $PlayerSpawn
+@onready var zone_label: Label = $HUD/ZoneLabel
+@onready var message_label: Label = $HUD/MessageLabel
+@onready var outpost: OutpostBuilder = $Outpost
+
+var _travelling := false
+
+
+func _enter_tree() -> void:
+	_setup_input()
+
+
+func _ready() -> void:
+	randomize()
+	player.global_position = spawn_point.global_position
+	_place_returning_player()
+	$Outpost/SafeZone.player_entered.connect(func() -> void: _set_zone(true))
+	$Outpost/SafeZone.player_exited.connect(func() -> void: _set_zone(false))
+	for shaft in get_tree().get_nodes_in_group("shafts"):
+		shaft.player_reached.connect(_on_shaft_reached)
+		shaft.player_left.connect(func(_s: ShaftEntrance) -> void: message_label.text = "")
+	_spawn_npcs()
+	_set_zone(true)
+	# The basic keys: for newcomers, and only for a little while.
+	var keys := $HUD.get_node_or_null("HelpLabel") as Label
+	if keys:
+		keys.visible = SaveGame.nights_slept <= 1
+		var tw := keys.create_tween()
+		tw.tween_interval(25.0)
+		tw.tween_property(keys, "modulate:a", 0.0, 2.0)
+	_apply_art_style()
+	preload("res://scripts/water/water_world.gd").attach(self, [outpost])   # water that reacts (stream, Moonwell, baths)
+	add_child(GameMenu.new())   # in-game menus (scripts/ui/menus/): Tab/I/J/K/M/O/Esc
+
+
+func _physics_process(_delta: float) -> void:
+	if player.global_position.y < fall_limit:
+		player.global_position = spawn_point.global_position
+		player.velocity = Vector3.ZERO
+		_flash("You fell from the cliff. Careful out there.")
+	for npc in get_tree().get_nodes_in_group("npcs"):
+		if npc.global_position.y < fall_limit:
+			npc.queue_free()
+
+
+func _spawn_npcs() -> void:
+	var names: Array = NpcBrain.NAMES.duplicate()
+	names.shuffle()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var town: TownBuilder = outpost.town
+	for i in npc_count:
+		var npc: Adventurer = NPC_SCENE.instantiate()
+		npc.display_name = names[i % names.size()]
+		npc.position = town.street_point(rng) + Vector3(0, 0.6, 0)
+		var brain: NpcBrain = npc.get_node("NpcBrain")
+		brain.area_min = Vector2(-200, -185)
+		brain.area_max = Vector2(200, 28)
+		brain.shaft_point = outpost.random_trail_start()
+		brain.town = town
+		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
+		$NPCs.add_child(npc)
+
+
+func _set_zone(safe: bool) -> void:
+	zone_label.text = "THE ACCORD HAS FAILED" if Combat.accord_failing else ("OUTPOST - SAFE ZONE" if safe else "UNPROTECTED")
+	zone_label.modulate = Color(0.6, 1.0, 0.6) if safe else Color(1.0, 0.45, 0.4)
+
+
+func _on_shaft_reached(shaft: ShaftEntrance) -> void:
+	if _travelling:
+		return
+	_travelling = true
+	message_label.text = "%s\nto %s" % [shaft.shaft_name, shaft.destination_title]
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(fade)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.8)
+	await tw.finished
+	BeyondTravel.enter(get_tree(), shaft.spawn)
+
+
+## Shared look from res://art/ (see art/STYLE_GUIDE.md): environment,
+## sun settings and the painterly finishing pass. Done in code so the art
+## thread does not have to touch main.tscn.
+func _apply_art_style() -> void:
+	$WorldEnvironment.environment = ArtStyle.environment("outpost_day")
+	var rig: DirectionalLight3D = load("res://art/lighting/sun_rig.tscn").instantiate()
+	var sun: DirectionalLight3D = $Sun
+	for prop in ["light_color", "light_energy", "light_angular_distance", "shadow_enabled",
+			"shadow_bias", "shadow_normal_bias", "shadow_blur", "directional_shadow_mode",
+			"directional_shadow_split_1", "directional_shadow_split_2", "directional_shadow_split_3",
+			"directional_shadow_blend_splits", "directional_shadow_max_distance"]:
+		sun.set(prop, rig.get(prop))
+	rig.free()
+	# Sun over the player's shoulder when looking off the cliff (+Z), from the
+	# left, so the vista is side-lit instead of backlit. Long, warm shadows.
+	# The town is 400 m across but nobody sees a shadow edge past 200: sharper and far fewer draws.
+	sun.directional_shadow_max_distance = 200.0
+	sun.global_transform.basis = Basis.looking_at(Vector3(0.55, -0.5, 0.67).normalized())
+	var cam := player.find_child("Camera3D", true, false) as Camera3D
+	if cam:
+		ArtStyle.add_post(cam)
+
+
+## Coming back from the land beyond: step out of the shaft you went in by.
+func _place_returning_player() -> void:
+	if BeyondTravel.last_spawn == &"":
+		return
+	var info := outpost.return_point(BeyondTravel.last_spawn)
+	BeyondTravel.last_spawn = &""
+	if info.is_empty():
+		return
+	player.global_position = info["mouth"] + Vector3(0, 0.5, 2)
+	player.get_node("PlayerController")._yaw = PI   # face the town
+	_flash("Back through %s. You made it home." % info["name"])
+
+
+func _flash(text: String) -> void:
+	message_label.text = text
+	await get_tree().create_timer(3.0).timeout
+	if message_label.text == text:
+		message_label.text = ""
+
+
+func _setup_input() -> void:
+	var keys := {
+		"move_forward": [KEY_W, KEY_UP],
+		"move_back": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT],
+		"move_right": [KEY_D, KEY_RIGHT],
+		"jump": [KEY_SPACE],
+		"sprint": [KEY_SHIFT],
+		"toggle_mouse": [KEY_ESCAPE],
+	}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for k in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = k
+			InputMap.action_add_event(action, ev)

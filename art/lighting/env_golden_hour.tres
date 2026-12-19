@@ -1,0 +1,47 @@
+[gd_resource type="Environment" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/stylized_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("1_sky")
+shader_parameter/zenith_color = Color(0.24, 0.3, 0.58, 1)
+shader_parameter/horizon_color = Color(0.98, 0.72, 0.48, 1)
+shader_parameter/haze_color = Color(1.0, 0.82, 0.6, 1)
+shader_parameter/sun_color = Color(1.0, 0.7, 0.42, 1)
+shader_parameter/cloud_color = Color(1.0, 0.82, 0.66, 1)
+shader_parameter/cloud_shade = Color(0.52, 0.42, 0.62, 1)
+shader_parameter/sun_glow = 1.4
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+radiance_size = 2
+
+[resource]
+; Golden hour. Use with a low sun (light_color ~ (1, 0.75, 0.5)). The 'awe' look for the cliff edge.
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.75
+ambient_light_color = Color(0.5, 0.45, 0.7, 1)
+ambient_light_energy = 1.0
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.2
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 0.8
+glow_strength = 0.9
+glow_bloom = 0.06
+glow_hdr_threshold = 1.1
+fog_enabled = true
+fog_light_color = Color(0.95, 0.7, 0.55, 1)
+fog_sun_scatter = 0.6
+fog_density = 0.0008
+fog_aerial_perspective = 0.7
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.04
+adjustment_saturation = 1.2

@@ -1,0 +1,118 @@
+class_name PlayerController
+extends Node
+## Reads keyboard and mouse and turns them into intent for the parent
+## Adventurer. Also drives the third-person camera.
+## Only the local player has one of these.
+
+@export var mouse_sensitivity: float = 0.0025
+@export var min_pitch_deg: float = -70.0
+@export var max_pitch_deg: float = 35.0
+
+@onready var body: Adventurer = get_parent()
+@onready var pivot: Node3D = $"../CameraPivot"
+@onready var camera: Camera3D = $"../CameraPivot/SpringArm3D/Camera3D"
+
+var _yaw: float = 0.0
+var _pitch: float = -0.25
+var _cam_y := 0.0
+var _cam_ready := false
+
+## Aiming hooks, written by PlayerCombatInput every frame:
+## aim_sens_scale slows the mouse while zoomed in; eye_blend moves the camera
+## pivot from over the shoulders (0) into the eyes (1) for first-person aim.
+var aim_sens_scale := 1.0
+var eye_blend := 0.0
+var _eye := Vector3.INF
+
+
+func _ready() -> void:
+	# Run after the body's look has placed itself for this frame, so the
+	# camera follows the smooth (in-between-ticks) position, not the stepped one.
+	process_priority = 10
+	# Read the keys before the body moves in the same physics tick (the body
+	# is our parent, so by default it would tick first and use last tick's
+	# input: one frame of lag on every press). PlayerAssist (-20) still runs
+	# before this so its sprint hint lands in time.
+	process_physics_priority = -10
+	# Snappier starts, stops and turns for the local player only (NPCs keep
+	# the softer defaults). Mounts save and restore these while riding.
+	body.acceleration = 60.0
+	body.turn_speed = 16.0
+	# The pivot is top_level so the camera does not spin when the body turns.
+	pivot.top_level = true
+	($"../CameraPivot/SpringArm3D" as SpringArm3D).add_excluded_object(body.get_rid())
+	camera.current = true
+	var plate := body.get_node_or_null("NameLabel") as Node3D
+	if plate:
+		plate.visible = false   # you know who you are
+	# Player options from the settings screen (GameSettings).
+	camera.add_to_group("player_camera")
+	camera.fov = GameSettings.get_value("fov")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var sens: float = mouse_sensitivity * float(GameSettings.get_value("mouse_sensitivity")) * aim_sens_scale
+		var invert := -1.0 if GameSettings.get_value("invert_y") else 1.0
+		_yaw -= event.relative.x * sens
+		_pitch -= event.relative.y * sens * invert
+		_pitch = clampf(_pitch, deg_to_rad(min_pitch_deg), deg_to_rad(max_pitch_deg))
+	elif event.is_action_pressed("toggle_mouse"):
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif event is InputEventMouseButton and event.pressed:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _physics_process(_delta: float) -> void:
+	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var dir := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, _yaw)
+	body.move_intent = dir
+	body.wants_sprint = Input.is_action_pressed("sprint")
+	if Input.is_action_just_pressed("jump"):
+		body.wants_jump = true
+	body.wants_rise = Input.is_action_pressed("jump")
+
+
+func _process(delta: float) -> void:
+	var at := body.global_position
+	if body.look and is_instance_valid(body.look):
+		at = body.look.global_position
+	# Height follows softly, so bumps, steps and slopes don't jolt the view;
+	# big changes (jumps, falls, travel) still catch up fast.
+	var gap := at.y - _cam_y
+	if not _cam_ready or absf(gap) > 3.0:
+		_cam_y = at.y
+		_cam_ready = true
+	else:
+		var rate := 14.0 if absf(gap) < 0.6 else 24.0
+		_cam_y += gap * (1.0 - exp(-rate * delta))
+	var shoulder := Vector3(at.x, _cam_y + 1.5, at.z)
+	var eye := _eye_point()
+	if eye_blend > 0.001 and eye != Vector3.INF:
+		# Follow the head softly so the walk bob doesn't shake the sights.
+		_eye = eye if _eye == Vector3.INF or _eye.distance_to(eye) > 1.0 \
+				else _eye.lerp(eye, 1.0 - exp(-30.0 * delta))
+		pivot.global_position = shoulder.lerp(_eye, eye_blend)
+	else:
+		_eye = Vector3.INF
+		pivot.global_position = shoulder
+	# Aiming may raise the pitch limit; ease back inside it afterwards.
+	var hi := deg_to_rad(max_pitch_deg)
+	if _pitch > hi:
+		_pitch = lerpf(_pitch, hi, 1.0 - exp(-8.0 * delta))
+	pivot.rotation = Vector3(_pitch, _yaw, 0.0)
+
+
+## Just in front of the eyes, from the look's head bone (faces -Z).
+func _eye_point() -> Vector3:
+	if body.look == null or not is_instance_valid(body.look):
+		return Vector3.INF
+	var head := body.look.get_slot("head")
+	if head == null or not head.is_inside_tree():
+		return Vector3.INF
+	var hd: Vector4 = CharacterLook.DIMS.get(body.look.sex, CharacterLook.DIMS["male"]).head
+	return head.global_transform * Vector3(0.0, hd.w + 0.01, -hd.z - 0.06)

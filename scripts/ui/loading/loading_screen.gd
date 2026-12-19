@@ -1,0 +1,449 @@
+class_name LoadingScreen
+extends CanvasLayer
+## Autoload "Loading": every big scene change goes through here, so the
+## player never stares at a grey window.
+##
+##   LoadingScreen.go(get_tree(), "res://scenes/main.tscn", {"destination": "The Outpost"})
+##   LoadingScreen.go(get_tree(), BEYOND_SCENE, {"spawn": &"frostpeak_ledge"})
+##
+## What happens:
+##   1. A painted, interactive vignette (scripts/ui/loading/vignettes/) fades
+##      in over the old scene. One of 12, picked at random, favouring ones
+##      that suit where you are going.
+##   2. The next scene loads on a background thread
+##      (ResourceLoader.load_threaded_request) while the vignette plays.
+##   3. The scene is swapped in behind the curtain. Scenes that build
+##      themselves in _ready() (the outpost, the land beyond) hold the main
+##      thread for a moment; the vignette's last frame stays on screen.
+##   4. After a few frames (shader warm-up) the curtain fades away.
+## If the player has been playing with the vignette, it waits for a key /
+## click / button before lifting, so the toy isn't snatched away mid-play.
+## go() falls back to a plain change_scene_to_file() if the autoload is
+## missing, so callers never need to check.
+
+signal finished
+
+const VIGNETTE_DIR := "res://scripts/ui/loading/vignettes/"
+const VIGNETTES := [
+	"lantern_night", "starfall", "deepwood_fireflies", "frostpeak_aurora",
+	"mirefen_waters", "sunscar_mesas", "ashen_embers", "shimmer_prism",
+	"floating_isles", "sea_of_clouds", "verdant_petals", "relic_shrine",
+]
+const MIN_SHOW := 2.4          # seconds the vignette is up at the least
+const FADE_IN := 0.5
+const FADE_OUT := 1.0
+const SETTLE_FRAMES := 8       # frames to let the new scene settle under the curtain
+
+## Beyond spawns -> region tag used to pick a fitting vignette.
+const REGION_OF_SPAWN := {
+	&"verdant_gate": &"verdant", &"amber_meadow": &"verdant", &"southmarch_fields": &"verdant",
+	&"deepwood_hollow": &"deepwood", &"old_root_grove": &"deepwood",
+	&"frostpeak_ledge": &"frostpeaks",
+	&"mirefen_shallows": &"mirefen", &"sunken_fen": &"mirefen",
+	&"sunscar_mesa": &"sunscar", &"redrock_canyon": &"sunscar",
+	&"ashen_verge": &"ashen", &"cinder_hollow": &"ashen",
+	&"shimmer_glade": &"shimmer", &"glasswind_steppe": &"shimmer",
+	&"stonehorn_rise": &"stonehorn", &"highcrag_pass": &"stonehorn",
+}
+
+const TITLE_SCENE := "res://scenes/ui/title_menu.tscn"
+const DESTINATIONS := {
+	"res://scenes/main.tscn": "The Outpost",
+	"res://scenes/intro/intro.tscn": "The Cliff Road",
+	"res://scenes/ui/title_menu.tscn": "The Wall",
+	"res://scenes/beyond/beyond.tscn": "Beyond the Wall",
+}
+
+const TIPS := [
+	"Inside the outpost no blood is spilled, except in a duel both fighters accepted.",
+	"Killed and looted beyond the Wall? Challenge your killer to a duel. Win, and your things come home.",
+	"Every arrival point beyond the Wall has a glowing shaft mouth that leads straight back to the outpost.",
+	"Loot only counts once you carry it home alive.",
+	"Press R for a quick heal. A full pack of tonics is worth more than a sharper sword.",
+	"Press T to mark a spot on your compass, so you can find your way back to it.",
+	"Leave what you can't afford to lose in the Stash House before you head through the Wall.",
+	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",
+	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
+	"Tab opens your pack. J for quests, K for skills, M for the map, O for friends.",
+	"Sixteen shafts cut through the Wall, and each one opens on a different part of the land beyond.",
+	"Night beyond the Wall is darker and more dangerous. Lanterns help; company helps more.",
+	"Heavy weapons hit hard but leave you open. Know when to roll away.",
+	"Relics fetch the best prices in the outpost, and draw the most attention on the way home.",
+	"Castles beyond the Wall guard the richest loot, and the worst of the bosses.",
+	"Hold a grudge? Those who looted you are remembered. Find them in the outpost.",
+	"Everything here can be rebound in Settings, and the whole game plays on a controller.",
+	"Watch the sky: the land beyond keeps its own weather and its own hours.",
+]
+
+static var _last: Array = []           # recent vignette names, to avoid repeats
+
+var busy := false
+var _path := ""            # what is being loaded
+var _arrived := false      # the new scene is in, the curtain is still coming down
+var _next: Array = []      # [path, info] asked for while the curtain came down
+var _curtain: Control
+var _vignette: LoadingVignette
+var _fade: ColorRect
+var _dest_label: Label
+var _title_label: Label
+var _lore_label: Label
+var _tip_label: Label
+var _hint_label: Label
+var _status_label: Label
+var _prompt_label: Label
+var _bar: Control
+var _progress := 0.0
+var _shown := 0.0
+var _waiting_key := false
+var _key_pressed := false
+
+
+## Change scene through the loading screen (or directly if it isn't there).
+## info: destination (String), spawn (StringName beyond spawn), region (tag),
+## vignette (force one by file name, for previews and tests).
+static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
+	var l := tree.root.get_node_or_null(^"Loading")
+	if l != null and l.has_method("change_scene"):
+		l.call("change_scene", path, info)
+	else:
+		tree.change_scene_to_file(path)
+
+
+func _ready() -> void:
+	layer = 120
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func change_scene(path: String, info: Dictionary = {}) -> void:
+	if busy:
+		# Someone who turns around (or dies) the moment they arrive still goes.
+		# Anything the old scene asks for is dropped, and so is asking twice.
+		if _arrived and path != _path:
+			_next = [path, info]
+		return
+	var tree := get_tree()
+	if ResourceLoader.load_threaded_request(path, "", true) != OK:
+		push_warning("Loading: threaded load refused for %s, loading directly" % path)
+		tree.change_scene_to_file(path)
+		return
+	busy = true
+	_path = path
+	_arrived = false
+	_next = []
+	_progress = 0.0
+	_shown = 0.0
+	_key_pressed = false
+	_waiting_key = false
+	var mouse_before := Input.mouse_mode
+	_build(path, info)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var started := Time.get_ticks_msec()
+
+	# 1. curtain up
+	var tw := create_tween()
+	tw.tween_property(_curtain, "modulate:a", 1.0, FADE_IN).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	var old_scene := tree.current_scene
+	if old_scene:
+		old_scene.process_mode = Node.PROCESS_MODE_DISABLED   # freeze the world behind the curtain
+
+	# 2. load on a thread
+	var packed: PackedScene = null
+	while true:
+		var prog := []
+		var st := ResourceLoader.load_threaded_get_status(path, prog)
+		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_progress = 0.8 * float(prog[0]) if prog.size() > 0 else _progress
+		elif st == ResourceLoader.THREAD_LOAD_LOADED:
+			packed = ResourceLoader.load_threaded_get(path) as PackedScene
+			_progress = 0.8
+			break
+		else:
+			push_error("Loading: could not load %s" % path)
+			break
+		await tree.process_frame
+	while (Time.get_ticks_msec() - started) / 1000.0 < MIN_SHOW:
+		await tree.process_frame
+
+	# 3. if they've been playing, let them finish
+	if _vignette.interacted:
+		_waiting_key = true
+		_prompt_label.visible = true
+		while not _key_pressed:
+			await tree.process_frame
+		_waiting_key = false
+		_prompt_label.visible = false
+
+	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
+	_progress = 0.9
+	# make sure the curtain is on screen before the main thread gets busy
+	await tree.process_frame
+	await tree.process_frame
+	if packed:
+		tree.change_scene_to_packed(packed)
+	else:
+		tree.change_scene_to_file(path)   # surfaces the real error
+	_arrived = true
+	for i in SETTLE_FRAMES:
+		await tree.process_frame
+	_progress = 1.0
+	# the new scene may have set the mouse mode itself; otherwise restore it
+	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and path != TITLE_SCENE:
+		Input.mouse_mode = mouse_before
+
+	# 4. curtain down
+	tw = create_tween()
+	tw.tween_property(_curtain, "modulate:a", 0.0, FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	_curtain.queue_free()
+	_curtain = null
+	_vignette = null
+	busy = false
+	finished.emit()
+	if not _next.is_empty() and not busy:
+		var n := _next
+		_next = []
+		change_scene(n[0], n[1])
+
+
+func _process(delta: float) -> void:
+	if _curtain == null:
+		return
+	_shown = lerpf(_shown, _progress, 1.0 - exp(-delta * 3.0))
+	_bar.queue_redraw()
+	if _prompt_label.visible:
+		_prompt_label.modulate.a = 0.55 + 0.45 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
+
+
+func _input(e: InputEvent) -> void:
+	if _curtain == null:
+		return
+	if _waiting_key:
+		var pressed: bool = (e is InputEventKey and e.pressed and not e.echo) \
+				or (e is InputEventJoypadButton and e.pressed) \
+				or (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT)
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and e.double_click:
+			pressed = true
+		if pressed:
+			_key_pressed = true
+			get_viewport().set_input_as_handled()
+			return
+	# a gamepad can play too: A pokes the vignette
+	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A and _vignette:
+		_vignette.poke_center()
+	# nothing behind the curtain should react while it's up
+	if not (e is InputEventMouse):
+		get_viewport().set_input_as_handled()
+
+
+# --- building the curtain ------------------------------------------------------
+
+func _pick(info: Dictionary) -> LoadingVignette:
+	var region: StringName = info.get("region", &"")
+	if region == &"" and info.has("spawn"):
+		region = REGION_OF_SPAWN.get(StringName(info.spawn), &"")
+	var all: Array = []
+	for n in VIGNETTES:
+		var path: String = VIGNETTE_DIR + n + ".gd"
+		if ResourceLoader.exists(path):
+			all.append(n)
+	if all.is_empty():
+		return null
+	var pool := all.filter(func(n): return not _last.has(n))
+	if pool.is_empty():
+		pool = all
+	var chosen: String = pool[randi() % pool.size()]
+	if info.has("vignette") and all.has(String(info.vignette)):   # tests / previews
+		_last.append(String(info.vignette))
+		return load(VIGNETTE_DIR + String(info.vignette) + ".gd").new()
+	if region != &"" and randf() < 0.65:
+		var fitting: Array = []
+		for n in pool:
+			var v: LoadingVignette = load(VIGNETTE_DIR + n + ".gd").new()
+			if v.tags.has(region):
+				fitting.append(n)
+			v.free()
+		if not fitting.is_empty():
+			chosen = fitting[randi() % fitting.size()]
+	_last.append(chosen)
+	while _last.size() > 4:
+		_last.pop_front()
+	return load(VIGNETTE_DIR + chosen + ".gd").new()
+
+
+func _build(path: String, info: Dictionary) -> void:
+	_curtain = Control.new()
+	_curtain.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_curtain.modulate.a = 0.0
+	_curtain.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_curtain)
+
+	_vignette = _pick(info)
+	if _vignette == null:
+		_vignette = LoadingVignette.new()
+	_curtain.add_child(_vignette)
+
+	var h := _curtain.get_viewport_rect().size.y
+	var s := clampf(h / 1080.0, 0.6, 2.0)
+
+	# a band of shade along the bottom for the text
+	var band := TextureRect.new()
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(0.03, 0.025, 0.05, 0.0), Color(0.03, 0.025, 0.05, 0.82)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	band.texture = gt
+	band.stretch_mode = TextureRect.STRETCH_SCALE
+	band.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.anchor_left = 0
+	band.anchor_right = 1
+	band.anchor_top = 1
+	band.anchor_bottom = 1
+	band.offset_top = -300 * s
+	_curtain.add_child(band)
+
+	var dest: String = info.get("destination", "")
+	if dest == "" and info.has("spawn"):
+		dest = String(BeyondTravel.SPAWNS.get(StringName(info.spawn), {}).get("title", ""))
+	if dest == "":
+		dest = DESTINATIONS.get(path, "")
+
+	var left := VBoxContainer.new()
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.anchor_top = 1
+	left.anchor_bottom = 1
+	left.offset_left = 72 * s
+	left.offset_top = -250 * s
+	left.offset_bottom = -56 * s
+	left.offset_right = 1100 * s
+	left.alignment = BoxContainer.ALIGNMENT_END
+	left.add_theme_constant_override("separation", int(4 * s))
+	_curtain.add_child(left)
+
+	var over := _label("heading", 17 * s, TitleTheme.GOLD, "TRAVELLING TO" if path != TITLE_SCENE else "RETURNING TO")
+	over.add_theme_constant_override("outline_size", 0)
+	left.add_child(over)
+	_dest_label = _label("heading_bold", 50 * s, TitleTheme.IVORY, dest)
+	left.add_child(_dest_label)
+	var rule := ColorRect.new()
+	rule.color = Color(TitleTheme.GOLD, 0.6)
+	rule.custom_minimum_size = Vector2(220 * s, maxf(1.0, 1.5 * s))
+	rule.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(rule)
+	_title_label = _label("heading", 22 * s, TitleTheme.GOLD_BRIGHT, _vignette.title)
+	left.add_child(_title_label)
+	_lore_label = _label("italic", 22 * s, TitleTheme.IVORY_DIM, _vignette.lore)
+	_lore_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lore_label.custom_minimum_size.x = 900 * s
+	left.add_child(_lore_label)
+
+	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, TIPS[randi() % TIPS.size()])
+	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tip_label.anchor_left = 1
+	_tip_label.anchor_right = 1
+	_tip_label.anchor_top = 1
+	_tip_label.anchor_bottom = 1
+	_tip_label.offset_left = -640 * s
+	_tip_label.offset_right = -72 * s
+	_tip_label.offset_top = -190 * s
+	_tip_label.offset_bottom = -110 * s
+	_tip_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_curtain.add_child(_tip_label)
+
+	_bar = Control.new()
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.anchor_left = 1
+	_bar.anchor_right = 1
+	_bar.anchor_top = 1
+	_bar.anchor_bottom = 1
+	_bar.offset_left = -560 * s
+	_bar.offset_right = -72 * s
+	_bar.offset_top = -96 * s
+	_bar.offset_bottom = -56 * s
+	_bar.draw.connect(_draw_bar.bind(s))
+	_curtain.add_child(_bar)
+
+	_status_label = _label("heading", 15 * s, TitleTheme.MUTED, "Gathering the road ahead")
+	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_status_label.anchor_left = 1
+	_status_label.anchor_right = 1
+	_status_label.anchor_top = 1
+	_status_label.anchor_bottom = 1
+	_status_label.offset_left = -560 * s
+	_status_label.offset_right = -110 * s
+	_status_label.offset_top = -60 * s
+	_status_label.offset_bottom = -30 * s
+	_curtain.add_child(_status_label)
+
+	_hint_label = _label("italic", 20 * s, TitleTheme.IVORY, _vignette.hint)
+	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint_label.anchor_left = 1
+	_hint_label.anchor_right = 1
+	_hint_label.offset_left = -900 * s
+	_hint_label.offset_right = -56 * s
+	_hint_label.offset_top = 40 * s
+	_hint_label.offset_bottom = 80 * s
+	_hint_label.modulate.a = 0.0
+	_curtain.add_child(_hint_label)
+	var ht := _hint_label.create_tween()
+	ht.tween_interval(1.0)
+	ht.tween_property(_hint_label, "modulate:a", 0.85, 1.2)
+
+	_prompt_label = _label("heading", 20 * s, TitleTheme.GOLD_BRIGHT, "PRESS ANY KEY TO CONTINUE")
+	_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_prompt_label.anchor_left = 0
+	_prompt_label.anchor_right = 1
+	_prompt_label.anchor_top = 1
+	_prompt_label.anchor_bottom = 1
+	_prompt_label.offset_top = -40 * s
+	_prompt_label.offset_bottom = -12 * s
+	_prompt_label.visible = false
+	_curtain.add_child(_prompt_label)
+
+
+func _label(kind: String, px: float, col: Color, text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", TitleTheme.font(kind))
+	l.add_theme_font_size_override("font_size", int(px))
+	l.add_theme_color_override("font_color", col)
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.add_theme_constant_override("shadow_outline_size", int(6))
+	return l
+
+
+## A thin gold thread with diamond ends, a glowing bead riding it, and a
+## slowly turning compass star at the right.
+func _draw_bar(s: float) -> void:
+	var w := _bar.size.x - 40.0 * s
+	var y := _bar.size.y * 0.5
+	var gold := TitleTheme.GOLD
+	var x0 := 0.0
+	var x1 := w
+	_bar.draw_line(Vector2(x0, y), Vector2(x1, y), Color(gold, 0.25), maxf(1.0, 1.2 * s), true)
+	var xp := lerpf(x0, x1, clampf(_shown, 0.0, 1.0))
+	_bar.draw_line(Vector2(x0, y), Vector2(xp, y), Color(TitleTheme.GOLD_BRIGHT, 0.95), maxf(1.5, 2.2 * s), true)
+	for x in [x0, x1]:
+		var d := 5.0 * s
+		_bar.draw_colored_polygon(PackedVector2Array([Vector2(x, y - d), Vector2(x + d, y), Vector2(x, y + d), Vector2(x - d, y)]), Color(gold, 0.8))
+	var tex := LoadingVignette.glow_texture()
+	var r := 16.0 * s
+	_bar.draw_texture_rect(tex, Rect2(Vector2(xp, y) - Vector2(r, r), Vector2(r, r) * 2.0), false, Color(1.0, 0.85, 0.5, 0.9))
+	# compass star
+	var c := Vector2(_bar.size.x - 12.0 * s, y)
+	var a := Time.get_ticks_msec() / 1000.0 * 0.8
+	var pts := PackedVector2Array()
+	for i in 8:
+		var rad := (13.0 if i % 2 == 0 else 4.5) * s
+		pts.append(c + Vector2.from_angle(a + i * PI / 4.0) * rad)
+	_bar.draw_colored_polygon(pts, Color(TitleTheme.GOLD_BRIGHT, 0.9))
+	_bar.draw_circle(c, 2.5 * s, TitleTheme.INK)

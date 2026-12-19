@@ -1,0 +1,256 @@
+extends Node
+## Autoload "Essentials": the things every game in this genre has (see
+## HANDOFF.md "Genre essentials"). It plugs itself into scenes as they load,
+## the same way Journey does, so nobody else's scripts are edited:
+##   * every scene: key bindings and controller buttons (Controls), music
+##     (MusicDirector), colour-blind filter, interface size,
+##   * the outpost and the land beyond: compass + tips + saving sign
+##     (EssentialsHud) and PlayerAssist on the local player (quick heal,
+##     toggles, stick camera, mark a spot),
+##   * the outpost: storage (StashMenu; renting space at the Stash House and
+##     your own land, both in Housing) and autosave,
+##   * any Settings panel: a "Keys & accessibility" button (EssentialsPanel).
+
+const MAIN_SCENE := "res://scenes/main.tscn"
+const BEYOND_SCENE := "res://scenes/beyond/beyond.tscn"
+const FILTER_SHADER := "res://scripts/essentials/color_filter.gdshader"
+
+var music: MusicDirector
+var panel: EssentialsPanel
+var hud: EssentialsHud
+var stash_menu: StashMenu
+var housing: Housing
+
+var _filter_layer: CanvasLayer
+var _filter: ColorRect
+var _autosave_t := 0.0
+var _scene: Node
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	# One typeface everywhere: any label that names no font of its own
+	# (HUD, prompts, dialogue, name plates) gets the game's, not the engine's.
+	ThemeDB.fallback_font = UiTheme.font("body_bold")
+	ThemeDB.get_default_theme().default_font = UiTheme.font("body_bold")
+	CombatSounds.warm()   # load every combat take now, on loader threads, so no hit waits on disk
+	SecretSfx.warm()      # synthesise the hidden-place sounds off the main thread
+	UiSfx.warm()          # menu ticks / clicks / page turns, also off the main thread
+	music = MusicDirector.new()
+	music.name = "Music"
+	add_child(music)
+	panel = EssentialsPanel.new()
+	panel.name = "KeysAndAccessibility"
+	add_child(panel)
+	_build_filter()
+	EssentialsSettings.changed().connect(_on_setting)
+	for k in ["ui_scale", "colorblind"]:
+		_on_setting(k, EssentialsSettings.get_value(k))
+	get_tree().node_added.connect(_on_node_added)
+	Controls.apply.call_deferred()
+
+
+func _exit_tree() -> void:
+	SecretSfx.finish_warm()   # a worker task must finish before the game frees things
+	SecretSfx.clear()
+	preload("res://scripts/polish/foley.gd").finish()
+	UiSfx.finish_warm()
+	UiSfx.clear()
+	CombatSounds.clear()
+	preload("res://scripts/water/water_sfx.gd").clear()
+
+
+# --- Settings that apply everywhere ----------------------------------------
+
+func _on_setting(key: String, _value: Variant) -> void:
+	match key:
+		"ui_scale":
+			get_tree().root.content_scale_factor = clampf(float(EssentialsSettings.get_value("ui_scale")), 0.6, 2.0)
+		"colorblind", "colorblind_strength":
+			var mode := int(EssentialsSettings.get_value("colorblind"))
+			_filter_layer.visible = mode > 0
+			var mat := _filter.material as ShaderMaterial
+			if mat:
+				mat.set_shader_parameter("mode", mode)
+				mat.set_shader_parameter("strength", float(EssentialsSettings.get_value("colorblind_strength")))
+		"autosave_minutes":
+			_autosave_t = 0.0
+
+
+func _build_filter() -> void:
+	_filter_layer = CanvasLayer.new()
+	_filter_layer.layer = 120
+	_filter_layer.name = "ColorFilter"
+	add_child(_filter_layer)
+	_filter = ColorRect.new()
+	_filter.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_filter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if ResourceLoader.exists(FILTER_SHADER):
+		var mat := ShaderMaterial.new()
+		mat.shader = load(FILTER_SHADER)
+		_filter.material = mat
+	_filter_layer.add_child(_filter)
+	_filter_layer.visible = false
+
+
+# --- Scene plug-ins ---------------------------------------------------------
+
+func _on_node_added(node: Node) -> void:
+	if node is BaseButton:
+		UiSfx.wire(node)   # every button in every menu ticks on hover and clicks on press
+		return
+	if node is SettingsPanel:
+		node.ready.connect(_extend_settings.bind(node), CONNECT_ONE_SHOT)
+		return
+	if node.get_parent() != get_tree().root:
+		return
+	match node.scene_file_path:
+		MAIN_SCENE:
+			node.ready.connect(_on_play_scene_ready.bind(node, false), CONNECT_ONE_SHOT)
+		BEYOND_SCENE:
+			node.ready.connect(_on_play_scene_ready.bind(node, true), CONNECT_ONE_SHOT)
+		_:
+			node.ready.connect(func(): Controls.apply.call_deferred(), CONNECT_ONE_SHOT)
+
+
+func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
+	_scene = scene
+	_autosave_t = 0.0
+	# Let the scene's own scripts add their actions and the player first.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(scene):
+		return
+	# The land beyond builds its world (and only then its player) after a
+	# threaded load: wait for it, or the HUD and quick heal get no player.
+	if beyond and scene.get("ready_to_play") == false and scene.has_signal("world_ready"):
+		await scene.world_ready
+		if not is_instance_valid(scene):
+			return
+	Controls.apply()
+	var ctl := scene.find_child("PlayerController", true, false)
+	var player := ctl.get_parent() as Node3D if ctl else null
+	hud = EssentialsHud.new()
+	hud.name = "EssentialsHud"
+	hud.player = player
+	hud.controller = ctl
+	scene.add_child(hud)
+	if player:
+		var assist := PlayerAssist.new()
+		assist.name = "PlayerAssist"
+		assist.hud = hud
+		player.add_child(assist)
+		preload("res://scripts/polish/polish.gd").attach(scene, player, beyond)
+	if beyond:
+		_beyond_tips(scene)
+	else:
+		_setup_stash(scene)
+		_outpost_tips(scene)
+
+
+func _beyond_tips(scene: Node) -> void:
+	for i in 600:
+		if not is_instance_valid(scene) or scene.get("ready_to_play") == true:
+			break
+		await get_tree().create_timer(0.1).timeout
+	if not is_instance_valid(scene) or hud == null:
+		return
+	await get_tree().create_timer(2.5).timeout
+	if is_instance_valid(hud):
+		hud.tip("beyond", Tips.title("beyond"), Tips.text("beyond"))
+	await get_tree().create_timer(70.0).timeout
+	if is_instance_valid(hud) and is_instance_valid(scene) and scene == get_tree().current_scene:
+		hud.tip("mark", Tips.title("mark"), Tips.text("mark"))
+
+
+func _outpost_tips(scene: Node) -> void:
+	# Not during the intro: the guide explains the outpost himself.
+	for i in 200:
+		await get_tree().create_timer(1.0).timeout
+		if not is_instance_valid(scene) or hud == null or not is_instance_valid(hud):
+			return
+		if scene.get_node_or_null("IntroDirector") == null and SaveGame.intro_done or not SaveGame.loaded:
+			break
+	await get_tree().create_timer(3.0).timeout
+	if is_instance_valid(hud):
+		hud.tip("outpost", Tips.title("outpost"), Tips.text("outpost"))
+
+
+# --- The Stash House ----------------------------------------------------------
+
+func _setup_stash(scene: Node) -> void:
+	stash_menu = StashMenu.new()
+	stash_menu.name = "StashMenu"
+	scene.add_child(stash_menu)
+	# Renting at the Stash House and land on Cliffside Row (scripts/housing/).
+	housing = Housing.new()
+	housing.name = "Housing"
+	housing.hud = hud
+	scene.add_child(housing)
+	housing.setup(scene, stash_menu)
+
+
+# --- Autosave -----------------------------------------------------------------
+
+func _process(delta: float) -> void:
+	var minutes := int(EssentialsSettings.get_value("autosave_minutes"))
+	if minutes <= 0 or _scene == null or not is_instance_valid(_scene) or _scene.scene_file_path != MAIN_SCENE:
+		return
+	if not SaveGame.loaded or not SaveGame.intro_done:
+		return
+	_autosave_t += delta
+	if _autosave_t < minutes * 60.0:
+		return
+	if not _safe_to_save():
+		return
+	autosave()
+
+
+## Saves now (only in the outpost, where nothing can be lost) and shows the sign.
+func autosave() -> void:
+	_autosave_t = 0.0
+	var journey := get_node_or_null("/root/Journey")
+	if journey:
+		journey.save()
+	else:
+		PlayerData.save()
+	if hud and is_instance_valid(hud):
+		hud.show_saving()
+
+
+func _safe_to_save() -> bool:
+	for n in get_tree().get_nodes_in_group("modal_ui"):
+		if n.get("is_open"):
+			return false
+	var hosts := _scene.get_node_or_null("OutpostHosts")
+	if hosts and (hosts.get("_busy") or hosts.get("intro_active")):
+		return false
+	if not Combat.duels.is_empty():
+		return false
+	return true
+
+
+# --- Settings panel button ----------------------------------------------------
+
+func _extend_settings(sp: SettingsPanel) -> void:
+	var pages = sp.get("_pages")
+	if not pages is Dictionary or not pages.has("Controls"):
+		return
+	var page: Control = pages["Controls"]
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var l := Label.new()
+	l.text = "Key bindings, controller and accessibility"
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var b := Button.new()
+	b.name = "KeysAndAccessibility"
+	b.text = "Open..."
+	b.custom_minimum_size = Vector2(200, 38)
+	b.pressed.connect(func():
+		panel.open()
+		await panel.closed
+		if is_instance_valid(b):
+			b.grab_focus())
+	row.add_child(b)
+	page.add_child(row)

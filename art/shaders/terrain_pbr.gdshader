@@ -1,0 +1,248 @@
+shader_type spatial;
+// The Wall: photo-textured ground and rock for the land beyond.
+//
+// 15 CC0 texture sets (art/textures/terrain/CREDITS.md) in two texture
+// arrays. Which ground and rock a pixel shows comes from the biome map,
+// slope (grass -> dirt -> rock, rock triplanar), the generator's vertex
+// colour (snow) and height (shore sand). Layers blend by their height maps.
+//
+// Repetition is hidden by tex_free (terrain_common): every photo is shown in
+// wandering regions with their own offset, turn and mirroring, so there is no
+// tile grid to see, near or far. Broad noise shifts brightness and turns
+// ground drier or lusher; each rock has an alternate rock streaked through it.
+//
+// Far chunks have 8-32 m triangles. Lit by their own normals they show as big
+// facets, so past ~200 m shading and the grass/rock/snow split use the land's
+// full 4 m slopes from a baked map (land_normal) instead.
+//
+// Cost is kept down by distance: within ~100 m everything (normal maps);
+// to ~450 m colour only; beyond that one large-scale sample per layer.
+render_mode cull_back, depth_draw_opaque, diffuse_burley, specular_schlick_ggx;
+
+#include "res://art/shaders/include/terrain_common.gdshaderinc"
+#include "res://art/shaders/include/trail_mask.gdshaderinc"   // worn trails (BeyondTrails)
+
+group_uniforms tiling;
+uniform float ground_tile = 3.5;     // metres per texture repeat on flat ground
+uniform float rock_tile = 9.0;       // metres per repeat on cliffs
+uniform float far_tile_mult = 6.0;   // far away, ground repeats this much larger
+uniform float normal_strength : hint_range(0.0, 2.0) = 1.0;
+group_uniforms lod;
+uniform float detail_end = 110.0;    // normal maps fade out by here (m)
+uniform float far_start = 380.0;     // single-fetch far mode from here (m)
+uniform float far_full = 520.0;
+group_uniforms slopes;
+uniform float dirt_slope_start : hint_range(0.0, 1.0) = 0.93;
+uniform float dirt_slope_end : hint_range(0.0, 1.0) = 0.82;
+uniform float rock_slope_start : hint_range(0.0, 1.0) = 0.80;
+uniform float rock_slope_end : hint_range(0.0, 1.0) = 0.66;
+uniform float shore_height = 2.6;
+uniform float blend_sharpness : hint_range(0.05, 1.0) = 0.12;
+group_uniforms land;
+// Set by BeyondTerrain: normals of the whole height grid, one texel per 4 m.
+uniform sampler2D land_normal : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool has_land_normal = false;
+uniform float land_normal_start = 170.0;   // must end before LOD 1 starts (300 m)
+uniform float land_normal_full = 280.0;
+group_uniforms look;
+uniform float macro_variation : hint_range(0.0, 1.0) = 0.28;
+uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
+uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
+uniform float strata_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float saturation : hint_range(0.0, 2.0) = 1.0;
+uniform float brightness : hint_range(0.0, 2.0) = 1.0;
+group_uniforms;
+
+// Biomes for which moderate slopes turn to dirt before rock.
+const float DIRT_OF[8] = float[8](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0);
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+// Ground layer: fine scale near, large scale far, crossfaded between.
+// k, kf: region numbers (see tex_free) for the two scales.
+// Normal map only when detail > 0.
+Surf ground_layer(int layer, vec2 xz, vec2 dx, vec2 dy, vec3 wn, float k, float kf, float detail, float far) {
+	float fl = float(layer);
+	Surf s;
+	s.albedo = vec3(0.0); s.height = 0.0; s.n = wn; s.rough = 0.85;
+	vec4 t;
+	if (far < 1.0) {
+		vec4 a = tex_free(fl, xz / ground_tile, dx / ground_tile, dy / ground_tile, k + fl * 3.0, TAU, detail > 0.0, t);
+		s.albedo = a.rgb; s.height = a.a;
+		if (detail > 0.0) {
+			vec3 tn = unpack_n(t, normal_strength);
+			s.n = normalize(mix(wn, normalize(vec3(tn.x, 0.0, -tn.y) + wn * tn.z), detail));
+			s.rough = mix(0.85, t.b, detail);
+		}
+	}
+	if (far > 0.0) {
+		float ft = ground_tile * far_tile_mult;
+		vec4 af = tex_free(fl, xz / ft, dx / ft, dy / ft, kf + fl * 3.0, TAU, false, t);
+		s.albedo = mix(s.albedo, af.rgb, far);
+		s.height = mix(s.height, af.a, far);
+	}
+	return s;
+}
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+void fragment() {
+	vec3 p = v_world_pos;
+	vec3 wn = normalize(v_world_normal);
+	float dist = length(VERTEX);
+	float detail = 1.0 - smoothstep(detail_end * 0.65, detail_end, dist);
+	float far = smoothstep(far_start, far_full, dist);
+
+	vec3 dpx = dFdx(p);
+	vec3 dpy = dFdy(p);
+
+	// Broad: brightness, dry patches, rock variety. Height slides the lookup,
+	// so steep faces get patches too and not just vertical stripes.
+	vec4 nb = noise_wide(p.xz + p.y * vec2(0.9, -0.7));
+	// Medium: borders, worn patches. Bent by the broad noise so its own 37 m
+	// repeat never lines up.
+	vec4 nm = noise4(p.xz + (nb.rg - 0.5) * 40.0, 37.0);
+	// Region numbers for the ground photos (tex_free), from the same noise.
+	float kg = nm.g * 2.0 + nm.r * 2.0 + nb.g * 9.0;
+	float kf = nb.g * 3.0 + nb.r * 4.0;
+
+	// COLOR.a: 1 = a plain mesh using this material; below 0.75 = land, where
+	// it carries the generator's snow cover (BeyondTerrain).
+	bool is_land = COLOR.a < 0.75;
+	if (has_land_normal && is_land) {
+		float lk = smoothstep(land_normal_start, land_normal_full, dist);
+		if (lk > 0.0) {
+			// Texel i holds the slope from sample i to i + 1, so its centre
+			// already sits half way between them. 4 m per texel, plus one sample.
+			float s = 1.0 / (2.0 * world_half + 4.0);
+			vec3 ln = textureGrad(land_normal, (p.xz + world_half) * s, dpx.xz * s, dpy.xz * s).rgb * 2.0 - 1.0;
+			wn = normalize(mix(wn, normalize(vec3(ln.x, ln.z, -ln.y)), lk));
+		}
+	}
+
+	vec4 wa; vec4 wb;
+	biome_weights(p.xz, (nm.rg - 0.5) * 40.0, wa, wb);
+
+	float up = wn.y;
+	float jitter = (nm.g - 0.5);
+	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
+	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06);
+	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
+
+	// Ground: blend of the biomes present here.
+	Surf g;
+	g.albedo = vec3(0.0); g.height = 0.0; g.n = vec3(0.0); g.rough = 0.0;
+	float dirt_amt = 0.0;
+	vec3 rock_tint = vec3(0.0);
+	float gsum = 0.0;
+	for (int i = 0; i < 8; i++) {
+		float w = bw_at(wa, wb, i);
+		dirt_amt += DIRT_OF[i] * w;
+		rock_tint += ROCK_TINT[i] * w;
+		if (w < 0.03 || rockiness > 0.999) continue;
+		Surf s = ground_layer(i, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
+		g.albedo += s.albedo * tint * w;
+		g.height += s.height * w;
+		g.n += s.n * w;
+		g.rough += s.rough * w;
+		gsum += w;
+	}
+	if (gsum > 0.0) {
+		g.albedo /= gsum; g.height /= gsum; g.rough /= gsum;
+		g.n = normalize(g.n + wn * 1e-3);
+	} else {
+		g.n = wn; g.rough = 0.85;
+	}
+
+	// Dirt on moderate slopes, and in worn patches on flat green ground.
+	float worn = smoothstep(0.58, 0.68, nm.r * 0.6 + nm.g * 0.4) * 0.6;
+	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
+	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
+		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		g = hblend(g, d, dirt_t, blend_sharpness);
+	}
+
+	// Shore sand.
+	float shore = smoothstep(shore_height + 0.8, shore_height - 0.6, p.y + jitter * 1.2);
+	if (shore > 0.0) {
+		g = hblend(g, ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far), shore * (1.0 - rockiness), blend_sharpness);
+	}
+
+	// Rock on steep faces.
+	Surf result = g;
+	if (rockiness > 0.001) {
+		int b1 = 0; float w1 = -1.0;
+		for (int i = 0; i < 8; i++) {
+			float w = bw_at(wa, wb, i);
+			if (w > w1) { w1 = w; b1 = i; }
+		}
+		// Strata: bands that follow height but rise, sag and fade along the
+		// mountain, so no two faces carry the same stripes.
+		float sy = p.y + (nb.r - 0.5) * 18.0 + jitter * 4.0;
+		vec4 st = noise4(vec2(sy, (p.x - p.z) * 0.07 + p.y * 0.382), 67.0);
+		Surf r;
+		if (far < 1.0) {
+			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
+			// Alternate rock in broad streaks that follow the strata.
+			float alt = smoothstep(0.5, 0.72, st.r * 0.5 + nb.g * 0.5) * rock_variety;
+			if (alt > 0.02) {
+				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
+				r = hblend(r, r2, alt, blend_sharpness);
+			}
+		}
+		if (far > 0.0) {
+			// Far away the rock is sampled 4x larger, so it still reads as
+			// rock when the fine texture has shrunk to nothing.
+			Surf rf = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.0, vec2(0.0), 0.0, normal_strength);
+			if (far >= 1.0) {
+				r = rf;
+			} else {
+				r.albedo = mix(r.albedo, rf.albedo, far);
+				r.height = mix(r.height, rf.height, far);
+			}
+		}
+		r.albedo *= rock_tint;
+		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
+		result = hblend(g, r, rockiness, blend_sharpness);
+	}
+
+	// Snow, from the generator's vertex colour (snow line, Frostpeaks).
+	// The noise keeps the snow line off the far chunks' triangle edges.
+	float snow_src = COLOR.a * 2.0;
+	if (!is_land) {
+		vec3 vc = pow(max(COLOR.rgb, vec3(0.0)), vec3(1.0 / 2.2));
+		snow_src = min(vc.r, min(vc.g, vc.b));
+	}
+	float snow = smoothstep(0.66, 0.88, snow_src + (jitter + nb.b - 0.5) * 0.12);
+	snow *= smoothstep(0.45, 0.72, up + jitter * 0.25);
+	if (snow > 0.001) {
+		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
+		result = hblend(result, sn, snow, blend_sharpness);
+	}
+
+	// Worn trails (off unless BeyondTrails turned them on).
+	vec4 trail = trail_cover(p, nm);
+	if (trail.x > 0.01) {
+		result = trail_blend(result, ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far), trail, p, detail, far);
+	}
+
+	// Large-scale tonal variation, so a whole valley is never one swatch.
+	vec3 c = result.albedo;
+	c *= 1.0 + (nb.r - 0.5) * 2.0 * macro_variation + (nm.r - 0.5) * macro_variation * 0.5;
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(vec3(l), c, saturation) * brightness;
+
+	ALBEDO = clamp(c, 0.0, 1.0);
+	// Dry ground: a low sun must not turn it to wet gravel.
+	ROUGHNESS = clamp(result.rough, 0.62, 1.0);
+	SPECULAR = 0.22;
+	AO = mix(0.55, 1.0, result.height);
+	AO_LIGHT_AFFECT = 0.3;
+	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
+}

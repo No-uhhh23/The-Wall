@@ -1,0 +1,70 @@
+extends SceneTree
+## Pictures of every castle, site and floating island in the land beyond,
+## plus the badlands mesas. Saved to user://shots/sites/. Needs a renderer:
+##   godot --path . --script res://tests/beyond_sites_shots.gd -- --no-mobs
+## Add  -- --only=Duskhold  (node name) to take just one.
+
+func _initialize() -> void:
+	root.size = Vector2i(1280, 720)
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+	var scene: Node = load(BeyondTravel.BEYOND_SCENE).instantiate()
+	root.add_child(scene)
+	await scene.world_ready
+	DirAccess.make_dir_recursive_absolute("user://shots/sites")
+	scene.player.get_node("PlayerController").set_physics_process(false)
+	scene.player.visible = false
+	for c in scene.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	var cam := Camera3D.new()
+	cam.far = 6000.0
+	cam.fov = 55.0
+	scene.add_child(cam)
+	cam.current = true
+	scene.terrain.viewer = cam
+	for l: Node3D in scene.landmarks.get_children():
+		if only != "" and String(l.name) != only:
+			continue
+		var kind: String = l.get_meta("landmark_kind", "isle")
+		var xf := l.global_transform
+		var views := []
+		if kind == "castle":
+			views = [["front", Vector3(18, 22, -78), Vector3(0, 8, 0)], ["court", Vector3(-14, 14, -10), Vector3(6, 4, 12)],
+				["hall", Vector3(0, 3.0, 4.0), Vector3(0, 2.5, 20)]]
+		elif kind == "isle":
+			if not String(l.name).ends_with("1") and not String(l.name).ends_with("2") and only == "":
+				continue
+			views = [["side", Vector3(90, -10, 60), Vector3(0, -20, 0)]]
+		elif kind in ["beacon", "circle", "ribs", "arch"]:
+			continue
+		elif kind == "elder_tree":
+			views = [["view", Vector3(40, 22, -105), Vector3(0, 26, 0)]]
+		else:
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)]]
+		for v in views:
+			cam.global_position = xf * (v[1] as Vector3)
+			var ground: float = scene.gen.height_at(cam.global_position.x, cam.global_position.z)
+			if kind != "isle" and v[0] != "hall" and v[0] != "court":
+				cam.global_position.y = maxf(cam.global_position.y, ground + 3.0)
+			cam.look_at(xf * (v[2] as Vector3))
+			scene.terrain.refresh_now(cam.global_position)
+			for i in 20:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			var path := "user://shots/sites/%s_%s.png" % [l.name, v[0]]
+			root.get_texture().get_image().save_png(path)
+			print("saved ", path)
+	if only == "":
+		# The badlands mesas, from the ground.
+		cam.global_position = Vector3(1348, 0, 57)
+		cam.global_position.y = scene.gen.height_at(1348, 57) + 4.0
+		cam.look_at(cam.global_position + Vector3(-1, -0.05, 0))
+		scene.terrain.refresh_now(cam.global_position)
+		for i in 20:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://shots/sites/mesas.png")
+		print("saved mesas")
+	quit()

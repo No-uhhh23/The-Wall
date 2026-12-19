@@ -1,0 +1,157 @@
+class_name MountCatalog
+extends RefCounted
+## Mounts you can buy at the outpost Stables, and which ones you own.
+##
+## A mount never crosses the outpost (the town is on foot). Once you own one,
+## it waits beside the arch you come out of every time you go through a shaft
+## into the land beyond (Mount, scripts/mounts/mount.gd). The Stables keeper
+## (MountStable) sells them and lets you pick which of yours goes with you.
+##
+## Saved in SaveGame.extra["mounts"] = {owned: [ids], active: id}.
+##
+##     MountCatalog.owns_any() / owns(id) / active_id() / active()
+##     MountCatalog.buy(id)        -> "" or a reason (pays, makes it active)
+##     MountCatalog.set_active(id) -> "" or a reason
+##
+## Prices sit next to the Stash House rents (EconomyBalance): a night at the
+## inn is 10 gold and an early run beyond brings home ~80-150, so the pony is
+## a run or two of saving, the courser a real goal, and the flyers are the
+## long goals of the game.
+##
+## Each entry: id, name, price, blurb, tag (one line for the stable list),
+## ride speeds (walk / gallop m/s; the player's own are 5 / 9), jump velocity,
+## an ability ("" | "surefoot": walks up slopes to ~68 degrees | "climb": runs
+## up cliffs and walls | "fly": takes off, see `fly` speeds), and `look`: the
+## MountRig body (kind + overrides of its plan, colours, pattern, features).
+
+const MOUNTS := [
+	{"id": "pony", "name": "Hill Pony", "price": 120, "tag": "Sturdy and cheap",
+		"blurb": "Shaggy, stubborn and unbothered by anything. Half again your pace, and twice it at a gallop.",
+		"walk": 7.0, "gallop": 14.0, "jump": 6.0, "ability": "",
+		"look": {"id": "pony", "kind": "horse", "size": 0.86, "pattern": "socks", "feathering": true,
+			"plan": {"H": 1.38, "L": 1.32, "W": 0.35, "D": 0.37, "neck": [0.66, 0.85, 0.18, 0.26, 0.13], "head": [0.52, 0.95, 0.1, 0.13, 0.085, 0.1]},
+			"colors": {"coat": Color(0.48, 0.3, 0.17), "belly": Color(0.56, 0.38, 0.24), "mane": Color(0.1, 0.07, 0.05),
+				"legs": Color(0.2, 0.13, 0.09), "muzzle": Color(0.25, 0.17, 0.12), "saddle": Color(0.42, 0.24, 0.14), "cloth": Color(0.55, 0.16, 0.12)}}},
+	{"id": "courser", "name": "Wallrunner Courser", "price": 380, "tag": "Fast and light",
+		"blurb": "Long-legged and quick, bred on the switchbacks under the Wall. Outruns most things that hunt out there.",
+		"walk": 8.5, "gallop": 18.0, "jump": 6.5, "ability": "",
+		"look": {"id": "courser", "kind": "horse", "size": 1.0, "pattern": "dapple", "sheen": 0.4,
+			"colors": {"coat": Color(0.78, 0.78, 0.8), "belly": Color(0.9, 0.9, 0.9), "pattern": Color(0.5, 0.5, 0.54), "mane": Color(0.92, 0.92, 0.9),
+				"legs": Color(0.35, 0.35, 0.38), "muzzle": Color(0.3, 0.3, 0.32), "saddle": Color(0.2, 0.13, 0.09), "cloth": Color(0.14, 0.26, 0.48)}}},
+	{"id": "ram", "name": "Stonehorn Ram", "price": 900, "tag": "Sure-footed: walks up steep slopes",
+		"blurb": "A great ram from the Stonehorn Highlands. It walks up slopes that throw a horse, and leaps like the ground means nothing to it.",
+		"walk": 8.0, "gallop": 16.0, "jump": 10.0, "ability": "surefoot",
+		"look": {"id": "ram", "kind": "ram", "size": 1.08,
+			"colors": {"coat": Color(0.86, 0.82, 0.72), "belly": Color(0.8, 0.76, 0.66), "face": Color(0.36, 0.3, 0.26), "legs": Color(0.3, 0.26, 0.22),
+				"mane": Color(0.7, 0.66, 0.58), "horn": Color(0.74, 0.64, 0.48), "eye": Color(0.55, 0.4, 0.1), "saddle": Color(0.3, 0.2, 0.12), "cloth": Color(0.36, 0.3, 0.18)}}},
+	{"id": "destrier", "name": "Ironhoof Destrier", "price": 1200, "tag": "Armoured warhorse",
+		"blurb": "A black warhorse in plate barding, feathered to the hoof. Heavy, proud, and the last thing a goblin camp wants to see coming.",
+		"walk": 8.0, "gallop": 17.0, "jump": 6.0, "ability": "",
+		"look": {"id": "destrier", "kind": "horse", "size": 1.14, "armor": true, "feathering": true, "sheen": 0.5,
+			"plan": {"W": 0.37, "D": 0.4, "neck": [0.8, 0.95, 0.2, 0.3, 0.14]},
+			"colors": {"coat": Color(0.11, 0.1, 0.11), "belly": Color(0.16, 0.15, 0.16), "mane": Color(0.05, 0.05, 0.06), "legs": Color(0.09, 0.09, 0.1),
+				"feathering": Color(0.86, 0.84, 0.8), "metal": Color(0.62, 0.64, 0.68), "saddle": Color(0.16, 0.1, 0.07), "cloth": Color(0.5, 0.08, 0.1)}}},
+	{"id": "swiftfang", "name": "Swiftfang", "price": 1600, "tag": "Very fast: a great hunting wolf",
+		"blurb": "A great grey hunting wolf, raised from a pup by the outriders. Nothing on four legs catches it.",
+		"walk": 9.5, "gallop": 25.0, "jump": 8.5, "ability": "",
+		"look": {"id": "swiftfang", "kind": "wolf", "size": 1.05, "pattern": "saddleback",
+			"colors": {"coat": Color(0.56, 0.55, 0.53), "belly": Color(0.86, 0.84, 0.8), "pattern": Color(0.24, 0.23, 0.24), "mane": Color(0.3, 0.3, 0.3),
+				"face": Color(0.6, 0.58, 0.55), "muzzle": Color(0.88, 0.86, 0.82), "tail_tip": Color(0.15, 0.15, 0.16), "eye": Color(0.85, 0.65, 0.15),
+				"hoof": Color(0.12, 0.11, 0.11), "saddle": Color(0.24, 0.16, 0.1), "cloth": Color(0.22, 0.32, 0.22)}}},
+	{"id": "cragback", "name": "Cragback Climber", "price": 2200, "tag": "Climbs cliffs and walls",
+		"blurb": "A broad-footed rock lizard from the Frostpeaks. It runs straight up cliff faces with you on its back.",
+		"walk": 7.5, "gallop": 15.0, "jump": 7.0, "ability": "climb", "climb_speed": 7.0,
+		"look": {"id": "cragback", "kind": "lizard", "size": 1.0, "pattern": "stripes", "sheen": 0.5,
+			"colors": {"coat": Color(0.3, 0.46, 0.34), "belly": Color(0.82, 0.74, 0.5), "pattern": Color(0.12, 0.2, 0.16), "frill": Color(0.92, 0.45, 0.18),
+				"claw": Color(0.12, 0.1, 0.08), "eye": Color(0.9, 0.7, 0.1), "saddle": Color(0.3, 0.18, 0.1), "cloth": Color(0.5, 0.3, 0.1)}}},
+	{"id": "starfire", "name": "Starfire Courser", "price": 3800, "tag": "Fastest on the ground",
+		"blurb": "A night-blue mare with a mane of living starlight and a single horn. She runs like a falling star and her hooves leave light behind.",
+		"walk": 10.0, "gallop": 30.0, "jump": 8.0, "ability": "",
+		"look": {"id": "starfire", "kind": "horse", "size": 1.05, "pattern": "spots", "glow_mane": true, "glow_hooves": true, "horn": true, "sheen": 0.6,
+			"colors": {"coat": Color(0.12, 0.14, 0.3), "belly": Color(0.2, 0.22, 0.42), "pattern": Color(0.75, 0.82, 1.0), "glow": Color(0.55, 0.8, 1.0),
+				"legs": Color(0.1, 0.11, 0.24), "muzzle": Color(0.08, 0.08, 0.18), "horn": Color(0.95, 0.88, 0.65), "eye_glow": Color(0.6, 0.85, 1.0),
+				"saddle": Color(0.85, 0.82, 0.78), "cloth": Color(0.3, 0.2, 0.55)}}},
+	{"id": "griffin", "name": "Skyreaver Griffin", "price": 6000, "tag": "Flies",
+		"blurb": "Eagle before, lion behind, and wings that blot out the sun. Space to climb, Ctrl to dive, steer with the camera.",
+		"walk": 8.5, "gallop": 18.0, "jump": 7.0, "ability": "fly", "fly": {"speed": 16.0, "boost": 30.0, "climb": 9.0},
+		"look": {"id": "griffin", "kind": "griffin", "size": 1.1,
+			"colors": {"coat": Color(0.74, 0.56, 0.32), "belly": Color(0.86, 0.72, 0.5), "face": Color(0.95, 0.94, 0.9), "muzzle": Color(0.95, 0.94, 0.9),
+				"feather": Color(0.42, 0.28, 0.16), "feather_tip": Color(0.16, 0.1, 0.06), "wing": Color(0.42, 0.28, 0.16), "beak": Color(0.98, 0.76, 0.2),
+				"mane": Color(0.3, 0.2, 0.12), "eye": Color(0.85, 0.55, 0.05), "saddle": Color(0.36, 0.21, 0.12), "cloth": Color(0.15, 0.3, 0.5)}}},
+	{"id": "drake", "name": "Emberwing Drake", "price": 9500, "tag": "Flies, fastest of all",
+		"blurb": "A young fire drake, black-scaled with an ember belly. The fastest thing in the sky, and it knows it.",
+		"walk": 8.5, "gallop": 20.0, "jump": 7.5, "ability": "fly", "fly": {"speed": 20.0, "boost": 42.0, "climb": 12.0},
+		"look": {"id": "drake", "kind": "drake", "size": 1.15, "pattern": "scales", "sheen": 0.55,
+			"colors": {"coat": Color(0.16, 0.13, 0.14), "belly": Color(0.85, 0.42, 0.14), "pattern": Color(0.5, 0.12, 0.08), "horn": Color(0.24, 0.2, 0.18),
+				"wing": Color(0.18, 0.14, 0.14), "membrane": Color(0.5, 0.14, 0.08), "glow": Color(1.0, 0.5, 0.15), "eye_glow": Color(1.0, 0.6, 0.15),
+				"claw": Color(0.1, 0.08, 0.08), "saddle": Color(0.25, 0.14, 0.08), "cloth": Color(0.6, 0.15, 0.06)}}},
+]
+
+
+static func get_mount(id: String) -> Dictionary:
+	for m in MOUNTS:
+		if m.id == id:
+			return m
+	return {}
+
+
+static func owned() -> Array:
+	return _data().get("owned", [])
+
+
+static func owns(id: String) -> bool:
+	return id in owned()
+
+
+static func owns_any() -> bool:
+	return not owned().is_empty()
+
+
+## The mount that waits beyond the Wall ("" if you own none).
+static func active_id() -> String:
+	var id := String(_data().get("active", ""))
+	if owns(id):
+		return id
+	return String(owned()[0]) if owns_any() else ""
+
+
+static func active() -> Dictionary:
+	return get_mount(active_id())
+
+
+## Pays for a mount and makes it the one that waits for you. "" or a reason.
+static func buy(id: String) -> String:
+	var m := get_mount(id)
+	if m.is_empty():
+		return "There's no such animal here."
+	if owns(id):
+		return "That one's already yours."
+	var price := int(m.price)
+	if PlayerData.gold < price:
+		return "That's %d gold, and you have %d." % [price, PlayerData.gold]
+	PlayerData.spend_gold(price)
+	var d := _data()
+	var list: Array = d.get("owned", [])
+	list.append(id)
+	d.owned = list
+	d.active = id
+	_changed()
+	return ""
+
+
+static func set_active(id: String) -> String:
+	if not owns(id):
+		return "You don't own that one."
+	_data().active = id
+	_changed()
+	return ""
+
+
+static func _data() -> Dictionary:
+	if not SaveGame.extra.get("mounts") is Dictionary:
+		SaveGame.extra["mounts"] = {}
+	return SaveGame.extra["mounts"]
+
+
+static func _changed() -> void:
+	PlayerData.save()

@@ -1,0 +1,316 @@
+class_name LoadingVignette
+extends Control
+## One loading-screen scene: a full-screen painted backdrop (a canvas shader)
+## with two particle layers drawn in code on top, and a small toy for the
+## player to play with while the next place loads.
+##
+## Subclasses set the text fields in _init() and override:
+##   _shader() -> String     fragment code (COMMON is prepended)
+##   _setup()                build particles once the size is known
+##   _tick(delta)            move things, push shader uniforms
+##   _draw_fx(ci, additive)  draw particles (additive layer glows)
+##   _on_press(pos) / _on_release(pos) / _on_move(pos, rel)
+## Every showing is randomised through `rng` and the shader's `seed`.
+
+## Shown under the destination name.
+var title := ""
+## One line of flavour text.
+var lore := ""
+## What the toy does, e.g. "Click to release a lantern".
+var hint := ""
+## Regions this scene suits (see LoadingScreen.REGION_OF_SPAWN), plus
+## &"outpost", &"title", &"any".
+var tags: Array = []
+
+var interacted := false
+var rng := RandomNumberGenerator.new()
+var t := 0.0
+var mouse := Vector2.ZERO
+var mouse_down := false
+var bg_material: ShaderMaterial
+## True when a painted backdrop (art/loading/) replaced the shader; effects the
+## shader used to paint are then drawn on the particle layers instead.
+var art_mode := false
+
+var _bg: ColorRect
+var _fx_mix: Control
+var _fx_add: Control
+
+static var _glow_tex: Texture2D
+
+## Shared shader helpers. Coordinates in the fragment code: uv (0..1, y up),
+## p = (uv.x * aspect, uv.y). Uniforms: res, seed, t, mouse (uv, y up).
+const COMMON := """
+shader_type canvas_item;
+uniform vec2 res = vec2(1920.0, 1080.0);
+uniform float seed = 0.0;
+uniform float t = 0.0;
+uniform vec2 mouse = vec2(0.5, 0.5);
+
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+			mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 5; i++) {
+		v += a * noise(p);
+		p = p * 2.03 + vec2(17.1, 9.2);
+		a *= 0.5;
+	}
+	return v;
+}
+float fbm3(vec2 p) {
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 3; i++) {
+		v += a * noise(p);
+		p = p * 2.07 + vec2(5.3, 11.7);
+		a *= 0.5;
+	}
+	return v;
+}
+// Sharp, mountain-like ridges.
+float ridged(vec2 p) {
+	float v = 0.0;
+	float a = 0.55;
+	for (int i = 0; i < 5; i++) {
+		float n = 1.0 - abs(noise(p) * 2.0 - 1.0);
+		v += a * n * n;
+		p = p * 2.1 + vec2(3.1, 7.7);
+		a *= 0.48;
+	}
+	return v;
+}
+// 1 below the line y = h, softly anti-aliased.
+float below(float y, float h) {
+	float w = 1.2 / res.y;
+	return 1.0 - smoothstep(h - w, h + w, y);
+}
+float star_field(vec2 p, float scale, float density) {
+	vec2 q = p * scale;
+	vec2 g = floor(q);
+	vec2 f = fract(q) - 0.5;
+	float h = hash(g + seed * 0.37);
+	vec2 o = vec2(hash(g + 3.7), hash(g + 9.1)) - 0.5;
+	float d = length(f - o * 0.7) * res.y / scale;
+	float tw = 0.55 + 0.45 * sin(t * (0.7 + h * 2.5) + h * 60.0);
+	return step(1.0 - density, h) * (1.0 - smoothstep(0.2, 1.6, d)) * tw * (0.35 + 0.65 * hash(g + 1.3));
+}
+// Stylised mountain range: sharp peaks with clean faces. x in p units.
+// Returns (height 0..1, lit) where lit = 1 on the face turned toward +x.
+vec2 peaks(float x, float s, float freq) {
+	float cx = x * freq;
+	float c = floor(cx);
+	float best = -9.0;
+	float lit = 0.0;
+	for (int k = -2; k <= 2; k++) {
+		float cc = c + float(k);
+		float hgt = 0.35 + 0.65 * hash(vec2(cc, s));
+		float ctr = cc + 0.2 + 0.6 * hash(vec2(cc, s + 1.0));
+		float slope = 0.7 + 0.6 * hash(vec2(cc, s + 2.0));
+		float d = cx - ctr;
+		float h = hgt - abs(d) * slope;
+		if (h > best) {
+			best = h;
+			lit = step(0.0, d);
+		}
+	}
+	return vec2(best + 0.05 * (fbm3(vec2(cx * 4.0, s)) - 0.5), lit);
+}
+// Rounded cumulus tops: height of the billow at x (p units).
+float billow(float x, float s, float freq) {
+	float cx = x * freq;
+	float c = floor(cx);
+	float best = 0.0;
+	for (int k = -1; k <= 1; k++) {
+		float cc = c + float(k);
+		float r = 0.45 + 0.5 * hash(vec2(cc, s));
+		float ctr = cc + 0.5 + (hash(vec2(cc, s + 1.0)) - 0.5) * 0.5;
+		float d = cx - ctr;
+		best = max(best, sqrt(max(r * r - d * d, 0.0)) * (0.6 + 0.4 * hash(vec2(cc, s + 2.0))));
+	}
+	return best / freq;
+}
+vec3 finish(vec3 col, vec2 uv) {
+	vec2 c = uv - 0.5;
+	col *= 1.0 - 0.42 * pow(length(c * vec2(1.1, 1.3)), 2.2);
+	col += (hash(uv * res + fract(t) * 91.0) - 0.5) * 0.018;
+	return col;
+}
+"""
+
+
+func _init() -> void:
+	set_anchors_preset(PRESET_FULL_RECT)
+	mouse_filter = MOUSE_FILTER_STOP
+	rng.randomize()
+
+
+func _ready() -> void:
+	if size.x < 2.0:
+		size = get_viewport_rect().size
+	_bg = ColorRect.new()
+	_bg.set_anchors_preset(PRESET_FULL_RECT)
+	_bg.mouse_filter = MOUSE_FILTER_IGNORE
+	_bg.color = Color(0.05, 0.05, 0.08)
+	var code := _shader()
+	if code != "":
+		var sh := Shader.new()
+		sh.code = COMMON + code
+		bg_material = ShaderMaterial.new()
+		bg_material.shader = sh
+		bg_material.set_shader_parameter("seed", rng.randf_range(0.0, 100.0))
+		_bg.material = bg_material
+	add_child(_bg)
+	# Painted backdrop: res://art/loading/<vignette>.jpg replaces the shader
+	# (kept hidden so subclasses can still push uniforms safely).
+	var art := "res://art/loading/%s.jpg" % get_script().resource_path.get_file().get_basename()
+	if ResourceLoader.exists(art):
+		var tr := TextureRect.new()
+		tr.texture = load(art)
+		tr.set_anchors_preset(PRESET_FULL_RECT)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(tr)
+		_bg.visible = false
+		art_mode = true
+	_fx_mix = _layer(false)
+	_fx_add = _layer(true)
+	mouse = size * Vector2(0.5, 0.45)
+	_setup()
+
+
+func _layer(additive: bool) -> Control:
+	var c := Control.new()
+	c.set_anchors_preset(PRESET_FULL_RECT)
+	c.mouse_filter = MOUSE_FILTER_IGNORE
+	if additive:
+		var m := CanvasItemMaterial.new()
+		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		c.material = m
+	c.draw.connect(func() -> void: _draw_fx(c, additive))
+	add_child(c)
+	return c
+
+
+func _process(delta: float) -> void:
+	delta = minf(delta, 0.1)   # a hitch while the world builds shouldn't teleport things
+	t += delta
+	if bg_material:
+		bg_material.set_shader_parameter("t", t)
+		bg_material.set_shader_parameter("res", size)
+		bg_material.set_shader_parameter("mouse", Vector2(mouse.x / maxf(size.x, 1.0), 1.0 - mouse.y / maxf(size.y, 1.0)))
+	_tick(delta)
+	_fx_mix.queue_redraw()
+	_fx_add.queue_redraw()
+
+
+func _gui_input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion:
+		mouse = e.position
+		_on_move(e.position, e.relative)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		mouse = e.position
+		mouse_down = e.pressed
+		if e.pressed:
+			interacted = true
+			_on_press(e.position)
+		else:
+			_on_release(e.position)
+	elif e is InputEventScreenTouch:
+		mouse = e.position
+		mouse_down = e.pressed
+		if e.pressed:
+			interacted = true
+			_on_press(e.position)
+		else:
+			_on_release(e.position)
+	elif e is InputEventScreenDrag:
+		mouse = e.position
+		_on_move(e.position, e.relative)
+
+
+## A gamepad "interact" lands in the middle of the screen (or near it).
+func poke_center() -> void:
+	interacted = true
+	var p := size * Vector2(rng.randf_range(0.35, 0.65), rng.randf_range(0.3, 0.6))
+	mouse = p
+	_on_press(p)
+	_on_release(p)
+
+
+# --- for subclasses ---------------------------------------------------------
+
+func _shader() -> String:
+	return ""
+
+func _setup() -> void:
+	pass
+
+func _tick(_delta: float) -> void:
+	pass
+
+func _draw_fx(_ci: CanvasItem, _additive: bool) -> void:
+	pass
+
+func _on_press(_pos: Vector2) -> void:
+	pass
+
+func _on_release(_pos: Vector2) -> void:
+	pass
+
+func _on_move(_pos: Vector2, _rel: Vector2) -> void:
+	pass
+
+
+# --- drawing helpers --------------------------------------------------------
+
+static func glow_texture() -> Texture2D:
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.12, 0.3, 0.55, 0.8, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3),
+				Color(1, 1, 1, 0.09), Color(1, 1, 1, 0.02), Color(1, 1, 1, 0)])
+		var tex := GradientTexture2D.new()
+		tex.gradient = g
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(1.0, 0.5)
+		tex.width = 128
+		tex.height = 128
+		_glow_tex = tex
+	return _glow_tex
+
+
+## A soft round light of radius r (use on the additive layer).
+func glow(ci: CanvasItem, p: Vector2, r: float, col: Color) -> void:
+	ci.draw_texture_rect(glow_texture(), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), false, col)
+
+
+## A fading trail through `pts` (oldest first), on either layer.
+func trail(ci: CanvasItem, pts: Array, col: Color, width: float) -> void:
+	var n := pts.size()
+	for i in range(1, n):
+		var k := float(i) / float(n)
+		var c := col
+		c.a *= k * k
+		ci.draw_line(pts[i - 1], pts[i], c, maxf(width * k, 1.0), true)
+
+
+func uv_of(pos: Vector2) -> Vector2:
+	return Vector2(pos.x / maxf(size.x, 1.0), 1.0 - pos.y / maxf(size.y, 1.0))
+
+
+func pick(arr: Array):
+	return arr[rng.randi() % arr.size()]

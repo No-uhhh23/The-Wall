@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/characters/adventurer.tscn" id="1_adv"]
+[ext_resource type="Script" path="res://scripts/characters/player_controller.gd" id="2_ctl"]
+
+[node name="Player" instance=ExtResource("1_adv")]
+display_name = "You"
+body_color = Color(0.85, 0.7, 0.3, 1)
+use_player_choice = true
+
+[node name="PlayerController" type="Node" parent="."]
+script = ExtResource("2_ctl")
+
+[node name="CameraPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="SpringArm3D" type="SpringArm3D" parent="CameraPivot"]
+spring_length = 5.0
+margin = 0.2
+
+[node name="Camera3D" type="Camera3D" parent="CameraPivot/SpringArm3D"]
+fov = 70.0
+far = 2000.0

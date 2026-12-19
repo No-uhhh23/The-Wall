@@ -1,0 +1,352 @@
+class_name BeyondAtmosphere
+extends Node3D
+## Region mood for the land beyond: each biome has its own fog colour and
+## thickness, sky horizon, sun warmth and drifting particles (pollen,
+## fireflies, snow, dust, ash and embers, glass motes). The mood blends
+## smoothly as the player walks from one region into the next.
+##
+## Added by beyond.gd once the world is ready: BeyondAtmosphere.attach(scene)
+##
+## Works on top of the day/night cycle (scripts/time/day_night.gd): DayNight
+## sets the hour's sky, fog and sun every frame, then this node (processed
+## after it) tints and scales those values by region, relative to the plain
+## "beyond day" look in NEUTRAL. So the Mirefen stays murky at noon and at
+## midnight, and nights stay dark. It never moves the sun. Without DayNight
+## (-- --no-daynight) it scales the scene's own starting values instead.
+
+const B := BeyondWorldGen.Biome
+
+## Per biome: fog colour, fog density, horizon tint, sun colour, sun energy,
+## ambient energy, and particle kinds with their share (0..1).
+const MOODS := {
+	B.VALE: {"fog": Color(0.70, 0.80, 0.93), "density": 0.00032, "horizon": Color(0.74, 0.85, 0.95),
+		"sun": Color(1.0, 0.95, 0.85), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.6}},
+	B.DEEPWOOD: {"fog": Color(0.52, 0.64, 0.56), "density": 0.0011, "horizon": Color(0.66, 0.78, 0.74),
+		"sun": Color(1.0, 0.93, 0.78), "sun_energy": 1.1, "ambient": 0.85, "fx": {"fireflies": 0.7, "pollen": 0.3}},
+	B.FROSTPEAKS: {"fog": Color(0.80, 0.87, 0.98), "density": 0.0006, "horizon": Color(0.80, 0.88, 0.98),
+		"sun": Color(0.92, 0.95, 1.0), "sun_energy": 1.35, "ambient": 1.1, "fx": {"snow": 1.0}},
+	B.BADLANDS: {"fog": Color(0.93, 0.79, 0.62), "density": 0.00045, "horizon": Color(0.95, 0.84, 0.70),
+		"sun": Color(1.0, 0.90, 0.74), "sun_energy": 1.45, "ambient": 1.0, "fx": {"dust": 0.8}},
+	B.MIREFEN: {"fog": Color(0.56, 0.63, 0.55), "density": 0.0019, "horizon": Color(0.64, 0.72, 0.66),
+		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 0.85, "fx": {"fireflies": 1.0}},
+	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
+		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
+	B.SHIMMER: {"fog": Color(0.74, 0.76, 0.96), "density": 0.0005, "horizon": Color(0.80, 0.80, 0.98),
+		"sun": Color(0.98, 0.94, 1.0), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
+	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
+		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
+}
+
+## The plain look the moods are measured against (env_beyond_day.tres and
+## the sun rig): a mood equal to this changes nothing.
+const NEUTRAL := {"fog": Color(0.66, 0.76, 0.92), "density": 0.00045, "horizon": Color(0.72, 0.84, 0.95),
+	"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.25, "ambient": 1.0}
+
+var scene: Node3D
+var gen: BeyondWorldGen
+var env: Environment
+var sun: DirectionalLight3D
+var _fx := {}              # kind -> GPUParticles3D
+var _cur := {}             # blended mood
+var _target := {}
+var _sample_timer := 0.0
+## Set by scripts/polish/weather.gd while something is blowing: "fog" density to
+## add and its "tint", "sun" and "ambient" multipliers, "cloud" cover, "amount" 0..1.
+var weather: Dictionary = {}
+
+
+static func attach(beyond: Node3D) -> BeyondAtmosphere:
+	var a := BeyondAtmosphere.new()
+	a.name = "Atmosphere"
+	a.scene = beyond
+	a.gen = beyond.gen
+	beyond.add_child(a)
+	return a
+
+
+func _ready() -> void:
+	process_priority = 100   # after DayNight, which resets the values each frame
+	for c in scene.get_children():
+		if c is DirectionalLight3D and not c.is_queued_for_deletion():
+			sun = c
+	_read_env()
+	if sun:
+		sun.directional_shadow_max_distance = 450.0
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		sun.directional_shadow_split_1 = 0.05
+		sun.directional_shadow_split_2 = 0.15
+		sun.directional_shadow_split_3 = 0.4
+		sun.directional_shadow_blend_splits = true
+	for kind in ["pollen", "fireflies", "snow", "dust", "ash", "embers", "motes"]:
+		var p := _make_fx(kind)
+		p.amount_ratio = 0.0
+		p.emitting = false
+		add_child(p)
+		_fx[kind] = p
+	_target = _mood_at(_viewer_pos())
+	_cur = _target.duplicate(true)
+	_apply()
+
+
+func _process(delta: float) -> void:
+	var pos := _viewer_pos()
+	_sample_timer -= delta
+	if _sample_timer <= 0.0:
+		_sample_timer = 0.5
+		_target = _mood_at(pos)
+	var k := 1.0 - exp(-delta * 0.6)   # a few seconds to settle
+	for key in _cur:
+		if key == "fx":
+			continue
+		_cur[key] = lerp(_cur[key], _target[key], k)
+	for kind in _fx:
+		var want: float = _target.fx.get(kind, 0.0)
+		_cur.fx[kind] = lerpf(_cur.fx.get(kind, 0.0), want, k)
+	_apply()
+	# Particles ride along with the player.
+	for kind in _fx:
+		var p: GPUParticles3D = _fx[kind]
+		p.global_position = pos + Vector3(0, 10.0 if kind in ["snow", "ash"] else 2.0, 0)
+
+
+func _viewer_pos() -> Vector3:
+	var p = scene.get("player")
+	if p is Node3D and is_instance_valid(p):
+		return p.global_position
+	return Vector3.ZERO
+
+
+## Mood at a position: biome moods weighted over a small neighbourhood, so
+## borders blend instead of snapping.
+func _mood_at(pos: Vector3) -> Dictionary:
+	var counts := {}
+	var n := 0
+	for dx in [-60.0, 0.0, 60.0]:
+		for dz in [-60.0, 0.0, 60.0]:
+			var b := gen.biome_at(pos.x + dx, pos.z + dz)
+			counts[b] = counts.get(b, 0) + 1
+			n += 1
+	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
+		"sun_energy": 0.0, "ambient": 0.0, "fx": {}}
+	for b in counts:
+		var w := float(counts[b]) / n
+		var m: Dictionary = MOODS[b]
+		out.fog += m.fog * w
+		out.density += m.density * w
+		out.horizon += m.horizon * w
+		out.sun += m.sun * w
+		out.sun_energy += m.sun_energy * w
+		out.ambient += m.ambient * w
+		for kind in m.fx:
+			out.fx[kind] = out.fx.get(kind, 0.0) + m.fx[kind] * w
+	# High ground: thinner air, a little snow on any summit.
+	var lift := smoothstep(160.0, 320.0, pos.y)
+	out.density *= 1.0 - lift * 0.5
+	out.fx["snow"] = maxf(out.fx.get("snow", 0.0), lift * 0.6)
+	# Down in a river or lake: a touch more mist.
+	if pos.y < 6.0:
+		out.density *= 1.25
+	return out
+
+
+func _read_env() -> void:
+	var we := scene.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	env = we.environment if we else null
+
+
+func _sky_mat() -> ShaderMaterial:
+	if env and env.sky and env.sky.sky_material is ShaderMaterial:
+		return env.sky.sky_material
+	return null
+
+
+## Component-wise ratio of the mood to the neutral look, kept sane.
+static func _tint(c: Color, neutral: Color) -> Color:
+	return Color(clampf(c.r / neutral.r, 0.3, 2.0), clampf(c.g / neutral.g, 0.3, 2.0), clampf(c.b / neutral.b, 0.3, 2.0))
+
+
+static func _mul(a: Color, b: Color) -> Color:
+	return Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a)
+
+
+func _apply() -> void:
+	_read_env()   # DayNight may have swapped in its own copy
+	var fog_tint := _tint(_cur.fog, NEUTRAL.fog)
+	if not weather.is_empty():
+		fog_tint = fog_tint.lerp(weather.tint, float(weather.amount) * 0.7)
+	if env:
+		env.fog_light_color = _put("fog", _base("fog", env.fog_light_color), fog_tint)
+		env.fog_density = _put("density", _base("density", env.fog_density), (_cur.density + float(weather.get("fog", 0.0))) / NEUTRAL.density)
+		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
+			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
+			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 60.0, 0.0, 1.0)) / sf)
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * float(weather.get("ambient", 1.0)))
+		var sky := _sky_mat()
+		if sky:
+			var hz = sky.get_shader_parameter("horizon_color")
+			if hz is Color:
+				sky.set_shader_parameter("horizon_color", _put("horizon", _base("horizon", hz), _tint(_cur.horizon, NEUTRAL.horizon)))
+			var hz2 = sky.get_shader_parameter("haze_color")
+			if hz2 is Color:
+				sky.set_shader_parameter("haze_color", _put("haze", _base("haze", hz2), fog_tint))
+			var cc: Variant = sky.get_shader_parameter("cloud_coverage")
+			if cc is float:
+				var clear: float = maxf(float(_base("cloud", cc)), 0.05)
+				sky.set_shader_parameter("cloud_coverage", _put("cloud", clear,
+						lerpf(clear, float(weather.get("cloud", clear)), float(weather.get("amount", 0.0))) / clear))
+	if sun:
+		sun.light_color = _put("sun", _base("sun", sun.light_color), _tint(_cur.sun, NEUTRAL.sun))
+		sun.light_energy = _put("sun_energy", _base("sun_energy", sun.light_energy), _cur.sun_energy / NEUTRAL.sun_energy * float(weather.get("sun", 1.0)))
+	for kind in _fx:
+		var p: GPUParticles3D = _fx[kind]
+		var r: float = clampf(_cur.fx.get(kind, 0.0), 0.0, 1.0)
+		p.amount_ratio = r
+		p.emitting = r > 0.02
+
+
+## The untinted value of `key`: what is set now, unless that is still the
+## value this node wrote last frame (nothing reset it), then the base it
+## was made from. So tints never pile up, with or without DayNight.
+var _wrote := {}
+var _from := {}
+
+func _base(key: String, current: Variant) -> Variant:
+	if _wrote.has(key):
+		var w: Variant = _wrote[key]
+		# Approximate: the engine stores 32-bit floats, so a read-back differs slightly.
+		var same: bool = (w as Color).is_equal_approx(current) if w is Color else is_equal_approx(float(w), float(current))
+		if same:
+			return _from[key]
+	return current
+
+
+func _put(key: String, base: Variant, factor: Variant) -> Variant:
+	var out: Variant
+	if base is Color:
+		out = _mul(base, factor)
+	else:
+		out = float(base) * float(factor)
+	_from[key] = base
+	_wrote[key] = out
+	return out
+
+
+# --- Particles ---------------------------------------------------------------
+
+func _make_fx(kind: String) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.name = "FX_" + kind
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-80, -40, -80), Vector3(160, 80, 160))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.gravity = Vector3.ZERO
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_scale = 4.0
+	pm.turbulence_noise_speed = Vector3(0.2, 0.1, 0.2)
+	var quad := QuadMesh.new()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_texture = _dot_texture()
+	quad.material = mat
+	var fade := Gradient.new()
+	fade.set_offset(0, 0.0)
+	fade.set_color(0, Color(1, 1, 1, 0))
+	fade.add_point(0.2, Color(1, 1, 1, 1))
+	fade.add_point(0.8, Color(1, 1, 1, 1))
+	fade.set_offset(fade.get_point_count() - 1, 1.0)
+	fade.set_color(fade.get_point_count() - 1, Color(1, 1, 1, 0))
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = fade
+	pm.color_ramp = ramp
+	match kind:
+		"pollen":   # soft golden specks drifting in the sun
+			p.amount = 220; p.lifetime = 9.0
+			pm.emission_box_extents = Vector3(28, 5, 28)
+			pm.color = Color(1.0, 0.95, 0.7, 0.7)
+			pm.initial_velocity_min = 0.1; pm.initial_velocity_max = 0.4
+			pm.direction = Vector3(1, 0.3, 0.2); pm.spread = 180.0
+			pm.turbulence_influence_min = 0.05; pm.turbulence_influence_max = 0.12
+			quad.size = Vector2(0.06, 0.06)
+		"fireflies":   # glowing green-gold sparks under the trees
+			p.amount = 160; p.lifetime = 7.0
+			pm.emission_box_extents = Vector3(26, 2.5, 26)
+			pm.color = Color(0.85, 1.0, 0.45, 1.0)
+			pm.initial_velocity_min = 0.2; pm.initial_velocity_max = 0.6
+			pm.spread = 180.0
+			pm.turbulence_influence_min = 0.1; pm.turbulence_influence_max = 0.25
+			quad.size = Vector2(0.12, 0.12)
+			mat.emission_enabled = true
+			mat.emission = Color(0.7, 1.0, 0.35)
+			mat.emission_energy_multiplier = 4.0
+		"snow":
+			p.amount = 900; p.lifetime = 8.0
+			pm.emission_box_extents = Vector3(35, 4, 35)
+			pm.color = Color(1, 1, 1, 0.9)
+			pm.direction = Vector3(0.25, -1, 0.1); pm.spread = 12.0
+			pm.initial_velocity_min = 1.6; pm.initial_velocity_max = 2.6
+			pm.turbulence_influence_min = 0.05; pm.turbulence_influence_max = 0.15
+			quad.size = Vector2(0.09, 0.09)
+		"dust":   # wind-blown grit low over the badlands
+			p.amount = 260; p.lifetime = 6.0
+			pm.emission_box_extents = Vector3(30, 2, 30)
+			pm.color = Color(0.95, 0.78, 0.58, 0.45)
+			pm.direction = Vector3(1, 0.05, 0.3); pm.spread = 15.0
+			pm.initial_velocity_min = 2.5; pm.initial_velocity_max = 5.0
+			pm.turbulence_influence_min = 0.1; pm.turbulence_influence_max = 0.2
+			pm.scale_min = 1.0; pm.scale_max = 3.0
+			quad.size = Vector2(0.08, 0.08)
+		"ash":   # grey flakes settling slowly
+			p.amount = 500; p.lifetime = 10.0
+			pm.emission_box_extents = Vector3(32, 4, 32)
+			pm.color = Color(0.35, 0.33, 0.33, 0.85)
+			pm.direction = Vector3(0.2, -1, 0.0); pm.spread = 25.0
+			pm.initial_velocity_min = 0.5; pm.initial_velocity_max = 1.1
+			pm.turbulence_influence_min = 0.1; pm.turbulence_influence_max = 0.2
+			quad.size = Vector2(0.1, 0.1)
+		"embers":   # orange sparks rising from the ground
+			p.amount = 120; p.lifetime = 5.0
+			pm.emission_box_extents = Vector3(24, 1, 24)
+			pm.color = Color(1.0, 0.55, 0.2, 1.0)
+			pm.direction = Vector3(0, 1, 0); pm.spread = 25.0
+			pm.initial_velocity_min = 0.8; pm.initial_velocity_max = 2.0
+			pm.turbulence_influence_min = 0.15; pm.turbulence_influence_max = 0.3
+			quad.size = Vector2(0.08, 0.08)
+			mat.emission_enabled = true
+			mat.emission = Color(1.0, 0.45, 0.12)
+			mat.emission_energy_multiplier = 5.0
+		"motes":   # slow, glinting crystal motes in the Shimmerglass Wilds
+			p.amount = 200; p.lifetime = 8.0
+			pm.emission_box_extents = Vector3(26, 5, 26)
+			pm.color = Color(0.75, 0.85, 1.0, 0.9)
+			pm.direction = Vector3(0, 1, 0); pm.spread = 60.0
+			pm.initial_velocity_min = 0.1; pm.initial_velocity_max = 0.35
+			pm.turbulence_influence_min = 0.05; pm.turbulence_influence_max = 0.15
+			quad.size = Vector2(0.1, 0.1)
+			mat.emission_enabled = true
+			mat.emission = Color(0.6, 0.7, 1.0)
+			mat.emission_energy_multiplier = 3.0
+	p.process_material = pm
+	p.draw_pass_1 = quad
+	return p
+
+
+static var _dot: Texture2D
+
+## A small soft round dot, made once.
+static func _dot_texture() -> Texture2D:
+	if _dot:
+		return _dot
+	var s := 32
+	var img := Image.create(s, s, false, Image.FORMAT_RGBA8)
+	for y in s:
+		for x in s:
+			var d := Vector2(x + 0.5 - s * 0.5, y + 0.5 - s * 0.5).length() / (s * 0.5)
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a))
+	_dot = ImageTexture.create_from_image(img)
+	return _dot

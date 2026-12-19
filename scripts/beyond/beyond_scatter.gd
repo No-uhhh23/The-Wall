@@ -1,0 +1,526 @@
+class_name BeyondScatter
+extends Node3D
+## Trees, shrubs, boulders and rock spires across the land beyond.
+##
+## Everything is drawn with MultiMeshes grouped into 512 m cells (so far
+## cells are culled), and collides through PhysicsServer3D bodies, one per
+## cell, so tens of thousands of trunks cost no scene-tree nodes.
+## Placement is deterministic from BeyondWorldGen.SEED.
+
+const CELL := 512.0
+const GRID := 8.0            # one placement attempt per GRID x GRID metres
+const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
+const ROCK_RANGE := 2600.0
+
+enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG }
+
+## Per biome: { Kind: chance per GRID cell }
+const DENSITY := {
+	BeyondWorldGen.Biome.VALE: {Kind.BROADLEAF: 0.024, Kind.SHRUB: 0.035, Kind.BOULDER: 0.004, Kind.LOG: 0.0015},
+	BeyondWorldGen.Biome.DEEPWOOD: {Kind.BROADLEAF: 0.16, Kind.PINE: 0.13, Kind.SHRUB: 0.06, Kind.BOULDER: 0.006, Kind.LOG: 0.008},
+	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.035, Kind.BOULDER: 0.008, Kind.SHARD: 0.0015},
+	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.006, Kind.SHRUB: 0.01, Kind.BOULDER: 0.006, Kind.SPIRE: 0.004},
+	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006},
+	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.015, Kind.BOULDER: 0.006, Kind.SHARD: 0.005},
+	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
+	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
+}
+## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
+## up long bare slopes and sits rubble at the feet of cliffs.
+const OUTCROP_CHANCE := 0.04
+
+var gen: BeyondWorldGen
+var _bodies: Array[RID] = []
+var _meshes := {}            # Kind -> Array of Mesh variants
+var _shapes := {}            # key -> Shape3D (kept alive for the bodies)
+var _rng := RandomNumberGenerator.new()
+var _cluster := FastNoiseLite.new()
+var instance_count := 0
+const PlantField := preload("res://scripts/plants/plant_field.gd")
+## Trees and shrubs: real branches and leaves near you, wind, and pushes.
+var plants: PlantField
+## The shared art style (res://art/art_style.gd), if present.
+var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+
+## [Vector2 centre, radius] areas kept clear (spawns, landmarks).
+var clearings: Array = []
+
+
+func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
+	gen = world
+	clearings = keep_clear
+	_rng.seed = BeyondWorldGen.SEED + 77
+	_cluster.seed = BeyondWorldGen.SEED + 78
+	_cluster.frequency = 1.0 / 180.0
+	_make_meshes()
+	plants = PlantField.new()
+	plants.name = "Plants"
+	plants.tree_range = TREE_RANGE
+	add_child(plants)
+	var cells := int(BeyondWorldGen.HALF * 2.0 / CELL)
+	for cz in cells:
+		for cx in cells:
+			_build_cell(cx, cz)
+	plants.finish()
+	instance_count += plants.count
+
+
+func _exit_tree() -> void:
+	for rid in _bodies:
+		PhysicsServer3D.free_rid(rid)
+	_bodies.clear()
+
+
+func _build_cell(cx: int, cz: int) -> void:
+	var origin := Vector2(cx, cz) * CELL - Vector2(BeyondWorldGen.HALF, BeyondWorldGen.HALF)
+	var items := {}  # Kind -> Array of [Transform3D, Color]
+	var body := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_space(body, get_world_3d().space)
+	_bodies.append(body)
+	var steps := int(CELL / GRID)
+	for j in steps:
+		for i in steps:
+			var x := origin.x + (i + _rng.randf()) * GRID
+			var z := origin.y + (j + _rng.randf()) * GRID
+			var roll := _rng.randf()
+			var b := gen.biome_at(x, z)
+			if roll < OUTCROP_CHANCE:
+				var ny := gen.normal_at(x, z).y
+				if ny > 0.3 and ny < 0.8 and gen.height_at(x, z) > 1.0:
+					_place(Kind.OUTCROP, b, x, z, items, body)
+					continue
+			var table: Dictionary = DENSITY[b]
+			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
+			var acc := 0.0
+			for kind in table:
+				var p: float = table[kind]
+				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL]:
+					p *= cluster
+				acc += p
+				if roll < acc:
+					_place(kind, b, x, z, items, body)
+					break
+	for key in items:
+		var list: Array = items[key]
+		var kind: int = key / 16
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _meshes[kind][key % 16]
+		mm.instance_count = list.size()
+		for n in list.size():
+			mm.set_instance_transform(n, list[n][0])
+			var col: Color = list[n][1]
+			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], key % 16]
+		mmi.multimesh = mm
+		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP] else TREE_RANGE
+		mmi.visibility_range_end = far
+		mmi.visibility_range_end_margin = 100.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if kind == Kind.SHRUB or kind == Kind.LOG:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+		instance_count += list.size()
+
+
+func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID) -> void:
+	for c in clearings:
+		if Vector2(x, z).distance_to(c[0]) < c[1]:
+			return
+	# Rough trails stay open: big rocks keep further off than trunks and shrubs.
+	if TRAILS.near_trail(x, z, 5.8 if kind in [Kind.BOULDER, Kind.SPIRE, Kind.OUTCROP, Kind.LOG, Kind.CRYSTAL] else 3.0):
+		return
+	var y := gen.height_at(x, z)
+	var nrm := gen.normal_at(x, z)
+	var rock_color := BeyondWorldGen.ROCK_COLORS[b] as Color
+	var is_plant := kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.LOG]
+	if y < 0.6 and kind != Kind.DEAD:
+		return
+	if is_plant and (nrm.y < 0.78 or y > 230.0):
+		return
+	if kind == Kind.CRYSTAL and nrm.y < 0.7:
+		return
+	var yaw := _rng.randf() * TAU
+	var s := 1.0
+	var color := Color.WHITE
+	var basis := Basis(Vector3.UP, yaw)
+	var shape_key := ""
+	var shape_xf := Transform3D.IDENTITY
+	match kind:
+		Kind.PINE:
+			s = _rng.randf_range(0.8, 1.6)
+			color = Color(0.17, 0.28, 0.17).lerp(Color(0.27, 0.36, 0.2), _rng.randf())
+			shape_key = "trunk"
+		Kind.BROADLEAF:
+			s = _rng.randf_range(0.8, 1.5)
+			color = Color(0.32, 0.43, 0.2).lerp(Color(0.5, 0.52, 0.22), _rng.randf())
+			if b == BeyondWorldGen.Biome.DEEPWOOD:
+				color = color.darkened(0.3)
+			elif b == BeyondWorldGen.Biome.MIREFEN:
+				color = Color(0.35, 0.42, 0.2)
+			shape_key = "trunk"
+		Kind.DEAD:
+			s = _rng.randf_range(0.7, 1.4)
+			color = Color(0.35, 0.3, 0.27) if b != BeyondWorldGen.Biome.ASHEN else Color(0.12, 0.1, 0.1)
+			shape_key = "trunk"
+		Kind.SHRUB:
+			s = _rng.randf_range(0.6, 1.4)
+			color = (BeyondWorldGen.GROUND_COLORS[b] as Color).darkened(0.25).lerp(Color(0.32, 0.42, 0.2), 0.4)
+		Kind.CRYSTAL:
+			s = _rng.randf_range(0.7, 2.2)
+			color = Color.from_hsv(_rng.randf_range(0.5, 0.82), 0.45, 1.0)
+			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.35, 0.35))
+			shape_key = "crystal"
+		Kind.BOULDER:
+			s = _rng.randf_range(1.0, 4.5) * (1.8 if _rng.randf() < 0.1 else 1.0)
+			color = rock_color.lightened(_rng.randf_range(-0.1, 0.15))
+			if b == BeyondWorldGen.Biome.DEEPWOOD:
+				color = color.lerp(Color(0.25, 0.4, 0.2), 0.4)
+			basis = Basis.from_euler(Vector3(_rng.randf() * TAU, yaw, _rng.randf() * TAU))
+			shape_key = "boulder"
+		Kind.SPIRE:
+			s = _rng.randf_range(0.8, 2.2)
+			color = rock_color.lightened(_rng.randf_range(-0.08, 0.1))
+			shape_key = "spire"
+		Kind.OUTCROP:
+			# Tilted with the slope and sunk well in, like bedrock breaking through.
+			s = _rng.randf_range(2.0, 5.5)
+			color = rock_color.lightened(_rng.randf_range(-0.12, 0.06))
+			basis = BeyondGroundCover._basis_up(Vector3.UP.lerp(nrm, 0.7).normalized()) * Basis(Vector3.UP, yaw)
+			shape_key = "outcrop"
+		Kind.LOG:
+			# A fallen, mossy trunk lying along the ground.
+			s = _rng.randf_range(0.8, 1.3)
+			color = Color(0.36, 0.27, 0.19).lerp(Color(0.3, 0.4, 0.2), _rng.randf() * 0.7)
+			basis = BeyondGroundCover._basis_up(nrm) * Basis(Vector3.UP, yaw)
+			shape_key = "log"
+		Kind.SHARD:
+			s = _rng.randf_range(0.6, 2.0)
+			color = Color(0.08, 0.07, 0.09) if b == BeyondWorldGen.Biome.ASHEN else Color(0.75, 0.88, 0.98)
+			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.4, 0.4)) * Basis(Vector3.FORWARD, _rng.randf_range(-0.3, 0.3))
+			shape_key = "spire"
+	var sink := 0.3 * s
+	if kind == Kind.OUTCROP:
+		sink = 0.45 * s
+	elif kind == Kind.LOG:
+		sink = 0.1
+	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
+	var key: int = kind * 16 + _rng.randi() % (_meshes[kind] as Array).size()
+	var species := _species(kind, b, key % 16)
+	if species != "":
+		xf.origin.y = y - 0.08 * s
+		plants.add(species, xf, color)
+	else:
+		if not items.has(key):
+			items[key] = []
+		items[key].append([xf, color])
+	if shape_key == "":
+		return
+	var shape: Shape3D
+	match shape_key:
+		"trunk":
+			shape = _shape("trunk", func():
+				var c := CylinderShape3D.new(); c.radius = 0.45; c.height = 8.0; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 4.0 * s - 0.3 * s, z))
+		"crystal", "spire":
+			var q := snappedf(s, 0.2)
+			var base_h := 14.0 if shape_key == "crystal" else 30.0
+			var base_r := 1.4 if shape_key == "crystal" else 3.2
+			shape = _shape("%s_%s" % [shape_key, q], func():
+				var c := CylinderShape3D.new(); c.radius = base_r * q; c.height = base_h * q; return c)
+			shape_xf = Transform3D(basis.orthonormalized(), Vector3(x, y, z)) * Transform3D(Basis.IDENTITY, Vector3(0, base_h * q * 0.5 - 0.3 * q, 0))
+		"outcrop":
+			var q := snappedf(s, 0.5)
+			shape = _shape("outcrop_%s" % q, func():
+				var c := SphereShape3D.new(); c.radius = q * 1.1; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y - 0.45 * s, z))
+		"log":
+			shape = _shape("log", func():
+				var c := CylinderShape3D.new(); c.radius = 0.38; c.height = 6.0; return c)
+			shape_xf = Transform3D(basis.orthonormalized() * Basis(Vector3.FORWARD, PI * 0.5), Vector3(x, y - 0.1, z) + basis.orthonormalized().y * 0.38)
+		"boulder":
+			var q := snappedf(s, 0.25)
+			shape = _shape("boulder_%s" % q, func():
+				var c := SphereShape3D.new(); c.radius = q * 0.85; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y - 0.3 * s, z))
+	PhysicsServer3D.body_add_shape(body, shape.get_rid(), shape_xf)
+
+
+func _species(kind: int, b: int, variant: int) -> String:
+	match kind:
+		Kind.PINE:
+			if b == BeyondWorldGen.Biome.HIGHLANDS:
+				return ["pine", "pine", "spruce"][variant]
+			return ["spruce", "fir", "pine" if b == BeyondWorldGen.Biome.DEEPWOOD else "spruce"][variant]
+		Kind.BROADLEAF:
+			if b == BeyondWorldGen.Biome.VALE:
+				return ["oak", "aspen", "spreading"][variant]
+			if b == BeyondWorldGen.Biome.MIREFEN:
+				return "spreading"
+			return ["oak", "elm", "spreading"][variant]
+		Kind.DEAD:
+			return "mossy" if b == BeyondWorldGen.Biome.MIREFEN else "dead"
+		Kind.SHRUB:
+			if b in [BeyondWorldGen.Biome.DEEPWOOD, BeyondWorldGen.Biome.MIREFEN] and variant == 0:
+				return "fern"
+			return "flower_shrub" if b in [BeyondWorldGen.Biome.VALE, BeyondWorldGen.Biome.HIGHLANDS] and variant == 1 else "shrub"
+	return ""
+
+
+func _shape(key: String, make: Callable) -> Shape3D:
+	if not _shapes.has(key):
+		_shapes[key] = make.call()
+	return _shapes[key]
+
+
+# --- Meshes -------------------------------------------------------------
+
+func _make_meshes() -> void:
+	var bark := StandardMaterial3D.new()
+	bark.albedo_color = Color(0.32, 0.22, 0.15)
+	bark.roughness = 1.0
+	var leaf := StandardMaterial3D.new()
+	leaf.vertex_color_use_as_albedo = true
+	leaf.vertex_color_is_srgb = true
+	leaf.roughness = 1.0
+	leaf.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY
+	# Separate placeholders so each can get its own texture (NatureMats).
+	var needle := leaf.duplicate() as StandardMaterial3D
+	var shrub := leaf.duplicate() as StandardMaterial3D
+	var deadwood := leaf.duplicate() as StandardMaterial3D
+	var pinebark := bark.duplicate() as StandardMaterial3D
+	var logwood := StandardMaterial3D.new()
+	logwood.vertex_color_use_as_albedo = true
+	logwood.vertex_color_is_srgb = true
+	logwood.roughness = 1.0
+	var stone := StandardMaterial3D.new()
+	stone.vertex_color_use_as_albedo = true
+	stone.vertex_color_is_srgb = true
+	stone.roughness = 0.95
+	var glass := StandardMaterial3D.new()
+	glass.vertex_color_use_as_albedo = true
+	glass.vertex_color_is_srgb = true
+	glass.roughness = 0.15
+	glass.metallic = 0.2
+	glass.emission_enabled = true
+	glass.emission = Color(0.45, 0.35, 0.8)
+	glass.emission_energy_multiplier = 0.6
+	glass.rim_enabled = true
+	glass.rim = 0.6
+
+	# Conifers: tiers of drooping, slightly ragged cones on a short trunk.
+	_meshes[Kind.PINE] = [
+		_conifer([2.8, 2.35, 1.9, 1.45, 1.0, 0.55], 1.55, 3.0, pinebark, needle, 21),   # spruce
+		_conifer([2.1, 1.8, 1.5, 1.2, 0.9, 0.6, 0.35], 1.5, 3.4, pinebark, needle, 22),  # tall fir
+		_conifer([3.3, 2.7, 2.0, 1.2], 1.7, 2.6, pinebark, needle, 23),                  # broad old pine
+	]
+	# Broadleaf: a forked trunk under a cloud of overlapping crown lumps.
+	_meshes[Kind.BROADLEAF] = [
+		_compose([
+			[_cyl(0.22, 0.42, 4.2, 7), Vector3(0, 2.1, 0), bark],
+			[_cyl(0.08, 0.18, 2.6, 5), Transform3D(Basis(Vector3.FORWARD, 0.7), Vector3(0.7, 4.0, 0)), bark],
+			[_cyl(0.08, 0.16, 2.4, 5), Transform3D(Basis(Vector3.RIGHT, -0.7), Vector3(0, 3.9, -0.7)), bark],
+			[_lumpy(_ellipsoid(2.5, 4.0, 9, 6), 0.3, 11), Vector3(0, 5.9, 0), leaf],
+			[_lumpy(_ellipsoid(1.9, 3.0, 8, 5), 0.3, 12), Vector3(1.6, 5.0, 0.5), leaf],
+			[_lumpy(_ellipsoid(1.7, 2.8, 8, 5), 0.3, 31), Vector3(-1.3, 5.2, -0.9), leaf],
+			[_lumpy(_ellipsoid(1.5, 2.4, 8, 5), 0.3, 32), Vector3(0.2, 6.9, 1.1), leaf],
+		]),
+		# Tall oval crown (an elm or beech).
+		_compose([
+			[_cyl(0.2, 0.4, 5.5, 7), Vector3(0, 2.75, 0), bark],
+			[_lumpy(_ellipsoid(2.2, 6.0, 9, 7), 0.28, 33), Vector3(0, 7.0, 0), leaf],
+			[_lumpy(_ellipsoid(1.6, 3.2, 8, 5), 0.3, 34), Vector3(1.1, 5.6, -0.6), leaf],
+			[_lumpy(_ellipsoid(1.4, 2.8, 8, 5), 0.3, 35), Vector3(-1.0, 6.0, 0.8), leaf],
+		]),
+		# Wide, low spreading crown on a leaning trunk.
+		_compose([
+			[_cyl(0.25, 0.45, 3.4, 7), Transform3D(Basis(Vector3.FORWARD, 0.12), Vector3(0.2, 1.7, 0)), bark],
+			[_cyl(0.1, 0.2, 3.0, 5), Transform3D(Basis(Vector3.FORWARD, 1.0), Vector3(1.3, 3.4, 0)), bark],
+			[_cyl(0.1, 0.2, 3.0, 5), Transform3D(Basis(Vector3.FORWARD, -0.95), Vector3(-1.0, 3.3, 0.3)), bark],
+			[_lumpy(_ellipsoid(3.2, 2.6, 10, 5), 0.3, 36), Vector3(0.3, 4.9, 0), leaf],
+			[_lumpy(_ellipsoid(2.2, 2.0, 8, 4), 0.3, 37), Vector3(2.3, 4.4, 0.6), leaf],
+			[_lumpy(_ellipsoid(2.0, 1.9, 8, 4), 0.3, 38), Vector3(-2.0, 4.5, -0.5), leaf],
+		]),
+	]
+	# Dead trees: bare trunks and crooked limbs.
+	_meshes[Kind.DEAD] = [
+		_compose([
+			[_cyl(0.1, 0.35, 6.0, 5), Vector3(0, 3.0, 0), deadwood],
+			[_cyl(0.05, 0.15, 3.0, 4), Transform3D(Basis(Vector3.FORWARD, 0.9), Vector3(0.8, 4.2, 0)), deadwood],
+			[_cyl(0.05, 0.12, 2.4, 4), Transform3D(Basis(Vector3.FORWARD, -0.8), Vector3(-0.6, 3.4, 0.2)), deadwood],
+		]),
+		_compose([
+			[_lumpy(_cyl(0.12, 0.45, 4.2, 6, 3), 0.12, 39), Transform3D(Basis(Vector3.RIGHT, 0.15), Vector3(0, 2.1, 0)), deadwood],
+			[_cyl(0.04, 0.12, 2.6, 4), Transform3D(Basis(Vector3.RIGHT, 1.0), Vector3(0, 3.6, 0.9)), deadwood],
+			[_cyl(0.04, 0.1, 2.0, 4), Transform3D(Basis(Vector3.FORWARD, -1.1), Vector3(-0.8, 3.0, 0)), deadwood],
+			[_cyl(0.03, 0.08, 1.6, 4), Transform3D(Basis(Vector3.FORWARD, 0.6), Vector3(0.4, 4.4, 0.2)), deadwood],
+		]),
+	]
+	_meshes[Kind.SHRUB] = [
+		_compose([[_lumpy(_sphere(1.0, 7, 4), 0.35, 13), Vector3(0, 0.5, 0), shrub]]),
+		_compose([
+			[_lumpy(_ellipsoid(0.9, 1.3, 7, 4), 0.35, 40), Vector3(0, 0.45, 0), shrub],
+			[_lumpy(_ellipsoid(0.7, 1.0, 6, 4), 0.35, 41), Vector3(0.8, 0.3, 0.3), shrub],
+			[_lumpy(_ellipsoid(0.6, 0.9, 6, 4), 0.35, 42), Vector3(-0.6, 0.25, -0.5), shrub],
+		]),
+	]
+	# Crystal cluster: one tall hexagonal prism and two small ones.
+	_meshes[Kind.CRYSTAL] = [_compose([
+		[_cyl(0.15, 1.3, 14.0, 6), Vector3(0, 7.0, 0), glass],
+		[_cyl(0.1, 0.7, 6.0, 6), Transform3D(Basis(Vector3.FORWARD, 0.5), Vector3(1.2, 2.5, 0)), glass],
+		[_cyl(0.1, 0.6, 5.0, 6), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, 2.0, 1.1)), glass],
+	])]
+	# Boulders: rounded, flat-bottomed and blocky.
+	_meshes[Kind.BOULDER] = [
+		_compose([[_lumpy(_sphere(1.0, 9, 6), 0.3, 14), Vector3.ZERO, stone]]),
+		_compose([[_lumpy(_ellipsoid(1.2, 1.3, 8, 5), 0.35, 43), Vector3.ZERO, stone]]),
+		_compose([[_lumpy(_sphere(1.0, 6, 4), 0.25, 44), Vector3.ZERO, stone]]),
+	]
+	# Outcrops: a few angular slabs of bedrock leaning together.
+	_meshes[Kind.OUTCROP] = [
+		_compose([
+			[_lumpy(_ellipsoid(1.3, 1.6, 6, 4), 0.3, 45), Vector3(0, 0.2, 0), stone],
+			[_lumpy(_ellipsoid(0.9, 2.2, 5, 4), 0.3, 46), Transform3D(Basis(Vector3.FORWARD, 0.35), Vector3(1.0, 0.5, 0.3)), stone],
+			[_lumpy(_ellipsoid(0.8, 1.2, 6, 3), 0.3, 47), Vector3(-0.9, 0.0, -0.6), stone],
+		]),
+		_compose([
+			[_lumpy(_ellipsoid(1.6, 1.1, 7, 4), 0.3, 48), Vector3(0, 0.1, 0), stone],
+			[_lumpy(_ellipsoid(1.0, 1.0, 6, 4), 0.3, 49), Vector3(0.9, 0.5, -0.8), stone],
+		]),
+	]
+	# Fallen log: a lying trunk with a snapped branch.
+	_meshes[Kind.LOG] = [_compose([
+		[_lumpy(_cyl(0.32, 0.42, 6.0, 7, 3), 0.08, 50), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(0, 0.38, 0)), logwood],
+		[_cyl(0.06, 0.12, 1.4, 5), Transform3D(Basis(Vector3.RIGHT, -0.8), Vector3(0.8, 0.7, -0.45)), logwood],
+	])]
+	# Spire: tall, tapering, lumpy column (hoodoos, stone horns).
+	_meshes[Kind.SPIRE] = [_compose([
+		[_lumpy(_cyl(1.2, 3.4, 30.0, 7, 6), 0.25, 15), Vector3(0, 15.0, 0), stone],
+		[_lumpy(_sphere(2.2, 7, 4), 0.3, 16), Vector3(0, 30.0, 0), stone],
+	])]
+	# Shard: a sharp, slightly glossy spike (obsidian or ice).
+	var gloss := stone.duplicate() as StandardMaterial3D
+	gloss.roughness = 0.25
+	gloss.metallic = 0.3
+	_meshes[Kind.SHARD] = [_compose([[_lumpy(_cyl(0.0, 3.0, 30.0, 5, 4), 0.15, 17), Vector3(0, 15.0, 0), gloss]])]
+	if NatureMats.available():
+		# Photo-textured bark, leaves and rock (art/nature_mats.gd).
+		var rock := NatureMats.rock()
+		_restyle({bark: NatureMats.bark("oak"), pinebark: NatureMats.bark("pine"), leaf: NatureMats.leaves("broadleaf"),
+			needle: NatureMats.leaves("needles"), shrub: NatureMats.leaves("shrub"),
+			deadwood: NatureMats.bark("dead"), logwood: NatureMats.bark("dead"),
+			stone: rock, gloss: _art.from_standard(gloss) if _art else gloss,
+			glass: _art.from_standard(glass) if _art else glass})
+	elif _art:
+		_restyle({bark: _art.toon(_art.PALETTE.wood_dark), pinebark: _art.toon(_art.PALETTE.wood_dark),
+			leaf: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
+			needle: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
+			shrub: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
+			deadwood: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
+			logwood: _art.from_standard(logwood),
+			stone: _art.from_standard(stone), gloss: _art.from_standard(gloss),
+			glass: _art.from_standard(glass)})
+
+
+## A conifer: `radii` are the tier widths from the bottom up. Each tier is a
+## slightly ragged cone, turned a little from the one below.
+func _conifer(radii: Array, step: float, trunk_h: float, bark: Material, leaf: Material, seed_offset: int) -> ArrayMesh:
+	var parts := [[_cyl(0.2, 0.42, trunk_h + 1.0, 7), Vector3(0, (trunk_h + 1.0) * 0.5, 0), bark]]
+	var y := trunk_h
+	for t in radii.size():
+		var r: float = radii[t]
+		var h := r * 1.25 + 0.9
+		var cone := _lumpy(_cyl(0.0, r, h, 9, 2), 0.14, seed_offset * 10 + t)
+		parts.append([cone, Transform3D(Basis(Vector3.UP, t * 0.7), Vector3(0, y + h * 0.5, 0)), leaf])
+		y += step
+	return _compose(parts)
+
+
+## Swaps placeholder materials for the shared toon ones on every scatter mesh.
+func _restyle(swap: Dictionary) -> void:
+	for kind in _meshes:
+		for mesh: ArrayMesh in _meshes[kind]:
+			for i in mesh.get_surface_count():
+				var m := mesh.surface_get_material(i)
+				if swap.has(m):
+					mesh.surface_set_material(i, swap[m])
+
+
+static func _cyl(top: float, bottom: float, height: float, sides: int, rings: int = 1) -> Mesh:
+	var m := CylinderMesh.new()
+	m.top_radius = top
+	m.bottom_radius = bottom
+	m.height = height
+	m.radial_segments = sides
+	m.rings = rings
+	return m
+
+
+static func _ellipsoid(radius: float, height: float, sides: int, rings: int) -> Mesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = height
+	m.radial_segments = sides
+	m.rings = rings
+	return m
+
+
+static func _sphere(radius: float, sides: int, rings: int) -> Mesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = radius * 2.0
+	m.radial_segments = sides
+	m.rings = rings
+	return m
+
+
+## Faceted, noise-displaced copy of a primitive.
+static func _lumpy(mesh: Mesh, amount: float, seed_offset: int) -> Mesh:
+	var n := FastNoiseLite.new()
+	n.seed = BeyondWorldGen.SEED + seed_offset
+	n.frequency = 0.6
+	var st := SurfaceTool.new()
+	st.create_from(mesh, 0)
+	st.deindex()
+	var arrays := st.commit_to_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var size := mesh.get_aabb().size
+	var scale := maxf(size.x, size.z) * 0.5
+	for i in verts.size():
+		var v := verts[i]
+		var d := n.get_noise_3dv(v / maxf(scale, 0.01) * 1.5)
+		var radial := Vector3(v.x, 0.0, v.z)
+		if mesh is SphereMesh:
+			radial = v
+		verts[i] = v + radial.normalized() * d * amount * scale if radial.length() > 0.001 else v
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = null
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var st2 := SurfaceTool.new()
+	st2.create_from_arrays(arrays)
+	st2.generate_normals()
+	return st2.commit()
+
+
+## Joins [mesh, Vector3 offset or Transform3D, material] parts into one
+## mesh with one surface per material.
+static func _compose(parts: Array) -> ArrayMesh:
+	var by_mat := {}
+	for part in parts:
+		var mat: Material = part[2]
+		if not by_mat.has(mat):
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			by_mat[mat] = st
+		var xf: Transform3D = part[1] if part[1] is Transform3D else Transform3D(Basis.IDENTITY, part[1])
+		(by_mat[mat] as SurfaceTool).append_from(part[0], 0, xf)
+	var out := ArrayMesh.new()
+	for mat in by_mat:
+		var st: SurfaceTool = by_mat[mat]
+		out = st.commit(out)
+		out.surface_set_material(out.get_surface_count() - 1, mat)
+	return out

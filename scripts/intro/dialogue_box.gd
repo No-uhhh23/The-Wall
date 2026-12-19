@@ -1,0 +1,263 @@
+class_name DialogueBox
+extends CanvasLayer
+## Talking heads without the heads: a warm bottom panel with a name plate,
+## typewriter text and optional choices. Freezes the player while open.
+##
+##   await box.say([["Brannoc", "Welcome."], ["Brannoc", "Stay close."]])
+##   var pick: int = await box.ask("Brannoc", "Well?", ["Show me around", "A bed, please"])
+##
+## E, Enter, Space or a click advances; 1-4 or a click picks a choice.
+
+signal _advanced
+## Each line as it appears (People's voices listen to this).
+signal line_shown(who: String, text: String)
+signal box_closed
+signal _picked(index: int)
+
+const CHARS_PER_SEC := 55.0
+const NAME_COLORS := {
+	"you": Color(0.78, 0.86, 1.0),
+}
+
+var player: Node   # Adventurer, frozen while the box is open
+var is_open := false
+
+var _root: Control
+var _panel: PanelContainer
+var _name_plate: PanelContainer
+var _name_label: Label
+var _text: RichTextLabel
+var _hint: Label
+var _choices: VBoxContainer
+var _typing: Tween
+var _waiting_choice := false
+var _prev_mouse := Input.MOUSE_MODE_CAPTURED
+
+
+func _init() -> void:
+	layer = 20
+
+
+func _ready() -> void:
+	_build()
+	_root.visible = false
+
+
+## Shows lines one after another. Each line is [who, text]; who "" = narration.
+func say(lines: Array) -> void:
+	_open()
+	for line in lines:
+		_show_line(line[0], line[1])
+		await _advanced
+	_close()
+
+
+## Shows one line with choices; returns the index picked.
+func ask(who: String, text: String, options: Array) -> int:
+	_open()
+	_show_line(who, text)
+	_finish_typing()
+	_waiting_choice = true
+	_hint.visible = false
+	for c in _choices.get_children():
+		c.queue_free()
+	for i in options.size():
+		var b := Button.new()
+		b.text = "%d.  %s" % [i + 1, options[i]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.focus_mode = Control.FOCUS_ALL
+		_style_choice(b)
+		b.pressed.connect(func() -> void: _picked.emit(i))
+		_choices.add_child(b)
+	_choices.visible = true
+	_prev_mouse = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	(_choices.get_child(0) as Button).grab_focus.call_deferred()
+	var idx: int = await _picked
+	_waiting_choice = false
+	_choices.visible = false
+	for c in _choices.get_children():
+		c.queue_free()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_close()
+	return idx
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open:
+		return
+	if _waiting_choice:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var n: int = event.keycode - KEY_1
+			if n >= 0 and n < _choices.get_child_count():
+				get_viewport().set_input_as_handled()
+				_picked.emit(n)
+		return
+	var go := false
+	if event is InputEventKey and event.pressed and not event.echo:
+		go = event.is_action("interact") or event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		go = true
+	if not go:
+		return
+	get_viewport().set_input_as_handled()
+	if _typing and _typing.is_running():
+		_finish_typing()
+	else:
+		_advanced.emit()
+
+
+func _open() -> void:
+	if is_open:
+		return
+	is_open = true
+	_root.visible = true
+	_root.modulate.a = 0.0
+	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
+	_set_player_frozen(true)
+
+
+func _close() -> void:
+	is_open = false
+	box_closed.emit()
+	_root.visible = false
+	_set_player_frozen(false)
+
+
+func _set_player_frozen(frozen: bool) -> void:
+	if not is_instance_valid(player):
+		return
+	var ctl := player.get_node_or_null("PlayerController")
+	if ctl:
+		ctl.set_physics_process(not frozen)
+	if frozen:
+		player.move_intent = Vector3.ZERO
+		player.wants_sprint = false
+
+
+func _show_line(who: String, text: String) -> void:
+	_name_plate.visible = who != ""
+	_place_name_plate.call_deferred()
+	_name_label.text = who.to_upper()
+	_name_label.add_theme_color_override("font_color", NAME_COLORS.get(who.to_lower(), Color(0.98, 0.8, 0.45)))
+	_text.text = text if who != "" else "[i]%s[/i]" % text
+	_text.visible_characters = 0
+	_hint.visible = false
+	if _typing:
+		_typing.kill()
+	var n := _text.get_total_character_count()
+	_typing = create_tween()
+	_typing.tween_property(_text, "visible_characters", n, n / CHARS_PER_SEC)
+	_typing.finished.connect(func() -> void: _hint.visible = not _waiting_choice)
+	line_shown.emit(who, text)
+
+
+func _finish_typing() -> void:
+	if _typing:
+		_typing.kill()
+	_text.visible_characters = -1
+	_hint.visible = not _waiting_choice
+
+
+# --------------------------------------------------------------------- look
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	_panel = PanelContainer.new()
+	_panel.anchor_left = 0.5
+	_panel.anchor_right = 0.5
+	_panel.anchor_top = 1.0
+	_panel.anchor_bottom = 1.0
+	_panel.offset_left = -470
+	_panel.offset_right = 470
+	_panel.offset_top = -210
+	_panel.offset_bottom = -36
+	_panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.075, 0.065, 0.06, 0.93)
+	sb.border_color = Color(0.78, 0.6, 0.32, 0.9)
+	sb.set_border_width_all(2)
+	sb.border_width_top = 3
+	sb.set_corner_radius_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.45)
+	sb.shadow_size = 14
+	sb.content_margin_left = 30
+	sb.content_margin_right = 30
+	sb.content_margin_top = 26
+	sb.content_margin_bottom = 18
+	_panel.add_theme_stylebox_override("panel", sb)
+	_root.add_child(_panel)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 10)
+	_panel.add_child(col)
+
+	_text = RichTextLabel.new()
+	_text.bbcode_enabled = true
+	_text.fit_content = true
+	_text.scroll_active = false
+	_text.custom_minimum_size = Vector2(860, 74)
+	_text.add_theme_font_size_override("normal_font_size", 23)
+	_text.add_theme_font_size_override("italics_font_size", 23)
+	_text.add_theme_color_override("default_color", Color(0.96, 0.92, 0.84))
+	_text.add_theme_constant_override("line_separation", 4)
+	col.add_child(_text)
+
+	_choices = VBoxContainer.new()
+	_choices.add_theme_constant_override("separation", 6)
+	_choices.visible = false
+	col.add_child(_choices)
+
+	_hint = Label.new()
+	_hint.text = "E  continue"
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_hint.add_theme_font_size_override("font_size", 15)
+	_hint.add_theme_color_override("font_color", Color(0.85, 0.72, 0.5, 0.75))
+	col.add_child(_hint)
+
+	_name_plate = PanelContainer.new()
+	var nb := StyleBoxFlat.new()
+	nb.bg_color = Color(0.32, 0.12, 0.09, 0.97)
+	nb.border_color = Color(0.85, 0.66, 0.36)
+	nb.set_border_width_all(2)
+	nb.set_corner_radius_all(6)
+	nb.content_margin_left = 16
+	nb.content_margin_right = 16
+	nb.content_margin_top = 4
+	nb.content_margin_bottom = 4
+	_name_plate.add_theme_stylebox_override("panel", nb)
+	_name_label = Label.new()
+	_name_label.add_theme_font_size_override("font_size", 18)
+	_name_plate.add_child(_name_label)
+	_root.add_child(_name_plate)
+	_panel.resized.connect(_place_name_plate)
+	_panel.item_rect_changed.connect(_place_name_plate)
+
+
+func _place_name_plate() -> void:
+	_name_plate.position = _panel.get_global_rect().position + Vector2(26, -18)
+
+
+func _style_choice(b: Button) -> void:
+	b.add_theme_font_size_override("font_size", 20)
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.16, 0.13, 0.11, 0.9)
+	normal.set_corner_radius_all(6)
+	normal.content_margin_left = 14
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 6
+	var hover := normal.duplicate()
+	hover.bg_color = Color(0.42, 0.24, 0.14, 0.95)
+	hover.border_color = Color(0.9, 0.7, 0.4)
+	hover.border_width_left = 3
+	b.add_theme_stylebox_override("normal", normal)
+	b.add_theme_stylebox_override("hover", hover)
+	b.add_theme_stylebox_override("focus", hover)
+	b.add_theme_stylebox_override("pressed", hover)
+	b.add_theme_color_override("font_color", Color(0.93, 0.88, 0.8))
+	b.add_theme_color_override("font_hover_color", Color(1, 0.92, 0.7))
+	b.add_theme_color_override("font_focus_color", Color(1, 0.92, 0.7))

@@ -1,0 +1,447 @@
+class_name StashMenu
+extends CanvasLayer
+## The storage screen: your pack on the left, the store on the right, gold
+## in the middle. Same glass and gold as the shops. Works for your rented
+## space at the Stash House (Stash.STASH) and your storage at home
+## (Stash.HOME, on your plot of land).
+##
+##     await stash_menu.visit()             # the Stash House; returns when closed
+##     await stash_menu.visit(Stash.HOME)   # your own storage
+##
+## Click (or Enter) moves one, Shift moves the whole stack, right-click too.
+## "Store all loot" and the gold buttons are one-click. Esc / E / Tab leave.
+
+signal closed
+
+const BACKDROP_SHADER := "res://scenes/ui/menus/menu_backdrop.gdshader"
+
+var is_open := false
+## Which store is showing (Stash.STASH or Stash.HOME).
+var where := Stash.STASH
+
+var _root: Control
+var _backdrop: ColorRect
+var _sheet: Control
+var _pack: VBoxContainer
+var _stash: VBoxContainer
+var _pack_caption: Label
+var _stash_caption: Label
+var _purse_box: HBoxContainer
+var _vault_box: HBoxContainer
+var _risk: Label
+var _title: Label
+var _subtitle: Label
+var _store_heading: Label
+var _lease: Label
+var _note: Label
+var _note_tween: Tween
+var _tween: Tween
+var _controller: Node
+var _saved_mouse := Input.MOUSE_MODE_CAPTURED
+var _focus_key := ""
+
+
+func _init() -> void:
+	layer = 52
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("modal_ui")
+
+
+func _ready() -> void:
+	_build()
+	_root.visible = false
+	PlayerData.notifier.changed.connect(func(_s: String) -> void:
+		if is_open and not _refresh_queued:
+			_refresh_queued = true   # one rebuild per frame, however many things changed
+			(func() -> void:
+				_refresh_queued = false
+				if is_open:
+					_refresh()).call_deferred())
+
+
+var _refresh_queued := false
+
+
+func visit(p_where := Stash.STASH) -> void:
+	open(p_where)
+	await closed
+
+
+func open(p_where := Stash.STASH) -> void:
+	PlayerData.ensure_started()
+	if is_open:
+		return
+	where = p_where
+	is_open = true
+	_set_titles()
+	_saved_mouse = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_hold_player(true)
+	_root.visible = true
+	_animate(true)
+	UiSfx.play("open")
+	_note.text = ""
+	_refresh()
+	_focus_first.call_deferred()
+
+
+func close() -> void:
+	if not is_open:
+		return
+	is_open = false
+	ShopMenu.closed_frame = Engine.get_process_frames()   # same guard the GameMenu checks
+	_hold_player(false)
+	Input.mouse_mode = _saved_mouse
+	_animate(false)
+	UiSfx.play("close")
+	var journey := get_node_or_null("/root/Journey")
+	if SaveGame.loaded and journey:
+		journey.add_gold(0)    # mirrors gold into SaveGame and writes the save
+	else:
+		PlayerData.save(false)
+	closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.physical_keycode in [KEY_ESCAPE, KEY_E, KEY_TAB]:
+			close()
+			get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadButton and event.pressed and event.button_index in [JOY_BUTTON_B, JOY_BUTTON_START]:
+		close()
+		get_viewport().set_input_as_handled()
+
+
+# --- Moving things ----------------------------------------------------------
+
+func _move(side: String, index: int, whole: bool) -> void:
+	var err := ""
+	if side == "pack":
+		var e: Dictionary = PlayerData.bag[index]
+		var it := PlayerData.item(e.id)
+		err = Stash.deposit(index, int(e.count) if whole else 1, where)
+		if err == "":
+			_say("Stored %s." % it.name, true)
+	else:
+		var e: Dictionary = Stash.items(where)[index]
+		var it := PlayerData.item(StringName(e.id))
+		err = Stash.withdraw(index, int(e.count) if whole else 1, where)
+		if err == "":
+			_say("Took %s." % it.name, true)
+	if err != "":
+		_say(err, false)
+	_focus_key = "%s:%d" % [side, index]
+	_refresh()
+
+
+func _store_loot() -> void:
+	var n := Stash.deposit_all_loot(where)
+	_say("Stored %d piece%s of loot." % [n, "" if n == 1 else "s"] if n > 0 else "No loot in your pack.", n > 0)
+	_refresh()
+
+
+func _gold(store: bool, amount: int) -> void:
+	var err := Stash.deposit_gold(amount, where) if store else Stash.withdraw_gold(amount, where)
+	_say(err if err != "" else ("Gold stored." if store else "Gold taken."), err == "")
+	_refresh()
+
+
+# --- Drawing ----------------------------------------------------------------
+
+func _refresh() -> void:
+	if not is_open:
+		return
+	_clear(_pack)
+	_clear(_stash)
+	for i in PlayerData.bag.size():
+		var e: Dictionary = PlayerData.bag[i]
+		_pack.add_child(_row("pack", i, PlayerData.item(e.id), int(e.count)))
+	if PlayerData.bag.is_empty():
+		_pack.add_child(_empty("Your pack is empty."))
+	var list := Stash.items(where)
+	for i in list.size():
+		var e: Dictionary = list[i]
+		_stash.add_child(_row("stash", i, PlayerData.item(StringName(e.id)), int(e.count)))
+	if list.is_empty():
+		_stash.add_child(_empty("Nothing stored yet. Leave here what you can't afford to lose."))
+	_pack_caption.text = "%d / %d" % [PlayerData.bag.size(), PlayerData.bag_capacity]
+	_stash_caption.text = "%d / %d" % [Stash.used(where), Stash.capacity(where)]
+	_set_gold(_purse_box, PlayerData.gold)
+	_set_gold(_vault_box, Stash.gold(where))
+	_lease.text = StorehouseLease.status_text() if where == Stash.STASH else Homestead.status_text()
+	_risk.text = "If you fall beyond the Wall you drop your pack and purse, worth about %d gold now. Worn gear stays on you." % Stash.at_risk_value()
+	if _focus_key != "":
+		var key := _focus_key
+		_focus_key = ""
+		_refocus.call_deferred(key)
+
+
+func _refocus(key: String) -> void:
+	var parts := key.split(":")
+	var box := _pack if parts[0] == "pack" else _stash
+	var n := box.get_child_count()
+	if n == 0:
+		return
+	var idx := clampi(int(parts[1]), 0, n - 1)
+	var c := box.get_child(idx)
+	if c is Button:
+		c.grab_focus()
+
+
+func _focus_first() -> void:
+	for box in [_pack, _stash]:
+		for c in box.get_children():
+			if c is Button:
+				c.grab_focus()
+				return
+
+
+func _set_gold(box: HBoxContainer, amount: int) -> void:
+	for c in box.get_children():
+		c.queue_free()
+	box.add_child(UiTheme.gold_amount(amount, 22))
+
+
+func _row(side: String, index: int, it: Dictionary, count: int) -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "ListButton"
+	b.custom_minimum_size = Vector2(0, 50)
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.tooltip_text = it.get("description", "")
+	var h := UiTheme.hbox(10)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 8
+	h.offset_right = -10
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var g := ItemGlyph.new()
+	g.item = it
+	g.custom_minimum_size = Vector2(36, 36)
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(g)
+	var names := UiTheme.vbox(-2)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nm := UiTheme.label(it.name + ("  x%d" % count if count > 1 else ""), "")
+	nm.add_theme_color_override("font_color", UiTheme.rarity_color(it.get("rarity", "common")).lerp(UiTheme.C.ivory, 0.3))
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_child(nm)
+	var sub := UiTheme.label(String(it.get("kind", "")).capitalize() + ("  -  worth %d" % int(it.get("value", 0)) if int(it.get("value", 0)) > 0 else ""), "Caption")
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_child(sub)
+	h.add_child(names)
+	var arrow := UiTheme.label("store  >" if side == "pack" else "<  take", "Caption")
+	arrow.add_theme_color_override("font_color", UiTheme.C.gold)
+	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(arrow)
+	b.pressed.connect(func(): _move(side, index, Input.is_key_pressed(KEY_SHIFT)))
+	b.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+			_move(side, index, true)
+		elif ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X:
+			_move(side, index, true))
+	return b
+
+
+func _empty(text: String) -> Label:
+	var l := UiTheme.label(text, "Italic", true)
+	l.add_theme_color_override("font_color", UiTheme.C.dim)
+	return l
+
+
+func _clear(box: Container) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+func _say(text: String, good: bool) -> void:
+	_note.text = text
+	_note.add_theme_color_override("font_color", UiTheme.C.good.lerp(UiTheme.C.ivory, 0.3) if good else UiTheme.C.bad)
+	if _note_tween:
+		_note_tween.kill()
+	_note.modulate.a = 1.0
+	_note_tween = create_tween()
+	_note_tween.tween_interval(2.4)
+	_note_tween.tween_property(_note, "modulate:a", 0.0, 0.6)
+
+
+func _hold_player(hold: bool) -> void:
+	if _controller == null or not is_instance_valid(_controller):
+		var scene := get_tree().current_scene
+		_controller = scene.find_child("PlayerController", true, false) if scene else null
+	if _controller == null:
+		return
+	_controller.process_mode = Node.PROCESS_MODE_DISABLED if hold else Node.PROCESS_MODE_INHERIT
+	var body = _controller.get_parent()
+	if hold and body:
+		if "move_intent" in body:
+			body.move_intent = Vector3.ZERO
+		if "wants_sprint" in body:
+			body.wants_sprint = false
+
+
+func _animate(showing: bool) -> void:
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var mat := _backdrop.material as ShaderMaterial
+	if showing:
+		_sheet.modulate.a = 0.0
+		_sheet.position.y = 14
+		if mat:
+			mat.set_shader_parameter("fade", 0.0)
+			_tween.tween_method(func(v): mat.set_shader_parameter("fade", v), 0.0, 1.0, 0.26)
+		_tween.tween_property(_sheet, "modulate:a", 1.0, 0.22)
+		_tween.tween_property(_sheet, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	else:
+		_tween.tween_property(_sheet, "modulate:a", 0.0, 0.15)
+		if mat:
+			_tween.tween_method(func(v): mat.set_shader_parameter("fade", v), 1.0, 0.0, 0.2)
+		_tween.chain().tween_callback(func(): _root.visible = is_open)
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "StashRoot"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.theme = UiTheme.get_theme()
+	add_child(_root)
+
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if ResourceLoader.exists(BACKDROP_SHADER):
+		var mat := ShaderMaterial.new()
+		mat.shader = load(BACKDROP_SHADER)
+		_backdrop.material = mat
+	else:
+		_backdrop.color = Color(0.02, 0.02, 0.04, 0.8)
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_backdrop)
+
+	_sheet = Control.new()
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_sheet)
+
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + side, 54)
+	m.add_theme_constant_override("margin_top", 28)
+	m.add_theme_constant_override("margin_bottom", 14)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.add_child(m)
+	var col := UiTheme.vbox(10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+
+	var who := UiTheme.vbox(0)
+	_title = UiTheme.label("THE STASH HOUSE", "HeadingLarge")
+	who.add_child(_title)
+	_subtitle = UiTheme.label("", "Italic")
+	_subtitle.add_theme_color_override("font_color", UiTheme.C.dim)
+	who.add_child(_subtitle)
+	col.add_child(who)
+	col.add_child(UiTheme.divider())
+
+	var body := UiTheme.hbox(18)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(body)
+	_pack_caption = UiTheme.label("", "Caption")
+	_pack = _list_panel(body, "Your pack", _pack_caption)
+
+	var mid := UiTheme.panel("Card")
+	mid.custom_minimum_size.x = 330
+	body.add_child(mid)
+	var mv := UiTheme.vbox(10)
+	mid.add_child(mv)
+	mv.add_child(UiTheme.label("GOLD", "Subheading"))
+	mv.add_child(UiTheme.divider(false))
+	var g1 := UiTheme.hbox(8)
+	g1.add_child(UiTheme.label("In your purse", ""))
+	g1.add_child(UiTheme.spacer())
+	_purse_box = UiTheme.hbox(4)
+	g1.add_child(_purse_box)
+	mv.add_child(g1)
+	var g2 := UiTheme.hbox(8)
+	g2.add_child(UiTheme.label("Stored here", ""))
+	g2.add_child(UiTheme.spacer())
+	_vault_box = UiTheme.hbox(4)
+	g2.add_child(_vault_box)
+	mv.add_child(g2)
+	var gb := GridContainer.new()
+	gb.columns = 2
+	gb.add_theme_constant_override("h_separation", 8)
+	gb.add_theme_constant_override("v_separation", 8)
+	for spec in [["Store 10", true, 10], ["Take 10", false, 10], ["Store all", true, 1 << 30], ["Take all", false, 1 << 30]]:
+		var b := UiTheme.button(spec[0], "GhostButton")
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(_gold.bind(spec[1], spec[2]))
+		gb.add_child(b)
+	mv.add_child(gb)
+	mv.add_child(UiTheme.spacer(6))
+	var loot := UiTheme.button("Store all loot", "PrimaryButton")
+	loot.pressed.connect(_store_loot)
+	mv.add_child(loot)
+	mv.add_child(UiTheme.spacer(6))
+	_risk = UiTheme.label("", "Caption", true)
+	mv.add_child(_risk)
+	mv.add_child(UiTheme.spacer(4))
+	_lease = UiTheme.label("", "Caption", true)
+	_lease.add_theme_color_override("font_color", UiTheme.C.gold)
+	mv.add_child(_lease)
+
+	_stash_caption = UiTheme.label("", "Caption")
+	_stash = _list_panel(body, "Your stash", _stash_caption)
+	_store_heading = _stash.get_parent().get_parent().get_child(0).get_child(0) as Label
+
+	var foot := UiTheme.hbox(18)
+	_note = UiTheme.label("", "")
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_note)
+	for h in [["Click", "Move one"], ["Shift / right-click", "Whole stack"], ["Esc", "Leave"]]:
+		foot.add_child(UiTheme.key_hint(h[0], h[1]))
+	col.add_child(foot)
+
+
+func _set_titles() -> void:
+	if where == Stash.HOME:
+		var info := Homestead.plot_info()
+		_title.text = String(info.get("name", "Your land")).to_upper()
+		_subtitle.text = "Your own walls, your own lock. No rent, and nothing here leaves town."
+		_store_heading.text = "YOUR %s" % String(Homestead.stage_info().get("name", "storage")).to_upper()
+	else:
+		_title.text = "THE STASH HOUSE"
+		_subtitle.text = "What you leave here stays safe. What you carry beyond the Wall does not."
+		_store_heading.text = "YOUR %s" % String(StorehouseLease.tier_info().get("name", "stash")).to_upper()
+
+
+func _list_panel(parent: Control, heading: String, caption: Label) -> VBoxContainer:
+	var p := UiTheme.panel("Card")
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(p)
+	var v := UiTheme.vbox(6)
+	p.add_child(v)
+	var hrow := UiTheme.hbox(8)
+	var hl := UiTheme.label(heading.to_upper(), "Subheading")
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hl)
+	hrow.add_child(caption)
+	v.add_child(hrow)
+	v.add_child(UiTheme.divider(false))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	v.add_child(scroll)
+	var list := UiTheme.vbox(3)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	return list

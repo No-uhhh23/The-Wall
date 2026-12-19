@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/toon_soft.gdshader" id="1_shader"]
+
+[resource]
+shader = ExtResource("1_shader")
+shader_parameter/base_color = Color(0.08, 0.05, 0.14, 1)
+shader_parameter/emission_color = Color(0.55, 0.38, 1.0, 1)
+shader_parameter/emission_energy = 3.0
+shader_parameter/rim_color = Color(0.7, 0.55, 1.0, 1)
+shader_parameter/rim_strength = 1.2
+shader_parameter/rim_sun_bias = 0.0

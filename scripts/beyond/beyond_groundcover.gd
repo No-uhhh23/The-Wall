@@ -1,0 +1,573 @@
+class_name BeyondGroundCover
+extends Node3D
+## Dense, small ground cover around the player in the land beyond: grass
+## tufts, wildflowers, ferns, reeds by the water, mushrooms and pebbles.
+##
+## Too dense to place over the whole 4 km map, so it lives in 24 m cells in
+## a ring around the viewer: cells are built as they come into range (a few
+## per frame) and dropped when they fall out of it. Placement is seeded by
+## the cell, so a cell always looks the same when it comes back. No
+## collision: it is all ankle- to knee-high.
+##
+## Added by beyond.gd once the world is ready: BeyondGroundCover.attach(scene, clearings)
+
+const PlantMesh := preload("res://scripts/plants/plant_mesh.gd")
+const TurfMesh := preload("res://scripts/plants/turf_mesh.gd")
+const CELL := 24.0
+const RADIUS := 84.0          # cells whose centre is within this are shown
+const DROP_RADIUS := 108.0    # and are freed beyond this
+const STEP := 1.4             # one placement attempt per STEP x STEP metres
+const ROWS_PER_FRAME := 6      # of the 17 rows in a cell
+const TURF_BLADES := 108
+const TURF_FAR_BLADES := 20    # the far mesh has the first of them, as plain triangles
+const TURF_NEAR := 42.0        # cells nearer than this get the full mesh
+
+enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE }
+
+const B := BeyondWorldGen.Biome
+## Per biome: { Item: chance per attempt }
+const DENSITY := {
+	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.04, Item.FLOWER_V: 0.02, Item.PEBBLE: 0.01},
+	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
+	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.06},
+	B.BADLANDS: {Item.GRASS: 0.06, Item.PEBBLE: 0.09},
+	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
+	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
+	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.03, Item.PEBBLE: 0.01},
+	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.02, Item.FLOWER_W: 0.02, Item.PEBBLE: 0.03},
+}
+
+var scene: Node3D
+var gen: BeyondWorldGen
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+
+var clearings: Array = []     # [Vector2 centre, radius]
+var _meshes := {}             # Item -> Mesh
+var _cells := {}              # Vector2i -> Node3D
+var _recheck := 0.0
+var _job := {}                # the cell being built: its key and state
+var _turf_far: Mesh
+var _turf_mat: ShaderMaterial
+var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
+
+
+static func attach(beyond: Node3D, keep_clear: Array = []) -> BeyondGroundCover:
+	var g := BeyondGroundCover.new()
+	g.name = "GroundCover"
+	g.scene = beyond
+	g.gen = beyond.gen
+	g.clearings = keep_clear
+	beyond.add_child(g)
+	return g
+
+
+func _ready() -> void:
+	refresh_now()
+
+
+## Builds every cell in range right away (use after teleporting).
+func refresh_now() -> void:
+	if not _job.is_empty():
+		_rows(_job, 1000)
+		_finish(_job)
+		_job = {}
+	var want := _wanted(_viewer_pos())
+	_drop_far(_viewer_pos())
+	for c in want:
+		if not _cells.has(c):
+			_build_cell(c)
+
+
+func _process(delta: float) -> void:
+	_recheck -= delta
+	if _recheck > 0.0:
+		return
+	_recheck = 0.2
+	var pos := _viewer_pos()
+	_drop_far(pos)
+	if _job.is_empty():
+		for c in _wanted(pos):
+			if not _cells.has(c):
+				_job = _begin(c)
+				break
+	if _job.is_empty():
+		return
+	_recheck = 0.0   # more to do: carry on next frame
+	if _rows(_job, ROWS_PER_FRAME):
+		_finish(_job)
+		_job = {}
+
+
+func _viewer_pos() -> Vector3:
+	var p = scene.get("player")
+	if p is Node3D and is_instance_valid(p):
+		return p.global_position
+	return Vector3.ZERO
+
+
+## Cells in range, nearest first.
+func _wanted(pos: Vector3) -> Array:
+	var here := Vector2(pos.x, pos.z)
+	var r := int(ceil(RADIUS / CELL))
+	var c0 := Vector2i(floori(pos.x / CELL), floori(pos.z / CELL))
+	var out := []
+	for dz in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			var c := c0 + Vector2i(dx, dz)
+			var centre := (Vector2(c) + Vector2(0.5, 0.5)) * CELL
+			var d := centre.distance_to(here)
+			if d <= RADIUS:
+				out.append([c, d])
+	out.sort_custom(func(a, b): return a[1] < b[1])
+	return out.map(func(e): return e[0])
+
+
+func _drop_far(pos: Vector3) -> void:
+	var here := Vector2(pos.x, pos.z)
+	for c in _cells.keys():
+		var centre := (Vector2(c) + Vector2(0.5, 0.5)) * CELL
+		if centre.distance_to(here) > DROP_RADIUS:
+			_cells[c].queue_free()
+			_cells.erase(c)
+
+
+func _build_cell(c: Vector2i) -> void:
+	var job := _begin(c)
+	_rows(job, 1000)
+	_finish(job)
+
+
+## A cell takes about 7 ms, so it is built a few rows at a time.
+func _begin(c: Vector2i) -> Dictionary:
+	if _meshes.is_empty():
+		_make_meshes()
+	var root := Node3D.new()
+	root.name = "GC_%d_%d" % [c.x, c.y]
+	add_child(root)
+	_cells[c] = root
+	var lim := BeyondWorldGen.HALF - 8.0
+	var origin := Vector2(c) * CELL
+	var steps := int(CELL / STEP)
+	var outside := absf(origin.x) > lim + CELL or absf(origin.y) > lim + CELL
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(c.x, c.y, BeyondWorldGen.SEED))
+	# Only the clearings that reach into this cell.
+	var near: Array = clearings.filter(func(cl: Array) -> bool: return (cl[0] as Vector2).distance_to(origin + Vector2(CELL, CELL) * 0.5) < cl[1] + CELL)
+	return {"near": near, "root": root, "origin": origin, "rng": rng, "row": steps if outside else 0, "items": {}}
+
+
+## Places the next rows; true when the cell is complete.
+func _rows(job: Dictionary, count: int) -> bool:
+	var lim := BeyondWorldGen.HALF - 8.0
+	var origin: Vector2 = job.origin
+	var rng: RandomNumberGenerator = job.rng
+	var items: Dictionary = job.items   # Item -> Array of [Transform3D, Color]
+	var steps := int(CELL / STEP)
+	var from: int = job.row
+	job.row = mini(from + count, steps)
+	for j in range(from, job.row):
+		for i in steps:
+			var x := origin.x + (i + rng.randf()) * STEP
+			var z := origin.y + (j + rng.randf()) * STEP
+			var roll := rng.randf()
+			if absf(x) > lim or absf(z) > lim:
+				continue
+			var b := gen.biome_at(x, z)
+			var table: Dictionary = DENSITY[b]
+			var y := gen.height_at(x, z)
+			# Reeds crowd every shore, whatever the biome (not on snow or ash).
+			var shore := y > -0.9 and y < 1.4 and b != B.ASHEN and b != B.FROSTPEAKS
+			var acc := 0.0
+			var pick := -1
+			if shore and roll < 0.35:
+				pick = Item.REEDS
+			else:
+				for item in table:
+					acc += table[item]
+					if roll < acc:
+						pick = item
+						break
+			# Turf is a carpet under everything else, not one choice among many.
+			if pick != Item.REEDS and rng.randf() < float(table.get(Item.GRASS, 0.0)) * 1.35:
+				_place(Item.GRASS, b, x, y, z, rng, items, job.near)
+			if pick >= 0 and pick != Item.GRASS:
+				_place(pick, b, x, y, z, rng, items, job.near)
+	return job.row >= steps
+
+
+func _finish(job: Dictionary) -> void:
+	if not is_instance_valid(job.root):
+		return   # walked away from it meanwhile
+	var root: Node3D = job.root
+	var items: Dictionary = job.items
+	for item in items:
+		var list: Array = items[item]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _meshes[item]
+		mm.instance_count = list.size()
+		for n in list.size():
+			mm.set_instance_transform(n, list[n][0])
+			var col: Color = list[n][1]
+			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Fade out before the ring edge so cells never pop in.
+		mmi.visibility_range_end = RADIUS - 6.0
+		mmi.visibility_range_end_margin = 14.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mmi)
+		if item == Item.GRASS and _turf_far:
+			# The turf shader thins and sinks it, so no fades here.
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			mmi.visibility_range_end = TURF_NEAR
+			mmi.visibility_range_end_margin = 0.0
+			var fm := MultiMesh.new()
+			fm.transform_format = MultiMesh.TRANSFORM_3D
+			fm.use_colors = true
+			fm.mesh = _turf_far
+			fm.instance_count = mm.instance_count
+			for n in list.size():
+				fm.set_instance_transform(n, list[n][0])
+				fm.set_instance_color(n, (list[n][1] as Color).srgb_to_linear())
+			var far := MultiMeshInstance3D.new()
+			far.multimesh = fm
+			far.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			far.visibility_range_begin = TURF_NEAR
+			root.add_child(far)
+
+
+func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGenerator, items: Dictionary, near: Array) -> void:
+	var p := Vector2(x, z)
+	for cl in near:
+		# Short turf grows right up to the gate you arrive by.
+		if p.distance_to(cl[0]) < (cl[2] if item == Item.GRASS and cl.size() > 2 else cl[1] * 0.85):
+			return
+	if item != Item.PEBBLE and item != Item.GRASS and TRAILS.near_trail(x, z, 1.2 + rng.randf() * 0.7):
+		return   # worn bare; the edge stays ragged
+	if item != Item.REEDS and y < 0.4:
+		return
+	var nrm := gen.normal_at(x, z)
+	if nrm.y < (0.6 if item == Item.PEBBLE else 0.8):
+		return
+	var g := _ground_color(x, z)
+	# Snow cover: nothing grows, only stones poke through.
+	if g.v > 0.85 and g.s < 0.12 and item != Item.PEBBLE:
+		return
+	var s := 1.0
+	var col := Color.WHITE
+	# Plants lean with the slope a little, then stand mostly upright.
+	var up := Vector3.UP.lerp(nrm, 0.35).normalized()
+	var basis := _basis_up(up) * Basis(Vector3.UP, rng.randf() * TAU)
+	if item == Item.GRASS:
+		basis = _basis_up(nrm) * Basis(Vector3.UP, rng.randf() * TAU)   # a patch lies flat on its slope
+	match item:
+		Item.GRASS, Item.GRASS_TALL:
+			s = rng.randf_range(0.75, 1.35)
+			# Match the ground, a touch brighter and greener so tufts read.
+			col = g.lightened(0.12).lerp(Color(0.45, 0.62, 0.25), 0.15)
+			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
+			if b == B.BADLANDS or b == B.ASHEN:
+				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
+		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
+			s = rng.randf_range(0.8, 1.2)
+			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
+		Item.FERN:
+			s = rng.randf_range(0.7, 1.4)
+			col = Color(0.3, 0.42, 0.18).lerp(Color(0.46, 0.46, 0.2), rng.randf())
+		Item.REEDS:
+			s = rng.randf_range(0.8, 1.3)
+			col = Color(1, 1, 1).lerp(Color(0.9, 0.95, 0.8), rng.randf())
+		Item.MUSHROOM:
+			s = rng.randf_range(0.6, 1.4)
+		Item.PEBBLE:
+			s = rng.randf_range(0.5, 1.6)
+			col = Color8(_rock_byte(x, z, 0), _rock_byte(x, z, 1), _rock_byte(x, z, 2)).lightened(rng.randf_range(-0.1, 0.1))
+			basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
+	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - (0.0 if item == Item.GRASS else 0.05), z))
+	if not items.has(item):
+		items[item] = []
+	items[item].append([xf, col])
+
+
+func _ground_color(x: float, z: float) -> Color:
+	var i := _index(x, z) * 3
+	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
+
+
+func _rock_byte(x: float, z: float, c: int) -> int:
+	return gen.rock[_index(x, z) * 3 + c]
+
+
+func _index(x: float, z: float) -> int:
+	var xi := clampi(roundi((x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
+	var zi := clampi(roundi((z + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
+	return zi * BeyondWorldGen.SIZE + xi
+
+
+static func _basis_up(up: Vector3) -> Basis:
+	var x := up.cross(Vector3.FORWARD)
+	if x.length() < 0.01:
+		return Basis.IDENTITY
+	x = x.normalized()
+	var z := x.cross(up).normalized()
+	return Basis(x, up, z)
+
+
+# --- Meshes -------------------------------------------------------------
+
+func _make_meshes() -> void:
+	var plant: Material
+	var stone: Material
+	if _art:
+		plant = _art.foliage(Color.WHITE, Color(1.08, 1.08, 1.0), {"use_vertex_color": true,
+			"tip_height": 0.8, "sphere_normals": 0.0, "wind_strength": 0.6, "paint_strength": 0.08})
+		var sm := StandardMaterial3D.new()
+		sm.vertex_color_use_as_albedo = true
+		sm.vertex_color_is_srgb = true
+		sm.roughness = 0.95
+		stone = _art.from_standard(sm)
+	else:
+		var pm := StandardMaterial3D.new()
+		pm.vertex_color_use_as_albedo = true
+		pm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		pm.roughness = 1.0
+		plant = pm
+		var sm := StandardMaterial3D.new()
+		sm.vertex_color_use_as_albedo = true
+		sm.roughness = 0.95
+		stone = sm
+	var rng := RandomNumberGenerator.new()
+	rng.seed = BeyondWorldGen.SEED + 501
+	_meshes[Item.GRASS] = _grass(rng, 8, 0.28, 0.6, 0.55, plant)
+	var land: ShaderMaterial = scene.terrain.material if _art and scene.get("terrain") else null
+	_meshes[Item.GRASS_TALL] = _grass(rng, 10, 0.55, 1.1, 0.7, plant)
+	_meshes[Item.FLOWER_Y] = _flower(rng, Color(1.0, 0.82, 0.2), Color(0.95, 0.55, 0.1), plant)
+	_meshes[Item.FLOWER_W] = _flower(rng, Color(0.97, 0.96, 0.92), Color(1.0, 0.85, 0.3), plant)
+	_meshes[Item.FLOWER_V] = _flower(rng, Color(0.62, 0.45, 0.95), Color(0.95, 0.9, 1.0), plant)
+	_meshes[Item.FERN] = _fern(rng, plant)
+	_meshes[Item.REEDS] = _reeds(rng, plant)
+	_meshes[Item.MUSHROOM] = _mushrooms(rng, plant)
+	_meshes[Item.PEBBLE] = _pebble(stone)
+	if _art:
+		_meshes[Item.GRASS_TALL] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL], false)
+		if land:
+			_make_turf(land)
+		else:
+			_meshes[Item.GRASS] = PlantMesh.ground_from(_meshes[Item.GRASS], false)
+		for k in [Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V, Item.REEDS]:
+			_meshes[k] = PlantMesh.ground_from(_meshes[k], true)
+		_meshes[Item.FERN] = PlantMesh.ground_fern()
+
+
+func _make_turf(land: ShaderMaterial) -> void:
+	PlantMesh.ground_mat()   # declares the wind globals
+	_turf_mat = ShaderMaterial.new()
+	_turf_mat.shader = load("res://art/shaders/turf.gdshader")
+	for k in ["albedo_height", "noise_tex", "biome_a", "biome_b", "has_biome_map", "world_half", "trail_mask", "trail_strength", "ground_tile"]:
+		var v: Variant = land.get_shader_parameter(k)
+		if v != null:
+			_turf_mat.set_shader_parameter(k, v)
+	_turf_mat.set_shader_parameter("flex", 0.2)
+	_turf_mat.set_shader_parameter("land_height", ImageTexture.create_from_image(Image.create_from_data(
+		BeyondWorldGen.SIZE, BeyondWorldGen.SIZE, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
+	_turf_mat.set_shader_parameter("land_step", BeyondWorldGen.SPACING)
+	_turf_mat.set_shader_parameter("flex_height", 0.3)
+	_turf_mat.set_shader_parameter("push_ground", 1.0)
+	_turf_mat.set_shader_parameter("far_share", float(TURF_FAR_BLADES) / TURF_BLADES)
+	var near := TurfMesh.patch(TURF_BLADES, TURF_BLADES, 1.95, 0.2, 0.46, 2, BeyondWorldGen.SEED)
+	near.surface_set_material(0, _turf_mat)
+	_meshes[Item.GRASS] = near
+	_turf_far = TurfMesh.patch(TURF_FAR_BLADES, TURF_BLADES, 1.95, 0.2, 0.46, 0, BeyondWorldGen.SEED)
+	_turf_far.surface_set_material(0, _turf_mat)
+
+
+## One tapered, slightly curved blade from `base` leaning toward `lean`.
+static func _blade(st: SurfaceTool, base: Vector3, lean: Vector3, h: float, w: float, c0: Color, c1: Color) -> void:
+	var side := Vector3(-lean.z, 0, lean.x).normalized() * w * 0.5
+	if side.length() < 0.001:
+		side = Vector3(w * 0.5, 0, 0)
+	var mid := base + Vector3(0, h * 0.55, 0) + lean * h * 0.18
+	var tip := base + Vector3(0, h, 0) + lean * h * 0.5
+	var cm := c0.lerp(c1, 0.55)
+	var n := Vector3.UP
+	var tris := [
+		[base - side, c0], [base + side, c0], [mid + side * 0.6, cm],
+		[base - side, c0], [mid + side * 0.6, cm], [mid - side * 0.6, cm],
+		[mid - side * 0.6, cm], [mid + side * 0.6, cm], [tip, c1],
+	]
+	for t in tris:
+		st.set_color(t[1])
+		st.set_normal(n)
+		st.add_vertex(t[0])
+
+
+static func _grass(rng: RandomNumberGenerator, blades: int, hmin: float, hmax: float, spread: float, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in blades:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * spread * 0.5
+		var base := Vector3(cos(a) * r, 0, sin(a) * r)
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 0.7)
+		var h := rng.randf_range(hmin, hmax)
+		_blade(st, base, lean, h, rng.randf_range(0.06, 0.11), Color(0.45, 0.5, 0.42), Color(1.0, 1.0, 0.92))
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _flower(rng: RandomNumberGenerator, petal: Color, heart: Color, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stem := Color(0.28, 0.45, 0.2)
+	for k in 4:
+		var a := rng.randf() * TAU
+		var r := rng.randf_range(0.0, 0.25)
+		var base := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := rng.randf_range(0.3, 0.5)
+		var lean := Vector3(cos(a), 0, sin(a)) * 0.15
+		_blade(st, base, lean, h, 0.035, stem.darkened(0.2), stem)
+		# Head: a small flat star of petals facing up.
+		var top := base + Vector3(0, h, 0) + lean * h * 0.5
+		var pr := rng.randf_range(0.07, 0.1)
+		for p in 5:
+			var a0 := p * TAU / 5.0
+			var a1 := a0 + TAU / 10.0
+			var a2 := a0 - TAU / 10.0
+			for v in [[top + Vector3(0, 0.01, 0), heart], [top + Vector3(cos(a2), 0.02, sin(a2)) * pr * 0.6, petal],
+					[top + Vector3(cos(a0), 0.0, sin(a0)) * pr * 1.6 + Vector3(0, 0.02, 0), petal]]:
+				st.set_color(v[1]); st.set_normal(Vector3.UP); st.add_vertex(v[0])
+			for v in [[top + Vector3(0, 0.01, 0), heart], [top + Vector3(cos(a0), 0.0, sin(a0)) * pr * 1.6 + Vector3(0, 0.02, 0), petal],
+					[top + Vector3(cos(a1), 0.02, sin(a1)) * pr * 0.6, petal]]:
+				st.set_color(v[1]); st.set_normal(Vector3.UP); st.add_vertex(v[0])
+	# A few grass blades around the stems.
+	for b in 5:
+		var a := rng.randf() * TAU
+		_blade(st, Vector3(cos(a), 0, sin(a)) * 0.12, Vector3(cos(a), 0, sin(a)) * 0.4, rng.randf_range(0.2, 0.35), 0.07, stem.darkened(0.25), stem.lightened(0.2))
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _fern(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c0 := Color(0.16, 0.3, 0.12)
+	var c1 := Color(0.36, 0.58, 0.22)
+	for f in 7:
+		var a := f * TAU / 7.0 + rng.randf_range(-0.2, 0.2)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-dir.z, 0, dir.x)
+		var length := rng.randf_range(0.7, 1.0)
+		# An arching frond: four segments, widest in the middle.
+		var pts := []
+		for s in 5:
+			var t := s / 4.0
+			pts.append(dir * length * t + Vector3(0, sin(t * PI * 0.85) * 0.45 + 0.02, 0))
+		for s in 4:
+			var t0 := s / 4.0
+			var t1 := (s + 1) / 4.0
+			var w0 := sin(t0 * PI) * 0.16 + 0.015
+			var w1 := sin(t1 * PI) * 0.16 + 0.015
+			var a0: Vector3 = pts[s]
+			var a1: Vector3 = pts[s + 1]
+			var k0 := c0.lerp(c1, t0)
+			var k1 := c0.lerp(c1, t1)
+			for v in [[a0 - side * w0, k0], [a0 + side * w0, k0], [a1 + side * w1, k1],
+					[a0 - side * w0, k0], [a1 + side * w1, k1], [a1 - side * w1, k1]]:
+				st.set_color(v[1]); st.set_normal(Vector3.UP); st.add_vertex(v[0])
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _reeds(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c0 := Color(0.3, 0.36, 0.18)
+	var c1 := Color(0.62, 0.66, 0.36)
+	for r in 12:
+		var a := rng.randf() * TAU
+		var base := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.45)
+		var h := rng.randf_range(1.0, 1.9)
+		_blade(st, base, Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.25), h, 0.06, c0, c1)
+	# Cattail heads on a few.
+	var head := Color(0.38, 0.24, 0.13)
+	for k in 3:
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
+		var h := rng.randf_range(1.4, 1.9)
+		_blade(st, p, Vector3.ZERO, h, 0.025, c0, c1)
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 0.045; cyl.bottom_radius = 0.045; cyl.height = 0.22; cyl.radial_segments = 5; cyl.rings = 1
+		var arr := cyl.get_mesh_arrays()
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for i in idx:
+			st.set_color(head); st.set_normal(norms[i])
+			st.add_vertex(verts[i] + p + Vector3(0, h - 0.2, 0))
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _mushrooms(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var stalk := Color(0.9, 0.86, 0.76)
+	for k in 3:
+		var a := rng.randf() * TAU
+		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
+		var h := rng.randf_range(0.12, 0.3)
+		var cap_r := h * rng.randf_range(0.6, 0.9)
+		var cap := Color(0.72, 0.2, 0.12) if k == 0 else Color(0.55, 0.38, 0.22)
+		for part in [[0.03, 0.04, h, Vector3(0, h * 0.5, 0), stalk], [0.0, cap_r, cap_r * 0.55, Vector3(0, h + cap_r * 0.2, 0), cap]]:
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = part[0]; cyl.bottom_radius = part[1]; cyl.height = part[2]
+			cyl.radial_segments = 7; cyl.rings = 1
+			var arr := cyl.get_mesh_arrays()
+			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in idx:
+				st.set_color(part[4]); st.set_normal(norms[i])
+				st.add_vertex(verts[i] + p + part[3])
+	var m := st.commit()
+	m.surface_set_material(0, mat)
+	return m
+
+
+static func _pebble(mat: Material) -> ArrayMesh:
+	var sphere := SphereMesh.new()
+	sphere.radius = 0.22
+	sphere.height = 0.3
+	sphere.radial_segments = 7
+	sphere.rings = 4
+	var n := FastNoiseLite.new()
+	n.seed = BeyondWorldGen.SEED + 502
+	n.frequency = 3.0
+	var st := SurfaceTool.new()
+	st.create_from(sphere, 0)
+	st.deindex()
+	var arrays := st.commit_to_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var cols := PackedColorArray()
+	cols.resize(verts.size())
+	for i in verts.size():
+		var v := verts[i]
+		verts[i] = v * (1.0 + n.get_noise_3dv(v) * 0.35)
+		cols[i] = Color.WHITE
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_NORMAL] = null
+	arrays[Mesh.ARRAY_TANGENT] = null
+	var st2 := SurfaceTool.new()
+	st2.create_from_arrays(arrays)
+	st2.generate_normals()
+	var m := st2.commit()
+	m.surface_set_material(0, mat)
+	return m

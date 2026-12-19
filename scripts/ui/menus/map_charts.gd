@@ -1,0 +1,250 @@
+class_name MapCharts
+extends RefCounted
+## Makes the pictures the Map tab draws on.
+##
+## The Beyond: a painted survey of the land beyond the Wall, built from
+## BeyondWorldGen (hill shading, water, contour lines, parchment tone),
+## cached to user:// so it is only made once per world version.
+## The Outpost: a straight-down photograph of the live outpost, taken once
+## with an orthographic camera, then inked by the map shader.
+
+const BEYOND_RES := 512
+const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
+const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
+const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
+
+static var beyond_texture: Texture2D
+static var beyond_regions: Array = []    # [{ name, xz }]
+static var outpost_texture: Texture2D
+static var _beyond_task := -1
+static var _beyond_image: Image
+static var _beyond_regions_new: Array = []   # written by the worker, swapped in on the main thread
+
+
+static func beyond_rect() -> Rect2:
+	var h := BeyondWorldGen.HALF
+	return Rect2(-h, -h, h * 2.0, h * 2.0)
+
+
+static func _cache_path() -> String:
+	return "user://map_beyond_v%d_%d_r3.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED]
+
+
+## Returns the Beyond chart, or null while it is still being drawn (call
+## again next frame). The first time ever it takes a few seconds on a worker
+## thread; after that it loads from user://.
+static func beyond() -> Texture2D:
+	if beyond_texture:
+		return beyond_texture
+	if FileAccess.file_exists(_cache_path()) and FileAccess.file_exists(_cache_path() + ".json"):
+		var img := Image.load_from_file(_cache_path())
+		var regions = JSON.parse_string(FileAccess.get_file_as_string(_cache_path() + ".json"))
+		if img and regions is Array:
+			beyond_regions = []
+			for r in regions:
+				beyond_regions.append({"name": r.name, "xz": Vector2(r.x, r.z)})
+			beyond_texture = ImageTexture.create_from_image(_ink_trails(img))
+			return beyond_texture
+	if _beyond_task == -1:
+		_beyond_task = WorkerThreadPool.add_task(_draw_beyond, false, "Draw beyond map")
+	elif WorkerThreadPool.is_task_completed(_beyond_task):
+		WorkerThreadPool.wait_for_task_completion(_beyond_task)
+		_beyond_task = -1
+		if _beyond_image:
+			beyond_regions = _beyond_regions_new
+			_beyond_regions_new = []
+			_beyond_image.save_png(_cache_path())
+			var out: Array = []
+			for r in beyond_regions:
+				out.append({"name": r.name, "x": r.xz.x, "z": r.xz.y})
+			var f := FileAccess.open(_cache_path() + ".json", FileAccess.WRITE)
+			if f:
+				f.store_string(JSON.stringify(out))
+			beyond_texture = ImageTexture.create_from_image(_ink_trails(_beyond_image))
+			_beyond_image = null
+	return beyond_texture
+
+
+## The trails (beyond_trails.gd), inked over the survey: dashes for the worn
+## roads, sparse dots for paths few still use. Done after loading, so a new
+## trail network never needs the survey painted again.
+static func _ink_trails(img: Image) -> Image:
+	var lines: Array = TRAILS.map_lines()
+	if lines.is_empty():
+		return img
+	img.resize(BEYOND_RES * TRAIL_SCALE, BEYOND_RES * TRAIL_SCALE, Image.INTERPOLATE_CUBIC)
+	var n := img.get_width()
+	var px := n / (BeyondWorldGen.HALF * 2.0)
+	var ink := Color(0.27, 0.14, 0.08)
+	var halo := Color(0.93, 0.85, 0.68)
+	for pass_i in 2:
+		for line in lines:
+			var pts: PackedVector2Array = line[0]
+			var road: bool = float(line[1]) > 0.6
+			var s := 0.0
+			for k in pts.size() - 1:
+				var len := pts[k].distance_to(pts[k + 1])
+				var steps := maxi(1, int(ceil(len * px / 0.6)))
+				for j in steps:
+					var t := float(j) / steps
+					var on := fmod(s + len * t, 30.0 if road else 26.0) < (19.0 if road else 7.0)
+					if not on:
+						continue
+					var p := (pts[k].lerp(pts[k + 1], t) + Vector2(BeyondWorldGen.HALF, BeyondWorldGen.HALF)) * px
+					if pass_i == 0:
+						_dab(img, p, 2.1, halo, 0.12)
+					else:
+						_dab(img, p, 1.15 if road else 0.95, ink, 0.6)
+				s += len
+	return img
+
+
+## A soft round dot.
+static func _dab(img: Image, p: Vector2, r: float, c: Color, a: float) -> void:
+	for y in range(maxi(0, int(p.y - r)), mini(img.get_height() - 1, int(p.y + r) + 1) + 1):
+		for x in range(maxi(0, int(p.x - r)), mini(img.get_width() - 1, int(p.x + r) + 1) + 1):
+			var k := clampf(r - Vector2(x + 0.5, y + 0.5).distance_to(p) + 0.5, 0.0, 1.0)
+			if k > 0.0:
+				img.set_pixel(x, y, img.get_pixel(x, y).lerp(c, k * a))
+
+
+static func _draw_beyond() -> void:
+	var gen := BeyondWorldGen.new()
+	var use_cache := gen.load_cache()
+	var n := BEYOND_RES
+	var half := BeyondWorldGen.HALF
+	var step := half * 2.0 / n
+	var heights := PackedFloat32Array()
+	heights.resize(n * n)
+	var colors := PackedColorArray()
+	colors.resize(n * n)
+	# Coarse 32x32 count of each biome, to put each region's name where that
+	# region is thickest rather than at a centroid that may fall elsewhere.
+	const G := 32
+	var counts := PackedInt32Array()
+	counts.resize(G * G * 8)
+	for zi in n:
+		var z := -half + (zi + 0.5) * step
+		for xi in n:
+			var x := -half + (xi + 0.5) * step
+			var h: float
+			var b: int
+			var gc: Color
+			if use_cache:
+				h = gen.height_at(x, z)
+				b = gen.biome_at(x, z)
+				var gi := (clampi(roundi((z + half) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1) * BeyondWorldGen.SIZE
+						+ clampi(roundi((x + half) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)) * 3
+				gc = Color8(gen.ground[gi], gen.ground[gi + 1], gen.ground[gi + 2])
+			else:
+				var s := gen.sample(x, z)
+				h = s[0]
+				b = s[1]
+				gc = s[2]
+			heights[zi * n + xi] = h
+			colors[zi * n + xi] = gc
+			if h > 2.0 and h < 300.0:
+				counts[((zi * G / n) * G + (xi * G / n)) * 8 + b] += 1
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var light := Vector3(-0.6, 0.75, -0.5).normalized()
+	var paper := Color(0.86, 0.78, 0.62)
+	var ink := Color(0.25, 0.17, 0.12)
+	for zi in n:
+		for xi in n:
+			var i := zi * n + xi
+			var h := heights[i]
+			var hl := heights[zi * n + maxi(xi - 1, 0)]
+			var hr := heights[zi * n + mini(xi + 1, n - 1)]
+			var hu := heights[maxi(zi - 1, 0) * n + xi]
+			var hd := heights[mini(zi + 1, n - 1) * n + xi]
+			var nrm := Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
+			var shade := clampf(nrm.dot(light), 0.0, 1.0)
+			var c: Color = colors[i]
+			if h < BeyondWorldGen.SEA_LEVEL:
+				var depth := clampf(-h / 30.0, 0.0, 1.0)
+				c = Color(0.42, 0.62, 0.64).lerp(Color(0.18, 0.32, 0.42), depth)
+				shade = 0.85
+			var slope := 1.0 - nrm.y
+			c = c.lerp(c.darkened(0.3), clampf(slope * 2.0, 0.0, 1.0))
+			c = c * (0.55 + 0.6 * shade)
+			# Paint it onto paper: desaturate a little and warm it.
+			var l := c.get_luminance()
+			c = c.lerp(Color(l, l, l), 0.25).lerp(paper * (0.55 + 0.6 * l), 0.3)
+			# Contour lines every 40 m, stronger every 200 m.
+			if h > BeyondWorldGen.SEA_LEVEL:
+				var band := floorf(h / 40.0)
+				if floorf(hl / 40.0) != band or floorf(hu / 40.0) != band:
+					var major := int(band) % 5 == 0
+					c = c.lerp(ink, 0.35 if major else 0.16)
+			# Shore line.
+			if (h < 0.0) != (hr < 0.0) or (h < 0.0) != (hd < 0.0):
+				c = c.lerp(ink, 0.5)
+			img.set_pixel(xi, zi, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
+	var regions: Array = []
+	var cell := half * 2.0 / G
+	for b in 8:
+		var best := -1
+		var best_at := Vector2i.ZERO
+		for cz in range(3, G - 3):
+			for cx in range(3, G - 3):
+				var sum := 0
+				for dz in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						sum += counts[((cz + dz) * G + cx + dx) * 8 + b]
+				if sum > best:
+					best = sum
+					best_at = Vector2i(cx, cz)
+		if best > 40:
+			regions.append({"name": BeyondWorldGen.BIOME_NAMES[b],
+					"xz": Vector2(-half + (best_at.x + 0.5) * cell, -half + (best_at.y + 0.5) * cell)})
+	# The map tab reads beyond_regions every frame: replacing it from this
+	# worker could free the array under it. beyond() swaps it in instead.
+	_beyond_regions_new = regions
+	_beyond_image = img
+
+
+## Takes the straight-down photograph of the outpost. Call from a node in
+## the outpost scene; awaits two frames. Returns the texture (also stored).
+static func capture_outpost(host: Node, px_width := 1536) -> Texture2D:
+	var tree := host.get_tree()
+	var world := host.get_viewport().world_3d
+	var r := OUTPOST_RECT
+	var vp := SubViewport.new()
+	vp.size = Vector2i(px_width, int(px_width * r.size.y / r.size.x))
+	vp.world_3d = world
+	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	vp.msaa_3d = Viewport.MSAA_4X
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_HEIGHT
+	cam.size = r.size.y
+	cam.near = 1.0
+	cam.far = 2500.0
+	cam.rotation_degrees = Vector3(-90, 0, 0)
+	cam.position = Vector3(r.get_center().x, 800.0, r.get_center().y)
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.62, 0.64, 0.66)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.75, 0.75, 0.82)
+	env.ambient_light_energy = 0.7
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	cam.environment = env
+	vp.add_child(cam)
+	host.add_child(vp)
+	cam.current = true
+	# The painterly post quad lives in the world: hide it for this one frame.
+	var hidden: Array = []
+	for p in tree.root.find_children("PainterlyPost", "", true, false):
+		if p is Node3D and p.visible:
+			p.visible = false
+			hidden.append(p)
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	for p in hidden:
+		if is_instance_valid(p):
+			p.visible = true
+	var img := vp.get_texture().get_image()
+	vp.queue_free()
+	outpost_texture = ImageTexture.create_from_image(img)
+	return outpost_texture

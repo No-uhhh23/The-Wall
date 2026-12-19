@@ -1,0 +1,462 @@
+class_name BeyondSites
+extends RefCounted
+## Hand-shaped places worth the walk, one or more per region of the land
+## beyond. Built with TownMesh like the castles (textured, few draw calls).
+##
+##   elder_tree      The Elder Tree (Deepwood): a colossal tree, buttress roots
+##                   you can walk between, glowing mushrooms, a spirit shrine.
+##   drowned_temple  The Drowned Temple (Mirefen): a stepped temple sinking into
+##                   the marsh, fallen columns, a glowing bog pool. Bog Mother lair.
+##   geode           The Geode Crown (Shimmerglass): a ring of giant crystals
+##                   round a sunken glass floor.
+##   forge           The Ember Forge (Ashen Reach): a giant's anvil by a lava
+##                   pool, obsidian spires, a ruined forge hall and chimney.
+##   colossus        The Sunken Colossus (Badlands): a stone giant's head and
+##                   hand rising from the sand, a broken sword. Sandmaw lair.
+##   frozen_falls    The Frozen Falls (Frostpeaks): an ice cliff with a frozen
+##                   waterfall, ice spires and a rune shrine.
+##   giants_stair    The Giant's Stair (Highlands): hexagonal basalt columns
+##                   stepping up to a lone ruined watchtower.
+##   hamlet          Millbrook (Verdant Vale): an abandoned hamlet, cottages,
+##                   fences, a windmill whose sails still turn.
+##
+## Each site root gets a "boss_spot" meta (Vector3, world) like the castles.
+
+var tm := TownMesh.new()
+var rng := RandomNumberGenerator.new()
+var root: Node3D
+var gen: BeyondWorldGen
+var _lights: Array = []
+var _boss_spot := Vector3.ZERO
+
+
+static func build(node: Node3D, world: BeyondWorldGen, kind: String, seed_value: int) -> void:
+	var s := BeyondSites.new()
+	s.root = node
+	s.gen = world
+	s.rng.seed = seed_value
+	s._boss_spot = Vector3(0, 0.3, -24.0)
+	match kind:
+		"elder_tree": s._elder_tree()
+		"drowned_temple": s._drowned_temple()
+		"geode": s._geode()
+		"forge": s._forge()
+		"colossus": s._colossus()
+		"frozen_falls": s._frozen_falls()
+		"giants_stair": s._giants_stair()
+		"hamlet": s._hamlet()
+	BeyondMats.commit(s.tm, node, "Site", true)
+	for l in s._lights:
+		var light := OmniLight3D.new()
+		light.position = l[0]
+		light.light_color = l[1]
+		light.light_energy = 1.8
+		light.omni_range = l[2]
+		light.distance_fade_enabled = true
+		light.distance_fade_begin = 120.0
+		light.distance_fade_length = 40.0
+		node.add_child(light)
+	node.set_meta("boss_spot", node.global_transform * s._boss_spot)
+	node.set_meta("site_kind", kind)
+
+
+func _ground(x: float, z: float) -> float:
+	var w := root.global_transform * Vector3(x, 0, z)
+	return gen.height_at(w.x, w.z) - root.global_position.y
+
+
+func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
+	tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at))
+	tm.lathe(Vector3(0, -length * 0.1, 0), [Vector2(0, 0), Vector2(radius, length * 0.08), Vector2(radius * 0.95, length * 0.78), Vector2(0, length)], 6, mat, Vector3.ZERO, radius > 0.8)
+	tm.pop()
+
+
+func _rock(p: Vector3, s: Vector3, mat: String, collide := false) -> void:
+	tm.blob(p, s, mat, 7, 4)
+	if collide:
+		var sh := SphereShape3D.new()
+		sh.radius = minf(s.x, minf(s.y, s.z))
+		tm.add_shape(sh, Transform3D(Basis(), p))
+
+
+# --- The Elder Tree --------------------------------------------------------
+
+func _elder_tree() -> void:
+	var h := 52.0
+	var r := 6.5
+	var lean := Vector3(2.0, 0, -1.5)
+	var pts := []
+	var radii := []
+	for k in 8:
+		var t := k / 7.0
+		pts.append(Vector3(0, -2.0 + h * t, 0) + lean * t * t + Vector3(sin(t * 5.0), 0, cos(t * 4.0)) * 0.8)
+		radii.append(r * (1.0 - t * 0.62) * (1.35 if k == 0 else 1.0))
+	tm.tube(pts, radii, "bark", 14)
+	var cs := CylinderShape3D.new()
+	cs.radius = r * 0.9
+	cs.height = h * 0.6
+	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, h * 0.3 - 2.0, 0)))
+	# Buttress roots that arch out and dive into the ground.
+	for k in 9:
+		var a := TAU * k / 9.0 + rng.randf_range(-0.15, 0.15)
+		var d := Vector3(cos(a), 0, sin(a))
+		var far := rng.randf_range(14.0, 22.0)
+		var end := d * far
+		end.y = _ground(end.x, end.z) - 1.0
+		var mid := d * far * 0.5 + Vector3(0, rng.randf_range(2.5, 4.5), 0)
+		tm.tube([d * r * 0.6 + Vector3(0, 6.0, 0), d * r * 1.1 + Vector3(0, 3.5, 0), mid, end], [2.2, 1.8, 1.1, 0.5], "bark", 8)
+	# Branches and the canopy: big cloud-like masses.
+	var crown := pts[7] as Vector3
+	for k in 7:
+		var a := TAU * k / 7.0 + rng.randf() * 0.4
+		var d := Vector3(cos(a), 0, sin(a))
+		var start := crown + Vector3(0, -rng.randf_range(4.0, 14.0), 0)
+		var tip := start + d * rng.randf_range(16.0, 26.0) + Vector3(0, rng.randf_range(4.0, 10.0), 0)
+		tm.tube([start, start.lerp(tip, 0.5) + Vector3(0, 3.0, 0), tip], [1.6, 1.0, 0.5], "bark", 7)
+		tm.blob(tip + Vector3(0, 2.0, 0), Vector3(rng.randf_range(8.0, 11.0), rng.randf_range(5.0, 7.0), rng.randf_range(8.0, 11.0)), "leaf_dark", 12, 6)
+		tm.blob(tip + d * 4.0 + Vector3(0, 4.0, 0), Vector3.ONE * rng.randf_range(5.0, 7.0), "leaf", 10, 5)
+	tm.blob(crown + Vector3(0, 6.0, 0), Vector3(15.0, 9.0, 15.0), "leaf_dark", 14, 7)
+	tm.blob(crown + Vector3(3.0, 12.0, -2.0), Vector3(9.0, 6.0, 9.0), "leaf", 12, 6)
+	# Glowing mushrooms in rings round the roots.
+	for k in 26:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(8.0, 24.0)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		p.y = _ground(p.x, p.z)
+		var s := rng.randf_range(0.4, 1.6)
+		tm.cyl(p, s * 0.2, s * 1.2, "mushroom_stem", 6)
+		tm.lathe(p + Vector3(0, s * 1.1, 0), [Vector2(0, 0), Vector2(s * 0.8, 0), Vector2(s * 0.6, s * 0.35), Vector2(0, s * 0.5)], 8, "mushroom_glow")
+	# A small shrine in the hollow between two roots.
+	var sp := Vector3(0, 0, r + 3.5)
+	sp.y = _ground(sp.x, sp.z)
+	tm.box(sp + Vector3(0, 0.4, 0), Vector3(2.6, 0.8, 1.8), "stone_moss")
+	tm.box(sp + Vector3(0, 1.6, 0.5), Vector3(1.6, 1.6, 0.5), "stone_moss")
+	tm.blob(sp + Vector3(0, 1.3, -0.2), Vector3(0.35, 0.35, 0.35), "spirit", 8, 4)
+	_lights.append([sp + Vector3(0, 2.0, -0.8), Color(0.55, 1.0, 0.75), 14.0])
+	_lights.append([Vector3(0, 3.0, -14.0), Color(0.45, 0.95, 0.8), 18.0])
+
+
+# --- The Drowned Temple ----------------------------------------------------
+
+func _drowned_temple() -> void:
+	var stone := "stone_mire"
+	var g := _ground(0, 0)
+	var base := g - 1.2
+	# A black-green mere round the temple: the marsh has taken the lower tiers.
+	tm.cyl(Vector3(0, g + 0.3, 0), 38.0, 0.05, "water", 32)
+	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
+	# Three stepped tiers, a little tilted as they sink.
+	for k in 3:
+		var w := 42.0 - k * 11.0
+		var y := base + k * 3.0
+		tm.box(Vector3(0, y, 0), Vector3(w, 4.0, w), stone, Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-2.0, 2.0)))
+	var top := base + 2 * 3.0 + 2.0
+	# Broad steps up the front.
+	for k in 11:
+		tm.box(Vector3(0, base - 0.6 + k * 0.75, -21.5 + k * 1.15), Vector3(8.0, 0.75, 1.25), stone)
+	# Colonnade round the top tier; some columns fallen into the water.
+	for k in 12:
+		var a := TAU * k / 12.0
+		var p := Vector3(cos(a), 0, sin(a)) * 12.5 + Vector3(0, top, 0)
+		if rng.randf() < 0.3:
+			var d := Vector3(cos(a + 0.6), 0, sin(a + 0.6))
+			tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (d + Vector3(0, 0.12, 0)).normalized())), Vector3(cos(a), 0, sin(a)) * 21.0 + Vector3(0, g - 0.4, 0)))
+			tm.cyl(Vector3.ZERO, 1.1, 10.0, stone, 10, 0.95, true)
+			tm.pop()
+			continue
+		tm.cyl(p, 1.2, 10.5, stone, 12, 1.0, true)
+		tm.box(p + Vector3(0, 10.8, 0), Vector3(2.8, 0.7, 2.8), stone, Vector3.ZERO, false)
+	# Broken entablature ring on the columns, and a central sanctum.
+	for k in 12:
+		if rng.randf() < 0.35:
+			continue
+		var a := TAU * (k + 0.5) / 12.0
+		tm.box(Vector3(cos(a) * 12.5, top + 11.6, sin(a) * 12.5), Vector3(1.6, 1.0, 6.8), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
+	tm.cyl(Vector3(0, top, 0), 6.0, 0.4, "marble", 24)
+	tm.cyl(Vector3(0, top + 0.05, 0), 4.8, 0.45, "bog_glow", 24)
+	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
+	# Idol heads half submerged at the front corners.
+	for sx: float in [-1.0, 1.0]:
+		var p := Vector3(sx * 17.0, g + 0.5, -18.0)
+		tm.blob(p, Vector3(2.8, 3.6, 2.8), stone, 10, 6)
+		tm.box(p + Vector3(0, 2.0, -2.2), Vector3(3.2, 0.5, 0.6), stone, Vector3.ZERO, false)
+		for ex: float in [-1.0, 1.0]:
+			tm.blob(p + Vector3(ex * 0.9, 1.0, -2.45), Vector3(0.45, 0.35, 0.2), "bog_glow", 6, 3)
+	# Reeds and lily pads.
+	for k in 70:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(23.0, 37.0)
+		var p := Vector3(cos(a) * d, g + 0.3, sin(a) * d)
+		if k % 3 == 0:
+			tm.cyl(p + Vector3(0, 0.06, 0), rng.randf_range(0.4, 0.9), 0.04, "leaf", 8)
+		else:
+			tm.box(p + Vector3(0, 1.0, 0), Vector3(0.08, 2.0 + rng.randf(), 0.08), "leaf_dark", Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-10, 10)), false)
+	_boss_spot = Vector3(0, top + 0.3, 0)
+
+
+# --- The Geode Crown -------------------------------------------------------
+
+func _geode() -> void:
+	# A rocky rim with crystals bursting inward and up.
+	var n := 22
+	for k in n:
+		var a := TAU * k / n
+		var p := Vector3(cos(a), 0, sin(a)) * 26.0
+		p.y = _ground(p.x, p.z)
+		_rock(p, Vector3(rng.randf_range(4.0, 6.5), rng.randf_range(3.0, 6.0), rng.randf_range(4.0, 6.0)), "rock_lilac", true)
+		var inward := (-p.normalized() * 0.5 + Vector3(0, 1.0, 0)).normalized()
+		inward.x += rng.randf_range(-0.2, 0.2)
+		_crystal(p + Vector3(0, 1.0, 0), inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
+	# Glassy floor in the bowl and a crown of crystal spires at the middle.
+	tm.cyl(Vector3(0, _ground(0, 0) + 0.05, 0), 18.0, 0.2, "floor_lilac", 24)
+	for k in 7:
+		var a := TAU * k / 7.0
+		var dir := Vector3(cos(a) * 0.35, 1.0, sin(a) * 0.35)
+		_crystal(Vector3(cos(a) * 2.0, _ground(0, 0), sin(a) * 2.0), dir, 1.6, rng.randf_range(16.0, 30.0), "prism")
+	_crystal(Vector3(0, _ground(0, 0), 0), Vector3.UP, 2.4, 40.0, "prism_teal")
+	_lights.append([Vector3(0, 6.0, 0), Color(0.7, 0.55, 1.0), 30.0])
+	_lights.append([Vector3(0, 20.0, 0), Color(0.4, 0.95, 0.9), 30.0])
+
+
+# --- The Ember Forge -------------------------------------------------------
+
+func _forge() -> void:
+	var g := _ground(0, 0)
+	# Lava pool with an obsidian lip.
+	var pool := Vector3(-10.0, g - 0.3, 6.0)
+	tm.cyl(pool + Vector3(0, -0.6, 0), 9.5, 0.9, "obsidian", 20)
+	tm.cyl(pool, 8.0, 0.35, "lava", 20)
+	_lights.append([pool + Vector3(0, 3.0, 0), Color(1.0, 0.45, 0.15), 26.0])
+	# The giant's anvil.
+	var ap := Vector3(8.0, g, -2.0)
+	tm.box(ap + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 5.0), "stone_black")
+	tm.box(ap + Vector3(0, 4.2, 0), Vector3(4.0, 2.4, 3.0), "iron")
+	tm.box(ap + Vector3(0, 6.2, 0), Vector3(12.0, 1.8, 4.0), "iron")
+	tm.lathe(ap + Vector3(6.0, 6.2, 0), [Vector2(0, -0.9), Vector2(2.0, -0.9), Vector2(0, 0.9)], 4, "iron", Vector3(4.0, 0, 0))
+	# A hammer bigger than a house, resting against it.
+	tm.push(Transform3D(Basis(Vector3.BACK, 0.45), ap + Vector3(-6.0, 0, 4.0)))
+	tm.cyl(Vector3.ZERO, 0.6, 16.0, "timber", 8)
+	tm.box(Vector3(0, 16.0, 0), Vector3(6.0, 3.2, 3.2), "iron")
+	tm.pop()
+	# Ruined forge hall with a chimney.
+	var hp := Vector3(0, g, 18.0)
+	for sx: float in [-1.0, 1.0]:
+		tm.box(hp + Vector3(sx * 8.0, 3.5, 0), Vector3(1.4, 7.0 - (2.5 if sx > 0 else 0.0), 12.0), "stone_black")
+	tm.box(hp + Vector3(0, 3.5, 6.0), Vector3(17.0, 7.0, 1.4), "stone_black")
+	tm.cyl(hp + Vector3(-4.0, 0, 4.5), 2.2, 24.0, "stone_black", 10, 1.7, true)
+	tm.lathe(hp + Vector3(-4.0, 1.0, 1.8), [Vector2(0, 0), Vector2(1.4, 0), Vector2(0, 1.4)], 6, "fire")
+	_lights.append([hp + Vector3(-4.0, 2.5, 1.0), Color(1.0, 0.55, 0.2), 12.0])
+	# Obsidian spires.
+	for k in 9:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(24.0, 40.0)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		p.y = _ground(p.x, p.z) - 1.0
+		tm.lathe(p, [Vector2(0, 0), Vector2(rng.randf_range(1.5, 3.0), 0), Vector2(0, rng.randf_range(10.0, 26.0))], 5, "obsidian", Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2)), true)
+	_boss_spot = Vector3(0, g + 0.3, -18.0)
+
+
+# --- The Sunken Colossus ---------------------------------------------------
+
+func _colossus() -> void:
+	var g := _ground(0, 0)
+	var s := "sandstone_smooth"
+	# The head, tilted, buried to the chin.
+	var hp := Vector3(0, g + 4.0, 0)
+	tm.push(Transform3D(Basis.from_euler(Vector3(0.15, 0.3, 0.25)), hp))
+	tm.blob(Vector3(0, 6.0, 0), Vector3(9.0, 11.0, 9.5), s, 14, 8)
+	tm.box(Vector3(0, 7.0, -8.6), Vector3(2.2, 6.0, 2.6), s)                      # nose
+	tm.box(Vector3(0, 11.5, -7.6), Vector3(12.0, 1.4, 3.0), s)                    # brow
+	for sx: float in [-1.0, 1.0]:
+		tm.blob(Vector3(sx * 3.6, 9.6, -8.2), Vector3(1.6, 0.9, 0.6), "void", 8, 4)  # eye sockets
+		tm.box(Vector3(sx * 9.0, 6.0, 0), Vector3(1.6, 6.0, 3.0), s)             # ears
+	tm.box(Vector3(0, 3.2, -8.2), Vector3(5.0, 0.6, 1.0), "void", Vector3.ZERO, false)   # mouth
+	# Crown band with a cracked gem.
+	tm.lathe(Vector3(0, 12.0, 0), [Vector2(7.0, 0), Vector2(7.9, 0), Vector2(7.6, 2.4), Vector2(6.6, 2.4)], 18, "brass")
+	for k in 9:
+		var a := TAU * k / 9.0
+		tm.lathe(Vector3(cos(a) * 7.2, 14.3, sin(a) * 7.2), [Vector2(0, 0), Vector2(0.9, 0), Vector2(0, 2.6)], 4, "brass")
+	tm.blob(Vector3(0, 13.2, -7.9), Vector3(1.2, 1.4, 0.6), "relic", 8, 4)
+	tm.pop()
+	var sh := SphereShape3D.new()
+	sh.radius = 9.0
+	tm.add_shape(sh, Transform3D(Basis(), hp + Vector3(0, 6.0, 0)))
+	# A great hand reaching out of the sand.
+	var hand := Vector3(22.0, g - 2.0, -6.0)
+	tm.push(Transform3D(Basis.from_euler(Vector3(-0.2, -0.5, 0.15)), hand))
+	tm.box(Vector3(0, 4.0, 0), Vector3(6.0, 8.0, 3.2), s)
+	for k in 4:
+		var x := -2.2 + k * 1.5
+		tm.box(Vector3(x, 10.0, -0.5 - k * 0.2), Vector3(1.3, 5.0 + (k % 2), 1.4), s, Vector3(-15.0 - k * 4.0, 0, 0))
+	tm.box(Vector3(3.6, 6.5, 0.3), Vector3(1.4, 4.0, 1.5), s, Vector3(0, 0, -40))
+	tm.pop()
+	tm.add_shape(TownMeshHelpers.box_shape(Vector3(6.5, 12.0, 4.0)), Transform3D(Basis(), hand + Vector3(0, 5.0, 0)))
+	# The broken sword, blade standing up out of a dune.
+	var sp := Vector3(-20.0, _ground(-20.0, 8.0) - 1.0, 8.0)
+	tm.push(Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)), sp))
+	tm.box(Vector3(0, 7.0, 0), Vector3(3.0, 14.0, 0.6), "iron")
+	tm.lathe(Vector3(0, 14.0, 0), [Vector2(0, 0), Vector2(1.6, 0), Vector2(0, 1.2)], 4, "iron")
+	tm.pop()
+	tm.add_shape(TownMeshHelpers.box_shape(Vector3(3.2, 14.0, 1.0)), Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)), sp + Vector3(0, 7.0, 0)))
+	# Dunes heaped against everything.
+	for k in 12:
+		var a := rng.randf() * TAU
+		var d := rng.randf_range(6.0, 30.0)
+		var p := Vector3(cos(a) * d, 0, sin(a) * d)
+		p.y = _ground(p.x, p.z) - 0.5
+		tm.blob(p, Vector3(rng.randf_range(3.0, 7.0), rng.randf_range(0.8, 2.0), rng.randf_range(3.0, 6.0)), "sand_plain", 8, 3)
+	_lights.append([hp + Vector3(0, 18.0, -10.0), Color(0.75, 0.5, 1.0), 14.0])
+	_boss_spot = Vector3(0, g + 0.3, -28.0)
+
+
+# --- The Frozen Falls ------------------------------------------------------
+
+func _frozen_falls() -> void:
+	var g := _ground(0, 0)
+	# A curved ice-crusted cliff behind (local +Z), with the frozen fall down its middle.
+	for k in 9:
+		var a := lerpf(-1.1, 1.1, k / 8.0)
+		var p := Vector3(sin(a) * 30.0, g - 2.0, cos(a) * 30.0)
+		var h := 34.0 - absf(a) * 10.0 + rng.randf_range(-3, 3)
+		# Craggy buttresses: stacked lumps, narrowing upward, snow on top.
+		tm.add_shape(BeyondSites.TownMeshHelpers.box_shape(Vector3(9.0, h, 8.0)), Transform3D(Basis(Vector3.UP, a), p + Vector3(0, h * 0.5, 0)))
+		for j in 4:
+			var t := j / 4.0
+			var c := p + Vector3(rng.randf_range(-1.5, 1.5), h * (0.15 + t * 0.75), rng.randf_range(-1.0, 1.0))
+			tm.blob(c, Vector3(6.2 - t * 1.6, h * 0.24, 5.4 - t * 1.0), "rock_frost", 9, 5)
+		tm.blob(p + Vector3(0, h * 0.97, 0), Vector3(4.6, 1.4, 4.2), "snow_cap", 9, 4)
+	# The fall: long ice columns poured down the face, bulging where the water
+	# froze in waves, fanning out into a frozen pool.
+	for k in 9:
+		var x := (k - 4) * 1.5 + rng.randf_range(-0.4, 0.4)
+		var top_y := g + 30.0 - absf(k - 4) * 1.6
+		# Column from the pool (y = g) up to the lip, wider at the foot.
+		var steps := 10
+		var col := []
+		for j in steps + 1:
+			var t := float(j) / steps
+			col.append(Vector2(0.8 + 0.45 * sin(t * 13.0 + k * 1.7) + (1.0 - t) * 1.1, (top_y - g) * t))
+		col.append(Vector2(0.0, top_y - g))
+		col.insert(0, Vector2(0.0, 0.0))
+		tm.lathe(Vector3(x, g, 25.0 - absf(k - 4) * 0.3), col, 7, "ice_block")
+	tm.box(Vector3(0, g + 15.0, 26.0), Vector3(14.0, 30.0, 2.0), "ice_block", Vector3.ZERO, false)
+	tm.cyl(Vector3(0, g + 0.05, 16.0), 9.0, 0.3, "ice_block", 22)
+	# Ice spires and a rune shrine.
+	for k in 12:
+		var a := rng.randf_range(-PI, PI)
+		var d := rng.randf_range(10.0, 26.0)
+		var p := Vector3(sin(a) * d, 0, cos(a) * d - 4.0)
+		p.y = _ground(p.x, p.z) - 0.5
+		_crystal(p, Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.3, 0.3)), rng.randf_range(0.6, 1.6), rng.randf_range(4.0, 12.0), "ice_block")
+	var sp := Vector3(0, g, 6.0)
+	tm.cyl(sp, 4.0, 0.6, "floor_frost", 16)
+	for k in 4:
+		var a := TAU * k / 4.0 + PI * 0.25
+		var p := sp + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0)
+		tm.box(p + Vector3(0, 2.0, 0), Vector3(0.9, 4.0, 0.9), "stone_frost")
+		tm.box(p + Vector3(0, 2.6, 0), Vector3(0.95, 0.9, 0.95), "frost_rune", Vector3(0, 45, 0), false)
+	_lights.append([sp + Vector3(0, 3.0, 0), Color(0.5, 0.85, 1.0), 18.0])
+
+
+# --- The Giant's Stair -----------------------------------------------------
+
+func _giants_stair() -> void:
+	# Hexagonal basalt columns rising in steps toward the back (local +Z).
+	var g := _ground(0, 0)
+	var cols := 0
+	for ix in range(-6, 7):
+		for iz in range(-5, 8):
+			var p := Vector3(ix * 3.4 + (iz % 2) * 1.7, 0, iz * 2.95)
+			if p.length() > 22.0 + rng.randf() * 4.0:
+				continue
+			var gy := _ground(p.x, p.z)
+			var h := maxf(0.6, clampf((iz + 5) * 1.6 + rng.randf_range(-0.6, 0.6), 0.6, 22.0) + (g - gy))
+			tm.lathe(Vector3(p.x, gy - 2.0, p.z), [Vector2(0, 0), Vector2(1.85, 0), Vector2(1.85, h + 2.0), Vector2(0, h + 2.0)], 6, "basalt", Vector3.ZERO, false, 1.0, PI / 6.0)
+			var sh := CylinderShape3D.new()
+			sh.radius = 1.7
+			sh.height = h + 2.0
+			tm.add_shape(sh, Transform3D(Basis(), Vector3(p.x, gy - 2.0 + (h + 2.0) * 0.5, p.z)))
+			cols += 1
+	# A lone watchtower on the summit.
+	var tp := Vector3(0, g + 20.5, 18.0)
+	tm.lathe(tp, [Vector2(0, 0), Vector2(3.4, 0), Vector2(3.0, 14.0), Vector2(0, 14.0)], 12, "stone_dark", Vector3.ZERO, true)
+	for k in 6:
+		var a := TAU * k / 6.0
+		tm.box(tp + Vector3(cos(a) * 3.0, 14.6 + rng.randf_range(0, 1.5), sin(a) * 3.0), Vector3(1.2, 1.6, 1.0), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
+	tm.box(tp + Vector3(0, 3.0, -3.1), Vector3(1.6, 3.0, 0.3), "void", Vector3.ZERO, false)
+
+
+# --- Millbrook -------------------------------------------------------------
+
+func _hamlet() -> void:
+	var spots := [Vector3(-12, 0, -6), Vector3(10, 0, -10), Vector3(-6, 0, 12), Vector3(14, 0, 8)]
+	var walls := ["plaster", "plaster_ochre", "plaster_sage", "plaster_rose"]
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		p.y = _ground(p.x, p.z)
+		var yaw := rng.randf_range(-30, 30) + i * 90.0
+		tm.push_at(p, yaw)
+		var w := 7.0
+		var d := 5.0
+		tm.box(Vector3(0, -0.5, 0), Vector3(w + 0.6, 1.4, d + 0.6), "stone", Vector3.ZERO, true)
+		for s in 4:
+			var along := w if s % 2 == 0 else d
+			var off := d * 0.5 if s % 2 == 0 else w * 0.5
+			tm.push_at(Vector3.ZERO, s * 90.0)
+			if s == 0:
+				for sx: float in [-1.0, 1.0]:
+					tm.box(Vector3(sx * (along * 0.25 + 0.6), 1.9, -off), Vector3(along * 0.5 - 1.2, 3.8, 0.4), walls[i])
+				tm.box(Vector3(0, 3.4, -off), Vector3(1.2, 0.8, 0.4), walls[i])
+			else:
+				tm.box(Vector3(0, 1.9, -off), Vector3(along, 3.8, 0.4), walls[i])
+				tm.box(Vector3(0, 2.2, -off - 0.21), Vector3(0.9, 1.0, 0.05), "void", Vector3.ZERO, false)
+			tm.pop()
+		for c in 4:
+			tm.box(Vector3((c % 2 - 0.5) * w, 1.9, (c / 2 - 0.5) * d), Vector3(0.35, 3.9, 0.35), "timber", Vector3.ZERO, false)
+		if i != 1:
+			tm.gable_roof(Vector3.ZERO, w, d, 3.8, 0.9, "thatch", 0.7, 0.3, 0.25, 0.3, walls[i])
+		else:
+			# Roof fallen in: bare rafters.
+			for k in 5:
+				tm.box(Vector3(-w * 0.4 + k * w * 0.2, 4.8, 0), Vector3(0.18, 0.18, d * 1.1), "timber", Vector3(rng.randf_range(-20, 20), 0, 0), false)
+		tm.pop()
+	# The windmill on a rise, sails turning.
+	var mp := Vector3(0, 0, -22.0)
+	mp.y = _ground(mp.x, mp.z)
+	tm.lathe(mp + Vector3(0, -1.0, 0), [Vector2(0, 0), Vector2(4.2, 0), Vector2(3.0, 13.0), Vector2(0, 13.0)], 12, "stone_warm", Vector3.ZERO, true)
+	tm.cone_roof(mp + Vector3(0, 12.0, 0), 3.2, 4.5, "thatch", 12)
+	var sails := Node3D.new()
+	sails.name = "Sails"
+	sails.position = mp + Vector3(0, 11.0, -3.6)
+	root.add_child(sails)
+	var st := TownMesh.new()
+	for k in 4:
+		st.push(Transform3D(Basis(Vector3.BACK, TAU * k / 4.0), Vector3.ZERO))
+		st.box(Vector3(0, 5.0, 0), Vector3(0.25, 10.0, 0.25), "timber", Vector3.ZERO, false)
+		st.box(Vector3(0.8, 6.0, -0.05), Vector3(1.4, 7.0, 0.08), "cloth_cream", Vector3.ZERO, false)
+		st.pop()
+	st.blob(Vector3.ZERO, Vector3(0.5, 0.5, 0.5), "timber", 6, 3)
+	BeyondMats.commit(st, sails, "SailMesh", true)
+	var tw := sails.create_tween() if sails.is_inside_tree() else null
+	if tw:
+		tw.set_loops()
+		tw.tween_property(sails, "rotation:z", -TAU, 14.0).from(0.0)
+	# Fences and a well.
+	for k in 14:
+		var a := TAU * k / 14.0
+		var p := Vector3(cos(a), 0, sin(a)) * 26.0
+		if k % 5 == 2:
+			continue
+		p.y = _ground(p.x, p.z)
+		tm.box(p + Vector3(0, 0.6, 0), Vector3(0.18, 1.2, 0.18), "timber", Vector3.ZERO, false)
+		var q := Vector3(cos(a + TAU / 14.0), 0, sin(a + TAU / 14.0)) * 26.0
+		q.y = _ground(q.x, q.z)
+		tm.tube([p + Vector3(0, 0.9, 0), q + Vector3(0, 0.9, 0)], [0.07, 0.07], "timber", 4)
+	tm.lathe(Vector3(2.0, _ground(2.0, 0.0), 0.0), [Vector2(0, 0), Vector2(1.2, 0), Vector2(1.2, 0.9), Vector2(0.9, 0.9), Vector2(0.9, 0.1), Vector2(0, 0.1)], 12, "stone", Vector3.ZERO, true)
+
+
+class TownMeshHelpers:
+	static func box_shape(size: Vector3) -> BoxShape3D:
+		var s := BoxShape3D.new()
+		s.size = size
+		return s

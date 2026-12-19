@@ -1,0 +1,399 @@
+class_name EssentialsHud
+extends CanvasLayer
+## The small HUD pieces every game in the genre has and The Wall lacked:
+##   * a compass strip at the top with markers (quest waypoint, the Stash
+##     House, the nearest shaft, the way home beyond the Wall, dropped packs,
+##     bosses nearby, and your own marked spot),
+##   * a "Saving" sign when the game autosaves,
+##   * first-time tips (one card at a time, each shown once per save),
+##   * a "what you lost" line after you die beyond the Wall.
+## Essentials adds one to the outpost (main.tscn) and the land beyond.
+
+const STRIP_W := 560.0
+const STRIP_H := 40.0
+const FIELD := 200.0          # degrees visible across the strip
+const MARKER_COLORS := {
+	"quest": Color(1.0, 0.82, 0.42),
+	"stash": Color(0.62, 0.86, 0.72),
+	"shaft": Color(0.78, 0.74, 0.95),
+	"home": Color(0.55, 0.8, 1.0),
+	"beacon": Color(1.0, 0.7, 0.45),
+	"pack": Color(0.95, 0.75, 0.45),
+	"boss": Color(0.85, 0.2, 0.22),
+	"pin": Color(0.96, 0.93, 0.85),
+	"land": Color(0.95, 0.78, 0.5),
+}
+
+var player: Node3D
+var controller: Node
+## Set by PlayerAssist (T / D-pad down).
+var pin = null               # Vector3 or null
+
+var _strip: Control
+var _markers: Array = []      # [{kind, pos: Vector3, label}]
+var _scan_t := 0.0
+var _save_sign: Control
+var _save_label: Label
+var _save_tw: Tween
+var _tip: PanelContainer
+var _tip_title: Label
+var _tip_body: Label
+var _tip_tw: Tween
+var _tip_queue: Array = []
+var _tip_busy := false
+var _recap: Label
+var _beyond_label: Control
+
+
+func _init() -> void:
+	layer = 8
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = UiTheme.get_theme()
+	add_child(root)
+
+	_strip = Control.new()
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_strip.anchor_left = 0.5
+	_strip.anchor_right = 0.5
+	_strip.offset_left = -STRIP_W * 0.5
+	_strip.offset_right = STRIP_W * 0.5
+	_strip.offset_top = 14
+	_strip.offset_bottom = 14 + STRIP_H + 22
+	_strip.draw.connect(_draw_strip)
+	root.add_child(_strip)
+
+	_save_sign = UiTheme.hbox(8)
+	_save_sign.anchor_left = 1.0
+	_save_sign.anchor_right = 1.0
+	_save_sign.anchor_top = 1.0
+	_save_sign.anchor_bottom = 1.0
+	_save_sign.offset_left = -190
+	_save_sign.offset_right = -24
+	_save_sign.offset_top = -52
+	_save_sign.offset_bottom = -24
+	_save_sign.alignment = BoxContainer.ALIGNMENT_END
+	_save_sign.modulate.a = 0.0
+	var spin := _Spinner.new()
+	spin.custom_minimum_size = Vector2(18, 18)
+	spin.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_save_sign.add_child(spin)
+	_save_label = UiTheme.label("Saving", "Caption")
+	_save_label.add_theme_color_override("font_color", UiTheme.C.gold)
+	_save_sign.add_child(_save_label)
+	root.add_child(_save_sign)
+
+	_tip = UiTheme.panel("TooltipCard")
+	_tip.anchor_top = 0.5
+	_tip.anchor_bottom = 0.5
+	_tip.offset_left = 28
+	_tip.offset_right = 28 + 380
+	_tip.offset_top = -40
+	_tip.custom_minimum_size.x = 380
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.modulate.a = 0.0
+	var tv := UiTheme.vbox(4)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip_title = UiTheme.label("", "Subheading")
+	_tip_title.add_theme_color_override("font_color", UiTheme.C.gold)
+	tv.add_child(_tip_title)
+	_tip_body = UiTheme.label("", "", true)
+	_tip_body.custom_minimum_size.x = 350
+	tv.add_child(_tip_body)
+	_tip.add_child(tv)
+	root.add_child(_tip)
+
+	_recap = UiTheme.label("", "Italic", true)
+	_recap.anchor_left = 0.5
+	_recap.anchor_right = 0.5
+	_recap.anchor_top = 0.5
+	_recap.anchor_bottom = 0.5
+	_recap.offset_left = -330
+	_recap.offset_right = 330
+	_recap.offset_top = 120
+	_recap.offset_bottom = 200
+	_recap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_recap.add_theme_font_size_override("font_size", 22)
+	_recap.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_recap.add_theme_constant_override("outline_size", 6)
+	_recap.modulate.a = 0.0
+	root.add_child(_recap)
+
+	EssentialsSettings.changed().connect(func(k: String, _v: Variant) -> void:
+		if k == "compass":
+			_strip.queue_redraw())
+
+
+func _process(delta: float) -> void:
+	if player == null or not is_instance_valid(player):
+		_strip.visible = false
+		return
+	var show: bool = EssentialsSettings.get_value("compass") and _gameplay_view()
+	_strip.visible = show
+	if _beyond_label == null:
+		var scene := get_tree().current_scene
+		_beyond_label = scene.get_node_or_null("HUD/CompassLabel") as Control if scene else null
+	if _beyond_label:
+		_beyond_label.visible = not EssentialsSettings.get_value("compass")
+	if not show:
+		return
+	_scan_t -= delta
+	if _scan_t <= 0.0:
+		_scan_t = 0.5
+		_scan()
+	_strip.queue_redraw()
+
+
+## True when nothing covers the world (no menu, shop, dialogue or death).
+func _gameplay_view() -> bool:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	for n in get_tree().get_nodes_in_group("modal_ui"):
+		if n.get("is_open"):
+			return false
+	var scene := get_tree().current_scene
+	if scene and scene.get("ready_to_play") == false:
+		return false
+	if Combat.is_dead(player):
+		return false
+	return true
+
+
+# --- Compass ------------------------------------------------------------------
+
+func heading() -> float:
+	var yaw: float = controller._yaw if controller and "_yaw" in controller else player.rotation.y
+	return fposmod(-rad_to_deg(yaw), 360.0)   # 0 = north (-Z), 90 = east (+X)
+
+
+static func bearing(from: Vector3, to: Vector3) -> float:
+	var d := to - from
+	return fposmod(rad_to_deg(atan2(d.x, -d.z)), 360.0)
+
+
+func _scan() -> void:
+	_markers.clear()
+	var scene := get_tree().current_scene
+	if scene == null:
+		return
+	var p := player.global_position
+	var hosts := scene.get_node_or_null("OutpostHosts")
+	if hosts:
+		var wp: Variant = hosts.get("_waypoint_target")
+		var wl = hosts.get("_waypoint")
+		if wp != null and wl and is_instance_valid(wl) and wl.visible:
+			var at: Variant = wp.global_position if wp is Node3D and is_instance_valid(wp) else wp
+			if at is Vector3:
+				_markers.append({"kind": "quest", "pos": at, "label": String(wl.get_meta("label", ""))})
+	# Beyond the Wall the story keeps its own waypoint (StoryBeyond).
+	var story := scene.get_node_or_null("StoryBeyond")
+	if story:
+		var sw = story.get("_waypoint")
+		if sw is Node3D and is_instance_valid(sw) and sw.visible and sw.has_meta("target"):
+			_markers.append({"kind": "quest", "pos": sw.get_meta("target"), "label": String(sw.get_meta("label", ""))})
+	var stash_door := scene.find_child("StashHouse_Door", true, false) as Node3D
+	if stash_door:
+		_markers.append({"kind": "stash", "pos": stash_door.global_position, "label": "Stash"})
+	# Anything else that wants a marker (your land: scripts/housing/).
+	for n in get_tree().get_nodes_in_group("compass_markers"):
+		if n is Node3D and n.is_inside_tree():
+			_markers.append({"kind": String(n.get_meta("compass_kind", "pin")), "pos": (n as Node3D).global_position,
+				"label": String(n.get_meta("compass_label", ""))})
+	var best_d := INF
+	var best: Node3D = null
+	for s in get_tree().get_nodes_in_group("shafts"):
+		if s is Node3D:
+			var d: float = (s as Node3D).global_position.distance_to(p)
+			if d < best_d:
+				best_d = d
+				best = s
+	if best and best_d < 400.0:
+		_markers.append({"kind": "shaft", "pos": best.global_position, "label": "Shaft"})
+	# Beyond the Wall: the nearest way home, the beacon, packs and bosses.
+	best_d = INF
+	best = null
+	for m in get_tree().get_nodes_in_group("beyond_spawns"):
+		var wb := (m as Node).get_node_or_null("WayBack") as Node3D
+		if wb:
+			var d := wb.global_position.distance_to(p)
+			if d < best_d:
+				best_d = d
+				best = wb
+	if best:
+		_markers.append({"kind": "home", "pos": best.global_position, "label": "Way home"})
+	var beacon = scene.get("_beacon")
+	if beacon is Node3D and is_instance_valid(beacon):
+		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})
+	for b in get_tree().get_nodes_in_group("loot_bags"):
+		if b is Node3D and (b as Node3D).global_position.distance_to(p) < 160.0:
+			var mine: bool = b.get("dropped_by_local_player") == true
+			_markers.append({"kind": "pack", "pos": (b as Node3D).global_position, "label": "Your pack" if mine else "Pack"})
+	for b in get_tree().get_nodes_in_group("bosses"):
+		if b is Node3D and not Combat.is_dead(b) and (b as Node3D).global_position.distance_to(p) < 220.0:
+			_markers.append({"kind": "boss", "pos": (b as Node3D).global_position, "label": String(b.get("display_name")) if b.get("display_name") else "Boss"})
+	if pin is Vector3:
+		_markers.append({"kind": "pin", "pos": pin, "label": "Marked"})
+
+
+func _draw_strip() -> void:
+	if player == null or not is_instance_valid(player):
+		return   # a redraw can land just after a scene change freed the player
+	var w := STRIP_W
+	var h := STRIP_H
+	var cx := w * 0.5
+	var bg := Color(0.045, 0.04, 0.07, 0.62 if not EssentialsSettings.get_value("text_contrast") else 0.88)
+	# Soft-ended plate: opaque in the middle, fading out at both ends.
+	var clear := Color(bg, 0.0)
+	var mid := [0.0, w * 0.22, w * 0.78, w]
+	var cols := [clear, bg, bg, clear]
+	for i in 3:
+		_strip.draw_polygon(PackedVector2Array([Vector2(mid[i], 0), Vector2(mid[i + 1], 0), Vector2(mid[i + 1], h), Vector2(mid[i], h)]),
+				PackedColorArray([cols[i], cols[i + 1], cols[i + 1], cols[i]]))
+	var gold: Color = UiTheme.C.gold
+	_strip.draw_line(Vector2(cx * 0.25, h), Vector2(cx * 1.75, h), Color(gold, 0.35), 1.0)
+	var head := heading()
+	var font := UiTheme.font("heading")
+	var px_per_deg := w / FIELD
+	# Ticks every 15 degrees, letters on the cardinals and quarter points.
+	var start := int(floor((head - FIELD * 0.5) / 15.0)) * 15
+	var d := start
+	while d <= head + FIELD * 0.5:
+		var x := cx + (d - head) * px_per_deg
+		var a := clampf(1.0 - absf(x - cx) / cx, 0.0, 1.0)
+		var dd := int(fposmod(d, 360.0))
+		var names := {0: "N", 45: "NE", 90: "E", 135: "SE", 180: "S", 225: "SW", 270: "W", 315: "NW"}
+		if names.has(dd):
+			var s: String = names[dd]
+			var size := 20 if s.length() == 1 else 14
+			var col: Color = UiTheme.C.crimson_bright if s == "N" else UiTheme.C.ivory
+			var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			_strip.draw_string(font, Vector2(x - tw * 0.5, h * 0.5 + size * 0.36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(col, a))
+		else:
+			_strip.draw_line(Vector2(x, h * 0.62), Vector2(x, h * 0.86), Color(UiTheme.C.dim, a * 0.8), 1.0)
+		d += 15
+	# Centre notch.
+	UiTheme.draw_diamond(_strip, Vector2(cx, h + 1), 4.0, gold)
+	# Markers, nearest drawn last so it sits on top.
+	var p := player.global_position
+	_markers.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.pos.distance_to(p) > b.pos.distance_to(p))
+	var body := UiTheme.font("body")
+	var rows: Array = [[], []]   # label spans already drawn, so labels never sit on each other
+	_markers.reverse()           # nearest first for the labels
+	for m in _markers:
+		var off := wrapf(bearing(p, m.pos) - head, -180.0, 180.0)
+		var edge := absf(off) > FIELD * 0.5 - 6.0
+		off = clampf(off, -FIELD * 0.5 + 6.0, FIELD * 0.5 - 6.0)
+		var x := cx + off * px_per_deg
+		var col: Color = MARKER_COLORS.get(m.kind, UiTheme.C.ivory)
+		var dist := Vector2(m.pos.x - p.x, m.pos.z - p.z).length()
+		var y := h * 0.5
+		if edge:
+			var dir := -1.0 if off < 0 else 1.0
+			var tri := PackedVector2Array([Vector2(x + dir * 7, y), Vector2(x - dir * 3, y - 7), Vector2(x - dir * 3, y + 7)])
+			_strip.draw_colored_polygon(tri, Color(col, 0.75))
+			continue
+		UiTheme.draw_diamond(_strip, Vector2(x, y), 8.0, Color(0.05, 0.04, 0.07, 0.9))
+		UiTheme.draw_diamond(_strip, Vector2(x, y), 6.0, col)
+		if absf(off) < 14.0 or m.kind in ["quest", "pin"]:
+			var txt := "%s  %d m" % [m.label, int(dist)] if m.label != "" else "%d m" % int(dist)
+			var tw := body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			var row := -1
+			for r in rows.size():
+				var free := true
+				for span: Vector2 in rows[r]:
+					free = free and (x + tw * 0.5 + 8.0 < span.x or x - tw * 0.5 - 8.0 > span.y)
+				if free:
+					row = r
+					break
+			if row < 0:
+				continue
+			(rows[row] as Array).append(Vector2(x - tw * 0.5, x + tw * 0.5))
+			var ly := h + 17.0 + row * 17.0
+			_strip.draw_string_outline(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.8))
+			_strip.draw_string(body, Vector2(x - tw * 0.5, ly), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
+
+
+# --- Autosave sign ------------------------------------------------------------
+
+func show_saving() -> void:
+	if _save_tw:
+		_save_tw.kill()
+	_save_label.text = "Saving"
+	_save_tw = create_tween()
+	_save_tw.tween_property(_save_sign, "modulate:a", 1.0, 0.25)
+	_save_tw.tween_interval(1.1)
+	_save_tw.tween_callback(func(): _save_label.text = "Saved")
+	_save_tw.tween_interval(0.8)
+	_save_tw.tween_property(_save_sign, "modulate:a", 0.0, 0.6)
+
+
+# --- Tips ---------------------------------------------------------------------
+
+## Shows a tip card unless it was seen before in this save (or tips are off).
+func tip(id: String, title: String, body: String, force := false) -> bool:
+	if not force and (not EssentialsSettings.get_value("tips") or Tips.seen(id)):
+		return false
+	Tips.mark(id)
+	_tip_queue.append([title, body])
+	if not _tip_busy:
+		_next_tip()
+	return true
+
+
+func _next_tip() -> void:
+	if _tip_queue.is_empty():
+		_tip_busy = false
+		return
+	_tip_busy = true
+	var t: Array = _tip_queue.pop_front()
+	_tip_title.text = t[0].to_upper()
+	_tip_body.text = t[1]
+	if _tip_tw:
+		_tip_tw.kill()
+	_tip.position.x = 8
+	_tip_tw = create_tween().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+	_tip_tw.tween_property(_tip, "modulate:a", 1.0, 0.35)
+	_tip_tw.parallel().tween_property(_tip, "position:x", 28.0, 0.45)
+	_tip_tw.tween_interval(clampf(4.0 + t[1].length() * 0.045, 6.0, 11.0))
+	_tip_tw.tween_property(_tip, "modulate:a", 0.0, 0.6)
+	_tip_tw.tween_interval(0.4)
+	_tip_tw.tween_callback(_next_tip)
+
+
+func tip_visible() -> bool:
+	return _tip_busy
+
+
+# --- Death recap --------------------------------------------------------------
+
+func recap(text: String) -> void:
+	_recap.text = text
+	var tw := create_tween()
+	tw.tween_interval(1.4)
+	tw.tween_property(_recap, "modulate:a", 1.0, 0.8)
+	tw.tween_interval(6.0)
+	tw.tween_property(_recap, "modulate:a", 0.0, 1.0)
+
+
+class _Spinner:
+	extends Control
+	var _t := 0.0
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var r := minf(size.x, size.y) * 0.42
+		var a := _t * 3.0
+		var pts := PackedVector2Array()
+		for i in 4:
+			pts.append(c + Vector2(r, 0).rotated(a + i * PI * 0.5))
+		draw_colored_polygon(pts, Color(0.85, 0.66, 0.30, 0.9))

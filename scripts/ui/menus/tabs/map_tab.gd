@@ -1,0 +1,443 @@
+extends MenuTab
+## Map: two charts, The Outpost (a live straight-down photograph of the
+## plateau, inked) and The Beyond (a painted survey of the land past the
+## Wall). Wheel to zoom, drag to pan, click a place in the list to find it.
+
+const PAPER_SHADER := "res://scenes/ui/menus/map_paper.gdshader"
+
+var _mode := ""
+var _view: MapView
+var _legend: VBoxContainer
+var _mode_buttons: Dictionary = {}
+var _status: Label
+var _title: Label
+var _subtitle: Label
+
+
+func _ready() -> void:
+	var row := UiTheme.hbox(22)
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(row)
+
+	var left := UiTheme.vbox(10)
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(left)
+	var frame := UiTheme.panel("Inset")
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.04, 0.9), UiTheme.C.gold_line, 1, 3, Vector4(4, 4, 4, 4)))
+	left.add_child(frame)
+	_view = MapView.new()
+	frame.add_child(_view)
+	_status = UiTheme.label("", "Italic")
+	_status.set_anchors_preset(Control.PRESET_CENTER)
+	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_view.add_child(_status)
+
+	var side := UiTheme.vbox(10)
+	side.custom_minimum_size.x = 260
+	row.add_child(side)
+	var modes := UiTheme.hbox(4)
+	var group := ButtonGroup.new()
+	for m in [["outpost", "THE OUTPOST"], ["beyond", "THE BEYOND"]]:
+		var b := UiTheme.button(m[1], "TabButton")
+		b.toggle_mode = true
+		b.button_group = group
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.pressed.connect(func(): _set_mode(m[0]))
+		modes.add_child(b)
+		_mode_buttons[m[0]] = b
+	side.add_child(modes)
+	_title = UiTheme.label("", "HeadingLarge", true)
+	side.add_child(_title)
+	_subtitle = UiTheme.label("", "Italic", true)
+	side.add_child(_subtitle)
+	side.add_child(UiTheme.divider(false))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side.add_child(scroll)
+	_legend = UiTheme.vbox(0)
+	_legend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_legend)
+
+
+func hints() -> Array:
+	return [["Wheel", "Zoom"], ["Drag", "Pan"], ["C", "Centre on you"]]
+
+
+func on_shown() -> void:
+	var in_beyond := _in_beyond()
+	if _mode == "":
+		_set_mode("beyond" if in_beyond else "outpost")
+	else:
+		_set_mode(_mode)
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and event.pressed and not event.echo and event.physical_keycode == KEY_C:
+		_view.center_on_player()
+		get_viewport().set_input_as_handled()
+
+
+func _in_beyond() -> bool:
+	var s := get_tree().current_scene
+	return s != null and s.scene_file_path == BeyondTravel.BEYOND_SCENE
+
+
+func _process(_delta: float) -> void:
+	if not is_visible_in_tree():
+		return
+	if _mode == "beyond" and _view.texture == null:
+		var t := MapCharts.beyond()
+		if t:
+			_view.set_chart(t, MapCharts.beyond_rect(), false)
+			_status.text = ""
+			_fill_legend()
+	_view.player = _find_player() if (_mode == "beyond") == _in_beyond() else null
+
+
+func _set_mode(m: String) -> void:
+	var first := m != _mode
+	_mode = m
+	_mode_buttons[m].button_pressed = true
+	_view.pins.clear()
+	_view.texture = null
+	_status.text = ""
+	if m == "beyond":
+		_title.text = "The Beyond"
+		_subtitle.text = "Surveyed by those who came back. Sixteen shafts, sixteen ways in."
+		var t := MapCharts.beyond()
+		if t:
+			_view.set_chart(t, MapCharts.beyond_rect(), false)
+		else:
+			_status.text = "Charting the land beyond the Wall..."
+		_view.paper_mode(false)
+	else:
+		_title.text = "The Outpost"
+		_subtitle.text = "Safe ground between the Wall and the drop. No blood is spilled here, save in the Duel Ring."
+		_view.paper_mode(true)
+		if _in_beyond():
+			if MapCharts.outpost_texture:
+				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true)
+			else:
+				_status.text = "You have no chart of the Outpost with you."
+		else:
+			if MapCharts.outpost_texture == null:
+				_status.text = "Sketching the Outpost..."
+				await MapCharts.capture_outpost(self)
+				_status.text = ""
+			if _mode == "outpost":
+				_view.set_chart(MapCharts.outpost_texture, MapCharts.OUTPOST_RECT, true)
+	if _view.texture and first:
+		_view.reset_view()
+	_fill_legend()
+
+
+func _fill_legend() -> void:
+	for c in _legend.get_children():
+		c.queue_free()
+	_view.pins.clear()
+	if _mode == "beyond":
+		_legend_header("Regions")
+		for r in MapCharts.beyond_regions:
+			_view.pins.append({"name": String(r.name).trim_prefix("The ").to_upper(), "xz": r.xz, "kind": "region"})
+			_legend_row(String(r.name), "", r.xz, "region")
+		_legend_header("Shaft mouths")
+		var names: Array = BeyondTravel.SPAWNS.keys()
+		names.sort_custom(func(a, b): return BeyondTravel.SPAWNS[a].title < BeyondTravel.SPAWNS[b].title)
+		for k in names:
+			var sp: Dictionary = BeyondTravel.SPAWNS[k]
+			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn"})
+			_legend_row(sp.title, "", sp.xz, "spawn")
+		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
+	else:
+		var outpost := _find_outpost()
+		var places := _outpost_places(outpost)
+		if not places.is_empty():
+			_legend_header("Places")
+			for p in places:
+				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place"})
+				_legend_row(p.name, "", p.xz, "place")
+		if outpost and "shafts" in outpost:
+			_legend_header("Shafts through the Wall")
+			for s in outpost.shafts:
+				var xz := Vector2(s.mouth.x, s.mouth.z)
+				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": "to " + s.title})
+				_legend_row(s.name, "to " + s.title, xz, "shaft")
+	_secret_pins()
+	_view.queue_redraw()
+
+
+## Hidden places you've found, or that a chart marked (scripts/secrets/).
+func _secret_pins() -> void:
+	var secrets := get_node_or_null("/root/Secrets")
+	if secrets == null:
+		return
+	var list: Array = secrets.known_places("beyond" if _mode == "beyond" else "outpost")
+	if list.is_empty():
+		return
+	_legend_header("Hidden places")
+	for e in list:
+		_view.pins.append({"name": e.name, "xz": e.xz, "kind": "place"})
+		_legend_row(e.name, "found" if e.found else "rumoured", e.xz, "place")
+
+func _legend_header(text: String) -> void:
+	_legend.add_child(UiTheme.spacer(8))
+	var l := UiTheme.label(text.to_upper(), "Subheading")
+	l.add_theme_color_override("font_color", UiTheme.C.dim)
+	_legend.add_child(l)
+
+
+func _legend_row(title: String, sub: String, xz: Vector2, kind: String) -> void:
+	var b := Button.new()
+	b.theme_type_variation = "ListButton"
+	b.text = title if sub == "" else "%s   %s" % [title, sub]
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.add_theme_font_size_override("font_size", 15)
+	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
+	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.04), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
+	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.clip_text = true
+	b.pressed.connect(func(): _view.focus_on(xz, title))
+	b.mouse_entered.connect(func(): _view.highlight = title; _view.queue_redraw())
+	b.mouse_exited.connect(func(): _view.highlight = ""; _view.queue_redraw())
+	_legend.add_child(b)
+
+
+func _find_outpost() -> Node:
+	var s := get_tree().current_scene
+	return s.find_child("Outpost", true, false) if s else null
+
+
+## Named buildings, read from the outpost's own signs (Label3D), so the map
+## follows whatever the outpost builder makes.
+func _outpost_places(outpost: Node) -> Array:
+	var out: Array = []
+	if outpost == null:
+		return out
+	var seen := {}
+	var shaft_names := {}
+	if "shafts" in outpost:
+		for s in outpost.shafts:
+			shaft_names[s.name] = true
+	for l in outpost.find_children("*", "Label3D", true, false):
+		var t: String = (l as Label3D).text.split("\n")[0].strip_edges()
+		if t == "" or t.length() > 28 or seen.has(t) or shaft_names.has(t) or t.begins_with("to "):
+			continue
+		var r := OUTPOST_RECT_CHECK
+		var p: Vector3 = (l as Node3D).global_position
+		if not r.has_point(Vector2(p.x, p.z)):
+			continue
+		seen[t] = true
+		out.append({"name": t, "xz": Vector2(p.x, p.z)})
+	out.sort_custom(func(a, b): return a.xz.y > b.xz.y)
+	return out
+
+const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
+
+
+func _find_player() -> Node3D:
+	var s := get_tree().current_scene
+	if s == null:
+		return null
+	var ctl := s.find_child("PlayerController", true, false)
+	return ctl.get_parent() as Node3D if ctl else null
+
+
+## The chart itself: a paper sheet that can be zoomed and dragged, with pins
+## and the player's arrow drawn on top.
+class MapView extends Control:
+	var texture: Texture2D
+	var world_rect := Rect2()
+	var pins: Array = []
+	var player: Node3D
+	var highlight := ""
+	var _zoom := 1.0
+	var _min_zoom := 1.0
+	var _center := Vector2.ZERO        # world xz at the middle of the view
+	var _drag := false
+	var _paper: TextureRect
+	var _overlay: Control
+	var _tw: Tween
+
+	func _init() -> void:
+		clip_contents = true
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_paper = TextureRect.new()
+		_paper.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_paper.stretch_mode = TextureRect.STRETCH_SCALE
+		_paper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new()
+		m.shader = load(MapTabPaths.PAPER)
+		_paper.material = m
+		add_child(_paper)
+		_overlay = Overlay.new()
+		_overlay.view = self
+		_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+		add_child(_overlay)
+		resized.connect(_apply)
+
+	func paper_mode(photo: bool) -> void:
+		var m := _paper.material as ShaderMaterial
+		m.set_shader_parameter("ink_edges", 1.2 if photo else 0.0)
+		m.set_shader_parameter("posterize", 7.0 if photo else 0.0)
+		m.set_shader_parameter("paper_mix", 0.42 if photo else 0.12)
+
+	func set_chart(t: Texture2D, rect: Rect2, _photo: bool) -> void:
+		texture = t
+		world_rect = rect
+		_paper.texture = t
+		reset_view()
+
+	func reset_view() -> void:
+		if texture == null or size.x <= 0:
+			return
+		_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
+		_zoom = _min_zoom
+		_center = world_rect.get_center()
+		_apply()
+
+	## Pixels per world metre is _zoom.
+	func to_screen(xz: Vector2) -> Vector2:
+		return size * 0.5 + (xz - _center) * _zoom
+
+	func to_world(p: Vector2) -> Vector2:
+		return _center + (p - size * 0.5) / _zoom
+
+	func _apply() -> void:
+		if texture == null:
+			_paper.visible = false
+			_overlay.queue_redraw()
+			return
+		if _min_zoom <= 0.0 or size.x > 0 and absf(_min_zoom - minf(size.x / world_rect.size.x, size.y / world_rect.size.y)) > 0.0001:
+			var old_min := _min_zoom
+			_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
+			if _zoom <= old_min + 0.0001:
+				_zoom = _min_zoom
+		_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0)
+		# Keep the chart on screen.
+		var half_view := size * 0.5 / _zoom
+		var lo := world_rect.position + half_view
+		var hi := world_rect.end - half_view
+		_center.x = world_rect.get_center().x if lo.x > hi.x else clampf(_center.x, lo.x, hi.x)
+		_center.y = world_rect.get_center().y if lo.y > hi.y else clampf(_center.y, lo.y, hi.y)
+		_paper.visible = true
+		_paper.position = to_screen(world_rect.position)
+		_paper.size = world_rect.size * _zoom
+		_overlay.queue_redraw()
+
+	func focus_on(xz: Vector2, name: String) -> void:
+		highlight = name
+		if _tw:
+			_tw.kill()
+		_tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_tw.tween_method(func(v): _center = v; _apply(), _center, xz, 0.35)
+		_tw.tween_method(func(v): _zoom = v; _apply(), _zoom, maxf(_zoom, _min_zoom * 2.5), 0.35)
+
+	func center_on_player() -> void:
+		if player and is_instance_valid(player):
+			focus_on(Vector2(player.global_position.x, player.global_position.z), "")
+
+	func _gui_input(event: InputEvent) -> void:
+		if texture == null:
+			return
+		if event is InputEventMouseButton:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				_drag = event.pressed
+				mouse_default_cursor_shape = Control.CURSOR_DRAG if _drag else Control.CURSOR_ARROW
+			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+				var before := to_world(event.position)
+				_zoom *= 1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18
+				_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0)
+				_center += before - to_world(event.position)
+				_apply()
+				accept_event()
+		elif event is InputEventMouseMotion and _drag:
+			_center -= event.relative / _zoom
+			_apply()
+
+	func _process(_d: float) -> void:
+		if player and is_visible_in_tree():
+			_overlay.queue_redraw()
+
+
+class Overlay extends Control:
+	var view
+	var _taken: Array[Rect2] = []
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		if view == null or view.texture == null:
+			return
+		var C := UiTheme.C
+		var hf := UiTheme.font("heading_bold")
+		var bf := UiTheme.font("body_bold")
+		var z: float = view._zoom / view._min_zoom
+		_taken.clear()
+		# Highlighted pin first so its label always wins.
+		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["spawn", "shaft", "place"]))
+		for p in ordered:
+			var s: Vector2 = view.to_screen(p.xz)
+			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
+				continue
+			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ")
+			match p.kind:
+				"region":
+					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
+					_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.35))
+				"wall":
+					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
+					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
+				"spawn", "shaft":
+					var col: Color = C.crimson if p.kind == "spawn" else Color(0.18, 0.1, 0.12)
+					UiTheme.draw_diamond(self, s, 6.5 if hl else 5.0, Color(0.95, 0.88, 0.7))
+					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
+					if hl or z > 1.8 or p.kind == "spawn":
+						_text_centered(bf, s + Vector2(0, -12), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+				"place":
+					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
+					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
+					if hl or z > 1.4:
+						_text_centered(bf, s + Vector2(0, -11), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+		var pl: Node3D = view.player
+		if pl and is_instance_valid(pl):
+			var pp := Vector2(pl.global_position.x, pl.global_position.z)
+			if view.world_rect.has_point(pp):
+				var s: Vector2 = view.to_screen(pp)
+				var fwd := -pl.global_transform.basis.z
+				var ctl := pl.get_node_or_null("PlayerController")
+				if ctl and "_yaw" in ctl:
+					fwd = Vector3(0, 0, -1).rotated(Vector3.UP, ctl._yaw)
+				var d := Vector2(fwd.x, fwd.z).normalized()
+				var n := Vector2(-d.y, d.x)
+				var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.005)
+				draw_circle(s, 12 + 5 * pulse, Color(C.gold_bright, 0.18 * (1.0 - pulse)))
+				var tri := PackedVector2Array([s + d * 11, s - d * 7 + n * 7, s - d * 3, s - d * 7 - n * 7])
+				draw_colored_polygon(tri, C.gold_bright)
+				tri.append(tri[0])
+				draw_polyline(tri, C.ink, 1.5, true)
+
+	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> void:
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		var p := at + Vector2(-w * 0.5, fs * 0.35)
+		# Skip labels that would sit on top of one already drawn.
+		var r := Rect2(p.x - 3, p.y - fs * 0.9, w + 6, fs * 1.15)
+		for o in _taken:
+			if o.intersects(r):
+				return
+		_taken.append(r)
+		draw_string_outline(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, halo)
+		draw_string(f, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+
+class MapTabPaths:
+	const PAPER := "res://scenes/ui/menus/map_paper.gdshader"

@@ -1,0 +1,380 @@
+extends Node3D
+## Title screen: the project's main scene. A living backdrop (TitleBackdrop:
+## dusk, the Wall looming, mist and embers) with the menu on the left.
+##
+##   Continue      -> GameFlow.continue_game (only when a save exists)
+##   New Journey   -> class select (asks first if it would replace a save)
+##   Settings      -> SettingsPanel
+##   Quit
+##
+## Keyboard, mouse and gamepad all work: hovering an entry focuses it, so the
+## gold marker always shows the current choice.
+
+const VERSION_TEXT := "Prototype  ·  December 2026"
+
+var _ui: Control
+var _menu: VBoxContainer
+var _entries: Array[Button] = []
+var _fade: ColorRect
+var _overlay: Control
+var _busy := false
+var _last_focus: Control
+
+
+func _ready() -> void:
+	GameSettings.load_and_apply()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().paused = false
+	var backdrop := TitleBackdrop.new()
+	backdrop.name = "Backdrop"
+	add_child(backdrop)
+	_build_ui()
+	_intro_animation()
+
+
+# --- layout -----------------------------------------------------------------
+
+func _build_ui() -> void:
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	_ui = Control.new()
+	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ui.theme = TitleTheme.get_theme()
+	layer.add_child(_ui)
+
+	# Darken the left side and the bottom so the text always reads.
+	_ui.add_child(_shade(Vector2(0, 0.5), Vector2(1, 0.5), 0.0, 0.62, 0.82))
+	_ui.add_child(_shade(Vector2(0.5, 1), Vector2(0.5, 0), 0.72, 1.0, 0.55))
+
+	var col := VBoxContainer.new()
+	col.name = "Column"
+	col.anchor_top = 0.0
+	col.anchor_bottom = 1.0
+	col.offset_left = 110
+	col.offset_right = 760
+	col.offset_top = 0
+	col.offset_bottom = 0
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	_ui.add_child(col)
+
+	var kicker := Label.new()
+	kicker.text = "BEYOND THE OUTPOST"
+	kicker.add_theme_font_override("font", TitleTheme.font("heading"))
+	kicker.add_theme_font_size_override("font_size", 17)
+	kicker.add_theme_color_override("font_color", TitleTheme.GOLD)
+	kicker.add_theme_constant_override("line_spacing", 0)
+	col.add_child(kicker)
+
+	var title := Label.new()
+	title.name = "Title"
+	title.text = "THE WALL"
+	title.add_theme_font_override("font", TitleTheme.font("heading_bold"))
+	title.add_theme_font_size_override("font_size", 112)
+	title.add_theme_color_override("font_color", TitleTheme.IVORY)
+	title.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.06, 0.7))
+	title.add_theme_constant_override("outline_size", 10)
+	title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
+	title.add_theme_constant_override("shadow_offset_y", 6)
+	title.add_theme_constant_override("shadow_outline_size", 16)
+	col.add_child(title)
+
+	col.add_child(_rule(520))
+
+	var tag := Label.new()
+	tag.text = "Cross it. Take what you can. Come back alive."
+	tag.add_theme_font_override("font", TitleTheme.font("italic"))
+	tag.add_theme_font_size_override("font_size", 26)
+	tag.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+	col.add_child(tag)
+
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 64
+	col.add_child(gap)
+
+	_menu = VBoxContainer.new()
+	_menu.add_theme_constant_override("separation", 6)
+	col.add_child(_menu)
+	var has_save := SaveGame.exists() and SaveGame.load_game()
+	if has_save:
+		_add_entry("Continue", _on_continue, SaveGame.summary())
+	_add_entry("New Journey", _on_new_journey,
+			"" if has_save else "Climb to the outpost beneath the Wall.")
+	_add_entry("Settings", _on_settings)
+	if not OS.has_feature("web"):
+		_add_entry("Quit", _on_quit)
+	# Wrap focus top <-> bottom.
+	if _entries.size() > 1:
+		_entries[0].focus_neighbor_top = _entries[0].get_path_to(_entries[-1])
+		_entries[-1].focus_neighbor_bottom = _entries[-1].get_path_to(_entries[0])
+
+	var bottom_gap := Control.new()
+	bottom_gap.custom_minimum_size.y = 40
+	col.add_child(bottom_gap)
+
+	var version := Label.new()
+	version.theme_type_variation = &"HintLabel"
+	version.text = VERSION_TEXT
+	version.add_theme_font_size_override("font_size", 16)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	version.offset_left = 110
+	version.offset_top = -52
+	_ui.add_child(version)
+
+	var hint := Label.new()
+	hint.theme_type_variation = &"HintLabel"
+	hint.text = "↑ ↓  choose      Enter  select      Esc  back"
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	hint.offset_left = -520
+	hint.offset_right = -48
+	hint.offset_top = -52
+	_ui.add_child(hint)
+
+	_fade = ColorRect.new()
+	_fade.color = Color(0.02, 0.015, 0.03, 1.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.add_child(_fade)
+
+
+func _add_entry(text: String, action: Callable, sub: String = "") -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 0)
+	_menu.add_child(row)
+
+	var marker := TextureRect.new()
+	marker.texture = TitleTheme._diamond(14, true)
+	marker.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	marker.custom_minimum_size = Vector2(0, 0)
+	marker.modulate.a = 0.0
+	marker.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	marker.custom_minimum_size.y = 46
+	row.add_child(marker)
+
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", -6)
+	row.add_child(stack)
+	var b := Button.new()
+	b.theme_type_variation = &"MenuEntry"
+	b.text = text
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.flat = true
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	stack.add_child(b)
+	var sub_label: Label = null
+	if sub != "":
+		sub_label = Label.new()
+		sub_label.text = sub
+		sub_label.add_theme_font_override("font", TitleTheme.font("italic"))
+		sub_label.add_theme_font_size_override("font_size", 18)
+		sub_label.add_theme_color_override("font_color", TitleTheme.MUTED)
+		sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		stack.add_child(sub_label)
+
+	b.mouse_entered.connect(func() -> void:
+		if not _busy and _overlay == null:
+			b.grab_focus())
+	b.focus_entered.connect(func() -> void:
+		_last_focus = b
+		_tween_marker(marker, 30.0, 1.0)
+		if sub_label:
+			sub_label.add_theme_color_override("font_color", TitleTheme.IVORY_DIM))
+	b.focus_exited.connect(func() -> void:
+		_tween_marker(marker, 0.0, 0.0)
+		if sub_label:
+			sub_label.add_theme_color_override("font_color", TitleTheme.MUTED))
+	b.pressed.connect(func() -> void:
+		if not _busy and _overlay == null:
+			action.call())
+	_entries.append(b)
+
+
+func _tween_marker(marker: TextureRect, width: float, alpha: float) -> void:
+	var tw := marker.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(marker, "custom_minimum_size:x", width, 0.22)
+	tw.tween_property(marker, "modulate:a", alpha, 0.22)
+
+
+func _shade(from: Vector2, to: Vector2, start: float, end: float, strength: float) -> TextureRect:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.03, 0.02, 0.05, strength))
+	g.set_color(1, Color(0.03, 0.02, 0.05, 0.0))
+	g.set_offset(0, start)
+	g.set_offset(1, end)
+	var tex := GradientTexture2D.new()
+	tex.gradient = g
+	tex.fill_from = from
+	tex.fill_to = to
+	tex.width = 256
+	tex.height = 256
+	var r := TextureRect.new()
+	r.texture = tex
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_SCALE
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return r
+
+
+## Thin gold rule with a diamond in the middle, like a book's chapter mark.
+func _rule(width: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(width, 34)
+	c.draw.connect(func() -> void:
+		var y := c.size.y * 0.5
+		var mid := 26.0
+		var gold := Color(TitleTheme.GOLD, 0.85)
+		c.draw_line(Vector2(0, y), Vector2(mid - 12, y), gold, 1.5, true)
+		c.draw_line(Vector2(mid + 12, y), Vector2(width, y), Color(gold, 0.0) if false else gold, 1.0, true)
+		var d := PackedVector2Array([Vector2(mid, y - 7), Vector2(mid + 7, y), Vector2(mid, y + 7), Vector2(mid - 7, y)])
+		c.draw_colored_polygon(d, TitleTheme.GOLD_BRIGHT)
+		c.draw_circle(Vector2(width, y), 2.0, gold))
+	return c
+
+
+func _intro_animation() -> void:
+	var col: Control = _ui.get_node("Column")
+	col.modulate.a = 0.0
+	var tw := create_tween()
+	_intro_tween = tw
+	tw.tween_property(_fade, "color:a", 0.0, 1.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(col, "modulate:a", 1.0, 1.4).set_delay(0.7)
+	tw.tween_callback(func() -> void:
+		if _entries.size() > 0 and _overlay == null:
+			_entries[0].grab_focus())
+
+
+# --- actions ----------------------------------------------------------------
+
+func _on_continue() -> void:
+	_leave(func() -> void:
+		if not GameFlow.continue_game(get_tree()):
+			get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
+
+
+func _on_new_journey() -> void:
+	if SaveGame.exists():
+		_confirm_new_journey()
+	else:
+		_leave(func() -> void: get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
+
+
+func _on_settings() -> void:
+	var p := SettingsPanel.new()
+	p.apply_own_theme = false
+	_open_overlay(p)
+	p.closed.connect(_close_overlay)
+
+
+func _on_quit() -> void:
+	_busy = true
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.6)
+	tw.tween_callback(get_tree().quit)
+
+
+func _confirm_new_journey() -> void:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(620, 0)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 16)
+	panel.add_child(v)
+	var h := Label.new()
+	h.theme_type_variation = &"HeadingLabel"
+	h.text = "Begin a new journey?"
+	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(h)
+	var body := Label.new()
+	body.text = "Your current traveller will be forgotten:\n%s" % SaveGame.summary()
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+	v.add_child(body)
+	v.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	v.add_child(row)
+	var keep := Button.new()
+	keep.text = "Keep my journey"
+	keep.custom_minimum_size = Vector2(230, 48)
+	keep.pressed.connect(_close_overlay)
+	row.add_child(keep)
+	var anew := Button.new()
+	anew.text = "Begin anew"
+	anew.theme_type_variation = &"DangerButton"
+	anew.custom_minimum_size = Vector2(230, 48)
+	anew.pressed.connect(func() -> void:
+		_close_overlay()
+		_leave(func() -> void: get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT)))
+	row.add_child(anew)
+	_open_overlay(panel)
+	keep.grab_focus.call_deferred()
+
+
+func _open_overlay(content: Control) -> void:
+	_close_overlay()
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.015, 0.04, 0.6)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.add_child(center)
+	center.add_child(content)
+	_ui.add_child(_overlay)
+	_ui.move_child(_overlay, _fade.get_index())
+	_overlay.modulate.a = 0.0
+	content.pivot_offset = content.get_combined_minimum_size() * 0.5
+	content.scale = Vector2(0.97, 0.97)
+	var tw := _overlay.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_overlay, "modulate:a", 1.0, 0.2)
+	tw.tween_property(content, "scale", Vector2.ONE, 0.25)
+
+
+func _close_overlay() -> void:
+	if _overlay == null:
+		return
+	var o := _overlay
+	_overlay = null
+	var tw := o.create_tween()
+	tw.tween_property(o, "modulate:a", 0.0, 0.15)
+	tw.tween_callback(o.queue_free)
+	if _last_focus and is_instance_valid(_last_focus):
+		_last_focus.grab_focus()
+	elif not _entries.is_empty():
+		_entries[0].grab_focus()
+
+
+## Fade to black, then run the scene change.
+func _leave(then: Callable) -> void:
+	_busy = true
+	var tw := create_tween()
+	tw.tween_property(_fade, "color:a", 1.0, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_callback(then)
+
+
+var _intro_tween: Tween
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# A key or click during the opening fade jumps straight to the menu.
+	if _intro_tween and _intro_tween.is_running() and event.is_pressed() and not event.is_echo() \
+			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
+		_intro_tween.custom_step(10.0)
+		_intro_tween = null
+		get_viewport().set_input_as_handled()
+		return
+	if _overlay and event.is_action_pressed("ui_cancel"):
+		# The settings panel handles its own Esc (to save); dialogs close here.
+		if not (_overlay.find_children("*", "SettingsPanel", true, false).size() > 0):
+			get_viewport().set_input_as_handled()
+			_close_overlay()
+	elif _overlay == null and not _busy and event is InputEventKey and event.pressed:
+		# Any key before focus lands (during the fade-in) picks the first entry.
+		if get_viewport().gui_get_focus_owner() == null and not _entries.is_empty():
+			_entries[0].grab_focus()

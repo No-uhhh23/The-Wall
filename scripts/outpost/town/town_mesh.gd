@@ -1,0 +1,381 @@
+@tool
+class_name TownMesh
+extends RefCounted
+## Collects the geometry of one building (or prop cluster) and turns it into
+## ONE MeshInstance3D (one surface per material) and ONE StaticBody3D.
+## That keeps a whole furnished house at ~10 draw calls instead of hundreds
+## of nodes.
+##
+## UVs are written in metres (planar per face; roofs and lathes write their
+## own), which is what town_surface.gdshader expects, so stones, boards and
+## shingles keep their real size on every wall.
+##
+## Use push()/pop() to place things in a local frame, like a scene tree.
+
+var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
+var _shapes: Array = []   # [Shape3D, Transform3D]
+var _stack: Array[Transform3D] = []
+var xf := Transform3D.IDENTITY
+## Set to [] and TownProps lists trees and bushes here as [species, Transform3D,
+## Color] for TownProps.grow() instead of modelling them.
+var plants = null
+
+
+func push(t: Transform3D) -> void:
+	_stack.append(xf)
+	xf = xf * t
+
+
+func push_at(pos: Vector3, yaw_deg: float = 0.0, rot_deg: Vector3 = Vector3.ZERO) -> void:
+	var b := Basis.from_euler(Vector3(deg_to_rad(rot_deg.x), deg_to_rad(yaw_deg + rot_deg.y), deg_to_rad(rot_deg.z)))
+	push(Transform3D(b, pos))
+
+
+func pop() -> void:
+	xf = _stack.pop_back()
+
+
+func _surf(mat: String) -> Dictionary:
+	if not _surfaces.has(mat):
+		_surfaces[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
+	return _surfaces[mat]
+
+
+static func planar_uv(p: Vector3, n: Vector3) -> Vector2:
+	if absf(n.y) > 0.7:
+		return Vector2(p.x, p.z)
+	var t := Vector3(n.z, 0.0, -n.x).normalized()
+	return Vector2(p.dot(t), p.y)
+
+
+## One triangle in the CURRENT frame. Normals (na..nc) optional: flat if null.
+## Winding is fixed up so the face points along the normal.
+func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], normals: Array = []) -> void:
+	var A := xf * a
+	var B := xf * b
+	var C := xf * c
+	var fn := (B - A).cross(C - A)
+	if fn.length_squared() < 1e-12:
+		return
+	fn = fn.normalized()
+	var ns: Array = []
+	if normals.size() == 3:
+		for k in 3:
+			ns.append((xf.basis * (normals[k] as Vector3)).normalized())
+		var avg: Vector3 = ns[0] + ns[1] + ns[2]
+		if avg.dot(fn) < 0.0:
+			fn = -fn
+	else:
+		ns = [fn, fn, fn]
+	var pts := [A, B, C]
+	var tuv: Array = uvs if uvs.size() == 3 else [planar_uv(A, fn), planar_uv(B, fn), planar_uv(C, fn)]
+	# Godot front faces are clockwise: cross(b-a, c-a) must point AWAY from the normal.
+	var order := [0, 1, 2]
+	if (B - A).cross(C - A).dot(fn) > 0.0:
+		order = [0, 2, 1]
+	var s := _surf(mat)
+	for k in order:
+		s.v.append(pts[k])
+		s.n.append(ns[k])
+		s.uv.append(tuv[k])
+
+
+func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, mat: String, uvs: Array = [], normals: Array = []) -> void:
+	if uvs.size() == 4:
+		var n3a: Array = [] if normals.size() != 4 else [normals[0], normals[1], normals[2]]
+		var n3b: Array = [] if normals.size() != 4 else [normals[0], normals[2], normals[3]]
+		tri(a, b, c, mat, [uvs[0], uvs[1], uvs[2]], n3a)
+		tri(a, c, d, mat, [uvs[0], uvs[2], uvs[3]], n3b)
+	else:
+		tri(a, b, c, mat, [], [] if normals.size() != 4 else [normals[0], normals[1], normals[2]])
+		tri(a, c, d, mat, [], [] if normals.size() != 4 else [normals[0], normals[2], normals[3]])
+
+
+## Axis-aligned (in the current frame, after rot) box centred at c.
+func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true, skip_faces: int = 0) -> void:
+	var b := Basis.from_euler(rot_deg * (PI / 180.0))
+	var h := size * 0.5
+	var corners := []
+	for i in 8:
+		var p := Vector3(h.x if i & 1 else -h.x, h.y if i & 2 else -h.y, h.z if i & 4 else -h.z)
+		corners.append(c + b * p)
+	# faces: +x -x +y -y +z -z  (bit flags in skip_faces skip them)
+	var faces := [[1, 3, 7, 5], [0, 4, 6, 2], [2, 6, 7, 3], [0, 1, 5, 4], [4, 5, 7, 6], [0, 2, 3, 1]]
+	var normals := [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD]
+	# Wood grain follows the long side of each face: posts get upright grain,
+	# beams run along their length (planar UVs would stack boards across a post).
+	var grain := TownMats.is_grain(mat)
+	for f in 6:
+		if skip_faces & (1 << f):
+			continue
+		var q: Array = faces[f]
+		var n: Vector3 = b * normals[f]
+		var p0: Vector3 = corners[q[0]]
+		var p1: Vector3 = corners[q[1]]
+		var p2: Vector3 = corners[q[2]]
+		var p3: Vector3 = corners[q[3]]
+		if grain:
+			var e1 := p1 - p0
+			var e2 := p3 - p0
+			if maxf(e1.length(), e2.length()) > 2.5 * minf(e1.length(), e2.length()):
+				var au := (e1 if e1.length() > e2.length() else e2).normalized()
+				var av := n.cross(au).normalized()
+				var o := c.dot(au) * 0.37 + c.dot(av) * 0.21
+				var uvs := []
+				for pp in [p0, p1, p2, p3]:
+					uvs.append(Vector2((pp as Vector3).dot(au) + o, (pp as Vector3).dot(av)))
+				quad(p0, p1, p2, p3, mat, uvs, [n, n, n, n])
+				continue
+		quad(p0, p1, p2, p3, mat, [], [n, n, n, n])
+	if collide:
+		var s := BoxShape3D.new()
+		s.size = size
+		_shapes.append([s, xf * Transform3D(b, c)])
+
+
+## Surface of revolution around local Y, starting at base.
+## profile: Array of Vector2(radius, height). bend: sideways offset applied
+## at the top, growing with (height fraction)^2 (droopy hats, crooked chimneys).
+func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3 = Vector3.ZERO, collide: bool = false, uv_scale: float = 1.0, phase: float = 0.0) -> void:
+	var top_h: float = (profile[profile.size() - 1] as Vector2).y
+	var bottom_h: float = (profile[0] as Vector2).y
+	var span := maxf(top_h - bottom_h, 0.001)
+	var rings: Array = []
+	var dist_along := 0.0
+	var vs: Array = []
+	for k in profile.size():
+		var pr: Vector2 = profile[k]
+		if k > 0:
+			dist_along += pr.distance_to(profile[k - 1])
+		vs.append(dist_along)
+		var t := (pr.y - bottom_h) / span
+		var off := bend * t * t
+		var ring := []
+		for i in sides + 1:
+			var a := TAU * float(i) / sides + phase
+			ring.append(base + off + Vector3(cos(a) * pr.x, pr.y, sin(a) * pr.x))
+		rings.append(ring)
+	var max_r := 0.0
+	for pr in profile:
+		max_r = maxf(max_r, (pr as Vector2).x)
+	var circ := TAU * max_r
+	var grain := TownMats.is_grain(mat)
+	for k in profile.size() - 1:
+		var r0: Array = rings[k]
+		var r1: Array = rings[k + 1]
+		var p0: Vector2 = profile[k]
+		var p1: Vector2 = profile[k + 1]
+		var slope := Vector2(p1.y - p0.y, -(p1.x - p0.x)).normalized()   # (radial, up) outward
+		for i in sides:
+			var a0 := TAU * float(i) / sides + phase
+			var a1 := TAU * float(i + 1) / sides + phase
+			var n0 := Vector3(cos(a0) * slope.x, slope.y, sin(a0) * slope.x)
+			var n1 := Vector3(cos(a1) * slope.x, slope.y, sin(a1) * slope.x)
+			var u0 := circ * float(i) / sides * uv_scale
+			var u1 := circ * float(i + 1) / sides * uv_scale
+			var v0: float = vs[k] * uv_scale
+			var v1: float = vs[k + 1] * uv_scale
+			var luv := [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]
+			if grain:
+				# wood: grain runs up the post / barrel staves, not around it
+				luv = [Vector2(v0, u0), Vector2(v0, u1), Vector2(v1, u1), Vector2(v1, u0)]
+			quad(r0[i], r0[i + 1], r1[i + 1], r1[i], mat, luv, [n0, n1, n1, n0])
+	if collide:
+		var s := CylinderShape3D.new()
+		s.radius = max_r
+		s.height = span
+		_shapes.append([s, xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0))])
+
+
+func cyl(base: Vector3, radius: float, height: float, mat: String, sides: int = 10, top_radius: float = -1.0, collide: bool = false, caps: bool = true) -> void:
+	var tr := radius if top_radius < 0.0 else top_radius
+	var prof := [Vector2(radius, 0), Vector2(tr, height)]
+	if caps:
+		prof = [Vector2(0, 0), Vector2(radius, 0)] + prof + [Vector2(0, height)]
+	lathe(base, prof, sides, mat, Vector3.ZERO, collide)
+
+
+## Rounded lump (bushes, canopies, stones, flower heads).
+func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 5) -> void:
+	var prof := []
+	for k in rings + 1:
+		var a := -PI / 2 + PI * float(k) / rings
+		prof.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
+	push(Transform3D(Basis().scaled(Vector3(1, 1, radii.z / maxf(radii.x, 0.001))), c))
+	lathe(Vector3.ZERO, prof, sides, mat)
+	pop()
+
+
+## Gable roof over a w x d footprint (ridge along local X), eaves at y0.
+## pitch = rise / half-depth. sag pulls the ridge down in the middle, flare
+## lifts the eave corners: both make it look hand-built.
+func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: String, overhang: float = 0.6,
+		sag: float = 0.15, flare: float = 0.2, thick: float = 0.22, gable_mat: String = "", collide: bool = true) -> float:
+	var hw := w / 2 + overhang
+	var hd := d / 2 + overhang
+	var rise := (d / 2) * pitch
+	var segs_x := 8
+	var segs_s := 5
+	var slope_len := sqrt(hd * hd + (rise + overhang * pitch) * (rise + overhang * pitch))
+	var hull_pts := PackedVector3Array()
+	for side in [-1.0, 1.0]:
+		var grid := []
+		for i in segs_x + 1:
+			var tx := float(i) / segs_x
+			var x := -hw + 2.0 * hw * tx
+			var ridge_y := y0 + rise - sag * sin(PI * tx)
+			var row := []
+			for j in segs_s + 1:
+				var s := float(j) / segs_s          # 0 at the eave, 1 at the ridge
+				var z: float = side * hd * (1.0 - s)
+				var eave_y := y0 - overhang * pitch + flare * pow(absf(tx * 2.0 - 1.0), 3.0)
+				# Slight concave curve: steeper near the ridge, flatter at the eave.
+				var y := lerpf(eave_y, ridge_y, s * s * 0.35 + s * 0.65)
+				row.append(c + Vector3(x, y, z))
+			grid.append(row)
+		for i in segs_x:
+			for j in segs_s:
+				var a: Vector3 = grid[i][j]
+				var b: Vector3 = grid[i + 1][j]
+				var cc: Vector3 = grid[i + 1][j + 1]
+				var dd: Vector3 = grid[i][j + 1]
+				var u0 := -hw + 2.0 * hw * float(i) / segs_x
+				var u1 := -hw + 2.0 * hw * float(i + 1) / segs_x
+				var v0 := slope_len * float(j) / segs_s
+				var v1 := slope_len * float(j + 1) / segs_s
+				var up := (b - a).cross(dd - a).normalized()
+				if up.y < 0.0:
+					up = -up
+				quad(a, b, cc, dd, mat, [Vector2(u0 * side, v0), Vector2(u1 * side, v0), Vector2(u1 * side, v1), Vector2(u0 * side, v1)], [up, up, up, up])
+				# underside (ceiling), plain boards
+				var dn := Vector3(0, -thick, 0)
+				quad(a + dn, dd + dn, cc + dn, b + dn, "wood_dark", [], [-up, -up, -up, -up])
+		# eave fascia
+		for i in segs_x:
+			var a: Vector3 = grid[i][0]
+			var b: Vector3 = grid[i + 1][0]
+			var out := Vector3(0, 0, side)
+			quad(a, b, b + Vector3(0, -thick, 0), a + Vector3(0, -thick, 0), "wood_dark", [], [out, out, out, out])
+		for i in [0, segs_x]:
+			for j in segs_s + 1:
+				hull_pts.append(xf * (grid[i][j] as Vector3))
+		# verge boards at the gable ends
+		for i in [0, segs_x]:
+			var out := Vector3(-1 if i == 0 else 1, 0, 0)
+			for j in segs_s:
+				var a: Vector3 = grid[i][j]
+				var b: Vector3 = grid[i][j + 1]
+				quad(a, b, b + Vector3(0, -thick, 0), a + Vector3(0, -thick, 0), "wood_dark", [], [out, out, out, out])
+	# Gable triangles closing the attic.
+	if gable_mat != "":
+		for sx in [-1.0, 1.0]:
+			var x: float = sx * w / 2
+			var ridge := c + Vector3(x, y0 + rise - 0.05, 0)
+			var l := c + Vector3(x, y0, -d / 2)
+			var r := c + Vector3(x, y0, d / 2)
+			var out := Vector3(sx, 0, 0)
+			tri(l, r, ridge, gable_mat, [], [out, out, out])
+			tri(l + Vector3(-sx * 0.3, 0, 0), ridge + Vector3(-sx * 0.3, 0, 0), r + Vector3(-sx * 0.3, 0, 0), "plaster", [], [-out, -out, -out])
+	if collide:
+		var s := ConvexPolygonShape3D.new()
+		s.points = hull_pts
+		_shapes.append([s, Transform3D.IDENTITY])
+	return y0 + rise
+
+
+## Conical / witch-hat roof. bend tips the point over (droop), flare kicks the eave out.
+func cone_roof(c: Vector3, radius: float, height: float, mat: String, sides: int = 12, bend: Vector3 = Vector3.ZERO, flare: float = 0.35) -> void:
+	var prof := [Vector2(0.0, -0.2), Vector2(radius + flare, -0.2), Vector2(radius + flare, 0.0)]
+	for k in range(1, 9):
+		var t := float(k) / 8.0
+		var r := (radius + flare * (1.0 - t) * (1.0 - t) * 2.0 - flare) * pow(1.0 - t, 0.9) + flare * pow(1.0 - t, 3.0)
+		prof.append(Vector2(maxf(r, 0.0), height * t))
+	lathe(c, prof, sides, mat, bend, false, 1.0)
+
+
+## Smooth curving tube along points (tree trunks, branches, vines, iron scrolls).
+func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
+	var grain := TownMats.is_grain(mat)
+	var n := points.size()
+	var prev_ring: Array = []
+	var prev_v := 0.0
+	var v := 0.0
+	var ref := Vector3.RIGHT
+	for k in n:
+		var p: Vector3 = points[k]
+		var dir: Vector3
+		if k == 0:
+			dir = (points[1] as Vector3) - p
+		elif k == n - 1:
+			dir = p - (points[k - 1] as Vector3)
+		else:
+			dir = (points[k + 1] as Vector3) - (points[k - 1] as Vector3)
+		dir = dir.normalized()
+		if absf(dir.dot(ref)) > 0.9:
+			ref = Vector3.FORWARD
+		var side := dir.cross(ref).normalized()
+		var up := side.cross(dir).normalized()
+		ref = up
+		if k > 0:
+			v += p.distance_to(points[k - 1])
+		var ring := []
+		for i in sides + 1:
+			var a := TAU * float(i) / sides
+			var nrm := side * cos(a) + up * sin(a)
+			ring.append([p + nrm * float(radii[k]), nrm])
+		if k > 0:
+			var circ := TAU * float(radii[k])
+			for i in sides:
+				var a0: Array = prev_ring[i]
+				var a1: Array = prev_ring[i + 1]
+				var b1: Array = ring[i + 1]
+				var b0: Array = ring[i]
+				var tuv := [Vector2(circ * i / sides, prev_v), Vector2(circ * (i + 1) / sides, prev_v), Vector2(circ * (i + 1) / sides, v), Vector2(circ * i / sides, v)]
+				if grain:
+					tuv = [Vector2(prev_v, circ * i / sides), Vector2(prev_v, circ * (i + 1) / sides), Vector2(v, circ * (i + 1) / sides), Vector2(v, circ * i / sides)]
+				quad(a0[0], a1[0], b1[0], b0[0], mat, tuv, [a0[1], a1[1], b1[1], b0[1]])
+		prev_ring = ring
+		prev_v = v
+
+
+func add_shape(shape: Shape3D, local: Transform3D) -> void:
+	_shapes.append([shape, xf * local])
+
+
+func is_empty() -> bool:
+	return _surfaces.is_empty() and _shapes.is_empty()
+
+
+## Builds the nodes. Returns the MeshInstance3D (or null if no geometry).
+func commit(parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
+	var mi: MeshInstance3D = null
+	if not _surfaces.is_empty():
+		var am := ArrayMesh.new()
+		for key in _surfaces:
+			var s: Dictionary = _surfaces[key]
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = s.v
+			arr[Mesh.ARRAY_NORMAL] = s.n
+			arr[Mesh.ARRAY_TEX_UV] = s.uv
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			am.surface_set_material(am.get_surface_count() - 1, TownMats.get_mat(key))
+			am.surface_set_name(am.get_surface_count() - 1, key)
+		mi = MeshInstance3D.new()
+		mi.name = node_name
+		mi.mesh = am
+		if not cast_shadows:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(mi)
+	if not _shapes.is_empty():
+		var body := StaticBody3D.new()
+		body.name = node_name + "Body"
+		for sh in _shapes:
+			var cs := CollisionShape3D.new()
+			cs.shape = sh[0]
+			cs.transform = sh[1]
+			body.add_child(cs)
+		parent.add_child(body)
+	_surfaces.clear()
+	_shapes.clear()
+	return mi

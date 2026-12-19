@@ -1,0 +1,192 @@
+extends RefCounted
+## Creature voices made in code: a throat (buzz, breath, roughness) sung
+## through two or three resonances. One recipe per kind of body; size and
+## species shift the pitch when it is played (mob_voices.gd, mount_sounds.gd,
+## wildlife.gd). Real recordings win: res://audio/voices/<kind>_<act>_<take>.ogg.
+##
+## Nothing here blocks the game: get_stream() gives null the first time and
+## the sound is made on a worker thread, ready for the next call.
+
+const Foley := preload("res://scripts/polish/foley.gd")
+const RATE := 22050
+const TAKES := 2
+## f0 Hz, breath 0..1, rough [Hz, depth], resonances [Hz, width, level], len, src
+const KINDS := {
+	"beast": {"f0": 88.0, "breath": 0.35, "rough": [31.0, 0.6], "res": [[420.0, 0.35, 1.0], [980.0, 0.3, 0.5]], "len": 1.0},
+	"bellow": {"f0": 120.0, "breath": 0.15, "rough": [17.0, 0.25], "res": [[330.0, 0.25, 1.0], [720.0, 0.3, 0.6], [1500.0, 0.4, 0.15]], "len": 1.35},
+	"rumble": {"f0": 52.0, "breath": 0.4, "rough": [13.0, 0.7], "res": [[190.0, 0.3, 1.0], [520.0, 0.4, 0.35]], "len": 1.5},
+	"brute": {"f0": 74.0, "breath": 0.3, "rough": [24.0, 0.5], "res": [[520.0, 0.25, 1.0], [880.0, 0.25, 0.6], [2300.0, 0.4, 0.12]], "len": 1.1},
+	"imp": {"f0": 235.0, "breath": 0.3, "rough": [41.0, 0.45], "res": [[900.0, 0.25, 1.0], [1900.0, 0.25, 0.7]], "len": 0.7, "stutter": 9.0},
+	"stone": {"f0": 38.0, "breath": 0.95, "rough": [19.0, 0.9], "res": [[240.0, 0.5, 1.0], [760.0, 0.35, 0.7], [1900.0, 0.5, 0.25]], "len": 1.3},
+	"undead": {"f0": 96.0, "breath": 0.8, "rough": [9.0, 0.35], "res": [[640.0, 0.18, 1.0], [1150.0, 0.18, 0.7], [2600.0, 0.3, 0.2]], "len": 1.3},
+	"spirit": {"f0": 520.0, "breath": 0.25, "rough": [6.0, 0.3], "res": [[900.0, 0.12, 0.8], [1800.0, 0.1, 0.8]], "len": 1.5, "pure": true},
+	"bird": {"f0": 1150.0, "breath": 0.25, "rough": [85.0, 0.5], "res": [[2100.0, 0.35, 1.0], [3800.0, 0.35, 0.6]], "len": 0.9},
+	"bat": {"f0": 2900.0, "breath": 0.1, "rough": [55.0, 0.4], "res": [[3600.0, 0.5, 1.0]], "len": 0.45, "stutter": 14.0, "pure": true},
+	"insect": {"f0": 70.0, "breath": 0.75, "rough": [46.0, 1.0], "res": [[2300.0, 0.25, 1.0], [4400.0, 0.3, 0.7]], "len": 0.8, "stutter": 23.0},
+	"serpent": {"f0": 60.0, "breath": 1.0, "rough": [27.0, 0.35], "res": [[3100.0, 0.7, 0.8], [5600.0, 0.8, 0.8], [420.0, 0.4, 0.4]], "len": 1.4},
+	"blob": {"f0": 105.0, "breath": 0.1, "rough": [7.0, 0.9], "res": [[300.0, 0.2, 1.0], [650.0, 0.2, 0.5]], "len": 0.9, "pure": true, "bubble": true},
+	"horse": {"f0": 560.0, "breath": 0.3, "rough": [24.0, 0.65], "res": [[1100.0, 0.3, 1.0], [2300.0, 0.3, 0.6]], "len": 1.3},
+	"snort": {"f0": 40.0, "breath": 1.0, "rough": [22.0, 0.7], "res": [[520.0, 0.5, 1.0], [1500.0, 0.6, 0.5]], "len": 0.7},
+}
+## length s, pitch at start / middle / end, swell (share of the length), level
+const ACTS := {
+	"call": [0.95, 0.8, 1.2, 0.72, 0.22, 0.85],
+	"strike": [0.42, 1.0, 1.35, 0.85, 0.12, 0.8],
+	"hurt": [0.3, 1.55, 1.3, 0.85, 0.05, 0.8],
+	"death": [1.35, 1.25, 0.95, 0.42, 0.06, 0.85],
+	"idle": [0.6, 0.7, 0.82, 0.62, 0.3, 0.5],
+}
+
+static var _mutex := Mutex.new()
+static var _ready: Dictionary = {}    # name -> AudioStream, "" while it is being made
+static var _jobs: PackedInt64Array = []
+static var _quit := false
+
+
+## The sound, or null if it is not made yet (it will be, shortly).
+static func get_stream(kind: String, act: String, take := -1) -> AudioStream:
+	var name := "%s_%s_%d" % [kind, act, randi() % TAKES if take < 0 else take]
+	_mutex.lock()
+	var s: Variant = _ready.get(name)
+	if s == null:
+		_ready[name] = ""
+	_mutex.unlock()
+	if s is AudioStream:
+		return s
+	if s == null:
+		_quit = false
+		_jobs.append(WorkerThreadPool.add_task(_job.bind(name, kind, act)))
+	return null
+
+
+## Starts making everything this kind can say.
+static func warm(kind: String) -> void:
+	for act: String in ACTS:
+		for k in TAKES:
+			get_stream(kind, act, k)
+
+
+## Waits for the workers; call before the game closes or the scene changes.
+static func finish() -> void:
+	_quit = true
+	for j in _jobs:
+		WorkerThreadPool.wait_for_task_completion(j)
+	_jobs.clear()
+	_mutex.lock()
+	for k: String in _ready.keys():
+		if not _ready[k] is AudioStream:
+			_ready.erase(k)
+	_mutex.unlock()
+
+
+static func _job(name: String, kind: String, act: String) -> void:
+	if _quit:
+		return
+	var s: AudioStream
+	var path := "res://audio/voices/%s.ogg" % name
+	if ResourceLoader.exists(path):
+		s = load(path)
+	else:
+		s = make(kind, act, name.hash())
+	_mutex.lock()
+	_ready[name] = s
+	_mutex.unlock()
+
+
+static func make(kind: String, act: String, seed_: int) -> AudioStreamWAV:
+	var v: Dictionary = KINDS[kind]
+	var a: Array = ACTS[act]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var dur: float = float(a[0]) * float(v.len) * rng.randf_range(0.88, 1.15)
+	var n := int(dur * RATE)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var f0: float = float(v.f0) * rng.randf_range(0.93, 1.07)
+	var p0: float = a[1]
+	var p1: float = float(a[2]) * rng.randf_range(0.94, 1.08)
+	var p2: float = a[3]
+	var swell: float = a[4]
+	var breath: float = v.breath
+	var rough_hz: float = v.rough[0]
+	var rough: float = v.rough[1]
+	var pure: bool = v.get("pure", false)
+	var bubble: bool = v.get("bubble", false)
+	var stutter: float = v.get("stutter", 0.0)
+	var res: Array = v.res
+	var m := res.size()
+	var lo := PackedFloat32Array(); lo.resize(m)
+	var bd := PackedFloat32Array(); bd.resize(m)
+	var ph := rng.randf()
+	var rp := rng.randf()
+	var wob := rng.randf_range(3.5, 6.5)
+	var drift := 0.0
+	var noise := 0.0
+	var last := 0.0
+	for i in n:
+		if _quit and i % 2048 == 0:
+			break
+		var x := float(i) / n
+		var t := float(i) / RATE
+		var pitch := lerpf(p0, p1, smoothstep(0.0, 0.4, x)) if x < 0.4 else lerpf(p1, p2, smoothstep(0.4, 1.0, x))
+		drift += (rng.randf_range(-1.0, 1.0) - drift) * 0.004
+		pitch *= 1.0 + drift * 0.9 + sin(TAU * wob * t) * 0.025
+		if bubble:   # each gloop slides up, like a bubble closing
+			pitch *= 0.7 + 1.1 * fposmod(t * 8.5 + sin(t * 13.0) * 0.3, 1.0)
+		ph = fposmod(ph + f0 * pitch / RATE, 1.0)
+		rp = fposmod(rp + rough_hz * (1.0 + drift * 4.0) / RATE, 1.0)
+		var buzz := sin(TAU * ph) if pure else (1.0 - 2.0 * ph) + (0.6 if ph < 0.12 else 0.0)
+		var w := rng.randf_range(-1.0, 1.0)
+		noise += (w - noise) * 0.7
+		var src := buzz * (1.0 - breath) + noise * breath * (1.0 if pure else 0.55 + 0.9 * (1.0 - ph))
+		src *= 1.0 - rough * (0.5 - 0.5 * cos(TAU * rp))
+		# The mouth opens on the swell and closes at the end.
+		var open := smoothstep(0.0, swell, x) * (1.0 - smoothstep(0.55, 1.0, x))
+		var y := 0.0
+		for k in m:
+			var r: Array = res[k]
+			# Two small steps a sample: one is unstable above about 3.5 kHz.
+			var f := 2.0 * sin(PI * minf(float(r[0]) * (0.82 + 0.3 * open), 6000.0) / (RATE * 2.0))
+			for twice in 2:
+				lo[k] += f * bd[k]
+				bd[k] += f * (src - lo[k] - float(r[1]) * bd[k])
+			y += bd[k] * float(r[2])
+		y += (src - last) * 0.12   # a little edge, and no constant push
+		last = src
+		var env := minf(x / maxf(swell, 0.01), 1.0) * pow(1.0 - x, 0.8)
+		if stutter > 0.0:
+			env *= pow(0.5 + 0.5 * cos(TAU * stutter * t * (1.0 - 0.3 * x)), 2.0)
+		out[i] = tanh(y * env * 1.5)
+	return Foley._wav(out, float(a[5]), false)
+
+
+## Which voice a monster has, from its body (MobCatalog entry).
+static func kind_of(def: Dictionary) -> String:
+	var f: Array = def.get("features", [])
+	var size := float(def.get("size", 1.0))
+	if "rocks" in f or "bark" in f or def.get("death_fx", "") == "shatter" and def.plan == "biped":
+		return "stone"
+	match String(def.plan):
+		"quadruped":
+			if "shell" in f:
+				return "rumble"
+			if "wings" in f or "mane" in f or "tusks" in f or "seams" in f and not "horns_straight" in f:
+				return "beast" if not ("horns_straight" in f and "mane" in f) else "bellow"
+			return "bellow" if "wool" in f or "antlers" in f or "horns_curl" in f else "beast"
+		"biped":
+			if "armor" in f:
+				return "undead"
+			return "imp" if size < 1.2 else "brute"
+		"flyer":
+			return {"bird": "bird", "bat": "bat"}.get(String(def.get("shape", {}).get("style", def.get("style", ""))), "spirit")
+		"serpent":
+			return "insect" if "legs" in f else "serpent"
+		"arachnid":
+			return "insect"
+	return "blob"
+
+
+## Bigger bodies are deeper; every species keeps a pitch of its own.
+static func pitch_of(def: Dictionary) -> float:
+	var own := 0.92 + 0.16 * float(absi(String(def.get("name", "")).hash()) % 100) / 100.0
+	return clampf(pow(maxf(float(def.get("size", 1.0)), 0.3), -0.45) * own, 0.42, 1.6)

@@ -1,0 +1,219 @@
+class_name SettingsPanel
+extends PanelContainer
+## Options screen: Audio, Display and Controls tabs. Changes apply live
+## through GameSettings and are written to disk when the panel closes.
+## Reusable: the title screen and the in-game pause menu both instance it.
+##
+##   var p := SettingsPanel.new()
+##   p.closed.connect(func(): p.queue_free())
+##   add_child(p)
+
+signal closed
+
+## Off when a parent already provides a theme (e.g. the shared UiTheme).
+@export var apply_own_theme := true
+
+const ROW_LABEL_WIDTH := 250.0
+
+var _pages: Dictionary = {}
+var _tab_buttons: Dictionary = {}
+var _controls: Dictionary = {}  # key -> control, for refresh after reset
+var _first_focus: Control
+
+
+func _ready() -> void:
+	if apply_own_theme:
+		theme = TitleTheme.get_theme()
+	custom_minimum_size = Vector2(760, 540)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	add_child(v)
+
+	var heading := Label.new()
+	heading.theme_type_variation = &"HeadingLabel"
+	heading.text = "Settings"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(heading)
+
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 6)
+	v.add_child(tabs)
+	var group := ButtonGroup.new()
+	for name in ["Audio", "Display", "Controls"]:
+		var b := Button.new()
+		b.text = name
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(150, 42)
+		b.pressed.connect(_show_page.bind(name))
+		tabs.add_child(b)
+		_tab_buttons[name] = b
+	v.add_child(HSeparator.new())
+
+	var stack := Control.new()
+	stack.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(stack)
+	_pages["Audio"] = _page(stack, [
+		["slider", "master_volume", "Master volume", 0.0, 1.0, 0.01, "pct"],
+		["slider", "music_volume", "Music", 0.0, 1.0, 0.01, "pct"],
+		["slider", "sfx_volume", "Effects", 0.0, 1.0, 0.01, "pct"],
+		["slider", "ambience_volume", "Ambience", 0.0, 1.0, 0.01, "pct"],
+	])
+	_pages["Display"] = _page(stack, [
+		["option", "window_mode", "Window", GameSettings.WINDOW_MODES],
+		["check", "vsync", "Vertical sync"],
+		["option", "fps_limit", "Frame rate limit", GameSettings.FPS_LIMITS.map(
+				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
+		["slider", "render_scale", "Render scale", 0.5, 1.0, 0.05, "pct"],
+	])
+	_pages["Controls"] = _page(stack, [
+		["slider", "mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.05, "x"],
+		["check", "invert_y", "Invert vertical look"],
+		["slider", "fov", "Field of view", 55.0, 100.0, 1.0, "deg"],
+		["check", "camera_shake", "Camera shake on hits"],
+		["check", "aim_first_person", "First-person view when aiming (V switches)"],
+		["slider", "aim_zoom", "Aim zoom", 1.0, 2.5, 0.05, "x"],
+	])
+
+	v.add_child(HSeparator.new())
+	var footer := HBoxContainer.new()
+	footer.add_theme_constant_override("separation", 12)
+	v.add_child(footer)
+	var reset := Button.new()
+	reset.text = "Restore defaults"
+	reset.pressed.connect(_on_reset)
+	footer.add_child(reset)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	footer.add_child(gap)
+	var back := Button.new()
+	back.text = "Back"
+	back.custom_minimum_size.x = 160
+	back.pressed.connect(close)
+	footer.add_child(back)
+
+	_tab_buttons["Audio"].button_pressed = true
+	_show_page("Audio")
+	_tab_buttons["Audio"].grab_focus.call_deferred()
+
+
+func close() -> void:
+	GameSettings.save()
+	closed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_visible_in_tree():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+	elif event is InputEventKey and event.pressed and not event.echo \
+			and event.physical_keycode in [KEY_Q, KEY_E]:
+		var names := ["Audio", "Display", "Controls"]
+		var cur := 0
+		for i in names.size():
+			if _pages[names[i]].visible:
+				cur = i
+		var nxt: String = names[wrapi(cur + (1 if event.physical_keycode == KEY_E else -1), 0, 3)]
+		_tab_buttons[nxt].button_pressed = true
+		_show_page(nxt)
+
+
+func _show_page(name: String) -> void:
+	for k in _pages:
+		_pages[k].visible = k == name
+
+
+func _page(parent: Control, rows: Array) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.add_theme_constant_override("separation", 18)
+	parent.add_child(page)
+	for r in rows:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 16)
+		row.custom_minimum_size.y = 44
+		page.add_child(row)
+		var l := Label.new()
+		l.text = r[2]
+		l.custom_minimum_size.x = ROW_LABEL_WIDTH
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		row.add_child(l)
+		var key: String = r[1]
+		match r[0]:
+			"slider":
+				_slider_row(row, key, r[3], r[4], r[5], r[6])
+			"check":
+				var c := CheckBox.new()
+				c.button_pressed = GameSettings.get_value(key)
+				row.add_child(c)
+				var state := Label.new()
+				state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				state.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+				state.text = "On" if c.button_pressed else "Off"
+				row.add_child(state)
+				c.toggled.connect(func(on: bool) -> void:
+					state.text = "On" if on else "Off"
+					GameSettings.set_value(key, on))
+				_controls[key] = c
+			"option":
+				var o := OptionButton.new()
+				for item in r[3]:
+					o.add_item(str(item))
+				o.custom_minimum_size.x = 300
+				o.selected = _option_index(key)
+				o.item_selected.connect(func(i: int) -> void:
+					GameSettings.set_value(key, GameSettings.FPS_LIMITS[i] if key == "fps_limit" else i))
+				row.add_child(o)
+				_controls[key] = o
+	return page
+
+
+func _slider_row(row: HBoxContainer, key: String, lo: float, hi: float, step: float, fmt: String) -> void:
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = step
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.custom_minimum_size.y = 24
+	s.value = GameSettings.get_value(key)
+	row.add_child(s)
+	var val := Label.new()
+	val.custom_minimum_size.x = 80
+	val.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	val.add_theme_color_override("font_color", TitleTheme.GOLD)
+	row.add_child(val)
+	var show := func(x: float) -> void:
+		match fmt:
+			"pct": val.text = "%d%%" % roundi(x * 100.0)
+			"deg": val.text = "%d°" % roundi(x)
+			_: val.text = "%.2f×" % x
+	show.call(s.value)
+	s.value_changed.connect(func(x: float) -> void:
+		show.call(x)
+		GameSettings.set_value(key, x))
+	_controls[key] = s
+
+
+func _option_index(key: String) -> int:
+	var v: Variant = GameSettings.get_value(key)
+	if key == "fps_limit":
+		return maxi(GameSettings.FPS_LIMITS.find(int(v)), 0)
+	return int(v)
+
+
+func _on_reset() -> void:
+	GameSettings.reset_to_defaults()
+	for key in _controls:
+		var c: Control = _controls[key]
+		if c is HSlider:
+			c.set_value_no_signal(GameSettings.get_value(key))
+			c.value_changed.emit(c.value)
+		elif c is CheckBox:
+			c.button_pressed = GameSettings.get_value(key)
+		elif c is OptionButton:
+			c.selected = _option_index(key)

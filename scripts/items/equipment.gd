@@ -1,0 +1,610 @@
+class_name Equipment
+extends Node
+## What a character is wearing and holding. Lives as a child named
+## "Equipment" under an Adventurer (player or NPC). Get it with
+## Equipment.of(adventurer): that creates it on first use, so no scene has
+## to be edited to add it.
+##
+##   var eq := Equipment.of(player)
+##   eq.equip("wallsteel_longsword")      # replaces whatever was in that slot
+##   eq.equip("wallwarden_chest")         # chest armour hides the class cloak
+##   eq.set_drawn(true)                   # weapon from the sheath into the hand
+##   eq.unequip("main_hand")
+##
+## It builds the models (WeaponBuilder / ArmorBuilder), hangs them on the
+## body's bones, re-hangs them if the body is rebuilt, and tells combat:
+##   - Combatant child: equip(WeaponData) when the main hand changes
+##     (WeaponData comes from ItemCatalog.weapon_data(id))
+##   - Health child: armor (0..0.8 damage reduction) and resistances
+## Both are optional; nothing breaks if combat is not there yet.
+
+signal equipment_changed(slot: String, item_id: String)
+signal drawn_changed(drawn: bool)
+
+const SLOTS := ["main_hand", "off_hand", "head", "chest", "hands", "legs", "feet"]
+const ARMOR_SLOTS := ["head", "chest", "hands", "legs", "feet"]
+## Armour points that give half the maximum reduction.
+const ARMOR_HALF := 150.0
+const MAX_REDUCTION := 0.8
+
+## Item ids put on in _ready (handy for NPCs and tests).
+@export var starting_items: PackedStringArray = PackedStringArray()
+## Start with the weapon in hand instead of sheathed.
+@export var start_drawn: bool = false
+## Sheathe inside the outpost and draw beyond it, following the parent's
+## in_safe_zone flag. Calling set_drawn() yourself turns this off.
+@export var auto_draw: bool = true
+
+var _items: Dictionary = {}        # slot -> item id
+var _armor_nodes: Dictionary = {}  # slot -> Array[Node3D]
+var _weapon_nodes: Dictionary = {} # "main_hand"/"off_hand" -> Node3D
+var _drawn := false
+var _look: CharacterLook
+
+
+## The Equipment node of a character, created on first use.
+static func of(character: Node) -> Equipment:
+	if character == null:
+		return null
+	var eq := character.get_node_or_null("Equipment") as Equipment
+	if eq == null:
+		eq = Equipment.new()
+		eq.name = "Equipment"
+		character.add_child(eq)
+	return eq
+
+
+func _ready() -> void:
+	_drawn = start_drawn
+	# After the Combatant (50) and the PoseDriver (60) have posed the arms:
+	# ranged weapons line up with the aim here, on top of the pose.
+	process_priority = 65
+	set_process(true)
+	_bind_look.call_deferred()
+	for id in starting_items:
+		equip(id)
+
+
+# --- queries -------------------------------------------------------------------------
+
+func get_item_id(slot: String) -> String:
+	return _items.get(slot, "")
+
+
+func get_item(slot: String) -> Dictionary:
+	var id: String = _items.get(slot, "")
+	return ItemCatalog.get_item(id) if id != "" else {}
+
+
+## slot -> item id for everything worn (what the menus and saves want).
+func get_all() -> Dictionary:
+	return _items.duplicate()
+
+
+func is_drawn() -> bool:
+	return _drawn
+
+
+## Total armour points from worn pieces.
+func total_armor() -> float:
+	var total := 0.0
+	for slot in ARMOR_SLOTS:
+		total += float(get_item(slot).get("stats", {}).get("armor", 0.0))
+	return total
+
+
+## Damage reduction 0..0.8 from armour points (diminishing returns).
+func armor_reduction() -> float:
+	var a := total_armor()
+	return clampf(a / (a + ARMOR_HALF), 0.0, MAX_REDUCTION)
+
+
+## Summed resistances per damage type, each capped at 0.75.
+func resistances() -> Dictionary:
+	var out := {}
+	for slot in ARMOR_SLOTS:
+		var res: Dictionary = get_item(slot).get("resistances", {})
+		for k in res:
+			out[k] = minf(float(out.get(k, 0.0)) + float(res[k]), 0.75)
+	return out
+
+
+## Movement multiplier from heavy armour (1.0 = no penalty).
+func move_speed_multiplier() -> float:
+	var m := 1.0
+	for slot in ARMOR_SLOTS:
+		m += float(get_item(slot).get("stats", {}).get("move_speed", 0.0))
+	return clampf(m, 0.75, 1.0)
+
+
+func total_poise() -> float:
+	var p := 0.0
+	for slot in ARMOR_SLOTS:
+		p += float(get_item(slot).get("stats", {}).get("poise", 0.0))
+	return p
+
+
+func total_weight() -> float:
+	var w := 0.0
+	for slot in _items:
+		w += float(get_item(slot).get("weight", 0.0))
+	return w
+
+
+## The model in the main (or off) hand, and its markers for combat.
+func get_weapon_node(slot := "main_hand") -> Node3D:
+	return _weapon_nodes.get(slot)
+
+
+func get_tip(slot := "main_hand") -> Node3D:
+	var w := get_weapon_node(slot)
+	return w.get_node_or_null("Tip") if w else null
+
+
+func get_muzzle(slot := "main_hand") -> Node3D:
+	var w := get_weapon_node(slot)
+	return w.get_node_or_null("Muzzle") if w else null
+
+
+# --- changing gear -----------------------------------------------------------------------
+
+## Puts an item on. Returns false if the id is unknown or not wearable.
+## Two-handed weapons take the off hand too.
+func equip(item_id: String) -> bool:
+	var it := ItemCatalog.get_item(item_id)
+	if it.is_empty():
+		push_warning("Equipment: unknown item " + item_id)
+		return false
+	var slot: String = it.get("slot", "")
+	if slot not in SLOTS:
+		return false
+	if slot == "off_hand":
+		var main := get_item("main_hand")
+		if main.get("two_handed", false):
+			_clear("main_hand")
+	if slot == "main_hand" and it.get("two_handed", false):
+		_clear("off_hand")
+	_clear(slot)
+	_items[slot] = item_id
+	_build(slot)
+	_after_change(slot)
+	return true
+
+
+func unequip(slot: String) -> void:
+	if not _items.has(slot):
+		return
+	_clear(slot)
+	_after_change(slot)
+
+
+func unequip_all() -> void:
+	for slot in _items.keys():
+		unequip(slot)
+
+
+## Puts on a full loadout: Array/PackedStringArray of ids or {slot: id}.
+func equip_many(items: Variant) -> void:
+	var ids := []
+	if items is Dictionary:
+		ids = (items as Dictionary).values()
+	else:
+		ids = Array(items)
+	for id in ids:
+		if str(id) != "":
+			equip(str(id))
+
+
+func _process(delta: float) -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	var c: Node = p.get_node_or_null("Combatant")
+	if auto_draw:
+		var want := _drawn
+		if "in_safe_zone" in p:
+			want = not bool(p.get("in_safe_zone"))
+		# Outpost: always sheathed, except during an accepted duel.
+		# Beyond: always in hand.
+		if want == false and c and c.has_method("in_duel") and c.in_duel():
+			want = true
+		_set_drawn(want)
+	_aim_weapon(c, delta)
+
+
+## Two layers on top of whatever the arm pose did, grip always in the hand:
+##  - carry: out of combat the weapon rests at a natural angle (blades down
+##    and forward, spears and staves upright, bow upright, crossbow lowered)
+##  - aim: bows, crossbows, wands and staves point where the shot goes while
+##    aiming, casting or firing.
+var _aim_w := 0.0
+var _carry_w := 0.0
+var _grip_xf: Dictionary = {}   # slot -> plain grip/sheath transform on its bone
+
+
+## 0..1: how much the out-of-combat carry angle is applied now. The pose
+## driver can fade two-hand IK out by (1 - carry_weight()).
+func carry_weight() -> float:
+	return _carry_w
+
+
+func _aim_weapon(c: Node, delta: float) -> void:
+	var model: Node3D = _weapon_nodes.get("main_hand")
+	if model == null or not is_instance_valid(model) or not model.is_inside_tree() or not _drawn:
+		_aim_w = 0.0
+		_carry_w = 0.0
+		return
+	var type: String = get_item("main_hand").get("weapon_type", "")
+	# The animation thread's PoseDriver turns the wrist itself for melee poses
+	# and reads the weapon relative to the hand: then leave the plain grip alone.
+	var drv: Object = _look.call("get_driver") if _look and _look.has_method("get_driver") else null
+	# Start every frame from the plain grip so the layers never pile up.
+	if _grip_xf.has("main_hand"):
+		model.transform = _grip_xf["main_hand"]
+	if drv and drv.has_method("is_orienting_weapon") and drv.call("is_orienting_weapon"):
+		_aim_w = 0.0
+		_carry_w = 0.0
+		return
+	var want_aim := 0.0
+	var want_carry := 0.0
+	var thrust := false
+	if c != null:
+		if type in ["bow", "crossbow", "wand", "staff"] and _is_aiming(c, type):
+			want_aim = 1.0
+		elif _is_thrusting(c, type):
+			# Spears, daggers and rapiers drive the point straight at the target.
+			want_aim = 1.0
+			thrust = true
+		elif int(c.get("state")) == 0 and not (c.has_method("in_combat") and c.in_combat()):
+			want_carry = 1.0
+	else:
+		want_carry = 1.0
+	_aim_w = move_toward(_aim_w, want_aim, delta * (9.0 if want_aim > _aim_w else 5.0))
+	_carry_w = move_toward(_carry_w, want_carry, delta * (2.5 if want_carry > _carry_w else 6.0))
+	if _aim_w <= 0.001 and _carry_w <= 0.001:
+		return
+	var p := get_parent() as Node3D
+	var fwd := -p.global_basis.z if p else Vector3.FORWARD
+	fwd.y = 0.0
+	fwd = fwd.normalized() if fwd.length_squared() > 0.001 else Vector3.FORWARD
+	var scale := model.global_basis.get_scale()
+	var b := model.global_basis.orthonormalized()
+	if _carry_w > 0.001:
+		b = b.slerp(_carry_basis(type, fwd), smoothstep(0.0, 1.0, _carry_w))
+	if _aim_w > 0.001:
+		var dir: Vector3 = c.call("_aim_dir", model.global_position) if c.has_method("_aim_dir") else fwd
+		if thrust:
+			var lt: Node3D = c.get("lock_target")
+			dir = (lt.global_position + Vector3(0, 1.1, 0) - model.global_position) if is_instance_valid(lt) else fwd + Vector3.DOWN * 0.08
+		if dir.length_squared() > 0.001:
+			dir = dir.normalized()
+			var aim := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.98 else Vector3.BACK)
+			if type not in ["bow", "crossbow"]:
+				aim = aim * Basis(Vector3.RIGHT, -PI * 0.5)   # tip (+Y) toward the target
+			var k := smoothstep(0.0, 1.0, _aim_w)
+			if type == "staff" and not thrust:
+				# A staff leads with its head but stays half upright: a caster, not a lancer.
+				var upright := _carry_basis("staff", fwd)
+				aim = upright.slerp(aim, 0.6)
+			b = b.slerp(aim, k)
+	model.global_basis = b.scaled(scale)
+
+
+## The resting angle for a weapon type, in world space. fwd is the body's facing.
+static func _carry_basis(type: String, fwd: Vector3) -> Basis:
+	var right := fwd.cross(Vector3.UP).normalized()
+	var y: Vector3
+	match type:
+		"spear", "halberd", "staff":
+			y = (Vector3.UP + fwd * 0.22).normalized()
+		"bow":
+			y = (Vector3.UP + fwd * 0.12).normalized()
+			# Limbs up, shot direction forward.
+			var z := -fwd
+			z = (z - y * z.dot(y)).normalized()
+			return Basis(y.cross(z).normalized(), y, z)
+		"crossbow":
+			var shot := (fwd * 0.55 + Vector3.DOWN * 0.84).normalized()
+			return Basis.looking_at(shot, Vector3.UP)
+		"greatsword", "greatblade", "greataxe", "maul":
+			# Long and heavy: lower, but the head stays off the ground.
+			y = (fwd * 0.88 + Vector3.DOWN * 0.42).normalized()
+		_:
+			y = (fwd * 0.78 + Vector3.DOWN * 0.62).normalized()
+	# Edge (+X) faces down-forward for blades, flats sideways.
+	var x := right.cross(y).normalized()
+	if x.dot(Vector3.DOWN + fwd) < 0.0:
+		x = -x
+	return Basis(x, y, x.cross(y).normalized())
+
+
+static func _is_thrusting(c: Node, type: String) -> bool:
+	if int(c.get("state")) != 1 or type in ["bow", "crossbow", "shield", ""]:
+		return false
+	var m: Dictionary = c.get("_move")
+	return str(m.get("strike", "")).begins_with("thrust") and int(c.get("_phase")) <= 2
+
+
+static func _is_aiming(c: Node, type: String) -> bool:
+	var st: int = int(c.get("state"))
+	# Combatant.State: IDLE 0, ATTACK 1, CAST 2, DRAW 3, RELOAD 4, BLOCK 5, DODGE 6, STAGGER 7, YIELD 8, DEAD 9
+	if st in [6, 7, 8, 9]:
+		return false
+	var aiming_rmb: bool = bool(c.get("want_block")) and c.has_method("uses_aim") and c.uses_aim()
+	match type:
+		"bow":
+			return st == 3 or st == 1 or aiming_rmb
+		"crossbow":
+			return st == 1 or aiming_rmb or (st == 0 and c.has_method("in_combat") and c.in_combat())
+		_:
+			if st == 2:
+				var m: Dictionary = c.get("_move")
+				return str(m.get("spell", "bolt")) != "nova"
+			return aiming_rmb
+
+
+## Weapon in hand (true) or sheathed on the back or hip (false).
+## Taking manual control turns auto_draw off.
+func set_drawn(value: bool) -> void:
+	auto_draw = false
+	_set_drawn(value)
+
+
+func _set_drawn(value: bool) -> void:
+	if value == _drawn:
+		return
+	_drawn = value
+	for slot in ["main_hand", "off_hand"]:
+		if _weapon_nodes.has(slot):
+			_place_weapon(slot)
+	if not _weapon_nodes.is_empty() and get_parent() is Node3D and is_inside_tree():
+		CombatSounds.play("draw" if _drawn else "sheathe", (get_parent() as Node3D).global_position + Vector3(0, 1.0, 0),
+				{"weapon_type": get_item("main_hand").get("weapon_type", "")})
+	drawn_changed.emit(_drawn)
+
+
+## A random tier-appropriate loadout (NPC stand-ins, loot tests).
+static func random_loadout(tier: int, rng: RandomNumberGenerator = null) -> PackedStringArray:
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	var out := PackedStringArray()
+	var weapons := ItemCatalog.ids_where("kind", "weapon")
+	var pool := PackedStringArray()
+	for id in weapons:
+		var it := ItemCatalog.get_item(id)
+		if int(it.tier) <= tier and it.slot == "main_hand":
+			pool.append(id)
+	if not pool.is_empty():
+		out.append(pool[rng.randi_range(0, pool.size() - 1)])
+	var sets := []
+	for s in ItemCatalog.ARMOR_SETS:
+		if int(s.tier) <= tier:
+			sets.append(s.id)
+	if not sets.is_empty():
+		var set_id: String = sets[rng.randi_range(0, sets.size() - 1)]
+		for slot in ARMOR_SLOTS:
+			if rng.randf() < 0.75:
+				out.append("%s_%s" % [set_id, slot])
+	return out
+
+
+# --- internals ---------------------------------------------------------------------------------
+
+func _bind_look() -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	var look: CharacterLook = p.get("look") if "look" in p else null
+	if look == null:
+		look = p.get_node_or_null("Look") as CharacterLook
+	if look == null:
+		for c in p.get_children():
+			if c is CharacterLook:
+				look = c
+	if look == null:
+		# The body may not exist yet (Adventurer builds it in _ready).
+		get_tree().process_frame.connect(_bind_look, CONNECT_ONE_SHOT)
+		return
+	_look = look
+	if not _look.rebuilt.is_connected(_rebuild_all):
+		_look.rebuilt.connect(_rebuild_all)
+	_rebuild_all()
+
+
+func _rebuild_all() -> void:
+	for slot in _items:
+		_free_visual(slot)
+		_build(slot)
+	_update_cloak()
+
+
+func _clear(slot: String) -> void:
+	_free_visual(slot)
+	_items.erase(slot)
+
+
+func _free_visual(slot: String) -> void:
+	for n in _armor_nodes.get(slot, []):
+		if is_instance_valid(n):
+			n.queue_free()
+	_armor_nodes.erase(slot)
+	var w: Node3D = _weapon_nodes.get(slot)
+	if is_instance_valid(w):
+		w.queue_free()
+	_weapon_nodes.erase(slot)
+
+
+func _build(slot: String) -> void:
+	if _look == null or not is_instance_valid(_look):
+		return
+	var it := get_item(slot)
+	if it.is_empty():
+		return
+	if it.kind == "armor":
+		var nodes: Array[Node3D] = ArmorBuilder.build(it, _look)
+		_armor_nodes[slot] = nodes
+	elif it.kind == "weapon":
+		var model := WeaponBuilder.build(it)
+		model.name = "Weapon_" + slot
+		_weapon_nodes[slot] = model
+		_place_weapon(slot)
+
+
+func _after_change(slot: String) -> void:
+	_update_cloak()
+	_notify_combat(slot)
+	equipment_changed.emit(slot, _items.get(slot, ""))
+
+
+func _update_cloak() -> void:
+	if _look and is_instance_valid(_look):
+		_look.set_cloak_visible(not _items.has("chest"))
+
+
+## Hand-space grip shared by bows and crossbows: model +Y (up) across the
+## fist (hand -Z, the thumb side), model -Z (the shot) along the forearm
+## (hand -Y). Melee weapons follow the CombatMoves rule: blade along hand -Z.
+const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
+
+## Where each weapon type hangs when sheathed and how it sits in the hand.
+func _place_weapon(slot: String) -> void:
+	var model: Node3D = _weapon_nodes.get(slot)
+	if model == null or _look == null:
+		return
+	var it := get_item(slot)
+	var type: String = it.get("weapon_type", "")
+	var bone_name := ""
+	var xf := Transform3D.IDENTITY
+	if _drawn:
+		var hp := Vector3(0, -0.065, 0)
+		match type:
+			"shield":
+				bone_name = "hand_l"
+				# Strapped to the forearm's outer side, clear of hip and thigh.
+				var big: float = clampf(float(it.get("weight", 4.0)) / 8.0, 0.0, 1.0)
+				xf = Transform3D(Basis(), hp + Vector3(-0.07 - 0.11 * big, 0.0, -0.12 * big))
+			"bow":
+				bone_name = "hand_l"
+				# Grip in the fist: limbs across the fist (hand -Z), the shot
+				# runs along the forearm (hand -Y). Aiming is lined up in _aim_weapon.
+				xf = Transform3D(FOREARM_LINE, hp)
+			"crossbow":
+				bone_name = "hand_r"
+				xf = Transform3D(FOREARM_LINE, hp + Vector3(0, 0.0, 0.01))
+			"staff":
+				bone_name = "hand_r"
+				xf = Transform3D(_aim(Vector3(0, 0.3, -1.0), Vector3(0, 1, 0)), hp)
+			"spear", "halberd":
+				bone_name = "hand_r"
+				xf = Transform3D(_aim(Vector3(0, 0.3, -1.0), Vector3(0, 1, 0)), hp)
+			"wand":
+				bone_name = "hand_r"
+				xf = Transform3D(_aim(Vector3(0, 0.25, -0.97), Vector3(0, 1, 0)), hp)
+			_:
+				bone_name = "hand_r" if slot == "main_hand" else "hand_l"
+				var up := 0.55 if it.get("two_handed", false) else 0.35
+				xf = Transform3D(_aim(Vector3(0, up, -1.0), Vector3(0, 1, 0)), hp)
+	else:
+		var back := 0.19
+		match type:
+			"shield":
+				bone_name = "back"
+				xf = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.04, back + 0.05))
+			"dagger", "shortsword", "longsword", "saber", "rapier", "falchion":
+				# Left hip, hilt forward for a cross draw, blade swept back past the thigh.
+				bone_name = "hip"
+				xf = Transform3D(_aim(Vector3(0.22, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235, 0.02, -0.04))
+			"axe", "hammer", "mace", "wand":
+				bone_name = "hip"
+				xf = Transform3D(_aim(Vector3(-0.1, -0.95, 0.2), Vector3(0, 0, -1)), Vector3(0.225, 0.02, 0.03))
+			"greatsword", "greatblade", "greataxe", "maul":
+				bone_name = "back"
+				xf = Transform3D(_aim(Vector3(-0.55, -0.83, 0.0), Vector3(0, 0, -1)), Vector3(0.16, 0.32, back + 0.1))
+			"crossbow":
+				bone_name = "back"
+				# Flat on the back: stock up by the shoulder, prod down at the waist.
+				xf = Transform3D(Basis(Vector3.BACK, 0.35) * Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.02, 0.0, back + 0.07))
+			"bow":
+				bone_name = "back"
+				xf = Transform3D(_aim(Vector3(0.6, 0.8, 0.0), Vector3(0, 0, 1)), Vector3(0, 0.05, back + 0.02))
+			_:  # spears, halberds, staves
+				bone_name = "back"
+				xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back))
+		if slot == "off_hand" and type != "shield":
+			bone_name = "hip"
+	var bone := _look.get_slot(bone_name)
+	if bone == null:
+		return
+	if model.get_parent() != bone:
+		if model.get_parent():
+			model.get_parent().remove_child(model)
+		bone.add_child(model)
+	model.transform = xf
+	_grip_xf[slot] = xf
+
+
+## A basis whose +Y points along y_dir. hint says where +X (the edge, or
+## for shields the outward face) should lean. With z_hint, hint is used for -Z.
+static func _aim(y_dir: Vector3, hint: Vector3, z_hint := false) -> Basis:
+	var y := y_dir.normalized()
+	var x: Vector3
+	if z_hint:
+		# Make -Z follow hint: z = -hint, x = y cross z.
+		var z0 := -hint
+		z0 = (z0 - y * z0.dot(y)).normalized()
+		x = y.cross(z0).normalized()
+		return Basis(x, y, x.cross(y).normalized())
+	else:
+		x = hint
+	x = (x - y * x.dot(y)).normalized()
+	var z := x.cross(y).normalized()
+	return Basis(x, y, z)
+
+
+func _notify_combat(slot: String) -> void:
+	var p := get_parent()
+	if p == null:
+		return
+	if slot in ["main_hand", "off_hand"]:
+		var combatant := p.get_node_or_null("Combatant")
+		if combatant and combatant.has_method("equip"):
+			# Empty main hand -> equip(null), combat gives fists.
+			var id := get_item_id("main_hand")
+			var wd: Resource = ItemCatalog.weapon_data(id) if id != "" else null
+			if wd != null or id == "":
+				combatant.call("equip", wd)
+			# Shields go to the off hand on combat's side.
+			var off := get_item_id("off_hand")
+			if off != "":
+				var swd := ItemCatalog.weapon_data(off)
+				if swd:
+					combatant.call("equip", swd)
+			elif combatant.has_method("unequip_offhand"):
+				combatant.call("unequip_offhand")
+	var health: Node = null
+	var combat_cls := _global_class("Combat")
+	if combat_cls and combat_cls.has_method("health_of"):
+		health = combat_cls.call("health_of", p)
+	if health == null:
+		health = p.get_node_or_null("Health")
+	if health:
+		if "armor" in health:
+			health.set("armor", armor_reduction())
+		if "resistances" in health:
+			var res := resistances()
+			var cur = health.get("resistances")
+			if cur is Dictionary:
+				# Keep keys other systems set (buffs), overwrite ours.
+				for k in ["slash", "blunt", "pierce", "magic", "fire", "frost", "shadow"]:
+					cur[k] = res.get(k, 0.0)
+				health.set("resistances", cur)
+			else:
+				health.set("resistances", res)
+
+
+static func _global_class(cls: String) -> Script:
+	for c in ProjectSettings.get_global_class_list():
+		if c["class"] == cls:
+			return load(c["path"])
+	return null

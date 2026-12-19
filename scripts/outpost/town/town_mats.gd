@@ -1,0 +1,221 @@
+@tool
+class_name TownMats
+extends RefCounted
+## Every material the outpost town uses, by key. Textured surfaces use
+## res://scenes/outpost/materials/town_surface.gdshader (procedural stone,
+## planks, shingles... drawn from UVs in metres, see TownMesh). Glows, cloth
+## and foliage come from the shared art style (ArtStyle / OutpostKit), so the
+## town keeps the one look of the game. Change a look here and every building
+## follows.
+
+const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
+
+enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS, GLASS }
+
+## key -> [pattern, base colour, gap colour, tile size (m), extra opts]
+const SURFACES := {
+	# walls
+	"stone": [P.MASONRY, Color(0.62, 0.58, 0.51), Color(0.36, 0.33, 0.3), Vector2(0.55, 0.32), {"alt_color": Color(0.45, 0.52, 0.3), "alt_amount": 0.35}],
+	"stone_warm": [P.MASONRY, Color(0.7, 0.6, 0.47), Color(0.4, 0.33, 0.27), Vector2(0.6, 0.34), {"alt_color": Color(0.5, 0.55, 0.32), "alt_amount": 0.25}],
+	"stone_dark": [P.MASONRY, Color(0.45, 0.43, 0.42), Color(0.25, 0.24, 0.25), Vector2(0.7, 0.4), {"alt_color": Color(0.35, 0.45, 0.28), "alt_amount": 0.4}],
+	"stone_big": [P.MASONRY, Color(0.6, 0.57, 0.52), Color(0.34, 0.32, 0.3), Vector2(1.1, 0.6), {"alt_color": Color(0.42, 0.5, 0.3), "alt_amount": 0.45}],
+	"stone_blue": [P.MASONRY, Color(0.52, 0.56, 0.6), Color(0.3, 0.31, 0.35), Vector2(0.5, 0.3), {}],
+	# the old city (town_terraces.gd, town_ruins.gd): big worn blocks, carved stone gone soft with rain
+	"ancient": [P.MASONRY, Color(0.5, 0.475, 0.42), Color(0.2, 0.195, 0.17), Vector2(1.45, 0.72), {"alt_color": Color(0.36, 0.4, 0.27), "alt_amount": 0.6, "gap_width": 0.09,
+		"moss_amount": 0.62, "lichen_amount": 0.45, "streak_amount": 0.75, "edge_wear": 0.9, "crack_amount": 0.7, "tint_variation": 0.2, "bump_strength": 1.7, "grime": 0.3}],
+	"ancient_slab": [P.FLAGSTONE, Color(0.55, 0.52, 0.46), Color(0.22, 0.21, 0.18), Vector2(1.5, 1.5), {"moss_amount": 0.7, "lichen_amount": 0.4, "crack_amount": 0.8, "streak_amount": 0.4, "bump_strength": 1.4}],
+	"ancient_drum": [P.MASONRY, Color(0.58, 0.545, 0.47), Color(0.27, 0.25, 0.22), Vector2(30.0, 1.15), {"alt_color": Color(0.4, 0.44, 0.3), "alt_amount": 0.4, "gap_width": 0.03,
+		"moss_amount": 0.5, "lichen_amount": 0.45, "streak_amount": 0.9, "crack_amount": 0.8, "edge_wear": 0.8, "bump_strength": 1.3}],
+	"ancient_smooth": [P.PLASTER, Color(0.52, 0.495, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.55, "lichen_amount": 0.5, "streak_amount": 0.9,
+		"crack_amount": 1.0, "detail_strength": 0.9, "bump_strength": 2.0, "paint_strength": 0.16}],
+	"ancient_statue": [P.PLASTER, Color(0.5, 0.49, 0.45), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.55, "streak_amount": 1.0,
+		"crack_amount": 1.0, "detail_strength": 0.8, "bump_strength": 2.2, "paint_strength": 0.2, "grime": 0.35}],
+	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
+	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
+	"plaster_rose": [P.PLASTER, Color(0.88, 0.72, 0.64), Color(0.5, 0.4, 0.38), Vector2(1, 1), {}],
+	"plaster_sky": [P.PLASTER, Color(0.72, 0.8, 0.84), Color(0.4, 0.45, 0.5), Vector2(1, 1), {}],
+	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],
+	"plaster_ochre": [P.PLASTER, Color(0.88, 0.74, 0.5), Color(0.5, 0.42, 0.3), Vector2(1, 1), {}],
+	"plaster_lilac": [P.PLASTER, Color(0.78, 0.72, 0.84), Color(0.45, 0.4, 0.5), Vector2(1, 1), {}],
+	"boards": [P.PLANKS, Color(0.56, 0.4, 0.26), Color(0.2, 0.13, 0.09), Vector2(2.4, 0.24), {"alt_color": Color(0.66, 0.6, 0.5), "alt_amount": 0.3}],
+	"boards_grey": [P.PLANKS, Color(0.55, 0.5, 0.44), Color(0.22, 0.2, 0.18), Vector2(2.6, 0.22), {}],
+	"boards_blue": [P.PLANKS, Color(0.36, 0.5, 0.6), Color(0.15, 0.18, 0.22), Vector2(2.6, 0.22), {"alt_color": Color(0.55, 0.6, 0.62), "alt_amount": 0.4}],
+	"boards_red": [P.PLANKS, Color(0.6, 0.27, 0.2), Color(0.2, 0.1, 0.08), Vector2(2.6, 0.22), {"alt_color": Color(0.62, 0.45, 0.38), "alt_amount": 0.35}],
+	# timber, floors, furniture
+	"timber": [P.PLANKS, Color(0.36, 0.24, 0.16), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
+	"wood": [P.PLANKS, Color(0.56, 0.4, 0.25), Color(0.25, 0.17, 0.1), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
+	"wood_dark": [P.PLANKS, Color(0.36, 0.24, 0.16), Color(0.18, 0.12, 0.08), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
+	"floor": [P.PLANKS, Color(0.6, 0.44, 0.28), Color(0.22, 0.15, 0.1), Vector2(2.2, 0.2), {"grime": 0.0, "indoor": true}],
+	"floor_dark": [P.PLANKS, Color(0.42, 0.3, 0.2), Color(0.16, 0.1, 0.07), Vector2(2.2, 0.2), {"grime": 0.0, "indoor": true}],
+	"floor_stone": [P.FLAGSTONE, Color(0.62, 0.58, 0.52), Color(0.34, 0.32, 0.29), Vector2(0.9, 0.9), {"grime": 0.0, "indoor": true}],
+	"log": [P.RINGS, Color(0.6, 0.45, 0.3), Color(0.3, 0.2, 0.12), Vector2(0.5, 0.5), {}],
+	# roofs (V runs up the slope)
+	"shingle_red": [P.SHINGLES, Color(0.68, 0.27, 0.2), Color(0.25, 0.1, 0.09), Vector2(0.32, 0.22), {"alt_color": Color(0.5, 0.52, 0.3), "alt_amount": 0.3}],
+	"shingle_blue": [P.SHINGLES, Color(0.27, 0.43, 0.6), Color(0.1, 0.13, 0.22), Vector2(0.32, 0.22), {"alt_color": Color(0.45, 0.5, 0.42), "alt_amount": 0.25}],
+	"shingle_plum": [P.SHINGLES, Color(0.5, 0.28, 0.5), Color(0.18, 0.1, 0.2), Vector2(0.3, 0.2), {"alt_color": Color(0.6, 0.45, 0.6), "alt_amount": 0.3}],
+	"shingle_ochre": [P.SHINGLES, Color(0.8, 0.6, 0.28), Color(0.32, 0.22, 0.1), Vector2(0.32, 0.22), {"alt_color": Color(0.6, 0.6, 0.35), "alt_amount": 0.3}],
+	"shingle_teal": [P.SHINGLES, Color(0.26, 0.55, 0.52), Color(0.08, 0.2, 0.2), Vector2(0.3, 0.2), {"alt_color": Color(0.5, 0.65, 0.55), "alt_amount": 0.3}],
+	"shingle_moss": [P.SHINGLES, Color(0.42, 0.46, 0.3), Color(0.15, 0.18, 0.1), Vector2(0.34, 0.24), {"alt_color": Color(0.5, 0.62, 0.28), "alt_amount": 0.6}],
+	"shingle_wood": [P.SHINGLES, Color(0.55, 0.42, 0.3), Color(0.2, 0.14, 0.1), Vector2(0.26, 0.2), {"alt_color": Color(0.6, 0.6, 0.55), "alt_amount": 0.4}],
+	"slate": [P.SLATE, Color(0.36, 0.38, 0.44), Color(0.14, 0.15, 0.18), Vector2(0.36, 0.26), {"alt_color": Color(0.45, 0.5, 0.42), "alt_amount": 0.25}],
+	"thatch": [P.THATCH, Color(0.76, 0.62, 0.36), Color(0.36, 0.28, 0.16), Vector2(1, 0.32), {"alt_color": Color(0.55, 0.55, 0.3), "alt_amount": 0.35}],
+	# ground pieces that are meshes, not the terrain (bridges, plinths, plazas)
+	"cobble": [P.COBBLES, Color(0.6, 0.56, 0.5), Color(0.33, 0.32, 0.28), Vector2(0.32, 0.32), {}],
+	"flagstone": [P.FLAGSTONE, Color(0.68, 0.64, 0.57), Color(0.38, 0.36, 0.32), Vector2(1.0, 1.0), {}],
+	# leaded window glass: reflects the sky by day, lamplight glows through (emission)
+	"pane": [P.GLASS, Color(0.42, 0.38, 0.3), Color(0.12, 0.11, 0.1), Vector2(0.24, 0.3), {"emission_color": Color(1.0, 0.72, 0.4), "emission_energy": 0.55,
+		"specular_strength": 0.8, "specular_glossiness": 96.0, "bump_strength": 0.0, "grime": 0.0, "streak_amount": 0.0, "detail_strength": 0.0, "paint_strength": 0.04}],
+	"pane_cool": [P.GLASS, Color(0.55, 0.62, 0.68), Color(0.12, 0.11, 0.1), Vector2(0.24, 0.3), {"emission_color": Color(0.55, 0.72, 0.9), "emission_energy": 0.35,
+		"bump_strength": 0.0, "grime": 0.0, "streak_amount": 0.0, "detail_strength": 0.0, "paint_strength": 0.04}],
+	# smooth bits
+	"iron": [P.PLAIN, Color(0.3, 0.31, 0.34), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.6, "roughness": 0.45, "specular_strength": 0.6, "reflectivity": 0.3, "grime": 0.0}],
+	"brass": [P.PLAIN, Color(0.78, 0.6, 0.3), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.9, "reflectivity": 0.4, "grime": 0.0}],
+	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"straw": [P.THATCH, Color(0.82, 0.7, 0.42), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],
+	"rug_red": [P.PLAIN, Color(0.6, 0.18, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"rug_blue": [P.PLAIN, Color(0.2, 0.3, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"rug_green": [P.PLAIN, Color(0.25, 0.42, 0.3), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"book_red": [P.PLAIN, Color(0.55, 0.16, 0.14), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"book_blue": [P.PLAIN, Color(0.2, 0.28, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"book_green": [P.PLAIN, Color(0.22, 0.4, 0.26), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"parchment": [P.PLAIN, Color(0.9, 0.84, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"mushroom_cap": [P.PLAIN, Color(0.75, 0.3, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"bark": [P.PLANKS, Color(0.4, 0.3, 0.22), Color(0.2, 0.15, 0.1), Vector2(4.0, 0.12), {"gap_width": 0.25, "grime": 0.0, "alt_color": Color(0.4, 0.48, 0.3), "alt_amount": 0.4, "nail_amount": 0.0, "streak_amount": 0.0}],
+	"bark_pale": [P.PLANKS, Color(0.66, 0.62, 0.56), Color(0.3, 0.28, 0.26), Vector2(4.0, 0.12), {"gap_width": 0.2, "grime": 0.0, "nail_amount": 0.0, "streak_amount": 0.0}],
+}
+
+## Weathering every surface of a pattern gets unless its key says otherwise
+## (see the "weathering" uniforms in town_surface.gdshader).
+const PATTERN_WEATHER := {
+	P.MASONRY: {"moss_amount": 0.35, "lichen_amount": 0.2, "edge_wear": 0.6},
+	P.BRICK: {"moss_amount": 0.15, "edge_wear": 0.5},
+	P.PLASTER: {"patch_amount": 0.6, "crack_amount": 0.7, "streak_amount": 0.6, "grime": 0.28, "moss_amount": 0.2},
+	P.PLANKS: {"streak_amount": 0.2},
+	P.SHINGLES: {"lichen_amount": 0.55, "moss_amount": 0.4, "streak_amount": 0.15, "grime": 0.25},
+	P.SLATE: {"lichen_amount": 0.35, "crack_amount": 0.25, "streak_amount": 0.0},
+	P.COBBLES: {"moss_amount": 0.55, "streak_amount": 0.0},
+	P.FLAGSTONE: {"moss_amount": 0.45, "crack_amount": 0.35, "streak_amount": 0.0},
+	P.THATCH: {"streak_amount": 0.0, "moss_amount": 0.2},
+	P.RINGS: {"streak_amount": 0.0},
+	P.PLAIN: {"streak_amount": 0.0, "detail_strength": 0.0},
+}
+
+## Indoor and furniture surfaces stay clean: no moss, rain or patches.
+const INDOOR := {"moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0, "patch_amount": 0.0, "crack_amount": 0.15}
+
+## Glowing things: key -> [colour, energy]. Magic and fire only (style rule 8),
+## plus warm window light.
+const GLOWS := {
+	"window": [Color(1.0, 0.72, 0.38), 1.4],
+	"fire": [Color(1.0, 0.5, 0.15), 4.0],
+	"candle": [Color(1.0, 0.78, 0.45), 3.0],
+	"rune": [Color(0.45, 0.78, 1.0), 3.0],
+	"crystal": [Color(0.45, 0.85, 1.0), 2.2],
+	"relic": [Color(0.7, 0.4, 1.0), 2.6],
+	"portal": [Color(0.55, 0.38, 1.0), 3.0],
+	"rune_old": [Color(0.4, 0.62, 0.95), 0.9],
+	"spring_old": [Color(0.16, 0.3, 0.55), 0.7],
+	"spring": [Color(0.35, 0.95, 0.85), 2.2],
+	"mushroom_glow": [Color(0.45, 0.95, 0.8), 1.8],
+	"lantern": [Color(1.0, 0.7, 0.35), 2.2],
+	"lantern_blue": [Color(0.5, 0.7, 1.0), 2.4],
+	"lantern_rose": [Color(1.0, 0.55, 0.65), 2.2],
+	"potion_red": [Color(1.0, 0.3, 0.35), 1.6],
+	"potion_green": [Color(0.4, 1.0, 0.45), 1.6],
+	"potion_blue": [Color(0.35, 0.6, 1.0), 1.6],
+	"gold_glint": [Color(1.0, 0.82, 0.4), 1.0],
+}
+
+## Cloth: key -> [colour, trim colour]
+const CLOTHS := {
+	"cloth_red": [Color(0.68, 0.18, 0.15), Color(0.85, 0.66, 0.3)],
+	"cloth_crimson": [Color(0.55, 0.08, 0.12), Color(0.85, 0.66, 0.3)],
+	"cloth_blue": [Color(0.2, 0.38, 0.62), Color(0.92, 0.88, 0.78)],
+	"cloth_purple": [Color(0.45, 0.24, 0.56), Color(0.85, 0.66, 0.3)],
+	"cloth_gold": [Color(0.82, 0.63, 0.25), Color(0.55, 0.08, 0.12)],
+	"cloth_green": [Color(0.26, 0.5, 0.3), Color(0.92, 0.88, 0.78)],
+	"cloth_teal": [Color(0.17, 0.52, 0.5), Color(0.92, 0.88, 0.78)],
+	"cloth_cream": [Color(0.9, 0.85, 0.72), Color(0.6, 0.2, 0.16)],
+	"cloth_rose": [Color(0.86, 0.5, 0.55), Color(0.92, 0.88, 0.78)],
+	"cloth_orange": [Color(0.88, 0.48, 0.2), Color(0.92, 0.88, 0.78)],
+	"cloth_stripe": [Color(0.86, 0.8, 0.66), Color(0.68, 0.18, 0.15)],
+}
+
+const FOLIAGE := {
+	"leaf": [Color(0.33, 0.52, 0.22), Color(0.66, 0.74, 0.32)],
+	"leaf_dark": [Color(0.22, 0.4, 0.22), Color(0.45, 0.6, 0.3)],
+	"leaf_blossom": [Color(0.86, 0.55, 0.66), Color(1.0, 0.85, 0.9)],
+	"leaf_autumn": [Color(0.75, 0.42, 0.18), Color(0.95, 0.72, 0.3)],
+	"leaf_gold": [Color(0.78, 0.62, 0.22), Color(0.98, 0.88, 0.45)],
+	"leaf_silver": [Color(0.5, 0.62, 0.55), Color(0.8, 0.9, 0.85)],
+	"ivy": [Color(0.24, 0.42, 0.2), Color(0.42, 0.6, 0.28)],
+	"hedge": [Color(0.26, 0.44, 0.22), Color(0.5, 0.62, 0.3)],
+}
+
+static var _cache := {}
+
+
+static func get_mat(key: String) -> Material:
+	if _cache.has(key):
+		return _cache[key]
+	var m: Material
+	if SURFACES.has(key):
+		m = _surface(SURFACES[key])
+	elif GLOWS.has(key):
+		var g: Array = GLOWS[key]
+		m = ArtStyle.glow(g[0], g[1])
+	elif CLOTHS.has(key):
+		var c: Array = CLOTHS[key]
+		m = ArtStyle.cloth(c[0], c[1], {"trim_width": 0.08, "flutter": 0.0})
+	elif FOLIAGE.has(key):
+		var f: Array = FOLIAGE[key]
+		m = ArtStyle.foliage(f[0], f[1], {"translucency": 0.5, "tip_height": 9.0, "wind_strength": 0.03, "sphere_normals": 0.0})
+	elif key == "water":
+		m = load("res://art/materials/water_lake.tres")
+	elif key == "void":
+		m = ArtStyle.toon(Color(0.05, 0.04, 0.06), {"rim_strength": 0.0})
+	elif key == "gold":
+		m = load("res://art/materials/gold_trim.tres")
+	else:
+		m = OutpostKit.mat(key)
+	_cache[key] = m
+	return m
+
+
+## Paint and tile that has stood in the weather for a few hundred years: the hue
+## survives, the brightness does not.
+static func _aged(c: Color) -> Color:
+	var v := c.get_luminance()
+	var dust := Color(v * 1.04, v * 0.98, v * 0.88)
+	return c.lerp(dust, 0.42).darkened(0.14)
+
+
+static func _surface(d: Array) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = SURFACE
+	m.set_shader_parameter("pattern", d[0])
+	var old: bool = d[0] in [P.PLASTER, P.SHINGLES, P.BRICK] and not d[4].get("indoor", false)
+	m.set_shader_parameter("base_color", _aged(d[1]) if old else d[1])
+	m.set_shader_parameter("gap_color", d[2])
+	m.set_shader_parameter("tile_size", d[3])
+	var weather: Dictionary = PATTERN_WEATHER.get(d[0], {})
+	for k in weather:
+		m.set_shader_parameter(k, weather[k])
+	if d[4].get("indoor", false):
+		for k in INDOOR:
+			m.set_shader_parameter(k, INDOOR[k])
+	for k in (d[4] as Dictionary):
+		if k != "indoor":
+			m.set_shader_parameter(k, d[4][k])
+	return m
+
+
+## Wooden surfaces whose grain should follow a beam or post (see TownMesh.box).
+static func is_grain(key: String) -> bool:
+	return SURFACES.has(key) and SURFACES[key][0] == P.PLANKS and not key.begins_with("boards") and not key.begins_with("floor")
+
+
+static func is_glow(key: String) -> bool:
+	return GLOWS.has(key)

@@ -1,0 +1,428 @@
+extends RefCounted
+## Grows the trees: a real trunk and branches, leaves on cards at the twigs.
+## Every species has three versions of the same tree (near, middle, far) that
+## PlantField swaps by distance. Vertex layout: see plant_card_body.gdshaderinc.
+##
+##   PlantMesh.lod("oak", variant, 0..2, toon) -> ArrayMesh   (cached)
+
+const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
+const VARIANTS := 2
+## Near mesh up to x metres, middle mesh up to y, far mesh after that.
+const LODS := Vector2(38.0, 130.0)
+const MID_LAYER := {0: 3, 1: 3, 6: 3, 7: 7, 8: 8}
+
+enum { SPRIG, ROUND, SPRUCE, CLUMP, CONIFER, FERN, SHRUB, BLOSSOM, TWIGS, MOSS, PINE }
+
+## h: height, r: trunk radius, from: where branches start (0..1 of h), n: main
+## branches, len: branch length / h, rise: how steeply they climb, card: leaf
+## card size, layer: leaf texture, flex: how much the whole tree leans.
+const SPECIES := {
+	"oak": {"h": 7.5, "r": 0.42, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.55, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.035, "bark": "oak"},
+	"elm": {"h": 10.5, "r": 0.38, "from": 0.35, "n": 10, "len": 0.28, "rise": 1.1, "subs": 3, "card": 1.45, "layer": ROUND, "flex": 0.04, "bark": "oak"},
+	"spreading": {"h": 6.0, "r": 0.5, "from": 0.38, "n": 8, "len": 0.72, "rise": 0.28, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.025, "bark": "oak"},
+	"aspen": {"h": 10.0, "r": 0.2, "from": 0.4, "n": 12, "len": 0.19, "rise": 0.8, "subs": 2, "card": 1.15, "layer": ROUND, "flex": 0.07, "bark": "birch"},
+	"poplar": {"h": 11.0, "r": 0.28, "from": 0.16, "n": 16, "len": 0.17, "rise": 2.6, "subs": 2, "card": 1.2, "layer": ROUND, "flex": 0.06, "bark": "oak"},
+	"blossom": {"h": 5.6, "r": 0.28, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.5, "subs": 4, "card": 1.2, "layer": BLOSSOM, "accent": 5, "flex": 0.045, "bark": "oak"},
+	"dead": {"h": 7.0, "r": 0.36, "from": 0.35, "n": 6, "len": 0.36, "rise": 0.5, "subs": 2, "card": 1.5, "layer": TWIGS, "flex": 0.015, "bark": "dead"},
+	"mossy": {"h": 7.5, "r": 0.4, "from": 0.35, "n": 8, "len": 0.42, "rise": 0.3, "subs": 2, "card": 1.4, "layer": TWIGS, "moss": true, "flex": 0.02, "bark": "dead"},
+	"spruce": {"h": 11.0, "r": 0.3, "conifer": true, "whorls": 15, "reach": 2.7, "low": 0.14, "droop": 0.35, "layer": SPRUCE, "flex": 0.04, "bark": "pine"},
+	"fir": {"h": 13.0, "r": 0.3, "conifer": true, "whorls": 18, "reach": 2.1, "low": 0.1, "droop": 0.1, "layer": SPRUCE, "flex": 0.045, "bark": "pine"},
+	"pine": {"h": 11.5, "r": 0.36, "conifer": true, "whorls": 9, "reach": 2.9, "low": 0.42, "droop": -0.25, "layer": PINE, "flex": 0.035, "bark": "pine"},
+	"shrub": {"low_plant": true, "cards": 13, "card": 1.25, "layer": SHRUB, "flex": 0.1},
+	"flower_shrub": {"low_plant": true, "cards": 13, "card": 1.2, "layer": BLOSSOM, "accent": 1, "flex": 0.1},
+	# only the leaves: hung on the branches of hand-built trees (the heart tree)
+	"crown": {"h": 2.4, "r": 0.1, "crown": true, "cards": 70, "card": 1.35, "layer": SPRIG, "flex": 0.02},
+	"fern": {"low_plant": true, "cards": 9, "card": 1.15, "layer": FERN, "lie": 0.75, "flex": 0.12},
+}
+
+static var _meshes := {}
+static var _mats := {}
+static var _cards: Texture2DArray
+
+
+class Buf:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var col := PackedColorArray()
+	var c0 := PackedByteArray()
+	var idx := PackedInt32Array()
+
+	func vert(p: Vector3, nrm: Vector3, t: Vector2, phase: float, sway: float, flutter: float, ao: float, layer: int, accent: int, c: Color) -> void:
+		v.append(p)
+		n.append(nrm)
+		uv.append(t)
+		uv2.append(Vector2(phase, sway))
+		col.append(c)
+		c0.append(clampi(int(flutter * 255.0), 0, 255))
+		c0.append(clampi(int(ao * 255.0), 0, 255))
+		c0.append(clampi(int(round(layer / 16.0 * 255.0)), 0, 255))
+		c0.append(clampi(int(round(accent / 8.0 * 255.0)), 0, 255))
+
+	func add_to(m: ArrayMesh, mat: Material) -> void:
+		if v.is_empty():
+			return
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_TEX_UV] = uv
+		a[Mesh.ARRAY_TEX_UV2] = uv2
+		a[Mesh.ARRAY_COLOR] = col
+		a[Mesh.ARRAY_CUSTOM0] = c0
+		a[Mesh.ARRAY_INDEX] = idx
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.surface_set_material(m.get_surface_count() - 1, mat)
+
+
+static func is_low(species: String) -> bool:
+	return SPECIES[species].get("low_plant", false)
+
+
+## Middle of the crown over the foot, for leaves shaken loose.
+static func crown_height(species: String) -> float:
+	return 0.6 if is_low(species) else float(SPECIES[species].h) * 0.68
+
+
+static func lod(species: String, variant: int, level: int, toon: bool) -> ArrayMesh:
+	var key := "%s/%d/%d/%s" % [species, variant, level, toon]
+	if not _meshes.has(key):
+		var sp: Dictionary = SPECIES[species]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash(species) + variant * 7919
+		var bark := Buf.new()
+		var leaf := Buf.new()
+		if sp.get("low_plant", false):
+			_low_plant(leaf, sp, rng, level)
+		elif sp.get("crown", false):
+			_crown(leaf, sp, rng, level)
+		elif sp.get("conifer", false):
+			_conifer(bark, leaf, sp, rng, level)
+		else:
+			_broadleaf(bark, leaf, sp, rng, level)
+		var m := ArrayMesh.new()
+		bark.add_to(m, bark_mat(str(sp.get("bark", "oak")), float(sp.flex), level, toon))
+		leaf.add_to(m, leaf_mat(species, level, toon))
+		_meshes[key] = m
+	return _meshes[key]
+
+
+# ---------------------------------------------------------------- shapes
+
+static func _broadleaf(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:
+	var h: float = sp.h * rng.randf_range(0.9, 1.12)
+	var lean := Vector3(rng.randf_range(-0.09, 0.09), 0, rng.randf_range(-0.09, 0.09)) * h
+	var trunk := PackedVector3Array()
+	var radii := PackedFloat32Array()
+	var wob := rng.randf() * TAU
+	for i in 7:
+		var t := i / 6.0
+		trunk.append(Vector3(0, -0.3 + (h * 0.86 + 0.3) * t, 0) + lean * t * t + Vector3(sin(t * 5.0 + wob), 0, cos(t * 4.1 + wob)) * 0.025 * h * t)
+		radii.append(sp.r * (1.5 if i == 0 else 1.0) * lerpf(1.0, 0.22, t))
+	_tube(bark, trunk, radii, [9, 6, 4][level], 0.0, 0.0, 0.0, 1 if level < 2 else 2)
+	if level == 0:
+		for k in 5:   # roots gripping the ground
+			var a := TAU * k / 5.0 + rng.randf() * 0.7
+			var d := Vector3(cos(a), 0, sin(a))
+			_tube(bark, PackedVector3Array([Vector3(0, 0.75, 0) * sp.r * 2.2, d * sp.r * 1.5 + Vector3(0, 0.1, 0), d * sp.r * 3.2 + Vector3(0, -0.22, 0)]),
+					PackedFloat32Array([sp.r * 0.5, sp.r * 0.36, sp.r * 0.12]), 5, 0.0, 0.0, 0.0, 1)
+	else:
+		for k in 5:
+			rng.randf()
+	var centre := Vector3(0, h * (0.5 + float(sp.from) * 0.5), 0) + lean * 0.6
+	var bare: bool = sp.layer == TWIGS
+	var n: int = sp.n
+	for b in n + 1:
+		# the last one is the leader, carrying the trunk on upwards
+		var f := float(b) / n
+		var t := lerpf(sp.from / 0.86, 0.97, f)
+		var a := b * 2.4 + rng.randf_range(-0.35, 0.35)
+		var out := Vector3(cos(a), 0, sin(a))
+		var start := _along(trunk, t)
+		var reach: float = h * sp.len * lerpf(1.0, 0.55, f * f) * rng.randf_range(0.82, 1.15)
+		var dir: Vector3 = (out + Vector3.UP * (sp.rise + f * 0.9)).normalized()
+		if b == n:
+			dir = (Vector3.UP + out * 0.25).normalized()
+			reach = h * 0.22
+		var tip: Vector3 = start + dir * reach
+		var mid := start.lerp(tip, 0.5) + Vector3(0, reach * 0.1, 0) + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * reach * (0.16 if bare else 0.08)
+		var phase := rng.randf()
+		var pts := PackedVector3Array([start, start.lerp(mid, 0.6), mid, mid.lerp(tip, 0.55) + Vector3(0, reach * 0.03, 0), tip])
+		var r0: float = maxf(sp.r * lerpf(0.5, 0.22, f), 0.05)
+		if level == 0 or (level == 1 and (b % 2 == 0 or bare)) or (level == 2 and bare and b % 2 == 0):
+			_tube(bark, pts, PackedFloat32Array([r0, r0 * 0.72, r0 * 0.52, r0 * 0.34, r0 * 0.12]), [6, 4, 3][level], phase, 0.0, 0.6, 1 if level == 0 else 2)
+		var seeds: int = sp.subs + 2
+		for s in seeds:
+			var u := lerpf(0.34, 1.0, float(s) / (seeds - 1))
+			var at := _along(pts, u)
+			var side := out.rotated(Vector3.UP, (1.0 if s % 2 else -1.0) * rng.randf_range(0.5, 1.1))
+			var twig_dir: Vector3 = (dir * 0.55 + side * 0.7 + Vector3(0, rng.randf_range(-0.05, 0.45), 0)).normalized()
+			var twig: float = reach * rng.randf_range(0.2, 0.34) * (0.5 if s == seeds - 1 else 1.0)
+			var end: Vector3 = at + twig_dir * twig
+			var sway := 0.35 + 0.5 * u
+			if level == 0:
+				_tube(bark, PackedVector3Array([at, at.lerp(end, 0.5) + Vector3(0, twig * 0.08, 0), end]), PackedFloat32Array([r0 * 0.34, r0 * 0.2, 0.012]), 4, phase, sway * 0.6, sway, 1)
+			var card: float = sp.card * rng.randf_range(0.85, 1.2)
+			var seed_a := rng.randf() * TAU
+			if bare:
+				if level < 2 or s == seeds - 1:
+					_card(leaf, end - twig_dir * 0.1, twig_dir, card * 1.1, card * 1.1, seed_a, centre, phase, sway, 0.0, sp, level, TWIGS)
+				if sp.get("moss", false) and (level == 0 or s % 2 == 0):
+					_hang(leaf, at.lerp(end, 0.6), card * rng.randf_range(0.7, 1.4), seed_a, phase, sway)
+				continue
+			match level:
+				0:
+					for k in 4:
+						var dk: Vector3 = (twig_dir + Vector3(cos(seed_a + k * 1.9), 0.25, sin(seed_a + k * 1.9)) * 0.85).normalized()
+						_card(leaf, at.lerp(end, 0.35 + 0.2 * k), dk, card, card, seed_a + k * 1.3, centre, phase, sway, 1.0, sp, level, sp.layer)
+				1:
+					_card(leaf, end - twig_dir * card * 0.75, twig_dir, card * 1.75, card * 1.75, seed_a, centre, phase, sway, 0.0, sp, level, MID_LAYER[sp.layer])
+				2:
+					if s % 2 == 1:
+						_card(leaf, at - twig_dir * card * 1.0, twig_dir, card * 2.7, card * 2.6, seed_a, centre, phase, sway * 0.5, 0.0, sp, level, MID_LAYER[sp.layer])
+
+
+static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:
+	var h: float = sp.h * rng.randf_range(0.88, 1.15)
+	var lean := Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03)) * h
+	var trunk := PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 0.6, 0), lean * 0.2 + Vector3(0, h * 0.45, 0), lean * 0.6 + Vector3(0, h * 0.75, 0), lean + Vector3(0, h * 0.97, 0)])
+	_tube(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), [8, 5, 4][level], 0.0, 0.0, 0.0, 1)
+	var centre := Vector3(0, h * 0.45, 0)
+	var whorls: int = sp.whorls
+	if level == 2:
+		# Far: the outline from three sides, plus a few drooping skirts seen from above.
+		for k in 3:
+			var a := PI * k / 3.0 + rng.randf() * 0.3
+			var w := Vector3(cos(a), 0, sin(a)) * float(sp.reach) * 1.1
+			var y0: float = h * float(sp.low) - 0.5
+			_quad(leaf, Vector3(0, y0, 0) - w, Vector3(0, y0, 0) + w, Vector3(0, h * 1.03, 0) + lean - w, Vector3(0, h * 1.03, 0) + lean + w, centre, 0.0, 0.12, 0.0, 0, CONIFER, 0.9)
+		return
+	var step := 1 if level == 0 else 2
+	for i in range(0, whorls, step):
+		var f := float(i) / (whorls - 1)
+		var y := h * lerpf(sp.low, 0.95, pow(f, 0.9))
+		var reach: float = sp.reach * lerpf(1.0, 0.16, pow(f, 0.85 if sp.layer != PINE else 1.6)) * rng.randf_range(0.85, 1.12)
+		var arms := (7 if f < 0.6 else 5) if level == 0 else 5
+		var phase := rng.randf()
+		for k in arms:
+			var a := TAU * k / arms + i * 1.1 + rng.randf_range(-0.2, 0.2)
+			var out := Vector3(cos(a), 0, sin(a))
+			var dir := (out + Vector3.DOWN * (float(sp.droop) - f * 0.55 + rng.randf_range(-0.08, 0.08))).normalized()
+			var r := reach * rng.randf_range(0.85, 1.12)
+			var base := Vector3(0, y, 0) + lean * f + out * 0.05
+			var wide := r * (0.95 if level == 0 else 1.25)
+			var roll := rng.randf_range(-0.35, 0.35)
+			_card(leaf, base, dir, r * 1.12, wide, roll, centre, phase + k * 0.13, 0.55, 0.35, sp, level, sp.layer, true)
+			if level == 0 and r > 0.8:
+				# a smaller frond hanging under it gives the bough some body
+				_card(leaf, base + dir * r * 0.2 + Vector3(0, -0.12, 0), (dir + Vector3(0, -0.3, 0)).normalized(), r * 0.8, wide * 0.7, roll + 0.9, centre, phase + k * 0.13, 0.55, 0.35, sp, level, sp.layer, true)
+	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, 0.0, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
+	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, PI * 0.5, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
+
+
+static func _crown(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:
+	var n: int = [sp.cards, 22, 9][level]
+	var size: float = sp.card * [1.0, 1.7, 2.5][level]
+	for k in n:
+		var y := 1.0 - 2.0 * (k + 0.5) / n
+		var a := k * 2.39996
+		var r := sqrt(1.0 - y * y)
+		var d := Vector3(cos(a) * r, y * 0.75, sin(a) * r)
+		var at := d * rng.randf_range(0.9, 2.1)
+		_card(leaf, at - d * size * 0.4, (d + Vector3(0, 0.3, 0)).normalized(), size, size, rng.randf() * TAU, Vector3(0, -0.6, 0), rng.randf(), 0.5, 1.0 if level == 0 else 0.0, sp, level, sp.layer if level == 0 else int(MID_LAYER[sp.layer]))
+
+
+static func _low_plant(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:
+	var n: int = [sp.cards, int(sp.cards) / 2, 4][level]
+	var grow: float = [1.0, 1.3, 1.5][level]
+	var lie: float = sp.get("lie", 0.45)
+	for k in n:
+		var a := k * 2.4 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var dir := (Vector3.UP * (1.0 - lie * rng.randf_range(0.5, 1.25)) + out * lie).normalized()
+		var size: float = sp.card * grow * rng.randf_range(0.75, 1.1)
+		var base := out * (0.05 if sp.layer == FERN else rng.randf_range(0.0, 0.4)) + Vector3(0, -0.06, 0)
+		_card(leaf, base, dir, size, size * (0.5 if sp.layer == FERN else 0.9), rng.randf_range(-0.5, 0.5), Vector3(0, -0.2, 0), rng.randf(), 0.5, 0.6 if level == 0 else 0.0, sp, level, sp.layer, sp.layer == FERN)
+
+
+# ---------------------------------------------------------------- pieces
+
+static func _along(pts: PackedVector3Array, t: float) -> Vector3:
+	var f := clampf(t, 0.0, 1.0) * (pts.size() - 1)
+	var i := mini(int(f), pts.size() - 2)
+	return pts[i].lerp(pts[i + 1], f - i)
+
+
+## A leaf card growing from `base` along `dir`. `flat`: lies like a bough
+## (face up) instead of turning any which way.
+static func _card(b: Buf, base: Vector3, dir: Vector3, length: float, width: float, roll: float, centre: Vector3, phase: float, sway: float, flutter: float, sp: Dictionary, level: int, layer: int, flat := false) -> void:
+	var side := dir.cross(Vector3.UP)
+	side = side.normalized() if side.length() > 0.05 else Vector3.RIGHT
+	side = side.rotated(dir, roll if flat else roll * 2.0)
+	var w := side * width * 0.5
+	var end := base + dir * length
+	if flat and level == 0:
+		# two pieces, so boughs arch and hang at the tip
+		var m := base + dir * length * 0.55 + Vector3(0, length * 0.05, 0)
+		end += Vector3(0, -length * 0.1, 0)
+		_quad(b, base - w, base + w, m - w, m + w, centre, phase, sway, flutter, int(sp.get("accent", 0)), layer, 1.0, 1.0, 0.45)
+		_quad(b, m - w, m + w, end - w, end + w, centre, phase, sway, flutter, int(sp.get("accent", 0)), layer, 1.0, 0.45, 0.0)
+		return
+	_quad(b, base - w, base + w, end - w, end + w, centre, phase, sway, flutter, int(sp.get("accent", 0)), layer)
+
+
+static func _hang(b: Buf, at: Vector3, length: float, a: float, phase: float, sway: float) -> void:
+	var w := Vector3(cos(a), 0, sin(a)) * length * 0.35
+	var down := Vector3(0, -length, 0)
+	_quad(b, at - w + down, at + w + down, at - w, at + w, at + Vector3(0, 2, 0) - w.cross(Vector3.UP), phase, sway, 0.8, 0, MOSS, 1.0, 1.0, 0.0, Color(0.62, 0.72, 0.45))
+
+
+## a, b = the stem end (v0), c, d = the tip (v1). Normals fan out from the crown's middle.
+static func _quad(buf: Buf, a: Vector3, b: Vector3, c: Vector3, d: Vector3, centre: Vector3, phase: float, sway: float, flutter: float, accent: int, layer: int, ao := 1.0, v0 := 1.0, v1 := 0.0, tint := Color.WHITE) -> void:
+	var i := buf.v.size()
+	var k := 0
+	for p: Vector3 in [a, b, c, d]:
+		var o := p - centre
+		var nrm := (o.normalized() + Vector3(0, 0.35, 0)).normalized()
+		var far := clampf(Vector2(o.x, o.z).length() * 0.3 + maxf(o.y, 0.0) * 0.16, 0.0, 1.0)
+		var tip := k >= 2
+		buf.vert(p, nrm, Vector2(float(k % 2), v1 if tip else v0), fposmod(phase, 1.0), sway * (1.0 if tip else 0.6), flutter if tip else flutter * 0.2, ao * lerpf(0.5, 1.0, far), layer, accent, tint)
+		k += 1
+	buf.idx.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
+
+
+## Bark tube along pts. skip 2 = every other ring (middle and far).
+static func _tube(b: Buf, pts: PackedVector3Array, radii: PackedFloat32Array, sides: int, phase: float, sway0: float, sway1: float, skip: int) -> void:
+	var rows := []
+	for i in range(0, pts.size(), skip):
+		rows.append(i)
+	if rows[-1] != pts.size() - 1:
+		rows.append(pts.size() - 1)
+	var first := b.v.size()
+	var along := 0.0
+	var around := maxf(1.0, roundf(radii[0] * TAU / 1.3))
+	var ref := Vector3.RIGHT
+	for q in rows.size():
+		var i: int = rows[q]
+		var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
+		if q > 0:
+			along += pts[i].distance_to(pts[rows[q - 1]])
+		ref = (ref - t * ref.dot(t))
+		ref = ref.normalized() if ref.length() > 0.01 else t.cross(Vector3.FORWARD).normalized()
+		var up := t.cross(ref)
+		var f := float(i) / (pts.size() - 1)
+		for s in sides + 1:
+			var a := TAU * s / sides
+			var d := ref * cos(a) + up * sin(a)
+			b.vert(pts[i] + d * radii[i], d, Vector2(around * s / sides, along), phase, lerpf(sway0, sway1, f), 0.0, 1.0, 0, 0, Color.WHITE)
+	var w := sides + 1
+	for q in rows.size() - 1:
+		for s in sides:
+			var i := first + q * w + s
+			b.idx.append_array(PackedInt32Array([i, i + w, i + 1, i + 1, i + w, i + w + 1]))
+
+
+# ---------------------------------------------------------------- ground cover
+
+## Grass, flowers, ferns: small things drawn by somebody else's MultiMesh (no
+## LOD of their own). They sway and get pushed aside like everything else.
+static func ground_mat() -> ShaderMaterial:
+	if not _mats.has("ground"):
+		PlantMotion.ensure_globals()
+		var m := ShaderMaterial.new()
+		m.shader = load("res://art/shaders/plant_card.gdshader")
+		m.set_shader_parameter("cards", cards_texture())
+		m.set_shader_parameter("lod_range", Vector2(0.0, 100000.0))
+		m.set_shader_parameter("flex", 0.16)
+		m.set_shader_parameter("flex_height", 0.5)
+		m.set_shader_parameter("push_ground", 1.0)
+		_mats["ground"] = m
+	return _mats["ground"]
+
+
+static func ground_fern() -> ArrayMesh:
+	var b := Buf.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	_low_plant(b, SPECIES.fern, rng, 0)
+	var m := ArrayMesh.new()
+	b.add_to(m, ground_mat())
+	return m
+
+
+## Plain coloured geometry (blades, petals) turned into the card vertex layout.
+static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool) -> ArrayMesh:
+	var a := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	var b := Buf.new()
+	var top := maxf(mesh.get_aabb().end.y, 0.05)
+	for i in v.size():
+		var f := clampf(v[i].y / top, 0.0, 1.0)
+		var out := (n[i] + Vector3(v[i].x, 0.0, v[i].z) * 0.6).normalized()
+		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.35, 1.0, f), 15, 0, c[i].srgb_to_linear() if colors_are_srgb else c[i])
+		b.idx.append(i)
+	var m := ArrayMesh.new()
+	b.add_to(m, ground_mat())
+	return m
+
+
+# ---------------------------------------------------------------- materials
+
+static func cards_texture() -> Texture2DArray:
+	if _cards == null:
+		var res := load("res://art/textures/plants/plant_cards.res")
+		_cards = Texture2DArray.new()
+		_cards.create_from_images(res.images)
+	return _cards
+
+
+static func _lod_params(m: ShaderMaterial, level: int, low: bool) -> void:
+	var near := LODS.x * (0.8 if low else 1.0)
+	var mid := LODS.y * (0.6 if low else 1.0)
+	m.set_shader_parameter("lod_range", [Vector2(0, near), Vector2(near, mid), Vector2(mid, 100000.0)][level])
+	m.set_shader_parameter("motion_level", level)
+
+
+static func leaf_mat(species: String, level: int, toon: bool) -> ShaderMaterial:
+	var key := "leaf/%s/%d/%s" % [species, level, toon]
+	if not _mats.has(key):
+		var sp: Dictionary = SPECIES[species]
+		var m := ShaderMaterial.new()
+		m.shader = load("res://art/shaders/plant_card%s.gdshader" % ("_toon" if toon else ""))
+		m.set_shader_parameter("cards", cards_texture())
+		_lod_params(m, level, is_low(species))
+		m.set_shader_parameter("flex", sp.flex)
+		m.set_shader_parameter("flex_height", 0.6 if is_low(species) else 6.0)
+		m.set_shader_parameter("push_ground", 1.0 if is_low(species) else 0.0)
+		m.set_shader_parameter("alpha_cut", [0.4, 0.36, 0.3][level])
+		if is_low(species):
+			m.set_shader_parameter("shrink", Vector2(330.0, 400.0))
+		_mats[key] = m
+	return _mats[key]
+
+
+static func bark_mat(kind: String, flex: float, level: int, toon: bool) -> ShaderMaterial:
+	var key := "bark/%s/%s/%d/%s" % [kind, flex, level, toon]
+	if not _mats.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = load("res://art/shaders/plant_bark%s.gdshader" % ("_toon" if toon else ""))
+		m.set_shader_parameter("albedo_height", load("res://art/textures/nature/nature_albedo_height.webp"))
+		m.set_shader_parameter("normal_rough", load("res://art/textures/nature/nature_normal_rough.webp"))
+		m.set_shader_parameter("layer", 1 if kind == "pine" else 0)
+		m.set_shader_parameter("tile", 1.4 if kind == "pine" else 1.8)
+		_lod_params(m, level, false)
+		m.set_shader_parameter("flex", flex)
+		match kind:
+			"birch":
+				m.set_shader_parameter("bark_tint", Color(2.6, 2.5, 2.3))
+				m.set_shader_parameter("bark_grey", 0.85)
+				m.set_shader_parameter("birch", 0.8)
+				m.set_shader_parameter("moss", 0.15)
+			"dead":
+				m.set_shader_parameter("tint_from_instance", true)
+				m.set_shader_parameter("moss", 0.2)
+		_mats[key] = m
+	return _mats[key]

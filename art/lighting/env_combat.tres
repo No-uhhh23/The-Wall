@@ -1,0 +1,44 @@
+[gd_resource type="Environment" load_steps=4 format=3]
+
+[ext_resource type="Shader" path="res://art/shaders/stylized_sky.gdshader" id="1_sky"]
+
+[sub_resource type="ShaderMaterial" id="SkyMat"]
+shader = ExtResource("1_sky")
+shader_parameter/zenith_color = Color(0.14, 0.2, 0.42, 1)
+shader_parameter/horizon_color = Color(0.62, 0.58, 0.66, 1)
+shader_parameter/cloud_coverage = 0.6
+shader_parameter/cloud_shade = Color(0.4, 0.38, 0.52, 1)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMat")
+radiance_size = 2
+
+[resource]
+; Duels and boss fights (Clair Obscur = light and shadow). Darker ambient, punchier contrast so slashes and rim light pop.
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.5
+ambient_light_color = Color(0.55, 0.6, 0.78, 1)
+ambient_light_energy = 0.7
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_white = 6.0
+ssao_enabled = true
+ssao_radius = 1.5
+ssao_intensity = 1.8
+ssao_light_affect = 0.15
+glow_enabled = true
+glow_intensity = 1.0
+glow_strength = 0.9
+glow_bloom = 0.1
+glow_hdr_threshold = 0.9
+fog_enabled = true
+fog_light_color = Color(0.5, 0.5, 0.62, 1)
+fog_sun_scatter = 0.3
+fog_density = 0.0015
+fog_aerial_perspective = 0.7
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_contrast = 1.15
+adjustment_saturation = 1.05

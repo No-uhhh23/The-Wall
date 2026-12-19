@@ -1,0 +1,592 @@
+@tool
+extends RefCounted
+## What was here before the outpost: broken colonnades, gate arches over the
+## streets that climb the terraces, half-buried colossi, worn obelisks, the
+## foundations of houses nobody remembers, and steles you can read
+## (people_outpost.gd adds the E prompt from group "town_steles").
+##
+## Everything is batched by TownMesh into 64 m chunks with a visibility range.
+## Sites are in SITES; each is skipped if a road or building needs the room.
+## blocks (Array of [centre, half, yaw]) is what trees and lamps must avoid.
+
+const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const CHUNK := 64.0
+const VIEW := 300.0
+
+## [kind, centre, yaw in degrees, clear radius]
+const SITES := [
+	["head", Vector2(-75, 2), 118.0, 0.0],
+	["hand", Vector2(74, -84), -35.0, 7.0],
+	["legs", Vector2(-70, -168), 12.0, 6.0],
+	["fallen_head", Vector2(42, -164), -20.0, 6.0],
+	["throne", Vector2(-234, 2), 96.0, 6.0],
+	["circle", Vector2(230, -132), 0.0, 7.0],
+	["circle", Vector2(-240, -128), 0.0, 6.0],
+	["hall", Vector2(74, 0), 24.0, 8.0],
+	["hall", Vector2(-92, -84), 8.0, 7.0],
+	["hall", Vector2(170, -108), -14.0, 7.0],
+	["hall", Vector2(-170, -104), 30.0, 7.0],
+	["hall", Vector2(-134, -168), -6.0, 7.0],
+	["hall", Vector2(202, -168), 10.0, 7.0],
+	["house", Vector2(42, -38), -20.0, 5.0],
+	["house", Vector2(-98, -124), 14.0, 6.0],
+	["house", Vector2(154, -8), 35.0, 6.0],
+	["house", Vector2(138, -168), 4.0, 6.0],
+	["house", Vector2(202, -24), -28.0, 6.0],
+	["obelisk", Vector2(-27, -84), 20.0, 2.0],
+	["obelisk", Vector2(26, -80), -14.0, 2.0],
+	["obelisk", Vector2(-28, -106), 5.0, 2.0],
+	["obelisk", Vector2(-14, -170), 30.0, 2.0],
+	["obelisk", Vector2(14, -160), 8.0, 2.0],
+	["obelisk", Vector2(250, 0), 12.0, 3.0],
+	["obelisk", Vector2(-250, -60), 40.0, 3.0],
+	["obelisk", Vector2(-58, 14), 40.0, 2.0],
+]
+
+## What the steles say. Index = meta "stele" on the marker.
+const STELES := [
+	["The Sunken Court", "HERE WE SAT TO HEAR IT BREATHE.\nBRING NO LAMP. IT COUNTS LAMPS."],
+	["The Open Hand", "IT ASKED FOR ONE OF US EACH WINTER.\nWE BUILT IT A HAND, SO IT COULD ASK FOR STONE INSTEAD."],
+	["Two Legs", "THE REST OF HIM WALKED ON."],
+	["The Fallen Face", "TURN THE FACES FROM THE WALL.\nTHE ONES THAT WATCHED IT BEGAN TO SMILE."],
+	["The Empty Seat", "KEEP THIS CHAIR WARM.\nHE IS ONLY LATE."],
+	["The Listeners' Ring", "SIXTEEN DOORS WERE CUT FROM THE OTHER SIDE."],
+	["A Hall Without a Name", "COUNT THE COLUMNS AT NIGHT.\nIF THERE IS ONE MORE, DO NOT LEAN ON IT."],
+	["A Scratched Threshold", "WE WERE NOT THE FIRST TOWN ON THIS LEDGE.\nWE ARE SORRY WE COULD NOT TELL YOU SOONER."],
+]
+
+var ground: TownGround
+var town: Node3D
+var blocked: Callable
+var rng := RandomNumberGenerator.new()
+var blocks: Array = []
+var lights: Array = []
+var root: Node3D
+var _tms := {}
+var _stele_n := 0
+
+
+func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
+	town = p_town
+	ground = p_ground
+	blocked = p_blocked
+	rng.seed = 7771
+	root = Node3D.new()
+	root.name = "Ruins"
+	town.add_child(root)
+	for s in SITES:
+		if s[0] != "head" and not _clear(s[1], s[3]):
+			continue
+		call("_site_" + String(s[0]), s[1], float(s[2]))
+		blocks.append([s[1], Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
+	_gates()
+	_colonnade()
+	for key in _tms:
+		var mi: MeshInstance3D = (_tms[key] as TownMesh).commit(root, "Ruin_%d_%d" % [key.x, key.y])
+		if mi:
+			mi.visibility_range_end = VIEW
+	return blocks
+
+
+func _clear(c: Vector2, r: float) -> bool:
+	if blocked.call(c, r):
+		return false
+	for k in 12:
+		var p := c + Vector2.from_angle(k * TAU / 12.0) * r
+		if ground._cell(ground.flat, p.x, p.y) > 0.75 or ground._cell(ground.carve, p.x, p.y) > 0.1:
+			return false
+	return true
+
+
+func _tm(p: Vector3) -> TownMesh:
+	var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
+	if not _tms.has(key):
+		_tms[key] = TownMesh.new()
+	return _tms[key]
+
+
+func _g(p: Vector2, lift := 0.0) -> Vector3:
+	return Vector3(p.x, ground.height(p.x, p.y) + lift, p.y)
+
+
+func _rot(v: Vector2, yaw: float) -> Vector2:
+	return v.rotated(-deg_to_rad(yaw))
+
+
+# ---------------------------------------------------------------- pieces
+
+## h = standing height; whole = capital on top, else snapped off.
+func _column(at: Vector3, h: float, r: float, whole: bool) -> void:
+	var tm := _tm(at)
+	tm.push_at(at - Vector3(0, 0.25, 0), rng.randf() * 360.0, Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)))
+	tm.box(Vector3(0, 0.2, 0), Vector3(r * 3.0, 0.8, r * 3.0), "ancient_slab", Vector3.ZERO, false)
+	tm.lathe(Vector3(0, 0.6, 0), [Vector2(r * 1.35, 0), Vector2(r * 1.4, 0.14), Vector2(r * 1.12, 0.3), Vector2(r, 0.36),
+		Vector2(r * 1.02, h * 0.4), Vector2(r * 0.86, h)], 14, "ancient_drum")
+	if whole:
+		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 1.0, 0.1), Vector2(r * 0.92, 0.16), Vector2(r * 1.5, 0.55)], 14, "ancient_smooth")
+		tm.box(Vector3(0, 0.6 + h + 0.7, 0), Vector3(r * 3.1, 0.32, r * 3.1), "ancient_slab", Vector3.ZERO, false)
+	else:
+		# a ragged break: a tilted lid and two splinters
+		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 0.6, 0.22), Vector2(0, 0.3)], 9, "ancient_smooth", Vector3(r * 0.3, 0, 0))
+		for k in 2:
+			tm.box(Vector3(rng.randf_range(-0.4, 0.4) * r, 0.7 + h + 0.1, rng.randf_range(-0.4, 0.4) * r), Vector3(r * 0.6, 0.6, r * 0.5), "ancient_smooth",
+				Vector3(rng.randf_range(-22, 22), rng.randf() * 360.0, rng.randf_range(-22, 22)), false)
+	var cs := CylinderShape3D.new()
+	cs.radius = r * 1.1
+	cs.height = h + 0.6
+	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, h * 0.5 + 0.3, 0)))
+	tm.pop()
+
+
+## Drums of a column lying where it fell.
+func _fallen_column(at: Vector2, yaw: float, r: float, count: int) -> void:
+	var dir := Vector2(sin(deg_to_rad(yaw)), cos(deg_to_rad(yaw)))
+	var s := 0.0
+	for k in count:
+		var l := rng.randf_range(0.9, 1.6)
+		var p := at + dir * (s + l * 0.5)
+		s += l + rng.randf_range(0.05, 0.5)
+		if ground._cell(ground.flat, p.x, p.y) > 0.7 or blocked.call(p, 0.6):
+			break
+		var w := _g(p, r * 0.6)
+		var tm := _tm(w)
+		tm.push(Transform3D(Basis.from_euler(Vector3(PI / 2, deg_to_rad(yaw + rng.randf_range(-9, 9)), 0)), w))
+		tm.cyl(Vector3(0, -l * 0.5, 0), r, l, "ancient_drum", 12, r * 0.97, true)
+		tm.pop()
+
+
+func _block(p: Vector2, s: float) -> void:
+	var w := _g(p, s * 0.2)
+	_tm(w).box(w, Vector3(s * 1.5, s, s * 1.05), "ancient", Vector3(rng.randf_range(-18, 18), rng.randf() * 360.0, rng.randf_range(-18, 18)), s > 0.55)
+
+
+func _scatter(c: Vector2, r: float, n: int) -> void:
+	for k in n:
+		var p := c + Vector2.from_angle(rng.randf() * TAU) * r * sqrt(rng.randf())
+		if ground._cell(ground.flat, p.x, p.y) < 0.8 and not blocked.call(p, 0.8):
+			_block(p, rng.randf_range(0.3, 0.85))
+
+
+func _obelisk(at: Vector3, h: float, w: float, lean: float, whole: bool, yaw: float) -> void:
+	var tm := _tm(at)
+	tm.push_at(at - Vector3(0, 0.4, 0), yaw, Vector3(lean, 0, lean * 0.6))
+	tm.box(Vector3(0, 0.45, 0), Vector3(w * 2.2, 1.0, w * 2.2), "ancient", Vector3.ZERO, true)
+	tm.box(Vector3(0, 1.05, 0), Vector3(w * 1.7, 0.35, w * 1.7), "ancient_slab", Vector3.ZERO, true)
+	var r := w * 0.7071
+	var prof := [Vector2(r, 1.2), Vector2(r * 0.72, h)]
+	prof.append(Vector2(0, h + w * 0.9) if whole else Vector2(r * 0.3, h + 0.25))
+	if not whole:
+		prof.append(Vector2(0, h - 0.1))
+	# four flat faces: draw as quads so the edges stay crisp
+	for f in 4:
+		for k in prof.size() - 1:
+			var a0 := PI / 4 + f * PI / 2
+			var a1 := a0 + PI / 2
+			var p: Vector2 = prof[k]
+			var q: Vector2 = prof[k + 1]
+			var nn := Vector3(cos(a0 + PI / 4), (p.x - q.x) / maxf(absf(q.y - p.y), 0.05), sin(a0 + PI / 4)).normalized()
+			tm.quad(Vector3(cos(a0) * p.x, p.y, sin(a0) * p.x), Vector3(cos(a1) * p.x, p.y, sin(a1) * p.x),
+				Vector3(cos(a1) * q.x, q.y, sin(a1) * q.x), Vector3(cos(a0) * q.x, q.y, sin(a0) * q.x), "ancient_smooth", [], [nn, nn, nn, nn])
+	# a column of cut signs on two faces, a few still faintly alight
+	for f in [0, 2]:
+		var n := Vector3(0, 0, 1) if f == 0 else Vector3(0, 0, -1)
+		var y := 1.8
+		while y < h - 0.8:
+			var hw: float = lerpf(w * 0.5, w * 0.36, (y - 1.2) / (h - 1.2))
+			var lit := rng.randf() < 0.3
+			var key := "rune_old" if lit else "ancient_dark"
+			tm.box(n * (hw + 0.012) + Vector3(rng.randf_range(-0.1, 0.1), y, 0), Vector3(w * rng.randf_range(0.2, 0.45), 0.07, 0.03), key, Vector3.ZERO, false)
+			tm.box(n * (hw + 0.012) + Vector3(rng.randf_range(-0.12, 0.12), y + 0.2, 0), Vector3(0.07, rng.randf_range(0.2, 0.36), 0.03), key, Vector3(0, 0, rng.randf_range(-30, 30)), false)
+			y += rng.randf_range(0.5, 0.75)
+	var s := BoxShape3D.new()
+	s.size = Vector3(w * 0.9, h, w * 0.9)
+	tm.add_shape(s, Transform3D(Basis(), Vector3(0, h * 0.5, 0)))
+	tm.pop()
+
+
+func _stele(at2: Vector2, yaw: float, text: int) -> void:
+	var at := _g(at2)
+	var tm := _tm(at)
+	tm.push_at(at, yaw, Vector3(rng.randf_range(-7, 3), 0, rng.randf_range(-5, 5)))
+	tm.box(Vector3(0, 0.85, 0), Vector3(1.1, 2.3, 0.28), "ancient_smooth", Vector3.ZERO, true)
+	tm.box(Vector3(0, 2.05, 0), Vector3(0.8, 0.22, 0.26), "ancient_smooth", Vector3.ZERO, false)
+	for k in 6:
+		tm.box(Vector3(rng.randf_range(-0.08, 0.08), 1.75 - k * 0.2, 0.145), Vector3(rng.randf_range(0.45, 0.85), 0.045, 0.02), "rune_old" if k == 2 else "ancient_dark", Vector3.ZERO, false)
+	tm.pop()
+	var m := Marker3D.new()
+	m.name = "Stele%d" % _stele_n
+	_stele_n += 1
+	m.set_meta("stele", text)
+	root.add_child(m)
+	m.position = at + Vector3(0, 0.2, 0)
+	m.add_to_group("town_steles", true)
+
+
+## A closed lumpy form sampled over a sphere; radius_at(yaw from +Z, latitude) -> Vector3 point.
+func _sculpt(tm: TownMesh, point: Callable, nu: int, nv: int, mat: String) -> void:
+	var grid: Array = []
+	for j in nv + 1:
+		var v := -PI / 2 + PI * j / nv
+		var row: Array = []
+		for i in nu + 1:
+			row.append(point.call(-PI + TAU * i / nu, v))
+		grid.append(row)
+	var nrm: Array = []
+	for j in nv + 1:
+		var row: Array = []
+		for i in nu + 1:
+			var du: Vector3 = grid[j][(i + 1) % nu] - grid[j][(i - 1 + nu) % nu]
+			var dv: Vector3 = grid[mini(j + 1, nv)][i] - grid[maxi(j - 1, 0)][i]
+			var nn := dv.cross(du)
+			var p: Vector3 = grid[j][i]
+			if nn.length_squared() < 1e-9:
+				nn = p
+			if nn.dot(p) < 0.0:
+				nn = -nn
+			row.append(nn.normalized())
+		nrm.append(row)
+	for j in nv:
+		for i in nu:
+			var uv := []
+			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+				uv.append(Vector2(q[0] * 14.0 / nu, (grid[q[1]][q[0]] as Vector3).y))
+			tm.quad(grid[j][i], grid[j][i + 1], grid[j + 1][i + 1], grid[j + 1][i], mat, uv,
+				[nrm[j][i], nrm[j][i + 1], nrm[j + 1][i + 1], nrm[j + 1][i]])
+
+
+static func _bump(x: float, w: float) -> float:
+	return exp(-(x * x) / (w * w))
+
+
+## A calm, closed-eyed stone face, size = half height in metres. Faces +Z.
+func _face(tm: TownMesh, size: float, chipped: float) -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = rng.randi() % 1000
+	noise.frequency = 1.1
+	_sculpt(tm, func(u: float, v: float) -> Vector3:
+		var au := absf(u)
+		var r := 1.0
+		r += 0.30 * _bump(u, 0.13) * smoothstep(-0.24, -0.12, v) * (1.0 - smoothstep(-0.12, 0.42, v))   # nose
+		r += 0.09 * _bump(v - 0.36, 0.08) * _bump(u, 0.75)                                              # brow
+		r -= 0.13 * _bump(au - 0.36, 0.19) * _bump(v - 0.16, 0.12)                                      # sockets
+		r += 0.07 * _bump(au - 0.36, 0.14) * _bump(v - 0.13, 0.055)                                     # closed lids
+		r += 0.05 * _bump(au - 0.55, 0.2) * _bump(v + 0.12, 0.16)                                       # cheekbones
+		r += 0.09 * _bump(u, 0.24) * (_bump(v + 0.36, 0.045) + _bump(v + 0.48, 0.05))                   # lips
+		r += 0.10 * _bump(u, 0.3) * _bump(v + 0.78, 0.14)                                               # chin
+		r += 0.07 * _bump(au - 1.45, 0.16) * _bump(v - 0.02, 0.24)                                      # ears
+		r -= chipped * smoothstep(0.12, 0.4, noise.get_noise_2d(u * 1.6 + 5.0, v * 2.2)) * 0.3          # lost stone
+		r += noise.get_noise_2d(u * 5.0, v * 5.0) * 0.025
+		var cv := cos(v)
+		return Vector3(sin(u) * cv * 0.74 * r, sin(v) * 1.04 * lerpf(1.0, r, 0.4), cos(u) * cv * 0.86 * r) * size, 48, 34, "ancient_statue")
+	# a stone circlet with a few broken rays
+	tm.lathe(Vector3.ZERO, [Vector2(size * 0.72, size * 0.56), Vector2(size * 0.8, size * 0.56), Vector2(size * 0.78, size * 0.74), Vector2(size * 0.66, size * 0.76)], 24, "ancient_slab")
+	for k in 9:
+		if rng.randf() < 0.35:
+			continue
+		var a := PI * (k / 8.0)
+		tm.box(Vector3(cos(a) * size * 0.72, size * rng.randf_range(0.8, 0.95), sin(a) * size * 0.74), Vector3(size * 0.12, size * rng.randf_range(0.2, 0.5), size * 0.07), "ancient_slab", Vector3(0, 90 - rad_to_deg(a), 0), false)
+	var s := SphereShape3D.new()
+	s.radius = size * 0.82
+	tm.add_shape(s, Transform3D.IDENTITY)
+	var s2 := SphereShape3D.new()
+	s2.radius = size * 0.6
+	tm.add_shape(s2, Transform3D(Basis(), Vector3(0, size * 0.4, 0)))
+
+
+# ---------------------------------------------------------------- sites
+
+func _site_head(c: Vector2, yaw: float) -> void:
+	# half sunk in the court floor, looking up past the cliff
+	var at := _g(c)
+	var tm := _tm(at)
+	tm.push_at(at + Vector3(0, 1.1, 0), yaw, Vector3(-24, 0, 9))
+	_face(tm, 3.1, 1.0)
+	tm.pop()
+	# what is left of the colonnade round the court
+	for k in 12:
+		var a := TAU * k / 12.0 + 0.1
+		var pc: Vector2 = Levels.PITS[0].c + Vector2.from_angle(a) * (float(Levels.PITS[0].r) + 2.6)
+		if ground._cell(ground.flat, pc.x, pc.y) < 0.2 and ground.relief(pc.x, pc.y) > 0.8:
+			continue
+		if _near_stair(a):
+			continue
+		var whole := rng.randf() < 0.45
+		_column(_g(pc), rng.randf_range(4.2, 4.6) if whole else rng.randf_range(0.8, 3.0), 0.42, whole)
+	var st: Vector2 = Levels.PITS[0].c + Vector2(4.5, -4.0)
+	_stele(st, 140.0, 0)
+	_scatter(Levels.PITS[0].c, 8.5, 5)
+	lights.append([at + Vector3(2.6, 1.5, 1.6), Color(0.42, 0.62, 1.0), 1.5, 12.0])
+	var m := Levels.PITS[0].c as Vector2
+	_tm(at).cyl(Vector3(m.x + 4.2, at.y + 0.03, m.y + 5.0), 1.5, 0.05, "spring_old", 18)
+	blocks.append([m, Vector2(15, 15), 0.0])
+
+
+func _near_stair(a: float) -> bool:
+	for f in [0.16, 0.66]:
+		if absf(angle_difference(a, TAU * f)) < 0.32:
+			return true
+	return false
+
+
+func _site_fallen_head(c: Vector2, yaw: float) -> void:
+	var at := _g(c)
+	var tm := _tm(at)
+	tm.push_at(at + Vector3(0, 0.7, 0), yaw, Vector3(6, 0, 74))
+	_face(tm, 2.5, 1.6)
+	tm.pop()
+	_scatter(c, 6.0, 7)
+	_stele(c + _rot(Vector2(3.6, 3.4), yaw), yaw + 10.0, 3)
+
+
+func _site_hand(c: Vector2, yaw: float) -> void:
+	# an open hand, taller than a house, rising out of the turf
+	var at := _g(c)
+	var tm := _tm(at)
+	tm.push_at(at, yaw, Vector3(-10, 0, 7))
+	var m := "ancient_statue"
+	tm.tube([Vector3(0, -2.0, -0.4), Vector3(0, 0.6, -0.2), Vector3(0, 2.0, 0)], [1.25, 1.15, 1.35], m, 14)
+	_sculpt(tm, func(u: float, v: float) -> Vector3:
+		var cup := 0.25 * _bump(u, 0.8) * _bump(v, 0.7)
+		return Vector3(sin(u) * cos(v) * 1.75, 3.2 + sin(v) * 1.95, cos(u) * cos(v) * (0.85 - cup)), 22, 14, m)
+	var tips := [[-1.35, 2.9, 0.5], [-0.5, 3.7, 0.25], [0.42, 3.5, 0.3], [1.25, 1.5, 0.5]]   # x, length, curl (little one snapped)
+	for k in 4:
+		var x: float = tips[k][0]
+		var l: float = tips[k][1]
+		var cu: float = tips[k][2]
+		var r := 0.43 - 0.04 * absf(k - 1.5)
+		tm.tube([Vector3(x * 0.9, 4.2, 0.0), Vector3(x * 1.05, 4.7 + l * 0.3, 0.1), Vector3(x * 1.18, 4.7 + l * 0.65, 0.35 + cu), Vector3(x * 1.2, 4.6 + l, 0.9 + cu * 2.4)],
+			[r * 1.1, r, r * 0.95, r * 0.55], m, 10)
+		tm.blob(Vector3(x * 1.2, 4.6 + l, 0.9 + cu * 2.4), Vector3(r, r, r) * 0.56, m, 8, 5)
+	tm.tube([Vector3(1.3, 2.5, 0.1), Vector3(2.3, 3.2, 0.5), Vector3(2.7, 4.1, 1.0), Vector3(2.7, 4.9, 1.5)], [0.62, 0.52, 0.44, 0.28], m, 10)
+	var s := BoxShape3D.new()
+	s.size = Vector3(3.2, 8.0, 1.7)
+	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 3.2, 0)))
+	tm.pop()
+	_scatter(c, 6.0, 6)
+	_stele(c + _rot(Vector2(-2.4, 4.6), yaw), yaw, 1)
+
+
+func _site_legs(c: Vector2, yaw: float) -> void:
+	var at := _g(c)
+	var tm := _tm(at)
+	tm.push_at(at, yaw)
+	tm.box(Vector3(0, 0.4, 0), Vector3(6.4, 1.6, 4.6), "ancient", Vector3(0, 0, 2), true)
+	tm.box(Vector3(0, 1.28, 0), Vector3(5.8, 0.3, 4.0), "ancient_slab", Vector3(0, 0, 2), false)
+	for sx in [-1.0, 1.0]:
+		var h := 6.4 if sx < 0.0 else 4.3
+		var pts := [Vector3(sx * 1.3, 1.4, 0), Vector3(sx * 1.3, 2.6, -0.1), Vector3(sx * 1.25, 4.0, 0.1)]
+		var rr := [0.62, 0.78, 0.66]
+		if sx < 0.0:
+			pts.append(Vector3(sx * 1.2, 5.2, 0.15))
+			pts.append(Vector3(sx * 1.15, h, 0.0))
+			rr.append(0.8)
+			rr.append(0.95)
+		else:
+			pts.append(Vector3(sx * 1.25, h, 0.0))
+			rr.append(0.5)
+		tm.tube(pts, rr, "ancient_statue", 12)
+		tm.box(Vector3(sx * 1.3, 1.7, 0.75), Vector3(1.1, 0.6, 1.9), "ancient_statue", Vector3(8, 0, 0), false)
+		tm.box(Vector3(sx * 1.2, h, 0), Vector3(0.9, 0.7, 0.8), "ancient_smooth", Vector3(22, 30, 14), false)
+		var s := CylinderShape3D.new()
+		s.radius = 0.85
+		s.height = h
+		tm.add_shape(s, Transform3D(Basis(), Vector3(sx * 1.25, h * 0.5 + 0.6, 0)))
+	tm.pop()
+	_scatter(c, 7.0, 8)
+	_stele(c + _rot(Vector2(0.6, 4.4), yaw), yaw, 2)
+
+
+## An empty seat for something four times a man's size, with feet still on the step.
+func _site_throne(c: Vector2, yaw: float) -> void:
+	var at := _g(c)
+	var tm := _tm(at)
+	tm.push_at(at, yaw, Vector3(2, 0, -3))
+	tm.box(Vector3(0, 0.1, 0.4), Vector3(6.6, 1.6, 7.2), "ancient", Vector3.ZERO, true)
+	tm.box(Vector3(0, 2.2, -0.8), Vector3(4.4, 2.8, 3.8), "ancient", Vector3.ZERO, true)
+	tm.box(Vector3(0, 5.6, -2.8), Vector3(4.4, 7.2, 0.9), "ancient", Vector3(-4, 0, 0), true)
+	tm.box(Vector3(-0.8, 9.4, -3.05), Vector3(2.6, 1.2, 0.8), "ancient_slab", Vector3(-4, 0, 9), false)
+	for sx in [-1.0, 1.0]:
+		tm.box(Vector3(sx * 2.5, 3.9, -0.9), Vector3(0.9, 1.3, 4.2), "ancient_slab", Vector3(0, 0, 0), true)
+		tm.blob(Vector3(sx * 2.5, 4.7, 1.0), Vector3(0.6, 0.55, 0.6), "ancient_statue", 10, 6)
+		tm.box(Vector3(sx * 1.1, 1.3, 2.6), Vector3(1.1, 0.8, 2.2), "ancient_statue", Vector3(6, 0, 0), true)
+	tm.pop()
+	_scatter(c, 7.0, 6)
+	_stele(c + _rot(Vector2(4.6, 4.0), yaw), yaw, 4)
+
+
+func _site_circle(c: Vector2, _yaw: float) -> void:
+	for k in 8:
+		var a := TAU * k / 8.0
+		if k == 2:
+			continue
+		var p := c + Vector2.from_angle(a) * 5.6
+		var at := _g(p, -0.4)
+		var h := rng.randf_range(2.6, 4.6)
+		_tm(at).push_at(at, -rad_to_deg(a) + 90.0, Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7)))
+		_tm(at).box(Vector3(0, h * 0.5, 0), Vector3(1.3, h, 0.75), "ancient_smooth", Vector3.ZERO, true)
+		_tm(at).box(Vector3(0, h * 0.62, 0.385 * (1 if k % 2 else -1)), Vector3(0.1, h * 0.4, 0.03), "rune_old" if k % 3 == 0 else "ancient_dark", Vector3.ZERO, false)
+		_tm(at).pop()
+	_stele(c, rng.randf() * 360.0, 5)
+
+
+## Foundation of a long hall: stub walls, two rows of columns, one end standing.
+func _site_hall(c: Vector2, yaw: float) -> void:
+	var L := 12.0
+	var W := 7.5
+	_stubs(c, yaw, Vector2(W, L), 0.0)
+	for k in 4:
+		for sx in [-1.0, 1.0]:
+			var p := c + _rot(Vector2(sx * 2.1, -L * 0.5 + 1.9 + k * 2.7), yaw)
+			if rng.randf() < 0.2 or ground.relief(p.x, p.y) > 0.8 or ground._cell(ground.flat, p.x, p.y) > 0.85 or blocked.call(p, 1.0):
+				continue
+			var whole := rng.randf() < 0.3
+			_column(_g(p), rng.randf_range(3.8, 4.2) if whole else rng.randf_range(0.5, 2.8), 0.36, whole)
+	_fallen_column(c + _rot(Vector2(W * 0.5 + 0.8, -2.0), yaw), yaw + 62.0, 0.36, 4)
+	if rng.randf() < 0.6:
+		_stele(c + _rot(Vector2(0, -L * 0.5 + 1.4), yaw), yaw, 6)
+	_scatter(c, 8.0, 7)
+
+
+func _site_house(c: Vector2, yaw: float) -> void:
+	_stubs(c, yaw, Vector2(6.0, 7.0), 0.35)
+	_scatter(c, 5.5, 6)
+	if rng.randf() < 0.7:
+		_stele(c + _rot(Vector2(0.4, 1.0), yaw), yaw, 7)
+
+
+## Walls worn down to knee or shoulder height, with a door gap on local +Z.
+func _stubs(c: Vector2, yaw: float, size: Vector2, tall: float) -> void:
+	var corners := [Vector2(-size.x, size.y) * 0.5, Vector2(-size.x, -size.y) * 0.5, Vector2(size.x, -size.y) * 0.5, Vector2(size.x, size.y) * 0.5]
+	for e in 4:
+		var a: Vector2 = corners[e]
+		var b: Vector2 = corners[(e + 1) % 4]
+		var n := int(a.distance_to(b) / 1.25)
+		for k in n:
+			var t := (k + 0.5) / n
+			if e == 3 and absf(t - 0.5) < 0.18:
+				continue
+			if rng.randf() < 0.14:
+				continue
+			var p := c + _rot(a.lerp(b, t), yaw)
+			if ground._cell(ground.flat, p.x, p.y) > 0.8 or blocked.call(p, 0.8):
+				continue
+			# taller toward the back corners
+			var h := rng.randf_range(0.35, 1.0) + (rng.randf_range(0.6, 2.4) * (1.0 - absf(t - 0.5) * 0.6) if e == 1 else 0.0) + tall
+			var at := _g(p, -0.35)
+			_tm(at).box(at + Vector3(0, (h + 0.35) * 0.5, 0), Vector3(1.28, h + 0.35, 0.62), "ancient", Vector3(0, yaw + (0.0 if e % 2 == 1 else 90.0), rng.randf_range(-1.5, 1.5)), true)
+	# a few floor slabs still showing through the grass
+	for k in 9:
+		var p := c + _rot(Vector2(rng.randf_range(-0.38, 0.38) * size.x, rng.randf_range(-0.38, 0.38) * size.y), yaw)
+		if ground.relief(p.x, p.y, 0.8) < 0.5:
+			var at := _g(p, -0.02)
+			_tm(at).box(at, Vector3(1.3, 0.12, 1.1), "ancient_slab", Vector3(rng.randf_range(-2, 2), yaw + rng.randf_range(-5, 5), rng.randf_range(-2, 2)), false)
+
+
+func _site_obelisk(c: Vector2, yaw: float) -> void:
+	var big := rng.randf_range(5.5, 8.5)
+	_obelisk(_g(c), big, 1.15, rng.randf_range(-3.5, 3.5), rng.randf() < 0.5, yaw)
+
+
+# ---------------------------------------------------------------- along the streets
+
+## A gate where each street climbs onto a terrace: two great piers, and on
+## some the arch is still up.
+func _gates() -> void:
+	var done: Array = []
+	for rname in town.roads:
+		if rname in ["cliff_walk", "ring_road", "duel_path"]:
+			continue
+		var rd: Dictionary = town.roads[rname]
+		var pts: PackedVector2Array = rd.pts
+		for i in Levels.PLATEAUS.size():
+			var prev := Levels.inside(i, pts[0].x, pts[0].y)
+			for k in range(1, pts.size()):
+				var d := Levels.inside(i, pts[k].x, pts[k].y)
+				if (d > 0.0) != (prev > 0.0):
+					var p := pts[k]
+					if k > 3 and k < pts.size() - 3 and done.all(func(q): return (q as Vector2).distance_to(p) > 16.0):
+						if _gate(p, (pts[k + 2] - pts[k - 2]).normalized(), float(rd.w), rd.kind == "cobble"):
+							done.append(p)
+				prev = d
+
+
+func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
+	var n := Vector2(-dir.y, dir.x)
+	var off := w * 0.5 + 1.7
+	for sx in [-1.0, 1.0]:
+		var q: Vector2 = p + n * sx * off
+		if blocked.call(q, 1.3) or ground._cell(ground.carve, q.x, q.y) > 0.01:
+			return false
+	var gy := ground.height(p.x, p.y)
+	var yaw := rad_to_deg(atan2(dir.x, dir.y))
+	var at := Vector3(p.x, gy, p.y)
+	var tm := _tm(at)
+	var arch := grand or rng.randf() < 0.35
+	var h := 5.6 if grand else 4.2
+	tm.push_at(at, yaw)
+	for sx in [-1.0, 1.0]:
+		var ph: float = h if arch else rng.randf_range(1.6, h)
+		tm.box(Vector3(sx * off, ph * 0.5 - 0.8, 0), Vector3(1.7, ph + 1.6, 2.0), "ancient", Vector3(0, 0, rng.randf_range(-1, 1)), true)
+		tm.box(Vector3(sx * off, 0.35, 0), Vector3(2.1, 1.9, 2.4), "ancient", Vector3.ZERO, false)
+		tm.box(Vector3(sx * off, ph + 0.1, 0), Vector3(2.0, 0.3, 2.3), "ancient_slab", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), false)
+		# a worn sign on each face of the pier
+		tm.box(Vector3(sx * off, minf(ph * 0.6, 2.8), 1.012), Vector3(0.12, 0.9, 0.03), "rune_old" if sx > 0.0 else "ancient_dark", Vector3(0, 0, 18), false)
+	if arch:
+		# voussoirs over the street; a couple are missing on the old ones
+		var inner := off - 0.85
+		var rise := inner * 0.8
+		var m := 11
+		for k in m:
+			var a0 := PI * k / m
+			var a1 := PI * (k + 1) / m
+			var am := (a0 + a1) * 0.5
+			var mid := Vector3(-cos(am) * (inner + 0.45), h + 0.2 + sin(am) * (rise + 0.4), 0)
+			var tang := Vector2(sin(am) * (inner + 0.45), cos(am) * (rise + 0.4))
+			tm.box(mid, Vector3(tang.length() * PI / m + 0.12, 0.95, 1.6 + 0.1 * (k % 2)), "ancient", Vector3(0, 0, rad_to_deg(atan2(tang.y, tang.x))), false)
+		tm.box(Vector3(0, h + rise + 0.55, 0), Vector3(0.8, 1.3, 1.9), "ancient_smooth", Vector3.ZERO, false)
+		# crumbling wall above one shoulder
+		for k in 4:
+			tm.box(Vector3(off - 0.2 - k * 0.5, h + 0.7 + k * 0.55, 0), Vector3(1.6 - k * 0.15, 0.7, 1.5), "ancient", Vector3(0, 0, rng.randf_range(-3, 3)), false)
+	if grand:
+		# fire bowls on iron stands at the foot
+		for sx in [-1.0, 1.0]:
+			var bp := Vector3(sx * (off - 0.2), 0.0, 1.75)
+			tm.lathe(bp, [Vector2(0.3, 0.0), Vector2(0.14, 0.2), Vector2(0.14, 0.9), Vector2(0.5, 1.15), Vector2(0.55, 1.3), Vector2(0.0, 1.22)], 9, "iron", Vector3.ZERO, true)
+			tm.lathe(bp + Vector3(0, 1.2, 0), [Vector2(0.4, 0), Vector2(0.28, 0.35), Vector2(0, 0.85)], 7, "fire")
+		lights.append([tm.xf * Vector3(0, 2.4, 1.9), Color(1.0, 0.6, 0.3), 2.0, 12.0])
+	tm.pop()
+	for sx in [-1.0, 1.0]:
+		blocks.append([p + n * sx * off, Vector2(1.6, 1.6), 0.0])
+	return true
+
+
+## The processional way: columns either side of the climb to the plaza.
+func _colonnade() -> void:
+	var pts: PackedVector2Array = town.roads["lantern_way"].pts
+	var k := 84
+	while k < pts.size() - 4:
+		var dir := (pts[k + 1] - pts[k - 1]).normalized()
+		var n := Vector2(-dir.y, dir.x)
+		for sx in [-1.0, 1.0]:
+			_try_street_column(pts[k] + n * sx * 4.7)
+		k += 5
+	# and down the far side toward the Wall
+	pts = town.roads["lantern_north"].pts
+	k = 8
+	while k < 60:
+		var dir := (pts[k + 1] - pts[k - 1]).normalized()
+		var n := Vector2(-dir.y, dir.x)
+		for sx in [-1.0, 1.0]:
+			_try_street_column(pts[k] + n * sx * 4.6)
+		k += 6
+
+
+func _try_street_column(p: Vector2) -> void:
+	if blocked.call(p, 1.4) or town.near_stall(p, 3.4) or town.nearest_road(p).dist < 4.0:
+		return
+	for b in blocks:
+		if (b[0] as Vector2).distance_to(p) < 3.2:
+			return
+	var whole := rng.randf() < 0.5
+	_column(_g(p), rng.randf_range(4.0, 4.3) if whole else rng.randf_range(0.7, 3.2), 0.4, whole)
+	blocks.append([p, Vector2(0.8, 0.8), 0.0])

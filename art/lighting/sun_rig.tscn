@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[node name="SunRig" type="DirectionalLight3D"]
+rotation = Vector3(-0.8727, 0.5236, 0)
+position = Vector3(0, 60, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.25
+light_angular_distance = 1.5
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 1.5
+shadow_blur = 1.5
+directional_shadow_mode = 2
+directional_shadow_split_1 = 0.06
+directional_shadow_split_2 = 0.18
+directional_shadow_split_3 = 0.45
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 400.0

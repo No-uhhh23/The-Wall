@@ -1,0 +1,814 @@
+class_name ShopMenu
+extends CanvasLayer
+## The trade screen: a merchant's wares on the left, your pack on the right,
+## the item up close in the middle. Same glass and gold as the GameMenu.
+##
+##     var shop := ShopMenu.new()
+##     add_child(shop)
+##     await shop.trade(ShopCatalog.get_shop("emberforge"))   # returns when closed
+##
+## Click (or arrow keys) to look, double-click / Enter / right-click to buy or
+## sell one, Shift sells or buys the whole stack. Esc or E to leave.
+## Rules and prices live in ShopCatalog; this file is only the screen.
+## The smith's screen has a second list, UPGRADE (key U): your weapons, with
+## the recipe for the next level in the middle (forge_panel.gd). Better racks
+## you haven't earned yet are listed under the wares with what opens them.
+
+signal closed
+
+const WeaponUpgrade := preload("res://scripts/items/weapon_upgrade.gd")
+const ForgePanel := preload("res://scripts/ui/menus/forge_panel.gd")
+const BACKDROP_SHADER := "res://scenes/ui/menus/menu_backdrop.gdshader"
+
+var shop: Dictionary = {}
+var is_open := false
+## Frame the last trade screen closed on, so the key that closed it does not
+## also open the GameMenu.
+static var closed_frame := -1
+
+var _root: Control
+var _backdrop: ColorRect
+var _sheet: Control
+var _keeper: Label
+var _title: Label
+var _greeting: Label
+var _gold_box: HBoxContainer
+var _wares: VBoxContainer
+var _pack: VBoxContainer
+var _detail: VBoxContainer
+var _note: Label
+var _pack_caption: Label
+var _group := ButtonGroup.new()
+var _sel := {}            # {side: "wares"|"back"|"pack"|"locked"|"forge", index, id}
+var _forging := false     # the left list shows your weapons instead of the wares
+var _tabs: HBoxContainer
+var _wares_heading: Label
+var _tab_hint: Control
+var _tween: Tween
+var _note_tween: Tween
+var _controller: Node
+var _saved_mouse := Input.MOUSE_MODE_CAPTURED
+var _last_click := {"msec": 0, "key": ""}
+
+
+func _init() -> void:
+	layer = 52
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("modal_ui")
+
+
+func _ready() -> void:
+	_build()
+	_root.visible = false
+	PlayerData.notifier.changed.connect(func(_s: String) -> void:
+		if is_open:
+			_queue_refresh())
+
+
+## A trade changes gold, the bag and the shop's stock at once: rebuild the
+## lists once, at the end of the frame, and keep keyboard focus on the same row.
+var _refresh_queued := false
+
+
+func _queue_refresh() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	(func() -> void:
+		_refresh_queued = false
+		if not is_open:
+			return
+		var had_focus := _root.get_viewport().gui_get_focus_owner() is Button and _root.is_ancestor_of(_root.get_viewport().gui_get_focus_owner())
+		_refresh()
+		if had_focus:
+			_focus_selected()).call_deferred()
+
+
+func _focus_selected() -> void:
+	if _sel.is_empty():
+		_focus_first()
+		return
+	for list in [_wares, _pack]:
+		for c in list.get_children():
+			if c is Button and c.get_meta("side") == _sel.side and c.get_meta("index") == _sel.index:
+				c.grab_focus()
+				return
+	_focus_first()
+
+
+## Opens the screen for `which` and returns when the player leaves.
+func trade(which: Dictionary) -> void:
+	open(which)
+	await closed
+
+
+func open(which: Dictionary) -> void:
+	shop = which
+	PlayerData.ensure_started()
+	_sel = {}
+	_forging = false
+	_keeper.text = String(shop.get("keeper", "Merchant")).to_upper()
+	_title.text = shop.get("title", "")
+	_greeting.text = "\u201c%s\u201d" % shop.get("greeting", "") if shop.get("greeting", "") != "" else ""
+	_note.text = ""
+	if not is_open:
+		is_open = true
+		_saved_mouse = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_hold_player(true)
+		_root.visible = true
+		_animate(true)
+		UiSfx.play("open")
+	_refresh()
+	_focus_first.call_deferred()
+
+
+func close() -> void:
+	if not is_open:
+		return
+	is_open = false
+	closed_frame = Engine.get_process_frames()
+	PlayerData.save()
+	_hold_player(false)
+	Input.mouse_mode = _saved_mouse
+	_animate(false)
+	UiSfx.play("close")
+	closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_open or not event is InputEventKey or not event.pressed or event.echo:
+		return
+	var k: int = event.physical_keycode
+	if k == KEY_ESCAPE or k == KEY_E or k == KEY_TAB:
+		close()
+		get_viewport().set_input_as_handled()
+	elif k == KEY_U and shop.get("forge", false):
+		_set_forging(not _forging)
+		get_viewport().set_input_as_handled()
+	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
+		_act(event.shift_pressed)
+		get_viewport().set_input_as_handled()
+
+
+# --- The anvil --------------------------------------------------------------
+
+func _set_forging(on: bool) -> void:
+	if _forging == on:
+		_tabs.get_child(1 if on else 0).set_pressed_no_signal(true)
+		return
+	_forging = on
+	_sel = {}
+	_refresh()
+	_focus_first()
+
+
+func _forge() -> void:
+	var list := WeaponUpgrade.owned()
+	if _sel.index >= list.size():
+		return
+	var entry: Dictionary = list[_sel.index]
+	var err := WeaponUpgrade.upgrade(entry)
+	if err != "":
+		_say(err, false)
+		UiSfx.play("deny")
+		return
+	ShopCatalog._after_trade()
+	var id := ItemCatalog.upgraded_id(entry.id, WeaponUpgrade.level_of(entry.id) + 1)
+	_say("%s, fresh off the anvil." % ItemCatalog.get_item(id).name, true)
+	_sel.id = id
+	UiSfx.play("coin")
+	_pulse_gold()
+	_keep_selection()
+	_queue_refresh()
+
+
+# --- Trading ----------------------------------------------------------------
+
+func _act(whole_stack := false) -> void:
+	if _sel.is_empty():
+		return
+	if _sel.side == "forge":
+		_forge()
+		return
+	if _sel.side == "locked":
+		_say(_unlock_text(int(_sel.index)), false)
+		UiSfx.play("deny")
+		return
+	var err := ""
+	var it := PlayerData.item(_sel.id)
+	match _sel.side:
+		"wares":
+			var n := 1
+			if whole_stack:
+				n = _stack_count("wares", _sel.index)
+				n = mini(n, PlayerData.gold / maxi(ShopCatalog.buy_price(it), 1))
+				n = maxi(n, 1)
+			err = ShopCatalog.buy(shop, _sel.id, n)
+			if err == "":
+				_say("Bought %s%s for %d gold." % [it.name, "" if n == 1 else " x%d" % n, ShopCatalog.buy_price(it) * n], true)
+		"back":
+			var n := _stack_count("back", _sel.index) if whole_stack else 1
+			var price := int(ShopCatalog.buyback(shop)[_sel.index].price) if _sel.index < ShopCatalog.buyback(shop).size() else 0
+			err = ShopCatalog.buy_back(shop, _sel.index, n)
+			if err == "":
+				_say("Bought back %s for %d gold." % [it.name, price * n], true)
+		"pack":
+			var n := _stack_count("pack", _sel.index) if whole_stack else 1
+			var price := ShopCatalog.sell_price(shop, it)
+			err = ShopCatalog.sell(shop, _sel.index, n)
+			if err == "":
+				_say("Sold %s%s for %d gold." % [it.name, "" if n == 1 else " x%d" % n, price * n], true)
+	if err != "":
+		_say(err, false)
+		UiSfx.play("deny")
+		return
+	UiSfx.play("coin")
+	_pulse_gold()
+	_keep_selection()
+	_queue_refresh()
+
+
+func _stack_count(side: String, index: int) -> int:
+	match side:
+		"wares":
+			var w := ShopCatalog.wares(shop)
+			return int(w[index].count) if index < w.size() else 1
+		"back":
+			var b := ShopCatalog.buyback(shop)
+			return int(b[index].count) if index < b.size() else 1
+		"pack":
+			return int(PlayerData.bag[index].count) if index < PlayerData.bag.size() else 1
+	return 1
+
+
+## After a trade the lists shift; keep pointing at the same item if it is still
+## there, otherwise at whatever took its place.
+func _keep_selection() -> void:
+	var list := _side_ids(_sel.side)
+	var i: int = _sel.index if _sel.index < list.size() and list[_sel.index] == _sel.id else list.find(_sel.id)
+	if i < 0:
+		i = mini(_sel.index, list.size() - 1)
+	if i < 0:
+		_sel = {}
+	else:
+		_sel = {"side": _sel.side, "index": i, "id": list[i]}
+
+
+func _side_ids(side: String) -> Array:
+	match side:
+		"wares":
+			return ShopCatalog.wares(shop).map(func(e): return StringName(e.id))
+		"back":
+			return ShopCatalog.buyback(shop).map(func(e): return StringName(e.id))
+		"pack":
+			return PlayerData.bag.map(func(e): return StringName(e.id))
+		"forge":
+			return WeaponUpgrade.owned().map(func(e): return StringName(e.id))
+		"locked":
+			return ShopCatalog.locked(shop).map(func(e): return StringName(e.id))
+	return []
+
+
+# --- Refresh ----------------------------------------------------------------
+
+func _refresh() -> void:
+	for c in _gold_box.get_children():
+		c.queue_free()
+	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 22))
+
+	_clear(_wares)
+	var can_forge: bool = shop.get("forge", false)
+	_tabs.visible = can_forge
+	_tab_hint.visible = can_forge
+	_wares_heading.visible = not can_forge
+	_tabs.get_child(1 if _forging else 0).set_pressed_no_signal(true)
+	if _forging:
+		_fill_forge()
+	else:
+		_fill_wares()
+
+	_clear(_pack)
+	var sellable := 0
+	for i in PlayerData.bag.size():
+		var e: Dictionary = PlayerData.bag[i]
+		var it := PlayerData.item(e.id)
+		var price := ShopCatalog.sell_price(shop, it)
+		if price > 0:
+			sellable += 1
+		_pack.add_child(_row("pack", i, it, int(e.count), price, price > 0, true,
+				"best price for ore" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id) else ""))
+	if PlayerData.bag.is_empty():
+		_pack.add_child(_empty("Your pack is empty."))
+	_pack_caption.text = "%d / %d slots  ·  %s" % [PlayerData.bag.size(), PlayerData.bag_capacity,
+			("%d %s will buy" % [sellable, "thing they" if sellable == 1 else "things they"]) if sellable > 0 else "nothing they want"]
+
+	_show_detail()
+
+
+## Your weapons, worn ones first, for the anvil.
+func _fill_forge() -> void:
+	var list := WeaponUpgrade.owned()
+	if list.is_empty():
+		_wares.add_child(_empty("Bring a weapon, worn or in your pack, and %s will look at it." % shop.get("keeper", "the smith")))
+	for i in list.size():
+		var id: StringName = list[i].id
+		var level := WeaponUpgrade.level_of(id)
+		var tag := "in hand" if list[i].slot != "" else ""
+		if level >= WeaponUpgrade.MAX_LEVEL:
+			tag = "fully upgraded"
+		elif WeaponUpgrade.blocker(id) == "":
+			tag = "ready for +%d" % (level + 1)
+		var cost := int(WeaponUpgrade.needs(id).get("gold", 0))
+		_wares.add_child(_row("forge", i, PlayerData.item(id), 1, cost, PlayerData.gold >= cost, false, tag))
+
+
+func _unlock_text(index: int) -> String:
+	var list := ShopCatalog.locked(shop)
+	if index >= list.size():
+		return ""
+	var r: Dictionary = ShopCatalog.RANKS[list[index].rank]
+	return "%s: opens once you have earned %d gold in all. %d to go." % [r.name, r.earned, int(r.earned) - PlayerData.gold_earned]
+
+
+func _fill_wares() -> void:
+	var wares := ShopCatalog.wares(shop)
+	var back := ShopCatalog.buyback(shop)
+	if wares.is_empty() and shop.get("sells", []).is_empty():
+		_wares.add_child(_empty("%s doesn't sell anything. Bring what you found beyond the Wall." % shop.get("keeper", "This merchant")))
+	elif wares.is_empty():
+		_wares.add_child(_empty("Sold out for today. New stock arrives after a night's rest."))
+	for i in wares.size():
+		var it := PlayerData.item(StringName(wares[i].id))
+		var price := ShopCatalog.buy_price(it)
+		_wares.add_child(_row("wares", i, it, int(wares[i].count), price, PlayerData.gold >= price, wares[i].count > 1 or it.kind in ["consumable", "map"]))
+	if not back.is_empty():
+		_wares.add_child(UiTheme.spacer(8))
+		_wares.add_child(_section_label("Buy back"))
+		for i in back.size():
+			var it := PlayerData.item(StringName(back[i].id))
+			_wares.add_child(_row("back", i, it, int(back[i].count), int(back[i].price), PlayerData.gold >= int(back[i].price), true))
+	# The racks still closed, each under what opens it.
+	var shut := ShopCatalog.locked(shop)
+	var last := -1
+	for i in shut.size():
+		if shut[i].rank != last:
+			last = shut[i].rank
+			var r: Dictionary = ShopCatalog.RANKS[last]
+			_wares.add_child(UiTheme.spacer(8))
+			_wares.add_child(_section_label("%s  ·  %d gold earned" % [r.name, r.earned]))
+			_wares.add_child(UiTheme.label("You have earned %d in all. Spending doesn't count against you." % PlayerData.gold_earned, "Caption", true))
+		var it := PlayerData.item(shut[i].id)
+		_wares.add_child(_row("locked", i, it, 1, ShopCatalog.buy_price(it), false, false, "locked"))
+
+
+func _clear(box: Container) -> void:
+	for c in box.get_children():
+		box.remove_child(c)
+		c.queue_free()
+
+
+func _empty(text: String) -> Label:
+	var l := UiTheme.label(text, "Italic", true)
+	l.add_theme_color_override("font_color", UiTheme.C.dim)
+	l.custom_minimum_size.x = 200
+	return l
+
+
+func _section_label(text: String) -> Control:
+	var v := UiTheme.vbox(0)
+	v.add_child(UiTheme.label(text.to_upper(), "Subheading"))
+	v.add_child(UiTheme.divider(false))
+	return v
+
+
+## One line in a list: icon, name, count, price.
+func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: bool, show_count: bool, tag := "") -> Button:
+	var b := Button.new()
+	b.theme_type_variation = "ListButton"
+	b.toggle_mode = true
+	b.button_group = _group
+	b.custom_minimum_size = Vector2(0, 50)
+	b.focus_mode = Control.FOCUS_ALL
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.set_meta("side", side)
+	b.set_meta("index", index)
+	var h := UiTheme.hbox(10)
+	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	h.offset_left = 8
+	h.offset_right = -10
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(h)
+	var g := ItemGlyph.new()
+	g.item = it
+	g.custom_minimum_size = Vector2(36, 36)
+	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(g)
+	var names := UiTheme.vbox(-2)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	names.alignment = BoxContainer.ALIGNMENT_CENTER
+	names.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nm := UiTheme.label(it.name + (("  x%d" % count) if show_count and count > 1 else ""), "")
+	nm.add_theme_color_override("font_color", UiTheme.rarity_color(it.rarity).lerp(UiTheme.C.ivory, 0.3))
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_child(nm)
+	var sub := UiTheme.label(_kind_line(it) + ("  ·  " + tag if tag != "" else ""), "Caption")
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if tag.begins_with("best") or tag.begins_with("ready"):
+		sub.add_theme_color_override("font_color", UiTheme.C.gold)
+	if side == "locked":
+		b.modulate = Color(1, 1, 1, 0.55)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	names.add_child(sub)
+	h.add_child(names)
+	if price > 0:
+		var p := UiTheme.gold_amount(price, 16)
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if not ok:
+			p.modulate = Color(1.0, 0.55, 0.5, 0.85) if side != "pack" else Color(1, 1, 1, 0.35)
+		h.add_child(p)
+	elif side == "forge":
+		pass   # fully upgraded: nothing left to pay
+	else:
+		var no := UiTheme.label("not wanted", "Caption")
+		no.add_theme_color_override("font_color", UiTheme.C.faint)
+		h.add_child(no)
+		b.modulate = Color(1, 1, 1, 0.6)
+	var key := "%s:%d" % [side, index]
+	b.button_pressed = not _sel.is_empty() and _sel.side == side and _sel.index == index
+	b.focus_entered.connect(func(): _select(side, index, it.id))
+	b.pressed.connect(func():
+		_select(side, index, it.id)
+		var now := Time.get_ticks_msec()
+		if _last_click.key == key and now - int(_last_click.msec) < 400:
+			_act(Input.is_key_pressed(KEY_SHIFT))
+			_last_click = {"msec": 0, "key": ""}
+		else:
+			_last_click = {"msec": now, "key": key})
+	b.gui_input.connect(func(ev: InputEvent):
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+			_select(side, index, it.id)
+			_act(ev.shift_pressed))
+	return b
+
+
+static func _kind_line(it: Dictionary) -> String:
+	var parts: Array = [String(it.rarity).capitalize()]
+	if it.weapon_type != "":
+		parts.append(String(it.weapon_type).capitalize())
+	elif it.slot != "":
+		parts.append(PlayerData.SLOT_NAMES.get(it.slot, ""))
+	else:
+		parts.append(PlayerData.KIND_NAMES.get(it.kind, "Item"))
+	if it.has("tier"):
+		parts.append("Tier %d" % int(it.tier))
+	return "  ·  ".join(parts)
+
+
+func _select(side: String, index: int, id: StringName) -> void:
+	if not _sel.is_empty() and _sel.side == side and _sel.index == index:
+		return
+	_sel = {"side": side, "index": index, "id": id}
+	for list in [_wares, _pack]:
+		for c in list.get_children():
+			if c is Button:
+				c.set_pressed_no_signal(c.get_meta("side") == side and c.get_meta("index") == index)
+	_show_detail()
+
+
+func _focus_first() -> void:
+	for list in [_wares, _pack]:
+		for c in list.get_children():
+			if c is Button:
+				c.grab_focus()
+				return
+
+
+# --- Detail -----------------------------------------------------------------
+
+func _show_detail() -> void:
+	_clear(_detail)
+	if _sel.is_empty():
+		_detail.add_child(UiTheme.spacer(80))
+		var hint := UiTheme.label("Pick something from either side to see it up close.", "Italic", true)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_detail.add_child(hint)
+		var hint2 := UiTheme.label("Double-click to buy or sell one. Hold Shift for the whole stack.", "Muted", true)
+		hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_detail.add_child(hint2)
+		return
+	var it := PlayerData.item(_sel.id)
+	var rc := UiTheme.rarity_color(it.rarity)
+	var head := UiTheme.hbox(12)
+	var bg := PanelContainer.new()
+	bg.theme_type_variation = "Inset"
+	bg.custom_minimum_size = Vector2(70, 70)
+	var g := ItemGlyph.new()
+	g.item = it
+	g.custom_minimum_size = Vector2(52, 52)
+	bg.add_child(g)
+	head.add_child(bg)
+	var names := UiTheme.vbox(0)
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t := UiTheme.label(it.name, "Heading", true)
+	t.add_theme_color_override("font_color", rc.lerp(UiTheme.C.ivory, 0.25))
+	names.add_child(t)
+	names.add_child(UiTheme.label(_kind_line(it), "Caption"))
+	if it.get("two_handed", false):
+		names.add_child(UiTheme.label("Two-handed", "Caption"))
+	head.add_child(names)
+	_detail.add_child(head)
+	_detail.add_child(UiTheme.divider())
+	if _sel.side == "forge":
+		ForgePanel.fill(_detail, _sel.id, func(): _act(false))
+		return
+
+	# Stats against what you wear in that slot.
+	var worn: Dictionary = {}
+	if it.slot != "" and PlayerData.equipment.has(it.slot):
+		worn = PlayerData.item(PlayerData.equipment[it.slot])
+	var keys: Array = it.stats.keys()
+	for k in worn.get("stats", {}).keys():
+		if not k in keys:
+			keys.append(k)
+	if not keys.is_empty():
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("v_separation", 2)
+		for k in keys:
+			var v := float(it.stats.get(k, 0))
+			var nm := UiTheme.label(PlayerData.STAT_NAMES.get(k, String(k).capitalize()), "Caption")
+			nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			grid.add_child(nm)
+			grid.add_child(UiTheme.label(_fmt(k, v), "StatValue"))
+			var diff := UiTheme.label("", "Caption")
+			if not worn.is_empty() and worn.id != it.id:
+				var d := v - float(worn.stats.get(k, 0))
+				if absf(d) > 0.001:
+					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
+					diff.add_theme_color_override("font_color", UiTheme.C.good if d > 0 else UiTheme.C.bad)
+			grid.add_child(diff)
+		_detail.add_child(grid)
+		if not worn.is_empty() and worn.id != it.id:
+			var cmp := UiTheme.label("Compared with your %s" % worn.name, "Muted", true)
+			cmp.add_theme_font_size_override("font_size", 13)
+			_detail.add_child(cmp)
+	if it.description != "":
+		_detail.add_child(UiTheme.label(it.description, "Italic", true))
+	_detail.add_child(UiTheme.spacer(6))
+
+	var actions := UiTheme.vbox(6)
+	var count := _stack_count(_sel.side, _sel.index)
+	match _sel.side:
+		"locked":
+			actions.add_child(_warn(_unlock_text(_sel.index)))
+			actions.add_child(UiTheme.label("It will cost %d gold." % ShopCatalog.buy_price(it), "Muted", true))
+		"wares", "back":
+			var price := ShopCatalog.buy_price(it)
+			if _sel.side == "back":
+				var bb := ShopCatalog.buyback(shop)
+				price = int(bb[_sel.index].price) if _sel.index < bb.size() else price
+			var buy := UiTheme.button(("BUY BACK" if _sel.side == "back" else "BUY") + "  ·  %d GOLD" % price, "PrimaryButton")
+			buy.disabled = PlayerData.gold < price
+			buy.pressed.connect(func(): _act(false))
+			actions.add_child(buy)
+			var afford := mini(count, PlayerData.gold / maxi(price, 1))
+			if count > 1 and afford > 1:
+				var all := UiTheme.button("BUY %d  ·  %d GOLD" % [afford, afford * price], "GhostButton")
+				all.pressed.connect(func(): _act(true))
+				actions.add_child(all)
+			if PlayerData.gold < price:
+				actions.add_child(_warn("You have %d gold. %d more needed." % [PlayerData.gold, price - PlayerData.gold]))
+		"pack":
+			var price := ShopCatalog.sell_price(shop, it)
+			if ShopCatalog.is_ore(it.id):
+				var best := ShopCatalog.best_buyer(it)
+				if best.get("id", "") == shop.id:
+					var tip := UiTheme.label("Nobody in the outpost pays more for ore. The Loot Exchange gives %d." % it.value, "Caption", true)
+					tip.add_theme_color_override("font_color", UiTheme.C.good)
+					actions.add_child(tip)
+				elif price > 0 and not best.is_empty():
+					actions.add_child(UiTheme.label("%s at the Emberforge pays %d for this." % [best.keeper, ShopCatalog.sell_price(best, it)], "Muted", true))
+			var wanted := WeaponUpgrade.wanted_for(it.id)
+			if wanted != "":
+				actions.add_child(UiTheme.label("Needed to upgrade: %s." % wanted, "Muted", true))
+			if price <= 0:
+				actions.add_child(_warn("%s doesn't deal in %s." % [shop.get("keeper", "This merchant"), PlayerData.KIND_NAMES.get(it.kind, "that").to_lower()]))
+				var where := _who_buys(it)
+				if where != "":
+					actions.add_child(UiTheme.label("Try %s." % where, "Muted", true))
+			else:
+				var sell := UiTheme.button("SELL  ·  %d GOLD" % price, "PrimaryButton")
+				sell.pressed.connect(func(): _act(false))
+				actions.add_child(sell)
+				if count > 1:
+					var all := UiTheme.button("SELL ALL %d  ·  %d GOLD" % [count, count * price], "GhostButton")
+					all.pressed.connect(func(): _act(true))
+					actions.add_child(all)
+				if price == ShopCatalog.SCRAP_PRICE and it.kind in ["weapon", "armor"]:
+					actions.add_child(UiTheme.label("Starter gear is worth scrap. Real coin comes from beyond the Wall.", "Muted", true))
+	_detail.add_child(actions)
+
+
+func _warn(text: String) -> Label:
+	var l := UiTheme.label(text, "Caption", true)
+	l.add_theme_color_override("font_color", UiTheme.C.bad)
+	return l
+
+
+## A merchant who pays best for this kind of thing, for the "try ..." hint.
+static func _who_buys(it: Dictionary) -> String:
+	var best := ShopCatalog.best_buyer(it)
+	if best.is_empty():
+		return "the Loot Exchange" if it.kind in ["loot", "map"] else ""
+	return "%s at %s" % [best.keeper, String(best.title).get_slice("  ·  ", 0)]
+
+
+static func _fmt(stat: String, v: float) -> String:
+	if stat == "speed" or absf(v - roundf(v)) > 0.001:
+		return ("%.2f" % v).trim_suffix("0") if absf(v) < 10.0 else "%.1f" % v
+	if stat in ["crit", "block"]:
+		return "%d%%" % roundi(v)
+	return str(roundi(v))
+
+
+func _say(text: String, good: bool) -> void:
+	_note.text = text
+	_note.add_theme_color_override("font_color", UiTheme.C.good.lerp(UiTheme.C.ivory, 0.3) if good else UiTheme.C.bad)
+	if _note_tween:
+		_note_tween.kill()
+	_note.modulate.a = 1.0
+	_note_tween = create_tween()
+	_note_tween.tween_interval(2.4)
+	_note_tween.tween_property(_note, "modulate:a", 0.0, 0.6)
+
+
+func _pulse_gold() -> void:
+	_gold_box.pivot_offset = _gold_box.size * Vector2(1.0, 0.5)
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_gold_box.scale = Vector2(1.18, 1.18)
+	tw.tween_property(_gold_box, "scale", Vector2.ONE, 0.3)
+
+
+# --- Open / close helpers ---------------------------------------------------
+
+func _hold_player(hold: bool) -> void:
+	if _controller == null or not is_instance_valid(_controller):
+		var scene := get_tree().current_scene
+		_controller = scene.find_child("PlayerController", true, false) if scene else null
+	if _controller == null:
+		return
+	_controller.process_mode = Node.PROCESS_MODE_DISABLED if hold else Node.PROCESS_MODE_INHERIT
+	var body = _controller.get_parent()
+	if hold and body:
+		if "move_intent" in body:
+			body.move_intent = Vector3.ZERO
+		if "wants_sprint" in body:
+			body.wants_sprint = false
+
+
+func _animate(showing: bool) -> void:
+	if _tween:
+		_tween.kill()
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var mat := _backdrop.material as ShaderMaterial
+	if showing:
+		_sheet.modulate.a = 0.0
+		_sheet.position.y = 14
+		mat.set_shader_parameter("fade", 0.0)
+		_tween.tween_property(_sheet, "modulate:a", 1.0, 0.22)
+		_tween.tween_property(_sheet, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_tween.tween_method(func(v): mat.set_shader_parameter("fade", v), 0.0, 1.0, 0.26)
+	else:
+		_tween.tween_property(_sheet, "modulate:a", 0.0, 0.15)
+		_tween.tween_method(func(v): mat.set_shader_parameter("fade", v), 1.0, 0.0, 0.2)
+		_tween.chain().tween_callback(func(): _root.visible = is_open)
+
+
+# --- Build ------------------------------------------------------------------
+
+func _build() -> void:
+	_root = Control.new()
+	_root.name = "ShopRoot"
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.theme = UiTheme.get_theme()
+	add_child(_root)
+
+	_backdrop = ColorRect.new()
+	_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var mat := ShaderMaterial.new()
+	mat.shader = load(BACKDROP_SHADER)
+	_backdrop.material = mat
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.add_child(_backdrop)
+
+	_sheet = Control.new()
+	_sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_sheet)
+
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right"]:
+		m.add_theme_constant_override("margin_" + side, 54)
+	m.add_theme_constant_override("margin_top", 28)
+	m.add_theme_constant_override("margin_bottom", 14)
+	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sheet.add_child(m)
+	var col := UiTheme.vbox(10)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	m.add_child(col)
+
+	# Header: who you are trading with, and your purse.
+	var head := UiTheme.hbox(16)
+	var who := UiTheme.vbox(0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_keeper = UiTheme.label("", "HeadingLarge")
+	who.add_child(_keeper)
+	_title = UiTheme.label("", "Subheading")
+	_title.add_theme_color_override("font_color", UiTheme.C.gold)
+	who.add_child(_title)
+	_greeting = UiTheme.label("", "Italic", true)
+	_greeting.add_theme_color_override("font_color", UiTheme.C.dim)
+	who.add_child(_greeting)
+	head.add_child(who)
+	var purse := UiTheme.vbox(0)
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	var pl := UiTheme.label("YOUR PURSE", "Caption")
+	pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	purse.add_child(pl)
+	_gold_box = UiTheme.hbox(6)
+	_gold_box.alignment = BoxContainer.ALIGNMENT_END
+	purse.add_child(_gold_box)
+	head.add_child(purse)
+	col.add_child(head)
+	col.add_child(UiTheme.divider())
+
+	# Body: wares | detail | pack.
+	var body := UiTheme.hbox(18)
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(body)
+	_wares = _list_panel(body, "Wares", null)
+	var mid := UiTheme.panel("Card")
+	mid.custom_minimum_size.x = 380
+	var mid_scroll := ScrollContainer.new()
+	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	mid.add_child(mid_scroll)
+	_detail = UiTheme.vbox(8)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid_scroll.add_child(_detail)
+	body.add_child(mid)
+	_pack_caption = UiTheme.label("", "Caption")
+	_pack = _list_panel(body, "Your pack", _pack_caption)
+
+	# Footer: last trade, key hints.
+	var foot := UiTheme.hbox(18)
+	_note = UiTheme.label("", "")
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot.add_child(_note)
+	_tab_hint = UiTheme.key_hint("U", "Wares / upgrade")
+	foot.add_child(_tab_hint)
+	for h in [["Enter", "Buy / sell one"], ["Shift", "Whole stack"], ["Esc", "Leave"]]:
+		foot.add_child(UiTheme.key_hint(h[0], h[1]))
+	col.add_child(foot)
+
+
+func _list_panel(parent: Control, heading: String, caption: Label) -> VBoxContainer:
+	var p := UiTheme.panel("Card")
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(p)
+	var v := UiTheme.vbox(6)
+	p.add_child(v)
+	var hrow := UiTheme.hbox(8)
+	var hl := UiTheme.label(heading.to_upper(), "Subheading")
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hrow.add_child(hl)
+	if caption == null:
+		# The wares side: at a forge the heading becomes two tabs.
+		_wares_heading = hl
+		_tabs = UiTheme.hbox(6)
+		var g := ButtonGroup.new()
+		for t in [["WARES", false], ["UPGRADE", true]]:
+			var tb := UiTheme.button(t[0], "GhostButton")
+			tb.toggle_mode = true
+			tb.button_group = g
+			tb.focus_mode = Control.FOCUS_NONE
+			var on: bool = t[1]
+			tb.pressed.connect(func(): _set_forging(on))
+			_tabs.add_child(tb)
+		hrow.add_child(_tabs)
+	if caption:
+		hrow.add_child(caption)
+	v.add_child(hrow)
+	v.add_child(UiTheme.divider(false))
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	v.add_child(scroll)
+	var list := UiTheme.vbox(3)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	return list

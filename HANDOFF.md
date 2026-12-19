@@ -1,0 +1,1889 @@
+# The Wall: handoff notes
+
+Notes for whoever (human or AI) picks this project up next. Each part of the
+game keeps its own section; update yours when you change it.
+
+## Project basics
+
+- Godot 4.8, Forward+, Jolt physics. Main scene: `res://scenes/ui/title_menu.tscn`
+  (title screen); New Journey goes to character select, then `res://scenes/main.tscn`.
+- The game: a safe outpost on a plateau between a cliff edge and a huge rock
+  Wall. Shafts through the Wall lead to the land beyond (full PvP, loot).
+  Other players are NPC stand-ins for now (`scripts/characters/npc_brain.gd`).
+- Look and materials: read `art/STYLE_GUIDE.md` first.
+- Headless tests: `godot --headless --path . --script res://tests/<name>.gd`.
+
+## The outpost (`scenes/outpost/`, `scripts/outpost/`)
+
+Everything on the plateau is built in code at load (a `@tool` script, so it
+also shows in the editor). Nothing is saved into the .tscn: to change the
+outpost, edit the scripts.
+
+- `outpost_builder.gd` (`OutpostBuilder`): the plateau rock body, side
+  ridges, the Wall and its 16 shafts, the Wallwood forest and its trails, the
+  SafeZone, and `_build_town()`, which adds the town. Key numbers: cliff edge
+  z = +40, Wall face z = -300, plateau x = -270..270, ring road z = -190,
+  north is -Z. The Wallwood and everything north of z = -186 belong to the
+  Wall thread.
+- 16 shafts across the Wall, west to east (`SHAFT_NAMES`), each to a different
+  spawn in `BeyondTravel.SPAWNS`. One forest trail per shaft starts at a
+  signpost on the ring road. `ShaftEntrance` deep in each tunnel; `main.gd`
+  fades and calls `BeyondTravel.enter`. Coming back, `OutpostBuilder.return_point`.
+- Test: `tests/outpost_test.gd` (16 shafts, 16 destinations, walks 4 trails).
+
+### The town (`scripts/outpost/town/`, `scenes/outpost/materials/`)
+
+`TownBuilder` (node "Outpost/Town") builds everything between the cliff and
+the ring road. The header comment in `town_builder.gd` has the map.
+
+- Ground: `TownGround` bakes two 1 m grids: how flat the ground must be
+  (roads, buildings, plazas stay at exactly y = 0) and a paint mask (R dirt,
+  G cobbles, B flagstones, A wet banks). Height = gentle noise hills x (1 -
+  flat) minus the stream carve. Hills fade to 0 at the cliff lip and north of
+  z = -186. The mesh is 2 m, collision a 1 m HeightMapShape3D.
+  `town.ground.height(x, z)` gives the ground height anywhere in town.
+- `town_ground.gdshader` paints grass (patches, tiny flowers), worn dirt,
+  cobbles and flagstones from the mask with frayed, noisy edges.
+- Roads are Catmull-Rom splines (`_define_roads()`): Lantern Way (market
+  street), Cliff Walk, Forge Lane (west), Hearth Lane (east), north lanes,
+  hamlet loops, the ring road (passes exactly through every trail start).
+  `nearest_road(p)` and `road_point(name, s)` are handy for placing things.
+- The stream runs from the Moonwell spring (68, -178) south-east and falls
+  off the cliff at x = 140. Bridges are placed automatically where roads cross it.
+- Buildings: `TownBuilding.build(parent, spec)` makes one enterable building
+  from a spec (see the header of `town_building.gd` for keys). Real doorway
+  on local +Z (no collider in it), furnished interior per `kind` (home, shop,
+  tavern, inn, smithy, armory, runesmith, apothecary, bunkhouse, bath,
+  cartographer, vault, stash, chapel, warden, exchange, bakery, tailor,
+  stable), warm interior light, jettied upper floors, sagging roofs with
+  flared eaves, timber framing, quoins, shutters, flower boxes, ivy, crooked
+  chimneys with smoke, turrets with bent witch-hat roofs, hanging signs.
+  Only buildings at least ~9 m wide get walkable stairs (the inn does); other
+  upper floors are lofts you see from outside.
+  Specs live in `TownBuilder._building_specs()`: give a rough centre `at`
+  and the builder turns it to face the nearest road at a tidy distance.
+- `TownMesh` batches a whole building into one mesh (one surface per
+  material) and one StaticBody3D. UVs are in metres, which
+  `town_surface.gdshader` uses to draw masonry, planks, shingles, cobbles,
+  thatch, plaster, brick, flagstones and slate, with a small bump.
+  `TownMats` is the one place materials come from (keys like "stone",
+  "plaster_rose", "shingle_plum", "boards_blue", glows like "lantern",
+  "rune", "spring").
+- `TownFurniture`: tables, chairs, beds, bunks, shelves (books, potions,
+  goods, jars), counters, fireplaces, chests, cauldrons, anvils, weapon racks
+  (blades, axes, hammers, staves; no modern weapons), lanterns, pews...
+- `TownProps`: trees (oak, blossom, autumn, gold, silver, poplar, pine),
+  bushes, rocks, mushrooms, lamp posts, bunting, fences, market stalls,
+  well, tents, campfires, bridges.
+- Magic and life: the Heart Tree and the Shrine of Accord (floating crystal,
+  spinning rune rings) on the plaza, sky lanterns over Lantern Way, the
+  Moonwell with standing stones and motes, chimney smoke (`TownFx`), windmill
+  sails and bobbing lanterns (`TownAnim`).
+- Places: Market (14 stalls + bakery, tailor, apothecary, scribe, fletcher),
+  plaza (Loot Exchange, The Last Hearth inn, runesmith), forge quarter
+  (Emberforge, Wallstone Armory, Stash House, training yard, duel ring,
+  windmill), east (bunkhouses, The Ledge tavern, Steamhollow baths),
+  north (Cartographer's tower, Relic Vault, chapel, stables, warden lodge,
+  Moonwell), two wanderers' camps, 18 cottages, 4 watchtowers, cliff wall
+  with the Lookout and the arrival trailhead.
+
+Markers for the intro and NPCs (Marker3D under "Outpost/Town/Markers"):
+- `OutpostArrival` (x = -70, on the cliff lip where the climb tops out, facing
+  into town; the cliff wall has a gap there).
+- group `inn_markers`: InnDoor, InnkeeperSpot, FirstNightBed,
+  FirstNightRoomDoor (Room 1 upstairs in The Last Hearth; doorway open, no
+  collider). Also InnStairsFoot and InnUpstairs for walking there.
+  `town.inn_info()` returns the same as a dictionary.
+- group `tour_stops`: TourMarket, TourShrine, TourDuelRing, TourExchange (at
+  the Loot Exchange counter), TourWallGate, TourInn.
+- group `npc_spots`: "<Building>_Shopkeeper" / _Barkeep / _Appraiser / _Warden
+  behind each counter. group `building_doors`: "<Building>_Door".
+
+Tests: `tests/town_test.gd` (headless: walks into all 40 buildings and does
+the inn door -> stairs -> first-night bed walk), `tests/town_shots.gd`
+(renders views to `user://shots/town_*.png`; needs a renderer).
+Build cache: the town takes ~3-4 s to build from scratch, so after a build
+`TownBuilder` packs its whole subtree into `user://cache/town_<key>.scn`
+(~12 MB) and later loads that instead (~0.5 s, including the road/ground
+layout that is always recomputed). The key hashes every script in
+`scripts/outpost/town/`, `outpost_kit.gd`, `art_style.gd`, the seed, grass
+density, shaft positions and the building specs, so editing any of those
+rebuilds automatically; shader edits need no rebuild (shaders are referenced,
+not baked). Loaded meshes are relinked to the shared `TownMats` materials by
+surface name. Building results (`door`, `markers`) live as node meta
+(`town_door`, `town_markers`); moving parts as `town_anim` meta, picked up by
+`TownAnim.rescan()`. `town.cache_status` says "built" or "cached";
+`use_cache = false` turns it off; bump `CACHE_VERSION` to force a rebuild if
+you change a build step outside the hashed files.
+
+Surfaces and weathering (`town_surface.gdshader`, Dec 2026 polish): every
+pattern now has fine detail inside each stone/board/tile (chisel pits, wood
+fibre, trowel strokes), chipped pale edges, moss in joints and on ledges,
+lichen spots on roofs and old stone, rain streaks down walls, hairline
+cracks, nail heads on boards, and worn plaster that shows brick underneath.
+All of it fades with distance. Defaults per pattern are in
+`TownMats.PATTERN_WEATHER`; a key can override any uniform, and keys marked
+`"indoor": true` (floors, furniture wood, straw) stay clean. Pattern 11 is
+leaded glass: "pane" and "pane_cool" are now diamond-paned windows that
+reflect the sky by day and glow through the panes (emission). `TownMesh.box`
+runs wood grain along the long side of posts and beams (`TownMats.is_grain`).
+
+Exterior details (`town_details.gd`, `TownDetails`, called from
+`TownBuilding._details()` / `_round_details()`; own RNG so they never
+reshuffle the rest): ridge capping and finials (crossed horns, turned
+posts, stone pinnacles), weathervanes (fox or bird), a bell cote on the
+chapel, drainpipes into rain barrels, door hoods, hanging baskets, door
+pots, flower clumps along foundations, stone lintels/keystones/sills on
+stone walls, iron bars on vault and stash windows, iron wall anchors,
+swallow-tail banners on public buildings, herb bundles on the apothecary,
+a shield plaque on the armory, telescope at the cartographer, and trade
+clutter by the back and side walls (woodpiles, crates, barrels, hay with a
+pitchfork, flour sacks, cart wheels, brooms, a grindstone and iron bars at
+the forge). Fast check without the whole town: `tests/building_detail_shots.gd`
+(renders 6 buildings in ~25 s to `user://shots/bld_*.png`).
+
+Ideas not done yet: shop/stash/lodging interactions at the counters and
+beds, NPC schedules using the npc_spots markers, night lighting (all the
+lanterns and windows already glow).
+
+## Characters and classes (`scripts/characters/`, `scenes/characters/materials/`, `scripts/ui/`)
+
+Five classes, each male or female, on one shared rounded humanoid body. No
+races, no skin or face options: the class material and cloak are the identity.
+
+| id | Name | Body | Starter cloak |
+|---|---|---|---|
+| `shadow` | Voidborn | obsidian void with depth (nebula + stars), glowing violet outline | Veil of the Hollow: hood, hem dissolves into smoke and embers |
+| `life` | Verdant | plant fibre, bark, moss, glowing leaf veins | Bloomcloak: shingled leaves, leaf ruff, blossoms, falling petals |
+| `metal` | Argent | brushed silver in fitted sections with seams | Aegis Mantle: silver plate cape, standing collar, pauldrons, gold trim |
+| `water` | Tidebound | see-through refracting water, drifting caustics, ripples | Tidecloak: falling-water sheet, wave collar, foam hem, drips |
+| `dragon` | Wyrmkin | crimson scales with ember light in the cracks, brow horns | Wingmantle: wing membranes on bone ribs, horn pauldrons, embers |
+
+How it fits together:
+
+- `class_catalog.gd` (`ClassCatalog`): ids, names, descriptions, accent colours.
+- `character_look.gd` (`CharacterLook`): builds the body (all procedural, no
+  imported models), class details (eyes, horns, sprouts, visor) and calls
+  `CloakBuilder`. It animates itself from its parent's `velocity`: idle
+  breathing, walk/run cycle, lean, jump pose, landing squash, cloak streaming.
+  Body proportions per sex are in `CharacterLook.DIMS`.
+- `character_meshes.gd`: lathe mesh generator. Every vertex stores its rest
+  body-space position in CUSTOM0 so the shaders paint one continuous pattern
+  across separate limb meshes.
+- `cloak_builder.gd`: one function per class cloak. Cloaks use UV.y = 0 at
+  the shoulders and 1 at the hem; shared sway is in
+  `materials/cloak_common.gdshaderinc` (`move_speed` uniform set by the look).
+- `character_materials.gd`: loads/caches materials and sets the per-class
+  values for the shared toon lighting (`art/shaders/include/toon_lighting`)
+  plus the art outline. Shaders: `scenes/characters/materials/*.gdshader`.
+- `Adventurer` (player and NPCs) now builds a `CharacterLook` in `_ready`.
+  Exports `class_id` and `sex` ("random" or empty = random, which NPCs use);
+  the player sets `use_player_choice` and reads `PlayerChoice`.
+- Select screen: `scenes/ui/character_select.tscn` (reached from the title
+  screen); it stores the pick in `PlayerChoice` (static, no autoload) and loads
+  `scenes/main.tscn`. Running `main.tscn` directly gives a Voidborn male.
+
+Armour later: attach meshes to `look.get_slot("head" | "chest" | "back" |
+"hip" | "hand_l" | "hand_r" | "foot_l" | "foot_r")` and call
+`look.set_cloak_visible(false)` when chest armour replaces the cloak.
+
+Tests (need a renderer, not headless): `tests/character_lineup.gd` (all ten
+looks in a row), `tests/character_closeup.gd -- <class> <sex>`,
+`tests/character_select_shot.gd` (select screen, then running in game).
+
+Not done yet: real skeletal rigs (limbs are pivots, fine for now), combat
+poses in the Expedition 33 style, armour meshes, saving the choice.
+
+## The view off the cliff (`scenes/vista/`, `scripts/vista/cliff_vista.gd`)
+
+Pure backdrop: the land far below the cliff that nobody can ever reach. No
+collision, no gameplay. Instanced in `main.tscn` as `Vista` at (0, 0, 40),
+i.e. origin on the cliff edge, +Z pointing out over the drop.
+
+- Everything is built in code at runtime by `CliffVista`. The big terrain mesh
+  (polar grid, dense near the cliff, ~100k vertices out to 24 km) is built on
+  a worker thread and cached to `user://vista_terrain_v*.res`, so it pops in
+  after a second or two on first run and instantly after. Bump `CACHE_VERSION`
+  or change `world_seed` after editing the height function.
+- Layout (bearing 0 = straight out, + = to the player's right):
+  Frost Teeth (icy peaks, left, -80), Greenvale (valleys, forests, lakes,
+  -26), Glimmerreach (teal hills, violet pinnacles, glowing seams and crystal
+  spires, +20, with one 1.5 km "hero" spire at ~11.5 km), Ember Spires
+  (terraced red dry ranges, right, +68), and a hazy rim of ranges at 15-23 km
+  closing the horizon. `region_at_bearing()` returns the name.
+- Our own mountain: the vista builds a cliff that wraps the plateau rectangle
+  (`plateau_half_width` 270, `plateau_depth` 340; the outpost ground box
+  must stay inside it) and flanks with buttress ridges falling ~2.5 km.
+- Extras: one water plane at `water_level` (lakes/rivers are where land dips
+  below it), a cloud sea at -1050 and valley mist at -2250 (transparent planes),
+  7 floating islands with waterfalls (they bob slowly), crystal spires
+  (MultiMesh), 4 flocks of great birds circling (animated in the shader).
+- Shaders in `scenes/vista/materials/` share `vista_common.gdshaderinc`
+  (haze, sun direction, cloud noise, cloud shadows). Terrain uses the shared
+  toon lighting include from `art/`.
+- Fog: scene fog would hide anything past ~4 km, so vista materials use
+  `fog_disabled` and do their own aerial perspective (power-curve haze, denser
+  low down, coloured from the sky's `horizon_color` blended with the
+  environment's `fog_light_color`). `_sync_with_scene()` re-reads the
+  WorldEnvironment and the first DirectionalLight3D every second, so the vista
+  follows whatever environment the art pass sets.
+- The vista raises the active camera's `far` to 30 km (`camera_far`), since the
+  player camera ships with 2 km.
+- Look test (needs a renderer): `godot --path . --script res://tests/vista_shots.gd -- --main`
+  saves six views from the cliff to `user://shots/vista_*.png`. Without `--main`
+  it uses a stand-in plateau. `--hide=CloudSea,ValleyMist` and
+  `--set=haze_density=0.0` help when tuning.
+
+Ideas not done yet: day/night (haze and cloud colours already follow the
+sky), distant weather (rain curtains, lightning over the Frost Teeth), a
+dragon or other huge creature that occasionally crosses the view, trees as
+impostors on the nearest flanks, real names for the regions.
+
+## Title screen, settings and save (`scenes/ui/title_menu.tscn`, `scripts/ui/`)
+
+The title screen is now the project's main scene. Flow:
+title -> New Journey -> class select -> `GameFlow.begin_new_game()` -> intro
+(`res://scenes/intro/intro.tscn` if it exists, else `scenes/main.tscn`).
+Continue loads the save and goes to the outpost (or back into the intro if
+`intro_done` is false). Esc on the class select returns to the title.
+
+- `title_menu.gd`: menu (Continue only when a save exists, New Journey asks
+  before replacing a save, Settings, Quit). Keyboard, mouse and gamepad; hover
+  focuses, so the gold diamond always marks the current entry. Fades in/out.
+- `title_backdrop.gd` (`TitleBackdrop`): the living painting behind it, all
+  built in code from `res://art/`: the Wall at dusk (procedural overhanging
+  face, jagged crest, sun setting behind it, mist bands, three glowing shaft
+  mouths), the Wallwood, outpost roofs with lit windows, a lantern post with a
+  crimson banner, drifting embers, slow camera drift plus mouse parallax.
+  It is a stand-in: when the real Wall is done, swap it for a camera in
+  `main.tscn` or reuse the Wall builder here.
+- `title_theme.gd` (`TitleTheme`): fonts and Theme for the title screen and
+  the settings panel (midnight-ink panels, gold hairlines, ivory serif). Fonts
+  are Cinzel (headings) and EB Garamond (body) in `scenes/ui/fonts/`, both SIL
+  OFL (licence files next to them). The in-game menus use the shared
+  `UiTheme` (`scripts/ui/menus/ui_theme.gd`), which loads the same fonts.
+- `settings_panel.gd` (`SettingsPanel`): reusable options screen (Audio,
+  Display, Controls tabs; Q/E switch tabs; Esc or Back saves and emits
+  `closed`). The pause menu can instance it with `apply_own_theme = false`.
+- `game_settings.gd` (`GameSettings`, static): `user://settings.cfg`.
+  Volumes (creates Music/SFX/Ambience buses if missing), window mode, vsync,
+  fps limit, render scale (FSR below 100%), FOV, mouse sensitivity (multiplier),
+  invert Y, camera shake. `GameSettings.get_value(key)`, `set_value` applies
+  live, `changed()` is a signal for live updates. `PlayerController` reads FOV,
+  sensitivity and invert Y.
+- `save_game.gd` (`SaveGame`, static): single slot `user://save_0.cfg`:
+  class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
+  free-form `extra` dictionary for inventory/quests/stash. Changing a var does
+  not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
+  `mark_intro_done`, `pay_night` (NIGHT_COST 10). `new_game()` gives the free
+  first night.
+- `game_flow.gd` (`GameFlow`, static): scene paths and transitions.
+- Test: `tests/title_menu_test.gd` (headless for the flow, with a renderer it
+  also saves `user://shots/title_*.png`). It erases the save slot.
+
+Ideas not done yet: music and ambient wind for the title, save slots beyond
+one, a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
+
+## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)
+
+One full-screen menu over the blurred world: Inventory, Quests, Skills, Map,
+Friends, Settings. `main.gd` adds it with `add_child(GameMenu.new())`; add the
+same line to any other playable scene (the beyond scene does not have it yet).
+Keys: Tab/I inventory, J quests, K skills, M map, O friends, Esc settings or
+close, Q/E previous/next tab. While open it disables the local
+`PlayerController` and frees the mouse. The world never pauses (online later).
+
+- `UiTheme` (`ui_theme.gd`): the shared UI look. `control.theme =
+  UiTheme.get_theme()`, plus helpers `label(text, variation)`, `button()`,
+  `panel()`, `divider()`, `key_hint()`, `gold_amount()`, `rarity_color()`.
+  Variations: TitleLabel, HeadingLarge, Heading, Subheading, Caption, Italic,
+  Muted, StatValue, KeyCap; PrimaryButton (crimson), GhostButton, TabButton,
+  ChipButton, ListButton; PanelContainer Glass, Card, Inset, TooltipCard.
+  Fonts are the title screen's Cinzel / EB Garamond in `scenes/ui/fonts/`.
+- `PlayerData` (`player_data.gd`): static store of everything the menus show
+  (gold, bag, equipment, quests, skill ranks, friends, grudges) with a
+  `notifier.changed(section)` signal. Other systems call `add_gold`,
+  `add_item(id)`, `add_quest({...})`, `set_objective(quest, index, progress)`,
+  `complete_quest`, `add_xp`, `add_grudge({killer, where, items, gold})`.
+  `ensure_started()` seeds SAMPLE data (items, 4 quests incl. "A Bed for the
+  Night", friends, one grudge) only when the game was not started from the
+  title screen (main.tscn run directly, tests). A journey from the title
+  screen (`SaveGame.loaded`) starts honest: starter gear, bread, SaveGame.gold,
+  no sample loot or quests. Saved in `SaveGame.extra["player_data"]`
+  (`PlayerData.save()`, called on menu close, scene exit and quit; every
+  change also refreshes extra without writing to disk). Night price comes
+  from `SaveGame.NIGHT_COST` via `PlayerData.lodging_cost()`.
+- Items: `PlayerData.item(id)` reads `ItemCatalog.get_item(id)` (gear thread,
+  `scripts/items/item_catalog.gd`) when that class exists, else
+  `SAMPLE_ITEMS`. Keys: id, name, kind, slot, rarity, weapon_type, stats,
+  value, weight, description, icon. `ItemGlyph` draws `icon` if set, otherwise
+  a line drawing by weapon type / slot.
+- Skills: `SkillTreeData` (data only, nothing applies effects yet): Blade &
+  Hammer, Staff & Wand, Wanderer, and a 5-node tree for the player's class.
+  Combat reads `PlayerData.rank_of(id)`.
+- Map: `MapCharts` makes the pictures. The Beyond chart is painted from
+  `BeyondWorldGen` on a worker thread the first time, then cached in
+  `user://map_beyond_*.png`. The Outpost chart is a one-off orthographic
+  photo of the live plateau (post pass hidden for that frame), inked by
+  `map_paper.gdshader`. Outpost place names come from the outpost's own
+  Label3D signs, shafts from `OutpostBuilder.shafts`, so the map follows
+  layout changes.
+- Friends: companions, nearby NPCs (group "npcs"), requests, and Grudges (the
+  loot rule: demand a duel to win your things back). Buttons for whisper,
+  party and duel are placeholders until online play / the duel flow exist.
+- Settings: instances the title screen's `SettingsPanel` (its own theme),
+  controls list, return to game / title (`GameFlow.to_title`) / quit.
+- Test (needs a renderer): `godot --path . --script res://tests/menus_shots.gd`
+  (add `-- --plain` to skip the outpost). Checks equip/skills/quests, saves
+  `user://shots/menu_*.png`.
+
+### Shops and trading (`shop_catalog.gd`, `shop_menu.gd`, `outpost_merchants.gd`)
+
+- `ShopCatalog`: every merchant (21 of them: 10 in buildings, 11 at the Lantern
+  Way stalls), what they sell (filters over ItemCatalog, max tier 3, never
+  legendaries), what they buy and at what share of value. Rules: you pay the
+  item's value; merchants pay `buy_rate` (smiths and armourers 35-45 %, the
+  Loot Barrow 80 %, map and relic dealers up to 100 %). Worn first-tier
+  commons fetch 1 gold, so starter gear can't pay for a night. Stock is seeded
+  per shop per day (`SaveGame.nights_slept`) and today's purchases and the
+  buy-back shelf live in `SaveGame.extra["shops"]`. `buy/sell/buy_back` return
+  "" or a reason. Selling loot or maps also fires `Journey.notify(&"sold_loot")`.
+  Merchant names and greetings are invented placeholders; edit them there.
+- `ShopMenu`: the trade screen (wares | item up close with stat compare | your
+  pack, buy back list, gold pulse, messages). Double-click / Enter / right-click
+  trades one, Shift the whole stack, Esc / E / Tab leave. In group `modal_ui`.
+- `OutpostMerchants`: GameMenu adds it to any scene with `npc_spots` markers.
+  Keepers stand at `<Building>_Shopkeeper` / `_Barkeep` markers or behind the
+  stall whose sign text matches; bodies only exist within 45 m. Uses
+  OutpostHosts' `add_interaction`, so the prompt is the usual "E  Trade with ...",
+  off while the intro runs. Quillon's quick sell-all at the Loot Exchange and
+  Ilsabet's night (10 gold) are unchanged.
+- GameMenu stays shut while a dialogue, a shop or another `modal_ui` is open.
+  Gamepad: Back = bag, Start = settings/close, LB/RB = tabs, B = close.
+- Inventory: USE heals through Combat's Health by the item's `heal` stat
+  (`PlayerData.use_item`); DROP asks twice and leaves a LootBag at your feet.
+  Friends: duel buttons and "Demand a duel" call `Combat.challenge` on the real
+  person (reclaim for grudges); companions show live (here / away).
+- Tests: `tests/shops_test.gd` (headless, ~10 s, 220+ checks),
+  `tests/shops_shots.gd` (renderer; saves `user://shots/shop_*.png`).
+
+## Weapons, armour and equipment (`scripts/items/`, `art/items/icons/`)
+
+No modern weapons: the most advanced thing in the world is the crossbow.
+Everything is procedural (no imported models) and uses the art style's toon
+shaders, so it sits in the same light as the rest of the game.
+
+- `item_catalog.gd` (`ItemCatalog`): every item as a plain Dictionary. This is
+  the shared item format the menus and combat threads agreed on:
+  `get_item(id) -> Dictionary` ({} if unknown), `all_ids()`, `ids_by_kind()`,
+  `ids_where(key, value)`, `set_pieces(set_id)`, `random_drop(tier, kind)`,
+  `RARITY_COLORS`. Keys: id, name, kind ("weapon"/"armor"), slot
+  (main_hand, off_hand, head, chest, hands, legs, feet), rarity (common ..
+  legendary), tier 1-5, weapon_type (fine type, e.g. "falchion", "maul"),
+  moveset (the combat kind it swings like: sword, dagger, greatsword, axe,
+  hammer, mace, spear, staff, wand, bow, crossbow, shield), two_handed,
+  damage_type, class_affinity, stats (numbers only), resistances (armour),
+  spell + spell_color (staves/wands), value (gold), weight, description, icon,
+  model (how it is built).
+- Contents: 71 weapons + 6 shields (24 blades from knives to greatswords,
+  5 hammers, 5 mauls, 5 maces, axes, spears, halberds, 7 staves, 7 wands,
+  4 bows, 3 crossbows) and 9 armour sets of 5 pieces: Traveler's (leather),
+  Outrider's (mail), Wallwarden (plate), one set per class (Voidweave,
+  Thornbark, Argent Bastion, Tidescale, Wyrmscale) and Sunforged (legendary).
+  Stats come from a per-type baseline scaled by tier and rarity, so tune
+  `WEAPON_TYPES` / `ARMOR_BY_TIER` rather than single items.
+- `weapon_builder.gd`: one builder per type. Conventions: grip at the origin,
+  blade/head along +Y with the edge toward +X; bows/crossbows shoot along -Z;
+  shields face -Z. Markers: `Tip` (blade tip, for trails and hit sweeps),
+  `Muzzle` (projectile start on staves, wands, bows, crossbows; -Z = shot
+  direction), `OffGrip` (second hand on two-handers).
+- `armor_builder.gd`: pieces are thick shells fitted to `CharacterLook.DIMS`
+  (male and female) and hung on the body's bones, so they animate for free.
+- `equipment.gd` (`Equipment`): `Equipment.of(character)` returns (and on
+  first use creates) the "Equipment" child; no scene edits needed.
+  `equip(id)`, `unequip(slot)`, `equip_many(ids)`, `get_all()`,
+  `set_drawn(bool)` (weapon in hand vs sheathed on hip/back; by default it
+  follows the parent's `in_safe_zone`: sheathed in the outpost, drawn beyond
+  it, until someone calls set_drawn), `get_tip()`,
+  `get_muzzle()`, `total_armor()`, `armor_reduction()` (0..0.8, armour /
+  (armour + 150)), `resistances()`, `move_speed_multiplier()`,
+  `random_loadout(tier)` for NPCs. Chest armour hides the class cloak. Gear
+  survives `CharacterLook.rebuild()`. On change it calls `equip(WeaponData)`
+  on a sibling "Combatant" (via `ItemCatalog.weapon_data(id)`, which fills the
+  combat thread's `scripts/combat/weapon_data.gd`) and sets `armor` and
+  `resistances` on the "Health" node, if those exist. Shields are also passed to
+  `Combatant.equip`; an empty off hand calls `unequip_offhand()`.
+- `item_visuals.gd` (`ItemVisuals.build(id)`): a standalone model of any
+  item for inventory previews, shop displays and ground loot.
+- `item_materials.gd`: cached toon materials by key (metals, woods, leather,
+  cloth, `glow_<element>`, `sheet_<cloth>_<trim>` two-sided tabards).
+
+Tests: `tests/items_test.gd` (headless: catalog, every model, Equipment),
+`tests/items_icons.gd` (renders the 256 px icons in `art/items/icons/` and a
+contact sheet; re-run after changing a model), `tests/items_lineup.gd`
+(classes in full sets, sheathed and drawn). Icon and lineup tests need a
+renderer, not `--headless`.
+
+Not done yet: scabbards, upgrade/repair at the Emberforge, dyeing, per-item
+hand-made detail beyond the procedural shapes.
+
+### Weapon art (Dec 17)
+
+- Weapons use their own shader, `art/shaders/toon_gear.gdshader`, through
+  `ItemMaterials.weapon_mat(key, axis)` (armour still uses `get_mat`). Same
+  toon light as everything else, plus: a painted sky/horizon/ground sheen on
+  metal, brushing, pattern-weld (wallsteel, darksteel), wear (iron, rust),
+  wood grain, spiral grip wraps, all in weapon space (no UVs).
+- Blades: new `bevel` section (crisp honed edge facet) is the default;
+  straight swords get a fuller for two thirds of the blade; `single` has an
+  edge bevel. Sections can set per-facet tones with a `face` array.
+- Rarity dressing in `WeaponBuilder._dress_rarity`: rare = dark etched runes,
+  epic = faintly lit runes, legendary = bright breathing runes, a glint that
+  runs up the blade, and `LegendaryAura` motes (no light: lights on the mesh
+  blow pale metals out). Rune colour from `WeaponBuilder.accent_color(item)`.
+  Each builder sets `ctx.rune_spot` (blade strip or haft band). New items get
+  all of this from their rarity, no extra keys needed.
+- `tests/weapons_closeup.gd -- only=a,b` renders big side-on shots.
+
+### Weapon feel and balance (Dec 2026)
+
+- 81 weapons + 6 shields. Every family (daggers, swords, curved/duelling
+  blades, greatswords, axes, greataxes, hammers, mauls, maces, spears,
+  polearms, staves, wands, bows, crossbows, shields) has a tier 5 legendary.
+  New: Widow's Kiss, Dawnwind Saber, Emberbite, Worldsplitter, Thunderclap,
+  Dawnbringer, Skypiercer, Oathkeeper, Stormstring, Dragonmaw.
+- Balance: `weapon_balance.gd` (`WeaponBalance.rating(id)`) turns stats and
+  move timings into one power number. `WEAPON_TYPES` baselines are tuned so a
+  tier 1 common of any melee type rates ~50 (ranged ~40, magic ~45), each
+  type keeping its own shape. Families' best picks rate 180-207; tiers climb.
+  Tune baselines, not single items, and re-run `tests/weapons_test.gd`
+  (prints the table, fails if a family drops out of the band).
+- Effects: item key `effects` {bleed, burn, lifesteal, armor_pierce,
+  guard_break, chill}, written out in `effects_text` and appended to the
+  description; WeaponData.effects carries them; `scripts/combat/weapon_effects.gd`
+  applies them (DoT refreshes rather than stacks).
+- Grips (`Equipment._place_weapon`): melee and staves along hand -Z (fist
+  grip); bows and crossbows `FOREARM_LINE` (shot along the forearm). On top
+  of the pose, `Equipment._aim_weapon` (process_priority 65) applies a carry
+  angle out of combat and an aim layer: bows/crossbows/wands/staves point
+  where they shoot, spear and dagger thrusts point at the target. It starts
+  from the plain grip every frame and stands aside when the animation
+  thread's PoseDriver says `is_orienting_weapon()`. `carry_weight()` lets IK fade.
+- Auto draw: weapons come out in the outpost too when the Combatant is in
+  combat (duels, lock-on), and go back when it cools down.
+- Sheaths checked for clipping against torso and thighs (tests).
+
+Tests: `tests/weapons_test.gd` (headless, ~1800 checks: every weapon builds,
+equips, draws, lands light and heavy hits, trails, aims, thrusts, sheathes
+without clipping, re-equips cleanly, no engine errors; walls stop swings;
+effects; duels draw; balance bands). `tests/weapons_shots.gd` renders guard,
+strike and sheathed sheets for every weapon (needs a renderer).
+
+## Combat (`scripts/combat/`)
+
+Everything that hurts anything goes through `Combat.deal_damage(attacker, target, amount, info)`.
+It applies the rules first, then blocks, parries and dodges, then armour, then health.
+
+Rules (`combat.gd`, `Combat`, static):
+- In the outpost (`in_safe_zone`) nobody can hurt anybody unless the two accepted a duel.
+  Duels end when the loser yields on 1 HP (no deaths). Walking out of the gold ring forfeits.
+- Beyond the wall: full PvP. Monsters never hurt monsters.
+- A player (or NPC stand-in) who dies beyond the wall drops a `LootBag` with everything they
+  carried. Whoever picks it up (E, or an NPC that killed you) keeps it. If it was yours, that
+  person gets a grudge: find them in the outpost, press G, and the duel is for your pack.
+  Win and it comes back (`Combat.give_loot`), lose and the grudge is gone.
+- On death your bag and gold (PlayerData, the menus) go into the pack; worn gear stays. Grudges also
+  show in the Friends tab (PlayerData.add_grudge) and flip to won/lost after the duel.
+- `Combat.events` has signals for HUD/quests/sound: hit_landed, killed, challenge_offered,
+  duel_started/ended, loot_dropped/taken, grudge_added/settled, notice.
+
+Pieces:
+- `Health` (child "Health"): max_health, health, faction ("player"/"monster"), armor and
+  resistances (owned by the Equipment node), trait_armor/trait_resistances (class bonuses),
+  regen after 6 s unhurt. Signals damaged/healed/died/revived.
+- `Combatant` (child "Combatant"): weapon, off-hand shield, stamina, mana, poise, the state
+  machine (attack/cast/draw/reload/block/dodge/stagger/yield/dead), hit detection (cone in
+  front, `hit_radius` on targets if set), held poses on the CharacterLook rig, and the
+  movement hooks it writes into Adventurer (move_scale, push_velocity, push_weight, face_dir).
+  `Combatant.attach(body)` (called from `Adventurer._ready`) adds Health, Combatant and a brain.
+  Brains write intents: want_light, want_heavy, hold_attack, want_block, want_dodge, aim_point,
+  lock_target. Class traits: Argent +HP/armour, Verdant regen, Tidebound mana, Wyrmkin poise
+  and fire, Voidborn stamina and shadow.
+- `WeaponData` (Resource): numbers per weapon; `kind` picks the move set. The armoury's
+  `ItemCatalog.weapon_data(id)` fills it. `WeaponData.make(kind)` gives defaults.
+- `CombatMoves`: move sets per kind (3-hit combos, heavies, spells) and the poses. Every attack
+  is windup -> strike (hits land) -> hold -> recover (Expedition 33 rhythm). Pose conventions
+  are in the header comment; `tests/combat_shots.gd` renders them for tuning.
+- `Projectile`: bolts, arrows, orbs (light homing), lances. Ray-cast per step.
+- `CombatFX`: slash trails (ArtStyle.spawn_slash), sparks, damage numbers, parry glint,
+  shockwave, nova, duel ring, combat lighting (env_combat during duels), placeholder weapon
+  meshes (only when no Equipment node exists).
+- `PlayerCombatInput` + `CombatHud`: keys, aim at screen centre, lock-on camera, camera punch,
+  hit-stop, duel prompts, pickups, death screen and respawn (beyond: wake at the outpost).
+- `NpcCombatBrain`: NPC stand-ins fight back, answer duels (reclaim duels always accepted),
+  block/dodge on your windups, loot packs. `aggression` > 0 hunts players beyond the wall.
+- `RivalSpawner`: up to 3 armed rival adventurers with loot roam near you beyond the wall.
+
+Keys: LMB attack (hold = heavy; bows draw while held), RMB block/parry or aim, Ctrl/C dodge,
+Q/middle mouse lock on, G duel, Y/N answer, E take pack, 1-0 practice weapons (off once an
+Equipment node exists). All only while the mouse is captured, so menus never swing a sword.
+
+For mobs: keep take_damage(amount, source, info), faction = "monster", group "damageable";
+call `Combat.deal_damage(mob, target, amount, info)` to hit. Read info["parried"] to stagger.
+
+Tests: `tests/combat_test.gd` (headless, 40 checks), `tests/combat_shots.gd` (renders).
+Feel (Dec 2026): `weapon_trail.gd` (ribbon that follows the real blade from the
+weapon's Tip during strike and hold), `combat_sounds.gd` (`CombatSounds.play(event,
+pos, ctx)`: swings by weight, hits by damage type, blocks, parries, bow, crossbow,
+spells, draw/sheathe; synthesised until real files are dropped in
+`res://audio/combat/<event>.ogg` or `<event>_1.ogg`...; event list in the header),
+hit-stop and camera kick from weapon weight (`WeaponEffects.hitstop_for/kick_for`
+-> info.hitstop / info.kick), melee hits need a clear line (no hits through walls),
+arrows and bolts stick in what they hit, projectiles never hit through walls.
+Mana regen is 10/s (Tidebound 14); a staff's own nova/lance is its cheaper everyday spell.
+
+Playtest pass (Dec 17): `tests/combat_playtest.gd` simulates ~140 fights headless in about a minute
+(`godot --headless --fixed-fps 60 --script res://tests/combat_playtest.gd [-- --mobs|--weapons|--pvp|--only=id,id]`):
+every monster and boss vs sword/maul/bow/staff, every weapon type vs monsters and a rival, mirror PvP,
+an outpost duel and monster loot. It prints a row per fight and FLAG lines for anything broken.
+Fixes from it: hit checks use `Combat.hit_radius_of/hit_span_of/aim_point_of` (monster capsules), so
+swords reach the big bosses and arrows/spells hit small or hovering monsters; killing a monster fires
+`events.killed` and drops a pack with its loot table plus gold (`Combat.on_monster_death`; the local
+player also gets XP); dodge i-frames and the parry window run on game time (`Combat.now_msec()`, physics
+frames) instead of the real clock; NPC fighters read monster windups (`Combat.is_winding_up`) and stand
+at reach from a monster's body.
+
+Not done yet: skill tree hooks, real online authority
+(Combat is local; a server would own deal_damage later), boss/mob-specific moves.
+
+### Combat depth (Dec 17, `combat_depth.gd`, `mob_telegraphs.gd`)
+
+Skill over numbers. `Combat.deal_damage` calls `CombatDepth.modify()` (before the guard) and
+`CombatDepth.after_hit()`; everything else hangs off those.
+- Weak points: `CombatDepth.WEAKNESS` per species (or "weak"/"resist" arrays in a MobCatalog
+  entry; new monsters fall back on their region). Weak x1.5 (bosses x1.35), resisted x0.6/x0.7,
+  stance damage scales too. What you learn goes in the bestiary (SaveGame.extra["bestiary"]) and
+  shows under the target's bar ("Weak: Fire   Resists: Frost").
+- Stance and Exposed: a parry, a guard break, or wearing a foe's poise down leaves them Exposed
+  (gold star over the head, "Exposed" pop, sound). The next hit is a Riposte: x2 (heavy x2.5,
+  ranged x1.5), crit, unblockable. One blow from a full stance staggers people but doesn't expose.
+- Flanking: hits from behind (115 deg off their facing) x1.3 (bosses x1.2), more stance damage.
+- Perfect dodge: a roll in its first 0.15 s that avoids a hit = Focus (slow time, +12 stamina,
+  next hit x1.3).
+- Feint: press block during your own heavy windup to cancel it (8 stamina). Holding block before
+  the swing doesn't count.
+- Duels: 1.8 s "En garde ... Fight!" countdown before blows land (Combatant.DUEL_COUNTDOWN_MSEC).
+- Telegraphs (`MobTelegraphs`, child of PlayerCombatInput): ground decals while a monster winds
+  up: ivory ordinary, gold heavy/slam/breath, crimson perilous (unblockable, plus "!" and a
+  warning sound). Fill grows over the windup and pulses in the last fifth. Reads Mob's attack state
+  only; mob.gd is untouched. `MobTelegraphs.enabled` to switch off.
+- NPC fighting styles (NpcCombatBrain.STYLES): duelist (parries on the strike, ripostes, feints),
+  brute (heavies, presses guards), skirmisher (rolls, circles behind), marksman, brawler. People
+  get theirs from roster traits (Seraphine = duelist), rivals roll one. Everyone punishes Exposed
+  foes; parries are timed with CombatDepth.time_to_strike(); perilous blows get rolled.
+- Breaking point beyond the Wall (not in duels): at 25% HP cowards flee; honourable ones beg
+  (Mode.MERCY, kneeling, can still be killed). Y near them spares: ransom of half their gold and
+  an item, People reputation "mercy" (+12 with a regular). Killing one who begs: "ruthless".
+  Spared people never fight you again that run.
+- Companions fight your lock-on target first, then anything Exposed near you.
+- HUD: target stance bar, EXPOSED / Perilous / Begging tag, bestiary line; damage numbers say
+  Riposte / Weak! / Resisted / Flank / Perfect dodge. Sounds: perilous, exposed, riposte,
+  perfect_dodge, feint (synthesised; drop files in res://audio/combat/ to replace).
+- Tests: `tests/combat_depth_test.gd` (headless, 40 checks), `tests/combat_depth_shots.gd`
+  (renders telegraphs and the Exposed mark; Vulkan needed for decals). The playtest's stand-ins
+  are fixed to "brawler" with courage 1; `-- --style=duelist` etc. to try a style.
+
+## Monsters (`scripts/mobs/`, `scenes/mobs/`)
+
+35 monsters for the land beyond, all built and animated in code (no imported
+models). Look at them all: open `res://scenes/mobs/mob_gallery.tscn`, F6
+(Left/Right pick a monster, 1-3 attacks, R roar, H hit, K kill, N reset,
+W walk/run, A apply to all, C combat lighting).
+
+| Region | Monsters |
+|---|---|
+| Verdant Vale | Thornback Boar, Mossling (passive), Stonehorn Ram, Briar Hound (packs, leaps) |
+| Deepwood | Hollow Stalker (packs), Gloomweaver (spider, web shot), Mossling, Mire Serpent, Sporecap Shambler (spore breath) |
+| Frostpeaks | Rimeclaw (yeti brute), Frostwisp (ice moth), Crag Sentinel, Glacier Wyrm (ice shards), Crag Gryphon |
+| Sunscar Badlands | Dune Stinger (scorpion), Sunscar Vulture (dives), Sandscale Basilisk (sand breath, tail sweep) |
+| Mirefen | Bog Lurker (blob, bile spit), Mire Serpent, Sporecap Shambler, Fen Strider (stilt spider, bile) |
+| Ashen Reach | Cinder Imp (packs, fireballs), Slag Golem, Sunscar Vulture, Magma Hound (packs, fire breath) |
+| Shimmerglass Wilds | Shardling (crystal crawler), Prism Wisp, Frostwisp, Shardhorn Stag (passive, crystal antlers) |
+| Stonehorn Highlands | Stonehorn Ram (charges), Crag Sentinel, Crag Gryphon (dives) |
+| Castle garrisons | Wallbound Revenant (armour, sword, cape), Revenant Archer (spectral bolts, on walls) |
+
+Bosses (9), each with a lair; health bar at the top of the screen while one fights you:
+
+| Boss | Where |
+|---|---|
+| The Rootwarden | Deepwood, near Old Root Grove |
+| Ashmaw, the Cinder Drake | Ashen Reach, near Cinder Hollow |
+| Hrimgar, the Frost Tyrant | Frostfang Citadel courtyard (frost breath, hurled ice) |
+| The Hollow King | Hollowmere Keep courtyard (unblockable execution, soulfire) |
+| Varkhul, the Ember Knight | Duskhold courtyard (eruption slam, flame) |
+| The Glasswarden | Thornwatch courtyard (crystal golem, prism bolts) |
+| Old Gnasher, the Ironhide | Ruins of Caer Vel courtyard (giant boar, long charge) |
+| Sandmaw, the Dune Wyrm | The Sunken Colossus |
+| The Bog Mother | The Drowned Temple (top tier) |
+
+How it fits together:
+
+- `mob_catalog.gd` (`MobCatalog`): every monster as data (body plan, shape,
+  features, colours, stats, temperament, attacks, loot names). Add a monster
+  by adding an entry; the spawner picks it up from its `biomes`. Bosses:
+  `"boss": true` and `"lair": {"near": spawn, "offset": xz}` or
+  `{"landmark": "Duskhold"}` (waits at that landmark's `boss_spot`).
+  `"garrison": true` monsters hold castles instead of roaming.
+- `mob_rig.gd` (`MobRig`): builds the body from one of six plans (quadruped,
+  biped, blob, flyer, serpent, arachnid) and animates it procedurally:
+  idle breathing/looking, gait timed from ground speed, attacks as
+  windup (eyes flare: the tell) / snap strike / held pose / eased recovery,
+  hit flinch + rim flash, death per plan, then the corpse sinks. Features
+  vary a plan: e.g. biped `armor`, `blade`, `crown`, `cap`, `cape`,
+  `crystals`; quadruped `crystals`, `antlers`, `crown`. `colors.breath`
+  tints a breath attack (frost, spores, sand) instead of fire.
+- `mob.gd` (`Mob`): stats, brain (idle, wander, alert roar, chase, attack,
+  stagger, return home and heal when led past its leash), poise. Mobs whose
+  attacks all need distance (dives, charges) hold off at that range instead of
+  parking on top of you. Interface agreed with combat: groups `mobs` +
+  `damageable`, `max_health`, `health`, `faction = "monster"`,
+  `take_damage(amount, source, info)`, `is_dead()`, signals `damaged`,
+  `died(mob)`. Mobs hurt things only through `Combat.deal_damage(mob, target,
+  amount, info)`. Targets come from the `players` group; nobody in a safe zone
+  is attacked. `roll_loot()` returns item names; combat drops them.
+- `mob_projectile.gd`, `mob_fx.gd`: shots (fire, ice, web, bile, prism,
+  seed pod, bolt) and effects.
+- `mob_spawner.gd` (`MobSpawner`): one line in `beyond.gd`
+  (`MobSpawner.attach(self)`). Streams packs into 150 m cells around the
+  player (max 46 alive), never within 70 m of a way-back shaft or 60 m of a
+  landmark. Levels rise from 1 by the Wall to 6 in the far north. Bosses spawn
+  at their lairs within 330 m and return 15 min after a kill. Castles fill
+  with their garrison within 240 m (archers on walls and gate towers,
+  swordsmen in courtyard and hall) and refill 10 min after being cleared.
+  Boss bar: `BossBar` CanvasLayer. `-- --no-mobs` turns it all off.
+- Tests: `tests/mob_test.gd` (headless: every monster builds, attacks, takes
+  damage, dies), `tests/mob_beyond_test.gd` (real beyond scene at 8 spawns),
+  `tests/beyond_castles_test.gd` (headless: every castle walkable, garrison
+  on its floors, every boss has a lair), `tests/mob_shots.gd` (gallery
+  pictures, needs a renderer).
+
+### Deaths (`mob_death.gd`, Dec 17)
+
+Every monster dies one of several ways for its body plan, picked at random and
+leaning on the killing blow (heavy hits pick violent deaths, a blow from
+behind never throws a biped backwards, it falls away from the killer and the
+corpse skids a little):
+
+| Plan | Deaths |
+|---|---|
+| quadruped | topple, buckle (front legs give), rear (rears up, falls back), slump (legs fold under) |
+| biped | forward, backward (blown off its feet), kneel (to the knees, sways, topples), spin, crumble (strings cut) |
+| blob | melt, burst (swells and pops), deflate |
+| flyer | spiral, plummet, flutter (lands sprawled, a last few flaps); prism wisp shatters |
+| serpent | thrash (rolls belly-up), coil, rear_fall |
+| arachnid | flip (onto its back, legs curl), splay, crumple |
+
+Bosses get a long death: stagger and shudder, a last roar (eyes flare), drop
+to the knees, the final crash (shockwave, camera shake for players within
+45 m), then the soul rises as a column of light. Boss corpses stay 25 s.
+
+Death effects go off when the body hits the ground (`"death_fx"` in the
+catalog, guessed from features when missing): dust, embers (body chars with
+glowing cracks), shatter (crystal flare, the body bursts into shards and is
+gone), frost, spirit (revenants: ghost glow, soul motes), spores, petals,
+splash. `"deaths": [...]` narrows a monster's choices. The rig emits
+`death_beat(kind, strength)` ("impact", "land", "roar", "release"); Mob turns
+those into MobFx effects. `"splits": {"into": id, "count": n}` bursts a
+monster into smaller ones (Magma Ooze -> 2 Ooze Droplets).
+
+New monsters (Dec 17): Mossback Tortoise (Vale, Mirefen; passive), Thornkin
+(Vale, Deepwood; packs, seed pods), Duskwing Bat (Deepwood, Mirefen,
+Highlands; packs, swoops), Rotback Centipede (Deepwood, Mirefen), Cinderback
+Centipede (Ashen, Badlands; fire), Glassback Tortoise (Shimmerglass; prism
+shots, shatters), Sandscale Raider (Badlands; lizardfolk, javelins), Magma
+Ooze (Ashen; splits), Rimefang Wolf (Frostpeaks, Highlands; packs), Mudclaw
+Crab (Mirefen, Vale). New bosses for sites that had none: Kharzul, the
+Forgebound (The Ember Forge), Rimecoil, the Falls Wyrm (The Frozen Falls),
+The Sun-Scorned Warlord (Sunscar Bastion). New rig features: serpent
+`legs`/`mandibles`/`plates` (centipedes, `shape.wave` damps the slither),
+flyer style `bat`, quadruped `shell`, biped `hammer`.
+
+Death filmstrips: `godot --path . --script res://tests/death_shots.gd --
+--mob=thornback_boar:rear --mob=kharzul` (needs a renderer).
+
+Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
+(`MobSpawner.lair_positions()`, landmarks group), opening the reliquary chests.
+
+## The land beyond: castles, sites and islands (`scripts/beyond/`)
+
+- Terrain (`beyond_world_gen.gd`, VERSION 8): badlands mesas use wide S-curve
+  risers and flat-floored canyons, ridges have one octave less, and terraced
+  regions get one 3x3 blur, so cliffs no longer show sawtooth teeth. Bump
+  VERSION when changing formulas (the cache and the map chart key off it).
+- Night: `MobSpawner.night_amount()` reads `WorldTime` (day/night thread)
+  when `scripts/time/world_time.gd` exists. Cells filled after dark get one
+  more monster per pack and one level tougher; nothing changes without it.
+- The main questline's crown castles (`StoryLines.CROWNS`) are these castles,
+  so a story visit meets the garrison and the castle's boss as well as the
+  story guardians. `SITES[name][1]` is only the hint; the built castle's real
+  spot is the landmark node (`find_landmark(name)` / group `beyond_landmarks`).
+- `beyond_landmarks.gd`: `SITES` lists every landmark as
+  `[kind, approx xz, region]`. With a region, the site goes on the flattest
+  open ground of that region near xz, 230 m from other sites and 140 m from
+  spawns, and turns its front toward the nearest way-in. `find_landmark(name)`.
+- `beyond_castles.gd` (`BeyondCastles`): six castles, themed per region
+  (`THEMES`: vale, highlands, frost, ashen, shimmer, badlands, mire). Levelled
+  stone platform and ramp, gatehouse (arch, half-raised portcullis, open
+  doors, banners, braziers), crenellated curtain walls with walkable
+  wall-walks reached by ramps, round corner towers (cone or dome roofs), an
+  enterable keep with a pillared great hall, throne, braziers and a glowing
+  reliquary chest, a tall keep tower, courtyard well, statue, camp, carts.
+  Ruin knocks gaps in walls and drops roofs. Region dressing: snow and
+  icicles, ember seams and obsidian spires, crystals, ivy, sand and awnings.
+  Metadata on each castle root: `boss_spot`, `garrison_spots`, `chest_spot`,
+  `castle_theme`.
+- `beyond_sites.gd` (`BeyondSites`): The Elder Tree (Deepwood), The Drowned
+  Temple (Mirefen), The Geode Crown (Shimmerglass), The Ember Forge (Ashen),
+  The Sunken Colossus (Badlands), The Frozen Falls (Frostpeaks), The Giant's
+  Stair (Highlands), Millbrook hamlet with a turning windmill (Vale).
+- `beyond_isles.gd` (`BeyondIsles`): floating islands over the Shimmerglass:
+  irregular domed grass tops, layered rock undersides with hanging lobes and
+  stalactites, silver trees, crystals, a ruined colonnade on the big ones,
+  waterfalls (`scenes/beyond/materials/beyond_falls.gdshader`), slow bobbing.
+- `beyond_mats.gd` (`BeyondMats`): extra surfaces (sandstone, frost, black,
+  lilac stone, ice, obsidian, basalt...) and glows; everything else falls back
+  to the town's `TownMats`. Builders draw with the town's `TownMesh` and
+  commit with `BeyondMats.commit`.
+- Pictures: `tests/beyond_sites_shots.gd -- --no-mobs [--only=Duskhold]`.
+
+## The Wall itself (`scripts/wall/`, `scenes/wall/`)
+
+The rock face between the outpost and the land beyond, built to be the most
+frightening thing in view. `OutpostBuilder._build_wall_and_shafts()` creates a
+`TheWall` node at (0, 0, WALL_Z) and passes it the shaft x positions; the
+tunnel blocks, frames, labels and `ShaftEntrance` triggers stay in
+OutpostBuilder. Local frame: x along the Wall, y up, face looks toward +Z.
+
+- `wall_shape.gd` (`WallShape`): the face as a function. `point(x, y)`,
+  `normal(x, y)`, `sample()` (offset, crack, gouge). ~1150 m high with a ragged
+  crest, leans ~135 m out over the forest as it rises, curves back past
+  |x| = 330 so it never seems to end. Fluted columns, deep cracks, ledges every
+  ~40 m, five sets of giant claw gouges (pale fresh rock inside; one ends just
+  above Widow's Door). Near the ground it stays within 0.35..3.2 m in front of
+  z = 0 and flat around each mouth, and the mesh has holes at the mouths.
+  Vertex colours carry wet streaks, lichen, ash near the crest and rust/blood
+  under the stakes.
+- `the_wall.gd` (`TheWall`): builds the face mesh on a worker thread
+  (`finish_now()` blocks, for tests), concave collision for the bottom 90 m,
+  and the props: iron stakes in rows with impaled carcasses, 8 gibbet cages on
+  swaying chains with skeletons, a colossal fossil spine and ribs climbing the
+  face, 5 failed climbs (pitons, cut ropes, broken platforms, bones at the
+  foot), rock fangs around every shaft mouth, mist "breath" from each shaft
+  (~3 s exhale every 8 s), 110 pairs of blinking eyes in the cracks plus one
+  huge pair high above the shafts, circling carrion birds, rockfall with dust
+  every 14-38 s, low mist at the foot. `TheWall.rock_material(color)` gives
+  the Wall's rock material to anything that should match it (the side ridges
+  use it now).
+- Only the bottom 130 m of the face casts shadows, on purpose: the sun comes
+  from the north, and a full-height shadow would leave the town dark all day.
+- `wall_storm.gd` (`WallStorm`): cloud sheets hugging the crest plus a deck
+  sagging out over the forest, lightning every 3.5-12 s (bolt mesh, flash
+  light, clouds flash). Signal `lightning(pos, strength)`.
+- `wall_ambience.gd` (`WallAmbience`): synthesised sound, no audio files:
+  moaning wind through resonant filters (louder near the Wall), deep rumble,
+  thunder after each strike (delayed by distance), rock impacts.
+- Shaders in `scenes/wall/materials/`. `wall_rock` uses the shared toon light
+  but does its own haze (`FOG`), darker and colder than the scene fog, which
+  bleached the face to pale blue. `wall_cloud` does the same for the storm.
+- Test (needs a renderer): `godot --path . --script res://tests/wall_shots.gd`
+  saves views to `user://shots/wall_*.png` and checks that all 16 mouths are
+  open and the rock between them is solid. `tests/outpost_test.gd` still
+  walks four trails into their tunnels.
+
+- Back face: `TheWall.attach_back(beyond, gen)` (called in `beyond.gd`
+  `_finish_loading`) puts a full-width Wall (seed 23, no rockfall, no sound)
+  in front of the land beyond's 760 m south cliff, facing north. Exports
+  `flat_half`, `half_extent`, `near_step`, `base_depth`, `collide_top`,
+  `rockfall` make that possible. Test: `tests/wall_back_shots.gd -- --no-mobs`.
+- Night: `sync_with_scene()` (every second) scales the Wall's haze, the storm
+  and the foot mist by the environment's fog colour, so at night the Wall is a
+  black mass with the eyes and lightning standing out. Preview with
+  `tests/wall_shots.gd -- --night` (uses `TheWall.apply_night_preview`). When
+  a day cycle exists, it only has to change the environment.
+- Side ridges (`OutpostBuilder._build_ridges`): craggy meshes from
+  `WallProps.rock_mesh(size, seed)` in the Wall's rock material; collision is
+  still the old boxes.
+
+Not done yet: a sculpted skull for the fossil (a primitive one was tried and
+read badly).
+
+## The Wallwood (`scripts/outpost/wallwood/wallwood_builder.gd`)
+
+`OutpostBuilder._build_forest()` hands the forest between the ring road and
+the Wall to `WallwoodBuilder`. It changes as you walk north: broadleaf oaks,
+pale aspens, ferns and flowers at the road; dark tiered pines in the middle;
+dead black trees, moss rocks and glowing fungus in the last stretch before the
+Wall. Trees are procedural (curved trunks, branches, lumpy canopies), 4-6
+variants per species, one MultiMesh per variant, foliage tinted per instance.
+Trunks collide (cylinders grouped in 40 m strips). Every trail gets lanterns on
+posts every ~21 m (some with real lights), edge stones, and cairns where it
+meets the Wall. Trees keep 3.6 m clear of the trails (`_near_path`).
+
+## The intro and the first night (`scripts/intro/`, `scenes/intro/`)
+
+New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.tscn`
+(a few prologue lines over black; Tab skips the climb), which loads
+`scenes/main.tscn` with `Journey.intro_pending = true`.
+
+- `journey.gd` is an autoload, **Journey** (`[autoload]` in project.godot).
+  It plugs helpers into scenes as they load, so main.gd and beyond.gd are not
+  edited: `OutpostHosts` into every main.tscn, `IntroDirector` into main.tscn
+  until `SaveGame.intro_done`, `BeyondSatchels` into the beyond scene.
+  It also owns the first quest (`a_bed_for_the_night`, same id the menus
+  seeded, mirrored into `PlayerData.quests` so the quest log shows it) and the
+  lodging rules. Gold and items are `PlayerData`'s; nights and intro progress
+  are `SaveGame`'s (gold is mirrored into `SaveGame.gold`). Night cost is
+  `SaveGame.NIGHT_COST` (10).
+- `climb_trail.gd` (`ClimbTrail`): the last stretch of the mountain road, built
+  at runtime on the cliff below the plateau. Five switchback ledges (22 m up
+  each) with hairpin landings, rope rails, timber struts, lamps, a cold camp at
+  the bottom and a cairn. It sculpts a rock face over the whole cliff under the
+  plateau (x = -282..282) in front of the vista's cliff, carved back where the
+  ledges run. The top leg ends level with the plateau at the `OutpostArrival`
+  marker. If a cliff railing bar blocks the top, it swaps that bar's collider
+  for two shorter ones (visuals untouched).
+  Railings are separate runs (outer edge, landing loops, inner rail only on
+  timber overhangs); posts, handrail and sagging rope only join posts of the
+  same run, so nothing crosses the path. The rock face uses
+  `scenes/intro/materials/climb_rock.gdshader` (strata, streaks, moss on
+  shelves) with relief from `rock_detail()`, kept off the trail by `_trail_near()`.
+- `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
+  pines and bushes, grass and flowers along the path, the spring falls beside
+  the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a
+  48 m hooded statue in a niche past the bottom camp, `statue_x`), prayer
+  flags on the hairpins, circling birds, a cloud sea below. Renders:
+  `tests/climb_shots.gd -- <prefix>` (xvfb + lavapipe in the cloud, ~5 min).
+- `intro_director.gd`: climb (thought lines per leg, fall = back to the last
+  landing; main.gd's fall_limit is lifted during the climb), arrival
+  ("THE OUTPOST"), the guide Odric meets you, choice of the full tour or the
+  short version, tour stops (markers `TourMarket`, `TourShrine`, `TourDuelRing`,
+  `TourExchange`, `TourWallGate`), then the inn: Ilsabet the innkeeper explains
+  the free first night and the cost after that, waypoints lead up the stairs
+  to Room 1 (`InnStairsFoot`, `InnUpstairs`, `FirstNightRoomDoor`,
+  `FirstNightBed`). Light turns golden at the inn; sleeping fades through the
+  night to morning, marks the intro done and starts the quest.
+- `outpost_hosts.gd`: the three story NPCs (Odric, Ilsabet, Quillon the
+  assessor at the Loot Exchange), E-to-interact (talk, pay for a night, sell
+  loot, sleep), quest tracker (top right), waypoint, toasts, fades.
+  Markers are read by name; `FALLBACK` holds rough positions if one is missing.
+- `guide_brain.gd`: walks an NPC to a point, waits for whoever it leads,
+  steers round benches and fountains with feeler rays, leaves buildings by
+  the nearest door, and pops to the target if it makes no progress for 7 s.
+- `dialogue_box.gd`: bottom panel with name plate, typewriter text, choices
+  (1-4 or click). Freezes the player while open.
+- `intro_lines.gd`: **every line of dialogue**, plus names (Odric, Ilsabet,
+  Quillon). Edit words there. The outpost and the Wall have no names yet.
+- `beyond_satchels.gd`: while the quest still needs loot, three glowing lost
+  satchels near the shaft exit hold real loot items (cinder ore, frostpeak
+  pelt, map fragment). Quillon buys every "loot" and "map" item in the bag.
+
+Quest steps: rest (done on waking), cross the Wall, find loot, return home,
+sell at the Exchange, pay Ilsabet for a night. Events: `Journey.notify(&"...")`.
+
+Tests: `tests/intro_test.gd` (headless; climbs, walks the last leg, takes the
+whole tour, sleeps, then runs the quest loop) and `tests/intro_shots.gd`
+(needs a renderer; saves `user://shots/intro_*.png`).
+
+Not done yet: voices/sound, a real day/night cycle (the inn only swaps to the
+golden-hour environment), saving the PlayerData bag (it is not persisted yet,
+so loot carried across a restart is lost), the menus' sample seed (12 gold and
+sample loot) still runs on first menu open.
+
+## The main questline (`scripts/story/`)
+
+Full story design (lore, cast, three acts, endings): the "The Wall: main
+questline" doc (https://claude.ai/artifact/98RQMHvHfLXKJBDBhp3PaZ). Short
+version: the Wall is a titan (the Sleeper) bound in stone to hold back the
+wild light of the broken Beacon; the player is one of the Kindled, carrying
+the light of one of five old crowns (one per class); Vesper the Lamplighter
+is stealing sparks to relight the Beacon. All three acts are built (chapters 1-11,
+three endings).
+
+Act I starts by itself when "A Bed for the Night" is done (and on load for
+older saves):
+1. The Dimming Shard: Maren (Shrine) -> Warden Hask (Warden Lodge) -> lost
+   camp on the Glasswind Steppe (built at runtime), 4 guardians, Wick's journal
+   and the Unlit Lantern -> back to Maren.
+2. What the Wall Remembers: Ilse Vane (Cartographer) -> Beacon of Aster, a
+   full-screen vision, 5 guardians, the lantern figure on the ridge -> Odric's
+   confession.
+3. The Warden's Oath: the player's crown castle (shadow Duskhold, life
+   Thornwatch, metal Frostfang Citadel, water Hollowmere Keep, dragon Ruins of
+   Caer Vel), 6 guardians, Crown Sigil -> Custodian Aurel turns it into a
+   legendary amulet -> Odric, the Act I finale: the Wall's great eye opens
+   (and stays open: `Journey.flags.act1_done`).
+
+- `main_quest.gd` (`MainQuest`): chapter data (`DEFS`, same shape as
+  `Journey.QUEST_DEFS`; a third step entry is a count goal), `TARGETS` (what
+  each step points at: an npc in the outpost or a site beyond), quest items
+  (kind "quest": never dropped on death, never bought) and Sigils,
+  `current()`, `ensure_started()`, per-player tokens.
+- `story_lines.gd` (`StoryLines`): every line, plus the five crowns per class.
+- `story_names.gd` (`StoryNames`): the Wall / outpost / land beyond / old
+  realm / titan names are tokens ({wall}, {Outpost}...). Change the constant
+  there to rename them everywhere in the questline.
+- `story_outpost.gd` (`StoryOutpost`, added to main.tscn by Journey): Maren
+  and Hask, story talks (E, priority 1 so they beat "Trade with" while the
+  story waits on Ilse or Aurel), waypoint to the person or to the trail of the
+  shaft nearest the next site, chapter title cards, reward toasts, finale.
+- `story_beyond.gd` (`StoryBeyond`, added to the beyond scene by Journey):
+  tracker + waypoint HUD, site triggers, the camp props, guardians (local-biome
+  monsters, level 1/2/3; any still owed respawn when you come back within
+  140 m), glowing pick-ups, the Beacon vision, the lantern figure.
+- Hooks outside `scripts/story/`: Journey (story defs, counted steps
+  `add_step_progress`, `step_label`, `flags`, `story_started` signal, plug-ins),
+  OutpostHosts (`add_interaction(..., priority)`, tracker shows chapter and
+  counts), PlayerData (`register_items`, kind "quest"), Combat
+  (`take_all_loot` keeps quest items).
+- Test: `godot --headless --path . --script res://tests/story_test.gd -- --no-mobs`
+  (about 12 minutes; plays all three acts; `--act1` stops after Act I, `--act2` after Act II).
+
+Act II (Five Sparks, chapters 4-8) starts right after the Act I finale:
+4. The Lantern in the Mirefen: Quillon (choice), 5 lantern lights to the
+   Drowned Temple, Vesper (3-way choice), 3 Lanternbound ambush, Maren.
+5. The Gardener's Grief: Odric, the Rootwarden at the Old Root Grove, race 2
+   Lanternbound to the Spark of Thorn, then Maren (Shrine) or Quillon (400 gold).
+6. Ash and Oath: Odric, queen's bridle at Caer Vel (chest_spot), Ashmaw at
+   Cinder Hollow, Spark of the Wyrm.
+7. Frost, Dusk and the Mere: Ilse, Hrimgar / Varkhul / the Hollow King at
+   their castles (one spark each, crown letters), back to Ilse.
+8. The Wall Opens Its Eyes: Maren, night (WorldTime.advance_to_hour(22)),
+   `Combat.accord_failing` (in_safe_zone() is false for everyone), 5
+   Lanternbound raid the Shrine, Vesper takes a spark, the Accord returns.
+
+- Act II steps beyond the Wall are generic: `MainQuest.TARGETS` "kind" is
+  reach / lights / meet / rivals / boss / pickup, handled in
+  `StoryBeyond._act_two_step`. Sites: "temple", "caer_vel", "lair:<boss id>"
+  (the boss's landmark `boss_spot`, or its spawn + offset). A boss step uses
+  the spawner's boss if one is alive within 400 m, else spawns its own after
+  3 s (so cooldowns and --no-mobs still work).
+- `Lanternbound` (`lanternbound.gd`): npc.tscn crossers with a lantern who
+  hunt the player (`Lanternbound.ambush(parent, center, n, player, on_death)`).
+- Choices: `MainQuest.choose(id, pick, sway)` -> `Journey.record_choice` ->
+  `flags.choices[id]` and signal `Journey.story_choice(id, pick, sway)`;
+  sway keys odric, ilsabet, quillon, maren, hask, ilse, aurel, vesper (the
+  NPC relationships thread's `People` autoload applies them).
+  `MainQuest.is_foe(key)` reads People if it exists. Choice ids:
+  quillon_glass, vesper_offer, thorn_spark, hask_help, vesper_shrine,
+  odric_promise, sleeper_promise, claim, ending.
+Act III (The Long Way Home, chapters 9-11) starts right after Act II:
+9. The Titan's Ribs: Odric's confession (the Sleeper pays for every
+   respawn), 3 Warden marks round the Titan's Ribs landmark, a vision and
+   the dead titan's question (choice `sleeper_promise`: promised / truth /
+   refused), 3 Lanternbound, back to Odric.
+10. Highcrag Pass: Hask explains the Claim and gives a Warden's token; on
+   the pass (80 m from the highcrag_pass spawn toward the Beacon) Vesper is a
+   real npc.tscn fighter. "Invoke the Claim" calls `Combat.start_duel`, so
+   it is an ordinary duel (ring, yield at 1 HP). Lose: she waits and you can
+   re-invoke after 10 s (`flags.claims_lost`). Win: the spark she took at
+   the Shrine comes back (`flags.vesper_took`). Killing her outside the
+   Claim also ends it (choice `claim` = broken).
+11. The Beacon: Maren's goodbye, then Vesper at the Beacon and the ending
+   choice. Endings (`flags.ending`): dawn (relight with Vesper), warden (give
+   your spark to the Wall), home (only if `MainQuest.sleeper_trusts()`).
+   Each plays a vision; Odric's epilogue sets `flags.act3_done`.
+- After the ending, StoryOutpost._apply_ending_look() recolours the Wall's
+  great eye (gold for dawn, sea-green for home, closed for warden), and
+  Odric and Maren get after-story lines. Crossing, loot and PvP are unchanged.
+- New target kinds: echo (vision + choice), claim (duel), ending.
+  `StoryBeyond.play_vision(lines, tint)` plays any full-screen vision.
+- Not built from the doc: losing the Claim does not take your Sigil (she
+  just keeps the spark until you win), and the dawn ending's walking titan
+  is told in the vision, not shown.
+
+## Day, night and game time (`scripts/time/`, `scenes/time/`)
+
+A game clock with days and hours, and a sky and light that follow it in the
+outpost and the land beyond. Nothing in main.gd, beyond.gd or the intro was
+edited; it plugs in the same way Journey does.
+
+- `world_time.gd` (`WorldTime`, static): the clock. `day()`, `hour()` (0..24),
+  `clock_text()` ("18:40"), `part_of_day()` ("Dawn", "Morning", ... "Night"),
+  `is_night()` (20:00-05:30), `night_amount()` (0 day .. 1 deep night, smooth),
+  `sun_direction()`, `moon_direction()`, `advance_to_hour(h)`, `set_time(day, h)`,
+  `sleep_until_morning()` (wakes at 07:00), `market_day()`.
+  Speed: 30x from 05:30 to 20:30, 60x at night, so a day is ~40 real minutes.
+  Change `DAY_SPEED` / `NIGHT_SPEED` to taste. The sun rises behind-right of
+  someone looking off the cliff, crosses the Wall's side of the sky (the art
+  pass lights the town from the north) and sets out over the vista on the left;
+  the moon rides the night sky over the vista.
+- `game_clock.gd`, autoload **GameClock**: time passes only while main.tscn or
+  beyond.tscn is the current scene. Adds a `DayNight` node to both as they load.
+  Saved in `SaveGame.extra["clock"]` (`{minutes, created}`); a new journey starts
+  day 1 at 15:30, an old save without a clock starts the morning after its last
+  night. Signals: `hour_changed(h)`, `day_changed(d)`, `night_fell`, `dawn_broke`,
+  `slept`. `skip_hours(h)`. Debug builds: F6 = +1 hour, Shift+F6 = +6 hours.
+  Command line: `-- --hour=21.5`, `-- --no-daynight`.
+- Sleeping: whenever `SaveGame.nights_slept` goes up (Journey.sleep_night(), the
+  inn bed), GameClock waits for OutpostHosts' fade to black, then jumps to 07:00
+  the next morning (the same morning if you lie down after midnight).
+- The intro: while `SaveGame.intro_done` is false the afternoon runs at 0.4x and
+  stops at 18:00; when the tour reaches the inn (IntroDirector swaps in the
+  golden-hour environment) DayNight takes that as the cue and the sun really
+  sets over ~8 seconds (to 18:45). The night lines and "Morning" now match the sky.
+- `day_night.gd` (`DayNight`): works on a copy of whatever Environment the scene
+  has, so the art pass's SSAO, glow, contrast and fog density stay; only colours,
+  ambient, fog colour/density, saturation and the sky change. Looks are keyed by
+  hour in `KEYS`/`LOOKS` (night, dawn, sunrise, day, golden, sunset, dusk); "day"
+  takes its colours from the scene's own environment. Environments swapped in by
+  others get the same treatment: duel lighting (CombatFX) is dark at night too,
+  and `outpost_day`/`beyond_day`/`golden_hour` swaps are taken over.
+  One DirectionalLight3D is the sun by day and a dim blue moon by night, so the
+  Wall (`sync_with_scene` follows the fog colour) and the vista (reads the sky's
+  `horizon_color` and the first directional light) follow on their own.
+  Lamps: warm OmniLights outdoors (street lamps, trail lanterns, shaft torches)
+  run at 0.45x by day and 1.35x by night; warm lantern glows 0.8x/1.5x; leaded
+  window glass (`pane`) 0.7x/3.4x. Interiors (nodes with `town_door` meta), the
+  Wall, characters and magic (blue/violet) lights are left alone.
+- `scenes/time/day_night_sky.gdshader`: the art pass's painted sky (same uniform
+  names as `art/shaders/stylized_sky.gdshader`) plus a moon with seas, wheeling
+  twinkling stars and a faint star river; sun and moon come from uniforms, not
+  LIGHT0.
+- `clock_hud.gd` (`ClockHud`): plate under the zone label, top left: a half dial
+  with the sun or moon, "Day 3", "18:40  Evening". Hidden during the climb and
+  while the land beyond loads.
+- Shops: `ShopCatalog` now restocks on `WorldTime.market_day()` (at 05:00 each
+  day and every night slept) instead of only on nights slept.
+
+Tests: `tests/day_night_test.gd` (headless, ~12 s: clock maths, day length, sleep,
+market days, save, new-game start, outpost at noon and midnight, lamps, HUD,
+duel lighting, intro sunset) and `tests/day_night_shots.gd` (renderer; saves
+`user://shots/daynight_<view>_<hhmm>.png`, `-- --hours=6,12,23 --views=town,wall`).
+
+Not done yet: NPCs going home at night / shops closing, weather, moon phases,
+time passing in the intro prologue, night spawns beyond the Wall (the monsters
+thread is adding those on its side with `WorldTime.is_night()`).
+
+## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
+
+Features every extraction game and open-world action RPG has, added in one
+place. `Essentials` (autoload, after Journey) plugs into scenes as they load,
+like Journey, so no other scripts were edited. Gap list and decisions left
+open: the "Genre must-haves" Claude Doc in the project.
+
+- `Controls`: every action with its default keys and gamepad buttons.
+  `Controls.apply()` runs after each scene's own input setup: fills in missing
+  actions with the same defaults, adds gamepad buttons, swaps in the player's
+  own keys. Gamepad: LS move, RS look (`look_*` actions), A jump, B dodge,
+  RB/RT attack, LB/LT block, Y talk/take, X duel, R3 lock, L3 sprint,
+  D-pad up quick heal, down mark, left/right accept/decline. New actions:
+  `quick_heal` (R), `mark_spot` (T). Add a new action to `ACTIONS` to make it
+  rebindable.
+- `EssentialsSettings` (`user://essentials.cfg`): UI size, colour-blind
+  filter, HUD contrast, toggle sprint/block, stick speed/invert, vibration,
+  compass, tips, autosave minutes, dynamic music, key bindings.
+- `EssentialsPanel`: "Keys & accessibility" screen, opened from a button
+  Essentials adds to every SettingsPanel's Controls page.
+- `EssentialsHud` (outpost + beyond): compass strip (quest waypoint from
+  OutpostHosts, Stash House, nearest shaft, nearest WayBack beyond, beacon,
+  loot packs, bosses within 220 m, your mark), "Saving" sign, tip cards,
+  death recap. Hides beyond.gd's text compass while on.
+- `PlayerAssist` (child of the local player): quick heal, toggles, right-stick
+  camera (writes PlayerController._yaw/_pitch), mark a spot, rumble, the
+  situational tips.
+- `Stash` + `StashMenu`: SaveGame.extra["stash"] = {items, gold}; "E Open
+  your stash" at the StashHouse_Shopkeeper marker (via OutpostHosts).
+- `Tips`: the tip texts; seen ids in SaveGame.extra["tips_seen"].
+- Autosave: outpost only (nothing can be lost there), every 3 min by default,
+  never during a duel, dialogue, shop or the intro. Calls Journey.save().
+- `MusicDirector` + `MusicSynth`: moods calm / wild / fight / boss, crossfaded
+  on the Music bus (adds a reverb). Placeholder loops are generated in code on
+  a thread and cached in `user://music/`. Real music wins: drop
+  `res://audio/music/<mood>.ogg` (or .mp3/.wav).
+- Tests: `tests/essentials_test.gd` (headless, ~1 min, 79 checks),
+  `tests/essentials_shots.gd` (renderer; `user://shots/essentials_*.png`).
+
+## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
+
+- Every heavy scene hop goes through `LoadingScreen.go(tree, path, info)`: title -> intro/outpost (GameFlow), prologue -> outpost, outpost <-> beyond (BeyondTravel), game -> title. The title -> class select hop stays direct (it's instant). If the autoload is missing, `go()` falls back to `change_scene_to_file`.
+- How it works: an interactive painted vignette fades in, the scene loads on a thread (`ResourceLoader.load_threaded_request`), the old scene is frozen (process_mode disabled), the new one is swapped in behind the curtain, 8 frames settle, then the curtain fades. Scenes that build in `_ready()` still block the main thread for that moment; the curtain's last frame stays up, so no grey window. If the player has played with the vignette, it waits for a key / right-click / pad button ("PRESS ANY KEY TO CONTINUE").
+- 12 vignettes in `vignettes/` (each = canvas shader backdrop + particles drawn in code + a toy): lantern_night, starfall, deepwood_fireflies, frostpeak_aurora, mirefen_waters, sunscar_mesas, ashen_embers, shimmer_prism, floating_isles, sea_of_clouds, verdant_petals, relic_shrine. Random each time, no repeats of the last 4, and 65% of the time one that suits the beyond region you're heading to (`REGION_OF_SPAWN`, vignette `tags`). Each has 3 random lore lines and a random shader seed.
+- Add one: extend `LoadingVignette`, set title/lore/hint/tags in `_init`, return fragment code from `_shader()` (helpers in `LoadingVignette.COMMON`: fbm, ridged, peaks, billow, star_field, below, finish), add its file name to `LoadingScreen.VIGNETTES`.
+- `info` keys: destination, spawn, region, vignette (force one, for previews). Tips list: `LoadingScreen.TIPS` (keep them true to the game).
+- Tests: `tests/loading_shots.gd -- <out_dir> [names]` renders every vignette with its overlay (needs a renderer; ~1 min in the cloud on lavapipe); `tests/loading_flow_test.gd` drives two hops with stand-in scenes in tests/loading/ and checks the key wait.
+
+## Storage and land (`scripts/housing/`)
+
+Renting at the Stash House until you can afford land, then a plot of your own
+on Cliffside Row. Essentials adds `Housing` to the outpost (in place of the
+old bare stash interaction); nothing else outside scripts/housing/ and the
+stash files was edited, apart from a generic compass hook.
+
+- `StorehouseLease` (static, SaveGame.extra["storehouse"]): tiers shelf / bay /
+  strongroom = 15 / 35 / 70 spaces at 6 / 15 / 36 gold a week. First week of a
+  shelf is free (once). Pay up to 4 weeks ahead; switching size credits the
+  unused days. Rent counts WorldTime.day(); when it runs out the space is
+  sealed (no in, no out, nothing lost) until you pay what's owed (capped at 14
+  days) plus a week. `migrate()` gives old saves with a stash a week that fits.
+  `reminder()` toasts once a day on the last day / when sealed.
+- `Stash` now has two stores: `Stash.STASH` (rented, SaveGame.extra["stash"])
+  and `Stash.HOME` (SaveGame.extra["home_store"]). Every call takes an optional
+  `where`; `capacity(where)`, `access_error(where)`, `move_all(from, to)`,
+  `relics(where)`. `Stash.CAPACITY` is now just the ceiling (100).
+- `Homestead` (static, SaveGame.extra["homestead"]): 4 plots (Hillcrest 950,
+  Millside 700, Lanternview 650, Oakshade 800), house centres picked where the
+  town has no trees, rocks, roads or buildings and < 1 m of slope. Stages:
+  fenced plot + strongbox (12), storage shed (+250 gold, 40), storehouse
+  (+650 gold, 100). Builders finish at 06:00 the next day (`update()`).
+- `HomesteadSite` (Node3D "CliffsideRow"): builds each plot with the town kit
+  (TownMesh, TownProps.fence, TownBuilding with kind "stash"): For Sale boards
+  and rope lines, your fence/gate/name board/path, scaffolding while building,
+  a stone footing + terrace + steps (with an invisible ramp, characters don't
+  climb ledges), relics glowing over the storehouse counter. Rebuilds a plot
+  when its state changes. Gate and storage use OutpostHosts.add_interaction.
+- `Housing`: the keeper (Maud Ferrow, placeholder name; body spawned near the
+  StashHouse_Shopkeeper marker), desk dialogue (free week, rent ahead, change
+  size, give it back, ask about land -> waypoint to Cliffside Row, cart it all
+  to my land), plot dialogue (buy, hire builders), opens StashMenu for either
+  store (`stash_menu.visit(Stash.HOME)`).
+- Compass: any Node3D in group `compass_markers` with metas `compass_kind` and
+  `compass_label` shows on the EssentialsHud strip (your land = "land").
+- Tests: `tests/housing_test.gd` (headless, ~40 s, 91 checks incl. walking from
+  every gate to the storage at every stage and overlap checks against the
+  town), `tests/housing_shots.gd` (renderer).
+- If the town layout changes near the west Cliff Walk (x -220..-130,
+  z 0..25), re-run housing_test: it reports overlaps.
+
+## Skill trees and leveling (`scripts/skills/`, Skills tab)
+
+- `ClassSkillTrees`: each class has three branches of seven skills and one
+  ultimate (22). Grid 9 x 6; rows open at levels 1, 3, 7, 12, 18; the
+  ultimate at 25 once any keystone is learned. Four actives per class.
+  Voidborn: Veil / Hollow / Abyss. Verdant: Grove / Thorn / Bloom.
+  Argent: Bulwark / Vanguard / Quicksilver. Tidebound: Current / Deep / Mist.
+  Wyrmkin: Flame / Scale / Fury.
+- `SkillTreeData` (menus folder): class tree + the shared Blade & Hammer,
+  Staff & Wand and Wanderer trees; `blocker(id)` says why a skill is locked.
+- `SkillRuntime`: sums each skill's `mods` per rank (list at the top of the
+  file) and applies them. Hooks in other files, keep them when editing:
+  `Combat.deal_damage` (before_damage / after_damage, both paths),
+  `Combat.on_monster_death` (on_monster_kill gives XP),
+  `Combatant._apply_class_traits` (apply_stats, also adds the SkillCaster),
+  `Combatant.defend` (parry window, block bonus), `_try_dodge` (cost),
+  `ShopCatalog.sell_price`, `PlayerData.use_item`, `Controls` (skill_1..4).
+- `SkillCaster` (child of the local player): keys 1-4 use
+  `PlayerData.ability_slots`, cooldowns, costs, charges, heals over time,
+  zones, keystone triggers, level-up banners, PvP/duel XP, extra loot/gold.
+  Abilities hold a short cast pose by putting the Combatant in STAGGER for
+  0.25-0.4 s (no edit to the pose code). `SkillAbilities` = the 20 abilities,
+  all damage through `Combat.deal_damage` with `info.ability = true`.
+  `SkillFx` = their looks (glow meshes + CPUParticles3D). `SkillBar` = HUD.
+- Leveling: 1-40, 1 point a level, 2 at 10/20/30/40. XP to next =
+  90 + 55k + 3k^2 (k = level - 1), ~101k total. Kill XP beyond the Wall
+  is carried (`PlayerData.carried_xp`): die there and half is lost, get home
+  alive and it banks with +25%. Bosses' first kills give double XP.
+- Respec: "Unlearn all" in the Skills tab, outpost only; first free, then
+  25 gold x level.
+- Open: no gamepad buttons for skill_1..4 yet; NPC stand-ins don't use
+  skills; ability effects not yet looked at in a 3D render.
+- Tests: `tests/skills_test.gd` (headless, ~1 min, 678 checks: data, XP,
+  carried XP, respec, save round trip, every ability on monsters, passives),
+  `tests/skills_shots.gd` (renderer; `user://shots/skills_<class>.png`).
+
+## People: personalities, loyalties and voices (`scripts/people/`, autoload `People`)
+
+Twelve regulars live in the outpost (PeopleRoster.REGULARS): Ardan Vey (veteran), Kes
+(thief), Sister Ottoline (healer), Captain Dorran Ashby (ex-watch), Mordecai Thrale (relic
+dealer), Pell Brightwater (drinker), Wren Ashdown (scholar), Grenn Halvard (raider), Seraphine
+Duval (duelist), Tam Fennick (youngster), Margery "Madge" Coyle (trader), Old Jory Thistle
+(trapper). Seven feuds: Ardan/Grenn, Ottoline/Mordecai, Dorran/Kes, Seraphine/Madge,
+Wren/Grenn, Jory/Pell, Tam/Kes. The story cast (odric, ilsabet, quillon, maren, hask, ilse,
+aurel, vesper) has entries too, for voices and opinions.
+
+- `people_roster.gd`: who they are (traits courage/greed/honor/warmth/temper/humor, voice,
+  kit, haunts, friends, rivals with reasons, starting feelings).
+- `people_lines.gd`: every word (greetings per tier, memories, gossip, barks, raid calls,
+  24 personal scenes in SCENES, 7 quarrels in DISPUTES).
+- `people.gd` (autoload People): affinity toward you (-100..100, tiers nemesis..sworn),
+  reactions by traits to tagged deeds (TAG_WEIGHTS), ripples to friends and rivals, memory,
+  daily mood and "away on a run", party (max 2, joins at 25), betrayal_chance, thefts by
+  greedy foes while you sleep (become Combat grudges: duel them with G), held packs,
+  Journey.story_choice sway (1 unit = 8 points, "#tag" keys = reputation), save in
+  SaveGame.extra["people"]. Hooks: Combat.events killed / loot_taken / duel_ended,
+  GameClock day_changed / slept. Plugs PeopleOutpost into main.tscn and PeopleBeyond into
+  beyond.tscn; `-- --no-people` skips both.
+- `people_mind.gd`: picks and combines lines (greeting + memory, chat, gossip, quirks).
+- `people_outpost.gd`: spawns them, daily routine (haunts by hour, inn at night, party waits
+  at the Wall gate), barks and rival snipes, the talk menu (scenes, quarrels in person, chat,
+  gossip, join/leave, gifts, pack back, make peace with foes), share-the-haul after a raid.
+- `people_beyond.gd` + `companion_brain.gd`: companions follow and fight what threatens you;
+  when you fall a loyal one carries your pack home, a disloyal one takes it; a companion
+  who turns sour leaves or attacks; foes may ambush you (`-- --ambush` forces it); sworn
+  friends may come running when you're low.
+- `people_voice.gd`: "spoken" = the voice bank first: every sentence pre-rendered by the
+  Kokoro-82M neural voice (Apache 2.0, offline) in each person's own cast voice, at
+  `audio/voices/<voice>/<md5 of sentence>.ogg`. A line plays from the bank only when all its
+  sentences are there (never two voices in one line); otherwise the system text-to-speech
+  voice (project setting audio/general/text_to_speech=true) says it and, in debug builds, the
+  missing sentences go to user://voice_missing.tsv. To add or redo voices:
+  1. `godot --headless --path . --script res://tools/voices/dump_lines.gd` (lists every known
+     line and its speaker into tools/voices/lines.tsv),
+  2. `python tools/voices/render.py` (renders what's missing, including voice_missing.tsv;
+     `--voice kes --force` redoes one person after changing CAST in that file),
+  3. `godot --headless --path . --import`.
+  Strangers (not on the roster) get one of six stranger voices picked from their name.
+  "murmur" =
+  synthesized babble per person (formants, pitch, speed, breath, gravel); "off". Every
+  DialogueBox line gets a voice (new signals DialogueBox.line_shown / box_closed). Choice in
+  the Settings tab, stored in user://people.cfg.
+- Other edits: Combat.can_harm (same "party" meta never hurt each other), Friends tab
+  (bond line, memory, working invite for regulars).
+- Test: `godot --headless --path . --script res://tests/people_test.gd -- --no-mobs`
+  (~1 min, add `--quick` for the data-only part).
+
+## Shaft gates and Wallwood trails (`scripts/wall/shaft_gate.gd`, `scripts/outpost/wallwood/wallwood_trails.gd`)
+
+Every shaft mouth is an ancient carved gate (`ShaftGate`, built by
+`OutpostBuilder._build_shaft`; trigger, labels and tunnel rock stay there and
+did not move). The look follows the region the shaft leads to:
+`ShaftGate.SPAWN_REGION` maps each BeyondTravel spawn to one of 8 `STYLES`
+(verdant, deepwood, frost, mire, sunscar, ashen, shimmer, stonehorn): stone
+colour, faded paint, moss/lichen, snow/sand/ash cover, carving motifs, glow
+colour, arch shape (round, pointed, corbel, lintel, pylon), guardian head and
+held item, crest sculpture, and extras (ivy, roots, icicles, reeds and pools,
+sand drifts and an obelisk, obsidian shards, crystals and floating stones,
+standing stones). Each gate: carved jambs with a glowing glyph strip,
+voussoir arch with a medallion keystone, carved tympanum, frieze and name
+tablet, two ~8.5 m guardian statues (some broken, head on the ground),
+braziers, rubble, a flagstone forecourt with an inlaid medallion, and a carved,
+ribbed tunnel lining up to a veil in the region's colour. One mesh and one
+static body per gate (TownMesh); surfaces named `g_*` get region materials.
+
+Carving is a shader, `scenes/wall/materials/ancient_stone.gdshader`: styles
+ashlar / carved panels / frieze / rock-cut / medallion, 12 motifs (spiral,
+interlace, vines, glyphs, sunburst, scales, crystal facets, eye, procession,
+serpent, antlers, waves), worn-away patches, pigment in recesses, moss,
+lichen, cover, cracks (can glow: Ashen Reach), pulsing glyph inlay. Per-gate
+variation via instance uniform `gate_seed`.
+
+`TheWall.carved_gates = true` moves the rock fangs above the gates and drops
+the side fangs where the guardians stand.
+
+Trails: `WallwoodTrails.make_path()` gives each shaft a smooth winding trail
+(centripetal Catmull-Rom, lazy S bends, straight into the forecourt); about
+half fork around a mossy boulder, a glowing-mushroom stump or a tiny candle
+shrine. Drawn as soft-edged ribbons (`scenes/outpost/materials/wallwood_trail.gdshader`:
+ruts, pebbles, mossy stepping stones, fallen leaves/needles, ragged edges),
+with fairy rings, waystones with glowing glyphs and fireflies. The Wallwood
+keeps trees clear of `_paths` (coarse trails) plus `_clear_paths` (forks and a
+glade before each gate); its lanterns and edge stones follow the curves.
+`outpost._trails` holds the dense curves.
+
+Test (renderer): `godot --path . --script res://tests/shaft_gate_shots.gd`
+checks 16 triggers unmoved, every mouth open at three heights, every trail
+free of colliders, and saves `user://shots/gate_*.png` (one gate per region,
+trails, tunnel). In the cloud the process can hang after quitting; the shots
+are saved before that.
+
+## Loot (`scripts/loot/`, Dec 2026)
+
+Everything you find beyond the Wall that isn't a weapon or armour.
+
+- `loot_catalog.gd` (`LootCatalog`): 130 items as data rows (name, category,
+  rarity, value, weight, look, regions, description). Categories: monster
+  parts, herbs, ores, gems, treasures, curios, boss trophies, trinkets (rings
+  and amulets with real effects while worn), relics, region maps, elixirs.
+  It also defines the 30 monster loot ids that had no entry (incl. the 7 boss
+  relics). `PlayerData.item()` asks it after ItemCatalog, and
+  `LootCatalog.decorate()` gives loot icons to items defined elsewhere
+  (MOB_LOOT, SAMPLE_ITEMS) without touching their values. Values are the
+  economy thread's to tune.
+- Trinkets: `extra.mods` use SkillRuntime mod keys (max_health, armor,
+  resist_fire, dmg_pct, crit_chance, move_speed_pct...).
+  `SkillRuntime._recompute` adds the worn ring + amulet via
+  `LootCatalog.add_worn_mods`, and re-applies on "equipment" changes.
+- Collections: hold every piece and they join (`LootCatalog.watch_collections`,
+  started by `LootCache.attach`): the Wanderer's Chessmen (8 pieces, one per
+  region), the Sundered Crown (4 shards), Lanterns of the First Wardens (3).
+- `loot_tables.gd` (`LootTables`): pools built from each item's regions.
+  `monster_bonus(mob, rng)` (called at the end of `Mob.roll_loot`) adds
+  region drops on kills (MOB_BONUS / BOSS_BONUS consts).
+  `roll_cache(theme, tier, rng)` and `cache_gold(tier, rng)` fill chests
+  (themes vale, deepwood, frost, badlands, mire, ashen, shimmer, highlands,
+  outpost, vault; tiers 1-5). All chances are consts at the top.
+- `loot_cache.gd` (`LootCache`): satchel, chest, ornate chest, reliquary,
+  vault coffer. Walk up and the lid opens and a LootBag appears (E to take).
+  `LootCache.attach(beyond)` (one line in beyond.gd) puts a reliquary in
+  every castle hall (at chest_spot) and an ornate chest at every landmark
+  site, and turns any node in group `loot_spots` (metas loot_theme,
+  loot_tier, loot_yaw, loot_hidden_model) into a cache. `-- --no-loot` skips.
+- `loot_models.gd` (`LootModels`): 68 hand-shaped toon models built from
+  primitives (gems, pelts, crowns, chess pieces, potions...).
+  `LootModels.build(id)`; unknown ids get a shape guessed from kind/slot/name.
+- Icons: `art/items/icons/loot/<id>.png`, rendered by `tests/loot_icons.gd`
+  (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
+- Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
+
+## Economy and balance (`scripts/economy/economy_balance.gd`)
+
+`EconomyBalance` (static) holds the numbers that decide how fast you level and
+get rich; other systems call it instead of keeping their own formulas.
+
+- Monster levels: each region has a floor..cap band, 1..12 next to the Wall
+  rising to 13..40 at the far north edge; monsters match your level (+-1)
+  inside the band (`MobSpawner.level_at`). Night +1. Bosses: band level +2,
+  never below 5. Per level: health +8 %, damage +7.5 % (`Mob.create`).
+- Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
+  SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
+  +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35
+  (bosses' tables untouched), second part 10 % + 1 %/level (max 50 %).
+  Boss relics: 50 % on your first kill of that boss, 6 % after
+  (`mark_first_kill` from Combat.on_monster_death). Rival purses 8-16 + 3/level.
+- Loot thread's `LootTables` consts were trimmed to fit: extra drops ~x0.4,
+  level gain 2.5 %/level, chests worth ~60/150/220/600/1,700 by tier.
+- Item values: TIER_VALUE [14, 40, 110, 260, 520], epic x3.6, legendary x5
+  (tier 4 epic ~940, tier 5 legendary ~2,600; shops sell up to tier 3).
+- Land: Lanternview 900, Millside 1,000, Oakshade 1,150, Hillcrest 1,400;
+  shed +450, storehouse +1,400. Rent a week: shelf 8, bay 25, strongroom 60.
+  Night 10 and respec 25 x level unchanged.
+- People: betrayal = 0.08 + greed 0.75 + temper 0.12 - honour 0.45 - warmth
+  0.12 - affinity/100 (Grenn ~55 % when he just joins, 20 % sworn; Kes 34 %;
+  honourable people never). Gifts scale with sqrt(value) (bread ~2, relic up
+  to the 18 cap). Peace price x(1 + 0.05 x your level).
+- Targets the numbers were fitted to (tools/economy_sim.py): level 10 at ~4 h,
+  20 at ~9, 30 at ~21, 40 at ~39; tier 2 kit ~2 h, first plot ~4 h, finished
+  storehouse ~8-10 h, tier 3 kit in between. A level 1 kill is worth ~11 gold,
+  a level 40 one ~34.
+- Check: `godot --headless --path . --script res://tests/economy_test.gd`
+  (~2 min, 45 checks; `-- --dump` writes user://economy_dump.json), then
+  `python3 tools/economy_sim.py` for hours-to-level and when things are
+  affordable. Re-run both after changing drops, values, prices or the XP curve.
+- Open: gear drops and chests aren't in the hour model (real income a bit
+  higher late); late game has few gold sinks beyond respec and gear.
+
+## Photo-textured terrain and water (`art/shaders/terrain_pbr.gdshader`, `water_pbr.gdshader`, Dec 2026)
+
+- The land beyond now uses real CC0 texture sets (Poly Haven, ambientCG) instead of
+  flat vertex colours: 15 layers in two Texture2DArrays under `art/textures/terrain/`
+  (see `CREDITS.md` there for which layer is which). `art/materials/terrain_beyond.tres`
+  points at the new shader, so the terrain and anything built with its material (the
+  arch crags) pick it up.
+- What goes where: each biome has a ground layer and a rock layer. Slope decides
+  grass -> dirt (green biomes only) -> rock; rock is triplanar with image "up" kept
+  vertical so strata lie flat. Shores below ~2.6 m get sand. Snow comes from the
+  generator's vertex colour (it already paints the snow line and Frostpeaks white),
+  settles on ledges and slides off cliffs. Layers blend by their height maps.
+- Biome map: `BeyondTerrainTex.apply(material, gen)` (called from `BeyondTerrain.setup`)
+  bakes the generator's biome grid into two 257x257 RGBA textures (8 weights, 16 m
+  per texel, ~0.2 s). The shader warps the lookup with noise so borders wander.
+- Lighting: this shader uses Godot's PBR lighting, not the shared toon light. Noah
+  asked for an AAA, realistic ground. Per-biome tints live in the shader's
+  `GROUND_TINT` / `ROCK_TINT` tables; `saturation`, `brightness`, `macro_variation`,
+  tiling and slope thresholds are uniforms.
+- Water (`water_lake.tres`, also the outpost's water): Gerstner-like swells plus
+  drifting chop, refraction of the bed with per-channel absorption, scattering
+  colour, fresnel reflections via PBR specular, lapping shore foam.
+- Re-pack: `tools/pack_terrain_textures.py`. Test: `tests/terrain_tex_test.gd` (headless:
+  arrays load, biome map bakes). Shaders can only be compiled with a real renderer,
+  so check them with `tests/beyond_shots.gd` in a window.
+
+## Crash fixes: background threads (Dec 2026)
+
+- Random crashes (both dumps in `%LOCALAPPDATA%\CrashDumps\Godot_v4.8-stable_win64.exe.*.dmp`
+  were native crashes on WorkerThreadPool threads during editor play). Main cause:
+  `TheWall` builds its face mesh on a worker task that writes `_result` into the node.
+  A scene change (the Loading curtain frees the old scene) freed the Wall mid-build and
+  the worker wrote into freed memory. Fix in `scripts/wall/the_wall.gd`: `_join_task()`
+  runs in `_exit_tree`, on `NOTIFICATION_PREDELETE` and at the start of `build()` (a
+  rebuild used to start a second task over the first). `_face_pending` adds the face
+  if the node re-enters the tree.
+- Smaller races fixed: `MapCharts._draw_beyond` no longer assigns the static
+  `beyond_regions` from the worker (`_beyond_regions_new` gets swapped in on the main
+  thread). `BeyondWorldGen` fills `_rows` under `_rows_lock`. `PeopleVoice._murmur_async`
+  hands the worker a `duplicate(true)` of the voice dictionary.
+- Rule for new code: a node that starts a Thread or a WorkerThreadPool task must wait
+  for it before it can be freed (`_exit_tree`), and the worker must not write to
+  shared/static data that the main thread reads.
+- Tests (headless): `tests/wall_free_test.gd` frees Walls mid-build (old code crashed
+  3/3, fixed code passes) and `tests/crash_soak.gd -- --hops=30` travels outpost <->
+  beyond through the real Loading screen with random stays. (Noah dropped the old
+  headless-only rule on 2026-12-18: windows are fine for tests, as long as they are quick.)
+- `godot.log` keeps only 5 runs, so test runs push out the log from a crash quickly.
+  Grab the crash dump instead.
+
+## Recorded combat sound effects (`audio/combat/`, `scripts/combat/combat_sounds.gd`, Dec 2026)
+
+- Noah said combat sounded awful and shooting someone must feel satisfying. The
+  synthesized beeps are replaced by 160 recorded takes across 28 events in
+  `audio/combat/<event>_N.wav`. `CombatSounds.streams()` already preferred files
+  there, so the synth only remains as a fallback (e.g. `perilous` has no file).
+- Hits are layered: recorded flesh impact + punch body + synthesized sub-bass
+  thump. Blocks/parries/draws/swings/bows/crossbows are real medieval weapon
+  recordings; spells are recorded magic SFX.
+- `CombatSounds.play_2d(event)`: non-positional. `Combat._feedback` uses it for any
+  hit that involves the local player, so ranged hits are always heard; a kill by
+  the local player adds `kill_confirm`. Other fights stay 3D (unit_size 7, max 80 m).
+- `Projectile._whiz_check`: enemy arrows/bolts passing within 4 m of the camera play
+  `arrow_whiz` once.
+- Sources: CC0 OpenGameArt packs plus "Fleshy Fight Sounds" by Will Leamon (OGA-BY 3.0,
+  attribution required). Keep `audio/combat/CREDITS.md` and carry it into game credits.
+- Rebuild/retune: `tools/sfx/build.py` (recipes per event; see `tools/sfx/README.md`).
+  Test: `tests/combat_sounds_test.gd` (headless: every event loads recorded takes and plays).
+
+## Mounts (`scripts/mounts/`, Dec 2026)
+
+You buy a mount in town, and it waits for you beside the arch you come out of in the land beyond.
+- `mount_catalog.gd` (`MountCatalog`): sells the Hill Pony (120 gold), the Wallrunner Courser (380) and the Stonehorn Ram (900, jumps high). It stores which ones you own and which one is active in `SaveGame.extra["mounts"] = {owned, active}`. Each entry holds the riding speeds and a MobRig quadruped def (`rig`) for the animal's body.
+- `mount_stable.gd` (`MountStable`): the stablemaster Maren Hale and a pony at a hitching rail by the `Stables_Door` marker (town north quarter). You buy a mount or switch your active one through the `OutpostHosts` prompt and dialogue. `GameMenu._add_merchants` adds the stable next to `OutpostMerchants`.
+- `mount.gd` (`Mount`): `Mount.attach(self)` in `beyond.gd` `_finish_loading`. The mount is placed from the spawn marker, not from the arch geometry. `WAIT_SPOTS` (marker space, arch behind at z≈+7) are tried in order until one is clear of solid shapes. Controls: E to ride or dismount, Shift to gallop, H (`call_mount`) to whistle it over. Pass `-- --no-mount` to skip it.
+- How riding works: the player's `Adventurer` stays the physics body, so combat, the camera and the network split are unchanged. Riding swaps in the mount's walk, sprint and jump speeds and sets `CharacterLook.seat_height` and `seated`. Those two raise the drawn body onto the saddle and pose the legs astride, with hands on the reins. The animal follows the rider's interpolated look.
+- Test: `godot --headless --path . --script res://tests/mount_test.gd -- --no-mobs --no-loot` (21 checks). After adding class_name scripts, run `--headless --path . --import` once.
+- Not done yet: nobody has looked at the animal or saddle on screen (headless only), and there are no mount sounds.
+
+## Input latency (`player_controller.gd`, `player_combat_input.gd`, `game_settings.gd`, Dec 2026)
+
+- Noah said button presses felt laggy. Physics tick order for the local player is now
+  PlayerAssist -20, PlayerController -10, PlayerCombatInput -5, Combatant -1 (set by
+  PlayerCombatInput, player only), body 0. Before, the body (parent) ticked first and
+  the Combatant ran before the combat input, so moves and attacks were one tick late.
+  Keep intent writers at a lower `process_physics_priority` than what reads them.
+- Local player only: `acceleration` 60 (was 30), `turn_speed` 16 (was 10). NPCs keep
+  the defaults; Mount saves/restores these while riding (sets 20/6).
+- V-Sync "on" now means `VSYNC_MAILBOX` (no tearing, newest frame shown, 1-2 frames
+  less lag); `project.godot` has `window/vsync/vsync_mode=3` for boot.
+- Light attacks still fire on release (hold = heavy). Physics stays 60 Hz.
+- Test: `tests/input_latency_test.gd` (headless). `tests/mount_test.gd` gallop check
+  relaxed from 1.4x to 1.3x because running on foot now accelerates faster.
+
+
+## Natural voices for every speaking person (2026-12-17)
+
+Noah: the old voices sounded bad and talked much too slowly; they should sound like real people.
+
+- Before: Windows SAPI voices (David/Zira) through `DisplayServer.tts_speak`, slowed to 0.8-0.95.
+- Now: `PeopleVoice` plays a pre-rendered voice bank first. Every sentence the game knows is
+  rendered offline by Kokoro-82M (free, Apache 2.0) in that person's own voice, at
+  `audio/voices/<voice>/<first 16 hex of md5(lowercased sentence)>.ogg`. A line is split into
+  sentences (`PeopleVoice.sentences`) and plays as an `AudioStreamPlaylist`, both in the dialogue
+  box (`speak`) and as positional barks (`say_at`, 28 m range). A line plays from the bank only if
+  every sentence is there, so one line never mixes two voices. A missing sentence split once at its
+  first comma also counts, which covers quirk prefixes like "Darling, ".
+- Fallback for lines built at runtime (numbers, names joined in code): the SAPI voice, now at
+  1.1-1.6x rate with pitch kept near natural, then murmur (also sped up 1.3x). In debug builds,
+  missing sentences are appended to `user://voice_missing.tsv` so the next render picks them up.
+- Cast: `CAST` in `tools/voices/render.py`, a blend of Kokoro voices, a speed and an accent per
+  person (20 roster people plus 6 stranger voices; `PeopleVoice.bank_voice` picks a stranger
+  voice from the name). Speeds run about 1.0-1.14, roughly 170-210 words per minute.
+- Pipeline (also in the People section above): `tools/voices/dump_lines.gd` (headless) writes
+  `tools/voices/lines.tsv` (about 10,660 sentences from PeopleLines, IntroLines, StoryLines and
+  roster grievances, with tokens expanded), then `python tools/voices/render.py` renders what's
+  missing (venv and model in `~/the-wall-voicegen`; CPU only, DirectML fails on this
+  model; about 1.5 h for the full bank at low priority), then `godot --headless --path . --import`.
+- Test: `tests/voice_test.gd` (headless). A sample of 10 voices is in
+  `~/Downloads/The Wall/voice samples`.
+
+## Audio latency pass (2026-12-17)
+
+Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the main thread at play time.
+
+- **CombatSounds** (scripts/combat/combat_sounds.gd): `warm()` (called from Essentials._ready) threaded-loads every take in audio/combat/ at boot. Plays use a fixed player pool under root/"CombatSfx" (24 3D + 10 2D, lives across scene changes); when full, the oldest sound is cut instead of dropping the new one. `clear()` on quit.
+- **WallAmbience** (scripts/wall/wall_ambience.gd): the per-sample wind/thunder synthesis runs on its own Thread; `_process` only sets closeness/gust and thunder/rock events are queued under a mutex. Thread joined in `_exit_tree`. Buffer 0.15 s.
+- **SecretSfx** (scripts/secrets/secret_sfx.gd): `warm()` synthesises all sounds on a WorkerThreadPool task at boot; pitch is now the player's pitch_scale (one take per name). Essentials._exit_tree calls `finish_warm()` and `clear()`.
+- **PeopleVoice**: compiled regexes are cached (`_re`); clip hashes are unchanged (checked against 3000 lines of lines.tsv).
+- Rule: never `load()` or synthesise a sound on the main thread when it plays; warm it at boot.
+- Test: `tests/audio_latency_test.gd` (headless). voice_test currently fails only because the voice bank is mid-render.
+
+## Way-back arches in the land beyond (`scripts/beyond/beyond_arch.gd`, Dec 2026)
+
+- Each spawn's exit (node `WayBack`, still at marker-local (0, 0, 7), turned to face the
+  spawn) is now a `BeyondArch`: the region's `ShaftGate` (`ShaftGate.region_for_spawn`,
+  so you exit through a twin of the gate you entered) at 1.25x scale, with
+  "THE WAY BACK / to the Outpost" labels, cut into a procedural crag.
+- Crag: noise-displaced icospheres (main mass, forward-curving shoulders, spires,
+  boulders) with strata ledges. `_carve` pushes vertices out of the tunnel and off the
+  gate face, guardians and forecourt; `_in_passage` drops any face left across the
+  passage. Drawn with the terrain's own material (`terrain.material`) and vertex colours
+  from `gen.sample` at the site (rock on slopes, ground on top), so it follows terrain
+  shader changes. Trimesh collision (`CragBody`). Gate lights fade beyond 140 m.
+- `BeyondArch.best_yaw` (called in `beyond.gd` `_make_way_back`) turns the spawn marker,
+  never moves it, so the arch behind it sits on level ground with no terrain in the tunnel.
+- `arch.area` is the trigger (a few metres inside the mouth); `beyond.gd` connects it to
+  `_go_home`.
+- Test (headless): `tests/beyond_arch_test.gd`: one arch per spawn, no crag inside the
+  tunnel, clear walk from the spawn into the mouth, rock over/next to the tunnel, the
+  trigger fires. Not yet seen in a renderer.
+
+## Loading screen painted backdrops (2026-12-17)
+- New art from Downloads\loading-art\loading-art-improved copied to res://art/loading/<vignette>.jpg (12 files, one per vignette, matched by eye).
+- loading_vignette.gd `_ready()`: if res://art/loading/<script name>.jpg exists, a TextureRect (keep-aspect-covered) shows it and the shader ColorRect is hidden (material still exists so subclass uniform pushes are safe). Particles/toys still draw on top. Delete a jpg to fall back to the shader.
+- Unused: 04111cfb134d1ba5 (2).jpeg (alt forest) and (5).jpeg (alt canyon).
+- Reimported headless; tests/loading_flow_test.gd passes. Not committed.
+
+## Land beyond polish: terrain shape, region moods, ground cover, props (Dec 2026)
+
+- World gen VERSION 9 (`beyond_world_gen.gd`): domain-warped ranges, rolling hills
+  (Vale/Deepwood/Shimmer), winding rivers cut below sea level so the lake water fills
+  them (they fade into dry gullies on high ground), and a selective "relax" pass
+  (`_relax`, twice) that takes the 4 m sawtooth off ridges. Shimmerglass ground is
+  now silvery blue-green instead of lavender.
+- `beyond_atmosphere.gd` (`BeyondAtmosphere.attach`, from beyond.gd): each biome
+  has a fog colour and density, horizon tint, sun warmth and particles (pollen,
+  fireflies, snow, dust, ash, embers, glass motes); they blend as you walk. It runs
+  after DayNight (process_priority 100) and multiplies DayNight's values relative
+  to `NEUTRAL`, so nights stay dark. It never moves the sun. `_base/_put` stop
+  tints from piling up when nothing resets them each frame.
+- `beyond_groundcover.gd` (`BeyondGroundCover.attach(scene, clearings)`): grass,
+  flowers, ferns, reeds on shores, mushrooms and pebbles in 24 m cells within 84 m
+  of the player, built one cell per frame. No collision.
+- `beyond_scatter.gd`: `_meshes[kind]` is now an Array of variants (item key =
+  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 3 boulders; new
+  OUTCROP (rock slabs on slopes, `OUTCROP_CHANCE`) and LOG (fallen trunks).
+- `art/lighting/env_beyond_day.tres`: aerial perspective 0.65, sun scatter 0.45.
+- Test: `tests/beyond_polish_test.gd` (headless). Not checked visually (headless
+  only); values may need tuning by eye. Not yet verified with DayNight at night.
+
+## Smoothness: framerate and stutter (2026-12-17)
+- Probes (headless, CPU only; GPU cost needs a real window): `tests/perf_probe.gd` (walks the player through outpost + beyond, prints avg/p99/spikes and what was added on spike frames) and `tests/perf_breakdown.gd -- --scene=outpost|beyond` (cost per script, node-kind counts).
+- Fixed a ~1.6 s freeze a few seconds into the land beyond: Jolt built the Wall's whole 577k-face collision shape on the main thread. `WallShape.build_arrays` now returns `strips` (24 m wide collision strips) instead of `collision`; `TheWall` adds one strip per frame (≤6.5 ms), nearest the camera first, only within `COLLIDE_RANGE` (260 m) of it. `finish_now()` still adds everything.
+- Animation LOD: `CharacterLook` poses far / off-screen NPCs every 2-8 frames (with the missed time, so same pace); local player and anyone close + on screen still every frame. `PoseDriver` follows `look.anim_frame` and catches up in ≤0.05 s substeps. Outpost CPU frame went ~18.8 ms -> ~7.5-8 ms headless.
+- Not done yet: terrain_pbr.gdshader is heavy per pixel (many texture taps + fbm noise); a distance LOD for it is the next GPU win. Beyond terrain still rebuilds chunk meshes on the main thread (6 ms budget/frame); moving that to a worker would remove small hitches. `_add_face` uploads ~40 ms of mesh in one frame.
+
+## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
+
+- `BeyondStructures` (node "Structures", built in beyond.gd after the landmarks,
+  before the scatter) adds ~48 small places, 6 per region, each fitted to its
+  region's kinds and look (`KINDS`, `LOOK`): ruined watchtowers, camps (tents,
+  campfire with flame and light, lookout post, stakes), shrines (stepped dais,
+  rune obelisk or glass prisms), farmsteads (cottage, barn, haystacks, cart,
+  fenced field), fort ruins (wall with gate arch, broken tower, fallen column),
+  lumber camps (log cabin, log piles, stumps, saw horse), cairns with prayer
+  cloths, dig sites (headframe, shaft, rails, tipped cart, shed) and stilt huts
+  (boardwalk, punt, lanterns). Built with TownMesh + BeyondMats like the sites.
+- Placement is deterministic (SEED + 900): dry, flat enough (`ROUGH` per region),
+  away from spawns, landmarks and each other. Their areas are added to the
+  scatter/ground-cover clearings.
+- Each place is in group `beyond_pois` with metas `poi_name` (generated, e.g.
+  "Ravenhollow Watch"), `poi_kind`, `poi_radius`. Not yet shown on the map, and
+  no mobs or chests are tied to them: the map, loot and mob code can pick them up
+  from the group. They are not in `beyond_landmarks`, so LootCache ignores them.
+- Night check done: BeyondAtmosphere tints DayNight's values, so 23:00 gives a
+  moon at ~0.33 energy and dark fog, noon a 1.3 sun.
+- Tests (headless): `tests/beyond_structures_test.gd` (places, names, mesh and
+  collision per place), `tests/beyond_test.gd` (all spawns).
+
+## Bow aiming: zoom and optional first-person aim (2026-12-17)
+- Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
+- First-person aim: V toggles it (action `aim_view`, rebindable, in Controls.ACTIONS), or Settings > Controls > "First-person view when aiming". Saved as GameSettings `aim_first_person`. While aiming, the spring arm collapses and `PlayerController.eye_blend` moves the camera pivot to the eyes (head bone of CharacterLook, smoothed). Head meshes and the shadow class hood switch to shadows-only so they don't block the view; arms and bow stay visible.
+- Code: `PlayerCombatInput._update_aim_camera` / `_hide_head` / `_toggle_aim_view`; `PlayerController.aim_sens_scale`, `eye_blend`, `_eye_point`. Camera FOV is now set every frame from the `fov` setting by PlayerCombatInput.
+- Test: `tests/aim_camera_test.gd` (headless, passes). input_latency_test and combat_test still pass. Not checked by eye (headless only): eye offset or hood clipping may need tuning in a real window.
+- Seen while testing, not mine: tests/mount_test.gd currently fails to parse scripts/mobs/mob.gd (missing `_vary`, `_make_elite`, ...), which another session is mid-way through editing.
+
+## Textured trees and rocks, less repetitive terrain (2026-12-18)
+
+- Shared code for the photo-textured land: `art/shaders/include/terrain_common.gdshaderinc`
+  (layer constants, per-biome rock/ground/tint tables, `biome_weights`, height blend,
+  cheap triplanar `rock_tri` that only samples projections that matter).
+- `BeyondTerrainTex` now also bakes a 256 px seamless RGBA noise texture (broad, medium,
+  fine, cells) used instead of per-pixel noise maths; `bake(gen)` once, then
+  `apply_to(material)` on any material using terrain_common.
+- Terrain (`terrain_pbr.gdshader`) anti-repetition: each ground texture is sampled twice
+  (rotated + offset, height-aware noise mask), broad dry/lush patches (`GROUND_DRY`
+  table, `dry_patches`), worn dirt patches in green biomes, an alternate rock streaked
+  through each biome's rock (`ROCK_ALT`, `rock_variety`), far rock sampled 4x larger.
+  Cost by distance: normal maps only within `detail_end` (110 m); colour only to
+  `far_start` (380 m); one fetch per layer beyond `far_full` (520 m).
+- Trees: `art/shaders/tree_pbr.gdshader` + `art/nature_mats.gd` (`NatureMats.bark("oak"|"pine"|"dead")`,
+  `NatureMats.leaves("broadleaf"|"needles"|"shrub")`). Textures in `art/textures/nature/`
+  (4-layer arrays: oak bark, pine bark from Poly Haven CC0; leaves and needles generated by
+  `tools/gen_leaf_textures.py`, packed by `tools/pack_nature_textures.py`). Leaf textures
+  are neutral grey: the MultiMesh instance colour still decides the green, so biome
+  tints keep working. Per-tree offset/hue/brightness from the instance position.
+- Rocks: `art/shaders/rock_prop_pbr.gdshader` via `NatureMats.rock()`: boulders, outcrops
+  and spires use the rock of the biome they stand in (biome map read at the instance
+  origin), 30% get the biome's alternate rock, random offset/scale/brightness per rock,
+  ground cap on top faces (moss/grass, snow up high and in the Frostpeaks, sand on
+  shores), darker damp band at the ground line.
+- `beyond_scatter.gd`: conifers, shrubs, dead trees and logs now have their own
+  placeholder materials (`needle`, `shrub`, `pinebark`, `deadwood`, `logwood`) so each gets
+  the right texture; `_make_meshes` swaps in NatureMats when the textures exist, else the
+  old toon materials. Crystals and shards keep their glossy toon look.
+- Not checked in a window (headless only). `tests/terrain_tex_test.gd` checks the arrays,
+  biome map, noise and all nature materials.
+
+## More hidden caves and hidden chests beyond the Wall (`scripts/secrets/`, 2026-12-17)
+- 16 new caves in `SecretCatalog.PLACES` (2 per region, listed after the Vault so older places keep their spots): weir_hollow, foxglove_den, weavers_larder, rootbound_shrine, frostbitten_den, wyrms_cradle, tomb_robbers_hole, basilisk_burrow, drowned_crypt, lurkers_gullet, smothered_forge, ember_hermitage, geode_heart, grotto_of_echoes, pipers_falls, sentinels_hall. All `form: grotto` with the existing seals (falls, cracked, illusory, moon, open), each with its own new relic (16 new rings/amulets in `ITEMS`). Hidden places beyond the Wall: 15 -> 31.
+- `"deep": true` (8 of them) = cavern: `SecretBuilder._grotto(7.6, 1.6, seal, true)` + `_cavern_extras` (stalagmites with collision, stalactites, glowing clumps, two side niches). The niches are `anchors.side_chests`; `SecretPlace._make_side_chests` puts a LootCache (tier - 1, daily refill) in each. Deep caves all have guards (existing mob ids; `_release_guards` skips ids MobCatalog doesn't know). Clearing radius 27.
+- `HiddenStashes` (`scripts/secrets/hidden_stashes.gd`): 64 hidden chests, 8 per region, deterministic (SEED + 9127), 160 m apart, away from spawns (140), landmarks (110) and hidden places (70). Kinds per region (`KINDS`): boulders, hollow log, giant roots, ledge under an overhang (faces downhill, steps up), ruin corner, overturned cart, cairn, ice crevice, crystal cluster; built with SecretBuilder/TownMesh in the region theme. Each is a LootCache (tier 2 near spawns, 3 mid, 4 far; cairns 1-2). A gold glint shows within 24 m until found; walking within 3.4 m finds it: XP 10 + 10/tier, "Hidden cache found (n of 64)", saved in `SaveGame.extra["stashes"]`.
+- Hooked in the Secrets autoload only: `beyond_clearings` adds stash clearings (so scatter and BeyondStructures avoid them), `_build_beyond` builds them (`Secrets.stashes`). `-- --no-stashes` skips; `-- --secrets-debug` prints every spot. No change to beyond.gd.
+- Test: `tests/secrets_test.gd -- --no-mobs` (headless) now also checks caverns' side chests and every stash (count, region, dry ground, apart, clear of places, chest, glint, finding saves). 5818 checks, 0 failed. Not seen in a renderer (headless only): the hiding-place shapes may need nudging by eye.
+- Not done: stashes are not shown on the map; region map fragments (LootCatalog) could reveal nearby stashes; BeyondStructures' 48 named places have no chests yet.
+
+## Mounts, second pass: new bodies, nine mounts, flying and climbing (`scripts/mounts/`, Dec 2026)
+
+This replaces the MobRig bodies described in the Mounts section above.
+- `mount_mesh.gd` (`MountMesh`): smooth swept tubes (Catmull-Rom path, elliptical cross-sections, vertex-painted coats, domed ends), feathers, wing membranes, curved horns and spiral ram horns. Winding matches CharacterMeshes.lathe, so the outline pass works.
+- `mount_rig.gd` (`MountRig`): builds and animates the six body kinds in code: horse, wolf, lizard (sprawled legs), ram, griffin (eagle head, beak, feather collar, feathered wings, talons) and drake (horns, back and tail spines, membrane wings). `PLANS` holds proportions; a catalog `look` overrides them and adds colours, a coat pattern (dapple / spots / stripes / scales / saddleback / socks) and features (armor barding, feathering, glow_mane, glow_hooves, horn). Each one gets saddle, cloth, girth, stirrups and a bridle. Animation: a walk that blends into a gallop, idle breathing, looking about, ear flicks, tail swish, flight pitch and bank, wing beats and glides, legs tucked in flight.
+- `mount_catalog.gd`: 9 mounts. Hill Pony 120, Wallrunner Courser 380, Stonehorn Ram 900 (surefoot), Ironhoof Destrier 1200 (armoured), Swiftfang wolf 1600 (gallop 25), Cragback Climber 2200 (climb), Starfire Courser 3800 (gallop 30, glowing), Skyreaver Griffin 6000 (fly), Emberwing Drake 9500 (fly, 42 m/s). The old ids pony / courser / ram are kept, so existing saves still work.
+- `mount.gd` abilities, run in `_physics_process` at priority -5 (after PlayerController -10, before the body 0):
+  - fly: hold Space in the air to take off. Space climbs, Ctrl/C dives, and forward flight follows the camera pitch. Flight speeds come from `fly`. The rider lands on touching the ground, and the ceiling is 320 m above the ground below.
+  - climb: push into a wall steeper than ~37° to run up it at `climb_speed`. Let go to drop, and the mount hops over the lip at the top.
+  - surefoot: `floor_max_angle` 68° while riding.
+  - Dodge is suppressed while mounted.
+- Small hooks in shared files:
+  - `Adventurer.gravity_scale`, so flying and climbing can turn gravity off.
+  - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
+- `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
+- Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
+- Not done yet: nobody has looked at the bodies on screen (headless only). The next step is screenshots of every mount on the shop stage, to tune proportions and colours. Mounts also have no sounds.
+
+## Menus: less clunky (2026-12-18)
+- **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
+- **GameMenu is named "GameMenu"** (set in `_init`). Before, beyond.gd added it unnamed, so journey.gd's `get_node_or_null("GameMenu")` missed it and the land beyond had **two** menus answering every key. Fixed by the name.
+- **One refresh per frame.** `_on_data_changed` collects sections and `_flush_changes` runs once, deferred (an equip used to rebuild the page 2-3 times). Shop and stash menus do the same (`_queue_refresh`), and the shop keeps keyboard focus on the same row after a trade.
+- **Bag slots are reused** (`inventory_tab.refresh`), not freed and rebuilt: no blank frame, scroll stays put. Attribute numbers glow briefly when they change. `ItemSlot.set_item` skips identical items; `ItemGlyph` caches icon textures (the disk check cost ~0.5 ms a slot). `GameMenu.sync_equipment` caches the Equipment script instead of scanning the global class list each call.
+- **Keys:** 1-6 (or keypad) jump to a page while the menu is open; tab buttons have tooltips listing their keys; bottom bar shows "Q / E Page". Page fade is quicker (0.14 s) and a fast flick through pages no longer leaves half-faded pages.
+- **Pad:** when the last input was a joypad, focus goes to the first focusable thing in the page, so the d-pad works at once.
+- **Interface sounds:** new `scripts/ui/ui_sfx.gd` (`UiSfx`): hover, click, tab (page turn), open, close, equip, deny, coin. Synthesised on a worker at boot (`Essentials._ready` -> `UiSfx.warm()`, joined/cleared in `_exit_tree`), played from a 6-player pool under root/"UiSfx" on the SFX bus. Every BaseButton in the game is wired by `Essentials._on_node_added` (hover tick + press click); opt out with `set_meta("ui_sfx", false)` or `"ui_sfx_click"` for the press only. Item slots tick on hover. GameMenu, ShopMenu, StashMenu and EssentialsPanel play open/close; shop plays coin / deny on trades; equipping plays a clink. Drop res://audio/ui/<name>.ogg to replace a sound.
+- **Title screen:** any key / click / pad button during the opening fade skips it. Keys & accessibility panel fades in.
+- Test (headless): `tests/menu_feel_test.gd` (timings under a 20 ms budget, slot reuse, number keys, Q/E, Esc, pad open/focus/close, sounds exist). shops_test, essentials_test, items_test still pass. Sounds not yet heard by ear: volumes in `UiSfx.VOLUME` may need tuning.
+- Note: while testing, mount scripts from another thread (mount_rig.gd / MountShop) were mid-edit and failed to compile; game_menu.gd's `MountStable` line in `_add_merchants` is kept as is.
+
+## Stuck quest markers (2026-12-18)
+- Noah's save (user://save_0.cfg, backed up to user://save_backups/) is at Act I ch.3 "Travel to Frostfang Citadel"; its quest data is consistent. Walking to the castle from Ashgate moves the step on (probe: fires 69 m out).
+- Cause of "I'm past it but the quest still wants me there": in the outpost the marker for a "go through this shaft" step sat at the trail start on the ring road, so once you walked up the Wallwood trail it pointed back behind you. `StoryOutpost._shaft_waypoint` now switches to the shaft mouth (grounded by a ray) once you reach the trail start or are on the trail.
+- Beyond the Wall the compass had no quest marker. StoryBeyond's waypoint stores `target`/`label` metas and `EssentialsHud._scan` adds it as a "quest" marker.
+- The castles/landmarks are placed up to ~200 m from their `BeyondLandmarks.SITES` hints (Frostfang: hint x=-1300, real x=-1093). `BeyondLandmarks.build` records real positions in `SaveGame.extra["landmark_xz"]` (with world VERSION); `BeyondLandmarks.placed_xz()` is used by `MainQuest.site_xz`, so the recommended shaft follows the real spot after the first trip beyond.
+- Save recovery: `Journey._unstick()` (end of `_load`) runs `MainQuest.repair()`: closes any story step that sits before a done step, closes steps whose proof item is in the bag (journal, crown sigil, sparks, bridle; `PROOF_ITEMS`), and closes a quest whose steps are all done but never finished (re-completes the last step, so rewards and the next chapter happen). Prints "Journey: repaired N stuck quest step(s)".
+- Test: `tests/quest_stuck_probe.gd` (headless, loads the real save, may autosave: back it up and restore). `tests/story_test.gd -- --no-mobs --act1` still passes (it overwrites save_0 too). Not committed.
+
+## Monsters: more kinds, more detail, smarter fighting (2026-12-18)
+
+- **Detail pass** (`scripts/mobs/mob_detail.gd`, `MobDetail.dress(rig)`, called by Mob right after
+  `rig.setup`; mounts never go through it): teeth/fangs, slit pupils and angry brows, nostrils, claws on
+  every foot (or split hooves: `"feet": "hoof"`, guessed from horns/antlers), shoulder/haunch muscle and a
+  spine ridge, coat `"pattern"` stripes/spots (quadrupeds) or chitin bands (arachnids, serpents), chest and
+  belly plates on bipeds, fingers, toe claws, visor glow on helms, leg spines and joint bands on
+  arachnids, belly scutes on serpents, glowing cores and drips on blobs, talons and crests on flyers. New
+  features: `bark`, `spikes`, `shield` (off hand, pivot "shield"), `scythes` (arachnid fore-claws),
+  `teeth_big`, `core`. Every non-boss monster also drifts a little in size and colour (`Mob._vary`), so a
+  pack isn't clones. Roughly doubles the part count (e.g. boar 37 -> 86 meshes).
+- **Combat** (all in `mob.gd`, catalog-driven):
+  - Ground lunges/pounces now take their speed at once (they used to accelerate at 14 m/s² and barely
+    move); feet plant hard after the strike.
+  - Pack slots: at most `MAX_ENGAGED` (2) monsters press one target; the rest circle at a ring, drifting
+    round, and dart in after ~3.5-6 s. `engaged` is public.
+  - Combos: attack `"combo": id, "combo_chance"` chains into the next blow with a 0.6x windup (still
+    telegraphed). `"follow_only": true` attacks are only used as follow-ups. `"then": id` always follows.
+  - Melee monsters sometimes step out after a blow (`"backoff"` chance, default 0.35).
+  - `"agile": chance` hops aside when its target winds up / draws a bow (`Combat.is_winding_up`).
+  - `"kite": [near, far]`: ranged monsters keep that distance and strafe (imps, thornkin, archers,
+    fen witch, cinder wraith).
+  - Projectiles lead moving targets (`"lead"`, default 0.65); `"count"` + `"spread"` fire a fan.
+  - New attack kinds: `leap` (jumps to where you stand; disc telegraph there; slams on landing),
+    `line` (spikes erupt along a lane, `"spike"`: stone/ice/crystal/root; lane telegraph; one hit per
+    target), `burrow` (digs in, can't be hit, tunnels to you with a dust trail, surfaces into its `then`
+    attack), `blink` (teleports beside/behind you, then its `then` attack), `summon` (`"into"`,
+    `"count"`, `"max"` alive). MobTelegraphs knows leap/line and skips summon/blink/burrow.
+  - Enrage: bosses (or `"enrage": true`) below 40% (`"enrage_at"`) roar, attack ~22% faster, move 15%
+    faster, glow, and unlock `"phase": 2` attacks. Every boss got phase-2 moves (root/ice/crystal/fire
+    spike lines, summons, leaps, Hollow King shadowstep, Rimecoil burrow); Sandmaw burrows from the start.
+  - Shields: `"guard": 0.8` blocks that much from the front unless mid-swing/staggered or the blow is
+    unblockable/a riposte; flank them or break their poise. Done through a new hook in
+    `CombatDepth.modify` -> `target.incoming_damage_mult(attacker, info)` (sets info.guarded), so damage
+    numbers stay right.
+  - Elites (`Mob.elite`, rolled by `MobSpawner.roll_elite`: ~7-13%, +5% at night): 2.2x health, 1.25x
+    damage, bigger, aura, gold name with the affix, loot table rolled twice. Affixes: frenzied (faster),
+    juggernaut (no knockback, huge poise), vampiric (heals 40% of damage dealt), volatile (corpse swells
+    and bursts 1.35 s after death), warded (bubble soaks 30% of max health; breaking it staggers; returns
+    after 12 s).
+- **New monsters** (9): Bramblehide Bear (Vale/Deepwood: swipe->maul combo, pounce leap, enrages),
+  Barkhide Treant (Deepwood: root line, weak to fire), Rimehide Troll (Frostpeaks/Highlands: leap, claw
+  combos, frost breath when enraged), Dunecarver (Badlands: burrows and erupts), Fen Witch (Mirefen:
+  kites, hex volley, blinks behind you and rakes, root line), Cinder Wraith (Ashen: fire volleys, blinks
+  in and bursts), Glassblade Mantis (Shimmerglass: scythe->scythe->impale combos, very agile, leaps),
+  Stormhorn Aurochs (Highlands/Vale: passive herds, charge->stomp), Revenant Shieldbearer (castle
+  garrisons, shield). Their loot items are in `LootCatalog.ITEMS` (bramble_pelt ... stormhorn). Several
+  old monsters got combos/agile/kite flags.
+- **Keepers at the smaller places**: `MobSpawner._update_pois` reads group `beyond_pois` (BeyondStructures)
+  and fills each place within 200 m: fort ruins and watchtowers get revenants (shieldbearer, archers;
+  hold their post), shrines/cairns one big guardian, camps and the rest a pack from the region; the
+  leader is an elite 35% of the time. Refills 10 min after cleared. `poi_sites()`, `poi_keepers()`.
+- Tests (headless, `--fixed-fps 60`): `tests/mob_tactics_test.gd` (new: detail, pack slots, combo, leap,
+  line, burrow, blink, kite, enrage, summon, shield, elites), `tests/mob_test.gd` (58 monsters),
+  `tests/mob_beyond_test.gd` (now also checks the smaller places get keepers), `tests/cave_guard_check.gd`
+  (every secret place's guards build). combat_test, combat_depth_test, mount_test, secrets_test pass.
+- Kiting reset fixed (same day): monsters used to give up at their leash and heal to full on the way
+  home, so a bow could never finish a boss. Now (`Mob._leashed`, `_past_leash`, `_hurt_t`): a monster
+  that is still being hurt keeps after its attacker up to 2x its leash; it gives up past that or after
+  6 s without a hit; once it is walking home from beyond its leash it ignores re-aggro (no more
+  flip-flopping) and only heals after 4 s without being hit. Playtest (`-- --mobs`, 8 bosses x 4
+  weapons): unfinished fights went from 11 to 1 (staff vs Glasswarden, just low staff damage, boss at 27%).
+- Not seen in a renderer (headless only): proportions of the new detail parts, the shield and scythes
+  may need tuning by eye in the gallery (`scenes/mobs/mob_gallery.tscn`).
+
+## Blacksmith: ore, better racks, upgrades (2026-12-18)
+- The Emberforge (Holt) buys ore at 135% of its value (`ore_rate` in `ShopCatalog.SHOPS`); nobody else comes close. `ShopCatalog.is_ore` / `MORE_ORE` say what counts. Ore drops from rock, slag and metal monsters (`LootTables.MOB_ORE`) and chests.
+- Better racks open with coin EARNED, not held (`PlayerData.gold_earned`, `ShopCatalog.RANKS`: 400 / 1500 / 7500 / 20000). Shops with `ranked: true` (Holt, Wenna, Vell) list locked weapons and what opens them. `PlayerData.already_earned()` stops a recovered purse or a buy-back counting twice.
+- 10 new weapons at the end of `ItemCatalog`; the 5 legendary `smith: true` ones never drop. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own; the new loot parts do the same (`tests/loot_icons.gd`).
+- Upgrades +1 to +5 (`scripts/items/weapon_upgrade.gd`, screen `forge_panel.gd`, key U at Holt): gold + ore + a monster part chosen per weapon (`PARTS`); legendaries want a boss trophy for +5. An upgraded weapon is the id `"arming_sword+2"`: use `ItemCatalog.base_id()` before comparing ids. +6% damage a level, runes grow up the blade.
+- Adding a weapon: give it a line in `PARTS`. Test: `tests/forge_test.gd`. `weapons_test` over every weapon now takes more than 7 minutes: use `-- --only=<ids>`.
+- Not seen in a window: the UPGRADE list and the rune glow.
+- Quick test runner: `bash tests/qa_run.sh [names]` (isolated saves); `qa_parse` loads every script.
+
+## Boss fights: stages and rolling (`scripts/bosses/boss_fight*.gd`, 2026-12-18)
+- Every `boss: true` monster gets a `BossFight` child (`mob.fight`). All 12 fights are data in `boss_fight_moves.gd` (header explains every field): 3-4 stages with marks at shares of health, an opener after each roar, tempo, rest between strings, and arena hazards.
+- New attack kinds: halo, rain, spokes, ring, volley, beam, plus grabs, shockwaves and pools. They live in `boss_fight_hazards.gd`; `mob_telegraphs.gd` draws their ground marks. Crimson = can't be blocked or parried: roll.
+- Roll (`Combatant`): 0.48 s, untouchable for the first 0.34 s, can cancel early windups and the follow-through, buffered 0.45 s, gets you up from the end of a stagger. `undodgeable`, `dot` and `riposte` hits ignore it.
+- Breaking a boss's poise puts it down for `BREAK_SEC` and opens it; hits during a big move's recovery do +20%. No damage during the 2 s stage change. Leaving or dying resets the fight. `bonus_loot` adds gear on a first kill.
+- `boss_fight_bar.gd` draws the top-of-screen bar (notches, poise, stage name); `MobSpawner`'s old bar skips these bosses.
+- Music hook: calls `Essentials.music.set_boss(on, stage)` if it exists. Look hook: `set_phase`, `telegraph`, `enrage`.
+- Test: `tests/boss_fight_test.gd` (every stage and every move of every boss, reset, death, roll). Not played by hand: difficulty needs Noah's feel; tune `tempo` and `rest` per stage first.
+
+## Cliffs without boxes (2026-12-18)
+- Textures: `terrain_common.gdshaderinc` samples each photo through wandering, randomly offset and mirrored regions (`region_at`, `region_hash`) instead of a grid; `terrain_pbr`, `rock_prop_pbr`, the climb, vista and Wall rock shaders share it.
+- Shapes: `WallShape.sample` ledges dip along the Wall and come and go (`keep`), so they no longer cross the columns as a grid. Ridges beside the outpost use `WallProps.crag_mesh`.
+- Seen in a real window: no shader errors, frame time the same or a little better than before.
+- `bash tests/qa_shots.sh --scene=beyond --view=name:x,z,up,yaw,pitch ...` takes screenshots and GPU frame times from an off-screen muted window, and prints shader errors. Headless runs never compile shaders. Noah is fine with windows; keep runs quick.
+
+## Trails and wandering squads beyond the Wall (2026-12-18)
+- `beyond_trails.gd`: ~35 km of worn paths linking arches, castles, sites and small places, solved once and shipped in `beyond_trails_baked.json` (re-bake after moving places: `trails_test.gd -- --bake`). Painted by `trail_mask.gdshaderinc`; bridges, cairns, signposts and camps in `beyond_trail_props.gd`; inked on the map by `map_charts.gd`.
+- `scripts/mobs/mob_squads.gd` (`MobSpawner.squads`): 16 named warbands (`BANDS`, by region) march the trails. Far ones are only numbers; at most 2 have bodies at once. `Mob.march` is where a marching monster wants to stand. Breaking a band pays gold and emits `broken(squad)`. `-- --no-squads` skips.
+- Tests: `trails_test`, `squads_test`.
+
+## Solved: crash while the game starts (2026-12-18)
+- Heap corruption (0xC0000374) in ~40% of starts with an empty shader cache. Cause: `audio/general/text_to_speech=true`, which starts Windows' speech engine while Godot compiles shaders on worker threads. Off now: 0 of 22. Seen in an otherwise empty project too, so it is the engine, not our code. **Do not switch it back on.** People fall back to the recorded or murmured voice.
+- `tests/load_crash_probe.gd` is headless and cannot see this kind.
+
+## Water that reacts (`scripts/water/`, 2026-12-18)
+- `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
+- The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
+- Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
+
+## Outpost: terraces, ruins, strangers (2026-12-18)
+- Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).
+- People walk streets: `TownBuilder.route(a, b)` is used by `NpcBrain.town` and `GuideBrain.town`; `street_point(rng)` gives a random spot.
+- `scripts/characters/wardrobe.gd` dresses everyone: `stranger` (crowd: pilgrims, Gravewatch, Listeners, corpse-finders, mercenaries), `regular` (named people, always the same), `fighter` (rivals). One piece per frame; NPC armour capped at 0.22; their armour casts no shadow and fades out at 35/80 m. `town_whispers.gd` holds the lines and stone prompts. Strangers stop, stare at old stones, and turn to look when you come close.
+- 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
+- Light: deeper cool shade, warm haze (`env_outpost_day.tres`); sun shadows reach 200 m instead of 400. With the armour rule that cut draws ~40% (court view 21-24 ms to 17.6 ms at 720p).
+- `qa_shots.sh` extras: `--group=strangers` (portraits), `--hide=npcs` (cost of a group).
+- Failing before this work too: intro_test (last trail leg), housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
+
+## Plants and trees (`scripts/plants/`, 2026-12-18)
+- `plant_mesh.gd` grows 14 species (`SPECIES`) from a trunk, branches and leaf cards, in three detail levels (near 38 m, middle 130 m, far). `plant_field.gd` holds a forest: far trees in 256 m cells, near ones re-picked every 5 m. `plant_motion.gd` feeds the shader globals (wind, gusts, six nearest walkers, four springs); `PlantMotion.swing()` and `.impact()` are called from `combatant.gd` and `projectile.gd`.
+- Used by `beyond_scatter.gd`, `wallwood_builder.gd`, `town_props.gd` (`TownProps.grow`; the town cache stores a `PlantList`), `homestead_site.gd`. Ground cover beyond uses `PlantMesh.ground_*`. The outpost uses the toon shader variants.
+- Not done: felling trees (`PlantField.chop` returns false).
+- Test: `plants_test`.
+
+## Framerate notes (2026-12-18)
+- Same town view at 720p: 17.0 ms before today, 14.3 ms now. The outpost is limited by scripts, not the graphics card. Savings: far people walk in fewer, longer steps and standing ones skip physics (`Adventurer._lod`, `_rest`); armour is one node per bone (`ArmorBuilder._merge`).
+- `qa_shots.sh --cpu=1` splits a frame into scripts, physics and GPU, `--cpu=2` gives the cost per part of a person, `--profile=1` the draws per branch.
+
+## Side quests and bounties (`scripts/quests/`, 2026-12-18)
+- `SideQuests` (autoload, `side_quests.gd`) keeps score in `Journey.flags.side` and pays rewards. Words are data: `quest_data.gd` (its header documents every step kind), `bounty_data.gd`, `contract_gen.gd` (3 jobs a day from the date).
+- `quest_outpost.gd`: offers, turn-ins, "!" and "?" signs, stone frogs, Finch the clerk, caught rogues in the stocks. `bounty_board.gd`: the posters. `quest_beyond.gd`: sites within 170 m of you are set up and cleared again. `quest_rogue.gd`: one bounty, including duels, surrender and the choice after. Spared rogues come back once when you are nearly dead.
+- New quest: add it to `quest_data.gd` and run `quests_test` (plays every quest down every branch, then in both real scenes). Pictures: `tests/quest_shot.gd`.
+- People a quest waits on never leave town (`People.is_away`).
+
+## Boss bodies (Dec 18)
+
+`scripts/bosses/boss_look.gd` replaces the plain MobRig shapes of every boss that has a recipe in
+`boss_look_lords.gd` (two legs) or `boss_look_beasts.gd` (the rest). `MobDetail.dress` hooks it in.
+Recipes draw with `boss_look_forge.gd` on a worker thread (15k to 25k triangles, about 15 ms, cached per
+boss). Layers: `-2`/`-3` break off at that stage, `+2`/`+3` grow in, `~` is near-only detail. `BossFight`
+drives `set_phase` and `telegraph`. Pictures: `tests/boss_look_shots.gd` (OUT, ONLY).
+Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws had it backwards.
+`toon_cloth` no longer flips NORMAL on back faces (Godot already does), so capes are not pale from behind.
+
+## Music (Dec 18)
+
+`tools/music/render.py` (numpy, scipy, soundfile; about 7 minutes for everything) renders the 27 tracks in
+`audio/music/` from `scores.py`. `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and
+`pick_track()` the file: a day and a night theme per region, castle, ruins, cave, vault. The boss theme is
+three layers of equal length; `set_boss(on, stage)` adds one per stage. Wild themes resume where they left
+off and rest after two plays. Test: `tests/music_test.gd`. Nobody has listened to it by ear yet.
+
+## Deeper skills (Dec 18)
+
+The three disciplines have 14 skills each on a 5 x 6 grid. The last row (level 25) is three oaths per tree,
+kind "oath", ids `oath_*`: a strong gain with a price, one across all trees (`SkillTreeData.sworn()`).
+`weapon_mastery.gd`: practice with ten weapon families, ranks 1 to 10, techniques at 3, 6 and 10, saved as
+`PlayerData.mastery`. `SkillRuntime.hold(kind)` adds the held weapon's mods to every `total()`. New mods are
+listed at the top of `skill_runtime.gd`. Splash damage carries info `echo` so it never triggers itself.
+Tests: `skills_test.gd`; pictures: `skills_shots.gd`.
+
+## Test run (Dec 18)
+
+Every test passes on its own; `story_test` needs LIMIT=1700. New: `playthrough_test` (sheath, storm, loot across
+the Wall, swimming, unsticking), `crossing_test` (ROUNDS=n, there and back). One crash (segfault, no trace) was
+seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings and 8 repeats did not show it again.
+
+## Polish pack (Dec 18, `scripts/polish/`)
+
+`polish.gd` `attach()` is called by Essentials in both play scenes.
+- `foley.gd`: sounds made in code on a worker thread (footsteps for 11 kinds of ground,
+  landing, heartbeat, rain, wind, thunder). `res://audio/foley/<name>.ogg|wav` wins.
+- `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
+  `surface_under()` picks the ground from the biome or the collider's path.
+- `weather.gd` (beyond only, child of Atmosphere): a spell every 4 to 9 minutes, 2 to 4 minutes
+  long, by region. Writes `BeyondAtmosphere.weather`, `PlantMotion.wind` and
+  `Mob.sight_scale`. `bring("rain")` starts one, `bring("")` clears it.
+- `low_health.gd`: crimson edges and heartbeat under 30% health.
+- `beast_log.gd` + `creatures_tab.gd`: the Creatures page (L). SaveGame.extra["beasts"];
+  weaknesses still come from `CombatDepth.bestiary()`.
+- `photo_mode.gd`: P. Pauses the tree; pictures in `user://photos/`.
+- `ThemeDB.fallback_font` is now UiTheme's, so labels without a font match the rest.
+- Monsters rock away from a blow (`MobRig.shove`), people flinch harder (`PoseDriver.kick`).
+- Test: `tests/polish_test.gd` (with a window and OUT=<dir> it also saves pictures).
+- Freed objects: without a debugger attached, Godot 4.8 does not check that an object still
+  exists before calling it. Usually you get a script error, sometimes a segfault
+  (`tests/death_home_test.gd` with POKE=1 shows it). After every `await`, check
+  `is_instance_valid()` / `is_inside_tree()` before touching anything from before it.
+
+## The long sleep: what the story costs (Dec 18, `scripts/story/long_sleep.gd`)
+
+People you know come home breathing and do not wake; they lie on biers at the Shrine
+(E "Sit with ..."), gone from their haunts, talks, parties and quests.
+- `Journey.flags`: `sleepers` (keys, oldest first), `sleep_beats`, `sleep_debt`, `falls`
+  (your deaths), `sleep_known`, `raid_lost`, `shrine_held`.
+- Chapter 4 and 6 each take one (`BEATS`). The raid in chapter 8 has "The shard's light":
+  every standing raider drains 0.32 a second, your death costs 20; at 0 the regular you like
+  best falls asleep. After Odric's confession (chapter 9) dying beyond the Wall costs one
+  person per homecoming. At most `MOST` (6).
+- Never taken: party members and anyone in an open side quest (`SideQuests.involves`).
+  Quests that need a sleeper are not offered.
+- Endings: home and warden wake everyone; dawn leaves the first sleeper asleep.
+- Tremors from Act II on, more often in Act III (respects the camera shake setting).
+- A save loaded in the middle of the raid, or before Vesper's talk, now picks the night up
+  again (it used to get stuck).
+- Test: `tests/long_sleep_test.gd`. Words: `story_lines.gd` ("The long sleep").
+- Fixed along the way: the raid's first wave came twice (three uncounted raiders fought on);
+  `LoadingScreen` now remembers a crossing asked for while its curtain is still coming down
+  (it used to be dropped); talk prompts hold a `weakref` (`OutpostHosts.place_of`), so people
+  who die do not spam errors.
+
+## Grass (Dec 18)
+
+- `scripts/plants/turf_mesh.gd` makes a square patch of curved blades, ordered by rank on an
+  even spread. Both lands scatter patches (MultiMesh); the shader thins high ranks with
+  distance and widens the rest. Near chunks get bent blades, far ones plain triangles.
+- Beyond: `art/shaders/turf.gdshader`, placed by `BeyondGroundCover`. Each blade reads the
+  land's height grid (exact triangle), the terrain photo's mean colour, and the same noise and
+  trail mask as `terrain_pbr`, so change those together. Cells are built a few rows per frame.
+  A clearing's optional third number is how far turf stays away (5 m at arrival points).
+- Outpost: `town_grass.gdshader` repeats `town_ground`'s grass colours and reads its paint mask.
+  `TownBuilder.grass_density` (0 to 1) thins it.
+- Cost: under 1 ms beyond at 1280x720, nothing measurable in town.
+
+## Voices and wildlife (Dec 18, `scripts/polish/`)
+
+- `voices.gd`: creature sounds made in code on worker threads (`KINDS` = throats, `ACTS` = call,
+  strike, hurt, death, idle). `get_stream()` returns null until a sound is ready.
+  `kind_of(def)` picks the throat from a MobCatalog entry, `pitch_of(def)` from its size.
+  Recordings win: `res://audio/voices/<kind>_<act>_<0|1>.ogg`.
+- `mob_voices.gd`: watches the state and health of monsters within 46 m; mobs know nothing of it.
+- `mount_sounds.gd`: footfalls from MountRig's leg phase on the ground `Footsteps` reports,
+  hooves for horses and rams, wingbeats, snorts and calls.
+- `wildlife.gd`: ground flocks that startle, soaring birds, butterflies, songs per region and
+  time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
+- Nobody has listened to these by ear yet; they were only measured (pitch, level, brightness).
+- Test: `tests/wildlife_test.gd` (SHOT_OUT=<dir> with a window for pictures).

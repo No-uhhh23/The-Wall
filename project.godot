@@ -1,0 +1,112 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="The Wall"
+run/main_scene="res://scenes/ui/title_menu.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+config/icon="res://icon.svg"
+
+[audio]
+
+general/text_to_speech=false
+
+[autoload]
+
+Journey="*res://scripts/intro/journey.gd"
+Essentials="*res://scripts/essentials/essentials.gd"
+GameClock="*res://scripts/time/game_clock.gd"
+Loading="*res://scripts/ui/loading/loading_screen.gd"
+People="*res://scripts/people/people.gd"
+Secrets="*res://scripts/secrets/secrets.gd"
+SideQuests="*res://scripts/quests/side_quests.gd"
+
+[display]
+
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/vsync/vsync_mode=3
+
+[gui]
+
+common/auto_focus_strategy=1
+
+[input_devices]
+
+joypads/ignore_joypad_on_unfocused_application=true
+
+[physics]
+
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+rendering_device/driver.windows="d3d12"
+lights_and_shadows/multi_bounce_occlusion/enabled=true
+
+[shader_globals]
+
+plant_viewer={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_wind={
+"type": "vec4",
+"value": Vector4(1, 0.3, 1, 0)
+}
+plant_push0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_push1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_push2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_push3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_push4={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_push5={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_hit0={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_hit1={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_hit2={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_hit3={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_bend_a={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+plant_bend_b={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}

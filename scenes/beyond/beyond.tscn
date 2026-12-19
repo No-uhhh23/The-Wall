@@ -1,0 +1,154 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/beyond/beyond.gd" id="1_root"]
+[ext_resource type="Script" path="res://scripts/beyond/beyond_terrain.gd" id="2_terrain"]
+[ext_resource type="Script" path="res://scripts/beyond/beyond_scatter.gd" id="3_scatter"]
+[ext_resource type="Script" path="res://scripts/beyond/beyond_landmarks.gd" id="4_landmarks"]
+[ext_resource type="Shader" path="res://scenes/beyond/materials/terrain.gdshader" id="5_tshader"]
+[ext_resource type="Shader" path="res://scenes/beyond/materials/water.gdshader" id="6_wshader"]
+
+[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
+sky_top_color = Color(0.28, 0.46, 0.78, 1)
+sky_horizon_color = Color(0.72, 0.8, 0.9, 1)
+ground_bottom_color = Color(0.25, 0.27, 0.3, 1)
+ground_horizon_color = Color(0.72, 0.8, 0.9, 1)
+sun_angle_max = 20.0
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("Sky_mat")
+
+[sub_resource type="Environment" id="Env_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.6
+ambient_light_energy = 1.0
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_exposure = 1.1
+tonemap_white = 1.6
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+fog_enabled = true
+fog_light_color = Color(0.68, 0.76, 0.88, 1)
+fog_sun_scatter = 0.25
+fog_density = 0.00028
+fog_aerial_perspective = 0.35
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.1
+
+[sub_resource type="ShaderMaterial" id="Terrain_mat"]
+shader = ExtResource("5_tshader")
+
+[sub_resource type="ShaderMaterial" id="Water_mat"]
+shader = ExtResource("6_wshader")
+
+[sub_resource type="PlaneMesh" id="Water_mesh"]
+material = SubResource("Water_mat")
+size = Vector2(4096, 4096)
+subdivide_width = 8
+subdivide_depth = 8
+
+[sub_resource type="StyleBoxFlat" id="Loading_bg"]
+bg_color = Color(0.05, 0.06, 0.08, 1)
+
+[node name="Beyond" type="Node3D"]
+script = ExtResource("1_root")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 300, 0)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 1.2
+shadow_enabled = true
+directional_shadow_max_distance = 300.0
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("2_terrain")
+material = SubResource("Terrain_mat")
+
+[node name="Water" type="MeshInstance3D" parent="."]
+mesh = SubResource("Water_mesh")
+cast_shadow = 0
+
+[node name="Scatter" type="Node3D" parent="."]
+script = ExtResource("3_scatter")
+
+[node name="Landmarks" type="Node3D" parent="."]
+script = ExtResource("4_landmarks")
+
+[node name="Spawns" type="Node3D" parent="."]
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="CompassLabel" type="Label" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 40.0
+grow_horizontal = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="RegionLabel" type="Label" parent="HUD"]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
+offset_top = 90.0
+offset_right = 400.0
+offset_bottom = 150.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.1, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 10
+theme_override_font_sizes/font_size = 44
+horizontal_alignment = 1
+
+[node name="MessageLabel" type="Label" parent="HUD"]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -120.0
+offset_right = 400.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 1
+
+[node name="Loading" type="Panel" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Loading_bg")
+
+[node name="Label" type="Label" parent="HUD/Loading"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -300.0
+offset_top = -20.0
+offset_right = 300.0
+offset_bottom = 20.0
+theme_override_font_sizes/font_size = 28
+text = "Climbing out of the shaft..."
+horizontal_alignment = 1
