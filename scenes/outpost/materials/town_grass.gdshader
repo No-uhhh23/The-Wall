@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/turf_paint.gdshaderinc"
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 
 uniform sampler2D mask_tex : filter_linear, repeat_disable, hint_default_black;
@@ -15,6 +16,9 @@ uniform vec4 mask_rect = vec4(-272.0, -200.0, 544.0, 240.0);
 uniform vec4 grass_color : source_color = vec4(0.36, 0.41, 0.23, 1.0);
 uniform vec4 grass_light : source_color = vec4(0.54, 0.54, 0.31, 1.0);
 uniform vec4 grass_shade : source_color = vec4(0.23, 0.31, 0.20, 1.0);
+uniform bool forest = false;      // the Wallwood's floor instead of the town lawn
+uniform float forest_z = -196.0;
+uniform float wall_z = -300.0;
 uniform float far_share = 0.2;
 uniform vec2 thin = vec2(12.0, 25.0);
 uniform vec2 edge = vec2(50.0, 76.0);
@@ -35,8 +39,11 @@ void vertex() {
 	vec2 xz = root.xz;
 	if (keep > 0.0) {
 		vec4 m = textureLod(mask_tex, (xz - mask_rect.xy) / mask_rect.zw, 0.0);
-		float paved = max(max(m.r, m.g), max(m.b, m.a));
-		keep *= 1.0 - smoothstep(0.2, 0.42, paved + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.2);
+		float paved = forest ? m.r : max(max(m.r, m.g), max(m.b, m.a));   // (the forest's mask is one channel)
+		float clear = 1.0 - smoothstep(0.2, 0.42, paved + (fract(CUSTOM0.w * 7.31) - 0.5) * 0.2);
+		// A few short tufts push up between the paving stones.
+		float gaps = step(fract(CUSTOM0.w * 13.7), 0.16 * smoothstep(0.5, 0.75, sn_fbm(xz * 0.45 + 11.0))) * step(0.42, max(m.g, m.b)) * step(m.r, 0.3) * 0.42;
+		keep *= max(clear, gaps);
 	}
 	v_t = UV.y;
 	v_up = MODEL_MATRIX[1].xyz / size;
@@ -44,11 +51,19 @@ void vertex() {
 		VERTEX = root;
 		v_col = vec3(0.0);
 	} else {
-		float patches = smoothstep(0.42, 0.72, sn_fbm(xz * 0.03 + 7.0));
-		float shade = smoothstep(0.55, 0.8, sn_fbm(xz * 0.05 - 3.0));
-		vec3 c = mix(grass_color.rgb, grass_light.rgb, patches * 0.55);
-		c = mix(c, grass_shade.rgb, shade * 0.5);
-		v_col = c * mix(0.9, 1.12, fract(CUSTOM0.w * 3.7));
+		float patches;
+		float shade;
+		vec3 c;
+		if (forest) {
+			float deep = clamp((forest_z - xz.y) / (forest_z - wall_z), 0.0, 1.0);
+			c = tp_forest(xz, deep, patches, shade) * 1.15;
+			// tussocks with bare leaf litter between them
+			keep *= smoothstep(0.30, 0.55, sn_noise(xz * 0.75 + 4.0) + patches * 0.35 - shade * 0.5 + fract(CUSTOM0.w * 5.3) * 0.2);
+		} else {
+			c = tp_lawn(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, patches, shade);
+		}
+		v_col = c * mix(0.8, 1.22, fract(CUSTOM0.w * 3.7));
+		v_col = mix(v_col, v_col * vec3(1.45, 1.2, 0.75), step(0.9, fract(CUSTOM0.w * 23.1)));   // a dry one
 		// Long and loose in the pale patches, short in the hollows.
 		float tall = keep * mix(0.7, 1.35, patches) * mix(1.0, 0.75, shade);
 		VERTEX = root + (VERTEX - root) * tall + NORMAL * CUSTOM0.z * size * mix(1.9, 3.0, away) * sqrt(keep);

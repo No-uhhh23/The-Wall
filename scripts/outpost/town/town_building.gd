@@ -510,7 +510,7 @@ func _turret(side: int) -> void:
 		# the wall leans in a little on its way up, and is flat between its corners
 		var rr := lerpf(r, r * 0.95, 0.571) * cos(PI / 14.0) + 0.02
 		var p := c + Vector3(cos(a) * rr, h * 0.7, sin(a) * rr)
-		if absf(p.x) < top_hw + 0.45 and p.z < hd + jetty * (floors - 1) + 0.45 and h * 0.7 - 0.6 < top_y + 1.5:
+		if absf(p.x) < top_hw + 0.6 and p.z < hd + jetty * (floors - 1) + 0.7 and h * 0.7 - 0.6 < top_y + 2.4:
 			continue   # it would look into the house
 		tm.push_at(p, rad_to_deg(atan2(cos(a), sin(a))))
 		_slit(0.45, 0.85)

@@ -288,9 +288,11 @@ func _flower_mesh() -> ArrayMesh:
 
 
 func _log_mesh() -> ArrayMesh:
-	var pts := P.bezier(Vector3(-2.2, 0.3, 0), Vector3(0, 0.45, 0.3), Vector3(2.4, 0.28, -0.1), 6)
-	var m := P.tubes_mesh([[pts, P.taper(pts.size(), 0.38, 0.3)]], "", 8)
-	m.surface_set_material(0, _mat("bark"))
+	var pts := P.bezier(Vector3(-2.2, 0.3, 0), Vector3(0, 0.45, 0.3), Vector3(2.4, 0.28, -0.1), 14)
+	var m := P.tubes_mesh([[pts, P.taper(pts.size(), 0.38, 0.3)]], "", 18)
+	var lm := ShaderMaterial.new()
+	lm.shader = preload("res://art/shaders/fallen_log.gdshader")
+	m.surface_set_material(0, lm)
 	return m
 
 

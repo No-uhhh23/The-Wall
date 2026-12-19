@@ -7,6 +7,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/turf_paint.gdshaderinc"
 
 // R = dirt path, G = cobbles, B = flagstones, A = stream bank / wet earth.
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
@@ -80,13 +81,13 @@ void fragment() {
 	float edge_n = n1 * 0.7 + n2 * 0.3;
 
 	// Grass: big lighter patches, darker hollows, flecks of flowers.
-	float patches = smoothstep(0.42, 0.72, sn_fbm(xz * 0.03 + 7.0));
-	vec3 c = mix(grass_color.rgb, grass_light.rgb, patches * 0.55);
-	c = mix(c, grass_shade.rgb, smoothstep(0.55, 0.8, sn_fbm(xz * 0.05 - 3.0)) * 0.5);
-	c *= 0.92 + 0.16 * sn_noise(xz * 0.9);
-	// Blade streaks up close.
-	c *= 0.94 + 0.12 * sn_noise(vec2(xz.x * 7.0, xz.y * 2.0) + sn_noise(xz * 3.0));
-	float hgt = 0.6 + 0.4 * n2;
+	float patches;
+	float hollow;
+	vec3 c = tp_lawn(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, patches, hollow);
+	float hgt;
+	// Worn thin beside the streets and on a few spots where people stand about.
+	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
+	c = tp_detail(c, xz, dirt_color.rgb * 0.62, worn, smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
 	vec2 fc = floor(xz * 3.0);
 	vec2 fr = h2(fc);
 	if (fr.x < flower_density * (0.4 + patches)) {

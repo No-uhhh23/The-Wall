@@ -35,7 +35,8 @@ void vertex() {
 	float own = is_flag ? m.b : m.g;
 	float other = is_flag ? m.g : m.b;
 	float fray = (sn_fbm(c * 0.5) - 0.5) * 0.5 + (h.x - 0.5) * 0.25;
-	bool keep = own + fray > 0.5 && (is_flag ? own > other : own >= other) && c.y < z_end;
+	// Where two kinds of paving meet they run into each other a little: no bald seam.
+	bool keep = max(own, other) + fray > 0.5 && own > 0.2 && (is_flag ? own > other : own >= other - 0.1) && c.y < z_end;
 	v_h = h;
 	v_rise = UV.x;
 	v_edge = smoothstep(0.5, 1.0, own);

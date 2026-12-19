@@ -55,6 +55,8 @@ var shafts: Array = []
 var _rng := RandomNumberGenerator.new()
 var _paths: Array = []   # Array of PackedVector2Array (x, z) per shaft trail (coarse)
 var _clear_paths: Array = []   # more polylines the forest keeps clear (forks, forecourts)
+const ForestFloor := preload("res://scripts/outpost/wallwood/forest_floor.gd")
+var _forest_floor: GeometryInstance3D
 var _trails: Array = []  # WallwoodTrails.make_path() result per shaft
 
 
@@ -93,7 +95,7 @@ func _build_ground() -> void:
 	var nd := town_z0 - (WALL_Z - 140.0)
 	K.box(g, Vector3(0, -2, town_z0 - nd / 2), Vector3(HALF_WIDTH * 2 + 120, 4, nd), "ground")
 	# Darker forest floor so the Wallwood reads as its own place.
-	K.box(g, Vector3(0, 0.01, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), Vector3(HALF_WIDTH * 2, 0.02, FOREST_NEAR_Z - WALL_Z + 2), "ground_dark", Vector3.ZERO, false)
+	_forest_floor = K.box(g, Vector3(0, 0.01, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), Vector3(HALF_WIDTH * 2, 0.02, FOREST_NEAR_Z - WALL_Z + 2), "ground_dark", Vector3.ZERO, false)
 
 
 func _build_ridges() -> void:
@@ -269,6 +271,10 @@ func _build_forest() -> void:
 	ww.wall_z = WALL_Z
 	ww.clear_paths = _clear_paths
 	ww.build(self, _paths, forest_seed)
+	var gates := []
+	for s: Dictionary in shafts:
+		gates.append((s["mouth"] as Vector3).x)
+	ForestFloor.build(self, _forest_floor, _trails, gates, HALF_WIDTH, FOREST_NEAR_Z, WALL_Z, forest_seed)
 
 
 func _multimesh(parent: Node, node_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color]) -> void:

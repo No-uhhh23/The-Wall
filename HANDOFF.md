@@ -1912,3 +1912,21 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
 - The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
 - `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.
+
+## Aim, voices, shrine, grass (2026-12-18, evening)
+
+- **Aiming:** `PlayerCombatInput._screen_aim_point()` uses `Camera3D.get_camera_transform()` (h_offset counts; `global_position` ignores it)
+  and starts the ray level with the player's chest, so nothing behind you is hit. `Combatant._aim_dir(from, speed, drop)` holds over for
+  `Projectile.DROP`. `tests/aim_true_test.gd` fires at walls in every mode and fails past 0.6 degrees. The crosshair is hairlines in `combat_hud.gd`.
+- **Voices:** the made-up babble is gone for good (Noah hated it): a line with no recording is silent. `tools/voices/dump_lines.gd` now also
+  lists side quests, bounties, contracts, the Lanternbound, the Long Sleep and battle barks. After rendering, run `--headless --import`.
+- **Shrine of Accord:** `scripts/outpost/town/shrine.gd`, built from `masonry.gd` (bevelled blocks, turned bowls, boulders, crystals; UV.x = 0 on
+  an arris) with `art/shaders/masonry.gdshader`, `crystal.gdshader`, `spill.gdshader`. The "crystal" town material uses the same crystal shader.
+  The node name `ShrineCrystal` is used by the story; keep it.
+- **Grass:** `art/shaders/include/turf_paint.gdshaderinc` paints ground between blades (strokes, clover, worn earth, leaves) for the town ground,
+  the forest floor and the forest trails. Bend strokes by shifting, never by turning world coordinates (that gives static).
+  `scripts/outpost/wallwood/forest_floor.gd` lays the forest floor and its blades; the blades' mask there has one channel.
+  Town blades now grow on level ground too, except inside house footprints.
+- **Mounts** stand on built floors (`Mount.ground_y` casts down), not on the land under them.
+- **Windows:** `tests/window_clear_test.gd` fails if any window is covered by a wall, tower or roof. Signs go on their own post when a porch or low eave is in the way.
+- **Garden plants:** `scripts/plants/herbs.gd` through `TownMesh.herb(kind, at, size, yaw, tint)`.

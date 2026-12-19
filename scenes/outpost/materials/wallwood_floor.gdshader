@@ -1,0 +1,44 @@
+shader_type spatial;
+// The Wall: the Wallwood's floor. Short grass and moss near the ring road,
+// leaf litter and bare earth under the trees, cold and needle-brown by the
+// Wall. The blades (town_grass.gdshader, forest = true) match it.
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/turf_paint.gdshaderinc"
+uniform sampler2D mask_tex : filter_linear, repeat_disable, hint_default_black;
+uniform vec4 mask_rect;
+uniform float forest_z = -196.0;
+uniform float wall_z = -300.0;
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+varying vec3 v_world;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
+
+void fragment() {
+	vec2 xz = v_world.xz;
+	float d = clamp((forest_z - xz.y) / (forest_z - wall_z), 0.0, 1.0);
+	float trail = texture(mask_tex, (xz - mask_rect.xy) / mask_rect.zw).r;
+	float patches;
+	float bare;
+	vec3 c = tp_forest(xz, d, patches, bare);
+	float hgt;
+	float dist = distance(v_world, CAMERA_POSITION_WORLD);
+	float lie = smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0));
+	c = tp_detail(c, xz, mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45), dist, hgt);
+	v_paint = sn_noise(xz * 0.4);
+	ALBEDO = c;
+	vec3 dpdx = dFdx(VERTEX);
+	vec3 dpdy = dFdy(VERTEX);
+	vec3 r1 = cross(dpdy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
+	float fade = 1.0 - smoothstep(8.0, 26.0, length(VERTEX));
+	NORMAL = normalize(abs(det) * NORMAL - grad * 0.016 * fade);
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}

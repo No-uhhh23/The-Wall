@@ -1090,8 +1090,8 @@ func _build_grass() -> void:
 	mat.set_shader_parameter("flex", 0.2)
 	mat.set_shader_parameter("flex_height", 0.3)
 	mat.set_shader_parameter("push_ground", 1.0)
-	var meshes: Array[ArrayMesh] = [turf.patch(BLADES, BLADES, 1.6, 0.12, 0.3, 2, town_seed),
-			turf.patch(FAR_BLADES, BLADES, 1.6, 0.12, 0.3, 0, town_seed)]
+	var meshes: Array[ArrayMesh] = [turf.patch(BLADES, BLADES, 1.6, 0.17, 0.42, 2, town_seed),
+			turf.patch(FAR_BLADES, BLADES, 1.6, 0.17, 0.42, 0, town_seed)]
 	for m in meshes:
 		m.surface_set_material(0, mat)
 	var root := Node3D.new()
@@ -1100,14 +1100,18 @@ func _build_grass() -> void:
 	var rng := RandomNumberGenerator.new()   # its own, so grass never moves anything else
 	rng.seed = town_seed + 71
 	var n := int(CHUNK / STEP)
-	for cz in int(222.0 / CHUNK):
+	for cz in 10:
 		for cx in int(520.0 / CHUNK):
 			var xf: Array[Transform3D] = []
 			for i in n * n:
 				var x := -260.0 + cx * CHUNK + (i % n + rng.randf()) * STEP
-				var z := -186.0 + cz * CHUNK + (i / n + rng.randf()) * STEP
+				var z := -198.0 + cz * CHUNK + (i / n + rng.randf()) * STEP
 				var yaw := rng.randf() * TAU
-				if rng.randf() > grass_density or ground._cell(ground.flat, x, z) > 0.8 or ground._cell(ground.carve, x, z) > 0.3:
+				if rng.randf() > grass_density or z > 39.0 or ground._cell(ground.carve, x, z) > 0.3:
+					continue
+				# Level ground is a street (the mask keeps blades off it) or the land
+				# round a house, which wants grass right up to the wall.
+				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or _in_homestead(Vector2(x, z))):
 					continue
 				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
 				if up.y < 0.86:

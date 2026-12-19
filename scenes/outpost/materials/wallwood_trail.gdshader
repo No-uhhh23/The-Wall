@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/turf_paint.gdshaderinc"
 
 uniform vec4 earth : source_color = vec4(0.5, 0.39, 0.27, 1.0);
 uniform vec4 earth_dark : source_color = vec4(0.32, 0.25, 0.19, 1.0);
@@ -66,11 +67,15 @@ void fragment() {
 	c = mix(c, c * 1.1 + 0.02, exp(-pow(across / 0.3, 2.0)) * 0.4);
 	float bump = -rut * 0.3;
 
-	// pebbles
-	vec3 pv = vor(wp * 5.5);
-	float peb = (1.0 - smoothstep(0.12, 0.2, pv.x)) * step(0.72, pv.z);
-	c = mix(c, stone_color.rgb * (0.75 + 0.4 * pv.z), peb * 0.85);
-	bump += peb * 0.6;
+	// trodden earth with crumbs and small stones, and leaves blown in from the sides
+	float h0;
+	float dist = distance(v_world, CAMERA_POSITION_WORLD);
+	c = tp_detail(c, wp, c * 0.95, 1.0, mix(0.45, 0.2, depth) * smoothstep(0.1, 1.2, abs(across)) + 0.08, dist, h0);
+	bump += h0 * 0.35;
+	vec3 pv = vor(wp * 6.5);
+	float peb = (1.0 - smoothstep(0.10, 0.2, pv.x + (n2 - 0.5) * 0.12)) * step(0.86, pv.z);
+	c = mix(c, stone_color.rgb * (0.28 + 0.4 * n2) * (0.7 + 0.5 * pv.z), peb * 0.9);
+	bump += peb * 0.5;
 
 	// old stepping stones in some stretches
 	float stretch = smoothstep(0.35, 0.6, sin(along * 0.045 + n1 * 2.0 + v_world.x * 0.05) * 0.5 + 0.5);
@@ -87,18 +92,13 @@ void fragment() {
 	c = mix(c, sc, stone);
 	bump += stone * (1.0 - smoothstep(0.7, 1.0, sd)) * 0.8;
 
-	// fallen leaves (bright near the town) and needles (deeper in)
-	vec3 lv = vor(wp * 3.2 + 11.0);
-	float leaf = (1.0 - smoothstep(0.18, 0.26, lv.x * (1.0 + 0.6 * sin(lv.z * 40.0)))) * step(mix(0.74, 0.88, depth), lv.z);
-	leaf *= 1.0 - stone * 0.7;
-	vec3 lc = mix(leaf_a.rgb, leaf_b.rgb, fract(lv.z * 13.0));
-	lc = mix(lc, needle.rgb, smoothstep(0.35, 0.8, depth));
-	c = mix(c, lc * (0.85 + 0.3 * n2), leaf * 0.9);
-
-	// grass and moss at the edges
+	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
-	float creep = smoothstep(0.25, 0.9, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + abs(across) * 0.05);
-	c = mix(c, moss.rgb * (0.8 + 0.4 * n2), creep * 0.8);
+	float pt;
+	float br;
+	vec3 wood_floor = tp_forest(wp, depth, pt, br);
+	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
+	c = mix(c, wood_floor * (0.7 + 0.6 * h0), creep * (1.0 - stone) * 0.85);
 
 	// painterly breakup like the rest of the game
 	float pn = sn_fbm(wp * 0.5 + 3.0);
