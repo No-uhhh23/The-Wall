@@ -6,8 +6,8 @@ const Voices := preload("res://scripts/polish/voices.gd")
 const Foley := preload("res://scripts/polish/foley.gd")
 const WALK := [0.0, 0.5, 0.75, 0.25]       # MountRig's leg offsets: fl fr hl hr
 const GALLOP := [0.62, 0.72, 0.0, 0.1]
-const VOICE := {"horse": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
-const HOOVED := ["horse", "ram"]
+const VOICE := {"kirin": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
+const HOOVED := ["kirin", "ram"]
 const HARD := ["stone", "wood", "glass"]
 
 var player: Node3D

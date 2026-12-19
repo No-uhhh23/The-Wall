@@ -59,7 +59,7 @@ func _initialize() -> void:
 		var meshes := r.find_children("*", "MeshInstance3D", true, false).size()
 		var wings := r.find_child("wing_r", true, false) != null
 		var flyer: bool = m.get("ability", "") == "fly"
-		_check(meshes > 25 and r.seat_y > 0.7 and r.seat_y < 2.6 and wings == flyer,
+		_check(meshes > (14 if m.look.has("model") else 25) and r.seat_y > 0.7 and r.seat_y < 2.6 and wings == flyer,
 			"%-20s builds: %d parts, saddle %.2f m%s" % [m.name, meshes, r.seat_y, ", wings" if wings else ""])
 		r.fly = 1.0 if flyer else 0.0
 		r.move_speed = 12.0
@@ -103,6 +103,20 @@ func _initialize() -> void:
 	mount.ride()
 	await _frames(5)
 	_check(mount.is_ridden() and p.look.seated and p.look.seat_height > 0.2, "seated on the saddle (seat %.2f m)" % p.look.seat_height)
+	# Loot from the saddle: E takes the pack and keeps you mounted.
+	var bag: Node3D = load("res://scripts/combat/loot_bag.gd").new()
+	bag.gold = 7
+	scene.add_child(bag)
+	bag.global_position = p.global_position + mount.global_basis.x * 2.9
+	await _frames(3)
+	var before_gold: int = PlayerData.gold
+	var press := InputEventAction.new()
+	press.action = "interact"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await _frames(4)
+	_check(mount.is_ridden() and not is_instance_valid(bag) and PlayerData.gold == before_gold + 7,
+		"picks up a pack from the saddle and stays on")
 	var start := p.global_position
 	var ridden := await _run(p, fwd, 120)
 	print("      2 s sprint: on foot %.1f m, galloping %.1f m" % [foot, ridden])
@@ -213,7 +227,7 @@ func _initialize() -> void:
 	shop.select("courser")
 	shop._on_buy()
 	_check(MountCatalog.owns("courser") and PlayerData.gold == 120, "buys the courser from the screen")
-	_check(shop._preview != null and shop._preview.kind == "horse", "shows the mount on its stage")
+	_check(shop._preview != null and shop._preview.kind == "kirin", "shows the mount on its stage")
 	shop.close()
 	_check(not shop.is_open, "closes")
 	shop.queue_free()

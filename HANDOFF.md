@@ -1895,3 +1895,14 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Castle stairs** (`beyond_castles.gd`): the old collision slope ran the opposite way to the steps. Now a solid wedge, a landing, and `_on_stairs()` keeps crates, rubble, snow and crystals off. `beyond_castles_test` walks up every flight.
 - **Night**: merchants close 22:00 to 6:00 (bell on the counter), a watchman walks (`scripts/polish/night_watch.gd`).
 - **Publishing**: `bash tools/publish.sh "what changed"` after a commit.
+
+## Sculpted mounts (Dec 18)
+
+- The four horses are kirin now (same ids and prices). `tools/sculpt/kirin.py` describes bones, muscles and tendons as soft volumes; `bash tools/sculpt/bake.sh kirin` melts them into one skin with bone weights and LODs (`models/mounts/kirin.res`). Change the animal there, never in the .res. Needs python with numpy and scipy.
+- `MountRig._build_sculpted()` hangs it on a skeleton whose bones follow the same named pivots as the other mounts. `mount_gait.gd` plants each foot and bends the leg to reach it.
+- Coats are colours on masks: `hide.gdshader` (scales, belly, legs, hooves), `mane.gdshader` (hair, antlers).
+- Look at one: `tests/mount_shots.gd -- --out=<dir> --id=courser --views=side,three --speeds=0,5,16`.
+- Ram, wolf, lizard, griffin and drake still use the older tube bodies; they can move to the sculptor one by one.
+- Riding: E takes a pack beside you (`Mount._look_for_loot`), and only gets you down when there is nothing to take.
+- Arch courts and tunnels have solid floors (`ShaftGate._mound`, `_tunnel`); `tests/arch_floor_test.gd` drops the player at all 16.
+- The camera rides 0.62 m right of the back (`PlayerController.SIDE`), less beside a wall.

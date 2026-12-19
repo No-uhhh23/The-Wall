@@ -223,7 +223,7 @@ func _update_aim_camera(delta: float) -> void:
 	var base_fov := float(GameSettings.get_value("fov"))
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(base_fov) * 0.5) / zoom))
 	var shake := _shake * (1.0 - 0.6 * fp)
-	_camera.h_offset = lerpf(_camera.h_offset, 0.55 * _aim_k * (1.0 - fp), 1.0 - exp(-10.0 * delta)) + randf_range(-1, 1) * shake * 0.12
+	_camera.h_offset = lerpf(_camera.h_offset, 0.2 * _aim_k * (1.0 - fp), 1.0 - exp(-10.0 * delta)) + randf_range(-1, 1) * shake * 0.12
 	_camera.v_offset = randf_range(-1, 1) * shake * 0.1
 	if _arm:
 		var k := lerpf(1.0, 0.55, _aim_k)
@@ -398,7 +398,7 @@ func _spare_nearest() -> void:
 
 func _pickup() -> void:
 	var best: LootBag
-	var best_d := LootBag.PICKUP_RANGE
+	var best_d := LootBag.reach_of(body)
 	for b in get_tree().get_nodes_in_group("loot_bags"):
 		var d: float = (b as Node3D).global_position.distance_to(body.global_position)
 		if d <= best_d:

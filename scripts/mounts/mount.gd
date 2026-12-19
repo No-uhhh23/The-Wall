@@ -43,6 +43,7 @@ var info: Dictionary
 var player: Adventurer
 var gen: BeyondWorldGen
 var rig: MountRig
+var _within_reach := ""       # what E would take from the saddle just now
 var rider: Adventurer = null
 
 ## State while ridden (read by tests and the HUD).
@@ -387,6 +388,7 @@ func _climb_step(delta: float) -> void:
 func _process(delta: float) -> void:
 	if rider and is_instance_valid(rider):
 		_follow_rider(delta)
+		_look_for_loot()
 	elif rider == null:
 		rig.move_speed = 0.0
 		rig.turn_rate = 0.0
@@ -431,9 +433,42 @@ func _follow_rider(delta: float) -> void:
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
 
 
+## The nearest pack you could take without getting down (freed ones count
+## until the frame ends, so one press never both takes and dismounts).
+func _bag_in_reach() -> LootBag:
+	var best: LootBag
+	var best_d := LootBag.reach_of(rider)
+	for b: Node3D in get_tree().get_nodes_in_group("loot_bags"):
+		var d := b.global_position.distance_to(rider.global_position)
+		if d <= best_d:
+			best_d = d
+			best = b as LootBag
+	return best
+
+
+func _look_for_loot() -> void:
+	_within_reach = ""
+	var bag := _bag_in_reach()
+	var secrets := get_node_or_null("/root/Secrets")
+	if bag and not bag.is_queued_for_deletion():
+		_within_reach = "E   Take %s" % (bag.title.to_lower() if bag.title == "A pack" else bag.title)
+	elif secrets and is_instance_valid(secrets.get("_spot")):
+		_within_reach = " "          # Secrets shows its own words
+	_prompt.text = _within_reach
+	_prompt.visible = _within_reach.length() > 1
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
 		if rider:
+			if _within_reach != "":
+				# Loot first: whatever lies by the animal is taken from the saddle.
+				var bag := _bag_in_reach()
+				if bag and not bag.is_queued_for_deletion():
+					bag.take(rider)
+					get_viewport().set_input_as_handled()
+				_within_reach = ""
+				return    # a chest or a hidden thing: Secrets opens it
 			if flying and not rider.is_on_floor():
 				toast("Land first: touch down, then get off.")
 			else:

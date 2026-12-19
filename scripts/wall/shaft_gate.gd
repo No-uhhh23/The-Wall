@@ -377,6 +377,10 @@ func _forecourt(hw: float) -> void:
 		if i > 0:
 			tm.tri(Vector3(0, 0.035, cz), prev, p, "g_floor")
 		prev = p
+	# What you stand on: where the land falls away under the stones, the court
+	# is a low mound with sloping sides you can walk up, not a picture to sink
+	# into. (Buried wherever the ground is level with it.)
+	_mound(r * 1.15, r * 0.75, cz)
 	# strip between the apron and the Wall
 	tm.quad(Vector3(-r * 1.15, 0.035, cz), Vector3(r * 1.15, 0.035, cz), Vector3(r * 1.15, 0.035, 0.2), Vector3(-r * 1.15, 0.035, 0.2), "g_floor")
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
@@ -385,6 +389,30 @@ func _forecourt(hw: float) -> void:
 	_ring(Vector3(0, 0.042, cz + 3.2), 2.4, 2.85, "g_ashlar", 28)
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).
 	tm.box(Vector3(0, 0.06, 0.9), Vector3(mouth_width + 1.0, 0.12, 1.4), "g_floor", Vector3.ZERO, false)
+
+
+const MOUND_DROP := 2.6      # how far down the sides reach
+const MOUND_OUT := 4.6       # and how far out
+
+func _mound(rx: float, rz: float, cz: float) -> void:
+	var top := PackedVector3Array()
+	var foot := PackedVector3Array()
+	var n := 24
+	for i in n + 1:
+		var a := PI * i / float(n)
+		top.append(Vector3(cos(a) * rx * 0.98, 0.03, cz + sin(a) * rz * 0.98))
+		foot.append(Vector3(cos(a) * (rx + MOUND_OUT), 0.03 - MOUND_DROP, cz + sin(a) * (rz + MOUND_OUT)))
+	for i in n:
+		_tm.quad(top[i], top[i + 1], foot[i + 1], foot[i], "g_rough")
+	var pts := PackedVector3Array()
+	pts.append_array(top)
+	pts.append_array(foot)
+	for x: float in [-1.0, 1.0]:
+		pts.append(Vector3(x * rx, 0.03, -0.4))
+		pts.append(Vector3(x * rx, -MOUND_DROP, -0.4))
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = pts
+	_tm.add_shape(hull, Transform3D.IDENTITY)
 
 
 func _disc(c: Vector3, nrm: Vector3, radius: float, mat: String, sides: int) -> void:
@@ -609,6 +637,8 @@ func _tunnel(hw: float) -> void:
 		[], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
 	tm.quad(Vector3(-hw, 0.04, 0.3), Vector3(hw, 0.04, 0.3), Vector3(hw, 0.04, -d), Vector3(-hw, 0.04, -d), "g_floor",
 		[], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	# Solid underfoot, however the land lies below.
+	_tm.add_shape(_box_shape(Vector3(hw * 2.0 + 1.0, 2.0, d + 1.0)), Transform3D(Basis(), Vector3(0, -0.96, -d * 0.5 + 0.3)))
 	var z := -2.5
 	while z > -d + 2.0:
 		for sx: float in [-1.0, 1.0]:

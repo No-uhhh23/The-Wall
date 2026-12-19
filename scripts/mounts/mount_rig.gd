@@ -4,7 +4,11 @@ extends Node3D
 ## the characters and the monsters), but out of smooth swept shapes
 ## (MountMesh.tube) with painted coats, so each animal reads as one body.
 ##
-## Kinds: horse, wolf, lizard, ram, griffin, drake. MountCatalog's "look"
+## A look with a "model" (the kirin) wears a sculpted skin instead: one mesh
+## with real joints made by tools/sculpt, on a skeleton that follows the same
+## pivots, walked by mount_gait.gd (feet stay where they are planted).
+##
+## Kinds: kirin, wolf, lizard, ram, griffin, drake. MountCatalog's "look"
 ## picks the kind and overrides its proportions, colours, coat pattern and
 ## features (armour, glowing mane, wings...).
 ##
@@ -31,11 +35,15 @@ var half_size := Vector3(0.4, 0.8, 1.0)
 var saddle_point := Vector3.ZERO   # in rig space, before scale
 
 var look: Dictionary
-var kind := "horse"
+var kind := "kirin"
 var P: Dictionary   # proportions, after overrides
 var size := 1.0
 
 var _p := {}         # pivot name -> Node3D
+var _gait: RefCounted       # sculpted animals only
+var _skel: Skeleton3D
+var _bones: Array = []      # the pivot each bone follows
+var _hair_mat: ShaderMaterial
 var _rest := {}      # pivot name -> Vector3 rest rotation
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
@@ -46,6 +54,7 @@ var _flap := 0.0
 var _flap_amp := 0.0
 var _glide := 0.0
 var _bank := 0.0
+var _drift := Vector3.ZERO
 var _pitch := 0.0
 var _look_yaw := 0.0
 var _look_goal := 0.0
@@ -79,6 +88,7 @@ var m_membrane: ShaderMaterial
 ## head [length, droop angle, skull rx, skull ry, muzzle rx, muzzle ry].
 ## front/hind: [[abs angle per segment], [fraction per segment], [radius per joint]].
 const PLANS := {
+	"kirin": {"H": 1.43, "L": 1.5, "W": 0.262, "D": 0.32, "belly": 0.275, "feet": "hoof"},
 	"horse": {"H": 1.5, "L": 1.5, "W": 0.33, "D": 0.36, "waist": 1.0,
 		"neck": [0.82, 0.95, 0.17, 0.27, 0.13], "head": [0.6, 0.95, 0.1, 0.13, 0.08, 0.1],
 		"front": [[-0.18, 0.0, 0.0], [0.40, 0.33, 0.27], [0.11, 0.075, 0.048, 0.05]],
@@ -116,14 +126,17 @@ const PLANS := {
 
 func setup(p_look: Dictionary) -> void:
 	look = p_look
-	kind = look.get("kind", "horse")
-	P = (PLANS.get(kind, PLANS.horse) as Dictionary).duplicate(true)
+	kind = look.get("kind", "kirin")
+	P = (PLANS.get(kind, PLANS.kirin) as Dictionary).duplicate(true)
 	for k in look.get("plan", {}):
 		P[k] = look.plan[k]
 	size = float(look.get("size", 1.0))
 	_rng.seed = hash(String(look.get("id", kind)))
 	_make_materials()
-	_build()
+	if look.has("model"):
+		_build_sculpted()
+	else:
+		_build()
 	scale = Vector3.ONE * size
 
 
@@ -293,6 +306,115 @@ func _build() -> void:
 	var saddle_top := saddle_point.y + 0.1
 	seat_y = saddle_top * size
 	half_size = Vector3(W * 1.1, (yc + D) * 0.5, L * 0.7) * size
+
+
+## A skin from tools/sculpt on a skeleton. Each bone simply follows a pivot.
+func _build_sculpted() -> void:
+	var mesh: ArrayMesh = load(String(look.model))
+	var shape: Dictionary = mesh.get_meta("shape")
+	var root := _piv(self, "root", Vector3.ZERO)
+	var at := {"": Vector3.ZERO}
+	_skel = Skeleton3D.new()
+	root.add_child(_skel)
+	var skin := Skin.new()
+	for e: Array in mesh.get_meta("pivots"):
+		var key: String = e[0]
+		var p := Vector3(e[2][0], e[2][1], e[2][2])
+		at[key] = p
+		_bones.append(_piv(_p[e[1]] if e[1] != "" else root, key, p - at[e[1]]))
+		_skel.add_bone(key)
+		skin.add_bind(_bones.size() - 1, Transform3D(Basis(), -p))
+	var mi := MeshInstance3D.new()
+	mi.name = "Skin"
+	mi.mesh = mesh
+	mi.skin = skin
+	_skel.add_child(mi)
+	mi.skeleton = NodePath("..")
+	mi.custom_aabb = mesh.get_aabb().grow(0.6)
+	var c: Dictionary = look.get("colors", {})
+	var hide := ShaderMaterial.new()
+	hide.shader = preload("res://art/shaders/hide.gdshader")
+	for k: String in ["coat", "belly", "legs", "muzzle", "scales", "scale_edge", "hoof", "spots", "glow"]:
+		if c.has(k):
+			hide.set_shader_parameter(k, c[k])
+	hide.set_shader_parameter("hoof_glow", 1.6 if look.get("glow_hooves", false) else 0.0)
+	hide.set_shader_parameter("scale_amount", float(look.get("scaled", 1.0)))
+	hide.set_shader_parameter("rim_strength", 0.45)
+	hide.set_shader_parameter("specular_strength", float(look.get("sheen", 0.25)))
+	hide.set_shader_parameter("specular_glossiness", 18.0)
+	hide.next_pass = ArtStyle.outline(1.5)
+	mi.set_surface_override_material(0, hide)
+	for i in [1, 2]:
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/mane.gdshader")
+		var a: Color = c.get("mane" if i == 1 else "horn", Color(0.3, 0.2, 0.12))
+		m.set_shader_parameter("root_color", a)
+		m.set_shader_parameter("tip_color", c.get("mane_tip" if i == 1 else "horn_tip", a.lightened(0.3)))
+		m.set_shader_parameter("sway", 0.016 if i == 1 else 0.0)
+		m.set_shader_parameter("glow", 1.3 if i == 1 and look.get("glow_mane", false) else 0.0)
+		m.set_shader_parameter("rim_strength", 0.4)
+		if i == 2:
+			m.next_pass = ArtStyle.outline(0.7)
+		mi.set_surface_override_material(i, m)
+		if i == 1:
+			_hair_mat = m
+	for e: Array in shape.eyes:
+		for s: float in [-1.0, 1.0]:
+			var q := Vector3(e[0] * s, e[1], e[2]) - (at.head as Vector3)
+			_ball(_p.head, m_eye, q, Vector3.ONE * float(e[3]))
+			var out := Vector3(shape.eye_out[0] * s, shape.eye_out[1], shape.eye_out[2]).normalized()
+			if not c.has("eye_glow"):
+				_ball(_p.head, m_dark, q + out * float(e[3]) * 0.55, Vector3.ONE * float(e[3]) * 0.62)
+			var glint := _ball(_p.head, ArtStyle.glow(Color(1, 1, 1), 1.5), q + (out + Vector3(0, 0.45, -0.15)).normalized() * float(e[3]) * 0.98, Vector3.ONE * float(e[3]) * 0.2)
+			glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var body: Node3D = _p.body
+	saddle_point = Vector3(0, P.H, float(shape.saddle_z))
+	_tack(body, P.L, P.W, P.D)
+	# A halter: noseband and browband that fit the head.
+	var fwd := Vector3(shape.hdir[0], shape.hdir[1], shape.hdir[2])
+	var up := Vector3.RIGHT.cross(fwd).normalized()
+	for band: String in ["noseband", "browband"]:
+		var b: Array = shape[band]
+		var mid := Vector3(b[0][0], b[0][1], b[0][2]) - (at.head as Vector3)
+		var ring := []
+		var rr := []
+		for k in 13:
+			var a := TAU * k / 12.0
+			ring.append(mid + Vector3(cos(a) * float(b[1]), 0, 0) + up * sin(a) * float(b[2]))
+			rr.append(Vector2(0.006, 0.014))
+		_mesh(_p.head, MountMesh.tube(ring, rr, 6, [], fwd, Callable(), 2, false), m_leather)
+	if look.get("armor", false):
+		_war_plate(body, fwd, up, shape, at.head)
+	seat_y = (saddle_point.y + 0.1) * size
+	half_size = Vector3(P.W * 1.1, P.H * 0.5, P.L * 0.7) * size
+	_gait = preload("res://scripts/mounts/mount_gait.gd").new()
+	_gait.setup(_p, body)
+	_follow_bones()
+
+
+## War-plate for a sculpted animal: a chest plate in three lames with a boss,
+## and a face plate down the nose.
+func _war_plate(body: Node3D, fwd: Vector3, up: Vector3, shape: Dictionary, head_at: Vector3) -> void:
+	for row in 3:
+		var pts := []
+		var rad := []
+		var grow := 1.0 - row * 0.07
+		for k in 9:
+			var a := lerpf(-1.5, 1.5, float(k) / 8.0)
+			pts.append(Vector3(sin(a) * 0.288 * grow, 0.17 - row * 0.105 - cos(a) * 0.10, -0.34 - cos(a) * (0.335 - row * 0.015)))
+			rad.append(Vector2(0.012, 0.066))
+		_mesh(body, MountMesh.tube(pts, rad, 8, [], Vector3.UP, Callable(), 3), m_metal)
+	_ball(body, m_gold, Vector3(0, -0.04, -0.675), Vector3(0.05, 0.05, 0.025))
+	var a0 := Vector3(shape.browband[0][0], shape.browband[0][1], shape.browband[0][2]) - head_at
+	_mesh(_p.head, MountMesh.tube([a0 + up * 0.062 + fwd * 0.03, a0 + up * 0.066 + fwd * 0.12, a0 + up * 0.048 + fwd * 0.25, a0 + up * 0.028 + fwd * 0.38],
+		[Vector2(0.034, 0.02), Vector2(0.046, 0.024), Vector2(0.036, 0.02), Vector2(0.018, 0.014)], 12, [], up, Callable(), 3), m_metal)
+	_ball(_p.head, m_gold, a0 + up * 0.092 + fwd * 0.11, Vector3(0.018, 0.014, 0.018))
+
+
+func _follow_bones() -> void:
+	var inv: Transform3D = (_p.root as Node3D).global_transform.affine_inverse()
+	for i in _bones.size():
+		_skel.set_bone_pose(i, inv * (_bones[i] as Node3D).global_transform)
 
 
 func _build_neck_head(body: Node3D, yc: float, H: float, L: float, W: float, D: float, coat: Color, paint: Callable) -> void:
@@ -716,7 +838,7 @@ func _tack(body: Node3D, L: float, W: float, D: float) -> void:
 	var gp := []
 	for k in 7:
 		var a2 := lerpf(0.6, PI - 0.6, float(k) / 6.0)
-		gp.append(Vector3(cos(a2) * W * 1.02, -sin(a2) * D * 1.04 - 0.02, z + L * 0.08))
+		gp.append(Vector3(cos(a2) * W * 1.02, -sin(a2) * float(P.get("belly", D)) * 1.04 - 0.02, z + L * 0.08))
 	_mesh(body, MountMesh.tube(gp, [Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035)], 6, [], Vector3.BACK, Callable(), 2), m_leather)
 	# Bridle: noseband and browband.
 	var head: Node3D = _p.get("head")
@@ -749,7 +871,7 @@ func _process(delta: float) -> void:
 	var g_goal := clampf((_speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
 	_gallop = lerpf(_gallop, g_goal, 1.0 - exp(-4.0 * delta))
 	var L: float = P.L
-	var stride := L * 1.25 * size * lerpf(1.0, 2.1, _gallop)
+	var stride := L * 1.25 * size * lerpf(1.0, 2.1 if _gait == null else clampf(_speed * 0.2, 2.4, 4.4), _gallop)
 	_phase = fmod(_phase + delta * _speed / maxf(stride, 0.1), 1000.0)
 	var moving := clampf(_speed / 1.0, 0.0, 1.0)
 	var fw := clampf(fly, 0.0, 1.0)
@@ -797,7 +919,12 @@ func _process(delta: float) -> void:
 			var flick := sin(_ear * PI) * 0.5 * (1.0 if (s == "r") == (int(_t) % 2 == 0) else 0.0)
 			_pose(e2, Vector3(-flick - _gallop * 0.35 * moving, 0, 0))
 
+	if _p.has("neck1"):
+		_pose("neck1", Vector3(-rock * 0.5 + nod * 0.5, _look_yaw * 0.35, 0))
+
 	# Legs.
+	if _gait:
+		_gait.animate(body, _phase, _gallop, _speed, stride / size, airborne, delta)
 	var walk_off := {"fl": 0.0, "fr": 0.5, "hl": 0.75, "hr": 0.25}
 	var gal_off := {"fl": 0.62, "fr": 0.72, "hl": 0.0, "hr": 0.1}
 	var amp := clampf(_speed / 2.5, 0.0, 1.0) * lerpf(0.42, 0.8, _gallop)
@@ -835,7 +962,7 @@ func _process(delta: float) -> void:
 		if not _p.has(k):
 			break
 		var lag := sin(_t * 1.4 - i * 0.6) * 0.06 + sin(_phase * TAU - i * 0.8) * 0.06 * moving
-		_pose(k, Vector3((_gallop * 0.35 * moving + fw * 0.4) * (1.0 if i == 0 else 0.3), (sway * (1.0 if i == 0 else 0.5) + lag) * (1.0 - fw * 0.7), 0))
+		_pose(k, Vector3((_gallop * 0.35 * moving * (1.0 if _gait == null else -1.6) + fw * 0.4) * (1.0 if i == 0 else 0.3), (sway * (1.0 if i == 0 else 0.5) + lag) * (1.0 - fw * 0.7), 0))
 
 	# Wings: folded on the ground, beating in the air, gliding when fast.
 	if _p.has("wing_r"):
@@ -859,6 +986,15 @@ func _process(delta: float) -> void:
 			_p["wing_%s" % sk].rotation = fold.lerp(open_, fw) + rest_flutter * ground
 			_p["wing_%s_fore" % sk].rotation = fold_f.lerp(open_f, fw)
 			_p["wing_%s_hand" % sk].rotation = fold_h.lerp(open_h, fw)
+	if _gait:
+		_finish(delta)
+
+
+## Seconds-long detail that only a sculpted animal has: hair and bones.
+func _finish(delta: float) -> void:
+	_drift = _drift.lerp(Vector3(0, 0.02, 0.05 + minf(_speed * 0.011, 0.2)) * clampf(_speed, 0.0, 1.0), 1.0 - exp(-3.0 * delta))
+	_hair_mat.set_shader_parameter("drift", _drift)
+	_follow_bones()
 
 
 func _pose(key: String, rot: Vector3) -> void:

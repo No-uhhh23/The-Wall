@@ -65,9 +65,15 @@ func summary() -> String:
 	return ", ".join(parts) if not parts.is_empty() else "nothing"
 
 
+## How far someone can be and still take it: you lean down from the saddle.
+static func reach_of(taker: Node) -> float:
+	var look: Variant = taker.get("look") if taker else null
+	return PICKUP_RANGE + (1.4 if look != null and look.get("seated") == true else 0.0)
+
+
 ## Hands everything to `taker`. Returns false if they're too far or dead.
 func take(taker: Node3D) -> bool:
-	if taker == null or Combat.is_dead(taker) or taker.global_position.distance_to(global_position) > PICKUP_RANGE:
+	if taker == null or Combat.is_dead(taker) or taker.global_position.distance_to(global_position) > reach_of(taker):
 		return false
 	var got := summary()
 	if dropped_by_local_player and Combat.is_local_player(taker):
