@@ -45,6 +45,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 const CACHE_VERSION := 4
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
+const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
@@ -453,7 +454,7 @@ func _stamp_all(specs: Array) -> void:
 	for i in 60:
 		var a := TAU * i / 60.0
 		var rr := 1.0 + 0.12 * sin(a * 3.0 + 1.0) + 0.06 * sin(a * 7.0)
-		for t in [0.0, 0.35, 0.7, 1.0]:
+		for t in [0.0, 0.18, 0.36, 0.52, 0.68, 0.84, 1.0]:
 			var p: Vector2 = Vector2(0, -96) + Vector2(cos(a) * 25.0, sin(a) * 19.0) * rr * t
 			ground.stamp_flat(p.x, p.y, 4.0, 6.0)
 			ground.stamp_paint(p.x, p.y, 3.5, 2)
@@ -470,6 +471,9 @@ func _stamp_all(specs: Array) -> void:
 	for lx in range(-7, 8):
 		for lz in range(33, 41):
 			ground.stamp_paint(lx, lz, 1.0, 1)
+	# ... and over the cliff walk where it crosses, so no bare earth shows between.
+	for lx in range(-9, 8):
+		ground.stamp_paint(lx, 30.5, 2.6, 1)
 	for p in Levels.PITS:
 		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0)
 		for k in 8:
@@ -526,13 +530,7 @@ func _build_plaza() -> void:
 	var c := Vector3(0, _gy(0, -96), -96)
 	# Shrine of Accord: a fountain where a crystal floats in rings of runes.
 	var fc := c + Vector3(10, 0, 4)
-	tm.lathe(fc, [Vector2(0, 0), Vector2(6.2, 0), Vector2(6.4, 0.75), Vector2(5.8, 0.85), Vector2(5.7, 0.3), Vector2(0, 0.3)], 28, "stone", Vector3.ZERO, true)
-	tm.cyl(fc + Vector3(0, 0.62, 0), 5.75, 0.02, "water", 28)
-	tm.lathe(fc, [Vector2(0, 0), Vector2(1.4, 0), Vector2(0.9, 1.2), Vector2(0.6, 2.6), Vector2(1.3, 3.0), Vector2(1.2, 3.2), Vector2(0, 3.2)], 12, "stone_big", Vector3.ZERO, true)
-	for i in 4:
-		var a := TAU * i / 4.0 + 0.4
-		var sp := fc + Vector3(cos(a) * 3.6, 0.3, sin(a) * 3.6)
-		tm.lathe(sp, [Vector2(0, 0), Vector2(0.35, 0.2), Vector2(0, 1.6)], 5, "crystal")
+	Shrine.build(self, tm, fc, anim)
 	# benches around the fountain, facing it
 	for i in 7:
 		var a := TAU * i / 7.0 + 0.25
@@ -556,27 +554,6 @@ func _build_plaza() -> void:
 	# a well near the market end
 	TownProps.well(tm, c + Vector3(-14, 0, 18))
 	tm.commit(self, "Plaza")
-	TownFx.light(self, fc + Vector3(0, 6.5, 0), Color(0.5, 0.85, 1.0), 3.0, 22.0)
-	# floating crystal with spinning rune rings
-	var crystal := Node3D.new()
-	crystal.name = "ShrineCrystal"
-	crystal.position = fc + Vector3(0, 6.2, 0)
-	add_child(crystal)
-	var ctm := TownMesh.new()
-	ctm.lathe(Vector3(0, -1.4, 0), [Vector2(0, 0), Vector2(0.9, 1.2), Vector2(0, 3.0)], 6, "crystal")
-	ctm.commit(crystal, "Gem", false)
-	anim.bob(crystal, 0.35, 0.9, 0.0, 0.25)
-	for k in 2:
-		var ring := Node3D.new()
-		ring.name = "RuneRing%d" % k
-		ring.position = fc + Vector3(0, 6.2, 0)
-		ring.rotation = Vector3(0.35 if k == 0 else -0.5, 0, 0.2 if k == 0 else -0.3)
-		add_child(ring)
-		var rtm := TownMesh.new()
-		TownProps.shrine_ring(rtm, Vector3.ZERO, 2.1 + k * 0.7, "rune")
-		rtm.commit(ring, "Ring", false)
-		anim.spin(ring, Vector3(0, 0.5 if k == 0 else -0.35, 0))
-	add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.6, 0.9, 1.0), 30))
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
 	marker_nodes["TourMarket"] = Vector3(-4, 0, 4)   # moved by _build_market

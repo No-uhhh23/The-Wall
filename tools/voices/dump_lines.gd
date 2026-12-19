@@ -11,6 +11,12 @@
 
 const OUT := "res://tools/voices/lines.tsv"
 
+## Other scripts with lines people say.
+const MORE := ["res://scripts/quests/quest_data.gd", "res://scripts/quests/bounty_data.gd", "res://scripts/quests/contract_gen.gd",
+	"res://scripts/quests/quest_outpost.gd", "res://scripts/quests/quest_beyond.gd", "res://scripts/quests/quest_rogue.gd",
+	"res://scripts/story/lanternbound.gd", "res://scripts/story/long_sleep.gd", "res://scripts/story/main_quest.gd",
+	"res://scripts/story/story_outpost.gd", "res://scripts/story/story_beyond.gd"]
+
 ## PeopleLines tables that are narration or the player's own choices.
 const PEOPLE_SKIP := ["THEFT", "THEFT_HINT", "TIER_UP", "TIER_DOWN", "SHARE_OPTIONS"]
 ## Dictionary keys whose strings nobody says aloud.
@@ -44,7 +50,13 @@ func _initialize() -> void:
 			_add_line([k], String(PeopleRoster.REGULARS[k]["rivals"][r]))
 
 	# The intro and the main questline.
-	for scr in [IntroLines, StoryLines]:
+	# Side quests, bounties, hunts, the Lanternbound and the Long Sleep: only
+	# [speaker, words] pairs are picked out of those.
+	var scripts: Array = [IntroLines, StoryLines]
+	for path: String in MORE:
+		scripts.append(load(path))
+	_walk((load("res://scripts/combat/combat_depth.gd") as Script).get_script_constant_map()["BARKS"], {"speakers": _all_people})
+	for scr in scripts:
 		var cmap: Dictionary = (scr as Script).get_script_constant_map()
 		var who_by_const := {}
 		for n in cmap:
@@ -74,12 +86,12 @@ func _walk(v: Variant, ctx: Dictionary) -> void:
 	if v is Dictionary:
 		var c := ctx.duplicate()
 		if v.has("who"):
-			c["@"] = [String(v["who"])]
-			c["speakers"] = [String(v["who"])]
+			c["@"] = [str(v["who"])]
+			c["speakers"] = [str(v["who"])]
 		if v.has("a") and v.has("b"):
-			c["@a"] = [String(v["a"])]
-			c["@b"] = [String(v["b"])]
-			c["speakers"] = [String(v["a"]), String(v["b"])]
+			c["@a"] = [str(v["a"])]
+			c["@b"] = [str(v["b"])]
+			c["speakers"] = [str(v["a"]), str(v["b"])]
 		for k in v:
 			if String(k) in KEY_SKIP:
 				continue

@@ -1,0 +1,64 @@
+shader_type spatial;
+// The Wall: living crystal. Flat facets with bright edges; inside, veils and
+// cracks drawn at three depths behind the surface so they slide as you walk
+// past. It glows from within, more toward the tip, but never burns to white.
+render_mode cull_back;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+uniform vec4 deep : source_color = vec4(0.05, 0.22, 0.42, 1.0);
+uniform vec4 body : source_color = vec4(0.22, 0.62, 0.86, 1.0);
+uniform vec4 bright : source_color = vec4(0.80, 0.97, 1.0, 1.0);
+uniform float glow = 0.9;
+uniform bool faceted = true;      // UV laid out by masonry.gd (edges, root to tip)
+uniform float inner_scale = 2.2;
+
+varying vec3 v_o;
+varying vec3 v_cam;
+varying flat float v_id;
+
+void vertex() {
+	v_o = VERTEX;
+	v_id = UV2.x;
+	v_cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+}
+
+float veil(vec3 p) {
+	// cleavage planes: nearly straight sheets at two angles, broken up by noise
+	float a = sn_noise(p.xy * 1.3 + p.z * 0.9);
+	float b = sn_noise(p.zy * 1.6 - p.x * 1.1 + 7.0);
+	float s1 = abs(fract(dot(p, vec3(0.50, 0.42, 0.31)) + a * 0.22) - 0.5);
+	float s2 = abs(fract(dot(p, vec3(-0.37, 0.61, 0.45)) + b * 0.22) - 0.5);
+	float sheets = smoothstep(0.05, 0.0, s1) * smoothstep(0.45, 0.7, b) + smoothstep(0.04, 0.0, s2) * smoothstep(0.5, 0.7, a);
+	return sheets * 0.8 + a * b * 0.9;
+}
+
+void fragment() {
+	vec3 nn = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
+	if (dot(nn, VIEW) < 0.0) { nn = -nn; }
+	NORMAL = nn;
+	float h = faceted ? UV.y : clamp(v_o.y * 0.5 + 0.5, 0.0, 1.0);
+	vec3 dir = normalize(v_o - v_cam);
+	vec3 p = v_o * inner_scale + v_id * 1.7;
+	float v1 = veil(p + dir * 0.10);
+	float v2 = veil(p * 1.4 + dir * 0.35 + 3.0);
+	float v3 = veil(p * 0.7 + dir * 0.8 + 9.0);
+	float inside = v1 * 0.45 + v2 * 0.35 + v3 * 0.35;
+	float fres = pow(1.0 - clamp(dot(nn, VIEW), 0.0, 1.0), 2.5);
+	// each facet catches the sky a little differently
+	vec3 wn = (INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz;
+	float facet = 0.5 + 0.5 * dot(wn, normalize(vec3(0.45, 0.6, 0.5)));
+	float edge = 0.0;
+	if (faceted) {
+		float across = min(UV.x, 1.0 - UV.x);
+		edge = 1.0 - smoothstep(0.015, 0.06 + fwidth(UV.x), across);
+	}
+	vec3 c = mix(deep.rgb, body.rgb, smoothstep(0.0, 0.75, h * 0.7 + facet * 0.45));
+	c = mix(c, bright.rgb, clamp(inside * 0.55 * (0.4 + h), 0.0, 0.75));
+	c = mix(c, bright.rgb, fres * 0.55);
+	c *= 0.55 + 0.75 * facet;
+	ALBEDO = c * 0.6;
+	EMISSION = c * glow * (0.28 + 0.62 * h + 0.35 * inside) + bright.rgb * edge * (0.25 + 0.45 * facet) * glow;
+	ROUGHNESS = 0.12;
+	SPECULAR = 0.6;
+	RIM = 0.0;
+}

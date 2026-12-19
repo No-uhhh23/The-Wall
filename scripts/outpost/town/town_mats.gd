@@ -175,6 +175,8 @@ static func get_mat(key: String) -> Material:
 		m = ArtStyle.foliage(f[0], f[1], {"translucency": 0.5, "tip_height": 9.0, "wind_strength": 0.03, "sphere_normals": 0.0})
 	elif key == "water":
 		m = load("res://art/materials/water_lake.tres")
+	elif key == "crystal":
+		m = load("res://scripts/outpost/town/shrine.gd").crystal_material(0.8, false)
 	elif key == "void":
 		m = ArtStyle.toon(Color(0.05, 0.04, 0.06), {"rim_strength": 0.0})
 	elif key == "gold":
