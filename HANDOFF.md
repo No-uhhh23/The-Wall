@@ -1906,3 +1906,9 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Riding: E takes a pack beside you (`Mount._look_for_loot`), and only gets you down when there is nothing to take.
 - Arch courts and tunnels have solid floors (`ShaftGate._mound`, `_tunnel`); `tests/arch_floor_test.gd` drops the player at all 16.
 - The camera rides 0.62 m right of the back (`PlayerController.SIDE`), less beside a wall.
+
+## Cobblestones (Dec 18)
+
+- Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
+- The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
+- `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.

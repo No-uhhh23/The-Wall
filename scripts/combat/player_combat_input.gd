@@ -272,8 +272,14 @@ func _hide_head(hide: bool) -> void:
 func _screen_aim_point() -> Vector3:
 	if _camera == null or not _camera.is_inside_tree():
 		return Vector3.INF
-	var from := _camera.global_position
-	var dir := -_camera.global_basis.z
+	# The middle of the picture, with the camera's sideways shift counted in
+	# (global_position leaves h_offset out: every shot went left by that much).
+	var eye := _camera.get_camera_transform()
+	var dir := -eye.basis.z
+	# Start beside your own chest: what lies between the camera and your back
+	# (a post, a slope, the mount) is not what you are aiming at.
+	var chest := body.global_position + Vector3(0, 1.3, 0)
+	var from := eye.origin + dir * maxf((chest - eye.origin).dot(dir) + 0.4, 0.0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 300.0)
 	q.exclude = [body.get_rid()]
 	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
@@ -499,8 +505,12 @@ func _after_arrival() -> void:
 		return
 	var scene := get_tree().current_scene
 	if Combat.take_meta_flag("woke_after_death"):
-		hud.notice("You wake at the outpost, sore and empty-handed.")
+		if FallenPack.has_any():
+			hud.notice("You wake at the outpost, sore and empty-handed. Your pack still lies where you fell beyond the Wall: it's marked on your map.")
+		else:
+			hud.notice("You wake at the outpost, sore and empty-handed.")
 	if scene and scene.has_method("spawn_position"):
+		FallenPack.restore(scene)   # your packs lie where you fell
 		_rival_spawner = RivalSpawner.new()
 		_rival_spawner.name = "RivalSpawner"
 		_rival_spawner.player = body

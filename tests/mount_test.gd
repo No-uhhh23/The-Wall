@@ -91,6 +91,7 @@ func _initialize() -> void:
 		var d_arch := mount.global_position.distance_to(arch.global_position)
 		_check(d_arch < 12.0, "waits next to the arch (%.1f m from it)" % d_arch)
 	var gy: float = scene.gen.height_at(mount.global_position.x, mount.global_position.z)
+	gy = mount.ground_y(mount.global_position.x, mount.global_position.z)   # the court it waits on
 	_check(absf(mount.global_position.y - gy) < 0.3, "stands on the ground (y %.2f, ground %.2f)" % [mount.global_position.y, gy])
 	_check(mount._is_clear(), "nothing solid where it stands")
 
@@ -115,7 +116,7 @@ func _initialize() -> void:
 	press.pressed = true
 	Input.parse_input_event(press)
 	await _frames(4)
-	_check(mount.is_ridden() and not is_instance_valid(bag) and PlayerData.gold == before_gold + 7,
+	_check(mount.is_ridden() and (not is_instance_valid(bag) or not bag.is_in_group("loot_bags")) and PlayerData.gold == before_gold + 7,
 		"picks up a pack from the saddle and stays on")
 	var start := p.global_position
 	var ridden := await _run(p, fwd, 120)

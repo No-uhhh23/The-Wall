@@ -122,6 +122,7 @@ var _mat: ShaderMaterial
 var _root: Node3D
 var forest_z := -196.0
 var wall_z := -300.0
+const COURT := 8.4     # ShaftGate._forecourt reaches this far from the Wall
 
 
 func build(parent: Node3D, trails: Array, seed_value: int) -> Node3D:
@@ -202,6 +203,9 @@ func _ribbon(st: SurfaceTool, path: PackedVector2Array, phase: float, is_main: b
 			row.append([Vector3(p.x, y, p.y), Vector2((p - path[i]).dot(nrm), s), alpha[k]])
 		rows.append(row)
 	for i in n - 1:
+		# the gate court has its own stones: the trail ends at their rim
+		if path[i].y < wall_z + COURT and path[i + 1].y < wall_z + COURT:
+			continue
 		var r0: Array = rows[i]
 		var r1: Array = rows[i + 1]
 		for k in 4:

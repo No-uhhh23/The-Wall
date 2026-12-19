@@ -42,9 +42,10 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 3
+const CACHE_VERSION := 4
+const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 
@@ -99,6 +100,7 @@ func build(shaft_xs: Array) -> void:
 	if use_cache and _load_cache(key, specs):
 		cache_status = "cached"
 		_grow_plants()
+		Cobbles.lay(self, ground)
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
 		return
 	cache_status = "built"
@@ -129,6 +131,7 @@ func build(shaft_xs: Array) -> void:
 		_save_cache(key)
 		print_verbose("Town: cache saved in %d ms" % (Time.get_ticks_msec() - t3))
 	_grow_plants()
+	Cobbles.lay(self, ground)
 
 
 ## Trees and bushes are listed while building (and kept in the cache as a plain
@@ -456,10 +459,17 @@ func _stamp_all(specs: Array) -> void:
 			ground.stamp_paint(p.x, p.y, 3.5, 2)
 	# open places: duel ring, training yard, camps, lookout, spring, arrival
 	for c in [[Vector2(-58, -112), 18.0, 0], [Vector2(-120, -16), 15.0, 0], [Vector2(-205, -100), 14.0, 0], [Vector2(205, -100), 14.0, 0],
-			[Vector2(0, 33), 8.0, 2], [Vector2(68, -178), 9.0, 2], [Vector2(-70, 34), 4.0, 0]]:
+			[Vector2(68, -178), 9.0, 2], [Vector2(-70, 34), 4.0, 0]]:
 		var cr: float = c[1]
 		ground.stamp_pad(c[0], Vector2(cr, cr) * (1.05 if cr > 17.0 else 0.85), 0.0, Levels.smooth(c[0].x, c[0].y), 8.0)
 		ground.stamp_paint(c[0].x, c[0].y, c[1] - 2.0, c[2], 0.6 if c[2] == 0 else 1.0)
+	# The duel ring's floor, wall to wall.
+	ground.stamp_paint(-58, -112, 12.6, 1)
+	# The Lookout: level and paved right up to its parapet.
+	ground.stamp_pad(Vector2(0, 36), Vector2(9.0, 5.0), 0.0, 0.0, 6.0)
+	for lx in range(-7, 8):
+		for lz in range(33, 41):
+			ground.stamp_paint(lx, lz, 1.0, 1)
 	for p in Levels.PITS:
 		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0)
 		for k in 8:
@@ -792,7 +802,7 @@ func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
 	var dr := Vector3(-58, _gy(-58, -112), -112)
-	tm.cyl(dr + Vector3(0, -0.02, 0), 12.5, 0.08, "flagstone", 36)
+	# (its floor is cobbles, laid by cobbles.gd where _stamp_all paints them)
 	for i in 36:
 		var a := TAU * i / 36.0
 		tm.box(dr + Vector3(cos(a) * 13.0, 0.25, sin(a) * 13.0), Vector3(0.5, 0.5, 2.3), "stone_big", Vector3(0, rad_to_deg(-a), 0), true)
@@ -918,7 +928,10 @@ func _build_cliff_edge() -> void:
 			var h := _rng.randf_range(0.6, 0.9)
 			tm.blob(Vector3(x + seg / 2, h * 0.45, z + _rng.randf_range(-0.15, 0.15)), Vector3(seg * 0.55, h * 0.6, 0.45), "stone" if _rng.randf() < 0.6 else "stone_dark", 7, 4)
 			if _rng.randf() < 0.4:
-				tm.blob(Vector3(x + seg / 2, h + 0.1, z), Vector3(seg * 0.4, 0.22, 0.35), "ivy" if _rng.randf() < 0.4 else "stone", 6, 3)
+				if _rng.randf() < 0.4:
+					tm.herb("bush", Vector3(x + seg / 2, h * 0.9, z), 1.1, x)
+				else:
+					tm.blob(Vector3(x + seg / 2, h + 0.1, z), Vector3(seg * 0.4, 0.22, 0.35), "stone", 6, 3)
 		if in_gap or at_falls or at_lookout or x + seg >= 262.0:
 			if x - blocker_start > 0.5:
 				var s := BoxShape3D.new()
@@ -928,7 +941,11 @@ func _build_cliff_edge() -> void:
 		x += seg
 	# Lookout: a little stone balcony jutting over the drop with a railing.
 	var lc := Vector3(0, 0, 36.0)
-	tm.box(lc + Vector3(0, -0.15, 1.5), Vector3(16, 0.3, 7), "flagstone")
+	# The slab is only the bed; the stones you walk on are laid by cobbles.gd.
+	tm.box(lc + Vector3(0, -0.32, 1.5), Vector3(16, 0.4, 7), "stone_dark", Vector3.ZERO, false)
+	var deck := BoxShape3D.new()
+	deck.size = Vector3(16, 0.5, 7)
+	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
 	for k in 9:
 		var a := PI * k / 8.0
 		tm.box(lc + Vector3(-cos(a) * 7.6, 0.55, 1.5 + sin(a) * 3.4), Vector3(1.9, 1.1, 0.4), "stone", Vector3(0, rad_to_deg(a) - 90, 0))
@@ -940,7 +957,7 @@ func _build_cliff_edge() -> void:
 	# Arrival trailhead: rough steps coming up over the lip, two cairns and a post.
 	var ap := Vector3(arrival_x, 0, 38.0)
 	for k in 4:
-		tm.box(ap + Vector3(0, -0.15 - k * 0.3, 0.6 + k * 0.55), Vector3(3.2 - k * 0.2, 0.3, 0.6), "stone_big")
+		tm.box(ap + Vector3(0, -0.11 - k * 0.3, 0.6 + k * 0.55), Vector3(3.2 - k * 0.2, 0.3, 0.6), "stone_big")
 	for sx in [-1, 1]:
 		var cp := ap + Vector3(sx * 2.4, 0, -0.6)
 		for k in 4:

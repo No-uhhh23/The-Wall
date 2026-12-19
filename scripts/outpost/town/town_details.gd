@@ -137,15 +137,7 @@ static func hanging_basket(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator)
 	var b := p + Vector3(0, -0.55, 0.55)
 	tm.cyl(b + Vector3(0, 0.2, 0), 0.008, 0.35, "iron", 3, -1.0, false, false)
 	tm.lathe(b, [Vector2(0, -0.12), Vector2(0.16, -0.06), Vector2(0.2, 0.06), Vector2(0, 0.06)], 8, "wood_dark")
-	var flower: String = ["leaf_blossom", "leaf_gold", "leaf_autumn"][rng.randi() % 3]
-	tm.blob(b + Vector3(0, 0.1, 0), Vector3(0.24, 0.14, 0.24), "leaf_dark", 7, 4)
-	for i in 5:
-		var a := TAU * i / 5.0
-		tm.blob(b + Vector3(cos(a) * 0.17, 0.12 - (i % 2) * 0.12, sin(a) * 0.17), Vector3(0.07, 0.06, 0.07), flower, 5, 3)
-	# trailing greens
-	for i in 3:
-		var a := TAU * i / 3.0 + 0.5
-		tm.blob(b + Vector3(cos(a) * 0.19, -0.14, sin(a) * 0.19), Vector3(0.05, 0.14, 0.05), "ivy", 5, 3)
+	tm.herb("basket", b + Vector3(0, 0.06, 0), 1.05, rng.randf() * TAU, tm.Herbs.petal(rng))
 
 
 ## A cloth banner hanging flat on a wall from an iron rod. top: centre of the rod.
@@ -168,13 +160,11 @@ static func banner(tm: TownMesh, top: Vector3, w: float, h: float, cloth: String
 
 ## A clump of foundation plants: leafy mound with a few flowers.
 static func flower_clump(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) -> void:
-	var flower: String = ["leaf_blossom", "leaf_gold", "leaf_autumn", "leaf_silver"][rng.randi() % 4]
-	for k in rng.randi_range(2, 3):
-		var o := Vector3(rng.randf_range(-0.35, 0.35), 0, rng.randf_range(-0.15, 0.15))
-		var r := rng.randf_range(0.22, 0.34)
-		tm.blob(p + o + Vector3(0, r * 0.55, 0), Vector3(r, r * 0.8, r * 0.8), "hedge", 7, 4)
-		for f in 3:
-			tm.blob(p + o + Vector3(rng.randf_range(-r, r) * 0.7, r * 1.05, rng.randf_range(-r, r) * 0.5), Vector3(0.06, 0.05, 0.06), flower, 5, 3)
+	# a bush with flowers standing in front of it and beside it
+	tm.herb("bush", p, rng.randf_range(0.95, 1.35), rng.randf() * TAU, tm.Herbs.petal(rng))
+	for k in rng.randi_range(2, 4):
+		var o := Vector3(rng.randf_range(-0.6, 0.6), 0, rng.randf_range(0.12, 0.34))
+		tm.herb("flowers" if rng.randf() < 0.6 else "spikes", p + o, rng.randf_range(0.8, 1.15), rng.randf() * TAU, tm.Herbs.petal(rng))
 
 
 # ---------------------------------------------------------------- clutter
@@ -304,8 +294,7 @@ static func herb_bundles(tm: TownMesh, a: Vector3, b: Vector3, rng: RandomNumber
 	var n := int(a.distance_to(b) / 0.32)
 	for i in n:
 		var p := a.lerp(b, (i + 0.5) / n)
-		var k: String = ["leaf_dark", "leaf_silver", "leaf_gold", "leaf_autumn"][rng.randi() % 4]
-		tm.blob(p + Vector3(0, -0.2, 0), Vector3(0.07, 0.18, 0.07), k, 5, 3)
+		tm.herb("bundle", p, rng.randf_range(0.9, 1.25), rng.randf() * TAU, tm.Herbs.petal(rng))
 
 
 static func bell_cote(tm: TownMesh, p: Vector3, roof_mat: String) -> void:

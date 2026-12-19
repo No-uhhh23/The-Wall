@@ -20,6 +20,7 @@ extends Node3D
 ## Geometry goes through TownMesh (one mesh, one body per gate). Surfaces
 ## whose key starts with "g_" get this region's materials after commit.
 
+const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const SHADER := preload("res://scenes/wall/materials/ancient_stone.gdshader")
 const Carving := preload("res://scripts/polish/carving.gd")
 
@@ -373,22 +374,42 @@ func _forecourt(hw: float) -> void:
 	for i in n + 1:
 		var a := PI * i / float(n)
 		var rr := r * (0.9 + 0.12 * sin(a * 7.0 + gate_seed) + _rng.randf_range(-0.05, 0.05))
-		var p := Vector3(cos(a) * rr * 1.15, 0.035, cz + sin(a) * rr * 0.75)
+		var p := Vector3(cos(a) * rr * 1.15, 0.06, cz + sin(a) * rr * 0.75)
 		if i > 0:
-			tm.tri(Vector3(0, 0.035, cz), prev, p, "g_floor")
+			tm.tri(Vector3(0, 0.06, cz), prev, p, "g_rough")
 		prev = p
 	# What you stand on: where the land falls away under the stones, the court
 	# is a low mound with sloping sides you can walk up, not a picture to sink
 	# into. (Buried wherever the ground is level with it.)
 	_mound(r * 1.15, r * 0.75, cz)
 	# strip between the apron and the Wall
-	tm.quad(Vector3(-r * 1.15, 0.035, cz), Vector3(r * 1.15, 0.035, cz), Vector3(r * 1.15, 0.035, 0.2), Vector3(-r * 1.15, 0.035, 0.2), "g_floor")
+	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough")
+	_lay_stones(r * 1.15 * 0.97, r * 0.75 * 0.95, cz)
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
-	_disc(Vector3(0, 0.045, cz + 3.2), Vector3.UP, 2.4, "g_medal", 28)
+	_disc(Vector3(0, 0.135, cz + 3.2), Vector3.UP, 2.4, "g_medal", 28)
 	# a ring of darker stone around it
-	_ring(Vector3(0, 0.042, cz + 3.2), 2.4, 2.85, "g_ashlar", 28)
+	_ring(Vector3(0, 0.125, cz + 3.2), 2.4, 2.85, "g_ashlar", 28)
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).
-	tm.box(Vector3(0, 0.06, 0.9), Vector3(mouth_width + 1.0, 0.12, 1.4), "g_floor", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.08, 0.9), Vector3(mouth_width + 1.0, 0.18, 1.4), "g_floor", Vector3.ZERO, false)
+
+
+## The court's paving: separate stones, worn and uneven, set in the rough bed.
+func _lay_stones(rx: float, rz: float, cz: float) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Court"
+	mi.mesh = Cobbles.court(rx, rz, 2.85, 3.2, (mouth_width + 1.0) * 0.5, cz)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://art/shaders/court_stones.gdshader")
+	m.set_shader_parameter("stone", _st.stone)
+	m.set_shader_parameter("joint", _st.groove)
+	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
+	m.set_shader_parameter("moss", _st.moss)
+	m.set_shader_parameter("cover_color", _st.cover_color)
+	m.set_shader_parameter("cover", _st.cover)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 90.0
+	add_child(mi)
 
 
 const MOUND_DROP := 2.6      # how far down the sides reach
@@ -400,15 +421,15 @@ func _mound(rx: float, rz: float, cz: float) -> void:
 	var n := 24
 	for i in n + 1:
 		var a := PI * i / float(n)
-		top.append(Vector3(cos(a) * rx * 0.98, 0.03, cz + sin(a) * rz * 0.98))
-		foot.append(Vector3(cos(a) * (rx + MOUND_OUT), 0.03 - MOUND_DROP, cz + sin(a) * (rz + MOUND_OUT)))
+		top.append(Vector3(cos(a) * rx * 0.98, 0.1, cz + sin(a) * rz * 0.98))
+		foot.append(Vector3(cos(a) * (rx + MOUND_OUT), 0.1 - MOUND_DROP, cz + sin(a) * (rz + MOUND_OUT)))
 	for i in n:
 		_tm.quad(top[i], top[i + 1], foot[i + 1], foot[i], "g_rough")
 	var pts := PackedVector3Array()
 	pts.append_array(top)
 	pts.append_array(foot)
 	for x: float in [-1.0, 1.0]:
-		pts.append(Vector3(x * rx, 0.03, -0.4))
+		pts.append(Vector3(x * rx, 0.1, -0.4))
 		pts.append(Vector3(x * rx, -MOUND_DROP, -0.4))
 	var hull := ConvexPolygonShape3D.new()
 	hull.points = pts

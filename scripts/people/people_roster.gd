@@ -10,7 +10,7 @@ extends RefCounted
 ## traits (0..1): courage, greed, honor, warmth, temper, humor.
 ##   They decide how each person reacts to what you do (People.TAG_WEIGHTS),
 ##   whether they join a raid, and whether they betray you.
-## voice: how they sound. f0 = speaking pitch in Hz for the murmur voice,
+## voice: how they sound. f0 = speaking pitch in Hz,
 ##   formant = vocal tract scale (1.0 adult male, ~1.18 adult female, ~1.3 young),
 ##   speed = syllables per second, breath = 0..1 airiness, growl = 0..1 roughness,
 ##   tts_pitch / tts_rate = for the spoken (system text-to-speech) voice.

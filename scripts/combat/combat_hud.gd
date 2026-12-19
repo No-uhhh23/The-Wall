@@ -241,15 +241,18 @@ func _draw_overlay() -> void:
 	var c := vp * 0.5
 	var gold: Color = ArtStyle.PALETTE.gold
 	if _combatant.uses_aim() and not _combatant.is_dead():
-		var r := 7.0 if _combatant.want_block else 10.0
-		var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)])
-		_overlay.draw_polyline(pts, Color(gold, 0.9), 1.5, true)
-		_overlay.draw_circle(c, 1.5, ArtStyle.PALETTE.ivory)
+		# Four hairlines round an open middle, and a pinpoint. A faint dark edge
+		# keeps it readable against snow and sky.
+		var gap := 3.0 if _combatant.want_block else 5.0
+		for dir: Vector2 in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
+			_overlay.draw_line(c + dir * gap, c + dir * (gap + 3.5), Color(0, 0, 0, 0.25), 1.6, true)
+			_overlay.draw_line(c + dir * gap, c + dir * (gap + 3.5), Color(ArtStyle.PALETTE.ivory, 0.75), 0.7, true)
+		_overlay.draw_circle(c, 0.7, Color(ArtStyle.PALETTE.ivory, 0.85), true, -1.0, true)
 		if _combatant.state == Combatant.State.DRAW:
-			_overlay.draw_arc(c, 18.0, -PI * 0.5, -PI * 0.5 + TAU * _combatant.draw_amount, 32, gold, 2.0, true)
+			_overlay.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * _combatant.draw_amount, 32, Color(gold, 0.6), 1.0, true)
 		if _combatant.state == Combatant.State.RELOAD and _combatant.weapon:
 			var k := 1.0 - _combatant.reload_left / maxf(_combatant.weapon.reload_time, 0.01)
-			_overlay.draw_arc(c, 16.0, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(ArtStyle.PALETTE.ivory, 0.5), 1.5, true)
+			_overlay.draw_arc(c, 13.0, -PI * 0.5, -PI * 0.5 + TAU * k, 32, Color(ArtStyle.PALETTE.ivory, 0.4), 1.0, true)
 	var t := _combatant.lock_target
 	var cam := _overlay.get_viewport().get_camera_3d()
 	if t and is_instance_valid(t) and cam and not cam.is_position_behind(Combat.aim_point_of(t)):

@@ -259,7 +259,8 @@ static func bottles(tm: TownMesh, pos: Vector3, rng: RandomNumberGenerator, n: i
 
 static func pot_plant(tm: TownMesh, pos: Vector3, leaf: String = "leaf") -> void:
 	tm.lathe(pos, [Vector2(0, 0), Vector2(0.16, 0), Vector2(0.22, 0.32), Vector2(0, 0.3)], 8, "brick")
-	tm.blob(pos + Vector3(0, 0.5, 0), Vector3(0.3, 0.3, 0.3), leaf, 7, 4)
+	tm.cyl(pos + Vector3(0, 0.29, 0), 0.19, 0.015, "wood_dark", 8, -1.0, false)   # earth
+	tm.herb("bush" if leaf == "hedge" else "pot", pos + Vector3(0, 0.3, 0), 0.85 if leaf == "hedge" else 1.1, pos.x * 7.0 + pos.z * 3.0)
 
 
 static func map_table(tm: TownMesh, pos: Vector3, yaw: float) -> void:

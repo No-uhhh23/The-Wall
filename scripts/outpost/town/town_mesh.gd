@@ -12,6 +12,8 @@ extends RefCounted
 ##
 ## Use push()/pop() to place things in a local frame, like a scene tree.
 
+const Herbs := preload("res://scripts/plants/herbs.gd")
+
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D]
 var _stack: Array[Transform3D] = []
@@ -347,6 +349,14 @@ func is_empty() -> bool:
 
 
 ## Builds the nodes. Returns the MeshInstance3D (or null if no geometry).
+## Little garden plants (scripts/plants/herbs.gd), placed in the current frame
+## and added to the scene by commit().
+var herbs := Herbs.new()
+
+func herb(kind: String, at: Vector3, size := 1.0, yaw := 0.0, tint := Color(0.95, 0.62, 0.72)) -> void:
+	herbs.add(kind, xf * Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), at), tint)
+
+
 func commit(parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
 	var mi: MeshInstance3D = null
 	if not _surfaces.is_empty():
@@ -376,6 +386,7 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true) -> MeshI
 			cs.transform = sh[1]
 			body.add_child(cs)
 		parent.add_child(body)
+	herbs.commit(parent)
 	_surfaces.clear()
 	_shapes.clear()
 	return mi

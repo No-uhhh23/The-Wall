@@ -1,0 +1,371 @@
+extends RefCounted
+## Small garden plants with real stems, leaves and petals: bushes by the door,
+## flowers, lavender, ivy on walls, hanging baskets, window boxes, pot plants
+## and drying bundles. Each kind has a few variants, built once and shared.
+##
+##   var h := Herbs.new()
+##   h.add("flowers", Transform3D(...), Herbs.petal(rng))
+##   h.commit(parent)      # one MultiMesh per kind and variant
+##
+## Foot at the origin, +Y up. "ivy" grows in the XY plane and faces +Z;
+## "trail" and "bundle" hang down from the origin.
+
+const SHADER := preload("res://art/shaders/herbs.gdshader")
+const VARIANTS := 3
+const RANGE := {"ivy": 140.0, "bush": 110.0}   # others 70
+const PETALS := [Color(0.95, 0.62, 0.72), Color(0.98, 0.8, 0.32), Color(0.93, 0.92, 0.86), Color(0.62, 0.5, 0.86),
+	Color(0.9, 0.42, 0.28), Color(0.52, 0.62, 0.92)]
+
+static var _meshes := {}
+static var _mat: ShaderMaterial
+
+var _list := {}     # "kind variant" -> [[Transform3D, Color], ...]
+
+
+static func petal(rng: RandomNumberGenerator) -> Color:
+	return PETALS[rng.randi() % PETALS.size()]
+
+
+func add(kind: String, xf: Transform3D, tint := Color(0.95, 0.62, 0.72)) -> void:
+	var v := absi(hash(xf.origin.snapped(Vector3.ONE * 0.01))) % VARIANTS
+	var key := "%s %d" % [kind, v]
+	if not _list.has(key):
+		_list[key] = []
+	_list[key].append([xf, tint])
+
+
+func is_empty() -> bool:
+	return _list.is_empty()
+
+
+func commit(parent: Node) -> void:
+	if _list.is_empty():
+		return
+	var root := Node3D.new()
+	root.name = "Herbs"
+	parent.add_child(root)
+	for key: String in _list:
+		var kind := key.get_slice(" ", 0)
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_custom_data = true
+		mm.mesh = mesh(kind, int(key.get_slice(" ", 1)))
+		mm.instance_count = _list[key].size()
+		for i in _list[key].size():
+			mm.set_instance_transform(i, _list[key][i][0])
+			mm.set_instance_custom_data(i, _list[key][i][1])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = material()
+		mmi.visibility_range_end = RANGE.get(kind, 70.0)
+		mmi.visibility_range_end_margin = 6.0
+		root.add_child(mmi)
+	_list.clear()
+
+
+static func material() -> ShaderMaterial:
+	if _mat == null:
+		_mat = ShaderMaterial.new()
+		_mat.shader = SHADER
+	return _mat
+
+
+static func mesh(kind: String, variant: int) -> ArrayMesh:
+	var key := "%s %d" % [kind, variant]
+	if not _meshes.has(key):
+		var g := Grower.new()
+		g.rng.seed = hash(key)
+		g.call(kind)
+		_meshes[key] = g.finish()
+	return _meshes[key]
+
+
+class Grower:
+	var rng := RandomNumberGenerator.new()
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()     # rgb, a = how much of the petal tint
+	var uv := PackedVector2Array()  # along the leaf, how loosely it hangs
+	var heart := Vector3(0, 0.1, 0) # light falls on the plant as a round thing
+
+	const GREENS := [Color(0.25, 0.42, 0.16), Color(0.33, 0.49, 0.19), Color(0.42, 0.55, 0.24), Color(0.22, 0.36, 0.2)]
+
+	func finish() -> ArrayMesh:
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_NORMAL] = n
+		a[Mesh.ARRAY_COLOR] = c
+		a[Mesh.ARRAY_TEX_UV] = uv
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		return m
+
+	func _p(p: Vector3, nrm: Vector3, col: Color, t: float, loose: float) -> void:
+		v.append(p)
+		n.append((nrm * 0.55 + (p - heart).normalized() * 0.6).normalized())
+		c.append(col)
+		uv.append(Vector2(t, loose))
+
+	func _green(light := 0.0) -> Color:
+		var g: Color = GREENS[rng.randi() % GREENS.size()]
+		g = g.lerp(Color(0.6, 0.68, 0.3), light) * rng.randf_range(0.85, 1.15)
+		g.a = 0.0
+		return g
+
+	## A leaf with a folded rib and a drooping tip: four triangles.
+	func leaf(at: Vector3, dir: Vector3, up: Vector3, length: float, width: float, col: Color, droop := 0.25, loose := 0.5) -> void:
+		dir = dir.normalized()
+		var side := dir.cross(up)
+		if side.length() < 0.05:
+			side = dir.cross(Vector3.RIGHT)
+		side = side.normalized()
+		var top := side.cross(dir).normalized()
+		var m1 := at + dir * length * 0.38 - top * length * 0.02
+		var tip := at + dir * length - Vector3(0, 1, 0) * length * droop
+		var l1 := m1 + side * width * 0.5 + top * width * 0.16
+		var r1 := m1 - side * width * 0.5 + top * width * 0.16
+		var dark := col * 0.72
+		dark.a = col.a
+		var lit := col * 1.12
+		lit.a = col.a
+		var nl := (top - side * 0.35).normalized()
+		var nr := (top + side * 0.35).normalized()
+		var parts := [[at, l1, m1, nl], [l1, tip, m1, nl], [at, m1, r1, nr], [m1, tip, r1, nr]]
+		if width > length * 0.5:
+			# a broad leaf: rounder, with a second pair of corners
+			var m2 := at + dir * length * 0.7 - Vector3(0, 1, 0) * length * droop * 0.45
+			var l2 := m2 + side * width * 0.36 + top * width * 0.1
+			var r2 := m2 - side * width * 0.36 + top * width * 0.1
+			l1 = at + dir * length * 0.24 + side * width * 0.46 + top * width * 0.14
+			r1 = at + dir * length * 0.24 - side * width * 0.46 + top * width * 0.14
+			parts = [[at, l1, m1, nl], [l1, l2, m1, nl], [m1, l2, m2, nl], [l2, tip, m2, nl],
+				[at, m1, r1, nr], [r1, m1, r2, nr], [m1, m2, r2, nr], [r2, m2, tip, nr]]
+		for q: Array in parts:
+			for k in 3:
+				var p: Vector3 = q[k]
+				_p(p, q[3], dark if p == at or p == m1 else lit, 0.0 if p == at else (1.0 if p == tip else 0.5), loose if p != at else loose * 0.6)
+
+	## A thin three-sided stem along the points.
+	func stem(pts: Array, r: float, col: Color, loose := 0.5) -> void:
+		for i in pts.size() - 1:
+			var a: Vector3 = pts[i]
+			var b: Vector3 = pts[i + 1]
+			var d := (b - a).normalized()
+			var x := d.cross(Vector3(0.3, 0.1, 1.0)).normalized()
+			var y := d.cross(x)
+			var ra := r * (1.0 - 0.5 * i / (pts.size() - 1))
+			var rb := r * (1.0 - 0.5 * (i + 1.0) / (pts.size() - 1))
+			var la := loose * i / (pts.size() - 1)
+			var lb := loose * (i + 1.0) / (pts.size() - 1)
+			for k in 3:
+				var o0 := x * cos(TAU * k / 3.0) + y * sin(TAU * k / 3.0)
+				var o1 := x * cos(TAU * (k + 1) / 3.0) + y * sin(TAU * (k + 1) / 3.0)
+				_p(a + o0 * ra, o0, col, 0, la)
+				_p(b + o0 * rb, o0, col, 0, lb)
+				_p(b + o1 * rb, o1, col, 0, lb)
+				_p(a + o0 * ra, o0, col, 0, la)
+				_p(b + o1 * rb, o1, col, 0, lb)
+				_p(a + o1 * ra, o1, col, 0, la)
+
+	## An open flower: petals round a raised middle.
+	func bloom(at: Vector3, face: Vector3, r: float, petals: int, loose := 1.0, cup := 0.35) -> void:
+		face = face.normalized()
+		var x := face.cross(Vector3(0.2, 0.3, 1.0)).normalized()
+		var y := face.cross(x)
+		var off := rng.randf() * TAU
+		var shade := rng.randf_range(0.82, 1.1)
+		for k in petals:
+			var a := off + TAU * k / petals
+			var d := x * cos(a) + y * sin(a)
+			var s := x * -sin(a) + y * cos(a)
+			var w := r * 2.6 / petals
+			var m := at + d * r * 0.62 + face * r * cup * 0.7
+			var t := at + d * r + face * r * cup * rng.randf_range(0.5, 1.2)
+			var inner := Color(0.7, 0.7, 0.7, 1.0) * shade
+			inner.a = 1.0
+			var outer := Color(1, 1, 1, 1.0) * shade
+			outer.a = 1.0
+			for q: Array in [[at, m + s * w, m - s * w], [m + s * w, t, m - s * w]]:
+				for p: Vector3 in q:
+					_p(p, face, inner if p == at else outer, 0.8, loose)
+		for k in 5:
+			var a0 := TAU * k / 5.0
+			var a1 := TAU * (k + 1) / 5.0
+			var yellow := Color(0.86, 0.62, 0.16, 0.0)
+			_p(at + face * r * 0.24, face, yellow * 1.15 * Color(1, 1, 1, 0), 0.8, loose)
+			_p(at + (x * cos(a1) + y * sin(a1)) * r * 0.26 + face * r * 0.08, face, yellow, 0.8, loose)
+			_p(at + (x * cos(a0) + y * sin(a0)) * r * 0.26 + face * r * 0.08, face, yellow, 0.8, loose)
+
+	func _out(a: float, rise: float) -> Vector3:
+		return Vector3(cos(a), rise, sin(a)).normalized()
+
+	## A round garden bush: woody stems that fork, leaves all the way up them,
+	## and flowers at some of the ends. About 0.7 m across.
+	func bush() -> void:
+		heart = Vector3(0, 0.22, 0)
+		var wood := Color(0.3, 0.22, 0.14, 0.0)
+		for s in 11:
+			var a := TAU * s / 11.0 + rng.randf_range(-0.25, 0.25)
+			var rise := [0.5, 1.2, 2.6][s % 3] * rng.randf_range(0.85, 1.2) as float
+			var d := _out(a, rise)
+			var length := rng.randf_range(0.36, 0.48)
+			var p1 := d * length * 0.5 + Vector3(0, 0.03, 0)
+			var p2 := d * length + Vector3(0, 0.05, 0)
+			stem([Vector3(cos(a) * 0.03, 0, sin(a) * 0.03), p1, p2], 0.011, wood, 0.5)
+			for f in 2:
+				var d2 := (d + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.1, 0.6), rng.randf_range(-0.8, 0.8))).normalized()
+				var tip := p1 + d2 * length * 0.55
+				stem([p1, tip], 0.006, wood, 0.7)
+				_spray(p1, tip, 9)
+			_spray(p1.lerp(Vector3.ZERO, 0.3), p2, 12)
+			if s % 3 != 0:
+				bloom(p2 + d * 0.02 + Vector3(0, 0.02, 0), d + Vector3(0, 0.5, 0), rng.randf_range(0.032, 0.046), 6, 0.9, 0.3)
+
+	func _spray(a: Vector3, b: Vector3, count: int) -> void:
+		var d := (b - a).normalized()
+		for k in count:
+			var t := (k + 0.6) / count
+			var ang := k * 2.4 + rng.randf() * 0.5
+			var x := d.cross(Vector3(0.2, 0.9, 0.3)).normalized()
+			var o := (x * cos(ang) + d.cross(x) * sin(ang)) * 0.9 + d * 0.6 + Vector3(0, 0.25, 0)
+			leaf(a.lerp(b, t), o, Vector3.UP, rng.randf_range(0.095, 0.135), rng.randf_range(0.054, 0.074), _green(t * 0.35), 0.2, 0.4 + t * 0.5)
+
+	## A clump of daisies: leaves at the foot, flowers on their own stems.
+	func flowers() -> void:
+		heart = Vector3(0, 0.08, 0)
+		for k in 22:
+			var a := rng.randf() * TAU
+			var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.14)
+			leaf(o, _out(a, rng.randf_range(0.7, 1.8)), Vector3.UP, rng.randf_range(0.14, 0.24), 0.04, _green(0.1), 0.35, 0.4)
+		for k in 9:
+			var a := TAU * k / 9.0 + rng.randf() * 0.5
+			var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.01, 0.13)
+			var h := rng.randf_range(0.22, 0.4)
+			var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.04, 0.13)
+			var top := o + lean + Vector3(0, h, 0)
+			stem([o, o + lean * 0.35 + Vector3(0, h * 0.55, 0), top], 0.005, _green(0.2), 1.0)
+			leaf(o + lean * 0.3 + Vector3(0, h * 0.45, 0), _out(a + 1.5, 0.8), Vector3.UP, 0.09, 0.025, _green(0.2), 0.2, 0.6)
+			bloom(top, Vector3(cos(a) * 0.5, 1.0, sin(a) * 0.5), rng.randf_range(0.042, 0.06), 8, 1.0, 0.12)
+
+	## Lavender and its like: many thin stems, little flowers up the top half.
+	func spikes() -> void:
+		heart = Vector3(0, 0.12, 0)
+		for k in 16:
+			var a := rng.randf() * TAU
+			leaf(Vector3(cos(a), 0, sin(a)) * 0.06, _out(a, rng.randf_range(0.8, 2.2)), Vector3.UP, rng.randf_range(0.16, 0.24), 0.018, _green(0.25), 0.15, 0.4)
+		for k in 13:
+			var a := TAU * k / 13.0 + rng.randf() * 0.4
+			var d := _out(a, rng.randf_range(1.8, 4.5))
+			var h := rng.randf_range(0.34, 0.5)
+			var o := Vector3(cos(a), 0, sin(a)) * 0.05
+			stem([o, o + d * h * 0.6, o + d * h], 0.004, _green(0.2), 1.0)
+			for j in 9:
+				var t := 0.55 + 0.45 * j / 8.0
+				var ang := j * 2.4
+				var out := Vector3(cos(ang), 0.5, sin(ang)).normalized()
+				leaf(o + d * h * t, out, Vector3.UP, 0.034 * (1.25 - t * 0.5), 0.024, Color(1, 1, 1, 1) * rng.randf_range(0.8, 1.05), 0.0, 1.0)
+
+	## One foot of a window box: packed leaves, flowers, and a bit hanging over
+	## the front (+Z). About 0.3 m wide.
+	func box() -> void:
+		heart = Vector3(0, -0.05, -0.05)
+		for k in 26:
+			var a := rng.randf() * TAU
+			leaf(Vector3(rng.randf_range(-0.14, 0.14), 0, rng.randf_range(-0.06, 0.08)), _out(a, rng.randf_range(0.5, 1.8)), Vector3.UP, rng.randf_range(0.07, 0.13), 0.048, _green(0.15), 0.25, 0.4)
+		for k in 6:
+			var p := Vector3(-0.13 + 0.052 * k + rng.randf_range(-0.02, 0.02), rng.randf_range(0.09, 0.16), rng.randf_range(-0.03, 0.09))
+			stem([Vector3(p.x, 0, 0), p], 0.004, _green(), 0.6)
+			bloom(p, Vector3(rng.randf_range(-0.4, 0.4), 0.8, 0.7), rng.randf_range(0.03, 0.043), 6, 0.6, 0.25)
+		for k in 2:
+			_vine(Vector3(-0.07 + 0.14 * k, 0.01, 0.1), Vector3(rng.randf_range(-0.2, 0.2), 0, 0.5), rng.randf_range(0.18, 0.34))
+
+	## A hanging strand with pairs of leaves.
+	func _vine(at: Vector3, out: Vector3, length: float, flower := 0.0) -> void:
+		var pts := []
+		var p := at
+		var d := out + Vector3(0, 0.2, 0)
+		var steps := maxi(4, int(length / 0.055))
+		for k in steps + 1:
+			pts.append(p)
+			d = d.lerp(Vector3(sin(k * 0.9 + at.x * 9.0) * 0.25, -1.0, 0), 0.38)
+			p += d.normalized() * length / steps
+		stem(pts, 0.004, Color(0.3, 0.36, 0.16, 0.0), 1.0)
+		for k in range(1, steps + 1):
+			var t := float(k) / steps
+			for s in [-1.0, 1.0]:
+				leaf(pts[k], Vector3(s, -0.35, 0.5 + rng.randf_range(-0.4, 0.4)), Vector3(0, 0.3, 1), 0.062 * (1.2 - t * 0.5), 0.042, _green(0.15), 0.1, t)
+			if rng.randf() < flower:
+				bloom(pts[k] + Vector3(0, 0, 0.02), Vector3(0, -0.2, 1), 0.026, 5, t)
+
+	## A strand on its own.
+	func trail() -> void:
+		heart = Vector3(0, -0.25, -0.2)
+		_vine(Vector3.ZERO, Vector3(0, 0, 0.4), rng.randf_range(0.45, 0.6), 0.25)
+
+	## A full hanging basket: goes in a bowl about 0.4 m across, rim at 0.
+	func basket() -> void:
+		heart = Vector3(0, -0.1, 0)
+		for k in 46:
+			var a := rng.randf() * TAU
+			var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.17)
+			leaf(o, _out(a, rng.randf_range(0.1, 1.8)), Vector3.UP, rng.randf_range(0.1, 0.16), 0.055, _green(0.15), 0.3, 0.5)
+		for k in 13:
+			var a := TAU * k / 13.0 + rng.randf() * 0.3
+			var r := rng.randf_range(0.04, 0.2)
+			var p := Vector3(cos(a) * r, 0.19 - r * 0.5, sin(a) * r)
+			bloom(p, Vector3(cos(a) * r * 5.0, 0.8, sin(a) * r * 5.0), rng.randf_range(0.034, 0.05), 6, 0.6, 0.25)
+		for k in 8:
+			var a := TAU * k / 8.0
+			_vine(Vector3(cos(a) * 0.17, 0, sin(a) * 0.17), Vector3(cos(a), 0, sin(a)) * 0.6, rng.randf_range(0.25, 0.5), 0.2)
+
+	## A leafy pot plant with arching fronds, 0.5 m tall.
+	func pot() -> void:
+		heart = Vector3(0, 0.12, 0)
+		for k in 15:
+			var a := k * 2.4
+			var rise: float = lerpf(2.8, 0.7, k / 14.0)
+			var d := _out(a, rise)
+			var length := rng.randf_range(0.36, 0.5)
+			var pts := [Vector3(cos(a) * 0.04, 0, sin(a) * 0.04)]
+			for j in range(1, 4):
+				var t := j / 3.0
+				pts.append(pts[0] + d * length * t - Vector3(0, 0.16 * t * t, 0))
+			stem(pts, 0.006, _green(), 0.8)
+			for j in range(1, 8):
+				var t := j / 7.0
+				var i := mini(int(t * 3.0), 2)
+				var p: Vector3 = (pts[i] as Vector3).lerp(pts[i + 1], t * 3.0 - i)
+				var side := d.cross(Vector3.UP).normalized()
+				for s in ([-1.0, 1.0] if j < 7 else [0.0]):
+					leaf(p, side * s + d * 0.7, Vector3.UP, 0.11 * (1.25 - t * 0.6), 0.04, _green(t * 0.3), 0.3, 0.3 + t * 0.6)
+
+	## Half a square metre of ivy on a wall: creeping stems, leaves lying
+	## over each other like scales, all turned to the light.
+	func ivy() -> void:
+		heart = Vector3(0, 0.2, -0.8)
+		for s in 4:
+			var p := Vector3(rng.randf_range(-0.28, 0.28), -0.42, 0.015)
+			var pts := [p]
+			for k in 7:
+				p += Vector3(rng.randf_range(-0.1, 0.1), 0.1, 0)
+				pts.append(p)
+			stem(pts, 0.007, Color(0.27, 0.22, 0.14, 0.0), 0.0)
+		for k in 120:
+			var q := Vector2(rng.randfn(0.0, 0.2), rng.randfn(0.0, 0.22))
+			if absf(q.x) > 0.48 or absf(q.y) > 0.52:
+				continue
+			var a := rng.randf_range(-1.1, 1.1)
+			var up := Vector3(rng.randf_range(-0.35, 0.35), 0.35, 1.0)
+			leaf(Vector3(q.x, q.y, 0.03 + rng.randf() * 0.05), Vector3(sin(a), -cos(a), 0.25), up, rng.randf_range(0.1, 0.15), rng.randf_range(0.09, 0.125), _green(rng.randf() * 0.25), 0.0, 0.25)
+
+	## Herbs tied up by the stalks to dry.
+	func bundle() -> void:
+		heart = Vector3(0, -0.1, 0)
+		for k in 9:
+			var a := TAU * k / 9.0
+			var end := Vector3(cos(a) * 0.06, -rng.randf_range(0.2, 0.3), sin(a) * 0.06)
+			stem([Vector3.ZERO, end * 0.4 * Vector3(0.5, 1, 0.5), end], 0.004, Color(0.45, 0.4, 0.2, 0.0), 0.5)
+			for j in 5:
+				var t := 0.4 + 0.6 * j / 4.0
+				leaf(end * t, Vector3(cos(a + j), -0.9, sin(a + j)), Vector3(cos(a), 0.2, sin(a)), 0.06, 0.028, _green(0.3).lerp(Color(0.8, 0.8, 0.8, 1.0), 0.35), 0.0, 0.5)

@@ -155,7 +155,18 @@ func call_to(at: Vector3) -> void:
 
 func ground_y(x: float, z: float) -> float:
 	if gen:
-		return gen.height_at(x, z)
+		# A floor laid over the land (an arch's court, a bridge) counts.
+		var land: float = gen.height_at(x, z)
+		if is_inside_tree():
+			var fq := PhysicsRayQueryParameters3D.create(Vector3(x, land + 1.6, z), Vector3(x, land + 0.02, z), 1)
+			if _body:
+				fq.exclude = [_body.get_rid()]
+			if rider is CollisionObject3D:
+				fq.exclude = fq.exclude + [(rider as CollisionObject3D).get_rid()]
+			var on := get_world_3d().direct_space_state.intersect_ray(fq)
+			if on and (on.normal as Vector3).y > 0.75 and not (on.collider is CharacterBody3D):
+				return on.position.y
+		return land
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	if space:
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 500, z), Vector3(x, -500, z))

@@ -12,6 +12,7 @@ render_mode cull_back, depth_draw_opaque;
 uniform sampler2D mask_tex : filter_linear, repeat_disable;
 // World rect the mask covers: (min x, min z, size x, size z).
 uniform vec4 mask_rect = vec4(-272.0, -200.0, 544.0, 240.0);
+uniform float stone_range = 44.0;   // cobbles.gd RANGE
 
 group_uniforms grass;
 uniform vec4 grass_color : source_color = vec4(0.36, 0.41, 0.23, 1.0);
@@ -64,6 +65,10 @@ float frayed(float m, float n) {
 void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	// Paving has a bed: the land lies a hand lower there, and the stones
+	// (cobbles.gd) fill it back up to where you walk.
+	vec4 bed = textureLod(mask_tex, (v_world_pos.xz - mask_rect.xy) / mask_rect.zw, 0.0);
+	VERTEX.y -= 0.045 * smoothstep(0.3, 0.8, max(bed.g, bed.b));
 }
 
 void fragment() {
@@ -107,6 +112,11 @@ void fragment() {
 	float wet = frayed(m.a, edge_n);
 	c = mix(c, wet_color.rgb * (0.85 + 0.3 * n2), wet * 0.85);
 
+	// Near the camera the stones are real and this is only the earth between
+	// them; the painted pattern takes over where they end.
+	float far = smoothstep(stone_range * 0.72, stone_range, distance(xz, CAMERA_POSITION_WORLD.xz));
+	vec3 earth = mix(joint_color.rgb * 0.62, grass_shade.rgb * 0.8, smoothstep(0.45, 0.65, n1 * 0.6 + n2 * 0.4));
+
 	// Cobbles.
 	float cob = frayed(m.g, edge_n);
 	vec3 cv = voronoi(xz / 0.32);
@@ -116,17 +126,17 @@ void fragment() {
 	cc = mix(joint_color.rgb, cc, smoothstep(0.0, 0.4, ch));
 	// Moss in the joints toward the edges of the street.
 	cc = mix(cc, grass_shade.rgb, (1.0 - smoothstep(0.0, 0.3, ch)) * (1.0 - smoothstep(0.5, 0.9, m.g)) * 0.8);
-	c = mix(c, cc, cob);
-	hgt = mix(hgt, ch, cob);
+	c = mix(c, mix(earth, cc, far), cob);
+	hgt = mix(hgt, mix(n2, ch, far), cob);
 
 	// Flagstones (plazas).
 	float flag = frayed(m.b, edge_n);
-	vec3 fv = voronoi(xz / 1.1);
+	vec3 fv = voronoi(xz / 0.62);
 	float fh = smoothstep(0.0, 0.05, fv.y - fv.x);
 	vec3 fcl = flag_color.rgb * (0.86 + 0.28 * fv.z) * (0.95 + 0.1 * sn_noise(xz * 4.0));
 	fcl = mix(joint_color.rgb, fcl, smoothstep(0.0, 0.5, fh));
-	c = mix(c, fcl, flag);
-	hgt = mix(hgt, fh, flag);
+	c = mix(c, mix(earth, fcl, far), flag);
+	hgt = mix(hgt, mix(n2, fh, far), flag);
 
 	float n = sn_noise(xz * 0.12);
 	v_paint = n;

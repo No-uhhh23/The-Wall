@@ -56,6 +56,10 @@ var top_hw: float
 var top_hd: float
 
 
+## Every window's middle and the way it faces, for tests (building space).
+var window_spots: Array = []
+
+
 static func build(parent: Node3D, s: Dictionary) -> Dictionary:
 	var b := TownBuilding.new()
 	return b._build(parent, s)
@@ -99,12 +103,47 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# kept on the node so a town loaded from the build cache can rebuild this result
 	node.set_meta("town_door", door)
 	node.set_meta("town_markers", gm)
+	var ws := []
+	for e: Array in window_spots:
+		ws.append([node.to_global(e[0]), node.global_basis * (e[1] as Vector3)])
+	node.set_meta("town_windows", ws)
 	return {"node": node, "door": door, "markers": gm}
 
 
 # ---------------------------------------------------------------- shell
 
+## Where the turret and the chimney stand, decided before anything goes on the
+## walls, so no window, post or sign ends up half inside them.
+var _turret_at := Vector3.ZERO      # centre x, centre z, radius (0 = none)
+var _stack_at := Vector3.ZERO       # chimney: x, z, half width (0 = none)
+
+
+func _plan_towers() -> void:
+	var out_hw := hw + jetty * (floors - 1)
+	var side := int(spec.get("turret", 0))
+	if side != 0:
+		_turret_at = Vector3(side * (out_hw - 0.2), hd - 0.2, rng.randf_range(1.5, 1.9))
+	if spec.get("chimney", true):
+		var cs := 1.0 if rng.randf() < 0.5 else -1.0
+		if side != 0:
+			cs = -float(side)
+		_stack_at = Vector3(cs * (out_hw + 0.45), rng.randf_range(-hd * 0.4, hd * 0.2), 0.72)
+
+
+## Is there room on a wall? `p` is the middle (building space), `along` the
+## wall's direction, `half` how far it reaches to each side.
+func _free(p: Vector3, along: Vector3, half: float) -> bool:
+	for k in 5:
+		var q := p + along * half * (k / 2.0 - 1.0)
+		if _turret_at.z > 0.0 and Vector2(q.x - _turret_at.x, q.z - _turret_at.y).length() < _turret_at.z + 0.2:
+			return false
+		if _stack_at.z > 0.0 and absf(q.x - _stack_at.x) < _stack_at.z + 0.25 and absf(q.z - _stack_at.y) < _stack_at.z + 0.08:
+			return false
+	return true
+
+
 func _shell() -> void:
+	_plan_towers()
 	var wall: String = spec.get("wall", "plaster")
 	var upper: String = spec.get("upper", wall)
 	# plinth band (stone) with a gap for the door
@@ -256,6 +295,21 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 				continue
 			var wy := y0 + h * 0.52
 			var ww := 0.95
+			# Beside a tower or chimney: move over a little, or leave it out.
+			var fb := Basis(Vector3.UP, deg_to_rad(f[1]))
+			var at := func(u: float) -> Vector3: return (f[0] as Vector3) + fb * Vector3(u, 0, 0.1)
+			var moved := false
+			if not _free(at.call(x), fb.x, 0.72):
+				var found := false
+				for off: float in [0.3, -0.3, 0.55, -0.55]:
+					if _free(at.call(x + off), fb.x, 0.72) and absf(x + off) < length / 2 - 0.8:
+						x += off
+						found = true
+						moved = true
+						break
+				if not found:
+					continue
+			window_spots.append([at.call(x) + Vector3(0, wy, 0), fb.z])
 			var wh := 1.25 if ground else 1.15
 			var arched: bool = spec.get("arched_windows", false)
 			# outside: sill, frame, pane, shutters
@@ -272,11 +326,11 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 				for k in 4:
 					tm.box(Vector3(x - ww / 2 + (k + 0.5) * ww / 4, wy, 0.1), Vector3(0.035, wh, 0.035), "iron", Vector3.ZERO, false)
 			if arched:
-				tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(x, wy + wh / 2, 0.02)))
-				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(ww / 2 + 0.1, 0), Vector2(ww / 2 + 0.1, 0.06), Vector2(0, 0.06)], 10, "wood_dark", Vector3.ZERO, false, 1.0, 0.0)
-				tm.pop()
-			if rng.randf() < 0.7:
+				_arch_head(x, wy + wh / 2 + 0.1, ww / 2, "stone_big" if stone_wall else "wood_dark")
+			if rng.randf() < 0.7 and not moved:
 				for sx in [-1, 1]:
+					if not _free(at.call(x + sx * 0.85), fb.x, 0.28):
+						continue
 					var ang: float = sx * rng.randf_range(20, 70)
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
 					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
@@ -289,16 +343,39 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 		tm.pop()
 
 
+## A round top over a window: glass in the half circle, stones or wood around it.
+func _arch_head(x: float, y: float, r: float, trim: String) -> void:
+	var n := 8
+	var c := Vector3(x, y, 0.025)
+	for i in n:
+		var a0 := PI * i / n
+		var a1 := PI * (i + 1) / n
+		tm.tri(c, c + Vector3(cos(a1) * r, sin(a1) * r, 0), c + Vector3(cos(a0) * r, sin(a0) * r, 0), "pane")
+		var am := (a0 + a1) * 0.5
+		tm.box(Vector3(x + cos(am) * (r + 0.07), y + sin(am) * (r + 0.07), 0.04), Vector3(0.15, PI * (r + 0.14) / n, 0.11), trim, Vector3(0, 0, rad_to_deg(am)), false)
+	tm.box(Vector3(x, y + r * 0.5, 0.04), Vector3(0.04, r, 0.03), "wood_dark", Vector3.ZERO, false)
+
+
+## A tower window, facing +Z in the current frame: leaded glass set back in a
+## stone surround with a round top.
+func _slit(ww: float, wh: float) -> void:
+	tm.box(Vector3(0, 0, 0.0), Vector3(ww, wh, 0.06), "pane", Vector3.ZERO, false)
+	for sx in [-1, 1]:
+		for k in 3:
+			tm.box(Vector3(sx * (ww / 2 + 0.07), (k - 1) * wh / 3, 0.02), Vector3(0.14 + 0.05 * (k % 2), wh / 3 - 0.015, 0.16), "stone_big", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0, 0.04), Vector3(0.035, wh, 0.03), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.05, 0.04), Vector3(ww, 0.035, 0.03), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, -wh / 2 - 0.06, 0.05), Vector3(ww + 0.4, 0.1, 0.22), "stone_big", Vector3.ZERO, false)
+	_arch_head(0, wh / 2, ww / 2, "stone_big")
+
+
 func _flower_box(c: Vector3, width: float) -> void:
 	tm.box(c, Vector3(width, 0.22, 0.26), "wood", Vector3.ZERO, false)
-	var cols := ["leaf_blossom", "leaf_gold", "leaf_autumn", "leaf_blossom"]
-	var col: String = cols[rng.randi() % cols.size()]
-	var n := int(width / 0.22)
+	var col: Color = tm.Herbs.petal(rng)
+	var n := int(width / 0.27)
 	for i in n:
 		var x := c.x - width / 2 + (i + 0.5) * width / n
-		tm.blob(Vector3(x, c.y + 0.16, c.z), Vector3(0.13, 0.1, 0.12), "leaf_dark", 6, 3)
-		if i % 2 == 0:
-			tm.blob(Vector3(x + 0.05, c.y + 0.25, c.z + 0.04), Vector3(0.07, 0.06, 0.07), col, 5, 3)
+		tm.herb("box", Vector3(x, c.y + 0.1, c.z), rng.randf_range(0.95, 1.15), 0.0, col if i % 3 != 2 else Color(0.93, 0.92, 0.86))
 
 
 ## Exposed timber frame: sill, top plate, posts and braces on the outer faces.
@@ -317,6 +394,9 @@ func _timber(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void:
 				xs.append(-length / 2 + i * length / n)
 		for x in xs:
 			if ground and f[3] and absf(x - door_x) < DW / 2 + 0.2:
+				continue
+			var fb := Basis(Vector3.UP, deg_to_rad(f[1]))
+			if not _free((f[0] as Vector3) + fb * Vector3(x, 0, 0.0), fb.x, 0.02):
 				continue
 			tm.box(Vector3(x, y0 + h / 2, 0.03), Vector3(0.18, h, 0.1), "timber", Vector3.ZERO, false)
 		# braces in the corners, leaning in like an old frame
@@ -418,8 +498,8 @@ func _rafters(a: float, b: float, _along_x: bool) -> void:
 
 
 func _turret(side: int) -> void:
-	var r := rng.randf_range(1.5, 1.9)
-	var c := Vector3(side * (top_hw - 0.2), 0, hd - 0.2)
+	var r := _turret_at.z
+	var c := Vector3(_turret_at.x, 0, _turret_at.y)
 	var h := top_y + rng.randf_range(1.8, 3.2)
 	var wall_mat := "stone" if rng.randf() < 0.6 else "plaster"
 	tm.lathe(c, [Vector2(0, 0), Vector2(r + 0.1, 0), Vector2(r, h * 0.3), Vector2(r * 0.95, h), Vector2(0, h)], 14, wall_mat, Vector3.ZERO, true, 1.0)
@@ -427,11 +507,15 @@ func _turret(side: int) -> void:
 	tm.cyl(c + Vector3(0, h - 0.3, 0), r + 0.2, 0.3, "stone_dark", 14)
 	for i in 4:
 		var a := TAU * i / 4.0 + 0.4
-		var p := c + Vector3(cos(a) * (r - 0.02), h * 0.7, sin(a) * (r - 0.02))
+		# the wall leans in a little on its way up, and is flat between its corners
+		var rr := lerpf(r, r * 0.95, 0.571) * cos(PI / 14.0) + 0.02
+		var p := c + Vector3(cos(a) * rr, h * 0.7, sin(a) * rr)
+		if absf(p.x) < top_hw + 0.45 and p.z < hd + jetty * (floors - 1) + 0.45 and h * 0.7 - 0.6 < top_y + 1.5:
+			continue   # it would look into the house
 		tm.push_at(p, rad_to_deg(atan2(cos(a), sin(a))))
-		tm.box(Vector3(0, 0, 0.03), Vector3(0.45, 0.85, 0.08), "window", Vector3.ZERO, false)
-		tm.box(Vector3(0, -0.48, 0.08), Vector3(0.6, 0.08, 0.16), "wood_dark", Vector3.ZERO, false)
+		_slit(0.45, 0.85)
 		tm.pop()
+		window_spots.append([p, Vector3(cos(a), 0, sin(a))])
 	var bend := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
 	var roof_mat: String = spec.get("turret_roof", spec.get("roof", "shingle_blue"))
 	tm.cone_roof(c + Vector3(0, h, 0), r + 0.1, rng.randf_range(3.2, 4.6), roof_mat, 14, bend, 0.4)
@@ -441,8 +525,8 @@ func _turret(side: int) -> void:
 
 
 func _chimney() -> void:
-	var side := 1.0 if rng.randf() < 0.5 else -1.0
-	var cz := rng.randf_range(-hd * 0.4, hd * 0.2)
+	var side := signf(_stack_at.x)
+	var cz := _stack_at.y
 	var top: float = markers.get("_ridge", Vector3(0, top_y + 3, 0)).y + rng.randf_range(0.6, 1.4)
 	var x := side * (top_hw + 0.45)
 	# stack wider at the bottom, stepping in, a little crooked at the top
@@ -477,8 +561,11 @@ func _ivy() -> void:
 	var z := rng.randf_range(-hd * 0.6, hd * 0.2)
 	var y := 0.2
 	var p := Vector3(face_x, y, z)
-	for i in 26:
-		tm.blob(p, Vector3(0.12, rng.randf_range(0.3, 0.45), rng.randf_range(0.35, 0.55)), "ivy", 6, 3)
+	for i in 34:
+		if _free(p, Vector3.BACK, 0.3):
+			# upper floors stick out a little: the ivy follows the wall
+			var fl := clampi(int((p.y - h1) / hu) + 1, 0, floors - 1) if p.y > h1 else 0
+			tm.herb("ivy", Vector3(side * (hw + jetty * fl + 0.03), p.y, p.z), rng.randf_range(1.0, 1.5), side * PI / 2)
 		p += Vector3(0, rng.randf_range(0.12, 0.3), rng.randf_range(-0.35, 0.35))
 		p.z = clampf(p.z, -hd + 0.3, hd - 0.3)
 		if p.y > h1 + (floors - 1) * hu:
@@ -487,9 +574,16 @@ func _ivy() -> void:
 
 
 func _sign(text: String) -> void:
+	# Under a low eave or beside a porch there is no room on the wall: the
+	# board would go through the roof. It gets its own post out front instead.
+	if spec.get("porch", false) or (floors == 1 and not spec.get("round", false) and h1 - 1.0 < DH + 1.1):
+		_sign_post(text)
+		return
 	var x := door_x + DW / 2 + 1.15
 	if x > hw - 0.2:
 		x = door_x - DW / 2 - 1.15
+	if not _free(Vector3(x, 0, hd + 0.6), Vector3.RIGHT, 0.25):
+		x = door_x - (x - door_x)
 	var y := DH + 0.75
 	tm.push_at(Vector3(x, y, hd), 0)
 	tm.box(Vector3(0, 0.25, 0.55), Vector3(0.06, 0.06, 1.15), "iron", Vector3.ZERO, false)
@@ -500,6 +594,27 @@ func _sign(text: String) -> void:
 	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.09, 0.76, 1.26), "wood_dark", Vector3.ZERO, false)
 	tm.pop()
 	var pos := Vector3(x, y - 0.35, hd + 0.65)
+	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
+	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
+
+
+func _sign_post(text: String) -> void:
+	var porch: bool = spec.get("porch", false)
+	var side := 1.0
+	var off := 2.7 if porch else 1.9
+	if not _free(Vector3(door_x + off, 0, hd + 2.0), Vector3.BACK, 1.2):
+		side = -1.0
+	var at := Vector3(door_x + side * off, 0, hd + (2.2 if porch else 1.5))
+	var top := 3.15
+	tm.box(at + Vector3(0, 0.12, 0), Vector3(0.42, 0.34, 0.42), "stone_big", Vector3.ZERO, false)
+	tm.box(at + Vector3(0, top / 2, 0), Vector3(0.16, top, 0.16), "timber")
+	tm.box(at + Vector3(0, top - 0.2, 0.68), Vector3(0.1, 0.12, 1.5), "timber", Vector3.ZERO, false)
+	tm.box(at + Vector3(0, top - 0.48, 0.28), Vector3(0.08, 0.09, 0.72), "timber", Vector3(-45, 0, 0), false)
+	var pos := at + Vector3(0, top - 0.78, 0.82)
+	for zz in [-0.42, 0.42]:
+		tm.box(pos + Vector3(0, 0.45, zz), Vector3(0.025, 0.2, 0.025), "iron", Vector3.ZERO, false)
+	tm.box(pos, Vector3(0.07, 0.7, 1.2), "boards", Vector3.ZERO, false)
+	tm.box(pos, Vector3(0.09, 0.76, 1.26), "wood_dark", Vector3.ZERO, false)
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 
@@ -564,6 +679,8 @@ func _details() -> void:
 	if floors > 1 and (wall.begins_with("stone") or wall == "brick"):
 		for sx in [-1.0, 1.0]:
 			for zz in [-hd * 0.5, hd * 0.45]:
+				if not _free(Vector3(sx * (hw + 0.1), 0, zz), Vector3.BACK, 0.25):
+					continue
 				tm.push_at(Vector3(sx * (hw + 0.01), 0, zz), sx * 90.0)
 				TownDetails.wall_anchor(tm, Vector3(0, h1 - 0.3, 0.02))
 				tm.pop()
@@ -688,7 +805,12 @@ func _round_tower() -> void:
 		for i in 5:
 			var a := TAU * (i + 1.5) / 6.0 + k * 0.4
 			var p := Vector3(sin(a), 0, cos(a)) * (r + 0.02)
-			tm.box(p + Vector3(0, h1 * 0.55 + k * hu, 0), Vector3(0.4, 1.0, 0.06), "window", Vector3(0, rad_to_deg(a), 0), false)
+			if k == 0 and Vector2(p.x, p.z - r).length() < 1.4:
+				continue
+			tm.push_at(p + Vector3(0, h1 * 0.55 + k * hu, 0), rad_to_deg(a))
+			_slit(0.42, 1.0)
+			tm.pop()
+			window_spots.append([p + Vector3(0, h1 * 0.55 + k * hu, 0), Vector3(sin(a), 0, cos(a))])
 	tm.cyl(Vector3(0, FLOOR_TOP - 0.2, 0), r - T, 0.2, "floor_stone", segs, -1.0, true)
 	tm.cyl(Vector3(0, -0.05, 0), r + 0.15, 0.6, "stone_dark", segs, -1.0, false, false)
 	tm.cyl(Vector3(0, h - 0.2, 0), r + 0.25, 0.35, "stone_dark", segs)
@@ -1000,7 +1122,7 @@ func _apothecary(room: Rect2) -> void:
 	while bx < room.end.x - 0.5:
 		var hy := h1 - 0.5 - rng.randf_range(0.1, 0.5)
 		tm.cyl(Vector3(bx, hy, room.get_center().y + 1.2), 0.01, h1 - hy, "straw", 3, -1.0, false, false)
-		tm.blob(Vector3(bx, hy, room.get_center().y + 1.2), Vector3(0.08, 0.14, 0.08), ["leaf", "leaf_dark", "leaf_gold", "leaf_blossom"][rng.randi() % 4], 5, 3)
+		tm.herb("bundle", Vector3(bx, hy + 0.1, room.get_center().y + 1.2), 1.1, bx * 5.0, tm.Herbs.petal(rng))
 		bx += 0.45
 
 

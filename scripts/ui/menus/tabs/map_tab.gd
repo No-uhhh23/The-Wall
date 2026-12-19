@@ -152,6 +152,13 @@ func _fill_legend() -> void:
 			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn"})
 			_legend_row(sp.title, "", sp.xz, "spawn")
 		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
+		# Where you died and left your pack (scripts/combat/fallen_pack.gd).
+		var fallen := FallenPack.map_points()
+		if not fallen.is_empty():
+			_legend_header("Lost belongings")
+			for f in fallen:
+				_view.pins.append({"name": f.label, "xz": f.xz, "kind": "fallen"})
+				_legend_row(f.label, f.sub, f.xz, "fallen")
 	else:
 		var outpost := _find_outpost()
 		var places := _outpost_places(outpost)
@@ -384,8 +391,9 @@ class Overlay extends Control:
 		_taken.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind == "fallen"))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "spawn", "shaft", "place"]))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
 			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
@@ -404,6 +412,15 @@ class Overlay extends Control:
 					UiTheme.draw_diamond(self, s, 4.5 if hl else 3.5, col)
 					if hl or z > 1.8 or p.kind == "spawn":
 						_text_centered(bf, s + Vector2(0, -12), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+				"fallen":
+					# Pulsing soul-blue ring around a dark pack mark: easy to spot.
+					var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.004)
+					var soul := FallenPack.SOUL
+					draw_circle(s, 10.0 + 8.0 * pulse, Color(soul, 0.28 * (1.0 - pulse)))
+					draw_arc(s, 8.5, 0, TAU, 28, Color(soul, 0.95), 2.2, true)
+					draw_circle(s, 5.5, Color(0.1, 0.14, 0.2))
+					UiTheme.draw_diamond(self, s, 3.6, soul)
+					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, Color(0.08, 0.16, 0.26), Color(0.94, 0.88, 0.74, 0.9))
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))

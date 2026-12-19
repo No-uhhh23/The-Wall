@@ -4,6 +4,9 @@ extends Node3D
 ## step from where it was to where it is, and hurts the first damageable
 ## thing it touches through Combat.deal_damage.
 
+## How fast each kind sinks (m/s2); Combatant._aim_dir holds over for it.
+const DROP := {"bolt": 2.0, "arrow": 6.0}
+
 var shooter: Node
 var velocity := Vector3.ZERO
 var damage := 10.0
@@ -30,9 +33,9 @@ static func fire(from_body: Node3D, origin: Vector3, dir: Vector3, speed: float,
 	p.velocity = dir.normalized() * speed
 	match kind_:
 		"bolt":
-			p.gravity = 2.0
+			p.gravity = DROP.bolt
 		"arrow":
-			p.gravity = 6.0
+			p.gravity = DROP.arrow
 		"orb":
 			p.homing_target = target
 			p.homing = 2.2

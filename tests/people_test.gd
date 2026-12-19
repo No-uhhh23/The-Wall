@@ -175,14 +175,7 @@ func _run() -> void:
 	_check(price > 0 and P.make_peace("grenn") and not P.is_foe("grenn"), "peace with a foe has a price (%d gold)" % price)
 
 	# ------------------------------------------------ voices
-	var tables := {}
-	var v := PeopleRoster.voice_for("Grenn Halvard")
-	for vow in PeopleVoice.VOWELS:
-		tables[vow] = PeopleVoice.vowel_table(vow, v.f0, v.formant)
-	var t0 := Time.get_ticks_msec()
-	var wav: AudioStreamWAV = PeopleVoice.synth("Vey's brother was slow. The Ashmaw was fast. I was faster?", v, tables, 7)
-	var ms := Time.get_ticks_msec() - t0
-	_check(wav != null and wav.data.size() > 16000, "the murmur voice makes sound (%.1f s in %d ms)" % [wav.data.size() / 2.0 / PeopleVoice.RATE, ms])
+	_check(PeopleVoice.MODES == ["spoken", "off"], "no made-up babble: a line nobody recorded is silent")
 	var other := PeopleRoster.voice_for("Some Stranger")
 	_check(other.f0 > 0.0 and PeopleRoster.voice_for("Some Stranger").f0 == other.f0, "strangers get a voice too, always the same one")
 	_check(PeopleRoster.key_for_name("Warden Hask") == "hask" and PeopleRoster.key_for_name("Ardan Vey") == "ardan", "story names map to people")

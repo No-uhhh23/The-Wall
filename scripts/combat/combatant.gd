@@ -663,14 +663,21 @@ func _slash_fx(m: Dictionary, reach: float) -> void:
 
 # --- ranged and magic ----------------------------------------------------------
 
-func _aim_dir(from: Vector3) -> Vector3:
+func _aim_dir(from: Vector3, speed := 0.0, drop := 0.0) -> Vector3:
 	var target := aim_point
 	if lock_target and is_instance_valid(lock_target):
 		target = Combat.aim_point_of(lock_target)
 	if target == Vector3.INF:
 		return forward()
 	var d := target - from
-	return d.normalized() if d.length() > 0.5 else forward()
+	if d.length() < 0.5:
+		return forward()
+	# Bolts and arrows sink as they fly: hold over just enough to land on the
+	# spot itself (nobody should have to guess it).
+	if speed > 0.0 and drop > 0.0:
+		var t := minf(d.length() / speed, 2.0)
+		d.y += 0.5 * drop * t * t
+	return d.normalized()
 
 
 func _fire_crossbow() -> void:
@@ -684,7 +691,7 @@ func _fire_crossbow() -> void:
 	}
 	WeaponEffects.before_hit(weapon, binfo)
 	binfo["weapon_data"] = weapon
-	Projectile.fire(body, from, _aim_dir(from), weapon.bolt_speed, weapon.damage, binfo, "bolt")
+	Projectile.fire(body, from, _aim_dir(from, weapon.bolt_speed, Projectile.DROP.bolt), weapon.bolt_speed, weapon.damage, binfo, "bolt")
 	CombatSounds.play("crossbow_fire", from)
 	loaded = false
 	_move = CombatMoves._m("aim_xbow", "fire_xbow", 0.0, 0.05, 0.12, 0.15, 1.0, 0, 0, {"lunge": -1.0})
@@ -731,7 +738,8 @@ func _tick_draw(delta: float) -> void:
 	}
 	WeaponEffects.before_hit(weapon, ainfo)
 	ainfo["weapon_data"] = weapon
-	Projectile.fire(body, from, _aim_dir(from), weapon.bolt_speed * (0.6 + 0.4 * draw_amount), weapon.damage * power, ainfo, "arrow")
+	var arrow_speed := weapon.bolt_speed * (0.6 + 0.4 * draw_amount)
+	Projectile.fire(body, from, _aim_dir(from, arrow_speed, Projectile.DROP.arrow), arrow_speed, weapon.damage * power, ainfo, "arrow")
 	CombatSounds.play("bow_release", from)
 	draw_amount = 0.0
 	_move = CombatMoves._m("draw_bow", "loose_bow", 0.0, 0.05, 0.14, 0.2, 1.0, 0, 0, {"lunge": 0.0})

@@ -7,24 +7,20 @@ extends Node
 ##     ahead of time by a neural voice (Kokoro, tools/voices/), one cast
 ##     voice per person, stored as res://audio/voices/<voice>/<hash>.ogg,
 ##     one clip per sentence. A line plays from the bank when every one of
-##     its sentences is there. Otherwise the computer's own text-to-speech
-##     voice says it (needs audio/general/text_to_speech = true) and, in
-##     debug builds, the missing sentences are written to
+##     its sentences is there. Only a build with no bank at all lets the
+##     computer's own text-to-speech voice talk instead. In
+##     debug builds the missing sentences are written to
 ##     user://voice_missing.tsv so `python tools/voices/render.py` can
 ##     render them next time.
-##   * "murmur": a sung-speech babble synthesised here, like the voices in
-##     many story games: every person has their own pitch, throat size
-##     (formants), speed, breathiness and gravel, and the vowels follow the
-##     words being typed. No files, no network.
 ##   * "off".
+## A line nobody recorded is silent: the words on screen say it. (There used
+## to be a made-up babble for those. It sounded awful; do not bring it back.)
 ## The dialogue box tells us each line (DialogueBox.line_shown); barks in the
 ## world come through say_at().
 
 const CFG := "user://people.cfg"
-const MODES := ["spoken", "murmur", "off"]
-const MODE_NAMES := {"spoken": "Spoken words", "murmur": "Murmur (story-game babble)", "off": "Off"}
-const RATE := 16000
-const MAX_SECONDS := 4.0
+const MODES := ["spoken", "off"]
+const MODE_NAMES := {"spoken": "Spoken words", "off": "Off"}
 const BANK_DIR := "res://audio/voices"
 const MISSING_LOG := "user://voice_missing.tsv"
 ## Strangers (merchants, rivals, anyone not on the roster) share this pool.
@@ -33,12 +29,6 @@ const STRANGERS_FEMALE := ["stranger_f0", "stranger_f1", "stranger_f2"]
 ## How far a bark from the bank carries.
 const BARK_RANGE := 28.0
 
-## Vowel formants (Hz) for an adult male throat; scaled per person.
-const VOWELS := {
-	"a": [730.0, 1090.0], "e": [530.0, 1840.0], "i": [300.0, 2250.0],
-	"o": [570.0, 840.0], "u": [320.0, 900.0], "y": [400.0, 1900.0],
-}
-
 var mode := "spoken"
 var volume := 0.9
 var _tts_voices: Array = []      # [{id, sex}]
@@ -46,8 +36,6 @@ var _tts_ok := false
 var _player: AudioStreamPlayer
 var _speaking_tts := false
 var _line_serial := 0
-var _tables := {}                # "who|vowel" -> PackedFloat32Array (one cycle)
-var _tasks: Array = []
 var _missing_logged := {}        # paths already written to MISSING_LOG this run
 
 
@@ -114,7 +102,7 @@ func has_bank() -> bool:
 
 func active_mode() -> String:
 	if mode == "spoken" and not can_speak():
-		return "murmur"
+		return "off"
 	return mode
 
 
@@ -152,15 +140,12 @@ func speak(who: String, text: String) -> void:
 		var clips := bank_clips(who, text)
 		if not clips.is_empty():
 			_play_clips(_player, clips)
-			return
-		if _tts_ok:
+		elif _tts_ok and not has_bank():
 			_tts(clean, v)
-			return
-	_murmur_async(who, clean, v, _player)
 
 
 ## A bark in the world, from `node`'s position. Rendered voice when the bank
-## has the line; otherwise murmur, or system words if you are right next to them.
+## has the line; otherwise they only show the words.
 func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) -> void:
 	var m := active_mode()
 	if m == "off" or node == null or not is_instance_valid(node):
@@ -179,11 +164,8 @@ func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) ->
 		var clips := bank_clips(who, text)
 		if not clips.is_empty():
 			_play_clips(p, clips)
-			return
-		if _tts_ok and listener and is_instance_valid(listener) and listener.global_position.distance_to(node.global_position) < 6.0 and not _speaking_tts:
+		elif _tts_ok and not has_bank() and listener and is_instance_valid(listener) and listener.global_position.distance_to(node.global_position) < 6.0 and not _speaking_tts:
 			_tts(_plain(text), v, false)
-			return
-	_murmur_async(who, _plain(text), v, p)
 
 
 # ------------------------------------------------------------------ voice bank
@@ -362,202 +344,3 @@ static func _plain(text: String) -> String:
 	var re := _re("\\[[^\\]]*\\]")
 	var t := re.sub(text, "", true)
 	return t.replace("*", "").strip_edges()
-
-
-# ------------------------------------------------------------------ murmur synth
-
-func _murmur_async(who: String, text: String, v: Dictionary, player: Node) -> void:
-	_line_serial += 1
-	var serial := _line_serial
-	var tables := _tables_for(who, v)
-	var seed_value := randi()
-	var voice := v.duplicate(true)   # the worker gets its own copy: v can change on the main thread
-	var task := func() -> void:
-		var wav := PeopleVoice.synth(text, voice, tables, seed_value)
-		_play_when_ready.call_deferred(wav, player, serial)
-	_tasks.append(WorkerThreadPool.add_task(task))
-
-
-func _process(_delta: float) -> void:
-	for id in _tasks.duplicate():
-		if WorkerThreadPool.is_task_completed(id):
-			WorkerThreadPool.wait_for_task_completion(id)
-			_tasks.erase(id)
-
-
-func _exit_tree() -> void:
-	for id in _tasks:
-		WorkerThreadPool.wait_for_task_completion(id)
-	_tasks.clear()
-
-
-func _play_when_ready(wav: AudioStreamWAV, player: Node, serial: int) -> void:
-	if not is_instance_valid(player) or wav == null:
-		return
-	if player == _player and serial != _line_serial:
-		return   # the line was skipped before the voice was ready
-	player.stream = wav
-	if player is AudioStreamPlayer:
-		(player as AudioStreamPlayer).volume_db = linear_to_db(maxf(volume, 0.001))
-	elif player is AudioStreamPlayer3D:
-		(player as AudioStreamPlayer3D).volume_db = linear_to_db(maxf(volume, 0.001)) - 2.0
-	player.play()
-
-
-## One cycle of each vowel for this person, built once.
-func _tables_for(who: String, v: Dictionary) -> Dictionary:
-	var out := {}
-	for vow in VOWELS:
-		var k: String = who + "|" + str(vow)
-		if not _tables.has(k):
-			_tables[k] = PeopleVoice.vowel_table(vow, float(v.get("f0", 120.0)), float(v.get("formant", 1.0)))
-		out[vow] = _tables[k]
-	return out
-
-
-## A single glottal cycle shaped by the vowel's formants (additive synthesis).
-static func vowel_table(vowel: String, f0: float, formant: float, n := 512) -> PackedFloat32Array:
-	var f: Array = VOWELS.get(vowel, VOWELS["a"])
-	var f1: float = f[0] * formant
-	var f2: float = f[1] * formant
-	var f3: float = 2600.0 * formant
-	var t := PackedFloat32Array()
-	t.resize(n)
-	var harmonics := int(minf(5000.0 / f0, 48.0))
-	var amps := PackedFloat32Array()
-	for k in range(1, harmonics + 1):
-		var hz := k * f0
-		var a := 1.0 / pow(k, 0.65)
-		a *= _res(hz, f1, 90.0) + 0.75 * _res(hz, f2, 130.0) + 0.25 * _res(hz, f3, 220.0) + 0.04
-		amps.append(a)
-	var peak := 0.0
-	for i in n:
-		var s := 0.0
-		var ph := TAU * float(i) / float(n)
-		for k in amps.size():
-			s += amps[k] * sin(ph * (k + 1))
-		t[i] = s
-		peak = maxf(peak, absf(s))
-	if peak > 0.0:
-		for i in n:
-			t[i] /= peak
-	return t
-
-
-static func _res(hz: float, center: float, bw: float) -> float:
-	var x := (hz - center) / bw
-	return 1.0 / (1.0 + x * x)
-
-
-## The babble for a whole line: one syllable per vowel group, pauses at
-## punctuation, a falling (or for questions rising) tune at the end.
-static func synth(text: String, v: Dictionary, tables: Dictionary, seed_value: int) -> AudioStreamWAV:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var f0: float = float(v.get("f0", 120.0))
-	var speed: float = float(v.get("speed", 4.5)) * 1.3   # people talk quicker than the roster numbers
-	var breath: float = float(v.get("breath", 0.2))
-	var growl: float = float(v.get("growl", 0.0))
-	var syl := _syllables(text)
-	if syl.is_empty():
-		return null
-	var data := PackedFloat32Array()
-	var limit := int(MAX_SECONDS * RATE)
-	var phase := 0.0
-	var count := 0
-	for s in syl:
-		if data.size() >= limit:
-			break
-		if s.pause > 0.0:
-			var pad := int(s.pause * RATE)
-			for i in pad:
-				data.append(0.0)
-			continue
-		count += 1
-		var dur := (1.0 / speed) * rng.randf_range(0.7, 1.15) * (1.35 if s.stress else 1.0)
-		var samples := int(dur * RATE)
-		var tab: PackedFloat32Array = tables.get(s.vowel, tables.get("a"))
-		var n := tab.size()
-		var contour := 1.0 + 0.09 * sin(count * 1.7) + rng.randf_range(-0.05, 0.05)
-		if s.end == "?":
-			contour *= 1.18
-		elif s.end == ".":
-			contour *= 0.86
-		if s.stress:
-			contour *= 1.08
-		var noise_len := int(0.018 * RATE) if s.consonant else 0
-		var attack := int(0.012 * RATE)
-		var release := int(0.035 * RATE)
-		for i in samples:
-			var tt := float(i) / float(samples)
-			var glide := 1.0 + (0.06 if s.end == "?" else -0.04) * tt
-			var hz := f0 * contour * glide
-			phase += hz / RATE
-			if phase >= 1.0:
-				phase -= floorf(phase)
-			var w := tab[int(phase * n) % n]
-			if growl > 0.0:
-				# Vocal fry: every other cycle quieter.
-				var cyc := int(phase * 2.0) % 2
-				w *= 1.0 - growl * 0.45 * float(cyc)
-			var env := 1.0
-			if i < attack:
-				env = float(i) / attack
-			elif i > samples - release:
-				env = maxf(float(samples - i) / release, 0.0)
-			var nz := rng.randf_range(-1.0, 1.0)
-			var out := w * (1.0 - breath * 0.5) + nz * breath * 0.18
-			if i < noise_len:
-				out = out * 0.4 + nz * 0.35
-			data.append(out * env * 0.55)
-		# A breath between syllables.
-		for i in int(0.012 * RATE):
-			data.append(0.0)
-	var bytes := PackedByteArray()
-	bytes.resize(data.size() * 2)
-	for i in data.size():
-		bytes.encode_s16(i * 2, int(clampf(data[i], -1.0, 1.0) * 30000.0))
-	var wav := AudioStreamWAV.new()
-	wav.format = AudioStreamWAV.FORMAT_16_BITS
-	wav.mix_rate = RATE
-	wav.stereo = false
-	wav.data = bytes
-	return wav
-
-
-## Splits text into syllables: [{vowel, consonant, stress, end, pause}].
-static func _syllables(text: String) -> Array:
-	var out: Array = []
-	var words := text.split(" ", false)
-	for wi in words.size():
-		var w: String = words[wi].to_lower()
-		var groups: Array = []
-		var prev_vowel := false
-		var lead_consonant := false
-		for c in w:
-			var is_v := "aeiouy".contains(c)
-			if is_v and not prev_vowel:
-				groups.append({"vowel": c, "consonant": lead_consonant})
-			if not is_v and c.to_upper() != c.to_lower():
-				lead_consonant = true
-			elif is_v:
-				lead_consonant = false
-			prev_vowel = is_v
-		if groups.is_empty() and w.to_upper() != w.to_lower():
-			groups.append({"vowel": "a", "consonant": true})
-		var end := ""
-		if w.ends_with("?"):
-			end = "?"
-		elif w.ends_with(".") or w.ends_with("!"):
-			end = "."
-		for gi in groups.size():
-			var g: Dictionary = groups[gi]
-			g["stress"] = gi == 0 and groups.size() > 1
-			g["end"] = end if gi == groups.size() - 1 else ""
-			g["pause"] = 0.0
-			out.append(g)
-		if w.ends_with(",") or w.ends_with(";") or w.ends_with(":"):
-			out.append({"pause": 0.12})
-		elif end != "" or w.ends_with("..."):
-			out.append({"pause": 0.24})
-	return out
