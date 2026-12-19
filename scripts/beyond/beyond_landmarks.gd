@@ -79,17 +79,17 @@ func build(world: BeyondWorldGen) -> void:
 			root.position.y = gen.height_at(xz.x, xz.y)
 		add_child(root)
 		match kind:
-			"beacon": Monuments.new(root, gen).beacon()
+			"beacon": await Monuments.new(root, gen).beacon()
 			"castle":
 				root.add_to_group("beyond_castles")
-				BeyondCastles.build(root, gen, CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], BeyondWorldGen.SEED + site_seed * 7919)
-			"arch": Monuments.new(root, gen).arch()
-			"ribs": Monuments.new(root, gen).ribs()
-			"circle": Monuments.new(root, gen).circle(_rng)
+				await BeyondCastles.build(root, gen, CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], BeyondWorldGen.SEED + site_seed * 7919)
+			"arch": await Monuments.new(root, gen).arch()
+			"ribs": await Monuments.new(root, gen).ribs()
+			"circle": await Monuments.new(root, gen).circle(_rng)
 			_:
-				BeyondSites.build(root, gen, kind, BeyondWorldGen.SEED + site_seed * 7919)
+				await BeyondSites.build(root, gen, kind, BeyondWorldGen.SEED + site_seed * 7919)
 		await Pace.rest("landmark: " + site_name)
-	BeyondIsles.build(self, gen, _rng, 9)
+	await BeyondIsles.build(self, gen, _rng, 9)
 	await Pace.rest("landmark: isles")
 	# Remember where each landmark really stands (placement can move it ~200 m
 	# from its SITES hint), so the outpost recommends the right shaft.

@@ -104,6 +104,7 @@ var _hold_mouse := false   # the toy needs the pointer: note what the new scene 
 var _mouse_wanted := -1
 static var _kept: Array = []     # every script, loaded once
 var _warm: Thread
+var _toys: Thread          # holds the loaded vignette scripts until the game closes
 static var _pieces := {}   # path -> how many pieces its last build had, for the bar
 
 
@@ -121,9 +122,15 @@ static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	# The toys compile while the title is up, so the first one opens at once.
+	_toys = Thread.new()
+	_toys.start(func() -> Array:
+		return VIGNETTES.map(func(n: String) -> Resource: return load(VIGNETTE_DIR + n + ".gd")))
 
 
 func _exit_tree() -> void:
+	if _toys:
+		_toys.wait_to_finish()
 	if _warm:
 		_warm.wait_to_finish()
 
@@ -295,17 +302,18 @@ func _take_down(old: Node) -> void:
 	await Pace.next("old scene: leave")
 	var todo: Array = [old]
 	while not todo.is_empty():
-		var n: Node = todo.back()
-		var c := n.get_child_count()
-		if c == 0 or _small(n):
-			todo.pop_back()
-			n.free()
-			await Pace.rest("old scene: free")
+		var n: Variant = todo.pop_back()   # may be gone already
+		if not is_instance_valid(n):
 			continue
-		for i in range(c - 1, maxi(c - 65, -1), -1):
-			var k := n.get_child(i)
-			n.remove_child(k)
-			todo.append(k)
+		# Parents go before their children: code still waiting in a parent
+		# must never wake up to children that are gone.
+		if not _small(n):
+			for i in range(n.get_child_count() - 1, -1, -1):
+				var k: Node = n.get_child(i)
+				n.remove_child(k)
+				todo.append(k)
+		n.free()
+		await Pace.rest("old scene: free")
 
 
 static func _small(n: Node) -> bool:

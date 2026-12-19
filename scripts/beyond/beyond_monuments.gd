@@ -3,6 +3,7 @@ extends RefCounted
 ## the crystal Beacon and the rock it broke out of, the Sunscar Arch, the
 ## Titan's Ribs and the rings of standing stones. BeyondLandmarks calls these.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const SH_MONUMENT := preload("res://art/shaders/monument.gdshader")
 const SH_ICE := preload("res://art/shaders/ice_fall.gdshader")
@@ -160,14 +161,17 @@ func _finish() -> void:
 
 func beacon() -> void:
 	# A crystal about 260 m tall: the one thing you can always see.
+	await Pace.rest("monument: beacon")
 	_piece("mound", Transform3D(Basis().scaled(Vector3(25, 22, 25)), Vector3(0, 1, 0)), rock_material())
 	var m := Masonry.new(71)
 	m.crystal(Transform3D(Basis(), Vector3(0, 0, 0)), 10.5, 268.0, 7)
 	for k in 6:
+		await Pace.rest("monument: beacon")
 		var a := TAU * k / 6.0 + m.rng.randf_range(-0.3, 0.3)
 		var l := m.rng.randf_range(44.0, 112.0)
 		m.crystal(Transform3D(m._lean(a, m.rng.randf_range(0.10, 0.34)), Vector3(cos(a) * 8.0, -2, sin(a) * 8.0)), l * 0.062, l)
 	for k in 26:
+		await Pace.rest("monument: beacon")
 		var a := m.rng.randf() * TAU
 		var r := m.rng.randf_range(10.0, 24.0)
 		var l := m.rng.randf_range(4.0, 20.0) * (1.25 - r / 40.0)
@@ -176,6 +180,7 @@ func beacon() -> void:
 	mat.shader = preload("res://art/shaders/crystal.gdshader")
 	mat.set_shader_parameter("glow", 1.5)
 	mat.set_shader_parameter("inner_scale", 0.11)
+	await Pace.rest("monument: beacon")
 	m.commit(root, "Crystal", mat)
 	var core := CylinderShape3D.new()
 	core.radius = 10.0
@@ -183,6 +188,7 @@ func beacon() -> void:
 	var cs := CollisionShape3D.new()
 	cs.shape = core
 	cs.position.y = 60.0
+	await Pace.rest("monument: beacon")
 	_finish()
 	root.get_node("Solid").add_child(cs)
 	var light := OmniLight3D.new()
@@ -194,7 +200,9 @@ func beacon() -> void:
 
 
 func arch() -> void:
+	await Pace.rest("monument: arch")
 	_piece("arch", Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3(36, 36, 36)), Vector3.ZERO), rock_material())
+	await Pace.rest("monument: arch")
 	_finish()
 
 
@@ -204,10 +212,12 @@ func ribs() -> void:
 	rng.seed = 77
 	var bone := bone_material()
 	for i in 12:
+		await Pace.rest("monument: ribs")
 		var z := (i - 6) * 9.0
 		var size := 1.0 - absf(i - 5.0) / 8.0
 		var s := 5.0 + 2.6 * size
 		var y := _ground(0, z) + s * 0.16
+		await Pace.rest("monument: ribs")
 		_piece("vertebra", Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.08, 0.08), rng.randf_range(-0.12, 0.12))).scaled(Vector3(s, s, 8.0)), Vector3(0, y, z)), bone)
 		for side: float in [-1.0, 1.0]:
 			if rng.randf() < 0.06:
@@ -218,8 +228,11 @@ func ribs() -> void:
 			b = Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05), rng.randf_range(-0.05, 0.05))) * b
 			if side < 0.0:
 				b = Basis.from_scale(Vector3(-1, 1, 1)) * b
+			await Pace.rest("monument: ribs")
 			_piece("rib_broken" if rng.randf() < 0.22 else "rib", Transform3D(b, Vector3(side * s * 0.75, y - r * 0.04, z)), bone)
+	await Pace.rest("monument: ribs")
 	_piece("skull", Transform3D(Basis.from_euler(Vector3(-0.05, 0.22, 0.10)).scaled(Vector3(13.5, 13.5, 13.5)), Vector3(0, _ground(0, -70) - 0.6, -70)), bone)
+	await Pace.rest("monument: ribs")
 	_finish()
 
 
@@ -230,6 +243,7 @@ func circle(dice: RandomNumberGenerator) -> void:
 	var r := dice.randf_range(12.0, 18.0)
 	var rock := rock_material()
 	for i in count:
+		await Pace.rest("monument: circle")
 		var a := i * TAU / count
 		var h := dice.randf_range(5.0, 9.0)
 		var at := Vector3(cos(a), 0, sin(a)) * r
@@ -238,13 +252,19 @@ func circle(dice: RandomNumberGenerator) -> void:
 		if dice.randf() < 0.2:
 			# this one fell outward, long ago
 			var flat := inward * Basis(Vector3.RIGHT, PI * 0.5 - 0.06)
+			await Pace.rest("monument: circle")
 			_piece(kind, Transform3D(flat.scaled(Vector3.ONE * h), at + Vector3(0, _ground(at.x, at.z) + h * 0.05, 0)), rock)
 			continue
 		var tilt := Basis.from_euler(Vector3(dice.randf_range(-0.08, 0.08), 0, dice.randf_range(-0.08, 0.08)))
+		await Pace.rest("monument: circle")
 		_piece(kind, Transform3D((tilt * inward).scaled(Vector3(h * 1.15, h, h * 1.15)), at + Vector3(0, _ground(at.x, at.z), 0)), rock)
 	# the table in the middle, on two low stones
 	var g := _ground(0, 0)
+	await Pace.rest("monument: circle")
 	_piece("stone3", Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(8.0, 4.6, 5.0)), Vector3(0.8, g + 1.15, -1.8)), rock)
 	for k in 2:
+		await Pace.rest("monument: circle")
+		await Pace.rest("monument: circle")
 		_piece("stone4", Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(6.5, 0.85, 3.5)), Vector3(0.1 + k * 0.1, g, -1.1 + k * 2.1)), rock)
+	await Pace.rest("monument: circle")
 	_finish()

@@ -43,7 +43,8 @@ static func _secrets() -> Node:
 
 func setup() -> void:
 	_rng.seed = seed_value
-	anchors = SecretBuilder.build(self, def, ground, seed_value, probe)
+	set_process(false)   # nothing to find until it is whole (it may build over several frames)
+	anchors = await SecretBuilder.build(self, def, ground, seed_value, probe)
 	match String(def.form):
 		"grotto", "vault":
 			_make_seal(String(def.get("seal", "open")))
@@ -60,6 +61,7 @@ func setup() -> void:
 			_make_crack()
 		"moonstone":
 			_make_moonstone()
+	set_process(true)
 
 
 func _process(delta: float) -> void:

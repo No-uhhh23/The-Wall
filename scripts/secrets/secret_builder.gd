@@ -22,6 +22,7 @@ extends RefCounted
 ##
 ## Local frame: the place root sits on the ground, the way in is along +Z.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
@@ -48,17 +49,17 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 	match String(place.form):
 		"grotto":
 			if place.get("deep", false):
-				b._grotto(7.6, 1.6, String(place.get("seal", "open")), true)
-				b._cavern_extras(Vector3(0, 0, -3.0), 7.6)
+				await b._grotto(7.6, 1.6, String(place.get("seal", "open")), true)
+				await b._cavern_extras(Vector3(0, 0, -3.0), 7.6)
 			else:
-				b._grotto(5.6, 1.35, String(place.get("seal", "open")))
-		"ring": b._ring()
-		"spire": b._spire()
-		"buried": b._buried()
-		"vault": b._vault()
-		"shelf": b._shelf()
-		"crack": b._crack()
-		"moonstone": b._moonstone()
+				await b._grotto(5.6, 1.35, String(place.get("seal", "open")))
+		"ring": await b._ring()
+		"spire": await b._spire()
+		"buried": await b._buried()
+		"vault": await b._vault()
+		"shelf": await b._shelf()
+		"crack": await b._crack()
+		"moonstone": await b._moonstone()
 	SecretMats.commit(b.tm, node, "Stone", true)
 	for l in b._lights:
 		var light := OmniLight3D.new()
@@ -185,6 +186,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	# sit the floor on the highest ground under the chamber and passage
 	var lift := -INF
 	for k in 12:
+		await Pace.rest("secret: grotto")
 		var a := TAU * k / 12.0
 		lift = maxf(lift, _g(C.x + sin(a) * (R + 0.5), C.z + cos(a) * (R + 0.5)))
 	lift = maxf(lift, _g(0, mouth_z - 1.0))
@@ -195,6 +197,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	# chamber walls: a ring of crags, gap at +Z
 	var n := 16
 	for k in n:
+		await Pace.rest("secret: grotto")
 		var a := TAU * k / n
 		if absf(wrapf(a, -PI, PI)) < 0.42:
 			continue
@@ -203,11 +206,13 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		_shape_box(C + d * (R + 1.5) + Vector3(0, 3.0, 0), Vector3(3.6, 7.0, 2.2), a)
 	# rock ceiling seen from inside
 	for k in 7:
+		await Pace.rest("secret: grotto")
 		var a := TAU * k / 7.0
 		var d := Vector3(sin(a), 0, cos(a)) * (0.0 if k == 0 else R * 0.6)
 		_rock(C + d + Vector3(0, top + 1.6, 0), Vector3(3.6, 1.8, 3.6), rock, 0.2)
 	# the hill over it all: grass / snow / sand, with rock showing through
 	for k in 11:
+		await Pace.rest("secret: grotto")
 		var a := TAU * (k + 0.5) / 11.0
 		if absf(wrapf(a, -PI, PI)) < 0.55:
 			continue
@@ -223,6 +228,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	var pz := C.z + R - 0.4
 	var z := pz + 0.6
 	while z < mouth_z + 0.5:
+		await Pace.rest("secret: grotto")
 		for sx in [-1.0, 1.0]:
 			_rock(Vector3(sx * (hw + 2.0), 2.0, z), Vector3(2.2, 3.0, 1.9))
 			_crag(Vector3(sx * (hw + 4.2), 1.2, z), Vector3(3.0, 3.2, 2.6), mound, 0.14)
@@ -230,9 +236,10 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		_crag(Vector3(0, top + 2.0, z - 0.4), Vector3(hw + 3.6, 2.2, 2.6), mound, 0.14)
 		z += 2.4
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: grotto")
 		_shape_box(Vector3(sx * (hw + 1.4), 2.5, (pz + mouth_z) * 0.5), Vector3(2.0, 5.0, mouth_z - pz + 1.0))
 	# vegetation / snow on the mound
-	_mound_dressing(C, R, top)
+	await _mound_dressing(C, R, top)
 	# carved door frame at the mouth (old, worn)
 	var st := String(th.stone)
 	var fz := mouth_z + 0.2
@@ -253,11 +260,12 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	if gz < -0.25:
 		_ramp(Vector3(0, 0.05, mouth_z + 0.4), Vector3(0, gz + 0.05, mouth_z + 4.5 + absf(gz) * 1.2), hw * 2.0 + 0.6, String(th.floor))
 	# inside
+	await Pace.rest("secret: grotto")
 	_mural(C + Vector3(0, 2.3, -R + 1.1), 3.6, 3.0)
 	tm.box(C + Vector3(0, 0.28, -R + 2.8), Vector3(2.4, 0.56, 1.5), st)
 	tm.box(C + Vector3(0, 0.6, -R + 2.8), Vector3(2.0, 0.08, 1.2), st)
 	anchors["chest"] = Transform3D(Basis(), C + Vector3(0, 0.64, -R + 2.8))
-	_chamber_dressing(C, R)
+	await _chamber_dressing(C, R)
 	_light(C + Vector3(0, 3.2, 0.5), 1.7, R * 2.2)
 	_light(C + Vector3(0, 1.6, -R + 3.8), 0.9, 5.0)
 	anchors["inner"] = C
@@ -275,6 +283,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		_rock(Vector3(0, 3.6, mouth_z + 1.1), Vector3(hw + 1.2, 1.2, 1.2))
 		if th.dress in ["mushrooms", "ivy", "mire", "heather"]:
 			tm.blob(Vector3(0.3, 2.6, mouth_z + 1.9), Vector3(1.6, 1.4, 0.4), "ivy", 7, 4)
+		await Pace.rest("secret: grotto")
 		SecretMats.commit(fake, root, "Illusion", true)
 		tm = old
 	elif seal == "falls":
@@ -289,6 +298,7 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 	var glow := String(th.glow)
 	var sides: Array = []
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: cavern_extras")
 		var p := C + Vector3(sx * (R - 1.8), 0.05, 1.9)
 		sides.append(Transform3D(Basis(Vector3.UP, -sx * PI * 0.5), p))
 		# a low niche: rock shoulders either side and a slab over it
@@ -300,6 +310,7 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 	anchors["side_chests"] = sides
 	# stalagmites on the floor (kept off the path to the back chest), stalactites above
 	for k in 14:
+		await Pace.rest("secret: cavern_extras")
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(R * 0.45, R - 0.8)
 		var p := C + Vector3(sin(a) * r, 0, cos(a) * r)
@@ -312,6 +323,7 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 		sh.height = h
 		tm.add_shape(sh, Transform3D(Basis(), p + Vector3(0, h * 0.5, 0)))
 	for k in 12:
+		await Pace.rest("secret: cavern_extras")
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(0.0, R - 1.2)
 		var p := C + Vector3(sin(a) * r, 6.4 + 0.8, cos(a) * r)
@@ -319,6 +331,7 @@ func _cavern_extras(C: Vector3, R: float) -> void:
 		tm.lathe(p, [Vector2(0, 0), Vector2(h * 0.28, -0.05), Vector2(h * 0.1, -h * 0.7), Vector2(0, -h)], 6, rock)
 	# crystals / mushrooms / embers in clumps by the walls, in the theme's light
 	for k in 6:
+		await Pace.rest("secret: cavern_extras")
 		var a := PI * 0.5 + (k - 2.5) * 0.5 + (PI if k % 2 == 0 else 0.0)
 		var p := C + Vector3(sin(a), 0, cos(a)) * (R - 0.9)
 		tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP - Vector3(sin(a), 0, cos(a)) * 0.4).normalized())), p))
@@ -429,6 +442,7 @@ func _mound_dressing(C: Vector3, R: float, top: float) -> void:
 func _chamber_dressing(C: Vector3, R: float) -> void:
 	var glow := String(th.glow)
 	for k in 9:
+		await Pace.rest("secret: chamber_dressing")
 		var a := PI + (k - 4) * 0.42
 		var d := Vector3(sin(a), 0, cos(a))
 		var p := C + d * (R - 0.6)
@@ -448,10 +462,12 @@ func _chamber_dressing(C: Vector3, R: float) -> void:
 					tm.blob(p + Vector3(0, 0.55, 0), Vector3(0.05, 0.09, 0.05), glow, 5, 3)
 	# urns and bones
 	for k in 4:
+		await Pace.rest("secret: chamber_dressing")
 		var a := PI + (k - 1.5) * 0.9 + 0.45
 		var p := C + Vector3(sin(a), 0, cos(a)) * (R - 1.4)
 		tm.lathe(p, [Vector2(0.15, 0), Vector2(0.32, 0.25), Vector2(0.36, 0.5), Vector2(0.18, 0.8), Vector2(0.22, 0.9), Vector2(0, 0.92)], 9, String(th.stone) if k % 2 == 0 else "bronze")
 	for k in 5:
+		await Pace.rest("secret: chamber_dressing")
 		var p := C + Vector3(rng.randf_range(-R * 0.6, R * 0.6), 0.08, rng.randf_range(-R * 0.3, R * 0.5))
 		tm.box(p, Vector3(0.5, 0.08, 0.08), "bone", Vector3(0, rng.randf() * 180.0, 0), false)
 	tm.blob(C + Vector3(R * 0.45, 0.18, -R * 0.4), Vector3(0.2, 0.2, 0.24), "bone", 7, 4)
@@ -468,6 +484,7 @@ func _ring() -> void:
 	tm.cyl(Vector3(0, -4.0, 0), 10.9, 4.1, st, 32, -1.0, true)
 	# broken low wall
 	for k in 24:
+		await Pace.rest("secret: ring")
 		var a := TAU * (k + 0.5) / 24.0
 		if absf(wrapf(a, -PI, PI)) < 0.3 or rng.randf() < 0.22:
 			continue
@@ -478,6 +495,7 @@ func _ring() -> void:
 			tm.blob(d * 9.6 + Vector3(0, 0.3 + h + 0.1, 0), Vector3(1.0, 0.2, 0.4), "ivy" if th.dress in ["ivy", "mushrooms", "mire", "heather"] else st, 6, 3)
 	# pillars, some broken
 	for k in 6:
+		await Pace.rest("secret: ring")
 		var a := TAU * (k + 0.5) / 6.0 + 0.26
 		var d := Vector3(sin(a), 0, cos(a))
 		var h := rng.randf_range(2.2, 6.0)
@@ -504,6 +522,7 @@ func _ring() -> void:
 	var pz := []
 	var n := {"braziers": 5, "bells": 4, "statues": 4, "runes": 5}.get(String(def.get("puzzle", "")), 0) as int
 	for i in n:
+		await Pace.rest("secret: ring")
 		var a := TAU * (i + 0.5) / n + PI
 		if def.get("puzzle", "") == "runes":
 			a = TAU * (i + 0.3) / n + rng.randf_range(-0.2, 0.2)
@@ -514,7 +533,7 @@ func _ring() -> void:
 		else:
 			pz.append(Vector3(sin(a) * 6.3, 0.3, cos(a) * 6.3))
 	anchors["pieces"] = pz
-	_ring_dressing()
+	await _ring_dressing()
 	_light(Vector3(0, 3.5, 0), 1.2, 14.0)
 
 
@@ -597,6 +616,7 @@ func _spire() -> void:
 	var radius := func(y: float) -> float: return 4.6 - y * 0.09
 	var y := -2.0
 	while y < 16.5:
+		await Pace.rest("secret: spire")
 		var r: float = radius.call(y)
 		_rock(Vector3(rng.randf_range(-0.5, 0.5), y + 1.6, rng.randf_range(-0.5, 0.5)), Vector3(r + 0.4, 2.6, r + 0.3), "", 0.25)
 		y += 2.4
@@ -607,6 +627,7 @@ func _spire() -> void:
 	# footholds spiralling up (a jump each; 0.75 m up, 0.45 m gap)
 	var steps := 27
 	for k in steps:
+		await Pace.rest("secret: spire")
 		var a := k * 0.4
 		var sy := 0.45 + k * 0.75
 		var r: float = radius.call(sy) + 1.15
@@ -618,6 +639,7 @@ func _spire() -> void:
 	tm.cyl(Vector3(0, top - 1.6, 0), 3.4, 0.9, rock, 14)
 	# the nest: twigs, bones and glints
 	for k in 22:
+		await Pace.rest("secret: spire")
 		var a := TAU * k / 22.0
 		var d := Vector3(sin(a), 0, cos(a))
 		var p := d * rng.randf_range(2.2, 3.0) + Vector3(0, top + 0.2, 0)
@@ -625,6 +647,7 @@ func _spire() -> void:
 		tm.tube([p - t * 0.9, p + Vector3(0, 0.25, 0), p + t * 0.9], [0.07, 0.09, 0.05], "wood_dark", 5)
 	tm.blob(Vector3(0, top + 0.12, 0), Vector3(2.4, 0.2, 2.4), "straw", 10, 3)
 	for k in 8:
+		await Pace.rest("secret: spire")
 		var a := rng.randf() * TAU
 		tm.box(Vector3(sin(a), 0, cos(a)) * rng.randf_range(0.8, 2.0) + Vector3(0, top + 0.3, 0), Vector3(0.12, 0.04, 0.12), "gold_glint", Vector3(0, rng.randf() * 90.0, 0), false)
 	tm.box(Vector3(1.4, top + 0.3, -0.6), Vector3(0.6, 0.08, 0.1), "bone", Vector3(0, 30, 0), false)
@@ -642,6 +665,7 @@ func _spire() -> void:
 			tm.pop()
 	# fallen footholds at the foot
 	for k in 3:
+		await Pace.rest("secret: spire")
 		var a := rng.randf() * TAU
 		var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(6.0, 8.0)
 		p.y = _g(p.x, p.z) + 0.15
@@ -656,6 +680,7 @@ func _buried() -> void:
 	var cp := Vector3(2.4, 0, -1.4)
 	cp.y = _g(cp.x, cp.z)
 	for k in 3:
+		await Pace.rest("secret: buried")
 		tm.blob(cp + Vector3(0, 0.25 + k * 0.42, 0), Vector3(0.75 - k * 0.15, 0.24, 0.65 - k * 0.12), String(th.rock), 7, 4)
 	# marker: a leaning stake with a rag, or a crooked witch-stake with charms
 	var mp := Vector3(-1.8, 0, -1.6)
@@ -696,7 +721,7 @@ func _buried() -> void:
 # --- Vault -------------------------------------------------------------------
 
 func _vault() -> void:
-	_grotto(7.4, 1.8, "sigils", true)
+	await _grotto(7.4, 1.8, "sigils", true)
 	var mouth: Vector3 = anchors.mouth
 	var st := String(th.stone)
 	# carved facade round the door
@@ -706,19 +731,23 @@ func _vault() -> void:
 	# the seven sockets, in an arc over the door
 	var sockets := []
 	for k in SecretCatalog.SIGIL_COUNT:
+		await Pace.rest("secret: vault")
 		var a := lerpf(-1.05, 1.05, k / 6.0)
 		var p := mouth + Vector3(sin(a) * 3.0, 4.0 + cos(a) * 1.9, 0.65)
 		tm.cyl(p - Vector3(0, 0, 0.1), 0.34, 0.2, st, 10)
 		sockets.append(p + Vector3(0, 0, 0.08))
 	anchors["sockets"] = sockets
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: vault")
 		_warden_statue(mouth + Vector3(sx * 4.6, 0.4, 1.4), 0.0, 5.6)
 	# inside: two more statues and pillars
 	var C: Vector3 = anchors.inner
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: vault")
 		_warden_statue(C + Vector3(sx * 4.4, 0.0, -2.0), sx * -0.6, 3.6)
 		tm.cyl(C + Vector3(sx * 3.2, 0, 2.6), 0.45, 5.6, st, 10, 0.4, true)
 	for k in 14:
+		await Pace.rest("secret: vault")
 		var p := C + Vector3(rng.randf_range(-5, 5), 0.06, rng.randf_range(-4, 3))
 		tm.box(p, Vector3(0.14, 0.04, 0.14), "gold_glint", Vector3(0, rng.randf() * 90.0, 0), false)
 	_light(C + Vector3(0, 3.0, -4.0), 1.4, 9.0, Color(1.0, 0.8, 0.45))
@@ -763,6 +792,7 @@ func _shelf() -> void:
 	var pts := [Vector3(-3.8, -0.15, 0), Vector3(-17.5, -4.9, 0), Vector3(-21.5, -4.9, 0), Vector3(-21.5, -4.9, 0),
 		Vector3(-6.5, -9.8, 0), Vector3(-2.0, -9.8, 0)]
 	for i in pts.size():
+		await Pace.rest("secret: shelf")
 		var p: Vector3 = pts[i]
 		var fz: float = maxf(face.call(p.x, p.y - 0.6), face.call(p.x, p.y - 2.5))
 		pts[i] = Vector3(p.x, p.y, fz + (1.0 if i < 3 else 3.4))
@@ -772,6 +802,7 @@ func _shelf() -> void:
 	_ramp(pts[3] + Vector3(1.6, 0, 2.4), pts[4], 1.7, st, 0.45)
 	# corbels under the steps
 	for t in [0.15, 0.5, 0.85]:
+		await Pace.rest("secret: shelf")
 		var c: Vector3 = (pts[0] as Vector3).lerp(pts[1], t)
 		_rock(c + Vector3(0, -1.1, -0.2), Vector3(1.0, 0.9, 0.9), rock)
 		var c2: Vector3 = (pts[3] as Vector3 + Vector3(1.6, 0, 2.4)).lerp(pts[4], t)
@@ -789,6 +820,7 @@ func _shelf() -> void:
 	# overhang hood and side buttresses
 	_rock(ledge + Vector3(0, 5.2, -0.4), Vector3(8.6, 1.6, 3.0), rock)
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: shelf")
 		_rock(ledge + Vector3(sx * 8.2, 1.8, 0.0), Vector3(1.8, 3.6, 2.4), rock)
 	# smugglers' things: crates, a barrel, rope, a lantern on a hook
 	tm.box(ledge + Vector3(-4.6, 0.4, -1.0), Vector3(0.9, 0.8, 0.9), "boards", Vector3(0, 12, 0))
@@ -836,6 +868,7 @@ func _crack() -> void:
 	var C := Vector3(0, 0, -1.5)
 	tm.cyl(C + Vector3(0, -2.0, 0), 3.6, 2.05, "flagstone", 14, -1.0, true)
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: crack")
 		tm.push(Transform3D(Basis(Vector3.FORWARD, sx * 0.34), C + Vector3(sx * 3.2, 3.4, 0.6)))
 		tm.box(Vector3.ZERO, Vector3(1.6, 8.0, 7.0), rock)
 		tm.pop()
@@ -846,11 +879,13 @@ func _crack() -> void:
 	tm.box(C + Vector3(0, 2.2, -2.7), Vector3(2.6, 3.4, 0.5), "carved_dark")
 	_glyph(C + Vector3(0, 2.9, -2.43), 0.36, "rune")
 	for k in 4:
+		await Pace.rest("secret: crack")
 		tm.box(C + Vector3(0, 1.6 - k * 0.28, -2.43), Vector3(1.8 - k * 0.2, 0.06, 0.03), "rune", Vector3.ZERO, false)
 	# altar
 	tm.box(C + Vector3(0, 0.5, -1.4), Vector3(1.4, 1.0, 0.9), st)
 	tm.box(C + Vector3(0, 1.05, -1.4), Vector3(1.7, 0.12, 1.1), st)
 	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: crack")
 		tm.cyl(C + Vector3(sx * 0.65, 1.11, -1.75), 0.06, 0.22, "parchment", 6)
 		tm.blob(C + Vector3(sx * 0.65, 1.38, -1.75), Vector3(0.04, 0.07, 0.04), "candle", 5, 3)
 	anchors["altar"] = C + Vector3(0, 1.12, -1.3)

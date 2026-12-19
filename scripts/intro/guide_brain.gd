@@ -68,7 +68,17 @@ func face_point(p: Vector3) -> void:
 	_face_yaw = atan2(-to.x, -to.z)
 
 
+var _floor_y := INF      # height of the last ground stood on
+
+
 func _physics_process(delta: float) -> void:
+	# Over the cliff edge (the player can be met right beside it): back on the
+	# street, or the one who leads the tour would be gone for good.
+	if body.is_on_floor():
+		_floor_y = body.global_position.y
+	elif body.global_position.y < _floor_y - 6.0 and _moving:
+		place(_final if _leading == null else _target)
+		_floor_y = INF
 	if not _moving:
 		body.move_intent = Vector3.ZERO
 		body.wants_sprint = false

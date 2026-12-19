@@ -9,6 +9,7 @@ extends RefCounted
 ## the rim a waterfall that frays into mist. Islands bob very slowly.
 ## Unreachable for now (no collision), pure wonder.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const FALLS_SHADER := preload("res://scenes/beyond/materials/beyond_falls.gdshader")
 
@@ -43,7 +44,7 @@ static func build(parent: Node3D, gen: BeyondWorldGen, rng: RandomNumberGenerato
 		root.position = Vector3(x, gen.height_at(x, z) + rng.randf_range(80.0, 200.0) + r, z)
 		root.rotation.y = rng.randf() * TAU
 		parent.add_child(root)
-		build_one(root, r, rng.randi(), big)
+		await build_one(root, r, rng.randi(), big)
 		out.append(root)
 		# Little satellite rocks drifting around the big ones.
 		if r > 26.0:
@@ -53,7 +54,7 @@ static func build(parent: Node3D, gen: BeyondWorldGen, rng: RandomNumberGenerato
 				var a := rng.randf() * TAU
 				sat.position = Vector3(cos(a), 0, sin(a)) * r * rng.randf_range(1.4, 2.1) + Vector3(0, rng.randf_range(-r * 0.8, r * 0.3), 0)
 				root.add_child(sat)
-				build_one(sat, rng.randf_range(3.0, 7.0), rng.randi(), false, true)
+				await build_one(sat, rng.randf_range(3.0, 7.0), rng.randi(), false, true)
 	return out
 
 
@@ -79,6 +80,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	# Outline of the top: irregular, a couple of bays and points.
 	var outline := PackedFloat32Array()
 	for i in sides:
+		await Pace.rest("isle: build_one")
 		var a := TAU * i / sides
 		var c := Vector2(cos(a), sin(a))
 		var k := 1.0 + 0.2 * n.get_noise_2d(c.x * 1.3, c.y * 1.3) + 0.08 * n.get_noise_2d(c.x * 4.0 + 9.0, c.y * 4.0)
@@ -94,6 +96,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	var rings := 6
 	var top_grid: Array = []
 	for k in rings + 1:
+		await Pace.rest("isle: build_one")
 		var t := float(k) / rings
 		var row: Array = []
 		for i in sides:
@@ -106,6 +109,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	var grass := Color(0.42, 0.6, 0.32) if not bare else Color(0.48, 0.44, 0.54)
 	var grass2 := Color(0.58, 0.68, 0.4) if not bare else Color(0.52, 0.48, 0.6)
 	for k in rings:
+		await Pace.rest("isle: build_one")
 		for i in sides:
 			var j := (i + 1) % sides
 			var a: Vector3 = top_grid[k][i]
@@ -122,6 +126,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	var under: Array = []
 	var levels := 12
 	for k in levels + 1:
+		await Pace.rest("isle: build_one")
 		var t := float(k) / levels
 		var row: Array = []
 		for i in sides:
@@ -144,6 +149,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	# Bottom point, off centre.
 	var tip := Vector3(rng.randf_range(-0.2, 0.2) * r, -depth * 1.08, rng.randf_range(-0.2, 0.2) * r)
 	for k in levels:
+		await Pace.rest("isle: build_one")
 		for i in sides:
 			var j := (i + 1) % sides
 			var a: Vector3 = under[k][i]
@@ -156,12 +162,14 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 			_tri(st_rock, a, c, b, col)
 			_tri(st_rock, a, d, c, col)
 	for i in sides:
+		await Pace.rest("isle: build_one")
 		var j := (i + 1) % sides
 		_tri(st_rock, under[levels][i], tip, under[levels][j], _strata(tip.y, r, n, tip))
 
 	# --- hanging lobes and stalactites ------------------------------------
 	var lobes := rng.randi_range(3, 6) if not bare else 1
 	for l in lobes:
+		await Pace.rest("isle: build_one")
 		var a := rng.randf() * TAU
 		var dist := rng.randf_range(0.25, 0.6) * r
 		var top_y := -depth * rng.randf_range(0.25, 0.5)
@@ -170,11 +178,14 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 		_lobe(st_rock, Vector3(cos(a) * dist, top_y, sin(a) * dist), lr, ld, n, r, rng)
 	var spikes := int(r * 0.6)
 	for s in spikes:
+		await Pace.rest("isle: build_one")
 		var i := rng.randi() % sides
 		var p: Vector3 = (under[rng.randi_range(1, 3)][i] as Vector3) * 0.92
 		_lobe(st_rock, p, r * rng.randf_range(0.04, 0.08), r * rng.randf_range(0.25, 0.6), n, r, rng, 5)
 
+	await Pace.rest("isle: build_one")
 	st_top.generate_normals()
+	await Pace.rest("isle: build_one")
 	st_rock.generate_normals()
 	var top_mi := MeshInstance3D.new()
 	top_mi.name = "Top"
@@ -188,7 +199,8 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	root.add_child(rock_mi)
 
 	if not bare:
-		_decorate(root, r, outline, sides, top_grid[rings], rng, big)
+		await Pace.rest("isle: build_one")
+		await _decorate(root, r, outline, sides, top_grid[rings], rng, big)
 	# Slow bob, each island on its own phase.
 	var bob := root.create_tween() if root.is_inside_tree() else null
 	if bob:
@@ -255,6 +267,7 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 	var tm := TownMesh.new()
 	var trees := int(r * 0.22) + 1
 	for t in trees:
+		await Pace.rest("isle: decorate")
 		var a := rng.randf() * TAU
 		var d := sqrt(rng.randf()) * r * 0.7
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
@@ -272,6 +285,7 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 	# Crystal clusters (the Shimmerglass's own glass).
 	var clusters := int(r * 0.12) + 1
 	for c in clusters:
+		await Pace.rest("isle: decorate")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(0.2, 0.85) * r
 		var p := Vector3(cos(a) * d, (1.0 - pow(d / r, 2.0)) * r * 0.06 - 0.4, sin(a) * d)
@@ -295,8 +309,10 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 			tm.cyl(p, 0.55, h, "marble", 10, 0.48)
 			tm.box(p + Vector3(0, h + 0.2, 0), Vector3(1.5, 0.4, 1.5), "marble", Vector3.ZERO, false)
 		_crystal(tm, c0, Vector3.UP, 1.2, 7.0, "prism")
+	await Pace.rest("isle: decorate")
 	BeyondMats.commit(tm, root, "Dressing", true)
 	for child in root.get_children():
+		await Pace.rest("isle: decorate")
 		if child is StaticBody3D:
 			child.queue_free()  # out of reach: no collision needed
 
@@ -319,6 +335,7 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 		# A small spring pool feeding it.
 		var pool := TownMesh.new()
 		pool.cyl(edge - dir * (r * 0.18) + Vector3(0, -0.15, 0), r * 0.13, 0.25, "water", 14)
+		await Pace.rest("isle: decorate")
 		BeyondMats.commit(pool, root, "Spring", false)
 
 

@@ -32,6 +32,11 @@ where it left the published `main`), not with a plain `git merge`.
      296 in the last run (22 gaps over 50 ms, 11.3 s load). Edits made after that
      run (ground parts, trails, terraces, secrets) are not measured. People will
      change when the new bodies land.
+   - Dec 19, later: the last uncommitted edits (land beyond, castles, sites,
+     isles, secrets) were cut off halfway: some callers did not `await`. Finished
+     and committed; secrets, beyond, arch, castles and crossing tests pass, and
+     `load_stall_test` now runs every load, beyond included, with no script
+     errors. It still fails its 50 ms limit. Its worst gaps name what is next.
    - Not measured at all: the land beyond (out, back, after death) and any
      windowed run, so shader and upload gaps are unknown.
    - Tests: smoke, loading_flow, town, outpost, beyond, plants, housing, secrets,

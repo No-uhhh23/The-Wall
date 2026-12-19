@@ -22,6 +22,7 @@ extends RefCounted
 ##
 ## Each site root gets a "boss_spot" meta (Vector3, world) like the castles.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 var tm := TownMesh.new()
@@ -41,14 +42,14 @@ static func build(node: Node3D, world: BeyondWorldGen, kind: String, seed_value:
 	s._mon = Monuments.new(node, world)
 	s._boss_spot = Vector3(0, 0.3, -24.0)
 	match kind:
-		"elder_tree": s._elder_tree()
-		"drowned_temple": s._drowned_temple()
-		"geode": s._geode()
-		"forge": s._forge()
-		"colossus": s._colossus()
-		"frozen_falls": s._frozen_falls()
-		"giants_stair": s._giants_stair()
-		"hamlet": s._hamlet()
+		"elder_tree": await s._elder_tree()
+		"drowned_temple": await s._drowned_temple()
+		"geode": await s._geode()
+		"forge": await s._forge()
+		"colossus": await s._colossus()
+		"frozen_falls": await s._frozen_falls()
+		"giants_stair": await s._giants_stair()
+		"hamlet": await s._hamlet()
 	BeyondMats.commit(s.tm, node, "Site", true)
 	s._mon._finish()
 	for l in s._lights:
@@ -105,6 +106,7 @@ func _elder_tree() -> void:
 	var pts := []
 	var radii := []
 	for k in 8:
+		await Pace.rest("site: elder_tree")
 		var t := k / 7.0
 		pts.append(Vector3(0, -2.0 + h * t, 0) + lean * t * t + Vector3(sin(t * 5.0), 0, cos(t * 4.0)) * 0.8)
 		radii.append(r * (1.0 - t * 0.62) * (1.35 if k == 0 else 1.0))
@@ -115,6 +117,7 @@ func _elder_tree() -> void:
 	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, h * 0.3 - 2.0, 0)))
 	# Buttress roots that arch out and dive into the ground.
 	for k in 9:
+		await Pace.rest("site: elder_tree")
 		var a := TAU * k / 9.0 + rng.randf_range(-0.15, 0.15)
 		var d := Vector3(cos(a), 0, sin(a))
 		var far := rng.randf_range(14.0, 22.0)
@@ -125,6 +128,7 @@ func _elder_tree() -> void:
 	# Branches and the canopy: big cloud-like masses.
 	var crown := pts[7] as Vector3
 	for k in 7:
+		await Pace.rest("site: elder_tree")
 		var a := TAU * k / 7.0 + rng.randf() * 0.4
 		var d := Vector3(cos(a), 0, sin(a))
 		var start := crown + Vector3(0, -rng.randf_range(4.0, 14.0), 0)
@@ -136,6 +140,7 @@ func _elder_tree() -> void:
 	tm.blob(crown + Vector3(3.0, 12.0, -2.0), Vector3(9.0, 6.0, 9.0), "leaf", 12, 6)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
+		await Pace.rest("site: elder_tree")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(8.0, 24.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
@@ -163,15 +168,18 @@ func _drowned_temple() -> void:
 	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
 	# Three stepped tiers, a little tilted as they sink.
 	for k in 3:
+		await Pace.rest("site: drowned_temple")
 		var w := 42.0 - k * 11.0
 		var y := base + k * 3.0
 		tm.box(Vector3(0, y, 0), Vector3(w, 4.0, w), stone, Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-2.0, 2.0)))
 	var top := base + 2 * 3.0 + 2.0
 	# Broad steps up the front.
 	for k in 11:
+		await Pace.rest("site: drowned_temple")
 		tm.box(Vector3(0, base - 0.6 + k * 0.75, -21.5 + k * 1.15), Vector3(8.0, 0.75, 1.25), stone)
 	# Colonnade round the top tier; some columns fallen into the water.
 	for k in 12:
+		await Pace.rest("site: drowned_temple")
 		var a := TAU * k / 12.0
 		var p := Vector3(cos(a), 0, sin(a)) * 12.5 + Vector3(0, top, 0)
 		if rng.randf() < 0.3:
@@ -184,6 +192,7 @@ func _drowned_temple() -> void:
 		tm.box(p + Vector3(0, 10.8, 0), Vector3(2.8, 0.7, 2.8), stone, Vector3.ZERO, false)
 	# Broken entablature ring on the columns, and a central sanctum.
 	for k in 12:
+		await Pace.rest("site: drowned_temple")
 		if rng.randf() < 0.35:
 			continue
 		var a := TAU * (k + 0.5) / 12.0
@@ -193,6 +202,7 @@ func _drowned_temple() -> void:
 	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
 	# Idol heads half submerged at the front corners.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("site: drowned_temple")
 		var p := Vector3(sx * 17.0, g + 0.5, -18.0)
 		tm.blob(p, Vector3(2.8, 3.6, 2.8), stone, 10, 6)
 		tm.box(p + Vector3(0, 2.0, -2.2), Vector3(3.2, 0.5, 0.6), stone, Vector3.ZERO, false)
@@ -200,6 +210,7 @@ func _drowned_temple() -> void:
 			tm.blob(p + Vector3(ex * 0.9, 1.0, -2.45), Vector3(0.45, 0.35, 0.2), "bog_glow", 6, 3)
 	# Reeds and lily pads.
 	for k in 70:
+		await Pace.rest("site: drowned_temple")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(23.0, 37.0)
 		var p := Vector3(cos(a) * d, g + 0.3, sin(a) * d)
@@ -216,6 +227,7 @@ func _geode() -> void:
 	# A rocky rim with crystals bursting inward and up.
 	var n := 22
 	for k in n:
+		await Pace.rest("site: geode")
 		var a := TAU * k / n
 		var p := Vector3(cos(a), 0, sin(a)) * 26.0
 		p.y = _ground(p.x, p.z)
@@ -226,6 +238,7 @@ func _geode() -> void:
 	# Glassy floor in the bowl and a crown of crystal spires at the middle.
 	tm.cyl(Vector3(0, _ground(0, 0) + 0.05, 0), 18.0, 0.2, "floor_lilac", 24)
 	for k in 7:
+		await Pace.rest("site: geode")
 		var a := TAU * k / 7.0
 		var dir := Vector3(cos(a) * 0.35, 1.0, sin(a) * 0.35)
 		_crystal(Vector3(cos(a) * 2.0, _ground(0, 0), sin(a) * 2.0), dir, 1.6, rng.randf_range(16.0, 30.0), "prism")
@@ -242,20 +255,25 @@ func _forge() -> void:
 	var pool := Vector3(-10.0, g - 0.3, 6.0)
 	# Slabs of cooled crust shoved up round the edge.
 	for k in 15:
+		await Pace.rest("site: forge")
 		var a := TAU * k / 15.0 + rng.randf_range(-0.12, 0.12)
 		var b := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(PI * 0.5 + rng.randf_range(-0.25, 0.1), 0, rng.randf_range(-0.4, 0.4)))
 		var l := rng.randf_range(3.6, 5.4)
+		await Pace.rest("site: forge")
 		_mon._piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(b.scaled_local(Vector3(l * 2.0, l, l * 1.9)), pool + Vector3(cos(a) * 8.7, rng.randf_range(-0.2, 0.25), sin(a) * 8.7 - 1.0)), Monuments.cliff_material())
 	tm.cyl(pool, 8.0, 0.35, "lava", 20)
 	_lights.append([pool + Vector3(0, 3.0, 0), Color(1.0, 0.45, 0.15), 26.0])
 	# The giant's anvil, on the rock it was bolted to.
 	var iron := Monuments.iron_material(Color(0.22, 0.20, 0.20), 0.35)
 	var ap := Vector3(10.0, g, -4.0)
+	await Pace.rest("site: forge")
 	_mon._piece("mound", Transform3D(Basis(Vector3.UP, 0.7).scaled_local(Vector3(7.0, 2.4, 5.0)), ap + Vector3(0, 0.2, 0)), Monuments.rock_material())
+	await Pace.rest("site: forge")
 	_mon._piece("giant_anvil", Transform3D(Basis.from_euler(Vector3(0.02, -0.12, -0.03)).scaled(Vector3.ONE * 5.0), ap + Vector3(-0.5, 1.4, 0)), iron)
 	# A hammer bigger than a house, its handle let fall against the anvil.
 	var lean := Basis(Vector3.BACK, -0.66)
 	var hammer := Transform3D(lean, ap + Vector3(-12.0, 1.3, 0.2))
+	await Pace.rest("site: forge")
 	_mon._piece("giant_hammer", hammer * Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 3.2), Vector3.ZERO), iron)
 	tm.push(hammer)
 	tm.tube([Vector3(0, -1.9, 0), Vector3(0.05, 3.0, 0), Vector3(-0.1, 8.0, 0.08), Vector3(0.04, 13.5, 0)], [0.66, 0.60, 0.52, 0.62], "great_bark", 12)
@@ -267,6 +285,7 @@ func _forge() -> void:
 	# Ruined forge hall with a chimney.
 	var hp := Vector3(0, g, 18.0)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("site: forge")
 		tm.box(hp + Vector3(sx * 8.0, 3.5, 0), Vector3(1.4, 7.0 - (2.5 if sx > 0 else 0.0), 12.0), "stone_black")
 	tm.box(hp + Vector3(0, 3.5, 6.0), Vector3(17.0, 7.0, 1.4), "stone_black")
 	tm.cyl(hp + Vector3(-4.0, 0, 4.5), 2.2, 24.0, "stone_black", 10, 1.7, true)
@@ -274,6 +293,7 @@ func _forge() -> void:
 	_lights.append([hp + Vector3(-4.0, 2.5, 1.0), Color(1.0, 0.55, 0.2), 12.0])
 	# Obsidian, broken out of the ground in sheaves.
 	for k in 9:
+		await Pace.rest("site: forge")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(24.0, 40.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
@@ -295,18 +315,23 @@ func _colossus() -> void:
 	var g := _ground(0, 0)
 	# A stone king, buried to the beard: crown, broken hair, half shut eyes.
 	var hp := Vector3(0, g + 4.0, 0)
+	await Pace.rest("site: colossus")
 	_mon._piece("giant_head", Transform3D(Basis.from_euler(Vector3(0.12, 0.3, 0.2)).scaled(Vector3.ONE * 11.0), hp + Vector3(0, 3.6, 0)), Monuments.stone_material(true))
 	# A great hand reaching out of the sand, one finger lost.
+	await Pace.rest("site: colossus")
 	_mon._piece("giant_hand", Transform3D(Basis.from_euler(Vector3(-0.16, -0.5, 0.12)).scaled(Vector3.ONE * 6.2), Vector3(22.0, _ground(22.0, -6.0) + 4.4, -6.0)), Monuments.stone_material())
 	# His sword, driven into a dune to half its length.
+	await Pace.rest("site: colossus")
 	_mon._piece("giant_sword", Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)).scaled_local(Vector3(7.5, 7.5, 9.0)), Vector3(-20.0, _ground(-20.0, 8.0) - 3.5, 8.0)), Monuments.iron_material(Color(0.74, 0.54, 0.35)))
 	# Dunes heaped against everything.
 	var dunes := [[Vector3(-1, 0, -7.5), Vector3(13.0, 2.4, 8.0)], [Vector3(7.5, 0, 3.0), Vector3(9.0, 2.8, 12.0)], [Vector3(-8.0, 0, 4.0), Vector3(8.0, 2.2, 11.0)],
 		[Vector3(22.0, 0, -5.0), Vector3(8.0, 1.8, 6.5)], [Vector3(-20.0, 0, 8.0), Vector3(7.5, 2.0, 6.0)]]
 	for k in 6:
+		await Pace.rest("site: colossus")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(14.0, 32.0)
 		dunes.append([Vector3(cos(a) * d, 0, sin(a) * d), Vector3(rng.randf_range(6.0, 11.0), rng.randf_range(0.8, 1.9), rng.randf_range(5.0, 9.0))])
+	await Pace.rest("site: colossus")
 	_mon.heaps(dunes)
 	_lights.append([hp + Vector3(0, 18.0, -10.0), Color(0.75, 0.5, 1.0), 14.0])
 	_boss_spot = Vector3(0, g + 0.3, -28.0)
@@ -319,6 +344,7 @@ func _frozen_falls() -> void:
 	# A curved ice-crusted cliff behind (local +Z), with the frozen fall down its middle.
 	var rock := Monuments.cliff_material()
 	for k in 9:
+		await Pace.rest("site: frozen_falls")
 		var a := lerpf(-1.1, 1.1, k / 8.0)
 		var p := Vector3(sin(a) * 30.0, g - 2.0, cos(a) * 30.0)
 		var h := 34.0 - absf(a) * 10.0 + rng.randf_range(-3, 3)
@@ -328,12 +354,15 @@ func _frozen_falls() -> void:
 			var tall: float = h * [1.0, 0.74, 0.46][j]
 			var off := Vector3(rng.randf_range(-3.0, 3.0), 0, [0.5, -2.6, -5.0][j])
 			var b := Basis(Vector3.UP, a + PI + rng.randf_range(-0.35, 0.35)) * Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.08, 0.08)))
+			await Pace.rest("site: frozen_falls")
 			_mon._piece(kind, Transform3D(b.scaled_local(Vector3([40.0, 30.0, 22.0][j], tall, [42.0, 30.0, 24.0][j])), p + Basis(Vector3.UP, a) * off), rock)
 	# The fall, poured down the middle and stopped, its spray heaped in the pool.
+	await Pace.rest("site: frozen_falls")
 	_mon._piece("ice_fall", Transform3D(Basis().scaled(Vector3(9.5, 10.4, 10.0)), Vector3(0, g + 0.2, 25.0)), Monuments.ice_material())
 	tm.cyl(Vector3(0, g + 0.05, 16.0), 9.0, 0.3, "ice_block", 22)
 	# Ice spires and a rune shrine.
 	for k in 12:
+		await Pace.rest("site: frozen_falls")
 		var a := rng.randf_range(-PI, PI)
 		var d := rng.randf_range(10.0, 26.0)
 		var p := Vector3(sin(a) * d, 0, cos(a) * d - 4.0)
@@ -342,6 +371,7 @@ func _frozen_falls() -> void:
 	var sp := Vector3(0, g, 6.0)
 	tm.cyl(sp, 4.0, 0.6, "floor_frost", 16)
 	for k in 4:
+		await Pace.rest("site: frozen_falls")
 		var a := TAU * k / 4.0 + PI * 0.25
 		var p := sp + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0)
 		tm.box(p + Vector3(0, 2.0, 0), Vector3(0.9, 4.0, 0.9), "stone_frost")
@@ -356,6 +386,7 @@ func _giants_stair() -> void:
 	var g := _ground(0, 0)
 	var cols := 0
 	for ix in range(-6, 7):
+		await Pace.rest("site: giants_stair")
 		for iz in range(-5, 8):
 			var p := Vector3(ix * 3.4 + (iz % 2) * 1.7, 0, iz * 2.95)
 			if p.length() > 22.0 + rng.randf() * 4.0:
@@ -372,6 +403,7 @@ func _giants_stair() -> void:
 	var tp := Vector3(0, g + 20.5, 18.0)
 	tm.lathe(tp, [Vector2(0, 0), Vector2(3.4, 0), Vector2(3.0, 14.0), Vector2(0, 14.0)], 12, "stone_dark", Vector3.ZERO, true)
 	for k in 6:
+		await Pace.rest("site: giants_stair")
 		var a := TAU * k / 6.0
 		tm.box(tp + Vector3(cos(a) * 3.0, 14.6 + rng.randf_range(0, 1.5), sin(a) * 3.0), Vector3(1.2, 1.6, 1.0), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
 	tm.box(tp + Vector3(0, 3.0, -3.1), Vector3(1.6, 3.0, 0.3), "void", Vector3.ZERO, false)
@@ -383,6 +415,7 @@ func _hamlet() -> void:
 	var spots := [Vector3(-12, 0, -6), Vector3(10, 0, -10), Vector3(-6, 0, 12), Vector3(14, 0, 8)]
 	var walls := ["plaster", "plaster_ochre", "plaster_sage", "plaster_rose"]
 	for i in spots.size():
+		await Pace.rest("site: hamlet")
 		var p: Vector3 = spots[i]
 		p.y = _ground(p.x, p.z)
 		var yaw := rng.randf_range(-30, 30) + i * 90.0
@@ -422,6 +455,7 @@ func _hamlet() -> void:
 	root.add_child(sails)
 	var st := TownMesh.new()
 	for k in 4:
+		await Pace.rest("site: hamlet")
 		st.push(Transform3D(Basis(Vector3.BACK, TAU * k / 4.0), Vector3.ZERO))
 		st.box(Vector3(0, 5.0, 0), Vector3(0.25, 10.0, 0.25), "timber", Vector3.ZERO, false)
 		st.box(Vector3(0.8, 6.0, -0.05), Vector3(1.4, 7.0, 0.08), "cloth_cream", Vector3.ZERO, false)
@@ -434,6 +468,7 @@ func _hamlet() -> void:
 		tw.tween_property(sails, "rotation:z", -TAU, 14.0).from(0.0)
 	# Fences and a well.
 	for k in 14:
+		await Pace.rest("site: hamlet")
 		var a := TAU * k / 14.0
 		var p := Vector3(cos(a), 0, sin(a)) * 26.0
 		if k % 5 == 2:

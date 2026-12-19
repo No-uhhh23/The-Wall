@@ -155,7 +155,7 @@ func _place_returning_player() -> void:
 func _flash(text: String) -> void:
 	message_label.text = text
 	await get_tree().create_timer(3.0).timeout
-	if message_label.text == text:
+	if is_instance_valid(message_label) and message_label.text == text:
 		message_label.text = ""
 
 

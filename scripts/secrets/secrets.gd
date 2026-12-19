@@ -73,7 +73,7 @@ func _on_scene_ready(s: Node, beyond: bool) -> void:
 	if not is_instance_valid(s) or s != scene:
 		return
 	if beyond:
-		_build_beyond(s)
+		await _build_beyond(s)
 	else:
 		await _build_outpost(s)
 
@@ -378,7 +378,9 @@ func _build_beyond(s: Node) -> void:
 		place.position = spots[p.id][0]
 		place.rotation.y = spots[p.id][1]
 		root.add_child(place)
-		place.setup()
+		await place.setup()
+		if not is_instance_valid(s):
+			return
 		places.append(place)
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])
@@ -453,7 +455,9 @@ func _build_outpost(s: Node) -> void:
 		place.position = pos
 		place.rotation.y = yaw
 		root.add_child(place)
-		place.setup()
+		await place.setup()
+		if not is_instance_valid(s):
+			return
 		places.append(place)
 		await preload("res://scripts/ui/loading/load_pace.gd").next("secrets: " + String(p.id))
 		if not is_instance_valid(s):

@@ -15,10 +15,6 @@ run/main_scene="res://scenes/ui/title_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 config/icon="res://icon.svg"
 
-[audio]
-
-general/text_to_speech=false
-
 [autoload]
 
 Journey="*res://scripts/intro/journey.gd"

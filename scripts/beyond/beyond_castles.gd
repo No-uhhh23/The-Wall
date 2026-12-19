@@ -18,6 +18,7 @@ extends RefCounted
 ##   chest_spot (Vector3), castle_theme (String).
 
 ## theme -> look. stone/dark/floor/roof are material keys (BeyondMats or TownMats).
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const THEMES := {
 	"vale": {"stone": "stone_warm", "dark": "stone", "floor": "cobble", "hall": "floor_stone", "roof": "shingle_red",
 		"banner": "cloth_red", "ruin": 0.35, "ivy": 0.7, "dome": false, "lived": false},
@@ -64,7 +65,7 @@ static func build(node: Node3D, world: BeyondWorldGen, theme: String, seed_value
 	c.H = c.rng.randf_range(20.0, 25.0)
 	c.WH = c.rng.randf_range(10.0, 12.5)
 	c.TR = c.rng.randf_range(3.8, 4.6)
-	c._build()
+	await c._build()
 	node.set_meta("castle_theme", theme)
 
 
@@ -80,6 +81,7 @@ func _build() -> void:
 	var low := INF
 	var reach := H + 5.0
 	for ix in range(-5, 6):
+		await Pace.rest("castle: build")
 		for iz in range(-5, 6):
 			var w := root.global_transform * Vector3(ix * reach / 5.0, 0, iz * reach / 5.0)
 			var h := gen.height_at(w.x, w.z)
@@ -87,21 +89,31 @@ func _build() -> void:
 			low = minf(low, h)
 	root.position.y = top + 0.3
 	var depth := (top + 0.3 - low) + 4.0
-	_platform(depth)
-	_curtain()
-	_corner_towers()
-	_gatehouse()
-	_keep()
-	_wall_ramps()
-	_courtyard()
-	_dressing()
+	await _platform(depth)
+	await Pace.rest("castle: build")
+	await _curtain()
+	await Pace.rest("castle: build")
+	await _corner_towers()
+	await Pace.rest("castle: build")
+	await _gatehouse()
+	await Pace.rest("castle: build")
+	await _keep()
+	await Pace.rest("castle: build")
+	await _wall_ramps()
+	await Pace.rest("castle: build")
+	await _courtyard()
+	await Pace.rest("castle: build")
+	await _dressing()
+	await Pace.rest("castle: build")
 	BeyondMats.commit(tm, root, "Castle", true)
 	for l in _lights:
+		await Pace.rest("castle: build")
 		_add_light(l[0], l[1], l[2])
 	var xf := root.global_transform
 	root.set_meta("boss_spot", xf * _boss_spot)
 	var g: Array = []
 	for p in _garrison:
+		await Pace.rest("castle: build")
 		g.append(xf * (p as Vector3))
 	root.set_meta("garrison_spots", g)
 	root.set_meta("chest_spot", xf * _chest_spot)
@@ -117,6 +129,7 @@ func _platform(depth: float) -> void:
 	tm.box(Vector3(0, -0.15, 0), Vector3(w, 0.3, w), String(th.floor), Vector3.ZERO, false)
 	# A low parapet round the platform edge, except in front of the gate.
 	for s in 4:
+		await Pace.rest("castle: platform")
 		tm.push_at(Vector3.ZERO, s * 90.0)
 		var n := 8
 		for i in n:
@@ -132,6 +145,7 @@ func _platform(depth: float) -> void:
 	var drop := 0.0
 	var run := 6.0
 	for k in 3:
+		await Pace.rest("castle: platform")
 		run = maxf(6.0, drop * 1.9 + 2.0)
 		drop = maxf(0.0, -_ground(0.0, z_edge - run))
 	if drop > 0.4:
@@ -153,6 +167,7 @@ func _platform(depth: float) -> void:
 
 func _curtain() -> void:
 	for s in 4:
+		await Pace.rest("castle: curtain")
 		tm.push_at(Vector3.ZERO, s * 90.0)
 		var x0 := -H + TR - 0.5
 		var x1 := H - TR + 0.5
@@ -216,6 +231,7 @@ func _merlons(xa: float, xb: float, h: float, z: float) -> void:
 
 func _corner_towers() -> void:
 	for c in 4:
+		await Pace.rest("castle: corner_towers")
 		var p := Vector3((1 if c % 2 == 0 else -1) * H, 0, (1 if c < 2 else -1) * H)
 		var broken := rng.randf() < ruin * 0.6
 		var h := WH + rng.randf_range(5.0, 8.5)
@@ -278,6 +294,7 @@ func _gatehouse() -> void:
 	var z := -H
 	var stone := String(th.stone)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: gatehouse")
 		var c := Vector3(sx * 5.6, gh * 0.5 - 1.0, z - 0.5)
 		tm.box(c, Vector3(5.2, gh + 2.0, 8.0), stone)
 		tm.box(Vector3(sx * 5.6, 0.7, z - 4.6), Vector3(5.6, 1.9, 0.6), String(th.dark), Vector3.ZERO, false)
@@ -297,6 +314,7 @@ func _gatehouse() -> void:
 	var top := 7.5
 	tm.box(Vector3(0, (top + gh) * 0.5, z - 0.5), Vector3(6.1, gh - top, 8.0), stone)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: gatehouse")
 		for k in 6:
 			var x0 := sx * (k * 0.5)
 			var x1 := sx * ((k + 1) * 0.5)
@@ -305,22 +323,27 @@ func _gatehouse() -> void:
 			if ya < top:
 				tm.box(Vector3(xm, (ya + top) * 0.5, z - 0.5), Vector3(0.52, top - ya, 8.0), stone, Vector3.ZERO, false)
 	for k in 11:
+		await Pace.rest("castle: gatehouse")
 		var a := PI * k / 10.0
 		tm.box(Vector3(cos(a) * 3.25, 4.5 + sin(a) * 3.25, z - 4.55), Vector3(0.75, 0.9, 0.3), String(th.dark), Vector3(0, 0, rad_to_deg(a) - 90.0), false)
 	# Machicolation gallery over the arch.
 	tm.box(Vector3(0, gh - 0.4, z - 5.0), Vector3(6.2, 1.2, 1.2), String(th.dark), Vector3.ZERO, false)
 	for k in 5:
+		await Pace.rest("castle: gatehouse")
 		tm.box(Vector3(-2.4 + k * 1.2, gh - 1.3, z - 5.0), Vector3(0.4, 0.8, 1.0), String(th.dark), Vector3.ZERO, false)
 	# Portcullis, half raised: iron grid, spikes at the bottom.
 	var pz := z - 2.6
 	for k in 11:
+		await Pace.rest("castle: gatehouse")
 		var x := -2.75 + k * 0.55
 		tm.box(Vector3(x, 7.0, pz), Vector3(0.13, 4.6, 0.13), "iron", Vector3.ZERO, false)
 		tm.lathe(Vector3(x, 4.4, pz), [Vector2(0, 0), Vector2(0.09, 0.3), Vector2(0.0, 0.32)], 4, "iron")
 	for k in 4:
+		await Pace.rest("castle: gatehouse")
 		tm.box(Vector3(0, 5.0 + k * 0.9, pz), Vector3(5.8, 0.13, 0.16), "iron", Vector3.ZERO, false)
 	# Gate leaves swung open inward.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: gatehouse")
 		tm.push_at(Vector3(sx * 2.95, 0, z + 2.5), sx * -105.0)
 		tm.box(Vector3(-sx * 1.45, 3.1, 0), Vector3(2.9, 6.2, 0.28), "boards")
 		for k in 3:
@@ -355,6 +378,7 @@ func _keep() -> void:
 	tm.box(Vector3(0, kh * 0.5 - 0.5, kz + kd * 0.5 - wall * 0.5), Vector3(kw, kh + 1.0, wall), stone)
 	var side_w := (kw - door_w) * 0.5
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: keep")
 		tm.box(Vector3(sx * (door_w * 0.5 + side_w * 0.5), kh * 0.5 - 0.5, front + wall * 0.5), Vector3(side_w, kh + 1.0, wall), stone)
 	tm.box(Vector3(0, (door_h + kh) * 0.5, front + wall * 0.5), Vector3(door_w + 0.02, kh - door_h, wall), stone)
 	# Upper storey: solid slab over the hall.
@@ -363,9 +387,11 @@ func _keep() -> void:
 	tm.box(Vector3(0, 0.05, kz), Vector3(kw - wall * 2.0, 0.1, kd - wall * 2.0), String(th.hall), Vector3.ZERO, false)
 	# Door: arched surround, steps, open double doors.
 	for k in 9:
+		await Pace.rest("castle: keep")
 		var a := PI * k / 8.0
 		tm.box(Vector3(cos(a) * (door_w * 0.5 + 0.3), door_h - 1.6 + sin(a) * 1.9, front - 0.1), Vector3(0.6, 0.7, 0.4), dark, Vector3(0, 0, rad_to_deg(a) - 90.0), false)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: keep")
 		tm.box(Vector3(sx * (door_w * 0.5 + 0.35), (door_h - 1.6) * 0.5, front - 0.1), Vector3(0.6, door_h - 1.6, 0.4), dark, Vector3.ZERO, false)
 		tm.push_at(Vector3(sx * door_w * 0.5, 0, front + wall + 0.1), sx * -100.0)
 		tm.box(Vector3(-sx * door_w * 0.25, door_h * 0.45, 0), Vector3(door_w * 0.5, door_h * 0.9, 0.2), "wood_dark", Vector3.ZERO, false)
@@ -373,6 +399,7 @@ func _keep() -> void:
 	tm.box(Vector3(0, 0.15, front - 1.0), Vector3(door_w + 2.0, 0.3, 1.6), dark)
 	# Buttresses and windows on the outside.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: keep")
 		for k in 3:
 			var zz := front + kd * (0.2 + 0.3 * k)
 			tm.box(Vector3(sx * (kw * 0.5 + 0.5), kh * 0.35, zz), Vector3(1.0, kh * 0.7, 1.4), dark)
@@ -381,6 +408,7 @@ func _keep() -> void:
 			tm.box(Vector3(sx * (kw * 0.5 + 0.02), 4.2, zz), Vector3(0.08, 2.8, 1.0), "void", Vector3.ZERO, false)
 			tm.box(Vector3(sx * (kw * 0.5 + 0.02), kh - 4.0, zz), Vector3(0.08, 2.2, 0.9), "window" if th.lived else "void", Vector3.ZERO, false)
 	for k in 3:
+		await Pace.rest("castle: keep")
 		tm.box(Vector3((k - 1) * kw * 0.3, kh - 4.0, front - 0.02), Vector3(0.9, 2.2, 0.08), "window" if th.lived else "void", Vector3.ZERO, false)
 	# Roof: gable over the keep, or a broken crown on ruined ones.
 	var roof_gone := rng.randf() < ruin * 0.7
@@ -401,6 +429,7 @@ func _keep() -> void:
 	_round_tower(Vector3(tx, 0, tz), 3.4, tower_h, true, false)
 	# Front corner turrets.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: keep")
 		var p := Vector3(sx * (kw * 0.5), kh - 3.0, front)
 		tm.lathe(p, [Vector2(0, -2.0), Vector2(0.4, -2.0), Vector2(1.5, 0.0), Vector2(1.5, 5.0), Vector2(0, 5.0)], 10, stone)
 		if not roof_gone:
@@ -411,7 +440,7 @@ func _keep() -> void:
 	if th.get("snow", false) and not roof_gone and not th.dome:
 		for sx: float in [-1.0, 1.0]:
 			tm.box(Vector3(sx * kw * 0.2, kh + kd * 0.33, kz), Vector3(kw * 0.3, 0.25, kd * 0.4), "snow_cap", Vector3(0, 0, 0), false)
-	_hall(kz, kw - wall * 2.0, kd - wall * 2.0, hall_h, front + wall)
+	await _hall(kz, kw - wall * 2.0, kd - wall * 2.0, hall_h, front + wall)
 
 
 func _merlons_ring(c: Vector3, w: float, d: float) -> void:
@@ -431,9 +460,11 @@ func _hall(kz: float, w: float, d: float, h: float, door_z: float) -> void:
 	var back := kz + d * 0.5
 	# Ceiling beams.
 	for k in 4:
+		await Pace.rest("castle: hall")
 		tm.box(Vector3(0, h - 0.4, door_z + d * (0.15 + 0.23 * k)), Vector3(w, 0.5, 0.5), "timber", Vector3.ZERO, false)
 	# Pillars in two rows.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: hall")
 		for k in 3:
 			var p := Vector3(sx * w * 0.27, 0, door_z + d * (0.22 + 0.26 * k))
 			tm.lathe(p, [Vector2(0, 0), Vector2(0.75, 0), Vector2(0.75, 0.5), Vector2(0.5, 0.8), Vector2(0.45, h - 1.2), Vector2(0.75, h - 0.6), Vector2(0.75, h), Vector2(0, h)], 10, String(th.dark), Vector3.ZERO, true)
@@ -447,6 +478,7 @@ func _hall(kz: float, w: float, d: float, h: float, door_z: float) -> void:
 	tm.box(Vector3(0, 2.7, dz + 0.85), Vector3(1.8, 3.6, 0.35), String(th.stone))
 	tm.box(Vector3(0, 4.55, dz + 0.85), Vector3(0.9, 0.5, 0.36), "gold", Vector3.ZERO, false)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: hall")
 		tm.box(Vector3(sx * 0.9, 1.9, dz + 0.3), Vector3(0.25, 0.4, 1.2), String(th.dark), Vector3.ZERO, false)
 		_brazier(Vector3(sx * w * 0.24, 0.6, dz - 0.6))
 		_banner(Vector3(sx * w * 0.32, h - 1.0, back - 0.05), 1.6, 5.0, true)
@@ -455,6 +487,7 @@ func _hall(kz: float, w: float, d: float, h: float, door_z: float) -> void:
 	_chest(_chest_spot)
 	# Weapon racks and benches along the walls.
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: hall")
 		for k in 2:
 			var z := door_z + d * (0.3 + 0.3 * k)
 			tm.box(Vector3(sx * (w * 0.5 - 0.6), 0.45, z), Vector3(0.6, 0.9, 3.0), "wood_dark", Vector3.ZERO, false)
@@ -464,6 +497,7 @@ func _hall(kz: float, w: float, d: float, h: float, door_z: float) -> void:
 			tm.box(Vector3(sx * (w * 0.5 - 0.45), 1.2, rz - 0.9 + k * 0.6), Vector3(0.06, 2.2, 0.12), "iron", Vector3(0, 0, sx * 8.0), false)
 	# Bones of the last defenders.
 	for k in 4:
+		await Pace.rest("castle: hall")
 		var p := Vector3(rng.randf_range(-w, w) * 0.35, 0.15, rng.randf_range(door_z + 2.0, back - 5.0))
 		tm.blob(p, Vector3(0.35, 0.2, 0.3), "bone", 6, 3)
 		tm.box(p + Vector3(0.5, -0.05, 0.2), Vector3(0.9, 0.08, 0.1), "bone", Vector3(0, rng.randf() * 180.0, 0), false)
@@ -514,6 +548,7 @@ func _on_stairs(p: Vector3, margin: float) -> bool:
 func _wall_ramps() -> void:
 	var out: Array = []
 	for s: int in [1, 3]:
+		await Pace.rest("castle: wall_ramps")
 		tm.push_at(Vector3.ZERO, s * 90.0)
 		var foot := _stair_foot()
 		var top := _stair_top()
@@ -558,6 +593,7 @@ func _courtyard() -> void:
 	tm.lathe(wp, [Vector2(0, 0), Vector2(1.5, 0), Vector2(1.5, 1.0), Vector2(1.2, 1.0), Vector2(1.2, 0.1), Vector2(0, 0.1)], 14, String(th.stone), Vector3.ZERO, true)
 	tm.cyl(wp + Vector3(0, 0.15, 0), 1.18, 0.05, "void", 14)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("castle: courtyard")
 		tm.box(wp + Vector3(sx * 1.35, 1.9, 0), Vector3(0.22, 2.0, 0.22), "timber", Vector3.ZERO, false)
 	tm.box(wp + Vector3(0, 2.9, 0), Vector3(3.0, 0.2, 0.2), "timber", Vector3.ZERO, false)
 	tm.gable_roof(wp + Vector3(0, 0, 0), 3.0, 1.6, 3.1, 0.8, String(th.roof) if not th.dome else "shingle_wood", 0.2, 0.05, 0.05, 0.12, "", false)
@@ -571,6 +607,7 @@ func _courtyard() -> void:
 		tm.blob(sp + Vector3(-1.4, 0.4, 0.8), Vector3(0.5, 0.5, 0.5), String(th.stone), 6, 3)
 	# Carts, crates and barrels against the walls.
 	for k in 5:
+		await Pace.rest("castle: courtyard")
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var p := Vector3(side * (H - T * 0.5 - 1.2), 0, lerpf(front + 4.0, keep_front - 2.0, rng.randf()))
 		if _on_stairs(p, 2.0):
@@ -581,6 +618,7 @@ func _courtyard() -> void:
 	var cp := Vector3(H * 0.15, 0, keep_front - 4.5)
 	_campfire(cp)
 	for k in 2:
+		await Pace.rest("castle: courtyard")
 		_tent(cp + Vector3((k - 0.5) * 9.0, 0, -2.5 + k * 1.0), rng.randf_range(-20, 20) + 90.0 * k)
 	_garrison.append(cp + Vector3(2.5, 0.2, 1.5))
 	_garrison.append(Vector3(-H * 0.4, 0.2, front + 8.0))
