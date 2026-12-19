@@ -39,6 +39,10 @@ where it left the published `main`), not with a plain `git merge`.
      errors (a freed player in `secrets.gd`, since fixed; and a beyond_sites.gd
      caught mid-edit): rerun both. intro_test was never run to its end (it needs
      over 200 s), nor people_test.
+   - Dec 19 evening (bf2aa6c): the 1.3 s freeze at the end of every beyond load
+     was Secrets building all hidden places and stashes in one go on
+     `world_ready`; now one place a slice. Secret clearings and trail solving run
+     via `Pace.on_worker`. Beyond worst gap now ~200 ms (biome map, isles, castles).
    - Next: SkillCaster's first load (190), secret places (50-60 each), people
      and menu tabs (75-145), `_pick` in the loading screen (90-180 at the start);
      then beyond: terrain collision, castles, `terrain.refresh_now`, scatter
