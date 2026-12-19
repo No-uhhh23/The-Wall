@@ -61,7 +61,7 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
 	float fade = 1.0 - smoothstep(5.0, 18.0, length(VERTEX));
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.016 * fade);
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.016 * fade, det));
 	ROUGHNESS = mix(0.95, 0.4, under);
 	SPECULAR = 0.0;
 }

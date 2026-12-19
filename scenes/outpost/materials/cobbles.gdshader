@@ -15,6 +15,7 @@ uniform float z_end = 40.95;      // the Lookout's edge, past the last mask row
 uniform vec4 joint_color : source_color = vec4(0.25, 0.22, 0.17, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.26, 0.33, 0.17, 1.0);
 
+#define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;
@@ -92,7 +93,7 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
 	float fade = 1.0 - smoothstep(4.0, 14.0, length(VERTEX));
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.012 * fade);
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.012 * fade, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

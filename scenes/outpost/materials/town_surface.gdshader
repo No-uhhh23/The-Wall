@@ -411,7 +411,7 @@ void fragment() {
 		// Fade the bump out with distance so far walls do not shimmer.
 		float fade = 1.0 - smoothstep(12.0, 45.0, dist);
 		float s = bump_strength * 0.04 * fade;
-		NORMAL = normalize(abs(det) * NORMAL - grad * s);
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * s, det));
 	}
 	METALLIC = metallic;
 	ROUGHNESS = roughness;

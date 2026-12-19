@@ -247,6 +247,8 @@ func _mat(kind: String) -> Material:
 			m = ArtStyle.glow(st.glow, 3.0)
 		"g_fire":
 			m = ArtStyle.glow(st.fire, 4.5)
+		"g_flame":
+			m = preload("res://scripts/outpost/town/town_mats.gd").flame_material(st.fire)
 		"g_ember":
 			m = ArtStyle.glow((st.fire as Color).darkened(0.35), 2.0)
 		"g_veil":
@@ -907,13 +909,7 @@ func _brazier(side: float) -> void:
 		Vector2(0.72, 1.85), Vector2(0, 1.7)], 10, "g_carved", Vector3.ZERO, false)
 	tm.add_shape(_cyl_shape(0.6, 2.2), Transform3D(Basis(), p + Vector3(0, 1.1, 0)))
 	# flames: tongues of fire licking up out of the bowl, and embers
-	for k in 5:
-		var a := TAU * k / 5.0 + _rng.randf()
-		var o := Vector3(cos(a), 0, sin(a)) * (0.0 if k == 0 else _rng.randf_range(0.18, 0.4))
-		var fh := (1.3 if k == 0 else _rng.randf_range(0.55, 0.95))
-		var lean := Vector3(o.x * 0.6, 0, o.z * 0.6) + Vector3(_rng.randf_range(-0.1, 0.1), 0, _rng.randf_range(-0.1, 0.1))
-		tm.lathe(p + Vector3(0, 2.0, 0) + o, [Vector2(0.0, 0.0), Vector2(0.24, 0.12), Vector2(0.22, fh * 0.35), Vector2(0.1, fh * 0.75), Vector2(0.0, fh)],
-			7, "g_fire", lean)
+	tm.flame(p + Vector3(0, 2.04, 0), 1.7, 2.1, "g_flame")
 	tm.blob(p + Vector3(0, 2.02, 0), Vector3(0.55, 0.12, 0.55), "g_ember", 8, 3)
 	var l := K_light(p + Vector3(0, 2.8, 0.3), _st.fire, 2.2, 13.0)
 	_flames.append(l)

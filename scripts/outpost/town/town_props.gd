@@ -117,9 +117,14 @@ static func mushrooms(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, g
 	for k in rng.randi_range(3, 6):
 		var p := base + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
 		var h := rng.randf_range(0.15, 0.5)
-		tm.cyl(p, 0.05 + h * 0.08, h, "mushroom_stem", 6, 0.04)
-		tm.lathe(p + Vector3(0, h, 0), [Vector2(0, -0.02), Vector2(h * 0.6, -0.04), Vector2(h * 0.55, 0.05), Vector2(0, h * 0.35)], 8,
-			"mushroom_glow" if glowing else "mushroom_cap")
+		var lean := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.16, 0.16)) * h
+		var foot := 0.05 + h * 0.08
+		tm.tube([p - Vector3(0, 0.05, 0), p + Vector3(0, h * 0.3, 0) + lean * 0.2, p + Vector3(0, h * 0.7, 0) + lean * 0.7, p + Vector3(0, h * 1.04, 0) + lean],
+			[foot, foot * 0.62, foot * 0.5, foot * 0.6], "mushroom_stem", 10)
+		var cr := h * rng.randf_range(0.42, 0.62)
+		# gills, the curled rim, then a domed skin with a slight point
+		tm.lathe(p + Vector3(0, h, 0) + lean, [Vector2(0.0, 0.05 * cr), Vector2(cr * 0.55, 0.0), Vector2(cr * 0.93, -0.16 * cr), Vector2(cr, -0.1 * cr), Vector2(cr * 0.94, 0.12 * cr),
+			Vector2(cr * 0.74, 0.36 * cr), Vector2(cr * 0.42, 0.56 * cr), Vector2(cr * 0.14, 0.68 * cr), Vector2(0.0, 0.71 * cr)], 16, "glowcap" if glowing else "mushroom_cap")
 
 
 # ---------------------------------------------------------------- street furniture
@@ -278,11 +283,41 @@ static func tent(tm: TownMesh, base: Vector3, yaw: float, cloth: String, rng: Ra
 		var b := Vector3(sx * w / 2, 0, l / 2)
 		var c := Vector3(0, h, l / 2 + 0.2)
 		var d := Vector3(0, h, -l / 2)
-		tm.quad(a, b, c, d, cloth, [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
+		# canvas: the ridge dips between the poles, the sides belly in, the hem is pegged
+		var skin := func(u: float, t: float) -> Vector3:
+			var q := a.lerp(b, u).lerp(d.lerp(c, u), t)
+			var slack := sin(PI * u)
+			q.y -= slack * 0.17 * t + sin(PI * t) * 0.07
+			q.x -= sx * (sin(PI * t) * (0.10 + 0.10 * slack) + sin(u * 19.0 + t * 5.0) * 0.014 * sin(PI * t))
+			q.x += sx * 0.07 * pow(1.0 - t, 4.0) * absf(cos(u * PI * 3.0))
+			return q
+		for i in 12:
+			for j in 8:
+				var q: Array = []
+				var uvq: Array = []
+				var nq: Array = []
+				for e: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
+					var u := e.x / 12.0
+					var t := e.y / 8.0
+					q.append(skin.call(u, t))
+					uvq.append(Vector2(u, 1.0 - t))
+					var du: Vector3 = skin.call(u + 0.02, t) - skin.call(u - 0.02, t)
+					var dt: Vector3 = skin.call(u, t + 0.02) - skin.call(u, t - 0.02)
+					var nn := du.cross(dt).normalized()
+					nq.append(nn if nn.x * sx > 0.0 else -nn)
+				tm.quad(q[0], q[1], q[2], q[3], cloth, uvq, nq)
+		# guy ropes and pegs
+		for u: float in [0.0, 0.34, 0.67, 1.0]:
+			var hem: Vector3 = skin.call(u, 0.0)
+			tm.cyl(hem + Vector3(sx * 0.06, -0.08, 0), 0.022, 0.2, "wood_dark", 5)
+			if u == 0.0 or u == 1.0:
+				var peg := Vector3(sx * (w / 2 + 0.75), 0.0, hem.z + (0.55 if u > 0.5 else -0.55))
+				tm.cyl(peg - Vector3(0, 0.08, 0), 0.025, 0.24, "wood_dark", 5)
+				tm.tube([peg + Vector3(0, 0.1, 0), Vector3(0, h, hem.z)], [0.011, 0.011], "straw", 4)
 	tm.tri(Vector3(-w / 2, 0, -l / 2), Vector3(w / 2, 0, -l / 2), Vector3(0, h, -l / 2), cloth, [Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 0)])
 	# flaps tied open
 	for sx in [-1, 1]:
-		tm.tri(Vector3(sx * w / 2, 0, l / 2), Vector3(sx * w * 0.2, h * 0.8, l / 2 + 0.15), Vector3(sx * (w / 2 + 0.5), 0.2, l / 2 + 0.5), cloth, [Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])
+		tm.tri(Vector3(sx * w / 2, 0, l / 2), Vector3(sx * w * 0.08, h * 0.82, l / 2 + 0.16), Vector3(sx * (w / 2 + 0.5), 0.2, l / 2 + 0.5), cloth, [Vector2(0, 1), Vector2(1, 0), Vector2(1, 1)])
 	tm.cyl(Vector3(0, 0, l / 2 + 0.25), 0.05, h + 0.3, "wood_dark", 5)
 	tm.cyl(Vector3(0, 0, -l / 2 - 0.05), 0.05, h + 0.2, "wood_dark", 5)
 	tm.box(Vector3(0, 0.08, -0.3), Vector3(0.9, 0.14, 2.0), ["rug_red", "rug_blue", "rug_green"][rng.randi() % 3], Vector3.ZERO, false)
@@ -292,17 +327,22 @@ static func tent(tm: TownMesh, base: Vector3, yaw: float, cloth: String, rng: Ra
 
 
 static func campfire(tm: TownMesh, base: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(base)
 	for i in 9:
 		var a := TAU * i / 9.0
-		tm.blob(base + Vector3(cos(a) * 0.9, 0.12, sin(a) * 0.9), Vector3(0.25, 0.18, 0.22), "stone_dark", 6, 3)
+		rock(tm, base + Vector3(cos(a) * 0.92, 0.0, sin(a) * 0.92), rng, rng.randf_range(0.2, 0.28))
 	for i in 3:
 		tm.box(base + Vector3(0, 0.15, 0), Vector3(1.2, 0.14, 0.14), "log", Vector3(0, i * 60.0, 10), false)
-	tm.lathe(base + Vector3(0, 0.15, 0), [Vector2(0, 0), Vector2(0.4, 0.05), Vector2(0.22, 0.45), Vector2(0, 0.95)], 7, "fire")
+	tm.blob(base + Vector3(0, 0.1, 0), Vector3(0.5, 0.08, 0.5), "fire", 10, 3)
+	tm.flame(base + Vector3(0, 0.16, 0), 1.4, 1.5)
 	# logs to sit on
 	for i in 3:
 		var a := TAU * i / 3.0 + 0.4
 		tm.push(Transform3D(Basis(Vector3.UP, -a) * Basis(Vector3.FORWARD, PI / 2), base + Vector3(cos(a) * 2.6, 0.3, sin(a) * 2.6) + Vector3(-sin(a), 0, cos(a)) * 0.0))
-		tm.cyl(Vector3(0, -0.9, 0), 0.3, 1.8, "log", 8, -1.0, false)
+		tm.cyl(Vector3(0, -0.9, 0), 0.3, 1.8, "great_bark", 14, 0.28, false, false)
+		for e: float in [-0.91, 0.9]:
+			tm.cyl(Vector3(0, e, 0), 0.285, 0.01, "log", 14)
 		tm.pop()
 
 

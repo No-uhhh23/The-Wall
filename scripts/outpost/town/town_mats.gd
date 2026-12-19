@@ -175,6 +175,19 @@ static func get_mat(key: String) -> Material:
 		m = ArtStyle.foliage(f[0], f[1], {"translucency": 0.5, "tip_height": 9.0, "wind_strength": 0.03, "sphere_normals": 0.0})
 	elif key == "water":
 		m = load("res://art/materials/water_lake.tres")
+	elif key == "stream":
+		# the lake's water for a brook three metres wide
+		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()
+		m.set_shader_parameter("foam_width", 0.16)
+		m.set_shader_parameter("wave_scale", 2.6)
+		m.set_shader_parameter("wave_strength", 0.8)
+		m.set_shader_parameter("depth_range", 2.5)
+	elif key == "flame":
+		m = flame_material(Color(1.0, 0.42, 0.1))
+	elif key == "great_bark" or key == "glowcap":
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://art/shaders/%s.gdshader" % key)
+		m = sm
 	elif key == "crystal":
 		m = load("res://scripts/outpost/town/shrine.gd").crystal_material(0.8, false)
 	elif key == "void":
@@ -184,6 +197,13 @@ static func get_mat(key: String) -> Material:
 	else:
 		m = OutpostKit.mat(key)
 	_cache[key] = m
+	return m
+
+
+static func flame_material(tint: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://art/shaders/flame.gdshader")
+	m.set_shader_parameter("tint", tint)
 	return m
 
 

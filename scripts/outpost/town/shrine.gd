@@ -115,6 +115,28 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	parent.add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.6, 0.9, 1.0), 30))
 
 
+## The Moonwell's cut basin and the seven weathered stones that stand round it.
+static func moonwell(parent: Node3D, at: Vector3) -> void:
+	var root := Node3D.new()
+	root.name = "MoonwellStones"
+	root.position = at
+	parent.add_child(root)
+	var m := Masonry.new(41)
+	m.ring(-0.6, -0.08, 3.86, 4.42, 22)
+	m.ring(-0.07, 0.3, 3.84, 4.46, 22, 0.018, 0.5)
+	m.ring(0.31, 0.47, 3.74, 4.62, 17, 0.022, 0.2, 0.045, 0.0, 0.014)
+	var cool := _stone(0.4, 0.22, Color(0.50, 0.54, 0.60), Color(0.40, 0.45, 0.53))
+	m.commit(root, "Basin", cool)
+	var s := Masonry.new(43)
+	for k in 7:
+		var a := TAU * k / 7.0
+		s.rock(Vector3(cos(a) * 6.2, 1.0, sin(a) * 6.2), Vector3(0.75, s.rng.randf_range(2.2, 2.9), 0.62))
+		for j in 2:   # packing stones at the foot
+			var b := a + s.rng.randf_range(-0.16, 0.16)
+			s.rock(Vector3(cos(b) * (5.5 + j * 1.4), 0.02, sin(b) * (5.5 + j * 1.4)), Vector3(0.3, 0.2, 0.26) * s.rng.randf_range(0.7, 1.2))
+	s.commit(root, "Standing", _stone(0.55, -100.0, Color(0.48, 0.50, 0.52), Color(0.38, 0.42, 0.47)))
+
+
 static func crystal_material(glow := 0.9, faceted := true) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = CRYSTAL

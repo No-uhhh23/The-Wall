@@ -552,7 +552,8 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 		for sx in [-1.0, 1.0]:
 			var bp := Vector3(sx * (off - 0.2), 0.0, 1.75)
 			tm.lathe(bp, [Vector2(0.3, 0.0), Vector2(0.14, 0.2), Vector2(0.14, 0.9), Vector2(0.5, 1.15), Vector2(0.55, 1.3), Vector2(0.0, 1.22)], 9, "iron", Vector3.ZERO, true)
-			tm.lathe(bp + Vector3(0, 1.2, 0), [Vector2(0.4, 0), Vector2(0.28, 0.35), Vector2(0, 0.85)], 7, "fire")
+			tm.blob(bp + Vector3(0, 1.25, 0), Vector3(0.42, 0.09, 0.42), "fire", 10, 4)
+			tm.flame(bp + Vector3(0, 1.27, 0), 1.25, 1.4)
 		lights.append([tm.xf * Vector3(0, 2.4, 1.9), Color(1.0, 0.6, 0.3), 2.0, 12.0])
 	tm.pop()
 	for sx in [-1.0, 1.0]:

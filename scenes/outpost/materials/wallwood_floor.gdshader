@@ -10,6 +10,7 @@ uniform sampler2D mask_tex : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 mask_rect;
 uniform float forest_z = -196.0;
 uniform float wall_z = -300.0;
+#define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world;
@@ -38,7 +39,7 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
 	float fade = 1.0 - smoothstep(8.0, 26.0, length(VERTEX));
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.016 * fade);
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.016 * fade, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

@@ -162,6 +162,13 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 		max_r = maxf(max_r, (pr as Vector2).x)
 	var circ := TAU * max_r
 	var grain := TownMats.is_grain(mat)
+	# Living things are round along the profile too; turned stone keeps its edges.
+	var soft: Array[Vector2] = []
+	if mat in ["glowcap", "mushroom_cap"]:
+		for k in profile.size():
+			var q0: Vector2 = profile[maxi(k - 1, 0)]
+			var q1: Vector2 = profile[mini(k + 1, profile.size() - 1)]
+			soft.append(Vector2(q1.y - q0.y, -(q1.x - q0.x)).normalized())
 	for k in profile.size() - 1:
 		var r0: Array = rings[k]
 		var r1: Array = rings[k + 1]
@@ -181,6 +188,12 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 			if grain:
 				# wood: grain runs up the post / barrel staves, not around it
 				luv = [Vector2(v0, u0), Vector2(v0, u1), Vector2(v1, u1), Vector2(v1, u0)]
+			if not soft.is_empty():
+				var s0 := soft[k]
+				var s1 := soft[k + 1]
+				quad(r0[i], r0[i + 1], r1[i + 1], r1[i], mat, luv, [Vector3(cos(a0) * s0.x, s0.y, sin(a0) * s0.x), Vector3(cos(a1) * s0.x, s0.y, sin(a1) * s0.x),
+					Vector3(cos(a1) * s1.x, s1.y, sin(a1) * s1.x), Vector3(cos(a0) * s1.x, s1.y, sin(a0) * s1.x)])
+				continue
 			quad(r0[i], r0[i + 1], r1[i + 1], r1[i], mat, luv, [n0, n1, n1, n0])
 	if collide:
 		var s := CylinderShape3D.new()
@@ -326,7 +339,7 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 			var nrm := side * cos(a) + up * sin(a)
 			ring.append([p + nrm * float(radii[k]), nrm])
 		if k > 0:
-			var circ := TAU * float(radii[k])
+			var circ := TAU * float(radii[0] if mat == "great_bark" else radii[k])   # bark narrows with the limb, without steps
 			for i in sides:
 				var a0: Array = prev_ring[i]
 				var a1: Array = prev_ring[i + 1]
@@ -338,6 +351,18 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 				quad(a0[0], a1[0], b1[0], b0[0], mat, tuv, [a0[1], a1[1], b1[1], b0[1]])
 		prev_ring = ring
 		prev_v = v
+
+
+## A living fire (art/shaders/flame.gdshader): foot at `at`, one card that turns
+## to the viewer. Material keys "flame" or, for the gates, "g_flame".
+func flame(at: Vector3, width: float, height: float, mat := "flame") -> void:
+	var s := _surf(mat)
+	var p := xf * at
+	var w := width * 0.5
+	for c: Vector2 in [Vector2(-w, 0), Vector2(-w, height), Vector2(w, height), Vector2(-w, 0), Vector2(w, height), Vector2(w, 0)]:
+		s.v.append(p)
+		s.n.append(Vector3.UP)
+		s.uv.append(c)
 
 
 func add_shape(shape: Shape3D, local: Transform3D) -> void:

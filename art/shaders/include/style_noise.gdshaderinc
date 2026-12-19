@@ -32,3 +32,10 @@ float sn_triplanar(vec3 p, vec3 n) {
 	w /= (w.x + w.y + w.z + 1e-5);
 	return sn_fbm(p.yz) * w.x + sn_fbm(p.xz) * w.y + sn_fbm(p.xy) * w.z;
 }
+
+// Caps how far a bump made from screen derivatives may tilt the normal. Without
+// it a crease inside one pixel turns the normal right over, and shows as a speck.
+vec3 sn_tilt(vec3 slope, float det) {
+	float most = abs(det) * 0.7;
+	return slope * min(1.0, most / max(length(slope), 1e-12));
+}

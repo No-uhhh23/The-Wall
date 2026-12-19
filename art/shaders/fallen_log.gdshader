@@ -3,6 +3,7 @@ shader_type spatial;
 // side, growth rings on the broken ends.
 render_mode cull_back;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 varying vec3 v_o;
 varying vec3 v_n;
@@ -41,7 +42,7 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.03 * (1.0 - smoothstep(5.0, 16.0, length(VERTEX))));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.03 * (1.0 - smoothstep(5.0, 16.0, length(VERTEX))), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 }

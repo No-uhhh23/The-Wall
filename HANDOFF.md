@@ -1933,3 +1933,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Voice bank complete (2026-12-18):** 12,113 known sentences rendered (all 20 people, six stranger voices). New dialogue is silent until you rerun
   `dump_lines.gd`, `render.py` and `--headless --import`.
 - **Wall rock** (`wall_rock.gdshader`): bedding, joints and grain by a cloud thread; the beds fade in and out along the face on purpose, ruled lines read as a net.
+- **Town, second look (2026-12-18, night):** fires are `TownMesh.flame()` (one viewer-facing card, `art/shaders/flame.gdshader`; gates use the key `g_flame`);
+  Heart Tree bark and camp logs use the key `great_bark`; `shrine.gd` also builds the Moonwell; the brook is the surface key `stream`
+  (water_world knows it) and is wider than its bed on purpose. Bumps from screen derivatives go through `sn_tilt()`, and ground and bark shaders
+  define `TOON_NO_RIM`: without both, creases show as pale single-pixel specks.

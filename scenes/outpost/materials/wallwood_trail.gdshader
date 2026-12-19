@@ -21,6 +21,7 @@ uniform vec4 needle : source_color = vec4(0.36, 0.26, 0.17, 1.0);
 uniform float forest_z = -196.0;
 uniform float wall_z = -300.0;
 
+#define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world;
@@ -86,11 +87,15 @@ void fragment() {
 	vec2 sp = vec2((across - jit * 0.5) / 0.55, fz / 0.36);
 	float sd = length(sp) + (sn_noise(vec2(atan(sp.y, sp.x) * 2.0, k)) - 0.5) * 0.25;
 	float stone = (1.0 - smoothstep(0.88, 1.0, sd)) * stretch * step(0.15, sn_hash(vec2(k, 9.0)));
-	vec3 sc = stone_color.rgb * (0.82 + 0.3 * sn_hash(vec2(k, 1.0))) * (0.9 + 0.2 * n2);
+	float grain = sn_noise(wp * 17.0) * 0.5 + sn_noise(wp * 47.0) * 0.5;
+	vec3 sc = stone_color.rgb * (0.34 + 0.16 * sn_hash(vec2(k, 1.0))) * (0.62 + 0.45 * n2 + 0.35 * grain);
+	float crack = 1.0 - smoothstep(0.0, 0.035, abs(sn_noise(wp * 2.6 + k * 3.1) - 0.5));
+	sc *= 1.0 - crack * 0.55;
+	sc = mix(sc, c, smoothstep(0.45, 1.0, sd + (n2 - 0.5) * 0.9) * 0.75);   // trodden soil lies over the edges
 	// moss creeping over the stones
 	sc = mix(sc, moss.rgb, smoothstep(0.55, 0.9, sn_fbm(wp * 1.7 + k) + (sd - 0.6) * 0.8) * 0.85);
 	c = mix(c, sc, stone);
-	bump += stone * (1.0 - smoothstep(0.7, 1.0, sd)) * 0.8;
+	bump += stone * ((1.0 - smoothstep(0.7, 1.0, sd)) * 0.8 + grain * 0.15 - crack * 0.3);
 
 	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
@@ -121,7 +126,7 @@ void fragment() {
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
 	float fade = 1.0 - smoothstep(10.0, 35.0, length(VERTEX));
-	NORMAL = normalize(abs(det) * NORMAL - grad * 0.05 * fade);
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * 0.05 * fade, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.15;
 }

@@ -164,7 +164,8 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 	# logs and flames
 	for i in 3:
 		tm.box(Vector3(-0.2 + i * 0.2, 0.12, 0.75), Vector3(0.12, 0.12, 0.5), "wood_dark", Vector3(0, 20 - i * 20, 0), false)
-	tm.lathe(Vector3(0, 0.12, 0.75), [Vector2(0.0, 0.0), Vector2(0.25, 0.05), Vector2(0.15, 0.3), Vector2(0.0, 0.6)], 6, "fire")
+	tm.blob(Vector3(0, 0.12, 0.75), Vector3(0.28, 0.06, 0.2), "fire", 8, 3)
+	tm.flame(Vector3(0, 0.14, 0.78), 0.8, 0.8)
 	# things on the mantel
 	tm.cyl(Vector3(-width * 0.35, 1.63, 0.35), 0.06, 0.25, "brass", 6)
 	tm.cyl(Vector3(width * 0.3, 1.63, 0.35), 0.1, 0.18, "stone_warm", 7)

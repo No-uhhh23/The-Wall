@@ -74,9 +74,11 @@ void light() {
 		s = smoothstep(0.5 - specular_softness, 0.5 + specular_softness, s);
 		spec += vec3(s * specular_strength * amount);
 	}
+#ifndef TOON_NO_RIM   // ground: every blade and pebble would catch it
 	float rim = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	rim = smoothstep(1.0 - rim_width - rim_softness, 1.0 - rim_width + rim_softness, rim);
 	rim *= mix(dist_fade, amount, rim_sun_bias);
 	spec += rim_color.rgb * rim * rim_strength;
+#endif
 	SPECULAR_LIGHT += lc * spec;
 }

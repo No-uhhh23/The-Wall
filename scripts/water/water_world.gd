@@ -148,7 +148,7 @@ func scan_pools(root: Node) -> void:
 			continue
 		for s in mesh.get_surface_count():
 			var key := mesh.surface_get_name(s)
-			if key != "water" and key != "spring":
+			if key != "water" and key != "spring" and key != "stream":
 				continue
 			var area := _add_surface(mesh.surface_get_arrays(s), mi.global_transform)
 			if area <= 0.0:
@@ -156,6 +156,8 @@ func scan_pools(root: Node) -> void:
 			pools += 1
 			if key == "spring":
 				mi.set_surface_override_material(s, _variant("spring"))
+			elif key == "stream":
+				mi.set_surface_override_material(s, _variant("stream"))
 			elif area < POOL_AREA:
 				mi.set_surface_override_material(s, _variant("pool"))
 
@@ -207,6 +209,10 @@ func _variant(kind: String) -> ShaderMaterial:
 	m.resource_name = kind
 	m.set_shader_parameter("wave_strength", 0.45)
 	m.set_shader_parameter("foam_width", 0.14)
+	if kind == "stream":
+		m.set_shader_parameter("wave_scale", 2.6)
+		m.set_shader_parameter("wave_strength", 0.8)
+		m.set_shader_parameter("depth_range", 2.5)
 	if kind == "spring":
 		m.set_shader_parameter("shallow_color", Color(0.3, 0.85, 0.78))
 		m.set_shader_parameter("deep_color", Color(0.05, 0.4, 0.42))

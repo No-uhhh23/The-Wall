@@ -42,7 +42,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 4
+const CACHE_VERSION := 5
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
@@ -498,7 +498,7 @@ func _stamp_all(specs: Array) -> void:
 	for i in stream_pts.size():
 		var p := stream_pts[i]
 		var t := float(i) / stream_pts.size()
-		var r := lerpf(1.6, 2.4, t)
+		var r := lerpf(1.6, 2.4, t) * (1.0 + 0.16 * sin(i * 0.9) + 0.13 * sin(i * 0.37 + 2.0))   # pools and narrows
 		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
@@ -571,7 +571,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 			var a := TAU * k / 3.0 + t * 2.4
 			pts.append(base + Vector3(cos(a) * (1.1 - t * 0.6), -0.3 + t * 9.0, sin(a) * (1.1 - t * 0.6)))
 			radii.append(lerpf(1.0, 0.5, t))
-		tm.tube(pts, radii, "bark", 9)
+		tm.tube(pts, radii, "great_bark", 18)
 	var cs := CylinderShape3D.new()
 	cs.radius = 1.9
 	cs.height = 6.0
@@ -582,7 +582,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 		var d := Vector3(cos(a), 0, sin(a))
 		var l := rng.randf_range(4.0, 6.5)
 		tm.tube([base + d * 1.0 + Vector3(0, 1.2, 0), base + d * 2.2 + Vector3(0, 0.5, 0), base + d * (l * 0.7) + Vector3(0, 0.15, 0), base + d * l + Vector3(0, -0.2, 0)],
-			[0.55, 0.42, 0.25, 0.08], "bark", 7)
+			[0.55, 0.42, 0.25, 0.08], "great_bark", 12)
 	# great branches with lanterns, and a canopy of gold and green
 	var top := base + Vector3(0, 8.6, 0)
 	for k in 6:
@@ -590,7 +590,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 		var d := Vector3(cos(a), 0, sin(a))
 		var tip := top + d * rng.randf_range(5.5, 7.5) + Vector3(0, rng.randf_range(1.0, 3.0), 0)
 		var mid := top + d * 3.0 + Vector3(0, 1.8, 0)
-		tm.tube([top - Vector3(0, 1.5, 0), mid, tip], [0.6, 0.38, 0.15], "bark", 7)
+		tm.tube([top - Vector3(0, 1.5, 0), mid, tip], [0.6, 0.38, 0.15], "great_bark", 10)
 		for j in 4:
 			var off := Vector3(rng.randf_range(-2, 2), rng.randf_range(-0.5, 1.5), rng.randf_range(-2, 2))
 			var rr := rng.randf_range(2.0, 3.0)
@@ -602,7 +602,14 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 			var drop := rng.randf_range(0.8, 2.2)
 			tm.cyl(hp - Vector3(0, drop, 0), 0.01, drop, "iron", 3, -1.0, false, false)
 			TownFurniture.lantern(tm, hp - Vector3(0, drop - 0.05, 0), ["lantern", "lantern_blue", "lantern_rose"][(j + k) % 3], 1.6)
-	tm.blob(top + Vector3(0, 3.0, 0), Vector3(4.5, 3.0, 4.5), "leaf", 12, 6)
+	# the heart of the crown: sprays of leaves in a dome, open underneath
+	for k in 26:
+		var y := 1.0 - 1.25 * (k + 0.5) / 26.0
+		var a := k * 2.39996
+		var r := sqrt(1.0 - y * y)
+		var at := top + Vector3(cos(a) * r * 4.6, 2.6 + y * 3.2, sin(a) * r * 4.6)
+		_plants.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.95, 1.3)), at),
+			Color(0.64, 0.54, 0.22) if k % 4 == 0 else Color(0.36, 0.45, 0.2).lerp(Color(0.48, 0.5, 0.22), rng.randf())])
 	TownFx.light(self, top + Vector3(0, -3.0, 0), Color(1.0, 0.75, 0.45), 1.5, 14.0)
 	add_child(TownFx.motes(top + Vector3(0, -2, 0), 6.0, Color(1.0, 0.85, 0.45), 30))
 
@@ -702,23 +709,38 @@ func _build_stream() -> void:
 	var tm := TownMesh.new()
 	# water ribbon
 	var y := TownGround.WATER_Y
+	# (wider than its bed, so the banks draw its edge and not the ribbon)
+	var across := func(i: int) -> Vector2:
+		var d := (stream_pts[mini(i + 1, stream_pts.size() - 1)] - stream_pts[maxi(i - 1, 0)]).normalized()
+		return Vector2(-d.y, d.x)
 	for i in stream_pts.size() - 1:
 		var a := stream_pts[i]
 		var b := stream_pts[i + 1]
-		var d := (b - a).normalized()
-		var n := Vector2(-d.y, d.x)
-		var t := float(i) / stream_pts.size()
-		var w := lerpf(1.7, 2.6, t)
+		var n: Vector2 = across.call(i)
+		var n1: Vector2 = across.call(i + 1)
+		var w := lerpf(1.6, 2.4, float(i) / stream_pts.size()) + 2.2
 		var p0 := a + n * w
 		var p1 := a - n * w
-		var p2 := b - n * w
-		var p3 := b + n * w
-		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), Vector3(p3.x, y, p3.y), "water", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-		if i % 5 == 0:
-			for side in [-1.0, 1.0]:
+		var p2 := b - n1 * w
+		var p3 := b + n1 * w
+		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), Vector3(p3.x, y, p3.y), "stream", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		# stones and ferns at the waterline, in bunches, so the banks are no ruler
+		if i > 4 and _rng.randf() < 0.75:
+			var side := -1.0 if _rng.randf() < 0.5 else 1.0
+			var spot := a + n * side * (w - 1.3 + _rng.randf_range(0.1, 0.9))
+			var near_road := false
+			for road in roads:
+				for rq: Vector2 in roads[road].pts:
+					if rq.distance_to(spot) < 4.5:
+						near_road = true
+			if not near_road:
+				for k in _rng.randi_range(1, 4):
+					var bp := spot + Vector2(_rng.randf_range(-0.9, 0.9), _rng.randf_range(-0.9, 0.9))
+					TownProps.rock(tm, Vector3(bp.x, _gy(bp.x, bp.y) - 0.08, bp.y), _rng, _rng.randf_range(0.14, 0.5))
 				if _rng.randf() < 0.6:
-					var bp: Vector2 = a + n * side * (w + _rng.randf_range(0.2, 1.2))
-					TownProps.rock(tm, Vector3(bp.x, _gy(bp.x, bp.y) - 0.1, bp.y), _rng, _rng.randf_range(0.3, 0.6))
+					var fp := spot + n * side * _rng.randf_range(0.5, 1.1)
+					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
+						Color(0.3, 0.42, 0.18).lerp(Color(0.42, 0.48, 0.2), _rng.randf())])
 	# bridges where roads cross
 	var done := []
 	for name in roads:
@@ -748,14 +770,16 @@ func _build_stream() -> void:
 				done.append(p)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
-	tm.lathe(sp + Vector3(0, -0.2, 0), [Vector2(0, -0.5), Vector2(4.2, -0.5), Vector2(4.5, 0.5), Vector2(3.9, 0.6), Vector2(3.8, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
+	tm.lathe(sp + Vector3(0, -0.2, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
+	preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
 	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
 	for k in 7:
 		var a := TAU * k / 7.0
 		var p := sp + Vector3(cos(a) * 6.2, 0, sin(a) * 6.2)
 		tm.push_at(p, rad_to_deg(-a), Vector3(_rng.randf_range(-6, 6), 0, _rng.randf_range(-6, 6)))
-		tm.box(Vector3(0, 1.4, 0), Vector3(0.9, 2.8 + _rng.randf() * 1.2, 0.6), "stone_big")
-		tm.box(Vector3(0, 1.8, 0.31), Vector3(0.3, 0.7, 0.02), "rune", Vector3.ZERO, false)
+		var bs := BoxShape3D.new()   # (the stones themselves: shrine.gd, moonwell)
+		bs.size = Vector3(0.9, 2.8 + _rng.randf() * 1.2, 0.6)
+		tm.add_shape(bs, Transform3D(Basis(), Vector3(0, 1.4, 0)))
 		tm.pop()
 		TownProps.mushrooms(tm, p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2), _rng, true)
 	tm.commit(self, "Stream")
@@ -796,7 +820,8 @@ func _build_districts() -> void:
 		var a := TAU * i / 4.0 + PI / 4
 		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
 		tm.cyl(p, 0.5, 1.2, "iron", 8, 0.7, true)
-		tm.lathe(p + Vector3(0, 1.2, 0), [Vector2(0, 0), Vector2(0.55, 0.05), Vector2(0.3, 0.6), Vector2(0, 1.1)], 7, "fire")
+		tm.blob(p + Vector3(0, 1.2, 0), Vector3(0.5, 0.1, 0.5), "fire", 10, 4)
+		tm.flame(p + Vector3(0, 1.2, 0), 1.5, 1.7)
 		TownFx.light(self, p + Vector3(0, 2.2, 0), Color(1, 0.55, 0.25), 1.8, 10)
 		tm.cyl(p + Vector3(0.9, 0, 0), 0.08, 7.0, "wood_dark", 5)
 		tm.quad(p + Vector3(1.0, 6.8, 0), p + Vector3(2.4, 6.8, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
