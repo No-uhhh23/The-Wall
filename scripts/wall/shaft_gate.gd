@@ -298,6 +298,8 @@ func _mat(kind: String) -> Material:
 			m = ArtStyle.toon(Color(0.55, 0.55, 0.3), {"paint_strength": 0.25, "paint_scale": 2.0})
 		"g_leaf":
 			m = ArtStyle.toon(Color(0.36, 0.55, 0.24), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5})
+		"g_leaf2":
+			m = ArtStyle.toon(Color(0.22, 0.4, 0.17), {"paint_strength": 0.3, "paint_scale": 2.0, "translucency": 0.5})
 		"g_bloom":
 			m = ArtStyle.toon(Color(0.95, 0.62, 0.7), {"paint_strength": 0.2})
 		"g_bloom2":
@@ -1106,31 +1108,130 @@ func _fix(mi: MeshInstance3D) -> void:
 		_apply_mats(mi)
 
 
+## One ivy vine hanging from `top`: a thin stem that wanders down the facade,
+## with cupped, lobed leaves on alternate sides and a few side shoots.
+func _ivy(top: Vector3, length: float, seed_k: int) -> void:
+	var pts := []
+	var radii := []
+	var n := maxi(6, int(length / 0.45))
+	var drift := _rng.randf_range(-0.3, 0.3)
+	for i in n + 1:
+		var t := float(i) / n
+		pts.append(top + Vector3(sin(t * 4.0 + seed_k) * 0.3 + drift * t, -t * length, 0.12 + t * 0.12))
+		radii.append(lerpf(0.035, 0.012, t))
+	_tm.tube(pts, radii, "g_root", 4)
+	var leaf_mats := ["g_leaf", "g_leaf2"]
+	# a thick clump where the vine spills over the cornice
+	for q in 14:
+		var lp := top + Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.7, 0.15), _rng.randf_range(0.05, 0.3))
+		var d := Vector3(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 0.3), _rng.randf_range(0.2, 0.6)).normalized()
+		_leaf(lp, d, Vector3(_rng.randf_range(-0.3, 0.3), 0.4, 1.0).normalized(), _rng.randf_range(0.26, 0.42), leaf_mats[_rng.randi() % 2], true)
+	for i in range(1, n + 1):
+		var a: Vector3 = pts[i - 1]
+		var b: Vector3 = pts[i]
+		var steps := 5
+		for j in steps:
+			var p := a.lerp(b, (j + 0.5) / steps)
+			var side := 1.0 if (i * steps + j) % 2 == 0 else -1.0
+			var t := p.distance_to(top) / length
+			var sz := _rng.randf_range(0.22, 0.4) * lerpf(1.2, 0.75, t)
+			var dir := Vector3(side * _rng.randf_range(0.5, 1.0), _rng.randf_range(-0.9, 0.2), _rng.randf_range(0.1, 0.5)).normalized()
+			var out := Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf_range(0.1, 0.6), 1.0).normalized()
+			_leaf(p, dir, out, sz, leaf_mats[_rng.randi() % 2], true)
+		# a short side shoot now and then, with its own leaves
+		if _rng.randf() < 0.25:
+			var sd := Vector3(_rng.randf_range(-1.0, 1.0), -0.4, 0.15).normalized()
+			var e: Vector3 = b + sd * _rng.randf_range(0.4, 0.8)
+			_tm.tube([b, b.lerp(e, 0.5) + Vector3(0, 0.05, 0.03), e], [0.014, 0.01, 0.006], "g_root", 3)
+			for q in 3:
+				var lp: Vector3 = b.lerp(e, (q + 1) / 3.0)
+				_leaf(lp, (sd + Vector3(0, -0.6, 0.3)).normalized(), Vector3(0, 0.3, 1).normalized(), _rng.randf_range(0.12, 0.2), leaf_mats[_rng.randi() % 2], true)
+		if region == "verdant" and _rng.randf() < 0.18:
+			_flower(b + Vector3(0, 0, 0.08), "g_bloom" if _rng.randf() < 0.5 else "g_bloom2", _rng.randf_range(0.06, 0.1))
+
+
+## A leaf: `dir` runs from stalk to tip, `out` is the face's front. Ivy leaves
+## get two side lobes; all leaves are cupped along the midrib and two-sided.
+func _leaf(base: Vector3, dir: Vector3, out: Vector3, size: float, mat: String, lobed: bool) -> void:
+	var w := dir.cross(out).normalized()
+	var o := w.cross(dir).normalized()
+	if o.dot(out) < 0.0:
+		o = -o
+	var L := size
+	var cup := o * L * 0.12
+	var outline: Array = []  # from the base round the right side to the tip and back down the left
+	var shape := [[0.0, 0.0], [0.15, 0.32], [0.38, 0.5], [0.5, 0.3], [0.68, 0.36], [1.0, 0.0]] if lobed \
+		else [[0.0, 0.0], [0.25, 0.3], [0.6, 0.28], [1.0, 0.0]]
+	for sx: float in [1.0, -1.0]:
+		var seq := shape if sx > 0.0 else shape.duplicate()
+		if sx < 0.0:
+			seq.reverse()
+		for pr in seq:
+			if sx < 0.0 and (pr[0] == 0.0 or pr[0] == 1.0):
+				continue
+			outline.append(base + dir * L * pr[0] + w * L * pr[1] * sx * 0.9 + cup * pr[1] * 2.0)
+	var mid := base + dir * L * 0.45 - cup * 0.4
+	for i in outline.size():
+		var a: Vector3 = outline[i]
+		var b: Vector3 = outline[(i + 1) % outline.size()]
+		var na := (o + (a - mid).normalized() * 0.35).normalized()
+		var nb := (o + (b - mid).normalized() * 0.35).normalized()
+		_tm.tri(mid, a, b, mat, [], [o, na, nb])
+		_tm.tri(mid, b, a, mat, [], [-o, -nb, -na])
+
+
+## A small five-petal flower facing out of the wall.
+func _flower(at: Vector3, mat: String, r: float) -> void:
+	var off := _rng.randf() * TAU
+	for k in 5:
+		var a := off + TAU * k / 5.0
+		var d := Vector3(cos(a), sin(a), 0.35).normalized()
+		_leaf(at, d, Vector3(0, 0, 1), r, mat, false)
+	_tm.blob(at + Vector3(0, 0, 0.02), Vector3(r, r, r) * 0.22, "g_bloom2", 5, 3)
+
+
+## Hanging moss: a few tangled clumps of thin tapered strands, each strand
+## two crossed ribbons so it has body from every side.
+func _moss_drape(top: Vector3, length: float) -> void:
+	for c in _rng.randi_range(3, 5):
+		var at := top + Vector3(_rng.randf_range(-0.5, 0.5), -_rng.randf_range(0.0, length * 0.3), _rng.randf_range(0.1, 0.25))
+		for s in _rng.randi_range(5, 9):
+			var root := at + Vector3(_rng.randf_range(-0.25, 0.25), _rng.randf_range(-0.1, 0.1), _rng.randf_range(-0.05, 0.1))
+			var ln := length * _rng.randf_range(0.35, 1.0)
+			var segs := 5
+			var prev := root
+			var bend := Vector3(_rng.randf_range(-0.25, 0.25), 0, _rng.randf_range(0.0, 0.15))
+			for i in segs:
+				var t0 := float(i) / segs
+				var t1 := float(i + 1) / segs
+				var nxt := root + Vector3(0, -ln * t1, 0) + bend * t1 * t1 + Vector3(sin(t1 * 7.0 + s) * 0.05, 0, 0)
+				var w0 := lerpf(0.07, 0.008, t0)
+				var w1 := lerpf(0.07, 0.008, t1)
+				for k in 2:
+					var ax := Vector3(1, 0, 0) if k == 0 else Vector3(0, 0, 1)
+					var n := ax.cross(Vector3.DOWN)
+					_tm.quad(prev - ax * w0, prev + ax * w0, nxt + ax * w1, nxt - ax * w1, "g_mossdark", [], [n, n, n, n])
+					_tm.quad(prev + ax * w0, prev - ax * w0, nxt - ax * w1, nxt + ax * w1, "g_mossdark", [], [-n, -n, -n, -n])
+				prev = nxt
+
+
 func _extras(hw: float, spring: float, crown: float) -> void:
 	var tm := _tm
 	var fw := hw + 4.4
 	match region:
 		"verdant", "mire", "deepwood":
-			# Ivy and hanging moss down the facade.
+			# Ivy (verdant, deepwood) or hanging moss (mire) down the facade:
+			# a thin wandering stem with real leaves, not tubes and blobs.
 			for k in _rng.randi_range(9, 14):
 				var x := _rng.randf_range(-fw, fw)
 				if absf(x) < hw + 0.6:
 					continue
 				var top := Vector3(x, top_y - _rng.randf_range(0.0, 1.0), 1.5)
 				var length := _rng.randf_range(3.0, 9.0)
-				var pts := []
-				var radii := []
-				for i in 7:
-					var t := i / 6.0
-					pts.append(top + Vector3(sin(t * 5.0 + k) * 0.25, -t * length, 0.15 + t * 0.2))
-					radii.append(lerpf(0.09, 0.03, t))
-				tm.tube(pts, radii, "g_moss" if region != "mire" else "g_mossdark", 5)
-				if region == "verdant":
-					for i in 4:
-						var p: Vector3 = pts[1 + i]
-						tm.blob(p + Vector3(0.12, 0, 0.1), Vector3(0.22, 0.16, 0.1), "g_leaf", 5, 3)
-						if _rng.randf() < 0.4:
-							tm.blob(p + Vector3(-0.1, 0.05, 0.16), Vector3(0.08, 0.08, 0.08), "g_bloom" if _rng.randf() < 0.5 else "g_bloom2", 5, 3)
+				if region == "mire":
+					_moss_drape(top, length * 0.6)
+				else:
+					_ivy(top, length, k)
 			if region == "deepwood":
 				# Great roots pour over the gate and grip the ground.
 				for sx: float in [-1.0, 1.0]:

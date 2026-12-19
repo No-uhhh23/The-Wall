@@ -79,6 +79,14 @@ where it left the published `main`), not with a plain `git merge`.
    `-- --only=`). Orange cliff smears at Glimmer and Titan's Ribs are gone. Some
    blocky dark smears on slopes remain; they look like sun shadow aliasing
    (beyond_atmosphere.gd shadow splits), not the terrain shader.
+   Same branch, next commit: hanging moss on Mirefen dead trees was lit from below
+   and tinted by the dark bark instance colour (read as black flags); plant_mesh
+   `_hang` normals now lean up, and plant_card_body lifts layer 9 (MOSS) x2.4.
+   Gate ivy (shaft_gate `_ivy`, `_leaf`, `_flower`, `_moss_drape`) is now a thin
+   stem with cupped, lobed two-sided leaves and a cornice clump; mire gets
+   strand drapes. Renders: `shaft_gate_shots.gd -- --only=verdant_ivy,...`
+   (new `<region>_ivy` views), `ground_shots.gd -- --only=geode,geode_close,
+   falls_a,falls_b,mire`. Geode Crown and Frozen Falls crystals checked: fine.
 6. **Wall rock**: done. `claude/wall-rock-1797655423` is already in `main`.
 7. **Characters and armour redesign**: done (Dec 19), waiting for Noah's eye.
    See "Characters and armour, second design" at the end; it replaces what the

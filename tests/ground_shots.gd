@@ -4,11 +4,17 @@ extends SceneTree
 ## Run: godot --audio-driver Dummy --path . --script res://tests/ground_shots.gd [-- --only=a,b]
 
 const VIEWS := {
-	# name: [target xz, camera offset from target (y is above the ground)]
+	# name: [target xz or landmark name, camera offset from target (y is above the ground)]
 	"ribs": [Vector2(1450, -250), Vector3(-55, 14, 55)],
 	"p600": [Vector2(600, 300), Vector3(40, 10, 50)],
 	"p600_low": [Vector2(600, 300), Vector3(-20, 3, 30)],
 	"glimmer": [Vector2(-480, -150), Vector3(30, 8, 45)],
+	# Landmark crystals and the Mirefen's hanging moss.
+	"geode": ["The Geode Crown", Vector3(55, 18, 55)],
+	"geode_close": ["The Geode Crown", Vector3(14, 4, 18)],
+	"falls_a": ["The Frozen Falls", Vector3(0, 12, -75)],
+	"falls_b": ["The Frozen Falls", Vector3(0, 12, 75)],
+	"mire": [Vector2(600, -1240), Vector3(25, 4, 30)],
 }
 
 
@@ -32,7 +38,7 @@ func _initialize() -> void:
 	for v in VIEWS:
 		if only.size() > 0 and not v in only:
 			continue
-		var t: Vector2 = VIEWS[v][0]
+		var t: Vector2 = BeyondLandmarks.placed_xz(VIEWS[v][0]) if VIEWS[v][0] is String else VIEWS[v][0]
 		var o: Vector3 = VIEWS[v][1]
 		var target := Vector3(t.x, scene.gen.height_at(t.x, t.y), t.y)
 		var eye := target + Vector3(o.x, 0, o.z)
