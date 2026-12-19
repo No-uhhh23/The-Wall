@@ -14,7 +14,6 @@ extends Node3D
 ##   - A colossal beast skull and spine, half swallowed by the rock, a lance
 ##     through its head.
 ##   - Failed climbs: pitons, cut ropes, broken platforms.
-##   - Eyes in the cracks that blink, and one huge pair high up.
 ##   - A storm that never leaves the crest (lightning, thunder), carrion birds,
 ##     rockfall, the shafts breathing mist like throats, and the wind.
 ##
@@ -44,7 +43,7 @@ signal built
 ## True when OutpostBuilder puts a carved ShaftGate in every mouth: keeps the
 ## rock fangs clear of the gates.
 @export var carved_gates: bool = false
-## Storm, birds, rockfall, eyes and sound. Off = just the rock and the props.
+## Storm, birds, rockfall and sound. Off = just the rock and the props.
 @export var alive: bool = true
 @export var ambience: bool = true
 ## Fades into the scene's own fog like the hills around it. Off = the Wall's
@@ -56,7 +55,6 @@ signal built
 			build()
 
 const MAT_ROCK := preload("res://scenes/wall/materials/wall_rock.gdshader")
-const SH_EYES := preload("res://scenes/wall/materials/wall_eyes.gdshader")
 const SH_CROW := preload("res://scenes/wall/materials/wall_crow.gdshader")
 const SH_PUFF := preload("res://scenes/wall/materials/wall_puff.gdshader")
 const P := preload("res://scripts/wall/wall_props.gd")
@@ -152,7 +150,6 @@ func build() -> void:
 	_build_maws()
 	await Pace.rest("wall: maws")
 	if alive:
-		_build_eyes()
 		await Pace.rest("wall: eyes")
 		_build_crows()
 		await Pace.rest("wall: crows")
@@ -825,54 +822,21 @@ func _breath(parent: Node3D, pos: Vector3) -> void:
 	_breathers.append([p, _rng.randf_range(0.0, 8.0)])
 
 
-# ---------------------------------------------------------------- eyes
+# ---------------------------------------------------------------- the great eye
 
-func _build_eyes() -> void:
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.0, 0.5)
-	var spots: Array = []
-	var tries := 0
-	var want := int(110.0 * clampf(shape.flat_half / 330.0, 1.0, 5.0))
-	while spots.size() < want and tries < 40000:
-		tries += 1
-		var x := _rng.randf_range(-shape.flat_half - 120.0, shape.flat_half + 120.0)
-		var y := _rng.randf_range(16.0, 720.0) if _rng.randf() < 0.7 else _rng.randf_range(16.0, 140.0)
-		var s := shape.sample(x, y)
-		if s.y < 0.6 or shape.mouth_mask(x, y) > 0.0:
-			continue
-		spots.append(Vector2(x, y))
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	mm.mesh = quad
-	mm.instance_count = spots.size() + 1
-	var palette := [Color(1.0, 0.18, 0.08), Color(1.0, 0.55, 0.1), Color(0.75, 1.0, 0.25), Color(1.0, 0.1, 0.25)]
-	for i in spots.size():
-		var sp: Vector2 = spots[i]
-		var size := _rng.randf_range(2.2, 4.5) * lerpf(1.0, 2.2, smoothstep(100.0, 700.0, sp.y))
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * size), fp(sp.x, sp.y, 1.4)))
-		var col: Color = palette[0] if _rng.randf() < 0.55 else palette[_rng.randi() % palette.size()]
-		mm.set_instance_custom_data(i, Color(col.r, col.g, col.b, _rng.randf()))
-	# The big one: something huge in a deep crack high above the shafts.
+## The deep crack high above the shafts where the story's great eye opens.
+## Nothing glows there before that (Noah, Dec 19: no small eyes on the Wall).
+func great_eye_spot() -> Vector3:
 	var best := Vector2(40.0, 560.0)
 	var best_c := -1.0
 	for k in 600:
-		var x := _rng.randf_range(-120.0, 160.0)
-		var y := _rng.randf_range(470.0, 640.0)
+		var x := -120.0 + 280.0 * fposmod(k * 0.618034, 1.0)
+		var y := 470.0 + 170.0 * (k / 600.0)
 		var c := shape.sample(x, y).y
 		if c > best_c:
 			best_c = c
 			best = Vector2(x, y)
-	mm.set_instance_transform(spots.size(), Transform3D(Basis.from_scale(Vector3.ONE * 34.0), fp(best.x, best.y, 1.5)))
-	mm.set_instance_custom_data(spots.size(), Color(1.0, 0.42, 0.05, 0.123))
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Eyes"
-	mi.multimesh = mm
-	var m := ShaderMaterial.new()
-	m.shader = SH_EYES
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	return fp(best.x, best.y, 1.5)
 
 
 # ---------------------------------------------------------------- birds

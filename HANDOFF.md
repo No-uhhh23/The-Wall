@@ -71,6 +71,40 @@ where it left the published `main`), not with a plain `git merge`.
      `_ready`, deferred functions and after every `await`, compared against the
      gap's start time; Performance TIME_PROCESS does not see these.
 
+**NEXT UP, in Noah's order (stopped Dec 19, 13:57, at 88% usage):**
+   a. **Eyes on the Wall**: removed (Noah: they flickered). The story's great eye
+      still opens at the end of Act I, at `TheWall.great_eye_spot()`. `qa_parse` and
+      `wall_free_test` pass. `story_test` hit a 300 s limit with no script errors
+      but did not finish: run it longer. Finale not looked at.
+   b. **Hand-carved stone walls** (started, nothing in the game yet). Noah: "too
+      flat and geometric. They should each look hand carved."
+      `python tools/sculpt/stonework.py` (1 min) writes
+      `art/textures/stone/{wall,face}_{relief,paint}.png` (not committed): 139
+      different stones, channels explained at its top, looks good in a flat preview.
+      To do: in `town_surface.gdshader` let pattern 1 read them instead of
+      `pat_masonry`: uv / tile_size / 12, flip the green normal (image rows run
+      down, v runs up), relief.b for the depth walk, anisotropic repeat filter,
+      `textureGrad` with the unshifted UV's derivatives. Import VRAM compressed, high
+      quality, with mipmaps. Set the textures in all three `_surface` makers (town_mats,
+      beyond_mats, secret_mats). Keep `ancient_drum` (30 m tile) on the old pattern.
+      Overlay `face` close up. Some stones in the preview have a blotchy half
+      (facets cut below the mortar: clamp them).
+      Side faces smear at a grazing angle: raise the 0.28 floor in the depth
+      walk. Drop the fleck and round lichen dots on stone. Then model real corner
+      stones and piers (hewn blocks with uneven edges) for `TownRuins._gate` and house
+      corners, so outlines are not straight; the black bar on the gate pier is a
+      plain box there ("a worn sign"). Photograph that arch for Noah.
+   c. **Heart Tree roots** (Noah: "not just branches coming out of the bottom"):
+      one body with the trunk, flaring, twisting, forking, dipping under and
+      breaking through the cobbles.
+   d. **The town well floats** above the paving: sink it, then check other props.
+   e. **PR 3** (gate ivy, moss, ground patches) is open and NOT merged. Auto mode
+      blocked the merge in its own thread; Noah has been asked and has not answered.
+      Merge only on Noah's yes, then run `bash tools/pull_shared.sh`.
+   f. Then item 2's sweep.
+   `bash tools/pull_shared.sh` brings what others pushed into this clone; run it
+   before starting and before `publish.sh`.
+
 2. **Geometric shapes into real models** (on `main`, partly done): see
    "Paused 2026-12-18" at the end of this file for what is finished, the
    sculpts waiting to be placed, and the rest of the sweep.
@@ -897,8 +931,8 @@ OutpostBuilder. Local frame: x along the Wall, y up, face looks toward +Z.
   swaying chains with skeletons, a colossal fossil spine and ribs climbing the
   face, 5 failed climbs (pitons, cut ropes, broken platforms, bones at the
   foot), rock fangs around every shaft mouth, mist "breath" from each shaft
-  (~3 s exhale every 8 s), 110 pairs of blinking eyes in the cracks plus one
-  huge pair high above the shafts, circling carrion birds, rockfall with dust
+  (~3 s exhale every 8 s) (its blinking eyes were removed Dec 19 at Noah's wish),
+  circling carrion birds, rockfall with dust
   every 14-38 s, low mist at the foot. `TheWall.rock_material(color)` gives
   the Wall's rock material to anything that should match it (the side ridges
   use it now).

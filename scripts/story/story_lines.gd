@@ -143,7 +143,7 @@ const ODRIC_CONFESSION := [
 	[ODRIC, "Sit down. No, here, out of the wind. I've had three hundred years to work out how to say this, and I still haven't."],
 	[ODRIC, "That thing you saw lie down across the pass. It didn't fall. We asked it to."],
 	[ODRIC, "I was a Warden of the Gate. The last one, now. I stood on its shoulder and sang the binding with forty others."],
-	[ODRIC, "{Wall} isn't rock. It's {titan}. Those eyes in the cracks at night are its eyes. The mist from the shafts is its breath. We bored those holes so it wouldn't suffocate."],
+	[ODRIC, "{Wall} isn't rock. It's {titan}. The mist from the shafts is its breath. We bored those holes so it wouldn't suffocate."],
 	[ODRIC, "We promised to wake it when the land was safe. The land never got safe. So we never woke it."],
 	[ODRIC, "The shard in the Shrine kept a few of us alive, to watch. One by one the others let go. I didn't. Somebody has to remember the names."],
 ]

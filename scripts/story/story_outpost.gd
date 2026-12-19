@@ -454,14 +454,12 @@ func _act_one_finale() -> void:
 	hosts.toast(L.ACT_TWO_SOON)
 
 
-## Where the Wall's great eye sits (TheWall puts it last in its Eyes multimesh).
+## Where the Wall's great eye sits (TheWall picks the crack).
 func _eye_position() -> Vector3:
 	var ob := _outpost_builder()
 	var wall := ob.get_node_or_null("Wall") if ob else null
-	var eyes := wall.get_node_or_null("Eyes") as MultiMeshInstance3D if wall else null
-	if eyes and eyes.multimesh and eyes.multimesh.instance_count > 0:
-		var t := eyes.multimesh.get_instance_transform(eyes.multimesh.instance_count - 1)
-		return eyes.global_transform * t.origin
+	if wall is TheWall:
+		return (wall as TheWall).global_transform * (wall as TheWall).great_eye_spot()
 	return Vector3(40, 560, OutpostBuilder.WALL_Z + 20)
 
 
