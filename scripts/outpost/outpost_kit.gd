@@ -242,11 +242,13 @@ static func light(parent: Node, pos: Vector3, color: Color = Color(1, 0.65, 0.3)
 
 
 ## A post with a glowing lantern on top.
-static func lamp(parent: Node, pos: Vector3, height: float = 3.2) -> void:
-	cyl(parent, pos + Vector3(0, height / 2, 0), 0.12, height, "wood_dark", true, -1.0, 8)
-	box(parent, pos + Vector3(0, height + 0.25, 0), Vector3(0.45, 0.5, 0.45), "window", Vector3.ZERO, false)
-	box(parent, pos + Vector3(0, height + 0.56, 0), Vector3(0.6, 0.1, 0.6), "iron", Vector3.ZERO, false)
-	light(parent, pos + Vector3(0, height + 0.2, 0), Color(1, 0.7, 0.4), 1.6, 11.0)
+static func lamp(parent: Node, pos: Vector3, _height: float = 3.2) -> void:
+	var tm := TownMesh.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(pos)
+	TownProps.lamp_post(tm, pos, r.randf() * 360.0, r)
+	tm.commit(parent, "Lamp")
+	light(parent, pos + Vector3(0, 3.0, 0), Color(1, 0.7, 0.4), 1.6, 11.0)
 
 
 static func barrel(parent: Node, pos: Vector3) -> void:
@@ -270,12 +272,9 @@ static func banner(parent: Node, pos: Vector3, cloth: String, height: float = 6.
 
 
 static func campfire(parent: Node, pos: Vector3) -> void:
-	for i in 8:
-		var a := TAU * i / 8.0
-		box(parent, pos + Vector3(cos(a) * 1.0, 0.15, sin(a) * 1.0), Vector3(0.4, 0.3, 0.35), "stone_dark", Vector3(0, rad_to_deg(-a), 0), false)
-	for i in 3:
-		box(parent, pos + Vector3(0, 0.2, 0), Vector3(1.4, 0.18, 0.18), "wood_dark", Vector3(0, i * 60.0, 12), false)
-	cyl(parent, pos + Vector3(0, 0.55, 0), 0.35, 0.8, "fire", false, 0.0, 8)
+	var tm := TownMesh.new()
+	TownProps.campfire(tm, pos)
+	tm.commit(parent, "Campfire")
 	light(parent, pos + Vector3(0, 1.2, 0), Color(1, 0.55, 0.2), 2.5, 12.0)
 
 

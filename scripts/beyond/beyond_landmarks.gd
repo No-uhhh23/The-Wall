@@ -39,20 +39,15 @@ const SITES := {
 ## Region (BeyondWorldGen.Biome) -> castle theme.
 const CASTLE_THEMES := ["vale", "highlands", "frost", "badlands", "mire", "ashen", "shimmer", "highlands"]
 
+const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
+
 var gen: BeyondWorldGen
 var _rng := RandomNumberGenerator.new()
-var _stone: StandardMaterial3D
-var _dark_stone: StandardMaterial3D
-var _bone: StandardMaterial3D
-var _glow: StandardMaterial3D
-var _grass: StandardMaterial3D
-var _earth: StandardMaterial3D
 
 
 func build(world: BeyondWorldGen) -> void:
 	gen = world
 	_rng.seed = BeyondWorldGen.SEED + 300
-	_make_materials()
 	var site_seed := 0
 	var placed: Array = []
 	var where := {}
@@ -82,13 +77,13 @@ func build(world: BeyondWorldGen) -> void:
 			root.position.y = gen.height_at(xz.x, xz.y)
 		add_child(root)
 		match kind:
-			"beacon": _beacon(root)
+			"beacon": Monuments.new(root, gen).beacon()
 			"castle":
 				root.add_to_group("beyond_castles")
 				BeyondCastles.build(root, gen, CASTLE_THEMES[gen.biome_at(xz.x, xz.y)], BeyondWorldGen.SEED + site_seed * 7919)
-			"arch": _arch(root)
-			"ribs": _ribs(root)
-			"circle": _circle(root)
+			"arch": Monuments.new(root, gen).arch()
+			"ribs": Monuments.new(root, gen).ribs()
+			"circle": Monuments.new(root, gen).circle(_rng)
 			_:
 				BeyondSites.build(root, gen, kind, BeyondWorldGen.SEED + site_seed * 7919)
 	BeyondIsles.build(self, gen, _rng, 9)
@@ -182,129 +177,3 @@ func _footing(xz: Vector2, radius: float) -> float:
 		var o := Vector2.from_angle(a * TAU / 8.0) * radius
 		h = minf(h, gen.height_at(xz.x + o.x, xz.y + o.y))
 	return h
-
-
-func _make_materials() -> void:
-	_stone = _mat(Color(0.58, 0.56, 0.52))
-	_dark_stone = _mat(Color(0.36, 0.35, 0.36))
-	_bone = _mat(Color(0.86, 0.82, 0.7))
-	_grass = _mat(Color(0.4, 0.6, 0.3))
-	_earth = _mat(Color(0.42, 0.33, 0.27))
-	_glow = _mat(Color(0.7, 0.85, 1.0))
-	_glow.emission_enabled = true
-	_glow.emission = Color(0.45, 0.75, 1.0)
-	_glow.emission_energy_multiplier = 3.0
-	_glow.roughness = 0.1
-
-
-static func _mat(c: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = c
-	m.roughness = 0.95
-	return m
-
-
-## A solid block with collision, positioned by its centre.
-func _block(parent: Node3D, size: Vector3, pos: Vector3, mat: Material, rot := Vector3.ZERO) -> void:
-	var body := StaticBody3D.new()
-	body.position = pos
-	body.rotation = rot
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mi.mesh = box
-	mi.material_override = mat
-	body.add_child(mi)
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = size
-	cs.shape = shape
-	body.add_child(cs)
-	parent.add_child(body)
-
-
-func _column(parent: Node3D, r_top: float, r_bottom: float, height: float, pos: Vector3, mat: Material, sides := 10, rot := Vector3.ZERO, collide := true) -> void:
-	var node: Node3D = StaticBody3D.new() if collide else Node3D.new()
-	node.position = pos
-	node.rotation = rot
-	var mi := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = r_top
-	cyl.bottom_radius = r_bottom
-	cyl.height = height
-	cyl.radial_segments = sides
-	mi.mesh = cyl
-	mi.material_override = mat
-	node.add_child(mi)
-	if collide:
-		var cs := CollisionShape3D.new()
-		var shape := CylinderShape3D.new()
-		shape.radius = maxf(r_top, r_bottom)
-		shape.height = height
-		cs.shape = shape
-		node.add_child(cs)
-	parent.add_child(node)
-
-
-# --- Landmarks ----------------------------------------------------------
-
-func _beacon(root: Node3D) -> void:
-	# A crystal tower ~260 m tall: the one thing you can always see.
-	_column(root, 2.0, 16.0, 40.0, Vector3(0, 10, 0), _dark_stone, 8)
-	_column(root, 0.0, 9.0, 260.0, Vector3(0, 150, 0), _glow, 6, Vector3.ZERO, false)
-	for i in 6:
-		var a := i * TAU / 6.0
-		var p := Vector3(cos(a), 0, sin(a)) * 16.0
-		_column(root, 0.0, 3.0, 50.0, p + Vector3(0, 22, 0), _glow, 6, Vector3(sin(a) * 0.35, 0, -cos(a) * 0.35), false)
-	var light := OmniLight3D.new()
-	light.position = Vector3(0, 40, 0)
-	light.light_color = Color(0.6, 0.8, 1.0)
-	light.light_energy = 4.0
-	light.omni_range = 120.0
-	root.add_child(light)
-
-
-func _arch(root: Node3D) -> void:
-	var red := _mat(Color(0.74, 0.4, 0.24))
-	_block(root, Vector3(12, 70, 14), Vector3(-30, 30, 0), red)
-	_block(root, Vector3(12, 70, 14), Vector3(30, 30, 0), red)
-	for i in 9:
-		var t := float(i) / 8.0
-		var a := lerpf(PI, 0.0, t)
-		var p := Vector3(cos(a) * 30.0, 62.0 + sin(a) * 16.0, 0)
-		_block(root, Vector3(10, 10, 14), p, red, Vector3(0, 0, a - PI * 0.5))
-
-
-func _ribs(root: Node3D) -> void:
-	# A spine along the ground and pairs of curved ribs arching over it.
-	for i in 12:
-		var z := (i - 6) * 9.0
-		_column(root, 2.2, 2.6, 6.0, Vector3(0, 1.0, z), _bone, 8, Vector3(PI * 0.5, 0, 0))
-		var size := 1.0 - absf(i - 5.0) / 8.0
-		for sgn in [-1.0, 1.0]:
-			for k in 7:
-				var a := k / 6.0 * PI * 0.55
-				var r := 26.0 * size + 8.0
-				var p := Vector3(sgn * sin(a) * r, cos(a) * r * 0.9 - r * 0.15, z)
-				_column(root, 0.9, 1.2, 9.0 * size + 3.0, p, _bone, 6, Vector3(0, 0, -sgn * a), k < 2)
-	var skull := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 14.0
-	s.height = 22.0
-	skull.mesh = s
-	skull.material_override = _bone
-	skull.position = Vector3(0, 6, -68)
-	root.add_child(skull)
-
-
-func _circle(root: Node3D) -> void:
-	var count := _rng.randi_range(7, 11)
-	var r := _rng.randf_range(12.0, 18.0)
-	for i in count:
-		var a := i * TAU / count
-		var h := _rng.randf_range(5.0, 9.0)
-		if _rng.randf() < 0.2:
-			continue
-		_block(root, Vector3(2.2, h + 3.0, 1.4), Vector3(cos(a) * r, h * 0.5 - 1.5, sin(a) * r), _dark_stone,
-			Vector3(_rng.randf_range(-0.08, 0.08), -a, _rng.randf_range(-0.08, 0.08)))
-	_block(root, Vector3(5, 1.2, 3), Vector3(0, 0.3, 0), _stone)

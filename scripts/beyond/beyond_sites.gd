@@ -124,8 +124,7 @@ func _elder_tree() -> void:
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		p.y = _ground(p.x, p.z)
 		var s := rng.randf_range(0.4, 1.6)
-		tm.cyl(p, s * 0.2, s * 1.2, "mushroom_stem", 6)
-		tm.lathe(p + Vector3(0, s * 1.1, 0), [Vector2(0, 0), Vector2(s * 0.8, 0), Vector2(s * 0.6, s * 0.35), Vector2(0, s * 0.5)], 8, "mushroom_glow")
+		TownProps.mushroom(tm, p, s * 1.3, rng, true)
 	# A small shrine in the hollow between two roots.
 	var sp := Vector3(0, 0, r + 3.5)
 	sp.y = _ground(sp.x, sp.z)

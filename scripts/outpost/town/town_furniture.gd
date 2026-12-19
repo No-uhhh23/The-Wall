@@ -293,8 +293,36 @@ static func pew(tm: TownMesh, pos: Vector3, yaw: float, length: float = 3.0) -> 
 
 
 static func lantern(tm: TownMesh, pos: Vector3, glow: String = "lantern", s: float = 1.0) -> void:
-	## A small hanging lantern; pos is where it hangs from.
-	tm.cyl(pos + Vector3(0, -0.12 * s, 0), 0.01, 0.12 * s, "iron", 4, -1.0, false, false)
-	tm.lathe(pos + Vector3(0, -0.2 * s, 0), [Vector2(0, 0), Vector2(0.12 * s, 0.0), Vector2(0.0, 0.1 * s)], 6, "iron")
-	tm.lathe(pos + Vector3(0, -0.5 * s, 0), [Vector2(0, 0), Vector2(0.1 * s, 0.02 * s), Vector2(0.12 * s, 0.15 * s), Vector2(0.1 * s, 0.3 * s), Vector2(0, 0.3 * s)], 6, glow)
-	tm.cyl(pos + Vector3(0, -0.54 * s, 0), 0.11 * s, 0.05 * s, "iron", 6)
+	## A small hanging lantern: blown glass in a cage of bent iron under a
+	## beaten hood. pos is where it hangs from.
+	_hoop(tm, pos + Vector3(0, -0.035 * s, 0), 0.034 * s, 0.007 * s, true)
+	tm.lathe(pos + Vector3(0, -0.205 * s, 0), [Vector2(0.06 * s, 0.015 * s), Vector2(0.138 * s, -0.022 * s), Vector2(0.146 * s, -0.012 * s), Vector2(0.112 * s, 0.022 * s), Vector2(0.066 * s, 0.05 * s),
+		Vector2(0.046 * s, 0.085 * s), Vector2(0.056 * s, 0.095 * s), Vector2(0.04 * s, 0.118 * s), Vector2(0.012 * s, 0.135 * s), Vector2(0, 0.137 * s)], 14, "iron")
+	var glass: Array[Vector2] = [Vector2(0.062, 0), Vector2(0.092, 0.04), Vector2(0.108, 0.1), Vector2(0.110, 0.16), Vector2(0.097, 0.225), Vector2(0.074, 0.275), Vector2(0.064, 0.305)]
+	var foot := pos + Vector3(0, -0.5 * s, 0)
+	var prof := []
+	for g in glass:
+		prof.append(g * s)
+	tm.lathe(foot, prof, 16, glow)
+	for k in 6:
+		var a := TAU * k / 6.0
+		var pts := []
+		var rad := []
+		for g in glass:
+			pts.append(foot + Vector3(cos(a) * (g.x + 0.007) * s, g.y * s, sin(a) * (g.x + 0.007) * s))
+			rad.append(0.0065 * s)
+		tm.tube(pts, rad, "iron", 4)
+	_hoop(tm, foot + Vector3(0, 0.13 * s, 0), 0.117 * s, 0.007 * s, false)
+	tm.lathe(foot, [Vector2(0, -0.085 * s), Vector2(0.014 * s, -0.075 * s), Vector2(0.01 * s, -0.056 * s), Vector2(0.05 * s, -0.04 * s), Vector2(0.1 * s, -0.022 * s), Vector2(0.11 * s, -0.005 * s),
+		Vector2(0.096 * s, 0.012 * s), Vector2(0.05 * s, 0.014 * s)], 14, "iron")
+
+
+## A ring of bent iron rod, standing up or lying flat.
+static func _hoop(tm: TownMesh, c: Vector3, r: float, thick: float, upright: bool) -> void:
+	var pts := []
+	var rad := []
+	for k in 13:
+		var a := TAU * k / 12.0
+		pts.append(c + (Vector3(cos(a) * r, sin(a) * r, 0) if upright else Vector3(cos(a) * r, 0, sin(a) * r)))
+		rad.append(thick)
+	tm.tube(pts, rad, "iron", 4)

@@ -65,6 +65,20 @@ func _run() -> void:
 			for i in 12:
 				await process_frame
 			await _shot(k.validate_filename())
+	if args.has("lights"):   # --lights=Wallwood: portraits of up to 4 of the lights under that node
+		var k := 0
+		for l: Node in scene.find_child(args.lights, true, false).find_children("*", "OmniLight3D", true, false):
+			k += 1
+			if k % 9 != 1 or k > 36:
+				continue
+			var at := (l as Node3D).global_position
+			cam.global_transform = Transform3D(Basis(), at + Vector3(1.9, 0.1, 2.0))
+			cam.look_at(at + Vector3(0, -0.35, 0))
+			cam.make_current()
+			for i in 12:
+				await process_frame
+			print("LIGHT %d at %v" % [k, at])
+			await _shot("light%d" % k)
 	for v: String in views:
 		var nm := v.get_slice(":", 0)
 		var n := v.get_slice(":", 1).split_floats(",")

@@ -14,6 +14,8 @@ extends RefCounted
 
 const Herbs := preload("res://scripts/plants/herbs.gd")
 
+const SOFT := ["glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
+
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D]
 var _stack: Array[Transform3D] = []
@@ -164,7 +166,7 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 	var grain := TownMats.is_grain(mat)
 	# Living things are round along the profile too; turned stone keeps its edges.
 	var soft: Array[Vector2] = []
-	if mat in ["glowcap", "mushroom_cap"]:
+	if mat in SOFT:
 		for k in profile.size():
 			var q0: Vector2 = profile[maxi(k - 1, 0)]
 			var q1: Vector2 = profile[mini(k + 1, profile.size() - 1)]

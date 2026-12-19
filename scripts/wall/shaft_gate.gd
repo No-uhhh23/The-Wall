@@ -1109,8 +1109,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					var p := Vector3(_rng.randf_range(-fw - 3, fw + 3), 0, _rng.randf_range(1.5, 8.0))
 					if absf(p.x) < hw + 1.5:
 						continue
-					tm.cyl(p, 0.05, 0.25, "mushroom_stem", 5)
-					tm.blob(p + Vector3(0, 0.27, 0), Vector3(0.18, 0.08, 0.18), "mushroom_glow", 6, 3)
+					TownProps.mushroom(tm, p, _rng.randf_range(0.2, 0.42), _rng, true)
 			if region == "mire":
 				# reeds and a still black pool on each side
 				for sx: float in [-1.0, 1.0]:

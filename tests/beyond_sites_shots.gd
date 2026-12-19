@@ -41,8 +41,14 @@ func _initialize() -> void:
 			if not String(l.name).ends_with("1") and not String(l.name).ends_with("2") and only == "":
 				continue
 			views = [["side", Vector3(90, -10, 60), Vector3(0, -20, 0)]]
-		elif kind in ["beacon", "circle", "ribs", "arch"]:
-			continue
+		elif kind == "beacon":
+			views = [["far", Vector3(60, 30, -300), Vector3(0, 110, 0)], ["foot", Vector3(18, 6, -48), Vector3(0, 12, 0)]]
+		elif kind == "arch":
+			views = [["view", Vector3(35, 12, -110), Vector3(0, 34, 0)], ["near", Vector3(8, 4, -34), Vector3(-22, 22, 0)]]
+		elif kind == "ribs":
+			views = [["view", Vector3(62, 22, -112), Vector3(0, 12, -20)], ["skull", Vector3(14, 7, -108), Vector3(0, 10, -70)], ["inside", Vector3(4, 4, -38), Vector3(0, 10, 10)]]
+		elif kind == "circle":
+			views = [["view", Vector3(10, 7, -34), Vector3(0, 2, 0)], ["near", Vector3(0, 2.2, 1), Vector3(12, 3, 4)]]
 		elif kind == "elder_tree":
 			views = [["view", Vector3(40, 22, -105), Vector3(0, 26, 0)]]
 		else:

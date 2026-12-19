@@ -524,8 +524,7 @@ func _build_railings(runs: Array) -> void:
 	rope.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var iron := SurfaceTool.new()
 	iron.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var glow := SurfaceTool.new()
-	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lamps := TownMesh.new()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rock_seed + 11
 	var count := 0
@@ -545,13 +544,12 @@ func _build_railings(runs: Array) -> void:
 				_sag_rope(rope, prev_foot + Vector3(0, 0.62, 0), foot + Vector3(0, 0.62, 0), 0.16)
 			count += 1
 			if count % 9 == 4 and j > 0:
-				_lantern(iron, glow, tp, (foot - prev_foot).normalized())
+				_lantern(iron, lamps, tp)
 			prev_top = tp
 			prev_foot = foot
 	for pair in [[wood, ArtStyle.toon(Color(0.36, 0.26, 0.18), {"paint_strength": 0.22, "paint_scale": 1.4})],
 			[rope, ArtStyle.toon(Color(0.66, 0.54, 0.36), {"paint_strength": 0.15})],
-			[iron, ArtStyle.toon(Color(0.2, 0.19, 0.2), {"specular_strength": 0.4})],
-			[glow, ArtStyle.glow(Color(1.0, 0.72, 0.36), 3.0)]]:
+			[iron, ArtStyle.toon(Color(0.2, 0.19, 0.2), {"specular_strength": 0.4})]]:
 		var st: SurfaceTool = pair[0]
 		st.generate_normals()
 		var mi := MeshInstance3D.new()
@@ -560,6 +558,7 @@ func _build_railings(runs: Array) -> void:
 		mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pair[0] == wood else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+	lamps.commit(self, "RailLanterns", false)
 
 
 ## Even spacing along a polyline, keeping the sharp corners as posts.
@@ -606,15 +605,10 @@ func _sag_rope(st: SurfaceTool, a: Vector3, b: Vector3, sag: float) -> void:
 		prev = p
 
 
-func _lantern(iron: SurfaceTool, glow: SurfaceTool, tp: Vector3, along: Vector3) -> void:
-	var out := Vector3(0, 0, 1)
-	var hook := tp + Vector3(0, 0.05, 0) + out * 0.32
-	_beam(iron, tp + Vector3(0, 0.05, 0), hook, 0.04)
-	_beam(iron, hook, hook + Vector3(0, -0.14, 0), 0.025)
-	var c := hook + Vector3(0, -0.32, 0)
-	_beam(iron, c + Vector3(0, 0.13, 0), c + Vector3(0, 0.19, 0), 0.2)
-	_beam(iron, c + Vector3(0, -0.15, 0), c + Vector3(0, -0.11, 0), 0.18)
-	_beam(glow, c + Vector3(0, -0.11, 0), c + Vector3(0, 0.13, 0), 0.15)
+func _lantern(iron: SurfaceTool, lamps: TownMesh, tp: Vector3) -> void:
+	var hook := tp + Vector3(0, 0.05, 0.32)
+	_beam(iron, tp + Vector3(0, 0.05, 0), hook, 0.035)
+	TownFurniture.lantern(lamps, hook, "lantern", 0.8)
 
 
 # ------------------------------------------------------------------- props

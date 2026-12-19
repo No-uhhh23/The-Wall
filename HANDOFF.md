@@ -1937,3 +1937,27 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   Heart Tree bark and camp logs use the key `great_bark`; `shrine.gd` also builds the Moonwell; the brook is the surface key `stream`
   (water_world knows it) and is wider than its bed on purpose. Bumps from screen derivatives go through `sn_tilt()`, and ground and bark shaders
   define `TOON_NO_RIM`: without both, creases show as pale single-pixel specks.
+
+## Paused 2026-12-18: replacing geometric shapes with real models
+
+Noah asked for a pause here. Noah likes the current art style; keep it.
+
+**Finished**
+- Building walls (`town_surface.gdshader`): masonry, brick, shingle and slate have real depth (`relief_depth()`, a short ray walk near the camera), uneven hewn blocks, worn edges, mortar. 14 to 17 ms a frame in town, a little more than before. Close up the faces could take more grain.
+- `TownFurniture.lantern()` is a glass and iron lantern (`lantern_glass.gdshader`) used everywhere; `TownProps.trail_lamp()`, `.mushroom()`, `.boulder()`; climb trail lamps and campfire use the town ones. Photographed at dusk in the Wallwood.
+- Beyond the Wall: `beyond_monuments.gd` places sculpts for the Beacon, Sunscar Arch, Titan's Ribs and stone circles. Sculpts come from `tools/sculpt/monuments.py` via `bake_monuments.sh` into `models/beyond/`.
+- Grass beyond the Wall, all voices, Wall rock relief, town pass: done earlier.
+
+**In progress**
+- `models/beyond/giant_head, giant_hand, giant_sword, giant_hammer, giant_anvil, ice_fall` are sculpted and baked but NOT looked at and NOT placed. They replace the blocks in `beyond_sites.gd` (`_colossus`, `_forge`, `_frozen_falls`); place them with `_piece()` as in `beyond_monuments.gd`. Models face -Z. They need a stone, iron and ice material (`old_bone.gdshader` with other colours is a start for stone).
+- New boulders, waystones, climb trail lamps, campfire and gate mushrooms have not been looked at in game yet.
+- Trail lamp posts use "bark", which shows stepped plank lines; try "great_bark". Glowing mushrooms could be brighter at night.
+- The Titan's bone colour was darkened after the last pictures; check it.
+
+**Queued from Noah, not done**
+- The rest of the sweep: Elder Tree crown (use "crown" sprays as `_heart_tree` does), Geode Crown rim and crystals (`Masonry.crystal`), Drowned Temple idols and box reeds, obsidian spires, notice board, barrels, crates.
+- Beyond the Wall ground: hard-edged dark rock patches and pale curls in distant grass (`terrain_pbr.gdshader`).
+- Shop and house interiors, and real goods on the market stalls: a separate thread and branch.
+- Later: higher-stakes story, sculpted ram, wolf, lizard, griffin and drake mounts, control hints overlapping skill slots, mist card edge at the shaft gates, two stalls missing in town.
+
+Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_sites_shots.gd -- --only=<NodeName>` photographs landmarks.

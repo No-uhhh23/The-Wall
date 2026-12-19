@@ -640,7 +640,7 @@ func _dig_site() -> void:
 	var lp := _at(3.5, -3.0)
 	tm.box(lp + Vector3(0, 1.6, 0), Vector3(0.15, 3.2, 0.15), "timber", Vector3.ZERO, false)
 	tm.box(lp + Vector3(0.4, 3.0, 0), Vector3(0.8, 0.1, 0.1), "timber", Vector3.ZERO, false)
-	tm.box(lp + Vector3(0.75, 2.7, 0), Vector3(0.3, 0.4, 0.3), "lantern", Vector3.ZERO, false)
+	TownFurniture.lantern(tm, lp + Vector3(0.72, 2.96, 0), "lantern", 1.2)
 	_lights.append([lp + Vector3(0.75, 2.6, 0), Color(1.0, 0.7, 0.4), 8.0, 1.5])
 
 
@@ -686,7 +686,7 @@ func _stilt_hut() -> void:
 		tm.box(Vector3(0, 0.25, s * 0.6), Vector3(4.0, 0.3, 0.1), "boards", Vector3.ZERO, false)
 	tm.pop()
 	for lp in [Vector3(-3.5, c.y + 2.6, -2.6), Vector3(3.5, c.y + 2.6, -2.6)]:
-		tm.box(lp, Vector3(0.3, 0.4, 0.3), "lantern", Vector3.ZERO, false)
+		TownFurniture.lantern(tm, lp + Vector3(0, 0.3, 0), "lantern", 1.2)
 		_lights.append([lp + Vector3(0, -0.2, -0.3), Color(0.9, 1.0, 0.55), 7.0, 1.2])
 	_barrel(c + Vector3(-2.5, 0.12, 1.4))
 

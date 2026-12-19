@@ -30,6 +30,8 @@ const SURFACES := {
 		"crack_amount": 1.0, "detail_strength": 0.9, "bump_strength": 2.0, "paint_strength": 0.16}],
 	"ancient_statue": [P.PLASTER, Color(0.5, 0.49, 0.45), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.55, "streak_amount": 1.0,
 		"crack_amount": 1.0, "detail_strength": 0.8, "bump_strength": 2.2, "paint_strength": 0.2, "grime": 0.35}],
+	"boulder": [P.PLASTER, Color(0.5, 0.48, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.7, "lichen_amount": 0.6, "streak_amount": 0.4,
+		"crack_amount": 0.8, "detail_strength": 1.0, "bump_strength": 2.4, "paint_strength": 0.22}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
@@ -164,6 +166,12 @@ static func get_mat(key: String) -> Material:
 	var m: Material
 	if SURFACES.has(key):
 		m = _surface(SURFACES[key])
+	elif key.begins_with("lantern") and GLOWS.has(key):
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://art/shaders/lantern_glass.gdshader")
+		sm.set_shader_parameter("emission_color", GLOWS[key][0])
+		sm.set_shader_parameter("emission_energy", GLOWS[key][1])
+		m = sm
 	elif GLOWS.has(key):
 		var g: Array = GLOWS[key]
 		m = ArtStyle.glow(g[0], g[1])

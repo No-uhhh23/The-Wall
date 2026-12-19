@@ -83,18 +83,6 @@ func _mat(key: String) -> Material:
 			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 0.6, 0), "tip_height": 2.0, "sphere_normals": 0.7})
 		"moss_rock":
 			m = TheWall.rock_material(Color(0.5, 0.48, 0.44))
-		"stem":
-			m = ArtStyle.toon(Color(0.85, 0.82, 0.74))
-		"cap_glow":
-			m = ArtStyle.toon(Color(0.2, 0.5, 0.55), {"use_vertex_color": true, "emission_color": Color(0.3, 0.95, 0.85), "emission_energy": 1.6, "rim_color": Color(0.4, 1, 0.9), "rim_strength": 0.6})
-		"cap":
-			m = ArtStyle.toon(Color(0.62, 0.25, 0.18), {"use_vertex_color": true})
-		"lantern":
-			m = ArtStyle.glow(Color(1.0, 0.68, 0.32), 2.6)
-		"iron":
-			m = ArtStyle.toon(Color(0.24, 0.24, 0.26), {"specular_strength": 0.3})
-		"wood":
-			m = ArtStyle.toon(Color(0.4, 0.29, 0.19), {"paint_strength": 0.2, "paint_scale": 1.5})
 		"flower":
 			m = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "rim_strength": 0.3})
 	_mats[key] = m
@@ -260,19 +248,19 @@ func _puff(st: SurfaceTool, c: Vector3, r: Vector3, lumps: float = 0.22) -> void
 
 
 func _mushroom_mesh(glow: bool) -> ArrayMesh:
-	var m := ArrayMesh.new()
-	var stems := []
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in rng.randi_range(3, 5):
-		var o := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25))
-		var h := rng.randf_range(0.12, 0.38)
-		stems.append([PackedVector3Array([o, o + Vector3(0, h, 0)]), PackedFloat32Array([0.035, 0.03])])
-		_puff(st, o + Vector3(0, h, 0), Vector3(0.11, 0.06, 0.11) * rng.randf_range(0.8, 1.6), 0.05)
-	m = P.tubes_mesh(stems, "", 5)
-	m.surface_set_material(0, _mat("stem"))
-	st.commit(m)
-	m.surface_set_material(1, _mat("cap_glow" if glow else "cap"))
+	var tm := TownMesh.new()
+	for k in rng.randi_range(4, 6):
+		var o := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))
+		TownProps.mushroom(tm, o, rng.randf_range(0.12, 0.38), rng, glow)
+	return _take_mesh(tm)
+
+
+## What a TownMesh holds as one mesh, for the MultiMeshes here.
+func _take_mesh(tm: TownMesh) -> ArrayMesh:
+	var holder := Node3D.new()
+	var mi := tm.commit(holder, "Model")
+	var m := mi.mesh as ArrayMesh
+	holder.free()
 	return m
 
 
@@ -301,17 +289,16 @@ func _log_mesh() -> ArrayMesh:
 ## Lanterns on posts along every trail, stones lining the edges, and a cairn
 ## with a lantern where the trail reaches the Wall.
 func _place_trail_details() -> void:
-	var post := P.tubes_mesh([[PackedVector3Array([Vector3(0, -0.2, 0), Vector3(0, 2.4, 0), Vector3(0.15, 2.65, 0), Vector3(0.6, 2.7, 0)]), PackedFloat32Array([0.09, 0.08, 0.06, 0.05])]], "", 6)
-	post.surface_set_material(0, _mat("wood"))
-	var lamp := BoxMesh.new()
-	lamp.size = Vector3(0.28, 0.38, 0.28)
-	lamp.material = _mat("lantern")
-	var cap := CylinderMesh.new()
-	cap.top_radius = 0.0
-	cap.bottom_radius = 0.24
-	cap.height = 0.18
-	cap.radial_segments = 4
-	cap.material = _mat("iron")
+	# Three saplings, so no two neighbours along a trail are the same.
+	var lamps: Array[ArrayMesh] = []
+	var hangs: Array[Vector3] = []
+	var lamp_rng := RandomNumberGenerator.new()
+	for k in 3:
+		lamp_rng.seed = 40 + k
+		var tm := TownMesh.new()
+		hangs.append(TownProps.trail_lamp(tm, lamp_rng))
+		lamps.append(_take_mesh(tm))
+	var lamp_i := 0
 	var stone := P.rock_mesh(Vector3(0.6, 0.35, 0.5), 77, 0.25)
 	stone.surface_set_material(0, _mat("moss_rock"))
 	for ti in paths.size():
@@ -343,10 +330,9 @@ func _place_trail_details() -> void:
 					var q := p + nrm * side * 2.8
 					var yaw := atan2(-nrm.x * side, -nrm.y * side)
 					var xf := Transform3D(Basis(Vector3.UP, yaw + PI * 0.5), Vector3(q.x, 0, q.y))
-					_put(post, xf)
-					var hang := xf * Vector3(0.6, 2.38, 0)
-					_put(lamp, Transform3D(Basis.IDENTITY, hang))
-					_put(cap, Transform3D(Basis.IDENTITY, hang + Vector3(0, 0.27, 0)))
+					lamp_i += 1
+					_put(lamps[lamp_i % 3], xf)
+					var hang := xf * hangs[lamp_i % 3]
 					# Real light only on some lamps, warmer near the road,
 					# fewer and dimmer near the Wall.
 					if rng.randf() < lerpf(0.5, 0.25, t):

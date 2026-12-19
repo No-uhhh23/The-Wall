@@ -108,23 +108,71 @@ static func bush(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: flo
 
 static func rock(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: float = 1.0) -> void:
 	tm.push_at(base, rng.randf() * 360.0, Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-8, 8)))
-	tm.blob(Vector3(0, 0.15 * s, 0), Vector3(s, s * 0.6, s * 0.8), "stone_dark", 7, 4)
-	tm.blob(Vector3(0.4 * s, 0.1 * s, 0.3 * s), Vector3(s * 0.5, s * 0.4, s * 0.45), "stone", 6, 3)
+	boulder(tm, Vector3(0, 0.15 * s, 0), Vector3(s, s * 0.62, s * 0.8), hash(base))
+	if s > 0.4:
+		boulder(tm, Vector3(0.85 * s, 0.04 * s, 0.35 * s), Vector3(s * 0.42, s * 0.3, s * 0.36), hash(base) + 1)
 	tm.pop()
+
+
+## A weathered boulder: a lump broken along a few planes, its edges worn round.
+static func boulder(tm: TownMesh, c: Vector3, radii: Vector3, seed_value: int, mat: String = "boulder") -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value
+	var cuts: Array[Plane] = []
+	for k in 9:
+		var d := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
+		cuts.append(Plane(d, r.randf_range(0.66, 0.9)))
+	var ph := Vector3(r.randf(), r.randf(), r.randf()) * 20.0
+	var size := maxf(radii.x, radii.z)
+	var sides := 18 if size > 0.5 else 12
+	var rings := 11 if size > 0.5 else 7
+	var at := func(u: float, v: float) -> Vector3:
+		var a := TAU * u
+		var b := -PI * 0.5 + PI * clampf(v, 0.0, 1.0)
+		var d := Vector3(cos(b) * cos(a), sin(b), cos(b) * sin(a))
+		var far := 1.0 + 0.10 * sin(d.x * 3.7 + ph.x) * cos(d.z * 3.1 + ph.y) + 0.06 * sin(d.y * 6.0 + d.x * 4.0 + ph.z)
+		for pl in cuts:
+			var along := d.dot(pl.normal)
+			if along > 0.05:
+				var hit := pl.d / along
+				far = minf(far, hit) - 0.05 * maxf(0.0, 1.0 - absf(far - hit) / 0.12)
+		return c + d * far * radii
+	var pts := []
+	var nrm := []
+	for j in rings + 1:
+		for i in sides + 1:
+			var u := float(i % sides) / sides
+			var v := float(j) / rings
+			pts.append(at.call(u, v))
+			var vv := clampf(v, 0.02, 0.98)
+			var du: Vector3 = at.call(u + 0.02, vv) - at.call(u - 0.02, vv)
+			var dv: Vector3 = at.call(u, vv + 0.02) - at.call(u, vv - 0.02)
+			nrm.append(dv.cross(du).normalized())
+	for j in rings:
+		for i in sides:
+			var q := j * (sides + 1) + i
+			var w := q + sides + 1
+			var uv := func(n: int) -> Vector2:
+				var p: Vector3 = pts[n]
+				return Vector2(size * TAU * float(n % (sides + 1)) / sides, p.y * 1.3 + p.x * 0.2)
+			tm.quad(pts[q], pts[q + 1], pts[w + 1], pts[w], mat, [uv.call(q), uv.call(q + 1), uv.call(w + 1), uv.call(w)], [nrm[q], nrm[q + 1], nrm[w + 1], nrm[w]])
 
 
 static func mushrooms(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, glowing: bool) -> void:
 	for k in rng.randi_range(3, 6):
-		var p := base + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8))
-		var h := rng.randf_range(0.15, 0.5)
-		var lean := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.16, 0.16)) * h
-		var foot := 0.05 + h * 0.08
-		tm.tube([p - Vector3(0, 0.05, 0), p + Vector3(0, h * 0.3, 0) + lean * 0.2, p + Vector3(0, h * 0.7, 0) + lean * 0.7, p + Vector3(0, h * 1.04, 0) + lean],
-			[foot, foot * 0.62, foot * 0.5, foot * 0.6], "mushroom_stem", 10)
-		var cr := h * rng.randf_range(0.42, 0.62)
-		# gills, the curled rim, then a domed skin with a slight point
-		tm.lathe(p + Vector3(0, h, 0) + lean, [Vector2(0.0, 0.05 * cr), Vector2(cr * 0.55, 0.0), Vector2(cr * 0.93, -0.16 * cr), Vector2(cr, -0.1 * cr), Vector2(cr * 0.94, 0.12 * cr),
-			Vector2(cr * 0.74, 0.36 * cr), Vector2(cr * 0.42, 0.56 * cr), Vector2(cr * 0.14, 0.68 * cr), Vector2(0.0, 0.71 * cr)], 16, "glowcap" if glowing else "mushroom_cap")
+		mushroom(tm, base + Vector3(rng.randf_range(-0.8, 0.8), 0, rng.randf_range(-0.8, 0.8)), rng.randf_range(0.15, 0.5), rng, glowing)
+
+
+## One mushroom of height h, leaning a little, gills and all.
+static func mushroom(tm: TownMesh, p: Vector3, h: float, rng: RandomNumberGenerator, glowing: bool) -> void:
+	var lean := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.16, 0.16)) * h
+	var foot := minf(0.05, h * 0.16) + h * 0.08
+	tm.tube([p - Vector3(0, 0.05, 0), p + Vector3(0, h * 0.3, 0) + lean * 0.2, p + Vector3(0, h * 0.7, 0) + lean * 0.7, p + Vector3(0, h * 1.04, 0) + lean],
+		[foot, foot * 0.62, foot * 0.5, foot * 0.6], "mushroom_stem", 10)
+	var cr := h * rng.randf_range(0.42, 0.62)
+	# gills, the curled rim, then a domed skin with a slight point
+	tm.lathe(p + Vector3(0, h, 0) + lean, [Vector2(0.0, 0.05 * cr), Vector2(cr * 0.55, 0.0), Vector2(cr * 0.93, -0.16 * cr), Vector2(cr, -0.1 * cr), Vector2(cr * 0.94, 0.12 * cr),
+		Vector2(cr * 0.74, 0.36 * cr), Vector2(cr * 0.42, 0.56 * cr), Vector2(cr * 0.14, 0.68 * cr), Vector2(0.0, 0.71 * cr)], 16, "glowcap" if glowing else "mushroom_cap")
 
 
 # ---------------------------------------------------------------- street furniture
@@ -154,6 +202,33 @@ static func lamp_post(tm: TownMesh, base: Vector3, yaw: float, rng: RandomNumber
 	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, h / 2, 0)))
 	tm.pop()
 	return world
+
+
+## A forest lamp: a crooked sapling set beside the trail, its own bough bent over
+## to carry a lantern. The bough reaches along +X; returns where the light hangs.
+static func trail_lamp(tm: TownMesh, rng: RandomNumberGenerator) -> Vector3:
+	var h := rng.randf_range(2.35, 2.6)
+	var w := [rng.randf_range(-0.09, 0.09), rng.randf_range(-0.09, 0.09), rng.randf_range(-0.07, 0.07)]
+	var spine := [Vector3(-0.03, -0.3, 0), Vector3(0, 0.02, 0), Vector3(w[0] * 0.4, h * 0.16, w[1] * 0.4), Vector3(w[0], h * 0.36, w[1]), Vector3(w[2], h * 0.56, w[0]), Vector3(-0.04, h * 0.76, w[1] * 0.5),
+		Vector3(0.01, h * 0.92, 0), Vector3(0.12, h * 1.04, 0), Vector3(0.30, h * 1.10, 0.01), Vector3(0.49, h * 1.095, 0), Vector3(0.64, h * 1.05, -0.01), Vector3(0.73, h * 1.075, -0.01)]
+	tm.tube(spine, [0.17, 0.135, 0.09, 0.078, 0.082, 0.068, 0.062, 0.056, 0.047, 0.038, 0.026, 0.008], "bark", 9)
+	# roots that grip, a knot, two snapped twigs
+	for k in 4:
+		var a := TAU * k / 4.0 + rng.randf_range(-0.5, 0.5)
+		var d := Vector3(cos(a), 0, sin(a))
+		tm.tube([d * 0.04 + Vector3(0, 0.24, 0), d * 0.13 + Vector3(0, 0.07, 0), d * rng.randf_range(0.26, 0.38) + Vector3(0, -0.06, 0)], [0.06, 0.05, 0.015], "bark", 6)
+	tm.blob((spine[4] as Vector3) + Vector3(0.0, 0.05, 0.05), Vector3(0.06, 0.075, 0.05), "bark", 8, 5)
+	for k in 2:
+		var at: Vector3 = spine[4 + k * 2]
+		var d := Vector3(rng.randf_range(-1.0, -0.2), 0.9, rng.randf_range(-0.8, 0.8)).normalized()
+		tm.tube([at, at + d * 0.13, at + d * 0.13 + Vector3(d.x, 1.4, d.z).normalized() * rng.randf_range(0.08, 0.2)], [0.035, 0.024, 0.007], "bark", 5)
+	# a strap of iron and a short chain
+	var hang: Vector3 = spine[9]
+	TownFurniture._hoop(tm, hang, 0.047, 0.012, true)
+	for k in 3:
+		TownFurniture._hoop(tm, hang + Vector3(0, -0.075 - k * 0.045, 0), 0.026, 0.006, k % 2 == 0)
+	TownFurniture.lantern(tm, hang + Vector3(0, -0.185, 0), "lantern", 1.25)
+	return hang + Vector3(0, -0.6, 0)
 
 
 static func bunting(tm: TownMesh, a: Vector3, b: Vector3, rng: RandomNumberGenerator, sag: float = 1.2) -> void:

@@ -235,9 +235,9 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 	match kind:
 		0:
 			# a great mossy boulder with a spiral carved in it
-			tm.blob(p + Vector3(0, 0.6, 0), Vector3(1.6, 1.3, 1.4), "stone_big", 9, 6)
-			tm.blob(p + Vector3(0.3, 1.5, 0.2), Vector3(1.1, 0.5, 1.0), "shingle_moss", 8, 4)
-			tm.blob(p + Vector3(1.4, 0.2, 0.6), Vector3(0.6, 0.4, 0.5), "stone_big", 7, 4)
+			TownProps.boulder(tm, p + Vector3(0, 0.7, 0), Vector3(1.8, 1.6, 1.5), ti * 31 + 5)
+			TownProps.boulder(tm, p + Vector3(1.7, 0.15, 0.7), Vector3(0.75, 0.5, 0.6), ti * 31 + 6)
+			TownProps.boulder(tm, p + Vector3(-1.3, 0.1, 1.0), Vector3(0.5, 0.36, 0.45), ti * 31 + 7)
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:
 			# an old hollow stump crowned with glowing mushrooms
@@ -245,8 +245,7 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 			for k in 7:
 				var a := TAU * k / 7.0 + ti
 				var q := p + Vector3(cos(a) * 0.85, 1.45 + sin(a * 3.0) * 0.08, sin(a) * 0.85)
-				tm.cyl(q, 0.05, 0.22, "mushroom_stem", 5)
-				tm.blob(q + Vector3(0, 0.25, 0), Vector3(0.2, 0.09, 0.2), "mushroom_glow", 6, 3)
+				TownProps.mushroom(tm, q, 0.2 + 0.12 * absf(sin(a * 2.3)), _rng, true)
 			for k in 4:
 				var a := TAU * k / 4.0 + 0.4
 				tm.tube([p + Vector3(cos(a) * 0.9, 0.3, sin(a) * 0.9), p + Vector3(cos(a) * 1.7, 0.05, sin(a) * 1.7)], [0.25, 0.08], "bark", 6)
@@ -265,7 +264,7 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 			_root.add_child(l)
 			for k in 6:
 				var a := TAU * k / 6.0
-				tm.blob(p + Vector3(cos(a) * 1.4, 0.08, sin(a) * 1.1), Vector3(0.18, 0.12, 0.16), "stone", 6, 3)
+				TownProps.boulder(tm, p + Vector3(cos(a) * 1.4, 0.05, sin(a) * 1.1), Vector3(0.22, 0.15, 0.18), ti * 17 + k)
 
 
 func _cyl(r: float, h: float) -> CylinderShape3D:
@@ -302,17 +301,19 @@ func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 				var a := TAU * k / count + _rng.randf_range(-0.15, 0.15)
 				var q := Vector3(c.x + cos(a) * rr, 0, c.y + sin(a) * rr)
 				var h := _rng.randf_range(0.1, 0.22)
-				tm.cyl(q, 0.03, h, "mushroom_stem", 5)
-				tm.blob(q + Vector3(0, h, 0), Vector3(0.1, 0.05, 0.1) * _rng.randf_range(0.8, 1.3), "mushroom_glow" if glow else "mushroom_cap", 6, 3)
+				TownProps.mushroom(tm, q, h, _rng, glow)
 		if dist >= next_stone:
 			next_stone = dist + _rng.randf_range(40.0, 70.0)
 			# a little waystone, leaning, with a glyph that still glows
 			var q := p - nrm * side * 2.6
 			tm.push_at(Vector3(q.x, 0, q.y), rad_to_deg(atan2(nrm.x, nrm.y)), Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(-10, 10)))
-			tm.box(Vector3(0, 0.45, 0), Vector3(0.55, 1.1, 0.3), "stone_dark", Vector3.ZERO, false)
-			tm.lathe(Vector3(0, 1.0, 0), [Vector2(0.275, 0), Vector2(0.2, 0.15), Vector2(0, 0.22)], 4, "stone_dark", Vector3.ZERO, false, 1.0, PI * 0.25)
-			tm.box(Vector3(0, 0.6, 0.16), Vector3(0.16, 0.3, 0.02), "rune", Vector3.ZERO, false)
-			tm.blob(Vector3(0, 0.05, 0), Vector3(0.45, 0.12, 0.3), "shingle_moss", 6, 3)
+			TownProps.boulder(tm, Vector3(0, 0.45, 0), Vector3(0.42, 1.0, 0.26), _rng.randi())
+			TownProps.boulder(tm, Vector3(0.36, 0.02, 0.16), Vector3(0.24, 0.17, 0.2), _rng.randi())
+			# the glyph: a bent stroke with two arms, cut in and still alight
+			var f := 0.262
+			tm.tube([Vector3(0.0, 0.42, f), Vector3(0.015, 0.6, f), Vector3(-0.01, 0.82, f - 0.02)], [0.008, 0.013, 0.006], "rune", 5)
+			tm.tube([Vector3(0.01, 0.66, f), Vector3(0.09, 0.73, f - 0.01), Vector3(0.08, 0.80, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
+			tm.tube([Vector3(0.01, 0.54, f), Vector3(-0.08, 0.60, f - 0.01), Vector3(-0.1, 0.68, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
 			tm.pop()
 	# Fireflies drifting over the deeper part of the trail.
 	var mid := path[int(n * 0.55)]
