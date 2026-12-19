@@ -3,6 +3,48 @@
 Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
+## OPEN WORK (Dec 19 pause)
+
+Noah paused all work to switch accounts. Start here. Noah's standing rule for
+every session: commit, publish and update this section after each finished
+chunk, so any session can take over. Tick things off here as they land.
+
+Publishing from this PC: `bash tools/publish.sh "what changed"` (never a plain
+`git push`; the local history must stay local). The branches below are on
+https://github.com/No-uhhh23/The-Wall and grew from the published history, not
+the local one, so bring them in by taking the branch's own changes (diff from
+where it left the published `main`), not with a plain `git merge`.
+
+1. **TOP PRIORITY: loading screens** (no code yet). The interactive loading
+   scene must never freeze. Measure the main-thread stalls in each load, then
+   spread the town build, the world beyond and shader compiling across frames
+   or threads, and keep the curtain up until the place is built.
+2. **Geometric shapes into real models** (on `main`, partly done): see
+   "Paused 2026-12-18" at the end of this file for what is finished, the
+   sculpts waiting to be placed, and the rest of the sweep.
+3. **Carvings and crystals**: branch `claude/carvings-1797660608` (8575411),
+   notes in `HANDOFF_carvings.md` there. Shaft gate carvings with depth,
+   hanging moss, varied crystal clusters. Not looked at yet: run
+   `tests/crystal_shots.gd` and `tests/shaft_gate_shots.gd` before taking it
+   in. `shaft_gate.gd` also changed on `main` (mushrooms). Still to do: painted
+   dais rings, smudged ground patches, orange rock shards.
+4. **Interiors and market goods**: branch `claude/project-thread-v3s5do`,
+   notes in `docs/HANDOFF_interiors.md` there. About 70 props, a set for each
+   kind of building, 14 stalls with real goods. Look for clipping and floating
+   things, then take it in. `town_furniture.gd`, `town_props.gd` and
+   `town_mats.gd` also changed on `main` (lanterns, boulders, mushrooms): keep
+   both sides.
+5. **Storm clouds at the Wall** (no code yet): `WallStorm` is five flat sheets
+   and a ceiling, which shows grid lines and hard edges where it meets rock.
+   Plan: one sun-lit 3D cloud volume, a soft fade at the rock, lightning that
+   glows inside it. The Wall's back face also looks darker and bluer than the
+   nearer snowy hills, with a seam: make its haze follow the scene's fog.
+6. **Wall rock**: done. `claude/wall-rock-1797655423` is already in `main`.
+
+Already in the game, worth a look in play: your own pack stays where you died
+(beacon, map marker) and kills give off light instead of bags
+(`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
 ## Project basics
 
 - Godot 4.8, Forward+, Jolt physics. Main scene: `res://scenes/ui/title_menu.tscn`
