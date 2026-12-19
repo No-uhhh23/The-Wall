@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders every loading vignette with its overlay, after a little simulated
 ## play (cursor moves, a click). Writes PNGs to the folder given after "--".
-##   godot --path . -s tests/loading_shots.gd -- <out_dir> [vignette ...]
+##   godot --audio-driver Dummy --path . -s tests/loading_shots.gd -- <out_dir> [vignette ...]
 
 var out := "user://loading_shots"
 

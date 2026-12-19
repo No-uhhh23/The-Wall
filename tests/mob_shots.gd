@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the monster gallery to images (needs a renderer, not --headless):
-##   godot --path . --script res://tests/mob_shots.gd
+##   godot --audio-driver Dummy --path . --script res://tests/mob_shots.gd
 ## Saves user://shots/mob_<id>.png (each monster in its idle pose and in the
 ## held pose of its first attack) and user://shots/mob_lineup.png.
 

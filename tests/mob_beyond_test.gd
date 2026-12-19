@@ -1,6 +1,6 @@
 extends SceneTree
 ## Monsters in the real land beyond:
-##   godot --path . --script res://tests/mob_beyond_test.gd [-- --shots]
+##   godot --audio-driver Dummy --path . --script res://tests/mob_beyond_test.gd [-- --shots]
 ## Loads the beyond scene at a few spawns, checks packs appear around the
 ## player (none right at the way-back shaft), that boss lairs exist, and with
 ## --shots saves user://shots/beyond_mobs_<spawn>.png looking at the nearest pack.

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of the notice board, its posters and the props. Opens a window.
-## OUT=<folder> godot --path . --resolution 1600x900 --script res://tests/quest_shot.gd
+## OUT=<folder> godot --audio-driver Dummy --path . --resolution 1600x900 --script res://tests/quest_shot.gd
 
 func _initialize() -> void:
 	_run.call_deferred()

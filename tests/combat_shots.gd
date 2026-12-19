@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders the held combat poses and a live exchange with slash trails, and
 ## saves user://shots/combat_*.png. Needs a renderer (not --headless).
-## Run: godot --path . --script res://tests/combat_shots.gd
+## Run: godot --audio-driver Dummy --path . --script res://tests/combat_shots.gd
 ##   optional: -- --env=combat   (lighting preset)
 
 const ADV := "res://scenes/characters/adventurer.tscn"

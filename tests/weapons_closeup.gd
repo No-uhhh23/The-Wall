@@ -1,7 +1,7 @@
 extends SceneTree
 ## Large side-on renders of weapons, one per row, for judging weapon art.
 ## Needs a renderer (not --headless):
-##   godot --path . --script res://tests/weapons_closeup.gd -- only=arming_sword,anvilfall [out=name] [w=1100] [h=230]
+##   godot --audio-driver Dummy --path . --script res://tests/weapons_closeup.gd -- only=arming_sword,anvilfall [out=name] [w=1100] [h=230]
 ## Saves user://shots/<out>.png (default weapons_closeup.png).
 
 func _initialize() -> void:

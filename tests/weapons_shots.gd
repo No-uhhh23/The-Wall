@@ -1,7 +1,7 @@
 extends SceneTree
 ## Every weapon in the catalogue on a real fighter: guard, strike hold and
 ## sheathed. Eight fighters per sheet. Needs a renderer (not --headless).
-## Run: godot --path . --resolution 1800x700 --script res://tests/weapons_shots.gd
+## Run: godot --audio-driver Dummy --path . --resolution 1800x700 --script res://tests/weapons_shots.gd
 ##   optional: -- --only=<id,id>   --per=8
 ## Saves user://shots/weapons_<batch>_<view>.png
 

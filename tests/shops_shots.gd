@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the trade screen and a stall keeper to user://shots/shop_*.png.
-## Needs a renderer:  godot --path . --script res://tests/shops_shots.gd
+## Needs a renderer:  godot --audio-driver Dummy --path . --script res://tests/shops_shots.gd
 
 func _initialize() -> void:
 	root.size = Vector2i(1920, 1080)

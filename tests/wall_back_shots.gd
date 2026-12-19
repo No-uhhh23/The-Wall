@@ -1,6 +1,6 @@
 extends SceneTree
 ## The Wall's back face, seen from the land beyond. Needs a renderer.
-##   godot --path . --script res://tests/wall_back_shots.gd -- --no-mobs [--night]
+##   godot --audio-driver Dummy --path . --script res://tests/wall_back_shots.gd -- --no-mobs [--night]
 ## Saves user://shots/wall_back_*.png.
 
 func _initialize() -> void:

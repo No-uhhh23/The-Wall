@@ -1,6 +1,6 @@
 extends SceneTree
 ## Close-up turntable shots of one class: front, side, back.
-## Run: godot --path . --script res://tests/character_closeup.gd -- shadow female
+## Run: godot --audio-driver Dummy --path . --script res://tests/character_closeup.gd -- shadow female
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()

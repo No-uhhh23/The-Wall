@@ -1,6 +1,6 @@
 extends SceneTree
 ## All five classes in armour sets with weapons, drawn and sheathed.
-## Needs a renderer:  godot --path . --script res://tests/items_lineup.gd
+## Needs a renderer:  godot --audio-driver Dummy --path . --script res://tests/items_lineup.gd
 ## Saves user://shots/items_lineup_*.png
 
 const LOADOUTS := [

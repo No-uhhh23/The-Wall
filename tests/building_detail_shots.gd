@@ -1,6 +1,6 @@
 extends SceneTree
 ## Close-up renders of a few town buildings on their own (fast: no full town).
-## Run: godot --path . --script res://tests/building_detail_shots.gd [-- name1,name2]
+## Run: godot --audio-driver Dummy --path . --script res://tests/building_detail_shots.gd [-- name1,name2]
 ## Saves PNGs to user://shots/bld_*.png. Needs a renderer, not --headless.
 
 const SPECS := [

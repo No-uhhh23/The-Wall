@@ -3,7 +3,7 @@ extends SceneTree
 ## frames left to right) into user://shots/anim_*.png, for tuning by eye.
 ## Needs a renderer (not --headless). Run at a fixed frame rate so the
 ## timing is exact:
-##   godot --path . --fixed-fps 60 --resolution 480x640 --script res://tests/anim_shots.gd
+##   godot --audio-driver Dummy --path . --fixed-fps 60 --resolution 480x640 --script res://tests/anim_shots.gd
 ##   optional: -- --only=walk,run,sword   (scenario names, see SCENARIOS)
 ##             --cells=10                  (frames per strip)
 

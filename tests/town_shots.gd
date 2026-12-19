@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders views of the outpost town (needs a renderer, not --headless).
-## Run: godot --path . --script res://tests/town_shots.gd [-- name1,name2]
+## Run: godot --audio-driver Dummy --path . --script res://tests/town_shots.gd [-- name1,name2]
 ## Saves PNGs to user://shots/town_*.png.
 
 const SHOTS := {

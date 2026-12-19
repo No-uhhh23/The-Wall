@@ -1,7 +1,7 @@
 extends SceneTree
 ## Records a few seconds of walking and sprinting as PNG frames in
 ## user://clips/<view>/ for side-by-side comparisons (needs a renderer):
-##   godot --path . --fixed-fps 60 --resolution 480x640 --script res://tests/walk_clip.gd
+##   godot --audio-driver Dummy --path . --fixed-fps 60 --resolution 480x640 --script res://tests/walk_clip.gd
 ##   optional: -- --view=side|chase  --class=life  --seconds=4
 
 const ADV := "res://scenes/characters/adventurer.tscn"

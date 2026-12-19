@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders the genre essentials for a look: the compass over the outpost,
 ## a tip card, the stash screen and the Keys & accessibility screen.
-## Needs a renderer:  godot --path . --script res://tests/essentials_shots.gd
+## Needs a renderer:  godot --audio-driver Dummy --path . --script res://tests/essentials_shots.gd
 ## Saves user://shots/essentials_*.png
 
 func _init() -> void:

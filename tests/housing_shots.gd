@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders Cliffside Row and the storage screens (needs a renderer, not
 ## --headless). Saves user://shots/housing_<name>.png.
-##   godot --path . --script res://tests/housing_shots.gd [-- row,storehouse,...]
+##   godot --audio-driver Dummy --path . --script res://tests/housing_shots.gd [-- row,storehouse,...]
 
 var cam: Camera3D
 var world: Node

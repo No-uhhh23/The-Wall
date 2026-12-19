@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the intro (needs a renderer, not --headless):
-##   godot --path . --script res://tests/intro_shots.gd
+##   godot --audio-driver Dummy --path . --script res://tests/intro_shots.gd
 ## Saves to user://shots/intro_*.png
 
 var main: Node

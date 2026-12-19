@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders death filmstrips (needs a renderer, not --headless):
-##   godot --path . --script res://tests/death_shots.gd -- --mob=boar[:style] ...
+##   godot --audio-driver Dummy --path . --script res://tests/death_shots.gd -- --mob=boar[:style] ...
 ## Each --mob=id or id:style saves user://shots/death_<id>_<style>.png, a row
 ## of frames through the death. Without args: one strip per body plan style.
 

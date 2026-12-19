@@ -2,10 +2,10 @@ extends SceneTree
 ## Renders a 256 px icon per loot item into res://art/items/icons/loot/<id>.png
 ## (transparent) and a contact sheet to user://shots/loot_sheet.png.
 ## Needs a renderer (not --headless):
-##   godot --path . --script res://tests/loot_icons.gd
-##   godot --path . --script res://tests/loot_icons.gd -- sheet         (sheet only)
-##   godot --path . --script res://tests/loot_icons.gd -- only=fire_opal,clan_torc
-##   godot --path . --script res://tests/loot_icons.gd -- extra=secret_x,warden_sigil_y
+##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd
+##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- sheet         (sheet only)
+##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- only=fire_opal,clan_torc
+##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- extra=secret_x,warden_sigil_y
 ##     (extra: ids registered by other systems; art is guessed from kind/slot/name)
 
 const SIZE := 256

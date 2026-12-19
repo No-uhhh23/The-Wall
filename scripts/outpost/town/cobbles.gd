@@ -11,6 +11,7 @@ extends RefCounted
 ## pattern on the ground takes over.
 
 const SHADER := preload("res://scenes/outpost/materials/cobbles.gdshader")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const PATCH := 8.0
 const CELL := 4.0
 const NEAR := 16.0      # full detail out to here
@@ -25,9 +26,10 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Cobbles"
 	parent.add_child(root)
-	var mask := ground.paint_texture()
+	var mask := _owner_mask(ground.paint)
 	var himg := Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, ground.hgt.to_byte_array())
 	var heights := ImageTexture.create_from_image(himg)
+	await Pace.rest("cobbles: textures")
 	var n := int(CELL)
 	for kind: String in KINDS:
 		var ch: int = KINDS[kind][0]
@@ -38,8 +40,10 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 		mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
 		mat.set_shader_parameter("is_flag", ch == 2)
 		mat.set_shader_parameter("range_end", RANGE)
+		await Pace.on_worker(func() -> void: _parts(kind), "cobbles: stones")   # only this and the gates (long done) use _meshes
 		var parts := _parts(kind)
 		for cj in range(0, TownGround.SZ, n):
+			await Pace.rest("cobbles: lay")
 			for ci in range(0, TownGround.SX, n):
 				var most := 0
 				var lo := 1e9
@@ -67,6 +71,31 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 						mi.visibility_range_end = RANGE + CELL
 					root.add_child(mi)
 	return root
+
+
+## The ground's paint with its first channel swapped for who owns each spot:
+## bright = plaza stones, dark = street stones. Where both are painted the
+## answer is averaged with its neighbours, so there is always one clean line
+## between them for the shader to cut the stones to.
+static func _owner_mask(paint: PackedByteArray) -> ImageTexture:
+	var w := TownGround.SX
+	var out := paint.duplicate()
+	var both := PackedInt32Array()
+	var n := w * TownGround.SZ
+	for k in n:
+		var g := paint[k * 4 + 1]
+		var b := paint[k * 4 + 2]
+		if g > 0 and b > 0:
+			both.append(k)
+		out[k * 4] = 255 if b > g + 25 else (0 if g > 0 or b > 0 else 128)
+	var own := out.duplicate()
+	for k in both:
+		var sum := 0
+		for dz in [-w, 0, w]:
+			for dx in [-1, 0, 1]:
+				sum += own[clampi(k + dz + dx, 0, n - 1) * 4]
+		out[k * 4] = sum / 9
+	return ImageTexture.create_from_image(Image.create_from_data(w, TownGround.SZ, false, Image.FORMAT_RGBA8, out))
 
 
 ## One mesh of stones for a gate court: a half disc (rx by rz) in front of z = cz

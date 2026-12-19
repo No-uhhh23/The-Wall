@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of every hidden place: outside and inside. Saved to
 ## user://shots/secrets/. Needs a renderer:
-##   godot --path . --rendering-driver opengl3 --script res://tests/secrets_shots.gd -- --no-mobs [--only=id] [--outpost]
+##   godot --audio-driver Dummy --path . --rendering-driver opengl3 --script res://tests/secrets_shots.gd -- --no-mobs [--only=id] [--outpost]
 
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)

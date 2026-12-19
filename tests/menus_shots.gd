@@ -1,8 +1,8 @@
 extends SceneTree
 ## Opens every page of the in-game menu and saves a screenshot of each to
 ## user://shots/menu_<tab>.png. Needs a renderer (not --headless):
-##   godot --path . --script res://tests/menus_shots.gd            # over the outpost
-##   godot --path . --script res://tests/menus_shots.gd -- --plain # over a plain backdrop
+##   godot --audio-driver Dummy --path . --script res://tests/menus_shots.gd            # over the outpost
+##   godot --audio-driver Dummy --path . --script res://tests/menus_shots.gd -- --plain # over a plain backdrop
 ## Also checks basic behaviour (equip, quest tracking, learning a skill).
 
 const TABS := ["inventory", "quests", "skills", "map", "friends", "settings"]

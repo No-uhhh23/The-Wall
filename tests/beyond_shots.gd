@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots of the land beyond, saved to user://shots/beyond_*.png.
 ## Run (needs a window, not --headless):
-##   godot --path . --script res://tests/beyond_shots.gd
+##   godot --audio-driver Dummy --path . --script res://tests/beyond_shots.gd
 
 const VIEWS := [&"verdant_gate", &"sunscar_mesa", &"deepwood_hollow", &"ashen_verge", &"stonehorn_rise", &"mirefen_shallows", &"glasswind_steppe", &"frostpeak_ledge"]
 

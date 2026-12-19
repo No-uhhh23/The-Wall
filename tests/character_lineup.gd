@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders all five classes, male and female, in a row and saves
 ## user://shots/classes_*.png. Not headless (needs a GPU or software GL).
-## Run: godot --path . --script res://tests/character_lineup.gd
+## Run: godot --audio-driver Dummy --path . --script res://tests/character_lineup.gd
 
 func _initialize() -> void:
 	var world := Node3D.new()

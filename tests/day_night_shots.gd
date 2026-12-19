@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the outpost at different hours of the day.
-## Run (needs a renderer): godot --path . --script res://tests/day_night_shots.gd [-- --hours=6.2,12,22 --views=cliff,town]
+## Run (needs a renderer): godot --audio-driver Dummy --path . --script res://tests/day_night_shots.gd [-- --hours=6.2,12,22 --views=cliff,town]
 ## Saves PNGs to user://shots/daynight_<view>_<hhmm>.png.
 
 const VIEWS := {

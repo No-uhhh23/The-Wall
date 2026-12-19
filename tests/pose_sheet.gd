@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders held poses as a contact sheet (two views each: three-quarter front
 ## from the weapon side, and side on) into user://shots/poses_<set>.png.
 ## Needs a renderer:
-##   godot --path . --fixed-fps 60 --resolution 480x640 --script res://tests/pose_sheet.gd -- --set=sword
+##   godot --audio-driver Dummy --path . --fixed-fps 60 --resolution 480x640 --script res://tests/pose_sheet.gd -- --set=sword
 ## Sets: see SETS. --poses=a,b,c with --item=<id> renders any list.
 
 const ADV := "res://scenes/characters/adventurer.tscn"

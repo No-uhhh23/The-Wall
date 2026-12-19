@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the Wall from the places a player will see it.
-## Run (needs a renderer): godot --path . --script res://tests/wall_shots.gd [-- --only=name,name] [--time=secs]
+## Run (needs a renderer): godot --audio-driver Dummy --path . --script res://tests/wall_shots.gd [-- --only=name,name] [--time=secs]
 ## Saves PNGs to user://shots/wall_*.png. Also checks the face, collision
 ## and that all 16 shaft mouths stay open.
 

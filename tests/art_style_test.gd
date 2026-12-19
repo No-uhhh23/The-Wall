@@ -1,7 +1,7 @@
 ﻿extends SceneTree
 ## Loads every art-style resource and renders the showcase.
 ## Shaders only really compile with a GPU, so run it WITHOUT --headless:
-##   godot --path . --script res://tests/art_style_test.gd
+##   godot --audio-driver Dummy --path . --script res://tests/art_style_test.gd
 ## Look for "SHADER ERROR" in the output. Screenshots land in user://shots/.
 
 func _initialize() -> void:

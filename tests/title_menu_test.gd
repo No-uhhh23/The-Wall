@@ -2,7 +2,7 @@ extends SceneTree
 ## Title screen check. Saves screenshots to user://shots/title_*.png and walks
 ## the flow: title -> settings -> back, title -> class select -> new game
 ## (save written) -> title again shows Continue.
-## Run (needs a renderer): godot --path . --script res://tests/title_menu_test.gd
+## Run (needs a renderer): godot --audio-driver Dummy --path . --script res://tests/title_menu_test.gd
 ## Headless also works for the flow part: add --headless.
 
 var _fail := 0

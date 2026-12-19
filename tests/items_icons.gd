@@ -2,9 +2,9 @@ extends SceneTree
 ## Renders one 256 px icon per item into res://art/items/icons/<id>.png
 ## (transparent background) and a contact sheet to user://shots/items_sheet.png.
 ## Needs a renderer (not --headless):
-##   godot --path . --script res://tests/items_icons.gd
-##   godot --path . --script res://tests/items_icons.gd -- sheet   (sheet only, no icon files)
-##   godot --path . --script res://tests/items_icons.gd -- only=ghostfang,wallwarden_chest
+##   godot --audio-driver Dummy --path . --script res://tests/items_icons.gd
+##   godot --audio-driver Dummy --path . --script res://tests/items_icons.gd -- sheet   (sheet only, no icon files)
+##   godot --audio-driver Dummy --path . --script res://tests/items_icons.gd -- only=ghostfang,wallwarden_chest
 
 const SIZE := 256
 const SHEET_TILE := 160

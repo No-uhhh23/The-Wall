@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders the loot lights (LootBag "light") as they grow out of a body, the
 ## rarity colours side by side, and your own fallen pack near and far. Saves
 ## user://shots/loot_light_*.png. Needs a renderer (not --headless).
-## Run: godot --path . --fixed-fps 30 --resolution 1280x720 --script res://tests/loot_light_shots.gd [-- --env=golden_hour]
+## Run: godot --audio-driver Dummy --path . --fixed-fps 30 --resolution 1280x720 --script res://tests/loot_light_shots.gd [-- --env=golden_hour]
 
 var world: Node3D
 var cam: Camera3D

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Screenshots of the intro cliff climb (needs a renderer, not --headless):
-##   godot --path . --script res://tests/climb_shots.gd -- [prefix]
+##   godot --audio-driver Dummy --path . --script res://tests/climb_shots.gd -- [prefix]
 ## Saves to user://shots/climb_<prefix>_*.png
 
 var main: Node

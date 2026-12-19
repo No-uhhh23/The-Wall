@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of every castle, site and floating island in the land beyond,
 ## plus the badlands mesas. Saved to user://shots/sites/. Needs a renderer:
-##   godot --path . --script res://tests/beyond_sites_shots.gd -- --no-mobs
+##   godot --audio-driver Dummy --path . --script res://tests/beyond_sites_shots.gd -- --no-mobs
 ## Add  -- --only=Duskhold  (node name) to take just one.
 
 func _initialize() -> void:

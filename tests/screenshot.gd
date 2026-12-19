@@ -1,6 +1,6 @@
 extends SceneTree
 ## Opens the main scene, waits, and saves screenshots to user://shots/.
-## Run: godot --path . --script res://tests/screenshot.gd
+## Run: godot --audio-driver Dummy --path . --script res://tests/screenshot.gd
 
 func _initialize() -> void:
 	var main: Node = load("res://scenes/main.tscn").instantiate()

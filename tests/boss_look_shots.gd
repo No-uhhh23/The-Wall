@@ -1,7 +1,7 @@
 extends SceneTree
 ## One picture per boss: stage 1 from the front, stage 1 from behind, stage 3
 ## in a windup. Needs a renderer.
-##   OUT=<folder> ONLY=varkhul,ashmaw godot --path . --resolution 1500x700 --script res://tests/boss_look_shots.gd
+##   OUT=<folder> ONLY=varkhul,ashmaw godot --audio-driver Dummy --path . --resolution 1500x700 --script res://tests/boss_look_shots.gd
 
 const Lords := preload("res://scripts/bosses/boss_look_lords.gd")
 const Beasts := preload("res://scripts/bosses/boss_look_beasts.gd")

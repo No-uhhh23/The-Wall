@@ -2,7 +2,7 @@ extends SceneTree
 ## Renders the combat-depth read-outs: monster attack telegraphs (ivory,
 ## gold, crimson) and the Exposed mark, saved to user://shots/depth_*.png.
 ## Needs a renderer (not --headless); decals need Forward+ / Mobile (Vulkan).
-## Run: godot --path . --resolution 960x540 --script res://tests/combat_depth_shots.gd
+## Run: godot --audio-driver Dummy --path . --resolution 960x540 --script res://tests/combat_depth_shots.gd
 
 const PLAYER := "res://scenes/characters/player.tscn"
 const ADV := "res://scenes/characters/adventurer.tscn"

@@ -3,7 +3,7 @@ extends SceneTree
 ## Loading screen, staying a random time in each, so background work (the
 ## Wall's face build, vista terrain, voices, music) gets cut off mid-way.
 ## Run windowed (not --headless) so rendering and audio run too:
-##   Godot --path . --script res://tests/crash_soak.gd -- --hops=30 --seed=1
+##   Godot --audio-driver Dummy --path . --script res://tests/crash_soak.gd -- --hops=30 --seed=1
 
 var hops := 20
 var rng := RandomNumberGenerator.new()

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the cliff vista from the cliff edge on a stand-in plateau.
-## Run: godot --path . --script res://tests/vista_shots.gd [-- --main]
+## Run: godot --audio-driver Dummy --path . --script res://tests/vista_shots.gd [-- --main]
 ## Saves PNGs to user://shots/vista_*.png.
 ## With --main it loads res://scenes/main.tscn instead of the stand-in
 ## (use once the vista is instanced there).

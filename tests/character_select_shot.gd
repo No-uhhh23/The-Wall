@@ -1,7 +1,7 @@
 extends SceneTree
 ## Screenshots the character select screen for each class, then enters the
 ## game and grabs the player walking and sprinting.
-## Run: godot --path . --script res://tests/character_select_shot.gd
+## Run: godot --audio-driver Dummy --path . --script res://tests/character_select_shot.gd
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")

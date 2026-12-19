@@ -1,6 +1,6 @@
 extends SceneTree
 ## Renders the Skills tab for each class with a level-20 build:
-##   godot --path . --resolution 1600x900 --script res://tests/skills_shots.gd
+##   godot --audio-driver Dummy --path . --resolution 1600x900 --script res://tests/skills_shots.gd
 ## Writes user://shots/skills_<class>.png (needs a renderer, not --headless).
 
 const PICKS := {
