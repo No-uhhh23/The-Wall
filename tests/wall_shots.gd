@@ -19,6 +19,8 @@ const SHOTS := {
 	"aerial": [Vector3(120, 160, 260), -12.0, 12.0],
 	"cliff_side": [Vector3(250, 1.7, 30), -38.0, 18.0],
 	"beast": [Vector3(-120, 60, -200), 0.0, 48.0],
+	"face_close": [Vector3(70, 1.7, -268), 10.0, 34.0],
+	"face_mid": [Vector3(-60, 110, -215), 15.0, 12.0],
 }
 
 func _initialize() -> void:

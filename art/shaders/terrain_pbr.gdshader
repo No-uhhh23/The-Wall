@@ -160,11 +160,13 @@ void fragment() {
 	}
 
 	// Dirt on moderate slopes, and in worn patches on flat green ground.
-	float worn = smoothstep(0.58, 0.68, nm.r * 0.6 + nm.g * 0.4) * 0.6;
+	// (the edge is torn by finer noise, so it never reads as a cut-out)
+	vec4 nf = noise4(p.xz, 4.3);
+	float worn = smoothstep(0.55, 0.74, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.16 + (nf.b - 0.5) * 0.08) * 0.62;
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		g = hblend(g, d, dirt_t, blend_sharpness);
+		g = hblend(g, d, dirt_t, max(blend_sharpness, 0.45));
 	}
 
 	// Shore sand.

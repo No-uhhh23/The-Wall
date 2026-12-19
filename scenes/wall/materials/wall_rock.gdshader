@@ -27,6 +27,16 @@ uniform float crest_height = 1150.0;
 // Darkens sky light on the face: it should read as a black mass, not a
 // pale cliff, even in full daylight.
 uniform float ambient_occlusion : hint_range(0.0, 1.0) = 0.45;
+group_uniforms detail;
+// Close-up rock: bedding strata with ledges, cracks and grain, as a bump on
+// the normal (triplanar, so overhangs and ledge tops get it too) plus cavity
+// darkening. Faded out by pixel footprint, so it never shimmers far away.
+uniform float detail_strength : hint_range(0.0, 2.0) = 1.0;
+uniform float strata_thickness = 3.4;     // metres per thin bed
+uniform float strata_strength : hint_range(0.0, 2.0) = 1.4;
+uniform float crack_strength : hint_range(0.0, 2.0) = 1.0;
+uniform float grain_strength : hint_range(0.0, 2.0) = 0.8;
+uniform float cavity_strength : hint_range(0.0, 1.0) = 0.55;
 group_uniforms haze;
 // The Wall does its own haze instead of the scene fog (which would wash it
 // out to pale blue): darker, colder, thickening with height into the storm.
@@ -50,6 +60,48 @@ void vertex() {
 
 vec4 nz(vec2 uv) {
 	return texture(noise_tex, uv);
+}
+
+float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+
+// One bed of the strata: a ledge lip at its base, the rock receding upward,
+// a small undercut below the next lip. t = 0..1 inside the bed.
+float bed(float t) {
+	return smoothstep(0.0, 0.07, t) * (1.0 - 0.75 * t) - smoothstep(0.88, 1.0, t) * 0.25;
+}
+
+// Height of the strata at warped height y (metres of relief, before strength).
+float strata(float y) {
+	float a = y / strata_thickness;
+	float b = y / (strata_thickness * 3.3);
+	float fa = fract(a), fb = fract(b);
+	float ia = floor(a), ib = floor(b);
+	// Every bed sticks out a different amount, some hardly at all.
+	return bed(fa) * max(hash1(ia) - 0.35, 0.0) / 0.65 * 0.4 + bed(fb) * (0.4 + 0.6 * hash1(ib + 17.0)) * 0.9;
+}
+
+// Jointed blocks: cellular noise stretched tall like basalt columns, every
+// block standing out a different amount. Kept apart from the rest so its
+// edges get a wide (about a metre) bevel instead of thin bright lines.
+float blocks(vec2 p) {
+	return (nz(vec2(p.x / 34.0, p.y / 95.0) + vec2(0.13, 0.41)).a - 0.5) * 0.9 * crack_strength;
+}
+
+// Gradient (xy) and height (z) of the rock relief on one projection plane:
+// knobbly rock a few metres across plus the jointed blocks. 6 texture taps.
+vec3 relief_grad(vec2 p, float mid) {
+	float e = 0.3;
+	float eb = 0.9;
+	vec2 pg = p / 9.0;
+	float g0 = nz(pg).r;
+	vec2 g = vec2(nz(pg + vec2(e / 9.0, 0.0)).r - g0, nz(pg + vec2(0.0, e / 9.0)).r - g0) / e * 0.45 * grain_strength * mid;
+	float b0 = blocks(p);
+	g += vec2(blocks(p + vec2(eb, 0.0)) - b0, blocks(p + vec2(0.0, eb)) - b0) / eb;
+	return vec3(g, (g0 - 0.5) * 0.45 * grain_strength * mid + b0 * 0.5);
+}
+
+float mid_warp(vec2 q) {
+	return nz(q / 53.0 + vec2(0.2, 0.6)).r;
 }
 
 void fragment() {
@@ -89,8 +141,59 @@ void fragment() {
 	c *= 1.0 - down * 0.35;
 	// Toward the crest the rock sinks into the storm.
 	c = mix(c, c * vec3(0.7, 0.72, 0.85), smoothstep(crest_height * 0.6, crest_height, v_local.y));
+	// --- close-up detail -----------------------------------------------
+	vec3 nw = normalize(v_world_normal);
+	float px = length(fwidth(wp));            // metres per pixel here
+	float d_mid = 1.0 - smoothstep(0.15, 0.6, px);
+	float near_detail = (1.0 - smoothstep(1.2, 4.0, px)) * detail_strength;
+	float cavity = 0.0;
+	if (near_detail > 0.001) {
+		// Strata: horizontal beds, bent and dipping a little along the face.
+		float warp = (broad.g - 0.5) * 24.0 + (mid_warp(q) - 0.5) * 2.5 + h * 0.035;
+		float ys = wp.y + warp;
+		ys += sin(ys * 0.11) * 4.5 + sin(ys * 0.047 + 1.0) * 7.0;   // beds bunch and spread
+		// They come and go along the face: ruled all the way across, they read as a net.
+		float shown = smoothstep(0.36, 0.66, nz(q / 83.0 + vec2(0.7, 0.2)).g * 0.6 + mid_warp(q * 0.37 + 19.0) * 0.4);
+		float e = 0.08;
+		float s0 = strata(ys);
+		float ds = (strata(ys + e) - strata(ys - e)) / (2.0 * e) * strata_strength * shown;
+		vec3 grad = vec3(0.0, ds, 0.0) * (1.0 - smoothstep(0.6, 0.95, abs(nw.y)));
+		// Triplanar relief (skip planes that hardly show).
+		vec3 bw = max(abs(nw) - 0.25, vec3(0.0));
+		bw = bw * bw * bw;
+		bw /= (bw.x + bw.y + bw.z);
+		float rel = 0.0;
+		if (bw.x > 0.08) {
+			vec3 g = relief_grad(wp.zy, d_mid);
+			grad += vec3(0.0, g.y, g.x) * bw.x;
+			rel += g.z * bw.x;
+		}
+		if (bw.y > 0.08) {
+			vec3 g = relief_grad(wp.xz + 31.0, d_mid);
+			grad += vec3(g.x, 0.0, g.y) * bw.y;
+			rel += g.z * bw.y;
+		}
+		if (bw.z > 0.08) {
+			vec3 g = relief_grad(wp.xy + 57.0, d_mid);
+			grad += vec3(g.x, g.y, 0.0) * bw.z;
+			rel += g.z * bw.z;
+		}
+		grad *= near_detail;
+		// Surface-gradient bump: tilt the normal against the slope.
+		vec3 surf = grad - dot(grad, nw) * nw;
+		nw = normalize(nw - surf);
+		// Cavities (cracks, under the lips) darker; lip tops a touch lighter.
+		cavity = clamp(-rel * 1.6 - (s0 - 0.3) * 0.25 * strata_strength * shown, 0.0, 1.0) * near_detail;
+		float lip = clamp(ds * 0.7, 0.0, 1.0) * near_detail;
+		// Each bed its own shade, so the strata read in the colour as well.
+		float bed_shade = hash1(floor(ys / strata_thickness)) - 0.5;
+		c *= 1.0 + bed_shade * 0.16 * (0.3 + 0.7 * shown) * strata_strength * near_detail;
+		c *= 1.0 - cavity * cavity_strength;
+		c = mix(c, c * 1.18 + vec3(0.015), lip * 0.5);
+		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
+	}
 	ALBEDO = clamp(c, 0.0, 1.0);
-	AO = ambient_occlusion;
+	AO = clamp(ambient_occlusion - cavity * 0.35, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.75;
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);

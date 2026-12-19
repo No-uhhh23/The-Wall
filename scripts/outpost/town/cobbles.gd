@@ -86,7 +86,7 @@ static func court(rx: float, rz: float, hole_r: float, hole_z: float, steps: flo
 					c += p
 				c = c / maxi(p0.size(), 1) + Vector2(tx, tz) * PATCH
 				var e := Vector2(c.x / rx, maxf(c.y - cz, 0.0) / rz).length()
-				if e > 0.97 or c.y < 0.35 or c.distance_to(Vector2(0, cz + hole_z)) < hole_r + 0.22 or (absf(c.x) < steps + 0.2 and c.y < 1.85):
+				if e > 0.97 or c.y < 0.35 or c.distance_to(Vector2(0, cz + hole_z)) < hole_r - 0.2 or (absf(c.x) < steps + 0.2 and c.y < 1.85):
 					continue
 				var moved := PackedVector2Array()
 				for p in p0:

@@ -1930,3 +1930,6 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Mounts** stand on built floors (`Mount.ground_y` casts down), not on the land under them.
 - **Windows:** `tests/window_clear_test.gd` fails if any window is covered by a wall, tower or roof. Signs go on their own post when a porch or low eave is in the way.
 - **Garden plants:** `scripts/plants/herbs.gd` through `TownMesh.herb(kind, at, size, yaw, tint)`.
+- **Voice bank complete (2026-12-18):** 12,113 known sentences rendered (all 20 people, six stranger voices). New dialogue is silent until you rerun
+  `dump_lines.gd`, `render.py` and `--headless --import`.
+- **Wall rock** (`wall_rock.gdshader`): bedding, joints and grain by a cloud thread; the beds fade in and out along the face on purpose, ruled lines read as a net.

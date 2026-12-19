@@ -343,7 +343,7 @@ func _make_meshes() -> void:
 	rng.seed = BeyondWorldGen.SEED + 501
 	_meshes[Item.GRASS] = _grass(rng, 8, 0.28, 0.6, 0.55, plant)
 	var land: ShaderMaterial = scene.terrain.material if _art and scene.get("terrain") else null
-	_meshes[Item.GRASS_TALL] = _grass(rng, 10, 0.55, 1.1, 0.7, plant)
+	_meshes[Item.GRASS_TALL] = _grass(rng, 30, 0.45, 1.05, 0.75, plant, 0.4)
 	_meshes[Item.FLOWER_Y] = _flower(rng, Color(1.0, 0.82, 0.2), Color(0.95, 0.55, 0.1), plant)
 	_meshes[Item.FLOWER_W] = _flower(rng, Color(0.97, 0.96, 0.92), Color(1.0, 0.85, 0.3), plant)
 	_meshes[Item.FLOWER_V] = _flower(rng, Color(0.62, 0.45, 0.95), Color(0.95, 0.9, 1.0), plant)
@@ -404,7 +404,7 @@ static func _blade(st: SurfaceTool, base: Vector3, lean: Vector3, h: float, w: f
 		st.add_vertex(t[0])
 
 
-static func _grass(rng: RandomNumberGenerator, blades: int, hmin: float, hmax: float, spread: float, mat: Material) -> ArrayMesh:
+static func _grass(rng: RandomNumberGenerator, blades: int, hmin: float, hmax: float, spread: float, mat: Material, thin := 1.0) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b in blades:
@@ -413,7 +413,7 @@ static func _grass(rng: RandomNumberGenerator, blades: int, hmin: float, hmax: f
 		var base := Vector3(cos(a) * r, 0, sin(a) * r)
 		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.25, 0.7)
 		var h := rng.randf_range(hmin, hmax)
-		_blade(st, base, lean, h, rng.randf_range(0.06, 0.11), Color(0.45, 0.5, 0.42), Color(1.0, 1.0, 0.92))
+		_blade(st, base, lean, h, rng.randf_range(0.06, 0.11) * thin, Color(0.45, 0.5, 0.42), Color(1.0, 1.0, 0.92))
 	var m := st.commit()
 	m.surface_set_material(0, mat)
 	return m

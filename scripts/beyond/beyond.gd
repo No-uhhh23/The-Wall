@@ -86,7 +86,7 @@ func _finish_loading() -> void:
 	_make_spawns()
 	var clear := []
 	for m in spawns_root.get_children():
-		clear.append([Vector2(m.position.x, m.position.z), 30.0, 5.0])   # third: how far short grass stays away
+		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 70.0])
