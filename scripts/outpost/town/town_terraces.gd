@@ -7,6 +7,7 @@ extends RefCounted
 ## where a street ramps through. Committed in 64 m chunks so they cull.
 
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CHUNK := 64.0
 const HALF_T := 0.75        # hides the 1 m step in the ground grid behind it
@@ -126,7 +127,7 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			# parapet stones, gap-toothed
 			var ph := rng.randf_range(0.35, 0.75)
 			var tm := _tm(mid)
-			tm.box(mid + Vector3(0, ph * 0.5, 0) + _out3(A) * 0.4, Vector3(len2 * rng.randf_range(0.7, 0.98), ph, 0.5), "ancient", Vector3(rng.randf_range(-3, 3), yaw, rng.randf_range(-2, 2)), true)
+			tm.hewn(mid + Vector3(0, ph * 0.5, 0) + _out3(A) * 0.4, Vector3(len2 * rng.randf_range(0.7, 0.98), ph, 0.5), "ancient", Vector3(rng.randf_range(-3, 3), yaw, rng.randf_range(-2, 2)), true)
 		elif rng.randf() < 0.22 and ha > 1.2:
 			_rubble(_v3((A.p as Vector2) + A.out * rng.randf_range(1.5, 3.0), A.lo), 2 + rng.randi() % 3)
 		if k % 5 == 0 and ha > 1.5:
@@ -164,7 +165,14 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var uv := [Vector2(run, ba), Vector2(run + len2, bb), Vector2(run + len2, tb - 0.3), Vector2(run, ta - 0.3)]
 	tm.quad(f0, f1, f2, f3, "ancient", uv, [oa, ob, ob, oa])
 	# coping course: a lip over the face and the walkable top
-	var lip := 0.14
+	var lip := 0.04
+	# the lip itself is real coping stones, each a little out of line
+	var along := f2 - f3
+	var cut := rng.randf_range(0.38, 0.62) if len2 > 1.5 else 1.0
+	for part in ([[0.0, cut], [cut, 1.0]] if cut < 1.0 else [[0.0, 1.0]]):
+		var at := f3.lerp(f2, (part[0] + part[1]) * 0.5) + (oa + ob).normalized() * (-0.13 + rng.randf_range(-0.03, 0.04)) + Vector3(0, 0.16 + rng.randf_range(-0.015, 0.02), 0)
+		Stones.block(tm, at, Vector3(along.length() * (part[1] - part[0]) - 0.015, 0.32, 0.55), "ancient_cut",
+			Vector3(0, rad_to_deg(atan2(-along.z, along.x)), rad_to_deg(atan2(along.y, Vector2(along.x, along.z).length()))), 4)
 	var c0 := a + oa * (HALF_T + lip) + Vector3(0, ta - 0.3, 0)
 	var c1 := b + ob * (HALF_T + lip) + Vector3(0, tb - 0.3, 0)
 	var c2 := c1 + Vector3(0, 0.3, 0)
@@ -185,8 +193,8 @@ func _buttress(A: Dictionary) -> void:
 	var yaw := rad_to_deg(atan2(A.out.x, A.out.y))
 	var tm := _tm(_v3(A.p, 0))
 	var base := _v3((A.p as Vector2) + A.out * (HALF_T + 0.25), A.lo)
-	tm.box(base + Vector3(0, h * 0.32, 0), Vector3(1.1, h * 0.9 + 0.6, 0.9), "ancient", Vector3(-5, yaw, 0), true)
-	tm.box(base + Vector3(0, h * 0.78 + 0.22, 0) - _out3(A) * 0.1, Vector3(1.3, 0.24, 0.9), "ancient_slab", Vector3(0, yaw, 0), false)
+	tm.hewn(base + Vector3(0, h * 0.32, 0), Vector3(1.1, h * 0.9 + 0.6, 0.9), "ancient", Vector3(-5, yaw, 0), true)
+	tm.hewn(base + Vector3(0, h * 0.78 + 0.22, 0) - _out3(A) * 0.1, Vector3(1.3, 0.24, 0.9), "ancient_slab", Vector3(0, yaw, 0), false)
 
 
 func _end_pier(A: Dictionary) -> void:
@@ -195,8 +203,8 @@ func _end_pier(A: Dictionary) -> void:
 	var tm := _tm(_v3(A.p, 0))
 	var base := _v3(A.p, A.lo)
 	var tall := h + rng.randf_range(0.5, 1.3)
-	tm.box(base + Vector3(0, tall * 0.5 - 0.4, 0), Vector3(1.5, tall + 0.8, 1.9), "ancient", Vector3(rng.randf_range(-3, 3), yaw, rng.randf_range(-3, 3)), true)
-	tm.box(base + Vector3(0, tall + 0.1, 0), Vector3(1.8, 0.28, 2.2), "ancient_slab", Vector3(0, yaw + rng.randf_range(-6, 6), 0), false)
+	tm.hewn(base + Vector3(0, tall * 0.5 - 0.4, 0), Vector3(1.5, tall + 0.8, 1.9), "ancient", Vector3(rng.randf_range(-3, 3), yaw, rng.randf_range(-3, 3)), true)
+	tm.hewn(base + Vector3(0, tall + 0.1, 0), Vector3(1.8, 0.28, 2.2), "ancient_slab", Vector3(0, yaw + rng.randf_range(-6, 6), 0), false)
 
 
 func _rubble(at: Vector3, count: int) -> void:
@@ -205,7 +213,7 @@ func _rubble(at: Vector3, count: int) -> void:
 		var p := at + Vector3(rng.randf_range(-1.4, 1.4), 0, rng.randf_range(-1.4, 1.4))
 		p.y = ground.height(p.x, p.z)
 		var s := rng.randf_range(0.35, 0.9)
-		tm.box(p + Vector3(0, s * 0.25, 0), Vector3(s * 1.5, s * 0.9, s), "ancient", Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25)), s > 0.6)
+		tm.hewn(p + Vector3(0, s * 0.25, 0), Vector3(s * 1.5, s * 0.9, s), "ancient", Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25)), s > 0.6)
 
 
 ## Evenly spread stairs at tall spots with clear ground at the foot.
@@ -271,9 +279,9 @@ func _stair(A: Dictionary) -> void:
 		for s in m:
 			var z0: float = start + dist * s / m
 			var y0 := -dist * STAIR_SLOPE * s / m
-			tm.box(Vector3(sx * (hw + 0.28), y0 - 0.55, z0 + dist / m * 0.5), Vector3(0.5, 2.1, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
+			tm.hewn(Vector3(sx * (hw + 0.28), y0 - 0.55, z0 + dist / m * 0.5), Vector3(0.5, 2.1, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
 		var post := Vector3(sx * (hw + 0.28), low, start + dist + 0.3)
-		tm.box(post + Vector3(0, 0.45, 0), Vector3(0.85, 1.7, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
+		tm.hewn(post + Vector3(0, 0.45, 0), Vector3(0.85, 1.7, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
 		if rng.randf() < 0.65:
 			tm.blob(post + Vector3(0, 1.62, 0), Vector3(0.36, 0.36, 0.36), "ancient_smooth", 10, 6)
 	tm.pop()

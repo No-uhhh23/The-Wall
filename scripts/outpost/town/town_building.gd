@@ -32,6 +32,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 const DW := 1.9          # doorway width
 const DH := 2.75         # doorway height
 
@@ -419,20 +420,21 @@ func _timber(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void:
 		tm.pop()
 
 
+## Hewn corner stones on every masonry, brick or plaster house, over a bigger
+## one in the plinth.
 func _corner_quoins(y0: float, h: float, ohw: float, ohd: float, wall: String) -> void:
-	if not wall.begins_with("plaster") and wall != "brick":
+	var own := RandomNumberGenerator.new()   # (its own dice: the rest of the house stays as it was)
+	own.seed = hash(spec.get("name", "")) + 5
+	var stone := wall
+	if wall.begins_with("plaster") or wall == "brick":
+		stone = "stone_warm" if rng.randf() < 0.5 else "stone"
+	elif not wall.begins_with("stone"):
 		return
-	var stone := "stone_warm" if rng.randf() < 0.5 else "stone"
-	var y := y0 + 0.6
-	var k := 0
-	while y < y0 + h - 0.3:
-		var long := 0.55 if k % 2 == 0 else 0.35
-		for sx in [-1, 1]:
-			for sz in [-1, 1]:
-				tm.box(Vector3(sx * (ohw - long / 2 + 0.02), y, sz * (ohd + 0.02)), Vector3(long, 0.3, 0.06), stone, Vector3.ZERO, false)
-				tm.box(Vector3(sx * (ohw + 0.02), y, sz * (ohd - (0.9 - long) / 2 + 0.02)), Vector3(0.06, 0.3, 0.9 - long), stone, Vector3.ZERO, false)
-		y += 0.34
-		k += 1
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			var out := Vector2(sx, sz)
+			Stones.corner(tm, Vector3(sx * (ohw + 0.08), y0 - 0.1, sz * (ohd + 0.08)), out, y0 + 0.56, "stone_dark_cut", own, T + 0.02, 0.7)
+			Stones.corner(tm, Vector3(sx * ohw, y0 + 0.56, sz * ohd), out, y0 + h - 0.05, stone + "_cut", own, T - 0.02)
 
 
 func _joists(y: float, ihw: float, ihd: float, ohw: float, ohd: float) -> void:
@@ -455,9 +457,12 @@ func _door() -> void:
 		for i in 9:
 			var a := PI * float(i) / 8.0
 			var r := DW / 2 + 0.18
-			tm.box(Vector3(cos(a) * r, DH - 0.55 + sin(a) * 0.75, 0.05), Vector3(0.36, 0.32, 0.12), "stone_big", Vector3(0, 0, rad_to_deg(a) - 90), false)
+			tm.hewn(Vector3(cos(a) * r, DH - 0.55 + sin(a) * 0.75, 0.05), Vector3(0.38, 0.34, 0.2), "stone_big", Vector3(0, 0, rad_to_deg(a) - 90), false)
 		for sx in [-1, 1]:
-			tm.box(Vector3(sx * (DW / 2 + 0.16), (DH - 0.55) / 2, 0.05), Vector3(0.3, DH - 0.55, 0.12), "stone_big", Vector3.ZERO, false)
+			for k in 5:    # jamb stones, long and short
+				var jh := (DH - 0.55) / 5.0
+				var jw := 0.38 if k % 2 else 0.28
+				tm.hewn(Vector3(sx * (DW / 2 + 0.01 + jw * 0.5), (k + 0.5) * jh, 0.04), Vector3(jw, jh - 0.012, 0.2), "stone_big", Vector3.ZERO, false)
 	else:
 		for sx in [-1, 1]:
 			tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
@@ -543,8 +548,12 @@ func _chimney() -> void:
 	var x := side * (top_hw + 0.45)
 	# stack wider at the bottom, stepping in, a little crooked at the top
 	tm.box(Vector3(x, 1.2, cz), Vector3(1.3, 2.4, 1.3), "stone")
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(spec.get("name", "")) + 9
+	for s in [-1.0, 1.0]:
+		Stones.corner(tm, Vector3(x + side * 0.65, -0.1, cz + s * 0.65), Vector2(side, s), 2.4, "stone_cut", own, 0.34, 0.6)
 	tm.box(Vector3(x - side * 0.05, (2.4 + top) / 2, cz), Vector3(0.95, top - 2.4, 0.95), "stone", Vector3(0, 0, side * rng.randf_range(0, 2.5)))
-	tm.box(Vector3(x - side * 0.1, top + 0.1, cz), Vector3(1.15, 0.2, 1.15), "stone_dark")
+	tm.hewn(Vector3(x - side * 0.1, top + 0.1, cz), Vector3(1.2, 0.24, 1.2), "stone_dark")
 	for i in rng.randi_range(1, 2):
 		tm.cyl(Vector3(x - side * 0.1 + (i - 0.5) * 0.35, top + 0.2, cz), 0.14, 0.45, "brick", 8, 0.11)
 	smoke_points.append(Vector3(x - side * 0.1, top + 0.8, cz))

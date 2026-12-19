@@ -46,6 +46,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 const CACHE_VERSION := 7
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
+const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
@@ -311,13 +312,15 @@ func _relink_materials(n: Node) -> void:
 			var k := String(am.surface_get_name(i))
 			if k != "" and _is_town_mat(k):
 				am.surface_set_material(i, TownMats.get_mat(k))
+	elif n.has_meta("town_mat"):
+		(n as GeometryInstance3D).material_override = TownMats.get_mat(n.get_meta("town_mat"))
 	for c in n.get_children():
 		_relink_materials(c)
 
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or k in ["water", "void", "gold"]
+		or TownMats.is_cut(k) or k in ["water", "void", "gold", "drystone", "pottery"]
 
 
 # ---------------------------------------------------------------- roads
@@ -620,6 +623,14 @@ func _build_plaza() -> void:
 	var ht := c + Vector3(-12, 0, -2)
 	await _heart_tree(tm, ht)
 	await Pace.rest("town: heart tree")
+	# clay between the benches: what people leave for the Shrine
+	var pot_dice := RandomNumberGenerator.new()
+	pot_dice.seed = 96
+	for i: int in [1, 3, 5, 6]:
+		var a := TAU * (i + 0.5) / 7.0 + 0.25
+		var d := Vector3(cos(a), 0, sin(a))
+		CliffWall.Pottery.group(tm, fc + d * 9.4, -d, pot_dice, 3, 0.1)
+	await tm.pottery.flush(self, "Plaza")
 	# notice board for bounties and duel challenges
 	var nb := c + Vector3(18, 0, 14)
 	tm.push_at(nb, -30)
@@ -743,13 +754,20 @@ func _build_market() -> void:
 			var sp: Vector2 = p + q.rotated(-deg_to_rad(yaw))
 			lo = minf(lo, _gy(sp.x, sp.y))
 			hi = maxf(hi, _gy(sp.x, sp.y))
-		var sy := _gy(p.x, p.y) if hi - lo < 0.12 else hi + 0.03
+		var sy := _gy(p.x, p.y) if hi - lo < 0.12 else hi + 0.08
 		if hi - lo >= 0.12:
-			tm.push_at(Vector3(p.x, (lo + hi) * 0.5 - 0.1, p.y), yaw)
-			tm.box(Vector3.ZERO, Vector3(4.8, hi - lo + 0.25, 3.4), "ancient_slab", Vector3.ZERO, true)
+			tm.push_at(Vector3(p.x, (lo + hi) * 0.5 - 0.05, p.y), yaw)
+			tm.hewn(Vector3.ZERO, Vector3(4.8, hi - lo + 0.25, 3.4), "ancient_slab", Vector3.ZERO, true)
 			tm.pop()
 		_stalls.append(p)
 		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, stalls[i][0], stalls[i][1], _rng)
+		# stores and wares in clay at one end of every stall
+		var pot_dice := RandomNumberGenerator.new()
+		pot_dice.seed = 900 + i
+		var end := p + Vector2(2.75 if i % 2 else -2.75, -0.7).rotated(-deg_to_rad(yaw))
+		var face := Vector2(0, 1).rotated(-deg_to_rad(yaw))
+		if not _hits_footprint(end, 0.7) and nearest_road(end).dist > 2.2:
+			CliffWall.Pottery.group(tm, Vector3(end.x, _gy(end.x, end.y), end.y), Vector3(face.x, 0, face.y), pot_dice, 2 + i % 4, 0.05, _gy)
 		# A name board standing on the awning's front edge.
 		var sb := Basis(Vector3.UP, deg_to_rad(yaw))
 		var front := Vector3(p.x, sy, p.y) + sb * Vector3(0, 3.08, 1.72)
@@ -776,6 +794,7 @@ func _build_market() -> void:
 		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
+	await tm.pottery.flush(self, "Market")
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
 
@@ -1015,38 +1034,27 @@ func _build_districts() -> void:
 			stm.commit(sails, "Sails")
 			anim.spin(sails, Vector3(0, 0, 0.45))
 	await Pace.rest("town: windmill")
+	# yards: stores kept along the side wall of every other house
+	var pot_dice := RandomNumberGenerator.new()
+	pot_dice.seed = 41
+	for i in range(0, _building_specs().size(), 2):
+		var f: Array = footprints[i]
+		var sx := 1.0 if i % 4 == 0 else -1.0
+		var out := Vector2(sx, 0).rotated(-float(f[2]))
+		var p: Vector2 = f[0] + Vector2(sx * (f[1].x + 0.62), f[1].y * pot_dice.randf_range(-0.4, 0.5)).rotated(-float(f[2]))
+		if ground.relief(p.x, p.y, 0.9) < 0.5 and nearest_road(p).dist > 2.4:
+			CliffWall.Pottery.group(tm, Vector3(p.x, _gy(p.x, p.y), p.y), Vector3(out.x, 0, out.y), pot_dice, pot_dice.randi_range(2, 4), 0.15, _gy)
+	await tm.pottery.flush(self, "Yard")
 	tm.commit(self, "Districts")
 
 
 func _build_cliff_edge() -> void:
-	## A low drystone wall along the lip, with a gap for the arrival trail.
+	## The old drystone wall along the lip, the Lookout's parapet, the arrival
+	## steps and cairns: cliff_wall.gd.
 	var tm := TownMesh.new()
-	var z := 38.6
 	var arrival_x := -70.0
-	var x := -262.0
-	var blocker_start := x
-	var lookout := Vector2(-8, 8)
-	while x < 262.0:
-		var seg := _rng.randf_range(1.0, 1.8)
-		await Pace.rest("town: cliff wall")
-		var in_gap := absf(x - arrival_x) < 2.6
-		var at_falls := absf(x - 140.0) < 4.5
-		var at_lookout := x > lookout.x and x < lookout.y
-		if not in_gap and not at_falls and not at_lookout:
-			var h := _rng.randf_range(0.6, 0.9)
-			tm.blob(Vector3(x + seg / 2, h * 0.45, z + _rng.randf_range(-0.15, 0.15)), Vector3(seg * 0.55, h * 0.6, 0.45), "stone" if _rng.randf() < 0.6 else "stone_dark", 7, 4)
-			if _rng.randf() < 0.4:
-				if _rng.randf() < 0.4:
-					tm.herb("bush", Vector3(x + seg / 2, h * 0.9, z), 1.1, x)
-				else:
-					tm.blob(Vector3(x + seg / 2, h + 0.1, z), Vector3(seg * 0.4, 0.22, 0.35), "stone", 6, 3)
-		if in_gap or at_falls or at_lookout or x + seg >= 262.0:
-			if x - blocker_start > 0.5:
-				var s := BoxShape3D.new()
-				s.size = Vector3(x - blocker_start, 1.4, 0.8)
-				tm.add_shape(s, Transform3D(Basis(), Vector3((x + blocker_start) / 2, 0.7, z)))
-			blocker_start = x + seg
-		x += seg
+	var wall := CliffWall.new()
+	await wall.build(self, tm, _gy)
 	# Lookout: a little stone balcony jutting over the drop with a railing.
 	var lc := Vector3(0, 0, 36.0)
 	# The slab is only the bed; the stones you walk on are laid by cobbles.gd.
@@ -1054,22 +1062,13 @@ func _build_cliff_edge() -> void:
 	var deck := BoxShape3D.new()
 	deck.size = Vector3(16, 0.5, 7)
 	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
-	for k in 9:
-		var a := PI * k / 8.0
-		tm.box(lc + Vector3(-cos(a) * 7.6, 0.55, 1.5 + sin(a) * 3.4), Vector3(1.9, 1.1, 0.4), "stone", Vector3(0, rad_to_deg(a) - 90, 0))
 	tm.cyl(lc + Vector3(3, 0, 3), 0.08, 1.3, "wood_dark", 6, -1.0, true)
 	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), lc + Vector3(3, 1.4, 3.2)))
 	tm.cyl(Vector3(0, -0.6, 0), 0.1, 1.2, "brass", 10, 0.14)
 	tm.pop()
 	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
-	# Arrival trailhead: rough steps coming up over the lip, two cairns and a post.
+	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	for k in 4:
-		tm.box(ap + Vector3(0, -0.11 - k * 0.3, 0.6 + k * 0.55), Vector3(3.2 - k * 0.2, 0.3, 0.6), "stone_big")
-	for sx in [-1, 1]:
-		var cp := ap + Vector3(sx * 2.4, 0, -0.6)
-		for k in 4:
-			tm.blob(cp + Vector3(0, 0.2 + k * 0.38, 0), Vector3(0.5 - k * 0.08, 0.22, 0.45 - k * 0.07), "stone", 6, 3)
 	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]

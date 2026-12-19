@@ -9,6 +9,10 @@ shader_type spatial;
 // pattern: 0 plain, 1 masonry, 2 planks, 3 shingles, 4 cobbles, 5 thatch,
 //          6 plaster, 7 brick, 8 flagstones, 9 slate, 10 log ends / rings,
 //          11 leaded glass (diamond lattice; sky reflection by day, emission glows behind)
+//          12 one dressed block: no joints, the real edges are in the mesh
+//          (TownMesh.hewn; UV.x / 100, rounded down, is the block's number)
+// Masonry with `hewn` on (every stone key but the column drums) reads hand
+// carved stones from art/textures/stone, made by tools/sculpt/stonework.py.
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -31,6 +35,11 @@ uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
 // Darkening near the ground (splash, dirt) and soot near the top, in metres.
 uniform float grime : hint_range(0.0, 1.0) = 0.12;
 uniform bool use_vertex_color = false;
+uniform bool hewn = false;
+uniform sampler2D stone_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D stone_paint : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D face_paint : filter_linear_mipmap, repeat_enable, hint_default_black;
 group_uniforms weathering;
 // Fine texture inside each stone / board / tile (chisel marks, wood fibre,
 // plaster trowel strokes). Fades out with distance so far walls stay calm.
@@ -50,7 +59,7 @@ uniform float patch_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 under_color : source_color = vec4(0.62, 0.36, 0.27, 1.0);
 // How deep the joints of each pattern go, in metres.
 float relief_depth() {
-	if (pattern == 1) return 0.030 + 0.030 * tile_size.y;
+	if (pattern == 1) return hewn ? 0.034 + 0.050 * tile_size.y : 0.030 + 0.030 * tile_size.y;
 	if (pattern == 3) return 0.030;
 	if (pattern == 7) return 0.012;
 	if (pattern == 9) return 0.018;
@@ -295,7 +304,18 @@ void fragment() {
 	float deep = relief_depth();
 	vec3 tang = vec3(0.0);
 	vec3 bita = vec3(0.0);
-	if (deep > 0.0) {
+	// carved stone: the sheet is 12 tiles wide
+	bool carved = pattern == 1 && hewn;
+	bool block = pattern == 12;
+	float bid = 0.0;
+	if (block) {
+		bid = floor(UV.x / 100.0);
+		uv.x -= bid * 100.0;
+	}
+	vec2 sc = 1.0 / (tile_size * 12.0);
+	vec2 sdx = dFdx(UV) * sc;
+	vec2 sdy = dFdy(UV) * sc;
+	if (deep > 0.0 || block) {
 		vec3 q1 = dFdx(VERTEX);
 		vec3 q2 = dFdy(VERTEX);
 		vec2 u1 = dFdx(UV);
@@ -311,8 +331,25 @@ void fragment() {
 		float sgn = dot(q1, c1) < 0.0 ? -1.0 : 1.0;
 		tang *= sgn;
 		bita *= sgn;
-		float walk = 1.0 - smoothstep(9.0, 16.0, dist);
-		if (walk > 0.0) {
+		float walk = deep > 0.0 ? 1.0 - smoothstep(9.0, 16.0, dist) : 0.0;
+		if (walk > 0.0 && carved) {
+			// seen along the wall the walk would smear: it gets shorter there
+			float facing = dot(VIEW, NORMAL);
+			vec2 slope = -vec2(dot(VIEW, tang), dot(VIEW, bita)) / max(facing, 0.42) * deep * walk * smoothstep(0.04, 0.4, facing);
+			float lod = max(log2(max(min(length(sdx), length(sdy)) * 2048.0, 1.0)), 0.0);
+			float was = 0.0;
+			float hit = 1.0;
+			for (int i = 1; i <= 10; i++) {
+				float z = float(i) / 10.0;
+				float over = z - (1.0 - textureLod(stone_relief, (UV + slope * z) * sc, lod).b);
+				if (over >= 0.0) {
+					hit = z - over / max(over - was, 1e-4) / 10.0;
+					break;
+				}
+				was = over;
+			}
+			uv = UV + slope * clamp(hit, 0.0, 1.0);
+		} else if (walk > 0.0) {
 			vec2 slope = -vec2(dot(VIEW, tang), dot(VIEW, bita)) / max(dot(VIEW, NORMAL), 0.28) * deep * walk;
 			const int STEPS = 9;
 			float z = 0.0;
@@ -330,7 +367,39 @@ void fragment() {
 			uv = UV + slope * clamp(hit, 0.0, 1.0);
 		}
 	}
-	vec3 p = eval_pattern(uv);
+	vec4 cut = vec4(0.5, 0.5, 1.0, 1.0);    // carved: slope, height, openness
+	vec4 mark = vec4(0.5, 0.5, 0.5, 0.0);   // stone's number, ridge or hollow, stain, joint
+	vec2 fine_cut = vec2(0.0);
+	vec3 p = vec3(1.0, 0.5, 0.5);
+	if (carved || block) {
+		float fs = 1.0 / (carved ? tile_size.y * 1.5 : tile_size.y);
+		vec2 fuv = uv * fs;
+		if (block) {
+			// every block was cut by another hand: turned, shifted, mirrored
+			float a = floor(h1(bid * 1.7) * 4.0) * 1.5708 + (h1(bid * 2.9) - 0.5) * 0.6;
+			mat2 turn = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+			fuv = turn * fuv + vec2(h1(bid * 3.1), h1(bid * 5.3)) * 7.0;
+			vec2 fdx = turn * dFdx(UV) * fs;
+			vec2 fdy = turn * dFdy(UV) * fs;
+			cut = textureGrad(face_relief, fuv, fdx, fdy);
+			mark = textureGrad(face_paint, fuv, fdx, fdy);
+			vec2 nt = vec2(cut.r, 1.0 - cut.g) * 2.0 - 1.0;
+			nt = nt * turn;
+			cut.r = nt.x * 0.5 + 0.5;
+			cut.g = 0.5 - nt.y * 0.5;
+			mark.r = h1(bid * 7.7);
+			mark.a = 0.0;
+			p = vec3(0.75, mark.r, 0.5);
+		} else {
+			cut = textureGrad(stone_relief, uv * sc, sdx, sdy);
+			mark = textureGrad(stone_paint, uv * sc, sdx, sdy);
+			vec4 fc = textureGrad(face_relief, fuv, dFdx(UV) * fs, dFdy(UV) * fs);
+			fine_cut = (vec2(fc.r, 1.0 - fc.g) * 2.0 - 1.0) * 0.30 * (1.0 - mark.a) * (1.0 - smoothstep(4.0, 12.0, dist));
+			p = vec3((1.0 - mark.a) * (0.35 + 0.65 * cut.b), mark.r, 0.5);
+		}
+	} else {
+		p = eval_pattern(uv);
+	}
 	float hgt = p.x;
 	float id = p.y;
 	vec3 wn = v_world_normal;
@@ -348,7 +417,15 @@ void fragment() {
 
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
-	if (pattern == 1 || pattern == 4 || pattern == 8 || pattern == 9) {
+	if (carved || block) {
+		// what the chisel left: pale ridges, dark hollows, stains that soaked in
+		fine = 0.5;
+		c *= 1.0 + (mark.g - 0.5) * mix(0.35, 0.75, near) * (0.4 + detail_strength);
+		c *= 0.80 + 0.40 * mark.b;
+		c = mix(c, c * vec3(1.10, 0.99, 0.84), smoothstep(0.5, 0.85, sn_noise(uv * 0.9 + id * 23.0)) * 0.7);
+		c = mix(c, c * vec3(0.90, 0.97, 1.06), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.8);
+		c *= mix(1.0, cut.a * 0.75 + 0.25, 0.85);
+	} else if (pattern == 1 || pattern == 4 || pattern == 8 || pattern == 9) {
 		// stone: chisel pits and grain, different on every stone
 		fine = sn_fbm(uv * 7.0 + id * 53.0) * 0.7 + sn_noise(uv * 23.0 + id * 11.0) * 0.3;
 		if (pattern == 1) {
@@ -424,7 +501,7 @@ void fragment() {
 		c += streak * 0.12;
 	}
 	// Chipped, paler edges just inside each joint.
-	if (pattern == 1 || pattern == 3 || pattern == 4 || pattern == 7 || pattern == 8 || pattern == 9) {
+	if (!carved && (pattern == 1 || pattern == 3 || pattern == 4 || pattern == 7 || pattern == 8 || pattern == 9)) {
 		float edge = smoothstep(0.35, 0.6, hgt) * (1.0 - smoothstep(0.6, 0.85, hgt));
 		float chip = step(0.55, sn_noise(uv * 18.0 + id * 31.0));
 		c = mix(c, c * 1.18 + 0.03, edge * chip * edge_wear * near);
@@ -455,15 +532,18 @@ void fragment() {
 	if (deep > 0.0) {
 		// mortar is rough, set back, and gets little sky
 		gap *= (0.72 + 0.56 * sn_noise(uv * 41.0)) * 0.85;
-		c *= mix(0.62, 1.0, smoothstep(0.15, 0.75, hgt));
+		if (!carved) c *= mix(0.62, 1.0, smoothstep(0.15, 0.75, hgt));
+		else gap *= cut.a * 0.7 + 0.45;
 	}
 	c = mix(gap, c, smoothstep(0.0, 0.35, hgt));
 	// Lichen spots on tiles and old stone.
 	if (lichen_amount > 0.0) {
-		vec3 lv = voronoi(uv * 9.0 + id * 3.0, 1.0);
-		float spot = (1.0 - smoothstep(0.12, 0.3, lv.x)) * step(1.0 - lichen_amount * 0.6, lv.z);
-		spot *= smoothstep(0.4, 0.8, sn_fbm(uv * 0.6 + 11.0));
-		c = mix(c, lichen_color.rgb * (0.85 + 0.3 * lv.z), spot * 0.8);
+		// crusts with a ragged rim, thin in the middle where the old part died
+		float lq = sn_fbm(uv * 2.6 + id * 3.0 + 5.0) + (sn_noise(uv * 19.0) - 0.5) * 0.22 + (sn_noise(uv * 53.0) - 0.5) * 0.12 * near;
+		float lt = 0.80 - lichen_amount * 0.16;
+		float crust = smoothstep(lt, lt + 0.03, lq) * (1.0 - 0.6 * smoothstep(lt + 0.08, lt + 0.2, lq));
+		crust *= smoothstep(0.35, 0.7, sn_fbm(uv * 0.6 + 11.0));
+		c = mix(c, mix(lichen_color.rgb, vec3(0.70, 0.71, 0.64), step(0.5, fract(id * 5.7))) * (0.8 + 0.4 * sn_noise(uv * 31.0)), crust * 0.6);
 	}
 	// Rain streaks down vertical walls (world space, so they line up across pieces).
 	if (streak_amount > 0.0 && pattern != 0) {
@@ -483,7 +563,15 @@ void fragment() {
 
 	// Bump from the pattern height (surface-gradient method, no tangents needed).
 	hgt += (fine - 0.5) * 0.18 * fd;
-	if (deep > 0.0 && bump_strength > 0.0) {
+	if ((carved || block) && bump_strength > 0.0) {
+		float fade = 1.0 - smoothstep(26.0, 70.0, dist) * 0.8;
+		vec3 nt = vec3(cut.r * 2.0 - 1.0, 1.0 - cut.g * 2.0, 0.0);
+		nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.1));
+		if (block) nt.xy *= 0.6;
+		vec2 tilt = (nt.xy / nt.z + fine_cut) * min(bump_strength, 1.5) * fade;
+		tilt *= min(1.0, 1.4 / max(length(tilt), 1e-4));
+		NORMAL = normalize(NORMAL + tang * tilt.x + bita * tilt.y);
+	} else if (deep > 0.0 && bump_strength > 0.0) {
 		// Slope of the real relief, measured on the wall and not on the screen.
 		float fade = 1.0 - smoothstep(18.0, 50.0, dist);
 		float e = max(0.004, px * 0.75);

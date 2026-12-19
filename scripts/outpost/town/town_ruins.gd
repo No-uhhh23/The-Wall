@@ -11,6 +11,8 @@ extends RefCounted
 
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Pottery := preload("res://scripts/outpost/town/pottery.gd")
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 const CHUNK := 64.0
 const VIEW := 300.0
 
@@ -86,6 +88,7 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	_colonnade()
 	for key in _tms:
 		await Pace.rest("ruins: commit")
+		await (_tms[key] as TownMesh).pottery.flush(root, "Ruin")
 		var mi: MeshInstance3D = (_tms[key] as TownMesh).commit(root, "Ruin_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW
@@ -123,12 +126,12 @@ func _rot(v: Vector2, yaw: float) -> Vector2:
 func _column(at: Vector3, h: float, r: float, whole: bool) -> void:
 	var tm := _tm(at)
 	tm.push_at(at - Vector3(0, 0.25, 0), rng.randf() * 360.0, Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)))
-	tm.box(Vector3(0, 0.2, 0), Vector3(r * 3.0, 0.8, r * 3.0), "ancient_slab", Vector3.ZERO, false)
+	tm.hewn(Vector3(0, 0.2, 0), Vector3(r * 3.0, 0.8, r * 3.0), "ancient_slab", Vector3.ZERO, false)
 	tm.lathe(Vector3(0, 0.6, 0), [Vector2(r * 1.35, 0), Vector2(r * 1.4, 0.14), Vector2(r * 1.12, 0.3), Vector2(r, 0.36),
 		Vector2(r * 1.02, h * 0.4), Vector2(r * 0.86, h)], 14, "ancient_drum")
 	if whole:
 		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 1.0, 0.1), Vector2(r * 0.92, 0.16), Vector2(r * 1.5, 0.55)], 14, "ancient_smooth")
-		tm.box(Vector3(0, 0.6 + h + 0.7, 0), Vector3(r * 3.1, 0.32, r * 3.1), "ancient_slab", Vector3.ZERO, false)
+		tm.hewn(Vector3(0, 0.6 + h + 0.7, 0), Vector3(r * 3.1, 0.32, r * 3.1), "ancient_slab", Vector3.ZERO, false)
 	else:
 		# a ragged break: a tilted lid and two splinters
 		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 0.6, 0.22), Vector2(0, 0.3)], 9, "ancient_smooth", Vector3(r * 0.3, 0, 0))
@@ -161,7 +164,12 @@ func _fallen_column(at: Vector2, yaw: float, r: float, count: int) -> void:
 
 func _block(p: Vector2, s: float) -> void:
 	var w := _g(p, s * 0.2)
-	_tm(w).box(w, Vector3(s * 1.5, s, s * 1.05), "ancient", Vector3(rng.randf_range(-18, 18), rng.randf() * 360.0, rng.randf_range(-18, 18)), s > 0.55)
+	_tm(w).hewn(w, Vector3(s * 1.5, s, s * 1.05), "ancient", Vector3(rng.randf_range(-18, 18), rng.randf() * 360.0, rng.randf_range(-18, 18)), s > 0.55)
+
+
+func _old_pots(p: Vector2, yaw: float) -> void:
+	var out := _rot(Vector2(0, 1), yaw)
+	Pottery.group(_tm(_g(p)), _g(p), Vector3(out.x, 0, out.y), rng, rng.randi_range(2, 4), 0.95, func(x: float, z: float) -> float: return ground.height(x, z))
 
 
 func _scatter(c: Vector2, r: float, n: int) -> void:
@@ -174,8 +182,8 @@ func _scatter(c: Vector2, r: float, n: int) -> void:
 func _obelisk(at: Vector3, h: float, w: float, lean: float, whole: bool, yaw: float) -> void:
 	var tm := _tm(at)
 	tm.push_at(at - Vector3(0, 0.4, 0), yaw, Vector3(lean, 0, lean * 0.6))
-	tm.box(Vector3(0, 0.45, 0), Vector3(w * 2.2, 1.0, w * 2.2), "ancient", Vector3.ZERO, true)
-	tm.box(Vector3(0, 1.05, 0), Vector3(w * 1.7, 0.35, w * 1.7), "ancient_slab", Vector3.ZERO, true)
+	tm.hewn(Vector3(0, 0.45, 0), Vector3(w * 2.2, 1.0, w * 2.2), "ancient", Vector3.ZERO, true)
+	tm.hewn(Vector3(0, 1.05, 0), Vector3(w * 1.7, 0.35, w * 1.7), "ancient_slab", Vector3.ZERO, true)
 	var r := w * 0.7071
 	var prof := [Vector2(r, 1.2), Vector2(r * 0.72, h)]
 	prof.append(Vector2(0, h + w * 0.9) if whole else Vector2(r * 0.3, h + 0.25))
@@ -374,7 +382,7 @@ func _site_legs(c: Vector2, yaw: float) -> void:
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at, yaw)
-	tm.box(Vector3(0, 0.4, 0), Vector3(6.4, 1.6, 4.6), "ancient", Vector3(0, 0, 2), true)
+	tm.hewn(Vector3(0, 0.4, 0), Vector3(6.4, 1.6, 4.6), "ancient", Vector3(0, 0, 2), true)
 	tm.box(Vector3(0, 1.28, 0), Vector3(5.8, 0.3, 4.0), "ancient_slab", Vector3(0, 0, 2), false)
 	for sx in [-1.0, 1.0]:
 		var h := 6.4 if sx < 0.0 else 4.3
@@ -405,9 +413,9 @@ func _site_throne(c: Vector2, yaw: float) -> void:
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at, yaw, Vector3(2, 0, -3))
-	tm.box(Vector3(0, 0.1, 0.4), Vector3(6.6, 1.6, 7.2), "ancient", Vector3.ZERO, true)
-	tm.box(Vector3(0, 2.2, -0.8), Vector3(4.4, 2.8, 3.8), "ancient", Vector3.ZERO, true)
-	tm.box(Vector3(0, 5.6, -2.8), Vector3(4.4, 7.2, 0.9), "ancient", Vector3(-4, 0, 0), true)
+	tm.hewn(Vector3(0, 0.1, 0.4), Vector3(6.6, 1.6, 7.2), "ancient", Vector3.ZERO, true)
+	tm.hewn(Vector3(0, 2.2, -0.8), Vector3(4.4, 2.8, 3.8), "ancient", Vector3.ZERO, true)
+	tm.hewn(Vector3(0, 5.6, -2.8), Vector3(4.4, 7.2, 0.9), "ancient", Vector3(-4, 0, 0), true)
 	tm.box(Vector3(-0.8, 9.4, -3.05), Vector3(2.6, 1.2, 0.8), "ancient_slab", Vector3(-4, 0, 9), false)
 	for sx in [-1.0, 1.0]:
 		tm.box(Vector3(sx * 2.5, 3.9, -0.9), Vector3(0.9, 1.3, 4.2), "ancient_slab", Vector3(0, 0, 0), true)
@@ -438,6 +446,7 @@ func _site_hall(c: Vector2, yaw: float) -> void:
 	var L := 12.0
 	var W := 7.5
 	_stubs(c, yaw, Vector2(W, L), 0.0)
+	_old_pots(c + _rot(Vector2(2.4, -L * 0.5 + 1.3), yaw), yaw)
 	for k in 4:
 		for sx in [-1.0, 1.0]:
 			var p := c + _rot(Vector2(sx * 2.1, -L * 0.5 + 1.9 + k * 2.7), yaw)
@@ -453,6 +462,7 @@ func _site_hall(c: Vector2, yaw: float) -> void:
 
 func _site_house(c: Vector2, yaw: float) -> void:
 	_stubs(c, yaw, Vector2(6.0, 7.0), 0.35)
+	_old_pots(c + _rot(Vector2(-1.9, -2.5), yaw), yaw)
 	_scatter(c, 5.5, 6)
 	if rng.randf() < 0.7:
 		_stele(c + _rot(Vector2(0.4, 1.0), yaw), yaw, 7)
@@ -477,13 +487,13 @@ func _stubs(c: Vector2, yaw: float, size: Vector2, tall: float) -> void:
 			# taller toward the back corners
 			var h := rng.randf_range(0.35, 1.0) + (rng.randf_range(0.6, 2.4) * (1.0 - absf(t - 0.5) * 0.6) if e == 1 else 0.0) + tall
 			var at := _g(p, -0.35)
-			_tm(at).box(at + Vector3(0, (h + 0.35) * 0.5, 0), Vector3(1.28, h + 0.35, 0.62), "ancient", Vector3(0, yaw + (0.0 if e % 2 == 1 else 90.0), rng.randf_range(-1.5, 1.5)), true)
+			_tm(at).hewn(at + Vector3(0, (h + 0.35) * 0.5, 0), Vector3(1.27, h + 0.35, 0.62), "ancient", Vector3(0, yaw + (0.0 if e % 2 == 1 else 90.0), rng.randf_range(-1.5, 1.5)), true, 0.35)
 	# a few floor slabs still showing through the grass
 	for k in 9:
 		var p := c + _rot(Vector2(rng.randf_range(-0.38, 0.38) * size.x, rng.randf_range(-0.38, 0.38) * size.y), yaw)
 		if ground.relief(p.x, p.y, 0.8) < 0.5:
-			var at := _g(p, -0.02)
-			_tm(at).box(at, Vector3(1.3, 0.12, 1.1), "ancient_slab", Vector3(rng.randf_range(-2, 2), yaw + rng.randf_range(-5, 5), rng.randf_range(-2, 2)), false)
+			var at := _g(p, 0.04)
+			_tm(at).hewn(at, Vector3(1.2, 0.14, 1.1), "ancient_slab", Vector3(rng.randf_range(-2, 2), yaw + rng.randf_range(-5, 5), rng.randf_range(-2, 2)), false)
 
 
 func _site_obelisk(c: Vector2, yaw: float) -> void:
@@ -530,11 +540,10 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 	tm.push_at(at, yaw)
 	for sx in [-1.0, 1.0]:
 		var ph: float = h if arch else rng.randf_range(1.6, h)
-		tm.box(Vector3(sx * off, ph * 0.5 - 0.8, 0), Vector3(1.7, ph + 1.6, 2.0), "ancient", Vector3(0, 0, rng.randf_range(-1, 1)), true)
-		tm.box(Vector3(sx * off, 0.35, 0), Vector3(2.1, 1.9, 2.4), "ancient", Vector3.ZERO, false)
-		tm.box(Vector3(sx * off, ph + 0.1, 0), Vector3(2.0, 0.3, 2.3), "ancient_slab", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), false)
-		# a worn sign on each face of the pier
-		tm.box(Vector3(sx * off, minf(ph * 0.6, 2.8), 1.012), Vector3(0.12, 0.9, 0.03), "rune_old" if sx > 0.0 else "ancient_dark", Vector3(0, 0, 18), false)
+		tm.hewn(Vector3(sx * off, ph * 0.5 - 0.1, 0), Vector3(1.7, ph + 0.2, 2.0), "ancient", Vector3(0, 0, rng.randf_range(-1, 1)), true, 0.0 if arch else 0.5)
+		tm.hewn(Vector3(sx * off, 0.35, 0), Vector3(2.1, 1.9, 2.4), "ancient", Vector3.ZERO, false)
+		if arch or rng.randf() < 0.4:
+			tm.hewn(Vector3(sx * off, ph + 0.13, 0), Vector3(2.0, 0.3, 2.3), "ancient_slab", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), false)
 	if arch:
 		# voussoirs over the street; a couple are missing on the old ones
 		var inner := off - 0.85
@@ -546,11 +555,14 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 			var am := (a0 + a1) * 0.5
 			var mid := Vector3(-cos(am) * (inner + 0.45), h + 0.2 + sin(am) * (rise + 0.4), 0)
 			var tang := Vector2(sin(am) * (inner + 0.45), cos(am) * (rise + 0.4))
-			tm.box(mid, Vector3(tang.length() * PI / m + 0.12, 0.95, 1.6 + 0.1 * (k % 2)), "ancient", Vector3(0, 0, rad_to_deg(atan2(tang.y, tang.x))), false)
-		tm.box(Vector3(0, h + rise + 0.55, 0), Vector3(0.8, 1.3, 1.9), "ancient_smooth", Vector3.ZERO, false)
+			# two stones deep, each its own cut, wider at the back than at the opening
+			for side: float in [-1.0, 1.0]:
+				Stones.block(tm, mid + Vector3(0, 0, side * (0.41 + rng.randf_range(-0.03, 0.03))), Vector3(tang.length() * PI / m, rng.randf_range(0.86, 1.02), 0.8 + rng.randf_range(-0.04, 0.1)), "ancient_cut",
+					Vector3(rng.randfn(0, 0.8), rng.randfn(0, 0.8), rad_to_deg(atan2(tang.y, tang.x))), 5, 0.04, 0.22)
+		Stones.block(tm, Vector3(0, h + rise + 0.55, 0), Vector3(0.8, 1.3, 1.9), "ancient_cut", Vector3.ZERO, 5, 0.03, 0.3)
 		# crumbling wall above one shoulder
 		for k in 4:
-			tm.box(Vector3(off - 0.2 - k * 0.5, h + 0.7 + k * 0.55, 0), Vector3(1.6 - k * 0.15, 0.7, 1.5), "ancient", Vector3(0, 0, rng.randf_range(-3, 3)), false)
+			tm.hewn(Vector3(off - 0.2 - k * 0.5, h + 0.7 + k * 0.55, 0), Vector3(1.6 - k * 0.15, 0.6, 1.5), "ancient", Vector3(0, 0, rng.randf_range(-3, 3)), false)
 	if grand:
 		# fire bowls on iron stands at the foot
 		for sx in [-1.0, 1.0]:

@@ -76,31 +76,14 @@ where it left the published `main`), not with a plain `git merge`.
       still opens at the end of Act I, at `TheWall.great_eye_spot()`. `qa_parse` and
       `wall_free_test` pass. `story_test` hit a 300 s limit with no script errors
       but did not finish: run it longer. Finale not looked at.
-   b. **Hand-carved stone walls** (started, nothing in the game yet). Noah: "too
-      flat and geometric. They should each look hand carved."
-      `python tools/sculpt/stonework.py` (1 min) writes
-      `art/textures/stone/{wall,face}_{relief,paint}.png` (not committed): 139
-      different stones, channels explained at its top, looks good in a flat preview.
-      To do: in `town_surface.gdshader` let pattern 1 read them instead of
-      `pat_masonry`: uv / tile_size / 12, flip the green normal (image rows run
-      down, v runs up), relief.b for the depth walk, anisotropic repeat filter,
-      `textureGrad` with the unshifted UV's derivatives. Import VRAM compressed, high
-      quality, with mipmaps. Set the textures in all three `_surface` makers (town_mats,
-      beyond_mats, secret_mats). Keep `ancient_drum` (30 m tile) on the old pattern.
-      Overlay `face` close up. Some stones in the preview have a blotchy half
-      (facets cut below the mortar: clamp them).
-      Side faces smear at a grazing angle: raise the 0.28 floor in the depth
-      walk. Drop the fleck and round lichen dots on stone. Then model real corner
-      stones and piers (hewn blocks with uneven edges) for `TownRuins._gate` and house
-      corners, so outlines are not straight; the black bar on the gate pier is a
-      plain box there ("a worn sign"). Photograph that arch for Noah.
+   b. **Hand-carved stone walls**: done (Dec 19), see "Hand-carved stone, cliff
+      wall and pottery" at the end.
    c. **Heart Tree roots** (Noah: "not just branches coming out of the bottom"):
       one body with the trunk, flaring, twisting, forking, dipping under and
       breaking through the cobbles.
    d. **The town well floats** above the paving: sink it, then check other props.
-   e. **PR 3** (gate ivy, moss, ground patches) is open and NOT merged. Auto mode
-      blocked the merge in its own thread; Noah has been asked and has not answered.
-      Merge only on Noah's yes, then run `bash tools/pull_shared.sh`.
+   e. **PR 3** (gate ivy, moss, ground patches): merged on Noah's yes, Dec 19.
+      **Flowing clothes** (branch `claude/cloth-flow`, does not run yet) is queued next.
    f. Then item 2's sweep.
    `bash tools/pull_shared.sh` brings what others pushed into this clone; run it
    before starting and before `publish.sh`.
@@ -133,8 +116,8 @@ where it left the published `main`), not with a plain `git merge`.
    `quests_test` were cut off by an 85 s limit on a busy PC, so run them again, and walk
    to the boss and chest at each of the three sites. Frame time there not measured.
    Still plain boxes: forge hall walls, the fall's rune pillars.
-   **Ground patches beyond the Wall**: done on branch `claude/carvings-polish-1797709575`
-   (cc23720, not merged yet). `terrain_pbr.gdshader` now picks rock/dirt from a blurred
+   **Ground patches beyond the Wall**: done (PR 3, merged Dec 19; frame time not measured yet)
+   `terrain_pbr.gdshader` now picks rock/dirt from a blurred
    slope, slides noise by height, widens blend edges (0.6 near, 1.2 far), blends the
    two rocks at region borders and tints ROCK_ALT streaks toward the main rock.
    Renders checked: `tests/ground_shots.gd` (views ribs, p600, p600_low, glimmer;
@@ -2207,3 +2190,35 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   two skill point checks; `character_select_shot.gd` stops after the select
   screen because it looks for the player before loading is over (not compared
   with the old code).
+
+## Hand-carved stone, cliff wall and pottery (Dec 19)
+
+- **Walls**: every masonry key (town, beyond, secrets) reads 139 carved stones
+  from `art/textures/stone/` (`python tools/sculpt/stonework.py`, then
+  `--import`; keep `fix_alpha_border` off in the .import files, alpha is data).
+  `TownMats.carve()` hands the sheets out; `ancient_drum` keeps the drawn pattern.
+- **Real blocks**: `scripts/outpost/town/stones.gd`. `tm.hewn(...)` takes the
+  same arguments as `tm.box(...)` and lays uneven blocks (a pier of courses when
+  big; `crumble` leaves the top ragged). Use it for any box made of stone.
+  `Stones.corner()` ties house and chimney corners. Material: the wall's key
+  plus `_cut` (pattern 12, one dressed face per block).
+- **Cliff edge**: `scripts/outpost/town/cliff_wall.gd`: drystone wall (two
+  faces, through stones, copes on edge, fallen places every 15 to 34 m), the
+  Lookout's parapet with one broken place, the arrival steps, cairns. Gaps are
+  in `RUNS`; collision is a plain 1.4 m box per run, so fallen places are still
+  safe. MultiMeshes per 24 m with three levels of detail (`NEAR`, `MID`,
+  `FAR`); nodes with meta `town_mat` get their shared material back when the
+  town comes from the cache. Loose stone kinds: `Stones.KINDS`.
+- **Clay pots** (`scripts/outpost/town/pottery.gd`, `art/shaders/pottery.gdshader`): a seed makes
+  the pot. `tm.pot("jar", at, seed, 1.0, {"moss": 0.4})` is one; `Pottery.group(tm, at, out, rng, 4,
+  old)` is a huddle by a wall. Options: size, broken, plant, lying, lid, moss, ware, collide.
+  - New shape: one line in `SHAPES` (radius, height points from the foot up).
+  - New motif: draw a strip in `tools/sculpt/pottery_motifs.py` (red = figure, green = second
+    colour), run it, add its name to `MOTIFS` in the same order, then to a ware's `likes`.
+    16 strips fill the sheet: more means a taller sheet and the `16.0` in the shader.
+  - New tradition (clay, paints, glazes): one line in `WARES`.
+  - Look at a shelf of 30 in seconds: `tests/pottery_shots.gd` (`--out=<dir> --seed=7`).
+  - One mesh near (24 m) and one far (85 m) per 16 m square. With many pots call
+    `await tm.pottery.flush(parent, name)` before `tm.commit`, so loading stays sliced.
+  - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
+    fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.

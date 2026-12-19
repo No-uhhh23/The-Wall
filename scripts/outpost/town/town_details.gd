@@ -118,9 +118,9 @@ static func door_hood(tm: TownMesh, y: float, width: float, roof_mat: String) ->
 ## (x, wy) centre of the window, (ww, wh) its size; call in the wall's frame.
 static func stone_window(tm: TownMesh, x: float, wy: float, ww: float, wh: float, arched: bool) -> void:
 	if not arched:
-		tm.box(Vector3(x, wy + wh / 2 + 0.24, 0.04), Vector3(ww + 0.55, 0.24, 0.08), "stone_big", Vector3.ZERO, false)
-		tm.box(Vector3(x, wy + wh / 2 + 0.26, 0.07), Vector3(0.22, 0.32, 0.08), "stone_big", Vector3.ZERO, false)
-	tm.box(Vector3(x, wy - wh / 2 - 0.15, 0.08), Vector3(ww + 0.42, 0.09, 0.18), "stone_big", Vector3.ZERO, false)
+		tm.hewn(Vector3(x, wy + wh / 2 + 0.24, 0.03), Vector3(ww + 0.55, 0.26, 0.14), "stone_big", Vector3.ZERO, false)
+		tm.hewn(Vector3(x, wy + wh / 2 + 0.26, 0.06), Vector3(0.24, 0.34, 0.14), "stone_big", Vector3.ZERO, false)
+	tm.hewn(Vector3(x, wy - wh / 2 - 0.15, 0.08), Vector3(ww + 0.42, 0.11, 0.22), "stone_big", Vector3.ZERO, false)
 
 
 ## Iron wall anchor plates (the X's that tie old floors to the walls).
@@ -300,8 +300,8 @@ static func herb_bundles(tm: TownMesh, a: Vector3, b: Vector3, rng: RandomNumber
 static func bell_cote(tm: TownMesh, p: Vector3, roof_mat: String) -> void:
 	## A little open bell frame on the ridge (chapel).
 	for sx in [-1.0, 1.0]:
-		tm.box(p + Vector3(sx * 0.5, 0.7, 0), Vector3(0.18, 1.4, 0.4), "stone_big", Vector3.ZERO, false)
-	tm.box(p + Vector3(0, 1.45, 0), Vector3(1.3, 0.14, 0.5), "stone_big", Vector3.ZERO, false)
+		tm.hewn(p + Vector3(sx * 0.5, 0.7, 0), Vector3(0.2, 1.4, 0.4), "stone_big", Vector3.ZERO, false)
+	tm.hewn(p + Vector3(0, 1.45, 0), Vector3(1.24, 0.17, 0.5), "stone_big", Vector3.ZERO, false)
 	tm.lathe(p + Vector3(0, 0.55, 0), [Vector2(0, 0), Vector2(0.34, 0), Vector2(0.3, 0.1), Vector2(0.2, 0.45), Vector2(0.12, 0.65), Vector2(0, 0.68)], 10, "brass")
 	tm.box(p + Vector3(0, 1.62, 0), Vector3(1.4, 0.12, 0.7), roof_mat, Vector3(0, 0, 0), false)
 	tm.lathe(p + Vector3(0, 1.68, 0), [Vector2(0, 0), Vector2(0.3, 0), Vector2(0, 0.6)], 4, roof_mat)

@@ -69,6 +69,7 @@ static func get_mat(key: String) -> Material:
 		sm.set_shader_parameter("tile_size", d[3])
 		for k in (d[4] as Dictionary):
 			sm.set_shader_parameter(k, d[4][k])
+		TownMats.carve(sm, d)
 		m = sm
 	elif GLOWS.has(key):
 		var g: Array = GLOWS[key]

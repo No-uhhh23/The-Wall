@@ -104,6 +104,7 @@ def wall(n=2048, U=12):
         d = np.minimum(d, d - .10 * np.exp(-((X - sx) / ln) ** 2 * 2 - ((Y - sy) / .13) ** 2) * (1 + bite[S])) if r.random() < .6 else d
         d = d - np.clip(bite[S] - .25, 0, 1) * .10
         F = hewn(X, Y, w, h, r, gouges=26 * r.choice([.15, .5, .9]), boss=r.uniform(.34, .6)); bev = r.uniform(.07, .13)
+        lo = np.percentile(F[d > 0], 1.5) if (d > 0).any() else 1; F = 1 - (1 - F) * min(1, .40 / max(1 - lo, 1e-3)); F = np.maximum(F, .5)   # no facet may sink under the mortar
         e = np.clip(d / bev, 0, 1); prof = np.sqrt(e * (2 - e)); out = .72 + .28 * r.random()             # some stand proud of their neighbours
         Z = .10 + (F * out - .10) * prof + grain[S] * .030 * prof + soft[S] * .05 * prof - np.clip(.10 - np.abs(soft[S] + r.uniform(-.3, .3)), 0, .1) * (r.random() < .3) * .5
         m = d > 0; new = np.where(m, np.maximum(H[S], Z), H[S]); H[S] = new; J[S] = np.maximum(J[S], sm(0, .05, d))

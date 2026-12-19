@@ -13,11 +13,15 @@ extends RefCounted
 ## Use push()/pop() to place things in a local frame, like a scene tree.
 
 const Herbs := preload("res://scripts/plants/herbs.gd")
+const Pottery := preload("res://scripts/outpost/town/pottery.gd")
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 
 const SOFT := ["glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D]
+var pottery := Pottery.new()
+var blocks_laid := 0      # so no two hewn blocks in a row look alike
 var _stack: Array[Transform3D] = []
 var xf := Transform3D.IDENTITY
 ## Set to [] and TownProps lists trees and bushes here as [species, Transform3D,
@@ -367,12 +371,44 @@ func flame(at: Vector3, width: float, height: float, mat := "flame") -> void:
 		s.uv.append(c)
 
 
+## A clay pot standing at `at` (pottery.gd: shapes, options). Every seed is a
+## different pot. Tall ones can be bumped into.
+func pot(kind: String, at: Vector3, seed_value: int, size := 1.0, opts := {}, yaw := 0.0, lean_deg := Vector3.ZERO) -> void:
+	var d := Pottery.design(kind, seed_value, opts)
+	pottery.add(kind, xf * Transform3D(Basis(Vector3.UP, yaw) * Basis.from_euler(lean_deg * (PI / 180.0)) * Basis.from_scale(Vector3.ONE * size), at), seed_value, opts)
+	var tall: float = d.h * size
+	if d.plant != "":
+		var r: float = Pottery._at(d.p, d.h * 0.9).x * size
+		var k := clampf(r / 0.2, 0.55, 1.5)
+		var dice := RandomNumberGenerator.new()
+		dice.seed = seed_value
+		herb(d.plant, at + Vector3(0, tall * 0.80, 0), k * (0.85 if d.plant == "bush" else 1.0), yaw, Herbs.petal(dice))
+		if r > 0.2 and d.plant != "bush":
+			for q in 3:
+				var a := yaw + TAU * q / 3.0
+				herb(d.plant if q else "flowers", at + Vector3(cos(a) * r * 0.5, tall * 0.80, sin(a) * r * 0.5), k * 0.8, a, Herbs.petal(dice))
+	if opts.get("collide", true) and tall > 0.5 and not opts.has("lying") and opts.get("broken", 0.0) < 0.6:
+		var wide := 0.0
+		for q: Vector2 in d.p:
+			wide = maxf(wide, q.x)
+		var s := CylinderShape3D.new()
+		s.radius = wide * size * 0.9
+		s.height = tall
+		add_shape(s, Transform3D(Basis(), at + Vector3(0, tall * 0.5, 0)))
+
+
+## box() for stone: real hewn blocks with uneven edges (stones.gd), one or a
+## whole pier of them. mat is the wall's key ("stone", "ancient"...).
+func hewn(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO, collide: bool = true, crumble := 0.0) -> void:
+	Stones.solid(self, c, size, mat, rot_deg, collide, crumble)
+
+
 func add_shape(shape: Shape3D, local: Transform3D) -> void:
 	_shapes.append([shape, xf * local])
 
 
 func is_empty() -> bool:
-	return _surfaces.is_empty() and _shapes.is_empty()
+	return _surfaces.is_empty() and _shapes.is_empty() and pottery.is_empty()
 
 
 ## Builds the nodes. Returns the MeshInstance3D (or null if no geometry).
@@ -448,6 +484,7 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_ra
 			body.add_child(cs)
 		parent.add_child(body)
 	herbs.commit(parent)
+	pottery.commit(parent, node_name)
 	_surfaces.clear()
 	_shapes.clear()
 	return mi

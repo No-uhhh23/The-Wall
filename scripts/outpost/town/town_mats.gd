@@ -10,7 +10,7 @@ extends RefCounted
 
 const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
 
-enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS, GLASS }
+enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS, GLASS, BLOCK }
 
 ## key -> [pattern, base colour, gap colour, tile size (m), extra opts]
 const SURFACES := {
@@ -224,6 +224,23 @@ static func get_mat(key: String) -> Material:
 	var m: Material
 	if SURFACES.has(key):
 		m = _surface(SURFACES[key])
+	elif is_cut(key):
+		# the same stone as its wall, as single dressed blocks (TownMesh.hewn)
+		var b: Array = SURFACES[key.trim_suffix("_cut")]
+		var opts: Dictionary = (b[4] as Dictionary).duplicate()
+		opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
+		m = _surface([P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
+	elif key == "pottery":
+		var pm := ShaderMaterial.new()
+		pm.shader = load("res://art/shaders/pottery.gdshader")
+		pm.set_shader_parameter("motifs", load("res://art/textures/stone/pottery_motifs.png"))
+		m = pm
+	elif key == "drystone":
+		var dm := ShaderMaterial.new()
+		dm.shader = load("res://art/shaders/drystone.gdshader")
+		for k in ["face_relief", "face_paint"]:
+			dm.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % STONE[k]))
+		m = dm
 	elif key.begins_with("lantern") and GLOWS.has(key):
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/lantern_glass.gdshader")
@@ -304,12 +321,30 @@ static func _surface(d: Array) -> ShaderMaterial:
 	for k in (d[4] as Dictionary):
 		if k != "indoor":
 			m.set_shader_parameter(k, d[4][k])
+	carve(m, d)
 	return m
+
+
+const STONE := {"stone_relief": "wall_relief", "stone_paint": "wall_paint", "face_relief": "face_relief", "face_paint": "face_paint"}
+
+
+## Gives stone its hand-carved sheets (tools/sculpt/stonework.py). Also used by
+## BeyondMats and SecretMats. Courses of 30 m (column drums) keep the drawn pattern.
+static func carve(m: ShaderMaterial, d: Array) -> void:
+	if d[0] != P.BLOCK and (d[0] != P.MASONRY or d[3].x > 10.0):
+		return
+	m.set_shader_parameter("hewn", true)
+	for k in STONE:
+		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % STONE[k]))
 
 
 ## Wooden surfaces whose grain should follow a beam or post (see TownMesh.box).
 static func is_grain(key: String) -> bool:
 	return SURFACES.has(key) and SURFACES[key][0] == P.PLANKS and not key.begins_with("boards") and not key.begins_with("floor")
+
+
+static func is_cut(key: String) -> bool:
+	return key.ends_with("_cut") and SURFACES.has(key.trim_suffix("_cut"))
 
 
 static func is_glow(key: String) -> bool:
