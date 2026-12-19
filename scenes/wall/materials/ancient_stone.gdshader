@@ -36,6 +36,9 @@ uniform float border = 0.09;
 uniform float plain_panels : hint_range(0.0, 1.0) = 0.3;
 uniform vec2 block_size = vec2(1.5, 0.75);
 uniform float relief : hint_range(0.0, 4.0) = 1.0;
+// Real depth of the carving in metres at relief 1. Close up it is drawn with
+// parallax occlusion (the recess really sinks in and hides behind its rim).
+uniform float carve_depth = 0.13;
 uniform float wear : hint_range(0.0, 1.0) = 0.45;
 group_uniforms weathering;
 uniform float moss_amount : hint_range(0.0, 1.0) = 0.4;
@@ -410,13 +413,62 @@ void vertex() {
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+// Tangent frame from screen derivatives (UVs are metres on every face).
+void uv_frame(vec3 vtx, vec3 nrm, vec2 uv, out vec3 T, out vec3 B) {
+	vec3 dpdx = dFdx(vtx);
+	vec3 dpdy = dFdy(vtx);
+	vec2 duvdx = dFdx(uv);
+	vec2 duvdy = dFdy(uv);
+	vec3 dp2perp = cross(dpdy, nrm);
+	vec3 dp1perp = cross(nrm, dpdx);
+	T = dp2perp * duvdx.x + dp1perp * duvdy.x;
+	B = dp2perp * duvdx.y + dp1perp * duvdy.y;
+	float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-12);
+	T *= invmax;
+	B *= invmax;
+}
+
 void fragment() {
 	vec2 uv = UV;
+	float dist = length(VERTEX);
+	vec3 T;
+	vec3 B;
+	uv_frame(VERTEX, NORMAL, UV, T, B);
+	// Parallax occlusion: march the carving's height field along the view ray
+	// so recesses sink in, rims hide what is behind them and the motif shifts
+	// with the camera like real cut stone. Only close up (it costs a few taps).
+	float pom = (1.0 - smoothstep(9.0, 16.0, dist)) * step(0.001, relief);
+	float depth_m = carve_depth * relief;
+	if (pom > 0.0 && style != 3) {
+		vec3 v = normalize(-VERTEX);
+		vec3 vt = vec3(dot(v, T), dot(v, B), dot(v, NORMAL));
+		float n_layers = mix(22.0, 8.0, clamp(vt.z, 0.0, 1.0));
+		vec2 shift = vt.xy / max(vt.z, 0.2) * depth_m * pom;
+		float step_d = 1.0 / n_layers;
+		vec2 duv = shift * step_d;
+		float layer = 0.0;
+		vec2 cuv = uv;
+		float depth_here = 1.0 - carve(cuv).x;
+		float prev_layer = 0.0;
+		float prev_depth = depth_here;
+		for (int i = 0; i < 22; i++) {
+			if (float(i) >= n_layers || layer >= depth_here) break;
+			prev_layer = layer;
+			prev_depth = depth_here;
+			cuv -= duv;
+			layer += step_d;
+			depth_here = 1.0 - carve(cuv).x;
+		}
+		// refine between the last two layers
+		float a = depth_here - layer;
+		float b = prev_depth - prev_layer;
+		float w = a / min(a - b, -1e-4);
+		uv = mix(cuv, cuv + duv, clamp(w, 0.0, 1.0));
+	}
 	vec3 cv = aged(uv);
 	float hgt = cv.x;
 	float id = cv.y;
 	float gm = cv.z;
-	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(14.0, 55.0, dist);
 	vec3 wn = v_world_normal;
 	float up = smoothstep(0.45, 0.85, wn.y);
@@ -433,8 +485,9 @@ void fragment() {
 	// faded pigment left in the recesses
 	float pig = pigment_amount * recess * smoothstep(0.35, 0.7, sn_fbm(uv * 0.9 + 13.0 + gate_seed));
 	c = mix(c, pigment_color.rgb, pig * 0.75);
-	// grime and shade in the recesses
-	c = mix(c, groove_color.rgb, recess * 0.55);
+	// grime in the recesses: a little colour, the rest is light (AO, normals)
+	c = mix(c, groove_color.rgb, recess * 0.18);
+	c *= 1.0 - recess * 0.22;
 	// worn, pale raised edges
 	float crest = smoothstep(0.85, 1.0, hgt);
 	c = mix(c, c * 1.12 + 0.03, crest * 0.4 * (1.0 - wear * 0.3));
@@ -457,7 +510,8 @@ void fragment() {
 		vec2 lq = uv * 6.0 + id * 3.0;
 		float spot = smoothstep(0.72 - lichen_amount * 0.2, 0.8 - lichen_amount * 0.2, sn_noise(lq) * 0.6 + sn_noise(lq * 3.1) * 0.4);
 		spot *= smoothstep(0.4, 0.75, sn_fbm(uv * 0.5 + 11.0));
-		c = mix(c, lichen_color.rgb * (0.85 + 0.3 * fine), spot * 0.75);
+		// lichen lives on the weathered faces, not in the cuts, and is muted
+		c = mix(c, mix(c, lichen_color.rgb, 0.55) * (0.85 + 0.3 * fine), spot * 0.45 * (1.0 - recess));
 	}
 	// rain streaks
 	if (streak_amount > 0.0) {
@@ -479,33 +533,22 @@ void fragment() {
 	c *= 1.0 + (n - 0.5) * 0.16;
 	ALBEDO = clamp(c, 0.0, 1.0);
 
-	// Bump from the relief (surface gradient, three taps).
-	float fade = 1.0 - smoothstep(18.0, 70.0, dist);
+	// Bump from the relief (surface gradient, three taps): crisp bevels on
+	// every cut edge, at the carving's real depth.
+	float fade = 1.0 - smoothstep(25.0, 80.0, dist);
 	if (relief > 0.0 && fade > 0.0) {
-		float e = 0.012;
+		float e = 0.008;
 		float hx = aged(uv + vec2(e, 0.0)).x;
 		float hy = aged(uv + vec2(0.0, e)).x;
 		vec2 grad_uv = vec2(hx - cv.x, hy - cv.x) / e;
-		vec3 dpdx = dFdx(VERTEX);
-		vec3 dpdy = dFdy(VERTEX);
-		vec2 duvdx = dFdx(uv);
-		vec2 duvdy = dFdy(uv);
-		// tangent frame from screen derivatives
-		vec3 dp2perp = cross(dpdy, NORMAL);
-		vec3 dp1perp = cross(NORMAL, dpdx);
-		vec3 T = dp2perp * duvdx.x + dp1perp * duvdy.x;
-		vec3 B = dp2perp * duvdx.y + dp1perp * duvdy.y;
-		float invmax = inversesqrt(max(dot(T, T), dot(B, B)) + 1e-12);
-		T *= invmax;
-		B *= invmax;
-		float s = relief * 0.045 * fade;
+		float s = depth_m * fade;
 		NORMAL = normalize(NORMAL - (T * grad_uv.x + B * grad_uv.y) * s);
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;
 	// ambient occlusion in the recesses
-	AO = mix(0.45, 1.0, smoothstep(0.25, 0.9, hgt));
-	AO_LIGHT_AFFECT = 0.35;
+	AO = mix(0.3, 1.0, smoothstep(0.2, 0.92, hgt));
+	AO_LIGHT_AFFECT = 0.55;
 	float pulse = 1.0 - glow_pulse * (0.5 + 0.5 * sin(TIME * 1.3 + v_world_pos.x * 0.25 + v_world_pos.y * 0.4));
 	// inlay glows softly from deep in the groove, not like paint on top
 	EMISSION = glow_color.rgb * gm * glow_energy * 0.5 * pulse;

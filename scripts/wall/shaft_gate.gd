@@ -259,6 +259,8 @@ func _mat(kind: String) -> Material:
 				"specular_strength": 1.2, "specular_glossiness": 96.0, "rim_color": Color(0.8, 0.95, 1.0), "rim_strength": 0.9})
 		"g_obsidian":
 			m = ArtStyle.toon(Color(0.08, 0.07, 0.1), {"specular_strength": 1.4, "specular_glossiness": 120.0, "rim_color": Color(1.0, 0.5, 0.25), "rim_strength": 0.7})
+		"g_crystal_violet", "g_crystal_ice":
+			m = CrystalCluster.material(kind.trim_prefix("g_crystal_"))
 		"g_crystal":
 			m = ArtStyle.toon(st.glow.lightened(0.3), {"emission_color": st.glow, "emission_energy": 1.2,
 				"specular_strength": 1.0, "specular_glossiness": 96.0, "rim_color": st.glow, "rim_strength": 1.0})
@@ -1141,7 +1143,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				for k in 5:
 					var p := Vector3(sx * (hw + _rng.randf_range(2.4, 4.5)), 0.0, _rng.randf_range(0.8, 2.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-25, 25), 0, _rng.randf_range(-25, 25)))
-					tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22, 0.2), Vector2(0.22, 1.2), Vector2(0, 1.6)], 6, "g_ice")
+					CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.22, 1.6, "ice", gate_seed * 97 + k + 50, "g_crystal_ice")
 					tm.pop()
 		"sunscar":
 			# sand drifted against the gate, a broken obelisk half buried
@@ -1172,7 +1174,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					p = Vector3(sx * _rng.randf_range(hw + 1.0, fw), _rng.randf_range(4.0, top_y - 1.0), 1.2)
 				tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-35, 35), 0, _rng.randf_range(-35, 35)))
 				var h := _rng.randf_range(0.6, 2.4)
-				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22 * h, 0.15 * h), Vector2(0.22 * h, h * 0.75), Vector2(0, h)], 6, "g_crystal")
+				CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.22 * h, h, "violet", gate_seed * 97 + k, "g_crystal_violet")
 				tm.pop()
 			# two stones that float, bobbing, beside the gate
 			for sx: float in [-1.0, 1.0]:

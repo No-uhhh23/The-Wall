@@ -322,10 +322,7 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 
 
 static func _crystal(tm: TownMesh, at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
-	var b := Basis(Quaternion(Vector3.UP, dir.normalized()))
-	tm.push(Transform3D(b, at))
-	tm.lathe(Vector3(0, -length * 0.15, 0), [Vector2(0, 0), Vector2(radius, length * 0.08), Vector2(radius, length * 0.75), Vector2(0, length)], 6, mat)
-	tm.pop()
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
 
 
 ## A ribbon that leaves the lip, arcs out and falls, widening as it goes.

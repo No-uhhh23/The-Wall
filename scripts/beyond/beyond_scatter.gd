@@ -171,7 +171,7 @@ func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID)
 			s = _rng.randf_range(0.6, 1.4)
 			color = (BeyondWorldGen.GROUND_COLORS[b] as Color).darkened(0.25).lerp(Color(0.32, 0.42, 0.2), 0.4)
 		Kind.CRYSTAL:
-			s = _rng.randf_range(0.7, 2.2)
+			s = _rng.randf_range(0.6, 2.4)
 			color = Color.from_hsv(_rng.randf_range(0.5, 0.82), 0.45, 1.0)
 			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.35, 0.35))
 			shape_key = "crystal"
@@ -228,8 +228,8 @@ func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 4.0 * s - 0.3 * s, z))
 		"crystal", "spire":
 			var q := snappedf(s, 0.2)
-			var base_h := 14.0 if shape_key == "crystal" else 30.0
-			var base_r := 1.4 if shape_key == "crystal" else 3.2
+			var base_h := 9.0 if shape_key == "crystal" else 30.0
+			var base_r := 1.2 if shape_key == "crystal" else 3.2
 			shape = _shape("%s_%s" % [shape_key, q], func():
 				var c := CylinderShape3D.new(); c.radius = base_r * q; c.height = base_h * q; return c)
 			shape_xf = Transform3D(basis.orthonormalized(), Vector3(x, y, z)) * Transform3D(Basis.IDENTITY, Vector3(0, base_h * q * 0.5 - 0.3 * q, 0))
@@ -301,16 +301,6 @@ func _make_meshes() -> void:
 	stone.vertex_color_use_as_albedo = true
 	stone.vertex_color_is_srgb = true
 	stone.roughness = 0.95
-	var glass := StandardMaterial3D.new()
-	glass.vertex_color_use_as_albedo = true
-	glass.vertex_color_is_srgb = true
-	glass.roughness = 0.15
-	glass.metallic = 0.2
-	glass.emission_enabled = true
-	glass.emission = Color(0.45, 0.35, 0.8)
-	glass.emission_energy_multiplier = 0.6
-	glass.rim_enabled = true
-	glass.rim = 0.6
 
 	# Conifers: tiers of drooping, slightly ragged cones on a short trunk.
 	_meshes[Kind.PINE] = [
@@ -368,12 +358,15 @@ func _make_meshes() -> void:
 			[_lumpy(_ellipsoid(0.6, 0.9, 6, 4), 0.35, 42), Vector3(-0.6, 0.25, -0.5), shrub],
 		]),
 	]
-	# Crystal cluster: one tall hexagonal prism and two small ones.
-	_meshes[Kind.CRYSTAL] = [_compose([
-		[_cyl(0.15, 1.3, 14.0, 6), Vector3(0, 7.0, 0), glass],
-		[_cyl(0.1, 0.7, 6.0, 6), Transform3D(Basis(Vector3.FORWARD, 0.5), Vector3(1.2, 2.5, 0)), glass],
-		[_cyl(0.1, 0.6, 5.0, 6), Transform3D(Basis(Vector3.RIGHT, -0.5), Vector3(0, 2.0, 1.1)), glass],
-	])]
+	# Crystal clusters: nine different druses (CrystalCluster), in violet,
+	# teal and blue, each with its own count, tilts, tips and fallen shards.
+	var crystal_meshes := []
+	var palettes := ["violet", "teal", "blue"]
+	for k in 9:
+		var cm := CrystalCluster.build(7301 + k * 17, 9.0, [0.15, 0.55, 0.95][k % 3])
+		cm.surface_set_material(0, CrystalCluster.material(palettes[(k / 3 + k) % 3]))
+		crystal_meshes.append(cm)
+	_meshes[Kind.CRYSTAL] = crystal_meshes
 	# Boulders: rounded, flat-bottomed and blocky.
 	_meshes[Kind.BOULDER] = [
 		_compose([[_lumpy(_sphere(1.0, 9, 6), 0.3, 14), Vector3.ZERO, stone]]),

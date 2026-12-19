@@ -66,9 +66,12 @@ func _ground(x: float, z: float) -> float:
 
 
 func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
-	tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at))
-	tm.lathe(Vector3(0, -length * 0.1, 0), [Vector2(0, 0), Vector2(radius, length * 0.08), Vector2(radius * 0.95, length * 0.78), Vector2(0, length)], 6, mat, Vector3.ZERO, radius > 0.8)
-	tm.pop()
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
+	if radius > 0.8:
+		var c := CylinderShape3D.new()
+		c.radius = radius * 0.9
+		c.height = length * 0.8
+		tm.add_shape(c, Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at) * Transform3D(Basis(), Vector3(0, length * 0.35, 0)))
 
 
 func _rock(p: Vector3, s: Vector3, mat: String, collide := false) -> void:
