@@ -11,6 +11,10 @@ uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform vec4 mask_rect;
 uniform bool is_flag = false;
 uniform float range_end = 44.0;
+// The Heart Tree's roots under and over the paving (heart_roots.gd): r how far
+// stones are lifted (0.22 m at 1), g stones that are gone, b metres to the root.
+uniform sampler2D root_map : filter_linear, repeat_disable;
+uniform vec4 root_rect = vec4(0.0);   // corner, size
 uniform float z_end = 40.95;      // the Lookout's edge, past the last mask row
 uniform vec4 joint_color : source_color = vec4(0.25, 0.22, 0.17, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.26, 0.33, 0.17, 1.0);
@@ -47,6 +51,10 @@ vec3 to_line(vec2 p) {
 	return vec3(side * f, side * g) / steep;
 }
 
+float root_lift(vec2 p) {
+	return textureLod(root_map, (p - root_rect.xy) / root_rect.zw, 0.0).r * 0.22;
+}
+
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
 	vec2 c = at.xz + UV2;
@@ -62,6 +70,21 @@ void vertex() {
 	float fray = (sn_fbm(c * 0.5) - 0.5) * 0.5 + (h.x - 0.5) * 0.25;
 	// Where two kinds of paving meet, stones that reach the line are cut to it below.
 	bool keep = max(own, other) + fray > 0.5 && own > 0.05 && line.x > -0.5 * size && c.y < z_end;
+	float lift = 0.0;
+	vec2 tip = vec2(0.0);
+	vec2 push = vec2(0.0);
+	if (root_rect.z > 0.0) {
+		vec2 ru = (c - root_rect.xy) / root_rect.zw;
+		if (all(greaterThan(ru, vec2(0.02))) && all(lessThan(ru, vec2(0.98)))) {
+			vec4 r = textureLod(root_map, ru, 0.0);
+			keep = keep && r.g < 0.42;
+			lift = r.r * 0.22;
+			tip = vec2(root_lift(c + vec2(0.2, 0.0)) - root_lift(c - vec2(0.2, 0.0)), root_lift(c + vec2(0.0, 0.2)) - root_lift(c - vec2(0.0, 0.2))) / 0.4;
+			push = -normalize(tip + 1e-5) * smoothstep(0.02, 0.10, lift) * 0.05 * h.y;
+			tip *= 0.7 + 0.9 * h.z;                  // some lie back, some stand up
+			lift = max(lift * (0.8 + 0.45 * h.x), 0.0);
+		}
+	}
 	v_h = h;
 	v_rise = UV.x;
 	v_edge = smoothstep(0.5, 1.0, own);
@@ -80,9 +103,11 @@ void vertex() {
 		// Settled unevenly: a lean, a little up or down, more so at the rim.
 		float loose = mix(1.6, 1.0, v_edge);
 		vec2 lean = (h.yz - 0.5) * 0.075 * loose;
-		float y = VERTEX.y + dot(o, lean) + (h.w - 0.62) * 0.026 * loose;
+		lean += tip;
+		float y = VERTEX.y + lift + dot(o, lean) + (h.w - 0.62) * 0.026 * loose;
 		y -= step(0.97, h.x) * 0.022;            // some have sunk
 		y -= (1.0 - there) * 0.06;
+		VERTEX.xz += push;
 		vec2 w = at.xz + VERTEX.xz;
 		float land = textureLod(height_tex, (w - mask_rect.xy) / mask_rect.zw, 0.0).r;
 		VERTEX.y = land + y - at.y;

@@ -42,6 +42,8 @@ func _run() -> void:
 			for j in range(i + 1, l.size()):
 				if l[i][1].begins_with("Ground/Terrain") and l[j][1].begins_with("Ground/Terrain"):
 					continue   # two squares of the same ground meeting at their seam
+				if _walled_in(l, l[i]) or _walled_in(l, l[j]):
+					continue
 				if l[i][1] != l[j][1] and absf(l[i][0] - l[j][0]) < NEAR:
 					var names := [l[i][1], l[j][1]]
 					names.sort()
@@ -57,6 +59,16 @@ func _run() -> void:
 				print("STACKED %5.1f m2  %s" % [found[k] * STEP * STEP, k])
 	print("stacked floors: ", bad)
 	quit(1 if bad else 0)
+
+
+## A joint inside a pier of hewn blocks: the next course lies right on top of it.
+func _walled_in(l: Array, e: Array) -> bool:
+	if not String(e[1]).ends_with("_cut"):
+		return false
+	for o: Array in l:
+		if o[1] == e[1] and o[0] > e[0] + 0.1 and o[0] < e[0] + 0.8:
+			return true
+	return false
 
 
 func _walk(n: Node) -> void:
@@ -79,6 +91,8 @@ func _note(mi: MeshInstance3D) -> void:
 			var tag := mat.resource_name if mat.resource_name != "" else str(s)
 			if mat is ShaderMaterial and mat.get_shader_parameter("pattern") != null:
 				tag += " pattern %s %s" % [mat.get_shader_parameter("pattern"), mat.get_shader_parameter("base_color")]
+			if mi.mesh is ArrayMesh and (mi.mesh as ArrayMesh).surface_get_name(s) != "":
+				tag = (mi.mesh as ArrayMesh).surface_get_name(s)
 			what += ":" + tag
 			if mat is BaseMaterial3D and (mat as BaseMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 				continue

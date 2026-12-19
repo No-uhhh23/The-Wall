@@ -273,7 +273,7 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("depth_range", 2.5)
 	elif key == "flame":
 		m = flame_material(Color(1.0, 0.42, 0.1))
-	elif key == "great_bark" or key == "glowcap":
+	elif key in ["great_bark", "heart_bark", "glowcap"]:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm

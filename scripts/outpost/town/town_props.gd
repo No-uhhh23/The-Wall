@@ -168,7 +168,7 @@ static func mushrooms(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, g
 static func mushroom(tm: TownMesh, p: Vector3, h: float, rng: RandomNumberGenerator, glowing: bool) -> void:
 	var lean := Vector3(rng.randf_range(-0.16, 0.16), 0, rng.randf_range(-0.16, 0.16)) * h
 	var foot := minf(0.05, h * 0.16) + h * 0.08
-	tm.tube([p - Vector3(0, 0.05, 0), p + Vector3(0, h * 0.3, 0) + lean * 0.2, p + Vector3(0, h * 0.7, 0) + lean * 0.7, p + Vector3(0, h * 1.04, 0) + lean],
+	tm.tube([p - Vector3(0, 0.14, 0), p + Vector3(0, h * 0.3, 0) + lean * 0.2, p + Vector3(0, h * 0.7, 0) + lean * 0.7, p + Vector3(0, h * 1.04, 0) + lean],
 		[foot, foot * 0.62, foot * 0.5, foot * 0.6], "mushroom_stem", 10)
 	var cr := h * rng.randf_range(0.42, 0.62)
 	# gills, the curled rim, then a domed skin with a slight point
@@ -332,17 +332,80 @@ static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, wares: 
 	tm.pop()
 
 
-static func well(tm: TownMesh, base: Vector3) -> void:
-	tm.lathe(base, [Vector2(0, 0), Vector2(1.2, 0), Vector2(1.25, 0.9), Vector2(1.0, 0.95), Vector2(1.0, 0.2), Vector2(0, 0.2)], 14, "stone", Vector3.ZERO, true)
-	tm.cyl(base + Vector3(0, 0.55, 0), 0.98, 0.02, "water", 14)
-	for sx in [-1, 1]:
-		tm.box(base + Vector3(sx * 1.05, 1.6, 0), Vector3(0.16, 2.2, 0.16), "timber", Vector3.ZERO, false)
-	tm.gable_roof(base + Vector3(0, 0, 0), 2.2, 2.0, 2.6, 0.9, "shingle_wood", 0.3, 0.05, 0.1, 0.12, "", false)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), base + Vector3(1.0, 2.0, 0)))
-	tm.cyl(Vector3.ZERO, 0.12, 2.0, "log", 8)
+## The town well. It stands on a footing dug into the street: a ring of flags
+## level on top and sunk past the lowest ground under it, whatever the slope.
+## height: Callable(x, z) -> ground height; base.y is not used.
+static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
+	const FOOT := 1.95
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1405
+	var lo := 1e9
+	var hi := -1e9
+	for i in 24:
+		for r: float in [0.6, 1.3, FOOT]:
+			var g: float = height.call(base.x + cos(TAU * i / 24.0) * r, base.z + sin(TAU * i / 24.0) * r)
+			lo = minf(lo, g)
+			hi = maxf(hi, g)
+	base.y = hi + 0.07                      # top of the footing
+	var deep := base.y - lo + 0.35
+	tm.push_at(base, 8.0)
+	# footing: flags cut to the ring, with a packed core
+	tm.lathe(Vector3(0, -deep, 0), [Vector2(FOOT - 0.12, 0), Vector2(FOOT - 0.12, deep - 0.05), Vector2(0.9, deep - 0.05)], 20, "stone_cut", Vector3.ZERO, false)
+	var flags := 13
+	for i in flags:
+		var a := TAU * (i + rng.randf_range(-0.06, 0.06)) / flags
+		var out := FOOT + rng.randf_range(-0.05, 0.06)
+		var size := Vector3(TAU * 1.62 / flags * rng.randf_range(0.95, 1.02), 0.24, out - 1.12)
+		tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3.ZERO))
+		TownMesh.Stones.block(tm, Vector3(0, -0.12 + rng.randf_range(-0.012, 0.01), (out + 1.12) * 0.5), size, "stone_cut",
+			Vector3(rng.randfn(0, 0.7), rng.randfn(0, 1.2), rng.randfn(0, 0.6)), 3, 0.035, 0.0)
+		tm.pop()
+	# the drum, course by course, and a worn coping
+	var y := 0.0
+	for c: Array in [[0.33, 11, 1.0, 0.30, "stone_cut"], [0.29, 12, 0.99, 0.28, "stone_cut"], [0.26, 11, 0.985, 0.28, "stone_cut"], [0.15, 9, 1.02, 0.42, "stone_big_cut"]]:
+		var n: int = c[1]
+		var turn := rng.randf()
+		for i in n:
+			var a := TAU * (i + turn) / n
+			tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3.ZERO))
+			TownMesh.Stones.block(tm, Vector3(0, y + float(c[0]) * 0.5, float(c[2])), Vector3(TAU * (float(c[2]) + 0.10) / n - 0.012, float(c[0]) - 0.012, float(c[3]) + rng.randf_range(-0.02, 0.02)),
+				c[4], Vector3(rng.randfn(0, 0.8), rng.randfn(0, 1.0), rng.randfn(0, 0.5)), 3)
+			tm.pop()
+		y += c[0]
+	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone", Vector3.ZERO, false)   # the shaft's lining
+	tm.cyl(Vector3(0, 0.22, 0), 0.86, 0.02, "water", 18)
+	var cs := CylinderShape3D.new()
+	cs.radius = 1.22
+	cs.height = y + deep
+	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, (y - deep) * 0.5, 0)))
+	var step := CylinderShape3D.new()      # sides low enough to walk onto
+	step.radius = FOOT
+	step.height = deep
+	tm.add_shape(step, Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)))
+	# posts let into the coping, braced to the roof
+	for sx: float in [-1.0, 1.0]:
+		tm.box(Vector3(sx * 1.02, y + 0.78, 0), Vector3(0.16, 1.72, 0.16), "timber", Vector3(0, 0, sx * 1.2), false)
+		tm.box(Vector3(sx * 1.02, y + 1.30, 0.28), Vector3(0.09, 0.62, 0.09), "timber", Vector3(42, 0, 0), false)
+		tm.box(Vector3(sx * 1.02, y + 1.30, -0.28), Vector3(0.09, 0.62, 0.09), "timber", Vector3(-42, 0, 0), false)
+	tm.gable_roof(Vector3.ZERO, 2.2, 2.0, 2.6, 0.9, "shingle_wood", 0.3, 0.05, 0.1, 0.12, "", false)
+	# windlass: drum, rope, crank, and the bucket hanging over the water
+	var ax := y + 0.72
+	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(-1.0, ax, 0)))
+	tm.cyl(Vector3.ZERO, 0.11, 2.0, "log", 10)
 	tm.pop()
-	TownFurniture.lantern(tm, base + Vector3(0.3, 2.0, 0), "lantern", 0.8)
-	tm.cyl(base + Vector3(0.3, 0.98, 0.6), 0.2, 0.3, "wood", 8, 0.24)
+	for i in 6:
+		var x := -0.16 + i * 0.055
+		tm.tube([Vector3(x, ax - 0.13, 0), Vector3(x + 0.01, ax, -0.13), Vector3(x + 0.02, ax + 0.13, 0), Vector3(x + 0.04, ax, 0.13), Vector3(x + 0.055, ax - 0.13, 0)], [0.026, 0.026, 0.026, 0.026, 0.026], "rope", 5)
+	tm.tube([Vector3(1.0, ax, 0), Vector3(1.24, ax, 0), Vector3(1.27, ax - 0.10, 0.05), Vector3(1.28, ax - 0.30, 0.12), Vector3(1.32, ax - 0.33, 0.13), Vector3(1.52, ax - 0.33, 0.13)], [0.025, 0.025, 0.025, 0.025, 0.025, 0.028], "iron", 7)
+	var by := y - 0.12
+	tm.cyl(Vector3(0.14, by + 0.46, 0.13), 0.014, ax - by - 0.46, "rope", 5)
+	tm.tube([Vector3(-0.05, by + 0.30, 0.13), Vector3(0.0, by + 0.43, 0.13), Vector3(0.14, by + 0.48, 0.13), Vector3(0.28, by + 0.43, 0.13), Vector3(0.33, by + 0.30, 0.13)], [0.012, 0.012, 0.014, 0.012, 0.012], "iron", 5)
+	tm.lathe(Vector3(0.14, by, 0.13), [Vector2(0, 0.0), Vector2(0.15, 0.0), Vector2(0.20, 0.32), Vector2(0.175, 0.32), Vector2(0.14, 0.05), Vector2(0, 0.05)], 12, "wood")
+	for h: float in [0.06, 0.24]:
+		tm.lathe(Vector3(0.14, by + h, 0.13), [Vector2(0.158 + h * 0.15, 0), Vector2(0.172 + h * 0.15, 0.0), Vector2(0.176 + h * 0.15, 0.03), Vector2(0.158 + h * 0.15, 0.03)], 12, "iron")
+	tm.tube([Vector3(-0.98, 2.30, 0), Vector3(-0.98, 2.36, 0.22), Vector3(-0.97, 2.30, 0.42), Vector3(-0.97, 2.17, 0.46)], [0.016, 0.016, 0.014, 0.012], "iron", 6)
+	TownFurniture.lantern(tm, Vector3(-0.97, 2.18, 0.46), "lantern", 0.8)
+	tm.pop()
 
 
 static func tent(tm: TownMesh, base: Vector3, yaw: float, cloth: String, rng: RandomNumberGenerator) -> void:

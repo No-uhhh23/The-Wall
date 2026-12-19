@@ -467,10 +467,26 @@ static func group(tm: TownMesh, at: Vector3, out: Vector3, rng: RandomNumberGene
 			if free:
 				break
 			p = at + along * rng.randf_range(-0.5, 0.5) * (0.7 + count * 0.34) + out * rng.randf_range(0.0, 0.55)
-			free = spots.all(func(q): return (q[0] as Vector3).distance_to(p) > r + float(q[1]))
+			free = spots.all(func(q): return (q[0] as Vector3).distance_to(p) > r + float(q[1])) and _drop(p, height) < 0.3
 		if not free:
 			continue
 		spots.append([p, r])
+		if _drop(p, height) > 0.12:     # nothing lies about on a slope
+			opts.erase("broken")
+			opts.erase("lying")
 		if height.is_valid():
 			p.y = float(height.call(p.x, p.z)) - 0.01
 		tm.pot(kind, p, rng.randi(), 1.0, opts, rng.randf() * TAU, Vector3(rng.randfn(0, 1.5), 0, rng.randfn(0, 1.5)))
+
+
+## How much the land falls within reach of a pot's pieces.
+static func _drop(p: Vector3, height: Callable) -> float:
+	if not height.is_valid():
+		return 0.0
+	var lo := 1e9
+	var hi := -1e9
+	for k in 9:
+		var h: float = height.call(p.x + (k % 3 - 1) * 0.7, p.z + (k / 3 - 1) * 0.7)
+		lo = minf(lo, h)
+		hi = maxf(hi, h)
+	return hi - lo

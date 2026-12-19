@@ -43,10 +43,11 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 7
+const CACHE_VERSION := 8
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
+const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
@@ -226,6 +227,7 @@ func _load_cache(key: String, specs: Array) -> bool:
 			parts = c.get_children()
 			for k in parts:
 				c.remove_child(k)
+				_clear_owner(k)      # or every one is a warning in the log
 		add_child(c)
 		for k in parts:
 			c.add_child(k)
@@ -620,7 +622,7 @@ func _build_plaza() -> void:
 		var a := TAU * i / 7.0 + 0.25
 		TownFurniture.bench(tm, fc + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), rad_to_deg(atan2(-cos(a), -sin(a))), 2.4)
 	# The Heart Tree: an ancient tree whose roots grip the flagstones, hung with lanterns.
-	var ht := c + Vector3(-12, 0, -2)
+	var ht := Vector3(HeartRoots.AT.x, _gy(HeartRoots.AT.x, HeartRoots.AT.y), HeartRoots.AT.y)
 	await _heart_tree(tm, ht)
 	await Pace.rest("town: heart tree")
 	# clay between the benches: what people leave for the Shrine
@@ -644,8 +646,8 @@ func _build_plaza() -> void:
 	var nbb := Basis(Vector3.UP, deg_to_rad(-30.0))
 	Carving.place(Carving.board(self, Transform3D(nbb, nb + nbb * Vector3(0, 0.8, 0.1)), Vector3(2.9, 0.36, 0.08), "Bounties & Duel Challenges", false),
 		"Bounties & Duel Challenges", nb)
-	# a well near the market end
-	TownProps.well(tm, c + Vector3(-14, 0, 18))
+	# a well near the market end, where the plaza is level (it used to hang over the bank)
+	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
 	await Pace.rest("town: plaza")
 	tm.commit(self, "Plaza")
 	await Pace.rest("town: plaza commit")
@@ -657,29 +659,10 @@ func _build_plaza() -> void:
 func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 99
-	# twisting trunk: three strands wound together
-	for k in 3:
-		var pts := []
-		var radii := []
-		for i in 9:
-			var t := i / 8.0
-			var a := TAU * k / 3.0 + t * 2.4
-			pts.append(base + Vector3(cos(a) * (1.1 - t * 0.6), -0.3 + t * 9.0, sin(a) * (1.1 - t * 0.6)))
-			radii.append(lerpf(1.0, 0.5, t))
-		tm.tube(pts, radii, "great_bark", 18)
-		await Pace.rest("heart tree: trunk")
-	var cs := CylinderShape3D.new()
-	cs.radius = 1.9
-	cs.height = 6.0
-	tm.add_shape(cs, Transform3D(Basis(), base + Vector3(0, 3, 0)))
-	# roots over the flagstones
+	HeartRoots.build(self, base)      # trunk, roots and what they did to the paving
+	await Pace.rest("heart tree: trunk")
 	for k in 7:
-		var a := TAU * k / 7.0 + 0.2
-		var d := Vector3(cos(a), 0, sin(a))
-		var l := rng.randf_range(4.0, 6.5)
-		tm.tube([base + d * 1.0 + Vector3(0, 1.2, 0), base + d * 2.2 + Vector3(0, 0.5, 0), base + d * (l * 0.7) + Vector3(0, 0.15, 0), base + d * l + Vector3(0, -0.2, 0)],
-			[0.55, 0.42, 0.25, 0.08], "great_bark", 12)
-		await Pace.rest("heart tree: root")
+		rng.randf()      # the crown as it has always been
 	# great branches with lanterns, and a canopy of gold and green
 	var top := base + Vector3(0, 8.6, 0)
 	for k in 6:
@@ -883,7 +866,7 @@ func _build_stream() -> void:
 				done.append(p)
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
-	tm.lathe(sp + Vector3(0, -0.2, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
+	tm.lathe(sp + Vector3(0, -0.24, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
 	await Pace.rest("town: bridges")
 	await preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
 	await Pace.rest("town: moonwell")
@@ -896,7 +879,9 @@ func _build_stream() -> void:
 		bs.size = Vector3(0.9, 2.8 + _rng.randf() * 1.2, 0.6)
 		tm.add_shape(bs, Transform3D(Basis(), Vector3(0, 1.4, 0)))
 		tm.pop()
-		TownProps.mushrooms(tm, p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2), _rng, true)
+		var mp := p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2)
+		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
+		TownProps.mushrooms(tm, mp, _rng, true)
 	await Pace.rest("town: moonwell")
 	tm.commit(self, "Stream")
 	await Pace.rest("town: stream commit")
@@ -1002,15 +987,27 @@ func _build_districts() -> void:
 		var base := Vector3(p.x, gy, p.z)
 		for x in [-2.0, 2.0]:
 			for z in [-2.0, 2.0]:
-				tm.box(base + Vector3(x, 6, z), Vector3(0.45, 12.5, 0.45), "timber", Vector3(z * 1.5, 0, -x * 1.5))
-		for y in [3.5, 7.0]:
-			for k in 4:
-				tm.box(base + Vector3(0, y, 0), Vector3(4.4, 0.15, 0.15), "timber", Vector3(0, k * 90, 30 if k % 2 == 0 else -30), false)
+				# legs lean in, stand in the ground and carry the roof
+				tm.box(base + Vector3(x, 6, z), Vector3(0.45, 14.2, 0.45), "timber", Vector3(-z * 1.5, 0, x * 1.5))
+		# rails and crossed braces on all four sides, from leg to leg
+		var leg := func(y: float) -> float: return 2.0 - (y - 6.0) * 0.0524
+		for k in 4:
+			var turn := Basis(Vector3.UP, k * PI * 0.5)
+			for e: Array in [[3.55, 3.55], [6.95, 6.95], [0.5, 3.4], [3.4, 0.5], [3.75, 6.8], [6.8, 3.75], [7.1, 10.0], [10.0, 7.1]]:
+				var a := turn * Vector3(-leg.call(e[0]), e[0], leg.call(e[0]))
+				var b := turn * Vector3(leg.call(e[1]), e[1], leg.call(e[1]))
+				var d := (b - a).normalized()
+				var out := turn * Vector3(0, 0, 0.24 if e[0] <= e[1] else 0.12)     # they pass, not cut, each other
+				tm.push(Transform3D(Basis(d, (turn * Vector3.BACK).cross(d), turn * Vector3.BACK), base + (a + b) * 0.5 + out))
+				tm.box(Vector3.ZERO, Vector3(a.distance_to(b) + 0.3, 0.16, 0.1), "timber", Vector3.ZERO, false)
+				tm.pop()
+		for k in 2:      # what the roof and the lantern hang on
+			tm.box(base + Vector3(0, 12.75 + k * 0.1, 0), Vector3(4.9, 0.16, 0.16), "timber", Vector3(0, 45 + k * 90, 0), false)
 		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
 		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
 		for k in 4:
 			tm.box(base + Vector3(0, 10.9, 0) + Vector3(0, 0, 2.7).rotated(Vector3.UP, k * PI / 2), Vector3(5.4, 1.1, 0.12), "boards", Vector3(0, k * 90, 0), false)
-		TownFurniture.lantern(tm, base + Vector3(0, 12.6, 0), "lantern", 1.8)
+		TownFurniture.lantern(tm, base + Vector3(0, 12.72, 0), "lantern", 1.8)
 		await Pace.rest("town: watchtower")
 	# Windmill sails (the mill itself is a round building)
 	for b in buildings:
@@ -1417,7 +1414,7 @@ func _build_nav() -> void:
 				break
 			k = mini(k + 5, pts.size() - 1)
 	# the plaza is open ground: spokes between the streets that meet it
-	for q in [Vector2(0, -84), Vector2(-16, -90), Vector2(-2, -104), Vector2(20, -100), Vector2(20, -90)]:
+	for q in [Vector2(0, -84), Vector2(-16, -90), Vector2(-21, -97), Vector2(-2, -104), Vector2(20, -100), Vector2(20, -90)]:
 		_nav.add_point(id, Vector3(q.x, _gy(q.x, q.y), q.y))
 		all.append([id, q, "plaza"])
 		id += 1
@@ -1427,5 +1424,7 @@ func _build_nav() -> void:
 				continue
 			var d: float = (all[i][1] as Vector2).distance_to(all[j][1])
 			var near_plaza: bool = all[i][2] == "plaza" or all[j][2] == "plaza"
+			if near_plaza and Geometry2D.get_closest_point_to_segment(HeartRoots.AT, all[i][1], all[j][1]).distance_to(HeartRoots.AT) < HeartRoots.CLEAR:
+				continue      # not across the Heart Tree's roots
 			if d < (24.0 if all[i][2] == "plaza" and all[j][2] == "plaza" else (11.0 if near_plaza else 5.5)):
 				_nav.connect_points(all[i][0], all[j][0])

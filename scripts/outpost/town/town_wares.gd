@@ -265,6 +265,13 @@ static func cooking_pot(tm: TownMesh, p: Vector3, brew := "stew") -> void:
 		tm.tube(_arc(p + Vector3(sx * 0.2, 0.22, 0), 0.035, -PI / 2, PI / 2, 4) if sx > 0 else _arc(p + Vector3(-0.2, 0.22, 0), 0.035, PI / 2, PI * 1.5, 4), _radii(5, 0.008, 0.008), "iron", 4)
 
 
+## The pole braids hang from, held out from a stall's front posts.
+static func braid_pole(tm: TownMesh, w: float) -> void:
+	tm.tube([Vector3(-w / 2 - 0.12, 2.51, 0.9), Vector3(0, 2.49, 0.9), Vector3(w / 2 + 0.12, 2.51, 0.9)], [0.022, 0.026, 0.022], "wood_dark", 6)
+	for sx: float in [-1.0, 1.0]:
+		tm.tube([Vector3(sx * w / 2, 2.40, 1.27), Vector3(sx * w / 2, 2.47, 0.84)], [0.03, 0.026], "wood_dark", 6)
+
+
 static func herb_braid(tm: TownMesh, top: Vector3, rng: RandomNumberGenerator, garlic := false) -> void:
 	tm.cyl(top + Vector3(0, -0.5, 0), 0.008, 0.5, "straw", 4, -1.0, false, false)
 	if garlic:
@@ -784,7 +791,7 @@ static func coin_pouch(tm: TownMesh, p: Vector3, mat := "leather") -> void:
 
 static func gems(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, n := 6) -> void:
 	## Cut stones on a little cloth.
-	tm.blob(p + Vector3(0, 0.004, 0), Vector3(0.16, 0.006, 0.12), "cloth_purple", 8, 2)
+	tm.blob(p + Vector3(0, 0.010, 0), Vector3(0.16, 0.010, 0.12), "cloth_purple", 8, 2)
 	for k in n:
 		var q := p + Vector3(rng.randf_range(-0.11, 0.11), 0.01, rng.randf_range(-0.08, 0.08))
 		var r := rng.randf_range(0.015, 0.03)
@@ -1192,7 +1199,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			for x in [-1.1, 1.1]:
 				helmet(tm, Vector3(x, shelf, -0.82), rng.randf_range(-30, 30), "brass")
 		"blades":
-			tm.blob(Vector3(0, top + 0.004, cz), Vector3(w * 0.38, 0.006, 0.3), "cloth_crimson", 10, 2)
+			tm.blob(Vector3(0, top + 0.010, cz), Vector3(w * 0.38, 0.010, 0.3), "cloth_crimson", 10, 2)
 			for k in 5:
 				var x := -w * 0.32 + k * w * 0.16
 				if k % 2 == 0:
@@ -1278,7 +1285,11 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			sack(tm, Vector3(xs[4], top, cz), 0, "sackcloth", 0.7)
 			for x in [-0.6, 0.6]:
 				hanging_ham(tm, Vector3(x, 2.6, 0.2), 0.8)
-			sausages(tm, Vector3(-0.3, 2.55, 0.4), Vector3(0.3, 2.55, 0.4), 5)
+			sausages(tm, Vector3(-0.3, 2.58, 0.24), Vector3(0.3, 2.58, 0.24), 5)
+			# the pole they hang from, tied up under the awning
+			tm.tube([Vector3(-w * 0.42, 2.62, 0.2), Vector3(0, 2.60, 0.2), Vector3(w * 0.42, 2.62, 0.2)], [0.022, 0.026, 0.022], "wood_dark", 6)
+			for sx: float in [-1.0, 1.0]:
+				tm.cyl(Vector3(sx * w * 0.38, 2.6, 0.2), 0.01, 0.40, "rope", 4, -1.0, false, false)
 		"rope":
 			rope_coil(tm, Vector3(xs[0] + 0.1, top, cz), 0.2)
 			rope_coil(tm, Vector3(xs[0] + 0.1, top + 0.12, cz), 0.18)
@@ -1337,7 +1348,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	var cloth: String = {"plate": "cloth_crimson", "loot": "cloth_gold", "relics": "cloth_purple", "maps": "cloth_blue",
 		"gems": "cloth_blue", "charms": "cloth_purple", "brews": "cloth_green", "rations": "cloth_cream", "bolts": "cloth_green"}.get(kind, "")
 	if cloth != "":
-		_runner(tm, w * 0.36, top, cloth)
+		_runner(tm, w * 0.36, top + 0.009, cloth)
 	match kind:
 		"plate":
 			for x: float in [-0.55, 0.5]:
@@ -1398,6 +1409,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			for k in 4:
 				flask(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f + 0.04), ["potion_blue", "potion_green", "potion_red"][k % 3], rng.randf_range(0.6, 0.8))
 			mortar(tm, Vector3(w * 0.42, top, f))
+			braid_pole(tm, w)
 			for k in 5:
 				herb_braid(tm, Vector3(-w * 0.36 + k * w * 0.18, 2.5, 0.9), rng, k % 2 == 1)
 			cooking_pot(tm, side, "brew_green")
@@ -1434,6 +1446,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			rope_coil(tm, Vector3(w * 0.36, top, b + 0.05), 0.12, 3)
 			bow(tm, Vector3(side.x + 0.25, 0.78, 1.36), 0, Vector3(-8, 0, 6), 1.45, true)
 		"charms":
+			braid_pole(tm, w)
 			for k in 6:
 				herb_braid(tm, Vector3(-w * 0.38 + k * w * 0.15, 2.5, 0.9), rng, k == 2)
 			for k in 4:
@@ -1456,6 +1469,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			for x: float in [-1.1, 0.0, 1.1]:
 				for k in 3:
 					round_loaf(tm, Vector3(x - 0.18 + k * 0.18, 1.53, -0.82), 0.75)
+			braid_pole(tm, w)
 			for x: float in [-w * 0.36, w * 0.36]:
 				herb_braid(tm, Vector3(x, 2.5, 0.9), rng, true)
 			basket(tm, side, "apples", rng, 1.6)

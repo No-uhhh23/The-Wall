@@ -398,7 +398,7 @@ func _site_legs(c: Vector2, yaw: float) -> void:
 			rr.append(0.5)
 		tm.tube(pts, rr, "ancient_statue", 12)
 		tm.box(Vector3(sx * 1.3, 1.7, 0.75), Vector3(1.1, 0.6, 1.9), "ancient_statue", Vector3(8, 0, 0), false)
-		tm.box(Vector3(sx * 1.2, h, 0), Vector3(0.9, 0.7, 0.8), "ancient_smooth", Vector3(22, 30, 14), false)
+		tm.box(Vector3(sx * 1.2, h, 0), Vector3(0.9, 0.7, 0.8) * (2.0 if sx < 0.0 else 1.1), "ancient_smooth", Vector3(22, 30, 14), false)
 		var s := CylinderShape3D.new()
 		s.radius = 0.85
 		s.height = h
@@ -541,7 +541,7 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 	for sx in [-1.0, 1.0]:
 		var ph: float = h if arch else rng.randf_range(1.6, h)
 		tm.hewn(Vector3(sx * off, ph * 0.5 - 0.1, 0), Vector3(1.7, ph + 0.2, 2.0), "ancient", Vector3(0, 0, rng.randf_range(-1, 1)), true, 0.0 if arch else 0.5)
-		tm.hewn(Vector3(sx * off, 0.35, 0), Vector3(2.1, 1.9, 2.4), "ancient", Vector3.ZERO, false)
+		tm.hewn(Vector3(sx * off, 0.05, 0), Vector3(2.1, 2.5, 2.4), "ancient", Vector3.ZERO, false)
 		if arch or rng.randf() < 0.4:
 			tm.hewn(Vector3(sx * off, ph + 0.13, 0), Vector3(2.0, 0.3, 2.3), "ancient_slab", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), false)
 	if arch:

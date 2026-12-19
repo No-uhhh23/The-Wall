@@ -160,6 +160,10 @@ func _weapon(id: String) -> void:
 		eq.equip("arming_sword")
 	check(tag + "equips", eq.equip(id))
 	await frames(4)
+	# The hand reaches for it in _process; the first weapon loads so slowly that
+	# four physics steps can pass inside one drawn frame.
+	for i in 3:
+		await process_frame
 	var c := Combat.combatant_of(a)
 	if shield:
 		check(tag + "combat holds it in the off hand", c.offhand != null and c.offhand.kind == "shield")

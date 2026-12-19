@@ -78,10 +78,10 @@ where it left the published `main`), not with a plain `git merge`.
       but did not finish: run it longer. Finale not looked at.
    b. **Hand-carved stone walls**: done (Dec 19), see "Hand-carved stone, cliff
       wall and pottery" at the end.
-   c. **Heart Tree roots** (Noah: "not just branches coming out of the bottom"):
-      one body with the trunk, flaring, twisting, forking, dipping under and
-      breaking through the cobbles.
-   d. **The town well floats** above the paving: sink it, then check other props.
+   c. **Heart Tree roots**: done (Dec 19), see "Heart Tree, well and seated
+      props" at the end.
+   d. **The town well floats**: done (Dec 19), with every other outdoor town prop
+      checked by `tests/props_seated_test.gd`. Same section.
    e. **PR 3** (gate ivy, moss, ground patches): merged on Noah's yes, Dec 19.
       **Flowing clothes** landed Dec 19: see that section.
    f. Then item 2's sweep.
@@ -2247,3 +2247,38 @@ lie over the legs and stay out of the body, the ground and back weapons.
   `--motions=`, `-v`). Change it together with the shader include.
   Look: `OUT=<dir> bash tests/cloth_shots.sh run,roll,ride garb:shadow:female sunforged:metal:male`.
 - Known: a sheathed sword on the hip still passes through a long coat.
+
+## Heart Tree, well and seated props (Dec 19)
+
+- **Heart Tree** (`scripts/outpost/town/heart_roots.gd`): trunk and roots are one
+  sculpted skin, `models/town/heart_tree.res` (81k triangles, LODs), made by
+  `tools/sculpt/heart_tree.py`. Change `ROOTS` there (where, how long, how it
+  dips) or the fork numbers in `roots()`, then `bash
+  tools/sculpt/bake_heart_tree.sh` (a minute). It also writes the collision
+  (low roots have sides of 36 degrees, so people walk over them) and
+  `heart_tree_map.res`, which `cobbles.gdshader` reads (`root_map`) to lift, tip,
+  push aside or leave out the real paving stones. Bark, earth and moss:
+  `art/shaders/heart_bark.gdshader`; it blends the bark of the two nearest limbs
+  (UV and UV2) so nothing has a seam. The crown and branches are still in
+  `town_builder.gd`, `_heart_tree`. The piece expects level paving 7.9 m round it.
+  The people's street graph keeps 7.6 m away (`CLEAR`).
+  Bump the builder's `CACHE_VERSION` only if the mesh moves; the cached town links
+  to the model files, so a new bake shows at once.
+- **Well** (`TownProps.well`): it hung up to 1.6 m over the bank beside the
+  Mossbottle because it took the plaza's height. Now on level paving at
+  (-13.5, -86), on a footing that goes below the lowest ground under it.
+- **Seated props**: `tests/props_seated_test.gd` (headless, 1-2 min) takes every
+  outdoor town mesh apart, joins what touches, and lists what hangs, is buried or
+  shows a gap on a slope. `-- --near=x,z` for one place. It found and we fixed: stall
+  braids, garlic and hams hanging from nothing, watchtower braces, roofs and lanterns
+  that touched no leg, Moonwell mushrooms, shards and pots on slopes, the colossus'
+  broken knee, arch piers on a bank. Sky lanterns and the shrine's rune rings float
+  on purpose (`SKIP`).
+- **Stacked floors**: `stacked_floor_test` is at 0 (was 10). The one at (12, -30) was
+  a joint between two courses inside an arch pier at the ground's height: never seen,
+  and the test now skips joints with another course on top. The others were real:
+  stall cloths 5 mm over the counter, the Moonwell's rim.
+- `weapons_test --only=<one>`: the game was right (beyond the Wall every weapon is
+  in the hand). The test looked before the first drawn frame.
+- `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
+  sides, checks the streets.

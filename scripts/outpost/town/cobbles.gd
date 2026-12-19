@@ -11,6 +11,7 @@ extends RefCounted
 ## pattern on the ground takes over.
 
 const SHADER := preload("res://scenes/outpost/materials/cobbles.gdshader")
+const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const PATCH := 8.0
 const CELL := 4.0
@@ -40,6 +41,7 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 		mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
 		mat.set_shader_parameter("is_flag", ch == 2)
 		mat.set_shader_parameter("range_end", RANGE)
+		HeartRoots.tell_paving(mat)
 		await Pace.on_worker(func() -> void: _parts(kind), "cobbles: stones")   # only this and the gates (long done) use _meshes
 		var parts := _parts(kind)
 		for cj in range(0, TownGround.SZ, n):
