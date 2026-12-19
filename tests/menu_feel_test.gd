@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/menu_feel_test.gd
 ## Prints per-step milliseconds; fails if a step blows its budget.
 
-const TABS := ["inventory", "quests", "skills", "map", "friends", "settings"]
+const TABS := ["inventory", "quests", "skills", "map", "creatures", "friends", "settings"]
 ## Main-thread budget (ms) for any one open / switch / refresh, headless.
 const BUDGET_MS := 20.0
 
@@ -106,7 +106,7 @@ func _run() -> void:
 	ok(menu.current == "map", "4 jumps to the map (got %s)" % menu.current)
 	_key(KEY_E)
 	await _frames(2)
-	ok(menu.current == "friends", "E steps right")
+	ok(menu.current == "creatures", "E steps right (got %s)" % menu.current)
 	_key(KEY_ESCAPE)
 	await _frames(2)
 	ok(not menu.is_open, "Esc closes")
