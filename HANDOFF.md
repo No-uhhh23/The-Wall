@@ -83,7 +83,7 @@ where it left the published `main`), not with a plain `git merge`.
       breaking through the cobbles.
    d. **The town well floats** above the paving: sink it, then check other props.
    e. **PR 3** (gate ivy, moss, ground patches): merged on Noah's yes, Dec 19.
-      **Flowing clothes** (branch `claude/cloth-flow`, does not run yet) is queued next.
+      **Flowing clothes** landed Dec 19: see that section.
    f. Then item 2's sweep.
    `bash tools/pull_shared.sh` brings what others pushed into this clone; run it
    before starting and before `publish.sh`.
@@ -2222,3 +2222,28 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
     `await tm.pottery.flush(parent, name)` before `tm.commit`, so loading stays sliced.
   - Placed: cliff wall, Lookout, arrival, every door (`TownFurniture.pot_plant`), stalls, the
     fountain, house yards, ruins. The small shelf jars indoors are still `TownWares.jar`.
+
+## Flowing clothes (Dec 19)
+
+Coats, robes, skirts, tabards, cloaks, capes, tassels and hair swing, ripple,
+lie over the legs and stay out of the body, the ground and back weapons.
+
+- `scripts/characters/anim/cloth_driver.gd` (one per CharacterLook, priority 68):
+  two springs (the hem lags the upper cloth) pulled by the hips' own motion,
+  gravity and `PlantMotion.wind`. Tune `DRAG`, `WIND`, `LEAN_*`, `HEM_*`, `MOST`.
+  It hands each garment its numbers as instance uniforms in the garment's space.
+- `cloth_flow.gdshaderinc` does the bending, for the colour, outline and shadow
+  passes alike: swing, waves, cloth laid along a leg that has moved out past
+  its slack, then pushed clear of hips, thighs and shins (`cloth_clear`), draped
+  over a mount when riding, under a weapon on the back, flat on the floor.
+- Baked in the chest meshes by `tools/sculpt/tailor.py`: `CUSTOM1.r` = metres
+  hanging free; `UV2.y` = pattern + 16 * (1 skirt, 2 cape). Skirts follow the
+  hips only; the shader does the legs. A new skirt needs `bone=o.SK`.
+  `bake_people.sh <set> --slot=chest` bakes just that piece.
+- Cost: legs and ground only within 22 m, swinging within 45 m, still beyond;
+  idle or far people update 60 times a second at most.
+- Test: `tests/cloth_test.gd` repeats the shader on the processor and looks for
+  limbs through cloth, 44 outfits x 16 motions (`--part=1/4`, `--who=`,
+  `--motions=`, `-v`). Change it together with the shader include.
+  Look: `OUT=<dir> bash tests/cloth_shots.sh run,roll,ride garb:shadow:female sunforged:metal:male`.
+- Known: a sheathed sword on the hip still passes through a long coat.

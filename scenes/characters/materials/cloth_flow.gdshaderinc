@@ -1,0 +1,187 @@
+// Cloth that flows: coat tails, robes, tabards, cloaks, tassels and loose hair
+// swing with the body and the wind, ripple, lie over the legs instead of
+// letting them through, and stop at the ground and at weapons on the back.
+//
+// ClothDriver (scripts/characters/anim/cloth_driver.gd) sets these in MODEL
+// space (the skeleton's, the chest's for the class cloak, the head's for hair).
+// Offsets are per metre of cloth hanging free.
+//   cloth_sway  xyz how the upper cloth leans; w how strongly it ripples
+//   cloth_hem   xyz how the hem leans (it lags the upper part); w opening out
+//   cloth_body  xyz which way is up along the hips; w height of the floor
+//   cloth_hip/knee/ankle_l/r  leg joints. hip_l.w 1 = keep clear of the body,
+//               hip_r.w > 0 = astride something this thick (metres)
+//   cloth_strap_a/b  a weapon on the back, from a to b: a.w half its width,
+//               b.w gap to keep. Cloaks pass under it.
+// tests/cloth_test.gd repeats this on the processor: change both together.
+
+instance uniform vec4 cloth_sway = vec4(0.0);
+instance uniform vec4 cloth_hem = vec4(0.0);
+instance uniform vec4 cloth_body = vec4(0.0, 1.0, 0.0, -1000.0);
+instance uniform vec4 cloth_hip_l = vec4(0.0);
+instance uniform vec4 cloth_knee_l = vec4(0.0);
+instance uniform vec4 cloth_ankle_l = vec4(0.0);
+instance uniform vec4 cloth_hip_r = vec4(0.0);
+instance uniform vec4 cloth_knee_r = vec4(0.0);
+instance uniform vec4 cloth_ankle_r = vec4(0.0);
+instance uniform vec4 cloth_strap_a = vec4(0.0);
+instance uniform vec4 cloth_strap_b = vec4(0.0);
+
+// How far p must go along `to` to lie outside the limb a-b (radius ra to rb,
+// plus `gap`), as a tent: cloth beside the limb slopes down to it.
+vec3 cloth_clear(vec3 p, vec3 to, vec3 up, vec3 a, vec3 b, float ra, float rb, float gap, bool shin) {
+	vec3 ab = b - a;
+	float len = max(length(ab), 1e-4);
+	ab /= len;
+	float t = dot(p - a, ab) / len;
+	float along = dot(to, ab);
+	vec3 o = to - ab * along;                       // straight off the limb
+	// A level limb: over it, or under a thigh that points the other way.
+	o += (up - ab * dot(up, ab)) * (shin ? abs(along) : along);
+	o /= max(length(o), 1e-3);
+	float r = mix(ra, rb, clamp(t, 0.0, 1.0)) + gap;
+	vec3 d = p - (a + ab * clamp(t, 0.0, 1.0) * len);
+	float h = dot(d, o);
+	vec3 q = d - o * h;
+	float wide = mix(2.4, 8.0, along * along);      // a heel kicked back lifts a broad fold
+	float lat2 = dot(q, q) / (r * r * wide);
+	float need = r * sqrt(max(1.0 - lat2, 0.0)) * 1.04 - h;
+	// Cloth on the far side of the limb belongs there: only lift what is near.
+	float on = 1.0 - smoothstep(1.1 / wide, 1.0, lat2);
+	return o * max(need, 0.0) * on;
+}
+
+// Where a leg has gone, `d` metres down from the hip, against hanging straight.
+vec3 cloth_leg(vec3 hip, vec3 knee, vec3 ankle, vec3 up, float d, out vec3 dir) {
+	vec3 a = knee - hip;
+	vec3 b = ankle - knee;
+	float la = max(length(a), 1e-3);
+	a /= la;
+	b /= max(length(b), 1e-3);
+	dir = mix(a, b, smoothstep(la - 0.08, la + 0.08, d));
+	return a * min(d, la) + b * max(d - la, 0.0) + up * d;
+}
+
+// kind: 0 loose (hair, tassels), 1 skirts and coats, 2 capes.
+// free: metres of cloth hanging free at this point.
+void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, float t) {
+	if (kind < 0.5 && free < 0.002) {
+		return;
+	}
+	vec3 up = kind < 0.5 ? vec3(0.0, 1.0, 0.0) : cloth_body.xyz;
+	vec3 bend = cloth_hem.xyz - cloth_sway.xyz;
+	vec3 s = cloth_sway.xyz * free + bend * free * free * 0.6;
+	vec3 ds = cloth_sway.xyz + bend * free * 1.2;
+
+	// Soft waves travelling down and round the cloth.
+	float ph = v.x * 8.0 - v.z * 6.0 - v.y * 7.5;
+	float w1 = ph - t * 3.1 + model[3].x * 0.6;
+	float w2 = ph * 1.9 - v.x * 5.0 - t * 7.7;
+	float amp = (0.030 * sin(w1) + 0.020 * cloth_sway.w * sin(w2)) * cloth_sway.w;
+	// Outward, not along the normal: a lining's points the other way.
+	vec3 off = kind < 0.5 ? n : normalize(vec3(v.x, 0.0, v.z) + vec3(0.0, 1e-4, 0.0));
+	s += off * amp * free;
+	ds += off * (amp + free * cloth_sway.w * (0.22 * cos(w1) + 0.28 * cloth_sway.w * cos(w2)));
+
+	if (kind > 0.5 && cloth_hip_l.w > 0.5) {
+		vec3 pc = (cloth_hip_l.xyz + cloth_hip_r.xyz) * 0.5;
+		vec3 right = normalize(cloth_hip_r.xyz - cloth_hip_l.xyz);
+		vec3 back = cross(right, up);
+		vec3 rel = v - pc;
+		float d = -dot(rel, up);
+		rel += up * d;
+		float ro = length(rel);
+		vec3 to = kind > 1.5 ? rel + back * 0.35 : rel;
+		to /= max(length(to), 1e-3);
+		s += to * cloth_hem.w * free;
+		float rest = max(ro - 0.10, 0.0);
+		if (kind > 1.5) {
+			// A cloak lies over the coat or skirt and gives way with it.
+			float coat = 0.150 + 0.27 * max(d + 0.10, 0.0);
+			v += to * max(coat - ro, 0.0) * smoothstep(-0.22, -0.06, d);
+			rest = min(rest, coat - 0.12);
+		}
+
+		// Over the legs: where a leg has moved out past its slack, the cloth
+		// lies along it and keeps its length.
+		float side = dot(rel, right);
+		float dd = max(d, 0.0);
+		vec3 dl;
+		vec3 dr;
+		vec3 ml = cloth_leg(cloth_hip_l.xyz, cloth_knee_l.xyz, cloth_ankle_l.xyz, up, dd, dl);
+		vec3 mr = cloth_leg(cloth_hip_r.xyz, cloth_knee_r.xyz, cloth_ankle_r.xyz, up, dd, dr);
+		float fl = length(ml);
+		float fr = length(mr);
+		fl = fl < 1e-3 ? 0.0 : smoothstep(-0.2, 0.75, dot(ml, to) / fl) * max(fl - rest * 0.75, 0.0) / fl;
+		fr = fr < 1e-3 ? 0.0 : smoothstep(-0.2, 0.75, dot(mr, to) / fr) * max(fr - rest * 0.75, 0.0) / fr;
+		float wl = smoothstep(0.10, -0.07, side);
+		float wr = smoothstep(-0.10, 0.07, side);
+		float sum = max(wl + wr, 1.0);
+		fl *= wl / sum;
+		fr *= wr / sum;
+		vec3 lay = ml * fl + mr * fr;
+		ds += (dl + up) * fl + (dr + up) * fr;
+		if (cloth_hip_r.w > 0.0) {
+			// Astride: what hangs behind lies back along the mount.
+			float b = smoothstep(0.1, 0.8, dot(to, back));
+			lay += (back * 0.98 + up * 0.86) * max(dd - 0.06, 0.0) * b;
+			fl = max(fl, b);
+		}
+
+		// Blown inward it meets the body.
+		float inward = -dot(s, to);
+		if (inward > 0.0) {
+			float room = max(rest * (kind > 1.5 ? 0.4 : 0.8), 0.004);
+			float keep = room * (1.0 - exp(-inward / room));
+			s += to * (inward - keep);
+			ds += to * max(-dot(ds, to), 0.0) * (1.0 - keep / inward);
+		}
+		v += s * (1.0 - 0.6 * clamp(fl + fr, 0.0, 1.0)) + lay;
+
+		// The belt stays put, unless a knee is drawn up against it (a roll).
+		float on = smoothstep(-0.07, 0.02, d);
+		float tuck = max(dot(cloth_knee_l.xyz - cloth_hip_l.xyz, up), dot(cloth_knee_r.xyz - cloth_hip_r.xyz, up));
+		on = max(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free));
+		float gap = 0.006 + 0.10 * min(rest, 0.25) - (dot(n, to) < 0.0 ? 0.003 : 0.0);   // the lining stays inside
+		gap += kind > 1.5 ? 0.03 : 0.0;
+		if (kind > 1.5) {
+			v += cloth_clear(v, to, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false);
+		}
+
+		// Twice: a folded leg pushes cloth off the shin into the thigh.
+		for (int i = 0; i < 2; i++) {
+			v += cloth_clear(v, to, up, cloth_knee_l.xyz, cloth_ankle_l.xyz, 0.074, 0.062, gap, true) * on;
+			v += cloth_clear(v, to, up, cloth_knee_r.xyz, cloth_ankle_r.xyz, 0.074, 0.062, gap, true) * on;
+			v += cloth_clear(v, to, up, cloth_hip_l.xyz, cloth_knee_l.xyz, 0.098, 0.074, gap, false) * on;
+			v += cloth_clear(v, to, up, cloth_hip_r.xyz, cloth_knee_r.xyz, 0.098, 0.074, gap, false) * on;
+		}
+
+		// Astride: over the back and flanks of the mount.
+		if (cloth_hip_r.w > 0.0) {
+			float R = cloth_hip_r.w + 0.015 + gap * 0.5;
+			vec3 q = v - pc + up * (cloth_hip_r.w + 0.035);
+			q -= back * dot(q, back);
+			float l = length(q);
+			vec3 o = q - up * min(dot(q, up), 0.0);
+			v += o / max(length(o), 1e-3) * max(R - l, 0.0);
+		}
+		// Under the weapon on the back.
+		if (cloth_strap_a.w > 0.0) {
+			vec3 ab = cloth_strap_b.xyz - cloth_strap_a.xyz;
+			float k = clamp(dot(v - cloth_strap_a.xyz, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
+			vec3 q = v - (cloth_strap_a.xyz + ab * k);
+			float over = dot(q, back) + cloth_strap_b.w + (dot(n, to) < 0.0 ? 0.004 : 0.0);
+			float aside = length(q - back * dot(q, back));
+			over -= max(aside - cloth_strap_a.w, 0.0) * 1.3;
+			v -= back * max(over, 0.0) * (kind > 1.5 ? 1.0 : smoothstep(0.3, 0.8, dot(to, back)));
+		}
+		// On the ground it piles up instead of sinking in.
+		float high = (model * vec4(v, 1.0)).y - cloth_body.w - 0.015 - gap * 0.3;
+		if (high < 0.0) {
+			v -= vec3(model[0].y, model[1].y, model[2].y) * high;
+		}
+	} else {
+		v += s;
+	}
+	// Turn the light with the bend: cloth measured by `free`, hanging along -up.
+	n = normalize(n + up * dot(ds, n) / max(1.0 - dot(ds, up), 0.35));
+}

@@ -54,9 +54,9 @@ static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
 			sheet_params = {"stiffness": 1.4, "ribs": float(DRAGON_RIBS)}
 		"shadow":
 			sheet_params = {"flutter": 1.4}
+	sheet_params["cloth_length"] = p.length
 	var mat := CharacterMaterials.cloak(class_id, sheet_params)
-	look.register_cloak_material(mat)
-	_mesh(cloak, "Sheet", _mesh_cache[key], mat)
+	_mesh(cloak, "Sheet", _mesh_cache[key], mat).extra_cull_margin = 0.6
 
 	var hem_y: float = top_y - p.length
 	match class_id:

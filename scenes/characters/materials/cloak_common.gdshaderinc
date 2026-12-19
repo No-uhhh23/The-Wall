@@ -1,17 +1,15 @@
-// Cloth motion shared by every cloak. CharacterLook sets move_speed (0..1)
-// each frame; the cloak streams back when running and drifts in a breeze.
+// Cloth motion shared by every cloak: see cloth_flow.gdshaderinc. The sheet
+// hangs from the shoulders (UV.y 0) to the hem (UV.y 1).
 
-uniform float move_speed = 0.0;
-uniform float stiffness = 1.0;
+uniform float stiffness = 1.0;      // plate barely moves
 uniform float flutter = 1.0;
+uniform float cloth_length = 1.0;   // metres
 
-vec3 cloak_sway(vec3 v, vec2 uv, float t) {
-	float w = pow(clamp(uv.y, 0.0, 1.0), 1.5);
-	float side = uv.x * 2.0 - 1.0;
-	float breeze = (sin(t * 1.3 + side * 3.0) * 0.025 + sin(t * 2.3 + side * 7.0 + uv.y * 5.0) * 0.012) * flutter;
-	float run = move_speed * (0.55 + 0.1 * sin(t * 9.0 + uv.y * 6.0 + side * 4.0));
-	v.z += w * (run + breeze) / stiffness;
-	v.y += w * w * move_speed * 0.2 / stiffness;
-	v.x += w * sin(t * 1.7 + uv.y * 4.0) * 0.012 * flutter / stiffness;
-	return v;
+#include "res://scenes/characters/materials/cloth_flow.gdshaderinc"
+
+void cloak_sway(inout vec3 v, inout vec3 n, vec2 uv, mat4 model, float t) {
+	float y = clamp(uv.y, 0.0, 1.0);
+	float free = y * y / (y + 0.15) * cloth_length / sqrt(stiffness);
+	v += n * (sin(t * 1.3 + uv.x * 6.0) * 0.012 + sin(t * 2.3 + uv.x * 14.0 + y * 5.0) * 0.006) * y * flutter / stiffness;
+	cloth_flow(v, n, 2.0, free, model, t);
 }

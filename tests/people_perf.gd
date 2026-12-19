@@ -2,7 +2,7 @@ extends SceneTree
 ## What a crowd in armour costs to draw: frame, GPU and CPU time, draw calls and
 ## triangles for 1 and 18 people, near and far, at 1920x1080.
 ##   Godot --audio-driver Dummy --path . --windowed --resolution 64x64 --position 12000,12000 \
-##     --script res://tests/people_perf.gd
+##     --script res://tests/people_perf.gd [-- --still]
 
 const SETS := ["voidweave", "thornbark", "argent_bastion", "tidescale", "wyrmscale", "sunforged", "wallwarden", "outrider", "tollkeeper"]
 const CLASSES := ["shadow", "life", "metal", "water", "dragon"]
@@ -47,6 +47,9 @@ func _initialize() -> void:
 		for i in 18:
 			bodies[i].visible = i < shot[1]
 			bodies[i].process_mode = Node.PROCESS_MODE_INHERIT if i < shot[1] else Node.PROCESS_MODE_DISABLED
+		for i in 18:      # clothes hanging still, to see what their motion costs
+			var cloth: Node = bodies[i].get_node("Look/ClothDriver")
+			cloth.process_mode = Node.PROCESS_MODE_DISABLED if "--still" in OS.get_cmdline_user_args() else Node.PROCESS_MODE_INHERIT
 		cam.position = Vector3(0 if shot[1] != 1 else -3.25, 1.5, -float(shot[2]))
 		cam.rotation.y = PI
 		for i in 90:

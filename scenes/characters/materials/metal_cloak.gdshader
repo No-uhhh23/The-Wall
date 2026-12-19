@@ -16,7 +16,7 @@ uniform float plates = 1.0;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
-	VERTEX = cloak_sway(VERTEX, UV, TIME);
+	cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
 }
 
 void fragment() {

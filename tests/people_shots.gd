@@ -83,10 +83,7 @@ func _go() -> void:
 					["shoulder_r", Vector3(0.8, 0, 0.25)], ["elbow_r", Vector3(1.4, 0, 0)], ["shoulder_l", Vector3(-0.7, 0, -0.3)], ["elbow_l", Vector3(1.1, 0, 0)],
 					["spine", Vector3(-0.2, 0.15, 0)], ["chest", Vector3(0, -0.2, 0)]]:
 				look.get_slot(p[0]).rotation = p[1]
-			for g in look._hanging:
-				g.set_instance_shader_parameter("move_speed", 0.8)
-			for m in look._cloak_mats:
-				m.set_shader_parameter("move_speed", 0.8)
+			look.get_node("ClothDriver").lean = Vector3(0, 0.1, 0.7)   # cloth trailing
 	var vh := 900
 	var vw := 520
 	for v: String in views:

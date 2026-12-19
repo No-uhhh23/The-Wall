@@ -15,7 +15,7 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
-	VERTEX = cloak_sway(VERTEX, UV, TIME);
+	cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
 	VERTEX += NORMAL * sin(UV.y * 34.0 - TIME * 7.0 + UV.x * 9.0) * 0.006 * UV.y;
 }
 

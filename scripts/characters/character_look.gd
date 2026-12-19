@@ -13,6 +13,7 @@ extends Node3D
 ## set_covered() takes the class's own clothes off under them.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const ClothDriver := preload("res://scripts/characters/anim/cloth_driver.gd")
 signal rebuilt
 
 @export_enum("shadow", "life", "metal", "water", "dragon") var class_id: String = "shadow":
@@ -77,12 +78,10 @@ var _skel: Skeleton3D
 var _follow: Array[Node3D] = []      # the pivot each skeleton bone copies
 var _garb: Dictionary = {}           # slot -> Node3D, the class's own clothes
 var _covered: Dictionary = {}        # slot -> true while armour is worn there
-var _hanging: Array[GeometryInstance3D] = []   # clothes that stream with speed
-var _sway := -1.0
+var _hanging: Array[GeometryInstance3D] = []   # clothes that swing (ClothDriver)
 var _bones: Dictionary = {}   # name -> Node3D pivot
 var _xf: Dictionary = {}      # Node3D -> rest Transform3D in body space
 var _cloak: Node3D
-var _cloak_mats: Array[ShaderMaterial] = []
 var _d: Dictionary
 
 # Animation state
@@ -118,10 +117,8 @@ func rebuild() -> void:
 	_bones.clear()
 	_xf.clear()
 	_cloak = null
-	_cloak_mats.clear()
 	_garb.clear()
 	_hanging.clear()
-	_sway = -1.0
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
 	_d = DIMS.get(sex, DIMS["male"])
@@ -141,11 +138,6 @@ func get_slot(slot_name: String) -> Node3D:
 
 func set_cloak_visible(value: bool) -> void:
 	show_cloak = value
-
-
-## Cloak materials register here so the animation can drive their sway.
-func register_cloak_material(mat: ShaderMaterial) -> void:
-	_cloak_mats.append(mat)
 
 
 func get_cloak() -> Node3D:
@@ -263,10 +255,10 @@ func slot_holder(slot: String) -> Node3D:
 	return n
 
 
-## Clothes whose mesh has loose parts stream back with speed.
+## Clothes whose mesh has loose parts swing with the body and the wind.
 func add_hanging(g: GeometryInstance3D) -> void:
 	_hanging.append(g)
-	_sway = -1.0
+	g.extra_cull_margin = 0.6
 
 
 ## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
@@ -351,6 +343,10 @@ func get_driver() -> PoseDriver:
 
 func _enter_tree() -> void:
 	get_driver()
+	if get_node_or_null("ClothDriver") == null:
+		var cloth := ClothDriver.new()
+		cloth.name = "ClothDriver"
+		add_child(cloth)
 
 
 # Bodies move in physics ticks (60 a second). On a faster screen that shows
@@ -678,17 +674,6 @@ func _process(delta: float) -> void:
 			_pose_bone("shoulder_" + s, Vector3(0.45, 0, 0.12 * side))
 			_pose_bone("elbow_" + s, Vector3(1.05, 0, 0))
 			_pose_bone("hand_" + s, Vector3(-0.2, 0, -0.1 * side))
-
-	var cloak_speed := clampf(_speed / maxf(run_speed, 0.1), 0.0, 1.0) + _air * 0.35
-	for m in _cloak_mats:
-		m.set_shader_parameter("move_speed", cloak_speed)
-	if absf(cloak_speed - _sway) > 0.01:
-		_sway = cloak_speed
-		for i in range(_hanging.size() - 1, -1, -1):
-			if is_instance_valid(_hanging[i]):
-				_hanging[i].set_instance_shader_parameter("move_speed", cloak_speed)
-			else:
-				_hanging.remove_at(i)
 
 
 static func lead_arm(side: float) -> float:

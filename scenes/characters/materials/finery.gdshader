@@ -3,9 +3,9 @@ shader_type spatial;
 // one material, so a whole piece of clothing is a single draw. The meshes
 // (tools/sculpt/tailor.py) say what each point is:
 //   COLOR   rgb colour, a kind / 8 (metal cloth leather glow hair gem bone satin)
-//   UV      metres across the piece;  UV2 x metres to the nearest edge, y pattern
+//   UV      metres across the piece;  UV2 x metres to the nearest edge, y pattern + 16 * drape
 //   CUSTOM0 rgb trim colour, a trim width / 2 cm
-//   CUSTOM1 r sway, g 1 = the trim is metal, b glow, a openness (0 = crease)
+//   CUSTOM1 r sway (metres hanging free), g 1 = the trim is metal, b glow, a openness (0 = crease)
 // Lighting is the shared toon model (art/shaders/include/toon_lighting) with
 // the highlight set per point instead of per material. Keep the two alike.
 render_mode cull_back, depth_draw_opaque;
@@ -34,8 +34,8 @@ const float TILE[10] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16,
 const float DEEP[10] = float[](0.0, 0.0011, 0.0022, 0.0014, 0.0005, 0.0022, 0.0013, 0.0034, 0.0011, 0.0011);
 
 void vertex() {
-	VERTEX = finery_sway(VERTEX, CUSTOM1.r, TIME);
-	v_pat = floor(UV2.y + 0.5);
+	finery_sway(VERTEX, NORMAL, UV2.y, CUSTOM1.r, MODEL_MATRIX, TIME);
+	v_pat = mod(floor(UV2.y + 0.5), 16.0);
 	v_kind = floor(COLOR.a * 8.0 + 0.5);
 	v_trim = CUSTOM0;
 	v_more = CUSTOM1;

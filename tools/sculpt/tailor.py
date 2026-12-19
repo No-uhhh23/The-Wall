@@ -13,7 +13,7 @@ arm, leg and foot pieces are cut for the right side and mirrored.
 
 Per vertex: COLOR rgb colour, a what it is (KIND / 8); UV metres across the
 piece; UV2 x metres to the nearest edge, y pattern (PAT); CUSTOM0 edge trim
-colour, a its width (/ 2 cm); CUSTOM1 r sway, g 1 = trim is metal, b glow,
+colour, a its width (/ 2 cm); CUSTOM1 r sway (metres hanging free), g 1 = trim is metal, b glow,
 a openness (0 = deep crease). art: scenes/characters/materials/finery.gdshader.
 """
 import hashlib, json, os, pickle, tempfile
@@ -202,15 +202,16 @@ class Piece:
     def __init__(s, cut, name, rigid=None):
         s.cut, s.name, s.rigid = cut, name, rigid; s.q = []; s.n = 0; s.mir = False; s.bone = None
 
-    def add(s, P, N, I, col="#888888", kind="cloth", uv=None, d=None, pat="none", tc=None, tw=0., tm=1, glow=0., sway=0., bone=None, one=False):
+    def add(s, P, N, I, col="#888888", kind="cloth", uv=None, d=None, pat="none", tc=None, tw=0., tm=1, glow=0., sway=0., bone=None, one=False, drape=0):
         n = len(P); P, N, I = A(P), A(N), np.asarray(I, int)
         g = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); I = I[(g * g).sum(1) > 1e-16]
         arr = lambda x, m=None: np.broadcast_to(np.asarray(x, float), (n,) if m is None else (n, m)).copy()
         bone = bone or s.bone
+        if getattr(bone, "skirt", False): drape = 1; sway = bone.free(P) * STIFF.get(kind, 1.)
         C = np.concatenate([arr(rgb(col) if isinstance(col, str) else col, 3), arr(KIND[kind] / 8.)[:, None]], 1)
         T = np.concatenate([arr(rgb(tc) if tc is not None else [0, 0, 0], 3), arr(min(tw / .02, 1))[:, None]], 1)
         X = np.stack([arr(sway), arr(tm), arr(glow), np.ones(n)], 1)
-        U = arr(0, 2) if uv is None else A(uv); U2 = np.stack([arr(1. if d is None else d), arr(PAT[pat])], 1)
+        U = arr(0, 2) if uv is None else A(uv); U2 = np.stack([arr(1. if d is None else d), arr(PAT[pat] + 16 * drape)], 1)
         for side in ((1, -1) if s.mir and not one else (1,)):
             p, nn = P * [side, 1, 1], N * [side, 1, 1]
             if s.rigid: W = None
@@ -387,11 +388,18 @@ class Piece:
         c = [np.concatenate([q[i] for q in s.q]) for i in range(8)]; W = None if s.rigid else np.concatenate([q[8] for q in s.q]); return c, W
 
 
-def skirt_weights(H, hold=.62, side=.05):
-    """Skirts and coat tails: carried by the hips, pushed by whichever thigh is nearer."""
-    def f(P):
-        t = ss(H.hip - .02, H.hip - .42, P[:, 1]) * hold; r = ss(-side, side, P[:, 0]); return {"hips": 1 - t, "thigh_r": t * r, "thigh_l": t * (1 - r)}
-    return f
+STIFF = {"metal": .30, "bone": .45, "leather": .75}   # how much of the swing a hanging plate takes
+
+
+def free(d):
+    """Metres of cloth hanging below where it is held, easing in at the top."""
+    d = np.maximum(d, 0); return d * d / (d + .12)
+
+
+def skirt_weights(H):
+    """Skirts and coat tails hang from the hips alone: cloth_flow.gdshaderinc lays them over the legs."""
+    def f(P): return {"hips": 1. + 0 * P[:, 1]}
+    f.skirt = True; f.free = lambda P: free(H.hip + .10 - P[:, 1]); return f
 
 
 def openness(pieces, body=None):

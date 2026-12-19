@@ -50,13 +50,13 @@ class Outfit:
         P, N, I = s.c.shell(("chest", "shoulder", "spine", "neck"), f)
         with both(s.chest): s.chest.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1), **kw)
 
-    def coat(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=0, amp=0., tc=None, tw=.006, sway=.45, back=.35, nv=12, lining=None, **kw):
+    def coat(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=0, amp=0., tc=None, tw=.006, sway=.45, back=.35, nv=17, lining=None, **kw):
         """Coat skirts from the waist, open in front at a0, split behind."""
         S = s.c.skirt(top=top, length=length, flare=flare, off=off, folds=folds, amp=amp, pw=1.25, back=back); hem = hem or (lambda a: .86 + .14 * point(a, 150, 90))
-        kw = dict(dict(nu=16, nv=nv, edges="bs", tc=tc, tw=tw, back=True, sway=lambda u, t: sway * t ** 1.6, bone=s.SK, col=col), **kw)
+        kw = dict(dict(nu=22, nv=nv, edges="bs", tc=tc, tw=tw, back=True, bone=s.SK, col=col), **kw)
         if split:
             with both(s.chest, s.SK): s.chest.wrap(S, 0, hem, a0, 178.5, **kw)
-        else: kw["nu"] = 34; s.chest.wrap(S, 0, hem, a0, 360 - a0, **kw)
+        else: kw["nu"] = 46; s.chest.wrap(S, 0, hem, a0, 360 - a0, **kw)
         return S
 
     def lapels(s, col, tc, w=15, v0=.22, v1=.95, at=0, off=.010, **kw):
@@ -104,7 +104,7 @@ class Outfit:
 
     def cape(s, col, tc=None, hem=None, side=0, p=None, sway=.6, tw=.007, nu=20, nv=14, a0=-90, a1=90, mantle=None, **kw):
         geo = {k: kw.pop(k) for k in ("top", "length", "width", "flare", "depth", "trail", "folds", "amp", "shift") if k in kw}; S = s.c.cape(**geo); p = p or s.chest
-        p.wrap(S, 0, hem or (lambda a: 1 + 0 * a), a0, a1, off=0, nu=nu, nv=nv, edges="bs", col=col, tc=tc, tw=tw, sway=lambda u, t: sway * t ** 1.5, **{"bone": s.hang, **kw}); return S
+        p.wrap(S, 0, hem or (lambda a: 1 + 0 * a), a0, a1, off=0, nu=nu, nv=nv, edges="bs", col=col, tc=tc, tw=tw, sway=lambda u, t: free(t * geo.get("length", 1.)) * min(sway / .5, 1), drape=2, **{"bone": s.hang, **kw}); return S
 
     def hang(s, P):
         t = ss(s.H.chest, s.H.hip - .1, P[:, 1]); return {"chest": 1 - t * .5, "hips": t * .5}
@@ -254,7 +254,7 @@ class Outfit:
 
     def tabard(s, col, tc, length=.5, w=19, kind="cloth", sway=.35, back=False, **kw):
         """A hanging front panel, pointed at the hem."""
-        S = s.c.skirt(top=.10, length=length, flare=.07, off=.018); s.chest.wrap(S, 0, lambda a: .84 + .16 * point(a, 0, w), -w, w, nu=10, nv=9, off=.004, col=col, tc=tc, tw=.007, kind=kind, edges="bs", back=True, sway=lambda u, t: sway * t ** 1.6, bone=s.SK, **kw)
+        S = s.c.skirt(top=.10, length=length, flare=.07, off=.018); s.chest.wrap(S, 0, lambda a: .84 + .16 * point(a, 0, w), -w, w, nu=12, nv=11, off=.004, col=col, tc=tc, tw=.007, kind=kind, edges="bs", back=True, bone=s.SK, **kw)
 
     def tassets(s, col, tc, at, w=17, pat="filigree", **kw):
         """Long pointed hip plates, (angle, length) each, on both sides."""

@@ -1,4 +1,4 @@
-"""python people.py out.bin [body] [garb_shadow traveler ...] [--sex=male]
+"""python people.py out.bin [body] [garb_shadow traveler ...] [--sex=male] [--slot=chest]
 Bodies and outfits, ready for bake_people.gd. No names = everything."""
 import sys, time
 from tailor import *
@@ -24,7 +24,7 @@ def body(book, sex):
 
 
 def main():
-    args = [a for a in sys.argv[2:] if not a.startswith("--")]; sexes = [a[6:] for a in sys.argv if a.startswith("--sex=")] or ["male", "female"]
+    args = [a for a in sys.argv[2:] if not a.startswith("--")]; sexes = [a[6:] for a in sys.argv if a.startswith("--sex=")] or ["male", "female"]; slots = [a[7:] for a in sys.argv if a.startswith("--slot=")]
     book = Book(); t = time.time()
     for sex in sexes:
         if not args or "body" in args: body(book, sex)
@@ -34,6 +34,7 @@ def main():
         for n in names:
             tris = {}
             pieces = armory.make(cut, n); openness(pieces)
+            if slots: pieces = [p for p in pieces if p.name in slots]
             for p in pieces: tris[p.name] = book.piece(ROOT + "%s_%s_%s.res" % (n, p.name, sex), p)
             print(sex, n, sum(tris.values()), tris, "%.0fs" % (time.time() - t), flush=True)
     book.save(sys.argv[1]); print("%.0fs" % (time.time() - t))
