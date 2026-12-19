@@ -26,6 +26,7 @@ extends RefCounted
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
 const DW := 1.9          # doorway width
@@ -499,8 +500,20 @@ func _sign(text: String) -> void:
 	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.09, 0.76, 1.26), "wood_dark", Vector3.ZERO, false)
 	tm.pop()
 	var pos := Vector3(x, y - 0.35, hd + 0.65)
-	labels.append([pos + Vector3(0.05, 0, 0), 90.0, text])
-	labels.append([pos + Vector3(-0.05, 0, 0), -90.0, text])
+	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
+	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
+
+
+## A shop name over two or three lines, so the letters can be large.
+static func _lines(text: String) -> String:
+	var out := PackedStringArray([""])
+	for w in text.split(" "):
+		var last := out[out.size() - 1]
+		if last != "" and (last + " " + w).length() > 9 and w.length() > 1:
+			out.append(w)
+		else:
+			out[out.size() - 1] = (last + " " + w).strip_edges()
+	return "\n".join(out)
 
 
 # ---------------------------------------------------------------- exterior details
@@ -878,7 +891,7 @@ func _inn_upstairs() -> void:
 		if first:
 			markers["FirstNightRoomDoor"] = Vector3(dxc, y, wall_z - 0.6)
 			markers["FirstNightBed"] = bed_pos + Vector3(-0.9, 0, 0)
-			labels.append([Vector3(dxc, y + 2.62, wall_z - 0.12), 180.0, "Room 1\nfor newcomers"])
+			labels.append([Vector3(dxc, y + 2.62, wall_z - 0.12), 180.0, "Room 1\nfor newcomers", "plaque"])
 	markers["InnUpstairs"] = Vector3(sr.x1 + 0.8, y, (sr.z0 + sr.z1) / 2)
 	markers["InnStairsFoot"] = Vector3(sr.x0 - 0.8, FLOOR_TOP, (sr.z0 + sr.z1) / 2)
 
@@ -1196,19 +1209,13 @@ func _finish() -> void:
 		ol.distance_fade_length = 20.0
 		node.add_child(ol)
 	for lb in labels:
-		var l := Label3D.new()
-		l.text = lb[2]
-		l.position = lb[0]
-		l.rotation_degrees.y = lb[1]
-		l.font_size = 40
-		l.outline_size = 6
-		l.pixel_size = 0.0055
-		l.modulate = Color(1.0, 0.93, 0.75)
-		l.outline_modulate = Color(0.18, 0.1, 0.06)
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.width = 200.0
-		l.visibility_range_end = 40.0
-		node.add_child(l)
+		var b := Basis(Vector3.UP, deg_to_rad(float(lb[1])))
+		var made: Node3D
+		if lb.size() > 3:     # a plaque on an inside wall
+			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "dark_wood", "wood_dark", 20.0)
+		else:
+			made = Carving.cut(node, Transform3D(b, lb[0]), _lines(lb[2]), Vector2(1.08, 0.58), "dark_wood", 40.0)
+			Carving.place(made, lb[2], lb[0])
 	for p in smoke_points:
 		node.add_child(TownFx.smoke(p))
 	for k in markers.keys():

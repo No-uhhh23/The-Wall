@@ -3,6 +3,7 @@ extends Node
 ## them, things to look at around town, Finch the bounty clerk with the notice
 ## board, and the rogues you brought home, in the stocks.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const Hud := preload("res://scripts/quests/quest_hud.gd")
 const Props := preload("res://scripts/quests/quest_props.gd")
 const Board := preload("res://scripts/quests/bounty_board.gd")
@@ -69,13 +70,12 @@ func _ready() -> void:
 # --------------------------------------------------------------------- places
 
 func _find_board() -> void:
-	for l in main.find_children("*", "Label3D", true, false):
-		if (l as Label3D).text.begins_with("Bounties"):
-			board_at = (l as Label3D).global_position
-			board_yaw = deg_to_rad(-30.0)
-			var floor_y: float = folk._ground(Vector3(board_at.x, board_at.y - 2.0, board_at.z) + _out() * 1.5).y if folk else board_at.y - 3.6
-			board_at.y = floor_y
-			return
+	var board := Carving.find(get_tree(), "Bounties & Duel Challenges")
+	if board:
+		board_at = board.get_meta("anchor")
+		board_yaw = deg_to_rad(-30.0)
+		board_at.y = folk._ground(Vector3(board_at.x, board_at.y + 1.6, board_at.z) + _out() * 1.5).y if folk else board_at.y
+		return
 	board_at = hosts.spot("TourMarket") + Vector3(8, 0, 4)
 
 

@@ -164,7 +164,7 @@ func open() -> LootBag:
 	bag.owner_name = ""
 	get_parent().add_child(bag)
 	bag.global_position = global_position + global_transform.basis * Vector3(0, 0, 0.9)
-	bag._label.text = TIER_NAMES.get(tier, "Chest")
+	bag.title = TIER_NAMES.get(tier, "Chest")
 	Combat.events.loot_dropped.emit(bag)
 	var best := ""
 	var best_rank := -1

@@ -25,6 +25,7 @@ extends Node3D
 ## group "tour_stops" (TourMarket, TourShrine, TourDuelRing, TourExchange,
 ## TourWallGate, TourInn).
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const RING_ROAD_Z := -190.0
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Terraces := preload("res://scripts/outpost/town/town_terraces.gd")
@@ -539,7 +540,9 @@ func _build_plaza() -> void:
 		tm.box(Vector3(-1.2 + i * 0.48, 1.8 + (0.3 if i % 2 else -0.2), 0.08), Vector3(0.4, 0.5, 0.02), "parchment", Vector3(0, 0, (i - 2) * 6.0), false)
 	tm.gable_roof(Vector3.ZERO, 3.6, 1.0, 2.75, 0.9, "shingle_red", 0.25, 0.05, 0.1, 0.1, "", false)
 	tm.pop()
-	_label(nb + Vector3(0, 3.6, 0), "Bounties & Duel Challenges", 40, -30.0, false)
+	var nbb := Basis(Vector3.UP, deg_to_rad(-30.0))
+	Carving.place(Carving.board(self, Transform3D(nbb, nb + nbb * Vector3(0, 0.8, 0.1)), Vector3(2.9, 0.36, 0.08), "Bounties & Duel Challenges", false),
+		"Bounties & Duel Challenges", nb)
 	# a well near the market end
 	TownProps.well(tm, c + Vector3(-14, 0, 18))
 	tm.commit(self, "Plaza")
@@ -564,7 +567,7 @@ func _build_plaza() -> void:
 		rtm.commit(ring, "Ring", false)
 		anim.spin(ring, Vector3(0, 0.5 if k == 0 else -0.35, 0))
 	add_child(TownFx.motes(fc + Vector3(0, 3, 0), 4.0, Color(0.6, 0.9, 1.0), 30))
-	_label(fc + Vector3(0, 10.2, 0), "Shrine of Accord", 64, 0.0, true, Color(0.78, 0.93, 1.0))
+	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
 	marker_nodes["TourMarket"] = Vector3(-4, 0, 4)   # moved by _build_market
 
@@ -663,7 +666,13 @@ func _build_market() -> void:
 			tm.pop()
 		_stalls.append(p)
 		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, stalls[i][0], stalls[i][1], _rng)
-		_label(Vector3(p.x, sy + 3.9, p.y) - Vector3(n.x, 0, n.y) * 1.2, titles[i], 40, yaw, false)
+		# A name board standing on the awning's front edge.
+		var sb := Basis(Vector3.UP, deg_to_rad(yaw))
+		var front := Vector3(p.x, sy, p.y) + sb * Vector3(0, 3.08, 1.72)
+		for sx: float in [-1.15, 1.15]:
+			tm.box(front + sb * Vector3(sx, -0.3, -0.08), Vector3(0.08, 1.0, 0.07), "timber", Vector3(0, yaw, 0), false)
+		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), titles[i]),
+			titles[i], Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
 		used.append(p)
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
@@ -765,7 +774,7 @@ func _build_stream() -> void:
 	tm.commit(self, "Stream")
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
-	_label(sp + Vector3(0, 5.2, 0), "The Moonwell", 56, 0.0, true, Color(0.7, 1.0, 0.95))
+	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
 	# waterfall over the cliff lip
 	var wf := TownMesh.new()
 	var e := stream_pts[stream_pts.size() - 1]
@@ -805,7 +814,7 @@ func _build_districts() -> void:
 		tm.cyl(p + Vector3(0.9, 0, 0), 0.08, 7.0, "wood_dark", 5)
 		tm.quad(p + Vector3(1.0, 6.8, 0), p + Vector3(2.4, 6.8, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
 			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
-	_label(dr + Vector3(0, 7.5, 0), "Duel Ring\nblood only by mutual accord", 60, 0.0, true, Color(1, 0.75, 0.65))
+	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
 	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
 	# Training yard: fence ring, straw dummies, archery targets.
 	var ty := Vector3(-120, _gy(-120, -16), -16)
@@ -841,7 +850,7 @@ func _build_districts() -> void:
 			tm.cyl(Vector3(0, -0.05 - k * 0.01, 0), 0.75 - k * 0.18, 0.1 + k * 0.01, ["straw", "cloth_red", "cloth_cream", "cloth_red"][k], 14)
 		tm.pop()
 		tm.pop()
-	_label(ty + Vector3(0, 4, 0), "Training Yard", 52, 0.0, true)
+	_name_post(ty, 11.0, "Training Yard")
 	# Wanderers' camps: tents round a fire.
 	var tents := ["cloth_cream", "cloth_red", "cloth_blue", "cloth_orange", "cloth_green", "cloth_teal", "cloth_stripe"]
 	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
@@ -852,7 +861,7 @@ func _build_districts() -> void:
 			var a := TAU * i / 6.0 + _rng.randf_range(-0.2, 0.2)
 			var p: Vector3 = cpos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 10.0)
 			TownProps.tent(tm, p, rad_to_deg(atan2(-cos(a), -sin(a))), tents[(i + int(cpos.x)) % tents.size()], _rng)
-		_label(cpos + Vector3(0, 6, 0), "Wanderers' Camp", 52, 0.0, true)
+		_name_post(cpos, 13.0, "Wanderers' Camp")
 	# Watchtowers at the corners: open timber towers with a lantern.
 	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-244, 0, -176), Vector3(244, 0, -176)]:
 		var gy := _gy(p.x, p.z)
@@ -927,7 +936,7 @@ func _build_cliff_edge() -> void:
 	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), lc + Vector3(3, 1.4, 3.2)))
 	tm.cyl(Vector3(0, -0.6, 0), 0.1, 1.2, "brass", 10, 0.14)
 	tm.pop()
-	_label(lc + Vector3(0, 3.0, 2.0), "The Lookout", 50, 0.0, true)
+	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: rough steps coming up over the lip, two cairns and a post.
 	var ap := Vector3(arrival_x, 0, 38.0)
 	for k in 4:
@@ -937,8 +946,7 @@ func _build_cliff_edge() -> void:
 		for k in 4:
 			tm.blob(cp + Vector3(0, 0.2 + k * 0.38, 0), Vector3(0.5 - k * 0.08, 0.22, 0.45 - k * 0.07), "stone", 6, 3)
 	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
-	tm.box(ap + Vector3(2.8, 2.2, -2.0), Vector3(1.6, 0.45, 0.1), "boards", Vector3(0, 0, -5), false)
-	_label(ap + Vector3(2.8, 2.2, -1.93), "the Outpost\nwelcome, climber", 34, 0.0, false)
+	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.commit(self, "CliffEdge")
 
@@ -1132,20 +1140,32 @@ func _build_grass() -> void:
 
 # ---------------------------------------------------------------- markers & labels
 
-func _label(pos: Vector3, text: String, size: int, yaw: float, billboard: bool, color: Color = Color(1, 0.93, 0.75)) -> void:
-	var l := Label3D.new()
-	l.text = text
-	l.position = pos
-	l.rotation_degrees.y = yaw
-	l.font_size = size
-	l.outline_size = maxi(6, size / 6)
-	l.pixel_size = 0.008 if billboard else 0.006
-	l.modulate = color
-	l.outline_modulate = Color(0.16, 0.1, 0.07)
-	l.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if billboard else BaseMaterial3D.BILLBOARD_DISABLED
-	l.double_sided = true
-	l.visibility_range_end = 60.0
-	add_child(l)
+## Where a landmark's sign stands: beside the nearest street, `out` metres
+## from the landmark at most, and facing the people on that street.
+func _sign_spot(c: Vector3, out: float) -> Array:
+	var rd := nearest_road(Vector2(c.x, c.z))
+	var to := Vector2(0, 1)
+	var far := out
+	if rd.dist < INF:
+		to = ((rd.p as Vector2) - Vector2(c.x, c.z)).normalized()
+		far = clampf(float(rd.dist) - float(rd.w) * 0.5 - 1.4, 2.0, out)
+	var side := Vector2(-to.y, to.x)
+	var p := Vector2(c.x, c.z) + to * far + side * 3.2
+	for shift: float in [3.2, -3.2, 5.5, -5.5, 8.0]:
+		p = Vector2(c.x, c.z) + to * far + side * shift
+		if not _hits_footprint(p, 1.8):
+			break
+	return [Vector3(p.x, _gy(p.x, p.y) - 0.05, p.y), rad_to_deg(atan2(to.x, to.y))]
+
+
+func _name_stone(c: Vector3, out: float, text: String, title: String) -> void:
+	var at := _sign_spot(c, out)
+	Carving.place(Carving.stone(self, at[0], at[1], text), title, c)
+
+
+func _name_post(c: Vector3, out: float, title: String) -> void:
+	var at := _sign_spot(c, out)
+	Carving.place(Carving.post(self, at[0], at[1], title), title, c)
 
 
 func _build_markers() -> void:

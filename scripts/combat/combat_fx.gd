@@ -96,7 +96,15 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 			info.get("crit", false) or info.get("parried", false) or info.get("riposte", false))
 
 
-static func number(parent: Node3D, at: Vector3, text: String, col: Color, big: bool = false) -> void:
+## Only figures rise off a hit, no words: a parry, a block or an opening has
+## its own colour, sparks and sound.
+static func number(parent: Node3D, at: Vector3, words: String, col: Color, big: bool = false) -> void:
+	var text := ""
+	for ch in words:
+		if ch.is_valid_int() or ch == "!" and text != "":
+			text += ch
+	if text == "":
+		return
 	var l := Label3D.new()
 	l.text = text
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

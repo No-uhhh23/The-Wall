@@ -1,7 +1,7 @@
 class_name PeopleHud
 extends CanvasLayer
 ## Small bits of screen for the people system: a notice card (who now likes
-## or hates you, thefts, companions) and speech bubbles over heads.
+## or hates you, thefts, companions) and captions for what people say.
 
 var _card: PanelContainer
 var _text: Label
@@ -63,28 +63,55 @@ func _next() -> void:
 	tw.finished.connect(_next)
 
 
-## A line over someone's head for a few seconds.
+## What somebody near you just said, as a caption at the foot of the screen
+## (no words hang in the air). Out of earshot it is not shown.
+const EARSHOT := 28.0
+static var last_caption := ""       # tests: the last thing said, heard or not
+static var _captions: VBoxContainer
+
+
 static func bubble(node: Node3D, text: String, seconds := 3.2) -> void:
 	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
-	var old := node.get_node_or_null("SpeechBubble")
-	if old:
-		old.queue_free()
-	var l := Label3D.new()
-	l.name = "SpeechBubble"
-	l.text = text
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.no_depth_test = false
-	l.fixed_size = false
-	l.pixel_size = 0.004
-	l.font_size = 40
-	l.outline_size = 10
-	l.width = 900.0
-	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.modulate = Color(1.0, 0.96, 0.86)
-	l.outline_modulate = Color(0.08, 0.05, 0.04, 0.9)
-	l.position = Vector3(0, 2.55, 0)
-	node.add_child(l)
+	var who := String(node.get("display_name")) if node.get("display_name") != null else ""
+	last_caption = "%s: %s" % [who, text]
+	var cam := node.get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(node.global_position) > EARSHOT:
+		return
+	if not is_instance_valid(_captions):
+		var layer := CanvasLayer.new()
+		layer.name = "Captions"
+		layer.layer = 13
+		node.get_tree().root.add_child(layer)
+		_captions = VBoxContainer.new()
+		_captions.anchor_left = 0.5
+		_captions.anchor_right = 0.5
+		_captions.anchor_top = 1.0
+		_captions.anchor_bottom = 1.0
+		_captions.offset_left = -330.0
+		_captions.offset_right = 330.0
+		_captions.offset_top = -300.0
+		_captions.offset_bottom = -212.0
+		_captions.alignment = BoxContainer.ALIGNMENT_END
+		_captions.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer.add_child(_captions)
+	var key := str(node.get_instance_id())
+	for c in _captions.get_children():
+		if c.name == key or _captions.get_child_count() > 2 and c.get_index() == 0:
+			_captions.remove_child(c)
+			c.queue_free()
+	var l := RichTextLabel.new()
+	l.name = key
+	l.bbcode_enabled = true
+	l.fit_content = true
+	l.scroll_active = false
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_size_override("normal_font_size", 20)
+	l.add_theme_color_override("default_color", Color(1.0, 0.96, 0.86))
+	l.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
+	l.add_theme_constant_override("outline_size", 6)
+	l.text = "[center][color=#e3b566]%s[/color]   %s[/center]" % [who.replace("[", ""), text.replace("[", "(")]
+	_captions.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_interval(seconds)
 	tw.tween_property(l, "modulate:a", 0.0, 0.5)

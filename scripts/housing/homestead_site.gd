@@ -13,6 +13,7 @@ extends Node3D
 ## changes. Geometry uses the town's own kit (TownMesh, TownBuilding,
 ## TownProps), so it looks like the rest of the outpost.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 signal plot_rebuilt(index: int)
 
 const YARD_HALF_W := 7.0
@@ -131,8 +132,7 @@ func _build_plot(i: int, root: Node3D) -> void:
 	var top := gate + Vector3(0, 2.05, 0)
 	tm.box(top, Vector3(GATE_HALF * 2 + 0.3, 0.12, 0.14), "wood_dark", Vector3.ZERO, false)
 	tm.box(top + Vector3(0, -0.42, 0), Vector3(1.7, 0.55, 0.06), "wood", Vector3.ZERO, false)
-	_label(root, top + Vector3(0, -0.42, 0.05), "%s\nyour land" % info.name, 34)
-	_label(root, top + Vector3(0, -0.42, -0.05), "%s\nyour land" % info.name, 34, 180.0)
+	_carve(root, top + Vector3(0, -0.42, 0), "%s\nyour land" % info.name, Vector2(1.5, 0.42), 0.032)
 	TownFurniture.lantern(tm, top + Vector3(GATE_HALF + 0.05, 0.0, 0.0), "lantern", 1.2)
 	# Stepping stones from the gate to the door.
 	var z := front_z - 0.6
@@ -228,8 +228,7 @@ func _for_sale(tm: TownMesh, info: Dictionary, a: Vector2, b: Vector2, rng: Rand
 	tm.box(c + Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "wood", Vector3.ZERO, false)
 	var taken := Homestead.owns()
 	var text := "%s\n%s" % [info.name, "plot for sale" if taken else "FOR SALE\n%d gold" % int(info.price)]
-	_label(root, c + Vector3(0, 1.45, 0.06), text, 30)
-	_label(root, c + Vector3(0, 1.45, -0.06), text, 30, 180.0)
+	_carve(root, c + Vector3(0, 1.45, 0), text, Vector2(1.6, 0.68), 0.042)
 
 
 ## Highest ground under the house footprint, so no corner is buried.
@@ -329,7 +328,9 @@ func _scaffold(tm: TownMesh, root: Node3D, c: Vector2, hx: float, hz: float, bas
 	for k in 5:
 		tm.box(stones + Vector3(rng.randf_range(-0.5, 0.5), 0.2 + 0.36 * (k / 3), rng.randf_range(-0.4, 0.4)), Vector3(0.6, 0.36, 0.45), "stone",
 			Vector3(0, rng.randf_range(0, 90), 0), false)
-	_label(root, Vector3(c.x, base + h + 0.7, c.y + oz), "Builders at work\nready at dawn", 36)
+	var by := Vector3(c.x + hx * 0.5, 0, c.y + hz + 3.2)
+	by.y = gy(by.x, by.z)
+	Carving.post(root, by, 0.0, "Builders at work\nready at dawn")
 
 
 ## Your relics, hovering and turning slowly above the storehouse counter.
@@ -364,19 +365,11 @@ func _relic_shelf(root: Node3D, at: Vector3) -> void:
 		root.add_child(l)
 
 
-func _label(root: Node3D, pos: Vector3, text: String, size := 40, yaw := 0.0) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.position = pos
-	l.rotation_degrees.y = yaw
-	l.font_size = size
-	l.outline_size = 6
-	l.pixel_size = 0.0055
-	l.modulate = Color(1.0, 0.93, 0.75)
-	l.outline_modulate = Color(0.18, 0.1, 0.06)
-	l.visibility_range_end = 40.0
-	root.add_child(l)
-	return l
+## Words cut into both faces of a thin board whose middle is at `c`.
+func _carve(root: Node3D, c: Vector3, text: String, room: Vector2, half: float) -> void:
+	for side in 2:
+		var b := Basis(Vector3.UP, PI * side)
+		Carving.cut(root, Transform3D(b, c + b * Vector3(0, 0, half)), text, room)
 
 
 # --- Interactions -------------------------------------------------------------

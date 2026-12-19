@@ -12,7 +12,8 @@ var gold: int = 0
 var owner_name := ""
 var killer_name := ""
 var dropped_by_local_player := false
-var _label: Label3D
+## What it is called in notices. No words float over it.
+var title := ""
 var _t := 0.0
 
 
@@ -46,14 +47,8 @@ func _ready() -> void:
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beam.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold if not dropped_by_local_player else ArtStyle.PALETTE.crimson, 1.5)
 	add_child(beam)
-	_label = Label3D.new()
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.position.y = 1.1
-	_label.font_size = 36
-	_label.outline_size = 8
-	_label.modulate = ArtStyle.PALETTE.ivory
-	_label.text = "%s's pack" % owner_name if owner_name != "" else "A pack"
-	add_child(_label)
+	if title == "":
+		title = "%s's pack" % owner_name if owner_name != "" else "A pack"
 
 
 func _process(delta: float) -> void:
@@ -83,7 +78,7 @@ func take(taker: Node3D) -> bool:
 		Combat.add_grudge(taker_name, items.duplicate(), gold)
 		Combat.events.notice.emit("%s took your pack. Find them at the outpost and challenge them to win it back." % taker_name)
 	elif Combat.is_local_player(taker):
-		Combat.events.notice.emit("You took %s (%s)." % [_label.text.to_lower(), got] if owner_name != Combat.display_name_of(taker) else "You recovered your pack (%s)." % got)
+		Combat.events.notice.emit("You took %s (%s)." % [title.to_lower(), got] if owner_name != Combat.display_name_of(taker) else "You recovered your pack (%s)." % got)
 	Combat.events.loot_taken.emit(self, taker)
 	items = []
 	gold = 0

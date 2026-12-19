@@ -123,4 +123,4 @@ func point(at: Vector3, label: String, eye: Vector3) -> void:
 	marker.set_meta("compass_label", label)
 	var d := eye.distance_to(at)
 	marker.global_position = at + Vector3(0, 3.0, 0) if d < 400.0 else eye + (at - eye).normalized() * 400.0 + Vector3(0, 36, 0)
-	marker.text = "◇\n%s  %dm" % [label, int(d)] if d > 8.0 else "◇"
+	marker.text = "◇"

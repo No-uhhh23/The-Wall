@@ -8,6 +8,7 @@ extends Node3D
 ## frame when the player comes within BUILD_AT and freed past DROP_AT, so
 ## nothing is added to the loading time. Built with TownMesh + BeyondMats.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const BUILD_AT := 270.0
 const DROP_AT := 340.0
 const CAMP_EVERY := 430.0
@@ -472,18 +473,9 @@ func _signpost(p: Dictionary, root: Node3D) -> void:
 			xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.FORWARD, rng.randf_range(-0.16, 0.2)), _on(0, 0, y) + lean * (y / 2.75))
 			y -= 0.36
 		tm.push(xf)
-		tm.box(Vector3(length * 0.5, 0, 0.09), Vector3(length, 0.26, 0.05), "boards", Vector3.ZERO, false)
-		tm.box(Vector3(length + 0.02, 0, 0.09), Vector3(0.19, 0.19, 0.045), "boards", Vector3(0, 0, 45), false)
+		tm.box(Vector3(length * 0.5, 0, 0.09), Vector3(length, 0.26, 0.05), "signboard", Vector3.ZERO, false)
+		tm.box(Vector3(length + 0.02, 0, 0.09), Vector3(0.19, 0.19, 0.045), "signboard", Vector3(0, 0, 45), false)
 		tm.pop()
-		for face in ([0.12, 0.06] if k != fallen else [0.12]):
-			var l := Label3D.new()
-			l.text = title
-			l.font_size = 44
-			l.pixel_size = 0.0032
-			l.outline_size = 0
-			l.modulate = Color(0.13, 0.09, 0.07)
-			l.double_sided = false
-			l.visibility_range_end = 28.0
+		for face in ([0.117, 0.063] if k != fallen else [0.117]):
 			var flip := Basis() if face > 0.1 else Basis(Vector3.UP, PI)
-			l.transform = xf * Transform3D(flip, Vector3(length * 0.5, 0, face))
-			root.add_child(l)
+			Carving.cut(root, xf * Transform3D(flip, Vector3(length * 0.5, 0, face)), title, Vector2(length - 0.14, 0.15), "wood", 28.0)

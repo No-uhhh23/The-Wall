@@ -21,6 +21,7 @@ extends Node3D
 ## whose key starts with "g_" get this region's materials after commit.
 
 const SHADER := preload("res://scenes/wall/materials/ancient_stone.gdshader")
+const Carving := preload("res://scripts/polish/carving.gd")
 
 ## Spawn (BeyondTravel.SPAWNS key) -> region style.
 const SPAWN_REGION := {
@@ -452,6 +453,17 @@ func _box_shape(size: Vector3) -> BoxShape3D:
 	return s
 
 
+const NAME_W := 9.4
+const NAME_H := 2.1
+var _name_y := 0.0
+
+
+## Cuts the gate's name, and where it leads, into the name stone.
+func inscribe(title: String, under: String) -> void:
+	Carving.cut(self, Transform3D(Basis(), Vector3(0, _name_y, 2.554)), "%s\n%s" % [title, under],
+		Vector2(NAME_W - 0.7, NAME_H - 0.28), "stone", 170.0, (_st.title_color as Color).lerp(Color(0.95, 0.72, 0.36), 0.45))
+
+
 func _facade(hw: float, spring: float, crown: float) -> void:
 	var tm := _tm
 	var fw := hw + 4.4          # half width of the facade
@@ -482,8 +494,13 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 	tm.box(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
 	tm.box(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
 	tm.box(Vector3(0, ft + 2.0, 0.8), Vector3(fw * 2 + 0.8, 0.4, 1.4), "g_carved", Vector3.ZERO, false)
-	# Name tablet in the middle of the frieze (the label floats in front of it).
-	tm.box(Vector3(0, ft + 0.75, 1.42), Vector3(5.6, 1.15, 0.18), "g_dark", Vector3.ZERO, false)
+	# The name stone: one great slab set across the frieze, standing as far out
+	# as the keystone so nothing hides the words (inscribe()).
+	_name_y = ft + 1.14
+	tm.box(Vector3(0, _name_y, 1.75), Vector3(NAME_W, NAME_H, 1.6), "g_rough", Vector3.ZERO, false)
+	for k: float in [-1.0, 1.0]:
+		tm.box(Vector3(0, _name_y + k * (NAME_H * 0.5 + 0.04), 1.78), Vector3(NAME_W + 0.3, 0.12, 1.72), "g_carved", Vector3.ZERO, false)
+		tm.box(Vector3(k * (NAME_W * 0.5 + 0.08), _name_y, 1.78), Vector3(0.18, NAME_H + 0.2, 1.72), "g_carved", Vector3.ZERO, false)
 	top_y = ft + 2.2
 	# pilasters at the outer edges
 	for sx: float in [-1.0, 1.0]:
@@ -915,7 +932,7 @@ func _crest() -> void:
 				var n := 18
 				for i in n:
 					var t := float(i) / (n - 1)
-					var x := sx * lerpf(8.2, 0.9, t)
+					var x := sx * lerpf(8.2, 0.9, smoothstep(0.66, 1.0, t))   # round the name stone, not over it
 					var yy := lerpf(0.4, y + 3.0, sin(t * PI * 0.5)) + sin(t * PI * 3.0) * 0.6 * (1.0 - t)
 					var z := 2.2 + sin(t * PI * 4.0) * 0.5
 					pts.append(Vector3(x, yy, z))

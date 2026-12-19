@@ -3,6 +3,7 @@ extends MenuTab
 ## plateau, inked) and The Beyond (a painted survey of the land past the
 ## Wall). Wheel to zoom, drag to pan, click a place in the list to find it.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const PAPER_SHADER := "res://scenes/ui/menus/map_paper.gdshader"
 
 var _mode := ""
@@ -213,7 +214,7 @@ func _find_outpost() -> Node:
 	return s.find_child("Outpost", true, false) if s else null
 
 
-## Named buildings, read from the outpost's own signs (Label3D), so the map
+## Named buildings, read from the outpost's own carved signs (Carving.place), so the map
 ## follows whatever the outpost builder makes.
 func _outpost_places(outpost: Node) -> Array:
 	var out: Array = []
@@ -224,12 +225,12 @@ func _outpost_places(outpost: Node) -> Array:
 	if "shafts" in outpost:
 		for s in outpost.shafts:
 			shaft_names[s.name] = true
-	for l in outpost.find_children("*", "Label3D", true, false):
-		var t: String = (l as Label3D).text.split("\n")[0].strip_edges()
-		if t == "" or t.length() > 28 or seen.has(t) or shaft_names.has(t) or t.begins_with("to "):
+	for l in get_tree().get_nodes_in_group(Carving.GROUP):
+		var t := String(l.get_meta("place")).strip_edges()
+		if t == "" or t.length() > 28 or seen.has(t) or shaft_names.has(t) or not outpost.is_ancestor_of(l):
 			continue
 		var r := OUTPOST_RECT_CHECK
-		var p: Vector3 = (l as Node3D).global_position
+		var p: Vector3 = l.get_meta("anchor") if not l.get_parent() is Node3D or (l.get_parent() as Node3D).global_position.length() < 0.01 else (l as Node3D).global_position
 		if not r.has_point(Vector2(p.x, p.z)):
 			continue
 		seen[t] = true

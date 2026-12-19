@@ -1887,3 +1887,11 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
 - Nobody has listened to these by ear yet; they were only measured (pitch, level, brightness).
 - Test: `tests/wildlife_test.gd` (SHOT_OUT=<dir> with a window for pictures).
+
+## Signs, captions, castle stairs, night (Dec 18)
+
+- **No floating words.** `scripts/polish/carving.gd` cuts text into a surface (a stencil opening, then the letters' floor and walls seen through it). Use `stone()`, `post()`, `board()` or `cut()`; never add a Label3D for a place. Waypoints are a symbol only. `CombatFx.number()` drops everything but figures. `PeopleHud.bubble()` shows speech as a caption at the foot of the screen. Only name plates stay, and the player has none.
+- `tests/sign_shots.gd` fails if any words float in the outpost, and takes front/side pictures with `--out=<dir>`.
+- **Castle stairs** (`beyond_castles.gd`): the old collision slope ran the opposite way to the steps. Now a solid wedge, a landing, and `_on_stairs()` keeps crates, rubble, snow and crystals off. `beyond_castles_test` walks up every flight.
+- **Night**: merchants close 22:00 to 6:00 (bell on the counter), a watchman walks (`scripts/polish/night_watch.gd`).
+- **Publishing**: `bash tools/publish.sh "what changed"` after a commit.

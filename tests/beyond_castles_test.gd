@@ -59,15 +59,37 @@ func _run() -> void:
 			if not is_instance_valid(m):
 				continue
 			alive += 1
-			if m.global_position.y < m.home.y - 2.5:
+			var on_stairs := false    # on the way down, not fallen
+			for st: Array in l.get_meta("stairs", []):
+				var at := Geometry3D.get_closest_point_to_segment(l.to_local(m.global_position), st[0], st[1])
+				on_stairs = on_stairs or at.distance_to(l.to_local(m.global_position)) < 2.5
+			if m.global_position.y < m.home.y - 2.5 and not on_stairs:
 				fell += 1
-				print("  fell: %s home=%s now=%s local_home=%s" % [m.name, m.home, m.global_position, l.to_local(m.home)])
+				print("  fell: %s home=%s now=%s local_home=%s local_now=%s stairs=%s" % [m.name, m.home, m.global_position, l.to_local(m.home), l.to_local(m.global_position), l.get_meta("stairs")])
 		var boss_here := false
 		for id in spawner._bosses:
 			var b: Mob = spawner._bosses[id]
 			if is_instance_valid(b) and b.global_position.distance_to(spot) < 40.0:
 				boss_here = true
 		print("%-18s theme=%-9s floor=%6.1f player_on_floor=%s garrison=%d fell=%d boss=%s" % [l.name, l.get_meta("castle_theme"), floor_y, on_floor, alive, fell, boss_here])
+		# Walk up both flights of stairs and step onto the wall.
+		for st: Array in l.get_meta("stairs", []):
+			p.global_position = l.to_global(st[0]) + Vector3.UP * 0.2
+			p.velocity = Vector3.ZERO
+			for leg: int in [1, 2]:
+				var to := l.to_global(st[leg])
+				for i in 900:
+					var d := Vector3(to.x - p.global_position.x, 0, to.z - p.global_position.z)
+					if d.length() < 0.3:
+						break
+					d = d.normalized() * 5.0
+					p.velocity = Vector3(d.x, 0.0 if p.is_on_floor() else p.velocity.y - 0.5, d.z)
+					p.move_and_slide()
+					if i % 6 == 0:
+						await physics_frame
+			var end := l.to_global(st[2])
+			if p.global_position.distance_to(end) > 1.2:
+				fails.append("%s (%s): stuck on the wall stairs at %s, wanted %s" % [l.name, l.get_meta("castle_theme"), l.to_local(p.global_position), st[2]])
 		if not on_floor:
 			fails.append("%s: player not standing on the courtyard (y=%.1f)" % [l.name, p.global_position.y])
 		if alive < 6:

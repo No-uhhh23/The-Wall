@@ -33,6 +33,10 @@ func _initialize() -> void:
 		if kind == "castle":
 			views = [["front", Vector3(18, 22, -78), Vector3(0, 8, 0)], ["court", Vector3(-14, 14, -10), Vector3(6, 4, 12)],
 				["hall", Vector3(0, 3.0, 4.0), Vector3(0, 2.5, 20)]]
+			for k in 2:
+				var st: Array = l.get_meta("stairs")[k]
+				var side := -signf(st[0].x)
+				views.append(["stairs%d" % k, st[0] + Vector3(side * 7.0, 5.5, (st[0].z - st[1].z) * 0.28), st[0].lerp(st[1], 0.55) + Vector3(0, 0.5, 0)])
 		elif kind == "isle":
 			if not String(l.name).ends_with("1") and not String(l.name).ends_with("2") and only == "":
 				continue

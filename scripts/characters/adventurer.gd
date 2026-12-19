@@ -63,6 +63,10 @@ var _is_npc: bool = true
 
 func _ready() -> void:
 	_name_label.text = display_name
+	if has_node("PlayerController"):
+		# You know who you are: nothing over your own head, ever.
+		_name_label.text = ""
+		_name_label.visible = false
 	floor_max_angle = deg_to_rad(52.0)   # road banks and yards are walkable
 	_setup_look()
 	Combatant.attach(self)

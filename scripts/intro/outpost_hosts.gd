@@ -436,9 +436,7 @@ func _update_waypoint() -> void:
 	else:
 		p = _waypoint_target + Vector3(0, 2.4, 0)
 	_waypoint.global_position = p
-	var d := player.global_position.distance_to(p)
-	var label: String = _waypoint.get_meta("label", "")
-	_waypoint.text = "▼\n%s  %dm" % [label, int(d)] if d > 6.0 else "▼"
+	_waypoint.text = "▼"   # the words are in the tracker and on the compass
 	_waypoint.modulate.a = 0.55 + 0.45 * absf(sin(Time.get_ticks_msec() * 0.003))
 
 

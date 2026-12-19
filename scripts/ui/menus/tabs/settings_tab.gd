@@ -42,8 +42,8 @@ func _ready() -> void:
 	row.add_child(right)
 	right.add_child(section("Controls"))
 	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 16)
+	grid.columns = 4   # two pairs a row: in one column Quit fell off the screen
+	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 5)
 	for k in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Mouse", "Look"],
 			["Tab  /  I", "Inventory"], ["J", "Quests"], ["K", "Skills"], ["M", "Map"], ["O", "Friends"],

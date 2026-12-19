@@ -9,6 +9,7 @@ extends RefCounted
 ## Built once by ClimbTrail.build() into the trail node. Nothing here has
 ## collision except the Warden's plinth; it is all out of reach of the path.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const ROCK_SHADER := preload("res://scenes/intro/materials/climb_rock.gdshader")
 const FALLS_SHADER := preload("res://scenes/intro/materials/climb_falls.gdshader")
 const MIST_SHADER := preload("res://scenes/intro/materials/climb_mist.gdshader")
@@ -555,20 +556,8 @@ func _warden() -> void:
 	cs.position = o + Vector3(0, -1.0, -1.0)
 	plinth.add_child(cs)
 	root.add_child(plinth)
-	var lbl := K_label(o + Vector3(0, 1.4, 5.8), "THE WARDEN\nwho kept the road before the outpost", 44)
-	lbl.modulate = Color(0.95, 0.88, 0.72, 0.85)
-
-
-func K_label(pos: Vector3, text: String, size: int) -> Label3D:
-	var l := Label3D.new()
-	l.text = text
-	l.font_size = size
-	l.pixel_size = 0.01
-	l.position = pos
-	l.outline_size = 8
-	l.outline_modulate = Color(0.1, 0.08, 0.06, 0.6)
-	root.add_child(l)
-	return l
+	Carving.board(root, Transform3D(Basis(Vector3.RIGHT, -0.12), o + Vector3(0, 1.4, 5.9)), Vector3(6.4, 1.5, 0.4),
+		"The Warden\nwho kept the road before the outpost", false, "slab", "stone_dark", 120.0)
 
 
 func _box(st: SurfaceTool, c: Vector3, size: Vector3) -> void:

@@ -75,9 +75,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
 	add_child(gate)
 	gate.build(ShaftGate.region_for_spawn(spawn), seed_v)
-	var title_color: Color = ShaftGate.STYLES[gate.region]["title_color"]
-	_label(Vector3(0, gate.top_y - 1.45, 2.4), "THE WAY BACK", 110, Color(1, 0.86, 0.6))
-	_label(Vector3(0, gate.top_y - 2.45, 2.4), "to the Outpost", 70, title_color)
+	gate.inscribe("The Way Back", "to the Outpost")
 	for l in gate.find_children("*", "OmniLight3D", true, false):
 		var ol := l as OmniLight3D
 		ol.distance_fade_enabled = true
@@ -103,18 +101,6 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	cs.position = Vector3(0, _h * 0.3, -4.5)
 	area.add_child(cs)
 	add_child(area)
-
-
-func _label(pos: Vector3, text: String, size: int, color: Color) -> void:
-	var l := Label3D.new()
-	l.text = text
-	l.position = pos
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.font_size = size
-	l.outline_size = maxi(8, size / 5)
-	l.modulate = color
-	l.pixel_size = 0.01
-	gate.add_child(l)
 
 
 # ------------------------------------------------------------------ the crag

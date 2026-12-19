@@ -13,9 +13,26 @@ extends Node
 ## TRADE_RANGE.
 
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
+const Carving := preload("res://scripts/polish/carving.gd")
+const Foley := preload("res://scripts/polish/foley.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
+## Counters close for the night, but a bell on them wakes the keeper: nobody
+## coming home late with a full pack is turned away.
+const CLOSES := 22.0
+const OPENS := 6.0
+## Up at all hours: the tavern, and the two the main story calls on.
+const NIGHT_OWLS := ["tavern", "cartographer", "relic_vault"]
+const WOKEN := [
+	"...Hm? Yes. Yes, I'm up. What is it?",
+	"One of these nights I'll take that bell down.",
+	"You're alive, then. Good. Make it quick.",
+	"I was having the dream with the door again. Thank you for ringing.",
+	"Do you know what hour it is? No. Nobody does. What do you need?",
+	"If you bled on the step, you're washing it.",
+	"Coming, coming. Let me find my other boot.",
+]
 const CLASSES := ["metal", "life", "water", "dragon", "shadow"]
 
 ## [{shop, pos: Vector3, yaw: float, body: Adventurer or null}]
@@ -58,8 +75,8 @@ func _find_stands() -> void:
 	var signs := {}
 	var town := _find_town()
 	if town:
-		for l in town.find_children("*", "Label3D", false, false):
-			signs[(l as Label3D).text] = l
+		for n in get_tree().get_nodes_in_group(Carving.GROUP):
+			signs[String(n.get_meta("place"))] = n
 	for shop in ShopCatalog.SHOPS:
 		if shop.has("building"):
 			var key := "%s_%s" % [shop.building, shop.get("marker", "Shopkeeper")]
@@ -69,13 +86,13 @@ func _find_stands() -> void:
 			var yaw := _yaw_to_door(shop.building, m.global_position)
 			stands.append({"shop": shop, "pos": m.global_position, "yaw": yaw, "body": null})
 		elif shop.has("stall") and signs.has(shop.stall):
-			var l: Label3D = signs[shop.stall]
+			var l: Node3D = signs[shop.stall]
 			# The sign hangs over the counter's front, facing the street; the
 			# keeper stands behind the counter, facing the same way.
-			var toward_street := l.global_basis.z
+			var toward_street: Vector3 = l.get_meta("facing")
 			toward_street.y = 0.0
 			toward_street = toward_street.normalized()
-			var p := l.global_position - toward_street * 1.4
+			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * 1.4
 			p.y = _ground(town, p)
 			stands.append({"shop": shop, "pos": p, "yaw": atan2(-toward_street.x, -toward_street.z), "body": null})
 
@@ -107,18 +124,126 @@ func _register(st: Dictionary) -> void:
 	hosts.call("add_interaction",
 		func() -> Vector3: return st.pos,
 		TRADE_RANGE,
-		func() -> String: return "Trade with %s%s" % [shop.keeper, ", upgrade weapons" if shop.get("forge", false) else ""],
+		func() -> String:
+			if asleep(st):
+				return "Ring for %s" % shop.keeper
+			return "Trade with %s%s" % [shop.keeper, ", upgrade weapons" if shop.get("forge", false) else ""],
 		func() -> void: await open_shop(shop, st),
 		func() -> bool: return not hosts.get("intro_active") and not shop_menu.is_open)
 
 
 func open_shop(shop: Dictionary, st: Dictionary = {}) -> void:
+	if asleep(st):
+		await _wake(st)
 	var body = st.get("body")
 	if body and is_instance_valid(body) and _player:
 		_face(body, _player.global_position)
 	await shop_menu.trade(shop)
 	if body and is_instance_valid(body):
 		body.rotation.y = st.yaw
+
+
+static func after_hours(shop: Dictionary) -> bool:
+	var h := WorldTime.hour()
+	return (h >= CLOSES or h < OPENS) and not shop.id in NIGHT_OWLS
+
+
+## Closed, and nobody behind the counter.
+func asleep(st: Dictionary) -> bool:
+	return not st.is_empty() and after_hours(st.shop) and not is_instance_valid(st.body)
+
+
+func _wake(st: Dictionary) -> void:
+	var bell := AudioStreamPlayer.new()
+	bell.bus = Foley.bus()
+	bell.stream = Foley.stream("bell")
+	bell.pitch_scale = 4.5
+	bell.volume_db = -14.0
+	bell.finished.connect(bell.queue_free)
+	add_child(bell)
+	bell.play()
+	await hosts.fade_to(1.0, 0.35)
+	st.awake = true
+	if not is_instance_valid(st.body):
+		st.body = _spawn(st)
+	_show_sign(st, false)
+	if _player:
+		_face(st.body, _player.global_position)
+	await get_tree().create_timer(0.5).timeout
+	await hosts.fade_to(0.0, 0.35)
+	if int(st.get("woken", -1)) != WorldTime.day():
+		st.woken = WorldTime.day()
+		await hosts.dialogue.say([[String(st.shop.keeper), WOKEN.pick_random()]])
+
+
+## Nobody blinks in or out of sight while you look at them.
+func _unseen(st: Dictionary) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or cam.global_position.distance_to(st.pos) > 32.0:
+		return true
+	return not cam.is_position_in_frustum(st.pos + Vector3(0, 1.0, 0)) and not cam.is_position_in_frustum(st.pos + Vector3(0, 1.8, 0))
+
+
+## The closed board and its bell, on the front of the counter.
+func _show_sign(st: Dictionary, on: bool) -> void:
+	var board: Node3D = st.get("sign")
+	if board == null and on:
+		board = _make_sign(st)
+		st.sign = board
+	if board:
+		board.visible = on
+
+
+func _make_sign(st: Dictionary) -> Node3D:
+	var fwd := Vector3(-sin(st.yaw), 0, -cos(st.yaw))
+	var root := Node3D.new()
+	root.name = "ClosedSign"
+	_main.add_child(root)
+	# On the front of the counter, where goods on top can't hide it.
+	var at: Vector3 = st.pos + fwd * 1.4 + Vector3(0, 0.8, 0)
+	var space := _player.get_world_3d().direct_space_state
+	for high: float in [0.8, 0.7, 0.9, 0.6]:
+		var from: Vector3 = st.pos + fwd * 2.6 + Vector3(0, high, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, st.pos + Vector3(0, high, 0), 1)
+		var hit := space.intersect_ray(q)
+		if hit and (hit.normal as Vector3).dot(fwd) > 0.7:
+			at = hit.position + fwd * 0.03
+			break
+	root.global_position = at
+	root.rotation.y = float(st.yaw)
+	var wood := StandardMaterial3D.new()
+	wood.albedo_color = Color(0.24, 0.15, 0.09)
+	wood.roughness = 0.9
+	var brass := StandardMaterial3D.new()
+	brass.albedo_color = Color(0.85, 0.6, 0.25)
+	brass.metallic = 0.7
+	brass.roughness = 0.35
+	Carving.board(root, Transform3D(Basis(), Vector3.ZERO), Vector3(0.62, 0.3, 0.03), "Closed\nring the bell", false, "dark_wood", "wood_dark", 25.0)
+	var dome := SphereMesh.new()
+	dome.radius = 0.05
+	dome.height = 0.05
+	dome.is_hemisphere = true
+	_bit(root, dome, brass, Vector3(0.36, 0.02, -0.06))
+	var foot := CylinderMesh.new()
+	foot.top_radius = 0.055
+	foot.bottom_radius = 0.06
+	foot.height = 0.02
+	_bit(root, foot, wood, Vector3(0.36, 0.01, -0.06))
+	var knob := SphereMesh.new()
+	knob.radius = 0.01
+	knob.height = 0.02
+	_bit(root, knob, brass, Vector3(0.36, 0.075, -0.06))
+	return root
+
+
+func _bit(to: Node3D, mesh: Mesh, mat: Material, at: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = at
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	to.add_child(mi)
+	return mi
 
 
 func _face(body: Node3D, p: Vector3) -> void:
@@ -137,7 +262,25 @@ func _process(delta: float) -> void:
 			return
 	for st in stands:
 		var d: float = _player.global_position.distance_to(st.pos)
+		if not is_instance_valid(st.body):
+			st.body = null
 		var body = st.body
+		var late := after_hours(st.shop)
+		if st.get("awake", false) and (not late or d > 12.0):
+			st.awake = false
+		var up: bool = not late or st.get("awake", false)
+		if not up:
+			if body != null and not shop_menu.is_open and (d > DESPAWN_RANGE or d > 5.0 and _unseen(st)):
+				body.queue_free()
+				st.body = null
+				body = null
+			_show_sign(st, body == null and d < SPAWN_RANGE)
+			if body == null:
+				continue
+		elif body == null and st.get("sign") and st.sign.visible:
+			if d < SPAWN_RANGE and not _unseen(st):
+				continue   # opening up once you look away
+			_show_sign(st, false)
 		if body == null and d < SPAWN_RANGE:
 			st.body = _spawn(st)
 		elif body != null and d > DESPAWN_RANGE:

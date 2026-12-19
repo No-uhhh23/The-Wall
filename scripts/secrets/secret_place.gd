@@ -215,9 +215,7 @@ func _open_chest() -> void:
 	bag.owner_name = String(def.name)
 	get_parent().add_child(bag)
 	bag.global_position = _chest.global_transform * Vector3(0, 0.0, 1.0)
-	var lbl: Variant = bag.get("_label")
-	if lbl is Label3D:
-		(lbl as Label3D).text = "Cache: " + String(def.name).trim_prefix("The ")
+	bag.title = "Cache: " + String(def.name).trim_prefix("The ")
 	Combat.events.loot_dropped.emit(bag)
 	_secrets().notice("You open the cache. Take what you can carry (E).")
 	_secrets().save_soon()

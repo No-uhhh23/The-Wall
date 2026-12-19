@@ -164,6 +164,9 @@ func _curtain() -> void:
 			if s == 0 and absf(xc) < 6.5:
 				continue  # the gatehouse fills this
 			var r := rng.randf()
+			var landing := i == 0 and s % 2 == 1
+			if landing:
+				r = 1.0    # the wall stairs come up here: always whole
 			if r < ruin * 0.22 and s != 0:
 				_rubble(Vector3(xc, 0, -H), seg_len, true)
 				# Leave a stub so the gap reads as broken, not missing.
@@ -183,8 +186,10 @@ func _curtain() -> void:
 				continue
 			tm.box(Vector3(xc, h - 0.55, -H - T * 0.5 - 0.12), Vector3(seg_len + 0.02, 0.45, 0.35), String(th.dark), Vector3.ZERO, false)
 			_merlons(xa, xa + seg_len, h, -H - T * 0.5 + 0.35)
-			# Low inner lip along the wall-walk.
-			tm.box(Vector3(xc, h + 0.25, -H + T * 0.5 - 0.15), Vector3(seg_len, 0.5, 0.3), String(th.stone))
+			# Low inner lip along the wall-walk, open where the stairs arrive.
+			var lip_a := xa if not landing else _stair_top() + 0.1
+			if xa + seg_len - lip_a > 0.3:
+				tm.box(Vector3((lip_a + xa + seg_len) * 0.5, h + 0.25, -H + T * 0.5 - 0.15), Vector3(xa + seg_len - lip_a, 0.5, 0.3), String(th.stone))
 			# Arrow slit in the outer face.
 			if i % 2 == 1:
 				tm.box(Vector3(xc, h * 0.55, -H - T * 0.5 - 0.02), Vector3(0.28, 1.6, 0.08), "void", Vector3.ZERO, false)
@@ -483,24 +488,58 @@ func _chest(p: Vector3) -> void:
 
 # --- Getting up on the walls -----------------------------------------------
 
+## A flight runs up the inside of each side wall to a landing at its far end,
+## level with the wall-walk. In wall space (wall along x at z = -H) it climbs
+## from _stair_foot() down to _stair_top(), then is flat as far as the tower.
+const STAIR_W := 2.4
+
+func _stair_top() -> float:
+	return -H + TR + 2.4
+
+
+func _stair_foot() -> float:
+	return _stair_top() + WH * 1.85
+
+
+## Is this castle-local point on (or within `margin` of) a flight of stairs?
+func _on_stairs(p: Vector3, margin: float) -> bool:
+	var off := H - T * 0.5 - STAIR_W * 0.5
+	if absf(absf(p.x) - off) > STAIR_W * 0.5 + margin:
+		return false
+	# The left wall's flight rises towards the back, the right wall's towards the gate.
+	var along := -p.z if p.x < 0.0 else p.z
+	return along < _stair_foot() + margin + 1.5    # and room to step onto it
+
+
 func _wall_ramps() -> void:
+	var out: Array = []
 	for s: int in [1, 3]:
 		tm.push_at(Vector3.ZERO, s * 90.0)
-		var run := WH * 1.85
-		var x_end := -H + TR + 1.0
-		var x0 := x_end + run
-		var zc := -H + T * 0.5 + 1.15
-		var ang := atan2(WH, run)
-		var hyp := sqrt(WH * WH + run * run)
-		# Collision: one sloped slab. Visual: steps on a solid stone flight.
-		tm.add_shape(_box_shape(Vector3(hyp, 0.4, 2.2)), Transform3D(Basis(Vector3.BACK, ang), Vector3((x0 + x_end) * 0.5, WH * 0.5 - 0.1, zc)))
-		var steps := int(WH / 0.45)
+		var foot := _stair_foot()
+		var top := _stair_top()
+		var end := -H + TR - 0.6
+		var zc := -H + T * 0.5 + STAIR_W * 0.5
+		var steps := int(WH / 0.42)
+		var rise := WH / steps
+		var tread := (foot - top) / steps
+		# Collision: one solid wedge through the middle of the treads.
+		var wedge := ConvexPolygonShape3D.new()
+		var pts := PackedVector3Array()
+		for z: float in [zc - STAIR_W * 0.5, zc + STAIR_W * 0.5]:
+			for q: Vector2 in [Vector2(foot + tread * 0.5, 0), Vector2(top + tread * 0.5, WH), Vector2(end, WH), Vector2(end, -0.5), Vector2(foot + tread * 0.5, -0.5)]:
+				pts.append(Vector3(q.x, q.y, z))
+		wedge.points = pts
+		tm.add_shape(wedge, Transform3D.IDENTITY)
 		for k in steps:
-			var t0 := float(k) / steps
-			var x := lerpf(x0, x_end, t0 + 0.5 / steps)
-			var y := WH * (t0 + 1.0 / steps)
-			tm.box(Vector3(x, y * 0.5, zc), Vector3(run / steps + 0.02, y, 2.2), String(th.stone), Vector3.ZERO, false)
+			var x := foot - (k + 0.5) * tread
+			var y := (k + 1) * rise
+			tm.box(Vector3(x, y * 0.5, zc), Vector3(tread + 0.02, y, STAIR_W), String(th.stone), Vector3.ZERO, false)
+			# A worn lighter nosing, so each step reads.
+			tm.box(Vector3(x + tread * 0.5 - 0.06, y - 0.05, zc), Vector3(0.2, 0.12, STAIR_W + 0.08), String(th.dark), Vector3.ZERO, false)
+		tm.box(Vector3((top + end) * 0.5, WH * 0.5, zc), Vector3(top - end, WH, STAIR_W), String(th.stone), Vector3.ZERO, false)
+		out.append([tm.xf * Vector3(foot + 1.0, 0, zc), tm.xf * Vector3(top, WH, zc), tm.xf * Vector3(top - 1.0, WH, -H)])
 		tm.pop()
+	root.set_meta("stairs", out)    # local: foot, top step, on the wall
 
 
 static func _box_shape(size: Vector3) -> BoxShape3D:
@@ -534,6 +573,8 @@ func _courtyard() -> void:
 	for k in 5:
 		var side := -1.0 if k % 2 == 0 else 1.0
 		var p := Vector3(side * (H - T * 0.5 - 1.2), 0, lerpf(front + 4.0, keep_front - 2.0, rng.randf()))
+		if _on_stairs(p, 2.0):
+			p.x = side * (H - T * 0.5 - 4.4)    # beside the flight, not on it
 		_crates(p)
 	_cart(Vector3(-H * 0.2, 0, front + 5.5), rng.randf_range(-30, 30))
 	# A camp: whoever holds the castle now.
@@ -671,6 +712,8 @@ func _rubble(c: Vector3, span: float, collide: bool) -> void:
 	for k in n:
 		var p := c + Vector3(rng.randf_range(-span, span) * 0.5, 0, rng.randf_range(-2.5, 2.5))
 		var s := Vector3(rng.randf_range(0.5, 1.4), rng.randf_range(0.35, 0.9), rng.randf_range(0.5, 1.2))
+		if _on_stairs(tm.xf * p, 0.9):
+			continue
 		tm.box(p + Vector3(0, s.y * 0.4, 0), s, String(th.stone), Vector3(rng.randf_range(-15, 15), rng.randf() * 90.0, rng.randf_range(-15, 15)), collide and k % 3 == 0)
 
 
@@ -703,7 +746,9 @@ func _dressing() -> void:
 	if th.get("snow", false):
 		for k in 14:
 			var p := Vector3(rng.randf_range(-H, H) * 0.85, 0, rng.randf_range(-H, H) * 0.85)
-			tm.blob(p, Vector3(rng.randf_range(1.5, 3.5), rng.randf_range(0.3, 0.7), rng.randf_range(1.5, 3.0)), "snow_cap", 8, 3)
+			var size := Vector3(rng.randf_range(1.5, 3.5), rng.randf_range(0.3, 0.7), rng.randf_range(1.5, 3.0))
+			if not _on_stairs(p, 2.5):
+				tm.blob(p, size, "snow_cap", 8, 3)
 	if th.get("embers", false):
 		# Glowing seams in the stone and lava channels either side of the ramp.
 		for k in 24:
@@ -721,7 +766,7 @@ func _dressing() -> void:
 	if th.get("crystals", false):
 		for k in 9:
 			var p := Vector3(rng.randf_range(-H, H) * 0.9, 0, rng.randf_range(-H, H) * 0.9)
-			if absf(p.x) < 5.0 and p.z < 0.0:
+			if absf(p.x) < 5.0 and p.z < 0.0 or _on_stairs(p, 4.0):
 				continue
 			for j in rng.randi_range(3, 5):
 				var dir := Vector3(rng.randf_range(-0.6, 0.6), 1.0, rng.randf_range(-0.6, 0.6)).normalized()
@@ -736,14 +781,16 @@ func _dressing() -> void:
 			tm.push_at(Vector3.ZERO, s * 90.0)
 			tm.blob(Vector3(rng.randf_range(-H, H) * 0.8, 0, -H - T * 0.5 - 1.5), Vector3(rng.randf_range(2.0, 4.5), rng.randf_range(0.6, 1.6), 2.2), "sand_plain", 8, 3)
 			tm.pop()
-		# Awnings over the courtyard sides.
-		for sx: float in [-1.0, 1.0]:
-			var x := sx * (H - T * 0.5)
-			var a := Vector3(x, 4.2, -4.0)
-			var b := Vector3(x, 4.2, 4.0)
-			var c := Vector3(x - sx * 3.0, 3.2, 4.0)
-			var d := Vector3(x - sx * 3.0, 3.2, -4.0)
+		# An awning against the left wall, in front of the foot of the stairs.
+		var x := -(H - T * 0.5)
+		var z0 := -H + TR + 1.0
+		var z1 := minf(-_stair_foot() - 1.5, z0 + 8.0)
+		if z1 - z0 > 2.5:
+			var a := Vector3(x, 4.2, z0)
+			var b := Vector3(x, 4.2, z1)
+			var c := Vector3(x + 3.0, 3.2, z1)
+			var d := Vector3(x + 3.0, 3.2, z0)
 			tm.quad(a, b, c, d, "cloth_stripe", [Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)])
 			tm.quad(a, d, c, b, "cloth_stripe", [Vector2(0, 1), Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)])
-			for z: float in [-4.0, 4.0]:
-				tm.box(Vector3(x - sx * 3.0, 1.6, z), Vector3(0.12, 3.2, 0.12), "timber", Vector3.ZERO, false)
+			for z: float in [z0, z1]:
+				tm.box(Vector3(x + 3.0, 1.6, z), Vector3(0.12, 3.2, 0.12), "timber", Vector3.ZERO, false)

@@ -11,6 +11,7 @@ extends Node3D
 ## Coordinates are global. The cliff edge is the plane z = cliff_z; "d" below
 ## is the distance out from it (+Z, over the drop).
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const K := preload("res://scripts/outpost/outpost_kit.gd")
 
 @export var legs := 5
@@ -647,10 +648,7 @@ func _build_props() -> void:
 		var z := cliff_z + face_d(xe, L["y1"]) + 0.6
 		K.lamp(g, Vector3(xe, L["y1"], z), 2.6)
 	# A signpost at the bottom pointing up the trail.
-	var sign := K.label(g, Vector3(_legs[0]["x0"] - dir0 * 1.0, _y0 + 2.6, cliff_z + face_d(_legs[0]["x0"], _y0) + 0.5),
-		"THE OUTPOST\none last climb", 36, Color(1, 0.9, 0.7))
-	sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
-	sign.rotation.y = 0.0
+	Carving.post(g, Vector3(_legs[0]["x0"] - dir0 * 1.0, _y0, cliff_z + face_d(_legs[0]["x0"], _y0) + 0.5), 0.0, "The Outpost\none last climb")
 
 
 # --------------------------------------------------------------- collision

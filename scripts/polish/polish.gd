@@ -8,6 +8,11 @@ static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 		n.name = part[0]
 		n.set("player", player)
 		scene.add_child(n)
+	if not beyond:
+		var w: Node = load("res://scripts/polish/night_watch.gd").new()
+		w.name = "NightWatch"
+		w.set("player", player)
+		scene.add_child(w)
 	if beyond:
 		var atmo := scene.get_node_or_null("Atmosphere") as Node3D
 		if atmo:

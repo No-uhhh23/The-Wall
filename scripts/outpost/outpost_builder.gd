@@ -19,6 +19,7 @@ extends Node3D
 ## here have no owner, so they are never saved into the .tscn: edit this file
 ## (or OutpostKit) to change the outpost, not the scene.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const K := preload("res://scripts/outpost/outpost_kit.gd")
 
 const HALF_WIDTH := 270.0
@@ -203,9 +204,7 @@ func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn:
 	gate.tunnel_depth = SHAFT_DEPTH
 	g.add_child(gate)
 	gate.build(ShaftGate.region_for_spawn(spawn), forest_seed + idx * 101)
-	var title_color: Color = ShaftGate.STYLES[gate.region]["title_color"]
-	K.label(g, Vector3(0, gate.top_y - 1.45, 2.4), shaft_name.to_upper(), 110, Color(1, 0.86, 0.6))
-	K.label(g, Vector3(0, gate.top_y - 2.45, 2.4), "to " + title, 70, title_color)
+	gate.inscribe(shaft_name, "to " + title)
 
 	# Trigger deep in the tunnel: walking in takes you through.
 	var area := ShaftEntrance.new()
@@ -239,8 +238,7 @@ func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn:
 	# Signpost where the trail leaves the ring road.
 	var post := K.group(self, "Signpost%02d" % (idx + 1), Vector3(x + 3.5, 0, RING_ROAD_Z - 4))
 	K.cyl(post, Vector3(0, 1.4, 0), 0.12, 2.8, "wood_dark", true, -1.0, 8)
-	K.box(post, Vector3(0, 2.4, 0), Vector3(1.6, 0.45, 0.1), "wood", Vector3(0, 0, 4), false)
-	K.label(post, Vector3(0, 3.3, 0), "%s\nto %s" % [shaft_name, title], 40)
+	Carving.board(post, Transform3D(Basis(Vector3.BACK, deg_to_rad(3.0)), Vector3(0, 2.3, 0.14)), Vector3(2.7, 0.72, 0.09), "%s\nto %s" % [shaft_name, title])
 
 	shafts.append({
 		"name": shaft_name, "spawn": spawn, "title": title,

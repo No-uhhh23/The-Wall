@@ -257,7 +257,7 @@ func _run() -> void:
 	# Barks and the routine.
 	po._say_over("pell", "Ho there!")
 	await _wait(0.2)
-	_check(po.npcs["pell"].get_node_or_null("SpeechBubble") != null, "a speech bubble over Pell")
+	_check(String(load("res://scripts/people/people_hud.gd").last_caption).begins_with(po.npcs["pell"].display_name), "a caption for what Pell says")
 	WorldTime.set_time(2, 23.9)
 	# They really walk there now, down streets and stairs.
 	for i in 140:

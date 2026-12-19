@@ -18,6 +18,7 @@ extends Node
 ## Hidden chests (HiddenStashes, 8 per region) are built here too, after the
 ## places; -- --no-stashes skips them.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const MAIN_SCENE := "res://scenes/main.tscn"
 const BEYOND_SCENE := "res://scenes/beyond/beyond.tscn"
 const LOOT_TABLES := "res://scripts/loot/loot_tables.gd"
@@ -434,10 +435,9 @@ func _build_outpost(s: Node) -> void:
 				_clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
 			"moonstone":
 				var sp := Vector3(68, 0, -178)
-				for l in s.find_children("*", "Label3D", true, false):
-					if (l as Label3D).text == "The Moonwell":
-						sp = (l as Node3D).global_position - Vector3(0, 5.2, 0)
-						break
+				var well := Carving.find(get_tree(), "The Moonwell")
+				if well:
+					sp = well.get_meta("anchor")
 				var off := Vector3(7.6, 0, 3.0)
 				pos = sp + off
 				pos.y = _ground_at(pos.x, pos.z)
