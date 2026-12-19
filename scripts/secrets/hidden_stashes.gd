@@ -46,12 +46,25 @@ var _t := 0.0
 
 ## Every stash: {key, pos: Vector3 (ground), yaw, region, kind, tier}.
 ## `avoid` is [[Vector2 xz, radius], ...] (hidden places etc.).
+## [name, Vector2 position, is a floating island] for each named landmark.
+## Taken on the main thread, it lets the spot searches run on a worker.
+static func landmark_list(landmarks: Variant) -> Array:
+	if landmarks is Array:
+		return landmarks
+	var out: Array = []
+	if landmarks is Node:
+		for l in (landmarks as Node).get_children():
+			if l is Node3D and l.has_meta("landmark_name"):
+				out.append([String(l.name), Vector2(l.position.x, l.position.z), String(l.name).begins_with("FloatingIsland")])
+	return out
+
+
 static func spots(g: BeyondWorldGen, landmarks: Variant, avoid_extra: Array = []) -> Array:
 	var ck := g.get_instance_id()
 	if _spot_cache.has(ck):
 		return _spot_cache[ck]
 	var avoid: Array = avoid_extra.duplicate()
-	for l in Secrets.landmark_list(landmarks):
+	for l in landmark_list(landmarks):
 		avoid.append([l[1], 110.0 if not l[2] else 30.0])
 	var spawn_xz: Array = []
 	for sp in BeyondTravel.SPAWNS:

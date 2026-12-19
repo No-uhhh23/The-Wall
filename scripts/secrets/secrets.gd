@@ -202,17 +202,10 @@ func roll_cache(def: Dictionary, first: bool, rng: RandomNumberGenerator) -> Dic
 
 ## [Vector2 xz, radius] clearings for BeyondScatter so no trees grow through
 ## the hidden places.
-## [name, Vector2 position, is a floating island] for each named landmark.
-## Taken on the main thread, it lets the spot searches run on a worker.
+## [name, Vector2 position, is a floating island] for each named landmark,
+## taken on the main thread so spot searches can run on a worker.
 static func landmark_list(landmarks: Variant) -> Array:
-	if landmarks is Array:
-		return landmarks
-	var out: Array = []
-	if landmarks is Node:
-		for l in (landmarks as Node).get_children():
-			if l is Node3D and l.has_meta("landmark_name"):
-				out.append([String(l.name), Vector2(l.position.x, l.position.z), String(l.name).begins_with("FloatingIsland")])
-	return out
+	return HiddenStashes.landmark_list(landmarks)
 
 
 ## landmarks: the Landmarks node, or landmark_list() of it (from a worker).
