@@ -2165,3 +2165,9 @@ outfit per class (`garb_<class>`) and the 17 armour sets.
   two skill point checks; `character_select_shot.gd` stops after the select
   screen because it looks for the player before loading is over (not compared
   with the old code).
+
+### OPEN WORK: flowing clothes (branch claude/cloth-flow, WIP, does NOT run yet)
+Noah: "The new clothes are stiff. They should flow and never allow the body parts to go through them. They should also be affected by wind and movement."
+- Done (untested): scenes/characters/materials/cloth_flow.gdshaderinc = world-space swing (spring offset), wind lean + gusts, ripples, and leg-capsule push-out (hip/knee/ankle) so legs never poke through. finery_sway.gdshaderinc and cloak_common.gdshaderinc now call it; finery*.gdshader and the 5 *_cloak.gdshader pass NORMAL + MODEL_MATRIX.
+- scripts/characters/anim/cloth_driver.gd (ClothDriver, priority 68): spring on body velocity (lag 0.055 m per m/s, w 5.5, damping 0.32), wind from PlantMotion, leg joint positions; sets instance uniforms on look._hanging garments and Cloak/Sheet. Added in CharacterLook._enter_tree.
+- Next: (1) fix parse error "PlantMotion not declared" at cloth_driver.gd:61 (journey.gd also failed to parse in this checkout; maybe run --import twice, or look PlantMotion up via load()). (2) Check shaders compile (instance uniforms, inverse() in vertex). (3) Run tests/combat_test.gd, render tests/anim_shots.gd run/stop/roll/attacks on all 5 classes, tune numbers, then merge.

@@ -351,6 +351,10 @@ func get_driver() -> PoseDriver:
 
 func _enter_tree() -> void:
 	get_driver()
+	if get_node_or_null("ClothDriver") == null:
+		var cloth := ClothDriver.new()
+		cloth.name = "ClothDriver"
+		add_child(cloth)
 
 
 # Bodies move in physics ticks (60 a second). On a faster screen that shows

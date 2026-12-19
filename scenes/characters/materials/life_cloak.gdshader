@@ -15,7 +15,7 @@ uniform float rows = 12.0;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
-	VERTEX = cloak_sway(VERTEX, UV, TIME);
+	VERTEX = cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
 }
 
 // Leaf in cell space: x -0.5..0.5, y 0 (stem) .. 1 (tip). Returns signed

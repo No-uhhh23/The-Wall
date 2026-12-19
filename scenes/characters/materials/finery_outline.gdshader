@@ -11,7 +11,7 @@ uniform float fade_start = 8.0;
 uniform float fade_end = 30.0;
 
 void vertex() {
-	VERTEX = finery_sway(VERTEX, CUSTOM1.r, TIME);
+	VERTEX = finery_sway(VERTEX, NORMAL, CUSTOM1.r, MODEL_MATRIX, TIME);
 	vec4 view_pos = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	vec4 clip = PROJECTION_MATRIX * view_pos;
 	vec2 clip_n = (PROJECTION_MATRIX * vec4(normalize(mat3(MODELVIEW_MATRIX) * NORMAL), 0.0)).xy;

@@ -14,7 +14,7 @@ uniform float scallop = 0.22;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
-	VERTEX = cloak_sway(VERTEX, UV, TIME);
+	VERTEX = cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
 }
 
 void fragment() {

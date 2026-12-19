@@ -34,7 +34,7 @@ const float TILE[10] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16,
 const float DEEP[10] = float[](0.0, 0.0011, 0.0022, 0.0014, 0.0005, 0.0022, 0.0013, 0.0034, 0.0011, 0.0011);
 
 void vertex() {
-	VERTEX = finery_sway(VERTEX, CUSTOM1.r, TIME);
+	VERTEX = finery_sway(VERTEX, NORMAL, CUSTOM1.r, MODEL_MATRIX, TIME);
 	v_pat = floor(UV2.y + 0.5);
 	v_kind = floor(COLOR.a * 8.0 + 0.5);
 	v_trim = CUSTOM0;
