@@ -105,7 +105,9 @@ void fragment() {
 	vec4 nb = noise_wide(p.xz + p.y * vec2(0.9, -0.7));
 	// Medium: borders, worn patches. Bent by the broad noise so its own 37 m
 	// repeat never lines up.
-	vec4 nm = noise4(p.xz + (nb.rg - 0.5) * 40.0, 37.0);
+	// Height slides it too, so on a steep face it does not smear downhill.
+	vec2 hs = p.y * vec2(0.83, -0.57);
+	vec4 nm = noise4(p.xz + hs + (nb.rg - 0.5) * 40.0, 37.0);
 	// Region numbers for the ground photos (tex_free), from the same noise.
 	float kg = nm.g * 2.0 + nm.r * 2.0 + nb.g * 9.0;
 	float kf = nb.g * 3.0 + nb.r * 4.0;
@@ -127,7 +129,16 @@ void fragment() {
 	vec4 wa; vec4 wb;
 	biome_weights(p.xz, (nm.rg - 0.5) * 40.0, wa, wb);
 
+	// Which ground goes where follows the land's slope over ~12 m (the baked
+	// map, blurred), not the tilt of single 4 m triangles: borders then run
+	// along the landform instead of breaking into triangle-shaped smudges.
 	float up = wn.y;
+	if (has_land_normal && is_land) {
+		float s = 1.0 / (2.0 * world_half + 4.0);
+		vec3 lb = textureLod(land_normal, (p.xz + world_half) * s, 1.6).rgb * 2.0 - 1.0;
+		float up_blur = normalize(vec3(lb.x, lb.z, -lb.y)).y;
+		up = mix(up, up_blur, 0.75);
+	}
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
 	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06);
@@ -159,14 +170,17 @@ void fragment() {
 		g.n = wn; g.rough = 0.85;
 	}
 
+	// Softer borders: about 0.6 near, 1.2 far (in hblend's units), so a border
+	// is a mix of the two textures by their height maps, not a hard cut.
+	float edge = mix(max(blend_sharpness, 0.6), 1.2, smoothstep(40.0, 260.0, dist));
 	// Dirt on moderate slopes, and in worn patches on flat green ground.
 	// (the edge is torn by finer noise, so it never reads as a cut-out)
-	vec4 nf = noise4(p.xz, 4.3);
+	vec4 nf = noise4(p.xz + hs, 4.3);
 	float worn = smoothstep(0.55, 0.74, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.16 + (nf.b - 0.5) * 0.08) * 0.62;
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		g = hblend(g, d, dirt_t, max(blend_sharpness, 0.45));
+		g = hblend(g, d, dirt_t, edge);
 	}
 
 	// Shore sand.
@@ -194,7 +208,11 @@ void fragment() {
 			float alt = smoothstep(0.5, 0.72, st.r * 0.5 + nb.g * 0.5) * rock_variety;
 			if (alt > 0.02) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
-				r = hblend(r, r2, alt, blend_sharpness);
+				// The streaks lean toward the main rock's colour: veins, not patches.
+				float l2 = dot(r2.albedo, vec3(0.299, 0.587, 0.114));
+				float l1 = dot(r.albedo, vec3(0.299, 0.587, 0.114));
+				r2.albedo = mix(r2.albedo, r.albedo * (l2 / max(l1, 0.02)), 0.45);
+				r = hblend(r, r2, alt, max(blend_sharpness, 0.35));
 			}
 		}
 		if (far > 0.0) {
@@ -208,9 +226,19 @@ void fragment() {
 				r.height = mix(r.height, rf.height, far);
 			}
 		}
+		// At a region border the two rocks blend instead of meeting on a line.
+		int b2 = b1; float w2 = -1.0;
+		for (int i = 0; i < 8; i++) {
+			float w = bw_at(wa, wb, i);
+			if (i != b1 && w > w2) { w2 = w; b2 = i; }
+		}
+		if (far < 1.0 && w2 > 0.12 && ROCK_OF[b2] != ROCK_OF[b1]) {
+			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile, vec2(2.1, 7.7), detail, normal_strength);
+			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
+		}
 		r.albedo *= rock_tint;
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
-		result = hblend(g, r, rockiness, blend_sharpness);
+		result = hblend(g, r, rockiness, edge);
 	}
 
 	// Snow, from the generator's vertex colour (snow line, Frostpeaks).
