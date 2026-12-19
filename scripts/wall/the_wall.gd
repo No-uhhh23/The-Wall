@@ -164,8 +164,12 @@ static func rock_material(color: Color = Color(0.3, 0.28, 0.31), crest: float = 
 	m.set_shader_parameter("half_tone", 0.38)
 	m.set_shader_parameter("band_offset", -0.05)
 	m.set_shader_parameter("rim_color", Color(0.75, 0.8, 1.0))
-	m.set_shader_parameter("rim_strength", 0.25)
+	m.set_shader_parameter("rim_strength", 0.12)
 	m.set_shader_parameter("rim_sun_bias", 0.3)
+	# Softer light/shadow edge than the toon default, so the rock's relief
+	# (detail normals in wall_rock.gdshader) reads as shape, not paint blobs.
+	m.set_shader_parameter("band_softness", 0.22)
+	m.set_shader_parameter("band_jitter", 0.04)
 	return m
 
 
