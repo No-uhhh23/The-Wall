@@ -91,8 +91,12 @@ func _finish_loading() -> void:
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 70.0])
-	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/)
-		clear.append_array(get_node("/root/Secrets").beyond_clearings(gen, landmarks))
+	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/), worked out on a worker
+		var secrets := get_node("/root/Secrets")
+		var lms: Array = secrets.landmark_list(landmarks)
+		var found: Array = []
+		await Pace.on_worker(func() -> void: found.append_array(secrets.beyond_clearings(gen, lms)), "beyond: secret clearings")
+		clear.append_array(found)
 	await Pace.rest("beyond: secret clearings")
 	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
 	var structures := BeyondStructures.new()
@@ -100,7 +104,7 @@ func _finish_loading() -> void:
 	add_child(structures)
 	await structures.build(gen, clear.duplicate())
 	clear.append_array(structures.clearings())
-	trails.build(self)   # before the scatter, which stays off them
+	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
 	await scatter.build(gen, clear)
 	if _art:

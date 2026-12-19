@@ -169,10 +169,16 @@ func build(beyond: Node3D) -> void:
 	var key := places_key(places)
 	if int(_loaded.get("key", 0)) != key or not _loaded.has("nodes"):
 		var t0 := Time.get_ticks_msec()
-		_loaded = solve(gen, places)
-		_loaded["key"] = key
-		_loaded["mask"] = draw_mask(_loaded.edges)
-		_store(_loaded)
+		var solved := {}
+		var world := gen
+		# Pure data, so on a worker: a loading screen up meanwhile keeps moving.
+		await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
+			var d := solve(world, places)
+			d["key"] = key
+			d["mask"] = draw_mask(d.edges)
+			_store(d)
+			solved.merge(d), "trails: solve")
+		_loaded = solved
 		solved_in_ms = Time.get_ticks_msec() - t0
 	nodes = _loaded.nodes
 	edges = _loaded.edges
