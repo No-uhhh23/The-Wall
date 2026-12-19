@@ -46,6 +46,7 @@ var _meshes := {}             # Item -> Mesh
 var _cells := {}              # Vector2i -> Node3D
 var _recheck := 0.0
 var _job := {}                # the cell being built: its key and state
+var _refreshing := 0          # refresh_now() still going over several frames
 var _turf_far: Mesh
 var _turf_mat: ShaderMaterial
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
@@ -73,12 +74,20 @@ func refresh_now() -> void:
 		_job = {}
 	var want := _wanted(_viewer_pos())
 	_drop_far(_viewer_pos())
+	_refreshing += 1
 	for c in want:
 		if not _cells.has(c):
 			_build_cell(c)
+			# a cell a slice while a loading screen is up
+			await preload("res://scripts/ui/loading/load_pace.gd").rest("ground cover cell")
+			if not is_inside_tree():
+				break
+	_refreshing -= 1
 
 
 func _process(delta: float) -> void:
+	if _refreshing > 0:
+		return
 	_recheck -= delta
 	if _recheck > 0.0:
 		return

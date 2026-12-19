@@ -122,7 +122,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: player")
 	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
 	await Pace.rest("beyond: menus")
-	_place_player(spawn_name)
+	await _place_player(spawn_name)
 	await Pace.rest("beyond: near ground")
 	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
 	await Pace.rest("beyond: wall back")
@@ -213,7 +213,7 @@ func _place_player(spawn: StringName) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = m.rotation.y
-	terrain.refresh_now(pos)
+	await terrain.refresh_now(pos)
 	_region = -1
 	_region_candidate = -1
 	_flash(String(m.get_meta("title")))

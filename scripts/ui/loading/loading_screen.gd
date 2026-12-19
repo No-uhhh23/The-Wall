@@ -79,6 +79,7 @@ const TIPS := [
 	"Watch the sky: the land beyond keeps its own weather and its own hours.",
 ]
 
+static var _tags := {}               # vignette name -> its region tags
 static var _last: Array = []           # recent vignette names, to avoid repeats
 
 var busy := false
@@ -126,6 +127,18 @@ func _ready() -> void:
 	_toys = Thread.new()
 	_toys.start(func() -> Array:
 		return VIGNETTES.map(func(n: String) -> Resource: return load(VIGNETTE_DIR + n + ".gd")))
+
+
+func _start_warm() -> void:
+	if _warm != null or not _kept.is_empty():
+		return
+	_warm = Thread.new()
+	_warm.start(func() -> Array:
+		var out := _compile_scripts()
+		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
+			if f.ends_with(".res"):
+				out.append(load("res://models/people/" + f))
+		return out, Thread.PRIORITY_LOW)
 
 
 func _exit_tree() -> void:
@@ -199,13 +212,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# Scripts that scenes only ask for once they are running: compiled here, on a
 	# thread, and kept, so nothing has to compile in the middle of a frame.
 	if _kept.is_empty():
-		_warm = Thread.new()
-		_warm.start(func() -> Array:
-			var out := _compile_scripts()
-			for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
-				if f.ends_with(".res"):
-					out.append(load("res://models/people/" + f))
-			return out)
+		_start_warm()
 		while _warm.is_alive():
 			await tree.process_frame
 		_kept = _warm.wait_to_finish()
@@ -381,10 +388,12 @@ func _pick(info: Dictionary) -> LoadingVignette:
 	if region != &"" and randf() < 0.65:
 		var fitting: Array = []
 		for n in pool:
-			var v: LoadingVignette = load(VIGNETTE_DIR + n + ".gd").new()
-			if v.tags.has(region):
+			if not _tags.has(n):
+				var v: LoadingVignette = load(VIGNETTE_DIR + n + ".gd").new()
+				_tags[n] = v.tags
+				v.free()
+			if _tags[n].has(region):
 				fitting.append(n)
-			v.free()
 		if not fitting.is_empty():
 			chosen = fitting[randi() % fitting.size()]
 	_last.append(chosen)

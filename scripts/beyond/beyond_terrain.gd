@@ -29,11 +29,13 @@ var _recheck := 0.0
 
 func setup(world: BeyondWorldGen) -> void:
 	gen = world
-	BeyondTerrainTex.apply(material, gen)   # biome map for the textured terrain shader
+	# biome map for the textured terrain shader: pure data, so on a worker
+	await Pace.on_worker(BeyondTerrainTex.bake.bind(gen), "terrain: biome map")
+	BeyondTerrainTex.apply_to(material)
 	await Pace.rest("terrain: biome map")
 	BeyondTerrainTex.apply_land_normal(material, gen)
 	await Pace.rest("terrain: land normal")
-	_build_collision()
+	await _build_collision()
 	await Pace.rest("terrain: collision")
 	_chunks.resize(CHUNKS * CHUNKS)
 	_lods.resize(CHUNKS * CHUNKS)
@@ -51,9 +53,11 @@ func setup(world: BeyondWorldGen) -> void:
 ## Rebuilds every chunk near `pos` right away (use after teleporting).
 func refresh_now(pos: Vector3) -> void:
 	_plan(pos)
-	for job in _queue:
-		_build(job[0], job[1])
+	var jobs := _queue.duplicate()
 	_queue.clear()
+	for job in jobs:
+		_build(job[0], job[1])
+		await Pace.rest("terrain: near chunk")
 
 
 func _process(delta: float) -> void:
@@ -90,11 +94,15 @@ func _build_collision() -> void:
 	var shape := HeightMapShape3D.new()
 	shape.map_width = BeyondWorldGen.SIZE
 	shape.map_depth = BeyondWorldGen.SIZE
-	var data := gen.heights.duplicate()
 	var inv := 1.0 / BeyondWorldGen.SPACING
-	for i in data.size():
-		data[i] *= inv
-	shape.map_data = data
+	var world := gen
+	var out: Array = []   # packed arrays are copied into lambdas, so hand it back in here
+	await Pace.on_worker(func() -> void:
+		var data := world.heights.duplicate()
+		for i in data.size():
+			data[i] *= inv
+		out.append(data), "terrain: collision heights")
+	shape.map_data = out[0]
 	var body := StaticBody3D.new()
 	body.name = "Ground"
 	var cs := CollisionShape3D.new()
