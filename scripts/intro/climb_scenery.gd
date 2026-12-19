@@ -38,6 +38,9 @@ static func rock_material(vertex_colors := true) -> ShaderMaterial:
 	return _rock_plain
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 func build(trail: ClimbTrail) -> void:
 	t = trail
 	rng.seed = t.rock_seed + 77
@@ -45,14 +48,21 @@ func build(trail: ClimbTrail) -> void:
 	root.name = "Scenery"
 	t.add_child(root)
 	_boulders()
+	await Pace.rest("climb: boulders")
 	_cliff_plants()
-	_path_greenery()
+	await Pace.rest("climb: cliff plants")
+	await _path_greenery()
+	await Pace.rest("climb: greenery")
 	_waterfall(t.falls_x, t.falls_top + 1.0, 3.0, 6.5)
+	await Pace.rest("climb: falls")
 	_waterfall(t.town_falls_x, -1.0, 4.6, 9.0)
+	await Pace.rest("climb: falls")
 	_warden()
+	await Pace.rest("climb: warden")
 	_prayer_flags()
 	_birds()
 	_clouds()
+	await Pace.rest("climb: flags, birds, clouds")
 
 
 # ------------------------------------------------------------------ helpers
@@ -323,6 +333,7 @@ func _path_greenery() -> void:
 	var petals := [Color(0.98, 0.96, 0.9), Color(1.0, 0.82, 0.3), Color(0.72, 0.55, 0.95), Color(0.95, 0.45, 0.4), Color(0.55, 0.75, 1.0)]
 	# Along the foot of the rock on each leg, where feet do not wear it away.
 	for i in t.legs:
+		await Pace.rest("climb: greenery leg")
 		var s := 0.5
 		while s < t.leg_length:
 			s += rng.randf_range(0.4, 1.1)

@@ -55,6 +55,15 @@ func _start_climb(arrive: Vector3) -> void:
 	trail.arrival = Vector3(arrive.x, 0.0, arrive.z)
 	trail.vista = main.get_node_or_null("Vista")
 	main.add_child(trail)
+	if not trail.is_built:
+		# The trail builds over several frames behind the loading screen: keep
+		# the player still until its ground exists.
+		var was: Node.ProcessMode = player.process_mode
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		await trail.built
+		if not is_instance_valid(player):
+			return
+		player.process_mode = was
 	_put_player(trail.start_point, trail.start_yaw)
 	_add_wind()
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
