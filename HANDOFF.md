@@ -71,14 +71,14 @@ where it left the published `main`), not with a plain `git merge`.
    `quests_test` were cut off by an 85 s limit on a busy PC, so run them again, and walk
    to the boss and chest at each of the three sites. Frame time there not measured.
    Still plain boxes: forge hall walls, the fall's rune pillars.
-   **Ground patches beyond the Wall**: not done, `terrain_pbr.gdshader` is
-   unchanged. Cause found: the rock and dirt borders follow the slope of single 4 m
-   triangles, and their noise is laid flat (xz), so it smears on steep faces.
-   Next: decide rock and dirt from a blurred slope (`textureLod(land_normal, uv, 1.6)`,
-   where up is the BLUE channel; a first try read green and turned the grass to
-   rock), slide the noise lookups by height, widen `hblend` edges to about 0.6
-   near and 1.2 far, blend the two rocks at a region border, and lean the
-   `ROCK_ALT` streaks toward the main rock's colour. Best view: Titan's Ribs skull side, and (600, 300).
+   **Ground patches beyond the Wall**: done on branch `claude/carvings-polish-1797709575`
+   (cc23720, not merged yet). `terrain_pbr.gdshader` now picks rock/dirt from a blurred
+   slope, slides noise by height, widens blend edges (0.6 near, 1.2 far), blends the
+   two rocks at region borders and tints ROCK_ALT streaks toward the main rock.
+   Renders checked: `tests/ground_shots.gd` (views ribs, p600, p600_low, glimmer;
+   `-- --only=`). Orange cliff smears at Glimmer and Titan's Ribs are gone. Some
+   blocky dark smears on slopes remain; they look like sun shadow aliasing
+   (beyond_atmosphere.gd shadow splits), not the terrain shader.
 6. **Wall rock**: done. `claude/wall-rock-1797655423` is already in `main`.
 7. **Characters and armour redesign**: done (Dec 19), waiting for Noah's eye.
    See "Characters and armour, second design" at the end; it replaces what the
