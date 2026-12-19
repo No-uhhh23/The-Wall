@@ -54,6 +54,11 @@ void fragment() {
 		t = texture(cards, vec3(UV, v_layer.x));
 	}
 	vec3 c = COLOR.rgb * t.r * brightness;
+	// Hanging moss (layer 9) sits on dead trees whose dark bark tint is in
+	// COLOR too; lift it back to a pale grey-green so it doesn't read black.
+	if (abs(v_layer.x - 9.0) < 0.5) {
+		c *= 2.4;
+	}
 	c *= vec3(1.0 + v_shade.y * 0.16, 1.0, 1.0 - v_shade.y * 0.2);
 	c = mix(c, accent_color(v_layer.y) * t.r * 1.5, t.g);
 	// Leaves deep in the crown sit in their neighbours' shade.

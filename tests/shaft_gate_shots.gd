@@ -31,6 +31,7 @@ func _shots() -> Dictionary:
 		s["%s_close" % r] = [Vector3(x - 4.5, 1.7, WALL_Z + 11.0), 28.0, 22.0]
 		s["%s_court" % r] = [Vector3(x - 3.2, 1.7, WALL_Z + 13.5), 32.0, -24.0]
 		s["%s_jamb" % r] = [Vector3(x - 1.5, 1.7, WALL_Z + 6.0), -38.0, 12.0]
+		s["%s_ivy" % r] = [Vector3(x - 2.0, 4.0, WALL_Z + 9.0), -38.0, 30.0]
 	# on the trails themselves, looking along them
 	for k in [[6, 0.12, "trail_a"], [10, 0.45, "trail_b"], [3, 0.8, "trail_c"], [13, 0.3, "trail_d"]]:
 		var pts: PackedVector2Array = _outpost._trails[k[0]]["main"]
