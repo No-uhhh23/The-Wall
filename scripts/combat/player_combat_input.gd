@@ -499,8 +499,12 @@ func _after_arrival() -> void:
 		return
 	var scene := get_tree().current_scene
 	if Combat.take_meta_flag("woke_after_death"):
-		hud.notice("You wake at the outpost, sore and empty-handed.")
+		if FallenPack.has_any():
+			hud.notice("You wake at the outpost, sore and empty-handed. Your pack still lies where you fell beyond the Wall: it's marked on your map.")
+		else:
+			hud.notice("You wake at the outpost, sore and empty-handed.")
 	if scene and scene.has_method("spawn_position"):
+		FallenPack.restore(scene)   # your packs lie where you fell
 		_rival_spawner = RivalSpawner.new()
 		_rival_spawner.name = "RivalSpawner"
 		_rival_spawner.player = body

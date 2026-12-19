@@ -19,6 +19,7 @@ const MARKER_COLORS := {
 	"home": Color(0.55, 0.8, 1.0),
 	"beacon": Color(1.0, 0.7, 0.45),
 	"pack": Color(0.95, 0.75, 0.45),
+	"fallen": Color(0.55, 0.88, 1.0),
 	"boss": Color(0.85, 0.2, 0.22),
 	"pin": Color(0.96, 0.93, 0.85),
 	"land": Color(0.95, 0.78, 0.5),
@@ -230,9 +231,13 @@ func _scan() -> void:
 	if beacon is Node3D and is_instance_valid(beacon):
 		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})
 	for b in get_tree().get_nodes_in_group("loot_bags"):
-		if b is Node3D and (b as Node3D).global_position.distance_to(p) < 160.0:
-			var mine: bool = b.get("dropped_by_local_player") == true
-			_markers.append({"kind": "pack", "pos": (b as Node3D).global_position, "label": "Your pack" if mine else "Pack"})
+		if not b is Node3D:
+			continue
+		# Your own fallen pack shows at any distance; other loot only nearby.
+		if b.is_in_group("fallen_packs"):
+			_markers.append({"kind": "fallen", "pos": (b as Node3D).global_position, "label": "Your fallen pack"})
+		elif (b as Node3D).global_position.distance_to(p) < 80.0:
+			_markers.append({"kind": "pack", "pos": (b as Node3D).global_position, "label": "Loot"})
 	for b in get_tree().get_nodes_in_group("bosses"):
 		if b is Node3D and not Combat.is_dead(b) and (b as Node3D).global_position.distance_to(p) < 220.0:
 			_markers.append({"kind": "boss", "pos": (b as Node3D).global_position, "label": String(b.get("display_name")) if b.get("display_name") else "Boss"})

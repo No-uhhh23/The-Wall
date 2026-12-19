@@ -552,8 +552,16 @@ static func on_death(victim: Node3D, killer: Node) -> void:
 	bag.owner_name = display_name_of(victim)
 	bag.dropped_by_local_player = is_local_player(victim)
 	bag.killer_name = display_name_of(killer) if killer else ""
+	bag.core_height = 0.75   # rises out of the fallen body
+	if bag.dropped_by_local_player:
+		bag.appear_delay = 1.0
 	victim.get_parent().add_child(bag)
-	bag.global_position = victim.global_position + Vector3(0, 0.05, 0)
+	bag.global_position = _ground_below(victim)
+	# Your own pack beyond the Wall stays where you fell (saved, on the map)
+	# until you or someone else takes it (scripts/combat/fallen_pack.gd).
+	var scene := victim.get_tree().current_scene if victim.is_inside_tree() else null
+	if bag.dropped_by_local_player and scene and scene.has_method("spawn_position"):
+		FallenPack.remember(bag)
 	events.loot_dropped.emit(bag)
 
 
@@ -592,6 +600,7 @@ static func on_monster_death(mob: Node, killer: Node) -> void:
 	bag.gold = gold
 	bag.owner_name = display_name_of(mob)
 	bag.killer_name = display_name_of(killer) if killer else ""
+	bag.core_height = 1.6 if boss else 0.85   # the light rises out of the body
 	parent.add_child(bag)
 	bag.global_position = _ground_below(mob as Node3D)
 	events.loot_dropped.emit(bag)

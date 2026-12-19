@@ -1,11 +1,34 @@
 class_name LootBag
 extends Node3D
-## The pack someone drops when they die beyond the wall. Anyone who walks up
-## and presses E (or an NPC brain calling take()) gets everything in it.
-## If the bag was the local player's, whoever takes it earns a grudge: beat
-## them in a duel back at the outpost to win it back.
+## Something you can loot. Anyone who walks up and presses E (or an NPC brain
+## calling take()) gets everything in it.
+##
+## Two looks, no bags:
+##  * "light" (every kill, chests, caches, dropped items): a soft column of
+##    light rises out of the body over about a second and a half, with a bright
+##    heart, drifting motes and a pool of light on the ground. Its colour says
+##    the best thing inside: gold, blue (rare), violet (epic), amber (legendary).
+##  * "fallen" (the local player's own pack, where they died): a wrapped pack
+##    with a pale soul-blue rim glow, turning rune shards and a tall beacon you
+##    can see from far away. It is remembered (FallenPack) and marked on the
+##    map until you take it back.
+## If the pack was the local player's, whoever else takes it earns a grudge:
+## beat them in a duel back at the outpost to win it back.
 
 const PICKUP_RANGE := 2.6
+
+const BEAM_SHADER := preload("res://art/shaders/loot_beam.gdshader")
+const SPARK_SHADER := preload("res://art/shaders/loot_spark.gdshader")
+const HALO_SHADER := preload("res://art/shaders/loot_halo.gdshader")
+
+const GOLD := Color(1.0, 0.74, 0.34)
+const RARITY_TINT := {
+	"rare": Color(0.42, 0.66, 1.0),
+	"epic": Color(0.78, 0.46, 1.0),
+	"legendary": Color(1.0, 0.56, 0.16),
+}
+## Beyond this the light's meshes fade out (the fallen pack's beacon never does).
+const VIEW_RANGE := 90.0
 
 var items: Array = []
 var gold: int = 0
@@ -14,46 +37,82 @@ var killer_name := ""
 var dropped_by_local_player := false
 ## What it is called in notices. No words float over it.
 var title := ""
+## "light" or "fallen". Empty: fallen for the local player's own death pack.
+var style := ""
+## Height of the light's heart above the ground (roughly the body's middle).
+var core_height := 0.85
+## Set for a FallenPack (the local player's remembered death pack).
+var fallen_id := ""
+## The light waits a moment (the body is still falling), then grows in.
+var appear_delay := 0.35
+var appear_time := 1.6
+
+var tint := GOLD
 var _t := 0.0
+var _fade := 0.0
+var _geoms: Array[GeometryInstance3D] = []
+var _core: MeshInstance3D
+var _motes: GPUParticles3D
+var _light: OmniLight3D
+var _light_energy := 1.3
+var _spin: Node3D
+var _core_size := 1.0
+var _leaving := false
+
+# Shared, built once: every light uses the same meshes and materials, with
+# fade and tint set per instance.
+static var _res := {}
 
 
 func _ready() -> void:
 	add_to_group("loot_bags")
-	var pouch := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 0.32
-	s.height = 0.5
-	pouch.mesh = s
-	pouch.position.y = 0.22
-	pouch.material_override = ArtStyle.toon(Color(0.45, 0.32, 0.22), {"outline": true})
-	add_child(pouch)
-	var tie := MeshInstance3D.new()
-	var t := CylinderMesh.new()
-	t.top_radius = 0.07
-	t.bottom_radius = 0.12
-	t.height = 0.16
-	tie.mesh = t
-	tie.position.y = 0.5
-	tie.material_override = ArtStyle.toon(ArtStyle.PALETTE.gold)
-	add_child(tie)
-	# A thin light column so a pack can be found from a distance.
-	var beam := MeshInstance3D.new()
-	var b := CylinderMesh.new()
-	b.top_radius = 0.02
-	b.bottom_radius = 0.06
-	b.height = 7.0
-	beam.mesh = b
-	beam.position.y = 3.6
-	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	beam.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold if not dropped_by_local_player else ArtStyle.PALETTE.crimson, 1.5)
-	add_child(beam)
+	if style == "":
+		style = "fallen" if dropped_by_local_player else "light"
 	if title == "":
 		title = "%s's pack" % owner_name if owner_name != "" else "A pack"
+	if style == "fallen":
+		add_to_group("fallen_packs")
+		tint = FallenPack.SOUL
+		_build_fallen()
+	else:
+		tint = _tint_for_contents()
+		_build_light()
+	for g in _geoms:
+		g.set_instance_shader_parameter("tint", tint)
+	_apply_fade(0.0)
 
 
 func _process(delta: float) -> void:
 	_t += delta
-	get_child(0).rotation.y = sin(_t * 1.3) * 0.15
+	if _leaving:
+		return
+	if _fade < 1.0:
+		var k := clampf((_t - appear_delay) / maxf(appear_time, 0.01), 0.0, 1.0)
+		# Ease out, with the heart swelling a touch past full before settling.
+		_fade = 1.0 - pow(1.0 - k, 3.0)
+		_apply_fade(_fade)
+		if _core:
+			var swell := 1.0 + 0.35 * sin(k * PI) * (1.0 - k * 0.3)
+			_core.scale = Vector3.ONE * lerpf(0.15, 1.0, _fade) * swell * _core_size
+			_core.position.y = lerpf(core_height - 0.3, core_height, _fade)
+		if _motes and not _motes.emitting and _fade > 0.25:
+			_motes.emitting = true
+		if _fade >= 1.0 and _spin == null:
+			set_process(false)   # the shaders animate on their own from here
+	if _spin:
+		_spin.rotation.y += delta * 0.6
+		# Brighter the nearer you are, so it calls to you as you approach.
+		var cam := get_viewport().get_camera_3d()
+		if cam and _light:
+			var d := cam.global_position.distance_to(global_position)
+			var near := clampf(1.0 - (d - 6.0) / 40.0, 0.0, 1.0)
+			_light.light_energy = _light_energy * _fade * (0.8 + 0.5 * near + 0.15 * sin(_t * 2.2))
+
+
+func _exit_tree() -> void:
+	# A companion carried it home (emptied it and freed it): no longer lying here.
+	if fallen_id != "" and items.is_empty() and gold <= 0:
+		FallenPack.forget(fallen_id)
 
 
 func summary() -> String:
@@ -67,7 +126,7 @@ func summary() -> String:
 
 ## Hands everything to `taker`. Returns false if they're too far or dead.
 func take(taker: Node3D) -> bool:
-	if taker == null or Combat.is_dead(taker) or taker.global_position.distance_to(global_position) > PICKUP_RANGE:
+	if _leaving or taker == null or Combat.is_dead(taker) or taker.global_position.distance_to(global_position) > PICKUP_RANGE:
 		return false
 	var got := summary()
 	if dropped_by_local_player and Combat.is_local_player(taker):
@@ -82,5 +141,291 @@ func take(taker: Node3D) -> bool:
 	Combat.events.loot_taken.emit(self, taker)
 	items = []
 	gold = 0
-	queue_free()
+	if fallen_id != "":
+		FallenPack.forget(fallen_id)
+		fallen_id = ""
+	_vanish()
 	return true
+
+
+## Taken: out of every list at once, then the light flares up and is gone.
+func _vanish() -> void:
+	_leaving = true
+	remove_from_group("loot_bags")
+	remove_from_group("fallen_packs")
+	if not is_inside_tree():
+		queue_free()
+		return
+	if _motes:
+		_motes.emitting = false
+	var from := _fade
+	var tw := create_tween().set_parallel(true)
+	tw.tween_method(_apply_fade, from, 0.0, 0.45).set_ease(Tween.EASE_IN)
+	if _core:
+		tw.tween_property(_core, "scale", Vector3.ONE * 1.8, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+		tw.tween_property(_core, "position:y", _core.position.y + 0.9, 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	if _spin:
+		tw.tween_property(_spin, "scale", Vector3.ONE * 0.01, 0.4)
+	tw.chain().tween_callback(queue_free)
+
+
+func _apply_fade(f: float) -> void:
+	for g in _geoms:
+		if is_instance_valid(g):
+			g.set_instance_shader_parameter("fade", f)
+	if _light:
+		_light.light_energy = _light_energy * f
+
+
+## Gold for ordinary finds; blue, violet or amber when something rare is inside.
+func _tint_for_contents() -> Color:
+	const ORDER := ["common", "uncommon", "rare", "epic", "legendary"]
+	var best := -1
+	for it in items:
+		var id := StringName(str((it as Dictionary).get("id", "")))
+		if id == &"":
+			continue
+		var r := ORDER.find(str(PlayerData.item(id).get("rarity", "common")))
+		best = maxi(best, r)
+	if best >= 2:
+		return RARITY_TINT[ORDER[best]]
+	return GOLD
+
+
+# --- looks -------------------------------------------------------------------
+
+static func _shared() -> Dictionary:
+	if not _res.is_empty():
+		return _res
+	var beam := CylinderMesh.new()
+	beam.top_radius = 0.3
+	beam.bottom_radius = 0.42
+	beam.height = 3.4
+	beam.radial_segments = 14
+	beam.rings = 6
+	beam.cap_top = false
+	beam.cap_bottom = false
+	var beacon := CylinderMesh.new()
+	beacon.top_radius = 0.32
+	beacon.bottom_radius = 0.5
+	beacon.height = 34.0
+	beacon.radial_segments = 12
+	beacon.rings = 8
+	beacon.cap_top = false
+	beacon.cap_bottom = false
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.2, 1.2)
+	var mote := QuadMesh.new()
+	mote.size = Vector2(1, 1)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2.4, 2.4)
+	var beam_mat := ShaderMaterial.new()
+	beam_mat.shader = BEAM_SHADER
+	var haze_mat := ShaderMaterial.new()
+	haze_mat.shader = BEAM_SHADER
+	haze_mat.set_shader_parameter("energy", 0.55)
+	haze_mat.set_shader_parameter("streak_speed", 0.3)
+	var beacon_mat := ShaderMaterial.new()
+	beacon_mat.shader = BEAM_SHADER
+	beacon_mat.set_shader_parameter("energy", 0.9)
+	beacon_mat.set_shader_parameter("streak_speed", 0.25)
+	beacon_mat.set_shader_parameter("sway", 0.0)
+	var core_mat := ShaderMaterial.new()
+	core_mat.shader = SPARK_SHADER
+	core_mat.set_shader_parameter("rays", 1.0)
+	core_mat.set_shader_parameter("bob", 0.06)
+	core_mat.render_priority = 1
+	var mote_mat := ShaderMaterial.new()
+	mote_mat.shader = SPARK_SHADER
+	mote_mat.set_shader_parameter("core", 0.25)
+	mote_mat.set_shader_parameter("energy", 3.0)
+	mote.material = mote_mat
+	var halo_mat := ShaderMaterial.new()
+	halo_mat.shader = HALO_SHADER
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.38
+	pm.direction = Vector3.UP
+	pm.spread = 22.0
+	pm.initial_velocity_min = 0.25
+	pm.initial_velocity_max = 0.7
+	pm.gravity = Vector3(0, 0.35, 0)
+	pm.damping_min = 0.1
+	pm.damping_max = 0.3
+	pm.scale_min = 0.05
+	pm.scale_max = 0.13
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.6
+	pm.turbulence_noise_scale = 2.2
+	pm.turbulence_influence_min = 0.05
+	pm.turbulence_influence_max = 0.12
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.18, 0.7, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 1, 1, 0), Color(1, 1, 1, 1), Color(1, 1, 1, 0.7), Color(1, 1, 1, 0)])
+	var rt := GradientTexture1D.new()
+	rt.gradient = ramp
+	pm.color_ramp = rt
+	_res = {"beam": beam, "beacon": beacon, "quad": quad, "mote": mote, "plane": plane,
+		"beam_mat": beam_mat, "haze_mat": haze_mat, "beacon_mat": beacon_mat, "core_mat": core_mat, "halo_mat": halo_mat, "pm": pm}
+	return _res
+
+
+func _fx(mesh: Mesh, mat: Material, pos: Vector3, far := VIEW_RANGE) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	if far > 0.0:
+		mi.visibility_range_end = far
+		mi.visibility_range_end_margin = 12.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+	add_child(mi)
+	_geoms.append(mi)
+	return mi
+
+
+func _add_motes(at: Vector3, amount: int, far: float) -> void:
+	var r := _shared()
+	_motes = GPUParticles3D.new()
+	_motes.amount = amount
+	_motes.lifetime = 2.4
+	_motes.preprocess = 0.0
+	_motes.emitting = false
+	_motes.process_material = r.pm
+	_motes.draw_pass_1 = r.mote
+	_motes.position = at
+	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_motes.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 5, 3))
+	_motes.visibility_range_end = far
+	add_child(_motes)
+	_geoms.append(_motes)
+
+
+func _add_light(at: Vector3, rng: float, energy: float, fade_from: float) -> void:
+	_light = OmniLight3D.new()
+	_light.light_color = tint
+	_light.omni_range = rng
+	_light.omni_attenuation = 1.4
+	_light_energy = energy
+	_light.light_energy = 0.0
+	_light.shadow_enabled = false
+	_light.light_specular = 0.3
+	_light.distance_fade_enabled = true
+	_light.distance_fade_begin = fade_from
+	_light.distance_fade_length = 12.0
+	_light.position = at
+	add_child(_light)
+
+
+func _build_light() -> void:
+	var r := _shared()
+	var rare := tint != GOLD
+	_fx(r.plane, r.halo_mat, Vector3(0, 0.04, 0))
+	var beam := _fx(r.beam, r.beam_mat, Vector3(0, core_height + 1.45, 0))
+	var haze := _fx(r.beam, r.haze_mat, Vector3(0, core_height + 0.9, 0))
+	haze.scale = Vector3(2.3, 0.7, 2.3)   # a wide soft glow around the column
+	if rare:
+		beam.scale = Vector3(1.1, 1.25, 1.1)
+		beam.position.y += 0.4
+	_core = _fx(r.quad, r.core_mat, Vector3(0, core_height, 0))
+	_core.sorting_offset = 0.5
+	_add_motes(Vector3(0, core_height, 0), 16 if rare else 12, 45.0)
+	_add_light(Vector3(0, core_height + 0.4, 0), 4.5, 1.6 if rare else 1.2, 30.0)
+
+
+func _build_fallen() -> void:
+	var r := _shared()
+	# The pack itself: a leather pack with your crimson cloak thrown over it and
+	# a bedroll strapped on, a walking staff planted beside it with a lantern of
+	# soul-light hung from the top. Toon materials with a soul-blue rim so it
+	# glows when you look at it.
+	var rim := {"outline": true, "rim_color": FallenPack.SOUL, "rim_strength": 0.45, "rim_sun_bias": 0.0, "specular_strength": 0.15}
+	var pack := Node3D.new()
+	pack.rotation.y = randf() * TAU
+	pack.scale = Vector3.ONE * 1.2
+	add_child(pack)
+	var parts := [
+		# mesh, size/params, position, rotation, scale, colour
+		[_capsule(0.32, 0.82), Vector3(0, 0.37, 0), Vector3.ZERO, Vector3(1.1, 0.82, 0.75), Color(0.42, 0.28, 0.17)],
+		[_sphere(0.36), Vector3(0, 0.58, 0.03), Vector3(0.3, 0, 0), Vector3(1.08, 0.36, 0.9), ArtStyle.PALETTE.crimson.darkened(0.35)],
+		[_cyl(0.1, 0.6), Vector3(0, 0.72, -0.13), Vector3(0, 0, PI * 0.5), Vector3.ONE, Color(0.46, 0.38, 0.28)],
+		[_box(Vector3(0.62, 0.05, 0.05)), Vector3(0, 0.3, 0.21), Vector3.ZERO, Vector3.ONE, Color(0.22, 0.14, 0.1)],
+		[_cyl(0.025, 1.75), Vector3(0.5, 0.86, -0.08), Vector3(0, 0, -0.12), Vector3.ONE, Color(0.3, 0.2, 0.13)],
+	]
+	for e in parts:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.position = e[1]
+		mi.rotation = e[2]
+		mi.scale = e[3]
+		mi.material_override = ArtStyle.toon(e[4], rim if e != parts[-1] else {"outline": true})
+		pack.add_child(mi)
+	var buckle := MeshInstance3D.new()
+	buckle.mesh = _box(Vector3(0.1, 0.1, 0.04))
+	buckle.position = Vector3(0, 0.3, 0.24)
+	buckle.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 1.2)
+	pack.add_child(buckle)
+	var lantern := MeshInstance3D.new()
+	lantern.mesh = _box(Vector3(0.13, 0.17, 0.13))
+	lantern.position = Vector3(0.6, 1.62, -0.08)
+	lantern.material_override = ArtStyle.glow(FallenPack.SOUL, 3.0)
+	pack.add_child(lantern)
+	# Three rune shards turning slowly around it.
+	_spin = Node3D.new()
+	_spin.position.y = 0.55
+	add_child(_spin)
+	var shard_mesh := PrismMesh.new()
+	shard_mesh.size = Vector3(0.1, 0.26, 0.05)
+	var shard_mat := ArtStyle.glow(FallenPack.SOUL, 4.0)
+	for i in 3:
+		var sh := MeshInstance3D.new()
+		sh.mesh = shard_mesh
+		sh.material_override = shard_mat
+		var a := TAU * i / 3.0
+		sh.position = Vector3(cos(a) * 0.75, 0.12 * sin(a * 2.0), sin(a) * 0.75)
+		sh.rotation.y = -a
+		sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_spin.add_child(sh)
+	# Light: a wide pool, a small soul flame above the pack, motes and a tall
+	# beacon that stays visible from anywhere nearby.
+	var halo := _fx(r.plane, r.halo_mat, Vector3(0, 0.04, 0))
+	halo.scale = Vector3(1.5, 1, 1.5)
+	# The soul flame sits in the lantern.
+	var lamp := pack.transform * Vector3(0.6, 1.62, -0.08)
+	core_height = lamp.y
+	_core = _fx(r.quad, r.core_mat, lamp, 0.0)
+	_core.sorting_offset = 0.5
+	_core_size = 0.55
+	_fx(r.beacon, r.beacon_mat, Vector3(0, 17.2, 0), 0.0)
+	_add_motes(Vector3(0, 0.5, 0), 18, 70.0)
+	_add_light(Vector3(0, 1.2, 0), 6.0, 1.8, 120.0)
+
+
+static func _capsule(r: float, h: float) -> CapsuleMesh:
+	var m := CapsuleMesh.new()
+	m.radius = r
+	m.height = h
+	return m
+
+
+static func _sphere(r: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	return m
+
+
+static func _cyl(r: float, h: float) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r
+	m.height = h
+	return m
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = size
+	return m
