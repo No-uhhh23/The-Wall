@@ -46,15 +46,13 @@ var _t := 0.0
 
 ## Every stash: {key, pos: Vector3 (ground), yaw, region, kind, tier}.
 ## `avoid` is [[Vector2 xz, radius], ...] (hidden places etc.).
-static func spots(g: BeyondWorldGen, landmarks: Node, avoid_extra: Array = []) -> Array:
+static func spots(g: BeyondWorldGen, landmarks: Variant, avoid_extra: Array = []) -> Array:
 	var ck := g.get_instance_id()
 	if _spot_cache.has(ck):
 		return _spot_cache[ck]
 	var avoid: Array = avoid_extra.duplicate()
-	if landmarks:
-		for l in landmarks.get_children():
-			if l is Node3D and l.has_meta("landmark_name"):
-				avoid.append([Vector2(l.position.x, l.position.z), 110.0 if not String(l.name).begins_with("FloatingIsland") else 30.0])
+	for l in Secrets.landmark_list(landmarks):
+		avoid.append([l[1], 110.0 if not l[2] else 30.0])
 	var spawn_xz: Array = []
 	for sp in BeyondTravel.SPAWNS:
 		var xz: Vector2 = BeyondTravel.SPAWNS[sp].xz
@@ -158,7 +156,7 @@ static func _range(g: BeyondWorldGen, q: Vector2, r: float) -> float:
 	return hi - lo
 
 
-static func clearings(g: BeyondWorldGen, landmarks: Node, avoid_extra: Array = []) -> Array:
+static func clearings(g: BeyondWorldGen, landmarks: Variant, avoid_extra: Array = []) -> Array:
 	var out: Array = []
 	for s in spots(g, landmarks, avoid_extra):
 		out.append([Vector2(s.pos.x, s.pos.z), CLEAR_RADIUS])
@@ -182,12 +180,18 @@ static func build_all(scene: Node, g: BeyondWorldGen, landmarks: Node, avoid_ext
 	root.name = "HiddenStashes"
 	root.gen = g
 	scene.add_child(root)
+	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 	var i := 0
 	for s in spots(g, landmarks, avoid_extra):
 		i += 1
 		root._build_one(s, BeyondWorldGen.SEED + 31337 + i * 71)
+		if art:
+			art.toonify_tree(root.get_child(root.get_child_count() - 1))
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("stash %-28s tier %d at %s (%s)" % [s.key, s.tier, Vector3(s.pos).round(), BeyondWorldGen.BIOME_NAMES[s.region]])
+		await preload("res://scripts/ui/loading/load_pace.gd").rest("stash: " + String(s.key))
+		if not is_instance_valid(root):
+			return null
 	return root
 
 

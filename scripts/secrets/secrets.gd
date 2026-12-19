@@ -73,7 +73,7 @@ func _on_scene_ready(s: Node, beyond: bool) -> void:
 	if not is_instance_valid(s) or s != scene:
 		return
 	if beyond:
-		_build_beyond(s)
+		await _build_beyond(s)
 	else:
 		await _build_outpost(s)
 
@@ -202,7 +202,21 @@ func roll_cache(def: Dictionary, first: bool, rng: RandomNumberGenerator) -> Dic
 
 ## [Vector2 xz, radius] clearings for BeyondScatter so no trees grow through
 ## the hidden places.
-func beyond_clearings(gen: BeyondWorldGen, landmarks: Node) -> Array:
+## [name, Vector2 position, is a floating island] for each named landmark.
+## Taken on the main thread, it lets the spot searches run on a worker.
+static func landmark_list(landmarks: Variant) -> Array:
+	if landmarks is Array:
+		return landmarks
+	var out: Array = []
+	if landmarks is Node:
+		for l in (landmarks as Node).get_children():
+			if l is Node3D and l.has_meta("landmark_name"):
+				out.append([String(l.name), Vector2(l.position.x, l.position.z), String(l.name).begins_with("FloatingIsland")])
+	return out
+
+
+## landmarks: the Landmarks node, or landmark_list() of it (from a worker).
+func beyond_clearings(gen: BeyondWorldGen, landmarks: Variant) -> Array:
 	var out: Array = []
 	var spots := beyond_spots(gen, landmarks)
 	for id in spots:
@@ -228,15 +242,13 @@ func _stash_avoid(spots: Dictionary) -> Array:
 
 ## id -> [Vector3 ground position, yaw] for every place beyond the Wall.
 ## Deterministic: same world, same spots.
-func beyond_spots(gen: BeyondWorldGen, landmarks: Node) -> Dictionary:
+func beyond_spots(gen: BeyondWorldGen, landmarks: Variant) -> Dictionary:
 	var key := gen.get_instance_id()
 	if _spots_cache.has(key):
 		return _spots_cache[key]
 	var avoid: Array = []     # [Vector2, radius]
-	if landmarks:
-		for l in landmarks.get_children():
-			if l is Node3D and l.has_meta("landmark_name"):
-				avoid.append([Vector2(l.position.x, l.position.z), 150.0 if not String(l.name).begins_with("FloatingIsland") else 40.0])
+	for l in landmark_list(landmarks):
+		avoid.append([l[1], 150.0 if not l[2] else 40.0])
 	var spawn_xz: Array = []
 	for sp in BeyondTravel.SPAWNS:
 		var xz: Vector2 = BeyondTravel.SPAWNS[sp].xz
@@ -357,12 +369,15 @@ static func _hash01(q: Vector2) -> float:
 
 
 func _build_beyond(s: Node) -> void:
+	const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 	var gen: BeyondWorldGen = s.gen
 	var spots := beyond_spots(gen, s.get("landmarks"))
+	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 	var root := Node3D.new()
 	root.name = "Secrets"
 	s.add_child(root)
 	var i := 0
+	# One place a slice, so a loading screen still up keeps moving.
 	for p in SecretCatalog.places_in("beyond"):
 		i += 1
 		if not spots.has(p.id):
@@ -379,16 +394,18 @@ func _build_beyond(s: Node) -> void:
 		place.rotation.y = spots[p.id][1]
 		root.add_child(place)
 		place.setup()
+		if art:
+			art.toonify_tree(place)
 		places.append(place)
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])
+		await Pace.rest("secrets beyond: " + String(p.id))
+		if not is_instance_valid(s) or s != scene:
+			return
 	if not "--no-stashes" in OS.get_cmdline_user_args():
-		stashes = HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
-	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
-	if art:
-		art.toonify_tree(root)
-		if stashes:
-			art.toonify_tree(stashes)
+		stashes = await HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
+		if not is_instance_valid(s) or s != scene:
+			return
 	_refresh_markers()
 
 
