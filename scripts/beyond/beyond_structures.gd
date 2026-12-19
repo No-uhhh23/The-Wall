@@ -61,6 +61,8 @@ const MIN_APART := 180.0     # between places
 const AVOID_SPAWN := 130.0
 const AVOID_LANDMARK := 190.0
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
 var gen: BeyondWorldGen
 var rng := RandomNumberGenerator.new()
 var tm: TownMesh
@@ -76,6 +78,7 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 	gen = world
 	rng.seed = BeyondWorldGen.SEED + 900
 	var spots := _choose_spots(avoid)
+	await Pace.rest("structures: choose spots")
 	var per_region := {}
 	for s in spots:
 		var b: int = gen.biome_at(s.x, s.y)
@@ -83,6 +86,7 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 		var n: int = per_region.get(b, 0)
 		per_region[b] = n + 1
 		_build_one(s, b, list[n % list.size()], n)
+		await Pace.rest("structure: %s" % list[n % list.size()])
 
 
 ## Clearing areas for the scatter and ground cover: [Vector2, radius].

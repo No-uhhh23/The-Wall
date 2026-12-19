@@ -384,26 +384,60 @@ func herb(kind: String, at: Vector3, size := 1.0, yaw := 0.0, tint := Color(0.95
 	herbs.add(kind, xf * Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * size), at), tint)
 
 
-func commit(parent: Node, node_name: String, cast_shadows: bool = true) -> MeshInstance3D:
+func _add_surface(am: ArrayMesh, key: String, s: Dictionary, colors := PackedColorArray()) -> void:
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = s.v
+	arr[Mesh.ARRAY_NORMAL] = s.n
+	arr[Mesh.ARRAY_TEX_UV] = s.uv
+	if not colors.is_empty():
+		arr[Mesh.ARRAY_COLOR] = colors
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(am.get_surface_count() - 1, TownMats.get_mat(key))
+	am.surface_set_name(am.get_surface_count() - 1, key)
+
+
+func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
+	var all := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
+	var colors := PackedColorArray()
+	for key: String in keys:
+		if _surfaces.has(key):
+			var s: Dictionary = _surfaces[key]
+			for part: String in ["v", "n", "uv"]:
+				all[part].append_array(s[part])
+			var c := PackedColorArray()
+			c.resize(s.v.size())
+			c.fill((TownMats.SURFACES[key][1] as Color).srgb_to_linear())
+			colors.append_array(c)
+	if not colors.is_empty():
+		_add_surface(am, name, all, colors)
+
+
+## goods_range > 0: small wares (TownMats.GOODS, SMALL) go into a second mesh,
+## node_name + "Goods", without shadows and not drawn beyond that distance.
+func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_range := 0.0) -> MeshInstance3D:
 	var mi: MeshInstance3D = null
 	if not _surfaces.is_empty():
 		var am := ArrayMesh.new()
-		for key in _surfaces:
-			var s: Dictionary = _surfaces[key]
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = s.v
-			arr[Mesh.ARRAY_NORMAL] = s.n
-			arr[Mesh.ARRAY_TEX_UV] = s.uv
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			am.surface_set_material(am.get_surface_count() - 1, TownMats.get_mat(key))
-			am.surface_set_name(am.get_surface_count() - 1, key)
+		var small := ArrayMesh.new() if goods_range > 0.0 else am
+		for key: String in _surfaces:
+			if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
+				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key])
+		_add_merged(small, "goods", TownMats.GOODS)
+		_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
 		mi = MeshInstance3D.new()
 		mi.name = node_name
 		mi.mesh = am
 		if not cast_shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		parent.add_child(mi)
+		if small != am and small.get_surface_count() > 0:
+			var gi := MeshInstance3D.new()
+			gi.name = node_name + "Goods"
+			gi.mesh = small
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			gi.visibility_range_end = goods_range
+			parent.add_child(gi)
 	if not _shapes.is_empty():
 		var body := StaticBody3D.new()
 		body.name = node_name + "Body"

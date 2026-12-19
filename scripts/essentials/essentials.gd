@@ -106,7 +106,7 @@ func _on_node_added(node: Node) -> void:
 		return
 	match node.scene_file_path:
 		MAIN_SCENE:
-			node.ready.connect(_on_play_scene_ready.bind(node, false), CONNECT_ONE_SHOT)
+			preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(_on_play_scene_ready.bind(node, false), CONNECT_ONE_SHOT)
 		BEYOND_SCENE:
 			node.ready.connect(_on_play_scene_ready.bind(node, true), CONNECT_ONE_SHOT)
 		_:

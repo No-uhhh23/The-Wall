@@ -26,6 +26,7 @@ extends Node3D
 ## TourWallGate, TourInn).
 
 const Carving := preload("res://scripts/polish/carving.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const RING_ROAD_Z := -190.0
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Terraces := preload("res://scripts/outpost/town/town_terraces.gd")
@@ -86,53 +87,76 @@ func build(shaft_xs: Array) -> void:
 	var specs := _building_specs()
 	for s in specs:
 		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
+	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
+	await Pace.rest("town: cache key")
 	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
 	if not use_cache or not ground.load_grids(grids):
-		_stamp_all(specs)
-		ground.finish()
+		await _stamp_all(specs)
+		await Pace.rest("town: stamp ground")
+		var g := ground
+		await Pace.on_worker(func() -> void: g.finish(), "town: level the ground")
+		await Pace.rest("town: finish ground")
 		if use_cache:
 			DirAccess.make_dir_recursive_absolute(CACHE_DIR)
 			for f in DirAccess.get_files_at(CACHE_DIR):
 				if f.begins_with("ground_") and f.ends_with(".bin"):
 					DirAccess.remove_absolute(CACHE_DIR + "/" + f)
 			ground.save_grids(grids)
+			await Pace.rest("town: save grids")
 	var td := Time.get_ticks_msec()
-	if use_cache and _load_cache(key, specs):
+	await Pace.rest("town: ground grids")
+	if use_cache and await _load_cache(key, specs):
 		cache_status = "cached"
 		_grow_plants()
-		Cobbles.lay(self, ground)
+		await Pace.rest("town: plants")
+		await Cobbles.lay(self, ground)
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
 		return
 	cache_status = "built"
-	_build_ground()
+	await _build_ground()
+	await Pace.rest("town: ground meshes")
 	var t1 := Time.get_ticks_msec()
 	for s in specs:
-		buildings.append(TownBuilding.build(self, s))
+		buildings.append(await TownBuilding.build(self, s))
+		await Pace.rest("town: building")
 	var t2 := Time.get_ticks_msec()
-	_build_plaza()
-	_build_market()
-	_build_stream()
-	_build_districts()
-	_build_cliff_edge()
+	await _build_plaza()
+	await Pace.rest("town: plaza")
+	await _build_market()
+	await Pace.rest("town: market")
+	await _build_stream()
+	await Pace.rest("town: stream")
+	await _build_districts()
+	await Pace.rest("town: districts")
+	await _build_cliff_edge()
+	await Pace.rest("town: cliff edge")
 	# the old city under the town: retaining walls with stairs, then the ruins
-	for st in Terraces.new().build(self, ground, _hits_footprint):
+	var terraces := Terraces.new()
+	for st in await terraces.build(self, ground, _hits_footprint):
 		footprints.append([Vector2(st.top.x, st.top.z), Vector2(2.2, 2.2), 0.0])
 		footprints.append([Vector2(st.foot.x, st.foot.z), Vector2(2.2, 2.2), 0.0])
+	await Pace.rest("town: terraces")
 	var old := Ruins.new()
-	footprints.append_array(old.build(self, ground, _hits_footprint))
+	footprints.append_array(await old.build(self, ground, _hits_footprint))
 	for l in old.lights:
 		TownFx.light(self, l[0], l[1], l[2], l[3])
-	_build_lamps_and_lanterns()
-	_build_nature()
+	await Pace.rest("town: ruins")
+	await _build_lamps_and_lanterns()
+	await Pace.rest("town: lamps")
+	await _build_nature()
+	await Pace.rest("town: nature")
 	_build_markers()
+	await Pace.rest("town: markers")
 	print_verbose("Town: ground %d ms, buildings %d ms, rest %d ms" % [t1 - t0, t2 - t1, Time.get_ticks_msec() - t2])
 	if use_cache:
 		var t3 := Time.get_ticks_msec()
-		_save_cache(key)
+		await _save_cache(key)
+		await Pace.rest("town: save cache")
 		print_verbose("Town: cache saved in %d ms" % (Time.get_ticks_msec() - t3))
-	_grow_plants()
-	Cobbles.lay(self, ground)
+	await _grow_plants()
+	await Pace.rest("town: plants")
+	await Cobbles.lay(self, ground)
 
 
 ## Trees and bushes are listed while building (and kept in the cache as a plain
@@ -143,7 +167,7 @@ var _plants: Array = []
 func _grow_plants() -> void:
 	var n := get_node_or_null("PlantList")
 	if n:
-		TownProps.grow(self, n.get_meta("plants"))
+		await TownProps.grow(self, n.get_meta("plants"))
 
 
 # ---------------------------------------------------------------- build cache
@@ -163,61 +187,107 @@ func _cache_key(specs: Array) -> String:
 	return "|".join(parts).md5_text().substr(0, 16)
 
 
+## The cached town is a folder with one file per child of the town, so each can
+## be read on a thread and put in place in its own frame. "done" comes last.
 func _cache_path(key: String) -> String:
-	return "%s/town_%s.scn" % [CACHE_DIR, key]
+	return "%s/town_%s" % [CACHE_DIR, key]
 
 
 func _load_cache(key: String, specs: Array) -> bool:
-	var path := _cache_path(key)
-	if not FileAccess.file_exists(path):
+	var dir := _cache_path(key)
+	if not FileAccess.file_exists(dir + "/done"):
 		return false
-	var ps := ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
-	if ps == null:
-		return false
-	var inst := ps.instantiate()
-	if inst == null:
-		return false
-	for c in inst.get_children():
-		_clear_owner(c)
-		inst.remove_child(c)
-		add_child(c)
+	var count := FileAccess.get_file_as_string(dir + "/done").to_int()
+	var paths := PackedStringArray()
+	for i in count:
+		paths.append("%s/%03d.scn" % [dir, i])
+	var ok := count > 0
+	var threaded: bool = Pace.active   # the screen may lift while we read
+	if threaded:
+		for p in paths:
+			ResourceLoader.load_threaded_request(p, "PackedScene", false, ResourceLoader.CACHE_MODE_IGNORE)
+	for p in paths:
+		var ps: PackedScene
+		if threaded:
+			while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				await get_tree().process_frame
+			ps = ResourceLoader.load_threaded_get(p) as PackedScene   # all of them, or they stay queued
+		elif ok:
+			ps = ResourceLoader.load(p, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+		var c := ps.instantiate() if ps and ok else null
+		if c == null:
+			ok = false
+			continue
+		c.scene_file_path = ""
 		_relink_materials(c)
-	inst.free()
+		var parts: Array[Node] = []
+		if c.get_child_count() > 24:   # ground, terraces, ruins: a few parts a frame
+			parts = c.get_children()
+			for k in parts:
+				c.remove_child(k)
+		add_child(c)
+		for k in parts:
+			c.add_child(k)
+			await Pace.rest("town cache: part")
+		await Pace.rest("town cache: " + String(c.name))
+	if not ok:
+		_drop_children()
+		return false
 	# rebuild what the rest of the game asks the town for
 	buildings.clear()
 	for s in specs:
 		var n := get_node_or_null(NodePath(String(s.name))) as Node3D
 		if n == null or not n.has_meta("town_door"):
 			push_warning("Town cache is missing %s; rebuilding." % s.name)
-			for c in get_children():
-				if c != anim:
-					remove_child(c)
-					c.queue_free()
+			_drop_children()
 			return false
 		buildings.append({"node": n, "door": n.get_meta("town_door"), "markers": n.get_meta("town_markers")})
 	anim.rescan(self)
+	await Pace.rest("town cache: anim")
 	return true
+
+
+func _drop_children() -> void:
+	for c in get_children():
+		if c != anim:
+			remove_child(c)
+			c.queue_free()
 
 
 func _save_cache(key: String) -> void:
 	DirAccess.make_dir_recursive_absolute(CACHE_DIR)
-	for c in get_children():
-		if c != anim:
-			_set_owner(c, self)
-	var ps := PackedScene.new()
-	var err := ps.pack(self)
-	for c in get_children():
-		_clear_owner(c)
-	if err != OK:
-		push_warning("Town cache: pack failed (%d)" % err)
-		return
 	# keep just the newest cache
 	for f in DirAccess.get_files_at(CACHE_DIR):
-		if f.begins_with("town_") and f.ends_with(".scn"):
+		if f.begins_with("town_") and f.ends_with(".scn"):   # the old single-file kind
 			DirAccess.remove_absolute(CACHE_DIR + "/" + f)
-	err = ResourceSaver.save(ps, _cache_path(key), ResourceSaver.FLAG_COMPRESS)
-	if err != OK:
-		push_warning("Town cache: save failed (%d)" % err)
+	for d in DirAccess.get_directories_at(CACHE_DIR):
+		if d.begins_with("town_"):
+			for f in DirAccess.get_files_at(CACHE_DIR + "/" + d):
+				DirAccess.remove_absolute(CACHE_DIR + "/" + d + "/" + f)
+			DirAccess.remove_absolute(CACHE_DIR + "/" + d)
+	var dir := _cache_path(key)
+	DirAccess.make_dir_recursive_absolute(dir)
+	await Pace.rest("town: clear old cache")
+	var i := 0
+	for c in get_children():
+		if c == anim:
+			continue
+		for k in c.get_children():
+			_set_owner(k, c)
+		var ps := PackedScene.new()
+		var err := ps.pack(c)
+		for k in c.get_children():
+			_clear_owner(k)
+		if err == OK:
+			err = ResourceSaver.save(ps, "%s/%03d.scn" % [dir, i], ResourceSaver.FLAG_COMPRESS)
+		if err != OK:
+			push_warning("Town cache: %s not saved (%d)" % [c.name, err])
+			return
+		i += 1
+		await Pace.rest("town: save cache")
+	var done := FileAccess.open(dir + "/done", FileAccess.WRITE)
+	if done:
+		done.store_string(str(i))
 
 
 func _set_owner(n: Node, o: Node) -> void:
@@ -369,9 +439,9 @@ func _building_specs() -> Array:
 		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1})
 	B.append({"name": "Apothecary", "title": "Mossbottle\napothecary", "at": Vector2(-20, -72), "w": 7.5, "d": 7.5, "floors": 3, "kind": "apothecary",
 		"wall": "stone", "upper": "plaster_sage", "roof": "shingle_moss", "turret": 1, "ivy": true, "stairs": false})
-	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books",
+	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
-	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods",
+	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
 		"wall": "boards", "roof": "shingle_wood", "porch": true})
 	# --- around the plaza
 	B.append({"name": "LootExchange", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
@@ -442,6 +512,7 @@ func _stamp_all(specs: Array) -> void:
 		var pts: PackedVector2Array = rd.pts
 		var w: float = rd.w
 		var ch: int = chan[rd.kind]
+		await Pace.rest("town: stamp road")
 		for i in pts.size():
 			var p := pts[i]
 			ground.stamp_flat(p.x, p.y, w / 2 + 1.0, 5.0)
@@ -451,7 +522,9 @@ func _stamp_all(specs: Array) -> void:
 			if rd.kind == "cobble":
 				ground.stamp_paint(p.x, p.y, ww + 0.9, 0, 0.55)   # worn earth along the kerb
 	# plaza: an irregular flagstone blob
+	await Pace.rest("town: stamp road")
 	for i in 60:
+		await Pace.rest("town: stamp plaza")
 		var a := TAU * i / 60.0
 		var rr := 1.0 + 0.12 * sin(a * 3.0 + 1.0) + 0.06 * sin(a * 7.0)
 		for t in [0.0, 0.18, 0.36, 0.52, 0.68, 0.84, 1.0]:
@@ -478,7 +551,9 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_pad(p.c, Vector2(p.r, p.r) * 0.95, 0.0, 0.0, 8.0)
 		for k in 8:
 			ground.stamp_paint(p.c.x + cos(k * PI / 4) * p.r * 0.45, p.c.y + sin(k * PI / 4) * p.r * 0.45, p.r * 0.5, 2, 0.9)
+	await Pace.rest("town: stamp places")
 	for s in specs:
+		await Pace.rest("town: stamp house")
 		var half := Vector2(s.w / 2 + 1.5, (s.w if s.get("round", false) else s.d) / 2 + 1.5)
 		var c2 := Vector2(s.pos.x, s.pos.z)
 		ground.stamp_pad(c2, half, deg_to_rad(s.yaw), s.pos.y, 9.0)
@@ -492,10 +567,12 @@ func _stamp_all(specs: Array) -> void:
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
 	# the first stretch of every shaft trail, up to where the forest takes over
 	for x in _shaft_xs:
+		await Pace.rest("town: stamp trail")
 		for k in 13:
 			ground.stamp_paint(x, RING_ROAD_Z - k, 1.4, 0, 0.9)
 	# stream bed: carved, wet banks
 	for i in stream_pts.size():
+		await Pace.rest("town: stamp stream")
 		var p := stream_pts[i]
 		var t := float(i) / stream_pts.size()
 		var r := lerpf(1.6, 2.4, t) * (1.0 + 0.16 * sin(i * 0.9) + 0.13 * sin(i * 0.37 + 2.0))   # pools and narrows
@@ -512,9 +589,10 @@ func _build_ground() -> void:
 	mat.shader = preload("res://scenes/outpost/materials/town_ground.gdshader")
 	mat.set_shader_parameter("mask_tex", ground.paint_texture())
 	mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
-	ground.build_meshes(mat, g)
+	await ground.build_meshes(mat, g)
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
+	await Pace.rest("town: ground chunk")
 	body.add_child(ground.build_shape())
 	g.add_child(body)
 
@@ -530,14 +608,17 @@ func _build_plaza() -> void:
 	var c := Vector3(0, _gy(0, -96), -96)
 	# Shrine of Accord: a fountain where a crystal floats in rings of runes.
 	var fc := c + Vector3(10, 0, 4)
-	Shrine.build(self, tm, fc, anim)
+	await Pace.rest("town: plaza")
+	await Shrine.build(self, tm, fc, anim)
+	await Pace.rest("town: shrine")
 	# benches around the fountain, facing it
 	for i in 7:
 		var a := TAU * i / 7.0 + 0.25
 		TownFurniture.bench(tm, fc + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), rad_to_deg(atan2(-cos(a), -sin(a))), 2.4)
 	# The Heart Tree: an ancient tree whose roots grip the flagstones, hung with lanterns.
 	var ht := c + Vector3(-12, 0, -2)
-	_heart_tree(tm, ht)
+	await _heart_tree(tm, ht)
+	await Pace.rest("town: heart tree")
 	# notice board for bounties and duel challenges
 	var nb := c + Vector3(18, 0, 14)
 	tm.push_at(nb, -30)
@@ -553,7 +634,9 @@ func _build_plaza() -> void:
 		"Bounties & Duel Challenges", nb)
 	# a well near the market end
 	TownProps.well(tm, c + Vector3(-14, 0, 18))
+	await Pace.rest("town: plaza")
 	tm.commit(self, "Plaza")
+	await Pace.rest("town: plaza commit")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
 	marker_nodes["TourMarket"] = Vector3(-4, 0, 4)   # moved by _build_market
@@ -572,6 +655,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 			pts.append(base + Vector3(cos(a) * (1.1 - t * 0.6), -0.3 + t * 9.0, sin(a) * (1.1 - t * 0.6)))
 			radii.append(lerpf(1.0, 0.5, t))
 		tm.tube(pts, radii, "great_bark", 18)
+		await Pace.rest("heart tree: trunk")
 	var cs := CylinderShape3D.new()
 	cs.radius = 1.9
 	cs.height = 6.0
@@ -583,6 +667,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 		var l := rng.randf_range(4.0, 6.5)
 		tm.tube([base + d * 1.0 + Vector3(0, 1.2, 0), base + d * 2.2 + Vector3(0, 0.5, 0), base + d * (l * 0.7) + Vector3(0, 0.15, 0), base + d * l + Vector3(0, -0.2, 0)],
 			[0.55, 0.42, 0.25, 0.08], "great_bark", 12)
+		await Pace.rest("heart tree: root")
 	# great branches with lanterns, and a canopy of gold and green
 	var top := base + Vector3(0, 8.6, 0)
 	for k in 6:
@@ -591,6 +676,7 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 		var tip := top + d * rng.randf_range(5.5, 7.5) + Vector3(0, rng.randf_range(1.0, 3.0), 0)
 		var mid := top + d * 3.0 + Vector3(0, 1.8, 0)
 		tm.tube([top - Vector3(0, 1.5, 0), mid, tip], [0.6, 0.38, 0.15], "great_bark", 10)
+		await Pace.rest("heart tree: branch")
 		for j in 4:
 			var off := Vector3(rng.randf_range(-2, 2), rng.randf_range(-0.5, 1.5), rng.randf_range(-2, 2))
 			var rr := rng.randf_range(2.0, 3.0)
@@ -616,21 +702,11 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 
 func _build_market() -> void:
 	var tm := TownMesh.new()
-	var stalls := [
-		["cloth_red", ["iron", "stone", "iron"]],            # plate & mail
-		["cloth_blue", ["iron", "wood", "iron", "wood"]],    # blades
-		["cloth_gold", ["cloth_gold", "wood", "crystal"]],   # loot barrow
-		["cloth_purple", ["relic", "stone", "relic"]],       # relics & curios
-		["cloth_cream", ["parchment", "wood", "parchment"]], # map data
-		["cloth_green", ["potion_green", "potion_red", "potion_blue", "crystal"]],
-		["cloth_orange", ["wood_dark", "straw", "wood_dark"]],  # furs & hides
-		["cloth_teal", ["crystal", "rune", "crystal"]],      # gems
-		["cloth_green", ["wood", "wood_dark", "wood"]],      # fletcher (bows, bolts)
-		["cloth_purple", ["rune", "parchment", "relic"]],    # charms
-		["cloth_red", ["straw", "cloth_gold", "wood"]],      # trail rations
-		["cloth_stripe", ["thatch", "iron", "thatch"]],      # rope & climbing gear
-		["cloth_rose", ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple"]],
-		["cloth_teal", ["boards", "iron", "boards"]],        # second-hand shields
+	var stalls := [   # [awning cloth, wares (TownWares.stall_wares)]
+		["cloth_red", "plate"], ["cloth_blue", "blades"], ["cloth_gold", "loot"], ["cloth_purple", "relics"],
+		["cloth_cream", "maps"], ["cloth_green", "brews"], ["cloth_orange", "furs"], ["cloth_teal", "gems"],
+		["cloth_green", "bolts"], ["cloth_purple", "charms"], ["cloth_red", "rations"], ["cloth_stripe", "rope"],
+		["cloth_rose", "cloth"], ["cloth_teal", "shields"],
 	]
 	var titles := ["Hollis Plate & Mail", "Keen Edge Blades", "Loot Barrow", "Relics & Curios", "Map Data", "Brews & Tonics",
 		"Furs & Hides", "Gems of the Deep", "Bolts & Strings", "Charms & Wards", "Trail Rations", "Rope & Climbing Gear",
@@ -640,10 +716,23 @@ func _build_market() -> void:
 	for i in stalls.size():
 		var s: int = slots[i][0]
 		var side: int = slots[i][1]
-		var rp := road_point("lantern_way", s)
-		var n := Vector2(-rp.dir.y, rp.dir.x) * side
-		var p: Vector2 = rp.p + n * 6.2
-		if _hits_footprint(p, 2.6):
+		# The spot it was given, or the nearest free one up or down the street.
+		var rp := {}
+		var n := Vector2.ZERO
+		var p := Vector2.INF
+		for step: int in [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20]:
+			for sd: int in [side, -side]:
+				rp = road_point("lantern_way", s + step)
+				n = Vector2(-rp.dir.y, rp.dir.x) * sd
+				p = rp.p + n * 6.2
+				if (step == 0 and sd != side) or _hits_footprint(p, 2.6) or used.any(func(u: Vector2) -> bool: return u.distance_to(p) < 6.2):
+					p = Vector2.INF
+				if p != Vector2.INF:
+					break
+			if p != Vector2.INF:
+				break
+		if p == Vector2.INF:
+			push_warning("no room for the stall " + titles[i])
 			continue
 		var yaw := rad_to_deg(atan2(-n.x, -n.y))
 		# on a climbing street the stall stands level on a stone plinth
@@ -668,6 +757,7 @@ func _build_market() -> void:
 		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), titles[i]),
 			titles[i], Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
 		used.append(p)
+		await Pace.rest("town: stall")
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
 		var a := road_point("lantern_way", s)
@@ -684,6 +774,7 @@ func _build_market() -> void:
 		var gb := _gy(pb.x, pb.y)
 		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
+	await Pace.rest("town: bunting")
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
 
@@ -714,6 +805,7 @@ func _build_stream() -> void:
 		var d := (stream_pts[mini(i + 1, stream_pts.size() - 1)] - stream_pts[maxi(i - 1, 0)]).normalized()
 		return Vector2(-d.y, d.x)
 	for i in stream_pts.size() - 1:
+		await Pace.rest("town: stream bank")
 		var a := stream_pts[i]
 		var b := stream_pts[i + 1]
 		var n: Vector2 = across.call(i)
@@ -746,6 +838,7 @@ func _build_stream() -> void:
 	for name in roads:
 		var pts: PackedVector2Array = roads[name].pts
 		for i in range(0, pts.size(), 1):
+			await Pace.rest("town: bridges")
 			var p := pts[i]
 			var near := false
 			for q in done:
@@ -771,7 +864,9 @@ func _build_stream() -> void:
 	# the Moonwell: a ring of standing stones round a glowing pool
 	var sp := Vector3(68, 0, -178)
 	tm.lathe(sp + Vector3(0, -0.2, 0), [Vector2(0, -0.5), Vector2(4.15, -0.5), Vector2(4.3, 0.5), Vector2(3.95, 0.5), Vector2(3.9, 0.0), Vector2(0, 0.0)], 22, "stone_blue", Vector3.ZERO, true)
-	preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
+	await Pace.rest("town: bridges")
+	await preload("res://scripts/outpost/town/shrine.gd").moonwell(self, sp)
+	await Pace.rest("town: moonwell")
 	tm.cyl(sp + Vector3(0, 0.2, 0), 3.85, 0.04, "spring", 22)
 	for k in 7:
 		var a := TAU * k / 7.0
@@ -782,7 +877,9 @@ func _build_stream() -> void:
 		tm.add_shape(bs, Transform3D(Basis(), Vector3(0, 1.4, 0)))
 		tm.pop()
 		TownProps.mushrooms(tm, p + Vector3(cos(a + 0.4) * 1.2, 0, sin(a + 0.4) * 1.2), _rng, true)
+	await Pace.rest("town: moonwell")
 	tm.commit(self, "Stream")
+	await Pace.rest("town: stream commit")
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
@@ -828,6 +925,7 @@ func _build_districts() -> void:
 			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
 	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
+	await Pace.rest("town: duel ring")
 	# Training yard: fence ring, straw dummies, archery targets.
 	var ty := Vector3(-120, _gy(-120, -16), -16)
 	var ring_pts := []
@@ -863,17 +961,21 @@ func _build_districts() -> void:
 		tm.pop()
 		tm.pop()
 	_name_post(ty, 11.0, "Training Yard")
+	await Pace.rest("town: training yard")
 	# Wanderers' camps: tents round a fire.
 	var tents := ["cloth_cream", "cloth_red", "cloth_blue", "cloth_orange", "cloth_green", "cloth_teal", "cloth_stripe"]
 	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
 		TownProps.campfire(tm, cpos)
+		await Pace.rest("town: campfire")
 		TownFx.light(self, cpos + Vector3(0, 1.4, 0), Color(1, 0.55, 0.2), 2.4, 12)
 		add_child(TownFx.smoke(cpos + Vector3(0, 1.5, 0)))
 		for i in 6:
 			var a := TAU * i / 6.0 + _rng.randf_range(-0.2, 0.2)
 			var p: Vector3 = cpos + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(8.0, 10.0)
 			TownProps.tent(tm, p, rad_to_deg(atan2(-cos(a), -sin(a))), tents[(i + int(cpos.x)) % tents.size()], _rng)
+			await Pace.rest("town: tent")
 		_name_post(cpos, 13.0, "Wanderers' Camp")
+		await Pace.rest("town: camp")
 	# Watchtowers at the corners: open timber towers with a lantern.
 	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-244, 0, -176), Vector3(244, 0, -176)]:
 		var gy := _gy(p.x, p.z)
@@ -889,6 +991,7 @@ func _build_districts() -> void:
 		for k in 4:
 			tm.box(base + Vector3(0, 10.9, 0) + Vector3(0, 0, 2.7).rotated(Vector3.UP, k * PI / 2), Vector3(5.4, 1.1, 0.12), "boards", Vector3(0, k * 90, 0), false)
 		TownFurniture.lantern(tm, base + Vector3(0, 12.6, 0), "lantern", 1.8)
+		await Pace.rest("town: watchtower")
 	# Windmill sails (the mill itself is a round building)
 	for b in buildings:
 		if (b.node as Node3D).name == "Windmill":
@@ -910,6 +1013,7 @@ func _build_districts() -> void:
 				stm.pop()
 			stm.commit(sails, "Sails")
 			anim.spin(sails, Vector3(0, 0, 0.45))
+	await Pace.rest("town: windmill")
 	tm.commit(self, "Districts")
 
 
@@ -923,6 +1027,7 @@ func _build_cliff_edge() -> void:
 	var lookout := Vector2(-8, 8)
 	while x < 262.0:
 		var seg := _rng.randf_range(1.0, 1.8)
+		await Pace.rest("town: cliff wall")
 		var in_gap := absf(x - arrival_x) < 2.6
 		var at_falls := absf(x - 140.0) < 4.5
 		var at_lookout := x > lookout.x and x < lookout.y
@@ -988,9 +1093,11 @@ func _build_lamps_and_lanterns() -> void:
 			if not _hits_footprint(p, 1.0) and ground.is_flat(p.x, p.y):
 				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
 				lights.append(lp)
+				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
 	tm.commit(self, "Lamps")
+	await Pace.rest("town: lamps commit")
 	for i in lights.size():
 		if i % 2 == 0:
 			TownFx.light(self, lights[i], Color(1, 0.7, 0.4), 1.2, 9.0)
@@ -1030,6 +1137,7 @@ func _build_nature() -> void:
 	var tries := 0
 	while placed.size() < 190 and tries < 6000:
 		tries += 1
+		await Pace.rest("town: trees")
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-184, 34)
 		var p := Vector2(x, z)
@@ -1058,6 +1166,7 @@ func _build_nature() -> void:
 	# bushes, flowers, rocks, mushrooms
 	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
 	for i in 320:
+		await Pace.rest("town: bushes and rocks")
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-186, 34)
 		var f := ground._cell(ground.flat, x, z)
@@ -1084,12 +1193,14 @@ func _build_nature() -> void:
 		var local := Vector2(side * (half.x + 0.7), _rng.randf_range(-half.y * 0.5, half.y * 0.5))
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
+	await Pace.rest("town: flower beds")
 	tm.commit(self, "Nature")
+	await Pace.rest("town: nature commit")
 	var list := Node3D.new()
 	list.name = "PlantList"
 	list.set_meta("plants", _plants)
 	add_child(list)
-	_build_grass()
+	await _build_grass()
 
 
 ## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
@@ -1119,6 +1230,7 @@ func _build_grass() -> void:
 			turf.patch(FAR_BLADES, BLADES, 1.6, 0.17, 0.42, 0, town_seed)]
 	for m in meshes:
 		m.surface_set_material(0, mat)
+	await Pace.rest("town: grass blades")
 	var root := Node3D.new()
 	root.name = "Grass"
 	add_child(root)
@@ -1127,8 +1239,11 @@ func _build_grass() -> void:
 	var n := int(CHUNK / STEP)
 	for cz in 10:
 		for cx in int(520.0 / CHUNK):
+			await Pace.rest("town: grass")
 			var xf: Array[Transform3D] = []
 			for i in n * n:
+				if i & 127 == 127:
+					await Pace.rest("town: grass tufts")
 				var x := -260.0 + cx * CHUNK + (i % n + rng.randf()) * STEP
 				var z := -198.0 + cz * CHUNK + (i / n + rng.randf()) * STEP
 				var yaw := rng.randf() * TAU

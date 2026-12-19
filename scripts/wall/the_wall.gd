@@ -47,6 +47,9 @@ signal built
 ## Storm, birds, rockfall, eyes and sound. Off = just the rock and the props.
 @export var alive: bool = true
 @export var ambience: bool = true
+## Fades into the scene's own fog like the hills around it. Off = the Wall's
+## own darker, colder haze (the outpost's fog would bleach the face).
+@export var scene_fog: bool = false
 @export var rebuild_in_editor: bool = false:
 	set(v):
 		if v and is_inside_tree():
@@ -57,6 +60,7 @@ const SH_EYES := preload("res://scenes/wall/materials/wall_eyes.gdshader")
 const SH_CROW := preload("res://scenes/wall/materials/wall_crow.gdshader")
 const SH_PUFF := preload("res://scenes/wall/materials/wall_puff.gdshader")
 const P := preload("res://scripts/wall/wall_props.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 var shape: WallShape
 var _rng := RandomNumberGenerator.new()
@@ -81,6 +85,7 @@ var _rockfall_timer := 8.0
 var _falling: Array = []     # {node, vel, spin}
 var _sync_timer := 0.0
 var _mist_mat: ShaderMaterial
+var _sun: DirectionalLight3D
 const DAY_HAZE := Color(0.36, 0.38, 0.47)
 
 
@@ -127,13 +132,25 @@ func build() -> void:
 	# The face mesh is ~100k vertices: build it off the main thread.
 	var sh := shape
 	var ct := collide_top
-	_task = WorkerThreadPool.add_task(func() -> void: _result = sh.build_arrays(130.0, ct))
+	_task = WorkerThreadPool.add_task(func() -> void:
+		var r := sh.build_arrays(130.0, ct)
+		for part in ["lower", "upper"]:   # packing ~100k vertices is the slow half: do it here too
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, r[part])
+			r[part] = m
+		_result = r)
+	await Pace.rest("wall: plan")
 	set_process(true)
 	_build_stakes()
+	await Pace.rest("wall: stakes")
 	_build_cages()
+	await Pace.rest("wall: cages")
 	_build_beast()
+	await Pace.rest("wall: beast")
 	_build_climbs()
+	await Pace.rest("wall: climbs")
 	_build_maws()
+	await Pace.rest("wall: maws")
 	if alive:
 		_build_eyes()
 		_build_crows()
@@ -142,6 +159,7 @@ func build() -> void:
 		_storm.setup(shape)
 		add_child(_storm)
 		_build_foot_mist()
+		await Pace.rest("wall: storm and eyes")
 	if ambience and not Engine.is_editor_hint():
 		var amb := WallAmbience.new()
 		amb.name = "Ambience"
@@ -198,6 +216,7 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.collide_top = (hi - lo) + 70.0
 	w.rockfall = false
 	w.ambience = false
+	w.scene_fog = true
 	# Face toward -Z (north, into the land).
 	w.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, lo, z0))
 	beyond.add_child(w)
@@ -303,15 +322,24 @@ func sync_with_scene() -> void:
 	var lum := fog.r * 0.3 + fog.g * 0.59 + fog.b * 0.11
 	var k := clampf(lum / 0.75, 0.06, 1.3)
 	var haze := DAY_HAZE.lerp(fog * 0.6, 0.35) * k
+	if scene_fog:
+		haze = fog * env.fog_light_energy
 	for m in [_rock_mat, _stone_mat, _bone_mat, _old_bone_mat]:
 		if m:
 			m.set_shader_parameter("haze_color", haze)
+			if scene_fog:
+				m.set_shader_parameter("haze_density", env.fog_density)
+				m.set_shader_parameter("haze_height_boost", 0.0)
+				m.set_shader_parameter("haze_max", 1.0)
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
 		_mist_mat.set_shader_parameter("haze_color", haze)
-	if _storm and _storm.has_method("set_light"):
-		_storm.call("set_light", k, haze)
+	if _storm:
+		if not is_instance_valid(_sun):
+			var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
+			_sun = suns[0] if suns else null
+		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.7 if scene_fog else 0.00035, 0.8 if scene_fog else 0.6)
 
 
 func _add_face() -> void:
@@ -321,8 +349,7 @@ func _add_face() -> void:
 	g.name = "Face"
 	add_child(g)
 	for part in ["lower", "upper"]:
-		var m := ArrayMesh.new()
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _result[part])
+		var m: ArrayMesh = _result[part]
 		if m.get_surface_count() > 0:
 			m.surface_set_material(0, _rock_mat)
 		var mi := MeshInstance3D.new()
@@ -340,6 +367,7 @@ func _add_face() -> void:
 	_strip_check = 0.0
 	_result = {}
 	_built = true
+	Pace.mark("wall: face")
 	built.emit()
 
 
@@ -374,6 +402,7 @@ func _add_strip(strip: Array) -> void:
 	shp.backface_collision = true
 	cs.shape = shp
 	_collision_body.add_child(cs)
+	Pace.mark("wall: collision strip")
 
 
 # ---------------------------------------------------------------- helpers

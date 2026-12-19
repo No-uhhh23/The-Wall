@@ -7,8 +7,17 @@ extends RefCounted
 
 
 
+const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 static func _at(tm: TownMesh, pos: Vector3, yaw: float) -> void:
 	tm.push_at(pos, yaw)
+
+
+## A throwaway RNG for little decorations, seeded from where they stand, so the
+## shared building RNG is drawn exactly as many times as before.
+static func _r(p: Vector3) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(int(p.x * 100.0), int(p.y * 100.0), int(p.z * 100.0)))
+	return r
 
 
 static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = Vector2(1.8, 0.9), round_top: bool = false, rng: RandomNumberGenerator = null) -> void:
@@ -33,14 +42,23 @@ static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = 
 	if rng:
 		for i in rng.randi_range(1, 3):
 			var p := Vector3(rng.randf_range(-size.x * 0.35, size.x * 0.35), 0.8, rng.randf_range(-size.y * 0.3, size.y * 0.3))
+			# (same rng draws as before, so nothing else in the building moves)
+			var pick := absi(hash(Vector2i(int(p.x * 100.0), int(p.z * 100.0)) + Vector2i(int(pos.x * 10.0), int(pos.z * 10.0))))
 			match rng.randi() % 4:
-				0: tm.cyl(p, 0.07, 0.16, "brass", 8)                    # tankard
-				1: tm.cyl(p, 0.16, 0.03, "wood_dark", 10)              # plate
-				2:
-					tm.cyl(p, 0.035, 0.18, "parchment", 6)              # candle
-					tm.blob(p + Vector3(0, 0.22, 0), Vector3(0.03, 0.05, 0.03), "candle", 5, 3)
-				3: tm.box(p + Vector3(0, 0.02, 0), Vector3(0.3, 0.04, 0.22), "book_red" if rng.randf() < 0.5 else "book_green", Vector3(0, rng.randf_range(0, 90), 0), false)
+				0: TownWares.tankard(tm, p, float(pick % 360), ["wood", "brass", "clay"][pick % 3])
+				1:
+					var food: String = ["bread", "cheese", "meat", "apples"][pick % 4]
+					var frng := RandomNumberGenerator.new()
+					frng.seed = pick
+					TownWares.plate(tm, p, food, frng)
+				2: TownWares.candle(tm, p, 0.16)
+				3: TownWares.book(tm, p, _book_yaw(rng), ["book_red", "book_green", "leather"][pick % 3], Vector3(0.22, 0.05, 0.3))
 	tm.pop()
+
+
+static func _book_yaw(rng: RandomNumberGenerator) -> float:
+	rng.randf()   # the old colour pick
+	return rng.randf_range(0, 90)
 
 
 static func stool(tm: TownMesh, pos: Vector3) -> void:
@@ -110,18 +128,26 @@ static func shelf(tm: TownMesh, pos: Vector3, yaw: float, width: float, kind: St
 					item_w = 0.16
 					var pk: String = ["potion_red", "potion_green", "potion_blue", "crystal"][rng.randi() % 4]
 					if rng.randf() < 0.75:
-						tm.blob(Vector3(x + 0.07, y + 0.1, 0.25), Vector3(0.06, 0.08, 0.06), pk, 6, 4)
-						tm.cyl(Vector3(x + 0.07, y + 0.16, 0.25), 0.02, 0.08, "wood", 5)
+						TownWares.flask(tm, Vector3(x + 0.07, y + 0.02, 0.25), pk if pk != "crystal" else "potion_blue", 1.05)
 				"goods":
 					item_w = rng.randf_range(0.25, 0.4)
 					if rng.randf() < 0.7:
-						var gk: String = ["wood", "iron", "parchment", "straw", "brass", "rug_blue"][rng.randi() % 6]
+						var gi := rng.randi() % 6
 						var gh := rng.randf_range(0.15, 0.4)
-						tm.box(Vector3(x + item_w / 2, y + 0.02 + gh / 2, 0.24), Vector3(item_w * 0.85, gh, 0.28), gk, Vector3(0, rng.randf_range(-15, 15), 0), false)
+						var gyaw := rng.randf_range(-15, 15)
+						var gp := Vector3(x + item_w / 2, y + 0.02, 0.24)
+						match gi:   # a shopkeeper's mixed stock: sacks, jars, baskets, cloth, pots
+							0: TownWares.sack(tm, gp, gyaw * 6.0, "sackcloth", gh * 1.3)
+							1: TownWares.cooking_pot(tm, gp, "iron")
+							2: TownWares.scroll(tm, gp, gyaw, item_w * 0.9)
+							3: TownWares.basket(tm, gp, "apples", _r(gp), 0.75)
+							4: TownWares.jar(tm, gp, "clay", 0.7 + gh)
+							5: TownWares.folded_cloth(tm, gp, gyaw, _r(gp), 2)
 				"jars":
 					item_w = 0.22
 					if rng.randf() < 0.8:
-						tm.cyl(Vector3(x + 0.1, y + 0.02, 0.25), 0.08, rng.randf_range(0.16, 0.3), "stone_warm" if rng.randf() < 0.5 else "brick", 7)
+						var jh := rng.randf_range(0.16, 0.3)
+						TownWares.jar(tm, Vector3(x + 0.1, y + 0.02, 0.25), "stone_warm" if rng.randf() < 0.5 else "clay", jh / 0.24 * 0.8)
 				_:
 					item_w = 0.3
 			x += item_w
@@ -175,7 +201,14 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 
 
 static func rug(tm: TownMesh, pos: Vector3, size: Vector2, mat: String, yaw: float = 0.0) -> void:
-	tm.box(pos + Vector3(0, 0.075, 0), Vector3(size.x, 0.02, size.y), mat, Vector3(0, yaw, 0), false)
+	# drawn by rug.gdshader: the whole part of the UV says how big the rug is
+	tm.push_at(pos + Vector3(0, 0.082, 0), yaw)
+	var n := Vector2(roundf(size.x * 10.0), roundf(size.y * 10.0))
+	var h := size * 0.5
+	tm.quad(Vector3(-h.x, 0, h.y), Vector3(h.x, 0, h.y), Vector3(h.x, 0, -h.y), Vector3(-h.x, 0, -h.y), mat.replace("rug_", "woven_"),
+		[n + Vector2(0.0005, 0.9995), n + Vector2(0.9995, 0.9995), n + Vector2(0.9995, 0.0005), n + Vector2(0.0005, 0.0005)],
+		[Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	tm.pop()
 
 
 static func chest(tm: TownMesh, pos: Vector3, yaw: float, glint: bool = false) -> void:
@@ -254,8 +287,10 @@ static func bottles(tm: TownMesh, pos: Vector3, rng: RandomNumberGenerator, n: i
 	for i in n:
 		var p := pos + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.15, 0.15))
 		var k: String = ["potion_red", "potion_green", "potion_blue", "brass"][rng.randi() % 4]
-		tm.blob(p + Vector3(0, 0.08, 0), Vector3(0.06, 0.08, 0.06), k, 6, 4)
-		tm.cyl(p + Vector3(0, 0.14, 0), 0.018, 0.08, "wood", 4)
+		if k == "brass":
+			TownWares.bottle(tm, p, "glass_amber", 0.8)
+		else:
+			TownWares.flask(tm, p, k, 1.0)
 
 
 static func pot_plant(tm: TownMesh, pos: Vector3, leaf: String = "leaf") -> void:

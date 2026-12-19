@@ -218,9 +218,10 @@ def giant_head():
     for x, f, w, e in ((.07, .74, .12, 0), (.24, .68, .12, .06), (.41, .52, .12, .14), (.54, .30, .11, .22), (.60, .05, .10, .3)):  # beard, lock by lock
         add(L([(x, -.62 + e, f, w * .8, .11, .10), (x * 1.05, -.95 + e, f + .07, w, .12, .10), (x * 1.02, -1.30 + e * .6, f + .03, w * .9, .11, .10), (x * 1.1, -1.62 + e * .4, f + .06, w * .35, .05, .05)]), .03)
     add(Ball((.77, .10, -.06), (.075, .25, .15)), .03); add(Ball((.84, .12, -.02), (.05, .15, .08)), .03, True); add(Ball((.79, -.16, -.02), (.06, .08, .07)), .03)
-    for k in range(4):                                                                                                         # hair swept back
-        f = .05 - k * .22
-        add(L([(.60, .62, f, .10, .10, .10), (.76, .36, f - .16, .10, .12, .12), (.78, -.10, f - .30, .10, .13, .12), (.70, -.60, f - .34, .08, .11, .10), (.74, -1.0, f - .30, .03, .04, .04)]), .04)
+    add(Ball((0, .82, -.13), (.83, .27, .95)), .10)                                                                            # hair bound under the crown
+    for k in range(7):                                                                                                         # and falling down his back, lock by lock
+        th = np.radians(101 + k * 13); x, z = .77 * np.sin(th), -.14 + .90 * np.cos(th); w = .15 + .02 * (k % 2); e = .10 * (k % 3)
+        add(L([(x * .85, .62, z * .9, w, .12, w), (x, .30, z, w, .14, w), (x * 1.05, -.15, z * 1.04, w * 1.05, .14, w), (x * .98, -.62, z * .98, w * .95, .14, w * .9), (x * 1.02, -1.15 - e, z * 1.0, w * .75, .12, w * .7), (x * 1.04, -1.5 - e, z * 1.02, .05, .05, .05)]), .035)
     def relief(ax, F):
         X, Y, Z = np.meshgrid(*ax, indexing='ij')
         r = np.hypot(X / .83, (Z + .13) / .97); th = np.arctan2(X, Z + .13)
@@ -301,7 +302,7 @@ def giant_hammer():
     rune = np.abs(np.hypot(X, (np.abs(Z) - .0) * 0 + Y * 1.0) - .19)                                                               # a ring cut in each cheek
     F = F + np.clip(.035 - rune, 0, .035) * .7 * (np.abs(Z) > .36)
     mush = np.clip(noise(ax, 5, 95, 2), -.3, .6) * .05 * np.clip((ux - .8) * 5, 0, 1)                                              # faces mushroomed by use
-    return solid(F - mush + wear(ax, 96, .05, .008), lo, h, .7)
+    return solid(F - mush * .6 + wear(ax, 96, .018, .006), lo, h, .6)
 
 
 def giant_anvil():

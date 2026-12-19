@@ -783,7 +783,7 @@ func _on_node_added(node: Node) -> void:
 		return
 	match node.scene_file_path:
 		MAIN_SCENE:
-			node.ready.connect(_on_main_ready.bind(node), CONNECT_ONE_SHOT)
+			preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(_on_main_ready.bind(node), CONNECT_ONE_SHOT)
 		BEYOND_SCENE:
 			node.ready.connect(_on_beyond_ready.bind(node), CONNECT_ONE_SHOT)
 

@@ -55,7 +55,7 @@ func _on_node_added(node: Node) -> void:
 	if node.get_parent() != get_tree().root:
 		return
 	if node.scene_file_path == MAIN_SCENE:
-		node.ready.connect(_on_scene_ready.bind(node, false), CONNECT_ONE_SHOT)
+		preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(_on_scene_ready.bind(node, false), CONNECT_ONE_SHOT)
 	elif node.scene_file_path == BEYOND_SCENE:
 		node.ready.connect(_on_scene_ready.bind(node, true), CONNECT_ONE_SHOT)
 
@@ -75,7 +75,7 @@ func _on_scene_ready(s: Node, beyond: bool) -> void:
 	if beyond:
 		_build_beyond(s)
 	else:
-		_build_outpost(s)
+		await _build_outpost(s)
 
 
 # --- State -------------------------------------------------------------------
@@ -432,7 +432,7 @@ func _build_outpost(s: Node) -> void:
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
 				pos = Vector3(x, 0, fz + 2.8)
 				pos.y = _ground_at(x, fz + 6.0)
-				_clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
+				await _clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
 			"moonstone":
 				var sp := Vector3(68, 0, -178)
 				var well := Carving.find(get_tree(), "The Moonwell")
@@ -455,6 +455,9 @@ func _build_outpost(s: Node) -> void:
 		root.add_child(place)
 		place.setup()
 		places.append(place)
+		await preload("res://scripts/ui/loading/load_pace.gd").next("secrets: " + String(p.id))
+		if not is_instance_valid(s):
+			return
 	var art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 	if art:
 		art.toonify_tree(root)
@@ -474,6 +477,9 @@ func _clear_trees(under: Node, centre: Vector3, radius: float) -> void:
 			var o := mmi.global_transform * mm.get_instance_transform(i).origin
 			if Vector2(o.x, o.z).distance_to(c2) < radius:
 				mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * 0.0001), mm.get_instance_transform(i).origin))
+		await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: clear trees")
+		if not is_instance_valid(under):
+			return
 	for cs: CollisionShape3D in under.find_children("*", "CollisionShape3D", true, false):
 		if cs.shape is CylinderShape3D:
 			var o := cs.global_position
@@ -487,7 +493,7 @@ func player_body() -> Node3D:
 	if scene == null or not is_instance_valid(scene):
 		return null
 	var p = scene.get("player")
-	if p is Node3D and is_instance_valid(p):
+	if is_instance_valid(p) and p is Node3D:
 		return p
 	var ctl := scene.find_child("PlayerController", true, false)
 	return ctl.get_parent() as Node3D if ctl else null

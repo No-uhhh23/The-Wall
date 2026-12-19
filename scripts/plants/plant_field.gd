@@ -8,6 +8,7 @@ extends Node3D
 ##
 ## Collision is the caller's business. PlantMotion bends and shakes everything.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const PlantMesh := preload("res://scripts/plants/plant_mesh.gd")
 const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
 const NEAR_CELL := 32.0
@@ -50,7 +51,9 @@ func finish() -> void:
 		if not cells.has(k):
 			cells[k] = PackedInt32Array()
 		cells[k].append(i)
+	await Pace.rest("plants: sort into cells")
 	for k: Array in cells:
+		await Pace.rest("plants: far cell %s" % k[2])
 		var ids: PackedInt32Array = cells[k]
 		var low := PlantMesh.is_low(k[2])
 		var mmi := _instance(PlantMesh.lod(k[2], k[3], 2, toon), ids.size())

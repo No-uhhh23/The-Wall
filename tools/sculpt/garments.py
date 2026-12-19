@@ -1,0 +1,262 @@
+"""Patterns shared by every outfit: coats, plates, boots, gloves, hair. Each lays
+one garment on a Piece (tailor.py); armory.py picks, colours and combines them.
+Angles and heights are the surfaces' own (see tailor.py)."""
+from contextlib import contextmanager
+from tailor import *
+
+GOLD = "#dca94a"
+SLOTS = ["head", "chest", "hands", "legs", "feet"]
+SH = {"shoulder_*": .62, "chest": .38}      # what rides on the shoulder follows the arm most of the way
+
+
+@contextmanager
+def both(p, bone=None):
+    """Right side, mirrored to the left."""
+    a, b = p.mir, p.bone; p.mir, p.bone = True, bone or p.bone
+    yield p
+    p.mir, p.bone = a, b
+
+
+def point(a, at=0., w=60.):
+    """1 at angle `at`, falling straight to 0 at `w` degrees away: a pointed hem."""
+    d = np.abs((np.asarray(a) - at + 180) % 360 - 180); return np.clip(1 - d / w, 0, 1)
+
+
+def peaks(a, every, phase=0.):
+    """A zigzag / petal hem: 1 at every `every` degrees."""
+    x = ((np.asarray(a) - phase) / every) % 1; return np.abs(x * 2 - 1)
+
+
+class Outfit:
+    def __init__(s, cut):
+        s.c, s.H = cut, cut.H; s.T, s.A, s.G, s.F, s.Hd, s.Hm = cut.torso, cut.arm, cut.leg, cut.foot, cut.head, cut.helm
+        s.head, s.chest, s.hands, s.legs, s.feet = [Piece(cut, k, "head" if k == "head" else None) for k in SLOTS]; s.girl = cut.H.F
+        s.SK = skirt_weights(cut.H)
+
+    def pieces(s): return [p for p in (s.head, s.chest, s.hands, s.legs, s.feet) if p.q]
+
+    # --- chest -------------------------------------------------------------------
+    def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw)
+
+    def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, **kw):
+        o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v)
+        with both(p or s.chest): (p or s.chest).wrap(s.A, v0, v1, off=o, nu=14, nv=14, edges="b", col=col, **kw)
+        if v0 < .1: s.yoke(col, kind=kw.get("kind", "cloth"), pat=kw.get("pat", "none"), tc=kw.get("tc") if kw.get("pat") else None)
+
+    def yoke(s, col, **kw):
+        """Over the tops of the shoulders, where the bodice and the sleeves do not reach."""
+        H = s.H
+        def f(P): t = (P - H.sh) @ H.down; v = (P[:, 1] - H.hip) / s.c.L; return ss(.30, .20, t / H.d["upper"]) * ss(.66, .74, v) * ss(1.02, .96, v) * ss(.012, .04, P[:, 0])
+        P, N, I = s.c.shell(("chest", "shoulder", "spine", "neck"), f)
+        with both(s.chest): s.chest.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1), **kw)
+
+    def coat(s, col, length=.62, a0=24, flare=.12, split=True, hem=None, top=.20, off=.012, folds=0, amp=0., tc=None, tw=.006, sway=.45, back=.35, nv=12, lining=None, **kw):
+        """Coat skirts from the waist, open in front at a0, split behind."""
+        S = s.c.skirt(top=top, length=length, flare=flare, off=off, folds=folds, amp=amp, pw=1.25, back=back); hem = hem or (lambda a: .86 + .14 * point(a, 150, 90))
+        kw = dict(dict(nu=16, nv=nv, edges="bs", tc=tc, tw=tw, back=True, sway=lambda u, t: sway * t ** 1.6, bone=s.SK, col=col), **kw)
+        if split:
+            with both(s.chest, s.SK): s.chest.wrap(S, 0, hem, a0, 178.5, **kw)
+        else: kw["nu"] = 34; s.chest.wrap(S, 0, hem, a0, 360 - a0, **kw)
+        return S
+
+    def lapels(s, col, tc, w=15, v0=.22, v1=.95, at=0, off=.010, **kw):
+        """Two long revers folding back from the closing line."""
+        with both(s.chest): s.chest.panel(s.T, [(at + 1.5, v0, 1), (at + w * .55, v0 + .18), (at + w, v0 + .36, 1), (at + w + 14, v1 - .16, 1), (at + w + 4, v1 - .10, 1), (at + w + 12, v1, 1), (at + 14, v1, 1), (at + 5, v0 + .36)], off=off, col=col, tc=tc, tw=.0035, **kw)
+
+    def breast(s, col, tc, low=.14, high=.84, wide=78, off=.008, ridge=.007, bulge=.004, pat="filigree", tw=.006, back=True, waist=.34, **kw):
+        """A fitted breastplate drawn to a point over the belly, and its back."""
+        s.chest.panel(s.T, [(0, high - .05, 1), (16, high - .005), (36, high + .045, 1), (54, high - .06), (wide, .62), (wide + 2, .48), (wide - 8, waist + .02, 1), (40, waist - .07), (0, low, 1)], sym=True, off=off, ridge=ridge, bulge=bulge, col=col, tc=tc, tw=tw, pat=pat, kind=kw.pop("kind", "metal"), res=.016, **kw)
+        if back:
+            q = [(0, high + .04), (30, high + .05, 1), (58, high - .08), (180 - wide - 6, .60), (180 - wide - 4, waist + .04, 1), (48, waist - .02), (0, waist - .12, 1)]
+            s.chest.panel(s.T, [(180 - a, *r) for a, *r in q] + [(180 + a, *r) for a, *r in reversed(q[1:-1])], off=off, bulge=bulge, col=col, tc=tc, tw=tw, pat="none", kind="metal", res=.02, **kw)
+
+    def belt(s, col, v=.21, w=.028, tilt=0., tc=None, gem=None, buckle="#d9a84d", off=.013, kind="leather", p=None, **kw):
+        p = p or s.chest; h = w / s.c.L / 2; f = lambda a: v + tilt * np.sin(np.radians(a))
+        p.wrap(s.T, lambda a: f(a) - h, lambda a: f(a) + h, off=off, nu=36, nv=3, col=col, kind=kind, tc=tc, tw=.003 if tc else 0, **kw)
+        if gem: p.gem_on(s.T, 0, v, off=off + .004, r=w * .42, col=gem, setting=buckle)
+        elif buckle: p.buckle(s.T, 0, v, off=off + .004, w=w * 1.1, h=w * 1.15, col=buckle)
+
+    def collar(s, col, h=.085, lean=.25, gap=24, back=.35, tc=None, tw=.005, low=.91, p=None, peak=0., **kw):
+        C = s.c.collar(low=low, h=h, lean=lean, back=back); (p or s.chest).wrap(C, -.12, lambda a: 1 + peak * point(a, gap, 40) + peak * point(a, -gap, 40), gap, 360 - gap, off=0, nu=26, nv=6, edges="bs", col=col, tc=tc, tw=tw, back=True, **{"bone": {"chest": .75, "neck": .25}, **kw}); return C
+
+    def pauldron(s, col, tc, r=(.072, .070, .066), n=3, drop=.16, flare=.008, tip=.30, pat="filigree", gem=None, side=0, spread=112, up=.62, kind="metal", tw=.005, lift=0., p=None, **kw):
+        """A small dome and pointed lames down the arm. side: 0 both, 1 right, -1 left only."""
+        p = p or s.chest; H = s.H; r = np.maximum(r, (.070, .068, .062)); c = H.sh + A([.004, -.003 + lift, 0]); D = s.c.cap(c, (np.sin(up), np.cos(up), 0), (np.cos(up), -np.sin(up), 0), r)
+        def lay():
+            for i in range(n - 1, -1, -1):
+                v = .10 + drop * i; o = lambda a, vv, i=i, v=v: .010 + .003 * (n - i) + flare * ss(v, v + drop * 1.5, vv)
+                p.wrap(s.A, v, lambda a, v=v: v + drop * (1.05 + tip * 1.6 * point(a, 0, 80)), -spread, spread, off=o, nu=16, nv=4, col=col, tc=tc, tw=tw, kind=kind, edges="bs", bone=SH, back=True, pat="none", **kw)
+            p.wrap(D, .03, lambda a: .98 + tip * point(a, 0, 62), off=0, nu=24, nv=7, col=col, tc=tc, tw=tw, kind=kind, pat=pat, bone=SH, edges="b", **kw)
+            if gem: q, nn = D.at(0, .62, .002); p.gem(q[0], nn[0], r=.0085, col=gem, setting=tc, bone=SH)
+        s.one_side(p, lay, side); return D
+
+    def one_side(s, p, lay, side):
+        if side == 0:
+            with both(p): lay()
+        else:
+            k = len(p.q); n0 = p.n; lay()
+            if side < 0: s.flip(p, k)
+
+    def flip(s, p, k):
+        """Carries everything laid since entry k over to the left side."""
+        keys = s.H.keys; sw = [keys.index(b[:-2] + {"_r": "_l", "_l": "_r"}[b[-2:]]) if b[-2:] in ("_r", "_l") else i for i, b in enumerate(keys)]
+        for q in p.q[k:]: q[0] = q[0] * [-1, 1, 1]; q[1] = q[1] * [-1, 1, 1]; q[8] = None if q[8] is None else q[8][:, sw]
+
+    def cape(s, col, tc=None, hem=None, side=0, p=None, sway=.6, tw=.007, nu=20, nv=14, a0=-90, a1=90, mantle=None, **kw):
+        geo = {k: kw.pop(k) for k in ("top", "length", "width", "flare", "depth", "trail", "folds", "amp", "shift") if k in kw}; S = s.c.cape(**geo); p = p or s.chest
+        p.wrap(S, 0, hem or (lambda a: 1 + 0 * a), a0, a1, off=0, nu=nu, nv=nv, edges="bs", col=col, tc=tc, tw=tw, sway=lambda u, t: sway * t ** 1.5, **{"bone": s.hang, **kw}); return S
+
+    def hang(s, P):
+        t = ss(s.H.chest, s.H.hip - .1, P[:, 1]); return {"chest": 1 - t * .5, "hips": t * .5}
+
+    # --- hands ---------------------------------------------------------------------
+    def gloves(s, col, cuff=None, tc=None, v0=1.28, flare=.014, kind="leather", plates=None, point_=.18, pat="none", grow=.0026, cuffkind="metal", knuckle=None, **kw):
+        """A fine glove, a flared cuff or vambrace, and plates over the back of the hand."""
+        p = s.hands; p.glove(grow, col=col, kind=kind, **kw); H = s.H
+        with both(p): p.wrap(s.A, 1.62, 2.08, off=.0032, nu=14, nv=4, col=col, kind=kind, edges="", lip=False)
+        if cuff:
+            with both(p): p.wrap(s.A, lambda a: v0 - point_ * point(a, 0, 70), 1.93, off=lambda a, v: .006 + flare * ss(1.6, v0 - .1, v), nu=18, nv=7, col=cuff, tc=tc, tw=.005, kind=cuffkind, pat=pat, back=True)
+        if plates:
+            k = .86 if H.F else 1.
+            h = lambda o, t, f: tuple(H.wrist + H.out * o * k + H.down * t + H.fwd * f * k)
+            with both(p, "hand_*"):
+                p.blade([h(.026, -.020, .002) + (.012, .004), h(.031, .020, .002) + (.027 * k, .006), h(.037, .058, .002) + (.034 * k, .007), h(.038, .084, .002) + (.026 * k, .005), h(.036, .096, .002) + (.004, .002)], H.out, col=plates, kind="metal", tc=tc, tw=.003)
+                for f, l in ((.0295, .95), (.0105, 1.05), (-.0085, 1.), (-.0265, .86)):
+                    p.blade([h(.034, .082, f) + (.007, .003), h(.034, .096, f) + (.0085, .0045), h(.026, .082 + .030 * l, f) + (.0075, .004), h(.010, .082 + .042 * l, f) + (.003, .002)], H.out, n=6, col=plates, kind="metal")
+                if knuckle: p.gem(h(.0405, .046, .002), H.out, r=.008, col=knuckle, setting=tc or "#d9a84d")
+
+    def elbow(s, col, tc, r=.040, p=None, spike=0., **kw):
+        p = p or s.hands; E = s.H.elbow; D = s.c.cap(E + s.H.out * .002, s.H.out * .5 - s.H.fwd * .85, s.H.down, (r * 1.15, r, r * .95))
+        with both(p, {"elbow_*": .5, "shoulder_*": .5}):
+            p.wrap(D, .03, lambda a: .92 + .25 * point(a, 0, 60) + .25 * point(a, 180, 60), off=0, nu=16, nv=5, col=col, tc=tc, tw=.004, kind="metal", back=True, **kw)
+            if spike: q, n = D.at(0, .02, 0); q, n = q[0], n[0]; p.blade([tuple(q) + (.014, .009), tuple(q + n * spike * .5 + s.H.down * -.006) + (.009, .006), tuple(q + n * spike - s.H.down * .02) + (.001, .001)], s.H.out, col=tc, kind="metal")
+
+    # --- legs ------------------------------------------------------------------------
+    def trousers(s, col, v1=1.94, off=.003, loose=0., stripe=None, p=None, **kw):
+        p = p or s.legs; o = lambda a, v: off + loose * np.exp(-((v - .95) / .5) ** 2) * (1 + .12 * np.sin(v * 38 + a * .05))
+        with both(p): p.wrap(s.G, -.03, v1, off=o if loose else off, nu=18, nv=20 if loose else 16, edges="", lip=False, col=col, **kw)
+        p.wrap(s.T, -.19, .22, off=off + .001, nu=32, nv=6, edges="", lip=False, col=col, **kw)
+        H = s.H; P, N, I = s.c.shell(("hips", "thigh", "spine"), lambda P: ss(H.hip - .20, H.hip - .12, P[:, 1]) * ss(H.hip + .13, H.hip + .07, P[:, 1]))
+        with both(p): p.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 1]], 1), kind=kw.get("kind", "cloth"), pat=kw.get("pat", "none"), tc=kw.get("tc"))
+        if stripe:
+            with both(p): p.line(s.G, [(90, v) for v in np.linspace(.0, v1 - .05, 9)], off=off + loose + .002, r=.0022, col=stripe, kind="metal")
+
+    def cuisse(s, col, tc, v0=.22, v1=.84, a=62, at=18, pat="filigree", off=.009, **kw):
+        with both(s.legs): s.legs.panel(s.G, [(at, v0 - .07, 1), (at + a * .62, v0 + .02), (at + a, v0 + .16, 1), (at + a * .86, (v0 + v1) / 2), (at + a * .6, v1 - .05, 1), (at, v1 + .03, 1), (at - a * .6, v1 - .05, 1), (at - a * .86, (v0 + v1) / 2), (at - a * .92, v0 + .16, 1), (at - a * .5, v0 + .02)], off=off, bulge=.005, ridge=0, col=col, tc=tc, tw=.005, pat=pat, kind=kw.pop("kind", "metal"), res=.017, **kw)
+
+    def knee(s, col, tc, r=.050, gem=None, wing=0., **kw):
+        K = s.H.knee; D = s.c.cap(K + A([0, 0, .004]), (0, .10, 1), (0, 1, 0), (r * 1.25, r * .92, r * .95)); p = s.legs
+        with both(p, {"knee_*": .5, "thigh_*": .5}):
+            p.wrap(D, .03, lambda a: .86 + .42 * point(a, 0, 55) + .30 * point(a, 180, 55), off=0, nu=20, nv=6, col=col, tc=tc, tw=.005, kind="metal", back=True, **kw)
+            if wing: p.blade([tuple(K + A([.040, .0, .008])) + (.016, .004), tuple(K + A([.058, .022, -.012])) + (.018, .003), tuple(K + A([.066, .052, -.045]) * [1, wing, wing]) + (.001, .001)], (1, 0, .2), col=col, kind="metal", tc=tc, tw=.003)
+            if gem: q, n = D.at(0, .02, .001); p.gem(q[0], n[0], r=.0085, col=gem, setting=tc)
+
+    # --- feet --------------------------------------------------------------------------
+    def boots(s, col, top=1.18, sole="#2a1d1a", tc=None, heel=.052, cuff=None, kind="leather", dip=.10, plate=None, ptc=None, pat="none", toe=None, flare=.006, strap=None, **kw):
+        """A tall fitted boot on a heel; `plate` adds a greave and sabaton lames."""
+        p = s.feet; G, F, H = s.G, s.F, s.H; x = H.hipj[0]; q = .94 if H.F else 1.
+        hem = lambda a: top - dip * point(a, 0, 100) + dip * .3 * point(a, 180, 80)
+        with both(p):
+            p.wrap(G, hem, 1.97, off=lambda a, v: .006 + flare * ss(top + .25, top - .1, v), nu=18, nv=12, col=col, tc=tc, tw=.005 if tc else 0, kind=kind, back=True, edges="t", pat=pat, **kw)
+            p.wrap(F, .0, .985, off=.003, nu=18, nv=12, col=col, kind=kind, edges="", lip=False, bone="ankle_*", **kw)
+            p.wrap(F, .02, .99, 108, 252, off=lambda a, v: .0075, nu=9, nv=12, col=sole, kind="leather", edges="", bone="ankle_*")
+            p.tube([(x, .062, -.056, .027 * q), (x, .034, -.060, .019 * q), (x, .0, -.062, .016 * q)], 8, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            if cuff: p.wrap(G, lambda a: hem(a) - .01, lambda a: hem(a) + .15, off=lambda a, v: .015 + .006 * ss(top + .2, top, v), nu=18, nv=3, col=cuff, tc=tc, tw=.004 if tc else 0, kind=kind)
+            if strap:
+                for v in (1.55, 1.78): p.wrap(G, v, v + .035, off=.010, nu=14, nv=2, col=strap, kind="leather"); p.buckle(G, 70, v + .017, off=.013, w=.014, h=.018)
+            if plate:
+                ptc = ptc or tc
+                p.panel(G, [(0, top - .14, 1), (34, top - .02), (66, top + .10, 1), (58, 1.5), (46, 1.80), (40, 1.93, 1), (0, 1.99, 1), (-40, 1.93, 1), (-46, 1.80), (-58, 1.5), (-66, top + .10, 1), (-34, top - .02)], off=.0125, ridge=.006, rw=20, bulge=.003, col=plate, tc=ptc, tw=.005, kind="metal", pat="filigree" if pat == "none" else pat, res=.017)
+                for i in range(5):
+                    v0 = .36 + .125 * i; p.wrap(F, v0, lambda a, v0=v0: v0 + .10 + .075 * point(a, 0, 70), -92, 92, off=.0105 - .0012 * i, nu=12, nv=3, col=plate, tc=ptc, tw=.0028, kind="metal", bone="ankle_*")
+            if toe: p.wrap(F, lambda a: .80 - .05 * point(a, 0, 60), .99, -100, 100, off=.006, nu=12, nv=4, col=toe, kind="metal", bone="ankle_*", edges="t")
+
+    # --- head ----------------------------------------------------------------------------
+    def hairline(s, a):
+        return np.interp(np.abs((np.asarray(a, float) + 180) % 360 - 180), [0, 25, 48, 66, 84, 104, 130, 180], [.80, .78, .70, .54, .50, .40, .12, .02])
+
+    def scalp(s, col, col2=None, off=.007): s.head.wrap(s.Hd, s.hairline, .985, off=lambda a, v: off + .004 * ss(.5, .9, v), nu=30, nv=9, edges="", lip=False, col=col, col2=col2, kind="hair", gp=.7)
+
+    def lock(s, a0, v0, a1, v1, tip=(0, -.1, 0), w=.016, th=.006, off=.011, col="#333333", col2=None, curl=0., sway=0., p=None, kind="hair", lift=0., **kw):
+        """One sharp lock of hair combed along the skull from (a0, v0) to (a1, v1), then off by `tip`."""
+        t = np.linspace(0, 1, 4); a, v = a0 + (a1 - a0) * t, v0 + (v1 - v0) * t; P, N = s.Hd.at(a, v, off); P = P + N * (lift * np.sin(t * np.pi))[:, None]; tip = A(tip); e = P[-1]; side = np.cross(N[-1], tip); side /= np.linalg.norm(side) + 1e-9
+        rows = [tuple(q) + (w * f, th * f) for q, f in zip(P, (.35, .75, 1., 1.))] + [tuple(e + tip * .35 + side * curl * .5 + N[-1] * .004) + (w * .85, th * .9), tuple(e + tip * .7 + side * curl) + (w * .5, th * .6), tuple(e + tip + side * curl * .4) + (.0006, .0005)]
+        (p or s.head).blade(rows, N[2], n=14, col=col, col2=col2, kind=kind, sway=sway, **kw)
+
+    def tail(s, at, pts, n=6, w=.02, spread=.02, col="#333333", col2=None, sway=.25, seed=1, kind="hair"):
+        """A ponytail or a loose fall: n locks from one root following pts (offsets)."""
+        r = np.random.default_rng(seed); at = A(at)
+        for i in range(n):
+            j = (r.random(3) - .5) * 2 * spread; k = .75 + .4 * r.random(); rows = [tuple(at + j * .25) + (w * .5, w * .3)]
+            for q, o in enumerate(pts): f = (q + 1) / len(pts); rows.append(tuple(at + A(o) * (1 if f < 1 else k) + j * f) + ((w, w * .95, w * .7)[min(q, 2)] * (1 if f < 1 else .04), w * .32 * (1 if f < 1 else .06)))
+            s.head.blade(rows, (j[0] * 8, .3, -1), n=16, col=col, col2=col2, kind=kind, sway=np.tile(sway * np.linspace(0, 1, 16) ** 1.5, 8))
+
+    def hd(s, x, y, f):
+        """A point about the head: metres from the middle of the skull."""
+        return (x, s.H.head + .105 + y, f)
+
+    def mane(s, col, col2, sides=.0, back=.05, fringe=.8, part=0., w=.019, lift=.006, n=17, spike=0., seed=3, fall=0.):
+        """A head of hair combed from a parting: locks round the sides and back, then a fringe.
+        sides / back: how far locks hang past the hairline (metres); fringe 0..1; spike: how far locks stand off."""
+        r = np.random.default_rng(seed); s.scalp(col, col2, off=.006)
+        for q in range(2):
+            for i, a in enumerate(np.linspace(-172, 172, n)):
+                if abs(a) < 52: continue
+                a = a + (r.random() - .5) * 8 + q * 9; near = .55 + .43 * ss(75, 140, abs(a)); f = ss(60, 170, abs(a)); ln = (sides * (1 - f) + back * f) * (.8 + .4 * r.random()) + .02; x, z = np.sin(np.radians(a)), np.cos(np.radians(a))
+                out = spike * (.6 + .8 * r.random()); v1 = float(s.hairline(a)) + .05 + q * .16
+                s.lock(part * (1 - ss(75, 140, abs(a))) + (a - part * (1 - ss(75, 140, abs(a)))) * near, .95 - .04 * q, a, v1, tip=(x * (.012 + out), -ln + out * .4, z * (.012 + out) - .012), w=w, col=col, col2=col2, lift=lift + spike * .2, off=.010 + .004 * q, curl=.006 * (r.random() - .5), sway=np.tile(fall * np.linspace(0, 1, 14) ** 2, 8))
+        if fringe:
+            for a, x, ln in ((-46, -.9, 1.25), (-30, -.5, .95), (-14, -.2, .8), (4, .1, .62), (20, .35, .85), (36, .7, 1.05), (52, 1., 1.35)):
+                s.lock(part + (a - part) * .35, .94, a, .80 - .06 * abs(x), tip=(.018 * x, -.055 * ln * fringe, .006 - .012 * abs(x)), w=w * .78, col=col, col2=col2, lift=lift + .006, off=.013, curl=.005 * np.sign(x + .01))
+
+    def horns(s, rows, col, col2=None, glow=0., glow2=None, sides=7, n=16, **kw):
+        with both(s.head): s.head.tube([s.hd(*r[:3]) + (r[3],) for r in rows], sides, n, col=col, col2=col2, kind=kw.pop("kind", "bone"), glow=glow, glow2=glow2, gp=kw.pop("gp", 1.5), **kw)
+
+    def hood(s, col, open_=50, peak=.05, off=.020, low=-.34, tc=None, flare=.02, kind="cloth", pat="none", **kw):
+        """A deep cowl, its top drawn to a point behind."""
+        b = lambda a: .5 - .5 * np.cos(np.radians(a)); o = lambda a, v: off + peak * ss(.45, .95, v) * b(a) ** 2 + flare * ss(.15, -.3, v) + .010 * ss(.62, .98, v)
+        s.head.wrap(s.Hm, lambda a: low + 0 * a, .985, open_, 360 - open_, off=o, nu=28, nv=13, edges="s", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, pat=pat, back=True, **kw)
+        s.head.wrap(s.Hm, .80, .985, -open_ - 1, open_ + 1, off=o, nu=14, nv=4, edges="t", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, back=True)
+        s.close(s.Hm, .985, o, rise=.010, col=col, kind=kind, pat=pat, tc=tc)
+
+    def close(s, surf, v, off, a0=-180, a1=180, rise=.006, n=32, **kw):
+        """Draws the open top of a hood or helm to a point."""
+        P, N = surf.at(np.linspace(a0, a1, n), np.full(n, v), off); c = P.mean(0) + [0, rise, 0]; m = P * .5 + c * .5 + [0, rise * .55, 0]; V = np.concatenate([P, m, [c]]); up = A([0, 1., 0])
+        nn = lambda Q, k: (lambda x: x / np.linalg.norm(x, axis=1)[:, None])((Q - c) * [1, 0, 1] / (np.linalg.norm((Q - c) * [1, 0, 1], axis=1)[:, None] + 1e-6) * k + up); Ns = np.concatenate([nn(P, .9), nn(m, .4), [up]]); i = np.arange(n - 1)
+        s.head.add(V, Ns, np.concatenate([np.stack([i, i + 1, i + n], 1), np.stack([i + 1, i + n + 1, i + n], 1), np.stack([i + n, i + n + 1, 0 * i + 2 * n], 1)]), uv=V[:, [0, 2]], **kw)
+
+    def mask(s, pts, col, tc=GOLD, off=.014, ridge=.012, rw=34, pat="none", kind="metal", tw=.0045, **kw):
+        """A face plate over the smooth form of the head; remember its shape for slit()."""
+        s.m = (off, ridge, rw); s.head.panel(s.Hm, pts, sym=True, off=off, ridge=ridge, rw=rw, col=col, tc=tc, tw=tw, pat=pat, kind=kind, back=True, res=.011, **kw)
+
+    def slit(s, pts, col="#0d0a14", glow=0., up=.0012, sym=True, kind=None):
+        off, ridge, rw = s.m; f = lambda: s.head.panel(s.Hm, pts, off=off + up, thick=.0032, ridge=ridge, rw=rw, res=.008, col=col, kind=kind or ("glow" if glow else "cloth"), glow=glow)
+        if sym:
+            with both(s.head): f()
+        else: f()
+
+    def shingle(s, p, surf, rows, every, a0, a1, ln, w, col, col2, off=.010, flare=.010, kind="metal", tc=None, th=.0035, bone=None, n=6, sway=0., grow=0., **kw):
+        """Rows of overlapping leaves, feathers or scales. rows: heights, top first (laid bottom up)."""
+        for k, v in reversed(list(enumerate(rows))):
+            m = max(int(round((a1 - a0) / every)), 1); sh = (k % 2) * .5
+            for i in range(m + (0 if k % 2 else 1)):
+                a = a0 + (i + sh) * (a1 - a0) / m; L = (ln + grow * k) / surf.mv; t = np.array([0, .35, .75, 1.]); P, N = surf.at(np.full(4, a), v + L * t * np.sign(rows[-1] - rows[0] + 1e-6), lambda aa, vv: off + flare * t)
+                p.blade([tuple(q) + (w * f, th * f) for q, f in zip(P, (.55, 1., .72, .03))], N[1], n=n, col=col, col2=col2, kind=kind, tc=tc, tw=.0025 if tc else 0, bone=bone, sway=np.tile(sway * np.linspace(0, 1, n), 8), **kw)
+
+    def rope(s, p, surf, pts, r=.006, col="#c9a86a", **kw): p.line(surf, pts, r=r, col=col, n=len(pts) * 6, **kw)
+
+    def pouch(s, a, v=.10, col="#5a3a28", tc=GOLD):
+        q, n = s.T.at(a, v, .030); D = s.c.cap(q[0], n[0], (0, 1, 0), (.030, .026, .022)); s.chest.wrap(D, .03, 1.1, off=0, nu=12, nv=4, col=col, kind="leather", tc=tc, tw=.003, bone={"hips": 1.}); s.chest.gem_on(s.T, a, v, off=.050, r=.004, col=tc, glow=0., setting=None, bone={"hips": 1.})
+
+    def tassel(s, p, at, ln=.10, col="#8e1f2c", cap=GOLD, bone=None):
+        at = A(at); p.stud(at, (0, .2, 1), .007, col=cap, bone=bone)
+        for x in (-.4, 0, .4): p.blade([tuple(at) + (.004, .003), tuple(at + [x * .02, -ln * .5, 0]) + (.006, .004), tuple(at + [x * .03, -ln, 0]) + (.003, .002)], (0, 0, 1), n=5, col=col, kind="satin", bone=bone, sway=.15)
+
+    def tabard(s, col, tc, length=.5, w=19, kind="cloth", sway=.35, back=False, **kw):
+        """A hanging front panel, pointed at the hem."""
+        S = s.c.skirt(top=.10, length=length, flare=.07, off=.018); s.chest.wrap(S, 0, lambda a: .84 + .16 * point(a, 0, w), -w, w, nu=10, nv=9, off=.004, col=col, tc=tc, tw=.007, kind=kind, edges="bs", back=True, sway=lambda u, t: sway * t ** 1.6, bone=s.SK, **kw)
+
+    def tassets(s, col, tc, at, w=17, pat="filigree", **kw):
+        """Long pointed hip plates, (angle, length) each, on both sides."""
+        with both(s.chest, s.SK):
+            for i, (a, ln) in enumerate(at): S = s.c.skirt(top=.15, length=ln, flare=.055, off=.024 + .003 * (i % 2)); s.chest.panel(S, [(a - w * .8, 0, 1), (a + w * .8, 0, 1), (a + w, .55), (a + w * .5, .86), (a, 1., 1), (a - w * .5, .86), (a - w, .55)], off=0, res=.022, ridge=0, bulge=.004, col=col, tc=tc, tw=.0045, kind="metal", pat=pat, back=True, **kw)

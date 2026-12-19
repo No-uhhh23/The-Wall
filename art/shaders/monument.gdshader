@@ -1,0 +1,109 @@
+shader_type spatial;
+// The Wall: giant things carved or forged long ago (beyond_monuments.gd):
+// the Sunken Colossus and its sword, the Ember Forge's anvil and hammer.
+// Stone: wind-cut beds, cracks, dust lying on every ledge. Iron (metal = 1):
+// forge scale, rust in the hollows, bright worn edges.
+// COLOR.r = openness (0 in a crease, 1 on an edge).
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+uniform vec3 base : source_color = vec3(0.70, 0.47, 0.31);
+uniform vec3 band : source_color = vec3(0.50, 0.28, 0.18);     // the other beds; rust on iron
+uniform vec3 deep : source_color = vec3(0.17, 0.10, 0.08);     // creases
+uniform vec3 dust : source_color = vec3(0.80, 0.60, 0.40);     // sand, ash or snow
+uniform float dust_amount : hint_range(0.0, 1.0) = 0.6;
+uniform float buried = 2.5;       // metres of dust climbing up from the ground
+uniform float metal : hint_range(0.0, 1.0) = 0.0;
+uniform float bed_size = 1.6;     // metres
+uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light caught in the lowest creases
+uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
+
+varying vec3 v_w;
+varying vec3 v_n;
+varying vec3 v_m;
+varying vec3 v_o;
+varying float v_ground;
+
+void vertex() {
+	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_n = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	v_m = VERTEX;
+	v_o = VERTEX * length(MODEL_MATRIX[0].xyz);
+	v_ground = NODE_POSITION_WORLD.y;
+}
+
+float tri(vec3 p, vec3 w) {
+	return sn_noise(p.zy) * w.x + sn_noise(p.xz) * w.y + sn_noise(p.xy) * w.z;
+}
+
+void fragment() {
+	vec3 n = normalize(v_n);
+	vec3 w = abs(n);
+	w *= w;
+	w /= w.x + w.y + w.z;
+	float dist = length(VERTEX);
+	float near = 1.0 - smoothstep(30.0, 90.0, dist);
+	float broad = tri(v_o * 0.17, w);
+	float mid = tri(v_o * 0.8 + 4.0, w);
+	float fine = near > 0.0 ? tri(v_o * 5.0, w) : 0.5;
+	float grit = near > 0.0 ? tri(v_o * 17.0, w) : 0.5;
+	float cav = COLOR.r;
+	float line = abs(tri(v_o * vec3(0.5, 0.22, 0.5) + 20.0 + fine * 0.05, w) - 0.5);
+	float crack = (1.0 - smoothstep(0.0, 0.022, line)) * smoothstep(0.45, 0.62, broad);
+
+	// Stone: soft and hard beds, lying level however the piece leans.
+	float by = v_w.y / bed_size + (broad - 0.5) * 2.6 + (mid - 0.5) * 0.5;
+	float beds = smoothstep(0.35, 0.65, sn_noise(vec2(by * 1.1, 3.7)) * 0.7 + sn_noise(vec2(by * 3.1, 9.1)) * 0.3);
+	vec3 c = mix(base, band, beds * 0.55);
+	c *= 0.78 + 0.34 * mid + (fine - 0.5) * 0.16 + (grit - 0.5) * 0.10;
+	// Iron: dark scale, blotched with rust where water sits.
+	float rust = smoothstep(0.46, 0.72, broad * 0.45 + mid * 0.35 + fine * 0.15 + (1.0 - cav) * 0.35);
+	vec3 iron = mix(base * (0.75 + 0.4 * mid + (fine - 0.5) * 0.25), band * (0.65 + 0.7 * fine), rust);
+	float edge = smoothstep(0.72, 0.98, cav + (fine - 0.5) * 0.25) * (1.0 - rust * 0.8);
+	iron = mix(iron, base * 2.6 + 0.04, edge * 0.45);
+	c = mix(c, iron, metal);
+	float shine = metal * (1.0 - rust) * 0.85;
+	float rough = mix(0.9, mix(0.50, 0.90, rust), metal);
+
+	if (crown) {
+		// Same shapes as giant_head() in tools/sculpt/monuments.py (its Z is -z here).
+		float z = -v_m.z;
+		float r = length(vec2(v_m.x / 0.83, (z + 0.13) / 0.97));
+		float y = v_m.y - 0.06 * cos(atan(v_m.x, z + 0.13)) - 0.74;
+		float gold = smoothstep(0.945, 0.965, r) * smoothstep(-0.055, -0.035, y);
+		float left = gold * smoothstep(0.25, 0.55, cav + (mid - 0.5) * 1.1);   // gilding rubbed off in places
+		c = mix(c, vec3(0.62, 0.40, 0.14) * (0.7 + 0.5 * mid), left);
+		shine = mix(shine, 0.85, left);
+		rough = mix(rough, 0.40 + 0.25 * fine, left);
+		float gem = 1.0 - smoothstep(0.112, 0.122, length(vec3(v_m.x, (y - 0.17) / 1.3, z - 0.93)));
+		c = mix(c, vec3(0.16, 0.05, 0.30), gem);
+		shine *= 1.0 - gem;
+		rough = mix(rough, 0.12, gem);
+		EMISSION = vec3(0.50, 0.22, 1.0) * gem * (0.35 + 1.2 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0));
+	}
+
+	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
+	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
+	float low = 1.0 - smoothstep(0.0, buried, v_w.y - v_ground + (mid - 0.5) * 2.0);
+	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
+	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
+	c = mix(c, dust * (0.85 + 0.25 * fine), d);
+	ALBEDO = c;
+	METALLIC = shine * (1.0 - d);
+	ROUGHNESS = mix(rough, 0.95, d);
+	SPECULAR = 0.3;
+	AO = mix(0.35, 1.0, cav);
+	AO_LIGHT_AFFECT = 0.45;
+	if (heat > 0.0) {
+		EMISSION += vec3(1.0, 0.28, 0.05) * heat * low * smoothstep(0.75, 0.35, cav + (mid - 0.5) * 0.4);
+	}
+
+	float h = mid * 0.35 + (beds * 0.5) * (1.0 - metal) + (fine * 0.16 + grit * 0.06) * near - crack * 0.5 * (1.0 - metal);
+	vec3 dpdx = dFdx(VERTEX);
+	vec3 dpdy = dFdy(VERTEX);
+	vec3 r1 = cross(dpdy, NORMAL);
+	vec3 r2 = cross(NORMAL, dpdx);
+	float det = dot(dpdx, r1);
+	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.22, 0.10, metal) * (1.0 - d * 0.6) * near, det));
+}

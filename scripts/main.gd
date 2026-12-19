@@ -4,6 +4,7 @@ extends Node3D
 const NPC_SCENE := preload("res://scenes/characters/npc.tscn")
 
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var npc_count: int = 24
 @export var fall_limit: float = -40.0
@@ -16,6 +17,12 @@ const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 
 var _travelling := false
 
+## The outpost is whole and the people are in it. Under a loading screen that is
+## many frames after ready; on its own (tests) it happens inside _ready().
+## Scene plug-ins wait for it through Pace.done_signal().
+signal built
+var is_built := false
+
 
 func _enter_tree() -> void:
 	_setup_input()
@@ -23,6 +30,11 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	randomize()
+	if not outpost.is_built:
+		# Nobody falls through ground that isn't there yet.
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+		set_physics_process(false)
+		await outpost.built
 	player.global_position = spawn_point.global_position
 	_place_returning_player()
 	$Outpost/SafeZone.player_entered.connect(func() -> void: _set_zone(true))
@@ -30,7 +42,7 @@ func _ready() -> void:
 	for shaft in get_tree().get_nodes_in_group("shafts"):
 		shaft.player_reached.connect(_on_shaft_reached)
 		shaft.player_left.connect(func(_s: ShaftEntrance) -> void: message_label.text = "")
-	_spawn_npcs()
+	await _spawn_npcs()
 	_set_zone(true)
 	# The basic keys: for newcomers, and only for a little while.
 	var keys := $HUD.get_node_or_null("HelpLabel") as Label
@@ -40,8 +52,17 @@ func _ready() -> void:
 		tw.tween_interval(25.0)
 		tw.tween_property(keys, "modulate:a", 0.0, 2.0)
 	_apply_art_style()
+	await Pace.rest("main: art style")
 	preload("res://scripts/water/water_world.gd").attach(self, [outpost])   # water that reacts (stream, Moonwell, baths)
+	await Pace.rest("main: water")
 	add_child(GameMenu.new())   # in-game menus (scripts/ui/menus/): Tab/I/J/K/M/O/Esc
+	await Pace.rest("main: menus")
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	set_physics_process(true)
+	is_built = true
+	if Pace.active and get_parent() == get_tree().root:
+		get_tree().current_scene = self
+	built.emit()
 
 
 func _physics_process(_delta: float) -> void:
@@ -71,6 +92,7 @@ func _spawn_npcs() -> void:
 		brain.town = town
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
 		$NPCs.add_child(npc)
+		await Pace.next("main: townsperson")
 
 
 func _set_zone(safe: bool) -> void:

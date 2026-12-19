@@ -20,8 +20,11 @@ extends Node3D
 ## Geometry goes through TownMesh (one mesh, one body per gate). Surfaces
 ## whose key starts with "g_" get this region's materials after commit.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const SHADER := preload("res://scenes/wall/materials/ancient_stone.gdshader")
+const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 
 ## Spawn (BeyondTravel.SPAWNS key) -> region style.
@@ -140,19 +143,28 @@ func build(p_region: String, p_seed: int) -> void:
 	var spring := _spring()
 	var crown := _arch_top(hw, spring)
 	top_y = crown + 4.2
+	var court := _court_args()
+	await Pace.on_worker(func() -> void: Cobbles.court.callv(court), "gate: court stones")   # nothing else is using Cobbles now
 	_forecourt(hw)
+	await Pace.rest("gate: forecourt")
 	_jambs(hw, spring)
 	_facade(hw, spring, crown)
+	await Pace.rest("gate: facade")
 	_arch(hw, spring)
 	_tympanum(hw, spring)
 	_tunnel(hw)
+	await Pace.rest("gate: arch and tunnel")
 	for side: float in [-1.0, 1.0]:
 		var broken := _rng.randf() < 0.28
 		_guardian(side, broken)
+		await Pace.rest("gate: figure")
 		_brazier(side)
+		await Pace.rest("gate: guardian")
 	_rubble(hw)
 	_crest()
+	await Pace.rest("gate: crest")
 	_extras(hw, spring, crown)
+	await Pace.rest("gate: extras")
 	var mi := _tm.commit(self, "Stone")
 	if mi:
 		_apply_mats(mi)
@@ -259,6 +271,10 @@ func _mat(kind: String) -> Material:
 				"specular_strength": 1.2, "specular_glossiness": 96.0, "rim_color": Color(0.8, 0.95, 1.0), "rim_strength": 0.9})
 		"g_obsidian":
 			m = ArtStyle.toon(Color(0.08, 0.07, 0.1), {"specular_strength": 1.4, "specular_glossiness": 120.0, "rim_color": Color(1.0, 0.5, 0.25), "rim_strength": 0.7})
+		"g_crystal_violet", "g_crystal_ice":
+			m = CrystalCluster.material(kind.trim_prefix("g_crystal_"))
+		"g_crystal_obsidian":
+			m = CrystalCluster.material("obsidian", 0.35)
 		"g_crystal":
 			m = ArtStyle.toon(st.glow.lightened(0.3), {"emission_color": st.glow, "emission_energy": 1.2,
 				"specular_strength": 1.0, "specular_glossiness": 96.0, "rim_color": st.glow, "rim_strength": 1.0})
@@ -386,20 +402,39 @@ func _forecourt(hw: float) -> void:
 	_mound(r * 1.15, r * 0.75, cz)
 	# strip between the apron and the Wall
 	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough")
-	_lay_stones(r * 1.15 * 0.97, r * 0.75 * 0.95, cz)
+	_lay_stones(r * 1.15 * 1.04, r * 0.75 * 1.04, cz)
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
-	_disc(Vector3(0, 0.135, cz + 3.2), Vector3.UP, 2.4, "g_medal", 28)
-	# a ring of darker stone around it
-	_ring(Vector3(0, 0.125, cz + 3.2), 2.4, 2.85, "g_ashlar", 28)
+	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_medal", 28)
+	# a kerb of cut stones around it
+	_kerb(Vector3(0, 0, cz + 3.2))
 	# Two worn steps up into the mouth (shallow: 6 cm each, walkable).
 	tm.box(Vector3(0, 0.08, 0.9), Vector3(mouth_width + 1.0, 0.18, 1.4), "g_floor", Vector3.ZERO, false)
+
+
+## The kerb round the medallion: wedge-cut blocks, no two worn alike.
+func _kerb(c: Vector3) -> void:
+	var m := Masonry.new(gate_seed * 13 + 5)
+	m.ring(0.0, 0.185, 2.4, 2.86, 21, 0.03, 0.0, 0.035, 0.02, 0.012)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://art/shaders/masonry.gdshader")
+	mat.set_shader_parameter("stone_a", _st.stone)
+	mat.set_shader_parameter("stone_b", (_st.stone as Color).lerp(_st.groove, 0.35))
+	mat.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
+	mat.set_shader_parameter("moss", (_st.moss as float) * 0.6)
+	var mi := m.commit(self, "Kerb", mat, false)
+	mi.position = c
+	mi.visibility_range_end = 90.0
+
+
+func _court_args() -> Array:
+	return [11.0 * 1.15 * 1.04, 11.0 * 0.75 * 1.04, 2.85, 3.2, (mouth_width + 1.0) * 0.5, 1.6]
 
 
 ## The court's paving: separate stones, worn and uneven, set in the rough bed.
 func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Court"
-	mi.mesh = Cobbles.court(rx, rz, 2.85, 3.2, (mouth_width + 1.0) * 0.5, cz)
+	mi.mesh = Cobbles.court.callv(_court_args())
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
 	m.set_shader_parameter("stone", _st.stone)
@@ -927,7 +962,7 @@ func _rubble(hw: float) -> void:
 			tm.box(Vector3(x, sz * 0.4, z), Vector3(sz * 2.0, sz * 0.9, sz * 1.2), "g_ashlar",
 				Vector3(_rng.randf_range(-12, 12), _rng.randf_range(0, 360), _rng.randf_range(-20, 20)), false)
 		else:
-			tm.blob(Vector3(x, sz * 0.25, z), Vector3(sz, sz * 0.6, sz * 0.9), "g_rough", 6, 4)
+			TownProps.boulder(tm, Vector3(x, sz * 0.22, z), Vector3(sz, sz * 0.62, sz * 0.9), gate_seed * 31 + k, "g_rough")
 	# one great block of the cornice lying in the leaves
 	var sx2 := -1.0 if gate_seed % 2 == 0 else 1.0
 	tm.box(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
@@ -1140,7 +1175,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				for k in 5:
 					var p := Vector3(sx * (hw + _rng.randf_range(2.4, 4.5)), 0.0, _rng.randf_range(0.8, 2.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-25, 25), 0, _rng.randf_range(-25, 25)))
-					tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22, 0.2), Vector2(0.22, 1.2), Vector2(0, 1.6)], 6, "g_ice")
+					CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.22, 1.6, "ice", gate_seed * 97 + k + 50, "g_crystal_ice")
 					tm.pop()
 		"sunscar":
 			# sand drifted against the gate, a broken obelisk half buried
@@ -1160,7 +1195,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					var p := Vector3(sx * (hw + _rng.randf_range(2.5, 11.0)), 0.0, _rng.randf_range(1.0, 8.0))
 					tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-30, 30), 0, _rng.randf_range(-30, 30)))
 					var h := _rng.randf_range(0.6, 2.2)
-					tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.3 * h, 0.2), Vector2(0, h)], 5, "g_obsidian")
+					CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.2 * h, h, "obsidian", gate_seed * 89 + k + int(sx) * 20, "g_crystal_obsidian")
 					tm.pop()
 		"shimmer":
 			# crystals growing out of the stones, glowing
@@ -1171,7 +1206,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					p = Vector3(sx * _rng.randf_range(hw + 1.0, fw), _rng.randf_range(4.0, top_y - 1.0), 1.2)
 				tm.push_at(p, _rng.randf_range(0, 360), Vector3(_rng.randf_range(-35, 35), 0, _rng.randf_range(-35, 35)))
 				var h := _rng.randf_range(0.6, 2.4)
-				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22 * h, 0.15 * h), Vector2(0.22 * h, h * 0.75), Vector2(0, h)], 6, "g_crystal")
+				CrystalCluster.into_town_mesh(tm, Vector3.ZERO, Vector3.UP, 0.22 * h, h, "violet", gate_seed * 97 + k, "g_crystal_violet")
 				tm.pop()
 			# two stones that float, bobbing, beside the gate
 			for sx: float in [-1.0, 1.0]:

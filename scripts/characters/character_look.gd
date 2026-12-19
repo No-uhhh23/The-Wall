@@ -1,17 +1,18 @@
 class_name CharacterLook
 extends Node3D
-## The visible body of a character: one rounded humanoid shape shared by all
-## five classes, dressed in the class material, class details (eyes, horns,
-## sprouts...) and the class starter cloak.
+## The visible body of a character: a slim sculpted figure (male or female)
+## shared by all five classes, in the class's own material, hair, starter
+## clothes and cloak.
 ##
 ## Put it under an Adventurer (or anything with a `velocity`) and it animates
 ## itself: idle breathing, walk and run cycles, a jump pose, and a cloak that
 ## streams back with speed. It never moves the parent, it only follows it.
 ##
-## Equipment later: attach meshes to get_slot("head" / "chest" / "back" /
-## "hand_l" / "hand_r" / "hip"), and call set_cloak_visible(false) when armour
-## replaces the starter cloak.
+## Weapons hang on get_slot("back" / "hand_l" / "hand_r" / "hip"); clothes and
+## armour go on with slot_holder() + wear() (see ArmorBuilder), and
+## set_covered() takes the class's own clothes off under them.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 signal rebuilt
 
 @export_enum("shadow", "life", "metal", "water", "dragon") var class_id: String = "shadow":
@@ -39,53 +40,45 @@ var seated: bool = false
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
 
-## Body proportions. Heights are in metres from the feet. Female is a
-## little shorter with narrower shoulders, a narrower waist and wider hips;
-## both stay abstract, rounded and faceless.
+## Body proportions, in metres. The bodies themselves are sculpted
+## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
+## here are for things that fit loosely round them.
 const DIMS := {
 	"male": {
-		"hip_y": 0.95, "spine_y": 0.05, "chest_y": 0.2,
-		"pelvis": Vector3(0.165, 0.11, 0.115),
-		"torso": [
-			Vector4(0.485, 0.0, 0.0, 0.01), Vector4(0.475, 0.09, 0.06, 0.01),
-			Vector4(0.45, 0.15, 0.09, 0.01), Vector4(0.41, 0.19, 0.11, 0.005),
-			Vector4(0.34, 0.195, 0.125, 0.0), Vector4(0.24, 0.175, 0.12, -0.005),
-			Vector4(0.12, 0.135, 0.1, 0.0), Vector4(0.04, 0.145, 0.105, 0.0),
-			Vector4(-0.06, 0.15, 0.11, 0.0), Vector4(-0.11, 0.1, 0.08, 0.0),
-			Vector4(-0.13, 0.0, 0.0, 0.0),
-		],
-		"shoulder": Vector3(0.19, 0.19, 0.0), "neck_y": 0.25,
-		"neck": [0.075, 0.048, 0.044], "head": Vector4(0.1, 0.125, 0.115, 0.11),
-		"upper_arm": [0.29, 0.056, 0.044], "forearm": [0.26, 0.045, 0.034],
-		"hand": Vector3(0.042, 0.072, 0.03),
-		"leg_x": 0.095, "thigh": [0.42, 0.085, 0.058], "shin": [0.42, 0.058, 0.04],
-		"foot": Vector3(0.05, 0.04, 0.115),
+		"hip_y": 1.0, "spine_y": 0.05, "chest_y": 0.19,
+		"shoulder": Vector3(0.166, 0.175, 0.0), "neck_y": 0.235,
+		"neck": [0.075, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
+		"upper_arm": [0.285, 0.046, 0.036], "forearm": [0.255, 0.038, 0.025],
+		"hand": Vector3(0.036, 0.07, 0.03),
+		"leg_x": 0.086, "thigh": [0.45, 0.075, 0.045], "shin": [0.44, 0.048, 0.03],
+		"foot": Vector3(0.037, 0.035, 0.105),
 	},
 	"female": {
-		"hip_y": 0.93, "spine_y": 0.05, "chest_y": 0.19,
-		"pelvis": Vector3(0.185, 0.11, 0.12),
-		"torso": [
-			Vector4(0.465, 0.0, 0.0, 0.01), Vector4(0.455, 0.08, 0.055, 0.01),
-			Vector4(0.43, 0.13, 0.085, 0.01), Vector4(0.38, 0.165, 0.1, 0.003),
-			Vector4(0.3, 0.16, 0.115, -0.008), Vector4(0.22, 0.15, 0.115, -0.012),
-			Vector4(0.12, 0.115, 0.09, 0.0), Vector4(0.04, 0.15, 0.105, 0.0),
-			Vector4(-0.06, 0.175, 0.12, 0.0), Vector4(-0.11, 0.12, 0.09, 0.0),
-			Vector4(-0.13, 0.0, 0.0, 0.0),
-		],
-		"shoulder": Vector3(0.165, 0.17, 0.0), "neck_y": 0.235,
-		"neck": [0.08, 0.042, 0.038], "head": Vector4(0.094, 0.12, 0.11, 0.11),
-		"upper_arm": [0.27, 0.049, 0.039], "forearm": [0.245, 0.04, 0.03],
-		"hand": Vector3(0.038, 0.066, 0.027),
-		"leg_x": 0.1, "thigh": [0.41, 0.09, 0.056], "shin": [0.4, 0.055, 0.037],
-		"foot": Vector3(0.046, 0.038, 0.105),
+		"hip_y": 0.98, "spine_y": 0.05, "chest_y": 0.18,
+		"shoulder": Vector3(0.142, 0.165, 0.0), "neck_y": 0.222,
+		"neck": [0.075, 0.04, 0.037], "head": Vector4(0.1, 0.072, 0.107, 0.09),
+		"upper_arm": [0.268, 0.04, 0.031], "forearm": [0.242, 0.033, 0.021],
+		"hand": Vector3(0.032, 0.066, 0.027),
+		"leg_x": 0.084, "thigh": [0.44, 0.077, 0.044], "shin": [0.43, 0.047, 0.028],
+		"foot": Vector3(0.035, 0.033, 0.1),
 	},
 }
+## Meshes, skins and clothes: res://models/people/<name>_<part>_<sex>.res
+const PEOPLE := "res://models/people/"
+const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
+static var _skins: Dictionary = {}      # sex -> Skin
 
 var _dirty := false
 var _built := false
 var _parts: Array[MeshInstance3D] = []
+var _skel: Skeleton3D
+var _follow: Array[Node3D] = []      # the pivot each skeleton bone copies
+var _garb: Dictionary = {}           # slot -> Node3D, the class's own clothes
+var _covered: Dictionary = {}        # slot -> true while armour is worn there
+var _hanging: Array[GeometryInstance3D] = []   # clothes that stream with speed
+var _sway := -1.0
 var _bones: Dictionary = {}   # name -> Node3D pivot
 var _xf: Dictionary = {}      # Node3D -> rest Transform3D in body space
 var _cloak: Node3D
@@ -115,6 +108,7 @@ func _queue_rebuild() -> void:
 
 ## Tears down and rebuilds the whole look from class_id and sex.
 func rebuild() -> void:
+	Pace.mark("")
 	_dirty = false
 	for c in get_children():
 		if c.has_meta("look_part"):
@@ -125,15 +119,20 @@ func rebuild() -> void:
 	_xf.clear()
 	_cloak = null
 	_cloak_mats.clear()
+	_garb.clear()
+	_hanging.clear()
+	_sway = -1.0
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
 	_d = DIMS.get(sex, DIMS["male"])
 	_build_body()
-	_build_class_details()
+	_build_garb()
 	_cloak = CloakBuilder.build(self, class_id, sex)
 	_cloak.visible = show_cloak
 	_built = true
+	Pace.mark("person: body")
 	rebuilt.emit()
+	Pace.mark("person: rebuilt")
 
 
 func get_slot(slot_name: String) -> Node3D:
@@ -154,10 +153,14 @@ func get_cloak() -> Node3D:
 
 
 # --- building --------------------------------------------------------------
+#
+# The pivots (_bones) are what everything poses and hangs things on. One skinned
+# mesh follows them through a Skeleton3D of the same shape: PeopleSkeleton copies
+# the pivots over after all the posing is done. The head is a plain mesh on its
+# pivot, so it can be hidden in first person.
 
 func _build_body() -> void:
 	var d := _d
-	var body_mat := CharacterMaterials.body(class_id)
 	var root := Node3D.new()
 	root.name = "Rig"
 	root.set_meta("look_part", true)
@@ -165,47 +168,36 @@ func _build_body() -> void:
 	_xf[root] = Transform3D.IDENTITY
 
 	var hips := _bone("hips", root, Vector3(0, d.hip_y, 0))
-	var pelvis: Vector3 = d.pelvis
-	_part("pelvis", hips, CharacterMeshes.ellipsoid_rings(0.02, pelvis.x, pelvis.y, pelvis.z, 12), body_mat)
 	var spine := _bone("spine", hips, Vector3(0, d.spine_y, 0))
-	_part("torso", spine, CharacterMeshes.smooth_rings(d.torso, 3), body_mat, 28)
 	var chest := _bone("chest", spine, Vector3(0, d.chest_y, 0))
 	_bones["back"] = chest
-
 	var neck := _bone("neck", chest, Vector3(0, d.neck_y, 0))
-	var nk: Array = d.neck
-	var head := _bone("head", neck, Vector3(0, nk[0], 0))
-	# The neck hangs from the head down into the shoulders.
-	_part("neck", head, CharacterMeshes.limb_rings(nk[0] + 0.03, nk[2], nk[1]), body_mat, 16)
-	var hd: Vector4 = d.head
-	# Egg-shaped head: rounder skull, narrower jaw, nudged forward a touch.
-	_part("head", head, CharacterMeshes.ellipsoid_rings(hd.w, hd.x, hd.y, hd.z, 16, 0.22, -0.008), body_mat, 24)
-
+	var head := _bone("head", neck, Vector3(0, d.neck[0], 0))
 	for side in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var sh: Vector3 = d.shoulder
 		var shoulder := _bone("shoulder_" + s, chest, Vector3(sh.x * side, sh.y, 0), Vector3(0, 0, 0.09 * side))
-		var ua: Array = d.upper_arm
-		_part("upper_arm_" + s, shoulder, CharacterMeshes.limb_rings(ua[0], ua[1], ua[2], 0.95), body_mat)
-		var elbow := _bone("elbow_" + s, shoulder, Vector3(0, -ua[0], 0))
-		var fa: Array = d.forearm
-		_part("forearm_" + s, elbow, CharacterMeshes.limb_rings(fa[0], fa[1], fa[2], 0.9), body_mat)
-		var wrist := _bone("hand_" + s, elbow, Vector3(0, -fa[0], 0))
-		var hn: Vector3 = d.hand
-		_part("hand_" + s, wrist, CharacterMeshes.ellipsoid_rings(-hn.y * 0.85, hn.x, hn.y, hn.z, 10, 0.15), body_mat, 14)
-
+		var elbow := _bone("elbow_" + s, shoulder, Vector3(0, -d.upper_arm[0], 0))
+		_bone("hand_" + s, elbow, Vector3(0, -d.forearm[0], 0))
 		var hip := _bone("thigh_" + s, hips, Vector3(d.leg_x * side, -0.04, 0))
-		var th: Array = d.thigh
-		_part("thigh_" + s, hip, CharacterMeshes.limb_rings(th[0], th[1], th[2], 0.95), body_mat)
-		var knee := _bone("knee_" + s, hip, Vector3(0, -th[0], 0))
-		var sn: Array = d.shin
-		_part("shin_" + s, knee, CharacterMeshes.limb_rings(sn[0], sn[1], sn[2], 0.95), body_mat)
-		var ankle := _bone("ankle_" + s, knee, Vector3(0, -sn[0], 0))
-		var ft: Vector3 = d.foot
-		var foot_mi := _part("foot_" + s, ankle, CharacterMeshes.ellipsoid_rings(0.0, ft.x, ft.y, ft.z, 10, 0.0, 0.0), body_mat, 14)
-		foot_mi.position = Vector3(0, -0.032, -0.045)
-		_bones["foot_" + s] = ankle
+		var knee := _bone("knee_" + s, hip, Vector3(0, -d.thigh[0], 0))
+		_bones["foot_" + s] = _bone("ankle_" + s, knee, Vector3(0, -d.shin[0], 0))
 	_bones["hip"] = hips
+
+	var mesh: Mesh = load(PEOPLE + "body_%s.res" % sex)
+	_build_skeleton(root, mesh)
+	var skin := CharacterMaterials.body(class_id)
+	var body := wear(mesh, _skel)
+	body.name = "Body"
+	body.material_override = skin
+	_parts.append(body)
+	var face := MeshInstance3D.new()
+	face.name = "Head"
+	face.mesh = load(PEOPLE + "head_%s.res" % sex)
+	face.set_surface_override_material(0, skin)
+	face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
+	head.add_child(face)
+	_parts.append(face)
 
 
 func _bone(bone_name: String, parent: Node3D, pos: Vector3, rot := Vector3.ZERO) -> Node3D:
@@ -219,105 +211,90 @@ func _bone(bone_name: String, parent: Node3D, pos: Vector3, rot := Vector3.ZERO)
 	return n
 
 
-func _part(part_name: String, parent: Node3D, rings: Array, mat: Material, segments := 18) -> MeshInstance3D:
-	var key := "%s/%s" % [sex, part_name]
-	if not _mesh_cache.has(key):
-		_mesh_cache[key] = CharacterMeshes.lathe(rings, segments, _xf[parent])
-	var mi := MeshInstance3D.new()
-	mi.name = part_name.to_pascal_case()
-	mi.mesh = _mesh_cache[key]
-	mi.material_override = mat
-	parent.add_child(mi)
-	_parts.append(mi)
-	return mi
+## The skeleton has the pivots' own parents, so a bone's pose is simply its
+## pivot's transform. The sculpt holds its arms out: the binds say by how much.
+func _build_skeleton(root: Node3D, mesh: Mesh) -> void:
+	_skel = PeopleSkeleton.new()
+	_skel.name = "Skeleton"
+	_follow.clear()
+	var pivots: Array = mesh.get_meta("pivots")
+	var arms_out := 0.0
+	var at := {}
+	for e: Array in pivots:
+		at[e[0]] = Vector3(e[2][0], e[2][1], e[2][2])
+	var reach: Vector3 = at["elbow_r"] - at["shoulder_r"]
+	arms_out = atan2(reach.x, -reach.y)
+	var skin := Skin.new()
+	for e: Array in pivots:
+		var i := _skel.add_bone(e[0])
+		if e[1] != "":
+			_skel.set_bone_parent(i, _skel.find_bone(e[1]))
+		_follow.append(_bones[e[0]])
+		var turn := 0.0
+		for arm in ["shoulder_", "elbow_", "hand_"]:
+			if (e[0] as String).begins_with(arm):
+				turn = arms_out if (e[0] as String).ends_with("_r") else -arms_out
+		skin.add_bind(i, Transform3D(Basis(Vector3.BACK, turn), at[e[0]]).affine_inverse())
+	if not _skins.has(sex):
+		_skins[sex] = skin
+	(_skel as PeopleSkeleton).look = self
+	(_skel as PeopleSkeleton).follow = _follow
+	root.add_child(_skel)
+	(_skel as PeopleSkeleton).copy()
 
 
-## Small class touches that make each silhouette distinct.
-func _build_class_details() -> void:
-	var head: Node3D = _bones["head"]
-	var hd: Vector4 = _d.head
-	var eye_mat := CharacterMaterials.eyes(class_id)
-	var eye_y := hd.w + 0.005
-	var eye_z := -hd.z - 0.01
-	match class_id:
-		"metal":
-			# A single visor slit instead of eyes.
-			var visor := _simple(head, _sphere(0.5), eye_mat, Vector3(0, eye_y, eye_z - 0.004), Vector3(0.075, 0.009, 0.02))
-			visor.rotation.x = -0.15
-			# Crest ridge over the skull.
-			var crest := _simple(head, _sphere(0.5), CharacterMaterials.body("metal"),
-					Vector3(0, hd.w + hd.y * 0.55, 0.0), Vector3(0.022, 0.11, 0.2))
-			crest.rotation.x = 0.35
-		"dragon":
-			for side in [-1.0, 1.0]:
-				_simple(head, _sphere(0.5), eye_mat, Vector3(0.036 * side, eye_y, eye_z), Vector3(0.012, 0.03, 0.012))
-				# Horns sweep back from the brow.
-				var horn_mat := CharacterMaterials.toon("dragon_horn", Color(0.2, 0.12, 0.1),
-						{"specular_strength": 1.0, "specular_glossiness": 60.0, "rim_strength": 0.5, "outline": true})
-				var horn := _limb_mesh(head, 0.17, 0.022, 0.004, horn_mat,
-						Vector3(0.045 * side, hd.w + hd.y * 0.55, -0.02), Vector3(-2.1, 0.0, -0.35 * side))
-				var tip := _limb_mesh(horn, 0.08, 0.008, 0.002, horn_mat, Vector3(0, -0.16, 0), Vector3(0.6, 0, 0))
-				tip.name = "HornTip"
-		"life":
-			for side in [-1.0, 1.0]:
-				_simple(head, _sphere(0.5), eye_mat, Vector3(0.036 * side, eye_y, eye_z), Vector3(0.02, 0.014, 0.01))
-			# Two leaf sprouts growing from the crown.
-			var leaf_mat := CharacterMaterials.leaf(Color(0.3, 0.6, 0.15), Color(0.7, 0.85, 0.25))
-			for i in 3:
-				var leaf := MeshInstance3D.new()
-				var q := QuadMesh.new()
-				q.size = Vector2(0.07, 0.13)
-				q.center_offset = Vector3(0, 0.065, 0)
-				leaf.mesh = q
-				leaf.material_override = leaf_mat
-				leaf.position = Vector3(0.0, hd.w + hd.y * 0.95, 0.01)
-				leaf.rotation = Vector3(-0.15 - 0.2 * i, (i - 1) * 1.2, (i - 1) * 0.55)
-				head.add_child(leaf)
-		"water":
-			for side in [-1.0, 1.0]:
-				_simple(head, _sphere(0.5), eye_mat, Vector3(0.036 * side, eye_y, eye_z), Vector3(0.017, 0.017, 0.008))
-		_:
-			for side in [-1.0, 1.0]:
-				_simple(head, _sphere(0.5), eye_mat, Vector3(0.036 * side, eye_y, eye_z), Vector3(0.02, 0.011, 0.01))
-
-
-func _sphere(radius: float) -> SphereMesh:
-	var key := "sphere_%s" % radius
-	if not _mesh_cache.has(key):
-		var s := SphereMesh.new()
-		s.radius = radius
-		s.height = radius * 2.0
-		s.radial_segments = 16
-		s.rings = 8
-		_mesh_cache[key] = s
-	return _mesh_cache[key]
-
-
-## A unit sphere stretched by `size` (full extents).
-func _simple(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, size: Vector3) -> MeshInstance3D:
+## Puts a mesh from models/people on this body. Head pieces hang on the head
+## pivot; everything else bends with the skeleton. `under` keeps it together
+## with other nodes (a slot's holder).
+func wear(mesh: Mesh, under: Node3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = pos
-	mi.scale = size
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
+	under.add_child(mi)
+	if under == _skel or under.get_parent() == _skel:
+		mi.skin = _skins[sex]
+		mi.skeleton = NodePath("..") if under == _skel else NodePath("../..")
 	return mi
 
 
-## A tapered rounded spike/limb hanging along -Y from pos, rotated by rot.
-func _limb_mesh(parent: Node3D, length: float, r_top: float, r_bot: float, mat: Material,
-		pos: Vector3, rot: Vector3) -> MeshInstance3D:
-	var key := "limb_%s_%s_%s" % [length, r_top, r_bot]
-	if not _mesh_cache.has(key):
-		_mesh_cache[key] = CharacterMeshes.lathe(CharacterMeshes.limb_rings(length, r_top, r_bot), 12)
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh_cache[key]
-	mi.material_override = mat
-	mi.position = pos
-	mi.rotation = rot
-	parent.add_child(mi)
-	return mi
+## A holder for one slot's clothes, in the right place for its meshes.
+func slot_holder(slot: String) -> Node3D:
+	var n := Node3D.new()
+	(_bones["head"] if slot == "head" else _skel).add_child(n)
+	return n
+
+
+## Clothes whose mesh has loose parts stream back with speed.
+func add_hanging(g: GeometryInstance3D) -> void:
+	_hanging.append(g)
+	_sway = -1.0
+
+
+## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
+func _build_garb() -> void:
+	for slot: String in GARB_SLOTS:
+		var path := PEOPLE + "garb_%s_%s_%s.res" % [class_id, slot, sex]
+		if not ResourceLoader.exists(path):
+			continue
+		var holder := slot_holder(slot)
+		holder.name = "Garb_" + slot
+		var mi := wear(load(path), holder)
+		mi.name = "Garb"
+		mi.material_override = CharacterMaterials.finery()
+		if slot in ["chest", "head"]:
+			add_hanging(mi)
+		_garb[slot] = holder
+		holder.visible = not _covered.has(slot)
+
+
+## Equipment tells which slots have armour on them; the class's own clothes
+## there come off.
+func set_covered(slot: String, on: bool) -> void:
+	if on:
+		_covered[slot] = true
+	else:
+		_covered.erase(slot)
+	if _garb.has(slot):
+		(_garb[slot] as Node3D).visible = not on
 
 
 # --- animation -------------------------------------------------------------
@@ -705,6 +682,13 @@ func _process(delta: float) -> void:
 	var cloak_speed := clampf(_speed / maxf(run_speed, 0.1), 0.0, 1.0) + _air * 0.35
 	for m in _cloak_mats:
 		m.set_shader_parameter("move_speed", cloak_speed)
+	if absf(cloak_speed - _sway) > 0.01:
+		_sway = cloak_speed
+		for i in range(_hanging.size() - 1, -1, -1):
+			if is_instance_valid(_hanging[i]):
+				_hanging[i].set_instance_shader_parameter("move_speed", cloak_speed)
+			else:
+				_hanging.remove_at(i)
 
 
 static func lead_arm(side: float) -> float:

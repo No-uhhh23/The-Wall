@@ -27,6 +27,7 @@ signal story_started(quest_id: StringName)
 ## (+ warmer, - colder); the NPC relationships system (People) listens.
 signal story_choice(choice_id: StringName, pick: StringName, sway: Dictionary)
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const MAIN_SCENE := "res://scenes/main.tscn"
 const BEYOND_SCENE := "res://scenes/beyond/beyond.tscn"
 const INTRO_SCENE := "res://scenes/intro/intro.tscn"
@@ -414,16 +415,18 @@ func _on_node_added(node: Node) -> void:
 		return
 	match node.scene_file_path:
 		MAIN_SCENE:
-			node.ready.connect(_on_main_ready.bind(node), CONNECT_ONE_SHOT)
+			Pace.done_signal(node).connect(_on_main_ready.bind(node), CONNECT_ONE_SHOT)
 		BEYOND_SCENE:
 			node.ready.connect(_on_beyond_ready.bind(node), CONNECT_ONE_SHOT)
 
 
 func _on_main_ready(main: Node) -> void:
 	_load()
+	Pace.mark("")
 	var hosts := OutpostHosts.new()
 	hosts.name = "OutpostHosts"
 	main.add_child(hosts)
+	Pace.mark("plug-in: hosts")
 	if intro_pending or not intro_done():
 		var director := IntroDirector.new()
 		director.name = "IntroDirector"
@@ -438,6 +441,7 @@ func _on_main_ready(main: Node) -> void:
 	story.name = "StoryOutpost"
 	story.hosts = hosts
 	main.add_child(story)
+	Pace.mark("plug-in: story")
 
 
 func _on_beyond_ready(beyond: Node) -> void:

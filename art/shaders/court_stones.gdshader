@@ -35,6 +35,10 @@ void fragment() {
 	c = mix(c, moss_color.rgb * (0.65 + 0.5 * n2), m * 0.85);
 	float lay = smoothstep(0.6, 0.8, sn_fbm(v_w.xz * 0.7 - 9.0) + cover * 0.4 + (n2 - 0.5) * 0.2) * cover;
 	c = mix(c, cover_color.rgb * (0.85 + 0.2 * n2), lay);
+	// hairline cracks and worn hollows, different on every stone
+	float n3 = sn_noise(v_w.xz * 2.6 + v_h.zx * 30.0);
+	c *= 1.0 - (1.0 - smoothstep(0.0, 0.03, abs(n3 - 0.5))) * 0.3 * step(0.45, v_h.z);
+	c *= 0.86 + 0.26 * smoothstep(0.3, 0.7, n3);
 	v_paint = n1;
 	ALBEDO = c;
 	ROUGHNESS = 1.0;

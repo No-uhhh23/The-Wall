@@ -40,7 +40,7 @@ void fragment() {
 	float low = 1.0 - smoothstep(0.2, 3.2, v_w.y - v_ground + (mid - 0.5) * 2.2);
 	c = mix(c, soot * 1.5, low * 0.7);
 	float ash = smoothstep(0.62, 0.92, n.y + (mid - 0.5) * 0.45 + (broad - 0.5) * 0.5);
-	c = mix(c, vec3(0.25, 0.235, 0.23) * (0.8 + 0.4 * fine), ash * 0.45);
+	c = mix(c, vec3(0.36, 0.33, 0.27) * (0.8 + 0.4 * fine), ash * 0.28);
 	ALBEDO = c;
 	AO = mix(0.35, 1.0, cav);
 	AO_LIGHT_AFFECT = 0.45;

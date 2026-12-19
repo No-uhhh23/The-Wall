@@ -3,6 +3,7 @@ extends RefCounted
 ## blades of grass over it, thick in the light, thin under the dark trees by
 ## the Wall, none on the trails or the gate courts.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const FLOOR := preload("res://scenes/outpost/materials/wallwood_floor.gdshader")
 const BLADES := preload("res://scenes/outpost/materials/town_grass.gdshader")
 const Turf := preload("res://scripts/plants/turf_mesh.gd")
@@ -19,6 +20,7 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 	var px := PackedByteArray()
 	px.resize(w * h)
 	for t: Dictionary in trails:
+		await Pace.rest("forest floor: mask")
 		for path: PackedVector2Array in [t["main"]] + (t["forks"] as Array):
 			for i in range(0, path.size(), 2):
 				_dab(px, w, h, path[i] - Vector2(x0, z0), 1.5)
@@ -45,6 +47,7 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 	gm.set_shader_parameter("flex_height", 0.3)
 	gm.set_shader_parameter("push_ground", 1.0)
 	var meshes: Array[ArrayMesh] = [Turf.patch(50, 50, 1.7, 0.14, 0.42, 2, seed_value), Turf.patch(10, 50, 1.7, 0.14, 0.42, 0, seed_value)]
+	await Pace.rest("forest floor: blades")
 	for m in meshes:
 		m.surface_set_material(0, gm)
 	var root := Node3D.new()
@@ -55,6 +58,7 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 	var n := int(CHUNK / STEP)
 	for cz in int(ceilf((near_z - wall_z) / CHUNK)):
 		for cx in int(half_width * 2.0 / CHUNK):
+			await Pace.rest("forest floor: grass")
 			var xf: Array[Transform3D] = []
 			for i in n * n:
 				var x := x0 + (cx + 0.5) * CHUNK - CHUNK * 0.5 + (i % n + rng.randf()) * STEP

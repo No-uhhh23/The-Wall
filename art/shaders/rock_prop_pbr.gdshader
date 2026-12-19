@@ -16,6 +16,7 @@ uniform float rock_tile = 4.0;
 uniform float normal_strength : hint_range(0.0, 2.0) = 1.1;
 uniform float cap_amount : hint_range(0.0, 1.0) = 0.75;
 uniform float detail_end = 70.0;
+uniform bool one_rock = false;   // pieces of one cliff: never the alternate rock
 // 0 = ignore the instance colour; 1 = tint fully by it (relative to grey).
 uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
 
@@ -49,7 +50,7 @@ void vertex() {
 	}
 	v_biome = best;
 	v_seed = hash13(floor(v_origin * 3.0) + 0.5);
-	v_alt = v_seed > 0.7 ? 1 : 0;
+	v_alt = v_seed > 0.7 && !one_rock ? 1 : 0;
 	v_snow = max(bw_at(wa, wb, 2), smoothstep(185.0, 235.0, v_origin.y));
 }
 

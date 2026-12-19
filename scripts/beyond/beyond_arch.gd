@@ -19,6 +19,7 @@ extends Node3D
 ## tunnel runs to -z. Beyond._make_way_back turns it to face the spawn.
 
 ## How much bigger than the gates in the Wall.
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const GATE_SCALE := 1.25
 const MOUTH_WIDTH := 8.0
 const MOUTH_HEIGHT := 12.0
@@ -74,7 +75,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	gate.scale = Vector3.ONE * GATE_SCALE
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
 	add_child(gate)
-	gate.build(ShaftGate.region_for_spawn(spawn), seed_v)
+	await gate.build(ShaftGate.region_for_spawn(spawn), seed_v)
 	gate.inscribe("The Way Back", "to the Outpost")
 	for l in gate.find_children("*", "OmniLight3D", true, false):
 		var ol := l as OmniLight3D
@@ -88,7 +89,9 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	_fw = (MOUTH_WIDTH * 0.5 + 4.4) * GATE_SCALE
 	_top = gate.top_y * GATE_SCALE
 
+	await Pace.rest("way back: gate")
 	_build_crag()
+	await Pace.rest("way back: crag")
 	_commit_crag(terrain_mat)
 
 	# Trigger a few metres into the tunnel.

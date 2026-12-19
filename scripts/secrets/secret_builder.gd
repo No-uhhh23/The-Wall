@@ -22,6 +22,7 @@ extends RefCounted
 ##
 ## Local frame: the place root sits on the ground, the way in is along +Z.
 
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
 var root: Node3D
@@ -421,9 +422,8 @@ func _mound_dressing(C: Vector3, R: float, top: float) -> void:
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := C + d * rng.randf_range(R + 3.0, R + 7.0)
 				p.y = _g(p.x, p.z)
-				tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.4).normalized())), p))
-				tm.lathe(Vector3(0, -0.4, 0), [Vector2(0, 0), Vector2(0.55, 0.3), Vector2(0.5, 2.4), Vector2(0, rng.randf_range(3.0, 4.6))], 6, "prism" if th.dress == "crystals" else "crystal")
-				tm.pop()
+				var cl := rng.randf_range(3.0, 4.6)
+				CrystalCluster.into_town_mesh(tm, p, Vector3.UP + d * 0.4, 0.55, cl, CrystalCluster.palette_for("prism" if th.dress == "crystals" else "crystal"), int(p.x * 131.0 + p.z * 17.0))
 
 
 func _chamber_dressing(C: Vector3, R: float) -> void:
@@ -438,9 +438,8 @@ func _chamber_dressing(C: Vector3, R: float) -> void:
 				tm.cyl(p, s * 0.16, s, "mushroom_stem", 6)
 				tm.lathe(p + Vector3(0, s * 0.9, 0), [Vector2(0, 0), Vector2(s * 0.6, 0), Vector2(s * 0.45, s * 0.25), Vector2(0, s * 0.4)], 8, "mushroom_glow" if th.dress == "mushrooms" else "bog_glow")
 			"ice", "crystals", "gold":
-				tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP - d * 0.5).normalized())), p))
-				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.22, 0.1), Vector2(0.18, 0.8), Vector2(0, rng.randf_range(1.0, 1.8))], 6, glow if th.dress != "ice" else "crystal")
-				tm.pop()
+				var cl := rng.randf_range(1.0, 1.8)
+				CrystalCluster.into_town_mesh(tm, p, Vector3.UP - d * 0.5, 0.22, cl, CrystalCluster.palette_for(glow if th.dress != "ice" else "crystal"), int(p.x * 131.0 + p.z * 17.0))
 			"embers":
 				tm.blob(p + Vector3(0, 0.15, 0), Vector3(0.5, 0.2, 0.5), "ember_seam", 6, 3)
 			_:

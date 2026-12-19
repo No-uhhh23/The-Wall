@@ -41,6 +41,8 @@ const CASTLE_THEMES := ["vale", "highlands", "frost", "badlands", "mire", "ashen
 
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
 var gen: BeyondWorldGen
 var _rng := RandomNumberGenerator.new()
 
@@ -86,7 +88,9 @@ func build(world: BeyondWorldGen) -> void:
 			"circle": Monuments.new(root, gen).circle(_rng)
 			_:
 				BeyondSites.build(root, gen, kind, BeyondWorldGen.SEED + site_seed * 7919)
+		await Pace.rest("landmark: " + site_name)
 	BeyondIsles.build(self, gen, _rng, 9)
+	await Pace.rest("landmark: isles")
 	# Remember where each landmark really stands (placement can move it ~200 m
 	# from its SITES hint), so the outpost recommends the right shaft.
 	where["v"] = BeyondWorldGen.VERSION

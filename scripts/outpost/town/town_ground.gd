@@ -15,6 +15,7 @@ extends RefCounted
 ## the cliff lip and north of z = -186, so the forest, shaft trails and the
 ## vista's cliff keep meeting the ground at y = 0.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const X0 := -272.0
 const Z0 := -200.0
 const SX := 545     # cells along x (1 m)
@@ -280,6 +281,7 @@ func build_meshes(mat: Material, parent: Node3D) -> void:
 			mi.name = "Terrain_%d_%d" % [i0 / CHUNK, j0 / CHUNK]
 			mi.mesh = _chunk_mesh(i0, j0, i1, j1, mat)
 			parent.add_child(mi)
+			await Pace.rest("town: ground chunk")
 			i0 = i1
 		j0 = j1
 

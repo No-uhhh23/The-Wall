@@ -46,7 +46,7 @@ const BODY_TOON := {
 }
 
 const CLOAK_TOON := {
-	"shadow": {"rim_strength": 0.0, "specular_strength": 0.25, "specular_glossiness": 24.0, "specular_softness": 0.2},
+	"shadow": {"rim_strength": 0.0, "specular_strength": 0.0},
 	"life": {"translucency": 0.9, "translucency_color": Color(0.85, 1.0, 0.45), "rim_strength": 0.3},
 	"metal": {"specular_strength": 1.4, "specular_glossiness": 80.0, "rim_strength": 0.5},
 	"water": {"translucency": 0.6, "translucency_color": Color(0.4, 0.9, 1.0), "specular_strength": 1.2,
@@ -100,6 +100,20 @@ static func cloak(class_id: String, params := {}) -> ShaderMaterial:
 static func _apply(mat: ShaderMaterial, params: Dictionary) -> void:
 	for k in params:
 		mat.set_shader_parameter(k, params[k])
+
+
+## The one material all clothes, armour and hair share (finery.gdshader).
+static func finery() -> Material:
+	if not _cache.has("finery"):
+		var mat := _shader_mat("finery.gdshader")
+		var layers: Array[Image] = []
+		layers.assign(load("res://models/people/patterns.res").get_meta("layers"))
+		var tex := Texture2DArray.new()
+		tex.create_from_images(layers)
+		mat.set_shader_parameter("patterns", tex)
+		mat.next_pass = _shader_mat("finery_outline.gdshader")
+		_cache["finery"] = mat
+	return _cache["finery"]
 
 
 static func eyes(class_id: String) -> Material:

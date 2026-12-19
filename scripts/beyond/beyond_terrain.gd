@@ -14,6 +14,7 @@ const CHUNK_SIZE := CHUNK_CELLS * BeyondWorldGen.SPACING  # 128 m
 const LOD_STEPS := [1, 2, 4, 8]
 const LOD_RANGES := [300.0, 750.0, 1600.0, INF]
 const BUILD_BUDGET_MSEC := 6
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var material: Material
 
@@ -29,8 +30,11 @@ var _recheck := 0.0
 func setup(world: BeyondWorldGen) -> void:
 	gen = world
 	BeyondTerrainTex.apply(material, gen)   # biome map for the textured terrain shader
+	await Pace.rest("terrain: biome map")
 	BeyondTerrainTex.apply_land_normal(material, gen)
+	await Pace.rest("terrain: land normal")
 	_build_collision()
+	await Pace.rest("terrain: collision")
 	_chunks.resize(CHUNKS * CHUNKS)
 	_lods.resize(CHUNKS * CHUNKS)
 	for i in CHUNKS * CHUNKS:
@@ -41,6 +45,7 @@ func setup(world: BeyondWorldGen) -> void:
 		_chunks[i] = mi
 		_lods[i] = -1
 		_build(i, LOD_STEPS.size() - 1)
+		await Pace.rest("terrain: far chunk")
 
 
 ## Rebuilds every chunk near `pos` right away (use after teleporting).

@@ -21,6 +21,7 @@ extends Node3D
 
 const Carving := preload("res://scripts/polish/carving.gd")
 const K := preload("res://scripts/outpost/outpost_kit.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 const HALF_WIDTH := 270.0
 const CLIFF_Z := 40.0
@@ -52,6 +53,10 @@ const SHAFT_NAMES := [
 ## { name, spawn, title, mouth: Vector3, trail_start: Vector3 }
 var shafts: Array = []
 
+## Under a loading screen the build takes many frames: `built` comes at its end.
+signal built
+var is_built := false
+
 var _rng := RandomNumberGenerator.new()
 var _paths: Array = []   # Array of PackedVector2Array (x, z) per shaft trail (coarse)
 var _clear_paths: Array = []   # more polylines the forest keeps clear (forks, forecourts)
@@ -68,18 +73,25 @@ func build() -> void:
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
+	is_built = false
 	shafts.clear()
 	_paths.clear()
 	_clear_paths.clear()
 	_trails.clear()
 	_rng.seed = forest_seed
 	_build_ground()
-	_build_ridges()
-	_build_wall_and_shafts()
-	_build_forest()
-	_build_trails()
-	_build_town()
+	await Pace.rest("outpost: ground")
+	await _build_ridges()
+	await Pace.rest("outpost: ridges")
+	await _build_wall_and_shafts()
+	await _build_forest()
+	await _build_trails()
+	await Pace.rest("outpost: wallwood trails")
+	await _build_town()
 	_build_safe_zone()
+	await Pace.rest("outpost: safe zone")
+	is_built = true
+	built.emit()
 
 
 # ---------------------------------------------------------------- terrain
@@ -125,6 +137,7 @@ func _build_ridges() -> void:
 				Vector3(_rng.randf_range(-4, 4), _rng.randf_range(-8, 8), side * _rng.randf_range(2, 7)))
 			main.mesh = WallProps.crag_mesh(size * 1.12, forest_seed + rock_id, 0.2)
 			main.material_override = m
+			await Pace.rest("outpost: ridge rock")
 			rock_id += 1
 			# a leaning crag on the inner face
 			var crag_size := Vector3(10, h * 0.7, _rng.randf_range(12, 22))
@@ -135,6 +148,7 @@ func _build_ridges() -> void:
 			rock_id += 1
 			z -= seg_len
 			i += 1
+			await Pace.rest("outpost: ridge")
 
 
 # ---------------------------------------------------------------- wall & shafts
@@ -167,6 +181,7 @@ func _build_wall_and_shafts() -> void:
 	wall.shaft_height = SHAFT_HEIGHT
 	wall.carved_gates = true
 	add_child(wall)
+	await Pace.rest("outpost: the Wall")
 	# Solid blocks around the tunnels, just behind the face: the band between
 	# the mouths, a roof over them and a plug behind each tunnel. They give the
 	# tunnels their walls and keep everyone out of the rock.
@@ -192,7 +207,8 @@ func _build_wall_and_shafts() -> void:
 	for i in xs.size():
 		var spawn: StringName = spawns[i % spawns.size()]
 		var title: String = BeyondTravel.SPAWNS[spawn]["title"]
-		_build_shaft(shafts_root, i, xs[i], SHAFT_NAMES[i], spawn, title)
+		await _build_shaft(shafts_root, i, xs[i], SHAFT_NAMES[i], spawn, title)
+		await Pace.rest("outpost: shaft gate")
 
 
 func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn: StringName, title: String) -> void:
@@ -205,7 +221,7 @@ func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn:
 	gate.mouth_height = SHAFT_HEIGHT
 	gate.tunnel_depth = SHAFT_DEPTH
 	g.add_child(gate)
-	gate.build(ShaftGate.region_for_spawn(spawn), forest_seed + idx * 101)
+	await gate.build(ShaftGate.region_for_spawn(spawn), forest_seed + idx * 101)
 	gate.inscribe(shaft_name, "to " + title)
 
 	# Trigger deep in the tunnel: walking in takes you through.
@@ -270,11 +286,13 @@ func _build_forest() -> void:
 	ww.near_z = FOREST_NEAR_Z
 	ww.wall_z = WALL_Z
 	ww.clear_paths = _clear_paths
-	ww.build(self, _paths, forest_seed)
+	await ww.build(self, _paths, forest_seed)
+	await Pace.rest("outpost: wallwood")
 	var gates := []
 	for s: Dictionary in shafts:
 		gates.append((s["mouth"] as Vector3).x)
-	ForestFloor.build(self, _forest_floor, _trails, gates, HALF_WIDTH, FOREST_NEAR_Z, WALL_Z, forest_seed)
+	await ForestFloor.build(self, _forest_floor, _trails, gates, HALF_WIDTH, FOREST_NEAR_Z, WALL_Z, forest_seed)
+	await Pace.rest("outpost: forest floor")
 
 
 func _multimesh(parent: Node, node_name: String, mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color]) -> void:
@@ -308,7 +326,7 @@ func _build_trails() -> void:
 	var wt := WallwoodTrails.new()
 	wt.forest_z = FOREST_NEAR_Z
 	wt.wall_z = WALL_Z
-	wt.build(self, _trails, forest_seed)
+	await wt.build(self, _trails, forest_seed)
 
 
 ## The town between the cliff and the ring road: see scripts/outpost/town/.
@@ -319,7 +337,7 @@ func _build_town() -> void:
 	town = TownBuilder.new()
 	town.name = "Town"
 	add_child(town)
-	town.build(_shaft_xs())
+	await town.build(_shaft_xs())
 
 
 func _build_safe_zone() -> void:

@@ -7,6 +7,7 @@ extends RefCounted
 ## then falls back to the town's TownMats, so every town key (stone, slate,
 ## shingle_red, cloth_red, leaf, fire, ...) also works out here.
 
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
 
 enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAGSTONE, SLATE, RINGS }
@@ -72,6 +73,8 @@ static func get_mat(key: String) -> Material:
 	elif GLOWS.has(key):
 		var g: Array = GLOWS[key]
 		m = ArtStyle.glow(g[0], g[1])
+	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
+		m = CrystalCluster.material(key.trim_prefix("crystal_"))
 	else:
 		m = TownMats.get_mat(key)
 	_cache[key] = m

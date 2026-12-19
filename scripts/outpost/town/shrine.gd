@@ -4,6 +4,7 @@ extends RefCounted
 ## from boulders in the water, and the great crystal turning above, ringed by
 ## two wheels of rune stones.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const STONE := preload("res://art/shaders/masonry.gdshader")
 const CRYSTAL := preload("res://art/shaders/crystal.gdshader")
@@ -26,12 +27,15 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	m.ring(0.11, 0.40, 5.62, 6.36, 40, 0.014, 0.0, 0.028)
 	m.ring(0.39, 0.68, 5.64, 6.32, 40, 0.014, 0.5, 0.028)
 	m.ring(0.67, 0.87, 5.46, 6.50, 30, 0.014, 0.1, 0.05)
+	await Pace.rest("shrine: rings")
 	# the basin floor
 	for k in 6:
 		var r0 := 1.35 + k * 0.72
 		m.ring(0.05, 0.28 + m.rng.randf_range(-0.01, 0.01), r0, r0 + 0.70, int(TAU * (r0 + 0.4) / 0.85), 0.02, k * 0.37, 0.03, 0.0, 0.012)
 	m.commit(root, "Basin", stone)
+	await Pace.rest("shrine: basin")
 
+	await Pace.rest("shrine: basin")
 	m = Masonry.new(12)
 	# column: plinth, three tapering courses, a collar, then the bowl
 	m.ring(0.2, 0.74, 0.35, 1.42, 9, 0.014, 0.0, 0.05)
@@ -44,6 +48,7 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		[1.58, 2.95, 0.0], [1.68, 2.99, 0.0], [1.70, 3.06, 0.0], [1.64, 3.12, 0.0], [1.52, 3.12, 0.0], [1.46, 3.05, 0.0], [1.30, 2.86, 0.0], [0.0, 2.78, 0.0]]
 	m.turned(bowl, 112, 28)
 	m.commit(root, "Column", _stone(0.22, WATER_Y))
+	await Pace.rest("shrine: column")
 
 	# druses on boulders
 	var rocks := Masonry.new(13)
@@ -57,8 +62,10 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 		gems.cluster(at + Vector3(0, 0.36, 0), [1.75, 1.3, 1.55, 1.15][i])
 		gems.cluster(at + Vector3(0.6, 0.16, 0.3).rotated(Vector3.UP, a), 0.6)
 		TownFx.light(root, at + Vector3(0, 1.1, 0), Color(0.45, 0.82, 1.0), 0.7, 4.5)
+		await Pace.rest("shrine: druse")
 	rocks.commit(root, "Boulders", _stone(0.45, WATER_Y, Color(0.42, 0.42, 0.42), Color(0.34, 0.37, 0.41)))
 	gems.commit(root, "Druses", gem)
+	await Pace.rest("shrine: druses")
 
 	# water in the basin and the bowl, and eight falls between them
 	var water := TownMesh.new()
@@ -66,6 +73,7 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	water.cyl(Vector3(0, BOWL_Y - 0.02, 0), 1.46, 0.02, "water", 32)
 	water.commit(root, "Water", false)
 	_falls(root)
+	await Pace.rest("shrine: falls")
 
 	# you can stand on the coping and wade in
 	var ring := PackedVector3Array()
@@ -127,6 +135,7 @@ static func moonwell(parent: Node3D, at: Vector3) -> void:
 	m.ring(0.31, 0.47, 3.74, 4.62, 17, 0.022, 0.2, 0.045, 0.0, 0.014)
 	var cool := _stone(0.4, 0.22, Color(0.50, 0.54, 0.60), Color(0.40, 0.45, 0.53))
 	m.commit(root, "Basin", cool)
+	await Pace.rest("shrine: basin")
 	var s := Masonry.new(43)
 	for k in 7:
 		var a := TAU * k / 7.0
@@ -134,6 +143,7 @@ static func moonwell(parent: Node3D, at: Vector3) -> void:
 		for j in 2:   # packing stones at the foot
 			var b := a + s.rng.randf_range(-0.16, 0.16)
 			s.rock(Vector3(cos(b) * (5.5 + j * 1.4), 0.02, sin(b) * (5.5 + j * 1.4)), Vector3(0.3, 0.2, 0.26) * s.rng.randf_range(0.7, 1.2))
+		await Pace.rest("moonwell: stone")
 	s.commit(root, "Standing", _stone(0.55, -100.0, Color(0.48, 0.50, 0.52), Color(0.38, 0.42, 0.47)))
 
 

@@ -4,6 +4,9 @@ extends SceneTree
 ## Also checks grips, sheath clipping, aim alignment, effects and balance.
 ## Headless:  godot --headless --path . --script res://tests/weapons_test.gd
 ##   optional: -- --only=<id,id>   --quiet (no balance table)
+##   --part=2/6   every sixth weapon from the second; run all six side by side
+##                for the whole test in a fraction of the time (the last part
+##                also does the walls, effects, duels and balance)
 
 const ADV := "res://scenes/characters/adventurer.tscn"
 ## Melee / ranged / magic power targets relative to melee (WeaponBalance).
@@ -27,6 +30,7 @@ class ErrorCounter extends Logger:
 
 
 var world: Node3D
+var _rings := {}      # sex -> torso rings, top first
 var fails := 0
 var checks := 0
 var errors := ErrorCounter.new()
@@ -37,9 +41,12 @@ func _initialize() -> void:
 	OS.add_logger(errors)
 	await process_frame
 	var only := PackedStringArray()
+	var part := PackedFloat64Array([1, 1])
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
 			only = a.substr(7).split(",")
+		elif a.begins_with("--part="):
+			part = a.substr(7).split_floats("/")
 		elif a == "--quiet":
 			quiet = true
 	world = Node3D.new()
@@ -57,9 +64,10 @@ func _initialize() -> void:
 	for id in ItemCatalog.ids_by_kind("weapon"):
 		if only.is_empty() or id in only:
 			ids.append(id)
-	for id in ids:
-		await _weapon(id)
-	if only.is_empty():
+	for i in ids.size():
+		if i % int(part[1]) == int(part[0]) - 1:
+			await _weapon(ids[i])
+	if only.is_empty() and part[0] == part[1]:
 		await _wall_blocks_swings()
 		await _effects()
 		await _duel_draws()
@@ -269,6 +277,7 @@ func _clip_check(name: String, a: Adventurer, model: Node3D) -> void:
 	var below := 0
 	var thighs := [look.get_slot("thigh_l"), look.get_slot("thigh_r")]
 	var th: Array = dims.thigh
+	var rings := _torso_rings(a.sex)
 	for mi in model.find_children("*", "MeshInstance3D", true, false):
 		var m := (mi as MeshInstance3D).mesh
 		if m == null or mi.name == "WeaponTrail":
@@ -282,7 +291,7 @@ func _clip_check(name: String, a: Adventurer, model: Node3D) -> void:
 				total += 1
 				if g.y < a.global_position.y - 0.02:
 					below += 1
-				if _in_torso(spine.global_transform.affine_inverse() * g, dims.torso):
+				if _in_torso(spine.global_transform.affine_inverse() * g, rings):
 					inside += 1
 					continue
 				for t: Node3D in thighs:
@@ -295,6 +304,52 @@ func _clip_check(name: String, a: Adventurer, model: Node3D) -> void:
 	var share := float(inside) / maxf(total, 1)
 	check(name + ": not inside the body", share <= 0.04, "%d%% of the model inside" % roundi(share * 100.0))
 	check(name + ": not through the ground", float(below) / maxf(total, 1) <= 0.03, "%d of %d below the feet" % [below, total])
+
+
+## The sculpted body's own torso, as rings around the spine pivot. Measured
+## from the skin that hangs on the trunk, arms and legs left out.
+func _torso_rings(sex: String) -> Array:
+	if _rings.has(sex):
+		return _rings[sex]
+	var mesh: Mesh = load(CharacterLook.PEOPLE + "body_%s.res" % sex)
+	var trunk := PackedInt32Array()
+	var spine := Vector3.ZERO
+	var i := 0
+	for e: Array in mesh.get_meta("pivots"):
+		if e[0] in ["hips", "spine", "chest"]:
+			trunk.append(i)
+		if e[0] == "spine":
+			spine = Vector3(e[2][0], e[2][1], e[2][2])
+		i += 1
+	var arrays := mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / verts.size()
+	var bands := {}      # height band -> AABB
+	for v in verts.size():
+		var on_trunk := 0.0
+		for k in per:
+			if bones[v * per + k] in trunk:
+				on_trunk += weights[v * per + k]
+		if on_trunk < 0.6:
+			continue
+		var p := verts[v] - spine
+		var band := roundi(p.y / 0.04)
+		if bands.has(band):
+			bands[band] = (bands[band] as AABB).expand(p)
+		else:
+			bands[band] = AABB(p, Vector3.ZERO)
+	var keys := bands.keys()
+	keys.sort()
+	keys.reverse()
+	var out := []
+	for b: int in keys:
+		var box: AABB = bands[b]
+		out.append(Vector4(b * 0.04, box.size.x * 0.5, box.size.z * 0.5, box.get_center().z))
+	check("torso measured (%s)" % sex, out.size() >= 8, str(out))
+	_rings[sex] = out
+	return out
 
 
 static func _in_torso(p: Vector3, rings: Array) -> bool:

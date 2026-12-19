@@ -12,6 +12,7 @@ extends RefCounted
 ## Trees are procedural (curved trunks, branches, clustered canopies), a few
 ## variants per species, drawn with one MultiMesh per variant. Trunks collide.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const P := preload("res://scripts/wall/wall_props.gd")
 
 var half_width := 270.0
@@ -49,11 +50,11 @@ func build(parent: Node3D, p_paths: Array, seed_value: int) -> Node3D:
 	_field.tree_range = 700.0
 	_field.low_range = 110.0
 	_root.add_child(_field)
-	_place_trees()
-	_place_undergrowth()
-	_place_trail_details()
-	_flush()
-	_field.finish()
+	await _place_trees()
+	await _place_undergrowth()
+	await _place_trail_details()
+	await _flush()
+	await _field.finish()
 	return _root
 
 
@@ -131,6 +132,7 @@ func _place_trees() -> void:
 	var z := near_z - 1.0
 	var count := 0
 	while z > wall_z + 3.0:
+		await Pace.rest("wallwood: trees")
 		var x := -half_width + 6.0
 		while x < half_width - 6.0:
 			var p := Vector2(x + rng.randf_range(-2.2, 2.2), z + rng.randf_range(-2.2, 2.2))
@@ -183,12 +185,14 @@ func _place_undergrowth() -> void:
 		var m := P.rock_mesh(Vector3(1.6, 1.0, 1.3), 900 + k, 0.25)
 		m.surface_set_material(0, _mat("moss_rock"))
 		rocks.append(m)
+		await Pace.rest("wallwood: rock mesh")
 	var shroom := _mushroom_mesh(true)
 	var shroom_red := _mushroom_mesh(false)
 	var flowers := _flower_mesh()
 	var log_mesh := _log_mesh()
 	var z := near_z
 	while z > wall_z + 2.0:
+		await Pace.rest("wallwood: undergrowth")
 		var x := -half_width + 4.0
 		while x < half_width - 4.0:
 			var p := Vector2(x + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-1.5, 1.5))
@@ -298,10 +302,12 @@ func _place_trail_details() -> void:
 		var tm := TownMesh.new()
 		hangs.append(TownProps.trail_lamp(tm, lamp_rng))
 		lamps.append(_take_mesh(tm))
+		await Pace.rest("wallwood: lamp model")
 	var lamp_i := 0
 	var stone := P.rock_mesh(Vector3(0.6, 0.35, 0.5), 77, 0.25)
 	stone.surface_set_material(0, _mat("moss_rock"))
 	for ti in paths.size():
+		await Pace.rest("wallwood: trail details")
 		var pts: PackedVector2Array = paths[ti]
 		# Walk the trail, dropping things at intervals.
 		var dist := 0.0
@@ -351,6 +357,7 @@ func _place_trail_details() -> void:
 func _flush() -> void:
 	var i := 0
 	for mesh in _placed:
+		await Pace.rest("wallwood: set")
 		var d: Dictionary = _placed[mesh]
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D

@@ -12,16 +12,18 @@ extends CanvasLayer
 ##      that suit where you are going.
 ##   2. The next scene loads on a background thread
 ##      (ResourceLoader.load_threaded_request) while the vignette plays.
-##   3. The scene is swapped in behind the curtain. Scenes that build
-##      themselves in _ready() (the outpost, the land beyond) hold the main
-##      thread for a moment; the vignette's last frame stays on screen.
-##   4. After a few frames (shader warm-up) the curtain fades away.
+##   3. The scene is swapped in behind the curtain. The big ones (outpost,
+##      land beyond) build themselves a slice per frame (load_pace.gd) and say
+##      when they are whole (`is_built` / `ready_to_play`).
+##   4. Once the frames run smoothly (shaders, late arrivals) the curtain fades.
 ## If the player has been playing with the vignette, it waits for a key /
 ## click / button before lifting, so the toy isn't snatched away mid-play.
 ## go() falls back to a plain change_scene_to_file() if the autoload is
 ## missing, so callers never need to check.
 
 signal finished
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 const VIGNETTE_DIR := "res://scripts/ui/loading/vignettes/"
 const VIGNETTES := [
@@ -32,7 +34,9 @@ const VIGNETTES := [
 const MIN_SHOW := 2.4          # seconds the vignette is up at the least
 const FADE_IN := 0.5
 const FADE_OUT := 1.0
-const SETTLE_FRAMES := 8       # frames to let the new scene settle under the curtain
+const SETTLE_FRAMES := 8       # smooth frames in a row before the curtain lifts
+const SMOOTH_MS := 28.0        # what counts as smooth
+const SETTLE_MAX := 6.0        # seconds: after this it lifts anyway
 
 ## Beyond spawns -> region tag used to pick a fitting vignette.
 const REGION_OF_SPAWN := {
@@ -96,6 +100,11 @@ var _progress := 0.0
 var _shown := 0.0
 var _waiting_key := false
 var _key_pressed := false
+var _hold_mouse := false   # the toy needs the pointer: note what the new scene asks for, and give it at the end
+var _mouse_wanted := -1
+static var _kept: Array = []     # every script, loaded once
+var _warm: Thread
+static var _pieces := {}   # path -> how many pieces its last build had, for the bar
 
 
 ## Change scene through the loading screen (or directly if it isn't there).
@@ -112,6 +121,21 @@ static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 func _ready() -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _exit_tree() -> void:
+	if _warm:
+		_warm.wait_to_finish()
+
+
+static func _compile_scripts(dir := "res://scripts/") -> Array:
+	var out: Array = []
+	for f in ResourceLoader.list_directory(dir):
+		if f.ends_with("/"):
+			out.append_array(_compile_scripts(dir + f))
+		elif f.ends_with(".gd"):
+			out.append(load(dir + f))
+	return out
 
 
 func change_scene(path: String, info: Dictionary = {}) -> void:
@@ -137,6 +161,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	var mouse_before := Input.mouse_mode
 	_build(path, info)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_mouse_wanted = -1
+	_hold_mouse = true
 	var started := Time.get_ticks_msec()
 
 	# 1. curtain up
@@ -162,36 +188,82 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 			push_error("Loading: could not load %s" % path)
 			break
 		await tree.process_frame
-	while (Time.get_ticks_msec() - started) / 1000.0 < MIN_SHOW:
-		await tree.process_frame
 
-	# 3. if they've been playing, let them finish
+	# Scripts that scenes only ask for once they are running: compiled here, on a
+	# thread, and kept, so nothing has to compile in the middle of a frame.
+	if _kept.is_empty():
+		_warm = Thread.new()
+		_warm.start(func() -> Array:
+			var out := _compile_scripts()
+			for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
+				if f.ends_with(".res"):
+					out.append(load("res://models/people/" + f))
+			return out)
+		while _warm.is_alive():
+			await tree.process_frame
+		_kept = _warm.wait_to_finish()
+		_warm = null
+
+	# 3. swap the scenes and build the new one, a slice per frame
+	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
+	Pace.begin()
+	if packed == null or not Pace.active:
+		await tree.process_frame
+		await tree.process_frame
+		if packed:
+			tree.change_scene_to_packed(packed)
+		else:
+			tree.change_scene_to_file(path)   # surfaces the real error
+		await tree.process_frame
+		await tree.process_frame
+	else:
+		await _take_down(old_scene)
+		var scene := packed.instantiate()
+		await Pace.next("scene: instantiate")
+		tree.root.add_child(scene)
+		if not "is_built" in scene and scene.get_parent() == tree.root:
+			tree.current_scene = scene   # the outpost says itself when it is fit to be seen
+		await Pace.rest("scene: add")
+		var expected := float(_pieces.get(path, 400))
+		Pace.pieces = 0
+		while is_instance_valid(scene) and scene.is_inside_tree() and not _whole(scene):
+			_progress = 0.12 + 0.83 * minf(Pace.pieces / expected, 1.0)
+			await tree.process_frame
+		_pieces[path] = maxi(Pace.pieces, 1)
+	_arrived = true
+	_progress = 0.95
+
+	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
+	var smooth := 0
+	var waited := Time.get_ticks_msec()
+	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
+		var t := Time.get_ticks_usec()
+		await tree.process_frame
+		smooth = smooth + 1 if Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0 and Pace.waiting == 0 else 0
+	while Time.get_ticks_msec() - started < MIN_SHOW * 1000.0:
+		await tree.process_frame
+	_progress = 1.0
+
+	# 5. if they've been playing, let them finish; the new place holds still meanwhile
 	if _vignette.interacted:
+		var was_paused := tree.paused
+		tree.paused = true
 		_waiting_key = true
 		_prompt_label.visible = true
 		while not _key_pressed:
 			await tree.process_frame
 		_waiting_key = false
 		_prompt_label.visible = false
-
-	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
-	_progress = 0.9
-	# make sure the curtain is on screen before the main thread gets busy
-	await tree.process_frame
-	await tree.process_frame
-	if packed:
-		tree.change_scene_to_packed(packed)
-	else:
-		tree.change_scene_to_file(path)   # surfaces the real error
-	_arrived = true
-	for i in SETTLE_FRAMES:
-		await tree.process_frame
-	_progress = 1.0
+		tree.paused = was_paused
+	Pace.end()
+	_hold_mouse = false
 	# the new scene may have set the mouse mode itself; otherwise restore it
-	if Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and path != TITLE_SCENE:
+	if _mouse_wanted >= 0:
+		Input.mouse_mode = _mouse_wanted as Input.MouseMode
+	elif path != TITLE_SCENE:
 		Input.mouse_mode = mouse_before
 
-	# 4. curtain down
+	# 6. curtain down
 	tw = create_tween()
 	tw.tween_property(_curtain, "modulate:a", 0.0, FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
@@ -206,9 +278,51 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		change_scene(n[0], n[1])
 
 
+## True once a scene that builds over several frames has finished.
+static func _whole(scene: Node) -> bool:
+	for flag in [&"is_built", &"ready_to_play"]:
+		if flag in scene:
+			return scene.get(flag)
+	return true
+
+
+## Takes the old scene away a slice at a time: thousands of nodes freed at once
+## are a stall of their own.
+func _take_down(old: Node) -> void:
+	if old == null or not is_instance_valid(old):
+		return
+	old.get_parent().remove_child(old)   # leaves the tree whole, so everyone can still say goodbye
+	await Pace.next("old scene: leave")
+	var todo: Array = [old]
+	while not todo.is_empty():
+		var n: Node = todo.back()
+		var c := n.get_child_count()
+		if c == 0 or _small(n):
+			todo.pop_back()
+			n.free()
+			await Pace.rest("old scene: free")
+			continue
+		for i in range(c - 1, maxi(c - 65, -1), -1):
+			var k := n.get_child(i)
+			n.remove_child(k)
+			todo.append(k)
+
+
+static func _small(n: Node) -> bool:
+	if n.get_child_count() > 12:
+		return false
+	for k in n.get_children():
+		if k.get_child_count() > 12:
+			return false
+	return true
+
+
 func _process(delta: float) -> void:
 	if _curtain == null:
 		return
+	if _hold_mouse and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
+		_mouse_wanted = Input.mouse_mode
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_shown = lerpf(_shown, _progress, 1.0 - exp(-delta * 3.0))
 	_bar.queue_redraw()
 	if _prompt_label.visible:

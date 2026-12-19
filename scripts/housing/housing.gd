@@ -59,7 +59,7 @@ func setup(scene: Node, menu: StashMenu) -> void:
 	site.on_gate = plot_gate
 	site.on_storage = func(_i: int) -> void: await open_store(Stash.HOME)
 	scene.add_child(site)
-	site.setup(_find_town(scene), hosts)
+	await site.setup(_find_town(scene), hosts)
 	_ready_done = true
 
 

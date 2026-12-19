@@ -26,6 +26,9 @@ extends RefCounted
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
 
+const TownDressing := preload("res://scripts/outpost/town/town_dressing.gd")
+const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
@@ -62,7 +65,7 @@ var window_spots: Array = []
 
 static func build(parent: Node3D, s: Dictionary) -> Dictionary:
 	var b := TownBuilding.new()
-	return b._build(parent, s)
+	return await b._build(parent, s)
 
 
 func _build(parent: Node3D, s: Dictionary) -> Dictionary:
@@ -89,9 +92,12 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	if s.get("round", false):
 		_round_tower()
 	else:
-		_shell()
+		await _shell()
+	await Pace.rest("house: shell")
 	_interior()
-	tm.commit(node, "Mesh")
+	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
+	tm.commit(node, "Mesh", true, 45.0)
+	await Pace.rest("house: commit")
 	_finish()
 	var door_local := Vector3(door_x, 0, hd + 1.2)
 	if s.get("round", false):
@@ -156,6 +162,7 @@ func _shell() -> void:
 		_timber(0.0, h1, hw, hd, true)
 	_corner_quoins(0.0, h1, hw, hd, wall)
 	_door()
+	await Pace.rest("house: ground floor")
 	# upper floors
 	var y := h1
 	var cur_hw := hw
@@ -172,21 +179,26 @@ func _shell() -> void:
 		y += 0.15 + hu
 		cur_hw = nhw
 		cur_hd = nhd
+		await Pace.rest("house: upper floor")
 	top_y = y
 	top_hw = cur_hw
 	top_hd = cur_hd
 	_roof(upper)
+	await Pace.rest("house: roof")
 	if spec.get("turret", 0) != 0:
 		_turret(int(spec.turret))
 	if spec.get("chimney", true):
 		_chimney()
+	await Pace.rest("house: turret and chimney")
 	if spec.get("porch", false):
 		_porch()
 	if spec.get("ivy", false):
 		_ivy()
 	if String(spec.get("title", "")) != "":
 		_sign(spec.title)
+	await Pace.rest("house: porch, ivy, sign")
 	_details()
+	await Pace.rest("house: details")
 	# interior lights
 	lights.append([Vector3(0, h1 - 0.6, 0), Color(1.0, 0.74, 0.45), 1.5, maxf(w, d) * 0.95])
 	if floors > 1 and spec.get("stairs", false):
@@ -853,9 +865,11 @@ func _interior() -> void:
 		_stairs()
 		iz0 = _stair_rect().z1 + 0.2
 	var fire_side: Vector3 = markers.get("_fire_side", Vector3.ZERO)
+	var fire_info := {}
 	if fire_side != Vector3.ZERO and not spec.get("round", false):
 		var fx := fire_side.x * (hw - T)
 		var fz := clampf(fire_side.z, iz0 + 1.2, iz1 - 1.6)
+		fire_info = {"side": signf(fire_side.x), "z": fz}
 		var fire := TownFurniture.fireplace(tm, Vector3(fx, FLOOR_TOP, fz), -90.0 * fire_side.x, 1.8)
 		lights.append([fire, Color(1.0, 0.55, 0.25), 1.6, 6.0])
 		if fire_side.x > 0:
@@ -884,6 +898,8 @@ func _interior() -> void:
 		"tailor": _tailor(room)
 		"stable": _stable(room)
 		_: _home(room)
+	# the small things that say what this place is for (TownDressing)
+	TownDressing.dress(self, kind, room, fire_info)
 	if floors > 1 and spec.get("stairs", false) and kind != "inn":
 		_upstairs_simple()
 
@@ -1026,6 +1042,7 @@ func _upstairs_simple() -> void:
 	TownFurniture.chest(tm, Vector3(ohw - T - 2.2, y, ohd - T - 0.5), 180)
 	TownFurniture.rug(tm, Vector3(0, y, ohd * 0.4), Vector2(2.0, 1.6), "rug_green")
 	TownFurniture.shelf(tm, Vector3(-ohw + T + 0.2, y, 0.5), 90, 1.6, "books", rng)
+	TownDressing.upstairs(self, Vector3(0, y, 0), ohw - T, ohd - T, _stair_rect().z1 + 0.3)
 
 
 func _smithy(room: Rect2) -> void:
@@ -1182,8 +1199,7 @@ func _vault(room: Rect2) -> void:
 		for k in 3:
 			var p := Vector3(c.x + sx * room.size.x * 0.3, y, room.position.y + 1.2 + k * (room.size.y - 3.0) / 2.0)
 			tm.lathe(p, [Vector2(0, 0), Vector2(0.45, 0), Vector2(0.35, 0.2), Vector2(0.25, 0.9), Vector2(0.4, 1.0), Vector2(0, 1.0)], 8, "stone", Vector3.ZERO, true)
-			var relic: String = ["relic", "crystal", "gold_glint"][n % 3]
-			tm.blob(p + Vector3(0, 1.3, 0), Vector3(0.18, 0.28, 0.18), relic, 6, 4)
+			TownWares.pedestal_relic(tm, p + Vector3(0, 1.0, 0), n, rng)
 			n += 1
 	lights.append([Vector3(c.x, y + 1.6, c.y), Color(0.75, 0.45, 1.0), 2.0, 7.0])
 	TownFurniture.chest(tm, Vector3(c.x - 1.0, y, room.position.y + 0.5), 0, true)
@@ -1276,11 +1292,18 @@ func _bakery(room: Rect2) -> void:
 	lights.append([op + Vector3(0, 1.2, 1.3), Color(1.0, 0.55, 0.25), 1.6, 5.0])
 	TownFurniture.counter(tm, Vector3(room.get_center().x + 0.5, y, room.get_center().y), 0, 2.6)
 	markers["Shopkeeper"] = Vector3(room.get_center().x + 0.5, y, room.get_center().y - 0.9)
-	for k in 7:
-		tm.blob(Vector3(room.get_center().x - 0.7 + k * 0.28, y + 1.18, room.get_center().y), Vector3(0.12, 0.07, 0.2), "straw", 6, 3)
+	for k in 5:
+		TownWares.loaf(tm, Vector3(room.get_center().x - 0.4 + k * 0.24, y + 1.12, room.get_center().y), 90 + k * 13 % 25, 1.1)
 	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
+	# a bread rack: three wicker trays of round loaves
+	var rp := Vector3(room.end.x - 0.6, y, room.end.y - 1.0)
+	for sx in [-1, 1]:
+		for sz in [-1, 1]:
+			tm.cyl(rp + Vector3(sx * 0.32, 0, sz * 0.27), 0.025, 1.45, "wood_dark", 5)
 	for k in 3:
-		tm.box(Vector3(room.end.x - 0.6, y + 0.3 + k * 0.45, room.end.y - 1.0), Vector3(0.6, 0.35, 0.5), "straw", Vector3(0, k * 20, 0), false)
+		tm.box(rp + Vector3(0, 0.3 + k * 0.45, 0), Vector3(0.7, 0.04, 0.6), "wicker", Vector3.ZERO, false)
+		for q in 4:
+			TownWares.round_loaf(tm, rp + Vector3(-0.16 + (q % 2) * 0.32, 0.32 + k * 0.45, -0.14 + (q / 2) * 0.28), 0.95)
 
 
 func _tailor(room: Rect2) -> void:

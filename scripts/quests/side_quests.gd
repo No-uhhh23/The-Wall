@@ -38,7 +38,7 @@ func _on_node_added(node: Node) -> void:
 	var side: String = {"res://scenes/main.tscn": OutpostSide, "res://scenes/beyond/beyond.tscn": BeyondSide}.get(node.scene_file_path, "")
 	if side == "":
 		return
-	node.ready.connect(func() -> void:
+	preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(func() -> void:
 		_tidy()
 		var s: Node = load(side).new()
 		s.name = "SideQuestScene"

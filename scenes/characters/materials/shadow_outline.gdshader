@@ -4,7 +4,7 @@ shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled;
 
 uniform vec3 color : source_color = vec3(0.72, 0.52, 1.0);
-uniform float width = 0.011;
+uniform float width = 0.005;
 uniform float energy = 2.2;
 
 void vertex() {

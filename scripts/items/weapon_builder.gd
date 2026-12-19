@@ -117,6 +117,7 @@ static func build(item: Dictionary) -> Node3D:
 	root.set_meta("item_id", item.get("id", ""))
 	root.set_meta("weapon_type", type)
 	root.set_meta("length", length)
+	preload("res://scripts/ui/loading/load_pace.gd").mark("weapon model " + type)
 	return root
 
 

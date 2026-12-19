@@ -72,6 +72,10 @@ func _initialize() -> void:
 		var box := _world_bounds(holder)
 		var c := box.get_center()
 		var ext := maxf(box.size.x, box.size.y) * 1.12 + 0.02
+		if it.kind == "armor" and it.slot == "hands":
+			# One glove fills the picture; the pair hangs a whole body apart.
+			c.x = box.end.x - box.size.y * 0.3
+			ext = box.size.y * 1.15
 		cam.size = ext
 		var cam_dir := Vector3(0.0, 0.12, 1.0).normalized()
 		if it.kind == "armor":

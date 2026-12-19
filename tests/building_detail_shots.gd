@@ -49,7 +49,7 @@ func _initialize() -> void:
 	for s in SPECS:
 		var d: Dictionary = s.duplicate()
 		d.seed = hash(d.name)
-		TownBuilding.build(world, d)
+		await TownBuilding.build(world, d)
 	print("buildings: %d ms" % (Time.get_ticks_msec() - t0))
 	var cam := Camera3D.new()
 	cam.fov = 70.0

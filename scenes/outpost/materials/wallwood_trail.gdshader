@@ -4,7 +4,7 @@ shader_type spatial;
 // UV.y = metres along; COLOR.a = 0 at the ribbon's edges.
 // Packed earth in the middle with two faint ruts, pebbles and roots, fallen
 // leaves (gold and red near the town, dark needles deeper in), stretches of
-// old mossy stepping stones, and grass and moss nibbling at a ragged edge.
+// and grass and moss nibbling at a ragged edge.
 render_mode blend_mix, depth_draw_never, cull_back;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -78,32 +78,13 @@ void fragment() {
 	c = mix(c, stone_color.rgb * (0.28 + 0.4 * n2) * (0.7 + 0.5 * pv.z), peb * 0.9);
 	bump += peb * 0.5;
 
-	// old stepping stones in some stretches
-	float stretch = smoothstep(0.35, 0.6, sin(along * 0.045 + n1 * 2.0 + v_world.x * 0.05) * 0.5 + 0.5);
-	float spacing = 1.15;
-	float k = floor(along / spacing);
-	float fz = fract(along / spacing) - 0.5;
-	float jit = sn_hash(vec2(k, 3.0)) - 0.5;
-	vec2 sp = vec2((across - jit * 0.5) / 0.55, fz / 0.36);
-	float sd = length(sp) + (sn_noise(vec2(atan(sp.y, sp.x) * 2.0, k)) - 0.5) * 0.25;
-	float stone = (1.0 - smoothstep(0.88, 1.0, sd)) * stretch * step(0.15, sn_hash(vec2(k, 9.0)));
-	float grain = sn_noise(wp * 17.0) * 0.5 + sn_noise(wp * 47.0) * 0.5;
-	vec3 sc = stone_color.rgb * (0.34 + 0.16 * sn_hash(vec2(k, 1.0))) * (0.62 + 0.45 * n2 + 0.35 * grain);
-	float crack = 1.0 - smoothstep(0.0, 0.035, abs(sn_noise(wp * 2.6 + k * 3.1) - 0.5));
-	sc *= 1.0 - crack * 0.55;
-	sc = mix(sc, c, smoothstep(0.45, 1.0, sd + (n2 - 0.5) * 0.9) * 0.75);   // trodden soil lies over the edges
-	// moss creeping over the stones
-	sc = mix(sc, moss.rgb, smoothstep(0.55, 0.9, sn_fbm(wp * 1.7 + k) + (sd - 0.6) * 0.8) * 0.85);
-	c = mix(c, sc, stone);
-	bump += stone * ((1.0 - smoothstep(0.7, 1.0, sd)) * 0.8 + grain * 0.15 - crack * 0.3);
-
 	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
 	float pt;
 	float br;
 	vec3 wood_floor = tp_forest(wp, depth, pt, br);
 	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
-	c = mix(c, wood_floor * (0.7 + 0.6 * h0), creep * (1.0 - stone) * 0.85);
+	c = mix(c, wood_floor * (0.7 + 0.6 * h0), creep * 0.85);
 
 	// painterly breakup like the rest of the game
 	float pn = sn_fbm(wp * 0.5 + 3.0);
@@ -114,7 +95,7 @@ void fragment() {
 	// ragged dissolve into the forest floor
 	float a = COLOR.a;
 	float ragged = sn_fbm(wp * 1.6 + 4.0);
-	ALPHA = clamp(smoothstep(0.0, 0.55, a + (ragged - 0.5) * 0.7) + stone * 0.3, 0.0, 1.0) * 0.97;
+	ALPHA = clamp(smoothstep(0.0, 0.55, a + (ragged - 0.5) * 0.7), 0.0, 1.0) * 0.97;
 
 	// small bump from pebbles, ruts and stones
 	vec3 dpdx = dFdx(VERTEX);

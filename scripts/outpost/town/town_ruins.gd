@@ -10,6 +10,7 @@ extends RefCounted
 ## blocks (Array of [centre, half, yaw]) is what trees and lamps must avoid.
 
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CHUNK := 64.0
 const VIEW := 300.0
 
@@ -78,10 +79,13 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		if s[0] != "head" and not _clear(s[1], s[3]):
 			continue
 		call("_site_" + String(s[0]), s[1], float(s[2]))
+		await Pace.rest("ruins: " + String(s[0]))
 		blocks.append([s[1], Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
 	_gates()
+	await Pace.rest("ruins: gates")
 	_colonnade()
 	for key in _tms:
+		await Pace.rest("ruins: commit")
 		var mi: MeshInstance3D = (_tms[key] as TownMesh).commit(root, "Ruin_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW

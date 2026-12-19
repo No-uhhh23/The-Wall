@@ -87,6 +87,60 @@ const SURFACES := {
 	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"bark": [P.PLANKS, Color(0.4, 0.3, 0.22), Color(0.2, 0.15, 0.1), Vector2(4.0, 0.12), {"gap_width": 0.25, "grime": 0.0, "alt_color": Color(0.4, 0.48, 0.3), "alt_amount": 0.4, "nail_amount": 0.0, "streak_amount": 0.0}],
 	"bark_pale": [P.PLANKS, Color(0.66, 0.62, 0.56), Color(0.3, 0.28, 0.26), Vector2(4.0, 0.12), {"gap_width": 0.2, "grime": 0.0, "nail_amount": 0.0, "streak_amount": 0.0}],
+	# wares and props (TownWares): food, hides, leather, glass, metal
+	"bread": [P.PLAIN, Color(0.8, 0.55, 0.28), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"crust": [P.PLAIN, Color(0.56, 0.33, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"flour": [P.PLAIN, Color(0.94, 0.91, 0.84), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"cheese": [P.PLAIN, Color(0.96, 0.78, 0.36), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"meat": [P.PLAIN, Color(0.66, 0.3, 0.24), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"meat_dark": [P.PLAIN, Color(0.48, 0.2, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"apple": [P.PLAIN, Color(0.78, 0.2, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"apple_green": [P.PLAIN, Color(0.58, 0.74, 0.28), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"garlic": [P.PLAIN, Color(0.93, 0.9, 0.82), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"stew": [P.PLAIN, Color(0.5, 0.32, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"bone": [P.PLAIN, Color(0.9, 0.86, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"fur": [P.PLAIN, Color(0.55, 0.4, 0.27), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"fur_pale": [P.PLAIN, Color(0.86, 0.82, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"fur_dark": [P.PLAIN, Color(0.28, 0.23, 0.2), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"leather": [P.PLAIN, Color(0.5, 0.31, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"leather_dark": [P.PLAIN, Color(0.3, 0.19, 0.12), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"feather": [P.PLAIN, Color(0.94, 0.92, 0.88), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"feather_red": [P.PLAIN, Color(0.75, 0.22, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"feather_dark": [P.PLAIN, Color(0.22, 0.22, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"sackcloth": [P.PLAIN, Color(0.74, 0.65, 0.5), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"rope": [P.PLAIN, Color(0.72, 0.6, 0.4), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"wax": [P.PLAIN, Color(0.94, 0.9, 0.78), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"ink": [P.PLAIN, Color(0.07, 0.07, 0.09), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"glue": [P.PLAIN, Color(0.7, 0.55, 0.3), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"coal": [P.PLAIN, Color(0.11, 0.1, 0.1), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"clay": [P.PLAIN, Color(0.72, 0.46, 0.32), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"wicker": [P.THATCH, Color(0.72, 0.56, 0.34), Color(0.4, 0.3, 0.18), Vector2(0.12, 0.04), {"grime": 0.0}],
+	"goods": [P.PLAIN, Color(1, 1, 1), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "use_vertex_color": true}],   # see GOODS
+	"goods_glass": [P.PLAIN, Color(1, 1, 1), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "specular_glossiness": 80.0, "grime": 0.0, "use_vertex_color": true}],
+	"steel": [P.PLAIN, Color(0.62, 0.65, 0.7), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.75, "roughness": 0.3, "specular_strength": 0.7, "grime": 0.0}],
+	"copper": [P.PLAIN, Color(0.74, 0.44, 0.26), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.7, "grime": 0.0}],
+	"mail": [P.PLAIN, Color(0.4, 0.42, 0.45), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.6, "roughness": 0.6, "specular_strength": 0.7, "grime": 0.0}],
+	"glass_green": [P.PLAIN, Color(0.25, 0.45, 0.3), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "specular_glossiness": 80.0, "grime": 0.0}],
+	"glass_amber": [P.PLAIN, Color(0.6, 0.38, 0.14), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "specular_glossiness": 80.0, "grime": 0.0}],
+	"glass_dark": [P.PLAIN, Color(0.12, 0.12, 0.16), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "specular_glossiness": 80.0, "grime": 0.0}],
+	"glass_clear": [P.PLAIN, Color(0.7, 0.8, 0.82), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "specular_glossiness": 80.0, "grime": 0.0}],
+}
+
+## Small plain-coloured goods: TownMesh.commit draws all of these as one surface
+## ("goods", or "goods_glass") with the colour in the vertices, so a shop full
+## of wares costs a draw or two instead of thirty.
+const GOODS := ["bread", "crust", "flour", "cheese", "meat", "meat_dark", "apple", "apple_green", "garlic", "stew", "bone", "fur", "fur_pale", "fur_dark", "leather", "leather_dark", "feather", "feather_red", "feather_dark", "sackcloth", "rope", "wax", "ink", "glue", "coal", "clay"]
+const GOODS_GLASS := ["glass_green", "glass_amber", "glass_dark", "glass_clear"]
+## With those, what only makes sense close up: in a mesh of its own that is
+## skipped from afar (TownMesh.commit's goods_range).
+const SMALL := ["wicker", "steel", "copper", "mail", "gem_red", "gem_green", "gem_blue", "gem_violet", "potion_red", "potion_green", "potion_blue",
+	"book_red", "book_blue", "book_green", "book_purple", "brass", "parchment", "woven_red", "woven_blue", "woven_green", "gold_glint", "relic"]
+
+## field, dark, cream, accent of a woven rug (art/shaders/rug.gdshader)
+const RUGS := {
+	"woven_red": [Color(0.47, 0.12, 0.11), Color(0.15, 0.09, 0.12), Color(0.82, 0.7, 0.48), Color(0.16, 0.3, 0.38)],
+	"woven_blue": [Color(0.14, 0.24, 0.42), Color(0.08, 0.1, 0.18), Color(0.84, 0.78, 0.62), Color(0.55, 0.2, 0.15)],
+	"woven_green": [Color(0.2, 0.33, 0.22), Color(0.12, 0.13, 0.1), Color(0.85, 0.74, 0.5), Color(0.56, 0.28, 0.14)],
 }
 
 ## Weathering every surface of a pattern gets unless its key says otherwise
@@ -129,6 +183,10 @@ const GLOWS := {
 	"potion_green": [Color(0.4, 1.0, 0.45), 1.6],
 	"potion_blue": [Color(0.35, 0.6, 1.0), 1.6],
 	"gold_glint": [Color(1.0, 0.82, 0.4), 1.0],
+	"gem_red": [Color(1.0, 0.25, 0.3), 1.1],
+	"gem_green": [Color(0.3, 1.0, 0.5), 1.1],
+	"gem_blue": [Color(0.35, 0.55, 1.0), 1.1],
+	"gem_violet": [Color(0.75, 0.4, 1.0), 1.1],
 }
 
 ## Cloth: key -> [colour, trim colour]
@@ -181,6 +239,12 @@ static func get_mat(key: String) -> Material:
 	elif FOLIAGE.has(key):
 		var f: Array = FOLIAGE[key]
 		m = ArtStyle.foliage(f[0], f[1], {"translucency": 0.5, "tip_height": 9.0, "wind_strength": 0.03, "sphere_normals": 0.0})
+	elif RUGS.has(key):
+		var rm := ShaderMaterial.new()
+		rm.shader = load("res://art/shaders/rug.gdshader")
+		for i in 4:
+			rm.set_shader_parameter(["field", "dark", "cream", "accent"][i], RUGS[key][i])
+		m = rm
 	elif key == "water":
 		m = load("res://art/materials/water_lake.tres")
 	elif key == "stream":

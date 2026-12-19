@@ -22,10 +22,13 @@ extends RefCounted
 ##
 ## Each site root gets a "boss_spot" meta (Vector3, world) like the castles.
 
+const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
 var root: Node3D
 var gen: BeyondWorldGen
+var _mon: Monuments
 var _lights: Array = []
 var _boss_spot := Vector3.ZERO
 
@@ -35,6 +38,7 @@ static func build(node: Node3D, world: BeyondWorldGen, kind: String, seed_value:
 	s.root = node
 	s.gen = world
 	s.rng.seed = seed_value
+	s._mon = Monuments.new(node, world)
 	s._boss_spot = Vector3(0, 0.3, -24.0)
 	match kind:
 		"elder_tree": s._elder_tree()
@@ -46,6 +50,7 @@ static func build(node: Node3D, world: BeyondWorldGen, kind: String, seed_value:
 		"giants_stair": s._giants_stair()
 		"hamlet": s._hamlet()
 	BeyondMats.commit(s.tm, node, "Site", true)
+	s._mon._finish()
 	for l in s._lights:
 		var light := OmniLight3D.new()
 		light.position = l[0]
@@ -66,9 +71,21 @@ func _ground(x: float, z: float) -> float:
 
 
 func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
-	tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at))
-	tm.lathe(Vector3(0, -length * 0.1, 0), [Vector2(0, 0), Vector2(radius, length * 0.08), Vector2(radius * 0.95, length * 0.78), Vector2(0, length)], 6, mat, Vector3.ZERO, radius > 0.8)
-	tm.pop()
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
+	if radius > 0.8:
+		var c := CylinderShape3D.new()
+		c.radius = radius * 0.9
+		c.height = length * 0.8
+		tm.add_shape(c, Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at) * Transform3D(Basis(), Vector3(0, length * 0.35, 0)))
+
+
+func _obsidian(at: Vector3, dir: Vector3, radius: float, length: float) -> void:
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, "obsidian", int(at.x * 131.0 + at.z * 17.0 + length * 7.0), "obsidian")
+	if radius > 0.8:
+		var c := CylinderShape3D.new()
+		c.radius = radius * 0.85
+		c.height = length * 0.8
+		tm.add_shape(c, Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at) * Transform3D(Basis(), Vector3(0, length * 0.35, 0)))
 
 
 func _rock(p: Vector3, s: Vector3, mat: String, collide := false) -> void:
@@ -223,20 +240,30 @@ func _forge() -> void:
 	var g := _ground(0, 0)
 	# Lava pool with an obsidian lip.
 	var pool := Vector3(-10.0, g - 0.3, 6.0)
-	tm.cyl(pool + Vector3(0, -0.6, 0), 9.5, 0.9, "obsidian", 20)
+	# Slabs of cooled crust shoved up round the edge.
+	for k in 15:
+		var a := TAU * k / 15.0 + rng.randf_range(-0.12, 0.12)
+		var b := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(PI * 0.5 + rng.randf_range(-0.25, 0.1), 0, rng.randf_range(-0.4, 0.4)))
+		var l := rng.randf_range(3.6, 5.4)
+		_mon._piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(b.scaled_local(Vector3(l * 2.0, l, l * 1.9)), pool + Vector3(cos(a) * 8.7, rng.randf_range(-0.2, 0.25), sin(a) * 8.7 - 1.0)), Monuments.cliff_material())
 	tm.cyl(pool, 8.0, 0.35, "lava", 20)
 	_lights.append([pool + Vector3(0, 3.0, 0), Color(1.0, 0.45, 0.15), 26.0])
-	# The giant's anvil.
-	var ap := Vector3(8.0, g, -2.0)
-	tm.box(ap + Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 5.0), "stone_black")
-	tm.box(ap + Vector3(0, 4.2, 0), Vector3(4.0, 2.4, 3.0), "iron")
-	tm.box(ap + Vector3(0, 6.2, 0), Vector3(12.0, 1.8, 4.0), "iron")
-	tm.lathe(ap + Vector3(6.0, 6.2, 0), [Vector2(0, -0.9), Vector2(2.0, -0.9), Vector2(0, 0.9)], 4, "iron", Vector3(4.0, 0, 0))
-	# A hammer bigger than a house, resting against it.
-	tm.push(Transform3D(Basis(Vector3.BACK, 0.45), ap + Vector3(-6.0, 0, 4.0)))
-	tm.cyl(Vector3.ZERO, 0.6, 16.0, "timber", 8)
-	tm.box(Vector3(0, 16.0, 0), Vector3(6.0, 3.2, 3.2), "iron")
+	# The giant's anvil, on the rock it was bolted to.
+	var iron := Monuments.iron_material(Color(0.22, 0.20, 0.20), 0.35)
+	var ap := Vector3(10.0, g, -4.0)
+	_mon._piece("mound", Transform3D(Basis(Vector3.UP, 0.7).scaled_local(Vector3(7.0, 2.4, 5.0)), ap + Vector3(0, 0.2, 0)), Monuments.rock_material())
+	_mon._piece("giant_anvil", Transform3D(Basis.from_euler(Vector3(0.02, -0.12, -0.03)).scaled(Vector3.ONE * 5.0), ap + Vector3(-0.5, 1.4, 0)), iron)
+	# A hammer bigger than a house, its handle let fall against the anvil.
+	var lean := Basis(Vector3.BACK, -0.66)
+	var hammer := Transform3D(lean, ap + Vector3(-12.0, 1.3, 0.2))
+	_mon._piece("giant_hammer", hammer * Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3.ONE * 3.2), Vector3.ZERO), iron)
+	tm.push(hammer)
+	tm.tube([Vector3(0, -1.9, 0), Vector3(0.05, 3.0, 0), Vector3(-0.1, 8.0, 0.08), Vector3(0.04, 13.5, 0)], [0.66, 0.60, 0.52, 0.62], "great_bark", 12)
 	tm.pop()
+	var grip := CylinderShape3D.new()
+	grip.radius = 0.6
+	grip.height = 13.0
+	tm.add_shape(grip, hammer * Transform3D(Basis(), Vector3(0, 7.0, 0)))
 	# Ruined forge hall with a chimney.
 	var hp := Vector3(0, g, 18.0)
 	for sx: float in [-1.0, 1.0]:
@@ -245,13 +272,20 @@ func _forge() -> void:
 	tm.cyl(hp + Vector3(-4.0, 0, 4.5), 2.2, 24.0, "stone_black", 10, 1.7, true)
 	tm.lathe(hp + Vector3(-4.0, 1.0, 1.8), [Vector2(0, 0), Vector2(1.4, 0), Vector2(0, 1.4)], 6, "fire")
 	_lights.append([hp + Vector3(-4.0, 2.5, 1.0), Color(1.0, 0.55, 0.2), 12.0])
-	# Obsidian spires.
+	# Obsidian, broken out of the ground in sheaves.
 	for k in 9:
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(24.0, 40.0)
 		var p := Vector3(cos(a) * d, 0, sin(a) * d)
 		p.y = _ground(p.x, p.z) - 1.0
-		tm.lathe(p, [Vector2(0, 0), Vector2(rng.randf_range(1.5, 3.0), 0), Vector2(0, rng.randf_range(10.0, 26.0))], 5, "obsidian", Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2)), true)
+		var tall := rng.randf_range(10.0, 26.0)
+		var tilt := Vector3(rng.randf_range(-0.12, 0.12), 1.0, rng.randf_range(-0.12, 0.12))
+		_obsidian(p, tilt, tall * 0.11, tall)
+		for j in 4:
+			var b := rng.randf() * TAU
+			var out := Vector3(cos(b), 0, sin(b))
+			var l := tall * rng.randf_range(0.22, 0.55)
+			_obsidian(p + out * tall * 0.11, Vector3(0, 1, 0) + out * rng.randf_range(0.25, 0.7), l * 0.13, l)
 	_boss_spot = Vector3(0, g + 0.3, -18.0)
 
 
@@ -259,51 +293,21 @@ func _forge() -> void:
 
 func _colossus() -> void:
 	var g := _ground(0, 0)
-	var s := "sandstone_smooth"
-	# The head, tilted, buried to the chin.
+	# A stone king, buried to the beard: crown, broken hair, half shut eyes.
 	var hp := Vector3(0, g + 4.0, 0)
-	tm.push(Transform3D(Basis.from_euler(Vector3(0.15, 0.3, 0.25)), hp))
-	tm.blob(Vector3(0, 6.0, 0), Vector3(9.0, 11.0, 9.5), s, 14, 8)
-	tm.box(Vector3(0, 7.0, -8.6), Vector3(2.2, 6.0, 2.6), s)                      # nose
-	tm.box(Vector3(0, 11.5, -7.6), Vector3(12.0, 1.4, 3.0), s)                    # brow
-	for sx: float in [-1.0, 1.0]:
-		tm.blob(Vector3(sx * 3.6, 9.6, -8.2), Vector3(1.6, 0.9, 0.6), "void", 8, 4)  # eye sockets
-		tm.box(Vector3(sx * 9.0, 6.0, 0), Vector3(1.6, 6.0, 3.0), s)             # ears
-	tm.box(Vector3(0, 3.2, -8.2), Vector3(5.0, 0.6, 1.0), "void", Vector3.ZERO, false)   # mouth
-	# Crown band with a cracked gem.
-	tm.lathe(Vector3(0, 12.0, 0), [Vector2(7.0, 0), Vector2(7.9, 0), Vector2(7.6, 2.4), Vector2(6.6, 2.4)], 18, "brass")
-	for k in 9:
-		var a := TAU * k / 9.0
-		tm.lathe(Vector3(cos(a) * 7.2, 14.3, sin(a) * 7.2), [Vector2(0, 0), Vector2(0.9, 0), Vector2(0, 2.6)], 4, "brass")
-	tm.blob(Vector3(0, 13.2, -7.9), Vector3(1.2, 1.4, 0.6), "relic", 8, 4)
-	tm.pop()
-	var sh := SphereShape3D.new()
-	sh.radius = 9.0
-	tm.add_shape(sh, Transform3D(Basis(), hp + Vector3(0, 6.0, 0)))
-	# A great hand reaching out of the sand.
-	var hand := Vector3(22.0, g - 2.0, -6.0)
-	tm.push(Transform3D(Basis.from_euler(Vector3(-0.2, -0.5, 0.15)), hand))
-	tm.box(Vector3(0, 4.0, 0), Vector3(6.0, 8.0, 3.2), s)
-	for k in 4:
-		var x := -2.2 + k * 1.5
-		tm.box(Vector3(x, 10.0, -0.5 - k * 0.2), Vector3(1.3, 5.0 + (k % 2), 1.4), s, Vector3(-15.0 - k * 4.0, 0, 0))
-	tm.box(Vector3(3.6, 6.5, 0.3), Vector3(1.4, 4.0, 1.5), s, Vector3(0, 0, -40))
-	tm.pop()
-	tm.add_shape(TownMeshHelpers.box_shape(Vector3(6.5, 12.0, 4.0)), Transform3D(Basis(), hand + Vector3(0, 5.0, 0)))
-	# The broken sword, blade standing up out of a dune.
-	var sp := Vector3(-20.0, _ground(-20.0, 8.0) - 1.0, 8.0)
-	tm.push(Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)), sp))
-	tm.box(Vector3(0, 7.0, 0), Vector3(3.0, 14.0, 0.6), "iron")
-	tm.lathe(Vector3(0, 14.0, 0), [Vector2(0, 0), Vector2(1.6, 0), Vector2(0, 1.2)], 4, "iron")
-	tm.pop()
-	tm.add_shape(TownMeshHelpers.box_shape(Vector3(3.2, 14.0, 1.0)), Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)), sp + Vector3(0, 7.0, 0)))
+	_mon._piece("giant_head", Transform3D(Basis.from_euler(Vector3(0.12, 0.3, 0.2)).scaled(Vector3.ONE * 11.0), hp + Vector3(0, 3.6, 0)), Monuments.stone_material(true))
+	# A great hand reaching out of the sand, one finger lost.
+	_mon._piece("giant_hand", Transform3D(Basis.from_euler(Vector3(-0.16, -0.5, 0.12)).scaled(Vector3.ONE * 6.2), Vector3(22.0, _ground(22.0, -6.0) + 4.4, -6.0)), Monuments.stone_material())
+	# His sword, driven into a dune to half its length.
+	_mon._piece("giant_sword", Transform3D(Basis.from_euler(Vector3(0.12, 0.4, -0.18)).scaled_local(Vector3(7.5, 7.5, 9.0)), Vector3(-20.0, _ground(-20.0, 8.0) - 3.5, 8.0)), Monuments.iron_material(Color(0.74, 0.54, 0.35)))
 	# Dunes heaped against everything.
-	for k in 12:
+	var dunes := [[Vector3(-1, 0, -7.5), Vector3(13.0, 2.4, 8.0)], [Vector3(7.5, 0, 3.0), Vector3(9.0, 2.8, 12.0)], [Vector3(-8.0, 0, 4.0), Vector3(8.0, 2.2, 11.0)],
+		[Vector3(22.0, 0, -5.0), Vector3(8.0, 1.8, 6.5)], [Vector3(-20.0, 0, 8.0), Vector3(7.5, 2.0, 6.0)]]
+	for k in 6:
 		var a := rng.randf() * TAU
-		var d := rng.randf_range(6.0, 30.0)
-		var p := Vector3(cos(a) * d, 0, sin(a) * d)
-		p.y = _ground(p.x, p.z) - 0.5
-		tm.blob(p, Vector3(rng.randf_range(3.0, 7.0), rng.randf_range(0.8, 2.0), rng.randf_range(3.0, 6.0)), "sand_plain", 8, 3)
+		var d := rng.randf_range(14.0, 32.0)
+		dunes.append([Vector3(cos(a) * d, 0, sin(a) * d), Vector3(rng.randf_range(6.0, 11.0), rng.randf_range(0.8, 1.9), rng.randf_range(5.0, 9.0))])
+	_mon.heaps(dunes)
 	_lights.append([hp + Vector3(0, 18.0, -10.0), Color(0.75, 0.5, 1.0), 14.0])
 	_boss_spot = Vector3(0, g + 0.3, -28.0)
 
@@ -313,32 +317,20 @@ func _colossus() -> void:
 func _frozen_falls() -> void:
 	var g := _ground(0, 0)
 	# A curved ice-crusted cliff behind (local +Z), with the frozen fall down its middle.
+	var rock := Monuments.cliff_material()
 	for k in 9:
 		var a := lerpf(-1.1, 1.1, k / 8.0)
 		var p := Vector3(sin(a) * 30.0, g - 2.0, cos(a) * 30.0)
 		var h := 34.0 - absf(a) * 10.0 + rng.randf_range(-3, 3)
-		# Craggy buttresses: stacked lumps, narrowing upward, snow on top.
-		tm.add_shape(BeyondSites.TownMeshHelpers.box_shape(Vector3(9.0, h, 8.0)), Transform3D(Basis(Vector3.UP, a), p + Vector3(0, h * 0.5, 0)))
-		for j in 4:
-			var t := j / 4.0
-			var c := p + Vector3(rng.randf_range(-1.5, 1.5), h * (0.15 + t * 0.75), rng.randf_range(-1.0, 1.0))
-			tm.blob(c, Vector3(6.2 - t * 1.6, h * 0.24, 5.4 - t * 1.0), "rock_frost", 9, 5)
-		tm.blob(p + Vector3(0, h * 0.97, 0), Vector3(4.6, 1.4, 4.2), "snow_cap", 9, 4)
-	# The fall: long ice columns poured down the face, bulging where the water
-	# froze in waves, fanning out into a frozen pool.
-	for k in 9:
-		var x := (k - 4) * 1.5 + rng.randf_range(-0.4, 0.4)
-		var top_y := g + 30.0 - absf(k - 4) * 1.6
-		# Column from the pool (y = g) up to the lip, wider at the foot.
-		var steps := 10
-		var col := []
-		for j in steps + 1:
-			var t := float(j) / steps
-			col.append(Vector2(0.8 + 0.45 * sin(t * 13.0 + k * 1.7) + (1.0 - t) * 1.1, (top_y - g) * t))
-		col.append(Vector2(0.0, top_y - g))
-		col.insert(0, Vector2(0.0, 0.0))
-		tm.lathe(Vector3(x, g, 25.0 - absf(k - 4) * 0.3), col, 7, "ice_block")
-	tm.box(Vector3(0, g + 15.0, 26.0), Vector3(14.0, 30.0, 2.0), "ice_block", Vector3.ZERO, false)
+		# Craggy buttresses: great shards of the mountain, shoulder to shoulder.
+		for j in 3:
+			var kind: String = ["stone1", "stone3", "stone4"][(k + j) % 3]
+			var tall: float = h * [1.0, 0.74, 0.46][j]
+			var off := Vector3(rng.randf_range(-3.0, 3.0), 0, [0.5, -2.6, -5.0][j])
+			var b := Basis(Vector3.UP, a + PI + rng.randf_range(-0.35, 0.35)) * Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.08, 0.08)))
+			_mon._piece(kind, Transform3D(b.scaled_local(Vector3([40.0, 30.0, 22.0][j], tall, [42.0, 30.0, 24.0][j])), p + Basis(Vector3.UP, a) * off), rock)
+	# The fall, poured down the middle and stopped, its spray heaped in the pool.
+	_mon._piece("ice_fall", Transform3D(Basis().scaled(Vector3(9.5, 10.4, 10.0)), Vector3(0, g + 0.2, 25.0)), Monuments.ice_material())
 	tm.cyl(Vector3(0, g + 0.05, 16.0), 9.0, 0.3, "ice_block", 22)
 	# Ice spires and a rune shrine.
 	for k in 12:

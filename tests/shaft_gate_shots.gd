@@ -1,7 +1,7 @@
 extends SceneTree
 ## Renders the shaft gates and the Wallwood trails, and checks them.
 ## Run (needs a renderer):
-##   godot --path . --script res://tests/shaft_gate_shots.gd [-- --only=name,name] [--checks-only]
+##   godot --audio-driver Dummy --path . --script res://tests/shaft_gate_shots.gd [-- --only=name,name] [--checks-only]
 ## Saves PNGs to user://shots/gate_*.png.
 ## Checks: 16 shaft triggers where they always were, every mouth reachable
 ## from its forecourt, every trail free of colliders from the ring road to
@@ -29,6 +29,8 @@ func _shots() -> Dictionary:
 		var x := _x(GATES[r])
 		s["%s_front" % r] = [Vector3(x + 2.0, 1.7, WALL_Z + 21.0), -4.0, 22.0]
 		s["%s_close" % r] = [Vector3(x - 4.5, 1.7, WALL_Z + 11.0), 28.0, 22.0]
+		s["%s_court" % r] = [Vector3(x - 3.2, 1.7, WALL_Z + 13.5), 32.0, -24.0]
+		s["%s_jamb" % r] = [Vector3(x - 1.5, 1.7, WALL_Z + 6.0), -38.0, 12.0]
 	# on the trails themselves, looking along them
 	for k in [[6, 0.12, "trail_a"], [10, 0.45, "trail_b"], [3, 0.8, "trail_c"], [13, 0.3, "trail_d"]]:
 		var pts: PackedVector2Array = _outpost._trails[k[0]]["main"]
@@ -37,6 +39,7 @@ func _shots() -> Dictionary:
 		var ahead := pts[mini(i + 12, pts.size() - 1)] - p
 		var yaw := rad_to_deg(atan2(ahead.x, -ahead.y))
 		s[k[2]] = [Vector3(p.x, 1.7, p.y), yaw, 2.0]
+		s[k[2] + "_down"] = [Vector3(p.x, 1.7, p.y), yaw, -28.0]
 	# straight down on a trail with a fork
 	for ti in _outpost._trails.size():
 		var tr: Dictionary = _outpost._trails[ti]
@@ -72,7 +75,7 @@ func _initialize() -> void:
 		sun.set(prop, rig.get(prop))
 	rig.free()
 	world.add_child(sun)
-	sun.global_transform.basis = Basis.looking_at(Vector3(0.55, -0.5, 0.67).normalized())
+	sun.transform.basis = Basis.looking_at(Vector3(0.55, -0.5, 0.67).normalized())
 	var outpost: OutpostBuilder = load("res://scenes/outpost/outpost.tscn").instantiate()
 	world.add_child(outpost)
 	_outpost = outpost
@@ -108,7 +111,42 @@ func _initialize() -> void:
 		var p := "user://shots/gate_%s.png" % name
 		img.save_png(p)
 		print("saved ", ProjectSettings.globalize_path(p), "  t=%d ms" % (Time.get_ticks_msec() - t0))
+	for a in args:
+		if a.begins_with("--cost="):   # --cost=<other ancient_stone.gdshader>: GPU ms, this one against that one
+			await _cost(outpost, a.substr(7))
 	quit(0 if ok else 1)
+
+
+func _cost(outpost: Node, other: String) -> void:
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var now: Shader = load("res://scenes/wall/materials/ancient_stone.gdshader")
+	var old := Shader.new()
+	old.code = FileAccess.get_file_as_string(other)
+	var mats := {}
+	for mi: MeshInstance3D in outpost.find_children("*", "MeshInstance3D", true, false):
+		for i in (mi.mesh.get_surface_count() if mi.mesh else 0):
+			var m := mi.mesh.surface_get_material(i) as ShaderMaterial
+			if m and m.shader == now:
+				mats[m] = true
+	var rid := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(rid, true)
+	for view in ["verdant_close", "shimmer_jamb", "verdant_front"]:
+		var s: Array = _shots()[view]
+		cam.global_position = s[0]
+		cam.rotation = Vector3(deg_to_rad(s[2]), deg_to_rad(-s[1]), 0)
+		var out := "COST %s" % view
+		for pass_i in 4:
+			for m: ShaderMaterial in mats:
+				m.shader = now if pass_i % 2 == 0 else old
+			for i in 30:
+				await process_frame
+			var t: Array[float] = []
+			for i in 60:
+				await process_frame
+				t.append(RenderingServer.viewport_get_measured_render_time_gpu(rid))
+			t.sort()
+			out += "  %s %.2f ms" % ["now" if pass_i % 2 == 0 else "other", t[30]]
+		print(out)
 
 
 func _checks(world: Node3D, outpost: OutpostBuilder) -> bool:

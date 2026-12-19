@@ -2,7 +2,7 @@ extends SceneTree
 ## Pictures of every castle, site and floating island in the land beyond,
 ## plus the badlands mesas. Saved to user://shots/sites/. Needs a renderer:
 ##   godot --audio-driver Dummy --path . --script res://tests/beyond_sites_shots.gd -- --no-mobs
-## Add  -- --only=Duskhold  (node name) to take just one.
+## Add  -- --only=Duskhold,TitansRibs  (node names) to take just those.
 
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)
@@ -25,7 +25,7 @@ func _initialize() -> void:
 	cam.current = true
 	scene.terrain.viewer = cam
 	for l: Node3D in scene.landmarks.get_children():
-		if only != "" and String(l.name) != only:
+		if only != "" and not String(l.name) in only.split(","):
 			continue
 		var kind: String = l.get_meta("landmark_kind", "isle")
 		var xf := l.global_transform
@@ -51,6 +51,12 @@ func _initialize() -> void:
 			views = [["view", Vector3(10, 7, -34), Vector3(0, 2, 0)], ["near", Vector3(0, 2.2, 1), Vector3(12, 3, 4)]]
 		elif kind == "elder_tree":
 			views = [["view", Vector3(40, 22, -105), Vector3(0, 26, 0)]]
+		elif kind == "colossus":
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["face", Vector3(-6, 3, -26), Vector3(0, 11, 0)], ["sword", Vector3(-34, 4, -12), Vector3(-12, 6, 6)]]
+		elif kind == "forge":
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["anvil", Vector3(6, 4, -26), Vector3(6, 4, 0)]]
+		elif kind == "frozen_falls":
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["fall", Vector3(-8, 4, -2), Vector3(0, 14, 25)]]
 		else:
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)]]
 		for v in views:

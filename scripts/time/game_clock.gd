@@ -213,7 +213,7 @@ func _on_node_added(node: Node) -> void:
 	if not enabled or node.get_parent() != get_tree().root:
 		return
 	if node.scene_file_path == MAIN_SCENE or node.scene_file_path == BEYOND_SCENE:
-		node.ready.connect(_on_scene_ready.bind(node), CONNECT_ONE_SHOT)
+		preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(_on_scene_ready.bind(node), CONNECT_ONE_SHOT)
 
 
 func _on_scene_ready(scene: Node) -> void:

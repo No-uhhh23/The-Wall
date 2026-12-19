@@ -1,19 +1,22 @@
 class_name WallStorm
 extends Node3D
-## The storm that never leaves the Wall's crest: stacked sheets of dark cloud
-## that hug the face and hang out over the forest, and lightning that strikes
-## the crest every few seconds (bolt, flash light, cloud flash).
-## Emits `lightning(world_pos, strength)` so the ambience can play thunder.
+## The storm that never leaves the Wall's crest: one bank of 3D cloud wrapped
+## over the crest and hanging out above the forest (storm_cloud.gdshader walks
+## through it inside a box), and lightning that strikes the crest and lights
+## the bank from within. Emits `lightning(world_pos, strength)` so the
+## ambience can play thunder.
 
 signal lightning(world_pos: Vector3, strength: float)
 
-const SH_CLOUD := preload("res://scenes/wall/materials/wall_cloud.gdshader")
+const SH_CLOUD := preload("res://scenes/wall/materials/wall_cloud.gdshader")   # the mist at the foot
+const SH_STORM := preload("res://scenes/wall/materials/storm_cloud.gdshader")
 const SH_BOLT := preload("res://scenes/wall/materials/wall_bolt.gdshader")
+const NOISE := preload("res://scenes/wall/materials/storm_noise.res")
 
 var shape: WallShape
 var _rng := RandomNumberGenerator.new()
-var _cloud_mats: Array[ShaderMaterial] = []
-var _cloud_base := {}   # material -> [cloud_color, lit_color] at full daylight
+var _mat: ShaderMaterial
+var _cheap := false
 var _timer := 3.0
 var _bolt: MeshInstance3D
 var _bolt_mat: ShaderMaterial
@@ -30,54 +33,36 @@ func setup(p_shape: WallShape) -> void:
 
 func _ready() -> void:
 	var h := shape.height
-	# [bottom y, top y, out from the face, darkness]
-	var layers := [
-		[h * 0.62, h * 0.95, 25.0, 0.95],
-		[h * 0.7, h * 1.08, 70.0, 0.85],
-		[h * 0.78, h * 1.18, 130.0, 0.75],
-		[h * 0.86, h * 1.28, 210.0, 0.65],
-		[h * 0.95, h * 1.35, 320.0, 0.55],
-	]
-	for i in layers.size():
-		var L: Array = layers[i]
-		var m := ShaderMaterial.new()
-		m.shader = SH_CLOUD
-		var dark: float = L[3]
-		m.set_shader_parameter("cloud_color", Color(0.17, 0.16, 0.21).lerp(Color(0.3, 0.3, 0.36), 1.0 - dark))
-		m.set_shader_parameter("lit_color", Color(0.38, 0.36, 0.45).lerp(Color(0.55, 0.55, 0.6), 1.0 - dark))
-		m.set_shader_parameter("density", 0.95)
-		m.set_shader_parameter("coverage", 0.36 + i * 0.03)
-		m.set_shader_parameter("scale", 0.0045 - i * 0.0004)
-		m.set_shader_parameter("drift", Vector2(0.012 + i * 0.004, 0.002) * (1.0 if i % 2 == 0 else -1.0))
-		m.set_shader_parameter("edge_fade", 0.22)
-		m.set_shader_parameter("near_fade", 80.0)
-		_cloud_mats.append(m)
-		var mi := MeshInstance3D.new()
-		mi.name = "Cloud%d" % i
-		mi.mesh = ribbon(shape, -shape.half_extent, shape.half_extent, 24.0, L[0], L[1], L[2], 0.0, 12)
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-	# A low, ragged ceiling hanging out over the forest.
-	var deck := ShaderMaterial.new()
-	deck.shader = SH_CLOUD
-	deck.set_shader_parameter("cloud_color", Color(0.2, 0.19, 0.24))
-	deck.set_shader_parameter("lit_color", Color(0.42, 0.4, 0.48))
-	deck.set_shader_parameter("density", 0.9)
-	deck.set_shader_parameter("coverage", 0.4)
-	deck.set_shader_parameter("scale", 0.0035)
-	deck.set_shader_parameter("drift", Vector2(0.01, 0.008))
-	deck.set_shader_parameter("near_fade", 80.0)
-	_cloud_mats.append(deck)
-	var dmi := MeshInstance3D.new()
-	dmi.name = "CloudDeck"
-	dmi.mesh = _deck_mesh(h * 0.9, 420.0)
-	dmi.material_override = deck
-	dmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(dmi)
+	var ends := shape.bend(shape.half_extent)
+	var lo := Vector3(-shape.half_extent, h * 0.56, ends - 230.0)
+	var hi := Vector3(shape.half_extent, h * 1.2, 620.0)
+	_mat = ShaderMaterial.new()
+	_mat.shader = SH_STORM
+	_mat.render_priority = -10   # everything else see-through is in front of it
+	var params := {"noise_tex": NOISE, "table": _table(), "box_min": lo, "box_max": hi, "crest": h,
+		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent}
+	for k: String in params:
+		_mat.set_shader_parameter(k, params[k])
+	var box := BoxMesh.new()
+	box.size = hi - lo
+	var mi := MeshInstance3D.new()
+	mi.name = "Clouds"
+	mi.material_override = _mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# The mesh stays at the node's origin (the shader works in Wall space).
+	var arr := box.get_mesh_arrays()
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	for i in verts.size():
+		verts[i] += (lo + hi) * 0.5
+	arr[Mesh.ARRAY_VERTEX] = verts
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	mi.mesh = m
+	add_child(mi)
 
 	_bolt_mat = ShaderMaterial.new()
 	_bolt_mat.shader = SH_BOLT
+	_bolt_mat.render_priority = -11   # behind the cloud: only the glow comes through
 	_bolt = MeshInstance3D.new()
 	_bolt.name = "Bolt"
 	_bolt.material_override = _bolt_mat
@@ -123,44 +108,50 @@ static func ribbon(sh: WallShape, x0: float, x1: float, step: float, y0: float, 
 	return m
 
 
-func _deck_mesh(y: float, reach: float) -> ArrayMesh:
-	var verts := PackedVector3Array()
-	var uvs := PackedVector2Array()
-	var idx := PackedInt32Array()
-	var nx := 60
-	var nz := 8
-	for j in nz + 1:
-		var v := float(j) / nz
-		for i in nx + 1:
-			var u := float(i) / nx
-			var x := lerpf(-shape.half_extent, shape.half_extent, u)
-			var face_z := shape.bend(x) + shape.lean(x, y)
-			# Sags as it reaches out, like a heavy brow.
-			verts.append(Vector3(x, y - v * v * 140.0, face_z - 20.0 + v * reach))
-			uvs.append(Vector2(u, v))
-	for j in nz:
-		for i in nx:
-			var a := j * (nx + 1) + i
-			idx.append_array([a, a + nx + 1, a + 1, a + 1, a + nx + 1, a + nx + 2])
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_TEX_UV] = uvs
-	arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return m
+## What changes along the Wall: how far the rock leans, how low the bank sags
+## and how far out it swells. One row of pixels for the shader.
+func _table() -> ImageTexture:
+	var n := FastNoiseLite.new()
+	n.seed = shape.seed * 13 + 3
+	n.frequency = 1.0 / 380.0
+	var img := Image.create(256, 1, false, Image.FORMAT_RGBF)
+	for i in 256:
+		var x := (float(i) / 255.0 * 2.0 - 1.0) * shape.half_extent
+		var prow := shape.lean(x, shape.height) / maxf(shape.overhang, 1.0)
+		img.set_pixel(i, 0, Color(prow, clampf(0.5 + n.get_noise_1d(x) * 0.9, 0.0, 1.0), clampf(0.5 + n.get_noise_1d(x + 9000.0) * 0.9, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
 
 
-## Scales the storm to the scene's light: brightness 1 = day, ~0.1 = night.
-func set_light(brightness: float, haze: Color) -> void:
-	for m in _cloud_mats:
-		if not _cloud_base.has(m):
-			_cloud_base[m] = [m.get_shader_parameter("cloud_color"), m.get_shader_parameter("lit_color")]
-		var b: Array = _cloud_base[m]
-		m.set_shader_parameter("cloud_color", (b[0] as Color) * brightness)
-		m.set_shader_parameter("lit_color", (b[1] as Color) * brightness)
-		m.set_shader_parameter("haze_color", haze)
+## Follows the scene's light. `sky` is the colour of the open sky or fog,
+## `haze` the colour the far Wall fades into (same as the rock's).
+func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: float, haze_max: float) -> void:
+	var s := sky.srgb_to_linear()
+	var lum := s.get_luminance()
+	# Cold slate, with only a breath of the sky's own colour.
+	var sky_l := Vector3(0.80, 0.80, 1.45).lerp(Vector3(s.r, s.g, s.b) / maxf(lum, 0.001), 0.25) * lum
+	_mat.set_shader_parameter("sky_light", sky_l * 0.48)
+	_mat.set_shader_parameter("low_light", sky_l * 0.05)
+	if sun:
+		var c := sun.light_color.srgb_to_linear() * sun.light_energy
+		_mat.set_shader_parameter("sun_dir", (global_basis.inverse() * sun.global_basis.z).normalized())
+		_mat.set_shader_parameter("sun_light", Vector3(c.r * 0.8, c.g * 0.8, c.b) * 0.45)
+	var hz := haze.srgb_to_linear()
+	_mat.set_shader_parameter("haze_color", Vector3(hz.r, hz.g, hz.b))
+	_mat.set_shader_parameter("haze_density", haze_density)
+	_mat.set_shader_parameter("haze_max", haze_max)
+	# Render scale below 100% is how the game is told to go easy on the card.
+	var cheap := get_viewport() != null and get_viewport().scaling_3d_scale < 0.99
+	if cheap != _cheap:
+		_cheap = cheap
+		_mat.set_shader_parameter("steps", 20 if cheap else 32)
+		_mat.set_shader_parameter("full_light", 0 if cheap else 1)
+		_mat.set_shader_parameter("step_size", 26.0 if cheap else 15.0)
+
+
+func _flash(f: float) -> void:
+	_bolt_mat.set_shader_parameter("intensity", f)
+	_flash_light.light_energy = f * 9.0
+	_mat.set_shader_parameter("flash_light", Vector3(0.62, 0.55, 1.0) * f * 10.0)
 
 
 func _process(delta: float) -> void:
@@ -178,16 +169,11 @@ func _process(delta: float) -> void:
 		for k in [[0.0, 1.0], [0.12, 0.6], [0.26, 0.85]]:
 			f = maxf(f, k[1] * exp(-maxf(_flash_t - k[0], 0.0) * 18.0) * (1.0 if _flash_t >= k[0] else 0.0))
 		f *= _flash_strength
-		_bolt_mat.set_shader_parameter("intensity", f)
-		_flash_light.light_energy = f * 9.0
-		for m in _cloud_mats:
-			m.set_shader_parameter("flash", f)
+		_flash(f)
 		if _flash_t > 0.7:
 			_flash_t = -1.0
 			_bolt.visible = false
-			_flash_light.light_energy = 0.0
-			for m in _cloud_mats:
-				m.set_shader_parameter("flash", 0.0)
+			_flash(0.0)
 
 
 ## Lightning strikes somewhere along the crest.
@@ -206,8 +192,8 @@ func strike() -> void:
 	_flash_t = 0.0
 	_flash_pos = (a + b) * 0.5 + Vector3(0, 0, 60)
 	_flash_light.position = _flash_pos
-	for m in _cloud_mats:
-		m.set_shader_parameter("flash_pos", to_global(_flash_pos))
+	_mat.set_shader_parameter("flash_a", a)
+	_mat.set_shader_parameter("flash_b", b)
 	lightning.emit(to_global(b), _flash_strength)
 
 

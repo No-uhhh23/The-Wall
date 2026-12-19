@@ -38,6 +38,10 @@ static func _armor_display(it: Dictionary, sex: String) -> Node3D:
 		var xf := _local_to(n, look)
 		n.get_parent().remove_child(n)
 		n.transform = xf
+		for c in n.get_children():
+			if c is MeshInstance3D:   # no body to bend with: show it as it was cut
+				c.skin = null
+				c.skeleton = NodePath()
 		root.add_child(n)
 	look.free()
 	return root

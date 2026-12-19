@@ -273,9 +273,13 @@ static func _card(b: Buf, base: Vector3, dir: Vector3, length: float, width: flo
 
 
 static func _hang(b: Buf, at: Vector3, length: float, a: float, phase: float, sway: float) -> void:
-	var w := Vector3(cos(a), 0, sin(a)) * length * 0.35
+	# Two cards crossed at right angles (and narrower), so a strand of moss
+	# has body from every side instead of reading as a flat cut-out.
 	var down := Vector3(0, -length, 0)
-	_quad(b, at - w + down, at + w + down, at - w, at + w, at + Vector3(0, 2, 0) - w.cross(Vector3.UP), phase, sway, 0.8, 0, MOSS, 1.0, 1.0, 0.0, Color(0.62, 0.72, 0.45))
+	for k in 2:
+		var ang := a + k * PI * 0.5
+		var w := Vector3(cos(ang), 0, sin(ang)) * length * 0.24
+		_quad(b, at - w + down, at + w + down, at - w, at + w, at + Vector3(0, 2, 0) - w.cross(Vector3.UP), phase, sway, 0.8, 0, MOSS, 1.0, 1.0, 0.0, Color(0.62, 0.72, 0.45))
 
 
 ## a, b = the stem end (v0), c, d = the tip (v1). Normals fan out from the crown's middle.

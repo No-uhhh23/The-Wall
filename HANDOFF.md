@@ -15,31 +15,76 @@ https://github.com/No-uhhh23/The-Wall and grew from the published history, not
 the local one, so bring them in by taking the branch's own changes (diff from
 where it left the published `main`), not with a plain `git merge`.
 
-1. **TOP PRIORITY: loading screens** (no code yet). The interactive loading
-   scene must never freeze. Measure the main-thread stalls in each load, then
-   spread the town build, the world beyond and shader compiling across frames
-   or threads, and keep the curtain up until the place is built.
+1. **TOP PRIORITY: loading screens** (partly done, paused Dec 19). The
+   interactive loading scene must never freeze.
+   - Done (`1233253`, `a9d0f2d`): `scripts/ui/loading/load_pace.gd`. Builders call
+     `await Pace.rest("name")` after each piece; under a loading screen they
+     give way after `BUDGET_USEC` (15 ms) a frame, elsewhere they still build in
+     one call. Callers must `await` builders. `main.gd` and the outpost say
+     `built` when whole (`Pace.done_signal(node)` for plug-ins), the land beyond
+     `world_ready`. The curtain waits for `built` and 8 calm frames. The town
+     cache is now a folder, one file per town child, read on threads.
+   - Measure: `tests/load_stall_test.gd -- --only=select,new,continue,beyond
+     --nodes --top=20` names the piece behind each gap. It fails above 50 ms,
+     and still does. `LOAD_PACE=0` gives the old behaviour to compare.
+   - Numbers (headless, PC busy, so rough; worst gap): cold outpost 14971 ms
+     before; about 250-350 now with the save at about 100. Warm 4845 ms before,
+     296 in the last run (22 gaps over 50 ms, 11.3 s load). Edits made after that
+     run (ground parts, trails, terraces, secrets) are not measured. People will
+     change when the new bodies land.
+   - Not measured at all: the land beyond (out, back, after death) and any
+     windowed run, so shader and upload gaps are unknown.
+   - Tests: smoke, loading_flow, town, outpost, beyond, plants, housing, secrets,
+     wall_free pass. crossing_test and death_home_test exit 0 but printed script
+     errors (a freed player in `secrets.gd`, since fixed; and a beyond_sites.gd
+     caught mid-edit): rerun both. intro_test was never run to its end (it needs
+     over 200 s), nor people_test.
+   - Next: SkillCaster's first load (190), secret places (50-60 each), people
+     and menu tabs (75-145), `_pick` in the loading screen (90-180 at the start);
+     then beyond: terrain collision, castles, `terrain.refresh_now`, scatter
+     cells; then a windowed muted run and warming shaders behind the curtain.
 2. **Geometric shapes into real models** (on `main`, partly done): see
    "Paused 2026-12-18" at the end of this file for what is finished, the
    sculpts waiting to be placed, and the rest of the sweep.
-3. **Carvings and crystals**: branch `claude/carvings-1797660608` (8575411),
-   notes in `HANDOFF_carvings.md` there. Shaft gate carvings with depth,
-   hanging moss, varied crystal clusters. Not looked at yet: run
-   `tests/crystal_shots.gd` and `tests/shaft_gate_shots.gd` before taking it
-   in. `shaft_gate.gd` also changed on `main` (mushrooms). Still to do: painted
-   dais rings, smudged ground patches, orange rock shards.
-4. **Interiors and market goods**: branch `claude/project-thread-v3s5do`,
-   notes in `docs/HANDOFF_interiors.md` there. About 70 props, a set for each
-   kind of building, 14 stalls with real goods. Look for clipping and floating
-   things, then take it in. `town_furniture.gd`, `town_props.gd` and
-   `town_mats.gd` also changed on `main` (lanterns, boulders, mushrooms): keep
-   both sides.
-5. **Storm clouds at the Wall** (no code yet): `WallStorm` is five flat sheets
-   and a ceiling, which shows grid lines and hard edges where it meets rock.
-   Plan: one sun-lit 3D cloud volume, a soft fade at the rock, lightning that
-   glows inside it. The Wall's back face also looks darker and bluer than the
-   nearer snowy hills, with a seam: make its haze follow the scene's fog.
+3. **Carvings and crystals**: done (0111d6a), see "Gate carvings, courts and
+   crystals" at the end. Not looked at: the Geode Crown and Frozen Falls up
+   close with the new crystals, and the hanging moss. The gate ivy is still
+   tubes and blobs.
+4. **Interiors and market goods**: taken in and committed ("Interiors: ..."),
+   tests pass; paused by Noah on Dec 19 before the check in the running town.
+   Nothing of this is left uncommitted. Next: photograph Lantern Way and a few
+   shops in the real town with `tests/qa_shots.sh --scene=outpost`, compare
+   frame time with 0111d6a, and load the town twice to see that goods come
+   back right from the build cache. See "Interiors and wares" at the end.
+5. **Storm clouds at the Wall**: done (Dec 19), see "The Wall itself". The
+   back face now fades into the scene's fog like the hills.
+   Paused by Noah on Dec 19. Nothing of this item is uncommitted. Cost measured
+   at 720p with only the Wall loaded; not measured again in the full town or
+   beyond. Still to look at: the back face at dusk and night.
+   **Giants** (head, hand, sword, hammer, anvil, ice fall): looked at, head and
+   hammer resculpted, placed in `beyond_sites.gd` through `_mon._piece()`.
+   Materials are in `beyond_monuments.gd` (`stone_material`, `iron_material`,
+   `ice_material`, `cliff_material`; shaders `monument`, `ice_fall`); `heaps()`
+   makes dunes out of the land's own material. Look: `tests/sculpt_shots.gd` (seconds) or
+   `beyond_sites_shots.gd -- --only=TheSunkenColossus,TheEmberForge,TheFrozenFalls`.
+   Titan's bone warmed a little. `beyond_castles_test` passes; `beyond_test` and
+   `quests_test` were cut off by an 85 s limit on a busy PC, so run them again, and walk
+   to the boss and chest at each of the three sites. Frame time there not measured.
+   Still plain boxes: forge hall walls, the fall's rune pillars.
+   **Ground patches beyond the Wall**: not done, `terrain_pbr.gdshader` is
+   unchanged. Cause found: the rock and dirt borders follow the slope of single 4 m
+   triangles, and their noise is laid flat (xz), so it smears on steep faces.
+   Next: decide rock and dirt from a blurred slope (`textureLod(land_normal, uv, 1.6)`,
+   where up is the BLUE channel; a first try read green and turned the grass to
+   rock), slide the noise lookups by height, widen `hblend` edges to about 0.6
+   near and 1.2 far, blend the two rocks at a region border, and lean the
+   `ROCK_ALT` streaks toward the main rock's colour. Best view: Titan's Ribs skull side, and (600, 300).
 6. **Wall rock**: done. `claude/wall-rock-1797655423` is already in `main`.
+7. **Characters and armour redesign**: done (Dec 19), waiting for Noah's eye.
+   See "Characters and armour, second design" at the end; it replaces what the
+   older sections say about how bodies, cloaks and armour are built. Riders
+   were only looked at sitting still on the courser. Not looked at: the new
+   people in the full running town.
 
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
@@ -190,7 +235,10 @@ lanterns and windows already glow).
 
 ## Characters and classes (`scripts/characters/`, `scenes/characters/materials/`, `scripts/ui/`)
 
-Five classes, each male or female, on one shared rounded humanoid body. No
+Bodies, clothes and armour were redone on Dec 19: see "Characters and armour,
+second design" at the end.
+
+Five classes, each male or female, on one shared humanoid body. No
 races, no skin or face options: the class material and cloak are the identity.
 
 | id | Name | Body | Starter cloak |
@@ -271,7 +319,7 @@ i.e. origin on the cliff edge, +Z pointing out over the drop.
   follows whatever environment the art pass sets.
 - The vista raises the active camera's `far` to 30 km (`camera_far`), since the
   player camera ships with 2 km.
-- Look test (needs a renderer): `godot --path . --script res://tests/vista_shots.gd -- --main`
+- Look test (needs a renderer): `godot --audio-driver Dummy --path . --script res://tests/vista_shots.gd -- --main`
   saves six views from the cliff to `user://shots/vista_*.png`. Without `--main`
   it uses a stand-in plateau. `--hide=CloudSea,ValleyMist` and
   `--set=haze_density=0.0` help when tuning.
@@ -375,7 +423,7 @@ close, Q/E previous/next tab. While open it disables the local
   party and duel are placeholders until online play / the duel flow exist.
 - Settings: instances the title screen's `SettingsPanel` (its own theme),
   controls list, return to game / title (`GameFlow.to_title`) / quit.
-- Test (needs a renderer): `godot --path . --script res://tests/menus_shots.gd`
+- Test (needs a renderer): `godot --audio-driver Dummy --path . --script res://tests/menus_shots.gd`
   (add `-- --plain` to skip the outpost). Checks equip/skills/quests, saves
   `user://shots/menu_*.png`.
 
@@ -439,8 +487,8 @@ shaders, so it sits in the same light as the rest of the game.
   shields face -Z. Markers: `Tip` (blade tip, for trails and hit sweeps),
   `Muzzle` (projectile start on staves, wands, bows, crossbows; -Z = shot
   direction), `OffGrip` (second hand on two-handers).
-- `armor_builder.gd`: pieces are thick shells fitted to `CharacterLook.DIMS`
-  (male and female) and hung on the body's bones, so they animate for free.
+- `armor_builder.gd`: loads the sewn meshes in `models/people/` (see
+  "Characters and armour, second design" at the end).
 - `equipment.gd` (`Equipment`): `Equipment.of(character)` returns (and on
   first use creates) the "Equipment" child; no scene edits needed.
   `equip(id)`, `unequip(slot)`, `equip_many(ids)`, `get_all()`,
@@ -750,7 +798,7 @@ The Sun-Scorned Warlord (Sunscar Bastion). New rig features: serpent
 `legs`/`mandibles`/`plates` (centipedes, `shape.wave` damps the slither),
 flyer style `bat`, quadruped `shell`, biped `hammer`.
 
-Death filmstrips: `godot --path . --script res://tests/death_shots.gd --
+Death filmstrips: `godot --audio-driver Dummy --path . --script res://tests/death_shots.gd --
 --mob=thornback_boar:rear --mob=kharzul` (needs a renderer).
 
 Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
@@ -828,16 +876,27 @@ OutpostBuilder. Local frame: x along the Wall, y up, face looks toward +Z.
   use it now).
 - Only the bottom 130 m of the face casts shadows, on purpose: the sun comes
   from the north, and a full-height shadow would leave the town dark all day.
-- `wall_storm.gd` (`WallStorm`): cloud sheets hugging the crest plus a deck
-  sagging out over the forest, lightning every 3.5-12 s (bolt mesh, flash
-  light, clouds flash). Signal `lightning(pos, strength)`.
+- `wall_storm.gd` (`WallStorm`) + `materials/storm_cloud.gdshader`: one bank of
+  3D cloud walked through in short steps inside a box. `bank()` in the shader is
+  its shape (follows the crest, sags and swells from a per-Wall `_table()`),
+  `storm_noise.res` eats the billows (baked by `tools/sculpt/storm_noise.py` then
+  `bake_storm_noise.gd`, which needs a window). Sun, sky and haze come from
+  `set_light()` once a second. It stops at the depth buffer and thins over the
+  last 45 m, so no edge at the rock. Lightning is a glow along `flash_a`..`flash_b`
+  inside it; signal `lightning(pos, strength)`. Tune: `thickness`, `billow_size`,
+  `step_size`, `steps`. Render scale under 100% picks fewer steps.
+  GPU at 720p on a 3060 Ti: 0.2 to 0.8 ms (inside the cloud), cheap path 0.2 to 0.3;
+  the old sheets took 0.25 to 0.3. Look and time: `tests/storm_shots.gd -- --scene=bare --time`
+  (`--scene=outpost|beyond --hour=14,18.6,23 --strike`).
+- `scene_fog` (on for the back face): the rock and storm use the environment's
+  fog colour and density instead of the Wall's own dark haze.
 - `wall_ambience.gd` (`WallAmbience`): synthesised sound, no audio files:
   moaning wind through resonant filters (louder near the Wall), deep rumble,
   thunder after each strike (delayed by distance), rock impacts.
 - Shaders in `scenes/wall/materials/`. `wall_rock` uses the shared toon light
   but does its own haze (`FOG`), darker and colder than the scene fog, which
   bleached the face to pale blue. `wall_cloud` does the same for the storm.
-- Test (needs a renderer): `godot --path . --script res://tests/wall_shots.gd`
+- Test (needs a renderer): `godot --audio-driver Dummy --path . --script res://tests/wall_shots.gd`
   saves views to `user://shots/wall_*.png` and checks that all 16 mouths are
   open and the rock between them is solid. `tests/outpost_test.gd` still
   walks four trails into their tunnels.
@@ -1321,7 +1380,7 @@ keeps trees clear of `_paths` (coarse trails) plus `_clear_paths` (forks and a
 glade before each gate); its lanterns and edge stones follow the curves.
 `outpost._trails` holds the dense curves.
 
-Test (renderer): `godot --path . --script res://tests/shaft_gate_shots.gd`
+Test (renderer): `godot --audio-driver Dummy --path . --script res://tests/shaft_gate_shots.gd`
 checks 16 triggers unmoved, every mouth open at three heights, every trail
 free of colliders, and saves `user://shots/gate_*.png` (one gate per region,
 trails, tunnel). In the cloud the process can hang after quitting; the shots
@@ -1952,6 +2011,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 ## Cobblestones (Dec 18)
 
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
+- Where street and plaza stones meet, `Cobbles._owner_mask` gives every spot one owner and the shader cuts the stones to that line, so they never lie inside each other.
 - The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
 - `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.
 
@@ -1991,10 +2051,8 @@ Noah asked for a pause here. Noah likes the current art style; keep it.
 - Grass beyond the Wall, all voices, Wall rock relief, town pass: done earlier.
 
 **In progress**
-- `models/beyond/giant_head, giant_hand, giant_sword, giant_hammer, giant_anvil, ice_fall` are sculpted and baked but NOT looked at and NOT placed. They replace the blocks in `beyond_sites.gd` (`_colossus`, `_forge`, `_frozen_falls`); place them with `_piece()` as in `beyond_monuments.gd`. Models face -Z. They need a stone, iron and ice material (`old_bone.gdshader` with other colours is a start for stone).
 - New boulders, waystones, climb trail lamps, campfire and gate mushrooms have not been looked at in game yet.
 - Trail lamp posts use "bark", which shows stepped plank lines; try "great_bark". Glowing mushrooms could be brighter at night.
-- The Titan's bone colour was darkened after the last pictures; check it.
 
 **Queued from Noah, not done**
 - The rest of the sweep: Elder Tree crown (use "crown" sprays as `_heart_tree` does), Geode Crown rim and crystals (`Masonry.crystal`), Drowned Temple idols and box reeds, obsidian spires, notice board, barrels, crates.
@@ -2003,3 +2061,78 @@ Noah asked for a pause here. Noah likes the current art style; keep it.
 - Later: higher-stakes story, sculpted ram, wolf, lizard, griffin and drake mounts, control hints overlapping skill slots, mist card edge at the shaft gates, two stalls missing in town.
 
 Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_sites_shots.gd -- --only=<NodeName>` photographs landmarks.
+
+## Gate carvings, courts and crystals (`scripts/wall/shaft_gate.gd`, `scripts/beyond/crystal_cluster.gd`)
+
+- `ancient_stone.gdshader`: carvings have depth. Within 16 m a ray walk sinks
+  the cuts in (`carve_depth`, metres; past about 0.14 motifs swim), bevels tilt
+  the light, and every cut gets a shadow under its upper lip and a lit lower
+  lip, because the gates stand in the Wall's shade. Fine cuts fade by pixel
+  size so nothing shimmers. `carve()` holds the motifs.
+- The court: separate stones right out to a ragged rim, a medallion inside a
+  kerb of cut blocks (`_kerb`). Rubble is `TownProps.boulder`. Ashen gates have
+  obsidian clusters instead of orange-rimmed spikes.
+- Forest trails: the painted grey stepping stones are real slabs now
+  (`wallwood_trails.gd`, `_stepping_stones`).
+- `CrystalCluster` (preload it, no class name): `build(seed, height, spread)`,
+  `place(...)`, `into_town_mesh(...)`; palettes violet, teal, blue, rose, ice,
+  ember, obsidian. Material key `crystal_<palette>` in `BeyondMats`.
+- Look: `tests/shaft_gate_shots.gd -- --only=<region>_front|_close|_court|_jamb,
+  trail_a_down`; `--cost=<other shader file>` prints GPU time against another
+  version of the stone shader. `tests/crystal_shots.gd` for the clusters.
+
+## Interiors and wares (`scripts/outpost/town/town_wares.gd`, `town_dressing.gd`)
+
+- `TownWares`: about 70 small props and the market stalls (`stall_wares` sets
+  the main pieces, `stall_stock` fills the rest). `TownDressing.dress()` fits
+  out each kind of building, `upstairs()` and `_inn_rooms()` the upper floors.
+- `TownMesh.commit(..., goods_range)`: plain-coloured goods (`TownMats.GOODS`)
+  become one surface with vertex colours; with a range they and `SMALL` go into
+  "<name>Goods", without shadows and not drawn past it (45 m for buildings).
+  New plain wares: add the colour to `SURFACES` and the key to `GOODS`.
+- Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`.
+- A stall whose spot is taken moves to the nearest free one on the street.
+- Look: `tests/interior_shots.gd -- home,inn,stalls` (no town build, 20 s;
+  prints surfaces and triangles per building). Homes under 10.5 m wide have no
+  walkable upstairs.
+
+## Characters and armour, second design (Dec 19)
+
+Slim, long-legged bodies and tailored court armour. 22 outfits: one starter
+outfit per class (`garb_<class>`) and the 17 armour sets.
+
+- Nothing is built at run time. `tools/sculpt/` makes the meshes in Python
+  (numpy, scipy, Pillow) and Godot bakes them, with LODs, into
+  `models/people/<outfit>_<slot>_<sex>.res`. One slot is one surface.
+  - `human.py` the bodies and heads, `tailor.py` surfaces that follow the body,
+    `garments.py` coats, collars, pauldrons, boots, hair and so on,
+    `armory.py` the 22 outfits (about 15 lines each: edit here),
+    `patterns.py` the ten surface patterns.
+  - `bash tools/sculpt/bake_people.sh [body|patterns|<outfit> ...] --sex=male`
+    (seconds for one outfit; bake both sexes after a change).
+- `CharacterLook` still poses pivots; `PeopleSkeleton` copies them onto a
+  Skeleton3D after everything else has run, and body, clothes and armour are
+  skinned to it. Head pieces hang on the head pivot. A slot shows the class's
+  own clothes unless armour covers it (`set_covered`, called by `Equipment`).
+- The body mesh has no legs or hands under the clothes: a new outfit must cover
+  them. Under the clothes the trunk is drawn in by 5.5 mm.
+- `finery.gdshader` is the one material for clothes and armour. Colour, trim,
+  pattern and kind (metal, cloth, leather, satin, hair, gem, bone) are stored in
+  the vertices.
+- `cloak_builder.gd` only makes the cloak sheet and its particles now; collars
+  and pauldrons belong to the outfits.
+- Icons: all 85 armour icons are new (`tests/items_icons.gd -- only=<ids>`, then
+  `--import`). The eight newer sets no longer borrow icons.
+- Cost, 1920x1080, off-screen, old and new one after the other
+  (`tests/people_perf.gd`), median whole frame: 18 people in armour near
+  4.9 ms before, 2.7 after; at 45 m 3.9 before, 1.8 after; one person near
+  1.0 both. Draw calls for 18: 4175 before, 795 after. Near triangles went up
+  (3.0 to 3.9 million with shadows), so GPU time near is 0.2 ms higher.
+- Look: `bash tests/people_shots.sh voidweave:shadow:female garb:life:male
+  --views=three,back,bust [--run]` (muted, off-screen; `OUT=` sets the folder).
+- `tests/weapons_test.gd` measures the torso from the baked body and takes
+  `--part=1/7`. Known, same in the old code: the first weapon of a run fails
+  "drawn beyond the wall" and "in the right hand bone"; `menus_shots.gd` fails
+  two skill point checks; `character_select_shot.gd` stops after the select
+  screen because it looks for the player before loading is over (not compared
+  with the old code).

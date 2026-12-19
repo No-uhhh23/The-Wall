@@ -10,6 +10,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const FALL_LIMIT := -150.0
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @onready var terrain: BeyondTerrain = $Terrain
 @onready var scatter: BeyondScatter = $Scatter
@@ -80,10 +81,10 @@ func _exit_tree() -> void:
 
 
 func _finish_loading() -> void:
-	terrain.setup(gen)
-	landmarks.build(gen)
+	await terrain.setup(gen)
+	await landmarks.build(gen)
 	_beacon = landmarks.get_node_or_null("BeaconofAster")
-	_make_spawns()
+	await _make_spawns()
 	var clear := []
 	for m in spawns_root.get_children():
 		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
@@ -92,34 +93,50 @@ func _finish_loading() -> void:
 			clear.append([Vector2(l.position.x, l.position.z), 70.0])
 	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/)
 		clear.append_array(get_node("/root/Secrets").beyond_clearings(gen, landmarks))
+	await Pace.rest("beyond: secret clearings")
 	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
 	var structures := BeyondStructures.new()
 	structures.name = "Structures"
 	add_child(structures)
-	structures.build(gen, clear.duplicate())
+	await structures.build(gen, clear.duplicate())
 	clear.append_array(structures.clearings())
 	trails.build(self)   # before the scatter, which stays off them
-	scatter.build(gen, clear)
+	await Pace.rest("beyond: trails")
+	await scatter.build(gen, clear)
 	if _art:
 		_art.toonify_tree(landmarks)
 		_art.toonify_tree(spawns_root)
+		await Pace.rest("beyond: toonify")
 	player = PLAYER_SCENE.instantiate()
+	if Pace.active:
+		player.process_mode = Node.PROCESS_MODE_DISABLED   # until the land is whole
 	add_child(player)
 	var cam := player.get_node_or_null("CameraPivot/SpringArm3D/Camera3D") as Camera3D
 	if cam:
 		cam.far = 6000.0
 	terrain.viewer = player
+	await Pace.rest("beyond: player")
 	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
+	await Pace.rest("beyond: menus")
 	_place_player(spawn_name)
-	loading.visible = false
-	ready_to_play = true
+	await Pace.rest("beyond: near ground")
 	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
+	await Pace.rest("beyond: wall back")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
+	await Pace.rest("beyond: mobs")
 	BeyondAtmosphere.attach(self)  # region fog, sky tint, sun, drifting particles
+	await Pace.rest("beyond: atmosphere")
 	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
+	await Pace.rest("beyond: ground cover")
 	Mount.attach(self)  # your mount waits by the arch you came out of (scripts/mounts/); -- --no-mount skips
+	await Pace.rest("beyond: mount")
 	LootCache.attach(self)  # chests in castles, sites and "loot_spots" (scripts/loot/); -- --no-loot skips
+	await Pace.rest("beyond: chests")
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
+	await Pace.rest("beyond: water")
+	loading.visible = false
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	ready_to_play = true
 	world_ready.emit()
 
 
@@ -142,7 +159,8 @@ func _make_spawns() -> void:
 		var to_centre := Vector2(-xz.x, -xz.y)
 		marker.rotation.y = atan2(-to_centre.x, -to_centre.y)
 		spawns_root.add_child(marker)
-		_make_way_back(marker)
+		await _make_way_back(marker)
+		await Pace.rest("beyond: way back")
 
 
 ## The way back: a grand carved gate cut into a crag of the land's own rock
@@ -158,7 +176,7 @@ func _make_way_back(marker: Marker3D) -> void:
 	root.position = Vector3(0, 0, 7.0)
 	root.rotation.y = PI
 	marker.add_child(root)
-	root.build(StringName(marker.name), gen, terrain.material)
+	await root.build(StringName(marker.name), gen, terrain.material)
 	root.area.body_entered.connect(func(b: Node3D) -> void:
 		if ready_to_play and b == player and b.has_node("PlayerController"):
 			_go_home())

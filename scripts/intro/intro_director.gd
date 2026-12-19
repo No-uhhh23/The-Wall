@@ -59,6 +59,7 @@ func _start_climb(arrive: Vector3) -> void:
 	_add_wind()
 	hosts.set_intro_objective("Climb the last stretch to the outpost")
 	hosts.set_waypoint(trail.top_point, "Outpost")
+	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # the title opens with the curtain
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
 	await hosts.show_center(L.PROLOGUE_TITLE, 1.6, 54)

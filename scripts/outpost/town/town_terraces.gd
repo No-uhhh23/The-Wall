@@ -7,6 +7,7 @@ extends RefCounted
 ## where a street ramps through. Committed in 64 m chunks so they cull.
 
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CHUNK := 64.0
 const HALF_T := 0.75        # hides the 1 m step in the ground grid behind it
 const MIN_WALL := 0.55
@@ -31,9 +32,11 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	town.add_child(root)
 	for i in Levels.PLATEAUS.size():
 		for t in Levels.PLATEAUS[i].terr:
-			_edge(i, float(t[0]), false)
+			await _edge(i, float(t[0]), false)
+			await Pace.rest("terraces: edge")
 	for k in Levels.PITS.size():
-		_pit(Levels.PITS[k])
+		await _pit(Levels.PITS[k])
+		await Pace.rest("terraces: pit")
 	for key in _tms:
 		var tm: TownMesh = _tms[key]
 		if _faces.has(key):
@@ -44,6 +47,7 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		var mi := tm.commit(root, "Terrace_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW
+		await Pace.rest("terraces: commit")
 	return stairs
 
 
@@ -72,7 +76,7 @@ func _edge(i: int, offset: float, _unused: bool) -> void:
 		var r := Levels.radius(i, a) - offset
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 		a += 2.0 / r
-	_wall_line(pts, 1.0)
+	await _wall_line(pts, 1.0)
 
 
 ## Round sunken place: the wall faces inward, two stairs lead down.
@@ -82,7 +86,7 @@ func _pit(p: Dictionary) -> void:
 	for k in n:
 		var a := TAU * k / n
 		pts.append(p.c + Vector2(cos(a), sin(a)) * float(p.r))
-	_wall_line(pts, -1.0, [int(n * 0.16), int(n * 0.66)])
+	await _wall_line(pts, -1.0, [int(n * 0.16), int(n * 0.66)])
 
 
 ## A closed line of wall. side = +1: low ground is on the outside of the loop.
@@ -100,6 +104,7 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 	var run := 0.0
 	var broken := false
 	for k in n:
+		await Pace.rest("terraces: wall")
 		var A: Dictionary = info[k]
 		var B: Dictionary = info[(k + 1) % n]
 		var ha: float = A.hi - A.lo

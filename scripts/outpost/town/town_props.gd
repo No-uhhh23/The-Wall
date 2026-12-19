@@ -2,6 +2,7 @@
 class_name TownProps
 extends RefCounted
 
+const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const PlantField := preload("res://scripts/plants/plant_field.gd")
 
 ## Outdoor pieces of the town, drawn into a TownMesh: trees, market stalls,
@@ -87,7 +88,7 @@ static func grow(parent: Node3D, plants: Array) -> Node3D:
 	parent.add_child(f)
 	for p in plants:
 		f.add(p[0], p[1], p[2])
-	f.finish()
+	await f.finish()
 	return f
 
 
@@ -280,8 +281,9 @@ static func fence(tm: TownMesh, pts: Array, ground: TownGround, rng: RandomNumbe
 				tm.add_shape(s, Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), (A + B) / 2 + Vector3(0, 0.6, 0)))
 
 
-## Market stall facing local +Z: counter, posts, a sagging striped awning, goods.
-static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, goods: Array, rng: RandomNumberGenerator) -> void:
+## Market stall facing local +Z: counter, posts, a sagging striped awning, and
+## the wares of its trade (see TownWares.stall_wares).
+static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, wares: String, rng: RandomNumberGenerator) -> void:
 	tm.push_at(pos, yaw, Vector3(0, rng.randf_range(-3, 3), 0))
 	var w := rng.randf_range(3.4, 4.2)
 	tm.box(Vector3(0, 0.5, 0.9), Vector3(w, 1.0, 0.8), "boards", Vector3.ZERO, true)
@@ -316,17 +318,13 @@ static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, goods: 
 			[Vector2(0, 0.9), Vector2(1, 0.9), Vector2(1, 1.0), Vector2(0, 1.0)], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 		tm.tri(Vector3(x0, y - 0.35, 1.66), Vector3(x1, y - 0.35, 1.66), Vector3((x0 + x1) / 2, y - 0.55, 1.66), cloth,
 			[Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 1)], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
-	# goods on the counter and the back shelf
-	for i in goods.size():
-		var gx := -w / 2 + 0.5 + i * ((w - 1.0) / maxf(1.0, goods.size() - 1.0))
-		var gk: String = goods[i]
-		if i % 2 == 0:
-			tm.box(Vector3(gx, 1.25, 0.95), Vector3(0.5, 0.34, 0.42), gk, Vector3(0, 15.0 * i, 0), false)
-		else:
-			tm.blob(Vector3(gx, 1.28, 0.95), Vector3(0.22, 0.2, 0.22), gk, 7, 4)
+	# the back shelves, and what this merchant sells (TownWares)
 	for i in 3:
 		tm.box(Vector3(-1.1 + i * 1.1, 1.5, -0.85), Vector3(0.6, 0.06, 0.4), "wood", Vector3.ZERO, false)
-		tm.box(Vector3(-1.1 + i * 1.1, 1.72, -0.85), Vector3(0.45, 0.38, 0.3), goods[(i + 1) % goods.size()], Vector3(0, i * 12.0, 0), false)
+	var wrng := RandomNumberGenerator.new()
+	wrng.seed = hash(wares) + int(pos.x * 10.0)
+	TownWares.stall_wares(tm, wares, w, wrng)
+	TownWares.stall_stock(tm, wares, w, wrng)
 	TownFurniture.crate(tm, Vector3(w / 2 + 0.6, 0, -0.5), 0.75, rng.randf_range(0, 40))
 	if rng.randf() < 0.6:
 		TownFurniture.barrel(tm, Vector3(-w / 2 - 0.6, 0, 0.2))

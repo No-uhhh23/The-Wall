@@ -13,6 +13,7 @@ extends Node3D
 ## changes. Geometry uses the town's own kit (TownMesh, TownBuilding,
 ## TownProps), so it looks like the rest of the outpost.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 signal plot_rebuilt(index: int)
 
@@ -45,7 +46,7 @@ func setup(p_town: Node3D, p_hosts: Node) -> void:
 	plots.clear()
 	for i in Homestead.PLOTS.size():
 		plots.append({"node": null, "gate": Vector3.ZERO, "storage": null, "base_y": 0.0, "state": ""})
-	rebuild_all()
+	await rebuild_all()
 	if hosts and hosts.has_method("add_interaction"):
 		for i in plots.size():
 			_register(i)
@@ -53,7 +54,8 @@ func setup(p_town: Node3D, p_hosts: Node) -> void:
 
 func rebuild_all() -> void:
 	for i in plots.size():
-		rebuild(i)
+		await rebuild(i)
+		await Pace.rest("homestead plot")
 
 
 ## Rebuilds plot i if its look changed (or always with force).
@@ -71,7 +73,7 @@ func rebuild(i: int, force := false) -> void:
 	plots[i].node = root
 	plots[i].state = st
 	plots[i].storage = null
-	_build_plot(i, root)
+	await _build_plot(i, root)
 	plot_rebuilt.emit(i)
 
 
@@ -170,7 +172,7 @@ func _build_plot(i: int, root: Node3D) -> void:
 			front += 2.1
 		else:
 			front += 0.3   # the footing's lip
-		var res := TownBuilding.build(root, spec)
+		var res: Dictionary = await TownBuilding.build(root, spec)
 		var counter_spot: Vector3 = res.markers.get("Shopkeeper", res.node.to_global(Vector3(0, 0, 0)))
 		# Stand in front of the counter, not behind it.
 		plots[i].storage = counter_spot + Vector3(0, 0, 1.4)

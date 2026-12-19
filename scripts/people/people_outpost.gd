@@ -9,6 +9,7 @@ extends Node
 ## E prompt and the dialogue box.
 
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Whispers := preload("res://scripts/outpost/town/town_whispers.gd")
 const ADVENTURER := "res://scenes/characters/adventurer.tscn"
 const BARK_RANGE := 9.0
@@ -42,7 +43,7 @@ func _ready() -> void:
 			break
 		await get_tree().process_frame
 	people.notice.connect(_on_notice)
-	_spawn_all()
+	await _spawn_all()
 	if is_instance_valid(hosts):
 		Whispers.register(hosts, get_tree())
 	_after_raid.call_deferred()
@@ -67,6 +68,7 @@ func _spawn_all() -> void:
 		if people.is_away(key):
 			continue
 		_spawn(key)
+		await Pace.next("person: " + key)
 
 
 func _spawn(key: String) -> Adventurer:

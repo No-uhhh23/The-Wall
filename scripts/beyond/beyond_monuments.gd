@@ -4,6 +4,9 @@ extends RefCounted
 ## Titan's Ribs and the rings of standing stones. BeyondLandmarks calls these.
 
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
+const SH_MONUMENT := preload("res://art/shaders/monument.gdshader")
+const SH_ICE := preload("res://art/shaders/ice_fall.gdshader")
+const LAND := "res://art/materials/terrain_beyond.tres"
 const DIR := "res://models/beyond/%s.res"
 
 var root: Node3D
@@ -11,6 +14,7 @@ var gen: BeyondWorldGen
 var _faces := PackedVector3Array()   # collision of every piece, in root's space
 static var _rock: ShaderMaterial
 static var _bone: ShaderMaterial
+static var _looks := {}
 
 
 func _init(node: Node3D, world: BeyondWorldGen) -> void:
@@ -33,11 +37,53 @@ static func rock_material() -> ShaderMaterial:
 	return _rock
 
 
+## The same rock for pieces that stand together as one cliff.
+static func cliff_material() -> ShaderMaterial:
+	if not _looks.has("cliff"):
+		var m: ShaderMaterial = rock_material().duplicate()
+		m.set_shader_parameter("one_rock", true)
+		m.set_shader_parameter("cap_amount", 1.0)
+		_looks["cliff"] = m
+	BeyondTerrainTex.apply_to(_looks["cliff"])
+	return _looks["cliff"]
+
+
 static func bone_material() -> ShaderMaterial:
 	if _bone == null:
 		_bone = ShaderMaterial.new()
 		_bone.shader = preload("res://art/shaders/old_bone.gdshader")
 	return _bone
+
+
+static func _look(shader: Shader, params: Dictionary) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = shader
+	for k: String in params:
+		m.set_shader_parameter(k, params[k])
+	return m
+
+
+## The Colossus: the Badlands' own sandstone, sand drifted into its folds.
+static func stone_material(crowned := false) -> ShaderMaterial:
+	var k := "king" if crowned else "stone"
+	if not _looks.has(k):
+		_looks[k] = _look(SH_MONUMENT, {"crown": crowned})
+	return _looks[k]
+
+
+## Forged long ago. `dust` is what the land lays on it: ash at the forge, sand by the Colossus.
+static func iron_material(dust := Color(0.22, 0.20, 0.20), heat := 0.0) -> ShaderMaterial:
+	var k := "iron%s%.2f" % [dust.to_html(), heat]
+	if not _looks.has(k):
+		_looks[k] = _look(SH_MONUMENT, {"metal": 1.0, "base": Color(0.17, 0.165, 0.175), "band": Color(0.27, 0.135, 0.075),
+			"deep": Color(0.045, 0.035, 0.035), "dust": dust, "dust_amount": 0.45, "buried": 1.2, "heat": heat})
+	return _looks[k]
+
+
+static func ice_material() -> ShaderMaterial:
+	if not _looks.has("ice"):
+		_looks["ice"] = _look(SH_ICE, {})
+	return _looks["ice"]
 
 
 func _piece(what: String, xf: Transform3D, mat: Material, solid := true) -> void:
@@ -51,7 +97,56 @@ func _piece(what: String, xf: Transform3D, mat: Material, solid := true) -> void
 		_faces.append_array(xf * (load(DIR % (what + "_shape")) as ConcavePolygonShape3D).get_faces())
 
 
+## Low heaps of the ground itself, drifted against things. Each is [centre, half sizes].
+func heaps(all: Array) -> void:
+	if not ResourceLoader.exists(LAND):
+		return
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	const RINGS := 7
+	const ROUND := 20
+	for h: Array in all:
+		var at: Vector3 = h[0]
+		var size: Vector3 = h[1]
+		var first := v.size()
+		for j in RINGS + 1:
+			var t := float(j) / RINGS
+			for i in ROUND:
+				var a := TAU * i / ROUND
+				var edge := 1.0 + 0.16 * sin(a * 2.0 + at.x) + 0.09 * sin(a * 5.0 + at.z)
+				var p := Vector3(cos(a) * size.x * t * edge, 0, sin(a) * size.z * t * edge)
+				var up := 0.5 + 0.5 * cos(PI * t)   # bell shaped: it runs out flat into the ground
+				p.y = _ground(at.x + p.x, at.z + p.z) + size.y * up - 0.12
+				v.append(Vector3(at.x + p.x, p.y, at.z + p.z))
+				var slope := size.y * 0.5 * PI * sin(PI * t)
+				n.append(Vector3(cos(a) * slope / size.x, 1.0, sin(a) * slope / size.z).normalized())
+				c.append(Color(0.2, 0.2, 0.2, 1.0))   # the land shader reads white as snow
+		for j in RINGS:
+			for i in ROUND:
+				var a := first + j * ROUND + i
+				var b := first + j * ROUND + (i + 1) % ROUND
+				idx.append_array([a, b, a + ROUND, b, b + ROUND, a + ROUND])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_COLOR] = c
+	arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.name = "Drifts"
+	mi.mesh = m
+	mi.material_override = load(LAND)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(mi)
+
+
 func _finish() -> void:
+	if _faces.is_empty():
+		return
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces(_faces)

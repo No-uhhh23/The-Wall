@@ -66,6 +66,9 @@ func _exit_tree() -> void:
 
 
 func _homecoming(fell: bool) -> void:
+	await preload("res://scripts/ui/loading/load_pace.gd").lifted()   # not behind the loading screen
+	if not is_inside_tree():
+		return
 	await get_tree().create_timer(1.6, false).timeout
 	if not is_inside_tree():
 		return

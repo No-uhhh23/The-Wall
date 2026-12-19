@@ -15,6 +15,7 @@ extends RefCounted
 
 const SHADER := preload("res://scenes/outpost/materials/wallwood_trail.gdshader")
 const SAMPLE_STEP := 0.8
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 ## One trail. Returns {main: PackedVector2Array (dense, ring road to the
 ## Wall), forks: Array of PackedVector2Array, islands: Array of Vector2}.
@@ -140,20 +141,119 @@ func build(parent: Node3D, trails: Array, seed_value: int) -> Node3D:
 		var main: PackedVector2Array = tr.main
 		var phase := float(ti) * 7.3
 		_ribbon(st, main, phase, true)
+		await Pace.rest("wallwood trail: ribbon")
+		_stepping_stones(main, ti)
+		await Pace.rest("wallwood trail: stones")
 		for f in tr.forks:
 			_ribbon(st, f, phase + 3.0, false)
 		for isl in tr.islands:
 			_island(deco, isl, ti)
-		_dress(deco, main, ti)
-	st.generate_tangents()
+			await Pace.rest("wallwood trail: island")
+		await _dress(deco, main, ti)
+		await Pace.rest("wallwood trail")
+	await Pace.on_worker(func() -> void: st.generate_tangents(), "wallwood trail: tangents")
 	var mi := MeshInstance3D.new()
 	mi.name = "TrailRibbons"
 	mi.mesh = st.commit()
+	await Pace.rest("wallwood trail: ribbon")
 	mi.material_override = _mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_root.add_child(mi)
 	deco.commit(_root, "TrailDetails")
 	return _root
+
+
+## Flat old stones sunk in the middle of the trail, in stretches, each one a
+## real stone (shared meshes, MultiMesh per trail).
+func _stepping_stones(path: PackedVector2Array, ti: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 9100 + ti
+	var lots: Array[Array] = [[], [], []]
+	var s := 0.0
+	var next := 0.0
+	for i in range(1, path.size()):
+		s += path[i].distance_to(path[i - 1])
+		if s < next:
+			continue
+		next = s + rng.randf_range(0.95, 1.25)
+		if sin(s * 0.075 + ti * 1.9) < 0.15 or rng.randf() < 0.12 or path[i].y < wall_z + COURT + 0.8 or path[i].y > forest_z + 2.0:
+			continue
+		var d := (path[i] - path[i - 1]).normalized()
+		var p := path[i] + Vector2(-d.y, d.x) * rng.randf_range(-0.32, 0.32)
+		var b := Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(rng.randf_range(0.8, 1.2), 1.0, rng.randf_range(0.8, 1.2)))
+		lots[rng.randi() % 3].append(Transform3D(b, Vector3(p.x, -0.03 + rng.randf_range(-0.012, 0.012), p.y)))
+		if rng.randf() < 0.55:    # a smaller one knocked in beside it
+			var q := p + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.6, 0.72)
+			lots[rng.randi() % 3].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(0.5, 1.0, 0.45)), Vector3(q.x, -0.05, q.y)))
+	for k in 3:
+		if lots[k].is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _stone_mesh(k)
+		mm.instance_count = lots[k].size()
+		for i in lots[k].size():
+			mm.set_instance_transform(i, lots[k][i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Steps%02d_%d" % [ti, k]
+		mi.multimesh = mm
+		mi.material_override = _stone_material()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(mi)
+
+
+static var _stones := {}
+
+
+static func _stone_material() -> ShaderMaterial:
+	if not _stones.has("mat"):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/court_stones.gdshader")
+		m.set_shader_parameter("stone", Color(0.47, 0.43, 0.37))
+		m.set_shader_parameter("joint", Color(0.16, 0.12, 0.08))
+		m.set_shader_parameter("moss", 1.0)
+		_stones["mat"] = m
+	return _stones["mat"]
+
+
+## One worn slab: an uneven outline, a rounded rim and a slightly dished top.
+static func _stone_mesh(k: int) -> ArrayMesh:
+	if _stones.has(k):
+		return _stones[k]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 41 + k
+	var n := 13
+	var out := PackedFloat32Array()
+	for i in n:
+		out.append(0.42 + 0.07 * sin(i * TAU / n * 2.0 + k * 2.0) + rng.randf_range(-0.035, 0.035))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [share of the radius, height, up-ness of the normal, height mark]
+	var rows := [[1.0, -0.12, 0.05, 0.0], [0.985, -0.03, 0.4, 0.5], [0.93, -0.006, 0.75, 0.75], [0.72, 0.008, 0.93, 0.92]]
+	for row: Array in rows:
+		for i in n:
+			var a := TAU * i / n
+			var o := Vector3(cos(a), 0, sin(a))
+			st.set_normal((o * (1.0 - float(row[2])) + Vector3.UP * float(row[2])).normalized())
+			st.set_uv(Vector2(row[3], 0.4))
+			st.set_uv2(Vector2.ZERO)
+			st.add_vertex(o * out[i] * float(row[0]) + Vector3(0, row[1], 0))
+	st.set_normal(Vector3.UP)
+	st.set_uv(Vector2(1.0, 0.4))
+	st.set_uv2(Vector2.ZERO)
+	st.add_vertex(Vector3(0, 0.014, 0))
+	for j in rows.size():
+		for i in n:
+			var a := j * n + i
+			var b := j * n + (i + 1) % n
+			if j == rows.size() - 1:
+				for v in [a, b, rows.size() * n]:
+					st.add_index(v)
+			else:
+				for v in [a, b, a + n, b, b + n, a + n]:
+					st.add_index(v)
+	_stones[k] = st.commit()
+	return _stones[k]
 
 
 func _width_at(s: float, phase: float, d_end: float, d_start: float) -> float:
@@ -302,6 +402,7 @@ func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 				var q := Vector3(c.x + cos(a) * rr, 0, c.y + sin(a) * rr)
 				var h := _rng.randf_range(0.1, 0.22)
 				TownProps.mushroom(tm, q, h, _rng, glow)
+				await Pace.rest("wallwood trail: mushrooms")
 		if dist >= next_stone:
 			next_stone = dist + _rng.randf_range(40.0, 70.0)
 			# a little waystone, leaning, with a glyph that still glows
@@ -315,6 +416,7 @@ func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 			tm.tube([Vector3(0.01, 0.66, f), Vector3(0.09, 0.73, f - 0.01), Vector3(0.08, 0.80, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
 			tm.tube([Vector3(0.01, 0.54, f), Vector3(-0.08, 0.60, f - 0.01), Vector3(-0.1, 0.68, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
 			tm.pop()
+			await Pace.rest("wallwood trail: waystone")
 	# Fireflies drifting over the deeper part of the trail.
 	var mid := path[int(n * 0.55)]
 	var ff := GPUParticles3D.new()

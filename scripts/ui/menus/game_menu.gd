@@ -57,6 +57,7 @@ var _root: Control
 var _backdrop: ColorRect
 var _sheet: Control
 var _content: Control
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var _tabs: Dictionary = {}          # id -> MenuTab (built on first open)
 var _tab_buttons: Dictionary = {}   # id -> Button
 var _tab_marker: Control
@@ -102,6 +103,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	PlayerData.ensure_started()
 	_build()
+	Pace.mark("menu frame")
 	_root.visible = false
 	PlayerData.notifier.changed.connect(_on_data_changed)
 	_sync_gear.call_deferred()
@@ -118,7 +120,12 @@ func _prewarm() -> void:
 		if not is_inside_tree():
 			return
 		if not _tabs.has(t.id):
+			_get_tab(t.id)
+			await Pace.next("menu page: " + String(t.id))
+			if not is_inside_tree():
+				return
 			_get_tab(t.id).refresh()   # first fill loads gear models, icons, fonts
+			await Pace.next("menu page, first fill: " + String(t.id))
 
 
 ## The outpost's shops (ShopCatalog / ShopMenu) come with the menu, so any
