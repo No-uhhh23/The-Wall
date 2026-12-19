@@ -91,8 +91,12 @@ func _finish_loading() -> void:
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 70.0])
-	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/)
-		clear.append_array(get_node("/root/Secrets").beyond_clearings(gen, landmarks))
+	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/), worked out on a worker
+		var secrets := get_node("/root/Secrets")
+		var lms: Array = secrets.landmark_list(landmarks)
+		var found: Array = []
+		await Pace.on_worker(func() -> void: found.append_array(secrets.beyond_clearings(gen, lms)), "beyond: secret clearings")
+		clear.append_array(found)
 	await Pace.rest("beyond: secret clearings")
 	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
 	var structures := BeyondStructures.new()
@@ -100,7 +104,7 @@ func _finish_loading() -> void:
 	add_child(structures)
 	await structures.build(gen, clear.duplicate())
 	clear.append_array(structures.clearings())
-	trails.build(self)   # before the scatter, which stays off them
+	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
 	await scatter.build(gen, clear)
 	if _art:
@@ -118,7 +122,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: player")
 	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
 	await Pace.rest("beyond: menus")
-	_place_player(spawn_name)
+	await _place_player(spawn_name)
 	await Pace.rest("beyond: near ground")
 	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
 	await Pace.rest("beyond: wall back")
@@ -209,7 +213,7 @@ func _place_player(spawn: StringName) -> void:
 	var ctl := player.get_node_or_null("PlayerController")
 	if ctl and "_yaw" in ctl:
 		ctl._yaw = m.rotation.y
-	terrain.refresh_now(pos)
+	await terrain.refresh_now(pos)
 	_region = -1
 	_region_candidate = -1
 	_flash(String(m.get_meta("title")))

@@ -43,7 +43,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 6
+const CACHE_VERSION := 7
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
@@ -593,7 +593,8 @@ func _build_ground() -> void:
 	var body := StaticBody3D.new()
 	body.name = "TerrainBody"
 	await Pace.rest("town: ground chunk")
-	body.add_child(ground.build_shape())
+	for cs in ground.build_shapes():
+		body.add_child(cs)
 	g.add_child(body)
 
 

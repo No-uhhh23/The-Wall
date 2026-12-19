@@ -55,6 +55,11 @@ var _vd_y0: float
 var _vd_nx: int
 var _vd_ny: int
 const VD_STEP := 4.0
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+## Builds over several frames while a loading screen is up (see load_pace.gd).
+signal built
+var is_built := false
 
 var _walk_faces := PackedVector3Array()   # collision triangles
 var _wall_faces := PackedVector3Array()
@@ -63,7 +68,7 @@ var rail_runs: Array = []
 
 
 func _ready() -> void:
-	build()
+	await build()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_open_rail_gap()
@@ -79,13 +84,21 @@ func build() -> void:
 	_noise3.seed = rock_seed + 2
 	_noise3.frequency = 0.02
 	_layout()
-	_build_vista_grid()
+	await _build_vista_grid()
 	_place_points()
-	_build_rock_face()
-	_build_lanes()
+	await Pace.rest("climb: layout")
+	await _build_rock_face()
+	await Pace.rest("climb: rock face")
+	await _build_lanes()
+	await Pace.rest("climb: lanes")
 	_build_props()
-	ClimbScenery.new().build(self)
+	await Pace.rest("climb: props")
+	var scenery := ClimbScenery.new()   # held here while it builds over several frames
+	await scenery.build(self)
 	_build_collision()
+	await Pace.rest("climb: collision")
+	is_built = true
+	built.emit()
 
 
 # ------------------------------------------------------------------ layout
@@ -194,6 +207,7 @@ func _build_vista_grid() -> void:
 	for iy in _vd_ny:
 		for ix in _vd_nx:
 			_vd_grid[iy * _vd_nx + ix] = _vista_d_exact(_vd_x0 + ix * VD_STEP, _vd_y0 + iy * VD_STEP)
+		await Pace.rest("climb: vista grid row")
 
 
 ## How far our rock stands proud of the vista cliff. Strata come from
@@ -320,6 +334,7 @@ func _build_rock_face() -> void:
 			var info := _rock_info(x, y)
 			pts[iy * nx + ix] = Vector3(x, y, cliff_z + info.x)
 			cols[iy * nx + ix] = Color(info.y, 0.5 + _noise2.get_noise_2d(x * 0.2, y * 0.2) * 0.4, 0)
+		await Pace.rest("climb: rock face row")
 	# Indexed grid: smooth normals without generate_normals' cost.
 	var nrm := PackedVector3Array()
 	nrm.resize(nx * ny)
@@ -330,6 +345,7 @@ func _build_rock_face() -> void:
 			var dn := pts[maxi(iy - 1, 0) * nx + ix]
 			var up := pts[mini(iy + 1, ny - 1) * nx + ix]
 			nrm[iy * nx + ix] = (up - dn).cross(r - l).normalized() * -1.0
+		await Pace.rest("climb: rock face normals")
 	var idx := PackedInt32Array()
 	for iy in ny - 1:
 		for ix in nx - 1:
@@ -371,6 +387,7 @@ func _build_lanes() -> void:
 	var carry := _landing(top, side, rails, _legs[0]["x0"], -d0, _y0, 15.0)
 
 	for i in legs:
+		await Pace.rest("climb: lane")
 		var L: Dictionary = _legs[i]
 		var n := int(ceil(leg_length / 1.5))
 		var prev_in := Vector3.ZERO

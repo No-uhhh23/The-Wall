@@ -153,13 +153,16 @@ func build() -> void:
 	await Pace.rest("wall: maws")
 	if alive:
 		_build_eyes()
+		await Pace.rest("wall: eyes")
 		_build_crows()
+		await Pace.rest("wall: crows")
 		_storm = WallStorm.new()
 		_storm.name = "Storm"
 		_storm.setup(shape)
 		add_child(_storm)
+		await Pace.rest("wall: storm")
 		_build_foot_mist()
-		await Pace.rest("wall: storm and eyes")
+		await Pace.rest("wall: foot mist")
 	if ambience and not Engine.is_editor_hint():
 		var amb := WallAmbience.new()
 		amb.name = "Ambience"

@@ -356,6 +356,58 @@ func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh
 
 
 ## Collision at 1 m.
+## The ground's collision as square tiles, each (2^n + 1) samples a side.
+## Jolt keeps only such heightmaps as real height fields; any other size is
+## turned into a triangle mesh, which took ~170 ms to add to the world.
+func build_shapes() -> Array[CollisionShape3D]:
+	var out: Array[CollisionShape3D] = []
+	var oz := 0
+	var cz := SZ - 1   # cells left along z
+	while cz > 0:
+		var band := 1 << (31 - _clz(cz))   # largest power of two that fits
+		band = mini(band, 512)
+		var ox := 0
+		var cx := SX - 1
+		while cx > 0:
+			var n := mini(band, 1 << (31 - _clz(cx)))
+			# a band-high strip is filled with squares of n: stack them
+			for sz in range(0, band, n):
+				out.append(_tile(ox, oz + sz, n))
+			ox += n
+			cx -= n
+		oz += band
+		cz -= band
+	return out
+
+
+static func _clz(v: int) -> int:
+	var n := 0
+	var bit := 1 << 31
+	while bit > 0 and (v & bit) == 0:
+		n += 1
+		bit >>= 1
+	return n
+
+
+func _tile(ox: int, oz: int, cells: int) -> CollisionShape3D:
+	var n := cells + 1
+	var data := PackedFloat32Array()
+	data.resize(n * n)
+	for z in n:
+		var row := (oz + z) * SX + ox
+		for x in n:
+			data[z * n + x] = hgt[row + x]
+	var hm := HeightMapShape3D.new()
+	hm.map_width = n
+	hm.map_depth = n
+	hm.map_data = data
+	var cs := CollisionShape3D.new()
+	cs.name = "Tile_%d_%d" % [ox, oz]
+	cs.shape = hm
+	cs.position = Vector3(X0 + ox + cells / 2.0, 0, Z0 + oz + cells / 2.0)
+	return cs
+
+
 func build_shape() -> CollisionShape3D:
 	var hm := HeightMapShape3D.new()
 	hm.map_width = SX

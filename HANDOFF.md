@@ -44,10 +44,33 @@ where it left the published `main`), not with a plain `git merge`.
      errors (a freed player in `secrets.gd`, since fixed; and a beyond_sites.gd
      caught mid-edit): rerun both. intro_test was never run to its end (it needs
      over 200 s), nor people_test.
-   - Next: SkillCaster's first load (190), secret places (50-60 each), people
-     and menu tabs (75-145), `_pick` in the loading screen (90-180 at the start);
-     then beyond: terrain collision, castles, `terrain.refresh_now`, scatter
-     cells; then a windowed muted run and warming shaders behind the curtain.
+   - Dec 19 evening (cloud thread, branch claude/project-thread-izkera):
+     - 1.3 s at the end of every beyond load: Secrets built all hidden places
+       and stashes at once on `world_ready`. Now a place a slice; secret
+       clearings and trail solving via `Pace.on_worker`.
+     - 1.1-1.6 s "weapon model dagger" on outpost loads: really the cliff-climb
+       trail + scenery (IntroDirector `_start_climb`, deferred). Now a row/leg
+       a slice; the player is held still until `ClimbTrail.built`.
+     - 170 ms "town cache: part": the town ground's 545x241 HeightMapShape3D,
+       which Jolt turns into a triangle mesh (only square 2^n+1 maps stay
+       height fields). Now ~70 square tiles (`TownGround.build_shapes`),
+       CACHE_VERSION 7.
+     - Also sliced: terrain biome bake + collision heights on a worker, near
+       chunks, ground cover cells, Wall eyes/crows/storm/mist, isles.
+     - Numbers now (headless): beyond hops worst ~100 ms; outpost worst
+       ~160-210 ms.
+   - Next (biggest first): ~140 ms on outpost loads right after the scene is
+     added, with no script running (between `scene: add` and the first
+     deferred call; native, maybe first-time font/glyph work for the HUD or a
+     native deferred update); ~100 ms at the start of every hop (curtain
+     `_build`/fonts); climb lanes/greenery tails (~110-145 ms, after their
+     loops); `secret: shelf` ~60; `wall: foot mist` ~80; `terrain: collision`
+     ~64 (Jolt height field build); "menu frame" ~66; town save cache ~60
+     each (cold only). Then a windowed run for shader compile stalls.
+     Tracing trick that found these: temporary `print("TRACE %d ...")` at
+     `_ready`, deferred functions and after every `await`, compared against the
+     gap's start time; Performance TIME_PROCESS does not see these.
+
 2. **Geometric shapes into real models** (on `main`, partly done): see
    "Paused 2026-12-18" at the end of this file for what is finished, the
    sculpts waiting to be placed, and the rest of the sweep.
