@@ -164,6 +164,22 @@ func _make_spawns() -> void:
 		var to_centre := Vector2(-xz.x, -xz.y)
 		marker.rotation.y = atan2(-to_centre.x, -to_centre.y)
 		spawns_root.add_child(marker)
+	# The gate you come out of is built behind the curtain; the other fifteen
+	# are kilometres off and go up in thin slices once you are playing.
+	var here := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
+	if here:
+		await _make_way_back(here)
+		await Pace.rest("beyond: way back")
+	_make_other_gates(here)
+
+
+func _make_other_gates(here: Marker3D) -> void:
+	await Pace.lifted()
+	for marker: Marker3D in spawns_root.get_children():
+		if not is_inside_tree():
+			return
+		if marker == here or not is_instance_valid(marker):
+			continue
 		await _make_way_back(marker)
 		await Pace.rest("beyond: way back")
 

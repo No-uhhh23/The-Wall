@@ -177,9 +177,6 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		tree.change_scene_to_file(path)
 		return
 	busy = true
-	# Leftover slices of the last place finish now, while it is still standing.
-	if Pace.active and not Pace.screen:
-		Pace.finish()
 	_path = path
 	_arrived = false
 	_next = []
@@ -267,16 +264,16 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	tree.root.disable_3d = false
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
-	# A frame is calm when it was quick, no builder did a piece of work in it
-	# and no worker job is out. (Pace.waiting is not asked: a builder freed
-	# while it waited never says it stopped, and the curtain would hang on it.)
+	# A frame is calm when it was quick and no worker job is out. Builders that
+	# go on after the place is whole (far gates, hidden places) don't hold the
+	# curtain: they carry on in thin slices beside the game. (Pace.waiting is
+	# not asked: a builder freed while it waited never says it stopped.)
 	var smooth := 0
 	var waited := Time.get_ticks_msec()
 	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
 		var t := Time.get_ticks_usec()
-		var p0 := Pace.pieces
 		await tree.process_frame
-		var calm := Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0 and Pace.pieces == p0 and Pace.jobs == 0
+		var calm := Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0 and Pace.jobs == 0
 		smooth = smooth + 1 if calm else 0
 	_phase("settled")
 	while Time.get_ticks_msec() - started < (MIN_SHOW - FADE_OUT) * 1000.0:

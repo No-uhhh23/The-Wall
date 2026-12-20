@@ -407,7 +407,7 @@ func _build_beyond(s: Node) -> void:
 # --- The outpost -----------------------------------------------------------------
 
 func _ray(from: Vector3, to: Vector3) -> Variant:
-	if scene == null or not (scene is Node3D):
+	if scene == null or not (scene is Node3D) or not scene.is_inside_tree():
 		return null
 	var space := (scene as Node3D).get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to)

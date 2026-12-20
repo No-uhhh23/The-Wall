@@ -116,6 +116,7 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 		mark(name)
 		return
 	var id := WorkerThreadPool.add_task(job, true, name)
+	var started := Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
 	waiting += 1
 	jobs += 1
@@ -126,6 +127,8 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 	WorkerThreadPool.wait_for_task_completion(id)
 	waiting -= 1
 	jobs -= 1
+	if record:
+		print("    worker job %-36s %6d ms" % [name, Time.get_ticks_msec() - started])
 	mark(name)
 
 
