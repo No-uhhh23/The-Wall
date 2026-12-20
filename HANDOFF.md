@@ -1673,8 +1673,7 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   `roll_cache(theme, tier, rng)` and `cache_gold(tier, rng)` fill chests
   (themes vale, deepwood, frost, badlands, mire, ashen, shimmer, highlands,
   outpost, vault; tiers 1-5). All chances are consts at the top.
-- `loot_cache.gd` (`LootCache`): satchel, chest, ornate chest, reliquary,
-  vault coffer. Walk up and the lid opens and a LootBag appears (E to take).
+- `loot_cache.gd` (`LootCache`): tiers 1-5, model from ChestModels (below). Walk up and the lid opens and a LootBag appears (E to take).
   `LootCache.attach(beyond)` (one line in beyond.gd) puts a reliquary in
   every castle hall (at chest_spot) and an ornate chest at every landmark
   site, and turns any node in group `loot_spots` (metas loot_theme,
@@ -1685,6 +1684,31 @@ Everything you find beyond the Wall that isn't a weapon or armour.
 - Icons: `art/items/icons/loot/<id>.png`, rendered by `tests/loot_icons.gd`
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
+
+### Chest kinds (`scripts/loot/chest_models.gd`, `ChestModels`, Dec 20)
+
+Noah asked for many kinds of chest, plain to amazing, all far more detailed
+than the old box-and-cylinder. 15 kinds, each built from real parts (separate
+boards, barrel-lid staves, iron straps with rivets, hasps, padlocks, side
+handles, filigree scrolls, claw feet, gems, runes) with TownMesh, so a chest is
+two meshes (body + lid) whatever its detail:
+satchel, hamper, crate, footlocker, trunk, traveller (plain); rootbound,
+bonebound, frostbound (wild, themed); ornate, royal, reliquary (chapel with a
+gabled lid and glowing arched windows), casket (stone, slab slides aside),
+vault (steel, rune dial), hoard (gold dragon scales, horns).
+- `ChestModels.pick(tier, theme, seed)`: kinds by tier range, themed ones 3x
+  likelier in their regions (KINDS table at the top). Same spot, same chest.
+- `ChestModels.make(node, kind, seed)` -> {pivot, open, slide, light, size...};
+  `draw_closed(tm, kind, seed, pos, yaw_deg)` draws into a building mesh.
+- Used by: LootCache (`kind` export or `loot_kind` meta; model built deferred
+  so the position seeds it; lid opens by the kind's own angle, the casket
+  slides), castle halls (LootCache now builds a reliquary or royal coffer at
+  chest_spot instead of the castle drawing a static chest), secret caches
+  (non-casket ones), and every TownFurniture.chest in town (plain kinds;
+  ornate/royal where glint). chest_models.gd is in TownBuilder.CACHE_HASHED.
+- Renders: `tests/chest_shots.gd` (all kinds closed and open; xvfb +
+  `--rendering-driver opengl3`, ~1 min). Sheet: project files `chests/`.
+- Ideas not done: mimic chests, lock-picking, chest sounds per kind.
 
 ## Economy and balance (`scripts/economy/economy_balance.gd`)
 
