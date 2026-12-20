@@ -15,6 +15,12 @@ const PATH := "user://settings.cfg"
 
 const WINDOW_MODES := ["Windowed", "Borderless Fullscreen", "Fullscreen"]
 const FPS_LIMITS := [0, 30, 60, 120, 144, 240]
+## "Render resolution cap": the 3D world is drawn at no more than this many
+## lines and upscaled (FSR) to the window. A 4K screen has 4x the pixels of
+## 1080p, which costs the graphics card about 4x as much. The HUD and menus
+## always stay sharp at full size.
+const RENDER_CAPS := [0, 1440, 1080, 720]
+const RENDER_CAP_NAMES := ["Native (no cap)", "1440p", "1080p", "720p"]
 
 const DEFAULTS := {
 	"master_volume": 0.85,
@@ -25,6 +31,7 @@ const DEFAULTS := {
 	"vsync": true,
 	"fps_limit": 0,
 	"render_scale": 1.0,
+	"render_cap": 2,   # index into RENDER_CAPS: 1080p
 	"fov": 70.0,
 	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
 	"invert_y": false,
@@ -132,16 +139,36 @@ static func _apply_one(key: String) -> void:
 						DisplayServer.VSYNC_MAILBOX if v else DisplayServer.VSYNC_DISABLED)
 		"fps_limit":
 			Engine.max_fps = int(v)
-		"render_scale":
-			var tree := Engine.get_main_loop() as SceneTree
-			if tree:
-				tree.root.scaling_3d_scale = clampf(float(v), 0.5, 1.0)
-				tree.root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR \
-						if float(v) < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+		"render_scale", "render_cap":
+			_apply_scale()
 		"fov":
 			var tree := Engine.get_main_loop() as SceneTree
 			if tree and tree.root.get_camera_3d() and tree.root.get_camera_3d().is_in_group("player_camera"):
 				tree.root.get_camera_3d().fov = float(v)
+
+
+static var _watching_size := false
+
+
+## 3D scale = the player's render scale, lowered further so the world is drawn
+## at no more than the render cap's height. Follows window resizes.
+static func _apply_scale() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		return
+	var root := tree.root
+	if not _watching_size:
+		_watching_size = true
+		root.size_changed.connect(_apply_scale)
+	var sc := clampf(float(_values.get("render_scale", 1.0)), 0.5, 1.0)
+	var cap: int = RENDER_CAPS[clampi(int(_values.get("render_cap", 2)), 0, RENDER_CAPS.size() - 1)]
+	var h := root.size.y
+	if cap > 0 and h > cap:
+		sc = minf(sc, float(cap) / float(h))
+	sc = clampf(sc, 0.25, 1.0)
+	if absf(root.scaling_3d_scale - sc) > 0.001:
+		root.scaling_3d_scale = sc
+	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
 
 
 static func _set_bus_volume(bus_name: String, linear: float) -> void:
