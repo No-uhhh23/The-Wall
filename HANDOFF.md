@@ -64,7 +64,8 @@ where it left the published `main`), not with a plain `git merge`.
       the 16 scattered gate positions, check trails and clearings lead to each one.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
-   7. Remaining plain shapes (item 2 below), also the small jars on indoor shelves.
+   7. **Plain shapes: DONE** (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
+      masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -174,7 +175,6 @@ where it left the published `main`), not with a plain `git merge`.
    Titan's bone warmed a little. `beyond_castles_test` passes; `beyond_test` and
    `quests_test` were cut off by an 85 s limit on a busy PC, so run them again, and walk
    to the boss and chest at each of the three sites. Frame time there not measured.
-   Still plain boxes: forge hall walls, the fall's rune pillars.
    **Ground patches beyond the Wall**: done (PR 3, merged Dec 19; frame time not measured yet)
    `terrain_pbr.gdshader` now picks rock/dirt from a blurred
    slope, slides noise by height, widens blend edges (0.6 near, 1.2 far), blends the

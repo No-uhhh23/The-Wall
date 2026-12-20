@@ -54,9 +54,9 @@ func _initialize() -> void:
 		elif kind == "colossus":
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["face", Vector3(-6, 3, -26), Vector3(0, 11, 0)], ["sword", Vector3(-34, 4, -12), Vector3(-12, 6, 6)]]
 		elif kind == "forge":
-			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["anvil", Vector3(6, 4, -26), Vector3(6, 4, 0)]]
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["anvil", Vector3(6, 4, -26), Vector3(6, 4, 0)], ["forgehall", Vector3(4, 3, 7), Vector3(-3, 0.5, 20)]]
 		elif kind == "frozen_falls":
-			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["fall", Vector3(-8, 4, -2), Vector3(0, 14, 25)]]
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["fall", Vector3(-8, 4, -2), Vector3(0, 14, 25)], ["pillars", Vector3(-4, 3, -4), Vector3(1, 2, 6)]]
 		else:
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)]]
 		for v in views:
