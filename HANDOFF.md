@@ -43,9 +43,9 @@ where it left the published `main`), not with a plain `git merge`.
    Gate unlocking and fast travel belong to a cloud thread: leave
    `scripts/wall/shaft_gate.gd` and the gameplay in `scripts/beyond/` alone.
    3a. **Paving: DONE** (see "Cobblestones" below).
-   3b. **Stream at the cliff edge** (Noah's screenshot, no words): the water is a flat
-      slab past the edge with no waterfall, the cliff below is a flat orange plane, a
-      big low-poly orange boulder stands by the low wall near the bridge.
+   3b. **Stream at the cliff edge: DONE**: `scripts/outpost/town/stream_lip.gd`. The orange
+      lumps were the Smugglers' Shelf (a secret): `SecretBuilder._crag` now makes broken,
+      smooth-edged rock for every secret place. Cliff rock relief: `climb_rock.gdshader`.
    4. **Health and stamina bars: DONE**: `scripts/ui/vital_bar.gd` + `art/shaders/vital_bar.gdshader`,
       near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
    5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have

@@ -332,7 +332,10 @@ func _build_rock_face() -> void:
 		for ix in nx:
 			var x := lerpf(x0, x1, float(ix) / (nx - 1))
 			var info := _rock_info(x, y)
-			pts[iy * nx + ix] = Vector3(x, y, cliff_z + info.x)
+			# cut down where the town's stream runs out over the edge
+			var open := 1.0 - smoothstep(3.6, 5.6, absf(x - town_falls_x))
+			var yy := minf(y, lerpf(y, TownGround.WATER_Y - 0.15, open))
+			pts[iy * nx + ix] = Vector3(x, yy, cliff_z + info.x)
 			cols[iy * nx + ix] = Color(info.y, 0.5 + _noise2.get_noise_2d(x * 0.2, y * 0.2) * 0.4, 0)
 		await Pace.rest("climb: rock face row")
 	# Indexed grid: smooth normals without generate_normals' cost.

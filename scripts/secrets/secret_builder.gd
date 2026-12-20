@@ -84,33 +84,53 @@ func _rock(p: Vector3, s: Vector3, mat: String = "", rough := 0.3) -> void:
 	_crag(p, s, mat if mat != "" else String(th.rock), rough)
 
 
-## A faceted, noise-bent rock (flat-shaded triangles), bottom a little flat.
-func _crag(c: Vector3, r: Vector3, mat: String, rough := 0.3, sides := 10, rings := 7) -> void:
-	var rows: Array = []
+## A block of rock: broken along a few planes, its edges worn round, bent by
+## noise, the bottom a little flat. `rough` below 0.15 is a smooth mound.
+func _crag(c: Vector3, r: Vector3, mat: String, rough := 0.3, sides := 18, rings := 12) -> void:
 	var flat_y := -r.y * 0.6
+	var cuts: Array[Plane] = []
+	if rough >= 0.12:
+		var seed_at := tm.xf * c
+		for k in 8:
+			var n := Vector3(_noise.get_noise_2d(seed_at.x * 3.0 + k * 31.0, seed_at.z * 3.0), _noise.get_noise_2d(seed_at.z * 3.0 + k * 47.0, seed_at.y * 3.0) * 0.8,
+					_noise.get_noise_2d(seed_at.y * 3.0 - k * 59.0, seed_at.x * 3.0))
+			if n.length() > 0.02:
+				cuts.append(Plane(n.normalized(), 0.68 + 0.26 * absf(sin(seed_at.x * 1.7 + k * 2.4))))
+	var pts := PackedVector3Array()
 	for i in rings + 1:
 		var phi := PI * float(i) / rings
-		var row: Array = []
 		for j in sides:
-			var t := TAU * (j + (0.5 if i % 2 == 1 else 0.0)) / sides
-			var n := Vector3(sin(phi) * cos(t), cos(phi), sin(phi) * sin(t))
-			var q := Vector3(n.x * r.x, n.y * r.y, n.z * r.z)
+			var a := TAU * j / sides
+			var n := Vector3(sin(phi) * cos(a), cos(phi), sin(phi) * sin(a))
+			var sum := exp(-9.0 * 1.1)
+			for cut in cuts:
+				var along := n.dot(cut.normal)
+				if along > 0.05:
+					sum += exp(-9.0 * cut.d / along)
+			var k := 1.0 if cuts.is_empty() else -log(sum) / 9.0
+			var q := n * r * k
 			var w := tm.xf * (c + q)
-			q *= 1.0 + _noise.get_noise_3dv(w * 0.3) * rough * 1.6
+			q *= 1.0 + _noise.get_noise_3dv(w * 0.3) * rough * 1.6 + _noise.get_noise_3dv(w * 1.3) * rough * 0.25
 			if q.y < flat_y:
 				q.y = flat_y + (q.y - flat_y) * 0.25
-			row.append(c + q)
-		rows.append(row)
+			pts.append(c + q)
+	var nrm := PackedVector3Array()
+	nrm.resize(pts.size())
+	for i in rings + 1:
+		for j in sides:
+			var east := pts[i * sides + (j + 1) % sides] - pts[i * sides + posmod(j - 1, sides)]
+			var south := pts[mini(i + 1, rings) * sides + j] - pts[maxi(i - 1, 0) * sides + j]
+			var n := east.cross(south)
+			if i == 0 or i == rings or n.length_squared() < 1e-10:
+				n = Vector3(0, 1.0 if i < rings / 2 else -1.0, 0)
+			elif n.dot(pts[i * sides + j] - c) < 0.0:
+				n = -n
+			nrm[i * sides + j] = n.normalized()
 	for i in rings:
 		for j in sides:
-			var a: Vector3 = rows[i][j]
-			var b: Vector3 = rows[i][(j + 1) % sides]
-			var d: Vector3 = rows[i + 1][j]
-			var e: Vector3 = rows[i + 1][(j + 1) % sides]
-			if i > 0:
-				_ftri(a, b, d, c, mat)
-			if i < rings - 1:
-				_ftri(b, e, d, c, mat)
+			var a := i * sides + j
+			var b := i * sides + (j + 1) % sides
+			tm.quad(pts[a], pts[b], pts[b + sides], pts[a + sides], mat, [], [nrm[a], nrm[b], nrm[b + sides], nrm[a + sides]])
 
 
 func _ftri(a: Vector3, b: Vector3, d: Vector3, centre: Vector3, mat: String) -> void:
@@ -818,7 +838,7 @@ func _shelf() -> void:
 	_rock(ledge + Vector3(0, -1.8, 0.2), Vector3(7.8, 1.6, 2.6), rock)
 	_kerb(ledge + Vector3(-7.4, 0, 2.1), ledge + Vector3(7.4, 0, 2.1))
 	# overhang hood and side buttresses
-	_rock(ledge + Vector3(0, 5.2, -0.4), Vector3(8.6, 1.6, 3.0), rock)
+	_rock(ledge + Vector3(0, 5.2, -1.3), Vector3(8.6, 1.5, 2.3), rock)   # (the stream falls clear of it: stream_lip.gd)
 	for sx in [-1.0, 1.0]:
 		await Pace.rest("secret: shelf")
 		_rock(ledge + Vector3(sx * 8.2, 1.8, 0.0), Vector3(1.8, 3.6, 2.4), rock)
