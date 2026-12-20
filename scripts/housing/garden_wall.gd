@@ -9,7 +9,7 @@ const HIGH := 0.72           # to the foot of the copes
 const NEAR := 24.0           # [near, mid, far] drawn out to here
 const MID := 60.0
 const FAR := 260.0
-const SHAPES := {"field": 4, "flat": 2, "cope": 3}
+const SHAPES := {"field": 4, "flat": 3, "cope": 3, "round": 3}
 
 var rng := RandomNumberGenerator.new()
 var ground: Callable         # (x, z) -> height, in the parent's space
@@ -147,3 +147,12 @@ func _draw(root: Node3D, list: Array, mesh: Mesh, mid: Vector3, from: float, to:
 	if from >= MID:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
+
+
+## A loose stone lying on the ground (path stones, pebbles), drawn with the wall's.
+## kind: "flat" or "round"; size in metres; moss 0..1.
+func lay(kind: String, at: Vector3, size: Vector3, yaw: float, moss := 0.0, tilt := Vector3.ZERO) -> void:
+	var b := Basis(Vector3.UP, yaw) * Basis.from_euler(tilt) * Basis.from_scale(size / (Stones.KINDS[kind][0] as Vector3))
+	if not _list.has(kind):
+		_list[kind] = []
+	_list[kind].append([Transform3D(b, at), Color(rng.randf(), clampf(moss, 0.0, 1.0), 0.0, 0.0)])

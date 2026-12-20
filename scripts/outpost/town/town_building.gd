@@ -608,7 +608,7 @@ func _chimney() -> void:
 	var side := signf(_stack_at.x)
 	var cz := _stack_at.y
 	var top: float = markers.get("_ridge", Vector3(0, top_y + 3, 0)).y + rng.randf_range(0.6, 1.4)
-	var x := side * (top_hw + 0.45)
+	var x := side * maxf(top_hw + 0.45, hw + jetty * (floors - 1) + 0.56)   # clear of a jettied upper floor, never through a room
 	# stack wider at the bottom, stepping in, a little crooked at the top
 	tm.box(Vector3(x, 1.2, cz), Vector3(1.3, 2.4, 1.3), "stone")
 	var own := RandomNumberGenerator.new()
@@ -1132,9 +1132,9 @@ func _lily_upstairs() -> void:
 	var px := -0.9
 	var dz0 := iz0 + 0.5
 	var dz1 := dz0 + 1.2
-	tm.box(Vector3(px, y + hu / 2, (dz1 + iz1) / 2), Vector3(0.12, hu, iz1 - dz1), "plaster")
-	tm.box(Vector3(px, y + hu / 2, (iz0 + dz0) / 2), Vector3(0.12, hu, dz0 - iz0), "plaster")
-	tm.box(Vector3(px, y + (2.15 + hu) / 2, (dz0 + dz1) / 2), Vector3(0.12, hu - 2.15, dz1 - dz0), "plaster")
+	tm.box(Vector3(px, y + hu / 2, (dz1 + iz1) / 2), Vector3(0.12, hu, iz1 - dz1), "plaster_fairy")
+	tm.box(Vector3(px, y + hu / 2, (iz0 + dz0) / 2), Vector3(0.12, hu, dz0 - iz0), "plaster_fairy")
+	tm.box(Vector3(px, y + (2.15 + hu) / 2, (dz0 + dz1) / 2), Vector3(0.12, hu - 2.15, dz1 - dz0), "plaster_fairy")
 	tm.box(Vector3(px, y + hu - 0.06, 0), Vector3(0.16, 0.12, iz1 - iz0), "wood_dark", Vector3.ZERO, false)   # top beam
 	# --- bedroom
 	TownFurniture.bed(tm, Vector3(ix0 + 1.0, y, iz1 - 1.15), 180, "rug_green", true)

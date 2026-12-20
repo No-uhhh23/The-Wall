@@ -31,7 +31,8 @@ func _run() -> void:
 	for shot: Array in [["beds", Vector3(-4.0, 1.1, -9.0), Vector3(-5.0, 0.1, -13.5)]] if OS.get_environment("ONE") != "" else [["path", Vector3(0.4, 1.6, -5.2), Vector3(-0.3, 0.0, -14.0)],
 			["beds", Vector3(-4.0, 1.1, -9.0), Vector3(-5.0, 0.1, -13.5)],
 			["wall", Vector3(-6.0, 1.5, -15.0), Vector3(-11.8, 0.6, -18.0)],
-			["over", Vector3(5.5, 6.5, -24.5), Vector3(-4.0, 0.0, -12.0)]]:
+			["over", Vector3(5.5, 6.5, -24.5), Vector3(-4.0, 0.0, -12.0)],
+			["soil", Vector3(-3.0, 0.9, -11.6), Vector3(-3.6, 0.0, -12.6)], ["turf", Vector3(-1.5, 1.3, -4.6), Vector3(-6.0, 0.0, -5.5)]]:
 		var a: Vector3 = shot[1]
 		var b: Vector3 = shot[2]
 		var at: Vector3 = home.to_global(home._on(a.x, a.z) + Vector3(0, a.y, 0))

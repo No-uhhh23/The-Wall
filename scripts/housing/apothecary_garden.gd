@@ -8,6 +8,7 @@ extends RefCounted
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const SOIL := preload("res://art/shaders/garden_soil.gdshader")
 const TOP := GardenWall.HIGH + 0.12     # the copes' top, above the ground
+const SOIL_UP := 0.035                  # the dug ground and path lie this far over the terrain (ApothecaryHome._soil)
 
 
 ## Where the middle of the path is at depth z: a lazy S through the beds.
@@ -15,63 +16,40 @@ static func path_x(z: float) -> float:
 	return 0.38 * sin(z * 0.42 + 0.6) + 0.16 * sin(z * 1.07 + 2.0)
 
 
-## Pebbles over the trodden path and flat stepping stones down its middle.
-static func pebbles(home: Node3D, tm: TownMesh, gy: Callable, field: Rect2, half: float) -> void:
+## The path: sculpted stepping stones down its middle (the wall's own stones,
+## so they read as real rock), a kerb of rounded stones along both edges, and
+## pebbles scattered and half sunk in between. All drawn with the wall.
+static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6061
-	var xfs: Array = []
-	var cols: Array = []
-	var z := field.position.y + 0.2
 	var z_end := field.end.y + 1.0
-	while z < z_end:
-		var mid := path_x(z)
-		for k in 60:
-			var x := mid + rng.randf_range(-half, half)
-			var zz := z + rng.randf_range(-0.12, 0.12)
-			var edge := absf(x - mid) / half
-			if edge > 0.85 and rng.randf() < 0.6:
-				continue
-			var s := rng.randf_range(0.014, 0.036) * (1.0 - edge * 0.35)
-			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
-			b = b.scaled(Vector3(s * rng.randf_range(1.0, 1.6), s * rng.randf_range(0.45, 0.7), s))
-			xfs.append(Transform3D(b, Vector3(x, gy.call(x, zz) + 0.022, zz)))   # half sunk in the trodden earth
-			var g := rng.randf_range(0.36, 0.64)
-			var warm := rng.randf_range(-0.06, 0.08)
-			cols.append(Color(g + warm, g + warm * 0.4, g - warm * 0.5) if rng.randf() < 0.85 else
-				[Color(0.45, 0.32, 0.26), Color(0.26, 0.3, 0.33), Color(0.6, 0.56, 0.48)][rng.randi() % 3])
-		z += 0.24
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var sph := SphereMesh.new()
-	sph.radius = 1.0
-	sph.height = 2.0
-	sph.radial_segments = 7
-	sph.rings = 4
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.85
-	sph.material = mat
-	mm.mesh = sph
-	mm.instance_count = xfs.size()
-	for i in xfs.size():
-		mm.set_instance_transform(i, xfs[i])
-		mm.set_instance_color(i, cols[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Pebbles"
-	mi.multimesh = mm
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 45.0
-	home.add_child(mi)
 	# stepping stones, a stride apart, rocking a little off the line
-	z = field.end.y + 0.6
+	var z := z_end - 0.4
 	while z > field.position.y + 0.4:
 		var x := path_x(z) + rng.randf_range(-0.12, 0.12)
-		var r := rng.randf_range(0.2, 0.28)
-		tm.push_at(Vector3(x, gy.call(x, z) + 0.02, z), rng.randf() * 360.0)
-		tm.blob(Vector3.ZERO, Vector3(r * rng.randf_range(1.05, 1.4), 0.032, r * rng.randf_range(0.8, 1.0)), ["stone_warm", "stone", "stone_big"][rng.randi() % 3], 7, 3)
-		tm.pop()
-		z -= rng.randf_range(0.62, 0.74)
+		var s := Vector3(rng.randf_range(0.5, 0.66), rng.randf_range(0.1, 0.13), rng.randf_range(0.4, 0.5))
+		wall.lay("flat", Vector3(x, gy.call(x, z) + SOIL_UP + 0.005, z), s, rng.randf() * TAU, rng.randf_range(0.0, 0.5),
+			Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
+		z -= rng.randf_range(0.66, 0.78)
+	# kerb stones along both edges
+	for side: float in [-1.0, 1.0]:
+		z = field.position.y + 0.2
+		while z < z_end:
+			var x := path_x(z) + side * (half - 0.04) + rng.randf_range(-0.04, 0.04)
+			var r := rng.randf_range(0.09, 0.15)
+			wall.lay("round", Vector3(x, gy.call(x, z) + SOIL_UP - r * 0.15, z), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.2, 0.8))
+			z += r * 1.45
+	# pebbles in the packed earth between
+	z = field.position.y + 0.2
+	while z < z_end:
+		var mid := path_x(z)
+		for k in 7:
+			var x := mid + rng.randf_range(-half + 0.15, half - 0.15)
+			var zz := z + rng.randf_range(-0.2, 0.2)
+			var r := rng.randf_range(0.025, 0.055)
+			wall.lay("round", Vector3(x, gy.call(x, zz) + SOIL_UP - r * 0.2, zz), Vector3(r * 1.3, r * 0.7, r), rng.randf() * TAU, 0.0,
+				Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)))
+		z += 0.32
 
 
 ## A crumbly mound of dug earth under each plant (local positions, ground height).
@@ -204,3 +182,54 @@ static func fairy_door(tm: TownMesh, at: Vector3, yaw: float) -> void:
 
 static func Herbs_petal(rng: RandomNumberGenerator) -> Color:
 	return preload("res://scripts/plants/herbs.gd").petal(rng)
+
+
+## Real blades on the turf inside the garden wall (the town's grass leaves the
+## yard bare): the town's own blade patches and grass shader, without its
+## street mask, round the beds and along the walls.
+static func grass(home: Node3D, town: Node3D, gy: Callable, yard: Rect2, field: Rect2, half: float, door_z: float) -> void:
+	var src: Node = town.get_node_or_null("Grass")
+	var mat: ShaderMaterial = null
+	if src:
+		for mmi in src.get_children():
+			if mmi is MultiMeshInstance3D and mmi.multimesh and mmi.multimesh.mesh:
+				mat = (mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial)
+				break
+	if mat == null:
+		return
+	mat = mat.duplicate()
+	mat.set_shader_parameter("mask_tex", null)
+	var mesh: ArrayMesh = preload("res://scripts/plants/turf_mesh.gd").patch(60, 60, 1.0, 0.13, 0.34, 2, 5151)
+	mesh.surface_set_material(0, mat)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7272
+	var xfs: Array[Transform3D] = []
+	var step := 0.42
+	var z := yard.position.y + 0.45
+	while z < yard.end.y + 2.2:
+		var x := yard.position.x + 0.45
+		while x < yard.end.x - 0.45:
+			var px := x + rng.randf_range(-0.15, 0.15)
+			var pz := z + rng.randf_range(-0.15, 0.15)
+			x += step
+			if field.grow(0.1).has_point(Vector2(px, pz)):
+				continue
+			if pz > field.end.y - 0.5 and absf(px - path_x(pz)) < half + 0.05:
+				continue                                          # the path on to the back door
+			if pz > door_z - 0.3:
+				continue                                          # under the house
+			xfs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.15)),
+				Vector3(px, gy.call(px, pz) - 0.01, pz)))
+		z += step
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "YardGrass"
+	mi.multimesh = mm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 70.0
+	home.add_child(mi)

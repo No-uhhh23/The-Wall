@@ -39,6 +39,8 @@ const SURFACES := {
 	"plaster_sky": [P.PLASTER, Color(0.72, 0.8, 0.84), Color(0.4, 0.45, 0.5), Vector2(1, 1), {}],
 	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],
 	"plaster_ochre": [P.PLASTER, Color(0.88, 0.74, 0.5), Color(0.5, 0.42, 0.3), Vector2(1, 1), {}],
+	# Lily's house (Noah): clean, soft rose-cream plaster, no patches or cracks inside or out
+	"plaster_fairy": [P.PLASTER, Color(0.95, 0.86, 0.84), Color(0.55, 0.46, 0.44), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.0}],
 	"plaster_lilac": [P.PLASTER, Color(0.78, 0.72, 0.84), Color(0.45, 0.4, 0.5), Vector2(1, 1), {}],
 	"signboard": [P.PLANKS, Color(0.78, 0.62, 0.42), Color(0.42, 0.3, 0.2), Vector2(3.6, 0.26), {"alt_color": Color(0.82, 0.72, 0.56), "alt_amount": 0.25}],
 	"boards": [P.PLANKS, Color(0.56, 0.4, 0.26), Color(0.2, 0.13, 0.09), Vector2(2.4, 0.24), {"alt_color": Color(0.66, 0.6, 0.5), "alt_amount": 0.3}],
