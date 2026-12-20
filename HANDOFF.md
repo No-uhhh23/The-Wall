@@ -150,7 +150,16 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
-   5d. **NEXT, not started: the land rises toward the Wall** (Noah, Dec 19: "The land going
+   5d. **DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
+      0 south of z -198, S-curve up 7 m (H) by z -276, level to the Wall. OutpostBuilder
+      builds the north at y 0, then `_lift_north()` bends everything but Ground/Wall/
+      TunnelRock/Cavern onto it (`Rise._lift`: small nodes move whole, big meshes and trimesh
+      colliders bend per vertex, MultiMesh per instance); `_north_ground` (subdivided sheet
+      with a trimesh body) and the forest floor are bent too. Wall, TunnelRock and Cavern sit
+      at y = Rise.H. Anything new north of the ring road: build at y 0 before `_lift_north`,
+      or add Rise.at(z) yourself if built later. Cave build (WallCavern) cut 9.1 s -> 2.6 s on
+      the cloud CPU (early-out deep in rock, capsule bounds, gradient normals from the grid).
+      Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
       is still at y 0. Gate thread: ask before relying on a height there.

@@ -435,7 +435,7 @@ func _build_outpost(s: Node) -> void:
 				pos.y = 0.0
 			"crack":
 				var x := -95.0   # on the open face, well west of the fissure
-				var face: Variant = _ray(Vector3(x, 1.5, -288.0), Vector3(x, 1.5, -340.0))
+				var face: Variant = _ray(Vector3(x, Rise.H + 1.5, -288.0), Vector3(x, Rise.H + 1.5, -340.0))
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
 				pos = Vector3(x, 0, fz + 2.8)
 				pos.y = _ground_at(x, fz + 6.0)
