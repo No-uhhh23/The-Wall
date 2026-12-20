@@ -188,17 +188,14 @@ static func Herbs_petal(rng: RandomNumberGenerator) -> Color:
 ## yard bare): the town's own blade patches and grass shader, without its
 ## street mask, round the beds and along the walls.
 static func grass(home: Node3D, town: Node3D, gy: Callable, yard: Rect2, field: Rect2, half: float, door_z: float) -> void:
-	var src: Node = town.get_node_or_null("Grass")
-	var mat: ShaderMaterial = null
-	if src:
-		for mmi in src.get_children():
-			if mmi is MultiMeshInstance3D and mmi.multimesh and mmi.multimesh.mesh:
-				mat = (mmi.multimesh.mesh.surface_get_material(0) as ShaderMaterial)
-				break
-	if mat == null:
-		return
-	mat = mat.duplicate()
-	mat.set_shader_parameter("mask_tex", null)
+	# its own material (the town's grass may not be built yet on a cached load)
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://scenes/outpost/materials/town_grass.gdshader")
+	mat.set_shader_parameter("far_share", 1.0)
+	mat.set_shader_parameter("flex", 0.2)
+	mat.set_shader_parameter("flex_height", 0.3)
+	mat.set_shader_parameter("push_ground", 1.0)
+	mat.set_shader_parameter("mask_rect", Vector4(-100000.0, -100000.0, 1.0, 1.0))   # no street mask here
 	var mesh: ArrayMesh = preload("res://scripts/plants/turf_mesh.gd").patch(60, 60, 1.0, 0.13, 0.34, 2, 5151)
 	mesh.surface_set_material(0, mat)
 	var rng := RandomNumberGenerator.new()
