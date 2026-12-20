@@ -66,6 +66,24 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
+   5d. **NEXT, not started: the land rises toward the Wall** (Noah, Dec 19: "The land going
+      towards the wall should slope up a bit, so from the outpost you get a good view of the
+      wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
+      is still at y 0. Gate thread: ask before relying on a height there.
+      Plan: one static function, e.g. `scripts/outpost/rise.gd` `Rise.at(z)`: 0 south of the
+      ring road (z -190), a soft S-curve up, level again for the last 25 m or so before the
+      Wall (try 10 m in all, under 8 degrees), so whatever stands at the Wall is simply
+      lifted by one constant. Keep `town_ground.gd` as it is, so streets and houses stay level.
+      Everything now placed at y 0 that has to use it:
+      - `outpost_builder.gd`: ground slab and its collider (lines 105-110 and about 354), the
+        `_forest_floor` box (needs a real sloped mesh), ridges, Wall node, TunnelRock, shaft
+        groups, `mouth`, `_paths` users, arrival point (about 376);
+      - `wallwood_builder.gd`: trees, trunk and boulder colliders, undergrowth, trail stones,
+        lamps; `wallwood_trails.gd`: ribbons, cairns, mushrooms, fireflies;
+        `forest_floor.gd`: grass blades;
+      - the climb (`story_outpost.gd` 463), the secret places at the Wall, people who walk the
+        trails, and where you stand when you come back from beyond.
+      Check: outpost_test, town_test, crossing_test, secrets_test, then walk a trail up.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
    7. **Plain shapes, sweep goes on.** Done: (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
