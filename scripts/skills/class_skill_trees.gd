@@ -87,7 +87,7 @@ static func nodes(cls: String) -> Array:
 			out = _water()
 		"dragon":
 			out = _dragon()
-		"apothecary":  # herbcraft: shares the Verdant tree until potions exist
+		"apothecary":  # herbcraft: shares the Verdant tree
 			out = _life()
 		_:
 			out = _shadow()

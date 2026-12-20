@@ -14,8 +14,16 @@ game keeps its own section; update yours when you change it.
 - Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
 - Test: `tests/apothecary_test.gd` (start, walk gate -> shop -> back door -> field). It WRITES THE SAVE SLOT:
   point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
-- NOT seen on screen yet (headless only): look at Lily, the sign, the field and the framerate there.
-- Next, when Noah asks: picking herbs and potions. `herb_spots` ([kind, position]) lists every plant in the rows.
+- **Potion making: DONE (Dec 19)**, all in `scripts/alchemy/`, added by the home (`apothecary_work.gd`):
+  - `alchemy_items.gd`: 8 field herbs, 12 recipes, ranks (0/4/12/25 customers served), quality pay. `PlayerData.item()` reads it.
+  - `brewing.gd`: stores, parts prices, delivery, what each explorer remembers. Saved in `SaveGame.extra["alchemy"]`.
+  - Herbs: E in the field picks up to 3 of a kind into the shop's stores; they grow back the next day.
+  - Monster parts: hunted ones are unpacked from the bag at the bench, or bought there at 1.5x value.
+  - `alchemy_menu.gd` is the bench screen, `brew_game.gd` the minigame (grind, add, simmer, pour). A finished bottle goes in
+    the bag: for a customer, for drinking, or for the town's shops. The bag does not keep quality per bottle, only the last batch.
+  - `explorers.gd`: ten people, their lines for each potion and their return visits. They come 6:30-21:00 while she is near, two at most.
+  - Test and pictures: `tests/alchemy_test.gd` (same APPDATA warning; `-- --shots=<dir>` with a window saves pictures).
+- She starts in her own clothes; the starter armour is in her bag.
 
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
 every session: commit, publish and update this section after each finished

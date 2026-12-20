@@ -20,6 +20,7 @@ extends RefCounted
 ## rarity, weapon_type, stats, value, weight, description, icon.
 
 ## Equipment slots in display order.
+const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const SLOTS := ["head", "chest", "hands", "legs", "feet", "main_hand", "off_hand", "back", "ring", "amulet"]
 const SLOT_NAMES := {
 	"head": "Head", "chest": "Chest", "hands": "Hands", "legs": "Legs", "feet": "Feet",
@@ -257,6 +258,8 @@ static func item(id: StringName) -> Dictionary:
 		d = SAMPLE_ITEMS[id].duplicate(true)
 	if d.is_empty() and MOB_LOOT.has(id):
 		d = MOB_LOOT[id].duplicate(true)
+	if d.is_empty():
+		d = AlchemyItems.get_item(id)  # Lily's herbs and potions
 	if d.is_empty() and extra_items.has(id):
 		d = extra_items[id].duplicate(true)
 	if d.is_empty():
@@ -747,7 +750,9 @@ static func _start_fresh(start_gold: int) -> void:
 				return it.slot == want and int(it.get("tier", 1)) <= 1 and it.rarity == "common" and not it.get("two_handed", false))
 			if not pool.is_empty():
 				add_item(pool[0])
-				equip(bag.size() - 1)
+				# Townsfolk keep their own clothes on: the armour waits in the bag.
+				if want == "main_hand" or not ClassCatalog.starts_in_town(PlayerChoice.class_id):
+					equip(bag.size() - 1)
 	add_item(&"hearthbread", 2)
 	notifier.changed.emit("all")
 

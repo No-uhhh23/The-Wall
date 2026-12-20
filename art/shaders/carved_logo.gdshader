@@ -46,11 +46,11 @@ void fragment() {
 		vec2 g = vec2(height(q + vec2(STEP, 0.0)) - h, height(q + vec2(0.0, STEP)) - h) / STEP;
 		NORMAL = normalize(NORMAL - (normalize(ax) * g.x + normalize(ay) * g.y) * 0.8);
 		float cut = groove(q);
-		vec3 wood = mix(vec3(0.40, 0.25, 0.13), vec3(0.58, 0.40, 0.23), rings(q));
+		vec3 wood = mix(vec3(0.60, 0.34, 0.15), vec3(0.80, 0.51, 0.26), 0.35 * rings(q) + 0.65 * noise(q * vec2(6.0, 9.0)));
 		wood *= 0.82 + 0.3 * noise(q * 5.0);
 		wood *= 1.0 - 0.35 * smoothstep(0.8, 1.0, length(q) / half_size);   // weathered rim
 		float crack = smoothstep(0.016, 0.0, abs(q.x - 0.5 * q.y - 0.5 + (noise(q * 14.0) - 0.5) * 0.06)) * smoothstep(0.5, 0.8, length(q));
-		ALBEDO = mix(wood, vec3(0.085, 0.05, 0.028), max(cut * 0.92, crack * 0.8));
+		ALBEDO = mix(wood, vec3(0.10, 0.045, 0.02), max(cut * 0.92, crack * 0.8));
 		ROUGHNESS = mix(0.72, 0.95, cut);
 		AO = 1.0 - cut * 0.6;
 	}
