@@ -129,6 +129,9 @@ func rebuild() -> void:
 	_build_garb()
 	_cloak = CloakBuilder.build(self, class_id, sex)
 	_cloak.visible = show_cloak
+	var vrm: String = ClassCatalog.get_info(class_id).get("vrm", "")
+	if vrm != "" and FileAccess.file_exists(vrm):
+		preload("res://scripts/characters/vrm_body.gd").wear(self, vrm)   # a ready-made model rides on the pivots
 	_built = true
 	Pace.mark("person: body")
 	rebuilt.emit()

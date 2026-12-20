@@ -14,6 +14,13 @@ head space by `apothecary_face.gdshader`, with its own cel light, and `apothecar
 nose and lips without an ink line. Hair is `Outfit.lily_hair` (garments.py), clothes `garb_apothecary` (armory.py):
 `bash tools/sculpt/bake_people.sh garb_apothecary --sex=female`. The body mesh has no hands: "bare hands" are skin-coloured
 gloves. Look at her with `bash tests/people_shots.sh garb:apothecary:female --views=front_face,front_bust,three,back [--run]`.
+**Lily as a VRoid model (Dec 20):** if `res://models/lily/lily.vrm` exists, `ClassCatalog` apothecary "vrm" makes
+`CharacterLook.rebuild()` call `scripts/characters/vrm_body.gd` `wear()`: the VRM loads at runtime (GLTFDocument, no addon),
+is scaled to our head height, follows our pivots (all our animations), and every sculpted mesh of that look is hidden.
+No file = the sculpted Lily above. The .vrm is Noah's PC only and gitignored (pixiv sample licence: personal non-profit,
+no redistribution); before any public release swap in a VRoid "Create New" model exported with Noah's own licence.
+Gaps: MToon shading comes in as plain materials, no spring bones (hair sway), armour still draws on the hidden body,
+the export filter needs `*.vrm` added.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
   (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
 - Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).

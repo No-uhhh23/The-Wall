@@ -66,6 +66,8 @@ const CLASSES := {
 		"accent": Color(0.95, 0.82, 0.45),
 		"names": {"female": "Lily"},
 		"only_sex": "female",
+		## Lily's ready-made VRoid model, if one is in the project (kept out of git; see HANDOFF).
+		"vrm": "res://models/lily/lily.vrm",
 	},
 }
 
