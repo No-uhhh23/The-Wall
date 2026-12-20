@@ -312,9 +312,16 @@ func _flow(v: Vector3, n: Vector3, kind: int, free: float, model: Transform3D, t
 		var ab := _v(U.strap_b) - _v(U.strap_a)
 		var k := clampf((v - _v(U.strap_a)).dot(ab) / maxf(ab.length_squared(), 1e-4), 0.0, 1.0)
 		var q := v - (_v(U.strap_a) + ab * k)
-		var over: float = q.dot(back) + U.strap_b.w + (0.004 if n.dot(to) < 0.0 else 0.0)
-		over -= maxf((q - back * q.dot(back)).length() - U.strap_a.w, 0.0) * 1.3
-		v -= back * maxf(over, 0.0) * (1.0 if kind == 2 else smoothstep(0.3, 0.8, to.dot(back)))
+		var sd := back
+		var gate := 1.0 if kind == 2 else smoothstep(0.3, 0.8, to.dot(back))
+		if U.strap_b.w < 0.0:
+			var m := (_v(U.strap_a) + _v(U.strap_b)) * 0.5 - pc
+			m -= up * m.dot(up)
+			sd = m / maxf(m.length(), 1e-3)
+			gate = smoothstep(0.1, 0.6, to.dot(sd))
+		var over: float = q.dot(sd) + absf(U.strap_b.w) + (0.004 if n.dot(to) < 0.0 else 0.0)
+		over -= maxf((q - sd * q.dot(sd)).length() - U.strap_a.w, 0.0) * 1.3
+		v -= sd * maxf(over, 0.0) * gate
 	var high: float = (model * v).y - U.body.w - 0.015 - gap * 0.3
 	if high < 0.0:
 		v -= Vector3(model.basis.x.y, model.basis.y.y, model.basis.z.y) * high

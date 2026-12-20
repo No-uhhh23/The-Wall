@@ -11,7 +11,7 @@ extends RefCounted
 ## build() turns the curves into soft-edged ribbons of worn earth (shader:
 ## scenes/outpost/materials/wallwood_trail.gdshader) that widen into the
 ## gate forecourt, and dresses them: fairy rings of mushrooms, little
-## waystones with glowing glyphs, fireflies drifting over the path.
+## fireflies drifting over the path.
 
 const SHADER := preload("res://scenes/outpost/materials/wallwood_trail.gdshader")
 const SAMPLE_STEP := 0.8
@@ -374,12 +374,11 @@ func _cyl(r: float, h: float) -> CylinderShape3D:
 	return c
 
 
-## Fairy rings, waystones and fireflies along one trail.
+## Fairy rings and fireflies along one trail.
 func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 	var n := path.size()
 	var dist := 0.0
 	var next_ring := _rng.randf_range(15.0, 30.0)
-	var next_stone := _rng.randf_range(25.0, 40.0)
 	var side := 1.0
 	for i in range(1, n - 1):
 		dist += path[i].distance_to(path[i - 1])
@@ -403,20 +402,6 @@ func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 				var h := _rng.randf_range(0.1, 0.22)
 				TownProps.mushroom(tm, q, h, _rng, glow)
 				await Pace.rest("wallwood trail: mushrooms")
-		if dist >= next_stone:
-			next_stone = dist + _rng.randf_range(40.0, 70.0)
-			# a little waystone, leaning, with a glyph that still glows
-			var q := p - nrm * side * 2.6
-			tm.push_at(Vector3(q.x, 0, q.y), rad_to_deg(atan2(nrm.x, nrm.y)), Vector3(_rng.randf_range(-8, 8), 0, _rng.randf_range(-10, 10)))
-			TownProps.boulder(tm, Vector3(0, 0.45, 0), Vector3(0.42, 1.0, 0.26), _rng.randi())
-			TownProps.boulder(tm, Vector3(0.36, 0.02, 0.16), Vector3(0.24, 0.17, 0.2), _rng.randi())
-			# the glyph: a bent stroke with two arms, cut in and still alight
-			var f := 0.262
-			tm.tube([Vector3(0.0, 0.42, f), Vector3(0.015, 0.6, f), Vector3(-0.01, 0.82, f - 0.02)], [0.008, 0.013, 0.006], "rune", 5)
-			tm.tube([Vector3(0.01, 0.66, f), Vector3(0.09, 0.73, f - 0.01), Vector3(0.08, 0.80, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
-			tm.tube([Vector3(0.01, 0.54, f), Vector3(-0.08, 0.60, f - 0.01), Vector3(-0.1, 0.68, f - 0.03)], [0.011, 0.009, 0.005], "rune", 5)
-			tm.pop()
-			await Pace.rest("wallwood trail: waystone")
 	# Fireflies drifting over the deeper part of the trail.
 	var mid := path[int(n * 0.55)]
 	var ff := GPUParticles3D.new()

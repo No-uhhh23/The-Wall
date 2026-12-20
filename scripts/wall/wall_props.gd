@@ -79,7 +79,7 @@ static func tube_arrays(pts: PackedVector3Array, radii: PackedFloat32Array, side
 			var b := i * sides + (s + 1) % sides
 			var c := a + sides
 			var d := b + sides
-			idx.append_array([a, b, c, b, d, c])
+			idx.append_array([a, c, b, b, c, d])
 	if cap:
 		for end: int in [0, n - 1]:
 			var center := verts.size()
@@ -91,9 +91,9 @@ static func tube_arrays(pts: PackedVector3Array, radii: PackedFloat32Array, side
 				var a := end * sides + s
 				var b := end * sides + (s + 1) % sides
 				if end == 0:
-					idx.append_array([center, b, a])
-				else:
 					idx.append_array([center, a, b])
+				else:
+					idx.append_array([center, b, a])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts

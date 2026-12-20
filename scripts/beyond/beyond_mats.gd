@@ -35,7 +35,7 @@ const SURFACES := {
 	"rock_frost": [P.PLAIN, Color(0.56, 0.6, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.3, "paint_scale": 0.12}],
 	"bone": [P.PLAIN, Color(0.86, 0.82, 0.7), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15}],
 	"sandstone_red": [P.MASONRY, Color(0.74, 0.42, 0.26), Color(0.5, 0.27, 0.17), Vector2(2.4, 0.9), {"alt_color": Color(0.82, 0.58, 0.38), "alt_amount": 0.4, "gap_width": 0.03, "bump_strength": 0.6}],
-	"basalt": [P.SLATE, Color(0.3, 0.3, 0.33), Color(0.14, 0.14, 0.16), Vector2(1.4, 1.2), {"grime": 0.0}],
+	"basalt": [P.PLAIN, Color(0.3, 0.3, 0.33), Color(0.14, 0.14, 0.16), Vector2(1.4, 1.2), {"grime": 0.0}],
 	"ice_block": [P.PLAIN, Color(0.72, 0.86, 0.95), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.35, "roughness": 0.25, "grime": 0.0}],
 	"snow_cap": [P.PLAIN, Color(0.92, 0.95, 1.0), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"obsidian": [P.PLAIN, Color(0.12, 0.1, 0.13), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.4, "roughness": 0.2, "grime": 0.0}],

@@ -11,7 +11,8 @@
 //   cloth_hip/knee/ankle_l/r  leg joints. hip_l.w 1 = keep clear of the body,
 //               hip_r.w > 0 = astride something this thick (metres)
 //   cloth_strap_a/b  a weapon on the back, from a to b: a.w half its width,
-//               b.w gap to keep. Cloaks pass under it.
+//               b.w gap to keep. Cloaks pass under it. b.w < 0: the weapon is
+//               at the hip; cloth passes between it and the body.
 // tests/cloth_test.gd repeats this on the processor: change both together.
 
 instance uniform vec4 cloth_sway = vec4(0.0);
@@ -169,10 +170,19 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 			vec3 ab = cloth_strap_b.xyz - cloth_strap_a.xyz;
 			float k = clamp(dot(v - cloth_strap_a.xyz, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
 			vec3 q = v - (cloth_strap_a.xyz + ab * k);
-			float over = dot(q, back) + cloth_strap_b.w + (dot(n, to) < 0.0 ? 0.004 : 0.0);
-			float aside = length(q - back * dot(q, back));
+			// b.w < 0: a weapon at the hip, so "out" is from the hips toward it.
+			vec3 sd = back;
+			float gate = kind > 1.5 ? 1.0 : smoothstep(0.3, 0.8, dot(to, back));
+			if (cloth_strap_b.w < 0.0) {
+				vec3 m = (cloth_strap_a.xyz + cloth_strap_b.xyz) * 0.5 - pc;
+				m -= up * dot(m, up);
+				sd = m / max(length(m), 1e-3);
+				gate = smoothstep(0.1, 0.6, dot(to, sd));
+			}
+			float over = dot(q, sd) + abs(cloth_strap_b.w) + (dot(n, to) < 0.0 ? 0.004 : 0.0);
+			float aside = length(q - sd * dot(q, sd));
 			over -= max(aside - cloth_strap_a.w, 0.0) * 1.3;
-			v -= back * max(over, 0.0) * (kind > 1.5 ? 1.0 : smoothstep(0.3, 0.8, dot(to, back)));
+			v -= sd * max(over, 0.0) * gate;
 		}
 		// On the ground it piles up instead of sinking in.
 		float high = (model * vec4(v, 1.0)).y - cloth_body.w - 0.015 - gap * 0.3;

@@ -24,6 +24,7 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
+const Hewn := preload("res://scripts/beyond/hewn.gd")                  # sculpted masonry
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
@@ -286,12 +287,43 @@ func _forge() -> void:
 	tm.add_shape(grip, hammer * Transform3D(Basis(), Vector3(0, 7.0, 0)))
 	# Ruined forge hall with a chimney.
 	var hp := Vector3(0, g, 18.0)
-	for sx: float in [-1.0, 1.0]:
-		await Pace.rest("site: forge")
-		tm.box(hp + Vector3(sx * 8.0, 3.5, 0), Vector3(1.4, 7.0 - (2.5 if sx > 0 else 0.0), 12.0), "stone_black")
-	tm.box(hp + Vector3(0, 3.5, 6.0), Vector3(17.0, 7.0, 1.4), "stone_black")
-	tm.cyl(hp + Vector3(-4.0, 0, 4.5), 2.2, 24.0, "stone_black", 10, 1.7, true)
-	tm.lathe(hp + Vector3(-4.0, 1.0, 1.8), [Vector2(0, 0), Vector2(1.4, 0), Vector2(0, 1.4)], 6, "fire")
+	var black := Hewn.stone("forge", {"style": 3, "base_color": Color(0.25, 0.23, 0.24), "groove_color": Color(0.08, 0.07, 0.07), "pigment_amount": 0.0,
+			"moss_amount": 0.0, "lichen_amount": 0.1, "cover_amount": 0.3, "cover_color": Color(0.55, 0.53, 0.52), "crack_amount": 0.55, "wear": 0.5})
+	var courses: Array = []
+	var low := hp      # footings under the lowest ground along the walls
+	for q: Vector2 in [Vector2(-8, -6), Vector2(-8, 0), Vector2(-8, 6), Vector2(0, 6), Vector2(8, 6), Vector2(8, 0), Vector2(8, -6), Vector2(-4, 2)]:
+		low.y = minf(low.y, _ground(hp.x + q.x, hp.z + q.y))
+	low.y -= 0.6
+	var more := hp.y - 0.8 - low.y
+	Hewn.wall(courses, low + Vector3(-8.0, 0, -6.0), low + Vector3(-8.0, 0, 6.0), 5.0 + more, 8.2 + more, rng)
+	Hewn.wall(courses, low + Vector3(8.0, 0, -6.0), low + Vector3(8.0, 0, 6.0), 2.4 + more, 6.4 + more, rng)
+	Hewn.wall(courses, low + Vector3(-8.2, 0, 6.0), low + Vector3(8.2, 0, 6.0), 8.2 + more, 5.6 + more, rng)
+	for k in 7:      # stones that fell out of the broken top
+		var at := hp + Vector3([-1.0, 1.0][k % 2] * rng.randf_range(4.5, 11.0), 0, rng.randf_range(-9.0, 2.0))
+		at.y = _ground(at.x, at.z) + 0.3
+		courses.append([Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))), at), k % 3])
+	await Hewn.lay(root, courses, Hewn.WALL, black)
+	for s: Array in [[Vector3(-8.0, 1.0, 0), Vector3(1.4, 11.4, 12.0)], [Vector3(8.0, -0.2, 0), Vector3(1.4, 9.0, 12.0)], [Vector3(0, 1.0, 6.0), Vector3(17.0, 11.4, 1.4)]]:
+		var bs := BoxShape3D.new()
+		bs.size = s[1]
+		tm.add_shape(bs, Transform3D(Basis(), hp + s[0]))
+	var stack: Array = []
+	Hewn.chimney(stack, low + Vector3(-4.0, 0, 4.5), 2.3, 1.6, 24.5 + more, rng)
+	await Hewn.lay(root, stack, Hewn.ROUND, black)
+	var flue := CylinderShape3D.new()
+	flue.radius = 2.1
+	flue.height = 28.0
+	tm.add_shape(flue, Transform3D(Basis(), hp + Vector3(-4.0, 10.0, 4.5)))
+	var hearth := hp + Vector3(-4.0, 0, 0.9)
+	hearth.y = _ground(hearth.x, hearth.z)
+	var ring: Array = []
+	for k in 10:
+		var turn := TAU * k / 10.0
+		ring.append([Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.12, 0.12), PI * 0.5 - turn, rng.randf_range(-0.1, 0.1))).scaled_local(Vector3(0.62, 0.62, 0.42)),
+				hearth + Vector3(cos(turn) * 1.35, 0.2, sin(turn) * 1.35)), 2])
+	await Hewn.lay(root, ring, Hewn.WALL, black)
+	tm.blob(hearth + Vector3(0, 0.1, 0), Vector3(1.15, 0.32, 1.15), "lava", 14, 5)
+	tm.flame(hearth + Vector3(0, 0.12, 0), 2.2, 3.2)
 	_lights.append([hp + Vector3(-4.0, 2.5, 1.0), Color(1.0, 0.55, 0.2), 12.0])
 	# Obsidian, broken out of the ground in sheaves.
 	for k in 9:
@@ -372,43 +404,82 @@ func _frozen_falls() -> void:
 		_crystal(p, Vector3(rng.randf_range(-0.3, 0.3), 1.0, rng.randf_range(-0.3, 0.3)), rng.randf_range(0.6, 1.6), rng.randf_range(4.0, 12.0), "ice_block")
 	var sp := Vector3(0, g, 6.0)
 	tm.cyl(sp, 4.0, 0.6, "floor_frost", 16)
+	var ice := {"base_color": Color(0.66, 0.71, 0.79), "groove_color": Color(0.18, 0.22, 0.32), "pigment_color": Color(0.25, 0.4, 0.75), "pigment_amount": 0.3,
+			"moss_amount": 0.0, "lichen_amount": 0.15, "cover_amount": 0.8, "cover_color": Color(0.93, 0.96, 1.0), "crack_amount": 0.5, "wear": 0.4}
+	var rime := Hewn.stone("rime", ice.merged({"style": 3}))
+	var rune := Hewn.stone("rune", ice.merged({"style": 1, "panel_size": Vector2(1.5, 2.1), "border": 0.13, "motifs": Vector3i(6, 3, 0), "plain_panels": 0.0,
+			"glow_color": Color(0.55, 0.85, 1.0), "glow_energy": 2.4}))
 	for k in 4:
 		await Pace.rest("site: frozen_falls")
 		var a := TAU * k / 4.0 + PI * 0.25
 		var p := sp + Vector3(cos(a) * 3.0, 0, sin(a) * 3.0)
-		tm.box(p + Vector3(0, 2.0, 0), Vector3(0.9, 4.0, 0.9), "stone_frost")
-		tm.box(p + Vector3(0, 2.6, 0), Vector3(0.95, 0.9, 0.95), "frost_rune", Vector3(0, 45, 0), false)
+		var tilt := Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), -a, rng.randf_range(-0.05, 0.05)))
+		await Hewn.pillar(root, Transform3D(tilt, p + Vector3(0, 0.5, 0)), 1.0, [4.2, 3.6, 4.2, 2.1][k], rune, rime, k * 9.0)
+		var ps := BoxShape3D.new()
+		ps.size = Vector3(1.2, 4.6, 1.2)
+		tm.add_shape(ps, Transform3D(tilt, p + Vector3(0, 2.6, 0)))
 	_lights.append([sp + Vector3(0, 3.0, 0), Color(0.5, 0.85, 1.0), 18.0])
 
 
 # --- The Giant's Stair -----------------------------------------------------
 
 func _giants_stair() -> void:
-	# Hexagonal basalt columns rising in steps toward the back (local +Z).
+	# Basalt columns rising in steps toward the back (local +Z), falling away
+	# at the sides into broken stumps.
 	var g := _ground(0, 0)
-	var cols := 0
-	for ix in range(-6, 7):
+	var lie := FastNoiseLite.new()
+	lie.seed = rng.randi()
+	lie.frequency = 0.07
+	var summit := -INF
+	for ix in range(-9, 10):
 		await Pace.rest("site: giants_stair")
-		for iz in range(-5, 8):
+		for iz in range(-6, 10):
 			var p := Vector3(ix * 3.4 + (iz % 2) * 1.7, 0, iz * 2.95)
-			if p.length() > 22.0 + rng.randf() * 4.0:
+			var rim := p.length() / (24.0 + lie.get_noise_2d(p.x, p.z) * 9.0)
+			if rim > 1.12:
 				continue
 			var gy := _ground(p.x, p.z)
-			var h := maxf(0.6, clampf((iz + 5) * 1.6 + rng.randf_range(-0.6, 0.6), 0.6, 22.0) + (g - gy))
-			tm.lathe(Vector3(p.x, gy - 2.0, p.z), [Vector2(0, 0), Vector2(1.85, 0), Vector2(1.85, h + 2.0), Vector2(0, h + 2.0)], 6, "basalt", Vector3.ZERO, false, 1.0, PI / 6.0)
+			var rise := clampf((iz + 5) * 1.6 + rng.randf_range(-0.6, 0.6), 0.6, 22.0)
+			rise *= 1.0 - smoothstep(0.62, 1.1, rim) * rng.randf_range(0.55, 0.95) * (1.0 if iz < 7 else 0.5)
+			var on_top := Vector2(p.x, p.z - 16.0).length() < 5.5
+			if on_top:
+				rise = 17.2 + rng.randf_range(-0.12, 0.12)     # the level the tower stands on
+			var h := maxf(0.6, rise + (g - gy))
+			if on_top:
+				summit = maxf(summit, gy + h)
+			# each a little thicker or thinner, jointed, its head worn round
+			var r := rng.randf_range(1.8, 1.93)
+			var prof: Array = [Vector2(0, 0), Vector2(r, 0)]
+			var y := rng.randf_range(1.4, 3.0)
+			while y < h + 1.2:
+				var q := r * rng.randf_range(0.955, 1.0)
+				prof.append_array([Vector2(q, y - 0.07), Vector2(q - 0.09, y), Vector2(q * 0.99, y + 0.07)])
+				y += rng.randf_range(1.3, 3.1)
+			prof.append_array([Vector2(r * 0.98, h + 1.78), Vector2(r * 0.9, h + 1.96), Vector2(r * 0.5, h + 2.0 + rng.randf_range(-0.05, 0.04)), Vector2(0, h + 1.98)])
+			tm.lathe(Vector3(p.x, gy - 2.0, p.z), prof, 6, "basalt", Vector3(rng.randfn(0.0, 0.5), 0, rng.randfn(0.0, 0.5)), false, 1.0, PI / 6.0 + rng.randfn(0.0, 0.03))
 			var sh := CylinderShape3D.new()
 			sh.radius = 1.7
 			sh.height = h + 2.0
 			tm.add_shape(sh, Transform3D(Basis(), Vector3(p.x, gy - 2.0 + (h + 2.0) * 0.5, p.z)))
-			cols += 1
-	# A lone watchtower on the summit.
-	var tp := Vector3(0, g + 20.5, 18.0)
-	tm.lathe(tp, [Vector2(0, 0), Vector2(3.4, 0), Vector2(3.0, 14.0), Vector2(0, 14.0)], 12, "stone_dark", Vector3.ZERO, true)
-	for k in 6:
-		await Pace.rest("site: giants_stair")
-		var a := TAU * k / 6.0
-		tm.box(tp + Vector3(cos(a) * 3.0, 14.6 + rng.randf_range(0, 1.5), sin(a) * 3.0), Vector3(1.2, 1.6, 1.0), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
-	tm.box(tp + Vector3(0, 3.0, -3.1), Vector3(1.6, 3.0, 0.3), "void", Vector3.ZERO, false)
+	# A lone watchtower on the summit, its crown fallen in. You can step inside.
+	var tp := Vector3(0, summit - 0.35, 16.0)
+	var stones: Array = []
+	Hewn.chimney(stones, tp, 3.9, 3.3, 14.0, rng)
+	stones = stones.filter(func(s: Array) -> bool:
+		var o: Vector3 = (s[0] as Transform3D).origin - tp
+		return o.z > 0.0 or absf(o.x) > 1.5 or o.y > Hewn.COURSE * 3.0)
+	for k in 5:      # what came down from the top
+		var a := rng.randf_range(0.0, TAU)
+		stones.append([Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), a, rng.randf_range(-0.4, 0.4))), tp + Vector3(cos(a) * 4.5, 0.6, sin(a) * 4.5)), 0])
+	var grey := Hewn.stone("watch", {"style": 3, "base_color": Color(0.43, 0.42, 0.43), "pigment_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.5,
+			"crack_amount": 0.5, "wear": 0.5})
+	await Hewn.lay(root, stones, Hewn.ROUND, grey)
+	for k in 12:
+		var a := TAU * k / 12.0 + PI / 2.0
+		var door := k == 6
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(2.0, 10.2 if door else 14.0, 1.1)
+		tm.add_shape(bs, Transform3D(Basis(Vector3.UP, PI * 0.5 - a), tp + Vector3(cos(a) * 3.2, 8.9 if door else 7.0, sin(a) * 3.2)))
 
 
 # --- Millbrook -------------------------------------------------------------

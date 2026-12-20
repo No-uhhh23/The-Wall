@@ -55,7 +55,7 @@ func build(trail: ClimbTrail) -> void:
 	await Pace.rest("climb: greenery")
 	_waterfall(t.falls_x, t.falls_top + 1.0, 3.0, 6.5)
 	await Pace.rest("climb: falls")
-	_waterfall(t.town_falls_x, -1.0, 4.6, 9.0)
+	_waterfall(t.town_falls_x, -11.0, 5.0, 9.0)   # above that: stream_lip.gd
 	await Pace.rest("climb: falls")
 	_warden()
 	await Pace.rest("climb: warden")
@@ -145,16 +145,36 @@ func _blob(st: SurfaceTool, c: Vector3, r: Vector3, lumps: float, seg := 9, ring
 
 # ------------------------------------------------------------------ rocks
 
+## A block fallen from the cliff: broken off along a few planes, its edges worn
+## round, about `size` from the middle outward.
+static func broken_rock(s: int, size: Vector3) -> ArrayMesh:
+	var r := RandomNumberGenerator.new()
+	r.seed = s * 7919
+	var bag = preload("res://scripts/wall/wall_relics.gd").Bag.new(s)
+	var cuts: Array[Plane] = []
+	for k in 9:
+		var n := Vector3(r.randfn(), r.randfn() * 0.8, r.randfn()).normalized()
+		cuts.append(Plane(n, r.randf_range(0.62, 0.95)))
+	var form := func(d: Vector3) -> float:
+		# a soft minimum over the cuts keeps the arrises from being knife edges
+		var sum := exp(-9.0 * 1.12)
+		for c in cuts:
+			var along := d.dot(c.normal)
+			if along > 0.05:
+				sum += exp(-9.0 * c.d / along)
+		var k := -log(sum) / 9.0
+		return k * (1.0 + bag.noise.get_noise_3dv(d * 1.7) * 0.16 + bag.noise.get_noise_3dv(d * 5.0) * 0.05)
+	var paint := func(_d: Vector3) -> Color:
+		return Color(0.1, 0.5, 0.0)
+	bag.lump(Vector3.ZERO, Basis.from_scale(size), form, paint, 26, 18)
+	return bag.commit(true)
+
+
 func _boulders() -> void:
 	var variants: Array = []
 	for v in 6:
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_blob(st, Vector3.ZERO, Vector3(1.0, rng.randf_range(0.55, 0.9), rng.randf_range(0.7, 1.0)), 0.16, 8, 5, 0.7)
-		if rng.randf() < 0.6:
-			_blob(st, Vector3(rng.randf_range(-0.7, 0.7), 0.3, rng.randf_range(-0.3, 0.3)), Vector3(0.55, 0.45, 0.5), 0.2, 7, 4)
-		st.generate_normals()
-		variants.append(st.commit())
+		variants.append(broken_rock(v + 1, Vector3(1.0, rng.randf_range(0.6, 0.9), rng.randf_range(0.7, 1.0))))
+		await Pace.rest("climb: boulders")
 	var xf: Array = [[], [], [], [], [], []]
 	var placed := 0
 	var tries := 0
@@ -170,6 +190,9 @@ func _boulders() -> void:
 		var p := _face_point(x, y)
 		var n := _face_normal(x, y)
 		var s := rng.randf_range(1.2, 4.5) * (1.6 if rng.randf() < 0.15 else 1.0)
+		# none may break through the turf up in the town, or sit in its falls
+		if y + s * 1.6 > t.arrival.y - 1.0 or absf(x - t.town_falls_x) < 8.0 + s * 1.5:
+			continue
 		var b := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
 		b = b.scaled(Vector3(s * rng.randf_range(0.8, 1.5), s, s))
 		xf[placed % 6].append(Transform3D(b, p + n * s * 0.25 + Vector3(0, s * 0.2, 0)))

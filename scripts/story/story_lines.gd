@@ -81,9 +81,9 @@ const HASK_MEET := [
 	[HASK, "Tamsa, Jory, Wick. All three went through {shaft} on the same morning. Comes out on the Glasswind Steppe."],
 	[HASK, "They were following someone. Jory asked me if I'd seen 'the lamp lady'. I hadn't. I don't see much, these days, past the bottom of a cup."],
 	[HASK, "We used to guard these shafts, you know. Real Wardens, with oaths. Now I sell directions and mop up after people."],
-	[HASK, "{Shaft}. Take the signpost off the ring road. Their camp can't be far from the shaft mouth."],
+	[HASK, "{Shaft}. North past the ring road, through the wood to the Wall. Their camp can't be far from the shaft mouth."],
 ]
-const HASK_WAITING := [[HASK, "{Shaft}. Ring road, follow the signpost. Go on."]]
+const HASK_WAITING := [[HASK, "{Shaft}. Through the wood, to the Wall. Go on."]]
 
 const STEPPE_ARRIVE := [["", "Glass grass chimes in the wind. Somewhere out here, three people made camp and never came home."]]
 const CAMP_SPOTTED := [["", "A camp. Bedrolls, a cold fire. Something is picking through it."]]

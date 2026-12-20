@@ -2,7 +2,7 @@ class_name WallShape
 extends RefCounted
 ## The shape of the Wall's face as a function: offset(x, y) says how far the
 ## rock stands out from the base plane at that point. Everything that sits on
-## the face (spikes, cages, eyes, the dead beast) asks this class where the
+## the face (birds, falling rock) asks this class where the
 ## surface is, so props and mesh always agree.
 ##
 ## Local frame (TheWall node space): x runs along the Wall, y is up, the face
@@ -24,11 +24,6 @@ var seed := 7
 ## Claw gouges: { o: Vector2 (top end), dir: Vector2 (down the gouge), perp,
 ## length, n, spacing, width, depth, bend }
 var gouges: Array = []
-## Iron stakes driven into the face: { x, y, len, stained: bool }
-var stakes: Array = []
-## Stakes with stains under them, bucketed by floor(x / STAIN_BUCKET).
-var _stain_buckets := {}
-const STAIN_BUCKET := 12.0
 
 var _n_cols := FastNoiseLite.new()
 var _n_detail := FastNoiseLite.new()
@@ -44,7 +39,6 @@ const BASALT_COLD := Color(0.23, 0.24, 0.31)
 const WET := Color(0.17, 0.16, 0.19)
 const FRESH := Color(0.55, 0.49, 0.43)   # rock freshly torn open by claws
 const LICHEN := Color(0.34, 0.37, 0.27)
-const RUST := Color(0.36, 0.13, 0.09)
 const ASH := Color(0.52, 0.52, 0.57)
 
 
@@ -68,7 +62,7 @@ func _setup_noise(n: FastNoiseLite, freq: float, octaves: int, s: int) -> void:
 	n.seed = s
 
 
-## Call after setting shaft_xs and the sizes. Places gouges and stakes.
+## Call after setting shaft_xs and the sizes. Places gouges.
 func plan() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 7919 + 3
@@ -82,20 +76,6 @@ func plan() -> void:
 	_add_gouge(Vector2(-470.0, 760.0), deg_to_rad(6.0), 380.0, 4, 17.0, 5.5, 11.0, rng)
 	_add_gouge(Vector2(430.0, 420.0), deg_to_rad(-12.0), 210.0, 4, 12.0, 4.0, 8.0, rng)
 
-	stakes.clear()
-	_stain_buckets.clear()
-	# Two rows of giant iron stakes driven in long ago to keep things from
-	# climbing down, and scattered older ones higher up.
-	for row in [[52.0, 7.0], [128.0, 12.0], [236.0, 18.0]]:
-		var x := -flat_half - 40.0
-		while x < flat_half + 40.0:
-			if rng.randf() < 0.82:
-				var y: float = row[0] + rng.randf_range(-row[1], row[1]) + sin(x * 0.013) * row[1]
-				_add_stake(x + rng.randf_range(-2.0, 2.0), y, rng.randf_range(6.0, 15.0), rng.randf() < 0.3)
-			x += rng.randf_range(7.0, 13.0)
-	for i in 70:
-		_add_stake(rng.randf_range(-flat_half, flat_half), rng.randf_range(160.0, 620.0), rng.randf_range(8.0, 20.0), rng.randf() < 0.35)
-
 
 func _add_gouge(top: Vector2, angle: float, length: float, n: int, spacing: float, width: float, depth: float, rng: RandomNumberGenerator) -> void:
 	var dir := Vector2(sin(angle), -cos(angle))
@@ -106,18 +86,6 @@ func _add_gouge(top: Vector2, angle: float, length: float, n: int, spacing: floa
 		"min": Vector2(minf(top.x, top.x + dir.x * length) - spacing * n - width, top.y - length - 5.0),
 		"max": Vector2(maxf(top.x, top.x + dir.x * length) + spacing * n + width, top.y + 5.0),
 	})
-
-
-func _add_stake(x: float, y: float, length: float, stained: bool) -> void:
-	if mouth_mask(x, y) > 0.0:
-		return
-	var s := {"x": x, "y": y, "len": length, "stained": stained}
-	stakes.append(s)
-	if stained:
-		var b := int(floor(x / STAIN_BUCKET))
-		if not _stain_buckets.has(b):
-			_stain_buckets[b] = []
-		_stain_buckets[b].append(s)
 
 
 # ---------------------------------------------------------------- the surface
@@ -245,23 +213,6 @@ func color(x: float, y: float, s: Vector3) -> Color:
 	# Pale ash and frost toward the crest.
 	var ash := _n_color.get_noise_2d(x * 0.5 + 77.0, y * 0.3)
 	c = c.lerp(ASH, smoothstep(650.0, 1050.0, y + ash * 160.0) * 0.6)
-	# Rust and old blood weeping down from the stakes.
-	var b := int(floor(x / STAIN_BUCKET))
-	for bb in [b - 1, b, b + 1]:
-		if not _stain_buckets.has(bb):
-			continue
-		for st in _stain_buckets[bb]:
-			var sx: float = st.x
-			var sy: float = st.y
-			if y > sy + 1.0 or y < sy - 70.0:
-				continue
-			var below := sy - y
-			var width := 1.1 + below * 0.03
-			var wob := sin(y * 0.21 + sx) * 0.6
-			var t := absf(x - sx - wob) / width
-			if t < 1.0:
-				var fade := 1.0 - smoothstep(10.0, 70.0, below)
-				c = c.lerp(RUST, (1.0 - t * t) * fade * 0.85)
 	# Fresh pale rock inside the claw gouges: these are recent.
 	c = c.lerp(FRESH, smoothstep(0.05, 0.6, s.z) * 0.85)
 	return c

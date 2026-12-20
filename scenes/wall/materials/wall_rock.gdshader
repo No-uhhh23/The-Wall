@@ -1,7 +1,7 @@
 shader_type spatial;
 // The Wall's face. Same soft toon light as the rest of the game
 // (toon_lighting include), but darker, colder and wetter: vertex colours carry
-// the painted story (wet streaks, rust and old blood under the stakes, pale
+// the painted story (wet streaks, pale
 // fresh rock inside the claw gouges); this shader adds vertical streaking,
 // fine fractures and a cold sheen so the rock never reads as a flat surface.
 render_mode cull_back, depth_draw_opaque;
@@ -27,6 +27,11 @@ uniform float crest_height = 1150.0;
 // Darkens sky light on the face: it should read as a black mass, not a
 // pale cliff, even in full daylight.
 uniform float ambient_occlusion : hint_range(0.0, 1.0) = 0.45;
+// Sunlight thrown back by the meadow and the town: without it the shaded face
+// had only blue sky and stood there flat navy over a sunny outpost. TheWall
+// follows the scene's sun with both (sync_with_scene).
+uniform vec3 bounce_color = vec3(0.20, 0.175, 0.14);   // linear, already times its strength
+uniform vec3 bounce_dir = vec3(0.4, -0.3, 0.86);       // toward where it comes from (world)
 group_uniforms detail;
 // Close-up rock: bedding strata with ledges, cracks and grain, as a bump on
 // the normal (triplanar, so overhangs and ledge tops get it too) plus cavity
@@ -193,6 +198,8 @@ void fragment() {
 		NORMAL = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
 	}
 	ALBEDO = clamp(c, 0.0, 1.0);
+	float from_below = 0.42 + 0.58 * exp(-max(v_local.y, 0.0) / 170.0);
+	EMISSION = ALBEDO * bounce_color * from_below * (0.55 + 0.75 * smoothstep(-0.35, 1.0, dot(nw, bounce_dir))) * (1.0 - cavity * 0.7);
 	AO = clamp(ambient_occlusion - cavity * 0.35, 0.0, 1.0);
 	AO_LIGHT_AFFECT = 0.0;
 	ROUGHNESS = 0.75;

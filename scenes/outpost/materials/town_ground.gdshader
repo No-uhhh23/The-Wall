@@ -84,11 +84,13 @@ void fragment() {
 	// Grass: big lighter patches, darker hollows, flecks of flowers.
 	float patches;
 	float hollow;
-	vec3 c = tp_lawn(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, patches, hollow);
+	float wood = tp_wood(xz);      // the Wallwood's floor creeping in
+	vec3 c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, hollow);
 	float hgt;
 	// Worn thin beside the streets and on a few spots where people stand about.
 	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
-	c = tp_detail(c, xz, dirt_color.rgb * 0.62, worn, smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
+	worn = max(worn, hollow * 0.75 * wood);
+	c = tp_detail(c, xz, mix(dirt_color.rgb * 0.62, vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
 	vec2 fc = floor(xz * 3.0);
 	vec2 fr = h2(fc);
 	if (fr.x < flower_density * (0.4 + patches)) {

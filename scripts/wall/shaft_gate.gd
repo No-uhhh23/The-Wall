@@ -25,6 +25,7 @@ const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const SHADER := preload("res://scenes/wall/materials/ancient_stone.gdshader")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
+const Block := preload("res://scripts/wall/carved_block.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 
 ## Spawn (BeyondTravel.SPAWNS key) -> region style.
@@ -127,6 +128,15 @@ var _tm := TownMesh.new()
 var _spin: Array = []    # [Node3D, axis, speed]
 var _bob: Array = []     # [Node3D, base y, phase]
 var _flames: Array = []  # OmniLight3D
+## The carved blocks stand twice: sculpted ones for close by, plain boxes
+## (_far_tm) for further off. _process swaps them.
+const SCULPT_RANGE := 34.0
+const PANELS := {"g_carved": Vector2(1.5, 2.1), "g_ashlar": Vector2(1.9, 0.9), "g_frieze": Vector2(3.6, 1.3)}
+var _far_tm := TownMesh.new()
+var _blocks: Array = []      # [xf, size, mat, taper]
+var _near_node: Node3D
+var _far_node: MeshInstance3D
+var _look := 0.0
 var _t := 0.0
 
 
@@ -169,11 +179,64 @@ func build(p_region: String, p_seed: int) -> void:
 	if mi:
 		_apply_mats(mi)
 		mi.set_instance_shader_parameter("gate_seed", float(p_seed % 97) * 1.7)
+	_far_node = _far_tm.commit(self, "StoneFar")
+	if _far_node:
+		_apply_mats(_far_node)
+		_far_node.set_instance_shader_parameter("gate_seed", float(p_seed % 97) * 1.7)
+	await _sculpt()
 	set_process(not _spin.is_empty() or not _bob.is_empty() or not _flames.is_empty())
+
+
+## One block of cut stone (size, turn and place in the current frame).
+func _stone(c: Vector3, size: Vector3, mat: String, rot_deg := Vector3.ZERO, collide := true, taper := 0.0) -> void:
+	var xf := _tm.xf * Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), c)
+	_blocks.append([xf, size, mat, taper])
+	if taper == 0.0:
+		_far_tm.xf = xf
+		_far_tm.box(Vector3.ZERO, size, mat, Vector3.ZERO, false)
+	if collide:
+		_tm.add_shape(_box_shape(size), Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), c))
+
+
+func _sculpt() -> void:
+	_near_node = Node3D.new()
+	_near_node.name = "Sculpted"
+	_near_node.visible = false
+	add_child(_near_node)
+	for i in _blocks.size():
+		var b: Array = _blocks[i]
+		var at: Transform3D = b[0]
+		var step := 0.065 if at.origin.y < 7.5 else 0.13
+		var m: Array = []
+		await Pace.on_worker(func() -> void: m.append(Block.mesh(b[1], step, PANELS.get(b[2], Vector2.ZERO), b[3])), "gate: sculpted block")
+		var mi := MeshInstance3D.new()
+		mi.mesh = m[0]
+		mi.transform = at
+		mi.material_override = _mat(b[2])
+		mi.set_instance_shader_parameter("sculpted", 1.0)
+		mi.set_instance_shader_parameter("gate_seed", float((gate_seed * 7 + i * 13) % 97) * 1.7)
+		_near_node.add_child(mi)
+
+
+## A mesh of its own in the gate's stone (heads, boulders).
+func _piece(m: Mesh, at: Transform3D, mat := "g_rough") -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = m
+	mi.transform = _tm.xf * at
+	mi.material_override = _mat(mat)
+	mi.visibility_range_end = 140.0
+	add_child(mi)
 
 
 func _process(delta: float) -> void:
 	_t += delta
+	_look -= delta
+	if _look <= 0.0 and _near_node:
+		_look = 0.25
+		var cam := get_viewport().get_camera_3d()
+		var near := cam != null and cam.global_position.distance_to(global_position) < SCULPT_RANGE * maxf(1.0, global_basis.x.length())
+		_near_node.visible = near
+		_far_node.visible = not near
 	for s in _spin:
 		(s[0] as Node3D).rotate_object_local(s[1], float(s[2]) * delta)
 	for b in _bob:
@@ -503,20 +566,21 @@ func _jambs(hw: float, spring: float) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var x0 := sx * (hw + 1.0)
 		# base plinth (collides)
-		tm.box(Vector3(x0, 0.6, 1.3), Vector3(2.6, 1.2, 2.8), "g_ashlar")
-		tm.box(Vector3(x0, 1.3, 1.25), Vector3(2.3, 0.2, 2.6), "g_ashlar", Vector3.ZERO, false)
+		_stone(Vector3(x0, 0.6, 1.3), Vector3(2.6, 1.2, 2.8), "g_ashlar")
+		_stone(Vector3(x0, 1.3, 1.25), Vector3(2.3, 0.2, 2.6), "g_ashlar", Vector3.ZERO, false)
 		# shaft of the jamb, carved all over
 		var h := spring - 1.4 - 0.8
 		if taper > 0.0:
-			_tapered_box(Vector3(x0 + sx * 0.0, 1.4, 1.2), Vector2(1.9, 2.2), Vector2(1.9 - taper, 2.0), h, "g_carved", sx)
+			_tapered_box(Vector3(x0, 1.4, 1.2), Vector2(1.9, 2.2), Vector2(1.9 - taper, 2.2), h, "g_carved", sx)
+			_stone(Vector3(x0, 1.4 + h / 2, 1.2), Vector3(1.9, h, 2.2), "g_carved", Vector3.ZERO, false, sx * taper / 1.9)
 		else:
-			tm.box(Vector3(x0, 1.4 + h / 2, 1.2), Vector3(1.9, h, 2.2), "g_carved", Vector3.ZERO, false)
+			_stone(Vector3(x0, 1.4 + h / 2, 1.2), Vector3(1.9, h, 2.2), "g_carved", Vector3.ZERO, false)
 		tm.add_shape(_box_shape(Vector3(1.9, h, 2.2)), Transform3D(Basis(), Vector3(x0, 1.4 + h / 2, 1.2)))
 		# glowing glyph inlay strip on the inner face
 		tm.box(Vector3(sx * (hw + 0.04), 1.4 + h / 2, 1.6), Vector3(0.08, h - 0.6, 0.5), "g_inner", Vector3.ZERO, false)
 		# capital: stepped blocks
-		tm.box(Vector3(x0, spring - 0.6, 1.25), Vector3(2.3, 0.4, 2.5), "g_ashlar", Vector3.ZERO, false)
-		tm.box(Vector3(x0, spring - 0.2, 1.3), Vector3(2.6, 0.4, 2.7), "g_frieze", Vector3.ZERO, false)
+		_stone(Vector3(x0, spring - 0.6, 1.25), Vector3(2.3, 0.4, 2.5), "g_ashlar", Vector3.ZERO, false)
+		_stone(Vector3(x0, spring - 0.2, 1.3), Vector3(2.6, 0.4, 2.7), "g_frieze", Vector3.ZERO, false)
 
 
 func _tapered_box(base: Vector3, bottom: Vector2, top: Vector2, h: float, mat: String, sx: float) -> void:
@@ -528,11 +592,11 @@ func _tapered_box(base: Vector3, bottom: Vector2, top: Vector2, h: float, mat: S
 		base + Vector3(-b0.x, 0, -b0.y), base + Vector3(b0.x, 0, -b0.y), base + Vector3(b0.x, 0, b0.y), base + Vector3(-b0.x, 0, b0.y),
 		base + Vector3(-t0.x - shift, h, -t0.y), base + Vector3(t0.x - shift, h, -t0.y), base + Vector3(t0.x - shift, h, t0.y), base + Vector3(-t0.x - shift, h, t0.y),
 	]
-	_tm.quad(c[3], c[2], c[6], c[7], mat)   # front
-	_tm.quad(c[1], c[0], c[4], c[5], mat)   # back
-	_tm.quad(c[0], c[3], c[7], c[4], mat)   # left
-	_tm.quad(c[2], c[1], c[5], c[6], mat)   # right
-	_tm.quad(c[7], c[6], c[5], c[4], mat)   # top
+	_far_tm.quad(c[3], c[2], c[6], c[7], mat)   # front
+	_far_tm.quad(c[1], c[0], c[4], c[5], mat)   # back
+	_far_tm.quad(c[0], c[3], c[7], c[4], mat)   # left
+	_far_tm.quad(c[2], c[1], c[5], c[6], mat)   # right
+	_far_tm.quad(c[7], c[6], c[5], c[4], mat)   # top
 
 
 func _box_shape(size: Vector3) -> BoxShape3D:
@@ -579,9 +643,9 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 		if absf(x_out) > absf(x_in):
 			tm.quad(Vector3(x_in, spring, zf + 0.05), Vector3(x_out, spring, zf + 0.05), Vector3(x_out, ft, zf + 0.05), Vector3(x_in, ft, zf + 0.05), "g_ashlar")
 	# Frieze band and cornice across the top.
-	tm.box(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
-	tm.box(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
-	tm.box(Vector3(0, ft + 2.0, 0.8), Vector3(fw * 2 + 0.8, 0.4, 1.4), "g_carved", Vector3.ZERO, false)
+	_stone(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
+	_stone(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
+	_stone(Vector3(0, ft + 2.0, 0.8), Vector3(fw * 2 + 0.8, 0.4, 1.4), "g_carved", Vector3.ZERO, false)
 	# The name stone: one great slab set across the frieze, standing as far out
 	# as the keystone so nothing hides the words (inscribe()).
 	_name_y = ft + 1.14
@@ -592,7 +656,7 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 	top_y = ft + 2.2
 	# pilasters at the outer edges
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * (fw - 0.5), ft / 2, zf + 0.35), Vector3(1.0, ft, 0.6), "g_carved", Vector3.ZERO, false)
+		_stone(Vector3(sx * (fw - 0.5), ft / 2, zf + 0.35), Vector3(1.0, ft, 0.6), "g_carved", Vector3.ZERO, false)
 
 
 func _extrados(hw: float, spring: float) -> Array:
@@ -618,10 +682,10 @@ func _arch(hw: float, spring: float) -> void:
 	if _st.arch in ["lintel", "pylon"]:
 		# One colossal lintel stone, carved, with a cracked keystone face.
 		var lw := mouth_width + 4.8
-		tm.box(Vector3(0, spring + 1.2, 1.25), Vector3(lw, 2.4, 2.3), "g_frieze")
+		_stone(Vector3(0, spring + 1.2, 1.25), Vector3(lw, 2.4, 2.3), "g_frieze")
 		if _st.arch == "pylon":
 			# cavetto cornice over the lintel
-			tm.box(Vector3(0, spring + 2.6, 1.5), Vector3(lw + 0.8, 0.5, 2.8), "g_ashlar", Vector3.ZERO, false)
+			_stone(Vector3(0, spring + 2.6, 1.5), Vector3(lw + 0.8, 0.5, 2.8), "g_ashlar", Vector3.ZERO, false)
 		# a crack right through it, and a wedge of stone that dropped out
 		tm.box(Vector3(1.6, spring + 0.15, 2.35), Vector3(0.9, 0.5, 0.25), "g_rough", Vector3(0, 0, 14), false)
 		return
@@ -732,26 +796,13 @@ func _guardian(side: float, broken: bool) -> void:
 	var yaw := -side * 14.0
 	tm.push_at(Vector3(gx, 0, gz), yaw)
 	# plinth, carved, with a step
-	tm.box(Vector3(0, 0.35, 0), Vector3(3.4, 0.7, 3.2), "g_ashlar")
-	tm.box(Vector3(0, 1.25, 0), Vector3(2.8, 1.1, 2.6), "g_carved")
-	tm.box(Vector3(0, 1.9, 0), Vector3(3.1, 0.2, 2.9), "g_ashlar", Vector3.ZERO, false)
+	_stone(Vector3(0, 0.35, 0), Vector3(3.4, 0.7, 3.2), "g_ashlar")
+	_stone(Vector3(0, 1.25, 0), Vector3(2.8, 1.1, 2.6), "g_carved")
+	_stone(Vector3(0, 1.9, 0), Vector3(3.1, 0.2, 2.9), "g_ashlar", Vector3.ZERO, false)
 	var y0 := 2.0
 	var s := 1.25   # statue scale: ~8.5 m tall
-	# robe
-	var robe := [Vector2(0, 0), Vector2(1.15, 0), Vector2(1.2, 0.25), Vector2(1.05, 1.4), Vector2(0.9, 2.6), Vector2(0.78, 3.4),
-		Vector2(0.92, 4.4), Vector2(1.02, 4.85), Vector2(0.62, 5.15), Vector2(0.32, 5.3), Vector2(0, 5.32)]
-	var prof := []
-	for p: Vector2 in robe:
-		prof.append(p * s)
 	tm.push_at(Vector3(0, y0, 0), 0.0)
-	tm.push(Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.78)), Vector3.ZERO))
-	tm.lathe(Vector3.ZERO, prof, 14, "g_rough", Vector3.ZERO, false, 1.0, 0.0)
-	tm.pop()
-	# robe folds: shallow ribs down the front
-	for k in 5:
-		var fx := (k - 2) * 0.32 * s
-		tm.tube([Vector3(fx, 0.2, 0.95 * s * 0.78 + 0.02), Vector3(fx * 0.9, 1.8 * s, 0.82 * s * 0.78), Vector3(fx * 0.7, 3.3 * s, 0.7 * s * 0.78)],
-			[0.09, 0.07, 0.04], "g_rough", 5)
+	_piece(Block.robe(), Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO))
 	# belt
 	tm.push(Transform3D(Basis().scaled(Vector3(1.0, 1.0, 0.8)), Vector3.ZERO))
 	tm.lathe(Vector3(0, 3.3 * s, 0), [Vector2(0.84 * s, 0), Vector2(0.86 * s, 0.22), Vector2(0, 0.22)], 14, "g_frieze")
@@ -782,9 +833,9 @@ func _guardian(side: float, broken: bool) -> void:
 		var sh: Vector3 = arms[ai][0]
 		var hd: Vector3 = arms[ai][1]
 		var elbow := Vector3(sh.x * 1.05, lerpf(sh.y, hd.y, 0.6) - 0.35, 0.45 * s)
-		tm.tube([sh, elbow, hd], [0.42 * s * 0.8, 0.32 * s * 0.8, 0.22 * s * 0.8], "g_rough", 7)
-		tm.blob(sh, Vector3(0.5, 0.45, 0.5) * s, "g_rough", 8, 4)
-		tm.blob(hd, Vector3(0.22, 0.2, 0.22) * s, "g_rough", 7, 4)
+		tm.tube([sh, elbow, hd], [0.42 * s * 0.8, 0.32 * s * 0.8, 0.22 * s * 0.8], "g_rough", 16)
+		tm.blob(sh, Vector3(0.5, 0.45, 0.5) * s, "g_rough", 18, 11)
+		tm.blob(hd, Vector3(0.22, 0.2, 0.22) * s, "g_rough", 14, 9)
 	# the held thing
 	match item:
 		"sword":
@@ -827,7 +878,11 @@ func _guardian(side: float, broken: bool) -> void:
 		tm.pop()
 		tm.push_at(Vector3(side * 1.6, 0.0, 2.7), _rng.randf_range(0, 360), Vector3(70, 0, 20))
 		_head(Vector3(0, 0.0, 0), s * 0.95, false)
+		var ball := SphereShape3D.new()
+		ball.radius = 0.8 * s
+		tm.add_shape(ball, Transform3D.IDENTITY)
 		tm.pop()
+		tm.add_shape(_cyl_shape(1.3 * s, 5.2 * s), Transform3D(Basis(), Vector3(0, y0 + 2.6 * s, 0)))
 		tm.pop()
 		return
 	_head(head_c, s, true)
@@ -850,10 +905,7 @@ func K_light_world(pos: Vector3, color: Color, energy: float, reach: float) -> v
 func _head(c: Vector3, s: float, eyes: bool) -> void:
 	var tm := _tm
 	var head: String = _st.head
-	tm.blob(c, Vector3(0.46, 0.56, 0.5) * s, "g_rough", 9, 6)
-	# brow and nose so the face reads under the hood
-	tm.box(c + Vector3(0, 0.12 * s, 0.4 * s), Vector3(0.62 * s, 0.12 * s, 0.16 * s), "g_rough", Vector3.ZERO, false)
-	tm.box(c + Vector3(0, -0.06 * s, 0.47 * s), Vector3(0.12 * s, 0.3 * s, 0.12 * s), "g_rough", Vector3(-12, 0, 0), false)
+	_piece(Block.head(), Transform3D(Basis.from_scale(Vector3.ONE * s), c))
 	var eye_glow := head in ["antlers", "horned_helm", "veil", "hood"]
 	if eyes and eye_glow:
 		for ex: float in [-1.0, 1.0]:
@@ -926,14 +978,14 @@ func _disc_tm(c: Vector3, r: float, mat: String) -> void:
 func _spiral_horn(base: Vector3, sx: float, size: float, mat: String) -> void:
 	var pts := []
 	var radii := []
-	var n := 16
+	var n := 30
 	for i in n:
 		var t := float(i) / (n - 1)
 		var a := t * TAU * 1.15
 		var r := size * (1.0 - t * 0.6)
 		pts.append(base + Vector3(sx * (sin(a) * r + t * size * 0.4), -cos(a) * r + size * 0.6, -t * size * 0.2 + (1.0 - cos(a)) * 0.05))
 		radii.append(lerpf(0.26, 0.05, t) * size * 1.6)
-	_tm.tube(pts, radii, mat, 8)
+	_tm.tube(pts, radii, mat, 14)
 
 
 # ---------------------------------------------------------------- props
@@ -941,13 +993,18 @@ func _spiral_horn(base: Vector3, sx: float, size: float, mat: String) -> void:
 func _brazier(side: float) -> void:
 	var tm := _tm
 	var p := Vector3(side * (mouth_width * 0.5 + 2.4), 0, 5.4)
-	tm.cyl(p, 0.55, 0.35, "g_ashlar", 8)
-	tm.lathe(p + Vector3(0, 0.35, 0), [Vector2(0.34, 0), Vector2(0.28, 0.6), Vector2(0.3, 1.3), Vector2(0.5, 1.45), Vector2(0.75, 1.75),
-		Vector2(0.72, 1.85), Vector2(0, 1.7)], 10, "g_carved", Vector3.ZERO, false)
+	tm.lathe(p, [Vector2(0.66, 0.0), Vector2(0.68, 0.1), Vector2(0.64, 0.17), Vector2(0.52, 0.2), Vector2(0.5, 0.33), Vector2(0.42, 0.4)], 24, "g_rough")
+	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.36, 0), Vector2(0.28, 0.5), Vector2(0.27, 0.8), Vector2(0.32, 1.22)], 24, "g_carved", Vector3.ZERO, false)
+	tm.lathe(p + Vector3(0, 0.38, 0), [Vector2(0.32, 1.2), Vector2(0.4, 1.24), Vector2(0.41, 1.3), Vector2(0.35, 1.34), Vector2(0.52, 1.42), Vector2(0.7, 1.58), Vector2(0.79, 1.76),
+		Vector2(0.83, 1.8), Vector2(0.83, 1.87), Vector2(0.78, 1.91), Vector2(0.72, 1.87), Vector2(0.6, 1.68), Vector2(0, 1.6)], 28, "g_rough", Vector3.ZERO, false)
+	# a bed of coals
+	for k in 11:
+		var a := k * 2.4
+		var cr := 0.14 * sqrt(float(k)) + 0.03
+		tm.blob(p + Vector3(cos(a) * cr, 2.06 + 0.07 * sin(k * 1.7), sin(a) * cr), Vector3(0.13, 0.1, 0.12) * (0.8 + 0.4 * fposmod(k * 0.37, 1.0)), "g_ember" if k % 3 else "g_obsidian", 7, 4)
 	tm.add_shape(_cyl_shape(0.6, 2.2), Transform3D(Basis(), p + Vector3(0, 1.1, 0)))
 	# flames: tongues of fire licking up out of the bowl, and embers
-	tm.flame(p + Vector3(0, 2.04, 0), 1.7, 2.1, "g_flame")
-	tm.blob(p + Vector3(0, 2.02, 0), Vector3(0.55, 0.12, 0.55), "g_ember", 8, 3)
+	tm.flame(p + Vector3(0, 2.06, 0), 1.75, 2.1, "g_flame")
 	var l := K_light(p + Vector3(0, 2.8, 0.3), _st.fire, 2.2, 13.0)
 	_flames.append(l)
 
@@ -961,13 +1018,17 @@ func _rubble(hw: float) -> void:
 		var z := _rng.randf_range(1.0, 7.5)
 		var sz := _rng.randf_range(0.3, 0.9)
 		if _rng.randf() < 0.35:
-			tm.box(Vector3(x, sz * 0.4, z), Vector3(sz * 2.0, sz * 0.9, sz * 1.2), "g_ashlar",
-				Vector3(_rng.randf_range(-12, 12), _rng.randf_range(0, 360), _rng.randf_range(-20, 20)), false)
+			_stone(Vector3(x, sz * 0.4, z), Vector3(sz * 2.0, sz * 0.9, sz * 1.2), "g_ashlar",
+				Vector3(_rng.randf_range(-12, 12), _rng.randf_range(0, 360), _rng.randf_range(-20, 20)), sz > 0.5)
 		else:
-			TownProps.boulder(tm, Vector3(x, sz * 0.22, z), Vector3(sz, sz * 0.62, sz * 0.9), gate_seed * 31 + k, "g_rough")
+			var rock := Block.boulder(gate_seed + k)
+			var at := Transform3D(Basis(Vector3.UP, k * 2.1 + gate_seed).scaled(Vector3(sz, sz * 0.75, sz * 0.9)), Vector3(x, sz * 0.25, z))
+			_piece(rock, at)
+			if sz > 0.45:
+				tm.add_shape(Block.hull(rock, at), Transform3D.IDENTITY)
 	# one great block of the cornice lying in the leaves
 	var sx2 := -1.0 if gate_seed % 2 == 0 else 1.0
-	tm.box(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
+	_stone(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
 
 
 func _crest() -> void:
@@ -1242,7 +1303,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 						var c := Vector3(sx * (fw + 1.5 + r * 1.5), 2.5, 2.4 + r)
 						var d := Vector3(sx * (fw + 2.5 + r * 2.0), -0.2, 4.0 + r * 1.5)
 						await Pace.rest("gate: root")
-						tm.tube([a, a.lerp(b, 0.5) + Vector3(0, 0.6, 0.6), b, c, d], [0.7, 0.6, 0.5, 0.4, 0.3], "g_root", 8)
+						_root([a, a.lerp(b, 0.5) + Vector3(0, 0.6, 0.6), b, c, d], r + int(sx) * 3 + gate_seed)
 				for k in 10:
 					var p := Vector3(_rng.randf_range(-fw - 3, fw + 3), 0, _rng.randf_range(1.5, 8.0))
 					if absf(p.x) < hw + 1.5:
@@ -1288,7 +1349,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				tm.blob(Vector3(sx * (hw + 3.0), -0.1, 2.4), Vector3(3.0, 0.75, 2.0), "g_sand", 9, 4)
 			var ox := (-1.0 if gate_seed % 2 == 1 else 1.0) * (hw + 12.0)
 			tm.push_at(Vector3(ox, 0.0, 7.0), 30.0, Vector3(0, 0, 24))
-			tm.box(Vector3(0, 2.2, 0), Vector3(1.0, 4.4, 1.0), "g_carved", Vector3.ZERO, false)
+			_stone(Vector3(0, 2.2, 0), Vector3(1.0, 4.4, 1.0), "g_carved", Vector3.ZERO, false)
 			tm.lathe(Vector3(0, 4.4, 0), [Vector2(0.7, 0), Vector2(0, 0.8)], 4, "g_gold", Vector3.ZERO, false, 1.0, PI * 0.25)
 			tm.pop()
 			tm.blob(Vector3(ox, -0.1, 7.0), Vector3(1.8, 0.6, 1.5), "g_sand", 8, 4)
@@ -1330,7 +1391,41 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 				for k in 2:
 					var p := Vector3(sx * (hw + 7.5 + k * 3.0), 0.0, 8.0 + k * 2.5)
 					var h := _rng.randf_range(3.0, 4.8)
-					tm.box(p + Vector3(0, h * 0.5 - 0.3, 0), Vector3(1.1, h, 0.8), "g_carved", Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-20, 20), sx * _rng.randf_range(0, 8)))
+					_stone(p + Vector3(0, h * 0.5 - 0.3, 0), Vector3(1.1, h, 0.8), "g_carved", Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-20, 20), sx * _rng.randf_range(0, 8)))
+
+
+## A great root poured over the stones: gnarled, winding, splitting at its foot.
+func _root(way: Array, seed_k: int) -> void:
+	var bag := preload("res://scripts/wall/wall_relics.gd").Bag.new(seed_k)
+	var curve := Curve3D.new()
+	for i in way.size():
+		var lean: Vector3 = ((way[mini(i + 1, way.size() - 1)] as Vector3) - (way[maxi(i - 1, 0)] as Vector3)) * 0.2
+		curve.add_point(way[i], -lean, lean)
+	var n := 46
+	var pts := PackedVector3Array()
+	for i in n:
+		var f := float(i) / (n - 1)
+		var w := Vector3(bag.noise.get_noise_1d(f * 3.0), bag.noise.get_noise_1d(f * 3.0 + 40.0) * 0.5, bag.noise.get_noise_1d(f * 3.0 + 80.0) * 0.6)
+		pts.append(curve.sample_baked(curve.get_baked_length() * f) + w * 0.8 * sin(f * PI))
+	var form := func(t: float, a: float) -> Vector3:
+		var r := lerpf(0.72, 0.30, t)
+		# strands twisted together, with knots
+		r *= 0.86 + 0.20 * absf(sin(a * 2.0 + t * 9.0)) + bag.ring(a, t * 7.0, 1.1) * 0.22
+		r *= 1.0 + 0.25 * exp(-pow((fposmod(t * 4.0 + seed_k * 0.3, 1.0) - 0.5) * 5.0, 2.0)) * maxf(sin(a + t * 20.0), 0.0)
+		return Vector3(r, r, 0.0)
+	var white := func(_t: float, _a: float) -> Color: return Color.WHITE
+	bag.sweep(pts, 18, form, white)
+	for k in 4:      # side roots
+		var q := 12 + k * 8
+		var dir := (pts[q + 1] - pts[q]).normalized()
+		var off := dir.cross(Vector3.BACK).normalized() * (1.0 if k % 2 else -1.0)
+		var p0 := pts[q]
+		bag.limb(PackedVector3Array([p0, p0 + dir * 0.6 + off * 0.5, p0 + dir * 1.5 + off * 0.8 - Vector3(0, 0.2, 0.1), p0 + dir * 2.6 + off * 0.7 - Vector3(0, 0.7, 0.3)]), [0.26, 0.2, 0.13, 0.03], 9, 0.2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = bag.commit(true)
+	mi.material_override = NatureMats.bark("oak")
+	mi.visibility_range_end = 220.0
+	add_child(mi)
 
 
 func _intrados_y(x: float, hw: float, spring: float) -> float:

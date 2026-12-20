@@ -17,22 +17,41 @@ enum { SPRIG, ROUND, SPRUCE, CLUMP, CONIFER, FERN, SHRUB, BLOSSOM, TWIGS, MOSS, 
 ## branches, len: branch length / h, rise: how steeply they climb, card: leaf
 ## card size, layer: leaf texture, flex: how much the whole tree leans.
 const SPECIES := {
-	"oak": {"h": 7.5, "r": 0.42, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.55, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.035, "bark": "oak"},
-	"elm": {"h": 10.5, "r": 0.38, "from": 0.35, "n": 10, "len": 0.28, "rise": 1.1, "subs": 3, "card": 1.45, "layer": ROUND, "flex": 0.04, "bark": "oak"},
-	"spreading": {"h": 6.0, "r": 0.5, "from": 0.38, "n": 8, "len": 0.72, "rise": 0.28, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.025, "bark": "oak"},
-	"aspen": {"h": 10.0, "r": 0.2, "from": 0.4, "n": 12, "len": 0.19, "rise": 0.8, "subs": 2, "card": 1.15, "layer": ROUND, "flex": 0.07, "bark": "birch"},
-	"poplar": {"h": 11.0, "r": 0.28, "from": 0.16, "n": 16, "len": 0.17, "rise": 2.6, "subs": 2, "card": 1.2, "layer": ROUND, "flex": 0.06, "bark": "oak"},
-	"blossom": {"h": 5.6, "r": 0.28, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.5, "subs": 4, "card": 1.2, "layer": BLOSSOM, "accent": 5, "flex": 0.045, "bark": "oak"},
-	"dead": {"h": 7.0, "r": 0.36, "from": 0.35, "n": 6, "len": 0.36, "rise": 0.5, "subs": 2, "card": 1.5, "layer": TWIGS, "flex": 0.015, "bark": "dead"},
-	"mossy": {"h": 7.5, "r": 0.4, "from": 0.35, "n": 8, "len": 0.42, "rise": 0.3, "subs": 2, "card": 1.4, "layer": TWIGS, "moss": true, "flex": 0.02, "bark": "dead"},
-	"spruce": {"h": 11.0, "r": 0.3, "conifer": true, "whorls": 15, "reach": 2.7, "low": 0.14, "droop": 0.35, "layer": SPRUCE, "flex": 0.04, "bark": "pine"},
-	"fir": {"h": 13.0, "r": 0.3, "conifer": true, "whorls": 18, "reach": 2.1, "low": 0.1, "droop": 0.1, "layer": SPRUCE, "flex": 0.045, "bark": "pine"},
-	"pine": {"h": 11.5, "r": 0.36, "conifer": true, "whorls": 9, "reach": 2.9, "low": 0.42, "droop": -0.25, "layer": PINE, "flex": 0.035, "bark": "pine"},
+	"oak": {"roots": "oak", "h": 7.5, "r": 0.42, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.55, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.035, "bark": "oak"},
+	"elm": {"roots": "elm", "h": 10.5, "r": 0.38, "from": 0.35, "n": 10, "len": 0.28, "rise": 1.1, "subs": 3, "card": 1.45, "layer": ROUND, "flex": 0.04, "bark": "oak"},
+	"spreading": {"roots": "spreading", "h": 6.0, "r": 0.5, "from": 0.38, "n": 8, "len": 0.72, "rise": 0.28, "subs": 4, "card": 1.5, "layer": SPRIG, "flex": 0.025, "bark": "oak"},
+	"aspen": {"roots": "aspen", "h": 10.0, "r": 0.2, "from": 0.4, "n": 12, "len": 0.19, "rise": 0.8, "subs": 2, "card": 1.15, "layer": ROUND, "flex": 0.07, "bark": "birch"},
+	"poplar": {"roots": "poplar", "h": 11.0, "r": 0.28, "from": 0.16, "n": 16, "len": 0.17, "rise": 2.6, "subs": 2, "card": 1.2, "layer": ROUND, "flex": 0.06, "bark": "oak"},
+	"blossom": {"roots": "blossom", "h": 5.6, "r": 0.28, "from": 0.34, "n": 8, "len": 0.5, "rise": 0.5, "subs": 4, "card": 1.2, "layer": BLOSSOM, "accent": 5, "flex": 0.045, "bark": "oak"},
+	"dead": {"roots": "dead", "h": 7.0, "r": 0.36, "from": 0.35, "n": 6, "len": 0.36, "rise": 0.5, "subs": 2, "card": 1.5, "layer": TWIGS, "flex": 0.015, "bark": "dead"},
+	"mossy": {"roots": "mossy", "h": 7.5, "r": 0.4, "from": 0.35, "n": 8, "len": 0.42, "rise": 0.3, "subs": 2, "card": 1.4, "layer": TWIGS, "moss": true, "flex": 0.02, "bark": "dead"},
+	"spruce": {"roots": "spruce", "h": 11.0, "r": 0.3, "conifer": true, "whorls": 15, "reach": 2.7, "low": 0.14, "droop": 0.35, "layer": SPRUCE, "flex": 0.04, "bark": "pine"},
+	"fir": {"roots": "fir", "h": 13.0, "r": 0.3, "conifer": true, "whorls": 18, "reach": 2.1, "low": 0.1, "droop": 0.1, "layer": SPRUCE, "flex": 0.045, "bark": "pine"},
+	"pine": {"roots": "pine", "h": 11.5, "r": 0.36, "conifer": true, "whorls": 9, "reach": 2.9, "low": 0.42, "droop": -0.25, "layer": PINE, "flex": 0.035, "bark": "pine"},
 	"shrub": {"low_plant": true, "cards": 13, "card": 1.25, "layer": SHRUB, "flex": 0.1},
 	"flower_shrub": {"low_plant": true, "cards": 13, "card": 1.2, "layer": BLOSSOM, "accent": 1, "flex": 0.1},
 	# only the leaves: hung on the branches of hand-built trees (the heart tree)
 	"crown": {"h": 2.4, "r": 0.1, "crown": true, "cards": 70, "card": 1.35, "layer": SPRIG, "flex": 0.02},
 	"fern": {"low_plant": true, "cards": 9, "card": 1.15, "layer": FERN, "lie": 0.75, "flex": 0.12},
+}
+
+## How each kind holds on to the ground (_foot), lengths in trunk radii.
+## n: main roots, flare: how far the ridges stand out of the trunk, up: how high
+## they climb it, sharp: 1 = soft swells, 6 = thin fins, reach: how far a root
+## runs, thick: its radius, wander: how much it winds, fork: chance to split,
+## arch: how high it leaves the trunk and spans the air before going down.
+const ROOTS := {
+	"oak": {"n": 6, "flare": 1.25, "up": 4.2, "sharp": 2.2, "reach": 7.0, "thick": 0.46, "wander": 0.35, "fork": 0.8, "arch": 0.0},
+	"spreading": {"n": 7, "flare": 1.5, "up": 3.4, "sharp": 2.0, "reach": 8.0, "thick": 0.44, "wander": 0.55, "fork": 0.9, "arch": 0.0},
+	"elm": {"n": 5, "flare": 1.7, "up": 7.0, "sharp": 5.0, "reach": 5.0, "thick": 0.36, "wander": 0.2, "fork": 0.5, "arch": 0.0},
+	"poplar": {"n": 4, "flare": 1.1, "up": 5.5, "sharp": 4.0, "reach": 5.0, "thick": 0.36, "wander": 0.25, "fork": 0.4, "arch": 0.0},
+	"aspen": {"n": 5, "flare": 0.75, "up": 2.6, "sharp": 2.0, "reach": 9.0, "thick": 0.34, "wander": 0.5, "fork": 0.6, "arch": 0.0},
+	"blossom": {"n": 6, "flare": 1.1, "up": 3.2, "sharp": 1.8, "reach": 8.0, "thick": 0.46, "wander": 0.95, "fork": 0.7, "arch": 0.25},
+	"dead": {"n": 6, "flare": 0.9, "up": 3.0, "sharp": 3.0, "reach": 7.5, "thick": 0.36, "wander": 0.8, "fork": 0.7, "arch": 0.9},
+	"mossy": {"n": 8, "flare": 0.7, "up": 4.0, "sharp": 2.6, "reach": 6.5, "thick": 0.32, "wander": 0.45, "fork": 0.5, "arch": 3.2},
+	"spruce": {"n": 8, "flare": 0.65, "up": 1.9, "sharp": 2.6, "reach": 10.0, "thick": 0.32, "wander": 0.4, "fork": 0.75, "arch": 0.0},
+	"fir": {"n": 7, "flare": 0.7, "up": 2.2, "sharp": 2.6, "reach": 8.0, "thick": 0.34, "wander": 0.3, "fork": 0.6, "arch": 0.0},
+	"pine": {"n": 6, "flare": 0.85, "up": 2.2, "sharp": 2.2, "reach": 9.5, "thick": 0.38, "wander": 0.65, "fork": 0.8, "arch": 0.35},
 }
 
 static var _meshes := {}
@@ -121,15 +140,9 @@ static func _broadleaf(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGe
 		trunk.append(Vector3(0, -0.3 + (h * 0.86 + 0.3) * t, 0) + lean * t * t + Vector3(sin(t * 5.0 + wob), 0, cos(t * 4.1 + wob)) * 0.025 * h * t)
 		radii.append(sp.r * (1.5 if i == 0 else 1.0) * lerpf(1.0, 0.22, t))
 	_tube(bark, trunk, radii, [9, 6, 4][level], 0.0, 0.0, 0.0, 1 if level < 2 else 2)
-	if level == 0:
-		for k in 5:   # roots gripping the ground
-			var a := TAU * k / 5.0 + rng.randf() * 0.7
-			var d := Vector3(cos(a), 0, sin(a))
-			_tube(bark, PackedVector3Array([Vector3(0, 0.75, 0) * sp.r * 2.2, d * sp.r * 1.5 + Vector3(0, 0.1, 0), d * sp.r * 3.2 + Vector3(0, -0.22, 0)]),
-					PackedFloat32Array([sp.r * 0.5, sp.r * 0.36, sp.r * 0.12]), 5, 0.0, 0.0, 0.0, 1)
-	else:
-		for k in 5:
-			rng.randf()
+	for k in 5:
+		rng.randf()      # (keeps every tree the shape it had)
+	_foot(bark, trunk, radii, sp, hash(sp.h) + int(wob * 1000.0), level)
 	var centre := Vector3(0, h * (0.5 + float(sp.from) * 0.5), 0) + lean * 0.6
 	var bare: bool = sp.layer == TWIGS
 	var n: int = sp.n
@@ -188,6 +201,7 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 	var lean := Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03)) * h
 	var trunk := PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 0.6, 0), lean * 0.2 + Vector3(0, h * 0.45, 0), lean * 0.6 + Vector3(0, h * 0.75, 0), lean + Vector3(0, h * 0.97, 0)])
 	_tube(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), [8, 5, 4][level], 0.0, 0.0, 0.0, 1)
+	_foot(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), sp, hash(sp.h) + int(h * 1000.0), level)
 	var centre := Vector3(0, h * 0.45, 0)
 	var whorls: int = sp.whorls
 	if level == 2:
@@ -219,6 +233,107 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 				_card(leaf, base + dir * r * 0.2 + Vector3(0, -0.12, 0), (dir + Vector3(0, -0.3, 0)).normalized(), r * 0.8, wide * 0.7, roll + 0.9, centre, phase + k * 0.13, 0.55, 0.35, sp, level, sp.layer, true)
 	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, 0.0, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
 	_card(leaf, Vector3(0, h * 0.9, 0) + lean, Vector3.UP, h * 0.12, h * 0.08, PI * 0.5, centre, 0.3, 0.3, 0.2, sp, level, sp.layer)
+
+
+## The foot of a tree: the trunk swells into ridges, and every ridge runs on as
+## a root that winds over the ground, splits and dives under. One skin from
+## trunk to root, so nothing looks stuck on.
+static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Array, sp: Dictionary, seed_value: int, level: int) -> void:
+	if level == 2 or not ROOTS.has(sp.get("roots", "")):
+		return
+	var st: Dictionary = ROOTS[sp.roots]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var r: float = sp.r
+	var n: int = int(st.n) + rng.randi_range(-1, 1)
+	var up: float = r * float(st.up) * rng.randf_range(0.85, 1.2)
+	var arch: float = st.arch
+	var ways := PackedFloat32Array()     # where each root points
+	var size := PackedFloat32Array()     # how strong it is
+	var turn := rng.randf() * TAU
+	for k in n:
+		ways.append(turn + TAU * (k + rng.randf_range(-0.3, 0.3)) / n)
+		size.append(rng.randf_range(0.6, 1.25))
+	var foot := func(y: float) -> Vector3:      # the trunk's middle at height y, its radius in w
+		return _along(trunk, clampf((y - trunk[0].y) / (trunk[-1].y - trunk[0].y), 0.0, 1.0))
+	var girth := func(y: float) -> float:       # the trunk's own radius there
+		var f := clampf((y - trunk[0].y) / (trunk[-1].y - trunk[0].y), 0.0, 1.0) * (radii.size() - 1)
+		var i := mini(int(f), radii.size() - 2)
+		return lerpf(radii[i], radii[i + 1], f - i)
+	# --- the swollen foot
+	var sides: int = 22 if level == 0 else 11
+	var rings: int = 9 if level == 0 else 4
+	var first := bark.v.size()
+	var around := maxf(1.0, roundf(radii[0] * TAU / 1.3))
+	for q in rings + 1:
+		var f := pow(float(q) / rings, 1.5)            # closer rings near the ground
+		var y := lerpf(-0.3, up, f)
+		var c: Vector3 = foot.call(y)
+		var swell := pow(1.0 - f, 2.2)
+		for s in sides + 1:
+			var a := TAU * (s % sides) / sides
+			var ridge := 0.0
+			for k in n:
+				var near := maxf(cos(a - ways[k] - f * 0.25 * float(st.wander)), 0.0)
+				ridge = maxf(ridge, pow(near, float(st.sharp) * 4.0) * size[k])
+			var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * swell * (1.0 if arch < 1.0 else 0.6)
+			out *= 1.0 + 0.05 * sin(a * 3.0 + y * 4.0 / maxf(r, 0.1) * 0.3 + turn) * (1.0 - f)
+			var d := Vector3(cos(a), 0, sin(a))
+			bark.vert(c + d * out, d, Vector2(around * s / sides, y + 0.3), 0.0, 0.0, 0.0, lerpf(0.5 + 0.5 * minf(ridge * 1.6, 1.0), 1.0, f), 0, 0, Color.WHITE)
+	var w := sides + 1
+	# normals from the shape itself: the valleys between the ridges must shade
+	for q in rings + 1:
+		for s in sides:
+			var i := first + q * w + s
+			var e := bark.v[first + q * w + (s + 1) % sides] - bark.v[first + q * w + posmod(s - 1, sides)]
+			var u := bark.v[first + mini(q + 1, rings) * w + s] - bark.v[first + maxi(q - 1, 0) * w + s]
+			var nrm := u.cross(e).normalized()
+			if nrm.dot(Vector3(cos(TAU * s / sides), 0, sin(TAU * s / sides))) < 0.0:
+				nrm = -nrm
+			bark.n[i] = nrm
+			if s == 0:
+				bark.n[i + sides] = nrm
+	for q in rings:
+		for s in sides:
+			var i := first + q * w + s
+			bark.idx.append_array(PackedInt32Array([i, i + 1, i + w, i + 1, i + w + 1, i + w]))
+	# --- the roots
+	for k in n:
+		var thick: float = r * float(st.thick) * sqrt(size[k])
+		var reach: float = r * float(st.reach) * size[k] * rng.randf_range(0.75, 1.2)
+		var way := ways[k]
+		var bend := rng.randf_range(-1.0, 1.0) * float(st.wander)
+		var wave := rng.randf() * TAU
+		var lift := r * arch * rng.randf_range(0.55, 1.25)
+		var steps := 11 if level == 0 else 5
+		var pts := PackedVector3Array()
+		var rad := PackedFloat32Array()
+		var at: Vector3 = foot.call(0.1)
+		var high := up * rng.randf_range(0.3, 0.55)        # how far up the trunk it begins
+		var before := r * 0.62
+		for q in steps + 1:
+			var f := pow(float(q) / steps, 1.45)           # closer together where it bends over
+			var go := way + bend * f * 1.4 + sin(f * 7.0 + wave) * 0.55 * float(st.wander) * smoothstep(0.1, 0.5, f)
+			var far := lerpf(r * 0.62, reach, f)
+			at += Vector3(cos(go), 0, sin(go)) * (far - (before if q > 0 else 0.0))
+			before = far
+			# down off the trunk, then half out of the earth, humps, and under
+			var y := high * exp(-f * 13.0) + thick * (0.42 - 0.45 * f) + sin(f * 10.0 + wave) * thick * 0.42 * f - 0.42 * pow(f, 3.5)
+			if arch > 0.0:
+				y += lift * maxf(0.0, 1.0 - pow(f / 0.62, 2.0)) * (1.0 if arch >= 1.0 else sin(PI * clampf(f / 0.62, 0.0, 1.0)))
+			pts.append(Vector3(at.x, y, at.z))
+			var body := lerpf(0.7, 1.45, smoothstep(0.0, 0.10, f)) * (1.0 - 0.9 * pow(f, 0.62))
+			rad.append(maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)), 0.015))
+		_tube(bark, pts, rad, 7 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
+		if level == 0 and rng.randf() < float(st.fork):
+			var q0 := rng.randi_range(5, 7)
+			var from := pts[q0]
+			var go := atan2(pts[q0 + 1].z - from.z, pts[q0 + 1].x - from.x) + (0.75 if rng.randf() < 0.5 else -0.75)
+			var ln := reach * rng.randf_range(0.3, 0.5)
+			var d := Vector3(cos(go), 0, sin(go))
+			var sidew := Vector3(-d.z, 0, d.x) * ln * rng.randf_range(-0.2, 0.2)
+			_tube(bark, PackedVector3Array([from, from + d * ln * 0.35 + sidew + Vector3(0, -0.01, 0), from + d * ln * 0.7 + Vector3(0, -from.y * 0.7 - 0.04, 0), from + d * ln + sidew + Vector3(0, -from.y - 0.35, 0)]),
+					PackedFloat32Array([rad[q0] * 0.85, rad[q0] * 0.62, rad[q0] * 0.42, 0.015]), 5, 0.0, 0.0, 0.0, 1)
 
 
 static func _crown(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:

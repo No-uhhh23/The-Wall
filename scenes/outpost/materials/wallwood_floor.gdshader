@@ -8,6 +8,9 @@ render_mode cull_back, depth_draw_opaque;
 #include "res://art/shaders/include/turf_paint.gdshaderinc"
 uniform sampler2D mask_tex : filter_linear, repeat_disable, hint_default_black;
 uniform vec4 mask_rect;
+uniform vec4 grass_color : source_color = vec4(0.36, 0.41, 0.23, 1.0);   // the town's lawn
+uniform vec4 grass_light : source_color = vec4(0.54, 0.54, 0.31, 1.0);
+uniform vec4 grass_shade : source_color = vec4(0.23, 0.31, 0.20, 1.0);
 uniform float forest_z = -196.0;
 uniform float wall_z = -300.0;
 #define TOON_NO_RIM
@@ -25,11 +28,13 @@ void fragment() {
 	float trail = texture(mask_tex, (xz - mask_rect.xy) / mask_rect.zw).r;
 	float patches;
 	float bare;
-	vec3 c = tp_forest(xz, d, patches, bare);
+	float wood = tp_wood(xz);
+	vec3 c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, bare);
+	bare *= wood;
 	float hgt;
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
 	float lie = smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0));
-	c = tp_detail(c, xz, mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45), dist, hgt);
+	c = tp_detail(c, xz, mix(vec3(0.115, 0.075, 0.045), vec3(0.055, 0.045, 0.040), d), max(bare * 0.75, smoothstep(0.1, 0.7, trail)), mix(0.25, 1.0, lie) * (1.0 - d * 0.45) * mix(0.3, 1.0, wood), dist, hgt);
 	v_paint = sn_noise(xz * 0.4);
 	ALBEDO = c;
 	vec3 dpdx = dFdx(VERTEX);

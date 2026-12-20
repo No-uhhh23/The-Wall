@@ -4,9 +4,11 @@ extends CanvasLayer
 ## with cooldown sweeps and costs, a thin experience line under them, the XP
 ## you are carrying home while beyond the Wall, and level-up banners.
 
+const VitalBar := preload("res://scripts/ui/vital_bar.gd")
 const SLOT := 58.0
 const GAP := 10.0
 
+var _xp: VitalBar
 var caster: SkillCaster
 var _draw: Control
 var _banner: VBoxContainer
@@ -37,6 +39,11 @@ func _ready() -> void:
 	_draw.offset_bottom = -16
 	_draw.draw.connect(_paint)
 	root.add_child(_draw)
+	_xp = VitalBar.new()
+	_xp.setup(Color(0.80, 0.66, 0.38), SLOT * 4 + GAP * 3 + 16, 15, 11, false, 10.0, 2.3)
+	_xp.position = Vector2(12, 22.0 + SLOT + 16.0 - 7.5)
+	_xp.size = _xp.custom_minimum_size
+	_draw.add_child(_xp)
 
 	_banner = VBoxContainer.new()
 	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -131,19 +138,13 @@ func _paint() -> void:
 	# Experience line.
 	var ly := y0 + SLOT + 16.0
 	var lw := SLOT * 4 + GAP * 3
-	draw_line_safe(Vector2(x0, ly), Vector2(x0 + lw, ly), Color(C.ink, 0.7), 4.0)
 	var k := 1.0 if PlayerData.level >= PlayerData.MAX_LEVEL else clampf(float(PlayerData.xp) / maxf(PlayerData.xp_to_next(), 1), 0.0, 1.0)
-	draw_line_safe(Vector2(x0, ly), Vector2(x0 + lw * k, ly), C.gold, 2.0)
+	_xp.value = k
 	var lv := "LV %d" % PlayerData.level
-	_text(hf, Vector2(x0 - 44, ly + 5), lv, 12, C.gold)
+	_text(hf, Vector2(x0 - 56, ly + 5), lv, 12, C.gold)
 	if PlayerData.skill_points > 0:
 		var sp := "+%d" % PlayerData.skill_points
-		_text(hf, Vector2(x0 + lw + 8, ly + 5), sp, 12, C.gold_bright.lerp(C.ivory, 0.5 + 0.5 * sin(_time * 4.0)))
-
-
-func draw_line_safe(a: Vector2, b: Vector2, col: Color, width: float) -> void:
-	if a.distance_to(b) > 0.5:
-		_draw.draw_line(a, b, col, width, true)
+		_text(hf, Vector2(x0 + lw + 16, ly + 5), sp, 12, C.gold_bright.lerp(C.ivory, 0.5 + 0.5 * sin(_time * 4.0)))
 
 
 func _text(f: Font, p: Vector2, t: String, size: int, col: Color) -> void:

@@ -34,37 +34,47 @@ where it left the published `main`), not with a plain `git merge`.
       story_test: "held the Beacon (0 kills)" fails with freed-node errors inside the
       test (story_test.gd:110-221) – check whether that is the test holding a node
       across the slower, paced beyond build.
-   2. **Spikes and props on the Wall** (Noah, with a screenshot from the meadow south of
-      the North Gate, 08:54 in the morning, looking north): "the spikes on the low part
-      of the wall are an odd color and are just cones. Everything needs to look organic."
-      Spikes, shields, bones, chains and cages there show as flat pale grey cut-outs with
-      no shading. Code: `scripts/wall/wall_props.gd` (`cone()`), `the_wall.gd`. First find
-      why they are pale (material, fog or distance), then make curved thorns, splintered
-      bone and bent rusted iron growing out of cracked rock, in the Wall's colours.
-      Started Dec 19 evening, stopped by the usage limit; only read, nothing changed.
-      Likely cause of the pale colour (from the code, not tested): `wall_rock.gdshader`
-      writes its own dark `FOG`, while the props use `ArtStyle.toon`, which takes the
-      scene's pale fog, so from the meadow they wash out against the dark rock. Try the
-      same haze (haze_color, haze_density, haze_max) in the props' materials first.
-      Shapes to replace in `the_wall.gd`: `_build_stakes` (one 6-sided cone in a
-      MultiMesh), `_carcass` (sphere), `_cage`, `_climb` (boxes, spheres), the
-      beast's back spikes (straight tubes), `_build_maws` fangs.
-      Same view before: `bash tests/qa_shots.sh --scene=outpost --hour=8.9
-      --view=meadow2:0,-190,2,0,20` (14.5 ms then). In it the Wall is also flat navy (3).
-   3. **Lighting**: Noah: "the lighting looks weird right?" The Wall is flat dark navy
-      while trees and grass are in warm light. Make them look lit by the same sun and sky.
-      Check morning, noon, dusk and night. Before/after pictures from the same spot were
-      promised for 2 and 3.
-   4. **Health and stamina bars**: Noah: "these bars need some work to look polished and
-      AAA". Flat rectangles today. Promised: crafted metal frames, rich fills, a trailing
-      flash on damage, smooth refill, low-health warning, level bar to match; a picture.
-   5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have
-      better roots. Don't copy that one", the rest "is still just random branches".
-      Promised: a root style per kind (wide flares on oaks, shallow spread on pines,
-      arches in the swamp), several shapes each, growing out of the trunk, simpler far away.
+   2. **The Wall's face is bare rock** (Dec 19, Noah: "just get rid of all those dark
+      things"): spikes, bodies, cages, ropes, fangs, skeleton and red streaks are gone. Do
+      not bring them back. The lighting stays (`light_like_rock()`, `_kin`, `bounce_color`
+      in `the_wall.gd`). `wall_relics.gd` keeps only the sculpting `Bag`.
+   Noah (Dec 19, 18:03): do what gives the most return for the effort first, keep token
+   use low and framerate high, be creative. So the order is now: 4 (bars), 3a, 3b, 5, 6.
+   Gate unlocking and fast travel belong to a cloud thread: leave
+   `scripts/wall/shaft_gate.gd` and the gameplay in `scripts/beyond/` alone.
+   3a. **Paving: DONE** (see "Cobblestones" below).
+   3b. **Stream at the cliff edge: DONE**: `scripts/outpost/town/stream_lip.gd`. The orange
+      lumps were the Smugglers' Shelf (a secret): `SecretBuilder._crag` now makes broken,
+      smooth-edged rock for every secret place. Cliff rock relief: `climb_rock.gdshader`.
+   4. **Health and stamina bars: DONE**: `scripts/ui/vital_bar.gd` + `art/shaders/vital_bar.gdshader`,
+      near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
+   5. **Roots for all trees: DONE**. `PlantMesh._foot()`, one `ROOTS` entry per species.
+      Gallery: `tests/tree_roots_shots.gd`.
+   5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
+      blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
+      (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
+      stand in beyond `SCULPT_RANGE`. Same file: stone head, robe, boulders, mossy rock.
+      Fire: `flame.gdshader` (noise cells repeat, large TIME made flat cuts). Hanging
+      moss: redrawn in `tools/gen_plant_cards.py`. Gallery and collision check:
+      `tests/gate_close_shots.gd`. The gates' places and gameplay belong to the gate thread.
+   5b. **The Wallwood has no edge: DONE** (Dec 19; Noah: "get rid of the line with the
+      forest and all of the signs ... flora gradually becoming more dense"). Planting ramps
+      from z -98 to the Wall: `town/wood_edge.gd`, then `wallwood_builder._place_trees`.
+      The ground does the same: `tp_wood()`/`tp_turf()` in `turf_paint.gdshaderinc`, used by
+      town ground, grass and forest floor. The ring road is a 2.8 m woodland path. Signposts
+      and waystones are gone. Shop signs in town and name stones stay.
+   5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
+      thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
+      shafts. No trails to scattered gates any more.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
-   7. Remaining plain shapes (item 2 below), also the small jars on indoor shelves.
+   7. **Plain shapes, sweep goes on.** Done: (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
+      masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
+      Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
+      now stands on them; not yet walked: climb up and go in at the door, north side).
+      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
+      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
+      see `terrain_pbr.gdshader`.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -174,7 +184,6 @@ where it left the published `main`), not with a plain `git merge`.
    Titan's bone warmed a little. `beyond_castles_test` passes; `beyond_test` and
    `quests_test` were cut off by an 85 s limit on a busy PC, so run them again, and walk
    to the boss and chest at each of the three sites. Frame time there not measured.
-   Still plain boxes: forge hall walls, the fall's rune pillars.
    **Ground patches beyond the Wall**: done (PR 3, merged Dec 19; frame time not measured yet)
    `terrain_pbr.gdshader` now picks rock/dirt from a blurred
    slope, slides noise by height, widens blend edges (0.6 near, 1.2 far), blends the
@@ -2124,7 +2133,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 ## Cobblestones (Dec 18)
 
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
-- Where street and plaza stones meet, `Cobbles._owner_mask` gives every spot one owner and the shader cuts the stones to that line, so they never lie inside each other.
+- Where street and plaza stones meet there is no line: `Cobbles._band` (2 s on a worker at load) fits single stones that grow from one size to the other (power diagram, big ones first); `band_tex` tells the patches to leave that ground free. `SIZES` sets the mix of sizes everywhere.
 - The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
 - `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.
 
@@ -2205,6 +2214,11 @@ Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_si
   New plain wares: add the colour to `SURFACES` and the key to `GOODS`.
 - Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`.
 - A stall whose spot is taken moves to the nearest free one on the street.
+- Counter goods on stalls are drawn `STALL_DISPLAY` (1.3x) larger than life
+  about their own foot (`_zoom`), so they read from the street; shelf and wall
+  goods stay real size. The blade stall shows its swords and axes on a slanted
+  display board. Dec 20: all 20 building kinds re-rendered with
+  `interior_shots.gd`, nothing floating or clipping seen.
 - Look: `tests/interior_shots.gd -- home,inn,stalls` (no town build, 20 s;
   prints surfaces and triangles per building). Homes under 10.5 m wide have no
   walkable upstairs.

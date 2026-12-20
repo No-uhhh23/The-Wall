@@ -59,11 +59,15 @@ uniform float glow_pulse : hint_range(0.0, 1.0) = 0.4;
 uniform float crack_glow : hint_range(0.0, 8.0) = 0.0;
 group_uniforms;
 instance uniform float gate_seed = 0.0;
+// 1 = a CarvedBlock mesh: the carving, chips and sag are pressed into the
+// geometry itself (vertex()), so there is nothing left for parallax to fake.
+instance uniform float sculpted = 0.0;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
+varying float v_chip;
 
 
 float h1(float n) { return fract(sin(n * 127.1 + gate_seed * 3.17) * 43758.5453); }
@@ -329,7 +333,7 @@ vec3 carve(vec2 uv) {
 	if (style == 0) {
 		vec2 bs = block_size;
 		float row = floor(uv.y / bs.y);
-		float x = uv.x / bs.x + h1(row + 2.0) * 3.0;
+		float x = uv.x / bs.x + h1(row + 2.0) * 3.0 * (1.0 - sculpted);
 		float col = floor(x);
 		vec2 f = vec2(fract(x), fract(uv.y / bs.y));
 		float id = h2(vec2(col, row));
@@ -352,7 +356,7 @@ vec3 carve(vec2 uv) {
 		// frieze: long panels, motif runs along x
 		float row = floor(uv.y / ps.y);
 		float len = ps.x * 3.0;
-		float x = uv.x / len + h1(row) * 2.0;
+		float x = uv.x / len + h1(row) * 2.0 * (1.0 - sculpted);
 		float col = floor(x);
 		vec2 f = vec2(fract(x), fract(uv.y / ps.y));
 		float id = h2(vec2(col, row) + 31.0);
@@ -370,7 +374,7 @@ vec3 carve(vec2 uv) {
 	}
 	// carved panels
 	float row = floor(uv.y / ps.y);
-	float x = uv.x / ps.x + mod(row, 2.0) * 0.5;
+	float x = uv.x / ps.x + mod(row, 2.0) * 0.5 * (1.0 - sculpted);
 	float col = floor(x);
 	vec2 f = vec2(fract(x), fract(uv.y / ps.y));
 	float id = h2(vec2(col, row));
@@ -411,7 +415,41 @@ float cracks(vec2 uv) {
 	return c;
 }
 
+float n3(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = p - i;
+	f = f * f * (3.0 - 2.0 * f);
+	vec2 a = mod(i.xy + i.z * 17.0, 256.0);
+	vec2 b = mod(i.xy + (i.z + 1.0) * 17.0, 256.0);
+	float lo = mix(mix(sn_hash(a), sn_hash(a + vec2(1.0, 0.0)), f.x), mix(sn_hash(a + vec2(0.0, 1.0)), sn_hash(a + vec2(1.0, 1.0)), f.x), f.y);
+	float hi = mix(mix(sn_hash(b), sn_hash(b + vec2(1.0, 0.0)), f.x), mix(sn_hash(b + vec2(0.0, 1.0)), sn_hash(b + vec2(1.0, 1.0)), f.x), f.y);
+	return mix(lo, hi, f.z);
+}
+
+// How far the weather has taken the block back here, in metres. edge: metres
+// to the nearest arris. Depends only on the place, so faces meet without a gap.
+float worn_back(vec3 p, float edge) {
+	vec3 q = p + vec3(gate_seed * 3.1, gate_seed * 1.7, 40.0);
+	float big = smoothstep(0.56, 0.80, n3(q * 1.5)) * exp(-edge * 7.0) * 0.17;
+	float small = smoothstep(0.35, 0.9, n3(q * 5.5)) * exp(-edge * 13.0) * 0.05;
+	return big + small + (n3(q * 0.8) - 0.5) * 0.06;
+}
+
 void vertex() {
+	v_chip = 0.0;
+	if (sculpted > 0.5) {
+		float edge = UV2.x;
+		vec3 t1 = normalize(abs(NORMAL.y) < 0.9 ? cross(vec3(0.0, 1.0, 0.0), NORMAL) : cross(vec3(1.0, 0.0, 0.0), NORMAL));
+		vec3 t2 = cross(NORMAL, t1);
+		float w0 = worn_back(VERTEX, edge);
+		float w1 = worn_back(VERTEX + t1 * 0.05, edge);
+		float w2 = worn_back(VERTEX + t2 * 0.05, edge);
+		float cut = (1.0 - aged(UV, erosion(UV)).x) * carve_depth * relief * smoothstep(0.02, 0.10, edge);
+		v_chip = smoothstep(0.03, 0.10, w0) * exp(-edge * 6.0);
+		vec3 nrm = NORMAL;
+		VERTEX -= nrm * (w0 + cut);
+		NORMAL = normalize(nrm + (t1 * (w1 - w0) + t2 * (w2 - w0)) / 0.05);
+	}
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
@@ -433,10 +471,16 @@ void uv_frame(vec3 vtx, vec3 nrm, vec2 uv, out vec3 T, out vec3 B) {
 
 void fragment() {
 	vec2 uv = UV;
+	if (style == 3) {
+		// rough stone has no carving to follow: flat projections of the place
+		// itself, so nothing stretches over a curve
+		vec3 w = abs(v_world_normal) + (sn_noise(v_world_pos.xz * 2.0 + v_world_pos.y * 2.0) - 0.5) * 0.3;
+		uv = w.y > max(w.x, w.z) ? v_world_pos.xz : (w.x > w.z ? v_world_pos.zy : v_world_pos.xy);
+	}
 	float dist = length(VERTEX);
 	// metres of carving under one pixel: the finest cuts melt away before
 	// they can shimmer
-	vec2 fw = fwidth(UV);
+	vec2 fw = style == 3 ? vec2(length(fwidth(v_world_pos)) * 0.6) : fwidth(UV);
 	float px = max(fw.x, fw.y);
 	vec3 T;
 	vec3 B;
@@ -450,7 +494,7 @@ void fragment() {
 	vec3 vt = vec3(dot(v, T), dot(v, B), dot(v, NORMAL));
 	// flattens out at grazing angles, where the layers would show as stripes
 	float pom = (1.0 - smoothstep(9.0, 16.0, dist)) * step(0.001, relief) * smoothstep(0.08, 0.4, vt.z);
-	if (pom > 0.0 && style != 3) {
+	if (pom > 0.0 && style != 3 && sculpted < 0.5) {
 		float n_layers = mix(20.0, 8.0, clamp(vt.z, 0.0, 1.0));
 		vec2 shift = vt.xy / max(vt.z, 0.3) * depth_m * pom;
 		float step_d = 1.0 / n_layers;
@@ -476,6 +520,9 @@ void fragment() {
 	}
 	vec2 er = erosion(uv);
 	vec3 cv = aged(uv, er);
+	if (style == 3) {
+		cv.x = 0.5 + 0.5 * (sn_triplanar(v_world_pos * 1.3 + gate_seed, v_world_normal) * 0.6 + sn_triplanar(v_world_pos * 4.3, v_world_normal) * 0.4);
+	}
 	float raw = cv.x;
 	float soft = 1.0 - smoothstep(0.012, 0.05, px);
 	cv.x = mix(0.8, cv.x, 0.35 + 0.65 * soft);
@@ -516,6 +563,8 @@ void fragment() {
 		c *= 1.0 + smoothstep(0.02, 0.4, raw - above) * 0.28 * k;
 		c *= 1.0 - smoothstep(0.1, 0.5, below - raw) * 0.12 * k;
 	}
+	// a fresh break is paler and has lost its paint
+	c = mix(c, base_color.rgb * 1.16, v_chip * 0.7);
 	// pits in the worn face
 	c *= 1.0 - smoothstep(0.62, 0.75, sn_noise(uv * 26.0 + 3.0)) * 0.14 * wear * near * soft;
 	// worn, pale raised edges
@@ -531,7 +580,7 @@ void fragment() {
 	// moss in the grooves, low down and on top faces
 	float low = 1.0 - smoothstep(0.0, 3.5, v_world_pos.y);
 	if (moss_amount > 0.0) {
-		float mn = sn_fbm(v_world_pos.xz * 0.3 + v_world_pos.y * 0.35 + uv * 0.5);
+		float mn = sn_fbm(v_world_pos.xz * 0.3 + v_world_pos.y * 0.35 + (style == 3 ? vec2(0.0) : uv * 0.5));
 		float spread = clamp(moss_amount * (0.35 + recess * 0.28 + low * 0.45 + up * 0.55) + (mn - 0.5) * 1.1, 0.0, 1.0);
 		vec3 moss = moss_color.rgb * (0.78 + 0.4 * sn_noise(uv * 17.0));
 		c = mix(c, moss, smoothstep(0.42, 0.7, spread) * 0.8);
@@ -566,7 +615,15 @@ void fragment() {
 	// Bump from the relief (surface gradient, three taps): crisp bevels on
 	// every cut edge, at the carving's real depth.
 	float fade = 1.0 - smoothstep(25.0, 80.0, dist);
-	if (relief > 0.0 && fade > 0.0) {
+	if (style == 3) {
+		vec3 px_ = dFdx(VERTEX);
+		vec3 py_ = dFdy(VERTEX);
+		vec3 r1 = cross(py_, NORMAL);
+		vec3 r2 = cross(NORMAL, px_);
+		float det = dot(px_, r1);
+		vec3 g3 = sn_tilt(sign(det) * (dFdx(raw) * r1 + dFdy(raw) * r2) * 0.09 * relief * fade, det);
+		NORMAL = normalize(abs(det) * NORMAL - g3);
+	} else if (relief > 0.0 && fade > 0.0) {
 		float e = max(0.014, px);
 		float hx = aged(uv + vec2(e, 0.0), er).x;
 		float hy = aged(uv + vec2(0.0, e), er).x;
