@@ -7,8 +7,9 @@ person's own neural voice (Kokoro-82M, Apache 2.0, runs offline).
 
 Reads tools/voices/lines.tsv (from dump_lines.gd) and the game's
 user://voice_missing.tsv (sentences heard in play that weren't in the bank),
-writes audio/voices/<voice>/<file>.ogg. Change a person's sound in CAST
-below, then rerun with --voice <them> --force.
+writes audio/voices/<voice>/<file>.ogg, then packs them into
+audio/voices/<voice>.vpack (tools/voices/pack.py: the game reads the packs).
+Change a person's sound in CAST below, then rerun with --voice <them> --force.
 
 Needs the Kokoro model next to the venv (see KOKORO_DIR):
     python -m venv venv && venv/Scripts/pip install kokoro-onnx soundfile
@@ -150,11 +151,16 @@ def main():
     ap.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 4) // 4)))
     args = ap.parse_args()
 
+    import pack as vpack
+    packed = {}
+    for v in os.listdir(BANK) if os.path.isdir(BANK) else []:
+        if v.endswith(".vpack"):
+            packed[v[:-6]] = set(vpack.read_pack(os.path.join(BANK, v)))
     rows = read_rows(LINES)
     rows.update(read_rows(MISSING))
     todo = [(v, f, t) for (v, f), t in sorted(rows.items())
             if (not args.voice or v == args.voice)
-            and (args.force or not os.path.exists(os.path.join(BANK, v, f + ".ogg")))]
+            and (args.force or not (os.path.exists(os.path.join(BANK, v, f + ".ogg")) or f in packed.get(v, ())))]
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(rows)} sentences known, {len(todo)} to render with {args.workers} workers", flush=True)
@@ -162,6 +168,12 @@ def main():
     if args.prune:
         keep = {(v, f) for v, f in rows}
         for v in os.listdir(BANK) if os.path.isdir(BANK) else []:
+            if v.endswith(".vpack"):
+                clips = vpack.read_pack(os.path.join(BANK, v))
+                kept = {k: c for k, c in clips.items() if (v[:-6], k) in keep}
+                if len(kept) < len(clips):
+                    vpack.write_pack(os.path.join(BANK, v), kept)
+                continue
             d = os.path.join(BANK, v)
             for fn in os.listdir(d):
                 if fn.endswith(".ogg") and (v, fn[:-4]) not in keep:
@@ -181,6 +193,7 @@ def main():
             done += 1
             if done % 200 == 0 or done == len(todo):
                 print(f"{done}/{len(todo)}", flush=True)
+    vpack.main()   # fold the new clips into the packs
 
 
 if __name__ == "__main__":
