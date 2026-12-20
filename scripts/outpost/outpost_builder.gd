@@ -31,7 +31,12 @@ const RING_ROAD_Z := -190.0
 const SHAFT_WIDTH := 8.0
 const SHAFT_HEIGHT := 12.0
 const SHAFT_DEPTH := 18.0
-const SHAFT_SPACING := 32.0
+## Where the shafts open along the Wall, west to east (Noah, Dec 20): no
+## even row, no signs. Gaps run from 21 to 60 m, so some mouths pair up and
+## some stand alone. Kept clear of the Wall's failed climbs (the_wall.gd
+## _build_climbs) and wide between the 5th and 6th for the secret crack.
+const SHAFT_XS := [-248.0, -226.0, -188.0, -167.0, -112.0, -52.0, -18.0, 4.0,
+	40.0, 62.0, 118.0, 139.0, 171.0, 192.0, 221.0, 248.0]
 
 ## Shaft names, west to east. Each shaft leads to a different spawn in the
 ## land beyond; shafts are matched to spawns by east-west position so the
@@ -154,11 +159,7 @@ func _build_ridges() -> void:
 # ---------------------------------------------------------------- wall & shafts
 
 func _shaft_xs() -> Array:
-	var xs := []
-	var n := SHAFT_NAMES.size()
-	for i in n:
-		xs.append((i - (n - 1) / 2.0) * SHAFT_SPACING)
-	return xs
+	return SHAFT_XS.duplicate()
 
 
 func _spawns_west_to_east() -> Array:
@@ -253,10 +254,7 @@ func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn:
 	# a small glade before each gate, so it reveals itself as you come out of the trees
 	_clear_paths.append(PackedVector2Array([Vector2(x - 8.0, WALL_Z + 15.0), Vector2(x + 8.0, WALL_Z + 15.0)]))
 	_clear_paths.append(PackedVector2Array([Vector2(x - 4.0, WALL_Z + 20.0), Vector2(x + 4.0, WALL_Z + 20.0)]))
-	# Signpost where the trail leaves the ring road.
-	var post := K.group(self, "Signpost%02d" % (idx + 1), Vector3(x + 3.5, 0, RING_ROAD_Z - 4))
-	K.cyl(post, Vector3(0, 1.4, 0), 0.12, 2.8, "wood_dark", true, -1.0, 8)
-	Carving.board(post, Transform3D(Basis(Vector3.BACK, deg_to_rad(3.0)), Vector3(0, 2.3, 0.14)), Vector3(2.7, 0.72, 0.09), "%s\nto %s" % [shaft_name, title])
+	# No signpost (Noah, Dec 20): players learn where the shafts are.
 
 	shafts.append({
 		"name": shaft_name, "spawn": spawn, "title": title,
