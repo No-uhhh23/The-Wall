@@ -65,10 +65,12 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	add_child(_body)
 	_plan_tunnels()
 	_plan_doors(spawns.size())
-	var parts: Array = []
-	await Pace.on_worker(func() -> void:
-		parts.append(_mesh_grid(Vector3(-22.5, -5, -385), Vector3i(18, 42, 35)))   # the crack, tall and narrow
-		parts.append(_mesh_grid(Vector3(-140, -5, -650), Vector3i(112, 20, 112))), "cavern: rock")
+	# The rock is the slow part (seconds): worked out once on all cores, then
+	# read back from user://cache while nothing that shapes it changes.
+	var grids := [[Vector3(-22.5, -5, -385), Vector3i(18, 42, 35)],   # the crack, tall and narrow
+		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
+	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
+		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
 	var floor_mat := _floor_mat()
 	for k in parts.size():
@@ -198,23 +200,51 @@ func _plan_doors(n: int) -> void:
 
 # ------------------------------------------------------------------ meshing
 
+## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
+## below can't see, so the cached rock is built afresh.
+const MESH_VERSION := 1
+
+
+## What the cached rock depends on: the grids, the mesher's version and the
+## rock itself, sampled at a few hundred fixed points.
+func _fingerprint(grids: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var samples := PackedFloat32Array()
+	for g: Array in grids:
+		var size := Vector3(g[1]) * CELL
+		for i in 400:
+			samples.append(snappedf(sdf(g[0] + Vector3(rng.randf(), rng.randf(), rng.randf()) * size), 0.0001))
+	return [MESH_VERSION, CELL, grids, samples]
+
+
 ## Surface nets over a grid (origin, cell counts) of CELL-sized cells.
 ## Returns [verts, normals, floor indices, wall indices].
+## The distance field and the normals are shared out over the worker threads.
 func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 	var nx := n.x + 1
 	var ny := n.y + 1
 	var nz := n.z + 1
 	var f := PackedFloat32Array()
 	f.resize(nx * ny * nz)
-	for k in nz:
+	var slabs: Array = []   # one PackedFloat32Array per k, filled in parallel
+	slabs.resize(nz)
+	var fill := func(k: int) -> void:
+		var row := PackedFloat32Array()
+		row.resize(nx * ny)
 		for j in ny:
 			for i in nx:
-				f[(k * ny + j) * nx + i] = sdf(o + Vector3(i, j, k) * CELL)
+				row[j * nx + i] = sdf(o + Vector3(i, j, k) * CELL)
+		slabs[k] = row
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fill, nz, -1, true, "cavern field"))
+	for k in nz:
+		var row: PackedFloat32Array = slabs[k]
+		for q in row.size():
+			f[k * nx * ny + q] = row[q]
 	var vid := PackedInt32Array()
 	vid.resize(n.x * n.y * n.z)
 	vid.fill(-1)
 	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
 	var corners := [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 1, 0), Vector3i(1, 1, 0),
 		Vector3i(0, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 1, 1), Vector3i(1, 1, 1)]
 	var edges := [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
@@ -242,10 +272,28 @@ func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 				var p := o + (Vector3(i, j, k) + sum / cnt) * CELL
 				vid[(k * n.y + j) * n.x + i] = verts.size()
 				verts.append(p)
-				var h := 0.6
-				norms.append(-Vector3(sdf(p + Vector3(h, 0, 0)) - sdf(p - Vector3(h, 0, 0)),
-					sdf(p + Vector3(0, h, 0)) - sdf(p - Vector3(0, h, 0)),
-					sdf(p + Vector3(0, 0, h)) - sdf(p - Vector3(0, 0, h))).normalized())   # into the air
+	# Normals, into the air: also shared out, in chunks of verts.
+	var norms := PackedVector3Array()
+	norms.resize(verts.size())
+	var chunk := 512
+	var chunks := (verts.size() + chunk - 1) / chunk
+	var out: Array = []
+	out.resize(chunks)
+	var normal_chunk := func(c: int) -> void:
+		var part := PackedVector3Array()
+		var h := 0.6
+		for v in range(c * chunk, mini((c + 1) * chunk, verts.size())):
+			var p := verts[v]
+			part.append(-Vector3(sdf(p + Vector3(h, 0, 0)) - sdf(p - Vector3(h, 0, 0)),
+				sdf(p + Vector3(0, h, 0)) - sdf(p - Vector3(0, h, 0)),
+				sdf(p + Vector3(0, 0, h)) - sdf(p - Vector3(0, 0, h))).normalized())
+		out[c] = part
+	if chunks > 0:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(normal_chunk, chunks, -1, true, "cavern normals"))
+	for c in chunks:
+		var part: PackedVector3Array = out[c]
+		for q in part.size():
+			norms[c * chunk + q] = part[q]
 	var fl := PackedInt32Array()
 	var wl := PackedInt32Array()
 	# One quad per grid edge that crosses the surface, joining the 4 cells around it.

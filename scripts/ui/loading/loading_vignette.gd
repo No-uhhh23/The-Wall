@@ -23,6 +23,7 @@ var hint := ""
 var tags: Array = []
 
 var interacted := false
+var _touched_at := -1.0e9    # t of the last press or drag
 var rng := RandomNumberGenerator.new()
 var t := 0.0
 var mouse := Vector2.ZERO
@@ -234,7 +235,15 @@ func _process(delta: float) -> void:
 	_fx_add.queue_redraw()
 
 
+## Seconds since the player last pressed or dragged on the toy (huge if never).
+func busy_for() -> float:
+	return t - _touched_at
+
+
 func _gui_input(e: InputEvent) -> void:
+	if (e is InputEventMouseButton and e.pressed) or e is InputEventScreenTouch or e is InputEventScreenDrag \
+			or (e is InputEventMouseMotion and mouse_down):
+		_touched_at = t
 	if e is InputEventMouseMotion:
 		mouse = e.position
 		_on_move(e.position, e.relative)
@@ -262,6 +271,7 @@ func _gui_input(e: InputEvent) -> void:
 ## A gamepad "interact" lands in the middle of the screen (or near it).
 func poke_center() -> void:
 	interacted = true
+	_touched_at = t
 	var p := size * Vector2(rng.randf_range(0.35, 0.65), rng.randf_range(0.3, 0.6))
 	mouse = p
 	_on_press(p)
