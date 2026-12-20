@@ -14,6 +14,7 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const P := preload("res://scripts/wall/wall_props.gd")
+const Block := preload("res://scripts/wall/carved_block.gd")
 
 var half_width := 270.0
 var near_z := -196.0       ## forest edge (south)
@@ -83,7 +84,7 @@ func _mat(key: String) -> Material:
 		"bush":
 			m = ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "canopy_center": Vector3(0, 0.6, 0), "tip_height": 2.0, "sphere_normals": 0.7})
 		"moss_rock":
-			m = TheWall.rock_material(Color(0.5, 0.48, 0.44))
+			m = Block.mossy_rock()
 		"flower":
 			m = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "rim_strength": 0.3})
 	_mats[key] = m
@@ -164,25 +165,30 @@ func _place_trees() -> void:
 			if sp == "dead":
 				col = Color(0.16, 0.14, 0.15)
 			_field.add(names[rng.randi() % names.size()], Transform3D(b, Vector3(p.x, 0, p.y)), col.darkened(0.15))
-			var cs := CollisionShape3D.new()
-			cs.shape = trunk_shape
-			cs.position = Vector3(p.x, 3.0, p.y)
-			var strip := int(floor(p.x / 40.0))
-			if not _strips.has(strip):
-				var body := StaticBody3D.new()
-				body.name = "Strip%d" % (strip + 10)
-				_colliders.add_child(body)
-				_strips[strip] = body
-			(_strips[strip] as StaticBody3D).add_child(cs)
+			_solid(trunk_shape, p.x, Vector3(p.x, 3.0, p.y))
 			count += 1
 		z -= step
 	print_verbose("Wallwood: %d trees" % count)
 
 
+## Something to bump into, kept in bodies of 40 m of the wood each.
+func _solid(shape: Shape3D, x: float, at: Vector3) -> void:
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position = at
+	var strip := int(floor(x / 40.0))
+	if not _strips.has(strip):
+		var body := StaticBody3D.new()
+		body.name = "Strip%d" % (strip + 10)
+		_colliders.add_child(body)
+		_strips[strip] = body
+	(_strips[strip] as StaticBody3D).add_child(cs)
+
+
 func _place_undergrowth() -> void:
 	var rocks: Array[ArrayMesh] = []
 	for k in 5:
-		var m := P.rock_mesh(Vector3(1.6, 1.0, 1.3), 900 + k, 0.25)
+		var m := Block.boulder(k).duplicate() as ArrayMesh
 		m.surface_set_material(0, _mat("moss_rock"))
 		rocks.append(m)
 		await Pace.rest("wallwood: rock mesh")
@@ -210,7 +216,12 @@ func _place_undergrowth() -> void:
 				var c := Color(0.36, 0.52, 0.24).lerp(Color(0.2, 0.32, 0.22), t)
 				_field.add("flower_shrub" if rng.randf() < 0.25 * (1.0 - t) else "shrub", Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.8, 1.6)), pos), c)
 			elif r < 0.475:
-				_put(rocks[rng.randi() % 5], Transform3D(b * Basis.from_scale(Vector3.ONE * rng.randf_range(0.5, 2.2)), pos + Vector3(0, -0.2, 0)))
+				var big := rng.randf_range(0.5, 2.2)
+				var rock := rocks[rng.randi() % 5]
+				var at := Transform3D(b * Basis.from_scale(Vector3(1.0, 0.72, 0.85) * big), pos + Vector3(0, big * 0.18, 0))
+				_put(rock, at)
+				if big > 0.75:
+					_solid(Block.hull(rock, at), p.x, Vector3.ZERO)
 			elif r < 0.53 and t > 0.55:
 				# Glowing fungus in the dark near the Wall.
 				var c := Color(0.3, 0.95, 0.85) if rng.randf() < 0.7 else Color(0.7, 0.45, 1.0)
@@ -304,7 +315,7 @@ func _place_trail_details() -> void:
 		lamps.append(_take_mesh(tm))
 		await Pace.rest("wallwood: lamp model")
 	var lamp_i := 0
-	var stone := P.rock_mesh(Vector3(0.6, 0.35, 0.5), 77, 0.25)
+	var stone := Block.boulder(3).duplicate() as ArrayMesh
 	stone.surface_set_material(0, _mat("moss_rock"))
 	for ti in paths.size():
 		await Pace.rest("wallwood: trail details")
@@ -329,7 +340,7 @@ func _place_trail_details() -> void:
 					for sd: float in [-1.0, 1.0]:
 						if rng.randf() < 0.55:
 							var q := p + nrm * sd * rng.randf_range(2.0, 2.6)
-							_put(stone, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.6, 1.3)), Vector3(q.x, 0, q.y)))
+							_put(stone, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(0.36, 0.24, 0.31) * rng.randf_range(0.6, 1.3)), Vector3(q.x, 0.03, q.y)))
 				if dist + s >= next_lamp and p.y < near_z - 8.0 and p.y > wall_z + 16.0:
 					next_lamp = dist + s + 21.0
 					side = -side

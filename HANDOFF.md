@@ -33,11 +33,10 @@ where it left the published `main`), not with a plain `git merge`.
       death_home_test, intro_test (over 200 s), story_test (over 300 s).
       Windowed shader/upload stalls: check whether `load_stall_test` covers them now.
       qa_parse, smoke, loading_flow, beyond and town tests pass with no script errors.
-   2. **Spikes, props and lighting on the Wall: DONE** (Dec 19, 18:10). Models:
-      `scripts/wall/wall_relics.gd` (look at them with `tests/wall_relics_shots.gd`),
-      shader `scenes/wall/materials/wall_prop.gdshader` (same haze as the rock).
-      Light: `TheWall.light_like_rock()` plus a `bounce_color` that
-      `sync_with_scene()` takes from the sun, so the shaded face is no longer navy.
+   2. **The Wall's face is bare rock** (Dec 19, Noah: "just get rid of all those dark
+      things"): spikes, bodies, cages, ropes, fangs, skeleton and red streaks are gone. Do
+      not bring them back. The lighting stays (`light_like_rock()`, `_kin`, `bounce_color`
+      in `the_wall.gd`). `wall_relics.gd` keeps only the sculpting `Bag`.
    Noah (Dec 19, 18:03): do what gives the most return for the effort first, keep token
    use low and framerate high, be creative. So the order is now: 4 (bars), 3a, 3b, 5, 6.
    Gate unlocking and fast travel belong to a cloud thread: leave
@@ -48,10 +47,19 @@ where it left the published `main`), not with a plain `git merge`.
       smooth-edged rock for every secret place. Cliff rock relief: `climb_rock.gdshader`.
    4. **Health and stamina bars: DONE**: `scripts/ui/vital_bar.gd` + `art/shaders/vital_bar.gdshader`,
       near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
-   5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have
-      better roots. Don't copy that one", the rest "is still just random branches".
-      Promised: a root style per kind (wide flares on oaks, shallow spread on pines,
-      arches in the swamp), several shapes each, growing out of the trunk, simpler far away.
+   5. **Roots for all trees: DONE**. `PlantMesh._foot()`, one `ROOTS` entry per species.
+      Gallery: `tests/tree_roots_shots.gd`.
+   5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
+      blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
+      (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
+      stand in beyond `SCULPT_RANGE`. Same file: stone head, robe, boulders, mossy rock.
+      Fire: `flame.gdshader` (noise cells repeat, large TIME made flat cuts). Hanging
+      moss: redrawn in `tools/gen_plant_cards.py`. Gallery and collision check:
+      `tests/gate_close_shots.gd`. The gates' places and gameplay belong to the gate thread.
+   5b. **NEXT, the Wallwood's edge** (Noah): "there is nothing and then a forest right as you
+      approach the wall. it should be gradual and a bit integrated with the town", town
+      flora minimal so you can navigate. The gate thread is scattering the 16 gates and
+      removing their signs: build around its new places once pushed.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
    7. Remaining plain shapes (item 2 below), also the small jars on indoor shelves.

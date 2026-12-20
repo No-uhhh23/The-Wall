@@ -42,6 +42,8 @@ static func get_mat(key: String) -> Material:
 	var m: Material
 	if key == "cave_cliff":
 		m = ClimbScenery.rock_material(false)   # the very rock it is cut into
+	elif key == "wall_rock":
+		m = preload("res://scripts/wall/carved_block.gd").mossy_rock()
 	elif SURFACES.has(key):
 		var d: Array = SURFACES[key]
 		var sm := ShaderMaterial.new()
