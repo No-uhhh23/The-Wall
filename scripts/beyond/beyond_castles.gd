@@ -507,16 +507,8 @@ func _hall(kz: float, w: float, d: float, h: float, door_z: float) -> void:
 
 
 func _chest(p: Vector3) -> void:
-	tm.box(p + Vector3(0, 0.45, 0), Vector3(1.6, 0.9, 1.0), "wood_dark", Vector3.ZERO, true)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), p + Vector3(0, 0.9, 0)))
-	tm.cyl(Vector3(0, -0.8, 0), 0.5, 1.6, "wood_dark", 10)
-	tm.pop()
-	for k in 3:
-		var x := -0.6 + k * 0.6
-		tm.box(p + Vector3(x, 0.7, 0), Vector3(0.12, 1.42, 1.04), "gold", Vector3.ZERO, false)
-	tm.box(p + Vector3(0, 0.75, -0.52), Vector3(0.3, 0.35, 0.06), "gold", Vector3.ZERO, false)
-	# Light leaking from under the lid: something worth fighting for.
-	tm.box(p + Vector3(0, 0.92, 0), Vector3(1.58, 0.05, 0.98), "relic", Vector3.ZERO, false)
+	# The chest itself is a LootCache (reliquary or royal coffer, ChestModels)
+	# that LootCache.attach puts on chest_spot; here only its glow.
 	_lights.append([p + Vector3(0, 1.5, -0.8), Color(0.75, 0.5, 1.0), 6.0])
 
 

@@ -49,7 +49,7 @@ const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 
@@ -89,6 +89,10 @@ func build(shaft_xs: Array) -> void:
 	var specs := _building_specs()
 	for s in specs:
 		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
+		# and the ground in front of the door, so no ruin or lamp blocks the way in
+		var hd: float = (s.w if s.get("round", false) else s.d) / 2
+		var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
+		footprints.append([Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)])
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
@@ -463,7 +467,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
 		"stairs": true, "stairs_side": true,
-		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "chimney": true})
+		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true})
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",

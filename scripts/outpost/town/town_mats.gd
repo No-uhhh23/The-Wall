@@ -40,6 +40,8 @@ const SURFACES := {
 	"plaster_sage": [P.PLASTER, Color(0.74, 0.8, 0.64), Color(0.4, 0.45, 0.38), Vector2(1, 1), {}],
 	"plaster_ochre": [P.PLASTER, Color(0.88, 0.74, 0.5), Color(0.5, 0.42, 0.3), Vector2(1, 1), {}],
 	# Lily's house (Noah): clean, soft rose-cream plaster, no patches or cracks inside or out
+	"trim_cream": [P.PLAIN, Color(0.95, 0.91, 0.83), Color(0, 0, 0), Vector2.ONE, {"indoor": true, "roughness": 0.55, "grime": 0.0}],
+	"panel_sage": [P.PLAIN, Color(0.62, 0.72, 0.6), Color(0, 0, 0), Vector2.ONE, {"indoor": true, "roughness": 0.6, "grime": 0.0}],
 	"plaster_fairy": [P.PLASTER, Color(0.95, 0.86, 0.84), Color(0.55, 0.46, 0.44), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.0}],
 	"plaster_lilac": [P.PLASTER, Color(0.78, 0.72, 0.84), Color(0.45, 0.4, 0.5), Vector2(1, 1), {}],
 	"signboard": [P.PLANKS, Color(0.78, 0.62, 0.42), Color(0.42, 0.3, 0.2), Vector2(3.6, 0.26), {"alt_color": Color(0.82, 0.72, 0.56), "alt_amount": 0.25}],
@@ -204,6 +206,7 @@ const CLOTHS := {
 	"cloth_rose": [Color(0.86, 0.5, 0.55), Color(0.92, 0.88, 0.78)],
 	"cloth_orange": [Color(0.88, 0.48, 0.2), Color(0.92, 0.88, 0.78)],
 	"cloth_stripe": [Color(0.86, 0.8, 0.66), Color(0.68, 0.18, 0.15)],
+	"cloth_gauze": [Color(0.97, 0.95, 0.93), Color(0.95, 0.82, 0.86)],
 }
 
 const FOLIAGE := {

@@ -21,15 +21,22 @@ const TIER_NAMES := {1: "Lost satchel", 2: "Old chest", 3: "Ornate chest", 4: "R
 @export_range(1, 5) var tier := 2
 ## Don't build a model (the place already has its own chest, like castle halls).
 @export var hidden_model := false
+## Which ChestModels kind to build; "" picks one for the tier and theme
+## (the same spot always gets the same chest).
+@export var kind := ""
 
 var opened := false
 var _lid: Node3D
 var _glow: OmniLight3D
 var _t := 0.0
+var _open_rot := -1.9
+var _slide := Vector3.ZERO
+var _lid_rest := Vector3.ZERO
 
 
-static func spawn(parent: Node, pos: Vector3, cache_theme: String, cache_tier: int, yaw := 0.0, no_model := false) -> LootCache:
+static func spawn(parent: Node, pos: Vector3, cache_theme: String, cache_tier: int, yaw := 0.0, no_model := false, chest_kind := "") -> LootCache:
 	var c := LootCache.new()
+	c.kind = chest_kind
 	c.theme = cache_theme
 	c.tier = clampi(cache_tier, 1, 5)
 	c.hidden_model = no_model
@@ -54,8 +61,9 @@ static func attach(beyond: Node) -> void:
 		var region := int(gen.biome_at(p.x, p.z)) if gen else 0
 		var th := LootTables.theme_of_region(region)
 		if root.has_meta("chest_spot"):
-			# Castle hall: the castle already built a reliquary chest there.
-			spawn(beyond, root.get_meta("chest_spot"), th, 4, (root as Node3D).rotation.y, true)
+			# Castle hall: a reliquary or royal coffer before the throne, facing the door.
+			var cs: Vector3 = root.get_meta("chest_spot")
+			spawn(beyond, cs, th, 4, (root as Node3D).rotation.y + PI, false, "reliquary" if ChestModels.seed_at(cs) % 3 != 0 else "royal")
 		elif root.has_meta("boss_spot") and root.has_meta("site_kind"):
 			var bs: Vector3 = root.get_meta("boss_spot")
 			var off := (root as Node3D).global_transform.basis * Vector3(3.5, 0, -4.0)
@@ -76,13 +84,14 @@ static func populate(scene: Node) -> void:
 		if th == "":
 			th = LootTables.theme_of_region(LootTables.region_at(spot))
 		spawn(spot.get_parent() if spot.get_parent() else scene, p, th, int(spot.get_meta("loot_tier", 2)),
-				float(spot.get_meta("loot_yaw", (spot as Node3D).global_rotation.y)), bool(spot.get_meta("loot_hidden_model", false)))
+				float(spot.get_meta("loot_yaw", (spot as Node3D).global_rotation.y)), bool(spot.get_meta("loot_hidden_model", false)),
+				str(spot.get_meta("loot_kind", "")))
 
 
 func _ready() -> void:
 	add_to_group("loot_caches")
 	if not hidden_model:
-		_build()
+		_build.call_deferred()
 		_settle.call_deferred()
 	_restore_opened.call_deferred()
 	_glow = OmniLight3D.new()
@@ -108,7 +117,8 @@ func _restore_opened() -> void:
 	if seen is Dictionary and int(seen.get(save_key(), -1)) == _today():
 		opened = true
 		if _lid:
-			_lid.rotation.x = -1.9 if tier > 1 else -0.6
+			_lid.rotation.x = _open_rot
+			_lid.position = _lid_rest + _slide
 
 
 func _mark_opened() -> void:
@@ -164,7 +174,7 @@ func open() -> LootBag:
 	bag.owner_name = ""
 	get_parent().add_child(bag)
 	bag.global_position = global_position + global_transform.basis * Vector3(0, 0, 0.9)
-	bag.title = TIER_NAMES.get(tier, "Chest")
+	bag.title = title()
 	Combat.events.loot_dropped.emit(bag)
 	var best := ""
 	var best_rank := -1
@@ -174,100 +184,41 @@ func open() -> LootBag:
 			best_rank = r
 			best = it.name
 	if best_rank >= 2:
-		Combat.events.notice.emit("%s: %s inside." % [TIER_NAMES.get(tier, "Chest"), best])
+		Combat.events.notice.emit("%s: %s inside." % [title(), best])
 	var tw := create_tween().set_parallel()
 	if _lid:
-		tw.tween_property(_lid, "rotation:x", -1.9 if tier > 1 else -0.6, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if _slide != Vector3.ZERO:
+			# a stone slab grinds aside and tips
+			tw.tween_property(_lid, "position", _lid_rest + _slide, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			tw.tween_property(_lid, "rotation:x", _open_rot, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		else:
+			tw.tween_property(_lid, "rotation:x", _open_rot, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(_glow, "light_energy", 2.2 if tier >= 3 else 1.2, 0.5)
 	tw.chain().tween_property(_glow, "light_energy", 0.5, 2.5)
 	return bag
 
 
-# --- models -----------------------------------------------------------------------
-
-func _m(c: Color, finish := "matte") -> Material:
-	return LootModels.mat(c, finish)
-
-
-func _box(parent: Node3D, size: Vector3, pos: Vector3, m: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	mi.mesh = b
-	mi.material_override = m
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
+## What the chest is called on its loot bag and in notices.
+func title() -> String:
+	if kind != "":
+		return ChestModels.kind_name(kind)
+	return TIER_NAMES.get(tier, "Chest")
 
 
+# --- model ------------------------------------------------------------------------
+
+## Builds the chest (ChestModels: plain trunks to dragon hoards, picked by
+## tier, theme and spot). Deferred so global_position is already set.
 func _build() -> void:
-	var wood := _m(Color("#6a4a2e"))
-	var dark := _m(Color("#3a2a1c"))
-	var iron := _m(Color("#4a4a52"), "metal")
-	var gold := _m(Color("#c8a050"), "metal")
-	var glow := _m(Color("#7affd8"), "glow")
-	match tier:
-		1:
-			# A dropped satchel, flap open.
-			var s := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.32
-			sm.height = 0.5
-			s.mesh = sm
-			s.scale = Vector3(1.2, 0.8, 0.8)
-			s.position.y = 0.2
-			s.material_override = _m(Color("#7a5a3a"))
-			add_child(s)
-			_lid = Node3D.new()
-			_lid.position = Vector3(0, 0.36, -0.15)
-			add_child(_lid)
-			_box(_lid, Vector3(0.6, 0.04, 0.4), Vector3(0, 0, 0.2), _m(Color("#6a4a2e")))
-			_box(self, Vector3(0.05, 0.5, 0.05), Vector3(0.3, 0.3, 0), dark).rotation.z = 0.8
-		_:
-			var w: float = [0.0, 0.0, 1.0, 1.2, 1.1, 1.4][tier]
-			var d: float = w * 0.62
-			var h: float = 0.55 + 0.05 * tier
-			var body_m: Material = wood if tier <= 3 else (_m(Color("#3a3448"), "gloss") if tier == 4 else _m(Color("#5a6878"), "metal"))
-			var band_m: Material = iron if tier == 2 else gold
-			_box(self, Vector3(w, h, d), Vector3(0, h * 0.5, 0), body_m)
-			for sx in [-0.38, 0.38]:
-				_box(self, Vector3(0.07, h + 0.01, d + 0.02), Vector3(sx * w, h * 0.5, 0), band_m)
-			_box(self, Vector3(w + 0.02, 0.06, d + 0.02), Vector3(0, 0.04, 0), band_m)
-			_lid = Node3D.new()
-			_lid.position = Vector3(0, h, -d * 0.5)
-			add_child(_lid)
-			var lid := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = d * 0.5
-			cm.bottom_radius = d * 0.5
-			cm.height = w
-			cm.radial_segments = 16
-			lid.mesh = cm
-			lid.rotation.z = PI / 2
-			lid.scale = Vector3(1, 1, 1)
-			lid.position = Vector3(0, 0, d * 0.5)
-			lid.material_override = body_m
-			_lid.add_child(lid)
-			for sx in [-0.38, 0.38]:
-				var band := MeshInstance3D.new()
-				var tm := TorusMesh.new()
-				tm.inner_radius = d * 0.5
-				tm.outer_radius = d * 0.5 + 0.04
-				band.mesh = tm
-				band.rotation.z = PI / 2
-				band.position = Vector3(sx * w, 0, d * 0.5)
-				band.material_override = band_m
-				_lid.add_child(band)
-			_box(self, Vector3(0.14, 0.18, 0.05), Vector3(0, h - 0.06, d * 0.5 + 0.02), band_m)
-			if tier >= 4:
-				# Runes and a crystal keystone: relic containers hum faintly.
-				_box(self, Vector3(w * 0.5, 0.03, 0.02), Vector3(0, h * 0.45, d * 0.5 + 0.01), glow)
-				var gem := MeshInstance3D.new()
-				var gm := SphereMesh.new()
-				gm.radius = 0.07
-				gm.height = 0.14
-				gem.mesh = gm
-				gem.position = Vector3(0, d * 0.5 + 0.02, d * 0.5)
-				gem.material_override = glow
-				_lid.add_child(gem)
-	ArtStyle.toonify_tree(self)
+	if not is_inside_tree():
+		return
+	var seed_value := ChestModels.seed_at(global_position)
+	if kind == "":
+		kind = ChestModels.pick(tier, theme, seed_value)
+	var info := ChestModels.make(self, kind, seed_value)
+	_lid = info.pivot
+	_lid_rest = _lid.position
+	_open_rot = float(info.open)
+	_slide = info.slide
+	if _glow:
+		_glow.light_color = info.light

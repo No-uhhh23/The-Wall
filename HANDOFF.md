@@ -60,6 +60,9 @@ Hairstyles: `VrmBody.HAIR_STYLES` (women: base + `models/people/hair_female_2..5
 Men: base + `hair_male_2..4.vrm`; men's hair gets `MALE_HAIR_PUFF` (vertex push along normals above the brows, not on front-facing fringe) so it isn't flat. A style file keeps only its hair meshes (`_keep_hair`) and is worn beside the body as `VrmHair`, driven by the same pivots. 20 base women build in ~0.2 s.
 Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only the Hair mesh (~1 MB each, was 14 MB); bodies and Lily keep 14 of 57 face morphs (neutral/joy/angry/fun/sorrow/surprised, blinks, A I U E O) and drop the thumbnail. Run it on any new VRoid export before adding it: `python3 tools/slim_vrm.py in.vrm out.vrm --keep-mesh Hair` (hair) or `--targets <names>` (bodies). VRMs are read at runtime, so Godot's import never touches them.
 **Lily's house (Dec 20):** side stair (spec `stairs_side`, `TownBuilding._stair_rect`) up the right wall; upstairs `_lily_upstairs()` = bedroom behind a partition + sitting room. `scripts/housing/apothecary_whimsy.gd` dresses it (fairy lights, storybook paintings from `art/shaders/whimsy_painting.gdshader`, garlands, mushrooms, fairy door, canopy bed, moon mobile). Walk test: tests/apothecary_test.gd `_upstairs`. Render: `tests/interior_shots.gd -- lily`.
+
+**Lily's house finish (Dec 20, Noah: "pristine, much more attention to detail"):** `scripts/outpost/town/lily_finish.gd` (run from `_interior()` for the Apothecary): sage wainscot (`panel_sage`) with cream trims (`trim_cream`), skirting, chair rail, crown, smooth `plaster_fairy` lining over the stone downstairs (windows/doors cut out from `window_spots`), window architraves + brass rods + tied curtains (`cloth_gauze` upstairs), painted door reveals, stair treads/risers/closed panelled side/cupboard/balusters/newel (no collider), panelled counter with bell/ledger/posy, ceiling beams, doormat. No hearth on a `stairs_side` wall (it was buried in the steps). Renders of the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
+Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
 **Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
 **Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50.
@@ -1680,8 +1683,7 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   `roll_cache(theme, tier, rng)` and `cache_gold(tier, rng)` fill chests
   (themes vale, deepwood, frost, badlands, mire, ashen, shimmer, highlands,
   outpost, vault; tiers 1-5). All chances are consts at the top.
-- `loot_cache.gd` (`LootCache`): satchel, chest, ornate chest, reliquary,
-  vault coffer. Walk up and the lid opens and a LootBag appears (E to take).
+- `loot_cache.gd` (`LootCache`): tiers 1-5, model from ChestModels (below). Walk up and the lid opens and a LootBag appears (E to take).
   `LootCache.attach(beyond)` (one line in beyond.gd) puts a reliquary in
   every castle hall (at chest_spot) and an ornate chest at every landmark
   site, and turns any node in group `loot_spots` (metas loot_theme,
@@ -1692,6 +1694,31 @@ Everything you find beyond the Wall that isn't a weapon or armour.
 - Icons: `art/items/icons/loot/<id>.png`, rendered by `tests/loot_icons.gd`
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
+
+### Chest kinds (`scripts/loot/chest_models.gd`, `ChestModels`, Dec 20)
+
+Noah asked for many kinds of chest, plain to amazing, all far more detailed
+than the old box-and-cylinder. 15 kinds, each built from real parts (separate
+boards, barrel-lid staves, iron straps with rivets, hasps, padlocks, side
+handles, filigree scrolls, claw feet, gems, runes) with TownMesh, so a chest is
+two meshes (body + lid) whatever its detail:
+satchel, hamper, crate, footlocker, trunk, traveller (plain); rootbound,
+bonebound, frostbound (wild, themed); ornate, royal, reliquary (chapel with a
+gabled lid and glowing arched windows), casket (stone, slab slides aside),
+vault (steel, rune dial), hoard (gold dragon scales, horns).
+- `ChestModels.pick(tier, theme, seed)`: kinds by tier range, themed ones 3x
+  likelier in their regions (KINDS table at the top). Same spot, same chest.
+- `ChestModels.make(node, kind, seed)` -> {pivot, open, slide, light, size...};
+  `draw_closed(tm, kind, seed, pos, yaw_deg)` draws into a building mesh.
+- Used by: LootCache (`kind` export or `loot_kind` meta; model built deferred
+  so the position seeds it; lid opens by the kind's own angle, the casket
+  slides), castle halls (LootCache now builds a reliquary or royal coffer at
+  chest_spot instead of the castle drawing a static chest), secret caches
+  (non-casket ones), and every TownFurniture.chest in town (plain kinds;
+  ornate/royal where glint). chest_models.gd is in TownBuilder.CACHE_HASHED.
+- Renders: `tests/chest_shots.gd` (all kinds closed and open; xvfb +
+  `--rendering-driver opengl3`, ~1 min). Sheet: project files `chests/`.
+- Ideas not done: mimic chests, lock-picking, chest sounds per kind.
 
 ## Economy and balance (`scripts/economy/economy_balance.gd`)
 
