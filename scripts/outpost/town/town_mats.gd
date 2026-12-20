@@ -89,8 +89,8 @@ const SURFACES := {
 	"parchment": [P.PLAIN, Color(0.9, 0.84, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_cap": [P.PLAIN, Color(0.75, 0.3, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"bark": [P.PLANKS, Color(0.4, 0.3, 0.22), Color(0.2, 0.15, 0.1), Vector2(4.0, 0.12), {"gap_width": 0.25, "grime": 0.0, "alt_color": Color(0.4, 0.48, 0.3), "alt_amount": 0.4, "nail_amount": 0.0, "streak_amount": 0.0}],
-	"bark_pale": [P.PLANKS, Color(0.66, 0.62, 0.56), Color(0.3, 0.28, 0.26), Vector2(4.0, 0.12), {"gap_width": 0.2, "grime": 0.0, "nail_amount": 0.0, "streak_amount": 0.0}],
+	"bark": [P.PLANKS, Color(0.4, 0.3, 0.22), Color(0.2, 0.15, 0.1), Vector2(4.0, 0.12), {"gap_width": 0.25, "grime": 0.0, "alt_color": Color(0.4, 0.48, 0.3), "alt_amount": 0.4, "nail_amount": 0.0, "streak_amount": 0.0, "rustic": false}],
+	"bark_pale": [P.PLANKS, Color(0.66, 0.62, 0.56), Color(0.3, 0.28, 0.26), Vector2(4.0, 0.12), {"gap_width": 0.2, "grime": 0.0, "nail_amount": 0.0, "streak_amount": 0.0, "rustic": false}],
 	# wares and props (TownWares): food, hides, leather, glass, metal
 	"bread": [P.PLAIN, Color(0.8, 0.55, 0.28), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"crust": [P.PLAIN, Color(0.56, 0.33, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -153,7 +153,7 @@ const PATTERN_WEATHER := {
 	P.MASONRY: {"moss_amount": 0.35, "lichen_amount": 0.2, "edge_wear": 0.6},
 	P.BRICK: {"moss_amount": 0.15, "edge_wear": 0.5},
 	P.PLASTER: {"patch_amount": 0.6, "crack_amount": 0.7, "streak_amount": 0.6, "grime": 0.28, "moss_amount": 0.2},
-	P.PLANKS: {"streak_amount": 0.2},
+	P.PLANKS: {"streak_amount": 0.2, "silver_amount": 0.45},
 	P.SHINGLES: {"lichen_amount": 0.55, "moss_amount": 0.4, "streak_amount": 0.15, "grime": 0.25},
 	P.SLATE: {"lichen_amount": 0.35, "crack_amount": 0.25, "streak_amount": 0.0},
 	P.COBBLES: {"moss_amount": 0.55, "streak_amount": 0.0},
@@ -164,7 +164,7 @@ const PATTERN_WEATHER := {
 }
 
 ## Indoor and furniture surfaces stay clean: no moss, rain or patches.
-const INDOOR := {"moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0, "patch_amount": 0.0, "crack_amount": 0.15}
+const INDOOR := {"silver_amount": 0.0, "moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0, "patch_amount": 0.0, "crack_amount": 0.15}
 
 ## Glowing things: key -> [colour, energy]. Magic and fire only (style rule 8),
 ## plus warm window light.

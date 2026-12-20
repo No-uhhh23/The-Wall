@@ -77,6 +77,10 @@ float grained(vec2 uv, vec3 p, float amount) {
 
 // Nail heads near the ends of boards (planks pattern).
 uniform float nail_amount : hint_range(0.0, 1.0) = 1.0;
+// Planks drawn as rustic, hand-worked wood (off: the old even boards, for bark).
+uniform bool rustic = true;
+// How grey the weather has turned the wood outdoors.
+uniform float silver_amount : hint_range(0.0, 1.0) = 0.0;
 // Fine hairline cracks (plaster, flagstones, slate).
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
 group_uniforms surface_extra;
@@ -149,6 +153,7 @@ vec3 pat_brick(vec2 uv) {
 	return vec3(hgt, h1(col * 3.3 + row * 17.7), 0.0);
 }
 
+// The old even boards: still used for bark strips (rustic off).
 vec3 pat_planks(vec2 uv) {
 	// Boards run along U; tile_size = (board length, board width).
 	vec2 ts = tile_size;
@@ -167,6 +172,153 @@ vec3 pat_planks(vec2 uv) {
 	float knot = 1.0 - smoothstep(0.0, 0.18, length((vec2(fx, fy) - kc) * vec2(ts.x * 3.0, ts.y * 6.0)));
 	knot *= step(0.7, fract(id * 13.0));
 	return vec3(hgt * (0.94 + 0.06 * grain), id, grain * 0.7 + knot * 0.6);
+}
+
+// Rustic wood: boards and timbers cut from real trees and forced to work.
+// Uneven boards with wavy edges and odd widths, long lengths with ends cut off
+// square, growth rings sliced by the saw (long lines, arches where the pith ran
+// close), knots the grain bends around, drying checks, adze scallops on hewn
+// timber, the odd hand-forged nail. Every board (and every object, see
+// fragment) gets its own tree.
+// solid: one hewn piece (posts and beams: TownMesh marks them with U + 6144).
+// Returns (height, board id, shade, rust); m = (crack, knot, silver mask, nail).
+float wood_edge(float r, float u) {
+	return r + (h1(r * 3.7) - 0.5) * 0.45 + (sn_noise(vec2(u * 0.55, r * 7.1)) - 0.5) * 0.3;
+}
+
+vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
+	vec2 ts = tile_size;
+	float a = uv.x;
+	float b = uv.y;
+	float w = 0.35;
+	float len = 9.0;
+	float endd = 9.0;
+	float id = 0.5;
+	float hgt = 1.0;
+	if (solid) {
+		// one piece: its colour drifts slowly along the length, never jumps
+		id = sn_noise(vec2(a * 0.06, 7.7));
+	} else {
+		float vq = uv.y / ts.y;
+		float row = floor(vq);
+		if (vq < wood_edge(row, uv.x)) {
+			row -= 1.0;
+		} else if (vq >= wood_edge(row + 1.0, uv.x)) {
+			row += 1.0;
+		}
+		float lo = wood_edge(row, uv.x);
+		float hi = wood_edge(row + 1.0, uv.x);
+		float fy = clamp((vq - lo) / max(hi - lo, 1e-3), 0.0, 1.0);
+		w = (hi - lo) * ts.y;
+		b = (fy - 0.5) * w;
+		// long boards, ends sawn a little off square
+		len = ts.x * (1.1 + 1.5 * h1(row * 1.9 + 0.3));
+		float x = (uv.x + b * (h1(row * 5.3) - 0.5) * 0.6) / len + h1(row + 1.3) * 5.0;
+		float col = floor(x);
+		float fx = fract(x);
+		a = fx * len;
+		id = h1(col * 5.1 + row * 11.9);
+		endd = min(fx, 1.0 - fx) * len;
+		float dy = min(fy, 1.0 - fy) * w;
+		// gaps where the boards shrank, wider in places, tight in others
+		float gw = gap_width * ts.y * (0.3 + 1.4 * sn_noise(vec2(uv.x * 1.3, row * 3.3)));
+		hgt = smoothstep(0.0, max(gw, 0.0015), dy) * smoothstep(0.0, 0.006 + gw * 0.4, endd);
+		// worn round arrises and a board that cupped as it dried
+		hgt *= 0.84 + 0.16 * smoothstep(0.0, 0.025, min(dy, endd));
+		float cup = abs(fy - 0.5) * 2.0;
+		hgt *= 1.0 - (0.04 + 0.08 * h1(id * 31.0)) * cup * cup;
+	}
+	// (a timber's id drifts along it, so it must not feed the hashes)
+	float seed = solid ? 13.0 : id * 61.0;
+	// where the heart of the tree ran: depth under this face and offset across it
+	float dep = 0.006 + 0.2 * h1(seed + 1.0) * h1(seed + 1.7) + 0.05 * sn_noise(vec2(a * 0.45 + seed, 1.3));
+	float off = (h1(seed + 2.0) - 0.5) * w * 2.2 + (sn_noise(vec2(a * 0.3 + seed, 4.1)) - 0.5) * 0.06;
+	// a timber's UVs know nothing of its middle: a heart every 45 cm across
+	if (solid) off = round(b / 0.45) * 0.45 + (sn_noise(vec2(a * 0.3, 4.1)) - 0.5) * 0.08;
+	// knots, stretched along the grain; the rings swirl round them
+	float S = solid ? 1.1 : 0.75;
+	float kc = floor(a / S);
+	float kh = h1(kc * 3.1 + seed * 0.28 + 0.5);
+	vec2 kp = vec2((kc + 0.2 + 0.6 * fract(kh * 7.3)) * S, (fract(kh * 13.7) - 0.5) * w * 0.8);
+	float has = step(0.42, fract(kh * 5.9));
+	float kr = (0.007 + 0.017 * fract(kh * 19.1)) * (solid ? 1.6 : 1.0);
+	vec2 kd = vec2(a, b) - kp;
+	float kdist = length(kd * vec2(0.5, 1.0));
+	float swirl = has * kr * 2.5 * exp(-kdist * kdist / (kr * kr * 10.0));
+	// growth rings
+	float bb = b - off + (sn_noise(vec2(a * 1.4 + seed, b * 5.0)) - 0.5) * 0.014;
+	float r = sqrt(bb * bb + dep * dep) + swirl;
+	float ring_w = 0.004 + 0.005 * h1(seed + 5.0);
+	// good years and bad years: rings bunch up and spread out, some darker
+	float rp = r / ring_w + sn_noise(vec2(r * 22.0 + seed, 0.5)) * 3.5;
+	float ring = fract(rp);
+	float rfade = 1.0 - smoothstep(0.2, 0.55, fwidth(rp));
+	float late = smoothstep(0.42, 0.8, ring) * (1.0 - smoothstep(0.84, 1.0, ring)) * (0.35 + 0.9 * h1(floor(rp) + seed));
+	late = mix(0.3, late, rfade);
+	// streaks along the grain and fine fibres
+	float streak = sn_noise(vec2(a * 0.8 + seed, b * 38.0 + seed));
+	float ffade = 1.0 - smoothstep(0.0015, 0.005, px);
+	float fibre = mix(0.5, sn_noise(vec2(a * 7.0 + seed, b * 320.0)), ffade);
+	// knot: dark core, a darker rim, sometimes fallen out
+	float core = has * (1.0 - smoothstep(kr * 0.65, kr, kdist));
+	float halo = has * (1.0 - smoothstep(kr, kr * 2.2, kdist)) * 0.45;
+	float hole = core * step(0.8, fract(kh * 23.0)) * (1.0 - smoothstep(kr * 0.2, kr * 0.55, kdist));
+	float knot = max(core, halo);
+	// drying checks: along the grain, opening up from the board ends (and anywhere on a big timber)
+	float cb = (fract(id * 29.0) - 0.5) * w * 0.6 + (sn_noise(vec2(a * 3.5, seed)) - 0.5) * 0.008;
+	float run = solid ? smoothstep(0.45, 0.65, sn_noise(vec2(a * 0.3 + seed, 2.0)))
+		: (1.0 - smoothstep(0.03, 0.06 + 0.5 * fract(id * 41.0), endd)) * step(0.35, fract(id * 43.0));
+	if (solid) {
+		// a check every hand-span or so across the face, wandering along it
+		float shift = (sn_noise(vec2(a * 0.1 + 4.0, 9.0)) - 0.5) * 1.2;
+		float cs = b / 0.23 + shift;
+		cb = (floor(cs) + 0.5 - shift) * 0.23 + (sn_noise(vec2(a * 3.5, floor(cs))) - 0.5) * 0.008;
+		run *= step(0.35, h1(floor(cs) + 3.0));
+	}
+	float cw = solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
+	float crack = run * (1.0 - smoothstep(cw * 0.4, cw, abs(b - cb)));
+	crack = mix(crack * 0.35, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
+	// tool marks: adze scallops across a hewn timber, saw marks across a board
+	float tool;
+	if (solid) {
+		float t = a / 0.11 + sn_noise(vec2(b * 7.0, a * 0.9)) * 1.6 + sn_noise(vec2(a * 0.35, b * 2.0)) * 3.0;
+		float sc = fract(t);
+		tool = (1.0 - (2.0 * sc - 1.0) * (2.0 * sc - 1.0)) - 0.5;
+		// the adze bit in patches; elsewhere the axe left broad, flat facets
+		tool *= 0.07 * smoothstep(0.35, 0.65, sn_noise(vec2(a * 0.5 + 9.0, b * 3.0 + 2.0)));
+		tool += (sn_noise(vec2(a * 0.6 + seed, b * 4.0)) - 0.5) * 0.12;
+	} else {
+		float t = (a + b * (0.25 + 0.3 * h1(seed + 9.0))) / 0.014 + sn_noise(vec2(a * 2.0, b * 30.0)) * 1.5;
+		tool = (sin(t * 6.2832) * 0.5) * 0.025 * ffade + (sn_noise(vec2(a * 1.1 + seed, b * 18.0)) - 0.5) * 0.05;
+	}
+	// hand-forged nails near some board ends, a rust bleed under them
+	float nail = 0.0;
+	float rust = 0.0;
+	if (!solid && fract(id * 53.0) > 0.3) {
+		float ne = 0.035 + 0.03 * fract(id * 67.0);
+		float bleeds = step(0.5, fract(id * 79.0));
+		for (int k = 0; k < 2; k++) {
+			float nb = (float(k) * 2.0 - 1.0) * w * (0.2 + 0.08 * fract(id * (73.0 + float(k) * 4.0))) + (fract(id * 71.0 + float(k)) - 0.5) * 0.02;
+			vec2 d = vec2(endd - ne, b - nb);
+			nail += 1.0 - smoothstep(0.0045, 0.0075, max(abs(d.x), abs(d.y)));
+			rust += bleeds * (1.0 - smoothstep(0.002, 0.009, abs(d.x + sin(d.y * 90.0) * 0.002))) * smoothstep(0.004, 0.012, -d.y) * (1.0 - smoothstep(0.0, 0.09, -d.y));
+		}
+		nail = min(nail, 1.0) * nail_amount;
+		rust = min(rust, 1.0) * nail_amount;
+	}
+	// grey where sun and rain got at it: patches, board ends, some whole boards
+	float silver = smoothstep(0.35, 0.75, sn_fbm(vec2(a * 0.45 + seed, b * 7.0 + seed)) + (h1(seed + 11.0) - 0.5) * 0.7)
+		+ (1.0 - smoothstep(0.0, 0.35, endd)) * 0.5;
+	// dark mineral streaks and water lines that soaked along the grain
+	float mineral = smoothstep(0.62, 0.86, sn_noise(vec2(a * 0.3 + seed * 2.0, b * 11.0 + seed)));
+	// a hewn timber is read from afar by its broad streaks and the adze's facets
+	if (solid) streak = mix(streak, sn_noise(vec2(a * 0.22 + 3.0, b * 9.0)), 0.6);
+	float shade = (1.0 + tool * (solid ? 1.7 : 0.8)) * (0.78 + 0.3 * streak) * (1.0 - late * 0.24) * (0.9 + 0.2 * fibre) * (1.0 - mineral * 0.22);
+	shade *= 1.0 - (1.0 - smoothstep(0.0, 0.2, endd)) * 0.18;   // end grain soaks up dirt
+	// weather wears the soft wood between the rings away: raised grain outdoors
+	hgt = hgt * (0.9 + tool) - hole * 0.5 - crack * 0.35 + (late - 0.3) * (0.02 + 0.08 * silver_amount) * rfade;
+	m = vec4(crack, knot, clamp(silver, 0.0, 1.0), nail);
+	return vec4(hgt, id, shade, rust);
 }
 
 vec3 pat_shingles(vec2 uv) {
@@ -295,6 +447,19 @@ void vertex() {
 
 void fragment() {
 	vec2 uv = UV;
+	// wood: posts and beams are one hewn piece (TownMesh adds 6144 to U), and
+	// every object is cut from its own trees
+	bool solid_wood = false;
+	vec4 wm = vec4(0.0);
+	float rust = 0.0;
+	if (pattern == 2) {
+		if (uv.x > 4000.0) {
+			solid_wood = true;
+			uv.x -= 6144.0;
+		}
+		vec2 cell = floor(NODE_POSITION_WORLD.xz * 0.5);
+		uv += vec2(h1(dot(cell, vec2(1.7, 9.3))) * 97.0, solid_wood ? 0.0 : h1(dot(cell, vec2(5.1, 2.9))) * 23.0);
+	}
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(10.0, 40.0, dist);
 	// Metres of wall under one pixel: detail finer than that only flickers.
@@ -397,6 +562,10 @@ void fragment() {
 			fine_cut = (vec2(fc.r, 1.0 - fc.g) * 2.0 - 1.0) * 0.30 * (1.0 - mark.a) * (1.0 - smoothstep(4.0, 12.0, dist));
 			p = vec3((1.0 - mark.a) * (0.35 + 0.65 * cut.b), mark.r, 0.5);
 		}
+	} else if (pattern == 2 && rustic) {
+		vec4 rw = pat_rustic(uv, px, solid_wood, wm);
+		p = rw.xyz;
+		rust = rw.w;
 	} else {
 		p = eval_pattern(uv);
 	}
@@ -436,6 +605,8 @@ void fragment() {
 			c *= (0.84 + 0.32 * blot) * (0.93 + 0.14 * bed * detail_strength) * (1.0 - fleck * 0.22 * detail_strength);
 			c = mix(c, c * vec3(1.09, 1.0, 0.88), smoothstep(0.55, 0.85, sn_noise(uv * 1.9 + id * 23.0)) * 0.7);
 		}
+	} else if (pattern == 2 && rustic) {
+		fine = 0.5;
 	} else if (pattern == 2 || pattern == 10) {
 		// wood: fine fibres along the board
 		fine = mix(0.5, sn_noise(vec2(uv.x * 2.5 + id * 40.0, uv.y * 90.0)), 1.0 - smoothstep(0.003, 0.009, px)) * 0.6
@@ -453,7 +624,26 @@ void fragment() {
 	float fd = detail_strength * near;
 	c *= 1.0 + (fine - 0.5) * 0.32 * fd;
 
-	if (pattern == 2) {
+	if (pattern == 2 && rustic) {
+		// no two boards from the same tree: honey, red-brown, dull grey-brown
+		float tone = fract(id * 3.71);
+		c = mix(c, c * vec3(1.1, 0.9, 0.78), smoothstep(0.62, 0.8, tone) * 0.7);
+		c = mix(c, c * vec3(0.9, 0.92, 0.95), (1.0 - smoothstep(0.15, 0.3, tone)) * 0.7);
+		c *= 0.86 + 0.28 * fract(id * 9.13);
+		c *= p.z;
+		// knots: dark, a little red
+		c = mix(c, c * vec3(0.42, 0.3, 0.22), wm.y * near);
+		// weathered silver-grey outdoors, more on tops and where the sun sits
+		float lum = dot(c, vec3(0.3, 0.59, 0.11));
+		vec3 grey = vec3(lum * 1.0, lum * 0.98, lum * 0.95) * 1.08 + 0.035;
+		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4), 0.0, 1.0));
+		c = mix(c, c * vec3(1.08, 1.06, 1.03) + 0.02, up * 0.25);
+		// checks, rust bleeding from the nails, the nails
+		c *= 1.0 - wm.x * 0.8;
+		c = mix(c, vec3(0.36, 0.17, 0.08) * (0.7 + 0.3 * c.r), rust * vertical * 0.55 * near);
+		c = mix(c, vec3(0.13, 0.12, 0.12), wm.w * 0.9 * near);
+		hgt -= wm.w * 0.15;
+	} else if (pattern == 2) {
 		c *= 0.88 + 0.24 * p.z;  // grain and knots
 		// sun-bleached tops of boards
 		c = mix(c, c * vec3(1.12, 1.1, 1.06) + 0.03, up * 0.35);

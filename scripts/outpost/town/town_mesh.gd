@@ -49,6 +49,12 @@ func _surf(mat: String) -> Dictionary:
 	return _surfaces[mat]
 
 
+## Added to U on wood that is one hewn piece (posts, beams, rails, thin
+## turned legs): town_surface.gdshader then draws one timber, no boards.
+## (Small enough to keep sub-millimetre UV precision; real U stays under 4000.)
+const SOLID_WOOD := 6144.0
+
+
 static func planar_uv(p: Vector3, n: Vector3) -> Vector2:
 	if absf(n.y) > 0.7:
 		return Vector2(p.x, p.z)
@@ -129,6 +135,8 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 				var au := (e1 if e1.length() > e2.length() else e2).normalized()
 				var av := n.cross(au).normalized()
 				var o := c.dot(au) * 0.37 + c.dot(av) * 0.21
+				if minf(e1.length(), e2.length()) < 0.6:
+					o += SOLID_WOOD
 				var uvs := []
 				for pp in [p0, p1, p2, p3]:
 					uvs.append(Vector2((pp as Vector3).dot(au) + o, (pp as Vector3).dot(av)))
@@ -193,7 +201,8 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 			var luv := [Vector2(u0, v0), Vector2(u1, v0), Vector2(u1, v1), Vector2(u0, v1)]
 			if grain:
 				# wood: grain runs up the post / barrel staves, not around it
-				luv = [Vector2(v0, u0), Vector2(v0, u1), Vector2(v1, u1), Vector2(v1, u0)]
+				var sw := SOLID_WOOD if circ < 1.6 else 0.0
+				luv = [Vector2(v0 + sw, u0), Vector2(v0 + sw, u1), Vector2(v1 + sw, u1), Vector2(v1 + sw, u0)]
 			if not soft.is_empty():
 				var s0 := soft[k]
 				var s1 := soft[k + 1]
@@ -353,7 +362,8 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 				var b0: Array = ring[i]
 				var tuv := [Vector2(circ * i / sides, prev_v), Vector2(circ * (i + 1) / sides, prev_v), Vector2(circ * (i + 1) / sides, v), Vector2(circ * i / sides, v)]
 				if grain:
-					tuv = [Vector2(prev_v, circ * i / sides), Vector2(prev_v, circ * (i + 1) / sides), Vector2(v, circ * (i + 1) / sides), Vector2(v, circ * i / sides)]
+					var sw := SOLID_WOOD
+					tuv = [Vector2(prev_v + sw, circ * i / sides), Vector2(prev_v + sw, circ * (i + 1) / sides), Vector2(v + sw, circ * (i + 1) / sides), Vector2(v + sw, circ * i / sides)]
 				quad(a0[0], a1[0], b1[0], b0[0], mat, tuv, [a0[1], a1[1], b1[1], b0[1]])
 		prev_ring = ring
 		prev_v = v

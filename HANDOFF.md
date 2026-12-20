@@ -313,6 +313,19 @@ Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
 
+## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
+Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
+- Pattern 2 (planks) now draws `pat_rustic` unless the material sets `rustic = false` (bark keys keep the old even strips).
+  Boards: uneven widths with wavy edges, long boards with off-square ends, uneven shrinkage gaps, cupping, worn arrises,
+  sawn growth rings (irregular spacing, arches where the pith ran close), knots the rings swirl round (some fallen out),
+  drying checks from the board ends, pit-saw marks, two forged nails at some ends with rust bleeding down, grey weathering
+  (`silver_amount`, 0.45 outdoors via PATTERN_WEATHER, 0 indoors via INDOOR), raised grain outdoors.
+- Hewn timbers: `TownMesh` adds `TownMesh.SOLID_WOOD` (6144) to U on grain faces whose short side is under 0.6 m, thin grain
+  lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
+  checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
+- Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
+- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
+
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
 - Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.
