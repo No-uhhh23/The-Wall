@@ -201,6 +201,38 @@ Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
 
+## Sealed gates and fast travel (`scripts/beyond/gate_locks.gd`, Dec 20)
+
+Noah's idea: on arrival only one of the 16 gates works. Go through it, find the
+others beyond the Wall, beat the wardens keeping them, walk through to unlock.
+- `GateLocks` (static): per-spawn state in `SaveGame.extra["gates"]`:
+  none (hidden from maps) -> `found` (came within 140 m, shows "sealed") ->
+  `broken` (wardens dead, seal gone) -> `open` (walked through). `FIRST_GATE`
+  = `glasswind_steppe`, always open, because the story's first trip
+  (`MainQuest.CAMP_SPAWN`) uses it. Old saves: only that gate open.
+- `GateSeal`: glowing ward (shader `scenes/beyond/materials/gate_seal.gdshader`,
+  arch-shaped, unshaded additive, one quad + light) with a solid body and a
+  touch message. Outpost: `main.gd._seal_if_locked` puts one (warm orange) in
+  each sealed shaft mouth at runtime, not in the cached town. Beyond:
+  `beyond.gd._make_way_back` puts one (blue) in each sealed arch except the
+  one you arrived by.
+- `GateWardens` (beyond, after MobSpawner): within 190 m of a sealed gate a
+  band gathers in its forecourt: the region's toughest monster as an elite
+  leader plus a pack (MobSpawner.poi_keepers "shrine" + "camp"), land level
+  +2, stay_put. All dead -> seal breaks. Leaving past 380 m disbands it.
+  With `--no-mobs` seals break when you walk up (25 m).
+- Walking into any arch now returns you by THAT gate's shaft (`_go_home(spawn)`
+  sets `last_spawn`) and opens it; the outpost flashes that it is open.
+- `BeyondTravel.enter` refuses sealed gates (sends you to FIRST_GATE).
+- Fast travel, map tab "Fast travel" section: in the outpost, any open gate
+  (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
+  (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
+  a fade and `_place_player`, no reload). Never beyond -> outpost.
+  Beyond map lists only found gates; outpost map marks sealed shafts.
+- Test: `tests/gate_locks_test.gd` (headless).
+- Ideas not done: a seal-break sound and burst, a sealed icon on the map,
+  blocking outpost fast travel during a duel.
+
 ## Project basics
 
 - Godot 4.8, Forward+, Jolt physics. Main scene: `res://scenes/ui/title_menu.tscn`
