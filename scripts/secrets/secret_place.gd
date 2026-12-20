@@ -111,6 +111,25 @@ func _make_chest(xf: Transform3D, casket := false) -> void:
 	_chest.transform = xf
 	add_child(_chest)
 	var th := SecretCatalog.theme(def.theme)
+	if not casket:
+		# A proper chest (ChestModels), finer the deeper the secret.
+		var sk := ChestModels.pick(clampi(int(def.tier) + 2, 3, 5), String(def.theme), ChestModels.seed_at(xf.origin))
+		if sk == "casket":
+			sk = "reliquary"   # _set_lid swings lids; the casket's slab slides
+		var ci := ChestModels.make(_chest, sk, ChestModels.seed_at(xf.origin))
+		_lid = ci.pivot
+		var cshape := CollisionShape3D.new()
+		var cbs := BoxShape3D.new()
+		cbs.size = ci.size
+		cshape.shape = cbs
+		cshape.position = Vector3(0, cbs.size.y * 0.5, 0)
+		var cbody := StaticBody3D.new()
+		cbody.add_child(cshape)
+		_chest.add_child(cbody)
+		if _is_empty():
+			_set_lid(true, false)
+		_chest_spot = _spot(Vector3(0, 0.6, 0.9), 2.2, _chest_text, _open_chest, _chest)
+		return
 	var tm := TownMesh.new()
 	if casket:
 		tm.box(Vector3(0, 0.45, 0), Vector3(1.9, 0.9, 1.0), String(th.stone))
