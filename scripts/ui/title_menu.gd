@@ -43,8 +43,8 @@ func _build_ui() -> void:
 	layer.add_child(_ui)
 
 	# Darken the left side and the bottom so the text always reads.
-	_ui.add_child(_shade(Vector2(0, 0.5), Vector2(1, 0.5), 0.0, 0.62, 0.82))
-	_ui.add_child(_shade(Vector2(0.5, 1), Vector2(0.5, 0), 0.72, 1.0, 0.55))
+	_ui.add_child(_shade(Vector2(0, 0.5), Vector2(1, 0.5), 0.0, 0.55, 0.6))
+	_ui.add_child(_shade(Vector2(0.5, 1), Vector2(0.5, 0), 0.75, 1.0, 0.4))
 
 	var col := VBoxContainer.new()
 	col.name = "Column"
