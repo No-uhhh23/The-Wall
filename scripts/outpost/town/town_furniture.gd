@@ -211,20 +211,11 @@ static func rug(tm: TownMesh, pos: Vector3, size: Vector2, mat: String, yaw: flo
 	tm.pop()
 
 
+## A chest from ChestModels: plain trunks and footlockers in homes, fine ones
+## (ornate, royal) where glint says there's treasure.
 static func chest(tm: TownMesh, pos: Vector3, yaw: float, glint: bool = false) -> void:
-	_at(tm, pos, yaw)
-	tm.box(Vector3(0, 0.3, 0), Vector3(1.0, 0.6, 0.6), "wood_dark", Vector3.ZERO, true)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(-0.5, 0.6, 0)))
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3.ZERO))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.3, 0), Vector2(0.3, 1.0), Vector2(0, 1.0)], 8, "wood_dark")
-	tm.pop()
-	tm.pop()
-	for x in [-0.35, 0.35]:
-		tm.box(Vector3(x, 0.45, 0), Vector3(0.06, 0.9, 0.64), "iron", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.55, 0.31), Vector3(0.14, 0.16, 0.04), "brass", Vector3.ZERO, false)
-	if glint:
-		tm.blob(Vector3(0, 0.95, 0), Vector3(0.3, 0.1, 0.2), "gold_glint", 6, 3)
-	tm.pop()
+	var seed_value := ChestModels.seed_at(tm.xf * pos)
+	ChestModels.draw_closed(tm, ChestModels.pick_town(seed_value, glint), seed_value, pos, yaw)
 
 
 static func cauldron(tm: TownMesh, pos: Vector3, brew: String = "potion_green") -> void:

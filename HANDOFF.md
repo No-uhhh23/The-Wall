@@ -5,6 +5,30 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
+Noah: replace the row of gates with one huge fissure in the Wall opening into a
+big cavern; the 16 entrances are plain doorways carved into its rock with
+symbols, easy lands near the front, hard ones at the back. Built, NOT yet
+reviewed in pictures: `scripts/wall/wall_cavern.gd` (crack, shell, floor,
+4 pillars, 5 lights), `scripts/wall/carved_doorway.gd` (round-headed opening,
+carved surround + glowing symbol band from ShaftGate region materials, name
+stone, passage, trigger), `WallShape` fissure (fissure_x/hw0/top, is_open),
+`OutpostBuilder._build_wall_and_shafts` (FISSURE_X = 0, one trail, shafts
+entries now have `out`), `main.gd` return facing, secrets crack fixed at x -95.
+gate_locks_test passes. Shots (unchecked): project files gates/cavern_*.jpg.
+Next:
+1. Look at the shots (`tests/qa_shots.gd` views now take a 6th value, the
+   ground ray's start height, so a camera can stand under the cavern roof:
+   `--view=inside:0,-385,2.5,0,4,20`). Check the crack meets the face without
+   gaps, the doorway holes in the shell sit inside their surrounds, light level.
+2. Ground slope: the PC thread is raising the ground toward the Wall. The
+   cavern assumes ground y = 0 at the foot of the Wall. Read the ground height
+   at (FISSURE_X, WALL_Z + 2) at build time and lift the whole WallCavern node
+   (and the crack's foot) by it.
+3. The beyond-side arches (BeyondArch, ShaftGate) are still the big gates.
+4. Framerate check inside the cavern (5 big + 16 small omni lights, no shadows).
+
+
 **APOTHECARY CLASS: DONE (Dec 19, merged).** 6th class, **Lily only**, lives in town instead of climbing.
 
 **Lily's look (Dec 19, "super attractive anime girl")**: she has her own head, `models/people/head_lily.res`
@@ -288,6 +312,46 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Sealed gates and fast travel (`scripts/beyond/gate_locks.gd`, Dec 20)
+
+Noah's idea: on arrival only one of the 16 gates works. Go through it, find the
+others beyond the Wall, beat the wardens keeping them, walk through to unlock.
+- `GateLocks` (static): per-spawn state in `SaveGame.extra["gates"]`:
+  none (hidden from maps) -> `found` (came within 140 m, shows "sealed") ->
+  `broken` (wardens dead, seal gone) -> `open` (walked through). `FIRST_GATE`
+  = `glasswind_steppe`, always open, because the story's first trip
+  (`MainQuest.CAMP_SPAWN`) uses it. Old saves: only that gate open.
+- `GateSeal`: glowing ward (shader `scenes/beyond/materials/gate_seal.gdshader`,
+  arch-shaped, unshaded additive, one quad + light) with a solid body and a
+  touch message. Outpost: `main.gd._seal_if_locked` puts one (warm orange) in
+  each sealed shaft mouth at runtime, not in the cached town. Beyond:
+  `beyond.gd._make_way_back` puts one (blue) in each sealed arch except the
+  one you arrived by.
+- `GateWardens` (beyond, after MobSpawner): within 190 m of a sealed gate a
+  band gathers in its forecourt: the region's toughest monster as an elite
+  leader plus a pack (MobSpawner.poi_keepers "shrine" + "camp"), land level
+  +2, stay_put. All dead -> seal breaks. Leaving past 380 m disbands it.
+  With `--no-mobs` seals break when you walk up (25 m).
+- Walking into any arch now returns you by THAT gate's shaft (`_go_home(spawn)`
+  sets `last_spawn`) and opens it; the outpost flashes that it is open.
+- `BeyondTravel.enter` refuses sealed gates (sends you to FIRST_GATE).
+- Fast travel, map tab "Fast travel" section: in the outpost, any open gate
+  (`BeyondTravel.enter`); beyond, only while within 35 m of an open gate
+  (`beyond.gate_at_player()`), to another open gate (`beyond.fast_travel`,
+  a fade and `_place_player`, no reload). Never beyond -> outpost.
+  Beyond map lists only found gates; outpost map marks sealed shafts.
+- Test: `tests/gate_locks_test.gd` (headless).
+- Shaft positions (Noah, Dec 20: "scattered, no signs, players memorize"):
+  `OutpostBuilder.SHAFT_XS` = -248, -226, -188, -167, -112, -52, -18, 4, 40,
+  62, 118, 139, 171, 192, 221, 248 (x on the Wall face, z = WALL_Z -300),
+  west to east in the order of `_spawns_west_to_east()`. Everything follows
+  them (Wall holes, tunnel rock, ring road, trails, town cache key, the
+  secret crack between the 5th and 6th). Ring-road signposts removed. The
+  outpost map lists only shafts whose gate you have found. For the forest
+  and town blending (PC thread): keep ~13 m clear in front of each mouth.
+- Ideas not done: a seal-break sound and burst, a sealed icon on the map,
+  blocking outpost fast travel during a duel.
 
 ## Project basics
 
@@ -1612,8 +1676,7 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   `roll_cache(theme, tier, rng)` and `cache_gold(tier, rng)` fill chests
   (themes vale, deepwood, frost, badlands, mire, ashen, shimmer, highlands,
   outpost, vault; tiers 1-5). All chances are consts at the top.
-- `loot_cache.gd` (`LootCache`): satchel, chest, ornate chest, reliquary,
-  vault coffer. Walk up and the lid opens and a LootBag appears (E to take).
+- `loot_cache.gd` (`LootCache`): tiers 1-5, model from ChestModels (below). Walk up and the lid opens and a LootBag appears (E to take).
   `LootCache.attach(beyond)` (one line in beyond.gd) puts a reliquary in
   every castle hall (at chest_spot) and an ornate chest at every landmark
   site, and turns any node in group `loot_spots` (metas loot_theme,
@@ -1624,6 +1687,31 @@ Everything you find beyond the Wall that isn't a weapon or armour.
 - Icons: `art/items/icons/loot/<id>.png`, rendered by `tests/loot_icons.gd`
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
+
+### Chest kinds (`scripts/loot/chest_models.gd`, `ChestModels`, Dec 20)
+
+Noah asked for many kinds of chest, plain to amazing, all far more detailed
+than the old box-and-cylinder. 15 kinds, each built from real parts (separate
+boards, barrel-lid staves, iron straps with rivets, hasps, padlocks, side
+handles, filigree scrolls, claw feet, gems, runes) with TownMesh, so a chest is
+two meshes (body + lid) whatever its detail:
+satchel, hamper, crate, footlocker, trunk, traveller (plain); rootbound,
+bonebound, frostbound (wild, themed); ornate, royal, reliquary (chapel with a
+gabled lid and glowing arched windows), casket (stone, slab slides aside),
+vault (steel, rune dial), hoard (gold dragon scales, horns).
+- `ChestModels.pick(tier, theme, seed)`: kinds by tier range, themed ones 3x
+  likelier in their regions (KINDS table at the top). Same spot, same chest.
+- `ChestModels.make(node, kind, seed)` -> {pivot, open, slide, light, size...};
+  `draw_closed(tm, kind, seed, pos, yaw_deg)` draws into a building mesh.
+- Used by: LootCache (`kind` export or `loot_kind` meta; model built deferred
+  so the position seeds it; lid opens by the kind's own angle, the casket
+  slides), castle halls (LootCache now builds a reliquary or royal coffer at
+  chest_spot instead of the castle drawing a static chest), secret caches
+  (non-casket ones), and every TownFurniture.chest in town (plain kinds;
+  ornate/royal where glint). chest_models.gd is in TownBuilder.CACHE_HASHED.
+- Renders: `tests/chest_shots.gd` (all kinds closed and open; xvfb +
+  `--rendering-driver opengl3`, ~1 min). Sheet: project files `chests/`.
+- Ideas not done: mimic chests, lock-picking, chest sounds per kind.
 
 ## Economy and balance (`scripts/economy/economy_balance.gd`)
 

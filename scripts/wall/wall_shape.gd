@@ -19,6 +19,11 @@ var base_depth := 25.0       ## How far below local y = 0 the face reaches.
 var shaft_xs := PackedFloat32Array()
 var shaft_width := 8.0
 var shaft_height := 12.0
+## The great fissure (WallCavern): a crack open from the ground to fissure_top,
+## fissure_hw0 half wide at the foot, narrowing upward. NAN = none.
+var fissure_x := NAN
+var fissure_hw0 := 11.0
+var fissure_top := 95.0
 var seed := 7
 
 ## Claw gouges: { o: Vector2 (top end), dir: Vector2 (down the gouge), perp,
@@ -111,8 +116,33 @@ func lean(x: float, y: float) -> float:
 	return overhang * pow(t, 1.6) * prow
 
 
+## Centre x of the fissure at height y (it wanders a little as it climbs).
+func fissure_centre(y: float) -> float:
+	return fissure_x + sin(y * 0.045) * 3.2 + sin(y * 0.13 + 1.7) * 1.1
+
+
+## Half width of the fissure at height y (0 above its top).
+func fissure_half(y: float) -> float:
+	if is_nan(fissure_x) or y >= fissure_top:
+		return 0.0
+	var t := clampf(y / fissure_top, 0.0, 1.0)
+	return fissure_hw0 * pow(1.0 - t, 0.75) * (1.0 + 0.12 * sin(y * 0.31))
+
+
+## True where the face is cut away: shaft mouths and the fissure.
+func is_open(x: float, y: float, hw: float) -> bool:
+	if y < shaft_height and _in_mouth(x, hw):
+		return true
+	return absf(x - fissure_centre(y)) < fissure_half(y) - 0.4 if not is_nan(fissure_x) else false
+
+
 ## 1 inside and right around a shaft mouth, 0 away from it.
 func mouth_mask(x: float, y: float) -> float:
+	if not is_nan(fissure_x) and y < fissure_top + 10.0:
+		var fd := absf(x - fissure_centre(y)) - fissure_half(y)
+		var fm := 1.0 - smoothstep(1.0, 7.0, fd)
+		if fm > 0.0:
+			return fm
 	if y > shaft_height + 12.0:
 		return 0.0
 	var best := 1e9
@@ -297,7 +327,7 @@ func _collision_strips(verts: PackedVector3Array, xs: PackedFloat32Array, ys: Pa
 			if ys[j] >= collide_top:
 				break
 			var ymid := (ys[j] + ys[j + 1]) * 0.5
-			if ymid < shaft_height and _in_mouth(xmid, hw):
+			if is_open(xmid, ymid, hw):
 				continue
 			var a := j * nx + i
 			var b := a + 1
@@ -334,7 +364,7 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 		var ymid := (ys[j] + ys[j + 1]) * 0.5
 		for i in nx - 1:
 			var xmid := (xs[i] + xs[i + 1]) * 0.5
-			if ymid < shaft_height and _in_mouth(xmid, hw):
+			if is_open(xmid, ymid, hw):
 				continue   # leave the shaft mouths open
 			var a := (j - j0) * nx + i
 			var b := a + 1

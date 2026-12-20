@@ -26,6 +26,10 @@ signal built
 @export var shaft_xs: PackedFloat32Array = PackedFloat32Array()
 @export var shaft_width: float = 8.0
 @export var shaft_height: float = 12.0
+## The great fissure into the cavern (WallCavern); NAN = none.
+@export var fissure_x: float = NAN
+@export var fissure_hw0: float = 11.0
+@export var fissure_top: float = 95.0
 ## Width: the face is flat out to +-flat_half, then bends away, ending at
 ## +-half_extent. near_step is the mesh column spacing on the flat part.
 @export var flat_half: float = 330.0
@@ -107,6 +111,9 @@ func build() -> void:
 	shape.shaft_xs = shaft_xs
 	shape.shaft_width = shaft_width
 	shape.shaft_height = shaft_height
+	shape.fissure_x = fissure_x
+	shape.fissure_hw0 = fissure_hw0
+	shape.fissure_top = fissure_top
 	shape.flat_half = flat_half
 	shape.half_extent = half_extent
 	shape.near_step = near_step

@@ -53,6 +53,8 @@ static func enter(tree: SceneTree, spawn: StringName = DEFAULT_SPAWN) -> void:
 	if not SPAWNS.has(spawn):
 		push_warning("Unknown beyond spawn '%s', using default" % spawn)
 		spawn = DEFAULT_SPAWN
+	if not GateLocks.is_open(spawn):   # sealed gates only open from the far side
+		spawn = GateLocks.FIRST_GATE
 	pending_spawn = spawn
 	PlayerData.save()   # bag and gear to disk before crossing
 	LoadingScreen.go(tree, BEYOND_SCENE, {"spawn": spawn})   # loading screen, scripts/ui/loading/

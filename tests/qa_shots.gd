@@ -2,7 +2,7 @@ extends SceneTree
 ## Looks at the game for real: screenshots, shader compile errors and GPU frame
 ## times, in a window placed off screen so it disturbs nobody. tests/qa_shots.sh runs it.
 ##   --scene=outpost|beyond  --hour=14  --spawn=verdant_gate  --out=<dir>
-##   --view=name:x,z,up,yaw,pitch   any number; y is metres above the ground,
+##   --view=name:x,z,up,yaw,pitch[,ray_from_y]   any number; y is metres above the ground,
 ##   yaw in degrees (0 = north, 90 = west). No views = where the player stands.
 
 var args := {"scene": "beyond", "hour": "14", "spawn": "verdant_gate", "out": "user://shots"}
@@ -86,7 +86,7 @@ func _run() -> void:
 		if args.scene == "beyond":
 			y = maxf(scene.gen.height_at(n[0], n[1]), 0.0)
 		else:
-			var q := PhysicsRayQueryParameters3D.create(Vector3(n[0], 120, n[1]), Vector3(n[0], -50, n[1]))
+			var q := PhysicsRayQueryParameters3D.create(Vector3(n[0], n[5] if n.size() > 5 else 120.0, n[1]), Vector3(n[0], -50, n[1]))   # 6th value: where the ground ray starts (under a roof)
 			var hit: Dictionary = scene.get_world_3d().direct_space_state.intersect_ray(q) if scene is Node3D else {}
 			y = hit.position.y if hit else 0.0
 		cam.global_position = Vector3(n[0], y + n[2], n[1])
