@@ -132,6 +132,23 @@ class Human:
         add(Ball(H(.079, .104, -.010), (.0035, .012, .006)), .004, cut=True)
         s.eye = A(H(.0300, .1030, .0715)); s.hk = k
 
+    def anime_head(s, name):
+        """A head drawn rather than modelled: round cheeks, small chin, a hint of nose and lips. Same skull as
+        _head, so hair and helms still fit. Eyes, brows and mouth are painted by lily_face.gdshader."""
+        a = Animal(name); a.pivots = s.body.pivots; L = Loft; y = s.head; k = s.hk
+        H = lambda x, yy, f: (x * k, y + yy * k, f * k)
+        R = lambda yy, f, w, fr, b: H(0, yy, f) + (w * k, fr * k, b * k)
+        add = lambda sh, kk=.02, **kw: a.add("head", sh, kk, **kw)
+        add(L([R(.026, .052, .010, .016, .020), R(.040, .038, .029, .038, .038), R(.066, .020, .049, .060, .062), R(.100, .004, .0665, .079, .080), R(.136, -.006, .0725, .087, .090)]), .018)
+        add(L([R(-.03, -.006, .034, .035, .039), R(.05, -.012, .036, .038, .050)]), .022)
+        add(Ball(H(.028, .066, .042), (.027, .026, .032)), .030)                                    # cheek
+        add(Ball(H(0, .0290, .0640), (.0085, .0080, .0090)), .020)                                  # chin
+        add(Caps([H(0, .084, .0800) + (.0020,), H(0, .0710, .0862) + (.0026,)]), .014)              # nose
+        add(Ball(H(0, .0480, .0765), (.0100, .0045, .0045)), .010)                                  # lips
+        add(Caps([H(.066, .080, -.004) + (.0045,), H(.074, .098, -.012) + (.0085,), H(.076, .112, -.018) + (.0075,)]), .006)      # a small round ear
+        add(Ball(H(.079, .100, -.010), (.0030, .010, .006)), .004, cut=True)
+        return a
+
     def eyes(s):
         """Two almond eyes as little domes, in body space."""
         P, N, I = [], [], []

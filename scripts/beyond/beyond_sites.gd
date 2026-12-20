@@ -424,31 +424,62 @@ func _frozen_falls() -> void:
 # --- The Giant's Stair -----------------------------------------------------
 
 func _giants_stair() -> void:
-	# Hexagonal basalt columns rising in steps toward the back (local +Z).
+	# Basalt columns rising in steps toward the back (local +Z), falling away
+	# at the sides into broken stumps.
 	var g := _ground(0, 0)
-	var cols := 0
-	for ix in range(-6, 7):
+	var lie := FastNoiseLite.new()
+	lie.seed = rng.randi()
+	lie.frequency = 0.07
+	var summit := -INF
+	for ix in range(-9, 10):
 		await Pace.rest("site: giants_stair")
-		for iz in range(-5, 8):
+		for iz in range(-6, 10):
 			var p := Vector3(ix * 3.4 + (iz % 2) * 1.7, 0, iz * 2.95)
-			if p.length() > 22.0 + rng.randf() * 4.0:
+			var rim := p.length() / (24.0 + lie.get_noise_2d(p.x, p.z) * 9.0)
+			if rim > 1.12:
 				continue
 			var gy := _ground(p.x, p.z)
-			var h := maxf(0.6, clampf((iz + 5) * 1.6 + rng.randf_range(-0.6, 0.6), 0.6, 22.0) + (g - gy))
-			tm.lathe(Vector3(p.x, gy - 2.0, p.z), [Vector2(0, 0), Vector2(1.85, 0), Vector2(1.85, h + 2.0), Vector2(0, h + 2.0)], 6, "basalt", Vector3.ZERO, false, 1.0, PI / 6.0)
+			var rise := clampf((iz + 5) * 1.6 + rng.randf_range(-0.6, 0.6), 0.6, 22.0)
+			rise *= 1.0 - smoothstep(0.62, 1.1, rim) * rng.randf_range(0.55, 0.95) * (1.0 if iz < 7 else 0.5)
+			var on_top := Vector2(p.x, p.z - 16.0).length() < 5.5
+			if on_top:
+				rise = 17.2 + rng.randf_range(-0.12, 0.12)     # the level the tower stands on
+			var h := maxf(0.6, rise + (g - gy))
+			if on_top:
+				summit = maxf(summit, gy + h)
+			# each a little thicker or thinner, jointed, its head worn round
+			var r := rng.randf_range(1.8, 1.93)
+			var prof: Array = [Vector2(0, 0), Vector2(r, 0)]
+			var y := rng.randf_range(1.4, 3.0)
+			while y < h + 1.2:
+				var q := r * rng.randf_range(0.955, 1.0)
+				prof.append_array([Vector2(q, y - 0.07), Vector2(q - 0.09, y), Vector2(q * 0.99, y + 0.07)])
+				y += rng.randf_range(1.3, 3.1)
+			prof.append_array([Vector2(r * 0.98, h + 1.78), Vector2(r * 0.9, h + 1.96), Vector2(r * 0.5, h + 2.0 + rng.randf_range(-0.05, 0.04)), Vector2(0, h + 1.98)])
+			tm.lathe(Vector3(p.x, gy - 2.0, p.z), prof, 6, "basalt", Vector3(rng.randfn(0.0, 0.5), 0, rng.randfn(0.0, 0.5)), false, 1.0, PI / 6.0 + rng.randfn(0.0, 0.03))
 			var sh := CylinderShape3D.new()
 			sh.radius = 1.7
 			sh.height = h + 2.0
 			tm.add_shape(sh, Transform3D(Basis(), Vector3(p.x, gy - 2.0 + (h + 2.0) * 0.5, p.z)))
-			cols += 1
-	# A lone watchtower on the summit.
-	var tp := Vector3(0, g + 20.5, 18.0)
-	tm.lathe(tp, [Vector2(0, 0), Vector2(3.4, 0), Vector2(3.0, 14.0), Vector2(0, 14.0)], 12, "stone_dark", Vector3.ZERO, true)
-	for k in 6:
-		await Pace.rest("site: giants_stair")
-		var a := TAU * k / 6.0
-		tm.box(tp + Vector3(cos(a) * 3.0, 14.6 + rng.randf_range(0, 1.5), sin(a) * 3.0), Vector3(1.2, 1.6, 1.0), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
-	tm.box(tp + Vector3(0, 3.0, -3.1), Vector3(1.6, 3.0, 0.3), "void", Vector3.ZERO, false)
+	# A lone watchtower on the summit, its crown fallen in. You can step inside.
+	var tp := Vector3(0, summit - 0.35, 16.0)
+	var stones: Array = []
+	Hewn.chimney(stones, tp, 3.9, 3.3, 14.0, rng)
+	stones = stones.filter(func(s: Array) -> bool:
+		var o: Vector3 = (s[0] as Transform3D).origin - tp
+		return o.z > 0.0 or absf(o.x) > 1.5 or o.y > Hewn.COURSE * 3.0)
+	for k in 5:      # what came down from the top
+		var a := rng.randf_range(0.0, TAU)
+		stones.append([Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), a, rng.randf_range(-0.4, 0.4))), tp + Vector3(cos(a) * 4.5, 0.6, sin(a) * 4.5)), 0])
+	var grey := Hewn.stone("watch", {"style": 3, "base_color": Color(0.43, 0.42, 0.43), "pigment_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.5,
+			"crack_amount": 0.5, "wear": 0.5})
+	await Hewn.lay(root, stones, Hewn.ROUND, grey)
+	for k in 12:
+		var a := TAU * k / 12.0 + PI / 2.0
+		var door := k == 6
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(2.0, 10.2 if door else 14.0, 1.1)
+		tm.add_shape(bs, Transform3D(Basis(Vector3.UP, PI * 0.5 - a), tp + Vector3(cos(a) * 3.2, 8.9 if door else 7.0, sin(a) * 3.2)))
 
 
 # --- Millbrook -------------------------------------------------------------

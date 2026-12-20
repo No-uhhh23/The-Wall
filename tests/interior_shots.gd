@@ -16,6 +16,7 @@ const SPECS := [
 	{"kind": "armory", "w": 10, "d": 8, "floors": 2},
 	{"kind": "runesmith", "w": 9, "d": 8, "floors": 2},
 	{"kind": "apothecary", "w": 7.5, "d": 7.5, "floors": 3},
+	{"kind": "apothecary", "trade": "lily", "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "back_door": true, "stairs": true, "stairs_side": true},
 	{"kind": "bunkhouse", "w": 14, "d": 7, "floors": 1},
 	{"kind": "bath", "w": 12, "d": 10, "floors": 1, "h1": 4.4},
 	{"kind": "vault", "w": 11, "d": 9, "floors": 1, "h1": 5.0},
@@ -67,9 +68,13 @@ func _initialize() -> void:
 		d.seed = hash(name)
 		d.title = ""
 		var r: Dictionary = await TownBuilding.build(world, d)
+		if name == "lily":
+			preload("res://scripts/housing/apothecary_whimsy.gd").dress(r.node, 0.0)
 		var surfaces := 0
 		var tris := 0
 		for mi: MeshInstance3D in r.node.find_children("*", "MeshInstance3D", true, false):
+			if not (mi.mesh is ArrayMesh):
+				continue
 			for k in (mi.mesh.get_surface_count() if mi.mesh else 0):
 				surfaces += 1
 				tris += (mi.mesh.surface_get_array_index_len(k) if mi.mesh.surface_get_array_index_len(k) > 0 else mi.mesh.surface_get_array_len(k)) / 3
@@ -83,7 +88,13 @@ func _initialize() -> void:
 		shots.append([name + "_1", o + Vector3(hw - 0.7, 1.75, hd - 0.7), o + Vector3(-hw * 0.6, 0.9, -hd * 0.6)])
 		shots.append([name + "_2", o + Vector3(-hw + 0.7, 1.75, hd - 0.7), o + Vector3(hw * 0.6, 0.9, -hd * 0.6)])
 		shots.append([name + "_3", o + Vector3(0.3, 2.0, -hd + 1.6), o + Vector3(-0.3, 0.8, hd)])
-		if d.get("stairs", false):
+		if d.get("stairs_side", false):
+			var up2: float = d.get("h1", 3.2) + 0.15
+			shots.append([name + "_stair", o + Vector3(-hw + 0.8, 1.7, hd - 0.6), o + Vector3(hw - 1.0, 1.6, -hd * 0.5)])
+			shots.append([name + "_bed", o + Vector3(-1.4, up2 + 1.6, -hd + 0.6), o + Vector3(-hw, up2 + 0.3, hd)])
+			shots.append([name + "_sit", o + Vector3(hw - 0.9, up2 + 1.8, -hd + 0.5), o + Vector3(-0.5, up2 + 0.3, hd * 0.5)])
+			shots.append([name + "_land", o + Vector3(-hw + 0.8, up2 + 1.7, hd - 0.4), o + Vector3(hw - 0.7, up2 + 0.4, -hd + 0.6)])
+		elif d.get("stairs", false):
 			var up: float = d.get("h1", 3.2) + 0.15
 			shots.append([name + "_4", o + Vector3(hw - 0.5, up + 1.8, hd * 0.1), o + Vector3(-hw * 0.5, up + 0.5, hd)])
 			shots.append([name + "_5", o + Vector3(-hw * 0.3, up + 1.8, hd * 0.7), o + Vector3(hw, up + 0.4, hd * 0.6)])

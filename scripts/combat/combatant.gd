@@ -151,6 +151,10 @@ func _apply_class_traits() -> void:
 		"dragon":  # Wyrmkin: tough, fireproof
 			max_poise = 55.0
 			health.trait_resistances["fire"] = 0.4
+		"apothecary":  # Apothecary: hardy, knows her herbs
+			health.regen_per_second = 2.0
+			health.trait_resistances["nature"] = 0.25
+			health.trait_resistances["poison"] = 0.3
 		"shadow":  # Voidborn: slippery
 			max_stamina = 115.0
 			health.trait_resistances["shadow"] = 0.4

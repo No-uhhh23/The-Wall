@@ -14,7 +14,7 @@ extends CharacterBody3D
 @export var acceleration: float = 30.0
 ## Which of the five classes this body wears (see ClassCatalog). Empty or "random" means
 ## pick one at random, which is what NPC stand-ins do.
-@export_enum("random", "shadow", "life", "metal", "water", "dragon") var class_id: String = ""
+@export_enum("random", "shadow", "life", "metal", "water", "dragon", "apothecary") var class_id: String = ""
 ## "male", "female", or empty / "random".
 @export_enum("random", "male", "female") var sex: String = ""
 ## The local player takes class and sex from the select screen (PlayerChoice).
@@ -90,6 +90,8 @@ func _setup_look() -> void:
 		$Visor.visible = false
 	look = CharacterLook.new()
 	look.name = "Look"
+	look.age = PeopleRoster.age_of(display_name)
+	look.is_lily = class_id == "apothecary" and (use_player_choice or display_name == "Lily")
 	look.class_id = class_id
 	look.sex = sex
 	look.walk_speed = walk_speed

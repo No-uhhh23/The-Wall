@@ -28,7 +28,7 @@ func _ready() -> void:
 	set_process(false)   # under a loading screen it is built over several frames
 	_build_lighting()
 	await Pace.rest("title: lighting")
-	_build_wall()
+	await _build_wall()
 	await Pace.rest("title: wall")
 	_build_ground()
 	await Pace.rest("title: ground")
@@ -127,7 +127,8 @@ func _build_lighting() -> void:
 
 # --- the Wall ---------------------------------------------------------------
 
-func _build_wall() -> void:
+## The Wall's rock face mesh: pure data, so it can be made on a worker.
+static func _wall_mesh(world_seed: int, wall_width: float, wall_height: float, wall_distance: float) -> ArrayMesh:
 	var n := FastNoiseLite.new()
 	n.seed = world_seed
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -174,9 +175,23 @@ func _build_wall() -> void:
 				st.set_uv(Vector2(q.x, q.y) * 0.01)
 				st.add_vertex(q)
 	st.generate_normals()
+	return st.commit()
+
+
+func _build_wall() -> void:
+	var n := FastNoiseLite.new()
+	n.seed = world_seed
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	n.fractal_octaves = 5
+	n.frequency = 0.0035
+	var made: Array = []
+	var args := [world_seed, wall_width, wall_height, wall_distance]
+	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
+		made.append(_wall_mesh(args[0], args[1], args[2], args[3])), "title: wall mesh")
 	var wall := MeshInstance3D.new()
 	wall.name = "Wall"
-	wall.mesh = st.commit()
+	wall.mesh = made[0]
 	wall.material_override = ArtStyle.toon(Color(0.2, 0.18, 0.21), {
 		"paint_strength": 0.35, "paint_scale": 0.02, "use_vertex_color": true,
 		"rim_color": Color(1.0, 0.55, 0.35), "rim_strength": 0.9,

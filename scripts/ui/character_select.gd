@@ -128,8 +128,8 @@ func _build_ui() -> void:
 	# Left: the five classes.
 	var left := VBoxContainer.new()
 	left.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	left.position = Vector2(36, -230)
-	left.size = Vector2(250, 460)
+	left.position = Vector2(36, -250)
+	left.size = Vector2(250, 500)
 	left.add_theme_constant_override("separation", 10)
 	rootc.add_child(left)
 	var group := ButtonGroup.new()
@@ -139,7 +139,7 @@ func _build_ui() -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.text = "%s\n%s" % [info.name, info.element.to_upper()]
-		b.custom_minimum_size = Vector2(250, 78)
+		b.custom_minimum_size = Vector2(250, 66)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.add_theme_font_size_override("font_size", 20)
 		_style_button(b, info.accent)
@@ -263,11 +263,18 @@ func _select_sex(s: String) -> void:
 func _refresh() -> void:
 	var id: String = ClassCatalog.IDS[_class_index]
 	var info := ClassCatalog.get_info(id)
+	var only: String = info.get("only_sex", "")
+	if only != "":
+		_sex = only   # Apothecary is Lily: one body only
+	for k: String in _sex_buttons:
+		(_sex_buttons[k] as Button).disabled = only != "" and k != only
+	_look.is_lily = true
 	_look.class_id = id
 	_look.sex = _sex
 	_class_buttons[_class_index].button_pressed = true
 	_sex_buttons[_sex].button_pressed = true
-	_title.text = info.name
+	var who: String = info.get("names", {}).get(_sex, "")
+	_title.text = "%s, the %s" % [who, info.name] if who != "" else info.name
 	_element.text = "%s CLASS" % String(info.element).to_upper()
 	_element.add_theme_color_override("font_color", info.accent)
 	_tagline.text = info.tagline

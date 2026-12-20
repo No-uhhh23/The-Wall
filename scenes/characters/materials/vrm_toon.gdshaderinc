@@ -1,0 +1,119 @@
+// The Wall: a VRoid/VRM model's surfaces in the game's own toon light.
+// VrmBody builds shaders from this with "#define VRM_MASK" (cut-out) or
+// "#define VRM_BLEND" (see-through) and its own render_mode line.
+uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 tint : source_color = vec4(1.0);
+uniform vec2 uv_scale = vec2(1.0);
+uniform vec2 uv_offset = vec2(0.0);
+uniform float cutoff : hint_range(0.0, 1.0) = 0.5;
+// Shared base bodies: vertex colour red marks the skin under the class clothes,
+// drawn as a close-fitting suit in the class colour instead.
+uniform float suit = 0.0;
+// Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
+uniform float puff = 0.0;
+// Below this height (model space, about the brows) and on faces toward the front, no puff,
+// so fringes keep their gaps and the eyes stay clear.
+uniform float puff_from_y = 0.0;
+uniform vec4 suit_color : source_color = vec4(0.1, 0.1, 0.12, 1.0);
+// Age. grey: hair and brows go silver (1 = white). age_lines: wrinkles drawn on
+// VRoid's standard face-skin layout (eyes at uv .34/.66, .54; mouth .5, .755).
+// stubble: a shadow of beard (men), in stubble_color.
+uniform float grey = 0.0;
+// Hair dye: the texture's light and shade kept, its colour replaced (alpha = how much).
+uniform vec4 recolor = vec4(0.0);
+uniform float age_lines = 0.0;
+uniform float stubble = 0.0;
+uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
+// Balding: hair above this height (model space) and forward of bald_z is not drawn,
+// leaving a fringe round the back and sides. 0 = a full head of hair.
+uniform float bald_y = 0.0;
+uniform float bald_z = 0.0;
+uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
+varying float v_suit;
+varying vec3 v_model;
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+void vertex() {
+	UV = UV * uv_scale + uv_offset;
+	v_suit = COLOR.r * suit;
+	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
+	if (puff > 0.0) {
+		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
+		VERTEX += NORMAL * puff * w;
+	}
+}
+
+float _crease(float d, float w) { return 1.0 - smoothstep(0.0, w, abs(d)); }
+float _hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+// How deep the lines of age lie at this point of the face skin (0..1).
+float age_mask(vec2 uv) {
+	float m = 0.0;
+	float x = uv.x - 0.5;
+	float ax = abs(x);
+	// three furrows across the brow, bowed a little
+	for (int k = 0; k < 3; k++) {
+		float y0 = 0.365 + float(k) * 0.03 + x * x * 0.35;
+		m = max(m, _crease(uv.y - y0, 0.0035) * smoothstep(0.17, 0.08, ax) * (0.75 - float(k) * 0.15));
+	}
+	// a frown line between the brows
+	m = max(m, _crease(ax - 0.018 - (uv.y - 0.47) * 0.15, 0.003) * smoothstep(0.43, 0.45, uv.y) * smoothstep(0.51, 0.49, uv.y) * 0.8);
+	// crow's feet fanning from the outer eye corners
+	vec2 e = vec2(ax - 0.255, uv.y - 0.545);
+	for (int k = 0; k < 3; k++) {
+		float a = -0.45 + float(k) * 0.45;
+		vec2 dir = vec2(cos(a), sin(a));
+		float t = dot(e, dir);
+		float off = abs(e.x * dir.y - e.y * dir.x);
+		m = max(m, _crease(off, 0.003) * smoothstep(0.004, 0.012, t) * smoothstep(0.055, 0.03, t) * 0.9);
+	}
+	// bags under the eyes
+	vec2 b = vec2((ax - 0.165) / 0.07, (uv.y - 0.585) / 0.02);
+	m = max(m, _crease(length(b) - 1.0, 0.09) * step(0.0, b.y) * 0.65);
+	// folds from the nose wings round the mouth
+	float fx = 0.058 + (uv.y - 0.68) * 0.35;
+	m = max(m, _crease(ax - fx, 0.004) * smoothstep(0.665, 0.69, uv.y) * smoothstep(0.8, 0.76, uv.y));
+	// little lines down from the mouth corners
+	m = max(m, _crease(ax - 0.07 - (uv.y - 0.76) * 0.2, 0.003) * smoothstep(0.76, 0.775, uv.y) * smoothstep(0.83, 0.8, uv.y) * 0.7);
+	return m;
+}
+
+void fragment() {
+	v_paint = 0.5;
+	vec4 c = texture(tex, UV) * tint;
+	if (bald_y > 0.0 && v_model.y > bald_y - (v_model.z - bald_z) * 0.6 + sin(v_model.x * 60.0) * 0.004) discard;
+	if (recolor.a > 0.0) {
+		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		c.rgb = mix(c.rgb, recolor.rgb * (0.3 + l0 * 1.25), recolor.a);
+	}
+	if (grey > 0.0) {
+		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		vec3 silver = vec3(0.55 + l * 0.5) * vec3(0.98, 0.98, 1.0);
+		c.rgb = mix(c.rgb, silver, grey);
+	}
+	if (age_lines > 0.0) {
+		c.rgb *= 1.0 - age_mask(UV) * 0.5 * age_lines;
+		c.rgb = mix(c.rgb, c.rgb * vec3(0.96, 0.92, 0.9), age_lines * 0.5);   // thinner, duller skin
+	}
+	if (stubble > 0.0) {
+		vec2 j = vec2((UV.x - 0.5) / 0.2, (UV.y - 0.69) / 0.2);
+		float jaw = smoothstep(0.0, 0.25, UV.y - 0.715) * smoothstep(1.05, 0.9, length(j * vec2(1.0, 0.85)));
+		jaw *= 1.0 - smoothstep(0.02, 0.0, abs(UV.y - 0.755) - 0.006) * smoothstep(0.08, 0.06, abs(UV.x - 0.5));
+		float dots = step(0.45, _hash(floor(UV * 380.0)));
+		c.rgb = mix(c.rgb, stubble_color.rgb, jaw * stubble * (0.35 + 0.45 * dots));
+	}
+	ALBEDO = c.rgb;
+	if (v_suit > 0.5) {
+		float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		ALBEDO = suit_color.rgb * (0.75 + 0.35 * lum);
+	}
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+#ifdef VRM_MASK
+	ALPHA = c.a;
+	ALPHA_SCISSOR_THRESHOLD = cutoff;
+#endif
+#ifdef VRM_BLEND
+	ALPHA = c.a;
+#endif
+}

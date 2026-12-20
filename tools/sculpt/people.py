@@ -23,7 +23,16 @@ def body(book, sex):
     book.mesh(ROOT + "head_%s.res" % sex, [("skin", 6500, dict(P=P - o, N=N, I=I, C=col(ao), K=K(P))), ("eyes", 0, dict(P=P2 - o, N=N2, I=I2, C=col(Z), K=K(P2)))])
 
 
+def lily():
+    """Lily's own head (character_look.gd: OWN_HEADS)."""
+    H = Human("female"); a = H.anime_head("head_lily"); o = H.body.pivots["head"][1]
+    P, N, I, ao = a.build(h=.0021, lo=(-.02, H.head - .05, -.14), hi=(.12, H.head + .25, .15)); n = len(P)
+    K = np.concatenate([P * [1, 1, -1], np.zeros((n, 1))], 1); C = np.stack([np.ones(n)] * 3 + [ao], 1)
+    book = Book(); book.mesh(ROOT + "head_lily.res", [("skin", 7500, dict(P=P - o, N=N, I=I, C=C, K=K))]); return book
+
+
 def main():
+    if "lily" in sys.argv: lily().save(sys.argv[1]); return
     args = [a for a in sys.argv[2:] if not a.startswith("--")]; sexes = [a[6:] for a in sys.argv if a.startswith("--sex=")] or ["male", "female"]; slots = [a[7:] for a in sys.argv if a.startswith("--slot=")]
     book = Book(); t = time.time()
     for sex in sexes:

@@ -29,6 +29,63 @@ Next:
 4. Framerate check inside the cavern (5 big + 16 small omni lights, no shadows).
 
 
+**APOTHECARY CLASS: DONE (Dec 19, merged).** 6th class, **Lily only**, lives in town instead of climbing.
+
+**Lily's look (Dec 19, "super attractive anime girl")**: she has her own head, `models/people/head_lily.res`
+(`Human.anime_head` in tools/sculpt/human.py; bake with `bash tools/sculpt/bake_people.sh lily`), named in
+`CharacterLook.OWN_HEADS`. The sculpt is smooth; eyes (they blink), lashes, brows, lips and blush are painted in
+head space by `apothecary_face.gdshader`, with its own cel light, and `apothecary_face_outline.gdshader` leaves the
+nose and lips without an ink line. Hair is `Outfit.lily_hair` (garments.py), clothes `garb_apothecary` (armory.py):
+`bash tools/sculpt/bake_people.sh garb_apothecary --sex=female`. The body mesh has no hands: "bare hands" are skin-coloured
+gloves. Look at her with `bash tests/people_shots.sh garb:apothecary:female --views=front_face,front_bust,three,back [--run]`.
+**Lily as a VRoid model (Dec 20):** if `res://models/lily/lily.vrm` exists, `ClassCatalog` apothecary "vrm" makes
+`CharacterLook.rebuild()` call `scripts/characters/vrm_body.gd` `wear()`: the VRM loads at runtime (GLTFDocument, no addon),
+is scaled to our head height, follows our pivots (all our animations), and every sculpted mesh of that look is hidden.
+No file = the sculpted Lily above. The .vrm is Noah's PC only and gitignored (pixiv sample licence: personal non-profit,
+no redistribution); before any public release swap in a VRoid "Create New" model exported with Noah's own licence.
+Dec 20 polish: game toon light on her surfaces (`scenes/characters/materials/vrm_toon.gdshaderinc`, ink line
+`vrm_outline.gdshader`), hair/skirt sway from the file's springs (SpringBoneSimulator3D, simulated in model space so
+running doesn't stream hair flat), arms hang 0.36 rad out to clear her skirt, armour never drawn on a VRM look
+(Noah: she always wears her own outfit, player and NPC), bunny tail hidden (`LEFT_OFF`), file read on a worker thread
+at boot (`Journey._ready` -> `warm`). Noah's model: his own VRoid build (his licence allows redistribution).
+When an export preset is made, add `*.vrm` to its non-resource include filter or she falls back to the sculpt.
+**Shared base bodies (Dec 20, Noah):** `CharacterLook.BASE_VRM` = Noah's VRoid base models (his licence, in git):
+`models/people/base_female.vrm` (Female Model 2), `base_male.vrm` (Male Model; men lose their starter "head" garb, which is sculpted hair). Missing file = old sculpted body.
+Every look without its own class "vrm" wears the base under its class garb, cloak and armour (`VrmBody.wear(.., own=false)`
+hides only `_parts`, arms hang like our sculpt so sleeves sit right). Read once, meshes and textures shared; `VrmBody.vary(seed)`
+gives height 0.95-1.04, hair/eye/skin tints (only those materials copied). Seed = `CharacterLook.variant`, or the owner node's
+name hash. Skin from the neck down (hands excepted, marked in vertex colour by `_mark_suit`) draws as a class-colour suit
+(`VrmBody.SUIT`) because the class garb was cut as an outer layer over a painted body.
+Hairstyles: `VrmBody.HAIR_STYLES` (women: base + `models/people/hair_female_2..5.vrm`, Noah's exports of the same base with other hair).
+Men: base + `hair_male_2..4.vrm`; men's hair gets `MALE_HAIR_PUFF` (vertex push along normals above the brows, not on front-facing fringe) so it isn't flat. A style file keeps only its hair meshes (`_keep_hair`) and is worn beside the body as `VrmHair`, driven by the same pivots. 20 base women build in ~0.2 s.
+Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only the Hair mesh (~1 MB each, was 14 MB); bodies and Lily keep 14 of 57 face morphs (neutral/joy/angry/fun/sorrow/surprised, blinks, A I U E O) and drop the thumbnail. Run it on any new VRoid export before adding it: `python3 tools/slim_vrm.py in.vrm out.vrm --keep-mesh Hair` (hair) or `--targets <names>` (bodies). VRMs are read at runtime, so Godot's import never touches them.
+**Lily's house (Dec 20):** side stair (spec `stairs_side`, `TownBuilding._stair_rect`) up the right wall; upstairs `_lily_upstairs()` = bedroom behind a partition + sitting room. `scripts/housing/apothecary_whimsy.gd` dresses it (fairy lights, storybook paintings from `art/shaders/whimsy_painting.gdshader`, garlands, mushrooms, fairy door, canopy bed, moon mobile). Walk test: tests/apothecary_test.gd `_upstairs`. Render: `tests/interior_shots.gd -- lily`.
+**Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
+**Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
+**Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50.
+**Voice bank is packed (Dec 20, Noah: cloud imports too slow):** 12,000 loose clips -> one `audio/voices/<voice>.vpack` per voice (tools/voices/pack.py; render.py packs after rendering). PeopleVoice reads clips from the packs (`_pack/_has_clip/_clip`, AudioStreamOggVorbis.load_from_buffer); `bank_path` keys unchanged. Godot doesn't import .vpack: when an export preset is made, add `*.vpack` to its non-resource include filter. Repo went from ~26,800 to ~2,600 files.
+**Hair colours:** `VrmBody.HAIR` is a dye list (shader `recolor` keeps the texture's shading): 11 natural, 8 bright; 72% of people natural.
+- Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
+  (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
+- Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).
+  `scripts/housing/apothecary_home.gd` adds the sign, bench and walled garden in every game, in the shop's own space (+Z = out the front);
+  wall and wicket: `garden_wall.gd`. Only Lily the player can pick, brew and get customers.
+- Lily the NPC keeps the shop (`shop_catalog.gd` "apothecary"; she replaced Mother Ysolde). Playing as Lily, `ShopCatalog.away()` removes her.
+- Cliffside Row has all its plots for sale again (Dec 19: Noah wanted the shop in town, not on a house plot).
+- Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
+- Test: `tests/apothecary_test.gd` (start, walk door -> shop -> back door -> field -> garden gate). It WRITES THE SAVE SLOT:
+  `tests/lily_keeper_test.gd`: any other class meets her. Point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
+- **Potion making: DONE (Dec 19)**, all in `scripts/alchemy/`, added by the home (`apothecary_work.gd`):
+  - `alchemy_items.gd`: 8 field herbs, 12 recipes, ranks (0/4/12/25 customers served), quality pay. `PlayerData.item()` reads it.
+  - `brewing.gd`: stores, parts prices, delivery, what each explorer remembers. Saved in `SaveGame.extra["alchemy"]`.
+  - Herbs: E in the field picks up to 3 of a kind into the shop's stores; they grow back the next day.
+  - Monster parts: hunted ones are unpacked from the bag at the bench, or bought there at 1.5x value.
+  - `alchemy_menu.gd` is the bench screen, `brew_game.gd` the minigame (grind, add, simmer, pour). A finished bottle goes in
+    the bag: for a customer, for drinking, or for the town's shops. The bag does not keep quality per bottle, only the last batch.
+  - `explorers.gd`: ten people, their lines for each potion and their return visits. They come 6:30-21:00 while she is near, two at most.
+  - Test and pictures: `tests/alchemy_test.gd` (same APPDATA warning; `-- --shots=<dir>` with a window saves pictures).
+- She starts in her own clothes; the starter armour is in her bag.
+
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
 every session: commit, publish and update this section after each finished
 chunk, so any session can take over. Tick things off here as they land.
@@ -46,17 +103,18 @@ where it left the published `main`), not with a plain `git merge`.
    Noah often plays while work runs: never stop Godot processes you did not start.
    Nothing is uncommitted and nothing is running.
 
-   1. **Loading screens** (item 1 below, almost done; last edits are in this commit).
-      Measured Dec 19 17:25, headless: title to class select worst 67 ms; continue with a
-      cold town 28.6 s, worst 125 ms, 24 gaps over 50 ms; shaft to beyond 16.8 s, worst
-      57 ms, 4 gaps over 50 ms; first seconds in play have none over 50 ms.
-      Left, biggest first: `cliff wall: pots` 112; `secrets: place` 58;
-      `outpost: ridge rock` 71; `person: body` 50; `house: furnishing` and
-      `ground floor` 50-67; `ruins: throne` 65; `town: stall` 57; `shaft gate` 48.
-      Not run this time: a new game, the warm (cached) town, crossing_test,
-      death_home_test, intro_test (over 200 s), story_test (over 300 s).
-      Windowed shader/upload stalls: check whether `load_stall_test` covers them now.
-      qa_parse, smoke, loading_flow, beyond and town tests pass with no script errors.
+   1. **Loading screens**: done enough (Dec 20, cloud thread). Headless, cold town:
+      continue 82 ms worst, new game 90, shaft to beyond 79, back 99, death home 98,
+      title 47; the first seconds in play stay under 30 ms. Leftovers (~50-100 ms):
+      `secrets: place` (unmarked work just before the first outpost secret, likely the
+      deferred merchants/stables plus the first physics step), `person: body` ~25,
+      `town: stall`, `ruins: head/throne` ~40-50, beyond `menu frame` ~70 on the first
+      trip. Some cloud runs show one-off 0.3-0.9 s spikes at random places (cold disk
+      reads on a fresh machine); check on the PC before chasing them.
+      Tests: smoke, loading_flow, crossing, death_home, intro pass with no script errors.
+      story_test: "held the Beacon (0 kills)" fails with freed-node errors inside the
+      test (story_test.gd:110-221) – check whether that is the test holding a node
+      across the slower, paced beyond build.
    2. **The Wall's face is bare rock** (Dec 19, Noah: "just get rid of all those dark
       things"): spikes, bodies, cages, ropes, fangs, skeleton and red streaks are gone. Do
       not bring them back. The lighting stays (`light_like_rock()`, `_kin`, `bounce_color`
@@ -80,16 +138,42 @@ where it left the published `main`), not with a plain `git merge`.
       Fire: `flame.gdshader` (noise cells repeat, large TIME made flat cuts). Hanging
       moss: redrawn in `tools/gen_plant_cards.py`. Gallery and collision check:
       `tests/gate_close_shots.gd`. The gates' places and gameplay belong to the gate thread.
-   5b. **The Wallwood's edge: DONE** (Dec 19; Noah: "gradual and a bit integrated with the
-      town", town flora minimal so you can navigate). `scripts/outpost/town/wood_edge.gd`
-      grows clumps of trees, saplings and ferns from z -187 south to -98, thinning toward
-      the houses and clear of streets, doors and yards; the forest's own first 45 m are
-      looser (`wallwood_builder._place_trees`). STILL TO DO: when the gate thread pushes
-      the 16 scattered gate positions, check trails and clearings lead to each one.
+   5b. **The Wallwood has no edge: DONE** (Dec 19; Noah: "get rid of the line with the
+      forest and all of the signs ... flora gradually becoming more dense"). Planting ramps
+      from z -98 to the Wall: `town/wood_edge.gd`, then `wallwood_builder._place_trees`.
+      The ground does the same: `tp_wood()`/`tp_turf()` in `turf_paint.gdshaderinc`, used by
+      town ground, grass and forest floor. The ring road is a 2.8 m woodland path. Signposts
+      and waystones are gone. Shop signs in town and name stones stay.
+   5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
+      thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
+      shafts. No trails to scattered gates any more.
+   5d. **NEXT, not started: the land rises toward the Wall** (Noah, Dec 19: "The land going
+      towards the wall should slope up a bit, so from the outpost you get a good view of the
+      wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
+      is still at y 0. Gate thread: ask before relying on a height there.
+      Plan: one static function, e.g. `scripts/outpost/rise.gd` `Rise.at(z)`: 0 south of the
+      ring road (z -190), a soft S-curve up, level again for the last 25 m or so before the
+      Wall (try 10 m in all, under 8 degrees), so whatever stands at the Wall is simply
+      lifted by one constant. Keep `town_ground.gd` as it is, so streets and houses stay level.
+      Everything now placed at y 0 that has to use it:
+      - `outpost_builder.gd`: ground slab and its collider (lines 105-110 and about 354), the
+        `_forest_floor` box (needs a real sloped mesh), ridges, Wall node, TunnelRock, shaft
+        groups, `mouth`, `_paths` users, arrival point (about 376);
+      - `wallwood_builder.gd`: trees, trunk and boulder colliders, undergrowth, trail stones,
+        lamps; `wallwood_trails.gd`: ribbons, cairns, mushrooms, fireflies;
+        `forest_floor.gd`: grass blades;
+      - the climb (`story_outpost.gd` 463), the secret places at the Wall, people who walk the
+        trails, and where you stand when you come back from beyond.
+      Check: outpost_test, town_test, crossing_test, secrets_test, then walk a trail up.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
-   7. **Plain shapes: DONE** (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
+   7. **Plain shapes, sweep goes on.** Done: (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
+      Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
+      now stands on them; not yet walked: climb up and go in at the door, north side).
+      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
+      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
+      see `terrain_pbr.gdshader`.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -2269,6 +2353,11 @@ Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_si
   New plain wares: add the colour to `SURFACES` and the key to `GOODS`.
 - Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`.
 - A stall whose spot is taken moves to the nearest free one on the street.
+- Counter goods on stalls are drawn `STALL_DISPLAY` (1.3x) larger than life
+  about their own foot (`_zoom`), so they read from the street; shelf and wall
+  goods stay real size. The blade stall shows its swords and axes on a slanted
+  display board. Dec 20: all 20 building kinds re-rendered with
+  `interior_shots.gd`, nothing floating or clipping seen.
 - Look: `tests/interior_shots.gd -- home,inn,stalls` (no town build, 20 s;
   prints surfaces and triangles per building). Homes under 10.5 m wide have no
   walkable upstairs.

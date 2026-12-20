@@ -22,6 +22,8 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	var slot := str(item.get("slot", ""))
 	if look == null or look.get_slot("spine") == null:
 		return out
+	if look.has_node("VrmBody") and look.get_node("VrmBody").own:
+		return out   # a ready-made model (Lily) always wears her own outfit
 	var path := mesh_path(str(item.get("set", "")), slot, look.sex)
 	if not ResourceLoader.exists(path):
 		push_warning("No armour mesh: " + path)

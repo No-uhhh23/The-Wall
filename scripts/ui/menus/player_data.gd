@@ -20,6 +20,7 @@ extends RefCounted
 ## rarity, weapon_type, stats, value, weight, description, icon.
 
 ## Equipment slots in display order.
+const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const SLOTS := ["head", "chest", "hands", "legs", "feet", "main_hand", "off_hand", "back", "ring", "amulet"]
 const SLOT_NAMES := {
 	"head": "Head", "chest": "Chest", "hands": "Hands", "legs": "Legs", "feet": "Feet",
@@ -84,7 +85,7 @@ const SAMPLE_ITEMS := {
 	&"trail_rations": {"name": "Trail Rations", "kind": "consumable", "slot": "", "rarity": "common", "weapon_type": "",
 		"stats": {"heal": 35}, "value": 5, "weight": 0.4, "description": "Hard cheese, harder biscuit, a strip of salt pork. Food for the far side."},
 	&"greater_tonic": {"name": "Greater Tonic", "kind": "consumable", "slot": "", "rarity": "rare", "weapon_type": "",
-		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Mother Ysolde won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
+		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Lily won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
 	&"map_fragment_deepwood": {"name": "Map Fragment: Deepwood", "kind": "map", "slot": "", "rarity": "rare", "weapon_type": "",
 		"stats": {}, "value": 35, "weight": 0.1, "description": "A torn corner of a survey, marking a path through the Deepwood no one has walked twice."},
 }
@@ -257,6 +258,8 @@ static func item(id: StringName) -> Dictionary:
 		d = SAMPLE_ITEMS[id].duplicate(true)
 	if d.is_empty() and MOB_LOOT.has(id):
 		d = MOB_LOOT[id].duplicate(true)
+	if d.is_empty():
+		d = AlchemyItems.get_item(id)  # Lily's herbs and potions
 	if d.is_empty() and extra_items.has(id):
 		d = extra_items[id].duplicate(true)
 	if d.is_empty():
@@ -747,7 +750,9 @@ static func _start_fresh(start_gold: int) -> void:
 				return it.slot == want and int(it.get("tier", 1)) <= 1 and it.rarity == "common" and not it.get("two_handed", false))
 			if not pool.is_empty():
 				add_item(pool[0])
-				equip(bag.size() - 1)
+				# Townsfolk keep their own clothes on: the armour waits in the bag.
+				if want == "main_hand" or not ClassCatalog.starts_in_town(PlayerChoice.class_id):
+					equip(bag.size() - 1)
 	add_item(&"hearthbread", 2)
 	notifier.changed.emit("all")
 
@@ -858,7 +863,7 @@ static func _seed_people() -> void:
 		elif st == "beyond":
 			where = beyond.pop_front()
 		add_friend({
-			"name": names[i], "class_id": ClassCatalog.IDS[i % ClassCatalog.IDS.size()],
+			"name": names[i], "class_id": ClassCatalog.NPC_IDS[i % ClassCatalog.NPC_IDS.size()],
 			"level": 2 + (i * 7) % 11, "status": st, "where": where,
 			"last_seen": seen.pop_front() if st == "offline" else "",
 			"duels": Vector2i((i * 3) % 5, (i * 2) % 4),

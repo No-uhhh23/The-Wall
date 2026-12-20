@@ -37,6 +37,29 @@ vec3 tp_forest(vec2 xz, float d, out float patches, out float bare) {
 	return c;
 }
 
+// How far the Wallwood's floor has taken over here: 0 lawn, 1 forest floor.
+// Tongues and islands over some ninety metres, so there is no line anywhere.
+float tp_wood(vec2 xz) {
+	float f = (-146.0 - xz.y) / 92.0;
+	f += (sn_fbm(xz * 0.031 + 50.0) - 0.5) * 1.3 + (sn_noise(xz * 0.21 + 9.0) - 0.5) * 0.28;
+	return smoothstep(0.18, 0.82, f) * (1.0 - smoothstep(-136.0, -112.0, xz.y));
+}
+
+// The ground from the town's lawn to the foot of the Wall, one painting.
+// wood: tp_wood(), shade: hollows in the lawn, bare earth in the wood.
+vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float patches, out float shade) {
+	float p2;
+	float s2;
+	vec3 c = tp_lawn(xz, grass, pale, dark, patches, shade);
+	if (wood > 0.001) {
+		vec3 f = tp_forest(xz, clamp((-196.0 - xz.y) / 104.0, 0.0, 1.0), p2, s2);
+		c = mix(c, f, wood);
+		patches = mix(patches, p2, wood);
+		shade = mix(shade, s2, wood);
+	}
+	return c;
+}
+
 // Adds the close-up detail to base colour c. earth: soil colour, worn: 0..1
 // how bare it is here, leaves: 0..1 how many lie about. dist: metres to the eye.
 vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist, out float hgt) {

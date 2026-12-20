@@ -13,6 +13,7 @@ extends Node3D
 ## changes. Geometry uses the town's own kit (TownMesh, TownBuilding,
 ## TownProps), so it looks like the rest of the outpost.
 
+
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 signal plot_rebuilt(index: int)

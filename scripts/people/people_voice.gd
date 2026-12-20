@@ -37,6 +37,7 @@ var _player: AudioStreamPlayer
 var _speaking_tts := false
 var _line_serial := 0
 var _missing_logged := {}        # paths already written to MISSING_LOG this run
+var _packs := {}                 # voice -> {hash: [offset, length]} from audio/voices/<voice>.vpack (tools/voices/pack.py)
 
 
 func _ready() -> void:
@@ -251,14 +252,14 @@ func bank_clips(who: String, text: String) -> Array:
 	var missing: Array = []
 	for s in sentences(text):
 		var p := bank_path(voice, s)
-		if ResourceLoader.exists(p):
+		if _has_clip(p):
 			out.append(p)
 			continue
 		var cut := s.find(", ")
 		if cut > 0:
 			var a := bank_path(voice, s.substr(0, cut + 1))
 			var b := bank_path(voice, s.substr(cut + 2))
-			if ResourceLoader.exists(a) and ResourceLoader.exists(b):
+			if _has_clip(a) and _has_clip(b):
 				out.append(a)
 				out.append(b)
 				continue
@@ -267,6 +268,41 @@ func bank_clips(who: String, text: String) -> Array:
 		_log_missing(voice, missing)
 		return []
 	return out
+
+
+## The bank is packed, one file per voice (12,000 loose clips made every
+## fresh import crawl). A loose clip, freshly rendered and not packed yet, wins.
+func _pack(voice: String) -> Dictionary:
+	if _packs.has(voice):
+		return _packs[voice]
+	var idx := {}
+	var f := FileAccess.open("%s/%s.vpack" % [BANK_DIR, voice], FileAccess.READ)
+	if f and f.get_buffer(4).get_string_from_ascii() == "VPK1":
+		var n := f.get_32()
+		for i in n:
+			var h := f.get_buffer(16).get_string_from_ascii()
+			var off := f.get_32()
+			idx[h] = [off, f.get_32()]
+	_packs[voice] = idx
+	return idx
+
+
+func _has_clip(path: String) -> bool:
+	return ResourceLoader.exists(path) or _pack(path.get_base_dir().get_file()).has(path.get_file().get_basename())
+
+
+func _clip(path: String) -> AudioStream:
+	if ResourceLoader.exists(path):
+		return load(path)
+	var voice := path.get_base_dir().get_file()
+	var at: Array = _pack(voice).get(path.get_file().get_basename(), [])
+	if at.is_empty():
+		return null
+	var f := FileAccess.open("%s/%s.vpack" % [BANK_DIR, voice], FileAccess.READ)
+	if f == null:
+		return null
+	f.seek(at[0])
+	return AudioStreamOggVorbis.load_from_buffer(f.get_buffer(at[1]))
 
 
 func _log_missing(voice: String, missing: Array) -> void:
@@ -293,7 +329,7 @@ func _play_clips(player: Node, paths: Array) -> void:
 		_speaking_tts = false
 	var stream: AudioStream
 	if paths.size() == 1:
-		stream = load(paths[0])
+		stream = _clip(paths[0])
 	else:
 		var pl := AudioStreamPlaylist.new()
 		pl.loop = false
@@ -301,7 +337,7 @@ func _play_clips(player: Node, paths: Array) -> void:
 		pl.fade_time = 0.0
 		pl.stream_count = mini(paths.size(), AudioStreamPlaylist.MAX_STREAMS)
 		for i in pl.stream_count:
-			pl.set_list_stream(i, load(paths[i]))
+			pl.set_list_stream(i, _clip(paths[i]))
 		stream = pl
 	if stream == null:
 		return

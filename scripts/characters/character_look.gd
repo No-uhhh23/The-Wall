@@ -16,10 +16,14 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const ClothDriver := preload("res://scripts/characters/anim/cloth_driver.gd")
 signal rebuilt
 
-@export_enum("shadow", "life", "metal", "water", "dragon") var class_id: String = "shadow":
+@export_enum("shadow", "life", "metal", "water", "dragon", "apothecary") var class_id: String = "shadow":
 	set(value):
 		class_id = value
 		_queue_rebuild()
+## Years. Older people go grey, lined and stooped (VrmBody.vary, _animate). 0 = unknown, young.
+var age := 0.0
+## Only Lily (the player who chose her, the select screen, her shop) may wear the Apothecary look.
+var is_lily := false
 @export_enum("male", "female") var sex: String = "male":
 	set(value):
 		sex = value
@@ -66,6 +70,13 @@ const DIMS := {
 }
 ## Meshes, skins and clothes: res://models/people/<name>_<part>_<sex>.res
 const PEOPLE := "res://models/people/"
+## Classes with a face of their own (tools/sculpt/people.py): the features are
+## painted by the skin shader, so there is no second surface for the eyes.
+const OWN_HEADS := {"apothecary": "head_lily"}
+## Shared base bodies (Noah's VRoid models, read once, shared by everyone of that sex).
+const BASE_VRM := {"female": "res://models/people/base_female.vrm", "male": "res://models/people/base_male.vrm"}   # a missing file = the sculpted body
+## Picks this person's height, hair, eyes and skin on a base body; -1 = from the owner's name.
+var variant := -1
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -121,11 +132,23 @@ func rebuild() -> void:
 	_hanging.clear()
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
+	if class_id == "apothecary" and not is_lily:
+		class_id = ClassCatalog.NPC_IDS[absi(String(get_parent().name if get_parent() else name).hash()) % ClassCatalog.NPC_IDS.size()]   # Lily's look is hers alone
 	_d = DIMS.get(sex, DIMS["male"])
 	_build_body()
 	_build_garb()
 	_cloak = CloakBuilder.build(self, class_id, sex)
 	_cloak.visible = show_cloak
+	# a ready-made model rides on the pivots: the class's own (Lily, who wears
+	# her own outfit) or the shared base body for this sex, under class clothes
+	var vrm: String = ClassCatalog.get_info(class_id).get("vrm", "")
+	var own := vrm != ""
+	if not own:
+		vrm = BASE_VRM.get(sex, "")
+	if vrm != "" and FileAccess.file_exists(vrm):
+		var vb = preload("res://scripts/characters/vrm_body.gd").wear(self, vrm, own)
+		if vb and not own:
+			vb.vary(variant if variant >= 0 else absi(String(get_parent().name if get_parent() else name).hash()), class_id)
 	_built = true
 	Pace.mark("person: body")
 	rebuilt.emit()
@@ -185,9 +208,14 @@ func _build_body() -> void:
 	_parts.append(body)
 	var face := MeshInstance3D.new()
 	face.name = "Head"
-	face.mesh = load(PEOPLE + "head_%s.res" % sex)
-	face.set_surface_override_material(0, skin)
-	face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
+	if OWN_HEADS.has(class_id) and sex == "female":
+		face.mesh = load(PEOPLE + "%s.res" % OWN_HEADS[class_id])
+		head.scale = Vector3.ONE * 1.07   # a touch larger, as drawn heroines have; her hair and hats follow
+		face.set_surface_override_material(0, CharacterMaterials.face(class_id))
+	else:
+		face.mesh = load(PEOPLE + "head_%s.res" % sex)
+		face.set_surface_override_material(0, skin)
+		face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
 	head.add_child(face)
 	_parts.append(face)
 
@@ -271,7 +299,7 @@ func _build_garb() -> void:
 		holder.name = "Garb_" + slot
 		var mi := wear(load(path), holder)
 		mi.name = "Garb"
-		mi.material_override = CharacterMaterials.finery()
+		mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
 		if slot in ["chest", "head"]:
 			add_hanging(mi)
 		_garb[slot] = holder
@@ -308,6 +336,7 @@ const BEARING := {
 	"metal": {"spine": 0.03, "chest": 0.05, "head": -0.04, "spread": 0.05, "breath": 1.5, "sway": 0.5},
 	"water": {"spine": -0.01, "chest": 0.0, "head": 0.0, "spread": 0.01, "breath": 1.7, "sway": 1.8},
 	"dragon": {"spine": -0.04, "chest": 0.04, "head": 0.07, "spread": 0.06, "breath": 1.3, "sway": 0.8},
+	"apothecary": {"spine": 0.0, "chest": 0.02, "head": -0.01, "spread": 0.0, "breath": 1.8, "sway": 1.0},
 }
 const BONES := ["hips", "spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r",
 		"hand_l", "hand_r", "thigh_l", "thigh_r", "knee_l", "knee_r", "ankle_l", "ankle_r"]
@@ -532,6 +561,13 @@ func _process(delta: float) -> void:
 
 	# Idle life: breathing, weight shifting, looking around.
 	var bear: Dictionary = BEARING.get(class_id, BEARING["shadow"])
+	if age > 50.0:
+		bear = bear.duplicate()
+		var stoop := smoothstep(50.0, 85.0, age)
+		bear.spine = float(bear.spine) + stoop * 0.14
+		bear.chest = float(bear.chest) + stoop * 0.08
+		bear.head = float(bear.head) - stoop * 0.12
+		bear.sway = float(bear.sway) * (1.0 - stoop * 0.5)
 	var breathe := sin(_t * float(bear.breath))
 	var still := 1.0 - clampf(_speed / 1.2, 0.0, 1.0)
 	still *= g

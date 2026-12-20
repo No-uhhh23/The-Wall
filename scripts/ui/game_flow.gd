@@ -21,6 +21,13 @@ static func intro_available() -> bool:
 ## moves on to the intro (or straight to the outpost if there is no intro yet).
 static func begin_new_game(tree: SceneTree, class_id: String, sex: String) -> void:
 	SaveGame.new_game(class_id, sex)
+	if ClassCatalog.starts_in_town(class_id):
+		# Already lives here: no climb, no tour, straight to her own gate.
+		var journey := tree.root.get_node("Journey")
+		journey.reset_for_new_game()
+		journey.finish_intro()
+		LoadingScreen.go(tree, GAME)
+		return
 	LoadingScreen.go(tree, INTRO if intro_available() else GAME)
 
 

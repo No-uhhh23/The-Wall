@@ -1,0 +1,104 @@
+extends SceneTree
+## Headless check of the Apothecary's start (GameFlow -> her gate in town, no
+## climb) and her land: walk gate -> shop -> back door -> flower field.
+##   godot --headless --audio-driver Dummy --path . --script res://tests/apothecary_test.gd
+## Writes the save slot: run it with APPDATA pointed at a scratch folder.
+
+var fails := 0
+
+
+func ok(cond: bool, what: String) -> void:
+	print("ok: " if cond else "FAIL: ", what)
+	if not cond:
+		fails += 1
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	await process_frame
+	load("res://scripts/ui/game_flow.gd").begin_new_game(self, "apothecary", "female")
+	var main: Node = null
+	for i in 6000:
+		await process_frame
+		if current_scene and current_scene.name == "Main" and current_scene.get("is_built"):
+			main = current_scene
+			break
+	ok(main != null, "a new Apothecary game loads the town")
+	if main == null:
+		quit(1)
+		return
+	var home: Node3D = main.get_node_or_null("ApothecaryHome")
+	ok(home != null and main.get_node_or_null("IntroDirector") == null, "her home is there and the intro is not")
+	ok(load("res://scripts/ui/save_game.gd").intro_done, "the save says the intro is done")
+	for i in 90:
+		await physics_frame
+	var p: CharacterBody3D = main.player
+	ok(p.class_id == "apothecary" and p.sex == "female", "she is Lily")
+	ok(p.global_position.distance_to(home.arrival) < 2.0 and p.is_on_floor(), "she stands at her gate %s" % p.global_position)
+	ok(home.herb_spots.size() > 600, "%d plants in the field" % home.herb_spots.size())
+	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
+	var box := BoxShape3D.new()
+	box.size = Vector3(13.6, 1.6, 14.6)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.transform = Transform3D(home.global_basis, home.field_middle + home.global_basis * Vector3(-4.1, 1.7, 0))
+	var bad := []
+	for h in space.intersect_shape(q, 32):
+		if not h.collider is CharacterBody3D and not h.collider is Area3D and not home.is_ancestor_of(h.collider) and h.collider.name != "TerrainBody":
+			bad.append(str(h.collider.get_path()))
+	ok(bad.is_empty(), "nothing else stands in the field %s" % [bad])
+	var site := main.find_child("CliffsideRow", true, false)
+	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oakshade plot is for sale again")
+	ok(main.get_node_or_null("Merchant_apothecary") == null and get_nodes_in_group("merchants").size() > 3, "no second Lily behind the counter")
+	# Walk it: a body pushed along, the way the player moves.
+	p.set_physics_process(false)
+	for c in p.get_children():
+		c.process_mode = Node.PROCESS_MODE_DISABLED
+	var b: Vector3 = home.back_door
+	for leg: Array in [["through the front door", home.from_door(Vector3(0, 0, -1.2))], ["round the counter", home.from_door(Vector3(2.4, 0, -2.6))],
+			["past it", b + home.global_basis * Vector3(2.4, 0, 2.0)], ["to the back door", b + home.global_basis * Vector3(0, 0, 1.2)], ["out to the field", home.field_middle],
+			["back along the wall", home.to_global(Vector3(-0.5, 0, -5.0))], ["to the gate", home.to_global(Vector3(-8.4, 0, -5.2))], ["and out of it", home.to_global(Vector3(-8.4, 0, -2.2))]]:
+		ok(await _walk(p, leg[1]), "walk %s" % leg[0])
+		if leg[0] == "round the counter":
+			await _upstairs(p, main)
+	print("RESULT apothecary: %d failed" % fails)
+	quit(1 if fails else 0)
+
+
+## Up the stair along the right wall to her rooms, into the bedroom, and back down.
+func _upstairs(p: CharacterBody3D, main: Node) -> void:
+	var bld: Node3D = main.find_child("Apothecary", true, false)
+	ok(bld != null, "the Apothecary building is there")
+	if bld == null:
+		return
+	var hw := 9.5 / 2.0
+	var x := hw - 0.35 - 0.7
+	var start := p.global_position
+	for leg: Array in [["to the foot of the stair", Vector3(x, 0, 3.4)], ["up the stair", Vector3(x, 4.0, -3.6)],
+			["across the landing", Vector3(1.0, 4.0, -3.4)], ["through the bedroom door", Vector3(-2.0, 4.0, -3.0)],
+			["to her bed", Vector3(-3.0, 4.0, 1.2)], ["back to the landing", Vector3(1.0, 4.0, -3.4)],
+			["to the top step", Vector3(x, 4.0, -3.6)], ["down the stair", Vector3(x, 0, 3.4)]]:
+		ok(await _walk(p, bld.to_global(leg[1])), "walk %s" % leg[0])
+		if leg[0] == "to her bed":
+			ok(p.global_position.y - bld.global_position.y > 3.5, "she is upstairs (y %.2f)" % (p.global_position.y - bld.global_position.y))
+	ok(p.global_position.y - bld.global_position.y < 0.5, "and back down (y %.2f)" % (p.global_position.y - bld.global_position.y))
+	ok(await _walk(p, start), "walk back into the shop")
+
+
+func _walk(p: CharacterBody3D, to: Vector3) -> bool:
+	for i in 400:
+		var d := Vector2(to.x - p.global_position.x, to.z - p.global_position.z)
+		if d.length() < 0.35:
+			return true
+		d = d.normalized() * 4.0
+		p.velocity = Vector3(d.x, p.velocity.y - 0.4 if not p.is_on_floor() else -0.5, d.y)
+		p.move_and_slide()
+		await physics_frame
+	print("  stuck at ", p.global_position, " going to ", to)
+	var b: Node3D = p.get_tree().root.find_child("Apothecary", true, false)
+	if b:
+		print("  local ", b.to_local(p.global_position), " wall normal ", p.get_last_slide_collision().get_normal() if p.get_last_slide_collision() else Vector3.ZERO, " ", p.get_last_slide_collision().get_collider() if p.get_last_slide_collision() else null)
+	return false

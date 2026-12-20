@@ -1,11 +1,15 @@
 class_name ClassCatalog
 extends RefCounted
-## The five playable classes. Names, words and colours for each class live
+## The six playable classes. Names, words and colours for each class live
 ## here; the look itself is built by CharacterLook, CharacterMaterials and
 ## CloakBuilder from the id ("shadow", "life", "metal", "water", "dragon").
 ## Every class shares one body shape; only the material and cloak change.
 
-const IDS := ["shadow", "life", "metal", "water", "dragon"]
+const IDS := ["shadow", "life", "metal", "water", "dragon", "apothecary"]
+## Classes anyone may have. The Apothecary is Lily alone (Noah): no one else gets her look.
+const NPC_IDS := ["shadow", "life", "metal", "water", "dragon"]
+## Classes that begin life already living in town (no cliff climb).
+const TOWNSFOLK := ["apothecary"]
 const SEXES := ["male", "female"]
 
 const CLASSES := {
@@ -54,6 +58,19 @@ const CLASSES := {
 		"cloak_description": "Folded wing membranes stretched over bone, lit from within like coals, with spiked horn pauldrons.",
 		"accent": Color(1.0, 0.5, 0.22),
 	},
+	"apothecary": {
+		"name": "Apothecary",
+		"element": "Herb",
+		"tagline": "Already home.",
+		"description": "No climb, no oath at the cliff: you live here. The apothecary on Lantern Way is yours, and out the back door a walled garden of flowers and herbs waits to be picked.",
+		"cloak_name": "Herbwife's Shawl",
+		"cloak_description": "A short shawl of undyed linen, its hem embroidered with sprigs of lavender and marigold.",
+		"accent": Color(0.95, 0.82, 0.45),
+		"names": {"female": "Lily"},
+		"only_sex": "female",
+		## Lily's ready-made VRoid model, if one is in the project (kept out of git; see HANDOFF).
+		"vrm": "res://models/lily/lily.vrm",
+	},
 }
 
 
@@ -65,8 +82,13 @@ static func is_valid(id: String) -> bool:
 	return CLASSES.has(id)
 
 
+## Townsfolk start their new game living in the outpost instead of climbing.
+static func starts_in_town(id: String) -> bool:
+	return id in TOWNSFOLK
+
+
 static func random_id() -> String:
-	return IDS.pick_random()
+	return NPC_IDS.pick_random()
 
 
 static func random_sex() -> String:

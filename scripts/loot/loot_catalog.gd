@@ -83,7 +83,7 @@ const ITEMS := {
 	&"stormhorn": ["Stormhorn", "material", "rare", 36, 1.2, "tusk", "#e8e0cc", "#5a8ab0", "#a0d8ff", [7], "Crackles in dry weather. Bowyers fight over them.", {}],
 	# --- Monster parts the mob catalog drops that had no entry --------------------------------
 	&"briar_pelt": ["Briar Pelt", "material", "uncommon", 16, 1.8, "pelt", "#6b4a2e", "#3d5a24", "", [0], "Fur woven through with thorns. The tanner wears two pairs of gloves for these.", {}],
-	&"glowcap": ["Glowcap", "herb", "common", 7, 0.2, "mushroom", "#3f6a8a", "#e6dcc0", "#7fe0ff", [1, 4], "A mushroom that lights the forest floor. Mother Ysolde brews it into night-eye drops.", {}],
+	&"glowcap": ["Glowcap", "herb", "common", 7, 0.2, "mushroom", "#3f6a8a", "#e6dcc0", "#7fe0ff", [1, 4], "A mushroom that lights the forest floor. Lily brews it into night-eye drops.", {}],
 	&"spore_sac": ["Spore Sac", "material", "uncommon", 18, 0.4, "sac", "#a3b55a", "#6e7d34", "#d8ff7a", [1, 4], "Squeeze it and the air turns green. Don't squeeze it.", {}],
 	&"wyrm_scale": ["Wyrm Scale", "material", "uncommon", 22, 0.6, "scale", "#9fc8e0", "#e8f6ff", "", [2], "Blue-white and colder than the ice it was found on.", {}],
 	&"basilisk_scale": ["Basilisk Scale", "material", "uncommon", 20, 0.6, "scale", "#c79a52", "#7a5a2c", "", [3], "Sand-gold and rough as a whetstone. Armourers sew them into gauntlets.", {}],
