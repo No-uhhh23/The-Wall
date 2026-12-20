@@ -5,6 +5,30 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
+Noah: replace the row of gates with one huge fissure in the Wall opening into a
+big cavern; the 16 entrances are plain doorways carved into its rock with
+symbols, easy lands near the front, hard ones at the back. Built, NOT yet
+reviewed in pictures: `scripts/wall/wall_cavern.gd` (crack, shell, floor,
+4 pillars, 5 lights), `scripts/wall/carved_doorway.gd` (round-headed opening,
+carved surround + glowing symbol band from ShaftGate region materials, name
+stone, passage, trigger), `WallShape` fissure (fissure_x/hw0/top, is_open),
+`OutpostBuilder._build_wall_and_shafts` (FISSURE_X = 0, one trail, shafts
+entries now have `out`), `main.gd` return facing, secrets crack fixed at x -95.
+gate_locks_test passes. Shots (unchecked): project files gates/cavern_*.jpg.
+Next:
+1. Look at the shots (`tests/qa_shots.gd` views now take a 6th value, the
+   ground ray's start height, so a camera can stand under the cavern roof:
+   `--view=inside:0,-385,2.5,0,4,20`). Check the crack meets the face without
+   gaps, the doorway holes in the shell sit inside their surrounds, light level.
+2. Ground slope: the PC thread is raising the ground toward the Wall. The
+   cavern assumes ground y = 0 at the foot of the Wall. Read the ground height
+   at (FISSURE_X, WALL_Z + 2) at build time and lift the whole WallCavern node
+   (and the crack's foot) by it.
+3. The beyond-side arches (BeyondArch, ShaftGate) are still the big gates.
+4. Framerate check inside the cavern (5 big + 16 small omni lights, no shadows).
+
+
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
 every session: commit, publish and update this section after each finished
 chunk, so any session can take over. Tick things off here as they land.
