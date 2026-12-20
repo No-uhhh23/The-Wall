@@ -175,7 +175,7 @@ func _nearby() -> Array:
 			continue
 		var d: float = me.global_position.distance_to(npc.global_position) if me else 0.0
 		var nm: String = npc.get("display_name") if npc.get("display_name") else npc.name
-		out.append({"name": nm, "class_id": npc.get("class_id") if npc.get("class_id") in ClassCatalog.IDS else "shadow",
+		out.append({"name": nm, "class_id": npc.get("class_id") if npc.get("class_id") in ClassCatalog.NPC_IDS else "shadow",
 				"level": 1 + absi(nm.hash()) % 12, "status": "outpost", "where": "%d m away" % roundi(d), "distance": d})
 	out.sort_custom(func(a, b): return a.distance < b.distance)
 	return out.slice(0, 24)

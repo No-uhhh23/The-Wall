@@ -268,6 +268,7 @@ func _refresh() -> void:
 		_sex = only   # Apothecary is Lily: one body only
 	for k: String in _sex_buttons:
 		(_sex_buttons[k] as Button).disabled = only != "" and k != only
+	_look.is_lily = true
 	_look.class_id = id
 	_look.sex = _sex
 	_class_buttons[_class_index].button_pressed = true

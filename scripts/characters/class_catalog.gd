@@ -6,6 +6,8 @@ extends RefCounted
 ## Every class shares one body shape; only the material and cloak change.
 
 const IDS := ["shadow", "life", "metal", "water", "dragon", "apothecary"]
+## Classes anyone may have. The Apothecary is Lily alone (Noah): no one else gets her look.
+const NPC_IDS := ["shadow", "life", "metal", "water", "dragon"]
 ## Classes that begin life already living in town (no cliff climb).
 const TOWNSFOLK := ["apothecary"]
 const SEXES := ["male", "female"]
@@ -86,7 +88,7 @@ static func starts_in_town(id: String) -> bool:
 
 
 static func random_id() -> String:
-	return IDS.pick_random()
+	return NPC_IDS.pick_random()
 
 
 static func random_sex() -> String:

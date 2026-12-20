@@ -863,7 +863,7 @@ static func _seed_people() -> void:
 		elif st == "beyond":
 			where = beyond.pop_front()
 		add_friend({
-			"name": names[i], "class_id": ClassCatalog.IDS[i % ClassCatalog.IDS.size()],
+			"name": names[i], "class_id": ClassCatalog.NPC_IDS[i % ClassCatalog.NPC_IDS.size()],
 			"level": 2 + (i * 7) % 11, "status": st, "where": where,
 			"last_seen": seen.pop_front() if st == "offline" else "",
 			"duels": Vector2i((i * 3) % 5, (i * 2) % 4),

@@ -20,6 +20,8 @@ signal rebuilt
 	set(value):
 		class_id = value
 		_queue_rebuild()
+## Only Lily (the player who chose her, the select screen, her shop) may wear the Apothecary look.
+var is_lily := false
 @export_enum("male", "female") var sex: String = "male":
 	set(value):
 		sex = value
@@ -128,6 +130,8 @@ func rebuild() -> void:
 	_hanging.clear()
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
+	if class_id == "apothecary" and not is_lily:
+		class_id = ClassCatalog.NPC_IDS[absi(String(get_parent().name if get_parent() else name).hash()) % ClassCatalog.NPC_IDS.size()]   # Lily's look is hers alone
 	_d = DIMS.get(sex, DIMS["male"])
 	_build_body()
 	_build_garb()

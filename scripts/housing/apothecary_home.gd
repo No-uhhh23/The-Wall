@@ -14,6 +14,7 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
+const Garden := preload("res://scripts/housing/apothecary_garden.gd")
 const YARD := Rect2(-12.0, -22.0, 15.8, 18.0)      # the garden wall
 const FIELD := Rect2(-11.2, -21.2, 14.2, 15.4)     # the dug beds
 const GATE := Vector2(-8.4, -4.0)
@@ -63,6 +64,18 @@ func build(town: Node3D) -> void:
 	wall.run(tm, Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1))
 	wall.run(tm, Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1))
 	wall.gate(tm, GATE, GATE_HALF)
+	var drng := RandomNumberGenerator.new()
+	drng.seed = 4410
+	for run: Array in [[Vector2(x1, z1 - 0.1), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x0, z0)], [Vector2(x0, z0), Vector2(x0, z1)],
+			[Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1)], [Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1)]]:
+		var a: Vector2 = run[0]
+		var b: Vector2 = run[1]
+		var across := Vector2(-(b - a).y, (b - a).x)
+		Garden.dress_wall(tm, _gy, a, b, signf(across.dot(YARD.get_center() - (a + b) * 0.5)), drng)
+	Garden.birdhouse(tm, _on(x0 + 0.7, z0 + 0.8), 40.0)
+	Garden.fairy_door(tm, _on(x1 - 0.3, z0 + 3.2), -90.0)
+	Garden.fairy_door(tm, _on(x0 + 0.3, z0 + 9.5), 90.0)
+	Garden.pebbles(self, tm, _gy, FIELD, PATH_HALF)
 	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
 	await Pace.rest("apothecary: wall stones")
 	_sign(tm, Vector3(6.7, 0, 3.1))
@@ -227,14 +240,14 @@ func _soil() -> void:
 		for ix in nx + 1:
 			var x := FIELD.position.x + FIELD.size.x * ix / nx
 			var z := FIELD.position.y + (FIELD.size.y + 1.2) * iz / nz
-			var off := absf(x)
+			var off := absf(x - Garden.path_x(z))
 			var bed := smoothstep(PATH_HALF - 0.15, PATH_HALF + 0.35, off) * smoothstep(FIELD.end.y + 0.3, FIELD.end.y - 0.4, z)
 			var rim := minf(minf(x - FIELD.position.x, FIELD.end.x - x), z - FIELD.position.y)
 			if off > PATH_HALF:
 				rim = minf(rim, FIELD.end.y + 0.5 - z)
-			var ridge := 0.5 + 0.5 * cos((z - FIELD.position.y) / ROW * TAU + PI)
+			var ridge := 0.35 + 0.25 * cos((z - FIELD.position.y - _row_wave(x)) / ROW * TAU + PI)
 			st.set_color(Color(bed, 0, 0, clampf(rim / 0.7, 0.0, 1.0)))
-			st.add_vertex(Vector3(x, _gy(x, z) + 0.035 + bed * ridge * 0.09, z))
+			st.add_vertex(Vector3(x, _gy(x, z) + 0.035 + bed * ridge * 0.06, z))
 	for iz in nz:
 		for ix in nx:
 			var a := iz * (nx + 1) + ix
@@ -251,6 +264,11 @@ func _soil() -> void:
 	add_child(mi)
 
 
+## How far a row has wandered from straight at x (hand-dug rows aren't ruled).
+func _row_wave(x: float) -> float:
+	return 0.2 * sin(x * 0.37 + 1.3) + 0.08 * sin(x * 1.3)
+
+
 ## About a thousand plants in rows, the kinds and colours in loose drifts.
 func _plant(rng: RandomNumberGenerator) -> void:
 	var h := Herbs.new()
@@ -258,24 +276,27 @@ func _plant(rng: RandomNumberGenerator) -> void:
 	drift.seed = 91
 	drift.frequency = 0.11
 	var rows := int(FIELD.size.y / ROW)
+	var dug: Array = []
 	for r in rows:
 		var z := FIELD.position.y + (r + 0.5) * ROW
 		var x := FIELD.position.x + 0.6
 		while x < FIELD.end.x - 0.5:
 			x += rng.randf_range(0.13, 0.22)
-			if absf(x) < PATH_HALF + 0.3 or rng.randf() < 0.06:
+			var pz := z + _row_wave(x) + rng.randf_range(-0.12, 0.12)
+			if absf(x - Garden.path_x(pz)) < PATH_HALF + 0.3 or rng.randf() < 0.06:
 				continue
-			var pz := z + rng.randf_range(-0.22, 0.22)
 			var v := drift.get_noise_2d(x, pz * 1.6) + rng.randf_range(-0.07, 0.07)
 			var kind := "spikes" if v > 0.14 else ("bush" if v < -0.36 else "flowers")
 			var tint: Color = Herbs.PETALS[3] if kind == "spikes" else \
 				Herbs.PETALS[int(absf(drift.get_noise_2d(x + 300.0, pz * 2.0)) * 14.0 + rng.randf() * 0.8) % Herbs.PETALS.size()]
 			var s := rng.randf_range(0.5, 0.7) if kind == "bush" else rng.randf_range(0.95, 1.5)
 			var at := _on(x, pz) + Vector3(0, 0.07, 0)
+			dug.append(_on(x, pz) + Vector3(0, 0.035, 0))
 			h.add(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), at), tint)
 			var key := "%s %d" % [kind, absi(hash(at.snapped(Vector3.ONE * 0.01))) % Herbs.VARIANTS]   # as Herbs.add files it
 			var herb: String = "lavender" if kind == "spikes" else ("sage" if kind == "bush" else AlchemyItems.BY_PETAL[Herbs.PETALS.find(tint)])
 			herb_spots.append([herb, to_global(at), key, h._list[key].size() - 1])
+	Garden.mounds(self, dug)
 	# a loose border outside the garden wall, either side of the gate
 	for k in 26:
 		var x := rng.randf_range(YARD.position.x + 0.2, -SHOP.w * 0.5 - 0.4)
