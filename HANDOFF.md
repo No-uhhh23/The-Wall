@@ -32,6 +32,14 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   body don't match the sheet; the profile shows a step where the nose is pressed back. The real fix is the
   NEXT job Noah asked for: new male/female head + body shapes from the sheet (tools/sculpt/human.py,
   bake_people.sh body), then drop the vertex nose press. Her shawl cloak hides the back braid.
+- DONE (Dec 20 06:25): Lily's shawl removed (CloakBuilder returns an empty Cloak node for classes not in
+  SHEETS). NEW HEADS + BODIES for every class (tools/sculpt/human.py `_head`, torso rows; DIMS/pivots
+  unchanged, so CharacterLook needs nothing): hers short and round, small chin and nose, soft cheeks; his lean
+  with a clean jaw, straight nose; rounded ears; male chest broader, female hips a touch narrower. All
+  bodies, garb and armour re-baked (`python3 tools/sculpt/people.py out.bin` then bake_people.gd; ~2 min +
+  1 min in the cloud). Lily's vertex nose press is gone; painted mouth/nose moved to the new sculpt.
+  Shots: /mnt/project-files/apothecary/new_heads_bodies.jpg (Lily, Argent male, Verdant female).
+  Not yet checked: every armour set on the new bodies for poke-through (render the armory sheet).
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,

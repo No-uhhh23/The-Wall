@@ -22,17 +22,7 @@ varying vec3 body_pos;
 
 void vertex() {
 	body_pos = CUSTOM0.xyz;
-	// Anime face: the sculpted nose and lips are pressed back into a small,
-	// smooth face, so the painted features read cleanly.
-	vec3 p = CUSTOM0.xyz;
-	float d = -p.z;
-	float cap = 0.079 - 30.0 * p.x * p.x - 6.0 * (p.y - 1.6) * (p.y - 1.6);
-	float w = smoothstep(1.515, 1.53, p.y) * (1.0 - smoothstep(1.61, 1.625, p.y)) * (1.0 - smoothstep(0.016, 0.04, abs(p.x)));
-	float push = max(d - cap, 0.0) * w * 0.75;   // keep a small nose
-	float fwd = NORMAL.z >= 0.0 ? 1.0 : -1.0;   // which way the face looks in mesh space
-	VERTEX.z -= push * fwd;
-	body_pos.z += push;
-	NORMAL = normalize(mix(NORMAL, normalize(vec3(NORMAL.x * 0.3, 0.12, fwd)), clamp(push * 400.0, 0.0, 1.0)));
+	// The head sculpt itself is soft and small-nosed now (human.py, Dec 20): nothing to press back.
 }
 
 // Paints the face over the skin. Returns colour in rgb and coverage in a.
@@ -86,7 +76,7 @@ vec4 anime_face(vec3 p) {
 	o.rgb = mix(o.rgb, vec3(0.98, 0.55, 0.55), bl * (1.0 - o.a));
 	o.a = max(o.a, bl * 0.6);
 	// small mouth, a soft smile
-	vec2 m = vec2(p.x, p.y - 1.542);
+	vec2 m = vec2(p.x, p.y - 1.557);
 	float my = -0.0011 + 22.0 * m.x * m.x;
 	float mouth = (1.0 - smoothstep(0.0005, 0.001, abs(m.y - my))) * (1.0 - smoothstep(0.007, 0.009, abs(m.x)));
 	o = mix(o, vec4(lips * 0.8, 1.0), mouth);
@@ -94,7 +84,7 @@ vec4 anime_face(vec3 p) {
 	o.rgb = mix(o.rgb, lips, lower_lip * 0.7 * (1.0 - o.a));
 	o.a = max(o.a, lower_lip * 0.7);
 	// a hint of nose
-	float nose = 1.0 - smoothstep(0.0, 1.0, length(vec2(p.x + 0.002, p.y - 1.568) / vec2(0.0022, 0.0016)));
+	float nose = 1.0 - smoothstep(0.0, 1.0, length(vec2(p.x + 0.002, p.y - 1.584) / vec2(0.0022, 0.0016)));
 	o = mix(o, vec4(shade * 0.85, 1.0), nose * 0.4);
 	return o;
 }
