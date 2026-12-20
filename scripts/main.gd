@@ -29,8 +29,14 @@ func _enter_tree() -> void:
 	_setup_input()
 
 
+## The middle of the Lookout (TownBuilder space): where every visit starts.
+const LOOKOUT_SPAWN := Vector3(0, 0.6, 36.5)
+
+
 func _ready() -> void:
 	randomize()
+	# Died beyond the Wall: wake in the Moonwell (read now; the flag is taken later).
+	var revive := Combat.peek_meta_flag("woke_after_death")
 	if not outpost.is_built:
 		# Nobody falls through ground that isn't there yet.
 		player.process_mode = Node.PROCESS_MODE_DISABLED
@@ -39,12 +45,18 @@ func _ready() -> void:
 	var home := ApothecaryHome.new()   # Moss & Wildflower: the garden, the bench, the sign
 	add_child(home)
 	await home.build(outpost.town)
+	spawn_point.global_position = outpost.town.to_global(LOOKOUT_SPAWN)
+	player.get_node("PlayerController")._yaw = PI   # out over the view
 	if ApothecaryHome.lives_here():
 		# The player is Lily: every load starts at her door.
 		spawn_point.global_position = home.arrival
 		player.get_node("PlayerController")._yaw = PI * 0.5   # face the shop
 	player.global_position = spawn_point.global_position
-	_place_returning_player()
+	if revive:
+		BeyondTravel.last_spawn = &""
+		player.global_position = MoonwellWake.well_point(outpost.town)
+	else:
+		_place_returning_player()
 	$Outpost/SafeZone.player_entered.connect(func() -> void: _set_zone(true))
 	$Outpost/SafeZone.player_exited.connect(func() -> void: _set_zone(false))
 	for shaft in get_tree().get_nodes_in_group("shafts"):
@@ -68,6 +80,8 @@ func _ready() -> void:
 	await Pace.rest("main: menus")
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	set_physics_process(true)
+	if revive:
+		MoonwellWake.start(player, outpost.town, true)
 	is_built = true
 	if Pace.active and get_parent() == get_tree().root:
 		get_tree().current_scene = self

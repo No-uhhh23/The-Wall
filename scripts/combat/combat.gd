@@ -66,6 +66,10 @@ static func set_meta_flag(key: String, value: bool) -> void:
 	_flags[key] = value
 
 
+static func peek_meta_flag(key: String) -> bool:
+	return _flags.get(key, false)
+
+
 static func take_meta_flag(key: String) -> bool:
 	var v: bool = _flags.get(key, false)
 	_flags.erase(key)

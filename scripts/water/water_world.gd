@@ -471,6 +471,17 @@ static func _on(p: Vector3, level: float) -> Vector3:
 	return Vector3(p.x, level, p.z)
 
 
+## Something bursts up out of the water at `at` (the Moonwell waking the fallen):
+## rings, a crown of spray and a splash.
+func surge(at: Vector3, strength: float) -> void:
+	var level := level_at(at + Vector3(0, 0.5, 0))
+	if level == -INF:
+		return
+	_ring(at, strength)
+	_spray(at, level, 0.5, strength, true)
+	_voice("splash", _on(at, level), -4.0)
+
+
 # ----------------------------------------------------------------- the surface
 
 func _ring(at: Vector3, strength: float) -> void:

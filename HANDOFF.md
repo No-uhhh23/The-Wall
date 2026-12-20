@@ -313,6 +313,13 @@ Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
 
+## Spawn at the Lookout, wake in the Moonwell (Dec 20)
+
+- Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.
+- Death sends you to the Moonwell (`scripts/combat/moonwell_wake.gd`, MoonwellWake). Died in the outpost: fade to black, revive, lie in the pool. Died beyond: `woke_after_death` flag, `main.gd` reads it with `Combat.peek_meta_flag` before building and starts the wake once the curtain lifts.
+- The motion is PoseDriver's "wake" sequence (`begin_wake()` holds you lying on your back, `release_wake()` runs gasp -> bolt upright -> 6 coughs, hand at mouth -> crouch -> stand, ~5 s). Thigh X in the WAKE_* poses is the leg's world angle (rig tilt taken off), so legs stay on the ground. Controls are held (PlayerController/PlayerCombatInput physics off) until it ends. Gasp and coughs are synthesised per sex (no audio files); `WaterWorld.surge()` makes the splash.
+- Checks: `tests/moonwell_wake_shots.gd` (rendered: spawn + wake frames; `BEYOND=1` headless: die beyond, wake in the well), `tests/anim_shots.gd -- --only=wake`.
+
 ## Sealed gates and fast travel (`scripts/beyond/gate_locks.gd`, Dec 20)
 
 Noah's idea: on arrival only one of the 16 gates works. Go through it, find the
