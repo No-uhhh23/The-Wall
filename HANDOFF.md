@@ -55,6 +55,17 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   /mnt/project-files/apothecary/lily_sculpt_vs_sheet.jpg. NOT a match yet: lower face too long, eyes too
   dark/round, mouth reads pouty, the toon lighting flattens the nose from the front. Noah has been offered
   VRoid Studio -> VRM (godot-vrm plugin) as the route to a real anime model.
+- DONE (Dec 20 06:50): Lily can wear a ready-made VRM (VRoid Studio export). scripts/characters/vrm_body.gd
+  loads `ClassCatalog["apothecary"].vrm` (res://models/lily/lily.vrm) at runtime with GLTFDocument (no addon),
+  hides the sculpted body/head/garb, scales to our head height, turns it to face -Z, and every frame copies
+  each pivot's turn from rest onto the matching VRM humanoid bone (T-pose arms turned down first; hips move
+  too). Walk/run verified in a render (/mnt/project-files/apothecary/vrm_walk_test.jpg). If the file is
+  absent the sculpted Lily is used. NOT COMMITTED: the .vrm itself (.git/info/exclude). Noah's first file
+  was pixiv's AvatarSample (licence: no modification/redistribution, personal non-profit), so he was asked
+  to build her from VRoid "Create New" and export with his own permissive licence. Still to do with the
+  final file: MToon materials come in as plain glTF materials (check look), armour/weapons from Equipment
+  still hang on hidden sculpted meshes (hide or refit), export filter must include *.vrm, spring bones
+  (hair sway) are not simulated.
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,
