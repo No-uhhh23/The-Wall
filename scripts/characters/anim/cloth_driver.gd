@@ -57,6 +57,7 @@ var _strap_a := Vector3.ZERO   # chest space
 var _strap_b := Vector3.ZERO
 var _strap_w := 0.0
 var _strap_on := false
+var _strap_hip := false        # the weapon hangs at the hip (a sword over a long coat)
 
 
 func _ready() -> void:
@@ -183,6 +184,7 @@ func apply(near: int) -> void:
 	var astride := BARREL if look.seated else 0.0
 	var on := 1.0 if clear else 0.0
 	var C := T * (bones["spine"] as Node3D).transform * (bones["chest"] as Node3D).transform
+	var S := T if _strap_hip else C   # the strap's bone, in skeleton space
 
 	# Clothes on the skeleton; hair and hoods on the head.
 	var s := _hang(frame, lean, up)
@@ -213,7 +215,7 @@ func apply(near: int) -> void:
 		if clear:
 			_keep_clear(g, up, floor_y, hl, kl, al, hr, kr, ar, astride)
 			if _strap_w > 0.0:
-				_under_strap(g, C * _strap_a, C * _strap_b)
+				_under_strap(g, S * _strap_a, S * _strap_b)
 			elif _strap_on:
 				g.set_instance_shader_parameter(STRAP_A, Vector4.ZERO)
 		elif _state != near:
@@ -231,7 +233,7 @@ func apply(near: int) -> void:
 			var I := C.affine_inverse()
 			_keep_clear(g, Vector3.UP, floor_y, I * hl, I * kl, I * al, I * hr, I * kr, I * ar, astride)
 			if _strap_w > 0.0:
-				_under_strap(g, _strap_a, _strap_b)
+				_under_strap(g, I * S * _strap_a, I * S * _strap_b)
 			elif _strap_on:
 				g.set_instance_shader_parameter(STRAP_A, Vector4.ZERO)
 		elif _state != near:
@@ -253,7 +255,9 @@ func _keep_clear(g: GeometryInstance3D, up: Vector3, floor_y: float, hl: Vector3
 
 func _under_strap(g: GeometryInstance3D, a: Vector3, b: Vector3) -> void:
 	g.set_instance_shader_parameter(STRAP_A, Vector4(a.x, a.y, a.z, _strap_w))
-	g.set_instance_shader_parameter(STRAP_B, Vector4(b.x, b.y, b.z, 0.035))
+	# A negative gap tells the shader the weapon is at the hip: the cloth
+	# goes in toward the body under it, not toward the back.
+	g.set_instance_shader_parameter(STRAP_B, Vector4(b.x, b.y, b.z, -0.03 if _strap_hip else 0.035))
 
 
 ## A world-space lean as an offset per metre of cloth, in a garment's space
@@ -267,24 +271,27 @@ static func _hang(frame: Basis, q: Vector3, up: Vector3) -> Vector3:
 	return down.normalized() + up
 
 
-## The weapon across the back, if any, as a line in chest space.
+## The weapon across the back, if any, as a line in chest space; else a
+## sheathed weapon at the hip, as a line in hip space.
 func _find_strap() -> void:
 	var eq := look.get_parent().get_node_or_null("Equipment")
 	var found: Node3D = null
+	var at_hip := false
 	if eq and eq.has_method("get_weapon_node"):
 		var chest: Node3D = look._bones["chest"]
-		var m: Node3D = eq.get_weapon_node("main_hand")
-		if m and m.get_parent() == chest:
-			found = m
-		else:
-			m = eq.get_weapon_node("off_hand")
-			if m and m.get_parent() == chest:
-				found = m
+		var hips: Node3D = look._bones["hips"]
+		for bone: Node3D in [chest, hips]:
+			for slot in ["main_hand", "off_hand"]:
+				var m: Node3D = eq.get_weapon_node(slot)
+				if found == null and m and m.get_parent() == bone:
+					found = m
+					at_hip = bone == hips
 	var id := found.get_instance_id() if found else 0
 	if id == _strap_for:
 		return
 	_strap_for = id
 	_strap_w = 0.0
+	_strap_hip = at_hip
 	if found == null:
 		return
 	var box := AABB()
@@ -315,6 +322,10 @@ func _find_strap() -> void:
 			wide += absf((B * Vector3(float(i == 0), float(i == 1), float(i == 2))).x) * box.size[i] * 0.5
 			deep += absf(B[i].z) * box.size[i] * 0.5
 	_strap_w = clampf(wide * 0.6, 0.03, 0.3)
+	if _strap_hip:
+		# Hilt, guard and scabbard: about a hand wide, lying against the thigh.
+		_strap_w = 0.05
+		return
 	# The line the cloth must stay under is the side toward the body.
 	_strap_a.z -= minf(deep, 0.05)
 	_strap_b.z -= minf(deep, 0.05)
