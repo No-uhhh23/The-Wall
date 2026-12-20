@@ -28,7 +28,7 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 	while z > field.position.y + 0.4:
 		var x := path_x(z) + rng.randf_range(-0.12, 0.12)
 		var s := Vector3(rng.randf_range(0.5, 0.66), rng.randf_range(0.1, 0.13), rng.randf_range(0.4, 0.5))
-		wall.lay("flat", Vector3(x, gy.call(x, z) + SOIL_UP + 0.005, z), s, rng.randf() * TAU, rng.randf_range(0.0, 0.5),
+		wall.lay("flat", Vector3(x, gy.call(x, z) + SOIL_UP + 0.005, z), s, rng.randf() * TAU, rng.randf_range(0.0, 0.25),
 			Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
 		z -= rng.randf_range(0.66, 0.78)
 	# kerb stones along both edges
@@ -37,7 +37,7 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 		while z < z_end:
 			var x := path_x(z) + side * (half - 0.04) + rng.randf_range(-0.04, 0.04)
 			var r := rng.randf_range(0.09, 0.15)
-			wall.lay("round", Vector3(x, gy.call(x, z) + SOIL_UP - r * 0.15, z), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.2, 0.8))
+			wall.lay("round", Vector3(x, gy.call(x, z) + SOIL_UP - r * 0.15, z), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.0, 0.15))
 			z += r * 1.45
 	# pebbles in the packed earth between
 	z = field.position.y + 0.2
