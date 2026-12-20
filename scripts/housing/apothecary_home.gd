@@ -1,28 +1,28 @@
 extends Node3D
-## Lily's land (the Apothecary class): the shop "Moss & Wildflower" on the
-## Cliff Walk, its logo carved into a slice of timber by the gate, and a back
-## door onto a fenced field of flowers and herbs. main.gd adds it only for a
-## class that starts in town. It stands on the Cliffside Row plot PLOT, which
-## HomesteadSite leaves alone for her.
+## Lily's place (the Apothecary class): "Moss & Wildflower" on Lantern Way.
+## The house itself is the town's Apothecary (town_builder.gd). This adds the
+## logo carved into a slice of timber beside it, her brewing bench, and behind
+## the back door a walled garden of flowers and herbs. Everyone sees it; the
+## work done here (picking, brewing, customers: scripts/alchemy/) is only for a
+## player who is Lily. For anyone else she keeps the shop (outpost_merchants.gd).
 ##
-## The work done here (picking, brewing, customers) is scripts/alchemy/.
+## Built in its own space: the shop's middle is the origin, +Z is out of the
+## front door. What other scripts use (front_door, herb_spots...) is in world space.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Herbs := preload("res://scripts/plants/herbs.gd")
 const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
-const PLOT := 3                              # Homestead.PLOTS index she lives on
-const AT := Vector2(-140.0, 12.5)            # middle of the shop; the door faces +Z
-const YARD := Rect2(-150.8, -11.8, 21.6, 34.0)
-const FIELD := Rect2(-149.6, -10.8, 19.2, 16.6)
-const GATE_HALF := 1.3
+const GardenWall := preload("res://scripts/housing/garden_wall.gd")
+const YARD := Rect2(-12.0, -22.0, 15.8, 18.0)      # the garden wall
+const FIELD := Rect2(-11.2, -21.2, 14.2, 15.4)     # the dug beds
+const GATE := Vector2(-8.4, -4.0)
+const GATE_HALF := 0.75
 const PATH_HALF := 0.95
 const ROW := 1.3
-const SHOP := {"name": "LilysApothecary", "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "yaw": 0.0,
-	"wall": "stone_warm", "upper": "plaster", "timber": true, "roof": "shingle_moss", "kind": "apothecary",
-	"goods": "potions", "title": "", "back_door": true, "ivy": true, "flowers": true, "chimney": true, "seed": 777}
+const SHOP := {"w": 9.5, "d": 8.0}
 
-var arrival := Vector3.ZERO       # where she stands when the game loads
+var arrival := Vector3.ZERO       # where Lily stands when the game loads
 var front_door := Vector3.ZERO
 var back_door := Vector3.ZERO
 var field_middle := Vector3.ZERO
@@ -31,6 +31,7 @@ var herb_spots: Array = []        # [herb id, Vector3, MultiMesh key, index in i
 var _plants := {}                 # MultiMesh key -> MultiMesh
 var _rest_xf := {}                # plant index -> its own Transform3D
 var _g: TownGround
+var _lanes: Array = []            # where customers turn up, on the street
 
 
 static func lives_here() -> bool:
@@ -40,66 +41,71 @@ static func lives_here() -> bool:
 func build(town: Node3D) -> void:
 	name = "ApothecaryHome"
 	_g = town.ground
+	var house: Node3D = town.get_node("Apothecary")
+	var base := house.position.y
+	position = Vector3(house.position.x, 0, house.position.z)
+	rotation.y = house.rotation.y
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
-	var hx: float = SHOP.w * 0.5 + 0.3
 	var hz: float = SHOP.d * 0.5 + 0.3
-	var base := -INF
-	var low := INF
-	for ix in 9:
-		for iz in 9:
-			var h := _gy(AT.x + lerpf(-hx, hx, ix / 8.0), AT.y + lerpf(-hz, hz, iz / 8.0))
-			base = maxf(base, h)
-			low = minf(low, h)
-	base += 0.04
-	var spec := SHOP.duplicate()
-	spec["pos"] = Vector3(AT.x, base, AT.y)
-	await TownBuilding.build(self, spec)
-	await Pace.rest("apothecary: shop")
-
 	var tm := TownMesh.new()
-	tm.box(Vector3(AT.x, (base + low - 0.6) * 0.5, AT.y), Vector3(hx * 2.0, base - low + 0.6, hz * 2.0), "stone_dark")
-	_steps(tm, Vector3(AT.x, base, AT.y + hz), 1.0)
-	_steps(tm, Vector3(AT.x, base, AT.y - hz), -1.0)
+	_steps(tm, Vector3(0, base, hz), 1.0)
+	_steps(tm, Vector3(0, base, -hz), -1.0)
+	var wall := GardenWall.new(_gy)
 	var x0 := YARD.position.x
 	var x1 := YARD.end.x
 	var z0 := YARD.position.y
 	var z1 := YARD.end.y
-	TownProps.fence(tm, [Vector2(AT.x - GATE_HALF, z1), Vector2(x0, z1), Vector2(x0, z0), Vector2(x1, z0),
-		Vector2(x1, z1), Vector2(AT.x + GATE_HALF, z1)], _g, rng)
-	# stepping stones from the gate to the door
-	var z := z1 - 0.3
-	while z > AT.y + hz + 1.2:
-		var sx := AT.x + rng.randf_range(-0.22, 0.22)
-		tm.box(Vector3(sx, _gy(sx, z) + 0.02, z), Vector3(rng.randf_range(0.75, 1.05), 0.1, rng.randf_range(0.5, 0.62)), "flagstone",
-			Vector3(0, rng.randf_range(-14, 14), 0), false)
-		z -= 0.85
-	_sign(tm, Vector3(AT.x + 3.6, 0, z1 - 1.3))
-	_bench(tm, Vector3(AT.x - SHOP.w * 0.5 + 0.35, base + 0.06, AT.y - 1.05))
-	station = Vector3(AT.x - SHOP.w * 0.5 + 1.75, base + 0.1, AT.y - 1.05)
+	wall.run(tm, Vector2(x1, z1 - 0.1), Vector2(x1, z0))
+	wall.run(tm, Vector2(x1, z0), Vector2(x0, z0))
+	await Pace.rest("apothecary: wall")
+	wall.run(tm, Vector2(x0, z0), Vector2(x0, z1))
+	wall.run(tm, Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1))
+	wall.run(tm, Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1))
+	wall.gate(tm, GATE, GATE_HALF)
+	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
+	await Pace.rest("apothecary: wall stones")
+	_sign(tm, Vector3(6.7, 0, 3.1))
+	_bench(tm, Vector3(-SHOP.w * 0.5 + 0.35, base + 0.06, -1.05))
+	station = to_global(Vector3(-SHOP.w * 0.5 + 1.75, base + 0.1, -1.05))
 	tm.commit(self, "Mesh")
 	await Pace.rest("apothecary: yard")
 	_clear_grass(town)
 	_soil()
 	await Pace.rest("apothecary: soil")
 	_plant(rng)
-	arrival = _on(AT.x, z1 - 0.9) + Vector3(0, 0.6, 0)
-	front_door = Vector3(AT.x, base, AT.y + SHOP.d * 0.5)
-	back_door = Vector3(AT.x, base, AT.y - SHOP.d * 0.5)
-	field_middle = _on(AT.x, FIELD.get_center().y)
+	arrival = to_global(_on(0.0, 6.4) + Vector3(0, 0.6, 0))
+	front_door = to_global(Vector3(0, base, SHOP.d * 0.5))
+	back_door = to_global(Vector3(0, base, -SHOP.d * 0.5))
+	field_middle = to_global(_on(0.0, FIELD.get_center().y))
+	for p: Vector2 in [Vector2(2, -50), Vector2(0, -82)]:
+		_lanes.append(Vector3(p.x, _g.height(p.x, p.y) + 0.3, p.y))
+	await Pace.rest("apothecary: flowers")
+	if not lives_here():
+		return
 	var mk := Marker3D.new()
 	mk.name = "HomeCompass"
-	mk.position = front_door
 	mk.set_meta("compass_kind", "land")
 	mk.set_meta("compass_label", "Moss & Wildflower")
 	mk.add_to_group("compass_markers")
 	add_child(mk)
-	await Pace.rest("apothecary: flowers")
+	mk.global_position = front_door
 	preload("res://scripts/alchemy/apothecary_work.gd").new().setup(self)
 
 
+## A world point given from the front door in the shop's own directions.
+func from_door(v: Vector3) -> Vector3:
+	return front_door + global_basis * v
+
+
+func in_field(p: Vector3) -> bool:
+	var l := to_local(p)
+	return FIELD.grow(1.0).has_point(Vector2(l.x, l.z))
+
+
 func _gy(x: float, z: float) -> float:
-	return _g.height(x, z)
+	var w := transform * Vector3(x, 0, z)
+	return _g.height(w.x, w.z)
 
 
 func _on(x: float, z: float) -> Vector3:
@@ -185,25 +191,23 @@ func _slab(r: float, thick: float) -> ArrayMesh:
 	return st.commit()
 
 
-## No turf through the shop floor or the dug beds. The grass belongs to the
+## No turf through the dug beds. The grass belongs to the
 ## cached town, so this thins a copy.
 func _clear_grass(town: Node3D) -> void:
 	var grass := town.get_node_or_null("Grass")
 	if grass == null:
 		return
-	var shop := Rect2(AT.x - SHOP.w * 0.5 - 0.8, AT.y - SHOP.d * 0.5 - 0.8, SHOP.w + 1.6, SHOP.d + 1.6)
 	var nothing := Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), Vector3(0, -50, 0))
 	for mmi in grass.get_children():
 		if not mmi is MultiMeshInstance3D or mmi.multimesh == null or mmi.multimesh.instance_count == 0:
 			continue
 		var o: Vector3 = mmi.multimesh.get_instance_transform(0).origin
-		if Vector2(o.x, o.z).distance_to(YARD.get_center()) > 60.0:
+		if o.distance_to(global_position) > 60.0:
 			continue
 		var mm: MultiMesh = null
 		for i in mmi.multimesh.instance_count:
-			var at: Vector3 = mmi.multimesh.get_instance_transform(i).origin
-			var q := Vector2(at.x, at.z)
-			if shop.has_point(q) or FIELD.grow(-0.3).has_point(q):
+			var at := to_local(mmi.multimesh.get_instance_transform(i).origin)
+			if FIELD.grow(-0.3).has_point(Vector2(at.x, at.z)):
 				if mm == null:
 					mm = mmi.multimesh.duplicate()
 				mm.set_instance_transform(i, nothing)
@@ -222,7 +226,7 @@ func _soil() -> void:
 		for ix in nx + 1:
 			var x := FIELD.position.x + FIELD.size.x * ix / nx
 			var z := FIELD.position.y + (FIELD.size.y + 1.2) * iz / nz
-			var off := absf(x - AT.x)
+			var off := absf(x)
 			var bed := smoothstep(PATH_HALF - 0.15, PATH_HALF + 0.35, off) * smoothstep(FIELD.end.y + 0.3, FIELD.end.y - 0.4, z)
 			var rim := minf(minf(x - FIELD.position.x, FIELD.end.x - x), z - FIELD.position.y)
 			if off > PATH_HALF:
@@ -258,7 +262,7 @@ func _plant(rng: RandomNumberGenerator) -> void:
 		var x := FIELD.position.x + 0.6
 		while x < FIELD.end.x - 0.5:
 			x += rng.randf_range(0.13, 0.22)
-			if absf(x - AT.x) < PATH_HALF + 0.3 or rng.randf() < 0.06:
+			if absf(x) < PATH_HALF + 0.3 or rng.randf() < 0.06:
 				continue
 			var pz := z + rng.randf_range(-0.22, 0.22)
 			var v := drift.get_noise_2d(x, pz * 1.6) + rng.randf_range(-0.07, 0.07)
@@ -270,16 +274,15 @@ func _plant(rng: RandomNumberGenerator) -> void:
 			h.add(kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.85, 1.2), s)), at), tint)
 			var key := "%s %d" % [kind, absi(hash(at.snapped(Vector3.ONE * 0.01))) % Herbs.VARIANTS]   # as Herbs.add files it
 			var herb: String = "lavender" if kind == "spikes" else ("sage" if kind == "bush" else AlchemyItems.BY_PETAL[Herbs.PETALS.find(tint)])
-			herb_spots.append([herb, at, key, h._list[key].size() - 1])
-	# a loose border along the front fence and the path
-	for k in 46:
-		var side := -1.0 if k % 2 else 1.0
-		var x := AT.x + side * rng.randf_range(1.6, 10.2)
-		var z := YARD.end.y - rng.randf_range(0.35, 0.8)
-		if absf(x - AT.x - 3.6) < 1.4:
+			herb_spots.append([herb, to_global(at), key, h._list[key].size() - 1])
+	# a loose border outside the garden wall, either side of the gate
+	for k in 26:
+		var x := rng.randf_range(YARD.position.x + 0.2, -SHOP.w * 0.5 - 0.4)
+		if absf(x - GATE.x) < GATE_HALF + 0.5:
 			continue
-		var s := rng.randf_range(0.9, 1.35)
-		h.add("spikes" if k % 5 == 0 else "flowers", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s), _on(x, z)), Herbs.petal(rng))
+		var s := rng.randf_range(0.8, 1.2)
+		h.add("spikes" if k % 5 == 0 else "flowers", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * s),
+			_on(x, YARD.end.y + rng.randf_range(0.4, 0.8))), Herbs.petal(rng))
 	var keys: Array = h._list.keys()
 	h.commit(self)
 	var beds := get_child(get_child_count() - 1)
@@ -299,19 +302,19 @@ func show_plant(i: int, size: float) -> void:
 
 # ------------------------------------------------------- where customers walk
 
-## Out on the Cliff Walk, to one side of the gate.
+## Up or down Lantern Way.
 func lane(side: float) -> Vector3:
-	return _on(AT.x + side * 17.0, 25.5) + Vector3(0, 0.3, 0)
+	return _lanes[0 if side > 0.0 else 1]
 
 
-## From the walk, through the gate and the front door.
+## From the street, through the front door.
 func way_in() -> Array:
-	return [_on(AT.x, YARD.end.y + 2.2), _on(AT.x, YARD.end.y - 1.6), front_door + Vector3(0, 0, 1.6), front_door + Vector3(0, 0, -1.3)]
+	return [to_global(_on(0.0, 9.0)), from_door(Vector3(0, 0, 1.6)), from_door(Vector3(0, 0, -1.3))]
 
 
 ## 0 at the counter, 1 waiting by the herb baskets.
 func stand(slot: int) -> Vector3:
-	return front_door + (Vector3(0.2, 0, -2.55) if slot == 0 else Vector3(2.4, 0, -2.3))
+	return from_door(Vector3(0.2, 0, -2.55) if slot == 0 else Vector3(2.4, 0, -2.3))
 
 
 ## The brewing bench along the left wall: a chest of little labelled drawers
@@ -362,7 +365,7 @@ func _bench(tm: TownMesh, at: Vector3) -> void:
 	tm.add_shape(body, Transform3D(Basis(), Vector3(0, 0.55, D * 0.5)))
 	tm.pop()
 	var glow := OmniLight3D.new()
-	glow.position = at + Vector3(0.75, 1.6, 0.4)
+	glow.position = at + Vector3(0.4, 1.6, -0.75)
 	glow.light_color = Color(1.0, 0.72, 0.42)
 	glow.light_energy = 0.9
 	glow.omni_range = 3.2

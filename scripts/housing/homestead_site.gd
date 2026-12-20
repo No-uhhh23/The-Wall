@@ -13,7 +13,7 @@ extends Node3D
 ## changes. Geometry uses the town's own kit (TownMesh, TownBuilding,
 ## TownProps), so it looks like the rest of the outpost.
 
-const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
+
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 signal plot_rebuilt(index: int)
@@ -61,9 +61,6 @@ func rebuild_all() -> void:
 
 ## Rebuilds plot i if its look changed (or always with force).
 func rebuild(i: int, force := false) -> void:
-	if i == ApothecaryHome.PLOT and ApothecaryHome.lives_here():
-		plots[i].gate = Vector3(0, -999, 0)   # her shop stands here: nothing for sale
-		return
 	var st := _state_key(i)
 	if not force and st == plots[i].state and plots[i].node != null:
 		return

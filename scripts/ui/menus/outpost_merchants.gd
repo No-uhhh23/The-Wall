@@ -78,6 +78,8 @@ func _find_stands() -> void:
 		for n in get_tree().get_nodes_in_group(Carving.GROUP):
 			signs[String(n.get_meta("place"))] = n
 	for shop in ShopCatalog.SHOPS:
+		if ShopCatalog.away(shop):
+			continue
 		if shop.has("building"):
 			var key := "%s_%s" % [shop.building, shop.get("marker", "Shopkeeper")]
 			if not spots.has(key):
@@ -297,8 +299,8 @@ func _spawn(st: Dictionary) -> Node3D:
 	var a = ADVENTURER.instantiate()
 	a.name = "Merchant_%s" % shop.id
 	a.display_name = shop.keeper
-	a.class_id = CLASSES[absi(String(shop.id).hash()) % CLASSES.size()]
-	a.sex = "female" if absi(String(shop.keeper).hash()) % 2 == 0 else "male"
+	a.class_id = shop.get("class", CLASSES[absi(String(shop.id).hash()) % CLASSES.size()])
+	a.sex = shop.get("sex", "female" if absi(String(shop.keeper).hash()) % 2 == 0 else "male")
 	a.add_to_group("merchants")
 	_main.add_child(a)
 	a.global_position = st.pos + Vector3(0, 0.15, 0)

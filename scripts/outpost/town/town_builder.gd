@@ -89,6 +89,7 @@ func build(shaft_xs: Array) -> void:
 	var specs := _building_specs()
 	for s in specs:
 		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
+	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
@@ -458,8 +459,10 @@ func _building_specs() -> Array:
 		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true})
 	B.append({"name": "Tailor", "title": "Needle & Hem\ntailor & dyer", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
 		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1})
-	B.append({"name": "Apothecary", "title": "Mossbottle\napothecary", "at": Vector2(-20, -72), "w": 7.5, "d": 7.5, "floors": 3, "kind": "apothecary",
-		"wall": "stone", "upper": "plaster_sage", "roof": "shingle_moss", "turret": 1, "ivy": true, "stairs": false})
+	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
+	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
+		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
+		"wall": "stone_warm", "upper": "plaster", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "chimney": true})
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
@@ -517,7 +520,10 @@ func _building_specs() -> Array:
 			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
 		k += 1
 	for s in B:
-		s.seed = hash(s.name) + town_seed
+		if s.has("seed"):
+			r.randf()      # the roll _snap would have made: keeps every other house as it was
+		else:
+			s.seed = hash(s.name) + town_seed
 		if s.has("fixed"):
 			s.at = s.fixed
 		_snap(s)

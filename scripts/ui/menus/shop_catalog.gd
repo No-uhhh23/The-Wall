@@ -67,7 +67,8 @@ const SHOPS := [
 		"greeting": "Every staff remembers the tree. Choose one that remembers kindly.",
 		"sells": [{"kind": "weapon", "weapon_types": CASTING, "tier_max": 2}, {"ids": [&"band_of_accord"]}], "stock_size": 7, "ranked": true,
 		"buys": ["weapon", "relic"], "buy_rate": 0.45},
-	{"id": "apothecary", "keeper": "Mother Ysolde", "title": "Mossbottle Apothecary", "building": "Apothecary",
+	{"id": "apothecary", "keeper": "Lily", "title": "Moss & Wildflower  ·  apothecary", "building": "Apothecary",
+		"class": "apothecary", "sex": "female",
 		"greeting": "Drink it slowly. Or quickly, if something is chewing on you.",
 		"sells": [{"ids": [&"minor_tonic", &"greater_tonic", &"hearthbread"]}], "stock_size": 3,
 		"buys": ["consumable", "loot"], "buy_rate": 0.5},
@@ -184,11 +185,18 @@ static func is_ore(id: StringName) -> bool:
 	return StringName(id) in MORE_ORE or (LootCatalog.has_item(id) and LootCatalog.ITEMS[id][1] == "ore")
 
 
+## Nobody keeps this shop: the player is its keeper (Lily).
+static func away(shop: Dictionary) -> bool:
+	return shop.get("class", "") == PlayerChoice.class_id and ClassCatalog.starts_in_town(PlayerChoice.class_id)
+
+
 ## The merchant who pays most for one of these, or {}.
 static func best_buyer(it: Dictionary) -> Dictionary:
 	var best := {}
 	var top := 0
 	for s in SHOPS:
+		if away(s):
+			continue
 		var p := sell_price(s, it)
 		if p > top:
 			top = p

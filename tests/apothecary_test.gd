@@ -41,25 +41,26 @@ func _run() -> void:
 	ok(home.herb_spots.size() > 600, "%d plants in the field" % home.herb_spots.size())
 	var space: PhysicsDirectSpaceState3D = main.get_world_3d().direct_space_state
 	var box := BoxShape3D.new()
-	box.size = Vector3(20.0, 3.0, 16.0)
+	box.size = Vector3(13.6, 1.6, 14.6)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	q.transform = Transform3D(Basis(), home.field_middle + Vector3(0, 2.6, 0))
+	q.transform = Transform3D(home.global_basis, home.field_middle + home.global_basis * Vector3(-4.1, 1.7, 0))
 	var bad := []
 	for h in space.intersect_shape(q, 32):
 		if not h.collider is CharacterBody3D and not h.collider is Area3D and not home.is_ancestor_of(h.collider) and h.collider.name != "TerrainBody":
 			bad.append(str(h.collider.get_path()))
 	ok(bad.is_empty(), "nothing else stands in the field %s" % [bad])
 	var site := main.find_child("CliffsideRow", true, false)
-	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[home.PLOT].id) == null, "her plot is not for sale")
+	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oakshade plot is for sale again")
+	ok(main.get_node_or_null("Merchant_apothecary") == null and get_nodes_in_group("merchants").size() > 3, "no second Lily behind the counter")
 	# Walk it: a body pushed along, the way the player moves.
 	p.set_physics_process(false)
 	for c in p.get_children():
 		c.process_mode = Node.PROCESS_MODE_DISABLED
-	var f: Vector3 = home.front_door
 	var b: Vector3 = home.back_door
-	for leg: Array in [["through the front door", f + Vector3(0, 0, -1.2)], ["round the counter", f + Vector3(2.4, 0, -2.6)],
-			["past it", b + Vector3(2.4, 0, 2.0)], ["to the back door", b + Vector3(0, 0, 1.2)], ["out to the field", home.field_middle]]:
+	for leg: Array in [["through the front door", home.from_door(Vector3(0, 0, -1.2))], ["round the counter", home.from_door(Vector3(2.4, 0, -2.6))],
+			["past it", b + home.global_basis * Vector3(2.4, 0, 2.0)], ["to the back door", b + home.global_basis * Vector3(0, 0, 1.2)], ["out to the field", home.field_middle],
+			["back along the wall", home.to_global(Vector3(-0.5, 0, -5.0))], ["to the gate", home.to_global(Vector3(-8.4, 0, -5.2))], ["and out of it", home.to_global(Vector3(-8.4, 0, -2.2))]]:
 		ok(await _walk(p, leg[1]), "walk %s" % leg[0])
 	print("RESULT apothecary: %d failed" % fails)
 	quit(1 if fails else 0)

@@ -60,7 +60,7 @@ const CLASSES := {
 		"name": "Apothecary",
 		"element": "Herb",
 		"tagline": "Already home.",
-		"description": "No climb, no oath at the cliff: you live here. You own a little plot in town with your own apothecary, and out the back door a field of flowers and herbs waits to be picked.",
+		"description": "No climb, no oath at the cliff: you live here. The apothecary on Lantern Way is yours, and out the back door a walled garden of flowers and herbs waits to be picked.",
 		"cloak_name": "Herbwife's Shawl",
 		"cloak_description": "A short shawl of undyed linen, its hem embroidered with sprigs of lavender and marigold.",
 		"accent": Color(0.95, 0.82, 0.45),

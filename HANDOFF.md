@@ -7,13 +7,15 @@ game keeps its own section; update yours when you change it.
 
 **APOTHECARY CLASS: DONE (Dec 19, merged).** 6th class, **Lily only**, lives in town instead of climbing.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
-  (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her gate on every load.
-- Home: `scripts/housing/apothecary_home.gd`, only added for her. It stands on Cliffside Row plot 3
-  (Oakshade), which `HomesteadSite` then neither builds nor sells. Two-floor shop, back door
-  (TownBuilding `back_door`), fenced field of ~1000 flowers, lavender and bushes in rows.
+  (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
+- Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).
+  `scripts/housing/apothecary_home.gd` adds the sign, bench and walled garden in every game, in the shop's own space (+Z = out the front);
+  wall and wicket: `garden_wall.gd`. Only Lily the player can pick, brew and get customers.
+- Lily the NPC keeps the shop (`shop_catalog.gd` "apothecary"; she replaced Mother Ysolde). Playing as Lily, `ShopCatalog.away()` removes her.
+- Cliffside Row has all its plots for sale again (Dec 19: Noah wanted the shop in town, not on a house plot).
 - Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
-- Test: `tests/apothecary_test.gd` (start, walk gate -> shop -> back door -> field). It WRITES THE SAVE SLOT:
-  point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
+- Test: `tests/apothecary_test.gd` (start, walk door -> shop -> back door -> field -> garden gate). It WRITES THE SAVE SLOT:
+  `tests/lily_keeper_test.gd`: any other class meets her. Point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
 - **Potion making: DONE (Dec 19)**, all in `scripts/alchemy/`, added by the home (`apothecary_work.gd`):
   - `alchemy_items.gd`: 8 field herbs, 12 recipes, ranks (0/4/12/25 customers served), quality pay. `PlayerData.item()` reads it.
   - `brewing.gd`: stores, parts prices, delivery, what each explorer remembers. Saved in `SaveGame.extra["alchemy"]`.

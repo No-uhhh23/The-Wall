@@ -85,7 +85,7 @@ const SAMPLE_ITEMS := {
 	&"trail_rations": {"name": "Trail Rations", "kind": "consumable", "slot": "", "rarity": "common", "weapon_type": "",
 		"stats": {"heal": 35}, "value": 5, "weight": 0.4, "description": "Hard cheese, harder biscuit, a strip of salt pork. Food for the far side."},
 	&"greater_tonic": {"name": "Greater Tonic", "kind": "consumable", "slot": "", "rarity": "rare", "weapon_type": "",
-		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Mother Ysolde won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
+		"stats": {"heal": 90}, "value": 30, "weight": 0.3, "description": "Lily won't say what's in it. Whatever it is, it closes wounds you can see bone through."},
 	&"map_fragment_deepwood": {"name": "Map Fragment: Deepwood", "kind": "map", "slot": "", "rarity": "rare", "weapon_type": "",
 		"stats": {}, "value": 35, "weight": 0.1, "description": "A torn corner of a survey, marking a path through the Deepwood no one has walked twice."},
 }

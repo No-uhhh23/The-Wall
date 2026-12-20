@@ -98,7 +98,7 @@ func _herb_prompt() -> String:
 
 func _nearest_herb() -> int:
 	var p := player.global_position
-	if not home.FIELD.grow(1.0).has_point(Vector2(p.x, p.z)):
+	if not home.in_field(p):
 		return -1
 	var picked: Dictionary = Brewing.data().picked
 	var best := 1.7 * 1.7
@@ -180,7 +180,7 @@ func _prompt(slot: int) -> String:
 	return "Talk to %s" % c.who.name
 
 
-## Someone turns in off the Cliff Walk. Returns their record.
+## Someone turns in off Lantern Way. Returns their record.
 func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	var slot := 0 if _at_slot(0).is_empty() else 1
 	if not _at_slot(slot).is_empty():
@@ -204,7 +204,7 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	var brain := GuideBrain.new()
 	brain.name = "GuideBrain"
 	a.add_child(brain)
-	home.add_child(a)
+	home.get_parent().add_child(a)
 	a.global_position = home.lane(1.0 if randf() < 0.5 else -1.0)
 	brain.watch = player
 	Wardrobe.regular(a, who.name)
@@ -223,7 +223,7 @@ func _walk_in(c: Dictionary) -> void:
 		if c.state != "coming":
 			return
 	c.state = "waiting"
-	c.brain.face_point(home.stand(c.slot) + Vector3(0, 0, -3))
+	c.brain.face_point(home.stand(c.slot) + home.global_basis * Vector3(0, 0, -3))
 	if player.global_position.distance_to(c.body.global_position) < NEAR:
 		Sfx.play(self, "chime", 1.5, -18.0)
 		hosts.toast("%s has come into the shop." % c.who.name)

@@ -107,13 +107,13 @@ func _run() -> void:
 	ok(Brewing.unpack() >= 3 and Brewing.stored("glowmoss") == moss + 3, "unpacked parts from the bag")
 
 	# a customer
-	p.global_position = home.station + Vector3(0.6, 0.3, 0)
+	p.global_position = home.station + home.global_basis * Vector3(0.6, 0.3, 0)
 	var people: Array = load("res://scripts/alchemy/explorers.gd").PEOPLE
 	var c: Dictionary = work.come_in(people[0], "mending_draught")
 	ok(await _until(func() -> bool: return c.state == "waiting", 40.0), "%s walks in" % c.who.name)
 	ok(c.body.global_position.distance_to(home.stand(0)) < 1.5, "and stands at the counter")
-	await _look(home.front_door + Vector3(1.9, 1.9, -5.6), home.station + Vector3(-0.9, 0.7, 0.9), "bench")
-	await _look(home.front_door + Vector3(-2.6, 1.8, -5.4), home.stand(0) + Vector3(0.4, 1.0, 0), "customer")
+	await _look(home.from_door(Vector3(1.9, 1.9, -5.6)), home.station + home.global_basis * Vector3(-0.9, 0.7, 0.9), "bench")
+	await _look(home.from_door(Vector3(-2.6, 1.8, -5.4)), home.stand(0) + home.global_basis * Vector3(0.4, 1.0, 0), "customer")
 	var box: Node = work.hosts.dialogue
 	work.talk(c)
 	await _drive(box, func() -> bool: return c.state == "ordered" and not box.is_open)
@@ -149,9 +149,12 @@ func _run() -> void:
 	var on_disk := ConfigFile.new()
 	on_disk.load("user://save_0.cfg")
 	ok(int(on_disk.get_value("extra", "data", {}).get("alchemy", {}).get("served", 0)) == 1, "and it is all saved")
-	await _look(home.arrival + Vector3(1.2, 1.6, 4.5), home.front_door + Vector3(0.6, 2.2, 0), "front")
-	await _look(home.arrival + Vector3(3.6, 0.9, 2.6), home.get_node("CarvedSign").global_position, "sign")
-	await _look(home.field_middle + Vector3(7.5, 3.0, -7.0), home.field_middle + Vector3(-2, 0, 2), "field")
+	await _shot("start")
+	await _look(home.arrival + home.global_basis * Vector3(-1.5, 2.0, 5.5), home.from_door(Vector3(0.6, 2.2, 0)), "front")
+	await _look(home.to_global(Vector3(6.2, 0, 7.0)) + Vector3(0, home.arrival.y + 0.6, 0), home.get_node("CarvedSign").global_position, "sign")
+	await _look(home.field_middle + home.global_basis * Vector3(-13.5, 4.5, 11.0), home.field_middle + home.global_basis * Vector3(-3, 0, 0), "field")
+	await _look(home.to_global(Vector3(-9.5, 0, 1.5)) + Vector3(0, home.front_door.y + 1.7, 0), home.to_global(Vector3(-7.2, 0, -7)) + Vector3(0, home.front_door.y, 0), "wall")
+	await _look(home.field_middle + home.global_basis * Vector3(2, 17, -13), home.field_middle + home.global_basis * Vector3(-3, 0, 3), "above")
 	if shots != "":
 		print("FPS in the field: ", Engine.get_frames_per_second())
 	print("RESULT alchemy: %d failed" % fails)
