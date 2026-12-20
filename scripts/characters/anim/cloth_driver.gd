@@ -223,7 +223,7 @@ func apply(near: int) -> void:
 
 	# The class cloak, on the chest.
 	var cloak := look._cloak
-	if cloak and is_instance_valid(cloak) and cloak.visible:
+	if cloak and is_instance_valid(cloak) and cloak.visible and cloak.get_child_count() > 0:   # Lily has no cloak sheet
 		var g := cloak.get_child(0) as GeometryInstance3D
 		s = _hang(frame * C.basis, lean, Vector3.UP)
 		e = _hang(frame * C.basis, hem, Vector3.UP)

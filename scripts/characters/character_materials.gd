@@ -80,6 +80,11 @@ static func body(class_id: String) -> Material:
 	if not _cache.has(key):
 		var mat := _shader_mat(BODY_SHADERS.get(class_id, BODY_SHADERS["shadow"]))
 		_apply(mat, BODY_TOON.get(class_id, {}))
+		if class_id == "apothecary":
+			var face := _lily_face()
+			if face:
+				mat.set_shader_parameter("face_tex", face)
+				mat.set_shader_parameter("use_face_tex", true)
 		if class_id == "shadow":
 			mat.next_pass = _shader_mat("shadow_outline.gdshader")
 		elif class_id != "apothecary" and ResourceLoader.exists(ART_OUTLINE):   # Lily's face is reshaped in her vertex shader: an outline shell would show the old nose
@@ -90,6 +95,18 @@ static func body(class_id: String) -> Material:
 			mat.next_pass = outline
 		_cache[key] = mat
 	return _cache[key]
+
+
+## Lily's face, cut from Noah's model sheet. Falls back to the raw PNG before the editor has imported it.
+static func _lily_face() -> Texture2D:
+	const PATH := "res://textures/apothecary/lily_face.png"
+	if ResourceLoader.exists(PATH):
+		return load(PATH)
+	var img := Image.load_from_file(ProjectSettings.globalize_path(PATH))
+	if img == null or img.is_empty():
+		return null
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 ## A fresh cloak material (not shared). Pass overrides for uniforms.

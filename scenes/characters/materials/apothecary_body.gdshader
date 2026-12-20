@@ -4,10 +4,26 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 #include "res://scenes/characters/materials/char_common.gdshaderinc"
 
-uniform vec3 tint : source_color = vec3(0.93, 0.76, 0.64);
+uniform vec3 tint : source_color = vec3(0.95, 0.835, 0.78);   // matched to Noah's model sheet
 uniform vec3 blush : source_color = vec3(0.95, 0.58, 0.52);
 uniform vec3 shade : source_color = vec3(0.78, 0.52, 0.44);
-// Lily's painted anime face (body space: eye centres at +-x, face front is -z).
+// Lily's face is Noah's model sheet itself (textures/apothecary/lily_face.png), laid
+// over the front of the head: eyes at uv (0.27|0.73, 0.31), mouth at uv y 0.80.
+uniform sampler2D face_tex : source_color, filter_linear_mipmap, repeat_disable;
+uniform bool use_face_tex = false;
+
+vec4 sheet_face(vec3 p) {
+	if (p.z > -0.03 || p.y < 1.5 || p.y > 1.66) {
+		return vec4(0.0);
+	}
+	vec2 uv = vec2(0.5 - p.x / 0.172, 0.31 + (1.604 - p.y) / 0.104);
+	vec2 q = (uv - vec2(0.5, 0.57)) / vec2(0.47, 0.5);
+	float mask = 1.0 - smoothstep(0.82, 1.0, length(q));
+	vec3 c = texture(face_tex, clamp(uv, vec2(0.0), vec2(1.0))).rgb;
+	return vec4(c, mask);
+}
+
+// Lily's painted anime face (fallback when the sheet texture is missing) (body space: eye centres at +-x, face front is -z).
 uniform vec2 eye_at = vec2(0.031, 1.602);
 uniform vec2 eye_size = vec2(0.0165, 0.0135);
 uniform vec3 iris_top : source_color = vec3(0.16, 0.26, 0.5);
@@ -22,7 +38,7 @@ varying vec3 body_pos;
 
 void vertex() {
 	body_pos = CUSTOM0.xyz;
-	// The head sculpt itself is soft and small-nosed now (human.py, Dec 20): nothing to press back.
+	// Lily wears head_lily.res: a smooth face with no sculpted features under the sheet face.
 }
 
 // Paints the face over the skin. Returns colour in rgb and coverage in a.
@@ -100,11 +116,12 @@ void fragment() {
 	float warmth = smoothstep(0.55, 0.85, big) * 0.25;
 	c = mix(c, blush, warmth);
 	c = mix(c, shade, f * 0.25);
-	vec4 face = anime_face(p);
+	vec4 face = use_face_tex ? sheet_face(p) : anime_face(p);
 	c = mix(c, face.rgb, face.a);
 	ALBEDO = c;
+	EMISSION = c * face.a * 0.3;   // keeps the sheet's colours from washing out in shade
 	NORMAL = bump_normal(NORMAL, VERTEX, grain * 0.00012, 1.0);
 	ROUGHNESS = 0.62 + grain * 0.1;
 	SPECULAR = 0.35;
-	BACKLIGHT = vec3(0.55, 0.22, 0.16);
+	BACKLIGHT = vec3(0.55, 0.22, 0.16) * (1.0 - face.a);
 }

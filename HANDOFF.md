@@ -40,6 +40,13 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   1 min in the cloud). Lily's vertex nose press is gone; painted mouth/nose moved to the new sculpt.
   Shots: /mnt/project-files/apothecary/new_heads_bodies.jpg (Lily, Argent male, Verdant female).
   Not yet checked: every armour set on the new bodies for poke-through (render the armory sheet).
+- DONE (Dec 20 06:40, Noah: "Face. Make it identical"): Lily's face IS the sheet: textures/apothecary/
+  lily_face.png (crop of Noah's model sheet) is laid on the front of a smooth, featureless head
+  (models/people/head_lily.res, `python3 tools/sculpt/people.py out.bin lily --sex=female`, Human(smooth=True))
+  by `sheet_face()` in apothecary_body.gdshader (uv: eyes at 0.27/0.73, 0.31; soft elliptical mask; skin tint
+  matched to the sheet). CharacterMaterials._lily_face() falls back to Image.load_from_file before import.
+  The painted anime_face() stays as a fallback. ClothDriver skips a Cloak node with no sheet (Lily).
+  Compare shot: /mnt/project-files/apothecary/lily_sheet_face.jpg.
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,

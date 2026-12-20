@@ -23,11 +23,22 @@ def body(book, sex):
     book.mesh(ROOT + "head_%s.res" % sex, [("skin", 6500, dict(P=P - o, N=N, I=I, C=col(ao), K=K(P))), ("eyes", 0, dict(P=P2 - o, N=N2, I=I2, C=col(Z), K=K(P2)))])
 
 
+def lily_head(book):
+    """Lily's head: the female skull with a smooth, featureless face; her face is Noah's model sheet,
+    painted on by apothecary_body.gdshader. The eye surface is kept (hidden inside) so materials line up."""
+    H = Human("female", smooth=True); K = lambda P: np.concatenate([P * [1, 1, -1], np.zeros((len(P), 1))], 1)
+    col = lambda ao: np.stack([np.ones(len(ao))] * 3 + [ao], 1)
+    P, N, I, ao = H.skull.build(h=.0021, lo=(-.02, H.head - .05, -.14), hi=(.12, H.head + .25, .15)); o = H.body.pivots["head"][1]
+    P2, N2, I2 = H.eyes(); P2 = P2 - [0, 0, .02]; Z = np.ones(len(P2))
+    book.mesh(ROOT + "head_lily.res", [("skin", 6500, dict(P=P - o, N=N, I=I, C=col(ao), K=K(P))), ("eyes", 0, dict(P=P2 - o, N=N2, I=I2, C=col(Z), K=K(P2)))])
+
+
 def main():
     args = [a for a in sys.argv[2:] if not a.startswith("--")]; sexes = [a[6:] for a in sys.argv if a.startswith("--sex=")] or ["male", "female"]; slots = [a[7:] for a in sys.argv if a.startswith("--slot=")]
     book = Book(); t = time.time()
     for sex in sexes:
         if not args or "body" in args: body(book, sex)
+        if sex == "female" and (not args or "lily" in args): lily_head(book)
         names = [n for n in armory.SETS if not args or n in args] if armory else []
         if not names: continue
         cut = Cut(sex)

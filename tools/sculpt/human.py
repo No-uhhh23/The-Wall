@@ -34,7 +34,8 @@ class Caps:
 
 
 class Human:
-    def __init__(s, sex):
+    def __init__(s, sex, smooth=False):
+        s.smooth = smooth   # a featureless soft face, for a painted face texture (Lily)
         s.sex = sex; s.d = d = DIMS[sex]; F = sex == "female"; s.F = F
         s.hip = d["hip_y"]; s.spine = s.hip + d["spine_y"]; s.chest = s.spine + d["chest_y"]
         s.sh = A([d["shoulder"][0], s.chest + d["shoulder"][1], 0]); s.neck = s.chest + d["neck_y"]; s.head = s.neck + d["neck"]
@@ -127,6 +128,11 @@ class Human:
             add(Ball(H(.040, .072, .054), (.022, .020, .016)), .018)                                                               # full, soft cheeks
         else:
             add(Caps([H(.061, .096, .022) + (.007,), H(.048, .086, .052) + (.0075,), H(.036, .080, .064) + (.005,)]), .016)          # cheekbone
+        if s.smooth:
+            add(Ball(H(0, .085, .060), (.040, .045, .026)), .03)        # one soft rounded front instead of features
+            add(Caps([H(.066, .080, -.006) + (.0050,), H(.074, .098, -.012) + (.0085,), H(.077, .114, -.020) + (.0065,), H(.074, .124, -.026) + (.003,)]), .007)
+            s.eye = A(H(.0300, .1030, .0715)); s.hk = k
+            return
         add(Caps([H(.008, .124, .079) + (.0050,), H(.030, .127, .071) + (.0055,), H(.056, .121, .044) + (.005,)]), .016)                       # brow
         n = .55 if F else .8        # nose size
         add(Caps([H(0, .118, .080) + (.0055 * n + .002,), H(0, .100, .0845) + (.006 * n,), H(0, .080 + (.004 if F else 0), .0845 + .009 * n) + (.0062 * n,), H(0, .074 + (.004 if F else 0), .082 + .006 * n) + (.0052 * n,)]), .012)   # nose
