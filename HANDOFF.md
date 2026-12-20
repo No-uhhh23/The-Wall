@@ -2195,6 +2195,11 @@ Tools: `tests/qa_shots.sh --lights=Wallwood` photographs lamps; `tests/beyond_si
   New plain wares: add the colour to `SURFACES` and the key to `GOODS`.
 - Rugs: `art/shaders/rug.gdshader`, colours in `TownMats.RUGS`.
 - A stall whose spot is taken moves to the nearest free one on the street.
+- Counter goods on stalls are drawn `STALL_DISPLAY` (1.3x) larger than life
+  about their own foot (`_zoom`), so they read from the street; shelf and wall
+  goods stay real size. The blade stall shows its swords and axes on a slanted
+  display board. Dec 20: all 20 building kinds re-rendered with
+  `interior_shots.gd`, nothing floating or clipping seen.
 - Look: `tests/interior_shots.gd -- home,inn,stalls` (no town build, 20 s;
   prints surfaces and triangles per building). Homes under 10.5 m wide have no
   walkable upstairs.
