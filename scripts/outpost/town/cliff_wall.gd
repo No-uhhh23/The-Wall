@@ -41,7 +41,7 @@ func build(town: Node3D, tm: TownMesh, height: Callable) -> void:
 	town.add_child(root)
 	for r in RUNS:
 		await _run(r[0], r[1], tm, height)
-	_parapet(tm)
+	await _parapet(tm)
 	await _pots(tm, height)
 	await Pace.rest("cliff wall: lookout")
 	_arrival(tm)
@@ -253,6 +253,7 @@ func _parapet(tm: TownMesh) -> void:
 				tm.pop()
 			s += l
 		y += ch
+		await Pace.rest("cliff wall: parapet course")
 	# the coping: broad, hollowed by elbows, one stone slipped
 	var s := -0.1
 	while s < total:
@@ -266,6 +267,7 @@ func _parapet(tm: TownMesh) -> void:
 		Stones.block(tm, Vector3(0, y + 0.085 + rng.randf_range(-0.012, 0.012), 0.08 if slipped else rng.randf_range(-0.02, 0.02)), Vector3(l - 0.02, rng.randf_range(0.17, 0.21), rng.randf_range(0.58, 0.64)),
 			"stone_big_cut", Vector3(rng.randfn(0, 1.0), 9.0 if slipped else rng.randfn(0, 1.2), -5.0 if slipped else rng.randfn(0, 0.8)), 6, 0.06)
 		tm.pop()
+	await Pace.rest("cliff wall: coping")
 	# what broke away, on the paving inside
 	var spot: Transform3D = at.call(broken)
 	for k in 7:
@@ -278,6 +280,7 @@ func _parapet(tm: TownMesh) -> void:
 		Stones.courses(tm, Vector3(0, -0.1, 0), Vector3(0.82, 1.42, 0.95), "stone_big_cut", rng, 0.4, 0.0, 5)
 		Stones.block(tm, Vector3(0, 1.41, 0), Vector3(1.0, 0.2, 1.12), "stone_big_cut", Vector3(0, 4, 0), 6, 0.06)
 		tm.pop()
+	await Pace.rest("cliff wall: piers")
 	# solid all the way round, at the height it always was
 	for k in 12:
 		var xf: Transform3D = at.call(total * (k + 0.5) / 12.0)
