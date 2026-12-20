@@ -22,17 +22,18 @@ where it left the published `main`), not with a plain `git merge`.
    Noah often plays while work runs: never stop Godot processes you did not start.
    Nothing is uncommitted and nothing is running.
 
-   1. **Loading screens** (item 1 below, almost done; last edits are in this commit).
-      Measured Dec 19 17:25, headless: title to class select worst 67 ms; continue with a
-      cold town 28.6 s, worst 125 ms, 24 gaps over 50 ms; shaft to beyond 16.8 s, worst
-      57 ms, 4 gaps over 50 ms; first seconds in play have none over 50 ms.
-      Left, biggest first: `cliff wall: pots` 112; `secrets: place` 58;
-      `outpost: ridge rock` 71; `person: body` 50; `house: furnishing` and
-      `ground floor` 50-67; `ruins: throne` 65; `town: stall` 57; `shaft gate` 48.
-      Not run this time: a new game, the warm (cached) town, crossing_test,
-      death_home_test, intro_test (over 200 s), story_test (over 300 s).
-      Windowed shader/upload stalls: check whether `load_stall_test` covers them now.
-      qa_parse, smoke, loading_flow, beyond and town tests pass with no script errors.
+   1. **Loading screens**: done enough (Dec 20, cloud thread). Headless, cold town:
+      continue 82 ms worst, new game 90, shaft to beyond 79, back 99, death home 98,
+      title 47; the first seconds in play stay under 30 ms. Leftovers (~50-100 ms):
+      `secrets: place` (unmarked work just before the first outpost secret, likely the
+      deferred merchants/stables plus the first physics step), `person: body` ~25,
+      `town: stall`, `ruins: head/throne` ~40-50, beyond `menu frame` ~70 on the first
+      trip. Some cloud runs show one-off 0.3-0.9 s spikes at random places (cold disk
+      reads on a fresh machine); check on the PC before chasing them.
+      Tests: smoke, loading_flow, crossing, death_home, intro pass with no script errors.
+      story_test: "held the Beacon (0 kills)" fails with freed-node errors inside the
+      test (story_test.gd:110-221) – check whether that is the test holding a node
+      across the slower, paced beyond build.
    2. **Spikes and props on the Wall** (Noah, with a screenshot from the meadow south of
       the North Gate, 08:54 in the morning, looking north): "the spikes on the low part
       of the wall are an odd color and are just cones. Everything needs to look organic."
