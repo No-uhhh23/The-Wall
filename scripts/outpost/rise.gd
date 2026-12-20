@@ -89,7 +89,7 @@ static func _bend_mesh(mi: MeshInstance3D) -> void:
 			w.y += at(w.z)
 			v[i] = inv * w
 		arr[Mesh.ARRAY_VERTEX] = v
-		out.add_surface_from_arrays(src.surface_get_primitive_type(s), arr)
+		out.add_surface_from_arrays((src as ArrayMesh).surface_get_primitive_type(s) if src is ArrayMesh else Mesh.PRIMITIVE_TRIANGLES, arr)
 		out.surface_set_material(s, src.surface_get_material(s))
 	mi.mesh = out
 	for c in mi.get_children():
