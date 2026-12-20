@@ -47,24 +47,29 @@ var gen: BeyondWorldGen
 var _rng := RandomNumberGenerator.new()
 
 
+const SITES_VERSION := 1
+
+
 func build(world: BeyondWorldGen) -> void:
 	gen = world
 	_rng.seed = BeyondWorldGen.SEED + 300
 	var site_seed := 0
 	var placed: Array = []
 	var where := {}
+	# Where every site stands: wide searches over the land, only reading it, so
+	# all done in one worker job and kept in user://cache (bump SITES_VERSION
+	# when the searches change).
+	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.SEED, SITES], func() -> Array:
+		var found: Array = []
+		for n in SITES:
+			var e: Array = SITES[n]
+			found.append(_find_site(e[1], e[2], found) if e.size() > 2 else gen.find_flat(e[1], 160.0, 3.0))
+		return found, "landmarks: find sites")
 	for site_name in SITES:
 		site_seed += 1
 		var kind: String = SITES[site_name][0]
 		var is_castle := kind == "castle"
-		var entry: Array = SITES[site_name]
-		var xz: Vector2
-		if entry.size() > 2:   # a wide search, 50 ms: only reads the land, so on a worker
-			var spot: Array = []
-			await Pace.on_worker(func() -> void: spot.append(_find_site(entry[1], entry[2], placed)), "landmark: find site")
-			xz = spot[0]
-		else:
-			xz = gen.find_flat(entry[1], 160.0, 3.0)
+		var xz: Vector2 = spots[placed.size()]
 		placed.append(xz)
 		where[site_name] = xz
 		var root := Node3D.new()

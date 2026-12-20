@@ -35,6 +35,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var gen: BeyondWorldGen
 var _bodies: Array[RID] = []
 var _meshes := {}            # Kind -> Array of Mesh variants
+var _mesh_counts: Array = []  # Kind -> how many variants (read by the planners)
 var _shapes := {}            # key -> Shape3D (kept alive for the bodies)
 var _rng := RandomNumberGenerator.new()
 var _cluster := FastNoiseLite.new()
@@ -62,11 +63,20 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	plants.name = "Plants"
 	plants.tree_range = TREE_RANGE
 	add_child(plants)
+	# Where everything stands is worked out on all cores (each cell with its own
+	# dice) and kept in user://cache; here only the nodes are made, a cell a slice.
 	var cells := int(BeyondWorldGen.HALF * 2.0 / CELL)
-	for cz in cells:
-		for cx in cells:
-			await _build_cell(cx, cz)
-			await Pace.rest("scatter: cell")
+	var keep := clearings.duplicate(true)
+	var sizes: Array = []
+	for kind in Kind.size():
+		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
+	_mesh_counts = sizes
+	var plan: Array = await Pace.cached("beyond_scatter",
+			[PLAN_VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
+			func() -> Array: return _plan_all(cells), "scatter: plan")
+	for cell: Dictionary in plan:
+		await _build_cell(cell)
+		await Pace.rest("scatter: cell")
 	await plants.finish()
 	await Pace.rest("scatter: plants")
 	instance_count += plants.count
@@ -78,25 +88,38 @@ func _exit_tree() -> void:
 	_bodies.clear()
 
 
-func _build_cell(cx: int, cz: int) -> void:
+## Bump when the placement rules below change (the plan is cached).
+const PLAN_VERSION := 1
+
+
+## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
+## [[species, xf, colour]], shapes: [[shape key, scale, position, basis]]}.
+## Pure data work: runs on the worker threads, one cell per task.
+func _plan_all(cells: int) -> Array:
+	var out: Array = []
+	out.resize(cells * cells)
+	var job := func(idx: int) -> void:
+		out[idx] = _plan_cell(idx % cells, idx / cells)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, cells * cells, -1, true, "scatter plan"))
+	return out
+
+
+func _plan_cell(cx: int, cz: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = (BeyondWorldGen.SEED + 77) * 1009 + cz * 131 + cx
 	var origin := Vector2(cx, cz) * CELL - Vector2(BeyondWorldGen.HALF, BeyondWorldGen.HALF)
-	var items := {}  # Kind -> Array of [Transform3D, Color]
-	var body := PhysicsServer3D.body_create()
-	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
-	PhysicsServer3D.body_set_space(body, get_world_3d().space)
-	_bodies.append(body)
+	var cell := {"cx": cx, "cz": cz, "items": {}, "plants": [], "shapes": []}
 	var steps := int(CELL / GRID)
 	for j in steps:
-		await Pace.rest("scatter: row")
 		for i in steps:
-			var x := origin.x + (i + _rng.randf()) * GRID
-			var z := origin.y + (j + _rng.randf()) * GRID
-			var roll := _rng.randf()
+			var x := origin.x + (i + rng.randf()) * GRID
+			var z := origin.y + (j + rng.randf()) * GRID
+			var roll := rng.randf()
 			var b := gen.biome_at(x, z)
 			if roll < OUTCROP_CHANCE:
 				var ny := gen.normal_at(x, z).y
 				if ny > 0.3 and ny < 0.8 and gen.height_at(x, z) > 1.0:
-					_place(Kind.OUTCROP, b, x, z, items, body)
+					_place(rng, Kind.OUTCROP, b, x, z, cell)
 					continue
 			var table: Dictionary = DENSITY[b]
 			var cluster := clampf(_cluster.get_noise_2d(x, z) * 1.6 + 1.0, 0.0, 2.0)
@@ -107,8 +130,27 @@ func _build_cell(cx: int, cz: int) -> void:
 					p *= cluster
 				acc += p
 				if roll < acc:
-					_place(kind, b, x, z, items, body)
+					_place(rng, kind, b, x, z, cell)
 					break
+	return cell
+
+
+func _build_cell(cell: Dictionary) -> void:
+	var cx: int = cell.cx
+	var cz: int = cell.cz
+	var items: Dictionary = cell.items
+	var body := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_space(body, get_world_3d().space)
+	_bodies.append(body)
+	for pl: Array in cell.plants:
+		plants.add(pl[0], pl[1], pl[2])
+	var n_shapes := 0
+	for sh: Array in cell.shapes:
+		_add_shape(body, sh[0], sh[1], sh[2], sh[3])
+		n_shapes += 1
+		if n_shapes % 256 == 0:
+			await Pace.rest("scatter: shapes")
 	for key in items:
 		var list: Array = items[key]
 		var kind: int = key / 16
@@ -135,7 +177,7 @@ func _build_cell(cx: int, cz: int) -> void:
 		instance_count += list.size()
 
 
-func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID) -> void:
+func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary) -> void:
 	for c in clearings:
 		if Vector2(x, z).distance_to(c[0]) < c[1]:
 			return
@@ -157,7 +199,6 @@ func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID)
 	var color := Color.WHITE
 	var basis := Basis(Vector3.UP, yaw)
 	var shape_key := ""
-	var shape_xf := Transform3D.IDENTITY
 	match kind:
 		Kind.PINE:
 			s = _rng.randf_range(0.8, 1.6)
@@ -217,17 +258,25 @@ func _place(kind: int, b: int, x: float, z: float, items: Dictionary, body: RID)
 	elif kind == Kind.LOG:
 		sink = 0.1
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
-	var key: int = kind * 16 + _rng.randi() % (_meshes[kind] as Array).size()
+	var key: int = kind * 16 + _rng.randi() % _mesh_counts[kind]
 	var species := _species(kind, b, key % 16)
 	if species != "":
 		xf.origin.y = y - 0.08 * s
-		plants.add(species, xf, color)
+		cell.plants.append([species, xf, color])
 	else:
-		if not items.has(key):
-			items[key] = []
-		items[key].append([xf, color])
-	if shape_key == "":
-		return
+		if not cell.items.has(key):
+			cell.items[key] = []
+		cell.items[key].append([xf, color])
+	if shape_key != "":
+		cell.shapes.append([shape_key, s, Vector3(x, y, z), basis])
+
+
+## The collision for one planted thing (main thread: shapes are shared).
+func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basis) -> void:
+	var x := at.x
+	var y := at.y
+	var z := at.z
+	var shape_xf := Transform3D.IDENTITY
 	var shape: Shape3D
 	match shape_key:
 		"trunk":
