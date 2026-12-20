@@ -316,6 +316,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 			var x := -length / 2 + (i + 0.5) * length / n
 			if ground and f[3] and absf(x - door_x) < DW / 2 + 1.0:
 				continue
+			if ground and f[1] == 180.0 and spec.get("back_door", false) and absf(x) < DW / 2 + 1.0:
+				continue      # the back doorway
 			var wy := y0 + h * 0.52
 			var ww := 0.95
 			# Beside a tower or chimney: move over a little, or leave it out.
@@ -503,6 +505,7 @@ func _back_door() -> void:
 	tm.box(Vector3(-(DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), "boards", Vector3.ZERO, false)
 	tm.pop()
 	tm.box(Vector3(0, 0.02, 0.5), Vector3(DW + 0.5, 0.08, 0.9), "flagstone", Vector3.ZERO, false)
+	tm.box(Vector3(0, FLOOR_TOP - 0.09, -T * 0.5), Vector3(DW, 0.18, T + 0.1), "timber", Vector3.ZERO, false)   # sill through the wall
 	tm.pop()
 
 
