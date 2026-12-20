@@ -52,7 +52,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	await Pace.rest("cavern: crack")
 	_mesh("Shell", _shell_arrays())
 	await Pace.rest("cavern: shell")
-	_mesh("Floor", _floor_arrays())
+	_mesh("Floor", _floor_arrays(), _floor_mat())
 	await Pace.rest("cavern: floor")
 	_pillars()
 	_lights()
@@ -178,8 +178,32 @@ func _floor_arrays() -> Array:
 		for i in nx + 1:
 			var x := lerpf(CENTRE.x - RX - 12.0, CENTRE.x + RX + 12.0, float(i) / nx)
 			verts.append(Vector3(x, floor_y(x, z), z))
-			uvs.append(Vector2(x, z))
+			uvs.append(Vector2(x, z) * 4.0)   # _grid quarters UVs; the stone shader wants metres
 	return _grid(verts, uvs, nx + 1, nz + 1, Vector3(0, 50, -440), true)
+
+
+## Cave floor: rough worn bedrock, dark silt and grit in the hollows, damp
+## moss here and there (ancient_stone.gdshader, rock-cut style), not the
+## Wall's cliff face.
+func _floor_mat() -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = ShaftGate.SHADER
+	m.set_shader_parameter("style", 3)
+	m.set_shader_parameter("base_color", Color(0.4, 0.36, 0.31))
+	m.set_shader_parameter("groove_color", Color(0.14, 0.12, 0.1))
+	m.set_shader_parameter("tint_variation", 0.22)
+	m.set_shader_parameter("pigment_amount", 0.0)
+	m.set_shader_parameter("relief", 1.6)
+	m.set_shader_parameter("wear", 0.7)
+	m.set_shader_parameter("crack_amount", 0.55)
+	m.set_shader_parameter("moss_amount", 0.22)
+	m.set_shader_parameter("moss_color", Color(0.2, 0.24, 0.14))
+	m.set_shader_parameter("lichen_amount", 0.05)
+	m.set_shader_parameter("cover_amount", 0.35)
+	m.set_shader_parameter("cover_color", Color(0.3, 0.27, 0.23))   # silt and grit settled on top
+	m.set_shader_parameter("streak_amount", 0.0)
+	m.set_shader_parameter("glow_energy", 0.0)
+	return m
 
 
 ## Index a grid of verts (row-major, w per row); faces turned toward `look`
@@ -215,10 +239,10 @@ func _grid(verts: PackedVector3Array, uvs: PackedVector2Array, w: int, h: int, l
 	return st.commit_to_arrays()
 
 
-func _mesh(nm: String, arr: Array) -> void:
+func _mesh(nm: String, arr: Array, mat: Material = null) -> void:
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	m.surface_set_material(0, _rock)
+	m.surface_set_material(0, mat if mat else _rock)
 	var mi := MeshInstance3D.new()
 	mi.name = nm
 	mi.mesh = m
