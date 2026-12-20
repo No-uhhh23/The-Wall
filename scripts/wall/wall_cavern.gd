@@ -86,7 +86,7 @@ func _rn(a: float, b: float) -> float:
 ## Height of the cavern floor.
 func floor_y(x: float, z: float) -> float:
 	var inside := 1.0 - smoothstep(-0.25, 0.05, _ell(x, z) - 1.0)
-	return 0.25 * _rn(x * 0.08, z * 0.08) * inside + (1.0 - inside) * 0.0
+	return 0.4 + 0.2 * _rn(x * 0.08, z * 0.08) * inside   # above the outpost's ground slab, which runs on under the Wall at y 0
 
 
 func _ell(x: float, z: float) -> float:
