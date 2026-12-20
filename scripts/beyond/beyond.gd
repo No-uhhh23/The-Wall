@@ -128,6 +128,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: wall back")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
 	await Pace.rest("beyond: mobs")
+	GateWardens.attach(self)  # sealed gates and the bands that keep them (gate_locks.gd)
 	BeyondAtmosphere.attach(self)  # region fog, sky tint, sun, drifting particles
 	await Pace.rest("beyond: atmosphere")
 	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
@@ -180,10 +181,22 @@ func _make_way_back(marker: Marker3D) -> void:
 	root.position = Vector3(0, 0, 7.0)
 	root.rotation.y = PI
 	marker.add_child(root)
-	await root.build(StringName(marker.name), gen, terrain.material)
+	var spawn := StringName(marker.name)
+	await root.build(spawn, gen, terrain.material)
 	root.area.body_entered.connect(func(b: Node3D) -> void:
 		if ready_to_play and b == player and b.has_node("PlayerController"):
-			_go_home())
+			_go_home(spawn))
+	# Sealed until its wardens fall (GateLocks, gate_wardens.gd). The gate you
+	# arrived by is always open.
+	if spawn != spawn_name and GateLocks.is_sealed(spawn):
+		var seal := GateSeal.new()
+		seal.name = "Seal"
+		seal.position = Vector3(0, 0, -1.6)
+		root.add_child(seal)
+		seal.build(BeyondArch.MOUTH_WIDTH * BeyondArch.GATE_SCALE - 0.4, BeyondArch.MOUTH_HEIGHT * BeyondArch.GATE_SCALE)
+		seal.touched.connect(func() -> void:
+			_flash("Sealed. Beat the wardens of %s to break it." % GateLocks.title(spawn)))
+		marker.set_meta("seal", seal)
 
 
 ## Uses the shared art folder (toon terrain, water, sky, sun) when present;
@@ -219,9 +232,47 @@ func _place_player(spawn: StringName) -> void:
 	_flash(String(m.get_meta("title")))
 
 
-func _go_home() -> void:
+## Walked into the gate of `spawn`: home by that gate's shaft, which opens it.
+func _go_home(spawn: StringName) -> void:
 	ready_to_play = false
+	BeyondTravel.last_spawn = spawn
+	if GateLocks.mark(spawn, "open"):
+		GateLocks.just_opened = spawn
 	BeyondTravel.return_to_outpost(get_tree())
+
+
+## The open gate the player is standing at (GateLocks.AT_GATE_RADIUS), or &"".
+func gate_at_player() -> StringName:
+	if not ready_to_play:
+		return &""
+	var p := player.global_position
+	for m: Node3D in spawns_root.get_children():
+		if GateLocks.is_open(StringName(m.name)) and m.global_position.distance_to(p) < GateLocks.AT_GATE_RADIUS:
+			return StringName(m.name)
+	return &""
+
+
+## Fast travel between open gates, only while standing at one (map tab).
+func fast_travel(spawn: StringName) -> bool:
+	if gate_at_player() == &"" or not GateLocks.is_open(spawn):
+		return false
+	ready_to_play = false
+	var fade := ColorRect.new()
+	fade.color = Color(0, 0, 0, 0)
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$HUD.add_child(fade)
+	var tw := create_tween()
+	tw.tween_property(fade, "color:a", 1.0, 0.5)
+	await tw.finished
+	spawn_name = spawn
+	BeyondTravel.last_spawn = spawn
+	await _place_player(spawn)
+	ready_to_play = true
+	tw = create_tween()
+	tw.tween_property(fade, "color:a", 0.0, 0.6)
+	tw.tween_callback(fade.queue_free)
+	return true
 
 
 func _update_region(delta: float) -> void:

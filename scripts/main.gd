@@ -42,6 +42,7 @@ func _ready() -> void:
 	for shaft in get_tree().get_nodes_in_group("shafts"):
 		shaft.player_reached.connect(_on_shaft_reached)
 		shaft.player_left.connect(func(_s: ShaftEntrance) -> void: message_label.text = "")
+		_seal_if_locked(shaft)
 	await _spawn_npcs()
 	_set_zone(true)
 	# The basic keys: for newcomers, and only for a little while.
@@ -101,7 +102,7 @@ func _set_zone(safe: bool) -> void:
 
 
 func _on_shaft_reached(shaft: ShaftEntrance) -> void:
-	if _travelling:
+	if _travelling or not GateLocks.is_open(shaft.spawn):
 		return
 	_travelling = true
 	message_label.text = "%s\nto %s" % [shaft.shaft_name, shaft.destination_title]
@@ -114,6 +115,24 @@ func _on_shaft_reached(shaft: ShaftEntrance) -> void:
 	tw.tween_property(fade, "color:a", 1.0, 0.8)
 	await tw.finished
 	BeyondTravel.enter(get_tree(), shaft.spawn)
+
+
+## A ward across the mouth of a shaft that is still sealed (GateLocks): it
+## opens only from the far side, once its wardens are beaten.
+func _seal_if_locked(shaft: ShaftEntrance) -> void:
+	if GateLocks.is_open(shaft.spawn):
+		return
+	var g := shaft.get_parent() as Node3D
+	var box := (shaft.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	var seal := GateSeal.new()
+	seal.name = "Seal"
+	g.add_child(seal)
+	seal.position = Vector3(0, 0, -1.6)
+	seal.build(box.size.x + 0.3, box.size.y, Color(0.95, 0.55, 0.35))
+	var known := GateLocks.is_known(shaft.spawn)
+	seal.touched.connect(func() -> void:
+		_flash("%s is sealed. Break its seal from the far side: %s." % [shaft.shaft_name,
+			"you've seen its wardens out there" if known else "somewhere beyond the Wall, unfound"]))
 
 
 ## Shared look from res://art/ (see art/STYLE_GUIDE.md): environment,
@@ -149,7 +168,11 @@ func _place_returning_player() -> void:
 		return
 	player.global_position = info["mouth"] + Vector3(0, 0.5, 2)
 	player.get_node("PlayerController")._yaw = PI   # face the town
-	_flash("Back through %s. You made it home." % info["name"])
+	if GateLocks.just_opened != &"":
+		GateLocks.just_opened = &""
+		_flash("%s is open now. You can travel to %s from anywhere in the Outpost." % [info["name"], info["title"]])
+	else:
+		_flash("Back through %s. You made it home." % info["name"])
 
 
 func _flash(text: String) -> void:

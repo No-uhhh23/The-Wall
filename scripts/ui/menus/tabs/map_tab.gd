@@ -139,18 +139,22 @@ func _fill_legend() -> void:
 	for c in _legend.get_children():
 		c.queue_free()
 	_view.pins.clear()
+	_travel_section()
 	if _mode == "beyond":
 		_legend_header("Regions")
 		for r in MapCharts.beyond_regions:
 			_view.pins.append({"name": String(r.name).trim_prefix("The ").to_upper(), "xz": r.xz, "kind": "region"})
 			_legend_row(String(r.name), "", r.xz, "region")
-		_legend_header("Shaft mouths")
+		_legend_header("Gates")
 		var names: Array = BeyondTravel.SPAWNS.keys()
 		names.sort_custom(func(a, b): return BeyondTravel.SPAWNS[a].title < BeyondTravel.SPAWNS[b].title)
 		for k in names:
+			if not GateLocks.is_known(k):
+				continue   # gates you haven't found stay off the map
 			var sp: Dictionary = BeyondTravel.SPAWNS[k]
+			var sub := "" if GateLocks.is_open(k) else ("sealed" if GateLocks.is_sealed(k) else "seal broken")
 			_view.pins.append({"name": sp.title, "xz": sp.xz, "kind": "spawn"})
-			_legend_row(sp.title, "", sp.xz, "spawn")
+			_legend_row(sp.title, sub, sp.xz, "spawn")
 		_view.pins.append({"name": "THE WALL", "xz": Vector2(0, BeyondWorldGen.HALF - 60), "kind": "wall"})
 		# Where you died and left your pack (scripts/combat/fallen_pack.gd).
 		var fallen := FallenPack.map_points()
@@ -171,10 +175,58 @@ func _fill_legend() -> void:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
 				var xz := Vector2(s.mouth.x, s.mouth.z)
-				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": "to " + s.title})
-				_legend_row(s.name, "to " + s.title, xz, "shaft")
+				var sub: String = ("to " + s.title) if GateLocks.is_open(s.spawn) else "sealed"
+				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub})
+				_legend_row(s.name, sub, xz, "shaft")
 	_secret_pins()
 	_view.queue_redraw()
+
+
+## Fast travel (GateLocks): from anywhere in the Outpost to the far side of
+## any open gate; beyond the Wall only while standing at an open gate, to
+## another open gate. Never from beyond back to the Outpost.
+func _travel_section() -> void:
+	var scene := get_tree().current_scene
+	var open := GateLocks.open_list()
+	_legend_header("Fast travel")
+	var at: StringName = &""
+	if _in_beyond():
+		at = scene.gate_at_player() if scene and scene.has_method("gate_at_player") else &""
+		if at == &"":
+			_legend_note("Stand at an open gate to travel to another. The way home is on foot, through a gate.")
+			return
+	else:
+		_legend_note("From anywhere in the Outpost, step out of any open gate beyond the Wall.")
+	var any := false
+	for k: StringName in open:
+		if k == at:
+			continue
+		any = true
+		var b := UiTheme.button("Travel to %s" % GateLocks.title(k))
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(_travel.bind(k))
+		_legend.add_child(b)
+	if not any:
+		_legend_note("No other gate is open yet. Find sealed gates beyond the Wall, beat their wardens and walk through.")
+
+
+func _legend_note(text: String) -> void:
+	var l := UiTheme.label(text, "Italic", true)
+	l.add_theme_font_size_override("font_size", 14)
+	_legend.add_child(l)
+
+
+func _travel(spawn: StringName) -> void:
+	var menu: Node = self
+	while menu and not menu is GameMenu:
+		menu = menu.get_parent()
+	if menu:
+		menu.close()
+	var scene := get_tree().current_scene
+	if _in_beyond():
+		scene.fast_travel(spawn)
+	else:
+		BeyondTravel.enter(get_tree(), spawn)
 
 
 ## Hidden places you've found, or that a chart marked (scripts/secrets/).
