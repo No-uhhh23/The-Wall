@@ -610,13 +610,19 @@ Continue loads the save and goes to the outpost (or back into the intro if
 - `title_menu.gd`: menu (Continue only when a save exists, New Journey asks
   before replacing a save, Settings, Quit). Keyboard, mouse and gamepad; hover
   focuses, so the gold diamond always marks the current entry. Fades in/out.
-- `title_backdrop.gd` (`TitleBackdrop`): the living painting behind it, all
-  built in code from `res://art/`: the Wall at dusk (procedural overhanging
-  face, jagged crest, sun setting behind it, mist bands, three glowing shaft
-  mouths), the Wallwood, outpost roofs with lit windows, a lantern post with a
-  crimson banner, drifting embers, slow camera drift plus mouse parallax.
-  It is a stand-in: when the real Wall is done, swap it for a camera in
-  `main.tscn` or reuse the Wall builder here.
+- `title_backdrop.gd` (`TitleBackdrop`, a CanvasLayer at layer -10): the
+  living painting behind it (Dec 20 redesign). It shows Noah's painting of the
+  outpost on its cliff beneath the Wall at dusk (`art/loading/lantern_night.jpg`,
+  mirrored so the Wall's dark face sits behind the menu) through
+  `art/title/title_painting.gdshader`: 2.5D mouse parallax and slow drift,
+  twinkling stars, flickering windows with a warm halo, mist rolling over the
+  sea of clouds, cloud wisps, a breathing sunset, the odd shooting star,
+  vignette and grain. Lantern motes (CPUParticles2D) drift up on top. The
+  shader reads `art/title/title_masks.png` (R depth, G stars, B windows,
+  A mist zones), built by `python3 -I tools/make_title_masks.py`; rerun it if
+  the painting changes. One texture and one full-screen pass, so it loads at
+  once. Renders: `tests/title_shots.gd` (xvfb-run + `--rendering-driver opengl3`).
+  The old procedural 3D Wall backdrop is gone.
 - `title_theme.gd` (`TitleTheme`): fonts and Theme for the title screen and
   the settings panel (midnight-ink panels, gold hairlines, ivory serif). Fonts
   are Cinzel (headings) and EB Garamond (body) in `scenes/ui/fonts/`, both SIL
