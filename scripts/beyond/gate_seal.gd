@@ -64,7 +64,7 @@ func break_seal() -> void:
 		_body.queue_free()
 		_body = null
 	var tw := create_tween().set_parallel(true)
-	tw.tween_method(func(v: float) -> void: _mat.set_shader_parameter("strength", v), 1.0, 0.0, 2.5)
-	tw.tween_property(_light, "light_energy", 4.0, 0.4)
-	tw.chain().tween_property(_light, "light_energy", 0.0, 2.0)
+	tw.tween_method(func(v: float) -> void: _mat.set_shader_parameter("strength", v), 1.0, 0.0, 2.2)
+	tw.tween_property(_light, "light_energy", 4.0, 0.3)
+	tw.tween_property(_light, "light_energy", 0.0, 1.8).set_delay(0.4)
 	tw.chain().tween_callback(queue_free)
