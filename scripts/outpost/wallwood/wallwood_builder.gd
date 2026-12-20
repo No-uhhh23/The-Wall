@@ -139,8 +139,8 @@ func _place_trees() -> void:
 			var p := Vector2(x + rng.randf_range(-2.2, 2.2), z + rng.randf_range(-2.2, 2.2))
 			x += step * rng.randf_range(0.85, 1.2)
 			var t := _depth(p.y)
-			# thinner at the forest edge so it fades in, and a few glades
-			var edge := clampf((near_z - p.y) / 45.0 + 0.28 + 0.3 * sin(p.x * 0.083) * sin(p.x * 0.029 + 2.0), 0.15, 1.0)
+			# carries on from wood_edge.gd, denser all the way to the Wall, with a few glades
+			var edge := clampf(0.32 + 0.68 * t / 0.8 + 0.2 * sin(p.x * 0.083 + p.y * 0.05) * sin(p.x * 0.029 + 2.0), 0.15, 1.0)
 			var glade := sin(p.x * 0.031) * sin(p.y * 0.057 + 1.3)
 			if rng.randf() > edge or glade > 0.82:
 				continue
@@ -204,7 +204,7 @@ func _place_undergrowth() -> void:
 			var p := Vector2(x + rng.randf_range(-1.5, 1.5), z + rng.randf_range(-1.5, 1.5))
 			x += rng.randf_range(1.8, 3.2)
 			var t := _depth(p.y)
-			if _near_path(p, 2.2):
+			if rng.randf() > lerpf(0.24, 1.0, smoothstep(0.0, 0.7, t)) or _near_path(p, 2.2):
 				continue
 			var r := rng.randf()
 			var b := Basis(Vector3.UP, rng.randf() * TAU)

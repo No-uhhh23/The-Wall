@@ -396,9 +396,9 @@ func _define_roads() -> void:
 		ring.append(V.call(xs[i], RING_ROAD_Z))
 		if i < xs.size() - 1:
 			var mid: float = (xs[i] + xs[i + 1]) / 2.0
-			ring.append(V.call(mid, RING_ROAD_Z + (3.5 if i % 2 == 0 else -1.5)))
+			ring.append(V.call(mid, RING_ROAD_Z + [6.0, -2.5, 3.0, -3.5, 7.5][i % 5]))
 	ring.append(V.call(262, RING_ROAD_Z))
-	_road("ring_road", ring, 5.0, "dirt")
+	_road("ring_road", ring, 2.8, "dirt")      # a woodland path, not a street
 
 
 func _define_stream() -> void:

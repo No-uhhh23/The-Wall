@@ -54,14 +54,10 @@ void vertex() {
 		float patches;
 		float shade;
 		vec3 c;
-		if (forest) {
-			float deep = clamp((forest_z - xz.y) / (forest_z - wall_z), 0.0, 1.0);
-			c = tp_forest(xz, deep, patches, shade) * 1.15;
-			// tussocks with bare leaf litter between them
-			keep *= smoothstep(0.30, 0.55, sn_noise(xz * 0.75 + 4.0) + patches * 0.35 - shade * 0.5 + fract(CUSTOM0.w * 5.3) * 0.2);
-		} else {
-			c = tp_lawn(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, patches, shade);
-		}
+		float wood = tp_wood(xz);
+		c = tp_turf(xz, grass_color.rgb, grass_light.rgb, grass_shade.rgb, wood, patches, shade) * (1.0 + 0.15 * wood);
+		// in the wood: tussocks with bare leaf litter between them
+		keep *= mix(1.0, smoothstep(0.30, 0.55, sn_noise(xz * 0.75 + 4.0) + patches * 0.35 - shade * 0.5 + fract(CUSTOM0.w * 5.3) * 0.2), wood);
 		v_col = c * mix(0.8, 1.22, fract(CUSTOM0.w * 3.7));
 		v_col = mix(v_col, v_col * vec3(1.45, 1.2, 0.75), step(0.9, fract(CUSTOM0.w * 23.1)));   // a dry one
 		// Long and loose in the pale patches, short in the hollows.

@@ -1,14 +1,14 @@
 extends RefCounted
-## The Wallwood spilling into the town. South of the ring road the wood thins
+## The Wallwood spilling into the town. South of z -196 the wood thins
 ## out in clumps: grown trees first, then young ones, saplings and ferns, then
 ## single bushes in the meadow. Streets, doors and yards keep a clear margin, so
 ## the way through is always open.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const SOUTH := -98.0     ## nothing of the wood grows south of this
-const NORTH := -187.0    ## the ring road
+const NORTH := -196.0    ## where the Wallwood's own planting takes over
 const STEP := 5.5
-const ROAD_MARGIN := 3.4
+const ROAD_MARGIN := 2.6
 
 
 ## `town` is the TownBuilder, `tm` collects the plants and the trunks to bump
@@ -27,7 +27,7 @@ static func grow(town, tm: TownMesh, trees: Array) -> void:
 		while x < 256.0:
 			var p := Vector2(x + rng.randf_range(-2.4, 2.4), z + rng.randf_range(-2.4, 2.4))
 			x += STEP
-			# 1 at the ring road, 0 deep in town, with tongues and bays
+			# 1 at the edge of the Wallwood, 0 deep in town, with tongues and bays
 			var near := clampf((SOUTH - p.y) / (SOUTH - NORTH) + clumps.get_noise_2dv(p) * 0.55, 0.0, 1.0)
 			var roll := rng.randf()
 			if roll > near * near * 0.8 or not _free(town, p, ROAD_MARGIN, 4.5):

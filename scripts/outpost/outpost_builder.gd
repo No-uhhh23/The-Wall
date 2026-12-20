@@ -258,10 +258,6 @@ func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn:
 	# a small glade before each gate, so it reveals itself as you come out of the trees
 	_clear_paths.append(PackedVector2Array([Vector2(x - 8.0, WALL_Z + 15.0), Vector2(x + 8.0, WALL_Z + 15.0)]))
 	_clear_paths.append(PackedVector2Array([Vector2(x - 4.0, WALL_Z + 20.0), Vector2(x + 4.0, WALL_Z + 20.0)]))
-	# Signpost where the trail leaves the ring road.
-	var post := K.group(self, "Signpost%02d" % (idx + 1), Vector3(x + 3.5, 0, RING_ROAD_Z - 4))
-	K.cyl(post, Vector3(0, 1.4, 0), 0.12, 2.8, "wood_dark", true, -1.0, 8)
-	Carving.board(post, Transform3D(Basis(Vector3.BACK, deg_to_rad(3.0)), Vector3(0, 2.3, 0.14)), Vector3(2.7, 0.72, 0.09), "%s\nto %s" % [shaft_name, title])
 
 	shafts.append({
 		"name": shaft_name, "spawn": spawn, "title": title,

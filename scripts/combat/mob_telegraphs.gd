@@ -203,8 +203,8 @@ func _place(e: Dictionary) -> void:
 
 
 func _update(e: Dictionary) -> void:
-	if not e.has("rim"):
-		return
+	if not e.has("rim") or not is_instance_valid(e.mob) or not is_instance_valid(e.rim) or not is_instance_valid(e.fill):
+		return      # the mob or the land it stood on has just been freed
 	var mob: Node3D = e.mob
 	var a: Dictionary = e.attack
 	var w := maxf(float(a.get("windup", 0.4)), 0.05)

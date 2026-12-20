@@ -56,12 +56,15 @@ where it left the published `main`), not with a plain `git merge`.
       Fire: `flame.gdshader` (noise cells repeat, large TIME made flat cuts). Hanging
       moss: redrawn in `tools/gen_plant_cards.py`. Gallery and collision check:
       `tests/gate_close_shots.gd`. The gates' places and gameplay belong to the gate thread.
-   5b. **The Wallwood's edge: DONE** (Dec 19; Noah: "gradual and a bit integrated with the
-      town", town flora minimal so you can navigate). `scripts/outpost/town/wood_edge.gd`
-      grows clumps of trees, saplings and ferns from z -187 south to -98, thinning toward
-      the houses and clear of streets, doors and yards; the forest's own first 45 m are
-      looser (`wallwood_builder._place_trees`). STILL TO DO: when the gate thread pushes
-      the 16 scattered gate positions, check trails and clearings lead to each one.
+   5b. **The Wallwood has no edge: DONE** (Dec 19; Noah: "get rid of the line with the
+      forest and all of the signs ... flora gradually becoming more dense"). Planting ramps
+      from z -98 to the Wall: `town/wood_edge.gd`, then `wallwood_builder._place_trees`.
+      The ground does the same: `tp_wood()`/`tp_turf()` in `turf_paint.gdshaderinc`, used by
+      town ground, grass and forest floor. The ring road is a 2.8 m woodland path. Signposts
+      and waystones are gone. Shop signs in town and name stones stay.
+   5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
+      thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
+      shafts. No trails to scattered gates any more.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
    7. **Plain shapes: DONE** (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
