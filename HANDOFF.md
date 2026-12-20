@@ -31,7 +31,9 @@ Every look without its own class "vrm" wears the base under its class garb, cloa
 hides only `_parts`, arms hang like our sculpt so sleeves sit right). Read once, meshes and textures shared; `VrmBody.vary(seed)`
 gives height 0.95-1.04, hair/eye/skin tints (only those materials copied). Seed = `CharacterLook.variant`, or the owner node's
 name hash. Skin from the neck down (hands excepted, marked in vertex colour by `_mark_suit`) draws as a class-colour suit
-(`VrmBody.SUIT`) because the class garb was cut as an outer layer over a painted body. 20 base women build in ~0.2 s.
+(`VrmBody.SUIT`) because the class garb was cut as an outer layer over a painted body.
+Hairstyles: `VrmBody.HAIR_STYLES` (women: base + `models/people/hair_female_2..5.vrm`, Noah's exports of the same base with other hair).
+A style file keeps only its hair meshes (`_keep_hair`) and is worn beside the body as `VrmHair`, driven by the same pivots. 20 base women build in ~0.2 s.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
   (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
 - Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).

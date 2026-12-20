@@ -36,6 +36,7 @@ static var _shaders := {} # render_mode + defines -> Shader
 
 var look: CharacterLook
 var own := true
+var hair_only := false
 var skel: Skeleton3D
 var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms down) in skeleton space]
 var _scale := 1.0
@@ -163,6 +164,16 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 			mi.set_surface_override_material(i, overrides[i])
 
 
+## A hairstyle file keeps only its hair: face and body meshes (and with them
+## their textures) are dropped from the shared copy.
+static func _keep_hair(scene: Node3D) -> void:
+	scene.set_meta("hair_only", true)
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if not mi.name.contains("Hair"):
+			mi.get_parent().remove_child(mi)
+			mi.free()
+
+
 static func _gone() -> ShaderMaterial:
 	if not _shaders.has("gone"):
 		var sh := Shader.new()
@@ -234,16 +245,20 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 ## look is hidden and armour is never drawn. Otherwise it is a shared base body
 ## (CharacterLook.BASE_VRM): only the sculpted body and head give way, and the
 ## class clothes, cloak and armour are worn over it.
-static func wear(the_look: CharacterLook, path: String, own := true) -> Node3D:
+## `hair_only` = a hair model worn beside a base body (named VrmHair).
+static func wear(the_look: CharacterLook, path: String, own := true, hair_only := false) -> Node3D:
 	var got: Array = load(SELF)._load(path)
 	if got.is_empty():
 		return null
 	var b = load("res://scripts/characters/vrm_body.gd").new()
-	b.name = "VrmBody"
+	b.name = "VrmHair" if hair_only else "VrmBody"
+	b.hair_only = hair_only
 	b.set_meta("look_part", true)
 	b.look = the_look
 	b.own = own
-	if not own and not (got[0] as Node3D).has_meta("suit_marked"):
+	if hair_only and not (got[0] as Node3D).has_meta("hair_only"):
+		_keep_hair(got[0])
+	if not own and not hair_only and not (got[0] as Node3D).has_meta("suit_marked"):
 		_mark_suit(got[0], got[1])
 	var model := (got[0] as Node3D).duplicate()
 	b.add_child(model)
@@ -291,7 +306,9 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	_hips_pivot = bones.get("hips")
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
-	if own:
+	if hair_only:
+		pass
+	elif own:
 		# the sculpted body, head, hair, starter clothes and cloak give way to the model
 		# (everything visible on the look right now; weapons put on later stay)
 		for g in look.find_children("*", "GeometryInstance3D", true, false):
@@ -365,6 +382,13 @@ const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 
 	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
 const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),
 	Color(0.58, 0.42, 0.32)]
+## Hairstyles for base bodies: "" = the base model's own hair; other entries are
+## VRoid exports of the same base with other hair, of which only the hair is kept.
+const HAIR_STYLES := {
+	"female": ["", "res://models/people/hair_female_2.vrm", "res://models/people/hair_female_3.vrm",
+		"res://models/people/hair_female_4.vrm", "res://models/people/hair_female_5.vrm"],
+	"male": [""],
+}
 const SUIT := {"shadow": Color(0.06, 0.05, 0.09), "life": Color(0.13, 0.21, 0.1), "metal": Color(0.2, 0.21, 0.25),
 	"water": Color(0.06, 0.17, 0.22), "dragon": Color(0.24, 0.08, 0.05)}
 const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 0.9), "metal": Color(0.97, 0.97, 0.98),
@@ -377,8 +401,26 @@ func vary(seed: int, class_id: String) -> void:
 	var hair: Color = HAIR[rng.randi() % HAIR.size()]
 	var eyes: Color = EYES[rng.randi() % EYES.size()]
 	var skin: Color = SKIN[rng.randi() % SKIN.size()] * CLASS_SKIN.get(class_id, Color.WHITE)
+	var style: int = rng.randi() % HAIR_STYLES.get(look.sex, [""]).size()
+	var path: String = HAIR_STYLES.get(look.sex, [""])[style]
+	if path != "" and FileAccess.file_exists(path):
+		var other := wear(look, path, false, true)
+		if other:
+			for mi: MeshInstance3D in model_meshes():
+				if mi.name.contains("Hair"):
+					mi.visible = false
+			other._tint(hair, eyes, skin, class_id)
+	_tint(hair, eyes, skin, class_id)
+
+
+## Every mesh of this model (not of a hair model worn beside it).
+func model_meshes() -> Array:
+	return get_child(0).find_children("*", "MeshInstance3D", true, false)
+
+
+func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 	var copies := {}
-	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+	for mi: MeshInstance3D in model_meshes():
 		for i in mi.get_surface_override_material_count():
 			var m := mi.get_surface_override_material(i) as ShaderMaterial
 			if m == null:
