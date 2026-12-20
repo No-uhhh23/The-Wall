@@ -137,6 +137,7 @@ func setup(p_look: Dictionary) -> void:
 		_build_sculpted()
 	else:
 		_build()
+		MeshMerge.merge_children(self)   # 185 feathers -> a few meshes per pivot
 	scale = Vector3.ONE * size
 
 
