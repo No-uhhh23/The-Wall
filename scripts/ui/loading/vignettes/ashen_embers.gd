@@ -105,7 +105,7 @@ func _tick(delta: float) -> void:
 	_embers = _embers.filter(func(e): return e.life > 0.0 and e.pos.y > -20)
 	while _embers.size() < 170:
 		var from_crater := rng.randf() < 0.35
-		var at := Vector2(size.x * 0.5 + rng.randf_range(-40, 40), size.y * 0.5) if from_crater \
+		var at := art(0.5, 0.5) + Vector2(rng.randf_range(-40, 40), 0) if from_crater \
 				else Vector2(rng.randf() * size.x, size.y * rng.randf_range(0.82, 1.0))
 		_embers.append(_new_ember(at))
 
@@ -114,7 +114,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 	if not additive:
 		return
 	if art_mode and _flare > 0.0:
-		glow(ci, size * Vector2(0.5, 0.48), 380.0, Color(1.0, 0.45, 0.1, 0.6 * _flare))
+		glow(ci, art(0.5, 0.48), 380.0, Color(1.0, 0.45, 0.1, 0.6 * _flare))
 	for e in _embers:
 		var a := clampf(e.life / 2.0, 0.0, 1.0)
 		var heat := clampf(e.life / 5.0, 0.0, 1.0)
@@ -128,4 +128,4 @@ func _on_press(pos: Vector2) -> void:
 	for i in 50:
 		_embers.append(_new_ember(pos, true))
 	for i in 40:
-		_embers.append(_new_ember(Vector2(size.x * 0.5, size.y * 0.48), true))
+		_embers.append(_new_ember(art(0.5, 0.48), true))

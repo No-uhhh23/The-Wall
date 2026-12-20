@@ -73,8 +73,8 @@ void fragment() {
 
 
 func _setup() -> void:
-	_center = Vector2(size.x * 0.5, size.y * 0.45)
-	_radius = size.y * 0.27
+	_center = art(0.5, 0.45)   # the painted arch
+	_radius = art_rect.size.y * 0.27
 	var n := rng.randi_range(6, 8)
 	for i in n:
 		var strokes: Array = []

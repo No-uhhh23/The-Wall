@@ -395,11 +395,11 @@ func _build_beyond(s: Node) -> void:
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])
 		await Pace.rest("secrets beyond: " + String(p.id))
-		if not is_instance_valid(s) or s != scene:
+		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():   # left already
 			return
 	if not "--no-stashes" in OS.get_cmdline_user_args():
 		stashes = await HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
-		if not is_instance_valid(s) or s != scene:
+		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():
 			return
 	_refresh_markers()
 

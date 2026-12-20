@@ -33,9 +33,27 @@ var bg_material: ShaderMaterial
 ## shader used to paint are then drawn on the particle layers instead.
 var art_mode := false
 
+## Where the painting sits, in stage coordinates (the painting is scaled to
+## cover the screen, so on a screen of another shape some of it is cut off).
+## Place things on the painting with art(u, v), never with fractions of `size`.
+var art_rect := Rect2()
+## Set when _art_shader() gives code: the painting is drawn through it.
+var art_material: ShaderMaterial
+
+## Everything (painting and particles) hangs on one stage that breathes in
+## and out very slowly and leans a little away from the cursor.
+var _stage: Control
+var _art: TextureRect
+var _stage_lean := Vector2.ZERO
 var _bg: ColorRect
 var _fx_mix: Control
 var _fx_add: Control
+
+## The paintings in art/loading/ are all 16:9.
+const ART_ASPECT := 16.0 / 9.0
+const ZOOM := 1.045          # overscan, so breathing and leaning never show an edge
+const BREATHE := 0.012
+const LEAN := 0.009          # of the screen height, at the screen's edge
 
 static var _glow_tex: Texture2D
 
@@ -151,6 +169,18 @@ vec3 finish(vec3 col, vec2 uv) {
 """
 
 
+## Shared header for _art_shader() code.
+const ART_COMMON := """
+shader_type canvas_item;
+uniform float t = 0.0;
+float hash(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+"""
+
+
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -160,6 +190,9 @@ func _init() -> void:
 func _ready() -> void:
 	if size.x < 2.0:
 		size = get_viewport_rect().size
+	_stage = Control.new()   # sized by _layout(), not anchored: it is scaled and moved
+	_stage.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_stage)
 	_bg = ColorRect.new()
 	_bg.set_anchors_preset(PRESET_FULL_RECT)
 	_bg.mouse_filter = MOUSE_FILTER_IGNORE
@@ -176,23 +209,67 @@ func _ready() -> void:
 		bg_material.shader = sh
 		bg_material.set_shader_parameter("seed", rng.randf_range(0.0, 100.0))
 		_bg.material = bg_material
-	add_child(_bg)
+	_stage.add_child(_bg)
 	# Painted backdrop: res://art/loading/<vignette>.jpg replaces the shader
 	# (kept hidden so subclasses can still push uniforms safely).
 	if painted:
-		var tr := TextureRect.new()
-		_hang(tr, art)
-		tr.set_anchors_preset(PRESET_FULL_RECT)
-		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		tr.mouse_filter = MOUSE_FILTER_IGNORE
-		add_child(tr)
+		_art = TextureRect.new()
+		_hang(_art, art)
+		_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_art.stretch_mode = TextureRect.STRETCH_SCALE
+		_art.mouse_filter = MOUSE_FILTER_IGNORE
+		var art_code := _art_shader()
+		if art_code != "":
+			var ash := Shader.new()
+			ash.code = ART_COMMON + art_code
+			art_material = ShaderMaterial.new()
+			art_material.shader = ash
+			_art.material = art_material
+		_stage.add_child(_art)
 		_bg.visible = false
 		art_mode = true
 	_fx_mix = _layer(false)
 	_fx_add = _layer(true)
-	mouse = size * Vector2(0.5, 0.45)
+	_layout()
+	resized.connect(_layout)
+	mouse = art(0.5, 0.45)
 	_setup()
+
+
+func _layout() -> void:
+	_stage.size = size
+	_stage.pivot_offset = size * 0.5
+	var w := maxf(size.x, size.y * ART_ASPECT)
+	var h := w / ART_ASPECT
+	art_rect = Rect2((size - Vector2(w, h)) * 0.5, Vector2(w, h))
+	if _art:
+		_art.position = art_rect.position
+		_art.size = art_rect.size
+
+
+## A point on the painting (u, v from its top left, 0..1) in stage coordinates.
+func art(u: float, v: float) -> Vector2:
+	return art_rect.position + Vector2(u, v) * art_rect.size
+
+
+## The painting's (u, v) under a stage point.
+func art_uv(pos: Vector2) -> Vector2:
+	return (pos - art_rect.position) / art_rect.size
+
+
+## Reads a texture on a thread and hands it to `done` when it's there.
+func load_later(path: String, done: Callable) -> void:
+	if not ResourceLoader.exists(path):
+		return
+	if ResourceLoader.has_cached(path):
+		done.call(load(path))
+		return
+	ResourceLoader.load_threaded_request(path)
+	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	var res := ResourceLoader.load_threaded_get(path)
+	if is_instance_valid(self) and is_inside_tree():
+		done.call(res)
 
 
 ## The picture is read on a thread and comes up within the curtain's fade.
@@ -219,7 +296,7 @@ func _layer(additive: bool) -> Control:
 		m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 		c.material = m
 	c.draw.connect(func() -> void: _draw_fx(c, additive))
-	add_child(c)
+	_stage.add_child(c)
 	return c
 
 
@@ -230,6 +307,16 @@ func _process(delta: float) -> void:
 		bg_material.set_shader_parameter("t", t)
 		bg_material.set_shader_parameter("res", size)
 		bg_material.set_shader_parameter("mouse", Vector2(mouse.x / maxf(size.x, 1.0), 1.0 - mouse.y / maxf(size.y, 1.0)))
+	if art_material:
+		art_material.set_shader_parameter("t", t)
+	# breathe and lean (the painting and its particles together)
+	var lean := Vector2.ZERO
+	if size.x > 1.0:
+		lean = (mouse / size - Vector2(0.5, 0.5)) * -2.0
+	_stage_lean = _stage_lean.lerp(lean.clamp(Vector2(-1, -1), Vector2(1, 1)), 1.0 - exp(-delta * 1.2))
+	var z := ZOOM + BREATHE * sin(t * 0.12)
+	_stage.scale = Vector2(z, z)
+	_stage.position = (_stage_lean + Vector2(sin(t * 0.05), cos(t * 0.04)) * 0.25) * size.y * LEAN
 	_tick(delta)
 	_fx_mix.queue_redraw()
 	_fx_add.queue_redraw()
@@ -241,6 +328,13 @@ func busy_for() -> float:
 
 
 func _gui_input(e: InputEvent) -> void:
+	# Particles live on the stage: hand the toy stage coordinates.
+	if _stage and (e is InputEventMouse or e is InputEventScreenTouch or e is InputEventScreenDrag):
+		var inv := _stage.get_transform().affine_inverse()
+		e = e.duplicate()
+		e.position = inv * e.position
+		if e is InputEventMouseMotion or e is InputEventScreenDrag:
+			e.relative = inv.basis_xform(e.relative)
 	if (e is InputEventMouseButton and e.pressed) or e is InputEventScreenTouch or e is InputEventScreenDrag \
 			or (e is InputEventMouseMotion and mouse_down):
 		_touched_at = t
@@ -272,7 +366,7 @@ func _gui_input(e: InputEvent) -> void:
 func poke_center() -> void:
 	interacted = true
 	_touched_at = t
-	var p := size * Vector2(rng.randf_range(0.35, 0.65), rng.randf_range(0.3, 0.6))
+	var p := art(rng.randf_range(0.35, 0.65), rng.randf_range(0.3, 0.6))
 	mouse = p
 	_on_press(p)
 	_on_release(p)
@@ -281,6 +375,11 @@ func poke_center() -> void:
 # --- for subclasses ---------------------------------------------------------
 
 func _shader() -> String:
+	return ""
+
+## Fragment code drawn over the painting (ART_COMMON is prepended; the
+## painting is TEXTURE at UV, `t` is the time). Empty: plain painting.
+func _art_shader() -> String:
 	return ""
 
 func _setup() -> void:
