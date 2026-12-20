@@ -47,6 +47,14 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   matched to the sheet). CharacterMaterials._lily_face() falls back to Image.load_from_file before import.
   The painted anime_face() stays as a fallback. ClothDriver skips a Cloak node with no sheet (Lily).
   Compare shot: /mnt/project-files/apothecary/lily_sheet_face.jpg.
+- WIP (Dec 20 06:55, Noah rejected the sheet-texture face: "Why can't you just sculpt a face in the shape of
+  the one in the spec"): female face in human.py now traced from the sheet's PROFILE (nose bridge/tip, lips,
+  chin; numbers derived from the sheet at 0.00078 m/px, eye-to-mouth = 0.047 m), all female garb re-baked.
+  Lily uses head_female again (head_lily.res + lily_face.png kept but unused, use_face_tex=false); her eyes,
+  lid/wing, brows, lips and nose shading are painted by anime_face(). Compare shot:
+  /mnt/project-files/apothecary/lily_sculpt_vs_sheet.jpg. NOT a match yet: lower face too long, eyes too
+  dark/round, mouth reads pouty, the toon lighting flattens the nose from the front. Noah has been offered
+  VRoid Studio -> VRM (godot-vrm plugin) as the route to a real anime model.
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,

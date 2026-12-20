@@ -185,7 +185,7 @@ func _build_body() -> void:
 	_parts.append(body)
 	var face := MeshInstance3D.new()
 	face.name = "Head"
-	face.mesh = load(PEOPLE + ("head_lily.res" if class_id == "apothecary" else "head_%s.res" % sex))
+	face.mesh = load(PEOPLE + "head_%s.res" % sex)
 	face.set_surface_override_material(0, skin)
 	# Lily's anime eyes are painted on by her skin shader; the sculpted eyes take the skin too.
 	face.set_surface_override_material(1, skin if class_id == "apothecary" else CharacterMaterials.eyes(class_id))

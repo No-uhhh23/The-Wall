@@ -84,7 +84,7 @@ static func body(class_id: String) -> Material:
 			var face := _lily_face()
 			if face:
 				mat.set_shader_parameter("face_tex", face)
-				mat.set_shader_parameter("use_face_tex", true)
+				mat.set_shader_parameter("use_face_tex", false)   # sheet-texture face is off: her face is sculpted (human.py) + painted eyes
 		if class_id == "shadow":
 			mat.next_pass = _shader_mat("shadow_outline.gdshader")
 		elif class_id != "apothecary" and ResourceLoader.exists(ART_OUTLINE):   # Lily's face is reshaped in her vertex shader: an outline shell would show the old nose
