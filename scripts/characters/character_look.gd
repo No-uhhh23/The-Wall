@@ -187,7 +187,8 @@ func _build_body() -> void:
 	face.name = "Head"
 	face.mesh = load(PEOPLE + "head_%s.res" % sex)
 	face.set_surface_override_material(0, skin)
-	face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
+	# Lily's anime eyes are painted on by her skin shader; the sculpted eyes take the skin too.
+	face.set_surface_override_material(1, skin if class_id == "apothecary" else CharacterMaterials.eyes(class_id))
 	head.add_child(face)
 	_parts.append(face)
 

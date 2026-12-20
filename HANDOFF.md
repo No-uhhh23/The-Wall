@@ -17,6 +17,12 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   CharacterMaterials/CloakBuilder/BEARING/combatant/skill tree (uses Verdant tree) entries; garb
   `garb_apothecary` in tools/sculpt/armory.py baked female only (models/people/garb_apothecary_*_female.res):
   blonde mane + braid, blouse, sage bodice, long skirt + apron, hose, bare-skin gloves, boots.
+- DONE (Dec 20 05:55, Noah: "anime girl face"): Lily's face is painted by `apothecary_body.gdshader`
+  (`anime_face()`: big green eyes with glints, lash line + flick, thin brows, blush, small smile) and its
+  vertex() presses the sculpted nose/lips back (CUSTOM0 = body space, face front -z). Her body material
+  has NO outline pass (the outline shell would show the old nose); sculpted eye domes use the skin material.
+  Render check: shot in /mnt/project-files/apothecary/lily_anime_face.jpg. Possible polish: shorter jaw,
+  softer cheekbone shading, rounder hair.
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,

@@ -46,8 +46,8 @@ const BODY_TOON := {
 		"translucency_color": Color(0.4, 0.9, 1.0), "rim_strength": 0.5, "rim_sun_bias": 0.3},
 	"dragon": {"specular_strength": 0.9, "specular_glossiness": 64.0, "rim_color": Color(1.0, 0.6, 0.3),
 		"rim_strength": 0.5, "translucency": 0.2, "translucency_color": Color(1.0, 0.4, 0.1)},
-	"apothecary": {"translucency": 0.35, "translucency_color": Color(1.0, 0.5, 0.4), "rim_strength": 0.25,
-		"specular_strength": 0.4, "specular_glossiness": 24.0},
+	"apothecary": {"translucency": 0.35, "translucency_color": Color(1.0, 0.5, 0.4), "rim_strength": 0.2,
+		"specular_strength": 0.08, "specular_glossiness": 12.0},
 }
 
 const CLOAK_TOON := {
@@ -82,7 +82,7 @@ static func body(class_id: String) -> Material:
 		_apply(mat, BODY_TOON.get(class_id, {}))
 		if class_id == "shadow":
 			mat.next_pass = _shader_mat("shadow_outline.gdshader")
-		elif ResourceLoader.exists(ART_OUTLINE):
+		elif class_id != "apothecary" and ResourceLoader.exists(ART_OUTLINE):   # Lily's face is reshaped in her vertex shader: an outline shell would show the old nose
 			var outline := ShaderMaterial.new()
 			outline.shader = load(ART_OUTLINE)
 			outline.set_shader_parameter("outline_color", OUTLINE.get(class_id, Color(0.1, 0.07, 0.12)))
