@@ -140,6 +140,17 @@ var _look := 0.0
 var _t := 0.0
 
 
+## One of a region's stone materials ("g_carved", "g_ashlar", "g_frieze",
+## "g_rough"...), shared with the gates. Used by CarvedDoorway.
+static func region_material(p_region: String, kind: String) -> Material:
+	var g := ShaftGate.new()
+	g.region = p_region if STYLES.has(p_region) else "verdant"
+	g._st = STYLES[g.region]
+	var m := g._mat(kind)
+	g.free()
+	return m
+
+
 static func region_for_spawn(spawn: StringName) -> String:
 	return SPAWN_REGION.get(spawn, "verdant")
 

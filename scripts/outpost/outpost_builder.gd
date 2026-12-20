@@ -31,11 +31,13 @@ const RING_ROAD_Z := -190.0
 const SHAFT_WIDTH := 8.0
 const SHAFT_HEIGHT := 12.0
 const SHAFT_DEPTH := 18.0
-const SHAFT_SPACING := 32.0
+## The great fissure in the Wall (Noah, Dec 20): the one way into the rock.
+## The 16 shafts start as doorways inside the cavern behind it (WallCavern).
+const FISSURE_X := 0.0
 
-## Shaft names, west to east. Each shaft leads to a different spawn in the
-## land beyond; shafts are matched to spawns by east-west position so the
-## geography roughly lines up.
+## Shaft names, from the front of the cavern to the back. Each leads to a
+## different spawn in the land beyond, the easy lands near the fissure and
+## the hard ones at the back (EconomyBalance.zone_t).
 const SHAFT_NAMES := [
 	"The Weeping Shaft", "Hollow Crown", "Ashgate", "Thornmouth",
 	"Old Lantern", "Serpent's Throat", "Cold Hearth", "Widow's Door",
@@ -50,7 +52,8 @@ const SHAFT_NAMES := [
 			build()
 
 ## Filled by build(): one entry per shaft.
-## { name, spawn, title, mouth: Vector3, trail_start: Vector3 }
+## { name, spawn, title, mouth: Vector3 (in front of its doorway), out: Vector3
+## (facing out of the doorway), trail_start: Vector3 }
 var shafts: Array = []
 
 ## Under a loading screen the build takes many frames: `built` comes at its end.
@@ -160,116 +163,92 @@ func _build_ridges() -> void:
 
 # ---------------------------------------------------------------- wall & shafts
 
+## Where trails leave the ring road for the Wall: only the fissure now.
 func _shaft_xs() -> Array:
-	var xs := []
-	var n := SHAFT_NAMES.size()
-	for i in n:
-		xs.append((i - (n - 1) / 2.0) * SHAFT_SPACING)
-	return xs
+	return [FISSURE_X]
 
 
-func _spawns_west_to_east() -> Array:
+## Spawns, easiest land first.
+func _spawns_by_level() -> Array:
 	var keys: Array = BeyondTravel.SPAWNS.keys()
 	keys.sort_custom(func(a, b) -> bool:
-		return (BeyondTravel.SPAWNS[a]["xz"] as Vector2).x < (BeyondTravel.SPAWNS[b]["xz"] as Vector2).x)
+		return EconomyBalance.zone_t(BeyondTravel.SPAWNS[a]["xz"]) < EconomyBalance.zone_t(BeyondTravel.SPAWNS[b]["xz"]))
 	return keys
 
 
 func _build_wall_and_shafts() -> void:
-	var xs := _shaft_xs()
-	var spawns := _spawns_west_to_east()
-	# The rock itself (face, stakes, cages, storm, eyes, sound) is TheWall,
-	# in res://scripts/wall/. It leaves holes where the shaft mouths are.
+	var x := FISSURE_X
+	# The rock itself (face, storm, sound) is TheWall, in res://scripts/wall/.
+	# It leaves the fissure open; the cavern behind it is WallCavern.
 	var wall := TheWall.new()
 	wall.name = "Wall"
 	wall.position = Vector3(0, 0, WALL_Z)
-	wall.shaft_xs = PackedFloat32Array(xs)
-	wall.shaft_width = SHAFT_WIDTH
-	wall.shaft_height = SHAFT_HEIGHT
+	wall.shaft_xs = PackedFloat32Array()
+	wall.fissure_x = x
+	wall.fissure_hw0 = WallCavern.HW0
+	wall.fissure_top = WallCavern.TOP
 	wall.carved_gates = true
 	add_child(wall)
 	await Pace.rest("outpost: the Wall")
-	# Solid blocks around the tunnels, just behind the face: the band between
-	# the mouths, a roof over them and a plug behind each tunnel. They give the
-	# tunnels their walls and keep everyone out of the rock.
+	# A solid band just behind the face keeps everyone out of the rock, except
+	# through the fissure.
 	var g := K.group(self, "TunnelRock", Vector3.ZERO)
 	var depth := 60.0
-	var zc := WALL_Z - depth / 2
+	var zc := WALL_Z - 0.5 - depth / 2
 	var wall_w := HALF_WIDTH * 2 + 120
-	var edges := [-wall_w / 2]
-	for x in xs:
-		edges.append(x - SHAFT_WIDTH / 2)
-		edges.append(x + SHAFT_WIDTH / 2)
-	edges.append(wall_w / 2)
-	for i in range(0, edges.size(), 2):
-		var a: float = edges[i]
-		var b: float = edges[i + 1]
+	var gap := WallCavern.HW0 + 4.0
+	for side: Array in [[-wall_w / 2, x - gap], [x + gap, wall_w / 2]]:
+		var a: float = side[0]
+		var b: float = side[1]
 		K.box(g, Vector3((a + b) / 2, SHAFT_HEIGHT / 2, zc), Vector3(b - a, SHAFT_HEIGHT, depth), "rock_dark")
-	K.box(g, Vector3(0, SHAFT_HEIGHT + 5.0, zc), Vector3(wall_w, 10.0, depth), "rock_dark")
-	var plug_depth := depth - SHAFT_DEPTH
-	for x in xs:
-		K.box(g, Vector3(x, SHAFT_HEIGHT / 2, WALL_Z - SHAFT_DEPTH - plug_depth / 2), Vector3(SHAFT_WIDTH, SHAFT_HEIGHT, plug_depth), "rock_dark")
-
-	# Where a bit of these blocks shows beside a gate it is the Wall's own rock.
 	var rock := TheWall.rock_material()
 	for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = rock
+		mi.visible = false   # behind the face; only there to be solid
 
-	var shafts_root := K.group(self, "Shafts", Vector3.ZERO)
-	for i in xs.size():
-		var spawn: StringName = spawns[i % spawns.size()]
-		var title: String = BeyondTravel.SPAWNS[spawn]["title"]
-		await _build_shaft(shafts_root, i, xs[i], SHAFT_NAMES[i], spawn, title)
-		await Pace.rest("outpost: shaft gate")
+	var spawns := _spawns_by_level()
+	var names: Array = SHAFT_NAMES.duplicate()
+	var cave := WallCavern.new()
+	cave.name = "Cavern"
+	add_child(cave)
+	await cave.build(x, wall.shape, spawns, names)
+	for i in cave.doors.size():
+		_add_shaft(cave.doors[i], names[i], spawns[i])
 
-
-func _build_shaft(parent: Node3D, idx: int, x: float, shaft_name: String, spawn: StringName, title: String) -> void:
-	var g := K.group(parent, "Shaft%02d" % (idx + 1), Vector3(x, 0, WALL_Z))
-	# The ancient gate around the mouth, dressed for the land it leads to:
-	# scripts/wall/shaft_gate.gd (arch, guardians, tunnel lining, veil, lights).
-	var gate := ShaftGate.new()
-	gate.name = "Gate"
-	gate.mouth_width = SHAFT_WIDTH
-	gate.mouth_height = SHAFT_HEIGHT
-	gate.tunnel_depth = SHAFT_DEPTH
-	g.add_child(gate)
-	await gate.build(ShaftGate.region_for_spawn(spawn), forest_seed + idx * 101)
-	gate.inscribe(shaft_name, "to " + title)
-
-	# Trigger deep in the tunnel: walking in takes you through.
-	var area := ShaftEntrance.new()
-	area.name = "Entrance"
-	area.shaft_name = shaft_name
-	area.spawn = spawn
-	area.destination_title = title
-	area.position = Vector3(0, SHAFT_HEIGHT / 2, -SHAFT_DEPTH + 4)
-	area.add_to_group("shafts")
-	var cs := CollisionShape3D.new()
-	var shape := BoxShape3D.new()
-	shape.size = Vector3(SHAFT_WIDTH - 0.5, SHAFT_HEIGHT, 4)
-	cs.shape = shape
-	area.add_child(cs)
-	g.add_child(area)
-
-	# Curvy trail through the forest, from the ring road to the gate
-	# (scripts/outpost/wallwood/wallwood_trails.gd). The Wallwood keeps its
-	# trees clear of the coarse copies in _paths and _clear_paths.
+	# One curvy trail through the forest, from the ring road to the fissure
+	# (scripts/outpost/wallwood/wallwood_trails.gd).
 	var trail := WallwoodTrails.make_path(x, RING_ROAD_Z, FOREST_NEAR_Z, WALL_Z, _rng)
 	_trails.append(trail)
 	_paths.append(WallwoodTrails.coarse(trail["main"]))
 	for f in trail["forks"]:
 		_clear_paths.append(WallwoodTrails.coarse(f))
-	# the gate's forecourt and guardians
-	_clear_paths.append(PackedVector2Array([Vector2(x - 13.0, WALL_Z + 4.0), Vector2(x + 13.0, WALL_Z + 4.0)]))
-	_clear_paths.append(PackedVector2Array([Vector2(x - 11.0, WALL_Z + 9.5), Vector2(x + 11.0, WALL_Z + 9.5)]))
-	# a small glade before each gate, so it reveals itself as you come out of the trees
-	_clear_paths.append(PackedVector2Array([Vector2(x - 8.0, WALL_Z + 15.0), Vector2(x + 8.0, WALL_Z + 15.0)]))
-	_clear_paths.append(PackedVector2Array([Vector2(x - 4.0, WALL_Z + 20.0), Vector2(x + 4.0, WALL_Z + 20.0)]))
+	# the fissure's foot: a wide clearing
+	for row: Array in [[4.0, 22.0], [9.5, 20.0], [15.0, 14.0], [20.0, 8.0]]:
+		_clear_paths.append(PackedVector2Array([Vector2(x - row[1], WALL_Z + row[0]), Vector2(x + row[1], WALL_Z + row[0])]))
 
+
+## The trigger in a doorway's passage, and the shafts list entry.
+func _add_shaft(door: CarvedDoorway, shaft_name: String, spawn: StringName) -> void:
+	var title: String = BeyondTravel.SPAWNS[spawn]["title"]
+	var area := ShaftEntrance.new()
+	area.name = "Entrance"
+	area.shaft_name = shaft_name
+	area.spawn = spawn
+	area.destination_title = title
+	area.position = Vector3(0, door.height / 2, -CarvedDoorway.DEPTH + 4.5)
+	area.add_to_group("shafts")
+	var cs := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(CarvedDoorway.HW * 2.0 - 0.4, door.height, 4)
+	cs.shape = shape
+	area.add_child(cs)
+	door.add_child(area)
+	var out := door.global_transform.basis.z.normalized()
 	shafts.append({
 		"name": shaft_name, "spawn": spawn, "title": title,
-		"mouth": Vector3(x, 0.5, WALL_Z + 4),
-		"trail_start": Vector3(x, 0.5, RING_ROAD_Z),
+		"mouth": door.global_position + out * 2.0 + Vector3(0, 0.5, 0),
+		"out": out,
+		"trail_start": Vector3(FISSURE_X, 0.5, RING_ROAD_Z),
 	})
 
 
