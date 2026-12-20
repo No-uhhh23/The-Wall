@@ -5,9 +5,12 @@ extends RefCounted
 ## see VrmBody) they sank into it and the close-fitting class suit showed instead.
 ##
 ## chest(mesh) returns a refitted copy (cached per mesh) for base-body women:
-##  1. under the bust the front is filled out straight down, like a breastplate
-##     or a stiff tunic, so there is no curve under or between the breasts;
-##  2. the whole front of the torso is brought forward so the piece sits over
+##  1. the valley between the breasts is filled (no cleavage), the bust keeps
+##     its own soft, modest shape;
+##  2. under the bust the cloth drapes down part of the way, like fabric hanging
+##     off the chest, then comes back in to the waist (Noah: a figure is fine,
+##     a skin-tight suit or a flat, boxy front is not);
+##  3. the whole front of the torso is brought forward so the piece sits over
 ##     the base body instead of inside it.
 ## Every vertex in a small column moves by the same amount, so layered details
 ## (straps, trims, plates) keep their order. Space = the look's skeleton space
@@ -15,7 +18,9 @@ extends RefCounted
 ##   const ModestFit := preload("res://scripts/characters/modest_fit.gd")
 
 const PUSH := 0.045        # how far the torso front comes forward (m)
-const BUST_Y := Vector2(1.18, 1.32)   # rows whose front the fill reaches out to
+const BUST_Y := Vector2(1.18, 1.32)   # the bust rows
+const DRAPE := 0.5         # share of the gap under the bust the cloth hangs across
+const WAIST_Y := Vector2(1.05, 1.18)  # drape fades from nothing (waist) to DRAPE (under the bust)
 const FILL_Y := Vector2(1.00, 1.36)   # rows that are filled / pushed (ramped at the ends)
 const HALF_W := 0.2        # |x| beyond this (arms) is left alone
 const CELL := 0.01
@@ -53,8 +58,8 @@ static func _front(z: float) -> float:
 	return 1.0 - smoothstep(-0.05, 0.01, z)
 
 
-## Returns [vertices, normals]. Where the front was filled out, normals turn to
-## face straight ahead so the old curves don't show in the shading either.
+## Returns [vertices, normals]. Where the front was filled out, normals lean
+## toward straight ahead so the shading follows the new drape.
 static func _refit(v: PackedVector3Array, nrm: PackedVector3Array) -> Array:
 	var cols := int(ceil(HALF_W * 2.0 / CELL)) + 1
 	var rows := int(ceil((FILL_Y.y - FILL_Y.x) / CELL)) + 1
@@ -73,13 +78,13 @@ static func _refit(v: PackedVector3Array, nrm: PackedVector3Array) -> Array:
 		front[r * cols + c] = minf(front[r * cols + c], p.z)
 		if p.y >= BUST_Y.x and p.y <= BUST_Y.y:
 			bust[c] = minf(bust[c], p.z)
-	# the fill line: the bust front, carried across the whole chest (7 cm max filter)
-	# so cups, cleavage and the curve beneath all become one flat front
+	# the fill line: the bust front, carried 4 cm sideways so the valley between
+	# the breasts fills but the outer curves stay
 	var line := PackedFloat32Array()
 	line.resize(cols)
 	for c in cols:
 		var m := 9.0
-		for k in range(maxi(c - 7, 0), mini(c + 8, cols)):
+		for k in range(maxi(c - 4, 0), mini(c + 5, cols)):
 			m = minf(m, bust[k])
 		line[c] = m
 	# how far each cell moves forward: fill + push, smoothed over neighbours
@@ -94,7 +99,8 @@ static func _refit(v: PackedVector3Array, nrm: PackedVector3Array) -> Array:
 			var f := front[r * cols + c]
 			var fill := 0.0
 			if f < 8.0 and line[c] < 8.0:
-				fill = maxf(f - line[c], 0.0)
+				var share := 1.0 if y >= BUST_Y.x else DRAPE * smoothstep(WAIST_Y.x, WAIST_Y.y, y)
+				fill = maxf(f - line[c], 0.0) * share
 			shift[r * cols + c] = (fill + PUSH) * w
 			filled[r * cols + c] = fill * w
 	var smooth := _blur(shift, cols, rows)
@@ -114,10 +120,7 @@ static func _refit(v: PackedVector3Array, nrm: PackedVector3Array) -> Array:
 		p.z -= smooth[r * cols + c] * edge * fr
 		res[i] = p
 		if i < nres.size() and nres[i].z < 0.0:
-			# the bust rows themselves shade as one flat plate too
-			var plate := smoothstep(BUST_Y.x - 0.04, BUST_Y.x, p.y) * (1.0 - smoothstep(BUST_Y.y, BUST_Y.y + 0.04, p.y)) \
-				* (1.0 - smoothstep(0.12, 0.16, absf(p.x)))
-			var t := maxf(clampf(flat[r * cols + c] / 0.015, 0.0, 1.0), plate) * edge * fr
+			var t := clampf(flat[r * cols + c] / 0.03, 0.0, 0.6) * edge * fr
 			nres[i] = nres[i].lerp(Vector3(nres[i].x * 0.3, nres[i].y * 0.3, -1.0).normalized(), t).normalized()
 	return [res, nres]
 

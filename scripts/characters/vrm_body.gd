@@ -27,12 +27,12 @@ const ARM_OUT := 0.36   # radians from straight down
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
-## Shared base bodies (Noah: no model may show cleavage or chest shape): the
-## bust bones are squashed flat along their own length (local Z, out from the
-## chest) and a little narrower, and their sway chains are dropped, so every
-## class garb, armour piece and suit lies over a flat, modest chest.
+## Shared base bodies (Noah: a figure is fine, cleavage or a skin-tight look is
+## not): the bust bones are made smaller along their own length (local Z, out
+## from the chest) and a little narrower, and their sway chains are dropped, so
+## the clothes over them (ModestFit) keep a soft, modest shape.
 const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
-const BUST_FLAT := Vector3(0.8, 1.0, 0.12)
+const BUST_FLAT := Vector3(0.85, 1.0, 0.4)
 const SELF := "res://scripts/characters/vrm_body.gd"
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
