@@ -476,7 +476,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nrelics bound to steel", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
 		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128)})
 	# --- forge quarter (west)
-	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(-38, -54), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
+	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
 		"wall": "stone_dark", "roof": "slate", "porch": true})
 	B.append({"name": "WallstoneArmory", "title": "Wallstone Armory\nplate, mail & shields", "at": Vector2(-90, -30), "w": 10, "d": 8, "floors": 2, "kind": "armory",
 		"wall": "stone", "upper": "boards_grey", "roof": "slate", "timber": false})
