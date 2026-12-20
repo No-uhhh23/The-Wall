@@ -21,6 +21,11 @@ extends RefCounted
 const ROW_LEVEL := [1, 3, 7, 12, 18, 25]
 
 const BRANCHES := {
+	"apothecary": [
+		{"name": "Garden", "blurb": "Everything that grows can mend, if you know where to cut."},
+		{"name": "Thorn", "blurb": "A herbwife's hedge keeps more out than foxes."},
+		{"name": "Bloom", "blurb": "Pollen, sap and seed, sorted into little jars."},
+	],
 	"shadow": [
 		{"name": "Veil", "blurb": "Step through the dark and leave nothing to strike."},
 		{"name": "Hollow", "blurb": "Find the gap in every guard. Mark it. End it."},
@@ -82,6 +87,8 @@ static func nodes(cls: String) -> Array:
 			out = _water()
 		"dragon":
 			out = _dragon()
+		"apothecary":  # herbcraft: shares the Verdant tree until potions exist
+			out = _life()
 		_:
 			out = _shadow()
 	_cache[cls] = out

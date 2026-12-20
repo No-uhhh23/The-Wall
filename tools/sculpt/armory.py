@@ -57,6 +57,29 @@ def garb_life(o):
     o.trousers("#4a4a2c", kind="cloth"); o.boots("#6b4a30", top=1.2, tc=GOLD, cuff=D, kind="leather", sole="#3a2618")
 
 
+def garb_apothecary(o):
+    """Apothecary: a plain human herbalist. Loose linen blouse, laced sage bodice or waistcoat, a long work skirt
+    and apron (her) or rolled trousers (him), satchel pouches and soft boots; honey-blonde hair, a long braid for Lily."""
+    B, B2, S, L, A = "#d9b45a", "#f4e3a0", "#5f7a4a", "#efe6d2", "#d8ccb0"
+    o.mane(B, B2, sides=.08 if o.girl else .03, back=.22 if o.girl else .05, fringe=.75, part=-14, w=.019, lift=.010, seed=11, fall=.08 if o.girl else 0)
+    if o.girl: o.tail(o.hd(-.02, -.04, -.095), [(.0, -.10, -.03), (.03, -.24, .0), (.05, -.38, .03), (.06, -.50, .05)], n=6, w=.020, spread=.010, col=B, col2=B2, sway=.14)
+    o.shirt(L, kind="cloth"); o.sleeves(L, v1=1.62, puff=.016, cuff=.010, kind="cloth", tc=A, tw=.005)
+    o.breast(S, "#c9a86a", low=.14, high=.70 if o.girl else .80, kind="cloth", pat="none", ridge=.003, waist=.30, tw=.004)
+    with both(o.chest):
+        for v in (.30, .40, .50, .60): o.chest.line(o.T, [(-7, v), (0, v + .03), (7, v)], off=.0165, r=.0014, col="#7a5a3a", kind="cloth")
+    if o.girl:
+        o.coat("#6b5a46", length=.92, a0=4, flare=.16, split=False, folds=12, amp=.010, kind="cloth", hem=lambda a: .98)
+        o.tabard(A, "#c9a86a", length=.62, w=34, kind="cloth", sway=.3)
+        o.trousers("#4a3a2c", kind="cloth")
+    else:
+        o.coat(S, length=.38, a0=22, flare=.08, kind="cloth", tc="#c9a86a", tw=.004)
+        o.trousers("#6b5a46", kind="cloth")
+    o.collar(L, h=.05, gap=40, lean=.3, kind="cloth")
+    o.belt("#7a5434", v=.20, w=.024, buckle="#c9a86a"); o.pouch(60); o.pouch(-70, col="#6a4a30")
+    o.gloves("#e9bfa3", cuff=L, v0=1.66, cuffkind="cloth", point_=0., grow=.0012)   # bare hands, linen cuffs
+    o.boots("#7a5434", top=1.16, tc=None, sole="#3a2618", kind="leather")
+
+
 def garb_metal(o):
     """Argent: an ivory officer's coat over navy, one silver pauldron, swept silver hair."""
     W, N = "#e8e4ee", "#27345f"
@@ -444,7 +467,7 @@ def hollow_choir(o):
     o.pauldron(K, S, n=3, tip=.5, r=(.064, .062, .056), gem=E); o.gloves(K, cuff=K, tc=S, v0=1.28, plates=I, pat="filigree", point_=.3); o.trousers(K, kind="leather"); o.cuisse(K, S); o.knee(I, S, r=.046, gem=E); o.boots(K, top=1.10, tc=S, plate=K, ptc=S, toe=S)
 
 
-SETS = {f.__name__: f for f in (garb_shadow, garb_life, garb_metal, garb_water, garb_dragon, traveler, outrider, wallwarden, voidweave, thornbark, argent_bastion, tidescale, wyrmscale, sunforged,
+SETS = {f.__name__: f for f in (garb_shadow, garb_apothecary, garb_life, garb_metal, garb_water, garb_dragon, traveler, outrider, wallwarden, voidweave, thornbark, argent_bastion, tidescale, wyrmscale, sunforged,
                                 pilgrim, crowfoot, gravewatch, bogiron, listener, tollkeeper, stormcrag, hollow_choir)}
 
 

@@ -14,7 +14,7 @@ extends CharacterBody3D
 @export var acceleration: float = 30.0
 ## Which of the five classes this body wears (see ClassCatalog). Empty or "random" means
 ## pick one at random, which is what NPC stand-ins do.
-@export_enum("random", "shadow", "life", "metal", "water", "dragon") var class_id: String = ""
+@export_enum("random", "shadow", "life", "metal", "water", "dragon", "apothecary") var class_id: String = ""
 ## "male", "female", or empty / "random".
 @export_enum("random", "male", "female") var sex: String = ""
 ## The local player takes class and sex from the select screen (PlayerChoice).
