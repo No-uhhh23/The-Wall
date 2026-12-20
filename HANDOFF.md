@@ -40,6 +40,16 @@ where it left the published `main`), not with a plain `git merge`.
       no shading. Code: `scripts/wall/wall_props.gd` (`cone()`), `the_wall.gd`. First find
       why they are pale (material, fog or distance), then make curved thorns, splintered
       bone and bent rusted iron growing out of cracked rock, in the Wall's colours.
+      Started Dec 19 evening, stopped by the usage limit; only read, nothing changed.
+      Likely cause of the pale colour (from the code, not tested): `wall_rock.gdshader`
+      writes its own dark `FOG`, while the props use `ArtStyle.toon`, which takes the
+      scene's pale fog, so from the meadow they wash out against the dark rock. Try the
+      same haze (haze_color, haze_density, haze_max) in the props' materials first.
+      Shapes to replace in `the_wall.gd`: `_build_stakes` (one 6-sided cone in a
+      MultiMesh), `_carcass` (sphere), `_cage`, `_climb` (boxes, spheres), the
+      beast's back spikes (straight tubes), `_build_maws` fangs.
+      Same view before: `bash tests/qa_shots.sh --scene=outpost --hour=8.9
+      --view=meadow2:0,-190,2,0,20` (14.5 ms then). In it the Wall is also flat navy (3).
    3. **Lighting**: Noah: "the lighting looks weird right?" The Wall is flat dark navy
       while trees and grass are in warm light. Make them look lit by the same sun and sky.
       Check morning, noon, dusk and night. Before/after pictures from the same spot were
