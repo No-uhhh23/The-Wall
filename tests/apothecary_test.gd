@@ -62,8 +62,30 @@ func _run() -> void:
 			["past it", b + home.global_basis * Vector3(2.4, 0, 2.0)], ["to the back door", b + home.global_basis * Vector3(0, 0, 1.2)], ["out to the field", home.field_middle],
 			["back along the wall", home.to_global(Vector3(-0.5, 0, -5.0))], ["to the gate", home.to_global(Vector3(-8.4, 0, -5.2))], ["and out of it", home.to_global(Vector3(-8.4, 0, -2.2))]]:
 		ok(await _walk(p, leg[1]), "walk %s" % leg[0])
+		if leg[0] == "round the counter":
+			await _upstairs(p, main)
 	print("RESULT apothecary: %d failed" % fails)
 	quit(1 if fails else 0)
+
+
+## Up the stair along the right wall to her rooms, into the bedroom, and back down.
+func _upstairs(p: CharacterBody3D, main: Node) -> void:
+	var bld: Node3D = main.find_child("Apothecary", true, false)
+	ok(bld != null, "the Apothecary building is there")
+	if bld == null:
+		return
+	var hw := 9.5 / 2.0
+	var x := hw - 0.35 - 0.7
+	var start := p.global_position
+	for leg: Array in [["to the foot of the stair", Vector3(x, 0, 3.4)], ["up the stair", Vector3(x, 4.0, -3.6)],
+			["across the landing", Vector3(1.0, 4.0, -3.4)], ["through the bedroom door", Vector3(-2.0, 4.0, -3.0)],
+			["to her bed", Vector3(-3.0, 4.0, 1.2)], ["back to the landing", Vector3(1.0, 4.0, -3.4)],
+			["to the top step", Vector3(x, 4.0, -3.6)], ["down the stair", Vector3(x, 0, 3.4)]]:
+		ok(await _walk(p, bld.to_global(leg[1])), "walk %s" % leg[0])
+		if leg[0] == "to her bed":
+			ok(p.global_position.y - bld.global_position.y > 3.5, "she is upstairs (y %.2f)" % (p.global_position.y - bld.global_position.y))
+	ok(p.global_position.y - bld.global_position.y < 0.5, "and back down (y %.2f)" % (p.global_position.y - bld.global_position.y))
+	ok(await _walk(p, start), "walk back into the shop")
 
 
 func _walk(p: CharacterBody3D, to: Vector3) -> bool:
@@ -76,4 +98,7 @@ func _walk(p: CharacterBody3D, to: Vector3) -> bool:
 		p.move_and_slide()
 		await physics_frame
 	print("  stuck at ", p.global_position, " going to ", to)
+	var b: Node3D = p.get_tree().root.find_child("Apothecary", true, false)
+	if b:
+		print("  local ", b.to_local(p.global_position), " wall normal ", p.get_last_slide_collision().get_normal() if p.get_last_slide_collision() else Vector3.ZERO, " ", p.get_last_slide_collision().get_collider() if p.get_last_slide_collision() else null)
 	return false

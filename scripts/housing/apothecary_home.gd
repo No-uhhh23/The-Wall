@@ -69,6 +69,7 @@ func build(town: Node3D) -> void:
 	_bench(tm, Vector3(-SHOP.w * 0.5 + 0.35, base + 0.06, -1.05))
 	station = to_global(Vector3(-SHOP.w * 0.5 + 1.75, base + 0.1, -1.05))
 	tm.commit(self, "Mesh")
+	preload("res://scripts/housing/apothecary_whimsy.gd").dress(self, base)
 	await Pace.rest("apothecary: yard")
 	_clear_grass(town)
 	_soil()

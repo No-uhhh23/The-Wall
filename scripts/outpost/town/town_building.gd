@@ -23,6 +23,8 @@ extends RefCounted
 ##   title           text on the hanging sign ("" = no sign)
 ##   turret          -1 left, 1 right, 0 none          chimney  bool
 ##   porch           bool                              stairs   bool (upper floor walkable)
+##   stairs_side     bool: the stair climbs along the right (+X) wall, front to back, instead of
+##                   along the back wall (for houses with a back door in the way)
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
 ##   back_door       bool: a second doorway in the middle of the back (-Z) wall
@@ -36,6 +38,7 @@ const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const DW := 1.9          # doorway width
 const DH := 2.75         # doorway height
+const STAIR_RUN := 5.8
 
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
@@ -82,7 +85,10 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	h1 = s.get("h1", 3.8)
 	hu = s.get("hu", 3.0)
 	jetty = s.get("jetty", 0.45 if floors > 1 else 0.0)
-	if w < 2.0 * T + 1.6 + 5.8 + 1.5:
+	if s.get("stairs_side", false):
+		if d < 2.0 * T + STAIR_RUN + 0.9:
+			spec["stairs"] = false
+	elif w < 2.0 * T + 1.6 + 5.8 + 1.5:
 		spec["stairs"] = false   # too small for a walkable stair; upper floors are lofts
 	door_x = s.get("door_x", 0.0)
 	node = Node3D.new()
@@ -250,26 +256,43 @@ func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool
 	if not stair_hole:
 		tm.box(Vector3(0, y + t / 2, 0), Vector3(ihw * 2, t, ihd * 2), mat)
 		return
-	# hole over the stair run along the back wall
+	# hole over the stair run (a rectangle; the floor is laid in up to four pieces round it)
 	var sr := _stair_rect()
-	var hole_z1: float = sr.z1
-	tm.box(Vector3(0, y + t / 2, (hole_z1 + ihd) / 2), Vector3(ihw * 2, t, ihd - hole_z1), mat)
-	var x0: float = sr.x0
-	var x1: float = sr.x1
+	var x0: float = maxf(sr.x0, -ihw)
+	var x1: float = minf(sr.x1, ihw)
+	var z0: float = maxf(sr.z0, -ihd)
+	var z1: float = minf(sr.z1, ihd)
+	if z1 < ihd:
+		tm.box(Vector3(0, y + t / 2, (z1 + ihd) / 2), Vector3(ihw * 2, t, ihd - z1), mat)
+	if z0 > -ihd:
+		tm.box(Vector3(0, y + t / 2, (-ihd + z0) / 2), Vector3(ihw * 2, t, z0 + ihd), mat)
 	if x0 > -ihw:
-		tm.box(Vector3((-ihw + x0) / 2, y + t / 2, (-ihd + hole_z1) / 2), Vector3(x0 + ihw, t, hole_z1 + ihd), mat)
+		tm.box(Vector3((-ihw + x0) / 2, y + t / 2, (z0 + z1) / 2), Vector3(x0 + ihw, t, z1 - z0), mat)
 	if x1 < ihw:
-		tm.box(Vector3((x1 + ihw) / 2, y + t / 2, (-ihd + hole_z1) / 2), Vector3(ihw - x1, t, hole_z1 + ihd), mat)
+		tm.box(Vector3((x1 + ihw) / 2, y + t / 2, (z0 + z1) / 2), Vector3(ihw - x1, t, z1 - z0), mat)
 	# railing along the hole's open edge
-	tm.box(Vector3((x0 + x1) / 2, y + t + 0.95, hole_z1 + 0.04), Vector3(x1 - x0, 0.08, 0.08), "wood_dark", Vector3.ZERO, true)
+	if sr.get("side", false):
+		tm.box(Vector3(x0 - 0.04, y + t + 0.95, (z0 + z1) / 2), Vector3(0.08, 0.08, z1 - z0), "wood_dark", Vector3.ZERO, true)
+		var zz := z0 + 0.3
+		while zz < z1:
+			tm.box(Vector3(x0 - 0.04, y + t + 0.48, zz), Vector3(0.06, 0.95, 0.06), "wood_dark", Vector3.ZERO, false)
+			zz += 0.35
+		# and across the front end, where the stair comes up through the floor
+		tm.box(Vector3((x0 + x1) / 2, y + t + 0.95, z1 + 0.04), Vector3(x1 - x0, 0.08, 0.08), "wood_dark", Vector3.ZERO, true)
+		return
+	tm.box(Vector3((x0 + x1) / 2, y + t + 0.95, z1 + 0.04), Vector3(x1 - x0, 0.08, 0.08), "wood_dark", Vector3.ZERO, true)
 	var x := x0 + 0.3
 	while x < x1:
-		tm.box(Vector3(x, y + t + 0.48, hole_z1 + 0.04), Vector3(0.06, 0.95, 0.06), "wood_dark", Vector3.ZERO, false)
+		tm.box(Vector3(x, y + t + 0.48, z1 + 0.04), Vector3(0.06, 0.95, 0.06), "wood_dark", Vector3.ZERO, false)
 		x += 0.35
 
 
 func _stair_rect() -> Dictionary:
-	var run := 5.8
+	var run := STAIR_RUN
+	if spec.get("stairs_side", false):
+		# up the right wall from near the front (foot at z1) to the back (top at z0)
+		var foot := hd - T - 0.9
+		return {"x0": hw - T - 1.4, "x1": hw - T, "z0": foot - run, "z1": foot, "run": run, "side": true}
 	var x0 := -hw + T + 1.6
 	return {"x0": x0, "x1": x0 + run, "z0": -hd + T, "z1": -hd + T + 1.5, "run": run}
 
@@ -278,15 +301,28 @@ func _stairs() -> void:
 	var sr := _stair_rect()
 	var rise := h1 + 0.15
 	var run: float = sr.run
-	var zc: float = (sr.z0 + sr.z1) / 2
 	var ang := atan2(rise, run)
 	var len := sqrt(rise * rise + run * run)
-	# walkable ramp (collision) with visible steps on top
+	var n := int(rise / 0.22)
 	var s := BoxShape3D.new()
+	if sr.get("side", false):
+		# climbing toward -Z along the right wall
+		var xc: float = (sr.x0 + sr.x1) / 2
+		var foot: float = sr.z1
+		s.size = Vector3(1.4, 0.2, len)
+		var cz := Vector3(xc, rise / 2 - 0.1, foot - run / 2)
+		tm.add_shape(s, Transform3D(Basis(Vector3.RIGHT, ang), cz))
+		for i in n:
+			var yy := (i + 1) * rise / n
+			var z: float = foot - (i + 0.5) * run / n
+			tm.box(Vector3(xc, yy / 2, z), Vector3(1.4, yy, run / n + 0.02), "wood", Vector3.ZERO, false)
+		tm.box(cz + Vector3(-0.72, 0.95, 0), Vector3(0.07, 0.07, len), "wood_dark", Vector3(rad_to_deg(ang), 0, 0), false)
+		return
+	var zc: float = (sr.z0 + sr.z1) / 2
+	# walkable ramp (collision) with visible steps on top
 	s.size = Vector3(len, 0.2, 1.4)
 	var c := Vector3(sr.x0 + run / 2, rise / 2 - 0.1, zc)
 	tm.add_shape(s, Transform3D(Basis(Vector3.BACK, ang), c))
-	var n := int(rise / 0.22)
 	for i in n:
 		var y := (i + 1) * rise / n
 		var x: float = sr.x0 + (i + 0.5) * run / n
@@ -900,7 +936,10 @@ func _interior() -> void:
 	if floors > 1 and spec.get("stairs", false):
 		_stairs()
 		await Pace.rest("house: furnishing")
-		iz0 = _stair_rect().z1 + 0.2
+		if spec.get("stairs_side", false):
+			ix1 = _stair_rect().x0 - 0.2
+		else:
+			iz0 = _stair_rect().z1 + 0.2
 	var fire_side: Vector3 = markers.get("_fire_side", Vector3.ZERO)
 	var fire_info := {}
 	if fire_side != Vector3.ZERO and not spec.get("round", false):
@@ -940,7 +979,9 @@ func _interior() -> void:
 	# the small things that say what this place is for (TownDressing)
 	TownDressing.dress(self, kind, room, fire_info)
 	await Pace.rest("house: furnishing")
-	if floors > 1 and spec.get("stairs", false) and kind != "inn":
+	if floors > 1 and spec.get("stairs", false) and kind == "apothecary":
+		_lily_upstairs()
+	elif floors > 1 and spec.get("stairs", false) and kind != "inn":
 		_upstairs_simple()
 
 
@@ -1072,6 +1113,58 @@ func _inn_upstairs() -> void:
 			labels.append([Vector3(dxc, y + 2.62, wall_z - 0.12), 180.0, "Room 1\nfor newcomers", "plaque"])
 	markers["InnUpstairs"] = Vector3(sr.x1 + 0.8, y, (sr.z0 + sr.z1) / 2)
 	markers["InnStairsFoot"] = Vector3(sr.x0 - 0.8, FLOOR_TOP, (sr.z0 + sr.z1) / 2)
+
+
+## Lily's home over the shop: the stair comes up the right wall to a landing at
+## the back; a sitting room and herb-drying corner by the stair, and through a
+## doorway in a timber partition, her bedroom along the left.
+func _lily_upstairs() -> void:
+	var y := h1 + 0.15
+	var ohw := hw + jetty
+	var ohd := hd + jetty
+	var ix0 := -ohw + T
+	var iz0 := -ohd + T
+	var iz1 := ohd - T
+	var sr := _stair_rect()
+	var r := RandomNumberGenerator.new()
+	r.seed = 7771
+	# partition between bedroom (left) and sitting room, doorway near the back
+	var px := -0.9
+	var dz0 := iz0 + 0.5
+	var dz1 := dz0 + 1.2
+	tm.box(Vector3(px, y + hu / 2, (dz1 + iz1) / 2), Vector3(0.12, hu, iz1 - dz1), "plaster")
+	tm.box(Vector3(px, y + hu / 2, (iz0 + dz0) / 2), Vector3(0.12, hu, dz0 - iz0), "plaster")
+	tm.box(Vector3(px, y + (2.15 + hu) / 2, (dz0 + dz1) / 2), Vector3(0.12, hu - 2.15, dz1 - dz0), "plaster")
+	tm.box(Vector3(px, y + hu - 0.06, 0), Vector3(0.16, 0.12, iz1 - iz0), "wood_dark", Vector3.ZERO, false)   # top beam
+	# --- bedroom
+	TownFurniture.bed(tm, Vector3(ix0 + 1.0, y, iz1 - 1.15), 180, "rug_green", true)
+	TownFurniture.chest(tm, Vector3(ix0 + 1.0, y, iz1 - 2.65), 180)
+	TownFurniture.rug(tm, Vector3((ix0 + px) / 2 + 0.3, y, 0.2), Vector2(2.0, 2.6), "rug_blue")
+	TownFurniture.table(tm, Vector3(px - 0.45, y, iz1 - 0.55), 90, Vector2(0.6, 0.5))
+	TownWares.vase_flowers(tm, Vector3(px - 0.45, y + 0.785, iz1 - 0.45), r)
+	TownWares.candle(tm, Vector3(px - 0.4, y + 0.785, iz1 - 0.75), 0.14)
+	TownFurniture.shelf(tm, Vector3(ix0 + 0.2, y, -1.2), 90, 1.8, "books", r)
+	TownWares.cloak_on_peg(tm, Vector3(px - 0.08, y + 1.8, 0.6), -90, "cloth_green")
+	TownWares.hat_on_peg(tm, Vector3(px - 0.08, y + 1.8, 1.3), -90)
+	TownWares.folded_cloth(tm, Vector3(ix0 + 1.0, y + 0.62, iz1 - 2.65), 0, r, 3)
+	TownWares.boots(tm, Vector3(ix0 + 2.0, y, iz1 - 2.2), 200)
+	# --- sitting room and drying corner
+	var sx0 := px + 0.2
+	var sx1: float = sr.x0 - 0.3
+	TownFurniture.rug(tm, Vector3((sx0 + sx1) / 2, y, 0.6), Vector2(2.2, 2.0), "rug_red")
+	TownFurniture.table(tm, Vector3((sx0 + sx1) / 2, y, 0.6), 0, Vector2(0.9, 0.9), true, r)
+	TownFurniture.chair(tm, Vector3((sx0 + sx1) / 2 - 0.8, y, 0.6), 90)
+	TownFurniture.chair(tm, Vector3((sx0 + sx1) / 2 + 0.8, y, 0.6), -90)
+	TownWares.open_book(tm, Vector3((sx0 + sx1) / 2, y + 0.785, 0.5), 160, 0.8, "book_green")
+	TownFurniture.shelf(tm, Vector3(px + 0.06, y, 1.9), 90, 1.4, "books", r)   # on the partition: the back stays a clear walk to her door
+	TownWares.herb_rack(tm, Vector3(sx0 + 0.6, y, iz1 - 0.5), 180, r)
+	TownWares.herb_braid(tm, Vector3(sx1 - 0.3, y + hu - 0.1, iz1 - 0.4), r)
+	TownWares.herb_braid(tm, Vector3(sx1 - 0.8, y + hu - 0.1, iz1 - 0.4), r, true)
+	TownWares.basket(tm, Vector3(sx1 - 0.5, y, iz1 - 0.7), "herbs", r, 1.1)
+	TownWares.mortar(tm, Vector3((sx0 + sx1) / 2 + 0.25, y + 0.785, 0.75))
+	TownFurniture.pot_plant(tm, Vector3(sx1 - 0.2, y, -1.0))
+	TownWares.candle_stand(tm, Vector3(sx0 + 0.35, y, -0.6), 1.2)
+	lights.append([Vector3(ix0 + 1.6, y + hu - 0.5, 0.5), Color(1.0, 0.76, 0.5), 0.9, 4.5])
 
 
 func _upstairs_simple() -> void:

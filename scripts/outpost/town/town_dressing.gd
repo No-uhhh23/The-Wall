@@ -74,7 +74,7 @@ func wall_free(side: String, u: float, half: float) -> bool:
 		"back":
 			if u - half < wx0 + 0.15 or u + half > wx1 - 0.15:
 				return false
-			if b.floors > 1 and b.spec.get("stairs", false):
+			if b.floors > 1 and b.spec.get("stairs", false) and not b.spec.get("stairs_side", false):
 				var sr: Dictionary = b._stair_rect()
 				if u + half > sr.x0 - 0.3 and u - half < sr.x1 + 0.3:
 					return false
@@ -89,7 +89,9 @@ func wall_free(side: String, u: float, half: float) -> bool:
 			if not fire.is_empty() and (fire.side < 0) == (side == "left"):
 				if absf(u - float(fire.z)) < 1.25 + half:
 					return false
-			if b.floors > 1 and b.spec.get("stairs", false) and side == "left":
+			if b.floors > 1 and b.spec.get("stairs", false) and b.spec.get("stairs_side", false) and side == "right":
+				return false   # the stair runs up this wall
+			if b.floors > 1 and b.spec.get("stairs", false) and not b.spec.get("stairs_side", false) and side == "left":
 				var sr2: Dictionary = b._stair_rect()
 				if u - half < sr2.z1 + 0.3:
 					return false

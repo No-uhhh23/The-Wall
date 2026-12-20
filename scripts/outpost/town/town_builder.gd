@@ -462,6 +462,7 @@ func _building_specs() -> Array:
 	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
+		"stairs": true, "stairs_side": true,
 		"wall": "stone_warm", "upper": "plaster", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "chimney": true})
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
 		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
