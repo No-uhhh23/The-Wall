@@ -40,6 +40,9 @@ func _on_node_added(node: Node) -> void:
 		return
 	preload("res://scripts/ui/loading/load_pace.gd").done_signal(node).connect(func() -> void:
 		_tidy()
+		await preload("res://scripts/ui/loading/load_pace.gd").rest("plug-in: side quests")
+		if not is_instance_valid(node):
+			return
 		var s: Node = load(side).new()
 		s.name = "SideQuestScene"
 		node.add_child(s), CONNECT_ONE_SHOT)

@@ -92,7 +92,7 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	await Pace.rest("way back: gate")
 	await _build_crag()
 	await Pace.rest("way back: crag")
-	_commit_crag(terrain_mat)
+	await _commit_crag(terrain_mat)
 
 	# Trigger a few metres into the tunnel.
 	area = Area3D.new()
@@ -234,6 +234,8 @@ func _commit_crag(mat: Material) -> void:
 	var nrm := PackedVector3Array()
 	nrm.resize(_verts.size())
 	for t in range(0, _idx.size(), 3):
+		if t % 1500 == 0:
+			await Pace.rest("way back: crag normals")
 		var a := _verts[_idx[t]]
 		var b := _verts[_idx[t + 1]]
 		var c := _verts[_idx[t + 2]]
@@ -244,6 +246,8 @@ func _commit_crag(mat: Material) -> void:
 	cols.resize(_verts.size())
 	var tb := global_transform.basis if is_inside_tree() else basis
 	for i in _verts.size():
+		if i % 500 == 0:
+			await Pace.rest("way back: crag colours")
 		var n := nrm[i].normalized() if nrm[i].length_squared() > 1e-10 else Vector3.UP
 		nrm[i] = n
 		var wn := (tb * n).normalized()

@@ -83,9 +83,8 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		call("_site_" + String(s[0]), s[1], float(s[2]))
 		await Pace.rest("ruins: " + String(s[0]))
 		blocks.append([s[1], Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
-	_gates()
-	await Pace.rest("ruins: gates")
-	_colonnade()
+	await _gates()
+	await _colonnade()
 	for key in _tms:
 		await Pace.rest("ruins: commit")
 		await (_tms[key] as TownMesh).pottery.flush(root, "Ruin")
@@ -519,7 +518,8 @@ func _gates() -> void:
 				if (d > 0.0) != (prev > 0.0):
 					var p := pts[k]
 					if k > 3 and k < pts.size() - 3 and done.all(func(q): return (q as Vector2).distance_to(p) > 16.0):
-						if _gate(p, (pts[k + 2] - pts[k - 2]).normalized(), float(rd.w), rd.kind == "cobble"):
+						await Pace.rest("ruins: gates")
+						if await _gate(p, (pts[k + 2] - pts[k - 2]).normalized(), float(rd.w), rd.kind == "cobble"):
 							done.append(p)
 				prev = d
 
@@ -544,6 +544,7 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 		tm.hewn(Vector3(sx * off, 0.05, 0), Vector3(2.1, 2.5, 2.4), "ancient", Vector3.ZERO, false)
 		if arch or rng.randf() < 0.4:
 			tm.hewn(Vector3(sx * off, ph + 0.13, 0), Vector3(2.0, 0.3, 2.3), "ancient_slab", Vector3(0, rng.randf_range(-3, 3), rng.randf_range(-2, 2)), false)
+	await Pace.rest("ruins: gate piers")
 	if arch:
 		# voussoirs over the street; a couple are missing on the old ones
 		var inner := off - 0.85
@@ -556,6 +557,7 @@ func _gate(p: Vector2, dir: Vector2, w: float, grand: bool) -> bool:
 			var mid := Vector3(-cos(am) * (inner + 0.45), h + 0.2 + sin(am) * (rise + 0.4), 0)
 			var tang := Vector2(sin(am) * (inner + 0.45), cos(am) * (rise + 0.4))
 			# two stones deep, each its own cut, wider at the back than at the opening
+			await Pace.rest("ruins: voussoir")
 			for side: float in [-1.0, 1.0]:
 				Stones.block(tm, mid + Vector3(0, 0, side * (0.41 + rng.randf_range(-0.03, 0.03))), Vector3(tang.length() * PI / m, rng.randf_range(0.86, 1.02), 0.8 + rng.randf_range(-0.04, 0.1)), "ancient_cut",
 					Vector3(rng.randfn(0, 0.8), rng.randfn(0, 0.8), rad_to_deg(atan2(tang.y, tang.x))), 5, 0.04, 0.22)
@@ -586,6 +588,7 @@ func _colonnade() -> void:
 		var n := Vector2(-dir.y, dir.x)
 		for sx in [-1.0, 1.0]:
 			_try_street_column(pts[k] + n * sx * 4.7)
+			await Pace.rest("ruins: column")
 		k += 5
 	# and down the far side toward the Wall
 	pts = town.roads["lantern_north"].pts
@@ -595,6 +598,7 @@ func _colonnade() -> void:
 		var n := Vector2(-dir.y, dir.x)
 		for sx in [-1.0, 1.0]:
 			_try_street_column(pts[k] + n * sx * 4.6)
+			await Pace.rest("ruins: column")
 		k += 6
 
 

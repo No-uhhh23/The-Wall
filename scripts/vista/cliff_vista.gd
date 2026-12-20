@@ -88,8 +88,8 @@ var _terrain: MeshInstance3D
 var _task := -1
 var _arrays: Array
 var _sun_timer := 0.0
-var _detail_tex: NoiseTexture2D
-var _cloud_tex: NoiseTexture2D
+var _detail_tex: Texture2D
+var _cloud_tex: Texture2D
 
 
 func _ready() -> void:
@@ -357,18 +357,28 @@ func _make_textures() -> void:
 	_cloud_tex = _noise_tex(world_seed + 21, 0.007, 5)
 
 
-func _noise_tex(s: int, freq: float, octaves: int) -> NoiseTexture2D:
+static var _noise_kept := {}       # made once: 80 ms each
+
+
+## Makes the vista's noise ahead of time (the loading screen asks for it on a worker).
+static func warm() -> void:
+	_noise_tex(7177 + 20, 0.012, 5)
+	_noise_tex(7177 + 21, 0.007, 5)
+
+
+static func _noise_tex(s: int, freq: float, octaves: int) -> Texture2D:
+	var key := Vector3(s, freq, octaves)
+	if _noise_kept.has(key):
+		return _noise_kept[key]
 	var n := FastNoiseLite.new()
 	n.seed = s
 	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	n.frequency = freq
 	n.fractal_octaves = octaves
-	var tex := NoiseTexture2D.new()
-	tex.width = 512
-	tex.height = 512
-	tex.seamless = true
-	tex.generate_mipmaps = true
-	tex.noise = n
+	var img := n.get_seamless_image(512, 512)
+	img.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(img)
+	_noise_kept[key] = tex
 	return tex
 
 

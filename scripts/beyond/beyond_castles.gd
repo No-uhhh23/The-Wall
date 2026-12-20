@@ -105,7 +105,7 @@ func _build() -> void:
 	await Pace.rest("castle: build")
 	await _dressing()
 	await Pace.rest("castle: build")
-	BeyondMats.commit(tm, root, "Castle", true)
+	await BeyondMats.commit_paced(tm, root, "Castle")
 	for l in _lights:
 		await Pace.rest("castle: build")
 		_add_light(l[0], l[1], l[2])

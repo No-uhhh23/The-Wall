@@ -49,6 +49,9 @@ func _setup() -> void:
 	keeper_pos = door.global_position + out * 2.2 + side * 1.6
 	keeper_pos.y = ground
 	keeper_yaw = face_out
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("stables")
+	if not is_inside_tree():
+		return
 	keeper = ADVENTURER.instantiate()
 	keeper.name = "Stablemaster"
 	keeper.display_name = KEEPER
@@ -63,10 +66,16 @@ func _setup() -> void:
 	var rail_at := door.global_position + out * 2.6 - side * 3.2
 	rail_at.y = ground
 	_rail(rail_at, side)
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("stables")
+	if not is_inside_tree():
+		return
 	display = _show_animal("StablePony", MountCatalog.MOUNTS[0].look, rail_at + out * 0.9, face_out + PI * 0.5)
 	# The showpiece: a griffin standing past the keeper, if there is room.
 	var show_at := door.global_position + out * 4.2 + side * 6.0
 	show_at.y = ground
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("stables")
+	if not is_inside_tree():
+		return
 	if _clear(show_at, 1.4):
 		showpiece = _show_animal("StableGriffin", MountCatalog.get_mount("griffin").look, show_at, face_out - 0.6)
 

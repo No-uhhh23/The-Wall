@@ -24,14 +24,19 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	var m := Masonry.new(11)
 	# footing, two courses with broken joints, and a broad worn coping
 	m.ring(-0.35, 0.13, 5.5, 6.72, 34, 0.016, 0.2, 0.035)
+	await Pace.rest("shrine: ring")
 	m.ring(0.11, 0.40, 5.62, 6.36, 40, 0.014, 0.0, 0.028)
+	await Pace.rest("shrine: ring")
 	m.ring(0.39, 0.68, 5.64, 6.32, 40, 0.014, 0.5, 0.028)
+	await Pace.rest("shrine: ring")
 	m.ring(0.67, 0.87, 5.46, 6.50, 30, 0.014, 0.1, 0.05)
+	await Pace.rest("shrine: ring")
 	await Pace.rest("shrine: rings")
 	# the basin floor
 	for k in 6:
 		var r0 := 1.35 + k * 0.72
 		m.ring(0.05, 0.28 + m.rng.randf_range(-0.01, 0.01), r0, r0 + 0.70, int(TAU * (r0 + 0.4) / 0.85), 0.02, k * 0.37, 0.03, 0.0, 0.012)
+		await Pace.rest("shrine: ring")
 	m.commit(root, "Basin", stone)
 	await Pace.rest("shrine: basin")
 
@@ -39,10 +44,15 @@ static func build(parent: Node3D, tm: TownMesh, fc: Vector3, anim: TownAnim) -> 
 	m = Masonry.new(12)
 	# column: plinth, three tapering courses, a collar, then the bowl
 	m.ring(0.2, 0.74, 0.35, 1.42, 9, 0.014, 0.0, 0.05)
+	await Pace.rest("shrine: ring")
 	m.ring(0.73, 0.98, 0.3, 1.14, 8, 0.012, 0.5, 0.06)
+	await Pace.rest("shrine: ring")
 	m.ring(0.97, 1.40, 0.2, 0.86, 6, 0.012, 0.0, 0.025, 0.06)
+	await Pace.rest("shrine: ring")
 	m.ring(1.39, 1.80, 0.2, 0.79, 6, 0.012, 0.5, 0.025, 0.06)
+	await Pace.rest("shrine: ring")
 	m.ring(1.79, 2.18, 0.2, 0.72, 6, 0.012, 0.1, 0.025, 0.05)
+	await Pace.rest("shrine: ring")
 	m.turned([[0.6, 2.14, 0.0], [0.82, 2.18, 0.0], [0.88, 2.24, 0.0], [0.82, 2.30, 0.0], [0.62, 2.33, 0.0]], 48, 0)
 	var bowl := [[0.5, 2.32, 0.0], [0.72, 2.36, 0.10], [0.98, 2.46, 0.14], [1.22, 2.60, 0.15], [1.42, 2.78, 0.13], [1.53, 2.92, 0.06],
 		[1.58, 2.95, 0.0], [1.68, 2.99, 0.0], [1.70, 3.06, 0.0], [1.64, 3.12, 0.0], [1.52, 3.12, 0.0], [1.46, 3.05, 0.0], [1.30, 2.86, 0.0], [0.0, 2.78, 0.0]]

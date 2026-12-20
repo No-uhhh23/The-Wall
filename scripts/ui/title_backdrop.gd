@@ -24,15 +24,27 @@ var _banner: MeshInstance3D
 
 
 func _ready() -> void:
+	const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+	set_process(false)   # under a loading screen it is built over several frames
 	_build_lighting()
+	await Pace.rest("title: lighting")
 	_build_wall()
+	await Pace.rest("title: wall")
 	_build_ground()
+	await Pace.rest("title: ground")
 	_build_forest()
+	await Pace.rest("title: forest")
 	_build_outpost()
+	await Pace.rest("title: outpost")
 	_build_foreground()
+	await Pace.rest("title: foreground")
 	_build_mist()
+	await Pace.rest("title: mist")
 	_build_embers()
+	await Pace.rest("title: embers")
 	_build_camera()
+	await Pace.rest("title: camera")
+	set_process(true)
 
 
 func _process(delta: float) -> void:

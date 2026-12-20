@@ -47,9 +47,9 @@ func build(trail: ClimbTrail) -> void:
 	root = Node3D.new()
 	root.name = "Scenery"
 	t.add_child(root)
-	_boulders()
+	await _boulders()
 	await Pace.rest("climb: boulders")
-	_cliff_plants()
+	await _cliff_plants()
 	await Pace.rest("climb: cliff plants")
 	await _path_greenery()
 	await Pace.rest("climb: greenery")
@@ -60,6 +60,7 @@ func build(trail: ClimbTrail) -> void:
 	_warden()
 	await Pace.rest("climb: warden")
 	_prayer_flags()
+	await Pace.rest("climb: flags")
 	_birds()
 	_clouds()
 	await Pace.rest("climb: flags, birds, clouds")
@@ -158,6 +159,8 @@ func _boulders() -> void:
 	var placed := 0
 	var tries := 0
 	while placed < 170 and tries < 3000:
+		if tries % 100 == 0:
+			await Pace.rest("climb: boulders")
 		tries += 1
 		# Denser around the trail, where the player looks most.
 		var x := rng.randf_range(-260.0, 260.0) if rng.randf() < 0.45 else rng.randf_range(t._x_lo - 70.0, t._x_hi + 70.0)
@@ -256,6 +259,8 @@ func _cliff_plants() -> void:
 	var bushes := 0
 	while (trees < 46 or bushes < 140) and tries < 9000:
 		tries += 1
+		if tries % 100 == 0:
+			await Pace.rest("climb: cliff plants")
 		var x := rng.randf_range(-265.0, 265.0) if rng.randf() < 0.5 else rng.randf_range(t._x_lo - 80.0, t._x_hi + 80.0)
 		var y := rng.randf_range(t._y0 - 55.0, t.arrival.y - 6.0)
 		if not _clear(x, y):
@@ -357,6 +362,8 @@ func _path_greenery() -> void:
 	var tries := 0
 	while tries < 7000:
 		tries += 1
+		if tries % 100 == 0:
+			await Pace.rest("climb: shelf greenery")
 		var x := rng.randf_range(t._x_lo - 90.0, t._x_hi + 90.0) if rng.randf() < 0.7 else rng.randf_range(-260.0, 260.0)
 		var y := rng.randf_range(t._y0 - 40.0, t.arrival.y - 4.0)
 		if t._trail_near(x, y) > 0.05:

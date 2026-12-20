@@ -20,6 +20,7 @@ const BUDGET_USEC := 15000
 static var active := false
 static var record := false
 static var log: Array = []     # [usec, name] at the end of each piece, while recording
+static var _probe := ArrayMesh.new()
 static var _frame := -1
 static var _t0 := 0
 static var pieces := 0          # pieces done, for the loading bar
@@ -90,7 +91,9 @@ static func lifted() -> void:
 
 ## Runs pure data work on a worker and waits for it without holding the frame.
 ## `job` must not touch nodes, the scene tree, or data the main thread uses.
-static func on_worker(job: Callable, name: String = "") -> void:
+## pump: the job reads meshes back (saving them, say). Each read waits until the
+## main thread next talks to the renderer, so talk to it while there is time left.
+static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 	if not active:
 		job.call()
 		mark(name)
@@ -99,6 +102,8 @@ static func on_worker(job: Callable, name: String = "") -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	waiting += 1
 	while not WorkerThreadPool.is_task_completed(id):
+		while pump and not over() and not WorkerThreadPool.is_task_completed(id):
+			RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(id)
 	waiting -= 1

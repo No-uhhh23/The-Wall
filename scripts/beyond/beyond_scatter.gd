@@ -56,7 +56,7 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	_rng.seed = BeyondWorldGen.SEED + 77
 	_cluster.seed = BeyondWorldGen.SEED + 78
 	_cluster.frequency = 1.0 / 180.0
-	_make_meshes()
+	await _make_meshes()
 	await Pace.rest("scatter: meshes")
 	plants = PlantField.new()
 	plants.name = "Plants"
@@ -65,7 +65,7 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	var cells := int(BeyondWorldGen.HALF * 2.0 / CELL)
 	for cz in cells:
 		for cx in cells:
-			_build_cell(cx, cz)
+			await _build_cell(cx, cz)
 			await Pace.rest("scatter: cell")
 	await plants.finish()
 	await Pace.rest("scatter: plants")
@@ -87,6 +87,7 @@ func _build_cell(cx: int, cz: int) -> void:
 	_bodies.append(body)
 	var steps := int(CELL / GRID)
 	for j in steps:
+		await Pace.rest("scatter: row")
 		for i in steps:
 			var x := origin.x + (i + _rng.randf()) * GRID
 			var z := origin.y + (j + _rng.randf()) * GRID
@@ -116,6 +117,7 @@ func _build_cell(cx: int, cz: int) -> void:
 		mm.use_colors = true
 		mm.mesh = _meshes[kind][key % 16]
 		mm.instance_count = list.size()
+		await Pace.rest("scatter: kind")
 		for n in list.size():
 			mm.set_instance_transform(n, list[n][0])
 			var col: Color = list[n][1]
@@ -309,12 +311,14 @@ func _make_meshes() -> void:
 	stone.roughness = 0.95
 
 	# Conifers: tiers of drooping, slightly ragged cones on a short trunk.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.PINE] = [
 		_conifer([2.8, 2.35, 1.9, 1.45, 1.0, 0.55], 1.55, 3.0, pinebark, needle, 21),   # spruce
 		_conifer([2.1, 1.8, 1.5, 1.2, 0.9, 0.6, 0.35], 1.5, 3.4, pinebark, needle, 22),  # tall fir
 		_conifer([3.3, 2.7, 2.0, 1.2], 1.7, 2.6, pinebark, needle, 23),                  # broad old pine
 	]
 	# Broadleaf: a forked trunk under a cloud of overlapping crown lumps.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.BROADLEAF] = [
 		_compose([
 			[_cyl(0.22, 0.42, 4.2, 7), Vector3(0, 2.1, 0), bark],
@@ -343,6 +347,7 @@ func _make_meshes() -> void:
 		]),
 	]
 	# Dead trees: bare trunks and crooked limbs.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.DEAD] = [
 		_compose([
 			[_cyl(0.1, 0.35, 6.0, 5), Vector3(0, 3.0, 0), deadwood],
@@ -356,6 +361,7 @@ func _make_meshes() -> void:
 			[_cyl(0.03, 0.08, 1.6, 4), Transform3D(Basis(Vector3.FORWARD, 0.6), Vector3(0.4, 4.4, 0.2)), deadwood],
 		]),
 	]
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.SHRUB] = [
 		_compose([[_lumpy(_sphere(1.0, 7, 4), 0.35, 13), Vector3(0, 0.5, 0), shrub]]),
 		_compose([
@@ -372,14 +378,18 @@ func _make_meshes() -> void:
 		var cm := CrystalCluster.build(7301 + k * 17, 9.0, [0.15, 0.55, 0.95][k % 3])
 		cm.surface_set_material(0, CrystalCluster.material(palettes[(k / 3 + k) % 3]))
 		crystal_meshes.append(cm)
+		await Pace.rest("scatter: crystals")
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.CRYSTAL] = crystal_meshes
 	# Boulders: rounded, flat-bottomed and blocky.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.BOULDER] = [
 		_compose([[_lumpy(_sphere(1.0, 9, 6), 0.3, 14), Vector3.ZERO, stone]]),
 		_compose([[_lumpy(_ellipsoid(1.2, 1.3, 8, 5), 0.35, 43), Vector3.ZERO, stone]]),
 		_compose([[_lumpy(_sphere(1.0, 6, 4), 0.25, 44), Vector3.ZERO, stone]]),
 	]
 	# Outcrops: a few angular slabs of bedrock leaning together.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.OUTCROP] = [
 		_compose([
 			[_lumpy(_ellipsoid(1.3, 1.6, 6, 4), 0.3, 45), Vector3(0, 0.2, 0), stone],
@@ -392,11 +402,13 @@ func _make_meshes() -> void:
 		]),
 	]
 	# Fallen log: a lying trunk with a snapped branch.
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.LOG] = [_compose([
 		[_lumpy(_cyl(0.32, 0.42, 6.0, 7, 3), 0.08, 50), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(0, 0.38, 0)), logwood],
 		[_cyl(0.06, 0.12, 1.4, 5), Transform3D(Basis(Vector3.RIGHT, -0.8), Vector3(0.8, 0.7, -0.45)), logwood],
 	])]
 	# Spire: tall, tapering, lumpy column (hoodoos, stone horns).
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.SPIRE] = [_compose([
 		[_lumpy(_cyl(1.2, 3.4, 30.0, 7, 6), 0.25, 15), Vector3(0, 15.0, 0), stone],
 		[_lumpy(_sphere(2.2, 7, 4), 0.3, 16), Vector3(0, 30.0, 0), stone],
@@ -405,7 +417,9 @@ func _make_meshes() -> void:
 	var gloss := stone.duplicate() as StandardMaterial3D
 	gloss.roughness = 0.25
 	gloss.metallic = 0.3
+	await Pace.rest("scatter: meshes")
 	_meshes[Kind.SHARD] = [_compose([[_lumpy(_cyl(0.0, 3.0, 30.0, 5, 4), 0.15, 17), Vector3(0, 15.0, 0), gloss]])]
+	await Pace.rest("scatter: meshes")
 	if NatureMats.available():
 		# Photo-textured bark, leaves and rock (art/nature_mats.gd).
 		var rock := NatureMats.rock()

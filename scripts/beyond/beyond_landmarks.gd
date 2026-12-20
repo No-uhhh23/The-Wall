@@ -59,8 +59,10 @@ func build(world: BeyondWorldGen) -> void:
 		var is_castle := kind == "castle"
 		var entry: Array = SITES[site_name]
 		var xz: Vector2
-		if entry.size() > 2:
-			xz = _find_site(entry[1], entry[2], placed)
+		if entry.size() > 2:   # a wide search, 50 ms: only reads the land, so on a worker
+			var spot: Array = []
+			await Pace.on_worker(func() -> void: spot.append(_find_site(entry[1], entry[2], placed)), "landmark: find site")
+			xz = spot[0]
 		else:
 			xz = gen.find_flat(entry[1], 160.0, 3.0)
 		placed.append(xz)

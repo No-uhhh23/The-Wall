@@ -214,6 +214,7 @@ func _pots(tm: TownMesh, height: Callable) -> void:
 	# the Lookout and the head of the climb get the best ones
 	for p: Array in [[Vector3(-8.7, 0, 37.3), 4], [Vector3(8.8, 0, 37.3), 5], [Vector3(-6.4, 0, 37.9), 3], [Vector3(6.1, 0, 38.2), 3], [Vector3(ARRIVAL - 3.8, 0, 37.5), 4], [Vector3(ARRIVAL + 4.4, 0, 37.5), 3]]:
 		Pottery.group(tm, p[0], Vector3(0, 0, -1), rng, p[1], 0.2, height if absf((p[0] as Vector3).x) > 8.0 else Callable())
+		await Pace.rest("cliff wall: pots")
 	await tm.pottery.flush(root, "Cliff")
 
 

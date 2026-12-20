@@ -464,6 +464,9 @@ func _build_outpost(s: Node) -> void:
 		place.seed_value = 777 + places.size() * 31
 		place.position = pos
 		place.rotation.y = yaw
+		await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: place")
+		if not is_instance_valid(s):
+			return
 		root.add_child(place)
 		await place.setup()
 		if not is_instance_valid(s):
@@ -486,6 +489,11 @@ func _clear_trees(under: Node, centre: Vector3, radius: float) -> void:
 	for mmi: MultiMeshInstance3D in under.find_children("*", "MultiMeshInstance3D", true, false):
 		var mm := mmi.multimesh
 		if mm == null or mm.transform_format != MultiMesh.TRANSFORM_3D:
+			continue
+		# Reading an instance back stalls the graphics card, once per MultiMesh:
+		# only the ones that reach this spot are worth asking.
+		var box := mmi.global_transform * mmi.get_aabb()
+		if c2.distance_to(c2.clamp(Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.end.z))) > radius + 1.0:
 			continue
 		for i in mm.instance_count:
 			var o := mmi.global_transform * mm.get_instance_transform(i).origin

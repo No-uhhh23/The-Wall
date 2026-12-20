@@ -422,11 +422,15 @@ func _on_node_added(node: Node) -> void:
 
 func _on_main_ready(main: Node) -> void:
 	_load()
-	Pace.mark("")
+	await Pace.rest("")   # everyone who waits for the outpost takes a turn, not all in one frame
+	if not is_instance_valid(main):
+		return
 	var hosts := OutpostHosts.new()
 	hosts.name = "OutpostHosts"
 	main.add_child(hosts)
-	Pace.mark("plug-in: hosts")
+	await Pace.rest("plug-in: hosts")
+	if not is_instance_valid(main):
+		return
 	if intro_pending or not intro_done():
 		var director := IntroDirector.new()
 		director.name = "IntroDirector"

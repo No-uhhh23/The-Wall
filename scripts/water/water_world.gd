@@ -61,6 +61,8 @@ class Wader:
 	var d2 := 0.0
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
 var waders: Array[Wader] = []
 var uploads := 0               # frames that touched the shader so far (tests)
 var pools := 0                 # water surfaces found by the scan
@@ -142,6 +144,8 @@ func level_at(pos: Vector3) -> float:
 ## and the Moonwell real (glowing) water instead of a plain glow disc.
 func scan_pools(root: Node) -> void:
 	for n in root.find_children("*", "MeshInstance3D", true, false):
+		if not is_instance_valid(n) or not is_inside_tree():
+			continue
 		var mi := n as MeshInstance3D
 		var mesh := mi.mesh as ArrayMesh
 		if mesh == null:
@@ -150,6 +154,9 @@ func scan_pools(root: Node) -> void:
 			var key := mesh.surface_get_name(s)
 			if key != "water" and key != "spring" and key != "stream":
 				continue
+			await Pace.rest("water: pool")   # reading a mesh back waits for the graphics card
+			if not is_instance_valid(mi) or not is_inside_tree():
+				break
 			var area := _add_surface(mesh.surface_get_arrays(s), mi.global_transform)
 			if area <= 0.0:
 				continue

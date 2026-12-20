@@ -131,6 +131,9 @@ func _prewarm() -> void:
 ## The outpost's shops (ShopCatalog / ShopMenu) come with the menu, so any
 ## scene with a town gets traders without editing its script.
 func _add_merchants() -> void:
+	await Pace.rest("menu: merchants")
+	if not is_inside_tree():
+		return
 	var scene := get_parent()
 	if scene == null or scene.get_node_or_null("OutpostMerchants"):
 		return
@@ -139,6 +142,9 @@ func _add_merchants() -> void:
 	var m := OutpostMerchants.new()
 	m.name = "OutpostMerchants"
 	scene.add_child(m)
+	await Pace.rest("menu: stable")
+	if not is_inside_tree():
+		return
 	scene.add_child(MountStable.new())   # the Stables keeper sells mounts (scripts/mounts/)
 
 
@@ -367,6 +373,9 @@ func _hold_player(hold: bool) -> void:
 ## Puts what PlayerData says is worn onto the player's body (Equipment, from
 ## the armory: models, cloak hiding, combat stats).
 func _sync_gear() -> void:
+	await Pace.rest("menu: gear")
+	if not is_inside_tree():
+		return
 	var scene := get_tree().current_scene
 	var ctl := scene.find_child("PlayerController", true, false) if scene else null
 	if ctl:

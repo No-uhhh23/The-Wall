@@ -39,6 +39,7 @@ const DENSITY := {
 
 var scene: Node3D
 var gen: BeyondWorldGen
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 
 var clearings: Array = []     # [Vector2 centre, radius]
@@ -75,11 +76,15 @@ func refresh_now() -> void:
 	var want := _wanted(_viewer_pos())
 	_drop_far(_viewer_pos())
 	_refreshing += 1
+	if _meshes.is_empty():
+		await _make_meshes()
+		if not is_inside_tree():
+			return
 	for c in want:
 		if not _cells.has(c):
 			_build_cell(c)
 			# a cell a slice while a loading screen is up
-			await preload("res://scripts/ui/loading/load_pace.gd").rest("ground cover cell")
+			await Pace.rest("ground cover cell")
 			if not is_inside_tree():
 				break
 	_refreshing -= 1
@@ -356,18 +361,23 @@ func _make_meshes() -> void:
 	_meshes[Item.FLOWER_Y] = _flower(rng, Color(1.0, 0.82, 0.2), Color(0.95, 0.55, 0.1), plant)
 	_meshes[Item.FLOWER_W] = _flower(rng, Color(0.97, 0.96, 0.92), Color(1.0, 0.85, 0.3), plant)
 	_meshes[Item.FLOWER_V] = _flower(rng, Color(0.62, 0.45, 0.95), Color(0.95, 0.9, 1.0), plant)
+	await Pace.rest("ground cover meshes")
 	_meshes[Item.FERN] = _fern(rng, plant)
 	_meshes[Item.REEDS] = _reeds(rng, plant)
 	_meshes[Item.MUSHROOM] = _mushrooms(rng, plant)
 	_meshes[Item.PEBBLE] = _pebble(stone)
+	await Pace.rest("ground cover meshes")
 	if _art:
 		_meshes[Item.GRASS_TALL] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL], false)
 		if land:
-			_make_turf(land)
+			await Pace.rest("ground cover meshes")
+			await _make_turf(land)
+			await Pace.rest("ground cover turf")
 		else:
 			_meshes[Item.GRASS] = PlantMesh.ground_from(_meshes[Item.GRASS], false)
 		for k in [Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V, Item.REEDS]:
 			_meshes[k] = PlantMesh.ground_from(_meshes[k], true)
+			await Pace.rest("ground cover meshes")
 		_meshes[Item.FERN] = PlantMesh.ground_fern()
 
 
@@ -382,6 +392,7 @@ func _make_turf(land: ShaderMaterial) -> void:
 	_turf_mat.set_shader_parameter("flex", 0.2)
 	_turf_mat.set_shader_parameter("land_height", ImageTexture.create_from_image(Image.create_from_data(
 		BeyondWorldGen.SIZE, BeyondWorldGen.SIZE, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
+	await Pace.rest("ground cover land height")
 	_turf_mat.set_shader_parameter("land_step", BeyondWorldGen.SPACING)
 	_turf_mat.set_shader_parameter("flex_height", 0.3)
 	_turf_mat.set_shader_parameter("push_ground", 1.0)

@@ -113,6 +113,7 @@ func build(shaft_xs: Array) -> void:
 		_grow_plants()
 		await Pace.rest("town: plants")
 		await Cobbles.lay(self, ground)
+		await _prepare_nav()
 		print_verbose("Town: layout %d ms, loaded from cache in %d ms" % [td - t0, Time.get_ticks_msec() - td])
 		return
 	cache_status = "built"
@@ -159,6 +160,15 @@ func build(shaft_xs: Array) -> void:
 	await _grow_plants()
 	await Pace.rest("town: plants")
 	await Cobbles.lay(self, ground)
+	await _prepare_nav()
+
+
+## The streets as a graph, for the townspeople: 80 ms, so on a worker.
+func _prepare_nav() -> void:
+	var out: Array = []
+	await Pace.on_worker(func() -> void: out.append(_build_nav()), "town: street graph")
+	if _nav == null:
+		_nav = out[0]
 
 
 ## Trees and bushes are listed while building (and kept in the cache as a plain
@@ -267,6 +277,7 @@ func _save_cache(key: String) -> void:
 		if d.begins_with("town_"):
 			for f in DirAccess.get_files_at(CACHE_DIR + "/" + d):
 				DirAccess.remove_absolute(CACHE_DIR + "/" + d + "/" + f)
+				await Pace.rest("town: clear old cache")
 			DirAccess.remove_absolute(CACHE_DIR + "/" + d)
 	var dir := _cache_path(key)
 	DirAccess.make_dir_recursive_absolute(dir)
@@ -281,8 +292,13 @@ func _save_cache(key: String) -> void:
 		var err := ps.pack(c)
 		for k in c.get_children():
 			_clear_owner(k)
+		await Pace.rest("town: pack cache")
 		if err == OK:
-			err = ResourceSaver.save(ps, "%s/%03d.scn" % [dir, i], ResourceSaver.FLAG_COMPRESS)
+			var path := "%s/%03d.scn" % [dir, i]
+			var saved: Array = []
+			await Pace.on_worker(func() -> void:
+				saved.append(ResourceSaver.save(ps, path, ResourceSaver.FLAG_COMPRESS)), "town: save cache", true)
+			err = saved[0]
 		if err != OK:
 			push_warning("Town cache: %s not saved (%d)" % [c.name, err])
 			return
@@ -1371,7 +1387,7 @@ func route(a: Vector3, b: Vector3) -> PackedVector3Array:
 	if flat_d < 10.0 and absf(a.y - b.y) < 1.2:
 		return PackedVector3Array([b])
 	if _nav == null:
-		_build_nav()
+		_nav = _build_nav()
 	var ia := _nav.get_closest_point(a)
 	var ib := _nav.get_closest_point(b)
 	if ia < 0 or ib < 0:
@@ -1387,15 +1403,15 @@ func route(a: Vector3, b: Vector3) -> PackedVector3Array:
 ## A random spot on a street, ground height.
 func street_point(r: RandomNumberGenerator) -> Vector3:
 	if _nav == null:
-		_build_nav()
+		_nav = _build_nav()
 	var ids := _nav.get_point_ids()
 	if ids.is_empty():
 		return Vector3.ZERO
 	return _nav.get_point_position(ids[r.randi() % ids.size()])
 
 
-func _build_nav() -> void:
-	_nav = AStar3D.new()
+func _build_nav() -> AStar3D:
+	var nav := AStar3D.new()
 	var id := 0
 	var all: Array = []      # [id, Vector2, road]
 	for rname in roads:
@@ -1404,10 +1420,10 @@ func _build_nav() -> void:
 		var k := 0
 		while k < pts.size():
 			var p := pts[k]
-			_nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
+			nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
 			all.append([id, p, rname])
 			if prev >= 0:
-				_nav.connect_points(prev, id)
+				nav.connect_points(prev, id)
 			prev = id
 			id += 1
 			if k == pts.size() - 1:
@@ -1415,7 +1431,7 @@ func _build_nav() -> void:
 			k = mini(k + 5, pts.size() - 1)
 	# the plaza is open ground: spokes between the streets that meet it
 	for q in [Vector2(0, -84), Vector2(-16, -90), Vector2(-21, -97), Vector2(-2, -104), Vector2(20, -100), Vector2(20, -90)]:
-		_nav.add_point(id, Vector3(q.x, _gy(q.x, q.y), q.y))
+		nav.add_point(id, Vector3(q.x, _gy(q.x, q.y), q.y))
 		all.append([id, q, "plaza"])
 		id += 1
 	for i in all.size():
@@ -1427,4 +1443,6 @@ func _build_nav() -> void:
 			if near_plaza and Geometry2D.get_closest_point_to_segment(HeartRoots.AT, all[i][1], all[j][1]).distance_to(HeartRoots.AT) < HeartRoots.CLEAR:
 				continue      # not across the Heart Tree's roots
 			if d < (24.0 if all[i][2] == "plaza" and all[j][2] == "plaza" else (11.0 if near_plaza else 5.5)):
-				_nav.connect_points(all[i][0], all[j][0])
+				nav.connect_points(all[i][0], all[j][0])
+
+	return nav

@@ -127,6 +127,9 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		await scene.world_ready
 		if not is_instance_valid(scene):
 			return
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("plug-in: essentials")
+	if not is_instance_valid(scene):
+		return
 	Controls.apply()
 	var ctl := scene.find_child("PlayerController", true, false)
 	var player := ctl.get_parent() as Node3D if ctl else null

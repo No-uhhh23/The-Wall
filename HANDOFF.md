@@ -15,6 +15,54 @@ https://github.com/No-uhhh23/The-Wall and grew from the published history, not
 the local one, so bring them in by taking the branch's own changes (diff from
 where it left the published `main`), not with a plain `git merge`.
 
+**START HERE (handed over Dec 19, 17:30, at 95% usage). Noah's current order.**
+   Noah's standing wishes: one helper at a time; test runs silent (`--audio-driver Dummy`
+   or `--headless`); message Noah only at big milestones, with a picture; keep token use
+   low; everything must look organic and modelled, never plain shapes with a pattern.
+   Noah often plays while work runs: never stop Godot processes you did not start.
+   Nothing is uncommitted and nothing is running.
+
+   1. **Loading screens** (item 1 below, almost done; last edits are in this commit).
+      Measured Dec 19 17:25, headless: title to class select worst 67 ms; continue with a
+      cold town 28.6 s, worst 125 ms, 24 gaps over 50 ms; shaft to beyond 16.8 s, worst
+      57 ms, 4 gaps over 50 ms; first seconds in play have none over 50 ms.
+      Left, biggest first: `cliff wall: pots` 112; `secrets: place` 58;
+      `outpost: ridge rock` 71; `person: body` 50; `house: furnishing` and
+      `ground floor` 50-67; `ruins: throne` 65; `town: stall` 57; `shaft gate` 48.
+      Not run this time: a new game, the warm (cached) town, crossing_test,
+      death_home_test, intro_test (over 200 s), story_test (over 300 s).
+      Windowed shader/upload stalls: check whether `load_stall_test` covers them now.
+      qa_parse, smoke, loading_flow, beyond and town tests pass with no script errors.
+   2. **Spikes and props on the Wall** (Noah, with a screenshot from the meadow south of
+      the North Gate, 08:54 in the morning, looking north): "the spikes on the low part
+      of the wall are an odd color and are just cones. Everything needs to look organic."
+      Spikes, shields, bones, chains and cages there show as flat pale grey cut-outs with
+      no shading. Code: `scripts/wall/wall_props.gd` (`cone()`), `the_wall.gd`. First find
+      why they are pale (material, fog or distance), then make curved thorns, splintered
+      bone and bent rusted iron growing out of cracked rock, in the Wall's colours.
+   3. **Lighting**: Noah: "the lighting looks weird right?" The Wall is flat dark navy
+      while trees and grass are in warm light. Make them look lit by the same sun and sky.
+      Check morning, noon, dusk and night. Before/after pictures from the same spot were
+      promised for 2 and 3.
+   4. **Health and stamina bars**: Noah: "these bars need some work to look polished and
+      AAA". Flat rectangles today. Promised: crafted metal frames, rich fills, a trailing
+      flash on damage, smooth refill, low-health warning, level bar to match; a picture.
+   5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have
+      better roots. Don't copy that one", the rest "is still just random branches".
+      Promised: a root style per kind (wide flares on oaks, shallow spread on pines,
+      arches in the swamp), several shapes each, growing out of the trunk, simpler far away.
+   6. Final look in the running game: interiors and market goods (item 4 below), storm
+      clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
+   7. Remaining plain shapes (item 2 below), also the small jars on indoor shelves.
+   8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
+      never measured), a walking crowd in the new clothes, then publish.
+   Small things: a sword on the hip passes through long coats; riding in long clothes was
+   seen only on the courser; the Heart Tree was not seen at night; `weapons_test` was run
+   for a few daggers only (use `--only=`, the full run takes over 7 minutes); GitHub still
+   showed PR 3 as open although its changes are in `main` (it can simply be closed).
+   Also promised to Noah: a short list of places to visit, and a list of free music and
+   art to choose from (ask before any download, with name, source and size).
+
 1. **TOP PRIORITY: loading screens** (partly done, paused Dec 19). The
    interactive loading scene must never freeze.
    - Done (`1233253`, `a9d0f2d`): `scripts/ui/loading/load_pace.gd`. Builders call
@@ -71,7 +119,7 @@ where it left the published `main`), not with a plain `git merge`.
      `_ready`, deferred functions and after every `await`, compared against the
      gap's start time; Performance TIME_PROCESS does not see these.
 
-**NEXT UP, in Noah's order (stopped Dec 19, 13:57, at 88% usage):**
+**Earlier list (all done except a's finale and f):**
    a. **Eyes on the Wall**: removed (Noah: they flickered). The story's great eye
       still opens at the end of Act I, at `TheWall.great_eye_spot()`. `qa_parse` and
       `wall_free_test` pass. `story_test` hit a 300 s limit with no script errors

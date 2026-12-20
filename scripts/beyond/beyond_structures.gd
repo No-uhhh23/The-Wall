@@ -77,7 +77,8 @@ var _names := {}
 func build(world: BeyondWorldGen, avoid: Array) -> void:
 	gen = world
 	rng.seed = BeyondWorldGen.SEED + 900
-	var spots := _choose_spots(avoid)
+	var spots: Array = []
+	await Pace.on_worker(func() -> void: spots.append_array(_choose_spots(avoid)), "structures: choose spots")
 	await Pace.rest("structures: choose spots")
 	var per_region := {}
 	for s in spots:

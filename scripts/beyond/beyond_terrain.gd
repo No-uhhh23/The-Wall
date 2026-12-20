@@ -91,25 +91,34 @@ func _chunk_origin(i: int) -> Vector2:
 
 
 func _build_collision() -> void:
-	var shape := HeightMapShape3D.new()
-	shape.map_width = BeyondWorldGen.SIZE
-	shape.map_depth = BeyondWorldGen.SIZE
+	# Four squares of 2^n + 1 (what Jolt keeps as a height field), one a slice.
+	const HALF_N := (BeyondWorldGen.SIZE - 1) / 2
 	var inv := 1.0 / BeyondWorldGen.SPACING
 	var world := gen
 	var out: Array = []   # packed arrays are copied into lambdas, so hand it back in here
 	await Pace.on_worker(func() -> void:
-		var data := world.heights.duplicate()
-		for i in data.size():
-			data[i] *= inv
-		out.append(data), "terrain: collision heights")
-	shape.map_data = out[0]
+		for q in 4:
+			var data := PackedFloat32Array()
+			for z in HALF_N + 1:
+				var from := (z + (q / 2) * HALF_N) * BeyondWorldGen.SIZE + (q % 2) * HALF_N
+				data.append_array(world.heights.slice(from, from + HALF_N + 1))
+			for i in data.size():
+				data[i] *= inv
+			out.append(data), "terrain: collision heights")
 	var body := StaticBody3D.new()
 	body.name = "Ground"
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	cs.scale = Vector3.ONE * BeyondWorldGen.SPACING
-	body.add_child(cs)
 	add_child(body)
+	for q in 4:
+		var shape := HeightMapShape3D.new()
+		shape.map_width = HALF_N + 1
+		shape.map_depth = HALF_N + 1
+		shape.map_data = out[q]
+		var cs := CollisionShape3D.new()
+		cs.shape = shape
+		cs.scale = Vector3.ONE * BeyondWorldGen.SPACING
+		cs.position = Vector3(q % 2 - 0.5, 0, q / 2 - 0.5) * HALF_N * BeyondWorldGen.SPACING
+		body.add_child(cs)
+		await Pace.rest("terrain: collision")
 
 
 func _build(i: int, lod: int) -> void:

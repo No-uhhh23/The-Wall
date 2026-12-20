@@ -792,6 +792,9 @@ func _on_main_ready(main: Node) -> void:
 	_ensure()
 	if "--no-people" in OS.get_cmdline_user_args():
 		return
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("plug-in: people")
+	if not is_instance_valid(main):
+		return
 	var po := PeopleOutpost.new()
 	po.name = "PeopleOutpost"
 	po.people = self

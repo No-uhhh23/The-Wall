@@ -163,8 +163,12 @@ func _ready() -> void:
 	_bg.set_anchors_preset(PRESET_FULL_RECT)
 	_bg.mouse_filter = MOUSE_FILTER_IGNORE
 	_bg.color = Color(0.05, 0.05, 0.08)
+	var art := "res://art/loading/%s.jpg" % get_script().resource_path.get_file().get_basename()
+	var painted := ResourceLoader.exists(art)
 	var code := _shader()
-	if code != "":
+	if code != "" and painted:
+		bg_material = ShaderMaterial.new()   # never seen: not worth compiling, only holds what subclasses set
+	elif code != "":
 		var sh := Shader.new()
 		sh.code = COMMON + code
 		bg_material = ShaderMaterial.new()
@@ -174,10 +178,9 @@ func _ready() -> void:
 	add_child(_bg)
 	# Painted backdrop: res://art/loading/<vignette>.jpg replaces the shader
 	# (kept hidden so subclasses can still push uniforms safely).
-	var art := "res://art/loading/%s.jpg" % get_script().resource_path.get_file().get_basename()
-	if ResourceLoader.exists(art):
+	if painted:
 		var tr := TextureRect.new()
-		tr.texture = load(art)
+		_hang(tr, art)
 		tr.set_anchors_preset(PRESET_FULL_RECT)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
@@ -189,6 +192,21 @@ func _ready() -> void:
 	_fx_add = _layer(true)
 	mouse = size * Vector2(0.5, 0.45)
 	_setup()
+
+
+## The picture is read on a thread and comes up within the curtain's fade.
+func _hang(tr: TextureRect, art: String) -> void:
+	if ResourceLoader.has_cached(art):
+		tr.texture = load(art)
+		return
+	tr.modulate.a = 0.0
+	ResourceLoader.load_threaded_request(art)
+	while ResourceLoader.load_threaded_get_status(art) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	var tex := ResourceLoader.load_threaded_get(art) as Texture2D   # always taken, or it stays queued
+	if is_instance_valid(tr) and tr.is_inside_tree():
+		tr.texture = tex
+		tr.create_tween().tween_property(tr, "modulate:a", 1.0, 0.25)
 
 
 func _layer(additive: bool) -> Control:

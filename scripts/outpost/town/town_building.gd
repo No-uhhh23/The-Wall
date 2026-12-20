@@ -95,7 +95,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	else:
 		await _shell()
 	await Pace.rest("house: shell")
-	_interior()
+	await _interior()
 	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
 	tm.commit(node, "Mesh", true, 45.0)
 	await Pace.rest("house: commit")
@@ -872,6 +872,7 @@ func _interior() -> void:
 	var kind: String = spec.get("kind", "home")
 	if floors > 1 and spec.get("stairs", false):
 		_stairs()
+		await Pace.rest("house: furnishing")
 		iz0 = _stair_rect().z1 + 0.2
 	var fire_side: Vector3 = markers.get("_fire_side", Vector3.ZERO)
 	var fire_info := {}
@@ -885,6 +886,7 @@ func _interior() -> void:
 			ix1 -= 1.0
 		else:
 			ix0 += 1.0
+	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
 		"home": _home(room)
@@ -907,8 +909,10 @@ func _interior() -> void:
 		"tailor": _tailor(room)
 		"stable": _stable(room)
 		_: _home(room)
+	await Pace.rest("house: furnishing")
 	# the small things that say what this place is for (TownDressing)
 	TownDressing.dress(self, kind, room, fire_info)
+	await Pace.rest("house: furnishing")
 	if floors > 1 and spec.get("stairs", false) and kind != "inn":
 		_upstairs_simple()
 

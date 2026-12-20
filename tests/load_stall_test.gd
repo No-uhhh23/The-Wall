@@ -14,9 +14,11 @@ var _last := 0
 var _watch := false
 var _from := 0
 var _top := 6
+var _pieces := 3
 var _limit := 0.0
 var _only := PackedStringArray()
 var _bad := 0
+var _made: Array = [0, 0, 0, 0, 0]
 var _loading: Node
 
 
@@ -43,12 +45,22 @@ func _tick() -> void:
 		parts.append([(now - t) / 1000.0, "(rest of the frame)"])
 		parts.sort_custom(func(a, b) -> bool: return a[0] > b[0])
 		var what := ""
-		for p in parts.slice(0, 3):
+		for p in parts.slice(0, _pieces):
 			if p[0] > 2.0:
 				what += "%s %.0f; " % [p[1], p[0]]
+		var made := _pipelines()
+		for k in 5:   # pipelines built since the last frame: specialization ones are built aside
+			if made[k] > _made[k]:
+				what += "%s pipelines %d; " % [["canvas", "mesh", "surface", "DRAW", "special"][k], made[k] - _made[k]]
+		_made = made
 		gaps.append([(now - _last) / 1000.0, what, (_last - _from) / 1000.0])
 	Pace.log.clear()
 	_last = now
+
+
+func _pipelines() -> Array:
+	return range(RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS, RenderingServer.RENDERING_INFO_PIPELINE_COMPILATIONS_CANVAS + 5).map(
+			func(k: int) -> int: return RenderingServer.get_rendering_info(k))
 
 
 func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
@@ -56,6 +68,7 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 	_from = Time.get_ticks_usec()
 	_last = _from
 	_watch = true
+	_made = _pipelines()
 	go.call()
 	var t_up := -1.0
 	var ok := false
@@ -67,7 +80,11 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 		if s and s.scene_file_path.contains(want) and not _loading.busy and s.get("ready_to_play") != false:
 			ok = true
 			break
-		if Time.get_ticks_usec() - _from > 180e6:
+		if Time.get_ticks_usec() - _from > 90e6:
+			var c := current_scene
+			print("STUCK scene %s, busy %s, arrived %s, waiting for a key %s, builders %d, built %s, ready %s" % [
+					c.scene_file_path if c else "none", _loading.busy, _loading._arrived, _loading._waiting_key, Pace.waiting,
+					c.get("is_built") if c else null, c.get("ready_to_play") if c else null])
 			break
 	var total := (Time.get_ticks_usec() - _from) / 1000.0
 	var during := gaps.duplicate()
@@ -96,6 +113,7 @@ func _report(title: String, list: Array, top: int) -> float:
 
 func _run() -> void:
 	_top = int(_opt("top", "6"))
+	_pieces = int(_opt("pieces", "3"))
 	_limit = float(_opt("limit", "50"))
 	if _opt("only", "") != "":
 		_only = _opt("only", "").split(",")
@@ -104,6 +122,17 @@ func _run() -> void:
 		node_added.connect(func(n: Node) -> void:
 			if n.get_script():
 				Pace.log.append([Time.get_ticks_usec(), "before %s (%s)" % [n.name, (n.get_script() as Script).resource_path.get_file()]]))
+	if "--deferred" in OS.get_cmdline_user_args():   # markers in the message queue, to find slow deferred calls (native ones too)
+		node_added.connect(func(n: Node) -> void: Pace.mark.call_deferred("deferred before " + String(n.name)))
+	if _opt("trace", "") != "":   # --trace=SkillCaster,NPC: who adds these nodes, and what came in just before
+		var names := _opt("trace", "").split(",")
+		var late: Array = []
+		node_added.connect(func(n: Node) -> void:
+			late.append("%d ms %s" % [Time.get_ticks_msec() % 100000, n.name])
+			if late.size() > 12:
+				late.pop_front()
+			if names.has(String(n.name)):
+				print("TRACE ", n.name, " after ", late, "\n   ", get_stack().slice(1).map(func(f: Dictionary) -> String: return "%s:%d" % [f.function, f.line])))
 	process_frame.connect(_tick)
 	await process_frame
 	_loading = root.get_node("Loading")

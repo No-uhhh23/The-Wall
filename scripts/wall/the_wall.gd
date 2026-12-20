@@ -139,7 +139,7 @@ func build() -> void:
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
-	_build_stakes()
+	await _build_stakes()
 	await Pace.rest("wall: stakes")
 	_build_cages()
 	await Pace.rest("wall: cages")
@@ -158,7 +158,7 @@ func build() -> void:
 		_storm.setup(shape)
 		add_child(_storm)
 		await Pace.rest("wall: storm")
-		_build_foot_mist()
+		await _build_foot_mist()
 		await Pace.rest("wall: foot mist")
 	if ambience and not Engine.is_editor_hint():
 		var amb := WallAmbience.new()
@@ -437,6 +437,8 @@ func _build_stakes() -> void:
 	mm.instance_count = shape.stakes.size()
 	var carcasses := 0
 	for i in shape.stakes.size():
+		if i % 20 == 0:
+			await Pace.rest("wall: stakes")
 		var s: Dictionary = shape.stakes[i]
 		var x: float = s.x
 		var y: float = s.y
@@ -904,6 +906,7 @@ func _build_foot_mist() -> void:
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		await Pace.rest("wall: foot mist")
 
 
 # ---------------------------------------------------------------- rockfall

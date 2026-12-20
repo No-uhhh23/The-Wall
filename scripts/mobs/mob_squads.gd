@@ -58,6 +58,7 @@ static func attach(beyond: Node3D, mobs: MobSpawner) -> Node3D:
 func _ready() -> void:
 	_rng.randomize()
 	for i in SQUADS:
+		await preload("res://scripts/ui/loading/load_pace.gd").rest("squads")
 		var q := {"gone_until": -1.0}
 		if _gather(q):
 			squads.append(q)

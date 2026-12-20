@@ -50,8 +50,10 @@ static func build(node: Node3D, world: BeyondWorldGen, kind: String, seed_value:
 		"frozen_falls": await s._frozen_falls()
 		"giants_stair": await s._giants_stair()
 		"hamlet": await s._hamlet()
-	BeyondMats.commit(s.tm, node, "Site", true)
+	await Pace.rest("site: " + kind + " whole")
+	await BeyondMats.commit_paced(s.tm, node, "Site")
 	s._mon._finish()
+	await Pace.rest("site: " + kind + " shapes")
 	for l in s._lights:
 		var light := OmniLight3D.new()
 		light.position = l[0]

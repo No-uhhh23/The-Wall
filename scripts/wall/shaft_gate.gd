@@ -163,7 +163,7 @@ func build(p_region: String, p_seed: int) -> void:
 	_rubble(hw)
 	_crest()
 	await Pace.rest("gate: crest")
-	_extras(hw, spring, crown)
+	await _extras(hw, spring, crown)
 	await Pace.rest("gate: extras")
 	var mi := _tm.commit(self, "Stone")
 	if mi:
@@ -1232,6 +1232,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					_moss_drape(top, length * 0.6)
 				else:
 					_ivy(top, length, k)
+				await Pace.rest("gate: creeper")
 			if region == "deepwood":
 				# Great roots pour over the gate and grip the ground.
 				for sx: float in [-1.0, 1.0]:
@@ -1240,6 +1241,7 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 						var b := Vector3(sx * (fw + 0.5 + r), top_y - 4.0, 1.8)
 						var c := Vector3(sx * (fw + 1.5 + r * 1.5), 2.5, 2.4 + r)
 						var d := Vector3(sx * (fw + 2.5 + r * 2.0), -0.2, 4.0 + r * 1.5)
+						await Pace.rest("gate: root")
 						tm.tube([a, a.lerp(b, 0.5) + Vector3(0, 0.6, 0.6), b, c, d], [0.7, 0.6, 0.5, 0.4, 0.3], "g_root", 8)
 				for k in 10:
 					var p := Vector3(_rng.randf_range(-fw - 3, fw + 3), 0, _rng.randf_range(1.5, 8.0))
@@ -1269,6 +1271,8 @@ func _extras(hw: float, spring: float, crown: float) -> void:
 					y = _intrados_y(x, hw, spring) - 0.02
 					z = 1.6
 				var l := _rng.randf_range(0.4, 1.6)
+				if k % 5 == 0:
+					await Pace.rest("gate: icicles")
 				tm.lathe(Vector3(x, y - l, z), [Vector2(0, 0), Vector2(0.12, l * 0.8), Vector2(0.14, l)], 5, "g_ice")
 			for sx: float in [-1.0, 1.0]:
 				tm.blob(Vector3(sx * (hw + 3.6), 0.0, 3.0), Vector3(2.2, 0.55, 1.6), "g_snow", 8, 4)

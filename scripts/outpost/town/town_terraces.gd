@@ -137,6 +137,7 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 	for k in n:
 		if info[k].stair:
 			_stair(info[k])
+			await Pace.rest("terraces: stair")
 
 
 func _v3(p: Vector2, y: float) -> Vector3:

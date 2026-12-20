@@ -7,6 +7,7 @@ extends RefCounted
 ## then falls back to the town's TownMats, so every town key (stone, slate,
 ## shingle_red, cloth_red, leaf, fire, ...) also works out here.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const SURFACE := preload("res://scenes/outpost/materials/town_surface.gdshader")
 
@@ -92,21 +93,56 @@ static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: 
 	return _commit_with(tm, parent, node_name, cast_shadows, {})
 
 
+## commit(), a surface and a few dozen shapes at a time while a loading screen is up.
+static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
+	var shapes := tm._shapes.duplicate()
+	var surfaces := tm._surfaces.duplicate()
+	tm._shapes.clear()
+	tm._surfaces.clear()
+	if not surfaces.is_empty():
+		var am := ArrayMesh.new()
+		for key in surfaces:
+			var one := TownMesh.new()
+			one._surfaces[key] = surfaces[key]
+			_fill(one, am, {})
+			await Pace.rest("%s: surface" % node_name)
+		var mi := MeshInstance3D.new()
+		mi.name = node_name
+		mi.mesh = am
+		parent.add_child(mi)
+		await Pace.rest("%s: mesh" % node_name)
+	if not shapes.is_empty():
+		var body := StaticBody3D.new()
+		body.name = node_name + "Body"
+		parent.add_child(body)
+		for i in shapes.size():
+			var cs := CollisionShape3D.new()
+			cs.shape = shapes[i][0]
+			cs.transform = shapes[i][1]
+			body.add_child(cs)
+			if i % 16 == 15:
+				await Pace.rest("%s: shapes" % node_name)
+
+
+static func _fill(tm: TownMesh, am: ArrayMesh, renames: Dictionary) -> void:
+	for key in tm._surfaces:
+		var s: Dictionary = tm._surfaces[key]
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = s.v
+		arr[Mesh.ARRAY_NORMAL] = s.n
+		arr[Mesh.ARRAY_TEX_UV] = s.uv
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var real: String = renames.get(key, key)
+		am.surface_set_material(am.get_surface_count() - 1, get_mat(real))
+		am.surface_set_name(am.get_surface_count() - 1, real)
+
+
 static func _commit_with(tm: TownMesh, parent: Node, node_name: String, cast_shadows: bool, renames: Dictionary) -> MeshInstance3D:
 	var mi: MeshInstance3D = null
 	if not tm._surfaces.is_empty():
 		var am := ArrayMesh.new()
-		for key in tm._surfaces:
-			var s: Dictionary = tm._surfaces[key]
-			var arr := []
-			arr.resize(Mesh.ARRAY_MAX)
-			arr[Mesh.ARRAY_VERTEX] = s.v
-			arr[Mesh.ARRAY_NORMAL] = s.n
-			arr[Mesh.ARRAY_TEX_UV] = s.uv
-			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			var real: String = renames.get(key, key)
-			am.surface_set_material(am.get_surface_count() - 1, get_mat(real))
-			am.surface_set_name(am.get_surface_count() - 1, real)
+		_fill(tm, am, renames)
 		mi = MeshInstance3D.new()
 		mi.name = node_name
 		mi.mesh = am

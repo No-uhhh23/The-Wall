@@ -91,7 +91,7 @@ func build() -> void:
 	await Pace.rest("climb: rock face")
 	await _build_lanes()
 	await Pace.rest("climb: lanes")
-	_build_props()
+	await _build_props()
 	await Pace.rest("climb: props")
 	var scenery := ClimbScenery.new()   # held here while it builds over several frames
 	await scenery.build(self)
@@ -443,9 +443,12 @@ func _build_lanes() -> void:
 
 	for pair in [[top, "dirt_path", Color(0.52, 0.42, 0.30)], [side, "stone_wall", Color(0.58, 0.54, 0.48)], [timber, "wood", Color(0.55, 0.40, 0.26)]]:
 		var st: SurfaceTool = pair[0]
-		st.generate_normals()
+		var out: Array = []
+		await Pace.on_worker(func() -> void:
+			st.generate_normals()
+			out.append(st.commit()), "climb: lane mesh")
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = out[0]
 		mi.material_override = _mat(pair[1], pair[2])
 		if pair[1] == "wood":
 			mi.material_override = ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "paint_strength": 0.2, "paint_scale": 1.6})
@@ -457,7 +460,7 @@ func _build_lanes() -> void:
 		var h: float = r[2]
 		_wall_faces.append_array([a, b, b + Vector3.UP * h, a, b + Vector3.UP * h, a + Vector3.UP * h])
 	rail_runs = runs
-	_build_railings(runs)
+	await _build_railings(runs)
 
 
 ## Deck planks across an overhanging stretch, each a slightly different
@@ -546,6 +549,7 @@ func _build_railings(runs: Array) -> void:
 	rng.seed = rock_seed + 11
 	var count := 0
 	for run in runs:
+		await Pace.rest("climb: railing")
 		var posts := _resample(run, 2.6)
 		var prev_top := Vector3.ZERO
 		var prev_foot := Vector3.ZERO
@@ -568,10 +572,13 @@ func _build_railings(runs: Array) -> void:
 			[rope, ArtStyle.toon(Color(0.66, 0.54, 0.36), {"paint_strength": 0.15})],
 			[iron, ArtStyle.toon(Color(0.2, 0.19, 0.2), {"specular_strength": 0.4})]]:
 		var st: SurfaceTool = pair[0]
-		st.generate_normals()
+		var out: Array = []
+		await Pace.on_worker(func() -> void:
+			st.generate_normals()
+			out.append(st.commit()), "climb: railing mesh")
 		var mi := MeshInstance3D.new()
 		mi.name = "Railings"
-		mi.mesh = st.commit()
+		mi.mesh = out[0]
 		mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if pair[0] == wood else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
@@ -640,6 +647,7 @@ func _build_props() -> void:
 	K.campfire(g, camp)
 	K.crate(g, camp + Vector3(dir0 * 1.8, 0, -1.6), 0.7, 20.0)
 	K.barrel(g, camp + Vector3(-dir0 * 2.0, 0, -1.9))
+	await Pace.rest("climb: camp")
 	# A cairn with a rusted blade: someone who did not make it.
 	var cairn_leg := mini(2, legs - 1)
 	var cs := leg_length * 0.62
@@ -652,12 +660,15 @@ func _build_props() -> void:
 		st.material_override = _mat("rock", Color(0.47, 0.42, 0.37))
 	var blade := K.box(g, Vector3(cx + 0.25, cy + 1.6, cz + 0.15), Vector3(0.08, 1.4, 0.22), "iron", Vector3(0, 30, 12), false)
 	blade.material_override = _mat("iron", Color(0.45, 0.42, 0.4))
+	await Pace.rest("climb: cairn")
 	# Lamps on every landing, brighter towards the top.
 	for i in legs - 1:
 		var L: Dictionary = _legs[i]
 		var xe: float = L["x0"] + L["dir"] * (leg_length + 2.6)
 		var z := cliff_z + face_d(xe, L["y1"]) + 0.6
+		await Pace.rest("climb: lamp")
 		K.lamp(g, Vector3(xe, L["y1"], z), 2.6)
+	await Pace.rest("climb: lamp")
 	# A signpost at the bottom pointing up the trail.
 	Carving.post(g, Vector3(_legs[0]["x0"] - dir0 * 1.0, _y0, cliff_z + face_d(_legs[0]["x0"], _y0) + 0.5), 0.0, "The Outpost\none last climb")
 

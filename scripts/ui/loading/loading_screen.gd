@@ -135,6 +135,7 @@ func _start_warm() -> void:
 	_warm = Thread.new()
 	_warm.start(func() -> Array:
 		var out := _compile_scripts()
+		(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
 		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
 			if f.ends_with(".res"):
 				out.append(load("res://models/people/" + f))
@@ -193,6 +194,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	if old_scene:
 		old_scene.process_mode = Node.PROCESS_MODE_DISABLED   # freeze the world behind the curtain
 
+	# Nobody sees the world behind the curtain: not drawing it while it is built
+	# leaves the frame to the toy and to the builders.
+	tree.root.disable_3d = OS.get_environment("LOAD_DRAW") == ""
+
 	# 2. load on a thread
 	var packed: PackedScene = null
 	while true:
@@ -246,6 +251,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		_pieces[path] = maxi(Pace.pieces, 1)
 	_arrived = true
 	_progress = 0.95
+	Pace.mark("curtain: whole")
+	tree.root.disable_3d = false
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
 	var smooth := 0
