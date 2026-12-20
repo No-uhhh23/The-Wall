@@ -33,6 +33,7 @@ const TownDressing := preload("res://scripts/outpost/town/town_dressing.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
+const LilyFinish := preload("res://scripts/outpost/town/lily_finish.gd")
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -396,7 +397,7 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
 					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
 					tm.pop()
-			if spec.get("flowers", true) and rng.randf() < 0.5:
+			if spec.get("flowers", true) and (spec.get("flowers_all", false) or rng.randf() < 0.5):
 				_flower_box(Vector3(x, wy - wh / 2 - 0.2, 0.22), ww + 0.2)
 			# inside: a pane on the inner face so rooms have windows too
 			tm.box(Vector3(x, wy, -T - 0.012), Vector3(ww, wh, 0.02), "pane_cool", Vector3.ZERO, false)
@@ -517,7 +518,7 @@ func _door() -> void:
 		tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
 	# door leaf, swung open into the room (no collider: the doorway stays clear)
 	var leaf_mat: String = spec.get("door_mat", ["boards_red", "boards_blue", "boards", "boards_grey"][rng.randi() % 4])
-	tm.push_at(Vector3(-DW / 2 + 0.05, 0, -T + 0.04), -105.0)
+	tm.push_at(Vector3(-DW / 2 + 0.05, 0, -T - 0.05), 165.0)   # swung in, back against the wall
 	tm.box(Vector3((DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), leaf_mat, Vector3.ZERO, false)
 	tm.box(Vector3(DW - 0.3, 1.2, 0.06), Vector3(0.12, 0.12, 0.06), "brass", Vector3.ZERO, false)
 	for yy in [0.5, DH - 0.5]:
@@ -537,7 +538,7 @@ func _back_door() -> void:
 	for sx in [-1, 1]:
 		tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
-	tm.push_at(Vector3(DW / 2 - 0.05, 0, -T + 0.04), 105.0)
+	tm.push_at(Vector3(DW / 2 - 0.05, 0, -T - 0.05), -165.0)   # swung in, back against the wall
 	tm.box(Vector3(-(DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), "boards", Vector3.ZERO, false)
 	tm.pop()
 	tm.box(Vector3(0, 0.02, 0.5), Vector3(DW + 0.5, 0.08, 0.9), "flagstone", Vector3.ZERO, false)
@@ -611,6 +612,11 @@ func _chimney() -> void:
 	var x := side * maxf(top_hw + 0.45, hw + jetty * (floors - 1) + 0.56)   # clear of a jettied upper floor, never through a room
 	# stack wider at the bottom, stepping in, a little crooked at the top
 	tm.box(Vector3(x, 1.2, cz), Vector3(1.3, 2.4, 1.3), "stone")
+	# a stone shoulder joining the stack to the wall, up under the jetty
+	var gap := absf(x) - 0.65 - hw
+	if gap > 0.02:
+		tm.box(Vector3(side * (hw + gap / 2 - 0.02), (h1 - 0.25) / 2, cz), Vector3(gap + 0.06, h1 - 0.25, 1.0), "stone")
+		tm.hewn(Vector3(side * (hw + gap / 2), h1 - 0.25, cz), Vector3(gap + 0.12, 0.14, 1.1), "stone_dark", Vector3.ZERO, false)
 	var own := RandomNumberGenerator.new()
 	own.seed = hash(spec.get("name", "")) + 9
 	for s in [-1.0, 1.0]:
@@ -942,6 +948,8 @@ func _interior() -> void:
 			iz0 = _stair_rect().z1 + 0.2
 	var fire_side: Vector3 = markers.get("_fire_side", Vector3.ZERO)
 	var fire_info := {}
+	if fire_side.x > 0 and floors > 1 and spec.get("stairs", false) and spec.get("stairs_side", false):
+		fire_side = Vector3.ZERO   # that wall is all stair: no hearth buried under the steps
 	if fire_side != Vector3.ZERO and not spec.get("round", false):
 		var fx := fire_side.x * (hw - T)
 		var fz := clampf(fire_side.z, iz0 + 1.2, iz1 - 1.6)
@@ -981,6 +989,7 @@ func _interior() -> void:
 	await Pace.rest("house: furnishing")
 	if floors > 1 and spec.get("stairs", false) and kind == "apothecary":
 		_lily_upstairs()
+		LilyFinish.dress(self, room, fire_info)
 	elif floors > 1 and spec.get("stairs", false) and kind != "inn":
 		_upstairs_simple()
 

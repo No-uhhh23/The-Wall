@@ -305,7 +305,7 @@ func _canopy(bed: Vector3) -> void:
 		for sz: float in [-1.0, 1.0]:
 			var p := bed + Vector3(sx * w, 0, sz * l)
 			tm.tube([p + Vector3(0, h - 0.05, 0), p + Vector3(-sx * 0.08, h - 0.6, -sz * 0.06), p + Vector3(0, 1.1, 0),
-				p + Vector3(sx * 0.02, 0.6, sz * 0.02)], [0.09, 0.1, 0.05, 0.08], "cloth_cream", 7)
+				p + Vector3(sx * 0.02, 0.6, sz * 0.02)], [0.09, 0.1, 0.05, 0.08], "cloth_gauze", 7)
 	var corners := [bed + Vector3(-w, h, -l), bed + Vector3(w, h, -l), bed + Vector3(w, h, l), bed + Vector3(-w, h, l)]
 	for k in 4:
 		_string(corners[k] + Vector3(0, 0.02, 0), corners[(k + 1) % 4] + Vector3(0, 0.02, 0), 0.12, 8)
