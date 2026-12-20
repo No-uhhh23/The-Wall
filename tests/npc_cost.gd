@@ -3,6 +3,7 @@ extends SceneTree
 func _initialize() -> void:
 	_run.call_deferred()
 func _run() -> void:
+	OS.low_processor_usage_mode_sleep_usec = 0   # headless sleeps ~6.9 ms a frame otherwise
 	change_scene_to_file("res://scenes/main.tscn")
 	var loading: Node = root.get_node("Loading")
 	await process_frame
