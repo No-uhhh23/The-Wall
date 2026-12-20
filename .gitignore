@@ -2,3 +2,6 @@
 addons/ziva_agent/
 *.tgz
 *.import.tmp
+
+# Lily's VRoid model stays on Noah's PC (licence: personal non-profit, no redistribution)
+models/lily/*.vrm
