@@ -6,6 +6,14 @@ game keeps its own section; update yours when you change it.
 ## OPEN WORK (Dec 19 pause)
 
 **APOTHECARY CLASS: DONE (Dec 19, merged).** 6th class, **Lily only**, lives in town instead of climbing.
+
+**Lily's look (Dec 19, "super attractive anime girl")**: she has her own head, `models/people/head_lily.res`
+(`Human.anime_head` in tools/sculpt/human.py; bake with `bash tools/sculpt/bake_people.sh lily`), named in
+`CharacterLook.OWN_HEADS`. The sculpt is smooth; eyes (they blink), lashes, brows, lips and blush are painted in
+head space by `apothecary_face.gdshader`, with its own cel light, and `apothecary_face_outline.gdshader` leaves the
+nose and lips without an ink line. Hair is `Outfit.lily_hair` (garments.py), clothes `garb_apothecary` (armory.py):
+`bash tools/sculpt/bake_people.sh garb_apothecary --sex=female`. The body mesh has no hands: "bare hands" are skin-coloured
+gloves. Look at her with `bash tests/people_shots.sh garb:apothecary:female --views=front_face,front_bust,three,back [--run]`.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
   (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
 - Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).

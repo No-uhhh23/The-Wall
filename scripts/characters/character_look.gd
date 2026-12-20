@@ -66,6 +66,9 @@ const DIMS := {
 }
 ## Meshes, skins and clothes: res://models/people/<name>_<part>_<sex>.res
 const PEOPLE := "res://models/people/"
+## Classes with a face of their own (tools/sculpt/people.py): the features are
+## painted by the skin shader, so there is no second surface for the eyes.
+const OWN_HEADS := {"apothecary": "head_lily"}
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -185,9 +188,14 @@ func _build_body() -> void:
 	_parts.append(body)
 	var face := MeshInstance3D.new()
 	face.name = "Head"
-	face.mesh = load(PEOPLE + "head_%s.res" % sex)
-	face.set_surface_override_material(0, skin)
-	face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
+	if OWN_HEADS.has(class_id) and sex == "female":
+		face.mesh = load(PEOPLE + "%s.res" % OWN_HEADS[class_id])
+		head.scale = Vector3.ONE * 1.07   # a touch larger, as drawn heroines have; her hair and hats follow
+		face.set_surface_override_material(0, CharacterMaterials.face(class_id))
+	else:
+		face.mesh = load(PEOPLE + "head_%s.res" % sex)
+		face.set_surface_override_material(0, skin)
+		face.set_surface_override_material(1, CharacterMaterials.eyes(class_id))
 	head.add_child(face)
 	_parts.append(face)
 
@@ -271,7 +279,7 @@ func _build_garb() -> void:
 		holder.name = "Garb_" + slot
 		var mi := wear(load(path), holder)
 		mi.name = "Garb"
-		mi.material_override = CharacterMaterials.finery()
+		mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
 		if slot in ["chest", "head"]:
 			add_hanging(mi)
 		_garb[slot] = holder

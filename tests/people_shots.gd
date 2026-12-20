@@ -5,6 +5,7 @@ extends SceneTree
 ## All names stand in one row per picture; --run poses them mid-stride.
 
 const VIEWS := {"front": [PI, 0.95, 2.05], "three": [PI * 0.82, 0.95, 2.05], "side": [PI * 0.5, 0.95, 2.05], "back": [0.15, 0.95, 2.05],
+	"front_bust": [PI, 1.42, 0.85], "front_face": [PI, 1.60, 0.42],
 	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45]}
 
 

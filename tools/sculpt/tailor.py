@@ -330,12 +330,13 @@ class Piece:
 
     def blade(s, rows, up, **kw):
         """A crisp four-sided spike, leaf, feather or horn. rows: x, y, f, half width, half thickness; up: the way its face looks."""
-        n = kw.pop("n", (len(rows) - 1) * 4 + 1); R = spline(rows, n); C, w, h = R[:, :3], np.maximum(R[:, 3], .0004), np.maximum(R[:, 4], .0004)
-        T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; U = A(up) - T * (T @ A(up))[:, None]; U /= np.linalg.norm(U, axis=1)[:, None] + 1e-9; S = np.cross(T, U)
+        soft = kw.pop("soft", 0.); n = kw.pop("n", (len(rows) - 1) * 4 + 1); R = spline(rows, n); C, w, h = R[:, :3], np.maximum(R[:, 3], .0004), np.maximum(R[:, 4], .0004)
+        T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1)[:, None] + 1e-9; up = A(up); up = spline(up, n) if up.ndim > 1 else np.tile(up, (n, 1)); U = up - T * (T * up).sum(1)[:, None]; U /= np.linalg.norm(U, axis=1)[:, None] + 1e-9; S = np.cross(T, U)
         ring = [C + S * w[:, None], C + U * h[:, None], C - S * w[:, None], C - U * h[:, None]]; P, N, I, D, V = [], [], [], [], []; t = np.linspace(0, 1, n); o = 0
         for q in range(4):
             a, b = ring[q], ring[(q + 1) % 4]; nn = np.cross(np.gradient(a, axis=0) + np.gradient(b, axis=0), b - a); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
             mid = (a + b) / 2 - C; nn[np.einsum('ij,ij->i', nn, mid) < 0] *= -1
+            if soft: nn = nn * (1 - soft) + U * soft * (1 if q < 2 and q % 4 in (0, 1) else -1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9   # rounder: both faces look more alike
             P += [a, b]; N += [nn, nn]; edge = (0., 1.) if q % 2 == 0 else (1., 0.); D += [w * edge[0], w * edge[1]]; V += [np.stack([w * (1 - edge[0]), t * .2], 1), np.stack([w * (1 - edge[1]), t * .2], 1)]
             I += [[o + i, o + i + 1, o + n + i] for i in range(n - 1)] + [[o + i + 1, o + n + i + 1, o + n + i] for i in range(n - 1)]; o += 2 * n
         col2 = kw.pop("col2", None); c = rgb(kw.pop("col", "#888888")); gp = kw.pop("gp", 1.)

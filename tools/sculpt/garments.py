@@ -38,10 +38,10 @@ class Outfit:
     # --- chest -------------------------------------------------------------------
     def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw)
 
-    def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, **kw):
+    def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, over=True, **kw):
         o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v)
         with both(p or s.chest): (p or s.chest).wrap(s.A, v0, v1, off=o, nu=14, nv=14, edges="b", col=col, **kw)
-        if v0 < .1: s.yoke(col, kind=kw.get("kind", "cloth"), pat=kw.get("pat", "none"), tc=kw.get("tc") if kw.get("pat") else None)
+        if over and v0 < .1: s.yoke(col, kind=kw.get("kind", "cloth"), pat=kw.get("pat", "none"), tc=kw.get("tc") if kw.get("pat") else None)
 
     def yoke(s, col, **kw):
         """Over the tops of the shoulders, where the bodice and the sleeves do not reach."""
@@ -208,6 +208,51 @@ class Outfit:
         if fringe:
             for a, x, ln in ((-46, -.9, 1.25), (-30, -.5, .95), (-14, -.2, .8), (4, .1, .62), (20, .35, .85), (36, .7, 1.05), (52, 1., 1.35)):
                 s.lock(part + (a - part) * .35, .94, a, .80 - .06 * abs(x), tip=(.018 * x, -.055 * ln * fringe, .006 - .012 * abs(x)), w=w * .78, col=col, col2=col2, lift=lift + .006, off=.013, curl=.005 * np.sign(x + .01))
+
+    def lily_hair(s, col, col2):
+        """Long and full: a swept fringe, side locks to the jaw, layers down the back, a braid, daisies."""
+        r = np.random.default_rng(4); s.scalp(col, col2, off=.012); s.close(s.Hd, .985, .015, rise=.002, col=col, kind="hair", glow=.05); p = s.head; H = s.H
+        k = dict(col=col, col2=col2, soft=.55, kind="hair", glow=.05)
+        def strand(a0, v0, a1, v1, drop, w, off=.014, lift=.012, sway=.0, th=.35, n=16):
+            """Combed over the skull from (a0, v0) to (a1, v1), then falling through the `drop` offsets."""
+            t = np.linspace(0, 1, 5); P, N = s.Hd.at(a0 + (a1 - a0) * t, v0 + (v1 - v0) * t, off); P = P + N * (lift * np.sin(t * np.pi) - .012 * (t == 0))[:, None];
+            rows = [tuple(q) + (w * f, w * th * f) for q, f in zip(P, (.45, .8, 1., 1.05, 1.05))]; m = len(drop)
+            rows += [tuple(P[-1] + A(d)) + (w * g, w * th * g) for d, g in zip(drop, [1. - .35 * i / max(m - 1, 1) for i in range(m - 1)] + [.03])]
+            ups = np.concatenate([N, np.tile(N[-1] + [0, .15, 0], (m, 1))]); p.blade(rows, ups, n=n, sway=np.tile(sway * np.linspace(0, 1, n) ** 2, 8), **k)
+        # down the back, three layers, the outer ones shorter
+        for q, (ln, w, cnt) in enumerate(((.46, .030, 10), (.37, .027, 9), (.27, .024, 9))):
+            for a in np.linspace(98, 262, cnt):
+                a = a + (r.random() - .5) * 9; l = ln * (.88 + .24 * r.random()); x = np.sin(np.radians(a)); wave = .012 * (r.random() - .5)
+                strand(180 + (a - 180) * .45, .945, a, .34 + .05 * q, [(x * .012, -l * .24, -.030), (x * .026 + wave, -l * .52, -.066), (x * .022 - wave, -l * .80, -.074), (x * .034 + wave, -l, -.060)], w, off=.013 + .006 * q, sway=.12, n=20)
+        # framing the face
+        for q in (1, -1):
+            strand(14 * q, .93, 66 * q, .62, [(.006 * q, -.050, .006), (.004 * q, -.105, .016), (-.006 * q, -.150, .022)], .0175, off=.015, sway=.05)
+            strand(18 * q, .935, 82 * q, .60, [(.008 * q, -.06, .002), (.010 * q, -.14, .008), (.002 * q, -.215, .020)], .020, off=.016, sway=.07)
+            strand(26 * q, .94, 100 * q, .56, [(.008 * q, -.05, -.004), (.014 * q, -.13, -.004), (.008 * q, -.20, .004)], .022, off=.015, sway=.07)
+        # the fringe, swept from a parting on her left
+        for a0, a1, v1, ln, x, w in ((-9, -60, .70, .062, -.6, .0120), (-11, -47, .74, .052, -.8, .0135), (-12, -34, .76, .046, -.7, .0130), (-13, -22, .78, .050, -.4, .0125), (-13, -10, .78, .042, .1, .0115),
+                                     (-11, 2, .78, .054, .5, .0130), (-9, 15, .78, .046, .7, .0125), (-8, 28, .76, .054, .9, .0135), (-7, 41, .74, .050, .9, .0130), (-5, 56, .70, .066, .7, .0125)):
+            strand(a0, .94, a1, v1, [(.004 * x, -ln * .40, .004 - .006 * abs(a1) / 60), (.010 * x, -ln * .75, .003 - .010 * abs(a1) / 60), (.018 * x, -ln, -.001 - .012 * abs(a1) / 60)], w, off=.017 + .002 * (r.random() - .5), lift=.012, n=16)
+        # the braid over her left shoulder: three strands crossing down a path
+        path = spline([(-.070, H.head + .060, -.030), (-.088, H.head - .005, .000), (-.092, H.head - .070, .052), (-.080, H.head - .150, .098), (-.074, H.head - .235, .118), (-.074, H.head - .300, .112)], 60); t = np.linspace(0, 1, 60)
+        for j in range(3):
+            ph = t * 2 * np.pi * 4.2 + j * 2 * np.pi / 3; w = .0155 * (1 - .35 * t)
+            q = path + np.stack([np.sin(ph) * w, 0 * t, np.sin(2 * ph) * w * .55], 1); p.tube(np.concatenate([q, (.0125 * (1 - .35 * t))[:, None]], 1), 8, 60, col=col, col2=col2, kind="hair", glow=.04, sway=np.repeat(.10 * t ** 2, 8))
+        e = path[-1]
+        for x in (-.010, 0, .010): p.blade([tuple(e) + (.008, .006), tuple(e + [x * .8, -.030, .004]) + (.011, .007), tuple(e + [x * 1.4, -.070, .0]) + (.0006, .0005)], (0, 0, 1), n=9, sway=.12, **k)
+        p.tube([tuple(e + [0, .010, 0]) + (.0125,), tuple(e + [0, -.004, 0]) + (.0125,)], 8, 4, col="#4f7d4a", kind="satin", sway=.10)
+        for x in (-1, 1): p.blade([tuple(e + [0, .002, .010]) + (.003, .003), tuple(e + [x * .018, .012, .014]) + (.010, .003), tuple(e + [x * .030, .004, .012]) + (.004, .002)], (0, 0, 1), n=7, col="#4f7d4a", kind="satin", sway=.10)
+        # daisies above her right ear, two more in the braid
+        def daisy(at, n, rr, c="#ffffff"):
+            n = A(n) / np.linalg.norm(n); u = np.cross(n, [0, 1, 0]); u /= np.linalg.norm(u); v = np.cross(n, u); at = A(at)
+            for i in range(9):
+                g = i * 2 * np.pi / 9; d = u * np.cos(g) + v * np.sin(g); p.blade([tuple(at + d * rr * .2) + (rr * .14, .0012), tuple(at + d * rr * .65 + n * rr * .12) + (rr * .27, .0014), tuple(at + d * rr + n * rr * .05) + (rr * .12, .0008)], n, n=5, col=c, kind="satin")
+            p.stud(at + n * rr * .10, n, rr * .30, col="#f5b62e")
+        for a, v, rr, c in ((58, .80, .021, "#ffffff"), (76, .74, .016, "#e9dcff"), (46, .89, .014, "#fff2c8")):
+            q, n = s.Hd.at(a, v, .036 - .018 * ss(.80, .88, v)); daisy(q[0], n[0], rr, c)
+        for a, v, x in ((70, .86, .020), (64, .70, .022), (88, .80, .022)):
+            q, n = s.Hd.at(a, v, .030); g = A([.2, x * 30 - .5, -.4]); g /= np.linalg.norm(g); p.blade([tuple(q[0]) + (.002, .001), tuple(q[0] + g * .017 + n[0] * .004) + (.008, .002), tuple(q[0] + g * .036) + (.0006, .0005)], n[0], n=7, col="#4f8a3c", col2="#9ccf5a", kind="satin")
+        daisy(path[24] + [0, 0, .022], (-.2, .1, 1), .012)
 
     def horns(s, rows, col, col2=None, glow=0., glow2=None, sides=7, n=16, **kw):
         with both(s.head): s.head.tube([s.hd(*r[:3]) + (r[3],) for r in rows], sides, n, col=col, col2=col2, kind=kw.pop("kind", "bone"), glow=glow, glow2=glow2, gp=kw.pop("gp", 1.5), **kw)

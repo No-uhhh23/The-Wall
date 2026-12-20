@@ -58,26 +58,42 @@ def garb_life(o):
 
 
 def garb_apothecary(o):
-    """Apothecary: a plain human herbalist. Loose linen blouse, laced sage bodice or waistcoat, a long work skirt
-    and apron (her) or rolled trousers (him), satchel pouches and soft boots; honey-blonde hair, a long braid for Lily."""
-    B, B2, S, L, A = "#d9b45a", "#f4e3a0", "#5f7a4a", "#efe6d2", "#d8ccb0"
-    o.mane(B, B2, sides=.08 if o.girl else .03, back=.22 if o.girl else .05, fringe=.75, part=-14, w=.019, lift=.010, seed=11, fall=.08 if o.girl else 0)
-    if o.girl: o.tail(o.hd(-.02, -.04, -.095), [(.0, -.10, -.03), (.03, -.24, .0), (.05, -.38, .03), (.06, -.50, .05)], n=6, w=.020, spread=.010, col=B, col2=B2, sway=.14)
-    o.shirt(L, kind="cloth"); o.sleeves(L, v1=1.62, puff=.016, cuff=.010, kind="cloth", tc=A, tw=.005)
-    o.breast(S, "#c9a86a", low=.14, high=.70 if o.girl else .80, kind="cloth", pat="none", ridge=.003, waist=.30, tw=.004)
-    with both(o.chest):
-        for v in (.30, .40, .50, .60): o.chest.line(o.T, [(-7, v), (0, v + .03), (7, v)], off=.0165, r=.0014, col="#7a5a3a", kind="cloth")
-    if o.girl:
-        o.coat("#6b5a46", length=.92, a0=4, flare=.16, split=False, folds=12, amp=.010, kind="cloth", hem=lambda a: .98)
-        o.tabard(A, "#c9a86a", length=.62, w=34, kind="cloth", sway=.3)
-        o.trousers("#4a3a2c", kind="cloth")
-    else:
-        o.coat(S, length=.38, a0=22, flare=.08, kind="cloth", tc="#c9a86a", tw=.004)
-        o.trousers("#6b5a46", kind="cloth")
-    o.collar(L, h=.05, gap=40, lean=.3, kind="cloth")
-    o.belt("#7a5434", v=.20, w=.024, buckle="#c9a86a"); o.pouch(60); o.pouch(-70, col="#6a4a30")
-    o.gloves("#e9bfa3", cuff=L, v0=1.66, cuffkind="cloth", point_=0., grow=.0012)   # bare hands, linen cuffs
-    o.boots("#7a5434", top=1.16, tc=None, sole="#3a2618", kind="leather")
+    """Lily: long honey hair with side locks, a thick braid over one shoulder and daisies in it; an open-necked
+    linen blouse with puffed sleeves, a laced moss-green bodice, a full lavender skirt over a petticoat, an apron."""
+    B, B2, S, L, W, G = "#f0ab52", "#ffd98c", "#4f7d4a", "#fbf1e2", "#b78cc6", "#d9b25f"
+    o.lily_hair(B, B2)
+    o.shirt(L, v1=.69, off=.004, kind="cloth")
+    def top(P):                                                                             # one smooth piece over chest and shoulders
+        H = o.H; v = (P[:, 1] - H.hip) / o.c.L; t = (P - H.sh) @ H.down; low = .985 - .105 * np.exp(-(P[:, 0] / .062) ** 4) * (P[:, 2] > 0)
+        return ss(.30, .20, t / H.d["upper"]) * ss(.63, .68, v) * ss(low + .012, low - .012, v)
+    P, N, I = o.c.shell(("chest", "shoulder", "spine", "neck"), top, h=.0085, grow=.0045)
+    H = o.H; v = (P[:, 1] - H.hip) / o.c.L; e = np.abs(v - (.985 - .105 * np.exp(-(P[:, 0] / .062) ** 4) * (P[:, 2] > 0))) < .02     # a frill round the neckline
+    E = P[e] + N[e] * .004; g = np.degrees(np.arctan2(E[:, 0], E[:, 2] + .01)); G0 = np.linspace(0, 180, 31); K = np.exp(-((G0[:, None] - g) / 8) ** 2); Q = K @ E / K.sum(1)[:, None]; Q[[0, -1], 0] = 0
+    Q = np.concatenate([Q, Q[-2::-1] * [-1, 1, 1]]); r = .0042 + .0016 * np.abs(np.sin(np.arange(61) * 1.57))
+    o.chest.tube(np.concatenate([Q, r[:, None]], 1), 7, 181, col="#ffffff", bone={"chest": .8, "neck": .2})
+    with both(o.chest): o.chest.add(P, N, I, L, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1))
+    o.sleeves(L, v0=-.11, v1=.80, puff=.022, over=False, kind="cloth", tc=S, tw=.006)
+    with both(o.chest): o.chest.wrap(o.A, .74, lambda a: .92 + .03 * np.sin(np.radians(a) * 9), off=lambda a, v: .006 + .015 * ss(.76, .95, v), nu=40, nv=3, col=L, tc="#ffffff", tw=.003, kind="cloth", back=True)
+    top = lambda a: .655 + .075 * np.exp(-((np.abs(a) - 30) / 22) ** 2) - .02 * ss(80, 170, np.abs(a))
+    o.chest.wrap(o.T, .172, top, 7, 353, off=.0115, nu=44, nv=12, edges="tbs", col=S, tc=G, tw=.0045, kind="satin")
+    o.chest.wrap(o.T, .15, lambda a: .655 + 0 * a, -9, 9, off=.0085, nu=6, nv=10, edges="", col="#fffaf0", kind="cloth")
+    for v in np.linspace(.22, .60, 6):
+        for q in (-1, 1): o.chest.line(o.T, [(-8 * q, v), (0, v + .035), (8 * q, v + .07)], off=.0145, r=.0012, col="#f2dfae", kind="satin")
+    K = dict(split=False, a0=0, edges="b", kind="cloth")
+    o.coat("#fff8ea", length=.70, flare=.17, folds=18, amp=.012, hem=lambda a: 1 + .012 * np.cos(np.radians(a) * 36), tc="#ffffff", tw=.010, off=.010, **K)
+    Z = o.coat(W, length=.62, flare=.19, folds=12, amp=.014, hem=lambda a: 1 + 0 * a, tc="#e9dcf6", tw=.012, **K)
+    o.chest.wrap(Z, .0, lambda a: .78 - .22 * (np.abs(a) / 34) ** 4, -34, 34, off=lambda a, v: .012 + .030 * ss(0, .6, v), nu=16, nv=17, edges="bs", col="#fff6e2", tc=S, tw=.006, kind="cloth", back=True, bone=o.SK)
+    o.belt(S, v=.185, w=.030, buckle=None, kind="satin", tc=G)
+    bow = lambda q: o.T.at(180 + q, .185, .024)[0][0]
+    for q in (-1, 1):                                                    # the apron's bow behind
+        c = bow(0); o.chest.blade([tuple(c) + (.006, .006), tuple(c + [q * .045, .022, -.012]) + (.024, .007), tuple(c + [q * .085, .004, -.010]) + (.012, .004)], (0, .2, -1), n=9, col="#fff6e2", kind="cloth")
+        o.chest.blade([tuple(c) + (.006, .004), tuple(c + [q * .020, -.10, -.030]) + (.014, .003), tuple(c + [q * .035, -.22, -.055]) + (.017, .002)], (0, .1, -1), n=9, col="#fff6e2", kind="cloth", sway=.2)
+    o.trousers("#f3e8da", kind="cloth")
+    o.gloves("#ffd3bd", cuff=None, kind="cloth", grow=.0012, glow=.04)                              # bare hands (the body has none)
+    H = o.H; t = np.linspace(0, 2 * np.pi, 25); n = A([0, H.neck + .034, -.005])            # a ribbon at her throat
+    o.chest.tube([tuple(n + [np.sin(x) * .0418, .003 * np.cos(x), np.cos(x) * .0428]) + (.0052,) for x in t], 6, 49, up=(0, 1, 0), flat=1., col=S, kind="satin", bone={"neck": 1.})
+    o.chest.gem(n + [0, -.006, .047], (0, -.1, 1), r=.0065, col="#9fd8ff", setting=G, glow=.25, bone={"neck": 1.})
+    o.boots("#8a5a38", top=1.30, tc=G, cuff="#a9774c", sole="#4a2f20", kind="leather")
 
 
 def garb_metal(o):

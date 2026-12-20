@@ -4,6 +4,7 @@
 #   bash tools/sculpt/bake_people.sh body            just the bodies
 #   bash tools/sculpt/bake_people.sh wallwarden --sex=male
 #   bash tools/sculpt/bake_people.sh patterns
+#   bash tools/sculpt/bake_people.sh lily            her own head (clothes: garb_apothecary --sex=female)
 # Needs python with numpy, scipy and pillow. No window, no sound.
 set -e
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
