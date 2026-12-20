@@ -404,7 +404,7 @@ func _define_roads() -> void:
 func _define_stream() -> void:
 	var V := func(x: float, z: float) -> Vector2: return Vector2(x, z)
 	stream_pts = catmull([V.call(68, -176), V.call(78, -160), V.call(88, -140), V.call(82, -118), V.call(92, -98), V.call(108, -80),
-		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 43)])
+		V.call(114, -62), V.call(108, -44), V.call(118, -22), V.call(132, -5), V.call(126, 12), V.call(134, 28), V.call(140, 39.9)])
 
 
 ## Nearest point on any road: {p: Vector2, dir: Vector2, w: float, road: String, dist: float}
@@ -836,7 +836,7 @@ func _build_stream() -> void:
 		var p3 := b + n1 * w
 		tm.quad(Vector3(p0.x, y, p0.y), Vector3(p1.x, y, p1.y), Vector3(p2.x, y, p2.y), Vector3(p3.x, y, p3.y), "stream", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		# stones and ferns at the waterline, in bunches, so the banks are no ruler
-		if i > 4 and _rng.randf() < 0.75:
+		if i > 4 and a.y < 36.0 and _rng.randf() < 0.75:
 			var side := -1.0 if _rng.randf() < 0.5 else 1.0
 			var spot := a + n * side * (w - 1.3 + _rng.randf_range(0.1, 0.9))
 			var near_road := false
@@ -904,17 +904,7 @@ func _build_stream() -> void:
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
-	# waterfall over the cliff lip
-	var wf := TownMesh.new()
-	var e := stream_pts[stream_pts.size() - 1]
-	for k in 12:
-		var y0 := y - k * 6.0
-		var y1 := y - (k + 1) * 6.0
-		var z0 := 40.0 + sqrt(float(k)) * 1.6
-		var z1 := 40.0 + sqrt(float(k + 1)) * 1.6
-		wf.quad(Vector3(e.x - 2.4, y0, z0), Vector3(e.x + 2.4, y0, z0), Vector3(e.x + 2.6, y1, z1), Vector3(e.x - 2.6, y1, z1), "water", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
-	wf.commit(self, "Waterfall", false)
-	add_child(TownFx.motes(Vector3(e.x, -6, 43), 4.0, Color(0.9, 0.95, 1.0), 40))
+	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
 
 
 func _build_districts() -> void:

@@ -33,30 +33,21 @@ where it left the published `main`), not with a plain `git merge`.
       death_home_test, intro_test (over 200 s), story_test (over 300 s).
       Windowed shader/upload stalls: check whether `load_stall_test` covers them now.
       qa_parse, smoke, loading_flow, beyond and town tests pass with no script errors.
-   2. **Spikes and props on the Wall** (Noah, with a screenshot from the meadow south of
-      the North Gate, 08:54 in the morning, looking north): "the spikes on the low part
-      of the wall are an odd color and are just cones. Everything needs to look organic."
-      Spikes, shields, bones, chains and cages there show as flat pale grey cut-outs with
-      no shading. Code: `scripts/wall/wall_props.gd` (`cone()`), `the_wall.gd`. First find
-      why they are pale (material, fog or distance), then make curved thorns, splintered
-      bone and bent rusted iron growing out of cracked rock, in the Wall's colours.
-      Started Dec 19 evening, stopped by the usage limit; only read, nothing changed.
-      Likely cause of the pale colour (from the code, not tested): `wall_rock.gdshader`
-      writes its own dark `FOG`, while the props use `ArtStyle.toon`, which takes the
-      scene's pale fog, so from the meadow they wash out against the dark rock. Try the
-      same haze (haze_color, haze_density, haze_max) in the props' materials first.
-      Shapes to replace in `the_wall.gd`: `_build_stakes` (one 6-sided cone in a
-      MultiMesh), `_carcass` (sphere), `_cage`, `_climb` (boxes, spheres), the
-      beast's back spikes (straight tubes), `_build_maws` fangs.
-      Same view before: `bash tests/qa_shots.sh --scene=outpost --hour=8.9
-      --view=meadow2:0,-190,2,0,20` (14.5 ms then). In it the Wall is also flat navy (3).
-   3. **Lighting**: Noah: "the lighting looks weird right?" The Wall is flat dark navy
-      while trees and grass are in warm light. Make them look lit by the same sun and sky.
-      Check morning, noon, dusk and night. Before/after pictures from the same spot were
-      promised for 2 and 3.
-   4. **Health and stamina bars**: Noah: "these bars need some work to look polished and
-      AAA". Flat rectangles today. Promised: crafted metal frames, rich fills, a trailing
-      flash on damage, smooth refill, low-health warning, level bar to match; a picture.
+   2. **Spikes, props and lighting on the Wall: DONE** (Dec 19, 18:10). Models:
+      `scripts/wall/wall_relics.gd` (look at them with `tests/wall_relics_shots.gd`),
+      shader `scenes/wall/materials/wall_prop.gdshader` (same haze as the rock).
+      Light: `TheWall.light_like_rock()` plus a `bounce_color` that
+      `sync_with_scene()` takes from the sun, so the shaded face is no longer navy.
+   Noah (Dec 19, 18:03): do what gives the most return for the effort first, keep token
+   use low and framerate high, be creative. So the order is now: 4 (bars), 3a, 3b, 5, 6.
+   Gate unlocking and fast travel belong to a cloud thread: leave
+   `scripts/wall/shaft_gate.gd` and the gameplay in `scripts/beyond/` alone.
+   3a. **Paving: DONE** (see "Cobblestones" below).
+   3b. **Stream at the cliff edge: DONE**: `scripts/outpost/town/stream_lip.gd`. The orange
+      lumps were the Smugglers' Shelf (a secret): `SecretBuilder._crag` now makes broken,
+      smooth-edged rock for every secret place. Cliff rock relief: `climb_rock.gdshader`.
+   4. **Health and stamina bars: DONE**: `scripts/ui/vital_bar.gd` + `art/shaders/vital_bar.gdshader`,
+      near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
    5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have
       better roots. Don't copy that one", the rest "is still just random branches".
       Promised: a root style per kind (wide flares on oaks, shallow spread on pines,
@@ -2155,7 +2146,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 ## Cobblestones (Dec 18)
 
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
-- Where street and plaza stones meet, `Cobbles._owner_mask` gives every spot one owner and the shader cuts the stones to that line, so they never lie inside each other.
+- Where street and plaza stones meet there is no line: `Cobbles._band` (2 s on a worker at load) fits single stones that grow from one size to the other (power diagram, big ones first); `band_tex` tells the patches to leave that ground free. `SIZES` sets the mix of sizes everywhere.
 - The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
 - `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.
 

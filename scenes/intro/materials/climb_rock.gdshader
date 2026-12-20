@@ -22,6 +22,7 @@ uniform float moss_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float streaks : hint_range(0.0, 1.0) = 0.5;
 uniform float tint_shift : hint_range(-1.0, 1.0) = 0.0;
 
+#include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_wp;
@@ -71,12 +72,42 @@ void fragment() {
 	float patchy = smoothstep(0.25, 0.65, nz((p.xz + p.y * 0.7) / 89.0).g);
 	float moss = smoothstep(0.38, 0.62, up) * moss_amount * (0.35 + 0.65 * patchy);
 	vec3 mc = mix(moss_color.rgb, moss_light.rgb, smoothstep(0.4, 0.8, nz(p.zx / 41.0).g));
+	mc *= (0.62 + 0.62 * nz((p.xz + p.y * 0.4) / 1.3).g) * vec3(0.92, 0.86, 0.86);   // tufts, not paint
 	c = mix(c, mc, moss);
 	// Moss creeping down into sheltered cracks.
 	c = mix(c, moss_color.rgb * 0.85, smoothstep(0.55, 0.9, sheltered) * smoothstep(0.5, 0.75, n_paint) * 0.6 * moss_amount);
 	// Pale lichen spots on the sunny faces.
 	float li = smoothstep(0.74, 0.84, nz(q / 2.3 + broad.rg).g) * smoothstep(0.45, 0.7, nz(q.yx / 23.0).g);
 	c = mix(c, lichen_color.rgb, li * 0.3 * (1.0 - moss));
+	// Near enough to touch: split along its beds and joints, chipped, pitted.
+	float px = length(fwidth(p));
+	float near = 1.0 - smoothstep(0.02, 0.16, px);
+	float hgt = 0.0;
+	if (near > 0.0) {
+		float wob = nz(q / 13.0).g;
+		// beds step out and in, joints run down through a few beds at a time
+		float by = p.y / 1.35 + wob * 2.6 + broad.r * 3.0;
+		float bf = fract(by);
+		float ledge = smoothstep(0.0, 0.22, bf) * (1.0 - smoothstep(0.80, 1.0, bf));
+		float jx = (p.x + p.z * 0.6) / 1.9 + wob * 1.7 + floor(by) * 0.37;
+		float jf = abs(fract(jx) - 0.5) * 2.0;
+		float joint = smoothstep(0.90, 0.985, jf + (nz(q / 3.1).g - 0.5) * 0.10) * smoothstep(0.35, 0.6, nz(vec2(floor(jx) * 0.31, p.y / 19.0)).g);
+		vec4 grit = nz(q / 1.7 + p.z * 0.13);
+		float pits = nz(q / 0.43).g;
+		float crack = (1.0 - smoothstep(0.0, 0.03, abs(nz(vec2(q.x / 5.0, q.y / 17.0) + 0.37).g - 0.5))) * smoothstep(0.5, 0.7, nz(q / 29.0).g) * 0.7;
+		hgt = ledge * 0.34 - joint * 0.30 - crack * 0.10 + grit.g * 0.12 + pits * 0.02;
+		float keep = 1.0 - moss * 0.8;
+		float dark = (1.0 - ledge) * 0.30 + joint * 0.45 + crack * 0.30;
+		c *= 1.0 - clamp(dark, 0.0, 0.62) * near * keep;
+		c *= 1.0 + (grit.g - 0.5) * 0.55 * near * keep;
+		c = mix(c, vec3(dot(c, vec3(0.34, 0.5, 0.16))) * vec3(1.02, 1.0, 0.95), 0.28 * near * keep);   // dust and weather
+		vec3 dpdx = dFdx(VERTEX);
+		vec3 dpdy = dFdy(VERTEX);
+		vec3 r1 = cross(dpdy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpdx);
+		float det = dot(dpdx, r1);
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2) * near * keep * 0.55, det));
+	}
 	// Painterly breakup.
 	c *= 0.92 + n_paint * 0.16;
 	v_paint = n_paint;
