@@ -25,6 +25,7 @@ const TABS := [
 	{"id": "skills", "title": "Skills", "script": "res://scripts/ui/menus/tabs/skills_tab.gd", "action": "menu_skills"},
 	{"id": "map", "title": "Map", "script": "res://scripts/ui/menus/tabs/map_tab.gd", "action": "menu_map"},
 	{"id": "creatures", "title": "Creatures", "script": "res://scripts/polish/creatures_tab.gd", "action": "menu_creatures"},
+	{"id": "chronicle", "title": "Chronicle", "script": "res://scripts/chronicle/chronicle_tab.gd", "action": "menu_chronicle"},
 	{"id": "friends", "title": "Friends", "script": "res://scripts/ui/menus/tabs/friends_tab.gd", "action": "menu_friends"},
 	{"id": "settings", "title": "Settings", "script": "res://scripts/ui/menus/tabs/settings_tab.gd", "action": ""},
 ]
@@ -35,6 +36,7 @@ const KEYS := {
 	"menu_map": [KEY_M],
 	"menu_creatures": [KEY_L],
 	"menu_friends": [KEY_O],
+	"menu_chronicle": [KEY_U],
 	"menu_prev_tab": [KEY_Q],
 	"menu_next_tab": [KEY_E],
 	"menu_close": [KEY_ESCAPE],
@@ -642,7 +644,8 @@ func _refresh_header() -> void:
 	var info := ClassCatalog.get_info(PlayerChoice.class_id)
 	_name_label.text = String(info.get("name", "Wanderer")).to_upper()
 	_name_label.add_theme_color_override("font_color", UiTheme.C.ivory)
-	_level_label.text = "Level %d   ·   %s" % [PlayerData.level, info.get("element", "")]
+	var worn := Chronicle.title_text()
+	_level_label.text = "Level %d   ·   %s%s" % [PlayerData.level, info.get("element", ""), "   ·   " + worn if worn != "" else ""]
 	_xp_bar.max_value = PlayerData.xp_to_next()
 	_xp_bar.value = PlayerData.xp
 	_xp_bar.tooltip_text = "%d / %d experience" % [PlayerData.xp, PlayerData.xp_to_next()]
@@ -650,6 +653,11 @@ func _refresh_header() -> void:
 		c.queue_free()
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 19))
 	_place_label.text = _where_am_i()
+
+
+## For pages that change what the header shows (the Chronicle's title).
+func refresh_header() -> void:
+	_refresh_header()
 
 
 func _where_am_i() -> String:

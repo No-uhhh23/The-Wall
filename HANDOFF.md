@@ -1502,6 +1502,24 @@ open: the "Genre must-haves" Claude Doc in the project.
 - Tests: `tests/essentials_test.gd` (headless, ~1 min, 79 checks),
   `tests/essentials_shots.gd` (renderer; `user://shots/essentials_*.png`).
 
+## The Chronicle: homecoming tally, ledger, deeds (`scripts/chronicle/`, Dec 20)
+
+Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` after polish).
+- `chronicle.gd` (`Chronicle`, static): data in `SaveGame.extra["chronicle"]` = {stats, deeds, title,
+  trips (last 12), gates, felled}. `DEEDS` (id -> name, how, title) and `LEDGER` are plain data:
+  add a deed there and `award(id)` it where it happens. The open trip is a static var only, so
+  quitting beyond the Wall never counts as a homecoming (that rule is still Noah's call).
+- Trip: starts when the beyond scene is ready (`start_trip`), ends as the outpost loads
+  (`end_trip_home`): haul = everything held now (bag + worn) minus at the start, valued by
+  `PlayerData.item().value`, plus gold gained. Death beyond (`note_death`) ends it with no card and
+  breaks the streak; the dropped pack's worth goes to `lost_value`.
+- `chronicle_watch.gd`: kills (Mob, boss, elite, species), people bested, duels, reclaimed packs,
+  distance walked (steps > 12 m ignored), last health fraction.
+- `homecoming_card.gd`: the "HOME ALIVE" card (right side, 16 s, Space/Enter fades it).
+- `chronicle_toast.gd`: "DEED EARNED" banner. `chronicle_tab.gd`: menu page **Chronicle (U)**:
+  title picker (worn title shows in the menu header), ledger, last trips, all deeds.
+- Tests: `tests/chronicle_test.gd` (headless, 29 checks), `tests/chronicle_shots.gd` (renderer).
+
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
 - Every heavy scene hop goes through `LoadingScreen.go(tree, path, info)`: title -> intro/outpost (GameFlow), prologue -> outpost, outpost <-> beyond (BeyondTravel), game -> title. The title -> class select hop stays direct (it's instant). If the autoload is missing, `go()` falls back to `change_scene_to_file`.

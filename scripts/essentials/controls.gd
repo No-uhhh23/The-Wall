@@ -46,6 +46,7 @@ const ACTIONS := [
 	["menu_skills", "Skills", "Menus", [["key", KEY_K]], []],
 	["menu_map", "Map", "Menus", [["key", KEY_M]], []],
 	["menu_friends", "Friends", "Menus", [["key", KEY_O]], []],
+	["menu_chronicle", "Chronicle (deeds and ledger)", "Menus", [["key", KEY_U]], []],
 ]
 
 ## Gamepad-only actions (not shown in the rebinding list).
