@@ -1212,6 +1212,16 @@ static func cuirass(tm: TownMesh, p: Vector3, yaw: float, metal := "steel") -> v
 
 ## What a market stall sells, laid out in the stall's frame (counter top at
 ## y 1.08, z 0.5..1.35; back wall face at z -0.95; shelves at y 1.53).
+## Goods on a stall's counter are drawn this much larger than life, so a
+## player walking the street can read them (a 2 cm gem is invisible at 3 m).
+const STALL_DISPLAY := 1.3
+
+
+## Draws what follows scaled by STALL_DISPLAY about its foot p (pair with tm.pop()).
+static func _zoom(tm: TownMesh, p: Vector3) -> void:
+	tm.push(Transform3D(Basis().scaled(Vector3.ONE * STALL_DISPLAY), p * (1.0 - STALL_DISPLAY)))
+
+
 static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberGenerator) -> void:
 	var top := 1.08
 	var cz := 0.95
@@ -1220,79 +1230,145 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	var xs := [-w / 2 + 0.45, -w / 4, 0.0, w / 4, w / 2 - 0.45]
 	match kind:
 		"plate":
+			_zoom(tm, Vector3(xs[0] + 0.1, top, cz))
 			cuirass(tm, Vector3(xs[0] + 0.1, top, cz), 10)
+			tm.pop()
+			_zoom(tm, Vector3(xs[1] + 0.15, top, cz + 0.1))
 			helmet(tm, Vector3(xs[1] + 0.15, top, cz + 0.1), -20, "steel", "cloth_crimson")
+			tm.pop()
+			_zoom(tm, Vector3(xs[3] - 0.1, top, cz - 0.05))
 			helmet(tm, Vector3(xs[3] - 0.1, top, cz - 0.05), 25, "iron")
+			tm.pop()
+			_zoom(tm, Vector3(xs[4] - 0.1, top, cz))
 			cuirass(tm, Vector3(xs[4] - 0.1, top, cz), -15, "iron")
+			tm.pop()
 			mail_shirt(tm, Vector3(-0.9, 2.05, back), 0)
 			heater_shield(tm, Vector3(0.9, 1.75, back + 0.02), 0, "cloth_red", 0.9)
 			for x in [-1.1, 1.1]:
 				helmet(tm, Vector3(x, shelf, -0.82), rng.randf_range(-30, 30), "brass")
 		"blades":
-			tm.blob(Vector3(0, top + 0.010, cz), Vector3(w * 0.38, 0.010, 0.3), "cloth_crimson", 10, 2)
+			# a slanted display board, so the blades face the street instead of lying flat
+			tm.box(Vector3(0, top + 0.2, cz - 0.02), Vector3(w * 0.72, 0.03, 0.52), "wood_dark", Vector3(35, 0, 0), false)
+			tm.box(Vector3(0, top + 0.21, cz - 0.02), Vector3(w * 0.7, 0.012, 0.5), "cloth_crimson", Vector3(35, 0, 0), false)
+			for sx in [-1, 1]:
+				tm.box(Vector3(sx * w * 0.34, top + 0.17, cz - 0.17), Vector3(0.04, 0.3, 0.04), "wood_dark", Vector3.ZERO, false)
 			for k in 5:
-				var x := -w * 0.32 + k * w * 0.16
+				var x := -w * 0.3 + k * w * 0.15
 				if k % 2 == 0:
-					sword(tm, Vector3(x, top + 0.02, cz + 0.22), 0, Vector3(-90, 0, 0), rng.randf_range(0.6, 0.9), ["steel", "steel", "iron"][k % 3])
+					_zoom(tm, Vector3(x, top + 0.2, cz + 0.05))
+					sword(tm, Vector3(x, top + 0.2, cz + 0.05), 0, Vector3(-55, 0, 0), rng.randf_range(0.42, 0.5), ["steel", "steel", "iron"][k % 3])
+					tm.pop()
 				else:
-					axe(tm, Vector3(x, top + 0.02, cz + 0.25), 0, Vector3(-90, 0, 0), 0.6)
+					_zoom(tm, Vector3(x, top + 0.12, cz + 0.2))
+					axe(tm, Vector3(x, top + 0.12, cz + 0.2), 0, Vector3(-55, 0, 0), 0.42)
+					tm.pop()
 			for sx in [-1, 1]:
 				sword(tm, Vector3(sx * 0.95 - 0.25, 1.55, back + 0.03), 0, Vector3(0, 0, -40), 0.85)
 				sword(tm, Vector3(sx * 0.95 + 0.25, 1.55, back + 0.035), 0, Vector3(0, 0, 40), 0.85)
 				round_shield(tm, Vector3(sx * 0.95, 1.85, back + 0.06), 0, "boards_red", 0.25)
 		"loot":
+			_zoom(tm, Vector3(xs[0], top, cz))
 			sack(tm, Vector3(xs[0], top, cz), 20, "sackcloth", 0.75, true)
+			tm.pop()
+			_zoom(tm, Vector3(xs[1] + 0.1, top, cz))
 			coin_heap(tm, Vector3(xs[1] + 0.1, top, cz), 0.16, rng)
+			tm.pop()
+			_zoom(tm, Vector3(0.0, top, cz + 0.05))
 			helmet(tm, Vector3(0.0, top, cz + 0.05), 40, "iron")
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top, cz))
 			gems(tm, Vector3(xs[3], top, cz), rng, 5)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4], top, cz))
 			strongbox(tm, Vector3(xs[4], top, cz), -15, 0.9)
+			tm.pop()
 			pelt_pile(tm, Vector3(-1.1, shelf, -0.8), rng, 2)
 			coin_pouch(tm, Vector3(0.0, shelf, -0.8))
 			sword(tm, Vector3(0.95, shelf + 0.02, -0.8), 90, Vector3(-90, 0, 0), 0.55, "steel")
 		"relics":
+			_zoom(tm, Vector3(xs[1], top, cz))
 			cushion_relic(tm, Vector3(xs[1], top, cz), "orb", rng)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top, cz))
 			cushion_relic(tm, Vector3(xs[3], top, cz), "crown", rng)
+			tm.pop()
+			_zoom(tm, Vector3(xs[0] + 0.05, top, cz))
 			skull(tm, Vector3(xs[0] + 0.05, top, cz), 20)
+			tm.pop()
+			_zoom(tm, Vector3(0.0, top, cz + 0.2))
 			candle(tm, Vector3(0.0, top, cz + 0.2), 0.18)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4], top, cz))
 			crystal_cluster(tm, Vector3(xs[4], top, cz), rng, 0.6, "relic")
+			tm.pop()
 			for x in [-1.1, 0.0, 1.1]:
 				crystal_cluster(tm, Vector3(x, shelf, -0.82), rng, 0.45)
 		"maps":
+			_zoom(tm, Vector3(-0.4, top, cz))
 			open_book(tm, Vector3(-0.4, top, cz), 6, 1.0, "leather")
+			tm.pop()
+			_zoom(tm, Vector3(0.2, top + 0.035, cz))
 			dividers(tm, Vector3(0.2, top + 0.035, cz), 30)
+			tm.pop()
 			for k in 4:
+				_zoom(tm, Vector3(xs[4] - 0.25, top + (k / 2) * 0.07, cz - 0.1 + (k % 2) * 0.09))
 				scroll(tm, Vector3(xs[4] - 0.25, top + (k / 2) * 0.07, cz - 0.1 + (k % 2) * 0.09), 90 + rng.randf_range(-6, 6), 0.42)
+				tm.pop()
+			_zoom(tm, Vector3(xs[0], top, cz))
 			basket(tm, Vector3(xs[0], top, cz), "scrolls", rng, 1.0)
+			tm.pop()
 			wall_sheet(tm, Vector3(-0.8, 1.95, back), 0, Vector2(0.9, 0.6), "parchment", true, rng)
 			wall_sheet(tm, Vector3(0.85, 1.9, back), 0, Vector2(0.7, 0.5), "parchment", true, rng)
 		"brews":
 			for k in 9:
 				var x := -w * 0.38 + k * w * 0.095
 				if k % 3 == 1:
+					_zoom(tm, Vector3(x, top, cz + rng.randf_range(-0.12, 0.12)))
 					bottle(tm, Vector3(x, top, cz + rng.randf_range(-0.12, 0.12)), ["glass_green", "glass_amber"][k % 2])
+					tm.pop()
 				else:
+					_zoom(tm, Vector3(x, top, cz + rng.randf_range(-0.15, 0.15)))
 					flask(tm, Vector3(x, top, cz + rng.randf_range(-0.15, 0.15)), ["potion_red", "potion_green", "potion_blue"][k % 3], rng.randf_range(0.9, 1.3))
+					tm.pop()
 			alembic(tm, Vector3(0.0, shelf, -0.8), rng)
 			for x in [-1.1, 1.1]:
 				for k in 3:
 					jar(tm, Vector3(x - 0.18 + k * 0.18, shelf, -0.82), ["clay", "glass_green", "stone_warm"][k], 0.7)
 		"furs":
+			_zoom(tm, Vector3(xs[1], top, cz))
 			pelt_pile(tm, Vector3(xs[1], top, cz), rng, 4)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top, cz))
 			pelt_pile(tm, Vector3(xs[3], top, cz), rng, 3)
+			tm.pop()
 			for x in [-0.95, 0.95]:
 				pelt(tm, Vector3(x, 1.65, back), 0, ["fur", "fur_dark", "fur_pale"][rng.randi() % 3], 1.0, rng)
 			antlers(tm, Vector3(0, 2.0, back), 0)
 		"gems":
+			_zoom(tm, Vector3(xs[1], top, cz))
 			gems(tm, Vector3(xs[1], top, cz), rng, 7)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top, cz))
 			gems(tm, Vector3(xs[3], top, cz), rng, 6)
+			tm.pop()
+			_zoom(tm, Vector3(0, top, cz - 0.1))
 			balance_scale(tm, Vector3(0, top, cz - 0.1), 0.6)
+			tm.pop()
+			_zoom(tm, Vector3(xs[0], top, cz))
 			rough_ore(tm, Vector3(xs[0], top, cz), rng)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4], top, cz))
 			crystal_cluster(tm, Vector3(xs[4], top, cz), rng, 0.6, "gem_green")
+			tm.pop()
 			for x in [-1.1, 0.0, 1.1]:
 				rough_ore(tm, Vector3(x, shelf, -0.8), rng, ["gem_red", "gem_blue", "gem_violet"][rng.randi() % 3])
 		"bolts":
+			_zoom(tm, Vector3(-0.5, top, cz))
 			crossbow(tm, Vector3(-0.5, top, cz), 75)
+			tm.pop()
+			_zoom(tm, Vector3(0.4, top, cz + 0.05))
 			crossbow(tm, Vector3(0.4, top, cz + 0.05), 100)
+			tm.pop()
 			for x in [-0.95, 0.95]:
 				bow(tm, Vector3(x, 1.75, back + 0.04), 0, Vector3(0, 0, 8.0 * signf(x)), 1.3, x > 0.0)
 			quiver(tm, Vector3(0.0, 2.1, back), 0, rng)
@@ -1300,19 +1376,35 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			arrow_sheaf(tm, Vector3(w / 2 + 0.55, 0.6, 0.95), rng, 14)
 		"charms":
 			for k in 3:
+				_zoom(tm, Vector3(-0.9 + k * 0.9, top, cz))
 				amulet_stand(tm, Vector3(-0.9 + k * 0.9, top, cz), rng)
+				tm.pop()
+			_zoom(tm, Vector3(xs[0], top, cz + 0.15))
 			candle(tm, Vector3(xs[0], top, cz + 0.15), 0.16)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4], top, cz + 0.15))
 			candle(tm, Vector3(xs[4], top, cz + 0.15), 0.2)
+			tm.pop()
 			wreath(tm, Vector3(0, 1.95, back), 0, rng)
 			for x in [-1.1, 1.1]:
 				skull(tm, Vector3(x, shelf, -0.82), 0, 0.9)
 		"rations":
 			for k in 3:
+				_zoom(tm, Vector3(xs[0] + k * 0.16, top, cz))
 				loaf(tm, Vector3(xs[0] + k * 0.16, top, cz), 90 + rng.randf_range(-15, 15))
+				tm.pop()
+			_zoom(tm, Vector3(xs[1] + 0.1, top, cz))
 			cheese(tm, Vector3(xs[1] + 0.1, top, cz), 0.15, true)
+			tm.pop()
+			_zoom(tm, Vector3(0.1, top, cz))
 			basket(tm, Vector3(0.1, top, cz), "apples", rng)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top + 0.1, cz))
 			ham_leg(tm, Vector3(xs[3], top + 0.1, cz), 30, 0.8)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4], top, cz))
 			sack(tm, Vector3(xs[4], top, cz), 0, "sackcloth", 0.7)
+			tm.pop()
 			for x in [-0.6, 0.6]:
 				hanging_ham(tm, Vector3(x, 2.6, 0.2), 0.8)
 			sausages(tm, Vector3(-0.3, 2.58, 0.24), Vector3(0.3, 2.58, 0.24), 5)
@@ -1321,26 +1413,48 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			for sx: float in [-1.0, 1.0]:
 				tm.cyl(Vector3(sx * w * 0.38, 2.6, 0.2), 0.01, 0.40, "rope", 4, -1.0, false, false)
 		"rope":
+			_zoom(tm, Vector3(xs[0] + 0.1, top, cz))
 			rope_coil(tm, Vector3(xs[0] + 0.1, top, cz), 0.2)
+			tm.pop()
+			_zoom(tm, Vector3(xs[0] + 0.1, top + 0.12, cz))
 			rope_coil(tm, Vector3(xs[0] + 0.1, top + 0.12, cz), 0.18)
+			tm.pop()
+			_zoom(tm, Vector3(xs[1] + 0.25, top, cz))
 			rope_coil(tm, Vector3(xs[1] + 0.25, top, cz), 0.17)
+			tm.pop()
+			_zoom(tm, Vector3(0.1, top + 0.03, cz + 0.2))
 			pickaxe(tm, Vector3(0.1, top + 0.03, cz + 0.2), 0, Vector3(-90, 0, 0))
+			tm.pop()
+			_zoom(tm, Vector3(xs[4] - 0.1, top, cz))
 			backpack(tm, Vector3(xs[4] - 0.1, top, cz), -20, rng)
+			tm.pop()
 			for x in [-0.95, 0.95]:
 				hanging_coil(tm, Vector3(x, 2.0, back), 0.2)
 		"cloth":
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15))
 				cloth_roll(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15), 0, ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple"][k], 0.75)
+				tm.pop()
+			_zoom(tm, Vector3(0.35, top, cz))
 			folded_cloth(tm, Vector3(0.35, top, cz), 6, rng, 5)
+			tm.pop()
+			_zoom(tm, Vector3(xs[4] - 0.05, top, cz))
 			spools(tm, Vector3(xs[4] - 0.05, top, cz), rng, 5)
+			tm.pop()
 			for x in [-1.1, 0.0, 1.1]:
 				folded_cloth(tm, Vector3(x, shelf, -0.82), 0, rng, 3)
 		"shields":
 			for k in 3:
 				round_shield(tm, Vector3(-1.0 + k * 1.0, 1.85, back + 0.02), 0, ["boards_red", "boards_blue", "boards"][k], 0.32)
+			_zoom(tm, Vector3(xs[0] + 0.1, top + 0.3, cz - 0.25))
 			heater_shield(tm, Vector3(xs[0] + 0.1, top + 0.3, cz - 0.25), 0, "cloth_blue", 0.75)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top + 0.05, cz))
 			round_shield(tm, Vector3(xs[3], top + 0.05, cz), 0, "boards_red", 0.3, -90)
+			tm.pop()
+			_zoom(tm, Vector3(xs[3], top + 0.12, cz))
 			round_shield(tm, Vector3(xs[3], top + 0.12, cz), 30, "boards_blue", 0.28, -90)
+			tm.pop()
 			for sx in [-1, 1]:
 				round_shield(tm, Vector3(sx * (w / 2 + 0.05), 0.38, 1.4), sx * 75.0, ["boards", "boards_red"][(sx + 1) / 2], 0.35, -12)
 
@@ -1382,9 +1496,13 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	match kind:
 		"plate":
 			for x: float in [-0.55, 0.5]:
+				_zoom(tm, Vector3(x, top, f - 0.02))
 				helmet(tm, Vector3(x, top, f - 0.02), rng.randf_range(-25, 25), ["steel", "brass"][int(x > 0.0)])
+				tm.pop()
 			for x: float in [-0.25, 0.1]:
+				_zoom(tm, Vector3(x, top + 0.012, f + 0.03))
 				horseshoe(tm, Vector3(x, top + 0.012, f + 0.03), 0, Vector3(-90, rng.randf_range(-30, 30), 0))
+				tm.pop()
 			round_shield(tm, Vector3(-w * 0.28, 0.36, 1.5), 0, "boards_blue", 0.34, -12)
 			heater_shield(tm, Vector3(w * 0.28, 0.42, 1.46), 0, "cloth_gold", 0.8)
 			mail_shirt(tm, Vector3(0.1, 2.05, back), 0)
@@ -1393,41 +1511,83 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			for k in 4:
 				sword(tm, Vector3(-0.45 + k * 0.3, 1.34, back + 0.03), 0, Vector3.ZERO, 0.75 - 0.05 * (k % 2), ["steel", "iron"][k % 2])
 			for k in 3:
+				_zoom(tm, Vector3(w * 0.26 + k * 0.2, top + 0.03, f))
 				hammer(tm, Vector3(w * 0.26 + k * 0.2, top + 0.03, f), 0, Vector3(-90, 0, 0), 0.36)
+				tm.pop()
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.43 + k * 0.09, top + 0.02, f + 0.05))
 				sword(tm, Vector3(-w * 0.43 + k * 0.09, top + 0.02, f + 0.05), 0, Vector3(-90, 0, 0), 0.32)
+				tm.pop()
 			spear_bundle(tm, side, rng, 7)
 			round_shield(tm, Vector3(w * 0.3, 0.36, 1.5), 0, "boards_red", 0.34, -12)
 		"loot":
+			_zoom(tm, Vector3(-w * 0.12, top, f))
 			boots(tm, Vector3(-w * 0.12, top, f), 20)
+			tm.pop()
+			_zoom(tm, Vector3(0.28, top, f))
 			goblet(tm, Vector3(0.28, top, f), "gold")
+			tm.pop()
+			_zoom(tm, Vector3(0.4, top, f - 0.12))
 			goblet(tm, Vector3(0.4, top, f - 0.12), "brass")
+			tm.pop()
+			_zoom(tm, Vector3(0.1, top, f - 0.02))
 			coins(tm, Vector3(0.1, top, f - 0.02), rng, 5)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.1, top, b))
 			book_stack(tm, Vector3(w * 0.1, top, b), rng, 4)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.36, top, f))
 			skull(tm, Vector3(w * 0.36, top, f), -20, 0.9)
+			tm.pop()
+			_zoom(tm, Vector3(-w * 0.2, top, b))
 			amulet_stand(tm, Vector3(-w * 0.2, top, b), rng)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.28, top, f - 0.05))
 			tankard(tm, Vector3(w * 0.28, top, f - 0.05), 40)
+			tm.pop()
+			_zoom(tm, Vector3(-w * 0.34, top + 0.03, f))
 			scroll(tm, Vector3(-w * 0.34, top + 0.03, f), 80, 0.36)
+			tm.pop()
 			round_shield(tm, Vector3(-w * 0.2, 0.36, 1.5), 0, "boards_blue", 0.34, -12)
 			heater_shield(tm, Vector3(0.0, 1.95, back + 0.02), 0, "cloth_purple", 0.8)
 			spear_bundle(tm, side, rng, 4)
 		"relics":
+			_zoom(tm, Vector3(0.0, top, b + 0.1))
 			cushion_relic(tm, Vector3(0.0, top, b + 0.1), "orb", rng)
+			tm.pop()
+			_zoom(tm, Vector3(-0.42, top, f))
 			open_book(tm, Vector3(-0.42, top, f), 12, 0.8, "book_purple")
+			tm.pop()
 			for x: float in [-w * 0.38, w * 0.3, 0.3]:
+				_zoom(tm, Vector3(x, top, f))
 				candle(tm, Vector3(x, top, f), rng.randf_range(0.1, 0.24))
+				tm.pop()
+			_zoom(tm, Vector3(w * 0.13, top, b))
 			amulet_stand(tm, Vector3(w * 0.13, top, b), rng)
+			tm.pop()
+			_zoom(tm, Vector3(0.48, top, f - 0.05))
 			goblet(tm, Vector3(0.48, top, f - 0.05), "gold")
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.4, top, f))
 			goblet(tm, Vector3(w * 0.4, top, f), "brass")
+			tm.pop()
 			for x: float in [-0.7, 0.7]:
 				censer(tm, Vector3(x, 2.55, 0.8))
 			wall_sheet(tm, Vector3(0.0, 1.95, back), 0, Vector2(0.8, 0.55), "parchment", true, rng)
 		"maps":
 			for k in 7:
+				_zoom(tm, Vector3(-w * 0.2 + k * 0.1, top + 0.03, b + rng.randf_range(-0.02, 0.02)))
 				scroll(tm, Vector3(-w * 0.2 + k * 0.1, top + 0.03, b + rng.randf_range(-0.02, 0.02)), rng.randf_range(-8, 8), rng.randf_range(0.26, 0.4), Vector3.ZERO, ["cloth_red", "cloth_blue", "cloth_gold"][k % 3])
+				tm.pop()
+			_zoom(tm, Vector3(w * 0.17, top, f - 0.1))
 			book_stack(tm, Vector3(w * 0.17, top, f - 0.1), rng, 5)
+			tm.pop()
+			_zoom(tm, Vector3(0.0, top, f + 0.05))
 			inkwell(tm, Vector3(0.0, top, f + 0.05), 0)
+			tm.pop()
+			_zoom(tm, Vector3(0.0, top + 0.05, f + 0.05))
 			quill(tm, Vector3(0.0, top + 0.05, f + 0.05), 30)
+			tm.pop()
 			wall_sheet(tm, Vector3(0.05, 2.0, back), 0, Vector2(0.55, 0.42), "parchment", true, rng)
 			for x: float in [-1.1, 0.0, 1.1]:
 				for k in 3:
@@ -1435,10 +1595,16 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			basket(tm, side, "scrolls", rng, 1.5)
 		"brews":
 			for k in 8:
+				_zoom(tm, Vector3(-w * 0.4 + k * w * 0.115, top, b - 0.05))
 				bottle(tm, Vector3(-w * 0.4 + k * w * 0.115, top, b - 0.05), ["glass_green", "glass_amber", "glass_dark"][k % 3], rng.randf_range(0.85, 1.25))
+				tm.pop()
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f + 0.04))
 				flask(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f + 0.04), ["potion_blue", "potion_green", "potion_red"][k % 3], rng.randf_range(0.6, 0.8))
+				tm.pop()
+			_zoom(tm, Vector3(w * 0.42, top, f))
 			mortar(tm, Vector3(w * 0.42, top, f))
+			tm.pop()
 			braid_pole(tm, w)
 			for k in 5:
 				herb_braid(tm, Vector3(-w * 0.36 + k * w * 0.18, 2.5, 0.9), rng, k % 2 == 1)
@@ -1448,19 +1614,33 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				pelt(tm, Vector3(-w * 0.3 + k * w * 0.3, 0.68, 1.36), 0, ["fur_pale", "fur", "fur_dark"][k], 0.85, rng)
 			for k in 2:
 				hat_on_peg(tm, Vector3(-0.35 + k * 0.7, 1.95, back), 0, "fur")
+			_zoom(tm, Vector3(0.0, top, f - 0.05))
 			boots(tm, Vector3(0.0, top, f - 0.05), -10)
+			tm.pop()
+			_zoom(tm, Vector3(-w * 0.42, top, 0.95))
 			boots(tm, Vector3(-w * 0.42, top, 0.95), 25)
+			tm.pop()
+			_zoom(tm, Vector3(0.0, top, b + 0.05))
 			pelt_pile(tm, Vector3(0.0, top, b + 0.05), rng, 2)
+			tm.pop()
 			for x: float in [-1.1, 0.0, 1.1]:
 				pelt_pile(tm, Vector3(x, 1.53, -0.82), rng, 2)
 			pelt_pile(tm, side + Vector3(0, 0.02, 0), rng, 6)
 		"gems":
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.34 + k * w * 0.2, top, [f, b][k % 2]))
 				gems(tm, Vector3(-w * 0.34 + k * w * 0.2, top, [f, b][k % 2]), rng, 6)
+				tm.pop()
 			for k in 3:
+				_zoom(tm, Vector3(-w * 0.2 + k * w * 0.24, top, b))
 				crystal_cluster(tm, Vector3(-w * 0.2 + k * w * 0.24, top, b), rng, rng.randf_range(0.5, 0.8), ["gem_blue", "gem_violet", "gem_red"][k])
+				tm.pop()
+			_zoom(tm, Vector3(0.25, top, f))
 			coins(tm, Vector3(0.25, top, f), rng, 4)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.42, top, f))
 			candle(tm, Vector3(w * 0.42, top, f), 0.16)
+			tm.pop()
 			for x: float in [-0.85, 0.0, 0.85]:
 				crystal_cluster(tm, Vector3(x, 1.53, -0.82), rng, 0.6, ["gem_violet", "crystal", "gem_green"][rng.randi() % 3])
 			rough_ore(tm, side, rng, "gem_violet")
@@ -1472,30 +1652,46 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				arrow(tm, Vector3(-w * 0.42 + rng.randf_range(0, 0.06), top + 0.02 + (k % 3) * 0.014, f - 0.09 + k * 0.017), Vector3(1, 0, rng.randf_range(-0.04, 0.04)), 0.7, ["feather", "cloth_red"][int(k > 5)])
 			for k in 8:
 				arrow(tm, Vector3(w * 0.22 + rng.randf_range(0, 0.04), top + 0.02, f - 0.1 + k * 0.022), Vector3(1, 0, rng.randf_range(-0.05, 0.05)), 0.4)
+			_zoom(tm, Vector3(0.0, top, b))
 			spools(tm, Vector3(0.0, top, b), rng, 5)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.36, top, b + 0.05))
 			rope_coil(tm, Vector3(w * 0.36, top, b + 0.05), 0.12, 3)
+			tm.pop()
 			bow(tm, Vector3(side.x + 0.25, 0.78, 1.36), 0, Vector3(-8, 0, 6), 1.45, true)
 		"charms":
 			braid_pole(tm, w)
 			for k in 6:
 				herb_braid(tm, Vector3(-w * 0.38 + k * w * 0.15, 2.5, 0.9), rng, k == 2)
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f))
 				flask(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f), ["potion_blue", "potion_red"][k % 2], 0.7)
+				tm.pop()
 			for k in 3:
+				_zoom(tm, Vector3(-w * 0.22 + k * w * 0.2, top, b - 0.04))
 				crystal_cluster(tm, Vector3(-w * 0.22 + k * w * 0.2, top, b - 0.04), rng, 0.45, ["relic", "crystal", "gem_green"][k])
+				tm.pop()
 			for x: float in [-0.75, 0.75]:
 				wreath(tm, Vector3(x, 2.0, back), 0, rng)
 			skull(tm, Vector3(0.0, 1.53, -0.82), 10, 0.8)
 			candle_stand(tm, side, 1.2)
 		"rations":
 			for k in 4:
+				_zoom(tm, Vector3(-w * 0.4 + k * 0.23, top, b))
 				round_loaf(tm, Vector3(-w * 0.4 + k * 0.23, top, b), rng.randf_range(0.8, 1.0))
+				tm.pop()
 			for k in 3:
+				_zoom(tm, Vector3(-w * 0.16 + k * 0.3, top, f))
 				pie(tm, Vector3(-w * 0.16 + k * 0.3, top, f), ["apple", "cherry", "apple"][k])
+				tm.pop()
 			for k in 2:
+				_zoom(tm, Vector3(w * 0.14, top + k * 0.09, b + 0.02))
 				cheese(tm, Vector3(w * 0.14, top + k * 0.09, b + 0.02), 0.17 - k * 0.03)
+				tm.pop()
 			for k in 5:
+				_zoom(tm, Vector3(w * 0.22 + k * 0.14, top, b - 0.02))
 				jar(tm, Vector3(w * 0.22 + k * 0.14, top, b - 0.02), ["clay", "glass_amber"][k % 2], 0.8)
+				tm.pop()
 			for x: float in [-1.1, 0.0, 1.1]:
 				for k in 3:
 					round_loaf(tm, Vector3(x - 0.18 + k * 0.18, 1.53, -0.82), 0.75)
@@ -1509,29 +1705,49 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				hanging_coil(tm, Vector3(x, 2.1, back), 0.17)
 			for x: float in [-1.1, 0.0, 1.1]:
 				bedroll(tm, Vector3(x, 1.62, -0.82), 0, ["cloth_blue", "cloth_green", "cloth_red"][rng.randi() % 3])
+			_zoom(tm, Vector3(-w * 0.12, top, f - 0.04))
 			boots(tm, Vector3(-w * 0.12, top, f - 0.04), 15)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.16, top, b + 0.05))
 			rope_coil(tm, Vector3(w * 0.16, top, b + 0.05), 0.15, 3)
+			tm.pop()
+			_zoom(tm, Vector3(-w * 0.1, top, b))
 			rope_coil(tm, Vector3(-w * 0.1, top, b), 0.13, 5)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.1, top + 0.02, f))
 			tongs(tm, Vector3(w * 0.1, top + 0.02, f), 0, Vector3(-90, 0, 0))
+			tm.pop()
 			for k in 2:
 				pickaxe(tm, side + Vector3(0.3, 0.02, -0.3 + k * 0.3), 90, Vector3(12, 0, 0))
 			bucket(tm, side + Vector3(-0.1, 0, 0.4), false)
 		"cloth":
 			for k in 6:
+				_zoom(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14))
 				cloth_roll(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14), 0, ["cloth_rose", "cloth_teal", "cloth_gold", "cloth_orange", "cloth_crimson", "cloth_sky"][k], 0.7)
+				tm.pop()
 			for x: float in [-0.85, 0.0, 0.85]:
 				cloak_on_peg(tm, Vector3(x, 2.1, back), 0, ["cloth_crimson", "cloth_green", "cloth_blue"][rng.randi() % 3])
+			_zoom(tm, Vector3(w * 0.38, top, b + 0.05))
 			folded_cloth(tm, Vector3(w * 0.38, top, b + 0.05), -8, rng, 6)
+			tm.pop()
+			_zoom(tm, Vector3(w * 0.22, top + 0.01, f + 0.05))
 			scissors(tm, Vector3(w * 0.22, top + 0.01, f + 0.05), 20)
+			tm.pop()
 			hat_on_peg(tm, Vector3(0.45, 2.15, back), 0)
 			basket(tm, side, "yarn", rng, 1.6)
 		"shields":
 			for k in 2:
+				_zoom(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1))
 				helmet(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1), rng.randf_range(-30, 30), ["iron", "steel"][k])
+				tm.pop()
 			for k in 2:
 				round_shield(tm, Vector3(-0.4 + k * 0.85, 0.36, 1.5), 0, ["boards_blue", "boards"][k], 0.34, -12)
+			_zoom(tm, Vector3(w * 0.42, top + 0.3, 0.68))
 			heater_shield(tm, Vector3(w * 0.42, top + 0.3, 0.68), 0, "cloth_green", 0.75)
+			tm.pop()
+			_zoom(tm, Vector3(-0.05, top + 0.3, 0.68))
 			heater_shield(tm, Vector3(-0.05, top + 0.3, 0.68), 0, "cloth_crimson", 0.75)
+			tm.pop()
 
 
 ## A cloth over the middle of the counter, its end hanging down the front in folds.
