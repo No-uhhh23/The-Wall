@@ -1,7 +1,7 @@
 shader_type spatial;
 // The Wall's face. Same soft toon light as the rest of the game
 // (toon_lighting include), but darker, colder and wetter: vertex colours carry
-// the painted story (wet streaks, rust and old blood under the stakes, pale
+// the painted story (wet streaks, pale
 // fresh rock inside the claw gouges); this shader adds vertical streaking,
 // fine fractures and a cold sheen so the rock never reads as a flat surface.
 render_mode cull_back, depth_draw_opaque;
