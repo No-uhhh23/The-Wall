@@ -48,7 +48,7 @@ var shape: WallShape
 var doors: Array = []
 
 var _noise := FastNoiseLite.new()
-var _caps: Array = []        # [a: Vector3, b: Vector3, r: float]
+var _caps: Array = []        # [a: Vector3, b: Vector3, r: float, bounds: AABB]
 var _door_spots: Array = []  # [pos: Vector3, out: Vector3]
 var _body: StaticBody3D
 
@@ -120,7 +120,13 @@ func sdf(p: Vector3) -> float:
 		var q: Vector3 = (p - (r[0] as Vector3)) / rad
 		d = minf(d, (q.length() - 1.0) * minf(rad.x, rad.y))
 	for c: Array in _caps:
-		d = minf(d, _seg(p, c[0], c[1]) - float(c[2]))
+		var bb: AABB = c[3]
+		if bb.has_point(p):
+			d = minf(d, _seg(p, c[0], c[1]) - float(c[2]))
+	# Deep in the rock: nothing near can cross the surface (noise is +-1.6,
+	# a cell is 2.5 m), so skip the costly part. Most of the grid is here.
+	if d > 4.5:
+		return d
 	# Rough walls.
 	d += 1.6 * _noise.get_noise_3d(p.x, p.y * 1.4, p.z)
 	# The floor: nothing below it.
@@ -131,10 +137,16 @@ func sdf(p: Vector3) -> float:
 	return d
 
 
+## A capsule of air, with the box beyond which it can't matter (see sdf()).
+func _cap(a: Vector3, b: Vector3, r: float) -> void:
+	var bb := AABB(a, Vector3.ZERO).expand(b).grow(r + 5.0)
+	_caps.append([a, b, r, bb])
+
+
 func _plan_tunnels() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4177
-	_caps.append([Vector3(fx, 7, CRACK_END - 4.0), ROOMS[0][0], 9.0])   # from the crack into the first hall
+	_cap(Vector3(fx, 7, CRACK_END - 4.0), ROOMS[0][0], 9.0)   # from the crack into the first hall
 	for l: Array in LINKS:
 		_wind(ROOMS[l[0]][0], ROOMS[l[1]][0], float(l[2]), rng)
 	for s: Array in SPURS:
@@ -150,7 +162,7 @@ func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> void
 		var p := a.lerp(b, float(i) / n)
 		if i < n:
 			p += side * rng.randf_range(-0.22, 0.22) * a.distance_to(b) + Vector3(0, rng.randf_range(-1.5, 2.5), 0)
-		_caps.append([prev, p, r * rng.randf_range(0.85, 1.15)])
+		_cap(prev, p, r * rng.randf_range(0.85, 1.15))
 		prev = p
 
 
@@ -190,7 +202,7 @@ func _plan_doors(n: int) -> void:
 				if crowded:
 					continue
 				_door_spots.append([p, -dir])
-				_caps.append([p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4])
+				_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
 				placed += 1
 	if _door_spots.size() < n:
 		push_warning("WallCavern: only %d of %d doorways found room" % [_door_spots.size(), n])
@@ -242,10 +254,10 @@ func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 				var p := o + (Vector3(i, j, k) + sum / cnt) * CELL
 				vid[(k * n.y + j) * n.x + i] = verts.size()
 				verts.append(p)
-				var h := 0.6
-				norms.append(-Vector3(sdf(p + Vector3(h, 0, 0)) - sdf(p - Vector3(h, 0, 0)),
-					sdf(p + Vector3(0, h, 0)) - sdf(p - Vector3(0, h, 0)),
-					sdf(p + Vector3(0, 0, h)) - sdf(p - Vector3(0, 0, h))).normalized())   # into the air
+				# Gradient from the cell's own corners (no extra field samples).
+				norms.append(-Vector3(vals[1] - vals[0] + vals[3] - vals[2] + vals[5] - vals[4] + vals[7] - vals[6],
+					vals[2] - vals[0] + vals[3] - vals[1] + vals[6] - vals[4] + vals[7] - vals[5],
+					vals[4] - vals[0] + vals[5] - vals[1] + vals[6] - vals[2] + vals[7] - vals[3]).normalized())   # into the air
 	var fl := PackedInt32Array()
 	var wl := PackedInt32Array()
 	# One quad per grid edge that crosses the surface, joining the 4 cells around it.
