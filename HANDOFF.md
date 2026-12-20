@@ -67,8 +67,13 @@ where it left the published `main`), not with a plain `git merge`.
       shafts. No trails to scattered gates any more.
    6. Final look in the running game: interiors and market goods (item 4 below), storm
       clouds and giants (item 5 below), long tests, night views, walk to the three giant bosses.
-   7. **Plain shapes: DONE** (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
+   7. **Plain shapes, sweep goes on.** Done: (forge hall and rune pillars: `scripts/beyond/hewn.gd`, sculpted
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
+      Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
+      now stands on them; not yet walked: climb up and go in at the door, north side).
+      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
+      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
+      see `terrain_pbr.gdshader`.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
