@@ -8,10 +8,14 @@ extends CanvasLayer
 var player: CharacterBody3D
 var _combatant: Combatant
 var _health: Health
-var _hp: ProgressBar
-var _hp_ghost: ProgressBar
-var _st: ProgressBar
-var _mp: ProgressBar
+const VitalBar := preload("res://scripts/ui/vital_bar.gd")
+const HP_COL := Color(0.74, 0.10, 0.13)
+const ST_COL := Color(0.86, 0.60, 0.16)
+const MP_COL := Color(0.10, 0.56, 0.60)
+var _hp: VitalBar
+var _st: VitalBar
+var _mp: VitalBar
+var _danger: ColorRect
 var _weapon_label: Label
 var _notice: Label
 var _prompt: Label
@@ -21,7 +25,7 @@ var _banner_sub: Label
 var _hint: Label
 var _target_box: VBoxContainer
 var _target_name: Label
-var _target_bar: ProgressBar
+var _target_bar: VitalBar
 var _target: Node3D
 var _target_until := 0
 var _overlay: Control
@@ -29,7 +33,7 @@ var _death: ColorRect
 var _death_label: Label
 var _notice_tw: Tween
 var _banner_tw: Tween
-var _target_stance: ProgressBar
+var _target_stance: VitalBar
 var _target_tag: Label
 var _target_known: Label
 
@@ -52,24 +56,9 @@ func _font_label(size: int, col: Color = ArtStyle.PALETTE.ivory) -> Label:
 	return l
 
 
-func _bar(fill: Color, w: float, h: float) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.show_percentage = false
-	b.custom_minimum_size = Vector2(w, h)
-	b.max_value = 1.0
-	b.step = 0.0
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(ArtStyle.PALETTE.midnight, 0.85)
-	bg.border_color = ArtStyle.PALETTE.gold
-	bg.set_border_width_all(1)
-	bg.set_corner_radius_all(2)
-	var fg := StyleBoxFlat.new()
-	fg.bg_color = fill
-	fg.set_corner_radius_all(1)
-	fg.content_margin_top = 2
-	b.add_theme_stylebox_override("background", bg)
-	b.add_theme_stylebox_override("fill", fg)
-	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+func _bar(fill: Color, w: float, h: float, frame_h: float, gem := false, notches := 4.0, rim := 3.0) -> VitalBar:
+	var b := VitalBar.new()
+	b.setup(fill, w, h, frame_h, gem, notches, rim)
 	return b
 
 
@@ -98,24 +87,32 @@ func _build() -> void:
 	root.add_child(vit)
 	_weapon_label = _font_label(16, ArtStyle.PALETTE.gold)
 	vit.add_child(_weapon_label)
-	var hp_stack := Control.new()
-	hp_stack.custom_minimum_size = Vector2(300, 16)
-	hp_stack.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	hp_stack.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vit.add_child(hp_stack)
-	_hp_ghost = _bar(Color(0.95, 0.85, 0.7, 0.8), 300, 16)
-	hp_stack.add_child(_hp_ghost)
-	_hp = _bar(ArtStyle.PALETTE.crimson.lightened(0.15), 300, 16)
-	(_hp.get_theme_stylebox("background") as StyleBoxFlat).bg_color = Color(0, 0, 0, 0)
-	hp_stack.add_child(_hp)
-	for b in [_hp_ghost, _hp]:
-		_place(b, Vector4(0, 0, 1, 1), Vector4.ZERO)
-	_st = _bar(ArtStyle.PALETTE.gold, 240, 9)
-	_st.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	vit.add_child(_st)
-	_mp = _bar(ArtStyle.PALETTE.relic_teal.darkened(0.15), 200, 7)
-	_mp.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	vit.add_child(_mp)
+	# The gems hang in one line, the bars step back like a blade's edge.
+	var forged := Control.new()
+	forged.custom_minimum_size = Vector2(350, 80)
+	forged.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vit.add_child(forged)
+	_hp = _bar(HP_COL, 350, 36, 21, true, 4.0, 3.2)
+	_hp.warn_below = 0.3
+	_st = _bar(ST_COL, 276, 26, 15, true, 4.0, 2.7)
+	_mp = _bar(MP_COL, 238, 24, 13, true, 4.0, 2.5)
+	var y := 0.0
+	for b: VitalBar in [_hp, _st, _mp]:
+		b.position = Vector2(18.0 - b.custom_minimum_size.y * 0.5, y)
+		b.size = b.custom_minimum_size
+		forged.add_child(b)
+		y += b.custom_minimum_size.y - 1.0
+
+	# Close to death the edges of the world go dark red, in time with the bar.
+	_danger = ColorRect.new()
+	_danger.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_danger.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_danger.visible = false
+	var dm := ShaderMaterial.new()
+	dm.shader = preload("res://art/shaders/danger_edge.gdshader")
+	_danger.material = dm
+	root.add_child(_danger)
+	root.move_child(_danger, 0)
 
 	# Crosshair and lock marker draw themselves.
 	_overlay = Control.new()
@@ -126,17 +123,17 @@ func _build() -> void:
 
 	# Top-centre: target.
 	_target_box = VBoxContainer.new()
-	_place(_target_box, Vector4(0.5, 0, 0.5, 0), Vector4(-180, 26, 180, 120))
+	_place(_target_box, Vector4(0.5, 0, 0.5, 0), Vector4(-200, 26, 200, 120))
 	_target_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_target_box.visible = false
 	root.add_child(_target_box)
 	_target_name = _font_label(18)
 	_target_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_target_box.add_child(_target_name)
-	_target_bar = _bar(ArtStyle.PALETTE.crimson.lightened(0.1), 360, 10)
+	_target_bar = _bar(HP_COL, 400, 22, 17)
 	_target_box.add_child(_target_bar)
 	# Stance: when it runs out they're Exposed (CombatDepth).
-	_target_stance = _bar(ArtStyle.PALETTE.gold, 240, 5)
+	_target_stance = _bar(ST_COL, 250, 13, 10, false, 0.0, 2.2)
 	_target_stance.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_target_box.add_child(_target_stance)
 	_target_tag = _font_label(16, ArtStyle.PALETTE.gold)
@@ -193,11 +190,13 @@ func _build() -> void:
 	_death.add_child(_death_label)
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if _combatant == null:
 		return
 	_hp.value = _health.ratio()
-	_hp_ghost.value = move_toward(_hp_ghost.value, _hp.value, delta * (0.35 if _hp_ghost.value > _hp.value else 5.0))
+	_danger.visible = _hp.warning > 0.01
+	if _danger.visible:
+		(_danger.material as ShaderMaterial).set_shader_parameter("strength", _hp.warning)
 	_st.value = clampf(_combatant.stamina / _combatant.max_stamina, 0.0, 1.0)
 	_mp.value = _combatant.mana / _combatant.max_mana
 	_mp.visible = _combatant.weapon != null and _combatant.weapon.is_magic() or _mp.value < 0.999
@@ -265,6 +264,9 @@ func _draw_overlay() -> void:
 
 
 func show_target(t: Node3D) -> void:
+	if t != _target:
+		_target_bar.forget()
+		_target_stance.forget()
 	_target = t
 	_target_until = Time.get_ticks_msec() + 4000
 

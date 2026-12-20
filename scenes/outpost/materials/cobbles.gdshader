@@ -10,6 +10,8 @@ uniform sampler2D mask_tex : filter_linear, repeat_disable;
 uniform sampler2D height_tex : filter_linear, repeat_disable;
 uniform vec4 mask_rect;
 uniform bool is_flag = false;
+uniform bool in_band = false;            // the stones between small and big (Cobbles._band)
+uniform sampler2D band_tex : filter_nearest, repeat_disable;   // ground the patches leave to them
 uniform float range_end = 44.0;
 // The Heart Tree's roots under and over the paving (heart_roots.gd): r how far
 // stones are lifted (0.22 m at 1), g stones that are gone, b metres to the root.
@@ -32,25 +34,6 @@ vec4 h4(vec2 p) {
 	return fract(sin(mod(q, 6283.0)) * 4375.5453);
 }
 
-// Who owns a spot: above 0 the big plaza stones, below 0 the small street
-// stones. Both kinds read the same line, so they can never lie in each other.
-float share(vec2 p) {
-	return textureLod(mask_tex, (p - mask_rect.xy) / mask_rect.zw, 0.0).r * 2.0 - 1.0;   // Cobbles._owner_mask
-}
-
-// Metres to that line at p (above 0 on our side) and the way to our side.
-vec3 to_line(vec2 p) {
-	const float REACH = 0.3;
-	float f = share(p);
-	vec2 g = vec2(share(p + vec2(REACH, 0.0)) - share(p - vec2(REACH, 0.0)), share(p + vec2(0.0, REACH)) - share(p - vec2(0.0, REACH))) / (2.0 * REACH);
-	float side = is_flag ? 1.0 : -1.0;
-	float steep = length(g);
-	if (steep < 0.14) {
-		return vec3(side * f > 0.0 ? 9.0 : -9.0, 0.0, 0.0);   // no clear line here: whole stones only
-	}
-	return vec3(side * f, side * g) / steep;
-}
-
 float root_lift(vec2 p) {
 	return textureLod(root_map, (p - root_rect.xy) / root_rect.zw, 0.0).r * 0.22;
 }
@@ -60,16 +43,12 @@ void vertex() {
 	vec2 c = at.xz + UV2;
 	vec4 h = h4(floor(c * 20.0 + 0.5));
 	vec4 m = textureLod(mask_tex, (c - mask_rect.xy) / mask_rect.zw, 0.0);
-	float own = is_flag ? m.b : m.g;
-	float other = is_flag ? m.g : m.b;
-	float size = is_flag ? 0.3 : 0.16;   // about half a stone
-	vec3 line = vec3(9.0, 0.0, 0.0);
-	if (own > 0.0 && other > 0.0) {
-		line = to_line(c);
-	}
+	float paint = max(m.g, m.b);
+	bool theirs = texelFetch(band_tex, ivec2(floor(c - mask_rect.xy)), 0).r > 0.5;
+	// Outside the band a spot has one kind of stone: what it is painted with most.
+	bool ours = in_band || (!theirs && (m.r > 0.5) == is_flag);
 	float fray = (sn_fbm(c * 0.5) - 0.5) * 0.5 + (h.x - 0.5) * 0.25;
-	// Where two kinds of paving meet, stones that reach the line are cut to it below.
-	bool keep = max(own, other) + fray > 0.5 && own > 0.05 && line.x > -0.5 * size && c.y < z_end;
+	bool keep = ours && paint + fray > 0.5 && paint > 0.05 && c.y < z_end;
 	float lift = 0.0;
 	vec2 tip = vec2(0.0);
 	vec2 push = vec2(0.0);
@@ -87,18 +66,12 @@ void vertex() {
 	}
 	v_h = h;
 	v_rise = UV.x;
-	v_edge = smoothstep(0.5, 1.0, own);
+	v_edge = smoothstep(0.5, 1.0, paint);
 	float d = distance(c, CAMERA_POSITION_WORLD.xz);
 	float there = 1.0 - smoothstep(range_end * 0.72, range_end, d);
 	if (!keep || there <= 0.0) {
 		VERTEX = vec3(UV2.x, -0.2, UV2.y);   // the whole stone in one point: nothing to draw
 	} else {
-		if (line.x < size * 2.0) {
-			for (int i = 0; i < 2; i++) {
-				vec3 v = to_line(at.xz + VERTEX.xz);
-				VERTEX.xz += v.yz * clamp(0.012 - v.x, 0.0, size);
-			}
-		}
 		vec2 o = VERTEX.xz - UV2;
 		// Settled unevenly: a lean, a little up or down, more so at the rim.
 		float loose = mix(1.6, 1.0, v_edge);

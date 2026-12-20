@@ -7,7 +7,9 @@ extends RefCounted
 ## in 4 m squares. The squares are laid wherever the ground's paint says
 ## "paved"; the shader lifts each stone onto the land, leaves out the stones
 ## that fall outside the paint and colours each by where it lies, so the
-## repeat never shows. Past RANGE metres the stones sink away and the painted
+## repeat never shows. Where street and plaza meet there is no line: a band of
+## single stones is fitted there once (_band), growing from the one size to the
+## other, and the patches leave it free. Past RANGE metres the stones sink away and the painted
 ## pattern on the ground takes over.
 
 const SHADER := preload("res://scenes/outpost/materials/cobbles.gdshader")
@@ -20,7 +22,12 @@ const RANGE := 44.0     # simple stones out to here
 ## kind: [paint channel, distance between stones, gap, dome]
 const KINDS := {"cobble": [1, 0.29, 0.014, 0.018], "flag": [2, 0.56, 0.018, 0.014]}
 
+## Big stones first, then ever smaller ones into the gaps:
+## [size against the usual one, tries per usual stone]
+const SIZES := [[1.75, 0.10], [1.4, 0.35], [1.1, 1.2], [0.85, 4.0], [0.62, 9.0]]
+
 static var _meshes := {}
+static var _points := {}      # kind -> [points, weights, middles] of its patch
 
 
 static func lay(parent: Node3D, ground: TownGround) -> Node3D:
@@ -31,6 +38,9 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	var himg := Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, ground.hgt.to_byte_array())
 	var heights := ImageTexture.create_from_image(himg)
 	await Pace.rest("cobbles: textures")
+	var band := {}
+	await Pace.on_worker(func() -> void: band.merge(_band(ground.paint)), "cobbles: band")
+	var band_tex := ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_R8, band.mask))
 	var n := int(CELL)
 	for kind: String in KINDS:
 		var ch: int = KINDS[kind][0]
@@ -41,6 +51,7 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 		mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
 		mat.set_shader_parameter("is_flag", ch == 2)
 		mat.set_shader_parameter("range_end", RANGE)
+		mat.set_shader_parameter("band_tex", band_tex)
 		HeartRoots.tell_paving(mat)
 		await Pace.on_worker(func() -> void: _parts(kind), "cobbles: stones")   # only this and the gates (long done) use _meshes
 		var parts := _parts(kind)
@@ -72,7 +83,210 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 						mi.visibility_range_begin = NEAR
 						mi.visibility_range_end = RANGE + CELL
 					root.add_child(mi)
+	var mix := ShaderMaterial.new()
+	mix.shader = SHADER
+	for e: Array in [["mask_tex", mask], ["height_tex", heights], ["band_tex", band_tex], ["in_band", true], ["range_end", RANGE],
+			["mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ)]]:
+		mix.set_shader_parameter(e[0], e[1])
+	HeartRoots.tell_paving(mix)
+	for e: Array in band.squares:
+		var o: Vector2i = e[0]
+		var lo := 1e9
+		var hi := -1e9
+		for j in range(maxi(o.y - 1, 0), mini(o.y + int(BAND_CELL) + 2, TownGround.SZ)):
+			for i in range(maxi(o.x - 1, 0), mini(o.x + int(BAND_CELL) + 2, TownGround.SX)):
+				lo = minf(lo, ground.hgt[j * TownGround.SX + i])
+				hi = maxf(hi, ground.hgt[j * TownGround.SX + i])
+		for lod in 2:
+			var mi := MeshInstance3D.new()
+			mi.mesh = e[1 + lod]
+			mi.material_override = mix
+			mi.position = Vector3(TownGround.X0 + o.x, lo, TownGround.Z0 + o.y)
+			mi.custom_aabb = AABB(Vector3(-0.8, -0.3, -0.8), Vector3(BAND_CELL + 1.6, hi - lo + 0.6, BAND_CELL + 1.6))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if lod == 0:
+				mi.visibility_range_end = NEAR
+			else:
+				mi.visibility_range_begin = NEAR
+				mi.visibility_range_end = RANGE + CELL
+			root.add_child(mi)
+		await Pace.rest("cobbles: band")
 	return root
+
+
+const BAND_CELL := 4.0
+
+## The band between small and big stones: {mask: 255 in every ground cell (1 m)
+## the patches must leave free, squares: [[corner cell, near mesh, far mesh]]}.
+static func _band(paint: PackedByteArray) -> Dictionary:
+	var w := TownGround.SX
+	var h := TownGround.SZ
+	# how much of the paving round each spot is big stones, 0..1
+	var big := PackedFloat32Array()
+	var paved := PackedFloat32Array()
+	big.resize(w * h)
+	paved.resize(w * h)
+	var any := PackedInt32Array()
+	for k in w * h:
+		var g := paint[k * 4 + 1]
+		var b := paint[k * 4 + 2]
+		if g > 0 or b > 0:
+			any.append(k)
+			paved[k] = 1.0
+			big[k] = 1.0 if b > g + 25 else 0.0
+	for step: int in [1, w, 1, w]:
+		big = _blur(big, step)
+		paved = _blur(paved, step)
+	var inside := {}         # cell -> share of big stones
+	for k in any:
+		for dz in [-w, 0, w]:
+			for dx in [-1, 0, 1]:
+				var q: int = k + dz + dx
+				if q < 0 or q >= w * h or inside.has(q) or paved[q] <= 0.0:
+					continue
+				var s := big[q] / paved[q]
+				if s > 0.02 and s < 0.98:
+					inside[q] = s
+	var mask := PackedByteArray()
+	mask.resize(w * h)
+	var ring := {}
+	for k: int in inside:
+		mask[k] = 255
+		for dz in range(-3, 4):
+			for dx in range(-3, 4):
+				var q: int = k + dz * w + dx
+				if q >= 0 and q < w * h and not inside.has(q):
+					ring[q] = mini(ring.get(q, 9), maxi(absi(dx), absi(dz)))
+	# the patches' own stones round it stay where they are
+	var pts := PackedVector2Array()
+	var weight := PackedFloat32Array()
+	var mine := PackedByteArray()        # 1 = we draw it
+	var grid := {}
+	for kind: String in KINDS:
+		_parts(kind)
+	for k: int in ring:
+		var ours: bool = ring[k] == 1
+		if ours:
+			mask[k] = 255
+		var i: int = k % w
+		var j: int = k / w
+		var kind := "flag" if big[k] > paved[k] * 0.5 else "cobble"
+		var src: Array = _points[kind]
+		for id: int in (src[3] as Dictionary).get(Vector2i(posmod(i, int(PATCH)), posmod(j, int(PATCH))), []):
+			var mid: Vector2 = src[2][id]
+			# which repeat of the patch puts its middle in this cell
+			var tile := Vector2(roundf((i - mid.x) / PATCH), roundf((j - mid.y) / PATCH)) * PATCH
+			_put(grid, pts, src[0][id] + tile)
+			weight.append(src[1][id])
+			mine.append(1 if ours else 0)
+	# new ones into the band, big ones first
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4711
+	var cells := inside.keys()
+	for size: Array in SIZES:
+		for k: int in cells:
+			var at := Vector2(k % w, k / w)
+			var step := lerpf(KINDS.cobble[1], KINDS.flag[1], smoothstep(0.0, 1.0, inside[k]))
+			var tries := float(size[1]) / (step * step)
+			for n in int(tries) + (1 if rng.randf() < fposmod(tries, 1.0) else 0):
+				var r := step * 0.5 * float(size[0]) * rng.randf_range(0.88, 1.12)
+				var p := at + Vector2(rng.randf() - 0.5, rng.randf() - 0.5)
+				if _fits(grid, pts, weight, p, r):
+					_put(grid, pts, p)
+					weight.append(r * r)
+					mine.append(1)
+	var squares := {}
+	for id in pts.size():
+		if mine[id] == 0:
+			continue
+		var poly := _cell(grid, pts, weight, id)
+		if poly.size() < 3:
+			continue
+		var key := Vector2i((pts[id] / BAND_CELL).floor())
+		var o := Vector2(key) * BAND_CELL
+		for v in poly.size():
+			poly[v] -= o
+		if not squares.has(key):
+			squares[key] = []
+		(squares[key] as Array).append(poly)
+	var out := []
+	for key: Vector2i in squares:
+		var one := [0, 0.4, 0.016, 0.016]
+		var near := _build(squares[key], one, true, true)
+		var far := _build(squares[key], one, false, true)
+		if near.size() > 0 and far.size() > 0:
+			out.append([key * int(BAND_CELL), near[0], far[0]])
+	return {"mask": mask, "squares": out}
+
+
+static func _blur(a: PackedFloat32Array, step: int) -> PackedFloat32Array:
+	const R := 2
+	var n := a.size()
+	var out := PackedFloat32Array()
+	out.resize(n)
+	for k in n:
+		var sum := 0.0
+		for d in range(-R, R + 1):
+			var q := k + d * step
+			if q >= 0 and q < n:
+				sum += a[q]
+		out[k] = sum
+	return out
+
+
+## ---- fitting stones of every size together ----
+
+const GRID := 0.6
+
+static func _put(grid: Dictionary, pts: PackedVector2Array, p: Vector2) -> void:
+	var key := Vector2i((p / GRID).floor())
+	if not grid.has(key):
+		grid[key] = PackedInt32Array()
+	grid[key].append(pts.size())
+	pts.append(p)
+
+
+static func _fits(grid: Dictionary, pts: PackedVector2Array, weight: PackedFloat32Array, p: Vector2, r: float) -> bool:
+	var key := Vector2i((p / GRID).floor())
+	for dj in range(-2, 3):
+		for di in range(-2, 3):
+			var near: Variant = grid.get(key + Vector2i(di, dj))
+			if near == null:
+				continue
+			for id: int in near:
+				var apart := (r + sqrt(maxf(weight[id], 0.0))) * 0.94
+				if pts[id].distance_squared_to(p) < apart * apart:
+					return false
+	return true
+
+
+## The outline of stone `id`: what is nearer to it than to its neighbours,
+## big stones reaching further (a power diagram).
+static func _cell(grid: Dictionary, pts: PackedVector2Array, weight: PackedFloat32Array, id: int) -> PackedVector2Array:
+	var c := pts[id]
+	var key := Vector2i((c / GRID).floor())
+	var near := []
+	for dj in range(-3, 4):
+		for di in range(-3, 4):
+			var ids: Variant = grid.get(key + Vector2i(di, dj))
+			if ids == null:
+				continue
+			for other: int in ids:
+				if other != id:
+					near.append(Vector2(pts[other].distance_squared_to(c), other))
+	near.sort()
+	var poly := PackedVector2Array([c + Vector2(-0.8, -0.8), c + Vector2(0.8, -0.8), c + Vector2(0.8, 0.8), c + Vector2(-0.8, 0.8)])
+	for e: Vector2 in near:
+		var far := 0.0
+		for v in poly:
+			far = maxf(far, v.distance_squared_to(c))
+		if e.x > 4.0 * far + 0.25:
+			break
+		var other := int(e.y)
+		poly = _clip(poly, c, pts[other] - c, (e.x + weight[id] - weight[other]) * 0.5)
+		if poly.size() < 3:
+			break
+	return poly
 
 
 ## The ground's paint with its first channel swapped for who owns each spot:
@@ -130,59 +344,58 @@ static func court(rx: float, rz: float, hole_r: float, hole_z: float, steps: flo
 ## [near meshes, far meshes], four 4 m squares each.
 static func _parts(kind: String) -> Array:
 	if not _meshes.has(kind):
-		var cells := _patch(KINDS[kind][1], hash(kind))
+		var cells := _patch(KINDS[kind][1], hash(kind), kind)
 		_meshes[kind] = [_build(cells, KINDS[kind], true), _build(cells, KINDS[kind], false)]
 	return _meshes[kind]
 
 
-## Fits stones together without overlaps: [centre, outline] for one patch that
-## tiles. Bigger stones push their neighbours back, so sizes vary.
-static func _patch(step: float, seed_value: int) -> Array:
+## One patch of outlines that tiles, stones of every size fitted together.
+## With `keep` its points are kept for the band.
+static func _patch(step: float, seed_value: int, keep := "") -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var n := int(round(PATCH / step))
-	var s := PATCH / n
 	var pts := PackedVector2Array()
 	var weight := PackedFloat32Array()
-	for j in n:
-		for i in n:
-			# loose courses: rows shifted by half a stone, then knocked about
-			pts.append(Vector2(i + 0.5 * (j % 2) + rng.randf_range(0.08, 0.92), j + rng.randf_range(0.18, 0.82)) * s)
-			weight.append(rng.randf_range(-0.14, 0.14) * s * s)
-	# Once round to find each stone's middle, then again from there: that
-	# takes the slivers and spikes out and leaves the sizes uneven.
-	var mid := PackedVector2Array()
-	for poly: PackedVector2Array in _cells(pts, weight, n):
-		var c := Vector2.ZERO
-		for p in poly:
-			c += p
-		mid.append(c / maxi(poly.size(), 1))
-	for k in pts.size():
-		if mid[k] != Vector2.ZERO:
-			pts[k] = pts[k].lerp(mid[k], 0.75)
-	return _cells(pts, weight, n)
-
-
-static func _cells(pts: PackedVector2Array, weight: PackedFloat32Array, n: int) -> Array:
-	var s := PATCH / n
+	var grid := {}
+	# every stone goes in with its copies past the patch's edges
+	const RIM := 1.9
+	var own := PackedInt32Array()
+	var usual := PATCH * PATCH / (step * step)
+	for size: Array in SIZES:
+		for n in int(usual * float(size[1])):
+			var p := Vector2(rng.randf(), rng.randf()) * PATCH
+			# here and there the stones run larger or smaller
+			var drift := 1.0 + 0.16 * sin(p.x * TAU / PATCH + 1.3 * sin(p.y * TAU / PATCH)) * cos(p.y * TAU / PATCH * 2.0 + 0.7)
+			var r := step * 0.5 * float(size[0]) * rng.randf_range(0.88, 1.12) * drift
+			if not _fits(grid, pts, weight, p, r):
+				continue
+			own.append(pts.size())
+			for tx in [0, -1, 1]:
+				for tz in [0, -1, 1]:
+					var q := p + Vector2(tx, tz) * PATCH
+					if q.x > -RIM and q.y > -RIM and q.x < PATCH + RIM and q.y < PATCH + RIM:
+						_put(grid, pts, q)
+						weight.append(r * r)
 	var out := []
-	for j in n:
-		for i in n:
-			var id := j * n + i
-			var c := pts[id]
-			var poly := PackedVector2Array([c + Vector2(-s, -s) * 2.0, c + Vector2(s, -s) * 2.0, c + Vector2(s, s) * 2.0, c + Vector2(-s, s) * 2.0])
-			for dj in range(-3, 4):
-				for di in range(-3, 4):
-					if di == 0 and dj == 0:
-						continue
-					var ii := i + di
-					var jj := j + dj
-					var other := posmod(jj, n) * n + posmod(ii, n)
-					var q := pts[other] + Vector2(floorf(float(ii) / n), floorf(float(jj) / n)) * PATCH
-					var d := q - c
-					var m := (d.length_squared() + weight[id] - weight[other]) * 0.5
-					poly = _clip(poly, c, d, m)
-			out.append(poly)
+	var kept := [PackedVector2Array(), PackedFloat32Array(), PackedVector2Array(), {}]
+	for id in own:
+		var poly := _cell(grid, pts, weight, id)
+		out.append(poly)
+		if keep != "" and poly.size() >= 3:
+			var c := Vector2.ZERO
+			for p in poly:
+				c += p
+			c /= poly.size()
+			# by the ground cell (1 m, centred on whole metres) its middle lies in
+			var home := Vector2i(posmod(int(floorf(c.x + 0.5)), int(PATCH)), posmod(int(floorf(c.y + 0.5)), int(PATCH)))
+			if not kept[3].has(home):
+				kept[3][home] = []
+			kept[3][home].append(kept[0].size())
+			kept[0].append(pts[id])
+			kept[1].append(weight[id])
+			kept[2].append(c)
+	if keep != "":
+		_points[keep] = kept
 	return out
 
 

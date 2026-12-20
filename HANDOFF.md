@@ -42,16 +42,12 @@ where it left the published `main`), not with a plain `git merge`.
    use low and framerate high, be creative. So the order is now: 4 (bars), 3a, 3b, 5, 6.
    Gate unlocking and fast travel belong to a cloud thread: leave
    `scripts/wall/shaft_gate.gd` and the gameplay in `scripts/beyond/` alone.
-   3a. **Paving** (Noah, with a screenshot of the small cobbles of a path meeting the big
-      stones of a square): "I dont want there to be that hard cutoff line. I want the
-      stones to gradually get larger, and there should be more variation in stone size
-      all over so it isn't so uniform."
+   3a. **Paving: DONE** (see "Cobblestones" below).
    3b. **Stream at the cliff edge** (Noah's screenshot, no words): the water is a flat
       slab past the edge with no waterfall, the cliff below is a flat orange plane, a
       big low-poly orange boulder stands by the low wall near the bridge.
-   4. **Health and stamina bars**: Noah: "these bars need some work to look polished and
-      AAA". Flat rectangles today. Promised: crafted metal frames, rich fills, a trailing
-      flash on damage, smooth refill, low-health warning, level bar to match; a picture.
+   4. **Health and stamina bars: DONE**: `scripts/ui/vital_bar.gd` + `art/shaders/vital_bar.gdshader`,
+      near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
    5. **Roots for all trees**: Noah loves the Heart Tree: "now all trees need to have
       better roots. Don't copy that one", the rest "is still just random branches".
       Promised: a root style per kind (wide flares on oaks, shallow spread on pines,
@@ -2118,7 +2114,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 ## Cobblestones (Dec 18)
 
 - Streets, plaza and the Lookout are laid with separate stones: `scripts/outpost/town/cobbles.gd` builds one 8 m patch per kind, `cobbles.gdshader` stands each stone on the land and drops those outside the ground's paint (G cobbles, B plaza stones). To pave a new place, paint it in `TownBuilder._stamp_all`; nothing else is needed.
-- Where street and plaza stones meet, `Cobbles._owner_mask` gives every spot one owner and the shader cuts the stones to that line, so they never lie inside each other.
+- Where street and plaza stones meet there is no line: `Cobbles._band` (2 s on a worker at load) fits single stones that grow from one size to the other (power diagram, big ones first); `band_tex` tells the patches to leave that ground free. `SIZES` sets the mix of sizes everywhere.
 - The ground shader lies 4.5 cm lower under paving and shows bare earth there up close; past 44 m the painted pattern takes over.
 - `tests/stacked_floor_test.gd` (`-- --scene=outpost|beyond`) lists floors of different materials at the same height: those flicker. Never lay a slab level with the ground.
 
