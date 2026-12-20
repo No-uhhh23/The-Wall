@@ -4,6 +4,7 @@ extends Node3D
 const NPC_SCENE := preload("res://scenes/characters/npc.tscn")
 
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @export var npc_count: int = 24
@@ -35,6 +36,13 @@ func _ready() -> void:
 		player.process_mode = Node.PROCESS_MODE_DISABLED
 		set_physics_process(false)
 		await outpost.built
+	if ApothecaryHome.lives_here():
+		# She owns a shop here: every load starts at her gate.
+		var home := ApothecaryHome.new()
+		add_child(home)
+		await home.build(outpost.town)
+		spawn_point.global_position = home.arrival
+		player.get_node("PlayerController")._yaw = PI   # face the shop
 	player.global_position = spawn_point.global_position
 	_place_returning_player()
 	$Outpost/SafeZone.player_entered.connect(func() -> void: _set_zone(true))

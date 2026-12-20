@@ -11,8 +11,10 @@ extends RefCounted
 ##   metal   Aegis Mantle        silver feather-plate cape
 ##   water   Tidecloak           falling-water sheet, drips
 ##   dragon  Wingmantle          wing membranes on bone ribs, embers
+##   apothecary Herbwife's Shawl  short linen shawl, embroidered sprigs
 
 const SHEETS := {
+	"apothecary": {"length": 0.62, "flare_x": 0.05, "flare_z": 0.2, "folds": 5.0, "fold_amp": 0.014, "span": 1.3},
 	"shadow": {"length": 1.22, "flare_x": 0.09, "flare_z": 0.34, "folds": 8.0, "fold_amp": 0.026, "span": 1.5},
 	"life": {"length": 0.9, "flare_x": 0.06, "flare_z": 0.24, "folds": 6.0, "fold_amp": 0.018, "span": 1.4},
 	"metal": {"length": 1.02, "flare_x": 0.04, "flare_z": 0.28, "folds": 5.0, "fold_amp": 0.012, "span": 1.35},

@@ -1,11 +1,13 @@
 class_name ClassCatalog
 extends RefCounted
-## The five playable classes. Names, words and colours for each class live
+## The six playable classes. Names, words and colours for each class live
 ## here; the look itself is built by CharacterLook, CharacterMaterials and
 ## CloakBuilder from the id ("shadow", "life", "metal", "water", "dragon").
 ## Every class shares one body shape; only the material and cloak change.
 
-const IDS := ["shadow", "life", "metal", "water", "dragon"]
+const IDS := ["shadow", "life", "metal", "water", "dragon", "apothecary"]
+## Classes that begin life already living in town (no cliff climb).
+const TOWNSFOLK := ["apothecary"]
 const SEXES := ["male", "female"]
 
 const CLASSES := {
@@ -54,6 +56,17 @@ const CLASSES := {
 		"cloak_description": "Folded wing membranes stretched over bone, lit from within like coals, with spiked horn pauldrons.",
 		"accent": Color(1.0, 0.5, 0.22),
 	},
+	"apothecary": {
+		"name": "Apothecary",
+		"element": "Herb",
+		"tagline": "Already home.",
+		"description": "No climb, no oath at the cliff: you live here. You own a little plot in town with your own apothecary, and out the back door a field of flowers and herbs waits to be picked.",
+		"cloak_name": "Herbwife's Shawl",
+		"cloak_description": "A short shawl of undyed linen, its hem embroidered with sprigs of lavender and marigold.",
+		"accent": Color(0.95, 0.82, 0.45),
+		"names": {"female": "Lily"},
+		"only_sex": "female",
+	},
 }
 
 
@@ -63,6 +76,11 @@ static func get_info(id: String) -> Dictionary:
 
 static func is_valid(id: String) -> bool:
 	return CLASSES.has(id)
+
+
+## Townsfolk start their new game living in the outpost instead of climbing.
+static func starts_in_town(id: String) -> bool:
+	return id in TOWNSFOLK
 
 
 static func random_id() -> String:

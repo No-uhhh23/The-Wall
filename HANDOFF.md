@@ -5,6 +5,18 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**APOTHECARY CLASS: DONE (Dec 19, merged).** 6th class, **Lily only**, lives in town instead of climbing.
+- Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
+  (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her gate on every load.
+- Home: `scripts/housing/apothecary_home.gd`, only added for her. It stands on Cliffside Row plot 3
+  (Oakshade), which `HomesteadSite` then neither builds nor sells. Two-floor shop, back door
+  (TownBuilding `back_door`), fenced field of ~1000 flowers, lavender and bushes in rows.
+- Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
+- Test: `tests/apothecary_test.gd` (start, walk gate -> shop -> back door -> field). It WRITES THE SAVE SLOT:
+  point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
+- NOT seen on screen yet (headless only): look at Lily, the sign, the field and the framerate there.
+- Next, when Noah asks: picking herbs and potions. `herb_spots` ([kind, position]) lists every plant in the rows.
+
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
 every session: commit, publish and update this section after each finished
 chunk, so any session can take over. Tick things off here as they land.

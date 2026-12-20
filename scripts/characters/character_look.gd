@@ -16,7 +16,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const ClothDriver := preload("res://scripts/characters/anim/cloth_driver.gd")
 signal rebuilt
 
-@export_enum("shadow", "life", "metal", "water", "dragon") var class_id: String = "shadow":
+@export_enum("shadow", "life", "metal", "water", "dragon", "apothecary") var class_id: String = "shadow":
 	set(value):
 		class_id = value
 		_queue_rebuild()
@@ -308,6 +308,7 @@ const BEARING := {
 	"metal": {"spine": 0.03, "chest": 0.05, "head": -0.04, "spread": 0.05, "breath": 1.5, "sway": 0.5},
 	"water": {"spine": -0.01, "chest": 0.0, "head": 0.0, "spread": 0.01, "breath": 1.7, "sway": 1.8},
 	"dragon": {"spine": -0.04, "chest": 0.04, "head": 0.07, "spread": 0.06, "breath": 1.3, "sway": 0.8},
+	"apothecary": {"spine": 0.0, "chest": 0.02, "head": -0.01, "spread": 0.0, "breath": 1.8, "sway": 1.0},
 }
 const BONES := ["hips", "spine", "chest", "neck", "head", "shoulder_l", "shoulder_r", "elbow_l", "elbow_r",
 		"hand_l", "hand_r", "thigh_l", "thigh_r", "knee_l", "knee_r", "ankle_l", "ankle_r"]
