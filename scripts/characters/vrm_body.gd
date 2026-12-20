@@ -300,6 +300,12 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	else:
 		for g: GeometryInstance3D in look._parts:
 			g.visible = false
+		# the men's starter "head" garb is sculpted hair (with the class crest on
+		# it), which would sit as a cap on the model's own hair
+		if look.sex == "male" and look._garb.has("head"):
+			var cap: Node3D = look._garb["head"]
+			look._garb.erase("head")
+			cap.queue_free()
 	_apply()
 
 

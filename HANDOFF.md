@@ -26,7 +26,7 @@ running doesn't stream hair flat), arms hang 0.36 rad out to clear her skirt, ar
 at boot (`Journey._ready` -> `warm`). Noah's model: his own VRoid build (his licence allows redistribution).
 When an export preset is made, add `*.vrm` to its non-resource include filter or she falls back to the sculpt.
 **Shared base bodies (Dec 20, Noah):** `CharacterLook.BASE_VRM` = Noah's VRoid base models (his licence, in git):
-`models/people/base_female.vrm` (Female Model 2), `base_male.vrm` when Noah makes it (missing file = old sculpted body).
+`models/people/base_female.vrm` (Female Model 2), `base_male.vrm` (Male Model; men lose their starter "head" garb, which is sculpted hair). Missing file = old sculpted body.
 Every look without its own class "vrm" wears the base under its class garb, cloak and armour (`VrmBody.wear(.., own=false)`
 hides only `_parts`, arms hang like our sculpt so sleeves sit right). Read once, meshes and textures shared; `VrmBody.vary(seed)`
 gives height 0.95-1.04, hair/eye/skin tints (only those materials copied). Seed = `CharacterLook.variant`, or the owner node's
