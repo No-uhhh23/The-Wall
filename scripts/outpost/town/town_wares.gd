@@ -69,10 +69,40 @@ static func flask(tm: TownMesh, p: Vector3, mat := "potion_red", s := 1.0) -> vo
 	tm.cyl(p + Vector3(0, 0.185 * s, 0), 0.02 * s, 0.03 * s, "wood", 5)
 
 
+## A small storage jar, thrown by hand: three forms, none quite like its
+## neighbour, with a rolled lip, turning lines and a tied cloth over the mouth.
 static func jar(tm: TownMesh, p: Vector3, mat := "clay", s := 1.0, cloth_lid := true) -> void:
-	tm.lathe(p, [Vector2(0, 0), Vector2(0.07 * s, 0), Vector2(0.1 * s, 0.08 * s), Vector2(0.095 * s, 0.17 * s), Vector2(0.06 * s, 0.21 * s), Vector2(0.065 * s, 0.24 * s), Vector2(0, 0.24 * s)], 10, mat)
+	var at := tm.xf * p
+	var who := absi(hash(Vector3i((at * 50.0).round())))
+	var fat := (0.9 + 0.2 * float(who % 17) / 16.0) * s
+	var tall := (0.92 + 0.18 * float((who / 17) % 13) / 12.0) * s
+	var form: Array = [
+		[[0.062, 0], [0.07, 0.006], [0.074, 0.022], [0.097, 0.075], [0.102, 0.11], [0.095, 0.15], [0.078, 0.183], [0.058, 0.2], [0.056, 0.215], [0.068, 0.228], [0.069, 0.237], [0.058, 0.241]],
+		[[0.07, 0], [0.079, 0.007], [0.083, 0.03], [0.086, 0.09], [0.084, 0.1], [0.087, 0.11], [0.085, 0.17], [0.072, 0.197], [0.065, 0.208], [0.075, 0.224], [0.074, 0.235], [0.063, 0.239]],
+		[[0.05, 0], [0.057, 0.006], [0.056, 0.02], [0.073, 0.06], [0.098, 0.125], [0.104, 0.155], [0.094, 0.185], [0.066, 0.205], [0.06, 0.216], [0.07, 0.229], [0.07, 0.238], [0.058, 0.242]]][who % 3]
+	var pts: Array = [Vector2.ZERO]
+	for q: Array in form:
+		pts.append(Vector2(q[0] * fat, q[1] * tall))
+	var lip: float = form[-2][0] * fat
+	var top: float = form[-1][1] * tall
+	if not cloth_lid:     # open: you look down into it
+		pts.append(Vector2(lip * 0.72, top - 0.03 * s))
+		pts.append(Vector2(0, top - 0.06 * s))
+	else:
+		pts.append(Vector2(0, top))
+	tm.lathe(p, pts, 12, mat)
 	if cloth_lid:
-		tm.lathe(p + Vector3(0, 0.22 * s, 0), [Vector2(0, 0.045 * s), Vector2(0.075 * s, 0.025 * s), Vector2(0.085 * s, -0.02 * s), Vector2(0.07 * s, -0.035 * s)], 8, "cloth_cream")
+		var cloth: String = ["cloth_cream", "cloth_cream", "cloth_red"][(who / 5) % 3]
+		# pulled over the mouth, gathered by the string, its hem standing out
+		tm.lathe(p + Vector3(0, top, 0), [Vector2(0, 0.016 * s), Vector2(lip * 0.6, 0.014 * s), Vector2(lip * 1.02, 0.004 * s), Vector2(lip * 1.08, -0.008 * s),
+				Vector2(lip * 0.93, -0.024 * s), Vector2(lip * 1.2, -0.041 * s), Vector2(lip * 1.26, -0.05 * s)], 12, cloth)
+		var ring: Array = []
+		var thick: Array = []
+		for k in 9:
+			var a := TAU * k / 8.0
+			ring.append(p + Vector3(cos(a) * lip * 0.96, top - 0.024 * s, sin(a) * lip * 0.96))
+			thick.append(0.0045 * s)
+		tm.tube(ring, thick, "straw", 4)
 
 
 static func loaf(tm: TownMesh, p: Vector3, yaw: float = 0.0, s := 1.0) -> void:

@@ -204,6 +204,11 @@ func _build_wall_and_shafts() -> void:
 	for x in xs:
 		K.box(g, Vector3(x, SHAFT_HEIGHT / 2, WALL_Z - SHAFT_DEPTH - plug_depth / 2), Vector3(SHAFT_WIDTH, SHAFT_HEIGHT, plug_depth), "rock_dark")
 
+	# Where a bit of these blocks shows beside a gate it is the Wall's own rock.
+	var rock := TheWall.rock_material()
+	for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = rock
+
 	var shafts_root := K.group(self, "Shafts", Vector3.ZERO)
 	for i in xs.size():
 		var spawn: StringName = spawns[i % spawns.size()]

@@ -8,12 +8,8 @@ extends Node3D
 ##   - The face: ~1.15 km of black, wet rock, leaning out over the forest as it
 ##     rises, fluted with columns and crevices, torn by claw gouges of
 ##     something enormous (WallShape decides the shape).
-##   - Rows of giant iron stakes, some with carcasses still on them, rust and
-##     old blood weeping down the rock below.
-##   - Gibbet cages swinging on long chains, with what is left inside.
-##   - A colossal beast skull and spine, half swallowed by the rock, a lance
-##     through its head.
-##   - Failed climbs: pitons, cut ropes, broken platforms.
+##   Nothing is nailed to the face: Noah had the spikes, bodies, cages, bones and red
+##   streaks taken off (Dec 19), they read as clutter from the town.
 ##   - A storm that never leaves the crest (lightning, thunder), carrion birds,
 ##     rockfall, the shafts breathing mist like throats, and the wind.
 ##
@@ -40,8 +36,8 @@ signal built
 @export var base_depth: float = 25.0
 @export var collide_top: float = 90.0
 @export var rockfall: bool = true
-## True when OutpostBuilder puts a carved ShaftGate in every mouth: keeps the
-## rock fangs clear of the gates.
+## True when OutpostBuilder puts a carved ShaftGate in every mouth: the Wall
+## adds nothing of its own around the mouths.
 @export var carved_gates: bool = false
 ## Storm, birds, rockfall and sound. Off = just the rock and the props.
 @export var alive: bool = true
@@ -73,14 +69,8 @@ var _strip_check := 0.0
 const COLLIDE_RANGE := 260.0
 var _built := false
 var _breathers: Array = []   # [GPUParticles3D, phase]
-var _cages: Array = []       # [Node3D pivot, phase, amp]
-const R := preload("res://scripts/wall/wall_relics.gd")
 var _rock_mat: ShaderMaterial
-var _props: Dictionary = {}      # wall_relics.gd materials, in this Wall's haze
-var _rag_meshes: Array = []
-var _stone_mat: ShaderMaterial   # same rock, for loose pieces (fangs, falling rocks)
-var _bone_mat: ShaderMaterial    # the dead colossus: same haze and light as the rock
-var _old_bone_mat: ShaderMaterial
+var _stone_mat: ShaderMaterial   # same rock, for loose pieces (falling rocks)
 var _storm: Node3D
 var _rockfall_timer := 8.0
 var _falling: Array = []     # {node, vel, spin}
@@ -108,7 +98,6 @@ func build() -> void:
 		remove_child(c)
 		c.queue_free()
 	_breathers.clear()
-	_cages.clear()
 	_falling.clear()
 	_built = false
 	_rng.seed = wall_seed * 31 + 5
@@ -126,17 +115,6 @@ func build() -> void:
 	_rock_mat = rock_material(Color.WHITE, height)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
-	_bone_mat = _rock_mat.duplicate()
-	_bone_mat.set_shader_parameter("base_color", Color(0.5, 0.46, 0.39))
-	_bone_mat.set_shader_parameter("streak_strength", 0.25)
-	_bone_mat.set_shader_parameter("paint_scale", 0.08)
-	_old_bone_mat = _bone_mat.duplicate()
-	_old_bone_mat.set_shader_parameter("base_color", Color(0.4, 0.36, 0.31))
-	_props = R.materials()
-	for m: ShaderMaterial in _props.values():
-		light_like_rock(m)
-		m.set_shader_parameter("crest_height", height)
-		m.set_shader_parameter("foot_y", global_position.y if is_inside_tree() else position.y)
 	# The face mesh is ~100k vertices: build it off the main thread.
 	var sh := shape
 	var ct := collide_top
@@ -149,14 +127,6 @@ func build() -> void:
 		_result = r)
 	await Pace.rest("wall: plan")
 	set_process(true)
-	await _build_stakes()
-	await Pace.rest("wall: stakes")
-	_build_cages()
-	await Pace.rest("wall: cages")
-	_build_beast()
-	await Pace.rest("wall: beast")
-	_build_climbs()
-	await Pace.rest("wall: climbs")
 	_build_maws()
 	await Pace.rest("wall: maws")
 	if alive:
@@ -307,9 +277,6 @@ func _process(delta: float) -> void:
 		if _strip_check <= 0.0:
 			_add_nearest_strip()
 	var t := Time.get_ticks_msec() / 1000.0
-	for c in _cages:
-		var pivot: Node3D = c[0]
-		pivot.rotation = Vector3(sin(t * 0.37 + c[1]) * c[2], sin(t * 0.21 + c[1] * 2.0) * 0.4, sin(t * 0.29 + c[1] * 1.7) * c[2] * 0.7)
 	for b in _breathers:
 		# Slow breathing: exhale ~3 s of every ~8 s.
 		var ph := fposmod(t + float(b[1]), 8.0)
@@ -353,7 +320,7 @@ func sync_with_scene() -> void:
 		glow += Vector3(sc.r * 0.96, sc.g * 0.95, sc.b * 0.80) * _sun.light_energy * high * lerpf(0.12, 0.30, smoothstep(0.35, 0.9, _sun.light_energy))   # little off the moonlit ground
 		from.x = clampf(_sun.global_basis.z.x, -0.8, 0.8)
 	from = (global_basis * from).normalized() if scene_fog else from.normalized()
-	var all := [_rock_mat, _stone_mat, _bone_mat, _old_bone_mat] + _props.values()
+	var all := [_rock_mat, _stone_mat]
 	var own := all.size() - 1
 	for w: WeakRef in ([] if scene_fog else _kin):
 		all.append(w.get_ref())
@@ -453,346 +420,15 @@ func face_basis(x: float, y: float) -> Basis:
 	return Basis(up.cross(n), up, n)
 
 
-# ---------------------------------------------------------------- stakes
-
-## Nothing here is a cone: thorns of the Wall's own stone, bent and rusted iron,
-## snapped bone, each bursting out of cracked rock (wall_relics.gd).
-func _build_stakes() -> void:
-	var g := Node3D.new()
-	g.name = "Stakes"
-	add_child(g)
-	var kinds := []   # [mesh, material]
-	for s in 4:
-		kinds.append([R.thorn(40 + s), _props["thorn"]])
-		await Pace.rest("wall: thorn")
-	for s in 3:
-		kinds.append([R.iron_spike(60 + s), _props["rust"]])
-		await Pace.rest("wall: iron spike")
-	for s in 2:
-		kinds.append([R.splintered_bone(80 + s), _props["bone"]])
-		await Pace.rest("wall: bone spike")
-	var bursts := []
-	for s in 3:
-		bursts.append(R.rock_burst(90 + s))
-		await Pace.rest("wall: rock burst")
-	var dead := []
-	for s in 3:
-		dead.append(R.carcass(20 + s))
-		await Pace.rest("wall: carcass")
-	# Grouped along the face, so what is far or out of sight costs little.
-	var groups := {}   # [column, kind] -> [mesh, material, transforms]
-	var put := func(x: float, kind: int, mesh: Mesh, m: Material, xf: Transform3D) -> void:
-		var key := Vector2i(floori(x / 330.0), kind)
-		if not groups.has(key):
-			groups[key] = [mesh, m, []]
-		(groups[key][2] as Array).append(xf)
-	var carcasses := 0
-	for i in shape.stakes.size():
-		if i % 20 == 0:
-			await Pace.rest("wall: stakes")
-		var s: Dictionary = shape.stakes[i]
-		var x: float = s.x
-		var y: float = s.y
-		var length: float = s.len
-		var stained: bool = s.stained
-		var n := shape.normal(x, y)
-		var dir := (n + Vector3.DOWN * _rng.randf_range(0.0, 0.4) + Vector3.RIGHT * _rng.randf_range(-0.35, 0.35)).normalized()
-		var base := shape.point(x, y) - n * 0.3
-		var kind := _rng.randi_range(4, 6)                       # iron
-		if not stained and _rng.randf() < 0.7:
-			kind = _rng.randi_range(7, 8) if _rng.randf() < 0.2 else _rng.randi_range(0, 3)
-		var thick := length * _rng.randf_range(0.8, 1.3) * (1.0 if length > 9.0 else 1.25)
-		put.call(x, kind, kinds[kind][0], kinds[kind][1], Transform3D(P.basis_along(dir, _rng.randf() * TAU) * Basis.from_scale(Vector3(thick, length, thick)), base))
-		var burst := thick * _rng.randf_range(0.13, 0.19)
-		put.call(x, 20 + i % 3, bursts[i % 3], _stone_mat, Transform3D(P.basis_along(n, _rng.randf() * TAU) * Basis.from_scale(Vector3(burst * _rng.randf_range(0.9, 1.5), burst, burst)), shape.point(x, y) - n * 0.2))
-		if stained and length > 8.0 and carcasses < 30 and _rng.randf() < 0.75:
-			_carcass(g, dead[carcasses % 3], base + dir * length * _rng.randf_range(0.42, 0.6), dir)
-			carcasses += 1
-	for e: Array in groups.values():
-		var list: Array = e[2]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = e[0]
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = e[1]
-		g.add_child(mi)
-
-
-## Puts a wall_relics mesh in the scene, in this Wall's light and haze.
-func _relic(parent: Node3D, mesh: Mesh, key: String, xf := Transform3D.IDENTITY, shadows := true) -> MeshInstance3D:
-	var mi := P.mesh_instance(parent, mesh, xf, shadows)
-	mi.material_override = _props[key]
-	return mi
-
-
-## Something impaled: draped over the spike, dried to hide and bone, a rag.
-func _carcass(parent: Node3D, mesh: Mesh, at: Vector3, stake_dir: Vector3) -> void:
-	var size := _rng.randf_range(1.1, 1.9)
-	var across := Vector3.UP.cross(stake_dir).normalized()
-	var b := Basis(across, Vector3.UP, across.cross(Vector3.UP)).rotated(Vector3.UP, _rng.randf_range(-0.5, 0.5))
-	var g := Node3D.new()
-	g.transform = Transform3D(b.scaled(Vector3.ONE * size), at + Vector3(0, -0.12 * size, 0))
-	parent.add_child(g)
-	_relic(g, mesh, "flesh")
-	if _rng.randf() < 0.6:
-		_rag(g, Vector3(_rng.randf_range(-0.5, 0.4), 0.0, 0.3), Vector2(1.3, _rng.randf_range(1.6, 3.0)), "rag" if _rng.randf() < 0.6 else "rag_red")
-
-
-func _rag(parent: Node3D, pos: Vector3, size: Vector2, mat_key: String) -> void:
-	if _rag_meshes.is_empty():
-		for s in 3:
-			_rag_meshes.append(R.rag(5 + s))
-	var b := Basis(Vector3.UP, _rng.randf_range(-0.6, 0.6)) * Basis.from_scale(Vector3(size.x, size.y, size.x))
-	_relic(parent, _rag_meshes[_rng.randi() % 3], mat_key, Transform3D(b, pos), false)
-
-
-# ---------------------------------------------------------------- cages
-
-func _build_cages() -> void:
-	var g := Node3D.new()
-	g.name = "Cages"
-	add_child(g)
-	# [x, y, chain length]: two low enough to see well from the forest.
-	var spots := [[-92.0, 78.0, 16.0], [118.0, 96.0, 24.0], [-238.0, 150.0, 30.0], [262.0, 205.0, 42.0],
-		[30.0, 260.0, 55.0], [-175.0, 340.0, 38.0], [205.0, 410.0, 60.0], [-30.0, 480.0, 46.0]]
-	for s in spots:
-		_cage(g, s[0], s[1], s[2])
-
-
-func _cage(parent: Node3D, x: float, y: float, chain_len: float) -> void:
-	var fb := face_basis(x, y)
-	var root := shape.point(x, y)
-	# A rough beam and its brace, let into the rock.
-	var beam_end := root + fb.z * 7.0 + fb.y * 1.5
-	var bs := int(absf(x))
-	_relic(parent, R.beam(root - fb.z * 2.0, beam_end + fb.z * 0.8, 0.42, 0.3, bs), "wood")
-	_relic(parent, R.beam(root - fb.y * 3.0 - fb.z, beam_end - fb.z * 1.2, 0.26, 0.2, bs + 1), "wood")
-	var pivot := Node3D.new()
-	pivot.position = beam_end
-	parent.add_child(pivot)
-	_cages.append([pivot, _rng.randf_range(0.0, TAU), _rng.randf_range(0.03, 0.07)])
-	# Chain: alternating flattened links along the drop.
-	var link := TorusMesh.new()
-	link.inner_radius = 0.18
-	link.outer_radius = 0.34
-	link.rings = 10
-	link.ring_segments = 5
-	var n_links := int(chain_len / 0.55)
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = link
-	mm.instance_count = n_links
-	for i in n_links:
-		var b := Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1, 1, 1.6))
-		if i % 2 == 1:
-			b = Basis(Vector3.UP, PI * 0.5) * b
-		mm.set_instance_transform(i, Transform3D(b, Vector3(0, -i * 0.55, 0)))
-	var cmi := MultiMeshInstance3D.new()
-	cmi.multimesh = mm
-	cmi.material_override = _props["iron"]
-	pivot.add_child(cmi)
-	# The cage.
-	var cage := Node3D.new()
-	cage.position = Vector3(0, -chain_len, 0)
-	cage.rotation.y = _rng.randf_range(0, TAU)
-	pivot.add_child(cage)
-	var h := 3.2
-	var r := 1.05
-	var bars := []
-	for k in 10:
-		var a := TAU * k / 10.0
-		var top := Vector3(cos(a) * r * 0.55, -0.3, sin(a) * r * 0.55)
-		var mid := Vector3(cos(a) * r * 1.15, -h * 0.55, sin(a) * r * 1.15)
-		var bot := Vector3(cos(a) * r * 0.8, -h, sin(a) * r * 0.8)
-		if k == 3:   # one bent aside by whoever got at it, or out of it
-			mid += Vector3(cos(a + 1.2), 0.0, sin(a + 1.2)) * 0.45
-		bars.append(P.bezier(top, mid, bot, 10))
-	for ring in [[-0.3, r * 0.55], [-h * 0.55, r * 1.13], [-h, r * 0.8]]:
-		var pts := PackedVector3Array()
-		for k in 17:
-			var a := TAU * k / 16.0
-			pts.append(Vector3(cos(a) * ring[1], ring[0], sin(a) * ring[1]))
-		bars.append(pts)
-	var ironwork := R.Bag.new(bs)
-	for pts: PackedVector3Array in bars:
-		ironwork.limb(pts, [0.05, 0.042, 0.052, 0.046], 6, 0.25, 0.2)
-	_relic(cage, ironwork.commit(true), "iron")
-	# Cage floor, one plank missing.
-	for k in 4:
-		if k == 2:
-			continue
-		var px := -0.6 + k * 0.4
-		var half := sqrt(r * r * 0.7 - px * px)
-		_relic(cage, R.plank(half * 2.0, 0.36, 0.08, bs + k), "wood", Transform3D(Basis.IDENTITY, Vector3(px, -h + 0.03, -half)))
-	# What is left of the prisoner, slumped against the bars.
-	_relic(cage, R.skeleton(_rng.randf() < 0.5), "bone", Transform3D(Basis.IDENTITY, Vector3(0.15, -h + 0.08, -0.2)))
-	if _rng.randf() < 0.7:
-		_rag(cage, Vector3(r * 0.7, -h * 0.4, 0), Vector2(0.8, 1.8), "rag")
-
-
-# ---------------------------------------------------------------- the beast
-
-## A colossal dead beast, half swallowed by the rock: its spine climbing the
-## face with ribs arching out of the stone, as if it died trying to climb.
-## (A sculpted skull for its lower end would be a good asset to add later.)
-func _build_beast() -> void:
-	var g := Node3D.new()
-	g.name = "DeadColossus"
-	add_child(g)
-	var cx := -150.0
-	var cy := 330.0
-	var S := 2.4   # overall scale of the skeleton
-	# Spine climbing the face up and to the right, swallowed as it goes.
-	var rib_bag := R.Bag.new(7)
-	var joints := [R.vertebra(1), R.vertebra(2), R.vertebra(3)]
-	var prev := Vector2(cx + 18.0 * S, cy + 20.0 * S)
-	for k in 34:
-		var t := float(k) / 33.0
-		var p := Vector2(cx + (24.0 + k * 7.0 + sin(k * 0.35) * 10.0) * S, cy + (26.0 + k * 9.5) * S)
-		var sink := lerpf(4.0, -3.0, t) * S
-		var r := lerpf(7.0, 3.0, t) * S
-		var c := fp(p.x, p.y, sink)
-		var sb := face_basis(p.x, p.y)
-		var along := (fp(p.x + 7.0, p.y + 9.5, sink) - c).normalized()
-		var back := (sb.z - along * sb.z.dot(along)).normalized()
-		var vb := Basis(along.cross(back), along, back) * Basis.from_scale(Vector3.ONE * r * _rng.randf_range(0.92, 1.1))
-		P.mesh_instance(g, joints[k % 3], Transform3D(vb, c)).material_override = _old_bone_mat
-		if k % 2 == 0 and k < 30:
-			var span := lerpf(42.0, 16.0, t) * S
-			for sd: float in [-1.0, 1.0]:
-				var dir2 := Vector2(prev.y - p.y, p.x - prev.x).normalized() * sd
-				var a := fp(p.x, p.y, sink + 1.0)
-				var tip2 := p + dir2 * span - Vector2(0, span * 0.35)
-				var mid := (fp(p.x, p.y, 0) + fp(tip2.x, tip2.y, 0)) * 0.5 + sb.z * span * 0.55
-				var e := fp(tip2.x, tip2.y, -2.0)
-				var pts := P.bezier(a, mid, e, 12)
-				if (k * 7 + int(sd)) % 5 == 0:
-					pts = pts.slice(0, 7)   # broken rib
-				R.rib(rib_bag, pts, r * 0.34, k * 2.0 + sd)
-		prev = p
-	P.mesh_instance(g, rib_bag.commit(true), Transform3D.IDENTITY).material_override = _bone_mat
-
-
-func _xf_pts(pts: PackedVector3Array, o: Vector3, b: Basis) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for p in pts:
-		out.append(o + b * p)
-	return out
-
-
-# ---------------------------------------------------------------- failed climbs
-
-func _build_climbs() -> void:
-	var g := Node3D.new()
-	g.name = "FailedClimbs"
-	add_child(g)
-	# [x, height reached]
-	for c in [[-208.0, 240.0], [-64.0, 120.0], [80.0, 330.0], [226.0, 175.0], [-300.0, 95.0]]:
-		_climb(g, c[0], c[1])
-
-
-func _climb(parent: Node3D, x0: float, top: float) -> void:
-	var pitons := PackedVector3Array()
-	var y := 3.0
-	var x := x0
-	while y < top:
-		pitons.append(fp(x, y, 0.4))
-		y += _rng.randf_range(5.0, 9.0)
-		x += _rng.randf_range(-4.0, 4.0)
-	var iron := []
-	for p in pitons:
-		var n := shape.normal(x0, p.y)
-		iron.append([PackedVector3Array([p - n * 0.6, p + n * 0.5]), PackedFloat32Array([0.1, 0.06])])
-	_relic(parent, P.tubes_mesh(iron, "rust", 5), "rust", Transform3D.IDENTITY, false)
-	# Rope through the pitons, sagging between them; cut where the climber fell.
-	var rope := PackedVector3Array()
-	for i in pitons.size() - 1:
-		var seg := P.sag(pitons[i], pitons[i + 1], 0.6, 4)
-		rope.append_array(seg.slice(0 if i == 0 else 1))
-	var rl := []
-	if rope.size() > 1:
-		rl.append([rope, P.taper(rope.size(), 0.09, 0.09)])
-	# The frayed end dangles from the last piton, swinging free.
-	if pitons.size() > 0:
-		var last := pitons[pitons.size() - 1]
-		var hang := P.bezier(last, last + Vector3(1.5, -8.0, 1.5), last + Vector3(0.5, -_rng.randf_range(14.0, 30.0), 3.0), 10)
-		rl.append([hang, P.taper(hang.size(), 0.09, 0.03)])
-	if not rl.is_empty():
-		_relic(parent, P.tubes_mesh(rl, "rope", 5), "rope", Transform3D.IDENTITY, false)
-	# A small bolted platform partway up, its planks broken.
-	if top > 100.0:
-		var py := top * 0.55
-		var fb := face_basis(x0, py)
-		var o := fp(x0, py, 0.2)
-		var planks := Node3D.new()
-		planks.position = o
-		planks.basis = fb
-		parent.add_child(planks)
-		for k in 4:
-			var rot := Basis.IDENTITY
-			var pos := Vector3(-0.8 + k * 0.52, 0, 0)
-			if k == 2:
-				rot = Basis(Vector3.RIGHT, 1.1)
-				pos = Vector3(-0.8 + k * 0.52, 0.05, 0.1)
-			if k == 3:
-				continue
-			_relic(planks, R.plank(_rng.randf_range(2.1, 2.8), 0.45, 0.12, k + int(absf(x0))), "wood", Transform3D(rot, pos))
-		for sd: float in [-1.0, 1.0]:
-			_relic(planks, P.tube_mesh(PackedVector3Array([Vector3(sd * 0.9, 0, 0), Vector3(sd * 0.9, -0.1, 2.6), Vector3(sd * 0.9, -1.8, 0)]), PackedFloat32Array([0.07, 0.07, 0.07]), "rust", 6), "rust")
-	# What reached the bottom.
-	var foot := fp(x0 + _rng.randf_range(-3, 3), 0.0, 1.8)
-	foot.y = 0.0
-	var bones := R.Bag.new(int(absf(x0)))
-	for k in 7:
-		var a := foot + Vector3(_rng.randf_range(-1.6, 1.6), 0.08, _rng.randf_range(-0.6, 1.4))
-		R.bone_into(bones, a, a + Vector3(_rng.randf_range(-0.5, 0.5), 0.0, _rng.randf_range(-0.5, 0.5)), _rng.randf_range(0.02, 0.032))
-	_relic(parent, bones.commit(), "bone", Transform3D.IDENTITY, false)
-	_relic(parent, R.skull(), "bone", Transform3D(Basis.from_euler(Vector3(1.2, 0.5, 0.3)).scaled(Vector3.ONE * 0.27), foot + Vector3(0.6, 0.12, 0.5)))
-	# The rope coil and burst pack it came down with.
-	_relic(parent, R.coil(), "rope", Transform3D(Basis.IDENTITY, foot + Vector3(-1.1, 0.0, 0.9)))
-	var burst_pack := _relic(parent, R.pack(), "wood", Transform3D(Basis(Vector3.UP, 0.7), foot + Vector3(1.4, -0.02, 1.1)))
-	burst_pack.name = "Pack"
-
-
 # ---------------------------------------------------------------- the maws
 
-## Each shaft mouth becomes a throat: rock fangs hanging over it, more
-## rising at its sides, and cold mist breathing out of it.
+## Each shaft mouth breathes mist.
 func _build_maws() -> void:
 	var g := Node3D.new()
 	g.name = "Maws"
 	add_child(g)
-	var fangs := R.Bag.new(13)
 	for sx: float in shaft_xs:
-		var hw := shaft_width * 0.5
-		# Upper fangs over the lintel (higher up when a carved gate stands
-		# in the mouth, so they hang over its crest instead of through it).
-		for k in _rng.randi_range(6, 9):
-			var x := sx + _rng.randf_range(-hw - 4.0, hw + 4.0)
-			var y := shaft_height + _rng.randf_range(3.5, 9.0)
-			if carved_gates:
-				x = sx + _rng.randf_range(-hw - 9.0, hw + 9.0)
-				y = shaft_height + _rng.randf_range(17.0, 24.0)
-			var root := fp(x, y, -2.0)
-			var length := _rng.randf_range(4.0, 9.0) * (1.4 if absf(x - sx) > hw else 1.0)
-			var tip := root + Vector3(( sx - x) * 0.08, -length, _rng.randf_range(1.5, 3.5))
-			R.fang(fangs, root, tip, _rng.randf_range(1.4, 2.4), x)
-		# Side fangs rising from the ground, leaning in (the gate's guardians
-		# stand there when there is a carved gate).
-		for sd: float in ([] if carved_gates else [-1.0, 1.0]):
-			for k in 2:
-				var x := sx + sd * (hw + _rng.randf_range(3.0, 7.0))
-				var root := fp(x, -1.0, 0.8)
-				var length := _rng.randf_range(4.0, 10.0)
-				var tip := root + Vector3(-sd * length * 0.25, length, _rng.randf_range(1.0, 2.5))
-				R.fang(fangs, root, tip, _rng.randf_range(1.5, 2.6), x)
-		# Breath.
 		_breath(g, Vector3(sx, 2.5, -4.0))
-	P.mesh_instance(g, fangs.commit(true), Transform3D.IDENTITY).material_override = _stone_mat
 
 
 func _breath(parent: Node3D, pos: Vector3) -> void:

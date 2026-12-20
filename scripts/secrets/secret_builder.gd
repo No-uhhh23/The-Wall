@@ -883,18 +883,20 @@ func _kerb(a: Vector3, b: Vector3) -> void:
 ## Wall. Two fallen slabs lean together into a crevice; inside, an altar and a
 ## carved tablet against the Wall itself.
 func _crack() -> void:
-	var rock := "rock_dark"
 	var st := "stone_dark"
 	var C := Vector3(0, 0, -1.5)
 	tm.cyl(C + Vector3(0, -2.0, 0), 3.6, 2.05, "flagstone", 14, -1.0, true)
 	for sx in [-1.0, 1.0]:
 		await Pace.rest("secret: crack")
 		tm.push(Transform3D(Basis(Vector3.FORWARD, sx * 0.34), C + Vector3(sx * 3.2, 3.4, 0.6)))
-		tm.box(Vector3.ZERO, Vector3(1.6, 8.0, 7.0), rock)
+		_crag(Vector3.ZERO, Vector3(1.15, 5.0, 4.3), "wall_rock", 0.26, 34, 30)
+		_shape_box(Vector3.ZERO, Vector3(1.4, 8.0, 6.4))
 		tm.pop()
-		_rock(C + Vector3(sx * 5.0, 1.2, 1.4), Vector3(2.4, 2.2, 3.4), "cave_cliff")
-		_rock(C + Vector3(sx * 3.2, 0.6, 4.5), Vector3(1.6, 1.2, 1.2), "cave_cliff")
-	_rock(C + Vector3(0, 7.6, 0.3), Vector3(2.6, 1.0, 3.6), "cave_cliff")
+		_crag(C + Vector3(sx * 5.0, 1.2, 1.4), Vector3(2.4, 2.2, 3.4), "wall_rock", 0.3, 30, 20)
+		_shape_box(C + Vector3(sx * 5.0, 0.9, 1.4), Vector3(3.2, 2.8, 4.6))
+		_crag(C + Vector3(sx * 3.2, 0.6, 4.5), Vector3(1.6, 1.2, 1.2), "wall_rock", 0.3, 26, 16)
+		_shape_box(C + Vector3(sx * 3.2, 0.5, 4.5), Vector3(2.1, 1.7, 1.6))
+	_crag(C + Vector3(0, 7.6, 0.3), Vector3(2.6, 1.0, 3.6), "wall_rock", 0.3, 28, 18)
 	# back: a carved Warden tablet against the Wall
 	tm.box(C + Vector3(0, 2.2, -2.7), Vector3(2.6, 3.4, 0.5), "carved_dark")
 	_glyph(C + Vector3(0, 2.9, -2.43), 0.36, "rune")

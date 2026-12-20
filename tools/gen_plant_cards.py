@@ -198,22 +198,27 @@ def twigs(seed):
     return c
 
 def moss(seed):
-    """Hanging strands: the top edge (v = 0) hangs from the branch."""
+    """Hanging strands: the top edge (v = 0) hangs from the branch. Fine stems
+    that wander, slim drooping leaves on alternate sides, thinning to the tip."""
     c = Card(seed); r = c.r
-    for k in range(46):
-        x = r.uniform(0.04, 0.96)
-        L = r.uniform(0.35, 0.95) * (1 - 0.5 * abs(x - 0.5))
-        y = 0.0
-        lum = r.uniform(0.35, 0.72)
-        n = 16
+    strands = [(r.uniform(0.03, 0.97), r.random()) for _ in range(40)]
+    for x0, back in sorted(strands, key=lambda s: -s[1]):     # the far ones first, and darker
+        L = r.uniform(0.35, 0.98) * (1 - 0.6 * abs(x0 - 0.5))
+        lum = 0.30 + 0.42 * (1 - back) + r.uniform(-0.05, 0.05)
+        w1, w2, sway = r.uniform(0, 6), r.uniform(0, 6), r.uniform(0.006, 0.022)
+        def at(t):
+            return (x0 + sway * t * (math.sin(t * 5 + w1) + 0.4 * math.sin(t * 13 + w2)), L * t)
+        n = int(16 + L * 34)
         for i in range(n):
             t = i / n
-            x2 = x + r.uniform(-0.008, 0.008)
-            y2 = y + L / n
-            c.line((x, y), (x2, y2), 0.005 * (1 - t) + 0.002, 0.005 * (1 - t) + 0.0015, lum, 0, t)
-            for sd in (-1, 1):
-                c.leaf(x2, y2, math.pi / 2 + sd * 0.7, 0.04 * (1 - 0.6 * t), 0.012, lum * r.uniform(0.85, 1.2), 0.3 + 0.6 * t)
-            x, y = x2, y2
+            a, b = at(t), at((i + 1) / n)
+            c.line(a, b, 0.0026 * (1 - t) + 0.0009, 0.0026 * (1 - t) + 0.0008, lum * 0.8, 0, 0.2 + 0.5 * t)
+            if i > 1 and r.random() < 0.9:
+                sd = 1 if i % 2 else -1
+                size = (0.034 + r.uniform(-0.008, 0.012)) * (0.65 + 0.7 * math.sin(math.pi * min(t * 1.1 + 0.1, 1)))
+                c.leaf(b[0], b[1], math.pi / 2 - sd * r.uniform(0.22, 0.75), size, size * r.uniform(0.2, 0.3), lum * r.uniform(0.8, 1.3), 0.25 + 0.75 * t * r.uniform(0.6, 1.0), 0.0, 1.2)
+        e = at(1.0)
+        c.leaf(e[0], e[1], math.pi / 2 + r.uniform(-0.2, 0.2), 0.03, 0.007, lum * 1.15, 0.95)
     return c
 
 def mips(c):

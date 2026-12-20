@@ -1166,6 +1166,7 @@ func _build_nature() -> void:
 		elif absf(x) > 200:
 			kind = "pine" if _rng.randf() < 0.5 else "autumn"
 		TownProps.tree(tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
+	await load("res://scripts/outpost/town/wood_edge.gd").grow(self, tm, placed)
 	# bushes, flowers, rocks, mushrooms
 	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
 	for i in 320:
