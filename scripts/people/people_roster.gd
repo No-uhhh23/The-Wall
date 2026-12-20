@@ -22,7 +22,7 @@ extends RefCounted
 
 const REGULARS := {
 	"ardan": {
-		"name": "Ardan Vey", "short": "Ardan", "cls": "dragon", "sex": "male",
+		"name": "Ardan Vey", "short": "Ardan", "cls": "dragon", "sex": "male", "age": 52,
 		"role": "a scarred veteran of forty crossings",
 		"traits": {"courage": 0.9, "greed": 0.25, "honor": 0.85, "warmth": 0.4, "temper": 0.75, "humor": 0.25},
 		"voice": {"f0": 92.0, "formant": 0.96, "speed": 4.2, "breath": 0.15, "growl": 0.45, "tts_pitch": 0.72, "tts_rate": 0.92},
@@ -34,7 +34,7 @@ const REGULARS := {
 		"likes": ["brave", "honor_duel", "mercy", "law"], "dislikes": ["coward", "ruthless", "robbed_friend"],
 	},
 	"kes": {
-		"name": "Kestrel Marrow", "short": "Kes", "cls": "shadow", "sex": "female",
+		"name": "Kestrel Marrow", "short": "Kes", "cls": "shadow", "sex": "female", "age": 26,
 		"role": "a cheerful thief with very quick hands",
 		"traits": {"courage": 0.55, "greed": 0.85, "honor": 0.2, "warmth": 0.6, "temper": 0.3, "humor": 0.9},
 		"voice": {"f0": 205.0, "formant": 1.16, "speed": 6.4, "breath": 0.25, "growl": 0.0, "tts_pitch": 1.25, "tts_rate": 1.18},
@@ -49,7 +49,7 @@ const REGULARS := {
 		"likes": ["generous", "clever", "coin", "rule_bent"], "dislikes": ["law", "preachy", "stingy"],
 	},
 	"ottoline": {
-		"name": "Sister Ottoline", "short": "Ottoline", "cls": "life", "sex": "female",
+		"name": "Sister Ottoline", "short": "Ottoline", "cls": "life", "sex": "female", "age": 58,
 		"role": "a battlefield healer who keeps the Chapel",
 		"traits": {"courage": 0.6, "greed": 0.1, "honor": 0.9, "warmth": 0.85, "temper": 0.35, "humor": 0.35},
 		"voice": {"f0": 185.0, "formant": 1.12, "speed": 4.6, "breath": 0.35, "growl": 0.0, "tts_pitch": 1.08, "tts_rate": 0.9},
@@ -61,7 +61,7 @@ const REGULARS := {
 		"likes": ["mercy", "generous", "faith", "brave"], "dislikes": ["ruthless", "grave_robbing", "robbed_friend"],
 	},
 	"dorran": {
-		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male",
+		"name": "Captain Dorran Ashby", "short": "Dorran", "cls": "metal", "sex": "male", "age": 63,
 		"role": "a retired watch captain who still keeps the peace",
 		"traits": {"courage": 0.8, "greed": 0.2, "honor": 0.95, "warmth": 0.4, "temper": 0.5, "humor": 0.15},
 		"voice": {"f0": 112.0, "formant": 1.0, "speed": 4.4, "breath": 0.05, "growl": 0.15, "tts_pitch": 0.85, "tts_rate": 0.95},
@@ -73,7 +73,7 @@ const REGULARS := {
 		"likes": ["law", "honor_duel", "brave", "mercy"], "dislikes": ["rule_bent", "ruthless", "coin", "robbed_friend"],
 	},
 	"mordecai": {
-		"name": "Mordecai Thrale", "short": "Mordecai", "cls": "shadow", "sex": "male",
+		"name": "Mordecai Thrale", "short": "Mordecai", "cls": "shadow", "sex": "male", "age": 56,
 		"role": "a soft-spoken relic dealer",
 		"traits": {"courage": 0.45, "greed": 0.8, "honor": 0.35, "warmth": 0.25, "temper": 0.2, "humor": 0.55},
 		"voice": {"f0": 104.0, "formant": 0.98, "speed": 3.8, "breath": 0.55, "growl": 0.0, "tts_pitch": 0.8, "tts_rate": 0.82},
@@ -85,7 +85,7 @@ const REGULARS := {
 		"likes": ["coin", "clever", "grave_robbing", "ruthless"], "dislikes": ["preachy", "faith", "stingy"],
 	},
 	"pell": {
-		"name": "Pell Brightwater", "short": "Pell", "cls": "water", "sex": "male",
+		"name": "Pell Brightwater", "short": "Pell", "cls": "water", "sex": "male", "age": 38,
 		"role": "a big-hearted drinker who sings too loud",
 		"traits": {"courage": 0.3, "greed": 0.3, "honor": 0.55, "warmth": 0.9, "temper": 0.2, "humor": 0.95},
 		"voice": {"f0": 128.0, "formant": 1.02, "speed": 3.9, "breath": 0.2, "growl": 0.1, "tts_pitch": 1.0, "tts_rate": 0.86},
@@ -97,7 +97,7 @@ const REGULARS := {
 		"likes": ["generous", "mercy", "fun"], "dislikes": ["ruthless", "stingy", "preachy"],
 	},
 	"wren": {
-		"name": "Wren Ashdown", "short": "Wren", "cls": "water", "sex": "female",
+		"name": "Wren Ashdown", "short": "Wren", "cls": "water", "sex": "female", "age": 24,
 		"role": "a nervous scholar mapping the land beyond",
 		"traits": {"courage": 0.25, "greed": 0.2, "honor": 0.7, "warmth": 0.65, "temper": 0.25, "humor": 0.4},
 		"voice": {"f0": 228.0, "formant": 1.2, "speed": 6.0, "breath": 0.45, "growl": 0.0, "tts_pitch": 1.35, "tts_rate": 1.12},
@@ -109,7 +109,7 @@ const REGULARS := {
 		"likes": ["clever", "mercy", "brave", "generous"], "dislikes": ["ruthless", "grave_robbing"],
 	},
 	"grenn": {
-		"name": "Grenn Halvard", "short": "Grenn", "cls": "dragon", "sex": "male",
+		"name": "Grenn Halvard", "short": "Grenn", "cls": "dragon", "sex": "male", "age": 42,
 		"role": "a hulking raider they call the Butcher",
 		"traits": {"courage": 0.85, "greed": 0.9, "honor": 0.1, "warmth": 0.1, "temper": 0.85, "humor": 0.4},
 		"voice": {"f0": 84.0, "formant": 0.92, "speed": 3.6, "breath": 0.1, "growl": 0.75, "tts_pitch": 0.62, "tts_rate": 0.88},
@@ -124,7 +124,7 @@ const REGULARS := {
 		"likes": ["ruthless", "brave", "coin", "strength"], "dislikes": ["coward", "mercy", "preachy", "law"],
 	},
 	"seraphine": {
-		"name": "Seraphine Duval", "short": "Seraphine", "cls": "metal", "sex": "female",
+		"name": "Seraphine Duval", "short": "Seraphine", "cls": "metal", "sex": "female", "age": 31,
 		"role": "a proud duelist with a famous blade",
 		"traits": {"courage": 0.75, "greed": 0.45, "honor": 0.65, "warmth": 0.3, "temper": 0.65, "humor": 0.3},
 		"voice": {"f0": 196.0, "formant": 1.14, "speed": 5.2, "breath": 0.1, "growl": 0.0, "tts_pitch": 1.12, "tts_rate": 1.02},
@@ -136,7 +136,7 @@ const REGULARS := {
 		"likes": ["honor_duel", "strength", "brave", "flattery"], "dislikes": ["coward", "coin", "rule_bent"],
 	},
 	"tam": {
-		"name": "Tam Fennick", "short": "Tam", "cls": "life", "sex": "male",
+		"name": "Tam Fennick", "short": "Tam", "cls": "life", "sex": "male", "age": 17,
 		"role": "a starry-eyed youngster on his first season",
 		"traits": {"courage": 0.6, "greed": 0.35, "honor": 0.7, "warmth": 0.8, "temper": 0.45, "humor": 0.6},
 		"voice": {"f0": 158.0, "formant": 1.22, "speed": 6.2, "breath": 0.15, "growl": 0.0, "tts_pitch": 1.3, "tts_rate": 1.2},
@@ -148,7 +148,7 @@ const REGULARS := {
 		"likes": ["brave", "generous", "honor_duel", "mercy"], "dislikes": ["ruthless", "robbed_friend", "stingy"],
 	},
 	"madge": {
-		"name": "Margery Coyle", "short": "Madge", "cls": "metal", "sex": "female",
+		"name": "Margery Coyle", "short": "Madge", "cls": "metal", "sex": "female", "age": 51,
 		"role": "a shrewd trader who crosses for the margins",
 		"traits": {"courage": 0.5, "greed": 0.75, "honor": 0.4, "warmth": 0.55, "temper": 0.35, "humor": 0.7},
 		"voice": {"f0": 172.0, "formant": 1.1, "speed": 5.6, "breath": 0.1, "growl": 0.1, "tts_pitch": 1.02, "tts_rate": 1.1},
@@ -160,7 +160,7 @@ const REGULARS := {
 		"likes": ["coin", "clever", "generous", "fun"], "dislikes": ["stingy", "preachy", "ruthless"],
 	},
 	"jory": {
-		"name": "Old Jory Thistle", "short": "Jory", "cls": "life", "sex": "male",
+		"name": "Old Jory Thistle", "short": "Jory", "cls": "life", "sex": "male", "age": 71,
 		"role": "a cynical old trapper who knows every trail",
 		"traits": {"courage": 0.65, "greed": 0.4, "honor": 0.55, "warmth": 0.2, "temper": 0.6, "humor": 0.5},
 		"voice": {"f0": 98.0, "formant": 0.97, "speed": 3.4, "breath": 0.4, "growl": 0.35, "tts_pitch": 0.75, "tts_rate": 0.8},
@@ -176,35 +176,35 @@ const REGULARS := {
 ## The main questline's people. Same fields; they never join raids
 ## (no "kit") and stay where the story puts them.
 const STORY := {
-	"odric": {"name": "Odric", "short": "Odric", "cls": "metal", "sex": "male",
+	"odric": {"name": "Odric", "short": "Odric", "cls": "metal", "sex": "male", "age": 82,
 		"traits": {"courage": 0.6, "greed": 0.2, "honor": 0.7, "warmth": 0.8, "temper": 0.2, "humor": 0.6},
 		"voice": {"f0": 118.0, "formant": 1.0, "speed": 4.6, "breath": 0.2, "growl": 0.1, "tts_pitch": 0.92, "tts_rate": 0.95},
 		"start": 15, "friends": {"ilsabet": 40}, "rivals": {}},
-	"ilsabet": {"name": "Ilsabet", "short": "Ilsabet", "cls": "life", "sex": "female",
+	"ilsabet": {"name": "Ilsabet", "short": "Ilsabet", "cls": "life", "sex": "female", "age": 54,
 		"traits": {"courage": 0.4, "greed": 0.4, "honor": 0.7, "warmth": 0.85, "temper": 0.3, "humor": 0.6},
 		"voice": {"f0": 180.0, "formant": 1.12, "speed": 5.0, "breath": 0.2, "growl": 0.0, "tts_pitch": 1.05, "tts_rate": 1.0},
 		"start": 15, "friends": {"odric": 40, "pell": 30}, "rivals": {}},
-	"quillon": {"name": "Quillon", "short": "Quillon", "cls": "water", "sex": "male",
+	"quillon": {"name": "Quillon", "short": "Quillon", "cls": "water", "sex": "male", "age": 44,
 		"traits": {"courage": 0.3, "greed": 0.85, "honor": 0.35, "warmth": 0.3, "temper": 0.3, "humor": 0.5},
 		"voice": {"f0": 135.0, "formant": 1.04, "speed": 5.4, "breath": 0.3, "growl": 0.0, "tts_pitch": 1.1, "tts_rate": 1.08},
 		"start": 0, "friends": {"mordecai": 40, "madge": 25}, "rivals": {}},
-	"maren": {"name": "Maren", "short": "Maren", "cls": "life", "sex": "female",
+	"maren": {"name": "Maren", "short": "Maren", "cls": "life", "sex": "female", "age": 66,
 		"traits": {"courage": 0.6, "greed": 0.1, "honor": 0.85, "warmth": 0.7, "temper": 0.3, "humor": 0.3},
 		"voice": {"f0": 170.0, "formant": 1.1, "speed": 4.4, "breath": 0.4, "growl": 0.0, "tts_pitch": 0.98, "tts_rate": 0.9},
 		"start": 5, "friends": {"ottoline": 45}, "rivals": {}},
-	"hask": {"name": "Warden Hask", "short": "Hask", "cls": "metal", "sex": "male",
+	"hask": {"name": "Warden Hask", "short": "Hask", "cls": "metal", "sex": "male", "age": 57,
 		"traits": {"courage": 0.8, "greed": 0.2, "honor": 0.8, "warmth": 0.3, "temper": 0.55, "humor": 0.1},
 		"voice": {"f0": 100.0, "formant": 0.97, "speed": 4.0, "breath": 0.05, "growl": 0.3, "tts_pitch": 0.7, "tts_rate": 0.9},
 		"start": 0, "friends": {"dorran": 40}, "rivals": {}},
-	"ilse": {"name": "Ilse Vane", "short": "Ilse", "cls": "water", "sex": "female",
+	"ilse": {"name": "Ilse Vane", "short": "Ilse", "cls": "water", "sex": "female", "age": 47,
 		"traits": {"courage": 0.5, "greed": 0.3, "honor": 0.6, "warmth": 0.5, "temper": 0.3, "humor": 0.7},
 		"voice": {"f0": 200.0, "formant": 1.15, "speed": 5.6, "breath": 0.2, "growl": 0.0, "tts_pitch": 1.15, "tts_rate": 1.08},
 		"start": 5, "friends": {"wren": 35}, "rivals": {}},
-	"aurel": {"name": "Custodian Aurel", "short": "Aurel", "cls": "metal", "sex": "male",
+	"aurel": {"name": "Custodian Aurel", "short": "Aurel", "cls": "metal", "sex": "male", "age": 74,
 		"traits": {"courage": 0.4, "greed": 0.3, "honor": 0.8, "warmth": 0.4, "temper": 0.2, "humor": 0.2},
 		"voice": {"f0": 124.0, "formant": 1.02, "speed": 3.9, "breath": 0.3, "growl": 0.0, "tts_pitch": 0.95, "tts_rate": 0.85},
 		"start": 0, "friends": {}, "rivals": {}},
-	"vesper": {"name": "Vesper", "short": "Vesper", "cls": "shadow", "sex": "female",
+	"vesper": {"name": "Vesper", "short": "Vesper", "cls": "shadow", "sex": "female", "age": 29,
 		"traits": {"courage": 0.9, "greed": 0.2, "honor": 0.5, "warmth": 0.3, "temper": 0.2, "humor": 0.4},
 		"voice": {"f0": 165.0, "formant": 1.08, "speed": 4.0, "breath": 0.6, "growl": 0.0, "tts_pitch": 0.9, "tts_rate": 0.85},
 		"start": 0, "friends": {}, "rivals": {}},
@@ -212,6 +212,12 @@ const STORY := {
 
 ## Display names the story uses that differ from "name" above.
 const ALIASES := {"Warden Hask": "hask", "Custodian Aurel": "aurel", "Ilse Vane": "ilse"}
+
+
+## How old someone is, by full or short name (0 when not on the roster).
+static func age_of(who: String) -> float:
+	var key := key_for_name(who)
+	return float(info(key).get("age", 0)) if key != "" else 0.0
 
 
 static func all() -> Dictionary:

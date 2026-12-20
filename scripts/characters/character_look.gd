@@ -20,6 +20,8 @@ signal rebuilt
 	set(value):
 		class_id = value
 		_queue_rebuild()
+## Years. Older people go grey, lined and stooped (VrmBody.vary, _animate). 0 = unknown, young.
+var age := 0.0
 ## Only Lily (the player who chose her, the select screen, her shop) may wear the Apothecary look.
 var is_lily := false
 @export_enum("male", "female") var sex: String = "male":
@@ -559,6 +561,13 @@ func _process(delta: float) -> void:
 
 	# Idle life: breathing, weight shifting, looking around.
 	var bear: Dictionary = BEARING.get(class_id, BEARING["shadow"])
+	if age > 50.0:
+		bear = bear.duplicate()
+		var stoop := smoothstep(50.0, 85.0, age)
+		bear.spine = float(bear.spine) + stoop * 0.14
+		bear.chest = float(bear.chest) + stoop * 0.08
+		bear.head = float(bear.head) - stoop * 0.12
+		bear.sway = float(bear.sway) * (1.0 - stoop * 0.5)
 	var breathe := sin(_t * float(bear.breath))
 	var still := 1.0 - clampf(_speed / 1.2, 0.0, 1.0)
 	still *= g

@@ -43,6 +43,7 @@ var _scale := 1.0
 var _hips_rest := Vector3.ZERO
 var _hips_pivot: Node3D
 var _brow_y := 0.0   # model-space height of the brows (head bone + 9 cm)
+var _head_z := 0.0
 
 
 ## Starts reading the file on a worker thread so the first Lily appears without a hitch.
@@ -281,6 +282,8 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	var hips_i := skel.find_bone(String(names.get("hips", "")))
 	if head_i >= 0:
 		_brow_y = skel.get_bone_global_rest(head_i).origin.y + 0.09
+		_head_z = skel.get_bone_global_rest(head_i).origin.z
+		_head_i = head_i
 		var ours: Vector3 = (look._xf[bones["head"]] as Transform3D).origin
 		var theirs := skel.get_bone_global_rest(head_i).origin
 		_scale = ours.y / maxf(theirs.y, 0.01)
@@ -378,8 +381,16 @@ func _add_springs(springs: Array, colliders: Array) -> void:
 ## eye colour and skin tone (multiplied over the model's own light textures),
 ## with a faint wash of the class's colour on the skin. Only the tinted
 ## materials are copied; meshes and textures stay shared.
-const HAIR := [Color(1.0, 0.9, 0.62), Color(0.95, 0.78, 0.5), Color(0.66, 0.47, 0.3), Color(0.4, 0.27, 0.18),
-	Color(0.2, 0.17, 0.17), Color(0.62, 0.3, 0.17), Color(0.78, 0.36, 0.2), Color(0.92, 0.92, 0.96)]
+## Hair dyes (VrmBody recolours the texture: shading kept). Natural first, then
+## the bright ones the land beyond is known for; NATURAL_SHARE of people keep to the first part.
+const HAIR := [Color(0.08, 0.07, 0.08), Color(0.2, 0.13, 0.09), Color(0.36, 0.22, 0.13), Color(0.55, 0.33, 0.18),
+	Color(0.62, 0.22, 0.1), Color(0.85, 0.42, 0.18), Color(0.92, 0.72, 0.4), Color(1.0, 0.9, 0.62), Color(0.95, 0.93, 0.85),
+	Color(0.55, 0.5, 0.45), Color(0.28, 0.2, 0.22),
+	# bright
+	Color(0.2, 0.55, 0.62), Color(0.62, 0.5, 0.9), Color(0.95, 0.5, 0.68), Color(0.2, 0.3, 0.75), Color(0.25, 0.55, 0.3),
+	Color(0.75, 0.12, 0.16), Color(0.72, 0.85, 0.95), Color(0.98, 0.78, 0.86)]
+const NATURAL := 11
+const NATURAL_SHARE := 0.72
 const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 0.27), Color(0.68, 0.72, 0.78),
 	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
 const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),
@@ -398,21 +409,48 @@ const SUIT := {"shadow": Color(0.06, 0.05, 0.09), "life": Color(0.13, 0.21, 0.1)
 const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 0.9), "metal": Color(0.97, 0.97, 0.98),
 	"water": Color(0.93, 0.98, 1.03), "dragon": Color(1.0, 0.95, 0.9)}
 
+var _grey := 0.0
+var _lines := 0.0
+var _stubble := 0.0
+var _bald := false
+var _bald_mats: Array = []
+var _head_i := -1
+var _stubble_col := Color(0.25, 0.2, 0.17)
+
+
 func vary(seed: int, class_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	look.scale = Vector3.ONE * rng.randf_range(0.95, 1.04)
-	var hair: Color = HAIR[rng.randi() % HAIR.size()]
+	var hair: Color = HAIR[rng.randi() % NATURAL] if rng.randf() < NATURAL_SHARE else HAIR[NATURAL + rng.randi() % (HAIR.size() - NATURAL)]
 	var eyes: Color = EYES[rng.randi() % EYES.size()]
 	var skin: Color = SKIN[rng.randi() % SKIN.size()] * CLASS_SKIN.get(class_id, Color.WHITE)
 	var style: int = rng.randi() % HAIR_STYLES.get(look.sex, [""]).size()
 	var path: String = HAIR_STYLES.get(look.sex, [""])[style]
+	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), old men often bald
+	var years: float = look.age
+	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
+	_lines = smoothstep(38.0, 78.0, years)
+	_stubble = 0.0
+	if look.sex == "male" and (rng.randf() < 0.45 or years >= 50.0):
+		_stubble = rng.randf_range(0.5, 0.9)
+		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
+	if years > 0.0:
+		look.scale *= 1.0 - smoothstep(55.0, 85.0, years) * 0.035
+	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.6)
+	_bald = bald
+	if bald:
+		path = ""
+		for mi: MeshInstance3D in model_meshes():
+			if mi.name.contains("Hair"):
+				mi.visible = false
 	if path != "" and FileAccess.file_exists(path):
 		var other := wear(look, path, false, true)
 		if other:
 			for mi: MeshInstance3D in model_meshes():
 				if mi.name.contains("Hair"):
 					mi.visible = false
+			other._grey = _grey
 			other._tint(hair, eyes, skin, class_id)
 	_tint(hair, eyes, skin, class_id)
 
@@ -430,17 +468,23 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 			if m == null:
 				continue
 			var tint := Color.WHITE
+			var brow := m.resource_name.contains("FaceBrow")
 			if m.resource_name.contains("_HAIR"):
-				tint = hair
+				tint = hair   # used as a dye below, not a multiply
 			elif m.resource_name.contains("EyeIris"):
 				tint = eyes
 			elif m.resource_name.contains("_SKIN"):
 				tint = skin
-			else:
+			elif not brow:
 				continue
 			if not copies.has(m):
 				var c := m.duplicate() as ShaderMaterial
-				c.set_shader_parameter("tint", (m.get_shader_parameter("tint") as Color) * tint)
+				if brow:
+					c.set_shader_parameter("recolor", Color(hair.r, hair.g, hair.b, 0.75))
+				elif tint == hair:
+					c.set_shader_parameter("recolor", Color(hair.r, hair.g, hair.b, 0.92))
+				else:
+					c.set_shader_parameter("tint", (m.get_shader_parameter("tint") as Color) * tint)
 				if tint == hair and look.sex == "male":
 					# VRoid's men's hair lies flat on the skull: give it some body
 					c.set_shader_parameter("puff", MALE_HAIR_PUFF)
@@ -449,6 +493,21 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 						c.next_pass = c.next_pass.duplicate()
 						(c.next_pass as ShaderMaterial).set_shader_parameter("puff", MALE_HAIR_PUFF)
 						(c.next_pass as ShaderMaterial).set_shader_parameter("puff_from_y", _brow_y)
+				if tint == hair or brow:
+					c.set_shader_parameter("grey", _grey)
+				if _bald and tint == hair:
+					c.set_shader_parameter("bald_y", _brow_y + 0.06)
+					c.set_shader_parameter("bald_z", _head_z)
+					_bald_mats.append(c)
+					if c.next_pass:
+						c.next_pass = c.next_pass.duplicate()
+						(c.next_pass as ShaderMaterial).set_shader_parameter("bald_y", _brow_y + 0.06)
+						(c.next_pass as ShaderMaterial).set_shader_parameter("bald_z", _head_z)
+						_bald_mats.append(c.next_pass)
+				if m.resource_name.contains("Face_00_SKIN"):
+					c.set_shader_parameter("age_lines", _lines)
+					c.set_shader_parameter("stubble", _stubble)
+					c.set_shader_parameter("stubble_color", _stubble_col)
 				if m.resource_name.contains("Body_00_SKIN"):
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))
@@ -459,6 +518,10 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 func _process(_delta: float) -> void:
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
+		if _bald and _head_i >= 0:
+			var xf := Projection(skel.get_bone_global_rest(_head_i) * skel.get_bone_global_pose(_head_i).affine_inverse())
+			for m: ShaderMaterial in _bald_mats:
+				m.set_shader_parameter("bald_xf", xf)
 
 
 ## Each mapped bone: target global rotation = (pivot's turn from its rest,
