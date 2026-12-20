@@ -140,7 +140,7 @@ func _place_trees() -> void:
 			x += step * rng.randf_range(0.85, 1.2)
 			var t := _depth(p.y)
 			# thinner at the forest edge so it fades in, and a few glades
-			var edge := clampf((near_z - p.y) / 16.0, 0.2, 1.0)
+			var edge := clampf((near_z - p.y) / 45.0 + 0.28 + 0.3 * sin(p.x * 0.083) * sin(p.x * 0.029 + 2.0), 0.15, 1.0)
 			var glade := sin(p.x * 0.031) * sin(p.y * 0.057 + 1.3)
 			if rng.randf() > edge or glade > 0.82:
 				continue
@@ -148,7 +148,7 @@ func _place_trees() -> void:
 				continue
 			var sp := _pick_species(t)
 			var names: Array = PLANTS[sp]
-			var s := rng.randf_range(0.8, 1.3) * lerpf(1.0, 1.25, t)
+			var s := rng.randf_range(0.8, 1.3) * lerpf(0.85, 1.25, sqrt(t))
 			var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * s)
 			# Foliage tint: fresh and warm at the road, dark and cold by the Wall.
 			var col := Color.WHITE
