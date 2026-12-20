@@ -9,6 +9,11 @@ uniform float cutoff : hint_range(0.0, 1.0) = 0.5;
 // Shared base bodies: vertex colour red marks the skin under the class clothes,
 // drawn as a close-fitting suit in the class colour instead.
 uniform float suit = 0.0;
+// Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
+uniform float puff = 0.0;
+// Below this height (model space, about the brows) and on faces toward the front, no puff,
+// so fringes keep their gaps and the eyes stay clear.
+uniform float puff_from_y = 0.0;
 uniform vec4 suit_color : source_color = vec4(0.1, 0.1, 0.12, 1.0);
 varying float v_suit;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -16,6 +21,10 @@ varying float v_suit;
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
+	if (puff > 0.0) {
+		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
+		VERTEX += NORMAL * puff * w;
+	}
 }
 
 void fragment() {

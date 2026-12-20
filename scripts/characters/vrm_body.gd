@@ -42,6 +42,7 @@ var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms
 var _scale := 1.0
 var _hips_rest := Vector3.ZERO
 var _hips_pivot: Node3D
+var _brow_y := 0.0   # model-space height of the brows (head bone + 9 cm)
 
 
 ## Starts reading the file on a worker thread so the first Lily appears without a hitch.
@@ -279,6 +280,7 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	var head_i := skel.find_bone(String(names.get("head", "")))
 	var hips_i := skel.find_bone(String(names.get("hips", "")))
 	if head_i >= 0:
+		_brow_y = skel.get_bone_global_rest(head_i).origin.y + 0.09
 		var ours: Vector3 = (look._xf[bones["head"]] as Transform3D).origin
 		var theirs := skel.get_bone_global_rest(head_i).origin
 		_scale = ours.y / maxf(theirs.y, 0.01)
@@ -387,8 +389,10 @@ const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0
 const HAIR_STYLES := {
 	"female": ["", "res://models/people/hair_female_2.vrm", "res://models/people/hair_female_3.vrm",
 		"res://models/people/hair_female_4.vrm", "res://models/people/hair_female_5.vrm"],
-	"male": [""],
+	"male": ["", "res://models/people/hair_male_2.vrm", "res://models/people/hair_male_3.vrm",
+		"res://models/people/hair_male_4.vrm"],
 }
+const MALE_HAIR_PUFF := 0.01
 const SUIT := {"shadow": Color(0.06, 0.05, 0.09), "life": Color(0.13, 0.21, 0.1), "metal": Color(0.2, 0.21, 0.25),
 	"water": Color(0.06, 0.17, 0.22), "dragon": Color(0.24, 0.08, 0.05)}
 const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 0.9), "metal": Color(0.97, 0.97, 0.98),
@@ -437,6 +441,14 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 			if not copies.has(m):
 				var c := m.duplicate() as ShaderMaterial
 				c.set_shader_parameter("tint", (m.get_shader_parameter("tint") as Color) * tint)
+				if tint == hair and look.sex == "male":
+					# VRoid's men's hair lies flat on the skull: give it some body
+					c.set_shader_parameter("puff", MALE_HAIR_PUFF)
+					c.set_shader_parameter("puff_from_y", _brow_y)
+					if c.next_pass:
+						c.next_pass = c.next_pass.duplicate()
+						(c.next_pass as ShaderMaterial).set_shader_parameter("puff", MALE_HAIR_PUFF)
+						(c.next_pass as ShaderMaterial).set_shader_parameter("puff_from_y", _brow_y)
 				if m.resource_name.contains("Body_00_SKIN"):
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))
