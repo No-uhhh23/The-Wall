@@ -69,6 +69,10 @@ const PEOPLE := "res://models/people/"
 ## Classes with a face of their own (tools/sculpt/people.py): the features are
 ## painted by the skin shader, so there is no second surface for the eyes.
 const OWN_HEADS := {"apothecary": "head_lily"}
+## Shared base bodies (Noah's VRoid models, read once, shared by everyone of that sex).
+const BASE_VRM := {"female": "res://models/people/base_female.vrm", "male": "res://models/people/base_male.vrm"}   # a missing file = the sculpted body
+## Picks this person's height, hair, eyes and skin on a base body; -1 = from the owner's name.
+var variant := -1
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -129,9 +133,16 @@ func rebuild() -> void:
 	_build_garb()
 	_cloak = CloakBuilder.build(self, class_id, sex)
 	_cloak.visible = show_cloak
+	# a ready-made model rides on the pivots: the class's own (Lily, who wears
+	# her own outfit) or the shared base body for this sex, under class clothes
 	var vrm: String = ClassCatalog.get_info(class_id).get("vrm", "")
+	var own := vrm != ""
+	if not own:
+		vrm = BASE_VRM.get(sex, "")
 	if vrm != "" and FileAccess.file_exists(vrm):
-		preload("res://scripts/characters/vrm_body.gd").wear(self, vrm)   # a ready-made model rides on the pivots
+		var vb = preload("res://scripts/characters/vrm_body.gd").wear(self, vrm, own)
+		if vb and not own:
+			vb.vary(variant if variant >= 0 else absi(String(get_parent().name if get_parent() else name).hash()), class_id)
 	_built = true
 	Pace.mark("person: body")
 	rebuilt.emit()

@@ -6,16 +6,26 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
 uniform float cutoff : hint_range(0.0, 1.0) = 0.5;
+// Shared base bodies: vertex colour red marks the skin under the class clothes,
+// drawn as a close-fitting suit in the class colour instead.
+uniform float suit = 0.0;
+uniform vec4 suit_color : source_color = vec4(0.1, 0.1, 0.12, 1.0);
+varying float v_suit;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
+	v_suit = COLOR.r * suit;
 }
 
 void fragment() {
 	v_paint = 0.5;
 	vec4 c = texture(tex, UV) * tint;
 	ALBEDO = c.rgb;
+	if (v_suit > 0.5) {
+		float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		ALBEDO = suit_color.rgb * (0.75 + 0.35 * lum);
+	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 #ifdef VRM_MASK

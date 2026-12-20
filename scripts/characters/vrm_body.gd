@@ -35,6 +35,7 @@ static var _tasks := {}   # path -> WorkerThreadPool task id
 static var _shaders := {} # render_mode + defines -> Shader
 
 var look: CharacterLook
+var own := true
 var skel: Skeleton3D
 var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms down) in skeleton space]
 var _scale := 1.0
@@ -116,6 +117,52 @@ static func _load(path: String) -> Array:
 ## Swaps the plain glTF materials for the game's toon light (keeping each
 ## surface's texture, cut-out or see-through mode and draw order), with an ink
 ## line where the VRoid file asks for one.
+## Writes vertex colour red = 1 on the body skin from the neck down, except the
+## hands, using the rest pose (T-pose: hands lie far out along x).
+static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
+	scene.set_meta("suit_marked", true)
+	var sk := scene.find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty():
+		return
+	var skel: Skeleton3D = sk[0]
+	var neck := skel.find_bone(String(names.get("neck", "")))
+	var hand := skel.find_bone(String(names.get("leftHand", "")))
+	if neck < 0 or hand < 0:
+		return
+	var neck_y := skel.get_bone_global_rest(neck).origin.y + 0.015
+	var wrist_x := absf(skel.get_bone_global_rest(hand).origin.x) - 0.01
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		var am := mi.mesh as ArrayMesh
+		if am == null or am.get_blend_shape_count() > 0:
+			continue
+		var body := -1
+		for i in am.get_surface_count():
+			var m := mi.get_active_material(i)
+			if m and m.resource_name.contains("Body_00_SKIN"):
+				body = i
+		if body < 0:
+			continue
+		var out := ArrayMesh.new()
+		for i in am.get_surface_count():
+			var arr := am.surface_get_arrays(i)
+			if i == body:
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var col := PackedColorArray()
+				col.resize(v.size())
+				for k in v.size():
+					var on := v[k].y < neck_y and absf(v[k].x) < wrist_x
+					col[k] = Color(1.0 if on else 0.0, 0, 0)
+				arr[Mesh.ARRAY_COLOR] = col
+			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			out.surface_set_material(i, am.surface_get_material(i))
+		var overrides := []
+		for i in am.get_surface_count():
+			overrides.append(mi.get_surface_override_material(i))
+		mi.mesh = out
+		for i in overrides.size():
+			mi.set_surface_override_material(i, overrides[i])
+
+
 static func _gone() -> ShaderMaterial:
 	if not _shaders.has("gone"):
 		var sh := Shader.new()
@@ -171,6 +218,7 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 			ink.set_shader_parameter("ink", Color(oc[0], oc[1], oc[2]))
 			ink.set_shader_parameter("width", float(mt.get("outlineWidthFactor", 0.0005)) * 3.0)
 			m.next_pass = ink
+		m.resource_name = String(spec.get("name", ""))
 		made[std] = m
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		if mi.mesh == null:
@@ -182,7 +230,11 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 
 
 ## Puts the model from `path` on `the_look`. Returns null if the file is missing.
-static func wear(the_look: CharacterLook, path: String) -> Node3D:
+## `own` = the model brings its own outfit (Lily): everything sculpted on the
+## look is hidden and armour is never drawn. Otherwise it is a shared base body
+## (CharacterLook.BASE_VRM): only the sculpted body and head give way, and the
+## class clothes, cloak and armour are worn over it.
+static func wear(the_look: CharacterLook, path: String, own := true) -> Node3D:
 	var got: Array = load(SELF)._load(path)
 	if got.is_empty():
 		return null
@@ -190,6 +242,9 @@ static func wear(the_look: CharacterLook, path: String) -> Node3D:
 	b.name = "VrmBody"
 	b.set_meta("look_part", true)
 	b.look = the_look
+	b.own = own
+	if not own and not (got[0] as Node3D).has_meta("suit_marked"):
+		_mark_suit(got[0], got[1])
 	var model := (got[0] as Node3D).duplicate()
 	b.add_child(model)
 	the_look.add_child(b)
@@ -224,6 +279,11 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 			if not kids.is_empty():
 				var dir := (skel.get_bone_global_rest(kids[0]).origin - skel.get_bone_global_rest(bi).origin).normalized()
 				var want := Vector3(signf(dir.x) * sin(ARM_OUT), -cos(ARM_OUT), 0.0)
+				var elbow := piv.replace("shoulder", "elbow")
+				if not own and bones.has(elbow):
+					# a base body hangs its arms exactly as ours do, so sleeves and armour sit on them
+					var ours: Vector3 = (look._xf[bones[elbow]] as Transform3D).origin - (look._xf[bones[piv]] as Transform3D).origin
+					want = Vector3(-ours.x, ours.y, -ours.z).normalized()
 				rest = Basis(Quaternion(dir, want)) * rest
 		_pairs.append([bones[piv], bi, rest, MAP[piv] in ARMS])
 	if hips_i >= 0:
@@ -231,11 +291,15 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	_hips_pivot = bones.get("hips")
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
-	# the sculpted body, head, hair, starter clothes and cloak give way to the model
-	# (everything visible on the look right now; weapons and armour put on later stay)
-	for g in look.find_children("*", "GeometryInstance3D", true, false):
-		if not is_ancestor_of(g):
-			(g as GeometryInstance3D).visible = false
+	if own:
+		# the sculpted body, head, hair, starter clothes and cloak give way to the model
+		# (everything visible on the look right now; weapons put on later stay)
+		for g in look.find_children("*", "GeometryInstance3D", true, false):
+			if not is_ancestor_of(g):
+				(g as GeometryInstance3D).visible = false
+	else:
+		for g: GeometryInstance3D in look._parts:
+			g.visible = false
 	_apply()
 
 
@@ -283,6 +347,53 @@ func _add_springs(springs: Array, colliders: Array) -> void:
 		col.bone_name = c.bone
 		col.radius = c.radius
 		col.position_offset = c.offset
+
+
+## Variety on a shared base body, all from one number: height, hair colour,
+## eye colour and skin tone (multiplied over the model's own light textures),
+## with a faint wash of the class's colour on the skin. Only the tinted
+## materials are copied; meshes and textures stay shared.
+const HAIR := [Color(1.0, 0.9, 0.62), Color(0.95, 0.78, 0.5), Color(0.66, 0.47, 0.3), Color(0.4, 0.27, 0.18),
+	Color(0.2, 0.17, 0.17), Color(0.62, 0.3, 0.17), Color(0.78, 0.36, 0.2), Color(0.92, 0.92, 0.96)]
+const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 0.27), Color(0.68, 0.72, 0.78),
+	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
+const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),
+	Color(0.58, 0.42, 0.32)]
+const SUIT := {"shadow": Color(0.06, 0.05, 0.09), "life": Color(0.13, 0.21, 0.1), "metal": Color(0.2, 0.21, 0.25),
+	"water": Color(0.06, 0.17, 0.22), "dragon": Color(0.24, 0.08, 0.05)}
+const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 0.9), "metal": Color(0.97, 0.97, 0.98),
+	"water": Color(0.93, 0.98, 1.03), "dragon": Color(1.0, 0.95, 0.9)}
+
+func vary(seed: int, class_id: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	look.scale = Vector3.ONE * rng.randf_range(0.95, 1.04)
+	var hair: Color = HAIR[rng.randi() % HAIR.size()]
+	var eyes: Color = EYES[rng.randi() % EYES.size()]
+	var skin: Color = SKIN[rng.randi() % SKIN.size()] * CLASS_SKIN.get(class_id, Color.WHITE)
+	var copies := {}
+	for mi: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m == null:
+				continue
+			var tint := Color.WHITE
+			if m.resource_name.contains("_HAIR"):
+				tint = hair
+			elif m.resource_name.contains("EyeIris"):
+				tint = eyes
+			elif m.resource_name.contains("_SKIN"):
+				tint = skin
+			else:
+				continue
+			if not copies.has(m):
+				var c := m.duplicate() as ShaderMaterial
+				c.set_shader_parameter("tint", (m.get_shader_parameter("tint") as Color) * tint)
+				if m.resource_name.contains("Body_00_SKIN"):
+					c.set_shader_parameter("suit", 1.0)
+					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))
+				copies[m] = c
+			mi.set_surface_override_material(i, copies[m])
 
 
 func _process(_delta: float) -> void:

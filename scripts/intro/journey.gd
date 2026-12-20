@@ -54,6 +54,8 @@ func _ready() -> void:
 	MainQuest.register_items()
 	# Lily's VRoid model is read on a worker thread now, so she appears without a hitch later
 	preload("res://scripts/characters/vrm_body.gd").warm(ClassCatalog.get_info("apothecary").get("vrm", ""))
+	for base: String in CharacterLook.BASE_VRM.values():
+		preload("res://scripts/characters/vrm_body.gd").warm(base)
 	get_tree().node_added.connect(_on_node_added)
 
 
