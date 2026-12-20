@@ -27,6 +27,12 @@ const ARM_OUT := 0.36   # radians from straight down
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
+## Shared base bodies (Noah: no model may show cleavage or chest shape): the
+## bust bones are squashed flat along their own length (local Z, out from the
+## chest) and a little narrower, and their sway chains are dropped, so every
+## class garb, armour piece and suit lies over a flat, modest chest.
+const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
+const BUST_FLAT := Vector3(0.8, 1.0, 0.12)
 const SELF := "res://scripts/characters/vrm_body.gd"
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
@@ -306,6 +312,12 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	if hips_i >= 0:
 		_hips_rest = skel.get_bone_rest(hips_i).origin
 	_hips_pivot = bones.get("hips")
+	if not own and not hair_only:
+		for bn: String in BUST_BONES:
+			var bb := skel.find_bone(bn)
+			if bb >= 0:
+				skel.set_bone_pose_scale(bb, BUST_FLAT)
+		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
 	if hair_only:

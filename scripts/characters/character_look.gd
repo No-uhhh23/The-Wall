@@ -13,6 +13,7 @@ extends Node3D
 ## set_covered() takes the class's own clothes off under them.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const ModestFit := preload("res://scripts/characters/modest_fit.gd")
 const ClothDriver := preload("res://scripts/characters/anim/cloth_driver.gd")
 signal rebuilt
 
@@ -270,6 +271,12 @@ func wear(mesh: Mesh, under: Node3D) -> MeshInstance3D:
 	return mi
 
 
+## Women on the shared base body get their chest clothes and armour refitted
+## over it with a straight, covered front (ModestFit; Noah: never any cleavage).
+func modest_fit() -> bool:
+	return sex == "female" and not ClassCatalog.get_info(class_id).has("vrm") and FileAccess.file_exists(BASE_VRM.get(sex, ""))
+
+
 ## A holder for one slot's clothes, in the right place for its meshes.
 func slot_holder(slot: String) -> Node3D:
 	var n := Node3D.new()
@@ -291,7 +298,7 @@ func _build_garb() -> void:
 			continue
 		var holder := slot_holder(slot)
 		holder.name = "Garb_" + slot
-		var mi := wear(load(path), holder)
+		var mi := wear(ModestFit.chest(load(path)) if slot == "chest" and modest_fit() else load(path), holder)
 		mi.name = "Garb"
 		mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
 		if slot in ["chest", "head"]:

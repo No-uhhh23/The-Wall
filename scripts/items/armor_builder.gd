@@ -15,6 +15,10 @@ extends RefCounted
 
 ## Head pieces that leave the hair showing.
 const OPEN_HEADS := ["thornbark", "argent_bastion"]
+## Head pieces that hide the face (masks, visors, veils, beaks). Noah: people in
+## town don't wear these unless the story needs it (Wardrobe leaves them off).
+const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "listener", "pilgrim",
+	"tollkeeper", "voidweave", "wallwarden"]
 
 
 static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
@@ -32,7 +36,10 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	node.name = "Armor_" + slot
 	node.set_meta("armor_slot", slot)
 	node.set_meta("item_id", item.get("id", ""))
-	var mi := look.wear(load(path), node)
+	var mesh: Mesh = load(path)
+	if slot == "chest" and look.modest_fit():
+		mesh = CharacterLook.ModestFit.chest(mesh)
+	var mi := look.wear(mesh, node)
 	mi.name = "Plates"
 	mi.material_override = CharacterMaterials.finery()
 	if slot in ["chest", "head"]:
@@ -43,6 +50,10 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 
 static func mesh_path(set_id: String, slot: String, sex: String) -> String:
 	return CharacterLook.PEOPLE + "%s_%s_%s.res" % [set_id, slot, sex]
+
+
+static func covers_face(item_id: String) -> bool:
+	return item_id.ends_with("_head") and item_id.trim_suffix("_head") in FACE_COVERING
 
 
 static func keeps_hair(item: Dictionary) -> bool:
