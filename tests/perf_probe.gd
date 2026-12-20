@@ -48,6 +48,7 @@ func _player() -> Node3D:
 
 
 func _run() -> void:
+	OS.low_processor_usage_mode_sleep_usec = 0   # headless sleeps ~6.9 ms a frame otherwise
 	if only == "" or only == "outpost":
 		change_scene_to_file(BeyondTravel.OUTPOST_SCENE)
 		await _wait_loading()
