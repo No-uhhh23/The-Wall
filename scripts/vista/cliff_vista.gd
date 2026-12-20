@@ -426,14 +426,26 @@ func _build_air() -> void:
 
 ## Pulls haze colour and sun direction from the scene so the vista follows
 ## whatever sky/lighting the art pass sets up.
+var _seen_env: WorldEnvironment
+var _seen_suns: Array = []
+var _rescans := 4
+
+
 func _sync_with_scene() -> void:
 	var haze := haze_color
 	var sun := Vector3(0.35, 0.7, 0.6)
 	var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
-	if match_sky_haze:
+	# Searching the whole scene (20k nodes in town) took ~25 ms: a hitch every
+	# second. The environment and suns are found in the first few seconds
+	# (while the scene finishes building) and then kept.
+	_rescans -= 1
+	if _rescans >= 0 or _seen_env == null or not is_instance_valid(_seen_env) or _seen_suns.any(func(l): return not is_instance_valid(l)):
 		var envs := root.find_children("*", "WorldEnvironment", true, false)
-		if envs.size() > 0:
-			var env: Environment = envs[0].environment
+		_seen_env = envs[0] if envs.size() > 0 else null
+		_seen_suns = root.find_children("*", "DirectionalLight3D", true, false)
+	if match_sky_haze:
+		if _seen_env:
+			var env: Environment = _seen_env.environment
 			if env and env.sky:
 				var horizon := haze
 				var sm := env.sky.sky_material
@@ -444,8 +456,7 @@ func _sync_with_scene() -> void:
 				# Lean toward the fog tint so distance goes blue (style guide rule 6).
 				var tint := env.fog_light_color if env.fog_enabled else Color(0.62, 0.74, 0.92)
 				haze = horizon.lerp(tint, 0.4)
-	var lights := root.find_children("*", "DirectionalLight3D", true, false)
-	for l in lights:
+	for l in _seen_suns:
 		if l.visible:
 			sun = (l as DirectionalLight3D).global_transform.basis.z.normalized()
 			break

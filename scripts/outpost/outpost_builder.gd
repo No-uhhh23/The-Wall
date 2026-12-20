@@ -65,6 +65,7 @@ var _paths: Array = []   # Array of PackedVector2Array (x, z) per shaft trail (c
 var _clear_paths: Array = []   # more polylines the forest keeps clear (forks, forecourts)
 const ForestFloor := preload("res://scripts/outpost/wallwood/forest_floor.gd")
 var _forest_floor: GeometryInstance3D
+var _north_ground: MeshInstance3D
 var _trails: Array = []  # WallwoodTrails.make_path() result per shaft
 
 
@@ -90,6 +91,7 @@ func build() -> void:
 	await _build_forest()
 	await _build_trails()
 	await Pace.rest("outpost: wallwood trails")
+	await _lift_north()
 	await _build_town()
 	_build_safe_zone()
 	await Pace.rest("outpost: safe zone")
@@ -98,6 +100,25 @@ func build() -> void:
 
 
 # ---------------------------------------------------------------- terrain
+
+## Everything north of the town was built at y 0: put it on the rise (Rise).
+## The Wall, its rock and the caves were placed Rise.H higher already.
+func _lift_north() -> void:
+	for c in get_children():
+		if String(c.name) in ["Ground", "Wall", "TunnelRock", "Cavern", "Town"]:
+			continue
+		Rise._lift(c)
+		await Pace.rest("outpost: rise")
+	Rise._bend_mesh(_north_ground)
+	Rise._bend_mesh(_forest_floor as MeshInstance3D)
+	var body := StaticBody3D.new()
+	body.name = "RiseBody"
+	var cs := CollisionShape3D.new()
+	cs.shape = _north_ground.mesh.create_trimesh_shape()
+	body.add_child(cs)
+	_north_ground.add_child(body)
+	await Pace.rest("outpost: rise ground")
+
 
 func _build_ground() -> void:
 	var g := K.group(self, "Ground", Vector3.ZERO)
@@ -110,7 +131,20 @@ func _build_ground() -> void:
 	var nd := town_z0 - (WALL_Z - 140.0)
 	K.box(g, Vector3(0, -2, town_z0 - nd / 2), Vector3(HALF_WIDTH * 2 + 120, 4, nd), "ground")
 	# Darker forest floor so the Wallwood reads as its own place.
-	_forest_floor = K.box(g, Vector3(0, 0.01, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), Vector3(HALF_WIDTH * 2, 0.02, FOREST_NEAR_Z - WALL_Z + 2), "ground_dark", Vector3.ZERO, false)
+	# The rise toward the Wall (Rise): a ground sheet built flat here and bent
+	# onto the slope with the Wallwood in _lift_north().
+	var pm := PlaneMesh.new()
+	var z0 := TownGround.Z0 + 1.0
+	pm.size = Vector2(HALF_WIDTH * 2 + 120, z0 - (WALL_Z - 30.0))
+	pm.subdivide_depth = 48
+	pm.subdivide_width = 2
+	_north_ground = K._place(g, pm, Vector3(0, 0.0, (z0 + WALL_Z - 30.0) / 2), "ground", Vector3.ZERO)
+	# Darker forest floor so the Wallwood reads as its own place.
+	var fm := PlaneMesh.new()
+	fm.size = Vector2(HALF_WIDTH * 2, FOREST_NEAR_Z - WALL_Z + 2)
+	fm.subdivide_depth = 40
+	fm.subdivide_width = 2
+	_forest_floor = K._place(g, fm, Vector3(0, 0.02, (FOREST_NEAR_Z + WALL_Z) / 2 - 1), "ground_dark", Vector3.ZERO)
 
 
 func _build_ridges() -> void:
@@ -182,7 +216,7 @@ func _build_wall_and_shafts() -> void:
 	# It leaves the fissure open; the cavern behind it is WallCavern.
 	var wall := TheWall.new()
 	wall.name = "Wall"
-	wall.position = Vector3(0, 0, WALL_Z)
+	wall.position = Vector3(0, Rise.H, WALL_Z)   # the foot of the Wall sits on top of the rise
 	wall.shaft_xs = PackedFloat32Array()
 	wall.fissure_x = x
 	wall.fissure_hw0 = WallCavern.HW0
@@ -200,7 +234,7 @@ func _build_wall_and_shafts() -> void:
 	for side: Array in [[-wall_w / 2, x - gap], [x + gap, wall_w / 2]]:
 		var a: float = side[0]
 		var b: float = side[1]
-		K.box(g, Vector3((a + b) / 2, SHAFT_HEIGHT / 2, zc), Vector3(b - a, SHAFT_HEIGHT, depth), "rock_dark")
+		K.box(g, Vector3((a + b) / 2, Rise.H + SHAFT_HEIGHT / 2, zc), Vector3(b - a, SHAFT_HEIGHT, depth), "rock_dark")
 	var rock := TheWall.rock_material()
 	for mi: MeshInstance3D in g.find_children("*", "MeshInstance3D", true, false):
 		mi.material_override = rock
@@ -210,6 +244,7 @@ func _build_wall_and_shafts() -> void:
 	var names: Array = SHAFT_NAMES.duplicate()
 	var cave := WallCavern.new()
 	cave.name = "Cavern"
+	cave.position.y = Rise.H
 	add_child(cave)
 	await cave.build(x, wall.shape, spawns, names)
 	for i in cave.doors.size():
@@ -275,9 +310,7 @@ func _build_forest() -> void:
 	ww.clear_paths = _clear_paths
 	await ww.build(self, _paths, forest_seed)
 	await Pace.rest("outpost: wallwood")
-	var gates := []
-	for s: Dictionary in shafts:
-		gates.append((s["mouth"] as Vector3).x)
+	var gates := [FISSURE_X]   # the one way into the Wall
 	await ForestFloor.build(self, _forest_floor, _trails, gates, HALF_WIDTH, FOREST_NEAR_Z, WALL_Z, forest_seed)
 	await Pace.rest("outpost: forest floor")
 

@@ -13,6 +13,7 @@ const SHOTS := {
 	"stair": [Vector3(1.0, 1.7, 3.3), Vector3(3.8, 2.6, -2.0)],
 	"wall": [Vector3(-1.2, 1.7, 0.6), Vector3(-4.4, 1.6, -0.8)],
 	"under_stair": [Vector3(0.6, 1.4, -1.6), Vector3(3.0, 1.0, -2.6)],
+	"landing": [Vector3(1.4, UP + 1.6, -0.6), Vector3(4.4, UP - 0.3, -2.2)],
 	"bed": [Vector3(-1.3, UP + 1.6, -3.4), Vector3(-4.6, UP + 0.4, 3.8)],
 	"bed2": [Vector3(-1.3, UP + 1.6, 3.7), Vector3(-4.4, UP + 0.6, -2.0)],
 	"sit": [Vector3(3.6, UP + 1.7, -3.6), Vector3(-0.5, UP + 0.4, 2.5)],

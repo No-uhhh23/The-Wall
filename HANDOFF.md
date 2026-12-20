@@ -150,7 +150,16 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
-   5d. **NEXT, not started: the land rises toward the Wall** (Noah, Dec 19: "The land going
+   5d. **DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
+      0 south of z -198, S-curve up 7 m (H) by z -276, level to the Wall. OutpostBuilder
+      builds the north at y 0, then `_lift_north()` bends everything but Ground/Wall/
+      TunnelRock/Cavern onto it (`Rise._lift`: small nodes move whole, big meshes and trimesh
+      colliders bend per vertex, MultiMesh per instance); `_north_ground` (subdivided sheet
+      with a trimesh body) and the forest floor are bent too. Wall, TunnelRock and Cavern sit
+      at y = Rise.H. Anything new north of the ring road: build at y 0 before `_lift_north`,
+      or add Rise.at(z) yourself if built later. Cave build (WallCavern) cut 9.1 s -> 2.6 s on
+      the cloud CPU (early-out deep in rock, capsule bounds, gradient normals from the grid).
+      Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
       is still at y 0. Gate thread: ask before relying on a height there.
@@ -312,6 +321,19 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
+Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
+- Pattern 2 (planks) now draws `pat_rustic` unless the material sets `rustic = false` (bark keys keep the old even strips).
+  Boards: uneven widths with wavy edges, long boards with off-square ends, uneven shrinkage gaps, cupping, worn arrises,
+  sawn growth rings (irregular spacing, arches where the pith ran close), knots the rings swirl round (some fallen out),
+  drying checks from the board ends, pit-saw marks, two forged nails at some ends with rust bleeding down, grey weathering
+  (`silver_amount`, 0.45 outdoors via PATTERN_WEATHER, 0 indoors via INDOOR), raised grain outdoors.
+- Hewn timbers: `TownMesh` adds `TownMesh.SOLID_WOOD` (6144) to U on grain faces whose short side is under 0.6 m, thin grain
+  lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
+  checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
+- Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
+- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
@@ -610,13 +632,19 @@ Continue loads the save and goes to the outpost (or back into the intro if
 - `title_menu.gd`: menu (Continue only when a save exists, New Journey asks
   before replacing a save, Settings, Quit). Keyboard, mouse and gamepad; hover
   focuses, so the gold diamond always marks the current entry. Fades in/out.
-- `title_backdrop.gd` (`TitleBackdrop`): the living painting behind it, all
-  built in code from `res://art/`: the Wall at dusk (procedural overhanging
-  face, jagged crest, sun setting behind it, mist bands, three glowing shaft
-  mouths), the Wallwood, outpost roofs with lit windows, a lantern post with a
-  crimson banner, drifting embers, slow camera drift plus mouse parallax.
-  It is a stand-in: when the real Wall is done, swap it for a camera in
-  `main.tscn` or reuse the Wall builder here.
+- `title_backdrop.gd` (`TitleBackdrop`, a CanvasLayer at layer -10): the
+  living painting behind it (Dec 20 redesign). It shows Noah's painting of the
+  outpost on its cliff beneath the Wall at dusk (`art/loading/lantern_night.jpg`,
+  mirrored so the Wall's dark face sits behind the menu) through
+  `art/title/title_painting.gdshader`: 2.5D mouse parallax and slow drift,
+  twinkling stars, flickering windows with a warm halo, mist rolling over the
+  sea of clouds, cloud wisps, a breathing sunset, the odd shooting star,
+  vignette and grain. Lantern motes (CPUParticles2D) drift up on top. The
+  shader reads `art/title/title_masks.png` (R depth, G stars, B windows,
+  A mist zones), built by `python3 -I tools/make_title_masks.py`; rerun it if
+  the painting changes. One texture and one full-screen pass, so it loads at
+  once. Renders: `tests/title_shots.gd` (xvfb-run + `--rendering-driver opengl3`).
+  The old procedural 3D Wall backdrop is gone.
 - `title_theme.gd` (`TitleTheme`): fonts and Theme for the title screen and
   the settings panel (midnight-ink panels, gold hairlines, ivory serif). Fonts
   are Cinzel (headings) and EB Garamond (body) in `scenes/ui/fonts/`, both SIL

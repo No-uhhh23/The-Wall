@@ -82,9 +82,10 @@ func _downstairs() -> void:
 	_painting(Vector3(2.1, 2.05, -iz), 0.0, Vector2(0.6, 0.8), 2)
 	var foot := HD - T - 0.9
 	for k in 3:
-		var z := foot - 0.9 - k * 1.7
+		# kept below the ceiling: higher up, the upstairs wall is a jetty's width further out
+		var z := foot - 0.8 - k * 1.25
 		var rise := H1 * (foot - z) / 5.8
-		_painting(Vector3(ix, rise + 1.55, z), -90.0, Vector2(0.55, 0.7) if k % 2 == 0 else Vector2(0.7, 0.55), [3, 4, 5][k])
+		_painting(Vector3(ix, minf(rise + 1.5, H1 - 0.5), z), -90.0, Vector2(0.55, 0.7) if k % 2 == 0 else Vector2(0.7, 0.55), [3, 4, 5][k])
 	# garland of flowers along the top of the back wall and over the front door
 	_garland(Vector3(-ix + 0.2, H1 - 0.35, -iz + 0.05), Vector3(ix - 1.6, H1 - 0.35, -iz + 0.05), 0.3)
 	_garland(Vector3(-1.4, 2.95, iz - 0.05), Vector3(1.4, 2.95, iz - 0.05), 0.25)
