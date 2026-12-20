@@ -57,27 +57,42 @@ def garb_life(o):
     o.trousers("#4a4a2c", kind="cloth"); o.boots("#6b4a30", top=1.2, tc=GOLD, cuff=D, kind="leather", sole="#3a2618")
 
 
+def _braid(o, pts, w, col, col2):
+    """A three-strand braid along pts (head space): overlapping lobes leaning left and right in turn."""
+    P = np.array(pts, dtype=float); L = np.cumsum([0] + [np.linalg.norm(P[i + 1] - P[i]) for i in range(len(P) - 1)])
+    k = max(int(L[-1] / (w * 1.3)), 3)
+    at = lambda t: A([np.interp(t, L, P[:, j]) for j in range(3)])
+    for i in range(k):
+        t0, t1 = L[-1] * i / k, L[-1] * (i + 1.25) / k; a, b = at(t0), at(min(t1, L[-1])); d = b - a; d /= np.linalg.norm(d) + 1e-9
+        side = np.cross(d, (0, 0, 1) if abs(d[2]) < .9 else (1, 0, 0)); side /= np.linalg.norm(side) + 1e-9; sg = 1 if i % 2 else -1
+        r = w * (1 - .35 * i / k)
+        o.head.tube([tuple(a + side * sg * r * .45) + (r * .45,), tuple((a + b) / 2) + (r,), tuple(b - side * sg * r * .45) + (r * .4,)], 6, 8, col=col, col2=col2, kind="hair")
+
+
 def garb_apothecary(o):
-    """Apothecary: a plain human herbalist. Loose linen blouse, laced sage bodice or waistcoat, a long work skirt
-    and apron (her) or rolled trousers (him), satchel pouches and soft boots; honey-blonde hair, a long braid for Lily."""
-    B, B2, S, L, A = "#d9b45a", "#f4e3a0", "#5f7a4a", "#efe6d2", "#d8ccb0"
-    o.mane(B, B2, sides=.08 if o.girl else .03, back=.22 if o.girl else .05, fringe=.75, part=-14, w=.019, lift=.010, seed=11, fall=.08 if o.girl else 0)
-    if o.girl: o.tail(o.hd(-.02, -.04, -.095), [(.0, -.10, -.03), (.03, -.24, .0), (.05, -.38, .03), (.06, -.50, .05)], n=6, w=.020, spread=.010, col=B, col2=B2, sway=.14)
-    o.shirt(L, kind="cloth"); o.sleeves(L, v1=1.62, puff=.016, cuff=.010, kind="cloth", tc=A, tw=.005)
-    o.breast(S, "#c9a86a", low=.14, high=.70 if o.girl else .80, kind="cloth", pat="none", ridge=.003, waist=.30, tw=.004)
+    """Apothecary (Lily, after Noah's model sheet): platinum hair parted in the middle in long soft waves, braids
+    from the temples round the crown and one long braid down the back, a silver circlet with a blue diamond;
+    a quilted cream tunic with toggles, belted, brown riding trousers and tall brown boots."""
+    B, B2, T, T2, BR = "#cfcac0", "#f3f0e8", "#e4dcc8", "#c9bfa6", "#6a4a32"
+    o.mane(B, B2, sides=.20, back=.30, fringe=.25, part=0, w=.020, lift=.008, seed=11, fall=.10)
+    # crown braids: from each temple back round the head to a clip at the back
+    for sg in (1, -1):
+        _braid(o, [o.hd(sg * (.080 * np.sin(np.radians(a))), .030 + .025 * np.cos(np.radians(a)), .088 * np.cos(np.radians(a)) - .004) for a in range(55, 185, 15)], .011, B, B2)
+    _braid(o, [o.hd(0, -.01, -.092), o.hd(0, -.08, -.100), o.hd(0, -.17, -.105), o.hd(0, -.27, -.112), o.hd(0, -.37, -.118), o.hd(0, -.46, -.120)], .014, B, B2)
+    o.head.tube([o.hd(0, -.47, -.120) + (.006,), o.hd(0, -.50, -.118) + (.009,), o.hd(0, -.53, -.115) + (.001,)], 6, 6, col=B, col2=B2, kind="hair")
+    # circlet: a thin silver band across the brow with a blue diamond
+    o.head.tube([o.hd(.084 * np.sin(np.radians(a)), .046 + .02 * (1 - np.cos(np.radians(a))) * 0 - .012 * (abs(a) / 90), .094 * np.cos(np.radians(a)) + .002) + (.0022,) for a in range(-95, 96, 10)], 6, 20, col=SILVER, kind="metal")
+    o.head.gem(o.hd(0, .050, .098), (0, .1, 1), r=.008, col="#6fa8e8", setting=SILVER)
+    # base garment: quilted tunic with toggles, belt, trousers, tall boots
+    o.shirt(T, pat="quilt", kind="cloth"); o.sleeves(T, v1=1.86, puff=.004, cuff=.008, kind="cloth", pat="quilt", tc=T2, tw=.004)
+    o.coat(T, length=.30, a0=6, flare=.05, split=True, kind="cloth", pat="quilt", tc=T2, tw=.004)
     with both(o.chest):
-        for v in (.30, .40, .50, .60): o.chest.line(o.T, [(-7, v), (0, v + .03), (7, v)], off=.0165, r=.0014, col="#7a5a3a", kind="cloth")
-    if o.girl:
-        o.coat("#6b5a46", length=.92, a0=4, flare=.16, split=False, folds=12, amp=.010, kind="cloth", hem=lambda a: .98)
-        o.tabard(A, "#c9a86a", length=.62, w=34, kind="cloth", sway=.3)
-        o.trousers("#4a3a2c", kind="cloth")
-    else:
-        o.coat(S, length=.38, a0=22, flare=.08, kind="cloth", tc="#c9a86a", tw=.004)
-        o.trousers("#6b5a46", kind="cloth")
-    o.collar(L, h=.05, gap=40, lean=.3, kind="cloth")
-    o.belt("#7a5434", v=.20, w=.024, buckle="#c9a86a"); o.pouch(60); o.pouch(-70, col="#6a4a30")
-    o.gloves("#e9bfa3", cuff=L, v0=1.66, cuffkind="cloth", point_=0., grow=.0012)   # bare hands, linen cuffs
-    o.boots("#7a5434", top=1.16, tc=None, sole="#3a2618", kind="leather")
+        for v in (.30, .42, .54, .66, .78): o.chest.line(o.T, [(-4, v), (4, v)], off=.020, r=.0022, col=BR, kind="leather")
+    o.collar(T, h=.05, gap=14, lean=.1, back=.2, kind="cloth", tc=T2)
+    o.belt(BR, v=.20, w=.022, buckle="#b9b2a2"); o.pouch(65, col=BR, tc="#b9b2a2")
+    o.gloves("#ecc8b0", cuff=T, v0=1.8, cuffkind="cloth", point_=0., grow=.0012)   # bare hands
+    o.trousers("#a8977a", kind="cloth")
+    o.boots(BR, top=1.30, tc=None, sole="#3a2618", kind="leather", cuff=BR)
 
 
 def garb_metal(o):

@@ -23,6 +23,15 @@ climb the cliff: a new game starts living in town on her own plot, with an apoth
   has NO outline pass (the outline shell would show the old nose); sculpted eye domes use the skin material.
   Render check: shot in /mnt/project-files/apothecary/lily_anime_face.jpg. Possible polish: shorter jaw,
   softer cheekbone shading, rounder hair.
+- DONE (Dec 20 06:10, Noah's Gemini model sheet, female "Palace Guardian" base garment): garb_apothecary now
+  platinum hair parted in the middle, temple braids round the crown (`_braid()` in armory.py), long back
+  braid, silver circlet + blue gem, quilted cream tunic with toggles, belt, tan trousers, tall brown boots;
+  face shader eyes are blue almonds, softer brows, pink lips. Shot: /mnt/project-files/apothecary/
+  lily_model_sheet_pass.jpg (render script there: face_shot.gd, copy into tests/ and run with xvfb-run +
+  --rendering-driver opengl3). KNOWN GAP: the shared head_female sculpt (long jaw, strong cheekbones) and
+  body don't match the sheet; the profile shows a step where the nose is pressed back. The real fix is the
+  NEXT job Noah asked for: new male/female head + body shapes from the sheet (tools/sculpt/human.py,
+  bake_people.sh body), then drop the vertex nose press. Her shawl cloak hides the back braid.
 - DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
   `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
 - TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,
