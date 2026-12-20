@@ -19,8 +19,12 @@ gloves. Look at her with `bash tests/people_shots.sh garb:apothecary:female --vi
 is scaled to our head height, follows our pivots (all our animations), and every sculpted mesh of that look is hidden.
 No file = the sculpted Lily above. The .vrm is Noah's PC only and gitignored (pixiv sample licence: personal non-profit,
 no redistribution); before any public release swap in a VRoid "Create New" model exported with Noah's own licence.
-Gaps: MToon shading comes in as plain materials, no spring bones (hair sway), armour still draws on the hidden body,
-the export filter needs `*.vrm` added.
+Dec 20 polish: game toon light on her surfaces (`scenes/characters/materials/vrm_toon.gdshaderinc`, ink line
+`vrm_outline.gdshader`), hair/skirt sway from the file's springs (SpringBoneSimulator3D, simulated in model space so
+running doesn't stream hair flat), arms hang 0.36 rad out to clear her skirt, armour never drawn on a VRM look
+(Noah: she always wears her own outfit, player and NPC), bunny tail hidden (`LEFT_OFF`), file read on a worker thread
+at boot (`Journey._ready` -> `warm`). Noah's model: his own VRoid build (his licence allows redistribution).
+When an export preset is made, add `*.vrm` to its non-resource include filter or she falls back to the sculpt.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
   (`Journey.finish_intro()`, so the first quest still starts). `main.gd` puts her at her door on every load.
 - Home: the town's own Apothecary on Lantern Way IS her shop, "Moss & Wildflower" (`town_builder.gd`, spec "Apothecary", back door).
