@@ -340,6 +340,7 @@ func _add_springs(springs: Array, colliders: Array) -> void:
 	var sim := SpringBoneSimulator3D.new()
 	sim.name = "Springs"
 	skel.add_child(sim)
+	_springs = sim
 	var n := 0
 	sim.setting_count = springs.size()
 	for sp: Dictionary in springs:
@@ -515,13 +516,59 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 			mi.set_surface_override_material(i, copies[m])
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if _springs:
+		_spring_lod(delta)
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
 		if _bald and _head_i >= 0:
 			var xf := Projection(skel.get_bone_global_rest(_head_i) * skel.get_bone_global_pose(_head_i).affine_inverse())
 			for m: ShaderMaterial in _bald_mats:
 				m.set_shader_parameter("bald_xf", xf)
+
+
+## Hair and skirt physics is the dearest thing a person has (about 0.14 ms each
+## on the CPU, every frame). It only runs for people close enough to see it
+## swing: on screen and within SPRING_NEAR metres (CharacterLook's every-frame
+## band), and always for the local player. Further away the strands hang at
+## rest. It fades in and out over SPRING_FADE seconds, and restarts from rest so
+## nothing whips when it wakes.
+const SPRING_NEAR := 20.0
+const SPRING_FADE := 0.35
+var _springs: SpringBoneSimulator3D
+var _spring_on := true
+var _spring_check := 0
+
+
+func _spring_lod(delta: float) -> void:
+	_spring_check -= 1
+	if _spring_check <= 0:
+		_spring_check = 10 + get_instance_id() % 5
+		_spring_on = _spring_wanted()
+	var w := _springs.influence
+	if _spring_on:
+		if not _springs.active:
+			_springs.reset()
+			_springs.active = true
+			w = 0.0
+		w = minf(w + delta / SPRING_FADE, 1.0)
+	elif _springs.active:
+		w = maxf(w - delta / SPRING_FADE, 0.0)
+		if w <= 0.0:
+			_springs.active = false
+	_springs.influence = w
+
+
+func _spring_wanted() -> bool:
+	if look._is_local == 1 or not is_inside_tree():
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	var at := look.global_position + Vector3(0, 1.2, 0)
+	if cam.global_position.distance_squared_to(at) > SPRING_NEAR * SPRING_NEAR:
+		return false
+	return cam.is_position_in_frustum(at) or cam.global_position.distance_squared_to(at) < 9.0
 
 
 ## Each mapped bone: target global rotation = (pivot's turn from its rest,
