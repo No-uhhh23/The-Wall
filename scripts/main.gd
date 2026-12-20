@@ -166,8 +166,9 @@ func _place_returning_player() -> void:
 	BeyondTravel.last_spawn = &""
 	if info.is_empty():
 		return
-	player.global_position = info["mouth"] + Vector3(0, 0.5, 2)
-	player.get_node("PlayerController")._yaw = PI   # face the town
+	var out: Vector3 = info.get("out", Vector3.BACK)
+	player.global_position = info["mouth"] + Vector3(0, 0.5, 0)
+	player.get_node("PlayerController")._yaw = atan2(-out.x, -out.z)   # face out of the doorway
 	if GateLocks.just_opened != &"":
 		GateLocks.just_opened = &""
 		_flash("%s is open now. You can travel to %s from anywhere in the Outpost." % [info["name"], info["title"]])

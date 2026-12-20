@@ -434,12 +434,7 @@ func _build_outpost(s: Node) -> void:
 				pos = Vector3(140.0, 0.0, 38.2)
 				pos.y = 0.0
 			"crack":
-				var xs: Array = []
-				if outpost and "shafts" in outpost:
-					for sh in outpost.shafts:
-						xs.append((sh.mouth as Vector3).x)
-				xs.sort()
-				var x: float = (xs[4] + xs[5]) * 0.5 if xs.size() > 6 else -95.0
+				var x := -95.0   # on the open face, well west of the fissure
 				var face: Variant = _ray(Vector3(x, 1.5, -288.0), Vector3(x, 1.5, -340.0))
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
 				pos = Vector3(x, 0, fz + 2.8)

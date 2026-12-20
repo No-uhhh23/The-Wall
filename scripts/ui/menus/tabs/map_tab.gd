@@ -176,7 +176,7 @@ func _fill_legend() -> void:
 			for s in outpost.shafts:
 				if not GateLocks.is_known(s.spawn):
 					continue   # unfound shafts stay off the map: players learn where they are
-				var xz := Vector2(s.mouth.x, s.mouth.z)
+				var xz := Vector2(s.mouth.x, maxf(s.mouth.z, -292.0))   # inside the cavern: pinned at the fissure on the chart
 				var sub: String = ("to " + s.title) if GateLocks.is_open(s.spawn) else "sealed"
 				_view.pins.append({"name": s.name, "xz": xz, "kind": "shaft", "sub": sub})
 				_legend_row(s.name, sub, xz, "shaft")
