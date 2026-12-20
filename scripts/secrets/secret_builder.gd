@@ -60,6 +60,7 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 		"shelf": await b._shelf()
 		"crack": await b._crack()
 		"moonstone": await b._moonstone()
+	await Pace.rest("secret: shaped")
 	SecretMats.commit(b.tm, node, "Stone", true)
 	for l in b._lights:
 		var light := OmniLight3D.new()

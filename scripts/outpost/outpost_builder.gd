@@ -135,7 +135,11 @@ func _build_ridges() -> void:
 			var size := Vector3(w, h, seg_len + 10)
 			var main := K.box(g, pos, size, "rock",
 				Vector3(_rng.randf_range(-4, 4), _rng.randf_range(-8, 8), side * _rng.randf_range(2, 7)))
-			main.mesh = WallProps.crag_mesh(size * 1.12, forest_seed + rock_id, 0.2)
+			# the rock's mesh is pure data: made on a worker while the screen is up
+			var made: Array = []
+			var rs := forest_seed + rock_id
+			await Pace.on_worker(func() -> void: made.append(WallProps.crag_mesh(size * 1.12, rs, 0.2)), "outpost: ridge rock mesh")
+			main.mesh = made[0]
 			main.material_override = m
 			await Pace.rest("outpost: ridge rock")
 			rock_id += 1
@@ -143,7 +147,10 @@ func _build_ridges() -> void:
 			var crag_size := Vector3(10, h * 0.7, _rng.randf_range(12, 22))
 			var crag := K.box(g, Vector3(side * (HALF_WIDTH - 2), h * 0.4, z - seg_len * 0.4), crag_size, "rock_dark",
 				Vector3(_rng.randf_range(-6, 6), _rng.randf_range(-20, 20), side * _rng.randf_range(6, 14)))
-			crag.mesh = WallProps.crag_mesh(crag_size * Vector3(1.6, 1.08, 1.2), forest_seed + rock_id, 0.3)
+			var made2: Array = []
+			var cs_seed := forest_seed + rock_id
+			await Pace.on_worker(func() -> void: made2.append(WallProps.crag_mesh(crag_size * Vector3(1.6, 1.08, 1.2), cs_seed, 0.3)), "outpost: ridge crag mesh")
+			crag.mesh = made2[0]
 			crag.material_override = m
 			rock_id += 1
 			z -= seg_len
