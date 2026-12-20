@@ -399,6 +399,8 @@ func _sequence_layer(delta: float) -> void:
 			_do_backstep(rig)
 		"death":
 			_do_death(rig)
+		"wake":
+			_do_wake(rig)
 
 
 func _set_bone(bone: String, rot: Vector3, w: float) -> void:
@@ -507,6 +509,146 @@ func _do_death(rig: Node3D) -> void:
 	# Lying flat the body's back (or chest) is ~0.13 m thick: lift it so nothing sinks in.
 	var lift := Vector3(0, 0.12 * fall, 0)
 	rig.transform = Transform3D(b, pivot - b * pivot + lift + Vector3(0, -sink, 0))
+
+
+# --- waking in the Moonwell ---------------------------------------------------
+## Lying on your back in the water; then a gasp, a jolt upright, a fit of
+## coughing with a hand at the mouth, and up onto your feet.
+## begin_wake() lays the body down and holds it; release_wake() starts the rest.
+## MoonwellWake (scripts/combat/moonwell_wake.gd) drives it.
+
+const WAKE_SIT := 0.38        # lying -> sitting bolt upright
+const WAKE_COUGHS := [0.55, 1.0, 1.38, 2.05, 2.5, 2.85]
+const WAKE_GATHER := 3.35     # pull the feet in under you
+const WAKE_RISE := 4.15       # push up
+const WAKE_END := 5.0
+const WAKE_LIE := {
+	"spine": Vector3(0.06, 0, 0), "chest": Vector3(0.0, 0, 0), "head": Vector3(0.12, 0.25, 0),
+	"thigh_l": Vector3(1.53, 0, -0.12), "thigh_r": Vector3(1.51, 0, 0.1), "knee_l": Vector3(-0.12, 0, 0), "knee_r": Vector3(-0.05, 0, 0),
+	"shoulder_l": Vector3(-0.08, 0.2, -0.75), "shoulder_r": Vector3(-0.1, -0.2, 0.65), "elbow_l": Vector3(0.35, 0, 0), "elbow_r": Vector3(0.25, 0, 0),
+	"hand_l": Vector3.ZERO, "hand_r": Vector3.ZERO,
+}
+const WAKE_SIT_POSE := {
+	"spine": Vector3(-0.3, 0, 0), "chest": Vector3(-0.15, 0, 0), "head": Vector3(-0.25, 0, 0),
+	"thigh_l": Vector3(1.56, 0, -0.14), "thigh_r": Vector3(1.64, 0, 0.12), "knee_l": Vector3(-0.12, 0, 0), "knee_r": Vector3(-0.5, 0, 0),
+	"shoulder_l": Vector3(-0.5, 0, -0.32), "shoulder_r": Vector3(1.35, 0, -0.35), "elbow_l": Vector3(0.12, 0, 0), "elbow_r": Vector3(2.25, 0, 0),
+	"hand_l": Vector3(0.6, 0, 0), "hand_r": Vector3(-0.4, 0, 0),
+}
+const WAKE_CROUCH := {
+	"spine": Vector3(-0.55, 0, 0), "chest": Vector3(-0.15, 0, 0), "head": Vector3(0.25, 0, 0),
+	"thigh_l": Vector3(1.55, 0, -0.18), "thigh_r": Vector3(1.35, 0, 0.18), "knee_l": Vector3(-2.3, 0, 0), "knee_r": Vector3(-2.0, 0, 0),
+	"shoulder_l": Vector3(0.7, 0, -0.35), "shoulder_r": Vector3(0.9, 0, 0.1), "elbow_l": Vector3(0.5, 0, 0), "elbow_r": Vector3(1.4, 0, 0),
+	"hand_l": Vector3.ZERO, "hand_r": Vector3.ZERO,
+}
+
+var wake_holding := false
+signal wake_cue(what: String)   # "gasp", "cough", "up", "done"
+var _wake_hip := 0.95
+var _wake_cued := 0
+
+
+func begin_wake() -> void:
+	_dead = false
+	clear()
+	_reset_rig()
+	if look:
+		var hips: Node3D = look.get_slot("hips")
+		if hips:
+			_wake_hip = clampf(hips.global_position.y - look.global_position.y, 0.5, 1.3)
+	_seq = "wake"
+	_seq_t = 0.0
+	_wake_cued = 0
+	wake_holding = true
+
+
+func release_wake() -> void:
+	if _seq == "wake" and wake_holding:
+		wake_holding = false
+		_seq_t = 0.0
+
+
+func is_waking() -> bool:
+	return _seq == "wake"
+
+
+## Thigh X values in the WAKE poses are the leg's angle in the world (from
+## straight down, + forward), so the legs stay on the ground however far the
+## whole body is tipped: the rig's own tilt is taken back off them here.
+func _wake_pose(a: Dictionary, b: Dictionary, k: float, w: float, ang: float) -> void:
+	for bone in a:
+		var r: Vector3 = (a[bone] as Vector3).lerp(b.get(bone, Vector3.ZERO), k)
+		if bone.begins_with("thigh"):
+			r.x -= ang
+		_set_bone(bone, r, w)
+
+
+func _do_wake(rig: Node3D) -> void:
+	var t := _seq_t
+	var lie_ang := PI * 0.5 - 0.06
+	var ang := lie_ang
+	var lift := 0.0
+	var contact := 1.0
+	var pa: Dictionary = WAKE_LIE
+	var pb: Dictionary = WAKE_LIE
+	var pk := 0.0
+	var pw := 1.0
+	if wake_holding:
+		# Still, on the back, buoyed a little; the water breathes, you don't.
+		lift = 0.1 + sin(t * 1.3) * 0.012
+	elif t < WAKE_SIT:
+		# The gasp: chest first, bolt upright, overshooting forward.
+		if _wake_cued == 0:
+			_wake_cued = 1
+			wake_cue.emit("gasp")
+			_kick_bone("chest", Vector3(-2.0, 0, 0))
+			_kick_bone("head", Vector3(1.8, 0, 0))
+		var k := 1.0 - pow(1.0 - t / WAKE_SIT, 3.0)
+		pb = WAKE_SIT_POSE
+		pk = k
+		ang = lerpf(lie_ang, -0.32, k)
+		lift = 0.1 * (1.0 - k)
+	elif t < WAKE_GATHER:
+		_wake_cued = maxi(_wake_cued, 1)
+		var k := smoothstep(WAKE_SIT, WAKE_SIT + 0.5, t)
+		pa = WAKE_SIT_POSE
+		pb = WAKE_SIT_POSE
+		ang = lerpf(-0.32, -0.12, k)
+		# Coughing fit: each one doubles you over, then you sag back.
+		while _wake_cued - 1 < WAKE_COUGHS.size() and t >= WAKE_COUGHS[_wake_cued - 1]:
+			_wake_cued += 1
+			wake_cue.emit("cough")
+			var s := randf_range(0.8, 1.2)
+			_kick_bone("spine", Vector3(-3.2 * s, 0, 0))
+			_kick_bone("chest", Vector3(-2.2 * s, 0, 0))
+			_kick_bone("head", Vector3(-3.5 * s, randf_range(-0.8, 0.8), 0))
+			_kick_bone("shoulder_l", Vector3(0, 0, 1.0 * s))
+		for c in WAKE_COUGHS:
+			if t >= c:
+				ang -= 0.16 * exp(-(t - c) * 9.0)
+	elif t < WAKE_RISE:
+		if _wake_cued <= WAKE_COUGHS.size():
+			_wake_cued = WAKE_COUGHS.size() + 1
+			wake_cue.emit("up")
+		var k := smoothstep(WAKE_GATHER, WAKE_RISE, t)
+		pa = WAKE_SIT_POSE
+		pb = WAKE_CROUCH
+		pk = k
+		ang = lerpf(-0.12, -0.42, k)
+	else:
+		var k := smoothstep(WAKE_RISE, WAKE_END, t)
+		pa = WAKE_CROUCH
+		pb = WAKE_CROUCH
+		pw = 1.0 - k
+		ang = lerpf(-0.42, 0.0, k)
+		contact = 1.0 - k
+	var pivot := Vector3(0, _wake_hip, 0)
+	var b := Basis(Vector3.RIGHT, ang)
+	rig.transform = Transform3D(b, pivot - b * pivot)
+	_wake_pose(pa, pb, pk, pw, ang)
+	rig.position.y += _clearance() * contact + lift
+	if not wake_holding and t >= WAKE_END:
+		_end_seq()
+		wake_cue.emit("done")
 
 
 ## How far the lowest part of the body is above (+) or below (-) the floor,

@@ -493,6 +493,9 @@ func _respawn() -> void:
 		BeyondTravel.last_spawn = &""
 		Combat.set_meta_flag("woke_after_death", true)
 		BeyondTravel.return_to_outpost(get_tree())
+	elif scene and scene.get("outpost") is OutpostBuilder:
+		# Died in the outpost: the Moonwell's waters bring you back.
+		MoonwellWake.start(body, scene.outpost.town, false)
 	else:
 		Combat.health_of(body).revive(1.0)
 		hud.death_clear()
@@ -506,9 +509,9 @@ func _after_arrival() -> void:
 	var scene := get_tree().current_scene
 	if Combat.take_meta_flag("woke_after_death"):
 		if FallenPack.has_any():
-			hud.notice("You wake at the outpost, sore and empty-handed. Your pack still lies where you fell beyond the Wall: it's marked on your map.")
+			hud.notice("The Moonwell gives you back, gasping and empty-handed. Your pack still lies where you fell beyond the Wall: it's marked on your map.")
 		else:
-			hud.notice("You wake at the outpost, sore and empty-handed.")
+			hud.notice("The Moonwell gives you back, gasping and empty-handed.")
 	if scene and scene.has_method("spawn_position"):
 		FallenPack.restore(scene)   # your packs lie where you fell
 		_rival_spawner = RivalSpawner.new()
