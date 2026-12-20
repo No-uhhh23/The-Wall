@@ -25,6 +25,7 @@ extends RefCounted
 ##   porch           bool                              stairs   bool (upper floor walkable)
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
+##   back_door       bool: a second doorway in the middle of the back (-Z) wall
 
 const TownDressing := preload("res://scripts/outpost/town/town_dressing.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
@@ -163,6 +164,8 @@ func _shell() -> void:
 		_timber(0.0, h1, hw, hd, true)
 	_corner_quoins(0.0, h1, hw, hd, wall)
 	_door()
+	if spec.get("back_door", false):
+		_back_door()
 	await Pace.rest("house: ground floor")
 	# upper floors
 	var y := h1
@@ -209,8 +212,15 @@ func _shell() -> void:
 ## Four walls (outer faces at +-ohw, +-ohd). The front (+Z) wall gets the doorway.
 func _ring_walls(y0: float, h: float, ohw: float, ohd: float, t: float, mat: String, with_door: bool) -> void:
 	var yc := y0 + h / 2
-	# back
-	tm.box(Vector3(0, yc, -ohd + t / 2), Vector3(ohw * 2, h, t), mat)
+	# back (split around a back doorway when the spec asks for one)
+	if with_door and spec.get("back_door", false):
+		var bz := -ohd + t / 2
+		tm.box(Vector3((-ohw - DW / 2) / 2, yc, bz), Vector3(ohw - DW / 2, h, t), mat)
+		tm.box(Vector3((ohw + DW / 2) / 2, yc, bz), Vector3(ohw - DW / 2, h, t), mat)
+		if y0 + h > DH + 0.1:
+			tm.box(Vector3(0, (DH + y0 + h) / 2, bz), Vector3(DW, y0 + h - DH, t), mat)
+	else:
+		tm.box(Vector3(0, yc, -ohd + t / 2), Vector3(ohw * 2, h, t), mat)
 	# sides
 	tm.box(Vector3(-ohw + t / 2, yc, 0), Vector3(t, h, ohd * 2 - 2 * t), mat)
 	tm.box(Vector3(ohw - t / 2, yc, 0), Vector3(t, h, ohd * 2 - 2 * t), mat)
@@ -482,6 +492,20 @@ func _door() -> void:
 	tm.pop()
 
 
+## A plain timber frame and an open plank leaf in the back doorway, with a
+## doorstep outside (the garden side).
+func _back_door() -> void:
+	tm.push_at(Vector3(0, 0, -hd), 180)
+	for sx in [-1, 1]:
+		tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
+	tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
+	tm.push_at(Vector3(DW / 2 - 0.05, 0, -T + 0.04), 105.0)
+	tm.box(Vector3(-(DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), "boards", Vector3.ZERO, false)
+	tm.pop()
+	tm.box(Vector3(0, 0.02, 0.5), Vector3(DW + 0.5, 0.08, 0.9), "flagstone", Vector3.ZERO, false)
+	tm.pop()
+
+
 func _roof(gable_mat: String) -> void:
 	var roof_mat: String = spec.get("roof", "shingle_red")
 	var pitch: float = spec.get("pitch", rng.randf_range(0.85, 1.25))
@@ -746,8 +770,8 @@ func _details() -> void:
 	}
 	var items: Array = kinds.get(kind, ["crates", "barrels", "broom"]).duplicate()
 	var slots := []
-	# back wall
-	for t in [-0.5, 0.0, 0.5]:
+	# back wall (the middle stays clear of a back door)
+	for t in ([-0.5, 0.5] if spec.get("back_door", false) else [-0.5, 0.0, 0.5]):
 		slots.append([Vector3(t * (hw - 1.2) * 2.0, 0, -hd), Vector3(0, 0, -1), Vector3(1, 0, 0)])
 	# side walls (not where the chimney stands or the turret sits)
 	for sx in [-1.0, 1.0]:
@@ -1140,7 +1164,8 @@ func _apothecary(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var x := room.position.x + 0.9
 	while x < room.end.x - 0.9:
-		TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, "potions", rng)
+		if not (spec.get("back_door", false) and absf(x) < DW / 2 + 0.9):
+			TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, "potions", rng)
 		x += 1.75
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.get_center().y), 0, 2.6)
 	TownFurniture.bottles(tm, Vector3(room.get_center().x, y + 1.12, room.get_center().y), rng, 6)

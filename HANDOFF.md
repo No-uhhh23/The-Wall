@@ -5,6 +5,34 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**APOTHECARY CLASS (Dec 20, branch `claude/project-thread-6r9znu`, unmerged, untested in Godot).**
+Noah: 6th class "Apothecary", **Lily only** (attractive blonde woman, no male version). She does NOT
+climb the cliff: a new game starts living in town on her own plot, with an apothecary building whose
+**back door opens onto a big flower field** for picking herbs. **No potion system yet.** Noah's logo
+(`textures/apothecary/moss_wildflower_logo.png`, "Moss & Wildflower, Paints and Potions") must be
+**carved into a slab of wood** as the shop sign.
+- DONE (commit 1): ClassCatalog `apothecary` (IDS, `TOWNSFOLK`, `starts_in_town()`, `names.female="Lily"`,
+  `only_sex="female"`); select screen locks sex + shows "Lily, the Apothecary" (buttons shrunk to fit 6);
+  human skin shader `apothecary_body.gdshader`, linen "Herbwife's Shawl" `apothecary_cloak.gdshader`;
+  CharacterMaterials/CloakBuilder/BEARING/combatant/skill tree (uses Verdant tree) entries; garb
+  `garb_apothecary` in tools/sculpt/armory.py baked female only (models/people/garb_apothecary_*_female.res):
+  blonde mane + braid, blouse, sage bodice, long skirt + apron, hose, bare-skin gloves, boots.
+- DONE (uncommitted -> committed with this note): TownBuilding spec key `back_door` (gap in back wall,
+  `_back_door()` frame/leaf/step, apothecary shelves and back clutter keep the middle clear).
+- TODO 2: GameFlow.begin_new_game: if `ClassCatalog.starts_in_town(class_id)`: SaveGame.new_game,
+  Journey.reset_for_new_game(), SaveGame.mark_intro_done(), go straight to GAME (skip intro.tscn).
+  main.gd places the player at PlayerSpawn every load: for apothecary put her at her shop door instead
+  (before `_place_returning_player()`).
+- TODO 3: new `scripts/housing/apothecary_home.gd` added by main.gd only when class is apothecary:
+  find a clear ~32x36 m spot in town (scan like tests/housing_test.gd `_footprint_clear`; Cliffside Row
+  plots are x -213..-139), TownBuilding.build spec {kind "apothecary", goods "potions", back_door true,
+  ivy, flowers, title ""}, low fence, and behind it a flower field with Herbs (`flowers`, `spikes`=lavender,
+  `bush`; one MultiMesh per kind, keep instances ~1000 for framerate) on soil strips with a centre path.
+  Carved sign: wood board + shader using the logo luminance as a mask (dark = recessed, darker grain,
+  bump from luminance derivative). Then headless parse check + one render.
+- Cloud Godot: run `godot --headless --import` first (~10 min) or scripts fail to parse.
+
+
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
 every session: commit, publish and update this section after each finished
 chunk, so any session can take over. Tick things off here as they land.
