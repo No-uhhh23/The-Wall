@@ -195,9 +195,15 @@ where it left the published `main`), not with a plain `git merge`.
       (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
       in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
       --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
-      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
-      plain boxes and cylinders under the masonry texture; notice board and crates
-      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
+      Dec 21 (thread "Make secret places look special", second PR): Geode Crown rim = rock
+      slabs (`_mon._piece` stone1/3/4 on `Monuments.cliff_material`; those models are thin
+      0.3 x 1.25 x 0.25 spikes, so scale x/z up a lot); Drowned Temple tiers faced with
+      `Hewn.wall` courses, steps of laid blocks, columns of `Hewn.chimney` drums (some
+      fallen), lintel stones (material `Hewn.stone("mire")`); `TownFurniture.crate` = boards,
+      edge battens, braces (one box shape); tavern notice board = boards, frame, hood.
+      Hidden-cave doorways use `tm.hewn` with the region stone: `BeyondMats` now makes
+      `<key>_cut` for its own stone keys too. Views: beyond_sites_shots "steps", "rim".
+      NEXT: Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -2684,3 +2690,62 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Secret places looks (2026-12-21, thread "Make secret places look special")
+- Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber
+  rises from under the ground to a lumpy crown, with a brow over the passage and a rock face at the mouth (open over
+  the door). It uses the beyond terrain's own material (`SecretMats.land`, set in `Secrets._build_beyond`), so grass,
+  dirt, rock on steep parts and snow come from terrain_pbr and the hill melts into the land. Vertex colour = how snowy
+  the generator's ground is there (`_land_colour`). Underside in cave rock where the chamber could show it.
+  Collision: one ConcavePolygonShape3D. `_kh(x, z)` = hill height, used by `_mound_dressing` / `_shrubs`.
+  Rock outcrops, the face crags and the outer passage rocks use `nature_rock` (NatureMats.rock, photo-textured).
+  Without the land material (outpost, tests) the hill falls back to the theme's mound key via TownMesh.
+- Wardens' Sealed Vault facade (`_vault`): hewn "ancient" stone (Stones): pilasters, wedge-stone arch with the seven
+  sockets on it, dark tympanum with the Wardens' eye, lintel, cornice and frieze panels, buttresses, fallen blocks,
+  moss, hewn steps instead of the marble ramp. Theme "vault" stone is now `ancient_cut`.
+- Relic Vault collector's bounty: selling a made-whole collection (chess set, Sundered Crown, First Wardens' lantern)
+  to Custodian Aurel pays +50% once per collection (`LootCatalog.COLLECTOR_BOUNTY`, saved in
+  `SaveGame.extra["collector_bounties"]`; `ShopCatalog.collector_bounty`). The vault buys those sets whatever their kind.
+  Test: `tests/collector_bounty_test.gd` (headless; in the cloud Godot may not exit after quit(), use `timeout`).
+- Renders: `tests/secrets_shots.gd -- --no-mobs --only=id1,id2` (new "front" view for grottos). Before-shots: project
+  files `secrets-looks/`. secrets_test: 5818 checks, 0 failed.
+- Not done: the grotto dolmen doorways are still themed masonry boxes (only `stone_warm` has a `_cut` key for hewn
+  stone); interiors (pale crag walls) unchanged.
+
+## Menus polish pass (2026-12-21)
+- Rendered all 8 pages (`tests/menus_shots.gd`, now covers creatures + chronicle; `-- --plain` ~30 s, over the outpost ~12 min in the cloud).
+- Inventory: Health / Stamina under Attributes read the player's real pools (were gear bonus only, so 0). Crit chance / block reduction show as % (were 0.08 / 0.3). Cost stats (stamina, mana) count lower as better in the green/red compare.
+- Skills: the open tree has a tinted, accent-barred row; active skills wear corner brackets instead of a full square; hovered star glows; bottom row no longer runs into the key hints. The tree canvas takes pad / keyboard focus: d-pad or arrows walk between stars, A / Enter learns, left off the edge returns to the tree list. Tree-list focus survives its rebuild.
+- Settings: `SettingsPanel.embedded` (set by the Settings tab) hides its own heading and Back button and wears UiTheme chips / ghost button, so it matches the other pages. Controls list adds L, U, 1-8. Voice volume slider has a label and %.
+- Creatures: 4-column grid filling the width; known creatures are pad-focusable and select on focus; empty detail card explains the bestiary.
+- Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
+- Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).
+
+## Town detail pass (Dec 21, thread "Add detail to the outpost town")
+Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the worst spots: blocky duel ring seats, red brick patches on plaster that read like blood stains, machine-even roof tiles, boxy stall counters and doorsteps.
+- `town_surface.gdshader`: shingles (pattern 3) and slates (9) now have uneven widths (`sh_joint`), tiles hung high or skewed, cupping, cracked/slipped/missing tiles, ragged slate edges and flaking; moss cushions sit on the lower lips of roof tiles (scaled by `moss_amount`). Plaster (6): rising damp band with a salt tidemark at the foot (`v_local_y`), limewash layers, and fallen render now shows rubble stone in lime with a proud broken edge instead of red brick (`patch_amount` still drives it; Lily's keys have it off). Beyond castles share the shader, so their roofs and plaster changed too.
+- Duel ring (`TownBuilder._duel_seats`): kerb of long hewn blocks, seats are curved tiers of `Stones.block` laid course on course with joints broken, weathered `timber` planks on top; one box collider per stretch. About 600 blocks (~65k tris, rows 3).
+- Stall plinths on slopes get a worn front step and a few fallen stones; stall counters are upright boards of uneven widths with rails and a thick timber top with a rounded front edge (`TownProps.stall`).
+- Every front and back door has a hewn doorstep (`TownBuilding._doorstep`, `flagstone_cut`, sometimes two stones and a pinning stone) instead of a flat box.
+- Checks: `tests/town_test.gd` 40/40 buildings entered, first-night walk OK. Renders: `town_shots.gd -- duel,duel_seats,market_mid,inn_front`, `building_detail_shots.gd -- inn,inn_wall,roofs,cottage`.
+
+## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
+- Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
+  every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.
+- Rimecoil reset to full health in about 1 fight in 4: after its burrow it surfaced on top of the player, and
+  a CharacterBody standing on a turning body inherits its spin (moving-platform velocity), so it spiralled
+  ~40 m away, passed its leash and healed. Mobs now ignore platforms (`platform_floor_layers = 0`,
+  `PLATFORM_ON_LEAVE_DO_NOTHING`) and burrowers surface beside their target. 16 Rimecoil fights, no resets.
+- Monster shots, slashes and dust crashed under GateWardens (a plain Node parent, so
+  `get_parent_node_3d()` was null). `Mob._fx_root()` finds the nearest 3D ancestor instead.
+- The cavern floor stood up as a 0.2 m, 65-degree lip at the Wall face, so walking straight into the fissure
+  stopped dead. `WallCavern.floor_y` now starts 0.2 m under the outpost ground at the face (same height deeper
+  in); `MESH_VERSION` 3 rebuilds the cached rock once.
+- `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
+  and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
+- Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).
+- Staff balance (Dec 21, second PR): staves were mana-starved in boss fights (bolt 12 mana, 10/s regen ->
+  ~0.8 casts/s, ~16 dps vs bow ~24). Base staff `mana_cost` 12 -> 10 (`ItemCatalog` weapon types), and
+  `WeaponBalance` now weights sustained (mana-bound) damage more for staves and wands (burst share capped at
+  0.6, was 0.85), so the paper rating matches the playtest. Playtest `--mobs`: 0 flags, staff ~18-20 dps on
+  bosses, no more 150 s timeouts. `weapons_test --part=6/6` passes (wands rate ~10% lower on paper, same in play).

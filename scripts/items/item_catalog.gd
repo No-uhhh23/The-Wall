@@ -93,7 +93,7 @@ const WEAPON_TYPES := {
 	"halberd": {"moveset": "spear", "two": true, "dt": "slash", "w": 7.0,
 		"s": {"damage": 20, "attack_speed": 0.7, "reach": 2.6, "stamina_cost": 20, "poise": 28, "crit_chance": 0.06, "block_reduction": 0.4}},
 	"staff": {"moveset": "staff", "two": true, "dt": "magic", "w": 2.6,
-		"s": {"damage": 19, "attack_speed": 0.85, "reach": 1.9, "stamina_cost": 8, "poise": 10, "crit_chance": 0.05, "block_reduction": 0.35, "mana_cost": 12, "range": 30, "projectile_speed": 28}},
+		"s": {"damage": 19, "attack_speed": 0.85, "reach": 1.9, "stamina_cost": 8, "poise": 10, "crit_chance": 0.05, "block_reduction": 0.35, "mana_cost": 10, "range": 30, "projectile_speed": 28}},
 	"wand": {"moveset": "wand", "two": false, "dt": "magic", "w": 0.4,
 		"s": {"damage": 9, "attack_speed": 1.3, "reach": 0.6, "stamina_cost": 4, "poise": 4, "crit_chance": 0.08, "block_reduction": 0.0, "mana_cost": 6, "range": 25, "projectile_speed": 34}},
 	"bow": {"moveset": "bow", "two": true, "dt": "pierce", "w": 1.4,

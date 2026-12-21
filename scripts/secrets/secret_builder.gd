@@ -203,7 +203,6 @@ func _mural(c: Vector3, w: float, h: float) -> void:
 func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	var C := Vector3(0, 0, -3.0)
 	var rock := String(th.rock)
-	var mound := String(th.get("mound", th.rock))
 	var mouth_z := C.z + R + 6.0
 	var top := 5.2 if not big else 6.4
 	# sit the floor on the highest ground under the chamber and passage
@@ -233,30 +232,18 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		var a := TAU * k / 7.0
 		var d := Vector3(sin(a), 0, cos(a)) * (0.0 if k == 0 else R * 0.6)
 		_rock(C + d + Vector3(0, top + 1.6, 0), Vector3(3.6, 1.8, 3.6), rock, 0.2)
-	# the hill over it all: grass / snow / sand, with rock showing through
-	for k in 11:
-		await Pace.rest("secret: grotto")
-		var a := TAU * (k + 0.5) / 11.0
-		if absf(wrapf(a, -PI, PI)) < 0.55:
-			continue
-		var d := Vector3(sin(a), 0, cos(a))
-		var p := C + d * (R + 6.8)
-		p.y = minf(_g(p.x, p.z), 0.0) + 2.0
-		_crag(p, Vector3(rng.randf_range(5.0, 5.6), rng.randf_range(4.4, 5.0), rng.randf_range(4.6, 5.4)), mound, 0.1)
-		_shape_box(p + Vector3(0, 0.6, 0), Vector3(6.0, 5.0, 5.0), a)
-		if rng.randf() < 0.5:
-			_rock(p + d * 2.0 + Vector3(0, 1.2, 0), Vector3(1.6, 1.4, 1.4))
-	_crag(C + Vector3(0, top + 3.5, 0.4), Vector3(R + 6.0, 3.0, R + 5.6), mound, 0.08, 14, 8)
+	# the hill over it all: one sweep of land with rock breaking through
+	_crag(C + Vector3(0, top + 1.2, 0), Vector3(R + 1.6, 1.8, R + 1.6), rock, 0.12, 14, 8)
+	await _knoll(C, R, top, mouth_z, hw)
 	# passage: crags either side, a lintel of rock over it, hill on top
 	var pz := C.z + R - 0.4
 	var z := pz + 0.6
 	while z < mouth_z + 0.5:
 		await Pace.rest("secret: grotto")
 		for sx in [-1.0, 1.0]:
-			_rock(Vector3(sx * (hw + 2.0), 2.0, z), Vector3(2.2, 3.0, 1.9))
-			_crag(Vector3(sx * (hw + 4.2), 1.2, z), Vector3(3.0, 3.2, 2.6), mound, 0.14)
-		_rock(Vector3(0, top - 0.7 + 1.5, z), Vector3(hw + 2.2, 1.6, 1.7), rock, 0.2)
-		_crag(Vector3(0, top + 2.0, z - 0.4), Vector3(hw + 3.6, 2.2, 2.6), mound, 0.14)
+			_crag(Vector3(sx * (hw + 2.0), 2.0, z), Vector3(2.2, 3.0, 1.9), _outcrop_mat() if z > mouth_z - 2.6 else rock, 0.3)
+		if z < mouth_z - 1.6:   # the hill's face covers the last stretch
+			_rock(Vector3(0, top - 0.7 + 1.5, z), Vector3(hw + 2.2, 1.6, 1.7), rock, 0.2)
 		z += 2.4
 	for sx in [-1.0, 1.0]:
 		await Pace.rest("secret: grotto")
@@ -266,22 +253,28 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	# carved door frame at the mouth (old, worn)
 	var st := String(th.stone)
 	var fz := mouth_z + 0.2
-	if seal != "illusory":
-		# a worn dolmen portal: two carved uprights, a heavy lintel, a capstone
+	if seal != "illusory" and seal != "sigils":
+		# a worn portal of dressed stones: jambs laid block on block, a heavy
+		# lintel, a capstone, every stone a little off true
 		for sx in [-1.0, 1.0]:
 			tm.push(Transform3D(Basis(Vector3.FORWARD, sx * -0.04), Vector3(sx * (hw + 0.45), 0, fz)))
-			tm.box(Vector3(0, 1.85, 0), Vector3(0.85, 3.7, 1.0), st)
-			for k in 4:
-				tm.box(Vector3(0, 0.8 + k * 0.75, 0.51), Vector3(0.42, 0.42, 0.04), String(th.glow) if k == 2 else "stone_dark", Vector3(0, 0, 45), false)
+			tm.hewn(Vector3(0, 1.85, 0), Vector3(0.95, 3.7, 1.05), st, Vector3.ZERO, false, 0.15)
+			tm.box(Vector3(0, 2.3, 0.56), Vector3(0.36, 0.36, 0.04), String(th.glow), Vector3(0, 0, 45), false)
 			tm.pop()
-			tm.box(Vector3(sx * (hw + 0.45), 0.12, fz + 0.1), Vector3(1.2, 0.3, 1.3), st)
-		tm.box(Vector3(0, 3.95, fz + 0.05), Vector3(hw * 2.0 + 2.6, 0.8, 1.3), st, Vector3(0, 0, 1.5))
-		tm.box(Vector3(0, 4.55, fz - 0.2), Vector3(hw * 2.0 + 1.2, 0.45, 1.0), st, Vector3(0, 0, -2.0))
-		_glyph(Vector3(0, 3.95, fz + 0.71), 0.26, String(th.glow))
+			tm.hewn(Vector3(sx * (hw + 0.45), 0.12, fz + 0.1), Vector3(1.3, 0.34, 1.35), st, Vector3(0, sx * 3.0, 0), false)
+			_shape_box(Vector3(sx * (hw + 0.45), 1.85, fz), Vector3(0.95, 3.7, 1.05))
+		tm.hewn(Vector3(0, 3.98, fz + 0.05), Vector3(hw * 2.0 + 2.6, 0.62, 1.25), st, Vector3(0, 0, 1.5), true)
+		tm.hewn(Vector3(0, 4.55, fz - 0.2), Vector3(hw * 2.0 + 1.2, 0.5, 0.95), st, Vector3(0, 0, -2.0), false, 0.3)
+		_glyph(Vector3(0, 3.98, fz + 0.72), 0.24, String(th.glow))
 	# approach ramp down to the ground outside
 	var gz := _g(0, mouth_z + 4.5)
-	if gz < -0.25:
-		_ramp(Vector3(0, 0.05, mouth_z + 0.4), Vector3(0, gz + 0.05, mouth_z + 4.5 + absf(gz) * 1.2), hw * 2.0 + 0.6, String(th.floor))
+	if gz < -0.25 and seal == "sigils":
+		var steps := ceili(absf(gz) / 0.32)
+		for k in steps:
+			var y := -0.32 * (k + 1)
+			tm.hewn(Vector3(rng.randf_range(-0.1, 0.1), y + 0.16 - 0.3, mouth_z + 2.9 + k * 0.62), Vector3(hw * 2.0 + 1.6 - k * 0.1, 0.6, 0.7), "ancient", Vector3(0, rng.randf_range(-1.5, 1.5), 0), true, 0.15)
+	elif gz < -0.25:
+		_ramp(Vector3(0, 0.05, mouth_z + 0.4), Vector3(0, gz + 0.05, mouth_z + 4.5 + absf(gz) * 1.2), hw * 2.0 + 0.6, String(th.stone if seal == "sigils" else th.floor))
 	# inside
 	await Pace.rest("secret: grotto")
 	_mural(C + Vector3(0, 2.3, -R + 1.1), 3.6, 3.0)
@@ -312,6 +305,200 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	elif seal == "falls":
 		_falls(Vector3(0, top + 3.6, mouth_z + 1.4), hw * 2.0 + 2.4, top + 3.6 - 0.05)
 		tm.cyl(Vector3(0, -0.3, mouth_z + 3.0), 3.6, 0.34, "ice_block" if th.dress == "ice" else "spring", 16)
+
+
+## The hill over a grotto: one continuous sweep of land, not a heap of
+## blobs. A height field round the chamber that rises from just under the
+## ground to a lumpy crown, ends in a rock face at the mouth (with the door
+## left open), and uses the land's own material, so grass, dirt, rock on
+## the steep parts and snow come from the terrain shader and the hill melts
+## into the ground. Rock outcrops break through its flanks.
+func _knoll(C: Vector3, R: float, top: float, mouth_z: float, hw: float) -> void:
+	var peak := top + 5.4
+	var rx := R + 15.0
+	var rz_back := R + 14.0
+	var rz_front := (mouth_z - C.z) * 1.9
+	var step := 1.1
+	var nx := int(ceil(rx * 2.0 / step)) + 1
+	var z0 := C.z - rz_back - 0.5
+	var nz := int(ceil((mouth_z + 0.3 - z0) / step)) + 1
+	var hs := PackedFloat32Array()
+	var ts := PackedFloat32Array()
+	hs.resize(nx * nz)
+	ts.resize(nx * nz)
+	for j in nz:
+		if j % 6 == 0:
+			await Pace.rest("secret: knoll")
+		for i in nx:
+			var x := -rx + i * step
+			var z := minf(z0 + j * step, mouth_z + 0.3)
+			var dz := z - C.z
+			var a := atan2(x, dz)
+			var wob := 1.0 + 0.14 * _noise.get_noise_1d(a * 9.0) + 0.06 * _noise.get_noise_1d(a * 23.0 + 40.0)
+			var t := Vector2(x / (rx * wob), dz / ((rz_front if dz > 0.0 else rz_back) * wob)).length()
+			var f := 1.0 - smoothstep(0.12, 1.0, t)
+			var gl := _g(x, z)
+			var lump := _noise.get_noise_2d(x * 0.45 + 300.0, z * 0.45) * 1.2 + _noise.get_noise_2d(x * 1.7, z * 1.7 - 90.0) * 0.25
+			var y := lerpf(gl - 0.6, peak, f) + lump * (4.0 * f * (1.0 - f) + 0.25 * f)
+			# a ridge over the passage, so the door sits under a brow of hill
+			if dz > R - 4.0:
+				var brow := (1.0 - smoothstep(hw + 1.2, hw + 5.5, absf(x))) * smoothstep(R - 4.0, R - 1.0, dz)
+				y = maxf(y, lerpf(y, top + 2.9 + lump * 0.4, brow))
+			hs[j * nx + i] = y
+			ts[j * nx + i] = t
+	_knoll_grid = [hs, nx, nz, -rx, z0, step]
+	var land: Material = SecretMats.land
+	var gen = root.get("gen")
+	var use_land := land != null and gen != null
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	var faces := PackedVector3Array()
+	var base := root.global_transform
+	for j in nz:
+		for i in nx:
+			var x := -rx + i * step
+			var z := minf(z0 + j * step, mouth_z + 0.3)
+			var y := hs[j * nx + i]
+			var l := hs[j * nx + maxi(i - 1, 0)]
+			var r := hs[j * nx + mini(i + 1, nx - 1)]
+			var d := hs[maxi(j - 1, 0) * nx + i]
+			var u := hs[mini(j + 1, nz - 1) * nx + i]
+			verts.append(Vector3(x, y, z))
+			norms.append(Vector3(l - r, 2.0 * step, d - u).normalized())
+			cols.append(_land_colour(gen, base * Vector3(x, y, z)))
+	for j in nz - 1:
+		for i in nx - 1:
+			var a := j * nx + i
+			if minf(minf(ts[a], ts[a + 1]), minf(ts[a + nx], ts[a + nx + 1])) > 1.04:
+				continue
+			for q in [a, a + 1, a + nx, a + 1, a + nx + 1, a + nx]:
+				idx.append(q)
+				faces.append(verts[q])
+	# the face at the mouth: rock down to the ground, open over the door
+	var fj := (nz - 1) * nx
+	for i in nx - 1:
+		var x0 := verts[fj + i].x
+		var x1 := verts[fj + i + 1].x
+		if ts[fj + i] > 1.04 and ts[fj + i + 1] > 1.04:
+			continue
+		var door := maxf(absf(x0), absf(x1)) < hw + 0.9 or (x0 < 0.0 and x1 > 0.0)
+		var zf := mouth_z + 0.3
+		var y0 := 4.7 if door else _g(x0, zf) - 0.4
+		var y1 := 4.7 if door else _g(x1, zf) - 0.4
+		var k := verts.size()
+		for v in [verts[fj + i], verts[fj + i + 1], Vector3(x1, minf(y1, verts[fj + i + 1].y), zf), Vector3(x0, minf(y0, verts[fj + i].y), zf)]:
+			verts.append(v)
+			norms.append(Vector3(0, 0.15, 1).normalized())
+			cols.append(_land_colour(gen, base * v))
+		for q in [k, k + 1, k + 2, k, k + 2, k + 3]:
+			idx.append(q)
+			faces.append(verts[q])
+	if use_land:
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = verts
+		arr[Mesh.ARRAY_NORMAL] = norms
+		arr[Mesh.ARRAY_COLOR] = cols
+		arr[Mesh.ARRAY_INDEX] = idx   # already clockwise seen from above / in front
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(0, land)
+		var mi := MeshInstance3D.new()
+		mi.name = "Knoll"
+		mi.mesh = am
+		root.add_child(mi)
+	else:
+		var mound := String(th.get("mound", th.rock))
+		for q in range(0, idx.size(), 3):
+			tm.tri(verts[idx[q]], verts[idx[q + 1]], verts[idx[q + 2]], mound, [], [norms[idx[q]], norms[idx[q + 1]], norms[idx[q + 2]]])
+	# its underside, in cave rock, for any gap between the chamber's crags
+	var under := String(th.rock)
+	for j in nz - 1:
+		for i in nx - 1:
+			var q := j * nx + i
+			if ts[q] > 0.62:
+				continue
+			for tri in [[q, q + 1, q + nx], [q + 1, q + nx + 1, q + nx]]:
+				tm.tri(verts[tri[0]], verts[tri[1]], verts[tri[2]], under, [], [-norms[tri[0]], -norms[tri[1]], -norms[tri[2]]])
+	var shape := ConcavePolygonShape3D.new()
+	shape.backface_collision = true
+	shape.set_faces(faces)
+	tm.add_shape(shape, Transform3D())
+	await Pace.rest("secret: knoll")
+	# rock breaking through: a few big outcrops on the flanks, a broken face
+	# either side of the mouth, scree at the foot
+	var out := _outcrop_mat()
+	var n := 7 if R < 7.0 else 9
+	for k in n:
+		var a := TAU * (k + rng.randf_range(0.2, 0.8)) / n
+		if absf(wrapf(a, -PI, PI)) < 0.7:
+			continue
+		var dist := rng.randf_range(0.45, 0.78)
+		var p := C + Vector3(sin(a) * rx * dist, 0, cos(a) * rz_back * dist)
+		p.y = _kh(p.x, p.z) - 0.4
+		var sz := Vector3(rng.randf_range(1.6, 2.8), rng.randf_range(1.2, 2.4), rng.randf_range(1.5, 2.6))
+		_crag(p, sz, out, 0.34)
+		if rng.randf() < 0.6:
+			var q := p + Vector3(rng.randf_range(-2.4, 2.4), 0, rng.randf_range(-2.4, 2.4))
+			q.y = _kh(q.x, q.z) - 0.2
+			_crag(q, sz * rng.randf_range(0.35, 0.55), out, 0.3, 12, 8)
+	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: knoll")
+		for k in 3:
+			var x: float = sx * (hw + 2.6 + k * 2.3 + rng.randf_range(-0.4, 0.4))
+			var h := maxf(_kh(x, mouth_z - 0.5), 1.0)
+			_crag(Vector3(x, h * 0.3, mouth_z - 0.3), Vector3(rng.randf_range(1.8, 2.4), h * 0.38 + 0.3, 1.3), out, 0.38, 14, 10)
+		for k in 4:
+			var q: Vector3 = Vector3(sx * rng.randf_range(hw + 1.6, hw + 7.0), 0, mouth_z + rng.randf_range(0.6, 2.4))
+			q.y = _g(q.x, q.z)
+			_crag(q, Vector3.ONE * rng.randf_range(0.3, 0.6), out, 0.3, 8, 6)
+
+
+var _knoll_grid: Array = []
+
+
+## Height of the knoll at local (x, z) (ground where there is none).
+func _kh(x: float, z: float) -> float:
+	if _knoll_grid.is_empty():
+		return _g(x, z)
+	var hs: PackedFloat32Array = _knoll_grid[0]
+	var nx: int = _knoll_grid[1]
+	var nz: int = _knoll_grid[2]
+	var st: float = _knoll_grid[5]
+	var fx := clampf((x - float(_knoll_grid[3])) / st, 0.0, nx - 1.001)
+	var fz := clampf((z - float(_knoll_grid[4])) / st, 0.0, nz - 1.001)
+	var i := int(fx)
+	var j := int(fz)
+	var tx := fx - i
+	var tz := fz - j
+	var a := lerpf(hs[j * nx + i], hs[j * nx + i + 1], tx)
+	var b := lerpf(hs[(j + 1) * nx + i], hs[(j + 1) * nx + i + 1], tx)
+	return maxf(lerpf(a, b, tz), _g(x, z))
+
+
+## Vertex colour for the land shader on a plain mesh: grey = how snowy the
+## generator made the ground there (white snow only where the land has it).
+func _land_colour(gen, w: Vector3) -> Color:
+	if gen == null:
+		return Color(0, 0, 0, 1)
+	var sz := BeyondWorldGen.SIZE
+	var xi := clampi(int(round((w.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING)), 0, sz - 1)
+	var zi := clampi(int(round((w.z + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING)), 0, sz - 1)
+	var s := (zi * sz + xi) * 3
+	var g: PackedByteArray = gen.ground
+	if s + 2 >= g.size():
+		return Color(0, 0, 0, 1)
+	var m := minf(g[s], minf(g[s + 1], g[s + 2])) / 255.0
+	return Color(m, m, m, 1.0)
+
+
+## Rock that matches the land's own cliffs (photo-textured), or the theme's.
+func _outcrop_mat() -> String:
+	if SecretMats.land != null and NatureMats.available():
+		return "nature_rock"
+	return String(th.rock)
 
 
 ## Deep caves: stalagmites, hanging stalactites, rubble and two side niches
@@ -410,56 +597,65 @@ func _falls(top_centre: Vector3, width: float, height: float) -> void:
 func _mound_dressing(C: Vector3, R: float, top: float) -> void:
 	match String(th.dress):
 		"ice":
-			tm.blob(C + Vector3(0, top + 4.6, 0), Vector3(R + 0.6, 1.0, R + 0.6), "snow_cap", 12, 4)
 			for k in 7:
 				var a := rng.randf() * TAU
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := C + d * rng.randf_range(R + 3.0, R + 6.5)
-				p.y = _g(p.x, p.z)
+				p.y = _kh(p.x, p.z)
 				tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.35).normalized())), p))
 				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.5, 0.2), Vector2(0.4, 1.8), Vector2(0, rng.randf_range(2.4, 4.0))], 6, "ice_block")
 				tm.pop()
 		"mushrooms", "mire":
-			tm.blob(C + Vector3(-2, top + 4.1, 1), Vector3(4.5, 1.2, 4.0), "leaf_dark", 10, 4)
-			tm.blob(C + Vector3(3, top + 3.8, -2), Vector3(3.5, 1.1, 3.2), "ivy", 9, 4)
+			_shrubs(C, R, 5, "leaf_dark" if th.dress == "mushrooms" else "ivy")
 			for k in 10:
 				var a := rng.randf() * TAU
 				var p := C + Vector3(sin(a), 0, cos(a)) * rng.randf_range(R + 4.0, R + 8.0)
-				p.y = _g(p.x, p.z)
+				p.y = _kh(p.x, p.z)
 				var s := rng.randf_range(0.4, 1.1)
 				tm.cyl(p, s * 0.18, s * 1.1, "mushroom_stem", 6)
 				tm.lathe(p + Vector3(0, s, 0), [Vector2(0, 0), Vector2(s * 0.7, 0), Vector2(s * 0.5, s * 0.3), Vector2(0, s * 0.45)], 8, "mushroom_glow" if th.dress == "mushrooms" else "mushroom_cap")
 		"ivy", "heather":
-			tm.blob(C + Vector3(1, top + 4.2, 0), Vector3(4.8, 1.2, 4.6), "hedge" if th.dress == "ivy" else "leaf_autumn", 10, 4)
-			for k in 6:
-				var a := rng.randf() * TAU
-				var p := C + Vector3(sin(a), 0, cos(a)) * rng.randf_range(R + 5.0, R + 8.0)
-				p.y = _g(p.x, p.z) + 0.3
-				tm.blob(p, Vector3(1.2, 0.8, 1.1), "hedge" if th.dress == "ivy" else "leaf_autumn", 7, 4)
+			_shrubs(C, R, 9, "hedge" if th.dress == "ivy" else "leaf_autumn")
 		"sand":
 			for k in 6:
 				var a := rng.randf() * TAU
 				var p := C + Vector3(sin(a), 0, cos(a)) * rng.randf_range(R + 4.0, R + 7.0)
-				p.y = _g(p.x, p.z)
+				p.y = _kh(p.x, p.z)
 				tm.blob(p, Vector3(2.6, 0.7, 2.0), "sand_plain", 8, 3)
 		"embers":
 			for k in 8:
 				var a := rng.randf() * TAU
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := C + d * rng.randf_range(R + 4.0, R + 8.0)
-				p.y = _g(p.x, p.z)
+				p.y = _kh(p.x, p.z)
 				tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.25).normalized())), p))
 				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.6, 0.2), Vector2(0.35, 2.0), Vector2(0, rng.randf_range(3.0, 5.0))], 5, "obsidian")
 				tm.pop()
-			tm.box(C + Vector3(0, top + 3.3, 0), Vector3(0.25, 0.05, R * 1.6), "ember_seam", Vector3(0, 30, 0), false)
+			for k in 5:
+				var q := C + Vector3(-R * 0.5 + k * R * 0.25, 0, -R * 0.3 + k * R * 0.15)
+				q.y = _kh(q.x, q.z) + 0.02
+				tm.box(q, Vector3(0.22, 0.05, R * 0.3), "ember_seam", Vector3(0, 30 + k * 9, 0), false)
 		"crystals", "gold":
 			for k in 6:
 				var a := rng.randf() * TAU
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := C + d * rng.randf_range(R + 3.0, R + 7.0)
-				p.y = _g(p.x, p.z)
+				p.y = _kh(p.x, p.z)
 				var cl := rng.randf_range(3.0, 4.6)
 				CrystalCluster.into_town_mesh(tm, p, Vector3.UP + d * 0.4, 0.55, cl, CrystalCluster.palette_for("prism" if th.dress == "crystals" else "crystal"), int(p.x * 131.0 + p.z * 17.0))
+
+
+## Low bushes bedded into the knoll's flanks and crown (never one big cap).
+func _shrubs(C: Vector3, R: float, count: int, mat: String) -> void:
+	for k in count:
+		var a := TAU * (k + rng.randf_range(0.1, 0.9)) / count
+		if absf(wrapf(a, -PI, PI)) < 0.5:
+			continue
+		var p := C + Vector3(sin(a), 0, cos(a)) * rng.randf_range(R * 0.4, R + 7.5)
+		p.y = _kh(p.x, p.z) - 0.15
+		var s := rng.randf_range(0.7, 1.3)
+		tm.blob(p, Vector3(1.3, 0.75, 1.15) * s, mat, 8, 4)
+		tm.blob(p + Vector3(rng.randf_range(-0.9, 0.9), 0.2, rng.randf_range(-0.9, 0.9)) * s, Vector3(0.8, 0.6, 0.75) * s, mat, 7, 4)
 
 
 func _chamber_dressing(C: Vector3, R: float) -> void:
@@ -747,22 +943,94 @@ func _vault() -> void:
 	await _grotto(7.4, 1.8, "sigils", true)
 	var mouth: Vector3 = anchors.mouth
 	var st := String(th.stone)
-	# carved facade round the door
-	tm.box(mouth + Vector3(0, 3.4, 0.2), Vector3(9.5, 7.2, 0.8), "carved_dark", Vector3.ZERO, false)
-	tm.box(mouth + Vector3(0, 7.2, 0.4), Vector3(10.5, 0.8, 1.4), st)
-	tm.box(mouth + Vector3(0, 0.2, 0.6), Vector3(10.5, 0.4, 2.0), st)
-	# the seven sockets, in an arc over the door
-	var sockets := []
-	for k in SecretCatalog.SIGIL_COUNT:
-		await Pace.rest("secret: vault")
-		var a := lerpf(-1.05, 1.05, k / 6.0)
-		var p := mouth + Vector3(sin(a) * 3.0, 4.0 + cos(a) * 1.9, 0.65)
-		tm.cyl(p - Vector3(0, 0, 0.1), 0.34, 0.2, st, 10)
-		sockets.append(p + Vector3(0, 0, 0.08))
-	anchors["sockets"] = sockets
+	var hw: float = anchors.hw
+	tm.push(Transform3D(Basis(), mouth))
+	# threshold: worn flags, a step down at the front
+	tm.hewn(Vector3(0, -0.12, 0.9), Vector3(7.4, 0.36, 1.6), "ancient", Vector3(0, 0, 0.6), true, 0.2)
+	tm.hewn(Vector3(0.2, -0.38, 2.2), Vector3(6.2, 0.4, 1.1), "ancient", Vector3(0, 1.5, -0.8), true, 0.35)
+	# pilasters either side of the door: stacked blocks, a capital, a plinth
 	for sx in [-1.0, 1.0]:
 		await Pace.rest("secret: vault")
-		_warden_statue(mouth + Vector3(sx * 4.6, 0.4, 1.4), 0.0, 5.6)
+		var x: float = sx * (hw + 0.75)
+		tm.hewn(Vector3(x, 0.35, 0.25), Vector3(1.5, 0.7, 1.3), "ancient", Vector3.ZERO, true, 0.0)
+		var y := 0.7
+		var k := 0
+		while y < 4.0:
+			var hgt := rng.randf_range(0.62, 0.86)
+			tm.hewn(Vector3(x + rng.randf_range(-0.04, 0.04), y + hgt * 0.5, 0.15), Vector3(1.15 if k % 2 == 0 else 1.05, hgt - 0.03, 1.0), "ancient", Vector3(0, rng.randf_range(-2, 2), rng.randf_range(-1.2, 1.2)), false)
+			y += hgt
+			k += 1
+		tm.hewn(Vector3(x, 4.35, 0.25), Vector3(1.5, 0.5, 1.25), "ancient", Vector3(0, 0, sx * 1.5), false)
+		_shape_box(Vector3(x, 2.2, 0.15), Vector3(1.2, 4.4, 1.0))
+		# heavy buttress of rough slabs where the facade meets the hill
+		var bx: float = sx * (hw + 3.9)
+		tm.hewn(Vector3(bx, 1.4, -0.2), Vector3(2.0, 2.8, 1.6), "ancient", Vector3(0, sx * 4.0, sx * -2.0), true, 0.25)
+		tm.hewn(Vector3(bx - sx * 0.2, 3.9, -0.35), Vector3(1.7, 2.2, 1.4), "ancient", Vector3(0, sx * -3.0, sx * 3.0), true, 0.4)
+		tm.hewn(Vector3(bx - sx * 0.5, 5.6, -0.5), Vector3(1.3, 1.3, 1.2), "ancient", Vector3(rng.randf_range(-6, 6), 0, sx * 7.0), false, 0.5)
+	# lintel over the door
+	tm.hewn(Vector3(0, 4.7, 0.2), Vector3(hw * 2.0 + 0.9, 0.62, 1.05), "ancient", Vector3(0, 0, -0.8), true)
+	# the arch: wedge stones round an ellipse, a big keystone at the top
+	var ax := hw + 0.8
+	var ay := 1.9
+	var cy := 4.7
+	var n := 11
+	for k in n:
+		var a0 := lerpf(-PI * 0.5, PI * 0.5, float(k) / n)
+		var a1 := lerpf(-PI * 0.5, PI * 0.5, float(k + 1) / n)
+		var am := (a0 + a1) * 0.5
+		var p := Vector3(sin(am) * ax, cy + cos(am) * ay, 0.2)
+		var tang := Vector2(cos(am) * ax, -sin(am) * ay).normalized()
+		var roll := rad_to_deg(atan2(tang.y, tang.x))
+		var key := k == n / 2
+		var length := Vector2(sin(a1) * ax - sin(a0) * ax, cos(a1) * ay - cos(a0) * ay).length()
+		tm.hewn(p, Vector3(length - 0.05, 0.95 if not key else 1.35, 1.0 if not key else 1.2), "ancient", Vector3(0, 0, roll), false)
+	# tympanum: dark carved stone filling the arch, the Wardens' eye in it
+	var fan := 12
+	for k in fan:
+		var a0 := lerpf(-PI * 0.5, PI * 0.5, float(k) / fan)
+		var a1 := lerpf(-PI * 0.5, PI * 0.5, float(k + 1) / fan)
+		tm.tri(Vector3(0, cy, -0.15), Vector3(sin(a0) * (ax - 0.3), cy + cos(a0) * (ay - 0.3), -0.15), Vector3(sin(a1) * (ax - 0.3), cy + cos(a1) * (ay - 0.3), -0.15), "carved_dark", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	tm.blob(Vector3(0, cy + 0.75, -0.1), Vector3(0.62, 0.34, 0.08), "stone_dark", 10, 3)
+	_glyph(Vector3(0, cy + 0.75, -0.0), 0.2, String(th.glow))
+	# the seven sockets on the arch stones
+	var sockets := []
+	for k in SecretCatalog.SIGIL_COUNT:
+		var a := lerpf(-1.1, 1.1, k / 6.0)
+		var p := Vector3(sin(a) * ax, cy + cos(a) * ay, 0.72)
+		tm.cyl(p - Vector3(0, 0, 0.1), 0.3, 0.16, "stone_dark", 10)
+		tm.cyl(p - Vector3(0, 0, 0.14), 0.38, 0.06, String(th.glow) if k == 3 else "ancient_cut", 12)
+		sockets.append(mouth + p + Vector3(0, 0, 0.06))
+	anchors["sockets"] = sockets
+	# cornice and a frieze of carved panels: the Wardens' march
+	await Pace.rest("secret: vault")
+	var top := cy + ay + 1.0
+	tm.hewn(Vector3(0, top, 0.05), Vector3(hw * 2.0 + 8.2, 0.7, 1.3), "ancient", Vector3(0, 0, 0.7), true, 0.15)
+	for k in 7:
+		var x := (k - 3) * 1.55
+		if absf(x) < 1.0:
+			continue
+		var py := top - 0.95 if absf(x) > ax + 0.6 else top + 0.75
+		tm.box(Vector3(x, py, 0.05), Vector3(1.25, 0.95, 0.4), "carved_dark")
+		tm.box(Vector3(x - 0.18, py - 0.08, 0.27), Vector3(0.16, 0.5, 0.05), "ancient_cut", Vector3.ZERO, false)
+		tm.blob(Vector3(x - 0.18, py + 0.26, 0.27), Vector3(0.09, 0.1, 0.05), "ancient_cut", 6, 3)
+		tm.box(Vector3(x + 0.18, py - 0.02, 0.27), Vector3(0.06, 0.66, 0.05), "ancient_cut", Vector3(0, 0, -8), false)
+	tm.hewn(Vector3(0, top + 1.45, -0.25), Vector3(hw * 2.0 + 5.0, 0.6, 1.1), "ancient", Vector3(0, 0, -1.0), false, 0.3)
+	# time: fallen stones, ivy down the face, moss in the joints
+	for k in 4:
+		var q := Vector3(rng.randf_range(-6.5, 6.5), 0, rng.randf_range(2.0, 4.5))
+		if absf(q.x) < 2.2:
+			q.x += signf(q.x + 0.01) * 2.4
+		q.y = _g(q.x, q.z + mouth.z) - mouth.y + 0.2
+		tm.hewn(q, Vector3(rng.randf_range(0.7, 1.1), rng.randf_range(0.45, 0.7), rng.randf_range(0.6, 0.9)), "ancient", Vector3(rng.randf_range(-20, 20), rng.randf() * 360.0, rng.randf_range(-25, 25)), false, 0.4)
+	for sx in [-1.0, 1.0]:
+		var ix: float = sx * rng.randf_range(hw + 2.4, hw + 4.0)
+		tm.blob(Vector3(ix, top + 0.38, 0.2), Vector3(1.3, 0.22, 0.75), "cave_moss", 8, 3)
+		tm.blob(Vector3(ix * 0.8, 0.75, 0.5), Vector3(0.6, 0.12, 0.5), "cave_moss", 7, 3)
+	tm.pop()
+	_light(mouth + Vector3(0, cy + 0.6, 1.6), 1.2, 6.0, Color(1.0, 0.8, 0.45))
+	for sx in [-1.0, 1.0]:
+		await Pace.rest("secret: vault")
+		_warden_statue(mouth + Vector3(sx * (hw + 2.4), 0.0, 1.9), sx * -0.18, 5.2)
 	# inside: two more statues and pillars
 	var C: Vector3 = anchors.inner
 	for sx in [-1.0, 1.0]:
