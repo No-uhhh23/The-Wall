@@ -42,6 +42,7 @@ func _ready() -> void:
 	col.add_child(_title)
 	col.add_child(_text)
 	add_child(_box)
+	Minimap.sit_below(_box)
 	_note = _label(21, Color(0.85, 1.0, 0.94), HORIZONTAL_ALIGNMENT_CENTER)
 	_place(_note, 0.0, 215)
 	_note.modulate.a = 0.0
