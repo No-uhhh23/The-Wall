@@ -184,6 +184,7 @@ static func _dormer(b: TownBuilding, x: float, t: float, back := false, width :=
 		tm.box(Vector3(x + sx * (width / 2 - 0.05), foot + h / 2, z + 0.02), Vector3(0.14, h, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + h - 0.05, z + 0.02), Vector3(width + 0.1, 0.14, 0.1), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + 0.55, z + 0.05), Vector3(width, 0.09, 0.2), "timber", Vector3.ZERO, false)
+	b.light_window(false)
 	tm.box(Vector3(x, foot + 1.12, z + 0.015), Vector3(width - 0.45, 1.0, 0.04), "pane", Vector3.ZERO, false)
 	tm.box(Vector3(x, foot + 1.12, z + 0.045), Vector3(0.05, 1.0, 0.03), "timber", Vector3.ZERO, false)
 	tm.push_at(Vector3(x, 0, z - long / 2 + 0.1), 90.0)
@@ -427,6 +428,7 @@ static func _scribe(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	# an oriel full of books on each side of the door
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * (b.hw - 1.35)
+		b.light_window(true)
 		tm.box(Vector3(x, 1.75, b.hd + 0.32), Vector3(1.6, 1.6, 0.6), "pane", Vector3.ZERO, false)
 		for ex: float in [-0.8, 0.0, 0.8]:
 			tm.box(Vector3(x + ex, 1.75, b.hd + 0.62), Vector3(0.1, 1.7, 0.1), "timber", Vector3.ZERO, false)
@@ -463,6 +465,7 @@ static func _stepped_gable(b: TownBuilding, mat: String) -> void:
 				tm.box(Vector3(sx * (half - 0.28), y1 + 0.05, sz * (b.top_hd + 0.02)), Vector3(0.72, 0.13, 0.56), "stone_warm", Vector3.ZERO, false)
 		tm.push_at(Vector3(0, 0, sz * (b.top_hd + 0.24)), 0.0 if sz > 0 else 180.0)
 		var wy := b.top_y + (ry - b.top_y) * 0.36
+		b.light_window(false)
 		tm.box(Vector3(0, wy, 0.02), Vector3(0.95, 1.2, 0.05), "pane", Vector3.ZERO, false)
 		tm.box(Vector3(0, wy, 0.05), Vector3(0.06, 1.2, 0.04), "timber", Vector3.ZERO, false)
 		for sx: float in [-1.0, 1.0]:
@@ -1162,6 +1165,7 @@ static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: Str
 	if windows:
 		for k in 10:
 			var a := TAU * k / 10.0
+			b.light_window(true)
 			tm.box(c + Vector3(cos(a) * rad, drum * 0.52, sin(a) * rad), Vector3(0.08, drum * 0.62, 0.5), "pane", Vector3(0, -rad_to_deg(a), 0), false)
 	var prof := []
 	for k in 11:
@@ -1191,6 +1195,7 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	tm.cyl(Vector3(0, top, 0), 1.45, 2.2, "stone", 12)
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.26
+		b.light_window(false)
 		tm.box(Vector3(cos(a) * 1.4, top + 1.15, sin(a) * 1.4), Vector3(0.12, 1.4, 0.7), "pane", Vector3(0, -rad_to_deg(a), 0), false)
 	tm.cone_roof(Vector3(0, top + 2.2, 0), 1.6, 1.5, "shingle_blue", 14, Vector3.ZERO, 0.35)
 	tm.cyl(Vector3(0, top + 3.3, 0), 0.1, 0.9, "brass", 8)

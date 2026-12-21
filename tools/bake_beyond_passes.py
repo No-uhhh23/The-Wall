@@ -4,6 +4,8 @@
   python3 tools/bake_beyond_passes.py [path to the Godot program]
   ... --trails  after baking the trails: eases the ground where one of them is
                 still too steep to climb. Bake the trails again afterwards.
+  ... --mend    keeps the ways there are and adds what a local change to the
+                ground (a castle moved, say) needs. Bake the trails afterwards.
   ... --check   changes nothing, only reports whether the land is open
 
 Run it after changing BeyondWorldGen's formulas, BeyondTravel.SPAWNS or
@@ -251,6 +253,8 @@ def main():
             q = np.array(e["p"], float).reshape(-1, 2) / 10
             if len(q) > 2: lines += trim(graded(q, h), h, 1.1)
         print("%d steep bits of trail" % (len(lines) - n))
+    elif "--mend" in sys.argv:
+        with open(OUT) as f: lines = json.load(f)
     else:
         lines = roads(raw, places)
     for go in range(5):

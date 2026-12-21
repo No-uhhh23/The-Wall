@@ -80,9 +80,8 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
 	var rock := CaveDressing.wall_material()
-	var floor_mat := _floor_mat()
 	for k in parts.size():
-		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
+		_add_mesh("Rock%d" % k, parts[k], rock, rock)   # one rock everywhere: no seam where floor meets wall
 	await Pace.rest("cavern: meshes")
 	_lights()
 	CaveDressing.dress(self)
@@ -99,6 +98,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
 		await Pace.rest("cavern: doorway")
+	CaveDressing.wrap_doors(self)
 	CaveDressing.shade_from_sun(self)
 
 
@@ -455,7 +455,7 @@ func _floor_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ShaftGate.SHADER
 	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.31, 0.28, 0.25))
+	m.set_shader_parameter("base_color", Color(0.44, 0.4, 0.35))
 	m.set_shader_parameter("groove_color", Color(0.07, 0.06, 0.05))
 	m.set_shader_parameter("tint_variation", 0.0)
 	m.set_shader_parameter("pigment_amount", 0.0)
@@ -465,23 +465,64 @@ func _floor_mat() -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", 0.22)
 	m.set_shader_parameter("moss_color", Color(0.2, 0.24, 0.14))
 	m.set_shader_parameter("lichen_amount", 0.05)
-	m.set_shader_parameter("cover_amount", 0.5)
-	m.set_shader_parameter("cover_color", Color(0.16, 0.14, 0.12))
+	m.set_shader_parameter("cover_amount", 0.3)
+	m.set_shader_parameter("cover_color", Color(0.22, 0.2, 0.17))
 	m.set_shader_parameter("streak_amount", 0.0)
 	m.set_shader_parameter("glow_energy", 0.0)
 	return m
 
 
-## A dim light in each chamber.
+## Light in each chamber: a dim warm glow, and in a few a cold shaft falling
+## from a crack in the roof (the strong lights the cave is read by).
+const SHAFT_ROOMS := [0, 2, 4, 6]
+
 func _lights() -> void:
+	for ri in SHAFT_ROOMS:
+		_shaft((ROOMS[ri][0] as Vector3), (ROOMS[ri][1] as Vector3).y)
 	for r: Array in ROOMS:
 		var l := OmniLight3D.new()
 		l.position = (r[0] as Vector3) + Vector3(0, 3, 0)
 		l.light_color = Color(1.0, 0.72, 0.48)
-		l.light_energy = 1.4
-		l.omni_range = 26.0
-		l.omni_attenuation = 1.3
+		l.light_energy = 1.8
+		l.omni_range = 30.0
+		l.omni_attenuation = 0.9
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 90.0
 		l.distance_fade_length = 30.0
 		add_child(l)
+
+
+func _shaft(c: Vector3, ry: float) -> void:
+	var top := c + Vector3(0, ry * 0.85, 0)
+	var h := top.y - floor_y(c.x, c.z)
+	var sp := SpotLight3D.new()
+	sp.position = top
+	sp.rotation.x = -PI * 0.5
+	sp.light_color = Color(0.78, 0.86, 1.0)
+	sp.light_energy = 9.0
+	sp.spot_range = h + 8.0
+	sp.spot_angle = 20.0
+	sp.spot_angle_attenuation = 0.6
+	sp.distance_fade_enabled = true
+	sp.distance_fade_begin = 90.0
+	sp.distance_fade_length = 30.0
+	add_child(sp)
+	# The beam itself: a faint additive cone, brightest at the roof.
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.9
+	cone.bottom_radius = 0.9 + tan(deg_to_rad(16.0)) * h
+	cone.height = h
+	cone.radial_segments = 20
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var m := ShaderMaterial.new()
+	m.shader = BEAM
+	cone.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = cone
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = top - Vector3(0, h * 0.5, 0)
+	add_child(mi)
+
+
+const BEAM := preload("res://scenes/wall/materials/cave_beam.gdshader")

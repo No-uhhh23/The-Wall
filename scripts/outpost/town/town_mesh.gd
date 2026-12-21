@@ -16,7 +16,7 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 
-const SOFT := ["glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
+const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D]
@@ -41,6 +41,11 @@ func push_at(pos: Vector3, yaw_deg: float = 0.0, rot_deg: Vector3 = Vector3.ZERO
 
 func pop() -> void:
 	xf = _stack.pop_back()
+
+
+## The hours of the window being built (town_hours.gd), kept in the vertex
+## colours of "pane". White = lit all night.
+var glass := Color.WHITE
 
 
 func _surf(mat: String) -> Dictionary:
@@ -92,6 +97,11 @@ func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], norma
 		s.v.append(pts[k])
 		s.n.append(ns[k])
 		s.uv.append(tuv[k])
+	if mat == "pane":
+		if not s.has("c"):
+			s.c = PackedColorArray()
+		for k in 3:
+			s.c.append(glass)
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, mat: String, uvs: Array = [], normals: Array = []) -> void:
@@ -371,7 +381,7 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 			var nrm := side * cos(a) + up * sin(a)
 			ring.append([p + nrm * float(radii[k]), nrm])
 		if k > 0:
-			var circ := TAU * float(radii[0] if mat == "great_bark" else radii[k])   # bark narrows with the limb, without steps
+			var circ := TAU * float(radii[0] if "bark" in mat else radii[k])   # bark narrows with the limb, without steps
 			for i in sides:
 				var a0: Array = prev_ring[i]
 				var a1: Array = prev_ring[i + 1]
@@ -485,7 +495,7 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_ra
 		var small := ArrayMesh.new() if goods_range > 0.0 else am
 		for key: String in _surfaces:
 			if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
-				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key])
+				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
 		_add_merged(small, "goods", TownMats.GOODS)
 		_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
 		mi = MeshInstance3D.new()

@@ -79,12 +79,13 @@ static func _trunk_shape(tm: TownMesh, base: Vector3, r: float) -> void:
 
 
 ## Turns the plants a TownMesh listed into a PlantField under `parent`.
-static func grow(parent: Node3D, plants: Array) -> Node3D:
+static func grow(parent: Node3D, plants: Array, ground := Callable()) -> Node3D:
 	var f := PlantField.new()
 	f.name = "Plants"
 	f.toon = true
 	f.tree_range = 700.0
 	f.low_range = 160.0
+	f.ground = ground
 	parent.add_child(f)
 	for p in plants:
 		f.add(p[0], p[1], p[2])

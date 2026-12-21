@@ -67,9 +67,15 @@ vec3 vnoise_d(vec2 p) {
 	return vec3(a + k1 * u.x + k2 * u.y + k4 * u.x * u.y, du * (vec2(k1, k2) + k4 * u.yx));
 }
 
-// Slope (dh/dx, dh/dz) of the water surface at xz.
-vec2 wave_slope(vec2 xz, float t) {
+// Slope (dh/dx, dh/dz) of the water surface at xz. far = 0 close by, 1 far off:
+// from afar evenly spaced swells read as printed stripes, so they sink into
+// gust patches and the noise chop carries the surface instead.
+vec2 wave_slope(vec2 xz, float t, float far) {
 	vec2 s = vec2(0.0);
+	float gust = vnoise_d(xz * 0.021 + vec2(t * 0.03, -t * 0.02)).x;
+	// Crests wander instead of running dead straight across the whole lake.
+	float bend = (vnoise_d(xz * 0.034 + 5.0).x + vnoise_d(xz * 0.081 + 23.0).x * 0.5 - 0.75) * 9.0;
+	float swell = mix(0.7 + gust * 0.6, gust * gust * 0.4, far);
 	vec2 wd = normalize(wind_dir);
 	// Long swells: a few directional sines around the wind direction.
 	for (int i = 0; i < 5; i++) {
@@ -80,8 +86,8 @@ vec2 wave_slope(vec2 xz, float t) {
 		float k = 6.2832 / wl;
 		float amp = 0.035 * wl / (1.0 + fi * 0.4);
 		float w = sqrt(9.8 * k);                            // deep-water dispersion
-		float ph = k * dot(dir, xz) - w * t + fi * 1.7;
-		s += dir * (k * amp * cos(ph));
+		float ph = k * dot(dir, xz) - w * t + fi * 1.7 + bend * (0.6 + fi * 0.25);
+		s += dir * (k * amp * cos(ph) * swell);
 	}
 	// Chop and ripples: drifting noise, two octaves each.
 	vec2 q = xz * wave_scale;
@@ -158,7 +164,7 @@ void fragment() {
 	vec3 p = v_world_pos;
 	float view_dist = length(VERTEX);
 	// Calm the fine detail into the distance so it does not shimmer.
-	vec2 slope = wave_slope(p.xz, t) * mix(1.0, 0.35, smoothstep(60.0, 600.0, view_dist));
+	vec2 slope = wave_slope(p.xz, t, smoothstep(40.0, 260.0, view_dist)) * mix(1.0, 0.35, smoothstep(60.0, 600.0, view_dist));
 	float touch_foam = 0.0;
 	if (touch_ring_count + touch_body_count > 0 && view_dist < 60.0
 			&& p.x > touch_bounds.x && p.z > touch_bounds.y
@@ -210,7 +216,8 @@ void fragment() {
 	// Lit body colour (sun + sky hit this), plus the refracted bed (already lit).
 	ALBEDO = mix(body * (scatter + crest * 0.25) * (1.0 - trans.g * 0.6), foam_color.rgb, foam);
 	EMISSION = (transmitted * (1.0 - fres) + glow_color * glow_energy * (0.45 + crest * 0.6)) * (1.0 - foam);
-	ROUGHNESS = mix(roughness, 0.8, foam);
+	// The small waves lost with distance blur the reflection instead.
+	ROUGHNESS = mix(roughness + 0.14 * smoothstep(60.0, 600.0, view_dist), 0.8, foam);
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.1, foam);
 	// Fade the very edge so the waterline is not a hard cut.

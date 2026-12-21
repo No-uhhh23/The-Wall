@@ -50,6 +50,7 @@ func build(parent: Node3D, p_paths: Array, seed_value: int) -> Node3D:
 	_field.toon = true
 	_field.tree_range = 700.0
 	_field.low_range = 110.0
+	_field.ground = func(_x: float, z: float) -> float: return Rise.at(z)
 	_root.add_child(_field)
 	await _place_trees()
 	await _place_undergrowth()
