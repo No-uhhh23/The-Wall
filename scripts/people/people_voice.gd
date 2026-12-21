@@ -26,8 +26,27 @@ const MISSING_LOG := "user://voice_missing.tsv"
 ## Strangers (merchants, rivals, anyone not on the roster) share this pool.
 const STRANGERS_MALE := ["stranger_m0", "stranger_m1", "stranger_m2"]
 const STRANGERS_FEMALE := ["stranger_f0", "stranger_f1", "stranger_f2"]
-## How far a bark from the bank carries.
-const BARK_RANGE := 28.0
+## How voices sit in the world. Tuned against how third-person RPGs mix
+## speech: you hear people from where they stand (direction comes from the
+## camera, distance from your character: see PlayerEars), at full level only
+## within conversation range, falling off like a real voice (about -6 dB per
+## doubling of distance) and muffled with distance. Dialogue stays clearer and
+## is only partly panned so a line never sits in one ear.
+## How far a bark carries.
+const BARK_RANGE := 26.0
+## Full level out to this many metres, then -6 dB per doubling.
+const BARK_NEAR := 2.5
+const BARK_DB := -3.0
+## Conversation lines: closer range, gentler pan, no muffling.
+const TALK_NEAR := 3.5
+const TALK_DB := -1.0
+const TALK_RANGE := 40.0
+const TALK_PAN := 0.55
+## Rendered clips are mastered hot (about -19 dBFS RMS); games anchor speech
+## nearer -23/-24 LUFS, so the Voice bus trims them.
+const VOICE_BUS_DB := -4.0
+## Music dips this far while someone is speaking, as most games do.
+const MUSIC_DUCK_DB := -5.0
 
 var mode := "spoken"
 var volume := 0.9
@@ -38,9 +57,14 @@ var _speaking_tts := false
 var _line_serial := 0
 var _missing_logged := {}        # paths already written to MISSING_LOG this run
 var _packs := {}                 # voice -> {hash: [offset, length]} from audio/voices/<voice>.vpack (tools/voices/pack.py)
+var _talk: AudioStreamPlayer3D   # the speaker's own mouth during a dialogue line
+var _box: Node                   # the DialogueBox we listen to
+var _duck: AudioEffectAmplify
+var _duck_db := 0.0
 
 
 func _ready() -> void:
+	_ensure_voice_bus()
 	_player = AudioStreamPlayer.new()
 	_player.name = "DialogueVoice"
 	_player.bus = _voice_bus()
@@ -107,6 +131,46 @@ func active_mode() -> String:
 	return mode
 
 
+## Speech gets its own bus (trimmed to sit under the mix like game dialogue)
+## and a ducker on the Music bus.
+func _ensure_voice_bus() -> void:
+	var idx := AudioServer.get_bus_index(&"Voice")
+	if idx < 0:
+		AudioServer.add_bus()
+		idx = AudioServer.bus_count - 1
+		AudioServer.set_bus_name(idx, &"Voice")
+		AudioServer.set_bus_send(idx, &"Master")
+	AudioServer.set_bus_volume_db(idx, VOICE_BUS_DB)
+
+
+func _music_duck() -> AudioEffectAmplify:
+	if _duck:
+		return _duck
+	var mi := AudioServer.get_bus_index(&"Music")
+	if mi < 0:
+		return null
+	for i in AudioServer.get_bus_effect_count(mi):
+		var e := AudioServer.get_bus_effect(mi, i)
+		if e is AudioEffectAmplify and e.resource_name == "VoiceDuck":
+			_duck = e
+			return _duck
+	_duck = AudioEffectAmplify.new()
+	_duck.resource_name = "VoiceDuck"
+	_duck.volume_db = 0.0
+	AudioServer.add_bus_effect(mi, _duck, 0)
+	return _duck
+
+
+func _process(delta: float) -> void:
+	var speaking := (_player and _player.playing) or (_talk and is_instance_valid(_talk) and _talk.playing) or _speaking_tts
+	var want := MUSIC_DUCK_DB if speaking else 0.0
+	# Quick to dip, slow to come back.
+	_duck_db = move_toward(_duck_db, want, delta * (20.0 if want < _duck_db else 4.0))
+	var d := _music_duck()
+	if d and absf(d.volume_db - _duck_db) > 0.01:
+		d.volume_db = _duck_db
+
+
 static func _voice_bus() -> StringName:
 	for b in [&"Voice", &"Dialogue"]:
 		if AudioServer.get_bus_index(b) != -1:
@@ -117,6 +181,7 @@ static func _voice_bus() -> StringName:
 # ------------------------------------------------------------------ hooks
 
 func watch(box: Node) -> void:
+	_box = box
 	if box.has_signal("line_shown") and not box.is_connected("line_shown", _on_line):
 		box.connect("line_shown", _on_line)
 	if box.has_signal("box_closed") and not box.is_connected("box_closed", stop):
@@ -130,7 +195,9 @@ func _on_line(who: String, text: String) -> void:
 	speak(who, text)
 
 
-## Speaks a dialogue line now (not positional).
+## Speaks a dialogue line now, from the speaker's mouth when they stand
+## near you in the world, otherwise straight to the ears (narration, letters,
+## voices with no body).
 func speak(who: String, text: String) -> void:
 	var m := active_mode()
 	if m == "off":
@@ -140,7 +207,8 @@ func speak(who: String, text: String) -> void:
 	if m == "spoken":
 		var clips := bank_clips(who, text)
 		if not clips.is_empty():
-			_play_clips(_player, clips)
+			var mouth := _talk_player_for(who)
+			_play_clips(mouth if mouth else _player, clips)
 		elif _tts_ok and not has_bank():
 			_tts(clean, v)
 
@@ -156,10 +224,8 @@ func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) ->
 	if p == null:
 		p = AudioStreamPlayer3D.new()
 		p.name = "BarkVoice"
-		p.position = Vector3(0, 1.6, 0)
-		p.unit_size = 7.0
-		p.max_distance = BARK_RANGE
-		p.bus = _voice_bus()
+		p.position = Vector3(0, 1.55, 0)
+		_tune_bark(p)
 		node.add_child(p)
 	if m == "spoken":
 		var clips := bank_clips(who, text)
@@ -167,6 +233,66 @@ func say_at(who: String, text: String, node: Node3D, listener: Node3D = null) ->
 			_play_clips(p, clips)
 		elif _tts_ok and not has_bank() and listener and is_instance_valid(listener) and listener.global_position.distance_to(node.global_position) < 6.0 and not _speaking_tts:
 			_tts(_plain(text), v, false)
+
+
+func _tune_bark(p: AudioStreamPlayer3D) -> void:
+	p.bus = _voice_bus()
+	p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	p.unit_size = BARK_NEAR
+	p.max_db = 0.0
+	p.max_distance = BARK_RANGE
+	p.attenuation_filter_cutoff_hz = 6000.0
+	p.attenuation_filter_db = -18.0
+	p.set_meta("voice_db", BARK_DB)
+
+
+## The NPC saying a dialogue line: the nearest body in the world with that
+## name (within talking range of you), or null.
+func _speaker_node(who: String) -> Node3D:
+	var me: Node3D = null
+	if _box and is_instance_valid(_box) and _box.get("player") is Node3D:
+		me = _box.get("player")
+	if me == null or not me.is_inside_tree():
+		return null
+	var key := PeopleRoster.key_for_name(who)
+	var low := who.to_lower()
+	var best: Node3D = null
+	var best_d := 14.0
+	for n in me.get_tree().get_nodes_in_group("npcs"):
+		if not (n is Node3D) or n == me or not (n as Node3D).is_visible_in_tree():
+			continue
+		var match_name := (key != "" and str(n.get_meta("people_key", "")) == key) \
+				or str(n.get("display_name") if n.get("display_name") != null else "").to_lower() == low
+		if not match_name:
+			continue
+		var d := (n as Node3D).global_position.distance_to(me.global_position)
+		if d < best_d:
+			best_d = d
+			best = n
+	return best
+
+
+func _talk_player_for(who: String) -> AudioStreamPlayer3D:
+	var n := _speaker_node(who)
+	if n == null:
+		return null
+	if _talk == null or not is_instance_valid(_talk):
+		_talk = AudioStreamPlayer3D.new()
+		_talk.name = "TalkVoice"
+		_talk.bus = _voice_bus()
+		_talk.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		_talk.unit_size = TALK_NEAR
+		_talk.max_db = 0.0
+		_talk.max_distance = TALK_RANGE
+		_talk.panning_strength = TALK_PAN
+		_talk.attenuation_filter_db = 0.0
+		_talk.set_meta("voice_db", TALK_DB)
+	if _talk.get_parent() != n:
+		if _talk.get_parent():
+			_talk.get_parent().remove_child(_talk)
+		n.add_child(_talk)
+		_talk.position = Vector3(0, 1.55, 0)
+	return _talk
 
 
 # ------------------------------------------------------------------ voice bank
@@ -346,7 +472,7 @@ func _play_clips(player: Node, paths: Array) -> void:
 	if player is AudioStreamPlayer:
 		(player as AudioStreamPlayer).volume_db = db
 	elif player is AudioStreamPlayer3D:
-		(player as AudioStreamPlayer3D).volume_db = db + 3.0
+		(player as AudioStreamPlayer3D).volume_db = db + float(player.get_meta("voice_db", BARK_DB))
 	player.play()
 
 
@@ -354,6 +480,8 @@ func stop() -> void:
 	_line_serial += 1
 	if _player and _player.playing:
 		_player.stop()
+	if _talk and is_instance_valid(_talk) and _talk.playing:
+		_talk.stop()
 	if _speaking_tts and DisplayServer.get_name() != "headless":
 		DisplayServer.tts_stop()
 	_speaking_tts = false
