@@ -33,15 +33,12 @@ Preview everything: open `res://art/scenes/style_showcase.tscn`, press F6. Keys 
 | `shaders/toon_terrain` | Ground and rock. Drop-in for `scenes/beyond/materials/terrain.gdshader` |
 | `shaders/toon_foliage` | Trees, bushes, grass cards. Soft "cloud" canopies + wind |
 | `shaders/toon_water` | Lakes and rivers. Drop-in for `scenes/beyond/materials/water.gdshader` |
-| `shaders/toon_void` | Shadow class body: obsidian with glowing silhouette |
-| `shaders/toon_liquid` | Water class body: see-through flowing liquid |
 | `shaders/outline` | Thin ink outline (next_pass). Characters and hero props only |
 | `shaders/stylized_sky` | Painted sky with horizon haze and brushed clouds |
 | `shaders/post_painterly` | Full-screen finish |
 | `shaders/fx_slash` | Combat slash trail |
 | `shaders/include/` | Shared toon lighting model and noise. Fix lighting here, every shader follows |
-| `materials/*.tres` | Ready materials: rock, cliff, grass, snow, ice, wood, plaster, roofs, iron, gold, canvas, banner, foliage, terrain, water, portal, relic |
-| `materials/classes/` | Starting body + cloak materials for the 5 classes |
+| `materials/*.tres` | Ready materials: rock, grass, dirt, stone, wood, plaster, roofs, iron, gold, canvas, banner, terrain, water, portal, relic (Dec 20 asset cleanup removed the unused cliff/snow/ice/sand/foliage/class presets; get those colours from `ArtStyle.PALETTE` and the `ArtStyle` factories) |
 | `lighting/` | 4 environments + `sun_rig.tscn` |
 | `post/painterly_post.tscn` | The finishing pass node |
 
@@ -66,18 +63,18 @@ Defined in `ArtStyle.PALETTE`. Groups:
 - **Belle Époque accents:** crimson `#9E141F`, gold `#D9A84D`, ivory, midnight `#1A1A38`, ink `#1A121F`.
 - **Magic:** portal violet `#8C61FF`, relic teal `#4DF2D9`, ember.
 
-Biome hints for the land beyond: meadows are yellow-green with lighter patches; icy ranges use `terrain_highlands_snow` and cool fog; dry jagged ranges lean on `cliff_warm` with stronger strata (`band_strength` 0.25); forests use `foliage_pine` darker and bluer at distance.
+Biome hints for the land beyond: meadows are yellow-green with lighter patches; icy ranges use snow tones and cool fog; dry jagged ranges lean on `PALETTE.cliff_warm` with stronger strata (`band_strength` 0.25); forests use pine foliage darker and bluer at distance.
 
 ## The five classes
 
-All share one rounded humanoid shape; the material does the talking. Each has a body and a cloak preset in `materials/classes/`.
+All share one rounded humanoid shape; the material does the talking. Their body and cloak shaders now live in `scenes/characters/materials/` (`<class>_body`, `<class>_cloak`).
 
 | Class | Body | Cloak |
 |---|---|---|
-| Shadow | `toon_void`: near-black obsidian, glossy highlights, slow violet smoke inside, glowing violet silhouette | Black-violet with a glowing violet hem, rim light all round |
+| Shadow | Near-black obsidian, glossy highlights, slow violet smoke inside, glowing violet silhouette | Black-violet with a glowing violet hem, rim light all round |
 | Life | Woven leaf-green with mossy mottling; sunlight glows through it | Bark-brown outside, leaf-green inside, blossom-pink hem |
 | Metal | Polished silver, crisp highlight stroke, cool rim | Midnight blue with a gold hem (the most E33 of the five) |
-| Water | `toon_liquid`: see-through, refracting, flowing caustics, foam at the edges | Pale sea-foam with a turquoise hem, very translucent |
+| Water | See-through, refracting, flowing caustics, foam at the edges | Pale sea-foam with a turquoise hem, very translucent |
 | Dragon | Deep red-bronze hide, warm gloss, ember rim | Dark leather outside, ember-orange inside, glowing ember hem |
 
 Character thread: these are starting points. Replace parameters freely; dragon scales and leaf weave deserve real textures or procedural patterns later. Cloaks need UV.y = 1 at the hem for the trim and flutter to land in the right place.

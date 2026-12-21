@@ -322,6 +322,29 @@ Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
 
+## Asset cleanup (Dec 20)
+
+- Audit result: almost every asset is used. Most are loaded by a name built at
+  runtime, so a plain grep calls them "unused" when they are not: armour
+  meshes `models/people/<set>_<slot>_<sex>.res` and icons
+  `art/items/icons/<id or icon_of>.png` (checked against ItemCatalog and
+  LootCatalog: every icon and mesh is used), `audio/combat/` (whole folder
+  loaded by CombatSounds), `audio/music/<region>_<day|night>.ogg`,
+  `models/beyond/<name>[_shape].res`, `art/shaders/<key>.gdshader` (TownMats),
+  `scenes/characters/materials/<class>_*.gdshader`, the VRMs. Check those
+  patterns before deleting anything.
+- Deleted (nothing loaded them): `art/materials/classes/` (old class presets),
+  `art/materials/{cliff_warm,ice,sand,snow,foliage_*,terrain_highlands_snow}.tres`,
+  `art/shaders/toon_liquid` and `toon_void` (only those presets used them),
+  `scenes/wall/materials/wall_eyes.gdshader` (eyes removed Dec 19),
+  `scenes/ui/menus/game_menu.tscn` (main.gd uses `GameMenu.new()`).
+- Icons are NOT atlased: 368 icons, 9 MB, loaded by path in many menus; the
+  gain is too small for the risk.
+- Cloud import cache (`/mnt/project-files/cache/godot_import_cache.tgz`) held
+  ~12,000 stale imported .ogg files from old voice clips (now `.vpack`).
+  Pruned: `.godot/imported` went from 361 MB to 140 MB. To prune again, keep only
+  files named in the `dest_files` of the repo's `.import` files.
+
 ## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
 Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
 - Pattern 2 (planks) now draws `pat_rustic` unless the material sets `rustic = false` (bark keys keep the old even strips).
