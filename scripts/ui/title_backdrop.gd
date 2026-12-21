@@ -32,7 +32,7 @@ func _ready() -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = load(SHADER)
 	_mat.set_shader_parameter("painting", tex)
-	_mat.set_shader_parameter("masks", load(MASKS))
+	_mat.set_shader_parameter("masks", _load_masks())
 	_mat.set_shader_parameter("tex_aspect", _tex_aspect)
 	# Mirrored, so the Wall's dark face sits behind the menu and the open
 	# sky, the outpost's lights and the sunset fill the rest of the screen.
@@ -49,6 +49,22 @@ func _ready() -> void:
 	add_child(_motes)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+## The masks texture. If the editor has not imported it yet (a fresh pull run
+## before the editor rescans), the shader would get Godot's plain white
+## stand-in and wash the whole painting out, so read the PNG directly instead.
+static func _load_masks() -> Texture2D:
+	if ResourceLoader.exists(MASKS):
+		var t: Texture2D = load(MASKS)
+		if t != null:
+			return t
+	var img := Image.load_from_file(ProjectSettings.globalize_path(MASKS))
+	if img == null or img.is_empty():
+		push_warning("TitleBackdrop: %s missing; the painting shows without its effects" % MASKS)
+		img = Image.create(4, 4, false, Image.FORMAT_RGBA8)   # all zero: no effects
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 func _process(delta: float) -> void:
