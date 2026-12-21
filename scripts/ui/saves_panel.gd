@@ -93,7 +93,7 @@ func _row(parent: Control, s: Dictionary) -> Button:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	words.add_child(top)
 	var who := Label.new()
-	who.text = SaveGame.class_title(s) if s.ok else "Unreadable save"
+	who.text = SaveGame.title(s) if s.ok else "Unreadable save"
 	who.add_theme_font_override("font", TitleTheme.font("heading"))
 	who.add_theme_font_size_override("font_size", 26)
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL

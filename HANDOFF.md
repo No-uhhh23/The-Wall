@@ -4,7 +4,6 @@ Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
-
 **Men's build, hair, and the "double legs" (Dec 21; branch claude/project-thread-gp9yna, NOT merged, paused by Noah for the starting-area fix).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
 - Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
@@ -437,6 +436,35 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   gouged floors and patchy gilding. ~1.7k triangles a letter, meshes cached per line.
 - Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
+## Every town building has its own character (Dec 21, `scripts/outpost/town/town_character.gd`)
+
+Noah: "each one has its own personality, based off what it is". All 40 buildings have a
+`trade_look` in their spec; `TownCharacter.build()` picks one function per building (baker's
+brick oven and pretzel, armoury as a small keep, domed baths, tavern cask, armillary tower...).
+The 18 cottages got owners: `TownBuilder.FOLK` (fisher, gardener, woodcutter, mushroom house,
+beekeeper, potter, quilter, stargazer, dove keeper, candle maker, cider maker, adventurer,
+musician, painter, stone carver, hunter, cat lady, clockmaker), given out in order. Lily's
+shop only got a garland; leave the rest of it alone.
+
+- Spec keys: `trade_look`, `roof_form` (gable, flat, hip, terrace, steps; "open" for round
+  ones), `gable_front`, `stack` (chimney size), `yard` (metres of props on the side
+  `yard_side()`; TownBuilder keeps lamps, trees and ruins off it), `blind_yard` (no windows on
+  that wall), `green`, `hood`, `banners`, `vane`, `turret_roof` ("" = open top).
+- `b.tm` = shell, casts shadows. `b.trade` = props, no shadows, hidden beyond `TRADE_RANGE`
+  (150 m). `_emblem(b)` gives the spot for a sign over the door; add the look to
+  `TownBuilding.OVER_DOOR` to leave out the window there. `_spin()` for things that turn.
+- `TownMesh.gable_roof`: gable walls now follow the roof's curve (they used to show through
+  the roof as a pale stripe).
+- `tm.flame` draws one card: use about 0.7 m or more, smaller ones can't be seen by day.
+- See one building in seconds:
+  `tests/building_personality_shots.gd -- Bakery,Cottage03 --out=DIR [--back|--other]`.
+
+Cost, new town against old from the same spots (`tests/town_cost.gd`, draws / million tris):
+Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, plaza 3673/14.6
+against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
+walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
+timer) and fails on main as well now and then.
+
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
 - Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.
@@ -773,8 +801,18 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   into the next character. `created_unix` is each character's identity.
   `SaveGame.save()` does nothing while no character is loaded.
   Test: `tests/save_slots_test.gd` (fresh XDG_DATA_HOME; refuses real saves).
+- **Character select (Dec 21 rework).** `character_select.gd` (layout, choices) over `select_stage.gd` (the
+  picture: one `art/loading/` painting per class, crossfaded by `art/title/select_backdrop.gdshader`; a rock crag
+  drawn by `select_crag.gdshader`; matching light and motes; all in `SETS`). Name, body, hair, beard, eyes, skin,
+  height; "Surprise me"; the camera goes to the face for face choices. Every control takes focus, so keys and
+  gamepad work. `features()` is what gets saved. First looks per class: `FIRST_LOOK`. Lists come from `VrmBody`
+  (HAIR_STYLES, HAIR_NAMES, BEARDS...): **only append to HAIR_STYLES and BEARDS**, saves hold the index.
+  Name and looks live in `SaveGame.char_name` / `features` (section `player`), reach the game through
+  `PlayerChoice`, and are worn by the player, the inventory figure and the player's own bounty poster. Saves
+  without them look and read as before. Lily keeps her own name and look. Not built: changing an existing
+  character's name or looks. Test + pictures: `tests/character_select_shot.gd`.
 - `save_game.gd` (`SaveGame`, static), what one slot holds:
-  class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
+  name, features, class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
   free-form `extra` dictionary for inventory/quests/stash. Changing a var does
   not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
   `mark_intro_done`, `pay_night` (NIGHT_COST 10). `new_game()` gives the free
@@ -784,7 +822,7 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   also saves `user://shots/title_*.png`). It erases every save slot:
   run it with a fresh XDG_DATA_HOME, never on Noah's PC.
 
-Ideas not done yet: music and ambient wind for the title, naming characters,
+Ideas not done yet: music and ambient wind for the title,
 a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
 
 ## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)

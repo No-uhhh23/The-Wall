@@ -1,314 +1,574 @@
 extends Node3D
-## Character select: pick one of five classes and male or female, see it on
-## a turntable, then enter the outpost. Built in code so other threads can
-## restyle it without fighting a big .tscn.
+## Character select: pick a class, a name and what the character looks like,
+## see it in its homeland (select_stage.gd), then set out. Built in code.
 ##
-## Keys: Left/Right (A/D) class, Up/Down (W/S) or Tab body, Enter to begin,
-## drag with the mouse to turn the preview.
+## Everything on screen takes focus, so mouse, arrow keys and gamepad all work:
+## up/down through the classes picks them, right goes to the looks. Drag or the
+## right stick turns the character, the wheel moves closer. Working on hair,
+## eyes, skin or beard brings the camera to the face by itself.
+##
+## The choice goes to GameFlow.begin_new_game(), which saves it in the slot
+## (SaveGame.char_name, SaveGame.features). Lily (Apothecary) always keeps her
+## own name, look and outfit.
 
-const GAME_SCENE := "res://scenes/main.tscn"
+const Stage := preload("res://scripts/ui/select_stage.gd")
+const Body := preload("res://scripts/characters/vrm_body.gd")
+const NAME_MAX := 18
+## Offered to the player on top of what townsfolk draw from (VrmBody).
+const MORE_EYES := [Color(0.95, 0.3, 0.28), Color(0.3, 0.9, 0.88)]
+const MORE_SKIN := [Color(0.46, 0.33, 0.25), Color(0.36, 0.25, 0.19)]
+const HEIGHT := Vector2(0.94, 1.05)
+## What each class shows before the player touches anything: hair colour and eye
+## colour (indexes), and hairstyle for [male, female].
+const FIRST_LOOK := {
+	"shadow": {"hair": 0, "eyes": 5, "style": [4, 1]},
+	"life": {"hair": 4, "eyes": 1, "style": [9, 3]},
+	"metal": {"hair": 8, "eyes": 3, "style": [5, 0]},
+	"water": {"hair": 11, "eyes": 0, "style": [7, 2]},
+	"dragon": {"hair": 16, "eyes": 4, "style": [10, 4]},
+}
+const NAMES := ["Aldric", "Bram", "Caspian", "Corvin", "Dorian", "Emeric", "Fenn", "Garrick", "Halden", "Isen",
+	"Joran", "Kestrel", "Leoric", "Marek", "Orrin", "Percival", "Quill", "Rowan", "Soren", "Thane", "Ulric", "Varek",
+	"Wren", "Yorick", "Aria", "Brielle", "Calla", "Delphine", "Elowen", "Freya", "Gwen", "Hespera", "Isolde", "Junia",
+	"Kaida", "Liora", "Maeve", "Nyx", "Ondine", "Petra", "Rhea", "Seren", "Thalia", "Una", "Vesna", "Willa", "Ysolde", "Zephyr"]
 
 var _class_index := 0
 var _sex := "male"
+## What the player chose, kept while they try other classes. Hairstyles are per
+## sex: {"male": 3}. Anything missing comes from FIRST_LOOK.
+var _picked := {}
+var _styles := {}
+
+var _stage: Node3D
 var _look: CharacterLook
 var _turntable: Node3D
-var _spin := 0.0
+var _cam: Camera3D
+var _yaw := 0.0            # added by dragging
+var _t := 0.0
 var _dragging := false
-var _rim_light: OmniLight3D
+var _close := 0.0          # 0 whole figure .. 1 face
+var _close_goal := 0.0
+var _head_y := 1.6
+var _dirty := false
 
 var _class_buttons: Array[Button] = []
 var _sex_buttons: Dictionary = {}
 var _title: Label
-var _element: Label
 var _tagline: Label
 var _desc: Label
-var _cloak_title: Label
-var _cloak_desc: Label
+var _cloak: Label
+var _name: LineEdit
+var _dice: Button
 var _panel_style: StyleBoxFlat
 var _begin: Button
+var _features: VBoxContainer   # hidden for Lily
+var _hers: Label               # shown instead
+var _style_value: Label
+var _beard_value: Label
+var _beard_row: Control
+var _swatches := {}            # key -> [Button]
+var _height: HSlider
 
 
 func _ready() -> void:
 	_class_index = maxi(ClassCatalog.IDS.find(PlayerChoice.class_id), 0)
 	_sex = PlayerChoice.sex
-	_build_stage()
-	_build_ui()
-	_refresh()
-
-
-# --- 3D stage ---------------------------------------------------------------
-
-func _build_stage() -> void:
-	var env := WorldEnvironment.new()
-	var e: Environment
-	if ResourceLoader.exists("res://art/lighting/env_golden_hour.tres"):
-		e = (ArtStyle.environment("golden_hour") as Environment).duplicate()
-	else:
-		e = Environment.new()
-		e.background_mode = Environment.BG_COLOR
-		e.background_color = Color(0.08, 0.07, 0.1)
-	e.glow_enabled = true
-	e.glow_intensity = 0.7
-	env.environment = e
-	add_child(env)
-
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-35, 160, 0)
-	sun.light_energy = 1.3
-	sun.light_color = Color(1.0, 0.93, 0.8)
-	sun.shadow_enabled = true
-	add_child(sun)
-	_rim_light = OmniLight3D.new()
-	_rim_light.position = Vector3(0.6, 1.9, 1.6)
-	_rim_light.omni_range = 5.0
-	_rim_light.light_energy = 2.5
-	add_child(_rim_light)
-
-	# A round stone plinth to stand on.
-	var plinth := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.85
-	cyl.bottom_radius = 0.95
-	cyl.height = 0.2
-	plinth.mesh = cyl
-	plinth.position.y = -0.1
-	plinth.material_override = load("res://art/materials/stone_wall.tres") \
-			if ResourceLoader.exists("res://art/materials/stone_wall.tres") else null
-	add_child(plinth)
-	var floor_mesh := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(60, 60)
-	floor_mesh.mesh = pm
-	floor_mesh.position.y = -0.2
-	floor_mesh.material_override = load("res://art/materials/ground_grass.tres") \
-			if ResourceLoader.exists("res://art/materials/ground_grass.tres") else null
-	add_child(floor_mesh)
-
+	_stage = Stage.new()
+	add_child(_stage)
 	_turntable = Node3D.new()
-	_turntable.rotation.y = 0.5  # three-quarter view of the front
 	add_child(_turntable)
 	_look = CharacterLook.new()
+	_look.is_lily = true
+	_apply_look()
+	_look.rebuilt.connect(_on_rebuilt)
 	_turntable.add_child(_look)
+	_cam = Camera3D.new()
+	add_child(_cam)
+	_cam.current = true
+	_build_ui()
+	_refresh()
+	_class_buttons[_class_index].grab_focus.call_deferred()
 
-	var cam := Camera3D.new()
-	cam.fov = 38
-	add_child(cam)
-	cam.look_at_from_position(Vector3(-0.55, 1.35, -4.2), Vector3(-0.55, 0.95, 0))
-	cam.current = true
 
+# --- the picture ------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if not _dragging:
-		_spin = lerpf(_spin, 0.25, 1.0 - exp(-2.0 * delta))
-	_turntable.rotation.y += _spin * delta
+	if _dirty:
+		_dirty = false
+		_apply_look()
+		_look.rebuild()
+	_t += delta
+	var stick := Input.get_joy_axis(0, JOY_AXIS_RIGHT_X)
+	if absf(stick) > 0.2:
+		_yaw += stick * 2.6 * delta
+	_close = lerpf(_close, _close_goal, 1.0 - exp(-5.0 * delta))
+	# stands three-quarters to us and sways a little, so the cloak shows
+	_turntable.rotation.y = _yaw + lerpf(0.42 + sin(_t * 0.45) * 0.28, 0.28 + sin(_t * 0.45) * 0.1, _close)
+	var eye := Vector3(0.0, 1.3, -4.75).lerp(Vector3(0.0, _head_y + 0.04, -1.65), _close)
+	var at := Vector3(0.0, 0.9, 0.0).lerp(Vector3(0.0, _head_y + 0.03, 0.0), _close)
+	_cam.fov = 34.0
+	_cam.look_at_from_position(eye, at)
+	_stage.closeness = _close
 
 
-# --- UI ---------------------------------------------------------------------
+func _on_rebuilt() -> void:
+	var head := _look.get_slot("head")
+	if head:
+		_head_y = (_look.position.y + (_look._xf[head] as Transform3D).origin.y * _look.scale.y) + 0.1
+
+
+# --- layout -----------------------------------------------------------------
 
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	var rootc := Control.new()
-	rootc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	rootc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(rootc)
+	var page := MarginContainer.new()
+	page.theme = TitleTheme.get_theme()
+	page.set_anchors_preset(Control.PRESET_FULL_RECT)
+	page.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		page.add_theme_constant_override("margin_" + side, 32)
+	page.add_theme_constant_override("margin_top", 22)
+	page.add_theme_constant_override("margin_bottom", 20)
+	layer.add_child(page)
+	var cols := HBoxContainer.new()
+	cols.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	page.add_child(cols)
+	_build_classes(cols)
+	var gap := Control.new()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cols.add_child(gap)
+	_build_looks(cols)
 
-	var heading := Label.new()
-	heading.text = "CHOOSE YOUR FORM"
-	heading.add_theme_font_size_override("font_size", 34)
-	heading.add_theme_color_override("font_color", Color(0.96, 0.9, 0.75))
-	heading.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.12))
-	heading.add_theme_constant_override("outline_size", 8)
-	heading.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	heading.position = Vector2(-200, 24)
-	heading.size = Vector2(400, 50)
-	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rootc.add_child(heading)
 
-	# Left: the five classes.
+## Left: the classes, and the chosen one in words.
+func _build_classes(parent: Control) -> void:
 	var left := VBoxContainer.new()
-	left.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	left.position = Vector2(36, -250)
-	left.size = Vector2(250, 500)
-	left.add_theme_constant_override("separation", 10)
-	rootc.add_child(left)
+	left.custom_minimum_size.x = 292
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_theme_constant_override("separation", 5)
+	parent.add_child(left)
+	var heading := Label.new()
+	heading.theme_type_variation = &"HeadingLabel"
+	heading.text = "Who are you?"
+	heading.add_theme_font_size_override("font_size", 28)
+	left.add_child(heading)
 	var group := ButtonGroup.new()
 	for i in ClassCatalog.IDS.size():
 		var info := ClassCatalog.get_info(ClassCatalog.IDS[i])
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = group
-		b.text = "%s\n%s" % [info.name, info.element.to_upper()]
-		b.custom_minimum_size = Vector2(250, 66)
+		b.text = info.name
+		b.custom_minimum_size = Vector2(250, 42)
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 20)
-		_style_button(b, info.accent)
+		b.add_theme_font_override("font", TitleTheme.font("heading"))
+		b.add_theme_font_size_override("font_size", 18)
+		_style_class_button(b, info.accent)
+		var el := Label.new()
+		el.text = info.element
+		el.add_theme_font_override("font", TitleTheme.font("italic"))
+		el.add_theme_font_size_override("font_size", 16)
+		el.add_theme_color_override("font_color", (info.accent as Color).lerp(TitleTheme.IVORY, 0.25))
+		el.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		el.offset_right = -14
+		el.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		el.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		b.add_child(el)
 		b.pressed.connect(_select_class.bind(i))
+		b.focus_entered.connect(_select_class.bind(i))
 		left.add_child(b)
 		_class_buttons.append(b)
-
-	# Right: details, body choice and begin.
-	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	panel.position = Vector2(-416, -260)
-	panel.size = Vector2(380, 520)
-	_panel_style = StyleBoxFlat.new()
-	_panel_style.bg_color = Color(0.07, 0.06, 0.1, 0.82)
-	_panel_style.set_corner_radius_all(14)
-	_panel_style.set_border_width_all(2)
-	_panel_style.content_margin_left = 24
-	_panel_style.content_margin_right = 24
-	_panel_style.content_margin_top = 20
-	_panel_style.content_margin_bottom = 20
-	panel.add_theme_stylebox_override("panel", _panel_style)
-	rootc.add_child(panel)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	panel.add_child(v)
-
-	_title = _label(v, 36, Color(0.97, 0.94, 0.86))
-	_element = _label(v, 16, Color(1, 1, 1))
-	_tagline = _label(v, 18, Color(0.85, 0.82, 0.76))
-	_tagline.add_theme_constant_override("line_spacing", 2)
-	_desc = _label(v, 16, Color(0.8, 0.79, 0.76))
-	v.add_child(HSeparator.new())
-	_cloak_title = _label(v, 20, Color(0.97, 0.88, 0.62))
-	_cloak_desc = _label(v, 15, Color(0.78, 0.76, 0.72))
-
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	v.add_child(spacer)
-	var body_label := _label(v, 14, Color(0.7, 0.68, 0.64))
-	body_label.text = "BODY"
-	var sex_row := HBoxContainer.new()
-	sex_row.add_theme_constant_override("separation", 8)
-	v.add_child(sex_row)
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	left.add_child(spacer)
+	_title = _words(left, "heading", 32, TitleTheme.IVORY)
+	_tagline = _words(left, "italic", 20, TitleTheme.GOLD_BRIGHT)
+	_desc = _words(left, "body", 16, TitleTheme.IVORY)
+	_cloak = _words(left, "body", 16, TitleTheme.IVORY_DIM)
+
+
+## Right: name, body and features, and the way on.
+func _build_looks(parent: Control) -> void:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size.x = 322
+	panel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_panel_style = StyleBoxFlat.new()
+	_panel_style.bg_color = Color(TitleTheme.INK, 0.84)
+	_panel_style.set_corner_radius_all(3)
+	_panel_style.set_border_width_all(1)
+	_panel_style.shadow_color = Color(0, 0, 0, 0.4)
+	_panel_style.shadow_size = 16
+	_panel_style.content_margin_left = 22
+	_panel_style.content_margin_right = 22
+	_panel_style.content_margin_top = 16
+	_panel_style.content_margin_bottom = 18
+	panel.add_theme_stylebox_override("panel", _panel_style)
+	parent.add_child(panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	panel.add_child(v)
+
+	_section(v, "Name")
+	var row := _row(v)
+	_name = LineEdit.new()
+	_name.max_length = NAME_MAX
+	_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_name.custom_minimum_size.y = 38
+	_name.add_theme_font_size_override("font_size", 20)
+	_name.add_theme_color_override("font_color", TitleTheme.IVORY)
+	_name.add_theme_color_override("font_uneditable_color", TitleTheme.IVORY_DIM)
+	_name.add_theme_color_override("font_placeholder_color", Color(TitleTheme.MUTED, 0.9))
+	_name.add_theme_color_override("caret_color", TitleTheme.GOLD_BRIGHT)
+	var box := TitleTheme._box(Color(0, 0, 0, 0.35), Color(TitleTheme.GOLD, 0.45))
+	box.content_margin_left = 12
+	_name.add_theme_stylebox_override("normal", box)
+	_name.add_theme_stylebox_override("read_only", box)
+	var lit := TitleTheme._box(Color(0, 0, 0, 0), TitleTheme.GOLD_BRIGHT)
+	_name.add_theme_stylebox_override("focus", lit)
+	_name.text_submitted.connect(func(_s: String) -> void: _begin.grab_focus())
+	row.add_child(_name)
+	_dice = _small(row, "Suggest", func() -> void:
+		var was := _name.text
+		while _name.text == was:
+			_name.text = NAMES.pick_random())
+
+	_section(v, "Body")
+	row = _row(v)
 	var sex_group := ButtonGroup.new()
-	for s in ClassCatalog.SEXES:
-		var b := Button.new()
+	for s: String in ClassCatalog.SEXES:
+		var b := _small(row, s.capitalize(), _select_sex.bind(s))
 		b.toggle_mode = true
 		b.button_group = sex_group
-		b.text = s.capitalize()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.custom_minimum_size.y = 44
-		b.add_theme_font_size_override("font_size", 18)
-		b.pressed.connect(_select_sex.bind(s))
-		sex_row.add_child(b)
+		b.focus_entered.connect(_look_at_face.bind(false))
 		_sex_buttons[s] = b
 
+	_features = VBoxContainer.new()
+	_features.add_theme_constant_override("separation", 5)
+	v.add_child(_features)
+	_style_value = _stepper(_features, "Hair", _step_style)
+	_swatch_row(_features, "hair_color", Body.HAIR, 10)
+	_beard_value = _stepper(_features, "Beard", _step_beard)
+	_beard_row = _beard_value.get_parent()
+	_section(_features, "Eyes")
+	_swatch_row(_features, "eye_color", Body.EYES + MORE_EYES, 10)
+	_section(_features, "Skin")
+	_swatch_row(_features, "skin", Body.SKIN + MORE_SKIN, 10)
+	var tall := _row(_features)
+	var tl := _section(tall, "Height")
+	tl.custom_minimum_size.x = 74
+	_height = HSlider.new()
+	_height.min_value = HEIGHT.x
+	_height.max_value = HEIGHT.y
+	_height.step = 0.01
+	_height.value = 1.0
+	_height.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_height.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_height.value_changed.connect(_on_height)
+	_height.focus_entered.connect(_look_at_face.bind(false))
+	tall.add_child(_height)
+	var mix := _small(_features, "Surprise me", _randomize)
+	mix.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+	_hers = _words(v, "italic", 18, TitleTheme.IVORY_DIM)
+	_hers.text = "Lily is her own person: her name, her face and her dress are hers alone."
+
+	v.add_child(HSeparator.new())
 	_begin = Button.new()
-	_begin.text = "Enter the Outpost"
-	_begin.custom_minimum_size.y = 56
-	_begin.add_theme_font_size_override("font_size", 22)
+	_begin.custom_minimum_size.y = 48
+	_begin.add_theme_font_override("font", TitleTheme.font("heading"))
+	_begin.add_theme_font_size_override("font_size", 20)
 	_begin.pressed.connect(_start_game)
+	_begin.focus_entered.connect(_look_at_face.bind(false))
 	v.add_child(_begin)
-
-	var hint := Label.new()
-	hint.text = "←/→ class    ↑/↓ body    drag to turn    Enter to begin"
-	hint.add_theme_font_size_override("font_size", 14)
-	hint.add_theme_color_override("font_color", Color(0.95, 0.92, 0.85, 0.8))
-	hint.add_theme_color_override("font_outline_color", Color(0.1, 0.07, 0.12))
-	hint.add_theme_constant_override("outline_size", 6)
-	hint.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	hint.position = Vector2(-300, -44)
-	hint.size = Vector2(600, 24)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rootc.add_child(hint)
+	_small(v, "Back", func() -> void: GameFlow.to_title(get_tree()))
 
 
-func _label(parent: Control, font_size: int, color: Color) -> Label:
+# --- pieces -----------------------------------------------------------------
+
+func _words(parent: Control, kind: String, font_size: int, color: Color) -> Label:
 	var l := Label.new()
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_override("font", TitleTheme.font(kind))
 	l.add_theme_font_size_override("font_size", font_size)
 	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.45))
+	l.add_theme_constant_override("outline_size", 5)
 	parent.add_child(l)
 	return l
 
 
-func _style_button(b: Button, accent: Color) -> void:
+func _section(parent: Control, text: String) -> Label:
+	var l := Label.new()
+	l.theme_type_variation = &"SectionLabel"
+	l.text = text
+	l.add_theme_font_size_override("font_size", 14)
+	parent.add_child(l)
+	return l
+
+
+func _row(parent: Control) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	parent.add_child(h)
+	return h
+
+
+func _small(parent: Control, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.custom_minimum_size.y = 34
+	b.add_theme_font_size_override("font_size", 17)
+	for s in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		var box: StyleBoxFlat = TitleTheme.get_theme().get_stylebox(s, "Button").duplicate()
+		box.content_margin_left = 12
+		box.content_margin_right = 12
+		box.content_margin_top = 3
+		box.content_margin_bottom = 3
+		b.add_theme_stylebox_override(s, box)
+	b.pressed.connect(action)
+	parent.add_child(b)
+	return b
+
+
+## "Hair   <  Swept back  >". Returns the label in the middle.
+func _stepper(parent: Control, title: String, step: Callable) -> Label:
+	var row := _row(parent)
+	var t := _section(row, title)
+	t.custom_minimum_size.x = 60
+	var less := _small(row, "‹", step.bind(-1))
+	var l := Label.new()
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", 18)
+	row.add_child(l)
+	var more := _small(row, "›", step.bind(1))
+	for b in [less, more]:
+		b.custom_minimum_size.x = 34
+		b.focus_entered.connect(_look_at_face.bind(true))
+	return l
+
+
+func _swatch_row(parent: Control, key: String, colors: Array, per_row: int) -> void:
+	var grid := GridContainer.new()
+	grid.columns = per_row
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	parent.add_child(grid)
+	var group := ButtonGroup.new()
+	var made: Array[Button] = []
+	for c: Color in colors:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_group = group
+		b.custom_minimum_size = Vector2(24, 22)
+		# skin is a tint over a light texture: show about what comes out
+		var shown := c * Color(1.0, 0.86, 0.78) if key == "skin" else c
+		for state in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			var s := StyleBoxFlat.new()
+			s.bg_color = shown
+			s.set_corner_radius_all(3)
+			var on: bool = state in ["pressed", "hover_pressed"]
+			s.set_border_width_all(2 if state != "normal" else 1)
+			s.border_color = TitleTheme.GOLD_BRIGHT if on else (TitleTheme.IVORY if state != "normal" else Color(0, 0, 0, 0.6))
+			if state == "focus":
+				s.draw_center = false
+				s.set_expand_margin_all(2)
+			b.add_theme_stylebox_override(state, s)
+		b.pressed.connect(func() -> void:
+			_picked[key] = c
+			_look_at_face(true)
+			_changed())
+		b.focus_entered.connect(_look_at_face.bind(true))
+		grid.add_child(b)
+		made.append(b)
+	_swatches[key] = [made, colors]
+
+
+func _style_class_button(b: Button, accent: Color) -> void:
 	var normal := StyleBoxFlat.new()
-	normal.bg_color = Color(0.07, 0.06, 0.1, 0.75)
-	normal.set_corner_radius_all(10)
-	normal.border_width_left = 5
-	normal.border_color = accent.darkened(0.35)
-	normal.content_margin_left = 18
+	normal.bg_color = Color(TitleTheme.INK, 0.55)
+	normal.set_corner_radius_all(2)
+	normal.border_width_left = 3
+	normal.border_color = Color(accent, 0.55)
+	normal.content_margin_left = 16
 	var hover := normal.duplicate()
-	hover.bg_color = Color(0.12, 0.1, 0.16, 0.85)
+	hover.bg_color = Color(TitleTheme.MIDNIGHT, 0.8)
 	var pressed := normal.duplicate()
-	pressed.bg_color = Color(accent.r * 0.3, accent.g * 0.3, accent.b * 0.3, 0.92)
+	pressed.bg_color = Color(accent.r * 0.28, accent.g * 0.28, accent.b * 0.28, 0.9)
 	pressed.border_color = accent
-	pressed.set_border_width_all(2)
-	pressed.border_width_left = 8
+	pressed.set_border_width_all(1)
+	pressed.border_width_left = 6
 	b.add_theme_stylebox_override("normal", normal)
 	b.add_theme_stylebox_override("hover", hover)
 	b.add_theme_stylebox_override("pressed", pressed)
 	b.add_theme_stylebox_override("hover_pressed", pressed)
-	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-	b.add_theme_color_override("font_pressed_color", Color(1, 1, 1))
-	b.add_theme_color_override("font_color", Color(0.85, 0.83, 0.8))
+	b.add_theme_color_override("font_pressed_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_pressed_color", Color.WHITE)
 
 
-# --- state ------------------------------------------------------------------
+# --- choices ----------------------------------------------------------------
+
+func _class_id() -> String:
+	return ClassCatalog.IDS[_class_index]
+
+
+func _is_lily() -> bool:
+	return ClassCatalog.get_info(_class_id()).has("vrm")
+
+
+## The full set of features for this class and body: what was picked, over
+## FIRST_LOOK. This is what gets saved. Empty for Lily.
+func features() -> Dictionary:
+	if _is_lily():
+		return {}
+	var first: Dictionary = FIRST_LOOK.get(_class_id(), FIRST_LOOK["shadow"])
+	var out := {
+		"hair_style": _styles.get(_sex, first.style[0 if _sex == "male" else 1]),
+		"hair_color": Body.HAIR[first.hair], "eye_color": Body.EYES[first.eyes], "skin": Body.SKIN[1],
+		"height": 1.0,
+	}
+	if _sex == "male":
+		out["beard"] = 0
+	for k: String in _picked:
+		if k != "beard" or _sex == "male":
+			out[k] = _picked[k]
+	return out
+
 
 func _select_class(i: int) -> void:
-	_class_index = wrapi(i, 0, ClassCatalog.IDS.size())
+	i = wrapi(i, 0, ClassCatalog.IDS.size())
+	if i == _class_index and _title.text != "":
+		_look_at_face(false)
+		return
+	_class_index = i
+	_look_at_face(false)
 	_refresh()
 
 
 func _select_sex(s: String) -> void:
 	_sex = s
+	_look_at_face(false)
 	_refresh()
 
 
+func _step_style(by: int) -> void:
+	_styles[_sex] = wrapi(int(features().hair_style) + by, 0, Body.HAIR_STYLES[_sex].size())
+	_look_at_face(true)
+	_changed()
+
+
+func _step_beard(by: int) -> void:
+	_picked["beard"] = wrapi(int(features().beard) + by, 0, Body.BEARDS.size())
+	_look_at_face(true)
+	_changed()
+
+
+func _on_height(value: float) -> void:
+	_picked["height"] = value
+	_look.scale = Vector3.ONE * value * float(_look._d.get("size", 1.0))   # as VrmBody.vary does
+	_on_rebuilt()
+
+
+func _randomize() -> void:
+	_styles[_sex] = randi() % int(Body.HAIR_STYLES[_sex].size())
+	for k: String in _swatches:
+		_picked[k] = (_swatches[k][1] as Array).pick_random()
+	_picked["beard"] = randi_range(1, Body.BEARDS.size() - 1) if randf() < 0.5 else 0
+	_picked["height"] = snappedf(randf_range(HEIGHT.x, HEIGHT.y), 0.01)
+	_look_at_face(true)
+	_changed()
+
+
+func _look_at_face(on: bool) -> void:
+	_close_goal = 1.0 if on else 0.0
+	if on:
+		_yaw = wrapf(_yaw, -PI, PI) * (1.0 if absf(wrapf(_yaw, -PI, PI)) < 0.9 else 0.0)
+
+
+## Something about the look changed: show it (once per frame at most).
+func _changed() -> void:
+	_dirty = true
+	_show_choices()
+
+
+func _apply_look() -> void:
+	_look.class_id = _class_id()
+	_look.sex = _sex
+	_look.features = features()
+	_look._dirty = false   # rebuild() is called here, not by the setters
+
+
 func _refresh() -> void:
-	var id: String = ClassCatalog.IDS[_class_index]
-	var info := ClassCatalog.get_info(id)
+	var info := ClassCatalog.get_info(_class_id())
 	var only: String = info.get("only_sex", "")
 	if only != "":
 		_sex = only   # Apothecary is Lily: one body only
 	for k: String in _sex_buttons:
 		(_sex_buttons[k] as Button).disabled = only != "" and k != only
-	_look.is_lily = true
-	_look.class_id = id
-	_look.sex = _sex
 	_class_buttons[_class_index].button_pressed = true
 	_sex_buttons[_sex].button_pressed = true
-	var who: String = info.get("names", {}).get(_sex, "")
-	_title.text = "%s, the %s" % [who, info.name] if who != "" else info.name
-	_element.text = "%s CLASS" % String(info.element).to_upper()
-	_element.add_theme_color_override("font_color", info.accent)
+	_title.text = info.name
+	_title.add_theme_color_override("font_color", (info.accent as Color).lerp(Color.WHITE, 0.55))
 	_tagline.text = info.tagline
 	_desc.text = info.description
-	_cloak_title.text = "Starter cloak: %s" % info.cloak_name
-	_cloak_desc.text = info.cloak_description
-	_panel_style.border_color = Color(info.accent, 0.7)
-	_rim_light.light_color = info.accent
+	_cloak.text = "%s. %s" % [info.cloak_name, info.cloak_description]
+	_panel_style.border_color = Color(info.accent, 0.6)
+	var lily := _is_lily()
+	if lily and _name.editable:
+		_name.set_meta("typed", _name.text)
+		_name.text = info.names.female
+	elif not lily and not _name.editable:
+		_name.text = _name.get_meta("typed", "")
+	_name.editable = not lily
+	_name.focus_mode = Control.FOCUS_NONE if lily else Control.FOCUS_ALL
+	_dice.disabled = lily
+	_name.placeholder_text = "Choose a name"
+	_features.visible = not lily
+	_hers.visible = lily
+	_begin.text = "Go Home" if ClassCatalog.starts_in_town(_class_id()) else "Begin the Climb"
+	_stage.set_accent(info.accent)
+	_stage.show_class(_class_id())
+	_changed()
+
+
+func _show_choices() -> void:
+	if _is_lily():
+		return
+	var f := features()
+	_style_value.text = Body.HAIR_NAMES[_sex][f.hair_style]
+	_beard_row.visible = _sex == "male"
+	if _sex == "male":
+		_beard_value.text = Body.BEARD_NAMES[f.beard]
+	for k: String in _swatches:
+		var at := (_swatches[k][1] as Array).find(f[k])
+		if at >= 0:
+			_swatches[k][0][at].button_pressed = true
+	_height.set_value_no_signal(f.height)
 
 
 func _start_game() -> void:
-	PlayerChoice.class_id = ClassCatalog.IDS[_class_index]
-	PlayerChoice.sex = _sex
-	PlayerChoice.chosen = true
 	# Starts the save and goes on to the intro (or the outpost). See GameFlow.
-	GameFlow.begin_new_game(get_tree(), PlayerChoice.class_id, _sex)
+	_begin.disabled = true
+	GameFlow.begin_new_game(get_tree(), _class_id(), _sex, _name.text, features())
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_dragging = event.pressed
-		if _dragging:
-			_spin = 0.0
+	if event is InputEventMouseButton:
+		match event.button_index:
+			MOUSE_BUTTON_LEFT:
+				_dragging = event.pressed
+				if event.pressed:   # a click on the picture is done typing
+					_name.release_focus()
+			MOUSE_BUTTON_WHEEL_UP:
+				_close_goal = minf(_close_goal + 0.2, 1.0)
+			MOUSE_BUTTON_WHEEL_DOWN:
+				_close_goal = maxf(_close_goal - 0.2, 0.0)
 	elif event is InputEventMouseMotion and _dragging:
-		_turntable.rotation.y += event.relative.x * 0.01
-	elif event is InputEventKey and event.pressed and not event.echo:
-		match event.physical_keycode:
-			KEY_LEFT, KEY_A:
-				_select_class(_class_index - 1)
-			KEY_RIGHT, KEY_D:
-				_select_class(_class_index + 1)
-			KEY_UP, KEY_DOWN, KEY_W, KEY_S, KEY_TAB:
-				_select_sex("female" if _sex == "male" else "male")
-			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-				_start_game()
-			KEY_ESCAPE:
-				GameFlow.to_title(get_tree())
+		_yaw += event.relative.x * 0.01
+	elif event.is_action_pressed("ui_cancel"):
+		GameFlow.to_title(get_tree())

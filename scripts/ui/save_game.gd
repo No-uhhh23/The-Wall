@@ -26,6 +26,10 @@ static var slot: int = 0
 static var class_id: String = "shadow"
 static var sex: String = "male"
 static var gold: int = 0
+## The name given on the select screen ("" in saves from before Dec 21) and the
+## chosen looks (CharacterLook.features).
+static var char_name: String = ""
+static var features: Dictionary = {}
 ## Nights of lodging paid for (the first one is free, see the intro).
 static var nights_paid: int = 0
 ## Nights slept so far.
@@ -56,7 +60,7 @@ static func first_free_slot() -> int:
 	return -1
 
 
-## Every save on disk, last played first: [{slot, ok, class_id, sex, gold,
+## Every save on disk, last played first: [{slot, ok, name, class_id, sex, gold,
 ## nights_slept, intro_done, created_unix, last_played_unix, extra}].
 ## ok is false for a file that can't be read (it still holds its slot).
 static func list() -> Array[Dictionary]:
@@ -75,6 +79,7 @@ static func peek(of_slot: int) -> Dictionary:
 	var ok := cf.load(path(of_slot)) == OK and cf.has_section("player")
 	return {
 		"slot": of_slot, "ok": ok,
+		"name": cf.get_value("player", "name", ""),
 		"class_id": cf.get_value("player", "class_id", "shadow"),
 		"sex": cf.get_value("player", "sex", "male"),
 		"gold": cf.get_value("player", "gold", 0),
@@ -97,7 +102,9 @@ static func latest_slot() -> int:
 ## Starts a fresh journey in the slot in use, with the class picked on the
 ## select screen, and writes it to disk straight away (so Continue works even
 ## if the game is closed during the intro).
-static func new_game(p_class_id: String, p_sex: String) -> void:
+static func new_game(p_class_id: String, p_sex: String, p_name := "", p_features := {}) -> void:
+	char_name = p_name.strip_edges()
+	features = p_features.duplicate()
 	class_id = p_class_id
 	sex = p_sex
 	gold = 0
@@ -124,6 +131,8 @@ static func load_game(from_slot: int = slot) -> bool:
 	slot = from_slot
 	class_id = cf.get_value("player", "class_id", "shadow")
 	sex = cf.get_value("player", "sex", "male")
+	char_name = cf.get_value("player", "name", "")
+	features = cf.get_value("player", "features", {})
 	gold = cf.get_value("player", "gold", 0)
 	nights_paid = cf.get_value("progress", "nights_paid", 0)
 	nights_slept = cf.get_value("progress", "nights_slept", 0)
@@ -150,6 +159,8 @@ static func save() -> void:
 	cf.set_value("meta", "play_seconds", play_seconds)
 	cf.set_value("player", "class_id", class_id)
 	cf.set_value("player", "sex", sex)
+	cf.set_value("player", "name", char_name)
+	cf.set_value("player", "features", features)
 	cf.set_value("player", "gold", gold)
 	cf.set_value("progress", "nights_paid", nights_paid)
 	cf.set_value("progress", "nights_slept", nights_slept)
@@ -189,7 +200,13 @@ static func erase(of_slot: int = slot) -> void:
 ## One line for the Continue button, from a list() or peek() entry:
 ## "Voidborn  ·  42 gold  ·  3 nights at the outpost  ·  2 h ago".
 static func summary(s: Dictionary) -> String:
-	return "  ·  ".join([class_title(s), details(s)])
+	return "  ·  ".join([title(s), details(s)])
+
+
+## "Rowan the Verdant", or just the class for a character without a name.
+static func title(s: Dictionary) -> String:
+	var called := String(s.get("name", ""))
+	return "%s the %s" % [called, class_title(s)] if called != "" else class_title(s)
 
 
 static func class_title(s: Dictionary) -> String:
@@ -219,4 +236,6 @@ static func _ago(unix: int) -> String:
 static func _push_choice() -> void:
 	PlayerChoice.class_id = class_id
 	PlayerChoice.sex = sex
+	PlayerChoice.char_name = char_name
+	PlayerChoice.features = features
 	PlayerChoice.chosen = true

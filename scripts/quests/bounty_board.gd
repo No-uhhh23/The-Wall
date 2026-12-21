@@ -267,6 +267,10 @@ func _portrait(r: Dictionary) -> Control:
 	a.display_name = r.name
 	a.class_id = SaveGame.class_id if r.get("you", false) else r.cls
 	a.sex = SaveGame.sex if r.get("you", false) else r.sex
+	if r.get("you", false):
+		a.ready.connect(func() -> void:
+			a.look.features = SaveGame.features
+			a.look.rebuild(), CONNECT_ONE_SHOT)
 	vp.add_child(a)
 	a.remove_from_group("damageable")
 	a.remove_from_group("players")
