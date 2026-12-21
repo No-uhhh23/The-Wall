@@ -541,7 +541,7 @@ const HAIR_STYLES := {
 }
 ## Names for menus, in the same order.
 const HAIR_NAMES := {
-	"female": ["Bob", "Style 2", "Style 3", "Style 4", "Style 5"],
+	"female": ["Bob", "High ponytail", "Ponytail", "Long", "Parted ponytail"],
 	"male": ["Tousled", "Side fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked"],
 }
 ## Styles worn over clipped sides.
@@ -587,6 +587,8 @@ func vary(seed: int, class_id: String) -> void:
 	eyes = want.get("eye_color", eyes)
 	if want.has("skin"):
 		skin = (SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)] if not want.skin is Color else want.skin) * CLASS_SKIN.get(class_id, Color.WHITE)
+	if want.has("height"):
+		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), old men often bald
 	var years: float = look.age
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)

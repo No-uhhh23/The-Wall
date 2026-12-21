@@ -1,49 +1,89 @@
 extends SceneTree
-## Screenshots the character select screen for each class, then enters the
-## game and grabs the player walking and sprinting.
-## Run: godot --audio-driver Dummy --path . --script res://tests/character_select_shot.gd
+## Checks the character select (naming, features, saving) and pictures it.
+## Pictures need a renderer; the checks also run --headless. Writes a save:
+## run with a fresh XDG_DATA_HOME, never on Noah's PC.
+##   XDG_DATA_HOME=/tmp/x xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy \
+##     --path . --script res://tests/character_select_shot.gd
+## Shots: user://shots/select_*.jpg
+
+var _fails := 0
+var _headless := DisplayServer.get_name() == "headless"
+
 
 func _initialize() -> void:
+	if not SaveGame.list().is_empty():
+		print("There are saves here. Use a fresh XDG_DATA_HOME.")
+		OS.kill(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute("user://shots")
-	var sel: Node = load("res://scenes/ui/character_select.tscn").instantiate()
-	root.add_child(sel)
-	current_scene = sel
-	await process_frame
-	for i in 5:
+	root.size = Vector2i(1920, 1080)
+	change_scene_to_file("res://scenes/ui/character_select.tscn")
+	await _wait(5)
+	var sel: Node = current_scene
+	for i in ClassCatalog.IDS.size():
 		sel._select_class(i)
-		if i == 3:
-			sel._select_sex("female")
-		for k in 12:
-			await process_frame
-		await _shot("select_%d" % i)
+		sel._select_sex("female" if i % 2 else "male")
+		await _wait(4)
+		sel._stage._mix = 0.99
+		await _shot("select_" + ClassCatalog.IDS[i])
+	ok(sel.features().is_empty() and not sel._name.editable and sel._name.text == "Lily", "Lily stays Lily")
+	sel._select_class(1)
+	ok(sel._name.editable and sel._name.text == "", "the name box comes back empty")
+	sel._select_sex("male")
+	sel._name.text = "  Rowan "
+	sel._step_style(1)
+	sel._step_beard(2)
+	sel._picked["skin"] = sel._swatches["skin"][1][4]
+	sel._changed()
+	sel._on_height(1.05)
+	await _wait(3)
+	sel._close = 1.0
+	await _shot("select_face")
+	var want: Dictionary = sel.features()
 	sel._select_class(4)
-	sel._start_game()
-	for k in 60:
+	ok(sel.features().beard == want.beard and sel.features().hair_style == want.hair_style, "choices survive a change of class")
+	sel._select_class(1)
+	var t := Time.get_ticks_usec()
+	for k in 10:
+		sel._look.rebuild()
+	print("rebuild: %.1f ms" % ((Time.get_ticks_usec() - t) / 10000.0))
+
+	SaveGame.new_game("life", "male", sel._name.text, want)
+	SaveGame.char_name = ""
+	SaveGame.features = {}
+	ok(SaveGame.load_game(0) and SaveGame.char_name == "Rowan", "the name is saved")
+	ok(SaveGame.features == want and PlayerChoice.features == want, "the looks are saved")
+	ok(SaveGame.title(SaveGame.peek(0)) == "Rowan the Verdant", "the save list shows the name")
+	var p: Node = load("res://scenes/characters/adventurer.tscn").instantiate()
+	p.use_player_choice = true
+	root.add_child(p)
+	ok(p.look.features == want and absf(p.look.scale.y - sel._look.scale.y) < 0.001, "the character in the game wears them")
+	p.queue_free()
+	# a save from before names and looks
+	var cf := ConfigFile.new()
+	cf.load(SaveGame.path(0))
+	cf.erase_section_key("player", "name")
+	cf.erase_section_key("player", "features")
+	cf.save(SaveGame.path(0))
+	ok(SaveGame.load_game(0) and SaveGame.features.is_empty() and PlayerChoice.display_name() == "Verdant"
+			and SaveGame.title(SaveGame.peek(0)) == "Verdant", "older saves read as before")
+	print("RESULT: %s" % ("PASS" if _fails == 0 else "%d FAILED" % _fails))
+	OS.kill(OS.get_process_id())
+
+
+func ok(yes: bool, what: String) -> void:
+	print(("ok    " if yes else "FAIL  ") + what)
+	if not yes:
+		_fails += 1
+
+
+func _wait(n: int) -> void:
+	for i in n:
 		await process_frame
-	var main := current_scene
-	var p: Adventurer = main.get_node("Player")
-	print("player class=", p.class_id, " sex=", p.sex)
-	var npcs := get_nodes_in_group("npcs")
-	var classes := {}
-	for n in npcs:
-		classes[n.class_id + "/" + n.sex] = true
-	print("npc looks=", classes.keys())
-	var ctl = p.get_node("PlayerController")
-	ctl.set_physics_process(false)
-	ctl._yaw = 0.6
-	for k in 50:
-		p.move_intent = Vector3(-1, 0, -0.3).normalized()
-		p.wants_sprint = k > 25
-		await physics_frame
-	await _shot("game_run")
-	for k in 40:
-		p.move_intent = Vector3.ZERO
-		await physics_frame
-	await _shot("game_idle")
-	quit()
 
 
-func _shot(name: String) -> void:
+func _shot(n: String) -> void:
+	if _headless:
+		return
+	await process_frame
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("user://shots/%s.png" % name)
-	print("saved ", name)
+	root.get_texture().get_image().save_jpg("user://shots/%s.jpg" % n, 0.92)

@@ -722,7 +722,7 @@ static func from_dict(d: Dictionary) -> void:
 ## A new climber: plain gear on, a little bread, empty purse, no quests (the
 ## intro publishes the first one), a couple of skill points to try.
 static func _start_fresh(start_gold: int) -> void:
-	player_name = ClassCatalog.get_info(PlayerChoice.class_id).get("name", "Wanderer")
+	player_name = PlayerChoice.display_name()
 	gold = start_gold
 	gold_earned = maxi(start_gold, 0)
 	gold_owed = 0
@@ -760,7 +760,7 @@ static func _start_fresh(start_gold: int) -> void:
 
 
 static func _start_sample() -> void:
-	player_name = ClassCatalog.get_info(PlayerChoice.class_id).get("name", "Wanderer")
+	player_name = PlayerChoice.display_name()
 	gold = 12
 	gold_earned = 12
 	gold_owed = 0

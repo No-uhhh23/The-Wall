@@ -96,7 +96,7 @@ var variant := -1
 ## A person's own choices, over the draw from `variant` (VrmBody.vary); leave a key
 ## out to keep the draw. "hair_style": index into VrmBody.HAIR_STYLES[sex],
 ## "hair_color": Color, "eye_color": Color, "skin": index into VrmBody.SKIN or a
-## Color, "beard": index into VrmBody.BEARDS (men). Set before adding, or call rebuild().
+## Color, "beard": index into VrmBody.BEARDS (men), "height": 1.0 = usual. Set before adding, or call rebuild().
 ## Lily ignores them.
 var features: Dictionary = {}
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
