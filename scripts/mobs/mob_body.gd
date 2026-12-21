@@ -14,6 +14,7 @@ const HIDE := preload("res://art/shaders/mob_hide.gdshader")
 const BRIGHT := Color(0.86, 0.85, 0.84)
 
 static var enabled := true    # off: the old bodies built from parts (tests/mob_pack_perf.gd)
+static var _shades := {}     # id -> the body without its small parts, for shadows
 static var _skins := {}      # id -> Skin, shared by every monster of a kind
 
 var rig: MobRig
@@ -84,7 +85,27 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	mi.skin = skin
 	add_child(mi)
 	mi.skeleton = NodePath("..")
+	mi.lod_bias = 0.6            # small on screen, a rough shape will do
 	mi.custom_aabb = mesh.get_aabb().grow(0.7)
+	# The shadow is drawn for every distance band of the sun, so it comes from a
+	# rougher copy without hair and eyes: a third of the cost, the same shape.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade: ArrayMesh = _shades.get(id)
+	if shade == null:
+		shade = mesh.duplicate()
+		for i in range(mesh.get_surface_count() - 1, -1, -1):
+			if mesh.surface_get_name(i) in ["hair", "eye", "glow"]:
+				shade.surface_remove(i)
+		_shades[id] = shade
+	var sh := MeshInstance3D.new()
+	sh.name = "Shade"
+	sh.mesh = shade
+	sh.skin = skin
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	sh.lod_bias = 0.2
+	sh.custom_aabb = mi.custom_aabb
+	add_child(sh)
+	sh.skeleton = NodePath("..")
 	rig._flash_mats = []
 	rig._eye_energy *= 0.55      # the pupils and the colour must still read
 	for i in mesh.get_surface_count():
