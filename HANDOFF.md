@@ -493,6 +493,17 @@ against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and th
 walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
 timer) and fails on main as well now and then.
 
+## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
+
+Noah: windows were too bright, and at night some people should be asleep. `HOURS` gives every
+`trade_look` its evening (first and last window dark, up again, share of empty rooms). The hours
+of each window sit in the vertex colour of its "pane" glass; `town_surface.gdshader` compares
+them with `glass_time`, which DayNight sets. No extra draws or nodes. White (or no colour) = lit
+all night, so glass built elsewhere just stays on. Call `b.light_window(ground)` before each new
+"pane" box. Lamps inside a sleeping house go down to `DayNight.ASLEEP` (node meta `town_bed`).
+Brightness: `WINDOW_NIGHT` in day_night.gd; much above 2.3 the bloom eats the lead lattice.
+See one house at an hour: `tests/building_personality_shots.gd -- Tailor --hour=22.6 --out=DIR`.
+
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
 - Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.

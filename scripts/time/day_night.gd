@@ -15,6 +15,7 @@ extends Node
 ## night (dim, cold), so the Wall, the vista and anything else that reads
 ## "the first directional light" keeps working.
 
+const TownHours := preload("res://scripts/outpost/town/town_hours.gd")
 const SKY_SHADER := preload("res://scenes/time/day_night_sky.gdshader")
 const MOON_LIGHT := Color(0.58, 0.68, 1.0)
 const MOON_ENERGY := 0.42
@@ -24,7 +25,11 @@ const GOLDEN_ENV := "env_golden_hour"
 const LAMP_DAY := 0.45
 const LAMP_NIGHT := 1.35
 const WINDOW_DAY := 0.7
-const WINDOW_NIGHT := 3.4
+## High enough to read as lamplight, low enough that only the brightest panes
+## pass the bloom threshold (1.1) and the lead lattice shows.
+const WINDOW_NIGHT := 2.3
+## Lamps left on in a house where everybody has gone to bed.
+const ASLEEP := 0.25
 const LANTERN_DAY := 0.8
 const LANTERN_NIGHT := 1.5
 
@@ -101,7 +106,8 @@ var _base := {}
 var _light_energy := 1.25
 var _light_day_color := Color(1, 0.95, 0.86)
 var _lamps: Array = []     # [Light3D, base energy]
-var _glows: Array = []     # [ShaderMaterial, base energy, day mult, night mult]
+var _rooms: Array = []     # [light inside a town house, base energy, its bedtime]
+var _glows: Array = []     # [ShaderMaterial, base energy, day mult, night mult, is window glass]
 var _seen := {}
 var _scan_t := 0.0
 var _scan_n := 0
@@ -326,7 +332,10 @@ func _scan_lamps() -> void:
 			roots.append(r)
 	for r in roots:
 		for l in (r as Node).find_children("*", "OmniLight3D", true, false) + (r as Node).find_children("*", "SpotLight3D", true, false):
-			if _seen.has(l) or _is_excluded(l):
+			if _seen.has(l):
+				continue
+			if _is_excluded(l):
+				_add_room(l)
 				continue
 			_seen[l] = true
 			# Firelight only; magic lights (shaft beacons, runes) glow the same day and night.
@@ -340,6 +349,18 @@ func _scan_lamps() -> void:
 			_seen[g] = true
 			# Inside a building only the window glass counts (its glow shows outside).
 			_collect_glows(g as GeometryInstance3D, _is_excluded(g))
+
+
+## A lamp or hearth inside a town house that goes to bed (TownBuilding "town_bed").
+func _add_room(l: Light3D) -> void:
+	var p := l.get_parent()
+	while p and p != scene and not p.has_meta("town_door"):
+		p = p.get_parent()
+	if p == null or p == scene or not p.has_meta("town_bed"):
+		return
+	_seen[l] = true
+	if l.light_color.r >= 0.8 and l.light_color.b <= l.light_color.g:
+		_rooms.append([l, l.light_energy, p.get_meta("town_bed")])
 
 
 func _is_excluded(n: Node, buildings := true) -> bool:
@@ -391,7 +412,7 @@ func _collect_glows(g: GeometryInstance3D, windows_only := false) -> void:
 		if windows_only and not window:
 			_seen.erase(m)   # may still turn up outdoors (a door lantern)
 			continue
-		_glows.append([sm, e, WINDOW_DAY if window else LANTERN_DAY, WINDOW_NIGHT if window else LANTERN_NIGHT])
+		_glows.append([sm, e, WINDOW_DAY if window else LANTERN_DAY, WINDOW_NIGHT if window else LANTERN_NIGHT, window])
 
 
 func _update_lamps() -> void:
@@ -403,7 +424,17 @@ func _update_lamps() -> void:
 			_lamps.remove_at(i)
 			continue
 		(e[0] as Light3D).light_energy = float(e[1]) * lamp
+	var t := TownHours.scale_of(WorldTime.hour())
+	for i in range(_rooms.size() - 1, -1, -1):
+		var e: Array = _rooms[i]
+		if not is_instance_valid(e[0]):
+			_rooms.remove_at(i)
+			continue
+		var asleep := t > TownHours.scale_of(e[2][0]) and t < TownHours.scale_of(e[2][1])
+		(e[0] as Light3D).light_energy = float(e[1]) * (ASLEEP if asleep else 1.0)
 	for g in _glows:
+		if g[4]:
+			(g[0] as ShaderMaterial).set_shader_parameter("glass_time", t)
 		(g[0] as ShaderMaterial).set_shader_parameter("emission_energy", float(g[1]) * lerpf(g[2], g[3], night))
 
 
