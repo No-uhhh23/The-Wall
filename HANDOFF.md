@@ -5,6 +5,22 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**Men's build, hair, and the "double legs" (Dec 21; branch claude/project-thread-gp9yna, NOT merged, paused by Noah for the starting-area fix).**
+Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
+- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
+  0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
+- Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
+  `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+- Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
+  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+- `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
+  sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
+- Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
+  cloth_test never exits within 280 s, on main too, so it has no verdict. Not checked: a real playthrough, select screen framing (men reach ~2.0 m).
+- Left: small dark specks at some armpits/elbows (a running woman in metal garb); merge to main (one newer commit there, #38), pull on Noah's PC,
+  then tell the "Rework the character select screen" thread it is merged.
+
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
 big cavern; the 16 entrances are plain doorways carved into its rock with
