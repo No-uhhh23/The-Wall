@@ -160,7 +160,8 @@ where it left the published `main`), not with a plain `git merge`.
       `_tube(fit)` keeps bark proportions on thin limbs; the foot's UVs run the same way
       round as the trunk's (no seam). Roots lie on the slope: `PlantField.ground`
       (func(x, z) -> height) feeds INSTANCE_CUSTOM for the near trees; set it for any new
-      field on uneven land. TownMesh keys `bark` / `bark_pale` now use
+      field on uneven land. Side roots curl out of their root and thin to nothing
+      (no elbows or cut ends). TownMesh keys `bark` / `bark_pale` now use
       `great_bark.gdshader` (were plank patterns): Elder Tree, stumps, hollow logs. Isle
       trees are real PlantField trees.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
