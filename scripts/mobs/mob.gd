@@ -137,6 +137,11 @@ func _ready() -> void:
 	is_boss = def.get("boss", false)
 	flying = def.get("flying", false)
 	name = "%s_%d" % [String(mob_id), get_instance_id()]
+	# Standing on a player or another body must never carry the mob along: a
+	# turning player acted like a spinning platform and flung big monsters
+	# (Rimecoil surfacing on its target) tens of metres away.
+	platform_on_leave = PLATFORM_ON_LEAVE_DO_NOTHING
+	platform_floor_layers = 0
 	_vary()
 	var lvl_mult := EconomyBalance.mob_hp_mult(level)
 	max_health = float(def.get("health", 50.0)) * lvl_mult
@@ -185,6 +190,15 @@ func _ready() -> void:
 	_set_state(State.IDLE)
 	_state_t = _rng.randf_range(0.5, 3.0)
 	_last_yaw = rotation.y
+
+
+## Where shots, dust and other effects go: the nearest 3D ancestor. Mobs can
+## sit under a plain Node (GateWardens), where get_parent_node_3d() is null.
+func _fx_root() -> Node3D:
+	var n := get_parent()
+	while n and not (n is Node3D):
+		n = n.get_parent()
+	return n as Node3D if n else get_tree().current_scene as Node3D
 
 
 func collision_size() -> Vector2:
@@ -307,7 +321,7 @@ func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> vo
 
 
 func _on_death_beat(kind: StringName, strength: float) -> void:
-	var world := get_parent_node_3d() if get_parent_node_3d() else self
+	var world := _fx_root() if _fx_root() else self
 	var sz := float(def.get("size", 1.0))
 	var cs := collision_size()
 	var centre := global_position + Vector3(0, cs.y * 0.35, 0)
@@ -798,7 +812,7 @@ func _on_strike() -> void:
 			var centre := global_position - global_transform.basis.z * float(a.offset)
 			_slam_at(centre, float(a.radius), dmg, float(a.knockback))
 		"leap":
-			MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 1.5, 14)
+			MobFx.dust(_fx_root(), global_position, _dust_color(), collision_size().x * 1.5, 14)
 		"line":
 			_start_line(a, dmg)
 		"projectile":
@@ -810,7 +824,7 @@ func _on_strike() -> void:
 				for i in n:
 					var off := 0.0 if n == 1 else lerpf(-spread * 0.5, spread * 0.5, float(i) / (n - 1))
 					var dir := (aim - from).rotated(Vector3.UP, off)
-					MobProjectile.fire(get_parent_node_3d(), self, from, from + dir, float(a.speed), dmg, _info(a), String(a.get("projectile", "fire")),
+					MobProjectile.fire(_fx_root(), self, from, from + dir, float(a.speed), dmg, _info(a), String(a.get("projectile", "fire")),
 						def.colors.get("glow", def.colors.get("eye", Color(1, 0.6, 0.2))))
 		"summon":
 			_summon(a)
@@ -823,13 +837,13 @@ func _on_strike() -> void:
 			if a.anim in ["swipe", "pinch", "dive"]:
 				var xf := Transform3D(global_transform.basis.rotated(global_transform.basis.z.normalized(), 0.5 if a.anim == "swipe" else 1.3),
 					global_position + Vector3(0, collision_size().y * 0.55, 0) - global_transform.basis.z * collision_size().x)
-				var slash := ArtStyle.spawn_slash(get_parent_node_3d(), xf, Color(0.25, 0.1, 0.18), 0.28)
+				var slash := ArtStyle.spawn_slash(_fx_root(), xf, Color(0.25, 0.1, 0.18), 0.28)
 				slash.scale = Vector3.ONE * maxf(float(a.range) * 0.5, 0.8)
 
 
 ## A ground blow: shockwave ring, damage and knockback to everyone inside.
 func _slam_at(centre: Vector3, radius: float, dmg: float, knock: float) -> void:
-	MobFx.shockwave(get_parent_node_3d(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
+	MobFx.shockwave(_fx_root(), _ground_point(centre), radius, def.colors.get("glow", def.colors.get("detail", Color(0.9, 0.8, 0.6))))
 	for t in _hostiles():
 		if _valid_target(t) and _flat(t.global_position - centre).length() <= radius:
 			var push := _flat(t.global_position - centre).normalized()
@@ -1030,7 +1044,7 @@ func _break_ward() -> void:
 	_ward_t = 12.0
 	if _ward_mesh:
 		_ward_mesh.visible = false
-	MobFx.death_burst(get_parent_node_3d(), global_position + Vector3(0, collision_size().y * 0.5, 0), &"shatter",
+	MobFx.death_burst(_fx_root(), global_position + Vector3(0, collision_size().y * 0.5, 0), &"shatter",
 		{"detail": ELITES["warded"].color, "glow": ELITES["warded"].color, "skin": Color(0.6, 0.8, 1.0)}, 0.8)
 	CombatSounds.play("parry", global_position + Vector3(0, 1.2, 0))
 	stagger(1.1)
@@ -1049,7 +1063,7 @@ func _raise_ward() -> void:
 func _on_attack_landed(_t: Node, amount: float) -> void:
 	if elite == "vampiric" and state != State.DEAD:
 		health = minf(max_health, health + amount * 0.4)
-		MobFx.dust(get_parent_node_3d(), global_position + Vector3(0, collision_size().y * 0.6, 0), ELITES["vampiric"].color, 0.4, 8)
+		MobFx.dust(_fx_root(), global_position + Vector3(0, collision_size().y * 0.6, 0), ELITES["vampiric"].color, 0.4, 8)
 
 
 ## The second wind: a roar, faster attacks, and the "phase": 2 moves.
@@ -1059,7 +1073,7 @@ func _enrage() -> void:
 	_speed_mult *= 1.15
 	rig._eye_energy *= 1.7
 	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(1, 0.3, 0.2)))
-	MobFx.shockwave(get_parent_node_3d(), global_position, collision_size().x * 3.0 + 3.0, col)
+	MobFx.shockwave(_fx_root(), global_position, collision_size().x * 3.0 + 3.0, col)
 	_shake_players(0.35, 50.0)
 	CombatSounds.play("perilous", global_position + Vector3(0, collision_size().y, 0))
 	if _aura == null:
@@ -1110,7 +1124,7 @@ func incoming_damage_mult(attacker: Node, info: Dictionary) -> float:
 
 func _guard_fx() -> void:
 	var at := global_position + Vector3(0, collision_size().y * 0.6, 0) - global_transform.basis.z * collision_size().x
-	MobFx.dust(get_parent_node_3d(), at, Color(1.0, 0.85, 0.5), 0.3, 10)
+	MobFx.dust(_fx_root(), at, Color(1.0, 0.85, 0.5), 0.3, 10)
 	CombatSounds.play("block", at)
 
 
@@ -1188,7 +1202,7 @@ func _maybe_evade() -> void:
 	var hop := (_tangent(to) * 1.0 - to.normalized() * 0.5).normalized() * 8.5
 	velocity = Vector3(hop.x, 4.0, hop.z)
 	rig.flinch = 0.5
-	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), 0.6, 8)
+	MobFx.dust(_fx_root(), global_position, _dust_color(), 0.6, 8)
 
 
 # --- Special attacks ---------------------------------------------------------
@@ -1215,7 +1229,7 @@ func _update_hazards(delta: float) -> void:
 			keep.append(hz)
 			continue
 		var at := _ground_point(hz.at)
-		var parent := get_parent_node_3d()
+		var parent := _fx_root()
 		match String(hz.fx):
 			"spikes":
 				MobFx.spikes(parent, at, float(hz.radius), hz.color, String(hz.spike))
@@ -1269,7 +1283,7 @@ func _summon(a: Dictionary) -> void:
 			m.target = target
 			m._set_state(State.CHASE)
 		_summons.append(weakref(m))
-		MobFx.shockwave(get_parent_node_3d(), at, 2.0, col)
+		MobFx.shockwave(_fx_root(), at, 2.0, col)
 
 
 ## "blink": vanishes and reappears beside or behind its target, then goes
@@ -1278,7 +1292,7 @@ func _blink(_a: Dictionary) -> void:
 	if not _valid_target(target):
 		return
 	var col: Color = def.colors.get("glow", def.colors.get("eye", Color(0.8, 0.5, 1.0)))
-	var parent := get_parent_node_3d()
+	var parent := _fx_root()
 	MobFx.death_burst(parent, global_position + Vector3(0, collision_size().y * 0.5, 0), &"spirit", {"glow": col, "eye": col}, 0.8)
 	var t_fwd := _flat(-target.global_transform.basis.z).normalized()
 	if t_fwd == Vector3.ZERO:
@@ -1303,7 +1317,7 @@ func _blink(_a: Dictionary) -> void:
 func _dig_in() -> void:
 	_burrowed = true
 	_burrow_t = 0.0
-	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 1.6, 22)
+	MobFx.dust(_fx_root(), global_position, _dust_color(), collision_size().x * 1.6, 22)
 	rig.visible = false
 	collision_layer = 0
 	remove_from_group("damageable")
@@ -1316,12 +1330,13 @@ func _update_burrow(delta: float) -> Vector3:
 	_burrow_fx_t -= delta
 	if _burrow_fx_t <= 0.0:
 		_burrow_fx_t = 0.18
-		MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), 0.6, 6)
+		MobFx.dust(_fx_root(), global_position, _dust_color(), 0.6, 6)
 	var vel := Vector3.ZERO
 	var close := false
 	if _valid_target(target):
 		var to := _flat(target.global_position - global_position)
-		close = to.length() < 1.2
+		# Surface beside the target, never on top of it.
+		close = to.length() < collision_size().x * 0.5 + 1.2
 		vel = to.normalized() * float(def.get("run", 6.0)) * 1.5
 	if close or _burrow_t > 3.5 or not _valid_target(target):
 		_surface()
@@ -1334,7 +1349,7 @@ func _surface() -> void:
 	rig.spawn_in()
 	collision_layer = 1
 	add_to_group("damageable")
-	MobFx.dust(get_parent_node_3d(), global_position, _dust_color(), collision_size().x * 2.0, 26)
+	MobFx.dust(_fx_root(), global_position, _dust_color(), collision_size().x * 2.0, 26)
 	var a := _attack
 	_cooldowns[a.id] = float(a.cooldown) * _tempo
 	var nxt := _attack_by_id(String(a.get("then", "")))

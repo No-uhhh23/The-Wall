@@ -2581,3 +2581,19 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
+- Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
+  every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.
+- Rimecoil reset to full health in about 1 fight in 4: after its burrow it surfaced on top of the player, and
+  a CharacterBody standing on a turning body inherits its spin (moving-platform velocity), so it spiralled
+  ~40 m away, passed its leash and healed. Mobs now ignore platforms (`platform_floor_layers = 0`,
+  `PLATFORM_ON_LEAVE_DO_NOTHING`) and burrowers surface beside their target. 16 Rimecoil fights, no resets.
+- Monster shots, slashes and dust crashed under GateWardens (a plain Node parent, so
+  `get_parent_node_3d()` was null). `Mob._fx_root()` finds the nearest 3D ancestor instead.
+- The cavern floor stood up as a 0.2 m, 65-degree lip at the Wall face, so walking straight into the fissure
+  stopped dead. `WallCavern.floor_y` now starts 0.2 m under the outpost ground at the face (same height deeper
+  in); `MESH_VERSION` 3 rebuilds the cached rock once.
+- `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
+  and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
+- Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).
