@@ -911,15 +911,15 @@ static func _miller(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var p := b.trade
 	var rr := b.hw
 	var y := b.h1 + 0.5
-	tm.lathe(Vector3(0, y - 0.14, 0), [Vector2(rr, 0), Vector2(rr + 1.35, 0), Vector2(rr + 1.35, 0.14), Vector2(rr, 0.14)], 18, "boards")
+	tm.lathe(Vector3(0, y - 0.14, 0), [Vector2(rr, 0), Vector2(rr + 1.0, 0), Vector2(rr + 1.0, 0.14), Vector2(rr, 0.14)], 18, "boards")
 	for k in 18:
 		var a := TAU * k / 18.0
 		var d := Vector3(cos(a), 0, sin(a))
-		_post(tm, d * (rr + 1.25) + Vector3(0, y, 0), 1.0, 0.09)
+		_post(tm, d * (rr + 0.9) + Vector3(0, y, 0), 1.0, 0.09)
 		if k % 2 == 0:
-			tm.tube([d * (rr + 0.02) + Vector3(0, y - 1.2, 0), d * (rr + 1.2) + Vector3(0, y - 0.12, 0)], [0.07, 0.07], "timber", 5)
-	_hoop(tm, Vector3(0, y + 0.98, 0), rr + 1.25, 0.05, "timber", 1, 5, 18)
-	_hoop(p, Vector3(0, y + 0.5, 0), rr + 1.25, 0.03, "timber", 1, 4, 18)
+			tm.tube([d * (rr + 0.02) + Vector3(0, y - 1.2, 0), d * (rr + 0.85) + Vector3(0, y - 0.12, 0)], [0.07, 0.07], "timber", 5)
+	_hoop(tm, Vector3(0, y + 0.98, 0), rr + 0.9, 0.05, "timber", 1, 5, 18)
+	_hoop(p, Vector3(0, y + 0.5, 0), rr + 0.9, 0.03, "timber", 1, 4, 18)
 	# tail fan on the back of the cap
 	tm.tube([Vector3(0, b.top_y + 0.8, -rr * 0.6), Vector3(0, b.top_y + 1.1, -rr - 2.1)], [0.1, 0.08], "timber", 6)
 	var fan := TownMesh.new()

@@ -1,4 +1,7 @@
 extends SceneTree
+## Draw calls, triangles and pictures from fixed spots in the finished town.
+##   xvfb-run godot --audio-driver Dummy --rendering-driver opengl3 --path . --resolution 1280x720 --script res://tests/town_cost.gd -- OUTDIR
+## About a minute a view in the cloud. Lavapipe (Vulkan) can crash on it.
 const V := {
 	"lantern": [Vector3(-3, 2.2, 30), Vector3(6, 2.0, -10)], "market_mid": [Vector3(8, 2.0, -12), Vector3(0, 2.5, -55)],
 	"plaza": [Vector3(0, 2.6, -80), Vector3(30, 4, -124)], "forge": [Vector3(82, 3.5, -35), Vector3(64, 3, -60)],

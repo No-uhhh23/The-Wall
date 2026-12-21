@@ -444,10 +444,11 @@ shop only got a garland; leave the rest of it alone.
 - See one building in seconds:
   `tests/building_personality_shots.gd -- Bakery,Cottage03 --out=DIR [--back|--other]`.
 
-**Paused Dec 21 20:41 UTC (branch `claude/project-thread-ty85ea`, not merged).** Passed: town_test
-40/40 doors + first-night walk, outpost_test, single renders of the buildings. Left: whole-town
-renders and draw calls against main (`tests/town_cost.gd -- OUTDIR`; its first run on this branch
-aborted before any numbers: signal 11 inside lavapipe, libvulkan_lvp.so; retry, or use opengl3), then PR + merge.
+Cost, new town against old from the same spots (`tests/town_cost.gd`, draws / million tris):
+Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, plaza 3673/14.6
+against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
+walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
+timer) and fails on main as well now and then.
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
