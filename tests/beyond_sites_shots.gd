@@ -58,7 +58,7 @@ func _initialize() -> void:
 		elif kind == "frozen_falls":
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["fall", Vector3(-8, 4, -2), Vector3(0, 14, 25)], ["pillars", Vector3(-4, 3, -4), Vector3(1, 2, 6)]]
 		elif kind == "drowned_temple":
-			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["idol", Vector3(-8, 3, -32), Vector3(-17, 2, -18)]]
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["idol", Vector3(-8, 3, -32), Vector3(-17, 2, -18)], ["steps", Vector3(9, 5, -34), Vector3(0, 6, -14)]]
 		elif kind == "hamlet":
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["mill", Vector3(10, 4, -42), Vector3(0, 9, -22)],
 				["lane", Vector3(-2, 2.2, -4), Vector3(-12, 2, -6)], ["ruin", Vector3(18, 3, -4), Vector3(10, 1.5, -10)], ["yard", Vector3(12, 3, 14), Vector3(0, 1, 0)]]

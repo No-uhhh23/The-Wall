@@ -173,11 +173,53 @@ static func barrel(tm: TownMesh, pos: Vector3, upright: bool = true) -> void:
 
 
 static func crate(tm: TownMesh, pos: Vector3, s: float = 0.8, yaw: float = 0.0) -> void:
-	tm.box(pos + Vector3(0, s / 2, 0), Vector3(s, s, s), "wood", Vector3(0, yaw, 0), true)
-	tm.push_at(pos + Vector3(0, s / 2, 0), yaw)
-	for sz in [-1, 1]:
-		tm.box(Vector3(0, 0, sz * (s / 2 + 0.01)), Vector3(s * 1.02, 0.1, 0.03), "wood_dark", Vector3(0, 0, 45), false)
+	## A nailed crate: boards a hand's width apart on every side, a frame of
+	## battens on the edges, a brace across two faces. No two boards alike.
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(tm.xf * pos * 50.0))
+	var h := s * 0.5
+	var t := maxf(s * 0.045, 0.022)   # board thickness
+	tm.push_at(pos + Vector3(0, h, 0), yaw)
+	tm.box(Vector3.ZERO, Vector3(s - t * 2.2, s - t * 2.2, s - t * 2.2), "wood_dark", Vector3.ZERO, false)
+	var rows := 3 if s < 0.7 else 4
+	var bw := s / rows
+	for face in 6:
+		var n: Vector3 = [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD, Vector3.UP, Vector3.DOWN][face]
+		if face == 5:
+			continue
+		var u: Vector3 = Vector3.BACK if absf(n.x) > 0.5 else Vector3.RIGHT
+		var v: Vector3 = n.cross(u)
+		for k in rows:
+			var off := (k - (rows - 1) * 0.5) * bw
+			var c := n * (h - t * 0.5) + v * off + n * r.randf_range(-0.004, 0.006)
+			var size := u.abs() * (s - t * 2.0 + r.randf_range(-0.01, 0.0)) + v.abs() * (bw - 0.012 - r.randf_range(0.0, 0.01)) + n.abs() * t
+			tm.box(c, size, "wood", n * r.randf_range(-0.6, 0.6), false)
+	# battens on the twelve edges
+	for e in 12:
+		var axis := e / 4
+		var a := 1.0 if e % 2 == 0 else -1.0
+		var b := 1.0 if (e / 2) % 2 == 0 else -1.0
+		var c := Vector3.ZERO
+		var size := Vector3.ONE * t * 1.6
+		match axis:
+			0:
+				c = Vector3(0, a * (h - t * 0.5), b * (h - t * 0.5))
+				size.x = s
+			1:
+				c = Vector3(a * (h - t * 0.5), 0, b * (h - t * 0.5))
+				size.y = s
+			2:
+				c = Vector3(a * (h - t * 0.5), b * (h - t * 0.5), 0)
+				size.z = s
+		tm.box(c + c.normalized() * t * 0.35, size, "wood_dark", Vector3.ZERO, false)
+	# a brace corner to corner on the front and back
+	for sz in [-1.0, 1.0]:
+		var lean := 45.0 if r.randf() < 0.5 else -45.0
+		tm.box(Vector3(0, 0, sz * (h + t * 0.45)), Vector3(s * 1.28, t * 1.5, t * 0.9), "wood_dark", Vector3(0, 0, lean), false)
 	tm.pop()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(s, s, s)
+	tm.add_shape(sh, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos + Vector3(0, h, 0)))
 
 
 static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0) -> Vector3:

@@ -254,17 +254,18 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 	var st := String(th.stone)
 	var fz := mouth_z + 0.2
 	if seal != "illusory" and seal != "sigils":
-		# a worn dolmen portal: two carved uprights, a heavy lintel, a capstone
+		# a worn portal of dressed stones: jambs laid block on block, a heavy
+		# lintel, a capstone, every stone a little off true
 		for sx in [-1.0, 1.0]:
 			tm.push(Transform3D(Basis(Vector3.FORWARD, sx * -0.04), Vector3(sx * (hw + 0.45), 0, fz)))
-			tm.box(Vector3(0, 1.85, 0), Vector3(0.85, 3.7, 1.0), st)
-			for k in 4:
-				tm.box(Vector3(0, 0.8 + k * 0.75, 0.51), Vector3(0.42, 0.42, 0.04), String(th.glow) if k == 2 else "stone_dark", Vector3(0, 0, 45), false)
+			tm.hewn(Vector3(0, 1.85, 0), Vector3(0.95, 3.7, 1.05), st, Vector3.ZERO, false, 0.15)
+			tm.box(Vector3(0, 2.3, 0.56), Vector3(0.36, 0.36, 0.04), String(th.glow), Vector3(0, 0, 45), false)
 			tm.pop()
-			tm.box(Vector3(sx * (hw + 0.45), 0.12, fz + 0.1), Vector3(1.2, 0.3, 1.3), st)
-		tm.box(Vector3(0, 3.95, fz + 0.05), Vector3(hw * 2.0 + 2.6, 0.8, 1.3), st, Vector3(0, 0, 1.5))
-		tm.box(Vector3(0, 4.55, fz - 0.2), Vector3(hw * 2.0 + 1.2, 0.45, 1.0), st, Vector3(0, 0, -2.0))
-		_glyph(Vector3(0, 3.95, fz + 0.71), 0.26, String(th.glow))
+			tm.hewn(Vector3(sx * (hw + 0.45), 0.12, fz + 0.1), Vector3(1.3, 0.34, 1.35), st, Vector3(0, sx * 3.0, 0), false)
+			_shape_box(Vector3(sx * (hw + 0.45), 1.85, fz), Vector3(0.95, 3.7, 1.05))
+		tm.hewn(Vector3(0, 3.98, fz + 0.05), Vector3(hw * 2.0 + 2.6, 0.62, 1.25), st, Vector3(0, 0, 1.5), true)
+		tm.hewn(Vector3(0, 4.55, fz - 0.2), Vector3(hw * 2.0 + 1.2, 0.5, 0.95), st, Vector3(0, 0, -2.0), false, 0.3)
+		_glyph(Vector3(0, 3.98, fz + 0.72), 0.24, String(th.glow))
 	# approach ramp down to the ground outside
 	var gz := _g(0, mouth_z + 4.5)
 	if gz < -0.25 and seal == "sigils":

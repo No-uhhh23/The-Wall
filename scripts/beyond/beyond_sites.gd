@@ -192,37 +192,74 @@ func _drowned_temple() -> void:
 	# A black-green mere round the temple: the marsh has taken the lower tiers.
 	tm.cyl(Vector3(0, g + 0.3, 0), 38.0, 0.05, "water", 32)
 	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
-	# Three stepped tiers, a little tilted as they sink.
+	# Three stepped tiers, a little tilted as they sink: a core, faced with
+	# laid stones (ragged where courses have fallen into the mere).
+	var mire := Hewn.stone("mire", {"style": 3, "base_color": Color(0.42, 0.44, 0.37), "groove_color": Color(0.16, 0.17, 0.13), "pigment_amount": 0.0,
+			"moss_amount": 0.75, "lichen_amount": 0.35, "cover_amount": 0.0, "crack_amount": 0.45, "wear": 0.65})
+	var faced: Array = []
 	for k in 3:
 		await Pace.rest("site: drowned_temple")
 		var w := 42.0 - k * 11.0
 		var y := base + k * 3.0
-		tm.box(Vector3(0, y, 0), Vector3(w, 4.0, w), stone, Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-2.0, 2.0)))
+		tm.box(Vector3(0, y, 0), Vector3(w - 0.6, 4.0, w - 0.6), stone, Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.6, 0.6)))
+		var hw := w * 0.5 - 0.5
+		var foot := y - 2.0
+		var hi := 4.0 if k > 0 else 3.4
+		for side: Array in [[Vector3(-hw, foot, hw), Vector3(hw, foot, hw)], [Vector3(hw, foot, hw), Vector3(hw, foot, -hw)], [Vector3(-hw, foot, -hw), Vector3(-hw, foot, hw)]]:
+			Hewn.wall(faced, side[0], side[1], hi, hi, rng)
+		# the front, open where the stair climbs
+		Hewn.wall(faced, Vector3(hw, foot, -hw), Vector3(4.6, foot, -hw), hi, hi, rng)
+		Hewn.wall(faced, Vector3(-4.6, foot, -hw), Vector3(-hw, foot, -hw), hi, hi, rng)
 	var top := base + 2 * 3.0 + 2.0
-	# Broad steps up the front.
+	# Broad steps up the front, each a row of worn blocks.
 	for k in 11:
-		await Pace.rest("site: drowned_temple")
-		tm.box(Vector3(0, base - 0.6 + k * 0.75, -21.5 + k * 1.15), Vector3(8.0, 0.75, 1.25), stone)
-	# Colonnade round the top tier; some columns fallen into the water.
+		var at := Vector3(0, base - 0.6 + k * 0.75, -21.5 + k * 1.15)
+		var x := -4.0 + rng.randf_range(0.0, 0.5)
+		while x < 4.0:
+			var bw := minf(rng.randf_range(1.3, 2.4), 4.05 - x)
+			if bw > 0.35:
+				var turn := Basis.from_euler(Vector3(rng.randfn(0.0, 0.015), rng.randfn(0.0, 0.03), rng.randfn(0.0, 0.02)))
+				faced.append([Transform3D(turn.scaled_local(Vector3(bw / 2.5, 0.72 / 1.12, 1.25 / 1.4)), at + Vector3(x + bw * 0.5, 0, rng.randfn(0.0, 0.04))), 0])
+			x += bw + 0.04
+		var bs := BoxShape3D.new()
+		bs.size = Vector3(8.0, 0.75, 1.25)
+		tm.add_shape(bs, Transform3D(Basis(), at))
+	# Colonnade round the top tier: columns of stone drums, some fallen into the water.
+	var drums: Array = []
 	for k in 12:
 		await Pace.rest("site: drowned_temple")
 		var a := TAU * k / 12.0
 		var p := Vector3(cos(a), 0, sin(a)) * 12.5 + Vector3(0, top, 0)
+		var cs := CylinderShape3D.new()
+		cs.radius = 1.2
+		cs.height = 10.5
 		if rng.randf() < 0.3:
+			# the drums lie where they rolled, half in the mere
 			var d := Vector3(cos(a + 0.6), 0, sin(a + 0.6))
-			tm.push(Transform3D(Basis(Quaternion(Vector3.UP, (d + Vector3(0, 0.12, 0)).normalized())), Vector3(cos(a), 0, sin(a)) * 21.0 + Vector3(0, g - 0.4, 0)))
-			tm.cyl(Vector3.ZERO, 1.1, 10.0, stone, 10, 0.95, true)
-			tm.pop()
+			var at := Vector3(cos(a), 0, sin(a)) * 21.0 + Vector3(0, g - 0.2, 0)
+			var lie := Basis(Quaternion(Vector3.UP, (d + Vector3(0, 0.12, 0)).normalized()))
+			var piece: Array = []
+			Hewn.chimney(piece, Vector3.ZERO, 1.2, 1.15, rng.randf_range(4.5, 8.0), rng)
+			for st: Array in piece:
+				drums.append([Transform3D(lie, at) * (st[0] as Transform3D), 0])
+			tm.add_shape(cs, Transform3D(lie, at + lie.y * 4.5))
 			continue
-		tm.cyl(p, 1.2, 10.5, stone, 12, 1.0, true)
-		tm.box(p + Vector3(0, 10.8, 0), Vector3(2.8, 0.7, 2.8), stone, Vector3.ZERO, false)
-	# Broken entablature ring on the columns, and a central sanctum.
+		var whole := rng.randf() < 0.6
+		Hewn.chimney(drums, p, 1.25, 1.15, 10.5 if whole else rng.randf_range(5.5, 9.5), rng)
+		if whole:
+			faced.append([Transform3D(Basis(Vector3.UP, a + rng.randfn(0.0, 0.05)).scaled_local(Vector3(2.9 / 2.5, 0.7 / 1.12, 2.9 / 1.4)), p + Vector3(0, 10.8, 0)), 0])
+		tm.add_shape(cs, Transform3D(Basis(), p + Vector3(0, 5.25, 0)))
+	# Broken entablature ring on the columns: long lintel stones, gaps where they fell.
 	for k in 12:
-		await Pace.rest("site: drowned_temple")
 		if rng.randf() < 0.35:
 			continue
 		var a := TAU * (k + 0.5) / 12.0
-		tm.box(Vector3(cos(a) * 12.5, top + 11.6, sin(a) * 12.5), Vector3(1.6, 1.0, 6.8), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
+		var along := Basis(Vector3.UP, -a + PI * 0.5)
+		for i in 3:
+			var c := Vector3(cos(a) * 12.5, top + 11.55, sin(a) * 12.5) + along.x * ((i - 1) * 2.4)
+			faced.append([Transform3D(along * Basis.from_euler(Vector3(rng.randfn(0.0, 0.02), 0, rng.randfn(0.0, 0.02))).scaled_local(Vector3(0.95, 0.9, 1.15)), c), 0])
+	await Hewn.lay(root, faced, Hewn.WALL, mire)
+	await Hewn.lay(root, drums, Hewn.ROUND, mire)
 	tm.cyl(Vector3(0, top, 0), 6.0, 0.4, "marble", 24)
 	tm.cyl(Vector3(0, top + 0.05, 0), 4.8, 0.45, "bog_glow", 24)
 	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
@@ -270,17 +307,25 @@ func _drowned_temple() -> void:
 # --- The Geode Crown -------------------------------------------------------
 
 func _geode() -> void:
-	# A rocky rim with crystals bursting inward and up.
+	# The broken shell of a giant geode: slabs of real rock heaved up round
+	# the bowl, leaning outward, crystals bursting inward and up from them.
 	var n := 22
+	var shell := Monuments.cliff_material()
 	for k in n:
 		await Pace.rest("site: geode")
-		var a := TAU * k / n
-		var p := Vector3(cos(a), 0, sin(a)) * 26.0
-		p.y = _ground(p.x, p.z)
-		_rock(p, Vector3(rng.randf_range(4.0, 6.5), rng.randf_range(3.0, 6.0), rng.randf_range(4.0, 6.0)), "rock_lilac", true)
+		var a := TAU * k / n + rng.randf_range(-0.05, 0.05)
+		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(25.0, 27.5)
+		p.y = _ground(p.x, p.z) - rng.randf_range(0.6, 1.4)
+		var l := rng.randf_range(3.4, 5.2)
+		var out := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(PI * 0.5 + rng.randf_range(-0.15, 0.35), 0, rng.randf_range(-0.3, 0.3)))
+		_mon._piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(out.scaled_local(Vector3(l * 1.7, l * rng.randf_range(0.8, 1.3), l * 1.9)), p), shell)
+		if k % 2 == 0:
+			var q := p + Vector3(cos(a + 0.12), 0, sin(a + 0.12)) * rng.randf_range(3.0, 5.0)
+			q.y = _ground(q.x, q.z) - 0.3
+			_mon._piece(["stone3", "stone1"][k % 4 / 2], Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * rng.randf_range(1.2, 2.2)), q), shell)
 		var inward := (-p.normalized() * 0.5 + Vector3(0, 1.0, 0)).normalized()
 		inward.x += rng.randf_range(-0.2, 0.2)
-		_crystal(p + Vector3(0, 1.0, 0), inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
+		_crystal(p + Vector3(0, 1.8, 0) - p.normalized() * 1.5, inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
 	# Glassy floor in the bowl and a crown of crystal spires at the middle.
 	tm.cyl(Vector3(0, _ground(0, 0) + 0.05, 0), 18.0, 0.2, "floor_lilac", 24)
 	for k in 7:
