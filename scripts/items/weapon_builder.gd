@@ -18,7 +18,7 @@ extends RefCounted
 ##   - child "OffGrip" on two-handed weapons where the second hand goes
 ## Metadata on the root: item_id, weapon_type, length (m from grip to tip).
 ##
-## Shaping a model in script takes 20-150 ms, so the finished meshes are baked
+## Shaping a model in script takes 10-60 ms (more on a slow PC), so the finished meshes are baked
 ## into art/items/weapons/<id>.res (tests/weapons_bake.gd) and loaded from
 ## there. After editing a design, run the bake again; until then the editor
 ## notices the bake is older than the code and shapes that weapon live.
@@ -72,6 +72,9 @@ static func build(item: Dictionary) -> Node3D:
 		mi.name = "Part_" + key.replace(":", "_").replace("#", "_")
 		mi.mesh = shaped.meshes[key]
 		mi.material_override = mats[key]
+		# Rivets, gems and threads are too small to see from across a field.
+		if mi.mesh.get_aabb().get_longest_axis_size() < 0.14:
+			mi.visibility_range_end = 22.0
 		root.add_child(mi)
 	for mname: String in shaped.marks:
 		var n := Node3D.new()
