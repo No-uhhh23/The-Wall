@@ -265,20 +265,25 @@ func _boulders(b: SecretBuilder) -> Vector3:
 func _log(b: SecretBuilder) -> Vector3:
 	var y := b._g(0, -1.5)
 	var c := Vector3(0, y + 0.95, -2.8)
-	var n := 12
-	for k in n:
-		var a := TAU * (k + 0.5) / n
-		var p := c + Vector3(cos(a) * 1.0, sin(a) * 1.0, 0)
-		b.tm.push(Transform3D(Basis(Vector3.BACK, a + PI * 0.5), p))
-		b.tm.box(Vector3.ZERO, Vector3(0.58, 0.2, 6.4 - (0.6 if k % 3 == 0 else 0.0)), "bark" if k % 4 != 1 else "bark_pale", Vector3.ZERO, false)
-		b.tm.box(Vector3(0, -0.1, 0), Vector3(0.5, 0.02, 6.3), "wood_dark", Vector3.ZERO, false)
-		b.tm.pop()
-	# root plate at the far end, moss on top, a broken branch
-	b.tm.blob(c + Vector3(0, 0.1, -3.3), Vector3(1.9, 1.8, 0.8), "bark", 9, 5)
-	b.tm.blob(c + Vector3(0.2, 1.0, -0.6), Vector3(0.9, 0.25, 1.6), "ivy", 8, 4)
-	b.tm.push(Transform3D(Basis(Vector3.BACK, 0.7), c + Vector3(0.9, 0.7, -1.6)))
-	b.tm.cyl(Vector3.ZERO, 0.18, 1.6, "bark", 6, 0.08)
+	# One hollow trunk, thicker toward the roots, laid along Z (lathe's up = +Z).
+	b.tm.push(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c + Vector3(0, 0, -3.3)))
+	b.tm.lathe(Vector3.ZERO, [Vector2(0.3, -0.25), Vector2(1.45, 0.0), Vector2(1.28, 0.5), Vector2(1.13, 1.3), Vector2(1.07, 2.4), Vector2(1.12, 3.5), Vector2(1.04, 4.7), Vector2(1.07, 5.7), Vector2(1.02, 6.5)], 20, "bark")
+	b.tm.lathe(Vector3.ZERO, [Vector2(1.02, 6.5), Vector2(0.86, 6.42), Vector2(0.84, 3.5), Vector2(0.8, 0.6), Vector2(0.0, 0.5)], 20, "wood_dark")
+	# splinters where it broke
+	for k in 9:
+		var a := TAU * k / 9.0 + b.rng.randf_range(-0.2, 0.2)
+		var d := Vector3(cos(a), 0, sin(a))
+		b.tm.tube([d * 0.94 + Vector3(0, 6.2, 0), d * 0.95 + Vector3(0, 6.55, 0), d * 0.97 + Vector3(0, b.rng.randf_range(6.7, 7.0), 0)], [0.13, 0.1, 0.015], "bark", 6)
+	# the torn-up roots at the far end
+	for k in 9:
+		var a := TAU * k / 9.0 + b.rng.randf_range(-0.25, 0.25)
+		var d := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-d.z, 0, d.x) * b.rng.randf_range(-0.5, 0.5)
+		var far := b.rng.randf_range(1.9, 2.6)
+		b.tm.tube([d * 0.75 + Vector3(0, 0.75, 0), d * 1.35 + Vector3(0, 0.1, 0), d * lerpf(1.35, far, 0.55) + side * 0.4 + Vector3(0, -0.25, 0), d * far + side + Vector3(0, b.rng.randf_range(-0.7, 0.1), 0)], [0.36, 0.28, 0.17, 0.03], "bark", 8)
 	b.tm.pop()
+	# a broken branch
+	b.tm.tube([c + Vector3(0.6, 0.6, -1.6), c + Vector3(1.05, 1.15, -1.5), c + Vector3(1.25, 1.75, -1.25)], [0.24, 0.16, 0.09], "bark", 8)
 	for sx in [-1.0, 1.0]:
 		b._shape_box(Vector3(sx * 1.1, y + 0.95, c.z), Vector3(0.3, 1.9, 6.4))
 	b._shape_box(Vector3(0, y + 1.0, c.z - 3.4), Vector3(2.6, 2.0, 1.0))
@@ -290,20 +295,21 @@ func _log(b: SecretBuilder) -> Vector3:
 func _roots(b: SecretBuilder) -> Vector3:
 	var y := b._g(0, -0.5)
 	var c := Vector3(0, y, -1.9)
-	b.tm.cyl(c + Vector3(0, -0.3, 0), 1.7, 2.8, "bark", 11, 1.35, true)
-	b.tm.cyl(c + Vector3(0, 2.45, 0), 1.3, 0.12, "wood", 11)
+	b.tm.lathe(c + Vector3(0, -0.3, 0), [Vector2(1.95, 0), Vector2(1.72, 0.5), Vector2(1.5, 1.2), Vector2(1.38, 2.1), Vector2(1.36, 2.8), Vector2(1.22, 2.78)], 20, "bark", Vector3.ZERO, true)
+	b.tm.cyl(c + Vector3(0, 2.45, 0), 1.26, 0.03, "wood", 20)
 	for k in 7:
 		var a := PI + (k - 3) * 0.55
 		if absf(wrapf(a, -PI, PI)) < 0.5:
 			continue
 		var d := Vector3(sin(a), 0, cos(a))
-		var top := c + d * 1.3 + Vector3(0, 1.6, 0)
-		var mid := c + d * 2.6 + Vector3(0, 1.3, 0)
-		var end := c + d * 3.6 + Vector3(0, -0.2, 0)
-		b.tm.tube([top, mid, end], [0.38, 0.3, 0.16], "bark", 6)
+		var side := Vector3(-d.z, 0, d.x) * b.rng.randf_range(-0.7, 0.7)
+		var way := [c + d * 1.05 + Vector3(0, 1.35, 0), c + d * 1.7 + Vector3(0, 0.62, 0), c + d * 2.4 + side * 0.3, c + d * 3.1 + side * 0.8, c + d * 3.9 + side]
+		for q in range(2, 5):      # along the ground, then under it
+			way[q].y = b._g(way[q].x, way[q].z) + [0.18, 0.06, -0.2][q - 2]
+		b.tm.tube(way, [0.34, 0.42, 0.33, 0.21, 0.07], "bark", 9)
 	# two roots arching forward over the chest, one either side
 	for sx in [-1.0, 1.0]:
-		b.tm.tube([c + Vector3(sx * 0.9, 1.9, 0.8), Vector3(sx * 1.3, y + 1.6, 0.2), Vector3(sx * 1.6, y + 0.8, 1.2), Vector3(sx * 1.8, y - 0.2, 2.0)], [0.34, 0.3, 0.24, 0.14], "bark", 6)
+		b.tm.tube([c + Vector3(sx * 0.9, 1.9, 0.8), Vector3(sx * 1.3, y + 1.6, 0.2), Vector3(sx * 1.6, y + 0.8, 1.2), Vector3(sx * 1.8, y - 0.2, 2.0)], [0.34, 0.3, 0.24, 0.14], "bark", 9)
 	b.tm.blob(Vector3(0.9, y + 0.45, 1.6), Vector3(0.8, 0.55, 0.5), "leaf_dark", 7, 4)
 	b.tm.blob(Vector3(-0.7, y + 0.3, 1.9), Vector3(0.5, 0.35, 0.4), "ivy", 7, 4)
 	for k in 5:
