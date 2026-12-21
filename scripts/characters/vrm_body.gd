@@ -542,7 +542,7 @@ const HAIR_STYLES := {
 ## Names for menus, in the same order.
 const HAIR_NAMES := {
 	"female": ["Bob", "High ponytail", "Ponytail", "Long", "Parted ponytail"],
-	"male": ["Tousled", "Side fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked"],
+	"male": ["Tousled", "Long fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked"],
 }
 ## Styles worn over clipped sides.
 const SHAVED := ["hair_men_undercut", "hair_men_topknot", "hair_men_crest"]
@@ -577,7 +577,7 @@ func vary(seed: int, class_id: String) -> void:
 	var more := RandomNumberGenerator.new()   # its own draw, so the rest of the person stays the same
 	more.seed = seed + 7919
 	if look.sex == "male":
-		style = more.randi_range(4, styles.size() - 1) if more.randf() < 0.75 else more.randi() % 4
+		style = more.randi_range(4, styles.size() - 1) if more.randf() < 0.75 else [0, 2, 3][more.randi() % 3]   # 1 hides the eyes: only by choice
 	if look.features.has("hair_style"):
 		style = clampi(int(look.features.hair_style), 0, styles.size() - 1)
 	var path: String = styles[style]

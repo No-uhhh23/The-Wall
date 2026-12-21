@@ -255,7 +255,7 @@ func tied(from_d: Vector3, to: Vector3, off: float, puff: float, o: Dictionary) 
 	var from := on_skull(from_d)
 	for i in 11:
 		var t := i / 10.0
-		var q := (from.lerp(to, t) - C)
+		var q := (from.lerp(to, t) - C) + Vector3.UP * (float(o.get("over", 0.0)) * sin(t * PI))
 		var on := C + (q / _r(q.z)).normalized() * _r(q.z)
 		var p := on + normal_at(on) * (off * smoothstep(-0.2, 0.2, t) + puff * sin(t * PI))
 		pts.append(p.lerp(to, smoothstep(0.75, 1.0, t)))
@@ -338,7 +338,8 @@ func tail() -> void:
 			var a := wrapf(360.0 * k / float(ring[1]) + jit(2), -180, 180)
 			var base := hairline(a) if absf(a) < 86.0 else lerpf(-6.0, -34.0, smoothstep(86.0, 170.0, absf(a)))
 			tied(way(a, minf(base + float(ring[0]), 82.0)), tie, 0.007 + float(ring[0]) * 0.0001, 0.009 + float(ring[0]) * 0.00012,
-				{"w": 0.0155, "tip": 0.6, "root": 0.8, "thick": 0.36})
+				{"w": 0.0155, "tip": 0.6, "root": 0.8, "thick": 0.36,
+				"over": 0.13 * maxf(cos(deg_to_rad(a)), 0.0)})   # the front goes over the crown, not down the face
 	for k in 14:   # the tail, over the collar and down the back
 		var a := TAU * k / 14.0
 		var pts := PackedVector3Array()
@@ -351,8 +352,8 @@ func tail() -> void:
 		path_lock(pts, {"w": 0.011, "thick": 0.5, "root": 0.8, "out": Vector3(cos(a), 0, sin(a))})
 	for s: float in [-1.0, 1.0]:   # forelocks framing the face
 		for k in 3:
-			lock(way(s * (6 + k * 9), 35 + k * 2), Vector3(s * 1.0, 0.25, 0.2),
-				{"len": 0.15 - k * 0.016, "w": 0.0105, "off": 0.007, "vol": 0.02 - k * 0.003, "flick": 0.004, "seg": 11, "thick": 0.45}, Vector3(s * 0.25, -1.5, 0.05))
+			lock(way(s * (10 + k * 9), 37 + k * 2), Vector3(s * 1.0, 0.25, 0.2),
+				{"len": 0.15 - k * 0.016, "w": 0.0105, "off": 0.013, "vol": 0.02 - k * 0.003, "flick": 0.004, "seg": 11, "thick": 0.45}, Vector3(s * 0.25, -1.5, 0.05))
 
 
 ## Bold spikes thrown back, with a jagged fringe.
