@@ -2617,8 +2617,23 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
 
-## Secret places looks (thread "Make secret places look special", 2026-12-21, ON HOLD)
-- Paused by the coordinator (4-thread cap) right after the first renders. Nothing changed in the game yet.
-- Before-shots (vault, barrow, lantern hollow, geode heart): project files `secrets-looks/`.
-- `tests/secrets_shots.gd --only=` now takes a comma list of ids.
-- Plan: organic, detailed mounds (`SecretBuilder._grotto` / `_crag`), carved Vault facade (`_vault`), Relic Vault bonus for completed collections.
+## Secret places looks (2026-12-21, thread "Make secret places look special")
+- Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber
+  rises from under the ground to a lumpy crown, with a brow over the passage and a rock face at the mouth (open over
+  the door). It uses the beyond terrain's own material (`SecretMats.land`, set in `Secrets._build_beyond`), so grass,
+  dirt, rock on steep parts and snow come from terrain_pbr and the hill melts into the land. Vertex colour = how snowy
+  the generator's ground is there (`_land_colour`). Underside in cave rock where the chamber could show it.
+  Collision: one ConcavePolygonShape3D. `_kh(x, z)` = hill height, used by `_mound_dressing` / `_shrubs`.
+  Rock outcrops, the face crags and the outer passage rocks use `nature_rock` (NatureMats.rock, photo-textured).
+  Without the land material (outpost, tests) the hill falls back to the theme's mound key via TownMesh.
+- Wardens' Sealed Vault facade (`_vault`): hewn "ancient" stone (Stones): pilasters, wedge-stone arch with the seven
+  sockets on it, dark tympanum with the Wardens' eye, lintel, cornice and frieze panels, buttresses, fallen blocks,
+  moss, hewn steps instead of the marble ramp. Theme "vault" stone is now `ancient_cut`.
+- Relic Vault collector's bounty: selling a made-whole collection (chess set, Sundered Crown, First Wardens' lantern)
+  to Custodian Aurel pays +50% once per collection (`LootCatalog.COLLECTOR_BOUNTY`, saved in
+  `SaveGame.extra["collector_bounties"]`; `ShopCatalog.collector_bounty`). The vault buys those sets whatever their kind.
+  Test: `tests/collector_bounty_test.gd` (headless; in the cloud Godot may not exit after quit(), use `timeout`).
+- Renders: `tests/secrets_shots.gd -- --no-mobs --only=id1,id2` (new "front" view for grottos). Before-shots: project
+  files `secrets-looks/`. secrets_test: 5818 checks, 0 failed.
+- Not done: the grotto dolmen doorways are still themed masonry boxes (only `stone_warm` has a `_cut` key for hewn
+  stone); interiors (pale crag walls) unchanged.

@@ -369,6 +369,8 @@ func _build_beyond(s: Node) -> void:
 	var root := Node3D.new()
 	root.name = "Secrets"
 	s.add_child(root)
+	var terrain = s.get("terrain")
+	SecretMats.land = terrain.material if terrain != null and terrain.material is ShaderMaterial else null
 	var i := 0
 	# One place a slice, so a loading screen still up keeps moving.
 	for p in SecretCatalog.places_in("beyond"):
