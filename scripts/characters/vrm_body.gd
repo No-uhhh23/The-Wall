@@ -42,10 +42,16 @@ const GIRTH := {
 }
 const MEN_HANDS := 1.1
 ## How far the body under the clothes is drawn in (metres), so it never shows through them.
-const TUCK := 0.018
+const TUCK := 0.026
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
+## Shared base bodies (Noah: a figure is fine, cleavage or a skin-tight look is
+## not): the bust bones are made smaller along their own length (local Z, out
+## from the chest) and a little narrower, and their sway chains are dropped, so
+## the clothes over them keep a soft, modest shape.
+const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
+const BUST_FLAT := Vector3(0.85, 1.0, 0.4)
 const SELF := "res://scripts/characters/vrm_body.gd"
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
@@ -181,7 +187,7 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 				for k in v.size():
 					var on := v[k].y < neck_y and absf(v[k].x) < wrist_x
 					# green: how much of TUCK applies (thin arms and shins take less)
-					var far := smoothstep(wrist_x * 0.42, wrist_x * 0.62, absf(v[k].x))
+					var far := smoothstep(wrist_x * 0.6, wrist_x * 0.8, absf(v[k].x))
 					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
 					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, 0)
 				arr[Mesh.ARRAY_COLOR] = col
@@ -439,6 +445,12 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	if hips_i >= 0:
 		_hips_rest = skel.get_bone_rest(hips_i).origin
 	_hips_pivot = bones.get("hips")
+	if not own and not hair_only:
+		for bn: String in BUST_BONES:
+			var bb := skel.find_bone(bn)
+			if bb >= 0:
+				skel.set_bone_pose_scale(bb, BUST_FLAT)
+		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
 	if hair_only:
