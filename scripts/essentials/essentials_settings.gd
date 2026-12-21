@@ -23,6 +23,7 @@ const DEFAULTS := {
 	"compass": true,
 	"autosave_minutes": 3,       # 0 = off
 	"dynamic_music": true,
+	"outpost_song": "day",       # see Songbook: "day", "shuffle" or a song id
 	"stick_look_speed": 1.0,     # right stick camera speed multiplier
 	"stick_invert_y": false,
 	"vibration": true,
