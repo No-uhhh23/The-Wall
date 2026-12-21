@@ -1378,8 +1378,8 @@ func _in_homestead(p: Vector2) -> bool:
 
 
 func _build_grass() -> void:
-	const BLADES := 60
-	const FAR_BLADES := 12
+	const BLADES := 80
+	const FAR_BLADES := 14
 	const CHUNK := 24.0
 	const STEP := 1.25
 	const NEAR := 43.0     # chunks nearer than this get the full blades
