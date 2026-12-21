@@ -1,8 +1,10 @@
 extends RefCounted
-## Creature voices made in code: a throat (buzz, breath, roughness) sung
-## through two or three resonances. One recipe per kind of body; size and
-## species shift the pitch when it is played (mob_voices.gd, mount_sounds.gd,
-## wildlife.gd). Real recordings win: res://audio/voices/<kind>_<act>_<take>.ogg.
+## Creature voices. Monsters speak with real recordings,
+## res://audio/mobs/<kind>_<act>_<take>.ogg (built by tools/sfx/mobs/build.py,
+## credits beside them); add a file and it is used. What has no recording
+## (horses) is made in code: a throat (buzz, breath, roughness) sung through two
+## or three resonances. Size and species shift the pitch when it is played
+## (mob_voices.gd, mount_sounds.gd, wildlife.gd).
 ##
 ## Nothing here blocks the game: get_stream() gives null the first time and
 ## the sound is made on a worker thread, ready for the next call.
@@ -39,6 +41,21 @@ const ACTS := {
 	"idle": [0.6, 0.7, 0.82, 0.62, 0.3, 0.5],
 }
 
+const DIR := "res://audio/mobs/"
+## Monsters whose voice is not simply that of their body plan.
+const BY_ID := {
+	&"thornback_boar": "boar", &"bramble_bear": "bear", &"shardhorn_stag": "stag", &"glassback_tortoise": "glassback",
+	&"sandscale_raider": "raider", &"barkhide_treant": "treant", &"thornkin": "sprite", &"sporecap": "sprite",
+	&"mossling": "blob", &"fen_witch": "witch", &"cinder_wraith": "wraith", &"crag_gryphon": "gryphon",
+	&"shardling": "glassbug", &"glassmoth": "glassbug", &"glassblade_mantis": "mantis", &"lantern_toad": "toad",
+	&"sand_basilisk": "serpent", &"ember_salamander": "serpent", &"dunecarver": "insect",
+	&"rootwarden": "wood_king", &"ashmaw": "dragon", &"hrimgar": "giant", &"hollow_king": "king", &"varkhul": "demon",
+	&"glasswarden": "glass_king", &"old_gnasher": "boar_king", &"sandmaw": "wyrm", &"rimecoil": "wyrm",
+	&"bog_mother": "bog_queen", &"kharzul": "stone_king", &"sun_scorned": "king",
+}
+
+static var _files: Dictionary = {}    # "kind_act" -> [path of each recorded take]
+static var _listed := false
 static var _mutex := Mutex.new()
 static var _ready: Dictionary = {}    # name -> AudioStream, "" while it is being made
 static var _jobs: PackedInt64Array = []
@@ -47,7 +64,10 @@ static var _quit := false
 
 ## The sound, or null if it is not made yet (it will be, shortly).
 static func get_stream(kind: String, act: String, take := -1) -> AudioStream:
-	var name := "%s_%s_%d" % [kind, act, randi() % TAKES if take < 0 else take]
+	var n := takes(kind, act)
+	if n == 0:
+		return null
+	var name := "%s_%s_%d" % [kind, act, randi() % n if take < 0 else take % n]
 	_mutex.lock()
 	var s: Variant = _ready.get(name)
 	if s == null:
@@ -61,10 +81,38 @@ static func get_stream(kind: String, act: String, take := -1) -> AudioStream:
 	return null
 
 
-## Starts making everything this kind can say.
+## How many versions of a sound there are (recorded, else made in code; 0 = none).
+static func takes(kind: String, act: String) -> int:
+	_list()
+	var rec: Array = _files.get(kind + "_" + act, [])
+	if not rec.is_empty():
+		return rec.size()
+	return TAKES if KINDS.has(kind) and ACTS.has(act) else 0
+
+
+static func recorded(kind: String, act: String) -> bool:
+	_list()
+	return _files.has(kind + "_" + act)
+
+
+static func _list() -> void:
+	if _listed:
+		return
+	_listed = true
+	for f: String in ResourceLoader.list_directory(DIR):
+		if f.get_extension() != "ogg":
+			continue
+		var base := f.get_basename()
+		var key := base.substr(0, base.rfind("_"))
+		if not _files.has(key):
+			_files[key] = []
+		_files[key].append(DIR + f)
+
+
+## Starts loading (or making) everything this kind can say.
 static func warm(kind: String) -> void:
 	for act: String in ACTS:
-		for k in TAKES:
+		for k in takes(kind, act):
 			get_stream(kind, act, k)
 
 
@@ -85,9 +133,8 @@ static func _job(name: String, kind: String, act: String) -> void:
 	if _quit:
 		return
 	var s: AudioStream
-	var path := "res://audio/voices/%s.ogg" % name
-	if ResourceLoader.exists(path):
-		s = load(path)
+	if _files.has(kind + "_" + act):
+		s = load(DIR + name + ".ogg")
 	else:
 		s = make(kind, act, name.hash())
 	_mutex.lock()
@@ -162,8 +209,10 @@ static func make(kind: String, act: String, seed_: int) -> AudioStreamWAV:
 	return Foley._wav(out, float(a[5]), false)
 
 
-## Which voice a monster has, from its body (MobCatalog entry).
-static func kind_of(def: Dictionary) -> String:
+## Which voice a monster has: its own, or the one its body suggests (MobCatalog entry).
+static func kind_of(def: Dictionary, id: StringName = &"") -> String:
+	if BY_ID.has(id):
+		return BY_ID[id]
 	var f: Array = def.get("features", [])
 	var size := float(def.get("size", 1.0))
 	if "rocks" in f or "bark" in f or def.get("death_fx", "") == "shatter" and def.plan == "biped":
@@ -188,7 +237,13 @@ static func kind_of(def: Dictionary) -> String:
 	return "blob"
 
 
-## Bigger bodies are deeper; every species keeps a pitch of its own.
-static func pitch_of(def: Dictionary) -> float:
+## Bigger bodies are deeper; every species keeps a pitch of its own. The
+## recordings already have their body's depth, so they are only nudged: sliding a
+## real growl far from its own pitch is what makes it sound fake.
+static func pitch_of(def: Dictionary, kind := "") -> float:
 	var own := 0.92 + 0.16 * float(absi(String(def.get("name", "")).hash()) % 100) / 100.0
+	if kind != "" and recorded(kind, "call"):
+		if def.get("boss", false):
+			return 1.0
+		return clampf(pow(maxf(float(def.get("size", 1.0)), 0.3), -0.2) * own, 0.78, 1.2)
 	return clampf(pow(maxf(float(def.get("size", 1.0)), 0.3), -0.45) * own, 0.42, 1.6)
