@@ -221,6 +221,7 @@ func _spawn_guards(site: String, count: int, quest: StringName, step_id: String)
 			pool.append(id)
 	if pool.is_empty():
 		pool = [&"hollow_stalker"]
+	pool = EconomyBalance.fair_mobs(pool, Vector2(at.x, at.z))
 	var lvl: int = SITE_LEVEL.get(site, 2)
 	var base := randf() * TAU
 	for i in count:
