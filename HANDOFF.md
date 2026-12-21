@@ -2521,6 +2521,19 @@ This replaces the MobRig bodies described in the Mounts section above.
 - New quest: add it to `quest_data.gd` and run `quests_test` (plays every quest down every branch, then in both real scenes). Pictures: `tests/quest_shot.gd`.
 - People a quest waits on never leave town (`People.is_away`).
 
+## Sculpted monsters and attacks with weight (Dec 21)
+- Bodies: recipes in `tools/sculpt/beasts_*.py` (built on `beast.py`), baked by
+  `bash tools/sculpt/bake_mobs.sh [ids]` into `models/mobs/<id>.res` (one skinned mesh).
+  The bake runs in an empty temp project, because short headless scripts hang on quit in this one.
+- `MobBody` (a Skeleton3D) follows the `MobRig` pivots, so deaths and effects keep working.
+  A mob with no `.res` still gets the old built-from-parts body plus `MobDetail`.
+- Movement: `MobMotion` plants feet with IK, picks gaits by speed and stages every attack
+  (coil, blow, follow-through). Damage timing still comes from the catalog; balance is unchanged.
+- Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
+- Not sculpted yet: humanoids, serpents and oozes (20 kinds). Bosses keep `BossLook` bodies.
+- Look at it: `tests/mob_strips.gd -- ids look|walk|run|attacks` (OUT=dir), film strips in seconds.
+- `wildlife_test` must run WITHOUT `--fixed-fps` (it waits for real loading).
+
 ## Boss bodies (Dec 18)
 
 `scripts/bosses/boss_look.gd` replaces the plain MobRig shapes of every boss that has a recipe in
