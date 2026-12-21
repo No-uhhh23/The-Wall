@@ -50,6 +50,8 @@ func _run() -> void:
 		scene.player.global_position = cam.global_position + cam.global_basis.z * 6.0
 	scene.terrain.viewer = cam
 	await scene.terrain.refresh_now(cam.global_position)
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		c.visible = false
 	var home := cam.global_basis
 	root.disable_3d = false
 	for spec: String in args.modes.split(","):
