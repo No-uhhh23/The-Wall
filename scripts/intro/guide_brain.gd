@@ -69,9 +69,27 @@ func face_point(p: Vector3) -> void:
 
 
 var _floor_y := INF      # height of the last ground stood on
+var _under_t := 0.0
+
+
+## Below the town's ground (popped or pushed through it, there is a floor far
+## underneath): back up, or whoever follows waits for him for ever.
+func _climb_out(delta: float) -> void:
+	_under_t += delta
+	if _under_t < 0.5:
+		return
+	_under_t = 0.0
+	if town == null or not is_instance_valid(town) or town.ground == null:
+		return
+	var p := body.global_position
+	var gy := town.ground.height(p.x, p.z)
+	if p.y < gy - 2.5:
+		place(Vector3(p.x, maxf(gy, _final.y if Vector2(p.x - _final.x, p.z - _final.z).length() < 3.0 else gy), p.z))
+		_floor_y = INF
 
 
 func _physics_process(delta: float) -> void:
+	_climb_out(delta)
 	# Over the cliff edge (the player can be met right beside it): back on the
 	# street, or the one who leads the tour would be gone for good.
 	if body.is_on_floor():
