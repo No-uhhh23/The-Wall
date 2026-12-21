@@ -138,6 +138,8 @@ static func get_mat(key: String) -> Material:
 		m = TownMats._surface([TownMats.P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
 	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
 		m = CrystalCluster.material(key.trim_prefix("crystal_"))
+	elif key == "flame_teal":
+		m = TownMats.flame_material(Color(0.2, 0.85, 0.8))   # the castles' wardflames
 	else:
 		m = _ornament(key)
 		if m == null:

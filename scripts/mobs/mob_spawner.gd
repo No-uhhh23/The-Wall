@@ -79,7 +79,7 @@ static func attach(beyond: Node3D) -> MobSpawner:
 			s.clear_points.append([Vector2(l.global_position.x, l.global_position.z), 60.0])
 			if l.has_meta("garrison_spots"):
 				s._garrisons.append({"name": l.get_meta("landmark_name", l.name), "pos": l.global_position,
-					"spots": l.get_meta("garrison_spots"), "mobs": [], "until": -1.0})
+					"spots": l.get_meta("garrison_spots"), "high": l.get_meta("garrison_high", []), "mobs": [], "until": -1.0})
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	return s
