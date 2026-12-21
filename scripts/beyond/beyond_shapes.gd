@@ -230,42 +230,49 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 static func ribcage(seed_value: int, ribs: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var bone := Color(0.9, 0.85, 0.72)
-	var old := Color(0.78, 0.7, 0.56)
-	var length := 3.0 * ribs + 4.0
+	var bone := Color(0.74, 0.68, 0.56)
+	var old := Color(0.6, 0.5, 0.38)
+	var grime := Color(0.42, 0.33, 0.24)
+	var length := 3.0 * ribs + 6.0
 	var spine: Array = []
 	var radii: Array = []
 	var cols: Array = []
-	for i in 13:
-		var t := i / 12.0
+	# The spine arches out of the sand and dives back in at both ends.
+	for i in 15:
+		var t := i / 14.0
 		var z := (t - 0.5) * length
-		spine.append(Vector3(sin(t * 3.0) * 0.8, 2.6 + sin(t * PI) * 2.2 - t * 1.6, z))
-		radii.append(lerpf(0.75, 0.3, t))
-		cols.append(bone.lerp(old, rng.randf()))
-	var parts: Array = [[tube(spine, radii, 9, cols, seed_value, 0.12), Vector3.ZERO, mat]]
-	# Knuckled vertebrae along the spine.
-	for i in range(1, 12):
+		spine.append(Vector3(sin(t * 3.0) * 0.8, -0.6 + sin(t * PI) * 4.6, z))
+		radii.append(lerpf(0.62, 0.26, t) * (0.85 + 0.15 * sin(t * PI)))
+		cols.append(bone.lerp(old, rng.randf() * 0.6))
+	var parts: Array = [[tube(spine, radii, 9, cols, seed_value, 0.14), Vector3.ZERO, mat]]
+	# Knuckled vertebrae with short spurs along the spine.
+	for i in range(1, 14):
 		var p: Vector3 = spine[i]
-		parts.append([lathe([[-0.4, float(radii[i]) * 1.5, bone], [0.0, float(radii[i]) * 1.7, bone], [0.45, float(radii[i]) * 0.9, old]], 7, seed_value + i, 0.2),
+		var r: float = radii[i]
+		parts.append([lathe([[-0.35, r * 1.35, bone], [0.0, r * 1.6, bone], [0.38, r * 0.85, old]], 7, seed_value + i, 0.2),
 			Transform3D(Basis(Vector3.RIGHT, PI * 0.5), p), mat])
+		parts.append([tube([p, p + Vector3(0, r * 2.4, 0.15), p + Vector3(0, r * 3.2, 0.4)], [r * 0.45, r * 0.3, r * 0.08], 5, old), Vector3.ZERO, mat])
 	for i in ribs:
 		var t := (i + 1.0) / (ribs + 1.0)
-		var idx := int(t * 12.0)
+		var idx := int(t * 14.0)
 		var root: Vector3 = spine[idx]
-		var span := lerpf(4.8, 2.6, absf(t - 0.35) * 1.5) * rng.randf_range(0.9, 1.1)
+		var span := lerpf(4.6, 2.4, absf(t - 0.4) * 1.6) * rng.randf_range(0.9, 1.1)
 		for side in [-1.0, 1.0]:
 			if rng.randf() < 0.12:
 				continue   # a rib long since carried off
 			var pts: Array = []
 			var rr: Array = []
+			var cc: Array = []
 			var broken := rng.randf() < 0.25
-			var steps := 6 if broken else 9
+			var steps := 6 if broken else 10
 			for k in steps:
-				var u := k / 8.0
-				var a := u * PI * 0.95
-				pts.append(root + Vector3(side * sin(a) * span, root.y * (cos(a) - 1.0) * 0.62 - u * 0.6, -u * 1.2))
-				rr.append(lerpf(0.34, 0.12, u))
-			parts.append([tube(pts, rr, 7, bone.lerp(old, rng.randf()), seed_value + i * 7, 0.1), Vector3.ZERO, mat])
+				var u := k / 9.0
+				var a := u * PI * 0.9
+				# Out and down in a curl, ending buried below the sand.
+				pts.append(root + Vector3(side * sin(a) * span, (root.y + 1.0) * (cos(a) - 1.0) * 0.6 - u * 0.8, -u * 1.4))
+				rr.append(lerpf(0.4, 0.16, u) * (1.15 if k == 0 else 1.0))
+				cc.append(bone.lerp(grime, clampf(u * 1.3 - 0.2, 0.0, 1.0)))
+			parts.append([tube(pts, rr, 7, cc, seed_value + i * 7, 0.16), Vector3.ZERO, mat])
 	return compose(parts)
 
 
@@ -331,7 +338,7 @@ static func lava_vent(seed_value: int, crust: Material, glow: Material) -> Array
 	rng.seed = seed_value
 	var c := Color(0.16, 0.13, 0.13)
 	var w := rng.randf_range(0.85, 1.3)
-	var rim := rng.randf_range(2.4, 4.0)
+	var rim := rng.randf_range(3.2, 5.0)
 	var mound := lathe([[-0.8, 7.5 * w, c], [0.3, 6.6 * w, c], [rim * 0.45, 4.6 * w, c], [rim * 0.85, 3.0 * w, c],
 		[rim, 2.5 * w, c.lightened(0.05)], [rim + 0.12, 2.2 * w, c.lightened(0.12)], [rim - 0.4, 1.95 * w, c], [rim - 1.1, 1.7 * w, c]],
 		12, seed_value, 0.22, 0, 0.0, true, 0.25, false)

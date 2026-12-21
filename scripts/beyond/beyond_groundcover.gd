@@ -300,7 +300,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			s = rng.randf_range(0.5, 1.6)
 			col = Color8(_rock_byte(x, z, 0), _rock_byte(x, z, 1), _rock_byte(x, z, 2)).lightened(rng.randf_range(-0.1, 0.1))
 			if b == B.ASHEN:
-				col = col.lerp(Color(0.36, 0.33, 0.32), 0.7)   # grey cinders, not black holes
+				col = Color(0.5, 0.47, 0.45).lightened(rng.randf_range(-0.08, 0.08))   # grey cinders, not black holes
 			elif b == B.BADLANDS:
 				col = col.lerp(Color(0.56, 0.44, 0.34), 0.6)   # weathered brown stones
 			basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))

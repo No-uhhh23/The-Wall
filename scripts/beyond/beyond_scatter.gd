@@ -20,7 +20,7 @@ enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCRO
 ## and obsidian (Ashen); glass-leaved trees (Shimmerglass); murky pools with
 ## lily pads (Mirefen) and frozen ponds (Frostpeaks). SPIRE is a stacked stone
 ## pillar and SHARD an ice cluster.
-const POOL_RADII := [4.0, 6.0, 9.0]
+const POOL_RADII := [6.0, 9.0, 13.0]
 
 ## Per biome: { Kind: chance per GRID cell }
 const DENSITY := {
@@ -56,6 +56,8 @@ var plants: PlantField
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 
+## [Vector2 centre, radius] of every pool, so ground cover keeps out of the water.
+var pool_clearings: Array = []
 ## [Vector2 centre, radius] areas kept clear (spawns, landmarks).
 var clearings: Array = []
 
@@ -84,6 +86,11 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 			[PLAN_VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
 			func() -> Array: return _plan_all(cells), "scatter: plan")
 	for cell: Dictionary in plan:
+		for key in cell.items:
+			if key / 16 == Kind.POOL:
+				for it: Array in cell.items[key]:
+					var o: Vector3 = (it[0] as Transform3D).origin
+					pool_clearings.append([Vector2(o.x, o.z), POOL_RADII[key % 8] * (it[0] as Transform3D).basis.get_scale().x * 1.25])
 		await _build_cell(cell)
 		await Pace.rest("scatter: cell")
 	await plants.finish()
@@ -98,7 +105,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 2
+const PLAN_VERSION := 3
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -309,7 +316,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	elif kind in [Kind.LOG, Kind.SUCCULENT, Kind.POOL]:
 		sink = 0.0 if kind == Kind.POOL else 0.1
 	elif kind == Kind.BONES:
-		sink = 1.2 * s   # half buried
+		sink = 0.3 * s   # the spine and ribs dive into the sand themselves
 	elif kind == Kind.GLASSTREE:
 		sink = 0.2
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
@@ -552,7 +559,7 @@ func _make_meshes() -> void:
 	painted.vertex_color_use_as_albedo = true
 	painted.vertex_color_is_srgb = true
 	painted.roughness = 0.9
-	var magma: Material = _art.glow(Color(1.0, 0.42, 0.1), 3.2) if _art else _magma_fallback()
+	var magma: Material = _magma()   # flat molten orange: toon glow washed out to peach
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.HOODOO] = [BeyondShapes.hoodoo(61, sandstone), BeyondShapes.hoodoo(62, sandstone), BeyondShapes.hoodoo(63, sandstone)]
 	await Pace.rest("scatter: meshes")
@@ -561,9 +568,9 @@ func _make_meshes() -> void:
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.BONES] = [BeyondShapes.ribcage(69, 7, painted), BeyondShapes.ribcage(70, 5, painted)]
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.BASALT] = [BeyondShapes.basalt(71, stone), BeyondShapes.basalt(72, stone), BeyondShapes.basalt(73, stone)]
+	_meshes[Kind.BASALT] = [BeyondShapes.basalt(71, painted), BeyondShapes.basalt(72, painted), BeyondShapes.basalt(73, painted)]   # dark toon basalt, not the photo rock
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.VENT] = [BeyondShapes.lava_vent(74, stone, magma), BeyondShapes.lava_vent(75, stone, magma)]
+	_meshes[Kind.VENT] = [BeyondShapes.lava_vent(74, painted, magma), BeyondShapes.lava_vent(75, painted, magma)]
 	await Pace.rest("scatter: meshes")
 	var glass_trees := []
 	for k in 4:
@@ -571,8 +578,10 @@ func _make_meshes() -> void:
 		await Pace.rest("scatter: crystals")
 	_meshes[Kind.GLASSTREE] = glass_trees
 	await Pace.rest("scatter: meshes")
-	var murk: Material = _art.water({"shallow_color": Color(0.24, 0.3, 0.17), "deep_color": Color(0.07, 0.11, 0.07),
-		"min_alpha": 0.86, "max_alpha": 0.97, "foam_width": 0.3}) if _art else painted
+	# Murky and still: dark from a hand's depth, no shore foam (pools are shallow everywhere).
+	var murk: Material = _art.water({"shallow_color": Color(0.2, 0.26, 0.15), "deep_color": Color(0.06, 0.1, 0.07),
+		"depth_range": 0.4, "min_alpha": 0.9, "max_alpha": 0.98, "foam_width": 0.04,
+		"foam_color": Color(0.3, 0.36, 0.22, 1.0), "ripple_band_strength": 0.04}) if _art else painted
 	var frozen: Material = _art.toon(Color(0.74, 0.87, 0.97), {"specular_strength": 0.9, "specular_glossiness": 48.0}) if _art else painted
 	# Mire pools (with lily pads) are variants 0-2, frozen ponds would need their own
 	# kind, so the Frostpeaks reuse them with an icy surface swapped in per biome.
@@ -624,12 +633,11 @@ static func _banded(rock: ShaderMaterial) -> ShaderMaterial:
 	return m
 
 
-static func _magma_fallback() -> StandardMaterial3D:
+static func _magma() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(1.0, 0.45, 0.12)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.42, 0.1)
-	m.emission_energy_multiplier = 3.0
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color(1.0, 0.4, 0.07)
+	m.vertex_color_use_as_albedo = false
 	return m
 
 
