@@ -442,7 +442,7 @@ static func stone_stack(seed_value: int, mat: Material) -> ArrayMesh:
 
 ## A flat, ragged-edged pool surface (lay it a hand above the ground in a
 ## hollow). With `pads`, lily pads float on it in a second surface.
-static func pool(seed_value: int, radius: float, water: Material, pad_mat: Material = null, pads := 0) -> ArrayMesh:
+static func pool(seed_value: int, radius: float, water: Material, pad_mat: Material = null, pads := 0, bank := Color(0, 0, 0, 0)) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	var n := FastNoiseLite.new()
@@ -467,7 +467,24 @@ static func pool(seed_value: int, radius: float, water: Material, pad_mat: Mater
 		st.set_uv(Vector2(a2.x, a2.z) / radius * 0.5 + Vector2(0.5, 0.5))
 		st.add_vertex(a2)
 	var parts: Array = [[st.commit(), Vector3.ZERO, water]]
-	if pad_mat:
+	if pad_mat and bank.a > 0.0:
+		# A muddy bank sloping from just above the water down into the ground,
+		# so a pool on not-quite-level ground never shows a floating edge.
+		var sk := SurfaceTool.new()
+		sk.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var wet := bank.darkened(0.3)
+		for k in sides:
+			var a0: Vector3 = ring[k]
+			var a1: Vector3 = ring[(k + 1) % sides]
+			var i0 := a0 * 0.97 + Vector3.UP * 0.03
+			var i1 := a1 * 0.97 + Vector3.UP * 0.03
+			var o0 := a0 * 1.22 + Vector3.DOWN * 0.45
+			var o1 := a1 * 1.22 + Vector3.DOWN * 0.45
+			_tri(sk, i0, o1, i1, wet, bank, wet)
+			_tri(sk, i0, o0, o1, wet, bank, bank)
+		sk.generate_normals()
+		parts.append([sk.commit(), Vector3.ZERO, pad_mat])
+	if pad_mat and pads > 0:
 		var green := Color(0.3, 0.45, 0.2)
 		for p in pads:
 			var a := rng.randf() * TAU

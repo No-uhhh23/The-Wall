@@ -27,11 +27,11 @@ const DENSITY := {
 	BeyondWorldGen.Biome.VALE: {Kind.BROADLEAF: 0.024, Kind.SHRUB: 0.035, Kind.BOULDER: 0.004, Kind.LOG: 0.0015},
 	BeyondWorldGen.Biome.DEEPWOOD: {Kind.BROADLEAF: 0.16, Kind.PINE: 0.13, Kind.SHRUB: 0.06, Kind.BOULDER: 0.006, Kind.LOG: 0.008},
 	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.045, Kind.BOULDER: 0.009, Kind.SHARD: 0.0035, Kind.POOL: 0.0008},
-	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.0035,
-		Kind.SUCCULENT: 0.016, Kind.BONES: 0.0003},
-	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.006},
-	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.0035, Kind.BASALT: 0.003, Kind.VENT: 0.0012},
-	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.012, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
+	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.008,
+		Kind.SUCCULENT: 0.035, Kind.BONES: 0.0005},
+	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.012},
+	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.006, Kind.BASALT: 0.007, Kind.VENT: 0.0028},
+	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.022, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
 }
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
@@ -105,7 +105,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 3
+const PLAN_VERSION := 4
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -142,7 +142,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var acc := 0.0
 			for kind in table:
 				var p: float = table[kind]
-				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL]:
+				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT]:
 					p *= cluster
 				acc += p
 				if roll < acc:
@@ -217,8 +217,9 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		return
 	var pool_variant := -1
 	if kind == Kind.POOL:
-		# Only in a hollow: the rim must stand at least as high as the water.
-		if nrm.y < 0.97:
+		# Only on level ground: the rim may sit a little below the water, where
+		# the pool's muddy bank skirt (BeyondShapes.pool) hides the edge.
+		if nrm.y < 0.96:
 			return
 		pool_variant = _rng.randi() % POOL_RADII.size()
 		var pr: float = POOL_RADII[pool_variant]
@@ -228,7 +229,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			low = minf(low, gen.height_at(x + cos(a) * pr * 0.5, z + sin(a) * pr * 0.5))
 		for k in 10:
 			var a := k * TAU / 10.0
-			if gen.height_at(x + cos(a) * pr * 1.3, z + sin(a) * pr * 1.3) < low + 0.05:
+			if gen.height_at(x + cos(a) * pr * 1.3, z + sin(a) * pr * 1.3) < low - 0.3:
 				return
 		y = low + 0.06
 		if b == BeyondWorldGen.Biome.FROSTPEAKS:
@@ -587,10 +588,10 @@ func _make_meshes() -> void:
 	# kind, so the Frostpeaks reuse them with an icy surface swapped in per biome.
 	_meshes[Kind.POOL] = []
 	for k in POOL_RADII.size():
-		_meshes[Kind.POOL].append(BeyondShapes.pool(80 + k, POOL_RADII[k], murk, painted, 3 + k * 4))
+		_meshes[Kind.POOL].append(BeyondShapes.pool(80 + k, POOL_RADII[k], murk, painted, 3 + k * 4, Color(0.2, 0.17, 0.12)))
 	_frozen_pools = []
 	for k in POOL_RADII.size():
-		_frozen_pools.append(BeyondShapes.pool(90 + k, POOL_RADII[k], frozen))
+		_frozen_pools.append(BeyondShapes.pool(90 + k, POOL_RADII[k], frozen, painted, 0, Color(0.62, 0.66, 0.72)))
 	await Pace.rest("scatter: meshes")
 	if NatureMats.available():
 		# Photo-textured bark, leaves and rock (art/nature_mats.gd).
