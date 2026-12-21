@@ -19,7 +19,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
-- Left: small dark specks at some armpits/elbows (a running woman in metal garb).
+- Women's chests: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
+  (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
+- The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- Town: people leave face-covering helms off (`ArmorBuilder.covers_face`, `Wardrobe._in_town`; meta "story_mask" keeps one). Closer play camera: `REST_ARM_K` in player_combat_input.gd.
 
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
