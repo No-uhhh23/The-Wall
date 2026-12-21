@@ -609,6 +609,7 @@ func _build_hud() -> void:
 	col.add_child(_tracker_text)
 	_tracker.visible = false
 	_hud.add_child(_tracker)
+	Minimap.sit_below(_tracker)
 
 	_waypoint = Label3D.new()
 	_waypoint.billboard = BaseMaterial3D.BILLBOARD_ENABLED

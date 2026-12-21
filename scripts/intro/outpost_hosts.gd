@@ -352,6 +352,7 @@ func _build_hud() -> void:
 	_tracker_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(_tracker_gold)
 	hud.add_child(_tracker)
+	Minimap.sit_below(_tracker)
 
 	_waypoint = Label3D.new()
 	_waypoint.billboard = BaseMaterial3D.BILLBOARD_ENABLED
