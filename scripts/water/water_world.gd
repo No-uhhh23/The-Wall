@@ -479,7 +479,7 @@ func surge(at: Vector3, strength: float) -> void:
 		return
 	_ring(at, strength)
 	_spray(at, level, 0.5, strength, true)
-	_voice("splash", _on(at, level), -4.0)
+	_voice("splash", _on(at, level), -10.0)
 
 
 # ----------------------------------------------------------------- the surface

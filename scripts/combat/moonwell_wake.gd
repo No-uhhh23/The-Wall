@@ -23,9 +23,6 @@ var _layer: CanvasLayer
 var _sfx: AudioStreamPlayer
 var _held: Array[Node] = []
 
-static var _coughs: Array[AudioStreamWAV] = []
-static var _gasp: AudioStreamWAV
-static var _voice_sex := ""
 
 
 ## Where a dead player wakes, in world space.
@@ -86,18 +83,20 @@ func _run(at: Vector3, from_black: bool) -> void:
 func _on_cue(what: String) -> void:
 	match what:
 		"gasp":
-			_play(_gasp_sound(), -4.0)
-			_splash()
+			_play(_gasp_sound(), -15.0)
+			get_tree().create_timer(0.9).timeout.connect(_splash)   # rising onto the elbows
 		"cough":
-			_play(_cough_sound(), -6.0)
+			_play(_cough_sound(), -17.0 + randf_range(-1.5, 1.5))
 		"done":
 			_finish()
 
 
 func _splash() -> void:
+	if not is_instance_valid(player):
+		return
 	var ww: Node = preload("res://scripts/water/water_world.gd").current
 	if ww and is_instance_valid(ww) and ww.has_method("surge"):
-		ww.surge(player.global_position, 0.7)
+		ww.surge(player.global_position, 0.35)
 
 
 func _finish() -> void:
@@ -154,126 +153,25 @@ func _play(s: AudioStream, db: float) -> void:
 	_sfx.play()
 
 
-# --- the voice: synthesised, so it suits any body --------------------------------
+# --- the voice: real recorded breaths and coughs (audio/foley/moonwell/) ------------
 
-const RATE := 22050
+const SOUND_DIR := "res://audio/foley/moonwell/"
+const COUGHS := {"male": ["cough_m_1", "cough_m_2", "cough_m_3", "cough_m_4", "cough_m_7"],
+	"female": ["cough_f_1", "cough_f_2", "cough_f_3", "cough_f_5"]}
+var _last_cough := ""
 
 
-func _female() -> bool:
+func _sex() -> String:
 	var look = player.get("look")
-	return look != null and str(look.get("sex")) == "female"
+	return "female" if look != null and str(look.get("sex")) == "female" else "male"
 
 
-func _cough_sound() -> AudioStreamWAV:
-	_voice_ready()
-	return _coughs.pick_random()
+func _cough_sound() -> AudioStream:
+	var pool: Array = COUGHS[_sex()].duplicate()
+	pool.erase(_last_cough)
+	_last_cough = pool.pick_random()
+	return load(SOUND_DIR + _last_cough + ".wav")
 
 
-func _gasp_sound() -> AudioStreamWAV:
-	_voice_ready()
-	return _gasp
-
-
-func _voice_ready() -> void:
-	var sex := "female" if _female() else "male"
-	if sex == _voice_sex and not _coughs.is_empty():
-		return
-	_voice_sex = sex
-	var f0 := 215.0 if sex == "female" else 118.0
-	_coughs.clear()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4021
-	for i in 4:
-		_coughs.append(_make_cough(rng, f0 * rng.randf_range(0.92, 1.08), rng.randf_range(0.24, 0.34)))
-	_gasp = _make_gasp(rng, f0)
-
-
-## One cough: a hard glottal burst, a wet rasp of breath and a short grunt of voice.
-static func _make_cough(rng: RandomNumberGenerator, f0: float, dur: float) -> AudioStreamWAV:
-	var n := int(dur * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var bp := _Bandpass.new(1050.0, 1.1)
-	var lp := 0.0
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var env := minf(t / 0.006, 1.0) * exp(-t * 13.0)
-		var noise := bp.step(rng.randf_range(-1.0, 1.0)) * 2.2
-		# rattle: the breath catching on water in the throat
-		noise *= 1.0 + 0.5 * sin(TAU * 31.0 * t) * exp(-t * 6.0)
-		var f := f0 * (1.0 - 0.25 * t / dur)
-		ph = fmod(ph + f / RATE, 1.0)
-		var buzz := (ph * 2.0 - 1.0)
-		lp += (buzz - lp) * 0.18
-		var voice := lp * minf(t / 0.015, 1.0) * exp(-t * 22.0) * 0.55
-		out[i] = tanh((noise + voice) * env * 1.4) * 0.8
-	return _wav(out)
-
-
-## The first breath: a sharp, rising intake that catches.
-static func _make_gasp(rng: RandomNumberGenerator, f0: float) -> AudioStreamWAV:
-	var dur := 0.62
-	var n := int(dur * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var bp := _Bandpass.new(1400.0, 1.6)
-	var ph := 0.0
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var k := t / dur
-		bp.tune(1300.0 + 1500.0 * k, 1.6)
-		var env := smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.78, 1.0, k))
-		var noise := bp.step(rng.randf_range(-1.0, 1.0)) * 2.6
-		ph = fmod(ph + f0 * (1.4 + 0.6 * k) / RATE, 1.0)
-		lp += ((ph * 2.0 - 1.0) - lp) * 0.12
-		var voice := lp * 0.22 * smoothstep(0.2, 0.6, k) * (1.0 - smoothstep(0.85, 1.0, k))
-		out[i] = tanh((noise * (0.6 + 0.4 * k) + voice) * env * 1.3) * 0.75
-	return _wav(out)
-
-
-static func _wav(buf: PackedFloat32Array) -> AudioStreamWAV:
-	var bytes := PackedByteArray()
-	bytes.resize(buf.size() * 2)
-	for i in buf.size():
-		bytes.encode_s16(i * 2, int(clampf(buf[i], -1.0, 1.0) * 32767.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.stereo = false
-	w.data = bytes
-	return w
-
-
-class _Bandpass:
-	var a0 := 0.0
-	var a1 := 0.0
-	var a2 := 0.0
-	var b1 := 0.0
-	var b2 := 0.0
-	var x1 := 0.0
-	var x2 := 0.0
-	var y1 := 0.0
-	var y2 := 0.0
-
-	func _init(f: float, q: float) -> void:
-		tune(f, q)
-
-	func tune(f: float, q: float) -> void:
-		var w := TAU * f / 22050.0
-		var alpha := sin(w) / (2.0 * q)
-		var n := 1.0 + alpha
-		a0 = alpha / n
-		a1 = 0.0
-		a2 = -alpha / n
-		b1 = -2.0 * cos(w) / n
-		b2 = (1.0 - alpha) / n
-
-	func step(x: float) -> float:
-		var y := a0 * x + a1 * x1 + a2 * x2 - b1 * y1 - b2 * y2
-		x2 = x1
-		x1 = x
-		y2 = y1
-		y1 = y
-		return y
+func _gasp_sound() -> AudioStream:
+	return load(SOUND_DIR + ("gasp_f" if _sex() == "female" else "gasp_m") + ".wav")
