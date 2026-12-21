@@ -22,7 +22,7 @@ static var _tooth_mat: ShaderMaterial
 
 
 static func dress(rig: MobRig) -> void:
-	if rig == null or rig.def.is_empty():
+	if rig == null or rig.def.is_empty() or rig.sculpt:
 		return
 	if rig.def.get("boss", false) and BossLook.has_recipe(String(rig.def.get("id", ""))):
 		BossLook.dress(rig)

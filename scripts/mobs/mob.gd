@@ -713,7 +713,7 @@ func _start_attack(src: Dictionary, windup_scale := 1.0) -> void:
 	_attack_landed = false
 	_breath_tick = 0.0
 	_set_state(State.ATTACK)
-	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover)
+	rig.play(StringName(a.anim), a.windup, a.strike, a.hold, a.recover, a)
 
 
 ## Runs the attack timeline. Returns the velocity the mob wants this frame.
@@ -1445,7 +1445,10 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 	elif flat_v.length() > 0.4 and state != State.ATTACK:
 		_face(global_position + flat_v, delta, 6.0 if not is_boss else 3.0)
 	move_and_slide()
-	rig.move_speed = _flat(get_real_velocity()).length()
+	var going := _flat(get_real_velocity())
+	rig.move_speed = going.length()
+	if rig.move_speed > 0.2:
+		rig.move_dir = (global_basis.inverse() * going).normalized()
 	rig.turn_rate = angle_difference(_last_yaw, rotation.y) / maxf(delta, 0.001)
 	_last_yaw = rotation.y
 

@@ -277,6 +277,13 @@ func _ribbon(st: SurfaceTool, path: PackedVector2Array, phase: float, is_main: b
 		dists.append(total)
 	var across := [-1.0, -0.55, 0.0, 0.55, 1.0]
 	var alpha := [0.0, 1.0, 1.0, 1.0, 0.0]
+	# Where the main trail reaches the gate court's stones.
+	var s_court := total
+	if is_main:
+		for i in n:
+			if path[i].y < wall_z + COURT:
+				s_court = dists[i]
+				break
 	var rows: Array = []
 	for i in n:
 		var a := path[maxi(i - 1, 0)]
@@ -300,7 +307,11 @@ func _ribbon(st: SurfaceTool, path: PackedVector2Array, phase: float, is_main: b
 			elif off != 0.0:
 				p += nrm * signf(off) * w * 0.42
 			var y := 0.04 + (0.004 if not is_main else 0.0)
-			row.append([Vector3(p.x, y, p.y), Vector2((p - path[i]).dot(nrm), s), alpha[k]])
+			# Wear away onto the cobbles at each end instead of stopping in a
+			# straight-edged wedge: the shader's ragged edge eats it bit by bit.
+			var fade := smoothstep(0.0, 6.0, s) * smoothstep(0.0, 3.0, s_court - s) if is_main \
+					else smoothstep(0.0, 2.5, s) * smoothstep(0.0, 2.5, total - s)
+			row.append([Vector3(p.x, y, p.y), Vector2((p - path[i]).dot(nrm), s), alpha[k], fade])
 		rows.append(row)
 	for i in n - 1:
 		# the gate court has its own stones: the trail ends at their rim
@@ -320,7 +331,7 @@ func _ribbon(st: SurfaceTool, path: PackedVector2Array, phase: float, is_main: b
 func _v(st: SurfaceTool, v: Array) -> void:
 	st.set_normal(Vector3.UP)
 	st.set_uv(v[1])
-	st.set_color(Color(1, 1, 1, v[2]))
+	st.set_color(Color(v[3] if v.size() > 3 else 1.0, 1, 1, v[2]))   # r: worn away at the ends, a: across
 	st.add_vertex(v[0])
 
 

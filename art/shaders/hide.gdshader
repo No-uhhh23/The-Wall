@@ -16,6 +16,8 @@ uniform vec4 scales : source_color = vec4(0.2, 0.4, 0.36, 1.0);
 uniform vec4 scale_edge : source_color = vec4(0.85, 0.68, 0.34, 1.0);
 uniform vec4 hoof : source_color = vec4(0.14, 0.12, 0.11, 1.0);
 uniform vec4 spots : source_color = vec4(1.0, 1.0, 1.0, 0.0);   // a = how strong
+uniform vec4 marking : source_color = vec4(0.2, 0.2, 0.2, 0.0); // a dark back or stripes, a = how strong
+uniform float striped = 0.0;          // 1: the marking comes in bands along the body
 uniform vec4 glow : source_color = vec4(0.5, 0.8, 1.0, 1.0);
 uniform float hoof_glow = 0.0;
 uniform float scale_amount : hint_range(0.0, 1.0) = 1.0;
@@ -55,7 +57,7 @@ void fragment() {
 	float n2 = sn_noise(UV * 34.0) * 0.7 + sn_noise(UV * 71.0 + 5.0) * 0.3;
 	c = mix(c, spots.rgb, smoothstep(0.66, 0.72, n2) * spots.a * (1.0 - COLOR.r) * (1.0 - COLOR.g));
 	float s = UV2.x * scale_amount;
-	{
+	if (s > 0.0) {
 		vec3 sc = scale_at(UV);
 		float near = 1.0 - smoothstep(9.0, 26.0, -VERTEX.z);
 		// Scales break up at the edge of the plated part instead of fading.
@@ -72,6 +74,8 @@ void fragment() {
 		vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - clamp(g, vec3(-abs(det) * 0.7), vec3(abs(det) * 0.7)) * step(0.02, on));
 	}
+	float band = smoothstep(0.35, 0.6, sin(UV.x * 21.0 + sn_noise(UV * 6.0) * 3.0) - abs(UV.y) * 0.6);
+	c = mix(c, marking.rgb, UV2.x * marking.a * mix(1.0, band, striped));
 	c = mix(c, belly.rgb, COLOR.r * belly.a);
 	c = mix(c, muzzle.rgb, COLOR.b * muzzle.a);
 	c = mix(c, hoof.rgb, UV2.y);

@@ -76,10 +76,10 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		for l: Node3D in landmarks.get_children():
 			if String(l.name).begins_with("FloatingIsland"):
 				continue  # up in the air: the ground under it is fair game
-			s.clear_points.append([Vector2(l.global_position.x, l.global_position.z), 60.0])
+			s.clear_points.append([Vector2(l.global_position.x, l.global_position.z), 75.0 if l.get_meta("landmark_kind", "") == "castle" else 60.0])
 			if l.has_meta("garrison_spots"):
 				s._garrisons.append({"name": l.get_meta("landmark_name", l.name), "pos": l.global_position,
-					"spots": l.get_meta("garrison_spots"), "mobs": [], "until": -1.0})
+					"spots": l.get_meta("garrison_spots"), "high": l.get_meta("garrison_high", []), "mobs": [], "until": -1.0})
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	return s
@@ -368,8 +368,11 @@ func _fill_garrison(g: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([String(g.name), int(_time / GARRISON_RESPAWN)])
 	var list: Array = []
-	for spot: Vector3 in g.spots:
-		var high := spot.y > c.y + 3.0
+	var highs: Array = g.get("high", [])
+	for i in (g.spots as Array).size():
+		var spot: Vector3 = g.spots[i]
+		# archers on the walls and towers (a castle's upper court is high ground, not a wall)
+		var high: bool = highs[i] if i < highs.size() else spot.y > c.y + 3.0
 		var id: StringName = &"revenant_archer" if high else &"revenant"
 		if not high and rng.randf() < 0.3:
 			id = &"revenant_archer"
