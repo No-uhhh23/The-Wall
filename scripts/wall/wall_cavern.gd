@@ -75,12 +75,16 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
+	# The Wall's own rock. (CaveDressing.wall_material() is darker and wetter,
+	# but its stone style reads as tiles; see HANDOFF cave mood.)
 	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
 	var floor_mat := _floor_mat()
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
 	await Pace.rest("cavern: meshes")
 	_lights()
+	CaveDressing.dress(self)
+	await Pace.rest("cavern: dressing")
 	for k in mini(spawns.size(), _door_spots.size()):
 		var spot: Array = _door_spots[k]
 		var d := CarvedDoorway.new()
@@ -183,6 +187,15 @@ func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> Pack
 func _plan_doors(n: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 991
+	# Doorway 0 (the first, lowest gate) is cut into the side of the crack
+	# itself, the first thing you pass on the way in (Noah, Dec 21).
+	if n > 0:
+		for z: float in [-338.0, -346.0, -330.0, -354.0]:
+			if not _door_spots.is_empty():
+				break
+			for sx: float in [-1.0, 1.0]:
+				if _try_door(Vector3(shape.fissure_centre(2.5), 0, z), Vector3(sx, 0, 0), 0):
+					break
 	for pass_i in 4:
 		for ri in ROOMS.size():
 			var room: Array = ROOMS[ri]
@@ -193,40 +206,44 @@ func _plan_doors(n: int) -> void:
 			while placed < want and tries < 30 and _door_spots.size() < n:
 				tries += 1
 				var dir := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
-				var p := Vector3(c.x, 0, c.z)
-				var hit := false
-				for step in 90:
-					p += dir * 0.5
-					p.y = floor_y(p.x, p.z) + 2.5
-					if sdf(p) > 0.0:
-						hit = true
-						break
-				if not hit:
-					continue
-				p -= dir * 1.2
-				p.y = floor_y(p.x, p.z)
-				# Solid rock behind (not a tunnel mouth), and not crowding another door.
-				if sdf(p + dir * 6.0 + Vector3(0, 2.5, 0)) < 1.5:
-					continue
-				var crowded := false
-				for s: Array in _door_spots:
-					if (s[0] as Vector3).distance_to(p) < 12.0:
-						crowded = true
-				if crowded:
-					continue
-				_door_spots.append([p, -dir])
-				door_rooms.append(ri)
-				_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
-				placed += 1
+				if _try_door(Vector3(c.x, 0, c.z), dir, ri):
+					placed += 1
 	if _door_spots.size() < n:
 		push_warning("WallCavern: only %d of %d doorways found room" % [_door_spots.size(), n])
+
+
+## Walks from `from` along `dir` to the rock and cuts a doorway there if the
+## rock behind is solid and no other doorway is near. True when placed.
+func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
+	var p := from
+	var hit := false
+	for step in 90:
+		p += dir * 0.5
+		p.y = floor_y(p.x, p.z) + 2.5
+		if sdf(p) > 0.0:
+			hit = true
+			break
+	if not hit:
+		return false
+	p -= dir * 1.2
+	p.y = floor_y(p.x, p.z)
+	# Solid rock behind (not a tunnel mouth), and not crowding another door.
+	if sdf(p + dir * 6.0 + Vector3(0, 2.5, 0)) < 1.5:
+		return false
+	for s: Array in _door_spots:
+		if (s[0] as Vector3).distance_to(p) < 12.0:
+			return false
+	_door_spots.append([p, -dir])
+	door_rooms.append(room)
+	_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
+	return true
 
 
 # ------------------------------------------------------------------ meshing
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 3
+const MESH_VERSION := 4
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the
@@ -362,6 +379,9 @@ func _add_mesh(nm: String, part: Array, rock: Material, floor_mat: Material) -> 
 	var mi := MeshInstance3D.new()
 	mi.name = nm
 	mi.mesh = m
+	# The rock faces inward, so the sun meets the back of the roof: cast from
+	# both sides or daylight falls straight through onto the cave floor.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
 	var cs := CollisionShape3D.new()
 	var shp := ConcavePolygonShape3D.new()
@@ -377,8 +397,8 @@ func _floor_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ShaftGate.SHADER
 	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.4, 0.36, 0.31))
-	m.set_shader_parameter("groove_color", Color(0.14, 0.12, 0.1))
+	m.set_shader_parameter("base_color", Color(0.31, 0.28, 0.25))
+	m.set_shader_parameter("groove_color", Color(0.07, 0.06, 0.05))
 	m.set_shader_parameter("tint_variation", 0.22)
 	m.set_shader_parameter("pigment_amount", 0.0)
 	m.set_shader_parameter("relief", 1.6)
@@ -387,8 +407,8 @@ func _floor_mat() -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", 0.22)
 	m.set_shader_parameter("moss_color", Color(0.2, 0.24, 0.14))
 	m.set_shader_parameter("lichen_amount", 0.05)
-	m.set_shader_parameter("cover_amount", 0.35)
-	m.set_shader_parameter("cover_color", Color(0.3, 0.27, 0.23))
+	m.set_shader_parameter("cover_amount", 0.5)
+	m.set_shader_parameter("cover_color", Color(0.16, 0.14, 0.12))
 	m.set_shader_parameter("streak_amount", 0.0)
 	m.set_shader_parameter("glow_energy", 0.0)
 	return m
@@ -399,9 +419,9 @@ func _lights() -> void:
 	for r: Array in ROOMS:
 		var l := OmniLight3D.new()
 		l.position = (r[0] as Vector3) + Vector3(0, 3, 0)
-		l.light_color = Color(1.0, 0.8, 0.6)
-		l.light_energy = 1.0
-		l.omni_range = 32.0
+		l.light_color = Color(1.0, 0.72, 0.48)
+		l.light_energy = 0.7
+		l.omni_range = 26.0
 		l.omni_attenuation = 1.3
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 90.0
