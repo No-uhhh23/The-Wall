@@ -191,9 +191,14 @@ where it left the published `main`), not with a plain `git merge`.
       its edge (`WallShape._snap_fissure`, `_tri_open`), no more square steps; cave rock
       casts double-sided shadows (sun came through the roof). Doorway 0 (the first gate,
       lowest level) is cut into the side of the crack (`WallCavern._try_door`), so it is the
-      first one you pass. ON HOLD (coordinator): cave walls in ancient_stone style 3 read as
-      a checkerboard of tiles and the rain streaks as pale lines; try another style or a
-      plain rock shader before showing Noah.
+      first one you pass. Rework (Dec 21 evening, after Noah: "needs SEVERE work"): cave meshes sit on
+      render layer 20 (`CaveDressing.CAVE_LAYER`), which `SunKeeper` strips from every
+      DirectionalLight3D, so sun and moon never light the rock from inside (self-shadow from
+      above was the checkerboard and stray daylight); ambient (0.07) + room, doorway and
+      fungus lights only. Smooth area-weighted normals. ancient_stone `tint_variation` 0 on
+      cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
+      rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
+      symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
