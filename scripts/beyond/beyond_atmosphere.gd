@@ -179,7 +179,7 @@ func _apply() -> void:
 		env.fog_density = _put("density", _base("density", env.fog_density), (_cur.density + float(weather.get("fog", 0.0))) / NEUTRAL.density)
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
-			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 60.0, 0.0, 1.0)) / sf)
+			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
 		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * float(weather.get("ambient", 1.0)))
 		var sky := _sky_mat()
 		if sky:

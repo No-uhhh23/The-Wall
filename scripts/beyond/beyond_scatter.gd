@@ -73,6 +73,7 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	plants = PlantField.new()
 	plants.name = "Plants"
 	plants.tree_range = TREE_RANGE
+	plants.ground = gen.height_at
 	add_child(plants)
 	# Where everything stands is worked out on all cores (each cell with its own
 	# dice) and kept in user://cache; here only the nodes are made, a cell a slice.

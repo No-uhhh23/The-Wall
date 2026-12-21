@@ -266,6 +266,7 @@ static func _lobe(st: SurfaceTool, top: Vector3, radius: float, length: float, n
 static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides: int, rim: Array, rng: RandomNumberGenerator, big: bool) -> void:
 	var tm := TownMesh.new()
 	var trees := int(r * 0.22) + 1
+	var grown := []
 	for t in trees:
 		await Pace.rest("isle: decorate")
 		var a := rng.randf() * TAU
@@ -274,14 +275,11 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 		p.y = (1.0 - pow(d / r, 2.0)) * r * 0.06 - 0.3
 		var h := rng.randf_range(5.0, 11.0)
 		var bend := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * h * 0.12
-		tm.tube([p, p + Vector3(0, h * 0.5, 0) + bend * 0.3, p + Vector3(0, h, 0) + bend],
-			[h * 0.06, h * 0.045, h * 0.03], "bark_pale", 6)
-		var leaf := "leaf_silver" if rng.randf() < 0.6 else "leaf_blossom"
-		var top := p + Vector3(0, h, 0) + bend
-		tm.blob(top, Vector3(h * 0.32, h * 0.24, h * 0.32), leaf, 9, 5)
-		for k in 3:
-			var o := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.4, 0.2), rng.randf_range(-1, 1)) * h * 0.25
-			tm.blob(top + o, Vector3.ONE * h * rng.randf_range(0.16, 0.22), leaf, 8, 4)
+		var silver := rng.randf() < 0.6
+		for k in 15:
+			rng.randf()      # (keeps the rest of every isle the way it was)
+		grown.append(["aspen" if silver else "blossom", Transform3D(Basis(Vector3.UP, bend.x * 5.0).scaled(Vector3.ONE * h / (9.0 if silver else 7.0)), p + Vector3(0, 0.25, 0)),
+				Color(0.55, 0.64, 0.56) if silver else Color(0.78, 0.6, 0.66)])
 	# Crystal clusters (the Shimmerglass's own glass).
 	var clusters := int(r * 0.12) + 1
 	for c in clusters:
@@ -311,6 +309,8 @@ static func _decorate(root: Node3D, r: float, outline: PackedFloat32Array, sides
 		_crystal(tm, c0, Vector3.UP, 1.2, 7.0, "prism")
 	await Pace.rest("isle: decorate")
 	BeyondMats.commit(tm, root, "Dressing", true)
+	if not grown.is_empty():
+		await TownProps.grow(root, grown)
 	for child in root.get_children():
 		await Pace.rest("isle: decorate")
 		if child is StaticBody3D:
