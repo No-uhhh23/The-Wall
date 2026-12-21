@@ -219,6 +219,11 @@ where it left the published `main`), not with a plain `git merge`.
       the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
       crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
       up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
+      Round 4: ambient 0.16 so room shapes always read; one rock material for floor and
+      walls with dust on up-facing faces (`cover_amount`; no floor/wall seam, no black
+      blotches); pools removed; scree across the threshold (`_threshold`); boulders wrap each
+      doorway's edge (`CaveDressing.wrap_doors`); beams soft and streaked under a ragged
+      sky crack; maw fangs moved to the sunlit "Entrance" node so they read from the outpost.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -2387,7 +2392,8 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
-- Known leftover: the griffin's folded wing feathers stand up like a comb on the ground.
+- Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
+- Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
@@ -2536,6 +2542,19 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `quest_outpost.gd`: offers, turn-ins, "!" and "?" signs, stone frogs, Finch the clerk, caught rogues in the stocks. `bounty_board.gd`: the posters. `quest_beyond.gd`: sites within 170 m of you are set up and cleared again. `quest_rogue.gd`: one bounty, including duels, surrender and the choice after. Spared rogues come back once when you are nearly dead.
 - New quest: add it to `quest_data.gd` and run `quests_test` (plays every quest down every branch, then in both real scenes). Pictures: `tests/quest_shot.gd`.
 - People a quest waits on never leave town (`People.is_away`).
+
+## Sculpted monsters and attacks with weight (Dec 21)
+- Bodies: recipes in `tools/sculpt/beasts_*.py` (built on `beast.py`), baked by
+  `bash tools/sculpt/bake_mobs.sh [ids]` into `models/mobs/<id>.res` (one skinned mesh).
+  The bake runs in an empty temp project, because short headless scripts hang on quit in this one.
+- `MobBody` (a Skeleton3D) follows the `MobRig` pivots, so deaths and effects keep working.
+  A mob with no `.res` still gets the old built-from-parts body plus `MobDetail`.
+- Movement: `MobMotion` plants feet with IK, picks gaits by speed and stages every attack
+  (coil, blow, follow-through). Damage timing still comes from the catalog; balance is unchanged.
+- Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
+- Not sculpted yet: humanoids, serpents and oozes (20 kinds). Bosses keep `BossLook` bodies.
+- Look at it: `tests/mob_strips.gd -- ids look|walk|run|attacks` (OUT=dir), film strips in seconds.
+- `wildlife_test` must run WITHOUT `--fixed-fps` (it waits for real loading).
 
 ## Boss bodies (Dec 18)
 
