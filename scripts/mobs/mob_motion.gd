@@ -733,6 +733,7 @@ func biped(delta: float) -> void:
 		&"swipe":
 			var hand := 0 if variant == "left" else 1
 			var sg := hand * 2.0 - 1.0
+			var edge := 0.95 if "blade" in rig.features else 0.0   # the point follows the arm out
 			if variant == "bash":            # with a bow stave or the shoulder
 				hand = 1
 				sg = 1.0
@@ -745,7 +746,7 @@ func biped(delta: float) -> void:
 				head.y += 0.62 * r - 0.50 * b1
 				arm[1] = Vector3(-0.55 * r + 1.45 * b1, 0.0, 0.16 * r)
 				elbow[1] = 1.95 * r + 0.10 * b
-				wrist[1] = Vector3(-0.35 * r - 0.05 * b, 0.0, 0.0)
+				wrist[1] = Vector3(-1.05 * r - 1.35 * b1, 0.0, 0.0)
 				_lunge(0, b, h, 0.62)
 			elif variant == "back":
 				# A backhand: across the body, unwinding from the hips.
@@ -756,7 +757,7 @@ func biped(delta: float) -> void:
 				head.y += -0.55 * r + 0.65 * b1
 				arm[1] = Vector3(1.25 * r + 1.25 * b1, 0.0, -0.85 * r + 1.15 * b1)
 				elbow[1] = 1.30 * r + 0.10 * b
-				wrist[1] = Vector3(0.0, 0.0, -0.5 * r + 0.5 * blow(0.04))
+				wrist[1] = Vector3(-edge * blow(0.04), 0.0, -0.5 * r + 0.5 * blow(0.04))
 				if not guard:
 					arm[0] += Vector3(0.2 * r - 0.6 * b, 0.0, -0.45 * b)
 				jaw += 0.25 * r
@@ -771,7 +772,7 @@ func biped(delta: float) -> void:
 				head.y += sg * (0.62 * r - 0.62 * b1)
 				arm[hand] = Vector3(1.15 * r + 1.35 * b2, 0.0, sg * (1.25 * r + 0.55 * arc(0.02) - 0.38 * b2))
 				elbow[hand] = 1.05 * r + 0.20 * b2
-				wrist[hand] = Vector3(0.35 * r - 0.25 * b2, 0.0, 0.0)
+				wrist[hand] = Vector3(0.35 * r - (0.25 + edge * float(hand)) * b2, 0.0, 0.0)
 				if not (guard and hand == 1):
 					arm[1 - hand] = Vector3(0.55 * r - 0.55 * b, 0.0, -sg * (0.25 * r + 0.30 * b))
 					elbow[1 - hand] = 0.8 * r + 0.4 * b

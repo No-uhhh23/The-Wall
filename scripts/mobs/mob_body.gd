@@ -68,6 +68,15 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 			skin.add_bind(_nodes.size() - 1, frame.affine_inverse())
 		if key.begins_with("tail"):
 			rig._tail.append(key)
+		elif rig.plan == "serpent":
+			if "_leg" in key:         # legs step in a wave from the head back
+				var on := key.get_slice("_", 0)
+				var place := 0 if on == "mid" else (-int(on.substr(1)) if on[0] == "f" else int(on.substr(1)) + 1)
+				rig._seg_legs.append([key, place, 1.0 if key.ends_with("r") else -1.0])
+			elif key[0] == "f" and key.length() == 2:
+				rig._front.append(key)
+			elif key[0] == "b":
+				rig._segments.append(key)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = mesh

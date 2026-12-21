@@ -110,7 +110,7 @@ vec3 skin(vec2 q, vec3 p, vec3 n) {
 
 vec3 slime(vec3 p, vec3 n) {
 	float a = sn_triplanar(p * 5.0 + vec3(0.0, TIME * 0.12, 0.0), n);
-	return vec3(a * 0.6, 0.78 + 0.4 * a, 1.2);
+	return vec3(a * 0.6, 0.78 + 0.4 * a, 0.55);
 }
 
 void fragment() {

@@ -19,7 +19,11 @@ class Man(Beast):
         p("hips", "", (0, H, 0)); p("torso", "hips", (0, H + .15 * s.ty, 0)); s.t0 = V3(0, H + .15 * s.ty, 0)
         s.lean = s.hu * g("lean", 1.0) + .06
         s.P0 = s.tr(1.72, .10); p("head", "torso", s.P0); s.ang = g("nod", .0); s.fd = V3(0, np.sin(s.ang), np.cos(s.ang)); s.up = V3(0, np.cos(s.ang), -np.sin(s.ang)); p("jaw", "head", s.hd(.10, .12))
-        w = g("wide", 1.08); S = s.tr(1.48, -.02, w * s.tx); out = g("out", .20); E = S + V3(np.sin(out), -np.cos(out), -.06) * s.al * .5; W = E + unit(V3(.02, -1, g("fore", .42))) * s.al * .5
+        w = g("wide", 1.08); S = s.tr(1.48, -.02, w * s.tx); out, fore = g("out", .20), g("fore", .42)
+        while True:                                                          # long arms hang wider, clear of the feet
+            E = S + V3(np.sin(out), -np.cos(out), -.06) * s.al * .5; W = E + unit(V3(.02 + (out - .2) * .4, -1, fore)) * s.al * .5
+            if W[1] > s.fi * 2.1 + .06 or out > .7: break
+            out += .03; fore += .05
         s.S, s.E, s.W_ = S, E, W; s.dw = unit(W - E)
         hipx = s.tx * g("hipx", .55); ank = s.lr * .95; s.T = V3(hipx, H, 0); s.K = V3(hipx * 1.10, H * .53, .13 * H); s.A = V3(hipx * 1.08, ank, -.06 * H)
         for sd, sg in (("l", -1), ("r", 1)):
@@ -366,7 +370,7 @@ def sporecap(d):
 def dead(name, d, cloak=None, helm="crest", both=False):
     s = Man(name, d, surf=SKIN, claws=.5, fore=.62, out=.24, nod=-.06, flatpaint=True); c, k, m = s.c["skin"], s.c["detail"], s.c["metal"] * .70; r = s.rng; s.use(c); s.trunk(chest=.92, waist=.62, gaunt=True, neck=.55); s.arms(.80, low=BONE, forearm=.78); s.hands(4, claw=(.20, .18, .16), low=BONE, grip=True); s.shanks(.62, low=BONE, toes=4, claw=False, foot=.92); hr = s.hr
     s.use(BONE, SKIN, 0, 0); s.add("head", L([s.R(-.70, .85, .62, .60), s.R(-.10, .95, .86, .80, .72), s.R(.52, .88, .70, .56, .50)]), .02); s.add("head", L([s.R(.30, .52, .34, .14, x=.40), s.R(.62, .52, .24, .14, x=.36), s.R(.86, .42, .16, .20, x=.14)]), .02); s.add("jaw", L([s.R(-.05, .22, .60, .13), s.R(.45, .02, .54, .12, .16), s.R(.80, .0, .32, .12, .18)]), .015)
-    s.use((.04, .03, .03), SKIN); s.add("head", Ball(s.hd(.66, .78, .34), (.24 * hr, .22 * hr, .26 * hr)), .012, cut=True); s.add("head", L([s.R(.95, .66, .05, .06), s.R(.95, .52, .11, .05)]), .008, cut=True); s.eye(s.hd(.56, .78, .34), .11 * hr, s.fd, pupil=None); s.at_mouth = s.hd(.95, .2)
+    s.use((.04, .03, .03), SKIN); s.add("head", Ball(s.hd(.66, .78, .34), (.24 * hr, .22 * hr, .26 * hr)), .012, cut=True); s.add("head", L([s.R(.97, .64, .035, .05), s.R(.97, .53, .07, .04)]), .008, cut=True); s.eye(s.hd(.56, .78, .34), .11 * hr, s.fd, pupil=None); s.at_mouth = s.hd(.95, .2)
     for i in range(6): a = -1.1 + 2.2 * i / 5; s.spike(s.hd(.35 + .50 * np.cos(a), .32, .42 * np.sin(a)), -s.up, .055 * hr, .16 * hr, "head", BONE, light(BONE, .2)); s.spike(s.hd(.32 + .48 * np.cos(a), .10, .40 * np.sin(a)), s.up, .05 * hr, .13 * hr, "jaw", BONE, light(BONE, .2))
     s.go(.0098, 6500); s.shade(dark(c, .62), ss(.55, .15, s.open) * .7); s.shade((.30, .24, .20), ss(.5, .8, np.sin(s.P[:, 1] * 31 + s.P[:, 0] * 23) * np.sin(s.P[:, 2] * 27)) * .35); rust = mix(m, (.42, .22, .12), .55); tx, ty, tz, B, ar = s.tx, s.ty, s.tz, s.tr, s.ar; mm = lambda t=.2: mix(m, rust, r.uniform(0, t))
     # breastplate with a keel, lames below, gorget above
@@ -415,7 +419,7 @@ def revenant_shieldbearer(d):
 def revenant_archer(d):
     cl = V3(.20, .24, .20); s, m = dead("revenant_archer", d, cl, "none"); k = s.c["detail"]; r = s.rng; o = s.palm * MIR; g = s.c["glow"]; H_ = s.hd
     s.cloth([[H_(np.cos(a) * w_ * 1.12 - bk_, u_ + .12 * np.cos(a), np.sin(a) * w_) for a in np.linspace(a_, 6.283 - a_, 9)] for u_, w_, bk_, a_ in ((2.12, .12, .25, .1), (1.95, .80, .12, .5), (1.45, 1.22, .06, .72), (.8, 1.26, .08, .85), (.1, 1.22, .10, .8), (-.45, 1.45, .15, .5))], "head", cl, torn=.0, nk=21); s.cape(cl, .35, 1.15, .9)
-    F = V3(0, 0, 1); U = V3(0, 1, 0); bow = [o + U * y * .62 + F * (.16 * (1 - (abs(y) * 1.05) ** 2) - .13 + (.07 if abs(y) > .95 else 0)) for y in (-1., -.8, -.4, 0, .4, .8, 1.)]; s.tube([tuple(p + F * .10) + (.022 if abs(i - 3) < 2 else .012,) for i, p in enumerate(bow)], "hand_l", (.24, .16, .11), (.24, .16, .11), BARK, sides=7, n=22)                                      # a tall bow of bone and yew
+    F = V3(0, -1, 0); U = V3(0, .10, 1); bow = [o + U * y * .62 + F * (.16 * (1 - (abs(y) * 1.05) ** 2) - .13 + (.07 if abs(y) > .95 else 0)) for y in (-1., -.8, -.4, 0, .4, .8, 1.)]; s.tube([tuple(p + F * .10) + (.022 if abs(i - 3) < 2 else .012,) for i, p in enumerate(bow)], "hand_l", (.24, .16, .11), (.24, .16, .11), BARK, sides=7, n=22)                                      # a tall bow of bone and yew
     s.tube([tuple(bow[0] + F * .10) + (.003,), tuple(bow[-1] + F * .10) + (.003,)], "hand_l", (1, 1, 1), None, surf="glow", sides=4, n=3)
     for y in (-.62, -.3, .3, .62): p = o + U * y * .62 + F * (.16 * (1 - (abs(y) * 1.05) ** 2) - .03); s.spike(p, F + U * np.sign(y) * .5, .014, .09, "hand_l", BONE)
     q = s.tr(1.15, -1.35, .12); u = unit(V3(.45, 1, -.1)); s.cuff(q - u * .24, q + u * .20, .050, .062, "torso", (.26, .17, .12), mirror=False)
