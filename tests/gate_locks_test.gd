@@ -48,7 +48,12 @@ func _run() -> void:
 	_check(await _ready_in("beyond"), "beyond loads")
 	var b := current_scene
 	_check(b.spawn_name == first, "a sealed gate can't be entered from home (arrived at %s)" % b.spawn_name)
-	_check(_seals_in(b.get_node("Spawns")) == BeyondTravel.SPAWNS.size() - 1, "every other arch beyond is sealed")
+	var want := BeyondTravel.SPAWNS.size() - 1
+	for i in 900:   # the far arches go up in thin slices after the scene is up (up to ~90 s)
+		if _seals_in(b.get_node("Spawns")) >= want:
+			break
+		await create_timer(0.1).timeout
+	_check(_seals_in(b.get_node("Spawns")) == want, "every other arch beyond is sealed (%d)" % _seals_in(b.get_node("Spawns")))
 	_check(b.gate_at_player() == first, "standing at the arrival gate")
 	_check(not await b.fast_travel(&"stonehorn_rise"), "no fast travel to a sealed gate")
 

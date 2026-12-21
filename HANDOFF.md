@@ -160,6 +160,17 @@ where it left the published `main`), not with a plain `git merge`.
       at y = Rise.H. Anything new north of the ring road: build at y 0 before `_lift_north`,
       or add Rise.at(z) yourself if built later. Cave build (WallCavern) cut 9.1 s -> 2.6 s on
       the cloud CPU (early-out deep in rock, capsule bounds, gradient normals from the grid).
+   5e. **Cave mood (Dec 21, branch claude/cave-mood):** `scripts/wall/cave_dressing.gd`
+      `CaveDressing.dress(cave)`, called at the end of `WallCavern.build`. Two interior
+      ReflectionProbes make the ambient light near black inside (crack + halls), so only
+      what glows lights the cave: dimmer warm room lights, glowing fungus clusters on the
+      walls (teal, one small light per cluster), crystals in rooms 4-6. Stalagmites,
+      stalactites, rubble (MultiMeshes, tall ones collide) and still black pools. Cave
+      walls use `CaveDressing.wall_material()` (dark, wet, streaked); floor darker with mud.
+      Entrance: giant ribs arch over the fissure mouth (bone_old tubes, colliding bases),
+      bones in the grass, cold mist (GPUParticles3D), and orange eyes deep in the crack that
+      open and close (`CaveDressing.CaveEyes`). gate_locks_test waits up to 90 s for the
+      far arches beyond now (they are built in slices after the scene is up).
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot

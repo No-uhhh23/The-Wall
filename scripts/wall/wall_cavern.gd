@@ -75,12 +75,16 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
-	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
+	# Dark, wet rock in the crack and the caves (the Wall's own pale veins
+	# made the way in look friendly).
+	var rock := CaveDressing.wall_material()
 	var floor_mat := _floor_mat()
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
 	await Pace.rest("cavern: meshes")
 	_lights()
+	CaveDressing.dress(self)
+	await Pace.rest("cavern: dressing")
 	for k in mini(spawns.size(), _door_spots.size()):
 		var spot: Array = _door_spots[k]
 		var d := CarvedDoorway.new()
@@ -362,6 +366,9 @@ func _add_mesh(nm: String, part: Array, rock: Material, floor_mat: Material) -> 
 	var mi := MeshInstance3D.new()
 	mi.name = nm
 	mi.mesh = m
+	# The rock faces inward, so the sun meets the back of the roof: cast from
+	# both sides or daylight falls straight through onto the cave floor.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(mi)
 	var cs := CollisionShape3D.new()
 	var shp := ConcavePolygonShape3D.new()
@@ -377,8 +384,8 @@ func _floor_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ShaftGate.SHADER
 	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.4, 0.36, 0.31))
-	m.set_shader_parameter("groove_color", Color(0.14, 0.12, 0.1))
+	m.set_shader_parameter("base_color", Color(0.31, 0.28, 0.25))
+	m.set_shader_parameter("groove_color", Color(0.07, 0.06, 0.05))
 	m.set_shader_parameter("tint_variation", 0.22)
 	m.set_shader_parameter("pigment_amount", 0.0)
 	m.set_shader_parameter("relief", 1.6)
@@ -387,8 +394,8 @@ func _floor_mat() -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", 0.22)
 	m.set_shader_parameter("moss_color", Color(0.2, 0.24, 0.14))
 	m.set_shader_parameter("lichen_amount", 0.05)
-	m.set_shader_parameter("cover_amount", 0.35)
-	m.set_shader_parameter("cover_color", Color(0.3, 0.27, 0.23))
+	m.set_shader_parameter("cover_amount", 0.5)
+	m.set_shader_parameter("cover_color", Color(0.16, 0.14, 0.12))
 	m.set_shader_parameter("streak_amount", 0.0)
 	m.set_shader_parameter("glow_energy", 0.0)
 	return m
@@ -399,9 +406,9 @@ func _lights() -> void:
 	for r: Array in ROOMS:
 		var l := OmniLight3D.new()
 		l.position = (r[0] as Vector3) + Vector3(0, 3, 0)
-		l.light_color = Color(1.0, 0.8, 0.6)
-		l.light_energy = 1.0
-		l.omni_range = 32.0
+		l.light_color = Color(1.0, 0.72, 0.48)
+		l.light_energy = 0.7
+		l.omni_range = 26.0
 		l.omni_attenuation = 1.3
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 90.0
