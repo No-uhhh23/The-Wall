@@ -75,6 +75,12 @@ static func get_mat(key: String) -> Material:
 	elif GLOWS.has(key):
 		var g: Array = GLOWS[key]
 		m = ArtStyle.glow(g[0], g[1])
+	elif key.ends_with("_cut") and SURFACES.has(key.trim_suffix("_cut")):
+		# single dressed blocks of a region's stone (TownMesh.hewn), as TownMats does
+		var b: Array = SURFACES[key.trim_suffix("_cut")]
+		var opts: Dictionary = (b[4] as Dictionary).duplicate()
+		opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
+		m = TownMats._surface([TownMats.P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
 	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
 		m = CrystalCluster.material(key.trim_prefix("crystal_"))
 	else:

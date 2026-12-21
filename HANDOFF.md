@@ -195,9 +195,15 @@ where it left the published `main`), not with a plain `git merge`.
       (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
       in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
       --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
-      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
-      plain boxes and cylinders under the masonry texture; notice board and crates
-      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
+      Dec 21 (thread "Make secret places look special", second PR): Geode Crown rim = rock
+      slabs (`_mon._piece` stone1/3/4 on `Monuments.cliff_material`; those models are thin
+      0.3 x 1.25 x 0.25 spikes, so scale x/z up a lot); Drowned Temple tiers faced with
+      `Hewn.wall` courses, steps of laid blocks, columns of `Hewn.chimney` drums (some
+      fallen), lintel stones (material `Hewn.stone("mire")`); `TownFurniture.crate` = boards,
+      edge battens, braces (one box shape); tavern notice board = boards, frame, hood.
+      Hidden-cave doorways use `tm.hewn` with the region stone: `BeyondMats` now makes
+      `<key>_cut` for its own stone keys too. Views: beyond_sites_shots "steps", "rim".
+      NEXT: Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was

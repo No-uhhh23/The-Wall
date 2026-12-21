@@ -314,8 +314,16 @@ func _tavern(inn: bool) -> void:
 
 func _notice_board(p: Vector3, yaw: float) -> void:
 	tm.push_at(p, yaw)
-	tm.box(Vector3(0, 0, 0.03), Vector3(1.1, 0.8, 0.05), "boards", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.43, 0.06), Vector3(1.2, 0.07, 0.1), "wood_dark", Vector3.ZERO, false)
+	# upright boards, each a little proud or shy of the next
+	for k in 4:
+		tm.box(Vector3(-0.41 + k * 0.275, rng.randf_range(-0.01, 0.01), 0.03 + rng.randf_range(-0.004, 0.004)), Vector3(0.262, 0.8, 0.04), "wood", Vector3(0, 0, rng.randf_range(-0.6, 0.6)), false)
+	# a frame of battens, a little sloped hood, two pegs below
+	for sy in [-1.0, 1.0]:
+		tm.box(Vector3(0, sy * 0.42, 0.06), Vector3(1.24, 0.07, 0.07), "wood_dark", Vector3(0, 0, rng.randf_range(-1.0, 1.0)), false)
+		tm.box(Vector3(sy * 0.6, 0, 0.06), Vector3(0.07, 0.9, 0.07), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.5, 0.1), Vector3(1.34, 0.04, 0.2), "wood_dark", Vector3(-18, 0, 0), false)
+	for sx in [-1.0, 1.0]:
+		tm.cyl(Vector3(sx * 0.3, -0.5, 0.06), 0.022, 0.08, "wood_dark", 6)
 	tm.pop()
 	for k in 4:
 		var off := Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(-0.32 + (k % 2) * 0.62 + rng.randf_range(-0.06, 0.06), 0.15 - (k / 2) * 0.34, 0.04)
