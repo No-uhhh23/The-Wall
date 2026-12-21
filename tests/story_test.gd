@@ -97,6 +97,12 @@ func _beyond(spawn: StringName) -> Node:
 		t += 0.5
 	print("  beyond ready at %s after %.0fs" % [spawn, t])
 	var combat: Script = load("res://scripts/combat/combat.gd")
+	# Roaming adventurers (PvP NPCs) still spawn with --no-mobs and sometimes kill
+	# the bot, which sends it home mid-step. The bot can't fight back, so it is
+	# untouchable; the Claim turns this off to lose its first duel.
+	var sbn: Node = current_scene.get_node("StoryBeyond")
+	if combat.health_of(sbn.player):
+		combat.health_of(sbn.player).invulnerable = true
 	combat.events.killed.connect(func(victim: Node, killer: Node) -> void:
 		if combat.is_local_player(victim):
 			print("  the bot was killed by ", combat.display_name_of(killer) if killer else "the land", " during ", _step()))
@@ -496,6 +502,7 @@ func _act_three(story: Node) -> void:
 	await _wait(1.0)
 	_check(is_instance_valid(sb._claimant), "Vesper waits on the pass as a fighter")
 	# First Claim: lose it.
+	combat.health_of(sb.player).invulnerable = false
 	sb.player.global_position = sb._claimant.global_position + Vector3(3, 1.0, 0)
 	await _click_until(sb.dialogue, func() -> bool: return not combat.duel_of(sb.player).is_empty(), 60.0)
 	_check(combat.are_dueling(sb.player, sb._claimant), "the Claim is a real duel")
