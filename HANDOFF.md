@@ -2683,6 +2683,22 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   `TownBuilder.grass_density` (0 to 1) thins it.
 - Cost: under 1 ms beyond at 1280x720, nothing measurable in town.
 
+### Grass, richer and varied (Dec 21)
+
+- **Under the blades:** `tools/gen_sward.py` paints `art/textures/turf/sward.png` (R light, G height, B random per blade), a
+  shader global (`turf_sward` in project.godot), so no material has to set it. `tp_sward()` in `turf_paint.gdshaderinc` shows it
+  through triangles that each shift, turn and mirror it, and the taller blades win at a join: no repeat to see. It replaced
+  the blurry noise strokes. Used by town ground, forest floor and trails.
+- **Blades:** `turf_life.gdshaderinc` `tl_blade()` works out each blade's turn, lean, height, width, tone and tuft from its
+  place in the world, so the shared mesh patch never looks the same twice. Used by `town_grass` and `turf`. A few are seed stalks.
+- **Black dots along blades** were the finishing pass's ink lines on things two pixels wide. Turf writes stencil 2;
+  `post_painterly.gdshader` skips those pixels and its next pass `post_painterly_turf.gdshader` finishes them without lines.
+  Both share `include/post_painterly.gdshaderinc`: change the look there. Letters use stencil 37; keep the numbers apart.
+- Town blades define `TOON_NO_RIM`: the rim light turned the whole field pale at a low angle.
+- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
+  more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
+  does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
+
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
 - `voices.gd`: creature sounds. **Monsters use real recordings (Dec 21)**: `audio/mobs/<kind>_<act>_<n>.ogg`
