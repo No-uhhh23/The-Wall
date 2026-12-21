@@ -37,8 +37,8 @@ func _run() -> void:
 	for l: Node3D in get_nodes_in_group("beyond_landmarks"):
 		marks[str(l.name)] = l.global_position
 	print("LANDMARKS ", marks)
-	var at := _xz(args.get("at", "-1035,412"))
-	var to := _xz(args.get("target", "100,-850"))
+	var at := _xz(args.get("at", "772.7,-684"))
+	var to := _xz(args.get("target", "451,-414"))
 	var cam := Camera3D.new()
 	cam.far = 6000.0
 	cam.fov = 70.0

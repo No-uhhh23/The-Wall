@@ -21,13 +21,13 @@ const FPS_LIMITS := [0, 30, 60, 120, 144, 240]
 ## always stay sharp at full size.
 const RENDER_CAPS := [0, 1440, 1080, 720]
 const RENDER_CAP_NAMES := ["Native (no cap)", "1440p", "1080p", "720p"]
-## Ambient occlusion (soft contact shade in corners) was the dearest screen
-## effect on Noah's 3060 Ti: 1.4 ms in town, 2.6 ms beyond, at Godot's Medium.
 ## How the 3D picture is brought up to the screen's size. FSR 2 builds a full
 ## resolution picture out of several frames, so far edges, leaves and dithered
 ## fades come out smooth and sharp. FSR 1 only stretches one frame: cheaper,
 ## but anything far away turns into stair steps on a 4K screen.
 const UPSCALER_NAMES := ["Sharp (FSR 2)", "Fast (FSR 1)"]
+## Ambient occlusion (soft contact shade in corners) was the dearest screen
+## effect on Noah's 3060 Ti: 1.4 ms in town, 2.6 ms beyond, at Godot's Medium.
 const AO_QUALITY_NAMES := ["Very low", "Low", "Medium", "High"]
 
 const DEFAULTS := {
