@@ -96,6 +96,8 @@ func _setup_look() -> void:
 	look.sex = sex
 	if use_player_choice:
 		look.features = PlayerChoice.features
+	elif has_meta("features"):   # somebody with a face of their own (scripts/romance/suitors.gd)
+		look.features = get_meta("features")
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	add_child(look)
