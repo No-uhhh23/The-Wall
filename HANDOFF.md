@@ -99,15 +99,27 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
 - Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
 - Test: `tests/apothecary_test.gd` (start, walk door -> shop -> back door -> field -> garden gate). It WRITES THE SAVE SLOT:
   `tests/lily_keeper_test.gd`: any other class meets her. Point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
-- **Potion making: DONE (Dec 19)**, all in `scripts/alchemy/`, added by the home (`apothecary_work.gd`):
-  - `alchemy_items.gd`: 8 field herbs, 12 recipes, ranks (0/4/12/25 customers served), quality pay. `PlayerData.item()` reads it.
-  - `brewing.gd`: stores, parts prices, delivery, what each explorer remembers. Saved in `SaveGame.extra["alchemy"]`.
-  - Herbs: E in the field picks up to 3 of a kind into the shop's stores; they grow back the next day.
-  - Monster parts: hunted ones are unpacked from the bag at the bench, or bought there at 1.5x value.
-  - `alchemy_menu.gd` is the bench screen, `brew_game.gd` the minigame (grind, add, simmer, pour). A finished bottle goes in
-    the bag: for a customer, for drinking, or for the town's shops. The bag does not keep quality per bottle, only the last batch.
-  - `explorers.gd`: ten people, their lines for each potion and their return visits. They come 6:30-21:00 while she is near, two at most.
-  - Test and pictures: `tests/alchemy_test.gd` (same APPDATA warning; `-- --shots=<dir>` with a window saves pictures).
+- **Potion making (rebuilt Dec 21, Noah: "a whole little game to live in Lily's apothecary")**, all in `scripts/alchemy/`,
+  added by the home (`apothecary_work.gd`). Saved in `SaveGame.extra["alchemy"]`; older saves are brought up to date in `Brewing.data()`.
+  - **Brewing happens at the station in the room**, no separate screen: `brew_station.gd` glides its own camera from Lily to the bench
+    (grind, add, simmer, stir on the harder recipes, pour, cork) and moves the house's real tools; `brew_hud.gd` only draws gauges.
+    Mouse or gamepad. The button is asked every frame, never remembered. Esc asks before leaving a brew. `autoplay` plays well, for tests.
+    It reads every place from `ApothecaryHome`. The house owns the pot, the brew's surface, fire and light; the station owns bottles,
+    ingredients, ladle, splashes and all sounds.
+  - `bottles.gd`: nine glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders); the cork shows the quality.
+  - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
+  - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
+    A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
+  - `brewing.gd`: the books. Craft XP comes from brewing and serving; levels widen the gold (`steadiness`), raise prices and open recipes;
+    stars per recipe (known by heart) do the same for that recipe. A Masterwork needs two stars.
+  - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
+    weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
+    Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
+  - `apothecary_work.gd`: who comes, 5 to 7 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
+    `left(name)`, `paused`. A guest needs name, cls, sex, thrift, hello, thanks; missing words come from `Explorers.GUEST` and `NEED`.
+  - Sounds: `audio/sfx/alchemy/`, made by `tools/sfx/alchemy.py` (sources in its CREDITS.md).
+  - Tests: `tests/potion_craft_test.gd` (seconds: economy, levels, old saves; prints 30 days of takings) and `tests/alchemy_test.gd`
+    (`-- --part=day` and `-- --part=stories`, run side by side, ~90 s each; same APPDATA warning).
 - She starts in her own clothes; the starter armour is in her bag.
 
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
