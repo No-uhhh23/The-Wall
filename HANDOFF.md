@@ -2581,3 +2581,9 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Secret places looks (thread "Make secret places look special", 2026-12-21, ON HOLD)
+- Paused by the coordinator (4-thread cap) right after the first renders. Nothing changed in the game yet.
+- Before-shots (vault, barrow, lantern hollow, geode heart): project files `secrets-looks/`.
+- `tests/secrets_shots.gd --only=` now takes a comma list of ids.
+- Plan: organic, detailed mounds (`SecretBuilder._grotto` / `_crag`), carved Vault facade (`_vault`), Relic Vault bonus for completed collections.

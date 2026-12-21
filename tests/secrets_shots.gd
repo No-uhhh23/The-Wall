@@ -39,7 +39,7 @@ func _initialize() -> void:
 	if not outpost:
 		scene.terrain.viewer = cam
 	for p: SecretPlace in secrets.places:
-		if only != "" and p.def.id != only:
+		if only != "" and not (String(p.def.id) in only.split(",")):
 			continue
 		var views := []
 		match String(p.def.form):
