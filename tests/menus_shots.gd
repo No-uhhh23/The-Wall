@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --audio-driver Dummy --path . --script res://tests/menus_shots.gd -- --plain # over a plain backdrop
 ## Also checks basic behaviour (equip, quest tracking, learning a skill).
 
-const TABS := ["inventory", "quests", "skills", "map", "friends", "settings"]
+const TABS := ["inventory", "quests", "skills", "map", "creatures", "chronicle", "friends", "settings"]
 
 var _fails := 0
 
@@ -60,7 +60,7 @@ func _run() -> void:
 			idx = i
 	_check(PlayerData.equip(idx), "equip from bag")
 	var pts := PlayerData.skill_points
-	_check(PlayerData.learn(&"martial_riposte"), "learn a skill with a free point")
+	_check(PlayerData.learn(&"martial_edge"), "learn a skill with a free point")
 	_check(PlayerData.skill_points == pts - 1, "skill point spent")
 	_check(not PlayerData.learn(&"martial_hold"), "capstone stays locked")
 	_check(PlayerData.get_quest(&"a_bed_for_the_night").size() > 0, "main quest exists")

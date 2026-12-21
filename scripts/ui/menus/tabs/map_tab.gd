@@ -204,8 +204,8 @@ func _travel_section() -> void:
 		if k == at:
 			continue
 		any = true
-		var b := UiTheme.button("Travel to %s" % GateLocks.title(k))
-		b.focus_mode = Control.FOCUS_NONE
+		var b := UiTheme.button("Travel to %s" % GateLocks.title(k), "GhostButton")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.pressed.connect(_travel.bind(k))
 		_legend.add_child(b)
 	if not any:
@@ -254,14 +254,23 @@ func _legend_header(text: String) -> void:
 func _legend_row(title: String, sub: String, xz: Vector2, kind: String) -> void:
 	var b := Button.new()
 	b.theme_type_variation = "ListButton"
-	b.text = title if sub == "" else "%s   %s" % [title, sub]
+	# Sign texts carry a line break ("The Ledge\ntavern"): one line here,
+	# the second part as the dim kind.
+	var shown := title.strip_edges()
+	if "\n" in shown:
+		var parts := shown.split("\n", false)
+		shown = parts[0].strip_edges()
+		if sub == "" and parts.size() > 1:
+			sub = " ".join(parts.slice(1)).strip_edges().to_lower()
+	b.text = shown if sub == "" else "%s   ·   %s" % [shown, sub]
+	b.tooltip_text = title.replace("\n", " ")
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_stylebox_override("normal", UiTheme.box(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("hover", UiTheme.box(Color(1, 1, 1, 0.04), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
 	b.add_theme_stylebox_override("pressed", UiTheme.box(Color(1, 1, 1, 0.08), Color(0, 0, 0, 0), 0, 3, Vector4(8, 3, 8, 3)))
-	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.focus_entered.connect(func(): _view.highlight = title; _view.queue_redraw())   # pad / keys
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.clip_text = true
 	b.pressed.connect(func(): _view.focus_on(xz, title))

@@ -23,6 +23,9 @@ func _ready() -> void:
 		# It keeps its own TitleTheme: same palette, and it styles sliders,
 		# checkboxes and drop-downs that UiTheme does not.
 		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if "embedded" in p:
+			p.embedded = true
 		if p.has_signal("closed"):
 			p.closed.connect(func(): menu.close())
 		scroll.add_child(p)
@@ -46,8 +49,9 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 5)
 	for k in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Mouse", "Look"],
-			["Tab  /  I", "Inventory"], ["J", "Quests"], ["K", "Skills"], ["M", "Map"], ["O", "Friends"],
-			["Q  /  E", "Switch tab"], ["Esc", "This menu"]]:
+			["Tab  /  I", "Inventory"], ["J", "Quests"], ["K", "Skills"], ["M", "Map"], ["L", "Creatures"],
+			["U", "Chronicle"], ["O", "Friends"], ["Q  /  E", "Switch tab"], ["1 - 8", "Jump to page"],
+			["Esc", "This menu"]]:
 		var cap := UiTheme.label(k[0], "KeyCap")
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		grid.add_child(cap)
@@ -66,13 +70,24 @@ func _ready() -> void:
 		vo.selected = maxi(modes.find(people.voice.mode), 0)
 		vo.item_selected.connect(func(i: int): people.voice.set_mode(modes[i]); people.voice.speak("Odric", "Like this, then."))
 		right.add_child(vo)
+		var vrow := UiTheme.hbox(10)
+		right.add_child(vrow)
+		vrow.add_child(UiTheme.label("Volume", "Caption"))
 		var vs := HSlider.new()
+		vs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vs.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		vs.min_value = 0.0
 		vs.max_value = 1.0
 		vs.step = 0.05
 		vs.value = people.voice.volume
-		vs.value_changed.connect(func(v: float): people.voice.set_volume(v))
-		right.add_child(vs)
+		var vpct := UiTheme.label("%d%%" % roundi(vs.value * 100.0), "StatValue")
+		vpct.custom_minimum_size.x = 48
+		vpct.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		vs.value_changed.connect(func(v: float):
+			people.voice.set_volume(v)
+			vpct.text = "%d%%" % roundi(v * 100.0))
+		vrow.add_child(vs)
+		vrow.add_child(vpct)
 	right.add_child(UiTheme.spacer())
 	right.add_child(section("Leave"))
 	var resume := UiTheme.button("RETURN TO THE GAME", "PrimaryButton")
