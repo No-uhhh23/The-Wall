@@ -317,7 +317,8 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 				var d := v - float(other.stats.get(k, 0))
 				if absf(d) > 0.001:
 					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
-					diff.add_theme_color_override("font_color", UiTheme.C.good if d > 0 else UiTheme.C.bad)
+					var better := (d < 0) if k in LOWER_IS_BETTER else (d > 0)
+					diff.add_theme_color_override("font_color", UiTheme.C.good if better else UiTheme.C.bad)
 			grid.add_child(diff)
 		_detail.add_child(grid)
 		if not other.is_empty():
@@ -378,7 +379,15 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	_detail.add_child(actions)
 
 
+## Stats where a lower number is better (shown green when they drop).
+const LOWER_IS_BETTER := ["stamina_cost", "mana_cost", "weight", "cast_time", "cooldown"]
+## Stats stored as 0..1 fractions, shown as percentages.
+const PERCENT_STATS := ["crit_chance", "block_reduction", "crit", "lifesteal", "dodge"]
+
+
 static func _fmt(stat: String, v: float) -> String:
+	if stat in PERCENT_STATS and absf(v) <= 1.0:
+		return "%d%%" % roundi(v * 100.0)
 	if stat == "speed" or absf(v - roundf(v)) > 0.001:
 		return ("%.2f" % v).trim_suffix("0") if absf(v) < 10.0 else "%.1f" % v
 	if stat in ["crit", "block"]:
@@ -442,7 +451,7 @@ func refresh() -> void:
 			_stats_box.add_child(nm)
 			_stats_box.add_child(UiTheme.label("", "StatValue"))
 	for i in SHOWN_STATS.size():
-		var v := str(roundi(PlayerData.total_stat(SHOWN_STATS[i][0])))
+		var v := str(roundi(_attribute(SHOWN_STATS[i][0])))
 		var lab: Label = _stats_box.get_child(i * 2 + 1)
 		if lab.text != v and lab.text != "":
 			_pulse(lab)   # a number that just changed glows for a moment
@@ -451,6 +460,21 @@ func refresh() -> void:
 	_show_detail(_selected_item(), _selected_role == "equip")
 	if _preview_look:
 		GameMenu.sync_equipment(_preview_pivot)
+
+
+## The number shown under Attributes: gear totals, except Health and Stamina,
+## which read the player's real pools (level, skills and gear included) when
+## the player is in the scene, instead of the gear bonus alone (usually 0).
+func _attribute(stat: String) -> float:
+	if stat in ["health", "stamina"]:
+		var body := SkillRuntime.player()
+		var c: Combatant = Combat.combatant_of(body) if is_instance_valid(body) else null
+		if c:
+			if stat == "health" and c.health:
+				return c.health.max_health
+			if stat == "stamina":
+				return c.max_stamina
+	return PlayerData.total_stat(stat)
 
 
 func _pulse(c: CanvasItem) -> void:

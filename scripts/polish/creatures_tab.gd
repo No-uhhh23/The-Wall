@@ -106,7 +106,11 @@ func refresh() -> void:
 		if (g[1] as Array).is_empty():
 			continue
 		_list.add_child(section(g[0]))
-		var flow := HFlowContainer.new()
+		# A grid whose cells share the full width (a flow left a ragged gap
+		# down the right side).
+		var flow := GridContainer.new()
+		flow.columns = 4
+		flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		flow.add_theme_constant_override("h_separation", 8)
 		flow.add_theme_constant_override("v_separation", 6)
 		_list.add_child(flow)
@@ -119,15 +123,24 @@ func _entry(id: String) -> Button:
 	var d: Dictionary = MobCatalog.MOBS[StringName(id)]
 	var met := Log.met(id)
 	var b := UiTheme.button(String(d.name) if met else "? ? ?")
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(172, 38)
+	b.focus_mode = Control.FOCUS_ALL if met else Control.FOCUS_NONE   # pad walks the ones you know
+	b.custom_minimum_size = Vector2(140, 38)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_text = true
+	b.tooltip_text = String(d.name) if met else ""
 	if not met:
 		b.modulate.a = 0.45
+		b.mouse_default_cursor_shape = Control.CURSOR_ARROW
 	elif d.get("boss", false):
 		b.add_theme_color_override("font_color", UiTheme.color("gold"))
 	b.pressed.connect(func() -> void:
 		_selected = id
 		_show_detail())
+	if met:
+		b.focus_entered.connect(func() -> void:
+			if _selected != id:
+				_selected = id
+				_show_detail())
 	return b
 
 
@@ -137,6 +150,10 @@ func _show_detail() -> void:
 	for c in _detail.get_children():
 		c.queue_free()
 	if _selected == "":
+		var h := UiTheme.label("The Bestiary", "Heading")
+		_detail.add_child(h)
+		_detail.add_child(UiTheme.divider(false))
+		_detail.add_child(UiTheme.label("Every creature you meet beyond the Wall is written down here: what it is, where it roams, how it fights and what it drops.", "Italic", true))
 		_detail.add_child(UiTheme.label("Nothing here yet. Cross the Wall, and write down what you find.", "Muted", true))
 		return
 	var d: Dictionary = MobCatalog.get_def(StringName(_selected))

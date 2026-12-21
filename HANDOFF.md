@@ -183,9 +183,21 @@ where it left the published `main`), not with a plain `git merge`.
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
       Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
       now stands on them; not yet walked: climb up and go in at the door, north side).
-      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
-      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
-      see `terrain_pbr.gdshader`.
+      Dec 21 (PR "Replace remaining plain shapes"): Millbrook rebuilt: three real
+      `TownBuilding` cottages (rooms, thatch, chimneys) on hewn footings with steps, one
+      roofless stone ruin, a stone tower mill (door, windows, gallery, thatched cap, tail
+      pole, lattice sails: two canvas, two furled), split-rail fence with fallen rails, the
+      town well, haystack, cart. Elder Tree crown is leaf sprays ("crown" plants via
+      `TownProps.grow`), not green balls. Drowned Temple: sculpted idol faces
+      (`town_ruins.gd` `_face`), clumped reeds with cattails, notched lily pads. Site rocks
+      (`_rock`) are `TownProps.boulder`. Hay bales everywhere are soft tied straw
+      (`TownDetails.hay`). `BeyondMats.commit_paced` now also places `tm.pot` / `tm.herb`
+      (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
+      in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
+      --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
+      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
+      plain boxes and cylinders under the masonry texture; notice board and crates
+      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -321,6 +333,29 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Asset cleanup (Dec 20)
+
+- Audit result: almost every asset is used. Most are loaded by a name built at
+  runtime, so a plain grep calls them "unused" when they are not: armour
+  meshes `models/people/<set>_<slot>_<sex>.res` and icons
+  `art/items/icons/<id or icon_of>.png` (checked against ItemCatalog and
+  LootCatalog: every icon and mesh is used), `audio/combat/` (whole folder
+  loaded by CombatSounds), `audio/music/<region>_<day|night>.ogg`,
+  `models/beyond/<name>[_shape].res`, `art/shaders/<key>.gdshader` (TownMats),
+  `scenes/characters/materials/<class>_*.gdshader`, the VRMs. Check those
+  patterns before deleting anything.
+- Deleted (nothing loaded them): `art/materials/classes/` (old class presets),
+  `art/materials/{cliff_warm,ice,sand,snow,foliage_*,terrain_highlands_snow}.tres`,
+  `art/shaders/toon_liquid` and `toon_void` (only those presets used them),
+  `scenes/wall/materials/wall_eyes.gdshader` (eyes removed Dec 19),
+  `scenes/ui/menus/game_menu.tscn` (main.gd uses `GameMenu.new()`).
+- Icons are NOT atlased: 368 icons, 9 MB, loaded by path in many menus; the
+  gain is too small for the risk.
+- Cloud import cache (`/mnt/project-files/cache/godot_import_cache.tgz`) held
+  ~12,000 stale imported .ogg files from old voice clips (now `.vpack`).
+  Pruned: `.godot/imported` went from 361 MB to 140 MB. To prune again, keep only
+  files named in the `dest_files` of the repo's `.import` files.
 
 ## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
 Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
@@ -1346,6 +1381,14 @@ older saves):
   (`take_all_loot` keeps quest items).
 - Test: `godot --headless --path . --script res://tests/story_test.gd -- --no-mobs`
   (about 12 minutes; plays all three acts; `--act1` stops after Act I, `--act2` after Act II).
+  `--ending=dawn|warden|home` picks the Beacon ending (default home). Dec 21: all three
+  endings pass 96/96 on main after the gate/fissure/slope changes (~9 min each, run
+  in parallel with separate XDG_DATA_HOME). The bot is invulnerable beyond the Wall
+  (roaming PvP adventurers used to kill it and break "held the Beacon"), except for
+  the Claim it must lose. Fixed then: the outpost quest marker now points at the
+  nearest OPEN gate (`MainQuest.nearest_open_spawn`), never a sealed one; Vesper's
+  vanish uses `MainQuest.squash_out` (never scale a physics body: Jolt floods the
+  log); LootCache/SecretPlace stop if the scene was left mid-build.
 
 Act II (Five Sparks, chapters 4-8) starts right after the Act I finale:
 4. The Lantern in the Mirefen: Quillon (choice), 5 lantern lights to the
@@ -1501,6 +1544,37 @@ open: the "Genre must-haves" Claude Doc in the project.
   `res://audio/music/<mood>.ogg` (or .mp3/.wav).
 - Tests: `tests/essentials_test.gd` (headless, ~1 min, 79 checks),
   `tests/essentials_shots.gd` (renderer; `user://shots/essentials_*.png`).
+
+## The Chronicle: homecoming tally, ledger, deeds (`scripts/chronicle/`, Dec 20)
+
+Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` after polish).
+- `chronicle.gd` (`Chronicle`, static): data in `SaveGame.extra["chronicle"]` = {stats, deeds, title,
+  trips (last 12), gates, felled}. `DEEDS` (id -> name, how, title) and `LEDGER` are plain data:
+  add a deed there and `award(id)` it where it happens. The open trip is a static var only, so
+  quitting beyond the Wall never counts as a homecoming (that rule is still Noah's call).
+- Trip: starts when the beyond scene is ready (`start_trip`), ends as the outpost loads
+  (`end_trip_home`): haul = everything held now (bag + worn) minus at the start, valued by
+  `PlayerData.item().value`, plus gold gained. Death beyond (`note_death`) ends it with no card and
+  breaks the streak; the dropped pack's worth goes to `lost_value`.
+- `chronicle_watch.gd`: kills (Mob, boss, elite, species), people bested, duels, reclaimed packs,
+  distance walked (steps > 12 m ignored), last health fraction.
+- `homecoming_card.gd`: the "HOME ALIVE" card (right side, 16 s, Space/Enter fades it).
+- `chronicle_toast.gd`: "DEED EARNED" banner. `chronicle_tab.gd`: menu page **Chronicle (U)**:
+  title picker (worn title shows in the menu header), ledger, last trips, all deeds.
+- `fallen_notes.gd` (beyond only, added by attach): ~70 cairns with a chalk-scratched slate and a faint
+  cold light (distance-faded) near gates, boss lairs (`boss_spot`), landmark sites, POIs and secret places;
+  E reads it (SecretSpot, so the Secrets autoload shows the prompt). Lines point at what is really there
+  (boss / secret / site / gate / wild). ~1 in 8 near sites or POIs marks a buried purse: a tier-1
+  LootCache by the cairn. Read ids in chronicle `read`; deed "last_words" at 25. Built 4 s after
+  ready_to_play, one cairn a frame. Placement is seeded by position, so cairns stay put.
+- `wallbones.gd` + `wallbones_table.gd`: Wallbones, a poker-dice game with three regulars at The Ledge
+  tavern (OutpostHosts interaction a few metres from the barkeep toward the door). Stakes 5/20/50, one
+  re-throw (click dice or keys 1-5). `score()/compare()/rival_rerolls()` are static and tested. Net
+  winnings = ledger "dice_won"; deed "bones" at 10 wins.
+- Tests: `tests/chronicle_test.gd` (headless, 46 checks incl. Wallbones), `tests/chronicle_shots.gd`
+  (renderer: card, page, dice), `tests/fallen_notes_shots.gd` (renderer, slow: the land beyond).
+  Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
+  `Chronicle.attach` itself.
 
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
@@ -2581,6 +2655,15 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Menus polish pass (2026-12-21)
+- Rendered all 8 pages (`tests/menus_shots.gd`, now covers creatures + chronicle; `-- --plain` ~30 s, over the outpost ~12 min in the cloud).
+- Inventory: Health / Stamina under Attributes read the player's real pools (were gear bonus only, so 0). Crit chance / block reduction show as % (were 0.08 / 0.3). Cost stats (stamina, mana) count lower as better in the green/red compare.
+- Skills: the open tree has a tinted, accent-barred row; active skills wear corner brackets instead of a full square; hovered star glows; bottom row no longer runs into the key hints. The tree canvas takes pad / keyboard focus: d-pad or arrows walk between stars, A / Enter learns, left off the edge returns to the tree list. Tree-list focus survives its rebuild.
+- Settings: `SettingsPanel.embedded` (set by the Settings tab) hides its own heading and Back button and wears UiTheme chips / ghost button, so it matches the other pages. Controls list adds L, U, 1-8. Voice volume slider has a label and %.
+- Creatures: 4-column grid filling the width; known creatures are pad-focusable and select on focus; empty detail card explains the bestiary.
+- Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
+- Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).
 
 ## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
 - Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms

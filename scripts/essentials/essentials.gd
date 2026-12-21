@@ -144,6 +144,7 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		assist.hud = hud
 		player.add_child(assist)
 		preload("res://scripts/polish/polish.gd").attach(scene, player, beyond)
+		Chronicle.attach(scene, player, beyond)   # homecoming tally, ledger, deeds
 	if beyond:
 		_beyond_tips(scene)
 	else:

@@ -223,9 +223,23 @@ static func sacks(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) -> void:
 
 static func hay(tm: TownMesh, p: Vector3, along: Vector3, rng: RandomNumberGenerator) -> void:
 	var yaw := rad_to_deg(atan2(along.x, along.z))
+	# bales: soft, uneven, bulging blocks of straw (not boxes), each tied twice
+	var bales := []
+	var jr := RandomNumberGenerator.new()    # its own dice, so nothing after the stack reshuffles
+	jr.seed = hash(Vector3i(p * 10.0))
 	for i in rng.randi_range(2, 3):
-		tm.box(p + along * (i * 1.05) + Vector3(0, 0.3, 0), Vector3(0.6, 0.6, 1.0), "straw", Vector3(0, yaw + rng.randf_range(-6, 6), 0), true)
-	tm.box(p + along * 0.5 + Vector3(0, 0.9, 0), Vector3(0.6, 0.6, 1.0), "straw", Vector3(0, yaw + 90 + rng.randf_range(-8, 8), 0), false)
+		bales.append([p + along * (i * 1.05) + Vector3(0, 0.3, 0), yaw + rng.randf_range(-6, 6)])
+	bales.append([p + along * 0.5 + Vector3(0, 0.88, 0), yaw + 90 + rng.randf_range(-8, 8)])
+	for b: Array in bales:
+		TownMesh.Stones.block(tm, b[0], Vector3(0.62, 0.58, 1.0), "straw", Vector3(jr.randfn(0, 1.5), b[1], jr.randfn(0, 1.5)), 2, 0.07)
+		tm.push_at(b[0], b[1])
+		for z: float in [-0.25, 0.25]:
+			tm.tube([Vector3(-0.32, -0.29, z), Vector3(-0.325, 0.0, z), Vector3(-0.31, 0.3, z), Vector3(0.0, 0.31, z), Vector3(0.31, 0.3, z), Vector3(0.325, 0.0, z), Vector3(0.32, -0.29, z)],
+				[0.012, 0.012, 0.012, 0.012, 0.012, 0.012, 0.012], "rope", 4)
+		tm.pop()
+	var hs := BoxShape3D.new()
+	hs.size = Vector3(0.6, 0.6, 1.05 * (bales.size() - 1))
+	tm.add_shape(hs, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), p + along * (0.525 * (bales.size() - 2)) + Vector3(0, 0.3, 0)))
 	# pitchfork leaning on the stack
 	tm.push_at(p - along * 0.55 + Vector3(0, 0, 0), yaw, Vector3(0, 0, 18))
 	tm.cyl(Vector3.ZERO, 0.025, 1.5, "wood", 4)

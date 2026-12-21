@@ -46,6 +46,8 @@ func setup() -> void:
 	set_process(false)   # nothing to find until it is whole (it may build over several frames)
 	anchors = await SecretBuilder.build(self, def, ground, seed_value, probe)
 	await preload("res://scripts/ui/loading/load_pace.gd").rest("secret: built")
+	if not is_inside_tree():   # the player left before the paced build finished
+		return
 	match String(def.form):
 		"grotto", "vault":
 			_make_seal(String(def.get("seal", "open")))

@@ -135,6 +135,8 @@ func _mark_opened() -> void:
 ## Sits the chest on whatever floor is under it (terrain, a temple step, a castle floor).
 func _settle() -> void:
 	await get_tree().physics_frame
+	if not is_inside_tree():   # the beyond scene was left before the first physics step
+		return
 	var space := get_world_3d().direct_space_state
 	var from := global_position + Vector3(0, 2.5, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10, 0))
