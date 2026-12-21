@@ -183,9 +183,21 @@ where it left the published `main`), not with a plain `git merge`.
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
       Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
       now stands on them; not yet walked: climb up and go in at the door, north side).
-      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
-      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
-      see `terrain_pbr.gdshader`.
+      Dec 21 (PR "Replace remaining plain shapes"): Millbrook rebuilt: three real
+      `TownBuilding` cottages (rooms, thatch, chimneys) on hewn footings with steps, one
+      roofless stone ruin, a stone tower mill (door, windows, gallery, thatched cap, tail
+      pole, lattice sails: two canvas, two furled), split-rail fence with fallen rails, the
+      town well, haystack, cart. Elder Tree crown is leaf sprays ("crown" plants via
+      `TownProps.grow`), not green balls. Drowned Temple: sculpted idol faces
+      (`town_ruins.gd` `_face`), clumped reeds with cattails, notched lily pads. Site rocks
+      (`_rock`) are `TownProps.boulder`. Hay bales everywhere are soft tied straw
+      (`TownDetails.hay`). `BeyondMats.commit_paced` now also places `tm.pot` / `tm.herb`
+      (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
+      in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
+      --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
+      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
+      plain boxes and cylinders under the masonry texture; notice board and crates
+      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was

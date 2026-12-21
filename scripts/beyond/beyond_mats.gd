@@ -122,6 +122,11 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 			body.add_child(cs)
 			if i % 16 == 15:
 				await Pace.rest("%s: shapes" % node_name)
+	# little plants and clay pots placed with tm.herb() / tm.pot()
+	tm.herbs.commit(parent)
+	tm.pottery.commit(parent, node_name)
+	tm.herbs = TownMesh.Herbs.new()
+	tm.pottery = TownMesh.Pottery.new()
 
 
 static func _fill(tm: TownMesh, am: ArrayMesh, renames: Dictionary) -> void:
