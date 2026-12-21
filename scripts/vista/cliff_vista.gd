@@ -133,6 +133,12 @@ func _process(delta: float) -> void:
 	if cam and cam.far < camera_far:
 		cam.far = camera_far
 
+	# FSR 2 averages frames: give the clouds' grain a new place in each.
+	if get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_FSR2 or grain_moves:
+		var g := fposmod(Engine.get_process_frames() * 0.618034, 1.0)
+		for m in _clouds:
+			m.set_shader_parameter("grain", g)
+
 	_sun_timer -= delta
 	if _sun_timer <= 0.0:
 		_sun_timer = 1.0
@@ -372,12 +378,13 @@ func set_lens(on: bool) -> void:
 	if front:
 		front.open(on)
 	for i in _clouds.size():
-		_clouds[i].set_shader_parameter("steps", (26 if on else 10) if i == 0 else (12 if on else 5))
+		_clouds[i].set_shader_parameter("steps", (32 if on else 14) if i == 0 else (12 if on else 5))
 	_lens_air = 0.55 if on else 1.0
 	_sync_with_scene()
 
 
 var _lens_air := 1.0
+var grain_moves := false          # tests
 
 
 # --------------------------------------------------------------------------
@@ -450,7 +457,7 @@ func _big_plane(node_name: String, y: float, size: float, mat: Material, subdiv 
 func _build_air() -> void:
 	_big_plane("Water", water_level, radius * 2.0,
 		_material(WATER_SHADER, {"detail_noise": _detail_tex}))
-	for l: Array in [["CloudSea", cloud_height, 420.0, radius * 2.4, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.97, "steps": 10}],
+	for l: Array in [["CloudSea", cloud_height, 420.0, radius * 2.4, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.97, "steps": 14}],
 			["ValleyMist", mist_height, 130.0, radius * 2.0, {"layer_coverage": 0.32, "layer_scale": 3500.0, "opacity": 0.55, "steps": 5,
 				"shade_color": Color(0.7, 0.76, 0.86)}]]:
 		var m := _material(CLOUD_SHADER, l[4])

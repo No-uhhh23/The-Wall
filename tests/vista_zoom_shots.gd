@@ -27,8 +27,10 @@ func _initialize() -> void:
 		sun.light_energy = 0.4
 	w.add_child(sun)
 	root.add_child(w)
+	current_scene = w
 	var vista: CliffVista = load("res://scenes/vista/cliff_vista.tscn").instantiate()
 	vista.position = Vector3(0, 0, 40)
+	vista.name = "Vista"
 	vista.use_cache = not args.has("nocache")
 	w.add_child(vista)
 	var cam := Camera3D.new()
@@ -64,7 +66,43 @@ func _initialize() -> void:
 		cam.rotation = Vector3(deg_to_rad(float(p[2])), PI - deg_to_rad(float(p[1])), 0)
 		for i in 3:
 			await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/%s.png" % [args.out, p[0]])
+		var n := int(args.get("avg", "1"))      # --avg=8: about what FSR 2 makes of the grain
+		vista.grain_moves = n > 1
+		for i in n:
+			if n > 1:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/%s%s.png" % [args.out, p[0], "" if n == 1 else "~%d" % i])
 		print("SHOT ", p[0], "  ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6, "M tris")
+	if args.has("spyglass"):      # the thing itself, and what it looks like to look through it
+		var floor_box := CSGBox3D.new()
+		floor_box.size = Vector3(5, 0.1, 5)
+		floor_box.position = Vector3(3, -0.05, 38.75)
+		w.add_child(floor_box)
+		Spyglass.mark(w, Transform3D(Basis(), Vector3(3, 0, 38.75)), "lookout")
+		Spyglass.register(null, self)
+		var s: Spyglass = w.find_child("Spyglass", true, false)
+		vista.visible = false
+		cam.fov = 40.0
+		for v: Array in [["model_side", Vector3(4.9, 1.7, 38.2), 1.0], ["model_back", Vector3(2.3, 1.75, 37.4), 1.25]]:
+			cam.look_at_from_position(v[1], Vector3(3, v[2], 38.8))
+			for i in 3:
+				await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/%s.png" % [args.out, v[0]])
+		vista.visible = true
+		s.look()
+		while s._lens == null or not s._lens.visible:
+			await process_frame
+		s._yaw = float(args.get("yaw", "-24"))
+		s._pitch = float(args.get("pitch", "-20"))
+		s._zoom = float(args.get("zoom", "4"))
+		s._zoom_want = s._zoom
+		for i in 6:
+			await process_frame
+		s._shade.visible = false
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/lens.png" % args.out)
+		print("SHOT lens")
 	OS.kill(OS.get_process_id())

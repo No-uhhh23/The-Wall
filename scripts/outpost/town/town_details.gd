@@ -290,18 +290,6 @@ static func iron_bars(tm: TownMesh, p: Vector3, yaw: float, rng: RandomNumberGen
 	tm.pop()
 
 
-static func telescope(tm: TownMesh, p: Vector3, yaw: float) -> void:
-	tm.push_at(p, yaw)
-	for k in 3:
-		var a := TAU * k / 3.0
-		tm.box(Vector3(cos(a) * 0.2, 0.55, sin(a) * 0.2), Vector3(0.04, 1.15, 0.04), "wood_dark", Vector3(sin(a) * 12.0, 0, -cos(a) * 12.0), false)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, -PI / 2.6), Vector3(0, 1.15, 0)))
-	tm.cyl(Vector3(0, -0.4, 0), 0.07, 1.1, "brass", 8, 0.05)
-	tm.cyl(Vector3(0, 0.62, 0), 0.08, 0.08, "iron", 8)
-	tm.pop()
-	tm.pop()
-
-
 static func herb_bundles(tm: TownMesh, a: Vector3, b: Vector3, rng: RandomNumberGenerator) -> void:
 	## Herbs hung to dry along a cord under the eaves.
 	tm.box((a + b) / 2.0, Vector3(a.distance_to(b), 0.015, 0.015), "wood_dark", Vector3(0, -rad_to_deg(atan2(b.z - a.z, b.x - a.x)), 0), false)

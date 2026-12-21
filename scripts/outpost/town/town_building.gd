@@ -1097,7 +1097,7 @@ func _round_details(r: float) -> void:
 	var a2 := PI * 0.75
 	var d2 := Vector3(sin(a2), 0, cos(a2))
 	if spec.get("kind", "") == "cartographer":
-		TownDetails.telescope(tm, Vector3(DW / 2 + 1.0, 0, r + 0.9), 20.0)
+		Spyglass.mark(node, Transform3D(Basis(Vector3.UP, deg_to_rad(20.0)), Vector3(DW / 2 + 1.0, 0, r + 0.9)))
 		TownDetails.crates(tm, d2 * (r + 0.6), drng)
 	elif spec.get("trade_look", "") != "mushrooms":
 		TownDetails.sacks(tm, d2 * (r + 0.6), drng)

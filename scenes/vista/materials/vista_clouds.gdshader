@@ -17,8 +17,9 @@ uniform float layer_height = -1050.0;    // the clouds' flat bottoms
 uniform float thickness = 420.0;
 uniform float opacity = 0.95;
 uniform int steps = 10;
+uniform float grain = 0.0;      // moves every frame when a temporal upscaler smooths it out
 uniform vec3 lit_color : source_color = vec3(1.0, 0.98, 0.95);
-uniform vec3 shade_color : source_color = vec3(0.62, 0.68, 0.82);
+uniform vec3 shade_color : source_color = vec3(0.58, 0.68, 0.88);
 
 varying vec3 wp;
 
@@ -44,7 +45,7 @@ float cloud(vec3 p, float y, float cov, float lod3) {
 	}
 	vec3 q = (p + vec3(TIME * 3.0, 0.0, TIME * 1.2)) / (thickness * 1.9);
 	float n = textureLod(billow_noise, q, lod3).r;
-	float d = clamp((n + e * 1.15 - 0.80) * 2.8, 0.0, 1.0);
+	float d = clamp((n + e * 1.25 - 0.84) * 4.0, 0.0, 1.0);
 	if (d > 0.0 && d < 1.0) {
 		float w = textureLod(billow_noise, q.zxy * 4.3, lod3 + 2.1).g;
 		d = clamp(d - (1.0 - w) * 0.55 * (1.0 - d), 0.0, 1.0);
@@ -67,13 +68,15 @@ void fragment() {
 	vec3 light = vec3(0.0);
 	if (t1 > t0 && steps > 0) {
 		float len = (t1 - t0) / float(steps);
-		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + grain);
 		// detail no finer than the pixel can carry
 		float px = t0 * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 		float lod = max(log2(px * 512.0 / layer_scale), 0.0);
 		float lod3 = max(log2(px * 64.0 / (thickness * 1.9)), 0.0);
 		vec3 s = normalize(sun_dir);
 		vec3 to_sun = normalize(vec3(s.x, max(s.y, 0.3), s.z)) * thickness * 0.16;
+		// the sky's share stays cool, whatever the horizon's haze is
+		vec3 sky = mix(vec3(dot(sky_light, vec3(0.3, 0.6, 0.1))), sky_light, 0.35);
 		for (int i = 0; i < steps; i++) {
 			vec3 p = cam + dir * (t0 + (float(i) + jitter) * len);
 			float y = (p.y - layer_height) / thickness;
@@ -83,13 +86,13 @@ void fragment() {
 			}
 			float d = cloud(p, y, cov, lod3);
 			if (d > 0.01) {
-				float gone = 1.0 - exp(-d * len * 6.5 / thickness);
+				float gone = 1.0 - exp(-d * len * 22.0 / thickness);
 				// one look toward the sun; the rest is guessed from the depth below the top
 				float near = cloud(p + to_sun, y + to_sun.y / thickness, cov, lod3);
 				float deep = max(sqrt(cov) - y, 0.0);
 				float sunny = exp(-near * 1.5 - deep * 1.1);
-				vec3 c = shade_color * sky_light * mix(0.45, 1.0, clamp(y * 1.3 + 0.1, 0.0, 1.0)) * (1.0 - 0.35 * near)
-					+ lit_color * sun_light * sunny;
+				vec3 c = shade_color * sky * 1.15 * mix(0.45, 1.0, clamp(y * 1.3 + 0.1, 0.0, 1.0)) * (1.0 - 0.35 * near)
+					+ lit_color * sun_light * sunny * 1.5;
 				light += c * gone * (1.0 - a);
 				a += gone * (1.0 - a);
 				if (a > 0.97) {
