@@ -202,12 +202,12 @@ def thornback_boar(d):
     s.add("jaw", L([R(-.05 * hz, -.66 * hy, .52 * hx, .25 * hy, .24 * hy), R(.5 * hz, -.72 * hy, .44 * hx, .18 * hy, .20 * hy), R(.65 * hz + .75 * sn, -.70 * hy, .32 * hx, .14 * hy, .15 * hy)]), .016); s.mouth(.35 * hz, .65 * hz + 1.4 * sn, -.53 * hy, 1.3 * hx, .012, .05 * hy)
     pink = V3(.42, .24, .20); s.use(pink, SKIN, 0); s.add("head", L([R(.65 * hz + .92 * sn, -.17 * hy, .42 * hx, .37 * hy, .33 * hy), R(.65 * hz + 1.12 * sn, -.16 * hy, .44 * hx, .39 * hy, .33 * hy)]), .008)
     s.use(NOSE, SKIN); s.add("head", Ball(s.H(.65 * hz + 1.36 * sn, -.13 * hy, .19 * hx), (.085 * hx, .14 * hy, .13 * hx), s.ang), .006, cut=True); s.use(s.c["skin"], FUR)
-    s.eye_at(.30 * hz, .32 * hy, .58 * hx, .10 * hx, (.82, .2, .52), 1.); s.ears(-.35 * hz, .66 * hy, .62 * hx, hy * .95, hx * .30, .6, .15); iv = s.c["detail"]; t = .62 * hz + .62 * sn
+    s.eye_at(.46 * hz, .36 * hy, .50 * hx, .135 * hx, (.55, .25, .80), 1.); s.ears(-.35 * hz, .66 * hy, .62 * hx, hy * .95, hx * .30, .6, .15); iv = s.c["detail"]; t = .62 * hz + .62 * sn
     q = lambda *a: s.H(*a)
     s.tube([tuple(q(t - .02, -.62 * hy, .30 * hx)) + (.030,), tuple(q(t + .03, -.52 * hy, .62 * hx)) + (.031,), tuple(q(t + .10, -.05 * hy, .92 * hx)) + (.024,), tuple(q(t + .10, .50 * hy, .90 * hx)) + (.013,), tuple(q(t + .05, .90 * hy, .72 * hx)) + (.001,)], "jaw", dark(iv, .25), light(iv, .3), sides=8, n=14, mirror=True)
     s.tube([tuple(q(t + .06, -.42 * hy, .32 * hx)) + (.02,), tuple(q(t + .09, -.30 * hy, .58 * hx)) + (.018,), tuple(q(t + .09, .02 * hy, .66 * hx)) + (.001,)], "head", dark(iv, .2), iv, sides=7, n=8, mirror=True); s.at_mouth = s.H(.65 * hz + sn, -.5 * hy)
     s.tail(3, s.lr * .28, .5, .9); s.go(.0115, 8000); s.stripes(dark(s.c["skin"], .45), 15, .45); s.tufts(26, lambda P, N, b: s.isin("tail2"), .12, .011, dark(s.c["skin"], .5), lift=.3)
-    s.tufts(330, lambda P, N, b: s.isin("body", "neck") * ss(.25, .8, N[:, 1]) + s.isin("head") * ss(.7, 1, N[:, 1]) * (P[:, 2] < s.P0[2]) * .5, .17, .011, dark(s.c["skin"], .35), (.62, .48, .34), lift=.75)
+    s.tufts(330, lambda P, N, b: s.isin("body", "neck") * ss(.25, .8, N[:, 1]) + s.isin("head") * ss(.7, 1, N[:, 1]) * (P[:, 2] < s.P0[2] - .06) * .5, .17, .011, dark(s.c["skin"], .35), (.62, .48, .34), lift=.75)
     s.tufts(130, lambda P, N, b: s.isin("body", "neck", "jaw") * ss(.3, -.5, N[:, 1]), .10, .011, None, lift=.35); spine_row(s, 9, .75, -.75, .62, s.c["accent"], BARK, .34, .5); return s
 
 

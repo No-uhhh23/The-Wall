@@ -110,7 +110,7 @@ vec3 skin(vec2 q, vec3 p, vec3 n) {
 
 vec3 slime(vec3 p, vec3 n) {
 	float a = sn_triplanar(p * 5.0 + vec3(0.0, TIME * 0.12, 0.0), n);
-	return vec3(a * 0.6, 0.78 + 0.4 * a, 1.2);
+	return vec3(a * 0.6, 0.78 + 0.4 * a, 0.55);
 }
 
 void fragment() {
@@ -130,7 +130,8 @@ void fragment() {
 	float near = 1.0 - smoothstep(detail_end * 0.45, detail_end, dist);
 	vec3 s = vec3(0.5, 1.0, 0.0);
 	float depth = 0.004;
-	if (kind < 0.5) { s = skin(q, v_obj, an); depth = 0.004; }
+	if (near < 0.01) { s = vec3(0.5, 0.94, 0.1); }      // too far to see any of it
+	else if (kind < 0.5) { s = skin(q, v_obj, an); depth = 0.004; }
 	else if (kind < 1.5) { s = fur(q); depth = 0.016; }
 	else if (kind < 2.5) { s = scales(q); depth = 0.008; }
 	else if (kind < 3.5) { s = chitin(q, v_obj, an); depth = 0.007; }

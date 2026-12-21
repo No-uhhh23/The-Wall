@@ -967,7 +967,7 @@ const MOBS := {
 			"glow": Color(0.5, 1.0, 0.85)},
 		"shape": {"torso": Vector3(0.28, 0.32, 0.22), "leg_len": 0.62, "leg_r": 0.085,
 			"arm_len": 0.7, "arm_r": 0.075, "fist": 0.1, "head": 0.16, "hunch": 0.1},
-		"features": ["armor"],
+		"features": ["armor", "bow"],
 		"attacks": [
 			{"id": "bolt", "anim": "throw", "kind": "projectile", "damage": 10.0, "range": 26.0, "min_range": 3.0,
 				"speed": 30.0, "windup": 0.7, "cooldown": 2.4, "type": &"pierce", "projectile": "bolt"},

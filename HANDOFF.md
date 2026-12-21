@@ -2587,7 +2587,13 @@ This replaces the MobRig bodies described in the Mounts section above.
 - Movement: `MobMotion` plants feet with IK, picks gaits by speed and stages every attack
   (coil, blow, follow-through). Damage timing still comes from the catalog; balance is unchanged.
 - Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
-- Not sculpted yet: humanoids, serpents and oozes (20 kinds). Bosses keep `BossLook` bodies.
+- All 46 roaming kinds are sculpted: four-legged (`beasts_quad`), bugs (`beasts_bug`), flyers
+  (`beasts_fly`), humanoids (`beasts_biped`), serpents, centipedes and oozes (`beasts_soft`).
+  Bosses keep `BossLook` bodies but share the new movement. In `beast.py`, use `Chain` (not `Loft`)
+  for parts that run across the body.
+- Cost: hair and eyes cast no shadow; the shadow comes from a rougher copy (`Shade`). Bodies past
+  28 m / 55 m animate every 2nd / 4th frame (`MobRig._pace`). Time a pack of 24, old bodies against new,
+  with `tests/mob_pack_perf.gd` (needs a real graphics card).
 - Look at it: `tests/mob_strips.gd -- ids look|walk|run|attacks` (OUT=dir), film strips in seconds.
 - `wildlife_test` must run WITHOUT `--fixed-fps` (it waits for real loading).
 
@@ -2694,6 +2700,22 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Outpost: `town_grass.gdshader` repeats `town_ground`'s grass colours and reads its paint mask.
   `TownBuilder.grass_density` (0 to 1) thins it.
 - Cost: under 1 ms beyond at 1280x720, nothing measurable in town.
+
+### Grass, richer and varied (Dec 21)
+
+- **Under the blades:** `tools/gen_sward.py` paints `art/textures/turf/sward.png` (R light, G height, B random per blade), a
+  shader global (`turf_sward` in project.godot), so no material has to set it. `tp_sward()` in `turf_paint.gdshaderinc` shows it
+  through triangles that each shift, turn and mirror it, and the taller blades win at a join: no repeat to see. It replaced
+  the blurry noise strokes. Used by town ground, forest floor and trails.
+- **Blades:** `turf_life.gdshaderinc` `tl_blade()` works out each blade's turn, lean, height, width, tone and tuft from its
+  place in the world, so the shared mesh patch never looks the same twice. Used by `town_grass` and `turf`. A few are seed stalks.
+- **Black dots along blades** were the finishing pass's ink lines on things two pixels wide. Turf writes stencil 2;
+  `post_painterly.gdshader` skips those pixels and its next pass `post_painterly_turf.gdshader` finishes them without lines.
+  Both share `include/post_painterly.gdshaderinc`: change the look there. Letters use stencil 37; keep the numbers apart.
+- Town blades define `TOON_NO_RIM`: the rim light turned the whole field pale at a low angle.
+- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
+  more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
+  does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
