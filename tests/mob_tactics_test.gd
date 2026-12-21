@@ -109,6 +109,14 @@ func _test_detail() -> void:
 	for id: StringName in [&"thornback_boar", &"rimeclaw", &"gloomweaver", &"mire_serpent", &"bog_lurker", &"sunscar_vulture", &"glassblade_mantis", &"revenant_shieldbearer"]:
 		var plain := MobRig.new()
 		plain.setup(MobCatalog.get_def(id))
+		if plain.sculpt != null:
+			# A sculpted body is one mesh that already carries its detail.
+			var tris := 0
+			for mi: MeshInstance3D in plain.find_children("*", "MeshInstance3D", true, false):
+				tris += mi.mesh.get_faces().size() / 3
+			_check(tris > 4000, "%s: sculpted body is detailed (%d triangles)" % [id, tris])
+			plain.free()
+			continue
 		var before := _meshes(plain)
 		MobDetail.dress(plain)
 		var after := _meshes(plain)

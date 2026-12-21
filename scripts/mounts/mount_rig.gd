@@ -40,9 +40,11 @@ var size := 1.0
 var _p := {}         # pivot name -> Node3D
 var _gait: RefCounted       # sculpted animals only
 var _skel: Skeleton3D
+var _girth: Array = []
 var _bones: Array = []      # the pivot each bone follows
 var _hair_mat: ShaderMaterial
 var _rest := {}      # pivot name -> Vector3 rest rotation
+var _wings: Array = []       # MountWing, flyers only
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
 var _t := 0.0
@@ -260,6 +262,7 @@ func _build() -> void:
 			glint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var body: Node3D = _p.body
 	saddle_point = Vector3(0, P.H, float(shape.saddle_z))
+	_girth = mesh.get_meta("girth", [])
 	_tack(body, P.L, P.W, P.D)
 	if P.has("wings"):
 		_build_wings(body, P.L, P.W, P.D)
@@ -313,63 +316,14 @@ func _follow_bones() -> void:
 		_skel.set_bone_pose(i, inv * (_bones[i] as Node3D).global_transform)
 
 
-## Wings: three bones (arm, forearm, hand) on each side, with feathers or a
-## membrane. Folded along the flanks on the ground; Mount spreads them.
+## Wings (MountWing): folded along the flanks on the ground, spread by `fly`.
 func _build_wings(body: Node3D, L: float, W: float, D: float) -> void:
-	var span: float = P.get("span", 2.6)
-	var a := span * 0.3
-	var b := span * 0.33
-	var c := span * 0.37
-	var bone_c := _coat_c("wing", _coat_c("coat", Color(0.5, 0.4, 0.3)))
+	var mats := {"bone": m_coat, "feather": m_feather, "covert": m_feather2, "membrane": m_membrane, "claw": m_horn}
 	for s: float in [-1.0, 1.0]:
-		var sk := "r" if s > 0 else "l"
-		var sh := _piv(body, "wing_%s" % sk, Vector3(s * W * 0.7, D * 0.8, -L * 0.28))
-		_mesh(sh, MountMesh.tube([Vector3.ZERO, Vector3(s * a * 0.5, 0.02, 0), Vector3(s * a, 0, 0)],
-			[Vector2(0.08, 0.07), Vector2(0.07, 0.06), Vector2(0.05, 0.045)], 10, [bone_c, bone_c, bone_c], Vector3.UP, Callable(), 2), m_coat)
-		var fa := _piv(sh, "wing_%s_fore" % sk, Vector3(s * a, 0, 0))
-		_mesh(fa, MountMesh.tube([Vector3.ZERO, Vector3(s * b, 0, 0)], [Vector2(0.05, 0.045), Vector2(0.035, 0.03)], 10, [bone_c, bone_c], Vector3.UP, Callable(), 1), m_coat)
-		var hand := _piv(fa, "wing_%s_hand" % sk, Vector3(s * b, 0, 0))
-		_mesh(hand, MountMesh.tube([Vector3.ZERO, Vector3(s * c * 0.5, 0, 0)], [Vector2(0.035, 0.03), Vector2(0.02, 0.02)], 8, [bone_c, bone_c], Vector3.UP, Callable(), 1), m_coat)
-		if P.wings == "feather":
-			# Primaries fanning from the hand, secondaries along the forearm,
-			# coverts over the arm.
-			for k in 9:
-				var t := float(k) / 8.0
-				var fl := lerpf(c * 0.95, c * 0.7, t) + 0.15
-				var f := MountMesh.feather(fl, 0.17, 0.06, 0.5)
-				var mi := _mesh(hand, f, m_feather, Vector3(s * c * 0.5 * (1.0 - t * 0.85), 0.0, 0.0))
-				mi.rotation = Vector3(0, s * lerpf(1.35, 0.25, t), 0)
-			for k in 8:
-				var t2 := float(k) / 7.0
-				var f2 := MountMesh.feather(b * 0.75 + 0.1, 0.17, 0.04, 0.6)
-				var mi2 := _mesh(fa, f2, m_feather, Vector3(s * b * (1.0 - t2), -0.01, 0.0))
-				mi2.rotation = Vector3(0, s * 0.12, 0)
-			for k in 7:
-				var t3 := float(k) / 6.0
-				var f3 := MountMesh.feather(a * 0.75, 0.15, 0.04, 0.7)
-				var mi3 := _mesh(sh, f3, m_feather2, Vector3(s * a * (1.0 - t3 * 0.9), 0.02, 0.0))
-				mi3.rotation = Vector3(0, s * 0.05, 0)
-			for k in 7:
-				var t4 := float(k) / 6.0
-				var f4 := MountMesh.feather(b * 0.4, 0.13, 0.03, 0.8)
-				var mi4 := _mesh(fa, f4, m_feather2, Vector3(s * b * (1.0 - t4), 0.02, 0.0))
-				mi4.rotation = Vector3(0, s * 0.1, 0)
-		else:
-			# Bat wing: three long fingers and a membrane between them.
-			var tips := []
-			for k in 3:
-				var ang := s * lerpf(0.25, 1.15, float(k) / 2.0)
-				var dirv := Vector3(s * cos(ang * s), 0, sin(absf(ang)))
-				var flen := c * lerpf(1.0, 0.75, float(k) / 2.0)
-				var tip := dirv.normalized() * flen
-				tips.append(tip)
-				_mesh(hand, MountMesh.tube([Vector3.ZERO, tip * 0.5, tip], [Vector2(0.03, 0.025), Vector2(0.022, 0.018), Vector2(0.008, 0.008)], 8,
-					[bone_c, bone_c, bone_c], Vector3.UP, Callable(), 2), m_coat)
-				_mesh(hand, MountMesh.horn(0.08, 0.015, Vector3.ZERO, [_coat_c("horn", Color(0.2, 0.17, 0.15)), Color(0.4, 0.35, 0.3)]),
-					m_horn, tip, Vector3(0, 0, -s * PI * 0.5))
-			var rim := [Vector3(s * c * 0.1, 0, 0)] + tips + [Vector3(-s * b * 0.6, 0, b * 0.55)]
-			_mesh(hand, MountMesh.membrane(Vector3.ZERO, rim, 0.05), m_membrane)
-			_mesh(sh, MountMesh.membrane(Vector3(0, 0, 0), [Vector3(s * a, 0, 0), Vector3(s * (a + b * 0.5), -0.02, b * 0.5), Vector3(s * a * 0.4, -0.04, L * 0.5), Vector3(0, -0.03, L * 0.45)], 0.04), m_membrane)
+		var w := preload("res://scripts/mounts/mount_wing.gd").new()
+		w.setup(_piv(body, "wing_r" if s > 0 else "wing_l", Vector3.ZERO), s, P.wings == "membrane", P.get("span", 2.6), L, W, D, mats,
+			_coat_c("wing", _coat_c("coat", Color(0.5, 0.4, 0.3))), _coat_c("horn", Color(0.2, 0.17, 0.15)))
+		_wings.append(w)
 
 
 ## Saddle, saddle cloth, girth, stirrups and a bridle.
@@ -396,12 +350,14 @@ func _tack(body: Node3D, L: float, W: float, D: float) -> void:
 		_mesh(body, MountMesh.tube([Vector3(s * W * 1.03, y - D * 0.3, z), Vector3(s * (W * 1.05 + 0.03), y - drop, z)], [Vector2(0.008, 0.02), Vector2(0.008, 0.02)], 6, [], Vector3.BACK, Callable(), 1), m_leather)
 		_mesh(body, MountMesh.tube([Vector3(s * (W * 1.05 + 0.03), y - drop - 0.03, z - 0.06), Vector3(s * (W * 1.05 + 0.03), y - drop - 0.05, z), Vector3(s * (W * 1.05 + 0.03), y - drop - 0.03, z + 0.06)],
 			[Vector2(0.012, 0.012), Vector2(0.012, 0.012), Vector2(0.012, 0.012)], 6, [], Vector3.UP, Callable(), 2), m_metal)
-	# Girth under the belly.
+	# Girth: follows the belly's own outline (bake_mount.gd measures it).
 	var gp := []
-	for k in 7:
-		var a2 := lerpf(-0.35, PI + 0.35, float(k) / 6.0)
-		gp.append(Vector3(cos(a2) * W * 1.02, -sin(a2) * float(P.get("belly", D)) * 1.04 - 0.02, z + L * 0.08))
-	_mesh(body, MountMesh.tube(gp, [Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035), Vector2(0.01, 0.035)], 6, [], Vector3.BACK, Callable(), 2), m_leather)
+	var gr := []
+	for q: Array in _girth:
+		gp.append(Vector3(q[0], q[1], q[2]))
+		gr.append(Vector2(0.01, 0.035))
+	if gp.size() > 2:
+		_mesh(body, MountMesh.tube(gp, gr, 6, [], Vector3.BACK, Callable(), 2), m_leather)
 
 
 # ================================================================ animation
@@ -484,27 +440,15 @@ func _process(delta: float) -> void:
 		_pose(k, Vector3((_gallop * 0.35 * moving * (-1.6 if kind in ["kirin", "wolf"] else 0.25) + fw * 0.4) * (1.0 if i == 0 else 0.3), (sway * (1.0 if i == 0 else 0.5) + lag) * (1.0 - fw * 0.7), 0))
 
 	# Wings: folded on the ground, beating in the air, gliding when fast.
-	if _p.has("wing_r"):
+	if not _wings.is_empty():
 		var rising := clampf(vert_speed / 4.0, 0.0, 1.0)
 		var glide_goal := clampf((_speed - 10.0) / 10.0, 0.0, 1.0) * clampf(1.0 - rising * 1.5, 0.0, 1.0)
 		_glide = lerpf(_glide, glide_goal * fw, 1.0 - exp(-2.0 * delta))
 		var beat_rate := lerpf(1.7, 2.6, rising)
 		_flap += delta * beat_rate * TAU * (1.0 - _glide * 0.85)
 		_flap_amp = lerpf(_flap_amp, fw * lerpf(1.0, 0.15, _glide), 1.0 - exp(-3.0 * delta))
-		var beat := sin(_flap)
-		for s: float in [-1.0, 1.0]:
-			var sk := "r" if s > 0 else "l"
-			# Folded: arm back along the flank, forearm forward, hand back.
-			var fold := Vector3(0.25, -s * 1.25, s * 0.35)
-			var fold_f := Vector3(0, s * 2.7, 0)
-			var fold_h := Vector3(0, -s * 2.55, 0)
-			var open_ := Vector3(0, -s * 0.12, s * (beat * 0.75 * _flap_amp + 0.12))
-			var open_f := Vector3(0, s * 0.18 * (1.0 - _glide), s * -beat * 0.25 * _flap_amp)
-			var open_h := Vector3(0, -s * 0.12, s * -maxf(beat, 0.0) * 0.35 * _flap_amp)
-			var rest_flutter := Vector3(0, 0, s * sin(_t * 2.0) * 0.02)
-			_p["wing_%s" % sk].rotation = fold.lerp(open_, fw) + rest_flutter * ground
-			_p["wing_%s_fore" % sk].rotation = fold_f.lerp(open_f, fw)
-			_p["wing_%s_hand" % sk].rotation = fold_h.lerp(open_h, fw)
+		for w: RefCounted in _wings:
+			w.pose(fw, sin(_flap), _flap_amp, _glide, breath)
 	_finish(delta)
 
 
