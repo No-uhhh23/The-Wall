@@ -30,7 +30,7 @@ func hunting_spear() -> float:
 	coil("string", 1.275, 1.335, [[0, 0.0195], [1, 0.0198]], 9.0, 0.0034, {"sides": 4})
 	for i in 3:
 		tb("string", [Vector3(0.012, 1.28, 0.012), Vector3(0.03 + 0.006 * i, 1.25, 0.016 - i * 0.012), Vector3(0.03 + 0.012 * i, 1.215, 0.016 - 0.014 * i)], 0.0014, {"sides": 4})
-		leaf(["plain:cloth_ivory", "plain:cloth_brown", "plain:cloth_crimson"][i], Vector3(0.03 + 0.012 * i, 1.218, 0.016 - 0.014 * i), Vector3(0.12 * (i - 1), -1, 0.05), Vector3(1, 0, 0.5), 0.095, 0.022, {"curl": 0.12, "fold": 0.12, "rib": "bone", "w": [[0, 0.25], [0.3, 1], [0.8, 0.8], [1, 0.05]]})
+		leaf(["plain:cloth_ivory", "plain:cloth_brown", "plain:cloth_crimson"][i], Vector3(0.03 + 0.012 * i, 1.218, 0.016 - 0.014 * i), Vector3(0.12 * (i - 1), -1, 0.05), Vector3(0.4, 0, 1), 0.105, 0.026, {"curl": 0.12, "fold": 0.12, "rib": "bone", "w": [[0, 0.25], [0.3, 1], [0.8, 0.8], [1, 0.05]]})
 	spike("bone", Vector3(-0.022, 1.265, 0.008), Vector3(-0.2, -1, 0), 0.04, 0.0055)
 	turn("bark", 0.17, [[0.0185, 0], [0.0212, 0.006], [0.0206, 0.1], [0.0214, 0.2], [0.0186, 0.206]], 9, Vector2.ONE, true)
 	coil("leather", -0.1, 0.13, 0.0192, 15.0, 0.0038, {"sides": 4})

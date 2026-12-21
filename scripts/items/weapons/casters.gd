@@ -110,7 +110,9 @@ func _rod(key: String, trim: String, top: float, r := 0.0165) -> void:
 	var prof := []
 	for i in 61:
 		var t := i / 60.0
-		prof.append([r + 0.0055 * pow(absf(sin(t * PI * 5.0)), 14.0), lerpf(-0.74, top, t)])
+		var y := lerpf(-0.74, top, t)
+		var knot := 0.0 if y > -0.15 and y < 0.2 else pow(absf(sin(t * PI * 5.0)), 14.0)
+		prof.append([r + 0.0055 * knot, y])
 	turn(key, 0.0, prof, 10)
 	for y: float in [0.165, -0.125, 0.28]:
 		turn(trim, y, [[r, -0.014], [r + 0.006, -0.009], [r + 0.009, 0.0], [r + 0.006, 0.009], [r, 0.014]], 14)
@@ -374,7 +376,6 @@ func coral_wand() -> float:
 		for i in 7:
 			var a := (i - 3) * 0.36
 			both_z(func(): leaf("silver", Vector3(0, 0.006, 0.0015), Vector3(sin(a), -cos(a), 0), Z, 0.032, 0.0105, {"curl": -0.12, "n": 4, "w": [[0, 0.3], [0.8, 1], [1, 0.6]]})))
-	runes("coral", 0.08, 0.24, 0.006, 0.02, true)
 	return _wand_marks(Vector3(0.001, 0.31, 0))
 
 
