@@ -197,7 +197,7 @@ const THEMES := {
 	"shimmer": {"mound": "rock_lilac", "rock": "rock_lilac", "stone": "stone_lilac", "floor": "floor_lilac", "glow": "prism", "light": Color(0.75, 0.6, 1.0), "dress": "crystals"},
 	"highlands": {"mound": "mound_high", "rock": "cave_rock", "stone": "stone_moss", "floor": "floor_stone", "glow": "rune", "light": Color(0.5, 0.8, 1.0), "dress": "heather"},
 	"outpost": {"mound": "cave_cliff", "rock": "cave_cliff", "stone": "stone_warm", "floor": "floor_stone", "glow": "lantern", "light": Color(1.0, 0.72, 0.4), "dress": "ivy"},
-	"vault": {"mound": "mound_vale", "rock": "cave_dark", "stone": "marble", "floor": "marble", "glow": "sigil_gold", "light": Color(1.0, 0.8, 0.45), "dress": "gold"},
+	"vault": {"mound": "mound_vale", "rock": "cave_dark", "stone": "ancient_cut", "floor": "marble", "glow": "sigil_gold", "light": Color(1.0, 0.8, 0.45), "dress": "gold"},
 }
 
 ## Region names for the Biome index (same order as BeyondWorldGen.Biome).

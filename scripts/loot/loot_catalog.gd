@@ -452,6 +452,30 @@ static func add_worn_mods(totals: Dictionary) -> void:
 
 static var _watching := false
 
+## The Relic Vault pays this much more, once, for a made-whole collection.
+const COLLECTOR_BOUNTY := 0.5
+
+
+## The collection whose finished item is `id`, or "".
+static func collection_of_result(id: StringName) -> String:
+	for key in COLLECTIONS:
+		if StringName(COLLECTIONS[key].result) == id:
+			return key
+	return ""
+
+
+## True until the Relic Vault has paid its bounty for this collection.
+static func bounty_open(key: String) -> bool:
+	return key != "" and not (SaveGame.extra.get("collector_bounties", []) as Array).has(key)
+
+
+static func claim_bounty(key: String) -> void:
+	if not bounty_open(key):
+		return
+	var got: Array = SaveGame.extra.get("collector_bounties", [])
+	got.append(key)
+	SaveGame.extra["collector_bounties"] = got
+
 
 ## Starts watching the bag: when every piece of a collection is in it, the
 ## pieces join into the collection's item. Safe to call often.

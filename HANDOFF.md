@@ -2656,6 +2656,27 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
 
+## Secret places looks (2026-12-21, thread "Make secret places look special")
+- Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber
+  rises from under the ground to a lumpy crown, with a brow over the passage and a rock face at the mouth (open over
+  the door). It uses the beyond terrain's own material (`SecretMats.land`, set in `Secrets._build_beyond`), so grass,
+  dirt, rock on steep parts and snow come from terrain_pbr and the hill melts into the land. Vertex colour = how snowy
+  the generator's ground is there (`_land_colour`). Underside in cave rock where the chamber could show it.
+  Collision: one ConcavePolygonShape3D. `_kh(x, z)` = hill height, used by `_mound_dressing` / `_shrubs`.
+  Rock outcrops, the face crags and the outer passage rocks use `nature_rock` (NatureMats.rock, photo-textured).
+  Without the land material (outpost, tests) the hill falls back to the theme's mound key via TownMesh.
+- Wardens' Sealed Vault facade (`_vault`): hewn "ancient" stone (Stones): pilasters, wedge-stone arch with the seven
+  sockets on it, dark tympanum with the Wardens' eye, lintel, cornice and frieze panels, buttresses, fallen blocks,
+  moss, hewn steps instead of the marble ramp. Theme "vault" stone is now `ancient_cut`.
+- Relic Vault collector's bounty: selling a made-whole collection (chess set, Sundered Crown, First Wardens' lantern)
+  to Custodian Aurel pays +50% once per collection (`LootCatalog.COLLECTOR_BOUNTY`, saved in
+  `SaveGame.extra["collector_bounties"]`; `ShopCatalog.collector_bounty`). The vault buys those sets whatever their kind.
+  Test: `tests/collector_bounty_test.gd` (headless; in the cloud Godot may not exit after quit(), use `timeout`).
+- Renders: `tests/secrets_shots.gd -- --no-mobs --only=id1,id2` (new "front" view for grottos). Before-shots: project
+  files `secrets-looks/`. secrets_test: 5818 checks, 0 failed.
+- Not done: the grotto dolmen doorways are still themed masonry boxes (only `stone_warm` has a `_cut` key for hewn
+  stone); interiors (pale crag walls) unchanged.
+
 ## Menus polish pass (2026-12-21)
 - Rendered all 8 pages (`tests/menus_shots.gd`, now covers creatures + chronicle; `-- --plain` ~30 s, over the outpost ~12 min in the cloud).
 - Inventory: Health / Stamina under Attributes read the player's real pools (were gear bonus only, so 0). Crit chance / block reduction show as % (were 0.08 / 0.3). Cost stats (stamina, mana) count lower as better in the green/red compare.
@@ -2672,3 +2693,19 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Stall plinths on slopes get a worn front step and a few fallen stones; stall counters are upright boards of uneven widths with rails and a thick timber top with a rounded front edge (`TownProps.stall`).
 - Every front and back door has a hewn doorstep (`TownBuilding._doorstep`, `flagstone_cut`, sometimes two stones and a pinning stone) instead of a flat box.
 - Checks: `tests/town_test.gd` 40/40 buildings entered, first-night walk OK. Renders: `town_shots.gd -- duel,duel_seats,market_mid,inn_front`, `building_detail_shots.gd -- inn,inn_wall,roofs,cottage`.
+
+## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
+- Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
+  every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.
+- Rimecoil reset to full health in about 1 fight in 4: after its burrow it surfaced on top of the player, and
+  a CharacterBody standing on a turning body inherits its spin (moving-platform velocity), so it spiralled
+  ~40 m away, passed its leash and healed. Mobs now ignore platforms (`platform_floor_layers = 0`,
+  `PLATFORM_ON_LEAVE_DO_NOTHING`) and burrowers surface beside their target. 16 Rimecoil fights, no resets.
+- Monster shots, slashes and dust crashed under GateWardens (a plain Node parent, so
+  `get_parent_node_3d()` was null). `Mob._fx_root()` finds the nearest 3D ancestor instead.
+- The cavern floor stood up as a 0.2 m, 65-degree lip at the Wall face, so walking straight into the fissure
+  stopped dead. `WallCavern.floor_y` now starts 0.2 m under the outpost ground at the face (same height deeper
+  in); `MESH_VERSION` 3 rebuilds the cached rock once.
+- `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
+  and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
+- Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).
