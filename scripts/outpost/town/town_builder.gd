@@ -474,9 +474,9 @@ const FOLK := [
 	{"trade_look": "birds", "yard": 3.0, "roof": "shingle_teal", "turret": 0},
 	{"trade_look": "candles", "yard": 2.8, "wall": "stone_warm", "roof": "shingle_ochre", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
 	{"trade_look": "cider", "yard": 3.4, "wall": "plaster_sage", "roof": "shingle_moss", "porch": false, "turret": 0},
-	{"trade_look": "adventurer", "yard": 2.6, "wall": "stone_dark", "upper": "plaster", "roof": "slate", "porch": false, "hood": false, "green": false, "turret_roof": "shingle_red"},
+	{"trade_look": "adventurer", "flowers": false, "yard": 2.6, "wall": "stone_dark", "upper": "plaster", "roof": "slate", "porch": false, "hood": false, "green": false, "turret_roof": "shingle_red"},
 	{"trade_look": "musician", "yard": 4.4, "wall": "plaster_lilac", "roof": "shingle_teal", "porch": false, "hood": false, "turret": 0},
-	{"trade_look": "painter", "yard": 3.4, "wall": "plaster", "roof": "shingle_ochre", "porch": false, "green": false, "turret": 0},
+	{"trade_look": "painter", "yard": 3.4, "ivy": false, "blind_yard": true, "wall": "plaster", "roof": "shingle_ochre", "porch": false, "green": false, "turret": 0},
 	{"trade_look": "carver", "yard": 3.6, "wall": "stone_big", "roof": "slate", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
 	{"trade_look": "hunter", "yard": 2.4, "wall": "boards_grey", "roof": "shingle_wood", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
 	{"trade_look": "cats", "yard": 2.9, "wall": "plaster_rose", "roof": "shingle_red", "turret": 0, "lean": 0.0},
@@ -534,9 +534,9 @@ func _building_specs() -> Array:
 	B.append({"name": "Chapel", "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
 		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false})
 	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
-		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "hood": false, "green": false})
+		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "flowers": false, "hood": false, "green": false})
 	B.append({"name": "WardenLodge", "title": "Shaft Wardens\nask which shaft goes where", "at": Vector2(18, -176), "w": 9, "d": 7, "floors": 2, "kind": "warden",
-		"wall": "stone", "upper": "boards_grey", "roof": "shingle_moss", "trade_look": "wardens", "hood": false, "green": false, "pitch": 0.85, "lean": 0.0})
+		"wall": "stone", "upper": "boards_grey", "roof": "shingle_moss", "trade_look": "wardens", "banners": false, "hood": false, "green": false, "pitch": 0.85, "lean": 0.0})
 	B.append({"name": "NorthHouse1", "title": "", "at": Vector2(-22, -156), "w": 8, "d": 7, "floors": 2, "kind": "home",
 		"wall": "plaster", "roof": "shingle_red", "trade_look": "lamplighter", "yard": 2.2})
 	# --- hamlets: cottages, each a little different

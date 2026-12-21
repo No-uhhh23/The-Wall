@@ -70,7 +70,8 @@ const SURFACES := {
 	"shingle_wood": [P.SHINGLES, Color(0.55, 0.42, 0.3), Color(0.2, 0.14, 0.1), Vector2(0.26, 0.2), {"alt_color": Color(0.6, 0.6, 0.55), "alt_amount": 0.4}],
 	"slate": [P.SLATE, Color(0.36, 0.38, 0.44), Color(0.14, 0.15, 0.18), Vector2(0.36, 0.26), {"alt_color": Color(0.45, 0.5, 0.42), "alt_amount": 0.25}],
 	"thatch": [P.THATCH, Color(0.76, 0.62, 0.36), Color(0.36, 0.28, 0.16), Vector2(1, 0.32), {"alt_color": Color(0.55, 0.55, 0.3), "alt_amount": 0.35}],
-	"sod": [P.THATCH, Color(0.36, 0.5, 0.2), Color(0.17, 0.25, 0.09), Vector2(1, 0.32), {"alt_color": Color(0.5, 0.56, 0.24), "alt_amount": 0.5}],
+	"sod": [P.THATCH, Color(0.31, 0.35, 0.17), Color(0.17, 0.19, 0.09), Vector2(1, 0.32), {"alt_color": Color(0.42, 0.4, 0.2), "alt_amount": 0.5}],
+	"old_bone": [P.PLASTER, Color(0.66, 0.58, 0.43), Color(0.42, 0.34, 0.24), Vector2(1.2, 1.2), {"patch_amount": 0.0, "grime": 0.3}],
 	# ground pieces that are meshes, not the terrain (bridges, plinths, plazas)
 	"cobble": [P.COBBLES, Color(0.6, 0.56, 0.5), Color(0.33, 0.32, 0.28), Vector2(0.32, 0.32), {}],
 	"flagstone": [P.FLAGSTONE, Color(0.68, 0.64, 0.57), Color(0.38, 0.36, 0.32), Vector2(1.0, 1.0), {}],

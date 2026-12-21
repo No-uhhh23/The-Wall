@@ -41,6 +41,8 @@ const Carving := preload("res://scripts/polish/carving.gd")
 const LilyFinish := preload("res://scripts/outpost/town/lily_finish.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
 ## The things that give a house its character are drawn this far off, without shadows.
+## These hang something big on the wall over the door (TownCharacter), so no window there.
+const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", "stargazer", "cider", "adventurer", "carver", "hunter", "clocks"]
 const TRADE_RANGE := 150.0
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
@@ -197,9 +199,10 @@ func on_roof(x: float, t: float, side: float) -> Vector3:
 	var sag: Vector3 = markers._sag
 	var half := top_hw + 0.6
 	var tx := clampf((x + half) / (2.0 * half), 0.0, 1.0)
-	var pitch := (ridge.y - top_y) / top_hd
+	var foot: float = top_y + markers.get("_dip", 0.0)
+	var pitch := (ridge.y - foot) / top_hd
 	var top := ridge.y - sag.x * sin(PI * tx)
-	var eave := top_y - 0.6 * pitch
+	var eave := foot - 0.6 * pitch
 	return Vector3(x, lerpf(eave, top, t * t * 0.35 + t * 0.65) + sin(deg_to_rad(sag.y)) * x, side * (top_hd + 0.6) * (1.0 - t))
 
 
@@ -406,6 +409,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 		var n := int((length - 1.2) / 2.7)
 		if n < 1:
 			continue
+		if ground and spec.get("blind_yard", false) and f[1] == yard_side() * 90.0:
+			continue      # something hangs or is painted there
 		tm.push_at(f[0], f[1])
 		for i in n:
 			var x := -length / 2 + (i + 0.5) * length / n
@@ -413,6 +418,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 				continue
 			if ground and f[1] == 180.0 and spec.get("back_door", false) and absf(x) < DW / 2 + 1.0:
 				continue      # the back doorway
+			if not ground and f[3] and absf(x - door_x) < 1.0 and spec.get("trade_look", "") in OVER_DOOR and y0 < h1 + 0.5:
+				continue      # its sign hangs here
 			var wy := y0 + h * 0.52
 			var ww := 0.95
 			# Beside a tower or chimney: move over a little, or leave it out.
@@ -643,9 +650,24 @@ func _roof(gable_mat: String) -> void:
 	var sag: float = spec.get("sag", rng.randf_range(0.08, 0.28))
 	var flare: float = spec.get("flare", rng.randf_range(0.1, 0.35))
 	var lean: float = spec.get("lean", rng.randf_range(-1.2, 1.2))
-	if top_hw >= top_hd and not spec.get("gable_front", false):
+	# The slope dips below a straight line on its way up: lift the roof so the top
+	# of the wall doesn't come through it, and carry the gables up to meet it.
+	var along_x: bool = top_hw >= top_hd and not spec.get("gable_front", false)
+	var deep := top_hd if along_x else top_hw
+	var wide := top_hw if along_x else top_hd
+	var s0 := 0.6 / (deep + 0.6)
+	var dip := 0.35 * (s0 - s0 * s0) * (deep + 0.6) * pitch + sag * s0
+	markers["_dip"] = dip
+	for sx: float in [-1.0, 1.0]:
+		var at := Vector3(sx * (wide - 0.15), top_y + dip / 2, 0)
+		var size := Vector3(0.3, dip + 0.02, deep * 2 - 0.5)
+		if not along_x:
+			at = Vector3(0, at.y, at.x)
+			size = Vector3(size.z, size.y, size.x)
+		tm.box(at, size, gable_mat, Vector3.ZERO, false)
+	if along_x:
 		tm.push_at(Vector3.ZERO, 0, Vector3(0, 0, lean))
-		var ry := tm.gable_roof(Vector3.ZERO, top_hw * 2, top_hd * 2, top_y, pitch, roof_mat, 0.6, sag, flare, 0.22, gable_mat)
+		var ry := tm.gable_roof(Vector3.ZERO, top_hw * 2, top_hd * 2, top_y + dip, pitch, roof_mat, 0.6, sag, flare, 0.22, gable_mat)
 		TownDetails.ridge(tm, top_hw + 0.6, ry, sag, roof_mat, drng)
 		_rafters(top_hw, top_hd, true)
 		tm.pop()
@@ -653,7 +675,7 @@ func _roof(gable_mat: String) -> void:
 		markers["_sag"] = Vector3(sag, lean, 0)
 	else:
 		tm.push_at(Vector3.ZERO, 90, Vector3(0, 0, lean))
-		var ry := tm.gable_roof(Vector3.ZERO, top_hd * 2, top_hw * 2, top_y, pitch, roof_mat, 0.6, sag, flare, 0.22, gable_mat)
+		var ry := tm.gable_roof(Vector3.ZERO, top_hd * 2, top_hw * 2, top_y + dip, pitch, roof_mat, 0.6, sag, flare, 0.22, gable_mat)
 		TownDetails.ridge(tm, top_hd + 0.6, ry, sag, roof_mat, drng)
 		_rafters(top_hd, top_hw, false)
 		tm.pop()
@@ -1063,7 +1085,7 @@ func _round_details(r: float) -> void:
 	if spec.get("kind", "") == "cartographer":
 		TownDetails.telescope(tm, Vector3(DW / 2 + 1.0, 0, r + 0.9), 20.0)
 		TownDetails.crates(tm, d2 * (r + 0.6), drng)
-	else:
+	elif spec.get("trade_look", "") != "mushrooms":
 		TownDetails.sacks(tm, d2 * (r + 0.6), drng)
 		TownDetails.hay(tm, Vector3(sin(-a2), 0, cos(-a2)) * (r + 0.8), Vector3(cos(-a2), 0, -sin(-a2)), drng)
 
