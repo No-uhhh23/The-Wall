@@ -305,7 +305,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 		var bend := rng.randf_range(-1.0, 1.0) * float(st.wander)
 		var wave := rng.randf() * TAU
 		var lift := r * arch * rng.randf_range(0.55, 1.25)
-		var steps := 11 if level == 0 else 5
+		var steps := 15 if level == 0 else 5
 		var pts := PackedVector3Array()
 		var rad := PackedFloat32Array()
 		var at: Vector3 = foot.call(0.1)
@@ -318,7 +318,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 			at += Vector3(cos(go), 0, sin(go)) * (far - (before if q > 0 else 0.0))
 			before = far
 			var body := lerpf(0.4, 1.45, smoothstep(0.0, 0.10, f)) * (1.0 - 0.9 * pow(f, 0.62))
-			var fat := maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)), 0.015)
+			var fat := maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)) * (1.0 - smoothstep(0.75, 1.0, f)), 0.01)
 			# Down off the trunk, then a back lying in the earth: measured in the
 			# root's own thickness, so no stretch of it ever shows its underside.
 			var y := high * exp(-f * 13.0) + fat * (0.25 - 0.7 * f + 0.25 * sin(f * 10.0 + wave) * smoothstep(0.1, 0.4, f)) - 0.3 * pow(f, 6.0)
@@ -328,14 +328,26 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 			rad.append(fat)
 		_tube(bark, pts, rad, 9 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
 		if level == 0 and rng.randf() < float(st.fork):
-			var q0 := rng.randi_range(5, 7) if arch < 1.0 else 8      # never in mid-air
+			var q0 := rng.randi_range(7, 9) if arch < 1.0 else 11      # never in mid-air
 			var from := pts[q0]
-			var go := atan2(pts[q0 + 1].z - from.z, pts[q0 + 1].x - from.x) + (0.75 if rng.randf() < 0.5 else -0.75)
-			var ln := reach * rng.randf_range(0.3, 0.5)
-			var d := Vector3(cos(go), 0, sin(go))
-			var sidew := Vector3(-d.z, 0, d.x) * ln * rng.randf_range(-0.2, 0.2)
-			_tube(bark, PackedVector3Array([from, Vector3(from.x, minf(from.y, 0.0), from.z) + d * ln * 0.35 + sidew, Vector3(from.x, -rad[q0] * 0.3, from.z) + d * ln * 0.7, Vector3(from.x, -0.15 - rad[q0], from.z) + d * ln + sidew]),
-					PackedFloat32Array([rad[q0] * 0.85, rad[q0] * 0.62, rad[q0] * 0.42, 0.015]), 6, 0.0, 0.0, 0.0, 1)
+			# It leaves along the root it grew from, then curls away and sinks,
+			# thinning to nothing: no elbow, no cut end.
+			var go := atan2(pts[q0 + 1].z - from.z, pts[q0 + 1].x - from.x)
+			var curl := rng.randf_range(0.8, 1.15) * (1.0 if rng.randf() < 0.5 else -1.0)
+			var ln := reach * rng.randf_range(0.35, 0.55)
+			var twist := rng.randf() * TAU
+			var fork := PackedVector3Array([from])
+			var fork_r := PackedFloat32Array([rad[q0] * 0.8])
+			var p := from
+			for q in range(1, 9):
+				var u := q / 8.0
+				var way_now := go + curl * smoothstep(0.0, 0.55, u) + sin(u * 5.0 + twist) * 0.25 * u
+				p += Vector3(cos(way_now), 0, sin(way_now)) * ln / 8.0
+				var fr := maxf(rad[q0] * 0.8 * pow(1.0 - u, 0.8), 0.008)
+				var lie := fr * (0.3 - 0.6 * u) - 0.12 * pow(u, 5.0)
+				fork.append(Vector3(p.x, lerpf(from.y, lie, smoothstep(0.0, 0.45, u)), p.z))
+				fork_r.append(fr)
+			_tube(bark, fork, fork_r, 7, 0.0, 0.0, 0.0, 1)
 
 
 static func _crown(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:

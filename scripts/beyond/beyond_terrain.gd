@@ -11,8 +11,10 @@ const CHUNK_CELLS := 32                       # samples per chunk side
 const CHUNKS := (BeyondWorldGen.SIZE - 1) / CHUNK_CELLS   # 32 per side
 const CHUNK_SIZE := CHUNK_CELLS * BeyondWorldGen.SPACING  # 128 m
 ## Sample step for each LOD and the distance (m) it is used up to.
-const LOD_STEPS := [1, 2, 4, 8]
-const LOD_RANGES := [300.0, 750.0, 1600.0, INF]
+## Nothing coarser than step 4: at 4K the 32 m triangles of step 8 showed as
+## flat facets on far ridges, and the whole land at step 4 is only 130k triangles.
+const LOD_STEPS := [1, 2, 4]
+const LOD_RANGES := [450.0, 1200.0, INF]
 const BUILD_BUDGET_MSEC := 6
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 

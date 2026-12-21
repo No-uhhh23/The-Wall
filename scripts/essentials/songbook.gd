@@ -1,18 +1,15 @@
 class_name Songbook
 extends RefCounted
-## The outpost's songs and which one the player wants. MusicDirector plays
-## whatever song() says while you are in the outpost; SongbookMenu (key B, or
-## the Players' Stand on the plaza) changes it. Files: res://audio/music/<id>.ogg,
-## written in tools/music/songbook.py. To add a song: render it, add a row here
-## and put its id in a part of the day.
+## The outpost's songs as a playlist. Every song is in it to begin with and the
+## players move on to another every couple of minutes (MusicDirector asks for
+## next() when one has run its course). The player can mark favorites (they come
+## round twice as often), switch songs off, play one right now, or keep one on
+## repeat: SongbookMenu, key B or the Players' Stand on the plaza.
+## Files: res://audio/music/<id>.ogg, written in tools/music/songbook.py. To add
+## a song: render it and add a row here.
 ##
-## The choice is kept in EssentialsSettings "outpost_song":
-##   "day"      the players follow the hour (default)
-##   "shuffle"  anything, in any order
-##   a song id  that song, over and over, until you pick another
-
-const DAY := "day"
-const SHUFFLE := "shuffle"
+## Kept in EssentialsSettings: "songs_favorite" and "songs_off" (lists of ids)
+## and "song_repeat" (the id on repeat, "" for the playlist).
 
 const SONGS := [
 	{"id": "haven", "title": "Between the Wall and the Sky", "about": "Piano and cello. Home, one step away."},
@@ -27,58 +24,107 @@ const SONGS := [
 	{"id": "moonwell", "title": "Moonwell", "about": "Hand chimes and an ocarina, very late."},
 ]
 
-## What the players choose for themselves, by hour: [from hour, songs].
-const HOURS := [
-	[0.0, ["moonwell", "old_stone", "rain_on_slate"]],
-	[5.0, ["haven", "lantern_way"]],
-	[9.0, ["lantern_way", "garden_waltz", "sixteen_gates", "haven"]],
-	[14.0, ["garden_waltz", "masons_reel", "rain_on_slate", "haven", "sixteen_gates"]],
-	[17.5, ["last_light", "ledge_jig", "haven", "masons_reel"]],
-	[21.0, ["moonwell", "last_light", "rain_on_slate", "old_stone"]],
-]
-
-static var _playing := ""      # what the players settled on (day and shuffle)
+static var _playing := ""
+static var _bag: Array = []        # what is still to come before every song has had its turn
 
 
-static func choice() -> String:
-	var c := String(EssentialsSettings.get_value("outpost_song"))
-	return c if c in [DAY, SHUFFLE] or not info(c).is_empty() else DAY
-
-
-static func choose(c: String) -> void:
-	if c in [DAY, SHUFFLE]:
-		if c != choice():
-			_playing = ""
-	EssentialsSettings.set_value("outpost_song", c)
-	EssentialsSettings.save()
-
-
-## The song for now. It only moves on by itself through next().
+## The song for now. It only moves on through next(), play() and switching it off.
 static func song() -> String:
-	var c := choice()
-	if c != DAY and c != SHUFFLE:
-		return c
-	if _playing == "":
+	var r := repeating()
+	if r != "":
+		_playing = r
+	elif _playing == "":
 		next()
 	return _playing
 
 
-## The players finished one: on to another (never the same twice running).
+## On to another: every song that is on gets a turn, favorites get two, and
+## the same one never plays twice running unless it is the only one.
 static func next() -> void:
-	var from := all_ids() if choice() == SHUFFLE else for_hour(WorldTime.hour())
-	var fresh := from.filter(func(s: String) -> bool: return s != _playing)
-	if choice() == DAY:   # in the order written, so mornings open the same way
-		_playing = from[(from.find(_playing) + 1) % from.size()]
+	var on := playlist()
+	if on.size() == 1:
+		_playing = on[0]
+		return
+	_bag = _bag.filter(func(s: String) -> bool: return s in on)
+	if not _bag.any(func(s: String) -> bool: return s != _playing):
+		_bag = on + on.filter(is_favorite)
+		_bag.shuffle()
+	for s: String in _bag:
+		if s != _playing:
+			_playing = s
+			_bag.erase(s)
+			return
+
+
+## Hear this one now. The playlist carries on after it, or it becomes the one on repeat.
+static func play(id: String) -> void:
+	_playing = id
+	_bag.erase(id)
+	if repeating() != "":
+		set_repeat(true)
+
+
+## Skips ahead (and lets go of the one on repeat).
+static func skip() -> void:
+	set_repeat(false)
+	next()
+
+
+static func repeating() -> String:
+	var id := String(EssentialsSettings.get_value("song_repeat"))
+	return id if not info(id).is_empty() else ""
+
+
+static func set_repeat(on: bool) -> void:
+	EssentialsSettings.set_value("song_repeat", song() if on and repeating() == "" else (_playing if on else ""))
+	EssentialsSettings.save()
+
+
+static func is_favorite(id: String) -> bool:
+	return id in EssentialsSettings.get_value("songs_favorite")
+
+
+static func is_on(id: String) -> bool:
+	return id not in EssentialsSettings.get_value("songs_off")
+
+
+## A favorite is always in the playlist.
+static func set_favorite(id: String, yes: bool) -> void:
+	_mark("songs_favorite", id, yes)
+	if yes:
+		_mark("songs_off", id, false)
+		_bag.append(id)
+	EssentialsSettings.save()
+
+
+## False if it is the last song left on: the playlist can't be empty.
+static func set_on(id: String, yes: bool) -> bool:
+	if not yes and is_on(id) and playlist().size() <= 1:
+		return false
+	_mark("songs_off", id, not yes)
+	if yes:
+		_bag.append(id)
 	else:
-		_playing = fresh.pick_random()
+		_mark("songs_favorite", id, false)
+		if repeating() == id:
+			set_repeat(false)
+		if _playing == id:
+			next()
+	EssentialsSettings.save()
+	return true
 
 
-static func for_hour(h: float) -> Array:
-	var out: Array = HOURS[0][1]
-	for row in HOURS:
-		if h >= row[0]:
-			out = row[1]
-	return out
+static func _mark(key: String, id: String, yes: bool) -> void:
+	var list: Array = (EssentialsSettings.get_value(key) as Array).filter(func(s: Variant) -> bool: return s != id)
+	if yes:
+		list.append(id)
+	EssentialsSettings.set_value(key, list)
+
+
+## Every song that is on. (All of them, if a settings file says none.)
+static func playlist() -> Array:
+	var on := all_ids().filter(is_on)
+	return on if not on.is_empty() else all_ids()
 
 
 static func all_ids() -> Array:
