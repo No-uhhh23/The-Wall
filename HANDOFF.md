@@ -160,7 +160,8 @@ where it left the published `main`), not with a plain `git merge`.
       `_tube(fit)` keeps bark proportions on thin limbs; the foot's UVs run the same way
       round as the trunk's (no seam). Roots lie on the slope: `PlantField.ground`
       (func(x, z) -> height) feeds INSTANCE_CUSTOM for the near trees; set it for any new
-      field on uneven land. TownMesh keys `bark` / `bark_pale` now use
+      field on uneven land. Side roots curl out of their root and thin to nothing
+      (no elbows or cut ends). TownMesh keys `bark` / `bark_pale` now use
       `great_bark.gdshader` (were plank patterns): Elder Tree, stumps, hollow logs. Isle
       trees are real PlantField trees.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
@@ -491,6 +492,17 @@ Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, pla
 against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
 walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
 timer) and fails on main as well now and then.
+
+## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
+
+Noah: windows were too bright, and at night some people should be asleep. `HOURS` gives every
+`trade_look` its evening (first and last window dark, up again, share of empty rooms). The hours
+of each window sit in the vertex colour of its "pane" glass; `town_surface.gdshader` compares
+them with `glass_time`, which DayNight sets. No extra draws or nodes. White (or no colour) = lit
+all night, so glass built elsewhere just stays on. Call `b.light_window(ground)` before each new
+"pane" box. Lamps inside a sleeping house go down to `DayNight.ASLEEP` (node meta `town_bed`).
+Brightness: `WINDOW_NIGHT` in day_night.gd; much above 2.3 the bloom eats the lead lattice.
+See one house at an hour: `tests/building_personality_shots.gd -- Tailor --hour=22.6 --out=DIR`.
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
@@ -2346,8 +2358,10 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 ## Mounts, second pass: new bodies, nine mounts, flying and climbing (`scripts/mounts/`, Dec 2026)
 
 This replaces the MobRig bodies described in the Mounts section above.
-- `mount_mesh.gd` (`MountMesh`): smooth swept tubes (Catmull-Rom path, elliptical cross-sections, vertex-painted coats, domed ends), feathers, wing membranes, curved horns and spiral ram horns. Winding matches CharacterMeshes.lathe, so the outline pass works.
-- `mount_rig.gd` (`MountRig`): builds and animates the six body kinds in code: horse, wolf, lizard (sprawled legs), ram, griffin (eagle head, beak, feather collar, feathered wings, talons) and drake (horns, back and tail spines, membrane wings). `PLANS` holds proportions; a catalog `look` overrides them and adds colours, a coat pattern (dapple / spots / stripes / scales / saddleback / socks) and features (armor barding, feathering, glow_mane, glow_hooves, horn). Each one gets saddle, cloth, girth, stirrups and a bridle. Animation: a walk that blends into a gallop, idle breathing, looking about, ear flicks, tail swish, flight pitch and bank, wing beats and glides, legs tucked in flight.
+- `mount_mesh.gd` (`MountMesh`): swept tubes for the tack and wing bones, feathers, wing membranes, curved horns.
+- Bodies (redone Dec 21, Noah: the mounts "look eggbound"): every mount is now ONE sculpted, skinned mesh in `models/mounts/*.res`. No more capsule trunk with legs stuck on. `tools/sculpt/kirin.py` makes the kirins; `tools/sculpt/beasts.py <wolf|ram|griffin|drake|lizard>` makes the rest from shared limb muscles (`fore`, `hind`, `foot`) on each animal's own joints and trunk rows. Change a shape there, then `bash tools/sculpt/bake.sh wolf 16000` (python with numpy + scipy). Never edit the .res by hand.
+- `mount_rig.gd` (`MountRig`): puts the mesh on a skeleton that follows pivots, adds eyes, halter, saddle, girth, stirrups and wings, and animates. Height, width and saddle fit come from the mesh's `shape.plan` meta. `mount_gait.gd` plants the feet of all upright animals; the lizard walks with `_sprawl()`. Coats: `hide.gdshader` (`marking` = dark back, `striped` = bands, `scaled` = scales); the toon light brightens colours a lot, so pick them dark.
+- Pictures: `tests/mount_shots.gd -- --out=DIR --id=swiftfang,ram --views=side,back,three,front --speeds=0,16 [--rider=1] [--fly=1] [--far=1.4]` (~15 s in the cloud with opengl3).
 - `mount_catalog.gd`: 9 mounts. Hill Pony 120, Wallrunner Courser 380, Stonehorn Ram 900 (surefoot), Ironhoof Destrier 1200 (armoured), Swiftfang wolf 1600 (gallop 25), Cragback Climber 2200 (climb), Starfire Courser 3800 (gallop 30, glowing), Skyreaver Griffin 6000 (fly), Emberwing Drake 9500 (fly, 42 m/s). The old ids pony / courser / ram are kept, so existing saves still work.
 - `mount.gd` abilities, run in `_physics_process` at priority -5 (after PlayerController -10, before the body 0):
   - fly: hold Space in the air to take off. Space climbs, Ctrl/C dives, and forward flight follows the camera pitch. Flight speeds come from `fly`. The rider lands on touching the ground, and the ceiling is 320 m above the ground below.
@@ -2359,7 +2373,7 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
-- Not done yet: nobody has looked at the bodies on screen (headless only). The next step is screenshots of every mount on the shop stage, to tune proportions and colours. Mounts also have no sounds.
+- Known leftover: the griffin's folded wing feathers stand up like a comb on the ground.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
@@ -2893,6 +2907,21 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
+- Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
+  stair steps and every dithered fade (trees between LODs) showed as dots. Setting `upscaler` (Display > Upscaling),
+  default "Sharp (FSR 2)": temporal, rebuilds a 4K picture from several frames, also used at 100% scale as antialiasing.
+  Needs Forward+; anything else falls back to FSR 1 / bilinear.
+- Cost on Noah's 3060 Ti at 4K, beyond (his game was running, so only the ratios count): FSR 2 from 1080p about
+  1.1-1.4x the old frame's GPU time, from 1440p about 1.6-1.8x. Hence the cap stays at 1080p. Worth re-timing with
+  the game closed. During a fast camera turn edges still show a fine dotted fringe at the 1080p cap.
+- Screen effects that differ per frame or read the pixel grid now go through a temporal filter: moving things need real
+  motion vectors (node transforms and TIME are fine; plants driven by `plant_wind` are not covered, small sway only).
+- BeyondTerrain: LOD step 8 dropped, ranges 450 / 1200 m (far ridges had flat 32 m facets).
+- water_pbr: far swells bend and sink into gust patches, so lakes no longer look striped from a hill.
+- `tests/far_view_shots.gd`: same far view per upscaler, `--pan` for ghosting, `--gpu=8` for timings taken in turns.
+  FSR 2 does not get through on the cloud's software renderer (use `--modes=none:1` there); compare it on a real card.
 
 ## Secret places looks (2026-12-21, thread "Make secret places look special")
 - Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber

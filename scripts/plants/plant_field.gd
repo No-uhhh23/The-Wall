@@ -150,8 +150,13 @@ func _slope(i: int) -> Color:
 		var o := _xf[i].origin
 		var d := float(PlantMesh.SPECIES[_sp[i]].r) * 4.0 * _xf[i].basis.y.length()
 		var y: float = ground.call(o.x, o.z)
-		_lie[i] = Color((ground.call(o.x + d, o.z) - y) / d, (ground.call(o.x - d, o.z) - y) / d,
-				(ground.call(o.x, o.z + d) - y) / d, (ground.call(o.x, o.z - d) - y) / d)
+		var rise := PackedFloat32Array()
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			# where the ground curves away under a root, go by the lower part
+			var near: float = (ground.call(o.x + way.x * d, o.z + way.y * d) - y) / d
+			var far: float = (ground.call(o.x + way.x * d * 2.0, o.z + way.y * d * 2.0) - y) / (d * 2.0)
+			rise.append(minf(near, far))
+		_lie[i] = Color(rise[0], rise[1], rise[2], rise[3])
 	return _lie[i]
 
 

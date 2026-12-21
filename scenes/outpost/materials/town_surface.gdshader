@@ -91,6 +91,9 @@ uniform float roughness : hint_range(0.0, 1.0) = 1.0;
 uniform float reflectivity : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
+// Glass: the clock, 0 at noon .. 1 at the next noon (DayNight). Every window
+// carries its own hours in COLOR (scripts/outpost/town/town_hours.gd).
+uniform float glass_time = 0.0;
 group_uniforms painterly;
 uniform float paint_strength : hint_range(0.0, 1.0) = 0.10;
 uniform float paint_scale : hint_range(0.01, 20.0) = 0.5;
@@ -846,6 +849,14 @@ void fragment() {
 	METALLIC = metallic;
 	ROUGHNESS = roughness;
 	SPECULAR = reflectivity;
-	float glow_mask = pattern == 11 ? smoothstep(0.3, 0.6, p.x) * (0.75 + 0.5 * id) : 1.0;
+	float glow_mask = 1.0;
+	if (pattern == 11) {
+		// r = goes dark, g = lit again, b = how bright; white = all night
+		float lit = max(1.0 - smoothstep(COLOR.r, COLOR.r + 0.001, glass_time), step(COLOR.g, glass_time));
+		if (COLOR.r > 0.995) lit = 1.0;
+		// a lamp somewhere in the room, not a sheet of light
+		float room = 0.62 + 0.55 * sn_noise(v_world_pos.xz * 1.9 + v_world_pos.y * 1.3);
+		glow_mask = smoothstep(0.3, 0.6, p.x) * (0.75 + 0.4 * id) * lit * room * mix(0.6, 1.0, COLOR.b);
+	}
 	EMISSION = emission_color.rgb * emission_energy * glow_mask;
 }
