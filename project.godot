@@ -50,6 +50,10 @@ lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
 
+turf_sward={
+"type": "sampler2D",
+"value": "res://art/textures/turf/sward.png"
+}
 plant_viewer={
 "type": "vec4",
 "value": Vector4(0, 0, 0, 0)

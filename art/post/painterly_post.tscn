@@ -1,9 +1,15 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Shader" path="res://art/shaders/post_painterly.gdshader" id="1_post"]
+[ext_resource type="Shader" path="res://art/shaders/post_painterly_turf.gdshader" id="2_turf"]
+
+[sub_resource type="ShaderMaterial" id="TurfMat"]
+render_priority = -128
+shader = ExtResource("2_turf")
 
 [sub_resource type="ShaderMaterial" id="PostMat"]
 render_priority = -128
+next_pass = SubResource("TurfMat")
 shader = ExtResource("1_post")
 
 [sub_resource type="QuadMesh" id="PostQuad"]

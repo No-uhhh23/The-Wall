@@ -11,6 +11,7 @@ static func patch(blades: int, of: int, size: float, hmin: float, hmax: float, s
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()   # x = -1 or 1 on the blade's two edges, 0 at the tip
 	var cu := PackedFloat32Array()
 	var idx := PackedInt32Array()
 	for b in blades:
@@ -31,10 +32,12 @@ static func patch(blades: int, of: int, size: float, hmin: float, hmax: float, s
 				v.append(root + Vector3(0, h * t, 0) + dir * bend * t * t)
 				n.append(side * s)
 				uv.append(Vector2(float(b) / of, t))
+				uv2.append(Vector2(s, 0))
 				cu.append_array([root.x, root.z, half * (1.0 - t * 0.45), phase])
 		v.append(root + Vector3(0, h * (1.0 - bend / h * 0.12), 0) + dir * bend)
 		n.append(side)
 		uv.append(Vector2(float(b) / of, 1.0))
+		uv2.append(Vector2.ZERO)
 		cu.append_array([root.x, root.z, 0.0, phase])
 		for r in rows - 1:
 			var i := first + r * 2
@@ -46,6 +49,7 @@ static func patch(blades: int, of: int, size: float, hmin: float, hmax: float, s
 	a[Mesh.ARRAY_VERTEX] = v
 	a[Mesh.ARRAY_NORMAL] = n
 	a[Mesh.ARRAY_TEX_UV] = uv
+	a[Mesh.ARRAY_TEX_UV2] = uv2
 	a[Mesh.ARRAY_CUSTOM0] = cu
 	a[Mesh.ARRAY_INDEX] = idx
 	var m := ArrayMesh.new()
