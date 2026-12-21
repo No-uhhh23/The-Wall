@@ -35,7 +35,7 @@ func _physics_process(delta: float) -> void:
 	_t -= delta
 	if _t <= 0.0:
 		_t = spawn_every * randf_range(0.7, 1.3)
-		if rivals.size() < max_rivals:
+		if rivals.size() < (1 if EconomyBalance.is_green() else max_rivals):
 			spawn_one()
 
 
@@ -64,7 +64,8 @@ func spawn_one() -> Node3D:
 	Wardrobe.fighter(npc, 3)
 	var cb := npc.get_node_or_null("NpcCombatBrain")
 	if cb:
-		cb.aggression = randf_range(0.25, 0.7)
+		# Nobody hunts a green player: they defend themselves, no more.
+		cb.aggression = 0.0 if EconomyBalance.is_green() else randf_range(0.25, 0.7)
 	rivals.append(npc)
 	return npc
 

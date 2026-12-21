@@ -18,8 +18,8 @@ extends RefCounted
 # --- Monster levels ---------------------------------------------------------------
 
 ## Each region of the land beyond has a level floor and cap; monsters there
-## match your level inside that band (+-1). Near the Wall (zone 0) the band is
-## 1..12, at the far north edge (zone 1) it is 13..40.
+## match your level inside that band (+-1). Around the first gate (zone 0) the
+## band is 1..12, in the lands farthest from it (zone 1) it is 13..40.
 const ZONE_FLOOR := Vector2i(1, 13)
 const ZONE_CAP := Vector2i(12, 40)
 ## Bosses stand this many levels above what their region would field for you.
@@ -29,6 +29,28 @@ const BOSS_MIN := 5
 ## Night makes monsters this much tougher (MobSpawner already adds bigger packs).
 const NIGHT_LEVELS := 1
 const MAX_MOB_LEVEL := 42
+
+# --- The first area ---------------------------------------------------------------
+
+## Everyone's first crossing comes out at GateLocks.FIRST_GATE. Within
+## START_RADIUS m of it the land is zone 0; from there it hardens steadily and
+## reaches zone 1 at FAR_RADIUS m. (It used to be measured from the Wall, which
+## put the first gate in a level 8+ band.)
+const START_RADIUS := 320.0
+const FAR_RADIUS := 2600.0
+## From this level on nothing below holds back any more.
+const SEASONED_LEVEL := 5
+## A green player meets only monsters with at most this much base health:
+## THREAT_BASE + THREAT_PER_LEVEL a level + THREAT_PER_M per metre past START_RADIUS.
+const THREAT_BASE := 50.0
+const THREAT_PER_LEVEL := 25.0
+const THREAT_PER_M := 0.12
+## What roams the first area while you are green, whatever the biome: id -> weight.
+## Mostly things on foot, so any weapon can reach them.
+const START_MOBS := {&"shardling": 3.0, &"mossling": 2.0, &"thornkin": 1.5, &"glassmoth": 0.6, &"prism_wisp": 0.5}
+const START_PACK_MAX := 2
+## The first levels come quickly: kill XP times this, by level (1, 2, 3, 4).
+const GREEN_XP := [2.5, 2.0, 1.6, 1.3]
 
 ## Growth per monster level (level 1 = the MobCatalog numbers). A level 40
 ## monster has ~4.1x health and ~3.9x damage; a level 40 player in good gear
@@ -69,10 +91,63 @@ const TIER_FROM_LEVEL := [0, 8, 16, 25, 34]
 
 # --- Levels -------------------------------------------------------------------------
 
-## 0 next to the Wall (south, +Z) .. 1 at the far north edge.
+## Metres from the first gate.
+static func start_distance(xz: Vector2) -> float:
+	return xz.distance_to(BeyondTravel.SPAWNS[GateLocks.FIRST_GATE].xz)
+
+
+## 0 around the first gate .. 1 in the lands farthest from it.
 static func zone_t(xz: Vector2) -> float:
-	var half := BeyondWorldGen.HALF
-	return clampf((half - xz.y) / (half * 2.0), 0.0, 1.0)
+	return clampf((start_distance(xz) - START_RADIUS) / (FAR_RADIUS - START_RADIUS), 0.0, 1.0)
+
+
+## A player still finding their feet (below SEASONED_LEVEL).
+static func is_green(player_level: int = -1) -> bool:
+	return (PlayerData.level if player_level < 1 else player_level) < SEASONED_LEVEL
+
+
+## Green player inside the first area: small packs, no elites, no warbands.
+static func is_start_area(xz: Vector2, player_level: int = -1) -> bool:
+	return is_green(player_level) and start_distance(xz) < START_RADIUS
+
+
+## The most base health a monster at `xz` may have for this player (INF once seasoned).
+static func threat_limit(xz: Vector2, player_level: int = -1) -> float:
+	if not is_green(player_level):
+		return INF
+	var lvl := PlayerData.level if player_level < 1 else player_level
+	return THREAT_BASE + THREAT_PER_LEVEL * (lvl - 1) + THREAT_PER_M * maxf(start_distance(xz) - START_RADIUS, 0.0)
+
+
+## `ids` without the monsters too tough for a green player at `xz`; the
+## weakest one if that leaves none.
+static func fair_mobs(ids: Array, xz: Vector2, player_level: int = -1) -> Array:
+	var limit := threat_limit(xz, player_level)
+	if limit == INF or ids.is_empty():
+		return ids
+	var hp := func(id: StringName) -> float: return float(MobCatalog.MOBS[id].get("health", 50.0))
+	var out := ids.filter(func(id: StringName) -> bool: return hp.call(id) <= limit)
+	if out.is_empty():
+		var weakest: StringName = ids[0]
+		for id: StringName in ids:
+			if hp.call(id) < hp.call(weakest):
+				weakest = id
+		out = [weakest]
+	return out
+
+
+## Extra levels a guarded place adds: `plus` for a seasoned player, at most 1
+## for a green one, none in the first area.
+static func guard_levels(xz: Vector2, plus: int, player_level: int = -1) -> int:
+	if is_start_area(xz, player_level):
+		return 0
+	return mini(plus, 1) if is_green(player_level) else plus
+
+
+## Kill XP multiplier for the first levels.
+static func green_xp(player_level: int = -1) -> float:
+	var lvl := PlayerData.level if player_level < 1 else player_level
+	return float(GREEN_XP[lvl - 1]) if lvl <= GREEN_XP.size() else 1.0
 
 
 static func zone_floor(t: float) -> int:

@@ -1868,10 +1868,22 @@ vault (steel, rune dial), hoard (gold dragon scales, horns).
 `EconomyBalance` (static) holds the numbers that decide how fast you level and
 get rich; other systems call it instead of keeping their own formulas.
 
-- Monster levels: each region has a floor..cap band, 1..12 next to the Wall
-  rising to 13..40 at the far north edge; monsters match your level (+-1)
-  inside the band (`MobSpawner.level_at`). Night +1. Bosses: band level +2,
-  never below 5. Per level: health +8 %, damage +7.5 % (`Mob.create`).
+- Monster levels: each region has a floor..cap band, 1..12 around the first
+  gate (`GateLocks.FIRST_GATE`, Glasswind Steppe) rising with distance from it
+  to 13..40 from 2.6 km out (`zone_t`, which also orders the cave's doorways);
+  monsters match your level (+-1) inside the band (`MobSpawner.level_at`).
+  Night +1. Bosses: band level +2, never below 5. Per level: health +8 %,
+  damage +7.5 % (`Mob.create`).
+- First area (Dec 21; Noah was killed at once at level 1, because `zone_t` was
+  measured from the Wall and the first gate sat in a level 8+ band). Below
+  `SEASONED_LEVEL` (5): within `START_RADIUS` (320 m) of the gate only
+  `START_MOBS` roam, 1-2 at a time, no elites, no warbands, no night bonus;
+  farther out `fair_mobs` drops monsters with too much base health for your
+  level (spawner, small places, gate wardens, story guards) and guarded places
+  add at most 1 level. Rivals: one at a time and they don't start fights; no
+  ambushes by townspeople. Kill XP x2.5/2/1.6/1.3 at levels 1-4 and it counts
+  at once instead of being carried home.
+  Check: `tests/first_area_test.gd` (`-- --fights`, `-- --land`).
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
   +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35

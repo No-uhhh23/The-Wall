@@ -6,7 +6,8 @@ extends Node3D
 ## ACTIVE_RADIUS of a cell, it may get a pack of the monsters that live in its
 ## biome (MobCatalog "biomes"), placed on dry, walkable ground. Cells beyond
 ## DESPAWN_RADIUS are emptied again. A cleared cell stays empty for
-## RESPAWN_TIME seconds. Monsters get tougher further north, away from the Wall.
+## RESPAWN_TIME seconds. Monsters get tougher the further you go from the first
+## gate (EconomyBalance.zone_t), which starts gentle for new players.
 ##
 ## Hook (one line in beyond.gd, after the player exists):
 ##     MobSpawner.attach(self)
@@ -196,16 +197,22 @@ func _populate(c: Vector2i) -> void:
 	if centre == Vector2.INF:
 		return
 	var biome := gen.biome_at(centre.x, centre.y)
-	var choices := MobCatalog.for_biome(biome)
-	if choices.is_empty():
+	var start := EconomyBalance.is_start_area(centre)
+	var weights := {}
+	if start:
+		weights = EconomyBalance.START_MOBS
+	else:
+		for cid in EconomyBalance.fair_mobs(MobCatalog.for_biome(biome), centre):
+			weights[cid] = float(MobCatalog.MOBS[cid].get("weight", 1.0))
+	if weights.is_empty():
 		return
 	var total := 0.0
-	for id in choices:
-		total += float(MobCatalog.MOBS[id].get("weight", 1.0))
+	for cid in weights:
+		total += float(weights[cid])
 	var pick := rng.randf() * total
-	var id: StringName = choices[0]
-	for cid in choices:
-		pick -= float(MobCatalog.MOBS[cid].get("weight", 1.0))
+	var id: StringName = weights.keys()[0]
+	for cid in weights:
+		pick -= float(weights[cid])
 		if pick <= 0.0:
 			id = cid
 			break
@@ -215,7 +222,9 @@ func _populate(c: Vector2i) -> void:
 	var level := level_at(centre, rng.randi_range(-1, 1))
 	# Night (day/night thread's WorldTime): bigger packs, a level tougher.
 	var night := night_amount()
-	if night > 0.5:
+	if start:
+		n = 1 if d.get("flying", false) else rng.randi_range(1, EconomyBalance.START_PACK_MAX)
+	elif night > 0.5:
 		if int(pack[1]) > 1 or rng.randf() < 0.5:
 			n += 1
 		level += 1
@@ -233,13 +242,13 @@ func _populate(c: Vector2i) -> void:
 		m.position = Vector3(xz.x, y, xz.y)
 		m.rotation.y = rng.randf() * TAU
 		m.home = home
-		m.elite = roll_elite(rng, level, night)
+		m.elite = "" if start else roll_elite(rng, level, night)
 		add_child(m)
 		list.append(m)
 		m.died.connect(_on_died.bind(c))
 
 
-## One monster in ~14 is an elite (more by night and further north): a
+## One monster in ~14 is an elite (more by night and in harder lands): a
 ## named affix, an aura, twice the loot. Returns "" for an ordinary one.
 static func roll_elite(rng: RandomNumberGenerator, level: int, night: float) -> String:
 	var chance := 0.07 + clampf(level / 40.0, 0.0, 1.0) * 0.06 + (0.05 if night > 0.5 else 0.0)
@@ -273,8 +282,8 @@ static func night_amount() -> float:
 	return float(_world_time.night_amount())
 
 
-## Monsters match your level inside each region's band: 1..12 next to the
-## Wall (south, +Z), rising to 13..40 at the far north (EconomyBalance).
+## Monsters match your level inside each region's band: 1..12 around the
+## first gate, rising to 13..40 in the lands farthest from it (EconomyBalance).
 func level_at(xz: Vector2, jitter := 0) -> int:
 	return EconomyBalance.mob_level(EconomyBalance.zone_t(xz), -1, jitter)
 
@@ -406,15 +415,22 @@ func _update_pois(p: Vector3) -> void:
 				g.mobs = []
 
 
-## Which monsters keep a place of this kind in this biome: [id, ...].
-func poi_keepers(kind: String, biome: int, rng: RandomNumberGenerator) -> Array:
+## Which monsters keep a place of this kind in this biome: [id, ...]. With `at`,
+## only ones a green player can stand up to there.
+func poi_keepers(kind: String, biome: int, rng: RandomNumberGenerator, at := Vector2.INF) -> Array:
+	if at != Vector2.INF and EconomyBalance.is_start_area(at):
+		var ids: Array = EconomyBalance.START_MOBS.keys()
+		var keeper: StringName = ids[rng.randi() % ids.size()]
+		return [keeper] if kind in ["shrine", "cairn"] else [keeper, keeper]
 	match kind:
 		"fort_ruin", "watchtower":
 			var out: Array = [&"revenant_shieldbearer", &"revenant_archer", &"revenant"]
 			if kind == "fort_ruin":
 				out.append(&"revenant_archer" if rng.randf() < 0.5 else &"revenant")
-			return out
+			return out if at == Vector2.INF else EconomyBalance.fair_mobs(out, at)
 	var choices := MobCatalog.for_biome(biome)
+	if at != Vector2.INF:
+		choices = EconomyBalance.fair_mobs(choices, at)
 	if choices.is_empty():
 		return []
 	var tough: Array = choices.duplicate()
@@ -436,8 +452,10 @@ func _fill_poi(g: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([String(g.name), int(_time / POI_RESPAWN)])
 	var biome := gen.biome_at(c.x, c.z)
-	var ids := poi_keepers(String(g.kind), biome, rng)
-	var level := level_at(Vector2(c.x, c.z)) + 1
+	var here := Vector2(c.x, c.z)
+	var start := EconomyBalance.is_start_area(here)
+	var ids := poi_keepers(String(g.kind), biome, rng, here)
+	var level := level_at(here) + EconomyBalance.guard_levels(here, 1)
 	var night := night_amount()
 	var list: Array = []
 	for i in ids.size():
@@ -452,7 +470,9 @@ func _fill_poi(g: Dictionary) -> void:
 		m.position = Vector3(xz.x, y, xz.y)
 		m.rotation.y = rng.randf() * TAU
 		m.home = Vector3(xz.x, y, xz.y)
-		if i == 0 and rng.randf() < 0.35:
+		if start:
+			pass
+		elif i == 0 and rng.randf() < 0.35:
 			var keys := Mob.ELITES.keys()
 			m.elite = String(keys[rng.randi() % keys.size()])
 		elif i > 0:
