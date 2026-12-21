@@ -62,6 +62,8 @@ func _initialize() -> void:
 		elif kind == "hamlet":
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["mill", Vector3(10, 4, -42), Vector3(0, 9, -22)],
 				["lane", Vector3(-2, 2.2, -4), Vector3(-12, 2, -6)], ["ruin", Vector3(18, 3, -4), Vector3(10, 1.5, -10)], ["yard", Vector3(12, 3, 14), Vector3(0, 1, 0)]]
+		elif kind == "geode":
+			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["rim", Vector3(14, 5, -42), Vector3(-2, 2, -24)]]
 		elif kind == "giants_stair":
 			views = [["view", Vector3(22, 18, -62), Vector3(0, 8, 0)], ["tower", Vector3(9, 25, -6), Vector3(0, 21, 16)]]
 		else:

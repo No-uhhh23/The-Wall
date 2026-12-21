@@ -317,12 +317,13 @@ func _geode() -> void:
 		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(25.0, 27.5)
 		p.y = _ground(p.x, p.z) - rng.randf_range(0.6, 1.4)
 		var l := rng.randf_range(3.4, 5.2)
-		var out := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(PI * 0.5 + rng.randf_range(-0.15, 0.35), 0, rng.randf_range(-0.3, 0.3)))
-		_mon._piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(out.scaled_local(Vector3(l * 1.7, l * rng.randf_range(0.8, 1.3), l * 1.9)), p), shell)
+		# the models are tall thin spikes (0.3 x 1.25 x 0.25): stood up and widened into slabs
+		var out := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.35, 0.35)))
+		_mon._piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(out.scaled_local(Vector3(l * 3.6, l * rng.randf_range(0.9, 1.4), l * 3.0)), p), shell)
 		if k % 2 == 0:
 			var q := p + Vector3(cos(a + 0.12), 0, sin(a + 0.12)) * rng.randf_range(3.0, 5.0)
 			q.y = _ground(q.x, q.z) - 0.3
-			_mon._piece(["stone3", "stone1"][k % 4 / 2], Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled(Vector3.ONE * rng.randf_range(1.2, 2.2)), q), shell)
+			_mon._piece(["stone3", "stone1"][k % 4 / 2], Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))).scaled_local(Vector3(4.0, 1.0, 4.0) * rng.randf_range(1.6, 2.6)), q), shell)
 		var inward := (-p.normalized() * 0.5 + Vector3(0, 1.0, 0)).normalized()
 		inward.x += rng.randf_range(-0.2, 0.2)
 		_crystal(p + Vector3(0, 1.8, 0) - p.normalized() * 1.5, inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
