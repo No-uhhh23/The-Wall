@@ -13,17 +13,25 @@ const GRID := 8.0            # one placement attempt per GRID x GRID metres
 const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
 const ROCK_RANGE := 2600.0
 
-enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG }
+enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG,
+	HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE, POOL }
+## Region pieces built by BeyondShapes (beyond_shapes.gd): banded hoodoos,
+## cacti and agaves, a giant's ribcage (Sunscar); basalt columns, lava vents
+## and obsidian (Ashen); glass-leaved trees (Shimmerglass); murky pools with
+## lily pads (Mirefen) and frozen ponds (Frostpeaks). SPIRE is a stacked stone
+## pillar and SHARD an ice cluster.
+const POOL_RADII := [4.0, 6.0, 9.0]
 
 ## Per biome: { Kind: chance per GRID cell }
 const DENSITY := {
 	BeyondWorldGen.Biome.VALE: {Kind.BROADLEAF: 0.024, Kind.SHRUB: 0.035, Kind.BOULDER: 0.004, Kind.LOG: 0.0015},
 	BeyondWorldGen.Biome.DEEPWOOD: {Kind.BROADLEAF: 0.16, Kind.PINE: 0.13, Kind.SHRUB: 0.06, Kind.BOULDER: 0.006, Kind.LOG: 0.008},
-	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.035, Kind.BOULDER: 0.008, Kind.SHARD: 0.0015},
-	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.006, Kind.SHRUB: 0.01, Kind.BOULDER: 0.006, Kind.SPIRE: 0.004},
-	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006},
-	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.015, Kind.BOULDER: 0.006, Kind.SHARD: 0.005},
-	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
+	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.045, Kind.BOULDER: 0.009, Kind.SHARD: 0.0035, Kind.POOL: 0.0008},
+	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.0035,
+		Kind.SUCCULENT: 0.016, Kind.BONES: 0.0003},
+	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.006},
+	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.0035, Kind.BASALT: 0.003, Kind.VENT: 0.0012},
+	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.012, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
 }
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
@@ -36,6 +44,7 @@ var gen: BeyondWorldGen
 var _bodies: Array[RID] = []
 var _meshes := {}            # Kind -> Array of Mesh variants
 var _mesh_counts: Array = []  # Kind -> how many variants (read by the planners)
+var _frozen_pools: Array = []  # POOL variants with an icy surface (Frostpeaks)
 var _shapes := {}            # key -> Shape3D (kept alive for the bodies)
 var _rng := RandomNumberGenerator.new()
 var _cluster := FastNoiseLite.new()
@@ -89,7 +98,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 1
+const PLAN_VERSION := 2
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -126,7 +135,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var acc := 0.0
 			for kind in table:
 				var p: float = table[kind]
-				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL]:
+				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL]:
 					p *= cluster
 				acc += p
 				if roll < acc:
@@ -157,7 +166,8 @@ func _build_cell(cell: Dictionary) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
-		mm.mesh = _meshes[kind][key % 16]
+		var v: int = key % 16
+		mm.mesh = _frozen_pools[v - 8] if kind == Kind.POOL and v >= 8 else _meshes[kind][v]
 		mm.instance_count = list.size()
 		await Pace.rest("scatter: kind")
 		for n in list.size():
@@ -165,13 +175,15 @@ func _build_cell(cell: Dictionary) -> void:
 			var col: Color = list[n][1]
 			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
 		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], key % 16]
+		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], v]
 		mmi.multimesh = mm
-		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP] else TREE_RANGE
+		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN] else TREE_RANGE
+		if kind == Kind.SUCCULENT or kind == Kind.POOL:
+			far = 500.0
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 100.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		if kind == Kind.SHRUB or kind == Kind.LOG:
+		if kind in [Kind.SHRUB, Kind.LOG, Kind.SUCCULENT, Kind.POOL, Kind.VENT]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		instance_count += list.size()
@@ -192,8 +204,28 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
-	if kind == Kind.CRYSTAL and nrm.y < 0.7:
+	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.BONES] and nrm.y < 0.75:
 		return
+	if kind == Kind.SUCCULENT and nrm.y < 0.82:
+		return
+	var pool_variant := -1
+	if kind == Kind.POOL:
+		# Only in a hollow: the rim must stand at least as high as the water.
+		if nrm.y < 0.97:
+			return
+		pool_variant = _rng.randi() % POOL_RADII.size()
+		var pr: float = POOL_RADII[pool_variant]
+		var low := y
+		for k in 8:
+			var a := k * TAU / 8.0
+			low = minf(low, gen.height_at(x + cos(a) * pr * 0.5, z + sin(a) * pr * 0.5))
+		for k in 10:
+			var a := k * TAU / 10.0
+			if gen.height_at(x + cos(a) * pr * 1.3, z + sin(a) * pr * 1.3) < low + 0.05:
+				return
+		y = low + 0.06
+		if b == BeyondWorldGen.Biome.FROSTPEAKS:
+			pool_variant += 8   # frozen over (BeyondScatter._frozen_pools)
 	var yaw := _rng.randf() * TAU
 	var s := 1.0
 	var color := Color.WHITE
@@ -247,18 +279,41 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			color = Color(0.36, 0.27, 0.19).lerp(Color(0.3, 0.4, 0.2), _rng.randf() * 0.7)
 			basis = BeyondGroundCover._basis_up(nrm) * Basis(Vector3.UP, yaw)
 			shape_key = "log"
-		Kind.SHARD:
-			s = _rng.randf_range(0.6, 2.0)
-			color = Color(0.08, 0.07, 0.09) if b == BeyondWorldGen.Biome.ASHEN else Color(0.75, 0.88, 0.98)
-			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.4, 0.4)) * Basis(Vector3.FORWARD, _rng.randf_range(-0.3, 0.3))
-			shape_key = "spire"
+		Kind.SHARD, Kind.OBSIDIAN:
+			s = _rng.randf_range(0.9, 2.4)
+			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.3, 0.3)) * Basis(Vector3.FORWARD, _rng.randf_range(-0.25, 0.25))
+			shape_key = "crystal"
+		Kind.HOODOO:
+			s = _rng.randf_range(0.7, 1.3)
+			shape_key = "hoodoo"
+		Kind.SUCCULENT:
+			s = _rng.randf_range(0.7, 1.3)
+		Kind.BONES:
+			s = _rng.randf_range(0.9, 1.4)
+			basis = BeyondGroundCover._basis_up(nrm) * Basis(Vector3.UP, yaw)
+		Kind.BASALT:
+			s = _rng.randf_range(0.8, 1.4)
+			shape_key = "basalt"
+		Kind.VENT:
+			s = _rng.randf_range(0.8, 1.3)
+			shape_key = "vent"
+		Kind.GLASSTREE:
+			s = _rng.randf_range(0.8, 1.35)
+			color = Color.from_hsv(_rng.randf_range(0.55, 0.72), 0.12, 1.0)
+			shape_key = "trunk"
+		Kind.POOL:
+			s = _rng.randf_range(0.85, 1.1)
 	var sink := 0.3 * s
 	if kind == Kind.OUTCROP:
 		sink = 0.45 * s
-	elif kind == Kind.LOG:
-		sink = 0.1
+	elif kind in [Kind.LOG, Kind.SUCCULENT, Kind.POOL]:
+		sink = 0.0 if kind == Kind.POOL else 0.1
+	elif kind == Kind.BONES:
+		sink = 1.2 * s   # half buried
+	elif kind == Kind.GLASSTREE:
+		sink = 0.2
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
-	var key: int = kind * 16 + _rng.randi() % _mesh_counts[kind]
+	var key: int = kind * 16 + (pool_variant if pool_variant >= 0 else _rng.randi() % _mesh_counts[kind])
 	var species := _species(kind, b, key % 16)
 	if species != "":
 		xf.origin.y = y - 0.08 * s
@@ -290,6 +345,22 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 			shape = _shape("%s_%s" % [shape_key, q], func():
 				var c := CylinderShape3D.new(); c.radius = base_r * q; c.height = base_h * q; return c)
 			shape_xf = Transform3D(basis.orthonormalized(), Vector3(x, y, z)) * Transform3D(Basis.IDENTITY, Vector3(0, base_h * q * 0.5 - 0.3 * q, 0))
+		"hoodoo":
+			var q := snappedf(s, 0.2)
+			shape = _shape("hoodoo_%s" % q, func():
+				var c := CylinderShape3D.new(); c.radius = 2.4 * q; c.height = 16.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 8.0 * q - 0.3 * q, z))
+		"basalt":
+			var q := snappedf(s, 0.2)
+			shape = _shape("basalt_%s" % q, func():
+				var c := CylinderShape3D.new(); c.radius = 3.0 * q; c.height = 5.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 2.2 * q, z))
+		"vent":
+			# A wide sunk sphere: a mound you can walk up, not a wall.
+			var q := snappedf(s, 0.2)
+			shape = _shape("vent_%s" % q, func():
+				var c := SphereShape3D.new(); c.radius = 8.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y - 6.5 * q, z))
 		"outcrop":
 			var q := snappedf(s, 0.5)
 			shape = _shape("outcrop_%s" % q, func():
@@ -456,18 +527,61 @@ func _make_meshes() -> void:
 		[_lumpy(_cyl(0.32, 0.42, 6.0, 7, 3), 0.08, 50), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(0, 0.38, 0)), logwood],
 		[_cyl(0.06, 0.12, 1.4, 5), Transform3D(Basis(Vector3.RIGHT, -0.8), Vector3(0.8, 0.7, -0.45)), logwood],
 	])]
-	# Spire: tall, tapering, lumpy column (hoodoos, stone horns).
+	# Spire: a weathered stack of leaning stone layers (BeyondShapes).
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.SPIRE] = [_compose([
-		[_lumpy(_cyl(1.2, 3.4, 30.0, 7, 6), 0.25, 15), Vector3(0, 15.0, 0), stone],
-		[_lumpy(_sphere(2.2, 7, 4), 0.3, 16), Vector3(0, 30.0, 0), stone],
-	])]
-	# Shard: a sharp, slightly glossy spike (obsidian or ice).
+	_meshes[Kind.SPIRE] = [BeyondShapes.stone_stack(15, stone), BeyondShapes.stone_stack(16, stone), BeyondShapes.stone_stack(17, stone)]
+	# Shard: clusters of ice (Frostpeaks) and obsidian (Ashen), CrystalCluster druses.
 	var gloss := stone.duplicate() as StandardMaterial3D
 	gloss.roughness = 0.25
 	gloss.metallic = 0.3
+	var ice := []
+	var obsidian := []
+	for k in 3:
+		var im := CrystalCluster.build(5101 + k * 23, 9.0, [0.35, 0.7, 1.0][k])
+		im.surface_set_material(0, CrystalCluster.material("ice", 0.6))
+		ice.append(im)
+		var om := CrystalCluster.build(5203 + k * 29, 9.0, [0.5, 0.8, 1.0][k])
+		om.surface_set_material(0, CrystalCluster.material("obsidian", 0.35))
+		obsidian.append(om)
+		await Pace.rest("scatter: crystals")
+	_meshes[Kind.SHARD] = ice
+	_meshes[Kind.OBSIDIAN] = obsidian
+	# Region pieces (BeyondShapes): vertex-coloured, so one material each.
+	var sandstone := stone.duplicate() as StandardMaterial3D   # banded rock
+	var painted := StandardMaterial3D.new()                     # bone, cactus, glass bark
+	painted.vertex_color_use_as_albedo = true
+	painted.vertex_color_is_srgb = true
+	painted.roughness = 0.9
+	var magma: Material = _art.glow(Color(1.0, 0.42, 0.1), 3.2) if _art else _magma_fallback()
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.SHARD] = [_compose([[_lumpy(_cyl(0.0, 3.0, 30.0, 5, 4), 0.15, 17), Vector3(0, 15.0, 0), gloss]])]
+	_meshes[Kind.HOODOO] = [BeyondShapes.hoodoo(61, sandstone), BeyondShapes.hoodoo(62, sandstone), BeyondShapes.hoodoo(63, sandstone)]
+	await Pace.rest("scatter: meshes")
+	_meshes[Kind.SUCCULENT] = [BeyondShapes.succulent(0, 64, painted), BeyondShapes.succulent(0, 65, painted),
+		BeyondShapes.succulent(1, 66, painted), BeyondShapes.succulent(2, 67, painted), BeyondShapes.succulent(2, 68, painted)]
+	await Pace.rest("scatter: meshes")
+	_meshes[Kind.BONES] = [BeyondShapes.ribcage(69, 7, painted), BeyondShapes.ribcage(70, 5, painted)]
+	await Pace.rest("scatter: meshes")
+	_meshes[Kind.BASALT] = [BeyondShapes.basalt(71, stone), BeyondShapes.basalt(72, stone), BeyondShapes.basalt(73, stone)]
+	await Pace.rest("scatter: meshes")
+	_meshes[Kind.VENT] = [BeyondShapes.lava_vent(74, stone, magma), BeyondShapes.lava_vent(75, stone, magma)]
+	await Pace.rest("scatter: meshes")
+	var glass_trees := []
+	for k in 4:
+		glass_trees.append(BeyondShapes.glass_tree(76 + k, painted, CrystalCluster.material(["teal", "violet", "blue", "rose"][k], 0.8)))
+		await Pace.rest("scatter: crystals")
+	_meshes[Kind.GLASSTREE] = glass_trees
+	await Pace.rest("scatter: meshes")
+	var murk: Material = _art.water({"shallow_color": Color(0.24, 0.3, 0.17), "deep_color": Color(0.07, 0.11, 0.07),
+		"min_alpha": 0.86, "max_alpha": 0.97, "foam_width": 0.3}) if _art else painted
+	var frozen: Material = _art.toon(Color(0.74, 0.87, 0.97), {"specular_strength": 0.9, "specular_glossiness": 48.0}) if _art else painted
+	# Mire pools (with lily pads) are variants 0-2, frozen ponds would need their own
+	# kind, so the Frostpeaks reuse them with an icy surface swapped in per biome.
+	_meshes[Kind.POOL] = []
+	for k in POOL_RADII.size():
+		_meshes[Kind.POOL].append(BeyondShapes.pool(80 + k, POOL_RADII[k], murk, painted, 3 + k * 4))
+	_frozen_pools = []
+	for k in POOL_RADII.size():
+		_frozen_pools.append(BeyondShapes.pool(90 + k, POOL_RADII[k], frozen))
 	await Pace.rest("scatter: meshes")
 	if NatureMats.available():
 		# Photo-textured bark, leaves and rock (art/nature_mats.gd).
@@ -475,7 +589,8 @@ func _make_meshes() -> void:
 		_restyle({bark: NatureMats.bark("oak"), pinebark: NatureMats.bark("pine"), leaf: NatureMats.leaves("broadleaf"),
 			needle: NatureMats.leaves("needles"), shrub: NatureMats.leaves("shrub"),
 			deadwood: NatureMats.bark("dead"), logwood: NatureMats.bark("dead"),
-			stone: rock, gloss: _art.from_standard(gloss) if _art else gloss})
+			stone: rock, gloss: _art.from_standard(gloss) if _art else gloss,
+			sandstone: _banded(rock), painted: _art.from_standard(painted) if _art else painted})
 	elif _art:
 		_restyle({bark: _art.toon(_art.PALETTE.wood_dark), pinebark: _art.toon(_art.PALETTE.wood_dark),
 			leaf: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
@@ -483,7 +598,8 @@ func _make_meshes() -> void:
 			shrub: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
 			deadwood: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
 			logwood: _art.from_standard(logwood),
-			stone: _art.from_standard(stone), gloss: _art.from_standard(gloss)})
+			stone: _art.from_standard(stone), gloss: _art.from_standard(gloss),
+			sandstone: _art.from_standard(sandstone), painted: _art.from_standard(painted)})
 
 
 ## A conifer: `radii` are the tier widths from the bottom up. Each tier is a
@@ -500,10 +616,27 @@ func _conifer(radii: Array, step: float, trunk_h: float, bark: Material, leaf: M
 	return _compose(parts)
 
 
+## The photo rock, letting a mesh's own colour bands show through (hoodoos).
+static func _banded(rock: ShaderMaterial) -> ShaderMaterial:
+	var m := rock.duplicate() as ShaderMaterial
+	m.set_shader_parameter("instance_tint", 0.8)
+	m.set_shader_parameter("cap_amount", 0.35)
+	return m
+
+
+static func _magma_fallback() -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.45, 0.12)
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.42, 0.1)
+	m.emission_energy_multiplier = 3.0
+	return m
+
+
 ## Swaps placeholder materials for the shared toon ones on every scatter mesh.
 func _restyle(swap: Dictionary) -> void:
 	for kind in _meshes:
-		for mesh: ArrayMesh in _meshes[kind]:
+		for mesh: ArrayMesh in _meshes[kind] + (_frozen_pools if kind == Kind.POOL else []):
 			for i in mesh.get_surface_count():
 				var m := mesh.surface_get_material(i)
 				if swap.has(m):

@@ -2058,6 +2058,35 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Animation LOD: `CharacterLook` poses far / off-screen NPCs every 2-8 frames (with the missed time, so same pace); local player and anyone close + on screen still every frame. `PoseDriver` follows `look.anim_frame` and catches up in ≤0.05 s substeps. Outpost CPU frame went ~18.8 ms -> ~7.5-8 ms headless.
 - Not done yet: terrain_pbr.gdshader is heavy per pixel (many texture taps + fbm noise); a distance LOD for it is the next GPU win. Beyond terrain still rebuilds chunk meshes on the main thread (6 ms budget/frame); moving that to a worker would remove small hitches. `_add_face` uploads ~40 ms of mesh in one frame.
 
+## Land beyond: region scenery and new creatures (Dec 21, `scripts/beyond/beyond_shapes.gd`)
+
+- Survey (Dec 21): Deepwood and Vale already looked lush; Sunscar (bare dunes, plain pole
+  spires), Ashen Reach (brown, black pebbles reading as holes, plain cone shards),
+  Frostpeaks (empty snow), Mirefen (no bog water) and Shimmerglass (sparse) were plain.
+- `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
+  profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
+  (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
+  2 agave), `ribcage` (half-buried giant bones), `basalt` (hex-packed columns with
+  cooling joints and tilted tops), `lava_vent` (slag cone, glowing crater pool, lava
+  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays),
+  `stone_stack` (leaning stacked layers; replaces the old tapered SPIRE), `pool` (ragged
+  flat water with lily pads). NOTE lathe winding: front faces are clockwise; it was
+  inverted once (looked hollow).
+- `BeyondScatter`: new kinds HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE,
+  POOL (PLAN_VERSION 2). SHARD is now ice clusters (Frostpeaks), OBSIDIAN obsidian
+  clusters (Ashen), both CrystalCluster. POOL only in hollows (rim checked higher than the
+  water); Frostpeaks pools use `_frozen_pools` (variant + 8 in the item key). Hoodoos use
+  `_banded(rock)` (instance_tint 0.8 so the vertex colour bands show). Magma is
+  `ArtStyle.glow`, no lights. Succulents/pools fade at 500 m, no shadows.
+- Ground cover: Badlands more dry tufts, Ashen pebbles grey cinders, Badlands pebbles brown.
+- New mobs (`mob_catalog.gd`, block "Dec 21"): Hoodoo Gargant (Sunscar, sandstone golem),
+  Ember Salamander (Ashen, legged serpent, fire spit), Lantern Toad (Mirefen, tongue +
+  bile), Glassmoth (Shimmerglass, moth flyer, dust slam + prism shard). Existing loot ids.
+- Looks: `tests/beyond_shapes_shots.gd -- out.png` (all pieces on a plain floor, ~2 min),
+  `tests/region_features_shots.gd -- --no-mobs --no-mount --no-loot --out=DIR
+  [--kinds=HOODOO,VENT]` (each kind in the real land, ~2 min per shot in the cloud),
+  `tests/region_survey.gd` (eye-level + raised view from deep inside each region).
+
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
 
 - `BeyondStructures` (node "Structures", built in beyond.gd after the landmarks,

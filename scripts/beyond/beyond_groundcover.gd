@@ -30,7 +30,7 @@ const DENSITY := {
 	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.04, Item.FLOWER_V: 0.02, Item.PEBBLE: 0.01},
 	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
 	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.06},
-	B.BADLANDS: {Item.GRASS: 0.06, Item.PEBBLE: 0.09},
+	B.BADLANDS: {Item.GRASS: 0.14, Item.GRASS_TALL: 0.03, Item.PEBBLE: 0.07},
 	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
 	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.03, Item.PEBBLE: 0.01},
@@ -299,6 +299,10 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 		Item.PEBBLE:
 			s = rng.randf_range(0.5, 1.6)
 			col = Color8(_rock_byte(x, z, 0), _rock_byte(x, z, 1), _rock_byte(x, z, 2)).lightened(rng.randf_range(-0.1, 0.1))
+			if b == B.ASHEN:
+				col = col.lerp(Color(0.36, 0.33, 0.32), 0.7)   # grey cinders, not black holes
+			elif b == B.BADLANDS:
+				col = col.lerp(Color(0.56, 0.44, 0.34), 0.6)   # weathered brown stones
 			basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - (0.0 if item == Item.GRASS else 0.05), z))
 	if not items.has(item):
