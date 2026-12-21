@@ -5,3 +5,4 @@ addons/ziva_agent/
 
 # Lily's VRoid model stays on Noah's PC (licence: personal non-profit, no redistribution)
 models/lily/*.vrm
+__pycache__/

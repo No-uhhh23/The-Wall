@@ -2511,13 +2511,25 @@ drives `set_phase` and `telegraph`. Pictures: `tests/boss_look_shots.gd` (OUT, O
 Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws had it backwards.
 `toon_cloth` no longer flips NORMAL on back faces (Godot already does), so capes are not pale from behind.
 
-## Music (Dec 18)
+## Music (Dec 18, big update Dec 21)
 
-`tools/music/render.py` (numpy, scipy, soundfile; about 7 minutes for everything) renders the 27 tracks in
-`audio/music/` from `scores.py`. `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and
-`pick_track()` the file: a day and a night theme per region, castle, ruins, cave, vault. The boss theme is
-three layers of equal length; `set_boss(on, stage)` adds one per stage. Wild themes resume where they left
-off and rest after two plays. Test: `tests/music_test.gd`. Nobody has listened to it by ear yet.
+`MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
+`audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
+
+**The outpost has a songbook of ten songs and the player picks** (`scripts/essentials/songbook.gd`: titles, what
+plays at which hour, the choice; kept in `EssentialsSettings` "outpost_song": "day" (default, follows the hour),
+"shuffle", or a song id that repeats). Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a
+small canopied stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
+`songbook_menu.gd` is both the "now playing" plate (top left under the clock, always up in the outpost) and the list. Closed
+during the intro, duels and while another screen is open. No controller button (the pad is full): use the stand.
+Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
+To add a song: write it in `tools/music/songbook.py`, render, add a row to `Songbook.SONGS` and to an hour.
+
+**Rendering** (dev machine only): `tools/music/render.py [names]` (numpy, scipy, soundfile; about 12 minutes for
+all 36, 3 workers, 6 GB of memory: don't run Godot beside it on a 16 GB box). Since Dec 21 the instruments are real recordings (`samples.py`, CC0 libraries VCSL
+and VSCO-2-CE, about 2.4 GB, not in the repo): clone both into one folder and set `WALL_SAMPLES` to it. Every take's
+pitch is measured on load, because the file names disagree about octaves and tuning. Choirs, duduk, pipes, bowls and
+deep drums are still synthesised (`engine.py`). Nobody has judged the mixes by ear except Noah, if he has said so.
 
 ## Deeper skills (Dec 18)
 

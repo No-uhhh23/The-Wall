@@ -9,6 +9,8 @@ extends RefCounted
 const TIPS := {
 	"outpost": ["The outpost is safe",
 		"Nobody can hurt you inside the outpost unless you both agree to a duel. The Stash House (green on your compass) keeps what you can't afford to lose."],
+	"music": ["Pick the music",
+		"The town's players take requests. Press {songbook} anywhere in the outpost, or walk up to the Players' Stand on the plaza, to choose the song."],
 	"stash": ["Your stash",
 		"Anything you carry beyond the Wall drops when you die there. Leave valuables and spare gold here first. Rent is paid by the week; if it runs out your space is locked (never emptied) until you settle up. Land of your own on Cliffside Row needs no rent at all."],
 	"beyond": ["Beyond the Wall",
