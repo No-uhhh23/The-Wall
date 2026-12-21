@@ -2964,6 +2964,23 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
 
+## Spyglasses, and the far land up close (Dec 21)
+
+- `scripts/outpost/spyglass.gd`: the brass spyglass. Places are markers put down by
+  `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
+  `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
+  E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
+  The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
+  and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
+  The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
+- `CliffVista.set_lens(true)` while someone looks: 24k trees, the three things to spot (`vista_sights.gd`: beacon,
+  wyrm, ship), more cloud steps, thinner haze. All off again afterwards, so the walking view doesn't pay for it.
+- Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
+- Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
+  `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+
 ## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
 - Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
   stair steps and every dithered fade (trees between LODs) showed as dots. Setting `upscaler` (Display > Upscaling),

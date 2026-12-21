@@ -80,7 +80,7 @@ func _initialize() -> void:
 		floor_box.position = Vector3(3, -0.05, 38.75)
 		w.add_child(floor_box)
 		var spy: GDScript = load("res://scripts/outpost/spyglass.gd")   # (needs the autoloads, so not by name)
-		spy.mark(w, Transform3D(Basis(), Vector3(3, 0, 38.75)), "lookout")
+		load("res://scripts/outpost/town/town_details.gd").spyglass_spot(w, Transform3D(Basis(), Vector3(3, 0, 38.75)), "lookout")
 		spy.register(null, self)
 		var s: Node = w.find_child("Spyglass", true, false)
 		vista.visible = false

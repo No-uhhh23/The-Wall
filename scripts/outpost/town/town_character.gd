@@ -1899,7 +1899,7 @@ static func _stargazer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		rs.append(0.015 + 0.14 * sin(PI * i / 14.0))
 	p.tube(pts, rs, "gold_glint", 7)
 	_yard(b, p)
-	Spyglass.mark(b.node, p.xf * Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(_along(b, 0.3), 0, 1.4)))
+	TownDetails.spyglass_spot(b.node, p.xf * Transform3D(Basis(Vector3.UP, deg_to_rad(40.0)), Vector3(_along(b, 0.3), 0, 1.4)))
 	F.stool(p, Vector3(_along(b, 0.05), 0, 1.0))
 	p.pop()
 

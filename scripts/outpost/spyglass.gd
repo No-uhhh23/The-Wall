@@ -2,7 +2,7 @@ class_name Spyglass
 extends Node3D
 ## A brass spyglass on a jointed stand that people can look through.
 ##
-## Places are Marker3Ds in group "spyglass_spots" (Spyglass.mark, put down by the
+## Places are Marker3Ds in group "spyglass_spots" (TownDetails.spyglass_spot, put down by the
 ## town builder, so they live in the town cache); +Z is where it looks. Once the
 ## people are in, register() stands a spyglass on each and gives it the E prompt.
 ##
@@ -45,16 +45,6 @@ var _held: Array = []                # [node, process_mode]
 var _hidden: Array = []              # canvas layers
 var _vista: CliffVista
 var _found := {}
-
-
-## Used by the town builder: here stands one, looking along `xf`'s +Z.
-static func mark(parent: Node3D, xf: Transform3D, view := "town") -> void:
-	var m := Marker3D.new()
-	m.name = "SpyglassSpot"
-	m.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
-	m.set_meta("view", view)
-	m.add_to_group(GROUP, true)
-	parent.add_child(m)
 
 
 static func register(hosts: Node, tree: SceneTree) -> void:

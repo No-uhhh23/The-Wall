@@ -322,3 +322,14 @@ static func shield_plaque(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) 
 		tm.box(p + Vector3(0, 0, -0.02), Vector3(0.04, 1.7, 0.04), "wood_dark", Vector3(0, 0, s * 35.0), false)
 		var tip := p + Vector3(-s * sin(deg_to_rad(35.0)) * 0.85, cos(deg_to_rad(35.0)) * 0.85, -0.02)
 		tm.box(tip, Vector3(0.09, 0.2, 0.02), "iron", Vector3(0, 0, s * 35.0 + 45.0), false)
+
+
+## Here stands a spyglass, looking along `xf`'s +Z. Only the place is marked
+## (and kept in the town cache); Spyglass.register puts the thing itself there.
+static func spyglass_spot(parent: Node3D, xf: Transform3D, view := "town") -> void:
+	var m := Marker3D.new()
+	m.name = "SpyglassSpot"
+	m.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+	m.set_meta("view", view)
+	m.add_to_group("spyglass_spots", true)
+	parent.add_child(m)

@@ -1224,7 +1224,7 @@ func _build_cliff_edge() -> void:
 	var deck := BoxShape3D.new()
 	deck.size = Vector3(16, 0.5, 7)
 	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
-	Spyglass.mark(self, Transform3D(Basis(), lc + Vector3(3, 0, 2.75)), "lookout")
+	TownDetails.spyglass_spot(self, Transform3D(Basis(), lc + Vector3(3, 0, 2.75)), "lookout")
 	var stand := CylinderShape3D.new()
 	stand.radius = 0.3
 	stand.height = 1.5
