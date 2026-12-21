@@ -66,6 +66,7 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
 **Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
 **Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50.
+**Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
 **Voice bank is packed (Dec 20, Noah: cloud imports too slow):** 12,000 loose clips -> one `audio/voices/<voice>.vpack` per voice (tools/voices/pack.py; render.py packs after rendering). PeopleVoice reads clips from the packs (`_pack/_has_clip/_clip`, AudioStreamOggVorbis.load_from_buffer); `bank_path` keys unchanged. Godot doesn't import .vpack: when an export preset is made, add `*.vpack` to its non-resource include filter. Repo went from ~26,800 to ~2,600 files.
 **Hair colours:** `VrmBody.HAIR` is a dye list (shader `recolor` keeps the texture's shading): 11 natural, 8 bright; 72% of people natural.
 - Start: `GameFlow.begin_new_game` sends `ClassCatalog.starts_in_town()` classes straight to the town
@@ -374,7 +375,11 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
   checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
 - Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
-- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
+- Signs (Noah, Dec 21): one worn slab each, never boards. Material option `slab` (shader uniform) forces one piece with bold
+  grain, grime and scuffs, short splits only. Keys: `signboard` (Carving.board default), `sign_slab` (shop signs in
+  TownBuilding._sign/_sign_post, the old board + frame pair is now one 0.09 m slab), `sign_slab_dark` (plaques, "Closed" boards).
+  Carved letters cut deeper; shop-sign gilding mostly flaked out (Carving LOOKS dark_wood amount 0.55).
+- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
