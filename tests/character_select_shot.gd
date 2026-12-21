@@ -20,7 +20,7 @@ func _initialize() -> void:
 	await _wait(5)
 	var sel: Node = current_scene
 	for i in ClassCatalog.IDS.size():
-		sel._select_class(i)
+		sel._class_buttons[i].grab_focus()   # as the player would
 		sel._select_sex("female" if i % 2 else "male")
 		await _wait(4)
 		sel._stage._mix = 0.99
