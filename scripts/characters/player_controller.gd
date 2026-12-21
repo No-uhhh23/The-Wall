@@ -50,6 +50,12 @@ func _ready() -> void:
 	# Player options from the settings screen (GameSettings).
 	camera.add_to_group("player_camera")
 	camera.fov = GameSettings.get_value("fov")
+	# Hear from your character, facing where the camera looks.
+	var ears := PlayerEars.new()
+	ears.name = "PlayerEars"
+	ears.camera = camera
+	ears.body = body
+	body.add_child.call_deferred(ears)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
