@@ -15,9 +15,17 @@ extends RefCounted
 
 ## Head pieces that leave the hair showing.
 const OPEN_HEADS := ["thornbark", "argent_bastion"]
+## Head pieces that hide the face (masks, visors, veils, beaks). Noah: people in
+## town don't wear these unless the story needs it (Wardrobe leaves them off).
+const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "listener", "pilgrim",
+	"tollkeeper", "voidweave", "wallwarden"]
 
-## The women's base model has a larger head than the sculpt the helms were cut for.
-const WOMENS_HELMS := 1.3
+## The helms were cut for the sculpted heads (models/people/head_*.res); this fits
+## them round the base models' skulls (measured; hair is put away, VrmBody.hatted).
+const HELM_FIT := {
+	"male": Transform3D(Basis(Vector3(1.18, 0, 0), Vector3(0, 1.02, 0), Vector3(0, 0, 1.1)), Vector3(0, 0, 0.004)),
+	"female": Transform3D(Basis(Vector3(1.4, 0, 0), Vector3(0, 1.3, 0), Vector3(0, 0, 1.52)), Vector3(0, 0.004, 0.007)),
+}
 
 
 static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
@@ -33,8 +41,8 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 		return out
 	var node := look.slot_holder(slot)
 	node.name = "Armor_" + slot
-	if slot == "head" and look.sex == "female" and look.has_node("VrmBody"):
-		node.scale = Vector3.ONE * WOMENS_HELMS
+	if slot == "head" and look.has_node("VrmBody"):
+		node.transform = HELM_FIT[look.sex]
 	node.set_meta("armor_slot", slot)
 	node.set_meta("item_id", item.get("id", ""))
 	var mi := look.wear(load(path), node)
@@ -48,6 +56,10 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 
 static func mesh_path(set_id: String, slot: String, sex: String) -> String:
 	return CharacterLook.PEOPLE + "%s_%s_%s.res" % [set_id, slot, sex]
+
+
+static func covers_face(item_id: String) -> bool:
+	return item_id.ends_with("_head") and item_id.trim_suffix("_head") in FACE_COVERING
 
 
 static func keeps_hair(item: Dictionary) -> bool:

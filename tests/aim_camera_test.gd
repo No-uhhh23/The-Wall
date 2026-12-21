@@ -43,7 +43,7 @@ func _initialize() -> void:
 	pci.set_process(false)
 	var was_fp: bool = GameSettings.get_value("aim_first_person")
 	var base_fov := float(GameSettings.get_value("fov"))
-	var rest_arm := arm.spring_length
+	var rest_arm: float = pci._arm_length * pci.REST_ARM_K
 
 	GameSettings.set_value("aim_first_person", false)
 	cb.want_block = true

@@ -46,12 +46,12 @@ const ROOTS := {
 	"elm": {"n": 5, "flare": 1.7, "up": 7.0, "sharp": 5.0, "reach": 5.0, "thick": 0.36, "wander": 0.2, "fork": 0.5, "arch": 0.0},
 	"poplar": {"n": 4, "flare": 1.1, "up": 5.5, "sharp": 4.0, "reach": 5.0, "thick": 0.36, "wander": 0.25, "fork": 0.4, "arch": 0.0},
 	"aspen": {"n": 5, "flare": 0.75, "up": 2.6, "sharp": 2.0, "reach": 9.0, "thick": 0.34, "wander": 0.5, "fork": 0.6, "arch": 0.0},
-	"blossom": {"n": 6, "flare": 1.1, "up": 3.2, "sharp": 1.8, "reach": 8.0, "thick": 0.46, "wander": 0.95, "fork": 0.7, "arch": 0.25},
-	"dead": {"n": 6, "flare": 0.9, "up": 3.0, "sharp": 3.0, "reach": 7.5, "thick": 0.36, "wander": 0.8, "fork": 0.7, "arch": 0.9},
-	"mossy": {"n": 8, "flare": 0.7, "up": 4.0, "sharp": 2.6, "reach": 6.5, "thick": 0.32, "wander": 0.45, "fork": 0.5, "arch": 3.2},
+	"blossom": {"n": 6, "flare": 1.1, "up": 3.2, "sharp": 1.8, "reach": 8.0, "thick": 0.46, "wander": 0.95, "fork": 0.7, "arch": 0.08},
+	"dead": {"n": 6, "flare": 1.0, "up": 3.0, "sharp": 3.0, "reach": 7.5, "thick": 0.36, "wander": 0.8, "fork": 0.7, "arch": 0.12},
+	"mossy": {"n": 8, "flare": 0.7, "up": 4.0, "sharp": 2.6, "reach": 6.5, "thick": 0.32, "wander": 0.45, "fork": 0.5, "arch": 1.5},
 	"spruce": {"n": 8, "flare": 0.65, "up": 1.9, "sharp": 2.6, "reach": 10.0, "thick": 0.32, "wander": 0.4, "fork": 0.75, "arch": 0.0},
 	"fir": {"n": 7, "flare": 0.7, "up": 2.2, "sharp": 2.6, "reach": 8.0, "thick": 0.34, "wander": 0.3, "fork": 0.6, "arch": 0.0},
-	"pine": {"n": 6, "flare": 0.85, "up": 2.2, "sharp": 2.2, "reach": 9.5, "thick": 0.38, "wander": 0.65, "fork": 0.8, "arch": 0.35},
+	"pine": {"n": 6, "flare": 0.85, "up": 2.2, "sharp": 2.2, "reach": 9.5, "thick": 0.38, "wander": 0.65, "fork": 0.8, "arch": 0.08},
 }
 
 static var _meshes := {}
@@ -139,7 +139,7 @@ static func _broadleaf(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGe
 		var t := i / 6.0
 		trunk.append(Vector3(0, -0.3 + (h * 0.86 + 0.3) * t, 0) + lean * t * t + Vector3(sin(t * 5.0 + wob), 0, cos(t * 4.1 + wob)) * 0.025 * h * t)
 		radii.append(sp.r * (1.5 if i == 0 else 1.0) * lerpf(1.0, 0.22, t))
-	_tube(bark, trunk, radii, [9, 6, 4][level], 0.0, 0.0, 0.0, 1 if level < 2 else 2)
+	_tube(bark, trunk, radii, [13, 7, 4][level], 0.0, 0.0, 0.0, 1 if level < 2 else 2, false)
 	for k in 5:
 		rng.randf()      # (keeps every tree the shape it had)
 	_foot(bark, trunk, radii, sp, hash(sp.h) + int(wob * 1000.0), level)
@@ -200,7 +200,7 @@ static func _conifer(bark: Buf, leaf: Buf, sp: Dictionary, rng: RandomNumberGene
 	var h: float = sp.h * rng.randf_range(0.88, 1.15)
 	var lean := Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03)) * h
 	var trunk := PackedVector3Array([Vector3(0, -0.3, 0), Vector3(0, 0.6, 0), lean * 0.2 + Vector3(0, h * 0.45, 0), lean * 0.6 + Vector3(0, h * 0.75, 0), lean + Vector3(0, h * 0.97, 0)])
-	_tube(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), [8, 5, 4][level], 0.0, 0.0, 0.0, 1)
+	_tube(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), [11, 6, 4][level], 0.0, 0.0, 0.0, 1, false)
 	_foot(bark, trunk, PackedFloat32Array([sp.r * 1.5, sp.r, sp.r * 0.66, sp.r * 0.36, 0.03]), sp, hash(sp.h) + int(h * 1000.0), level)
 	var centre := Vector3(0, h * 0.45, 0)
 	var whorls: int = sp.whorls
@@ -279,7 +279,7 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 			var out: float = float(girth.call(y)) * lerpf(1.05, 0.985, f) + r * float(st.flare) * ridge * swell * (1.0 if arch < 1.0 else 0.6)
 			out *= 1.0 + 0.05 * sin(a * 3.0 + y * 4.0 / maxf(r, 0.1) * 0.3 + turn) * (1.0 - f)
 			var d := Vector3(cos(a), 0, sin(a))
-			bark.vert(c + d * out, d, Vector2(around * s / sides, y + 0.3), 0.0, 0.0, 0.0, lerpf(0.5 + 0.5 * minf(ridge * 1.6, 1.0), 1.0, f), 0, 0, Color.WHITE)
+			bark.vert(c + d * out, d, Vector2(-around * s / sides, y + 0.3), 0.0, 0.0, 0.0, lerpf(0.5 + 0.5 * minf(ridge * 1.6, 1.0), 1.0, f), 0, 0, Color.WHITE)
 	var w := sides + 1
 	# normals from the shape itself: the valleys between the ridges must shade
 	for q in rings + 1:
@@ -310,30 +310,32 @@ static func _foot(bark: Buf, trunk: PackedVector3Array, radii: PackedFloat32Arra
 		var rad := PackedFloat32Array()
 		var at: Vector3 = foot.call(0.1)
 		var high := up * rng.randf_range(0.3, 0.55)        # how far up the trunk it begins
-		var before := r * 0.62
+		var before := r * 0.42
 		for q in steps + 1:
 			var f := pow(float(q) / steps, 1.45)           # closer together where it bends over
 			var go := way + bend * f * 1.4 + sin(f * 7.0 + wave) * 0.55 * float(st.wander) * smoothstep(0.1, 0.5, f)
-			var far := lerpf(r * 0.62, reach, f)
+			var far := lerpf(r * 0.42, reach, f)
 			at += Vector3(cos(go), 0, sin(go)) * (far - (before if q > 0 else 0.0))
 			before = far
-			# down off the trunk, then half out of the earth, humps, and under
-			var y := high * exp(-f * 13.0) + thick * (0.42 - 0.45 * f) + sin(f * 10.0 + wave) * thick * 0.42 * f - 0.42 * pow(f, 3.5)
+			var body := lerpf(0.4, 1.45, smoothstep(0.0, 0.10, f)) * (1.0 - 0.9 * pow(f, 0.62))
+			var fat := maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)), 0.015)
+			# Down off the trunk, then a back lying in the earth: measured in the
+			# root's own thickness, so no stretch of it ever shows its underside.
+			var y := high * exp(-f * 13.0) + fat * (0.25 - 0.7 * f + 0.25 * sin(f * 10.0 + wave) * smoothstep(0.1, 0.4, f)) - 0.3 * pow(f, 6.0)
 			if arch > 0.0:
 				y += lift * maxf(0.0, 1.0 - pow(f / 0.62, 2.0)) * (1.0 if arch >= 1.0 else sin(PI * clampf(f / 0.62, 0.0, 1.0)))
 			pts.append(Vector3(at.x, y, at.z))
-			var body := lerpf(0.7, 1.45, smoothstep(0.0, 0.10, f)) * (1.0 - 0.9 * pow(f, 0.62))
-			rad.append(maxf(thick * body * 1.25 * (1.0 + 0.14 * sin(f * 19.0 + wave)), 0.015))
-		_tube(bark, pts, rad, 7 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
+			rad.append(fat)
+		_tube(bark, pts, rad, 9 if level == 0 else 4, 0.0, 0.0, 0.0, 1)
 		if level == 0 and rng.randf() < float(st.fork):
-			var q0 := rng.randi_range(5, 7)
+			var q0 := rng.randi_range(5, 7) if arch < 1.0 else 8      # never in mid-air
 			var from := pts[q0]
 			var go := atan2(pts[q0 + 1].z - from.z, pts[q0 + 1].x - from.x) + (0.75 if rng.randf() < 0.5 else -0.75)
 			var ln := reach * rng.randf_range(0.3, 0.5)
 			var d := Vector3(cos(go), 0, sin(go))
 			var sidew := Vector3(-d.z, 0, d.x) * ln * rng.randf_range(-0.2, 0.2)
-			_tube(bark, PackedVector3Array([from, from + d * ln * 0.35 + sidew + Vector3(0, -0.01, 0), from + d * ln * 0.7 + Vector3(0, -from.y * 0.7 - 0.04, 0), from + d * ln + sidew + Vector3(0, -from.y - 0.35, 0)]),
-					PackedFloat32Array([rad[q0] * 0.85, rad[q0] * 0.62, rad[q0] * 0.42, 0.015]), 5, 0.0, 0.0, 0.0, 1)
+			_tube(bark, PackedVector3Array([from, Vector3(from.x, minf(from.y, 0.0), from.z) + d * ln * 0.35 + sidew, Vector3(from.x, -rad[q0] * 0.3, from.z) + d * ln * 0.7, Vector3(from.x, -0.15 - rad[q0], from.z) + d * ln + sidew]),
+					PackedFloat32Array([rad[q0] * 0.85, rad[q0] * 0.62, rad[q0] * 0.42, 0.015]), 6, 0.0, 0.0, 0.0, 1)
 
 
 static func _crown(leaf: Buf, sp: Dictionary, rng: RandomNumberGenerator, level: int) -> void:
@@ -412,22 +414,25 @@ static func _quad(buf: Buf, a: Vector3, b: Vector3, c: Vector3, d: Vector3, cent
 	buf.idx.append_array(PackedInt32Array([i, i + 2, i + 1, i + 1, i + 2, i + 3]))
 
 
-## Bark tube along pts. skip 2 = every other ring (middle and far).
-static func _tube(b: Buf, pts: PackedVector3Array, radii: PackedFloat32Array, sides: int, phase: float, sway0: float, sway1: float, skip: int) -> void:
+## Bark tube along pts. skip 2 = every other ring (middle and far). fit: the
+## bark keeps its proportions as the limb thins (trunks don't, so that the
+## swollen foot, which has its own skin, lines up with them).
+static func _tube(b: Buf, pts: PackedVector3Array, radii: PackedFloat32Array, sides: int, phase: float, sway0: float, sway1: float, skip: int, fit := true) -> void:
 	var rows := []
 	for i in range(0, pts.size(), skip):
 		rows.append(i)
 	if rows[-1] != pts.size() - 1:
 		rows.append(pts.size() - 1)
 	var first := b.v.size()
-	var along := 0.0
 	var around := maxf(1.0, roundf(radii[0] * TAU / 1.3))
+	var along := PackedFloat32Array([0.0])
+	for i in range(1, pts.size()):
+		var thin := clampf(around * 1.3 / (TAU * maxf((radii[i] + radii[i - 1]) * 0.5, 0.01)), 1.0, 4.0) if fit else 1.0
+		along.append(along[-1] + pts[i].distance_to(pts[i - 1]) * thin)
 	var ref := Vector3.RIGHT
 	for q in rows.size():
 		var i: int = rows[q]
 		var t := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
-		if q > 0:
-			along += pts[i].distance_to(pts[rows[q - 1]])
 		ref = (ref - t * ref.dot(t))
 		ref = ref.normalized() if ref.length() > 0.01 else t.cross(Vector3.FORWARD).normalized()
 		var up := t.cross(ref)
@@ -435,7 +440,7 @@ static func _tube(b: Buf, pts: PackedVector3Array, radii: PackedFloat32Array, si
 		for s in sides + 1:
 			var a := TAU * s / sides
 			var d := ref * cos(a) + up * sin(a)
-			b.vert(pts[i] + d * radii[i], d, Vector2(around * s / sides, along), phase, lerpf(sway0, sway1, f), 0.0, 1.0, 0, 0, Color.WHITE)
+			b.vert(pts[i] + d * radii[i], d, Vector2(around * s / sides, along[i]), phase, lerpf(sway0, sway1, f), 0.0, 1.0, 0, 0, Color.WHITE)
 	var w := sides + 1
 	for q in rows.size() - 1:
 		for s in sides:
@@ -537,9 +542,7 @@ static func bark_mat(kind: String, flex: float, level: int, toon: bool) -> Shade
 		m.set_shader_parameter("flex", flex)
 		match kind:
 			"birch":
-				m.set_shader_parameter("bark_tint", Color(2.6, 2.5, 2.3))
-				m.set_shader_parameter("bark_grey", 0.85)
-				m.set_shader_parameter("birch", 0.8)
+				m.set_shader_parameter("birch", 1.0)
 				m.set_shader_parameter("moss", 0.15)
 			"dead":
 				m.set_shader_parameter("tint_from_instance", true)

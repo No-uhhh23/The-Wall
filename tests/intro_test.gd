@@ -82,6 +82,7 @@ func _run() -> void:
 	var dlg: DialogueBox = hosts.dialogue
 	var guide: Node3D = hosts.guide
 	var lines_seen := 0
+	var inside := false
 	# The controller would zero move_intent every frame; drive the body ourselves.
 	player.get_node("PlayerController").process_mode = Node.PROCESS_MODE_DISABLED
 	t = 0.0
@@ -93,9 +94,16 @@ func _run() -> void:
 			goal = wt.global_position
 		elif wt is Vector3:
 			goal = wt
+		# The innkeeper is indoors: go in by the door, not at the wall beside it.
+		if wt == hosts.innkeeper and not inside:
+			goal = hosts.spot("InnDoor")
+			var flat := goal - player.global_position
+			flat.y = 0
+			if flat.length() < 0.8:
+				inside = true
 		var to := goal - player.global_position
 		to.y = 0
-		if to.length() > 3.0:
+		if to.length() > (0.6 if wt == hosts.innkeeper and not inside else 3.0):
 			if to.length() > 9.0:
 				player.global_position = goal - to.normalized() * 2.5 + Vector3(0, 0.5, 0)
 			player.move_intent = to.normalized()

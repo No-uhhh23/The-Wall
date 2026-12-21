@@ -24,6 +24,8 @@ const HW0 := 11.0            ## fissure half width at the foot
 const TOP := 95.0            ## fissure height on the face
 const CRACK_END := -372.0    ## where the crack's slot gives way to the tunnels
 const CELL := 2.5
+const DOOR_FACE := 0.7       ## the rock face lies this far behind a doorway's surround
+const DOOR_TOP := 11.0       ## clear height before a doorway (its name stone ends at 9.4)
 
 ## Chambers: [centre, radii, doors]. Ordered from the crack inward; doors
 ## fill in this order, so the easy lands are nearest the crack.
@@ -50,6 +52,7 @@ var doors: Array = []
 var _noise := FastNoiseLite.new()
 var _caps: Array = []        # [a: Vector3, b: Vector3, r: float, bounds: AABB]
 var _door_spots: Array = []  # [pos: Vector3, out: Vector3]
+var _pads: Array = []        # doorways as the field sees them: [pos, out, bounds: AABB]
 ## For walk tests: the bends of each tunnel (Vector2i(room a, room b) ->
 ## points a..b, cave-local) and which room each doorway opens from.
 var tunnels := {}
@@ -75,9 +78,8 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
-	# The Wall's own rock. (CaveDressing.wall_material() is darker and wetter,
-	# but its stone style reads as tiles; see HANDOFF cave mood.)
-	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
+	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
+	var rock := CaveDressing.wall_material()
 	var floor_mat := _floor_mat()
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
@@ -97,6 +99,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
 		await Pace.rest("cavern: doorway")
+	CaveDressing.shade_from_sun(self)
 
 
 # ------------------------------------------------------------------ the field
@@ -107,7 +110,38 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 ## stopped everyone walking into the fissure).
 func floor_y(x: float, z: float) -> float:
 	var ramp := smoothstep(FACE_Z, FACE_Z - 30.0, z)
-	return -0.2 + ramp * (1.22 + 0.75 * _noise.get_noise_2d(x * 1.3, z * 1.3) + 0.35 * _noise.get_noise_2d(x * 5.0, z * 5.0))
+	# Just under the outpost ground in front of the face, just over it inside
+	# (no lip to trip on, and the grass doesn't show through the cave floor).
+	var y := lerpf(-0.2, 0.1, smoothstep(FACE_Z + 2.0, FACE_Z - 2.0, z)) + ramp * (1.22 + 0.75 * _noise.get_noise_2d(x * 1.3, z * 1.3) + 0.35 * _noise.get_noise_2d(x * 5.0, z * 5.0))
+	# Level before each doorway and along its passage, so no sill is buried.
+	for pad: Array in _pads:
+		var at: Vector3 = pad[0]
+		var out: Vector3 = pad[1]
+		var dx := x - at.x
+		var dz := z - at.z
+		if absf(dx) > 24.0 or absf(dz) > 24.0:
+			continue
+		var along := dx * out.x + dz * out.z
+		var across := dx * out.z - dz * out.x
+		var off := Vector2(maxf(absf(across) - 6.5, 0.0), along - clampf(along, -14.0, 6.0)).length()
+		y = lerpf(at.y - 0.05, y, smoothstep(0.0, 6.0, off))
+	return y
+
+
+## The rock round a doorway: a flat face just behind the carved surround (the
+## surround stands proud of it all round), clear air before it, and a square
+## passage behind. Smooth, so the noise never eats into the carving.
+func _door_field(p: Vector3, pad: Array) -> float:
+	var at: Vector3 = pad[0]
+	var out: Vector3 = pad[1]
+	var r := p - at
+	var along := r.x * out.x + r.z * out.z
+	var across := absf(r.x * out.z - r.z * out.x)
+	# Bay: from the face out into the cave, narrowing upward like a niche.
+	var wide := 6.4 - maxf(r.y - 7.0, 0.0) * 0.35
+	var bay := maxf(maxf(across - wide, r.y - DOOR_TOP), maxf(-DOOR_FACE - along, along - 7.0))
+	var hall := maxf(maxf(across - 3.3, r.y - 7.2), maxf(-CarvedDoorway.DEPTH - 1.0 - along, along - 1.0))
+	return minf(bay, hall)
 
 
 static func _seg(p: Vector3, a: Vector3, b: Vector3) -> float:
@@ -136,12 +170,17 @@ func sdf(p: Vector3) -> float:
 		var bb: AABB = c[3]
 		if bb.has_point(p):
 			d = minf(d, _seg(p, c[0], c[1]) - float(c[2]))
+	var door := 1e9
+	for pad: Array in _pads:
+		if (pad[2] as AABB).has_point(p):
+			door = minf(door, _door_field(p, pad))
 	# Deep in the rock: nothing near can cross the surface (noise is +-1.6,
 	# a cell is 2.5 m), so skip the costly part. Most of the grid is here.
-	if d > 4.5:
-		return d
+	if d > 4.5 and door > 4.5:
+		return minf(d, door)
 	# Rough walls.
 	d += 1.6 * _noise.get_noise_3d(p.x, p.y * 1.4, p.z)
+	d = minf(d, door)
 	# The floor: nothing below it.
 	d = maxf(d, floor_y(p.x, p.z) - p.y)
 	for col: Array in COLUMNS:
@@ -233,9 +272,14 @@ func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
 	for s: Array in _door_spots:
 		if (s[0] as Vector3).distance_to(p) < 12.0:
 			return false
+	# The carved face is flat and 9 m wide: rock all round the passage too.
+	var side := Vector3(-dir.z, 0, dir.x)
+	for q: Vector3 in [dir * 11.0, dir * 5.0 + side * 5.0, dir * 5.0 - side * 5.0]:
+		if sdf(p + q + Vector3(0, 3.0, 0)) < 0.8:
+			return false
 	_door_spots.append([p, -dir])
 	door_rooms.append(room)
-	_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
+	_pads.append([p, -dir, AABB(p - Vector3(16, 4, 16), Vector3(32, DOOR_TOP + 9.0, 32))])
 	return true
 
 
@@ -243,7 +287,7 @@ func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 4
+const MESH_VERSION := 7
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the
@@ -349,6 +393,20 @@ func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 							fl.append_array(ids)
 						else:
 							wl.append_array(ids)
+	# Smooth normals: the per-cell gradient is coarse, and under toon light it
+	# showed as a checkerboard of 2.5 m squares. Area-weighted face normals
+	# shared by every vertex read as smooth rock.
+	var acc := PackedVector3Array()
+	acc.resize(verts.size())
+	for list: PackedInt32Array in [fl, wl]:
+		for t in range(0, list.size(), 3):
+			var a := verts[list[t]]
+			var fn := (verts[list[t + 2]] - a).cross(verts[list[t + 1]] - a)
+			for e in 3:
+				acc[list[t + e]] += fn
+	for v in verts.size():
+		if acc[v].length_squared() > 1e-8:
+			norms[v] = acc[v].normalized()
 	return [verts, norms, fl, wl]
 
 
@@ -397,9 +455,9 @@ func _floor_mat() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ShaftGate.SHADER
 	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.31, 0.28, 0.25))
+	m.set_shader_parameter("base_color", Color(0.44, 0.4, 0.35))
 	m.set_shader_parameter("groove_color", Color(0.07, 0.06, 0.05))
-	m.set_shader_parameter("tint_variation", 0.22)
+	m.set_shader_parameter("tint_variation", 0.0)
 	m.set_shader_parameter("pigment_amount", 0.0)
 	m.set_shader_parameter("relief", 1.6)
 	m.set_shader_parameter("wear", 0.7)
@@ -407,23 +465,64 @@ func _floor_mat() -> ShaderMaterial:
 	m.set_shader_parameter("moss_amount", 0.22)
 	m.set_shader_parameter("moss_color", Color(0.2, 0.24, 0.14))
 	m.set_shader_parameter("lichen_amount", 0.05)
-	m.set_shader_parameter("cover_amount", 0.5)
-	m.set_shader_parameter("cover_color", Color(0.16, 0.14, 0.12))
+	m.set_shader_parameter("cover_amount", 0.3)
+	m.set_shader_parameter("cover_color", Color(0.22, 0.2, 0.17))
 	m.set_shader_parameter("streak_amount", 0.0)
 	m.set_shader_parameter("glow_energy", 0.0)
 	return m
 
 
-## A dim light in each chamber.
+## Light in each chamber: a dim warm glow, and in a few a cold shaft falling
+## from a crack in the roof (the strong lights the cave is read by).
+const SHAFT_ROOMS := [0, 2, 4, 6]
+
 func _lights() -> void:
+	for ri in SHAFT_ROOMS:
+		_shaft((ROOMS[ri][0] as Vector3), (ROOMS[ri][1] as Vector3).y)
 	for r: Array in ROOMS:
 		var l := OmniLight3D.new()
 		l.position = (r[0] as Vector3) + Vector3(0, 3, 0)
 		l.light_color = Color(1.0, 0.72, 0.48)
-		l.light_energy = 0.7
-		l.omni_range = 26.0
-		l.omni_attenuation = 1.3
+		l.light_energy = 1.8
+		l.omni_range = 30.0
+		l.omni_attenuation = 0.9
 		l.distance_fade_enabled = true
 		l.distance_fade_begin = 90.0
 		l.distance_fade_length = 30.0
 		add_child(l)
+
+
+func _shaft(c: Vector3, ry: float) -> void:
+	var top := c + Vector3(0, ry * 0.85, 0)
+	var h := top.y - floor_y(c.x, c.z)
+	var sp := SpotLight3D.new()
+	sp.position = top
+	sp.rotation.x = -PI * 0.5
+	sp.light_color = Color(0.78, 0.86, 1.0)
+	sp.light_energy = 9.0
+	sp.spot_range = h + 8.0
+	sp.spot_angle = 20.0
+	sp.spot_angle_attenuation = 0.6
+	sp.distance_fade_enabled = true
+	sp.distance_fade_begin = 90.0
+	sp.distance_fade_length = 30.0
+	add_child(sp)
+	# The beam itself: a faint additive cone, brightest at the roof.
+	var cone := CylinderMesh.new()
+	cone.top_radius = 0.9
+	cone.bottom_radius = 0.9 + tan(deg_to_rad(16.0)) * h
+	cone.height = h
+	cone.radial_segments = 20
+	cone.cap_top = false
+	cone.cap_bottom = false
+	var m := ShaderMaterial.new()
+	m.shader = BEAM
+	cone.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = cone
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = top - Vector3(0, h * 0.5, 0)
+	add_child(mi)
+
+
+const BEAM := preload("res://scenes/wall/materials/cave_beam.gdshader")
