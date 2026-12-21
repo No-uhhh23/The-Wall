@@ -23,6 +23,11 @@ const RENDER_CAPS := [0, 1440, 1080, 720]
 const RENDER_CAP_NAMES := ["Native (no cap)", "1440p", "1080p", "720p"]
 ## Ambient occlusion (soft contact shade in corners) was the dearest screen
 ## effect on Noah's 3060 Ti: 1.4 ms in town, 2.6 ms beyond, at Godot's Medium.
+## How the 3D picture is brought up to the screen's size. FSR 2 builds a full
+## resolution picture out of several frames, so far edges, leaves and dithered
+## fades come out smooth and sharp. FSR 1 only stretches one frame: cheaper,
+## but anything far away turns into stair steps on a 4K screen.
+const UPSCALER_NAMES := ["Sharp (FSR 2)", "Fast (FSR 1)"]
 const AO_QUALITY_NAMES := ["Very low", "Low", "Medium", "High"]
 
 const DEFAULTS := {
@@ -35,6 +40,7 @@ const DEFAULTS := {
 	"fps_limit": 0,
 	"render_scale": 1.0,
 	"render_cap": 2,   # index into RENDER_CAPS: 1080p
+	"upscaler": 0,   # index into UPSCALER_NAMES
 	"ao_quality": 1,   # index into AO_QUALITY_NAMES = RenderingServer.EnvironmentSSAOQuality
 	"fov": 70.0,
 	"mouse_sensitivity": 1.0,  # multiplier on the controller's base value
@@ -143,7 +149,7 @@ static func _apply_one(key: String) -> void:
 						DisplayServer.VSYNC_MAILBOX if v else DisplayServer.VSYNC_DISABLED)
 		"fps_limit":
 			Engine.max_fps = int(v)
-		"render_scale", "render_cap":
+		"render_scale", "render_cap", "upscaler":
 			_apply_scale()
 		"ao_quality":
 			# half size, adaptive target, blur passes, fade from/to: Godot's defaults
@@ -176,7 +182,18 @@ static func _apply_scale() -> void:
 	sc = clampf(sc, 0.25, 1.0)
 	if absf(root.scaling_3d_scale - sc) > 0.001:
 		root.scaling_3d_scale = sc
-	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if sc < 0.99 else Viewport.SCALING_3D_MODE_BILINEAR
+	var mode := Viewport.SCALING_3D_MODE_BILINEAR
+	if int(_values.get("upscaler", 0)) == 0 and _can_fsr2():
+		mode = Viewport.SCALING_3D_MODE_FSR2   # at full scale too: there it is the edge smoothing
+	elif sc < 0.99:
+		mode = Viewport.SCALING_3D_MODE_FSR
+	if root.scaling_3d_mode != mode:
+		root.scaling_3d_mode = mode
+
+
+## FSR 2 needs the Forward+ renderer (the cloud tests often run on OpenGL).
+static func _can_fsr2() -> bool:
+	return not _headless() and RenderingServer.get_current_rendering_method() == "forward_plus"
 
 
 static func _set_bus_volume(bus_name: String, linear: float) -> void:
