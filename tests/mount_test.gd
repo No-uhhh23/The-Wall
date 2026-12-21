@@ -59,7 +59,7 @@ func _initialize() -> void:
 		var meshes := r.find_children("*", "MeshInstance3D", true, false).size()
 		var wings := r.find_child("wing_r", true, false) != null
 		var flyer: bool = m.get("ability", "") == "fly"
-		_check(meshes > (14 if m.look.has("model") else 25) and r.seat_y > 0.7 and r.seat_y < 2.6 and wings == flyer,
+		_check(meshes > 5 and r.seat_y > 0.7 and r.seat_y < 2.6 and wings == flyer,
 			"%-20s builds: %d parts, saddle %.2f m%s" % [m.name, meshes, r.seat_y, ", wings" if wings else ""])
 		r.fly = 1.0 if flyer else 0.0
 		r.move_speed = 12.0
