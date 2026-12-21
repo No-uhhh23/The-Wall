@@ -175,7 +175,7 @@ def trim(line, h, steep=0.6):
     f = ndimage.maximum_filter(f, 3)
     k = [f[min(max(cell4(p)[0], 0), SIZE - 2), min(max(cell4(p)[1], 0), SIZE - 2)] > steep for p in line]
     y = ndimage.map_coordinates(h, [(line[:, 1] + HALF) / SPACING, (line[:, 0] + HALF) / SPACING], order=1)
-    k = ndimage.binary_dilation(np.array(k) | (np.abs(y - line[:, 2]) > 0.6), iterations=3)
+    k = ndimage.binary_dilation(np.array(k) | ((steep < 1) & (np.abs(y - line[:, 2]) > 0.6)), iterations=3 if steep < 1 else 8)
     lab, n = ndimage.label(k)
     return [line[lab == i] for i in range(1, n + 1) if (lab == i).sum() > 1]
 
@@ -214,7 +214,7 @@ def roads(raw, places):
 
 def open_up(raw, lines, places, arrivals):
     """Adds ways to `lines` until nothing is walled in."""
-    for rnd in range(14):
+    for rnd in range(9):
         h = carve(raw, lines)          # all at once, as the game does it
         lab, bad, main, far = report(h, places, arrivals)
         if not bad and not far: break
@@ -249,7 +249,7 @@ def main():
         h = carve(raw, lines); n = len(lines)
         for e in edges:
             q = np.array(e["p"], float).reshape(-1, 2) / 10
-            if len(q) > 2: lines += trim(graded(q, h), h, 0.85)
+            if len(q) > 2: lines += trim(graded(q, h), h, 1.1)
         print("%d steep bits of trail" % (len(lines) - n))
     else:
         lines = roads(raw, places)

@@ -350,7 +350,7 @@ static func gather_places(beyond: Node3D) -> Array:
 		match kind:
 			"castle": r = 47.0
 			"circle": r = 18.0
-			"arch": r = 26.0
+			"arch": r = 44.0
 			"beacon", "ribs": r = 34.0
 			"colossus", "elder_tree", "giants_stair", "frozen_falls", "hamlet": r = 36.0
 		# Castles and sites face local -Z: the trail comes to the gate.
@@ -367,7 +367,7 @@ static func gather_places(beyond: Node3D) -> Array:
 
 
 static func places_key(places: Array) -> int:
-	var parts := PackedStringArray([str(VERSION), str(BeyondWorldGen.VERSION), str(BeyondWorldGen.SEED)])
+	var parts := PackedStringArray([str(VERSION), str(BeyondWorldGen.VERSION), str(BeyondWorldGen.SEED), BeyondWorldGen.passes_key()])
 	for p in places:
 		parts.append("%s:%d:%d" % [p.name, roundi(p.xz.x / 2.0), roundi(p.xz.y / 2.0)])
 	return hash("|".join(parts))

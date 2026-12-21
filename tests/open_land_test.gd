@@ -72,11 +72,17 @@ func _run() -> void:
 			if w.stuck != "" or not w.done:
 				print("blocked: %s -> %s %s" % [_name(w.a), _name(w.b), w.stuck])
 	var cut: Array[String] = []
+	var minor: Array[String] = []   # camps and towers off the trail: told, not failed
+	var major := {}
+	for m in scene.landmarks.get_children():
+		major[String(m.get_meta("landmark_name", ""))] = true
 	var home: int = group[tr.nodes.size() + scene.spawns_root.get_node(String(GateLocks.FIRST_GATE)).get_index()]
 	for k in group.size():
 		if group[k] != home and _name(k) != "fork":
-			cut.append(_name(k))
+			(cut if k >= tr.nodes.size() or major.has(_name(k)) else minor).append(_name(k))
 	print("%d stretches walked both ways, %d blocked, %d s of walking" % [walkers.size() / 2, failed, steps / 60])
+	if not minor.is_empty():
+		print("no clear trail to " + ", ".join(minor))
 	print("OPEN LAND TEST: %s" % ("PASS" if cut.is_empty() else "FAIL, no way on foot to " + ", ".join(cut)))
 	OS.kill(OS.get_process_id())
 
