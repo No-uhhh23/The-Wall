@@ -841,6 +841,85 @@ const MOBS := {
 		],
 		"loot": [["aurochs_hide", 0.8], ["stormhorn", 0.35]],
 	},
+	# --- Dec 21: creatures of the new region scenery ---------------------
+	# A hoodoo come alive: stands still among the stone stacks of the Sunscar
+	# until you walk too close, then lumbers after you shedding sand.
+	&"hoodoo_gargant": {
+		"name": "Hoodoo Gargant", "plan": "biped", "biomes": [3], "size": 2.2,
+		"death_fx": "dust",
+		"health": 200.0, "walk": 1.3, "run": 3.4, "aggro": 12.0, "leash": 32.0,
+		"temperament": "territorial", "poise": 85.0, "pack": [1, 1], "weight": 0.6,
+		"colors": {"skin": Color(0.58, 0.32, 0.19), "belly": Color(0.74, 0.52, 0.34),
+			"detail": Color(0.42, 0.2, 0.13), "eye": Color(1.0, 0.85, 0.45)},
+		"shape": {"torso": Vector3(0.56, 0.62, 0.44), "leg_len": 0.5, "leg_r": 0.22,
+			"arm_len": 1.05, "arm_r": 0.2, "fist": 0.34, "head": 0.24, "hunch": 0.2, "rocky": true},
+		"features": ["rocks", "plates"],
+		"attacks": [
+			{"id": "smash", "anim": "smash", "kind": "slam", "damage": 26.0, "radius": 3.4,
+				"offset": 2.0, "windup": 1.1, "strike": 0.1, "hold": 0.4, "recover": 0.9,
+				"cooldown": 4.2, "type": &"blunt", "knockback": 10.0, "stagger": true},
+			{"id": "swipe", "combo": "smash", "combo_chance": 0.35, "anim": "swipe", "damage": 16.0, "range": 3.3, "arc": 140.0,
+				"windup": 0.65, "cooldown": 2.2, "type": &"blunt", "knockback": 6.0},
+		],
+		"loot": [["sandscale_hide", 0.4], ["sunbleached_skull", 0.25], ["old_coin", 0.5]],
+	},
+	# Basks on the warm flanks of the Ashen lava vents; spits fire, rears its frill.
+	&"ember_salamander": {
+		"agile": 0.3,
+		"name": "Ember Salamander", "plan": "serpent", "biomes": [5], "size": 1.3,
+		"death_fx": "embers", "deaths": ["thrash", "coil"],
+		"health": 95.0, "walk": 1.8, "run": 7.0, "aggro": 20.0, "leash": 40.0,
+		"temperament": "territorial", "poise": 26.0, "pack": [1, 2], "weight": 1.0,
+		"colors": {"skin": Color(0.24, 0.14, 0.12), "belly": Color(0.95, 0.45, 0.14),
+			"detail": Color(0.9, 0.3, 0.1), "eye": Color(1.0, 0.8, 0.25), "glow": Color(1.0, 0.5, 0.12)},
+		"shape": {"segments": 9, "radius": 0.24, "spacing": 0.4, "wave": 0.25},
+		"features": ["legs", "frill", "spines", "seams"],
+		"attacks": [
+			{"id": "bite", "anim": "strike", "damage": 13.0, "range": 3.0, "lunge": 1.8, "windup": 0.45,
+				"cooldown": 1.6, "type": &"fire"},
+			{"id": "spit", "anim": "strike", "kind": "projectile", "damage": 10.0, "range": 16.0, "min_range": 4.0,
+				"speed": 18.0, "windup": 0.7, "cooldown": 3.2, "type": &"fire", "projectile": "fire"},
+		],
+		"loot": [["ember_hide", 0.7], ["ember_shard", 0.3], ["cinder_heart", 0.05]],
+	},
+	# Sits half-sunk in the Mirefen pools; its glowing lure draws you in.
+	&"lantern_toad": {
+		"name": "Lantern Toad", "plan": "quadruped", "biomes": [4], "size": 1.1,
+		"death_fx": "splash",
+		"health": 75.0, "walk": 1.4, "run": 5.5, "aggro": 14.0, "leash": 30.0,
+		"temperament": "territorial", "poise": 22.0, "pack": [1, 3], "weight": 1.0,
+		"colors": {"skin": Color(0.32, 0.4, 0.22), "belly": Color(0.78, 0.74, 0.5),
+			"detail": Color(0.5, 0.35, 0.2), "eye": Color(1.0, 0.85, 0.3), "glow": Color(0.85, 1.0, 0.45)},
+		"shape": {"body": Vector3(0.55, 0.4, 0.55), "leg_len": 0.22, "leg_r": 0.13,
+			"neck": 0.08, "head": Vector3(0.42, 0.24, 0.34), "snout": 0.08, "tail": 0.0},
+		"features": ["markings", "moss"],
+		"attacks": [
+			{"id": "tongue", "anim": "bite", "damage": 12.0, "range": 5.0, "lunge": 0.6, "windup": 0.5,
+				"strike": 0.1, "cooldown": 2.0, "type": &"blunt", "knockback": 5.0},
+			{"id": "bile", "anim": "breath", "kind": "projectile", "damage": 9.0, "range": 14.0, "min_range": 4.0,
+				"speed": 16.0, "windup": 0.6, "cooldown": 3.0, "type": &"poison", "projectile": "bile"},
+		],
+		"loot": [["bog_jelly", 0.7], ["mire_venom", 0.3], ["lurker_eye", 0.1]],
+	},
+	# Big pale moths that nest in the glass trees and shed stinging crystal dust.
+	&"glassmoth": {
+		"name": "Glassmoth", "plan": "flyer", "biomes": [6], "size": 1.3,
+		"death_fx": "shatter",
+		"health": 45.0, "walk": 2.2, "run": 6.5, "aggro": 24.0, "leash": 45.0,
+		"temperament": "territorial", "poise": 8.0, "pack": [2, 3], "weight": 1.0,
+		"flying": true, "hover": 2.8,
+		"colors": {"skin": Color(0.86, 0.88, 0.96), "belly": Color(0.62, 0.8, 0.92),
+			"detail": Color(0.55, 0.95, 0.95), "eye": Color(0.55, 0.95, 1.0)},
+		"shape": {"style": "moth", "body": Vector3(0.2, 0.2, 0.42), "span": 1.1},
+		"features": ["antennae", "crystals"],
+		"attacks": [
+			{"id": "dust", "anim": "slam", "kind": "slam", "damage": 9.0, "radius": 3.2,
+				"offset": 0.0, "range": 3.0, "windup": 0.7, "cooldown": 3.5, "type": &"magic", "knockback": 5.0},
+			{"id": "shard", "anim": "spit", "kind": "projectile", "damage": 8.0, "range": 18.0,
+				"speed": 22.0, "windup": 0.6, "cooldown": 2.6, "type": &"magic", "projectile": "prism"},
+		],
+		"loot": [["prism_dust", 0.9], ["shimmer_shard", 0.35]],
+	},
 	# --- Castle garrisons (spawned at castles, not by region) ------------
 	&"revenant": {
 		"name": "Wallbound Revenant", "plan": "biped", "biomes": [], "garrison": true, "size": 1.1,

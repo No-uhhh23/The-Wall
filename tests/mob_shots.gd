@@ -24,7 +24,7 @@ func _run() -> void:
 	var mobs: Array = gallery.mobs
 	for i in mobs.size():
 		var m: Mob = mobs[i]
-		if only != "" and String(m.mob_id) != only:
+		if only != "" and not String(m.mob_id) in only.split(","):
 			continue
 		gallery.focus = i
 		gallery._dist = 1.2 + m.collision_size().y * 1.6 + m.collision_size().x * 1.6
