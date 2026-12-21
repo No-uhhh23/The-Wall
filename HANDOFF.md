@@ -2568,3 +2568,16 @@ lie over the legs and stay out of the body, the ground and back weapons.
   in the hand). The test looked before the first drawn frame.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
+
+## Framerate pass (Dec 20, thread "Make the game run smoother")
+- Noah's PC: RTX 3060 Ti driving a 3840x2160 screen at **30 Hz** (V-Sync caps the game at 30 fps until he sets 60 Hz in Windows).
+- Fixed: VRM hair/skirt `SpringBoneSimulator3D` ran for all ~80 people every frame (~10 ms of the town's CPU frame). `VrmBody._spring_lod`: only within `SPRING_NEAR` (20 m) and on screen, fades over 0.35 s. Town CPU 14.4 -> 3.8 ms headless.
+- Fixed: `CliffVista._sync_with_scene` did two `find_children` over the whole scene every second (~25 ms hitch). Now cached.
+- New setting `render_cap` (Display > Render resolution cap, default 1080p): `GameSettings._apply_scale` lowers `scaling_3d_scale` so the 3D world is drawn at <= that many lines (FSR upscale), follows window resizes.
+- `MeshMerge.merge_children(node)` (scripts/world/mesh_merge.gd): joins plain mesh children per pivot by material. Used by MountRig (built rigs) and Mob (non-boss rigs). Don't use on BossLook rigs (layers break off).
+- VrmBody drops empty BoneAttachment3D tip nodes from imported VRMs.
+- TownBuilding: shell -> `Mesh`, furnishing -> `MeshInside` (no sun shadow, `INSIDE_RANGE` 70 m).
+- Probes: `tests/npc_cost.gd [-- --at=x,z]`, `tests/frame_split.gd`, `tests/perf_probe.gd` (all set `OS.low_processor_usage_mode_sleep_usec = 0`: headless otherwise sleeps ~6.9 ms a frame and every number floors there). GPU numbers only on Noah's PC: `tests/qa_shots.sh ... --cpu=1 --profile=1` (run it in a clone under %TEMP%, his working copy's class cache can be stale).
+- Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
+- `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
+- Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
