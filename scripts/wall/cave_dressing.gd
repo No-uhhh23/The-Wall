@@ -16,7 +16,7 @@ extends RefCounted
 ## All of it is a few draw calls and about a dozen small lights.
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const DARK := Color(0.018, 0.02, 0.026)
+const DARK := Color(0.07, 0.072, 0.085)
 
 
 static func dress(cave: WallCavern) -> void:
@@ -30,7 +30,100 @@ static func dress(cave: WallCavern) -> void:
 	_rock_teeth(cave, root, spots, rng)
 	_glow(cave, root, spots, rng)
 	_pools(root, spots, rng)
-	_entrance(cave, root, rng)
+	_tunnel_glow(cave, root, rng)
+	var outside := Node3D.new()
+	outside.name = "Entrance"   # in daylight: keeps the sun (see shade_from_sun)
+	cave.add_child(outside)
+	_entrance(cave, outside, rng)
+
+
+## The sun and moon don't reach inside: every mesh of the cave (but the bones
+## at the mouth) moves to its own render layer, which the scene's directional
+## lights leave out. Self-shadowing from a sun above the roof only gave a
+## blotchy checkerboard and stray daylight on the floor.
+const CAVE_LAYER := 1 << 19
+
+static func shade_from_sun(cave: WallCavern) -> void:
+	for n: Node in cave.find_children("*", "GeometryInstance3D", true, false):
+		if not cave.get_node("Entrance").is_ancestor_of(n):
+			(n as GeometryInstance3D).layers = CAVE_LAYER
+	var keeper := SunKeeper.new()
+	keeper.name = "SunKeeper"
+	cave.add_child(keeper)
+
+
+## Takes the cave's layer out of every directional light in the scene, now and
+## a few times as the scene finishes building (sun, moon, storm flashes).
+class SunKeeper:
+	extends Node
+	var _left := 6
+
+	func _ready() -> void:
+		_strip()
+		var t := Timer.new()
+		t.wait_time = 2.0
+		t.timeout.connect(func() -> void:
+			_strip()
+			_left -= 1
+			if _left <= 0:
+				t.stop())
+		add_child(t)
+		t.start()
+
+	func _strip() -> void:
+		var top := get_tree().current_scene if get_tree() else null
+		if top == null:
+			return
+		for l: Node in top.find_children("*", "DirectionalLight3D", true, false):
+			(l as DirectionalLight3D).light_cull_mask &= ~CAVE_LAYER
+
+
+## Glowing fungus along the tunnels, every so often on alternate walls, each
+## patch with a small light, so the way on is always faintly lit.
+static func _tunnel_glow(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var cap := SphereMesh.new()
+	cap.radius = 0.3
+	cap.height = 0.26
+	cap.radial_segments = 10
+	cap.rings = 4
+	var fm := StandardMaterial3D.new()
+	fm.albedo_color = Color(0.3, 0.7, 0.62)
+	fm.emission_enabled = true
+	fm.emission = Color(0.3, 0.9, 0.8)
+	fm.emission_energy_multiplier = 1.0
+	cap.material = fm
+	var xforms: Array[Transform3D] = []
+	var side := 1.0
+	for key: Vector2i in cave.tunnels:
+		var pts: PackedVector3Array = cave.tunnels[key]
+		var run := 10.0
+		for i in range(1, pts.size()):
+			var a := pts[i - 1]
+			var b := pts[i]
+			var seg := a.distance_to(b)
+			run += seg
+			if run < 22.0 or seg < 0.01:
+				continue
+			run = 0.0
+			side = -side
+			var dir := (b - a).normalized()
+			var across := Vector3(-dir.z, 0, dir.x) * side
+			# Walk out to the tunnel wall.
+			var p := Vector3(b.x, 0, b.z)
+			for step in 40:
+				p += across * 0.4
+				p.y = cave.floor_y(p.x, p.z) + 0.6
+				if cave.sdf(p) > -0.3:
+					break
+			p -= across * 0.6
+			for k in rng.randi_range(8, 15):
+				var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 1.6)
+				var q := Vector3(p.x + off.x, 0, p.z + off.y)
+				q.y = cave.floor_y(q.x, q.z) + rng.randf_range(0.0, 0.2)
+				var sc := rng.randf_range(0.4, 1.3)
+				xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc)), q))
+			_light(root, p - across * 0.8 + Vector3(0, 1.0, 0), Color(0.4, 0.95, 0.85), 1.4, 9.0)
+	_multi(root, "TunnelFungus", cap, xforms, false)
 
 
 # ------------------------------------------------------------------ light
@@ -81,10 +174,10 @@ static func _glow(cave: WallCavern, root: Node3D, spots: Array, rng: RandomNumbe
 	cap.radial_segments = 10
 	cap.rings = 4
 	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.55, 0.9, 0.8)
+	fm.albedo_color = Color(0.3, 0.7, 0.62)
 	fm.emission_enabled = true
 	fm.emission = Color(0.35, 0.95, 0.85)
-	fm.emission_energy_multiplier = 2.2
+	fm.emission_energy_multiplier = 1.1
 	cap.material = fm
 	var xforms: Array[Transform3D] = []
 	var clusters := 0
@@ -216,7 +309,7 @@ static func wall_material() -> ShaderMaterial:
 	m.set_shader_parameter("style", 3)
 	m.set_shader_parameter("base_color", Color(0.25, 0.23, 0.24))
 	m.set_shader_parameter("groove_color", Color(0.05, 0.045, 0.05))
-	m.set_shader_parameter("tint_variation", 0.3)
+	m.set_shader_parameter("tint_variation", 0.0)   # per-block tint read as a checkerboard
 	m.set_shader_parameter("pigment_amount", 0.0)
 	m.set_shader_parameter("relief", 2.2)
 	m.set_shader_parameter("wear", 0.45)
@@ -263,11 +356,6 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 			var b := Vector3(x0 + sx * span * 1.05, h * 0.75, z - 1.5)
 			var c := Vector3(x0 + sx * rng.randf_range(2.5, 4.5), h, z - 3.0)
 			ribs.append([WallProps.bezier(a, b, c, 12), WallProps.taper(13, 0.95 - k * 0.1, 0.18, 1.3)])
-	# Smaller bones in the grass.
-	for k in 22:
-		var p := Vector3(x0 + rng.randf_range(-20, 20), 0.15, fz + rng.randf_range(3.0, 26.0))
-		var d := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU) * rng.randf_range(0.8, 2.4)
-		ribs.append([WallProps.bezier(p, p + d * 0.5 + Vector3(0, 0.25, 0), p + d, 4), WallProps.taper(5, 0.16, 0.12)])
 	var bones := WallProps.tubes_mesh(ribs, "bone_old", 8)
 	var bi := MeshInstance3D.new()
 	bi.name = "GiantRibs"
@@ -317,7 +405,7 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = Color(0.6, 0.66, 0.7, 0.22)
+	qm.albedo_color = Color(0.5, 0.56, 0.6, 0.12)
 	var g2 := Gradient.new()
 	g2.set_color(0, Color(1, 1, 1, 1))
 	g2.set_color(1, Color(1, 1, 1, 0))
@@ -332,50 +420,3 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	q.material = qm
 	mist.draw_pass_1 = q
 	root.add_child(mist)
-	# Eyes in the dark of the crack.
-	var eyes := CaveEyes.new()
-	eyes.name = "Eyes"
-	root.add_child(eyes)
-	eyes.setup(x0, fz, rng)
-
-
-## Pairs of eyes deep in the crack that open, stare, and close again.
-class CaveEyes:
-	extends Node3D
-	var _pairs: Array = []   # [Node3D, next time, open]
-	var _t := 0.0
-
-	func setup(x0: float, fz: float, rng: RandomNumberGenerator) -> void:
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(1.0, 0.42, 0.08)
-		var s := SphereMesh.new()
-		s.radius = 0.17
-		s.height = 0.22
-		s.radial_segments = 8
-		s.rings = 4
-		s.material = m
-		for k in 5:
-			var pair := Node3D.new()
-			pair.position = Vector3(x0 + rng.randf_range(-6, 6), rng.randf_range(1.2, 6.0), fz - rng.randf_range(24, 55))
-			pair.rotation.y = rng.randf_range(-0.3, 0.3)
-			var gap := rng.randf_range(0.28, 0.6)
-			for sx: float in [-1.0, 1.0]:
-				var e := MeshInstance3D.new()
-				e.mesh = s
-				e.position.x = sx * gap
-				e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				pair.add_child(e)
-			pair.visible = false
-			add_child(pair)
-			_pairs.append([pair, rng.randf_range(2.0, 12.0), false])
-
-	func _process(delta: float) -> void:
-		_t += delta
-		for p: Array in _pairs:
-			if _t < float(p[1]):
-				continue
-			var open: bool = not p[2]
-			p[2] = open
-			(p[0] as Node3D).visible = open
-			p[1] = _t + (randf_range(2.5, 7.0) if open else randf_range(6.0, 18.0))

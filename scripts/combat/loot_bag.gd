@@ -19,7 +19,6 @@ const PICKUP_RANGE := 2.6
 
 const BEAM_SHADER := preload("res://art/shaders/loot_beam.gdshader")
 const SPARK_SHADER := preload("res://art/shaders/loot_spark.gdshader")
-const HALO_SHADER := preload("res://art/shaders/loot_halo.gdshader")
 
 const GOLD := Color(1.0, 0.74, 0.34)
 const RARITY_TINT := {
@@ -58,6 +57,8 @@ var _light_energy := 1.3
 var _spin: Node3D
 var _core_size := 1.0
 var _leaving := false
+var _halo: Decal
+var _halo_size := 2.4
 
 # Shared, built once: every light uses the same meshes and materials, with
 # fade and tint set per instance.
@@ -181,6 +182,11 @@ func _apply_fade(f: float) -> void:
 			g.set_instance_shader_parameter("fade", f)
 	if _light:
 		_light.light_energy = _light_energy * f
+	if _halo:
+		_halo.modulate.a = f
+		# The ring opens outward as it fades in.
+		var w := _halo_size * lerpf(0.4, 1.0, smoothstep(0.0, 1.0, f))
+		_halo.size = Vector3(w, _halo.size.y, w)
 
 
 ## Gold for ordinary finds; blue, violet or amber when something rare is inside.
@@ -223,8 +229,6 @@ static func _shared() -> Dictionary:
 	quad.size = Vector2(1.2, 1.2)
 	var mote := QuadMesh.new()
 	mote.size = Vector2(1, 1)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(2.4, 2.4)
 	var beam_mat := ShaderMaterial.new()
 	beam_mat.shader = BEAM_SHADER
 	var haze_mat := ShaderMaterial.new()
@@ -246,8 +250,6 @@ static func _shared() -> Dictionary:
 	mote_mat.set_shader_parameter("core", 0.25)
 	mote_mat.set_shader_parameter("energy", 3.0)
 	mote.material = mote_mat
-	var halo_mat := ShaderMaterial.new()
-	halo_mat.shader = HALO_SHADER
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	pm.emission_sphere_radius = 0.38
@@ -271,8 +273,8 @@ static func _shared() -> Dictionary:
 	var rt := GradientTexture1D.new()
 	rt.gradient = ramp
 	pm.color_ramp = rt
-	_res = {"beam": beam, "beacon": beacon, "quad": quad, "mote": mote, "plane": plane,
-		"beam_mat": beam_mat, "haze_mat": haze_mat, "beacon_mat": beacon_mat, "core_mat": core_mat, "halo_mat": halo_mat, "pm": pm}
+	_res = {"beam": beam, "beacon": beacon, "quad": quad, "mote": mote, "halo_tex": _halo_texture(false), "halo_glow": _halo_texture(true),
+		"beam_mat": beam_mat, "haze_mat": haze_mat, "beacon_mat": beacon_mat, "core_mat": core_mat, "pm": pm}
 	return _res
 
 
@@ -290,6 +292,49 @@ func _fx(mesh: Mesh, mat: Material, pos: Vector3, far := VIEW_RANGE) -> MeshInst
 	add_child(mi)
 	_geoms.append(mi)
 	return mi
+
+
+## The soft pool of light on the ground: a Decal, so it lies on slopes and
+## bumps instead of a flat card that sinks into the dirt on one side.
+func _add_halo(width: float) -> void:
+	_halo_size = width
+	_halo = Decal.new()
+	_halo.name = "Halo"
+	_halo.texture_albedo = _shared().halo_tex
+	_halo.texture_emission = _shared().halo_glow
+	_halo.emission_energy = 1.6
+	_halo.albedo_mix = 0.35
+	_halo.modulate = Color(tint, 0.0)
+	# Tall enough for a steep slope under a 3.6 m pool; fades keep bodies clean.
+	_halo.size = Vector3(width, 3.0, width)
+	_halo.upper_fade = 0.25
+	_halo.lower_fade = 0.25
+	_halo.distance_fade_enabled = true
+	_halo.distance_fade_begin = VIEW_RANGE - 12.0
+	_halo.distance_fade_length = 12.0
+	add_child(_halo)
+
+
+## The halo's picture, drawn once: an inner glow, a thin ring and a circle of
+## rune dashes (what loot_halo.gdshader drew on the old flat card).
+## glow: the emission picture (brightness in the colour, no alpha).
+static func _halo_texture(glow: bool) -> ImageTexture:
+	const N := 128
+	var img := Image.create(N, N, false, Image.FORMAT_RGBA8)
+	for y in N:
+		for x in N:
+			var p := Vector2((x + 0.5) / N * 2.0 - 1.0, (y + 0.5) / N * 2.0 - 1.0)
+			var r := p.length()
+			var rr := 0.78
+			var pool := exp(-r * r * 5.0) * 0.55
+			var ring := exp(-pow((r - rr) * 26.0, 2.0)) * 0.8
+			var seg := fposmod(atan2(p.y, p.x) / TAU * 18.0, 1.0)
+			var on := smoothstep(0.1, 0.2, seg) * (1.0 - smoothstep(0.55, 0.65, seg))
+			var dashes := on * exp(-pow((r - rr - 0.11) * 40.0, 2.0)) * 0.7
+			var a := clampf((pool + ring + dashes) * (1.0 - smoothstep(0.92, 1.0, r)), 0.0, 1.0)
+			img.set_pixel(x, y, Color(a, a, a, 1.0) if glow else Color(1, 1, 1, a))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
 
 
 func _add_motes(at: Vector3, amount: int, far: float) -> void:
@@ -328,7 +373,7 @@ func _add_light(at: Vector3, rng: float, energy: float, fade_from: float) -> voi
 func _build_light() -> void:
 	var r := _shared()
 	var rare := tint != GOLD
-	_fx(r.plane, r.halo_mat, Vector3(0, 0.04, 0))
+	_add_halo(2.4)
 	var beam := _fx(r.beam, r.beam_mat, Vector3(0, core_height + 1.45, 0))
 	var haze := _fx(r.beam, r.haze_mat, Vector3(0, core_height + 0.9, 0))
 	haze.scale = Vector3(2.3, 0.7, 2.3)   # a wide soft glow around the column
@@ -396,8 +441,7 @@ func _build_fallen() -> void:
 		_spin.add_child(sh)
 	# Light: a wide pool, a small soul flame above the pack, motes and a tall
 	# beacon that stays visible from anywhere nearby.
-	var halo := _fx(r.plane, r.halo_mat, Vector3(0, 0.04, 0))
-	halo.scale = Vector3(1.5, 1, 1.5)
+	_add_halo(3.6)
 	# The soul flame sits in the lantern.
 	var lamp := pack.transform * Vector3(0.6, 1.62, -0.08)
 	core_height = lamp.y

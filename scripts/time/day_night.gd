@@ -17,7 +17,7 @@ extends Node
 
 const SKY_SHADER := preload("res://scenes/time/day_night_sky.gdshader")
 const MOON_LIGHT := Color(0.58, 0.68, 1.0)
-const MOON_ENERGY := 0.32
+const MOON_ENERGY := 0.42
 const GOLDEN_ENV := "env_golden_hour"
 
 ## Lamps and lit windows: multiplier on their built energy by day / by night.
@@ -38,7 +38,7 @@ const LOOKS := {
 	"night": {
 		"zenith": Color(0.018, 0.028, 0.075), "horizon": Color(0.07, 0.09, 0.17), "haze": Color(0.09, 0.11, 0.2),
 		"sky_sun": Color(0.5, 0.55, 0.8), "cloud": Color(0.17, 0.19, 0.28), "cloud_shade": Color(0.05, 0.06, 0.1),
-		"ambient": Color(0.32, 0.4, 0.66), "ambient_energy": 0.42, "sky_contrib": 0.35,
+		"ambient": Color(0.34, 0.42, 0.66), "ambient_energy": 0.62, "sky_contrib": 0.2,
 		"fog": Color(0.07, 0.09, 0.16), "fog_mult": 1.0, "light": MOON_LIGHT, "light_mult": 1.0,
 		"stars": 1.0, "haze_strength": 0.35, "saturation": 0.92,
 	},
@@ -74,7 +74,7 @@ const LOOKS := {
 	"dusk": {
 		"zenith": Color(0.07, 0.08, 0.22), "horizon": Color(0.36, 0.27, 0.44), "haze": Color(0.44, 0.3, 0.42),
 		"sky_sun": Color(0.9, 0.45, 0.4), "cloud": Color(0.34, 0.27, 0.4), "cloud_shade": Color(0.12, 0.11, 0.2),
-		"ambient": Color(0.38, 0.38, 0.64), "ambient_energy": 0.52, "sky_contrib": 0.45,
+		"ambient": Color(0.38, 0.38, 0.64), "ambient_energy": 0.64, "sky_contrib": 0.35,
 		"fog": Color(0.24, 0.21, 0.34), "fog_mult": 1.1, "light": MOON_LIGHT, "light_mult": 1.0,
 		"stars": 0.45, "haze_strength": 0.45, "saturation": 1.0,
 	},

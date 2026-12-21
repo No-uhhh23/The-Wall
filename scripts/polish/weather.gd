@@ -11,7 +11,7 @@ const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
 const BY_BIOME := ["rain", "rain", "blizzard", "sandstorm", "rain", "ashfall", "glassfall", "rain"]
 ## fog density added, fog tint, sun and ambient multipliers, cloud cover, wind, monster sight, sound beds
 const KINDS := {
-	"rain": {"fog": 0.0032, "tint": Color(0.80, 0.84, 0.86), "sun": 0.38, "ambient": 0.82, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
+	"rain": {"fog": 0.0032, "tint": Color(0.80, 0.84, 0.86), "sun": 0.38, "ambient": 0.92, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
 		"say": "Rain comes in. It hides your steps, and theirs."},
 	"blizzard": {"fog": 0.026, "tint": Color(1.12, 1.10, 1.04), "sun": 0.45, "ambient": 0.95, "cloud": 1.0, "wind": 2.6, "sight": 0.55, "rain": 0.0, "gale": 1.0,
 		"say": "A blizzard closes over the peaks. Nothing sees far in this."},
