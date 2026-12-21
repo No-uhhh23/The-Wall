@@ -583,13 +583,17 @@ const WAKE_KEYS := [
 ]
 
 var wake_holding := false
+var _wake_calm := false         # in a bed: no cold water, no gasp, no coughs
 signal wake_cue(what: String)   # "gasp", "cough", "up", "done"
 var _wake_hip := 0.95
 var _wake_cued := 0
 
 
-func begin_wake() -> void:
+## calm: asleep in a bed (hands folded, slow breathing); release_wake() then
+## only sits up, and says "done" there: whoever put you to bed gets you out.
+func begin_wake(calm := false) -> void:
 	_dead = false
+	_wake_calm = calm
 	clear()
 	_reset_rig()
 	if look:
@@ -624,6 +628,9 @@ func _wake_pose(a: Dictionary, b: Dictionary, k: float, w: float, ang: float) ->
 
 
 func _do_wake(rig: Node3D) -> void:
+	if _wake_calm:
+		_do_bed(rig)
+		return
 	var t := _seq_t
 	var lift := 0.0
 	var contact := 1.0
@@ -681,6 +688,46 @@ func _do_wake(rig: Node3D) -> void:
 	if not wake_holding and t >= WAKE_END:
 		_end_seq()
 		wake_cue.emit("done")
+
+
+## Asleep on the back, one hand on the heart, the other by the pillow.
+const BED_LIE := {
+	"spine": Vector3(0.0, 0, 0), "chest": Vector3(-0.04, 0, 0), "head": Vector3(-0.1, 0.32, 0.05),
+	"thigh_l": Vector3(1.55, 0, -0.05), "thigh_r": Vector3(1.6, 0, 0.07), "knee_l": Vector3(-0.06, 0, 0), "knee_r": Vector3(-0.2, 0, 0),
+	"shoulder_l": Vector3(0.25, 0.1, -0.22), "shoulder_r": Vector3(0.45, 0.5, 0.2), "elbow_l": Vector3(0.75, 0, 0), "elbow_r": Vector3(1.75, 0, 0),
+	"hand_l": Vector3.ZERO, "hand_r": Vector3(0.1, 0, 0),
+}
+## Sat up against the pillows, a stretch still in the shoulders.
+const BED_SIT := {
+	"spine": Vector3(-0.1, 0, 0), "chest": Vector3(0.05, 0, 0), "head": Vector3(0.02, -0.1, 0),
+	"thigh_l": Vector3(1.56, 0, -0.08), "thigh_r": Vector3(1.62, 0, 0.1), "knee_l": Vector3(-0.1, 0, 0), "knee_r": Vector3(-0.35, 0, 0),
+	"shoulder_l": Vector3(-0.45, 0.1, -0.3), "shoulder_r": Vector3(-0.45, -0.1, 0.3), "elbow_l": Vector3(0.2, 0, 0), "elbow_r": Vector3(0.2, 0, 0),
+	"hand_l": Vector3(0.5, 0, 0), "hand_r": Vector3(0.5, 0, 0),
+}
+const BED_UP := 1.7      # seconds from lying down to sitting
+
+
+func _do_bed(rig: Node3D) -> void:
+	var k := 0.0 if wake_holding else smoothstep(0.0, BED_UP, _seq_t)
+	var breath := sin(Time.get_ticks_msec() * 0.0013) * 0.012 * (1.0 - k)
+	var ang := lerpf(1.5, 0.12, k) + breath
+	var pivot := Vector3(0, _wake_hip, 0)
+	var b := Basis(Vector3.RIGHT, ang)
+	rig.transform = Transform3D(b, pivot - b * pivot)
+	_wake_pose(BED_LIE, BED_SIT, k, 1.0, ang)
+	rig.position.y += _clearance()
+	if not wake_holding and _wake_cued < 2 and _seq_t >= BED_UP + 0.5:
+		_wake_cued = 2
+		wake_cue.emit("done")
+
+
+## Out of bed: back to standing at once (the screen is dark, or should be).
+func end_wake() -> void:
+	if _seq == "wake":
+		wake_holding = false
+		_wake_calm = false
+		_end_seq()
+		_reset_rig()
 
 
 ## How far the lowest part of the body is above (+) or below (-) the floor,

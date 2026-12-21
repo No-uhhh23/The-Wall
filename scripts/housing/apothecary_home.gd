@@ -28,6 +28,25 @@ var front_door := Vector3.ZERO
 var back_door := Vector3.ZERO
 var field_middle := Vector3.ZERO
 var station := Vector3.ZERO       # in front of the brewing bench
+# The brewing station, for the potion game (scripts/alchemy/). World space.
+var cauldron := Vector3.ZERO      # the middle of the brew's surface
+var mortar_spot := Vector3.ZERO
+var bottling_spot := Vector3.ZERO # the board a bottle stands on
+var tray_spots: Array = []        # four places for the ingredients, by the cauldron
+var book_spot := Vector3.ZERO     # her recipe book, open on its stand
+var counter_spot := Vector3.ZERO  # where a bottle is set down for a customer
+var shelf_spots: Array = []       # room for finished bottles on show
+var brew_view := Transform3D()    # a camera looking down at the station
+const CAULDRON_RADIUS := 0.4      # inside the rim, and inside the mortar
+const MORTAR_RADIUS := 0.075
+var cauldron_radius := CAULDRON_RADIUS
+var mortar_radius := MORTAR_RADIUS
+var tools: Node3D                 # holds Pestle, Spoon and Bellows (with BellowsTop), free to move
+var brew_color := Color(0.35, 0.95, 0.6)
+var brew_bubbling := 0.35
+var brew_glow := 0.5
+signal brew_changed(color: Color, bubbling: float, glow: float)
+signal brew_flashed(color: Color)
 var herb_spots: Array = []        # [herb id, Vector3, MultiMesh key, index in it]
 var _plants := {}                 # MultiMesh key -> MultiMesh
 var _rest_xf := {}                # plant index -> its own Transform3D
@@ -81,6 +100,18 @@ func build(town: Node3D) -> void:
 	_sign(tm, Vector3(6.7, 0, 3.1))
 	_bench(tm, Vector3(-SHOP.w * 0.5 + 0.35, base + 0.06, -1.05))
 	station = to_global(Vector3(-SHOP.w * 0.5 + 1.75, base + 0.1, -1.05))
+	cauldron = to_global(Vector3(-SHOP.w * 0.5 + 0.8, base + 1.05, -1.05))
+	mortar_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, -2.0))
+	bottling_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, 0.2))
+	counter_spot = to_global(Vector3(0.05, base + 1.16, 0.12))
+	for k in 8:
+		shelf_spots.append(to_global(Vector3(-2.45 + (k % 4) * 0.3, base + 1.3 + (k / 4) * 0.45, -3.45)))
+	for k in 4:
+		tray_spots.append(to_global(Vector3(-SHOP.w * 0.5 + 0.95, base + 1.05, -0.38 + k * 0.18)))
+	book_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, -1.75))
+	_tools(base)
+	var eye := Vector3(-SHOP.w * 0.5 + 2.35, base + 2.05, -1.05)
+	brew_view = global_transform * Transform3D(Basis.looking_at(Vector3(-SHOP.w * 0.5 + 0.8, base + 0.95, -1.05) - eye), eye)
 	tm.commit(self, "Mesh")
 	preload("res://scripts/housing/apothecary_whimsy.gd").dress(self, base)
 	await Pace.rest("apothecary: yard")
@@ -106,11 +137,43 @@ func build(town: Node3D) -> void:
 	add_child(mk)
 	mk.global_position = front_door
 	preload("res://scripts/alchemy/apothecary_work.gd").new().setup(self)
+	preload("res://scripts/housing/lily/lily_life.gd").new().setup(self)
 
 
 ## A world point given from the front door in the shop's own directions.
 func from_door(v: Vector3) -> Vector3:
 	return front_door + global_basis * v
+
+
+## The things her hands move at the station. Each has its working end at its
+## origin: the pestle's and the spoon's tip with the handle up +Y, the bellows'
+## nozzle with its hinged BellowsTop.
+func _tools(base: float) -> void:
+	tools = Node3D.new()
+	tools.name = "BrewTools"
+	add_child(tools)
+	for t: Array in [["Pestle", to_local(mortar_spot)], ["Spoon", to_local(cauldron) + Vector3(0.05, -0.2, 0.1)], ["Bellows", Vector3(-3.3, base + 0.35, -0.55)]]:
+		var n := Node3D.new()
+		n.name = t[0]
+		n.position = t[1]
+		tools.add_child(n)
+	var top := Node3D.new()
+	top.name = "BellowsTop"
+	tools.get_node("Bellows").add_child(top)
+
+
+## How the brew looks from now on: its colour, how hard it bubbles and how much
+## it lights the room (0..1 each). The change is eased in.
+func brew_look(color: Color, bubbling := 0.35, glow := 0.5) -> void:
+	brew_color = color
+	brew_bubbling = clampf(bubbling, 0.0, 1.0)
+	brew_glow = clampf(glow, 0.0, 1.0)
+	brew_changed.emit(brew_color, brew_bubbling, brew_glow)
+
+
+## A finished potion: one burst of light and sparks in its colour.
+func brew_flash(color: Color) -> void:
+	brew_flashed.emit(color)
 
 
 func in_field(p: Vector3) -> bool:
