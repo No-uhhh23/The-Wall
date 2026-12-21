@@ -75,9 +75,8 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
-	# The Wall's own rock. (CaveDressing.wall_material() is darker and wetter,
-	# but its stone style reads as tiles; see HANDOFF cave mood.)
-	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
+	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
+	var rock := CaveDressing.wall_material()
 	var floor_mat := _floor_mat()
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
@@ -243,7 +242,7 @@ func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 4
+const MESH_VERSION := 5
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the
@@ -349,6 +348,20 @@ func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 							fl.append_array(ids)
 						else:
 							wl.append_array(ids)
+	# Smooth normals: the per-cell gradient is coarse, and under toon light it
+	# showed as a checkerboard of 2.5 m squares. Area-weighted face normals
+	# shared by every vertex read as smooth rock.
+	var acc := PackedVector3Array()
+	acc.resize(verts.size())
+	for list: PackedInt32Array in [fl, wl]:
+		for t in range(0, list.size(), 3):
+			var a := verts[list[t]]
+			var fn := (verts[list[t + 2]] - a).cross(verts[list[t + 1]] - a)
+			for e in 3:
+				acc[list[t + e]] += fn
+	for v in verts.size():
+		if acc[v].length_squared() > 1e-8:
+			norms[v] = acc[v].normalized()
 	return [verts, norms, fl, wl]
 
 
