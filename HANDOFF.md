@@ -2906,6 +2906,21 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
 
+## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
+- Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
+  stair steps and every dithered fade (trees between LODs) showed as dots. Setting `upscaler` (Display > Upscaling),
+  default "Sharp (FSR 2)": temporal, rebuilds a 4K picture from several frames, also used at 100% scale as antialiasing.
+  Needs Forward+; anything else falls back to FSR 1 / bilinear.
+- Cost on Noah's 3060 Ti at 4K, beyond (his game was running, so only the ratios count): FSR 2 from 1080p about
+  1.1-1.4x the old frame's GPU time, from 1440p about 1.6-1.8x. Hence the cap stays at 1080p. Worth re-timing with
+  the game closed. During a fast camera turn edges still show a fine dotted fringe at the 1080p cap.
+- Screen effects that differ per frame or read the pixel grid now go through a temporal filter: moving things need real
+  motion vectors (node transforms and TIME are fine; plants driven by `plant_wind` are not covered, small sway only).
+- BeyondTerrain: LOD step 8 dropped, ranges 450 / 1200 m (far ridges had flat 32 m facets).
+- water_pbr: far swells bend and sink into gust patches, so lakes no longer look striped from a hill.
+- `tests/far_view_shots.gd`: same far view per upscaler, `--pan` for ghosting, `--gpu=8` for timings taken in turns.
+  FSR 2 does not get through on the cloud's software renderer (use `--modes=none:1` there); compare it on a real card.
+
 ## Secret places looks (2026-12-21, thread "Make secret places look special")
 - Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber
   rises from under the ground to a lumpy crown, with a brow over the passage and a rock face at the mouth (open over
