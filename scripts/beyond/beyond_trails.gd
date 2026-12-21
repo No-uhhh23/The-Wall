@@ -348,13 +348,14 @@ static func gather_places(beyond: Node3D) -> Array:
 		var kind := String(l.get_meta("landmark_kind", "site"))
 		var r := 24.0
 		match kind:
-			"castle": r = 47.0
+			"castle": r = 70.0
 			"circle": r = 18.0
 			"arch": r = 44.0
 			"beacon", "ribs": r = 34.0
 			"colossus", "elder_tree", "giants_stair", "frozen_falls", "hamlet": r = 36.0
 		# Castles and sites face local -Z: the trail comes to the gate.
-		var gate: Vector3 = l.transform * Vector3(0, 0, -(r + 3.0))
+		# (A castle's gate stands well inside the circle that holds its corner towers.)
+		var gate: Vector3 = l.transform * Vector3(0, 0, -66.0 if kind == "castle" else -(r + 3.0))
 		out.append({"xz": _flat(gate), "centre": _flat(l.position), "r": r,
 			"name": String(l.get_meta("landmark_name")), "kind": kind, "major": true})
 	var structures := beyond.get_node_or_null("Structures")
