@@ -488,7 +488,7 @@ const QUESTS := {
 		"rewards": {"gold": 35, "xp": 140, "items": [&"toad_king_ring"]},
 		"steps": [
 			{"id": "frogs", "kind": "look", "text": "Find the stone frogs hidden around the outpost", "secret": true, "verb": "Pat the stone frog", "prop": "frog",
-				"spots": [["Chapel", -2.8, 1.4], ["Bakery", 3.0, 1.4], ["StashHouse", -2.8, 1.4], ["RelicVault", 3.0, 1.4], ["Stables", -3.2, 1.6], ["LedgeTavern", -3.0, 1.4]],
+				"spots": [["Chapel", -2.8, 1.4], ["Bakery", 3.0, 1.4], ["StashHouse", -2.8, 1.4], ["RelicVault", 3.0, 1.95], ["Stables", -3.2, 1.6], ["LedgeTavern", -3.0, 1.4]],
 				"each": [[["", "A stone frog, no bigger than a fist, worn smooth by hands. It's warm. You could swear it leaned into the pat."]],
 					[["", "Another one. Somebody has left it a crumb."]],
 					[["", "This one has its eyes shut. It looks like it's listening to the Wall breathe."]],

@@ -107,11 +107,24 @@ static func _cheapen(a: Node) -> void:
 			g.visibility_range_end = 35.0 if small else 80.0
 
 
+## Noah: in the outpost and town nobody hides their face behind a mask, visor
+## or veil unless the story needs it (set meta "story_mask" on that person
+## before dressing them). Out beyond the Wall they wear the full kit.
+static func _in_town(a: Node) -> bool:
+	var n := a   # the scene this person stands in (current_scene may still be the loading screen)
+	while n.get_parent() and n.get_parent() != a.get_tree().root:
+		n = n.get_parent()
+	return n.scene_file_path == "res://scenes/main.tscn"
+
+
 static func _put_on(a: Node, ids: PackedStringArray) -> void:
 	if not a.is_inside_tree():
 		await a.tree_entered
 	var tree := a.get_tree()
+	var town := _in_town(a)
 	for id in ids:
+		if town and ArmorBuilder.covers_face(id) and not a.has_meta("story_mask"):
+			continue   # faces stay bare in town (see _in_town)
 		await tree.process_frame
 		if not is_instance_valid(a) or not a.is_inside_tree():
 			return

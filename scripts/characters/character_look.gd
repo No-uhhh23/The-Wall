@@ -48,10 +48,25 @@ var seat_pitch: float = 0.0
 ## Body proportions, in metres. The bodies themselves are sculpted
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
 ## here are for things that fit loosely round them.
+##
+## Build: "size" scales the whole person, "head_size" the head pivot with
+## hair and hats on it, and "girth" thickens whatever bends with a pivot (x across,
+## y along, z deep), written into the skin binds so it costs nothing per frame.
+## The men's shoulders sit wider here than in the sculpt (0.166): the binds carry
+## the sculpt's joints, so sleeves and arms simply move out with the pivots.
 const DIMS := {
 	"male": {
 		"hip_y": 1.0, "spine_y": 0.05, "chest_y": 0.19,
-		"shoulder": Vector3(0.166, 0.175, 0.0), "neck_y": 0.235,
+		"size": 1.07, "head_size": 1.25,
+		"girth": {
+			"hips": Vector3(1.04, 1, 1.08), "spine": Vector3(1.17, 1, 1.16), "chest": Vector3(1.15, 1, 1.1), "neck": Vector3(1.12, 1, 1.12),
+			"shoulder_l": Vector3(1.16, 1, 1.16), "shoulder_r": Vector3(1.16, 1, 1.16),
+			"elbow_l": Vector3(1.13, 1, 1.13), "elbow_r": Vector3(1.13, 1, 1.13),
+			"hand_l": Vector3(1.1, 1.08, 1.1), "hand_r": Vector3(1.1, 1.08, 1.1),
+			"thigh_l": Vector3(1.08, 1, 1.1), "thigh_r": Vector3(1.08, 1, 1.1),
+			"knee_l": Vector3(1.07, 1, 1.07), "knee_r": Vector3(1.07, 1, 1.07),
+		},
+		"shoulder": Vector3(0.196, 0.175, 0.0), "neck_y": 0.235,
 		"neck": [0.075, 0.045, 0.042], "head": Vector4(0.105, 0.075, 0.112, 0.095),
 		"upper_arm": [0.285, 0.046, 0.036], "forearm": [0.255, 0.038, 0.025],
 		"hand": Vector3(0.036, 0.07, 0.03),
@@ -59,6 +74,7 @@ const DIMS := {
 		"foot": Vector3(0.037, 0.035, 0.105),
 	},
 	"female": {
+		"girth": {"hips": Vector3(1, 1, 1.05), "spine": Vector3(1.05, 1, 1.2), "chest": Vector3(1.04, 1, 1.16)},   # room for the base model's figure
 		"hip_y": 0.98, "spine_y": 0.05, "chest_y": 0.18,
 		"shoulder": Vector3(0.142, 0.165, 0.0), "neck_y": 0.222,
 		"neck": [0.075, 0.04, 0.037], "head": Vector4(0.1, 0.072, 0.107, 0.09),
@@ -77,6 +93,12 @@ const OWN_HEADS := {"apothecary": "head_lily"}
 const BASE_VRM := {"female": "res://models/people/base_female.vrm", "male": "res://models/people/base_male.vrm"}   # a missing file = the sculpted body
 ## Picks this person's height, hair, eyes and skin on a base body; -1 = from the owner's name.
 var variant := -1
+## A person's own choices, over the draw from `variant` (VrmBody.vary); leave a key
+## out to keep the draw. "hair_style": index into VrmBody.HAIR_STYLES[sex],
+## "hair_color": Color, "eye_color": Color, "skin": index into VrmBody.SKIN or a
+## Color, "beard": index into VrmBody.BEARDS (men), "height": 1.0 = usual. Set before adding, or call rebuild().
+## Lily ignores them.
+var features: Dictionary = {}
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -188,6 +210,7 @@ func _build_body() -> void:
 	_bones["back"] = chest
 	var neck := _bone("neck", chest, Vector3(0, d.neck_y, 0))
 	var head := _bone("head", neck, Vector3(0, d.neck[0], 0))
+	head.scale = Vector3.ONE * float(d.get("head_size", 1.0))   # hair, hats and collars follow
 	for side in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var sh: Vector3 = d.shoulder
@@ -245,6 +268,7 @@ func _build_skeleton(root: Node3D, mesh: Mesh) -> void:
 	var reach: Vector3 = at["elbow_r"] - at["shoulder_r"]
 	arms_out = atan2(reach.x, -reach.y)
 	var skin := Skin.new()
+	var girth: Dictionary = _d.get("girth", {})
 	for e: Array in pivots:
 		var i := _skel.add_bone(e[0])
 		if e[1] != "":
@@ -254,7 +278,8 @@ func _build_skeleton(root: Node3D, mesh: Mesh) -> void:
 		for arm in ["shoulder_", "elbow_", "hand_"]:
 			if (e[0] as String).begins_with(arm):
 				turn = arms_out if (e[0] as String).ends_with("_r") else -arms_out
-		skin.add_bind(i, Transform3D(Basis(Vector3.BACK, turn), at[e[0]]).affine_inverse())
+		var thick := Transform3D(Basis.from_scale(girth.get(e[0], Vector3.ONE)), Vector3.ZERO)
+		skin.add_bind(i, thick * Transform3D(Basis(Vector3.BACK, turn), at[e[0]]).affine_inverse())
 	if not _skins.has(sex):
 		_skins[sex] = skin
 	(_skel as PeopleSkeleton).look = self
@@ -315,6 +340,8 @@ func set_covered(slot: String, on: bool) -> void:
 		_covered.erase(slot)
 	if _garb.has(slot):
 		(_garb[slot] as Node3D).visible = not on
+	if slot == "head" and has_node("VrmBody"):
+		get_node("VrmBody").hatted(on)
 
 
 # --- animation -------------------------------------------------------------

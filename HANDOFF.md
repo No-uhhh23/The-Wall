@@ -4,6 +4,25 @@ Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
+**Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
+Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
+- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
+  0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
+- Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
+  `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+- Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
+  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+- `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
+  sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
+- Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
+  cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
+- After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
+  "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- Women's chests: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
+  (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
+- The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
+- Town: people leave face-covering helms off (`ArmorBuilder.covers_face`, `Wardrobe._in_town`; meta "story_mask" keeps one). Closer play camera: `REST_ARM_K` in player_combat_input.gd.
 
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
@@ -183,9 +202,14 @@ where it left the published `main`), not with a plain `git merge`.
       its edge (`WallShape._snap_fissure`, `_tri_open`), no more square steps; cave rock
       casts double-sided shadows (sun came through the roof). Doorway 0 (the first gate,
       lowest level) is cut into the side of the crack (`WallCavern._try_door`), so it is the
-      first one you pass. ON HOLD (coordinator): cave walls in ancient_stone style 3 read as
-      a checkerboard of tiles and the rain streaks as pale lines; try another style or a
-      plain rock shader before showing Noah.
+      first one you pass. Rework (Dec 21 evening, after Noah: "needs SEVERE work"): cave meshes sit on
+      render layer 20 (`CaveDressing.CAVE_LAYER`), which `SunKeeper` strips from every
+      DirectionalLight3D, so sun and moon never light the rock from inside (self-shadow from
+      above was the checkerboard and stray daylight); ambient (0.07) + room, doorway and
+      fungus lights only. Smooth area-weighted normals. ancient_stone `tint_variation` 0 on
+      cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
+      rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
+      symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -371,7 +395,7 @@ Already in the game, worth a look in play: your own pack stays where you died
 
 Noah: the first area was a closed bowl. 10 of the 16 arrival points were walled in. Now every
 gate, landmark, valley and big plateau joins up on foot.
-- `BeyondWorldGen` (VERSION 10): escarpments ease into slopes every few hundred metres, then
+- `BeyondWorldGen` (VERSION 11): escarpments ease into slopes every few hundred metres, then
   `_carve_passes()` cuts the baked ways in `scripts/beyond/beyond_passes.json` into the heights.
 - After changing terrain formulas, `BeyondTravel.SPAWNS` or `BeyondLandmarks.SITES`, re-bake (needs numpy, scipy):
   1. `python3 tools/bake_beyond_passes.py <godot>`
@@ -381,7 +405,9 @@ gate, landmark, valley and big plateau joins up on foot.
   real physics walk every trail both ways, about a minute).
 - Caches (heights, sites, trails, map) include `BeyondWorldGen.passes_key()`, so a re-bake is never hidden by an old one.
 - Gates get their final facing in `Beyond._make_spawns`; trails start 24 m in front of the gate's crag.
-- Left: one small watchtower west of the Frozen Falls (about -807, 132) can't be climbed by its own trail.
+- Level gate courts: arrival points are settled in the generator (`gen.arrivals`: name -> [position, yaw]) and
+  `_level_gate()` flattens the ground there (`GATE_PAD`), 0.2 m under the paving, so no ground cuts through a plaza.
+- Far-side gates carry no words, no name stone and no crest (Noah): only symbols carved along the edges.
 - `beyond_arch_test` reports the seals of locked gates as blocked mouths (test older than the seals).
 
 ## Asset cleanup (Dec 20)
@@ -429,11 +455,41 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   gouged floors and patchy gilding. ~1.7k triangles a letter, meshes cached per line.
 - Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
+## Every town building has its own character (Dec 21, `scripts/outpost/town/town_character.gd`)
+
+Noah: "each one has its own personality, based off what it is". All 40 buildings have a
+`trade_look` in their spec; `TownCharacter.build()` picks one function per building (baker's
+brick oven and pretzel, armoury as a small keep, domed baths, tavern cask, armillary tower...).
+The 18 cottages got owners: `TownBuilder.FOLK` (fisher, gardener, woodcutter, mushroom house,
+beekeeper, potter, quilter, stargazer, dove keeper, candle maker, cider maker, adventurer,
+musician, painter, stone carver, hunter, cat lady, clockmaker), given out in order. Lily's
+shop only got a garland; leave the rest of it alone.
+
+- Spec keys: `trade_look`, `roof_form` (gable, flat, hip, terrace, steps; "open" for round
+  ones), `gable_front`, `stack` (chimney size), `yard` (metres of props on the side
+  `yard_side()`; TownBuilder keeps lamps, trees and ruins off it), `blind_yard` (no windows on
+  that wall), `green`, `hood`, `banners`, `vane`, `turret_roof` ("" = open top).
+- `b.tm` = shell, casts shadows. `b.trade` = props, no shadows, hidden beyond `TRADE_RANGE`
+  (150 m). `_emblem(b)` gives the spot for a sign over the door; add the look to
+  `TownBuilding.OVER_DOOR` to leave out the window there. `_spin()` for things that turn.
+- `TownMesh.gable_roof`: gable walls now follow the roof's curve (they used to show through
+  the roof as a pale stripe).
+- `tm.flame` draws one card: use about 0.7 m or more, smaller ones can't be seen by day.
+- See one building in seconds:
+  `tests/building_personality_shots.gd -- Bakery,Cottage03 --out=DIR [--back|--other]`.
+
+Cost, new town against old from the same spots (`tests/town_cost.gd`, draws / million tris):
+Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, plaza 3673/14.6
+against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
+walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
+timer) and fails on main as well now and then.
+
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
 - Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.
 - Death sends you to the Moonwell (`scripts/combat/moonwell_wake.gd`, MoonwellWake). Died in the outpost: fade to black, revive, lie in the pool. Died beyond: `woke_after_death` flag, `main.gd` reads it with `Combat.peek_meta_flag` before building and starts the wake once the curtain lifts.
-- The motion is PoseDriver's "wake" sequence (`begin_wake()` holds you lying on your back, `release_wake()` runs gasp -> bolt upright -> 6 coughs, hand at mouth -> crouch -> stand, ~5 s). Thigh X in the WAKE_* poses is the leg's world angle (rig tilt taken off), so legs stay on the ground. Controls are held (PlayerController/PlayerCombatInput physics off) until it ends. Gasp and coughs are synthesised per sex (no audio files); `WaterWorld.surge()` makes the splash.
+- The motion is PoseDriver's "wake" sequence: `begin_wake()` holds you lying on your back; `release_wake()` plays a ~9 s keyframed timeline (WAKE_KEYS, smoothstep between keys): gasp with the head lifting, up onto the elbows, push up to sitting, five coughs with a hand at the mouth (small spring kicks, heavy breathing between), forearm on the knee for a breath, feet under you, stand. Thigh X in the WAKE_* poses is the leg's world angle (rig tilt taken off), so legs stay on the ground. Controls are held until it ends.
+- Sounds (Dec 21, Noah: synthesised ones were too loud and fake): real recorded coughs and an inhale per sex in `audio/foley/moonwell/` (Coswara dataset, CC BY 4.0, credit in its CREDITS.md), played at about -15 to -17 dB; the splash comes as you rise onto your elbows.
 - Checks: `tests/moonwell_wake_shots.gd` (rendered: spawn + wake frames; `BEYOND=1` headless: die beyond, wake in the well), `tests/anim_shots.gd -- --only=wake`.
 
 ## Sealed gates and fast travel (`scripts/beyond/gate_locks.gd`, Dec 20)
@@ -765,8 +821,18 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   into the next character. `created_unix` is each character's identity.
   `SaveGame.save()` does nothing while no character is loaded.
   Test: `tests/save_slots_test.gd` (fresh XDG_DATA_HOME; refuses real saves).
+- **Character select (Dec 21 rework).** `character_select.gd` (layout, choices) over `select_stage.gd` (the
+  picture: one `art/loading/` painting per class, crossfaded by `art/title/select_backdrop.gdshader`; a rock crag
+  drawn by `select_crag.gdshader`; matching light and motes; all in `SETS`). Name, body, hair, beard, eyes, skin,
+  height; "Surprise me"; the camera goes to the face for face choices. Every control takes focus, so keys and
+  gamepad work. `features()` is what gets saved. First looks per class: `FIRST_LOOK`. Lists come from `VrmBody`
+  (HAIR_STYLES, HAIR_NAMES, BEARDS...): **only append to HAIR_STYLES and BEARDS**, saves hold the index.
+  Name and looks live in `SaveGame.char_name` / `features` (section `player`), reach the game through
+  `PlayerChoice`, and are worn by the player, the inventory figure and the player's own bounty poster. Saves
+  without them look and read as before. Lily keeps her own name and look. Not built: changing an existing
+  character's name or looks. Test + pictures: `tests/character_select_shot.gd`.
 - `save_game.gd` (`SaveGame`, static), what one slot holds:
-  class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
+  name, features, class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
   free-form `extra` dictionary for inventory/quests/stash. Changing a var does
   not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
   `mark_intro_done`, `pay_night` (NIGHT_COST 10). `new_game()` gives the free
@@ -776,7 +842,7 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   also saves `user://shots/title_*.png`). It erases every save slot:
   run it with a fresh XDG_DATA_HOME, never on Noah's PC.
 
-Ideas not done yet: music and ambient wind for the title, naming characters,
+Ideas not done yet: music and ambient wind for the title,
 a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
 
 ## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)
@@ -1385,6 +1451,10 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
 - `guide_brain.gd`: walks an NPC to a point, waits for whoever it leads,
   steers round benches and fountains with feeler rays, leaves buildings by
   the nearest door, and pops to the target if it makes no progress for 7 s.
+  Odric follows the streets (`g.town`, set by IntroDirector since Dec 21;
+  before that he cut through houses and popped). Anyone with `town` set who
+  ends up under the ground (it has an underside at y = -4 you can stand on)
+  is lifted back out within 0.5 s, so `_wait_near` can't wait for ever.
 - `dialogue_box.gd`: bottom panel with name plate, typewriter text, choices
   (1-4 or click). Freezes the player while open.
 - `intro_lines.gd`: **every line of dialogue**, plus names (Odric, Ilsabet,
@@ -1397,7 +1467,8 @@ Quest steps: rest (done on waking), cross the Wall, find loot, return home,
 sell at the Exchange, pay Ilsabet for a night. Events: `Journey.notify(&"...")`.
 
 Tests: `tests/intro_test.gd` (headless; climbs, walks the last leg, takes the
-whole tour, sleeps, then runs the quest loop) and `tests/intro_shots.gd`
+whole tour, sleeps, then runs the quest loop; ~2.5 min, its player enters the
+inn by the door, it used to get pinned on the wall beside it) and `tests/intro_shots.gd`
 (needs a renderer; saves `user://shots/intro_*.png`).
 
 Not done yet: voices/sound, a real day/night cycle (the inn only swaps to the
@@ -2394,7 +2465,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
 - Light: deeper cool shade, warm haze (`env_outpost_day.tres`); sun shadows reach 200 m instead of 400. With the armour rule that cut draws ~40% (court view 21-24 ms to 17.6 ms at 720p).
 - `qa_shots.sh` extras: `--group=strangers` (portraits), `--hide=npcs` (cost of a group).
-- Failing before this work too: intro_test (last trail leg), housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
+- Failing before this work too: housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
 
 ## Plants and trees (`scripts/plants/`, 2026-12-18)
 - `plant_mesh.gd` grows 14 species (`SPECIES`) from a trunk, branches and leaf cards, in three detail levels (near 38 m, middle 130 m, far). `plant_field.gd` holds a forest: far trees in 256 m cells, near ones re-picked every 5 m. `plant_motion.gd` feeds the shader globals (wind, gusts, six nearest walkers, four springs); `PlantMotion.swing()` and `.impact()` are called from `combatant.gd` and `projectile.gd`.

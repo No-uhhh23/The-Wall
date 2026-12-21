@@ -6,9 +6,12 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform vec2 uv_scale = vec2(1.0);
 uniform vec2 uv_offset = vec2(0.0);
 uniform float cutoff : hint_range(0.0, 1.0) = 0.5;
+// (Green: how much it is drawn in, see tuck.)
 // Shared base bodies: vertex colour red marks the skin under the class clothes,
 // drawn as a close-fitting suit in the class colour instead.
 uniform float suit = 0.0;
+// ...and drawn in by this much (metres, model space), so the body under the clothes never pokes through them.
+uniform float tuck = 0.0;
 // Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
 uniform float puff = 0.0;
 // Below this height (model space, about the brows) and on faces toward the front, no puff,
@@ -36,6 +39,7 @@ varying vec3 v_model;
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
+	VERTEX -= NORMAL * tuck * COLOR.g;
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
 	if (puff > 0.0) {
 		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);

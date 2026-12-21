@@ -300,12 +300,29 @@ func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: St
 	if gable_mat != "":
 		for sx in [-1.0, 1.0]:
 			var x: float = sx * w / 2
-			var ridge := c + Vector3(x, y0 + rise - 0.05, 0)
-			var l := c + Vector3(x, y0, -d / 2)
-			var r := c + Vector3(x, y0, d / 2)
 			var out := Vector3(sx, 0, 0)
-			tri(l, r, ridge, gable_mat, [], [out, out, out])
-			tri(l + Vector3(-sx * 0.3, 0, 0), ridge + Vector3(-sx * 0.3, 0, 0), r + Vector3(-sx * 0.3, 0, 0), "plaster", [], [-out, -out, -out])
+			var tx := (x + hw) / (2.0 * hw)
+			var top := y0 + rise - sag * sin(PI * tx)
+			var foot := y0 - overhang * pitch + flare * pow(absf(tx * 2.0 - 1.0), 3.0)
+			# Under the slope's own curve, or the wall shows through the roof.
+			var edge := []
+			var s0 := overhang / hd
+			for j in segs_s + 1:
+				var s := lerpf(s0, 1.0, float(j) / segs_s)
+				# the slope is straight between its rows, so read it between them
+				var row := minf(floorf(s * segs_s), segs_s - 1.0)
+				var a := row / segs_s
+				var e := (row + 1.0) / segs_s
+				var y := lerpf(lerpf(foot, top, a * a * 0.35 + a * 0.65), lerpf(foot, top, e * e * 0.35 + e * 0.65), (s - a) * segs_s)
+				edge.append(Vector2(hd * (1.0 - s), maxf(y0, y - 0.08)))
+			for side: float in [-1.0, 1.0]:
+				for j in segs_s:
+					var a: Vector2 = edge[j]
+					var b: Vector2 = edge[j + 1]
+					var q := [c + Vector3(x, y0, side * a.x), c + Vector3(x, y0, side * b.x), c + Vector3(x, b.y, side * b.x), c + Vector3(x, a.y, side * a.x)]
+					quad(q[0], q[1], q[2], q[3], gable_mat, [], [out, out, out, out])
+					var in_ := Vector3(-sx * 0.3, 0, 0)
+					quad(q[0] + in_, q[1] + in_, q[2] + in_, q[3] + in_, "plaster", [], [-out, -out, -out, -out])
 	if collide:
 		var s := ConvexPolygonShape3D.new()
 		s.points = hull_pts

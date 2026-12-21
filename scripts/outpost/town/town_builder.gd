@@ -94,6 +94,10 @@ func build(shaft_xs: Array) -> void:
 		var hd: float = (s.w if s.get("round", false) else s.d) / 2
 		var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
 		footprints.append([Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)])
+	for s in specs:
+		var yard := _yard_of(s)
+		if not yard.is_empty():
+			footprints.append(yard)
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
@@ -129,6 +133,7 @@ func build(shaft_xs: Array) -> void:
 	for s in specs:
 		buildings.append(await TownBuilding.build(self, s))
 		await Pace.rest("town: building")
+	anim.rescan(self)      # rune rings, clock hands, the armillary sphere
 	var t2 := Time.get_ticks_msec()
 	await _build_plaza()
 	await Pace.rest("town: plaza")
@@ -456,61 +461,84 @@ func _snap(spec: Dictionary, gap: float = 2.5) -> Dictionary:
 	return spec
 
 
+## The cottages, in order, by who lives in them (TownCharacter builds what they do).
+const FOLK := [
+	{"trade_look": "fisher", "yard": 3.2, "wall": "boards_blue", "roof": "shingle_wood", "porch": false, "green": false, "hood": false, "turret": 0},
+	{"trade_look": "gardener", "yard": 3.2, "roof": "thatch", "flowers_all": true, "ivy": true, "porch": false, "turret": 0},
+	{"trade_look": "woodcutter", "yard": 3.4, "wall": "boards", "upper": "boards", "roof": "shingle_wood", "timber": false, "flowers": false, "green": false, "porch": false, "turret": 0},
+	{"trade_look": "mushrooms", "round": true, "w": 6.4, "floors": 1, "h1": 4.3, "wall": "plaster", "roof_form": "open", "door_x": 0.0, "stairs": false, "turret": 0},
+	{"trade_look": "beekeeper", "yard": 3.0, "wall": "plaster_ochre", "upper": "plaster_ochre", "roof": "thatch", "porch": false, "turret": 0},
+	{"trade_look": "potter", "yard": 3.6, "wall": "brick", "upper": "plaster", "roof": "shingle_red", "porch": false, "green": false, "turret": 0},
+	{"trade_look": "quilter", "yard": 2.4, "upper": "plaster_rose", "roof": "shingle_plum", "porch": false, "turret": 0},
+	{"trade_look": "stargazer", "yard": 2.4, "upper": "plaster_sky", "wall": "stone_blue", "roof": "shingle_blue", "timber": false, "flowers": false, "hood": false, "turret": 0},
+	{"trade_look": "birds", "yard": 3.0, "roof": "shingle_teal", "turret": 0},
+	{"trade_look": "candles", "yard": 2.8, "wall": "stone_warm", "roof": "shingle_ochre", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
+	{"trade_look": "cider", "yard": 3.4, "wall": "plaster_sage", "roof": "shingle_moss", "porch": false, "turret": 0},
+	{"trade_look": "adventurer", "flowers": false, "yard": 2.6, "wall": "stone_dark", "upper": "plaster", "roof": "slate", "porch": false, "hood": false, "green": false, "turret_roof": "shingle_red"},
+	{"trade_look": "musician", "yard": 4.4, "wall": "plaster_lilac", "roof": "shingle_teal", "porch": false, "hood": false, "turret": 0},
+	{"trade_look": "painter", "yard": 3.4, "ivy": false, "blind_yard": true, "wall": "plaster", "roof": "shingle_ochre", "porch": false, "green": false, "turret": 0},
+	{"trade_look": "carver", "yard": 3.6, "wall": "stone_big", "roof": "slate", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
+	{"trade_look": "hunter", "yard": 2.4, "wall": "boards_grey", "roof": "shingle_wood", "porch": false, "green": false, "flowers": false, "hood": false, "turret": 0},
+	{"trade_look": "cats", "yard": 2.9, "wall": "plaster_rose", "roof": "shingle_red", "turret": 0, "lean": 0.0},
+	{"trade_look": "clocks", "yard": 1.4, "wall": "brick", "upper": "plaster", "roof": "shingle_blue", "porch": false, "timber": false, "hood": false, "turret": 0},
+]
+
+
 func _building_specs() -> Array:
 	var B := []
 	var r := _rng
 	# --- Lantern Way: shops between the stalls
 	B.append({"name": "Bakery", "title": "Crust & Crumb\nbakery", "at": Vector2(-20, 14), "w": 9, "d": 7.5, "floors": 2, "kind": "bakery",
-		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true})
+		"wall": "stone_warm", "upper": "plaster_ochre", "roof": "thatch", "porch": true, "ivy": true, "trade_look": "baker", "yard": 3.0})
 	B.append({"name": "Tailor", "title": "Needle & Hem\ntailor & dyer", "at": Vector2(-14, -34), "w": 8, "d": 8, "floors": 2, "kind": "tailor",
-		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1})
+		"wall": "plaster_rose", "upper": "plaster_rose", "roof": "shingle_plum", "turret": -1, "trade_look": "tailor", "yard": 3.4})
 	# Lily's shop; her walled garden and what's in it: scripts/housing/apothecary_home.gd
 	B.append({"name": "Apothecary", "title": "Moss & Wildflower\napothecary", "at": Vector2(-14.5, -66), "fixed": Vector2(-14.5, -66), "yaw": 90.0,
 		"w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary", "goods": "potions", "back_door": true, "seed": 777,
 		"stairs": true, "stairs_side": true,
-		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true})
+		"wall": "stone_warm", "upper": "plaster_fairy", "timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true, "trade_look": "herbalist"})
 	B.append({"name": "Scribe", "title": "Inkwell & Quill\nbooks, maps, letters", "at": Vector2(22, 0), "w": 8.5, "d": 7.5, "floors": 2, "kind": "shop", "goods": "books", "trade": "scribe",
-		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue"})
+		"wall": "brick", "upper": "plaster_sky", "roof": "shingle_blue", "trade_look": "scribe", "gable_front": true, "pitch": 1.25, "lean": 0.0, "sag": 0.0, "hood": false, "green": false})
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
-		"wall": "boards", "roof": "shingle_wood", "porch": true})
+		"wall": "boards", "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "yard": 2.6, "green": false, "flowers": false})
 	# --- around the plaza
 	B.append({"name": "LootExchange", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
-		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100)})
+		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100), "trade_look": "exchange", "hood": false, "green": false, "flowers": false})
 	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
-		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124)})
+		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124), "trade_look": "inn", "stack": 1.7, "vane": true, "banners": false, "pitch": 1.15})
 	B.append({"name": "Runesmith", "title": "Vell the Runesmith\nrelics bound to steel", "at": Vector2(-36, -126), "w": 9, "d": 8, "floors": 2, "kind": "runesmith",
-		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128)})
+		"wall": "stone_blue", "upper": "plaster_lilac", "roof": "shingle_plum", "turret": 1, "arched_windows": true, "skip_roads": ["duel_path", "north_west", "forge_lane"], "yaw": 125.0, "fixed": Vector2(-34, -128), "trade_look": "runesmith", "turret_roof": "", "flowers": false, "green": false, "hood": false})
 	# --- forge quarter (west)
 	B.append({"name": "Emberforge", "title": "Emberforge\nblades & hammers forged", "at": Vector2(64, -62), "w": 11, "d": 9, "floors": 1, "h1": 4.6, "kind": "smithy",
-		"wall": "stone_dark", "roof": "slate", "porch": true})
+		"wall": "stone_dark", "roof": "slate", "porch": true, "trade_look": "smith", "yard": 4.2, "flowers": false, "green": false, "shutters": "wood_dark", "door_mat": "boards_grey"})
 	B.append({"name": "WallstoneArmory", "title": "Wallstone Armory\nplate, mail & shields", "at": Vector2(-90, -30), "w": 10, "d": 8, "floors": 2, "kind": "armory",
-		"wall": "stone", "upper": "boards_grey", "roof": "slate", "timber": false})
+		"wall": "stone", "upper": "stone", "roof": "slate", "timber": false, "trade_look": "armourer", "yard": 1.6, "roof_form": "flat", "chimney": false, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "StashHouse", "title": "The Stash House\nleave what you can't lose", "at": Vector2(-34, -20), "w": 9, "d": 8, "floors": 1, "kind": "stash",
-		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false})
+		"wall": "stone_dark", "roof": "shingle_teal", "chimney": false, "trade_look": "stash", "yard": 1.4, "roof_form": "hip", "pitch": 0.75, "flowers": false, "green": false, "hood": false, "shutters": "wood_dark"})
 	B.append({"name": "Windmill", "title": "", "at": Vector2(-202, -4), "w": 5.0, "round": true, "floors": 3, "h1": 4.0, "hu": 3.0, "kind": "stable",
-		"wall": "plaster", "roof": "thatch"})
+		"wall": "plaster", "roof": "thatch", "trade_look": "miller"})
 	# --- east
 	B.append({"name": "Bunkhouse1", "title": "Bunkhouse\na cot for a coin", "at": Vector2(86, -28), "w": 14, "d": 7, "floors": 1, "kind": "bunkhouse",
-		"wall": "boards", "roof": "thatch"})
+		"wall": "boards", "roof": "thatch", "trade_look": "bunk_laundry", "green": false, "hood": false})
 	B.append({"name": "Bunkhouse2", "title": "Bunkhouse\na cot for a coin", "at": Vector2(84, -60), "w": 13, "d": 7, "floors": 1, "kind": "bunkhouse",
-		"wall": "boards_grey", "roof": "thatch"})
+		"wall": "boards_grey", "roof": "sod", "trade_look": "bunk_sod", "green": false, "hood": false, "pitch": 0.85})
 	B.append({"name": "LedgeTavern", "title": "The Ledge\ntavern", "at": Vector2(50, 14), "w": 12, "d": 9, "floors": 2, "kind": "tavern",
-		"wall": "stone_warm", "upper": "plaster", "roof": "shingle_ochre", "porch": true, "skip_roads": ["east_link", "lantern_way"]})
+		"wall": "stone_warm", "upper": "plaster", "roof": "shingle_ochre", "porch": true, "skip_roads": ["east_link", "lantern_way"], "trade_look": "tavern", "yard": 3.4, "banners": false})
 	B.append({"name": "Bathhouse", "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
-		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true})
+		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true, "trade_look": "baths", "yard": 3.6, "roof_form": "terrace", "chimney": false, "flowers": false, "hood": false})
 	# --- north quarter
 	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 5.5, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
-		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue"})
+		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue", "trade_look": "cartographer", "roof_form": "open"})
 	B.append({"name": "RelicVault", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
-		"wall": "stone_dark", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"]})
+		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
 	B.append({"name": "Chapel", "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
-		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5})
+		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false})
 	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
-		"wall": "boards", "roof": "thatch", "chimney": false})
+		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "flowers": false, "hood": false, "green": false})
 	B.append({"name": "WardenLodge", "title": "Shaft Wardens\nask which shaft goes where", "at": Vector2(18, -176), "w": 9, "d": 7, "floors": 2, "kind": "warden",
-		"wall": "stone", "upper": "boards_grey", "roof": "shingle_moss"})
+		"wall": "stone", "upper": "boards_grey", "roof": "shingle_moss", "trade_look": "wardens", "banners": false, "hood": false, "green": false, "pitch": 0.85, "lean": 0.0})
 	B.append({"name": "NorthHouse1", "title": "", "at": Vector2(-22, -156), "w": 8, "d": 7, "floors": 2, "kind": "home",
-		"wall": "plaster", "roof": "shingle_red"})
+		"wall": "plaster", "roof": "shingle_red", "trade_look": "lamplighter", "yard": 2.2})
 	# --- hamlets: cottages, each a little different
 	var walls := ["plaster", "plaster_rose", "plaster_sky", "plaster_sage", "plaster_ochre", "plaster_lilac", "stone", "stone_warm", "boards", "brick"]
 	var roofs := ["shingle_red", "shingle_blue", "shingle_plum", "shingle_ochre", "shingle_teal", "shingle_moss", "thatch", "slate", "shingle_wood"]
@@ -524,6 +552,7 @@ func _building_specs() -> Array:
 			"floors": floors, "kind": "home", "wall": walls[r.randi() % walls.size()], "upper": walls[r.randi() % 6],
 			"roof": roofs[r.randi() % roofs.size()], "turret": (0 if r.randf() < 0.75 else (1 if r.randf() < 0.5 else -1)),
 			"porch": r.randf() < 0.4, "ivy": r.randf() < 0.35, "door_x": r.randf_range(-1.2, 1.2), "stairs": floors == 2 and r.randf() < 0.3})
+		(B[-1] as Dictionary).merge(FOLK[k], true)      # who lives there
 		k += 1
 	for s in B:
 		if s.has("seed"):
@@ -534,6 +563,16 @@ func _building_specs() -> Array:
 			s.at = s.fixed
 		_snap(s)
 	return B
+
+
+## The yard beside a house as a footprint (TownBuilding.yard_side() says which side), or [].
+func _yard_of(s: Dictionary) -> Array:
+	var deep: float = s.get("yard", 0.0)
+	if deep <= 0.0:
+		return []
+	var side := TownBuilding.yard_side_of(s)
+	var at: Vector3 = s.pos + Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(side * (s.w + deep) / 2.0, 0, 0)
+	return [Vector2(at.x, at.z), Vector2(deep / 2.0, s.d / 2.0), deg_to_rad(s.yaw)]
 
 
 # ---------------------------------------------------------------- ground
@@ -590,6 +629,9 @@ func _stamp_all(specs: Array) -> void:
 		var half := Vector2(s.w / 2 + 1.5, (s.w if s.get("round", false) else s.d) / 2 + 1.5)
 		var c2 := Vector2(s.pos.x, s.pos.z)
 		ground.stamp_pad(c2, half, deg_to_rad(s.yaw), s.pos.y, 9.0)
+		var yard := _yard_of(s)
+		if not yard.is_empty():
+			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
 		# worn path from the door to the road
 		var fwd := Vector2(sin(deg_to_rad(s.yaw)), cos(deg_to_rad(s.yaw)))
 		var dpos := c2 + fwd * (half.y + 0.5)
@@ -1110,11 +1152,11 @@ func _build_districts() -> void:
 			var mill: Node3D = b.node
 			var sails := Node3D.new()
 			sails.name = "Sails"
-			sails.position = Vector3(0, 9.6, 3.0)
+			sails.position = Vector3(0, 9.6, 3.6)      # clear of the gallery
 			mill.add_child(sails)
 			var stm := TownMesh.new()
 			stm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
-			stm.cyl(Vector3(0, -0.4, 0), 0.35, 0.8, "wood_dark", 8)
+			stm.cyl(Vector3(0, -1.3, 0), 0.35, 1.7, "wood_dark", 8)
 			stm.pop()
 			for k in 4:
 				stm.push(Transform3D(Basis(Vector3.BACK, k * PI / 2), Vector3(0, 0, 0.3)))
@@ -1129,7 +1171,10 @@ func _build_districts() -> void:
 	# yards: stores kept along the side wall of every other house
 	var pot_dice := RandomNumberGenerator.new()
 	pot_dice.seed = 41
-	for i in range(0, _building_specs().size(), 2):
+	var all := _building_specs()
+	for i in range(0, all.size(), 2):
+		if all[i / 2].get("yard", 0.0) > 0.0:
+			continue      # that ground is spoken for
 		var f: Array = footprints[i]
 		var sx := 1.0 if i % 4 == 0 else -1.0
 		var out := Vector2(sx, 0).rotated(-float(f[2]))

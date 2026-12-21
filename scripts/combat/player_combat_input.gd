@@ -35,6 +35,10 @@ var _dead_t := -1.0
 # Aiming camera: _aim_k eases 0..1 as you aim (zoom), _fp_k 0..1 into the eyes.
 var _aim_k := 0.0
 var _fp_k := 0.0
+# Camera distance as a share of the scene's spring arm (5 m): normal play
+# sits where aiming used to (~2.75 m), aiming pulls in close (~1.1 m).
+const REST_ARM_K := 0.55
+const AIM_ARM_K := 0.22
 var _base_max_pitch := 35.0
 var _hidden_head: Array[GeometryInstance3D] = []
 
@@ -226,9 +230,9 @@ func _update_aim_camera(delta: float) -> void:
 	_camera.h_offset = lerpf(_camera.h_offset, 0.2 * _aim_k * (1.0 - fp), 1.0 - exp(-10.0 * delta)) + randf_range(-1, 1) * shake * 0.12
 	_camera.v_offset = randf_range(-1, 1) * shake * 0.1
 	if _arm:
-		var k := lerpf(1.0, 0.55, _aim_k)
+		var k := lerpf(REST_ARM_K, AIM_ARM_K, _aim_k)
 		if combatant.in_duel() and not aiming:
-			k = minf(k, 0.85)
+			k = minf(k, REST_ARM_K * 0.85)
 		_arm.spring_length = lerpf(_arm.spring_length, _arm_length * k, 1.0 - exp(-6.0 * delta)) * (1.0 - fp)
 	if _pc:
 		if "aim_sens_scale" in _pc:

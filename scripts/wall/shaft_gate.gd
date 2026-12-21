@@ -26,7 +26,6 @@ const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const SHADER := preload("res://scenes/wall/materials/ancient_stone.gdshader")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const Block := preload("res://scripts/wall/carved_block.gd")
-const Carving := preload("res://scripts/polish/carving.gd")
 
 ## Spawn (BeyondTravel.SPAWNS key) -> region style.
 const SPAWN_REGION := {
@@ -41,7 +40,7 @@ const SPAWN_REGION := {
 }
 
 ## Region looks. motifs: panel motifs (see ancient_stone.gdshader), frieze:
-## frieze motifs, medal: forecourt / crest medallion motif.
+## frieze motifs, medal: forecourt medallion motif.
 ## arch: round | pointed | corbel | lintel | pylon.
 ## head: hood | antlers | crown | sun | horned_helm | veil | ram.
 ## item: staff | spear | sword | lantern | orb | axe.
@@ -51,7 +50,7 @@ const STYLES := {
 		"moss": 0.75, "lichen": 0.35, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.5, "cracks": 0.35,
 		"motifs": Vector3i(2, 0, 3), "frieze": Vector3i(8, 8, 11), "medal": 10,
 		"glow": Color(0.72, 1.0, 0.45), "glow_energy": 1.6, "crack_glow": 0.0,
-		"arch": "round", "head": "hood", "item": "staff", "crest": "sun_tree",
+		"arch": "round", "head": "hood", "item": "staff",
 		"fire": Color(1.0, 0.62, 0.3), "veil": Color(0.55, 0.95, 0.5), "title_color": Color(0.85, 1.0, 0.7),
 	},
 	"deepwood": {
@@ -59,7 +58,7 @@ const STYLES := {
 		"moss": 0.85, "lichen": 0.25, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.6, "cracks": 0.45, "moss_color": Color(0.25, 0.35, 0.17),
 		"motifs": Vector3i(10, 2, 7), "frieze": Vector3i(8, 9, 8), "medal": 7,
 		"glow": Color(0.35, 1.0, 0.75), "glow_energy": 2.2, "crack_glow": 0.0,
-		"arch": "pointed", "head": "antlers", "item": "spear", "crest": "stag",
+		"arch": "pointed", "head": "antlers", "item": "spear",
 		"fire": Color(0.45, 1.0, 0.7), "veil": Color(0.3, 0.9, 0.65), "title_color": Color(0.6, 1.0, 0.85),
 	},
 	"frost": {
@@ -67,7 +66,7 @@ const STYLES := {
 		"moss": 0.05, "lichen": 0.25, "cover": 0.8, "cover_color": Color(0.93, 0.96, 1.0), "wear": 0.4, "cracks": 0.5,
 		"motifs": Vector3i(6, 3, 0), "frieze": Vector3i(8, 11, 8), "medal": 6,
 		"glow": Color(0.55, 0.85, 1.0), "glow_energy": 2.4, "crack_glow": 0.0,
-		"arch": "corbel", "head": "crown", "item": "sword", "crest": "ice_crown",
+		"arch": "corbel", "head": "crown", "item": "sword",
 		"fire": Color(0.55, 0.8, 1.0), "veil": Color(0.6, 0.85, 1.0), "title_color": Color(0.8, 0.92, 1.0),
 	},
 	"mire": {
@@ -75,7 +74,7 @@ const STYLES := {
 		"moss": 0.8, "lichen": 0.4, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.65, "cracks": 0.5, "moss_color": Color(0.22, 0.3, 0.16),
 		"motifs": Vector3i(5, 9, 7), "frieze": Vector3i(8, 9, 11), "medal": 0,
 		"glow": Color(0.6, 1.0, 0.35), "glow_energy": 2.0, "crack_glow": 0.0,
-		"arch": "round", "head": "hood", "item": "lantern", "crest": "serpents",
+		"arch": "round", "head": "hood", "item": "lantern",
 		"fire": Color(0.6, 1.0, 0.4), "veil": Color(0.5, 0.85, 0.35), "title_color": Color(0.8, 1.0, 0.6),
 	},
 	"sunscar": {
@@ -83,7 +82,7 @@ const STYLES := {
 		"moss": 0.0, "lichen": 0.2, "cover": 0.55, "cover_color": Color(0.92, 0.76, 0.52), "wear": 0.55, "cracks": 0.45,
 		"motifs": Vector3i(4, 3, 1), "frieze": Vector3i(8, 8, 9), "medal": 4,
 		"glow": Color(1.0, 0.78, 0.35), "glow_energy": 1.8, "crack_glow": 0.0,
-		"arch": "pylon", "head": "sun", "item": "spear", "crest": "sun_disc",
+		"arch": "pylon", "head": "sun", "item": "spear",
 		"fire": Color(1.0, 0.6, 0.25), "veil": Color(1.0, 0.7, 0.35), "title_color": Color(1.0, 0.86, 0.55),
 	},
 	"ashen": {
@@ -91,7 +90,7 @@ const STYLES := {
 		"moss": 0.0, "lichen": 0.1, "cover": 0.35, "cover_color": Color(0.55, 0.53, 0.52), "wear": 0.45, "cracks": 0.55,
 		"motifs": Vector3i(7, 3, 1), "frieze": Vector3i(8, 9, 8), "medal": 7,
 		"glow": Color(1.0, 0.42, 0.12), "glow_energy": 1.6, "crack_glow": 0.9,
-		"arch": "pointed", "head": "horned_helm", "item": "sword", "crest": "horned_skull",
+		"arch": "pointed", "head": "horned_helm", "item": "sword",
 		"fire": Color(1.0, 0.45, 0.15), "veil": Color(1.0, 0.4, 0.2), "title_color": Color(1.0, 0.7, 0.5),
 	},
 	"shimmer": {
@@ -99,7 +98,7 @@ const STYLES := {
 		"moss": 0.15, "lichen": 0.3, "cover": 0.0, "cover_color": Color(1, 1, 1), "wear": 0.35, "cracks": 0.3,
 		"motifs": Vector3i(6, 7, 0), "frieze": Vector3i(11, 8, 11), "medal": 7,
 		"glow": Color(0.78, 0.55, 1.0), "glow_energy": 2.6, "crack_glow": 0.0,
-		"arch": "round", "head": "veil", "item": "orb", "crest": "prism",
+		"arch": "round", "head": "veil", "item": "orb",
 		"fire": Color(0.8, 0.6, 1.0), "veil": Color(0.75, 0.55, 1.0), "title_color": Color(0.9, 0.8, 1.0),
 	},
 	"stonehorn": {
@@ -107,7 +106,7 @@ const STYLES := {
 		"moss": 0.35, "lichen": 0.75, "cover": 0.2, "cover_color": Color(0.92, 0.94, 0.98), "wear": 0.55, "cracks": 0.5,
 		"motifs": Vector3i(1, 0, 3), "frieze": Vector3i(8, 8, 1), "medal": 0,
 		"glow": Color(1.0, 0.9, 0.6), "glow_energy": 1.6, "crack_glow": 0.0,
-		"arch": "lintel", "head": "ram", "item": "axe", "crest": "ram",
+		"arch": "lintel", "head": "ram", "item": "axe",
 		"fire": Color(1.0, 0.65, 0.3), "veil": Color(0.85, 0.75, 1.0), "title_color": Color(1.0, 0.9, 0.7),
 	},
 }
@@ -119,7 +118,7 @@ var gate_seed := 0
 var mouth_width := 8.0
 var mouth_height := 12.0
 var tunnel_depth := 18.0
-## Height of the top of the gate (crest base). Set by build().
+## Height of the top of the gate (its cornice). Set by build().
 var top_y := 20.0
 
 var _st: Dictionary
@@ -182,8 +181,6 @@ func build(p_region: String, p_seed: int) -> void:
 		_brazier(side)
 		await Pace.rest("gate: guardian")
 	_rubble(hw)
-	_crest()
-	await Pace.rest("gate: crest")
 	await _extras(hw, spring, crown)
 	await Pace.rest("gate: extras")
 	var mi := _tm.commit(self, "Stone")
@@ -616,17 +613,6 @@ func _box_shape(size: Vector3) -> BoxShape3D:
 	return s
 
 
-const NAME_W := 9.4
-const NAME_H := 2.1
-var _name_y := 0.0
-
-
-## Cuts the gate's name, and where it leads, into the name stone.
-func inscribe(title: String, under: String) -> void:
-	Carving.cut(self, Transform3D(Basis(), Vector3(0, _name_y, 2.554)), "%s\n%s" % [title, under],
-		Vector2(NAME_W - 0.7, NAME_H - 0.28), "stone", 170.0, (_st.title_color as Color).lerp(Color(0.95, 0.72, 0.36), 0.45))
-
-
 func _facade(hw: float, spring: float, crown: float) -> void:
 	var tm := _tm
 	var fw := hw + 4.4          # half width of the facade
@@ -657,13 +643,6 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 	_stone(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
 	_stone(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
 	_stone(Vector3(0, ft + 2.0, 0.8), Vector3(fw * 2 + 0.8, 0.4, 1.4), "g_carved", Vector3.ZERO, false)
-	# The name stone: one great slab set across the frieze, standing as far out
-	# as the keystone so nothing hides the words (inscribe()).
-	_name_y = ft + 1.14
-	tm.box(Vector3(0, _name_y, 1.75), Vector3(NAME_W, NAME_H, 1.6), "g_rough", Vector3.ZERO, false)
-	for k: float in [-1.0, 1.0]:
-		tm.box(Vector3(0, _name_y + k * (NAME_H * 0.5 + 0.04), 1.78), Vector3(NAME_W + 0.3, 0.12, 1.72), "g_carved", Vector3.ZERO, false)
-		tm.box(Vector3(k * (NAME_W * 0.5 + 0.08), _name_y, 1.78), Vector3(0.18, NAME_H + 0.2, 1.72), "g_carved", Vector3.ZERO, false)
 	top_y = ft + 2.2
 	# pilasters at the outer edges
 	for sx: float in [-1.0, 1.0]:
@@ -1040,139 +1019,6 @@ func _rubble(hw: float) -> void:
 	# one great block of the cornice lying in the leaves
 	var sx2 := -1.0 if gate_seed % 2 == 0 else 1.0
 	_stone(Vector3(sx2 * (hw + 9.5), 0.55, 8.6), Vector3(2.6, 1.1, 1.4), "g_frieze", Vector3(4, sx2 * 28.0, -6))
-
-
-func _crest() -> void:
-	var tm := _tm
-	var y := top_y
-	match _st.crest:
-		"sun_tree":
-			# A round stone sun with a carved tree, two great stone leaves.
-			_disc_tm(Vector3(0, y + 2.6, 0.9), 2.4, "g_medal")
-			tm.box(Vector3(0, y + 0.3, 0.9), Vector3(3.0, 0.6, 1.4), "g_ashlar", Vector3.ZERO, false)
-			for sx: float in [-1.0, 1.0]:
-				tm.push_at(Vector3(sx * 3.1, y + 1.6, 0.9), 0.0, Vector3(0, 0, -sx * 40.0))
-				tm.blob(Vector3.ZERO, Vector3(0.7, 1.9, 0.25), "g_carved", 8, 5)
-				tm.pop()
-		"stag":
-			# a stag mask with a vast rack of antlers spreading over the arch
-			tm.box(Vector3(0, y + 0.4, 0.9), Vector3(2.6, 0.8, 1.3), "g_ashlar", Vector3.ZERO, false)
-			var c := Vector3(0, y + 2.0, 1.1)
-			tm.blob(c, Vector3(0.9, 1.15, 0.8), "g_rough", 9, 6)
-			tm.blob(c + Vector3(0, -0.9, 0.55), Vector3(0.5, 0.75, 0.7), "g_rough", 8, 5)
-			for ex: float in [-1.0, 1.0]:
-				tm.blob(c + Vector3(ex * 0.38, 0.15, 0.72), Vector3(0.14, 0.08, 0.06), "g_glow", 6, 3)
-				var base := c + Vector3(ex * 0.6, 0.9, 0)
-				var a := base + Vector3(ex * 1.4, 1.2, -0.2)
-				var b := a + Vector3(ex * 2.0, 1.3, 0.1)
-				var t := b + Vector3(ex * 1.2, 1.6, 0.0)
-				tm.tube([base, a, b, t], [0.28, 0.22, 0.14, 0.05], "g_root", 7)
-				for k in 4:
-					var p: Vector3 = [a, a.lerp(b, 0.6), b, b.lerp(t, 0.5)][k]
-					tm.tube([p, p + Vector3(ex * 0.25, 1.1 - k * 0.1, 0.35)], [0.12, 0.03], "g_root", 5)
-		"ice_crown":
-			tm.box(Vector3(0, y + 0.4, 0.9), Vector3(5.0, 0.8, 1.4), "g_frieze", Vector3.ZERO, false)
-			_disc_tm(Vector3(0, y + 1.9, 1.3), 1.3, "g_medal")
-			for k in 9:
-				var t := (k - 4) / 4.0
-				var hgt := (3.6 - absf(t) * 2.2) * _rng.randf_range(0.85, 1.15)
-				var p := Vector3(t * 3.0, y + 0.7, 0.8)
-				tm.push_at(p, _rng.randf_range(0, 60), Vector3(0, 0, -t * 18.0))
-				tm.lathe(Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.32, 0.25), Vector2(0.32, hgt * 0.75), Vector2(0, hgt)], 6, "g_ice")
-				tm.pop()
-		"serpents":
-			# Two stone serpents rise from either side and meet over the gate.
-			for sx: float in [-1.0, 1.0]:
-				var pts := []
-				var radii := []
-				var n := 18
-				for i in n:
-					var t := float(i) / (n - 1)
-					var x := sx * lerpf(8.2, 0.9, smoothstep(0.66, 1.0, t))   # round the name stone, not over it
-					var yy := lerpf(0.4, y + 3.0, sin(t * PI * 0.5)) + sin(t * PI * 3.0) * 0.6 * (1.0 - t)
-					var z := 2.2 + sin(t * PI * 4.0) * 0.5
-					pts.append(Vector3(x, yy, z))
-					radii.append(lerpf(0.55, 0.42, t))
-				tm.tube(pts, radii, "g_carved", 9)
-				var head: Vector3 = pts[n - 1]
-				tm.push_at(head, 0.0)
-				tm.blob(Vector3(-sx * 0.55, 0.1, 0.1), Vector3(0.85, 0.5, 0.6), "g_rough", 8, 5)
-				tm.box(Vector3(-sx * 0.9, -0.25, 0.1), Vector3(0.9, 0.18, 0.5), "g_rough", Vector3(0, 0, sx * 25.0), false)
-				tm.blob(Vector3(-sx * 0.75, 0.35, 0.45), Vector3(0.1, 0.07, 0.07), "g_glow", 6, 3)
-				tm.blob(Vector3(-sx * 0.75, 0.35, -0.25), Vector3(0.1, 0.07, 0.07), "g_glow", 6, 3)
-				tm.pop()
-			_disc_tm(Vector3(0, y + 1.0, 1.0), 1.0, "g_medal")
-		"sun_disc":
-			tm.box(Vector3(0, y + 0.35, 0.9), Vector3(4.0, 0.7, 1.4), "g_ashlar", Vector3.ZERO, false)
-			var c := Vector3(0, y + 3.0, 0.9)
-			for k in 24:
-				var a := TAU * k / 24.0
-				if sin(a) < -0.45:
-					continue
-				var d := Vector3(cos(a), sin(a), 0)
-				var long := 1.0 if k % 2 == 0 else 0.6
-				tm.box(c + d * (2.4 + long * 0.6), Vector3(0.28, long * 1.3, 0.22), "g_gold" if k % 2 == 0 else "g_carved",
-					Vector3(0, 0, rad_to_deg(a) - 90.0), false)
-			_disc_tm(c, 2.3, "g_medal")
-			_ring_v(c + Vector3(0, 0, 0.25), 2.2, 2.45, "g_gold", 28)
-		"horned_skull":
-			tm.box(Vector3(0, y + 0.4, 0.9), Vector3(3.6, 0.8, 1.4), "g_ashlar", Vector3.ZERO, false)
-			var c := Vector3(0, y + 2.1, 1.2)
-			tm.blob(c, Vector3(1.0, 1.1, 0.85), "g_obsidian", 9, 6)
-			tm.blob(c + Vector3(0, -0.95, 0.35), Vector3(0.72, 0.5, 0.6), "g_obsidian", 8, 5)
-			for ex: float in [-1.0, 1.0]:
-				tm.blob(c + Vector3(ex * 0.4, 0.05, 0.72), Vector3(0.25, 0.2, 0.12), "g_fire", 7, 4)
-				var b := c + Vector3(ex * 0.8, 0.6, 0)
-				tm.tube([b, b + Vector3(ex * 1.6, 0.4, 0.2), b + Vector3(ex * 2.6, 1.6, 0.5), b + Vector3(ex * 2.2, 3.0, 0.8)],
-					[0.42, 0.32, 0.18, 0.03], "g_obsidian", 8)
-			for k in 4:
-				tm.box(c + Vector3((k - 1.5) * 0.24, -1.25, 0.85), Vector3(0.12, 0.28, 0.1), "g_carved", Vector3.ZERO, false)
-			K_light(c + Vector3(0, 0, 1.6), _st.fire, 1.8, 10.0)
-		"prism":
-			# A crystal floating above the gate inside two slowly turning stone rings.
-			tm.box(Vector3(0, y + 0.35, 0.9), Vector3(3.2, 0.7, 1.4), "g_ashlar", Vector3.ZERO, false)
-			var piv := Node3D.new()
-			piv.name = "Prism"
-			piv.position = Vector3(0, y + 3.4, 1.0)
-			add_child(piv)
-			var cm := TownMesh.new()
-			cm.lathe(Vector3(0, -1.6, 0), [Vector2(0, 0), Vector2(0.9, 1.6), Vector2(0, 3.2)], 6, "g_crystal")
-			var cmi := cm.commit(piv, "Crystal")
-			_fix(cmi)
-			_spin.append([piv, Vector3.UP, 0.4])
-			_bob.append([piv, piv.position.y, float(gate_seed)])
-			for k in 2:
-				var rp := Node3D.new()
-				rp.position = Vector3(0, y + 3.4, 1.0)
-				rp.rotation = Vector3(0.5 + k * 0.9, 0, 0.3 * k)
-				add_child(rp)
-				var rm := TownMesh.new()
-				var pts := []
-				var radii := []
-				for i in 33:
-					var a := TAU * i / 32.0
-					pts.append(Vector3(cos(a), 0, sin(a)) * (2.2 + k * 0.5))
-					radii.append(0.16)
-				rm.tube(pts, radii, "g_carved", 6)
-				_fix(rm.commit(rp, "Ring"))
-				_spin.append([rp, Vector3.UP, 0.25 * (1.0 if k == 0 else -1.0)])
-			K_light(Vector3(0, y + 3.4, 2.0), _st.glow, 2.0, 12.0)
-		"ram":
-			tm.box(Vector3(0, y + 0.4, 0.9), Vector3(3.2, 0.8, 1.4), "g_ashlar", Vector3.ZERO, false)
-			var c := Vector3(0, y + 1.9, 1.1)
-			tm.blob(c, Vector3(0.95, 1.2, 0.9), "g_carved", 9, 6)
-			tm.blob(c + Vector3(0, -0.85, 0.55), Vector3(0.55, 0.6, 0.6), "g_rough", 8, 5)
-			for sx: float in [-1.0, 1.0]:
-				_spiral_horn(c + Vector3(sx * 0.75, 0.6, -0.1), sx, 1.4, "g_ashlar")
-
-
-func _ring_v(c: Vector3, r0: float, r1: float, mat: String, sides: int) -> void:
-	for i in sides:
-		var a0 := TAU * i / sides
-		var a1 := TAU * (i + 1) / sides
-		var d0 := Vector3(cos(a0), sin(a0), 0)
-		var d1 := Vector3(cos(a1), sin(a1), 0)
-		_tm.quad(c + d0 * r0, c + d1 * r0, c + d1 * r1, c + d0 * r1, mat, [], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 
 
 func _fix(mi: MeshInstance3D) -> void:
