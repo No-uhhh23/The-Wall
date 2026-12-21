@@ -2686,6 +2686,14 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
 - Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).
 
+## Town detail pass (Dec 21, thread "Add detail to the outpost town")
+Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the worst spots: blocky duel ring seats, red brick patches on plaster that read like blood stains, machine-even roof tiles, boxy stall counters and doorsteps.
+- `town_surface.gdshader`: shingles (pattern 3) and slates (9) now have uneven widths (`sh_joint`), tiles hung high or skewed, cupping, cracked/slipped/missing tiles, ragged slate edges and flaking; moss cushions sit on the lower lips of roof tiles (scaled by `moss_amount`). Plaster (6): rising damp band with a salt tidemark at the foot (`v_local_y`), limewash layers, and fallen render now shows rubble stone in lime with a proud broken edge instead of red brick (`patch_amount` still drives it; Lily's keys have it off). Beyond castles share the shader, so their roofs and plaster changed too.
+- Duel ring (`TownBuilder._duel_seats`): kerb of long hewn blocks, seats are curved tiers of `Stones.block` laid course on course with joints broken, weathered `timber` planks on top; one box collider per stretch. About 600 blocks (~65k tris, rows 3).
+- Stall plinths on slopes get a worn front step and a few fallen stones; stall counters are upright boards of uneven widths with rails and a thick timber top with a rounded front edge (`TownProps.stall`).
+- Every front and back door has a hewn doorstep (`TownBuilding._doorstep`, `flagstone_cut`, sometimes two stones and a pinning stone) instead of a flat box.
+- Checks: `tests/town_test.gd` 40/40 buildings entered, first-night walk OK. Renders: `town_shots.gd -- duel,duel_seats,market_mid,inn_front`, `building_detail_shots.gd -- inn,inn_wall,roofs,cottage`.
+
 ## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
 - Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
   every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.

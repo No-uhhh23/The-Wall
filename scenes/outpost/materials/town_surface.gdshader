@@ -321,36 +321,61 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	return vec4(hgt, id, shade, rust);
 }
 
+// Joints along a course of roof tiles: tiles were never all one width.
+float sh_joint(float c, float row) { return c + (h1(c * 1.37 + row * 9.31) - 0.5) * 0.45; }
+
 vec3 pat_shingles(vec2 uv) {
-	// V runs up the roof slope. Rounded tile bottoms, each row overlapping the one below.
+	// V runs up the roof slope. Rounded tile bottoms, each row overlapping the
+	// one below. Hand-made: every tile its own width, hung a little high or
+	// skewed on its peg, cupped across; a few cracked, slipped or gone.
 	vec2 ts = tile_size;
-	float row = floor(uv.y / ts.y);
-	float x = uv.x / ts.x + mod(row, 2.0) * 0.5 + (h1(row) - 0.5) * 0.2;
-	float col = floor(x);
-	float fx = fract(x);
-	float fy = fract(uv.y / ts.y);
-	float id = h1(col * 2.7 + row * 13.1);
-	float curve = 0.28 * pow(abs(fx * 2.0 - 1.0), 2.0);
-	float bottom = smoothstep(curve, curve + 0.12, fy);
-	float side = smoothstep(0.0, gap_width, min(fx, 1.0 - fx));
-	// Tiles thicken toward their exposed lower edge.
-	float hgt = bottom * side * (0.65 + 0.35 * (1.0 - fy));
-	// Chipped / slipped tiles here and there.
+	float vy = uv.y / ts.y + 0.05 * sin(uv.x * 0.9 + h1(floor(uv.y / ts.y)) * 6.0);
+	float row = floor(vy);
+	float fy = vy - row;
+	float x = uv.x / ts.x + h1(row * 1.91) * 9.0;
+	float c = floor(x);
+	float j0 = sh_joint(c, row);
+	if (x < j0) { c -= 1.0; j0 = sh_joint(c, row); }
+	float j1 = sh_joint(c + 1.0, row);
+	if (x >= j1) { c += 1.0; j0 = j1; j1 = sh_joint(c + 1.0, row); }
+	float fx = (x - j0) / (j1 - j0);
+	float id = h1(c * 2.7 + row * 13.1);
+	// hung high, and skewed on its peg
+	float lift = fract(id * 5.3) * 0.13 + (fx - 0.5) * (fract(id * 9.1) - 0.5) * 0.16;
+	float curve = 0.28 * pow(abs(fx * 2.0 - 1.0), 2.0) + lift;
+	float bottom = smoothstep(curve, curve + 0.1, fy);
+	float side = smoothstep(0.0, gap_width * (0.7 + 0.6 * fract(id * 3.7)), min(fx, 1.0 - fx));
+	// thicker toward the exposed lower edge, and cupped across
+	float hgt = bottom * side * (0.62 + 0.3 * (1.0 - fy)) * (0.86 + 0.14 * sin(PI * fx));
+	// a crack across one tile now and then
+	float ck = step(0.93, fract(id * 17.3)) * (1.0 - smoothstep(0.0, 0.03, abs(fx - 0.3 - 0.4 * fract(id * 23.1) - (fy - 0.5) * 0.3)));
+	hgt *= 1.0 - ck * 0.7;
+	// chipped and slipped tiles, and a rare one gone (the batten shows)
 	hgt *= 1.0 - step(0.965, id) * 0.4;
-	return vec3(hgt, id, fy);
+	hgt *= 1.0 - step(0.992, fract(id * 31.7)) * 0.85;
+	return vec3(clamp(hgt, 0.0, 1.0), id, fy);
 }
 
 vec3 pat_slate(vec2 uv) {
+	// Split stone: uneven widths, ragged bottom edges, every slate its own lean.
 	vec2 ts = tile_size;
 	float row = floor(uv.y / ts.y);
-	float x = uv.x / ts.x + mod(row, 2.0) * 0.5;
-	float col = floor(x);
-	float fx = fract(x);
 	float fy = fract(uv.y / ts.y);
-	float id = h1(col * 2.7 + row * 13.1);
-	float hgt = smoothstep(0.0, 0.08, fy) * smoothstep(0.0, gap_width, min(fx, 1.0 - fx));
-	hgt *= 0.7 + 0.3 * (1.0 - fy);
-	return vec3(hgt, id, fy);
+	float x = uv.x / ts.x + h1(row * 2.33) * 7.0;
+	float c = floor(x);
+	float j0 = sh_joint(c, row);
+	if (x < j0) { c -= 1.0; j0 = sh_joint(c, row); }
+	float j1 = sh_joint(c + 1.0, row);
+	if (x >= j1) { c += 1.0; j0 = j1; j1 = sh_joint(c + 1.0, row); }
+	float fx = (x - j0) / (j1 - j0);
+	float id = h1(c * 2.7 + row * 13.1);
+	float ragged = 0.07 * sn_noise(vec2(uv.x * 14.0, row * 3.1)) + fract(id * 5.3) * 0.06 + (fx - 0.5) * (fract(id * 9.1) - 0.5) * 0.1;
+	float hgt = smoothstep(ragged, ragged + 0.06, fy) * smoothstep(0.0, gap_width, min(fx, 1.0 - fx));
+	// worn, delaminating faces: a step in the slate here and there
+	float flake = step(0.6, sn_noise(uv * 6.0 + id * 41.0)) * 0.1;
+	hgt *= 0.7 + 0.3 * (1.0 - fy) - flake;
+	hgt *= 1.0 - step(0.97, id) * 0.35;
+	return vec3(clamp(hgt, 0.0, 1.0), id, fy);
 }
 
 vec3 voronoi(vec2 p, float jitter) {
@@ -656,26 +681,36 @@ void fragment() {
 	} else if (pattern == 6) {
 		// Plaster: big soft stains, a bit warmer where the wash wore thin.
 		c = mix(c, c * vec3(0.9, 0.85, 0.78), smoothstep(0.55, 0.85, p.z) * 0.6);
-		// Worn patches show the bricks underneath, mostly low and near corners.
+		// Rising damp: a darker band at the foot with a pale salt tidemark above it.
+		float damp_top = 0.45 + 0.35 * sn_fbm(vec2((v_world_pos.x + v_world_pos.z) * 0.9, 3.0));
+		float damp = 1.0 - smoothstep(damp_top - 0.12, damp_top, v_local_y);
+		float tide = smoothstep(damp_top - 0.05, damp_top, v_local_y) * (1.0 - smoothstep(damp_top, damp_top + 0.07, v_local_y));
+		c = mix(c, c * vec3(0.74, 0.76, 0.64), damp * patch_amount);
+		c = mix(c, c * 1.07 + 0.02, tide * patch_amount * 0.6);
+		// Limewash coat over coat: soft cloudy layers, a little warmer or cooler.
+		float wash = sn_fbm(uv * 0.55 + vec2(11.0, 4.0));
+		c = mix(c, c * vec3(1.03, 1.0, 0.95), smoothstep(0.45, 0.7, wash) * 0.8);
+		c = mix(c, c * vec3(0.96, 0.98, 1.02), (1.0 - smoothstep(0.3, 0.5, wash)) * 0.6);
+		// Where the render has fallen away: a ragged hole, the broken edge of the
+		// coat standing proud with its shadow, rubble stone and lime inside.
+		// Mostly low on the wall, where knocks and damp do their work.
 		if (patch_amount > 0.0) {
-			float pm = sn_fbm(uv * 0.9 + vec2(3.7, 1.9)) + sn_noise(uv * 4.0) * 0.12;
-			// more likely low on the wall, where knocks and damp do their work
-			float low_bias = (1.0 - smoothstep(0.3, 2.2, uv.y)) * 0.1;
-			float th = 0.9 - patch_amount * 0.2 - low_bias;
-			float inside = smoothstep(th, th + 0.01, pm);
-			float rim = smoothstep(th - 0.025, th, pm) - inside;
-			vec2 bt = vec2(0.24, 0.085);
-			float row = floor(uv.y / bt.y);
-			float bx = uv.x / bt.x + mod(row, 2.0) * 0.5;
-			float bfx = fract(bx);
-			float bfy = fract(uv.y / bt.y);
-			float bd = min(min(bfx, 1.0 - bfx) * bt.x, min(bfy, 1.0 - bfy) * bt.y);
-			float bh = smoothstep(0.0, 0.014, bd);
-			vec3 brick = under_color.rgb * (0.85 + 0.3 * h1(floor(bx) * 3.3 + row * 17.7));
-			brick = mix(gap_color.rgb * 1.1, brick, bh);
-			c = mix(c, brick, inside);
-			c *= 1.0 - rim * 0.35;
-			hgt = mix(hgt, 0.55 + 0.25 * bh, inside);
+			float pm = sn_fbm(uv * 0.75 + vec2(3.7, 1.9)) + (sn_noise(uv * 5.0) - 0.5) * 0.10 + (sn_noise(uv * 17.0) - 0.5) * 0.04;
+			float low_bias = (1.0 - smoothstep(0.2, 1.8, v_local_y)) * 0.12;
+			float th = 0.885 - patch_amount * 0.16 - low_bias;
+			float inside = smoothstep(th, th + 0.006, pm);
+			float rim = smoothstep(th - 0.03, th, pm) - inside;
+			// rubble stones bedded in lime, under the coat
+			vec3 rv = voronoi(uv * vec2(5.0, 7.0), 0.9);
+			float rh = smoothstep(0.0, 0.12, rv.y - rv.x);
+			vec3 rub = mix(vec3(0.55, 0.52, 0.47), under_color.rgb, 0.25) * (0.78 + 0.35 * h1(rv.z * 91.0));
+			rub = mix(gap_color.rgb * 1.25, rub, rh);
+			// lime dust lingers near the broken edge
+			rub = mix(rub, c * 0.92, smoothstep(th + 0.03, th + 0.006, pm) * 0.5);
+			c = mix(c, rub, inside);
+			c *= 1.0 - rim * 0.12;
+			c = mix(c, c * 1.06 + 0.02, rim * 0.6);   // the broken edge of the coat catches light
+			hgt = mix(hgt, 0.45 + 0.25 * rh, inside);
 		}
 	} else if (pattern == 10) {
 		c *= 0.85 + 0.2 * p.z;
@@ -718,6 +753,14 @@ void fragment() {
 		float ledge = (pattern == 4 || pattern == 8) ? 0.0 : up;
 		float creep = smoothstep(0.55, 0.95, spread) * (1.0 - smoothstep(0.2, 0.9, hgt) * (1.0 - ledge));
 		c = mix(c, moss, creep * 0.75);
+		if (pattern == 3 || pattern == 9) {
+			// cushions of moss sit on the lower lip of old tiles, thickest where the roof stays shady and wet
+			float cush = sn_fbm(v_world_pos.xz * 0.45 + uv * 0.3 + 19.0) + (sn_noise(uv * 9.0) - 0.5) * 0.25;
+			float lip = 1.0 - smoothstep(0.08, 0.45, p.z);
+			float pad = smoothstep(0.83 - moss_amount * 0.2, 0.9 - moss_amount * 0.2, cush) * lip * step(0.3, hgt);
+			c = mix(c, moss * (1.05 + 0.25 * sn_noise(uv * 31.0)), pad * 0.85);
+			hgt += pad * 0.25;
+		}
 	}
 	if (deep > 0.0) {
 		// mortar is rough, set back, and gets little sky
