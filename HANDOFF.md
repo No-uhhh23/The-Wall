@@ -2378,7 +2378,8 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
-- Known leftover: the griffin's folded wing feathers stand up like a comb on the ground.
+- Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
+- Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
