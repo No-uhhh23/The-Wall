@@ -44,6 +44,8 @@ func _ready() -> void:
 		await get_tree().process_frame
 	people.notice.connect(_on_notice)
 	await _spawn_all()
+	if not is_inside_tree():
+		return
 	if is_instance_valid(hosts):
 		Whispers.register(hosts, get_tree())
 	_after_raid.call_deferred()
@@ -69,6 +71,8 @@ func _spawn_all() -> void:
 			continue
 		_spawn(key)
 		await Pace.next("person: " + key)
+		if not is_inside_tree():   # left for the title while people were arriving
+			return
 
 
 func _spawn(key: String) -> Adventurer:

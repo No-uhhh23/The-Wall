@@ -128,6 +128,8 @@ func _prewarm() -> void:
 				return
 			_get_tab(t.id).refresh()   # first fill loads gear models, icons, fonts
 			await Pace.next("menu page, first fill: " + String(t.id))
+			if not is_inside_tree():
+				return
 
 
 ## The outpost's shops (ShopCatalog / ShopMenu) come with the menu, so any
