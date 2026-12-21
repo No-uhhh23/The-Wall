@@ -1918,7 +1918,12 @@ get rich; other systems call it instead of keeping their own formulas.
   add at most 1 level. Rivals: one at a time and they don't start fights; no
   ambushes by townspeople. Kill XP x2.5/2/1.6/1.3 at levels 1-4 and it counts
   at once instead of being carried home.
-  Check: `tests/first_area_test.gd` (`-- --fights`, `-- --land`).
+  A cleared cell refills after `START_RESPAWN` (90 s) there, `RESPAWN_TIME`
+  elsewhere; until Dec 21 cleared cells never refilled unless you walked 420 m
+  away. Packs never appear within `NOT_IN_VIEW` (50 m).
+  Check: `tests/first_area_test.gd` (`-- --fights`, `-- --land`, `-- --play`:
+  the real player hunts to level 2, then walks the trail to Stonehorn Rise).
+  Noticed, not fixed: a few packs stand on ledges that are hard to reach.
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
   +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35

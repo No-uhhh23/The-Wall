@@ -18,7 +18,9 @@ const ACTIVE_RADIUS := 290.0
 const DESPAWN_RADIUS := 420.0
 const MAX_MOBS := 46
 const SAFE_RADIUS := 70.0          # no monsters this close to a way-back shaft
+const NOT_IN_VIEW := 50.0           # a pack never appears closer than this
 const RESPAWN_TIME := 240.0
+const START_RESPAWN := 90.0        # the first area, for new players
 const BOSS_RESPAWN_TIME := 900.0
 const BOSS_RADIUS := 330.0
 const PACK_CHANCE := 0.8
@@ -132,6 +134,9 @@ func _physics_process(delta: float) -> void:
 				if is_instance_valid(m) and not m.is_dead():
 					m.queue_free()
 			_cells.erase(c)
+		elif _cleared.has(c) and _time >= float(_cleared[c]):
+			_cells.erase(c)      # rested long enough: the next tick refills it
+			_cleared.erase(c)
 	_update_bosses(p)
 	_update_garrisons(p)
 	_update_pois(p)
@@ -183,13 +188,16 @@ func _populate(c: Vector2i) -> void:
 	_cells[c] = list
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([c.x, c.y, int(_time / RESPAWN_TIME)])
-	if rng.randf() > PACK_CHANCE:
+	# Small packs in the first area, but always one to find.
+	if rng.randf() > PACK_CHANCE and not EconomyBalance.is_start_area(_cell_centre(c)):
 		return
 	# A few tries to find walkable ground in the cell (mountain cells are mostly cliff).
 	var centre := Vector2.INF
 	for attempt in 6:
 		var c2 := _cell_centre(c) + Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.42, 0.42)) * CELL
 		if absf(c2.x) > BeyondWorldGen.HALF - 120.0 or absf(c2.y) > BeyondWorldGen.HALF - 120.0:
+			continue
+		if player and c2.distance_to(Vector2(player.global_position.x, player.global_position.z)) < NOT_IN_VIEW:
 			continue
 		if _spot_ok(c2):
 			centre = c2
@@ -294,7 +302,7 @@ func _on_died(_mob: Mob, c: Vector2i) -> void:
 	for m in _cells[c]:
 		if is_instance_valid(m) and not m.is_dead():
 			return
-	_cleared[c] = _time + RESPAWN_TIME
+	_cleared[c] = _time + (START_RESPAWN if EconomyBalance.is_start_area(_cell_centre(c)) else RESPAWN_TIME)
 
 
 func _update_bosses(p: Vector3) -> void:
