@@ -4,7 +4,7 @@ Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
-**Men's build, hair, and the "double legs" (Dec 21; branch claude/project-thread-gp9yna, NOT merged, paused by Noah for the starting-area fix).**
+**Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
 - Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
@@ -16,9 +16,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
-  cloth_test never exits within 280 s, on main too, so it has no verdict. Not checked: a real playthrough, select screen framing (men reach ~2.0 m).
-- Left: small dark specks at some armpits/elbows (a running woman in metal garb); merge to main (one newer commit there, #38), pull on Noah's PC,
-  then tell the "Rework the character select screen" thread it is merged.
+  cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
+- After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
+  "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
+- Left: small dark specks at some armpits/elbows (a running woman in metal garb).
 
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
