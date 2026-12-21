@@ -10,7 +10,6 @@ extends Node3D
 ## opening is x in [-HW, HW], y in [0, height]; +z out into the cavern, the
 ## passage runs to -z.
 
-const Carving := preload("res://scripts/polish/carving.gd")
 
 const HW := 2.3          ## opening half width
 const SPRING := 3.7      ## where the round head starts
@@ -22,7 +21,7 @@ var region := "verdant"
 var height := SPRING + HW
 
 
-func build(p_region: String, p_seed: int, title: String, under: String) -> void:
+func build(p_region: String, p_seed: int, _title: String, _under: String) -> void:
 	region = p_region
 	var rng := RandomNumberGenerator.new()
 	rng.seed = p_seed
@@ -61,22 +60,12 @@ func build(p_region: String, p_seed: int, title: String, under: String) -> void:
 	dark.material_override = black
 	dark.position = Vector3(0, height * 0.5, -DEPTH + 0.05)
 	add_child(dark)
-	# Name stone over the head, cut into the rock.
-	var ny := height + FRAME + 1.25
-	var plate := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(5.6, 1.35, 0.8)
-	plate.mesh = bm
-	plate.material_override = ashlar
-	plate.position = Vector3(0, ny, -0.35)
-	add_child(plate)
-	var tint: Color = (ShaftGate.STYLES[region].title_color as Color).lerp(Color(0.95, 0.72, 0.36), 0.45)
-	Carving.cut(self, Transform3D(Basis(), Vector3(0, ny, 0.06)), "%s\n%s" % [title, under], Vector2(5.0, 1.05), "stone", 60.0, tint)
+	# No name stone: only the symbols round the edge say what this is (Noah).
 	# A faint light from the symbols, so the door can be found in the gloom.
 	var l := OmniLight3D.new()
 	l.light_color = ShaftGate.STYLES[region].glow
-	l.light_energy = 0.9 + rng.randf() * 0.3
-	l.omni_range = 9.0
+	l.light_energy = 0.45 + rng.randf() * 0.15
+	l.omni_range = 7.0
 	l.position = Vector3(0, height * 0.75, 1.6)
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 70.0

@@ -39,7 +39,7 @@ var _hw := 0.0     # half mouth width
 var _h := 0.0      # mouth height
 var _d := 0.0      # tunnel depth
 var _fw := 0.0     # facade half width
-var _top := 0.0    # top of the facade (crest stands on it)
+var _top := 0.0    # top of the facade
 var _verts := PackedVector3Array()
 var _cols := PackedColorArray()
 var _idx := PackedInt32Array()
@@ -76,7 +76,6 @@ func build(spawn: StringName, gen: BeyondWorldGen, terrain_mat: Material) -> voi
 	gate.position.y = -0.12   # flagstones sit in the ground, not on it
 	add_child(gate)
 	await gate.build(ShaftGate.region_for_spawn(spawn), seed_v)
-	gate.inscribe("The Way Back", "to the Outpost")
 	for l in gate.find_children("*", "OmniLight3D", true, false):
 		var ol := l as OmniLight3D
 		ol.distance_fade_enabled = true
@@ -212,7 +211,7 @@ func _carve(v: Vector3) -> Vector3:
 	# The gate's face, its guardians and the forecourt: a cut cliff face
 	# just behind the facade, a little uneven.
 	var cut_x := _fw + 7.0
-	var cut_top := _top + 9.0
+	var cut_top := _top + 1.5
 	if v.z > -1.0 and absf(v.x) < cut_x and v.y < cut_top:
 		var cut_z := -0.9 - absf(_noise.get_noise_2d(v.x * 2.0, v.y * 2.0)) * 1.6
 		if absf(v.x) < _fw + 1.0:
@@ -223,7 +222,7 @@ func _carve(v: Vector3) -> Vector3:
 			v.z = minf(v.z, cut_z)
 		else:
 			v.x = signf(v.x if v.x != 0.0 else 1.0) * cut_x
-	# The brow over the crest may lean out, but not down onto it.
+	# The brow over the gate may lean out, but not down onto it.
 	if v.z > -1.0 and absf(v.x) < cut_x and v.y >= cut_top:
 		v.z = minf(v.z, -0.6 + (v.y - cut_top) * 0.35)
 	return v

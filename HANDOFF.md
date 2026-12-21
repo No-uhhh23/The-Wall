@@ -194,9 +194,14 @@ where it left the published `main`), not with a plain `git merge`.
       its edge (`WallShape._snap_fissure`, `_tri_open`), no more square steps; cave rock
       casts double-sided shadows (sun came through the roof). Doorway 0 (the first gate,
       lowest level) is cut into the side of the crack (`WallCavern._try_door`), so it is the
-      first one you pass. ON HOLD (coordinator): cave walls in ancient_stone style 3 read as
-      a checkerboard of tiles and the rain streaks as pale lines; try another style or a
-      plain rock shader before showing Noah.
+      first one you pass. Rework (Dec 21 evening, after Noah: "needs SEVERE work"): cave meshes sit on
+      render layer 20 (`CaveDressing.CAVE_LAYER`), which `SunKeeper` strips from every
+      DirectionalLight3D, so sun and moon never light the rock from inside (self-shadow from
+      above was the checkerboard and stray daylight); ambient (0.07) + room, doorway and
+      fungus lights only. Smooth area-weighted normals. ancient_stone `tint_variation` 0 on
+      cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
+      rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
+      symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -382,7 +387,7 @@ Already in the game, worth a look in play: your own pack stays where you died
 
 Noah: the first area was a closed bowl. 10 of the 16 arrival points were walled in. Now every
 gate, landmark, valley and big plateau joins up on foot.
-- `BeyondWorldGen` (VERSION 10): escarpments ease into slopes every few hundred metres, then
+- `BeyondWorldGen` (VERSION 11): escarpments ease into slopes every few hundred metres, then
   `_carve_passes()` cuts the baked ways in `scripts/beyond/beyond_passes.json` into the heights.
 - After changing terrain formulas, `BeyondTravel.SPAWNS` or `BeyondLandmarks.SITES`, re-bake (needs numpy, scipy):
   1. `python3 tools/bake_beyond_passes.py <godot>`
@@ -392,7 +397,9 @@ gate, landmark, valley and big plateau joins up on foot.
   real physics walk every trail both ways, about a minute).
 - Caches (heights, sites, trails, map) include `BeyondWorldGen.passes_key()`, so a re-bake is never hidden by an old one.
 - Gates get their final facing in `Beyond._make_spawns`; trails start 24 m in front of the gate's crag.
-- Left: one small watchtower west of the Frozen Falls (about -807, 132) can't be climbed by its own trail.
+- Level gate courts: arrival points are settled in the generator (`gen.arrivals`: name -> [position, yaw]) and
+  `_level_gate()` flattens the ground there (`GATE_PAD`), 0.2 m under the paving, so no ground cuts through a plaza.
+- Far-side gates carry no words, no name stone and no crest (Noah): only symbols carved along the edges.
 - `beyond_arch_test` reports the seals of locked gates as blocked mouths (test older than the seals).
 
 ## Asset cleanup (Dec 20)
@@ -1436,6 +1443,10 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
 - `guide_brain.gd`: walks an NPC to a point, waits for whoever it leads,
   steers round benches and fountains with feeler rays, leaves buildings by
   the nearest door, and pops to the target if it makes no progress for 7 s.
+  Odric follows the streets (`g.town`, set by IntroDirector since Dec 21;
+  before that he cut through houses and popped). Anyone with `town` set who
+  ends up under the ground (it has an underside at y = -4 you can stand on)
+  is lifted back out within 0.5 s, so `_wait_near` can't wait for ever.
 - `dialogue_box.gd`: bottom panel with name plate, typewriter text, choices
   (1-4 or click). Freezes the player while open.
 - `intro_lines.gd`: **every line of dialogue**, plus names (Odric, Ilsabet,
@@ -1448,7 +1459,8 @@ Quest steps: rest (done on waking), cross the Wall, find loot, return home,
 sell at the Exchange, pay Ilsabet for a night. Events: `Journey.notify(&"...")`.
 
 Tests: `tests/intro_test.gd` (headless; climbs, walks the last leg, takes the
-whole tour, sleeps, then runs the quest loop) and `tests/intro_shots.gd`
+whole tour, sleeps, then runs the quest loop; ~2.5 min, its player enters the
+inn by the door, it used to get pinned on the wall beside it) and `tests/intro_shots.gd`
 (needs a renderer; saves `user://shots/intro_*.png`).
 
 Not done yet: voices/sound, a real day/night cycle (the inn only swaps to the
@@ -2445,7 +2457,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
 - Light: deeper cool shade, warm haze (`env_outpost_day.tres`); sun shadows reach 200 m instead of 400. With the armour rule that cut draws ~40% (court view 21-24 ms to 17.6 ms at 720p).
 - `qa_shots.sh` extras: `--group=strangers` (portraits), `--hide=npcs` (cost of a group).
-- Failing before this work too: intro_test (last trail leg), housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
+- Failing before this work too: housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
 
 ## Plants and trees (`scripts/plants/`, 2026-12-18)
 - `plant_mesh.gd` grows 14 species (`SPECIES`) from a trunk, branches and leaf cards, in three detail levels (near 38 m, middle 130 m, far). `plant_field.gd` holds a forest: far trees in 256 m cells, near ones re-picked every 5 m. `plant_motion.gd` feeds the shader globals (wind, gusts, six nearest walkers, four springs); `PlantMotion.swing()` and `.impact()` are called from `combatant.gd` and `projectile.gd`.
