@@ -42,7 +42,8 @@ func _initialize() -> void:
 	var gc := BeyondGroundCover.attach(stub, [])
 	print("ground cover first build ", Time.get_ticks_msec() - t1, " ms")
 	for spawn in BeyondTravel.SPAWNS:
-		var xz: Vector2 = gen.find_flat(BeyondTravel.SPAWNS[spawn].xz, 120.0, 2.0)
+		var at: Vector3 = gen.arrivals[spawn][0]
+		var xz := Vector2(at.x, at.z)
 		stub.player.global_position = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
 		var t2 := Time.get_ticks_msec()
 		gc.refresh_now()

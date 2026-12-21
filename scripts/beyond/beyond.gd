@@ -157,19 +157,13 @@ func spawn_position(spawn: StringName) -> Vector3:
 func _make_spawns() -> void:
 	for spawn in BeyondTravel.SPAWNS:
 		var data: Dictionary = BeyondTravel.SPAWNS[spawn]
-		var xz := gen.find_flat(data.xz, 120.0, 2.0)
+		var at: Array = gen.arrivals[spawn]   # the ground there is already level
 		var marker := Marker3D.new()
 		marker.name = String(spawn)
 		marker.add_to_group("beyond_spawns")
 		marker.set_meta("title", data.title)
-		marker.position = Vector3(xz.x, gen.height_at(xz.x, xz.y), xz.y)
-		# Face roughly toward the heart of the land.
-		var to_centre := Vector2(-xz.x, -xz.y)
-		marker.rotation.y = atan2(-to_centre.x, -to_centre.y)
-		# Turn the spawn (not move it) so the arch behind it sits on level
-		# ground. Every one now, not when its arch goes up: the trails go round
-		# the arches and are laid before most of them stand.
-		marker.rotation.y = BeyondArch.best_yaw(gen, marker.position, marker.rotation.y)
+		marker.position = at[0]
+		marker.rotation.y = at[1]
 		spawns_root.add_child(marker)
 	# The gate you come out of is built behind the curtain; the other fifteen
 	# are kilometres off and go up in thin slices once you are playing.
@@ -199,7 +193,7 @@ func _make_way_back(marker: Marker3D) -> void:
 	var root: Node3D = arch_script.new()
 	root.name = "WayBack"
 	# Behind the spawn point, turned to face it.
-	root.position = Vector3(0, 0, 7.0)
+	root.position = Vector3(0, 0, BeyondWorldGen.GATE_BACK)
 	root.rotation.y = PI
 	marker.add_child(root)
 	var spawn := StringName(marker.name)

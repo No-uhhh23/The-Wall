@@ -36,6 +36,7 @@ func _ready() -> void:
 	var g := hosts.brain_of(hosts.guide)
 	g.place(arrive + Vector3(0, 0, -9))
 	g.watch = null
+	g.town = hosts.town()   # lead along the streets, not through the houses
 	if skip_climb:
 		_start_at_top.call_deferred(arrive)
 	else:

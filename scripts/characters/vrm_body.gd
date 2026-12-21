@@ -24,9 +24,34 @@ const MAP := {
 ## hanging. These VRM bones get turned down before the pivots' motion is added.
 const ARMS := ["leftUpperArm", "rightUpperArm"]
 const ARM_OUT := 0.36   # radians from straight down
+const NEXT := {"shoulder": "elbow", "elbow": "hand", "thigh": "knee", "knee": "ankle"}
+
+## How thick each bone's flesh is on a base body, in the T-pose's own axes (x across,
+## y up, z deep; arms run along x). Kept just inside the clothes, which
+## CharacterLook.DIMS "girth" lets out by more. Limb lengths are fitted by _fit.
+const GIRTH := {
+	"male": {
+		"spine": Vector3(1.1, 1, 0.92), "chest": Vector3(1.12, 1, 0.98), "upperChest": Vector3(1.12, 0.96, 0.88),
+		"neck": Vector3(1.28, 1, 1.22), "Shoulder": Vector3(1, 0.68, 0.75), "UpperArm": Vector3(1, 1.18, 1.18), "LowerArm": Vector3(1, 1.06, 1.06),
+		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78),
+	},
+	"female": {
+		"spine": Vector3(0.96, 1, 0.72), "chest": Vector3(0.98, 1, 0.76), "upperChest": Vector3(1.0, 1, 0.84), "Shoulder": Vector3(1, 0.85, 0.85),
+		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78), "Bust": Vector3(0.9, 0.9, 0.5),
+	},
+}
+const MEN_HANDS := 1.1
+## How far the body under the clothes is drawn in (metres), so it never shows through them.
+const TUCK := 0.026
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
+## Shared base bodies (Noah: a figure is fine, cleavage or a skin-tight look is
+## not): the bust bones are made smaller along their own length (local Z, out
+## from the chest) and a little narrower, and their sway chains are dropped, so
+## the clothes over them keep a soft, modest shape.
+const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
+const BUST_FLAT := Vector3(0.85, 1.0, 0.4)
 const SELF := "res://scripts/characters/vrm_body.gd"
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
@@ -48,7 +73,7 @@ var _head_z := 0.0
 
 ## Starts reading the file on a worker thread so the first Lily appears without a hitch.
 static func warm(path: String) -> void:
-	if path == "" or _cache.has(path) or _tasks.has(path) or not FileAccess.file_exists(path):
+	if not path.ends_with(".vrm") or _cache.has(path) or _tasks.has(path) or not FileAccess.file_exists(path):
 		return
 	_tasks[path] = WorkerThreadPool.add_task(Callable(load(SELF), "_parse").bind(path), false, "VRM " + path.get_file())
 
@@ -127,7 +152,7 @@ static func _load(path: String) -> Array:
 ## Swaps the plain glTF materials for the game's toon light (keeping each
 ## surface's texture, cut-out or see-through mode and draw order), with an ink
 ## line where the VRoid file asks for one.
-## Writes vertex colour red = 1 on the body skin from the neck down, except the
+## Writes vertex colour red = 1 (and green, see below) on the body skin from the neck down, except the
 ## hands, using the rest pose (T-pose: hands lie far out along x).
 static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 	scene.set_meta("suit_marked", true)
@@ -161,7 +186,10 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 				col.resize(v.size())
 				for k in v.size():
 					var on := v[k].y < neck_y and absf(v[k].x) < wrist_x
-					col[k] = Color(1.0 if on else 0.0, 0, 0)
+					# green: how much of TUCK applies (thin arms and shins take less)
+					var far := smoothstep(wrist_x * 0.6, wrist_x * 0.8, absf(v[k].x))
+					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
+					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, 0)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
@@ -171,6 +199,93 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 		mi.mesh = out
 		for i in overrides.size():
 			mi.set_surface_override_material(i, overrides[i])
+
+
+## The base models' limbs are not as long as ours (a man's thigh is 8 cm short),
+## so a stride used to pull the body's legs out of the trousers ("double legs").
+## Each limb's flesh is stretched to our bone lengths and thickened by GIRTH here,
+## in the shared copy's skin binds: no cost per person or per frame. _setup then
+## moves the joints to match (_limbs).
+static func _fit(scene: Node3D, names: Dictionary, the_look: CharacterLook) -> void:
+	var sk: Skeleton3D = scene.find_children("*", "Skeleton3D", true, false)[0]
+	var girth: Dictionary = GIRTH.get(the_look.sex, {})
+	var ratio := _limbs(sk, names, the_look)
+	var by_bone := {}
+	for vrm_bone: String in names:
+		var i := sk.find_bone(String(names[vrm_bone]))
+		if i < 0:
+			continue
+		var side_less := vrm_bone.trim_prefix("left").trim_prefix("right")
+		var g: Vector3 = girth.get(vrm_bone, girth.get(side_less, Vector3.ONE))
+		var long: float = ratio.get(vrm_bone, 1.0)
+		if side_less.ends_with("Arm"):
+			g.x *= long
+		elif side_less in ["UpperLeg", "LowerLeg", "Foot", "Toes"]:
+			g.y *= long
+		if g != Vector3.ONE:
+			var turn := sk.get_bone_global_rest(i).basis.orthonormalized()
+			by_bone[sk.get_bone_name(i)] = Transform3D(turn.inverse() * Basis.from_scale(g) * turn, Vector3.ZERO)
+	if girth.has("Bust"):
+		for i in sk.get_bone_count():
+			if sk.get_bone_name(i).contains("Bust"):
+				var turn := sk.get_bone_global_rest(i).basis.orthonormalized()
+				by_bone[sk.get_bone_name(i)] = Transform3D(turn.inverse() * Basis.from_scale(girth["Bust"]) * turn, Vector3.ZERO)
+	var done := {}
+	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null:
+			continue
+		if not done.has(mi.skin):
+			var skin := mi.skin.duplicate() as Skin
+			for i in skin.get_bind_count():
+				var bone := String(skin.get_bind_name(i))
+				if bone == "" and skin.get_bind_bone(i) >= 0:
+					bone = sk.get_bone_name(skin.get_bind_bone(i))
+				if by_bone.has(bone):
+					skin.set_bind_pose(i, (by_bone[bone] as Transform3D) * skin.get_bind_pose(i))
+			done[mi.skin] = skin
+		mi.skin = done[mi.skin]
+
+
+## Moves the arm and leg joints of `sk` onto our pivots (poses, not rests) and
+## returns how much longer than the file's own each limb became, by VRM bone name.
+static func _limbs(sk: Skeleton3D, names: Dictionary, the_look: CharacterLook) -> Dictionary:
+	var bone := func(vrm_bone: String) -> int: return sk.find_bone(String(names.get(vrm_bone, "")))
+	var ours := func(piv: String) -> Vector3: return (the_look._xf[the_look._bones[piv]] as Transform3D).origin
+	var head_i: int = bone.call("head")
+	var out := {}
+	if head_i < 0:
+		return out
+	var size: float = (ours.call("head") as Vector3).y / maxf(sk.get_bone_global_rest(head_i).origin.y, 0.01)
+	for s: String in ["left", "right"]:
+		var o := "_l" if s == "left" else "_r"
+		# roots of the limbs: put the joint where ours is (the model faces the other way)
+		for root: Array in [["UpperArm", "shoulder"], ["UpperLeg", "thigh"]]:
+			var i: int = bone.call(s + root[0])
+			if i < 0:
+				continue
+			var at: Vector3 = ours.call(root[1] + o) / size
+			at = Vector3(-at.x, at.y, -at.z)
+			sk.set_bone_pose_position(i, sk.get_bone_global_rest(sk.get_bone_parent(i)).affine_inverse() * at)
+		for seg: Array in [["UpperArm", "LowerArm", "shoulder", "elbow"], ["LowerArm", "Hand", "elbow", "hand"],
+				["UpperLeg", "LowerLeg", "thigh", "knee"], ["LowerLeg", "Foot", "knee", "ankle"]]:
+			var i: int = bone.call(s + seg[1])
+			if i < 0:
+				continue
+			var theirs := sk.get_bone_rest(i).origin
+			var want: float = (ours.call(seg[2] + o) as Vector3).distance_to(ours.call(seg[3] + o)) / size
+			out[s + seg[0]] = want / maxf(theirs.length(), 0.001)
+			sk.set_bone_pose_position(i, theirs * float(out[s + seg[0]]))
+		# the ankle now sits lower or higher: the foot is pressed to reach the ground still
+		var foot: int = bone.call(s + "Foot")
+		if foot >= 0:
+			var press: float = (ours.call("ankle" + o) as Vector3).y / size / maxf(sk.get_bone_global_rest(foot).origin.y, 0.001)
+			out[s + "Foot"] = press
+			var toes: int = bone.call(s + "Toes")
+			if toes >= 0:
+				out[s + "Toes"] = press
+				var turn := sk.get_bone_global_rest(foot).basis.orthonormalized()
+				sk.set_bone_pose_position(toes, turn.inverse() * Basis.from_scale(Vector3(1, press, 1)) * turn * sk.get_bone_rest(toes).origin)
+	return out
 
 
 ## A hairstyle file keeps only its hair: face and body meshes (and with them
@@ -269,6 +384,7 @@ static func wear(the_look: CharacterLook, path: String, own := true, hair_only :
 		_keep_hair(got[0])
 	if not own and not hair_only and not (got[0] as Node3D).has_meta("suit_marked"):
 		_mark_suit(got[0], got[1])
+		_fit(got[0], got[1], the_look)
 	var model := (got[0] as Node3D).duplicate()
 	b.add_child(model)
 	the_look.add_child(b)
@@ -295,27 +411,46 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		var theirs := skel.get_bone_global_rest(head_i).origin
 		_scale = ours.y / maxf(theirs.y, 0.01)
 		scale = Vector3.ONE * _scale
+		if not own:
+			skel.set_bone_pose_scale(head_i, (bones["head"] as Node3D).scale)
 	for piv: String in MAP:
 		var bi := skel.find_bone(String(names.get(MAP[piv], "")))
 		if bi < 0 or not bones.has(piv):
 			continue
 		var rest := skel.get_bone_global_rest(bi).basis.orthonormalized()
-		if MAP[piv] in ARMS:
+		if not own:
+			# a base body's limbs rest exactly as ours do (its own legs slope back a
+			# little), so sleeves, trousers and armour sit on them in every pose
+			var from: String = piv.replace("hand", "elbow")
+			var joint: String = from.left(-2)
+			if NEXT.has(joint):
+				var to: String = NEXT[joint] + from.right(2)
+				var a := skel.find_bone(String(names.get(MAP[from], "")))
+				var b := skel.find_bone(String(names.get(MAP[to], "")))
+				var ours: Vector3 = (look._xf[bones[to]] as Transform3D).origin - (look._xf[bones[from]] as Transform3D).origin
+				var dir := (skel.get_bone_global_rest(b).origin - skel.get_bone_global_rest(a).origin).normalized()
+				rest = Basis(Quaternion(dir, Vector3(-ours.x, ours.y, -ours.z).normalized())) * rest
+		elif MAP[piv] in ARMS:
 			# turn the T-pose arm to hang down and out, clear of a full skirt
 			var kids := skel.get_bone_children(bi)
 			if not kids.is_empty():
 				var dir := (skel.get_bone_global_rest(kids[0]).origin - skel.get_bone_global_rest(bi).origin).normalized()
-				var want := Vector3(signf(dir.x) * sin(ARM_OUT), -cos(ARM_OUT), 0.0)
-				var elbow := piv.replace("shoulder", "elbow")
-				if not own and bones.has(elbow):
-					# a base body hangs its arms exactly as ours do, so sleeves and armour sit on them
-					var ours: Vector3 = (look._xf[bones[elbow]] as Transform3D).origin - (look._xf[bones[piv]] as Transform3D).origin
-					want = Vector3(-ours.x, ours.y, -ours.z).normalized()
-				rest = Basis(Quaternion(dir, want)) * rest
-		_pairs.append([bones[piv], bi, rest, MAP[piv] in ARMS])
+				rest = Basis(Quaternion(dir, Vector3(signf(dir.x) * sin(ARM_OUT), -cos(ARM_OUT), 0.0))) * rest
+		_pairs.append([bones[piv], bi, rest, own and MAP[piv] in ARMS])
+	if not own and not hair_only:
+		_limbs(skel, names, look)
+		if look.sex == "male":
+			for h: String in ["leftHand", "rightHand"]:
+				skel.set_bone_pose_scale(skel.find_bone(String(names.get(h, ""))), Vector3.ONE * MEN_HANDS)
 	if hips_i >= 0:
 		_hips_rest = skel.get_bone_rest(hips_i).origin
 	_hips_pivot = bones.get("hips")
+	if not own and not hair_only:
+		for bn: String in BUST_BONES:
+			var bb := skel.find_bone(bn)
+			if bb >= 0:
+				skel.set_bone_pose_scale(bb, BUST_FLAT)
+		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
 	if hair_only:
@@ -408,9 +543,25 @@ const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0
 const HAIR_STYLES := {
 	"female": ["", "res://models/people/hair_female_2.vrm", "res://models/people/hair_female_3.vrm",
 		"res://models/people/hair_female_4.vrm", "res://models/people/hair_female_5.vrm"],
+	# men: the .res ones are grown by tools/sculpt/men_hair.gd and sit on the head
+	# pivot (_wear_hair): no skeleton, no springs, so they are also the cheap ones
 	"male": ["", "res://models/people/hair_male_2.vrm", "res://models/people/hair_male_3.vrm",
-		"res://models/people/hair_male_4.vrm"],
+		"res://models/people/hair_male_4.vrm", "res://models/people/hair_men_swept.res",
+		"res://models/people/hair_men_undercut.res", "res://models/people/hair_men_topknot.res",
+		"res://models/people/hair_men_mane.res", "res://models/people/hair_men_crest.res",
+		"res://models/people/hair_men_tail.res", "res://models/people/hair_men_spikes.res"],
 }
+## Names for menus, in the same order.
+const HAIR_NAMES := {
+	"female": ["Bob", "High ponytail", "Ponytail", "Long", "Parted ponytail"],
+	"male": ["Tousled", "Long fringe", "Layered", "Cropped", "Swept back", "Undercut", "Topknot", "Mane", "Crest", "Tied back", "Spiked"],
+}
+## Styles worn over clipped sides.
+const SHAVED := ["hair_men_undercut", "hair_men_topknot", "hair_men_crest"]
+## Beards (men), grown by the same tool. "" = clean shaven or stubble.
+const BEARDS := ["", "res://models/people/beard_short.res", "res://models/people/beard_full.res",
+	"res://models/people/beard_long.res", "res://models/people/beard_goatee.res"]
+const BEARD_NAMES := ["None", "Short", "Full", "Long", "Goatee"]
 const MALE_HAIR_PUFF := 0.01
 const SUIT := {"shadow": Color(0.06, 0.05, 0.09), "life": Color(0.13, 0.21, 0.1), "metal": Color(0.2, 0.21, 0.25),
 	"water": Color(0.06, 0.17, 0.22), "dragon": Color(0.24, 0.08, 0.05)}
@@ -429,12 +580,27 @@ var _stubble_col := Color(0.25, 0.2, 0.17)
 func vary(seed: int, class_id: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	look.scale = Vector3.ONE * rng.randf_range(0.95, 1.04)
+	look.scale = Vector3.ONE * rng.randf_range(0.95, 1.04) * float(look._d.get("size", 1.0))
 	var hair: Color = HAIR[rng.randi() % NATURAL] if rng.randf() < NATURAL_SHARE else HAIR[NATURAL + rng.randi() % (HAIR.size() - NATURAL)]
 	var eyes: Color = EYES[rng.randi() % EYES.size()]
 	var skin: Color = SKIN[rng.randi() % SKIN.size()] * CLASS_SKIN.get(class_id, Color.WHITE)
 	var style: int = rng.randi() % HAIR_STYLES.get(look.sex, [""]).size()
-	var path: String = HAIR_STYLES.get(look.sex, [""])[style]
+	var styles: Array = HAIR_STYLES.get(look.sex, [""])
+	var more := RandomNumberGenerator.new()   # its own draw, so the rest of the person stays the same
+	more.seed = seed + 7919
+	if look.sex == "male":
+		style = more.randi_range(4, styles.size() - 1) if more.randf() < 0.75 else [0, 2, 3][more.randi() % 3]   # 1 hides the eyes: only by choice
+	if look.features.has("hair_style"):
+		style = clampi(int(look.features.hair_style), 0, styles.size() - 1)
+	var path: String = styles[style]
+	# what a person chose for themselves (CharacterLook.features) beats the draw
+	var want: Dictionary = look.features
+	hair = want.get("hair_color", hair)
+	eyes = want.get("eye_color", eyes)
+	if want.has("skin"):
+		skin = want.skin if want.skin is Color else SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)]   # as picked: no class wash
+	if want.has("height"):
+		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), old men often bald
 	var years: float = look.age
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
@@ -445,14 +611,31 @@ func vary(seed: int, class_id: String) -> void:
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
 	if years > 0.0:
 		look.scale *= 1.0 - smoothstep(55.0, 85.0, years) * 0.035
-	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.6)
+	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.6) and not want.has("hair_style")
+	var beard := 0
+	if look.sex == "male":
+		if more.randf() < 0.38 + smoothstep(30.0, 60.0, years) * 0.4:
+			beard = more.randi_range(1, BEARDS.size() - 1)
+			if beard == 3 and years < 45.0 and more.randf() < 0.6:
+				beard = 2   # the long ones are mostly for greybeards
+		if want.has("beard"):
+			beard = clampi(int(want.beard), 0, BEARDS.size() - 1)
+			_stubble = 0.0
 	_bald = bald
 	if bald:
 		path = ""
 		for mi: MeshInstance3D in model_meshes():
 			if mi.name.contains("Hair"):
 				mi.visible = false
-	if path != "" and FileAccess.file_exists(path):
+	var shaved := false
+	if path.ends_with(".res"):
+		if ResourceLoader.exists(path):
+			for mi: MeshInstance3D in model_meshes():
+				if mi.name.contains("Hair"):
+					mi.visible = false
+			_wear_hair("Hair", path, hair)
+			shaved = path.get_file().get_basename() in SHAVED
+	elif path != "" and FileAccess.file_exists(path):
 		var other := wear(look, path, false, true)
 		if other:
 			for mi: MeshInstance3D in model_meshes():
@@ -460,7 +643,69 @@ func vary(seed: int, class_id: String) -> void:
 					mi.visible = false
 			other._grey = _grey
 			other._tint(hair, eyes, skin, class_id)
+	if beard > 0 and ResourceLoader.exists(BEARDS[beard]):
+		_stubble = maxf(_stubble, 0.85)   # the skin shows dark between the locks
+		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.8
+		_wear_hair("Beard", BEARDS[beard], Color(hair.r * 0.86, hair.g * 0.84, hair.b * 0.84))
 	_tint(hair, eyes, skin, class_id)
+	if shaved:   # skin shows through the clipped sides
+		for mi: MeshInstance3D in model_meshes():
+			for i in mi.get_surface_override_material_count():
+				var m := mi.get_surface_override_material(i) as ShaderMaterial
+				if m and m.resource_name.contains("HairBack"):
+					var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.62) * 0.62
+					m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
+
+
+## Puts a grown hairstyle or beard (a plain mesh, in the model's space less its
+## head bone) on the head pivot, in the base model's own hair material, dyed.
+func _wear_hair(what: String, path: String, dye: Color) -> void:
+	var from: ShaderMaterial = null
+	for mi: MeshInstance3D in model_meshes():
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m and m.resource_name.contains("Hair_00_HAIR"):
+				from = m
+	if from == null:
+		return
+	var mat := from.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("recolor", Color(dye.r, dye.g, dye.b, 0.92))
+	mat.set_shader_parameter("grey", _grey)
+	mat.set_shader_parameter("tint", (from.get_shader_parameter("tint") as Color) * Color(0.86, 0.86, 0.86))
+	if what == "Hair":   # an ink line in the hair's own dark, so each lock reads
+		var ink := ShaderMaterial.new()
+		ink.shader = preload("res://scenes/characters/materials/vrm_outline.gdshader")
+		var dark := dye.lerp(Color(0.6, 0.6, 0.62), _grey)
+		ink.set_shader_parameter("ink", Color(dark.r * 0.3, dark.g * 0.27, dark.b * 0.3))
+		ink.set_shader_parameter("width", 0.0011)
+		mat.next_pass = ink
+	else:
+		mat.next_pass = null
+	var g := MeshInstance3D.new()
+	g.name = what
+	g.mesh = load(path)
+	g.material_override = mat
+	if what == "Beard":
+		g.visibility_range_end = 45.0   # stubble alone from further off
+	(look._bones["head"] as Node3D).add_child(g)
+	if what == "Hair":
+		_grown = g
+		hatted(look._covered.has("head"))
+	g.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
+
+
+var _grown: MeshInstance3D
+
+
+## Under a helm or hood a grown style gives way to the base model's short hair,
+## which fits inside (CharacterLook.set_covered).
+func hatted(on: bool) -> void:
+	if _grown == null:
+		return
+	_grown.visible = not on
+	for mi: MeshInstance3D in model_meshes():
+		if mi.name.contains("Hair"):
+			mi.visible = on
 
 
 ## Every mesh of this model (not of a hair model worn beside it).
@@ -519,6 +764,10 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 				if m.resource_name.contains("Body_00_SKIN"):
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))
+					c.set_shader_parameter("tuck", TUCK / _scale)
+					if c.next_pass:
+						c.next_pass = c.next_pass.duplicate()
+						(c.next_pass as ShaderMaterial).set_shader_parameter("tuck", TUCK / _scale)
 				copies[m] = c
 			mi.set_surface_override_material(i, copies[m])
 
