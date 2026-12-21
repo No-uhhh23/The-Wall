@@ -9,7 +9,7 @@ extends CanvasLayer
 ## to go online, so nothing pauses.
 ##
 ## Keys: Tab / I inventory, J quests, K skills, M map, O friends,
-## Esc settings (or close), Q / E previous / next tab, 1-6 jump to a tab.
+## Esc settings (or close), Q / E previous / next tab, 1-8 jump to a tab.
 ##
 ## Feel: every page is built behind the loading curtain (one per frame), so
 ## the first open never hitches; changes to PlayerData are folded into one
@@ -307,7 +307,7 @@ func _input(event: InputEvent) -> void:
 			toggle(t.id)
 			get_viewport().set_input_as_handled()
 			return
-	# 1-6 (top row or keypad) jump straight to a page while the menu is open.
+	# 1-8 (top row or keypad) jump straight to a page while the menu is open.
 	if is_open:
 		var k: int = event.physical_keycode
 		var n := -1

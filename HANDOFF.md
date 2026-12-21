@@ -2655,3 +2655,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Menus polish pass (2026-12-21)
+- Rendered all 8 pages (`tests/menus_shots.gd`, now covers creatures + chronicle; `-- --plain` ~30 s, over the outpost ~12 min in the cloud).
+- Inventory: Health / Stamina under Attributes read the player's real pools (were gear bonus only, so 0). Crit chance / block reduction show as % (were 0.08 / 0.3). Cost stats (stamina, mana) count lower as better in the green/red compare.
+- Skills: the open tree has a tinted, accent-barred row; active skills wear corner brackets instead of a full square; hovered star glows; bottom row no longer runs into the key hints. The tree canvas takes pad / keyboard focus: d-pad or arrows walk between stars, A / Enter learns, left off the edge returns to the tree list. Tree-list focus survives its rebuild.
+- Settings: `SettingsPanel.embedded` (set by the Settings tab) hides its own heading and Back button and wears UiTheme chips / ghost button, so it matches the other pages. Controls list adds L, U, 1-8. Voice volume slider has a label and %.
+- Creatures: 4-column grid filling the width; known creatures are pad-focusable and select on focus; empty detail card explains the bestiary.
+- Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
+- Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).

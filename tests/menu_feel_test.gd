@@ -5,7 +5,7 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/menu_feel_test.gd
 ## Prints per-step milliseconds; fails if a step blows its budget.
 
-const TABS := ["inventory", "quests", "skills", "map", "creatures", "friends", "settings"]
+const TABS := ["inventory", "quests", "skills", "map", "creatures", "chronicle", "friends", "settings"]
 ## Main-thread budget (ms) for any one open / switch / refresh, headless.
 const BUDGET_MS := 20.0
 

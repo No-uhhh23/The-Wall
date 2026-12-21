@@ -58,7 +58,7 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Title", "Pick the title shown under your name"]]
+	return [["Click", "Wear a title (shown under your name)"]]
 
 
 func refresh() -> void:
