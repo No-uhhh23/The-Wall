@@ -126,14 +126,14 @@ void fragment() {
 	g *= mix(vec3(1.0), meadow, 0.7);
 	// Sun-dried crowns, lusher hollows.
 	g = mix(g, g * vec3(1.45, 1.12, 0.75), smoothstep(0.50, 0.75, d1) * v_ground.a * (1.0 - forest));
-	vec3 r = v_rock.rgb * mix(vec3(1.0), big * small, 0.85) * (0.85 + 0.3 * d2);
+	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(1.5)), 0.9) * (0.68 + 0.3 * d2);
 	// Rock strata, strongest on the warm dry ranges.
 	float strata = mix(0.04, 0.16, smoothstep(0.1, 0.4, v_rock.r - v_rock.b));
 	r *= 1.0 - strata + strata * 2.0 * (0.5 + 0.5 * sin(world_pos.y * 0.07 + d2 * 6.0));
 	vec3 col = mix(g, r, rockiness);
 
 	float snow = smoothstep(v_params.x - 70.0, v_params.x + 70.0, world_pos.y + (detail - 0.5) * 300.0)
-		* (1.0 - smoothstep(0.38, 0.62, slope));
+		* (1.0 - smoothstep(0.24, 0.42, slope + (detail - 0.5) * 0.35 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.15));
 	col = mix(col, snow_color, snow);
 
 	// Thin glowing seams in exposed rock (Glimmerreach only, via v_rock.a).

@@ -143,7 +143,10 @@ func _build() -> void:
 		tm.lathe(Vector3(0, -0.205 + k * 0.011, 0), [Vector2(0.046, 0), Vector2(0.051, 0.0055), Vector2(0.047, 0.011)], 14, "rope")
 	tm.pop()
 	# focusing knob underneath, and the front cap swinging on its chain
-	tm.tube([Vector3(-0.035, -0.052, -0.30), Vector3(0.035, -0.052, -0.30)], [0.012, 0.012], "copper", 10)
+	tm.tube([Vector3(0, -0.028, -0.30), Vector3(0, -0.050, -0.30)], [0.020, 0.013], "brass", 10)
+	tm.tube([Vector3(-0.030, -0.046, -0.30), Vector3(0.030, -0.046, -0.30)], [0.006, 0.006], "brass", 8)
+	for s: float in [-1.0, 1.0]:
+		tm.tube([Vector3(s * 0.022, -0.046, -0.30), Vector3(s * 0.036, -0.046, -0.30)], [0.013, 0.013], "copper", 10)
 	tm.tube([Vector3(0.05, -0.03, 0.40), Vector3(0.062, -0.09, 0.405), Vector3(0.058, -0.15, 0.40)], [0.003, 0.003, 0.003], "brass", 4)
 	tm.push(Transform3D(Basis(Vector3.BACK, PI / 2 - 0.2), Vector3(0.056, -0.205, 0.40)))
 	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.056, 0), Vector2(0.06, 0.006), Vector2(0.06, 0.02), Vector2(0.05, 0.022)], 16, "brass")

@@ -52,7 +52,7 @@ func _initialize() -> void:
 	print("LENS ", Time.get_ticks_msec() - t0, " ms, trees ", vista.front._lens.find_children("Trees*", "", true, false).map(func(t): return t.multimesh.instance_count))
 	for n: String in str(args.get("hide", "")).split(",", false):
 		vista.find_child(n, true, false).visible = false
-	var list: Array = Array(args.views.split(","))
+	var list: Array = Array(args.views.split(",", false))
 	if args.has("sights"):
 		list = []
 		for s: Dictionary in vista.front.sights():
@@ -79,18 +79,22 @@ func _initialize() -> void:
 		floor_box.size = Vector3(5, 0.1, 5)
 		floor_box.position = Vector3(3, -0.05, 38.75)
 		w.add_child(floor_box)
-		Spyglass.mark(w, Transform3D(Basis(), Vector3(3, 0, 38.75)), "lookout")
-		Spyglass.register(null, self)
-		var s: Spyglass = w.find_child("Spyglass", true, false)
+		var spy: GDScript = load("res://scripts/outpost/spyglass.gd")   # (needs the autoloads, so not by name)
+		spy.mark(w, Transform3D(Basis(), Vector3(3, 0, 38.75)), "lookout")
+		spy.register(null, self)
+		var s: Node = w.find_child("Spyglass", true, false)
 		vista.visible = false
 		cam.fov = 40.0
 		for v: Array in [["model_side", Vector3(4.9, 1.7, 38.2), 1.0], ["model_back", Vector3(2.3, 1.75, 37.4), 1.25]]:
+			if args.has("nomodel"):
+				break
 			cam.look_at_from_position(v[1], Vector3(3, v[2], 38.8))
 			for i in 3:
 				await process_frame
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("%s/%s.png" % [args.out, v[0]])
 		vista.visible = true
+		root.disable_3d = true
 		s.look()
 		while s._lens == null or not s._lens.visible:
 			await process_frame
@@ -98,7 +102,8 @@ func _initialize() -> void:
 		s._pitch = float(args.get("pitch", "-20"))
 		s._zoom = float(args.get("zoom", "4"))
 		s._zoom_want = s._zoom
-		for i in 6:
+		root.disable_3d = false
+		for i in 3:
 			await process_frame
 		s._shade.visible = false
 		await process_frame

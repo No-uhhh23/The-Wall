@@ -12,7 +12,7 @@ extends Node3D
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 5
+const VERSION := 7
 const COLS := 512                    # along the bearing
 const HALF_ANGLE := 82.0             # degrees to each side of straight out
 const SECTORS := 8
@@ -45,6 +45,7 @@ var _lens: Node3D                    # trees and sights, built at the first look
 var _want_lens := false
 var _noise_img: Image
 var _gully: FastNoiseLite
+var _bend: FastNoiseLite             # flutes and buttresses: pushes the slopes in and out
 
 
 func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
@@ -62,6 +63,13 @@ func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	_gully.domain_warp_enabled = true
 	_gully.domain_warp_amplitude = 260.0
 	_gully.domain_warp_frequency = 1.0 / 1900.0
+	_bend = FastNoiseLite.new()
+	_bend.seed = v.world_seed + 87
+	_bend.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_bend.frequency = 1.0 / 900.0
+	_bend.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_bend.fractal_octaves = 4
+	_bend.fractal_gain = 0.6
 	_task = WorkerThreadPool.add_task(_work, false, "Vista front")
 
 
@@ -184,13 +192,25 @@ func _row(i: int) -> Array:
 		var a := _angle(j)
 		var x := sin(a) * r
 		var z := cos(a) * r
-		vista._sample(x, z, o)
+		var out := smoothstep(NEAR + 100.0, 4300.0, r)
+		# Read the land a little aside, so a hill's sides run in flutes and
+		# buttresses and no mountain is a plain cone.
+		vista._sample(x + _bend.get_noise_2d(x, z) * 520.0 * out, z + _bend.get_noise_2d(x + 7000.0, z) * 520.0 * out, o)
 		var y: float = o[0]
 		# Water has cut the slopes: ridges and gullies, deeper the higher the land.
 		var up := y - CliffVista.FLOOR
-		var amp := clampf((up - 90.0) * 0.30, 0.0, 330.0) * smoothstep(NEAR + 100.0, 4300.0, r)
+		var amp := clampf((up - 90.0) * 0.30, 0.0, 330.0) * out
 		if amp > 0.0:
-			y += (_gully.get_noise_2d(x, z) * 0.5 + 0.18) * amp
+			var cut := _gully.get_noise_2d(x, z)
+			y += (cut * 0.5 + 0.18) * amp
+			# Broken ledges, wandering up and down along the face.
+			var f := (y + _bend.get_noise_2d(x - 3000.0, z) * 260.0) / 135.0
+			var part := f - floorf(f)
+			y += (smoothstep(0.3, 0.8, part) - part) * 135.0 * 0.6 * minf(amp / 160.0, 1.0)
+			# Hollows lie in shade.
+			var shade := lerpf(1.0, clampf(0.80 + cut * 0.65, 0.38, 1.15), minf(amp / 120.0, 1.0))
+			for k in [1, 2, 3, 5, 6, 7]:
+				o[k] = float(o[k]) * shade
 		hs.append(y)
 		col.append(Color(o[1], o[2], o[3], o[4]))
 		for k in 4:
