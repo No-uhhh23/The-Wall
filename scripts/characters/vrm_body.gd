@@ -43,6 +43,8 @@ const GIRTH := {
 const MEN_HANDS := 1.1
 ## How far the body under the clothes is drawn in (metres), so it never shows through them.
 const TUCK := 0.026
+## The same for the scalp under a helm: its low, round back is deeper than helms are cut.
+const SCALP_TUCK := {"male": 0.03, "female": 0.034}
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
@@ -165,6 +167,7 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 	if neck < 0 or hand < 0:
 		return
 	var neck_y := skel.get_bone_global_rest(neck).origin.y + 0.015
+	var head_o := skel.get_bone_global_rest(maxi(skel.find_bone(String(names.get("head", ""))), 0)).origin
 	var wrist_x := absf(skel.get_bone_global_rest(hand).origin.x) - 0.01
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var am := mi.mesh as ArrayMesh
@@ -189,7 +192,9 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					# green: how much of TUCK applies (thin arms and shins take less)
 					var far := smoothstep(wrist_x * 0.6, wrist_x * 0.8, absf(v[k].x))
 					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
-					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, 0)
+					# the bare skull under the painted scalp never shows: always in
+					var nape := smoothstep(head_o.y - 0.02, head_o.y + 0.02, v[k].y) * smoothstep(head_o.z + 0.01, head_o.z - 0.03, v[k].z)
+					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, nape, 0)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
@@ -655,6 +660,8 @@ func vary(seed: int, class_id: String) -> void:
 				if m and m.resource_name.contains("HairBack"):
 					var c := hair.lerp(Color(0.95, 0.78, 0.68) * skin, 0.62) * 0.62
 					m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
+	_dyed = true
+	hatted(look._covered.has("head"))
 
 
 ## Puts a grown hairstyle or beard (a plain mesh, in the model's space less its
@@ -690,22 +697,30 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	(look._bones["head"] as Node3D).add_child(g)
 	if what == "Hair":
 		_grown = g
-		hatted(look._covered.has("head"))
 	g.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
 
 
 var _grown: MeshInstance3D
+var _dyed := false   # vary() has given this body its own copies of the hair materials
 
 
-## Under a helm or hood a grown style gives way to the base model's short hair,
-## which fits inside (CharacterLook.set_covered).
+## Under a helm or hood every kind of hair is put away: helms are cut close to the
+## skull. What shows at an opening is the hair painted on the scalp (HairBack).
 func hatted(on: bool) -> void:
-	if _grown == null:
-		return
-	_grown.visible = not on
+	var beside := look.get_node_or_null("VrmHair") as Node3D
+	if _grown:
+		_grown.visible = not on
+	if beside:
+		beside.visible = not on
 	for mi: MeshInstance3D in model_meshes():
 		if mi.name.contains("Hair"):
-			mi.visible = on
+			mi.visible = not on and _grown == null and beside == null and not _bald
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m and m.resource_name.contains("HairBack") and _dyed:
+				for part: ShaderMaterial in [m, m.next_pass]:
+					if part:
+						part.set_shader_parameter("tuck", SCALP_TUCK[look.sex] / _scale if on else 0.0)
 
 
 ## Every mesh of this model (not of a hair model worn beside it).

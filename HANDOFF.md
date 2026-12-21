@@ -10,9 +10,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
-  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms are fitted per sex by `ArmorBuilder.HELM_FIT`.
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
-  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+  Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
+  Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
