@@ -1,0 +1,408 @@
+extends Node3D
+## The far land in front of the cliff, close enough to look at through a spyglass.
+##
+## CliffVista's own mesh has 1.4 degree triangles: fine at a glance, cones and
+## flat facets through a lens. This lays a fan with 4x finer triangles over the
+## part people look at (2.4 to 24 km out, 82 degrees to each side), with eroded
+## gullies the coarse mesh cannot carry. It is always shown: 430k triangles are
+## little next to the town, and the bare-eyed view gains from it too.
+##
+## open(true) adds what only a lens can see: the trees of the forests, and the
+## few things worth finding (VistaSights).
+##
+## Everything is worked out on worker threads and kept in user://.
+
+const VERSION := 5
+const COLS := 512                    # along the bearing
+const HALF_ANGLE := 82.0             # degrees to each side of straight out
+const SECTORS := 8
+const NEAR := 2300.0
+const FAR := 24000.0
+## The coarse land leaves off here (see `cut` in vista_terrain.gdshader).
+const CUT := Vector2(2400.0, 81.0)
+const TREE_STEP := 25.0
+const TREE_NEAR := 2700.0
+const TREE_FAR := 10000.0
+const TREE_SHADER := preload("res://scenes/vista/materials/vista_tree.gdshader")
+const Sights := preload("res://scripts/vista/vista_sights.gd")
+
+signal ready_to_view
+
+var vista: CliffVista
+var material: Material
+var is_ready := false
+
+var _rows: int
+var _ratio: float
+var _h := PackedFloat32Array()       # height, row by row (rows run outward)
+var _cols: Array = []                # per row: [colours, custom, uv2]
+var _sectors: Array = []             # mesh arrays
+var _trees: Array = []               # [sector][species] -> MultiMesh buffer
+var _meshes_up := 0
+var _task := -1
+var _done := false
+var _lens: Node3D                    # trees and sights, built at the first look
+var _want_lens := false
+var _noise_img: Image
+var _gully: FastNoiseLite
+
+
+func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
+	vista = v
+	material = mat
+	_ratio = 1.0 + deg_to_rad(HALF_ANGLE * 2.0) / COLS
+	_rows = int(ceil(log(FAR / NEAR) / log(_ratio))) + 1
+	_noise_img = detail.get_image()
+	_gully = FastNoiseLite.new()
+	_gully.seed = v.world_seed + 41
+	_gully.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_gully.frequency = 1.0 / 1500.0
+	_gully.fractal_type = FastNoiseLite.FRACTAL_RIDGED
+	_gully.fractal_octaves = 5
+	_gully.domain_warp_enabled = true
+	_gully.domain_warp_amplitude = 260.0
+	_gully.domain_warp_frequency = 1.0 / 1900.0
+	_task = WorkerThreadPool.add_task(_work, false, "Vista front")
+
+
+func _exit_tree() -> void:
+	if _task != -1:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+
+
+func _process(_delta: float) -> void:
+	if _task != -1:
+		if not WorkerThreadPool.is_task_completed(_task):
+			return
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		_done = true
+	if _done and _meshes_up < _sectors.size():      # one a frame: no hitch
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _sectors[_meshes_up], [], {},
+				Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var mi := MeshInstance3D.new()
+		mi.name = "Land%d" % _meshes_up
+		mi.mesh = am
+		mi.material_override = material
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		add_child(mi)
+		_meshes_up += 1
+		if _meshes_up == _sectors.size():
+			for c in get_children():
+				(c as Node3D).visible = true
+			_sectors.clear()
+			_cols.clear()
+			vista.cut_front(CUT)
+			is_ready = true
+			if _want_lens:
+				open(true)
+			ready_to_view.emit()
+	if is_ready and _lens == null:
+		set_process(false)
+
+
+## The things only a lens can show, on or off.
+func open(on: bool) -> void:
+	_want_lens = on
+	if not is_ready:
+		return
+	if on and _lens == null:
+		_lens = Node3D.new()
+		_lens.name = "Lens"
+		add_child(_lens)
+		_plant_trees()
+		var s: Node3D = Sights.new()
+		s.name = "Sights"
+		_lens.add_child(s)
+		s.build(self)
+	if _lens:
+		_lens.visible = on
+
+
+## Things worth finding: [{name, at (global)}]. Empty until the first look.
+func sights() -> Array:
+	var s := _lens.get_node_or_null("Sights") if _lens else null
+	return s.spots() if s else []
+
+
+# ---------------------------------------------------------------- worker
+
+func _cache_path() -> String:
+	return "user://vista_front_v%d_%d_%d_%d.bin" % [VERSION, CliffVista.CACHE_VERSION, vista.world_seed, COLS]
+
+
+func _work() -> void:
+	if vista.use_cache:
+		var f := FileAccess.open(_cache_path(), FileAccess.READ)
+		if f:
+			var got: Variant = f.get_var()
+			if got is Dictionary and got.has("trees"):
+				_h = got.h
+				_sectors = got.sectors
+				_trees = got.trees
+				return
+	_h.resize(_rows * (COLS + 1))
+	_cols.resize(_rows)
+	var parts: Array = []
+	parts.resize(_rows)
+	for i in _rows:      # about 2 s in all, on this one worker: a group job in here never came back
+		parts[i] = _row(i)
+		var heights: PackedFloat32Array = parts[i][0]
+		for j in COLS + 1:
+			_h[i * (COLS + 1) + j] = heights[j]
+	_cols = parts
+	for s in SECTORS:
+		_sectors.append(_sector(s))
+	for s in SECTORS:
+		_trees.append(_sector_trees(s))
+	if vista.use_cache:
+		var f := FileAccess.open(_cache_path(), FileAccess.WRITE)
+		if f:
+			f.store_var({"h": _h, "sectors": _sectors, "trees": _trees})
+
+
+func _radius(i: int) -> float:
+	return minf(NEAR * pow(_ratio, i), FAR)
+
+
+func _angle(j: int) -> float:
+	return deg_to_rad(lerpf(-HALF_ANGLE, HALF_ANGLE, float(j) / COLS))
+
+
+func _row(i: int) -> Array:
+	var r := _radius(i)
+	var hs := PackedFloat32Array()
+	var col := PackedColorArray()
+	var cus := PackedByteArray()
+	var uv := PackedVector2Array()
+	var o := []
+	o.resize(15)
+	for j in COLS + 1:
+		var a := _angle(j)
+		var x := sin(a) * r
+		var z := cos(a) * r
+		vista._sample(x, z, o)
+		var y: float = o[0]
+		# Water has cut the slopes: ridges and gullies, deeper the higher the land.
+		var up := y - CliffVista.FLOOR
+		var amp := clampf((up - 90.0) * 0.30, 0.0, 330.0) * smoothstep(NEAR + 100.0, 4300.0, r)
+		if amp > 0.0:
+			y += (_gully.get_noise_2d(x, z) * 0.5 + 0.18) * amp
+		hs.append(y)
+		col.append(Color(o[1], o[2], o[3], o[4]))
+		for k in 4:
+			cus.append(clampi(int(float(o[5 + k]) * 255.0), 0, 255))
+		uv.append(Vector2(o[9], o[10]))
+	return [hs, col, cus, uv]
+
+
+func _point(i: int, j: int) -> Vector3:
+	var r := _radius(i)
+	var a := _angle(j)
+	return Vector3(sin(a) * r, _h[i * (COLS + 1) + j], cos(a) * r)
+
+
+func _sector(s: int) -> Array:
+	var n := COLS / SECTORS
+	var j0 := s * n
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var col := PackedColorArray()
+	var cus := PackedByteArray()
+	var uv := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in _rows:
+		var c: PackedColorArray = _cols[i][1]
+		var u: PackedVector2Array = _cols[i][3]
+		for j in range(j0, j0 + n + 1):
+			v.append(_point(i, j))
+			var out := _point(mini(i + 1, _rows - 1), j) - _point(maxi(i - 1, 0), j)
+			var side := _point(i, mini(j + 1, COLS)) - _point(i, maxi(j - 1, 0))
+			nr.append(out.cross(side).normalized())
+			col.append(c[j])
+			uv.append(u[j])
+		cus.append_array((_cols[i][2] as PackedByteArray).slice(j0 * 4, (j0 + n + 1) * 4))
+	for i in _rows - 1:
+		for j in n:
+			var a := i * (n + 1) + j
+			var b := a + 1
+			var c := a + n + 1
+			var d := c + 1
+			idx.append_array([a, b, c, b, d, c])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_COLOR] = col
+	arr[Mesh.ARRAY_CUSTOM0] = cus
+	arr[Mesh.ARRAY_TEX_UV2] = uv
+	arr[Mesh.ARRAY_INDEX] = idx
+	return arr
+
+
+## Height of the fine land under a point of the fan, vista space.
+func ground(x: float, z: float) -> float:
+	var r := sqrt(x * x + z * z)
+	var fi := clampf(log(maxf(r, NEAR) / NEAR) / log(_ratio), 0.0, _rows - 1.001)
+	var fj := clampf((rad_to_deg(atan2(x, z)) + HALF_ANGLE) / (HALF_ANGLE * 2.0) * COLS, 0.0, COLS - 0.001)
+	var i := int(fi)
+	var j := int(fj)
+	var k := i * (COLS + 1) + j
+	return lerpf(lerpf(_h[k], _h[k + 1], fj - j), lerpf(_h[k + COLS + 1], _h[k + COLS + 2], fj - j), fi - i)
+
+
+# ---------------------------------------------------------------- forests
+
+func _tex(u: float, v: float) -> float:
+	var n := _noise_img.get_width()
+	var x := fposmod(u, 1.0) * n
+	var y := fposmod(v, 1.0) * n
+	return _noise_img.get_pixel(int(x) % n, int(y) % n).r
+
+
+## The same patches the ground shader paints as forest floor.
+func _detail_free(x: float, z: float, m: float) -> float:
+	var a := _tex(x / m, z / m)
+	var b := _tex((0.62 * x - 0.78 * z) / (m * 1.37) + 0.21, (0.78 * x + 0.62 * z) / (m * 1.37) + 0.21)
+	return clampf(0.5 + (a + b - 1.0) * 0.7, 0.0, 1.0)
+
+
+func _sector_trees(s: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = vista.world_seed + 500 + s
+	var a0 := _angle(s * COLS / SECTORS)
+	var a1 := _angle((s + 1) * COLS / SECTORS)
+	var crowns := PackedFloat32Array()
+	var conifers := PackedFloat32Array()
+	var o := []
+	o.resize(15)
+	var r := TREE_NEAR
+	var top := vista.global_y
+	while r < TREE_FAR:
+		var n := int(r * (a1 - a0) / TREE_STEP)
+		for k in n:
+			var a := lerpf(a0, a1, (k + rng.randf()) / n)
+			var rr := r + rng.randf() * TREE_STEP
+			var x := sin(a) * rr
+			var z := cos(a) * rr
+			var d1 := _detail_free(x, z + 40.0, 1100.0)      # the vista stands 40 m out
+			var d2 := _detail_free(x + (d1 - 0.5) * 330.0, z + 40.0 + (d1 - 0.5) * 330.0, 210.0)
+			var forest := smoothstep(0.42, 0.50, d1 * 0.6 + d2 * 0.4)
+			if rng.randf() > maxf(forest * 0.96, 0.025):
+				continue
+			var y := ground(x, z)
+			if y < vista.water_level + 6.0:
+				continue
+			var slope := maxf(absf(ground(x + 14.0, z) - y), absf(ground(x, z + 14.0) - y)) / 14.0
+			if slope > 0.62:
+				continue
+			vista._sample(x, z, o)
+			var wooded: float = o[4]
+			if rng.randf() > wooded * 2.2 or y + top > float(o[9]) - 60.0:
+				continue
+			var magic: float = o[13]
+			var high := smoothstep(-2150.0, -1750.0, y)
+			var conifer := rng.randf() < 0.16 + 0.75 * high
+			var size := rng.randf_range(20.0, 34.0) * (1.25 if conifer else 1.0) * (0.75 if forest < 0.2 else 1.0)
+			var wide := size * rng.randf_range(0.85, 1.15)
+			var yaw := rng.randf() * TAU
+			var c := Color(0.13, 0.25, 0.13) if conifer else Color(0.21, 0.36, 0.12).lerp(Color(0.40, 0.42, 0.13), rng.randf() * rng.randf())
+			c = c.lerp(Color(0.10, 0.40, 0.36), magic * rng.randf_range(0.5, 1.0))
+			c = c * rng.randf_range(0.8, 1.2)
+			var one := PackedFloat32Array([
+				cos(yaw) * wide, 0.0, sin(yaw) * wide, x,
+				0.0, size, 0.0, y - size * 0.04,
+				-sin(yaw) * wide, 0.0, cos(yaw) * wide, z,
+				c.r, c.g, c.b, magic])
+			if conifer:
+				conifers.append_array(one)
+			else:
+				crowns.append_array(one)
+		r += TREE_STEP
+	return [crowns, conifers]
+
+
+func _plant_trees() -> void:
+	var meshes := [_round_tree(), _conifer()]
+	var mat := vista._material(TREE_SHADER, {"band_softness": 0.2, "rim_strength": 0.0, "half_tone": 0.5,
+			"reach": Vector2(TREE_FAR * 0.85, TREE_FAR)})
+	for s in _trees.size():
+		for k in 2:
+			var buf: PackedFloat32Array = _trees[s][k]
+			if buf.is_empty():
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = true
+			mm.mesh = meshes[k]
+			mm.instance_count = buf.size() / 16
+			mm.buffer = buf
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "Trees%d_%d" % [s, k]
+			mi.multimesh = mm
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_lens.add_child(mi)
+	_trees.clear()
+
+
+## One unit high. Lumps of leaves on a short trunk; COLOR.r = shade.
+func _round_tree() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := FastNoiseLite.new()
+	n.frequency = 2.2
+	_lathe(st, [Vector2(0.045, 0.0), Vector2(0.03, 0.4)], 5, 0.0, null)
+	for l: Array in [[Vector3(0, 0.62, 0), 0.36], [Vector3(0.2, 0.5, 0.1), 0.24], [Vector3(-0.17, 0.47, -0.15), 0.25], [Vector3(-0.05, 0.5, 0.22), 0.22]]:
+		_lump(st, l[0], l[1], n)
+	st.index()
+	return st.commit()
+
+
+func _conifer() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := FastNoiseLite.new()
+	n.frequency = 3.0
+	_lathe(st, [Vector2(0.03, 0.0), Vector2(0.025, 0.2)], 5, 0.0, null)
+	for k in 5:
+		var y := 0.13 + k * 0.16
+		var r := 0.235 * (1.0 - k * 0.185)
+		_lathe(st, [Vector2(r * 0.45, y + 0.012), Vector2(r, y), Vector2(r * 0.45, y + 0.13), Vector2(0.0, y + 0.25)], 9, 1.0, n)
+	st.index()
+	return st.commit()
+
+
+func _lump(st: SurfaceTool, c: Vector3, r: float, n: FastNoiseLite) -> void:
+	const RINGS := 4
+	const SIDES := 7
+	var at := func(i: int, j: int) -> Vector3:
+		var p := PI * i / RINGS
+		var a := TAU * (j % SIDES) / SIDES
+		var d := Vector3(sin(p) * cos(a), cos(p), sin(p) * sin(a))
+		return d * (1.0 + 0.55 * n.get_noise_3dv(d + c * 7.0))
+	for i in RINGS:
+		for j in SIDES:
+			for q: Array in [[0, 0], [0, 1], [1, 0], [0, 1], [1, 1], [1, 0]]:
+				var d: Vector3 = at.call(i + q[0], j + q[1])
+				st.set_normal((d + c * 1.2 - Vector3(0, 0.6, 0)).normalized())
+				var shade := clampf(0.45 + 0.6 * (c.y + d.y * r - 0.3), 0.3, 1.0)
+				st.set_color(Color(shade, 1.0, 0.0))
+				st.add_vertex(c + d * r * Vector3(1, 0.86, 1))
+
+
+## leaf: 0 = bark, 1 = needles.
+func _lathe(st: SurfaceTool, prof: Array, sides: int, leaf: float, n: FastNoiseLite) -> void:
+	for i in prof.size() - 1:
+		for j in sides:
+			for q: Array in [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]:
+				var p: Vector2 = prof[i + q[0]]
+				var a: float = TAU * ((j + q[1]) % sides) / sides + p.y * 9.0
+				var d := Vector3(cos(a), 0, sin(a))
+				var r := p.x * (1.0 + (0.9 * n.get_noise_3d(d.x * 2.0, p.y * 9.0, d.z * 2.0) if n else 0.0))
+				st.set_normal((d + Vector3(0, 0.45, 0)).normalized())
+				st.set_color(Color(clampf(0.4 + p.x * 2.2, 0.4, 1.0) if leaf > 0.5 else 0.6, leaf, 0.0))
+				st.add_vertex(Vector3(d.x * r, p.y, d.z * r))

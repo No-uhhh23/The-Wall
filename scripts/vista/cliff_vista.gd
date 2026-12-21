@@ -23,6 +23,8 @@ extends Node3D
 
 signal built
 
+const Front := preload("res://scripts/vista/vista_front.gd")
+
 const CACHE_VERSION := 4
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
 const CLOUD_SHADER := preload("res://scenes/vista/materials/vista_clouds.gdshader")
@@ -85,6 +87,9 @@ var _materials: Array[ShaderMaterial] = []
 var _islands: Array[Node3D] = []
 var _island_base: Array[float] = []
 var _terrain: MeshInstance3D
+var front: Node3D                 # the finer land people look at (vista_front.gd)
+var global_y := 0.0               # for the workers
+var _clouds: Array[ShaderMaterial] = []
 var _task := -1
 var _arrays: Array
 var _sun_timer := 0.0
@@ -93,6 +98,7 @@ var _cloud_tex: Texture2D
 
 
 func _ready() -> void:
+	global_y = global_position.y
 	_make_noise()
 	_make_textures()
 	_build_air()
@@ -344,8 +350,34 @@ func _finish_terrain(mesh: ArrayMesh) -> void:
 	_build_crystals()
 	_build_islands()
 	_build_birds()
+	front = Front.new()
+	front.name = "Front"
+	add_child(front)
+	front.start(self, _terrain.material_override.duplicate(), _detail_tex)
+	_materials.append(front.material)
 	_sync_with_scene()
 	built.emit()
+
+
+## VistaFront covers the land beyond `at` (metres, degrees) now.
+func cut_front(at: Vector2) -> void:
+	var m := _terrain.material_override as ShaderMaterial
+	m.set_shader_parameter("cut_origin", Vector2(global_position.x, global_position.z))
+	m.set_shader_parameter("cut", at)
+
+
+## Someone looks through a spyglass: trees, far sights and finer clouds, and
+## slightly clearer air. All of it goes again afterwards, so it costs nothing.
+func set_lens(on: bool) -> void:
+	if front:
+		front.open(on)
+	for i in _clouds.size():
+		_clouds[i].set_shader_parameter("steps", (26 if on else 10) if i == 0 else (12 if on else 5))
+	_lens_air = 0.55 if on else 1.0
+	_sync_with_scene()
+
+
+var _lens_air := 1.0
 
 
 # --------------------------------------------------------------------------
@@ -395,7 +427,8 @@ func _material(shader: Shader, params := {}) -> ShaderMaterial:
 ## Toon lighting tuned for land seen from kilometres away: wide soft
 ## terminator, no rim (a rim on a whole mountain range reads as a glitch).
 func _terrain_params() -> Dictionary:
-	return {"detail_noise": _detail_tex, "band_softness": 0.22, "band_offset": 0.15,
+	return {"ground_tex": load("res://art/textures/terrain/terrain_albedo_height.webp"), "ground_nrm": load("res://art/textures/terrain/terrain_normal_rough.webp"),
+		"detail_noise": _detail_tex, "band_softness": 0.22, "band_offset": 0.15,
 		"half_tone": 0.55, "rim_strength": 0.0, "band_jitter": 0.15}
 
 
@@ -417,11 +450,15 @@ func _big_plane(node_name: String, y: float, size: float, mat: Material, subdiv 
 func _build_air() -> void:
 	_big_plane("Water", water_level, radius * 2.0,
 		_material(WATER_SHADER, {"detail_noise": _detail_tex}))
-	_big_plane("CloudSea", cloud_height, radius * 2.4,
-		_material(CLOUD_SHADER, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.95}))
-	_big_plane("ValleyMist", mist_height, radius * 2.0,
-		_material(CLOUD_SHADER, {"layer_coverage": 0.32, "layer_scale": 3500.0, "opacity": 0.55,
-			"shade_color": Color(0.7, 0.76, 0.86)}))
+	for l: Array in [["CloudSea", cloud_height, 420.0, radius * 2.4, {"layer_coverage": cloud_coverage, "layer_scale": 9000.0, "opacity": 0.97, "steps": 10}],
+			["ValleyMist", mist_height, 130.0, radius * 2.0, {"layer_coverage": 0.32, "layer_scale": 3500.0, "opacity": 0.55, "steps": 5,
+				"shade_color": Color(0.7, 0.76, 0.86)}]]:
+		var m := _material(CLOUD_SHADER, l[4])
+		m.set_shader_parameter("layer_height", global_y + float(l[1]))
+		m.set_shader_parameter("thickness", l[2])
+		m.set_shader_parameter("billow_noise", preload("res://scenes/wall/materials/storm_noise.res"))
+		_clouds.append(m)
+		_big_plane(l[0], float(l[1]) + float(l[2]), l[3], m)
 
 
 ## Pulls haze colour and sun direction from the scene so the vista follows
@@ -434,6 +471,7 @@ var _rescans := 4
 func _sync_with_scene() -> void:
 	var haze := haze_color
 	var sun := Vector3(0.35, 0.7, 0.6)
+	var sun_light := Vector3.ONE
 	var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
 	# Searching the whole scene (20k nodes in town) took ~25 ms: a hitch every
 	# second. The environment and suns are found in the first few seconds
@@ -459,12 +497,19 @@ func _sync_with_scene() -> void:
 	for l in _seen_suns:
 		if l.visible:
 			sun = (l as DirectionalLight3D).global_transform.basis.z.normalized()
+			var c: Color = l.light_color.srgb_to_linear() * (l.light_energy / 1.25)
+			sun_light = Vector3(c.r, c.g, c.b) * smoothstep(-0.02, 0.12, sun.y)
 			break
+	# The sky's share, against what it is at noon.
+	var hz := haze.srgb_to_linear()
+	var sky_light := Vector3(hz.r, hz.g, hz.b) / 0.55
 	var gy := global_position.y
 	for m in _materials:
 		m.set_shader_parameter("haze_color", haze)
-		m.set_shader_parameter("haze_density", haze_density)
+		m.set_shader_parameter("haze_density", haze_density * _lens_air)
 		m.set_shader_parameter("sun_dir", sun)
+		m.set_shader_parameter("sun_light", sun_light * 0.95)
+		m.set_shader_parameter("sky_light", sky_light * 0.55)
 		m.set_shader_parameter("cloud_height", gy + cloud_height)
 		m.set_shader_parameter("cloud_coverage", cloud_coverage)
 
@@ -586,9 +631,9 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 	n.seed = rng.randi()
 	n.frequency = 1.6
 	n.fractal_octaves = 3
-	var ang := 36
-	var top_rings := 5
-	var under_rings := 9
+	var ang := 96
+	var top_rings := 14
+	var under_rings := 30
 	var depth := size * rng.randf_range(0.9, 1.4)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -617,8 +662,9 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 			var rr: float = rim[j] * row[0]
 			var y: float = row[1]
 			if row[2] == 1:
-				y += n.get_noise_2d(cos(a) * 3.0, y / size) * size * 0.18
-				rr *= 1.0 + 0.35 * n.get_noise_2d(a * 4.0, y / size * 2.0)
+				var side := Vector3(cos(a) * 2.2, y / size * 2.0, sin(a) * 2.2)
+				y += n.get_noise_3dv(side) * size * 0.18
+				rr *= 1.0 + 0.45 * n.get_noise_3dv(side * 1.7) - 0.22 * absf(n.get_noise_3dv(side * 4.3))
 			else:
 				y += n.get_noise_2d(cos(a) * rr / size * 3.0, sin(a) * rr / size * 3.0) * size * 0.03
 			st.set_color(ground)
@@ -641,11 +687,25 @@ func _island_mesh(size: float, rng: RandomNumberGenerator, reg: int) -> ArrayMes
 
 func _build_birds() -> void:
 	var bird := ArrayMesh.new()
-	var v := PackedVector3Array([
-		Vector3(0, 0, 0.9), Vector3(-2.7, 0, -0.5), Vector3(0, 0, -0.4),
-		Vector3(0, 0, 0.9), Vector3(0, 0, -0.4), Vector3(2.7, 0, -0.5),
-		Vector3(0, 0, -0.4), Vector3(-0.4, 0, -1.2), Vector3(0.4, 0, -1.2),
-	])
+	# Head to +Z: a rounded body, wings swept back with fingered tips, a fanned tail.
+	var v := PackedVector3Array()
+	var body := [[1.25, 0.02], [1.05, 0.13], [0.8, 0.12], [0.45, 0.24], [0.0, 0.26], [-0.5, 0.15], [-0.8, 0.07]]
+	for i in body.size() - 1:
+		for k in 6:
+			var a := TAU * k / 6.0
+			var b := TAU * (k + 1) / 6.0
+			var p := func(e: Array, q: float) -> Vector3: return Vector3(cos(q) * e[1], sin(q) * e[1] * 0.85, e[0])
+			v.append_array([p.call(body[i], a), p.call(body[i], b), p.call(body[i + 1], a), p.call(body[i], b), p.call(body[i + 1], b), p.call(body[i + 1], a)])
+	for s: float in [-1.0, 1.0]:
+		var lead := [Vector3(0.1, 0.05, 0.5), Vector3(s * 0.9, 0.08, 0.72), Vector3(s * 1.7, 0.05, 0.45), Vector3(s * 2.3, 0.0, 0.05)]
+		var trail := [Vector3(0.1, 0.03, -0.35), Vector3(s * 0.8, 0.03, -0.25), Vector3(s * 1.5, 0.0, -0.3), Vector3(s * 2.1, 0.0, -0.35)]
+		for i in 3:
+			v.append_array([lead[i], lead[i + 1], trail[i], lead[i + 1], trail[i + 1], trail[i]])
+		for f in 4:
+			var root: Vector3 = lead[3].lerp(trail[3], f / 4.0)
+			v.append_array([root, root + Vector3(s * (0.62 - f * 0.1), 0.05, -0.28 - f * 0.12), lead[3].lerp(trail[3], (f + 0.8) / 4.0)])
+	for f in 3:
+		v.append_array([Vector3(0, 0, -0.65), Vector3((f - 1.5) * 0.24, 0, -1.35), Vector3((f - 0.5) * 0.24, 0, -1.35)])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

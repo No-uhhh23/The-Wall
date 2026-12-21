@@ -15,6 +15,11 @@ uniform vec3 glow_color : source_color = vec3(0.35, 1.0, 0.85);
 uniform float glow_strength = 1.6;
 uniform vec3 snow_color : source_color = vec3(0.93, 0.96, 1.0);
 
+// The coarse land leaves off where VistaFront's finer mesh takes over:
+// x = distance from the cliff's middle, y = degrees off straight out. 0 = no cut.
+uniform vec2 cut = vec2(0.0);
+uniform vec2 cut_origin = vec2(0.0);
+
 varying vec3 world_pos;
 varying vec3 world_normal;
 varying vec4 v_ground;
@@ -40,7 +45,57 @@ float detail_free(vec2 p, float scale_m) {
 	return clamp(0.5 + (a + b - 1.0) * 0.7, 0.0, 1.0);
 }
 
+// Photo ground and rock (the land beyond's own set), read at the size of crags.
+uniform sampler2DArray ground_tex : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray ground_nrm : filter_linear_mipmap, repeat_enable;
+const float L_MEADOW = 9.0;
+const float L_ROCK = 10.0;
+const float L_RED = 11.0;
+const float L_PALE = 14.0;
+
+// Rock seen from the side it faces, so cliffs are not smeared top to bottom.
+// Returns the photo's colour against its own average, and tips the normal.
+vec3 rock_look(vec3 w, vec3 n, float layer, float m, float force, inout vec3 tip) {
+	vec3 b = pow(abs(n), vec3(5.0));
+	b = max(b - 0.04, vec3(0.0));
+	b /= b.x + b.y + b.z;
+	vec3 mean = textureLod(ground_tex, vec3(0.5, 0.5, layer), 10.0).rgb;
+	vec3 c = vec3(0.0);
+	vec2 ux = vec2(w.z, -w.y) / m;
+	vec2 uy = w.xz / m;
+	vec2 uz = vec2(w.x, -w.y) / m;
+	// Gradients first: the lookups below sit in branches (most slopes need one or two).
+	vec3 wx = dFdx(w) / m;
+	vec3 wy = dFdy(w) / m;
+	if (b.x > 0.0) {
+		vec2 gx = vec2(wx.z, -wx.y);
+		vec2 gy = vec2(wy.z, -wy.y);
+		c += textureGrad(ground_tex, vec3(ux, layer), gx, gy).rgb * b.x;
+		vec2 t = textureGrad(ground_nrm, vec3(ux, layer), gx, gy).xy * 2.0 - 1.0;
+		tip += vec3(0.0, t.y, t.x) * b.x * force;
+	}
+	if (b.y > 0.0) {
+		c += textureGrad(ground_tex, vec3(uy, layer), wx.xz, wy.xz).rgb * b.y;
+		vec2 t = textureGrad(ground_nrm, vec3(uy, layer), wx.xz, wy.xz).xy * 2.0 - 1.0;
+		tip += vec3(t.x, 0.0, -t.y) * b.y * force;
+	}
+	if (b.z > 0.0) {
+		vec2 gx = vec2(wx.x, -wx.y);
+		vec2 gy = vec2(wy.x, -wy.y);
+		c += textureGrad(ground_tex, vec3(uz, layer), gx, gy).rgb * b.z;
+		vec2 t = textureGrad(ground_nrm, vec3(uz, layer), gx, gy).xy * 2.0 - 1.0;
+		tip += vec3(t.x, t.y, 0.0) * b.z * force;
+	}
+	return c / max(mean, vec3(0.01));
+}
+
 void fragment() {
+	if (cut.x > 0.0) {
+		vec2 q = world_pos.xz - cut_origin;
+		if (dot(q, q) > cut.x * cut.x && abs(degrees(atan(q.x, q.y))) < cut.y) {
+			discard;
+		}
+	}
 	vec3 n = normalize(world_normal);
 	float slope = 1.0 - n.y;
 	vec2 p = world_pos.xz;
@@ -50,12 +105,28 @@ void fragment() {
 	float detail = d1 * 0.5 + d2 * 0.3 + d3 * 0.2;
 
 	vec3 g = v_ground.rgb * (0.82 + 0.36 * d2);
-	float forest = v_ground.a * smoothstep(0.47, 0.56, d1 * 0.6 + d2 * 0.4)
+	float forest = v_ground.a * smoothstep(0.43, 0.52, d1 * 0.6 + d2 * 0.4)
 		* (1.0 - smoothstep(0.12, 0.32, slope));
 	g = mix(g, g * vec3(0.42, 0.6, 0.5), forest);
 
-	float rockiness = smoothstep(0.26, 0.46, slope + (detail - 0.5) * 0.35 + v_params.y);
-	vec3 r = v_rock.rgb * (0.78 + 0.44 * d3);
+	float fp = length(fwidth(world_pos)) * 0.7;
+	float away = length(world_pos - CAMERA_POSITION_WORLD);
+	vec3 tip = vec3(0.0);
+	float layer = v_rock.r > v_rock.b * 1.9 ? L_RED : (v_rock.b > v_rock.r * 1.25 ? L_PALE : L_ROCK);
+	vec3 big = rock_look(world_pos + (d1 - 0.5) * 40.0, n, layer, 430.0, 1.5, tip);
+	vec3 small = vec3(1.0);
+	float see = 1.0 - smoothstep(2.0, 9.0, fp);
+	if (see > 0.0) {
+		small = mix(vec3(1.0), rock_look(world_pos + 31.0, n, layer, 97.0, 0.9 * see, tip), see);
+	}
+	float grit = dot(big * small, vec3(0.333));
+	float rockiness = smoothstep(0.27, 0.40, slope + (detail - 0.5) * 0.30 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.16 + v_params.y);
+	vec3 meadow = texture(ground_tex, vec3(p / 190.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01));
+	meadow *= mix(vec3(1.0), texture(ground_tex, vec3(p.yx / 43.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01)), see);
+	g *= mix(vec3(1.0), meadow, 0.7);
+	// Sun-dried crowns, lusher hollows.
+	g = mix(g, g * vec3(1.45, 1.12, 0.75), smoothstep(0.50, 0.75, d1) * v_ground.a * (1.0 - forest));
+	vec3 r = v_rock.rgb * mix(vec3(1.0), big * small, 0.85) * (0.85 + 0.3 * d2);
 	// Rock strata, strongest on the warm dry ranges.
 	float strata = mix(0.04, 0.16, smoothstep(0.1, 0.4, v_rock.r - v_rock.b));
 	r *= 1.0 - strata + strata * 2.0 * (0.5 + 0.5 * sin(world_pos.y * 0.07 + d2 * 6.0));
@@ -69,6 +140,9 @@ void fragment() {
 	float vein = (1.0 - smoothstep(0.0, 0.008, abs(d1 - 0.5))) * smoothstep(0.55, 0.65, d2) * rockiness;
 	float pulse = 0.65 + 0.35 * sin(TIME * 0.6 + d1 * 14.0);
 	vec3 glow = glow_color * vein * v_rock.a * glow_strength * pulse * (1.0 - snow);
+
+	n = normalize(n + tip * mix(0.25, 1.0, rockiness) * (1.0 - 0.6 * snow) * mix(1.0, 0.4, smoothstep(9000.0, 20000.0, away)));
+	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
 	float cloud = vista_cloud_shadow(world_pos, TIME);
 	v_paint = d2;

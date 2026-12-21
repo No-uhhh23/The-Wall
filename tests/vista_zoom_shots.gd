@@ -1,0 +1,70 @@
+extends SceneTree
+## The land below the cliff as a spyglass shows it, on a stand-in plateau (fast,
+## no town). Bearings: + = the player's right.
+##   godot --path . --resolution 1280x720 --script res://tests/vista_zoom_shots.gd -- --out=/tmp/v
+##     [--views=name:bearing:pitch:fov,...] [--hour=day|dusk] [--nocache] [--sights] [--hide=CloudSea,ValleyMist]
+## fov 70 = the bare eye, no lens extras.
+
+const VIEWS := "eye:0:-14:70,ice:-62:-13:12,vale:-26:-22:14,vale_near:-20:-34:12,magic:18:-20:14,magic_far:14:-12:12,dry:62:-17:13,clouds:-5:-15:20"
+var args := {"out": "/tmp/v", "views": VIEWS, "hour": "day"}
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	DirAccess.make_dir_recursive_absolute(args.out)
+	var w := Node3D.new()
+	var we := WorldEnvironment.new()
+	we.environment = load("res://art/lighting/env_outpost_day.tres")
+	w.add_child(we)
+	var sun: DirectionalLight3D = load("res://art/lighting/sun_rig.tscn").instantiate()
+	sun.basis = Basis.looking_at(Vector3(0.55, -0.5, 0.67).normalized())
+	if args.hour == "dusk":
+		we.environment.fog_light_color = Color(0.75, 0.42, 0.45)
+		we.environment.sky.sky_material.set_shader_parameter("horizon_color", Color(0.72, 0.38, 0.45))
+		sun.light_color = Color(1.0, 0.5, 0.3)
+		sun.light_energy = 0.4
+	w.add_child(sun)
+	root.add_child(w)
+	var vista: CliffVista = load("res://scenes/vista/cliff_vista.tscn").instantiate()
+	vista.position = Vector3(0, 0, 40)
+	vista.use_cache = not args.has("nocache")
+	w.add_child(vista)
+	var cam := Camera3D.new()
+	cam.far = 30000.0
+	w.add_child(cam)
+	cam.position = Vector3(0, 1.6, 42)
+	cam.make_current()
+	var t0 := Time.get_ticks_msec()
+	root.disable_3d = true
+	while not vista.is_built():
+		await process_frame
+	print("BUILT ", Time.get_ticks_msec() - t0, " ms")
+	while not vista.front.is_ready:
+		await process_frame
+	print("FRONT ", Time.get_ticks_msec() - t0, " ms")
+	root.disable_3d = false
+	t0 = Time.get_ticks_msec()
+	vista.set_lens(true)
+	print("LENS ", Time.get_ticks_msec() - t0, " ms, trees ", vista.front._lens.find_children("Trees*", "", true, false).map(func(t): return t.multimesh.instance_count))
+	for n: String in str(args.get("hide", "")).split(",", false):
+		vista.find_child(n, true, false).visible = false
+	var list: Array = Array(args.views.split(","))
+	if args.has("sights"):
+		list = []
+		for s: Dictionary in vista.front.sights():
+			var d: Vector3 = s.at - cam.position
+			print("SIGHT ", s.name, " ", s.at, " at ", d.length())
+			list.append("sight%d:%f:%f:%s" % [list.size(), -rad_to_deg(atan2(d.x, d.z)), rad_to_deg(atan2(d.y, Vector2(d.x, d.z).length())), "3" if args.sights == "1" else args.sights])
+	for v: String in list:
+		var p := v.split(":")
+		cam.fov = float(p[3])
+		vista.set_lens(cam.fov < 50.0)
+		cam.rotation = Vector3(deg_to_rad(float(p[2])), PI - deg_to_rad(float(p[1])), 0)
+		for i in 3:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/%s.png" % [args.out, p[0]])
+		print("SHOT ", p[0], "  ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6, "M tris")
+	OS.kill(OS.get_process_id())
