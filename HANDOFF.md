@@ -2680,3 +2680,8 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
   and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
 - Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).
+- Staff balance (Dec 21, second PR): staves were mana-starved in boss fights (bolt 12 mana, 10/s regen ->
+  ~0.8 casts/s, ~16 dps vs bow ~24). Base staff `mana_cost` 12 -> 10 (`ItemCatalog` weapon types), and
+  `WeaponBalance` now weights sustained (mana-bound) damage more for staves and wands (burst share capped at
+  0.6, was 0.85), so the paper rating matches the playtest. Playtest `--mobs`: 0 flags, staff ~18-20 dps on
+  bosses, no more 150 s timeouts. `weapons_test --part=6/6` passes (wands rate ~10% lower on paper, same in play).
