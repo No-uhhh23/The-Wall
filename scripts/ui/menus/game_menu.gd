@@ -644,10 +644,10 @@ func _flush_changes() -> void:
 
 func _refresh_header() -> void:
 	var info := ClassCatalog.get_info(PlayerChoice.class_id)
-	_name_label.text = String(info.get("name", "Wanderer")).to_upper()
+	_name_label.text = PlayerChoice.display_name().to_upper()
 	_name_label.add_theme_color_override("font_color", UiTheme.C.ivory)
 	var worn := Chronicle.title_text()
-	_level_label.text = "Level %d   ·   %s%s" % [PlayerData.level, info.get("element", ""), "   ·   " + worn if worn != "" else ""]
+	_level_label.text = "Level %d   ·   %s%s" % [PlayerData.level, info.get("element", "") if PlayerChoice.char_name == "" else info.get("name", ""), "   ·   " + worn if worn != "" else ""]
 	_xp_bar.max_value = PlayerData.xp_to_next()
 	_xp_bar.value = PlayerData.xp
 	_xp_bar.tooltip_text = "%d / %d experience" % [PlayerData.xp, PlayerData.xp_to_next()]

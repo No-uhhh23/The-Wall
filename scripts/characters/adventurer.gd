@@ -94,6 +94,8 @@ func _setup_look() -> void:
 	look.is_lily = class_id == "apothecary" and (use_player_choice or display_name == "Lily")
 	look.class_id = class_id
 	look.sex = sex
+	if use_player_choice:
+		look.features = PlayerChoice.features
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	add_child(look)

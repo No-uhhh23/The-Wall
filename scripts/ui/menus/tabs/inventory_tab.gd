@@ -459,6 +459,14 @@ func refresh() -> void:
 
 	_show_detail(_selected_item(), _selected_role == "equip")
 	if _preview_look:
+		var me := [PlayerChoice.class_id, PlayerChoice.sex, PlayerChoice.features]
+		if _preview_look.get_meta("me", []) != me:   # you, not a stand-in
+			_preview_look.set_meta("me", me)
+			_preview_look.is_lily = true
+			_preview_look.features = PlayerChoice.features
+			_preview_look.class_id = PlayerChoice.class_id
+			_preview_look.sex = PlayerChoice.sex
+			_preview_look.rebuild()
 		GameMenu.sync_equipment(_preview_pivot)
 
 
