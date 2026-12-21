@@ -2933,3 +2933,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   `WeaponBalance` now weights sustained (mana-bound) damage more for staves and wands (burst share capped at
   0.6, was 0.85), so the paper rating matches the playtest. Playtest `--mobs`: 0 flags, staff ~18-20 dps on
   bosses, no more 150 s timeouts. `weapons_test --part=6/6` passes (wands rate ~10% lower on paper, same in play).
+
+## Market stalls at street level (Dec 21, thread "Lower market stalls to eye level")
+- The stalls stood on stone plinths up to 1.2 m tall, so counters were over the player's head. The plinths are gone:
+  `TownBuilder._plan_stalls` picks every stall's place before the ground is shaped, and `_stamp_all` levels the ground
+  under each at the height of the street in front (`TownGround.stamp_pad(..., yields)`: the houses' own ground wins).
+  Furs, Gems, Bolts, Rope, Cloth and Shields moved to roomier spots.
+- `_hits_footprint` now counts the stalls and the ground before their counters (`STALL_ROOM`), so ruins, trees and
+  lamps stay clear. Lamps and bunting posts slide along the street past a stall (`_clear_roadside`).
+- Pots stand past the crate or barrel instead of inside it. `CACHE_VERSION` 9: the town rebuilds once.
+- Checks: ground under all 14 stalls level within 1 cm; `town_test` 40/40; `shops_test`; `props_seated_test` lists
+  nothing in the market (3 left: two stream lips over the cliff, one terrace stone at (-241.6, -54.2)).
