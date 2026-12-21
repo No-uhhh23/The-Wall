@@ -2,8 +2,8 @@ extends SceneTree
 ## How sharp is the far scenery? Same view with several upscalers, still and
 ## just after a quick pan (ghosting shows there).
 ##   godot --path . --resolution 1920x1080 --script res://tests/far_view_shots.gd --
-##     --out=/tmp/far [--modes=fsr1:0.5,fsr2:0.5,fsr2:0.667,none:1] [--spawn=verdant_gate] [--at=x,z] [--target=x,z] [--gpu=1]
-## The number is the 3D scale. --gpu=1 also prints GPU milliseconds (real card only).
+##     --out=/tmp/far [--modes=fsr1:0.5,fsr2:0.5,fsr2:0.667,none:1] [--spawn=verdant_gate] [--at=x,z] [--target=x,z] [--gpu=8]
+## The number is the 3D scale. --gpu=8 also times each mode over 8 rounds (real card only).
 
 var args := {"out": "/tmp/far", "modes": "fsr1:0.5,fsr2:0.5", "spawn": "verdant_gate", "gpu": "0", "still": "24"}
 const MODES := {"none": Viewport.SCALING_3D_MODE_BILINEAR, "fsr1": Viewport.SCALING_3D_MODE_FSR, "fsr2": Viewport.SCALING_3D_MODE_FSR2}
@@ -59,23 +59,35 @@ func _run() -> void:
 		cam.global_basis = home
 		await _frames(int(args.still))
 		await _save(tag + "_still")
-		if args.gpu != "0":
-			var vp := root.get_viewport_rid()
-			RenderingServer.viewport_set_measure_render_time(vp, true)
-			await _frames(30)
-			var g := 0.0
-			var t1 := Time.get_ticks_usec()
-			for i in 120:
-				await process_frame
-				g += RenderingServer.viewport_get_measured_render_time_gpu(vp)
-			print("GPU %s  %.2f ms  frame %.2f ms  %.1fM tris" % [spec, g / 120.0, (Time.get_ticks_usec() - t1) / 120000.0,
-				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6])
 		if args.has("pan"):
 			for i in 6:
 				cam.rotate_y(0.02)
 				await process_frame
 			await _save(tag + "_pan")
+	if args.gpu != "0":
+		await _time(int(args.gpu))
 	OS.kill(OS.get_process_id())
+
+
+## GPU time of each mode, taking turns for `rounds` rounds, so another program
+## using the card weighs on all of them alike. Prints each mode's best and median.
+func _time(rounds: int) -> void:
+	var vp := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var got := {}
+	for r in rounds:
+		for spec: String in args.modes.split(","):
+			root.scaling_3d_mode = MODES[spec.get_slice(":", 0)]
+			root.scaling_3d_scale = float(spec.get_slice(":", 1))
+			await _frames(12)
+			var all: Array = got.get_or_add(spec, [])
+			for i in 20:
+				await process_frame
+				all.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+	for spec: String in got:
+		var all: Array = got[spec]
+		all.sort()
+		print("GPU %-10s best %.2f  low %.2f  median %.2f ms" % [spec, all[0], all[all.size() / 10], all[all.size() / 2]])
 
 
 func _xz(s: String) -> Vector2:
