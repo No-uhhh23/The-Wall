@@ -220,7 +220,7 @@ func _make_sign(st: Dictionary) -> Node3D:
 	brass.albedo_color = Color(0.85, 0.6, 0.25)
 	brass.metallic = 0.7
 	brass.roughness = 0.35
-	Carving.board(root, Transform3D(Basis(), Vector3.ZERO), Vector3(0.62, 0.3, 0.03), "Closed\nring the bell", false, "dark_wood", "wood_dark", 25.0)
+	Carving.board(root, Transform3D(Basis(), Vector3.ZERO), Vector3(0.62, 0.3, 0.03), "Closed\nring the bell", false, "dark_wood", "sign_slab_dark", 25.0)
 	var dome := SphereMesh.new()
 	dome.radius = 0.05
 	dome.height = 0.05

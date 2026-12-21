@@ -707,8 +707,7 @@ func _sign(text: String) -> void:
 	tm.lathe(Vector3(0, 0.25, 0.0), [Vector2(0, 0), Vector2(0.09, 0), Vector2(0.09, 0.05), Vector2(0, 0.05)], 6, "iron")
 	for zz in [0.35, 0.95]:
 		tm.cyl(Vector3(0, 0.0, zz), 0.012, 0.25, "iron", 4, -1.0, false, false)
-	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.07, 0.7, 1.2), "boards", Vector3.ZERO, false)
-	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.09, 0.76, 1.26), "wood_dark", Vector3.ZERO, false)
+	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
 	tm.pop()
 	var pos := Vector3(x, y - 0.35, hd + 0.65)
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
@@ -730,8 +729,7 @@ func _sign_post(text: String) -> void:
 	var pos := at + Vector3(0, top - 0.78, 0.82)
 	for zz in [-0.42, 0.42]:
 		tm.box(pos + Vector3(0, 0.45, zz), Vector3(0.025, 0.2, 0.025), "iron", Vector3.ZERO, false)
-	tm.box(pos, Vector3(0.07, 0.7, 1.2), "boards", Vector3.ZERO, false)
-	tm.box(pos, Vector3(0.09, 0.76, 1.26), "wood_dark", Vector3.ZERO, false)
+	tm.box(pos, Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 
@@ -1527,7 +1525,7 @@ func _finish() -> void:
 		var b := Basis(Vector3.UP, deg_to_rad(float(lb[1])))
 		var made: Node3D
 		if lb.size() > 3:     # a plaque on an inside wall
-			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "dark_wood", "wood_dark", 20.0)
+			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "dark_wood", "sign_slab_dark", 20.0)
 		else:
 			made = Carving.cut(node, Transform3D(b, lb[0]), _lines(lb[2]), Vector2(1.08, 0.58), "dark_wood", 40.0)
 			Carving.place(made, lb[2], lb[0])

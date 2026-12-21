@@ -13,8 +13,9 @@ const FONT := "res://scenes/ui/fonts/Cinzel-Bold.ttf"
 const LOOKS := {
 	"stone": {"depth": 0.07, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.1, 0.085, 0.075), "inlay": Color(0.95, 0.72, 0.36), "amount": 0.93, "glow": 0.55},
 	"slab": {"depth": 0.035, "floor": Color(0.07, 0.06, 0.06), "wall": Color(0.36, 0.34, 0.31), "inlay": Color(0.9, 0.72, 0.42), "amount": 0.0, "glow": 0.0},
-	"wood": {"depth": 0.022, "floor": Color(0.035, 0.02, 0.012), "wall": Color(0.34, 0.2, 0.11), "inlay": Color(0.95, 0.76, 0.45), "amount": 0.0, "glow": 0.0},
-	"dark_wood": {"depth": 0.022, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.3, 0.18, 0.1), "inlay": Color(0.95, 0.76, 0.45), "amount": 0.9, "glow": 0.1},
+	"wood": {"depth": 0.028, "floor": Color(0.035, 0.02, 0.012), "wall": Color(0.34, 0.2, 0.11), "inlay": Color(0.95, 0.76, 0.45), "amount": 0.0, "glow": 0.0},
+	# shop signs: cut deep, the old gilding mostly flaked out of the cuts
+	"dark_wood": {"depth": 0.03, "floor": Color(0.05, 0.03, 0.02), "wall": Color(0.3, 0.18, 0.1), "inlay": Color(0.95, 0.76, 0.45), "amount": 0.55, "glow": 0.04},
 }
 
 static var _mats := {}
