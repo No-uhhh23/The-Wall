@@ -766,6 +766,14 @@ func save_now() -> void:
 	_store(true)
 
 
+## Another character is about to be played: load its bonds now.
+func forget() -> void:
+	_loaded_for = -1
+	_last_raid = {}
+	_dead_adventurers.clear()
+	_ensure()
+
+
 ## Starts over (tests, or a new journey made without the title screen).
 func reset() -> void:
 	_loaded_for = SaveGame.created_unix

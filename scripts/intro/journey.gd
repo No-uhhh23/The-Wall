@@ -166,6 +166,19 @@ func _unstick() -> void:
 		save()
 
 
+## Another character is about to be played: take up its quests. _load() does the
+## rest when a scene comes up.
+func forget() -> void:
+	# Held straight away (not only in _load), so an early save() can't blank them.
+	var data: Dictionary = SaveGame.extra.get("journey", {})
+	quests = data.get("quests", {})
+	flags = data.get("flags", {})
+	intro_pending = false
+	skip_climb = false
+	came_from_beyond = false
+	_loaded = false
+
+
 ## A new journey: forget old quests; a climber arrives with empty pockets.
 func reset_for_new_game() -> void:
 	quests = {}

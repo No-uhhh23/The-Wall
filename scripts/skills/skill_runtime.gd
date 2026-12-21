@@ -68,6 +68,17 @@ static var _held := ""
 static var _held_mods: Dictionary = {}
 
 
+## Another character is about to be played: drop buffs, timers and sums.
+static func forget() -> void:
+	buffs.clear()
+	state.clear()
+	beyond = false
+	_player = null
+	_held = ""
+	_held_mods = {}
+	_dirty = true
+
+
 # --- totals -------------------------------------------------------------------
 
 static func _ensure() -> void:
