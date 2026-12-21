@@ -239,7 +239,7 @@ static func _rock_teeth(cave: WallCavern, root: Node3D, spots: Array, rng: Rando
 		if rng.randf() < 0.16:   # stalagmite
 			var h := rng.randf_range(1.0, minf(room * 0.45, 6.0))
 			var w := h * rng.randf_range(0.35, 0.6)
-			up.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), p - Vector3(0, 0.2, 0)))
+			up.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), p - Vector3(0, 0.25 + h * 0.18, 0)))   # sunk, so no base shows on a slope
 			if h > 2.0:
 				var cs := CollisionShape3D.new()
 				var cyl := CylinderShape3D.new()
@@ -303,7 +303,7 @@ static func wall_material() -> ShaderMaterial:
 	m.set_shader_parameter("lichen_amount", 0.0)
 	m.set_shader_parameter("lichen_color", Color(0.5, 0.55, 0.45))
 	# dust and grit on everything facing up: floors and ledges, no seam
-	m.set_shader_parameter("cover_amount", 0.3)
+	m.set_shader_parameter("cover_amount", 0.0)   # its grain read as light dashes on the floor
 	m.set_shader_parameter("cover_color", Color(0.36, 0.33, 0.29))
 	m.set_shader_parameter("streak_amount", 0.7)
 	m.set_shader_parameter("glow_energy", 0.0)
@@ -487,6 +487,7 @@ static func mushroom_mesh() -> ArrayMesh:
 static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNumberGenerator) -> void:
 	var wet := wall_material()
 	var fangs: Array = []
+	var joints: Array[Transform3D] = []
 	var fz := WallCavern.FACE_Z
 	for side: float in [-1.0, 1.0]:
 		var y := 2.0
@@ -504,6 +505,8 @@ static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNum
 			var tip := exit_p + Vector3(-side * reach, -droop, rng.randf_range(-1.5, 1.5))
 			var r0 := rng.randf_range(1.6, 2.8) * size
 			fangs.append([WallProps.bezier(root_p, exit_p, tip, 8), WallProps.taper(9, r0, 0.06, 1.4)])
+			var lump := r0 * rng.randf_range(1.3, 1.8)
+			joints.append(Transform3D(Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(lump, lump * 0.8, lump)), exit_p + Vector3(side * lump * 0.3, 0, 0)))
 			y += rng.randf_range(3.0, 7.0)
 	# hanging from where the crack's roof closes over, further in
 	for k in 9:
@@ -523,6 +526,9 @@ static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNum
 	mi.name = "Fangs"
 	mi.mesh = mesh
 	outside.add_child(mi)   # sunlit, so they stand out against the black
+	var lump_mesh := WallProps.rock_mesh(Vector3(1.0, 0.9, 1.0), 6262, 0.35)
+	lump_mesh.surface_set_material(0, fang_mat)
+	_multi(outside, "FangRoots", lump_mesh, joints, true)
 	# Black veils deep in the crack.
 	var vm := ShaderMaterial.new()
 	vm.shader = VEIL
@@ -679,7 +685,7 @@ static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerato
 	var hw := cave.shape.fissure_half(0.5) + 2.0
 	var nx := 24
 	var nz := 12
-	var z0 := fz + 1.0
+	var z0 := fz + 6.0
 	var z1 := fz - 14.0
 	var grid: Array = []
 	for j in nz + 1:
@@ -687,8 +693,10 @@ static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerato
 		for i in nx + 1:
 			var x := c - hw + 2.0 * hw * i / nx
 			var z := lerpf(z0, z1, float(j) / nz)
-			var y := maxf(cave.floor_y(x, z), -0.15) + 0.07
-			var a := 0.85 * (1.0 - smoothstep(0.0, 1.0, float(j) / nz)) * smoothstep(0.0, 0.12, float(j) / nz + 0.02)
+			var y := maxf(cave.floor_y(x, z), 0.0) + 0.07
+			var t := float(j) / nz   # 0 out on the grass, 0.3 at the face, 1 inside
+			var a := 0.7 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.3, 1.0, t))
+			a *= 1.0 - smoothstep(0.7, 1.0, absf(x - c) / hw)
 			row.append([Vector3(x, y, z), a])
 		grid.append(row)
 	for j in nz:
