@@ -733,7 +733,7 @@ func biped(delta: float) -> void:
 		&"swipe":
 			var hand := 0 if variant == "left" else 1
 			var sg := hand * 2.0 - 1.0
-			var edge := 0.95 if "blade" in rig.features else 0.0   # the point follows the arm out
+			var edge := 1.2 if "blade" in rig.features or "hammer" in rig.features else 0.0   # the point follows the arm out
 			if variant == "bash":            # with a bow stave or the shoulder
 				hand = 1
 				sg = 1.0

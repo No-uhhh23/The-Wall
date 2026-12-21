@@ -13,6 +13,7 @@ const HIDE := preload("res://art/shaders/mob_hide.gdshader")
 ## The toon light lifts colours; the paint comes down to meet it.
 const BRIGHT := Color(0.86, 0.85, 0.84)
 
+static var enabled := true    # off: the old bodies built from parts (tests/mob_pack_perf.gd)
 static var _skins := {}      # id -> Skin, shared by every monster of a kind
 
 var rig: MobRig
@@ -31,7 +32,7 @@ static func path_of(def: Dictionary) -> String:
 ## Hangs the sculpted body on the rig. False: this monster has none.
 static func build(to: MobRig) -> bool:
 	var path := path_of(to.def)
-	if not ResourceLoader.exists(path):
+	if not enabled or not ResourceLoader.exists(path):
 		return false
 	var b := MobBody.new()
 	b.name = "Skin"
