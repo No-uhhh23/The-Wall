@@ -187,6 +187,15 @@ func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> Pack
 func _plan_doors(n: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 991
+	# Doorway 0 (the first, lowest gate) is cut into the side of the crack
+	# itself, the first thing you pass on the way in (Noah, Dec 21).
+	if n > 0:
+		for z: float in [-338.0, -346.0, -330.0, -354.0]:
+			if not _door_spots.is_empty():
+				break
+			for sx: float in [-1.0, 1.0]:
+				if _try_door(Vector3(shape.fissure_centre(2.5), 0, z), Vector3(sx, 0, 0), 0):
+					break
 	for pass_i in 4:
 		for ri in ROOMS.size():
 			var room: Array = ROOMS[ri]
@@ -197,40 +206,44 @@ func _plan_doors(n: int) -> void:
 			while placed < want and tries < 30 and _door_spots.size() < n:
 				tries += 1
 				var dir := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
-				var p := Vector3(c.x, 0, c.z)
-				var hit := false
-				for step in 90:
-					p += dir * 0.5
-					p.y = floor_y(p.x, p.z) + 2.5
-					if sdf(p) > 0.0:
-						hit = true
-						break
-				if not hit:
-					continue
-				p -= dir * 1.2
-				p.y = floor_y(p.x, p.z)
-				# Solid rock behind (not a tunnel mouth), and not crowding another door.
-				if sdf(p + dir * 6.0 + Vector3(0, 2.5, 0)) < 1.5:
-					continue
-				var crowded := false
-				for s: Array in _door_spots:
-					if (s[0] as Vector3).distance_to(p) < 12.0:
-						crowded = true
-				if crowded:
-					continue
-				_door_spots.append([p, -dir])
-				door_rooms.append(ri)
-				_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
-				placed += 1
+				if _try_door(Vector3(c.x, 0, c.z), dir, ri):
+					placed += 1
 	if _door_spots.size() < n:
 		push_warning("WallCavern: only %d of %d doorways found room" % [_door_spots.size(), n])
+
+
+## Walks from `from` along `dir` to the rock and cuts a doorway there if the
+## rock behind is solid and no other doorway is near. True when placed.
+func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
+	var p := from
+	var hit := false
+	for step in 90:
+		p += dir * 0.5
+		p.y = floor_y(p.x, p.z) + 2.5
+		if sdf(p) > 0.0:
+			hit = true
+			break
+	if not hit:
+		return false
+	p -= dir * 1.2
+	p.y = floor_y(p.x, p.z)
+	# Solid rock behind (not a tunnel mouth), and not crowding another door.
+	if sdf(p + dir * 6.0 + Vector3(0, 2.5, 0)) < 1.5:
+		return false
+	for s: Array in _door_spots:
+		if (s[0] as Vector3).distance_to(p) < 12.0:
+			return false
+	_door_spots.append([p, -dir])
+	door_rooms.append(room)
+	_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
+	return true
 
 
 # ------------------------------------------------------------------ meshing
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 3
+const MESH_VERSION := 4
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the

@@ -171,6 +171,13 @@ where it left the published `main`), not with a plain `git merge`.
       bones in the grass, cold mist (GPUParticles3D), and orange eyes deep in the crack that
       open and close (`CaveDressing.CaveEyes`). gate_locks_test waits up to 90 s for the
       far arches beyond now (they are built in slices after the scene is up).
+      Also: the fissure hole in the Wall face is cut per triangle along vertices snapped to
+      its edge (`WallShape._snap_fissure`, `_tri_open`), no more square steps; cave rock
+      casts double-sided shadows (sun came through the roof). Doorway 0 (the first gate,
+      lowest level) is cut into the side of the crack (`WallCavern._try_door`), so it is the
+      first one you pass. ON HOLD (coordinator): cave walls in ancient_stone style 3 read as
+      a checkerboard of tiles and the rain streaks as pale lines; try another style or a
+      plain rock shader before showing Noah.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
