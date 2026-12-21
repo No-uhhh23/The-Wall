@@ -1,13 +1,13 @@
 extends SceneTree
 ## Nobody is walled in beyond the Wall (headless, about a minute):
 ##   godot --headless --fixed-fps 60 --path . --script res://tests/open_land_test.gd -- --no-mobs
-## Walks a player-sized body along the trails from the first gate to each of
-## the other fifteen and back, with real physics: slopes, rocks and walls count.
+## Walks player-sized bodies with real physics (slopes, rocks and walls count)
+## out of every gate and along every trail, both ways, then checks that the
+## stretches they managed join all sixteen gates and every landmark.
 ## The whole map, trails or not: tools/bake_beyond_passes.py --check
 
 const SPEED := 9.0      # a sprint
 var scene: Node3D
-var links := {}      # node index -> [[edge, other node]]
 
 
 func _initialize() -> void:
@@ -30,14 +30,20 @@ func _run() -> void:
 			props._build(i)
 	while scene.find_children("WayBack", "Node3D", true, false).size() < 16:
 		await process_frame
+	var tr: Node3D = scene.trails
 	var walkers := []
-	for s: StringName in BeyondTravel.SPAWNS:
-		if s == GateLocks.FIRST_GATE:
-			continue
-		var way := _route(BeyondTravel.SPAWNS[GateLocks.FIRST_GATE].title, BeyondTravel.SPAWNS[s].title)
-		walkers.append(_walker("to " + String(s), way))
-		way.reverse()
-		walkers.append(_walker("from " + String(s), way))
+	for i in tr.edges.size():
+		_there_and_back(walkers, tr.edges[i].a, tr.edges[i].b, tr.edges[i].pts)
+	for m: Marker3D in scene.spawns_root.get_children():
+		var at := -1
+		for i in tr.nodes.size():
+			if tr.nodes[i].name == String(m.get_meta("title")):
+				at = i
+		var gate: Vector2 = tr.nodes[at].xz
+		var way := PackedVector2Array()
+		for k in 7:
+			way.append(Vector2(m.position.x, m.position.z).lerp(gate, k / 6.0))
+		_there_and_back(walkers, tr.nodes.size() + m.get_index(), at, way)
 	await physics_frame
 	var left := walkers.size()
 	var steps := 0
@@ -49,18 +55,47 @@ func _run() -> void:
 			if not w.done:
 				_step(w)
 				left += 0 if w.done else 1
-	var bad := 0
-	for w: Dictionary in walkers:
-		if w.stuck != "" or not w.done:
-			bad += 1
-			print("FAIL %s: %s" % [w.name, w.stuck])
-		else:
-			print("ok   %s, %d m, %d s of detours" % [w.name, w.way.size() * 4, w.detour / 60])
-	print("OPEN LAND TEST: %s" % ("PASS" if bad == 0 else "FAIL (%d)" % bad))
+	# Which places hang together over the stretches that worked both ways.
+	var group := range(tr.nodes.size() + 16)
+	var failed := 0
+	for i in range(0, walkers.size(), 2):
+		var there: Dictionary = walkers[i]
+		var back: Dictionary = walkers[i + 1]
+		if there.stuck == "" and back.stuck == "" and there.done and back.done:
+			var from: int = group[there.a]
+			for k in group.size():
+				if group[k] == from:
+					group[k] = group[there.b]
+			continue
+		failed += 1
+		for w: Dictionary in [there, back]:
+			if w.stuck != "" or not w.done:
+				print("blocked: %s -> %s %s" % [_name(w.a), _name(w.b), w.stuck])
+	var cut: Array[String] = []
+	var home: int = group[tr.nodes.size() + scene.spawns_root.get_node(String(GateLocks.FIRST_GATE)).get_index()]
+	for k in group.size():
+		if group[k] != home and _name(k) != "fork":
+			cut.append(_name(k))
+	print("%d stretches walked both ways, %d blocked, %d s of walking" % [walkers.size() / 2, failed, steps / 60])
+	print("OPEN LAND TEST: %s" % ("PASS" if cut.is_empty() else "FAIL, no way on foot to " + ", ".join(cut)))
 	OS.kill(OS.get_process_id())
 
 
-func _walker(label: String, way: PackedVector2Array) -> Dictionary:
+func _name(k: int) -> String:
+	var tr: Node3D = scene.trails
+	if k >= tr.nodes.size():
+		return "gate of " + String(scene.spawns_root.get_child(k - tr.nodes.size()).name)
+	return tr.nodes[k].name if tr.nodes[k].name != "" else "fork"
+
+
+func _there_and_back(walkers: Array, a: int, b: int, way: PackedVector2Array) -> void:
+	var home := way.duplicate()
+	home.reverse()
+	walkers.append(_walker(way, a, b))
+	walkers.append(_walker(home, b, a))
+
+
+func _walker(way: PackedVector2Array, a: int, z: int) -> Dictionary:
 	var b := CharacterBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
@@ -74,10 +109,9 @@ func _walker(label: String, way: PackedVector2Array) -> Dictionary:
 	b.floor_max_angle = scene.player.floor_max_angle
 	b.floor_snap_length = 0.5
 	scene.add_child(b)
-	if not way.is_empty():
-		b.global_position = Vector3(way[0].x, scene.gen.height_at(way[0].x, way[0].y) + 1.0, way[0].y)
-	return {"name": label, "way": way.duplicate(), "body": b, "at": 0, "still": 0, "detour": 0,
-		"done": way.is_empty(), "stuck": "no trail" if way.is_empty() else ""}
+	b.global_position = Vector3(way[0].x, scene.gen.height_at(way[0].x, way[0].y) + 1.0, way[0].y)
+	return {"a": a, "b": z, "way": way, "body": b, "at": 0, "still": 0, "detour": 0,
+		"done": false, "stuck": ""}
 
 
 func _step(w: Dictionary) -> void:
@@ -118,40 +152,3 @@ func _step(w: Dictionary) -> void:
 	b.velocity = Vector3(dir.x * SPEED, up, dir.y * SPEED)
 	b.move_and_slide()
 
-
-## Shortest way along the trails between two named places.
-func _route(from: String, to: String) -> PackedVector2Array:
-	var tr: Node3D = scene.trails
-	var a := -1
-	var z := -1
-	for i in tr.nodes.size():
-		if tr.nodes[i].name == from: a = i
-		if tr.nodes[i].name == to: z = i
-	var dist := {a: 0.0}
-	var via := {}
-	var closed := {}
-	while not closed.has(z):
-		var u := -1
-		for k in dist:
-			if not closed.has(k) and (u == -1 or dist[k] < dist[u]):
-				u = k
-		if u == -1:
-			return PackedVector2Array()
-		closed[u] = true
-		for i: int in tr.links[u]:
-			var e: Dictionary = tr.edges[i]
-			var v: int = e.b if e.a == u else e.a
-			if dist[u] + e.len < dist.get(v, INF):
-				dist[v] = dist[u] + e.len
-				via[v] = [i, u]
-	var out := PackedVector2Array()
-	var n := z
-	while n != a:
-		var e: Dictionary = tr.edges[via[n][0]]
-		var pts: PackedVector2Array = e.pts.duplicate()
-		if e.a == via[n][1]:
-			pts.reverse()
-		out.append_array(pts)
-		n = via[n][1]
-	out.reverse()
-	return out

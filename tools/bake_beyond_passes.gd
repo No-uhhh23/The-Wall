@@ -17,7 +17,9 @@ func _init() -> void:
 	var arrivals := {}
 	for s: StringName in BeyondTravel.SPAWNS:
 		var p := gen.find_flat(BeyondTravel.SPAWNS[s].xz, 120.0, 2.0)
-		arrivals[s] = [p.x, p.y]
+		# Which way its arch faces, as Beyond._make_spawns works it out.
+		var yaw := BeyondArch.best_yaw(gen, Vector3(p.x, gen.height_at(p.x, p.y), p.y), atan2(p.x, p.y))
+		arrivals[s] = [p.x, p.y, yaw]
 	var marks := BeyondLandmarks.new()
 	marks.gen = gen
 	var sites := {}

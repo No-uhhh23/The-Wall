@@ -335,7 +335,9 @@ func total_length() -> float:
 static func gather_places(beyond: Node3D) -> Array:
 	var out := []
 	for m in beyond.get_node("Spawns").get_children():
-		out.append({"xz": _flat(m.position), "centre": _flat(m.transform * Vector3(0, 0, 25)), "r": 23.0,
+		# An arch's crag (beyond_arch.gd) is a horseshoe about 70 m across with
+		# its arms reaching past the spawn: the only way in is from the front.
+		out.append({"xz": _flat(m.transform * Vector3(0, 0, -24)), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
 			"name": String(m.get_meta("title", m.name)), "kind": "arch", "major": true})
 	for l in beyond.get_node("Landmarks").get_children():
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
@@ -499,7 +501,7 @@ static func _cell_weights(world: BeyondWorldGen, places: Array) -> PackedFloat32
 				if q.x < 0 or q.y < 0 or q.x >= N or q.y >= N:
 					continue
 				if _cell_xz(q).distance_to(p.centre) < r:
-					w[q.y * N + q.x] += 120.0
+					w[q.y * N + q.x] += 900.0 if p.kind == "arch" and p.r > 30.0 else 120.0
 	return w
 
 

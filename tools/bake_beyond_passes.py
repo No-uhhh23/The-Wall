@@ -75,16 +75,30 @@ def faces(h):
     return np.maximum(np.hypot(b - a, c - a), np.hypot(d - c, d - b)) / SPACING, (a + b + c + d) / 4
 
 
+def crags(places, x, z):
+    """True where an arrival's arch stands: a horseshoe of rock, open to the
+    front (local -z), that no way can go through (beyond_arch.gd)."""
+    out = np.zeros(np.broadcast(x, z).shape, bool)
+    for p in places.values():
+        if len(p) < 3: continue
+        dx, dz = x - p[0], z - p[1]; c, s = np.cos(p[2]), np.sin(p[2])
+        lx, lz = dx * c - dz * s, dx * s + dz * c
+        out |= ((lx / 36) ** 2 + ((lz - 14) / 32) ** 2 < 1) & ~((np.abs(lx) < 8) & (lz < 5))
+    return out
+
+
 def cell4(p):
     return int((p[1] + HALF) / SPACING), int((p[0] + HALF) / SPACING)
 
 
-def survey(h):
+def survey(h, places):
     """Walkable ground in one piece (the biggest), and the pieces that need a
     way in or out: traps you can drop into from the open ground, however small
     (TRAP), and plateaus too big to be scenery (PLATEAU)."""
     f, m = faces(h)
-    ok = (f < WALK) | (m < -0.8)        # deep enough to swim
+    c = np.arange(SIZE - 1) * SPACING - HALF + 2
+    rock = crags(places, c[None, :], c[:, None])
+    ok = ((f < WALK) | (m < -0.8)) & ~rock     # deep enough to swim
     lab, k = ndimage.label(ok)
     area = np.bincount(lab.ravel(), minlength=k + 1) * SPACING * SPACING; area[0] = 0
     main = area.argmax()
@@ -100,7 +114,6 @@ def survey(h):
     fwd = np.zeros(n, bool)
     fwd[breadth_first_order(g, idx[lab == main][0], return_predecessors=False)] = True
     fallen = np.zeros(k + 1, bool); fallen[np.unique(lab[fwd.reshape(ok.shape)])] = True
-    c = np.arange(SIZE - 1) * SPACING - HALF + 2
     land = (np.abs(c)[None, :] < HALF - 230) & (c[:, None] > -HALF + 230) & (c[:, None] < HALF - 90)
     inland = np.bincount(lab.ravel(), (land & ok).ravel(), minlength=k + 1) * 16
     bad = [(i, area[i]) for i in np.argsort(-area) if i and i != main
@@ -108,13 +121,15 @@ def survey(h):
     return lab, bad, lab == main
 
 
-def graph(h):
+def graph(h, places):
     """Route grid: cost of every 8 m step, dearest where the ground would need cutting."""
     g = h[1:-1:2, 1:-1:2][:N, :N]
     lo = ndimage.minimum_filter(h, 3)[1:-1:2, 1:-1:2][:N, :N]
     idx = np.arange(N * N).reshape(N, N)
     keep = np.ones((N, N)); keep[:6] = keep[-14:] = 30; keep[:, :6] = keep[:, -6:] = 30
     keep = keep * np.where(lo < -0.6, 3.0, 1.0)      # swimming is no road
+    c = np.arange(N) * 8 + 4 - HALF
+    keep = np.where(crags(places, c[None, :], c[:, None]), 60.0, keep)
     I, J, C = [], [], []
     for dz, dx in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
         x0, x1 = max(0, -dx), N - max(0, dx)
@@ -161,7 +176,7 @@ def trim(line, h):
 
 
 def report(h, places, arrivals):
-    lab, bad, main = survey(h)
+    lab, bad, main = survey(h, places)
     far = []
     for n, p in places.items():
         z, x = cell4(p)
@@ -174,7 +189,7 @@ def report(h, places, arrivals):
 def roads(raw, places):
     names = list(places); lines = []; h = raw
     pairs = [(FIRST, b) for b in FIRST_ROADS]
-    D = dijkstra(graph(raw), indices=[node(places[n]) for n in names])[:, [node(places[n]) for n in names]]
+    D = dijkstra(graph(raw, places), indices=[node(places[n]) for n in names])[:, [node(places[n]) for n in names]]
     k = len(names); G = np.zeros((k, k))     # 0 = not joined
     for a, b in pairs:
         i, j = names.index(a), names.index(b); G[i, j] = G[j, i] = D[i, j]
@@ -185,7 +200,7 @@ def roads(raw, places):
             if (not np.isfinite(now)) if not spare else (d < 2200 and now > 2.0 * d):
                 G[i, j] = G[j, i] = d; pairs.append((names[i], names[j]))
     for a, b in pairs:
-        _, pred = dijkstra(graph(h), indices=node(places[a]), return_predecessors=True)
+        _, pred = dijkstra(graph(h, places), indices=node(places[a]), return_predecessors=True)
         new = trim(way(h, pred, node(places[b])), h)
         lines += new; h = carve(h, new)
     print("%d roads, %d cuts" % (len(pairs), len(lines)))
@@ -200,7 +215,7 @@ def open_up(raw, lines, places, arrivals):
         if not bad and not far: break
         big = ndimage.binary_erosion(main, iterations=2)
         zz, xx = np.nonzero(big[:1024:2, :1024:2])
-        dd, pred, _ = dijkstra(graph(h), indices=zz * N + xx, return_predecessors=True, min_only=True)
+        dd, pred, _ = dijkstra(graph(h, places), indices=zz * N + xx, return_predecessors=True, min_only=True)
         ends = [node(places[n]) for n in far]
         box = ndimage.find_objects(lab)
         for i, _ in bad:
