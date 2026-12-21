@@ -1,7 +1,7 @@
 extends SceneTree
 ## The town lawn on a small test field: ground shader, blades and finishing
 ## pass, without building the town (~1 minute in the cloud).
-## Run: godot --audio-driver Dummy --path . --script res://tests/grass_shots.gd -- [--out=DIR] [--only=a,b] [--size=1920x1080]
+## Run: godot --audio-driver Dummy --path . --script res://tests/grass_shots.gd -- [--out=DIR] [--only=a,b] [--size=1920x1080] [--time]
 ## Needs a Vulkan renderer (real or lavapipe), not --headless.
 
 const TurfMesh := preload("res://scripts/plants/turf_mesh.gd")
@@ -24,11 +24,14 @@ func _initialize() -> void:
 	var out := "user://shots"
 	var only: PackedStringArray = []
 	var size := Vector2i(1920, 1080)
+	var timed := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = a.substr(7).split(",")
+		elif a == "--time":   # GPU time of each view; only ratios mean much on a software renderer
+			timed = true
 		elif a.begins_with("--size="):
 			var p := a.substr(7).split("x")
 			size = Vector2i(int(p[0]), int(p[1]))
@@ -69,6 +72,16 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/grass_%s.png" % [out, shot])
 		print("saved grass_", shot)
+		if timed:
+			var vp := root.get_viewport_rid()
+			RenderingServer.viewport_set_measure_render_time(vp, true)
+			var ms: Array[float] = []
+			for i in 14:
+				await process_frame
+				if i > 3:
+					ms.append(RenderingServer.viewport_get_measured_render_time_gpu(vp))
+			ms.sort()
+			print("saved TIME %s: %.1f ms" % [shot, ms[ms.size() / 2]])
 	OS.kill(OS.get_process_id())
 
 
