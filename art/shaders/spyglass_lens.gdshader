@@ -18,6 +18,10 @@ void fragment() {
 		c.r = texture(screen_tex, mid + d * (bend - fringe)).r;
 		c.g = texture(screen_tex, mid + d * bend).g;
 		c.b = texture(screen_tex, mid + d * (bend + fringe)).b;
+		// good glass cuts the glare: deeper darks, fuller colour
+		c = clamp(c, 0.0, 1.0);
+		c = mix(c, c * c * (3.0 - 2.0 * c), 0.42) * 0.92;
+		c = max(mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 1.04), vec3(0.0));
 		c *= mix(vec3(1.0), vec3(1.0, 0.95, 0.84), smoothstep(0.5, 1.0, r) * 0.7);
 		c *= 1.0 - 0.85 * smoothstep(0.80 - zoom * 0.05, 1.0, r);
 	}

@@ -102,12 +102,15 @@ func _initialize() -> void:
 		s._pitch = float(args.get("pitch", "-20"))
 		s._zoom = float(args.get("zoom", "4"))
 		s._zoom_want = s._zoom
-		root.disable_3d = false
-		for i in 3:
-			await process_frame
+		GameSettings.set_value("camera_shake", false)      # hold still for --avg
 		s._shade.visible = false
-		await process_frame
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("%s/lens.png" % args.out)
+		root.disable_3d = false
+		for i in 2:
+			await process_frame
+		var shots := int(args.get("avg", "1"))
+		for i in shots:
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("%s/lens%s.png" % [args.out, "~%d" % i if shots > 1 else ""])
 		print("SHOT lens")
 	OS.kill(OS.get_process_id())
