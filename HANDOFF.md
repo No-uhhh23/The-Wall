@@ -218,6 +218,11 @@ where it left the published `main`), not with a plain `git merge`.
       the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
       crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
       up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
+      Round 4: ambient 0.16 so room shapes always read; one rock material for floor and
+      walls with dust on up-facing faces (`cover_amount`; no floor/wall seam, no black
+      blotches); pools removed; scree across the threshold (`_threshold`); boulders wrap each
+      doorway's edge (`CaveDressing.wrap_doors`); beams soft and streaked under a ragged
+      sky crack; maw fangs moved to the sunlit "Entrance" node so they read from the outpost.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
