@@ -75,9 +75,9 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
-	# Dark, wet rock in the crack and the caves (the Wall's own pale veins
-	# made the way in look friendly).
-	var rock := CaveDressing.wall_material()
+	# The Wall's own rock. (CaveDressing.wall_material() is darker and wetter,
+	# but its stone style reads as tiles; see HANDOFF cave mood.)
+	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
 	var floor_mat := _floor_mat()
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
