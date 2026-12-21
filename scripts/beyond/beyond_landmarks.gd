@@ -47,7 +47,7 @@ var gen: BeyondWorldGen
 var _rng := RandomNumberGenerator.new()
 
 
-const SITES_VERSION := 1
+const SITES_VERSION := 2
 
 
 func build(world: BeyondWorldGen) -> void:
@@ -59,11 +59,8 @@ func build(world: BeyondWorldGen) -> void:
 	# Where every site stands: wide searches over the land, only reading it, so
 	# all done in one worker job and kept in user://cache (bump SITES_VERSION
 	# when the searches change).
-	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), BeyondWorldGen.SEED, SITES], func() -> Array:
-		var found: Array = []
-		for n in SITES:
-			var e: Array = SITES[n]
-			found.append(_find_site(e[1], e[2], found) if e.size() > 2 else gen.find_flat(e[1], 160.0, 3.0))
+	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), BeyondWorldGen.SEED, SITES, BeyondWorldGen.CASTLES], func() -> Array:
+		var found := site_spots()
 		return found, "landmarks: find sites")
 	for site_name in SITES:
 		site_seed += 1
@@ -82,6 +79,9 @@ func build(world: BeyondWorldGen) -> void:
 		if is_castle or kind in BeyondSitesKinds:
 			# Face the way people arrive: toward the nearest way-in.
 			root.rotation.y = _facing_nearest_spawn(xz)
+		if is_castle:
+			root.rotation.y = BeyondWorldGen.CASTLES[site_name][2]
+			root.position.y = BeyondWorldGen.CASTLES[site_name][1]
 		if kind in BeyondSitesKinds:
 			root.position.y = gen.height_at(xz.x, xz.y)
 		add_child(root)
@@ -102,6 +102,19 @@ func build(world: BeyondWorldGen) -> void:
 	# from its SITES hint), so the outpost recommends the right shaft.
 	where["v"] = BeyondWorldGen.VERSION
 	SaveGame.extra["landmark_xz"] = where
+
+
+## Where every site stands, in SITES order. Castles have their own hills
+## (BeyondWorldGen.CASTLES); the others look for flat ground near their hint.
+func site_spots() -> Array:
+	var found: Array = []
+	for n: String in SITES:
+		var e: Array = SITES[n]
+		if BeyondWorldGen.CASTLES.has(n):
+			found.append(BeyondWorldGen.CASTLES[n][0])
+		else:
+			found.append(_find_site(e[1], e[2], found) if e.size() > 2 else gen.find_flat(e[1], 160.0, 3.0))
+	return found
 
 
 ## Where a landmark stands: its real placement once the land beyond has been
