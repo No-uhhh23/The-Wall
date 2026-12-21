@@ -1,8 +1,14 @@
 class_name SaveGame
 extends RefCounted
-## The single save slot. Static, so it survives scene changes without an
-## autoload. Lives in user://save_0.cfg (a ConfigFile, easy to read by hand).
+## The character being played, and the save slots on disk. Static, so it
+## survives scene changes without an autoload. Each slot is one file,
+## user://save_<slot>.cfg (a ConfigFile, easy to read by hand); everything
+## below reads and writes the slot in `slot`.
 ##
+## Slots:     SaveGame.list() (newest first), first_free_slot(), erase(slot).
+##            Looking never touches the character in play; load_game(slot) does.
+##            To change character go through GameFlow (it also clears what the
+##            autoloads remember about the last one).
 ## Reading:   if SaveGame.exists(): SaveGame.load_game()
 ## Changing:  SaveGame.gold += 25; SaveGame.save()
 ## Helpers:   SaveGame.add_gold(25), SaveGame.mark_intro_done(),
@@ -11,10 +17,12 @@ extends RefCounted
 ## Online play later will replace this with a server profile; keep callers on
 ## these names and only this file has to change.
 
-const PATH := "user://save_0.cfg"
+const MAX_SLOTS := 10
 const VERSION := 1
 const NIGHT_COST := 10
 
+## The slot in play.
+static var slot: int = 0
 static var class_id: String = "shadow"
 static var sex: String = "male"
 static var gold: int = 0
@@ -32,13 +40,63 @@ static var extra: Dictionary = {}
 static var loaded: bool = false
 
 
-static func exists() -> bool:
-	return FileAccess.file_exists(PATH)
+static func path(of_slot: int = slot) -> String:
+	return "user://save_%d.cfg" % of_slot
 
 
-## Starts a fresh journey with the class picked on the select screen and
-## writes it to disk straight away (so Continue works even if the game is
-## closed during the intro).
+static func exists(of_slot: int = slot) -> bool:
+	return FileAccess.file_exists(path(of_slot))
+
+
+## The first slot without a file, or -1 when all are taken.
+static func first_free_slot() -> int:
+	for i in MAX_SLOTS:
+		if not exists(i):
+			return i
+	return -1
+
+
+## Every save on disk, last played first: [{slot, ok, class_id, sex, gold,
+## nights_slept, intro_done, created_unix, last_played_unix, extra}].
+## ok is false for a file that can't be read (it still holds its slot).
+static func list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in MAX_SLOTS:
+		if exists(i):
+			out.append(peek(i))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return a.last_played_unix > b.last_played_unix)
+	return out
+
+
+## What a slot holds, without loading it.
+static func peek(of_slot: int) -> Dictionary:
+	var cf := ConfigFile.new()
+	var ok := cf.load(path(of_slot)) == OK and cf.has_section("player")
+	return {
+		"slot": of_slot, "ok": ok,
+		"class_id": cf.get_value("player", "class_id", "shadow"),
+		"sex": cf.get_value("player", "sex", "male"),
+		"gold": cf.get_value("player", "gold", 0),
+		"nights_slept": cf.get_value("progress", "nights_slept", 0),
+		"intro_done": cf.get_value("progress", "intro_done", false),
+		"created_unix": cf.get_value("meta", "created_unix", 0),
+		"last_played_unix": cf.get_value("meta", "last_played_unix", 0),
+		"extra": cf.get_value("extra", "data", {}),
+	}
+
+
+## The slot Continue picks up: the last one played. -1 when there is none.
+static func latest_slot() -> int:
+	for s in list():
+		if s.ok:
+			return s.slot
+	return -1
+
+
+## Starts a fresh journey in the slot in use, with the class picked on the
+## select screen, and writes it to disk straight away (so Continue works even
+## if the game is closed during the intro).
 static func new_game(p_class_id: String, p_sex: String) -> void:
 	class_id = p_class_id
 	sex = p_sex
@@ -46,7 +104,11 @@ static func new_game(p_class_id: String, p_sex: String) -> void:
 	nights_paid = 1
 	nights_slept = 0
 	intro_done = false
+	# Also the character's identity (GameClock, People): never the same twice.
+	var taken := list().map(func(s: Dictionary) -> int: return s.created_unix)
 	created_unix = int(Time.get_unix_time_from_system())
+	while created_unix in taken:
+		created_unix += 1
 	play_seconds = 0.0
 	extra = {}
 	loaded = true
@@ -54,10 +116,12 @@ static func new_game(p_class_id: String, p_sex: String) -> void:
 	save()
 
 
-static func load_game() -> bool:
+## Loads a slot (the one in use by default) and makes it the one in play.
+static func load_game(from_slot: int = slot) -> bool:
 	var cf := ConfigFile.new()
-	if cf.load(PATH) != OK:
+	if cf.load(path(from_slot)) != OK:
 		return false
+	slot = from_slot
 	class_id = cf.get_value("player", "class_id", "shadow")
 	sex = cf.get_value("player", "sex", "male")
 	gold = cf.get_value("player", "gold", 0)
@@ -73,7 +137,11 @@ static func load_game() -> bool:
 	return true
 
 
+## Writes the slot in play. Does nothing when no character is loaded (main.tscn
+## run on its own, or the character was just erased), so no slot is clobbered.
 static func save() -> void:
+	if not loaded:
+		return
 	var cf := ConfigFile.new()
 	cf.set_value("meta", "version", VERSION)
 	cf.set_value("meta", "created_unix", created_unix)
@@ -87,7 +155,7 @@ static func save() -> void:
 	cf.set_value("progress", "nights_slept", nights_slept)
 	cf.set_value("progress", "intro_done", intro_done)
 	cf.set_value("extra", "data", extra)
-	cf.save(PATH)
+	cf.save(path())
 
 
 static func add_gold(amount: int) -> void:
@@ -110,22 +178,30 @@ static func pay_night(cost: int = NIGHT_COST) -> bool:
 	return true
 
 
-## Removes the save (used by "New Journey" after the player confirms).
-static func erase() -> void:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
-	loaded = false
+## Removes a slot's file (the title screen asks first).
+static func erase(of_slot: int = slot) -> void:
+	if exists(of_slot):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path(of_slot)))
+	if of_slot == slot:
+		loaded = false
 
 
-## One line for the Continue button, e.g. "Voidborn  ·  42 gold  ·  3 nights".
-static func summary() -> String:
-	var info := ClassCatalog.get_info(class_id)
-	var parts: Array[String] = [String(info.get("name", class_id.capitalize()))]
-	parts.append("%d gold" % gold)
-	var n := maxi(nights_slept, 0)
+## One line for the Continue button, from a list() or peek() entry:
+## "Voidborn  ·  42 gold  ·  3 nights at the outpost  ·  2 h ago".
+static func summary(s: Dictionary) -> String:
+	return "  ·  ".join([class_title(s), details(s)])
+
+
+static func class_title(s: Dictionary) -> String:
+	return String(ClassCatalog.get_info(s.class_id).get("name", String(s.class_id).capitalize()))
+
+
+static func details(s: Dictionary) -> String:
+	var parts: Array[String] = ["%d gold" % s.gold]
+	var n := maxi(s.nights_slept, 0)
 	parts.append("%d night%s at the outpost" % [n, "" if n == 1 else "s"])
-	if last_played_unix > 0:
-		parts.append(_ago(last_played_unix))
+	if s.last_played_unix > 0:
+		parts.append(_ago(s.last_played_unix))
 	return "  ·  ".join(parts)
 
 

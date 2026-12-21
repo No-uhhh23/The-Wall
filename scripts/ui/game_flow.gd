@@ -4,7 +4,9 @@ extends RefCounted
 ## and intro don't hard-code each other's paths.
 ##
 ##   Title --New Journey--> Class select --begin_new_game()--> Intro --> Outpost
-##   Title --Continue--> Outpost (or the intro again if it was never finished)
+##   Title --Continue / Load Journey--> Outpost (or the intro again if it was
+##   never finished)
+## A new journey takes a free save slot; it never replaces another character.
 ## Heavy hops go through the loading screen (LoadingScreen, autoload "Loading").
 
 const TITLE := "res://scenes/ui/title_menu.tscn"
@@ -20,7 +22,15 @@ static func intro_available() -> bool:
 ## Called by the class select once the player has picked: starts the save and
 ## moves on to the intro (or straight to the outpost if there is no intro yet).
 static func begin_new_game(tree: SceneTree, class_id: String, sex: String) -> void:
+	var free := SaveGame.first_free_slot()
+	if free < 0:   # the title screen asks for room first, so this is a stray call
+		push_warning("GameFlow: every save slot is taken")
+		to_title(tree)
+		return
+	var last := _last_character()
+	SaveGame.slot = free
 	SaveGame.new_game(class_id, sex)
+	_fresh_session(tree, last)
 	if ClassCatalog.starts_in_town(class_id):
 		# Already lives here: no climb, no tour, straight to her own gate.
 		var journey := tree.root.get_node("Journey")
@@ -31,10 +41,15 @@ static func begin_new_game(tree: SceneTree, class_id: String, sex: String) -> vo
 	LoadingScreen.go(tree, INTRO if intro_available() else GAME)
 
 
-## Loads the save and drops the player where they left off.
-static func continue_game(tree: SceneTree) -> bool:
-	if not SaveGame.load_game():
+## Loads a save (the last one played by default) and drops the player where
+## they left off.
+static func continue_game(tree: SceneTree, slot: int = -1) -> bool:
+	if slot < 0:
+		slot = SaveGame.latest_slot()
+	var last := _last_character()
+	if slot < 0 or not SaveGame.load_game(slot):
 		return false
+	_fresh_session(tree, last)
 	if not SaveGame.intro_done and intro_available():
 		LoadingScreen.go(tree, INTRO)
 	else:
@@ -42,7 +57,39 @@ static func continue_game(tree: SceneTree) -> bool:
 	return true
 
 
+static func _last_character() -> int:
+	return SaveGame.created_unix if SaveGame.loaded else -1
+
+
+## Forgets everything kept in memory about the last character, so the one just
+## loaded starts from its own save and nothing leaks between them. Anything new
+## that remembers the player outside SaveGame.extra must be cleared here too.
+static func _fresh_session(tree: SceneTree, last_character: int) -> void:
+	Combat.duels.clear()
+	Combat.offers.clear()
+	Combat.player_pack = {"items": [], "gold": 0}
+	Combat._flags.clear()
+	if SaveGame.created_unix != last_character:
+		Combat.grudges.clear()   # not saved, so the same character keeps them
+	SkillRuntime.forget()
+	Chronicle.trip = {}
+	Chronicle.fresh_deeds = []
+	Chronicle.pending_card = {}
+	BeyondTravel.pending_spawn = &""
+	BeyondTravel.last_spawn = &""
+	GateLocks.just_opened = &""
+	PlayerData.started = false
+	PlayerData.ensure_started()
+	tree.root.get_node("Journey").forget()
+	tree.root.get_node("People").forget()
+	tree.root.get_node("GameClock").forget()
+
+
 static func to_title(tree: SceneTree) -> void:
+	var here := tree.current_scene.scene_file_path if tree.current_scene else ""
+	if SaveGame.loaded and here in [GAME, BeyondTravel.BEYOND_SCENE]:
+		tree.root.get_node("People").save_now()
+		tree.root.get_node("Journey").save()
 	tree.paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	LoadingScreen.go(tree, TITLE)

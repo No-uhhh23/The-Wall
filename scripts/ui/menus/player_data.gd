@@ -742,6 +742,8 @@ static func _start_fresh(start_gold: int) -> void:
 	ability_slots = [&"", &"", &"", &""]
 	respecs = 0
 	bosses_slain = []
+	bag_capacity = 42
+	duel_record = Vector2i.ZERO
 	if catalog_has("all_ids"):
 		var all: Array = Array(catalog().call("all_ids"))
 		for want in ["main_hand", "chest", "feet"]:

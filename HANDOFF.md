@@ -695,11 +695,11 @@ impostors on the nearest flanks, real names for the regions.
 The title screen is now the project's main scene. Flow:
 title -> New Journey -> class select -> `GameFlow.begin_new_game()` -> intro
 (`res://scenes/intro/intro.tscn` if it exists, else `scenes/main.tscn`).
-Continue loads the save and goes to the outpost (or back into the intro if
-`intro_done` is false). Esc on the class select returns to the title.
+Continue loads the character played last and goes to the outpost (or back into
+the intro if `intro_done` is false); Load Journey lists them all. Esc on the class select returns to the title.
 
-- `title_menu.gd`: menu (Continue only when a save exists, New Journey asks
-  before replacing a save, Settings, Quit). Keyboard, mouse and gamepad; hover
+- `title_menu.gd`: menu (Continue and Load Journey only when a save exists, New
+  Journey never replaces a save, Settings, Quit). Keyboard, mouse and gamepad; hover
   focuses, so the gold diamond always marks the current entry. Fades in/out.
 - `title_backdrop.gd` (`TitleBackdrop`, a CanvasLayer at layer -10): the
   living painting behind it (Dec 20 redesign). It shows Noah's painting of the
@@ -728,7 +728,19 @@ Continue loads the save and goes to the outpost (or back into the intro if
   invert Y, camera shake. `GameSettings.get_value(key)`, `set_value` applies
   live, `changed()` is a signal for live updates. `PlayerController` reads FOV,
   sensitivity and invert Y.
-- `save_game.gd` (`SaveGame`, static): single slot `user://save_0.cfg`:
+- **Several characters (Dec 21).** Ten slots, `user://save_0.cfg` to
+  `save_9.cfg` (slot 0 is the old single save, unchanged). `SaveGame.slot` is
+  the one in play; `list()`, `peek(slot)`, `latest_slot()`, `first_free_slot()`
+  look without touching it. `saves_panel.gd` is the list (play, erase with a
+  question, new journey); no class_name on purpose, preload it.
+  Always change character through `GameFlow.begin_new_game()` or
+  `continue_game(tree, slot)`: they call `_fresh_session()`, which clears what
+  statics and autoloads remember. **If you add player state that lives outside
+  `SaveGame.extra` / `PlayerData`, clear it in `_fresh_session()`** or it leaks
+  into the next character. `created_unix` is each character's identity.
+  `SaveGame.save()` does nothing while no character is loaded.
+  Test: `tests/save_slots_test.gd` (fresh XDG_DATA_HOME; refuses real saves).
+- `save_game.gd` (`SaveGame`, static), what one slot holds:
   class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
   free-form `extra` dictionary for inventory/quests/stash. Changing a var does
   not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
@@ -736,10 +748,11 @@ Continue loads the save and goes to the outpost (or back into the intro if
   first night.
 - `game_flow.gd` (`GameFlow`, static): scene paths and transitions.
 - Test: `tests/title_menu_test.gd` (headless for the flow, with a renderer it
-  also saves `user://shots/title_*.png`). It erases the save slot.
+  also saves `user://shots/title_*.png`). It erases every save slot:
+  run it with a fresh XDG_DATA_HOME, never on Noah's PC.
 
-Ideas not done yet: music and ambient wind for the title, save slots beyond
-one, a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
+Ideas not done yet: music and ambient wind for the title, naming characters,
+a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
 
 ## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)
 
@@ -1873,10 +1886,22 @@ vault (steel, rune dial), hoard (gold dragon scales, horns).
 `EconomyBalance` (static) holds the numbers that decide how fast you level and
 get rich; other systems call it instead of keeping their own formulas.
 
-- Monster levels: each region has a floor..cap band, 1..12 next to the Wall
-  rising to 13..40 at the far north edge; monsters match your level (+-1)
-  inside the band (`MobSpawner.level_at`). Night +1. Bosses: band level +2,
-  never below 5. Per level: health +8 %, damage +7.5 % (`Mob.create`).
+- Monster levels: each region has a floor..cap band, 1..12 around the first
+  gate (`GateLocks.FIRST_GATE`, Glasswind Steppe) rising with distance from it
+  to 13..40 from 2.6 km out (`zone_t`, which also orders the cave's doorways);
+  monsters match your level (+-1) inside the band (`MobSpawner.level_at`).
+  Night +1. Bosses: band level +2, never below 5. Per level: health +8 %,
+  damage +7.5 % (`Mob.create`).
+- First area (Dec 21; Noah was killed at once at level 1, because `zone_t` was
+  measured from the Wall and the first gate sat in a level 8+ band). Below
+  `SEASONED_LEVEL` (5): within `START_RADIUS` (320 m) of the gate only
+  `START_MOBS` roam, 1-2 at a time, no elites, no warbands, no night bonus;
+  farther out `fair_mobs` drops monsters with too much base health for your
+  level (spawner, small places, gate wardens, story guards) and guarded places
+  add at most 1 level. Rivals: one at a time and they don't start fights; no
+  ambushes by townspeople. Kill XP x2.5/2/1.6/1.3 at levels 1-4 and it counts
+  at once instead of being carried home.
+  Check: `tests/first_area_test.gd` (`-- --fights`, `-- --land`).
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
   +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35
