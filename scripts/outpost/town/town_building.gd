@@ -534,8 +534,8 @@ func _door() -> void:
 	for yy in [0.5, DH - 0.5]:
 		tm.box(Vector3(0.5, yy, 0.045), Vector3(0.9, 0.08, 0.02), "iron", Vector3.ZERO, false)
 	tm.pop()
-	# doorstep stone and a little lantern by the door
-	tm.box(Vector3(0, 0.02, 0.5), Vector3(DW + 0.5, 0.08, 0.9), "flagstone", Vector3.ZERO, false)
+	# doorstep stone (dished where feet have worn it) and a little lantern by the door
+	_doorstep()
 	TownFurniture.lantern(tm, Vector3(DW / 2 + 0.45, DH + 0.1, 0.35), "lantern", 1.0)
 	tm.box(Vector3(DW / 2 + 0.45, DH + 0.12, 0.17), Vector3(0.05, 0.05, 0.4), "iron", Vector3.ZERO, false)
 	tm.pop()
@@ -551,9 +551,26 @@ func _back_door() -> void:
 	tm.push_at(Vector3(DW / 2 - 0.05, 0, -T - 0.05), -165.0)   # swung in, back against the wall
 	tm.box(Vector3(-(DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), "boards", Vector3.ZERO, false)
 	tm.pop()
-	tm.box(Vector3(0, 0.02, 0.5), Vector3(DW + 0.5, 0.08, 0.9), "flagstone", Vector3.ZERO, false)
+	_doorstep()
 	tm.box(Vector3(0, FLOOR_TOP - 0.09, -T * 0.5), Vector3(DW, 0.18, T + 0.1), "timber", Vector3.ZERO, false)   # sill through the wall
 	tm.pop()
+
+
+## A hewn doorstep in the door's frame: one long stone, or two where the
+## mason ran short, each lying a little askew, with a pinning stone beside it.
+func _doorstep() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = drng.seed + int(tm.xf.origin.x * 13.0) + int(tm.xf.origin.z * 7.0)
+	var w := DW + r.randf_range(0.35, 0.6)
+	if r.randf() < 0.35:
+		var cut := r.randf_range(0.4, 0.6) * w
+		Stones.block(tm, Vector3(-w * 0.5 + cut * 0.5, 0.035, 0.5), Vector3(cut - 0.02, 0.13, r.randf_range(0.8, 0.95)), "flagstone_cut", Vector3(r.randfn(0, 0.6), r.randfn(0, 2.0), r.randfn(0, 0.6)), 3)
+		Stones.block(tm, Vector3(w * 0.5 - (w - cut) * 0.5, 0.03, 0.48), Vector3(w - cut - 0.02, 0.12, r.randf_range(0.78, 0.92)), "flagstone_cut", Vector3(r.randfn(0, 0.6), r.randfn(0, 2.0), r.randfn(0, 0.6)), 3)
+	else:
+		Stones.block(tm, Vector3(r.randf_range(-0.06, 0.06), 0.035, 0.5), Vector3(w, 0.13, r.randf_range(0.82, 0.98)), "flagstone_cut", Vector3(r.randfn(0, 0.5), r.randfn(0, 1.5), r.randfn(0, 0.5)), 3)
+	if r.randf() < 0.6:
+		var sx := 1.0 if r.randf() < 0.5 else -1.0
+		Stones.block(tm, Vector3(sx * (w * 0.5 + 0.2), 0.0, r.randf_range(0.3, 0.7)), Vector3(r.randf_range(0.18, 0.3), 0.1, r.randf_range(0.18, 0.3)), "flagstone_cut", Vector3(r.randf_range(-8, 8), r.randf_range(0, 90), r.randf_range(-8, 8)), 3)
 
 
 func _roof(gable_mat: String) -> void:

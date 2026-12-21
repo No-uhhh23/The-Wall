@@ -27,6 +27,7 @@ extends Node3D
 
 const Carving := preload("res://scripts/polish/carving.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Stones := preload("res://scripts/outpost/town/stones.gd")
 const RING_ROAD_Z := -190.0
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Terraces := preload("res://scripts/outpost/town/town_terraces.gd")
@@ -768,6 +769,19 @@ func _build_market() -> void:
 		if hi - lo >= 0.12:
 			tm.push_at(Vector3(p.x, (lo + hi) * 0.5 - 0.05, p.y), yaw)
 			tm.hewn(Vector3.ZERO, Vector3(4.8, hi - lo + 0.25, 3.4), "ancient_slab", Vector3.ZERO, true)
+			# a worn step up at the front, and stones fallen from it lying at its foot
+			var sr := RandomNumberGenerator.new()
+			sr.seed = 77 + i
+			var ph := hi - lo + 0.25
+			if ph > 0.38:
+				var sh := ph * 0.5
+				Stones.block(tm, Vector3(sr.randf_range(-0.6, 0.6), -ph * 0.5 + sh * 0.5 - 0.06, 1.95), Vector3(1.5, sh + 0.06, 0.55), "ancient_cut",
+					Vector3(sr.randfn(0, 1.0), sr.randfn(0, 3.0), sr.randfn(0, 1.0)), 3)
+			for k in 2 + sr.randi() % 3:
+				var lr := 1.0 if sr.randf() < 0.5 else -1.0
+				var at := Vector3(lr * sr.randf_range(2.3, 2.75), -ph * 0.5 + 0.06, sr.randf_range(-1.6, 1.6))
+				var bs := Vector3(sr.randf_range(0.25, 0.5), sr.randf_range(0.16, 0.3), sr.randf_range(0.25, 0.45))
+				Stones.block(tm, at, bs, "ancient_cut", Vector3(sr.randf_range(-12, 12), sr.randf_range(0, 360), sr.randf_range(-12, 12)), 3)
 			tm.pop()
 		_stalls.append(p)
 		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, stalls[i][0], stalls[i][1], _rng)
@@ -918,23 +932,87 @@ func _build_stream() -> void:
 	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
 
 
+## The duel ring's kerb and its two banks of seats: curved tiers of hewn
+## stone, every block its own size and lean, laid course on course, with worn
+## plank seats pegged along the tops. Collision is one plain box per stretch.
+func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4417
+	# kerb round the sand: a ring of long, low blocks
+	var a := 0.0
+	while a < TAU - 0.02:
+		var step := r.randf_range(0.13, 0.19)
+		if a + step > TAU - 0.06:
+			step = TAU - a
+		var m := a + step * 0.5
+		var h := r.randf_range(0.44, 0.56)
+		var at := Vector3(cos(m) * 13.0, h * 0.5, sin(m) * 13.0)
+		tm.push(Transform3D(Basis(Vector3.UP, -m), dr + at))
+		Stones.block(tm, Vector3.ZERO, Vector3(0.55, h, step * 13.0 - 0.03), "stone_big_cut", Vector3(r.randfn(0, 1.0), r.randfn(0, 1.5), r.randfn(0, 1.0)), 3)
+		tm.pop()
+		var cs := BoxShape3D.new()
+		cs.size = Vector3(0.55, h, step * 13.0)
+		tm.add_shape(cs, Transform3D(Basis(Vector3.UP, -m), dr + at))
+		a += step
+	# seats: three tiers on two sides
+	const COURSE := 0.45
+	for half in [0, 1]:
+		var a0: float = PI * 0.15 + half * PI
+		var span := PI * 0.7
+		for k in 3:
+			var rad := 15.5 + k * 1.45
+			var arc := 0.0
+			while arc < span - 0.01:
+				var len := r.randf_range(1.0, 1.5)
+				var step := minf(len / rad, span - arc)
+				if span - arc - step < 0.7 / rad:
+					step = span - arc
+				var m := a0 + arc + step * 0.5
+				var basis := Basis(Vector3.UP, -m)
+				var out := Vector3(cos(m), 0, sin(m))
+				var seg_len := step * rad
+				var top := COURSE * (k + 1)
+				tm.push(Transform3D(basis, dr + out * rad))
+				# the courses under the seat, joints broken from course to course
+				for c in k + 1:
+					var y := COURSE * c
+					var left := seg_len
+					var z := -seg_len * 0.5
+					var first := true
+					while left > 0.05:
+						var l := left if c == k else (r.randf_range(0.5, 0.9) * seg_len if first else left)
+						if c == k:
+							l = left
+						var sz := Vector3(1.4 + r.randf_range(-0.04, 0.05), COURSE - 0.015 + (r.randf_range(-0.04, 0.0) if c == k else 0.0), l - 0.025)
+						Stones.block(tm, Vector3(r.randf_range(-0.02, 0.03), y + sz.y * 0.5, z + l * 0.5), sz, "stone_cut",
+							Vector3(r.randfn(0, 0.7), r.randfn(0, 1.2), r.randfn(0, 0.7)), 3)
+						z += l
+						left -= l
+						first = false
+				# planks pegged on top, each cut from its own tree
+				var pz := -seg_len * 0.5 + 0.03
+				var boards := 2 + r.randi() % 2
+				var w_total := 1.25
+				var x := -w_total * 0.5
+				for b in boards:
+					var bw := w_total / boards - 0.02
+					var bt := r.randf_range(0.06, 0.085)
+					tm.box(Vector3(x + bw * 0.5 + 0.08, top + bt * 0.5, r.randf_range(-0.04, 0.04)), Vector3(bw, bt, seg_len - 0.06 - r.randf_range(0.0, 0.08)), "timber",
+						Vector3(r.randfn(0, 0.6), r.randfn(0, 0.8), r.randfn(0, 0.8)), false)
+					x += bw + 0.02
+				tm.pop()
+				var cs := BoxShape3D.new()
+				cs.size = Vector3(1.4, top + 0.08, seg_len)
+				tm.add_shape(cs, Transform3D(basis, dr + out * rad + Vector3(0, (top + 0.08) * 0.5, 0)))
+				arc += step
+
+
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
 	var dr := Vector3(-58, _gy(-58, -112), -112)
 	# (its floor is cobbles, laid by cobbles.gd where _stamp_all paints them)
-	for i in 36:
-		var a := TAU * i / 36.0
-		tm.box(dr + Vector3(cos(a) * 13.0, 0.25, sin(a) * 13.0), Vector3(0.5, 0.5, 2.3), "stone_big", Vector3(0, rad_to_deg(-a), 0), true)
-	for k in 3:
-		for half in [0, 1]:
-			var a0: float = PI * 0.15 + half * PI
-			for i in 8:
-				var a: float = a0 + (PI * 0.7) * i / 7.0
-				var r := 15.5 + k * 1.6
-				var hh := 0.45 * (k + 1)
-				tm.box(dr + Vector3(cos(a) * r, hh / 2, sin(a) * r), Vector3(1.6, hh, 2.5), "stone", Vector3(0, rad_to_deg(-a), 0), true)
-				tm.box(dr + Vector3(cos(a) * r, hh + 0.04, sin(a) * r), Vector3(1.7, 0.08, 2.6), "wood", Vector3(0, rad_to_deg(-a), 0), false)
+	_duel_seats(tm, dr)
 	for i in 4:
 		var a := TAU * i / 4.0 + PI / 4
 		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)

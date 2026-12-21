@@ -18,6 +18,7 @@ const SHOTS := {
 	"forge": [Vector3(-60, 2.0, -40), Vector3(-40, 2.0, -58)],
 	"cliff": [Vector3(-40, 2.0, 18), Vector3(40, 3.0, 30)],
 	"duel": [Vector3(-40, 4.0, -95), Vector3(-58, 1.0, -112)],
+	"duel_seats": [Vector3(-46, 1.8, -103), Vector3(-62, 0.8, -94)],
 }
 
 var cam: Camera3D
