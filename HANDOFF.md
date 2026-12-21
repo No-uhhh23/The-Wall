@@ -375,7 +375,11 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
   checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
 - Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
-- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
+- Signs (Noah, Dec 21): one worn slab each, never boards. Material option `slab` (shader uniform) forces one piece with bold
+  grain, grime and scuffs, short splits only. Keys: `signboard` (Carving.board default), `sign_slab` (shop signs in
+  TownBuilding._sign/_sign_post, the old board + frame pair is now one 0.09 m slab), `sign_slab_dark` (plaques, "Closed" boards).
+  Carved letters cut deeper; shop-sign gilding mostly flaked out (Carving LOOKS dark_wood amount 0.55).
+- Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
