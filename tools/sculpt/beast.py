@@ -128,7 +128,7 @@ class Beast(Animal):
             face([at + a * r + d * ya, at + b * r + d * yb, tp], [hi, hi, A(tip)[:3]])
         s.mesh(P, N, I, bones, col, 0, cols=np.clip(C, 0, 1), surf=kw.pop("surf", "crystal"), **kw)
 
-    def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, **kw):
+    def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, flat=False, **kw):
         r = np.broadcast_to(A(r), 3); P, N, I = [], [], []; M = np.eye(3) if basis is None else A(basis)
         for j in range(rings + 1):
             for k in range(seg):
@@ -136,6 +136,9 @@ class Beast(Animal):
                 P.append(A(at) + (n * r) @ M); N.append(unit((n / r) @ M))
         for j in range(rings):
             for k in range(seg): a, b = j * seg + k, j * seg + (k + 1) % seg; I += [[a, b, a + seg], [b, b + seg, a + seg]]
+        if flat:                                                             # cut like an insect's eye
+            P = A(P); I = np.array(I); F = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); ok = np.linalg.norm(F, axis=1) > 1e-9; I, F = I[ok], F[ok]; F /= np.linalg.norm(F, axis=1)[:, None]
+            Q = P[I]; F *= np.sign(np.einsum('ij,ij->i', F, Q.mean(1) - A(at)))[:, None]; P, N, I = Q.reshape(-1, 3), np.repeat(F, 3, 0), np.arange(len(Q) * 3).reshape(-1, 3)
         s.mesh(P, N, I, bones, col, kind, **kw)
 
     def sheet(s, grid, bones, col, edge=None, surf="wing", **kw):

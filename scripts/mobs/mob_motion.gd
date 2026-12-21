@@ -924,14 +924,19 @@ func arachnid(delta: float) -> void:
 				var lead := variant == "both" or (i == 1) == left_turn
 				var k := 1.0 if lead else 0.35
 				if scythes:
-					# One blade cocked high beside the head, cut down across.
-					claw[i] = Vector3(0.85 * r - 0.62 * b1, sg * (-0.45 * r + 0.42 * b1), 0.0) * k
-					pincer[i] = Vector3(0.75 * r + 0.85 * blow(0.035), 0.0, 0.0) * k
-					open[i] = (0.55 * r - 0.85 * b1) * k
+					# Rears, one blade cocked high and folded; then the arm
+					# snaps out straight and the blade cuts down across.
+					var ks := 1.0 if lead else 0.5
+					claw[i] = Vector3(1.55 * r + 0.55 * b1, sg * (-0.55 * r + 0.60 * b1), 0.0) * ks
+					pincer[i] = Vector3(-0.55 * r + 0.30 * blow(0.035), 0.0, 0.0) * ks
+					open[i] = (0.75 * r - 1.05 * b1) * ks
 				else:
 					claw[i] = Vector3(0.22 * r - 0.10 * b, sg * (-0.55 * r + 0.42 * b1), 0.0) * k
 					pincer[i] = Vector3(0.10 * r, sg * (-0.20 * r + 0.30 * b1), 0.0) * k
 					open[i] = 0.10 + (0.85 * r) * k - 0.12 * blow(0.05)
+			if scythes:
+				rot.x += 0.30 * r - 0.22 * b1
+				pos += Vector3(0.0, 0.14 * r - 0.16 * b1, 0.14 * r - 0.34 * b1) * h
 			rot += Vector3(0.12 * r - 0.10 * b, (0.16 * r - 0.24 * b1) * (1.0 if left_turn else -1.0) * float(variant != "both"), 0.0)
 			for l in legs:
 				_hold(l, maxf(r, b) * 0.9, Vector3(0.0, 0.0, 0.0))
