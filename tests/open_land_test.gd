@@ -110,7 +110,7 @@ func _walker(way: PackedVector2Array, a: int, z: int) -> Dictionary:
 	b.floor_snap_length = 0.5
 	scene.add_child(b)
 	b.global_position = Vector3(way[0].x, scene.gen.height_at(way[0].x, way[0].y) + 1.0, way[0].y)
-	return {"a": a, "b": z, "way": way, "body": b, "at": 0, "still": 0, "detour": 0,
+	return {"a": a, "b": z, "way": way, "body": b, "at": 0, "still": 0, "hit": {},
 		"done": false, "stuck": ""}
 
 
@@ -122,12 +122,12 @@ func _step(w: Dictionary) -> void:
 	while w.at < way.size() and here.distance_to(way[w.at]) < 3.0:
 		w.at += 1
 		w.still = 0
+		w.hit.clear()
 	if w.at >= way.size():
 		w.done = true
 		return
 	var dir := (way[w.at] - here).normalized()
 	if w.still > 60:      # bumped into something: round one side, then the other, wider each time
-		w.detour += 1
 		var turn: int = w.still / 100
 		dir = dir.rotated((1.2 + 0.25 * (turn / 2 % 5)) * (1.0 if turn % 2 == 0 else -1.0))
 		if w.still % 100 > 70:
@@ -139,8 +139,7 @@ func _step(w: Dictionary) -> void:
 	if w.still > 60 * 25:
 		w.done = true
 		w.stuck = "stuck at (%d, %d, %d), %d m short" % [here.x, b.global_position.y, here.y, (way.size() - w.at) * 4]
-		for i in mini(b.get_slide_collision_count(), 2):
-			w.stuck += ", against %s (%s)" % [b.get_slide_collision(i).get_collider().get_path(), b.get_slide_collision(i).get_normal()]
+		w.stuck += ", trail at (%d, %d, %d), against %s" % [way[w.at].x, scene.gen.height_at(way[w.at].x, way[w.at].y), way[w.at].y, w.hit]
 		return
 	# Falls, floats and hops as Adventurer does.
 	var depth := BeyondWorldGen.SEA_LEVEL - b.global_position.y
@@ -151,4 +150,8 @@ func _step(w: Dictionary) -> void:
 		up = 5.5 if w.still > 60 and w.still % 45 == 0 else 0.0
 	b.velocity = Vector3(dir.x * SPEED, up, dir.y * SPEED)
 	b.move_and_slide()
+	for i in b.get_slide_collision_count():
+		var n := b.get_slide_collision(i).get_normal()
+		if n.y < cos(b.floor_max_angle):
+			w.hit[str(b.get_slide_collision(i).get_collider().get_path() if b.get_slide_collision(i).get_collider() else "?").trim_prefix("/root/Beyond/")] = snapped(n, Vector3.ONE * 0.01)
 

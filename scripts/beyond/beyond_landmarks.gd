@@ -59,7 +59,7 @@ func build(world: BeyondWorldGen) -> void:
 	# Where every site stands: wide searches over the land, only reading it, so
 	# all done in one worker job and kept in user://cache (bump SITES_VERSION
 	# when the searches change).
-	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, SITES], func() -> Array:
+	var spots: Array = await Pace.cached("beyond_sites", [SITES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), BeyondWorldGen.SEED, SITES], func() -> Array:
 		var found: Array = []
 		for n in SITES:
 			var e: Array = SITES[n]

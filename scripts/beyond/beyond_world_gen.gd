@@ -444,7 +444,13 @@ func normal_at(x: float, z: float) -> Vector3:
 # --- Cache --------------------------------------------------------------
 
 static func cache_path() -> String:
-	return "user://beyond_cache_v%d_%d.bin" % [VERSION, SEED]
+	return "user://beyond_cache_v%d_%d_%s.bin" % [VERSION, SEED, passes_key()]
+
+
+## Changes whenever the passes are baked again, so nothing kept from the land
+## as it was before gets used.
+static func passes_key() -> String:
+	return FileAccess.get_md5(PASSES).left(8)
 
 
 func save_cache() -> void:

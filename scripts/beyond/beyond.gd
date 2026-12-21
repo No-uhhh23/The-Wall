@@ -97,6 +97,8 @@ func _finish_loading() -> void:
 		var found: Array = []
 		await Pace.on_worker(func() -> void: found.append_array(secrets.beyond_clearings(gen, lms)), "beyond: secret clearings")
 		clear.append_array(found)
+		for f in found:
+			trails.avoid.append([f[0], minf(f[1], 24.0)])
 	await Pace.rest("beyond: secret clearings")
 	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
 	var structures := BeyondStructures.new()

@@ -2,6 +2,8 @@
 """Works out the ways through the land beyond, so nobody is ever walled in.
 
   python3 tools/bake_beyond_passes.py [path to the Godot program]
+  ... --trails  after baking the trails: eases the ground where one of them is
+                still too steep to climb. Bake the trails again afterwards.
   ... --check   changes nothing, only reports whether the land is open
 
 Run it after changing BeyondWorldGen's formulas, BeyondTravel.SPAWNS or
@@ -25,6 +27,7 @@ from scipy.sparse.csgraph import dijkstra, breadth_first_order
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "scripts/beyond/beyond_passes.json")
+TRAILS = os.path.join(ROOT, "scripts/beyond/beyond_trails_baked.json")
 SIZE, SPACING, HALF = 1025, 4.0, 2048.0
 BED, REACH = 6.0, 64.0          # as in beyond_world_gen.gd
 GRADE = 0.36                    # steepest a way runs (20 degrees)
@@ -144,17 +147,19 @@ def node(p):
     return min(max(int((p[1] + HALF) / 8), 1), N - 2) * N + min(max(int((p[0] + HALF) / 8), 1), N - 2)
 
 
-def way(h, pred, end, a=None, b=None):
+def way(h, pred, end):
     """Route -> [[x, z, height]] at most GRADE steep, half cut and half fill."""
     path = [end]
     while pred[path[-1]] >= 0:
         path.append(pred[path[-1]])
     q = np.array([[(n % N) * 8 + 4 - HALF, (n // N) * 8 + 4 - HALF] for n in path[::-1]], float)
-    if a is not None: q[0] = a
-    if b is not None: q[-1] = b
     if len(q) < 2: return []
     for _ in range(3):
         q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
+    return graded(q, h)
+
+
+def graded(q, h):
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
     t = np.linspace(0, s[-1], max(2, int(round(s[-1] / 5)) + 1))
     x, z = np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])
@@ -164,11 +169,11 @@ def way(h, pred, end, a=None, b=None):
     return np.c_[x, z, prof]
 
 
-def trim(line, h):
+def trim(line, h, steep=0.6):
     """Only the stretches that need work: the rest of the land stays as it is."""
     f, _ = faces(h)
     f = ndimage.maximum_filter(f, 3)
-    k = [f[min(max(cell4(p)[0], 0), SIZE - 2), min(max(cell4(p)[1], 0), SIZE - 2)] > 0.6 for p in line]
+    k = [f[min(max(cell4(p)[0], 0), SIZE - 2), min(max(cell4(p)[1], 0), SIZE - 2)] > steep for p in line]
     y = ndimage.map_coordinates(h, [(line[:, 1] + HALF) / SPACING, (line[:, 0] + HALF) / SPACING], order=1)
     k = ndimage.binary_dilation(np.array(k) | (np.abs(y - line[:, 2]) > 0.6), iterations=3)
     lab, n = ndimage.label(k)
@@ -238,7 +243,16 @@ def main():
         sys.exit(1 if far or bad else 0)
     raw, places, arrivals = world(godot, True)
     raw = raw.astype(np.float64)
-    lines = roads(raw, places)
+    if "--trails" in sys.argv:
+        with open(OUT) as f: lines = json.load(f)
+        with open(TRAILS) as f: edges = json.load(f)["edges"]
+        h = carve(raw, lines); n = len(lines)
+        for e in edges:
+            q = np.array(e["p"], float).reshape(-1, 2) / 10
+            if len(q) > 2: lines += trim(graded(q, h), h, 0.85)
+        print("%d steep bits of trail" % (len(lines) - n))
+    else:
+        lines = roads(raw, places)
     for go in range(5):
         lines = open_up(raw, lines, places, arrivals)
         lines = [[[round(float(v), 1) for v in p] for p in l] for l in lines]
