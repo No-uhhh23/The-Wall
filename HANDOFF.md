@@ -2575,7 +2575,13 @@ This replaces the MobRig bodies described in the Mounts section above.
 - Movement: `MobMotion` plants feet with IK, picks gaits by speed and stages every attack
   (coil, blow, follow-through). Damage timing still comes from the catalog; balance is unchanged.
 - Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
-- Not sculpted yet: humanoids, serpents and oozes (20 kinds). Bosses keep `BossLook` bodies.
+- All 46 roaming kinds are sculpted: four-legged (`beasts_quad`), bugs (`beasts_bug`), flyers
+  (`beasts_fly`), humanoids (`beasts_biped`), serpents, centipedes and oozes (`beasts_soft`).
+  Bosses keep `BossLook` bodies but share the new movement. In `beast.py`, use `Chain` (not `Loft`)
+  for parts that run across the body.
+- Cost: hair and eyes cast no shadow; the shadow comes from a rougher copy (`Shade`). Bodies past
+  28 m / 55 m animate every 2nd / 4th frame (`MobRig._pace`). Time a pack of 24, old bodies against new,
+  with `tests/mob_pack_perf.gd` (needs a real graphics card).
 - Look at it: `tests/mob_strips.gd -- ids look|walk|run|attacks` (OUT=dir), film strips in seconds.
 - `wildlife_test` must run WITHOUT `--fixed-fps` (it waits for real loading).
 
