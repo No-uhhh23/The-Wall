@@ -21,7 +21,8 @@ static func intro_available() -> bool:
 
 ## Called by the class select once the player has picked: starts the save and
 ## moves on to the intro (or straight to the outpost if there is no intro yet).
-static func begin_new_game(tree: SceneTree, class_id: String, sex: String) -> void:
+static func begin_new_game(tree: SceneTree, class_id: String, sex: String,
+		char_name := "", features := {}) -> void:
 	var free := SaveGame.first_free_slot()
 	if free < 0:   # the title screen asks for room first, so this is a stray call
 		push_warning("GameFlow: every save slot is taken")
@@ -29,7 +30,7 @@ static func begin_new_game(tree: SceneTree, class_id: String, sex: String) -> vo
 		return
 	var last := _last_character()
 	SaveGame.slot = free
-	SaveGame.new_game(class_id, sex)
+	SaveGame.new_game(class_id, sex, char_name, features)
 	_fresh_session(tree, last)
 	if ClassCatalog.starts_in_town(class_id):
 		# Already lives here: no climb, no tour, straight to her own gate.
