@@ -1,7 +1,7 @@
 class_name SongbookMenu
 extends CanvasLayer
 ## Choosing the outpost's music. Two parts:
-##   * a small plate, bottom right, always there in the outpost: what is
+##   * a small plate, top left under the clock, always there in the outpost: what is
 ##     playing and the key that changes it,
 ##   * the songbook itself: every song, one click (or Enter) each, heard at
 ##     once, with a volume slider.
@@ -22,7 +22,6 @@ var _glow: Tween
 var _root: Control
 var _rows: Dictionary = {}     # choice -> Button
 var _now: Label
-var _scroll: ScrollContainer
 var _slider: HSlider
 var _controller: Node
 var _saved_mouse := Input.MOUSE_MODE_CAPTURED
@@ -50,11 +49,7 @@ func _build_plate() -> void:
 	_plate.name = "NowPlaying"
 	_plate.theme = UiTheme.get_theme()
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_plate.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	_plate.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	_plate.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_plate.offset_right = -24
-	_plate.offset_bottom = -62      # the "Saving" sign sits below
+	_plate.position = Vector2(28, 152)      # under the day and hour
 	add_child(_plate)
 	var h := UiTheme.hbox(12)
 	_plate.add_child(h)
@@ -124,7 +119,7 @@ func _build_book() -> void:
 	_root.add_child(shade)
 	var card := UiTheme.panel("Glass")
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.custom_minimum_size = Vector2(620, 0)
+	card.custom_minimum_size = Vector2(800, 0)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(card)
@@ -146,14 +141,9 @@ func _build_book() -> void:
 		b.pressed.connect(_pick.bind(a[0]))
 		autos.add_child(b)
 		_rows[a[0]] = b
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.follow_focus = true
-	_scroll.custom_minimum_size.y = 440
-	v.add_child(_scroll)
-	var list := UiTheme.vbox(2)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(list)
+	var list := GridContainer.new()      # two columns: every song in sight at once
+	list.columns = 2
+	v.add_child(list)
 	for s in Songbook.SONGS:
 		var b := _song_row(s)
 		b.pressed.connect(_pick.bind(String(s.id)))
@@ -179,7 +169,9 @@ func _build_book() -> void:
 func _song_row(s: Dictionary) -> Button:
 	var b := UiTheme.button("", "ListButton")
 	b.toggle_mode = true
-	b.custom_minimum_size.y = 54
+	b.custom_minimum_size.y = 56
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.clip_contents = true
 	var h := UiTheme.hbox(12)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE

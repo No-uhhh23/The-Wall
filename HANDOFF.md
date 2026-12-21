@@ -2479,7 +2479,7 @@ Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws 
 plays at which hour, the choice; kept in `EssentialsSettings` "outpost_song": "day" (default, follows the hour),
 "shuffle", or a song id that repeats). Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a
 small canopied stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
-`songbook_menu.gd` is both the "now playing" plate (bottom right, always up in the outpost) and the list. Closed
+`songbook_menu.gd` is both the "now playing" plate (top left under the clock, always up in the outpost) and the list. Closed
 during the intro, duels and while another screen is open. No controller button (the pad is full): use the stand.
 Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
 To add a song: write it in `tools/music/songbook.py`, render, add a row to `Songbook.SONGS` and to an hour.

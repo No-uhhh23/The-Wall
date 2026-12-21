@@ -70,7 +70,7 @@ func _build() -> void:
 	tm.pop()
 	tm.commit(self, "Stand", true, 0.0)
 	# its name over the step
-	var sign_at := Vector3(0, FLOOR + 2.02, R - 0.1)
+	var sign_at := Vector3(0, FLOOR + 2.1, R + 0.42)      # hung before the canopy's edge
 	Carving.place(Carving.board(self, Transform3D(Basis(), sign_at), Vector3(2.0, 0.34, 0.07), TITLE), TITLE, global_position)
 	TownFx.light(self, Vector3(0, FLOOR + 1.9, 0), Color(1.0, 0.76, 0.46), 1.1, 7.0)
 
@@ -81,22 +81,22 @@ func _canopy(tm: TownMesh, y: float) -> void:
 	var out := R + 0.35
 	var n := 12
 	for i in n:
-		var mat := "cloth_red" if i % 2 == 0 else "cloth_cream"
+		var mat := "cloth_red" if i % 2 == 0 else "cloth_cream"      # cloth shows both sides, so one face each
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		var rim := [Vector3(cos(a0) * out, y, sin(a0) * out), Vector3(cos(a1) * out, y, sin(a1) * out)]
-		var mid := []
-		for k in 2:
-			mid.append(Vector3(rim[k].x * 0.45, y + 0.5, rim[k].z * 0.45))
-		tm.tri(tip, mid[1], mid[0], mat)
-		tm.quad(mid[1], rim[1], rim[0], mid[0], mat)
-		tm.tri(tip, mid[0], mid[1], mat)                 # seen from the stage too
-		tm.quad(mid[0], rim[0], rim[1], mid[1], mat)
-		var drop: Vector3 = (rim[0] + rim[1]) * 0.5 - Vector3(0, 0.34, 0)
-		tm.quad(rim[1], rim[1] - Vector3(0, 0.16, 0), rim[0] - Vector3(0, 0.16, 0), rim[0], mat)
-		tm.quad(rim[0], rim[0] - Vector3(0, 0.16, 0), rim[1] - Vector3(0, 0.16, 0), rim[1], mat)
-		tm.tri(rim[1] - Vector3(0, 0.16, 0), drop, rim[0] - Vector3(0, 0.16, 0), mat)
-		tm.tri(rim[0] - Vector3(0, 0.16, 0), drop, rim[1] - Vector3(0, 0.16, 0), mat)
+		var d0 := Vector3(cos(a0), 0, sin(a0))
+		var d1 := Vector3(cos(a1), 0, sin(a1))
+		var r0 := d0 * out + Vector3(0, y, 0)
+		var r1 := d1 * out + Vector3(0, y, 0)
+		var m0 := d0 * out * 0.45 + Vector3(0, y + 0.5, 0)
+		var m1 := d1 * out * 0.45 + Vector3(0, y + 0.5, 0)
+		var u0 := (d0 + Vector3(0, 1.6, 0)).normalized()
+		var u1 := (d1 + Vector3(0, 1.6, 0)).normalized()
+		var hem := Vector3(0, -0.16, 0)
+		tm.tri(tip, m1, m0, mat, [Vector2(0.3, 0), Vector2(0.4, 0.25), Vector2(0.2, 0.25)], [(u0 + u1).normalized(), u1, u0])
+		tm.quad(m1, r1, r0, m0, mat, [Vector2(0.4, 0.25), Vector2(0.4, 0.5), Vector2(0.2, 0.5), Vector2(0.2, 0.25)], [u1, u1, u0, u0])
+		tm.quad(r1, r1 + hem, r0 + hem, r0, mat, [Vector2(0.4, 0.5), Vector2(0.4, 0.55), Vector2(0.2, 0.55), Vector2(0.2, 0.5)], [d1, d1, d0, d0])
+		tm.tri(r1 + hem, (r0 + r1) * 0.5 - Vector3(0, 0.34, 0), r0 + hem, mat, [Vector2(0.4, 0.55), Vector2(0.3, 0.6), Vector2(0.2, 0.55)], [d1, (d0 + d1).normalized(), d0])
 	tm.cyl(tip - Vector3(0, 0.1, 0), 0.05, 0.3, "timber", 8)
 	tm.blob(tip + Vector3(0, 0.26, 0), Vector3(0.11, 0.11, 0.11), "brass", 10, 6)
 
