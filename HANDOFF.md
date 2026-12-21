@@ -1803,6 +1803,24 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
 
+## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
+
+Noah: sleep in the bed, use the chest, all new art, "the entire house feels like
+magic". Only for a player who is Lily (`ApothecaryHome.lives_here()`).
+
+- `lily_plan.gd`: where the bed, chest and so on stand, in the shop's own space.
+- `lily_life.gd` (node "LilyLife"): **the bed**. From 18:30 it is "Sleep until
+  morning" (one night slept, 07:00); by day "Lie down" offers a rest until
+  19:00. She lies in the bed, the hours run past with the sky, she sits up and
+  gets out, healed, and the game saves. Poses: `PoseDriver.begin_wake(true)`.
+  **The chest** at its foot is `Stash.LILY`, 30 spaces, free, saved in
+  `SaveGame.extra["lily_chest"]`.
+- For the potion game (`scripts/alchemy/`) `ApothecaryHome` gives `cauldron`,
+  `mortar_spot`, `bottling_spot`, `counter_spot`, `shelf_spots`, `tray_spots`,
+  `book_spot`, `brew_view`, the radii, the loose `tools` (Pestle, Spoon,
+  Bellows/BellowsTop) and `brew_look()` / `brew_flash()`. Keep these names.
+- Test: `tests/lily_life_test.gd` headless (~70 s), `-- --shots=DIR` with a renderer.
+
 ## Storage and land (`scripts/housing/`)
 
 Renting at the Stash House until you can afford land, then a plot of your own
