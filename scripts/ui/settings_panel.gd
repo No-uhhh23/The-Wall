@@ -67,6 +67,7 @@ func _ready() -> void:
 				func(f: int) -> String: return "Unlimited" if f == 0 else "%d fps" % f)],
 		["slider", "render_scale", "Render scale", 0.5, 1.0, 0.05, "pct"],
 		["option", "render_cap", "Render resolution cap", GameSettings.RENDER_CAP_NAMES],
+		["option", "ao_quality", "Ambient occlusion", GameSettings.AO_QUALITY_NAMES],
 	])
 	_pages["Controls"] = _page(stack, [
 		["slider", "mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.05, "x"],
