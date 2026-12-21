@@ -4,6 +4,21 @@ Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
+**Men's build, hair, and the "double legs" (Dec 21; branch claude/project-thread-gp9yna, NOT merged, paused by Noah for the starting-area fix).**
+Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
+- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
+  0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
+- Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
+  `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+- Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
+  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+- `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
+  sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
+- Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
+  cloth_test never exits within 280 s, on main too, so it has no verdict. Not checked: a real playthrough, select screen framing (men reach ~2.0 m).
+- Left: small dark specks at some armpits/elbows (a running woman in metal garb); merge to main (one newer commit there, #38), pull on Noah's PC,
+  then tell the "Rework the character select screen" thread it is merged.
 
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
@@ -786,8 +801,18 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   into the next character. `created_unix` is each character's identity.
   `SaveGame.save()` does nothing while no character is loaded.
   Test: `tests/save_slots_test.gd` (fresh XDG_DATA_HOME; refuses real saves).
+- **Character select (Dec 21 rework).** `character_select.gd` (layout, choices) over `select_stage.gd` (the
+  picture: one `art/loading/` painting per class, crossfaded by `art/title/select_backdrop.gdshader`; a rock crag
+  drawn by `select_crag.gdshader`; matching light and motes; all in `SETS`). Name, body, hair, beard, eyes, skin,
+  height; "Surprise me"; the camera goes to the face for face choices. Every control takes focus, so keys and
+  gamepad work. `features()` is what gets saved. First looks per class: `FIRST_LOOK`. Lists come from `VrmBody`
+  (HAIR_STYLES, HAIR_NAMES, BEARDS...): **only append to HAIR_STYLES and BEARDS**, saves hold the index.
+  Name and looks live in `SaveGame.char_name` / `features` (section `player`), reach the game through
+  `PlayerChoice`, and are worn by the player, the inventory figure and the player's own bounty poster. Saves
+  without them look and read as before. Lily keeps her own name and look. Not built: changing an existing
+  character's name or looks. Test + pictures: `tests/character_select_shot.gd`.
 - `save_game.gd` (`SaveGame`, static), what one slot holds:
-  class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
+  name, features, class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
   free-form `extra` dictionary for inventory/quests/stash. Changing a var does
   not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
   `mark_intro_done`, `pay_night` (NIGHT_COST 10). `new_game()` gives the free
@@ -797,7 +822,7 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   also saves `user://shots/title_*.png`). It erases every save slot:
   run it with a fresh XDG_DATA_HOME, never on Noah's PC.
 
-Ideas not done yet: music and ambient wind for the title, naming characters,
+Ideas not done yet: music and ambient wind for the title,
 a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
 
 ## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)

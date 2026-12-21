@@ -16,6 +16,9 @@ extends RefCounted
 ## Head pieces that leave the hair showing.
 const OPEN_HEADS := ["thornbark", "argent_bastion"]
 
+## The women's base model has a larger head than the sculpt the helms were cut for.
+const WOMENS_HELMS := 1.3
+
 
 static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	var out: Array[Node3D] = []
@@ -30,6 +33,8 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 		return out
 	var node := look.slot_holder(slot)
 	node.name = "Armor_" + slot
+	if slot == "head" and look.sex == "female" and look.has_node("VrmBody"):
+		node.scale = Vector3.ONE * WOMENS_HELMS
 	node.set_meta("armor_slot", slot)
 	node.set_meta("item_id", item.get("id", ""))
 	var mi := look.wear(load(path), node)

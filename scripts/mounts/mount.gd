@@ -282,7 +282,7 @@ func _sync_look_speeds() -> void:
 func _seat_height_for(who: Adventurer) -> float:
 	var hip := 0.95
 	if who.look and who.look.get("_d") is Dictionary:
-		hip = float(who.look.get("_d").get("hip_y", hip))
+		hip = float(who.look.get("_d").get("hip_y", hip)) * who.look.scale.y
 	return _seat_y + 0.05 - hip
 
 
