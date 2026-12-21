@@ -39,12 +39,31 @@ void vertex() {
 	POSITION.z = c.z / c.w * POSITION.w;
 }
 
+uniform float hand = 0.0;           // 1: cut by hand in wood (chisel facets, torn fibres, grime)
+
 void fragment() {
 	float ground = step(0.5, -face.z);     // the floor of the cut
 	float n = noise(at.xy * 26.0) * 0.6 + noise(at.xy * 71.0) * 0.4;
 	float left = smoothstep(1.0 - inlay_amount, 1.15 - inlay_amount, n + 0.08);
-	vec3 bottom = mix(floor_col, inlay, left);
-	ALBEDO = mix(wall_col * (0.8 + 0.3 * n), bottom, ground);
+	vec3 floor_c = floor_col;
+	vec3 wall_c = wall_col * (0.8 + 0.3 * n);
+	if (hand > 0.0) {
+		// the floor: gouged in short strokes, never flat, dirt packed in
+		float stroke = noise(vec2(at.x * 7.0 + at.y * 3.0, at.y * 40.0 - at.x * 12.0));
+		float gouge = noise(vec2(dot(at.xy, vec2(0.8, 0.6)) * 55.0, noise(at.xy * 9.0) * 4.0));
+		floor_c *= 0.7 + 0.9 * stroke * (0.6 + 0.4 * gouge);
+		// the walls: each chisel push left a flat facet of its own tone,
+		// fresh pale wood torn along the grain near the top, dark lower down
+		float facet = floor(noise(vec2(at.x * 11.0 + at.y * 7.0, at.z * 2.0)) * 4.0) / 4.0;
+		float fibre = noise(vec2(at.x * 4.0, at.y * 90.0)) * 0.6 + noise(vec2(at.x * 13.0, at.y * 220.0)) * 0.4;
+		float rim = smoothstep(-0.1, 0.45, at.z + (noise(at.xy * 30.0) - 0.5) * 0.35);
+		wall_c = wall_col * (0.65 + 0.35 * facet) * (0.75 + 0.5 * fibre);
+		wall_c = mix(wall_c, wall_col * vec3(1.75, 1.6, 1.4) * (0.75 + 0.5 * fibre), rim * 0.75);
+		wall_c *= mix(0.55, 1.0, rim);
+		left *= smoothstep(0.35, 0.6, noise(at.xy * 6.0 + 3.0));   // the gilding flaked off in patches
+	}
+	vec3 bottom = mix(floor_c, inlay, left);
+	ALBEDO = mix(wall_c, bottom, ground);
 	EMISSION = inlay * inlay_glow * left * ground;
 	ROUGHNESS = 0.85;
 	SPECULAR = 0.2;

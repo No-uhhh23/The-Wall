@@ -13,6 +13,7 @@ const SHOTS := {
 	"beams": [Vector3(-1.5, 1.4, 9.5), Vector3(-1.5, 1.4, 6)],
 	"post": [Vector3(-3.3, 1.7, 7.3), Vector3(-4.0, 1.6, 6.0)],
 	"sign": [Vector3(-1.2, 1.6, 7.6), Vector3(-1.5, 1.5, 6.2)],
+	"signclose": [Vector3(12.25, 1.85, 11.1), Vector3(12.1, 1.8, 10)],
 	"signpost": [Vector3(12.3, 1.9, 12.6), Vector3(12, 1.75, 10)],
 	"floor": [Vector3(6.5, 2.2, 9.5), Vector3(6.5, 0.0, 6.5)],
 	"shed": [Vector3(26, 2.0, 10), Vector3(22, 2.0, 2)],

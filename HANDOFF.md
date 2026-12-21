@@ -379,6 +379,11 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   grain, grime and scuffs, short splits only. Keys: `signboard` (Carving.board default), `sign_slab` (shop signs in
   TownBuilding._sign/_sign_post, the old board + frame pair is now one 0.09 m slab), `sign_slab_dark` (plaques, "Closed" boards).
   Carved letters cut deeper; shop-sign gilding mostly flaked out (Carving LOOKS dark_wood amount 0.55).
+- Hand-cut letters (Noah: "too clean"): Carving looks in HAND_CUT (wood, dark_wood) get a re-cut letter mesh: every edge
+  split every 4 cm (TextMesh meshes are INDEXED, expand by ARRAY_INDEX), each triangle fanned from its middle, every point
+  moved by `_wander` (whole letters lift, lean and resize; strokes wobble). Keep the fast wobble slow (freq ~4.5) or the
+  caps and walls split differently tear apart. carving.gdshader `hand` adds chisel facets, pale torn fibres at the rim,
+  gouged floors and patchy gilding. ~1.7k triangles a letter, meshes cached per line.
 - Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)

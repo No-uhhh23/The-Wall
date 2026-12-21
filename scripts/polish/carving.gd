@@ -41,7 +41,7 @@ static func cut(parent: Node, xf: Transform3D, text: String, size: Vector2, look
 	var depth: float = LOOKS[look].depth
 	for i in lines.size():
 		var room: float = size.y * float(weights[i]) * 1.28 / total
-		var mesh := _letters(lines[i].to_upper())
+		var mesh := _letters(lines[i].to_upper(), look in HAND_CUT)
 		var box := mesh.get_aabb()
 		if box.size.x > 0.0:
 			var s := minf(size.x / box.size.x, room / 1.28 / CAP)
@@ -60,12 +60,19 @@ static func cut(parent: Node, xf: Transform3D, text: String, size: Vector2, look
 
 
 const CAP := 0.7                # height of a capital in the meshes below
+## Looks cut by hand with a knife and chisel: letters lean, wander off the
+## line and come out a little different in size; strokes wobble (Noah: "too clean").
+const HAND_CUT := ["wood", "dark_wood"]
+const CUT_STEP := 0.04          # outline points this far apart, so the strokes can wobble
+
+static var _hand: FastNoiseLite
 
 
 ## One line of capitals, base line at y 0, one metre deep.
-static func _letters(line: String) -> ArrayMesh:
-	if _meshes.has(line):
-		return _meshes[line]
+static func _letters(line: String, hand := false) -> ArrayMesh:
+	var mkey := line + ("|hand" if hand else "")
+	if _meshes.has(mkey):
+		return _meshes[mkey]
 	if _font == null:
 		var v := FontVariation.new()
 		v.base_font = load(FONT)
@@ -95,9 +102,69 @@ static func _letters(line: String) -> ArrayMesh:
 			verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_TANGENT] = null
+		if hand:
+			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_meshes[line] = out
+	_meshes[mkey] = out
 	return out
+
+
+## Where a knife would have put this point: the whole letter shifted, tilted
+## and resized a little (slow noise along the line), the stroke edge wandering
+## (fast noise). Depends on x and y only, so the walls stay joined to the floor.
+static func _wander(p: Vector3, seed_x: float) -> Vector3:
+	var n := _hand
+	var x := p.x + seed_x
+	var lift := n.get_noise_2d(x * 1.1, 3.0) * 0.06
+	var grow := 1.0 + n.get_noise_2d(x * 1.6, 11.0) * 0.11
+	var lean := n.get_noise_2d(x * 1.3, 19.0) * 0.16
+	var q := Vector2(p.x + p.y * lean, p.y * grow + lift)
+	# (slow enough that a straight edge cut at other points still meets it: the
+	# letter's caps and walls are split differently where TextMesh adds points)
+	q += Vector2(n.get_noise_2d(q.x * 4.5, q.y * 4.5 + 40.0), n.get_noise_2d(q.x * 4.5 + 70.0, q.y * 4.5)) * 0.024
+	return Vector3(q.x, q.y, p.z)
+
+
+## Splits every edge into CUT_STEP pieces (the same on both triangles that share
+## it, so nothing tears), fans each triangle from its middle and lets every
+## point wander. Normals stay those of the straight cut.
+static func _hand_cut(verts: PackedVector3Array, normals: PackedVector3Array, index: Variant, seed_value: int) -> Array:
+	if _hand == null:
+		_hand = FastNoiseLite.new()
+		_hand.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_hand.frequency = 1.0
+	var sx := float(seed_value % 997) * 1.37
+	var ov := PackedVector3Array()
+	var on := PackedVector3Array()
+	var idx := PackedInt32Array(index) if index != null else PackedInt32Array(range(verts.size()))
+	for t in range(0, idx.size() - 2, 3):
+		var tri := [verts[idx[t]], verts[idx[t + 1]], verts[idx[t + 2]]]
+		var nrm: Vector3 = normals[idx[t]] if normals.size() > idx[t] else Vector3.BACK
+		var ring: Array[Vector3] = []
+		for e in 3:
+			var a: Vector3 = tri[e]
+			var b: Vector3 = tri[(e + 1) % 3]
+			var k := maxi(1, ceili(Vector2(b.x - a.x, b.y - a.y).length() / CUT_STEP))
+			for j in k:
+				ring.append(_wander(a.lerp(b, float(j) / k), sx))
+		if ring.size() == 3:
+			for v in ring:
+				ov.append(v)
+				on.append(nrm)
+			continue
+		var mid := _wander((tri[0] + tri[1] + tri[2]) / 3.0, sx)
+		for j in ring.size():
+			ov.append(mid)
+			ov.append(ring[j])
+			ov.append(ring[(j + 1) % ring.size()])
+			on.append(nrm)
+			on.append(nrm)
+			on.append(nrm)
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = ov
+	arr[Mesh.ARRAY_NORMAL] = on
+	return arr
 
 
 static var _cap := Vector2.ZERO
@@ -132,6 +199,7 @@ static func _materials(look: String, tint: Color) -> Array:
 		inside.set_shader_parameter("inlay", tint if tint.a > 0.0 else l.inlay)
 		inside.set_shader_parameter("inlay_amount", l.amount)
 		inside.set_shader_parameter("inlay_glow", l.glow)
+		inside.set_shader_parameter("hand", 1.0 if look in HAND_CUT else 0.0)
 		_mats[key] = [mouth, inside]
 	return _mats[key]
 
