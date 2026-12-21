@@ -17,7 +17,7 @@ const DIR := "res://art/loading/"
 const SETS := {
 	"shadow": {"painting": "shimmer_prism", "sun": Color(0.86, 0.8, 1.0), "fill": Color(0.5, 0.42, 0.72),
 		"rock": Color(0.24, 0.21, 0.31), "top": Color(0.34, 0.27, 0.46), "mote": Color(0.72, 0.5, 1.0), "rise": Vector3(0.05, 0.16, 0), "size": 0.022},
-	"life": {"painting": "deepwood_fireflies", "sun": Color(0.95, 1.0, 0.8), "fill": Color(0.4, 0.56, 0.4),
+	"life": {"painting": "deepwood_fireflies", "sun": Color(1.0, 0.98, 0.88), "fill": Color(0.47, 0.53, 0.46),
 		"rock": Color(0.25, 0.27, 0.22), "top": Color(0.22, 0.32, 0.1), "mote": Color(0.85, 1.0, 0.4), "rise": Vector3(0.06, 0.05, 0), "size": 0.028},
 	"metal": {"painting": "frostpeak_aurora", "sun": Color(0.84, 0.95, 1.0), "fill": Color(0.38, 0.55, 0.64),
 		"rock": Color(0.3, 0.34, 0.4), "top": Color(0.72, 0.8, 0.9), "mote": Color(0.9, 0.97, 1.0), "rise": Vector3(0.12, -0.3, 0), "size": 0.018},

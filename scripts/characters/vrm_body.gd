@@ -586,7 +586,7 @@ func vary(seed: int, class_id: String) -> void:
 	hair = want.get("hair_color", hair)
 	eyes = want.get("eye_color", eyes)
 	if want.has("skin"):
-		skin = (SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)] if not want.skin is Color else want.skin) * CLASS_SKIN.get(class_id, Color.WHITE)
+		skin = want.skin if want.skin is Color else SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)]   # as picked: no class wash
 	if want.has("height"):
 		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), old men often bald
