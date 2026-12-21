@@ -20,6 +20,7 @@ var panel: EssentialsPanel
 var hud: EssentialsHud
 var stash_menu: StashMenu
 var housing: Housing
+var songbook: SongbookMenu
 
 var _filter_layer: CanvasLayer
 var _filter: ColorRect
@@ -149,6 +150,7 @@ func _on_play_scene_ready(scene: Node, beyond: bool) -> void:
 		_beyond_tips(scene)
 	else:
 		_setup_stash(scene)
+		_setup_songbook(scene)
 		_outpost_tips(scene)
 
 
@@ -178,6 +180,7 @@ func _outpost_tips(scene: Node) -> void:
 	await get_tree().create_timer(3.0).timeout
 	if is_instance_valid(hud):
 		hud.tip("outpost", Tips.title("outpost"), Tips.text("outpost"))
+		hud.tip("music", Tips.title("music"), Tips.text("music"))
 
 
 # --- The Stash House ----------------------------------------------------------
@@ -192,6 +195,19 @@ func _setup_stash(scene: Node) -> void:
 	housing.hud = hud
 	scene.add_child(housing)
 	housing.setup(scene, stash_menu)
+
+
+# --- The town's music ----------------------------------------------------------
+
+## The songbook (B) and the stand on the plaza where the players play.
+func _setup_songbook(scene: Node) -> void:
+	songbook = SongbookMenu.new()
+	songbook.music = music
+	songbook.hosts = scene.get_node_or_null("OutpostHosts")
+	scene.add_child(songbook)
+	var stand := PlayersStand.new()
+	stand.menu = songbook
+	scene.add_child(stand)
 
 
 # --- Autosave -----------------------------------------------------------------

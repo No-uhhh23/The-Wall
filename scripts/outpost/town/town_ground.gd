@@ -30,7 +30,7 @@ var paint := PackedByteArray()      # RGBA8
 var carve := PackedFloat32Array()   # 0..1 stream carve
 var lvl := PackedFloat32Array()     # street level per cell (ramps and building pads)
 var hgt := PackedFloat32Array()     # final height per cell, filled by finish()
-var _pads: Array = []               # [center, half, yaw, level, feather, round]
+var _pads: Array = []               # [center, half, yaw, level, feather, yields]
 var _noise := FastNoiseLite.new()
 
 
@@ -92,10 +92,11 @@ func stamp_flat_rect(center: Vector2, half: Vector2, yaw: float, feather: float)
 
 ## A level pad (building footprint, ring, camp): pressed flat at one height.
 ## Pads are applied together by finish(): every pad's core stays perfectly
-## level, and only the ground between pads blends.
-func stamp_pad(center: Vector2, half: Vector2, yaw: float, level: float, feather: float = 9.0) -> void:
+## level, and only the ground between pads blends. A pad that yields leaves the
+## cores stamped before it alone (a stall beside a house).
+func stamp_pad(center: Vector2, half: Vector2, yaw: float, level: float, feather: float = 9.0, yields: bool = false) -> void:
 	stamp_flat_rect(center, half, yaw, feather)
-	_pads.append([center, half, yaw, level, feather])
+	_pads.append([center, half, yaw, level, feather, yields])
 
 
 func _apply_pads() -> void:
@@ -119,7 +120,7 @@ func _apply_pads() -> void:
 					var lx := maxf(absf(c * dx - s * dz) - half.x, 0.0)
 					var lz := maxf(absf(s * dx + c * dz) - half.y, 0.0)
 					if pass_no == 0:
-						if lx <= 0.0 and lz <= 0.0:
+						if lx <= 0.0 and lz <= 0.0 and not (pd[5] and core[k] == 1):
 							lvl[k] = pd[3]
 							core[k] = 1
 					else:

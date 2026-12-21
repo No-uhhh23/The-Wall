@@ -4,6 +4,7 @@ extends CanvasLayer
 ##   * a compass strip at the top with markers (quest waypoint, the Stash
 ##     House, the nearest shaft, the way home beyond the Wall, dropped packs,
 ##     bosses nearby, and your own marked spot),
+##   * the round minimap in the top right corner (Minimap),
 ##   * a "Saving" sign when the game autosaves,
 ##   * first-time tips (one card at a time, each shown once per save),
 ##   * a "what you lost" line after you die beyond the Wall.
@@ -31,6 +32,7 @@ var controller: Node
 var pin = null               # Vector3 or null
 
 var _strip: Control
+var minimap: Minimap
 var _markers: Array = []      # [{kind, pos: Vector3, label}]
 var _scan_t := 0.0
 var _save_sign: Control
@@ -68,6 +70,12 @@ func _ready() -> void:
 	_strip.offset_bottom = 14 + STRIP_H + 22
 	_strip.draw.connect(_draw_strip)
 	root.add_child(_strip)
+
+	minimap = Minimap.new()
+	minimap.name = "Minimap"
+	minimap.hud = self
+	minimap.visible = false
+	root.add_child(minimap)
 
 	_save_sign = UiTheme.hbox(8)
 	_save_sign.anchor_left = 1.0
@@ -133,20 +141,26 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		_strip.visible = false
+		minimap.visible = false
 		return
-	var show: bool = EssentialsSettings.get_value("compass") and _gameplay_view()
+	var play := _gameplay_view()
+	var show: bool = EssentialsSettings.get_value("compass") and play
 	_strip.visible = show
+	minimap.visible = EssentialsSettings.get_value("minimap") and play
 	if _beyond_label == null:
 		var scene := get_tree().current_scene
 		_beyond_label = scene.get_node_or_null("HUD/CompassLabel") as Control if scene else null
 	if _beyond_label:
 		_beyond_label.visible = not EssentialsSettings.get_value("compass")
-	if not show:
+	if not show and not minimap.visible:
 		return
 	_scan_t -= delta
 	if _scan_t <= 0.0:
 		_scan_t = 0.5
 		_scan()
+		minimap.rescan()
+	if minimap.visible:
+		minimap.refresh(delta)
 	_strip.queue_redraw()
 
 

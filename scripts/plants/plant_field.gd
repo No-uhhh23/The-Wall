@@ -19,12 +19,16 @@ var cell := 256.0
 var tree_range := 1500.0
 var low_range := 400.0
 var count := 0
+## func(x, z) -> height, in this field's own space. With it, the roots of the
+## trees near the camera follow the slope they stand on.
+var ground := Callable()
 
 var _xf: Array[Transform3D] = []
 var _col := PackedColorArray()
 var _sp: Array[String] = []
 var _var := PackedByteArray()
 var _grid := {}              # Vector2i -> PackedInt32Array
+var _lie := {}               # tree -> Color: rise per metre toward +x, -x, +z, -z
 var _near := {}              # "species/variant/level" -> MultiMeshInstance3D
 var _last := Vector3.INF
 
@@ -80,10 +84,11 @@ func _exit_tree() -> void:
 	PlantMotion.fields.erase(self)
 
 
-func _instance(mesh: Mesh, n: int) -> MultiMeshInstance3D:
+func _instance(mesh: Mesh, n: int, lie := false) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = lie
 	mm.mesh = mesh
 	mm.instance_count = n
 	var mmi := MultiMeshInstance3D.new()
@@ -123,7 +128,7 @@ func follow(eye: Vector3) -> void:
 		var ids: PackedInt32Array = want[key]
 		if not _near.has(key):
 			var p := key.split("/")
-			var mmi := _instance(PlantMesh.lod(p[0], int(p[1]), int(p[2]), toon), 0)
+			var mmi := _instance(PlantMesh.lod(p[0], int(p[1]), int(p[2]), toon), 0, ground.is_valid() and not PlantMesh.is_low(p[0]))
 			mmi.name = "Near_" + key.replace("/", "_")
 			if PlantMesh.is_low(p[0]) and p[2] == "1":
 				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,7 +140,24 @@ func follow(eye: Vector3) -> void:
 		for n in ids.size():
 			mm.set_instance_transform(n, _xf[ids[n]])
 			mm.set_instance_color(n, _col[ids[n]])
+			if mm.use_custom_data:
+				mm.set_instance_custom_data(n, _slope(ids[n]))
 		mm.visible_instance_count = ids.size()
+
+
+func _slope(i: int) -> Color:
+	if not _lie.has(i):
+		var o := _xf[i].origin
+		var d := float(PlantMesh.SPECIES[_sp[i]].r) * 4.0 * _xf[i].basis.y.length()
+		var y: float = ground.call(o.x, o.z)
+		var rise := PackedFloat32Array()
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+			# where the ground curves away under a root, go by the lower part
+			var near: float = (ground.call(o.x + way.x * d, o.z + way.y * d) - y) / d
+			var far: float = (ground.call(o.x + way.x * d * 2.0, o.z + way.y * d * 2.0) - y) / (d * 2.0)
+			rise.append(minf(near, far))
+		_lie[i] = Color(rise[0], rise[1], rise[2], rise[3])
+	return _lie[i]
 
 
 func _want(want: Dictionary, key: String, i: int) -> void:

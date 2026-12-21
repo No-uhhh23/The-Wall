@@ -48,7 +48,7 @@ func build(p_region: String, p_seed: int, _title: String, _under: String) -> voi
 	for i in inner.size() - 1:
 		var n := -_side(inner, i)
 		_quad(st, _v(inner[i], 0.0), _v(inner[i + 1], 0.0), _v(inner[i + 1], -DEPTH), _v(inner[i], -DEPTH), n)
-	_quad(st, Vector3(-HW, 0.02, 0.0), Vector3(HW, 0.02, 0.0), Vector3(HW, 0.02, -DEPTH), Vector3(-HW, 0.02, -DEPTH), Vector3.UP)
+	_quad(st, Vector3(-HW, 0.02, -0.4), Vector3(HW, 0.02, -0.4), Vector3(HW, 0.02, -DEPTH), Vector3(-HW, 0.02, -DEPTH), Vector3.UP)
 	_add(st, ashlar, "Passage")
 	var dark := MeshInstance3D.new()
 	var q := QuadMesh.new()
@@ -64,9 +64,12 @@ func build(p_region: String, p_seed: int, _title: String, _under: String) -> voi
 	# A faint light from the symbols, so the door can be found in the gloom.
 	var l := OmniLight3D.new()
 	l.light_color = ShaftGate.STYLES[region].glow
-	l.light_energy = 0.45 + rng.randf() * 0.15
-	l.omni_range = 7.0
-	l.position = Vector3(0, height * 0.75, 1.6)
+	# From inside the passage: the glow spills out of the opening and grazes
+	# the carving's edges instead of lighting the face flat.
+	l.light_energy = 1.6 + rng.randf() * 0.3
+	l.omni_range = 8.0
+	l.omni_attenuation = 1.8
+	l.position = Vector3(0, height * 0.45, -2.2)
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 70.0
 	l.distance_fade_length = 20.0

@@ -10,9 +10,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
-  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms are fitted per sex by `ArmorBuilder.HELM_FIT`.
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
-  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+  Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
+  Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
@@ -154,6 +155,15 @@ where it left the published `main`), not with a plain `git merge`.
       near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
    5. **Roots for all trees: DONE**. `PlantMesh._foot()`, one `ROOTS` entry per species.
       Gallery: `tests/tree_roots_shots.gd`.
+      Trunks redone (Dec 21, Noah: "tree trunks look scuffed"): birch bark is drawn in
+      `plant_bark_body.gdshaderinc` (`birch`: paper, thin dashes, rough scars, dark foot);
+      `_tube(fit)` keeps bark proportions on thin limbs; the foot's UVs run the same way
+      round as the trunk's (no seam). Roots lie on the slope: `PlantField.ground`
+      (func(x, z) -> height) feeds INSTANCE_CUSTOM for the near trees; set it for any new
+      field on uneven land. Side roots curl out of their root and thin to nothing
+      (no elbows or cut ends). TownMesh keys `bark` / `bark_pale` now use
+      `great_bark.gdshader` (were plank patterns): Elder Tree, stumps, hollow logs. Isle
+      trees are real PlantField trees.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
       blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
       (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
@@ -202,6 +212,13 @@ where it left the published `main`), not with a plain `git merge`.
       cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
       rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
       symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
+      Round 3 (same night): cold light shafts from the roof in rooms 0/2/4/6
+      (`WallCavern._shaft`, SpotLight + additive cone `cave_beam.gdshader`), warm room lights
+      1.8/30 m, real mushrooms (`CaveDressing.mushroom_mesh`) with lights, `CaveAir` gives the
+      camera its own environment inside (dark blue-black fog, faded, instant on teleport),
+      the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
+      crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
+      up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -475,6 +492,17 @@ Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, pla
 against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
 walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
 timer) and fails on main as well now and then.
+
+## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
+
+Noah: windows were too bright, and at night some people should be asleep. `HOURS` gives every
+`trade_look` its evening (first and last window dark, up again, share of empty rooms). The hours
+of each window sit in the vertex colour of its "pane" glass; `town_surface.gdshader` compares
+them with `glass_time`, which DayNight sets. No extra draws or nodes. White (or no colour) = lit
+all night, so glass built elsewhere just stays on. Call `b.light_window(ground)` before each new
+"pane" box. Lamps inside a sleeping house go down to `DayNight.ASLEEP` (node meta `town_bed`).
+Brightness: `WINDOW_NIGHT` in day_night.gd; much above 2.3 the bloom eats the lead lattice.
+See one house at an hour: `tests/building_personality_shots.gd -- Tailor --hour=22.6 --out=DIR`.
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
@@ -1641,6 +1669,24 @@ Not done yet: NPCs going home at night / shops closing, weather, moon phases,
 time passing in the intro prologue, night spawns beyond the Wall (the monsters
 thread is adding those on its side with `WorldTime.is_night()`).
 
+## Round minimap (`scripts/essentials/minimap.gd`, Dec 21)
+
+Top right corner, in the outpost, the cave and beyond. Turns with the camera
+(up = where you look, red N = north). `EssentialsHud` makes it and shares its
+compass markers; gates come from `GateLocks.is_known`, so unfound ones stay
+hidden (the blue diamond is the nearest open gate home). Switch: Keys &
+accessibility > "Round minimap" (`EssentialsSettings` "minimap").
+- The world is never drawn a second time in play. `MiniCharts` makes the ground
+  once a session behind the loading curtain: the outpost is the Map page's
+  photograph plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
+  changes, it also follows `WallCavern.MESH_VERSION`); beyond is painted by
+  `minimap.gdshader` from the height grid, ground colours and trails.
+- HUD panels in that corner call `Minimap.sit_below(panel)` after setting their
+  offsets (quest trackers do). `Minimap.veil` fades them (homecoming card does).
+- `MapCharts.capture_outpost` now starts below the Wall's overhang, so the Map
+  page shows the forest and the trail to the fissure too.
+- Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
+
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
 
 Features every extraction game and open-world action RPG has, added in one
@@ -2485,13 +2531,27 @@ drives `set_phase` and `telegraph`. Pictures: `tests/boss_look_shots.gd` (OUT, O
 Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws had it backwards.
 `toon_cloth` no longer flips NORMAL on back faces (Godot already does), so capes are not pale from behind.
 
-## Music (Dec 18)
+## Music (Dec 18, big update Dec 21)
 
-`tools/music/render.py` (numpy, scipy, soundfile; about 7 minutes for everything) renders the 27 tracks in
-`audio/music/` from `scores.py`. `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and
-`pick_track()` the file: a day and a night theme per region, castle, ruins, cave, vault. The boss theme is
-three layers of equal length; `set_boss(on, stage)` adds one per stage. Wild themes resume where they left
-off and rest after two plays. Test: `tests/music_test.gd`. Nobody has listened to it by ear yet.
+`MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
+`audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
+
+**The outpost plays a ten-song playlist the player shapes** (`scripts/essentials/songbook.gd`). It moves on by
+itself at the end of a time through, after about two minutes (`MusicDirector._next_song`, SONG_TIME). Per song: click to
+hear it now, a heart (favorite: two turns per round instead of one), a switch (off: skipped; the last one can't be
+switched off). Also repeat, next, volume. Kept in `EssentialsSettings` ("songs_favorite", "songs_off", "song_repeat"),
+so shared by every save. Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a small canopied
+stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
+`songbook_menu.gd` is both the "now playing" plate (top left under the clock) and the list. Closed during the intro,
+duels and while another screen is open. No controller button (the pad is full): use the stand.
+Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
+To add a song: write it in `tools/music/songbook.py`, render, add a row to `Songbook.SONGS`.
+
+**Rendering** (dev machine only): `tools/music/render.py [names]` (numpy, scipy, soundfile; about 12 minutes for
+all 36, 3 workers, 6 GB of memory: don't run Godot beside it on a 16 GB box). Since Dec 21 the instruments are real recordings (`samples.py`, CC0 libraries VCSL
+and VSCO-2-CE, about 2.4 GB, not in the repo): clone both into one folder and set `WALL_SAMPLES` to it. Every take's
+pitch is measured on load, because the file names disagree about octaves and tuning. Choirs, duduk, pipes, bowls and
+deep drums are still synthesised (`engine.py`). Noah has heard the ten outpost songs and loves them; the older 27 re-recorded tracks he has not commented on.
 
 ## Deeper skills (Dec 18)
 
@@ -2567,16 +2627,25 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
-- `voices.gd`: creature sounds made in code on worker threads (`KINDS` = throats, `ACTS` = call,
-  strike, hurt, death, idle). `get_stream()` returns null until a sound is ready.
-  `kind_of(def)` picks the throat from a MobCatalog entry, `pitch_of(def)` from its size.
-  Recordings win: `res://audio/voices/<kind>_<act>_<0|1>.ogg`.
-- `mob_voices.gd`: watches the state and health of monsters within 46 m; mobs know nothing of it.
+- `voices.gd`: creature sounds. **Monsters use real recordings (Dec 21)**: `audio/mobs/<kind>_<act>_<n>.ogg`
+  (acts: call, strike, hurt, death, idle) and `audio/mobs/fx_<name>_<n>.ogg` (bite, claw, ram, slam, breath,
+  shots, steps, wings). Drop in another `_<n>` and it is used. Only horses and snorts are still made in code
+  (`KINDS`). `kind_of(def, id)` picks the voice: `BY_ID` first, else from the body.
+  A new monster needs nothing; give it a line in `BY_ID` if its body plan's voice does not suit.
+- `tools/sfx/mobs/build.py` rebuilds the files from OpenGameArt CC0 packs (list and links in
+  `audio/mobs/CREDITS.md`): each take is a few recordings layered at a chosen speed. Every file ends at the
+  same loudness, so the mix lives only in `mob_voices.gd` (`LEVEL`, `REACH`).
+- `mob_voices.gd`: watches state, health and the attack timeline (`_attack`, `_attack_t`, `_attack_struck`,
+  `_attack_landed`: keep their meaning) of monsters within 46 m (bosses 90 m), and listens to
+  `MobRig.sound_beat(name, strength)` when the rig has it (footfall, wing, ground_hit; heavy monsters step
+  aloud). The throat strains 0.22 s before the blow, the blow sounds on the strike. `CHORUS` keeps packs from
+  shouting in unison. Sounds follow the body, pan, dull and fade (small: gone by ~45 m; bosses carry 120 m).
+  Test: `tests/mob_sounds_test.gd` (every monster and attack has a recording; levels per ear by distance).
 - `mount_sounds.gd`: footfalls from MountRig's leg phase on the ground `Footsteps` reports,
   hooves for horses and rams, wingbeats, snorts and calls.
 - `wildlife.gd`: ground flocks that startle, soaring birds, butterflies, songs per region and
   time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
-- Nobody has listened to these by ear yet; they were only measured (pitch, level, brightness).
+- Nobody has listened to these (or the recorded monster sounds) by ear yet; they were only measured (pitch, level, brightness).
 - Test: `tests/wildlife_test.gd` (SHOT_OUT=<dir> with a window for pictures).
 
 ## Signs, captions, castle stairs, night (Dec 18)
@@ -2837,6 +2906,21 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
 
+## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
+- Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
+  stair steps and every dithered fade (trees between LODs) showed as dots. Setting `upscaler` (Display > Upscaling),
+  default "Sharp (FSR 2)": temporal, rebuilds a 4K picture from several frames, also used at 100% scale as antialiasing.
+  Needs Forward+; anything else falls back to FSR 1 / bilinear.
+- Cost on Noah's 3060 Ti at 4K, beyond (his game was running, so only the ratios count): FSR 2 from 1080p about
+  1.1-1.4x the old frame's GPU time, from 1440p about 1.6-1.8x. Hence the cap stays at 1080p. Worth re-timing with
+  the game closed. During a fast camera turn edges still show a fine dotted fringe at the 1080p cap.
+- Screen effects that differ per frame or read the pixel grid now go through a temporal filter: moving things need real
+  motion vectors (node transforms and TIME are fine; plants driven by `plant_wind` are not covered, small sway only).
+- BeyondTerrain: LOD step 8 dropped, ranges 450 / 1200 m (far ridges had flat 32 m facets).
+- water_pbr: far swells bend and sink into gust patches, so lakes no longer look striped from a hill.
+- `tests/far_view_shots.gd`: same far view per upscaler, `--pan` for ghosting, `--gpu=8` for timings taken in turns.
+  FSR 2 does not get through on the cloud's software renderer (use `--modes=none:1` there); compare it on a real card.
+
 ## Secret places looks (2026-12-21, thread "Make secret places look special")
 - Grotto hills (`SecretBuilder._knoll`): the heap of round "mound" blobs is gone. One height field over the chamber
   rises from under the ground to a lumpy crown, with a brow over the passage and a rock face at the mouth (open over
@@ -2895,3 +2979,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   `WeaponBalance` now weights sustained (mana-bound) damage more for staves and wands (burst share capped at
   0.6, was 0.85), so the paper rating matches the playtest. Playtest `--mobs`: 0 flags, staff ~18-20 dps on
   bosses, no more 150 s timeouts. `weapons_test --part=6/6` passes (wands rate ~10% lower on paper, same in play).
+
+## Market stalls at street level (Dec 21, thread "Lower market stalls to eye level")
+- The stalls stood on stone plinths up to 1.2 m tall, so counters were over the player's head. The plinths are gone:
+  `TownBuilder._plan_stalls` picks every stall's place before the ground is shaped, and `_stamp_all` levels the ground
+  under each at the height of the street in front (`TownGround.stamp_pad(..., yields)`: the houses' own ground wins).
+  Furs, Gems, Bolts, Rope, Cloth and Shields moved to roomier spots.
+- `_hits_footprint` now counts the stalls and the ground before their counters (`STALL_ROOM`), so ruins, trees and
+  lamps stay clear. Lamps and bunting posts slide along the street past a stall (`_clear_roadside`).
+- Pots stand past the crate or barrel instead of inside it. `CACHE_VERSION` 9: the town rebuilds once.
+- Checks: ground under all 14 stalls level within 1 cm; `town_test` 40/40; `shops_test`; `props_seated_test` lists
+  nothing in the market (3 left: two stream lips over the cliff, one terrace stone at (-241.6, -54.2)).

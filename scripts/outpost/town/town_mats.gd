@@ -76,7 +76,7 @@ const SURFACES := {
 	"cobble": [P.COBBLES, Color(0.6, 0.56, 0.5), Color(0.33, 0.32, 0.28), Vector2(0.32, 0.32), {}],
 	"flagstone": [P.FLAGSTONE, Color(0.68, 0.64, 0.57), Color(0.38, 0.36, 0.32), Vector2(1.0, 1.0), {}],
 	# leaded window glass: reflects the sky by day, lamplight glows through (emission)
-	"pane": [P.GLASS, Color(0.42, 0.38, 0.3), Color(0.12, 0.11, 0.1), Vector2(0.24, 0.3), {"emission_color": Color(1.0, 0.72, 0.4), "emission_energy": 0.55,
+	"pane": [P.GLASS, Color(0.42, 0.38, 0.3), Color(0.12, 0.11, 0.1), Vector2(0.24, 0.3), {"emission_color": Color(1.0, 0.63, 0.3), "emission_energy": 0.55,
 		"specular_strength": 0.8, "specular_glossiness": 96.0, "bump_strength": 0.0, "grime": 0.0, "streak_amount": 0.0, "detail_strength": 0.0, "paint_strength": 0.04}],
 	"pane_cool": [P.GLASS, Color(0.55, 0.62, 0.68), Color(0.12, 0.11, 0.1), Vector2(0.24, 0.3), {"emission_color": Color(0.55, 0.72, 0.9), "emission_energy": 0.35,
 		"bump_strength": 0.0, "grime": 0.0, "streak_amount": 0.0, "detail_strength": 0.0, "paint_strength": 0.04}],
@@ -94,8 +94,6 @@ const SURFACES := {
 	"parchment": [P.PLAIN, Color(0.9, 0.84, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_cap": [P.PLAIN, Color(0.75, 0.3, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"bark": [P.PLANKS, Color(0.4, 0.3, 0.22), Color(0.2, 0.15, 0.1), Vector2(4.0, 0.12), {"gap_width": 0.25, "grime": 0.0, "alt_color": Color(0.4, 0.48, 0.3), "alt_amount": 0.4, "nail_amount": 0.0, "streak_amount": 0.0, "rustic": false}],
-	"bark_pale": [P.PLANKS, Color(0.66, 0.62, 0.56), Color(0.3, 0.28, 0.26), Vector2(4.0, 0.12), {"gap_width": 0.2, "grime": 0.0, "nail_amount": 0.0, "streak_amount": 0.0, "rustic": false}],
 	# wares and props (TownWares): food, hides, leather, glass, metal
 	"bread": [P.PLAIN, Color(0.8, 0.55, 0.28), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"crust": [P.PLAIN, Color(0.56, 0.33, 0.16), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -287,6 +285,17 @@ static func get_mat(key: String) -> Material:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm
+	elif key in ["bark", "bark_pale"]:
+		# the Heart Tree's bark, on smaller limbs
+		var bm := ShaderMaterial.new()
+		bm.shader = load("res://art/shaders/great_bark.gdshader")
+		bm.set_shader_parameter("swell", 0.0)
+		bm.set_shader_parameter("moss_low", 0.08)
+		if key == "bark_pale":
+			bm.set_shader_parameter("furrow", Color(0.27, 0.25, 0.23))
+			bm.set_shader_parameter("plate_a", Color(0.60, 0.57, 0.52))
+			bm.set_shader_parameter("plate_b", Color(0.70, 0.67, 0.61))
+		m = bm
 	elif key == "crystal":
 		m = load("res://scripts/outpost/town/shrine.gd").crystal_material(0.8, false)
 	elif key == "void":

@@ -39,10 +39,11 @@ const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const LilyFinish := preload("res://scripts/outpost/town/lily_finish.gd")
+const Hours := preload("res://scripts/outpost/town/town_hours.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
-## The things that give a house its character are drawn this far off, without shadows.
 ## These hang something big on the wall over the door (TownCharacter), so no window there.
 const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", "stargazer", "cider", "adventurer", "carver", "hunter", "clocks"]
+## The things that give a house its character are drawn this far off, without shadows.
 const TRADE_RANGE := 150.0
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
@@ -59,6 +60,7 @@ var drng: RandomNumberGenerator   # details only (TownDetails), so they never re
 var spec: Dictionary
 var node: Node3D
 var markers := {}
+var _night := RandomNumberGenerator.new()      # its own dice for who sleeps when
 var lights: Array = []        # [local pos, colour, energy, range]
 var smoke_points: Array = []  # local positions of chimney tops
 var labels: Array = []        # [local pos, yaw, text, size]
@@ -107,6 +109,8 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	elif w < 2.0 * T + 1.6 + 5.8 + 1.5:
 		spec["stairs"] = false   # too small for a walkable stair; upper floors are lofts
 	door_x = s.get("door_x", 0.0)
+	_night.seed = hash(s.name) + 41
+	light_window(false)
 	node = Node3D.new()
 	node.name = s.name
 	node.position = s.pos
@@ -150,6 +154,9 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	for e: Array in window_spots:
 		ws.append([node.to_global(e[0]), node.global_basis * (e[1] as Vector3)])
 	node.set_meta("town_windows", ws)
+	var bed: Array = Hours.bedtime(s.get("trade_look", ""))
+	if not bed.is_empty():
+		node.set_meta("town_bed", bed)      # DayNight turns the lamps inside down
 	return {"node": node, "door": door, "markers": gm}
 
 
@@ -172,6 +179,11 @@ func _plan_towers() -> void:
 			cs = -float(side)
 		var k: float = spec.get("stack", 1.0)
 		_stack_at = Vector3(cs * (out_hw + 0.45 + (k - 1.0) * 0.5), rng.randf_range(-hd * 0.4, hd * 0.2), 0.72 * k)
+
+
+## The next window belongs to another room: roll its hours.
+func light_window(ground: bool) -> void:
+	tm.glass = Hours.window(spec.get("trade_look", ""), ground, _night)
 
 
 ## The side wall with neither chimney nor turret on it: where the yard goes.
@@ -436,6 +448,7 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 						break
 				if not found:
 					continue
+			light_window(ground)
 			window_spots.append([at.call(x) + Vector3(0, wy, 0), fb.z])
 			var wh := 1.25 if ground else 1.15
 			var arched: bool = spec.get("arched_windows", false)
@@ -802,6 +815,7 @@ func _turret(side: int) -> void:
 		if absf(p.x) < top_hw + 0.6 and p.z < hd + jetty * (floors - 1) + 0.7 and h * 0.7 - 0.6 < top_y + 2.4:
 			continue   # it would look into the house
 		tm.push_at(p, rad_to_deg(atan2(cos(a), sin(a))))
+		light_window(false)
 		_slit(0.45, 0.85)
 		tm.pop()
 		window_spots.append([p, Vector3(cos(a), 0, sin(a))])
@@ -1116,6 +1130,7 @@ func _round_tower() -> void:
 			if k == 0 and Vector2(p.x, p.z - r).length() < 1.4:
 				continue
 			tm.push_at(p + Vector3(0, h1 * 0.55 + k * hu, 0), rad_to_deg(a))
+			light_window(k == 0)
 			_slit(0.42, 1.0)
 			tm.pop()
 			window_spots.append([p + Vector3(0, h1 * 0.55 + k * hu, 0), Vector3(sin(a), 0, cos(a))])
