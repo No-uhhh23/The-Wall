@@ -1641,6 +1641,24 @@ Not done yet: NPCs going home at night / shops closing, weather, moon phases,
 time passing in the intro prologue, night spawns beyond the Wall (the monsters
 thread is adding those on its side with `WorldTime.is_night()`).
 
+## Round minimap (`scripts/essentials/minimap.gd`, Dec 21)
+
+Top right corner, in the outpost, the cave and beyond. Turns with the camera
+(up = where you look, red N = north). `EssentialsHud` makes it and shares its
+compass markers; gates come from `GateLocks.is_known`, so unfound ones stay
+hidden (the blue diamond is the nearest open gate home). Switch: Keys &
+accessibility > "Round minimap" (`EssentialsSettings` "minimap").
+- The world is never drawn a second time in play. `MiniCharts` makes the ground
+  once a session behind the loading curtain: the outpost is the Map page's
+  photograph plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
+  changes, it also follows `WallCavern.MESH_VERSION`); beyond is painted by
+  `minimap.gdshader` from the height grid, ground colours and trails.
+- HUD panels in that corner call `Minimap.sit_below(panel)` after setting their
+  offsets (quest trackers do). `Minimap.veil` fades them (homecoming card does).
+- `MapCharts.capture_outpost` now starts below the Wall's overhang, so the Map
+  page shows the forest and the trail to the fissure too.
+- Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
+
 ## Genre essentials (`scripts/essentials/`, autoload `Essentials`)
 
 Features every extraction game and open-world action RPG has, added in one

@@ -21,6 +21,7 @@ const DEFAULTS := {
 	"toggle_block": false,       # tap RMB / LT instead of holding
 	"tips": true,                # first-time tips
 	"compass": true,
+	"minimap": true,
 	"autosave_minutes": 3,       # 0 = off
 	"dynamic_music": true,
 	"stick_look_speed": 1.0,     # right stick camera speed multiplier
