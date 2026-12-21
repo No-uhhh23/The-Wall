@@ -32,8 +32,8 @@ def garb_shadow(o):
 
 
 def garb_life(o):
-    """Verdant: a leaf-cut tunic over soft linen, bark bracers, a laurel and green-gold hair."""
-    L, D, T = "#5d9a3a", "#2f5a2c", "#e6dcc0"
+    """Verdant: a leaf-cut tunic over moss-dyed linen, bark bracers, a laurel and green-gold hair."""
+    L, D, T = "#5d9a3a", "#2f5a2c", "#7f8757"   # T: moss-dyed linen (pale linen read as bare skin)
     o.mane("#3f5a26", "#c0c85a", sides=.05, back=.05 if not o.girl else .12, fringe=.8, part=-18, w=.021, lift=.012, seed=5)
     if o.girl: o.tail(o.hd(0, -.05, -.095), [(.02, -.10, -.03), (.05, -.22, .01), (.07, -.34, .04)], n=5, w=.018, spread=.012, col="#3f5a26", col2="#c0c85a", sway=.12)
     with both(o.head):

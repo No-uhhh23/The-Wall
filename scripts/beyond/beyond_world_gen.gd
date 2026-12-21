@@ -15,7 +15,7 @@ extends RefCounted
 ## Everything is deterministic from SEED: change SEED for a new world.
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
-const VERSION := 10
+const VERSION := 11
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -28,6 +28,12 @@ const WALL_HEIGHT := 760.0
 const PASSES := "res://scripts/beyond/beyond_passes.json"
 const PASS_BED := 6.0                    # half width of the level floor (m)
 const PASS_REACH := 64.0                 # how far the banks can spread (m)
+## The ground a way-back gate stands on is made level, in the gate's own frame
+## (BeyondArch: x across, z out of the mouth): under the crag, the tunnel and
+## the whole paved court, a little under its stones.
+const GATE_PAD := Rect2(-18.0, -26.0, 36.0, 41.0)
+const GATE_SINK := 0.2
+const GATE_BACK := 7.0                   # the gate stands this far behind its spawn
 
 enum Biome { VALE, DEEPWOOD, FROSTPEAKS, BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS }
 
@@ -55,6 +61,9 @@ var heights := PackedFloat32Array()
 var ground := PackedByteArray()   # RGB per sample
 var rock := PackedByteArray()     # RGB per sample
 var biome := PackedByteArray()    # dominant Biome per sample
+## Where each BeyondTravel spawn stands and which way it faces: key -> [Vector3, yaw].
+## Settled before the ground there is levelled, so ask here, not find_flat().
+var arrivals := {}
 
 var _n_temp: FastNoiseLite
 var _n_moist: FastNoiseLite
@@ -141,6 +150,41 @@ func generate(passes := true) -> void:
 	_relax()
 	if passes:
 		_carve_passes()
+	_find_arrivals()
+	if passes:
+		for s: StringName in arrivals:
+			_level_gate(arrivals[s][0], arrivals[s][1])
+
+
+func _find_arrivals() -> void:
+	arrivals = {}
+	for s: StringName in BeyondTravel.SPAWNS:
+		var xz := find_flat(BeyondTravel.SPAWNS[s].xz, 120.0, 2.0)
+		var pos := Vector3(xz.x, height_at(xz.x, xz.y), xz.y)
+		# Facing roughly the heart of the land, turned to suit the ground.
+		arrivals[s] = [pos, BeyondArch.best_yaw(self, pos, atan2(xz.x, xz.y))]
+
+
+## Levels the ground for the gate behind the spawn at `pos`, with banks that
+## steepen until they meet the land around.
+func _level_gate(pos: Vector3, yaw: float) -> void:
+	var out := Basis(Vector3.UP, yaw)
+	var gate := pos + out.z * GATE_BACK
+	var y := pos.y - GATE_SINK
+	const REACH := 72
+	var cx := roundi((gate.x + HALF) / SPACING)
+	var cz := roundi((gate.z + HALF) / SPACING)
+	var n := int(REACH / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, SIZE - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
+			var w := Vector3(xi * SPACING - HALF - gate.x, 0, zi * SPACING - HALF - gate.z)
+			var p := Vector2(-w.dot(out.x), -w.dot(out.z))   # the gate looks back at the spawn
+			var off := (p - p.clamp(GATE_PAD.position, GATE_PAD.end)).length()
+			# One cell more: the ground between samples has to be level too.
+			var d := maxf(off - SPACING, 0.0)
+			var bank := 0.35 * d + 0.03 * d * d
+			var i := zi * SIZE + xi
+			heights[i] = clampf(heights[i], y - bank, y + bank)
 
 
 ## Cuts the baked passes into the land, so that no valley, plateau or arrival
@@ -461,6 +505,7 @@ func save_cache() -> void:
 	f.store_var(ground)
 	f.store_var(rock)
 	f.store_var(biome)
+	f.store_var(arrivals)
 
 
 func load_cache() -> bool:
@@ -473,7 +518,8 @@ func load_cache() -> bool:
 	ground = f.get_var()
 	rock = f.get_var()
 	biome = f.get_var()
-	return heights.size() == SIZE * SIZE and biome.size() == SIZE * SIZE
+	arrivals = f.get_var()
+	return heights.size() == SIZE * SIZE and biome.size() == SIZE * SIZE and arrivals.size() == BeyondTravel.SPAWNS.size()
 
 
 ## Loads from cache or generates (and caches). Returns true if generated.

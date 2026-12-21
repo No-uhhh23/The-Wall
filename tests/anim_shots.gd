@@ -46,6 +46,7 @@ const SCENARIOS := {
 	"shield": ["metal", "arming_sword+heater_shield", "block"],
 	"guards": ["metal", "", "guards"],
 	"wake": ["life", "", "wake"],
+	"wakem": ["metal", "", "wake"],
 }
 
 var world: Node3D
@@ -239,7 +240,7 @@ func _scenario(name: String, spec: Array) -> void:
 			await _frames(20)
 			create_timer(0.6).timeout.connect(pd.release_wake)
 			cam_off = Vector3(-3.4, 1.3, -0.4)
-			step = 18
+			step = 24
 	for i in lead:
 		if kind == "turn" and i == 10:
 			a.move_intent = Vector3(1, 0, -0.2).normalized()
