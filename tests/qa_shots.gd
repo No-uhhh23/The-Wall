@@ -45,6 +45,8 @@ func _run() -> void:
 	var player: Node3D = scene.get_node_or_null("Player")
 	if player == null:
 		player = scene.get("player")
+	if args.has("loot") and player and args.scene == "beyond":   # --loot=1: a loot light on the steepest ground nearby
+		await _loot_on_slope(scene, player, cam)
 	if views.is_empty() and not args.has("group"):
 		await _shot("player")
 	if args.has("hide"):    # --hide=npcs: what does that group cost?
@@ -108,6 +110,32 @@ func _run() -> void:
 		if args.has("fx"):   # --fx=1: GPU cost of each screen effect, sun shadows and grass at this view
 			await _fx(scene)
 	quit()
+
+
+func _loot_on_slope(scene: Node, player: Node3D, cam: Camera3D) -> void:
+	var best := player.global_position
+	var steep := -1.0
+	for i in 400:
+		var a := TAU * i / 40.0
+		var d := 4.0 + 1.5 * float(i / 40)
+		var x := player.global_position.x + cos(a) * d
+		var z := player.global_position.z + sin(a) * d
+		var g := absf(scene.gen.height_at(x + 0.8, z) - scene.gen.height_at(x - 0.8, z)) + absf(scene.gen.height_at(x, z + 0.8) - scene.gen.height_at(x, z - 0.8))
+		if g > steep:
+			steep = g
+			best = Vector3(x, scene.gen.height_at(x, z), z)
+	var bag := LootBag.new()
+	bag.items = [{"id": "starglass_shard", "count": 1}]
+	bag.appear_delay = 0.0
+	scene.add_child(bag)
+	bag.global_position = best
+	print("LOOT at %v, slope %.2f m per 1.6 m" % [best, steep * 0.5])
+	cam.global_position = best + Vector3(3.2, 2.6, 3.2)
+	cam.look_at(best)
+	cam.make_current()
+	for i in 120:
+		await process_frame
+	await _shot("loot")
 
 
 func _shot(nm: String) -> void:
