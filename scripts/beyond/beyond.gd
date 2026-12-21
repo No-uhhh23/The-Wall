@@ -164,6 +164,10 @@ func _make_spawns() -> void:
 		# Face roughly toward the heart of the land.
 		var to_centre := Vector2(-xz.x, -xz.y)
 		marker.rotation.y = atan2(-to_centre.x, -to_centre.y)
+		# Turn the spawn (not move it) so the arch behind it sits on level
+		# ground. Every one now, not when its arch goes up: the trails go round
+		# the arches and are laid before most of them stand.
+		marker.rotation.y = BeyondArch.best_yaw(gen, marker.position, marker.rotation.y)
 		spawns_root.add_child(marker)
 	# The gate you come out of is built behind the curtain; the other fifteen
 	# are kilometres off and go up in thin slices once you are playing.
@@ -190,8 +194,6 @@ func _make_other_gates(here: Marker3D) -> void:
 ## walks out of it. Walk into the mouth to return.
 func _make_way_back(marker: Marker3D) -> void:
 	var arch_script := load("res://scripts/beyond/beyond_arch.gd") as GDScript
-	# Turn the spawn (not move it) so the arch behind it sits on level ground.
-	marker.rotation.y = arch_script.best_yaw(gen, marker.position, marker.rotation.y)
 	var root: Node3D = arch_script.new()
 	root.name = "WayBack"
 	# Behind the spawn point, turned to face it.

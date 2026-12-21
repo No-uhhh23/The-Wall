@@ -335,7 +335,7 @@ func total_length() -> float:
 static func gather_places(beyond: Node3D) -> Array:
 	var out := []
 	for m in beyond.get_node("Spawns").get_children():
-		out.append({"xz": _flat(m.position), "centre": _flat(m.transform * Vector3(0, 0, 18)), "r": 13.0,
+		out.append({"xz": _flat(m.position), "centre": _flat(m.transform * Vector3(0, 0, 25)), "r": 23.0,
 			"name": String(m.get_meta("title", m.name)), "kind": "arch", "major": true})
 	for l in beyond.get_node("Landmarks").get_children():
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
