@@ -4,22 +4,6 @@ Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
-
-**Character select rework (Dec 21, paused before any code; branch claude/project-thread-i5t0wi).**
-Noah wants a better class select screen: new background, better options, naming the character, changing some
-features. Lily keeps her own look. Plan:
-1. Background: one painting from `art/loading/` per class, cross-faded behind the 3D character (shadow
-   shimmer_prism, life deepwood_fireflies, metal frostpeak_aurora, water mirefen_waters, dragon ashen_embers,
-   apothecary verdant_petals), matching light and particles, a natural rock ledge to stand on instead of the
-   cylinder. Load the paintings on threads.
-2. Layout in `TitleTheme`: classes on the left, name + body + features on the right, class words below; a
-   random button; camera moves to the face while features are edited; leave room for 2.0 m men.
-3. Features go in `CharacterLook.features` {hair_style, hair_color, eye_color, skin, beard}, read by
-   `VrmBody.vary()` after its random picks. "Make the men bigger and masculine" was asked to add this (check it
-   did); list sizes come from `VrmBody.HAIR_STYLES` / `BEARDS`. A missing key keeps the old look.
-4. Save name and features in `SaveGame` (per slot) and pass them through `PlayerChoice`; use them in
-   `Adventurer._setup_look`, inventory preview, "wanted" poster (`bounty_board.gd`), `PlayerData.player_name`,
-   the saves panel and the game menu header. Old saves without them must look and read as before.
 **Men's build, hair, and the "double legs" (Dec 21; branch claude/project-thread-gp9yna, NOT merged, paused by Noah for the starting-area fix).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
 - Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
@@ -788,8 +772,18 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   into the next character. `created_unix` is each character's identity.
   `SaveGame.save()` does nothing while no character is loaded.
   Test: `tests/save_slots_test.gd` (fresh XDG_DATA_HOME; refuses real saves).
+- **Character select (Dec 21 rework).** `character_select.gd` (layout, choices) over `select_stage.gd` (the
+  picture: one `art/loading/` painting per class, crossfaded by `art/title/select_backdrop.gdshader`; a rock crag
+  drawn by `select_crag.gdshader`; matching light and motes; all in `SETS`). Name, body, hair, beard, eyes, skin,
+  height; "Surprise me"; the camera goes to the face for face choices. Every control takes focus, so keys and
+  gamepad work. `features()` is what gets saved. First looks per class: `FIRST_LOOK`. Lists come from `VrmBody`
+  (HAIR_STYLES, HAIR_NAMES, BEARDS...): **only append to HAIR_STYLES and BEARDS**, saves hold the index.
+  Name and looks live in `SaveGame.char_name` / `features` (section `player`), reach the game through
+  `PlayerChoice`, and are worn by the player, the inventory figure and the player's own bounty poster. Saves
+  without them look and read as before. Lily keeps her own name and look. Not built: changing an existing
+  character's name or looks. Test + pictures: `tests/character_select_shot.gd`.
 - `save_game.gd` (`SaveGame`, static), what one slot holds:
-  class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
+  name, features, class, sex, gold, nights_paid, nights_slept, intro_done, play time and a
   free-form `extra` dictionary for inventory/quests/stash. Changing a var does
   not write; call `SaveGame.save()`. Helpers that save: `add_gold`,
   `mark_intro_done`, `pay_night` (NIGHT_COST 10). `new_game()` gives the free
@@ -799,7 +793,7 @@ the intro if `intro_done` is false); Load Journey lists them all. Esc on the cla
   also saves `user://shots/title_*.png`). It erases every save slot:
   run it with a fresh XDG_DATA_HOME, never on Noah's PC.
 
-Ideas not done yet: music and ambient wind for the title, naming characters,
+Ideas not done yet: music and ambient wind for the title,
 a credits screen, key rebinding in Controls, gamepad glyphs in the hint.
 
 ## In-game menus (`scripts/ui/menus/`, `scenes/ui/menus/`)
