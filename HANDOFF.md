@@ -224,6 +224,11 @@ where it left the published `main`), not with a plain `git merge`.
       blotches); pools removed; scree across the threshold (`_threshold`); boulders wrap each
       doorway's edge (`CaveDressing.wrap_doors`); beams soft and streaked under a ragged
       sky crack; maw fangs moved to the sunlit "Entrance" node so they read from the outpost.
+      Round 5: fangs rooted 4 m into the crack walls, darker; CaveAir ramps in from the mouth
+      and zeroes `fog_aerial_perspective` (Forward+ on the PC tinted the cave fog sky-blue;
+      the cloud's GL renderer doesn't show that); dark vertex-alpha overlay across the
+      threshold (`ThresholdShade`); roof sky slivers removed; lichen off. PC GPU shots: Remote
+      Control in %TEMP%\wall-perf clone, tests/qa_shots.sh (see project file gates/).
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
