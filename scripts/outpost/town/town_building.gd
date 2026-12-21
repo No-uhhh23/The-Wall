@@ -28,12 +28,20 @@ extends RefCounted
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
 ##   back_door       bool: a second doorway in the middle of the back (-Z) wall
+##   trade_look      who works or lives here: what TownCharacter adds (a baker's oven, a keep for the armourer...)
+##   roof_form       "gable" (default), "flat" (battlements), "hip", "terrace" (hip cut off flat), "steps"
+##   gable_front     bool: turn the ridge so a gable faces the street
+##   stack           how stout the chimney is (1 = ordinary)
+##   yard            depth of the yard on yard_side() (TownBuilder keeps that ground free)
 
 const TownDressing := preload("res://scripts/outpost/town/town_dressing.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const LilyFinish := preload("res://scripts/outpost/town/lily_finish.gd")
+const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
+## The things that give a house its character are drawn this far off, without shadows.
+const TRADE_RANGE := 150.0
 const T := 0.35          # wall thickness
 const FLOOR_TOP := 0.06  # interior floor height (low enough to walk onto)
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -42,6 +50,8 @@ const DH := 2.75         # doorway height
 const STAIR_RUN := 5.8
 
 var tm := TownMesh.new()
+var trade := TownMesh.new()       # TownCharacter's props
+var turret_top := 0.0
 var rng := RandomNumberGenerator.new()
 var drng: RandomNumberGenerator   # details only (TownDetails), so they never reshuffle the rest
 var spec: Dictionary
@@ -106,7 +116,13 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	else:
 		await _shell()
 	await Pace.rest("house: shell")
-	tm.commit(node, "Mesh", true, 45.0)
+	TownCharacter.build(self)
+	await Pace.rest("house: character")
+	tm.commit(node, "Mesh", true, TRADE_RANGE if spec.has("trade_look") else 45.0)
+	var extra := trade.commit(node, "Trade", false)
+	if extra:
+		extra.visibility_range_end = TRADE_RANGE
+	await Pace.rest("house: commit character")
 	await _interior()
 	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
 	# Furniture, floors and wares are their own mesh: they cast no sun shadow
@@ -152,7 +168,39 @@ func _plan_towers() -> void:
 		var cs := 1.0 if rng.randf() < 0.5 else -1.0
 		if side != 0:
 			cs = -float(side)
-		_stack_at = Vector3(cs * (out_hw + 0.45), rng.randf_range(-hd * 0.4, hd * 0.2), 0.72)
+		var k: float = spec.get("stack", 1.0)
+		_stack_at = Vector3(cs * (out_hw + 0.45 + (k - 1.0) * 0.5), rng.randf_range(-hd * 0.4, hd * 0.2), 0.72 * k)
+
+
+## The side wall with neither chimney nor turret on it: where the yard goes.
+func yard_side() -> float:
+	if _stack_at.z > 0.0:
+		return -signf(_stack_at.x)
+	return -signf(_turret_at.x) if _turret_at.z > 0.0 else 1.0
+
+
+## The same answer before the house is built, from its spec (the first roll in _plan_towers).
+static func yard_side_of(s: Dictionary) -> float:
+	var t := float(s.get("turret", 0))
+	if not s.get("chimney", true):
+		return -t if t != 0.0 else 1.0
+	if t != 0.0:
+		return t
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(s.get("seed", hash(s.name)))
+	return -1.0 if dice.randf() < 0.5 else 1.0
+
+
+## A point on the roof: x along the ridge, t from eave (0) to ridge (1), side +1 front, -1 back.
+func on_roof(x: float, t: float, side: float) -> Vector3:
+	var ridge: Vector3 = markers._ridge
+	var sag: Vector3 = markers._sag
+	var half := top_hw + 0.6
+	var tx := clampf((x + half) / (2.0 * half), 0.0, 1.0)
+	var pitch := (ridge.y - top_y) / top_hd
+	var top := ridge.y - sag.x * sin(PI * tx)
+	var eave := top_y - 0.6 * pitch
+	return Vector3(x, lerpf(eave, top, t * t * 0.35 + t * 0.65) + sin(deg_to_rad(sag.y)) * x, side * (top_hd + 0.6) * (1.0 - t))
 
 
 ## Is there room on a wall? `p` is the middle (building space), `along` the
@@ -575,11 +623,27 @@ func _doorstep() -> void:
 
 func _roof(gable_mat: String) -> void:
 	var roof_mat: String = spec.get("roof", "shingle_red")
+	match String(spec.get("roof_form", "gable")):
+		"flat":
+			_battlements()
+			return
+		"steps":
+			_stepped_roof()
+			return
+		"hip", "terrace":
+			var cut: bool = spec.roof_form == "terrace"
+			var rise: float = spec.get("pitch", 0.8) * top_hd * (0.45 if cut else 1.0)
+			var rx := top_hw * 0.62 if cut else maxf(top_hw - top_hd, 0.0) + 0.35
+			var rz := top_hd * 0.62 if cut else 0.0
+			var hy := hip_roof(tm, top_hw, top_hd, rx, rz, top_y, rise, roof_mat, 0.6, 0.12, true)
+			markers["_ridge"] = Vector3(0, hy, 0)
+			markers["_sag"] = Vector3.ZERO
+			return
 	var pitch: float = spec.get("pitch", rng.randf_range(0.85, 1.25))
 	var sag: float = spec.get("sag", rng.randf_range(0.08, 0.28))
 	var flare: float = spec.get("flare", rng.randf_range(0.1, 0.35))
 	var lean: float = spec.get("lean", rng.randf_range(-1.2, 1.2))
-	if top_hw >= top_hd:
+	if top_hw >= top_hd and not spec.get("gable_front", false):
 		tm.push_at(Vector3.ZERO, 0, Vector3(0, 0, lean))
 		var ry := tm.gable_roof(Vector3.ZERO, top_hw * 2, top_hd * 2, top_y, pitch, roof_mat, 0.6, sag, flare, 0.22, gable_mat)
 		TownDetails.ridge(tm, top_hw + 0.6, ry, sag, roof_mat, drng)
@@ -597,6 +661,100 @@ func _roof(gable_mat: String) -> void:
 		markers["_sag"] = Vector3(sag, lean, 1)
 
 
+## Four slopes with a slight sweep, meeting in a ridge (rx long) or, with rz,
+## cut off flat on top. Returns the height of the top.
+static func hip_roof(m: TownMesh, ax: float, az: float, rx: float, rz: float, y0: float, rise: float, mat: String, over := 0.6, flare := 0.12, collide := false) -> float:
+	var n := 6
+	var eave := rise / maxf(az, 0.1) * over * 0.7
+	var rings := []
+	var up := [0.0]
+	for i in n + 1:
+		var t := float(i) / n
+		var hx := lerpf(ax + over, rx, t)
+		var hz := lerpf(az + over, rz, t)
+		var y := y0 - eave + (rise + eave) * (t * t * 0.35 + t * 0.65)
+		var lift := flare * (1.0 - t) * (1.0 - t)
+		rings.append([Vector3(-hx, y + lift, hz), Vector3(hx, y + lift, hz), Vector3(hx, y + lift, -hz), Vector3(-hx, y + lift, -hz)])
+		if i > 0:
+			var q: Array = rings[i - 1]
+			up.append(float(up[i - 1]) + Vector2(rings[i][0].y - q[0].y, q[0].z - rings[i][0].z).length())
+	for i in n:
+		for k in 4:
+			var a: Vector3 = rings[i][k]
+			var b: Vector3 = rings[i][(k + 1) % 4]
+			var c: Vector3 = rings[i + 1][(k + 1) % 4]
+			var e: Vector3 = rings[i + 1][k]
+			var nn := (b - a).cross(e - a).normalized()
+			if nn.y < 0.0:
+				nn = -nn
+			var ax2 := (b - a).normalized()
+			m.quad(a, b, c, e, mat, [Vector2(a.dot(ax2), up[i]), Vector2(b.dot(ax2), up[i]), Vector2(c.dot(ax2), up[i + 1]), Vector2(e.dot(ax2), up[i + 1])], [nn, nn, nn, nn])
+	for k in 4:      # capped hips, fascia, soffit
+		var pts := []
+		for i in n + 1:
+			pts.append((rings[i][k] as Vector3) + Vector3(0, 0.03, 0))
+		var thick := []
+		thick.resize(n + 1)
+		thick.fill(0.11)
+		m.tube(pts, thick, mat, 5)
+		var a: Vector3 = rings[0][k]
+		var b: Vector3 = rings[0][(k + 1) % 4]
+		var out := ((a + b) * Vector3(1, 0, 1)).normalized()
+		var dn := Vector3(0, -0.22, 0)
+		m.quad(a, b, b + dn, a + dn, "wood_dark", [], [out, out, out, out])
+	var dn2 := Vector3(0, -0.2, 0)
+	m.quad(rings[0][0] + dn2, rings[0][1] + dn2, rings[0][2] + dn2, rings[0][3] + dn2, "wood_dark", [], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
+	var top := y0 + rise
+	if rz > 0.0:
+		m.box(Vector3(0, top - 0.04, 0), Vector3(rx * 2 + 0.2, 0.16, rz * 2 + 0.2), "stone_dark", Vector3.ZERO, false)
+	else:
+		m.tube([Vector3(-rx, top + 0.03, 0), Vector3(0, top, 0), Vector3(rx, top + 0.03, 0)], [0.13, 0.13, 0.13], mat, 6)
+	if collide:
+		var pts := PackedVector3Array()
+		for r: Array in [rings[0], rings[n]]:
+			for q: Vector3 in r:
+				pts.append(q)
+		var s := ConvexPolygonShape3D.new()
+		s.points = pts
+		m.add_shape(s, Transform3D.IDENTITY)
+	return top
+
+
+## A flat stone roof behind a parapet, for the armourer's keep.
+func _battlements() -> void:
+	var mat: String = spec.get("upper", spec.get("wall", "stone"))
+	tm.box(Vector3(0, top_y + 0.1, 0), Vector3(top_hw * 2, 0.24, top_hd * 2), "stone_dark")
+	for f: Array in [[Vector3(0, 0, top_hd), 0.0, top_hw], [Vector3(0, 0, -top_hd), 180.0, top_hw], [Vector3(top_hw, 0, 0), 90.0, top_hd], [Vector3(-top_hw, 0, 0), -90.0, top_hd]]:
+		tm.push_at(f[0], f[1])
+		var half: float = f[2]
+		tm.box(Vector3(0, top_y + 0.4, 0.05), Vector3(half * 2 + 0.6, 0.95, 0.42), mat, Vector3.ZERO, false)
+		tm.box(Vector3(0, top_y - 0.12, 0.08), Vector3(half * 2 + 0.7, 0.16, 0.5), "stone_dark", Vector3.ZERO, false)
+		var nb := int(half * 2 / 0.62)
+		for k in nb:
+			tm.box(Vector3(-half + (k + 0.5) * half * 2 / nb, top_y - 0.32, 0.12), Vector3(0.24, 0.3, 0.34), "stone_dark", Vector3.ZERO, false)
+		var nm := int(half * 2 / 1.3)
+		for k in nm:
+			tm.box(Vector3(-half + (k + 0.5) * half * 2 / nm, top_y + 1.18, 0.05), Vector3(0.72, 0.66, 0.42), mat, Vector3.ZERO, false)
+			tm.box(Vector3(-half + (k + 0.5) * half * 2 / nm, top_y + 1.54, 0.05), Vector3(0.8, 0.1, 0.52), "stone_dark", Vector3.ZERO, false)
+		tm.pop()
+	markers["_ridge"] = Vector3(0, top_y + 1.4, 0)
+	markers["_sag"] = Vector3.ZERO
+
+
+## Four great steps up to a flat top, for the vault.
+func _stepped_roof() -> void:
+	var y := top_y
+	for k in 4:
+		var t := k / 4.0
+		var sx := (top_hw + 0.35) * (1.0 - t * 0.85)
+		var sz := (top_hd + 0.35) * (1.0 - t * 0.85)
+		tm.box(Vector3(0, y + 0.45, 0), Vector3(sx * 2, 0.9, sz * 2), "stone_dark")
+		tm.box(Vector3(0, y + 0.92, 0), Vector3(sx * 2 + 0.14, 0.12, sz * 2 + 0.14), "stone_big", Vector3.ZERO, false)
+		y += 0.95
+	markers["_ridge"] = Vector3(0, y, 0)
+	markers["_sag"] = Vector3.ZERO
+
+
 func _rafters(a: float, b: float, _along_x: bool) -> void:
 	# tie beams across the attic (seen from inside single-storey rooms)
 	var x := -a + 0.8
@@ -609,6 +767,7 @@ func _turret(side: int) -> void:
 	var r := _turret_at.z
 	var c := Vector3(_turret_at.x, 0, _turret_at.y)
 	var h := top_y + rng.randf_range(1.8, 3.2)
+	turret_top = h
 	var wall_mat := "stone" if rng.randf() < 0.6 else "plaster"
 	tm.lathe(c, [Vector2(0, 0), Vector2(r + 0.1, 0), Vector2(r, h * 0.3), Vector2(r * 0.95, h), Vector2(0, h)], 14, wall_mat, Vector3.ZERO, true, 1.0)
 	# corbel ring and windows
@@ -626,6 +785,8 @@ func _turret(side: int) -> void:
 		window_spots.append([p, Vector3(cos(a), 0, sin(a))])
 	var bend := Vector3(rng.randf_range(-0.9, 0.9), 0, rng.randf_range(-0.9, 0.9))
 	var roof_mat: String = spec.get("turret_roof", spec.get("roof", "shingle_blue"))
+	if roof_mat == "":
+		return     # open top: TownCharacter puts something there
 	tm.cone_roof(c + Vector3(0, h, 0), r + 0.1, rng.randf_range(3.2, 4.6), roof_mat, 14, bend, 0.4)
 	# a little brass finial (moon or star)
 	var tip := c + Vector3(0, h + 4.0, 0) + bend
@@ -636,20 +797,21 @@ func _chimney() -> void:
 	var side := signf(_stack_at.x)
 	var cz := _stack_at.y
 	var top: float = markers.get("_ridge", Vector3(0, top_y + 3, 0)).y + rng.randf_range(0.6, 1.4)
-	var x := side * maxf(top_hw + 0.45, hw + jetty * (floors - 1) + 0.56)   # clear of a jettied upper floor, never through a room
+	var stout: float = spec.get("stack", 1.0)
+	var x := side * (maxf(top_hw + 0.45, hw + jetty * (floors - 1) + 0.56) + (stout - 1.0) * 0.5)   # clear of a jettied upper floor, never through a room
 	# stack wider at the bottom, stepping in, a little crooked at the top
-	tm.box(Vector3(x, 1.2, cz), Vector3(1.3, 2.4, 1.3), "stone")
+	tm.box(Vector3(x, 1.2, cz), Vector3(1.3 * stout, 2.4, 1.3 * stout), "stone")
 	# a stone shoulder joining the stack to the wall, up under the jetty
-	var gap := absf(x) - 0.65 - hw
+	var gap := absf(x) - 0.65 * stout - hw
 	if gap > 0.02:
 		tm.box(Vector3(side * (hw + gap / 2 - 0.02), (h1 - 0.25) / 2, cz), Vector3(gap + 0.06, h1 - 0.25, 1.0), "stone")
 		tm.hewn(Vector3(side * (hw + gap / 2), h1 - 0.25, cz), Vector3(gap + 0.12, 0.14, 1.1), "stone_dark", Vector3.ZERO, false)
 	var own := RandomNumberGenerator.new()
 	own.seed = hash(spec.get("name", "")) + 9
 	for s in [-1.0, 1.0]:
-		Stones.corner(tm, Vector3(x + side * 0.65, -0.1, cz + s * 0.65), Vector2(side, s), 2.4, "stone_cut", own, 0.34, 0.6)
-	tm.box(Vector3(x - side * 0.05, (2.4 + top) / 2, cz), Vector3(0.95, top - 2.4, 0.95), "stone", Vector3(0, 0, side * rng.randf_range(0, 2.5)))
-	tm.hewn(Vector3(x - side * 0.1, top + 0.1, cz), Vector3(1.2, 0.24, 1.2), "stone_dark")
+		Stones.corner(tm, Vector3(x + side * 0.65 * stout, -0.1, cz + s * 0.65 * stout), Vector2(side, s), 2.4, "stone_cut", own, 0.34, 0.6)
+	tm.box(Vector3(x - side * 0.05, (2.4 + top) / 2, cz), Vector3(0.95 * stout, top - 2.4, 0.95 * stout), "stone", Vector3(0, 0, side * rng.randf_range(0, 2.5)))
+	tm.hewn(Vector3(x - side * 0.1, top + 0.1, cz), Vector3(1.2 * stout, 0.24, 1.2 * stout), "stone_dark")
 	for i in rng.randi_range(1, 2):
 		tm.cyl(Vector3(x - side * 0.1 + (i - 0.5) * 0.35, top + 0.2, cz), 0.14, 0.45, "brick", 8, 0.11)
 	smoke_points.append(Vector3(x - side * 0.1, top + 0.8, cz))
@@ -767,28 +929,31 @@ func _details() -> void:
 		var e := (top_hd - 0.6) if sag_info.z > 0.5 else 0.0
 		var ex := 0.0 if sag_info.z > 0.5 else (top_hw - 0.6)
 		TownDetails.bell_cote(tm, Vector3(ex, ridge.y - 0.25, e), roof_mat)
+	elif spec.has("trade_look") and not spec.get("vane", false):
+		pass      # its own thing stands up there
 	elif kind in ["inn", "exchange", "warden", "tavern"] or drng.randf() < 0.28:
 		TownDetails.weathervane(tm, Vector3(0, ridge.y - sag_info.x + 0.05, 0), drng)
 	# --- door: hood, hanging basket, pots
-	var hood := not porch and h1 > DH + 0.95 and drng.randf() < 0.75
+	var green: bool = spec.get("green", true)      # pots, baskets, flower beds
+	var hood: bool = spec.get("hood", true) and not porch and h1 > DH + 0.95 and drng.randf() < 0.75
 	if hood:
 		tm.push_at(Vector3(door_x, 0, hd), 0)
 		TownDetails.door_hood(tm, DH + 0.62, DW + 0.8, roof_mat)
 		tm.pop()
 	var bx := door_x - DW / 2 - 0.75
-	if not porch and bx > -hw + 0.4 and drng.randf() < 0.6:
+	if green and not porch and bx > -hw + 0.4 and drng.randf() < 0.6:
 		TownDetails.hanging_basket(tm, Vector3(bx, DH + 0.15, hd), drng)
 	var pr := door_x + DW / 2 + 0.42
-	if pr < hw - 0.3:
+	if green and pr < hw - 0.3:
 		TownFurniture.pot_plant(tm, Vector3(pr, 0, hd + 0.32), "hedge" if drng.randf() < 0.5 else "leaf")
-	if not porch and door_x - DW / 2 - 0.42 > -hw + 0.3 and drng.randf() < 0.6:
+	if green and not porch and door_x - DW / 2 - 0.42 > -hw + 0.3 and drng.randf() < 0.6:
 		TownFurniture.pot_plant(tm, Vector3(door_x - DW / 2 - 0.42, 0, hd + 0.32), "leaf")
 	# --- foundation plants along the front, away from the door and the turret
 	for sx in [-1.0, 1.0]:
 		var fx: float = sx * (hw - 0.9)
 		if absf(fx - door_x) < (3.0 if porch else 2.0) or (turret != 0 and signf(turret) == sx):
 			continue
-		if drng.randf() < 0.7:
+		if green and drng.randf() < 0.7:
 			TownDetails.flower_clump(tm, Vector3(fx, 0, hd + 0.5), drng)
 	# --- iron anchors tying the upper floor to stone walls
 	if floors > 1 and (wall.begins_with("stone") or wall == "brick"):
@@ -800,7 +965,7 @@ func _details() -> void:
 				TownDetails.wall_anchor(tm, Vector3(0, h1 - 0.3, 0.02))
 				tm.pop()
 	# --- banners flanking the front of public buildings
-	if BANNERS.has(kind) and w >= 8.5:
+	if BANNERS.has(kind) and w >= 8.5 and spec.get("banners", true):
 		var top: float = minf(h1 - 0.3, 4.9)
 		var bh: float = minf(2.6, top - 1.0)
 		for sx in [-1.0, 1.0]:
@@ -811,13 +976,17 @@ func _details() -> void:
 		var x1 := door_x - DW / 2 - 0.5
 		if x1 > -hw + 1.0:
 			TownDetails.herb_bundles(tm, Vector3(-hw + 0.4, h1 - 0.15, hd + 0.3), Vector3(x1, h1 - 0.15, hd + 0.3), drng)
-	if kind == "armory":
+	if kind == "armory" and not spec.has("trade_look"):
 		tm.push_at(Vector3(hw + 0.01, 0, -hd * 0.5), 90)
 		TownDetails.shield_plaque(tm, Vector3(0, 2.3, 0.08), drng)
 		tm.pop()
 	# --- drainpipe and rain barrel at a back corner, away from the chimney
 	var ds := -signf(fire.x) if fire.x != 0.0 else (1.0 if drng.randf() < 0.5 else -1.0)
-	if jetty < 0.01 or floors == 1:
+	if spec.get("yard", 0.0) > 0.0:
+		ds = -yard_side()
+	if spec.get("yard", 0.0) > 0.0 and fire.x != 0.0 and hd - absf(fire.z) < 1.6:
+		pass      # no room behind the chimney
+	elif jetty < 0.01 or floors == 1:
 		TownDetails.downspout(tm, Vector2(ds * hw, -hd + 0.25), top_y - 0.75, Vector2(ds, 0))
 	else:
 		TownDetails.rain_barrel(tm, Vector3(ds * (hw + 0.5), 0, -hd + 0.6))
@@ -845,6 +1014,8 @@ func _details() -> void:
 		slots.append([Vector3(t * (hw - 1.2) * 2.0, 0, -hd), Vector3(0, 0, -1), Vector3(1, 0, 0)])
 	# side walls (not where the chimney stands or the turret sits)
 	for sx in [-1.0, 1.0]:
+		if spec.get("yard", 0.0) > 0.0 and sx == yard_side():
+			continue      # TownCharacter's
 		for t in [-0.45, 0.15]:
 			var z: float = t * hd * 2.0
 			if fire.x != 0.0 and signf(fire.x) == sx and absf(z - fire.z) < 1.6:
@@ -931,8 +1102,9 @@ func _round_tower() -> void:
 	tm.cyl(Vector3(0, h - 0.2, 0), r + 0.25, 0.35, "stone_dark", segs)
 	tm.cyl(Vector3(0, h - 0.6, 0), r - T, 0.12, "wood_dark", segs)   # ceiling
 	var bend := Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2))
-	tm.cone_roof(Vector3(0, h, 0), r + 0.25, r * 2.2, spec.get("roof", "shingle_blue"), segs, bend, 0.5)
-	tm.blob(Vector3(0, h + r * 2.2 - 0.1, 0) + bend, Vector3(0.18, 0.18, 0.18), "brass", 6, 4)
+	if spec.get("roof_form", "") != "open":      # open: TownCharacter builds the top
+		tm.cone_roof(Vector3(0, h, 0), r + 0.25, r * 2.2, spec.get("roof", "shingle_blue"), segs, bend, 0.5)
+		tm.blob(Vector3(0, h + r * 2.2 - 0.1, 0) + bend, Vector3(0.18, 0.18, 0.18), "brass", 6, 4)
 	# door frame
 	tm.push_at(Vector3(0, 0, r), 0)
 	for sx in [-1, 1]:
