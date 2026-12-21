@@ -388,7 +388,7 @@ func _process(delta: float) -> void:
 		# Merchants come and go with distance; point at the spot until the body exists.
 		hosts.set_waypoint(node if node and is_instance_valid(node) else npc_position(t["npc"]), label)
 	elif t.has("site"):
-		var spawn := MainQuest.nearest_spawn(MainQuest.site_xz(t["site"]))
+		var spawn := MainQuest.nearest_open_spawn(MainQuest.site_xz(t["site"]))
 		var shaft := MainQuest.shaft_for(spawn)
 		hosts.set_waypoint(_shaft_waypoint(spawn), shaft)
 	_waypoint_key = key
@@ -739,8 +739,8 @@ func _vesper_at_shrine() -> void:
 			break
 	MainQuest.choose(&"vesper_shrine", &"faced", {"vesper": -1})
 	if is_instance_valid(_vesper):
-		var tw := create_tween()
-		tw.tween_property(_vesper, "scale", Vector3(0.05, 1.6, 0.05), 0.4)
+		var tw := create_tween().set_parallel()
+		MainQuest.squash_out(tw, _vesper, 0.4)
 		await tw.finished
 		_vesper.queue_free()
 	for line in L.SHRINE_RELIGHTS:
