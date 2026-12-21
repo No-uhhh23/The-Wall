@@ -202,6 +202,13 @@ where it left the published `main`), not with a plain `git merge`.
       cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
       rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
       symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
+      Round 3 (same night): cold light shafts from the roof in rooms 0/2/4/6
+      (`WallCavern._shaft`, SpotLight + additive cone `cave_beam.gdshader`), warm room lights
+      1.8/30 m, real mushrooms (`CaveDressing.mushroom_mesh`) with lights, `CaveAir` gives the
+      camera its own environment inside (dark blue-black fog, faded, instant on teleport),
+      the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
+      crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
+      up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
