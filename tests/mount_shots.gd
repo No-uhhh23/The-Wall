@@ -38,6 +38,7 @@ func _run() -> void:
 	var VIEWS := {"side": [Vector3(6.2, 1.5, -0.1), Vector3(0, 1.2, -0.1)], "three": [Vector3(3.7, 2.1, -4.6), Vector3(0, 1.15, -0.2)],
 		"front": [Vector3(0.7, 1.7, -6.2), Vector3(0, 1.2, 0)], "back": [Vector3(-3.4, 2.3, 4.8), Vector3(0, 1.1, 0)],
 		"head": [Vector3(1.75, 2.05, -2.3), Vector3(0, 1.98, -1.02)], "top": [Vector3(0.6, 6.5, 0.9), Vector3(0, 1, 0)],
+		"girth": [Vector3(3.2, 0.5, 1.2), Vector3(0, 0.95, 0.0)],
 		"legs": [Vector3(2.6, 0.7, -1.5), Vector3(0, 0.55, 0)]}
 	for id: String in String(o.id).split(","):
 		var rig: Node3D = load("res://scripts/mounts/mount_rig.gd").new()
