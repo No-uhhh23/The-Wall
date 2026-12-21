@@ -485,73 +485,323 @@ func _giants_stair() -> void:
 # --- Millbrook -------------------------------------------------------------
 
 func _hamlet() -> void:
+	# Real cottages from the town's own builder (rooms, doors, thatch, ivy),
+	# each set on a footing of hewn stone that follows the slope. The fourth
+	# lost its roof: bare walls, fallen rafters, thatch heaped inside.
 	var spots := [Vector3(-12, 0, -6), Vector3(10, 0, -10), Vector3(-6, 0, 12), Vector3(14, 0, 8)]
 	var walls := ["plaster", "plaster_ochre", "plaster_sage", "plaster_rose"]
+	var roofs := ["thatch", "thatch", "shingle_moss", "thatch"]
 	for i in spots.size():
 		await Pace.rest("site: hamlet")
 		var p: Vector3 = spots[i]
-		p.y = _ground(p.x, p.z)
 		var yaw := rng.randf_range(-30, 30) + i * 90.0
-		tm.push_at(p, yaw)
-		var w := 7.0
-		var d := 5.0
-		tm.box(Vector3(0, -0.5, 0), Vector3(w + 0.6, 1.4, d + 0.6), "stone", Vector3.ZERO, true)
-		for s in 4:
-			var along := w if s % 2 == 0 else d
-			var off := d * 0.5 if s % 2 == 0 else w * 0.5
-			tm.push_at(Vector3.ZERO, s * 90.0)
-			if s == 0:
-				for sx: float in [-1.0, 1.0]:
-					tm.box(Vector3(sx * (along * 0.25 + 0.6), 1.9, -off), Vector3(along * 0.5 - 1.2, 3.8, 0.4), walls[i])
-				tm.box(Vector3(0, 3.4, -off), Vector3(1.2, 0.8, 0.4), walls[i])
-			else:
-				tm.box(Vector3(0, 1.9, -off), Vector3(along, 3.8, 0.4), walls[i])
-				tm.box(Vector3(0, 2.2, -off - 0.21), Vector3(0.9, 1.0, 0.05), "void", Vector3.ZERO, false)
-			tm.pop()
-		for c in 4:
-			tm.box(Vector3((c % 2 - 0.5) * w, 1.9, (c / 2 - 0.5) * d), Vector3(0.35, 3.9, 0.35), "timber", Vector3.ZERO, false)
-		if i != 1:
-			tm.gable_roof(Vector3.ZERO, w, d, 3.8, 0.9, "thatch", 0.7, 0.3, 0.25, 0.3, walls[i])
-		else:
-			# Roof fallen in: bare rafters.
-			for k in 5:
-				tm.box(Vector3(-w * 0.4 + k * w * 0.2, 4.8, 0), Vector3(0.18, 0.18, d * 1.1), "timber", Vector3(rng.randf_range(-20, 20), 0, 0), false)
+		var w := 7.0 + rng.randf_range(-0.4, 0.8)
+		var d := 5.6 + rng.randf_range(0.0, 0.8)
+		var lo := 1e9
+		var hi := -1e9
+		var basis := Basis(Vector3.UP, deg_to_rad(yaw))
+		for c in 9:
+			var o := basis * Vector3((c % 3 - 1) * (w * 0.5 + 0.4), 0, (c / 3 - 1) * (d * 0.5 + 0.4))
+			var g := _ground(p.x + o.x, p.z + o.z)
+			lo = minf(lo, g)
+			hi = maxf(hi, g)
+		p.y = hi + 0.12
+		if i == 1:
+			_ruined_cottage(p, yaw, w, d, walls[i], lo)
+			continue
+		_footing(p, yaw, w + 0.5, d + 0.5, p.y - lo + 0.35)
+		await TownBuilding.build(root, {"name": "Cottage%d" % i, "pos": p, "yaw": yaw, "w": w, "d": d,
+			"floors": 1 if i != 2 else 2, "kind": "home", "wall": walls[i], "upper": "plaster", "roof": roofs[i],
+			"ivy": i == 3, "flowers": i == 3, "porch": i == 0, "chimney": true, "door_x": rng.randf_range(-1.0, 1.0),
+			"seed": 7100 + i, "title": ""})
+		# steps down from the door to the grass
+		var door := p + basis * Vector3(0, 0, d * 0.5 + 0.9)
+		var drop := p.y - _ground(door.x, door.z)
+		_steps(door, yaw, drop)
+	await _windmill(Vector3(0, 0, -22.0))
+	await Pace.rest("site: hamlet")
+	_hamlet_fence()
+	TownProps.well(tm, Vector3(2.0, 0.0, 0.0), func(x: float, z: float) -> float: return _ground(x, z))
+	# a farmyard left as it was: hay, sacks, barrels, a spare wheel, a cart
+	var yard := RandomNumberGenerator.new()
+	yard.seed = 4417
+	for spot: Array in [[Vector3(5.5, 0, -19.5), "hay"], [Vector3(-5.2, 0, -18.0), "sacks"], [Vector3(-16.5, 0, 1.0), "barrels"],
+			[Vector3(7.0, 0, 3.5), "crates"], [Vector3(-2.0, 0, 6.0), "wheel"]]:
+		var at: Vector3 = spot[0]
+		at.y = _ground(at.x, at.z) - 0.04
+		match spot[1]:
+			"hay": _haystack(at, yard)
+			"sacks": TownDetails.sacks(tm, at, yard)
+			"barrels": TownDetails.barrels(tm, at, Vector3(0.2, 0, 1).normalized(), yard)
+			"crates": TownDetails.crates(tm, at, yard)
+			"wheel": _cart(at, 32.0)
+
+
+## Hewn stone under a cottage, from below the lowest ground up to its floor.
+func _footing(top: Vector3, yaw: float, w: float, d: float, h: float) -> void:
+	tm.push_at(top, yaw)
+	TownMesh.Stones.courses(tm, Vector3(0, -h, 0), Vector3(w, h, d), "stone_warm_cut", rng, 0.42, 0.0, 3)
+	var s := BoxShape3D.new()
+	s.size = Vector3(w, h, d)
+	tm.add_shape(s, Transform3D(Basis(), Vector3(0, -h * 0.5, 0)))
+	tm.pop()
+
+
+## Worn stone steps from a raised doorway down to the ground, with a ramp to walk.
+func _steps(door: Vector3, yaw: float, drop: float) -> void:
+	if drop < 0.12:
+		return
+	var n := int(ceil(drop / 0.24))
+	var rise := drop / n
+	tm.push_at(door - Vector3(0, drop, 0), yaw)
+	for k in n:
+		var y := drop - (k + 1) * rise
+		TownMesh.Stones.block(tm, Vector3(rng.randf_range(-0.05, 0.05), y + rise * 0.5 + (k * rise * 0.5), -0.3 + k * 0.42 - 0.1),
+			Vector3(1.9 + rng.randf_range(-0.1, 0.2), rise * (k + 1), 0.5), "stone_warm_cut", Vector3(0, rng.randfn(0, 2.0), 0), 3)
+	var run := n * 0.42 + 0.2
+	var ramp := BoxShape3D.new()
+	ramp.size = Vector3(2.0, 0.2, sqrt(run * run + drop * drop))
+	tm.add_shape(ramp, Transform3D(Basis(Vector3.RIGHT, atan2(drop, run)), Vector3(0, drop * 0.5 - 0.1, -0.3 + run * 0.5 - 0.2)))
+	tm.pop()
+
+
+## Four walls of laid stone, gable ends broken, the roof fallen in.
+func _ruined_cottage(p: Vector3, yaw: float, w: float, d: float, wall: String, lo: float) -> void:
+	var h := p.y - lo + 0.3
+	_footing(p, yaw, w + 0.4, d + 0.4, h)
+	tm.push_at(p, yaw)
+	var hw := w * 0.5
+	var hd := d * 0.5
+	# front wall with its doorway, side walls, the back stepped down where it broke
+	for side: Array in [[Vector3(-hw * 0.5 - 0.55, 0, hd), Vector3(hw - 1.1, 3.6, 0.5), 0.0, 0.25],
+			[Vector3(hw * 0.5 + 0.55, 0, hd), Vector3(hw - 1.1, 2.9, 0.5), 0.0, 0.5],
+			[Vector3(0, 0, -hd), Vector3(w, 2.4, 0.5), 0.0, 0.6],
+			[Vector3(-hw, 0, 0), Vector3(d - 0.5, 3.8, 0.5), 90.0, 0.3],
+			[Vector3(hw, 0, 0), Vector3(d - 0.5, 1.9, 0.5), 90.0, 0.7]]:
+		tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(side[2])), side[0]))
+		TownMesh.Stones.courses(tm, Vector3.ZERO, side[1], "stone_warm_cut", rng, 0.38, side[3], 3)
+		var s := BoxShape3D.new()
+		s.size = side[1]
+		tm.add_shape(s, Transform3D(Basis(), Vector3(0, (side[1] as Vector3).y * 0.5, 0)))
 		tm.pop()
-	# The windmill on a rise, sails turning.
-	var mp := Vector3(0, 0, -22.0)
+	# the left gable still stands in part
+	tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-hw, 3.8, 0)))
+	TownMesh.Stones.courses(tm, Vector3(-0.6, 0, 0), Vector3(2.4, 1.3, 0.5), "stone_warm_cut", rng, 0.36, 0.8, 3)
+	tm.pop()
+	# lintel, the door's oak frame
+	tm.box(Vector3(0, 2.75, hd + 0.02), Vector3(1.6, 0.3, 0.55), "timber", Vector3(0, 0, 2.5), false)
+	# rafters: one still spans the walls, the others hang or lie where they fell
+	tm.tube([Vector3(-hw - 0.3, 3.75, -0.4), Vector3(0, 4.9, -0.35), Vector3(hw * 0.6, 4.2, -0.3)], [0.13, 0.12, 0.1], "log", 6)
+	tm.tube([Vector3(-hw + 0.3, 3.7, 1.4), Vector3(-0.5, 1.6, 1.0), Vector3(0.6, 0.15, 0.7)], [0.12, 0.12, 0.1], "log", 6)
+	tm.tube([Vector3(hw - 0.2, 1.9, -1.6), Vector3(1.0, 0.25, -1.2)], [0.12, 0.1], "log", 6)
+	tm.tube([Vector3(-1.8, 0.12, -1.9), Vector3(1.4, 0.16, 0.4)], [0.11, 0.1], "log", 6)
+	tm.tube([Vector3(-hw + 0.4, 3.6, -1.6), Vector3(-hw + 1.4, 2.2, -2.0), Vector3(-hw + 2.0, 0.2, -2.1)], [0.1, 0.1, 0.09], "log", 6)
+	# the thatch that came down with them, rotted into heaps
+	for k in 5:
+		var c := Vector3(rng.randf_range(-hw + 1.2, hw - 1.2), 0.1, rng.randf_range(-hd + 1.0, hd - 1.2))
+		tm.blob(c, Vector3(rng.randf_range(0.8, 1.4), rng.randf_range(0.3, 0.5), rng.randf_range(0.6, 1.0)), "thatch", 9, 4)
+	# a nettle-grown hearth and a cracked pot in the corner
+	tm.pot("jar", Vector3(-hw + 0.8, 0.0, -hd + 0.8), 77, 1.0, {}, 20.0, Vector3(14, 0, 0))
+	tm.pop()
+
+
+## A stone tower mill: a footing ring, a tapering tower with a door and
+## little windows, a gallery, a thatched cap with a tail pole, and four
+## lattice sails (two clothed, two bare) that still turn.
+func _windmill(at: Vector3) -> void:
+	var mp := at
 	mp.y = _ground(mp.x, mp.z)
-	tm.lathe(mp + Vector3(0, -1.0, 0), [Vector2(0, 0), Vector2(4.2, 0), Vector2(3.0, 13.0), Vector2(0, 13.0)], 12, "stone_warm", Vector3.ZERO, true)
-	tm.cone_roof(mp + Vector3(0, 12.0, 0), 3.2, 4.5, "thatch", 12)
+	var lo := mp.y
+	for k in 12:
+		lo = minf(lo, _ground(mp.x + cos(TAU * k / 12.0) * 4.8, mp.z + sin(TAU * k / 12.0) * 4.8))
+	var base := mp.y - lo + 0.4
+	# footing: two courses of big blocks round the foot
+	tm.push_at(mp, 0.0)
+	var n := 18
+	for c in 2:
+		var r := 4.55 - c * 0.2
+		var y0 := -base + c * (base + 0.45) / 2.0
+		var hgt := (base + 0.45) / 2.0
+		for k in n:
+			var a := TAU * (k + 0.5 * c + rng.randf_range(-0.05, 0.05)) / n
+			tm.push(Transform3D(Basis(Vector3.UP, PI * 0.5 - a), Vector3.ZERO))
+			TownMesh.Stones.block(tm, Vector3(0, y0 + hgt * 0.5, r - 0.35), Vector3(TAU * r / n - 0.04, hgt - 0.02, 0.8), "stone_big_cut",
+				Vector3(rng.randfn(0, 0.6), rng.randfn(0, 1.0), rng.randfn(0, 0.5)), 3)
+			tm.pop()
+	tm.pop()
+	# the tower: rubble stone under lime, drawn in toward the top
+	var top := 12.6
+	tm.lathe(mp + Vector3(0, 0.4, 0), [Vector2(0, 0), Vector2(4.05, 0), Vector2(3.86, 3.0), Vector2(3.5, 8.0), Vector2(3.15, top), Vector2(0, top)], 20, "stone_warm", Vector3.ZERO, true)
+	var tr := func(y: float) -> float: return lerpf(4.05, 3.15, clampf(y / top, 0.0, 1.0))
+	# door: oak frame, planked leaf, a worn sill stone
+	tm.push_at(mp + Vector3(0, 0.4, 0), 180.0)
+	var rf: float = tr.call(0.0)
+	tm.box(Vector3(0, 1.25, rf - 0.02), Vector3(1.35, 2.5, 0.25), "void", Vector3.ZERO, false)
+	tm.box(Vector3(-0.78, 1.3, rf + 0.04), Vector3(0.22, 2.7, 0.3), "timber", Vector3(0, 0, 1.0), false)
+	tm.box(Vector3(0.78, 1.3, rf + 0.04), Vector3(0.22, 2.7, 0.3), "timber", Vector3(0, 0, -0.8), false)
+	tm.box(Vector3(0, 2.68, rf + 0.05), Vector3(1.9, 0.26, 0.32), "timber", Vector3(0, 0, 1.5), false)
+	tm.box(Vector3(0.42, 1.2, rf + 0.35), Vector3(0.06, 2.35, 0.95), "boards_grey", Vector3(0, -62, 0), false)   # leaf hanging open
+	TownMesh.Stones.block(tm, Vector3(0, -0.12, rf + 0.35), Vector3(1.9, 0.3, 0.8), "stone_warm_cut", Vector3(0, 2, 0), 3)
+	tm.pop()
+	# small deep windows up the tower, each with a timber lintel
+	for wv: Array in [[3.6, 40.0], [6.4, 200.0], [9.2, 110.0], [10.4, 300.0]]:
+		var y: float = wv[0]
+		var r: float = tr.call(y)
+		tm.push_at(mp + Vector3(0, 0.4, 0), wv[1])
+		tm.box(Vector3(0, y, r - 0.1), Vector3(0.6, 0.9, 0.3), "void", Vector3.ZERO, false)
+		tm.box(Vector3(0, y + 0.55, r + 0.02), Vector3(0.95, 0.18, 0.28), "timber", Vector3.ZERO, false)
+		TownMesh.Stones.block(tm, Vector3(0, y - 0.52, r + 0.02), Vector3(0.9, 0.16, 0.34), "stone_warm_cut", Vector3.ZERO, 2)
+		tm.pop()
+	# gallery: a ring of brackets and boards round the tower near the top
+	var gy := mp.y + 0.4 + 8.6
+	var gr: float = tr.call(8.6)
+	for k in 16:
+		var a := TAU * k / 16.0
+		var dir := Vector3(cos(a), 0, sin(a))
+		tm.tube([mp + dir * (gr - 0.1) + Vector3(0, gy - 1.2, 0), mp + dir * (gr + 1.1) + Vector3(0, gy - 0.05, 0)], [0.07, 0.06], "timber", 5)
+		tm.box(mp + dir * (gr + 0.6) + Vector3(0, gy, 0), Vector3(TAU * (gr + 0.6) / 16.0 + 0.1, 0.09, 1.25), "boards_grey",
+			Vector3(rng.randf_range(-1.5, 1.5), 90.0 - rad_to_deg(a), 0), false)
+		var post := mp + dir * (gr + 1.15) + Vector3(0, gy, 0)
+		var nxt := mp + Vector3(cos(a + TAU / 16.0), 0, sin(a + TAU / 16.0)) * (gr + 1.15) + Vector3(0, gy, 0)
+		tm.tube([post, post + Vector3(0, 1.0, 0)], [0.05, 0.045], "timber", 5)
+		if k != 5:
+			tm.tube([post + Vector3(0, 0.95, 0), (post + nxt) * 0.5 + Vector3(0, 0.92, 0), nxt + Vector3(0, 0.95, 0)], [0.04, 0.04, 0.04], "timber", 5)
+	# the cap: a thatched hood on a timber curb, a finial, and the tail pole that turns it
+	var cap := mp + Vector3(0, 0.4 + top, 0)
+	tm.cyl(cap - Vector3(0, 0.15, 0), 3.35, 0.35, "timber", 20)
+	tm.cone_roof(cap + Vector3(0, 0.15, 0), 3.0, 4.6, "thatch", 16, Vector3(0.0, 0.0, 0.25), 0.45)
+	tm.tube([cap + Vector3(0, 4.5, 0.25), cap + Vector3(0, 5.3, 0.3), cap + Vector3(0.05, 5.8, 0.3)], [0.09, 0.06, 0.03], "iron", 6)
+	tm.blob(cap + Vector3(0.05, 5.45, 0.3), Vector3(0.16, 0.16, 0.16), "iron", 6, 4)
+	tm.tube([cap + Vector3(0, 0.6, 2.9), cap + Vector3(0.2, -3.0, 6.0), cap + Vector3(0.35, -top + 0.4 + (mp.y - _ground(mp.x, mp.z + 9.5)) + 1.2, 9.4)], [0.16, 0.14, 0.12], "log", 7)
+	for sgn: float in [-1.0, 1.0]:
+		tm.tube([cap + Vector3(sgn * 1.4, 0.2, 2.6), cap + Vector3(0.1, -1.6, 5.0)], [0.08, 0.07], "log", 5)
+	tm.cyl(cap + Vector3(0, 0.6, -3.3), 0.32, 1.8, "timber", 10)   # the windshaft's bearing block
+	# The sails, on their own turning node.
 	var sails := Node3D.new()
 	sails.name = "Sails"
-	sails.position = mp + Vector3(0, 11.0, -3.6)
+	sails.position = cap + Vector3(0, 0.9, -3.9)
 	root.add_child(sails)
 	var st := TownMesh.new()
+	var srng := RandomNumberGenerator.new()
+	srng.seed = 31
 	for k in 4:
 		await Pace.rest("site: hamlet")
-		st.push(Transform3D(Basis(Vector3.BACK, TAU * k / 4.0), Vector3.ZERO))
-		st.box(Vector3(0, 5.0, 0), Vector3(0.25, 10.0, 0.25), "timber", Vector3.ZERO, false)
-		st.box(Vector3(0.8, 6.0, -0.05), Vector3(1.4, 7.0, 0.08), "cloth_cream", Vector3.ZERO, false)
+		st.push(Transform3D(Basis(Vector3.BACK, TAU * k / 4.0 + 0.12), Vector3.ZERO))
+		# the stock: one long tapering timber through the hub
+		st.tube([Vector3(0, 0.2, 0), Vector3(0.02, 4.0, 0.0), Vector3(0.0, 10.2, 0.05)], [0.22, 0.17, 0.11], "timber", 6)
+		# the whips and the lattice of bars
+		st.tube([Vector3(0.28, 1.6, -0.02), Vector3(0.3, 10.0, 0.02)], [0.06, 0.05], "timber", 4)
+		st.tube([Vector3(1.75, 2.3, -0.02), Vector3(1.85, 10.0, 0.04)], [0.06, 0.05], "timber", 4)
+		st.tube([Vector3(-0.5, 2.3, -0.02), Vector3(-0.55, 10.0, 0.04)], [0.05, 0.045], "timber", 4)
+		var y := 2.3
+		while y < 10.05:
+			st.tube([Vector3(-0.55, y, -0.04), Vector3(1.88, y + 0.02, -0.04)], [0.035, 0.035], "timber", 4)
+			y += 0.62
+		if k % 2 == 0:
+			# canvas spread on the lattice, bellied by the wind, frayed at the tip
+			var nu := 4
+			var nv := 8
+			for i in nu:
+				for j in nv:
+					var corners := []
+					for c: Array in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+						var u: float = float(c[0]) / nu
+						var v: float = float(c[1]) / nv
+						var x := lerpf(0.32, 1.78, u)
+						var yy := lerpf(2.4, 9.6 - (0.9 if u > 0.7 else 0.0) * v * v, v)
+						corners.append(Vector3(x, yy, 0.1 + sin(u * PI) * sin(v * PI) * 0.22 + srng.randf_range(-0.01, 0.01)))
+					st.quad(corners[0], corners[1], corners[2], corners[3], "sackcloth")
+					st.quad(corners[3], corners[2], corners[1], corners[0], "sackcloth")
+		else:
+			# canvas furled along the whip, tied off
+			var pts := []
+			var rad := []
+			for j in 7:
+				pts.append(Vector3(1.6 - j * 0.02, 2.5 + j * 1.15, -0.12))
+				rad.append(0.13 + 0.04 * sin(j * 1.7))
+			st.tube(pts, rad, "sackcloth", 6)
 		st.pop()
-	st.blob(Vector3.ZERO, Vector3(0.5, 0.5, 0.5), "timber", 6, 3)
+	st.blob(Vector3.ZERO, Vector3(0.55, 0.55, 0.45), "timber", 8, 4)
+	st.lathe(Vector3(0, 0, -0.3), [Vector2(0, 0), Vector2(0.3, 0), Vector2(0.3, 0.7), Vector2(0, 0.75)], 10, "iron", Vector3.ZERO)
 	BeyondMats.commit(st, sails, "SailMesh", true)
 	var tw := sails.create_tween() if sails.is_inside_tree() else null
 	if tw:
 		tw.set_loops()
-		tw.tween_property(sails, "rotation:z", -TAU, 14.0).from(0.0)
-	# Fences and a well.
-	for k in 14:
-		await Pace.rest("site: hamlet")
-		var a := TAU * k / 14.0
-		var p := Vector3(cos(a), 0, sin(a)) * 26.0
-		if k % 5 == 2:
-			continue
+		tw.tween_property(sails, "rotation:z", -TAU, 18.0).as_relative()
+	# a cart left by the mill door
+	_cart(mp + Vector3(3.5, 0, 6.0) + Vector3(0, _ground(mp.x + 3.5, mp.z + 6.0) - mp.y, 0), -20.0)
+
+
+## A haystack: a domed rick of straw on a few poles, raked rough.
+func _haystack(at: Vector3, r: RandomNumberGenerator) -> void:
+	var prof := [Vector2(0, 0), Vector2(1.5, 0)]
+	for k in range(1, 7):
+		var t := float(k) / 6.0
+		prof.append(Vector2(1.5 * sqrt(1.0 - t * t * 0.96) * (1.0 + 0.04 * sin(k * 2.3)), 2.6 * t))
+	prof.append(Vector2(0, 2.65))
+	tm.lathe(at, prof, 14, "straw", Vector3(0.05, 0, 0.03), true)
+	tm.tube([at + Vector3(0.1, 2.3, 0), at + Vector3(0.15, 3.3, 0.05)], [0.05, 0.04], "log", 5)
+	for k in 6:
+		var a := r.randf() * TAU
+		var p := at + Vector3(cos(a), 0, sin(a)) * r.randf_range(1.5, 2.4)
+		tm.blob(p + Vector3(0, 0.06, 0), Vector3(r.randf_range(0.3, 0.6), 0.1, r.randf_range(0.2, 0.4)), "straw", 6, 3)
+	TownDetails.hay(tm, at + Vector3(2.4, 0, -0.8), Vector3(0, 0, 1), r)
+
+
+## A two-wheeled farm cart, shafts down on the grass.
+func _cart(at: Vector3, yaw: float) -> void:
+	tm.push_at(at, yaw, Vector3(-9, 0, 0))
+	tm.box(Vector3(0, 0.95, 0), Vector3(1.5, 0.08, 2.4), "boards_grey", Vector3.ZERO, true)
+	for sx: float in [-1.0, 1.0]:
+		tm.box(Vector3(sx * 0.74, 1.2, 0), Vector3(0.06, 0.45, 2.4), "boards_grey", Vector3(0, 0, sx * -6.0), false)
+		tm.tube([Vector3(sx * 0.45, 0.92, -1.1), Vector3(sx * 0.42, 0.55, -2.4), Vector3(sx * 0.4, 0.12, -3.4)], [0.06, 0.055, 0.05], "log", 5)
+		for i in 4:
+			tm.box(Vector3(sx * 0.76, 1.2, -1.0 + i * 0.66), Vector3(0.07, 0.5, 0.07), "timber", Vector3.ZERO, false)
+		tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(sx * 0.86, 0.62, 0.2)))
+		tm.lathe(Vector3(0, -0.05, 0), [Vector2(0.52, 0), Vector2(0.62, 0), Vector2(0.62, 0.1), Vector2(0.52, 0.1)], 16, "wood_dark")
+		tm.cyl(Vector3(0, -0.1, 0), 0.11, 0.2, "wood", 8)
+		tm.pop()
+		for k in 8:
+			tm.push(Transform3D(Basis(Vector3.RIGHT, k * PI / 8.0), Vector3(sx * 0.86, 0.62, 0.2)))
+			tm.box(Vector3.ZERO, Vector3(0.05, 0.04, 1.1), "wood", Vector3.ZERO, false)
+			tm.pop()
+	tm.tube([Vector3(-0.95, 0.62, 0.2), Vector3(0.95, 0.62, 0.2)], [0.06, 0.06], "log", 6)
+	TownDetails.sacks(tm, Vector3(0, 1.0, 0.4), rng)
+	tm.pop()
+
+
+## Split-rail fencing round the hamlet: crooked posts, sagging rails, some
+## fallen, a gate left open.
+func _hamlet_fence() -> void:
+	var count := 22
+	var posts := []
+	for k in count:
+		var a := TAU * k / count
+		var r := 26.0 + sin(a * 3.0 + 1.0) * 1.6
+		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		p.y = _ground(p.x, p.z)
-		tm.box(p + Vector3(0, 0.6, 0), Vector3(0.18, 1.2, 0.18), "timber", Vector3.ZERO, false)
-		var q := Vector3(cos(a + TAU / 14.0), 0, sin(a + TAU / 14.0)) * 26.0
-		q.y = _ground(q.x, q.z)
-		tm.tube([p + Vector3(0, 0.9, 0), q + Vector3(0, 0.9, 0)], [0.07, 0.07], "timber", 4)
-	tm.lathe(Vector3(2.0, _ground(2.0, 0.0), 0.0), [Vector2(0, 0), Vector2(1.2, 0), Vector2(1.2, 0.9), Vector2(0.9, 0.9), Vector2(0.9, 0.1), Vector2(0, 0.1)], 12, "stone", Vector3.ZERO, true)
+		posts.append(p)
+	for k in count:
+		var p: Vector3 = posts[k]
+		if k % 9 == 4:
+			continue      # the gateway
+		var lean := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+		tm.tube([p - Vector3(0, 0.3, 0), p + Vector3(0, 0.7, 0) + lean * 0.6, p + Vector3(0, 1.3, 0) + lean], [0.1, 0.085, 0.07], "log", 5)
+		var q: Vector3 = posts[(k + 1) % count]
+		if (k + 1) % 9 == 4:
+			continue
+		var bad := rng.randf()
+		for hy: float in [0.55, 1.05]:
+			if bad < 0.15 and hy > 1.0:
+				# this rail came down: one end still on the post, the other in the grass
+				tm.tube([p + Vector3(0, 0.5, 0) + lean * 0.4, q.lerp(p, 0.1) + Vector3(0, 0.08, 0)], [0.06, 0.055], "log", 5)
+				continue
+			var mid := (p + q) * 0.5 + Vector3(0, hy - rng.randf_range(0.05, 0.14), 0)
+			tm.tube([p + Vector3(0, hy, 0) + lean * hy / 1.3, mid, q + Vector3(0, hy + rng.randf_range(-0.04, 0.04), 0)], [0.055, 0.06, 0.055], "log", 5)
+		var s := BoxShape3D.new()
+		s.size = Vector3(0.2, 1.2, p.distance_to(q))
+		var dlt := q - p
+		tm.add_shape(s, Transform3D(Basis(Vector3.UP, atan2(dlt.x, dlt.z)), (p + q) * 0.5 + Vector3(0, 0.6, 0)))
 
 
 class TownMeshHelpers:
