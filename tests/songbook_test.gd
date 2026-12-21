@@ -18,14 +18,14 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
-	var before: String = Songbook.choice()
+	var keep := {}
+	for k in ["songs_favorite", "songs_off", "song_repeat"]:
+		keep[k] = EssentialsSettings.get_value(k)
+		EssentialsSettings.set_value(k, EssentialsSettings.DEFAULTS[k])
 	var m: MusicDirector = root.get_node("Essentials").music
 	for s in Songbook.SONGS:
 		ok(m._file_for(s.id) != "", "%s has its recording" % s.title)
-	for row in Songbook.HOURS:
-		for id in row[1]:
-			ok(not Songbook.info(id).is_empty(), "hour %s knows %s" % [row[0], id])
-	Songbook.choose("ledge_jig")
+	Songbook.play("ledge_jig")
 	ok(m.pick_track("calm") == "haven", "outside the outpost it is always haven")
 	SaveGame.new_game("metal", "male")
 	SaveGame.intro_done = true
@@ -42,22 +42,50 @@ func _run() -> void:
 		await physics_frame
 	ok(stand != null and stand.get_child_count() > 1, "the stand is built")
 	ok(m.in_outpost() and m.pick_track("calm") == "ledge_jig", "the picked song plays in the outpost")
-	Songbook.choose(Songbook.DAY)
-	WorldTime.set_time(1, 23.0)
-	var night: String = Songbook.song()
-	ok(night in Songbook.for_hour(23.0), "at night the players choose a night song (%s)" % night)
-	Songbook.next()
-	ok(Songbook.song() != night, "and then another")
-	Songbook.choose(Songbook.SHUFFLE)
-	var last: String = Songbook.song()
+	# The playlist.
+	var heard := {}
 	var twice := false
-	for i in 40:
+	var last: String = Songbook.song()
+	for i in 200:
 		Songbook.next()
 		twice = twice or Songbook.song() == last
 		last = Songbook.song()
-	ok(not twice, "shuffle never plays one twice running")
-	Songbook.choose("not_a_song")
-	ok(Songbook.choice() == Songbook.DAY, "an unknown choice falls back to the hour")
+		heard[last] = int(heard.get(last, 0)) + 1
+	ok(heard.size() == 10, "all ten songs come round")
+	ok(not twice, "never one twice running")
+	Songbook.set_favorite("old_stone", true)
+	ok(Songbook.set_on("masons_reel", false) and Songbook.set_on("ledge_jig", false), "songs can be switched off")
+	heard.clear()
+	for i in 270:
+		Songbook.next()
+		heard[Songbook.song()] = int(heard.get(Songbook.song(), 0)) + 1
+	ok(not heard.has("masons_reel") and not heard.has("ledge_jig"), "a song that is off never comes round")
+	ok(heard["old_stone"] > heard["haven"] * 1.6, "a favorite comes round more often (%d to %d)" % [heard["old_stone"], heard["haven"]])
+	EssentialsSettings._loaded = false      # as if the game had been closed
+	ok(Songbook.is_favorite("old_stone") and not Songbook.is_on("ledge_jig"), "favorites and switches are remembered")
+	Songbook.play("moonwell")
+	Songbook.set_repeat(true)
+	ok(Songbook.repeating() == "moonwell" and Songbook.song() == "moonwell", "repeat keeps the song")
+	Songbook.set_on("moonwell", false)
+	ok(Songbook.repeating() == "" and Songbook.song() != "moonwell", "switching off the song that plays moves on")
+	for id in Songbook.all_ids():
+		Songbook.set_on(id, false)
+	ok(Songbook.playlist().size() == 1, "the last song can't be switched off")
+	Songbook.next()
+	ok(Songbook.song() == Songbook.playlist()[0], "one song alone just plays on")
+	for id in Songbook.all_ids():
+		Songbook.set_on(id, true)
+	# Moving on by itself: only when the song has run its course.
+	m.mood = "calm"
+	var p: AudioStreamPlayer = m._players[m._active]
+	Songbook.play("haven")
+	p.stream = m._stream("haven")
+	m._song_from = Time.get_ticks_msec() - 100000
+	m._next_song()
+	ok(Songbook.song() == "haven", "haven (70 s) is still on after 100 s")
+	m._song_from = Time.get_ticks_msec() - 139000
+	m._next_song()
+	ok(Songbook.song() != "haven", "and gives way at the end of its second time through")
 
 	var menu: SongbookMenu = current_scene.get_node("SongbookMenu")
 	m.mood = "calm"
@@ -75,8 +103,11 @@ func _run() -> void:
 		cur.run.call()
 		menu.hosts.set("_busy", false)
 	ok(menu.is_open, "using the stand opens the songbook")
-	(menu._rows["moonwell"] as Button).pressed.emit()
-	ok(Songbook.choice() == "moonwell" and m.pick_track("calm") == "moonwell", "clicking a song picks it")
+	(menu._rows["moonwell"].play as Button).pressed.emit()
+	ok(Songbook.song() == "moonwell" and m.pick_track("calm") == "moonwell", "clicking a song plays it")
+	(menu._rows["haven"].heart as Button).pressed.emit()
+	(menu._rows["last_light"].switch as Button).pressed.emit()
+	ok(Songbook.is_favorite("haven") and not Songbook.is_on("last_light"), "the heart and the switch work")
 	var esc := InputEventAction.new()
 	esc.action = "ui_cancel"
 	esc.pressed = true
@@ -85,7 +116,9 @@ func _run() -> void:
 	ok(InputMap.has_action("songbook"), "the key is bound")
 	m.mood = "fight"
 	ok(not menu.can_open(), "not in the middle of a duel")
-	Songbook.choose(before)
+	for k in keep:
+		EssentialsSettings.set_value(k, keep[k])
+	EssentialsSettings.save()
 	SaveGame.erase()
 	print("songbook_test: ", "PASS" if fails == 0 else "%d FAILED" % fails)
 	OS.kill(OS.get_process_id())

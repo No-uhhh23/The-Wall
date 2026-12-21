@@ -28,7 +28,7 @@ func _run() -> void:
 	PlayerData.ensure_started()
 	root.get_node("Journey").set("intro_pending", false)
 	EssentialsSettings.set_value("tips", false)
-	Songbook.choose("lantern_way")
+	Songbook.play("lantern_way")
 	await _list()
 	if "--list-only" in OS.get_cmdline_user_args():
 		_done()
@@ -63,22 +63,27 @@ func _list() -> void:
 	menu.music = m
 	here.add_child(menu)
 	await create_timer(1.5).timeout
-	Songbook.choose("ledge_jig")
+	Songbook.play("lantern_way")
 	menu.open()
 	for id in ["ledge_jig", "moonwell"]:
-		(menu._rows[id] as Button).pressed.emit()
+		(menu._rows[id].play as Button).pressed.emit()
 		var t0 := Time.get_ticks_usec()
 		m._process(0.1)
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		await create_timer(4.0).timeout
 		var pk := AudioServer.get_bus_peak_volume_left_db(AudioServer.get_bus_index(&"Music"), 0)
 		print("%s: playing '%s', switch took %.1f ms, music bus peak %.1f dB" % [id, m.track, ms, pk])
+	for id in ["ledge_jig", "last_light"]:
+		(menu._rows[id].heart as Button).pressed.emit()
+	(menu._rows["old_stone"].switch as Button).pressed.emit()
 	await _shot("list")
 	menu.close()
-	Songbook.choose("lantern_way")
+	Songbook.play("lantern_way")
 
 
 func _done() -> void:
 	SaveGame.erase()
-	Songbook.choose(Songbook.DAY)
+	for k in ["songs_favorite", "songs_off"]:
+		EssentialsSettings.set_value(k, [])
+	EssentialsSettings.save()
 	OS.kill(OS.get_process_id())
