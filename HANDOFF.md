@@ -1435,6 +1435,10 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
 - `guide_brain.gd`: walks an NPC to a point, waits for whoever it leads,
   steers round benches and fountains with feeler rays, leaves buildings by
   the nearest door, and pops to the target if it makes no progress for 7 s.
+  Odric follows the streets (`g.town`, set by IntroDirector since Dec 21;
+  before that he cut through houses and popped). Anyone with `town` set who
+  ends up under the ground (it has an underside at y = -4 you can stand on)
+  is lifted back out within 0.5 s, so `_wait_near` can't wait for ever.
 - `dialogue_box.gd`: bottom panel with name plate, typewriter text, choices
   (1-4 or click). Freezes the player while open.
 - `intro_lines.gd`: **every line of dialogue**, plus names (Odric, Ilsabet,
@@ -1447,7 +1451,8 @@ Quest steps: rest (done on waking), cross the Wall, find loot, return home,
 sell at the Exchange, pay Ilsabet for a night. Events: `Journey.notify(&"...")`.
 
 Tests: `tests/intro_test.gd` (headless; climbs, walks the last leg, takes the
-whole tour, sleeps, then runs the quest loop) and `tests/intro_shots.gd`
+whole tour, sleeps, then runs the quest loop; ~2.5 min, its player enters the
+inn by the door, it used to get pinned on the wall beside it) and `tests/intro_shots.gd`
 (needs a renderer; saves `user://shots/intro_*.png`).
 
 Not done yet: voices/sound, a real day/night cycle (the inn only swaps to the
@@ -2444,7 +2449,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - 8 new armor sets in `ItemCatalog.ARMOR_SETS` with helms `mask`, `veil`, `beak`. They borrow icons (`icon_of`) until `tests/items_icons.gd` renders their own.
 - Light: deeper cool shade, warm haze (`env_outpost_day.tres`); sun shadows reach 200 m instead of 400. With the armour rule that cut draws ~40% (court view 21-24 ms to 17.6 ms at 720p).
 - `qa_shots.sh` extras: `--group=strangers` (portraits), `--hide=npcs` (cost of a group).
-- Failing before this work too: intro_test (last trail leg), housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
+- Failing before this work too: housing_test (storage walk at Hillcrest and Millside, stage 0), day_night_test (lamps), people_test line ~301 (companion freed).
 
 ## Plants and trees (`scripts/plants/`, 2026-12-18)
 - `plant_mesh.gd` grows 14 species (`SPECIES`) from a trunk, branches and leaf cards, in three detail levels (near 38 m, middle 130 m, far). `plant_field.gd` holds a forest: far trees in 256 m cells, near ones re-picked every 5 m. `plant_motion.gd` feeds the shader globals (wind, gusts, six nearest walkers, four springs); `PlantMotion.swing()` and `.impact()` are called from `combatant.gd` and `projectile.gd`.
