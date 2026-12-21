@@ -5,6 +5,22 @@ game keeps its own section; update yours when you change it.
 
 ## OPEN WORK (Dec 19 pause)
 
+**Character select rework (Dec 21, paused before any code; branch claude/project-thread-i5t0wi).**
+Noah wants a better class select screen: new background, better options, naming the character, changing some
+features. Lily keeps her own look. Plan:
+1. Background: one painting from `art/loading/` per class, cross-faded behind the 3D character (shadow
+   shimmer_prism, life deepwood_fireflies, metal frostpeak_aurora, water mirefen_waters, dragon ashen_embers,
+   apothecary verdant_petals), matching light and particles, a natural rock ledge to stand on instead of the
+   cylinder. Load the paintings on threads.
+2. Layout in `TitleTheme`: classes on the left, name + body + features on the right, class words below; a
+   random button; camera moves to the face while features are edited; leave room for 2.0 m men.
+3. Features go in `CharacterLook.features` {hair_style, hair_color, eye_color, skin, beard}, read by
+   `VrmBody.vary()` after its random picks. "Make the men bigger and masculine" was asked to add this (check it
+   did); list sizes come from `VrmBody.HAIR_STYLES` / `BEARDS`. A missing key keeps the old look.
+4. Save name and features in `SaveGame` (per slot) and pass them through `PlayerChoice`; use them in
+   `Adventurer._setup_look`, inventory preview, "wanted" poster (`bounty_board.gd`), `PlayerData.player_name`,
+   the saves panel and the game menu header. Old saves without them must look and read as before.
+
 **Cavern of shafts (Dec 20, stopped at 89% usage; branch claude/project-thread-wjggpd, PR 6).**
 Noah: replace the row of gates with one huge fissure in the Wall opening into a
 big cavern; the 16 entrances are plain doorways carved into its rock with
