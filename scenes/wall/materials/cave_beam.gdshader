@@ -17,7 +17,7 @@ void fragment() {
 	float edge = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	// soft everywhere: fades in below the roof crack, out toward the floor,
 	// and to nothing at the cone's rim; broken into streaks round the cone
-	float streak = 0.55 + 0.45 * sin(UV.x * 37.0 + sin(UV.x * 11.0) * 2.0) * sin(UV.x * 13.0 + 1.3);
+	float streak = 0.55 + 0.45 * sin(UV.x * TAU * 6.0 + sin(UV.x * TAU * 2.0) * 2.0) * sin(UV.x * TAU * 2.0 + 1.3);   // whole turns: no seam
 	float a = strength * smoothstep(1.0, 0.82, along) * mix(0.15, 1.0, along) * pow(edge, 2.2) * streak;
 	ALBEDO = tint.rgb * a;
 }
