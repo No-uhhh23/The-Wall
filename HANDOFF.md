@@ -359,6 +359,23 @@ Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
 
+## Ways through the land beyond (Dec 21)
+
+Noah: the first area was a closed bowl. 10 of the 16 arrival points were walled in. Now every
+gate, landmark, valley and big plateau joins up on foot.
+- `BeyondWorldGen` (VERSION 10): escarpments ease into slopes every few hundred metres, then
+  `_carve_passes()` cuts the baked ways in `scripts/beyond/beyond_passes.json` into the heights.
+- After changing terrain formulas, `BeyondTravel.SPAWNS` or `BeyondLandmarks.SITES`, re-bake (needs numpy, scipy):
+  1. `python3 tools/bake_beyond_passes.py <godot>`
+  2. `godot --headless --path . --script res://tests/trails_test.gd -- --bake --no-mobs`
+  3. the same tool with `--trails` (eases ground where a trail is still too steep), then step 2 again.
+- Checks: `tools/bake_beyond_passes.py <godot> --check` (whole map), `tests/open_land_test.gd` (bodies with
+  real physics walk every trail both ways, about a minute).
+- Caches (heights, sites, trails, map) include `BeyondWorldGen.passes_key()`, so a re-bake is never hidden by an old one.
+- Gates get their final facing in `Beyond._make_spawns`; trails start 24 m in front of the gate's crag.
+- Left: one small watchtower west of the Frozen Falls (about -807, 132) can't be climbed by its own trail.
+- `beyond_arch_test` reports the seals of locked gates as blocked mouths (test older than the seals).
+
 ## Asset cleanup (Dec 20)
 
 - Audit result: almost every asset is used. Most are loaded by a name built at

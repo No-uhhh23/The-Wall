@@ -31,7 +31,7 @@ func _run() -> void:
 	if "--bake" in args:
 		var places: Array = TRAILS.gather_places(scene)
 		var t1 := Time.get_ticks_msec()
-		var d: Dictionary = TRAILS.solve(scene.gen, places)
+		var d: Dictionary = TRAILS.solve(scene.gen, places, tr.avoid)
 		print("solved in %d ms" % (Time.get_ticks_msec() - t1))
 		d["key"] = TRAILS.places_key(places)
 		var f := FileAccess.open(TRAILS.BAKED, FileAccess.WRITE)
