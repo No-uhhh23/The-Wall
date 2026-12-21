@@ -1381,6 +1381,14 @@ older saves):
   (`take_all_loot` keeps quest items).
 - Test: `godot --headless --path . --script res://tests/story_test.gd -- --no-mobs`
   (about 12 minutes; plays all three acts; `--act1` stops after Act I, `--act2` after Act II).
+  `--ending=dawn|warden|home` picks the Beacon ending (default home). Dec 21: all three
+  endings pass 96/96 on main after the gate/fissure/slope changes (~9 min each, run
+  in parallel with separate XDG_DATA_HOME). The bot is invulnerable beyond the Wall
+  (roaming PvP adventurers used to kill it and break "held the Beacon"), except for
+  the Claim it must lose. Fixed then: the outpost quest marker now points at the
+  nearest OPEN gate (`MainQuest.nearest_open_spawn`), never a sealed one; Vesper's
+  vanish uses `MainQuest.squash_out` (never scale a physics body: Jolt floods the
+  log); LootCache/SecretPlace stop if the scene was left mid-build.
 
 Act II (Five Sparks, chapters 4-8) starts right after the Act I finale:
 4. The Lantern in the Mirefen: Quillon (choice), 5 lantern lights to the

@@ -505,7 +505,7 @@ func _vesper_glimpse() -> void:
 		t += 0.2
 	var tw := create_tween().set_parallel()
 	tw.tween_property(light, "light_energy", 30.0, 0.25)
-	tw.tween_property(root, "scale", Vector3(0.05, 1.6, 0.05), 0.35).set_delay(0.15)
+	MainQuest.squash_out(tw, root, 0.35, 0.15)
 	await tw.finished
 	root.queue_free()
 	thought(L.VESPER_GONE)
@@ -918,7 +918,7 @@ func _vanish(n: Node3D) -> void:
 	var tw := create_tween().set_parallel()
 	if light:
 		tw.tween_property(light, "light_energy", 30.0, 0.25)
-	tw.tween_property(n, "scale", Vector3(0.05, 1.6, 0.05), 0.35).set_delay(0.15)
+	MainQuest.squash_out(tw, n, 0.35, 0.15)
 	await tw.finished
 	n.queue_free()
 

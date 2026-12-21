@@ -6,6 +6,7 @@ extends SceneTree
 ## Then Act II and Act III the same way (skip them with --act1, or Act III
 ## alone with --act2). Act III loses the Claim once, then wins it, and takes
 ## the third ending ("The Long Way Home").
+## Pick the ending with --ending=dawn|warden|home (default home).
 ## Headless (about 8 minutes; the first run also builds the beyond terrain cache):
 ##   godot --headless --path . --script res://tests/story_test.gd -- --no-mobs
 
@@ -96,6 +97,12 @@ func _beyond(spawn: StringName) -> Node:
 		t += 0.5
 	print("  beyond ready at %s after %.0fs" % [spawn, t])
 	var combat: Script = load("res://scripts/combat/combat.gd")
+	# Roaming adventurers (PvP NPCs) still spawn with --no-mobs and sometimes kill
+	# the bot, which sends it home mid-step. The bot can't fight back, so it is
+	# untouchable; the Claim turns this off to lose its first duel.
+	var sbn: Node = current_scene.get_node("StoryBeyond")
+	if combat.health_of(sbn.player):
+		combat.health_of(sbn.player).invulnerable = true
 	combat.events.killed.connect(func(victim: Node, killer: Node) -> void:
 		if combat.is_local_player(victim):
 			print("  the bot was killed by ", combat.display_name_of(killer) if killer else "the land", " during ", _step()))
@@ -115,6 +122,15 @@ func _fight(sb: Node, site: String, key: String) -> int:
 				m.take_damage(99999.0, sb.player, {})
 				kills += 1
 	return kills
+
+
+## --ending=dawn|warden|home picks the Beacon ending (default home, the one
+## that needs the Sleeper's trust). Run all three to cover every ending.
+func _ending_arg() -> StringName:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ending="):
+			return StringName(a.trim_prefix("--ending="))
+	return &"home"
 
 
 func _run() -> void:
@@ -160,7 +176,10 @@ func _run() -> void:
 	await _wait(1.0)
 	wt = hosts._waypoint_target
 	var trail: Vector3 = story._trail_start(&"glasswind_steppe")
-	_check(wt is Vector3 and (wt as Vector3).distance_to(trail) < 1.0 and trail.z < -180.0, "waypoint at the shaft trail (%s)" % [wt])
+	# Hask stands by the ring road, so the marker may already have moved on to the shaft mouth.
+	var mouth: Vector3 = story._outpost_builder().return_point(&"glasswind_steppe").get("mouth", trail)
+	_check(wt is Vector3 and ((wt as Vector3).distance_to(trail) < 1.0 or Vector2(wt.x, wt.z).distance_to(Vector2(mouth.x, mouth.z)) < 3.0) and trail.z < -180.0,
+		"waypoint at the shaft trail or mouth (%s; trail %s, mouth %s)" % [wt, trail, mouth])
 
 	# ------------------------------------------------ Chapter 1, beyond
 	var sb := await _beyond(&"glasswind_steppe")
@@ -483,6 +502,7 @@ func _act_three(story: Node) -> void:
 	await _wait(1.0)
 	_check(is_instance_valid(sb._claimant), "Vesper waits on the pass as a fighter")
 	# First Claim: lose it.
+	combat.health_of(sb.player).invulnerable = false
 	sb.player.global_position = sb._claimant.global_position + Vector3(3, 1.0, 0)
 	await _click_until(sb.dialogue, func() -> bool: return not combat.duel_of(sb.player).is_empty(), 60.0)
 	_check(combat.are_dueling(sb.player, sb._claimant), "the Claim is a real duel")
@@ -517,9 +537,11 @@ func _act_three(story: Node) -> void:
 	await _wait(1.0)
 	_check(is_instance_valid(sb._vesper), "Vesper waits at the Beacon")
 	_check(MQ.endings_open().size() == 3, "the third ending is open (the Sleeper trusts you)")
+	var want := _ending_arg()
+	var pick: int = MQ.endings_open().find(want)
 	sb.player.global_position = sb._vesper.global_position + Vector3(2, 1.0, 2)
-	n = await _click_until(sb.dialogue, func() -> bool: return _step() != "mq11_beacon/choose" and not sb._busy, 150.0, 2)
-	_check(String(MQ.ending()) == "home" and _step() == "mq11_beacon/go_home", "chose The Long Way Home (%d lines)" % n)
+	n = await _click_until(sb.dialogue, func() -> bool: return _step() != "mq11_beacon/choose" and not sb._busy, 150.0, pick)
+	_check(MQ.ending() == want and _step() == "mq11_beacon/go_home", "chose the %s ending (%d lines)" % [want, n])
 
 	story = await _outpost()
 	hosts = story.hosts
@@ -527,8 +549,10 @@ func _act_three(story: Node) -> void:
 	await _talk(story, "odric")
 	await _wait(12.0)
 	_check(MQ.act_three_done() and MQ.current().is_empty() and J.quests["mq11_beacon"]["state"] == "done", "Act III complete, the story is over")
-	_check(is_instance_valid(story._eye), "the Wall's eye is open (calm) after The Long Way Home")
+	# Dawn: the woken titan's eye burns gold. Home: calm sea-green. Warden: it sleeps, eye shut.
+	var eye_ok := func(st: Node) -> bool: return is_instance_valid(st._eye) != (want == &"warden")
+	_check(eye_ok.call(story), "the Wall's eye after the %s ending (open: %s)" % [want, is_instance_valid(story._eye)])
 	story = await _outpost()
-	_check(is_instance_valid(story._eye) and MQ.ending() == &"home", "the ending survives a reload")
+	_check(eye_ok.call(story) and MQ.ending() == want, "the ending survives a reload")
 	n = await _talk(story, "odric")
 	_check(n > 0, "Odric has an after-the-story line")

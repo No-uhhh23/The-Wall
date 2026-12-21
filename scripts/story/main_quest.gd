@@ -367,6 +367,37 @@ static func nearest_spawn(xz: Vector2) -> StringName:
 	return best
 
 
+## Like nearest_spawn, but only gates the player can walk through from the
+## outpost right now (GateLocks: one gate on arrival, more as wardens fall).
+## The outpost waypoint uses this so it never sends the player to a sealed gate.
+static func nearest_open_spawn(xz: Vector2) -> StringName:
+	var best: StringName = GateLocks.FIRST_GATE
+	var best_d := INF
+	for s: StringName in BeyondTravel.SPAWNS:
+		if not GateLocks.is_open(s):
+			continue
+		var d := (BeyondTravel.SPAWNS[s]["xz"] as Vector2).distance_to(xz)
+		if d < best_d:
+			best_d = d
+			best = s
+	return best
+
+
+## Vesper's "gone in a flash" squash. A physics body (an NPC) must not be
+## scaled (Jolt refuses and floods the log), so a body leaves physics and its
+## visible children are squashed instead. `tw` should be parallel.
+static func squash_out(tw: Tween, n: Node3D, dur: float, delay := 0.0) -> void:
+	const SQUASH := Vector3(0.05, 1.6, 0.05)
+	tw.tween_interval(dur + delay)   # never an empty tween, so `finished` always fires
+	if not (n is CollisionObject3D):
+		tw.tween_property(n, "scale", SQUASH, dur).set_delay(delay)
+		return
+	n.process_mode = Node.PROCESS_MODE_DISABLED   # out of physics (disable_mode REMOVE)
+	for c in n.get_children():
+		if c is Node3D and not (c is CollisionShape3D):
+			tw.tween_property(c, "scale", (c as Node3D).scale * SQUASH, dur).set_delay(delay)
+
+
 ## Approximate X/Z of a story site (before nudging to flat ground).
 static func site_xz(site: String) -> Vector2:
 	if site.begins_with("lair:"):
