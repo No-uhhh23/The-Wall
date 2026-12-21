@@ -32,6 +32,8 @@ signal death_beat(kind: StringName, strength: float)
 signal sound_beat(kind: StringName, strength: float)
 
 ## Called by Mob each frame.
+var _owed := 0.0               # time not yet animated, see _pace
+var _turn := randi() % 4       # so far-off bodies take turns
 var move_speed := 0.0          # horizontal m/s
 var turn_rate := 0.0           # rad/s, for a little lean
 var move_dir := Vector3.FORWARD   # which way it is going, in its own space
@@ -309,6 +311,13 @@ func collision_size() -> Vector2:
 # --- Per-frame -----------------------------------------------------------
 
 func _process(delta: float) -> void:
+	# Far off, a body moves every second or fourth frame: nobody can tell, and
+	# the legs are the dear part.
+	_owed += delta
+	if not dead and _spawn >= 1.0 and (Engine.get_process_frames() + _turn) % _pace() != 0:
+		return
+	delta = _owed
+	_owed = 0.0
 	if not dead:
 		_t += delta                # corpses stop breathing and looking about
 	var g_target := clampf(move_speed / maxf(def.get("walk", 2.0) * 2.0, 0.5), 0.0, 1.6)
@@ -345,6 +354,14 @@ func _process(delta: float) -> void:
 		MobDeath.pose(self)
 	if sculpt:
 		sculpt.follow()
+
+
+func _pace() -> int:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 1
+	var d := cam.global_position.distance_to(global_position) / maxf(size, 1.0)
+	return 1 if d < 28.0 else (2 if d < 55.0 else 4)
 
 
 func _advance_action(delta: float) -> void:
