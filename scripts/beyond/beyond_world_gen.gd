@@ -208,7 +208,8 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 			heights[i] = clampf(heights[i], y - bank, y + bank)
 
 
-## The hill a castle stands on (see CASTLES). only_top: just the level top.
+## The hill a castle stands on (see CASTLES). only_top: just the level top
+## and the slope that leads onto it.
 func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := false) -> void:
 	var basis := Basis(Vector3.UP, yaw)
 	var y := height - CASTLE_SINK
@@ -222,7 +223,7 @@ func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := 
 		for k in range(1, road.size() - 1):
 			road[k] = (road[k - 1] + road[k] * 2.0 + road[k + 1]) * 0.25
 	var src := heights.duplicate()
-	var n := int((90.0 if only_top else 210.0) / SPACING)
+	var n := int((130.0 if only_top else 210.0) / SPACING)
 	var cx := roundi((centre.x + HALF) / SPACING)
 	var cz := roundi((centre.y + HALF) / SPACING)
 	for zi in range(maxi(cz - n, 0), mini(cz + n, SIZE - 1) + 1):
@@ -232,8 +233,8 @@ func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := 
 			var d := maxf((p - p.clamp(CASTLE_PAD.position, CASTLE_PAD.end)).length() - CASTLE_ROUND - SPACING, 0.0)
 			var i := zi * SIZE + xi
 			if only_top:
-				if d <= 0.0:
-					heights[i] = y
+				# and a slope up to it where a way was cut along its foot
+				heights[i] = y if d <= 0.0 else maxf(src[i], y - 0.72 * d)
 				continue
 			# Ribs and gullies down the sides, so it reads as rock, not a mound.
 			var rough := 1.0 + 0.45 * _n_detail.get_noise_2d(w.x * 1.3 + centre.x, w.z * 1.3)

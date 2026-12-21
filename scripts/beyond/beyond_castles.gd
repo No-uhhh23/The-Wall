@@ -1259,16 +1259,17 @@ func _belvedere() -> void:
 		_pop()
 	# a ring of columns, open on every side, with a rail between
 	var ruined: bool = theme == "vale"
+	var way_in := atan2(36.5 - p.z, 27.6 - p.x)     # where the bridge comes in: between two columns, no rail
 	for k in 10:
-		var a := TAU * (k + 0.5) / 10
+		var a := way_in + TAU * (k + 0.5) / 10
 		var q := p + Vector3(cos(a), 0, sin(a)) * (r + 0.4) + Vector3(0, y, 0)
 		if ruined and k in [1, 2, 7]:
 			_column(tm, q, 0.36, rng.randf_range(1.6, 3.0))
 		else:
 			_column(tm, q, 0.36, 5.2)
 		_solid_round(q, 0.42, 0.0, 5.2)
-		var a2 := TAU * (k + 1.0) / 10
-		if absf(angle_difference(a2, PI)) > 0.45:
+		var a2 := way_in + TAU * (k + 1.0) / 10
+		if absf(angle_difference(a2, way_in)) > 0.3:
 			var m := p + Vector3(cos(a2), 0, sin(a2)) * (r + 0.32) + Vector3(0, y + 0.55, 0)
 			tm.box(m, Vector3(0.35, 1.1, 3.1), trim, Vector3(0, -rad_to_deg(a2), 0))
 	if not ruined:
