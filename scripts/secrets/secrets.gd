@@ -395,11 +395,11 @@ func _build_beyond(s: Node) -> void:
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])
 		await Pace.rest("secrets beyond: " + String(p.id))
-		if not is_instance_valid(s) or s != scene:
+		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():   # left already
 			return
 	if not "--no-stashes" in OS.get_cmdline_user_args():
 		stashes = await HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
-		if not is_instance_valid(s) or s != scene:
+		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():
 			return
 	_refresh_markers()
 
@@ -407,7 +407,7 @@ func _build_beyond(s: Node) -> void:
 # --- The outpost -----------------------------------------------------------------
 
 func _ray(from: Vector3, to: Vector3) -> Variant:
-	if scene == null or not (scene is Node3D):
+	if scene == null or not (scene is Node3D) or not scene.is_inside_tree():
 		return null
 	var space := (scene as Node3D).get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(from, to)
@@ -435,7 +435,7 @@ func _build_outpost(s: Node) -> void:
 				pos.y = 0.0
 			"crack":
 				var x := -95.0   # on the open face, well west of the fissure
-				var face: Variant = _ray(Vector3(x, 1.5, -288.0), Vector3(x, 1.5, -340.0))
+				var face: Variant = _ray(Vector3(x, Rise.H + 1.5, -288.0), Vector3(x, Rise.H + 1.5, -340.0))
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
 				pos = Vector3(x, 0, fz + 2.8)
 				pos.y = _ground_at(x, fz + 6.0)

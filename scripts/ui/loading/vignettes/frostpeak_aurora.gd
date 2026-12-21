@@ -123,7 +123,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		return
 	if art_mode and _flare > 0.0:
 		for k in 6:
-			glow(ci, size * Vector2((k + 0.5) / 6.0, 0.22), size.x * 0.14, Color(0.3, 1.0, 0.6, 0.3 * _flare))
+			glow(ci, art((k + 0.5) / 6.0, 0.22), art_rect.size.x * 0.14, Color(0.3, 1.0, 0.6, 0.3 * _flare))
 	for f in _flakes:
 		var z: float = f.z
 		ci.draw_circle(f.pos, 0.6 + 2.0 * z, Color(0.8, 0.88, 1.0, 0.35 + 0.45 * z))

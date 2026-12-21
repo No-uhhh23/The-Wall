@@ -14,10 +14,15 @@ extends RefCounted
 ## tests/load_stall_test.gd switches `record` on and names the piece behind each
 ## stall, so give every piece a name.
 
-## Main-thread time per frame that all builders together may use.
+## Main-thread time per frame that all builders together may use while the
+## screen is up, and once it has lifted (work still left over then goes on in
+## small slices beside the game instead of all in one frame).
 const BUDGET_USEC := 15000
+const PLAY_BUDGET_USEC := 4000
 
 static var active := false
+static var screen := false      # a loading screen is up
+static var budget := BUDGET_USEC
 static var record := false
 static var log: Array = []     # [usec, name] at the end of each piece, while recording
 static var _probe := ArrayMesh.new()
@@ -25,15 +30,27 @@ static var _frame := -1
 static var _t0 := 0
 static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
+static var jobs := 0            # on_worker() jobs running
 
 
 static func begin() -> void:
 	active = OS.get_environment("LOAD_PACE") != "0"   # 0: build in one go (to compare)
+	screen = true
+	budget = BUDGET_USEC
 	_frame = -1
 	waiting = 0
+	jobs = 0
 
 
+## The screen is lifting: leftover work keeps being sliced, more thinly.
 static func end() -> void:
+	screen = false
+	budget = PLAY_BUDGET_USEC
+
+
+## Nobody is building any more: rest() stops waiting altogether.
+static func finish() -> void:
+	screen = false
 	active = false
 
 
@@ -56,7 +73,7 @@ static func over() -> bool:
 	if f != _frame:
 		_frame = f
 		_t0 = now
-	return now - _t0 > BUDGET_USEC
+	return now - _t0 > budget
 
 
 static func rest(name: String = "") -> void:
@@ -85,7 +102,7 @@ static func next(name: String = "") -> void:
 ## Returns when the screen starts to lift (at once if there is none): for
 ## openings the player should see from the first second.
 static func lifted() -> void:
-	while active:
+	while screen:
 		await (Engine.get_main_loop() as SceneTree).process_frame
 
 
@@ -99,12 +116,55 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 		mark(name)
 		return
 	var id := WorkerThreadPool.add_task(job, true, name)
+	var started := Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
 	waiting += 1
+	jobs += 1
 	while not WorkerThreadPool.is_task_completed(id):
 		while pump and not over() and not WorkerThreadPool.is_task_completed(id):
 			RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(id)
 	waiting -= 1
+	jobs -= 1
+	if record:
+		print("    worker job %-36s %6d ms" % [name, Time.get_ticks_msec() - started])
 	mark(name)
+
+
+
+## Like on_worker(), for a pure job whose answer depends only on what is in
+## `fingerprint`: the answer is kept in user://cache/built/<what>_<hash>.bin
+## and later loads read it back instead of working it out again (the old file
+## of the same `what` goes). Put everything that shapes the answer into the
+## fingerprint (input data, sample values, a version number), or a stale answer
+## comes back. The answer must be plain data (arrays, packed arrays, dictionaries).
+## LOAD_CACHE=0 in the environment skips the cache (to time a cold build).
+static func cached(what: String, fingerprint: Variant, job: Callable, name: String = "") -> Variant:
+	var file := "%s_%08x.bin" % [what, hash(var_to_bytes(fingerprint)) & 0xffffffff]
+	var path := CACHE_DIR + "/" + file
+	var use := OS.get_environment("LOAD_CACHE") != "0"
+	var out: Array = [null]
+	if use and FileAccess.file_exists(path):
+		await on_worker(func() -> void:
+			var bytes := FileAccess.get_file_as_bytes(path)
+			if bytes.size() > 0:
+				out[0] = bytes_to_var(bytes), name + " (cached)")
+		if out[0] != null:
+			return out[0]
+	await on_worker(func() -> void:
+		out[0] = job.call()
+		if not use:
+			return
+		DirAccess.make_dir_recursive_absolute(CACHE_DIR)
+		for f in DirAccess.get_files_at(CACHE_DIR):
+			if f.begins_with(what + "_") and f != file:
+				DirAccess.remove_absolute(CACHE_DIR + "/" + f)
+		var fa := FileAccess.open(path, FileAccess.WRITE)
+		if fa:
+			fa.store_buffer(var_to_bytes(out[0]))
+			fa.close(), name)
+	return out[0]
+
+
+const CACHE_DIR := "user://cache/built"

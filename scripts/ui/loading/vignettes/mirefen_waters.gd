@@ -132,11 +132,17 @@ func _tick(delta: float) -> void:
 		if d.length() < 120.0:
 			w.pos += d.normalized() * 60.0 * delta
 		if w.pos.x > size.x + 30: w.pos.x = -30
-		w.pos.y = clampf(w.pos.y, size.y * 0.2, size.y * (1.0 - _horizon) - 12.0)
+		# kept over the water by a soft hand, not a hard line they bunch against
+		var hi := size.y * 0.2
+		var lo := art(0.0, 1.0 - _horizon).y - 20.0
+		if w.pos.y < hi:
+			w.pos.y += (hi - w.pos.y) * 1.5 * delta
+		elif w.pos.y > lo:
+			w.pos.y -= (w.pos.y - lo) * 1.5 * delta
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
-	var water_y := size.y * (1.0 - _horizon)
+	var water_y := art(0.0, 1.0 - _horizon).y
 	if additive and art_mode:
 		for r in _ripples:
 			var age: float = t - r.z
@@ -171,7 +177,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 
 
 func _on_press(pos: Vector2) -> void:
-	if pos.y > size.y * (1.0 - _horizon) + 4.0:
+	if pos.y > art(0.0, 1.0 - _horizon).y + 4.0:
 		_ripple(pos, 1.0)
 	else:
 		_wisps.append({"pos": pos, "seed": rng.randf() * 50.0, "hue": rng.randf_range(0.42, 0.55)})

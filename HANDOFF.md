@@ -150,7 +150,16 @@ where it left the published `main`), not with a plain `git merge`.
    5c. **The gates move into one huge fissure cavern in the Wall** (Noah, Dec 19): the gate
       thread builds that, visuals too. Stay out of `shaft_gate.gd` and the Wall near the
       shafts. No trails to scattered gates any more.
-   5d. **NEXT, not started: the land rises toward the Wall** (Noah, Dec 19: "The land going
+   5d. **DONE Dec 20 (branch claude/ground-rise):** `scripts/outpost/rise.gd` `Rise.at(z)`,
+      0 south of z -198, S-curve up 7 m (H) by z -276, level to the Wall. OutpostBuilder
+      builds the north at y 0, then `_lift_north()` bends everything but Ground/Wall/
+      TunnelRock/Cavern onto it (`Rise._lift`: small nodes move whole, big meshes and trimesh
+      colliders bend per vertex, MultiMesh per instance); `_north_ground` (subdivided sheet
+      with a trimesh body) and the forest floor are bent too. Wall, TunnelRock and Cavern sit
+      at y = Rise.H. Anything new north of the ring road: build at y 0 before `_lift_north`,
+      or add Rise.at(z) yourself if built later. Cave build (WallCavern) cut 9.1 s -> 2.6 s on
+      the cloud CPU (early-out deep in rock, capsule bounds, gradient normals from the grid).
+      Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
       is still at y 0. Gate thread: ask before relying on a height there.
@@ -1526,6 +1535,18 @@ open: the "Genre must-haves" Claude Doc in the project.
 - `info` keys: destination, spawn, region, vignette (force one, for previews). Tips list: `LoadingScreen.TIPS` (keep them true to the game).
 - Tests: `tests/loading_shots.gd -- <out_dir> [names]` renders every vignette with its overlay (needs a renderer; ~1 min in the cloud on lavapipe); `tests/loading_flow_test.gd` drives two hops with stand-in scenes in tests/loading/ and checks the key wait.
 
+- **Dec 20 polish + speed pass** (thread "Polish loading screens and cut load times"):
+  - Stage: painting and particle layers hang on one `_stage` that breathes (zoom 1.045 +- 0.012) and leans from the cursor. Input is converted to stage coordinates. Place things on the painting with `art(u, v)` / `art_uv(pos)` and `art_rect` (cover fit, 16:9), never fractions of `size`.
+  - `_art_shader()`: optional canvas shader drawn over the painting (`ART_COMMON` header: `t`, `hash`). `load_later(path, cb)` reads extra textures on a thread.
+  - sunscar_mesas: the painting is relit by the dragged sun (sky grade, stars, sun only where the sky is, so it sets behind the mesas; rims; relief light read off the brushwork; shadows of the 4 big mesas across the plain). Mask `art/loading/sunscar_mesas_mask.png` is made by `python3 tools/loading_masks.py` (r sky, g sky blurred, b foot row of the 4 big mesas). No alpha in masks: Godot's fix_alpha_border rewrites RGB under alpha 0.
+  - shimmer_prism: rebuilt around the painted prism's corners (`PRISM`), light enters the facing edge, bends toward the base, leaves as a smooth 30-slice spectrum fan. Light wanders on its own when the cursor is still.
+  - Fireflies / marsh wisps: no hard clamps (they piled up along a line); soft pull back instead.
+  - Timing: `MIN_SHOW` 0.8 s, fades 0.3 / 0.6 s, settle waits only for quick frames with no worker job out (max 2.5 s). The curtain is held only while the player is still playing (`busy_for() < PLAY_GRACE` 1.5 s), not forever after one click. Leftover builder work after the lift goes on in thin slices (`Pace.end()` -> budget 4 ms, `Pace.finish()` once quiet); `Pace.lifted()` waits on `Pace.screen`.
+  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cave rock, `WallCavern.MESH_VERSION`, and the cobble band, `Cobbles.BAND_VERSION`: bump them when their code changes). The cave rock field and normals run on all cores. Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
+  - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
+  - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
+  - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
+
 ## Storage and land (`scripts/housing/`)
 
 Renting at the Stash House until you can afford land, then a plot of your own
@@ -2570,3 +2591,16 @@ lie over the legs and stay out of the body, the ground and back weapons.
   in the hand). The test looked before the first drawn frame.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
+
+## Framerate pass (Dec 20, thread "Make the game run smoother")
+- Noah's PC: RTX 3060 Ti driving a 3840x2160 screen at **30 Hz** (V-Sync caps the game at 30 fps until he sets 60 Hz in Windows).
+- Fixed: VRM hair/skirt `SpringBoneSimulator3D` ran for all ~80 people every frame (~10 ms of the town's CPU frame). `VrmBody._spring_lod`: only within `SPRING_NEAR` (20 m) and on screen, fades over 0.35 s. Town CPU 14.4 -> 3.8 ms headless.
+- Fixed: `CliffVista._sync_with_scene` did two `find_children` over the whole scene every second (~25 ms hitch). Now cached.
+- New setting `render_cap` (Display > Render resolution cap, default 1080p): `GameSettings._apply_scale` lowers `scaling_3d_scale` so the 3D world is drawn at <= that many lines (FSR upscale), follows window resizes.
+- `MeshMerge.merge_children(node)` (scripts/world/mesh_merge.gd): joins plain mesh children per pivot by material. Used by MountRig (built rigs) and Mob (non-boss rigs). Don't use on BossLook rigs (layers break off).
+- VrmBody drops empty BoneAttachment3D tip nodes from imported VRMs.
+- TownBuilding: shell -> `Mesh`, furnishing -> `MeshInside` (no sun shadow, `INSIDE_RANGE` 70 m).
+- Probes: `tests/npc_cost.gd [-- --at=x,z]`, `tests/frame_split.gd`, `tests/perf_probe.gd` (all set `OS.low_processor_usage_mode_sleep_usec = 0`: headless otherwise sleeps ~6.9 ms a frame and every number floors there). GPU numbers only on Noah's PC: `tests/qa_shots.sh ... --cpu=1 --profile=1` (run it in a clone under %TEMP%, his working copy's class cache can be stale).
+- Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
+- `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
+- Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.

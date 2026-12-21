@@ -19,18 +19,23 @@ func _run() -> void:
 	await loading.finished
 	print("scene now: ", current_scene.name, " after ", Time.get_ticks_msec() - t0, " ms; busy=", loading.busy)
 	var ok := current_scene.name == "B" and not loading.busy and loading._curtain == null
-	# second hop: interacted -> waits for a key
+	# second hop: someone playing with the toy keeps the curtain up (the new
+	# place waits); once they leave it be for a moment, it lifts by itself.
 	LoadingScreen.go(self, "res://tests/loading/a.tscn", {"destination": "The Outpost"})
-	await create_timer(0.8).timeout
-	loading._vignette.poke_center()
-	await create_timer(3.5).timeout
-	var waiting := loading._waiting_key
-	var k := InputEventKey.new()
-	k.keycode = KEY_SPACE
-	k.pressed = true
-	root.push_input(k)
-	await loading.finished
-	ok = ok and waiting and current_scene.name == "A"
-	print("waited for key: ", waiting, "  scene now: ", current_scene.name)
+	var waiting := false
+	await process_frame
+	for i in 25:   # ~4 s of play, from the moment the curtain is up
+		if loading._vignette == null:
+			print("  curtain gone after %d pokes" % i)
+			break
+		loading._vignette.poke_center()
+		await create_timer(0.15).timeout
+		waiting = waiting or loading._waiting_key
+	var stopped := Time.get_ticks_msec()
+	if loading.busy:
+		await loading.finished
+	var after := (Time.get_ticks_msec() - stopped) / 1000.0
+	ok = ok and waiting and current_scene.name == "A" and after < LoadingScreen.PLAY_GRACE + LoadingScreen.FADE_OUT + 1.0
+	print("held while playing: ", waiting, ", lifted %.1f s after play stopped, scene now: " % after, current_scene.name)
 	print("LOADING FLOW TEST ", "PASSED" if ok else "FAILED")
 	quit(0 if ok else 1)

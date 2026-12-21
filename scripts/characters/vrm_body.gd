@@ -87,6 +87,13 @@ static func _load(path: String) -> Array:
 	for vrm_bone: String in human:
 		names[vrm_bone] = node_name.call(int(human[vrm_bone].get("node", -1)))
 	_toon_materials(scene, state)
+	# The file's hair and bust tip joints come in as BoneAttachment3D nodes with
+	# nothing on them (~60 per person). Each followed its bone every frame:
+	# ~1 ms for the town. Nothing hangs on them, so they go.
+	for ba: Node in scene.find_children("*", "BoneAttachment3D", true, false):
+		if ba.find_children("*", "VisualInstance3D", true, false).is_empty():
+			ba.get_parent().remove_child(ba)
+			ba.free()
 	# hair, skirt and ribbon chains (VRMC_springBone), simulated by Godot's SpringBoneSimulator3D
 	var springs := []
 	var sb: Dictionary = ext.get("VRMC_springBone", {})
