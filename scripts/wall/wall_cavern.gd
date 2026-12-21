@@ -80,9 +80,8 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
 	var rock := CaveDressing.wall_material()
-	var floor_mat := _floor_mat()
 	for k in parts.size():
-		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
+		_add_mesh("Rock%d" % k, parts[k], rock, rock)   # one rock everywhere: no seam where floor meets wall
 	await Pace.rest("cavern: meshes")
 	_lights()
 	CaveDressing.dress(self)
@@ -99,6 +98,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
 		await Pace.rest("cavern: doorway")
+	CaveDressing.wrap_doors(self)
 	CaveDressing.shade_from_sun(self)
 
 

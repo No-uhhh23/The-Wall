@@ -16,7 +16,7 @@ extends RefCounted
 ## All of it is a few draw calls and about a dozen small lights.
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const DARK := Color(0.1, 0.105, 0.125)
+const DARK := Color(0.13, 0.13, 0.15)
 
 
 static func dress(cave: WallCavern) -> void:
@@ -29,15 +29,15 @@ static func dress(cave: WallCavern) -> void:
 	var spots := _floor_spots(cave, rng, 900)
 	_rock_teeth(cave, root, spots, rng)
 	_glow(cave, root, spots, rng)
-	_pools(root, spots, rng)
 	_tunnel_glow(cave, root, rng)
-	_maw(cave, root, rng)
-	var air := CaveAir.new()
-	air.name = "CaveAir"
-	cave.add_child(air)
 	var outside := Node3D.new()
 	outside.name = "Entrance"   # in daylight: keeps the sun (see shade_from_sun)
 	cave.add_child(outside)
+	_maw(cave, root, outside, rng)
+	_threshold(cave, outside, rng)
+	var air := CaveAir.new()
+	air.name = "CaveAir"
+	cave.add_child(air)
 	_entrance(cave, outside, rng)
 
 
@@ -239,7 +239,7 @@ static func _rock_teeth(cave: WallCavern, root: Node3D, spots: Array, rng: Rando
 		if rng.randf() < 0.16:   # stalagmite
 			var h := rng.randf_range(1.0, minf(room * 0.45, 6.0))
 			var w := h * rng.randf_range(0.35, 0.6)
-			up.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), p - Vector3(0, 0.2, 0)))
+			up.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(w, h, w)), p - Vector3(0, 0.25 + h * 0.18, 0)))   # sunk, so no base shows on a slope
 			if h > 2.0:
 				var cs := CollisionShape3D.new()
 				var cyl := CylinderShape3D.new()
@@ -300,9 +300,11 @@ static func wall_material() -> ShaderMaterial:
 	m.set_shader_parameter("crack_amount", 0.75)
 	m.set_shader_parameter("moss_amount", 0.12)
 	m.set_shader_parameter("moss_color", Color(0.12, 0.18, 0.1))
-	m.set_shader_parameter("lichen_amount", 0.08)
+	m.set_shader_parameter("lichen_amount", 0.0)
 	m.set_shader_parameter("lichen_color", Color(0.5, 0.55, 0.45))
-	m.set_shader_parameter("cover_amount", 0.0)
+	# dust and grit on everything facing up: floors and ledges, no seam
+	m.set_shader_parameter("cover_amount", 0.0)   # its grain read as light dashes on the floor
+	m.set_shader_parameter("cover_color", Color(0.36, 0.33, 0.29))
 	m.set_shader_parameter("streak_amount", 0.7)
 	m.set_shader_parameter("glow_energy", 0.0)
 	return m
@@ -482,9 +484,10 @@ static func mushroom_mesh() -> ArrayMesh:
 ## above near the face, veils of black that deepen the dark seen from outside
 ## (they fade away as you step in), and one pair of eyes high in the gloom
 ## that only shows from a distance.
-static func _maw(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
+static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNumberGenerator) -> void:
 	var wet := wall_material()
 	var fangs: Array = []
+	var joints: Array[Transform3D] = []
 	var fz := WallCavern.FACE_Z
 	for side: float in [-1.0, 1.0]:
 		var y := 2.0
@@ -492,13 +495,18 @@ static func _maw(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> 
 			var z := fz - rng.randf_range(1.5, 9.0)
 			var cx := cave.shape.fissure_centre(y)
 			var half := cave.shape.fissure_half(y)
-			var root_p := Vector3(cx + side * (half + 0.8), y, z)
-			var reach := rng.randf_range(2.5, 6.5) * clampf(half / 8.0, 0.5, 1.2)
-			var droop := rng.randf_range(0.6, 2.6)
-			var tip := root_p + Vector3(-side * reach, -droop, rng.randf_range(-1.0, 1.0))
-			var mid := root_p.lerp(tip, 0.5) + Vector3(0, 0.6, 0)
-			var r0 := rng.randf_range(0.9, 1.8)
-			fangs.append([WallProps.bezier(root_p, mid, tip, 6), WallProps.taper(7, r0, 0.08, 0.8)])
+			# Rooted deep in the crack wall, thick where it leaves the rock,
+			# curving out and down to a point: grown, not stuck on.
+			var size := rng.randf_range(0.6, 1.5)
+			var root_p := Vector3(cx + side * (half + 4.0), y + rng.randf_range(0.5, 2.0), z)
+			var exit_p := Vector3(cx + side * (half - 0.5), y, z + rng.randf_range(-0.8, 0.8))
+			var reach := rng.randf_range(2.5, 7.0) * size * clampf(half / 8.0, 0.6, 1.3)
+			var droop := rng.randf_range(0.3, 3.0) * size
+			var tip := exit_p + Vector3(-side * reach, -droop, rng.randf_range(-1.5, 1.5))
+			var r0 := rng.randf_range(1.6, 2.8) * size
+			fangs.append([WallProps.bezier(root_p, exit_p, tip, 8), WallProps.taper(9, r0, 0.06, 1.4)])
+			var lump := r0 * rng.randf_range(1.3, 1.8)
+			joints.append(Transform3D(Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(lump, lump * 0.8, lump)), exit_p + Vector3(side * lump * 0.3, 0, 0)))
 			y += rng.randf_range(3.0, 7.0)
 	# hanging from where the crack's roof closes over, further in
 	for k in 9:
@@ -511,11 +519,16 @@ static func _maw(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> 
 		var hang := rng.randf_range(4.0, 10.0)
 		fangs.append([WallProps.bezier(Vector3(x, top + 1.0, z), Vector3(x + 0.4, top - hang * 0.5, z), Vector3(x, top - hang, z + 0.3), 6), WallProps.taper(7, rng.randf_range(1.0, 2.0), 0.06, 0.7)])
 	var mesh := WallProps.tubes_mesh(fangs, "rock_dark", 8)
-	mesh.surface_set_material(0, wet)
+	var fang_mat := wall_material()
+	fang_mat.set_shader_parameter("base_color", Color(0.2, 0.19, 0.19))   # sunlit, so darker than the cave's rock
+	mesh.surface_set_material(0, fang_mat)
 	var mi := MeshInstance3D.new()
 	mi.name = "Fangs"
 	mi.mesh = mesh
-	root.add_child(mi)
+	outside.add_child(mi)   # sunlit, so they stand out against the black
+	var lump_mesh := WallProps.rock_mesh(Vector3(1.0, 0.9, 1.0), 6262, 0.35)
+	lump_mesh.surface_set_material(0, fang_mat)
+	_multi(outside, "FangRoots", lump_mesh, joints, true)
 	# Black veils deep in the crack.
 	var vm := ShaderMaterial.new()
 	vm.shader = VEIL
@@ -589,7 +602,7 @@ class FarEyes:
 ## teleport).
 class CaveAir:
 	extends Node
-	const FOG := Color(0.03, 0.034, 0.045)
+	const FOG := Color(0.05, 0.055, 0.07)
 	var _cam: Camera3D
 	var _env: Environment
 	var _inside := false
@@ -607,7 +620,8 @@ class CaveAir:
 		if cam != _cam:
 			_drop()
 			_cam = cam
-		if inside and _env == null:
+		var near := p.z < WallCavern.FACE_Z + 8.0 and absf(p.x) < 40.0
+		if (inside or near) and _env == null:
 			var we := _world_env()
 			if we == null:
 				return
@@ -615,15 +629,19 @@ class CaveAir:
 			_cam.environment = _env
 		if _env == null:
 			return
-		var want := 1.0 if inside else 0.0
+		# Deepens from the mouth inward (no snap at the threshold).
+		var want := 1.0 if inside else clampf((WallCavern.FACE_Z + 8.0 - p.z) / 22.0, 0.0, 1.0) * float(absf(p.x) < 40.0 and p.y < 90.0)
 		_k = want if jump else move_toward(_k, want, delta / 1.2)
 		var we2 := _world_env()
 		if we2:
 			_env.fog_light_color = we2.fog_light_color.lerp(FOG, _k)
-			_env.fog_density = lerpf(we2.fog_density, maxf(we2.fog_density, 0.016), _k)
+			_env.fog_density = lerpf(we2.fog_density, maxf(we2.fog_density, 0.008), _k)
 			_env.fog_sun_scatter = lerpf(we2.fog_sun_scatter, 0.0, _k)
 			_env.fog_sky_affect = lerpf(we2.fog_sky_affect, 0.0, _k)
-		if _k <= 0.0 and not inside:
+			# Forward+ tints fog by the sky (aerial perspective): inside that
+			# turned the dark into a pale blue haze over every wall.
+			_env.fog_aerial_perspective = lerpf(we2.fog_aerial_perspective, 0.0, _k)
+		if _k <= 0.0 and not inside and not near:
 			_drop()
 
 	func _drop() -> void:
@@ -639,3 +657,90 @@ class CaveAir:
 
 	func _exit_tree() -> void:
 		_drop()
+
+
+## Scree across the threshold, so the outpost's ground and the cave floor
+## meet under broken rock instead of along a straight line.
+static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var rock := WallProps.rock_mesh(Vector3(1.0, 0.6, 0.9), 7717, 0.32)
+	rock.surface_set_material(0, wall_material())
+	var xf: Array[Transform3D] = []
+	var fz := WallCavern.FACE_Z
+	for k in 46:
+		var z := fz + rng.randf_range(-6.0, 4.0)
+		var c := cave.shape.fissure_centre(1.0)
+		var half := cave.shape.fissure_half(1.0)
+		# heavier toward the sides, a clear way through the middle
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var x := c + side * rng.randf_range(half * 0.25, half + 1.5)
+		var sc := rng.randf_range(0.5, 2.2) * (0.6 + 0.4 * absf(x - c) / half)
+		var y := cave.floor_y(x, z) - sc * 0.25
+		xf.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.3, 0.3)).scaled(Vector3(sc, sc * rng.randf_range(0.5, 0.9), sc)), Vector3(x, y, z)))
+	_multi(root, "Threshold", rock, xf, true)
+	# A shadow laid over the first metres of cave floor, darkest at the face,
+	# so it meets the shaded ground outside without a line.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := cave.shape.fissure_centre(0.5)
+	var hw := cave.shape.fissure_half(0.5) + 2.0
+	var nx := 24
+	var nz := 12
+	var z0 := fz + 6.0
+	var z1 := fz - 14.0
+	var grid: Array = []
+	for j in nz + 1:
+		var row: Array = []
+		for i in nx + 1:
+			var x := c - hw + 2.0 * hw * i / nx
+			var z := lerpf(z0, z1, float(j) / nz)
+			var y := maxf(cave.floor_y(x, z), 0.0) + 0.07
+			var t := float(j) / nz   # 0 out on the grass, 0.3 at the face, 1 inside
+			var a := 0.7 * smoothstep(0.0, 0.3, t) * (1.0 - smoothstep(0.3, 1.0, t))
+			a *= 1.0 - smoothstep(0.7, 1.0, absf(x - c) / hw)
+			row.append([Vector3(x, y, z), a])
+		grid.append(row)
+	for j in nz:
+		for i in nx:
+			for q: Array in [grid[j][i], grid[j + 1][i], grid[j][i + 1], grid[j][i + 1], grid[j + 1][i], grid[j + 1][i + 1]]:
+				st.set_color(Color(0.0, 0.0, 0.0, float(q[1])))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(q[0])
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.vertex_color_use_as_albedo = true
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var shade := MeshInstance3D.new()
+	shade.name = "ThresholdShade"
+	shade.mesh = st.commit()
+	shade.material_override = sm
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(shade)
+
+
+## Rock wrapping each doorway: boulders and slabs crowd its outer edge,
+## overlapping the carving so it looks cut into the cave, not set in front.
+static func wrap_doors(cave: WallCavern) -> void:
+	var rock := WallProps.rock_mesh(Vector3(1.0, 0.8, 0.8), 9191, 0.34)
+	rock.surface_set_material(0, wall_material())
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4401
+	var xf: Array[Transform3D] = []
+	for d: Node3D in cave.doors:
+		var hw := CarvedDoorway.HW + CarvedDoorway.FRAME
+		var spring := CarvedDoorway.SPRING
+		for k in 14:
+			var t := rng.randf()
+			var lp: Vector3
+			if t < 0.3:   # left leg
+				lp = Vector3(-hw - rng.randf_range(0.0, 0.8), rng.randf_range(0.0, spring), 0)
+			elif t < 0.6:   # right leg
+				lp = Vector3(hw + rng.randf_range(0.0, 0.8), rng.randf_range(0.0, spring), 0)
+			else:   # over the head
+				var a := rng.randf_range(0.15, PI - 0.15)
+				lp = Vector3(cos(a) * (hw + 0.4), spring + sin(a) * (hw + 0.4), 0)
+			lp.z = rng.randf_range(-0.6, 0.5)
+			var sc := rng.randf_range(0.8, 1.9)
+			var b := Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc))
+			xf.append(Transform3D(d.transform.basis * b, d.transform * lp))
+	_multi(cave.get_node("Dressing"), "DoorRock", rock, xf, true)

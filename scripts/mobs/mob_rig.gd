@@ -26,9 +26,17 @@ extends Node3D
 ## last roar), "release" (a boss's soul leaves). strength ~1, bosses 3.
 signal death_beat(kind: StringName, strength: float)
 
+## Moments worth hearing. "footfall" (a foot lands: big monsters, or a running
+## beast), "wing" (a down-stroke), "swing" (a limb at its fastest), "jaw_close"
+## (the end of a bite), "ground_hit" (a slam lands). Strength 0..1.
+signal sound_beat(kind: StringName, strength: float)
+
 ## Called by Mob each frame.
+var _owed := 0.0               # time not yet animated, see _pace
+var _turn := randi() % 4       # so far-off bodies take turns
 var move_speed := 0.0          # horizontal m/s
 var turn_rate := 0.0           # rad/s, for a little lean
+var move_dir := Vector3.FORWARD   # which way it is going, in its own space
 var size := 1.0
 
 var def: Dictionary
@@ -55,6 +63,12 @@ var mat_dark: ShaderMaterial
 var _flash_mats: Array = []
 var _eye_energy := 2.5
 
+## The sculpted skin, when this monster has one (null: a body of parts).
+var sculpt: MobBody
+var motion: MobMotion
+var _from := {}              # the pose an action started from, blended out
+var _carry := 0.0
+var _beaten := 0             # which of an attack's sound moments have passed
 var mouth: Marker3D            # where projectiles and breath come from
 var _breath: CPUParticles3D
 
@@ -104,6 +118,10 @@ func setup(mob_def: Dictionary) -> void:
 	size = def.get("size", 1.0)
 	_rng.seed = hash(String(def.get("id", "mob")))
 	_make_materials()
+	if MobBody.build(self):
+		motion = MobMotion.new(self)
+		scale = Vector3.ONE * size
+		return
 	match plan:
 		"quadruped": _build_quadruped()
 		"biped": _build_biped()
@@ -114,17 +132,64 @@ func setup(mob_def: Dictionary) -> void:
 	if mouth == null:
 		mouth = Marker3D.new()
 		pivots.get("body", self).add_child(mouth)
+	motion = MobMotion.new(self)
 	scale = Vector3.ONE * size
 
 
-## Plays a timed action pose (an attack, "alert", ...).
-func play(anim: StringName, windup: float, strike_t: float, hold: float, recover: float) -> void:
+## Plays a timed action pose (an attack, "alert", ...). `info` is the attack
+## from the catalog: a bear's "swipe" and a wolf's "bite" share an anim, and
+## this tells them apart.
+func play(anim: StringName, windup: float, strike_t: float, hold: float, recover: float, info: Dictionary = {}) -> void:
+	_blend_from()
 	action = anim
 	_act_t = 0.0
 	_act_len = Vector4(maxf(windup, 0.01), maxf(strike_t, 0.01), hold, maxf(recover, 0.01))
+	_beaten = 0
+	motion.start(info)
+
+
+## A new action takes over from whatever pose the body is in, not from rest.
+func _blend_from() -> void:
+	_from.clear()
+	for k: String in pivots:
+		var p: Node3D = pivots[k]
+		_from[k] = p.transform
+	_carry = 1.0
+
+
+func _blend(delta: float) -> void:
+	if _carry <= 0.0:
+		return
+	_carry = maxf(_carry - delta / 0.16, 0.0)
+	var k := _carry * _carry * (3.0 - 2.0 * _carry)
+	for key: String in _from:
+		if key != "orbit" and key != "orbit2":
+			var p: Node3D = pivots[key]
+			p.transform = p.transform.interpolate_with(_from[key], k)
+
+
+## The moments of an attack that can be heard (see sound_beat).
+func _beat_attack() -> void:
+	if action == &"" or action == &"alert" or dead:
+		return
+	var w := _act_len.x
+	var s := _act_len.y
+	var hard := clampf(0.35 + 0.2 * size, 0.0, 1.0)
+	if _beaten == 0 and _act_t >= w + s * 0.35:
+		_beaten = 1
+		if action in [&"swipe", &"tail", &"pinch", &"sting", &"gore", &"smash"]:
+			sound_beat.emit(&"swing", hard)
+	if _beaten == 1 and _act_t >= w + s:
+		_beaten = 2
+		if action in [&"bite", &"strike", &"pounce"]:
+			sound_beat.emit(&"jaw_close", hard)
+		elif action in [&"smash", &"slam"] or motion.variant in ["stomp", "pounce"]:
+			sound_beat.emit(&"ground_hit", hard)
 
 
 func stop_action() -> void:
+	if action != &"" and act_phase != 3:
+		_blend_from()
 	action = &""
 	wind = 0.0
 	strike = 0.0
@@ -246,6 +311,13 @@ func collision_size() -> Vector2:
 # --- Per-frame -----------------------------------------------------------
 
 func _process(delta: float) -> void:
+	# Far off, a body moves every second or fourth frame: nobody can tell, and
+	# the legs are the dear part.
+	_owed += delta
+	if not dead and _spawn >= 1.0 and (Engine.get_process_frames() + _turn) % _pace() != 0:
+		return
+	delta = _owed
+	_owed = 0.0
 	if not dead:
 		_t += delta                # corpses stop breathing and looking about
 	var g_target := clampf(move_speed / maxf(def.get("walk", 2.0) * 2.0, 0.5), 0.0, 1.6)
@@ -270,14 +342,26 @@ func _process(delta: float) -> void:
 	position.y = -_sink * collision_size().y * 0.9
 
 	match plan:
-		"quadruped": _anim_quadruped(delta)
-		"biped": _anim_biped(delta)
+		"quadruped": motion.quadruped(delta)
+		"biped": motion.biped(delta)
 		"blob": _anim_blob(delta)
 		"flyer": _anim_flyer(delta)
 		"serpent": _anim_serpent(delta)
-		"arachnid": _anim_arachnid(delta)
+		"arachnid": motion.arachnid(delta)
+	_blend(delta)
+	_beat_attack()
 	if dead:
 		MobDeath.pose(self)
+	if sculpt:
+		sculpt.follow()
+
+
+func _pace() -> int:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return 1
+	var d := cam.global_position.distance_to(global_position) / maxf(size, 1.0)
+	return 1 if d < 28.0 else (2 if d < 55.0 else 4)
 
 
 func _advance_action(delta: float) -> void:
@@ -993,87 +1077,6 @@ static func PALETTE_EMBER() -> Color:
 	return Color(1.0, 0.55, 0.2)
 
 
-func _anim_quadruped(delta: float) -> void:
-	var B: Vector3 = shape.get("body", Vector3(0.4, 0.4, 0.7))
-	var ll: float = shape.get("leg_len", 0.4)
-	var heavy: bool = def.get("boss", false)
-	_step_phase(delta, ll * 2.6 + B.z * 0.6)
-	var g := clampf(_gait, 0.0, 1.3)
-	var breath := sin(_t * (1.4 if heavy else 2.2))
-	var look := sin(_t * 0.37) * 0.35 * (1.0 - g)
-
-	var body_rot := Vector3.ZERO
-	var body_pos := Vector3(0, absf(sin(_phase)) * 0.05 * g - 0.02 * g, 0)
-	var neck_rot := Vector3(0.1 * g + breath * 0.03, look, 0)
-	var head_rot := Vector3(-0.1 * g, look * 0.5, 0)
-	var jaw := 0.04 + 0.04 * maxf(breath, 0.0)
-	var tail_rot := Vector3(0, sin(_t * 1.6) * 0.25 + sin(_phase) * 0.2 * g, 0)
-	var wing := Vector3(0, 0, 0)
-	var crouch := 0.0
-	body_rot.z = -clampf(turn_rate * 0.04, -0.15, 0.15)
-
-	# Actions.
-	if _is("bite") or _is("breath"):
-		var big := 1.6 if _is("breath") else 1.0
-		neck_rot.x += 0.45 * wind * big - 0.55 * strike
-		head_rot.x += 0.25 * wind - 0.2 * strike
-		body_pos.z += 0.15 * wind - 0.25 * strike
-		body_rot.x += 0.1 * wind - 0.08 * strike
-		jaw += 0.55 * wind + (0.75 * strike if _is("breath") else 0.15 * strike * (1.0 - act_pt if act_phase == 1 else 0.0))
-		crouch = 0.08 * wind
-		wing.z = 0.6 * wind
-	elif _is("gore"):
-		neck_rot.x += -0.45 * wind + 0.6 * strike
-		head_rot.x += -0.3 * wind + 0.2 * strike
-		body_pos.y -= 0.1 * wind
-		body_pos.z += 0.12 * wind - 0.2 * strike
-		body_rot.x += -0.15 * wind + 0.1 * strike
-		crouch = 0.15 * wind
-	elif _is("tail"):
-		body_rot.y += 0.6 * wind - 1.4 * strike
-		tail_rot.y += -0.6 * wind + 0.9 * strike
-		crouch = 0.1 * wind
-	elif _is("alert"):
-		neck_rot.x += 0.5 * wind + 0.35 * strike
-		head_rot.x += 0.35 * strike
-		jaw += 0.6 * strike
-		wing.z = 1.0 * strike
-	# Flinch: rear back.
-	body_rot.x += flinch * 0.22
-	neck_rot.x += flinch * 0.4
-
-	# Deaths are layered on top by MobDeath.
-	_pose("root")
-	_pose("body", body_rot, body_pos + Vector3(0, -crouch * ll, 0))
-	_pose("neck", neck_rot)
-	_pose("head", head_rot)
-	_pose("jaw", Vector3(-jaw, 0, 0))
-	for L: Array in _legs:
-		var k: String = L[0]
-		var off: float = L[1]
-		var front: bool = L[2]
-		var s := sin(_phase + off)
-		var up := s * 0.55 * g
-		var knee := -maxf(0.0, -cos(_phase + off)) * 0.9 * g
-		if not front:
-			knee = -knee * 0.8
-		var c := crouch * (1.2 if not front else 0.6)
-		if _is("gore") and front:
-			up += -0.5 * wind + 0.5 * strike
-		_pose(k + "_u", Vector3(up + c * (1.0 if front else -1.0), 0, 0))
-		_pose(k + "_l", Vector3(knee - c * 2.0 * (1.0 if front else -1.0), 0, 0))
-	var i := 0
-	for k in _tail:
-		var lag := sin(_t * 1.6 - i * 0.7) * 0.18
-		_pose(k, Vector3(-0.05 * g, tail_rot.y * (1.0 if i == 0 else 0.6) + lag, 0))
-		i += 1
-	for side in ["l", "r"]:
-		var sgn := 1.0 if side == "r" else -1.0
-		var flap := sin(_t * 1.2) * 0.05 + wing.z * 0.9
-		_pose("wing_" + side, Vector3(0, 0, sgn * flap))
-		_pose("wing_" + side + "_tip", Vector3(0, -sgn * wing.z * 0.6, 0))
-
-
 # --- Biped -----------------------------------------------------------------
 
 func _build_biped() -> void:
@@ -1186,84 +1189,6 @@ func _build_biped() -> void:
 		_cone(parent, Vector3(0, 0, ll * 0.35), Vector3(0, 0, 1), lr * 0.6, lr * 1.6, mat_glow if "seams" in features else mat_detail)
 
 
-func _anim_biped(delta: float) -> void:
-	var ll: float = shape.get("leg_len", 0.6)
-	var heavy := size > 1.5
-	_step_phase(delta, ll * 2.4)
-	var g := clampf(_gait, 0.0, 1.3)
-	var breath := sin(_t * (1.2 if heavy else 2.0))
-	var look := sin(_t * 0.31) * 0.4 * (1.0 - g)
-	var s := sin(_phase)
-	var c := cos(_phase)
-
-	var hips_pos := Vector3(0, -absf(c) * 0.06 * g * ll, 0)
-	var hips_rot := Vector3(0, s * 0.12 * g, (s * 0.07 if heavy else s * 0.03) * g)
-	var torso_rot := Vector3(-0.12 * g + breath * 0.025, -s * 0.18 * g, 0)
-	var head_rot := Vector3(0.1 * g, look, 0)
-	var jaw := 0.05 + 0.03 * maxf(breath, 0.0)
-	var arm := {"l": Vector3(-s * 0.45 * g, 0, -breath * 0.03), "r": Vector3(s * 0.45 * g, 0, breath * 0.03)}
-	var elbow := {"l": 0.15 * g, "r": 0.15 * g}
-	var crouch := 0.0
-
-	if _is("smash"):
-		for sk in ["l", "r"]:
-			var sgn := 1.0 if sk == "r" else -1.0
-			arm[sk] = Vector3(2.9 * wind + 1.0 * strike, 0, sgn * (-0.15 * wind))
-			elbow[sk] = 0.9 * wind + 0.15 * strike
-		torso_rot.x += 0.3 * wind - 0.55 * strike
-		head_rot.x += 0.25 * wind - 0.2 * strike
-		jaw += 0.4 * wind
-		crouch = 0.05 * wind + 0.18 * strike
-	elif _is("swipe"):
-		arm["r"] = Vector3(0.9 * wind + 1.5 * strike, 0, 1.3 * wind - 0.2 * strike)
-		elbow["r"] = 0.6 * wind + 0.1 * strike
-		arm["l"] = Vector3(0.4 * wind, 0, -0.3 * wind)
-		torso_rot.y += -0.75 * wind + 1.0 * strike
-		torso_rot.x += -0.15 * strike
-		crouch = 0.1 * wind + 0.06 * strike
-		jaw += 0.3 * wind
-	elif _is("throw"):
-		arm["r"] = Vector3(2.7 * wind + 1.3 * strike, 0, 0.3 * wind)
-		elbow["r"] = 1.4 * wind
-		arm["l"] = Vector3(1.1 * wind + 0.2 * strike, 0, -0.2)
-		torso_rot.y += -0.5 * wind + 0.45 * strike
-		torso_rot.x += 0.2 * wind - 0.3 * strike
-		crouch = 0.06 * wind
-	elif _is("alert"):
-		var a := maxf(wind, strike)
-		arm["l"] = Vector3(0.5 * a, 0, -0.9 * a)
-		arm["r"] = Vector3(0.5 * a, 0, 0.9 * a)
-		elbow["l"] = 0.8 * a
-		elbow["r"] = 0.8 * a
-		torso_rot.x += 0.3 * a
-		head_rot.x += 0.45 * a
-		jaw += 0.6 * strike
-	torso_rot.x += flinch * 0.35
-	head_rot.x += flinch * 0.3
-
-	# Deaths are layered on top by MobDeath.
-	_pose("root")
-	_pose("hips", hips_rot, hips_pos + Vector3(0, -crouch * ll, 0))
-	_pose("torso", torso_rot)
-	_pose("head", head_rot)
-	_pose("jaw", Vector3(-jaw, 0, 0))
-	for sk: String in ["l", "r"]:
-		var sgn := 1.0 if sk == "r" else -1.0
-		var a: Vector3 = arm[sk]
-		_pose("arm_" + sk, a)
-		_pose("elbow_" + sk, Vector3(elbow[sk], 0, 0))
-		var ls := s if sk == "r" else -s
-		var lc := c if sk == "r" else -c
-		var thigh := -ls * 0.55 * g + crouch * 1.4
-		var knee := -maxf(0.0, lc) * 0.9 * g - crouch * 2.6
-		_pose("thigh_" + sk, Vector3(thigh, 0, sgn * 0.03))
-		_pose("knee_" + sk, Vector3(knee, 0, 0))
-	var i := 0
-	for k in _tail:
-		_pose(k, Vector3(0, sin(_t * 2.0 - i * 0.8) * 0.3, 0))
-		i += 1
-
-
 # --- Blob ------------------------------------------------------------------
 
 func _build_blob() -> void:
@@ -1313,6 +1238,9 @@ func _anim_blob(delta: float) -> void:
 	var z := 0.0
 
 	if _is("slam"):
+		if act_phase == 0:
+			rot.x += 0.16 * wind
+			z = 0.10 * R * wind
 		match act_phase:
 			0:
 				sy *= 1.0 - 0.35 * wind
@@ -1484,56 +1412,113 @@ func _anim_flyer(delta: float) -> void:
 	var style: String = shape.get("style", "bird")
 	var d := _death()
 	var g := clampf(_gait, 0.0, 1.3)
-	var rate := 15.0 if style == "moth" else 5.0 + 2.0 * g
-	if style == "bird" and g < 0.5 and action == &"":
-		rate = 6.5
-	_phase += delta * rate
-	var flap := sin(_phase)
-	var amp := (0.55 if style == "moth" else 0.75) * (1.0 - d)
-	var body_rot := Vector3(-0.15 * g, 0, -clampf(turn_rate * 0.12, -0.5, 0.5))
-	var body_pos := Vector3(0, -flap * 0.07, 0)
+	var moth := style == "moth"
+	var bat := style == "bat"
+	var r := motion.ready()
+	var b := motion.blow()
+	var rate := 15.0 if moth else (11.0 if bat else 6.0 + 1.5 * g)
+	rate /= maxf(sqrt(size), 0.8) if not moth else 1.0
+	# A bird at speed beats a few times, then holds its wings out and glides.
+	var glide := 0.0
+	if style == "bird" and action == &"":
+		glide = smoothstep(0.35, 0.8, sin(_t * 0.9 + float(get_instance_id() % 7))) * smoothstep(0.3, 0.8, g)
+	var before := sin(_phase)
+	_phase += delta * rate * (1.0 + 0.5 * r * float(act_phase == 0))
+	# Down hard, up easy.
+	var flap := sin(_phase + 0.35 * sin(_phase))
+	var rise := cos(_phase)
+	if before > 0.0 and sin(_phase) <= 0.0 and not moth and not dead and style != "orb" and glide < 0.5:
+		sound_beat.emit(&"wing", clampf(0.2 + 0.25 * size, 0.0, 1.0))
+	var amp := (0.62 if moth else (0.85 if bat else 0.62)) * (1.0 - d) * (1.0 - glide)
+	var body_rot := Vector3(-0.15 * g, 0, -clampf(turn_rate * 0.14, -0.6, 0.6))
+	var body_pos := Vector3(0, -flap * (0.03 if moth else 0.07) * (1.0 - glide), 0)
+	var neck := Vector3(0.14 * g, motion._glance(_t * 0.6) * 0.4 * (1.0 - g), 0)
+	var head := Vector3(0.05 * flap, 0, 0)
 	var fold := 0.0
+	var reach := 0.0          # talons out
+	var jaw := 0.0
+	var open := 0.0           # wings thrown wide
 
 	if _is("dive"):
-		body_rot.x += 0.55 * wind - 0.9 * strike
-		fold = strike
-		amp *= 1.0 - strike * 0.8
+		# Checks in the air with wings high, folds and drops on it, then the
+		# feet swing out in front and the wings brake.
+		var late := motion.blow(_act_len.y * 0.45)
+		body_rot.x += 0.50 * r - 0.75 * b * (1.0 - late) + 0.45 * late * b
+		body_pos += Vector3(0, 0.18 * r, 0.12 * r)
+		fold = b * (1.0 - late * 0.85)
+		open = r * float(act_phase == 0) + late * b * 0.9
+		reach = 0.35 * r + late * b
+		amp *= 1.0 - 0.75 * maxf(b, 0.4 * r)
+		neck.x += -0.35 * r + 0.55 * b * (1.0 - late) - 0.25 * late
+		jaw = 0.5 * maxf(r * 0.6, b)
 	elif _is("spit"):
-		body_rot.x += 0.3 * wind - 0.45 * strike
-		body_pos.z += 0.25 * strike
+		body_rot.x += 0.42 * r - 0.35 * b
+		body_pos.z += 0.14 * r - 0.24 * b
+		head.x += 0.25 * r - 0.30 * motion.blow(0.03)
+		jaw = b
+		open = 0.5 * r
 	elif _is("slam"):
-		body_pos.y += 0.3 * wind - 0.4 * strike
+		body_pos.y += 0.38 * r - 0.42 * b
+		body_rot.x += 0.35 * r - 0.25 * b
+		open = r * 0.9
+		amp *= 1.0 + 0.5 * b
 	elif _is("alert"):
-		amp *= 1.3
-		body_rot.x += 0.4 * maxf(wind, strike)
+		amp *= 1.25
+		open = 0.6 * r
+		body_rot.x += 0.4 * maxf(r, b)
+		jaw = b
 	body_rot.x += flinch * 0.5
-	body_pos.z += flinch * 0.2
+	body_rot.z += flinch * 0.35 * fall_side
+	body_pos += Vector3(0, -flinch * 0.12, flinch * 0.2)
 	# Death: the flapping stops (amp above); MobDeath tumbles the body.
 	_pose("root")
 	_pose("body", body_rot, body_pos)
+	_pose("jaw", Vector3(-jaw * 0.7, 0, 0))
 
 	if style == "orb":
-		var o: Node3D = pivots["orbit"]
-		var o2: Node3D = pivots["orbit2"]
-		var spin := 1.2 + wind * 6.0 + (1.0 - d) * 0.0
-		o.rotation.y += delta * spin * (1.0 - d)
-		o2.rotation.y -= delta * spin * 1.3 * (1.0 - d)
-		var contract := 1.0 - wind * 0.45 + strike * 0.6 * (1.0 if _is("slam") else 0.2) + flinch * 0.3
-		o.scale = Vector3.ONE * maxf(contract * (1.0 - d * 0.7), 0.05)
-		o2.scale = o.scale
-		(pivots["body"] as Node3D).position.y += sin(_t * 2.0) * 0.1
+		_anim_orb(delta, d, r, b)
 		return
-
+	var lift := maxf(rise, 0.0)      # on the way up the hand folds in
 	for sk: String in ["l", "r"]:
 		var sgn := 1.0 if sk == "r" else -1.0
-		var a := flap * amp + 0.1 - fold * 0.2
-		_pose("wing_" + sk, Vector3(0, sgn * fold * 0.9, sgn * a))
-		_pose("wing_" + sk + "_tip", Vector3(0, sgn * fold * 0.5, sgn * sin(_phase - 0.9) * amp * 0.6 - sgn * fold * 0.4))
-	_pose("neck", Vector3(-0.2 * g + 0.4 * wind * float(_is("dive")), sin(_t * 0.6) * 0.3 * (1.0 - g), 0))
-	_pose("head", Vector3(-0.3 * strike * float(_is("dive")), 0, 0))
-	_pose("tail0", Vector3(sin(_phase * 0.5) * 0.1 - 0.4 * fold, 0, 0))
+		var a := flap * amp + 0.10 + 0.12 * glide + 0.70 * open - fold * 0.15
+		var pitch := (0.22 * rise * amp if not moth else 0.0) - 0.15 * open
+		_pose("wing_" + sk, Vector3(pitch, sgn * (fold * 0.75 - 0.12 * open), sgn * a))
+		var hand := sin(_phase - (0.6 if moth else 0.95)) * amp * 0.75
+		if moth:
+			_pose("wing_" + sk + "_tip", Vector3(0, -sgn * 0.1 * open, sgn * (hand * 0.35)))
+		else:
+			_pose("wing_" + sk + "_tip", Vector3(0, sgn * (fold * 0.95 - 0.35 * lift * amp), sgn * (hand - 0.45 * lift * amp - fold * 0.25 + 0.1 * glide)))
+	_pose("neck", neck)
+	_pose("head", head)
+	_pose("tail0", Vector3(sin(_phase * 0.5) * 0.06 - 0.3 * fold + 0.45 * reach, clampf(turn_rate * 0.15, -0.4, 0.4), 0))
 	for sk in ["l", "r"]:
-		_pose("talon_" + sk, Vector3(1.4 * strike * float(_is("dive")), 0, 0))
+		_pose("talon_" + sk, Vector3(-0.95 * (1.0 - reach) + 0.75 * reach, 0, 0))
+		_pose("hind_" + sk, Vector3(-0.35 * g - 0.3 * fold + sin(_t * 1.7) * 0.06, 0, 0))
+
+
+## A wisp: shards drawn in tight for the wind-up, flung out by the blow.
+func _anim_orb(delta: float, d: float, r: float, b: float) -> void:
+	var o: Node3D = pivots["orbit"]
+	var o2: Node3D = pivots["orbit2"]
+	var spin := 0.9 + r * 9.0 + 3.0 * b
+	o.rotation.y += delta * spin * (1.0 - d)
+	o2.rotation.y -= delta * spin * 1.3 * (1.0 - d)
+	var burst := 0.95 if _is("slam") else 0.35
+	var spread := 1.0 - r * 0.48 + b * burst + flinch * 0.35 + sin(_t * 1.7) * 0.04
+	o.scale = Vector3.ONE * maxf(spread * (1.0 - d * 0.7), 0.05)
+	o2.scale = Vector3.ONE * maxf((1.0 - r * 0.6 + b * burst * 0.7) * (1.0 - d * 0.7), 0.05)
+	var body: Node3D = pivots["body"]
+	body.position.y += sin(_t * 2.0) * 0.1
+	body.rotation.y += motion._glance(_t * 0.5) * 0.25 * (1.0 - _gait)
+	for i in 3:
+		_pose("tail%d" % i, Vector3(-0.30 * _gait * 0.6 + sin(_t * 1.9 - i * 0.9) * 0.10 + 0.2 * r, sin(_t * 1.2 - i) * 0.08, sin(_t * 1.5 - i * 0.8) * 0.08))
+	var throwing := _is("spit")
+	for sk in ["l", "r"]:
+		var sgn := 1.0 if sk == "r" else -1.0
+		var lead := 1.0 if sk == "r" or not throwing else 0.35
+		_pose("claw_" + sk, Vector3((1.5 * r + 1.1 * b) * lead + sin(_t * 1.6 + sgn) * 0.08, 0, sgn * (0.55 * r + 0.25 * b) * lead))
+		_pose("pincer_" + sk, Vector3((0.9 * r - 0.3 * b) * lead + sin(_t * 1.6 + sgn - 0.7) * 0.10, 0, 0))
 
 
 # --- Serpent ---------------------------------------------------------------
@@ -1634,13 +1619,20 @@ func _anim_serpent(delta: float) -> void:
 	var f_rot := [Vector3(-0.55 * rear, sway, 0), Vector3(-0.3 * rear, sway * 0.5, 0), Vector3(0.1 * rear, -sway, 0)]
 	var head_rot := Vector3(0.75 * rear, -sway * 0.5, 0)
 	if _is("strike"):
-		f_rot[0].x += -0.45 * wind + 0.6 * strike
-		f_rot[1].x += -0.35 * wind + 0.45 * strike
-		f_rot[2].x += 0.55 * wind - 0.3 * strike
-		head_rot.x += -0.15 * wind - 0.4 * strike
-		jaw += 0.9 * wind + 0.6 * strike * (1.0 - (act_pt if act_phase == 2 else 0.0))
-		frill = 0.2 + wind * 0.8 + strike * 0.5
-		lunge_back = 0.2 * wind
+		# Draws its neck back into an S, still and tight; then the bends shoot
+		# straight one after another and the jaws close at full stretch.
+		var r := motion.ready()
+		var b0 := motion.blow()
+		var b1 := motion.blow(0.015)
+		var b2 := motion.blow(0.03)
+		var side := 1.0 if motion.left_turn else -1.0
+		f_rot[0] += Vector3(-0.62 * r + 0.62 * b0, side * (0.55 * r - 0.10 * b0), 0)
+		f_rot[1] += Vector3(-0.50 * r + 0.50 * b1, side * (-1.05 * r + 0.15 * b1), 0)
+		f_rot[2] += Vector3(0.85 * r - 0.35 * b2, side * (0.70 * r - 0.05 * b2), 0)
+		head_rot += Vector3(0.10 * r - 0.55 * b2, side * -0.22 * r, 0)
+		jaw += 1.05 * smoothstep(0.5, 1.0, motion.ready(0.05)) * (1.0 - smoothstep(0.6, 1.0, b2)) + 0.75 * float(act_phase == 1) + 0.12 * b2
+		frill = 0.2 + r * 0.9 + b0 * 0.5
+		lunge_back = 0.32 * r - 0.28 * b0
 	elif _is("alert"):
 		var a := maxf(wind, strike)
 		f_rot[0].x -= 0.35 * a
@@ -1756,74 +1748,6 @@ func _build_arachnid() -> void:
 			at = Vector3(0, 0, seg)
 		_ell(parent, mat_detail, Vector3(0, 0, seg * 1.15), Vector3(A.x * 0.22, A.x * 0.2, seg * 0.4))
 		_cone(parent, Vector3(0, -A.x * 0.05, seg * 1.45), Vector3(0, -0.8, 0.6), A.x * 0.08, seg * 0.6, mat_eye)
-
-
-func _anim_arachnid(delta: float) -> void:
-	var hh: float = shape.get("hip_h", 0.5)
-	var F: float = shape.get("femur", 0.5)
-	_step_phase(delta, F * 2.2)
-	var g := clampf(_gait, 0.0, 1.3)
-	var breath := sin(_t * 2.0)
-	var body_rot := Vector3(0, 0, -clampf(turn_rate * 0.03, -0.1, 0.1))
-	var body_pos := Vector3(0, absf(sin(_phase)) * 0.03 * g, 0)
-	var abd_rot := Vector3(breath * 0.04, sin(_t * 1.3) * 0.08, 0)
-	var front_raise := 0.0
-	var fang := 0.0
-	var tail_curl := 0.0
-	var claw_open := 0.15 + breath * 0.05
-	var claw_fwd := 0.0
-
-	if _is("pounce"):
-		body_pos.y += -0.25 * hh * wind + 0.25 * hh * strike
-		body_rot.x += 0.25 * wind - 0.2 * strike
-		front_raise = 0.9 * wind + 0.3 * strike
-		fang = wind
-	elif _is("spit"):
-		abd_rot.x += -0.7 * wind + 0.2 * strike
-		body_rot.x += -0.15 * wind + 0.15 * strike
-		front_raise = 0.4 * wind
-	elif _is("pinch"):
-		claw_open = 0.15 + 0.7 * wind - 0.15 * strike
-		claw_fwd = -0.4 * wind + 0.7 * strike
-		body_rot.x += 0.1 * wind - 0.1 * strike
-	elif _is("sting"):
-		tail_curl = -0.18 * wind + 0.3 * strike
-		body_rot.x += 0.15 * wind - 0.25 * strike
-		body_pos.y += 0.1 * hh * wind
-		claw_open = 0.5 * wind
-	elif _is("alert"):
-		var a := maxf(wind, strike)
-		front_raise = 1.1 * a
-		body_rot.x += 0.25 * a
-		claw_open = 0.8 * a
-		fang = a
-	body_rot.x += flinch * 0.3
-
-	# Deaths are layered on top by MobDeath.
-	_pose("root")
-	_pose("body", body_rot, body_pos)
-	_pose("abdomen", abd_rot)
-	for sk in ["l", "r"]:
-		var sgn := 1.0 if sk == "r" else -1.0
-		_pose("fang_" + sk, Vector3(-fang * 0.6, 0, 0))
-		_pose("claw_" + sk, Vector3(0, sgn * claw_fwd * 0.5, 0))
-		_pose("pincer_" + sk, Vector3(0, 0, 0))
-		_pose("finger_" + sk, Vector3(0, -sgn * claw_open, 0))
-	for L: Array in _legs:
-		var key: String = L[0]
-		var off: float = L[1]
-		var side: float = L[2]
-		var t: float = L[3]
-		var swing := sin(_phase + off) * 0.32 * g
-		var lift := maxf(0.0, cos(_phase + off)) * 0.4 * g
-		if t < 0.01:
-			lift += front_raise
-		_pose(key + "_h", Vector3(0, swing * side, lift + breath * 0.02))
-		_pose(key + "_k", Vector3(0, 0, -lift * 0.5 * float(t < 0.01)))
-	var i := 0
-	for k in _tail:
-		_pose(k, Vector3(tail_curl + sin(_t * 1.5 - i * 0.6) * 0.04, sin(_t * 0.8) * 0.05, 0))
-		i += 1
 
 
 # --- Easing ----------------------------------------------------------------

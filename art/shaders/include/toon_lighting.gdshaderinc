@@ -42,6 +42,9 @@ uniform vec4 translucency_color : source_color = vec4(0.9, 1.0, 0.55, 1.0);
 group_uniforms;
 
 varying float v_paint;
+#ifdef TOON_GLOSS   // the surface says how shiny it is, pixel by pixel
+varying float v_gloss;
+#endif
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
@@ -72,6 +75,9 @@ void light() {
 		vec3 h = normalize(LIGHT + VIEW);
 		float s = pow(max(dot(NORMAL, h), 0.0), specular_glossiness);
 		s = smoothstep(0.5 - specular_softness, 0.5 + specular_softness, s);
+#ifdef TOON_GLOSS
+		s *= v_gloss;
+#endif
 		spec += vec3(s * specular_strength * amount);
 	}
 #ifndef TOON_NO_RIM   // ground: every blade and pebble would catch it

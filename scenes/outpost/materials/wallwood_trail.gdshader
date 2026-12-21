@@ -1,7 +1,8 @@
 shader_type spatial;
 // The Wall: the Wallwood trails. A soft-edged ribbon of worn earth laid on
 // the forest floor (see WallwoodTrails). UV.x = metres across (0 = centre),
-// UV.y = metres along; COLOR.a = 0 at the ribbon's edges.
+// UV.y = metres along; COLOR.a = 0 at the ribbon's edges, COLOR.r = 0 where
+// it wears away onto the stones at its ends.
 // Packed earth in the middle with two faint ruts, pebbles and roots, fallen
 // leaves (gold and red near the town, dark needles deeper in), stretches of
 // and grass and moss nibbling at a ragged edge.
@@ -96,6 +97,9 @@ void fragment() {
 	float a = COLOR.a;
 	float ragged = sn_fbm(wp * 1.6 + 4.0);
 	ALPHA = clamp(smoothstep(0.0, 0.55, a + (ragged - 0.5) * 0.7), 0.0, 1.0) * 0.97;
+	// COLOR.r: the trail's ends wear away in patches onto the stones they meet
+	float wear = sn_fbm(wp * 0.9 + 11.0) * 0.7 + sn_noise(wp * 5.0) * 0.3;
+	ALPHA *= smoothstep(0.0, 0.35, COLOR.r * 1.3 - 0.3 + (wear - 0.5) * 0.9);
 
 	// small bump from pebbles, ruts and stones
 	vec3 dpdx = dFdx(VERTEX);

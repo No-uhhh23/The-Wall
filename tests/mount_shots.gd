@@ -1,12 +1,16 @@
 extends SceneTree
 ## Pictures of a mount from several sides and through its stride.
 ##   -- --out=<dir> --id=courser [--speed=8] [--views=side,front,back,three,head,top]
+##   --rider=1 seats a rider, --fly=1 flies, --far=1.4 stands further back
+
+const Motions := preload("res://tests/cloth_motions.gd")
+
 
 func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var o := {"out": "user://", "id": "courser", "views": "side,three,front,back,head", "speeds": "0"}
+	var o := {"out": "user://", "id": "courser", "views": "side,three,front,back,head", "speeds": "0", "rider": "0", "fly": "0", "far": "1"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2:
@@ -34,17 +38,30 @@ func _run() -> void:
 	var VIEWS := {"side": [Vector3(6.2, 1.5, -0.1), Vector3(0, 1.2, -0.1)], "three": [Vector3(3.7, 2.1, -4.6), Vector3(0, 1.15, -0.2)],
 		"front": [Vector3(0.7, 1.7, -6.2), Vector3(0, 1.2, 0)], "back": [Vector3(-3.4, 2.3, 4.8), Vector3(0, 1.1, 0)],
 		"head": [Vector3(1.75, 2.05, -2.3), Vector3(0, 1.98, -1.02)], "top": [Vector3(0.6, 6.5, 0.9), Vector3(0, 1, 0)],
+		"girth": [Vector3(3.2, 0.5, 1.2), Vector3(0, 0.95, 0.0)],
 		"legs": [Vector3(2.6, 0.7, -1.5), Vector3(0, 0.55, 0)]}
 	for id: String in String(o.id).split(","):
 		var rig: Node3D = load("res://scripts/mounts/mount_rig.gd").new()
 		w.add_child(rig)
 		rig.setup(load("res://scripts/mounts/mount_catalog.gd").get_mount(id).look)
+		var rider: Adventurer = null
+		if o.rider == "1":
+			rider = Motions.person(Motions.world(w), "garb:metal:male", "ride")
+			for f in 40:
+				Motions.drive(rider, "ride", f)
+				rider.look.seat_height = rig.seat_y + 0.05 - float(rider.look._d.hip_y)
+				rider.global_position = Vector3(0, 0.02, 0)
+				await physics_frame
+			rider.process_mode = Node.PROCESS_MODE_DISABLED
+			rider.global_position = Vector3.ZERO
+			rider.look.global_rotation.y = 0.0
+		rig.fly = float(o.fly)
 		for sp: String in String(o.speeds).split(","):
 			var shots := 1 if float(sp) == 0.0 else 4
 			rig.walk_speed = 7.0
 			rig.gallop_speed = 14.0
 			for v: String in String(o.views).split(","):
-				cam.position = VIEWS[v][0]
+				cam.position = (VIEWS[v][0] - VIEWS[v][1]) * float(o.far) + VIEWS[v][1]
 				cam.look_at(VIEWS[v][1])
 				for k in shots:
 					rig.move_speed = float(sp)
@@ -59,6 +76,8 @@ func _run() -> void:
 						await process_frame
 					await RenderingServer.frame_post_draw
 					root.get_texture().get_image().save_jpg("%s/m_%s_%s_%s_%d.jpg" % [o.out, id, sp, v, k], 0.92)
+		if rider:
+			rider.queue_free()
 		rig.queue_free()
 		await process_frame
-	quit()
+	OS.kill(OS.get_process_id())   # quit() can hang for minutes in the cloud
