@@ -249,16 +249,85 @@ func _intro_animation() -> void:
 # --- actions ----------------------------------------------------------------
 
 func _on_continue() -> void:
+	if not _game_scripts_ok():
+		return
 	_leave(func() -> void:
 		if not GameFlow.continue_game(get_tree()):
 			get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
 
 
 func _on_new_journey() -> void:
+	if not _game_scripts_ok():
+		return
 	if SaveGame.exists():
 		_confirm_new_journey()
 	else:
 		_leave(func() -> void: get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
+
+
+## Every class_name on disk must be in Godot's script list. When files change
+## on disk (a git pull) while Godot hasn't rescanned, that list is stale, the
+## outpost script fails to compile, no ground gets built and the player falls
+## forever. Stop here instead and say how to fix it. Only checked when run from
+## the project folder (exports bake the list in).
+func _stale_classes() -> PackedStringArray:
+	var missing := PackedStringArray()
+	if not OS.has_feature("editor"):
+		return missing
+	var known := {}
+	for c: Dictionary in ProjectSettings.get_global_class_list():
+		known[String(c["class"])] = true
+	var dirs := ["res://scripts"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			dirs.append(d.path_join(sub))
+		for f in DirAccess.get_files_at(d):
+			if not f.ends_with(".gd"):
+				continue
+			var fa := FileAccess.open(d.path_join(f), FileAccess.READ)
+			if fa == null:
+				continue
+			for i in 6:
+				var line := fa.get_line()
+				if line.begins_with("class_name "):
+					var cname := line.trim_prefix("class_name ").get_slice(" ", 0).strip_edges()
+					if not known.has(cname):
+						missing.append(cname)
+					break
+	return missing
+
+
+func _game_scripts_ok() -> bool:
+	var missing := _stale_classes()
+	if not missing.is_empty():
+		push_error("Title: Godot's script list is stale (missing %s); not starting the game." % ", ".join(missing))
+		var panel := PanelContainer.new()
+		panel.custom_minimum_size = Vector2(680, 0)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 16)
+		panel.add_child(v)
+		var h := Label.new()
+		h.theme_type_variation = &"HeadingLabel"
+		h.text = "The game files changed"
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(h)
+		var body := Label.new()
+		body.text = "Godot hasn't picked up the latest files yet, so the world can't be built.\nOpen the project in the Godot editor and let it finish importing\n(or use Project > Reload Current Project), then play again."
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		body.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
+		v.add_child(body)
+		var ok := Button.new()
+		ok.text = "Back"
+		ok.custom_minimum_size = Vector2(230, 48)
+		ok.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		ok.pressed.connect(_close_overlay)
+		v.add_child(ok)
+		_open_overlay(panel)
+		ok.grab_focus.call_deferred()
+		return false
+	return true
 
 
 func _on_settings() -> void:
