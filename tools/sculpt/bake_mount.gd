@@ -33,7 +33,7 @@ func _initialize() -> void:
 	mesh.set_meta("shape", head.meta)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(args[1].get_base_dir()))
 	print("saved ", error_string(ResourceSaver.save(mesh, args[1], ResourceSaver.FLAG_COMPRESS)), " ", mesh.get_aabb())
-	quit()
+	OS.kill(OS.get_process_id())   # quit() can hang for minutes in the cloud
 
 
 func _v3(f: FileAccess, n: int) -> PackedVector3Array:
