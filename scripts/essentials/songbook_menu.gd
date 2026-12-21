@@ -3,11 +3,13 @@ extends CanvasLayer
 ## Choosing the outpost's music. Two parts:
 ##   * a small plate, top left under the clock, always there in the outpost: what is
 ##     playing and the key that changes it,
-##   * the songbook itself: every song, one click (or Enter) each, heard at
-##     once, with a volume slider.
+##   * the songbook itself: every song, one click (or Enter) to hear it now, a
+##     heart for favorites, a switch to leave it out, repeat, next and volume.
 ## Opened with "songbook" (B) or at the Players' Stand (PlayersStand).
 
 signal closed
+
+const HINT := "Songs change every couple of minutes. Click one to hear it now, heart your favorites, switch off any you don't like."
 
 var is_open := false
 var music: MusicDirector
@@ -20,8 +22,10 @@ var _bars: SoundBars
 var _shown_song := ""
 var _glow: Tween
 var _root: Control
-var _rows: Dictionary = {}     # choice -> Button
+var _rows: Dictionary = {}     # song id -> {play, bars, text, heart, switch}
 var _now: Label
+var _note: Label
+var _repeat: Button
 var _slider: HSlider
 var _controller: Node
 var _saved_mouse := Input.MOUSE_MODE_CAPTURED
@@ -119,7 +123,7 @@ func _build_book() -> void:
 	_root.add_child(shade)
 	var card := UiTheme.panel("Glass")
 	card.set_anchors_preset(Control.PRESET_CENTER)
-	card.custom_minimum_size = Vector2(800, 0)
+	card.custom_minimum_size = Vector2(900, 0)
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(card)
@@ -132,23 +136,15 @@ func _build_book() -> void:
 	_now.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_now)
 	v.add_child(UiTheme.divider())
-	var autos := UiTheme.hbox(8)
-	v.add_child(autos)
-	for a in [[Songbook.DAY, "Follow the time of day"], [Songbook.SHUFFLE, "Shuffle them all"]]:
-		var b := UiTheme.button(a[1])
-		b.toggle_mode = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.pressed.connect(_pick.bind(a[0]))
-		autos.add_child(b)
-		_rows[a[0]] = b
 	var list := GridContainer.new()      # two columns: every song in sight at once
 	list.columns = 2
 	v.add_child(list)
+	list.add_theme_constant_override("h_separation", 18)
 	for s in Songbook.SONGS:
-		var b := _song_row(s)
-		b.pressed.connect(_pick.bind(String(s.id)))
-		list.add_child(b)
-		_rows[s.id] = b
+		list.add_child(_song_row(s))
+	_note = UiTheme.label("", "Caption")
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(_note)
 	v.add_child(UiTheme.divider())
 	var foot := UiTheme.hbox(12)
 	v.add_child(foot)
@@ -161,23 +157,41 @@ func _build_book() -> void:
 	_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_slider.value_changed.connect(func(x: float) -> void: GameSettings.set_value("music_volume", x))
 	foot.add_child(_slider)
+	_repeat = UiTheme.button("Repeat this song")
+	_repeat.toggle_mode = true
+	_repeat.toggled.connect(func(on: bool) -> void:
+		Songbook.set_repeat(on)
+		_changed())
+	foot.add_child(_repeat)
+	var skip := UiTheme.button("Next song")
+	skip.pressed.connect(func() -> void:
+		Songbook.skip()
+		_changed())
+	foot.add_child(skip)
 	var done := UiTheme.button("Done", "PrimaryButton")
 	done.pressed.connect(close)
 	foot.add_child(done)
 
 
-func _song_row(s: Dictionary) -> Button:
+func _song_row(s: Dictionary) -> Control:
+	var id := String(s.id)
+	var row := UiTheme.hbox(4)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var b := UiTheme.button("", "ListButton")
 	b.toggle_mode = true
+	b.tooltip_text = "Play this one now"
 	b.custom_minimum_size.y = 56
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.clip_contents = true
+	b.pressed.connect(func() -> void:
+		Songbook.play(id)
+		_changed())
+	row.add_child(b)
 	var h := UiTheme.hbox(12)
 	h.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 8)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(h)
 	var bars := SoundBars.new()
-	bars.name = "Bars"
 	bars.custom_minimum_size = Vector2(20, 22)
 	bars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(bars)
@@ -189,31 +203,42 @@ func _song_row(s: Dictionary) -> Button:
 	t.add_theme_color_override("font_color", UiTheme.C.ivory)
 	v.add_child(t)
 	v.add_child(UiTheme.label(s.about, "Caption"))
-	b.set_meta("bars", bars)
-	return b
+	var heart := Mark.new("heart")
+	heart.pressed.connect(func() -> void:
+		Songbook.set_favorite(id, not Songbook.is_favorite(id))
+		_changed("A favorite now: it plays more often." if Songbook.is_favorite(id) else ""))
+	row.add_child(heart)
+	var switch := Mark.new("switch")
+	switch.pressed.connect(func() -> void:
+		var done := Songbook.set_on(id, not Songbook.is_on(id))
+		_changed("" if done else "Leave at least one song on. For quiet, turn the music volume down."))
+	row.add_child(switch)
+	_rows[id] = {"play": b, "bars": bars, "text": v, "heart": heart, "switch": switch}
+	return row
 
 
-func _pick(c: String) -> void:
-	Songbook.choose(c)
+func _changed(note := "") -> void:
 	if music:
 		music.recheck()
+	_note.text = note if note != "" else HINT
 	_refresh()
 
 
 func _refresh() -> void:
 	if not is_open:
 		return
-	var c := Songbook.choice()
-	var on := Songbook.song()
-	for k in _rows:
-		var b: Button = _rows[k]
-		b.set_pressed_no_signal(k == c)
-		if b.has_meta("bars"):
-			var bars: SoundBars = b.get_meta("bars")
-			bars.playing = k == on
-			bars.modulate.a = 1.0 if k == on else 0.0
-	var how := "" if c == on else (" (the players choose by the hour)" if c == Songbook.DAY else " (shuffled)")
-	_now.text = "Playing: %s%s" % [Songbook.title(on), how]
+	var now := Songbook.song()
+	for id in _rows:
+		var r: Dictionary = _rows[id]
+		var on := Songbook.is_on(id)
+		(r.play as Button).set_pressed_no_signal(id == now)
+		(r.bars as SoundBars).playing = id == now
+		(r.bars as SoundBars).modulate.a = 1.0 if id == now else 0.0
+		(r.text as Control).modulate.a = 1.0 if on or id == now else 0.4
+		(r.heart as Mark).show_state(Songbook.is_favorite(id), "Favorite: plays more often" if Songbook.is_favorite(id) else "Make it a favorite")
+		(r.switch as Mark).show_state(on, "On: in the playlist" if on else "Off: skipped")
+	_repeat.set_pressed_no_signal(Songbook.repeating() != "")
+	_now.text = "Playing: %s%s" % [Songbook.title(now), "  (on repeat)" if Songbook.repeating() != "" else ""]
 
 
 func open(from_prompt := false) -> void:
@@ -225,12 +250,13 @@ func open(from_prompt := false) -> void:
 	_hold_player(true)
 	_plate.visible = false
 	_slider.set_value_no_signal(float(GameSettings.get_value("music_volume")))
+	_note.text = HINT
 	_refresh()
 	_root.visible = true
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.2)
 	UiSfx.play("open")
-	(_rows[Songbook.choice()] as Button).grab_focus()
+	(_rows[Songbook.song()].play as Button).grab_focus()
 
 
 func close() -> void:
@@ -274,6 +300,44 @@ func _hold_player(hold: bool) -> void:
 	var body := _controller.get_parent()
 	if hold and body and "move_intent" in body:
 		body.move_intent = Vector3.ZERO
+
+
+## A small drawn toggle beside a song: a heart, or an on/off switch.
+class Mark:
+	extends Button
+	var kind := ""
+	var on := false
+
+	func _init(k: String) -> void:
+		kind = k
+		theme_type_variation = "ListButton"
+		custom_minimum_size = Vector2(40, 56)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	func show_state(v: bool, tip: String) -> void:
+		on = v
+		tooltip_text = tip
+		queue_redraw()
+
+	func _draw() -> void:
+		var c := size * 0.5
+		if kind == "heart":
+			var pts := PackedVector2Array()
+			for i in 28:
+				var a := TAU * i / 28.0
+				pts.append(c + Vector2(16.0 * pow(sin(a), 3), -(13.0 * cos(a) - 5.0 * cos(2 * a) - 2.0 * cos(3 * a) - cos(4 * a))) * 0.62)
+			if on:
+				draw_colored_polygon(pts, UiTheme.C.crimson_bright)
+			pts.append(pts[0])
+			draw_polyline(pts, UiTheme.C.gold_bright if on else UiTheme.C.dim, 1.5, true)
+			return
+		var pill := StyleBoxFlat.new()
+		pill.set_corner_radius_all(8)
+		pill.set_border_width_all(1)
+		pill.bg_color = Color(UiTheme.C.gold, 0.55) if on else UiTheme.C.inset
+		pill.border_color = UiTheme.C.gold_bright if on else UiTheme.C.faint
+		draw_style_box(pill, Rect2(c - Vector2(14, 8), Vector2(28, 16)))
+		draw_circle(c + Vector2(6 if on else -6, 0), 5.5, UiTheme.C.ivory if on else UiTheme.C.dim, true, -1.0, true)
 
 
 ## Three little bars that dance while something plays.

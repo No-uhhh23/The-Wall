@@ -2516,20 +2516,22 @@ Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws 
 `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
 `audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
 
-**The outpost has a songbook of ten songs and the player picks** (`scripts/essentials/songbook.gd`: titles, what
-plays at which hour, the choice; kept in `EssentialsSettings` "outpost_song": "day" (default, follows the hour),
-"shuffle", or a song id that repeats). Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a
-small canopied stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
-`songbook_menu.gd` is both the "now playing" plate (top left under the clock, always up in the outpost) and the list. Closed
-during the intro, duels and while another screen is open. No controller button (the pad is full): use the stand.
+**The outpost plays a ten-song playlist the player shapes** (`scripts/essentials/songbook.gd`). It moves on by
+itself at the end of a time through, after about two minutes (`MusicDirector._next_song`, SONG_TIME). Per song: click to
+hear it now, a heart (favorite: two turns per round instead of one), a switch (off: skipped; the last one can't be
+switched off). Also repeat, next, volume. Kept in `EssentialsSettings` ("songs_favorite", "songs_off", "song_repeat"),
+so shared by every save. Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a small canopied
+stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
+`songbook_menu.gd` is both the "now playing" plate (top left under the clock) and the list. Closed during the intro,
+duels and while another screen is open. No controller button (the pad is full): use the stand.
 Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
-To add a song: write it in `tools/music/songbook.py`, render, add a row to `Songbook.SONGS` and to an hour.
+To add a song: write it in `tools/music/songbook.py`, render, add a row to `Songbook.SONGS`.
 
 **Rendering** (dev machine only): `tools/music/render.py [names]` (numpy, scipy, soundfile; about 12 minutes for
 all 36, 3 workers, 6 GB of memory: don't run Godot beside it on a 16 GB box). Since Dec 21 the instruments are real recordings (`samples.py`, CC0 libraries VCSL
 and VSCO-2-CE, about 2.4 GB, not in the repo): clone both into one folder and set `WALL_SAMPLES` to it. Every take's
 pitch is measured on load, because the file names disagree about octaves and tuning. Choirs, duduk, pipes, bowls and
-deep drums are still synthesised (`engine.py`). Nobody has judged the mixes by ear except Noah, if he has said so.
+deep drums are still synthesised (`engine.py`). Noah has heard the ten outpost songs and loves them; the older 27 re-recorded tracks he has not commented on.
 
 ## Deeper skills (Dec 18)
 
