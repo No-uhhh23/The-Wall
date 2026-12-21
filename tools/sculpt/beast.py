@@ -152,7 +152,7 @@ class Beast(Animal):
     def eye(s, at, r, out, bone="head", pupil="slit", mirror=True):
         """A glowing eye with a dark pupil, sunk in its socket."""
         at, o = A(at), unit(out); s.ball(at, r, bone, (1, 1, 1), surf="eye", seg=10, rings=6, mirror=mirror)
-        x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); shp = dict(slit=(.26, .74, .26), bar=(.7, .26, .26), round=(.42, .42, .26))[pupil]
+        x = unit(np.cross([0, 1, 0], o)); u = np.cross(o, x); shp = dict(slit=(.26, .74, .26), bar=(.7, .26, .26), round=(.42, .42, .26)).get(pupil)
         if pupil: s.ball(at + o * r * .8, A(shp) * r, bone, (.015, .012, .02), HORN, seg=8, rings=5, basis=A([x, u, o]), mirror=mirror)
 
     # -- scatter over the finished skin ------------------------------------------
@@ -187,7 +187,8 @@ class Beast(Animal):
         s.C = W @ np.stack([p[0] for p in s.paints]); i = D.argmin(1)
         s.code = A([p[1] * 16 + round(p[2] * 15) for p in s.paints])[i]; s.lim = A([p[3] for p in s.paints])[i]
         s.B, s.W = s.weights(P, s.soft); keys = list(s.pivots); s.dom = np.array(keys)[s.B[:, 0]]
-        if s.fine:                      # lips and lids part cleanly
+        if s.B.shape[1] < 4: s.B, s.W = [np.pad(x, ((0, 0), (0, 4 - x.shape[1]))) for x in (s.B, s.W)]
+        if s.fine and len({p[0] for p in s.parts}) > 3:                      # lips and lids part cleanly
             b2, w2 = s.weights(P, s.soft * .3); m = np.array([k.startswith(s.fine) for k in s.dom]); s.B[m] = b2[m]; s.W[m] = w2[m]
         return s
 
@@ -195,6 +196,10 @@ class Beast(Animal):
 
     def shade(s, col, m):
         m = np.clip(m, 0, 1)[:, None]; s.C = s.C * (1 - m) + A(col)[:3] * m
+
+    def done(s, path):
+        s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
+        s.write(path, s.tris)
 
     def write(s, path, tris=7000):
         keys = list(s.pivots); out = {}; lin = lambda c: np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4)

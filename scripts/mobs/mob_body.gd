@@ -18,6 +18,7 @@ static var _skins := {}      # id -> Skin, shared by every monster of a kind
 var rig: MobRig
 var info: Dictionary         # what the sculptor wrote down: legs, mouth, ...
 var rest := {}               # pivot -> rest position in the rig's space
+var toe := {}                # foot pivot -> where that foot stands
 var _nodes: Array[Node3D] = []
 var _view: VisibleOnScreenNotifier3D
 var _skip := 0
@@ -49,15 +50,22 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	if fresh:
 		skin = Skin.new()
 		_skins[id] = skin
+	var yaws: Dictionary = info.get("yaw", {})
+	var frames := {}
 	for e: Array in mesh.get_meta("pivots"):
 		var key: String = e[0]
 		var p := Vector3(e[2][0], e[2][1], e[2][2])
-		var up: Vector3 = rest.get(e[1], Vector3.ZERO)
+		var up: Transform3D = frames.get(e[1], Transform3D())
+		var turn := Vector3(0.0, float(yaws.get(key, 0.0)), 0.0)   # a spider's hip points along its leg
+		var frame := Transform3D(Basis.from_euler(turn) if turn.y != 0.0 else up.basis, p)
+		if key == "root":
+			continue
+		frames[key] = frame
 		rest[key] = p
-		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, p - up))
+		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, up.affine_inverse() * p, turn))
 		add_bone(key)
 		if fresh:
-			skin.add_bind(_nodes.size() - 1, Transform3D(Basis(), -p))
+			skin.add_bind(_nodes.size() - 1, frame.affine_inverse())
 		if key.begins_with("tail"):
 			rig._tail.append(key)
 	var mi := MeshInstance3D.new()
@@ -80,6 +88,17 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 	rig.mouth.name = "Mouth"
 	rig.pivots[by].add_child(rig.mouth)
 	rig.mouth.position = Vector3(at[0], at[1], at[2]) - (rest[by] as Vector3)
+	for i in (info.get("legs", []) as Array).size():
+		var l: Array = info.legs[i]
+		var key: String = String(l[0]).get_slice("_", 0)
+		if rig.plan == "arachnid":
+			rig._legs.append([key, PI * ((i / 2 + i % 2) % 2), float(l[4]), float(l[3])])
+		elif rig.plan == "quadruped":
+			rig._legs.append([key, PI * float(i == 1 or i == 2), bool(l[3])])
+		elif rig.plan == "biped":
+			rig._legs.append("lr"[i])
+		if rig.plan != "arachnid":
+			toe[String(l[2])] = Vector3(l[5][0], l[5][1], l[5][2])
 	rig._maybe_breath()
 	follow()
 
@@ -99,7 +118,7 @@ func _material(part: String) -> Material:
 			g.set_meta("rim", 0.8)
 			return g
 		"wing":
-			var w := ArtStyle.cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter_strength": 0.0})
+			var w := ArtStyle.cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.82, 0.82, 0.88)})
 			rig._flash_mats.append(w)
 			w.set_meta("rim", 0.35)
 			return w
@@ -131,8 +150,8 @@ func _tint(c: Dictionary) -> Color:
 
 
 ## Copies the pivots into the skin. Nobody looking: a few times a second.
-func follow() -> void:
-	if _view.is_inside_tree() and not _view.is_on_screen():
+func follow(always := false) -> void:
+	if not always and _view.is_inside_tree() and not _view.is_on_screen():
 		_skip = (_skip + 1) % 12
 		if _skip != 0:
 			return

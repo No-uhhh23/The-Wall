@@ -24,7 +24,7 @@ class Quad(Beast):
             for sd, sg in (("l", -1), ("r", 1)):
                 par = "body"
                 for k, j in zip("ulf", J): p(t + sd + "_" + k, par, j * [sg, 1, 1]); par = t + sd + "_" + k
-                s.legs.append([t + sd + "_u", t + sd + "_l", t + sd + "_f", t == "f", sg])
+                s.legs.append([t + sd + "_u", t + sd + "_l", t + sd + "_f", t == "f", sg, [float(J[3][0] * sg), 0., -float(J[3][2])]])
         s.ang = g("nod", -.25); s.fd = V3(0, np.sin(s.ang), np.cos(s.ang)); s.up = V3(0, np.cos(s.ang), -np.sin(s.ang))
         p("jaw", "head", s.H(.0, -.45 * s.hy))
 
@@ -146,7 +146,7 @@ class Quad(Beast):
     def done(s, path):
         s.meta["mouth"] = [float(s.at_mouth[0]), float(s.at_mouth[1]), -float(s.at_mouth[2])]
         ren = lambda k: re.sub(r"^([fh])([lr])_([ulf])$", lambda m: "leg%d_%s" % ("fh".index(m[1]) * 2 + "lr".index(m[2]), m[3]), k)
-        s.pivots = {ren(k): (ren(p), v) for k, (p, v) in s.pivots.items()}; s.legs = [[ren(a), ren(b), ren(c), f, sd] for a, b, c, f, sd in s.legs]
+        s.pivots = {ren(k): (ren(p), v) for k, (p, v) in s.pivots.items()}; s.legs = [[ren(a), ren(b), ren(c), *more] for a, b, c, *more in s.legs]
         for items in s.solid.values():
             for it in items: it["B"] = [{ren(k): v for k, v in b.items()} for b in it["B"]]
         s.write(path, s.tris)

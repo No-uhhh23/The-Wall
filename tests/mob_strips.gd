@@ -42,6 +42,7 @@ func _run() -> void:
 	cam.fov = 20.0
 	world.add_child(cam)
 	cam.make_current()
+	(load("res://scripts/bosses/boss_look.gd") as GDScript).set("build_now", true)
 	var args := OS.get_cmdline_user_args()
 	var what := args.slice(1) if args.size() > 1 else PackedStringArray(["look"])
 	for id in args[0].split(","):
@@ -59,7 +60,7 @@ func _run() -> void:
 				await _attack(def, int(w.substr(1)))
 			else:
 				await _walk(def, w)
-	quit(0)
+	OS.kill(OS.get_process_id())   # quit() waits for the loading thread
 
 
 func _rig(def: Dictionary) -> MobRig:
@@ -77,6 +78,8 @@ func _shoot(def: Dictionary, rigs: Array, gap: float, name: String, side := 1.0)
 	var aspect := float(root.size.x) / root.size.y
 	var lift: float = float(def.get("hover", 1.0)) if def.plan == "flyer" else 0.0
 	for i in rigs.size():
+		if rigs[i].sculpt:
+			rigs[i].sculpt.follow(true)
 		rigs[i].position += Vector3((i - (rigs.size() - 1) * 0.5) * gap, lift, 0)
 	var dist := maxf(wide / aspect, c.y * 1.9) * 0.5 / tan(deg_to_rad(10.0))
 	cam.position = Vector3(0, c.y * 0.5 + lift + dist * 0.16 * side, dist)
@@ -111,7 +114,7 @@ func _attack(def: Dictionary, i: int) -> void:
 		r.rotation.y = PI * 0.5 + 0.35 + PI
 		for k in 30:
 			r._process(0.03)
-		r.play(StringName(a.anim), w, s, a.hold, a.recover)
+		r.play(StringName(a.anim), w, s, a.hold, a.recover, a)
 		var left := t
 		while left > 0.0:
 			r._process(minf(left, 0.016))

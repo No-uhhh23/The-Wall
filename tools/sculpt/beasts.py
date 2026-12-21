@@ -1,5 +1,5 @@
 """python tools/sculpt/beasts.py OUTDIR [id ...]   sculpts monsters, several at once."""
-import sys, time, importlib
+import sys, time, traceback, importlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -11,7 +11,9 @@ for m in ("beasts_quad", "beasts_bug", "beasts_fly", "beasts_biped", "beasts_sof
 def one(a):
     from beast import catalog
     t = time.time(); name, out = a
-    RECIPES[name](catalog()[name]).done("%s/%s.bin" % (out, name)); return "%s %.1fs" % (name, time.time() - t)
+    try: RECIPES[name](catalog()[name]).done("%s/%s.bin" % (out, name))
+    except Exception: return name + " FAILED\n" + traceback.format_exc()
+    return "%s %.1fs" % (name, time.time() - t)
 
 
 if __name__ == "__main__":

@@ -68,7 +68,7 @@ vec3 chitin(vec2 q, vec3 p, vec3 n) {
 	float ridge = sn_noise(vec2(q.x * 0.55, q.y * 0.07));
 	float pit = smoothstep(0.66, 0.80, sn_noise(q * 0.8 + 3.0));
 	float cloud = sn_triplanar(p * 9.0, n);
-	return vec3(ridge * 0.5 + 0.5 - pit * 0.35, 0.78 + 0.34 * cloud - pit * 0.22, 0.75 * (1.0 - pit));
+	return vec3(ridge * 0.5 + 0.5 - pit * 0.35, 0.78 + 0.34 * cloud - pit * 0.22, 0.42 * (1.0 - pit));
 }
 
 vec3 stone(vec3 p, vec3 n) {
