@@ -27,10 +27,10 @@ const DENSITY := {
 	BeyondWorldGen.Biome.VALE: {Kind.BROADLEAF: 0.024, Kind.SHRUB: 0.035, Kind.BOULDER: 0.004, Kind.LOG: 0.0015},
 	BeyondWorldGen.Biome.DEEPWOOD: {Kind.BROADLEAF: 0.16, Kind.PINE: 0.13, Kind.SHRUB: 0.06, Kind.BOULDER: 0.006, Kind.LOG: 0.008},
 	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.045, Kind.BOULDER: 0.009, Kind.SHARD: 0.0035, Kind.POOL: 0.0008},
-	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.008,
-		Kind.SUCCULENT: 0.035, Kind.BONES: 0.0005},
-	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.012},
-	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.006, Kind.BASALT: 0.007, Kind.VENT: 0.0028},
+	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.022,
+		Kind.SUCCULENT: 0.08, Kind.BONES: 0.0012},
+	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.035},
+	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.011, Kind.BASALT: 0.016, Kind.VENT: 0.006},
 	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.022, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
 }
@@ -105,7 +105,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 4
+const PLAN_VERSION := 5
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -211,7 +211,9 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
-	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.BONES] and nrm.y < 0.75:
+	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.BASALT, Kind.VENT, Kind.BONES] and nrm.y < 0.75:
+		return
+	if kind == Kind.HOODOO and nrm.y < 0.62:
 		return
 	if kind == Kind.SUCCULENT and nrm.y < 0.82:
 		return
