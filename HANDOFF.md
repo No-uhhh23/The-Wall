@@ -386,6 +386,34 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   gouged floors and patchy gilding. ~1.7k triangles a letter, meshes cached per line.
 - Test: `tests/wood_shots.gd` (renders wood_wall/close/beams/post/sign/signpost/floor/shed, ~7 min on lavapipe; hangs at quit, shots are saved).
 
+## Every town building has its own character (Dec 21, `scripts/outpost/town/town_character.gd`)
+
+Noah: "each one has its own personality, based off what it is". All 40 buildings have a
+`trade_look` in their spec; `TownCharacter.build()` picks one function per building (baker's
+brick oven and pretzel, armoury as a small keep, domed baths, tavern cask, armillary tower...).
+The 18 cottages got owners: `TownBuilder.FOLK` (fisher, gardener, woodcutter, mushroom house,
+beekeeper, potter, quilter, stargazer, dove keeper, candle maker, cider maker, adventurer,
+musician, painter, stone carver, hunter, cat lady, clockmaker), given out in order. Lily's
+shop only got a garland; leave the rest of it alone.
+
+- Spec keys: `trade_look`, `roof_form` (gable, flat, hip, terrace, steps; "open" for round
+  ones), `gable_front`, `stack` (chimney size), `yard` (metres of props on the side
+  `yard_side()`; TownBuilder keeps lamps, trees and ruins off it), `blind_yard` (no windows on
+  that wall), `green`, `hood`, `banners`, `vane`, `turret_roof` ("" = open top).
+- `b.tm` = shell, casts shadows. `b.trade` = props, no shadows, hidden beyond `TRADE_RANGE`
+  (150 m). `_emblem(b)` gives the spot for a sign over the door; add the look to
+  `TownBuilding.OVER_DOOR` to leave out the window there. `_spin()` for things that turn.
+- `TownMesh.gable_roof`: gable walls now follow the roof's curve (they used to show through
+  the roof as a pale stripe).
+- `tm.flame` draws one card: use about 0.7 m or more, smaller ones can't be seen by day.
+- See one building in seconds:
+  `tests/building_personality_shots.gd -- Bakery,Cottage03 --out=DIR [--back|--other]`.
+
+**Paused Dec 21 20:41 UTC (branch `claude/project-thread-ty85ea`, not merged).** Passed: town_test
+40/40 doors + first-night walk, outpost_test, single renders of the buildings. Left: whole-town
+renders and draw calls against main (`tests/town_cost.gd -- OUTDIR`; its first run on this branch
+aborted before any numbers, cause not looked into yet, so check that before merging), then PR + merge.
+
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
 - Every load of the outpost starts in the middle of the Lookout (`main.gd` LOOKOUT_SPAWN, TownBuilder space (0, 0.6, 36.5)), facing the view. Lily (apothecary) still starts at her door. Falling off the cliff also puts you back there.
