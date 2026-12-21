@@ -57,7 +57,9 @@ static func rate(wd: WeaponData) -> Dictionary:
 			out.dps = raw
 			out.burst = dmg
 			out.per_bar = casts * dmg
-			var eff := lerpf(sustain, raw, clampf(casts / 14.0, 0.25, 0.85))
+			# (Combat playtest, Dec 21: boss fights run 60-150 s, so a staff spends
+			# most of them waiting on mana; the burst share is capped lower.)
+			var eff := lerpf(sustain, raw, clampf(casts / 20.0, 0.25, 0.6))
 			# Nova hits everything around; lances pierce harder.
 			var aoe := 1.25 if wd.spell == "nova" else (1.1 if wd.spell == "lance" else 1.0)
 			out.power = eff * crit_mult * fx * aoe * _ranged_bonus(wd) * 1.15

@@ -286,8 +286,22 @@ static func fence(tm: TownMesh, pts: Array, ground: TownGround, rng: RandomNumbe
 static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, wares: String, rng: RandomNumberGenerator) -> void:
 	tm.push_at(pos, yaw, Vector3(0, rng.randf_range(-3, 3), 0))
 	var w := rng.randf_range(3.4, 4.2)
-	tm.box(Vector3(0, 0.5, 0.9), Vector3(w, 1.0, 0.8), "boards", Vector3.ZERO, true)
-	tm.box(Vector3(0, 1.04, 0.95), Vector3(w + 0.1, 0.08, 0.95), "wood", Vector3.ZERO, false)
+	# the counter: a hidden core, upright boards of uneven widths nailed across
+	# its front, and a thick slab of a top, its front edge worn round
+	tm.box(Vector3(0, 0.5, 0.88), Vector3(w - 0.06, 1.0, 0.7), "boards", Vector3.ZERO, true)
+	var bx := -w / 2
+	while bx < w / 2 - 0.05:
+		var bw := minf(rng.randf_range(0.17, 0.3), w / 2 - bx)
+		var bh := rng.randf_range(0.93, 1.0)
+		tm.box(Vector3(bx + bw * 0.5, bh * 0.5, 1.25 + rng.randf_range(-0.008, 0.008)), Vector3(bw - 0.012, bh, 0.035), "boards",
+			Vector3(rng.randfn(0, 0.4), 0, rng.randfn(0, 0.8)), false)
+		bx += bw
+	for ry in [0.22, 0.8]:
+		tm.box(Vector3(0, ry, 1.29), Vector3(w - 0.1, 0.1, 0.04), "timber", Vector3(0, 0, rng.randfn(0, 0.5)), false)
+	tm.box(Vector3(0, 1.04, 0.95), Vector3(w + 0.1, 0.08, 0.95), "timber", Vector3(rng.randfn(0, 0.4), 0, rng.randfn(0, 0.4)), false)
+	tm.push(Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(-w / 2 - 0.05, 1.04, 1.4)))
+	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, w + 0.1), Vector2(0, w + 0.1)], 6, "timber")
+	tm.pop()
 	tm.box(Vector3(0, 1.1, -1.1), Vector3(w, 2.2, 0.3), "boards_grey", Vector3.ZERO, true)
 	for x in [-w / 2, w / 2]:
 		tm.box(Vector3(x, 1.4, 1.25), Vector3(0.14, 2.8, 0.14), "timber", Vector3(0, 0, rng.randf_range(-3, 3)), false)
