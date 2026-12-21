@@ -16,7 +16,7 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 
-const SOFT := ["glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
+const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
 var _shapes: Array = []   # [Shape3D, Transform3D]
@@ -354,7 +354,7 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 			var nrm := side * cos(a) + up * sin(a)
 			ring.append([p + nrm * float(radii[k]), nrm])
 		if k > 0:
-			var circ := TAU * float(radii[0] if mat == "great_bark" else radii[k])   # bark narrows with the limb, without steps
+			var circ := TAU * float(radii[0] if "bark" in mat else radii[k])   # bark narrows with the limb, without steps
 			for i in sides:
 				var a0: Array = prev_ring[i]
 				var a1: Array = prev_ring[i + 1]

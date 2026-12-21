@@ -185,7 +185,7 @@ var _plants: Array = []
 func _grow_plants() -> void:
 	var n := get_node_or_null("PlantList")
 	if n:
-		await TownProps.grow(self, n.get_meta("plants"))
+		await TownProps.grow(self, n.get_meta("plants"), _gy)
 
 
 # ---------------------------------------------------------------- build cache
@@ -344,7 +344,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["water", "void", "gold", "drystone", "pottery"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery"]
 
 
 # ---------------------------------------------------------------- roads
