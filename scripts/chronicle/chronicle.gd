@@ -46,6 +46,8 @@ const DEEDS := {
 	"gates_16": ["Keeper of Gates", "Cross through all sixteen gates.", "Keeper of Gates"],
 	"walk_10k": ["Long Road", "Walk ten kilometres beyond the Wall.", "Roadworn"],
 	"died_5": ["Moonwell Regular", "Be given back by the Moonwell five times.", "Twice-Born"],
+	"last_words": ["Keeper of Last Words", "Read twenty-five slates left by the fallen.", "Rememberer"],
+	"bones": ["Bones Don't Lie", "Win ten games of Wallbones at The Ledge.", "Bonecaller"],
 	"level_10": ["Seasoned", "Reach level 10.", ""],
 	"level_25": ["Veteran", "Reach level 25.", "Veteran"],
 }
@@ -59,6 +61,7 @@ const LEDGER := [
 	["duels_won", "Duels won", "n"], ["duels_lost", "Duels lost", "n"],
 	["hauled_value", "Worth brought home", "gold"], ["best_haul", "Best single haul", "gold"],
 	["items_hauled", "Finds brought home", "n"], ["lost_value", "Worth left where you fell", "gold"],
+	["notes_read", "Slates of the fallen read", "n"], ["dice_won", "Gold won at Wallbones", "gold"],
 	["walked", "Walked beyond the Wall", "km"], ["time_out", "Time spent beyond the Wall", "time"],
 ]
 
@@ -175,8 +178,14 @@ static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 	scene.add_child(watch)
 	if beyond:
 		start_trip(String(BeyondTravel.last_spawn))
+		var notes: Node = load("res://scripts/chronicle/fallen_notes.gd").new()
+		notes.set("scene", scene)
+		scene.add_child(notes)
 	else:
 		end_trip_home()
+		var table: Node = load("res://scripts/chronicle/wallbones_table.gd").new()
+		table.set("scene", scene)
+		scene.add_child(table)
 		if not pending_card.is_empty():
 			var card: Node = load("res://scripts/chronicle/homecoming_card.gd").new()
 			card.name = "HomecomingCard"

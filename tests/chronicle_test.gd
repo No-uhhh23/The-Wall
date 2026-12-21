@@ -98,13 +98,47 @@ func _run() -> void:
 	ok(Chronicle.data().gates.size() == 2, "two gates crossed")
 	ok(Chronicle.format_stat(12345, "gold") == "12,345 gold", "thousands")
 
+	# --- Wallbones -------------------------------------------------------------------
+	var W := load("res://scripts/chronicle/wallbones.gd")
+	ok(W.score([3, 3, 3, 3, 3])[0] == 7, "five alike")
+	ok(W.score([2, 2, 5, 5, 5])[0] == 5, "full house")
+	ok(W.score([2, 4, 3, 6, 5])[0] == 4, "run 2-6")
+	ok(W.score([1, 1, 4, 4, 6])[0] == 2, "two pairs")
+	ok(W.compare([6, 6, 1, 2, 3], [5, 5, 4, 3, 2]) == 1, "pair of sixes beats pair of fives")
+	ok(W.compare([4, 4, 2, 3, 1], [4, 4, 1, 3, 2]) == 0, "same hand ties")
+	ok(W.compare([1, 1, 1, 2, 2], [6, 6, 6, 5, 4]) == 1, "full house beats three alike")
+	var rng := RandomNumberGenerator.new()
+	ok(W.rival_rerolls([2, 2, 2, 5, 5], 0.0, rng) == [false, false, false, false, false], "rival stands on full house")
+	ok(W.rival_rerolls([3, 3, 1, 5, 6], 0.0, rng) == [false, false, true, true, true], "rival keeps a pair")
+	var re: Array = W.rival_rerolls([1, 2, 4, 5, 6], 0.0, rng)
+	ok(re.count(true) == 1 and (re[0] or re[4]), "rival chases a run")
+	var game: CanvasLayer = W.new()
+	host.queue_free()
+	host = Node.new()
+	root.add_child(host)
+	host.add_child(game)
+	await process_frame
+	PlayerData.gold = 100
+	game.call("open")
+	ok(game.get("is_open"), "Wallbones opens")
+	await game.call("_start", 20)
+	ok(PlayerData.gold == 80, "stake taken (gold %d)" % PlayerData.gold)
+	ok(game.get("_phase") == "choose", "choosing dice")
+	game.set("_marked", [true, false, false, false, false])
+	await game.call("_finish", true)
+	ok(game.get("_phase") == "done", "round finished")
+	ok(PlayerData.gold in [80, 100, 120], "pot paid fairly (gold %d)" % PlayerData.gold)
+	ok(Chronicle.stat("dice_won") == float(PlayerData.gold - 100), "net winnings in the ledger")
+	game.call("close")
+	ok(not game.get("is_open"), "Wallbones closes")
+	host.queue_free()
+
 	# --- Wired in -------------------------------------------------------------------
 	var has_tab := false
 	for t in GameMenu.TABS:
 		has_tab = has_tab or t.id == "chronicle"
 	ok(has_tab, "Chronicle page in the menu")
 	ok(not Controls.info("menu_chronicle").is_empty(), "U is rebindable")
-	host.queue_free()
 	boss.free()
 	mob.free()
 	await process_frame

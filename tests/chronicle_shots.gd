@@ -62,6 +62,18 @@ func _run() -> void:
 	menu.open("chronicle")
 	await create_timer(1.5).timeout
 	_shot("chronicle_page")
+	menu.close()
+	await create_timer(0.6).timeout
+	var game: CanvasLayer = load("res://scripts/chronicle/wallbones.gd").new()
+	root.add_child(game)
+	await process_frame
+	PlayerData.gold = 120
+	game.call("open")
+	await game.call("_start", 20)
+	game.set("_marked", [false, true, false, false, true])
+	game.call("_show")
+	await create_timer(0.5).timeout
+	_shot("wallbones")
 	quit()
 
 
