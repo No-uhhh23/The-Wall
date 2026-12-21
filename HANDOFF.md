@@ -224,6 +224,11 @@ where it left the published `main`), not with a plain `git merge`.
       blotches); pools removed; scree across the threshold (`_threshold`); boulders wrap each
       doorway's edge (`CaveDressing.wrap_doors`); beams soft and streaked under a ragged
       sky crack; maw fangs moved to the sunlit "Entrance" node so they read from the outpost.
+      Round 5: fangs rooted 4 m into the crack walls, darker; CaveAir ramps in from the mouth
+      and zeroes `fog_aerial_perspective` (Forward+ on the PC tinted the cave fog sky-blue;
+      the cloud's GL renderer doesn't show that); dark vertex-alpha overlay across the
+      threshold (`ThresholdShade`); roof sky slivers removed; lichen off. PC GPU shots: Remote
+      Control in %TEMP%\wall-perf clone, tests/qa_shots.sh (see project file gates/).
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -1317,17 +1322,31 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
   `[kind, approx xz, region]`. With a region, the site goes on the flattest
   open ground of that region near xz, 230 m from other sites and 140 m from
   spawns, and turns its front toward the nearest way-in. `find_landmark(name)`.
-- `beyond_castles.gd` (`BeyondCastles`): six castles, themed per region
-  (`THEMES`: vale, highlands, frost, ashen, shimmer, badlands, mire). Levelled
-  stone platform and ramp, gatehouse (arch, half-raised portcullis, open
-  doors, banners, braziers), crenellated curtain walls with walkable
-  wall-walks reached by ramps, round corner towers (cone or dome roofs), an
-  enterable keep with a pillared great hall, throne, braziers and a glowing
-  reliquary chest, a tall keep tower, courtyard well, statue, camp, carts.
-  Ruin knocks gaps in walls and drops roofs. Region dressing: snow and
-  icicles, ember seams and obsidian spires, crystals, ivy, sand and awnings.
-  Metadata on each castle root: `boss_spot`, `garrison_spots`, `chest_spot`,
-  `castle_theme`.
+- `beyond_castles.gd` (`BeyondCastles`), rebuilt Dec 21: six castles about 100 m
+  across. An octagonal curtain wall with a walkable top, a gatehouse between
+  stone guardians, a lower ward (boss arena on the inlaid round), a grand stair
+  to the upper court (`U` = 6 m), a keep with a great hall, a roof terrace and a
+  great spire, a chapel, and a roof stair and bridge to the belvedere (tier-4
+  chest). Roof style, stone, glass and dressing per region (`THEMES`). Three
+  meshes: `Castle` (always drawn), `CastleFine` (to 260 m), `CastleRooms` (to
+  130 m). Surfaces: `art/shaders/castle_ornament.gdshader` through keys like
+  `frieze_frost`, `roofs_ashen`, `glass_vale` (`BeyondMats.PALETTES`).
+  Use `_broken()` for rubble; `TownMesh.hewn` is twenty times the triangles.
+  Metadata on each castle root: `boss_spot`, `garrison_spots`, `garrison_high`
+  (archers' posts), `chest_spot`, `stairs`, `wardflames`, `crypt`, `castle_theme`.
+- Castle ground: `BeyondWorldGen.CASTLES` fixes each castle's spot, height and
+  facing; `_raise_castle_hill` shapes a hill with a level top and a graded road
+  before the passes are cut and tidies the top after (VERSION 12). After moving
+  one: `python3 tools/bake_beyond_passes.py godot --mend`, then
+  `tests/trails_test.gd -- --bake --no-mobs`, then `tests/open_land_test.gd`.
+- Hidden weapon (`castle_secret.gd`): lighting three cold wardflames (belvedere,
+  chapel, wall-walk) opens a carved slab under the upper court; one unique
+  legendary per castle lies on the crypt's plinth (`"hidden": true` in
+  `ItemCatalog`: never dropped or sold). Saved in
+  `SaveGame.extra["castle_secrets"]`.
+- Castle checks: `tests/castle_walk_test.gd` (all six, headless, under a minute),
+  `tests/castle_preview.gd -- "--castle=Duskhold"` (pictures without loading the
+  land), `tests/beyond_castles_test.gd` (garrisons and bosses).
 - `beyond_sites.gd` (`BeyondSites`): The Elder Tree (Deepwood), The Drowned
   Temple (Mirefen), The Geode Crown (Shimmerglass), The Ember Forge (Ashen),
   The Sunken Colossus (Badlands), The Frozen Falls (Frostpeaks), The Giant's
@@ -1783,6 +1802,24 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
+
+## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
+
+Noah: sleep in the bed, use the chest, all new art, "the entire house feels like
+magic". Only for a player who is Lily (`ApothecaryHome.lives_here()`).
+
+- `lily_plan.gd`: where the bed, chest and so on stand, in the shop's own space.
+- `lily_life.gd` (node "LilyLife"): **the bed**. From 18:30 it is "Sleep until
+  morning" (one night slept, 07:00); by day "Lie down" offers a rest until
+  19:00. She lies in the bed, the hours run past with the sky, she sits up and
+  gets out, healed, and the game saves. Poses: `PoseDriver.begin_wake(true)`.
+  **The chest** at its foot is `Stash.LILY`, 30 spaces, free, saved in
+  `SaveGame.extra["lily_chest"]`.
+- For the potion game (`scripts/alchemy/`) `ApothecaryHome` gives `cauldron`,
+  `mortar_spot`, `bottling_spot`, `counter_spot`, `shelf_spots`, `tray_spots`,
+  `book_spot`, `brew_view`, the radii, the loose `tools` (Pestle, Spoon,
+  Bellows/BellowsTop) and `brew_look()` / `brew_flash()`. Keep these names.
+- Test: `tests/lily_life_test.gd` headless (~70 s), `-- --shots=DIR` with a renderer.
 
 ## Storage and land (`scripts/housing/`)
 
@@ -2651,6 +2688,22 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Outpost: `town_grass.gdshader` repeats `town_ground`'s grass colours and reads its paint mask.
   `TownBuilder.grass_density` (0 to 1) thins it.
 - Cost: under 1 ms beyond at 1280x720, nothing measurable in town.
+
+### Grass, richer and varied (Dec 21)
+
+- **Under the blades:** `tools/gen_sward.py` paints `art/textures/turf/sward.png` (R light, G height, B random per blade), a
+  shader global (`turf_sward` in project.godot), so no material has to set it. `tp_sward()` in `turf_paint.gdshaderinc` shows it
+  through triangles that each shift, turn and mirror it, and the taller blades win at a join: no repeat to see. It replaced
+  the blurry noise strokes. Used by town ground, forest floor and trails.
+- **Blades:** `turf_life.gdshaderinc` `tl_blade()` works out each blade's turn, lean, height, width, tone and tuft from its
+  place in the world, so the shared mesh patch never looks the same twice. Used by `town_grass` and `turf`. A few are seed stalks.
+- **Black dots along blades** were the finishing pass's ink lines on things two pixels wide. Turf writes stencil 2;
+  `post_painterly.gdshader` skips those pixels and its next pass `post_painterly_turf.gdshader` finishes them without lines.
+  Both share `include/post_painterly.gdshaderinc`: change the look there. Letters use stencil 37; keep the numbers apart.
+- Town blades define `TOON_NO_RIM`: the rim light turned the whole field pale at a low angle.
+- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
+  more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
+  does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 

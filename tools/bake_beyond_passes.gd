@@ -21,11 +21,9 @@ func _init() -> void:
 	var marks := BeyondLandmarks.new()
 	marks.gen = gen
 	var sites := {}
-	var placed: Array = []
+	var spots := marks.site_spots()
 	for n: String in BeyondLandmarks.SITES:
-		var e: Array = BeyondLandmarks.SITES[n]
-		var p: Vector2 = marks._find_site(e[1], e[2], placed) if e.size() > 2 else gen.find_flat(e[1], 160.0, 3.0)
-		placed.append(p)
+		var p: Vector2 = spots[sites.size()]
 		sites[n] = [p.x, p.y]
 	marks.free()
 	f = FileAccess.open(dir.path_join("places.json"), FileAccess.WRITE)

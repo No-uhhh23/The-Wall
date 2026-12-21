@@ -1,0 +1,229 @@
+shader_type spatial;
+// The Wall: the rich surfaces of the castles beyond (BeyondMats.ORNAMENTS).
+// Same soft toon light as town_surface; every pattern is drawn from UVs in
+// metres and eases into its own average colour before it gets finer than a
+// pixel, so towers stay clean and calm from a kilometre away.
+//
+// pattern: 0 carved frieze (interlaced strands between two mouldings; one
+//            band is unit.y tall, v = 0 at its foot)
+//          1 glazed star tiles
+//          2 stained glass (the light behind it is `emission`)
+//          3 inlaid stone floor (stars in squares)
+//          4 glazed roof scales with a diaper of accent colours (v runs up)
+//          5 dressed trim stone: big quiet blocks with fine joints
+//          6 chased metal
+//          7 carved tracery panel (rows of pointed arches)
+render_mode cull_back, depth_draw_opaque;
+
+#include "res://art/shaders/include/style_noise.gdshaderinc"
+
+uniform int pattern = 0;
+uniform vec2 unit = vec2(0.6, 0.6);
+uniform vec4 col_a : source_color = vec4(0.8, 0.7, 0.55, 1.0);   // field
+uniform vec4 col_b : source_color = vec4(0.4, 0.3, 0.22, 1.0);   // recess / second
+uniform vec4 col_c : source_color = vec4(0.85, 0.66, 0.3, 1.0);  // accent
+uniform vec4 col_d : source_color = vec4(0.2, 0.3, 0.5, 1.0);    // second accent
+uniform float gloss : hint_range(0.0, 1.0) = 0.0;
+uniform float metallic : hint_range(0.0, 1.0) = 0.0;
+uniform float weather : hint_range(0.0, 1.0) = 0.35;
+uniform float emission : hint_range(0.0, 8.0) = 0.0;
+uniform float relief : hint_range(0.0, 2.0) = 1.0;
+
+#include "res://art/shaders/include/toon_lighting.gdshaderinc"
+
+varying vec3 v_world_pos;
+varying vec3 v_world_normal;
+
+void vertex() {
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_normal = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+}
+
+// distance outside an 8-pointed star of half-width r (two squares crossed)
+float star8(vec2 p, float r) {
+	p = abs(p);
+	return min(max(p.x, p.y), (p.x + p.y) * 0.7071) - r;
+}
+
+vec3 cells(vec2 p) {     // nearest distance, second nearest, id
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	float a = 9.0, b = 9.0, id = 0.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y));
+		vec2 o = vec2(sn_hash(i + g), sn_hash(i + g + 37.7)) * 0.75 + 0.12;
+		float d = length(g + o - f);
+		if (d < a) { b = a; a = d; id = sn_hash(i + g + 11.3); }
+		else if (d < b) { b = d; }
+	}
+	return vec3(a, b, id);
+}
+
+// colour and height (0..1) of the surface; `aa` = metres under a pixel
+vec4 look(vec2 uv, float aa, out float glow) {
+	glow = 1.0;
+	vec3 c = col_a.rgb;
+	float h = 1.0;
+	if (pattern == 0) {
+		vec2 p = vec2(uv.x / unit.x, uv.y / unit.y);
+		float w = aa / unit.y;
+		float edge = smoothstep(0.12 - w, 0.12 + w, min(fract(p.y), 1.0 - fract(p.y)));   // mouldings
+		float y = (fract(p.y) - 0.5) * 2.0;
+		float a = sin(p.x * PI) * 0.52;
+		float da = abs(y - a), db = abs(y + a);
+		float over = step(0.0, sin(p.x * TAU + 1.57));
+		float sa = 1.0 - smoothstep(0.17, 0.23 + w * 2.0, da), sb = 1.0 - smoothstep(0.17, 0.23 + w * 2.0, db);
+		float ga = smoothstep(0.23, 0.30, da), gb = smoothstep(0.23, 0.30, db);
+		sa *= mix(1.0, gb + sb, over) ; sb *= mix(ga + sa, 1.0, over);
+		float strand = clamp(max(sa, sb), 0.0, 1.0);
+		// a boss in every eye
+		float boss = 1.0 - smoothstep(0.20, 0.26 + w * 2.0, length(vec2((fract(p.x) - 0.5) * 2.0 * unit.x / unit.y, y)));
+		h = mix(1.0, max(strand * 0.85, boss), edge);
+		c = mix(col_b.rgb, col_a.rgb, h);
+		c = mix(c, col_c.rgb, boss * edge * 0.85);
+	} else if (pattern == 1) {
+		vec2 q = uv / unit.x;
+		vec2 g = floor(q);
+		vec2 f = fract(q) - 0.5;
+		float w = aa / unit.x;
+		float s = star8(f, 0.30);
+		float cr = star8(abs(f) - 0.5, 0.17);
+		float id = sn_hash(g);
+		vec3 star = id < 0.5 ? col_c.rgb : (id < 0.8 ? col_d.rgb : mix(col_c.rgb, col_d.rgb, 0.5));
+		c = mix(col_a.rgb * (0.86 + 0.28 * sn_hash(g + step(0.0, f) * 3.1)), star, 1.0 - smoothstep(-w, w, s));
+		c = mix(c, col_d.rgb * 0.9, 1.0 - smoothstep(-w, w, cr));
+		c = mix(c, vec3(0.95, 0.92, 0.84), 1.0 - smoothstep(-w, w, star8(f, 0.10)));
+		float grout = min(min(abs(s), abs(cr)), min(0.5 - abs(f.x), 0.5 - abs(f.y)));
+		h = smoothstep(0.008, 0.035 + w, grout);
+		c = mix(col_b.rgb, c, h);
+	} else if (pattern == 2) {
+		vec2 q = uv / unit;
+		vec3 v = cells(q);
+		float w = aa / unit.x;
+		float lead = smoothstep(0.03, 0.08 + w, v.y - v.x);
+		vec3 hue = v.z < 0.34 ? col_a.rgb : (v.z < 0.62 ? col_c.rgb : (v.z < 0.86 ? col_d.rgb : vec3(0.95, 0.88, 0.7)));
+		hue *= 0.7 + 0.6 * sn_hash(vec2(v.z * 91.0, 3.0));
+		h = lead;
+		c = mix(vec3(0.05, 0.05, 0.06), hue, lead);
+		glow = lead * (0.65 + 0.5 * sn_noise(q * 0.7));
+	} else if (pattern == 3) {
+		vec2 q = uv / unit.x;
+		vec2 g = floor(q);
+		vec2 f = fract(q) - 0.5;
+		float w = aa / unit.x;
+		float s = star8(f, 0.27);
+		float ring = abs(max(abs(f.x), abs(f.y)) - 0.43);
+		float dia = abs(f.x) + abs(f.y);
+		c = mix(col_a.rgb, col_b.rgb, mod(g.x + g.y, 2.0) * 0.45);
+		c = mix(c, col_d.rgb, 1.0 - smoothstep(0.018, 0.018 + w * 1.5, ring));
+		c = mix(c, col_d.rgb, 1.0 - smoothstep(-w, w, s));
+		c = mix(c, col_c.rgb, 1.0 - smoothstep(-w, w, star8(f, 0.17)));
+		c = mix(c, col_a.rgb, 1.0 - smoothstep(-w, w, dia - 0.12));
+		float vein = abs(sn_fbm(uv * 1.3 + g * 5.0) - 0.5);
+		c *= 0.88 + 0.2 * smoothstep(0.0, 0.10, vein);
+		h = smoothstep(0.004, 0.012 + w, min(min(0.5 - abs(f.x), 0.5 - abs(f.y)), abs(s)));
+		c *= 0.7 + 0.3 * h;
+	} else if (pattern == 4) {
+		vec2 q = uv / unit;
+		float w = aa / unit.y;
+		float row = floor(q.y);
+		// round-ended scales: the row above hangs over this one
+		vec2 best = vec2(0.0);
+		float rr = row;
+		float x = q.x + mod(row, 2.0) * 0.5;
+		vec2 f = vec2(fract(x) - 0.5, fract(q.y));
+		float round_ = f.y + 0.0 - (0.5 - sqrt(max(0.25 - f.x * f.x, 0.0)));
+		float col = floor(x);
+		if (round_ < 0.0) { rr = row - 1.0; x = q.x + mod(rr, 2.0) * 0.5; col = floor(x); f = vec2(fract(x) - 0.5, f.y + 1.0); round_ = f.y - (0.5 - sqrt(max(0.25 - f.x * f.x, 0.0))); }
+		float id = sn_hash(vec2(col, rr));
+		// diaper: diamonds of accent tiles
+		float u = col + mod(rr, 2.0) * -0.5;
+		float m = abs(mod(u, 12.0) - 6.0) + abs(mod(rr * 0.5, 12.0) - 6.0);
+		float dm = abs(m - 6.0);
+		c = mix(col_a.rgb, col_b.rgb, id * 0.55);
+		c = mix(c, col_c.rgb, (1.0 - step(0.8, dm)) * 0.9);
+		c = mix(c, col_d.rgb, 1.0 - step(1.3, m));
+		h = clamp(0.45 + 0.55 * smoothstep(0.0, 0.16 + w, round_) , 0.0, 1.0) * (0.75 + 0.25 * smoothstep(0.0, 1.2, f.y));
+		c *= 0.55 + 0.5 * smoothstep(-0.02, 0.14 + w, round_);
+	} else if (pattern == 5) {
+		vec2 q = uv / unit;
+		float w = aa / unit.y;
+		float row = floor(q.y);
+		float x = q.x + sn_hash(vec2(row, 2.0));
+		vec2 f = vec2(fract(x), fract(q.y));
+		vec2 d = min(f, 1.0 - f) * unit;
+		float j = min(d.x, d.y);
+		h = smoothstep(0.0, 0.03 + aa, j);
+		float id = sn_hash(vec2(floor(x), row));
+		c = col_a.rgb * (0.9 + 0.2 * id);
+		c = mix(c, col_b.rgb, (1.0 - h) * 0.5);
+		// tooled faces, worn arrises, pits
+		float pit = sn_noise(uv * 13.0 + id * 40.0);
+		c *= 0.93 + 0.1 * smoothstep(0.2, 0.7, pit);
+		c = mix(c, col_b.rgb, 0.16 * smoothstep(0.5, 0.85, sn_fbm(uv * 1.1 + id * 7.0)));
+		h -= 0.25 * (1.0 - smoothstep(0.08, 0.3, pit));
+	} else if (pattern == 6) {
+		vec2 q = uv / unit;
+		float z = abs(fract(q.x + abs(fract(q.y) - 0.5) * 1.0) - 0.5) * 2.0;
+		h = smoothstep(0.15, 0.45, z);
+		c = mix(col_b.rgb, col_a.rgb, h);
+	} else {
+		vec2 q = uv / unit;
+		float w = aa / unit.x;
+		vec2 f = vec2(abs(fract(q.x) - 0.5), fract(q.y));
+		// a pointed arch: two arcs meeting
+		float r = length(vec2(f.x + 0.38, max(f.y - 0.45, 0.0) * unit.y / unit.x * 0.8)) - 0.78;
+		float in_ = 1.0 - smoothstep(-w, w, max(r, 0.09 - f.y));
+		float inner = 1.0 - smoothstep(-w, w, max(r + 0.10, 0.17 - f.y));
+		float bead = 1.0 - smoothstep(0.06, 0.08 + w, length(vec2(fract(q.x) - 0.5, (f.y - 0.55) * unit.y / unit.x)) );
+		h = 1.0 - in_ * 0.45 - inner * 0.5 + bead * inner * 0.7;
+		c = mix(col_b.rgb, col_a.rgb, clamp(h, 0.0, 1.0));
+		c = mix(c, col_c.rgb, bead * inner * 0.8);
+	}
+	return vec4(c, h);
+}
+
+vec3 average() {
+	if (pattern == 0) return mix(col_b.rgb, col_a.rgb, 0.62);
+	if (pattern == 1) return col_a.rgb * 0.62 + col_c.rgb * 0.16 + col_d.rgb * 0.18 + 0.03;
+	if (pattern == 2) return (col_a.rgb + col_c.rgb + col_d.rgb) * 0.27;
+	if (pattern == 3) return col_a.rgb * 0.6 + col_b.rgb * 0.15 + col_d.rgb * 0.17 + col_c.rgb * 0.06;
+	if (pattern == 4) return (col_a.rgb * 0.62 + col_b.rgb * 0.23 + col_c.rgb * 0.13) * 0.9;
+	if (pattern == 5) return mix(col_a.rgb, col_b.rgb, 0.07) * 0.97;
+	if (pattern == 6) return mix(col_b.rgb, col_a.rgb, 0.7);
+	return mix(col_b.rgb, col_a.rgb, 0.6);
+}
+
+void fragment() {
+	float aa = max(length(dFdx(UV)), length(dFdy(UV)));
+	float small = min(unit.x, unit.y);
+	float far = smoothstep(small * 0.22, small * 0.75, aa);
+	float glow;
+	vec4 l = look(UV, aa, glow);
+	vec3 c = mix(l.rgb, average(), far);
+	float h = mix(l.a, 0.8, far);
+	// relief from the height, as town_surface does it
+	float amount = relief * (1.0 - smoothstep(0.02, 0.10, aa / small * 0.5)) * 0.035 * clamp(small / 0.5, 0.4, 1.6);
+	if (amount > 0.0) {
+		vec3 dx = dFdx(VERTEX), dy = dFdy(VERTEX);
+		vec3 r1 = cross(dy, NORMAL), r2 = cross(NORMAL, dx);
+		float det = dot(dx, r1);
+		vec3 slope = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * amount;
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(slope, det));
+	}
+	float n = sn_fbm(UV * 0.45 + 3.7);
+	v_paint = n;
+	c *= 0.8 + 0.34 * n;
+	// rain streaks and dust, more on ledges
+	float wall = 1.0 - abs(v_world_normal.y);
+	float streak = sn_noise(vec2((v_world_pos.x + v_world_pos.z) * 2.1, v_world_pos.y * 0.17));
+	c *= 1.0 - weather * 0.45 * wall * smoothstep(0.55, 0.95, streak);
+	c = mix(c, c * vec3(0.78, 0.8, 0.74), weather * smoothstep(0.5, 0.9, sn_noise(UV * 0.23 + 9.0)));
+	ALBEDO = c;
+	METALLIC = metallic;
+	ROUGHNESS = mix(1.0, 0.28, max(gloss, metallic * 0.8));
+	SPECULAR = 0.5 * gloss;
+	if (emission > 0.0) {
+		EMISSION = c * emission * mix(glow, 0.7, far);
+	}
+}

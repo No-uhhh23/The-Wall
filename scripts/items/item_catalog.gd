@@ -35,6 +35,8 @@ extends RefCounted
 ##                 effects_text says it in words and is added to the description
 ##   smith_only    true on weapons only the masters of the outpost make: never
 ##                 in loot, sold once you have earned enough (ShopCatalog.RANKS)
+##   hidden        true on the six weapons lying in the castle crypts: never in
+##                 loot, never sold (scripts/beyond/castle_secret.gd)
 ##
 ## Upgraded weapons are ids with a level: "arming_sword+2". get_item works out
 ## their stats and adds base_id and upgrade (scripts/items/weapon_upgrade.gd).
@@ -229,7 +231,7 @@ static func random_drop(tier: int, kind := "", rng: RandomNumberGenerator = null
 	var pool := PackedStringArray()
 	for id in _order:
 		var it: Dictionary = _items[id]
-		if (kind != "" and it.kind != kind) or it.get("smith_only", false):
+		if (kind != "" and it.kind != kind) or it.get("smith_only", false) or it.get("hidden", false):
 			continue
 		if int(it.tier) == tier or (int(it.tier) < tier and it.rarity == "common"):
 			pool.append(id)
@@ -332,7 +334,8 @@ static func effects_text(fx: Dictionary) -> String:
 
 ## One weapon. opts may set: affinity, dt (damage type), stats (overrides
 ## or multipliers via "x_<stat>"), spell, model, desc, effects, smith (only the
-## outpost's masters make it), icon_of (borrow another weapon's icon until
+## outpost's masters make it), hidden (lies in one place in the world: never
+## dropped or sold), icon_of (borrow another weapon's icon until
 ## tests/items_icons.gd has rendered its own).
 static func _w(id: String, name: String, type: String, tier: int, rarity: String, desc: String,
 		model: Dictionary = {}, opts: Dictionary = {}) -> void:
@@ -362,6 +365,8 @@ static func _w(id: String, name: String, type: String, tier: int, rarity: String
 	}
 	if opts.get("smith", false):
 		it["smith_only"] = true
+	if opts.get("hidden", false):
+		it["hidden"] = true
 	if opts.has("icon_of"):
 		it["icon_of"] = opts.icon_of
 	var fx: Dictionary = opts.get("effects", {})
@@ -735,6 +740,34 @@ static func _weapons() -> void:
 		"Vell carved one rune a year for forty years, then stopped. This is why.",
 		{"haft": "silver", "trim": "gold", "gem": "storm", "variant": "facets"},
 		{"smith": true, "icon_of": "staff_of_mirrors", "spell": "lance", "effects": {"armor_pierce": 0.4, "chill": 0.8}})
+
+	# --- hidden in the crypts of the six castles beyond the Wall, one in each
+	# (scripts/beyond/castle_secret.gd). Never dropped, never sold.
+	_w("vels_last_dawn", "Vel's Last Dawn", "longsword", 5, "legendary",
+		"The last king of Caer Vel held the gate alone with it until morning. Morning is still in the blade.",
+		{"metal": "gleam_holy", "grip": "cloth_crimson", "guard": "gold", "pommel": "gold", "gem": "holy", "section": "fuller", "variant": "winged", "length": 1.12},
+		{"hidden": true, "affinity": "metal", "dt": "magic", "stats": {"x_damage": 1.05}, "effects": {"lifesteal": 0.08, "guard_break": 1.5}})
+	_w("merekings_trident", "Mereking's Trident", "spear", 5, "legendary",
+		"The lord of Hollowmere drowned his own halls to keep it. The water never quite let go.",
+		{"metal": "gleam_water", "haft": "darkwood", "trim": "silver", "gem": "water", "variant": "trident", "length": 1.08},
+		{"hidden": true, "affinity": "water", "dt": "frost", "stats": {"x_poise": 1.15}, "effects": {"chill": 1.2, "bleed": 0.25}})
+	_w("eventide", "Eventide", "greatsword", 5, "legendary",
+		"Duskhold was named for the hour it was drawn. Lanterns lean toward it, then go out.",
+		{"metal": "gleam_shadow", "grip": "cloth_violet", "guard": "obsidian", "pommel": "gold", "gem": "shadow", "variant": "flame", "length": 1.1},
+		{"hidden": true, "affinity": "shadow", "dt": "shadow", "stats": {"x_crit_chance": 1.4}, "effects": {"bleed": 0.3, "lifesteal": 0.06}})
+	_w("briar_vigil", "Briar Vigil", "bow", 5, "legendary",
+		"Cut from the rose that swallowed Thornwatch. It has been waiting for something to cross the meadow.",
+		{"haft": "bark", "trim": "gold", "gem": "life", "variant": "recurve", "length": 1.12},
+		{"hidden": true, "affinity": "life", "stats": {"x_range": 1.15, "x_damage": 1.06}, "effects": {"bleed": 0.35, "armor_pierce": 0.25}})
+	_w("winters_jaw", "Winter's Jaw", "greataxe", 5, "legendary",
+		"Two crescents of ice older than the mountain. Frostfang was built around it, not the other way about.",
+		{"metal": "ice", "haft": "darkwood", "trim": "silver", "gem": "frost", "variant": "double"},
+		{"hidden": true, "affinity": "water", "dt": "frost", "stats": {"x_poise": 1.2}, "effects": {"chill": 1.6, "guard_break": 1.8}})
+	_w("eye_of_the_sun_king", "Eye of the Sun King", "staff", 5, "legendary",
+		"The Sunscar was green once. The king looked at it through this.",
+		{"haft": "gold", "trim": "gold", "gem": "holy", "variant": "halo", "length": 1.08},
+		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "stats": {"x_damage": 1.05}, "effects": {"burn": 0.4, "armor_pierce": 0.25}})
+
 
 static func _shields() -> void:
 	_w("buckler", "Buckler", "shield", 1, "common",
