@@ -412,7 +412,7 @@ shop only got a garland; leave the rest of it alone.
 **Paused Dec 21 20:41 UTC (branch `claude/project-thread-ty85ea`, not merged).** Passed: town_test
 40/40 doors + first-night walk, outpost_test, single renders of the buildings. Left: whole-town
 renders and draw calls against main (`tests/town_cost.gd -- OUTDIR`; its first run on this branch
-aborted before any numbers, cause not looked into yet, so check that before merging), then PR + merge.
+aborted before any numbers: signal 11 inside lavapipe, libvulkan_lvp.so; retry, or use opengl3), then PR + merge.
 
 ## Spawn at the Lookout, wake in the Moonwell (Dec 20)
 
