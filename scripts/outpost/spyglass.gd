@@ -20,7 +20,7 @@ const LENS := preload("res://art/shaders/spyglass_lens.gdshader")
 ## What each kind of place allows: degrees to each side, down, up, and how far
 ## past the joint the eye sits (over the parapet at the Lookout).
 const VIEWS := {
-	"lookout": {"side": 72.0, "down": -38.0, "up": 14.0, "ahead": 2.3, "start": Vector2(8.0, -13.0)},
+	"lookout": {"side": 72.0, "down": -38.0, "up": 14.0, "ahead": 5.0, "still": true, "start": Vector2(8.0, -13.0)},
 	"town": {"side": 180.0, "down": -12.0, "up": 55.0, "ahead": 0.95, "start": Vector2(0.0, 8.0)},
 }
 
@@ -305,7 +305,8 @@ func _place(delta: float) -> void:
 		sway = Vector2.ZERO
 	_cam.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(35.0)) / _zoom))
 	var look_at := Basis(Vector3.UP, PI - deg_to_rad(_yaw + sway.x)) * Basis(Vector3.RIGHT, deg_to_rad(_pitch + sway.y))
-	var out := Basis(Vector3.UP, -deg_to_rad(_yaw)) * Vector3(0, 0, 1)
+	# over the edge the eye stays put, so the cliff's own lip never swings into view
+	var out := Vector3.BACK if _view.has("still") else Basis(Vector3.UP, -deg_to_rad(_yaw)) * Vector3.BACK
 	_cam.transform = Transform3D(look_at, Vector3(0, PIVOT + 0.1, 0) + out * float(_view.ahead))
 
 
