@@ -4,6 +4,7 @@ extends SceneTree
 ## Run: godot --audio-driver Dummy --path . --script res://tests/wood_shots.gd
 ## Saves PNGs to user://shots/wood_*.png. Needs a renderer, not --headless.
 
+const Carving := preload("res://scripts/polish/carving.gd")
 const KEYS := ["boards", "boards_grey", "boards_red", "floor", "timber", "wood", "wood_dark", "signboard"]
 
 const SHOTS := {
@@ -12,6 +13,7 @@ const SHOTS := {
 	"beams": [Vector3(-1.5, 1.4, 9.5), Vector3(-1.5, 1.4, 6)],
 	"post": [Vector3(-3.3, 1.7, 7.3), Vector3(-4.0, 1.6, 6.0)],
 	"sign": [Vector3(-1.2, 1.6, 7.6), Vector3(-1.5, 1.5, 6.2)],
+	"signpost": [Vector3(12.3, 1.9, 12.6), Vector3(12, 1.75, 10)],
 	"floor": [Vector3(6.5, 2.2, 9.5), Vector3(6.5, 0.0, 6.5)],
 	"shed": [Vector3(26, 2.0, 10), Vector3(22, 2.0, 2)],
 }
@@ -45,6 +47,7 @@ func _initialize() -> void:
 	# floor
 	tm.box(Vector3(6.5, 0.05, 6.5), Vector3(5.0, 0.1, 5.0), "floor", Vector3.ZERO, false)
 	tm.commit(world, "Wood")
+	Carving.post(world, Vector3(12, 0, 10), 0.0, "Greywater Run\nto Mirefen")
 	await TownBuilding.build(world, {"name": "Shed", "pos": Vector3(22, 0, 2), "yaw": 0.0, "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods",
 		"title": "Grey Goose\nbows", "wall": "boards", "roof": "shingle_wood", "porch": true, "seed": 7})
 	var cam := Camera3D.new()

@@ -81,6 +81,8 @@ uniform float nail_amount : hint_range(0.0, 1.0) = 1.0;
 uniform bool rustic = true;
 // How grey the weather has turned the wood outdoors.
 uniform float silver_amount : hint_range(0.0, 1.0) = 0.0;
+// One worn slab (signs): no boards, no adze, bold grain, scuffs and grime.
+uniform bool slab = false;
 // Fine hairline cracks (plaster, flagstones, slate).
 uniform float crack_amount : hint_range(0.0, 1.0) = 0.0;
 group_uniforms surface_extra;
@@ -248,7 +250,7 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	// growth rings
 	float bb = b - off + (sn_noise(vec2(a * 1.4 + seed, b * 5.0)) - 0.5) * 0.014;
 	float r = sqrt(bb * bb + dep * dep) + swirl;
-	float ring_w = 0.004 + 0.005 * h1(seed + 5.0);
+	float ring_w = (0.004 + 0.005 * h1(seed + 5.0)) * (slab ? 2.4 : 1.0);
 	// good years and bad years: rings bunch up and spread out, some darker
 	float rp = r / ring_w + sn_noise(vec2(r * 22.0 + seed, 0.5)) * 3.5;
 	float ring = fract(rp);
@@ -275,7 +277,9 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 		cb = (floor(cs) + 0.5 - shift) * 0.23 + (sn_noise(vec2(a * 3.5, floor(cs))) - 0.5) * 0.008;
 		run *= step(0.35, h1(floor(cs) + 3.0));
 	}
-	float cw = solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
+	// a slab only splits here and there, never right along it (that reads as two boards)
+	if (slab) run = smoothstep(0.66, 0.8, sn_noise(vec2(a * 0.9 + floor(b / 0.23) * 5.0, 2.0)));
+	float cw = slab ? 0.0008 + 0.0025 * run : solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
 	float crack = run * (1.0 - smoothstep(cw * 0.4, cw, abs(b - cb)));
 	crack = mix(crack * 0.35, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
 	// tool marks: adze scallops across a hewn timber, saw marks across a board
@@ -285,7 +289,7 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 		float sc = fract(t);
 		tool = (1.0 - (2.0 * sc - 1.0) * (2.0 * sc - 1.0)) - 0.5;
 		// the adze bit in patches; elsewhere the axe left broad, flat facets
-		tool *= 0.07 * smoothstep(0.35, 0.65, sn_noise(vec2(a * 0.5 + 9.0, b * 3.0 + 2.0)));
+		tool *= 0.07 * smoothstep(0.35, 0.65, sn_noise(vec2(a * 0.5 + 9.0, b * 3.0 + 2.0))) * (slab ? 0.0 : 1.0);
 		tool += (sn_noise(vec2(a * 0.6 + seed, b * 4.0)) - 0.5) * 0.12;
 	} else {
 		float t = (a + b * (0.25 + 0.3 * h1(seed + 9.0))) / 0.014 + sn_noise(vec2(a * 2.0, b * 30.0)) * 1.5;
@@ -313,6 +317,13 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	float mineral = smoothstep(0.62, 0.86, sn_noise(vec2(a * 0.3 + seed * 2.0, b * 11.0 + seed)));
 	// a hewn timber is read from afar by its broad streaks and the adze's facets
 	if (solid) streak = mix(streak, sn_noise(vec2(a * 0.22 + 3.0, b * 9.0)), 0.6);
+	if (slab) {
+		// years of hands, rain and sun: grimy blotches, rubbed-pale scuffs, scratches
+		float blot = sn_fbm(vec2(a, b) * 2.3 + seed);
+		late = mix(late, late * 1.4, 0.5);
+		streak *= 0.75 + 0.5 * smoothstep(0.35, 0.7, blot);
+		streak = streak * (1.0 - 0.4 * smoothstep(0.5, 0.8, blot)) + 0.22 * smoothstep(0.62, 0.85, sn_fbm(vec2(a, b) * 3.1 + 7.0));
+	}
 	float shade = (1.0 + tool * (solid ? 1.7 : 0.8)) * (0.78 + 0.3 * streak) * (1.0 - late * 0.24) * (0.9 + 0.2 * fibre) * (1.0 - mineral * 0.22);
 	shade *= 1.0 - (1.0 - smoothstep(0.0, 0.2, endd)) * 0.18;   // end grain soaks up dirt
 	// weather wears the soft wood between the rings away: raised grain outdoors
@@ -482,6 +493,7 @@ void fragment() {
 			solid_wood = true;
 			uv.x -= 6144.0;
 		}
+		solid_wood = solid_wood || slab;
 		vec2 cell = floor(NODE_POSITION_WORLD.xz * 0.5);
 		uv += vec2(h1(dot(cell, vec2(1.7, 9.3))) * 97.0, solid_wood ? 0.0 : h1(dot(cell, vec2(5.1, 2.9))) * 23.0);
 	}
@@ -661,7 +673,7 @@ void fragment() {
 		// weathered silver-grey outdoors, more on tops and where the sun sits
 		float lum = dot(c, vec3(0.3, 0.59, 0.11));
 		vec3 grey = vec3(lum * 1.0, lum * 0.98, lum * 0.95) * 1.08 + 0.035;
-		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4), 0.0, 1.0));
+		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4 + (slab ? 0.45 : 0.0)), 0.0, 1.0));
 		c = mix(c, c * vec3(1.08, 1.06, 1.03) + 0.02, up * 0.25);
 		// checks, rust bleeding from the nails, the nails
 		c *= 1.0 - wm.x * 0.8;
