@@ -176,6 +176,24 @@ where it left the published `main`), not with a plain `git merge`.
       at y = Rise.H. Anything new north of the ring road: build at y 0 before `_lift_north`,
       or add Rise.at(z) yourself if built later. Cave build (WallCavern) cut 9.1 s -> 2.6 s on
       the cloud CPU (early-out deep in rock, capsule bounds, gradient normals from the grid).
+   5e. **Cave mood (Dec 21, branch claude/cave-mood):** `scripts/wall/cave_dressing.gd`
+      `CaveDressing.dress(cave)`, called at the end of `WallCavern.build`. Two interior
+      ReflectionProbes make the ambient light near black inside (crack + halls), so only
+      what glows lights the cave: dimmer warm room lights, glowing fungus clusters on the
+      walls (teal, one small light per cluster), crystals in rooms 4-6. Stalagmites,
+      stalactites, rubble (MultiMeshes, tall ones collide) and still black pools. Cave
+      walls use `CaveDressing.wall_material()` (dark, wet, streaked); floor darker with mud.
+      Entrance: giant ribs arch over the fissure mouth (bone_old tubes, colliding bases),
+      bones in the grass, cold mist (GPUParticles3D), and orange eyes deep in the crack that
+      open and close (`CaveDressing.CaveEyes`). gate_locks_test waits up to 90 s for the
+      far arches beyond now (they are built in slices after the scene is up).
+      Also: the fissure hole in the Wall face is cut per triangle along vertices snapped to
+      its edge (`WallShape._snap_fissure`, `_tri_open`), no more square steps; cave rock
+      casts double-sided shadows (sun came through the roof). Doorway 0 (the first gate,
+      lowest level) is cut into the side of the crack (`WallCavern._try_door`), so it is the
+      first one you pass. ON HOLD (coordinator): cave walls in ancient_stone style 3 read as
+      a checkerboard of tiles and the rain streaks as pale lines; try another style or a
+      plain rock shader before showing Noah.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -356,6 +374,23 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Ways through the land beyond (Dec 21)
+
+Noah: the first area was a closed bowl. 10 of the 16 arrival points were walled in. Now every
+gate, landmark, valley and big plateau joins up on foot.
+- `BeyondWorldGen` (VERSION 10): escarpments ease into slopes every few hundred metres, then
+  `_carve_passes()` cuts the baked ways in `scripts/beyond/beyond_passes.json` into the heights.
+- After changing terrain formulas, `BeyondTravel.SPAWNS` or `BeyondLandmarks.SITES`, re-bake (needs numpy, scipy):
+  1. `python3 tools/bake_beyond_passes.py <godot>`
+  2. `godot --headless --path . --script res://tests/trails_test.gd -- --bake --no-mobs`
+  3. the same tool with `--trails` (eases ground where a trail is still too steep), then step 2 again.
+- Checks: `tools/bake_beyond_passes.py <godot> --check` (whole map), `tests/open_land_test.gd` (bodies with
+  real physics walk every trail both ways, about a minute).
+- Caches (heights, sites, trails, map) include `BeyondWorldGen.passes_key()`, so a re-bake is never hidden by an old one.
+- Gates get their final facing in `Beyond._make_spawns`; trails start 24 m in front of the gate's crag.
+- Left: one small watchtower west of the Frozen Falls (about -807, 132) can't be climbed by its own trail.
+- `beyond_arch_test` reports the seals of locked gates as blocked mouths (test older than the seals).
 
 ## Asset cleanup (Dec 20)
 
@@ -1884,10 +1919,27 @@ vault (steel, rune dial), hoard (gold dragon scales, horns).
 `EconomyBalance` (static) holds the numbers that decide how fast you level and
 get rich; other systems call it instead of keeping their own formulas.
 
-- Monster levels: each region has a floor..cap band, 1..12 next to the Wall
-  rising to 13..40 at the far north edge; monsters match your level (+-1)
-  inside the band (`MobSpawner.level_at`). Night +1. Bosses: band level +2,
-  never below 5. Per level: health +8 %, damage +7.5 % (`Mob.create`).
+- Monster levels: each region has a floor..cap band, 1..12 around the first
+  gate (`GateLocks.FIRST_GATE`, Glasswind Steppe) rising with distance from it
+  to 13..40 from 2.6 km out (`zone_t`, which also orders the cave's doorways);
+  monsters match your level (+-1) inside the band (`MobSpawner.level_at`).
+  Night +1. Bosses: band level +2, never below 5. Per level: health +8 %,
+  damage +7.5 % (`Mob.create`).
+- First area (Dec 21; Noah was killed at once at level 1, because `zone_t` was
+  measured from the Wall and the first gate sat in a level 8+ band). Below
+  `SEASONED_LEVEL` (5): within `START_RADIUS` (320 m) of the gate only
+  `START_MOBS` roam, 1-2 at a time, no elites, no warbands, no night bonus;
+  farther out `fair_mobs` drops monsters with too much base health for your
+  level (spawner, small places, gate wardens, story guards) and guarded places
+  add at most 1 level. Rivals: one at a time and they don't start fights; no
+  ambushes by townspeople. Kill XP x2.5/2/1.6/1.3 at levels 1-4 and it counts
+  at once instead of being carried home.
+  A cleared cell refills after `START_RESPAWN` (90 s) there, `RESPAWN_TIME`
+  elsewhere; until Dec 21 cleared cells never refilled unless you walked 420 m
+  away. Packs never appear within `NOT_IN_VIEW` (50 m).
+  Check: `tests/first_area_test.gd` (`-- --fights`, `-- --land`, `-- --play`:
+  the real player hunts to level 2, then walks the trail to Stonehorn Rise).
+  Noticed, not fixed: a few packs stand on ledges that are hard to reach.
 - Kill XP = max health x 0.15 (bosses 0.13, first kill of a kind x2 in
   SkillRuntime). Kill gold = level-1 health x 0.03 x (1 + 0.15 x (level-1)),
   +-40 %; bosses 0.04 x health. Monster part chances in MobCatalog x0.35

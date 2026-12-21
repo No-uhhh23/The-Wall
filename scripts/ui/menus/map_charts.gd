@@ -27,7 +27,7 @@ static func beyond_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_r3.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED]
+	return "user://map_beyond_v%d_%d_%s_r3.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call

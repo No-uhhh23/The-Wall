@@ -654,18 +654,20 @@ static func _on_kill(attacker: Node, victim: Node) -> void:
 # --- XP and the crossing -----------------------------------------------------------
 
 ## Replaces the flat XP Combat used to give: bosses' first kills count double,
-## and XP earned beyond the Wall is carried until you get home.
+## and XP earned beyond the Wall is carried until you get home (from
+## EconomyBalance.SEASONED_LEVEL on; before that it counts at once).
 static func on_monster_kill(mob: Node, killer: Node, boss: bool, max_hp: float) -> void:
 	if not Combat.is_local_player(killer):
 		return
-	var amount := EconomyBalance.kill_xp(max_hp, boss)
+	var amount := int(round(EconomyBalance.kill_xp(max_hp, boss) * EconomyBalance.green_xp()))
 	if boss:
 		var kind := str(mob.get("mob_id")) if mob.get("mob_id") != null else str(mob.name)
 		if not PlayerData.bosses_slain.has(kind):
 			PlayerData.bosses_slain.append(kind)
 			amount *= 2
 			Combat.events.notice.emit("First time anyone has seen that fall: double experience.")
-	PlayerData.add_xp(amount, beyond)
+	# A green player learns on the spot; later, XP must be carried home.
+	PlayerData.add_xp(amount, beyond and not EconomyBalance.is_green())
 
 
 ## Arriving somewhere: beyond = in the land past the Wall.

@@ -77,7 +77,8 @@ func _break(m: Node3D) -> void:
 	var seal := m.get_meta("seal", null) as GateSeal
 	if is_instance_valid(seal):
 		seal.break_seal()
-	m.remove_meta("seal")
+	if m.has_meta("seal"):
+		m.remove_meta("seal")
 	beyond._flash("The seal on %s breaks. Walk through to open it from home." % GateLocks.title(spawn))
 
 
@@ -88,8 +89,9 @@ func _gather(m: Node3D) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(m.name)
 	var biome := gen.biome_at(c.x, c.z)
-	var ids: Array = spawner.poi_keepers("shrine", biome, rng) + spawner.poi_keepers("camp", biome, rng)
-	var level := spawner.level_at(Vector2(c.x, c.z)) + 2
+	var here := Vector2(c.x, c.z)
+	var ids: Array = spawner.poi_keepers("shrine", biome, rng, here) + spawner.poi_keepers("camp", biome, rng, here)
+	var level := spawner.level_at(here) + EconomyBalance.guard_levels(here, 2)
 	var fwd := -m.global_transform.basis.z   # out of the gate, into the land
 	var band: Array = []
 	for i in ids.size():
