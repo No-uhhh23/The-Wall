@@ -75,6 +75,7 @@ var scene: Node
 var gen
 var _notes: Array = []          # {pos, text, name, fate, id, purse}
 var _card: CanvasLayer
+var _done := false   # every cairn is built (tests wait on this)
 var _card_body: Label
 var _card_sign: Label
 var _card_tw: Tween
@@ -104,7 +105,9 @@ func _run() -> void:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
-		_build_cairn(n)
+		if _ground(n):
+			_build_cairn(n)
+	_done = true
 
 
 # --- Where notes go ----------------------------------------------------------------
@@ -155,6 +158,22 @@ func _add(node: Node, kind: String, chance: float, dist: float, used: Dictionary
 	})
 
 
+## Sets the cairn on whatever is really under it (a paved court, a bridge),
+## not the bare terrain beneath. False if it would land on a roof or wall top.
+func _ground(n: Dictionary) -> bool:
+	var p: Vector3 = n.pos
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 30, 0), p + Vector3(0, -6, 0))
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty():
+		return true
+	var y: float = hit.position.y
+	# a raised floor a step up is fine; a ledge, wall top or slope is not
+	if y > p.y + 0.8 or (y > p.y + 0.15 and (hit.normal as Vector3).y < 0.9):
+		return false
+	n.pos = Vector3(p.x, maxf(y, p.y), p.z)
+	return true
+
+
 # --- The cairn ------------------------------------------------------------------
 
 static func materials() -> Array:
@@ -182,14 +201,14 @@ func _build_cairn(n: Dictionary) -> void:
 	# three stones, biggest at the bottom, each a little askew
 	var y := 0.0
 	for i in 3:
-		var s: float = [0.55, 0.42, 0.3][i] * rng.randf_range(0.85, 1.15)
+		var s: float = [1.05, 0.8, 0.55][i] * rng.randf_range(0.9, 1.1)
 		var mi := MeshInstance3D.new()
 		mi.mesh = load(DIR % ("stone%d" % rng.randi_range(0, 4)))
 		mi.material_override = mats[0]
 		mi.rotation = Vector3(rng.randf_range(-0.2, 0.2) + PI * 0.5, rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
 		mi.scale = Vector3(s * 1.2, s * 0.55, s)
 		mi.position = Vector3(rng.randf_range(-0.06, 0.06), y, rng.randf_range(-0.06, 0.06))
-		y += s * 0.42
+		y += s * 0.4
 		mi.visibility_range_end = SEE
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if i == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mi)
@@ -197,25 +216,36 @@ func _build_cairn(n: Dictionary) -> void:
 	var slate := MeshInstance3D.new()
 	slate.mesh = load(DIR % "stone3")
 	slate.material_override = mats[0]
-	slate.scale = Vector3(0.42, 0.5, 0.07)
-	slate.position = Vector3(0, 0.22, 0.42)
+	slate.scale = Vector3(0.7, 0.85, 0.09)
+	slate.position = Vector3(0, 0.3, 0.72)
 	slate.rotation = Vector3(-0.3, 0, rng.randf_range(-0.1, 0.1))
 	slate.visibility_range_end = SEE
 	root.add_child(slate)
 	var chalk := MeshInstance3D.new()
 	var q := QuadMesh.new()
-	q.size = Vector2(0.34, 0.26)
+	q.size = Vector2(0.56, 0.42)
 	chalk.mesh = q
 	chalk.material_override = _chalk_mat(int(n.seed))
-	chalk.position = Vector3(0, 0.25, 0.47)
+	chalk.position = Vector3(0, 0.42, 0.8)
 	chalk.rotation = slate.rotation
 	chalk.visibility_range_end = SEE
 	chalk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(chalk)
+	# a faint cold glow, so the fallen can be found at dusk (fades out far off)
+	var glow := OmniLight3D.new()
+	glow.light_color = Color(0.62, 0.78, 1.0)
+	glow.light_energy = 0.7
+	glow.omni_range = 3.2
+	glow.position = Vector3(0, 0.7, 1.1)
+	glow.shadow_enabled = false
+	glow.distance_fade_enabled = true
+	glow.distance_fade_begin = 35.0
+	glow.distance_fade_length = 10.0
+	root.add_child(glow)
 	# the place you stand to read it
 	var spot := SecretSpot.new()
 	spot.radius = READ_RADIUS
-	spot.position = Vector3(0, 0.6, 0.6)
+	spot.position = Vector3(0, 0.6, 1.2)
 	spot.text = func(): return "Read the scratched slate"
 	spot.action = _read.bind(n)
 	root.add_child(spot)

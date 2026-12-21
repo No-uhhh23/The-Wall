@@ -125,6 +125,7 @@ func open() -> void:
 		return
 	is_open = true
 	_rival = RIVALS[_rng.randi() % RIVALS.size()]
+	(_their_hand.get_parent().get_child(0) as Label).text = String(_rival[0]).to_upper()
 	_saved_mouse = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_hold_player(true)
@@ -351,6 +352,7 @@ func _build() -> void:
 	_their_row = _dice_row(v)
 	_my_hand = _row_head(v, "YOURS")
 	_my_row = _dice_row(v)
+	v.add_child(UiTheme.spacer(14))
 	_info = UiTheme.label("", "Italic", true)
 	_info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_info.custom_minimum_size.y = 48

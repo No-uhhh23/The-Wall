@@ -1518,7 +1518,20 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
 - `homecoming_card.gd`: the "HOME ALIVE" card (right side, 16 s, Space/Enter fades it).
 - `chronicle_toast.gd`: "DEED EARNED" banner. `chronicle_tab.gd`: menu page **Chronicle (U)**:
   title picker (worn title shows in the menu header), ledger, last trips, all deeds.
-- Tests: `tests/chronicle_test.gd` (headless, 29 checks), `tests/chronicle_shots.gd` (renderer).
+- `fallen_notes.gd` (beyond only, added by attach): ~70 cairns with a chalk-scratched slate and a faint
+  cold light (distance-faded) near gates, boss lairs (`boss_spot`), landmark sites, POIs and secret places;
+  E reads it (SecretSpot, so the Secrets autoload shows the prompt). Lines point at what is really there
+  (boss / secret / site / gate / wild). ~1 in 8 near sites or POIs marks a buried purse: a tier-1
+  LootCache by the cairn. Read ids in chronicle `read`; deed "last_words" at 25. Built 4 s after
+  ready_to_play, one cairn a frame. Placement is seeded by position, so cairns stay put.
+- `wallbones.gd` + `wallbones_table.gd`: Wallbones, a poker-dice game with three regulars at The Ledge
+  tavern (OutpostHosts interaction a few metres from the barkeep toward the door). Stakes 5/20/50, one
+  re-throw (click dice or keys 1-5). `score()/compare()/rival_rerolls()` are static and tested. Net
+  winnings = ledger "dice_won"; deed "bones" at 10 wins.
+- Tests: `tests/chronicle_test.gd` (headless, 46 checks incl. Wallbones), `tests/chronicle_shots.gd`
+  (renderer: card, page, dice), `tests/fallen_notes_shots.gd` (renderer, slow: the land beyond).
+  Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
+  `Chronicle.attach` itself.
 
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 

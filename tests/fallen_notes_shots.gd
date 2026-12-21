@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var notes: Node = null
 	for i in 900:
 		notes = scene.get_node_or_null("FallenNotes")
-		if notes and notes.get_child_count() > 1 and notes.get("_notes").size() == notes.get_child_count() - 1:
+		if notes and notes.get("_done"):
 			break
 		if i % 25 == 0:
 			print("waiting: rtp=%s notes=%s hud=%s watch=%s err" % [scene.get("ready_to_play"), notes != null, scene.get_node_or_null("EssentialsHud") != null, scene.get_node_or_null("ChronicleWatch") != null])
@@ -30,7 +30,10 @@ func _initialize() -> void:
 		print("FAIL: no FallenNotes in the land beyond")
 		quit(1)
 		return
-	var cairns: Array = notes.find_children("*Cairn*", "Node3D", false, false)
+	var cairns: Array = []
+	for c in notes.get_children():
+		if c is Node3D:
+			cairns.append(c)
 	var purses := 0
 	var kinds := {}
 	for n in notes.get("_notes"):
@@ -49,7 +52,7 @@ func _initialize() -> void:
 	print("read counted: ", ok_read)
 	for i in mini(3, cairns.size()):
 		var c := cairns[i * cairns.size() / 3] as Node3D
-		var front := c.global_transform * Vector3(0.6, 1.3, 2.6)
+		var front := c.global_transform * Vector3(1.0, 1.7, 4.2)
 		front.y = maxf(front.y, scene.gen.height_at(front.x, front.z) + 1.2)
 		cam.global_position = front
 		cam.look_at(c.global_position + Vector3(0, 0.4, 0))
