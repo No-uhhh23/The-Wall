@@ -44,7 +44,9 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 8
+const CACHE_VERSION := 9
+const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
+const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
@@ -64,7 +66,7 @@ var marker_nodes := {}
 
 var _rng := RandomNumberGenerator.new()
 var _shaft_xs: Array = []
-var _stalls: Array = []     # Vector2 of every market stall
+var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, cloth, wares, title}
 var _nav: AStar3D           # streets as a graph, see route()
 
 
@@ -88,17 +90,8 @@ func build(shaft_xs: Array) -> void:
 	_define_roads()
 	_define_stream()
 	var specs := _building_specs()
-	for s in specs:
-		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
-		# and the ground in front of the door, so no ruin or lamp blocks the way in
-		var hd: float = (s.w if s.get("round", false) else s.d) / 2
-		var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
-		footprints.append([Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)])
-	for s in specs:
-		var yard := _yard_of(s)
-		if not yard.is_empty():
-			footprints.append(yard)
-	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
+	_claim_footprints(specs)
+	_plan_stalls()
 	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
@@ -190,10 +183,25 @@ var _plants: Array = []
 func _grow_plants() -> void:
 	var n := get_node_or_null("PlantList")
 	if n:
-		await TownProps.grow(self, n.get_meta("plants"))
+		await TownProps.grow(self, n.get_meta("plants"), _gy)
 
 
 # ---------------------------------------------------------------- build cache
+
+## The ground every building, doorstep and yard takes up.
+func _claim_footprints(specs: Array) -> void:
+	for s in specs:
+		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
+		# and the ground in front of the door, so no ruin or lamp blocks the way in
+		var hd: float = (s.w if s.get("round", false) else s.d) / 2
+		var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
+		footprints.append([Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)])
+	for s in specs:
+		var yard := _yard_of(s)
+		if not yard.is_empty():
+			footprints.append(yard)
+	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
+
 
 func _cache_key(specs: Array) -> String:
 	var parts := PackedStringArray([str(CACHE_VERSION), Engine.get_version_info().string, str(town_seed),
@@ -349,7 +357,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["water", "void", "gold", "drystone", "pottery"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery"]
 
 
 # ---------------------------------------------------------------- roads
@@ -640,6 +648,9 @@ func _stamp_all(specs: Array) -> void:
 		for k in steps + 1:
 			var p := dpos.lerp(nr.p, float(k) / maxf(steps, 1))
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
+	# level ground under every stall, up to the pads of the houses beside it
+	for st: Dictionary in _stalls:
+		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
 	# the first stretch of every shaft trail, up to where the forest takes over
 	for x in _shaft_xs:
 		await Pace.rest("town: stamp trail")
@@ -765,8 +776,11 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 	add_child(TownFx.motes(top + Vector3(0, -2, 0), 6.0, Color(1.0, 0.85, 0.45), 30))
 
 
-func _build_market() -> void:
-	var tm := TownMesh.new()
+## Where every market stall stands. Planned before the ground is shaped, which
+## is then levelled under each one (_stamp_all).
+func _plan_stalls() -> void:
+	_stalls.clear()   # _hits_footprint counts them
+	var planned := []
 	var stalls := [   # [awning cloth, wares (TownWares.stall_wares)]
 		["cloth_red", "plate"], ["cloth_blue", "blades"], ["cloth_gold", "loot"], ["cloth_purple", "relics"],
 		["cloth_cream", "maps"], ["cloth_green", "brews"], ["cloth_orange", "furs"], ["cloth_teal", "gems"],
@@ -781,17 +795,21 @@ func _build_market() -> void:
 	for i in stalls.size():
 		var s: int = slots[i][0]
 		var side: int = slots[i][1]
-		# The spot it was given, or the nearest free one up or down the street.
+		# The spot it was given, or the nearest free one up or down the street,
+		# with room for level ground round it if there is any such spot.
 		var rp := {}
 		var n := Vector2.ZERO
 		var p := Vector2.INF
-		for step: int in [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20]:
-			for sd: int in [side, -side]:
-				rp = road_point("lantern_way", s + step)
-				n = Vector2(-rp.dir.y, rp.dir.x) * sd
-				p = rp.p + n * 6.2
-				if (step == 0 and sd != side) or _hits_footprint(p, 2.6) or used.any(func(u: Vector2) -> bool: return u.distance_to(p) < 6.2):
-					p = Vector2.INF
+		for room: Vector2 in [Vector2(4.2, 8.2), Vector2(2.6, 6.2)]:   # clear of buildings, of other stalls
+			for step: int in [0, 4, -4, 8, -8, 12, -12, 16, -16, 20, -20]:
+				for sd: int in [side, -side]:
+					rp = road_point("lantern_way", s + step)
+					n = Vector2(-rp.dir.y, rp.dir.x) * sd
+					p = rp.p + n * 6.2
+					if (step == 0 and sd != side) or _hits_footprint(p, room.x) or used.any(func(u: Vector2) -> bool: return u.distance_to(p) < room.y):
+						p = Vector2.INF
+					if p != Vector2.INF:
+						break
 				if p != Vector2.INF:
 					break
 			if p != Vector2.INF:
@@ -800,37 +818,26 @@ func _build_market() -> void:
 			push_warning("no room for the stall " + titles[i])
 			continue
 		var yaw := rad_to_deg(atan2(-n.x, -n.y))
-		# on a climbing street the stall stands level on a stone plinth
-		var lo := INF
-		var hi := -INF
-		for q in [Vector2(-2, -1.4), Vector2(2, -1.4), Vector2(-2, 1.4), Vector2(2, 1.4), Vector2.ZERO]:
-			var sp: Vector2 = p + q.rotated(-deg_to_rad(yaw))
-			lo = minf(lo, _gy(sp.x, sp.y))
-			hi = maxf(hi, _gy(sp.x, sp.y))
-		var sy := _gy(p.x, p.y) if hi - lo < 0.12 else hi + 0.08
-		if hi - lo >= 0.12:
-			tm.push_at(Vector3(p.x, (lo + hi) * 0.5 - 0.05, p.y), yaw)
-			tm.hewn(Vector3.ZERO, Vector3(4.8, hi - lo + 0.25, 3.4), "ancient_slab", Vector3.ZERO, true)
-			# a worn step up at the front, and stones fallen from it lying at its foot
-			var sr := RandomNumberGenerator.new()
-			sr.seed = 77 + i
-			var ph := hi - lo + 0.25
-			if ph > 0.38:
-				var sh := ph * 0.5
-				Stones.block(tm, Vector3(sr.randf_range(-0.6, 0.6), -ph * 0.5 + sh * 0.5 - 0.06, 1.95), Vector3(1.5, sh + 0.06, 0.55), "ancient_cut",
-					Vector3(sr.randfn(0, 1.0), sr.randfn(0, 3.0), sr.randfn(0, 1.0)), 3)
-			for k in 2 + sr.randi() % 3:
-				var lr := 1.0 if sr.randf() < 0.5 else -1.0
-				var at := Vector3(lr * sr.randf_range(2.3, 2.75), -ph * 0.5 + 0.06, sr.randf_range(-1.6, 1.6))
-				var bs := Vector3(sr.randf_range(0.25, 0.5), sr.randf_range(0.16, 0.3), sr.randf_range(0.25, 0.45))
-				Stones.block(tm, at, bs, "ancient_cut", Vector3(sr.randf_range(-12, 12), sr.randf_range(0, 360), sr.randf_range(-12, 12)), 3)
-			tm.pop()
-		_stalls.append(p)
-		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, stalls[i][0], stalls[i][1], _rng)
-		# stores and wares in clay at one end of every stall
+		# level with the street in front, so the counter is at a customer's waist
+		planned.append({"at": p, "yaw": yaw, "n": n, "level": Levels.smooth(rp.p.x, rp.p.y),
+			"cloth": stalls[i][0], "wares": stalls[i][1], "title": titles[i]})
+		used.append(p)
+	_stalls = planned
+
+
+func _build_market() -> void:
+	var tm := TownMesh.new()
+	for i in _stalls.size():
+		var st: Dictionary = _stalls[i]
+		var p: Vector2 = st.at
+		var n: Vector2 = st.n
+		var yaw: float = st.yaw
+		var sy := _gy(p.x, p.y)
+		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.cloth, st.wares, _rng)
+		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
 		pot_dice.seed = 900 + i
-		var end := p + Vector2(2.75 if i % 2 else -2.75, -0.7).rotated(-deg_to_rad(yaw))
+		var end := p + Vector2(4.1 if i % 2 else -4.1, -0.7).rotated(-deg_to_rad(yaw))
 		var face := Vector2(0, 1).rotated(-deg_to_rad(yaw))
 		if not _hits_footprint(end, 0.7) and nearest_road(end).dist > 2.2:
 			CliffWall.Pottery.group(tm, Vector3(end.x, _gy(end.x, end.y), end.y), Vector3(face.x, 0, face.y), pot_dice, 2 + i % 4, 0.05, _gy)
@@ -839,21 +846,17 @@ func _build_market() -> void:
 		var front := Vector3(p.x, sy, p.y) + sb * Vector3(0, 3.08, 1.72)
 		for sx: float in [-1.15, 1.15]:
 			tm.box(front + sb * Vector3(sx, -0.3, -0.08), Vector3(0.08, 1.0, 0.07), "timber", Vector3(0, yaw, 0), false)
-		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), titles[i]),
-			titles[i], Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
-		used.append(p)
+		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), st.title),
+			st.title, Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
 		await Pace.rest("town: stall")
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
-		var a := road_point("lantern_way", s)
-		var b := road_point("lantern_way", s + 9)
-		var na := Vector2(-a.dir.y, a.dir.x)
-		var nb := Vector2(-b.dir.y, b.dir.x)
-		var pa: Vector2 = a.p + na * 5.0
-		var pb: Vector2 = b.p - nb * 5.0
-		if (s / 9) % 2 == 0:
-			pa = a.p - na * 5.0
-			pb = b.p + nb * 5.0
+		# posts on alternate sides, each beside a stall and never before one
+		var sd := 1.0 if (s / 9) % 2 else -1.0
+		var pa := _clear_roadside("lantern_way", s, 5.0 * sd, 0.2)
+		var pb := _clear_roadside("lantern_way", s + 9, -5.0 * sd, 0.2)
+		if pa == Vector2.INF or pb == Vector2.INF:
+			continue
 		var ya := 4.6
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
@@ -866,13 +869,35 @@ func _build_market() -> void:
 
 
 func near_stall(p: Vector2, r: float) -> bool:
-	for q in _stalls:
-		if (q as Vector2).distance_to(p) < r:
+	for st in _stalls:
+		if (st.at as Vector2).distance_to(p) < r:
 			return true
 	return false
 
 
+## Within r of a stall or the ground its customers stand on.
+func _hits_stall(p: Vector2, r: float) -> bool:
+	for st in _stalls:
+		var d := (p - (st.at as Vector2)).rotated(deg_to_rad(st.yaw))   # +y is the street side
+		if absf(d.x) < STALL_ROOM.x + r and absf(d.y - 0.9) < STALL_ROOM.y + r:
+			return true
+	return false
+
+
+## The spot nearest to s along a road, this far to its side, that is clear of
+## every stall and building.
+func _clear_roadside(road: String, s: float, off: float, r: float) -> Vector2:
+	for step: float in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
+		var rp := road_point(road, s + step)
+		var p: Vector2 = rp.p + Vector2(-rp.dir.y, rp.dir.x) * off
+		if not _hits_footprint(p, r):
+			return p
+	return Vector2.INF
+
+
 func _hits_footprint(p: Vector2, r: float) -> bool:
+	if _hits_stall(p, r):
+		return true
 	for f in footprints:
 		var c: Vector2 = f[0]
 		var half: Vector2 = f[1]
@@ -1227,7 +1252,9 @@ func _build_lamps_and_lanterns() -> void:
 			var rp := road_point(name, s)
 			var n := Vector2(-rp.dir.y, rp.dir.x) * side
 			var p: Vector2 = rp.p + n * (w / 2 + 0.9)
-			if not _hits_footprint(p, 1.0) and ground.is_flat(p.x, p.y):
+			if _hits_stall(p, 0.4):      # beside the stall, not in front of its counter
+				p = _clear_roadside(name, s, (w / 2 + 0.9) * side, 0.4)
+			if p != Vector2.INF and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
 				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
 				lights.append(lp)
 				await Pace.rest("town: lamp post")

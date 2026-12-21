@@ -229,6 +229,7 @@ func _access_page(parent: Control) -> Control:
 	_check(list, "vibration", "Controller vibration")
 	_heading(list, "Help")
 	_check(list, "compass", "Compass and markers")
+	_check(list, "minimap", "Round minimap")
 	_check(list, "tips", "First-time tips")
 	var again := UiTheme.button("Show all tips again", "GhostButton")
 	again.pressed.connect(func():

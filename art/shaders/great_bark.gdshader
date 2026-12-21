@@ -5,6 +5,11 @@ render_mode cull_back;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
+uniform vec3 furrow : source_color = vec3(0.204, 0.168, 0.138);
+uniform vec3 plate_a : source_color = vec3(0.444, 0.370, 0.300);
+uniform vec3 plate_b : source_color = vec3(0.501, 0.444, 0.382);
+uniform float swell = 0.22;          // metres the limb bulges in and out
+uniform float moss_low = 0.28;       // extra moss just over world y 0 (the town)
 varying vec3 v_w;
 varying vec3 v_wn;
 
@@ -12,7 +17,7 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	// swellings, the same on both sides of the seam
-	VERTEX += NORMAL * (sn_noise(v_w.xz * 1.3 + v_w.y * vec2(0.6, 0.45)) - 0.5) * 0.22 * smoothstep(0.1, 1.0, abs(v_w.y + 1.0));
+	VERTEX += NORMAL * (sn_noise(v_w.xz * 1.3 + v_w.y * vec2(0.6, 0.45)) - 0.5) * swell * smoothstep(0.1, 1.0, abs(v_w.y + 1.0));
 }
 
 void fragment() {
@@ -24,9 +29,9 @@ void fragment() {
 	float fine = sn_noise(q * vec2(14.0, 46.0));
 	float near = 1.0 - smoothstep(10.0, 40.0, length(VERTEX));
 	float h = smoothstep(0.0, 0.30, big) * mix(0.8, smoothstep(0.0, 0.45, small) * 0.45 + 0.55, near) * mix(1.0, 0.86 + 0.14 * fine, near);
-	vec3 c = mix(vec3(0.034, 0.024, 0.017), mix(vec3(0.165, 0.112, 0.073), vec3(0.215, 0.165, 0.120), n), h);
+	vec3 c = mix(furrow, mix(plate_a, plate_b, n), h);
 	float low = 1.0 - smoothstep(0.5, 5.0, v_w.y);
-	float moss = smoothstep(0.50, 0.72, sn_fbm(v_w.xz * 0.9 + v_w.y * 0.5) * 0.7 + low * 0.28 + max(v_wn.y, 0.0) * 0.35 + (fine - 0.5) * 0.15);
+	float moss = smoothstep(0.50, 0.72, sn_fbm(v_w.xz * 0.9 + v_w.y * 0.5) * 0.7 + low * moss_low + max(v_wn.y, 0.0) * 0.35 + (fine - 0.5) * 0.15);
 	c = mix(c, vec3(0.075, 0.12, 0.028) * (0.6 + 0.8 * sn_noise(v_w.xz * 23.0 + v_w.y * 19.0)), moss * 0.85);
 	v_paint = n;
 	ALBEDO = c;
