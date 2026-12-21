@@ -26,6 +26,8 @@ const KINDS := {"cobble": [1, 0.29, 0.014, 0.018], "flag": [2, 0.56, 0.018, 0.01
 ## [size against the usual one, tries per usual stone]
 const SIZES := [[1.75, 0.10], [1.4, 0.35], [1.1, 1.2], [0.85, 4.0], [0.62, 9.0]]
 
+const BAND_VERSION := 1
+
 static var _meshes := {}
 static var _points := {}      # kind -> [points, weights, middles] of its patch
 
@@ -38,8 +40,11 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	var himg := Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_RF, ground.hgt.to_byte_array())
 	var heights := ImageTexture.create_from_image(himg)
 	await Pace.rest("cobbles: textures")
-	var band := {}
-	await Pace.on_worker(func() -> void: band.merge(_band(ground.paint)), "cobbles: band")
+	# The band takes seconds to fit: read back from user://cache while the
+	# paving it is fitted to stays the same (bump BAND_VERSION when _band changes).
+	var paint := ground.paint
+	var band: Dictionary = await Pace.cached("cobbles_band", [BAND_VERSION, TownGround.SX, TownGround.SZ, paint],
+			func() -> Dictionary: return _band(paint), "cobbles: band")
 	var band_tex := ImageTexture.create_from_image(Image.create_from_data(TownGround.SX, TownGround.SZ, false, Image.FORMAT_R8, band.mask))
 	var n := int(CELL)
 	for kind: String in KINDS:

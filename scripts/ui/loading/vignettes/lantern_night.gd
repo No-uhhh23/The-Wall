@@ -96,9 +96,9 @@ void fragment() {
 
 
 func _setup() -> void:
-	_ledge_y = size.y * (1.0 - 0.31)
+	_ledge_y = art(0.0, 0.69).y   # the painted ledge
 	for i in 26:
-		var l := _make(Vector2(size.x * rng.randf_range(0.3, 0.85), _ledge_y))
+		var l := _make(Vector2(art(rng.randf_range(0.3, 0.85), 0.0).x, _ledge_y))
 		l.pos.y -= rng.randf_range(0.0, size.y * 0.6)
 		l.age = rng.randf_range(0.0, 20.0)
 		_lanterns.append(l)
@@ -120,7 +120,7 @@ func _tick(delta: float) -> void:
 	_auto -= delta
 	if _auto <= 0.0:
 		_auto = rng.randf_range(0.5, 1.4)
-		_lanterns.append(_make(Vector2(size.x * rng.randf_range(0.32, 0.82), _ledge_y + rng.randf_range(-6.0, 6.0))))
+		_lanterns.append(_make(Vector2(art(rng.randf_range(0.32, 0.82), 0.0).x, _ledge_y + rng.randf_range(-6.0, 6.0))))
 	for l in _lanterns:
 		l.age += delta
 		l.pos.y += l.vy * delta

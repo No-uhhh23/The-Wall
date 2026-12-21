@@ -77,6 +77,8 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 
 ## Ground under a local point, relative to the root.
 func _g(x: float, z: float) -> float:
+	if not root.is_inside_tree():
+		return 0.0 # the place was left mid-build; this work is thrown away
 	var w := root.global_transform * Vector3(x, 0, z)
 	return float(ground.call(w.x, w.z)) - root.global_position.y
 

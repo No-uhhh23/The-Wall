@@ -65,10 +65,12 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	add_child(_body)
 	_plan_tunnels()
 	_plan_doors(spawns.size())
-	var parts: Array = []
-	await Pace.on_worker(func() -> void:
-		parts.append(_mesh_grid(Vector3(-22.5, -5, -385), Vector3i(18, 42, 35)))   # the crack, tall and narrow
-		parts.append(_mesh_grid(Vector3(-140, -5, -650), Vector3i(112, 20, 112))), "cavern: rock")
+	# The rock is the slow part (seconds): worked out once on all cores, then
+	# read back from user://cache while nothing that shapes it changes.
+	var grids := [[Vector3(-22.5, -5, -385), Vector3i(18, 42, 35)],   # the crack, tall and narrow
+		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
+	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
+		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	var rock := TheWall.rock_material(Color(0.3, 0.28, 0.31), 1150.0)
 	var floor_mat := _floor_mat()
 	for k in parts.size():
@@ -210,18 +212,47 @@ func _plan_doors(n: int) -> void:
 
 # ------------------------------------------------------------------ meshing
 
+## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
+## below can't see, so the cached rock is built afresh.
+const MESH_VERSION := 2
+
+
+## What the cached rock depends on: the grids, the mesher's version and the
+## rock itself, sampled at a few hundred fixed points.
+func _fingerprint(grids: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 99
+	var samples := PackedFloat32Array()
+	for g: Array in grids:
+		var size := Vector3(g[1]) * CELL
+		for i in 400:
+			samples.append(snappedf(sdf(g[0] + Vector3(rng.randf(), rng.randf(), rng.randf()) * size), 0.0001))
+	return [MESH_VERSION, CELL, grids, samples]
+
+
 ## Surface nets over a grid (origin, cell counts) of CELL-sized cells.
 ## Returns [verts, normals, floor indices, wall indices].
+## The distance field and the normals are shared out over the worker threads.
 func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 	var nx := n.x + 1
 	var ny := n.y + 1
 	var nz := n.z + 1
 	var f := PackedFloat32Array()
 	f.resize(nx * ny * nz)
-	for k in nz:
+	var slabs: Array = []   # one PackedFloat32Array per k, filled in parallel
+	slabs.resize(nz)
+	var fill := func(k: int) -> void:
+		var row := PackedFloat32Array()
+		row.resize(nx * ny)
 		for j in ny:
 			for i in nx:
-				f[(k * ny + j) * nx + i] = sdf(o + Vector3(i, j, k) * CELL)
+				row[j * nx + i] = sdf(o + Vector3(i, j, k) * CELL)
+		slabs[k] = row
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fill, nz, -1, true, "cavern field"))
+	for k in nz:
+		var row: PackedFloat32Array = slabs[k]
+		for q in row.size():
+			f[k * nx * ny + q] = row[q]
 	var vid := PackedInt32Array()
 	vid.resize(n.x * n.y * n.z)
 	vid.fill(-1)

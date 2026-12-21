@@ -2,10 +2,13 @@ extends LoadingVignette
 ## The Sunscar Badlands: banded mesas, dunes and heat shimmer. Hold and
 ## drag to move the sun across the sky; the whole land changes colour.
 
-var _sun := Vector2(0.7, 0.3)      # uv, y up
-var _target := Vector2(0.7, 0.3)
+var _sun := Vector2(0.62, 0.5)     # on the painting (u, v from the top left)
+var _target := Vector2(0.62, 0.5)
+var _held_at := -99.0              # t when the sun was last dragged
 var _sand: Array = []
 var _birds: Array = []
+
+const HORIZON := 0.70              # where the land meets the sky on the painting
 
 
 func _init() -> void:
@@ -16,123 +19,152 @@ func _init() -> void:
 		"Carry water, wear white, and never sleep in a dry riverbed.",
 		"Sunscar glass forms where lightning hits the dunes. Relic hunters sell it as 'storm-tears'.",
 	])
-	hint = "Hold and drag to move the sun"
+	hint = "Hold and drag to move the sun. Watch the shadows turn"
 	tags = [&"sunscar", &"any"]
-	_sun = Vector2(rng.randf_range(0.2, 0.8), rng.randf_range(0.18, 0.45))
+	_sun = Vector2(rng.randf_range(0.25, 0.75), rng.randf_range(0.42, 0.6))
 	_target = _sun
 
 
-func _shader() -> String:
+## The painting relit by the sun you drag: the sky changes with its height,
+## the sun sets behind the mesas (it is only drawn where the sky is), the
+## faces turned toward it catch the light, the rims glow when it is low, and
+## each mesa throws a shadow across the plain away from it, long at sunset.
+## sunscar_mesas_mask.png (tools: made from the painting, see HANDOFF): r sky,
+## g sky blurred wide (for the rims), b on standing rock: the row its foot
+## stands on (0 elsewhere).
+func _art_shader() -> String:
 	return """
-uniform vec2 sun = vec2(0.7, 0.3);
-float mesa(float x, float s, float base, float amp, float freq) {
-	float cx = x * freq;
-	float c = floor(cx);
-	float best = 0.0;
-	for (int k = -1; k <= 1; k++) {
-		float cc = c + float(k);
-		float present = step(0.3, hash(vec2(cc, s + 4.0)));
-		float w = 0.12 + 0.28 * hash(vec2(cc, s));
-		float hgt = 0.45 + 0.55 * hash(vec2(cc, s + 1.0));
-		float ctr = cc + 0.5 + (hash(vec2(cc, s + 2.0)) - 0.5) * 0.4;
-		float d = abs(cx - ctr);
-		float cliff = clamp((w - d) * 9.0, 0.0, 1.0);
-		float skirt = clamp((w + 0.3 - d) * 1.6, 0.0, 1.0);
-		best = max(best, present * hgt * max(cliff, skirt * skirt * 0.38));
-	}
-	return base + amp * best + 0.006 * fbm(vec2(x * freq * 10.0, s));
-}
+uniform sampler2D mask : filter_linear, repeat_disable;
+uniform vec2 sun = vec2(0.62, 0.5);
+uniform float aspect = 1.7778;
+uniform float horizon = 0.70;
 void fragment() {
-	vec2 uv = vec2(UV.x, 1.0 - UV.y);
-	float asp = res.x / res.y;
-	vec2 p = vec2(uv.x * asp, uv.y);
-	vec2 sp = vec2(sun.x * asp, sun.y);
-	float sh = clamp(sun.y, 0.0, 1.0);          // how high the sun is
-	float dusk = 1.0 - smoothstep(0.08, 0.45, sh);
-	float night = 1.0 - smoothstep(-0.02, 0.12, sh);
-	vec3 zen = mix(vec3(0.25, 0.5, 0.85), vec3(0.2, 0.15, 0.4), dusk);
-	vec3 hor = mix(vec3(1.0, 0.85, 0.6), vec3(1.0, 0.38, 0.2), dusk);
-	zen = mix(zen, vec3(0.03, 0.03, 0.1), night);
-	hor = mix(hor, vec3(0.25, 0.1, 0.2), night);
-	vec3 col = mix(hor, zen, smoothstep(0.1, 0.85, uv.y));
-	float sd = length(p - sp);
-	col += mix(vec3(1.0, 0.85, 0.5), vec3(1.0, 0.45, 0.2), dusk) * (exp(-sd * 4.0) * 0.6 + exp(-sd * 18.0) * 0.6);
-	col = mix(col, vec3(1.0, 0.95, 0.8), 1.0 - smoothstep(0.035, 0.04, sd));
-	col += vec3(0.9) * star_field(p, 180.0, 0.07) * night * smoothstep(0.3, 0.9, uv.y);
-	// heat shimmer near the ground
-	float shim = sin(uv.y * 320.0 + t * 4.0) * 0.0012 * (1.0 - smoothstep(0.15, 0.45, uv.y)) * (1.0 - dusk);
-	// three ranks of mesas
-	for (int i = 0; i < 3; i++) {
-		float fi = float(i);
-		float k = fi / 2.0;
-		float x = p.x + shim;
-		float s = seed + fi * 17.0;
-		float base = mix(0.26, 0.1, k);
-		float amp = mix(0.12, 0.26, k);
-		float freq = mix(5.0, 2.4, k);
-		float h = mesa(x, s, base, amp, freq);
-		float hr = mesa(x + 0.004, s, base, amp, freq);
-		// which way the cliff face leans versus the sun
-		float face = clamp((hr - h) * 400.0 * sign(sp.x - p.x + 0.0001), -1.0, 1.0);
-		float bands = 0.5 + 0.5 * sin(p.y * 140.0 + fbm(vec2(p.x * 4.0, p.y * 10.0 + s)) * 6.0);
-		vec3 rock = mix(vec3(0.62, 0.28, 0.16), vec3(0.85, 0.48, 0.28), bands);
-		rock *= mix(vec3(0.6, 0.5, 0.7), vec3(1.15, 1.0, 0.85), 0.5 + 0.5 * face);
-		rock = mix(rock, rock * vec3(1.0, 0.7, 0.6), dusk * 0.5);
-		rock = mix(rock, vec3(0.08, 0.05, 0.1), night * 0.8);
-		rock = mix(rock, hor, (1.0 - k) * 0.5);
-		col = mix(col, rock, below(p.y, h));
+	vec2 uv = UV;
+	float e = clamp((horizon - sun.y) / 0.62, -0.3, 1.0);   // the sun's height
+	float day = smoothstep(0.05, 0.6, e);
+	float dusk = 1.0 - smoothstep(0.04, 0.5, e);
+	float night = 1.0 - smoothstep(-0.16, 0.02, e);
+	vec4 m0 = texture(mask, uv);
+	// heat shimmer low over the plain on a hot day
+	float low = smoothstep(0.62, 0.8, uv.y) * (1.0 - m0.r);
+	uv.x += sin(uv.y * 520.0 + t * 5.0) * 0.0007 * low * day;
+	vec3 col = texture(TEXTURE, uv).rgb;
+	vec4 m = texture(mask, uv);
+	float sky = m.r;
+	float body = step(0.02, m.b);
+	vec2 d = (uv - sun) * vec2(aspect, 1.0);
+	float sd = length(d);
+	vec3 glowc = mix(vec3(1.0, 0.88, 0.62), vec3(1.0, 0.48, 0.2), dusk);
+
+	// --- sky
+	vec3 zen = mix(vec3(0.2, 0.42, 0.86), vec3(0.24, 0.2, 0.48), dusk);
+	vec3 hor = mix(vec3(0.98, 0.88, 0.7), vec3(1.0, 0.5, 0.25), dusk);
+	zen = mix(zen, vec3(0.015, 0.025, 0.08), night);
+	hor = mix(hor, vec3(0.14, 0.07, 0.16), night);
+	float up = smoothstep(horizon + 0.02, 0.02, uv.y);
+	vec3 sc = mix(hor, zen, pow(up, 0.75));
+	sc += glowc * (exp(-sd * 4.5) * 0.5 + exp(-sd * 18.0) * 0.55) * (1.0 - night * 0.85);
+	sc += glowc * exp(-abs(uv.y - horizon) * 9.0) * exp(-abs(d.x) * 1.4) * dusk * 0.45;
+	// stars come out
+	vec2 sg = floor(uv * vec2(aspect, 1.0) * 220.0);
+	float st = step(0.993, hash(sg)) * (0.5 + 0.5 * sin(t * (1.0 + hash(sg + 3.1) * 3.0) + hash(sg) * 40.0));
+	sc += vec3(0.85, 0.9, 1.0) * st * night * up;
+	vec3 skycol = mix(col, sc, 0.82);
+	float disc = 1.0 - smoothstep(0.027, 0.031, sd);
+	skycol = mix(skycol, vec3(1.0), disc * (1.0 - night));
+
+	// --- land
+	vec3 land = col * mix(vec3(1.0), vec3(1.06, 0.8, 0.66), dusk * 0.85);
+	land *= mix(0.62, 1.04, smoothstep(-0.12, 0.45, e));
+	// the painted relief turned to the sun catches it, the rest falls back:
+	// light read off the painting's own brushwork, from the sun's side
+	vec2 sdir = normalize((sun - uv) * vec2(aspect, 1.0) + vec2(0.0001)) / vec2(aspect, 1.0);
+	vec2 px = sdir * 0.0012;
+	float lf = dot(texture(TEXTURE, uv + px).rgb, vec3(0.3333));
+	float lb = dot(texture(TEXTURE, uv - px).rgb, vec3(0.3333));
+	float relief = clamp((lf - lb) * 7.0, -1.0, 1.0);
+	land *= 1.0 + relief * 0.32 * (1.0 - night) * (0.5 + 0.5 * dusk);
+	// rims glow along the skyline nearest the sun
+	float rim = clamp((m.g - sky) * 3.0, 0.0, 1.0) * (1.0 - sky);
+	land += glowc * rim * exp(-sd * 2.4) * (1.0 - day * 0.5) * (1.0 - night) * 0.55;
+	// shadows thrown across the plain, away from the sun
+	float reach = mix(0.34, 0.025, smoothstep(0.0, 0.85, e));
+	float dir = sign(sun.x - uv.x);
+	float shade = 0.0;
+	for (int k = 1; k <= 16; k++) {
+		float f = float(k) / 16.0;
+		vec2 q = uv + vec2(dir * f * reach, -f * reach * 0.06);
+		float foot = texture(mask, q).b;
+		float stands = step(0.02, foot) * smoothstep(uv.y - 0.08, uv.y - 0.05, foot) * (1.0 - smoothstep(uv.y + 0.01, uv.y + 0.03, foot));
+		shade = max(shade, stands * (1.0 - f * 0.55));
 	}
-	// dunes
-	float dn = 0.06 + 0.03 * sin(p.x * 3.0 + seed) + 0.02 * sin(p.x * 7.3 + seed * 2.0);
-	float crest = abs(fract(p.x * 1.8 + seed) - 0.5);
-	vec3 dc = mix(vec3(0.95, 0.68, 0.4), vec3(0.6, 0.35, 0.3), step(0.5, fract(p.x * 1.8 + seed + (sp.x - p.x) * 0.1)));
-	dc = mix(dc, vec3(0.1, 0.07, 0.12), night * 0.8);
-	dc = mix(dc, dc * vec3(1.0, 0.7, 0.6), dusk * 0.4);
-	col = mix(col, dc, below(p.y, dn));
-	COLOR = vec4(finish(col, uv), 1.0);
+	shade *= (1.0 - body) * smoothstep(0.8, 0.84, uv.y) * (1.0 - night);
+	land *= 1.0 - shade * mix(0.5, 0.36, dusk);
+	land = mix(land, land * vec3(0.22, 0.27, 0.48), night);
+
+	COLOR = vec4(mix(land, skycol, sky), 1.0);
 }
 """
 
 
 func _setup() -> void:
-	for i in 90:
-		_sand.append({"pos": Vector2(rng.randf() * size.x, size.y * rng.randf_range(0.7, 1.0)),
-				"v": rng.randf_range(60.0, 160.0), "phase": rng.randf() * TAU})
+	art_material.set_shader_parameter("aspect", ART_ASPECT)
+	art_material.set_shader_parameter("horizon", HORIZON)
+	art_material.set_shader_parameter("sun", _sun)
+	load_later("res://art/loading/sunscar_mesas_mask.png", func(tex: Texture2D) -> void:
+		art_material.set_shader_parameter("mask", tex))
+	for i in 70:
+		_sand.append(_grain(art(rng.randf(), rng.randf_range(0.72, 1.0))))
 	for i in 3:
-		_birds.append({"c": Vector2(size.x * rng.randf_range(0.2, 0.8), size.y * rng.randf_range(0.15, 0.35)),
-				"r": rng.randf_range(40.0, 110.0), "phase": rng.randf() * TAU, "sp": rng.randf_range(0.3, 0.6)})
+		_birds.append({"c": art(rng.randf_range(0.2, 0.8), rng.randf_range(0.15, 0.4)),
+				"r": rng.randf_range(40.0, 110.0), "phase": rng.randf() * TAU, "sp": rng.randf_range(0.25, 0.5),
+				"s": rng.randf_range(0.8, 1.2)})
+
+
+func _grain(at: Vector2) -> Dictionary:
+	return {"pos": at, "v": rng.randf_range(60.0, 160.0), "phase": rng.randf() * TAU, "len": rng.randf_range(14.0, 34.0)}
 
 
 func _tick(delta: float) -> void:
 	if mouse_down:
-		_target = uv_of(mouse)
-		_target.y = clampf(_target.y, -0.05, 0.92)
-	_sun = _sun.lerp(_target, 1.0 - exp(-delta * 3.0))
-	bg_material.set_shader_parameter("sun", _sun)
+		_target = art_uv(mouse)
+		_held_at = t
+	elif t - _held_at > 6.0:
+		# left alone, the sun drifts slowly down toward the mesas and back up
+		_target = Vector2(_target.x + delta * 0.004, 0.5 + 0.2 * sin(t * 0.09 + 1.2))
+	_target = _target.clamp(Vector2(0.03, 0.06), Vector2(0.97, 0.82))
+	_sun = _sun.lerp(_target, 1.0 - exp(-delta * (5.0 if mouse_down else 0.8)))
+	art_material.set_shader_parameter("sun", _sun)
 	for s in _sand:
 		s.pos.x += s.v * delta
 		s.pos.y += sin(t * 2.0 + s.phase) * 8.0 * delta
-		if s.pos.x > size.x + 20:
-			s.pos = Vector2(-20, size.y * rng.randf_range(0.7, 1.0))
+		if s.pos.x > size.x + 40:
+			var g := _grain(art(0.0, rng.randf_range(0.72, 1.0)))
+			g.pos.x = -40.0
+			s.merge(g, true)
+	for b in _birds:
+		b.c.x += 6.0 * delta
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
-	var night := 1.0 - smoothstep(-0.02, 0.12, _sun.y)
-	if additive and art_mode:
-		var sp := Vector2(_sun.x, 1.0 - _sun.y) * size
-		glow(ci, sp, 420.0, Color(1.0, 0.6, 0.3, 0.35))
-		glow(ci, sp, 60.0, Color(1.0, 0.95, 0.8, 0.9))
+	var e := clampf((HORIZON - _sun.y) / 0.62, -0.3, 1.0)
+	var light := smoothstep(-0.1, 0.25, e)
+	var sc := art_rect.size.y / 1080.0
 	if additive:
 		for s in _sand:
-			ci.draw_line(s.pos, s.pos - Vector2(26, 0), Color(1.0, 0.8, 0.55, 0.12 * (1.0 - night)), 1.5, true)
+			var tail := Vector2(s.len * sc, 0)
+			ci.draw_line(s.pos - tail, s.pos, Color(1.0, 0.82, 0.58, 0.1 * light), 1.4 * sc, true)
 	else:
 		for b in _birds:
 			var a: float = t * b.sp + b.phase
-			var p: Vector2 = b.c + Vector2(cos(a) * b.r, sin(a) * b.r * 0.35)
-			var flap := sin(t * 5.0 + b.phase) * 4.0
-			var col := Color(0.12, 0.06, 0.08, 0.85)
-			ci.draw_polyline(PackedVector2Array([p + Vector2(-11, -flap), p + Vector2(-4, 0), p, p + Vector2(4, 0), p + Vector2(11, -flap)]), col, 2.0, true)
+			var p: Vector2 = b.c + Vector2(cos(a) * b.r, sin(a) * b.r * 0.3) * sc
+			var flap: float = sin(t * 4.0 + b.phase) * 5.0 * b.s * sc
+			var w: float = 12.0 * b.s * sc
+			var col := Color(0.1, 0.05, 0.07, 0.8)
+			ci.draw_polyline(PackedVector2Array([p + Vector2(-w, -flap), p + Vector2(-w * 0.45, -flap * 0.1 - 1.5 * sc), p,
+					p + Vector2(w * 0.45, -flap * 0.1 - 1.5 * sc), p + Vector2(w, -flap)]), col, 2.0 * sc, true)
 
 
 func _on_press(pos: Vector2) -> void:
-	_target = uv_of(pos)
+	_target = art_uv(pos)
+	_held_at = t
