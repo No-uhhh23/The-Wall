@@ -219,6 +219,11 @@ where it left the published `main`), not with a plain `git merge`.
       the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
       crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
       up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
+      Round 4: ambient 0.16 so room shapes always read; one rock material for floor and
+      walls with dust on up-facing faces (`cover_amount`; no floor/wall seam, no black
+      blotches); pools removed; scree across the threshold (`_threshold`); boulders wrap each
+      doorway's edge (`CaveDressing.wrap_doors`); beams soft and streaked under a ragged
+      sky crack; maw fangs moved to the sunlit "Entrance" node so they read from the outpost.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -2358,8 +2363,10 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 ## Mounts, second pass: new bodies, nine mounts, flying and climbing (`scripts/mounts/`, Dec 2026)
 
 This replaces the MobRig bodies described in the Mounts section above.
-- `mount_mesh.gd` (`MountMesh`): smooth swept tubes (Catmull-Rom path, elliptical cross-sections, vertex-painted coats, domed ends), feathers, wing membranes, curved horns and spiral ram horns. Winding matches CharacterMeshes.lathe, so the outline pass works.
-- `mount_rig.gd` (`MountRig`): builds and animates the six body kinds in code: horse, wolf, lizard (sprawled legs), ram, griffin (eagle head, beak, feather collar, feathered wings, talons) and drake (horns, back and tail spines, membrane wings). `PLANS` holds proportions; a catalog `look` overrides them and adds colours, a coat pattern (dapple / spots / stripes / scales / saddleback / socks) and features (armor barding, feathering, glow_mane, glow_hooves, horn). Each one gets saddle, cloth, girth, stirrups and a bridle. Animation: a walk that blends into a gallop, idle breathing, looking about, ear flicks, tail swish, flight pitch and bank, wing beats and glides, legs tucked in flight.
+- `mount_mesh.gd` (`MountMesh`): swept tubes for the tack and wing bones, feathers, wing membranes, curved horns.
+- Bodies (redone Dec 21, Noah: the mounts "look eggbound"): every mount is now ONE sculpted, skinned mesh in `models/mounts/*.res`. No more capsule trunk with legs stuck on. `tools/sculpt/kirin.py` makes the kirins; `tools/sculpt/beasts.py <wolf|ram|griffin|drake|lizard>` makes the rest from shared limb muscles (`fore`, `hind`, `foot`) on each animal's own joints and trunk rows. Change a shape there, then `bash tools/sculpt/bake.sh wolf 16000` (python with numpy + scipy). Never edit the .res by hand.
+- `mount_rig.gd` (`MountRig`): puts the mesh on a skeleton that follows pivots, adds eyes, halter, saddle, girth, stirrups and wings, and animates. Height, width and saddle fit come from the mesh's `shape.plan` meta. `mount_gait.gd` plants the feet of all upright animals; the lizard walks with `_sprawl()`. Coats: `hide.gdshader` (`marking` = dark back, `striped` = bands, `scaled` = scales); the toon light brightens colours a lot, so pick them dark.
+- Pictures: `tests/mount_shots.gd -- --out=DIR --id=swiftfang,ram --views=side,back,three,front --speeds=0,16 [--rider=1] [--fly=1] [--far=1.4]` (~15 s in the cloud with opengl3).
 - `mount_catalog.gd`: 9 mounts. Hill Pony 120, Wallrunner Courser 380, Stonehorn Ram 900 (surefoot), Ironhoof Destrier 1200 (armoured), Swiftfang wolf 1600 (gallop 25), Cragback Climber 2200 (climb), Starfire Courser 3800 (gallop 30, glowing), Skyreaver Griffin 6000 (fly), Emberwing Drake 9500 (fly, 42 m/s). The old ids pony / courser / ram are kept, so existing saves still work.
 - `mount.gd` abilities, run in `_physics_process` at priority -5 (after PlayerController -10, before the body 0):
   - fly: hold Space in the air to take off. Space climbs, Ctrl/C dives, and forward flight follows the camera pitch. Flight speeds come from `fly`. The rider lands on touching the ground, and the ceiling is 320 m above the ground below.
@@ -2371,7 +2378,8 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
-- Not done yet: nobody has looked at the bodies on screen (headless only). The next step is screenshots of every mount on the shop stage, to tune proportions and colours. Mounts also have no sounds.
+- Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
+- Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.

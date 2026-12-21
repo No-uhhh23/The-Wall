@@ -1,5 +1,5 @@
 extends SceneTree
-## Turns monster sculpts (tools/sculpt/beasts.py) into skinned meshes with LODs.
+## Turns monster sculpts (tools/sculpt/monsters.py) into skinned meshes with LODs.
 ## Run by bake_mobs.sh in an empty project (the game's autoloads only slow it):
 ##   godot --headless --path <empty project> --script bake_mob.gd -- in_dir out_dir [id ...]
 ## Writes out_dir/<id>.res. The skin is thinned to the sculpt's own

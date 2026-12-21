@@ -80,9 +80,8 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
 	var rock := CaveDressing.wall_material()
-	var floor_mat := _floor_mat()
 	for k in parts.size():
-		_add_mesh("Rock%d" % k, parts[k], rock, floor_mat)
+		_add_mesh("Rock%d" % k, parts[k], rock, rock)   # one rock everywhere: no seam where floor meets wall
 	await Pace.rest("cavern: meshes")
 	_lights()
 	CaveDressing.dress(self)
@@ -99,6 +98,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
 		await Pace.rest("cavern: doorway")
+	CaveDressing.wrap_doors(self)
 	CaveDressing.shade_from_sun(self)
 
 
@@ -523,6 +523,27 @@ func _shaft(c: Vector3, ry: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = top - Vector3(0, h * 0.5, 0)
 	add_child(mi)
+	# The crack it falls through: a ragged sliver of pale sky in the roof.
+	var sl := SphereMesh.new()
+	sl.radius = 1.0
+	sl.height = 0.5
+	sl.radial_segments = 10
+	sl.rings = 4
+	var sm := StandardMaterial3D.new()
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.albedo_color = Color(0.5, 0.58, 0.68)
+	sm.disable_fog = true
+	sl.material = sm
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(c.x * 7.0 + c.z)
+	for k in 5:
+		var piece := MeshInstance3D.new()
+		piece.mesh = sl
+		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		piece.position = c + Vector3(rng.randf_range(-1.2, 1.2), ry + 0.2, rng.randf_range(-0.4, 0.4))
+		piece.rotation.y = rng.randf() * TAU
+		piece.scale = Vector3(rng.randf_range(1.2, 2.6), 1.6, rng.randf_range(0.12, 0.3))
+		add_child(piece)
 
 
 const BEAM := preload("res://scenes/wall/materials/cave_beam.gdshader")

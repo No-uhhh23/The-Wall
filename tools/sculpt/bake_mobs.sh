@@ -11,6 +11,6 @@ mkdir -p "$T/p"
 echo 'config_version=5' > "$T/p/project.godot"
 cp tools/sculpt/bake_mob.gd "$T/p/"
 export OPENBLAS_NUM_THREADS=1
-"${PYTHON:-python3}" tools/sculpt/beasts.py "$T/in" "$@"
+"${PYTHON:-python3}" tools/sculpt/monsters.py "$T/in" "$@"
 "$G" --headless --path "$T/p" --script res://bake_mob.gd -- "$T/in" "$PWD/models/mobs" | grep -v '^Godot\|^$'
 rm -rf "$T"

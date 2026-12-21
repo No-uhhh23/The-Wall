@@ -4,6 +4,12 @@ extends SceneTree
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
+	if args[0] == "--girth":      # only measure a finished mesh again
+		var done: ArrayMesh = load(args[1])
+		done.set_meta("girth", _girth(done))
+		print("girth ", error_string(ResourceSaver.save(done, args[1], ResourceSaver.FLAG_COMPRESS)))
+		OS.kill(OS.get_process_id())
+		return
 	var f := FileAccess.open(args[0], FileAccess.READ)
 	var head: Dictionary = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
 	var out := ImporterMesh.new()
@@ -31,9 +37,44 @@ func _initialize() -> void:
 	var mesh := out.get_mesh()
 	mesh.set_meta("pivots", head.pivots)
 	mesh.set_meta("shape", head.meta)
+	mesh.set_meta("girth", _girth(mesh))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(args[1].get_base_dir()))
 	print("saved ", error_string(ResourceSaver.save(mesh, args[1], ResourceSaver.FLAG_COMPRESS)), " ", mesh.get_aabb())
-	quit()
+	OS.kill(OS.get_process_id())   # quit() can hang for minutes in the cloud
+
+
+## The outline of the trunk just behind the stirrups, from under one side of
+## the saddle cloth round the belly to the other: [x, y, z] from the body pivot.
+func _girth(mesh: ArrayMesh) -> Array:
+	var pivots: Array = mesh.get_meta("pivots")
+	var at := 0
+	for i in pivots.size():
+		if pivots[i][0] == "body":
+			at = i
+	var yc: float = pivots[at][2][1]
+	var z := float(mesh.get_meta("shape").saddle_z) + 0.05
+	var a := mesh.surface_get_arrays(0)
+	var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var step := bones.size() / (a[0] as PackedVector3Array).size()
+	var n := 17
+	var far := PackedFloat32Array()
+	far.resize(n)
+	var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	for i in vs.size():
+		var v := vs[i]
+		if absf(v.z - z) > 0.07 or bones[i * step] != at:
+			continue
+		var ang := atan2(yc - v.y, absf(v.x))       # 0 at the side, PI/2 underneath
+		for k in n:
+			var want := absf(lerpf(-PI * 0.5 - 0.35, PI * 0.5 + 0.35, float(k) / (n - 1)))
+			if absf(PI * 0.5 - want - ang) < 0.16:
+				far[k] = maxf(far[k], Vector2(v.x, v.y - yc).length())
+	var out := []
+	for k in n:
+		var w := lerpf(-PI * 0.5 - 0.35, PI * 0.5 + 0.35, float(k) / (n - 1))
+		if far[k] > 0.0:
+			out.append([sin(w) * (far[k] + 0.006), -cos(w) * (far[k] + 0.006), z])
+	return out
 
 
 func _v3(f: FileAccess, n: int) -> PackedVector3Array:
