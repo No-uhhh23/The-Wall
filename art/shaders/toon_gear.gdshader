@@ -74,6 +74,22 @@ uniform vec4 sweep_color : source_color = vec4(1.0, 0.95, 0.8, 1.0);
 uniform float sweep_period = 3.5;
 uniform float sweep_u0 = 0.0;
 uniform float sweep_u1 = 1.0;
+group_uniforms ornament;
+// Surface ornament, one per material: 0 none, 1 vine scroll, 2 knotwork
+// (both in a strip of orn_half_w along the grain axis), 3 scales, 4 hammer
+// marks, 5 cracks, 6 stars. orn_energy > 0 makes the lines glow; orn_fill
+// inlays them with orn_color; orn_dark cuts them into the surface.
+uniform int orn_kind = 0;
+uniform vec4 orn_color : source_color = vec4(0.85, 0.66, 0.3, 1.0);
+uniform float orn_fill : hint_range(0.0, 1.0) = 0.0;
+uniform float orn_dark : hint_range(0.0, 1.0) = 0.5;
+uniform float orn_energy : hint_range(0.0, 16.0) = 0.0;
+uniform float orn_scale = 30.0;
+uniform float orn_u0 = -10.0;
+uniform float orn_u1 = 10.0;
+uniform float orn_half_w = 0.012;
+uniform float orn_x = 0.0;
+uniform bool orn_wrap = false;
 group_uniforms;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -116,6 +132,24 @@ float glyph(vec2 q, float id) {
 	return d;
 }
 
+// Nearest and second nearest cell distance, and the cell's own number.
+vec3 cells(vec2 p) {
+	vec2 ip = floor(p);
+	float d1 = 9.0;
+	float d2 = 9.0;
+	float id = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			vec2 g = ip + vec2(float(x), float(y));
+			vec2 o = vec2(sn_hash(g), sn_hash(g + 17.3));
+			float d = length(g + 0.15 + o * 0.7 - p);
+			if (d < d1) { d2 = d1; d1 = d; id = sn_hash(g + 5.1); }
+			else if (d < d2) { d2 = d; }
+		}
+	}
+	return vec3(d1, d2, id);
+}
+
 void fragment() {
 	vec3 ax = normalize(grain_axis);
 	float u = dot(v_obj, ax);
@@ -155,7 +189,7 @@ void fragment() {
 		float hy = y * 9.0;
 		float hline = exp(-hy * hy);
 		env += horizon_color.rgb * hline * 0.6;
-		c = mix(c, c * env * 1.35, clamp(reflect_strength, 0.0, 1.0));
+		c = mix(c, c * env * 1.12, clamp(reflect_strength, 0.0, 1.0));
 		// Honed edge: the near-white vertex colour strip catches light.
 		float edge = smoothstep(0.9, 1.0, vc);
 		c += vec3(edge * edge_glint * 0.18);
@@ -180,6 +214,65 @@ void fragment() {
 	} else {
 		float sp = sn_noise(v_obj.xy * 160.0 + v_obj.z * 97.0);
 		c *= 1.0 + (sp - 0.5) * 0.18;
+	}
+
+	if (orn_kind > 0 && u > orn_u0 && u < orn_u1) {
+		float line = 0.0;
+		if (orn_kind <= 2) {
+			float ox = orn_wrap ? atan(perp.x, perp.z + 1e-5) * max(length(perp), 1e-4) : dot(perp, normalize(rune_side)) - orn_x;
+			float x = ox / orn_half_w;
+			float s = u * orn_scale;
+			float ends = smoothstep(orn_u0, orn_u0 + 0.01, u) * (1.0 - smoothstep(orn_u1 - 0.01, orn_u1, u));
+			if (abs(x) < 1.05) {
+				if (orn_kind == 1) {
+					float d = abs(x - 0.45 * sin(s * PI));
+					float side = mod(floor(s), 2.0) * 2.0 - 1.0;
+					vec2 q = vec2(x - side * 0.42, (fract(s) - 0.5) * 2.0);
+					float rr = length(q);
+					float spiral = abs(rr - 0.32 - 0.14 * sin(atan(q.y, q.x) * 0.5));
+					d = min(d, spiral);
+					d = min(d, abs(length(q * vec2(1.0, 1.5)) - 0.05));
+					line = 1.0 - smoothstep(0.07, 0.15, d);
+				} else {
+					float a = abs(x - 0.6 * sin(s * PI));
+					float b = abs(x + 0.6 * sin(s * PI));
+					float over = step(1.0, mod(s + 0.5, 2.0));
+					float la = 1.0 - smoothstep(0.1, 0.18, a);
+					float lb = 1.0 - smoothstep(0.1, 0.18, b);
+					la *= mix(1.0, smoothstep(0.2, 0.32, b), over);
+					lb *= mix(smoothstep(0.2, 0.32, a), 1.0, over);
+					line = max(la, lb);
+				}
+				line = max(line, 1.0 - smoothstep(0.03, 0.08, abs(abs(x) - 0.94)));
+			}
+			line *= ends;
+		} else {
+			vec2 p2 = orn_wrap ? vec2(atan(perp.x, perp.z + 1e-5) * max(length(perp), 0.01), u) : vec2(v_obj.x + v_obj.z * 0.6, v_obj.y + v_obj.z * 0.35);
+			p2 *= orn_scale;
+			if (orn_kind == 3) {
+				float row = floor(p2.y);
+				vec2 f = vec2(fract(p2.x + 0.5 * mod(row, 2.0)) - 0.5, fract(p2.y));
+				float d = length(vec2(f.x * 1.5, f.y - 0.35));
+				float edge = smoothstep(0.5, 0.72, d);
+				c *= mix(1.12, 0.5, edge) * (0.8 + 0.3 * f.y);
+				line = edge;
+			} else if (orn_kind == 4) {
+				vec3 v = cells(p2);
+				c *= 0.84 + 0.3 * v.x + (v.z - 0.5) * 0.22;
+				line = 0.0;
+			} else if (orn_kind == 5) {
+				vec3 v = cells(p2 + sn_noise(p2 * 1.7) * 0.6);
+				float vein = sn_noise(p2 * 0.55 + 3.0);
+				line = (1.0 - smoothstep(0.02, 0.03 + 0.12 * vein, v.y - v.x)) * smoothstep(0.32, 0.58, vein);
+			} else {
+				vec3 v = cells(p2);
+				float tw = 0.55 + 0.45 * sin(TIME * (1.0 + v.z * 2.5) + v.z * 40.0);
+				line = (1.0 - smoothstep(0.02, 0.05 + v.z * 0.12, v.x)) * tw * step(0.35, v.z);
+			}
+		}
+		c = mix(c, c * 0.3, line * orn_dark * (1.0 - orn_fill));
+		c = mix(c, orn_color.rgb, line * orn_fill);
+		emit += orn_color.rgb * line * orn_energy * (0.85 + 0.15 * sin(TIME * 1.7 + u * 9.0));
 	}
 
 	// Etched runes.
@@ -218,9 +311,9 @@ void fragment() {
 	if (sweep_strength > 0.0) {
 		float t = fract(TIME / sweep_period);
 		float pos = mix(sweep_u0 - 0.2, sweep_u1 + 0.2, t * 1.6);
-		float sd = (u - pos + perp.x * 0.6) * 22.0;
+		float sd = (u - pos + perp.x * 0.6) * 42.0;
 		float k = exp(-sd * sd);
-		emit += sweep_color.rgb * k * sweep_strength * step(t, 0.625);
+		emit += sweep_color.rgb * k * sweep_strength * 0.45 * step(t, 0.625);
 	}
 
 	ALBEDO = clamp(c, 0.0, 1.0);
