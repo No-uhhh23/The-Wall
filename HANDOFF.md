@@ -154,6 +154,14 @@ where it left the published `main`), not with a plain `git merge`.
       near-death screen edge `danger_edge.gdshader`; see them with `tests/bars_shots.gd`.
    5. **Roots for all trees: DONE**. `PlantMesh._foot()`, one `ROOTS` entry per species.
       Gallery: `tests/tree_roots_shots.gd`.
+      Trunks redone (Dec 21, Noah: "tree trunks look scuffed"): birch bark is drawn in
+      `plant_bark_body.gdshaderinc` (`birch`: paper, thin dashes, rough scars, dark foot);
+      `_tube(fit)` keeps bark proportions on thin limbs; the foot's UVs run the same way
+      round as the trunk's (no seam). Roots lie on the slope: `PlantField.ground`
+      (func(x, z) -> height) feeds INSTANCE_CUSTOM for the near trees; set it for any new
+      field on uneven land. TownMesh keys `bark` / `bark_pale` now use
+      `great_bark.gdshader` (were plank patterns): Elder Tree, stumps, hollow logs. Isle
+      trees are real PlantField trees.
    5a. **Shaft gates, looks: DONE** (Dec 19). `scripts/wall/carved_block.gd`: finely cut
       blocks that `ancient_stone.gdshader` carves, chips and sags in its vertex step
       (instance parameter `sculpted`); `ShaftGate._stone()` puts one down, plain boxes
