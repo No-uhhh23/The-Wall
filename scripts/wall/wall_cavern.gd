@@ -50,6 +50,10 @@ var doors: Array = []
 var _noise := FastNoiseLite.new()
 var _caps: Array = []        # [a: Vector3, b: Vector3, r: float, bounds: AABB]
 var _door_spots: Array = []  # [pos: Vector3, out: Vector3]
+## For walk tests: the bends of each tunnel (Vector2i(room a, room b) ->
+## points a..b, cave-local) and which room each doorway opens from.
+var tunnels := {}
+var door_rooms: Array[int] = []
 var _body: StaticBody3D
 
 
@@ -94,9 +98,12 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 # ------------------------------------------------------------------ the field
 
 ## Floor height: uneven everywhere, level with the outpost at the face.
+## At the face it starts a little under the outpost ground, so the rock's
+## edge never stands up as a lip (it was a 0.2 m, 65 degree ledge that
+## stopped everyone walking into the fissure).
 func floor_y(x: float, z: float) -> float:
 	var ramp := smoothstep(FACE_Z, FACE_Z - 30.0, z)
-	return 0.12 + ramp * (0.9 + 0.75 * _noise.get_noise_2d(x * 1.3, z * 1.3) + 0.35 * _noise.get_noise_2d(x * 5.0, z * 5.0))
+	return -0.2 + ramp * (1.22 + 0.75 * _noise.get_noise_2d(x * 1.3, z * 1.3) + 0.35 * _noise.get_noise_2d(x * 5.0, z * 5.0))
 
 
 static func _seg(p: Vector3, a: Vector3, b: Vector3) -> float:
@@ -150,13 +157,14 @@ func _plan_tunnels() -> void:
 	rng.seed = 4177
 	_cap(Vector3(fx, 7, CRACK_END - 4.0), ROOMS[0][0], 9.0)   # from the crack into the first hall
 	for l: Array in LINKS:
-		_wind(ROOMS[l[0]][0], ROOMS[l[1]][0], float(l[2]), rng)
+		tunnels[Vector2i(l[0], l[1])] = _wind(ROOMS[l[0]][0], ROOMS[l[1]][0], float(l[2]), rng)
 	for s: Array in SPURS:
 		_wind(ROOMS[s[0]][0], s[1], 4.5, rng)
 
 
 ## A tunnel that wanders between a and b in a few bends.
-func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> void:
+func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> PackedVector3Array:
+	var pts := PackedVector3Array([a])
 	var n := 4
 	var side := Vector3(-(b - a).z, 0, (b - a).x).normalized()
 	var prev := a
@@ -166,6 +174,8 @@ func _wind(a: Vector3, b: Vector3, r: float, rng: RandomNumberGenerator) -> void
 			p += side * rng.randf_range(-0.22, 0.22) * a.distance_to(b) + Vector3(0, rng.randf_range(-1.5, 2.5), 0)
 		_cap(prev, p, r * rng.randf_range(0.85, 1.15))
 		prev = p
+		pts.append(p)
+	return pts
 
 
 ## Doorways: in each room, march out from the middle until the rock, then cut
@@ -174,7 +184,8 @@ func _plan_doors(n: int) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 991
 	for pass_i in 4:
-		for room: Array in ROOMS:
+		for ri in ROOMS.size():
+			var room: Array = ROOMS[ri]
 			var c: Vector3 = room[0]
 			var want := int(room[2]) if pass_i == 0 else 1
 			var placed := 0
@@ -204,6 +215,7 @@ func _plan_doors(n: int) -> void:
 				if crowded:
 					continue
 				_door_spots.append([p, -dir])
+				door_rooms.append(ri)
 				_cap(p + Vector3(0, 3.0, 0) - dir * 1.5, p + Vector3(0, 3.0, 0) + dir * 11.0, 3.4)
 				placed += 1
 	if _door_spots.size() < n:
@@ -214,7 +226,7 @@ func _plan_doors(n: int) -> void:
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 2
+const MESH_VERSION := 3
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the

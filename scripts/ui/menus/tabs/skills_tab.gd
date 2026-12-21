@@ -135,7 +135,12 @@ func _respec_allowed() -> bool:
 
 
 func _build_tree_list(trees: Array) -> void:
+	# The list is rebuilt on every refresh: remember which row had pad /
+	# keyboard focus so pressing a tree doesn't drop the focus on the floor.
+	var foc := get_viewport().gui_get_focus_owner() if get_viewport() else null
+	var keep := foc.get_index() if foc and foc.get_parent() == _tree_list else -1
 	for c in _tree_list.get_children():
+		_tree_list.remove_child(c)
 		c.queue_free()
 	for i in trees.size():
 		var t: Dictionary = trees[i]
@@ -144,6 +149,8 @@ func _build_tree_list(trees: Array) -> void:
 		var spent := SkillTreeData.points_in(t)
 		b.text = ("%s%s   %d" % ["CLASS  ·  " if t.get("is_class", false) else "", String(t.name).to_upper(), spent])
 		b.add_theme_color_override("font_color", (t.accent as Color).lerp(UiTheme.C.ivory, 0.35) if i == _tree_index and not _on_mastery else UiTheme.C.dim)
+		if i == _tree_index and not _on_mastery:
+			_mark_selected(b, t.accent)
 		var idx := i
 		b.pressed.connect(func():
 			_tree_index = idx
@@ -157,12 +164,28 @@ func _build_tree_list(trees: Array) -> void:
 	var mb := UiTheme.button("WEAPON MASTERY   %d" % sum, "GhostButton")
 	mb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	mb.add_theme_color_override("font_color", UiTheme.C.ivory if _on_mastery else UiTheme.C.dim)
+	if _on_mastery:
+		_mark_selected(mb, UiTheme.C.gold)
 	mb.pressed.connect(func():
 		_on_mastery = true
 		_family = ""
 		_focus = &""
 		refresh())
 	_tree_list.add_child(mb)
+	if keep >= 0 and keep < _tree_list.get_child_count():
+		(_tree_list.get_child(keep) as Control).grab_focus.call_deferred()
+
+
+## The open tree's button wears a tinted fill and an accent bar on its left,
+## so it reads as selected at a glance (not just by its text colour).
+func _mark_selected(b: Button, acc: Color) -> void:
+	var sb := UiTheme.box(Color(acc, 0.14), Color(acc, 0.75), 0, 3)
+	sb.border_width_left = 3
+	sb.content_margin_left = 14
+	for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+		if st == "focus":
+			continue
+		b.add_theme_stylebox_override(st, sb)
 
 
 func _build_slots() -> void:
@@ -345,7 +368,54 @@ class SkillCanvas extends Control:
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
+		# Pad / keyboard: the tree takes focus, the d-pad or arrows walk
+		# between stars and A / Enter learns the one under the ring.
+		focus_mode = Control.FOCUS_ALL
 		resized.connect(_layout)
+		focus_entered.connect(func():
+			if _hover == &"" and not tree.is_empty():
+				_set_hover(_first_node()))
+
+	func _first_node() -> StringName:
+		var best: StringName = &""
+		var by := INF
+		for id in _pos:
+			var p: Vector2 = _pos[id]
+			if p.y + p.x * 0.001 < by:
+				by = p.y + p.x * 0.001
+				best = id
+		return best
+
+	func _set_hover(id: StringName) -> void:
+		if id == &"" or id == _hover:
+			return
+		_hover = id
+		hovered.emit(id)
+		queue_redraw()
+
+	## The nearest star in a direction (within a 60 degree cone, favouring
+	## straight lines), or "" at the edge of the tree.
+	func _step(dir: Vector2) -> StringName:
+		if not _pos.has(_hover):
+			return _first_node()
+		var from: Vector2 = _pos[_hover]
+		var best: StringName = &""
+		var score := INF
+		for id in _pos:
+			if id == _hover:
+				continue
+			var d: Vector2 = _pos[id] - from
+			var along := d.dot(dir)
+			if along < 4.0:
+				continue
+			var side := absf(d.cross(dir))
+			if side > along * 1.8:
+				continue
+			var sc := along + side * 2.2
+			if sc < score:
+				score = sc
+				best = id
+		return best
 
 	func set_tree(t: Dictionary) -> void:
 		tree = t
@@ -370,7 +440,7 @@ class SkillCanvas extends Control:
 		var cw := w / (cols + gaps)
 		_unit = cw
 		_top = 92.0 if tree.get("is_class", false) else 70.0
-		_row_h = (size.y - _top - 40.0) / maxf(rows - 1, 1)
+		_row_h = (size.y - _top - 64.0) / maxf(rows - 1, 1)
 		for n in tree.nodes:
 			var p: Vector2i = n.pos
 			_pos[n.id] = Vector2(x0 + cw * (_col_x(p.x)), _top + _row_h * p.y)
@@ -384,6 +454,23 @@ class SkillCanvas extends Control:
 		queue_redraw()
 
 	func _gui_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_accept") and _hover != &"":
+			clicked.emit(_hover)
+			accept_event()
+			return
+		for pair in [["ui_left", Vector2.LEFT], ["ui_right", Vector2.RIGHT], ["ui_up", Vector2.UP], ["ui_down", Vector2.DOWN]]:
+			if event.is_action_pressed(pair[0], true):
+				var nxt := _step(pair[1])
+				if nxt != &"":
+					_set_hover(nxt)
+					accept_event()
+				elif pair[1] == Vector2.LEFT:
+					# Off the left edge: hand focus back to the tree list.
+					var prev := find_valid_focus_neighbor(SIDE_LEFT)
+					if prev:
+						prev.grab_focus()
+						accept_event()
+				return
 		if event is InputEventMouseMotion:
 			var h := _hit(event.position)
 			if h != _hover:
@@ -503,14 +590,22 @@ class SkillCanvas extends Control:
 			draw_arc(c, r, 0, TAU, 48, ring, 1.3, true)
 		if kind == "active" or kind == "ultimate":
 			# Actives wear a square frame: they go on the ability bar.
+			# Four corner brackets (a full box read as a stray outline).
 			var s := r + 5.0
-			draw_rect(Rect2(c - Vector2(s, s), Vector2(s, s) * 2), Color(acc, 0.65 if rank > 0 else 0.25), false, 1.0)
+			var l := 7.0
+			var fc := Color(acc, 0.75 if rank > 0 else 0.35)
+			for sx in [-1.0, 1.0]:
+				for sy in [-1.0, 1.0]:
+					var k := c + Vector2(s * sx, s * sy)
+					draw_polyline(PackedVector2Array([k - Vector2(0, l * sy), k, k - Vector2(l * sx, 0)]), fc, 1.2, true)
 		if cap:
 			var d := r + 8.0
 			var dpts := PackedVector2Array([c + Vector2(0, -d), c + Vector2(d, 0), c + Vector2(0, d), c + Vector2(-d, 0), c + Vector2(0, -d)])
 			draw_polyline(dpts, Color(acc, 0.7 if rank > 0 else 0.3), 1.0, true)
 		if hover:
-			draw_arc(c, r + 4, 0, TAU, 48, C.gold_bright, 1.2, true)
+			for i in 5:
+				draw_circle(c, r + 3 + i * 2.0, Color(C.gold_bright, 0.035))
+			draw_arc(c, r + 4, 0, TAU, 48, C.gold_bright, 1.4, true)
 		if n.id == _flash_id and _flash_t > 0.0:
 			draw_arc(c, r + 4 + (1.0 - _flash_t) * 26.0, 0, TAU, 48, Color(C.gold_bright, _flash_t), 2.0, true)
 		var rune_col: Color = C.ivory if rank > 0 else (Color(acc, 0.9) if avail else Color(C.faint, 0.7 if level_ok else 0.4))

@@ -1381,6 +1381,14 @@ older saves):
   (`take_all_loot` keeps quest items).
 - Test: `godot --headless --path . --script res://tests/story_test.gd -- --no-mobs`
   (about 12 minutes; plays all three acts; `--act1` stops after Act I, `--act2` after Act II).
+  `--ending=dawn|warden|home` picks the Beacon ending (default home). Dec 21: all three
+  endings pass 96/96 on main after the gate/fissure/slope changes (~9 min each, run
+  in parallel with separate XDG_DATA_HOME). The bot is invulnerable beyond the Wall
+  (roaming PvP adventurers used to kill it and break "held the Beacon"), except for
+  the Claim it must lose. Fixed then: the outpost quest marker now points at the
+  nearest OPEN gate (`MainQuest.nearest_open_spawn`), never a sealed one; Vesper's
+  vanish uses `MainQuest.squash_out` (never scale a physics body: Jolt floods the
+  log); LootCache/SecretPlace stop if the scene was left mid-build.
 
 Act II (Five Sparks, chapters 4-8) starts right after the Act I finale:
 4. The Lantern in the Mirefen: Quillon (choice), 5 lantern lights to the
@@ -1536,6 +1544,37 @@ open: the "Genre must-haves" Claude Doc in the project.
   `res://audio/music/<mood>.ogg` (or .mp3/.wav).
 - Tests: `tests/essentials_test.gd` (headless, ~1 min, 79 checks),
   `tests/essentials_shots.gd` (renderer; `user://shots/essentials_*.png`).
+
+## The Chronicle: homecoming tally, ledger, deeds (`scripts/chronicle/`, Dec 20)
+
+Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` after polish).
+- `chronicle.gd` (`Chronicle`, static): data in `SaveGame.extra["chronicle"]` = {stats, deeds, title,
+  trips (last 12), gates, felled}. `DEEDS` (id -> name, how, title) and `LEDGER` are plain data:
+  add a deed there and `award(id)` it where it happens. The open trip is a static var only, so
+  quitting beyond the Wall never counts as a homecoming (that rule is still Noah's call).
+- Trip: starts when the beyond scene is ready (`start_trip`), ends as the outpost loads
+  (`end_trip_home`): haul = everything held now (bag + worn) minus at the start, valued by
+  `PlayerData.item().value`, plus gold gained. Death beyond (`note_death`) ends it with no card and
+  breaks the streak; the dropped pack's worth goes to `lost_value`.
+- `chronicle_watch.gd`: kills (Mob, boss, elite, species), people bested, duels, reclaimed packs,
+  distance walked (steps > 12 m ignored), last health fraction.
+- `homecoming_card.gd`: the "HOME ALIVE" card (right side, 16 s, Space/Enter fades it).
+- `chronicle_toast.gd`: "DEED EARNED" banner. `chronicle_tab.gd`: menu page **Chronicle (U)**:
+  title picker (worn title shows in the menu header), ledger, last trips, all deeds.
+- `fallen_notes.gd` (beyond only, added by attach): ~70 cairns with a chalk-scratched slate and a faint
+  cold light (distance-faded) near gates, boss lairs (`boss_spot`), landmark sites, POIs and secret places;
+  E reads it (SecretSpot, so the Secrets autoload shows the prompt). Lines point at what is really there
+  (boss / secret / site / gate / wild). ~1 in 8 near sites or POIs marks a buried purse: a tier-1
+  LootCache by the cairn. Read ids in chronicle `read`; deed "last_words" at 25. Built 4 s after
+  ready_to_play, one cairn a frame. Placement is seeded by position, so cairns stay put.
+- `wallbones.gd` + `wallbones_table.gd`: Wallbones, a poker-dice game with three regulars at The Ledge
+  tavern (OutpostHosts interaction a few metres from the barkeep toward the door). Stakes 5/20/50, one
+  re-throw (click dice or keys 1-5). `score()/compare()/rival_rerolls()` are static and tested. Net
+  winnings = ledger "dice_won"; deed "bones" at 10 wins.
+- Tests: `tests/chronicle_test.gd` (headless, 46 checks incl. Wallbones), `tests/chronicle_shots.gd`
+  (renderer: card, page, dice), `tests/fallen_notes_shots.gd` (renderer, slow: the land beyond).
+  Essentials does not plug into `--script` runs that add a scene in `_initialize`; the notes test calls
+  `Chronicle.attach` itself.
 
 ## Loading screens (`scripts/ui/loading/`, autoload `Loading`)
 
@@ -2637,3 +2676,28 @@ lie over the legs and stay out of the body, the ground and back weapons.
   files `secrets-looks/`. secrets_test: 5818 checks, 0 failed.
 - Not done: the grotto dolmen doorways are still themed masonry boxes (only `stone_warm` has a `_cut` key for hewn
   stone); interiors (pale crag walls) unchanged.
+
+## Menus polish pass (2026-12-21)
+- Rendered all 8 pages (`tests/menus_shots.gd`, now covers creatures + chronicle; `-- --plain` ~30 s, over the outpost ~12 min in the cloud).
+- Inventory: Health / Stamina under Attributes read the player's real pools (were gear bonus only, so 0). Crit chance / block reduction show as % (were 0.08 / 0.3). Cost stats (stamina, mana) count lower as better in the green/red compare.
+- Skills: the open tree has a tinted, accent-barred row; active skills wear corner brackets instead of a full square; hovered star glows; bottom row no longer runs into the key hints. The tree canvas takes pad / keyboard focus: d-pad or arrows walk between stars, A / Enter learns, left off the edge returns to the tree list. Tree-list focus survives its rebuild.
+- Settings: `SettingsPanel.embedded` (set by the Settings tab) hides its own heading and Back button and wears UiTheme chips / ghost button, so it matches the other pages. Controls list adds L, U, 1-8. Voice volume slider has a label and %.
+- Creatures: 4-column grid filling the width; known creatures are pad-focusable and select on focus; empty detail card explains the bestiary.
+- Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
+- Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).
+
+## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
+- Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
+  every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.
+- Rimecoil reset to full health in about 1 fight in 4: after its burrow it surfaced on top of the player, and
+  a CharacterBody standing on a turning body inherits its spin (moving-platform velocity), so it spiralled
+  ~40 m away, passed its leash and healed. Mobs now ignore platforms (`platform_floor_layers = 0`,
+  `PLATFORM_ON_LEAVE_DO_NOTHING`) and burrowers surface beside their target. 16 Rimecoil fights, no resets.
+- Monster shots, slashes and dust crashed under GateWardens (a plain Node parent, so
+  `get_parent_node_3d()` was null). `Mob._fx_root()` finds the nearest 3D ancestor instead.
+- The cavern floor stood up as a 0.2 m, 65-degree lip at the Wall face, so walking straight into the fissure
+  stopped dead. `WallCavern.floor_y` now starts 0.2 m under the outpost ground at the face (same height deeper
+  in); `MESH_VERSION` 3 rebuilds the cached rock once.
+- `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
+  and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
+- Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).

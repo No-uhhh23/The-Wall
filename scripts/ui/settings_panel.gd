@@ -12,6 +12,10 @@ signal closed
 
 ## Off when a parent already provides a theme (e.g. the shared UiTheme).
 @export var apply_own_theme := true
+## Inside the in-game menu: no own heading or Back button (the menu has its
+## page title and its own way out), flat glass background, and the page
+## buttons and footer wear the menu's UiTheme so it matches every other tab.
+@export var embedded := false
 
 const ROW_LABEL_WIDTH := 250.0
 
@@ -24,7 +28,18 @@ var _first_focus: Control
 func _ready() -> void:
 	if apply_own_theme:
 		theme = TitleTheme.get_theme()
-	custom_minimum_size = Vector2(760, 540)
+	custom_minimum_size = Vector2(560, 420) if embedded else Vector2(760, 540)
+	if embedded:
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.06, 0.055, 0.095, 0.55)
+		bg.border_color = Color(0.85, 0.66, 0.30, 0.22)
+		bg.set_border_width_all(1)
+		bg.set_corner_radius_all(4)
+		bg.content_margin_left = 28
+		bg.content_margin_right = 28
+		bg.content_margin_top = 20
+		bg.content_margin_bottom = 20
+		add_theme_stylebox_override("panel", bg)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
 	add_child(v)
@@ -33,6 +48,7 @@ func _ready() -> void:
 	heading.theme_type_variation = &"HeadingLabel"
 	heading.text = "Settings"
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.visible = not embedded
 	v.add_child(heading)
 
 	var tabs := HBoxContainer.new()
@@ -46,6 +62,10 @@ func _ready() -> void:
 		b.toggle_mode = true
 		b.button_group = group
 		b.custom_minimum_size = Vector2(150, 42)
+		if embedded:
+			b.theme = UiTheme.get_theme()
+			b.theme_type_variation = &"ChipButton"
+			b.custom_minimum_size = Vector2(130, 36)
 		b.pressed.connect(_show_page.bind(name))
 		tabs.add_child(b)
 		_tab_buttons[name] = b
@@ -85,6 +105,10 @@ func _ready() -> void:
 	var reset := Button.new()
 	reset.text = "Restore defaults"
 	reset.pressed.connect(_on_reset)
+	if embedded:
+		reset.theme = UiTheme.get_theme()
+		reset.theme_type_variation = &"GhostButton"
+		reset.text = "RESTORE DEFAULTS"
 	footer.add_child(reset)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -93,11 +117,13 @@ func _ready() -> void:
 	back.text = "Back"
 	back.custom_minimum_size.x = 160
 	back.pressed.connect(close)
+	back.visible = not embedded
 	footer.add_child(back)
 
 	_tab_buttons["Audio"].button_pressed = true
 	_show_page("Audio")
-	_tab_buttons["Audio"].grab_focus.call_deferred()
+	if not embedded:
+		_tab_buttons["Audio"].grab_focus.call_deferred()
 
 
 func close() -> void:
@@ -106,8 +132,8 @@ func close() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
+	if not is_visible_in_tree() or embedded:
+		return   # embedded: the game menu owns Esc and Q / E
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
