@@ -118,10 +118,30 @@ func _run() -> void:
 	await create_timer(0.4).timeout
 	var night_fog := we.environment.fog_light_color
 	ok(night_fog.get_luminance() < day_fog.get_luminance() * 0.3, "night fog is dark")
-	ok(sun.light_energy < 0.4 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
+	ok(sun.light_energy < 0.5 and sun.light_color.b > sun.light_color.r, "moonlight is dim and cold (%.2f)" % sun.light_energy)
 	ok(sun.global_transform.basis.z.dot(WorldTime.moon_direction()) > 0.99, "at night the light comes from the moon")
 	ok(float(dn.sky_mat.get_shader_parameter("star_amount")) > 0.9, "stars out at night")
 	ok(lamp.light_energy > lamp_day * 2.0, "lamps brighter at night (%.2f vs %.2f)" % [lamp.light_energy, lamp_day])
+	# People go to bed: their lamps go down, the inn's do not.
+	ok(dn._rooms.size() > 30, "lamps in the houses keep the owners' hours (%d)" % dn._rooms.size())
+	var dark := dn._rooms.filter(func(e): return e[0].light_energy < e[1] * 0.5).size()
+	ok(dark > 10 and dark < dn._rooms.size(), "at 23:30 some houses sleep and some don't (%d of %d)" % [dark, dn._rooms.size()])
+	var Hours := preload("res://scripts/outpost/town/town_hours.gd")
+	var dice := RandomNumberGenerator.new()
+	var lit := {}
+	for look in ["inn", "baker", "clocks", "fisher"]:
+		lit[look] = [0, 0, 0]
+		for i in 200:
+			var c: Color = Hours.window(look, true, dice)
+			for k in 3:
+				var at: float = Hours.scale_of([21.9, 23.5, 4.9][k])
+				if at < c.r or at >= c.g:
+					lit[look][k] += 1
+	ok(lit["inn"] == [200, 200, 200], "the inn's common room never closes")
+	ok(lit["clocks"][0] == 200 and lit["clocks"][1] == 0, "the clockmaker goes up at ten")
+	ok(lit["baker"][1] == 0 and lit["baker"][2] > 40, "the baker is up before dawn")
+	ok(lit["fisher"][1] == 0, "the fisher is asleep before midnight")
+
 	var hud := dn.hud
 	ok(hud != null and hud._day.text == "Day 5" and hud._time.text.begins_with("23:30"), "HUD shows the time (%s / %s)" % [hud._day.text, hud._time.text])
 

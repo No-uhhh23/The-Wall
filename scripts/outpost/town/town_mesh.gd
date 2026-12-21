@@ -43,6 +43,11 @@ func pop() -> void:
 	xf = _stack.pop_back()
 
 
+## The hours of the window being built (town_hours.gd), kept in the vertex
+## colours of "pane". White = lit all night.
+var glass := Color.WHITE
+
+
 func _surf(mat: String) -> Dictionary:
 	if not _surfaces.has(mat):
 		_surfaces[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
@@ -92,6 +97,11 @@ func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], norma
 		s.v.append(pts[k])
 		s.n.append(ns[k])
 		s.uv.append(tuv[k])
+	if mat == "pane":
+		if not s.has("c"):
+			s.c = PackedColorArray()
+		for k in 3:
+			s.c.append(glass)
 
 
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, mat: String, uvs: Array = [], normals: Array = []) -> void:
@@ -485,7 +495,7 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_ra
 		var small := ArrayMesh.new() if goods_range > 0.0 else am
 		for key: String in _surfaces:
 			if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
-				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key])
+				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
 		_add_merged(small, "goods", TownMats.GOODS)
 		_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
 		mi = MeshInstance3D.new()

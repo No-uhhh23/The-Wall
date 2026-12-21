@@ -14,6 +14,8 @@ extends Node
 ## "Dynamic music" off keeps it to calm/wild.
 
 const FADE := 2.5
+const SONG_TIME := 120.0      # an outpost song lasts about this long (whole times through)
+const SONG_FADE := 4.0
 const FIGHT_HOLD := 9.0       # seconds the fight music stays after the last blow
 const BOSS_RANGE := 70.0
 const MOOD_DB := {"calm": -5.0, "wild": -6.0, "danger": -7.0, "fight": -6.0, "boss": -5.0}
@@ -41,6 +43,7 @@ var _next_track := ""
 var _next_t := 0.0
 var _played := 0.0
 var _rest_t := 0.0
+var _song_from := 0               # msec: when this song would have begun from the top
 var _fade: Tween
 var _players: Array[AudioStreamPlayer] = []
 var _active := 0
@@ -159,14 +162,18 @@ func _rest(m: String) -> void:
 		tw.tween_callback(p.stop)
 
 
-## The players follow the hour (or shuffle): after two times through, the next one.
+## The outpost's playlist: after about two minutes, at the end of a time through,
+## the players slip into the next song.
 func _next_song() -> void:
-	if not in_outpost() or not Songbook.choice() in [Songbook.DAY, Songbook.SHUFFLE]:
+	if not in_outpost() or Songbook.repeating() != "":
 		return
-	_played += 0.5
 	var p := _players[_active]
-	if p.stream and _played > p.stream.get_length() * PLAYS_BEFORE_REST - FADE:
-		_played = 0.0
+	if p.stream == null:
+		return
+	var length := p.stream.get_length()
+	var times := maxf(1.0, roundf(SONG_TIME / length))
+	if (Time.get_ticks_msec() - _song_from) / 1000.0 > length * times - SONG_FADE:
+		_song_from = Time.get_ticks_msec()      # in case it is the only song on
 		Songbook.next()
 
 
@@ -317,6 +324,7 @@ func _file_for(m: String) -> String:
 
 
 func _play(m: String, s: AudioStream) -> void:
+	var fade := SONG_FADE if m == "calm" and mood == "calm" else FADE
 	var back := m == "wild" or (m == "calm" and mood != "calm")   # pick up where it stopped
 	mood = m
 	var old := _players[_active]
@@ -329,14 +337,16 @@ func _play(m: String, s: AudioStream) -> void:
 	nu.set_meta("track", track)
 	_rest_t = 0.0
 	_played = 0.0
-	nu.play(float(_at.get(track, 0.0)) if back else 0.0)
+	var from := float(_at.get(track, 0.0)) if back else 0.0
+	_song_from = Time.get_ticks_msec() - int(from * 1000.0)
+	nu.play(from)
 	if _fade:
 		_fade.kill()
 	_fade = create_tween().set_parallel()
 	var tw := _fade
-	tw.tween_property(nu, "volume_db", _db(m), IN_FADE.get(m, FADE)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(nu, "volume_db", _db(m), IN_FADE.get(m, fade)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if old.playing:
-		tw.tween_property(old, "volume_db", -60.0, FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_property(old, "volume_db", -60.0, fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tw.chain().tween_callback(old.stop)
 
 
