@@ -1312,17 +1312,31 @@ Not done yet: sounds, real skeletal rigs, map markers for lairs and sites
   `[kind, approx xz, region]`. With a region, the site goes on the flattest
   open ground of that region near xz, 230 m from other sites and 140 m from
   spawns, and turns its front toward the nearest way-in. `find_landmark(name)`.
-- `beyond_castles.gd` (`BeyondCastles`): six castles, themed per region
-  (`THEMES`: vale, highlands, frost, ashen, shimmer, badlands, mire). Levelled
-  stone platform and ramp, gatehouse (arch, half-raised portcullis, open
-  doors, banners, braziers), crenellated curtain walls with walkable
-  wall-walks reached by ramps, round corner towers (cone or dome roofs), an
-  enterable keep with a pillared great hall, throne, braziers and a glowing
-  reliquary chest, a tall keep tower, courtyard well, statue, camp, carts.
-  Ruin knocks gaps in walls and drops roofs. Region dressing: snow and
-  icicles, ember seams and obsidian spires, crystals, ivy, sand and awnings.
-  Metadata on each castle root: `boss_spot`, `garrison_spots`, `chest_spot`,
-  `castle_theme`.
+- `beyond_castles.gd` (`BeyondCastles`), rebuilt Dec 21: six castles about 100 m
+  across. An octagonal curtain wall with a walkable top, a gatehouse between
+  stone guardians, a lower ward (boss arena on the inlaid round), a grand stair
+  to the upper court (`U` = 6 m), a keep with a great hall, a roof terrace and a
+  great spire, a chapel, and a roof stair and bridge to the belvedere (tier-4
+  chest). Roof style, stone, glass and dressing per region (`THEMES`). Three
+  meshes: `Castle` (always drawn), `CastleFine` (to 260 m), `CastleRooms` (to
+  130 m). Surfaces: `art/shaders/castle_ornament.gdshader` through keys like
+  `frieze_frost`, `roofs_ashen`, `glass_vale` (`BeyondMats.PALETTES`).
+  Use `_broken()` for rubble; `TownMesh.hewn` is twenty times the triangles.
+  Metadata on each castle root: `boss_spot`, `garrison_spots`, `garrison_high`
+  (archers' posts), `chest_spot`, `stairs`, `wardflames`, `crypt`, `castle_theme`.
+- Castle ground: `BeyondWorldGen.CASTLES` fixes each castle's spot, height and
+  facing; `_raise_castle_hill` shapes a hill with a level top and a graded road
+  before the passes are cut and tidies the top after (VERSION 12). After moving
+  one: `python3 tools/bake_beyond_passes.py godot --mend`, then
+  `tests/trails_test.gd -- --bake --no-mobs`, then `tests/open_land_test.gd`.
+- Hidden weapon (`castle_secret.gd`): lighting three cold wardflames (belvedere,
+  chapel, wall-walk) opens a carved slab under the upper court; one unique
+  legendary per castle lies on the crypt's plinth (`"hidden": true` in
+  `ItemCatalog`: never dropped or sold). Saved in
+  `SaveGame.extra["castle_secrets"]`.
+- Castle checks: `tests/castle_walk_test.gd` (all six, headless, under a minute),
+  `tests/castle_preview.gd -- "--castle=Duskhold"` (pictures without loading the
+  land), `tests/beyond_castles_test.gd` (garrisons and bosses).
 - `beyond_sites.gd` (`BeyondSites`): The Elder Tree (Deepwood), The Drowned
   Temple (Mirefen), The Geode Crown (Shimmerglass), The Ember Forge (Ashen),
   The Sunken Colossus (Badlands), The Frozen Falls (Frostpeaks), The Giant's
