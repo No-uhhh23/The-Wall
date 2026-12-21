@@ -302,6 +302,8 @@ func _plan_ambush() -> void:
 	var chance := 0.2 + PeopleRoster.trait_of(k, "temper") * 0.3 + (0.2 if people.tier(k) == &"nemesis" else 0.0)
 	if "--ambush" in OS.get_cmdline_user_args():
 		chance = 1.0
+	elif EconomyBalance.is_green():
+		return   # not on someone's first trips
 	if randf() < chance:
 		_ambush_key = k
 		_ambush_t = randf_range(40.0, 90.0) if not "--ambush" in OS.get_cmdline_user_args() else 1.0

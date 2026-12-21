@@ -15,13 +15,19 @@ extends RefCounted
 ## Everything is deterministic from SEED: change SEED for a new world.
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
-const VERSION := 9
+const VERSION := 10
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
 const HALF := (SIZE - 1) * SPACING * 0.5 # 2048 m from centre to edge
 const SEA_LEVEL := 0.0
 const WALL_HEIGHT := 760.0
+
+## Ways through the high ground, worked out once by tools/bake_beyond_passes.py
+## and cut into the finished heights by _carve_passes(). [[x, z, height], ...]
+const PASSES := "res://scripts/beyond/beyond_passes.json"
+const PASS_BED := 6.0                    # half width of the level floor (m)
+const PASS_REACH := 64.0                 # how far the banks can spread (m)
 
 enum Biome { VALE, DEEPWOOD, FROSTPEAKS, BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS }
 
@@ -62,6 +68,7 @@ var _n_canyon: FastNoiseLite
 var _n_warp: FastNoiseLite    # bends ranges and rivers so nothing runs ruler-straight
 var _n_hills: FastNoiseLite   # rolling hills on the lowland biomes
 var _n_river: FastNoiseLite   # zero-crossings are river channels
+var _n_gentle: FastNoiseLite  # where the long escarpments ease into slopes
 var _rows: Array = []
 var _rows_lock := Mutex.new()   # rows are filled from many worker threads at once
 
@@ -88,6 +95,7 @@ func _init() -> void:
 	_n_warp = _noise(10, 1.0 / 700.0, 2)
 	_n_hills = _noise(11, 1.0 / 170.0, 3)
 	_n_river = _noise(12, 1.0 / 1100.0, 2)
+	_n_gentle = _noise(13, 1.0 / 300.0, 2)
 
 
 func _noise(offset: int, freq: float, octaves: int) -> FastNoiseLite:
@@ -104,7 +112,8 @@ func _noise(offset: int, freq: float, octaves: int) -> FastNoiseLite:
 
 ## Fills the arrays, using every CPU core. Call from a thread or accept a
 ## short stall (about a second or two on a desktop).
-func generate() -> void:
+## `passes` false leaves out the carved ways through (only for baking them).
+func generate(passes := true) -> void:
 	_rows.resize(SIZE)
 	var task := WorkerThreadPool.add_group_task(_generate_row, SIZE, -1, true, "beyond terrain")
 	WorkerThreadPool.wait_for_group_task_completion(task)
@@ -130,6 +139,74 @@ func generate() -> void:
 	# Two relax passes take the 4 m "sawtooth" off ridges and cliff lips.
 	_relax()
 	_relax()
+	if passes:
+		_carve_passes()
+
+
+## Cuts the baked passes into the land, so that no valley, plateau or arrival
+## point is walled in: a level floor along each line, with banks that steepen
+## until they meet the ground as it was.
+func _carve_passes() -> void:
+	var lines = JSON.parse_string(FileAccess.get_file_as_string(PASSES))
+	if not lines is Array:
+		push_error("Beyond: no passes in %s, some valleys have no way out" % PASSES)
+		return
+	# Points bucketed by the rows they touch, so rows can run in parallel.
+	var reach := int(PASS_REACH / SPACING)
+	var near: Array[PackedVector3Array] = []
+	near.resize(SIZE)
+	for line: Array in lines:
+		for p: Array in line:
+			var v := Vector3(p[0], p[2], p[1])
+			var row := roundi((v.z + HALF) / SPACING)
+			for zi in range(maxi(row - reach, 0), mini(row + reach, SIZE - 1) + 1):
+				near[zi].append(v)
+	var src := heights
+	_rows.resize(SIZE)
+	var task := WorkerThreadPool.add_group_task(_carve_row.bind(src, near), SIZE, -1, true, "beyond passes")
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var out := PackedFloat32Array()
+	for zi in SIZE:
+		out.append_array(_rows[zi])
+	_rows.clear()
+	heights = out
+
+
+func _carve_row(zi: int, src: PackedFloat32Array, near: Array[PackedVector3Array]) -> void:
+	var row := src.slice(zi * SIZE, (zi + 1) * SIZE)
+	var pts := near[zi]
+	if not pts.is_empty():
+		var z := zi * SPACING - HALF
+		var closest := PackedFloat32Array()
+		var sum := PackedFloat32Array()
+		var level := PackedFloat32Array()
+		closest.resize(SIZE)
+		sum.resize(SIZE)
+		level.resize(SIZE)
+		closest.fill(INF)
+		for p in pts:
+			var dz2 := (p.z - z) * (p.z - z)
+			var half := sqrt(maxf(PASS_REACH * PASS_REACH - dz2, 0.0))
+			var x0 := maxi(ceili((p.x - half + HALF) / SPACING), 0)
+			var x1 := mini(floori((p.x + half + HALF) / SPACING), SIZE - 1)
+			for xi in range(x0, x1 + 1):
+				var dx := xi * SPACING - HALF - p.x
+				var d2 := dx * dx + dz2
+				closest[xi] = minf(closest[xi], d2)
+				# Height of the floor here: the nearest points count most.
+				var w := 1.0 / ((d2 + 9.0) * (d2 + 9.0))
+				sum[xi] += w
+				level[xi] += w * p.y
+		for xi in SIZE:
+			if closest[xi] == INF:
+				continue
+			var d := maxf(sqrt(closest[xi]) - PASS_BED, 0.0)
+			var bank := 0.55 * d + 0.03 * d * d
+			var floor_h := level[xi] / sum[xi]
+			row[xi] = clampf(row[xi], floor_h - bank, floor_h + bank)
+	_rows_lock.lock()
+	_rows[zi] = row
+	_rows_lock.unlock()
 
 
 ## One gentle 3x3 blur over the terraced regions (badlands, highlands). Their
@@ -256,8 +333,10 @@ func sample(x: float, z: float) -> Array:
 		gc += GROUND_COLORS[i] * w
 		rc += ROCK_COLORS[i] * w
 
-	# Long escarpments that cut across every biome except the marsh.
-	var cliff := smoothstep(0.17, 0.215, _n_cliff.get_noise_2d(x, z))
+	# Long escarpments that cut across every biome except the marsh. Every few
+	# hundred metres one eases into a slope you can walk up.
+	var ease_out := smoothstep(-0.05, 0.25, _n_gentle.get_noise_2d(x, z))
+	var cliff := smoothstep(0.17 - 0.05 * ease_out, 0.215 + 0.11 * ease_out, _n_cliff.get_noise_2d(x, z))
 	h += cliff * 38.0 * (1.0 - weights[Biome.MIREFEN] / total)
 
 	# Mountain ring on the west, north and east edges.
@@ -365,7 +444,13 @@ func normal_at(x: float, z: float) -> Vector3:
 # --- Cache --------------------------------------------------------------
 
 static func cache_path() -> String:
-	return "user://beyond_cache_v%d_%d.bin" % [VERSION, SEED]
+	return "user://beyond_cache_v%d_%d_%s.bin" % [VERSION, SEED, passes_key()]
+
+
+## Changes whenever the passes are baked again, so nothing kept from the land
+## as it was before gets used.
+static func passes_key() -> String:
+	return FileAccess.get_md5(PASSES).left(8)
 
 
 func save_cache() -> void:
