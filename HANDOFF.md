@@ -183,9 +183,21 @@ where it left the published `main`), not with a plain `git merge`.
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
       Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
       now stands on them; not yet walked: climb up and go in at the door, north side).
-      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
-      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
-      see `terrain_pbr.gdshader`.
+      Dec 21 (PR "Replace remaining plain shapes"): Millbrook rebuilt: three real
+      `TownBuilding` cottages (rooms, thatch, chimneys) on hewn footings with steps, one
+      roofless stone ruin, a stone tower mill (door, windows, gallery, thatched cap, tail
+      pole, lattice sails: two canvas, two furled), split-rail fence with fallen rails, the
+      town well, haystack, cart. Elder Tree crown is leaf sprays ("crown" plants via
+      `TownProps.grow`), not green balls. Drowned Temple: sculpted idol faces
+      (`town_ruins.gd` `_face`), clumped reeds with cattails, notched lily pads. Site rocks
+      (`_rock`) are `TownProps.boulder`. Hay bales everywhere are soft tied straw
+      (`TownDetails.hay`). `BeyondMats.commit_paced` now also places `tm.pot` / `tm.herb`
+      (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
+      in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
+      --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
+      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
+      plain boxes and cylinders under the masonry texture; notice board and crates
+      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -321,6 +333,29 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Asset cleanup (Dec 20)
+
+- Audit result: almost every asset is used. Most are loaded by a name built at
+  runtime, so a plain grep calls them "unused" when they are not: armour
+  meshes `models/people/<set>_<slot>_<sex>.res` and icons
+  `art/items/icons/<id or icon_of>.png` (checked against ItemCatalog and
+  LootCatalog: every icon and mesh is used), `audio/combat/` (whole folder
+  loaded by CombatSounds), `audio/music/<region>_<day|night>.ogg`,
+  `models/beyond/<name>[_shape].res`, `art/shaders/<key>.gdshader` (TownMats),
+  `scenes/characters/materials/<class>_*.gdshader`, the VRMs. Check those
+  patterns before deleting anything.
+- Deleted (nothing loaded them): `art/materials/classes/` (old class presets),
+  `art/materials/{cliff_warm,ice,sand,snow,foliage_*,terrain_highlands_snow}.tres`,
+  `art/shaders/toon_liquid` and `toon_void` (only those presets used them),
+  `scenes/wall/materials/wall_eyes.gdshader` (eyes removed Dec 19),
+  `scenes/ui/menus/game_menu.tscn` (main.gd uses `GameMenu.new()`).
+- Icons are NOT atlased: 368 icons, 9 MB, loaded by path in many menus; the
+  gain is too small for the risk.
+- Cloud import cache (`/mnt/project-files/cache/godot_import_cache.tgz`) held
+  ~12,000 stale imported .ogg files from old voice clips (now `.vpack`).
+  Pruned: `.godot/imported` went from 361 MB to 140 MB. To prune again, keep only
+  files named in the `dest_files` of the repo's `.import` files.
 
 ## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
 Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
