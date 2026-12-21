@@ -39,12 +39,12 @@ func _initialize() -> void:
 	if not outpost:
 		scene.terrain.viewer = cam
 	for p: SecretPlace in secrets.places:
-		if only != "" and p.def.id != only:
+		if only != "" and not (String(p.def.id) in only.split(",")):
 			continue
 		var views := []
 		match String(p.def.form):
 			"grotto":
-				views = [["out", Vector3(9, 6, 22), Vector3(0, 2.5, 4)], ["in", Vector3(0.0, 1.9, 4.0), Vector3(0, 1.3, -6.5)]]
+				views = [["out", Vector3(9, 6, 22), Vector3(0, 2.5, 4)], ["front", Vector3(-1.5, 4.0, 19), Vector3(0, 4.0, 8)], ["in", Vector3(0.0, 1.9, 4.0), Vector3(0, 1.3, -6.5)]]
 			"vault":
 				views = [["out", Vector3(12, 7, 26), Vector3(0, 3.5, 6)], ["in", Vector3(0.0, 2.2, 5.5), Vector3(0, 1.4, -8)]]
 			"ring":

@@ -173,11 +173,21 @@ static func sell_price(shop: Dictionary, it: Dictionary) -> int:
 	var rate := float(shop.get("buy_rate", 0.4))
 	if shop.has("ore_rate") and is_ore(it.id):
 		rate = float(shop.ore_rate)
+	if collector_bounty(shop, it):
+		rate *= 1.0 + LootCatalog.COLLECTOR_BOUNTY
 	return maxi(int(floor(value * rate * SkillRuntime.sell_mult())), 1)
+
+
+## The Relic Vault pays a one-time bounty for each collection made whole
+## (and buys a finished set whatever kind of item it is).
+static func collector_bounty(shop: Dictionary, it: Dictionary) -> bool:
+	return shop.get("id", "") == "relic_vault" and LootCatalog.bounty_open(LootCatalog.collection_of_result(StringName(it.get("id", &""))))
 
 
 static func buys(shop: Dictionary, it: Dictionary) -> bool:
 	var kinds: Array = shop.get("buys", [])
+	if shop.get("id", "") == "relic_vault" and LootCatalog.collection_of_result(StringName(it.get("id", &""))) != "":
+		return true
 	return "all" in kinds or it.get("kind", "") in kinds or (shop.has("ore_rate") and is_ore(it.get("id", &"")))
 
 
@@ -451,7 +461,13 @@ static func sell(shop: Dictionary, bag_index: int, n := 1) -> String:
 	n = mini(n, int(PlayerData.bag[bag_index].count))
 	if not _remove_at(bag_index, n):
 		return "Nothing to sell."
-	PlayerData.add_gold(price * n)
+	var gold := price * n
+	if collector_bounty(shop, it):
+		# the bounty is paid once: any more of the same set sell at the usual rate
+		LootCatalog.claim_bounty(LootCatalog.collection_of_result(id))
+		gold = price + sell_price(shop, it) * (n - 1)
+		Combat.events.notice.emit("%s pays a collector's bounty for %s." % [shop.keeper, it.name])
+	PlayerData.add_gold(gold)
 	note_sold(shop, id, n, price)
 	if it.kind in ["loot", "map"]:
 		_journey_event(&"sold_loot")
