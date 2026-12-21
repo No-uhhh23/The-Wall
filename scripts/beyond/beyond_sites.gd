@@ -26,6 +26,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
 const Hewn := preload("res://scripts/beyond/hewn.gd")                  # sculpted masonry
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
+const TownRuinsScript := preload("res://scripts/outpost/town/town_ruins.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
 var root: Node3D
@@ -93,7 +94,8 @@ func _obsidian(at: Vector3, dir: Vector3, radius: float, length: float) -> void:
 
 
 func _rock(p: Vector3, s: Vector3, mat: String, collide := false) -> void:
-	tm.blob(p, s, mat, 7, 4)
+	# split, chipped stone (TownProps.boulder), not a smooth blob
+	TownProps.boulder(tm, p, s, int(p.x * 37.0 + p.z * 11.0 + s.y * 5.0), mat)
 	if collide:
 		var sh := SphereShape3D.new()
 		sh.radius = minf(s.x, minf(s.y, s.z))
@@ -128,19 +130,40 @@ func _elder_tree() -> void:
 		end.y = _ground(end.x, end.z) - 1.0
 		var mid := d * far * 0.5 + Vector3(0, rng.randf_range(2.5, 4.5), 0)
 		tm.tube([d * r * 0.6 + Vector3(0, 6.0, 0), d * r * 1.1 + Vector3(0, 3.5, 0), mid, end], [2.2, 1.8, 1.1, 0.5], "bark", 8)
-	# Branches and the canopy: big cloud-like masses.
+	# Branches and the canopy: sprays of real leaves (the Heart Tree's
+	# "crown" plant, grown huge), clustered at the branch tips and domed over
+	# the top, open underneath so light falls between them.
 	var crown := pts[7] as Vector3
+	var leaves := []
+	var tints := [Color(0.3, 0.42, 0.2), Color(0.36, 0.48, 0.22), Color(0.26, 0.38, 0.2), Color(0.46, 0.52, 0.24)]
 	for k in 7:
 		await Pace.rest("site: elder_tree")
 		var a := TAU * k / 7.0 + rng.randf() * 0.4
 		var d := Vector3(cos(a), 0, sin(a))
 		var start := crown + Vector3(0, -rng.randf_range(4.0, 14.0), 0)
 		var tip := start + d * rng.randf_range(16.0, 26.0) + Vector3(0, rng.randf_range(4.0, 10.0), 0)
-		tm.tube([start, start.lerp(tip, 0.5) + Vector3(0, 3.0, 0), tip], [1.6, 1.0, 0.5], "bark", 7)
-		tm.blob(tip + Vector3(0, 2.0, 0), Vector3(rng.randf_range(8.0, 11.0), rng.randf_range(5.0, 7.0), rng.randf_range(8.0, 11.0)), "leaf_dark", 12, 6)
-		tm.blob(tip + d * 4.0 + Vector3(0, 4.0, 0), Vector3.ONE * rng.randf_range(5.0, 7.0), "leaf", 10, 5)
-	tm.blob(crown + Vector3(0, 6.0, 0), Vector3(15.0, 9.0, 15.0), "leaf_dark", 14, 7)
-	tm.blob(crown + Vector3(3.0, 12.0, -2.0), Vector3(9.0, 6.0, 9.0), "leaf", 12, 6)
+		var bend := start.lerp(tip, 0.5) + Vector3(0, 3.0, 0)
+		tm.tube([start, bend, tip], [1.6, 1.0, 0.5], "bark", 7)
+		# side boughs, each ending in leaves
+		for j in 2:
+			var from := start.lerp(bend, 0.6 + j * 0.3)
+			var side := d.rotated(Vector3.UP, (0.9 if j == 0 else -0.9)) * rng.randf_range(7.0, 10.0)
+			var end := from + side + Vector3(0, rng.randf_range(2.0, 5.0), 0)
+			tm.tube([from, from.lerp(end, 0.5) + Vector3(0, 1.0, 0), end], [0.7, 0.45, 0.2], "bark", 6)
+			leaves.append([end + Vector3(0, -1.0, 0), rng.randf_range(2.6, 3.4)])
+		for j in 4:
+			var off := Vector3(rng.randf_range(-4, 4), rng.randf_range(-1.5, 2.5), rng.randf_range(-4, 4))
+			leaves.append([tip + off + d * 2.0 - Vector3(0, 2.0, 0), rng.randf_range(3.2, 4.4)])
+	for k in 34:
+		var y := 1.0 - 1.2 * (k + 0.5) / 34.0
+		var a := k * 2.39996
+		var rr := sqrt(maxf(0.0, 1.0 - y * y))
+		leaves.append([crown + Vector3(cos(a) * rr * 18.0, 1.0 + y * 10.0, sin(a) * rr * 18.0), rng.randf_range(3.6, 4.8)])
+	var field := []
+	for i in leaves.size():
+		var l: Array = leaves[i]
+		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(l[1])), l[0]), tints[i % tints.size()]])
+	await TownProps.grow(root, field)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
 		await Pace.rest("site: elder_tree")
@@ -153,8 +176,8 @@ func _elder_tree() -> void:
 	# A small shrine in the hollow between two roots.
 	var sp := Vector3(0, 0, r + 3.5)
 	sp.y = _ground(sp.x, sp.z)
-	tm.box(sp + Vector3(0, 0.4, 0), Vector3(2.6, 0.8, 1.8), "stone_moss")
-	tm.box(sp + Vector3(0, 1.6, 0.5), Vector3(1.6, 1.6, 0.5), "stone_moss")
+	tm.hewn(sp + Vector3(0, 0.4, 0), Vector3(2.6, 0.8, 1.8), "stone", Vector3(0, 4, 0), true)
+	tm.hewn(sp + Vector3(0, 1.6, 0.5), Vector3(1.6, 1.6, 0.5), "stone", Vector3(0, 4, -2), true, 0.3)
 	tm.blob(sp + Vector3(0, 1.3, -0.2), Vector3(0.35, 0.35, 0.35), "spirit", 8, 4)
 	_lights.append([sp + Vector3(0, 2.0, -0.8), Color(0.55, 1.0, 0.75), 14.0])
 	_lights.append([Vector3(0, 3.0, -14.0), Color(0.45, 0.95, 0.8), 18.0])
@@ -203,24 +226,44 @@ func _drowned_temple() -> void:
 	tm.cyl(Vector3(0, top, 0), 6.0, 0.4, "marble", 24)
 	tm.cyl(Vector3(0, top + 0.05, 0), 4.8, 0.45, "bog_glow", 24)
 	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
-	# Idol heads half submerged at the front corners.
+	# Idol heads half sunk at the front corners: sculpted sleeping faces in
+	# circlets (the outpost's own ruined faces), a bog-light under the lids.
+	var ruins: RefCounted = TownRuinsScript.new()
+	ruins.rng.seed = 5150
 	for sx: float in [-1.0, 1.0]:
 		await Pace.rest("site: drowned_temple")
-		var p := Vector3(sx * 17.0, g + 0.5, -18.0)
-		tm.blob(p, Vector3(2.8, 3.6, 2.8), stone, 10, 6)
-		tm.box(p + Vector3(0, 2.0, -2.2), Vector3(3.2, 0.5, 0.6), stone, Vector3.ZERO, false)
+		var p := Vector3(sx * 17.0, g + 0.4, -18.0)
+		var size := 3.0
+		tm.push_at(p, 180.0 + sx * 14.0, Vector3(-16, 0, sx * 7.0))
+		ruins._face(tm, size, 0.8)
 		for ex: float in [-1.0, 1.0]:
-			tm.blob(p + Vector3(ex * 0.9, 1.0, -2.45), Vector3(0.45, 0.35, 0.2), "bog_glow", 6, 3)
-	# Reeds and lily pads.
+			tm.blob(Vector3(sin(ex * 0.36) * 0.74 * size * 1.03, sin(0.13) * 1.04 * size, cos(0.36) * 0.86 * size * 1.04), Vector3(0.32, 0.1, 0.12), "bog_glow", 6, 3)
+		tm.pop()
+	# Reeds in clumps, cattails among them, and lily pads.
 	for k in 70:
 		await Pace.rest("site: drowned_temple")
 		var a := rng.randf() * TAU
 		var d := rng.randf_range(23.0, 37.0)
 		var p := Vector3(cos(a) * d, g + 0.3, sin(a) * d)
 		if k % 3 == 0:
-			tm.cyl(p + Vector3(0, 0.06, 0), rng.randf_range(0.4, 0.9), 0.04, "leaf", 8)
+			# a pad with its notch, flat on the water, and now and then a flower
+			var pr := rng.randf_range(0.4, 0.9)
+			var turn := rng.randf() * TAU
+			for i in 10:
+				var a0 := turn + 0.35 + (TAU - 0.5) * i / 10.0
+				var a1 := turn + 0.35 + (TAU - 0.5) * (i + 1) / 10.0
+				tm.tri(p + Vector3(0, 0.07, 0), p + Vector3(cos(a1) * pr, 0.06, sin(a1) * pr), p + Vector3(cos(a0) * pr, 0.06, sin(a0) * pr), "leaf")
+			if rng.randf() < 0.3:
+				tm.herb("flowers", p + Vector3(0, 0.08, 0), 0.5, turn, Color(0.98, 0.9, 0.94))
 		else:
-			tm.box(p + Vector3(0, 1.0, 0), Vector3(0.08, 2.0 + rng.randf(), 0.08), "leaf_dark", Vector3(rng.randf_range(-10, 10), 0, rng.randf_range(-10, 10)), false)
+			for i in rng.randi_range(4, 7):
+				var o := p + Vector3(rng.randf_range(-0.5, 0.5), -0.3, rng.randf_range(-0.5, 0.5))
+				var tall := rng.randf_range(1.6, 2.8)
+				var lean := Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4))
+				tm.tube([o, o + Vector3(0, tall * 0.55, 0) + lean * 0.3, o + Vector3(0, tall, 0) + lean], [0.045, 0.035, 0.008], "leaf_dark", 3)
+				if i == 0 and rng.randf() < 0.5:
+					var head := o + Vector3(0, tall * 0.8, 0) + lean * 0.7
+					tm.tube([head, head + Vector3(0, 0.32, 0) + lean * 0.1], [0.05, 0.05], "wood_dark", 5)
 	_boss_spot = Vector3(0, top + 0.3, 0)
 
 
