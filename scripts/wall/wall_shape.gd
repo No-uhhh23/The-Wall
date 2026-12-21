@@ -281,6 +281,7 @@ func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> D
 			verts[k] = Vector3(x, y, bend(x) + lean(x, y) + s.x)
 			cols[k] = color(x, y, s)
 			real_y[k] = y
+	_snap_fissure(verts, xs, ys, nx, ny)
 	# Crest: pull the top row back and down a little so it reads as a lip.
 	var norms := PackedVector3Array()
 	norms.resize(nx * ny)
@@ -327,13 +328,15 @@ func _collision_strips(verts: PackedVector3Array, xs: PackedFloat32Array, ys: Pa
 			if ys[j] >= collide_top:
 				break
 			var ymid := (ys[j] + ys[j + 1]) * 0.5
-			if is_open(xmid, ymid, hw):
-				continue
 			var a := j * nx + i
 			var b := a + 1
 			var c := a + nx
 			var d := c + 1
-			faces.append_array([verts[a], verts[c], verts[b], verts[b], verts[c], verts[d]])
+			var mouth := ymid < shaft_height and _in_mouth(xmid, hw)
+			if not mouth and not _tri_open(verts[a], verts[c], verts[b]):
+				faces.append_array([verts[a], verts[c], verts[b]])
+			if not mouth and not _tri_open(verts[b], verts[c], verts[d]):
+				faces.append_array([verts[b], verts[c], verts[d]])
 	if not faces.is_empty():
 		out.append([(x_start + xs[nx - 1]) * 0.5, faces])
 	return out
@@ -364,13 +367,18 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 		var ymid := (ys[j] + ys[j + 1]) * 0.5
 		for i in nx - 1:
 			var xmid := (xs[i] + xs[i + 1]) * 0.5
-			if is_open(xmid, ymid, hw):
+			if ymid < shaft_height and _in_mouth(xmid, hw):
 				continue   # leave the shaft mouths open
 			var a := (j - j0) * nx + i
 			var b := a + 1
 			var c := a + nx
 			var d := c + 1
-			idx.append_array([a, c, b, b, c, d])
+			# The fissure is cut per triangle along vertices snapped to its edge
+			# (_snap_fissure), so its outline follows the crack, not the grid.
+			if not _tri_open(pv[a], pv[c], pv[b]):
+				idx.append_array([a, c, b])
+			if not _tri_open(pv[b], pv[c], pv[d]):
+				idx.append_array([b, c, d])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = pv
@@ -379,6 +387,52 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 	arr[Mesh.ARRAY_TEX_UV] = puv
 	arr[Mesh.ARRAY_INDEX] = idx
 	return arr
+
+
+## Half width of the hole cut in the face at height y (a little inside the
+## fissure, so the cave rock behind always backs the cut edge).
+func _cut_half(y: float) -> float:
+	return fissure_half(y) - 0.4
+
+
+## Moves the face vertex nearest each edge of the fissure onto that edge, row
+## by row, so the hole's outline runs along the crack instead of in grid steps.
+func _snap_fissure(verts: PackedVector3Array, xs: PackedFloat32Array, ys: PackedFloat32Array, nx: int, ny: int) -> void:
+	if is_nan(fissure_x):
+		return
+	for j in ny:
+		var y := ys[j]
+		if y >= fissure_top:
+			continue
+		var h := _cut_half(y)
+		if h <= 0.3:
+			continue
+		var c := fissure_centre(y)
+		var il := _nearest_col(xs, c - h)
+		var ir := _nearest_col(xs, c + h)
+		if ir - il < 2:
+			continue
+		verts[j * nx + il].x = c - h
+		verts[j * nx + ir].x = c + h
+
+
+func _nearest_col(xs: PackedFloat32Array, x: float) -> int:
+	var i := xs.bsearch(x)
+	if i > 0 and (i >= xs.size() or absf(xs[i - 1] - x) < absf(xs[i] - x)):
+		i -= 1
+	return i
+
+
+## True when the whole triangle lies inside the fissure's hole.
+func _tri_open(a: Vector3, b: Vector3, c: Vector3) -> bool:
+	if is_nan(fissure_x):
+		return false
+	for p: Vector3 in [a, b, c]:
+		if p.y > fissure_top:
+			return false
+		if absf(p.x - fissure_centre(p.y)) > _cut_half(p.y) + 0.02:
+			return false
+	return true
 
 
 func _in_mouth(x: float, hw: float) -> bool:

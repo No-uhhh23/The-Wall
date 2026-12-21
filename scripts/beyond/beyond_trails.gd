@@ -51,6 +51,8 @@ var edges: Array = []
 var links: Array = []
 ## Abandoned camps beside the trails: [{xz, edge, s, yaw}]
 var camps: Array = []
+## Other things in the way, hidden places mostly: [[xz, radius]]. Set before build().
+var avoid: Array = []
 var gen: BeyondWorldGen
 var solved_in_ms := 0                     # 0 when the stored network was used
 var mask_texture: ImageTexture
@@ -171,9 +173,10 @@ func build(beyond: Node3D) -> void:
 		var t0 := Time.get_ticks_msec()
 		var solved := {}
 		var world := gen
+		var keep_off := avoid
 		# Pure data, so on a worker: a loading screen up meanwhile keeps moving.
 		await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
-			var d := solve(world, places)
+			var d := solve(world, places, keep_off)
 			d["key"] = key
 			d["mask"] = draw_mask(d.edges)
 			_store(d)
@@ -335,7 +338,9 @@ func total_length() -> float:
 static func gather_places(beyond: Node3D) -> Array:
 	var out := []
 	for m in beyond.get_node("Spawns").get_children():
-		out.append({"xz": _flat(m.position), "centre": _flat(m.transform * Vector3(0, 0, 18)), "r": 13.0,
+		# An arch's crag (beyond_arch.gd) is a horseshoe about 70 m across with
+		# its arms reaching past the spawn: the only way in is from the front.
+		out.append({"xz": _flat(m.transform * Vector3(0, 0, -24)), "centre": _flat(m.transform * Vector3(0, 0, 14)), "r": 36.0,
 			"name": String(m.get_meta("title", m.name)), "kind": "arch", "major": true})
 	for l in beyond.get_node("Landmarks").get_children():
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
@@ -344,7 +349,9 @@ static func gather_places(beyond: Node3D) -> Array:
 		var r := 24.0
 		match kind:
 			"castle": r = 47.0
-			"circle", "arch", "beacon": r = 18.0
+			"circle": r = 18.0
+			"arch": r = 44.0
+			"beacon", "ribs": r = 34.0
 			"colossus", "elder_tree", "giants_stair", "frozen_falls", "hamlet": r = 36.0
 		# Castles and sites face local -Z: the trail comes to the gate.
 		var gate: Vector3 = l.transform * Vector3(0, 0, -(r + 3.0))
@@ -360,7 +367,7 @@ static func gather_places(beyond: Node3D) -> Array:
 
 
 static func places_key(places: Array) -> int:
-	var parts := PackedStringArray([str(VERSION), str(BeyondWorldGen.VERSION), str(BeyondWorldGen.SEED)])
+	var parts := PackedStringArray([str(VERSION), str(BeyondWorldGen.VERSION), str(BeyondWorldGen.SEED), BeyondWorldGen.passes_key()])
 	for p in places:
 		parts.append("%s:%d:%d" % [p.name, roundi(p.xz.x / 2.0), roundi(p.xz.y / 2.0)])
 	return hash("|".join(parts))
@@ -380,8 +387,8 @@ static func _cell_xz(c: Vector2i) -> Vector2:
 	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL - Vector2(HALF, HALF)
 
 
-static func solve(world: BeyondWorldGen, places: Array) -> Dictionary:
-	var weights := _cell_weights(world, places)
+static func solve(world: BeyondWorldGen, places: Array, avoid: Array) -> Dictionary:
+	var weights := _cell_weights(world, places, avoid)
 	var star := AStarGrid2D.new()
 	star.region = Rect2i(0, 0, N, N)
 	star.cell_size = Vector2(CELL, CELL)
@@ -453,7 +460,7 @@ static func solve(world: BeyondWorldGen, places: Array) -> Dictionary:
 
 
 ## How hard each 8 m cell is to cross (1 = easiest).
-static func _cell_weights(world: BeyondWorldGen, places: Array) -> PackedFloat32Array:
+static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) -> PackedFloat32Array:
 	var wander := FastNoiseLite.new()
 	wander.seed = BeyondWorldGen.SEED + 4001
 	wander.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
@@ -476,6 +483,8 @@ static func _cell_weights(world: BeyondWorldGen, places: Array) -> PackedFloat32
 			var c := 2.6 + slope * slope * 46.0
 			if slope > 0.62:
 				c += 220.0       # cliffs: only when there is no way round
+			if slope > 0.8 or _steepest(h, i) > 0.95:
+				c += 900.0       # too steep to climb, or right beside it
 			if here < 0.3:
 				c += 14.0        # wet feet
 				if here < DEEP:
@@ -488,8 +497,12 @@ static func _cell_weights(world: BeyondWorldGen, places: Array) -> PackedFloat32
 			if z > N - 14 or x < 8 or z < 8 or x > N - 9:
 				c += 200.0       # the Wall's foot and the edge mountains
 			w[z * N + x] = c
-	# Go round the places themselves, not through them.
-	for p in places:
+	# Go round the places themselves, not through them, and round the hidden
+	# ones too (no trail leads to those).
+	var solid := places.duplicate()
+	for a in avoid:
+		solid.append({"centre": a[0], "r": a[1], "kind": "hidden"})
+	for p in solid:
 		var r := float(p.r)
 		var c := _cell_of(p.centre)
 		var rc := int(ceil(r / CELL)) + 1
@@ -499,8 +512,19 @@ static func _cell_weights(world: BeyondWorldGen, places: Array) -> PackedFloat32
 				if q.x < 0 or q.y < 0 or q.x >= N or q.y >= N:
 					continue
 				if _cell_xz(q).distance_to(p.centre) < r:
-					w[q.y * N + q.x] += 120.0
+					w[q.y * N + q.x] += 120.0 if p.kind == "castle" else 900.0
 	return w
+
+
+## Steepest step (rise per metre) among the nine samples around sample i.
+static func _steepest(h: PackedFloat32Array, i: int) -> float:
+	var size := BeyondWorldGen.SIZE
+	var worst := 0.0
+	for o in [i - size, i, i + size]:
+		worst = maxf(worst, maxf(absf(h[o + 1] - h[o]), absf(h[o] - h[o - 1])))
+	for o in [i - 1, i, i + 1]:
+		worst = maxf(worst, maxf(absf(h[o + size] - h[o]), absf(h[o] - h[o - size])))
+	return worst / BeyondWorldGen.SPACING
 
 
 ## Which of the main places to join: [[i, j]], a spanning tree plus shortcuts.

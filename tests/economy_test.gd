@@ -47,15 +47,18 @@ func _run() -> void:
 
 
 func _levels() -> void:
-	ok(EconomyBalance.mob_level(0.0, 1) == 1, "level 1 player by the Wall meets level 1")
-	ok(EconomyBalance.mob_level(0.0, 30) == 12, "the Wall's band caps at 12")
-	ok(EconomyBalance.mob_level(1.0, 1) == 13, "the far north never drops below 13")
-	ok(EconomyBalance.mob_level(1.0, 40) == 40, "the far north reaches 40")
+	ok(EconomyBalance.mob_level(0.0, 1) == 1, "level 1 player at the first gate meets level 1")
+	var gate: Vector2 = BeyondTravel.SPAWNS[GateLocks.FIRST_GATE].xz
+	ok(EconomyBalance.zone_t(gate) == 0.0, "the first gate is zone 0")
+	ok(EconomyBalance.mob_level(EconomyBalance.zone_t(gate), 1, 1) <= 2, "nothing above level 2 waits at the first gate")
+	ok(EconomyBalance.mob_level(0.0, 30) == 12, "the first band caps at 12")
+	ok(EconomyBalance.mob_level(1.0, 1) == 13, "the farthest lands never drops below 13")
+	ok(EconomyBalance.mob_level(1.0, 40) == 40, "the farthest lands reach 40")
 	ok(EconomyBalance.boss_level(0.0, 1) == EconomyBalance.BOSS_MIN, "bosses are at least level %d" % EconomyBalance.BOSS_MIN)
 	var last := 0
 	for i in 11:
 		var c := EconomyBalance.zone_cap(i / 10.0)
-		ok(c >= last and EconomyBalance.zone_floor(i / 10.0) <= c, "bands rise northward (%.1f)" % (i / 10.0))
+		ok(c >= last and EconomyBalance.zone_floor(i / 10.0) <= c, "bands rise with distance (%.1f)" % (i / 10.0))
 		last = c
 	var m := _spawn(&"thornback_boar", 20)
 	ok(is_equal_approx(m.max_health, 70.0 * EconomyBalance.mob_hp_mult(20)), "level 20 boar health %.0f" % m.max_health)

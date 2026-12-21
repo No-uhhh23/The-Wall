@@ -2,14 +2,16 @@ extends Node3D
 ## Title screen: the project's main scene. A living backdrop (TitleBackdrop:
 ## dusk, the Wall looming, mist and embers) with the menu on the left.
 ##
-##   Continue      -> GameFlow.continue_game (only when a save exists)
-##   New Journey   -> class select (asks first if it would replace a save)
+##   Continue      -> the character played last (only when a save exists)
+##   Load Journey  -> SavesPanel: every character, to play or erase
+##   New Journey   -> class select; takes a free save slot, replaces nothing
 ##   Settings      -> SettingsPanel
 ##   Quit
 ##
 ## Keyboard, mouse and gamepad all work: hovering an entry focuses it, so the
 ## gold marker always shows the current choice.
 
+const SavesPanel := preload("res://scripts/ui/saves_panel.gd")
 const VERSION_TEXT := "Prototype  ·  December 2026"
 
 var _ui: Control
@@ -95,18 +97,7 @@ func _build_ui() -> void:
 	_menu = VBoxContainer.new()
 	_menu.add_theme_constant_override("separation", 6)
 	col.add_child(_menu)
-	var has_save := SaveGame.exists() and SaveGame.load_game()
-	if has_save:
-		_add_entry("Continue", _on_continue, SaveGame.summary())
-	_add_entry("New Journey", _on_new_journey,
-			"" if has_save else "Climb to the outpost beneath the Wall.")
-	_add_entry("Settings", _on_settings)
-	if not OS.has_feature("web"):
-		_add_entry("Quit", _on_quit)
-	# Wrap focus top <-> bottom.
-	if _entries.size() > 1:
-		_entries[0].focus_neighbor_top = _entries[0].get_path_to(_entries[-1])
-		_entries[-1].focus_neighbor_bottom = _entries[-1].get_path_to(_entries[0])
+	_fill_menu()
 
 	var bottom_gap := Control.new()
 	bottom_gap.custom_minimum_size.y = 40
@@ -137,6 +128,30 @@ func _build_ui() -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_fade)
+
+
+## Builds the entries; again after a character was erased.
+func _fill_menu() -> void:
+	for c in _menu.get_children():
+		_menu.remove_child(c)
+		c.queue_free()
+	_entries.clear()
+	_last_focus = null
+	var saves := SaveGame.list()
+	var readable := saves.filter(func(s: Dictionary) -> bool: return s.ok)
+	if not readable.is_empty():
+		_add_entry("Continue", _on_continue, SaveGame.summary(readable[0]))
+	if not saves.is_empty():
+		_add_entry("Load Journey", _on_load_journey)
+	_add_entry("New Journey", _on_new_journey,
+			"" if not saves.is_empty() else "Climb to the outpost beneath the Wall.")
+	_add_entry("Settings", _on_settings)
+	if not OS.has_feature("web"):
+		_add_entry("Quit", _on_quit)
+	# Wrap focus top <-> bottom.
+	if _entries.size() > 1:
+		_entries[0].focus_neighbor_top = _entries[0].get_path_to(_entries[-1])
+		_entries[-1].focus_neighbor_bottom = _entries[-1].get_path_to(_entries[0])
 
 
 func _add_entry(text: String, action: Callable, sub: String = "") -> void:
@@ -249,18 +264,21 @@ func _intro_animation() -> void:
 # --- actions ----------------------------------------------------------------
 
 func _on_continue() -> void:
-	if not _game_scripts_ok():
-		return
+	if _game_scripts_ok():
+		_play(SaveGame.latest_slot())
+
+
+func _play(slot: int) -> void:
 	_leave(func() -> void:
-		if not GameFlow.continue_game(get_tree()):
+		if not GameFlow.continue_game(get_tree(), slot):
 			get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
 
 
 func _on_new_journey() -> void:
 	if not _game_scripts_ok():
 		return
-	if SaveGame.exists():
-		_confirm_new_journey()
+	if SaveGame.first_free_slot() < 0:
+		_open_saves("Every place is taken. Erase a traveller to make room for a new one.")
 	else:
 		_leave(func() -> void: get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT))
 
@@ -344,43 +362,25 @@ func _on_quit() -> void:
 	tw.tween_callback(get_tree().quit)
 
 
-func _confirm_new_journey() -> void:
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(620, 0)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 16)
-	panel.add_child(v)
-	var h := Label.new()
-	h.theme_type_variation = &"HeadingLabel"
-	h.text = "Begin a new journey?"
-	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(h)
-	var body := Label.new()
-	body.text = "Your current traveller will be forgotten:\n%s" % SaveGame.summary()
-	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	body.add_theme_color_override("font_color", TitleTheme.IVORY_DIM)
-	v.add_child(body)
-	v.add_child(HSeparator.new())
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
-	v.add_child(row)
-	var keep := Button.new()
-	keep.text = "Keep my journey"
-	keep.custom_minimum_size = Vector2(230, 48)
-	keep.pressed.connect(_close_overlay)
-	row.add_child(keep)
-	var anew := Button.new()
-	anew.text = "Begin anew"
-	anew.theme_type_variation = &"DangerButton"
-	anew.custom_minimum_size = Vector2(230, 48)
-	anew.pressed.connect(func() -> void:
+## Every character on disk: play one, erase one, or start another.
+func _on_load_journey() -> void:
+	_open_saves("")
+
+
+func _open_saves(note: String) -> void:
+	var p := SavesPanel.new()
+	p.note = note
+	_open_overlay(p)
+	p.closed.connect(_close_overlay)
+	p.changed.connect(_fill_menu)
+	p.picked.connect(func(slot: int) -> void:
+		if not _game_scripts_ok():   # replaces this panel with what to do about it
+			return
 		_close_overlay()
-		_leave(func() -> void: get_tree().change_scene_to_file(GameFlow.CHARACTER_SELECT)))
-	row.add_child(anew)
-	_open_overlay(panel)
-	keep.grab_focus.call_deferred()
+		_play(slot))
+	p.new_journey.connect(func() -> void:
+		_close_overlay()
+		_on_new_journey())
 
 
 func _open_overlay(content: Control) -> void:

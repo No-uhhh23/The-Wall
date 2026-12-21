@@ -85,6 +85,15 @@ func sync_with_save() -> void:
 	store()
 
 
+## Another character is about to be played: set the clock to its day.
+func forget() -> void:
+	_created = -1
+	_sleep_wait = -1.0
+	_tween_to = -1.0
+	_intro_evening = false
+	sync_with_save()
+
+
 ## Puts the clock into SaveGame.extra (written to disk with the next save).
 func store() -> void:
 	var d := WorldTime.to_dict()

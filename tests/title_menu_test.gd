@@ -3,14 +3,15 @@ extends SceneTree
 ## the flow: title -> settings -> back, title -> class select -> new game
 ## (save written) -> title again shows Continue.
 ## Run (needs a renderer): godot --audio-driver Dummy --path . --script res://tests/title_menu_test.gd
-## Headless also works for the flow part: add --headless.
+## Erases every save slot: use a fresh XDG_DATA_HOME. Headless also works for the flow part: add --headless.
 
 var _fail := 0
 
 
 func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute("user://shots")
-	SaveGame.erase()
+	for i in SaveGame.MAX_SLOTS:
+		SaveGame.erase(i)
 	var title := await _open(GameFlow.TITLE)
 	await create_timer(2.6).timeout
 	await _shot("title_fresh")
@@ -53,8 +54,9 @@ func _initialize() -> void:
 	_check(_has_entry(title, "Continue"), "Continue shown with a save")
 	await _shot("title_continue")
 	title._on_new_journey()
-	await create_timer(0.5).timeout
-	await _shot("title_confirm")
+	await create_timer(1.2).timeout
+	await _wait(5)
+	_check(current_scene.scene_file_path == GameFlow.CHARACTER_SELECT and SaveGame.exists(0), "a second journey keeps the first")
 	print("RESULT: ", "PASS" if _fail == 0 else "FAIL (%d)" % _fail)
 	SaveGame.erase()
 	quit(_fail)
