@@ -231,7 +231,34 @@ func _lay_weapon(at: Vector3) -> void:
 		turn.name = "Turn"
 		_weapon.add_child(turn)
 		turn.add_child(model)
-		model.position = Vector3(-bb.get_center().x, 0.45 - bb.position.y, -bb.get_center().z)
+		model.position = Vector3(-bb.get_center().x, -bb.position.y, -bb.get_center().z)
+		var big := 2.2 / maxf(bb.size.y, 0.9)      # every one of them fills the same air
+		turn.scale = Vector3.ONE * big
+		turn.position.y = 0.25
+		turn.rotation.y = 1.2
+	# motes hanging in the light over it
+	var motes := CPUParticles3D.new()
+	motes.amount = 26
+	motes.lifetime = 5.0
+	motes.preprocess = 5.0
+	motes.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	motes.emission_sphere_radius = 0.9
+	motes.gravity = Vector3(0, 0.12, 0)
+	motes.initial_velocity_max = 0.12
+	motes.scale_amount_min = 0.4
+	var bit := SphereMesh.new()
+	bit.radius = 0.018
+	bit.height = 0.036
+	bit.radial_segments = 6
+	bit.rings = 3
+	var bm := StandardMaterial3D.new()
+	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.albedo_color = ItemMaterials.GLOWS.get(ItemCatalog.get_item(id).model.get("gem", "relic"), Color(1, 0.9, 0.7))
+	bit.material = bm
+	motes.mesh = bit
+	motes.position.y = 1.2
+	motes.visibility_range_end = 40.0
+	_weapon.add_child(motes)
 	_light = OmniLight3D.new()
 	_light.light_color = ItemMaterials.GLOWS.get(ItemCatalog.get_item(id).model.get("gem", "relic"), Color(1, 0.9, 0.7))
 	_light.light_energy = 2.2

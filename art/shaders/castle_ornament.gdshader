@@ -156,7 +156,12 @@ vec4 look(vec2 uv, float aa, out float glow) {
 		h = smoothstep(0.0, 0.03 + aa, j);
 		float id = sn_hash(vec2(floor(x), row));
 		c = col_a.rgb * (0.9 + 0.2 * id);
-		c = mix(c, col_b.rgb, (1.0 - h) * 0.75);
+		c = mix(c, col_b.rgb, (1.0 - h) * 0.5);
+		// tooled faces, worn arrises, pits
+		float pit = sn_noise(uv * 13.0 + id * 40.0);
+		c *= 0.93 + 0.1 * smoothstep(0.2, 0.7, pit);
+		c = mix(c, col_b.rgb, 0.16 * smoothstep(0.5, 0.85, sn_fbm(uv * 1.1 + id * 7.0)));
+		h -= 0.25 * (1.0 - smoothstep(0.08, 0.3, pit));
 	} else if (pattern == 6) {
 		vec2 q = uv / unit;
 		float z = abs(fract(q.x + abs(fract(q.y) - 0.5) * 1.0) - 0.5) * 2.0;
@@ -184,7 +189,7 @@ vec3 average() {
 	if (pattern == 2) return (col_a.rgb + col_c.rgb + col_d.rgb) * 0.27;
 	if (pattern == 3) return col_a.rgb * 0.6 + col_b.rgb * 0.15 + col_d.rgb * 0.17 + col_c.rgb * 0.06;
 	if (pattern == 4) return (col_a.rgb * 0.62 + col_b.rgb * 0.23 + col_c.rgb * 0.13) * 0.9;
-	if (pattern == 5) return col_a.rgb * 0.97;
+	if (pattern == 5) return mix(col_a.rgb, col_b.rgb, 0.07) * 0.97;
 	if (pattern == 6) return mix(col_b.rgb, col_a.rgb, 0.7);
 	return mix(col_b.rgb, col_a.rgb, 0.6);
 }
@@ -208,7 +213,7 @@ void fragment() {
 	}
 	float n = sn_fbm(UV * 0.45 + 3.7);
 	v_paint = n;
-	c *= 0.9 + 0.2 * n;
+	c *= 0.8 + 0.34 * n;
 	// rain streaks and dust, more on ledges
 	float wall = 1.0 - abs(v_world_normal.y);
 	float streak = sn_noise(vec2((v_world_pos.x + v_world_pos.z) * 2.1, v_world_pos.y * 0.17));

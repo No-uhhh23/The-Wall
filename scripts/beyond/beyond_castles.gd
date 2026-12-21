@@ -40,7 +40,7 @@ const THEMES := {
 		"roof": "cap", "sides": 20, "r": 1.22, "h": 0.92, "spire": 20.0, "broken": [2], "gaps": [2], "ivy": 1.0, "lived": false, "trees": ["pine", "silver"]},
 	"frost": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_frost", "banner": "cloth_blue", "rug": "woven_blue",
 		"roof": "needle", "sides": 8, "r": 0.88, "h": 1.25, "spire": 32.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "snow": true, "trees": ["pine", "pine"]},
-	"ashen": {"stone": "stone_black", "dark": "obsidian", "floor": "floor_black", "banner": "cloth_crimson", "rug": "woven_red",
+	"ashen": {"stone": "stone_black", "dark": "stone_black", "floor": "floor_black", "banner": "cloth_crimson", "rug": "woven_red",
 		"roof": "horns", "sides": 8, "r": 1.05, "h": 1.15, "spire": 36.0, "broken": [5], "gaps": [], "ivy": 0.0, "lived": true, "embers": true, "trees": []},
 	"shimmer": {"stone": "stone_lilac", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_purple", "rug": "woven_blue",
 		"roof": "crystal", "sides": 16, "r": 0.85, "h": 1.15, "spire": 34.0, "broken": [4], "gaps": [], "ivy": 0.5, "lived": false, "thorns": true, "trees": ["blossom", "silver"]},
@@ -571,23 +571,50 @@ func _finial(p: Vector3, r: float) -> void:
 
 ## A thorned stem winding up a tower.
 func _vine(p: Vector3, r: float, h: float) -> void:
-	var pts := []
-	var radii := []
-	var start := rng.randf() * TAU
-	var turns := h / 17.0
-	var n := int(turns * 14)
-	for k in n + 1:
-		var t := k / float(n)
-		var a := start + t * turns * TAU
-		pts.append(p + Vector3(cos(a), 0, sin(a)) * (r + 0.25 + 0.2 * sin(t * 40.0) + (1.0 - t) * 0.8) + Vector3(0, -0.5 + t * (h - 1.0), 0))
-		radii.append(lerpf(0.42, 0.12, t))
-	tm.tube(pts, radii, "bark", 7)
-	for k in range(1, n):
-		var out := ((pts[k] as Vector3) - p) * Vector3(1, 0, 1)
-		out = out.normalized().rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) + Vector3(0, rng.randf_range(-0.2, 0.7), 0)
-		fd.push(Transform3D(Basis(Quaternion(Vector3.UP, out.normalized())), pts[k]))
-		fd.lathe(Vector3.ZERO, [Vector2(0.13, 0), Vector2(0, rng.randf_range(0.5, 1.0))], 5, "bark")
-		fd.pop()
+	# three briars plaited round the tower, one of them winding the other way
+	for v in 3:
+		var pts := []
+		var radii := []
+		var start := rng.randf() * TAU
+		var way := -1.0 if v == 1 else 1.0
+		var reach := h * rng.randf_range(0.75, 0.98)
+		var turns := reach / rng.randf_range(15.0, 22.0)
+		var n := int(turns * 14)
+		var thick := 0.42 if v == 0 else 0.26
+		var drift := rng.randf() * TAU
+		for k in n + 1:
+			var t := k / float(n)
+			var a := start + way * (t * turns * TAU + 0.12 * sin(t * 17.0 + drift))
+			pts.append(p + Vector3(cos(a), 0, sin(a)) * (r + 0.25 + 0.2 * sin(t * 40.0) + (1.0 - t) * 0.8) + Vector3(0, -0.5 + t * reach + 0.35 * sin(t * 23.0 + drift), 0))
+			radii.append(lerpf(thick, 0.07, t))
+		tm.tube(pts, radii, "bark", 7)
+		for k in range(1, n):
+			var out := ((pts[k] as Vector3) - p) * Vector3(1, 0, 1)
+			out = out.normalized()
+			var side := out.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) + Vector3(0, rng.randf_range(-0.2, 0.7), 0)
+			fd.push(Transform3D(Basis(Quaternion(Vector3.UP, side.normalized())), pts[k]))
+			fd.lathe(Vector3.ZERO, [Vector2(0.13, 0), Vector2(0, rng.randf_range(0.5, 1.0))], 5, "bark")
+			fd.pop()
+			# leaves in sprays, a rose here and there
+			for q in 5:
+				var c: Vector3 = pts[k] + out * rng.randf_range(0.1, 0.45) + Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.7, 0.7), rng.randf_range(-0.8, 0.8))
+				var sz := rng.randf_range(0.22, 0.42)
+				tm.push(Transform3D(Basis(Quaternion(Vector3.FORWARD, out)) * Basis.from_euler(Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5), rng.randf() * TAU)), c))
+				var f := Vector3(0, 0.3, -1).normalized()
+				tm.quad(Vector3(-sz, 0, 0), Vector3(0, -sz * 0.8, -0.05), Vector3(sz, 0, 0), Vector3(0, sz, -0.12), "ivy", [Vector2(0, 0.5), Vector2(0.5, 0), Vector2(1, 0.5), Vector2(0.5, 1)], [f, f, f, f])
+				tm.pop()
+			if rng.randf() < 0.3:
+				_briar_rose(pts[k] + out * 0.45, out)
+
+
+func _briar_rose(at: Vector3, out: Vector3) -> void:
+	fd.push(Transform3D(Basis(Quaternion(Vector3.UP, (out + Vector3(0, 0.4, 0)).normalized())), at))
+	for ring in 2:
+		for k in 5:
+			var a := TAU * (k + ring * 0.5) / 5.0
+			fd.blob(Vector3(cos(a), 0.12 * ring, sin(a)) * (0.24 - ring * 0.1), Vector3(0.2, 0.09, 0.2) * (1.0 - ring * 0.25), "cloth_crimson" if ring else "cloth_red", 7, 4)
+	fd.blob(Vector3(0, 0.16, 0), Vector3(0.09, 0.1, 0.09), "gold", 6, 4)
+	fd.pop()
 
 
 # --- The curtain --------------------------------------------------------------
@@ -1377,7 +1404,7 @@ func _crypt() -> void:
 	var z0 := r.position.y
 	var z1 := r.end.y
 	for w: Array in [[Vector3(x0 - 0.5, h * 0.5, c.y), Vector3(1.0, h, r.size.y)], [Vector3(x1 + 0.5, h * 0.5, c.y), Vector3(1.0, h, r.size.y)], [Vector3(c.x, h * 0.5, z1 + 0.5), Vector3(r.size.x, h, 1.0)]]:
-		ins.box(w[0], w[1], dark if dark != "obsidian" else stone)
+		ins.box(w[0], w[1], dark)
 	for sx: Array in [[x0, CRYPT_DOOR.x - 1.5], [CRYPT_DOOR.x + 1.5, x1]]:
 		ins.box(Vector3((sx[0] + sx[1]) * 0.5, h * 0.5, z0 + 0.05), Vector3(sx[1] - sx[0], h, 0.1), stone, Vector3.ZERO, false)
 	ins.box(Vector3(CRYPT_DOOR.x, 4.2, z0 + 0.05), Vector3(3.0, 1.4, 0.1), stone, Vector3.ZERO, false)
@@ -1476,8 +1503,10 @@ func _region() -> void:
 				tm.box(Vector3(sx * 19.0, 0.30, -28), Vector3(1.7, 0.2, 25.0), "lava", Vector3.ZERO, false)
 				_lights.append([Vector3(sx * 19.0, 1.6, -20), Color(1.0, 0.4, 0.12), 14.0])
 				_lights.append([Vector3(sx * 19.0, 1.6, -36), Color(1.0, 0.4, 0.12), 14.0])
-				for k in 4:
-					tm.lathe(Vector3(sx * (22.0 + rng.randf_range(0, 3)), -0.5, -40 + k * 7.5), [Vector2(1.1, 0), Vector2(0.8, 2.4), Vector2(0.0, rng.randf_range(5.0, 8.5))], 5, "obsidian", Vector3(sx * rng.randf_range(0.6, 1.8), 0, rng.randf_range(-1, 1)))
+				for k in 26:     # crust riding on it
+					var q := Vector3(sx * 19.0 + rng.randf_range(-0.7, 0.7), 0.4, -40.0 + k * 0.96)
+					tm.blob(q, Vector3(rng.randf_range(0.2, 0.55), rng.randf_range(0.06, 0.14), rng.randf_range(0.3, 0.65)), "basalt", 7, 4)
+				_crystals([Vector3(sx * 24.0, 0, -39), Vector3(sx * 25.5, 0, -28), Vector3(sx * 23.5, 0, -16)], ["obsidian"], 5.5)
 			for i in RING.size():
 				if i == 7:
 					continue

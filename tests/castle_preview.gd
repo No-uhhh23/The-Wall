@@ -2,11 +2,11 @@ extends SceneTree
 ## Quick pictures of one castle on its own hill, without the rest of the land
 ## (about a minute a castle). Needs a renderer:
 ##   xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . \
-##     --script res://tests/castle_preview.gd -- "--castle=Duskhold" [--views=far,front] [--out=DIR] [--lit]
+##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit]
 ## --lit lights the wardflames and opens the crypt.
 
 const VIEWS := {
-	"far": [Vector3(120, 60, -190), Vector3(0, 26, 0)],
+	"far": [Vector3(95, 45, -150), Vector3(0, 24, 0)],
 	"front": [Vector3(26, 9, -88), Vector3(0, 20, 0)],
 	"side": [Vector3(-130, 40, 20), Vector3(0, 20, 8)],
 	"back": [Vector3(70, 45, 130), Vector3(0, 20, 10)],
@@ -14,12 +14,12 @@ const VIEWS := {
 	"gate": [Vector3(5, 2.4, -72), Vector3(0, 8, -48)],
 	"ward": [Vector3(-20, 9, -42), Vector3(6, 9, 8)],
 	"door": [Vector3(-13, 2.4, -7), Vector3(-18, 1.9, 2)],
-	"court": [Vector3(-30, 13, 4), Vector3(4, 12, 20)],
+	"court": [Vector3(-26, 12, 5), Vector3(-4, 13, 22)],
 	"hall": [Vector3(0, 9.4, 17), Vector3(0, 10, 42)],
-	"chapel": [Vector3(-34.5, 8.6, 17), Vector3(-34.5, 9, 40)],
+	"chapel": [Vector3(-33, 8.6, 17), Vector3(-33, 9, 40)],
 	"roof": [Vector3(-14, 25, 16), Vector3(6, 24, 34)],
-	"belvedere": [Vector3(20, 28, 14), Vector3(38, 20, 32)],
-	"crypt": [Vector3(-18, 2.2, 4.4), Vector3(-18, 1.6, 16)],
+	"belvedere": [Vector3(14, 30, 4), Vector3(38, 20, 32)],
+	"crypt": [Vector3(-18, 2.0, 7.6), Vector3(-18, 1.6, 16)],
 }
 
 
@@ -43,6 +43,15 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	root.disable_3d = true
 	var gen := BeyondWorldGen.new()
+	gen.generate()
+	print("land ready ", Time.get_ticks_msec())
+	for one in (BeyondWorldGen.CASTLES.keys() if castle == "all" else Array(castle.split(","))):
+		await _shoot(gen, one, out, only, lit)
+	OS.kill(OS.get_process_id())
+
+
+func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedStringArray, lit: bool) -> void:
+	root.disable_3d = true
 	var info: Array = BeyondWorldGen.CASTLES[castle]
 	var xz: Vector2 = info[0]
 	var world := Node3D.new()
@@ -53,7 +62,7 @@ func _run() -> void:
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.7, -info[2] + PI + 0.9, 0)
-	sun.light_energy = 1.3
+	sun.light_energy = 1.0
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 260.0
@@ -114,4 +123,4 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/%s_%s.png" % [out, node.name, v])
 		print("saved ", v, " draws=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-	OS.kill(OS.get_process_id())
+	world.free()
