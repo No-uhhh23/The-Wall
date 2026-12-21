@@ -16,7 +16,7 @@ extends RefCounted
 ## All of it is a few draw calls and about a dozen small lights.
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const DARK := Color(0.07, 0.072, 0.085)
+const DARK := Color(0.1, 0.105, 0.125)
 
 
 static func dress(cave: WallCavern) -> void:
@@ -31,6 +31,10 @@ static func dress(cave: WallCavern) -> void:
 	_glow(cave, root, spots, rng)
 	_pools(root, spots, rng)
 	_tunnel_glow(cave, root, rng)
+	_maw(cave, root, rng)
+	var air := CaveAir.new()
+	air.name = "CaveAir"
+	cave.add_child(air)
 	var outside := Node3D.new()
 	outside.name = "Entrance"   # in daylight: keeps the sun (see shade_from_sun)
 	cave.add_child(outside)
@@ -81,17 +85,7 @@ class SunKeeper:
 ## Glowing fungus along the tunnels, every so often on alternate walls, each
 ## patch with a small light, so the way on is always faintly lit.
 static func _tunnel_glow(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
-	var cap := SphereMesh.new()
-	cap.radius = 0.3
-	cap.height = 0.26
-	cap.radial_segments = 10
-	cap.rings = 4
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.3, 0.7, 0.62)
-	fm.emission_enabled = true
-	fm.emission = Color(0.3, 0.9, 0.8)
-	fm.emission_energy_multiplier = 1.0
-	cap.material = fm
+	var cap := mushroom_mesh()
 	var xforms: Array[Transform3D] = []
 	var side := 1.0
 	for key: Vector2i in cave.tunnels:
@@ -119,10 +113,10 @@ static func _tunnel_glow(cave: WallCavern, root: Node3D, rng: RandomNumberGenera
 			for k in rng.randi_range(8, 15):
 				var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 1.6)
 				var q := Vector3(p.x + off.x, 0, p.z + off.y)
-				q.y = cave.floor_y(q.x, q.z) + rng.randf_range(0.0, 0.2)
+				q.y = cave.floor_y(q.x, q.z) - 0.04
 				var sc := rng.randf_range(0.4, 1.3)
 				xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc)), q))
-			_light(root, p - across * 0.8 + Vector3(0, 1.0, 0), Color(0.4, 0.95, 0.85), 1.4, 9.0)
+			_light(root, p - across * 0.8 + Vector3(0, 1.0, 0), Color(0.3, 0.95, 0.8), 2.2, 9.0)
 	_multi(root, "TunnelFungus", cap, xforms, false)
 
 
@@ -168,17 +162,7 @@ static func _floor_spots(cave: WallCavern, rng: RandomNumberGenerator, tries: in
 
 static func _glow(cave: WallCavern, root: Node3D, spots: Array, rng: RandomNumberGenerator) -> void:
 	# Fungus: pale caps on thin stems, glowing from beneath, in clusters.
-	var cap := SphereMesh.new()
-	cap.radius = 0.32
-	cap.height = 0.28
-	cap.radial_segments = 10
-	cap.rings = 4
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(0.3, 0.7, 0.62)
-	fm.emission_enabled = true
-	fm.emission = Color(0.35, 0.95, 0.85)
-	fm.emission_energy_multiplier = 1.1
-	cap.material = fm
+	var cap := mushroom_mesh()
 	var xforms: Array[Transform3D] = []
 	var clusters := 0
 	for s: Array in spots:
@@ -191,10 +175,10 @@ static func _glow(cave: WallCavern, root: Node3D, spots: Array, rng: RandomNumbe
 		clusters += 1
 		for k in rng.randi_range(10, 22):
 			var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 2.6)
-			var p := Vector3(c.x + off.x, cave.floor_y(c.x + off.x, c.z + off.y) + rng.randf_range(0.0, 0.25), c.z + off.y)
+			var p := Vector3(c.x + off.x, cave.floor_y(c.x + off.x, c.z + off.y) - 0.04, c.z + off.y)
 			var sc := rng.randf_range(0.4, 1.4)
 			xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc)), p))
-		_light(root, c + Vector3(0, 0.8, 0), Color(0.35, 0.95, 0.85), 1.3, 7.0)
+		_light(root, c + Vector3(0, 0.9, 0), Color(0.3, 0.95, 0.8), 2.4, 9.0)
 	_multi(root, "Fungus", cap, xforms, false)
 	# Crystals in the deep halls (CrystalCluster), each with a light.
 	var deep: Array = [cave.ROOMS[4][0], cave.ROOMS[5][0], cave.ROOMS[6][0]]
@@ -222,7 +206,7 @@ static func _light(root: Node3D, p: Vector3, c: Color, e: float, r: float) -> vo
 	l.light_color = c
 	l.light_energy = e
 	l.omni_range = r
-	l.omni_attenuation = 1.6
+	l.omni_attenuation = 1.1
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 60.0
 	l.distance_fade_length = 20.0
@@ -307,7 +291,7 @@ static func wall_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = ShaftGate.SHADER
 	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.25, 0.23, 0.24))
+	m.set_shader_parameter("base_color", Color(0.4, 0.37, 0.37))
 	m.set_shader_parameter("groove_color", Color(0.05, 0.045, 0.05))
 	m.set_shader_parameter("tint_variation", 0.0)   # per-block tint read as a checkerboard
 	m.set_shader_parameter("pigment_amount", 0.0)
@@ -420,3 +404,238 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	q.material = qm
 	mist.draw_pass_1 = q
 	root.add_child(mist)
+
+## A glowing cave mushroom (stem, domed cap with a lip, gills glowing under
+## it), about 0.5 m tall at scale 1. Two surfaces: pale stem, cap.
+static func mushroom_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 10
+	# stem: slightly curved tube
+	var rings := [[0.0, 0.07], [0.18, 0.06], [0.36, 0.05], [0.44, 0.045]]
+	for k in rings.size() - 1:
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var y0: float = rings[k][0]
+			var y1: float = rings[k + 1][0]
+			var r0: float = rings[k][1]
+			var r1: float = rings[k + 1][1]
+			var bend0 := Vector3(y0 * y0 * 0.25, 0, 0)
+			var bend1 := Vector3(y1 * y1 * 0.25, 0, 0)
+			var p00 := bend0 + Vector3(cos(a0) * r0, y0, sin(a0) * r0)
+			var p01 := bend0 + Vector3(cos(a1) * r0, y0, sin(a1) * r0)
+			var p10 := bend1 + Vector3(cos(a0) * r1, y1, sin(a0) * r1)
+			var p11 := bend1 + Vector3(cos(a1) * r1, y1, sin(a1) * r1)
+			for q: Array in [[p00, a0], [p10, a0], [p01, a1], [p01, a1], [p10, a0], [p11, a1]]:
+				st.set_normal(Vector3(cos(q[1]), 0, sin(q[1])))
+				st.add_vertex(q[0])
+	var stem := st.commit()
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.62, 0.66, 0.6)
+	sm.emission_enabled = true
+	sm.emission = Color(0.15, 0.4, 0.35)
+	sm.emission_energy_multiplier = 0.6
+	stem.surface_set_material(0, sm)
+	# cap: dome from the tip down to a lip, then the gills underneath
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c0 := Vector3(0.048, 0.44, 0)
+	var prof := [[0.0, 0.62], [0.09, 0.6], [0.17, 0.55], [0.23, 0.47], [0.25, 0.42], [0.04, 0.45]]
+	for k in prof.size() - 1:
+		for i in n:
+			var a0 := TAU * i / n
+			var a1 := TAU * (i + 1) / n
+			var pts := []
+			for e: Array in [[k, a0], [k + 1, a0], [k, a1], [k, a1], [k + 1, a0], [k + 1, a1]]:
+				var r: float = prof[e[0]][0]
+				var y: float = prof[e[0]][1]
+				pts.append([c0 + Vector3(cos(e[1]) * r, y - 0.44, sin(e[1]) * r), e[1], e[0]])
+			for q: Array in pts:
+				var under: bool = int(q[2]) >= 4
+				var nn := Vector3(cos(q[1]) * 0.6, 0.8, sin(q[1]) * 0.6).normalized()
+				st.set_normal(-nn if under else nn)
+				st.set_color(Color(1, 1, 1) if under else Color(0.35, 0.35, 0.35))
+				st.add_vertex(q[0])
+	var cap := st.commit()
+	var cm := StandardMaterial3D.new()
+	cm.albedo_color = Color(0.2, 0.45, 0.48)
+	cm.vertex_color_use_as_albedo = false
+	cm.emission_enabled = true
+	cm.emission = Color(0.25, 0.95, 0.82)
+	cm.emission_energy_multiplier = 1.6
+	cm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	cm.rim_enabled = true
+	cm.rim = 0.6
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, stem.surface_get_arrays(0))
+	out.surface_set_material(0, sm)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, cap.surface_get_arrays(0))
+	out.surface_set_material(1, cm)
+	return out
+
+
+
+# ------------------------------------------------------------------ the way in
+
+## The crack as a maw: fangs of rock jutting from both sides and hanging from
+## above near the face, veils of black that deepen the dark seen from outside
+## (they fade away as you step in), and one pair of eyes high in the gloom
+## that only shows from a distance.
+static func _maw(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
+	var wet := wall_material()
+	var fangs: Array = []
+	var fz := WallCavern.FACE_Z
+	for side: float in [-1.0, 1.0]:
+		var y := 2.0
+		while y < 52.0:
+			var z := fz - rng.randf_range(1.5, 9.0)
+			var cx := cave.shape.fissure_centre(y)
+			var half := cave.shape.fissure_half(y)
+			var root_p := Vector3(cx + side * (half + 0.8), y, z)
+			var reach := rng.randf_range(2.5, 6.5) * clampf(half / 8.0, 0.5, 1.2)
+			var droop := rng.randf_range(0.6, 2.6)
+			var tip := root_p + Vector3(-side * reach, -droop, rng.randf_range(-1.0, 1.0))
+			var mid := root_p.lerp(tip, 0.5) + Vector3(0, 0.6, 0)
+			var r0 := rng.randf_range(0.9, 1.8)
+			fangs.append([WallProps.bezier(root_p, mid, tip, 6), WallProps.taper(7, r0, 0.08, 0.8)])
+			y += rng.randf_range(3.0, 7.0)
+	# hanging from where the crack's roof closes over, further in
+	for k in 9:
+		var z := fz - rng.randf_range(8.0, 40.0)
+		var t := clampf((fz - z) / (fz - WallCavern.CRACK_END), 0.0, 1.0)
+		var top := lerpf(WallCavern.TOP, 26.0, pow(t, 0.8)) - 1.0
+		if top > 60.0:
+			continue
+		var x := cave.shape.fissure_centre(top) + rng.randf_range(-4.0, 4.0)
+		var hang := rng.randf_range(4.0, 10.0)
+		fangs.append([WallProps.bezier(Vector3(x, top + 1.0, z), Vector3(x + 0.4, top - hang * 0.5, z), Vector3(x, top - hang, z + 0.3), 6), WallProps.taper(7, rng.randf_range(1.0, 2.0), 0.06, 0.7)])
+	var mesh := WallProps.tubes_mesh(fangs, "rock_dark", 8)
+	mesh.surface_set_material(0, wet)
+	var mi := MeshInstance3D.new()
+	mi.name = "Fangs"
+	mi.mesh = mesh
+	root.add_child(mi)
+	# Black veils deep in the crack.
+	var vm := ShaderMaterial.new()
+	vm.shader = VEIL
+	for k in 4:
+		var z := fz - 22.0 - k * 11.0
+		var q := QuadMesh.new()
+		q.size = Vector2(40, 70)
+		var v := MeshInstance3D.new()
+		v.name = "Veil%d" % k
+		v.mesh = q
+		v.material_override = vm
+		v.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		v.position = Vector3(cave.fx, 35.0, z)
+		root.add_child(v)
+	var eyes := FarEyes.new()
+	eyes.name = "FarEyes"
+	root.add_child(eyes)
+	eyes.setup(Vector3(cave.shape.fissure_centre(24.0) - 2.0, 24.0, fz - 52.0))
+
+
+const VEIL := preload("res://scenes/wall/materials/cave_veil.gdshader")
+
+
+## One pair of ember eyes on a ledge high in the crack: open now and then,
+## only while you are well outside (from close up they would be dots).
+class FarEyes:
+	extends Node3D
+	var _pair: Node3D
+	var _next := 4.0
+	var _t := 0.0
+	var _open := false
+
+	func setup(at: Vector3) -> void:
+		position = at
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_color = Color(1.0, 0.45, 0.12)
+		m.disable_fog = true
+		var s := SphereMesh.new()
+		s.radius = 0.16
+		s.height = 0.1
+		s.radial_segments = 8
+		s.rings = 3
+		s.material = m
+		_pair = Node3D.new()
+		add_child(_pair)
+		for sx: float in [-1.0, 1.0]:
+			var e := MeshInstance3D.new()
+			e.mesh = s
+			e.position.x = sx * 0.55
+			e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_pair.add_child(e)
+		_pair.visible = false
+
+	func _process(delta: float) -> void:
+		_t += delta
+		var cam := get_viewport().get_camera_3d()
+		var far := cam != null and cam.global_position.z > WallCavern.FACE_Z + 25.0
+		if not far:
+			_pair.visible = false
+			return
+		if _t >= _next:
+			_open = not _open
+			_next = _t + (randf_range(3.0, 7.0) if _open else randf_range(5.0, 14.0))
+		_pair.visible = _open
+
+
+## Inside the cave the camera gets its own copy of the scene's environment
+## with black, thicker fog, so the dark has depth instead of the outpost's
+## sunlit haze. Swapped back on the way out (faded either way, instant on a
+## teleport).
+class CaveAir:
+	extends Node
+	const FOG := Color(0.03, 0.034, 0.045)
+	var _cam: Camera3D
+	var _env: Environment
+	var _inside := false
+	var _k := 0.0
+	var _last := Vector3.INF
+
+	func _process(delta: float) -> void:
+		var cam := get_viewport().get_camera_3d()
+		if cam == null:
+			return
+		var p := cam.global_position
+		var inside := p.z < WallCavern.FACE_Z - 14.0 and p.z > -680.0 and absf(p.x) < 170.0 and p.y < 90.0
+		var jump := _last != Vector3.INF and p.distance_to(_last) > 12.0
+		_last = p
+		if cam != _cam:
+			_drop()
+			_cam = cam
+		if inside and _env == null:
+			var we := _world_env()
+			if we == null:
+				return
+			_env = we.duplicate()
+			_cam.environment = _env
+		if _env == null:
+			return
+		var want := 1.0 if inside else 0.0
+		_k = want if jump else move_toward(_k, want, delta / 1.2)
+		var we2 := _world_env()
+		if we2:
+			_env.fog_light_color = we2.fog_light_color.lerp(FOG, _k)
+			_env.fog_density = lerpf(we2.fog_density, maxf(we2.fog_density, 0.016), _k)
+			_env.fog_sun_scatter = lerpf(we2.fog_sun_scatter, 0.0, _k)
+			_env.fog_sky_affect = lerpf(we2.fog_sky_affect, 0.0, _k)
+		if _k <= 0.0 and not inside:
+			_drop()
+
+	func _drop() -> void:
+		if _cam and is_instance_valid(_cam) and _cam.environment == _env:
+			_cam.environment = null
+		_env = null
+
+	func _world_env() -> Environment:
+		var w := get_viewport().world_3d
+		if w and w.environment:
+			return w.environment
+		return null
+
+	func _exit_tree() -> void:
+		_drop()

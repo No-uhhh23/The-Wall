@@ -10,9 +10,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
-  `tuck` in vrm_toon/vrm_outline draws the covered body in. Women's helms are scaled 1.3 (`ArmorBuilder.WOMENS_HELMS`).
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms are fitted per sex by `ArmorBuilder.HELM_FIT`.
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
-  Under a closed helm the short base hair shows instead (`VrmBody.hatted`).
+  Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
+  Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
@@ -211,6 +212,13 @@ where it left the published `main`), not with a plain `git merge`.
       cave rock and floor (per-block tint was the other checkerboard). Doorways sit in flat
       rock bays with level floors (`WallCavern._pads`, `_door_field`); no name stones, only
       symbols. Eyes and loose bones removed. Fungus every ~22 m along each tunnel.
+      Round 3 (same night): cold light shafts from the roof in rooms 0/2/4/6
+      (`WallCavern._shaft`, SpotLight + additive cone `cave_beam.gdshader`), warm room lights
+      1.8/30 m, real mushrooms (`CaveDressing.mushroom_mesh`) with lights, `CaveAir` gives the
+      camera its own environment inside (dark blue-black fog, faded, instant on teleport),
+      the maw: rock fangs from the crack sides and roof (`_maw`), black veils deep in the
+      crack that fade out as the camera nears (`cave_veil.gdshader`), one pair of eyes high
+      up shown only from 25 m+ outside (`FarEyes`). Doorway glow sits inside the passage.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -2606,16 +2614,25 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
-- `voices.gd`: creature sounds made in code on worker threads (`KINDS` = throats, `ACTS` = call,
-  strike, hurt, death, idle). `get_stream()` returns null until a sound is ready.
-  `kind_of(def)` picks the throat from a MobCatalog entry, `pitch_of(def)` from its size.
-  Recordings win: `res://audio/voices/<kind>_<act>_<0|1>.ogg`.
-- `mob_voices.gd`: watches the state and health of monsters within 46 m; mobs know nothing of it.
+- `voices.gd`: creature sounds. **Monsters use real recordings (Dec 21)**: `audio/mobs/<kind>_<act>_<n>.ogg`
+  (acts: call, strike, hurt, death, idle) and `audio/mobs/fx_<name>_<n>.ogg` (bite, claw, ram, slam, breath,
+  shots, steps, wings). Drop in another `_<n>` and it is used. Only horses and snorts are still made in code
+  (`KINDS`). `kind_of(def, id)` picks the voice: `BY_ID` first, else from the body.
+  A new monster needs nothing; give it a line in `BY_ID` if its body plan's voice does not suit.
+- `tools/sfx/mobs/build.py` rebuilds the files from OpenGameArt CC0 packs (list and links in
+  `audio/mobs/CREDITS.md`): each take is a few recordings layered at a chosen speed. Every file ends at the
+  same loudness, so the mix lives only in `mob_voices.gd` (`LEVEL`, `REACH`).
+- `mob_voices.gd`: watches state, health and the attack timeline (`_attack`, `_attack_t`, `_attack_struck`,
+  `_attack_landed`: keep their meaning) of monsters within 46 m (bosses 90 m), and listens to
+  `MobRig.sound_beat(name, strength)` when the rig has it (footfall, wing, ground_hit; heavy monsters step
+  aloud). The throat strains 0.22 s before the blow, the blow sounds on the strike. `CHORUS` keeps packs from
+  shouting in unison. Sounds follow the body, pan, dull and fade (small: gone by ~45 m; bosses carry 120 m).
+  Test: `tests/mob_sounds_test.gd` (every monster and attack has a recording; levels per ear by distance).
 - `mount_sounds.gd`: footfalls from MountRig's leg phase on the ground `Footsteps` reports,
   hooves for horses and rams, wingbeats, snorts and calls.
 - `wildlife.gd`: ground flocks that startle, soaring birds, butterflies, songs per region and
   time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
-- Nobody has listened to these by ear yet; they were only measured (pitch, level, brightness).
+- Nobody has listened to these (or the recorded monster sounds) by ear yet; they were only measured (pitch, level, brightness).
 - Test: `tests/wildlife_test.gd` (SHOT_OUT=<dir> with a window for pictures).
 
 ## Signs, captions, castle stairs, night (Dec 18)

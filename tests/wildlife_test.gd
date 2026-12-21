@@ -30,7 +30,7 @@ func shot(name: String) -> void:
 
 func _run() -> void:
 	for id in MobCatalog.ids():
-		if not Voices.KINDS.has(Voices.kind_of(MobCatalog.get_def(id))):
+		if not Voices.recorded(Voices.kind_of(MobCatalog.get_def(id), id), "call"):
 			check(false, "%s has a voice" % id)
 	for k: String in Voices.KINDS:
 		var w := Voices.make(k, "call", 5)
