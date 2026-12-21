@@ -31,12 +31,13 @@ const VIGNETTES := [
 	"mirefen_waters", "sunscar_mesas", "ashen_embers", "shimmer_prism",
 	"floating_isles", "sea_of_clouds", "verdant_petals", "relic_shrine",
 ]
-const MIN_SHOW := 2.4          # seconds the vignette is up at the least
-const FADE_IN := 0.5
-const FADE_OUT := 1.0
-const SETTLE_FRAMES := 8       # smooth frames in a row before the curtain lifts
+const MIN_SHOW := 0.8          # seconds the vignette is up at the least (fades included), so it never just flickers
+const FADE_IN := 0.3
+const FADE_OUT := 0.6
+const SETTLE_FRAMES := 6       # calm frames in a row before the curtain lifts
 const SMOOTH_MS := 28.0        # what counts as smooth
-const SETTLE_MAX := 6.0        # seconds: after this it lifts anyway
+const SETTLE_MAX := 2.5        # seconds: after this it lifts anyway (what is left goes on in thin slices)
+const PLAY_GRACE := 1.5        # a player busy with the toy gets this long after their last touch
 
 ## Beyond spawns -> region tag used to pick a fitting vignette.
 const REGION_OF_SPAWN := {
@@ -107,6 +108,7 @@ static var _kept: Array = []     # every script, loaded once
 var _warm: Thread
 var _toys: Thread          # holds the loaded vignette scripts until the game closes
 static var _pieces := {}   # path -> how many pieces its last build had, for the bar
+var _t_phase := 0
 
 
 ## Change scene through the loading screen (or directly if it isn't there).
@@ -127,6 +129,9 @@ func _ready() -> void:
 	_toys = Thread.new()
 	_toys.start(func() -> Array:
 		return VIGNETTES.map(func(n: String) -> Resource: return load(VIGNETTE_DIR + n + ".gd")))
+	# Everything scenes compile and dress themselves with later is read now,
+	# while the title is up, so the first trip doesn't wait for it.
+	_start_warm()
 
 
 func _start_warm() -> void:
@@ -185,6 +190,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_mouse_wanted = -1
 	_hold_mouse = true
 	var started := Time.get_ticks_msec()
+	_t_phase = started
 
 	# 1. curtain up
 	var tw := create_tween()
@@ -198,6 +204,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# leaves the frame to the toy and to the builders.
 	tree.root.disable_3d = OS.get_environment("LOAD_DRAW") == ""
 
+	_phase("curtain up")
 	# 2. load on a thread
 	var packed: PackedScene = null
 	while true:
@@ -223,6 +230,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		_kept = _warm.wait_to_finish()
 		_warm = null
 
+	_phase("scene file read, scripts warm")
 	# 3. swap the scenes and build the new one, a slice per frame
 	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
 	Pace.begin()
@@ -252,26 +260,35 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_arrived = true
 	_progress = 0.95
 	Pace.mark("curtain: whole")
+	_phase("built")
 	tree.root.disable_3d = false
 
 	# 4. wait for calm: late arrivals, shaders and uploads are behind the curtain too
+	# A frame is calm when it was quick and no worker job is out. Builders that
+	# go on after the place is whole (far gates, hidden places) don't hold the
+	# curtain: they carry on in thin slices beside the game. (Pace.waiting is
+	# not asked: a builder freed while it waited never says it stopped.)
 	var smooth := 0
 	var waited := Time.get_ticks_msec()
 	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
 		var t := Time.get_ticks_usec()
 		await tree.process_frame
-		smooth = smooth + 1 if Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0 and Pace.waiting == 0 else 0
-	while Time.get_ticks_msec() - started < MIN_SHOW * 1000.0:
+		var calm := Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0 and Pace.jobs == 0
+		smooth = smooth + 1 if calm else 0
+	_phase("settled")
+	while Time.get_ticks_msec() - started < (MIN_SHOW - FADE_OUT) * 1000.0:
 		await tree.process_frame
 	_progress = 1.0
 
-	# 5. if they've been playing, let them finish; the new place holds still meanwhile
-	if _vignette.interacted:
+	# 5. someone still playing with the toy gets to finish the move: the curtain
+	# waits until they let it be for a moment (or press a key); the new place
+	# holds still meanwhile. Someone who played earlier and stopped isn't kept.
+	if _vignette.busy_for() < PLAY_GRACE:
 		var was_paused := tree.paused
 		tree.paused = true
 		_waiting_key = true
 		_prompt_label.visible = true
-		while not _key_pressed:
+		while not _key_pressed and _vignette.busy_for() < PLAY_GRACE:
 			await tree.process_frame
 		_waiting_key = false
 		_prompt_label.visible = false
@@ -288,6 +305,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	tw = create_tween()
 	tw.tween_property(_curtain, "modulate:a", 0.0, FADE_OUT).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
+	_phase("curtain down")
 	_curtain.queue_free()
 	_curtain = null
 	_vignette = null
@@ -297,6 +315,24 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		var n := _next
 		_next = []
 		change_scene(n[0], n[1])
+		return
+	# Builders still at work carry on in thin slices beside the game; once all
+	# is quiet for a moment, work is no longer sliced at all.
+	var quiet := 0
+	var since := Time.get_ticks_msec()
+	while not busy and quiet < 30 and Time.get_ticks_msec() - since < 60000:
+		var p0 := Pace.pieces
+		await tree.process_frame
+		quiet = quiet + 1 if Pace.pieces == p0 and Pace.jobs == 0 else 0
+	if not busy:
+		Pace.finish()
+
+
+## With Pace.record on (tests), prints how long each step of a hop took.
+func _phase(what: String) -> void:
+	if Pace.record:
+		print("  LOAD PHASE %-32s %6d ms" % [what, Time.get_ticks_msec() - _t_phase])
+	_t_phase = Time.get_ticks_msec()
 
 
 ## True once a scene that builds over several frames has finished.

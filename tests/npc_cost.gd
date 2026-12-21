@@ -10,6 +10,13 @@ func _run() -> void:
 	while loading.get("busy"):
 		await process_frame
 	await create_timer(8.0).timeout
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--at="):   # --at=x,z: stand there first (town square: 0,-20)
+			var xz := a.substr(5).split_floats(",")
+			var q := PhysicsRayQueryParameters3D.create(Vector3(xz[0], 120, xz[1]), Vector3(xz[0], -50, xz[1]))
+			var hit: Dictionary = current_scene.get_world_3d().direct_space_state.intersect_ray(q)
+			(current_scene.get_node("Player") as Node3D).global_position = Vector3(xz[0], (hit.position.y if hit else 0.0) + 0.5, xz[1])
+			await create_timer(3.0).timeout
 	await _m("base")
 	var on := 0
 	for s: SpringBoneSimulator3D in root.find_children("*", "SpringBoneSimulator3D", true, false):

@@ -160,6 +160,8 @@ func _ready() -> void:
 	rig.name = "Rig"
 	rig.setup(def)
 	MobDetail.dress(rig)
+	if not is_boss:   # bosses keep separate parts: their layers break off by stage
+		MeshMerge.merge_children(rig)   # 60-90 parts -> a few per pivot (draw calls)
 	add_child(rig)
 	if elite != "" and ELITES.has(elite) and not is_boss:
 		_build_elite_look()

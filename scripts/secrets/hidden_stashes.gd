@@ -203,7 +203,7 @@ static func build_all(scene: Node, g: BeyondWorldGen, landmarks: Node, avoid_ext
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("stash %-28s tier %d at %s (%s)" % [s.key, s.tier, Vector3(s.pos).round(), BeyondWorldGen.BIOME_NAMES[s.region]])
 		await preload("res://scripts/ui/loading/load_pace.gd").rest("stash: " + String(s.key))
-		if not is_instance_valid(root):
+		if not is_instance_valid(root) or not root.is_inside_tree():   # the place was left
 			return null
 	return root
 

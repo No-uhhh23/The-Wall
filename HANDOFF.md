@@ -183,9 +183,21 @@ where it left the published `main`), not with a plain `git merge`.
       masonry for any ruin; shelf jars: `TownWares.jar`). Look: `beyond_sites_shots.gd`.
       Also done: the Giant's Stair (broken basalt columns; its watchtower used to float,
       now stands on them; not yet walked: climb up and go in at the door, north side).
-      NEXT: Millbrook (`_hamlet()` in `beyond_sites.gd`): four houses, windmill, fence and
-      well are still boxes; pale swirls painted on the highland and vale grass look drawn,
-      see `terrain_pbr.gdshader`.
+      Dec 21 (PR "Replace remaining plain shapes"): Millbrook rebuilt: three real
+      `TownBuilding` cottages (rooms, thatch, chimneys) on hewn footings with steps, one
+      roofless stone ruin, a stone tower mill (door, windows, gallery, thatched cap, tail
+      pole, lattice sails: two canvas, two furled), split-rail fence with fallen rails, the
+      town well, haystack, cart. Elder Tree crown is leaf sprays ("crown" plants via
+      `TownProps.grow`), not green balls. Drowned Temple: sculpted idol faces
+      (`town_ruins.gd` `_face`), clumped reeds with cattails, notched lily pads. Site rocks
+      (`_rock`) are `TownProps.boulder`. Hay bales everywhere are soft tied straw
+      (`TownDetails.hay`). `BeyondMats.commit_paced` now also places `tm.pot` / `tm.herb`
+      (they were silently dropped before). Far grass: worn dirt patches fade out by 140 m
+      in `terrain_pbr.gdshader` (the pale curls). Look: `beyond_sites_shots.gd --
+      --only=Millbrook,TheElderTree,TheDrownedTemple` (views mill, lane, ruin, under, idol).
+      NEXT: Geode Crown rim rocks still pale and soft; Drowned Temple steps/columns are
+      plain boxes and cylinders under the masonry texture; notice board and crates
+      (`TownFurniture.crate` is a box with two braces); Ember Forge obsidian spires.
    8. Full test run and framerate check: the new ground beyond the Wall (PR 3's shader,
       never measured), a walking crowd in the new clothes, then publish.
    Small things: a sword on the hip passes through long coats; riding in long clothes was
@@ -321,6 +333,29 @@ where it left the published `main`), not with a plain `git merge`.
 Already in the game, worth a look in play: your own pack stays where you died
 (beacon, map marker) and kills give off light instead of bags
 (`scripts/combat/loot_bag.gd`, `fallen_pack.gd`).
+
+## Asset cleanup (Dec 20)
+
+- Audit result: almost every asset is used. Most are loaded by a name built at
+  runtime, so a plain grep calls them "unused" when they are not: armour
+  meshes `models/people/<set>_<slot>_<sex>.res` and icons
+  `art/items/icons/<id or icon_of>.png` (checked against ItemCatalog and
+  LootCatalog: every icon and mesh is used), `audio/combat/` (whole folder
+  loaded by CombatSounds), `audio/music/<region>_<day|night>.ogg`,
+  `models/beyond/<name>[_shape].res`, `art/shaders/<key>.gdshader` (TownMats),
+  `scenes/characters/materials/<class>_*.gdshader`, the VRMs. Check those
+  patterns before deleting anything.
+- Deleted (nothing loaded them): `art/materials/classes/` (old class presets),
+  `art/materials/{cliff_warm,ice,sand,snow,foliage_*,terrain_highlands_snow}.tres`,
+  `art/shaders/toon_liquid` and `toon_void` (only those presets used them),
+  `scenes/wall/materials/wall_eyes.gdshader` (eyes removed Dec 19),
+  `scenes/ui/menus/game_menu.tscn` (main.gd uses `GameMenu.new()`).
+- Icons are NOT atlased: 368 icons, 9 MB, loaded by path in many menus; the
+  gain is too small for the risk.
+- Cloud import cache (`/mnt/project-files/cache/godot_import_cache.tgz`) held
+  ~12,000 stale imported .ogg files from old voice clips (now `.vpack`).
+  Pruned: `.godot/imported` went from 361 MB to 140 MB. To prune again, keep only
+  files named in the `dest_files` of the repo's `.import` files.
 
 ## Rustic wood (Dec 20, `town_surface.gdshader` `pat_rustic`)
 Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced to work, every piece different, shapes unchanged.
@@ -1543,6 +1578,18 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
 - `info` keys: destination, spawn, region, vignette (force one, for previews). Tips list: `LoadingScreen.TIPS` (keep them true to the game).
 - Tests: `tests/loading_shots.gd -- <out_dir> [names]` renders every vignette with its overlay (needs a renderer; ~1 min in the cloud on lavapipe); `tests/loading_flow_test.gd` drives two hops with stand-in scenes in tests/loading/ and checks the key wait.
 
+- **Dec 20 polish + speed pass** (thread "Polish loading screens and cut load times"):
+  - Stage: painting and particle layers hang on one `_stage` that breathes (zoom 1.045 +- 0.012) and leans from the cursor. Input is converted to stage coordinates. Place things on the painting with `art(u, v)` / `art_uv(pos)` and `art_rect` (cover fit, 16:9), never fractions of `size`.
+  - `_art_shader()`: optional canvas shader drawn over the painting (`ART_COMMON` header: `t`, `hash`). `load_later(path, cb)` reads extra textures on a thread.
+  - sunscar_mesas: the painting is relit by the dragged sun (sky grade, stars, sun only where the sky is, so it sets behind the mesas; rims; relief light read off the brushwork; shadows of the 4 big mesas across the plain). Mask `art/loading/sunscar_mesas_mask.png` is made by `python3 tools/loading_masks.py` (r sky, g sky blurred, b foot row of the 4 big mesas). No alpha in masks: Godot's fix_alpha_border rewrites RGB under alpha 0.
+  - shimmer_prism: rebuilt around the painted prism's corners (`PRISM`), light enters the facing edge, bends toward the base, leaves as a smooth 30-slice spectrum fan. Light wanders on its own when the cursor is still.
+  - Fireflies / marsh wisps: no hard clamps (they piled up along a line); soft pull back instead.
+  - Timing: `MIN_SHOW` 0.8 s, fades 0.3 / 0.6 s, settle waits only for quick frames with no worker job out (max 2.5 s). The curtain is held only while the player is still playing (`busy_for() < PLAY_GRACE` 1.5 s), not forever after one click. Leftover builder work after the lift goes on in thin slices (`Pace.end()` -> budget 4 ms, `Pace.finish()` once quiet); `Pace.lifted()` waits on `Pace.screen`.
+  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cave rock, `WallCavern.MESH_VERSION`, and the cobble band, `Cobbles.BAND_VERSION`: bump them when their code changes). The cave rock field and normals run on all cores. Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
+  - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
+  - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
+  - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
+
 ## Storage and land (`scripts/housing/`)
 
 Renting at the Stash House until you can afford land, then a plot of your own
@@ -2587,3 +2634,16 @@ lie over the legs and stay out of the body, the ground and back weapons.
   in the hand). The test looked before the first drawn frame.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
+
+## Framerate pass (Dec 20, thread "Make the game run smoother")
+- Noah's PC: RTX 3060 Ti driving a 3840x2160 screen at **30 Hz** (V-Sync caps the game at 30 fps until he sets 60 Hz in Windows).
+- Fixed: VRM hair/skirt `SpringBoneSimulator3D` ran for all ~80 people every frame (~10 ms of the town's CPU frame). `VrmBody._spring_lod`: only within `SPRING_NEAR` (20 m) and on screen, fades over 0.35 s. Town CPU 14.4 -> 3.8 ms headless.
+- Fixed: `CliffVista._sync_with_scene` did two `find_children` over the whole scene every second (~25 ms hitch). Now cached.
+- New setting `render_cap` (Display > Render resolution cap, default 1080p): `GameSettings._apply_scale` lowers `scaling_3d_scale` so the 3D world is drawn at <= that many lines (FSR upscale), follows window resizes.
+- `MeshMerge.merge_children(node)` (scripts/world/mesh_merge.gd): joins plain mesh children per pivot by material. Used by MountRig (built rigs) and Mob (non-boss rigs). Don't use on BossLook rigs (layers break off).
+- VrmBody drops empty BoneAttachment3D tip nodes from imported VRMs.
+- TownBuilding: shell -> `Mesh`, furnishing -> `MeshInside` (no sun shadow, `INSIDE_RANGE` 70 m).
+- Probes: `tests/npc_cost.gd [-- --at=x,z]`, `tests/frame_split.gd`, `tests/perf_probe.gd` (all set `OS.low_processor_usage_mode_sleep_usec = 0`: headless otherwise sleeps ~6.9 ms a frame and every number floors there). GPU numbers only on Noah's PC: `tests/qa_shots.sh ... --cpu=1 --profile=1` (run it in a clone under %TEMP%, his working copy's class cache can be stale).
+- Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
+- `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
+- Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.

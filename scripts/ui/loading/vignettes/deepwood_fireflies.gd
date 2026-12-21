@@ -85,7 +85,7 @@ void fragment() {
 func _setup() -> void:
 	for i in 110:
 		_flies.append({
-			"pos": Vector2(rng.randf() * size.x, rng.randf_range(0.25, 0.95) * size.y),
+			"pos": art(rng.randf(), rng.randf_range(0.25, 0.95)),
 			"vel": Vector2.ZERO,
 			"phase": rng.randf() * TAU,
 			"blink": rng.randf_range(0.6, 1.6),
@@ -109,7 +109,14 @@ func _tick(delta: float) -> void:
 		f.pos += f.vel * delta
 		if f.pos.x < -30: f.pos.x = size.x + 20
 		if f.pos.x > size.x + 30: f.pos.x = -20
-		f.pos.y = clampf(f.pos.y, size.y * 0.15, size.y * 0.97)
+		# no hard ceiling or floor (they used to pile up along one line): a soft
+		# pull back into the wood, and they dim as they rise into the canopy
+		var top := size.y * 0.18
+		var bottom := size.y * 0.96
+		if f.pos.y < top:
+			f.vel.y += (top - f.pos.y) * 2.0 * delta
+		elif f.pos.y > bottom:
+			f.vel.y -= (f.pos.y - bottom) * 2.0 * delta
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
@@ -117,6 +124,7 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 		return
 	for f in _flies:
 		var b := pow(maxf(0.0, sin(t * f.blink + f.phase)), 2.0) * 0.85 + 0.15
+		b *= smoothstep(-0.02, 0.2, f.pos.y / size.y)   # lost among the leaves up top
 		var sc := 1.6 if f.near else 1.0
 		glow(ci, f.pos, 26.0 * sc, Color(0.6, 0.95, 0.3, 0.28 * b))
 		glow(ci, f.pos, 4.0 * sc, Color(1.0, 1.0, 0.7, 0.95 * b))

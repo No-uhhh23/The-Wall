@@ -69,6 +69,9 @@ var top_hd: float
 var window_spots: Array = []
 
 
+const INSIDE_RANGE := 70.0
+
+
 static func build(parent: Node3D, s: Dictionary) -> Dictionary:
 	var b := TownBuilding.new()
 	return await b._build(parent, s)
@@ -103,9 +106,16 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	else:
 		await _shell()
 	await Pace.rest("house: shell")
+	tm.commit(node, "Mesh", true, 45.0)
 	await _interior()
 	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
-	tm.commit(node, "Mesh", true, 45.0)
+	# Furniture, floors and wares are their own mesh: they cast no sun shadow
+	# (the walls and roof already do) and are not drawn from further than
+	# INSIDE_RANGE, where nobody can make them out through a door or window.
+	# About a third of a house's draw calls, in every shadow split.
+	var inside := tm.commit(node, "MeshInside", false, 45.0)
+	if inside:
+		inside.visibility_range_end = INSIDE_RANGE
 	await Pace.rest("house: commit")
 	_finish()
 	var door_local := Vector3(door_x, 0, hd + 1.2)

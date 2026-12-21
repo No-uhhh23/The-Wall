@@ -105,6 +105,8 @@ func _run() -> void:
 			await _where(scene)
 		if args.has("profile"):   # --profile=1: what each branch of the scene adds to this view
 			await _profile(scene)
+		if args.has("fx"):   # --fx=1: GPU cost of each screen effect, sun shadows and grass at this view
+			await _fx(scene)
 	quit()
 
 
@@ -196,6 +198,53 @@ func _where(scene: Node) -> void:
 			sum[2] += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
 			sum[3] += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 		print("WHERE %-20s frame %.1f | process %.1f physics %.1f render-cpu %.1f gpu %.1f ms" % [mode, (Time.get_ticks_usec() - t0) / 60000.0, sum[0] / 60, sum[1] / 60, sum[2] / 60, sum[3] / 60])
+
+
+## Turns each effect off alone, measures the GPU, turns it back on.
+func _fx(scene: Node) -> void:
+	var vp := root.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var env: Environment = root.get_world_3d().environment
+	if env == null:
+		for we in root.find_children("*", "WorldEnvironment", true, false):
+			env = (we as WorldEnvironment).environment
+	var suns := root.find_children("*", "DirectionalLight3D", true, false).filter(func(l): return l.visible and l.shadow_enabled)
+	var posts := root.find_children("PainterlyPost", "", true, false)
+	var grass := root.find_children("Grass", "", true, false) + root.find_children("ForestGrass", "", true, false) + root.find_children("GroundCover", "", true, false)
+	var omni := root.find_children("*", "OmniLight3D", true, false)
+	var toggles := {
+		"ssao": [func(on): env.ssao_enabled = on, env and env.ssao_enabled],
+		"ssil": [func(on): env.ssil_enabled = on, env and env.ssil_enabled],
+		"sdfgi": [func(on): env.sdfgi_enabled = on, env and env.sdfgi_enabled],
+		"glow": [func(on): env.glow_enabled = on, env and env.glow_enabled],
+		"fog": [func(on): env.fog_enabled = on, env and env.fog_enabled],
+		"volumetric fog": [func(on): env.volumetric_fog_enabled = on, env and env.volumetric_fog_enabled],
+		"ssr": [func(on): env.ssr_enabled = on, env and env.ssr_enabled],
+		"sun shadows": [func(on): for l in suns: l.shadow_enabled = on, not suns.is_empty()],
+		"painterly post": [func(on): for p in posts: p.visible = on, not posts.is_empty()],
+		"grass + ground cover": [func(on): for g in grass: g.visible = on, not grass.is_empty()],
+		"omni lights": [func(on): for l in omni: l.visible = on, not omni.is_empty()],
+	}
+	var base := await _gpu()
+	print("FX all on: gpu %.2f ms" % base)
+	for k: String in toggles:
+		if not toggles[k][1]:
+			print("FX %-22s (not used here)" % k)
+			continue
+		toggles[k][0].call(false)
+		var off := await _gpu()
+		toggles[k][0].call(true)
+		print("FX %-22s saves %.2f ms" % [k, base - off])
+
+
+func _gpu() -> float:
+	for i in 15:
+		await process_frame
+	var sum := 0.0
+	for i in 45:
+		await process_frame
+		sum += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
+	return sum / 45.0
 
 
 func _cost() -> Vector2:
