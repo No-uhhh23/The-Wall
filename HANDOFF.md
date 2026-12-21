@@ -2664,3 +2664,19 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Creatures: 4-column grid filling the width; known creatures are pad-focusable and select on focus; empty detail card explains the bestiary.
 - Map: place names from signs with a line break show on one line ("The Ledge · tavern"); places and fast-travel buttons are pad-focusable.
 - Tests: menus_shots ALL PASSED; menu_feel_test passes (its 20 ms timing checks flake under CPU load).
+
+## Combat bug sweep (Dec 21, `scripts/mobs/mob.gd`, `scripts/wall/wall_cavern.gd`)
+- Sunscar Vulture and boss kiting were already fixed (Dec 18 entries above); `tests/combat_playtest.gd` confirms
+  every weapon kills the Vulture and Gryphon, and bows chase bosses past their leash.
+- Rimecoil reset to full health in about 1 fight in 4: after its burrow it surfaced on top of the player, and
+  a CharacterBody standing on a turning body inherits its spin (moving-platform velocity), so it spiralled
+  ~40 m away, passed its leash and healed. Mobs now ignore platforms (`platform_floor_layers = 0`,
+  `PLATFORM_ON_LEAVE_DO_NOTHING`) and burrowers surface beside their target. 16 Rimecoil fights, no resets.
+- Monster shots, slashes and dust crashed under GateWardens (a plain Node parent, so
+  `get_parent_node_3d()` was null). `Mob._fx_root()` finds the nearest 3D ancestor instead.
+- The cavern floor stood up as a 0.2 m, 65-degree lip at the Wall face, so walking straight into the fissure
+  stopped dead. `WallCavern.floor_y` now starts 0.2 m under the outpost ground at the face (same height deeper
+  in); `MESH_VERSION` 3 rebuilds the cached rock once.
+- `tests/outpost_test.gd` now walks the one trail to the fissure, checks seals match GateLocks, lifts them,
+  and walks the halls (`WallCavern.tunnels`, `door_rooms`) to doorways 0, 5, 10, 15: 4/4.
+- Playtest flags left are balance, not bugs: staff vs big bosses often runs past 150 s (low staff dps).
