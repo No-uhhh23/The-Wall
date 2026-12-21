@@ -20,16 +20,16 @@ struct Blade {
 // rel, side: as the mesh has them. t: height along the blade. dry: 0..1, how
 // ready this ground is for seed stalks.
 Blade tl_blade(vec2 root, vec3 rel, vec3 side, float t, float dry) {
-	// The tuft it belongs to: the nearest of nine loose points.
+	// The tuft it belongs to: the nearest of four loose points.
 	vec2 g = root / 0.62;
-	vec2 cell = floor(g);
+	vec2 cell = floor(g - 0.5);   // the points keep to the middle half of their cells
 	vec2 to = vec2(0.0);
 	float best = 9.0;
 	vec2 id = cell;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
+	for (int y = 0; y <= 1; y++) {
+		for (int x = 0; x <= 1; x++) {
 			vec2 c = cell + vec2(float(x), float(y));
-			vec2 o = c + vec2(tl_hash(c + 3.1), tl_hash(c + 17.9)) - g;
+			vec2 o = c + 0.25 + 0.5 * vec2(tl_hash(c + 3.1), tl_hash(c + 17.9)) - g;
 			float d = dot(o, o);
 			if (d < best) { best = d; to = o; id = c; }
 		}

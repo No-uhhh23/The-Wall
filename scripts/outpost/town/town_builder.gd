@@ -1377,7 +1377,7 @@ func _in_homestead(p: Vector2) -> bool:
 
 
 func _build_grass() -> void:
-	const BLADES := 96
+	const BLADES := 80
 	const FAR_BLADES := 14
 	const CHUNK := 24.0
 	const STEP := 1.25

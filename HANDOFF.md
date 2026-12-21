@@ -2695,7 +2695,9 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   `post_painterly.gdshader` skips those pixels and its next pass `post_painterly_turf.gdshader` finishes them without lines.
   Both share `include/post_painterly.gdshaderinc`: change the look there. Letters use stencil 37; keep the numbers apart.
 - Town blades define `TOON_NO_RIM`: the rim light turned the whole field pale at a low angle.
-- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud).
+- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
+  more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
+  does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 

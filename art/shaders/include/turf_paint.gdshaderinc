@@ -5,7 +5,7 @@
 
 // Lawn seen from above, painted by tools/gen_sward.py (project.godot,
 // [shader_globals]): R light, G height, B a random number per blade.
-global uniform sampler2D turf_sward : filter_linear_mipmap_anisotropic, repeat_enable;
+global uniform sampler2D turf_sward : filter_linear_mipmap, repeat_enable;
 
 const float TP_SWARD_SIZE = 2.3;   // metres across the picture
 
@@ -33,11 +33,13 @@ vec3 tp_sward(vec2 xz) {
 	float s = step(0.0, -f.z);
 	float t = 2.0 * s - 1.0;
 	vec3 w = vec3(-f.z * t, s - f.y * t, s - f.x * t);
-	vec4 a = tp_sward_cell(i + vec2(s), xz, dx, dy);
-	vec4 b = tp_sward_cell(i + vec2(s, 1.0 - s), xz, dx, dy);
-	vec4 c = tp_sward_cell(i + vec2(1.0 - s, s), xz, dx, dy);
-	vec3 k = w * w * (0.15 + vec3(a.g, b.g, c.g));
-	k = pow(k / max(max(k.x, k.y), k.z), vec3(6.0));
+	// A corner this far off could not show anyway: most pixels read one or two.
+	float need = max(max(w.x, w.y), w.z) * 0.42;
+	vec4 a = w.x > need ? tp_sward_cell(i + vec2(s), xz, dx, dy) : vec4(0.0);
+	vec4 b = w.y > need ? tp_sward_cell(i + vec2(s, 1.0 - s), xz, dx, dy) : vec4(0.0);
+	vec4 c = w.z > need ? tp_sward_cell(i + vec2(1.0 - s, s), xz, dx, dy) : vec4(0.0);
+	vec3 k = max(w - need, 0.0) * (0.15 + vec3(a.g, b.g, c.g));
+	k = pow(k / max(max(k.x, k.y), k.z), vec3(4.0));
 	return (a.rgb * k.x + b.rgb * k.y + c.rgb * k.z) / (k.x + k.y + k.z);
 }
 
@@ -103,7 +105,7 @@ vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist
 	float tus = sn_noise(xz * 2.3 + 5.0) * 0.6 + sn_noise(xz * 6.1 - 9.0) * 0.4;
 	hgt = tus;
 	c *= mix(1.0, 0.72 + 0.56 * tus, 0.35 + 0.45 * mid);
-	float seen = 1.0 - smoothstep(22.0, 60.0, dist);   // past that it is one tone anyway
+	float seen = 1.0 - smoothstep(16.0, 42.0, dist);   // past that it is one tone anyway
 	if (seen > 0.01) {
 		vec3 sw = tp_sward(xz);
 		hgt = mix(tus, sw.g * 0.75 + tus * 0.25, near);

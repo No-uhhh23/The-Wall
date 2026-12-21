@@ -7,7 +7,7 @@ extends SceneTree
 const TurfMesh := preload("res://scripts/plants/turf_mesh.gd")
 const FIELD := 56.0
 const STEP := 1.25
-const BLADES := 96
+const BLADES := 80
 const FAR_BLADES := 14
 
 ## name: [eye above the field, look-at], as the player sees it.
