@@ -418,7 +418,7 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 		for k in 14:
 			var a := TAU * k / 14
 			var up := (0.5 + 0.5 * cos(a - high)) * h * 0.24 + rng.randf_range(0.2, 1.6)
-			tm.hewn(p + Vector3(cos(a) * (r - 0.75), h * 0.72 + up * 0.5 - 0.1, sin(a) * (r - 0.75)), Vector3(1.3, up, TAU * r / 14 + 0.15), stone, Vector3(0, -rad_to_deg(a), 0), false)
+			_broken(p + Vector3(cos(a) * (r - 0.75), h * 0.72 + up * 0.5 - 0.1, sin(a) * (r - 0.75)), Vector3(1.3, up, TAU * r / 14 + 0.15), stone, Vector3(0, -rad_to_deg(a), 0), false)
 		_rubble(p + Vector3(-p.x, 0, -p.z).normalized() * (r + 2.6) + Vector3(0, 0.0, 0), 5.0)
 		_tower_windows(p, r, h * 0.72, o)
 		return
@@ -612,8 +612,8 @@ func _briar_rose(at: Vector3, out: Vector3) -> void:
 	for ring in 2:
 		for k in 5:
 			var a := TAU * (k + ring * 0.5) / 5.0
-			fd.blob(Vector3(cos(a), 0.12 * ring, sin(a)) * (0.24 - ring * 0.1), Vector3(0.2, 0.09, 0.2) * (1.0 - ring * 0.25), "cloth_crimson" if ring else "cloth_red", 7, 4)
-	fd.blob(Vector3(0, 0.16, 0), Vector3(0.09, 0.1, 0.09), "gold", 6, 4)
+			fd.blob(Vector3(cos(a), 0.12 * ring, sin(a)) * (0.24 - ring * 0.1), Vector3(0.2, 0.09, 0.2) * (1.0 - ring * 0.25), "cloth_crimson" if ring else "cloth_red", 5, 3)
+	fd.blob(Vector3(0, 0.16, 0), Vector3(0.09, 0.1, 0.09), "gold", 5, 3)
 	fd.pop()
 
 
@@ -675,7 +675,7 @@ func _wall(x0: float, x1: float, h: float, broken: bool) -> void:
 			var top := lerpf(h + 0.4, h * 0.42, dip) + rng.randf_range(-0.8, 0.8)
 			tm.box(Vector3(x0 + (k + 0.5) * w / n, top * 0.5 - 3.0, 0), Vector3(w / n + 0.02, top + 6.0, T), stone)
 			if dip > 0.1 or rng.randf() < 0.6:
-				tm.hewn(Vector3(x0 + (k + rng.randf_range(0.3, 0.7)) * w / n, top + 0.45, rng.randf_range(-0.9, 0.9)), Vector3(rng.randf_range(1.0, 1.9), 1.0, rng.randf_range(1.2, 2.2)), stone, Vector3(0, rng.randf_range(-12, 12), rng.randf_range(-5, 5)), false)
+				_broken(Vector3(x0 + (k + rng.randf_range(0.3, 0.7)) * w / n, top + 0.45, rng.randf_range(-0.9, 0.9)), Vector3(rng.randf_range(1.0, 1.9), 1.0, rng.randf_range(1.2, 2.2)), stone, Vector3(0, rng.randf_range(-12, 12), rng.randf_range(-5, 5)), false)
 		_rubble(Vector3(xc, 0, -T * 0.5 - 2.4), 9.0)
 		_rubble(Vector3(xc, 0, T * 0.5 + 2.4), 8.0)
 	else:
@@ -1534,7 +1534,7 @@ func _region() -> void:
 			_pool(Vector3(20.0, 0, -28), 5.0, 18.0)
 			for k in 14:
 				var p := Vector3((1 if k % 2 == 0 else -1) * rng.randf_range(23.5, 31), 0, rng.randf_range(-42, -14))
-				TownProps.rock(tm, p, rng, rng.randf_range(0.5, 1.3))
+				TownProps.rock(fd, p, rng, rng.randf_range(0.5, 1.3))
 		"vale":
 			for k in 10:
 				var p := Vector3((1 if k % 2 == 0 else -1) * rng.randf_range(17, 30), 0, rng.randf_range(-42, -14))
@@ -1669,10 +1669,71 @@ func _banner_round(p: Vector3, r: float, a: float, y: float, w: float, h: float)
 	_pop()
 
 
+## A broken block: jittered corners and worn edges, cheap enough to lie about
+## in heaps (TownMesh.hewn is twenty times the triangles).
+func _broken(c: Vector3, size: Vector3, mat: String, rot_deg := Vector3.ZERO, collide := false, _crumble := 0.0) -> void:
+	fd.push(Transform3D(Basis.from_euler(rot_deg * PI / 180.0), c))
+	var half := size * 0.5
+	var corner := {}
+	for x: int in [-1, 1]:
+		for y: int in [-1, 1]:
+			for z: int in [-1, 1]:
+				corner[Vector3i(x, y, z)] = Vector3(x * half.x * rng.randf_range(0.74, 1.05), y * half.y * rng.randf_range(0.7, 1.05), z * half.z * rng.randf_range(0.74, 1.05))
+	var worn := minf(size.x, minf(size.y, size.z)) * 0.14
+	# each corner gives one point to each of its three faces, set in from the edge
+	var on := func(k: Vector3i, axis: int) -> Vector3:
+		var v: Vector3 = corner[k]
+		for a in 3:
+			if a != axis:
+				v[a] -= k[a] * worn
+		return v
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var w := (axis + 2) % 3
+		for side: int in [-1, 1]:
+			var ring := []
+			for uw: Vector2i in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1)]:
+				var k := Vector3i.ZERO
+				k[axis] = side
+				k[u] = uw.x
+				k[w] = uw.y
+				ring.append(on.call(k, axis))
+			_out_quad(ring, mat)
+		for p: int in [-1, 1]:      # the four edges that run along this axis
+			for q: int in [-1, 1]:
+				var k0 := Vector3i.ZERO
+				k0[axis] = -1
+				k0[u] = p
+				k0[w] = q
+				var k1 := k0
+				k1[axis] = 1
+				_out_quad([on.call(k0, u), on.call(k1, u), on.call(k1, w), on.call(k0, w)], mat)
+	for k: Vector3i in corner:
+		var a: Vector3 = on.call(k, 0)
+		_out_quad([a, on.call(k, 1), on.call(k, 2), a], mat)
+	if collide:
+		fd.add_shape(_box_shape(size), Transform3D.IDENTITY)
+	fd.pop()
+
+
+## A flat four-sided face, turned to look away from the middle of its block.
+func _out_quad(r: Array, mat: String) -> void:
+	var mid: Vector3 = (r[0] + r[1] + r[2] + r[3]) * 0.25
+	var n: Vector3 = (r[2] - r[0]).cross(r[1] - r[0]).normalized()
+	if n.length() < 0.5:
+		return
+	if n.dot(mid) < 0.0:
+		r = [r[3], r[2], r[1], r[0]]
+		n = -n
+	var side := absf(n.x) > absf(n.z)
+	var uvs := r.map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z) if absf(n.y) > 0.7 else Vector2(v.z if side else v.x, -v.y))
+	fd.quad(r[0], r[1], r[2], r[3], mat, uvs, [n, n, n, n])
+
+
 func _rubble(c: Vector3, span: float) -> void:
 	for k in int(span * 1.6) + 3:
 		var a := rng.randf() * TAU
 		var d := span * 0.5 * sqrt(rng.randf())
 		var p := c + Vector3(cos(a) * d, 0, sin(a) * d * 0.7)
 		var s := Vector3(rng.randf_range(0.6, 1.6), rng.randf_range(0.4, 1.0), rng.randf_range(0.6, 1.3)) * (1.2 - d / span)
-		tm.hewn(p + Vector3(0, s.y * 0.35, 0), s, stone, Vector3(rng.randf_range(-16, 16), rng.randf() * 180.0, rng.randf_range(-16, 16)), k % 3 == 0)
+		_broken(p + Vector3(0, s.y * 0.35, 0), s, stone, Vector3(rng.randf_range(-16, 16), rng.randf() * 180.0, rng.randf_range(-16, 16)), k % 3 == 0)

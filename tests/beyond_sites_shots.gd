@@ -6,6 +6,7 @@ extends SceneTree
 
 func _initialize() -> void:
 	root.size = Vector2i(1280, 720)
+	root.disable_3d = true
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--only="):
@@ -23,6 +24,7 @@ func _initialize() -> void:
 	cam.fov = 55.0
 	scene.add_child(cam)
 	cam.current = true
+	root.disable_3d = false
 	scene.terrain.viewer = cam
 	for l: Node3D in scene.landmarks.get_children():
 		if only != "" and not String(l.name) in only.split(","):
@@ -31,12 +33,8 @@ func _initialize() -> void:
 		var xf := l.global_transform
 		var views := []
 		if kind == "castle":
-			views = [["front", Vector3(18, 22, -78), Vector3(0, 8, 0)], ["court", Vector3(-14, 14, -10), Vector3(6, 4, 12)],
-				["hall", Vector3(0, 3.0, 4.0), Vector3(0, 2.5, 20)]]
-			for k in 2:
-				var st: Array = l.get_meta("stairs")[k]
-				var side := -signf(st[0].x)
-				views.append(["stairs%d" % k, st[0] + Vector3(side * 7.0, 5.5, (st[0].z - st[1].z) * 0.28), st[0].lerp(st[1], 0.55) + Vector3(0, 0.5, 0)])
+			views = [["far", Vector3(70, 26, -165), Vector3(0, 24, 0)], ["front", Vector3(26, 9, -88), Vector3(0, 20, 0)],
+				["ward", Vector3(-20, 9, -42), Vector3(6, 9, 8)], ["hall", Vector3(0, 9.4, 17), Vector3(0, 10, 42)]]
 		elif kind == "isle":
 			if not String(l.name).ends_with("1") and not String(l.name).ends_with("2") and only == "":
 				continue
@@ -71,7 +69,7 @@ func _initialize() -> void:
 		for v in views:
 			cam.global_position = xf * (v[1] as Vector3)
 			var ground: float = scene.gen.height_at(cam.global_position.x, cam.global_position.z)
-			if kind != "isle" and v[0] != "hall" and v[0] != "court":
+			if kind != "isle" and v[0] != "hall" and v[0] != "ward":
 				cam.global_position.y = maxf(cam.global_position.y, ground + 3.0)
 			cam.look_at(xf * (v[2] as Vector3))
 			scene.terrain.refresh_now(cam.global_position)
@@ -80,7 +78,8 @@ func _initialize() -> void:
 			await RenderingServer.frame_post_draw
 			var path := "user://shots/sites/%s_%s.png" % [l.name, v[0]]
 			root.get_texture().get_image().save_png(path)
-			print("saved ", path)
+			print("saved ", path, " draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				" triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	if only == "":
 		# The badlands mesas, from the ground.
 		cam.global_position = Vector3(1348, 0, 57)
@@ -92,4 +91,4 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://shots/sites/mesas.png")
 		print("saved mesas")
-	quit()
+	OS.kill(OS.get_process_id())
