@@ -6,6 +6,15 @@ Degrees are scale steps of each piece's mode: 5:2 = fifth for two beats,
 The WALL MOTIF  5 1' 7 5 6  (a climb, a look back) hides in haven, vault,
 castle and boss; each region otherwise has its own tune, mode, metre and band."""
 from engine import *
+import samples as real
+if not real.available():
+    raise SystemExit("Recorded instruments not found in %s: see tools/music/samples.py" % real.ROOT)
+# Real players wherever there is a recording of one. Choirs, duduk, bagpipes,
+# glass, bowls and the big deep drums stay synthesised (engine.py).
+for _n in ("HARP PIANO HARPSI KALIMBA MARIMBA PIZZ SPICC FLUTE HORN FIDDLE CELLO CELLI STRINGS SLOWSTR TREM BRASS "
+           "LOWBRASS LOWREED LOWFLUTE FRAME DOUM TEK TOM SNARE SHAKER WOOD ANVIL").split():
+    globals()[_n] = getattr(real, _n)
+WHISTLE, DULCIMER, CELESTA, MUSICBOX = real.SOPREC, real.ZITHER, real.CHIME, real.GLOCK
 
 
 def arp(s, beat, tones, pat, step, vel=.7, pan=.5, dur=1.0):
@@ -767,5 +776,8 @@ def boss():
 SCORES = {f.__name__: f for f in (vale_day, vale_night, deepwood_day, deepwood_night, frost_day, frost_night, badlands_day,
     badlands_night, mire_day, mire_night, ashen_day, ashen_night, shimmer_day, shimmer_night, highlands_day, highlands_night,
     haven, cave, vault, castle, ruins, danger, combat_green, combat_scorch, boss)}
+from songbook import SONGS   # the outpost's own songs (kept apart: they use the helpers above)
+SCORES.update(SONGS)
 # Loudness (about LUFS): night and places sit under the day, fights above it.
-TARGET = {"haven": -22, "cave": -24, "vault": -21.5, "castle": -20, "ruins": -22, "danger": -20, "combat_green": -16.5, "combat_scorch": -16.5, "boss": -15}
+TARGET = {"haven": -22, "cave": -24, "vault": -21.5, "castle": -20, "ruins": -22, "danger": -20, "moonwell": -23, "rain_on_slate": -22.5, "last_light": -22,
+          "lantern_way": -20.5, "ledge_jig": -20, "masons_reel": -20, "garden_waltz": -21, "old_stone": -21.5, "sixteen_gates": -19.5, "combat_green": -16.5, "combat_scorch": -16.5, "boss": -15}

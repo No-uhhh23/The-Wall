@@ -114,6 +114,7 @@ func _show() -> void:
 	if not is_inside_tree():
 		return
 	UiSfx.play("open", 0.9)
+	Minimap.veil(get_tree(), true)   # the quest trackers sit where this card opens
 	var tw := create_tween()
 	_panel.position.x += 40.0
 	tw.set_parallel(true)
@@ -132,6 +133,7 @@ func close() -> void:
 	if _closing or not is_inside_tree():
 		return
 	_closing = true
+	Minimap.veil(get_tree(), false)
 	var tw := create_tween()
 	tw.tween_property(_panel, "modulate:a", 0.0, 0.7)
 	tw.tween_callback(queue_free)

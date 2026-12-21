@@ -218,7 +218,9 @@ static func capture_outpost(host: Node, px_width := 1536) -> Texture2D:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	cam.size = r.size.y
-	cam.near = 1.0
+	# Starts below the Wall's overhang, which would hide the forest and the trail
+	# to the fissure; nothing in the town stands this tall.
+	cam.near = 800.0 - 48.0
 	cam.far = 2500.0
 	cam.rotation_degrees = Vector3(-90, 0, 0)
 	cam.position = Vector3(r.get_center().x, 800.0, r.get_center().y)

@@ -1,7 +1,7 @@
 class_name MusicDirector
 extends Node
 ## Picks the music for the place, the hour and the moment, and crossfades.
-##   calm   - title screen, the climb, the outpost
+##   calm   - title screen, the climb, the outpost (where the player picks: Songbook)
 ##   wild   - the land beyond the Wall: a day and a night theme per region,
 ##            and themes for castles, ruins, caves and vaults
 ##   danger - something hunts you but no blow has landed yet
@@ -14,6 +14,8 @@ extends Node
 ## "Dynamic music" off keeps it to calm/wild.
 
 const FADE := 2.5
+const SONG_TIME := 120.0      # an outpost song lasts about this long (whole times through)
+const SONG_FADE := 4.0
 const FIGHT_HOLD := 9.0       # seconds the fight music stays after the last blow
 const BOSS_RANGE := 70.0
 const MOOD_DB := {"calm": -5.0, "wild": -6.0, "danger": -7.0, "fight": -6.0, "boss": -5.0}
@@ -27,6 +29,7 @@ const REGIONS := ["vale", "deepwood", "frost", "badlands", "mire", "ashen", "shi
 const GREEN := [0, 1, 4, 7]   # regions with the living lands' fight music
 const PLACE_RANGE := {"castle": 95.0, "ruins": 60.0}
 const RUIN_KINDS := ["drowned_temple", "colossus", "hamlet", "ribs", "circle", "arch"]
+const OUTPOST_SCENE := "res://scenes/main.tscn"
 const FILE_DIR := "res://audio/music/"
 
 var mood := ""
@@ -40,6 +43,7 @@ var _next_track := ""
 var _next_t := 0.0
 var _played := 0.0
 var _rest_t := 0.0
+var _song_from := 0               # msec: when this song would have begun from the top
 var _fade: Tween
 var _players: Array[AudioStreamPlayer] = []
 var _active := 0
@@ -120,6 +124,8 @@ func _process(delta: float) -> void:
 	if want == mood and t == track:
 		_next_track = t
 		_rest(want)
+		if want == "calm":
+			_next_song()
 		return
 	# Walking along a border should not flip the music back and forth.
 	if want == mood and want in ["wild", "danger", "fight"]:
@@ -154,6 +160,31 @@ func _rest(m: String) -> void:
 		var tw := create_tween()
 		tw.tween_property(p, "volume_db", -60.0, 5.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tw.tween_callback(p.stop)
+
+
+## The outpost's playlist: after about two minutes, at the end of a time through,
+## the players slip into the next song.
+func _next_song() -> void:
+	if not in_outpost() or Songbook.repeating() != "":
+		return
+	var p := _players[_active]
+	if p.stream == null:
+		return
+	var length := p.stream.get_length()
+	var times := maxf(1.0, roundf(SONG_TIME / length))
+	if (Time.get_ticks_msec() - _song_from) / 1000.0 > length * times - SONG_FADE:
+		_song_from = Time.get_ticks_msec()      # in case it is the only song on
+		Songbook.next()
+
+
+## Something about the choice of music changed: look again now.
+func recheck() -> void:
+	_check_t = 0.0
+
+
+func in_outpost() -> bool:
+	var scene := get_tree().current_scene
+	return scene != null and scene.scene_file_path == OUTPOST_SCENE
 
 
 ## BossFight tells us which stage it is in.
@@ -201,7 +232,10 @@ func _hunted(player: Node3D) -> bool:
 func pick_track(m: String) -> String:
 	var t := ""
 	match m:
-		"calm": t = "haven"
+		"calm":
+			t = Songbook.song() if in_outpost() else "haven"
+			if _file_for(t) == "":
+				t = "haven"
 		"danger": t = "danger"
 		"boss": t = "boss_1"
 		"fight": t = "combat_green" if region() in GREEN or region() < 0 else "combat_scorch"
@@ -266,7 +300,8 @@ func _stream(m: String) -> AudioStream:
 		return _streams[m]
 	var f := _file_for(m)
 	if f != "":
-		var s = load(f)
+		# A song that just arrived with an update may not be imported yet.
+		var s = load(f) if ResourceLoader.exists(f) else AudioStreamOggVorbis.load_from_file(f)
 		if s is AudioStream:
 			if "loop" in s:
 				s.loop = true
@@ -283,12 +318,14 @@ func _stream(m: String) -> AudioStream:
 func _file_for(m: String) -> String:
 	for ext in ["ogg", "mp3", "wav"]:
 		var p := "%s%s.%s" % [FILE_DIR, m, ext]
-		if ResourceLoader.exists(p):
+		if ResourceLoader.exists(p) or (ext == "ogg" and FileAccess.file_exists(p)):
 			return p
 	return ""
 
 
 func _play(m: String, s: AudioStream) -> void:
+	var fade := SONG_FADE if m == "calm" and mood == "calm" else FADE
+	var back := m == "wild" or (m == "calm" and mood != "calm")   # pick up where it stopped
 	mood = m
 	var old := _players[_active]
 	if old.playing and old.has_meta("track"):
@@ -300,14 +337,16 @@ func _play(m: String, s: AudioStream) -> void:
 	nu.set_meta("track", track)
 	_rest_t = 0.0
 	_played = 0.0
-	nu.play(float(_at.get(track, 0.0)) if m == "wild" else 0.0)
+	var from := float(_at.get(track, 0.0)) if back else 0.0
+	_song_from = Time.get_ticks_msec() - int(from * 1000.0)
+	nu.play(from)
 	if _fade:
 		_fade.kill()
 	_fade = create_tween().set_parallel()
 	var tw := _fade
-	tw.tween_property(nu, "volume_db", _db(m), IN_FADE.get(m, FADE)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(nu, "volume_db", _db(m), IN_FADE.get(m, fade)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if old.playing:
-		tw.tween_property(old, "volume_db", -60.0, FADE).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw.tween_property(old, "volume_db", -60.0, fade).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 		tw.chain().tween_callback(old.stop)
 
 
