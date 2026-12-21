@@ -55,6 +55,8 @@ var mat_dark: ShaderMaterial
 var _flash_mats: Array = []
 var _eye_energy := 2.5
 
+## The sculpted skin, when this monster has one (null: a body of parts).
+var sculpt: MobBody
 var mouth: Marker3D            # where projectiles and breath come from
 var _breath: CPUParticles3D
 
@@ -104,6 +106,9 @@ func setup(mob_def: Dictionary) -> void:
 	size = def.get("size", 1.0)
 	_rng.seed = hash(String(def.get("id", "mob")))
 	_make_materials()
+	if MobBody.build(self):
+		scale = Vector3.ONE * size
+		return
 	match plan:
 		"quadruped": _build_quadruped()
 		"biped": _build_biped()
@@ -278,6 +283,8 @@ func _process(delta: float) -> void:
 		"arachnid": _anim_arachnid(delta)
 	if dead:
 		MobDeath.pose(self)
+	if sculpt:
+		sculpt.follow()
 
 
 func _advance_action(delta: float) -> void:
