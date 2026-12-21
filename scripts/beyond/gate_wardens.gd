@@ -77,7 +77,8 @@ func _break(m: Node3D) -> void:
 	var seal := m.get_meta("seal", null) as GateSeal
 	if is_instance_valid(seal):
 		seal.break_seal()
-	m.remove_meta("seal")
+	if m.has_meta("seal"):
+		m.remove_meta("seal")
 	beyond._flash("The seal on %s breaks. Walk through to open it from home." % GateLocks.title(spawn))
 
 
