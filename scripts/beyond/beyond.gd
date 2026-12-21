@@ -107,6 +107,7 @@ func _finish_loading() -> void:
 	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
 	await scatter.build(gen, clear)
+	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
 		_art.toonify_tree(spawns_root)
