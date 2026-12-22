@@ -34,7 +34,7 @@ const VIEWS := {
 	"ninepins": [["lane", Vector3(-1.8, 2.3, -13.0), Vector3(0.2, 0.9, 1.0), 0.5], ["pins", Vector3(-3.6, 1.7, -0.6), Vector3(0.2, 1.1, 5.6), 0.5], ["ball", Vector3(1.8, 1.6, -11.2), Vector3(0, 0.6, -9), 0.5]],
 	"scarecrow#0": [["back", Vector3(-2.0, 1.7, -6.0), Vector3(0, 1.1, 0), 0.1], ["close", Vector3(-0.6, 1.6, -2.1), Vector3(0, 1.35, 0), 0.4]],
 	"crows#0": [["ring", Vector3(-3.0, 1.9, -7.0), Vector3(0, 0.2, 0), 1.0], ["one", Vector3(-0.2, 1.0, -3.7), Vector3(0, 0.15, -2.0), 1.0, Vector3(0, 0, -7)], ["up", Vector3(-4.0, 1.7, -8.5), Vector3(0, 3.0, 0), 1.5, Vector3(0, 0, -4)]],
-	"still_warm#0": [["camp", Vector3(1.6, 1.7, -3.9), Vector3(-0.1, 0.45, 0.2), 1.0], ["cup", Vector3(-1.7, 1.2, -1.6), Vector3(-0.3, 0.35, 0.1), 1.0]],
+	"still_warm#0": [["camp", Vector3(1.6, 1.7, -3.9), Vector3(-0.1, 0.45, 0.2), 1.0], ["gone", Vector3(1.4, 2.6, -4.2), Vector3(-1.4, 0.2, 3.0), 0.5], ["cup", Vector3(-1.7, 1.2, -1.6), Vector3(-0.3, 0.35, 0.1), 1.0]],
 	"own_grave#0": [["near", Vector3(-1.5, 1.8, -3.3), Vector3(0, 0.3, 0.3), 0.2], ["board", Vector3(0.0, 1.35, -0.7), Vector3(-0.3, 0.45, 1.0), 0.2]],
 	"dry_well#0": [["near", Vector3(-1.7, 1.7, -3.3), Vector3(0, 0.3, 0), 0.2], ["down", Vector3(0, 1.75, -1.25), Vector3(0, -0.6, 0.15), 0.2]],
 	"chimes#0": [["tree", Vector3(-1.0, 1.7, -5.8), Vector3(1.0, 2.0, 0), 0.5], ["hung", Vector3(1.1, 1.8, -1.7), Vector3(1.4, 2.0, 0), 0.5]],
@@ -77,6 +77,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(args.out)
+	if args.has("called"):
+		PlayerChoice.char_name = args.called      # for the board on the grave
 	root.size = Vector2i(1280, 720)
 	RenderingServer.render_loop_enabled = false
 	OS.low_processor_usage_mode_sleep_usec = 0
@@ -198,7 +200,7 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 	if w.id.begins_with("restack") and v[0] == "down":
 		w.call("_push")
 	if w.id.begins_with("knocking_trunk") and v[0] == "open":
-		w.set("_open", 0.0)
+		w.set("_open", 0.001)
 	if v[0] == "reeled":
 		w.set("_reel", -1.0)
 	if w.id == "audience" and v[0] == "show":

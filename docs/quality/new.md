@@ -44,7 +44,7 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Long Barrow | done | 85 draws, 196k triangles | good, after a second look |
 | Old Moss (the hill that walks) | done | 167 draws, 279k triangles | good, after a second look |
 | The Giant's Ninepins | done | 139 draws, 131k triangles | good, after a second look |
-| Small things on the quiet stretches (sixteen kinds, 75 places: scarecrow, crows, camp still warm, your own grave, dry well, chimes, stones that restack, caged bird, knocking trunk, kite, whispering stones, traveller who sat down, dandelions, watching flowers, leading light, music box) | review | 7 to 56 draws and 12k to 57k triangles each; road farther than 150 m from anything: 7.7 % before, 0.6 % now | |
+| Small things on the quiet stretches (sixteen kinds, 75 places: scarecrow, crows, camp still warm, your own grave, dry well, chimes, stones that restack, caged bird, knocking trunk, kite, whispering stones, traveller who sat down, dandelions, watching flowers, leading light, music box) | done | 7 to 60 draws and 12k to 57k triangles each; road farther than 150 m from anything: 7.7 % before, 0.6 % now | good, after a second look |
 
 ## The Unfallen
 

@@ -14,6 +14,7 @@ var _crackle := 0.0
 
 func build() -> void:
 	var y := g(0, 0)
+	bare(Vector3.ZERO, 5.0, 4.6, Color(0.115, 0.078, 0.052).lerp(earth().darkened(0.6), 0.15))
 	var ring: Array = []
 	for i in 8:
 		var a := TAU * i / 8.0 + rng.randf_range(-0.15, 0.15)
@@ -47,6 +48,10 @@ func build() -> void:
 	if turn_of % 2 == 0:
 		sculpt("bedroll", look("pack_wool", "wonder_ware", {"base": Color(0.30, 0.085, 0.060), "deep": Color(0.085, 0.025, 0.020), "high": Color(0.43, 0.19, 0.14), "spot": Color(0.24, 0.10, 0.075), "spots": 0.4, "grain": Vector3(20, 90, 90), "grain_amount": 0.4, "gloss": 0.06}), Transform3D(Basis(Vector3.UP, 0.9), on(1.45, 0.9, -0.49)), null, 90.0)
 	await breathe()
+	var steps := PackedVector3Array()                       # somebody got up from the log, and went that way, and
+	for i in 15:
+		steps.append(Vector3(-1.75 - 0.10 * i - 0.6 * sin(i * 0.25), 0, 0.9 + 0.62 * i))
+	boots_walk(steps)
 	for i in 5:
 		var a := TAU * i / 5.0
 		_flames.append(_candle_flame(self, Vector3(cos(a) * 0.10, y + 0.07, sin(a) * 0.10) if i else Vector3(0, y + 0.10, 0), 4.0))
@@ -74,7 +79,7 @@ func build() -> void:
 		if h:
 			h.heal(30.0)
 		say(mine(NOTES), 5.0))
-	find(mine(["pack", "bottles", "bedroll", "book"]), on(1.5, 0.35) if turn_of % 2 else on(1.0, 1.5), 1.2)
+	find(mine(["strongbox", "bottles", "bedroll", "book"]), on(-1.95, 0.05) if turn_of % 4 == 0 else on(1.0, 1.5), 1.2)
 
 
 func tick(delta: float, d: float) -> void:

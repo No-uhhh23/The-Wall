@@ -28,7 +28,7 @@ def scarecrow():
 def scare_head():
     """Its head: a flour sack tied at the neck, eyes burnt in, a stitched mouth, a hat that has seen weather. Neck at 0."""
     a, add = maker("scare_head"); add(L([(0, -.09, .01, .10, .09, .09), (0, -.02, .01, .060, .055, .055), (0, .06, 0, .125, .115, .115), (0, .17, -.005, .148, .135, .14), (0, .28, 0, .125, .12, .125), (0, .34, .01, .07, .07, .07)]), .03)
-    for s, r in ((-1, .030), (1, .024)): add(Ball((s * .060, .195, -.140), (r, r * 1.15, .045)), .012, True)
+    for s, r in ((-1, .030), (1, .024)): add(Ball((s * .060, .195, -.146), (r, r * 1.1, .026)), .012, True); [add(Rod((s * .060 - .030, .195 - q * .030, -.135), (s * .060 + .030, .195 + q * .030, -.138), .0062), .002) for q in (-1, 1)]
     add(Rod((-.075, .085, -.135), (.0, .070, -.150), .010), .006, True); add(Rod((.0, .070, -.150), (.080, .100, -.130), .010), .006, True)
     for x in (-.055, -.025, .005, .035, .062): add(Rod((x, .062 + abs(x) * .25, -.146 + abs(x) * .16), (x + .006, .108 + abs(x) * .2, -.144 + abs(x) * .16), .0042), .003)                  # the stitches
     bent(add, [(.062 * np.cos(t), -.02, .01 + .058 * np.sin(t)) for t in np.linspace(0, 6.283, 13)], [.011] * 13, .004)
@@ -40,15 +40,15 @@ def scare_head():
 
 def crow_sit():
     """A crow on its feet, looking at you sideways. Stands on 0, beak to -f; .36 m long."""
-    a, add = maker("crow"); add(L([(0, .115, .16, .022, .016, .016), (0, .135, .08, .052, .045, .045), (0, .158, 0, .064, .062, .062), (0, .182, -.07, .050, .055, .055), (0, .222, -.105, .034, .036, .036)]), .02)
-    add(Ball((0, .243, -.118), (.033, .032, .039)), .016); add(L([(0, .240, -.150, .014, .013, .013), (0, .235, -.180, .010, .010, .010), (0, .225, -.206, .003, .004, .003)]), .008); add(L([(0, .11, .15, .034, .010, .010), (0, .085, .25, .040, .007, .007), (0, .075, .285, .034, .004, .004)]), .012)
+    a, add = maker("crow"); add(L([(0, .112, .19, .020, .014, .014), (0, .134, .10, .046, .038, .038), (0, .156, .01, .056, .053, .053), (0, .182, -.07, .045, .049, .049), (0, .224, -.108, .030, .032, .032)]), .02)
+    add(Ball((0, .243, -.118), (.033, .032, .039)), .016); add(L([(0, .240, -.150, .014, .013, .013), (0, .234, -.192, .0105, .011, .011), (0, .218, -.232, .003, .005, .003)]), .008); add(L([(0, .11, .15, .034, .010, .010), (0, .078, .28, .042, .007, .007), (0, .062, .345, .036, .004, .004)]), .012)
     for s in (-1, 1):
         add(L([(s * .055, .175, -.055, .014, .045, .035), (s * .062, .150, .03, .014, .046, .040), (s * .046, .118, .13, .010, .026, .022), (s * .020, .098, .205, .006, .010, .010)]), .008)
         bent(add, [(s * .026, .11, -.005), (s * .028, .045, .010), (s * .030, .006, -.004)], [.014, .0062, .0056], .006)
         for t in (-.5, 0, .5): add(Rod((s * .030, .006, -.004), (s * .030 + np.sin(t) * .035, .004, -.004 - np.cos(t) * .042), .0050, .0032), .002)
         add(Rod((s * .030, .006, -.004), (s * .030, .004, .028), .0046, .003), .002); add(Ball((s * .031, .250, -.128), (.006, .0065, .0065)), .003)
     def relief(ax, F): X, Y, Z = grid(ax); return np.abs(np.sin((Z * 1.0 + Y * .5) * 120 + np.abs(X) * 60)) * .0020 * (Z > -.08) + noise(ax, 30, 4, 2) * .0016
-    return about(mesh(a, .0055, (-.095, -.006, -.225), (.095, .295, .30), relief, soft=.45))
+    return about(mesh(a, .0055, (-.095, -.006, -.255), (.095, .295, .37), relief, soft=.45))
 
 
 def crow_fly():
@@ -65,15 +65,15 @@ def crow_fly():
 def grave():
     """A fresh grave: heaped earth and clods, a board at its head with a hood of two planks. Head at +f (away)."""
     a, add = maker("grave"); rng = np.random.default_rng(8)
-    add(L([(0, -.05, -.98, .20, .10, .14), (0, .02, -.70, .37, .17, .2), (0, .05, -.1, .43, .21, .3), (.01, .04, .45, .40, .19, .2), (0, -.03, .82, .24, .12, .14)]), .08)
-    for _ in range(75): t, r = rng.uniform(0, 6.28), rng.uniform(.5, 1.12) ** .6; s = rng.uniform(.018, .062); add(Ball((np.cos(t) * .46 * r, max(.18 * (1 - r ** 2), 0) + s * .4, np.sin(t) * .95 * r - .05), (s, s * .75, s)), .015)
+    add(L([(0, -.07, -1.28, .25, .09, .14), (0, -.01, -1.02, .37, .13, .2), (0, .02, -.3, .41, .165, .3), (.01, .01, .45, .39, .15, .2), (0, -.05, .84, .27, .10, .14)]), .08)
+    for _ in range(150): t, r = rng.uniform(0, 6.28), rng.uniform(.4, 1.75) ** .65; s = rng.uniform(.018, .060) * (1 if r < 1.05 else .75); add(Ball((np.cos(t) * .50 * r, max(.14 * (1 - r ** 2), 0) + s * .3, np.sin(t) * 1.12 * r - .22), (s, s * .75, s)), .015)
     x = .62
-    for y in range(3): add(Slab((.0 + .008 * y, .20 + .205 * y, 1.07 + .004 * y), (.235 - .012 * (y == 0), .099, .019), .010), .003)
-    for s in (-1, 1): add(Slab((s * .155, .36, 1.095), (.028, .52, .018), .010), .003); add(Rod((s * .30, .70, 1.05), (0, .90, 1.05), .024), .008); add(Rod((s * .30, .70, 1.10), (0, .90, 1.10), .024), .008)
+    for y in range(3): add(Slab((.0 + .008 * y, .20 + .205 * y, 1.07 + .004 * y), (.305 - .012 * (y == 0), .099, .019), .010), .003)
+    for s in (-1, 1): add(Slab((s * .215, .36, 1.095), (.028, .52, .018), .010), .003); add(Rod((s * .375, .70, 1.05), (0, .90, 1.05), .024), .008); add(Rod((s * .375, .70, 1.10), (0, .90, 1.10), .024), .008)
     def relief(ax, F):
-        X, Y, Z = grid(ax); wood = Z > .98; mark = np.minimum(np.abs(np.hypot(X, Y - .52) - .085), np.maximum(np.abs(X) - .006, np.abs(Y - .40) - .16)); mark = np.minimum(mark, np.maximum(np.abs(Y - .40) - .006, np.abs(X) - .07))
-        return np.where(wood, noise(ax, 26, 3, 3, (.16, 1.4, 1)) * .0045 + np.clip(.012 - mark, 0, .012) * .9 * (Z < 1.075), noise(ax, 9, 4, 3) * .022 + noise(ax, 26, 5, 2) * .007)
-    return about(mesh(a, .0135, (-.62, -.16, -1.15), (.62, .98, 1.18), relief, soft=.5))
+        X, Y, Z = grid(ax); wood = Z > .98; mark = np.minimum(np.abs(np.hypot(X, Y - .47) - .070), np.maximum(np.abs(X) - .006, np.abs(Y - .36) - .14)); mark = np.minimum(mark, np.maximum(np.abs(Y - .33) - .006, np.abs(X) - .07))
+        return np.where(wood, noise(ax, 26, 3, 3, (.16, 1.4, 1)) * .0045 + np.clip(.012 - mark, 0, .012) * .55 * (Z < 1.062), noise(ax, 9, 4, 3) * .022 + noise(ax, 26, 5, 2) * .007)
+    return about(mesh(a, .0135, (-.74, -.16, -1.68), (.74, .98, 1.18), relief, soft=.5))
 
 
 def spade():
@@ -183,6 +183,11 @@ def stump():
         X, Y, Z = grid(ax); r = np.hypot(X, Z); t = np.arctan2(Z, X); top = (Y > .505) & (r < .26); bark = np.abs(np.sin(t * 15 + noise(ax, 5, 3, 3, (1, .35, 1)) * 5)) ** .6 * .024 - noise(ax, 13, 8, 3, (1, .3, 1)) * .012
         crack = np.minimum(np.abs(np.sin(t - .7)) * r, np.abs(np.sin(t * .5 + .4)) * r) ; return np.where(top, np.sin(r * 230 + noise(ax, 5, 4, 2) * 5) * .0016 + np.clip(.008 - crack, 0, .008) * 1.4, bark * (Y < .52))
     return about(mesh(a, .0115, (-.92, -.18, -.92), (.92, .72, .92), relief, soft=.5))
+def _whole(rel, soft=.5):
+    """The same relief, minus whatever it breaks loose: thin tips leave no chips in the air."""
+    def f(ax, F):
+        d = rel(ax, F); lab, n = nd.label(nd.gaussian_filter(F + d, soft) < .002); size = np.bincount(lab.ravel()); size[0] = 0; keep = nd.binary_dilation(lab == size.argmax(), iterations=2); return np.where(keep, d, np.maximum(d, .03 - F))
+    return f
 def chime_tree():
     """A dead thorn with one long bough held out over the road side. The bough runs along +X at about 2.4 m."""
     a, add = maker("chimetree"); rng = np.random.default_rng(21)
@@ -192,7 +197,7 @@ def chime_tree():
     for q in ((-.10, 1.15, .02, -.30, 1.32, .10), (.05, 1.62, -.05, .20, 1.70, -.22)): add(Rod(q[:3], q[3:], .045, .030), .03)                 # stubs
     for k in range(6): t = k * 1.047 + rng.uniform(-.2, .2); c, z = np.cos(t), np.sin(t); r = rng.uniform(.5, .8); _bough(add, [(c * .06, .25, z * .06, .11), (c * .28, .05, z * .28, .07), (c * r, -.14, z * r, .025)], 8, .06, .027)
     def relief(ax, F): X, Y, Z = grid(ax); t = np.arctan2(Z, X); return noise(ax, 13, 8, 3, (1, .28, 1)) * .020 + np.abs(np.sin(t * 5 + Y * 3.1 + noise(ax, 3, 3, 2) * 3)) * .014 * (Y < 1.9) + noise(ax, 40, 5, 2, (1, .3, 1)) * .003
-    return about(mesh(a, .0165, (-1.40, -.36, -.90), (2.85, 4.10, .90), relief, soft=.5))
+    return about(mesh(a, .0165, (-1.40, -.36, -.90), (2.85, 4.10, .90), _whole(relief), soft=.5))
 def crook():
     """A crooked pole with a hook of its own growing, for hanging things on. The hook ends at (.70, 2.27, 0)."""
     a, add = maker("crook"); _bough(add, [(0, -.35, 0, .060), (.05, .45, .02, .054), (-.03, 1.1, -.01, .049), (.0, 1.7, .01, .045), (.10, 2.14, .02, .041), (.36, 2.40, .01, .033), (.62, 2.36, 0, .023), (.705, 2.25, 0, .013)], 34, .015)

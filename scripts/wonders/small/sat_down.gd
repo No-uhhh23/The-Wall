@@ -38,7 +38,7 @@ func build() -> void:
 		_read = true
 		sound("page", on(0, -0.3, 0.4), -6.0, 1.0, 12.0)
 		say(mine(PAGES), 8.0))
-	find(mine(["pack", "boots", "quiver", "bottles"]), on(0.75, -0.25), 0.7)
+	find(mine(["purse", "bottles", "quiver", "boots"]), on(0.75, -0.25), 0.7)
 
 
 func rest() -> void:

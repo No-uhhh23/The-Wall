@@ -17,7 +17,7 @@ const ALL: Array = [
 	{"script": "scarecrow", "regions": [B.VALE, B.HIGHLANDS, B.EVERFALL, B.BADLANDS, B.ASHEN, B.NIGHTFOLD, B.SALTMIRROR], "off": [11, 20], "room": 3.5, "rough": 1.8, "wake": 90.0, "most": 7, "models": ["scarecrow", "scare_head"]},
 	{"script": "crows", "regions": [], "off": [10, 18], "room": 4.0, "rough": 1.5, "bare": 3.6, "wake": 100.0, "most": 7, "models": ["crow_sit", "crow_fly"]},
 	{"script": "still_warm", "regions": [], "off": [9, 16], "room": 3.5, "rough": 1.0, "wake": 70.0, "bare": 1.8, "most": 7, "models": ["kettle", "seat_log"]},
-	{"script": "own_grave", "regions": [], "off": [9, 14], "room": 3.0, "rough": 0.9, "wake": 60.0, "most": 5, "models": ["grave", "spade"]},
+	{"script": "own_grave", "regions": [], "off": [9, 14], "room": 3.0, "rough": 0.9, "bare": 1.9, "wake": 60.0, "most": 5, "models": ["grave", "spade"]},
 	{"script": "dry_well", "regions": SOFT + [B.FROSTPEAKS, B.NIGHTFOLD], "off": [10, 18], "room": 3.0, "rough": 0.8, "wake": 60.0, "most": 6, "models": ["curb", "curb_shape"]},
 	{"script": "chimes", "regions": [], "off": [13, 24], "room": 3.5, "rough": 1.8, "wake": 90.0, "most": 7, "models": ["chime_tree"]},
 	{"script": "restack", "regions": [], "off": [8, 13], "room": 2.5, "rough": 1.2, "bare": 1.3, "wake": 60.0, "most": 7},

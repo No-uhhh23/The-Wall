@@ -21,7 +21,8 @@ func build() -> void:
 	_sit = _flock("crow_sit", black)
 	_fly = _flock("crow_fly", look("crow_wings", "wonder_wings"))
 	_put()
-	find(mine(["boots", "pack", "skull", "purse"]), on(0.1, 0.0), rng.randf() * TAU)
+	bare(Vector3.ZERO, 2.6, 2.2, Color(0.16, 0.105, 0.065))        # they have been digging
+	find(mine(["boots", "sack", "skull", "purse"]), on(0.1, 0.0, -0.07 if turn_of % 4 == 1 else 0.0), rng.randf() * TAU)
 
 
 func _flock(what: String, mat: Material) -> MultiMesh:

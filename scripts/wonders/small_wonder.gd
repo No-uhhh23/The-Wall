@@ -34,6 +34,47 @@ func find(kind: String, at: Vector3, yaw := 0.0, hidden := false) -> void:
 	add_child(f)
 
 
+## Ground worn, melted or dug bare round something: `soil` showing through, gone at the edges.
+func bare(at: Vector3, across: float, along: float, soil: Color, yaw := 0.0) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var turn := Basis(Vector3.UP, yaw)
+	for i in 10:
+		for k in 10:
+			for q: Vector2 in [Vector2(i, k), Vector2(i + 1, k), Vector2(i + 1, k + 1), Vector2(i, k), Vector2(i + 1, k + 1), Vector2(i, k + 1)]:
+				var uv := q / 10.0
+				var p := at + turn * Vector3((uv.x - 0.5) * across, 0, (uv.y - 0.5) * along)
+				st.set_uv(uv)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(on(p.x, p.z, 0.035))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = look("bare_%s" % soil.to_html(), "wonder_scuff", {"soil": soil, "nearer": 0.07})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 110.0
+	add_child(mi)
+
+
+## Boot prints along a way. The last two stand side by side.
+func boots_walk(path: PackedVector3Array) -> void:
+	var at: Array = []
+	for i in path.size():
+		var way := path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]
+		way.y = 0.0
+		way = way.normalized()
+		var p := path[i] if i < path.size() - 1 else path[i - 1]
+		var q := p + way.cross(Vector3.UP) * (0.11 if i % 2 else -0.11)
+		var up := Vector3(g(q.x - 0.2, q.z) - g(q.x + 0.2, q.z), 0.4, g(q.x, q.z - 0.2) - g(q.x, q.z + 0.2)).normalized()
+		var x := way.cross(up).normalized()
+		at.append(Transform3D(Basis(x, up, x.cross(up)), on(q.x, q.z, 0.02)))
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(0.30, 0.40)
+	var dust := earth()
+	var snow := dust.v > 0.6 and dust.s < 0.2
+	many(patch, look("boot_print%d" % biome, "wonder_print", {"boot": 1.0} if snow else {"boot": 1.0, "ground": dust.darkened(0.12), "pressed": dust.darkened(0.6)}), at, 60.0)
+	(get_child(get_child_count() - 1) as MultiMeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func today(key: String) -> bool:
 	return int(memory().get(key, -1)) == WorldTime.day()
 

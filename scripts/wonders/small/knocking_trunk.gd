@@ -30,7 +30,12 @@ func build() -> void:
 		sound("trunk_open", on(0, 0, 0.5), 2.0, 1.0, 45.0))
 	if today("opened"):
 		_hinge.rotation.x = 1.9
-	find(mine(["pack", "strongbox", "book", "sack"]), on(0.95, 0.25), 2.0)
+		_inside()
+
+
+## What they left you, on the bottom boards.
+func _inside() -> void:
+	find(mine(["book", "purse", "boots", "bottles"]), _box.transform * Vector3(0.12, 0.10, 0.02), 0.5)
 
 
 func tick(delta: float, d: float) -> void:
@@ -54,8 +59,10 @@ func tick(delta: float, d: float) -> void:
 		if was < at and _open >= at:
 			var q := _run * (1.2 + k * 0.95)
 			sound("small_step", on(q.x, q.y, 0.1), -3.0 - k * 1.2, rng.randf_range(0.95, 1.1), 35.0)
+	if was < 0.1 and _open >= 0.1:
+		_inside()
 	if was < 1.2 and _open >= 1.2:
-		say(mine(["Empty.", "There is nobody in it. The lining is still warm.", "Scratches, all over the inside. They are tallies.", "Empty, but for a very small pillow."]), 3.5)
+		say(mine(["There is nobody in it.", "Nobody in it. The boards are still warm.", "Scratches, all over the inside. They are tallies.", "Whoever it was has left you something for the trouble."]), 3.5)
 	if was < 5.5 and _open >= 5.5:
 		var q := _run * 11.0
 		sound("whisper", on(q.x, q.y, 0.5), 0.0, 1.35, 45.0)

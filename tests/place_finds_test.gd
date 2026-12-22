@@ -18,6 +18,7 @@ func _initialize() -> void:
 	var worth := 0.0
 	var total := 0
 	if world.get("wonders"):   # they only go up when someone comes near
+		world.wonders.set_process(false)      # and the small ones come down again
 		for id: String in world.wonders.spots.keys() + world.wonders.small.keys():
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
