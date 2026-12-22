@@ -61,9 +61,17 @@ func _initialize() -> void:
 	var sheet := Image.create(SHEET_TILE * SHEET_COLS, SHEET_TILE * rows, false, Image.FORMAT_RGBA8)
 	sheet.fill(Color(0.16, 0.15, 0.2))
 
+	var game_curve := e.tonemap_mode
+	var game_exposure := e.tonemap_exposure
 	var i := 0
 	for id in ids:
 		var it := ItemCatalog.get_item(id)
+		# The game's AgX curve sinks dark cloth and leather to black at this size.
+		var clothes: bool = it.kind == "armor"
+		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC if clothes else game_curve
+		e.tonemap_exposure = 1.7 if clothes else game_exposure
+		e.ambient_light_energy = 1.25 if clothes else 0.9
+		fill.light_energy = 0.9 if clothes else 0.35
 		var holder := Node3D.new()
 		world.add_child(holder)
 		var model := ItemVisuals.build(id)
@@ -86,6 +94,8 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
+		if it.kind == "armor":
+			_lift(img)
 		if write_icons:
 			img.save_png(ProjectSettings.globalize_path(it.icon))
 		var tile := img.duplicate() as Image
@@ -119,3 +129,27 @@ func _pose(model: Node3D, it: Dictionary) -> void:
 func _world_bounds(n: Node3D) -> AABB:
 	var b := ItemVisuals.bounds(n)
 	return b
+
+
+## Black breeches on a dark menu slot are a hole: dark pieces are lifted until
+## their shape reads. Pieces that are light enough stay as they are.
+func _lift(img: Image) -> void:
+	const WANT := 0.3
+	var sum := 0.0
+	var n := 0
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += c.get_luminance()
+				n += 1
+	if n == 0 or sum / n >= WANT:
+		return
+	var curve := clampf(log(WANT) / log(maxf(sum / n, 0.02)), 0.55, 1.0)
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				var v := maxf(c.v, 0.001)
+				c.v = pow(v, curve)
+				img.set_pixel(x, y, c)
