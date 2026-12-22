@@ -35,6 +35,7 @@ var _way := 1.0                  # +1 swung into the house, -1 out to the street
 var _t := 0.0                    # 0 shut .. 1 open
 var _pivots: Array[Node3D] = []
 var _stop: CollisionShape3D
+var _ajar: Array = []            # adopted leaves only: [Node3D, its open Transform3D, radians from open to shut]
 
 
 ## where: the doorway in the parent's space. o: outer (half width of the hole),
@@ -84,6 +85,27 @@ static func make(parent: Node3D, node_name: String, where: Transform3D, look: Di
 		d.leaves.append([String(pivot.name), s, d._room_to_swing(where, s, wide, o), OUTWARD])
 	d._add_stop(h)
 	parent.add_child(d)
+	return d
+
+
+## A doorway whose leaves were modelled elsewhere (Lily's), standing open as they
+## came. turns: [Node3D with its hinge at its origin, degrees from open to shut,
+## how many of those it is held short of (left out: it opens as far as it was modelled)].
+## They only swing the one way they were hung. o: c, h, hang as in make().
+static func adopt(parent: Node3D, node_name: String, where: Transform3D, turns: Array, o := {}) -> TownDoor:
+	var d := TownDoor.new()
+	d.name = node_name
+	d.transform = where
+	d.who = node_name
+	d.half = o.get("c", 0.95)
+	d.hang = o.get("hang", -0.31)
+	for t: Array in turns:
+		var held: float = signf(t[1]) * float(t[2]) if t.size() > 2 else 0.0
+		var wide := (t[0] as Node3D).transform * Transform3D(Basis(Vector3.UP, deg_to_rad(held)), Vector3.ZERO)
+		d._ajar.append([t[0], wide, deg_to_rad(float(t[1]) - held)])
+	d._add_stop(o.get("h", 2.62))
+	parent.add_child(d)
+	d._pose()
 	return d
 
 
@@ -198,6 +220,10 @@ func _shut() -> void:
 func _pose() -> void:
 	# a push that runs out, and a swing that gathers before the latch
 	var e := 1.0 - pow(1.0 - _t, 2.6) if is_open else pow(_t, 1.5)
+	for i in _ajar.size():
+		var a: Array = _ajar[i]
+		var shut := 1.0 - clampf(e * 1.06 - 0.06 * i, 0.0, 1.0)
+		(a[0] as Node3D).transform = (a[1] as Transform3D) * Transform3D(Basis(Vector3.UP, float(a[2]) * shut), Vector3.ZERO)
 	for i in _pivots.size():
 		var l: Array = leaves[i]
 		var lag := clampf(e * 1.06 - 0.06 * i, 0.0, 1.0)      # the second of a pair follows

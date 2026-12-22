@@ -1,18 +1,20 @@
 extends RefCounted
-## The Heart Tree's trunk and roots: one sculpted skin (tools/sculpt/
+## The Heart Tree: trunk, roots and limbs, one sculpted skin (tools/sculpt/
 ## heart_tree.py), its collision, and the stones it tipped out of the paving.
+## What grows and hangs on it is in heart_crown.gd.
 ## The paving itself makes room in cobbles.gdshader, which reads MAP: how far
 ## each stone is lifted and which ones are gone.
 
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const AT := Vector2(-12, -98)
-const HALF := 7.9        # heart_tree.py's R: half the width of the piece and its map
+const HALF := 10.4        # heart_tree.py's R: half the width of the piece and its map
 const MAP := "res://models/town/heart_tree_map.res"
 const MESH := "res://models/town/heart_tree.res"
-const CLEAR := 7.6       # streets for people keep this far from the middle
+const LIMBS := "res://models/town/heart_tree_limbs.res"
+const CLEAR := 10.0       # streets for people keep this far from the middle
 
 
-static func build(parent: Node3D, base: Vector3) -> void:
+static func build(parent: Node3D, base: Vector3) -> Node3D:
 	var root := Node3D.new()
 	root.name = "HeartTree"
 	root.position = base
@@ -23,6 +25,12 @@ static func build(parent: Node3D, base: Vector3) -> void:
 	mi.material_override = TownMats.get_mat("heart_bark")
 	mi.set_meta("town_mat", "heart_bark")
 	root.add_child(mi)
+	var up := MeshInstance3D.new()
+	up.name = "Limbs"
+	up.mesh = load(LIMBS)
+	up.material_override = mi.material_override
+	up.set_meta("town_mat", "heart_bark")
+	root.add_child(up)
 	var body := StaticBody3D.new()
 	body.name = "TrunkBody"
 	var low := CollisionShape3D.new()
@@ -30,10 +38,10 @@ static func build(parent: Node3D, base: Vector3) -> void:
 	body.add_child(low)
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
-	cyl.radius = 1.75
-	cyl.height = 7.0
+	cyl.radius = 2.5
+	cyl.height = 12.0
 	cs.shape = cyl
-	cs.position.y = 3.5
+	cs.position.y = 6.0
 	body.add_child(cs)
 	root.add_child(body)
 	# the stones on edge
@@ -67,6 +75,7 @@ static func build(parent: Node3D, base: Vector3) -> void:
 			m.visibility_range_begin = 18.0 * lod
 			m.visibility_range_end = [18.0, 60.0][lod]
 			root.add_child(m)
+	return root
 
 
 ## Tells the paving's material where the roots are.

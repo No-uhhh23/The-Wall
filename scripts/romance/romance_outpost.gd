@@ -336,7 +336,7 @@ func _spot(at: String, key: String) -> Dictionary:
 		"lookout":
 			return {"them": _down(Vector3(-1.4, 0, 38.9)), "lily": _down(Vector3(-2.9, 0, 38.6)), "town_side": Vector3(-2, 0, 30)}
 		"hearttree":
-			return _facing(Vector3(-12, 0, -98), Vector3(0.75, 0, 1.0).normalized(), 7.0 + jog)
+			return _facing(Vector3(-12, 0, -98), Vector3(0.75, 0, 1.0).normalized(), 10.6 + jog)
 		"stand":
 			var st := main.get_node_or_null("PlayersStand") as Node3D
 			if st:

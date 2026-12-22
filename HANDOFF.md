@@ -581,6 +581,8 @@ Noah: "openable/closable and decorative, each house door slightly different, Lil
 - `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
 - Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
+- Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
 - Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
@@ -3140,20 +3142,24 @@ lie over the legs and stay out of the body, the ground and back weapons.
 
 ## Heart Tree, well and seated props (Dec 19)
 
-- **Heart Tree** (`scripts/outpost/town/heart_roots.gd`): trunk and roots are one
-  sculpted skin, `models/town/heart_tree.res` (81k triangles, LODs), made by
-  `tools/sculpt/heart_tree.py`. Change `ROOTS` there (where, how long, how it
-  dips) or the fork numbers in `roots()`, then `bash
-  tools/sculpt/bake_heart_tree.sh` (a minute). It also writes the collision
-  (low roots have sides of 36 degrees, so people walk over them) and
-  `heart_tree_map.res`, which `cobbles.gdshader` reads (`root_map`) to lift, tip,
-  push aside or leave out the real paving stones. Bark, earth and moss:
-  `art/shaders/heart_bark.gdshader`; it blends the bark of the two nearest limbs
-  (UV and UV2) so nothing has a seam. The crown and branches are still in
-  `town_builder.gd`, `_heart_tree`. The piece expects level paving 7.9 m round it.
-  The people's street graph keeps 7.6 m away (`CLEAR`).
-  Bump the builder's `CACHE_VERSION` only if the mesh moves; the cached town links
-  to the model files, so a new bake shows at once.
+- **Heart Tree** (rebuilt Dec 22: the plaza's centrepiece, 33 m tall, crown about 40 m across):
+  - Wood: `tools/sculpt/heart_tree.py`, then `bash tools/sculpt/bake_heart_tree.sh` (4-5 min). Six
+    strands wind up round a hollow and each becomes one great limb (`LIMBS`: how far, how high), so
+    nothing is stuck on. `ROOTS`, `HEART` (which way the hollow looks) and `boughs()` are there too.
+    Writes `models/town/heart_tree.res` (trunk, roots), `heart_tree_limbs.res` (the rest, plus meta
+    `pads` = leaf clouds and `hangs` = spots to hang things from), `_shape.res` (collision, low
+    roots can be walked over) and `_map.res`, read by `cobbles.gdshader` to lift or drop paving stones.
+  - What grows on it: `scripts/outpost/town/heart_crown.gd` (leaves, bell-flower strands, lanterns
+    that hang clear of the leaves, the heart, petals, 2 lights). Leaves are the PlantMesh species
+    `heart_leaf` and `heart_bloom` (`shine` = own light).
+  - Glow: `heart_bark` (veins), `heart_core`, `heart_bells`, `heart_petal` shaders; all beat together
+    through `include/heart_beat.gdshaderinc`. If `HEART` moves, change `HEART_AT` there. DayNight
+    dims them by day through `emission_energy`.
+  - Needs level paving 10.4 m round it; streets for people stay 10 m away (`CLEAR`).
+  - Pictures: `tests/heart_tree_shots.gd` (`--alone` for true colours with Vulkan; OpenGL shows
+    distant leaves far too pale). A town cache saved by a headless run has empty MultiMeshes:
+    delete `user://cache` or use another XDG_DATA_HOME before taking pictures.
+  - Cost against the old tree (OpenGL count, 3 views): draws +4-6 %, triangles +3-7 %. Not timed on a real card.
 - **Well** (`TownProps.well`): it hung up to 1.6 m over the bank beside the
   Mossbottle because it took the plaza's height. Now on level paving at
   (-13.5, -86), on a footing that goes below the lowest ground under it.
