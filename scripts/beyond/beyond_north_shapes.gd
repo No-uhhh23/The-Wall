@@ -28,36 +28,36 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 	var pale := Color(0.62, 0.66, 0.74)
 	var dark := Color(0.24, 0.25, 0.38)
 	var stem := []
-	for i in 10:
-		var t := i / 9.0
+	for i in 7:
+		var t := i / 6.0
 		# Bulbous at the foot, waisted, flaring again where it meets the cap.
 		var w := r * (1.0 + 1.1 * pow(1.0 - t, 5.0) + 0.45 * pow(t, 6.0)) * (1.0 + 0.05 * sin(i * 2.4))
 		stem.append([t * h - 0.3, w, dark.lerp(pale, 0.25 + 0.75 * t), lean * t * t])
-	parts.append([BeyondShapes.lathe(stem, 11, seed_value, 0.16, 0, 0.0, false), foot, skin])
+	parts.append([BeyondShapes.lathe(stem, 8, seed_value, 0.16, 0, 0.0, false), foot, skin])
 	# A torn ring of old veil round the stem.
 	var ry := h * 0.72
 	var off := lean * 0.5184
 	parts.append([BeyondShapes.lathe([[ry + r * 0.5, r * 1.05, pale, off], [ry, r * 1.9, pale.darkened(0.15), off], [ry - r * 0.8, r * 2.35, pale.darkened(0.3), off]],
-			13, seed_value + 3, 0.5, 0, 0.0, false, 0.3, false), foot, skin])
+			8, seed_value + 3, 0.5, 0, 0.0, false, 0.3, false), foot, skin])
 	# The cap: rim lowest, a little nipple on top, sagging unevenly.
 	var cap := h * rng.randf_range(0.34, 0.46)
 	var deep := Color(0.13, 0.12, 0.3).lerp(Color(0.32, 0.14, 0.34), rng.randf())
 	var bright := Color(0.3, 0.46, 0.66).lerp(Color(0.6, 0.34, 0.66), rng.randf())
 	var top := h - 0.3
 	var rings := []
-	for i in 9:
-		var t := i / 8.0
+	for i in 6:
+		var t := i / 5.0
 		var ang := t * PI * 0.5
 		rings.append([top + cap * (0.62 * sin(ang) - 0.2 * pow(1.0 - t, 2.0)), cap * maxf(cos(ang * 0.98), 0.05), bright.lerp(deep, smoothstep(0.0, 0.5, t)), lean])
-	parts.append([BeyondShapes.lathe(rings, 20, seed_value + 11, 0.13, 0, 0.0, false), foot, skin])
+	parts.append([BeyondShapes.lathe(rings, 16, seed_value + 11, 0.13, 0, 0.0, false), foot, skin])
 	# Gills: from the rim in and up to the stem.
 	var gills := []
-	for i in 5:
-		var t := i / 4.0
+	for i in 3:
+		var t := i / 2.0
 		gills.append([top - cap * 0.19 + cap * 0.3 * sin(t * PI * 0.5), lerpf(cap * 0.985, r * 1.2, t), Color.WHITE, lean])
-	parts.append([_flip(BeyondShapes.lathe(gills, 40, seed_value + 11, 0.13, 20, 0.035, false, 0.0, false)), foot, glow])
+	parts.append([_flip(BeyondShapes.lathe(gills, 32, seed_value + 11, 0.13, 16, 0.035, false, 0.0, false)), foot, glow])
 	# Warts.
-	for k in 9:
+	for k in 6:
 		var ang := rng.randf_range(0.35, 1.3)
 		var a := rng.randf() * TAU
 		var at := foot + Vector3(lean.x + cos(a) * cap * cos(ang), top + cap * 0.62 * sin(ang) - 0.02 * h, lean.y + sin(a) * cap * cos(ang))
@@ -65,8 +65,8 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 		var bump := SphereMesh.new()
 		bump.radius = s
 		bump.height = s * 1.1
-		bump.radial_segments = 7
-		bump.rings = 3
+		bump.radial_segments = 5
+		bump.rings = 2
 		parts.append([_painted(bump, Color(0.75, 0.82, 0.9)), at, skin])
 
 
