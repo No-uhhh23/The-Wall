@@ -18,6 +18,9 @@ uniform float range_end = 44.0;
 uniform sampler2D root_map : filter_linear, repeat_disable;
 uniform vec4 root_rect = vec4(0.0);   // corner, size
 uniform float z_end = 40.95;      // the Lookout's edge, past the last mask row
+// the dressed face every cut stone in the game shares (tools/sculpt/stonework.py)
+uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D face_paint : filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform vec4 joint_color : source_color = vec4(0.25, 0.22, 0.17, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.26, 0.33, 0.17, 1.0);
 
@@ -99,11 +102,13 @@ void fragment() {
 	c = mix(c, vec3(0.42, 0.43, 0.44), step(v_h.y, 0.22) * 0.8);
 	c = mix(c, vec3(0.70, 0.66, 0.58), step(0.90, v_h.w) * 0.7);
 	c = pow(c, vec3(2.1));   // the picks above are screen colours
-	c *= 0.74 + 0.3 * n1 + 0.2 * n2;
+	// its own piece of the carved sheet: dents, pores, stains
+	float turn = v_h.x * 6.2832;
+	vec2 at = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * w.xz * 0.95 + v_h.yz * 9.0;
+	vec4 cut = texture(face_relief, at);
+	vec4 mark = texture(face_paint, at);
+	c *= (0.74 + 0.52 * mark.b) * (1.0 + (mark.g - 0.5) * 0.8) * (0.35 + 0.65 * cut.a) * (0.92 + 0.16 * n1);
 	c *= 0.82 + 0.36 * v_h.x;
-	// Old chips and veins.
-	float vein = abs(sn_noise(w.xz * 7.0 + v_h.zw * 50.0) - 0.5);
-	c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0, 0.05, vein)) * step(0.75, v_h.z);
 	// Boots polish the crown; dirt stays low.
 	c *= mix(0.94, 1.1, smoothstep(0.8, 1.0, v_rise) * v_edge);
 	c = mix(joint_color.rgb * 0.7, c, smoothstep(0.05, 0.62, v_rise + (n2 - 0.5) * 0.2));
@@ -113,7 +118,7 @@ void fragment() {
 	v_paint = n1;
 	ALBEDO = c;
 	// Pitted, not polished.
-	float hgt = n2 * 0.6 + n1 * 0.4;
+	float hgt = cut.b * 2.4 + n1 * 0.4;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);

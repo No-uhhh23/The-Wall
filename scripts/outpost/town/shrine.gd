@@ -6,7 +6,6 @@ extends RefCounted
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
-const STONE := preload("res://art/shaders/masonry.gdshader")
 const CRYSTAL := preload("res://art/shaders/crystal.gdshader")
 const SPILL := preload("res://art/shaders/spill.gdshader")
 const WATER_Y := 0.62
@@ -166,8 +165,7 @@ static func crystal_material(glow := 0.9, faceted := true) -> ShaderMaterial:
 
 
 static func _stone(moss: float, wet: float, a := Color(0.66, 0.63, 0.57), b := Color(0.52, 0.53, 0.55)) -> ShaderMaterial:
-	var mat := ShaderMaterial.new()
-	mat.shader = STONE
+	var mat := Masonry.stone()
 	mat.set_shader_parameter("moss", moss)
 	mat.set_shader_parameter("wet_y", wet)
 	mat.set_shader_parameter("stone_a", a)

@@ -1,14 +1,18 @@
-"""Hand-hewn stone as relief textures for scenes/outpost/materials/town_surface.gdshader.
+"""Hand-carved stone as relief textures for scenes/outpost/materials/town_surface.gdshader.
 
-  python tools/sculpt/stonework.py     writes art/textures/stone/{wall,face}_{relief,paint}.png
+  python tools/sculpt/stonework.py [wall face pave cobble]     writes art/textures/stone/<name>_{relief,paint}.png
 
-wall: 12 by 12 units of coursed stone, it repeats. One unit is one tile_size.
-      Every stone is cut on its own: crooked joints, pitched faces, chisel
-      strokes, broken arrises.
-face: the dressed face of one large block, no joints, repeats too.
+wall:   12 by 12 units of coursed stone, it repeats. One unit is one tile_size.
+pave:   8 by 8 units of fitted floor slabs, large and small, some of them broken.
+cobble: 12 by 12 units of street setts, worn round.
+face:   the dressed face of one large block, no joints, repeats too. The other
+        three borrow its grain up close.
+Every stone is cut on its own: crooked joints, pitched faces, flakes sprung off,
+the dents of the point, pores the rain opened. Never rows of chisel strokes:
+Noah finds those lines tacky.
 relief = normal x, normal y, height, openness. paint = stone id, ridge/hollow, stain, joint.
 """
-import os
+import os, sys
 import numpy as np, scipy.ndimage as nd
 from PIL import Image
 
@@ -30,37 +34,57 @@ def sm(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 
 
-def hewn(X, Y, w, h, r, facets=15, gouges=26, boss=.34):
+def stamp(H, n, U, count, size, depth, seed, dense=None):
+    """Dents of a pick or pores in the stone: small bowls, each its own shape. Repeats."""
+    g = np.random.default_rng(seed); D = np.zeros((n, n))
+    for _ in range(count):
+        px, py = g.uniform(0, n, 2)
+        if dense is not None and g.random() > dense[int(py) % n, int(px) % n]: continue
+        r = size[0] * (size[1] / size[0]) ** (g.random() ** 1.7) / U * n; el = g.uniform(.55, 1.); a = g.uniform(0, np.pi); k = int(r * 1.5) + 2
+        ix = np.arange(int(px) - k, int(px) + k + 1); iy = np.arange(int(py) - k, int(py) + k + 1)
+        dx = (ix - px)[None]; dy = (iy - py)[:, None]; u = (dx * np.cos(a) + dy * np.sin(a)) / r; v = (-dx * np.sin(a) + dy * np.cos(a)) / (r * el)
+        q = np.hypot(u, v) * (1 + .10 * np.sin(np.arctan2(v, u) * 2 + a * 7) + .08 * np.sin(np.arctan2(v, u) * 5 + a * 13)); bowl = np.clip(1 - q ** 2, 0, 1) ** .8
+        S = np.ix_(iy % n, ix % n); D[S] = np.maximum(D[S], bowl * depth * g.uniform(.35, 1.) * min(1, .4 + r * U / n / size[1]))
+    return H - D
+
+
+def skin(n, U, seed):
+    """What a mason and then centuries of weather leave on U units of stone, about 0:
+    layers flaked off with ragged edges, dents, pores, grain."""
+    q = lambda per_unit: max(2, int(round(per_unit * U)))
+    warp = fbm(n, q(9), seed + 1, 4) * .11
+    f1 = fbm(n, q(1.6), seed + 2, 5) + warp; f2 = fbm(n, q(3.1), seed + 9, 5) + warp
+    H = fbm(n, q(1.2), seed + 20, 3) * .10
+    some = sm(-.28, .22, fbm(n, q(2.4), seed + 70, 3)); other = sm(-.15, .3, fbm(n, q(2.4), seed + 75, 3))     # the step runs out here and there
+    H -= .080 * some * sm(.16, .23, f1) + .06 * other * sm(.34, .39, f1) + .055 * other * sm(.26, .32, f2)      # flakes sprung off
+    H = stamp(H, n, U, int(260 * U * U), (.012, .050), .085, seed + 30, np.clip(.45 + fbm(n, q(1.5), seed + 31, 3) * 1.3, .05, 1))
+    H = stamp(H, n, U, int(420 * U * U), (.005, .013), .11, seed + 40, np.clip(fbm(n, q(2.2), seed + 41, 3) * 2.6 - .25, 0, 1))
+    return H + fbm(n, q(45), seed + 50, 3) * .042 + fbm(n, q(13), seed + 60, 3) * .038
+
+
+def hewn(X, Y, w, h, r, asp=1.75, facets=15, boss=.34):
     """Height (0..1) of a face w x h units about the origin, as a mason leaves it:
-    flats struck off with the pitching tool, then furrows of the point chisel."""
-    H = np.full(X.shape, 1.); asp = 1.75                   # a unit is 1.75 times as wide as high
-    ang0 = r.uniform(.5, 1.1) * r.choice([-1, 1])
+    flats struck off with the pitching tool, steeper toward the edges."""
+    H = np.full(X.shape, 1.)                               # a unit is asp times as wide as high
     for _ in range(facets):
         px, py = r.uniform(-.5, .5) * w, r.uniform(-.5, .5) * h; a = r.uniform(0, 2 * np.pi)
         far = np.hypot(px / w, py / h) * 2
         if r.random() < .7: a = np.arctan2(py / h, px / w) + r.normal(0, .5)
         s = r.uniform(.12, .55) * (.35 + far)
         H = np.minimum(H, .90 + r.uniform(-.05, .12) - s * boss * 1.5 * (((X - px) * np.cos(a)) * asp + (Y - py) * np.sin(a)))
-    cut = np.zeros(X.shape)
-    for _ in range(int(gouges * max(w * h, .5))):          # single strokes, side by side, in little runs
-        px, py = r.uniform(-.5, .5) * w, r.uniform(-.5, .5) * h; a = ang0 + r.normal(0, .22); ln = r.uniform(.12, .34); wd = r.uniform(.022, .042); dp = r.uniform(.05, .13)
-        for k in range(r.integers(2, 6)):
-            qx, qy = px + k * wd * 2.1 * -np.sin(a) / asp, py + k * wd * 2.1 * np.cos(a)
-            u = (X - qx) * asp * np.cos(a) + (Y - qy) * np.sin(a); v = -(X - qx) * asp * np.sin(a) + (Y - qy) * np.cos(a)
-            t = np.clip(1 - (u / ln) ** 2, 0, 1) * np.clip(1 - (v / wd) ** 2, 0, 1)
-            cut = np.maximum(cut, dp * t * (1 + .6 * u / ln))
-    return H - cut
+    return H
 
 
-def finish(H, joint, ids, name, kx, ky, n, seed):
+def finish(H, joint, ids, name, kx, ky, n, seed, paint_n=None):
     """Normals, openness and paint masks from a height field."""
     sm1 = lambda s: nd.gaussian_filter(H, s, mode='wrap')
     gx = nd.sobel(H, 1, mode='wrap') / 8 * n * kx; gy = -nd.sobel(H, 0, mode='wrap') / 8 * n * ky
     L = np.sqrt(gx ** 2 + gy ** 2 + 1); b1, b2, b3 = sm1(n / 512), sm1(n / 160), sm1(n / 60)
     ao = np.clip(1 - np.clip(b2 - H, 0, 1) * 1.9 - np.clip(b3 - H, 0, 1) * 1.1, 0, 1)
     ridge = np.clip(.5 + (H - b1) * 5.5 + (b1 - b2) * 2.2, 0, 1)
-    stain = np.clip(.5 + fbm(n, 5, seed + 70, 5) * .6, 0, 1)
+    stain = np.clip(.5 + fbm(n, 5, seed + 70, 7) * .5 + fbm(n, 60, seed + 80, 3) * .2, 0, 1)
     rel = np.stack([.5 - gx / L * .5, .5 - gy / L * .5, np.clip(H, 0, 1), ao], -1); pai = np.stack([ids, ridge, stain, 1 - joint], -1)
+    if paint_n and paint_n < n: pai = pai.reshape(paint_n, n // paint_n, paint_n, n // paint_n, 4).mean((1, 3))
     for a, s in ((rel, "relief"), (pai, "paint")): Image.fromarray((a * 255 + .5).astype(np.uint8)).save(OUT + name + "_" + s + ".png")
 
 
@@ -87,49 +111,81 @@ def wall(n=2048, U=12):
             x0, x1 = q[i], q[(i + 1) % len(q)] + (U if i == len(q) - 1 else 0)
             if any(abs(x0 - a) < 1e-6 for a, _ in below): continue
             tall = any(abs(x0 - a) < 1e-6 for a, _ in js); stones.append((x0, x1, ys[j], ys[j + 2] if tall else ys[j + 1]))
-    wx = tile_noise(n, 22, 1) * .030 + tile_noise(n, 60, 2) * .014; wy = tile_noise(n, 22, 3) * .045 + tile_noise(n, 60, 4) * .020
-    bite = fbm(n, 40, 11, 3); grain = fbm(n, 90, 21, 4); soft = fbm(n, 12, 31, 3)
-    H = .17 + .09 * fbm(n, 70, 41, 3) + .05 * soft; J = np.zeros((n, n)); ID = np.full((n, n), .5); best = np.full((n, n), -9.)
+    H, J, ID = lay(stones, n, U, 1.75, 500, seed=0, gap=(.002, .034))
+    finish(H, J, ID, "wall", .082 / U, .14 / U, n, 1, 1024)
+
+
+def lay(stones, n, U, asp, first, seed, worn=False, gap=(.012, .05), bevel=(.07, .13), round_=(.05, .13), proud=.28, boss=(.34, .6)):
+    """Cuts every stone (x0, x1, y0, y1) and beds it in mortar. Units are asp times
+    as wide as high. worn: trodden floors, flat on top, some slabs cracked through."""
+    q = U / 12.; c = lambda k: max(2, int(round(k * q)))
+    wx = tile_noise(n, c(22), seed + 1) * .030 + tile_noise(n, c(60), seed + 2) * .014; wy = (tile_noise(n, c(22), seed + 3) * .030 + tile_noise(n, c(60), seed + 4) * .013) * (1.5 if asp > 1 else 1)
+    bite = fbm(n, c(40), seed + 11, 3); soft = fbm(n, c(12), seed + 31, 3); rough = skin(n, U, seed + 100)
+    H = .17 + .09 * fbm(n, c(70), seed + 41, 3) + .05 * soft; J = np.zeros((n, n)); ID = np.full((n, n), .5); best = np.full((n, n), -9.)
     for i, (x0, x1, y0, y1) in enumerate(stones):
-        r = np.random.default_rng(500 + i); cx, cy, w, h = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0; pad = .12
+        r = np.random.default_rng(first + i); cx, cy, w, h = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0; pad = .12
         ix = np.arange(int(np.floor((x0 - pad) / U * n)), int(np.ceil((x1 + pad) / U * n))); iy = np.arange(int(np.floor((y0 - pad) / U * n)), int(np.ceil((y1 + pad) / U * n)))
         S = np.ix_(iy % n, ix % n); X = (ix + .5)[None] / n * U - cx + wx[S]; Y = (iy + .5)[:, None] / n * U - cy + wy[S]
-        g = r.uniform(.012, .05, 4); t = r.normal(0, .035, 4)                                            # each side its own gap and slant
-        e = [(w / 2 - g[0] - X + t[0] * Y) * 1.75, (w / 2 - g[1] + X + t[1] * Y) * 1.75, h / 2 - g[2] - Y + t[2] * X, h / 2 - g[3] + Y + t[3] * X]
-        k = r.uniform(.05, .13); d = -k * np.log(sum(np.exp(-np.clip(q, -1, 1) / k) for q in e)) + k * .25
+        g = r.uniform(*gap, 4); t = r.normal(0, .035, 4)                                                 # each side its own gap and slant
+        e = [(w / 2 - g[0] - X + t[0] * Y) * asp, (w / 2 - g[1] + X + t[1] * Y) * asp, h / 2 - g[2] - Y + t[2] * X, h / 2 - g[3] + Y + t[3] * X]
+        k = r.uniform(*round_); d = -k * np.log(sum(np.exp(-np.clip(v, -1, 1) / k) for v in e)) + k * .25
         for _ in range(r.integers(1, 4)):                                                                # a corner or arris knocked off
             sx, sy = r.choice([-1, 1]), r.choice([-1, 1]); a = r.uniform(.25, 1.3); rr = r.uniform(.02, .13)
-            d = np.minimum(d, (w / 2 - sx * X) * 1.75 * np.cos(a) + (h / 2 - sy * Y) * np.sin(a) - rr + bite[S] * .06)
+            d = np.minimum(d, (w / 2 - sx * X) * asp * np.cos(a) + (h / 2 - sy * Y) * np.sin(a) - rr + bite[S] * .06)
         sx, sy = r.uniform(-.4, .4) * w, r.choice([-1, 1]) * h / 2; ln = r.uniform(.12, .3)                 # a long shallow spall
         d = np.minimum(d, d - .10 * np.exp(-((X - sx) / ln) ** 2 * 2 - ((Y - sy) / .13) ** 2) * (1 + bite[S])) if r.random() < .6 else d
         d = d - np.clip(bite[S] - .25, 0, 1) * .10
-        F = hewn(X, Y, w, h, r, gouges=26 * r.choice([.15, .5, .9]), boss=r.uniform(.34, .6)); bev = r.uniform(.07, .13)
+        if worn and w * h > 1.2 and r.random() < .3:                                                     # broken across, both halves still in place
+            a = r.uniform(0, np.pi); line = X * np.cos(a) + Y * np.sin(a) + r.uniform(-.2, .2) + bite[S] * .10 + soft[S] * .16
+            d = np.minimum(d, np.abs(line) - .006); tip = np.sign(line) * r.uniform(.01, .035)
+        else: tip = 0
+        F = hewn(X, Y, w, h, r, asp, facets=6 if worn else 15, boss=r.uniform(*boss)); bev = r.uniform(*bevel)
         lo = np.percentile(F[d > 0], 1.5) if (d > 0).any() else 1; F = 1 - (1 - F) * min(1, .40 / max(1 - lo, 1e-3)); F = np.maximum(F, .5)   # no facet may sink under the mortar
-        e = np.clip(d / bev, 0, 1); prof = np.sqrt(e * (2 - e)); out = .72 + .28 * r.random()             # some stand proud of their neighbours
-        Z = .10 + (F * out - .10) * prof + grain[S] * .030 * prof + soft[S] * .05 * prof - np.clip(.10 - np.abs(soft[S] + r.uniform(-.3, .3)), 0, .1) * (r.random() < .3) * .5
-        m = d > 0; new = np.where(m, np.maximum(H[S], Z), H[S]); H[S] = new; J[S] = np.maximum(J[S], sm(0, .05, d))
+        v = np.clip(d / bev, 0, 1); prof = np.sqrt(v * (2 - v)); out = 1 - proud + proud * r.random()       # some stand proud of their neighbours
+        K = np.ix_((iy + r.integers(n)) % n, (ix + r.integers(n)) % n)                                   # its own piece of skin
+        Z = .10 + (F * out - .10) * prof + (rough[K] * r.uniform(.55, 1.05) * (.7 if worn else 1) + soft[S] * .04 + tip) * prof
+        m = d > 0; H[S] = np.where(m, np.maximum(H[S], Z), H[S]); J[S] = np.maximum(J[S], sm(0, .05, d))
         own = d > best[S]; best[S] = np.where(own, d, best[S]); ID[S] = np.where(own, r.random(), ID[S])
-    print(len(stones), "stones", H.min().round(2), H.max().round(2))
-    H = nd.gaussian_filter(H, .8, mode='wrap'); finish(H / max(H.max(), 1), J, ID, "wall", .082 / U, .14 / U, n, 1)
+    H = nd.gaussian_filter(H, n / U * .0035, mode='wrap'); print(len(stones), "stones", H.min().round(2), H.max().round(2))
+    return H / max(H.max(), 1), J, ID
+
+
+def pave(n=1536, U=8):
+    """Slabs sawn to no common size and fitted like a puzzle: rectangles on a half-unit grid."""
+    m = U * 2; full = np.zeros((m, m), bool); g = np.random.default_rng(77); stones = []
+    for want in ([(3, 4), (4, 3), (3, 3)], [(2, 3), (3, 2)], [(2, 2)], [(1, 2), (2, 1)], [(1, 1)]):
+        cells = [(y, x) for y in range(m) for x in range(m)]; g.shuffle(cells); left = {12: 5, 6: 16}.get(want[0][0] * want[0][1], 999)
+        for y, x in cells:
+            h, w = want[g.integers(len(want))]; S = np.ix_(np.arange(y, y + h) % m, np.arange(x, x + w) % m)
+            if left > 0 and not full[S].any():
+                full[S] = True; left -= 1; stones.append((x / 2, (x + w) / 2, y / 2, (y + h) / 2))
+    H, J, ID = lay(stones, n, U, 1., 900, 200, worn=True, gap=(.012, .035), bevel=(.05, .10), round_=(.03, .08), proud=.12, boss=(.06, .16))
+    finish(H, J, ID, "pave", .040 / U, .040 / U, n, 3, 768)
+
+
+def cobble(n=1024, U=12):
+    """Setts in rough courses, their crowns worn round by boots and wheels."""
+    g = np.random.default_rng(78); hs = g.uniform(.8, 1.25, U); hs *= U / hs.sum(); ys = np.concatenate([[0], np.cumsum(hs)]); stones = []
+    for j in range(U):
+        ws = []
+        while sum(ws) < U - .5: ws.append(g.uniform(.75, 1.55))
+        xs = np.cumsum([0] + ws) * U / sum(ws) + g.uniform(0, 1); stones += [(xs[i], xs[i + 1], ys[j], ys[j + 1]) for i in range(len(ws))]
+    H, J, ID = lay(stones, n, U, 1., 1500, 300, gap=(.02, .05), bevel=(.24, .38), round_=(.12, .22), proud=.22, boss=(.10, .25))
+    finish(H, J, ID, "cobble", .115 / U, .115 / U, n, 4, 512)
 
 
 def face(n=1024):
-    """2 x 2 units; strokes wrap round the edges."""
+    """2 x 2 units, about a metre: broad flats meeting in soft ridges, and the skin on them."""
     U = 2.; yy, xx = np.meshgrid((np.arange(n) + .5) / n * U, (np.arange(n) + .5) / n * U, indexing='ij'); H = np.full((n, n), 1.)
-    pts = rng.uniform(0, U, (34, 2)); hs = rng.uniform(-.06, .06, 34); sl = rng.normal(0, .26, (34, 2)); best = np.full((n, n), 9.)
-    wob = tile_noise(n, 9, 51) * .05
-    for (px, py), z, s in zip(pts, hs, sl):                 # flats meeting in soft ridges
+    pts = rng.uniform(0, U, (26, 2)); hs = rng.uniform(-.05, .05, 26); sl = rng.normal(0, .20, (26, 2)); best = np.full((n, n), 9.)
+    wob = tile_noise(n, 9, 51) * .05 + fbm(n, 24, 55, 3) * .03
+    for (px, py), z, s in zip(pts, hs, sl):
         dx = np.mod(xx - px + U / 2, U) - U / 2; dy = np.mod(yy - py + U / 2, U) - U / 2; d = np.hypot(dx, dy) + wob
-        m = d < best; best = np.where(m, d, best); H = np.where(m, .78 + z + dx * s[0] + dy * s[1], H)
-    H = nd.gaussian_filter(H, n / 170, mode='wrap'); cut = np.zeros((n, n))
-    for _ in range(105):
-        px, py = rng.uniform(0, U, 2); a = .85 + rng.normal(0, .3); ln, wd, dp = rng.uniform(.10, .30), rng.uniform(.02, .038), rng.uniform(.04, .12)
-        for k in range(rng.integers(2, 6)):
-            dx = np.mod(xx - px + k * wd * 2.1 * np.sin(a) + U / 2, U) - U / 2; dy = np.mod(yy - py - k * wd * 2.1 * np.cos(a) + U / 2, U) - U / 2
-            u, v = dx * np.cos(a) + dy * np.sin(a), -dx * np.sin(a) + dy * np.cos(a)
-            cut = np.maximum(cut, dp * np.clip(1 - (u / ln) ** 2, 0, 1) * np.clip(1 - (v / wd) ** 2, 0, 1))
-    H = H - cut + fbm(n, 16, 61, 5) * .05 - np.clip(fbm(n, 12, 66, 3) - .4, 0, 1) * .35
+        m = d < best; best = np.where(m, d, best); H = np.where(m, .80 + z + dx * s[0] + dy * s[1], H)
+    H = nd.gaussian_filter(H, n / 130, mode='wrap') + skin(n, U, 61)
     finish(np.clip(H, 0, 1), np.ones((n, n)), np.full((n, n), .5), "face", .14 / U, .14 / U, n, 2)
 
 
-os.makedirs(OUT, exist_ok=True); wall(); face()
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    for name in sys.argv[1:] or ["wall", "face", "pave", "cobble"]: globals()[name]()

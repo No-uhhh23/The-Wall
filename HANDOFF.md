@@ -6,6 +6,23 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
+
+Noah disliked the flat polygon paving ("fake cobblestone") and the painted hatch lines on stone. Never bring either back:
+no voronoi/polygon stones up close, no strokes drawn on a stone's face.
+
+- **The stones are sculpted**, not drawn in the shader: `python3 tools/sculpt/stonework.py [wall face pave cobble]`
+  writes `art/textures/stone/<name>_relief.png` (normal x, normal y, height, openness) and `<name>_paint.png`
+  (stone id, ridge/hollow, stain, joint). They tile. Needs numpy, scipy and pillow. Reimport afterwards.
+- **`town_surface.gdshader`** lays them: MASONRY takes `wall`, FLAGSTONE `pave`, COBBLES `cobble`, BLOCK (one single stone)
+  `face`. `TownMats.carve()` hands out the sheets and `TownMats.PAVED` the sizes; colours still come from the key.
+  So a new stone key needs nothing more. Use a `_cut` key (BeyondMats) for a single block, never a wall key.
+- **The same face sheet** is in `masonry.gdshader` (`town/masonry.gd`, `stone()`), `cobbles.gdshader` (street stones), `castle_ornament.gdshader`
+  (`stone` on: trim, frieze, tracery) and `court_stones.gdshader`.
+- **Real stones** lie only on the terrace tops near you (`TownTerraces._paving`); far off it is the sheet.
+- **Look at it:** `tests/stone_shots.gd` (every key in a row, about 30 s), then `tests/look.gd` for the real place.
+- Beyond 32 m `town_ground.gdshader` still paints the streets' far pattern; it is too small to make out there.
+
 ## Signs, worn and readable from afar (Dec 22, `scripts/polish/carving.gd`)
 - Noah: "the sign wood looks perfect and unworn while the letters are impossible to read ... worn, the letters look
   carved, but be super visible from far away." So: wear goes on the WOOD, never on the letters. No flaked gilding again.
