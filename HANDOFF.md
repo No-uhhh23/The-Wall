@@ -249,6 +249,10 @@ where it left the published `main`), not with a plain `git merge`.
       the SDF side are emitted both ways (no holes in creases); MESH_VERSION 9 (bump it on
       any mesher/SDF change, the cached mesh is reused otherwise). Final cloud pictures:
       project files gates/cave-final/. No more renders on Noah's PC without his yes.
+      Round 8 (PR 91): cave rock = the Wall's wall_rock shader (CaveDressing.wall_material,
+      bounce_color used as a faint warm fill, haze off); floor_material() drops jointed blocks.
+      Teeth and stalagmites from CaveDressing.spike_into (ribbed, flared, curved cones).
+      Pictures: gates/cave-round8/. Close-up teeth can still read as blades.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
