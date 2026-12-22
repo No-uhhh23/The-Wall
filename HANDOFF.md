@@ -27,6 +27,12 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
   piece alone, `tests/outpost_tour.gd` for the real town by day and night.
   Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Small plain goods get their worn surface from `ware` in
+  `town_surface.gdshader` (material keys "goods" and "book_..."), only within
+  9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
+  stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- Before removing a function here, search `scripts/beyond/` too: the sites
+  there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
   timed on a real graphics card.
 
