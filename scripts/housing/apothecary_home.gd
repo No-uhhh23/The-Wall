@@ -16,6 +16,7 @@ const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const Garden := preload("res://scripts/housing/apothecary_garden.gd")
 const LilyRooms := preload("res://scripts/housing/lily/lily_rooms.gd")
+const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const YARD := Rect2(-12.0, -22.0, 15.8, 18.0)      # the garden wall
 const FIELD := Rect2(-11.2, -21.2, 14.2, 15.4)     # the dug beds
 const GATE := Vector2(-8.4, -4.0)
@@ -164,6 +165,21 @@ func _rooms(base: float) -> void:
 	for t: String in ["Pestle", "Spoon", "Bellows"]:
 		rooms.parts[t].reparent(tools)
 	rooms.parts.BellowsTop.reparent(tools.get_node("Bellows"))
+	_doors()
+
+
+## Her teal and gold pairs, part of the model, hung on the town's door system
+## (TownDoor). The front pair folds back into the shop, the back pair out into
+## the garden.
+func _doors() -> void:
+	var p: Dictionary = rooms.parts
+	var front := TownDoor.adopt(rooms, "FrontDoor", Transform3D(Basis(), Vector3(0, 0.06, 4.0)),
+			[[p.DoorFrontL, -176.0], [p.DoorFrontR, 176.0]], {"hang": -0.415})
+	TownDoor.adopt(rooms, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.06, -4.0)),
+			[[p.DoorBackL, -186.0], [p.DoorBackR, 186.0]], {"hang": 0.07})
+	front.moved.connect(func(open: bool) -> void:      # the shop bell; customers ring it themselves (ApothecaryWork)
+		if open and front.opened_by_player:
+			Sfx.at(self, "door", front.to_global(Vector3(0, 2.1, 0)), randf_range(0.96, 1.04), -8.0))
 
 
 ## How the brew looks from now on: its colour, how hard it bubbles and how much
