@@ -14,12 +14,12 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | Lily | done | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged (PR 137) | |
 | Men: bodies, heads and beards | done | Torso straight from ribs to hips; beards fit the face (PR 147). Seen in 14 sets on a stage and at character select | good |
 | Women: bodies and heads | done | Torn dark patch at the throat gone (PR 174); seen as the named women on a stage | |
-| Hair, men (all styles) | todo | | |
-| Hair, women (all styles) | todo | | |
-| Old people | todo | | |
-| Cloaks and flowing cloth | todo | | |
+| Hair, men (all styles) | ok | All 11 styles seen from front, side and back on a stage by day. Small polish: one stiff strand on Mane and Tied back | |
+| Hair, women (all styles) | ok | All 5 styles seen from front, side and back on a stage by day | |
+| Old people | ok | Four men and four women, 58 to 86, seen on a stage by day | |
+| Cloaks and flowing cloth | ok | Cloaks of five classes on both sexes, running, seen from behind on a stage by day | |
 | Townspeople as a crowd | done | Names unique, small, never overlapping (PR 137); work clothes and beards (PR 143, 147) | good (clothes and beards) |
-| Adventurers beyond the Wall | todo | | |
+| Adventurers beyond the Wall | done | Carried grey stand-in weapons; real ones now, sheathed inside the outpost. Seen on a stage by day, not met on a trail | |
 
 ## Named people
 
@@ -65,24 +65,24 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| idle | todo | | |
-| walk, run, turn | todo | | |
-| jump, fall, land | todo | | |
-| roll | todo | | |
-| swim | todo | | |
-| climb | todo | | |
-| sitting and working | todo | | |
-| talking and gestures | todo | | |
-| death and waking at the Moonwell | todo | | |
+| idle | ok | Filmed on a stage by day | |
+| walk, run, turn | ok | Walk, run, strafe, backpedal and turn filmed on a stage by day | |
+| jump, fall, land | ok | Jump and landing filmed on a stage by day; no long fall | |
+| roll | ok | Roll and backstep filmed on a stage by day | |
+| swim | done | Walked upright through the water; a breaststroke now, treading water in place. Seen on one man on a stage, not in a real lake or in a long robe | |
+| climb | review | There is no climbing movement: the climb is a walk up the cliff trail, and it was not filmed (the picture run timed out) | |
+| sitting and working | ok | Sitting, dipping candles, hammering and mending nets seen in Candlewake and Nevertide at midday | |
+| talking and gestures | ok | Mouths move; there are no hand gestures while talking (possible addition) | |
+| death and waking at the Moonwell | ok | Both deaths and waking filmed, man and woman, on a stage by day, not at the Moonwell itself | |
 | riding | ok | All nine mounts watched with a rider on the test stage | |
-| sword and dagger | review | Swing trail follows the blade (PR 173); filmed with a sword only, no dagger | |
-| great weapons | todo | | |
-| spear and halberd | todo | | |
-| maul and hammer | todo | | |
-| bow and crossbow | todo | | |
-| staff and wand | todo | | |
+| sword and dagger | ok | Swing trail follows the blade (PR 173); sword and dagger filmed on a stage by day | |
+| great weapons | ok | Greatsword and greataxe filmed on a stage by day; light strikes seen, the heavy greatsword film ended before the strike | |
+| spear and halberd | ok | Filmed on a stage by day | |
+| maul and hammer | ok | Filmed on a stage by day; the heavy maul film ended before the strike | |
+| bow and crossbow | done | The bowstring stayed straight and there was no arrow; both follow the hand now, and arrows in flight have a head and feathers. Three bows and the crossbow seen on a stage by day | |
+| staff and wand | ok | Filmed on a stage by day | |
 | shield | done | While blocking, all six stand upright facing the enemy (the inside used to face it); seen from four sides on a stage by day | good; block turned round to face the enemy, hand sits above the grip |
-| hit reactions | todo | | |
+| hit reactions | ok | Flinch and stagger filmed on a stage by day | |
 
 ## Monsters and bosses (62)
 
@@ -312,7 +312,7 @@ In the hand, sheathed, and as an icon.
 | satchel | done | Sculpted anew; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | hamper | done | Woven from willow rods, cloth over the rim (PR 159); seen on the test floor by day, not yet in its place | 
 | crate | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
-| footlocker | todo | Seen on the test floor only, nothing wrong found; the picture beyond was taken from inside a wall | 
+| footlocker | ok | Two seen well in their place (hut, mossy hollow) | 
 | trunk | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | traveller | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | rootbound | done | Roots, moss, vines sculpted (PR 153), bands rusty (PR 159); seen on the test floor by day, not yet in its place | 
@@ -322,8 +322,8 @@ In the hand, sheathed, and as an icon.
 | royal | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | reliquary | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | casket | done | The land's own rock, chipped, worn carving (PR 159); seen on the test floor by day, not yet in its place | 
-| vault | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| hoard | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| vault | review | None of the 145 chests beyond is of this kind, so it can't be seen in place; fine on the test floor by day | 
+| hoard | review | None of the 145 chests beyond is of this kind, so it can't be seen in place; fine on the test floor by day | 
 
 ## Loot (220)
 
@@ -556,7 +556,7 @@ The model on the ground and the icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| bottle shapes (9) | todo | Only seen small, on the shelf in Lily's shop | |
-| ingredients | todo | | |
+| bottle shapes (9) | ok | All nine seen up close on a stage by day | |
+| ingredients | ok | All herbs and monster parts used in recipes seen up close on a dim stage, not in the shop | |
 | brewing station and tools | ok | Seen in Lily's shop at midday, still pictures; brewing itself not watched | |
 | recipe book | ok | Seen open at the station in Lily's shop at midday; its pages were not read | |

@@ -3701,7 +3701,15 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Small polish left (none of it plainly wrong): belts on the pale blue, gold and silver plate end square and a little wider than the
   waist; the white robe and gold plate still look slightly rounded on the chest, from their shading; the hand sits at the top edge of a
   shield, above the grip; one stiff loose strand on the "Tied back" hair (`hair_men_tail`); the slag golem's shoulders are two clean-cut
-  boxes; the arrow shaft is plain; small dark slits at the shoulders of the outrider and listener sets; Dunstan has a woman's body
+  boxes; small dark slits at the shoulders of the outrider and listener sets; Dunstan has a woman's body
   and voice under a man's name.
-- Not checked: anything still `todo` in `docs/quality/characters_items.md` (most movement, every hair style, ingredients and bottles up
-  close, three chest kinds in place). Sounds were measured, not listened to. Cost on a real graphics card is not measured.
+- Bows: `BowString` (`scripts/items/weapons/bow_string.gd`) draws the string to the drawing hand and nocks an arrow. In `ranged.gd`, anything
+  that lies on the string must be modelled under a `#line` key (such as `"leather_dark#line"`), so that it is hidden while the string moves; then
+  rerun `tests/weapons_bake.gd`. Arrows in flight: `Projectile.arrow_model`.
+- People who fight with a plain kind of weapon (`WeaponData.make("sword")`) show a real one through `Equipment.carry` (list: `CARRIED`). It
+  is only for show: their combat numbers don't change.
+- Swimming: `CharacterLook._pose_swim`. Pictures: `tests/swim_shots.gd`.
+- Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
+- Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
+  `people_test` ("Ardan crossed with you") and, on a busy machine, `mount_test` ("galloping...") fail in the cloud without these changes too.
+  Sounds were measured, not listened to. Cost on a real graphics card is not measured.

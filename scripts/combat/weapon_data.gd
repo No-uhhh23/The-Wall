@@ -60,6 +60,8 @@ const KINDS := ["fists", "dagger", "sword", "greatsword", "axe", "hammer", "mace
 
 @export_group("Visuals")
 @export var scene: PackedScene
+## A kind of weapon rather than an item: whoever holds it is given a real one to show (Equipment.carry).
+var generic := false
 
 
 func is_melee() -> bool:
@@ -79,6 +81,7 @@ static func make(kind_: String, opts: Dictionary = {}) -> WeaponData:
 	var w := WeaponData.new()
 	w.kind = kind_
 	w.id = StringName(kind_)
+	w.generic = true
 	var base: Dictionary = DEFAULTS.get(kind_, {})
 	for k in base:
 		w.set(k, base[k])
