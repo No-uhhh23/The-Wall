@@ -17,6 +17,7 @@ const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const Garden := preload("res://scripts/housing/apothecary_garden.gd")
 const LilyRooms := preload("res://scripts/housing/lily/lily_rooms.gd")
 const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
+const DoorMesh := preload("res://scripts/outpost/town/doors/door_mesh.gd")
 const YARD := Rect2(-12.0, -22.0, 15.8, 18.0)      # the garden wall
 const FIELD := Rect2(-11.2, -21.2, 14.2, 15.4)     # the dug beds
 const GATE := Vector2(-8.4, -4.0)
@@ -168,6 +169,54 @@ func _rooms(base: float) -> void:
 	_doors()
 
 
+## What fills the square hole over the garden pair's round heads: two teal
+## corners cut to the arch, a gilded vine along it and a star in each. In the
+## doorway's own space (TownDoor), just behind the shut leaves.
+func _door_head() -> MeshInstance3D:
+	const TEAL := Color(0.36, 0.76, 0.66)
+	const GOLD := Color(1.0, 0.84, 0.48)
+	const OUT := 0.97
+	const TOP := 2.74            # up behind the lintel; the rooms' floor is 0.06 of the way
+	const SPRING := 2.17
+	const RISE := 0.45           # a little inside the leaves' own arch, so it laps behind them
+	var arch := PackedVector2Array()
+	for i in 33:
+		var a := PI * i / 32.0
+		arch.append(Vector2(cos(a) * 0.93, SPRING + RISE * sin(a)))
+	var m := DoorMesh.new()
+	m.dice.seed = 5150
+	for s: float in [1.0, -1.0]:
+		var p := PackedVector2Array([Vector2(0, TOP), Vector2(s * OUT, TOP), Vector2(s * OUT, SPRING - 0.1), Vector2(s * 0.93, SPRING - 0.1)])
+		for k in 17:
+			p.append(arch[k if s > 0.0 else 32 - k])
+		m.slab(p, -0.055, 0.014, DoorMesh.ink(TEAL, "paint"), 0.01)
+		# the corner itself, level with the doors and cut just outside their arch
+		p = PackedVector2Array([Vector2(0, TOP), Vector2(s * 1.0, TOP), Vector2(s * 1.0, 2.24), Vector2(s * 0.955, 2.24)])
+		for k in 16:
+			var a := PI * 0.5 * k / 15.0
+			p.append(Vector2(s * cos(a) * 0.955, 2.24 + 0.468 * sin(a)))
+		m.slab(p, 0.01, 0.092, DoorMesh.ink(TEAL, "paint"), 0.008, Vector2(0, 1))
+		m.slab(_star(Vector2(s * 0.855, TOP - 0.135), 0.05), 0.09, 0.104, DoorMesh.ink(GOLD, "paint"), 0.004)
+	var line := PackedVector2Array()
+	for q in arch:
+		line.append(Vector2(q.x * 1.0, q.y) + Vector2(q.x / 0.93, (q.y - SPRING) / RISE).normalized() * 0.035)
+	line.reverse()
+	m.border(line, 0.07, 0.02, 1, DoorMesh.ink(GOLD, "paint"), 0.01)
+	var mi := MeshInstance3D.new()
+	mi.name = "Head"
+	mi.mesh = m.mesh()
+	mi.visibility_range_end = 110.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+static func _star(c: Vector2, r: float) -> PackedVector2Array:
+	var p := PackedVector2Array()
+	for k in 10:
+		p.append(c + Vector2.from_angle(PI * 0.5 + TAU * k / 10.0) * r * (0.45 if k % 2 else 1.0))
+	return p
+
+
 ## Her teal and gold pairs, part of the model, hung on the town's door system
 ## (TownDoor). The front pair folds back into the shop, the back pair out into
 ## the garden.
@@ -175,8 +224,9 @@ func _doors() -> void:
 	var p: Dictionary = rooms.parts
 	var front := TownDoor.adopt(rooms, "FrontDoor", Transform3D(Basis(), Vector3(0, 0.06, 4.0)),
 			[[p.DoorFrontL, -176.0], [p.DoorFrontR, 176.0]], {"hang": -0.415})
-	TownDoor.adopt(rooms, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.06, -4.0)),
-			[[p.DoorBackL, -186.0], [p.DoorBackR, 186.0]], {"hang": 0.07})
+	var back := TownDoor.adopt(rooms, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.06, -4.0)),
+			[[p.DoorBackL, -186.0, 46.0], [p.DoorBackR, 186.0, 46.0]], {"hang": 0.07})      # held clear of the wall's stone foot
+	back.add_child(_door_head())
 	front.moved.connect(func(open: bool) -> void:      # the shop bell; customers ring it themselves (ApothecaryWork)
 		if open and front.opened_by_player:
 			Sfx.at(self, "door", front.to_global(Vector3(0, 2.1, 0)), randf_range(0.96, 1.04), -8.0))

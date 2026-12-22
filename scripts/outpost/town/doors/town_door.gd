@@ -89,7 +89,8 @@ static func make(parent: Node3D, node_name: String, where: Transform3D, look: Di
 
 
 ## A doorway whose leaves were modelled elsewhere (Lily's), standing open as they
-## came. turns: [Node3D with its hinge at its origin, degrees from open to shut].
+## came. turns: [Node3D with its hinge at its origin, degrees from open to shut,
+## how many of those it is held short of (left out: it opens as far as it was modelled)].
 ## They only swing the one way they were hung. o: c, h, hang as in make().
 static func adopt(parent: Node3D, node_name: String, where: Transform3D, turns: Array, o := {}) -> TownDoor:
 	var d := TownDoor.new()
@@ -99,7 +100,9 @@ static func adopt(parent: Node3D, node_name: String, where: Transform3D, turns: 
 	d.half = o.get("c", 0.95)
 	d.hang = o.get("hang", -0.31)
 	for t: Array in turns:
-		d._ajar.append([t[0], (t[0] as Node3D).transform, deg_to_rad(t[1])])
+		var held: float = signf(t[1]) * float(t[2]) if t.size() > 2 else 0.0
+		var wide := (t[0] as Node3D).transform * Transform3D(Basis(Vector3.UP, deg_to_rad(held)), Vector3.ZERO)
+		d._ajar.append([t[0], wide, deg_to_rad(float(t[1]) - held)])
 	d._add_stop(o.get("h", 2.62))
 	parent.add_child(d)
 	d._pose()
