@@ -50,6 +50,10 @@ lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
 
+night_amount={
+"type": "float",
+"value": 0.0
+}
 turf_litter={
 "type": "sampler2D",
 "value": "res://art/textures/turf/litter.png"
