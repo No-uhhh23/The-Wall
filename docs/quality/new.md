@@ -36,9 +36,9 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; next: white lip, spray, rounder drops, left end |
-| the road and the ones who ran | done | shadows step nearer once a day | next: real bodies for the nearest |
-| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | next: torn earth under the street |
+| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; left: wriggling lines on its back seen close from Everfall |
+| the road and the ones who ran | done | shadows step nearer once a day | good |
+| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | good |
 | the stone palm and the sleepers | done | sleepers only drawn within 70 m | |
 | the ride up and the crest | done | 450 draws on top | |
 | the drops at the south door | done | nine, each holds something else | |
@@ -48,36 +48,36 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
+| outline and setting | todo | | good |
 | houses outside | todo | | |
 | houses inside | todo | | |
 | people | todo | | |
 | questline | todo | | |
-| armour and rewards | todo | | |
+| armour and rewards | todo | | good; small fixes sent |
 | night | todo | | |
 
 ## Town 2
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
+| outline and setting | todo | | good |
 | houses outside | todo | | |
 | houses inside | todo | | |
 | people | todo | | |
 | questline | todo | | |
-| armour and rewards | todo | | |
+| armour and rewards | todo | | good; small fixes sent |
 | night | todo | | |
 
 ## Town 3
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
+| outline and setting | todo | | good |
 | houses outside | todo | | |
 | houses inside | todo | | |
 | people | todo | | |
 | questline | todo | | |
-| armour and rewards | todo | | |
+| armour and rewards | todo | | good; small fixes sent |
 | night | todo | | |
 
 ## Fixes already running
