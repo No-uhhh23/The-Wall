@@ -285,7 +285,7 @@ void fragment() {
 
 func tint(n: Node3D, c: Color) -> void:
 	for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
-		for i in m.mesh.get_surface_count():
+		for i in m.mesh.get_surface_count() if m.mesh is ArrayMesh else 0:
 			if m.mesh.surface_get_name(i) == "glow":
 				var g := ArtStyle.glow(c, 0.9)
 				m.set_surface_override_material(i, g)
