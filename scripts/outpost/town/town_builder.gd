@@ -44,7 +44,7 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 9
+const CACHE_VERSION := 10
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
@@ -52,7 +52,7 @@ const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 
@@ -357,7 +357,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door"]
 
 
 # ---------------------------------------------------------------- roads

@@ -255,6 +255,48 @@ where it left the published `main`), not with a plain `git merge`.
       bounce_color used as a faint warm fill, haze off); floor_material() drops jointed blocks.
       Teeth and stalagmites from CaveDressing.spike_into (ribbed, flared, curved cones).
       Pictures: gates/cave-round8/. Close-up teeth can still read as blades.
+      Round 9 (PR 95): brighter fill (bounce_color 0.26/0.28/0.32, DARK ambient 0.24/0.26/0.31,
+      room omnis 3.2), fungus patch in every shaft room (own rng seed 5150, up to 26
+      clusters, each with a teal/blue/green omni), floor = cave_floor.gdshader, door rocks
+      pushed into the wall. Pictures + before/after strips: gates/cave-round9/.
+
+   5f. **HOW THE CAVE FITS TOGETHER (for the rebuild thread, Dec 22).** The mouth and the
+      teeth outside are final (coordinator: keep exactly). The inside look is being rebuilt
+      with modelled rock and baked light by "Rebuild the inside of the cave".
+      - Shape: `WallCavern.sdf(p)` in scripts/wall/wall_cavern.gd is one signed distance field:
+        the crack slot (FACE_Z -300 to CRACK_END -372, height from WallShape.fissure_*),
+        ROOMS (7 halls, [centre, radii]), LINKS tunnels between rooms, SPURS dead ends,
+        COLUMNS, floor noise, the doorway bays (`_pads`, `_door_field`) and door tunnels.
+        `floor_y(x, z)` is the walkable floor (levelled under pads; ramps up from the face).
+        Meshed by surface nets on a worker (`_mesh_grid`), cached with Pace.cached keyed by
+        MESH_VERSION (9): bump it on ANY sdf/mesher change or the old mesh is reused.
+        Floor-facing triangles go to surface 0 (floor material), the rest to surface 1.
+        Collision comes from the same mesh, so a new model must keep a walkable floor.
+      - Gate places: 16 CarvedDoorway nodes in `cave.doors`, placed by `_try_door` (rays from
+        rooms to rock all round, order = EconomyBalance.zone_t; doorway 0 is in the crack
+        side at z about -338). Their triggers, GateLocks/GateSeal hookup and fast travel
+        don't depend on the cave's look. outpost_test checks fissure, seals, 4 shafts reached.
+      - Paths: there are no path meshes inside; the walkable route is the SDF's rooms and
+        LINKS. Outside, the Wallwood trails (scripts/outpost/wallwood/) end at the mouth.
+      - Light: the sun can't reach inside: cave meshes sit on render layer 20
+        (CaveDressing.CAVE_LAYER) which SunKeeper strips from directional lights.
+        WallCavern._lights: 4 roof light shafts (SHAFT_ROOMS 0,2,4,6: SpotLight + additive
+        cave_beam cone) + one warm omni per room. CaveDressing: 2 interior ReflectionProbes
+        (ambient DARK), fungus/crystal/tunnel omnis (`_glow`, `_tunnel_glow`), CaveAir (camera
+        environment inside: dark fog, aerial perspective 0, ramps in from the mouth).
+        Each doorway has its own glow light inside its passage (carved_doorway.gd).
+      - Materials: walls = CaveDressing.wall_material() (the Wall's wall_rock.gdshader,
+        bounce_color used as fill, haze off); floor = floor_material() (cave_floor.gdshader,
+        engine lighting); teeth/stalagmites = CaveDressing.spike_into.
+      - Tried and dropped: ancient_stone style 3 on the rock (per-block tint read as a
+        checkerboard, cover grain as dashes, crack lines as pen scribbles, block cells as
+        squares on the lit floor); sun self-shadow inside (checkerboard); fog aerial
+        perspective inside (sky-blue haze on Forward+, not visible in cloud GL); separate
+        floor/wall rock (seam); pools; roof sky slivers; eyes and bones; name stones (Noah: no
+        words, symbols only); fang lumps stuck on the cliff; tube "fangs" (flat triangles);
+        toon lighting on the floor (banding/blotches). Surface-nets triangles whose facing
+        disagrees with the SDF are emitted both ways (fixes creases/holes). Cloud GL renders
+        look flatter than Noah's PC (Forward+); PC renders need Noah's fresh yes.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -528,6 +570,16 @@ Lantern Way 5208/15.8 against 5566/18.7, market 4657/17.5 against 4817/18.9, pla
 against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and the first-night
 walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
 timer) and fails on main as well now and then.
+
+## Doors (Dec 22, `scripts/outpost/town/doors/`)
+
+Noah: "openable/closable and decorative, each house door slightly different, Lily's completely unique."
+- `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs are bare wood with ledges and braces.
+- `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
+- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
+- A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
+- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
 
@@ -3121,6 +3173,8 @@ lie over the legs and stay out of the body, the ground and back weapons.
   `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
   `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
   E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
+  SWITCHED OFF (Dec 22): `Spyglass.usable` is false, so there is no E prompt. cliff_edge_shots.gd hung on Noah's RTX 3060 Ti
+  about where the lens opens (4K, FSR 2; not reproduced in the cloud). Turn it on once that test runs through there.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
