@@ -1,0 +1,69 @@
+# New tonight (Dec 22)
+
+Checked by: **each builder fills in their own part**. How to fill this in: [README](README.md). Add a line for every new place, building style, creature, armour set and reward.
+
+## The bigger land
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| terrain and coastlines | todo | | |
+| joins between old land and new | todo | | |
+| ways through | todo | | |
+| new regions or areas | todo | | |
+| map and minimap | todo | | |
+| loading time and framerate | todo | | |
+
+## Wonder and terror
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| (one line per new place) | todo | | |
+
+## Town 1
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | todo | | |
+| houses outside | todo | | |
+| houses inside | todo | | |
+| people | todo | | |
+| questline | todo | | |
+| armour and rewards | todo | | |
+| night | todo | | |
+
+## Town 2
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | todo | | |
+| houses outside | todo | | |
+| houses inside | todo | | |
+| people | todo | | |
+| questline | todo | | |
+| armour and rewards | todo | | |
+| night | todo | | |
+
+## Town 3
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | todo | | |
+| houses outside | todo | | |
+| houses inside | todo | | |
+| people | todo | | |
+| questline | todo | | |
+| armour and rewards | todo | | |
+| night | todo | | |
+
+## Fixes already running
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| market stalls | todo | | |
+| cave entrance and water | todo | | |
+| carcasses | todo | | |
+| weather | todo | | |
+| structures beyond | todo | | |
+| clover, leaves and pebbles | todo | | |
+| men's heads | todo | | |
+| Lily's customers | todo | | |
