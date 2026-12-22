@@ -39,6 +39,9 @@ class Hull:
     def rail(s, u): return s.bow * np.clip(u, 0, 1) ** 2.2 + .35 * np.clip(-u, 0, 1) ** 2 + s.castle * S(s.cut + .02, s.cut - .04, u)
     def x(s, u, v): h = np.clip(v / s.V, 0, 1.2); return u * s.half + np.clip(u, 0, 1) ** 4 * h ** 1.3 * s.L * .10 - np.clip(-u, 0, 1) ** 4 * h * s.L * .045
     def y(s, u, v): h = v / s.V; return K0 + v + s.rail(u) * h ** 1.5 + .9 * np.clip(u - .55, 0, 1) ** 2 * (1 - h) * 3
+    def hang(s, h, u):
+        """An opening given in heights over the sand, for a place where the rail (and all planks under it) sweeps up."""
+        t = np.linspace(0, s.V * 1.05, 200); at = lambda y: float(np.interp(y, s.y(u + 0 * t, t), t)); g = rect(h.at, h.w, at(h.y0), at(h.y0 + h.h) - at(h.y0)); g.raw = 1; return g
     def p(s, u, v, sg=1, off=0.): u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); return np.stack([s.x(u, v), s.y(u, v), sg * (s.width(u, v) + off)], -1)
     def lap(s, v): f = v / s.st - np.floor(v / s.st + 1e-6); return .05 * (1 - f) + .012 * (f < .02)
     def out(s, sg, off=0.): return lambda u, v: s.p(u, v, sg, off + .02)
@@ -72,7 +75,7 @@ class Hull:
 
     def transom(s, wins=(), door=None):
         """The flat of the stern, with its row of windows."""
-        k = s.k; f = lambda q, v: np.stack([s.x(-1 + 0 * q, v) - .01, s.y(-1 + 0 * q, v), q * s.width(-1 + 0 * q, v)], -1); W = [low(w) for w in wins]; M = s.B * .64; k.wall(f, (-1, 1), (0, s.V), .4, W, 'paint', M, tone=lambda P, q, v: np.clip(np.where((v / s.V < .5)[:, None], A(s.paint[1]), A(s.paint[2])) * (.9 + .1 * np.floor(v * 3 % 2))[:, None], 0, 1), uv=lambda q, v: np.stack([v * .7, q * M * .7], -1), solid=1., kind='wood')
+        k = s.k; f = lambda q, v: np.stack([s.x(-1 + 0 * q, v) - .01, s.y(-1 + 0 * q, v), q * s.width(-1 + 0 * q, v)], -1); W = [s.hang(w, -1.) for w in wins]; M = s.B * .64; k.wall(f, (-1, 1), (0, s.V), .4, W, 'paint', M, tone=lambda P, q, v: np.clip(np.where((v / s.V < .5)[:, None], A(s.paint[1]), A(s.paint[2])) * (.9 + .1 * np.floor(v * 3 % 2))[:, None], 0, 1), uv=lambda q, v: np.stack([v * .7, q * M * .7], -1), solid=1., kind='wood')
         for w in W: k.glazing(w, lambda q, v: f(q, v) - [.03, 0, 0], lambda q, v: f(q, v) + [.1, 0, 0], M, .3, 'pane', (.54, .46, .32), .5, 'oldwood'); line(k, lambda q, v: f(q, v) - [.06, 0, 0], w, M, .07, s.paint[2])
 
     def port(s, h, sg=1, emit=.45, lid=None):
@@ -248,7 +251,7 @@ def innards(k, h, u0, u1, ceil, lamps=3, power=80.):
 @part
 def patience(k):
     """The flagship. Her captain keeps the harbour book for a harbour that has not been seen for a hundred and ten years."""
-    h = Hull(k, 34, 4.9, 5.0, 2.0, 2.3, -.46, (CORAL, TURQ, CREAM)); D = 3.75; d = arch(0, 1.5, 2.45, FL); d.h; W = [disc(x, 1.95, .36) for x in (-8.4, -5.6, -2.8, 3.2, 6.0, 8.8)]; way = rect(9.2, 1.3, D, 60); up = [rect(x, .55, 5.4, .62) for x in (-14.4, -12.6, -10.8)]
+    h = Hull(k, 34, 4.9, 5.0, 2.0, 2.3, -.46, (CORAL, TURQ, CREAM)); D = 3.75; d = arch(0, 1.5, 2.45, FL); d.h; W = [disc(x, 1.95, .36) for x in (-8.4, -5.6, -2.8, 3.2, 6.0, 8.8)]; way = rect(9.2, 1.3, D, 60); up = [h.hang(rect(x, .55, 4.6, .62), x / h.half) for x in (-14.4, -12.6, -10.8)]
     h.skin({1: [d, *W, way, *up], -1: [*W, *up]}, lid=D); h.keel(); h.transom([rect(z, .62, 4.6, .95) for z in (-2., -1., 0, 1., 2.)] + [rect(z, .55, 2.7, .7) for z in (-1.2, 0, 1.2)]); [h.port(w, sg) for w in W for sg in (1, -1)]; [h.port(w, sg, .5, CORAL) for w in up for sg in (1, -1)]; doorway(k, h, d, 'patience', CORAL)
     innards(k, h, -.62, .62, D, 4, 85.); h.flat(D, -.46, .93, beams=1.6); h.flat(D + 2.3, -1.0, -.46, beams=0); h.bulkhead(-.46, D, D + 2.3, CREAM, mat='paint'); [k.board((-7.9, D + 2.3 + .95, z), (-7.9, D + 2.3 + .95, z + 1.2), .12, .10, 'oldwood', tint=OLD) for z in np.arange(-4.2, 4., 1.2)]; [k.board((-7.9, D + 2.3, z), (-7.9, D + 3.25, z), .10, .10, 'oldwood', up=(1, 0, 0), tint=OLD) for z in np.arange(-4.2, 4.3, .6)]
     ladder(k, (-6.6, D, 2.2), (-7.75, D + 2.3, 2.2)); mast(k, (3.5, D, 0), 16.5, .32, ((.55, 9.5), (.84, 6.5)), (.45, .6), belly=(1.6, 0, 0), hull=h, x=3.5, nest=True); mast(k, (-5.2, D, 0), 13.0, .28, ((.62, 7.5),), (.7,), belly=(1.3, 0, 0), hull=h, x=-5.2); mast(k, (-13.6, D + 2.3, 0), 7.5, .2, ((.75, 4.2),), (None,), hull=None)
@@ -527,7 +530,7 @@ def ground(k):
     # the Sand Ring: a wreck's ribs stood in a circle
     for i in range(26):
         a = TAU * (i + .5) / 26; o = A([np.sin(a), 0, np.cos(a)]); c = A([0, 0, Z]) + o * 8.2; gap = abs((a + np.pi) % TAU - np.pi) < .35 or abs(a - np.pi) < .35
-        if not gap: hh = 2.9 + 1.1 * np.sin(i * 1.7); k.tube([c - [0, .8, 0], c + [0, hh * .45, 0] + o * .45, c + [0, hh * .8, 0] + o * .25, c + [0, hh, 0] - o * .35], (.22, .19, .15, .08), 'oldwood', 8, tint=A(OLD) * k.u(.8, 1.1)); k.pole(c - [0, .3, 0], c + [0, hh * .8, 0] + o * .4, .2)
+        if not gap: hh = 2.9 + 1.1 * np.sin(i * 1.7); k.tube([c - [0, .8, 0], c + [0, hh * .45, 0] + o * .45, c + [0, hh * .8, 0] + o * .25, c + [0, hh, 0] - o * .35], (.22, .19, .15, .08), 'oldwood', 8, tint=A(OLD) * k.u(.8, 1.1), n=12); k.pole(c - [0, .3, 0], c + [0, hh * .8, 0] + o * .4, .2)
         if not gap and i % 4 == 1: lantern(k, tuple(c + [0, 1.75, 0] - o * .1), 1.6, 34., .3)
     for y in (.7, 1.25):
         for a0, a1 in ((.42, np.pi - .42), (np.pi + .42, TAU - .42)): a = np.linspace(a0, a1, 40); k.tube(np.stack([np.sin(a) * 8.35, y + .06 * np.sin(a * 13), Z + np.cos(a) * 8.35], 1), .045, 'rope', 7, n=40, tint=ROPE, caps=False)

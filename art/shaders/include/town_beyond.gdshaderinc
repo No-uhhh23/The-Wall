@@ -62,7 +62,7 @@ void light() {
 		float shade = smoothstep(0.3, 0.7, ATTENUATION);
 		float d = dot(NORMAL, LIGHT);
 		float lit = max(smoothstep(-0.10, 0.16, d + 0.02), smoothstep(-0.55, -0.35, d) * 0.22) * mix(0.55, 1.0, clamp(d * 1.2, 0.0, 1.0)) * shade;
-		vec3 fill = vec3(0.30, 0.32, 0.52) * 0.16 * (1.0 - lit) * v_ao;
+		vec3 fill = vec3(0.30, 0.32, 0.52) * 0.34 * (1.0 - lit) * v_ao;
 		DIFFUSE_LIGHT += LIGHT_COLOR / PI * (vec3(lit) + fill);
 		vec3 h = normalize(LIGHT + VIEW);
 		SPECULAR_LIGHT += LIGHT_COLOR / PI * pow(max(dot(NORMAL, h), 0.0), mix(10.0, 110.0, v_gloss * 0.5)) * v_gloss * 0.35 * lit;

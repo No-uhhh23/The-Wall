@@ -49,7 +49,7 @@ SPOTS = {
         'lumen': _in('candlewake', 'chapel', (.8, .05, -1.6)), 'hob': _in('candlewake', 'second_shift', (0, .05, -2.2)), 'pike': ((3.4, 0, -40.5), 0),
     },
     'stillreed': {
-        'gate': ((0, 0, -50), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK + .06, 4.6)), 'inn': _in('stillreed', 'soft_landing', (0, DECK + .06, 1.6), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK + .06, -7.6)), 'shrine': ((-9.5, DECK + .02, 9.), -45), 'lookout': _in('stillreed', 'belfry', (0, 13.0, 1.2)),
+        'gate': ((0, 0, -50), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK + .06, 4.6)), 'inn': _in('stillreed', 'soft_landing', (0, DECK + .06, 1.6), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK + .06, -7.6)), 'shrine': ((-9.5, DECK + .02, 9.), -45), 'lookout': _in('stillreed', 'belfry', (0, 11.4, 1.2)),
         'bell_pool': ((0, DECK + .02, -12.6), 180), 'belfry': _in('stillreed', 'belfry', (0, DECK + .02, 5.2), 180), 'ferry': ((36.5, DECK + .02, 8.5), -90),
         'oona': _in('stillreed', 'loom_hall', (.9, DECK + .06, 3.6)), 'hesk': _in('stillreed', 'belfry', (1.6, DECK + .02, 4.4)), 'tilly': ((-12.3, DECK + .02, 3.6), -100), 'ferrin': ((35.5, DECK + .02, 10.), -90), 'marl': _in('stillreed', 'eel_house', (0, DECK + .06, -1.4)),
         'nessa': _in('stillreed', 'rush_sole', (0, DECK + .06, -1.5)), 'dob': _in('stillreed', 'glow_jars', (0, DECK + .06, -1.2)), 'wyn': _in('stillreed', 'soft_landing', (.6, DECK + .06, -1.7)),

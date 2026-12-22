@@ -10,7 +10,7 @@ from tkit import TownKit, S, TAU, disc
 import plan
 T = 'stillreed'; DECK = plan.DECK; WATER = -3.6; BED = WATER; GROUND = (.010, .016, .013, 1); FLOOR = DECK + .06
 SOLO = set(plan.HOUSES[T])
-REED, GREY, GREEN, RUST, PALE = (.50, .47, .42), (.42, .42, .42), (.38, .46, .32), (.50, .34, .24), (.56, .53, .46)
+REED, GREY, GREEN, RUST, PALE = (.60, .55, .47), (.52, .52, .52), (.44, .52, .36), (.60, .38, .26), (.70, .66, .56)
 STRAWS = [REED, REED, GREY, PALE, GREEN]; OLD = (.44, .42, .38); GLOW = (.42, 1., .62); WARM = (.85, 1., .55); ROPE = (.48, .45, .38); BRONZE = (.24, .36, .30)
 
 
@@ -339,7 +339,7 @@ def skirt(k, b, y, L, n):
     """Thatch: bundles laid over one another, hanging from a braid."""
     for row, (dy, ln) in enumerate(((-.12, L), (.18, L * .9))):
         for i in range(n):
-            u = TAU * (i + .5 * row + k.u(-.3, .3)) / n; p = b.shell(np.array([u]), np.array([y + dy]), .04)[0]; o = A([np.sin(u), 0, np.cos(u)]); q = A([o[2], 0, -o[0]]); l = ln * k.u(.75, 1.15); W = TAU * float(b.rad(y)) / n * .72; C = A([p, p + o * .22 - [0, l * .42, 0], p + o * .42 - [0, l, 0]])
+            u = TAU * (i + .5 * row + k.u(-.3, .3)) / n; p = b.shell(np.array([u]), np.array([y + dy]), .04)[0]; o = A([np.sin(u), 0, np.cos(u)]); q = A([o[2], 0, -o[0]]); l = ln * k.u(.75, 1.15); W = TAU * float(b.rad(y)) / n * .72; C = np.vstack([b.shell(np.array([u]), np.array([max(y + dy - l * t, .1)]), .05 + .30 * t + .05 * row) for t in (0, .5, 1)])
             k.sweep(C, [[(-W * a, -.02), (-W * .5 * a, .05), (0, .075), (W * .5 * a, .05), (W * a, -.02)] for a in (.75, .95, 1.05)], 'reed', o, tint=A(k.pick([REED, REED, GREY, PALE])) * k.u(.72, 1.1), caps=False, closed=False, flip=None)
 
 
@@ -493,15 +493,15 @@ def belfry(k):
     for row, (y, L) in enumerate(((17.4, 1.5), (18.4, 1.3), (19.2, 1.2))):
         for i in range(26 - row * 6): u = TAU * (i + .5 * row) / (26 - row * 6); a = P(u, y + .3, .1); o = A([np.sin(u), 0, np.cos(u)]); W = .3; k.sweep([a, a + o * .4 - [0, .5, 0], a + o * .75 - [0, L, 0]], [[(-W * q, -.02), (0, .08), (W * q, -.02)] for q in (.7, 1, 1.1)], 'reed', o, tint=A(k.pick([REED, GREY, PALE])) * k.u(.7, 1.05), caps=False, closed=False, flip=None) if not (row == 0 and 5 < i < 9) else None
     # the yoke that held Old Merrow, and nothing in it
-    a, b = P(1.2, 15.3), P(1.2 + np.pi, 15.3); k.post(a, b, .17, solid=False, tint=(.36, .33, .30)); m = (a + b) / 2; [k.tube([m + d, m + d - [0, .5, 0], m + d * 1.6 - [0, .75, 0]], .05, 'iron', 6, tint=(.40, .34, .28)) for d in (unit(b - a) * .35, unit(a - b) * .35)]; k.line(m - [0, .1, 0], m - [0, 3.8, 0], .035, n=4, tint=ROPE); k.spot('yoke', m - [0, .2, 0])
+    a, b = P(1.2, 17.8), P(1.2 + np.pi, 17.8); k.post(a, b, .17, solid=False, tint=(.36, .33, .30)); m = (a + b) / 2; [k.tube([m + d, m + d - [0, .5, 0], m + d * 1.6 - [0, .75, 0]], .05, 'iron', 6, tint=(.40, .34, .28)) for d in (unit(b - a) * .35, unit(a - b) * .35)]; k.line(m - [0, .1, 0], m - [0, 1.7, 0], .035, n=4, tint=ROPE); k.spot('yoke', m - [0, .2, 0])
     # the stair
-    A0 = -.9; turns = 2.35; Y1 = 13.0 - DECK - .05; t = np.linspace(0, 1, 90); path = A([c(v * Y1) + A([np.sin(A0 + v * turns * TAU) * (rad(v * Y1) - .85), DECK + v * Y1, np.cos(A0 + v * turns * TAU) * (rad(v * Y1) - .85)]) for v in t]); ns = int(Y1 / .20)
+    A0 = -.9; turns = 2.12; Y1 = 11.4 - DECK - .05; t = np.linspace(0, 1, 90); path = A([c(v * Y1) + A([np.sin(A0 + v * turns * TAU) * (rad(v * Y1) - .85), DECK + v * Y1, np.cos(A0 + v * turns * TAU) * (rad(v * Y1) - .85)]) for v in t]); ns = int(Y1 / .20)
     for i in range(ns): v = (i + 1) / ns; y = v * Y1; a = A0 + v * turns * TAU; o = A([np.sin(a), 0, np.cos(a)]); p = c(y) + [0, DECK + y - .03, 0]; k.board(p + o * (rad(y) - 1.5), p + o * (rad(y) - .1), .36, .055, 'oldwood', tint=A(OLD) * k.u(.8, 1.15), step=1., cross=0); 
     for i in range(0, ns, 4): v = (i + 1) / ns; y = v * Y1; a = A0 + v * turns * TAU; o = A([np.sin(a), 0, np.cos(a)]); p = c(y) + [0, DECK + y, 0] + o * (rad(y) - 1.45); k.tube([p, p + [0, 1., 0]], .028, 'bark', 5, tint=OLD, n=2); q = p + [0, .95, 0]; k.line(prev, q, .018, .08, n=6, tint=ROPE) if i else None; prev = q
     k.ramp(path, 1.35, 'bridge'); y = Y1 + .02; k.solid(np.stack([path + [0, 0, 0], path + [0, 1.1, 0]], 1) + np.stack([A([c(v * Y1)[0] - p[0], 0, c(v * Y1)[2] - p[2]]) for v, p in zip(t, path)])[:, None] * .42, np.vstack([quads(90, 2), quads(90, 2)[:, ::-1]]), 'wood')
-    lx, lz = c(Y1)[[0, 2]]; end = A0 + turns * TAU; gap = lambda x, z: not (abs((np.arctan2(x, z) - end + .75 + np.pi) % TAU - np.pi) < .75 and np.hypot(x, z) > .8)
+    lx, lz = c(Y1)[[0, 2]]; end = A0 + turns * TAU; gap = lambda x, z: not (abs((np.arctan2(x, z) - end + 1.0 + np.pi) % TAU - np.pi) < 1.0 and np.hypot(x, z) > .8)
     with k.at((lx, 0, lz)):
-        k.boards(lambda x, z: np.hypot(x, z) < 2.5 and gap(x, z), (-2.6, -2.6), (2.6, 2.6), 13.0, .26, 'oldwood', OLD, 'x', .06, step=1.2); q = ring(24, 2.5, 13.0); an = np.arctan2(q[:, 0], q[:, 2]); F = [[i, 24, (i + 1) % 24] for i in range(24) if gap(*(q[i, [0, 2]] * .98 + q[(i + 1) % 24, [0, 2]] * .02))]; k.solid(np.vstack([q, [[0, 13.0, 0]]]), F + [f[::-1] for f in F], 'bridge'); jar(k, (.5, 13.0, -1.5), 1.3, 0, 22.)
+        k.boards(lambda x, z: np.hypot(x, z) < 2.5 and gap(x, z), (-2.6, -2.6), (2.6, 2.6), 11.4, .26, 'oldwood', OLD, 'x', .06, step=1.2); q = ring(24, 2.5, 11.4); an = np.arctan2(q[:, 0], q[:, 2]); F = [[i, 24, (i + 1) % 24] for i in range(24) if gap(*(q[i, [0, 2]] * .98 + q[(i + 1) % 24, [0, 2]] * .02))]; k.solid(np.vstack([q, [[0, 11.4, 0]]]), F + [f[::-1] for f in F], 'bridge'); jar(k, (.5, 11.4, -1.5), 1.3, 0, 22.)
         for i in range(24): a_, b_ = q[i], q[(i + 1) % 24]; k.solid([a_, b_, b_ + [0, 1.2, 0], a_ + [0, 1.2, 0]], [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]], 'wood')
     broom(k, A([1.9, DECK, 2.9])); [jar(k, P(u, y, -.3), 1.4, .5, 18.) for u, y in ((0.6, 2.7), (-.6, 2.7), (2, 6), (4, 9), (1, 11.5))]
     with k.at((-3.0, 0, 5.3)): post_sign(k, 'The Belfry', 1.4)

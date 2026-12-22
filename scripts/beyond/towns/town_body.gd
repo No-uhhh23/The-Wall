@@ -31,6 +31,7 @@ var great_flame: ShaderMaterial
 var _lamps: Array[OmniLight3D] = []
 var _spots: Array = []          # [position, colour, power] a live lamp can stand in for
 var _t := 0.0
+var night := 0.0              # 0 by day .. 1
 
 
 func _init(town := "") -> void:
@@ -84,19 +85,19 @@ func show_state(_state: String) -> void:
 
 
 ## hour, night 0..1 -> lamp_level, great_level
-func _levels(_hour: float, night: float) -> void:
-	lamp_level = Vector3.ONE * lerpf(0.55, 1.0, night)
-	great_level = Vector3.ONE * lerpf(0.4, 1.0, night)
+func _levels(_hour: float, dark: float) -> void:
+	lamp_level = Vector3.ONE * lerpf(0.55, 1.0, dark)
+	great_level = Vector3.ONE * lerpf(0.4, 1.0, dark)
 
 
 func _light() -> void:
 	var h := hour_held if hour_held >= 0.0 else WorldTime.hour()
-	var night := WorldTime.night_amount(h)
+	night = WorldTime.night_amount(h)
 	_levels(h, night)
 	for m in mats:
 		m.set_shader_parameter("lamp_light", lamp_level)
 		m.set_shader_parameter("great_light", great_level)
-		m.set_shader_parameter("street_gain", lerpf(1.0, 3.2, night))
+		m.set_shader_parameter("street_gain", lerpf(1.0, 5.0, night))
 		m.set_shader_parameter("glow_level", lerpf(1.1, 1.5, night))
 	for m in flame_mats:
 		m.set_shader_parameter("level", lerpf(0.75, 1.0, night))
@@ -170,8 +171,15 @@ func _boxes() -> void:
 
 func _doors() -> void:
 	for d: Dictionary in plan.doors:
+		if not keep_shut(d.name):
+			_open_door(d.name)
+
+
+## Gives a modelled leaf its hinge.
+func _open_door(door: String) -> void:
+	for d: Dictionary in plan.doors:
 		var leaf := model.get_node_or_null("Door_" + String(d.name)) as Node3D
-		if leaf == null or keep_shut(d.name):
+		if leaf == null or d.name != door:
 			continue
 		var open := -float(d.side) * float(d.swing)
 		leaf.transform = leaf.transform * Transform3D(Basis(Vector3.UP, deg_to_rad(open)), Vector3.ZERO)
@@ -195,7 +203,7 @@ func _people_lamps() -> void:
 			_spots.append([v(l), Color(l[3], l[4], l[5]), float(l[6])])
 	for i in mini(PEOPLE_LAMPS, _spots.size()):
 		var o := OmniLight3D.new()
-		o.omni_range = 7.0
+		o.omni_range = 9.0
 		o.omni_attenuation = 1.2
 		o.light_cull_mask = 0xFFFFF & ~LAYER
 		o.shadow_enabled = false
@@ -218,4 +226,66 @@ func _move_lamps() -> void:
 		if o.visible:
 			o.position = near[i][0]
 			o.light_color = near[i][1]
-			o.light_energy = clampf(near[i][2] / 60.0, 0.35, 1.6) * lamp_level.x
+			o.light_energy = clampf(near[i][2] / 28.0, 0.7, 2.6) * lamp_level.x
+
+
+# ---- small moving things, each kind one mesh that its shader moves
+
+const MOTES := preload("res://art/shaders/town_motes.gdshader")
+const SWIMMERS := preload("res://art/shaders/town_swimmers.gdshader")
+
+
+## Bees, fireflies, eyes: a card round each point, wandering by itself.
+## look: "bee", "glow" or "eyes".
+func motes(called: String, at: PackedVector3Array, look: String, size: float, color: Color, roam: float, speed: float, reach := 60.0) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in at.size():
+		for c: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
+			st.set_uv(c)
+			st.set_uv2(Vector2(fposmod(i * 0.61803, 1.0), fposmod(i * 0.75487, 1.0)))
+			st.add_vertex(at[i])
+	var m := ShaderMaterial.new()
+	m.shader = MOTES
+	m.set_shader_parameter("look", {"bee": 0, "glow": 1, "eyes": 2}[look])
+	m.set_shader_parameter("size", size)
+	m.set_shader_parameter("tint", color)
+	m.set_shader_parameter("roam", roam)
+	m.set_shader_parameter("speed", speed)
+	var mi := card(st.commit(), m, reach)
+	mi.name = called
+	mi.extra_cull_margin = roam + 2.0
+	add_child(mi)
+	return mi
+
+
+## Ghostly fish going round the town, all in one mesh.
+func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights: Vector2, seed_ := 7) -> MeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const RINGS := [[0.0, 0.01, 0.01], [0.10, 0.07, 0.09], [0.32, 0.10, 0.16], [0.60, 0.07, 0.11], [0.86, 0.018, 0.035], [1.0, 0.006, 0.17]]
+	for i in n:
+		var long := rng.randf_range(lengths.x, lengths.y)
+		var way := Color(rng.randf(), rng.randf_range(orbit.x, orbit.y) / 100.0, rng.randf(), 1.0)
+		var lift := rng.randf_range(heights.x, heights.y)
+		var p := func(r: int, k: int) -> Vector3:
+			var a := TAU * k / 6.0
+			return Vector3(cos(a) * RINGS[r][1], sin(a) * RINGS[r][2], RINGS[r][0]) * long
+		for r in RINGS.size() - 1:
+			for k in 6:
+				for q: Array in [[r, k], [r + 1, k], [r + 1, k + 1], [r, k], [r + 1, k + 1], [r, k + 1]]:
+					var at: Vector3 = p.call(q[0], q[1])
+					st.set_color(way)
+					st.set_uv(Vector2(RINGS[q[0]][0], long))
+					st.set_uv2(Vector2(lift, 0.0))
+					st.set_normal(Vector3(at.x, at.y * 0.6, 0.0).normalized() if q[0] else Vector3.FORWARD)
+					st.add_vertex(at)
+	var m := ShaderMaterial.new()
+	m.shader = SWIMMERS
+	var mi := card(st.commit(), m)
+	mi.name = called
+	mi.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 24, 180))
+	add_child(mi)
+	return mi

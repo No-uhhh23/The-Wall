@@ -537,7 +537,7 @@ def hives(k):
             for y in np.arange(.3, 2.2 * r ** .7, .30): b.k.course(b.fo, y, b.R, d=.12, h=.10, w=.21, out=.045, tint=BRICKS + [BURNT, AMBER], skip=lambda u, y=y: abs(u) * b.R < .3 * r and abs(y - .62 * r) < .32 * r)
             k.voussoirs(mouth, b.fo, b.R, .12, .10, tints=[BURNT, AMBER, SOOT]); p = b.shell(np.zeros(1), np.array([.62 * r]), -.24)[0]
             with k.at(p): k.ball((0, 0, 0), (.24 * r, .24 * r, .05), 'wax', 2, (.5, .34, .10), emit=.9)
-            k.lamp((0, .62 * r, b.R + .25), (1, .6, .2), 9, size=.15); b.runs(1.9 * r ** .7, (.2, .9), 3, .05, tints=[A(AMBER), A(HONEY)], wide=(.5, 1.2)); k.board((-.3, .62 * r - .24 * r, b.R * 1.02), (.3, .62 * r - .24 * r, b.R * 1.02), .3, .05, 'oldwood', tint=OAK); k.spot('bees', (0, .62 * r, b.R + .4))
+            k.spot('hive', (0, .62 * r, b.R + .4)); k.lamp((0, .62 * r, b.R + .25), (1, .6, .2), 9, size=.15); b.runs(1.9 * r ** .7, (.2, .9), 3, .05, tints=[A(AMBER), A(HONEY)], wide=(.5, 1.2)); k.board((-.3, .62 * r - .24 * r, b.R * 1.02), (.3, .62 * r - .24 * r, b.R * 1.02), .3, .05, 'oldwood', tint=OAK); k.spot('bees', (0, .62 * r, b.R + .4))
     k.bench((-.2, 0, .7), 1.9, 0, tint=OAK); k.table((1.8, 0, 3.4), 1.5, .7, .8, 12, tint=OAK); [props.jar(k, (1.8 + x, .8, 3.4 + z), .075, .16, hexc('d08a24'), 'wood') for x, z in ((-.5, 0), (-.3, .15), (-.1, -.1), (.12, .12), (.35, -.05))]; k.candles((2.3, .8, 3.3), 4, .1, (.06, .2), (.02, .03), lit=1, light=16.)
     with k.at((-3.4, 0, 3.2), 20): k.sign((0, 1.35, 0), 0, 1.7, .5, 'Ember Hives', 0.); [k.post((x, 0, -.06), (x, 1.85, -.06), .06, tint=OAK) for x in (-.75, .75)]; k.tube([(-1, 1.8, -.06), (1, 1.78, -.06)], .05, 'oldwood', tint=OAK)
     k.barrel((5.9, 0, .6), .3, .8, tint=OAK); vat(k, (-5.0, 0, 1.4), .5, True)

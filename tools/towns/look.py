@@ -26,7 +26,7 @@ def scene(town, parts, mode='day', only_town=None):
     blend.reset(); blend.build(k); flames(k); day = mode == 'day'; blend.sky((.55, .62, .75) if day else (.05, .07, .15), 1.0 if day else .35)
     for l in k.lamps: blend.lamp(l, .3 if day else 1.)
     if mode != 'inside': d = bpy.data.lights.new('sun', 'SUN'); d.energy = 4 if day else .12; d.angle = .02; d.color = (1, .85, .68) if day else (.6, .7, 1); o = bpy.data.objects.new('sun', d); o.rotation_euler = (.9, .25, .5); bpy.context.scene.collection.objects.link(o)
-    me = bpy.data.meshes.new('g'); s = 90; me.from_pydata([(-s, -s, -.06), (s, -s, -.06), (s, s, -.06), (-s, s, -.06)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new('g', me); mt = bpy.data.materials.new('g'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = m.GROUND; me.materials.append(mt)
+    me = bpy.data.meshes.new('g'); s = 90; y = getattr(m, 'BED', -.06); me.from_pydata([(-s, -s, y), (s, -s, y), (s, s, y), (-s, s, y)], [], [(0, 1, 2, 3)]); o = bpy.data.objects.new('g', me); mt = bpy.data.materials.new('g'); mt.use_nodes = True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = m.GROUND; me.materials.append(mt)
     if m.GROUND[3]: bpy.context.scene.collection.objects.link(o)
     return k
 

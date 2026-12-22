@@ -9,6 +9,13 @@ const VIEWS := {
 		"far": "14,7,-105:0,11,0:50", "gate": "-2,2.2,-52:1,6,0:65", "street": "0.6,1.75,-34:-1,5,4:70", "square": "-9,1.8,-7:8,5,12:75", "two": "-6,1.8,-15:-20,4,-8:65",
 		"tavern": "9,1.8,-12:19,4,-4:65", "top": "3,22.8,5:-10,8,-40:70", "heart": "0,1.7,1.2:0.4,2.6,6:80", "back": "20,2.0,36:-4,7,8:65",
 	},
+	"stillreed": {
+		"far": "14,3,-105:0,3,0:50", "gate": "-1.5,2.4,-53:1,1,0:65", "street": "0,-0.6,-31:1,1,8:75", "two": "-3,-0.6,-15:-14,-1,-14:75", "square": "-9.5,-0.6,-9:3,2,20:75", "pool": "8,1.2,-12:-3,-4,6:70",
+		"hall": "-1,-0.6,14:3,2,27:75", "aerial": "-38,24,-40:0,0,8:60", "top": "-18,13.2,28:0,-2,0:75",
+	},
+	"nevertide": {
+		"far": "4,6,-105:0,7,0:48", "gate": "-2,1.75,-58:1,3.5,0:65", "street": "-1.5,1.75,-22:3,5,18:78", "two": "6,1.75,4:27,3,-6:70", "square": "-3,1.75,8:3,5,27:78", "aerial": "34,30,-48:0,2,4:60", "light": "20,2,-14:45,9,6:75", "top": "43,18.1,6:0,2,0:75",
+	},
 }
 var bad := 0
 
@@ -60,7 +67,10 @@ func _run() -> void:
 	gm.albedo_color = {"candlewake": Color(0.16, 0.15, 0.16), "stillreed": Color(0.10, 0.12, 0.10), "nevertide": Color(0.62, 0.30, 0.18)}[id]
 	gm.roughness = 1.0
 	ground.mesh.material = gm
-	ground.position.y = -0.06
+	ground.position.y = -3.6 if id == "stillreed" else -0.06
+	if id == "stillreed":
+		gm.albedo_color = Color(0.03, 0.045, 0.045)
+		gm.roughness = 0.08
 	root.add_child(ground)
 	var t0 := Time.get_ticks_msec()
 	var town := BeyondTowns.make(id)
