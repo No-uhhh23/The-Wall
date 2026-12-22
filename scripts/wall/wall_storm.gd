@@ -154,6 +154,9 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 	_mat.set_shader_parameter("air_share", air[2])
 	for k in 2:
 		var a: Color = (air[k] as Color).srgb_to_linear()
+		# A blue zenith over a near-black cloud left a navy one: storms stay grey.
+		var grey := a.get_luminance() * 1.15
+		a = a.lerp(Color(grey, grey, grey), 0.65)
 		_mat.set_shader_parameter(["air_horizon", "air_zenith"][k], Vector3(a.r, a.g, a.b))
 	# Render scale below 100% is how the game is told to go easy on the card.
 	var cheap := get_viewport() != null and get_viewport().scaling_3d_scale < 0.99

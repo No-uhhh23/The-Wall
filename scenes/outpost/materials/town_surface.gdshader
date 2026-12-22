@@ -297,8 +297,8 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 		run *= step(0.35, h1(floor(cs) + 3.0));
 	}
 	// a slab only splits here and there, never right along it (that reads as two boards)
-	if (slab) run = smoothstep(0.66, 0.8, sn_noise(vec2(a * 0.9 + floor(b / 0.23) * 5.0, 2.0)));
-	float cw = slab ? 0.0008 + 0.0025 * run : solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
+	if (slab) run = smoothstep(0.52, 0.72, sn_noise(vec2(a * 1.3 + floor(b / 0.23) * 5.0, 2.0)));
+	float cw = slab ? 0.001 + 0.0055 * run : solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
 	float cp = max(cw, px * 1.1);
 	float crack = run * (1.0 - smoothstep(cp * 0.4, cp, abs(b - cb))) * cw / cp;
 	crack = mix(crack * 0.5, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
@@ -728,6 +728,15 @@ void fragment() {
 		vec3 grey = vec3(lum * 1.0, lum * 0.98, lum * 0.95) * 1.08 + 0.035;
 		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4 + (slab ? 0.45 : 0.0)), 0.0, 1.0));
 		c = mix(c, c * vec3(1.08, 1.06, 1.03) + 0.02, up * 0.25);
+		if (slab) {
+			// a sign that has hung out for years: rain has run down it in dark
+			// streaks, hands and wind rubbed it pale, lichen sits in the damp spots
+			float runs = smoothstep(0.45, 0.75, sn_noise(vec2(uv.x * 8.0, uv.y * 0.9 + 3.0))) * smoothstep(0.35, 0.6, sn_fbm(uv * 1.3 + 4.0));
+			c *= 1.0 - 0.45 * runs;
+			c = mix(c, c * 1.5 + 0.015, smoothstep(0.5, 0.72, sn_fbm(uv * vec2(1.6, 5.0) + 9.0)) * 0.6);
+			float lichen = smoothstep(0.69, 0.76, sn_fbm(uv * 3.4 + 21.0) + (sn_noise(uv * 40.0) - 0.5) * 0.2);
+			c = mix(c, vec3(0.25, 0.26, 0.2) * (0.6 + 0.7 * sn_noise(uv * 70.0)), lichen * 0.6);
+		}
 		// checks, rust bleeding from the nails, the nails
 		c *= 1.0 - wm.x * 0.8;
 		c = mix(c, vec3(0.36, 0.17, 0.08) * (0.7 + 0.3 * c.r), rust * vertical * 0.55 * near);

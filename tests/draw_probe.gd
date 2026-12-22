@@ -16,14 +16,21 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 
-func _look() -> Vector2:
-	for i in 3:
+## [draws seen, triangles seen, draws in shadows, triangles in shadows]
+func _look() -> Array:
+	for i in 2:
 		await process_frame
-	return Vector2(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	var v := root.get_viewport_rid()
+	var out := []
+	for kind in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
+		out.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME))
+		out.append(RenderingServer.viewport_get_render_info(v, kind, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME) / 1e3)
+	return out
 
 
 func _run() -> void:
-	root.size = Vector2i(480, 270)      # counts do not depend on it, and a software renderer is slow
+	root.size = Vector2i(320, 180)      # a software renderer is slow
+	root.mesh_lod_threshold = 180.0 / 1080.0      # the detail 1080 lines would get
 	root.disable_3d = true
 	load("res://scripts/beyond/beyond_travel.gd").enter(self, &"verdant_gate")
 	var loading: Node = root.get_node("Loading")
@@ -56,14 +63,8 @@ func _run() -> void:
 		cam.rotation.y = deg_to_rad(s.z)
 		cam.make_current()
 		root.disable_3d = false
-		var sun: DirectionalLight3D
-		for l in land.find_children("*", "DirectionalLight3D", true, false):
-			if l.visible:
-				sun = l
 		var all := await _look()
-		sun.shadow_enabled = false
-		var plain := await _look()
-		print("DRAW at %s: %d draws, %.2fM triangles; without sun shadow %d, %.2fM" % [s, all.x, all.y / 1e6, plain.x, plain.y / 1e6])
+		print("DRAW at %s: seen %d draws, %.0fk triangles; shadows %d draws, %.0fk" % ([s] + all))
 		var rows: Array = []
 		var parts: Array = (land.find_child(deep, true, false) if deep != "" else land).get_children()
 		for n: Node in parts:
@@ -71,12 +72,8 @@ func _run() -> void:
 				continue
 			n.visible = false
 			var a := await _look()
-			sun.shadow_enabled = true
-			var b := await _look()
-			sun.shadow_enabled = false
 			n.visible = true
-			rows.append([String(n.name), plain.x - a.x, (plain.y - a.y) / 1e3, (all.x - b.x) - (plain.x - a.x), ((all.y - b.y) - (plain.y - a.y)) / 1e3])
-		sun.shadow_enabled = true
+			rows.append([String(n.name), all[0] - a[0], all[1] - a[1], all[2] - a[2], all[3] - a[3]])
 		rows.sort_custom(func(a: Array, b: Array) -> bool: return a[2] + a[4] > b[2] + b[4])
 		for r: Array in rows.slice(0, 16):
 			if r[1] + r[3] > 2 or r[2] + r[4] > 5:

@@ -136,7 +136,7 @@ static func light(parent: Node, at: Vector3, yaw: float) -> void:
 ## The words on the board (_sign_slab). Merchants find their stall by it.
 static func sign_words(parent: Node, at: Vector3, yaw: float, title: String, wares: String) -> Node3D:
 	var sb := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * _sign_at(wares)
-	return Carving.cut(parent, sb * Transform3D(Basis(), Vector3(0, 0, 0.042)), title, Vector2(2.16, 0.33), "wood")
+	return Carving.cut(parent, sb * Transform3D(Basis(), Vector3(0, 0, 0.042)), title, Vector2(1.98, 0.42), "wood")
 
 
 # ---------------------------------------------------------------- wood and rope
@@ -857,41 +857,12 @@ static func _sign_slab(tm: TownMesh, wares: String, rng: RandomNumberGenerator) 
 		for y: float in [0.165, -0.165]:
 			var u := x - place.origin.x
 			tm.tube([place * Vector3(u - 0.035, y, -0.06), place * Vector3(u - 0.03, y, 0.045), place * Vector3(u + 0.03, y + 0.01, 0.045), place * Vector3(u + 0.035, y + 0.01, -0.06)], [0.011, 0.011, 0.011, 0.011], "rope", 4)
-	slab(tm, place, Vector2(1.20, 0.215), rng)
+	slab(tm, place, Vector2(1.20, 0.27), rng)
 
 
 ## One slab of old wood to carve a name in, its face 0.04 in front of `place`.
 static func slab(tm: TownMesh, place: Transform3D, half: Vector2, rng: RandomNumberGenerator) -> void:
-	var ring := []
-	var n := Vector2i(16, 4)
-	var chew := func(e: float) -> float: return rng.randf_range(-e, e * 0.4)
-	for i in n.x:
-		ring.append(Vector2(lerpf(-half.x, half.x, float(i) / n.x), -half.y + chew.call(-0.014)))
-	for i in n.y:
-		ring.append(Vector2(half.x + chew.call(0.05), lerpf(-half.y, half.y, float(i) / n.y)))
-	for i in n.x:
-		ring.append(Vector2(lerpf(half.x, -half.x, float(i) / n.x), half.y + chew.call(0.018)))
-	for i in n.y:
-		ring.append(Vector2(-half.x - chew.call(0.05), lerpf(half.y, -half.y, float(i) / n.y)))
-	var bite := rng.randi_range(18, 30)      # and a piece gone from its top edge
-	ring[bite] -= Vector2(0, 0.045)
-	var c := Vector3.ZERO
-	tm.push(place)
-	var o := Vector2(TownMesh.SOLID_WOOD + rng.randf() * 60.0, rng.randf() * 20.0)
-	var m := ring.size()
-	for k in m:
-		var a: Vector2 = ring[k]
-		var b: Vector2 = ring[(k + 1) % m]
-		var ai := a * Vector2(0.99, 0.94)
-		var bi := b * Vector2(0.99, 0.94)
-		var out := Vector3(b.y - a.y, a.x - b.x, 0).normalized()
-		var front := 0.04
-		tm.tri(c + Vector3(0, 0, front), c + Vector3(ai.x, ai.y, front), c + Vector3(bi.x, bi.y, front), "signboard", [o, o + ai, o + bi], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
-		var bev := (out + Vector3.BACK).normalized()
-		tm.quad(c + Vector3(ai.x, ai.y, front), c + Vector3(bi.x, bi.y, front), c + Vector3(b.x, b.y, front - 0.016), c + Vector3(a.x, a.y, front - 0.016), "signboard", [o + ai, o + bi, o + b, o + a], [bev, bev, bev, bev])
-		tm.quad(c + Vector3(a.x, a.y, front - 0.016), c + Vector3(b.x, b.y, front - 0.016), c + Vector3(b.x, b.y, -0.035), c + Vector3(a.x, a.y, -0.035), "signboard", [o + a, o + b, o + b * 1.1, o + a * 1.1], [out, out, out, out])
-		tm.tri(c + Vector3(0, 0, -0.035), c + Vector3(a.x, a.y, -0.035), c + Vector3(b.x, b.y, -0.035), "signboard", [o, o + a, o + b], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
-	tm.pop()
+	Carving.slab(tm, place * Transform3D(Basis(), Vector3(0, 0, 0.0025)), Vector3(half.x * 2.0, half.y * 2.0, 0.075), "signboard", rng.randi())
 
 
 # ---------------------------------------------------------------- signs of life

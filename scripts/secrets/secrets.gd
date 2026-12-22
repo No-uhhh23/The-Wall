@@ -424,6 +424,11 @@ func _build_beyond(s: Node) -> void:
 			return
 		if art:
 			art.toonify_tree(place)
+		for rocks: String in ["Outcrops", "Stones"]:          # part of the hill's outline; the rest is not
+			var hill := place.get_node_or_null(rocks) as GeometryInstance3D
+			if hill:
+				BeyondReach.fit(hill, BeyondReach.HIDDEN * 0.4)
+		BeyondReach.fit(place, BeyondReach.HIDDEN, ["CaveRock", "CaveFloor", "Dripstone"], 120.0, 600.0)
 		places.append(place)
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("secret %s at %s (%s)" % [p.id, place.position, BeyondWorldGen.BIOME_NAMES[gen.biome_at(place.position.x, place.position.z)]])

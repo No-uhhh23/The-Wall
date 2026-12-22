@@ -132,12 +132,13 @@ func _watch() -> void:
 
 func raise_waiting(w: Array) -> void:
 	var root: Node3D = w[0]
+	Pace.build_in_play()
 	await _raise(root, w[1], w[2], w[3])
-	if not is_instance_valid(root) or not root.is_inside_tree():
-		return
-	await get_tree().physics_frame      # so rays meet what was just built
-	root.remove_meta("nothing_to_find")
-	await PlaceFinds.fill(root)
+	if is_instance_valid(root) and root.is_inside_tree():
+		await get_tree().physics_frame      # so rays meet what was just built
+		root.remove_meta("nothing_to_find")
+		await PlaceFinds.fill(root)
+	Pace.built_in_play()
 
 
 ## Clearing areas for the scatter and ground cover: [Vector2, radius].
@@ -235,6 +236,8 @@ func _raise(root: Node3D, b: int, kind: String, seed_value: int) -> void:
 	root.set_meta("finds", place.finds)
 	await place.dress(root)
 	await place.finish(root)
+	if is_instance_valid(root):
+		BeyondReach.fit(root, BeyondReach.PLACE)
 
 
 func _lowest(xz: Vector2, radius: float) -> float:
