@@ -12,6 +12,8 @@ uniform float cutoff : hint_range(0.0, 1.0) = 0.5;
 uniform float suit = 0.0;
 // ...and drawn in by this much (metres, model space), so the body under the clothes never pokes through them.
 uniform float tuck = 0.0;
+// The bare skull (blue) drawn in under the painted scalp. Never on a bald man: his skull is what shows.
+uniform float skull_tuck = 0.0;
 // Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
 uniform float puff = 0.0;
 // Below this height (model space, about the brows) and on faces toward the front, no puff,
@@ -27,20 +29,23 @@ uniform vec4 recolor = vec4(0.0);
 uniform float age_lines = 0.0;
 uniform float stubble = 0.0;
 uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
-// Balding: hair above this height (model space) and forward of bald_z is not drawn,
-// leaving a fringe round the back and sides. 0 = a full head of hair.
+// Balding: hair above this height (model space, rising a little toward the back) is not
+// drawn, leaving a fringe round the back and sides that lies close at its upper edge.
+// 0 = a full head of hair.
 uniform float bald_y = 0.0;
 uniform float bald_z = 0.0;
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying float v_suit;
 varying vec3 v_model;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
+#include "res://scenes/characters/materials/vrm_bald.gdshaderinc"
 
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
-	VERTEX -= NORMAL * tuck * COLOR.g;
+	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b);
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
+	if (bald_y > 0.0) VERTEX -= NORMAL * bald_lie(v_model, bald_y, bald_z);
 	if (puff > 0.0) {
 		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
 		VERTEX += NORMAL * puff * w;
@@ -85,14 +90,15 @@ float age_mask(vec2 uv) {
 void fragment() {
 	v_paint = 0.5;
 	vec4 c = texture(tex, UV) * tint;
-	if (bald_y > 0.0 && v_model.y > bald_y - (v_model.z - bald_z) * 0.6 + sin(v_model.x * 60.0) * 0.004) discard;
+	if (bald_y > 0.0 && bald_over(v_model, bald_y, bald_z) > bald_locks(v_model, bald_z)) discard;
 	if (recolor.a > 0.0) {
 		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		c.rgb = mix(c.rgb, recolor.rgb * (0.3 + l0 * 1.25), recolor.a);
 	}
 	if (grey > 0.0) {
 		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
-		vec3 silver = vec3(0.55 + l * 0.5) * vec3(0.98, 0.98, 1.0);
+		if (bald_y > 0.0) l *= bald_strands(v_model, bald_z);
+		vec3 silver = vec3(0.3 + l * 0.46) * vec3(0.98, 0.98, 1.0);
 		c.rgb = mix(c.rgb, silver, grey);
 	}
 	if (age_lines > 0.0) {
