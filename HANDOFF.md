@@ -6,6 +6,17 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Wonders beyond the Wall (Dec 22)
+
+Strange sights, small mysteries and night things that fill the empty stretches of the trails. Code: `scripts/wonders/`.
+- `wonder_catalog.gd` lists them (name, lore, regions, how far off the trail, room needed, when to build and wake). `kinds/<script>.gd` is one wonder each, extending `Wonder` (`wonder.gd`: ground, sound, sculpt, chest, keepsake, use_spot, lamp helpers).
+- `wonder_places.gd` puts each one at the point of a trail that is farthest from anything else in its regions, so new land fills by itself. Result is cached; change `Wonders.PLACES_VERSION` after touching the algorithm.
+- Nothing is built during loading. Each goes up in 3 ms slices when the player comes near (`Wonder.breathe()`: call it between heavy steps). `roam` ones (Night Drifter, Long Walker) have no place and come at night.
+- Every place a player can walk up to holds something: a chest out of sight, often a keepsake too. Finding one gives 60 XP, a banner and a pin on the map.
+- Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
+- Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
+- Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
@@ -3438,4 +3449,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   It has ground of its own now (`_claim_footprints`), so stalls, lamps and ruins keep off it. Terrace walls stop at a stall.
 - The "Closed" board used to be mirror-written (a yaw for people faces -Z); on stalls it hangs from the counter's edge.
 - Look: `tests/stall_shots.gd -- rations,stand --hour=13,18.6,22 --view=front,face,shop,...` (no town, 15 s).
-- Cloth & Dyes has no keeper: there is none in ShopCatalog.
+- Cloth & Dyes is kept by **Mirelle**, a dyer (ShopCatalog `stall_cloth`: cloth gear, buys armour). A shop entry can now set
+  `sex`, `class`, `features`, `wear` and its own `woken` lines. Merchants used to speak with the opposite sex's voice;
+  `ShopCatalog.keeper_sex` now decides body and voice, and the lines they say when rung for at night are recorded
+  (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
+  because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
+  were remade: they looked like stacked discs and hid the keeper.

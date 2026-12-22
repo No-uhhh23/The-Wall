@@ -177,7 +177,7 @@ func _wake(st: Dictionary) -> void:
 	await hosts.fade_to(0.0, 0.35)
 	if int(st.get("woken", -1)) != WorldTime.day():
 		st.woken = WorldTime.day()
-		await hosts.dialogue.say([[String(st.shop.keeper), WOKEN.pick_random()]])
+		await hosts.dialogue.say([[String(st.shop.keeper), (st.shop.get("woken", WOKEN) as Array).pick_random()]])
 
 
 ## Nobody blinks in or out of sight while you look at them.
@@ -312,9 +312,13 @@ func _spawn(st: Dictionary) -> Node3D:
 	a.name = "Merchant_%s" % shop.id
 	a.display_name = shop.keeper
 	a.class_id = shop.get("class", CLASSES[absi(String(shop.id).hash()) % CLASSES.size()])
-	a.sex = shop.get("sex", "female" if absi(String(shop.keeper).hash()) % 2 == 0 else "male")
+	a.sex = ShopCatalog.keeper_sex(shop.keeper)
+	if shop.has("features"):
+		a.set_meta("features", shop.features)
 	a.add_to_group("merchants")
 	_main.add_child(a)
 	a.global_position = st.pos + Vector3(0, 0.15, 0)
 	a.rotation.y = st.yaw
+	if shop.has("wear"):
+		preload("res://scripts/characters/wardrobe.gd").dress(a, shop.wear)
 	return a

@@ -10694,9 +10694,9 @@ hask	2af171dc387aeb3b	We used to guard these shafts, you know.
 hask	0400d882e916c751	Real Wardens, with oaths.
 hask	461af52e19178516	Now I sell directions and mop up after people.
 hask	d32d7bfc680bd0dd	Old Lantern.
-hask	e8ca6663999963ed	Take the signpost off the ring road.
+hask	d6e8e81d0cb43712	North past the ring road, through the wood to the Wall.
 hask	22d6fed075beb436	Their camp can't be far from the shaft mouth.
-hask	137ead228f887ec2	Ring road, follow the signpost.
+hask	0a30de8ab0b71e9f	Through the wood, to the Wall.
 hask	8d7af7b2bc2435fd	Go on.
 stranger_m2	f3a52710caf6c54f	Day one.
 stranger_m2	ee635df7af95d717	Jory says the lady with the lamp knows where relics grow like mushrooms.
@@ -10762,7 +10762,6 @@ odric	7b14fc869a763588	The last one, now.
 odric	875aad7ab1d2fa10	I stood on its shoulder and sang the binding with forty others.
 odric	85108be93936aca1	The Wall isn't rock.
 odric	ae34c5ecd0acb851	It's the Sleeper.
-odric	0761106bb26e79d8	Those eyes in the cracks at night are its eyes.
 odric	b7b3964e5783317f	The mist from the shafts is its breath.
 odric	9a47c40303b9ecc4	We bored those holes so it wouldn't suffocate.
 odric	1b806aacd09d537b	We promised to wake it when the land was safe.
@@ -12039,3 +12038,144 @@ stranger_m2	2132d093ec39c654	Win the Claim against Vesper
 stranger_f1	db1ceb671a1c2ee6	Say goodbye to Maren at the Shrine
 stranger_m1	9f1430eae99a68e3	Decide what to do with the light
 stranger_f2	0b99b43bfb919aa4	Go home to Odric
+stranger_f0	555b118ecc57c107	...Hm?
+stranger_f0	4f7b50bec76bcf2b	Yes.
+stranger_f0	814292cc8caa1b84	Yes, I'm up.
+stranger_f0	e2dd60d6f838a5a4	What is it?
+stranger_f0	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_f0	2f9b01231b3c1b07	You're alive, then.
+stranger_f0	1271ca34096c1b69	Good.
+stranger_f0	4c399cacec11b798	Make it quick.
+stranger_f0	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_f0	9384eacd8ecdaba2	Thank you for ringing.
+stranger_f0	00f74415fcbb7194	Do you know what hour it is?
+stranger_f0	1bfd7f653591e54b	No.
+stranger_f0	7b4aa0961fd97af1	Nobody does.
+stranger_f0	8ec0f444eabec392	What do you need?
+stranger_f0	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_f0	c2336304abda9e64	Coming, coming.
+stranger_f0	04222bd048ee93c3	Let me find my other boot.
+stranger_f2	555b118ecc57c107	...Hm?
+stranger_f2	4f7b50bec76bcf2b	Yes.
+stranger_f2	814292cc8caa1b84	Yes, I'm up.
+stranger_f2	e2dd60d6f838a5a4	What is it?
+stranger_f2	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_f2	2f9b01231b3c1b07	You're alive, then.
+stranger_f2	1271ca34096c1b69	Good.
+stranger_f2	4c399cacec11b798	Make it quick.
+stranger_f2	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_f2	9384eacd8ecdaba2	Thank you for ringing.
+stranger_f2	00f74415fcbb7194	Do you know what hour it is?
+stranger_f2	1bfd7f653591e54b	No.
+stranger_f2	7b4aa0961fd97af1	Nobody does.
+stranger_f2	8ec0f444eabec392	What do you need?
+stranger_f2	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_f2	c2336304abda9e64	Coming, coming.
+stranger_f2	04222bd048ee93c3	Let me find my other boot.
+stranger_m1	555b118ecc57c107	...Hm?
+stranger_m1	4f7b50bec76bcf2b	Yes.
+stranger_m1	814292cc8caa1b84	Yes, I'm up.
+stranger_m1	e2dd60d6f838a5a4	What is it?
+stranger_m1	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_m1	2f9b01231b3c1b07	You're alive, then.
+stranger_m1	1271ca34096c1b69	Good.
+stranger_m1	4c399cacec11b798	Make it quick.
+stranger_m1	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_m1	9384eacd8ecdaba2	Thank you for ringing.
+stranger_m1	00f74415fcbb7194	Do you know what hour it is?
+stranger_m1	1bfd7f653591e54b	No.
+stranger_m1	7b4aa0961fd97af1	Nobody does.
+stranger_m1	8ec0f444eabec392	What do you need?
+stranger_m1	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_m1	c2336304abda9e64	Coming, coming.
+stranger_m1	04222bd048ee93c3	Let me find my other boot.
+pell	555b118ecc57c107	...Hm?
+pell	4f7b50bec76bcf2b	Yes.
+pell	814292cc8caa1b84	Yes, I'm up.
+pell	e2dd60d6f838a5a4	What is it?
+pell	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+pell	2f9b01231b3c1b07	You're alive, then.
+pell	4c399cacec11b798	Make it quick.
+pell	66c7e503a979fbc7	I was having the dream with the door again.
+pell	9384eacd8ecdaba2	Thank you for ringing.
+pell	00f74415fcbb7194	Do you know what hour it is?
+pell	7b4aa0961fd97af1	Nobody does.
+pell	8ec0f444eabec392	What do you need?
+pell	a1fb31f3917f057f	If you bled on the step, you're washing it.
+pell	c2336304abda9e64	Coming, coming.
+pell	04222bd048ee93c3	Let me find my other boot.
+stranger_m0	555b118ecc57c107	...Hm?
+stranger_m0	4f7b50bec76bcf2b	Yes.
+stranger_m0	814292cc8caa1b84	Yes, I'm up.
+stranger_m0	e2dd60d6f838a5a4	What is it?
+stranger_m0	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_m0	2f9b01231b3c1b07	You're alive, then.
+stranger_m0	1271ca34096c1b69	Good.
+stranger_m0	4c399cacec11b798	Make it quick.
+stranger_m0	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_m0	9384eacd8ecdaba2	Thank you for ringing.
+stranger_m0	00f74415fcbb7194	Do you know what hour it is?
+stranger_m0	1bfd7f653591e54b	No.
+stranger_m0	7b4aa0961fd97af1	Nobody does.
+stranger_m0	8ec0f444eabec392	What do you need?
+stranger_m0	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_m0	c2336304abda9e64	Coming, coming.
+stranger_m0	04222bd048ee93c3	Let me find my other boot.
+stranger_m2	555b118ecc57c107	...Hm?
+stranger_m2	4f7b50bec76bcf2b	Yes.
+stranger_m2	814292cc8caa1b84	Yes, I'm up.
+stranger_m2	e2dd60d6f838a5a4	What is it?
+stranger_m2	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_m2	2f9b01231b3c1b07	You're alive, then.
+stranger_m2	1271ca34096c1b69	Good.
+stranger_m2	4c399cacec11b798	Make it quick.
+stranger_m2	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_m2	9384eacd8ecdaba2	Thank you for ringing.
+stranger_m2	00f74415fcbb7194	Do you know what hour it is?
+stranger_m2	1bfd7f653591e54b	No.
+stranger_m2	7b4aa0961fd97af1	Nobody does.
+stranger_m2	8ec0f444eabec392	What do you need?
+stranger_m2	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_m2	c2336304abda9e64	Coming, coming.
+stranger_m2	04222bd048ee93c3	Let me find my other boot.
+stranger_f1	555b118ecc57c107	...Hm?
+stranger_f1	4f7b50bec76bcf2b	Yes.
+stranger_f1	814292cc8caa1b84	Yes, I'm up.
+stranger_f1	e2dd60d6f838a5a4	What is it?
+stranger_f1	7d52e4e0707c70ad	One of these nights I'll take that bell down.
+stranger_f1	2f9b01231b3c1b07	You're alive, then.
+stranger_f1	1271ca34096c1b69	Good.
+stranger_f1	4c399cacec11b798	Make it quick.
+stranger_f1	66c7e503a979fbc7	I was having the dream with the door again.
+stranger_f1	9384eacd8ecdaba2	Thank you for ringing.
+stranger_f1	00f74415fcbb7194	Do you know what hour it is?
+stranger_f1	1bfd7f653591e54b	No.
+stranger_f1	7b4aa0961fd97af1	Nobody does.
+stranger_f1	8ec0f444eabec392	What do you need?
+stranger_f1	a1fb31f3917f057f	If you bled on the step, you're washing it.
+stranger_f1	c2336304abda9e64	Coming, coming.
+stranger_f1	04222bd048ee93c3	Let me find my other boot.
+stranger_f2	5b4147cc766efa5a	Mind the vats.
+stranger_f2	2f4d67d997fc2516	I dyed a man blue once, coming in without a lamp.
+stranger_f2	b4ad5e53262da20e	I wasn't asleep.
+stranger_f2	7f770a0d4009eb66	I was thinking about red.
+dorran	71d749559e79ee69	The Wall has opened an eye, miss, and I'm told not to call it an emergency. I want bandages. How many have you got?
+dorran	0e6cde3eca3a060d	Bastian.
+dorran	1aaa46cf6f600b3e	You're thin.
+dorran	7c0a6e08d497cad8	Bandages. By Friday, if you please, miss.
+maren	5606710493ef18b9	There's a cart in it.
+maren	bd6460ac5a67be76	It's terrible.
+maren	1e3ac39e094e8406	I'm going to keep it for the rest of my life.
+maren	c36edda94fd36817	Tell me something he did that was stupid.
+hask	4266dbb4e26d3c93	Says he knows you. Found him on the Shrine steps with one of those lamps. I was all set to put him through a shaft and lose the key.
+hask	25019292cbf7554b	He stood in front of Maren when they came. I'll say that. Had no weapon. Stood there with his arms out like a washing line. And then he goes and does the other thing.
+hask	50ba34a0af05dde4	Town's not happy. They want him gone. I need somebody respectable to say he's all right. You're the most respectable person I could find who was awake.
+hask	14644f8e2b7f20da	Good enough. I'll put it in the ledger. In ink.
+hask	8cb7ac57eeb0dc36	That's what I'd have said about me.
+odric	a3dcf218736d992d	I'm the person to ask about old anything. Go on, then.
+odric	b96d5e1fc3dc046c	That was Hanne's line.
+odric	eb0c97d0cd51ec93	She stood on my left. There were forty-one of us, and she was the only one who could hold that second part against the wind. I haven't heard it since the night we sang it.
+odric	1b140c41faf84644	It's the binding. It's what we put it to sleep with. You've been walking about with half a lullaby in your head, my dear. I'm surprised you get any rest.
+odric	a34abf87337d0607	There was meant to be. One half to send it off, and one half to wake it kindly, when the time came. We only ever sang the one. Hanne had the other. She used to hum it over the washing. She said it wanted work.
+odric	2b09a1258239392a	And then she died, and I was the only one left who could have written it down. And I can't carry a tune. I always say I sang it with them. I moved my mouth. I was only ever there to hold the lamp.
+odric	e5c94849acd0afa2	I hear her. I'd do as she says. The Wall does.
