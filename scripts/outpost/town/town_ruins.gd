@@ -68,6 +68,7 @@ var lights: Array = []
 var root: Node3D
 var _tms := {}
 var _stele_n := 0
+var hand_at := Vector2.INF
 
 
 func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
@@ -79,11 +80,22 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	root.name = "Ruins"
 	town.add_child(root)
 	for s in SITES:
-		if s[0] != "head" and not _clear(s[1], s[3]):
-			continue
-		call("_site_" + String(s[0]), s[1], float(s[2]))
+		var at: Vector2 = s[1]
+		var kept := rng.state
+		var moved := false
+		if s[0] != "head" and not _clear(at, s[3]):
+			if s[0] != "hand":      # there is only one of it, and its stele tells a story
+				continue
+			at = _near_clear(at, s[3])
+			if at == Vector2.INF:
+				continue
+			moved = true
+			print_verbose("Ruins: the hand stands at %s" % at)
+		call("_site_" + String(s[0]), at, float(s[2]))
+		if moved:
+			rng.state = kept      # the other ruins stay as they were
 		await Pace.rest("ruins: " + String(s[0]))
-		blocks.append([s[1], Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
+		blocks.append([at, Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
 	await _gates()
 	await _colonnade()
 	for key in _tms:
@@ -103,6 +115,16 @@ func _clear(c: Vector2, r: float) -> bool:
 		if ground._cell(ground.flat, p.x, p.y) > 0.75 or ground._cell(ground.carve, p.x, p.y) > 0.1:
 			return false
 	return true
+
+
+## The nearest clear ground to c, in widening rings.
+func _near_clear(c: Vector2, r: float) -> Vector2:
+	for ring in range(1, 20):
+		for k in 16:
+			var p := c + Vector2.from_angle(TAU * k / 16.0 + ring * 0.2) * ring * 4.0
+			if _clear(p, r) and blocks.all(func(b: Array) -> bool: return (b[0] as Vector2).distance_to(p) > r + 12.0):
+				return p
+	return Vector2.INF
 
 
 func _tm(p: Vector3) -> TownMesh:
@@ -425,6 +447,7 @@ func _site_fallen_head(c: Vector2, yaw: float) -> void:
 
 func _site_hand(c: Vector2, yaw: float) -> void:
 	# an open hand, taller than a house, rising out of the turf
+	hand_at = c
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at, yaw, Vector3(-10, 0, 7))

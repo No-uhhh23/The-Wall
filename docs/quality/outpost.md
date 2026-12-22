@@ -6,103 +6,102 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Apothecary (Lily's, outside) | todo | | |
-| Bakery | todo | | |
-| Bathhouse | todo | | |
-| Bunkhouses | todo | | |
-| Cartographer's Tower | todo | | |
-| Chapel | todo | | |
-| Emberforge | todo | | |
-| Fletcher | todo | | |
-| Last Hearth Inn | todo | | |
-| Ledge Tavern | todo | | |
-| Loot Exchange | todo | | |
-| North houses | todo | | |
-| Relic Vault | todo | | |
-| Runesmith | todo | | |
-| Scribe | todo | | |
-| Stables | todo | | |
-| Stash House | todo | | |
-| Tailor | todo | | |
-| Wallstone Armory | todo | | |
-| Warden Lodge | todo | | |
-| Windmill | todo | | |
-| Cottage: fisher | todo | | |
-| Cottage: gardener | todo | | |
-| Cottage: woodcutter | todo | | |
-| Cottage: mushrooms | todo | | |
-| Cottage: beekeeper | todo | | |
-| Cottage: potter | todo | | |
-| Cottage: quilter | todo | | |
-| Cottage: stargazer | todo | | |
-| Cottage: birds | todo | | |
-| Cottage: candles | todo | | |
-| Cottage: cider | todo | | |
-| Cottage: adventurer | todo | | |
-| Cottage: musician | todo | | |
-| Cottage: painter | todo | | |
-| Cottage: carver | todo | | |
-| Cottage: hunter | todo | | |
-| Cottage: cats | todo | | |
-| Cottage: clocks | todo | | |
+| Apothecary (Lily's, outside) | ok | seen from the street; finished and approved in PR 101-108, left alone | |
+| Bakery | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Bathhouse | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Bunkhouses | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cartographer's Tower | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Chapel | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Emberforge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Fletcher | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Last Hearth Inn | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Ledge Tavern | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Loot Exchange | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| North houses | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Relic Vault | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Runesmith | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Scribe | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | |
+| Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Wallstone Armory | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Windmill | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: fisher | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: gardener | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: woodcutter | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: mushrooms | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: beekeeper | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: potter | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: quilter | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: stargazer | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: birds | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: candles | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: cider | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: adventurer | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: musician | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: painter | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: carver | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: hunter | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: cats | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Cottage: clocks | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 
 ## Buildings, inside
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Apothecary (Lily's, outside) | todo | | |
-| Bakery | todo | | |
-| Bathhouse | todo | | |
-| Bunkhouses | todo | | |
-| Cartographer's Tower | todo | | |
-| Chapel | todo | | |
-| Emberforge | todo | | |
-| Fletcher | todo | | |
-| Last Hearth Inn | todo | | |
-| Ledge Tavern | todo | | |
-| Loot Exchange | todo | | |
-| North houses | todo | | |
-| Relic Vault | todo | | |
-| Runesmith | todo | | |
-| Scribe | todo | | |
-| Stables | todo | | |
-| Stash House | todo | | |
-| Tailor | todo | | |
-| Wallstone Armory | todo | | |
-| Warden Lodge | todo | | |
-| Windmill | todo | | |
-| Cottages | todo | | |
-| Lily's shop | todo | | |
-| Lily's upstairs | todo | | |
+| Bakery | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Bathhouse | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Last Hearth Inn | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Ledge Tavern | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Runesmith | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Scribe | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Stables | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Stash House | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Tailor | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Wallstone Armory | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Warden Lodge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Windmill | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Cottages | review | rebuilt with the rest | |
+| Lily's shop | ok | left as finished in PR 108; gets the smoother wares | |
+| Lily's upstairs | ok | left as finished in PR 108 | |
 
 ## Places
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Heart Tree and plaza | todo | | |
-| Moonwell and stream | todo | | |
-| Duel ring | todo | | |
-| The Lookout and cliff edge | todo | | |
-| Cliff rail, climb and arrival | todo | | |
-| Shrine of Accord | todo | | |
-| Terraces and stairs | todo | | |
-| Lantern Way street and cobbles | todo | | |
-| Side paths and mud | todo | | |
-| Town grass and ground cover | todo | | |
+| Heart Tree and plaza | ok | day and night; benches new | |
+| Moonwell and stream | ok | water shows with bed, foam and sparkle again since main moved on | |
+| Duel ring | ok | day | |
+| The Lookout and cliff edge | ok | day and night | |
+| Cliff rail, climb and arrival | review | drystone wall good; welcome sign now stands on two hewn legs | |
+| Shrine of Accord | ok | day and night | |
+| Terraces and stairs | ok | day | |
+| Lantern Way street and cobbles | ok | day and night | |
+| Side paths and mud | todo | the grass and litter thread has these | |
+| Town grass and ground cover | todo | the grass and litter thread has these | |
 | Players' Stand | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good; sign hard to read in shade |
-| Cliffside Row plots | todo | | |
+| Cliffside Row plots | ok | red cords on stakes mark the plots | |
 | Lily's garden | todo | | |
-| Wallwood forest and trails | todo | | |
-| The Wall: rock face | todo | | |
+| Wallwood forest and trails | ok | day; very dark under the trees by night, on purpose | |
+| The Wall: rock face | ok | day and night from the ring road | |
 | The Wall: spikes, relics and carvings | todo | | |
 | Storm over the Wall | todo | | |
-| Cave mouth and transition | todo |  | good |
-| Cave halls | todo | | |
-| Cave water | todo |  | good |
-| Cave doorways (16) | todo | | |
-| View off the cliff | todo | | |
-| Sky, sun, moon and stars | todo | | |
-| Town lamps and windows at night | todo | | |
+| Cave mouth and transition | todo | the cave thread has these | good |
+| Cave halls | todo | the cave thread has these | |
+| Cave water | todo | the cave thread has these | good |
+| Cave doorways (16) | todo | the cave thread has these | |
+| View off the cliff | ok | day | |
+| Sky, sun, moon and stars | ok | day and night | |
+| Town lamps and windows at night | ok | 22:00 on Lantern Way, plaza, north road | |
 
 ## Market stalls
 
@@ -118,208 +117,214 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| head | todo | | |
-| fallen head | todo | | |
-| hand | todo | | |
-| legs | todo | | |
-| throne | todo | | |
-| circle | todo | | |
-| hall | todo | | |
-| house | todo | | |
-| obelisk | todo | | |
-| columns and fallen columns | todo | | |
-| stelae and obelisks | todo | | |
-| gates and colonnades | todo | | |
-| old pots | todo | | |
+| head | review | new sculpted face: brow, lids, nose, lips; one cheek broken away | |
+| fallen head | review | new sculpted face, more broken | |
+| hand | review | was never built, its spot was taken: now takes the nearest free ground | |
+| legs | review | real legs and feet, toes and all, snapped off | |
+| throne | review | scroll arms, sign in the back, two feet left behind | |
+| circle | review | weathered menhirs with cut signs, were boxes | |
+| hall | ok | day | |
+| house | ok | day | |
+| obelisk | review | cut signs instead of bars | |
+| columns and fallen columns | ok | fluted drums, bases and caps; the reshaping Noah was promised is in | |
+| stelae and obelisks | review | round-headed carved steles, a sign for each story | |
+| gates and colonnades | ok | day and night | |
+| old pots | ok | day | |
 
 ## Outdoor props
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| tree | todo | | |
-| grow | todo | | |
-| bush | todo | | |
-| rock | todo | | |
-| boulder | todo | | |
-| mushrooms | todo | | |
-| mushroom | todo | | |
-| lamp post | todo | | |
-| trail lamp | todo | | |
-| bunting | todo | | |
-| fence | todo | | |
-| stall | todo | | |
-| well | todo | | |
-| tent | todo | | |
-| campfire | todo | | |
-| bridge | todo | | |
-| shrine ring | todo | | |
+| tree | ok | day | |
+| grow | ok | the plants, see Plants | |
+| bush | ok | day | |
+| rock | review | broken edges worn softer | |
+| boulder | review | broken edges worn softer | |
+| mushrooms | ok | day | |
+| mushroom | ok | day | |
+| lamp post | review | hewn post on stones, timber arm or smith's bracket | |
+| trail lamp | ok | crooked sapling, seen in the Wallwood | |
+| bunting | review | cut pennants on a cord, seen from both sides | |
+| fence | review | split rails through posts, were boxes | |
+| stall | ok | rebuilt by the stall thread, PR 126 | |
+| well | ok | day and night | |
+| tent | ok | day | |
+| campfire | ok | day | |
+| bridge | review | real arch with wedge stones, coping and piers; plank bridge with swept rails | |
+| shrine ring | ok | seen with the Shrine, day and night | |
+| notice board | review | hewn frame, thirteen written and drawn bills, a dagger | |
+| straw men (training yard) | review | stuffed sacking, bound arms, straw coming out | |
+| archery butts | review | coiled straw, painted cloth, arrows, easel | |
+| watchtowers | review | hewn legs and braces, staved breastwork | |
+| windmill sails | review | lattice and laced sailcloth, one arm half furled | |
+| welcome sign | review | two legs, stones round their feet | |
 
 ## House details
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| ridge | todo | | |
-| weathervane | todo | | |
-| downspout | todo | | |
-| rain barrel | todo | | |
-| door hood | todo | | |
-| stone window | todo | | |
-| wall anchor | todo | | |
-| hanging basket | todo | | |
-| banner | todo | | |
-| flower clump | todo | | |
-| woodpile | todo | | |
-| crates | todo | | |
-| barrels | todo | | |
-| sacks | todo | | |
-| hay | todo | | |
-| cart wheel | todo | | |
-| broom | todo | | |
-| grindstone | todo | | |
-| iron bars | todo | | |
-| herb bundles | todo | | |
-| bell cote | todo | | |
-| shield plaque | todo | | |
-| spyglass spot | todo | | |
-| doors (every design) | todo | | |
-| windows | todo | | |
-| roofs | todo | | |
-| chimneys | todo | | |
+| ridge | ok | seen alone or on its houses | |
+| weathervane | review | fox or bird cut from sheet brass, was boxes | |
+| downspout | ok | seen alone or on its houses | |
+| rain barrel | review | the new cooper's barrel | |
+| door hood | ok | seen alone or on its houses | |
+| stone window | ok | seen alone or on its houses | |
+| wall anchor | review | rounder boss | |
+| hanging basket | ok | seen alone or on its houses | |
+| banner | ok | seen alone or on its houses | |
+| flower clump | ok | seen alone or on its houses | |
+| woodpile | ok | seen alone or on its houses | |
+| crates | ok | seen alone or on its houses | |
+| barrels | ok | seen alone or on its houses | |
+| sacks | review | tied sacking with folds | |
+| hay | ok | seen alone or on its houses | |
+| cart wheel | ok | seen alone or on its houses | |
+| broom | ok | seen alone or on its houses | |
+| grindstone | review | the smithy's new one | |
+| iron bars | review | hammered bars | |
+| herb bundles | ok | seen alone or on its houses | |
+| bell cote | ok | seen alone or on its houses | |
+| shield plaque | review | rounder, bigger boss | |
+| spyglass spot | ok | seen alone or on its houses | |
+| doors (every design) | ok | seen alone or on its houses | |
+| windows | ok | seen alone or on its houses | |
+| roofs | ok | seen alone or on its houses | |
+| chimneys | ok | seen alone or on its houses | |
 
 ## Furniture
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| table | todo | | |
-| stool | todo | | |
-| chair | todo | | |
-| bed | todo | | |
-| bunk | todo | | |
-| shelf | todo | | |
-| counter | todo | | |
-| barrel | todo | | |
-| crate | todo | | |
-| fireplace | todo | | |
-| rug | todo | | |
-| chest | todo | | |
-| cauldron | todo | | |
-| anvil | todo | | |
-| weapon rack | todo | | |
-| candle ring | todo | | |
-| bottles | todo | | |
-| pot plant | todo | | |
-| map table | todo | | |
-| bench | todo | | |
-| pew | todo | | |
-| lantern | todo | | |
+| table | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| stool | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| chair | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| bed | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| bunk | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| shelf | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| counter | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| barrel | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| crate | ok | good as it was | |
+| fireplace | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| rug | ok | good as it was | |
+| chest | ok | good as it was | |
+| cauldron | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| anvil | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| weapon rack | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| candle ring | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| bottles | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| pot plant | ok | good as it was | |
+| map table | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| bench | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| pew | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| lantern | ok | good as it was | |
 
 ## Goods and small props
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| tankard | todo | | |
-| goblet | todo | | |
-| bottle | todo | | |
-| flask | todo | | |
-| jar | todo | | |
-| loaf | todo | | |
-| round loaf | todo | | |
-| pie | todo | | |
-| cheese | todo | | |
-| apple | todo | | |
-| plate | todo | | |
-| ham leg | todo | | |
-| hanging ham | todo | | |
-| sausages | todo | | |
-| keg tap | todo | | |
-| lute | todo | | |
-| dice game | todo | | |
-| basket | todo | | |
-| sack | todo | | |
-| bucket | todo | | |
-| broom | todo | | |
-| pan | todo | | |
-| ladle | todo | | |
-| cooking pot | todo | | |
-| braid pole | todo | | |
-| herb braid | todo | | |
-| cloak on peg | todo | | |
-| hat on peg | todo | | |
-| boots | todo | | |
-| bedroll | todo | | |
-| backpack | todo | | |
-| book | todo | | |
-| book stack | todo | | |
-| open book | todo | | |
-| scroll | todo | | |
-| inkwell | todo | | |
-| quill | todo | | |
-| candle | todo | | |
-| candle stand | todo | | |
-| wall sheet | todo | | |
-| dividers | todo | | |
-| sword | todo | | |
-| axe | todo | | |
-| hammer | todo | | |
-| tongs | todo | | |
-| horseshoe | todo | | |
-| round shield | todo | | |
-| heater shield | todo | | |
-| helmet | todo | | |
-| mail shirt | todo | | |
-| spear bundle | todo | | |
-| ingots | todo | | |
-| bellows | todo | | |
-| coal pile | todo | | |
-| bow | todo | | |
-| arrow | todo | | |
-| arrow sheaf | todo | | |
-| quiver | todo | | |
-| target butt | todo | | |
-| fletching bench | todo | | |
-| crossbow | todo | | |
-| coins | todo | | |
-| coin heap | todo | | |
-| coin pouch | todo | | |
-| gems | todo | | |
-| crystal cluster | todo | | |
-| rough ore | todo | | |
-| skull | todo | | |
-| amulet stand | todo | | |
-| rope coil | todo | | |
-| hanging coil | todo | | |
-| pickaxe | todo | | |
-| pitchfork | todo | | |
-| saddle | todo | | |
-| bridle | todo | | |
-| wheelbarrow | todo | | |
-| spinning wheel | todo | | |
-| spools | todo | | |
-| scissors | todo | | |
-| folded cloth | todo | | |
-| pelt | todo | | |
-| pelt pile | todo | | |
-| antlers | todo | | |
-| mortar | todo | | |
-| balance scale | todo | | |
-| alembic | todo | | |
-| herb rack | todo | | |
-| wreath | todo | | |
-| vase flowers | todo | | |
-| censer | todo | | |
-| ledger | todo | | |
-| key ring | todo | | |
-| strongbox | todo | | |
-| cushion relic | todo | | |
-| cloth roll | todo | | |
-| cuirass | todo | | |
+| tankard | ok | seen alone and close up (room_shots --goods) | |
+| goblet | review | rebuilt or rounded | |
+| bottle | ok | seen alone and close up (room_shots --goods) | |
+| flask | review | rebuilt or rounded | |
+| jar | review | rebuilt or rounded | |
+| loaf | review | rebuilt or rounded | |
+| round loaf | review | rebuilt or rounded | |
+| pie | ok | seen alone and close up (room_shots --goods) | |
+| cheese | review | rebuilt or rounded | |
+| apple | review | rebuilt or rounded | |
+| plate | ok | seen alone and close up (room_shots --goods) | |
+| ham leg | review | rebuilt or rounded | |
+| hanging ham | review | rebuilt or rounded | |
+| sausages | ok | seen alone and close up (room_shots --goods) | |
+| keg tap | ok | seen alone and close up (room_shots --goods) | |
+| lute | ok | seen alone and close up (room_shots --goods) | |
+| dice game | ok | seen alone and close up (room_shots --goods) | |
+| basket | ok | seen alone and close up (room_shots --goods) | |
+| sack | review | rebuilt or rounded | |
+| bucket | ok | seen alone and close up (room_shots --goods) | |
+| broom | ok | seen alone and close up (room_shots --goods) | |
+| pan | ok | seen alone and close up (room_shots --goods) | |
+| ladle | ok | seen alone and close up (room_shots --goods) | |
+| cooking pot | ok | seen alone and close up (room_shots --goods) | |
+| braid pole | ok | seen alone and close up (room_shots --goods) | |
+| herb braid | ok | seen alone and close up (room_shots --goods) | |
+| cloak on peg | ok | seen alone and close up (room_shots --goods) | |
+| hat on peg | review | rebuilt or rounded | |
+| boots | review | rebuilt or rounded | |
+| bedroll | ok | seen alone and close up (room_shots --goods) | |
+| backpack | review | rebuilt or rounded | |
+| book | ok | seen alone and close up (room_shots --goods) | |
+| book stack | ok | seen alone and close up (room_shots --goods) | |
+| open book | ok | seen alone and close up (room_shots --goods) | |
+| scroll | ok | seen alone and close up (room_shots --goods) | |
+| inkwell | ok | seen alone and close up (room_shots --goods) | |
+| quill | ok | seen alone and close up (room_shots --goods) | |
+| candle | ok | seen alone and close up (room_shots --goods) | |
+| candle stand | ok | seen alone and close up (room_shots --goods) | |
+| wall sheet | ok | seen alone and close up (room_shots --goods) | |
+| dividers | ok | seen alone and close up (room_shots --goods) | |
+| sword | ok | seen alone and close up (room_shots --goods) | |
+| axe | ok | seen alone and close up (room_shots --goods) | |
+| hammer | ok | seen alone and close up (room_shots --goods) | |
+| tongs | ok | seen alone and close up (room_shots --goods) | |
+| horseshoe | ok | seen alone and close up (room_shots --goods) | |
+| round shield | review | rebuilt or rounded | |
+| heater shield | ok | seen alone and close up (room_shots --goods) | |
+| helmet | review | rebuilt or rounded | |
+| mail shirt | review | rebuilt or rounded | |
+| spear bundle | ok | seen alone and close up (room_shots --goods) | |
+| ingots | ok | seen alone and close up (room_shots --goods) | |
+| bellows | ok | seen alone and close up (room_shots --goods) | |
+| coal pile | ok | seen alone and close up (room_shots --goods) | |
+| bow | ok | seen alone and close up (room_shots --goods) | |
+| arrow | ok | seen alone and close up (room_shots --goods) | |
+| arrow sheaf | ok | seen alone and close up (room_shots --goods) | |
+| quiver | ok | seen alone and close up (room_shots --goods) | |
+| target butt | ok | seen alone and close up (room_shots --goods) | |
+| fletching bench | ok | seen alone and close up (room_shots --goods) | |
+| crossbow | ok | seen alone and close up (room_shots --goods) | |
+| coins | ok | seen alone and close up (room_shots --goods) | |
+| coin heap | review | rebuilt or rounded | |
+| coin pouch | review | rebuilt or rounded | |
+| gems | ok | seen alone and close up (room_shots --goods) | |
+| crystal cluster | ok | seen alone and close up (room_shots --goods) | |
+| rough ore | ok | seen alone and close up (room_shots --goods) | |
+| skull | review | rebuilt or rounded | |
+| amulet stand | ok | seen alone and close up (room_shots --goods) | |
+| rope coil | review | rebuilt or rounded | |
+| hanging coil | review | rebuilt or rounded | |
+| pickaxe | ok | seen alone and close up (room_shots --goods) | |
+| pitchfork | ok | seen alone and close up (room_shots --goods) | |
+| saddle | ok | seen alone and close up (room_shots --goods) | |
+| bridle | ok | seen alone and close up (room_shots --goods) | |
+| wheelbarrow | ok | seen alone and close up (room_shots --goods) | |
+| spinning wheel | ok | seen alone and close up (room_shots --goods) | |
+| spools | ok | seen alone and close up (room_shots --goods) | |
+| scissors | ok | seen alone and close up (room_shots --goods) | |
+| folded cloth | review | rebuilt or rounded | |
+| pelt | ok | seen alone and close up (room_shots --goods) | |
+| pelt pile | ok | seen alone and close up (room_shots --goods) | |
+| antlers | ok | seen alone and close up (room_shots --goods) | |
+| mortar | review | rebuilt or rounded | |
+| balance scale | ok | seen alone and close up (room_shots --goods) | |
+| alembic | ok | seen alone and close up (room_shots --goods) | |
+| herb rack | ok | seen alone and close up (room_shots --goods) | |
+| wreath | review | rebuilt or rounded | |
+| vase flowers | review | rebuilt or rounded | |
+| censer | ok | seen alone and close up (room_shots --goods) | |
+| ledger | ok | seen alone and close up (room_shots --goods) | |
+| key ring | ok | seen alone and close up (room_shots --goods) | |
+| strongbox | review | rebuilt or rounded | |
+| cushion relic | ok | seen alone and close up (room_shots --goods) | |
+| cloth roll | review | rebuilt or rounded | |
+| cuirass | ok | seen alone and close up (room_shots --goods) | |
 
 ## Plants
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| town trees | todo | | |
-| bushes | todo | | |
+| town trees | ok | day and night | |
+| bushes | ok | day | |
 | flowers and window boxes | todo | | |
 | ivy and vines | todo | | |
 | mushrooms | todo | | |

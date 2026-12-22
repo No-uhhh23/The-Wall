@@ -57,7 +57,8 @@ func _initialize() -> void:
 	if street != null:
 		await _street(street)
 	if goods:
-		await _goods()
+		await _goods("res://scripts/outpost/town/town_wares.gd", "goods")
+		await _goods("res://scripts/outpost/town/town_details.gd", "details")
 	if not only.is_empty() or not (pieces or goods or street != null):
 		await _rooms(only)
 	OS.kill(OS.get_process_id())
@@ -231,9 +232,9 @@ func _street(only: PackedStringArray) -> void:
 		holder.free()
 
 
-## Every ware by itself on a board, its size in the picture evened out.
-func _goods() -> void:
-	var W: GDScript = load("res://scripts/outpost/town/town_wares.gd")
+## Every ware (or detail of a house) by itself, its size in the picture evened out.
+func _goods(file: String, label: String) -> void:
+	var W: GDScript = load(file)
 	var skip := ["stall_wares", "stall_stock", "pedestal_relic"]
 	var made := []
 	for m: Dictionary in W.get_script_method_list():
@@ -247,14 +248,12 @@ func _goods() -> void:
 		for k in range(1, m.args.size() - (m.default_args as Array).size()):
 			var a: Dictionary = m.args[k]
 			match int(a.type):
-				TYPE_VECTOR3: args.append(Vector3(0, 0, 0) if a.name != "dir" else Vector3(1, 0.3, 0).normalized())
-				TYPE_VECTOR2: args.append(Vector2(0.6, 0.45))
-				TYPE_FLOAT: args.append({"w": 1.2, "h": 0.2, "r": 0.2}.get(a.name, 0.0))
+				TYPE_VECTOR3: args.append({"dir": Vector3(1, 0.3, 0).normalized(), "along": Vector3.RIGHT, "out": Vector3.BACK, "b": Vector3(0.9, 0, 0)}.get(a.name, Vector3.ZERO))
+				TYPE_VECTOR2: args.append({"corner": Vector2(0, 0), "side": Vector2(1, 1)}.get(a.name, Vector2(0.6, 0.45)))
+				TYPE_FLOAT: args.append(({"half_len": 1.5, "width": 1.4, "w": 0.8, "h": 1.6, "top": 2.4, "ww": 0.8, "wh": 1.1, "wy": 1.2} if label == "details" else {"w": 1.2, "h": 0.2, "r": 0.2}).get(a.name, 0.0))
 				TYPE_INT: args.append(4)
-				TYPE_STRING: args.append({"contents": "bread", "food": "bread", "paint": "cloth_red", "cloth": "cloth_blue", "mat": "cloth_green" if nm == "cloth_roll" else "book_red", "relic": "crown"}.get(a.name, "iron"))
+				TYPE_STRING: args.append({"contents": "bread", "food": "bread", "paint": "cloth_red", "cloth": "cloth_blue", "mat": "cloth_green" if nm == "cloth_roll" else ("shingle_red" if label == "details" else "book_red"), "relic": "crown", "roof_mat": "shingle_red"}.get(a.name, "iron"))
 				_: args.append(rng)
-		if nm == "sausages":
-			args[2] = Vector3(0.9, 0, 0)
 		Callable(W, nm).callv(args)
 		var box := AABB()
 		var first := true
@@ -280,6 +279,6 @@ func _goods() -> void:
 			n.position = Vector3((k % 4 - 1.5) * 1.15, 1.35 - (k / 4) * 1.15, 0) - box.get_center() * s
 			(e[1] as TownMesh).commit(n, e[0])
 			names.append(e[0])
-		print("goods_%02d: %s" % [page, ", ".join(names)])
-		await _shot("goods_%02d" % page, Vector3(0, 1.9, 3.5), Vector3(0, 0.78, 0), 42.0)
+		print("%s_%02d: %s" % [label, page, ", ".join(names)])
+		await _shot("%s_%02d" % [label, page], Vector3(0, 1.9, 3.5), Vector3(0, 0.78, 0), 42.0)
 		holder.free()
