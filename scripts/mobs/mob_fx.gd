@@ -55,23 +55,42 @@ static func dust(parent: Node3D, at: Vector3, color: Color, spread: float, amoun
 	p.scale_amount_min = 0.5 + spread * 0.15
 	p.scale_amount_max = 1.0 + spread * 0.3
 	var curve := Curve.new()
-	curve.add_point(Vector2(0, 0.4))
-	curve.add_point(Vector2(0.3, 1.0))
-	curve.add_point(Vector2(1, 0.0))
+	curve.add_point(Vector2(0, 0.35))
+	curve.add_point(Vector2(0.3, 0.85))
+	curve.add_point(Vector2(1, 1.25))
 	p.scale_amount_curve = curve
-	if _puff_mesh == null:
-		var s := SphereMesh.new()
-		s.radius = 0.25
-		s.height = 0.5
-		s.radial_segments = 8
-		s.rings = 4
-		_puff_mesh = s
-	p.mesh = _puff_mesh
-	p.material_override = ArtStyle.toon(color, {"rim_strength": 0.6, "paint_strength": 0.0})
+	p.mesh = _soft_mesh()
+	p.material_override = puff_mat(color)
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+
+
+static var _soft: Mesh
+static var _puffs := {}
+
+
+static func _soft_mesh() -> Mesh:
+	if _soft == null:
+		var q := QuadMesh.new()
+		q.size = Vector2(0.95, 0.95)
+		_soft = q
+	return _soft
+
+
+## Soft dust of a colour (dust_puff.gdshader); shared, so fights don't pile up materials.
+static func puff_mat(color: Color, thickness := 0.7, glow := Color.BLACK) -> ShaderMaterial:
+	var key := "%s %.2f %s" % [color.to_html(false).left(6), thickness, glow.to_html(false)]
+	if not _puffs.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://art/shaders/dust_puff.gdshader")
+		m.set_shader_parameter("tint", color)
+		m.set_shader_parameter("thickness", thickness)
+		m.set_shader_parameter("glow", glow)
+		_puffs[key] = m
+	return _puffs[key]
 
 
 static func death_puff(parent: Node3D, at: Vector3, color: Color, size: float) -> void:
@@ -199,8 +218,8 @@ static func death_burst(parent: Node3D, at: Vector3, kind: StringName, colors: D
 				"scale": Vector2(1.0, 2.4), "explosive": 0.3, "damping": Vector2(0.2, 0.6)})
 			dust(parent, at, Color(0.55, 0.55, 0.52), 0.8 * k, int(12 * k))
 		&"spores":
-			var spore := ArtStyle.toon(colors.get("belly", skin).lightened(0.15), {"rim_strength": 0.8, "emission_color": colors.get("eye", skin), "emission_energy": 0.35})
-			_burst(parent, at, {"amount": 22 * k, "life": 2.6, "mesh": _puff_mesh, "mat": spore, "vel": Vector2(0.8, 2.2) * sqrt(k),
+			var spore := puff_mat((colors.get("belly", skin) as Color).lightened(0.15), 0.85, (colors.get("eye", skin) as Color).darkened(0.8))
+			_burst(parent, at, {"amount": 22 * k, "life": 2.6, "mesh": _soft_mesh(), "mat": spore, "vel": Vector2(0.8, 2.2) * sqrt(k),
 				"spread": 90.0, "gravity": Vector3(0, -0.3, 0), "radius": 0.5 * k, "scale": Vector2(0.4, 1.0) * sqrt(k),
 				"damping": Vector2(1.0, 2.0)})
 		&"petals":

@@ -42,6 +42,42 @@ class Man(Beast):
     def R(s, t, u, w, ru, rd=None, x=0.): return tuple(s.hd(t, u, x)) + (w * s.hr, ru * s.hr, (ru if rd is None else rd) * s.hr)
     def r(s, u, f, w, ru, rd=None, x=0.): return tuple(s.tr(u, f, x * s.tx)) + (w * s.tx, ru * s.tz, (ru if rd is None else rd) * s.tz)
 
+    # ------------------------------------------------------------------ heavy arms that rest on the body
+    # Where a fist lies on a thigh the two would grow into one skin, which tears into a web when the arm
+    # goes up. With s.apart on, a thin cut keeps them two bodies, and neither side follows the other's bones.
+    apart = 0.
+    SIDES = dict(arm=("arm",), fore=("elbow", "hand"), trunk=("torso", "head", "jaw"), legs=("hips", "thigh", "knee", "foot"))
+
+    def side_of(s, bone): return next(k for k, v in s.SIDES.items() if bone.startswith(v))
+
+    def meet(s, a, b, y):
+        """How freely two sides may grow together at height y: 1 = joined, 0 = cut apart."""
+        k = {a, b}
+        if k in ({"arm", "fore"}, {"trunk", "legs"}): return np.ones_like(y)
+        return ss(s.S[1] - 1.5 * s.ar, s.S[1] - .7 * s.ar, y) if k == {"arm", "trunk"} else np.zeros_like(y)
+
+    def field(s, h, lo, hi):
+        if not s.apart: return super().field(h, lo, hi)
+        every = s.parts; F = {}
+        for k in s.SIDES: s.parts = [q for q in every if s.side_of(q[0]) == k]; ax, F[k] = super().field(h, lo, hi)
+        s.parts = every; y = ax[1][None, :, None]; out = None
+        cut = {k: np.maximum.reduce([F[k]] + [(F[k] - F[o] + s.apart) / 2 - s.meet(k, o, y) for o in F if o != k]) for k in F}
+        for f in cut.values():                                              # joined softly where they do meet
+            if out is None: out = f; continue
+            g = np.maximum(.02 - np.abs(out - f), 0) / .02; out = np.minimum(out, f) - g * g * .005 * (np.abs(out - f) < .02) * (np.minimum(out, f) < .3)
+        return ax, out
+
+    def weights(s, P, soft=.03):
+        if not s.apart or len(P) != len(getattr(s, "N", ())): return super().weights(P, soft)
+        keys = list(s.pivots); s_ = [s.side_of(k) if k.startswith(sum(s.SIDES.values(), ())) else "trunk" for k in keys]
+        bi, bw = super().weights(P - s.N * s.apart * .8, .004); mine = np.array([s_[i] for i in bi[np.arange(len(P)), bw.argmax(1)]])      # just under the skin there is no doubt whose it is
+        B, W = super().weights(P, soft); W = W.copy()
+        for k in s.SIDES:
+            for o in s.SIDES:
+                if o != k: m = (mine == k)[:, None] & (np.array(s_)[B] == o); W *= np.where(m, s.meet(k, o, P[:, 1])[:, None], 1)
+        lost = W.sum(1) < 1e-4; B[lost], W[lost] = bi[lost], bw[lost]
+        o = np.argsort(-W, 1); W = np.take_along_axis(W, o, 1); return np.take_along_axis(B, o, 1), W / W.sum(1)[:, None]
+
     # ------------------------------------------------------------------ body
     def trunk(s, belly=.0, chest=1., waist=.80, gaunt=False, neck=1.):
         c = s.c["skin"]; s.use(c, s.surf, s.cr, 0); tx, ty, tz, B = s.tx, s.ty, s.tz, s.tr
@@ -270,7 +306,7 @@ def fen_witch(d):
 
 # ---------------------------------------------------------------- stone, slag, wood and mushroom
 def rocky(name, d, nod=0., cr=0., chest=1.05, waist=.82, head=1.):
-    s = Man(name, d, surf=STONE, fore=.36, out=.20, nod=nod, cracks=cr, smooth=True, flatpaint=True); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; tx, ty, tz, B = s.tx, s.ty, s.tz, s.tr; s.use(dark(c, .30), STONE, max(cr, .0), 0)
+    s = Man(name, d, surf=STONE, fore=.36, out=.20, nod=nod, cracks=cr, smooth=True, flatpaint=True); s.apart = .04; c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; tx, ty, tz, B = s.tx, s.ty, s.tz, s.tr; s.use(dark(c, .30), STONE, max(cr, .0), 0)
     def rk(bone, p, rad, cc=None, k_=.012, n=15): s.use(A(c if cc is None else cc) * r.uniform(.86, 1.12), STONE, cr); s.add(bone, Rock(p, rad, r, n), k_)
     s.add("hips", Ball((0, s.H, 0), (tx * .62, ty * .34, tz * .62)), .03); s.add("torso", L([s.r(.0, 0, .55, .5), s.r(.8, 0, .74, .62), s.r(1.4, 0, .66, .56)]), .03)                                  # the dark core the slabs hang on
     rk("hips", (0, s.H - .02, tz * .25), (tx * .50, ty * .30, tz * .52)); rk("hips", (tx * .46, s.H, -tz * .05), (tx * .40, ty * .34, tz * .72))
@@ -323,7 +359,7 @@ def hoodoo_gargant(d):
 
 
 def barkhide_treant(d):
-    s = Man("barkhide_treant", d, surf=BARK, claws=0, fore=.4, out=.26, nod=.0, smooth=True, flatpaint=True, lean=.8); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; g = s.c["glow"]; s.trunk(chest=1.0, waist=.78, neck=1.15); s.arms(1.08, low=dark(c, .15), forearm=1.35); s.hands(4, claw=False, low=dark(c, .2), ln=1.7); s.shanks(1.2, low=dark(c, .15), foot=1.1, flat=True)
+    s = Man("barkhide_treant", d, surf=BARK, claws=0, fore=.4, out=.26, nod=.0, smooth=True, flatpaint=True, lean=.8); s.apart = .04; c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; g = s.c["glow"]; s.trunk(chest=1.0, waist=.78, neck=1.15); s.arms(1.08, low=dark(c, .15), forearm=1.35); s.hands(4, claw=False, low=dark(c, .2), ln=1.7); s.shanks(1.2, low=dark(c, .15), foot=1.1, flat=True)
     B = s.tr; s.use(dark(c, .12), BARK)                                                              # roots and cords wound round the trunk
     for i in range(9): a = 6.28 * i / 9 + .2; tw = .9; s.add("torso", L([tuple(B(u, np.cos(a + u * tw) * (.92 - .1 * u), np.sin(a + u * tw) * s.tx * (.86 + .16 * u))) + (r.uniform(.035, .065),) * 3 for u in (-.1, .35, .8, 1.2, 1.55)]), .018, mirror=False)
     for sd in range(3): s.add("arm_*", L([tuple(lerp(s.S, s.E, t) + V3(np.sin(sd * 2.1 + t * 2), 0, np.cos(sd * 2.1 + t * 2)) * s.ar * 1.18) + (.036,) * 3 for t in (0, .5, 1)]), .015); s.add("elbow_*", L([tuple(lerp(s.E, s.W_, t) + V3(np.sin(sd * 2.1 + t * 2), 0, np.cos(sd * 2.1 + t * 2)) * s.ar * (1.38 - .5 * t)) + (.036,) * 3 for t in (0, .5, 1.05)]), .015)
