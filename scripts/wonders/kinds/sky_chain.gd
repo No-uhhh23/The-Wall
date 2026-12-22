@@ -33,8 +33,8 @@ func build() -> void:
 		mm.instance_count = mini(PER_PART, n - part * PER_PART)
 		for i in mm.instance_count:
 			var k := part * PER_PART + i
-			var up := 1.7 + k * LINK * PITCH
-			turn += PI * 0.5 + rng.randf_range(-0.16, 0.16)
+			var up := 3.0 + k * LINK * PITCH
+			turn += PI * 0.5 + (rng.randf_range(-0.16, 0.16) if k > 0 else 0.0)
 			var b := Basis(Quaternion(Vector3.UP, lean)) * Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, rng.randf_range(-0.05, 0.05))
 			mm.set_instance_transform(i, Transform3D(b.scaled_local(Vector3(1.12, 0.92, 1.12) * LINK), lean * up))
 			mm.set_instance_custom_data(i, Color(up, 0, 0))
@@ -47,8 +47,26 @@ func build() -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_links.add_child(mi)
 		await breathe()
-	# The first link runs through an eye in a boss of living rock.
-	var ground: Array = [[0.9, 2.6, 2.7], [-2.7, 0.6, 2.4], [2.9, -0.5, 2.2], [-0.6, -2.7, 1.9], [1.7, -2.3, 1.2], [-2.6, 3.0, 1.3], [3.9, 2.4, 0.9], [-4.6, -1.4, 0.8], [5.2, -2.0, 0.6], [-1.6, -4.4, 0.7]]
+	# The lowest link runs through a staple as thick as a man, driven into the
+	# bedrock, which split.
+	var rock := BeyondRocks.material("boulder")
+	var cut: int = BeyondRocks.CUTS[mini(biome, 7)][0]
+	for half: Array in [[-2.05, 0.25, 8, 0.09], [2.10, -0.2, 31, -0.10]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = BeyondRocks.boulder(half[2], cut, rock)
+		var size := mi.mesh.get_aabb()
+		var k := Vector3(3.9 / size.size.x, 3.4 / size.size.y, 6.6 / size.size.z)
+		mi.transform = Transform3D(Basis(Vector3.BACK, half[3]) * Basis.from_scale(k), Vector3(half[0], -0.75, half[1]) - size.get_center() * k)
+		mi.visibility_range_end = 500.0
+		add_child(mi)
+		var s := mi.mesh.create_trimesh_shape()
+		body_of(s, mi.transform)
+	var iron := stone("staple", Color(0.105, 0.098, 0.092), Color(0.19, 0.095, 0.05), Color(0.12, 0.10, 0.08), 0.0, 0.1)
+	iron.set_shader_parameter("metal", 1.0)
+	sculpt("staple", iron, Transform3D())
+	solid("staple", Transform3D())
+	await breathe()
+	var ground: Array = [[4.9, 3.6, 1.3], [-5.2, 2.6, 1.0], [5.6, -2.2, 0.7], [-4.2, -4.0, 0.8], [1.2, 5.6, 0.7]]
 	boulders(ground)
 	await breathe()
 	# Dragged ground: broken stones thrown out along the way it pulls.
@@ -58,13 +76,13 @@ func build() -> void:
 		far.append([cos(a) * rng.randf_range(6.0, 11.0), sin(a) * rng.randf_range(6.0, 11.0), rng.randf_range(0.18, 0.5)])
 	boulders(far)
 	# Behind the biggest stone, out of sight of the road.
-	chest(Vector3(3.6, g(3.6, 4.6), 4.6), 2, 0.6)
+	chest(Vector3(3.4, g(3.4, 6.2), 6.2), 2, 0.6)
 	for i in 2:
 		var c := CapsuleShape3D.new()
 		c.radius = 1.1
 		c.height = LINK
-		body_of(c, Transform3D(Basis(Quaternion(Vector3.UP, lean)), lean * (1.7 + i * LINK * PITCH)))
-	use_spot(Vector3(0, 1.0, -3.4), 3.6, func() -> String: return "Knock on the chain" if _answer < 0.0 and _hit_t <= 0.0 else "", _strike)
+		body_of(c, Transform3D(Basis(Quaternion(Vector3.UP, lean)), lean * (3.0 + i * LINK * PITCH)))
+	use_spot(Vector3(0, 1.0, -4.0), 4.4, func() -> String: return "Knock on the chain" if _answer < 0.0 and _hit_t <= 0.0 else "", _strike)
 
 
 func tick(delta: float, d: float) -> void:
@@ -117,7 +135,7 @@ func _answering(delta: float) -> void:
 		add_child(_gift)
 		commit("Pin", _gift)
 	if is_instance_valid(_gift) and _answer >= 19.0 and _answer < 24.0:
-		var at := Vector3(2.4, 0, -5.2)
+		var at := Vector3(2.4, 0, -6.4)
 		var fall := maxf(120.0 - 24.0 * (_answer - 19.0) * (_answer - 19.0), 0.0)
 		var y := g(at.x, at.z) + 0.10
 		if fall <= 0.0 and not _gift.has_meta("down"):

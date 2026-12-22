@@ -8,7 +8,7 @@ x right, y up, f forward (the game's -Z).
 import sys
 import monuments
 from monuments import *
-import feast
+import feast, wayside
 from feast import Rod
 
 
@@ -19,21 +19,31 @@ def cracks(ax, f, seed, w=.05): return np.clip(w - np.abs(noise(ax, f, seed, 3))
 
 # --- the sleeper: one eye of a face as big as a hill. One unit = the eyeball's radius ---
 
+def rope(add, pts, k, n=5):
+    """A thick fold along a curve: rows of x, y, f, radius."""
+    q = spline(pts, (len(pts) - 1) * n + 1)
+    for a, b in zip(q[:-1], q[1:]): add(Rod(a[:3], b[:3], a[3], b[3]), k)
+
+
 def socket():
     a = Animal("socket"); add = lambda s, k=.25, cut=False: a.add("b", s, k, mirror=False, cut=cut)
     add(Ball((.2, -.2, -1.15), (3.3, 2.5, 1.45)), .3)                                                    # the skull it all lies on
     add(Ball((0, .95, -.55), (2.55, 1.45, 1.02)), .3)                                                    # the forehead, up behind the brow
-    add(L([(-2.5, .55, -.35, .42, .42, .42), (-1.5, 1.38, .30, .46, .44, .40), (-.2, 1.72, .62, .50, .46, .42), (1.0, 1.55, .55, .48, .44, .40), (1.9, .95, .20, .46, .42, .40), (2.5, .2, -.3, .4, .4, .4)]), .35)   # brow
+    add(Ball((0, -.35, -.05), (2.5, 1.75, 1.25)), .5)                                                    # and the flesh all round the eye
+    rope(add, [(-2.5, .45, -.25, .40), (-1.5, 1.22, .42, .48), (-.2, 1.52, .72, .50), (1.0, 1.36, .66, .47), (1.9, .85, .30, .42), (2.5, .1, -.2, .38)], .40)                   # the brow
     add(L([(1.9, 1.3, .1, .40, .5, .5), (2.05, .4, .55, .42, .5, .5), (2.15, -.6, 1.05, .46, .55, .55), (2.1, -1.5, 1.25, .60, .55, .5), (2.0, -1.9, .8, .6, .4, .4)]), .4)     # the nose, buried to the nostril
-    add(L([(-2.7, -.3, -.6, .5, .5, .5), (-1.9, -1.15, .10, .60, .50, .50), (-.7, -1.75, .40, .66, .52, .50), (.6, -1.8, .35, .6, .5, .5), (1.6, -1.5, .3, .5, .5, .5)]), .4)     # cheekbone
-    for r, w in ((1.42, .13), (1.62, .08)):                                                              # bags of an old eye
-        add(L([(r * np.cos(t), r * np.sin(t) * .92, .16, w, w, w) for t in np.linspace(-2.75, -.35, 9)]), .10)
-    add(Ball((0, 0, 0), (1.30, 1.22, 1.24)), .10, True)
+    rope(add, [(-2.7, -.3, -.6, .5), (-1.9, -1.15, .20, .55), (-.7, -1.70, .62, .60), (.6, -1.75, .62, .58), (1.6, -1.5, .4, .5)], .5)                                             # the cheek, running down into the ground
+    # Thick folds of rock and turf close over the eye; only an almond of it is ever open.
+    rope(add, [(-1.42, -.12, .62, .20), (-.80, .38, 1.02, .27), (0, .56, 1.16, .30), (.80, .40, 1.02, .27), (1.42, -.10, .60, .20)], .20)
+    rope(add, [(-1.38, -.22, .60, .18), (-.72, -.70, .94, .27), (0, -.86, 1.02, .31), (.72, -.70, .94, .27), (1.38, -.20, .58, .18)], .26)
+    add(Ball((0, 0, 0), (1.215, 1.215, 1.215)), .02, True)
+    for x, r in ((-.72, .17), (-.42, .30), (0, .37), (.42, .30), (.72, .17)): add(Rod((x, -.06, .3), (x * 1.10, -.34, 2.2), r, r * 1.12), .09, True)
+    for s in (-1, 1): add(Rod((s * .92, -.08, .3), (s * 1.06, -.30, 2.0), .08), .08, True)
     def relief(ax, F):
         X, Y, Z = grid(ax); r = np.hypot(X, Y * 1.08); th = np.arctan2(Y, X)
         n = noise(ax, 1.6, 3, 4); fold = np.sin(r * 21 + noise(ax, 1.1, 9, 2) * 5) * ss(2.6, 1.5, r)          # skin gathers round the socket
         crow = np.sin(th * 34 + n * 3) * ss(1.5, 2.1, r) * ss(3.0, 2.1, r) * (X < -.9)                      # crow's feet
-        return n * .085 + fold * .022 + crow * .020 + cracks(ax, 1.1, 14, .07) * 1.0 + noise(ax, 5, 5, 3) * .022
+        return n * .085 + fold * .020 + crow * .016 + cracks(ax, 1.1, 14, .05) * .7 * ss(.8, 1.6, r) + noise(ax, 5, 5, 3) * .022
     return mesh(a, .045, (-3.4, -2.9, -1.5), (3.4, 2.7, 2.1), relief, soft=.8)
 
 
@@ -72,14 +82,14 @@ def onlooker(pose, seed):
         for t in np.linspace(.35, 1, 5): add(Ball(e + (h - e) * t - A([0, drop * .55 * t, 0]), (.058, .04 + drop * .55 * t, .058)), .035)    # the sleeve hangs open
         add(Ball(h + d * .055 - A([0, drop * .35, 0]), (.040, .030 + drop * .40, .040)), .012, True)
         n = np.cross(d, (0, 1, 0)); n = n / (np.linalg.norm(n) + 1e-6)
-        add(Rod(h - d * .06, h + d * .05, .027), .008); add(Ball(h + d * .085, (.036, .028, .040)), .018)
-        th = h + d * .075 - n * .034 * side; add(Rod(th, th + d * .055 + A([0, .022, 0]), .0135, .010), .010)
-        return h + d * .105, d, n
+        add(Rod(h - d * .06, h + d * .07, .031), .008); add(Ball(h + d * .115, (.046, .032, .048)), .018)
+        th = h + d * .095 - n * .040 * side; add(Rod(th, th + d * .070 - n * .030 * side + A([0, .020, 0]), .0165, .0125), .010)
+        return h + d * .140, d, n
     def fingers(p, d, n, curl, only=False):
         for i in range(4):
-            o = p + n * (i - 1.5) * .0215; c = curl if not only or i != 2 else 0
-            q = o + d * .050 + A([0, -.016 * c, 0]); e = q + d * (.050 - .04 * c) + A([0, -.042 * c, 0])
-            add(Rod(o, q, .0135, .0125), .005); add(Rod(q, e, .0125, .0095), .005)
+            o = p + n * (i - 1.5) * .0270; c = curl if not only or i != 2 else 0
+            q = o + d * .062 + n * (i - 1.5) * .005 + A([0, -.018 * c, 0]); e = q + d * (.062 - .05 * c) + n * (i - 1.5) * .004 + A([0, -.050 * c, 0])
+            add(Rod(o, q, .0165, .0150), .004); add(Rod(q, e, .0150, .0115), .004)
     if pose == "wait":
         for s in (-1, 1): p, d, n = arm(s, (s * .27, 1.08, .06), (s * .06, 1.02, .24), .13); fingers(p, d, n, .8)
     elif pose == "point":
@@ -92,28 +102,47 @@ def onlooker(pose, seed):
     def relief(ax, F):
         X, Y, Z = grid(ax); th = np.arctan2(X, Z - lean * .5); n = noise(ax, 3.2, seed, 3)
         down = ss(1.30, .15, Y); k = 9 + seed % 4
-        folds = (np.abs(np.sin(th * k * .5 + n * 1.3 + Y * .8)) - .5) * down * .062                          # the cloak hangs in folds
+        folds = (np.abs(np.sin(th * k * .5 + n * 1.0 + Y * .7)) ** .70 - .64) * down * .074                          # the cloak hangs in folds
         folds += np.sin((Y * 9 + np.cos(th) * 1.4) * 2.2 + n * 2) * .008 * ss(.9, 1.2, Y) * ss(1.55, 1.4, Y)
         hem = np.maximum(0, .05 - Y) * .0
-        chip = np.clip(noise(ax, 4.5, seed + 7, 2) - .62, 0, 1) * .10                                       # bits have fallen off
-        return -folds + n * .010 + noise(ax, 14, seed + 2, 3) * .006 + cracks(ax, 3, seed + 4, .05) * .28 + chip
-    return mesh(a, .0105, (-.55, -.12, -.48), (.55, 1.95, .92), relief, soft=.55)
+        chip = np.clip(noise(ax, 6.5, seed + 7, 1) - .62, 0, .10) * .16                                     # bits have fallen off
+        tool = np.abs(noise(ax, 15, seed + 5, 1)) * .0045                                                    # small flats a chisel leaves
+        return -folds + n * .006 + tool + cracks(ax, 3, seed + 4, .04) * .30 + chip
+    return mesh(a, .0105, (-.55, -.12, -.48), (.55, 1.95, .92), relief, soft=.38)
 
 
 # --- the chain. One unit = a link's length ---------------------------------------------
 
 def link():
-    a = Animal("link"); R = .15; q = []
-    for t in np.linspace(0, 2 * np.pi, 33):
-        c, s = np.cos(t), np.sin(t); q.append((.20 * c, .34 * np.sign(s) * min(abs(s) * 1.4, 1) ** .9 + .0 * s, 0.))
-    q = []                                                                                              # a stadium: two bows and two straights
-    for t in np.linspace(0, np.pi, 11): q.append((.205 * np.cos(t), .28 + .205 * np.sin(t), 0))
-    for t in np.linspace(np.pi, 2 * np.pi, 11): q.append((.205 * np.cos(t), -.28 + .205 * np.sin(t), 0))
+    """Forged from square bar: flats hammered round it, bright where the next one rubs."""
+    a = Animal("link"); q = []
+    for t in np.linspace(0, np.pi, 15): q.append((.205 * np.cos(t), .28 + .205 * np.sin(t), 0))
+    for t in np.linspace(np.pi, 2 * np.pi, 15): q.append((.205 * np.cos(t), -.28 + .205 * np.sin(t), 0))
     q.append(q[0])
-    for i in range(len(q) - 1): a.add("b", Rod(q[i], q[i + 1], .088 if abs(q[i][1]) < .4 else .080), .012, mirror=False)
-    a.add("b", Ball((.205, .02, 0), (.108, .12, .108)), .04, mirror=False)                                 # the weld
-    def relief(ax, F): return noise(ax, 14, 3, 3) * .0035 + noise(ax, 4, 6, 2) * .004 + np.clip(noise(ax, 11, 8, 2) - .5, 0, 1) * .022 + cracks(ax, 9, 5, .03) * .10
-    return mesh(a, .0095, (-.34, -.62, -.14), (.34, .62, .14), relief, soft=.6)
+    for i in range(len(q) - 1): a.add("b", Rod(q[i], q[i + 1], .090), .004, mirror=False)
+    for y in (-.085, .115): a.add("b", Rod((.205, y, 0), (.205, y + .012, 0), .099), .012, mirror=False)      # the scarf weld, lapped over
+    def relief(ax, F):
+        X, Y, Z = grid(ax); cy = np.clip(Y, -.28, .28); r = np.hypot(X, Y - cy); u, w = np.abs(r - .205), np.abs(Z)       # across the bar, both ways
+        flat = np.maximum(np.maximum(u, w) - .076, (u + w) * .7071 - .084)                                 # a square bar with its corners knocked down
+        t = np.arctan2(Y * .55, X) * 13; dent = noise(ax, 5, 6, 1) * .0035 + np.maximum(np.abs(np.sin(t)) - .75, 0) * .010
+        rub = np.exp(-(((np.abs(Y) - .395) / .05) ** 2 + (X / .07) ** 2 + (Z / .09) ** 2)) * .012
+        return np.maximum(F, flat) - F + dent + rub + np.clip(noise(ax, 16, 8, 2) - .55, 0, 1) * .010
+    return mesh(a, .0088, (-.32, -.60, -.12), (.32, .60, .12), relief, soft=.45)
+
+
+def staple():
+    """The iron that holds the lowest link: a bent bar as thick as a man, driven into rock."""
+    a = Animal("staple"); q = [(-1.30, -1.6, 0), (-1.24, .30, 0)] + [(1.24 * np.cos(t), .45 + .95 * np.sin(t), 0) for t in np.linspace(np.pi, 0, 15)] + [(1.24, .30, 0), (1.30, -1.6, 0)]
+    for i in range(len(q) - 1): a.add("b", Rod(q[i], q[i + 1], .36), .02, mirror=False)
+    for s in (-1, 1):
+        a.add("b", feast.Turned((s * 1.27, -.62, 0), [(0, .62), (.10, .66), (.20, .60), (.24, .44)]), .03, mirror=False)      # collars hammered down on the stone
+        for k in range(5): t = k * 1.257 + s; a.add("b", Ball((s * 1.27 + .50 * np.cos(t), -.40, .50 * np.sin(t)), (.085, .06, .085)), .01, mirror=False)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); up = np.clip(Y, None, .45); r = np.where(Y > .45, np.hypot(X / 1.24, (Y - .45) / .95) * 1.1, np.abs(X) / 1.255 * 1.1); u = np.abs(r - 1.1) * 1.0
+        flat = np.where(Y > -.35, np.maximum(np.maximum(u, np.abs(Z)) - .315, (u + np.abs(Z)) * .7071 - .345), -1)
+        worn = np.exp(-((X / .30) ** 2 + ((Y - 1.05) / .22) ** 2)) * .09
+        return np.maximum(F, flat) - F + noise(ax, 1.6, 6, 2) * .016 + worn + np.clip(noise(ax, 5, 8, 2) - .5, 0, 1) * .05
+    return mesh(a, .042, (-2.1, -1.3, -.85), (2.1, 1.9, .85), relief, soft=.5)
 
 
 # --- the drifter: something like a ray, as long as a street. One unit = half its span ---
@@ -176,10 +205,10 @@ def walker_end(foot):
 
 ALL = {"socket": (socket, 46000, 3000), "lid_up": (lambda: lid(True), 15000, 500), "lid_low": (lambda: lid(False), 13000, 500),
        "onlooker0": (lambda: onlooker("wait", 3), 17000, 260), "onlooker1": (lambda: onlooker("point", 12), 17000, 260), "onlooker2": (lambda: onlooker("hide", 22), 17000, 260), "onlooker3": (lambda: onlooker("reach", 33), 15000, 260),
-       "link": (link, 7000, 260), "drifter": (drifter, 26000, 200),
+       "link": (link, 7000, 260), "staple": (staple, 9000, 300), "drifter": (drifter, 26000, 200),
        "walker_body": (walker_body, 16000, 200), "walker_leg": (lambda: walker_limb(True), 3500, 100), "walker_arm": (lambda: walker_limb(False), 3000, 100), "walker_foot": (lambda: walker_end(True), 4000, 100), "walker_hand": (lambda: walker_end(False), 4500, 100)}
 
-ALL.update(feast.ALL)
+ALL.update(feast.ALL); ALL.update(wayside.ALL)
 
 if __name__ == "__main__":
     want = [w for w in sys.argv[2:]] or list(ALL)

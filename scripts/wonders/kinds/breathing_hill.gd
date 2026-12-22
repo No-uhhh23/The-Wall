@@ -32,7 +32,7 @@ func build() -> void:
 	await breathe()
 	var skin := _skin()
 	_hill.add_child(_face)
-	_face.transform = Transform3D(Basis(Vector3.RIGHT, 0.30).scaled(Vector3.ONE * EYE), EYE_AT)
+	_face.transform = Transform3D(Basis(Vector3.RIGHT, 0.14).scaled(Vector3.ONE * EYE), EYE_AT)
 	sculpt("socket", skin, Transform3D(), _face)
 	solid("socket", _hill.transform * _face.transform)
 	await breathe()
@@ -70,6 +70,7 @@ func build() -> void:
 		var kind: String = ["shrub", "fern", "shrub", "flower_shrub", "fern"][rng.randi() % 5]
 		plants.append([kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.05)), Vector3(p.x, _h(p.x, p.y) - 0.05, p.y)), green.lightened(rng.randf() * 0.12)])
 	TownProps.grow(_hill, plants)
+	_overgrow(green)
 	await breathe()
 	boulders([[11.5, -13.5, 1.3], [13.2, -11.8, 0.7], [-12.5, -12.0, 1.1], [-14.0, -10.0, 0.5], [21.0, 2.0, 1.2], [-21.5, 4.0, 0.9], [8.6, -17.2, 0.45]])
 	# Under the oak on its back, where only the curious climb.
@@ -80,11 +81,90 @@ func build() -> void:
 		keepsake(&"wonder_tear"))
 
 
+## Tufts, ferns and a few bushes over brow, folds and lids, down to the ground.
+func _overgrow(green: Color) -> void:
+	var arr := (load(DIR % "socket") as Mesh).surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var tuft: Array = []
+	var bush: Array = []
+	var used: Array[Vector3] = []
+	var face := _face.transform
+	for attempt in 5200:
+		var i := rng.randi() % v.size()
+		var at := face * v[i]
+		var up := (face.basis * n[i]).normalized()
+		if up.y < 0.30 or at.y < _h(at.x, at.z) - 0.1 or (absf(v[i].x) < 0.95 and absf(v[i].y) < 0.55 and v[i].z < -0.9):
+			continue
+		if used.any(func(u: Vector3) -> bool: return u.distance_squared_to(at) < 0.09):
+			continue
+		used.append(at)
+		var b := Basis(Quaternion(Vector3.UP, up.lerp(Vector3.UP, 0.6).normalized())) * Basis(Vector3.UP, rng.randf() * TAU)
+		if up.y > 0.72 and bush.size() < 9 and rng.randf() < 0.05:
+			bush.append([["shrub", "fern", "flower_shrub"][rng.randi() % 3], Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.45, 0.85)), at - up * 0.08), green.lightened(rng.randf() * 0.1)])
+		elif tuft.size() < 900:
+			tuft.append(Transform3D(b.scaled(Vector3(1, rng.randf_range(0.7, 1.35), 1) * rng.randf_range(0.8, 1.25)), at - up * 0.05))
+	for i in 1100:                            # and all over its back
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 1.02
+		var p := Vector2(cos(a) * RX * r, sin(a) * RZ * r)
+		if p.distance_to(Vector2(EYE_AT.x, EYE_AT.z)) < 6.0:
+			continue
+		tuft.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.4)), Vector3(p.x, _h(p.x, p.y) - 0.04, p.y)))
+	TownProps.grow(_hill, bush)
+	_grass(tuft, _hill)
+	# A fringe on the upper lid, that lifts with it.
+	var fringe: Array = []
+	for i in 34:
+		var a := rng.randf_range(-0.95, 0.95)
+		var e := rng.randf_range(0.02, 0.62)
+		var d := Vector3(sin(a), sin(e), -cos(a) * cos(e)).normalized()
+		fringe.append(Transform3D(Basis(Quaternion(Vector3.UP, (d + Vector3(0, 0.5, 0)).normalized())) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 0.24), d * 1.165))
+	_grass(fringe, _up)
+
+
+## Tufts of the land's own grass colour: seven bent blades each.
+func _grass(at: Array, parent: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in 9:
+		var a := TAU * i / 9.0 + r.randf() * 0.5
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP) * r.randf_range(0.010, 0.017)
+		var h := r.randf_range(0.26, 0.52)
+		var bend := r.randf_range(0.10, 0.30)
+		var last := [out * 0.03 - side, out * 0.03 + side]
+		for k in 3:
+			var t := (k + 1) / 3.0
+			var c := out * (0.03 + bend * t * t) + Vector3(0, h * (t - 0.18 * t * t), 0)
+			var w := side * (1.0 - t * 0.92)
+			for q: Array in [[last[0], t - 0.33], [last[1], t - 0.33], [c + w, t], [last[0], t - 0.33], [c + w, t], [c - w, t]]:
+				st.set_normal((Vector3.UP + out * 0.3).normalized())
+				st.set_color(Color(q[1], q[1], q[1]))
+				st.add_vertex(q[0])
+			last = [c - w, c + w]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = st.commit()
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
+	mi.material_override = look("tuft%d" % biome, "wonder_tuft", {"low": top.lerp(Color(0.16, 0.20, 0.05), 0.6).darkened(0.35), "high": top.lerp(Color(0.42, 0.50, 0.14), 0.6)})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 95.0
+	parent.add_child(mi)
+
+
 ## The land's own stone and soil, with moss (snow, ash) on whatever looks up.
 func _skin() -> ShaderMaterial:
 	var rock: Color = BeyondWorldGen.ROCK_COLORS[mini(biome, 7)]
 	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
-	return stone("sleeper%d" % biome, rock.lerp(Color(0.42, 0.36, 0.28), 0.5).darkened(0.12), rock.darkened(0.35), top.lerp(Color(0.40, 0.37, 0.20), 0.55).darkened(0.30), 0.72, 2.2)
+	return stone("sleeper%d" % biome, rock.lerp(Color(0.42, 0.36, 0.28), 0.5).darkened(0.12), rock.darkened(0.35), top.lerp(Color(0.34, 0.38, 0.13), 0.6).darkened(0.12), 0.9, 2.6)
 
 
 ## Height of the hill over this wonder's origin, before it breathes.
@@ -94,7 +174,9 @@ func _h(x: float, z: float) -> float:
 	var t := Vector2(x / RX, z / RZ).length() / wob
 	var f := 1.0 - smoothstep(0.0, 1.0, t)
 	var lump := sin(x * 0.31 + 1.7) * cos(z * 0.27) * 0.55 + sin(x * 0.11 - z * 0.17) * 0.8
-	return lerpf(g(x, z) - 0.7, TOP + g(0, 0), f) + lump * f * (1.3 - f)
+	# It is heaped up round the eye as well, so that shut it is only a hillside.
+	var heap := 1.0 - smoothstep(0.15, 1.0, Vector2(x / 17.0, (z + 5.5) / 13.5).length())
+	return maxf(lerpf(g(x, z) - 0.7, TOP + g(0, 0), f) + lump * f * (1.3 - f), g(x, z) - 0.7 + 9.3 * heap)
 
 
 func _hillside() -> void:
@@ -208,7 +290,7 @@ func tick(delta: float, _d: float) -> void:
 	_gaze = _gaze.slerp(to, clampf(delta * (2.6 if near else 0.8), 0.0, 1.0)).normalized()
 	_look.set_shader_parameter("gaze", _gaze)
 	_look.set_shader_parameter("pupil", clampf(remap(dist, 6.0, 24.0, 0.10, 0.75) + night() * 0.15, 0.08, 0.9))
-	_look.set_shader_parameter("shine", 0.10 + 1.7 * night())
+	_look.set_shader_parameter("shine", 0.45 + 1.35 * night())
 	# Stay long enough and it weeps.
 	if _seen > 14.0 and _tear == null and not memory().get("kept", false):
 		_drop_tear()

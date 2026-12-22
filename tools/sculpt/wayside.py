@@ -1,0 +1,123 @@
+"""More sculpts for the wonders beyond the Wall: the ship on dry land, empty boots, a
+print in the snow, a bell, a lantern. Used by wonders.py. One unit = one metre."""
+from monuments import *
+from feast import Rod, Turned, Slab, bent, maker, cracks2, grid
+
+
+def ss(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+
+class Raw:
+    """A field worked out by hand, for mesh()."""
+    def __init__(s, ax, F): s.ax, s.F = ax, F
+    def field(s, *_): return s.ax, s.F
+
+
+LEN = 12.5                                                      # half the ship's length
+def lines(Z):
+    """Keel height, rail height and half breadth along the ship (f forward = bow)."""
+    t = Z / LEN; a = np.abs(t)
+    keel = 2.6 * a ** 4.5 + .25 * a; rail = 4.0 + 2.1 * a ** 2.2 + .5 * (t > 0) * a ** 3
+    beam = 3.5 * np.clip(1 - a ** np.where(t > 0, 2.3, 3.4), 0, 1) ** .75
+    return keel, rail, beam
+
+
+def ship():
+    """A clinker-built ship, twenty-five metres, stove in on one side."""
+    h = .062; lo, hi = (-4.0, -.35, -12.9), (4.0, 7.3, 13.1); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]
+    X, Y, Z = [g.astype(np.float32) for g in grid(ax)]; keel, rail, beam = lines(Z)
+    s = np.clip((Y - keel) / np.maximum(rail - keel, .1), 0, 1.15); half = beam * np.clip(s, 1e-4, 1) ** .46 * (1 + .06 * s)
+    n1 = noise(ax, .9, 3, 3).astype(np.float32); n2 = noise(ax, 6, 5, 2, (1, 1, .12)).astype(np.float32)
+    row = s * 11; lap = (row - np.floor(row))                                                    # each plank laps the one below
+    out = (np.abs(X) - half) * .72 + .055 * (lap - .5) * (s < 1)
+    out = np.maximum(out, (keel - Y) * .8)
+    skin = np.maximum(out, -(out + .15))
+    skin = np.maximum(skin, Y - rail - n1 * .10)
+    seams = np.clip(.035 - np.abs((Z * .42 + np.floor(row) * .37) % 1 - .5) / .42, 0, .035) * .8            # butt ends
+    skin = skin + seams * (np.abs(out) < .05) + n2 * .012
+    rib = np.maximum(np.abs((Z + 40.) % .95 - .475) - .075, np.maximum(out + .10, -(out + .40))); rib = np.maximum(rib, Y - rail - .42 - .3 * np.sin(np.floor(Z / .95) * 2.7))   # ribs stand proud of the rail
+    F = np.minimum(skin, rib + n2 * .01)
+    wale = np.maximum(np.abs(Y - rail + .12) - .10, np.maximum(out - .10, -(out + .24))); F = np.minimum(F, wale + n2 * .012)      # the rail
+    kl = np.maximum(np.maximum(np.abs(X) - .15, keel - Y - .26), Y - keel - .22); kl = np.maximum(kl, np.abs(Z) - LEN + .15); F = np.minimum(F, kl)
+    # Half a deck aft and a scrap of one forward, their edges broken off.
+    dk = rail - 1.55; board = np.clip(.02 - np.abs((X + 20) % .28 - .14 - .13) * .5, 0, .02) * 2
+    broken = np.maximum(Z + 3.2 + n1 * 1.9 + 1.2 * np.sin(np.floor((X + 20) / .28) * 2.1), 0) ; fore = np.maximum(7.2 + n1 * 1.4 - Z, 0)
+    deck = np.maximum(np.abs(Y - dk) - .06, np.maximum(out + .08, np.minimum(broken, fore))); F = np.minimum(F, deck + board)
+    for z in (-10.2, -7.6, -5.0, -2.6, 1.0, 3.6, 7.8, 9.6): F = np.minimum(F, np.maximum(np.maximum(np.abs(Y - dk + .18) - .11, np.abs(Z - z) - .10), out + .1))        # deck beams
+    # Stove in: a way into the hold, planks splintered round it, and lesser holes.
+    def hole(c, r, F, ragged): d = np.sqrt(((X - c[0]) / r[0]) ** 2 + ((Y - c[1]) / r[1]) ** 2 + ((Z - c[2]) / r[2]) ** 2) - 1; return np.maximum(F, -(d * min(r) + ragged * (np.sin(np.floor(row) * 3.3) * .35 + n1 * .5)))
+    F = hole((3.2, 1.55, .6), (2.0, 1.75, 1.9), F, .9); F = hole((-3.0, 2.9, 6.0), (1.2, .7, 1.1), F, .5); F = hole((-3.4, 3.6, -5.5), (1.3, .6, .8), F, .4); F = hole((3.0, 4.6, -7.5), (1.0, 1.3, 1.2), F, .5)
+    # Stem and stern posts, the stem with its curl.
+    p = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    def post(F, pts, r):
+        for i in range(len(pts) - 1):
+            rod = Rod(pts[i], pts[i + 1], r[i], r[i + 1]); m = max(r) + .3
+            sl = tuple(slice(max(np.searchsorted(ax[k], min(pts[i][k], pts[i + 1][k]) - m), 0), np.searchsorted(ax[k], max(pts[i][k], pts[i + 1][k]) + m)) for k in range(3))
+            q = np.stack([X[sl], Y[sl], Z[sl]], -1).reshape(-1, 3); d = rod(q).reshape(X[sl].shape); f = F[sl]; g = np.maximum(.10 - np.abs(f - d), 0) / .10; F[sl] = np.minimum(f, d) - g * g * .025
+        return F
+    F = post(F, [(0, .2, 10.4), (0, 1.5, 11.9), (0, 3.2, 12.5), (0, 5.2, 12.65), (0, 6.3, 12.35), (0, 6.75, 11.85), (0, 6.6, 11.45), (0, 6.3, 11.5)], [.20, .20, .19, .18, .17, .15, .13, .10])
+    F = post(F, [(0, .2, -10.6), (0, 1.6, -12.0), (0, 3.6, -12.45), (0, 6.3, -12.6)], [.20, .20, .18, .15])
+    # The mast, snapped off above the deck.
+    F = post(F, [(0, .3, 1.4), (0, 4.9, 1.15)], [.25, .22])
+    F = F + noise(ax, 9, 9, 2, (1, 1, .1)).astype(np.float32) * .009
+    return mesh(Raw(ax, F.astype(np.float32)), h, lo, hi, None, soft=.45)
+
+
+def mast():
+    """The rest of the mast with its yard, lying where it fell. Along f, foot at 0."""
+    a, add = maker("mast"); rng = np.random.default_rng(3)
+    bent(add, [(0, 0, 0), (.03, .04, 4), (0, .02, 9.5)], [.23, .20, .12], .03)
+    for i in range(9): t = rng.uniform(0, 6.28); add(Rod((.12 * np.cos(t), .12 * np.sin(t), .2), (.15 * np.cos(t), .15 * np.sin(t), -rng.uniform(.15, .7)), .05, .012), .03)       # splinters
+    bent(add, [(-3.6, .18, 7.4), (-1.5, .24, 7.6), (.2, .22, 7.7), (2.9, .10, 7.95)], [.06, .10, .115, .07], .03)
+    for d in (-.10, 0, .10): add(Turned((0, 0, 0), [(0, .01), (.01, .01)]), .01) if False else None
+    for k in range(5): add(Rod((-.17, -.10 + k * .001, 7.52 + k * .07), (.17, .30, 7.56 + k * .07), .028), .02)           # lashing
+    def relief(ax, F): return noise(ax, 7, 5, 3, (1, 1, .08)) * .014 + noise(ax, 2, 6, 2) * .012
+    return mesh(a, .030, (-3.8, -.3, -.8), (3.1, .5, 9.75), relief, soft=.5)
+
+
+def bell():
+    a, add = maker("bell"); add(Turned((0, 0, 0), [(0, .172), (.02, .175), (.035, .158), (.08, .135), (.16, .112), (.22, .100), (.25, .085), (.268, .05), (.275, .015)]), .008)
+    add(Turned((0, 0, 0), [(-.02, .158), (.03, .145), (.08, .120), (.16, .098), (.22, .084), (.245, .05)]), .006, True)
+    bent(add, [(-.035, .265, 0), (-.045, .315, 0), (0, .345, 0), (.045, .315, 0), (.035, .265, 0)], [.014] * 5, .01)
+    bent(add, [(0, .24, 0), (.01, .10, 0), (.012, -.005, 0)], [.007, .008, .010], .004); add(Ball((.013, -.012, 0), (.030, .032, .030)), .006)
+    def relief(ax, F): X, Y, Z = grid(ax); return -.003 * ((np.abs(Y - .075) < .006) | (np.abs(Y - .205) < .005)) + noise(ax, 30, 4, 2) * .0010
+    return mesh(a, .0066, (-.19, -.055, -.19), (.19, .37, .19), relief, soft=.5)
+
+
+def boot(tall):
+    """A worn boot, toe forward, its top gaping."""
+    a, add = maker("boot"); up = .36 if tall else .20
+    add(L([(0, .035, -.095, .034, .035, .035), (0, .042, -.03, .038, .045, .035), (0, .040, .06, .044, .038, .032), (0, .034, .125, .043, .030, .028), (0, .030, .165, .028, .022, .022)]), .02)
+    n = 6; lean = .012
+    for i in range(n): t = i / (n - 1); add(Ball((lean * np.sin(t * 5), .06 + (up - .06) * t, -.052 - .012 * t), (.043 + .010 * t, (up / n) * .85, .054 + .010 * t)), .03)
+    add(Ball((.008, up + .035, -.060), (.043, .085 if tall else .07, .053)), .010, True)
+    add(Slab((0, .006, .035), (.041, .010, .125), .009), .006); add(Slab((0, .012, -.085), (.034, .018, .034), .008), .006)
+    if tall: add(Ball((.055, up - .02, -.055), (.012, .035, .020)), .02)                                        # the top has flopped over
+    for k in range(4): add(Rod((-.022, .078 + k * .024, .022 - k * .010), (.022, .083 + k * .024, .022 - k * .010), .0042), .004)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); w = np.exp(-((Y - .10) / .045) ** 2)
+        return np.sin((Y + Z * .5) * 150 + noise(ax, 9, 3, 2) * 4) * .0022 * w + noise(ax, 22, 5, 3) * .0022 + cracks2(ax, 14, 8, .05) * .035
+    return mesh(a, .0060, (-.075, -.008, -.155), (.08, up + .02, .20), relief, soft=.5)
+
+
+def footprint():
+    """One bare-soled print pressed into crusted snow: a low cast with the foot sunk in it."""
+    a, add = maker("print"); add(Ball((0, -.012, .01), (.135, .040, .215)), .02)
+    add(Ball((.004, .022, .070), (.052, .034, .074)), .012, True); add(Ball((0, .022, -.088), (.038, .036, .048)), .016, True); add(Ball((-.014, .024, -.015), (.026, .028, .060)), .02, True)
+    for i, (x, z, r) in enumerate(((.034, .150, .0165), (.012, .163, .0135), (-.010, .160, .0125), (-.030, .149, .0115), (-.046, .131, .0105))): add(Ball((x, .018, z), (r, .022, r * 1.15)), .004, True)
+    def relief(ax, F): X, Y, Z = grid(ax); return noise(ax, 12, 3, 3) * .008 + noise(ax, 34, 5, 2) * .0025
+    return mesh(a, .0056, (-.15, -.035, -.22), (.15, .045, .24), relief, soft=.6)
+
+
+def lantern():
+    """A pilgrim's lantern: ring, hood, four thin bars round nothing, foot."""
+    a, add = maker("lantern"); add(Turned((0, 0, 0), [(0, .070), (.010, .078), (.022, .070), (.030, .060)]), .004); add(Turned((0, 0, 0), [(.205, .062), (.212, .088), (.222, .082), (.25, .050), (.275, .030), (.283, .036), (.292, .024), (.30, .008)]), .004)
+    for k in range(6): t = k * np.pi / 3; add(Rod((.058 * np.cos(t), .02, .058 * np.sin(t)), (.058 * np.cos(t), .215, .058 * np.sin(t)), .0050), .003)
+    for y in (.085, .15): bent(add, [(.059 * np.cos(t), y, .059 * np.sin(t)) for t in np.linspace(0, 2 * np.pi, 19)], [.0032] * 19, .002)
+    bent(add, [(.034 * np.cos(t), .325 + .034 * np.sin(t), 0) for t in np.linspace(-np.pi / 2, 1.5 * np.pi, 17)], [.0048] * 17, .003)
+    def relief(ax, F): return noise(ax, 34, 4, 2) * .0010
+    return mesh(a, .0048, (-.095, -.006, -.095), (.095, .37, .095), relief, soft=.45)
+
+
+ALL = {"ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+       "print": (footprint, 1800, 20), "lantern": (lantern, 4500, 40)}

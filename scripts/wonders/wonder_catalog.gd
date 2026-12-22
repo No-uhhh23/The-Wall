@@ -21,7 +21,7 @@ const B := BeyondWorldGen.Biome
 
 const ALL: Array = [
 	{"id": "sky_chain", "script": "sky_chain", "name": "The Mooring", "lore": "Every link is as long as a cart. Nobody has seen what it holds.",
-		"regions": [B.VALE, B.HIGHLANDS, B.ASHEN, B.BADLANDS], "off": [45, 110], "room": 12.0, "rough": 4.0, "find": 40.0, "wake": 420.0, "far": 1700.0, "models": ["link", "link_shape"]},
+		"regions": [B.VALE, B.HIGHLANDS, B.ASHEN, B.BADLANDS], "off": [45, 110], "room": 12.0, "rough": 4.0, "find": 40.0, "wake": 420.0, "far": 1700.0, "models": ["link", "link_shape", "staple"]},
 	{"id": "breathing_hill", "script": "breathing_hill", "name": "The Hill That Breathes", "lore": "Shepherds graze their flocks elsewhere. They do not say why.",
 		"regions": [B.VALE, B.HIGHLANDS, B.DEEPWOOD], "off": [38, 75], "room": 27.0, "rough": 7.0, "find": 24.0, "wake": 120.0, "models": ["socket", "socket_shape", "lid_up", "lid_low"]},
 	{"id": "onlookers", "script": "onlookers", "name": "The Onlookers", "lore": "Seven travellers, turned to stone. You counted six from the road.",

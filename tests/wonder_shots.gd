@@ -8,7 +8,7 @@ extends SceneTree
 ## A view is [name, eye, target, seconds to run first, where the player stands].
 
 const VIEWS := {
-	"sky_chain": [["near", Vector3(-5, 2.2, -11), Vector3(0.6, 4.5, 0), 0.5], ["up", Vector3(-4, 1.8, -9), Vector3(6, 30, 6), 0.5], ["far", Vector3(-60, 6, -210), Vector3(20, 95, 0), 0.5]],
+	"sky_chain": [["near", Vector3(-5, 2.2, -11), Vector3(0.6, 4.5, 0), 0.5], ["foot", Vector3(-2.2, 1.9, -5.4), Vector3(0.2, 1.3, 0), 0.5], ["up", Vector3(-4, 1.8, -9), Vector3(6, 30, 6), 0.5], ["far", Vector3(-60, 6, -210), Vector3(20, 95, 0), 0.5]],
 	"breathing_hill": [["shut", Vector3(-9, 2.2, -33), Vector3(0, 3.2, -10), 0.5, Vector3(0, 0, -80)], ["slit", Vector3(-3.5, 2.3, -26), Vector3(0, 3.2, -14), 5.0, Vector3(-3, 0, -28)], ["open", Vector3(2.5, 2.2, -23), Vector3(0, 3.2, -14), 6.0, Vector3(2, 0, -24)], ["side", Vector3(-38, 7, -26), Vector3(0, 3, 0), 0.5, Vector3(0, 0, -80)]],
 	"onlookers": [["ring", Vector3(-3, 3.4, -25), Vector3(0, 0.6, 0), 0.2, Vector3(0, 0, -60)], ["face1", Vector3(0.7, 1.7, -3.0), Vector3(0, 1.25, 0), 0.2, Vector3(0, 0, -60)], ["face4", Vector3(-1.0, 1.6, -2.6), Vector3(0, 1.25, 0), 0.2, Vector3(0, 0, -60)], ["came", Vector3(-6, 3.0, -6), Vector3(0, 0.9, 0), 7.0, Vector3(0, 0, 0)]],
 	"long_table": [["wide", Vector3(-7.5, 3.0, -9.5), Vector3(0, 0.6, 0.6), 0.5], ["seat", Vector3(8.6, 1.75, -1.3), Vector3(0, 0.75, 0.2), 0.5], ["plates", Vector3(-3.6, 1.45, -1.35), Vector3(-2.6, 0.8, 0), 0.5], ["fare", Vector3(4.3, 1.5, 1.2), Vector3(3.6, 0.8, 0), 0.5]],

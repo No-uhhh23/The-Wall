@@ -26,10 +26,11 @@ void fragment() {
 	vec3 w = v_n * v_n;
 	float broad = sn_noise(v_o.zy * 0.6) * w.x + sn_noise(v_o.xz * 0.6) * w.y + sn_noise(v_o.xy * 0.6) * w.z;
 	float mid = sn_noise(v_o.zy * 2.6 + 5.0) * w.x + sn_noise(v_o.xz * 2.6 + 5.0) * w.y + sn_noise(v_o.xy * 2.6 + 5.0) * w.z;
-	float fine = sn_noise(v_o.zy * 11.0) * w.x + sn_noise(v_o.xz * 11.0) * w.y + sn_noise(v_o.xy * 11.0) * w.z;
-	float rust = smoothstep(0.40, 0.70, broad * 0.45 + mid * 0.35 + fine * 0.2 + (1.0 - COLOR.r) * 0.35);
-	vec3 c = mix(vec3(0.20, 0.195, 0.20) * (0.7 + 0.6 * mid), vec3(0.40, 0.19, 0.095) * (0.55 + 0.8 * fine), rust);
-	float worn = smoothstep(0.80, 1.0, COLOR.r + (fine - 0.5) * 0.3) * (1.0 - rust);
+	float fine = sn_fbm(v_o.zy * 9.0) * w.x + sn_fbm(v_o.xz * 9.0 + 3.0) * w.y + sn_fbm((v_o.xy + v_o.yx * vec2(0.6, -0.6)) * 9.0) * w.z;
+	// Rust sits in the joints and where rain runs; the flats stay dark and close-grained.
+	float rust = smoothstep(0.50, 0.80, broad * 0.45 + mid * 0.30 + fine * 0.10 + (0.86 - COLOR.r) * 0.55);
+	vec3 c = mix(vec3(0.20, 0.195, 0.20) * (0.7 + 0.6 * mid), mix(vec3(0.15, 0.085, 0.055), vec3(0.31, 0.155, 0.08), mid) * (0.75 + 0.5 * fine), rust);
+	float worn = smoothstep(0.84, 0.98, COLOR.r + (fine - 0.5) * 0.12) * (1.0 - rust);
 	c = mix(c, vec3(0.42, 0.40, 0.38), worn * 0.45);
 	ALBEDO = c * mix(0.5, 1.0, COLOR.r);
 	METALLIC = 0.35 * (1.0 - rust);
