@@ -55,6 +55,8 @@ var _slip_t := -1.0
 var _last_hour := -1.0
 var _check := 0.0
 var _building := false
+var _indoors := 0.0                        # how far that day's air has closed round the camera
+var _old_air: Environment
 
 
 static func attach(beyond: Node3D) -> Unfallen:
@@ -69,6 +71,7 @@ static func attach(beyond: Node3D) -> Unfallen:
 
 func _ready() -> void:
 	add_to_group("unfallen")
+	process_priority = 60          # after DayNight and BeyondAtmosphere have set the hour's air
 	far_material = ShaderMaterial.new()
 	far_material.shader = load("res://art/shaders/unfallen.gdshader")
 	far_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
@@ -125,6 +128,7 @@ func _process(delta: float) -> void:
 	_watch_the_hour()
 	if _slip_t >= 0.0:
 		_run_slip(delta)
+	_keep_that_day(delta)
 	for m in lights:
 		m.set_shader_parameter("flow_time", _flow)
 	if inside_material:
@@ -223,6 +227,41 @@ func _follow_sky() -> void:
 	var amount := float(w.get("amount", 0.0))
 	far_material.set_shader_parameter("wet", amount)
 	far_material.set_shader_parameter("haze_max", 0.62 + 0.2 * amount)
+
+
+## Inside it is still that afternoon, whatever the hour or the weather out in the
+## land: the camera breathes the wave's own air, faded in over the first steps.
+func _keep_that_day(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var out: Environment = _air.get("env") if is_instance_valid(_air) else null
+	if cam == null or out == null or not built:
+		return
+	var want := 0.0
+	if (crest as UnfallenCrest).riding:
+		want = 1.0
+	elif covers(cam.global_position):
+		var p := cam.global_position - global_position
+		var deep := minf(SOUTH - p.z, p.z - NORTH)
+		want = smoothstep(-2.0, 46.0, deep)
+	_indoors = move_toward(_indoors, want, delta * 1.2)
+	if _indoors <= 0.0:
+		if _old_air and cam.environment == _old_air:
+			cam.environment = null
+		_old_air = null
+		return
+	if _old_air == null:
+		_old_air = out.duplicate()        # shares the sky; everything else on screen stays as set
+	if cam.environment != _old_air:
+		cam.environment = _old_air
+	var k := _indoors
+	_old_air.fog_light_color = out.fog_light_color.lerp(Color(0.93, 0.70, 0.42), k)
+	_old_air.fog_light_energy = lerpf(out.fog_light_energy, 0.75, k)
+	_old_air.fog_density = lerpf(out.fog_density, 0.0011, k)
+	_old_air.fog_aerial_perspective = lerpf(out.fog_aerial_perspective, 0.0, k)
+	_old_air.fog_sun_scatter = lerpf(out.fog_sun_scatter, 0.0, k)
+	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.62, 0.48), k)
+	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.85, k)
+	_old_air.ambient_light_sky_contribution = lerpf(out.ambient_light_sky_contribution, 0.0, k)
 
 
 # --- the daily slip ---------------------------------------------------------------

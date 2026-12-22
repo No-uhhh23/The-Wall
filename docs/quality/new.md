@@ -24,6 +24,18 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Night Drifter | done | 1 draw, 19k triangles | |
 | The Long Walker | done | 15 draws, 31k triangles | |
 
+## The Unfallen
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 250k triangles before LODs, no shadow | |
+| the road and the ones who ran | done | shadows step nearer once a day | |
+| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | |
+| the stone palm and the sleepers | done | sleepers only drawn within 70 m | |
+| the ride up and the crest | done | 450 draws on top | |
+| the drops at the south door | done | nine, each holds something else | |
+| seven keepsakes with icons | done | | |
+
 ## Town 1
 
 | Asset | State | Checker's note | Critic |

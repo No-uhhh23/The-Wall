@@ -133,6 +133,12 @@ void fragment() {
 	lit += glow * through * sky_fill * 0.5;
 	// It was light once, and has not quite stopped: by night it shows its own edge.
 	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
+	// From far off that light is all one sees of it: a pale fire standing over the mountains.
+	float afar = night * smoothstep(800.0, 2100.0, dist);
+	float high = smoothstep(380.0, 1270.0, v_world.y);
+	float curtain = 0.55 + 0.9 * smoothstep(0.30, 0.75, t0);
+	lit += afar * (mix(body_color, thin_color, 0.45 + 0.35 * high) * (0.14 + 0.95 * high * high) * curtain
+			+ mix(thin_color, edge_color, 0.6) * (pow(1.0 - facing, 2.5) * 0.9 + 1.0 * foam * high + 0.20 * high * high * curtain));
 
 	// --- what is inside. Looked at through the surface, so it slides past
 	// behind it as you walk.

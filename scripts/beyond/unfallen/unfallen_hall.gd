@@ -172,10 +172,13 @@ func _light() -> void:
 	noon.spot_attenuation = 0.45
 	noon.shadow_enabled = true
 	noon.shadow_blur = 2.0
+	noon.shadow_bias = 0.35             # it grazes the standing fingers
+	noon.shadow_normal_bias = 5.0
 	noon.set("shadow_caster_mask", 0xFFFFF & ~Unfallen.SHELL_LAYER)      # the walls let it in
 	_fade(noon, 420.0)
 	add_child(noon)
 	for l: Array in [[C + Vector3(-17, 16, 8), 52.0, 1.5], [C + Vector3(-15, 58, -10), 58.0, 1.4], [C + Vector3(-12, 100, 10), 56.0, 1.5], [C + Vector3(6, 132, 0), 52.0, 1.3],
+			[PALM + Vector3(-6, 13, 5), 24.0, 1.1],      # what the standing light gives back
 			[Vector3(0, 0, -8), 32.0, 1.2], [Vector3(0, 0, -62), 34.0, 1.3], [Vector3(0, 0, -112), 32.0, 1.2],
 			[Vector3(0, 0, -275), 34.0, 1.2], [Vector3(0, 0, -335), 36.0, 1.3], [Vector3(0, 0, -400), 36.0, 1.3], [Vector3(0, 0, -465), 36.0, 1.3], [Vector3(0, 0, -520), 32.0, 1.1]]:
 		var o := OmniLight3D.new()
