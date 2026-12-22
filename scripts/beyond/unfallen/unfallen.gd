@@ -99,6 +99,19 @@ static func road_y(z: float) -> float:
 	return ROAD[-1].y
 
 
+## Under the wave, in its road or its hall (world place): no weather comes in.
+static func covers(at: Vector3) -> bool:
+	var p := at - AT
+	if p.z > SOUTH or p.z < NORTH or p.y > 300.0:
+		return false
+	return absf(p.x) < 15.0 or Vector2(p.x, p.z).distance_to(Vector2(HALL.x, HALL.z)) < HALL_RADIUS + 12.0
+
+
+## On the old paving of the road (world place).
+static func paved(x: float, z: float) -> bool:
+	return absf(x - AT.x) < 3.1 and z < AT.z + SOUTH + 32.0 and z > AT.z + NORTH - 22.0
+
+
 ## Height of the land under a local spot.
 func ground(x: float, z: float) -> float:
 	if gen and gen.has_method("height_at"):
