@@ -232,17 +232,32 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split :=
 		await Pace.on_worker(func() -> void: small.append_array(_slivers(surfaces)), "%s: slivers" % node_name)
 		if not is_instance_valid(parent):
 			return
+	# materials first (a new one can load a shader), then the arrays are
+	# packed on a worker: one big surface took up to 250 ms on the main thread
+	var mats := {}
+	for key: String in surfaces:
+		mats[key] = get_mat(key)
+		await Pace.rest("%s: material" % node_name)
+		if not is_instance_valid(parent):
+			return   # the land was left while still being built
 	for part in 2:
 		var am := ArrayMesh.new()
-		for key in surfaces:
-			if (key in small) != (part == 1):
-				continue
-			var one := TownMesh.new()
-			one._surfaces[key] = surfaces[key]
-			_fill(one, am, {})
-			await Pace.rest("%s: surface" % node_name)
-			if not is_instance_valid(parent):
-				return   # the land was left while still being built
+		var pack := func() -> void:
+			for key: String in surfaces:
+				if (key in small) != (part == 1):
+					continue
+				var s: Dictionary = surfaces[key]
+				var arr := []
+				arr.resize(Mesh.ARRAY_MAX)
+				arr[Mesh.ARRAY_VERTEX] = s.v
+				arr[Mesh.ARRAY_NORMAL] = s.n
+				arr[Mesh.ARRAY_TEX_UV] = s.uv
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+				am.surface_set_material(am.get_surface_count() - 1, mats[key])
+				am.surface_set_name(am.get_surface_count() - 1, key)
+		await Pace.on_worker(pack, "%s: surfaces" % node_name, false, parent.get_instance_id())
+		if not is_instance_valid(parent):
+			return   # the land was left while still being built
 		if am.get_surface_count() == 0:
 			continue
 		var mi := MeshInstance3D.new()
