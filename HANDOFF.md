@@ -14,7 +14,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
 - `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
   the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
-- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 17 draws at 200 m.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 18 draws at 200 m.
+- The four statues are `_saint()` (hood, face, hands; sword or lantern); pillars are four jointed drums each (`_drum`).
 - Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
 
 ## The town drawn cheaper; fires redrawn (Dec 22)
