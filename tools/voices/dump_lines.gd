@@ -71,6 +71,13 @@ func _initialize() -> void:
 					speakers = [PeopleRoster.key_for_name(who_by_const[c]), c]
 			_walk(cmap[n], {"speakers": [speakers[0]] if not speakers.is_empty() else [], "story": true})
 
+	# Merchants rung for at night.
+	for shop: Dictionary in ShopCatalog.SHOPS:
+		if shop.id in OutpostMerchants.NIGHT_OWLS:
+			continue
+		for l: String in shop.get("woken", OutpostMerchants.WOKEN):
+			_add_line([PeopleVoice.bank_voice(shop.keeper)], l)
+
 	# What Dorran, Maren, Hask and Odric say in Lily's romances. Those are whole
 	# lines, recorded by lily_shop.py; they are listed here so --prune keeps them.
 	for l: Array in (load("res://scripts/romance/romance.gd") as Script).call("spoken"):
