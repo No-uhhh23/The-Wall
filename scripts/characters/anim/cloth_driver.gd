@@ -24,7 +24,6 @@ const WIND := 0.15             # the same, for a fresh breeze
 const MOST := 1.1              # lean never beyond about 48 degrees
 const COLLIDE2 := 22.0 * 22.0  # legs, ground and weapons: nearer than this
 const SWING2 := 45.0 * 45.0    # swinging: nearer than this
-const BARREL := 0.32           # half the width of a mount under its rider
 
 const SWAY := &"cloth_sway"
 const HEM := &"cloth_hem"
@@ -181,7 +180,7 @@ func apply(near: int) -> void:
 		kr = B.origin
 		ar = B * (bones["ankle_r"] as Node3D).position
 		_find_strap()
-	var astride := BARREL if look.seated else 0.0
+	var astride := look.seat_width if look.seated else 0.0
 	var on := 1.0 if clear else 0.0
 	var C := T * (bones["spine"] as Node3D).transform * (bones["chest"] as Node3D).transform
 	var S := T if _strap_hip else C   # the strap's bone, in skeleton space
