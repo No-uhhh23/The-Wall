@@ -900,9 +900,14 @@ static func _lived_in(tm: TownMesh, wares: String, plan: Dictionary, rng: Random
 	var w: float = plan.w
 	var px := _posts(w)
 	# lanterns: one on the front beam, one by the back wall
-	for at: Vector3 in [Vector3(1.05, BEAM_Y - 0.10, BEAM_Z - 0.2), Vector3(-px + 0.42, 2.72, -0.55)]:
+	for at: Vector3 in [Vector3(1.05, BEAM_Y - 0.10, BEAM_Z - 0.2), Vector3(-px + 0.42, 2.40, -0.55)]:
 		lash(tm, Vector3(at.x, BEAM_Y, BEAM_Z), Vector3.RIGHT, 0.055, rng, 2, 0.008) if at.z > 0.0 else null
-		var hook := Vector3(at.x, BEAM_Y - 0.05, BEAM_Z) if at.z > 0.0 else at + Vector3(0, 0.55, 0)
+		var hook := Vector3(at.x, BEAM_Y - 0.05, BEAM_Z) if at.z > 0.0 else at + Vector3(0, 0.27, 0)
+		if at.z < 0.0:       # on a stick tied to the back post
+			var post: Vector2 = (ROOFS[plan.roof] as Array)[0]
+			var butt := Vector3(-px, 2.34, minf(-1.12, post.x + 0.17))
+			pole(tm, butt - (hook - butt) * 0.12, hook + (hook - butt) * 0.10, 0.032, 0.024, rng, "timber", 0.6)
+			lash(tm, butt, Vector3.UP, 0.072, rng, 4)
 		tm.tube([hook, at + Vector3(0, 0.02, 0)], [0.006, 0.006], "iron", 3)
 		tm.fine = 1.0
 		TownFurniture.lantern(tm, at, "lantern", 0.82)

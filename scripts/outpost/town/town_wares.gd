@@ -413,6 +413,10 @@ static func open_book(tm: TownMesh, p: Vector3, yaw: float, s := 1.0, cover := "
 		for i in 4:
 			var a: Vector3 = pts[i]
 			var b: Vector3 = pts[i + 1]
+			if sx > 0:      # (its face up on both sides)
+				var c := a
+				a = b
+				b = c
 			tm.quad(a + Vector3(0, 0, -0.135 * s), b + Vector3(0, 0, -0.135 * s), b + Vector3(0, 0, 0.135 * s), a + Vector3(0, 0, 0.135 * s), "parchment")
 			tm.quad(a + Vector3(0, -0.01, -0.135 * s), b + Vector3(0, -0.01, -0.135 * s), b + Vector3(0, 0, -0.135 * s), a + Vector3(0, 0, -0.135 * s), "parchment")
 	# a few lines of ink
@@ -1554,7 +1558,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			cushion_relic(tm, Vector3(-0.46, top, b), "orb", rng)
 			tm.pop()
 			_zoom(tm, Vector3(-0.42, top, f))
-			open_book(tm, Vector3(-0.42, top, f), 12, 0.8, "book_purple")
+			open_book(tm, Vector3(-0.42, top, f), 12, 0.8, "leather_dark")
 			tm.pop()
 			for x: float in [-w * 0.38, w * 0.3, 0.3]:
 				_zoom(tm, Vector3(x, top, f))
@@ -1569,8 +1573,10 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(w * 0.4, top, f))
 			goblet(tm, Vector3(w * 0.4, top, f), "brass")
 			tm.pop()
-			for x: float in [-1.15, 1.15]:
-				censer(tm, Vector3(x, 2.55, 0.8))
+			_market().pole(tm, Vector3(-w * 0.5 - 0.32, 2.445, 0.78), Vector3(w * 0.5 + 0.34, 2.45, 0.82), 0.034, 0.028, rng, "timber", 0.4)
+			for sx: float in [-1.0, 1.0]:
+				_market().lash(tm, Vector3(sx * (w * 0.5 + 0.18), 2.43, 0.8), Vector3.RIGHT, 0.042, rng, 3)
+				censer(tm, Vector3(sx * 1.15, 2.45, 0.8))
 			_market().chart(tm, Vector3(0.0, 1.95, back), Vector2(0.8, 0.55), rng)
 		"maps":
 			for k in 7:
