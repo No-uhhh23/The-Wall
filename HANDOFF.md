@@ -3843,3 +3843,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
   under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
 - Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).
+
+## Fall damage (Dec 22)
+- `scripts/combat/fall_damage.gd`, on the player only (`Adventurer.fall`; null for everybody else, who don't look where they walk). SAFE 4.5 m is free,
+  9 m costs about 11%, 13 m 30%, 18 m 65%, DEADLY 22 m kills. Below that the last health point always stays. In the saddle a fall counts half.
+- It measures the air under the feet, not the metres travelled, so hopping down a hill stays cheap (0 to about 20% a hop) and a cliff doesn't.
+- Free: deep water, flight, the first landing after arriving or being moved more than 15 m, the whole intro (`fall.off`). New scenes that throw the
+  player about can set `player.fall.off`, or slow the fall: only the real speed at landing counts.
+- Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
+  ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
+- Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
