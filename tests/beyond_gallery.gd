@@ -3,7 +3,7 @@ extends SceneTree
 ## the real ground of their region, without the rest of the land: under a
 ## minute, against several for beyond_survey.gd.
 ##   LOAD_PACE=0 xvfb-run godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/beyond_gallery.gd -- --out=DIR [--only=vent,hoodoo,camp,watchtower:FROSTPEAKS,trail:VALE]
+##     --script res://tests/beyond_gallery.gd -- --out=DIR [--only=vent,hoodoo,camp,watchtower:FROSTPEAKS,trail:VALE,stash:roots]
 
 const B := BeyondWorldGen.Biome
 const HOME := {"vent": B.ASHEN, "hoodoo": B.BADLANDS, "succulent": B.BADLANDS, "glass": B.SHIMMER, "pool": B.MIREFEN, "ice": B.FROSTPEAKS}
@@ -43,7 +43,9 @@ func _initialize() -> void:
 	terrain.viewer = cam
 	for o in only:
 		var bits := o.split(":")
-		if bits[0] == "trail":
+		if bits[0] == "stash":
+			await _stash(bits[1])
+		elif bits[0] == "trail":
 			await _trail(bits[1] if bits.size() > 1 else "VALE")
 		elif HOME.has(bits[0]):
 			if bits[0] in ["pool", "ice"]:
@@ -202,3 +204,21 @@ func _trail(region: String) -> void:
 		var r: float = {"camp": 9.0, "bridge": 10.0, "cart": 6.0, "wheel": 4.5}.get(kinds[k], 4.0)
 		await _snap("trail_%s_%d_%s" % [region.to_lower(), k, kinds[k]], n.global_position + Vector3(r * 0.55, r * 0.42, -r * 0.85), n.global_position + Vector3.UP * {"pole": 1.6, "signpost": 1.6, "milestone": 0.8, "cairn": 0.7}.get(kinds[k], 0.7))
 	props.queue_free()
+
+
+## A hiding place (HiddenStashes) of this kind on the ground it was given.
+func _stash(kind: String) -> void:
+	for s: Dictionary in HiddenStashes.spots(gen, []):
+		if s.kind != kind:
+			continue
+		var node := Node3D.new()
+		node.position = s.pos
+		node.rotation.y = s.yaw
+		world.add_child(node)
+		var at: Vector3 = await HiddenStashes.raise(node, gen, kind, int(s.region), 99)
+		LootCache.spawn(node, node.global_transform * at, LootTables.theme_of_region(s.region), int(s.tier), s.yaw).settle_from = 0.6
+		for v: Array in [["front", Vector3(1.6, 1.7, 6.0)], ["side", Vector3(-7.0, 2.4, 1.5)], ["back", Vector3(4.5, 2.2, -9.5)]]:
+			var eye: Vector3 = node.transform * (v[1] as Vector3)
+			eye.y = maxf(eye.y, gen.height_at(eye.x, eye.z) + 1.5)
+			await _snap("stash_%s_%s" % [kind, v[0]], eye, node.transform * Vector3(0, 1.1, -0.8))
+		return

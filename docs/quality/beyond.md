@@ -107,7 +107,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | succulent | todo | | |
 | bones | done | giant ribcages and skull sculpted anew (PR 124) | |
 | basalt | todo |  | fix: streaked sides and floating foot on slopes, open fallen drums |
-| vent | todo | | not seen since the rebuild |
+| vent | review | rim buried on every side, follows the slope, seen from below | good |
 | obsidian | todo | | |
 | glasstree | todo | | |
 | pool | todo | | |
