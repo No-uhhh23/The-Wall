@@ -61,6 +61,8 @@ func rest() -> void:
 
 ## Height of the land at local x, z, in this wonder's own space.
 func g(x: float, z: float) -> float:
+	if not is_inside_tree():
+		return 0.0      # left mid-build; this work is thrown away
 	var w := global_transform * Vector3(x, 0, z)
 	return gen.height_at(w.x, w.z) - global_position.y
 
@@ -339,7 +341,7 @@ static func mirrored(what: String) -> ArrayMesh:
 
 ## The colour the land itself has here.
 func earth() -> Color:
-	if not gen is BeyondWorldGen:
+	if not gen is BeyondWorldGen or not is_inside_tree():
 		return BeyondWorldGen.GROUND_COLORS[biome]
 	var i := BeyondWorldGen.index_at(global_position.x, global_position.z) * 3
 	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
