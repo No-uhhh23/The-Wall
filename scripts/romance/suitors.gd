@@ -77,8 +77,8 @@ const WHO := {
 	"thess": {
 		"features": {"hair_style": 3, "hair_color": Color(0.16, 0.1, 0.16), "eye_color": Color(0.95, 0.7, 0.3), "skin": 4, "height": 1.02},
 		"wear": ["listener_chest", "listener_legs", "listener_feet"],
-		"haunts": [[10.0, 13.0, "bath"], [13.0, 17.0, "tailor"], [17.0, 23.0, "stand"]],
-		"where": "Mornings by the bathhouse, then the tailor's, and the Players' Stand from late afternoon.",
+		"haunts": [[10.0, 13.0, "bath"], [13.0, 17.0, "plot"], [17.0, 23.0, "stand"]],
+		"where": "Mornings by the bathhouse, then the little garden on Lantern Way, and the Players' Stand from late afternoon.",
 		"walk": 3.4, "herb": "violet", "colour": Color(0.95, 0.62, 0.9),
 		"orders": ["mending_draught", "dreamless_sleep"],
 		"helps": [["violet", 3], ["lavender", 3], ["rosebell", 2]],

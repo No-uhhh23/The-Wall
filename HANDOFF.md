@@ -19,6 +19,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
   `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
   counter at noon on day 7 and Holt trades.
+- Needle & Hem (`Tailor`) is out of town at Noah's wish: `TownBuilder.GONE`. Its plot still counts while the town is planned,
+  so nothing else moved, and `_plant_plot()` makes it a small garden (`LanternGarden`). Seraphine's mornings and Thessaly's
+  afternoons are there now. Nobody ever sold anything in the shop. Take the name out of `GONE` to bring the house back
+  (and 39 -> 40 in `budget_check.gd` and `town_cost.gd`). The town has 39 buildings.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
@@ -931,7 +935,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
   spinning rune rings) on the plaza, sky lanterns over Lantern Way, the
   Moonwell with standing stones and motes, chimney smoke (`TownFx`), windmill
   sails and bobbing lanterns (`TownAnim`).
-- Places: Market (14 stalls + bakery, tailor, apothecary, scribe, fletcher),
+- Places: Market (14 stalls + bakery, apothecary, scribe, fletcher),
   plaza (Loot Exchange, The Last Hearth inn, runesmith), forge quarter
   (Emberforge, Wallstone Armory, Stash House, training yard, duel ring,
   windmill), east (bunkhouses, The Ledge tavern, Steamhollow baths),
