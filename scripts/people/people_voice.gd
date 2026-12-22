@@ -24,6 +24,7 @@ const MODE_NAMES := {"spoken": "Spoken words", "off": "Off"}
 const BANK_DIR := "res://audio/voices"
 const MISSING_LOG := "user://voice_missing.tsv"
 ## Strangers (merchants, rivals, anyone not on the roster) share this pool.
+const ShopPeople := preload("res://scripts/alchemy/explorers.gd")
 const STRANGERS_MALE := ["stranger_m0", "stranger_m1", "stranger_m2"]
 const STRANGERS_FEMALE := ["stranger_f0", "stranger_f1", "stranger_f2"]
 ## How voices sit in the world. Tuned against how third-person RPGs mix
@@ -258,6 +259,8 @@ func _speaker_node(who: String) -> Node3D:
 	var low := who.to_lower()
 	var best: Node3D = null
 	var best_d := 14.0
+	if who == ShopPeople.LILY and str(me.get("class_id")) == "apothecary":
+		return me      # you are her
 	for n in me.get_tree().get_nodes_in_group("npcs"):
 		if not (n is Node3D) or n == me or not (n as Node3D).is_visible_in_tree():
 			continue
@@ -301,6 +304,9 @@ func _talk_player_for(who: String) -> AudioStreamPlayer3D:
 ## the stranger voices picked from the name (stable, and the same sex as
 ## PeopleRoster.voice_for gives them).
 static func bank_voice(who: String) -> String:
+	var shop := ShopPeople.voice_of(who)     # Lily, and the people who come to her
+	if shop != "":
+		return shop
 	var key := PeopleRoster.key_for_name(who)
 	if key != "":
 		return key
@@ -374,6 +380,10 @@ func bank_clips(who: String, text: String) -> Array:
 	if not has_bank():
 		return []
 	var voice := bank_voice(who)
+	# a line recorded in one take is the best there is
+	var take := bank_path(voice, spoken_text(text))
+	if _has_clip(take):
+		return [take]
 	var out: Array = []
 	var missing: Array = []
 	for s in sentences(text):

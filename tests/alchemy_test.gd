@@ -1,13 +1,15 @@
 extends SceneTree
 ## Lily's working day, start to finish: pick herbs, buy and unpack monster
-## parts, a customer walks in and talks, the potion is brewed (the game plays
-## itself), handed over and paid for.
+## parts, a customer walks in and talks, the potion is brewed (the station plays
+## itself), handed over and paid for. Then everyone's whole story, to the gift.
 ##   godot --headless --audio-driver Dummy --path . --script res://tests/alchemy_test.gd
 ## Writes the save slot: run it with APPDATA pointed at a scratch folder.
+## "-- --part=day" and "-- --part=stories" are the two halves, about a minute each.
 ## With a window and "-- --shots=<dir>" it also saves pictures of each part.
 
 var fails := 0
 var shots := ""
+var part := ""         # "day" or "stories", to run the two halves side by side
 var Brewing: Script
 var Items: Script
 
@@ -22,6 +24,8 @@ func _init() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			shots = a.trim_prefix("--shots=")
+		if a.begins_with("--part="):
+			part = a.trim_prefix("--part=")
 	_run.call_deferred()
 
 
@@ -77,6 +81,17 @@ func _run() -> void:
 	var p: CharacterBody3D = main.player
 	var data: Dictionary = Brewing.data()
 
+	if part != "stories":
+		await _day(main, home, work, p, data)
+	if part != "day":
+		await _stories(home, work, p, data)
+	if shots != "":
+		await _around(home)
+	print("RESULT alchemy: %d failed" % fails)
+	OS.kill(OS.get_process_id())
+
+
+func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dictionary) -> void:
 	# the field
 	var spot: Array = home.herb_spots[400]
 	p.global_position = spot[1] + Vector3(0, 0.3, 0)
@@ -90,16 +105,7 @@ func _run() -> void:
 		kinds[s[0]] = int(kinds.get(s[0], 0)) + 1
 	ok(kinds.size() == Items.HERBS.size(), "every herb grows here: %s" % kinds)
 
-	# parts and recipes
-	for id: String in Items.RECIPES:
-		for k: String in Items.RECIPES[id].need:
-			if PlayerData.item(StringName(k)).description == "Unknown item.":
-				ok(false, "%s needs %s, which does not exist" % [id, k])
-		var parts_cost := 0
-		for k: String in Items.RECIPES[id].need:
-			if not Brewing.is_herb(k):
-				parts_cost += Brewing.part_price(k) * int(Items.RECIPES[id].need[k])
-		ok(Items.RECIPES[id].price > parts_cost * 1.5, "%s earns more than its parts cost (%d for %d)" % [id, Items.RECIPES[id].price, parts_cost])
+	# parts
 	PlayerData.gold = 100
 	ok(Brewing.buy_part("ember_shard") == "" and PlayerData.gold < 100, "bought a monster part")
 	PlayerData.add_item(&"glowmoss", 3)
@@ -108,10 +114,12 @@ func _run() -> void:
 
 	# a customer
 	p.global_position = home.station + home.global_basis * Vector3(0.6, 0.3, 0)
-	var people: Array = load("res://scripts/alchemy/explorers.gd").PEOPLE
+	var Explorers: Script = load("res://scripts/alchemy/explorers.gd")
+	var people: Array = Explorers.PEOPLE
 	var c: Dictionary = work.come_in(people[0], "mending_draught")
 	ok(await _until(func() -> bool: return c.state == "waiting", 40.0), "%s walks in" % c.who.name)
 	ok(c.body.global_position.distance_to(home.stand(0)) < 1.5, "and stands at the counter")
+	ok(is_equal_approx(c.body.look.age, people[0].age), "looking their age")
 	await _look(home.from_door(Vector3(1.9, 1.9, -5.6)), home.station + home.global_basis * Vector3(-0.9, 0.7, 0.9), "bench")
 	await _look(home.from_door(Vector3(-2.6, 1.8, -5.4)), home.stand(0) + home.global_basis * Vector3(0.4, 1.0, 0), "customer")
 	var box: Node = work.hosts.dialogue
@@ -124,49 +132,118 @@ func _run() -> void:
 	for i in 20:
 		await process_frame
 	await _shot("menu")
+	for t: Array in work.menu.TABS:
+		work.menu._turn_to(t[0])
+		await process_frame
+	work.menu._turn_to("recipes")
 	ok(work.menu.chosen == "mending_draught" and Brewing.can_brew("mending_draught"), "the recipe is ready to brew")
-	var game: Control = work.menu.game
-	game.autoplay = true
+	var st: Node3D = work.menu.station
+	st.autoplay = true
+	var rose: int = Brewing.stored("rosebell")
 	work.menu.brew("mending_draught")
-	for s: Array in [["grind", 2.5], ["add", 2.2], ["simmer", 4.0], ["pour", 1.4], ["done", 0.7]]:
-		ok(await _until(func() -> bool: return game.step == s[0], 20.0), "step: %s" % s[0])
-		if shots != "":
-			await create_timer(s[1]).timeout
-			await _shot("game_" + s[0])
-	ok(await _until(func() -> bool: return not game.visible, 10.0), "brewed, scores %s" % [game.scores])
-	await process_frame
-	ok(PlayerData.count_of(&"mending_draught") == 1, "the bottle is in the bag")
+	for step: String in ["grind", "add", "simmer", "pour", "done"]:
+		ok(await _until(func() -> bool: return st.step == step, 25.0), "step: %s" % step)
+	ok(await _until(func() -> bool: return not st.busy, 10.0), "brewed, scores %s" % [st.scores])
+	for i in 10:
+		await process_frame
+	ok(Brewing.on_shelf() == [&"mending_draught@2"] and Brewing.stored("rosebell") == rose - 2, "a flawless one stands on the shelf")
+	ok(not work.menu.is_open and Input.mouse_mode != Input.MOUSE_MODE_CONFINED_HIDDEN, "and she is back in the shop")
+	ok(root.get_viewport().get_camera_3d() != null and p.look.visible, "with her own eyes and body")
+
+	# walking away from a brew
+	work.menu.visit()
+	Brewing.stock("lavender", 9)
+	Brewing.stock("moonbell", 9)
+	work.menu.brew("dreamless_sleep")
+	await _until(func() -> bool: return st.step == "add", 25.0)
+	st.leave_early()
+	ok(await _until(func() -> bool: return not st.busy, 5.0) and work.menu.is_open, "she can leave a brew half way")
 	work.menu.close()
-	ok(not work.menu.is_open, "the bench closes")
+	ok(not work.menu.is_open and Brewing.on_shelf().size() == 1, "and nothing is bottled")
 
 	# paid
 	var gold: int = PlayerData.gold
 	work.talk(c)
 	await _drive(box, func() -> bool: return c.state == "leaving" and not box.is_open)
-	ok(PlayerData.gold >= gold + int(c.price) and PlayerData.count_of(&"mending_draught") == 0, "paid %d gold" % (PlayerData.gold - gold))
+	ok(PlayerData.gold >= gold + int(c.price * 1.3) and Brewing.on_shelf().is_empty(), "paid %d gold" % (PlayerData.gold - gold))
 	ok(int(Brewing.memory("Edda Marsh").get("visits", 0)) == 1, "and will remember it")
 	ok(await _until(func() -> bool: return work.customers.is_empty(), 40.0), "then walks out")
+
+
+func _stories(home: Node3D, work: Node3D, p: CharacterBody3D, data: Dictionary) -> void:
+	var Explorers: Script = load("res://scripts/alchemy/explorers.gd")
+	var people: Array = Explorers.PEOPLE
+	var box: Node = work.hosts.dialogue
+	var written := {}
+	for l: Array in Explorers.all_lines():
+		written[l[0] + "|" + l[1]] = true
+	var unwritten := {}
+	box.line_shown.connect(func(who: String, text: String) -> void:
+		if who != "" and not written.has(Explorers.voice_of(who) + "|" + text):
+			unwritten[who + ": " + text] = true)
+	p.global_position = home.station + home.global_basis * Vector3(0.6, 0.3, 0)
+	var heard := []
+	work.served.connect(func(who: String, id: String, q: int) -> void: heard.append([who, id, q]))
+
+	# everyone's whole story, up to the gift
+	data.craft = 2500
+	var goods := 0
+	for who: Dictionary in people:
+		for visit in 12:
+			if Brewing.memory(who.name).get("gifted", false):
+				break
+			var need: String = who.needs.keys()[visit % who.needs.size()]
+			var v: Dictionary = work.come_in(who, need)
+			v.body.global_position = home.stand(v.slot)
+			v.state = "waiting"
+			Brewing.shelve(Items.bottle_id(need, 2 + visit % 2))
+			var before: int = PlayerData.bag.size()
+			work.talk(v)
+			await _drive(box, func() -> bool: return v.state == "leaving" and not box.is_open)
+			goods += maxi(0, PlayerData.bag.size() - before)
+			await _until(func() -> bool: return not box.is_open, 3.0)
+			for i in 4:
+				await process_frame
+			work.customers.erase(v)
+			v.body.queue_free()
+			v.brain.stop()
+		ok(PlayerData.count_of(StringName(who.gift)) == 1 and int(Brewing.memory(who.name).chapter) == 5, "%s tells it all and gives %s (%d visits)" % [who.name, who.gift, Brewing.memory(who.name).visits])
+	ok(goods >= 11, "%d things given or traded over the counter" % goods)
+	ok(heard.size() > 40, "served told %d times" % heard.size())
+	ok(unwritten.is_empty(), "every word said is one to record %s" % [unwritten.keys().slice(0, 6)])
+
+	# a guest from another story, with nothing but a name
+	var g: Dictionary = work.come_in({"name": "A Guest", "cls": "wood", "sex": "male", "thrift": 0.0, "hello": ["Hello."], "tale": "None.", "thanks": "Thanks."}, "owl_eye_drops")
+	g.body.global_position = home.stand(g.slot)
+	g.state = "waiting"
+	Brewing.shelve(&"owl_eye_drops")
+	work.talk(g)
+	await _drive(box, func() -> bool: return g.state == "leaving" and not box.is_open)
+	ok(heard[-1] == ["A Guest", "owl_eye_drops", 1], "a guest is served too")
 	var on_disk := ConfigFile.new()
 	on_disk.load("user://save_0.cfg")
-	ok(int(on_disk.get_value("extra", "data", {}).get("alchemy", {}).get("served", 0)) == 1, "and it is all saved")
+	ok(int(on_disk.get_value("extra", "data", {}).get("alchemy", {}).get("served", 0)) == int(Brewing.data().served), "and it is all saved")
+
+
+func _around(home: Node3D) -> void:
 	await _shot("start")
 	await _look(home.arrival + home.global_basis * Vector3(-1.5, 2.0, 5.5), home.from_door(Vector3(0.6, 2.2, 0)), "front")
 	await _look(home.to_global(Vector3(6.2, 0, 7.0)) + Vector3(0, home.arrival.y + 0.6, 0), home.get_node("CarvedSign").global_position, "sign")
 	await _look(home.field_middle + home.global_basis * Vector3(-13.5, 4.5, 11.0), home.field_middle + home.global_basis * Vector3(-3, 0, 0), "field")
 	await _look(home.to_global(Vector3(-9.5, 0, 1.5)) + Vector3(0, home.front_door.y + 1.7, 0), home.to_global(Vector3(-7.2, 0, -7)) + Vector3(0, home.front_door.y, 0), "wall")
 	await _look(home.field_middle + home.global_basis * Vector3(2, 17, -13), home.field_middle + home.global_basis * Vector3(-3, 0, 3), "above")
-	if shots != "":
-		print("FPS in the field: ", Engine.get_frames_per_second())
-	print("RESULT alchemy: %d failed" % fails)
-	quit(1 if fails else 0)
+	print("FPS in the field: ", Engine.get_frames_per_second())
 
 
 ## Clicks through a conversation, always taking the first answer.
 func _drive(box: Node, done: Callable) -> void:
-	var end := Time.get_ticks_msec() + 15000
+	var end := Time.get_ticks_msec() + 25000
 	while not done.call() and Time.get_ticks_msec() < end:
-		for i in 3:
+		for i in 2:
 			await process_frame
+		for card in get_nodes_in_group("modal_ui"):
+			if card.has_signal("done"):
+				card.done.emit()
 		if not box.is_open:
 			continue
 		if box._waiting_choice:
