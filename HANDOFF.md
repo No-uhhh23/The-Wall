@@ -3156,6 +3156,8 @@ lie over the legs and stay out of the body, the ground and back weapons.
   SWITCHED OFF (Dec 22): `Spyglass.usable` is false, so there is no E prompt. cliff_edge_shots.gd hung on Noah's RTX 3060 Ti
   about where the lens opens (4K, FSR 2; not reproduced in the cloud). Turn it on once that test runs through there.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `CliffVista.fine = false` (cliff_vista.gd) brings back the far scenery from before Dec 21 (old shaders kept in
+  `scenes/vista/materials/plain/`, no VistaFront). Look at it with `vista_zoom_shots.gd -- --plain`.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
   The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
