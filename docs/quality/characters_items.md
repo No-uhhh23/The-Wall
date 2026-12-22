@@ -12,7 +12,7 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | Class outfits: water | todo | | |
 | Class outfits: dragon | todo | | |
 | Lily | todo | | |
-| Men: bodies, heads and beards | todo | | |
+| Men: bodies, heads and beards | todo | | good |
 | Women: bodies and heads | todo | | |
 | Hair, men (all styles) | todo | | |
 | Hair, women (all styles) | todo | | |
@@ -296,7 +296,7 @@ In the hand, sheathed, and as an icon.
 | tidescale | todo | | |
 | wyrmscale | todo | | |
 | sunforged | todo | | |
-| pilgrim | todo | | |
+| pilgrim | todo | | fix: white zigzag bands |
 | crowfoot | todo | | |
 | gravewatch | todo | | |
 | bogiron | todo | | |
