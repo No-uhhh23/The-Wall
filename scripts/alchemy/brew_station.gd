@@ -392,18 +392,13 @@ func _make_ladle() -> Node3D:
 	soup.position = Vector3(0.037, -0.004, 0)
 	soup.material_override = ArtStyle.toon((_r.color as Color).lightened(0.1), {"emission_color": _r.color, "emission_energy": 0.45, "specular_strength": 1.0})
 	n.add_child(soup)
-	for seg: Array in [[Vector3(0.072, 0.004, 0), Vector3(0.135, 0.06, -0.01), 0.0052], [Vector3(0.135, 0.06, -0.01), Vector3(0.24, 0.115, -0.05), 0.0046], [Vector3(0.24, 0.115, -0.05), Vector3(0.36, 0.15, -0.12), 0.0052]]:
-		var rod := MeshInstance3D.new()
-		var c := CapsuleMesh.new()
-		c.radius = seg[2]
-		c.height = (seg[1] as Vector3).distance_to(seg[0]) + float(seg[2]) * 2.0
-		c.radial_segments = 10
-		c.rings = 3
-		rod.mesh = c
-		rod.material_override = mat
-		var along := ((seg[1] as Vector3) - (seg[0] as Vector3)).normalized()
-		rod.transform = Transform3D(Basis(Quaternion(Vector3.UP, along)), ((seg[0] as Vector3) + (seg[1] as Vector3)) * 0.5)
-		n.add_child(rod)
+	# one long drawn handle, curling over at the end so it can hang
+	var rod := MeshInstance3D.new()
+	var bent := ArrayMesh.new()
+	Bottles._commit(bent, [Bottles._tube(PackedVector3Array([Vector3(7.0, -0.2, 0), Vector3(9.4, 1.6, -0.3), Vector3(13.6, 5.8, -1.1), Vector3(20.0, 9.8, -3.4), Vector3(28.0, 12.6, -7.4), Vector3(34.6, 14.8, -11.0),
+		Vector3(37.2, 15.4, -12.5), Vector3(37.9, 14.4, -13.0), Vector3(36.9, 13.5, -12.5), Vector3(35.9, 14.0, -12.0)]), 0.46, 7, 0.75)], mat)
+	rod.mesh = bent
+	n.add_child(rod)
 	return n
 
 

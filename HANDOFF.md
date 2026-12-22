@@ -106,7 +106,9 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     Mouse or gamepad. The button is asked every frame, never remembered. Esc asks before leaving a brew. `autoplay` plays well, for tests.
     It reads every place from `ApothecaryHome`. The house owns the pot, the brew's surface, fire and light; the station owns bottles,
     ingredients, ladle, splashes and all sounds.
-  - `bottles.gd`: nine glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders); the cork shows the quality.
+  - `bottles.gd`: nine blown-glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders). Noah wants them curved, never
+    geometric: each is a few points smoothed into one line (`outline()`), plus flat / box / flutes / ears / thread / crescent. The top shows
+    the quality: cork, dripping wax, gold bow, gold star. `_curve`, `_grid`, `_tube` make other round things too (the ladle). ~10k triangles each.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
   - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
@@ -1914,6 +1916,25 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   floor, +Z out of the front door, metres; shop floor .06, upper floor 3.955.
   `k.spot(name, p)` = places the game reads, `k.box` = what people bump into,
   `k.lamp` = light for the bake, `k.group(name, origin)` = a part that moves.
+- **Nothing with flat facets** (Noah: "more curved and less geometrical, every
+  detail of that house"): `lathe` rounds its corners and picks its sides by size,
+  `tube` by thickness and bend; `board(round=)` rounds the corners of table tops and
+  benches; petals and leaves get rounder as they get larger;
+  `props.BOTTLES` holds the eight shelf bottles.
+- **Her four door leaves** are loose parts, `rooms.parts["DoorFrontL" | "DoorFrontR" |
+  "DoorBackL" | "DoorBackR"]`: hinge at the origin, painted on both sides. They
+  rest open (rotation.y about 180 degrees); shut is `rotation.y = 0`.
+  In the bake they block no light, so the wall behind them is lit when they shut; the
+  back pair, out in the garden, takes the front pair's light. The right leaf carries
+  the strip that covers the gap.
+- **The storefront** (Noah: "this wall is right in front of the store and sign"):
+  `TownBuilder.OPEN_FRONTS` is street that stays clear. Lamps, bunting poles, trees and
+  old columns keep off it, and terrace wall inside it is not built. The big round sign
+  hangs in its own bark frame at the street corner (`ApothecaryHome.SIGN`).
+- **Old columns in town** (`town_ruins.gd _column`) are hewn plinth, turned base and
+  fluted drums; a snapped one has its fallen piece beside it.
+- **Bare patches in the cobbles** came from the ground mesh, not the stones: its 2 m
+  grid skipped a dip and lay over them (`TownGround._fine`, `_buries_paving`).
 - **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
   `surfaces_relief.webp`; `pictures.py` paints her pictures.
 - **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`
@@ -1923,12 +1944,15 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
 - **Rebuild** (needs `pip install bpy numba scipy`):
   1. `python3 tools/lily_house/textures.py` (30 s, only if surfaces changed; it also makes /tmp/lily_tex for the bake)
   2. `cd tools/lily_house && python3 bake.py 24 /tmp/lily_bake` (~8 min on 4 cores)
+     For a small change of shape, `python3 bake.py like /tmp/lily_bake /tmp/lily_bake2` (3 min) gives every
+     point the light of the nearest one in an earlier bake; pack that folder instead.
   3. `godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/lily_bake` (10 s), then `--headless --import`
   `python3 look.py ground brew night` is a quick Cycles picture without baking.
 - **Moves by itself**: brew (`lily_brew.gdshader`), fire, flames, steam, petals,
   motes, floating candles and books, quills, a stirring spoon, moon mobile.
 - **Pictures**: `tests/lily_rooms_shots.gd -- <out> left,brew 21.5` (20 s; the
-  views are named at its top; `station:mending_draught` brews one at the bench).
+  views are named at its top, `near_*` are close-ups, `shut*` has the doors closed;
+  `station:mending_draught` brews one at the bench).
 - Not seen: from inside, the other floor is hidden except round the stair; past
   38 m the whole inside is, and the town's lit panes stand in the windows.
 

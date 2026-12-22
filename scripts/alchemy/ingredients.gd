@@ -59,7 +59,10 @@ static func bits(ids: Array, count: int) -> MultiMeshInstance3D:
 	if _leaf_mesh == null:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var rim := [Vector3(-1, 0, 0), Vector3(-0.35, 0.12, 0.42), Vector3(0.45, 0.1, 0.36), Vector3(1, 0, 0), Vector3(0.45, 0.1, -0.36), Vector3(-0.35, 0.12, -0.42)]
+		var rim := []      # a leaf's outline, its edges curling up
+		for k in 14:
+			var a := TAU * k / 14.0
+			rim.append(Vector3(cos(a), 0.13 * absf(sin(a)) + 0.10 * cos(a) * cos(a), -sin(a) * (0.46 - 0.10 * cos(a))))
 		for k in rim.size():
 			for v: Vector3 in [Vector3(0, 0.02, 0), rim[(k + 1) % rim.size()], rim[k]]:
 				st.set_color(Color.WHITE * (0.8 if v == Vector3(0, 0.02, 0) else 1.0))

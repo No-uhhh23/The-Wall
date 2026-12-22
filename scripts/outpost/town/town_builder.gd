@@ -55,6 +55,10 @@ const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
 const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
 	"res://models/town/heart_tree_limbs.res"]
+## Ground that stays open so a shop front can be seen from the street (world XZ).
+## The old city leaves its walls and columns out here, and lamps, trees and
+## bunting poles keep off it too. Lily's shop: between its corners and the paving.
+const OPEN_FRONTS: Array[Rect2] = [Rect2(-10.9, -75.0, 8.6, 16.6)]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 
@@ -94,6 +98,8 @@ func build(shaft_xs: Array) -> void:
 	var specs := _building_specs()
 	_claim_footprints(specs)
 	_plan_stalls()
+	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
+		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
@@ -203,6 +209,10 @@ func _claim_footprints(specs: Array) -> void:
 		if not yard.is_empty():
 			footprints.append(yard)
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
+
+
+static func in_open_front(p: Vector2) -> bool:
+	return OPEN_FRONTS.any(func(r: Rect2) -> bool: return r.has_point(p))
 
 
 func _cache_key(specs: Array) -> String:

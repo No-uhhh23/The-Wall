@@ -22,6 +22,8 @@ var blocked: Callable        # (Vector2, float) -> bool: hits a building
 var stairs: Array = []       # {top: Vector3, foot: Vector3}
 var _tms := {}
 var _faces := {}
+var _left_out := false       # what is being built is not wanted: see _wall_line
+var _waste := TownMesh.new()
 
 
 func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
@@ -53,6 +55,8 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 
 
 func _tm(p: Vector3) -> TownMesh:
+	if _left_out:
+		return _waste
 	var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
 	if not _tms.has(key):
 		_tms[key] = TownMesh.new()
@@ -60,6 +64,8 @@ func _tm(p: Vector3) -> TownMesh:
 
 
 func _solid(p: Vector3, quad: Array) -> void:
+	if _left_out:
+		return
 	var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
 	if not _faces.has(key):
 		_faces[key] = PackedVector3Array()
@@ -108,6 +114,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		await Pace.rest("terraces: wall")
 		var A: Dictionary = info[k]
 		var B: Dictionary = info[(k + 1) % n]
+		# no scrap of old wall before a shop front (still made, but thrown away, so the dice fall the same for all the rest)
+		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p)
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -134,6 +142,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			_buttress(A)
 		if ha >= MIN_WALL and (hb < MIN_WALL or info[(k - 1 + n) % n].hi - info[(k - 1 + n) % n].lo < MIN_WALL):
 			_end_pier(A)
+	_left_out = false
+	_waste = TownMesh.new()
 	for k in n:
 		if info[k].stair:
 			_stair(info[k])
