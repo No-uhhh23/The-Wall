@@ -13,14 +13,15 @@ const RIDE_SECONDS := 17.0
 const TOP := Unfallen.CREST
 ## Middle of the way up (tools/unfallen/inside.py shaft_path).
 const WAY: Array[Vector3] = [
-	Vector3(0.0, 262.0, -190.0), Vector3(0.1, 286.5, -190.4), Vector3(5.6, 333.7, -207.6), Vector3(11.5, 375.2, -204.0), Vector3(17.9, 417.0, -198.2),
-	Vector3(24.2, 458.7, -190.4), Vector3(30.0, 500.4, -180.6), Vector3(34.9, 542.2, -169.3), Vector3(38.6, 583.9, -157.8), Vector3(41.0, 625.7, -147.9),
-	Vector3(42.0, 667.4, -139.0), Vector3(41.5, 709.1, -130.6), Vector3(39.5, 750.9, -121.8), Vector3(36.1, 792.6, -112.0), Vector3(32.1, 834.3, -101.4),
-	Vector3(28.5, 876.1, -91.0), Vector3(25.9, 917.8, -80.8), Vector3(24.4, 959.6, -68.6), Vector3(24.0, 1001.3, -50.6), Vector3(24.9, 1043.0, -26.6),
-	Vector3(27.0, 1084.8, 34.4), Vector3(29.8, 1125.0, 91.5), Vector3(39.8, 1209.0, 123.0), Vector3(40.0, 1271.1, 123.6)]
+	Vector3(0.0, 262.0, -190.0), Vector3(0.1, 286.5, -190.4), Vector3(5.9, 333.7, -208.8), Vector3(12.9, 375.2, -205.1),
+	Vector3(21.9, 417.0, -199.0), Vector3(32.8, 458.7, -189.2), Vector3(45.8, 500.4, -177.3), Vector3(60.8, 542.2, -163.0),
+	Vector3(77.6, 583.9, -149.1), Vector3(96.3, 625.7, -136.3), Vector3(116.6, 667.4, -124.3), Vector3(138.6, 709.1, -112.0),
+	Vector3(162.1, 750.9, -99.7), Vector3(186.7, 792.6, -89.6), Vector3(212.3, 834.3, -81.9), Vector3(238.3, 876.1, -75.6),
+	Vector3(264.7, 917.8, -68.0), Vector3(292.6, 959.6, -57.5), Vector3(322.1, 1001.3, -45.8), Vector3(352.5, 1043.0, -10.1),
+	Vector3(383.1, 1084.8, 24.2), Vector3(411.4, 1125.3, 52.9), Vector3(490.9, 1201.7, 65.1), Vector3(492.8, 1263.6, 65.3)]
 ## Where the current starts, in the palm, and where it lets go on the crest.
 const FOOT := Vector3(-2.0, 209.6, -190.0)
-const LANDING := Vector3(40.0, 1273.4, 130.5)
+const LANDING := Vector3(492.8, 1266.0, 72.2)
 ## The drops that hang over the way in: [local place, size, what is in it, theme, tier]
 const DROPS := [
 	[Vector3(-9.0, 1.9, 92.0), 1.5, "lantern", "vale", 1], [Vector3(14.0, 2.1, 104.0), 1.7, "book", "highlands", 2],
@@ -249,7 +250,7 @@ func _top() -> void:
 			continue       # one chair stands pushed back, further on
 		var x := -0.8 + (i % 3) * 0.8
 		_chair(tm, Vector3(x, 0, 0.95 if i < 3 else -0.95), 180.0 if i < 3 else 0.0)
-	_chair(tm, Vector3(0.3, 0, 3.4), 0.0)
+	_chair(tm, Vector3(0.3, 0.05, 2.1), 24.0)
 	tm.pop()
 	TownDetails.barrels(tm, barrels_at, Vector3(0.4, 0, 1).normalized(), rng)
 	await Pace.rest("unfallen: table")

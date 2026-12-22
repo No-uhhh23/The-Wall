@@ -74,12 +74,12 @@ func _run() -> void:
 	at = wave.to_local(body.global_position)
 	ok(at.distance_to(wave.crest.LANDING) < 4.0 and body.is_on_floor(), "set down on the crest at %s" % at)
 	at = await _walk([at, wave.CREST + Vector3(7.5, 0, 6), wave.CREST + Vector3(-4.0, 0, 6)], "crest")
-	ok(at.y > 1268.0, "stays up on the crest, at %s" % at)
+	ok(at.y > wave.CREST.y - 4.0, "stays up on the crest, at %s" % at)
 	await wave.crest.ride(true)
 	await _fall(120)
 	at = wave.to_local(body.global_position)
 	ok(at.y > 200.0 and at.y < 215.0 and body.is_on_floor(), "back in the palm at %s" % at)
-	body.global_position = wave.to_global(Vector3(20, 1000, 262))   # past the lip, over the pad
+	body.global_position = wave.to_global(Vector3(20, 1000, 275))   # past the lip, over the pad
 	body.velocity = Vector3.DOWN
 	body.move_and_slide()
 	var fastest := 0.0

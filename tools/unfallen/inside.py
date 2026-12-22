@@ -96,7 +96,7 @@ def shaft_path(n=120, room=False):
     tree = BVHTree.FromPolygons([tuple(p) for p in d["v"]], [tuple(f) for f in d["f"]])
     pts, wide = [[0, 262, -190], [0, 285, -190]], [12.5, 13]
     for y in np.arange(330, cy - 110, 40.):
-        x = cx * W.smooth(300, 800, np.array(y)) + 16 * np.sin((y - 285) / 150)
+        x = W.lean(np.array(y)) + (cx - W.lean(np.array(cy))) * W.smooth(300, 900, np.array(y)) + 16 * np.sin((y - 285) / 150)
         back = tree.ray_cast(Vector((x, y, -900)), Vector((0, 0, 1)), 2000)[0]
         face = tree.ray_cast(back + Vector((0, 0, 1.5)), Vector((0, 0, 1)), 2000)[0]
         z0, z1 = back[2], face[2]

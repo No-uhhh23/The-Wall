@@ -81,43 +81,57 @@ TALL = 1.28       # the outlines above are drawn 1000 m tall
 
 
 def height(x):
-    """How tall the wave stands along the crest (1 = full). It peaks east of the
-    road and runs down westward in one long open shoulder."""
-    west = 0.34 * smooth(-1230, -860, x) + 0.42 * smooth(-980, -330, x) + 0.24 * smooth(-420, 90, x)
-    east = 1 - smooth(250, 800, x) ** 1.2
-    h = np.minimum(west, east)
-    return 0.13 + 0.87 * h + 0.020 * noise2(x / 150, x * 0, 5) + 0.010 * noise2(x / 47, x * 0, 6)
+    """How tall the wave stands along the crest (1 = full). It peaks over the
+    road and falls off steeply east of it; westward it runs down in one long
+    open shoulder, so that from the south too it is a wave and no hill."""
+    k = np.array([[-1760, .05], [-1450, .15], [-1100, .30], [-800, .42], [-520, .58], [-300, .76], [-120, .92], [40, 1.0], [170, .99],
+                  [270, .93], [350, .72], [430, .40], [520, .16], [640, .06], [900, .02]])
+    h = sum(np.interp(x + o, k[:, 0], k[:, 1]) for o in np.linspace(-45, 45, 9)) / 9
+    return h * (1 + 0.035 * noise2(x / 190, x * 0, 5) + 0.012 * noise2(x / 60, x * 0, 6))
 
 
 def breaking(x):
     """0 = still a swell, 1 = thrown right over."""
-    b = smooth(-800, -210, x) ** 1.1 * (1 - smooth(360, 730, x))
-    return np.clip(b * 1.04 + 0.10 * noise2(x / 150, x * 0, 8) * b, 0, 1.12)
+    b = smooth(-1080, -200, x) ** 1.2 * (1 - smooth(440, 640, x))
+    return np.clip(b * 1.04 + 0.10 * noise2(x / 210, x * 0, 8) * b, 0, 1.12)
+
+
+TWIST = 0.80      # radians: the top is thrown south-east, not straight ahead
+
+LEAN = 430.0      # metres the crest has run out east of its own foot (by height alone, so it never cuts itself)
+
+
+def lean(y):
+    return LEAN * smooth(330, 1380, y) ** 1.5
+
+
+def droop(x, y):
+    return np.minimum(0.0030 * np.maximum(x - 560, 0) ** 2, 260) * smooth(350, 750, y)
 
 
 def crest_line(x):
-    """The crest bows: the middle has run ahead, the shoulders trail."""
-    return 95 * np.exp(-((x - 60) / 520) ** 2) - 55 + 30 * noise2(x / 290, x * 0, 11) + 8 * noise2(x / 80, x * 0, 12)
+    """The crest runs slantwise over the land: the shoulder trails far behind."""
+    return 95 * np.exp(-((x - 60) / 520) ** 2) - 55 - 300 * smooth(-250, -1500, x) + 30 * noise2(x / 290, x * 0, 11) + 8 * noise2(x / 80, x * 0, 12)
 
 
 def tongue(x):
-    """How far the lip has reached down, metres: torn into tongues."""
-    r0 = noise2(x / 170, x * 0, 20)
-    r = 1 - np.abs(noise2(x / 74, x * 0, 21))
-    r2 = 1 - np.abs(noise2(x / 27, x * 0, 22))
-    r3 = 1 - np.abs(noise2(x / 10.5, x * 0, 23))
-    return (120 * r ** 3 + 52 * r2 ** 2.5 + 16 * r3 ** 2) * (0.75 + 0.5 * r0) - 70
+    """How far the lip has reached down, metres: a few broad tongues of water,
+    their edges a little torn, with thin sheets hanging between them."""
+    a = smooth(-0.15, 0.55, noise2(x / 118, x * 0, 20))
+    b = smooth(0.0, 0.6, noise2(x / 47, x * 0, 21))
+    c = noise2(x / 15, x * 0, 23)
+    return 150 * a * (0.7 + 0.5 * noise2(x / 260, x * 0, 24)) + 42 * b * (0.4 + 0.6 * a) + 7 * c - 45
 
 
-CREST = (40.0, 26.0, 44.0)   # x, level radius, radius where the wave is itself again
+CREST = (-30.0, 26.0, 44.0)   # x, level radius, radius where the wave is itself again
 
 
 def hollow(w):
     """A shallow bowl in the very top, level enough to stand on (Unfallen's highest house)."""
     outer = w["T"] < TIP - 1.5
-    col = int(np.argmin(np.abs(w["X"][0] - CREST[0])))
+    col = int(np.argmin(np.abs(w["X"][0] - CREST[0])))        # the bottom row is not turned
     k = int(np.argmax(np.where(outer[:, col], w["Y"][:, col], -1e9)))
-    cx, cz = CREST[0], float(w["Z"][k, col]) - 6.0
+    cx, cz = float(w["X"][k, col]), float(w["Z"][k, col]) - 6.0
     r = np.hypot(w["X"] - cx, w["Z"] - cz)
     m = outer & (w["Y"] > 700)
     y0 = float(np.median(w["Y"][m & (r < 16)])) - 2.0
@@ -196,7 +210,7 @@ def arclen_table(knots, m=1200):
     return t, d
 
 
-def build(step_x=6.0, step_v=6.0, x0=-1200.0, x1=800.0, detail=True):
+def build(step_x=6.0, step_v=6.0, x0=-1760.0, x1=900.0, detail=True):
     nx = int((x1 - x0) / step_x) + 1
     xs = np.linspace(x0, x1, nx)
     t, d = arclen_table(CURL)
@@ -223,6 +237,11 @@ def build(step_x=6.0, step_v=6.0, x0=-1200.0, x1=800.0, detail=True):
     ton = tongue(Xw) * B
     y = y - near * ton * 0.95
     z = z + near * (ton * 0.12 - 10 * B)
+    # Turned as it was thrown: the higher, the more toward the south-east.
+    turn = TWIST * smooth(330, 900, y / np.maximum(Hh, 0.45)) * smooth(0.25, 0.8, B)
+    rel_z = z - crest_line(Xw) * smooth(-60, 700, y) + 60
+    X = X + rel_z * np.sin(turn) + lean(y); z = z - rel_z * (1 - np.cos(turn))
+    y = y - droop(X, y)                # and the far end hangs
     # A tongue is thinnest at its edge and between tongues.
     # normals of the smooth form
     def normals(X, y, z):
@@ -289,7 +308,7 @@ def tube(path, radii, sides=7):
     return p.reshape(-1, 3), dirs.reshape(-1, 3), np.array(f)
 
 
-def crown(w):
+def crown(w, clear):
     """Strands the lip threw ahead of itself, thinning into beads and drops."""
     nv, nx = w["X"].shape
     tipk = int(np.argmin(np.abs(w["T"][:, 0] - TIP - 0.25)))
@@ -297,13 +316,13 @@ def crown(w):
     drops = []
     count = 0
     ix = np.where(w["B"][tipk] > 0.45)[0]
-    for _ in range(120):
+    for _ in range(26):
         i = int(RNG.choice(ix))
         b = float(w["B"][tipk, i])
         p = np.array([w["X"][tipk, i], w["Y"][tipk, i] + 3, w["Z"][tipk, i]])
-        big = RNG.random() ** 2.6
-        L = (22 + 120 * big) * (0.4 + 0.6 * b)
-        r0 = 2.4 + 9.5 * big
+        big = RNG.random() ** 2.0
+        L = (16 + 62 * big) * (0.4 + 0.6 * b)
+        r0 = 3.0 + 15.0 * big
         n = int(7 + L / 9)
         s = np.linspace(0, 1, n)
         side = RNG.normal(0, 0.10); fwd = RNG.uniform(0.0, 0.22)
@@ -313,7 +332,9 @@ def crown(w):
                              L * (fwd * s - 0.22 * s * s)], 1)
         path[0, 1] += 6
         # Beading, as a thread of water does before it parts.
-        rad = r0 * (1 - s) ** 0.75 * (1 + 0.30 * np.sin(s * L / (r0 * 1.7) + RNG.random() * 6)) + 0.14
+        # and gathers in a round drop at its end.
+        rad = r0 * (0.26 + 0.74 * (1 - s) ** 1.8 + 0.42 * np.exp(-((s - 0.88) / 0.085) ** 2)) * (1 + 0.16 * np.sin(s * L / (r0 * 1.7) + RNG.random() * 6))
+        rad[-2] *= 0.6
         rad[-1] = 0.03
         v, nn, f = tube(path, rad, 6)
         vs.append(v); ns.append(nn); fs.append(f + count); count += len(v)
@@ -325,11 +346,11 @@ def crown(w):
             q = q + np.array([side * 10 + RNG.normal(0, 3), -RNG.uniform(6, 22), RNG.normal(1, 4)])
             drops.append([*q, max(0.5, r * RNG.uniform(0.5, 1.2))]); r *= 0.75
     # Spray thrown forward and hanging in front of the face.
-    for _ in range(300):
+    for _ in range(210):
         i = int(RNG.choice(ix))
         q = np.array([w["X"][tipk, i] + RNG.normal(0, 20), w["Y"][tipk, i] - RNG.exponential(110), w["Z"][tipk, i] + RNG.normal(10, 34)])
         if q[1] > 180:
-            drops.append([*q, 0.8 + 5.5 * RNG.random() ** 4])
+            drops.append([*q, 0.7 + 15.0 * RNG.random() ** 5])
     # ...and streaming back off the crest.
     ck = int(np.argmin(np.abs(w["T"][:, 0] - 8.6)))
     for _ in range(260):
@@ -338,6 +359,8 @@ def crown(w):
         drops.append([*q, 0.5 + 2.6 * RNG.random() ** 3])
     ico = [icosphere(0), icosphere(1)]
     for x, y, z, r in drops:
+        if np.hypot(x - clear[0], z - clear[2]) < 50 + r and y < clear[1] + 26:
+            continue           # nothing hangs in the way of the highest house
         st = 1 + 0.5 * RNG.random()
         ico_v, ico_f = ico[1 if r > 2.0 else 0]
         v = ico_v * [r, r * st, r] + [x, y, z]
@@ -479,7 +502,7 @@ def main():
     json.dump({"crest": spot, "south": float(rims[0][3][:, 2].mean()), "north": float(rims[1][3][:, 2].mean())}, open(os.path.join(OUT, "spots.json"), "w"))
     print(open(os.path.join(OUT, "spots.json")).read())
     write_glb(os.path.join(OUT, "wave.glb"), [("Wave", v, n, f, col, uv)])
-    cr = crown(w)
+    cr = crown(w, spot)
     write_glb(os.path.join(OUT, "crown.glb"), [("Crown", cr[0], cr[1], cr[2], cr[3], cr[4])])
     print("wave", len(v), "verts", len(f), "tris; crown", len(cr[2]), "tris; thin", thin.min(), thin.mean(), thin.max())
     print("top", v[:, 1].max(), "lip z", v[:, 2].max())

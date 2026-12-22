@@ -29,7 +29,7 @@ const INSIDE_LAYER := 1 << 16            # what only the lights in the hall touc
 const SHELL_LAYER := 1 << 17             # the walls of the road and the hall
 const STRIDE := 0.72                       # metres the shadows come nearer with each slip
 ## Local places (tools/unfallen/wave.py: CREST, ROAD; inside.py: HALL).
-const CREST := Vector3(40.0, 1272.1, 123.6)
+const CREST := Vector3(492.8, 1264.6, 65.3)
 const HALL := Vector3(0, 100, -190)
 const HALL_RADIUS := 46.0
 const SOUTH := 28.0
@@ -278,7 +278,7 @@ func _keep_that_day(delta: float) -> void:
 	_old_air.fog_aerial_perspective = lerpf(out.fog_aerial_perspective, 0.0, k)
 	_old_air.fog_sun_scatter = lerpf(out.fog_sun_scatter, 0.0, k)
 	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.70, 0.60), k)
-	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.62, k)
+	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.46, k)
 	_old_air.ambient_light_sky_contribution = lerpf(out.ambient_light_sky_contribution, 0.0, k)
 
 
