@@ -176,7 +176,7 @@ func _doors() -> void:
 	var front := TownDoor.adopt(rooms, "FrontDoor", Transform3D(Basis(), Vector3(0, 0.06, 4.0)),
 			[[p.DoorFrontL, -176.0], [p.DoorFrontR, 176.0]], {"hang": -0.415})
 	TownDoor.adopt(rooms, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.06, -4.0)),
-			[[p.DoorBackL, 174.0], [p.DoorBackR, -174.0]], {"hang": 0.07})
+			[[p.DoorBackL, -186.0], [p.DoorBackR, 186.0]], {"hang": 0.07})
 	front.moved.connect(func(open: bool) -> void:      # the shop bell; customers ring it themselves (ApothecaryWork)
 		if open and front.opened_by_player:
 			Sfx.at(self, "door", front.to_global(Vector3(0, 2.1, 0)), randf_range(0.96, 1.04), -8.0))

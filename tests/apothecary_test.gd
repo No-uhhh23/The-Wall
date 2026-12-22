@@ -64,6 +64,11 @@ func _run() -> void:
 	var b: Vector3 = home.back_door
 	var doors: Array = [home.rooms.get_node("FrontDoor"), home.rooms.get_node("BackDoor")]
 	ok(not doors[0].is_open and not doors[1].is_open, "both her doors are shut")
+	for d: TownDoor in doors:      # half open, the leaves stand clear of the wall on the side they were hung
+		for a: Array in d._ajar:
+			var half_way: Transform3D = (a[1] as Transform3D) * Transform3D(Basis(Vector3.UP, a[2] * 0.5), Vector3.ZERO)
+			var across := Vector3(1 if half_way.origin.x < 0 else -1, 0, 0)
+			ok((half_way.basis * across).z < -0.9, "%s of %s swings %s" % [a[0].name, d.name, "into the shop" if d == doors[0] else "out to the garden"])
 	ok(p.collision_mask & TownDoor.LAYER != 0, "and solid to her")
 	for leg: Array in [["through the front door", home.from_door(Vector3(0, 0, -1.2))], ["round the counter", home.from_door(Vector3(2.4, 0, -2.6))],
 			["past it", b + home.global_basis * Vector3(2.4, 0, 2.0)], ["to the back door", b + home.global_basis * Vector3(0, 0, 1.2)], ["out to the field", home.field_middle],
@@ -72,10 +77,12 @@ func _run() -> void:
 		if leg[0] == "through the front door":
 			ok(doors[0].is_open and doors[0].opened_by_player, "the front pair swung open for her")
 			var leaf: Node3D = home.rooms.parts.DoorFrontL
-			var wide := leaf.transform
+			var wide: Transform3D = doors[0]._ajar[0][1]
 			doors[0].close()
-			for i in 60:
+			for i in 240:
 				await physics_frame
+				if doors[0]._t <= 0.0:
+					break
 			ok(not doors[0].is_open and rad_to_deg(wide.basis.z.angle_to(leaf.transform.basis.z)) > 150.0, "and shuts behind her")
 		elif leg[0] == "out to the field":
 			ok(doors[1].is_open, "the back pair swung open for her")

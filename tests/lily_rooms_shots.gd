@@ -106,7 +106,7 @@ func _initialize() -> void:
 			continue
 		for d: TownDoor in [rooms.get_node("FrontDoor"), rooms.get_node("BackDoor")]:
 			d.is_open = not k.begins_with("shut")
-			d._t = 0.45 if k.begins_with("ajar") else float(d.is_open)
+			d._t = 0.2 if k.begins_with("ajar") else float(d.is_open)
 			d._pose()
 		cam.global_position = r.node.to_global(VIEWS[k][0])
 		cam.look_at(r.node.to_global(VIEWS[k][1]))
