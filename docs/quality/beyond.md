@@ -6,31 +6,31 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ruins of Caer Vel | todo | | |
-| Hollowmere Keep | todo | | |
-| Duskhold | todo | | |
-| Thornwatch | todo | | |
-| Frostfang Citadel | todo | | |
-| Sunscar Bastion | todo | | |
+| Ruins of Caer Vel | todo | | good by day; dark windows and gate at night |
+| Hollowmere Keep | todo | | good by day; dark windows and gate at night; stones too contrasty |
+| Duskhold | todo | | good, day and night |
+| Thornwatch | todo | | good by day; dark windows and gate at night; stones too contrasty |
+| Frostfang Citadel | todo | | good by day; dark windows and gate at night |
+| Sunscar Bastion | todo | | good by day; dark windows and gate at night |
 | Castle rooms, chapel and crypts | todo | | |
 
 ## Landmarks
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Beacon of Aster | todo | | |
-| The Elder Tree | todo | | |
-| The Drowned Temple | todo | | |
-| The Geode Crown | todo | | |
-| The Ember Forge | todo | | |
-| The Sunken Colossus | todo | | |
-| The Frozen Falls | todo | | |
+| Beacon of Aster | todo | | fix: flat panes close up, cut into the grass |
+| The Elder Tree | todo | | good |
+| The Drowned Temple | todo | | good |
+| The Geode Crown | todo | | good; floor edge cut off |
+| The Ember Forge | todo | | good |
+| The Sunken Colossus | todo | | good |
+| The Frozen Falls | todo | | good |
 | The Giant's Stair | todo | | |
-| Millbrook | todo | | |
-| The Sunscar Arch | todo | | |
-| Titan's Ribs | todo | | |
-| The Old Circle | todo | | |
-| The Watchers | todo | | |
+| Millbrook | todo | | houses good; fix: bare lawn, no paths |
+| The Sunscar Arch | todo | | good from afar |
+| Titan's Ribs | todo | | good; bare lawn |
+| The Old Circle | todo | | stones good; fix: bare lawn |
+| The Watchers | todo | | good |
 | The Wall seen from beyond | review | broken crags, storm with depth by day, dark at night | good; storm band too flat by day |
 
 ## Small places
@@ -47,7 +47,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | dig site | review | modelled anew, every one different, holds finds | good |
 | stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
-| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts |  |
+| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
 | loot satchels and caches | review | 15 kinds of small finds; no place empty | |
@@ -128,24 +128,24 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | hedge king barrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| shepherds tithe | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| shepherds tithe | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | lantern hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | hermit root cellar | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | whispering icefall | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | sleeping thane | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | sundial of kesh | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| vulture spire | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| vulture spire | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | bellwater chapel | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | bog witch stash | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | cinder runes | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | obsidian mirror | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | prism choir | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | glasswind perch | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| cairn nine horns | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| cairn nine horns | review | rock, floor, dripstone, stones, statues modelled anew | good; horns flat white |
 | stonehorn delve | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | wardens vault | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | weir hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| foxglove den | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| foxglove den | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | weavers larder | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | rootbound shrine | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | frostbitten den | review | rock, floor, dripstone, stones, statues modelled anew |  |
@@ -153,7 +153,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | tomb robbers hole | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | basilisk burrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | drowned crypt | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| lurkers gullet | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| lurkers gullet | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | smothered forge | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | ember hermitage | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | geode heart | review | rock, floor, dripstone, stones, statues modelled anew |  |
