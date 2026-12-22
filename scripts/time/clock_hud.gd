@@ -51,10 +51,12 @@ func _process(_delta: float) -> void:
 
 
 func _refresh() -> void:
+	var show_it := true
 	if _follow and is_instance_valid(_follow):
-		visible = _follow.visible
+		show_it = _follow.visible
 	if _loading and is_instance_valid(_loading):
-		visible = not _loading.visible
+		show_it = not _loading.visible
+	visible = show_it and DialogueBox.speaking == 0
 	var txt_day := "Day %d" % WorldTime.day()
 	var txt_time := "%s   %s" % [WorldTime.clock_text(), WorldTime.part_of_day()]
 	if _day.text != txt_day:

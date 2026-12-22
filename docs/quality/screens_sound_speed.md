@@ -10,34 +10,34 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | character select | review | lights cut to under half: skin and white cloth were burnt out; dark backing behind the class text; the final light looked at on Lily and Argent only | |
 | save files | todo | | |
 | HUD: health, stamina, minimap, compass | todo | | |
-| inventory | todo | | good; Equip and Drop now always in view |
+| inventory | review | text easier to read, Equip and Drop in view, seen at 1280x720 | good; Equip and Drop now always in view |
 | map and fast travel | todo | | land beyond good; opens on the southern half, nothing says more lies north |
 | skill tree | review | each of the 152 skills has its own picture (were random strokes); names readable over the lines; all nine pages looked at at 1280x720 | good |
 | quests | todo | | good |
-| shops and forge | todo | | |
-| friends and people | todo | | good |
+| shops and forge | review | forge page was wider than the screen, upgrade numbers wrapped letter by letter, stamina cost shown as better when higher: fixed; stall and forge looked at, not in the town itself | |
+| friends and people | review | names and notes easier to read, seen at 1280x720 | good |
 | creatures log | todo | | good |
-| settings | todo | | good |
+| settings | review | labels easier to read, seen at 1280x720 | good |
 | songbook | todo | | good |
-| dialogue box | todo | | good; hide the HUD behind it |
+| dialogue box | review | bars, compass and clock step aside while someone speaks; checked by a test, not looked at in the town | good; hide the HUD behind it |
 | brewing gauges | todo | | |
 
 ## Loading scenes
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| ashen embers | todo | | |
-| deepwood fireflies | todo | | |
-| floating isles | todo | | |
-| frostpeak aurora | todo | | |
-| lantern night | todo | | |
-| mirefen waters | todo | | |
-| relic shrine | todo | | |
-| sea of clouds | todo | | |
-| shimmer prism | todo | | |
-| starfall | todo | | |
-| sunscar mesas | todo | | |
-| verdant petals | todo | | |
+| ashen embers | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| deepwood fireflies | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| floating isles | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| frostpeak aurora | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| lantern night | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| mirefen waters | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| relic shrine | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| sea of clouds | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| shimmer prism | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| starfall | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| sunscar mesas | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
+| verdant petals | ok | two frames 1.5 s apart, by itself; the picture is good; while it loads there is now a dark ground instead of grey | |
 | never freezes: new game, continue, beyond, back | todo | | |
 
 ## Effects
@@ -49,7 +49,7 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | snow | todo | | |
 | ash | todo | | |
 | fog and haze | todo | | |
-| weapon trails | todo | | |
+| weapon trails | review | were drawn up to 1.7 m beside the blade; now one arc from the blade, painted crescent gone; seen with a sword, light and heavy | |
 | spells and abilities | review | all rebuilt, each school its own stuff (PR 170); steel blades burst out of the ground in a ring and thrown ones stick in it, seen on grass in the Vale; casts light the ground at night | good; steel needs more punch |
 | hits and blood | review | blood drops, sparks as needles and a short star; filmed on the stage by day and night (PR 170) | |
 | boss hazards | review | rebuilt (PR 170); warnings glow with a dark rim and a pale inner edge; red sand looked at again by day and at 23 h | |

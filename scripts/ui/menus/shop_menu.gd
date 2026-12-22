@@ -18,6 +18,7 @@ signal closed
 
 const WeaponUpgrade := preload("res://scripts/items/weapon_upgrade.gd")
 const ForgePanel := preload("res://scripts/ui/menus/forge_panel.gd")
+const InventoryTab := preload("res://scripts/ui/menus/tabs/inventory_tab.gd")
 const BACKDROP_SHADER := "res://scenes/ui/menus/menu_backdrop.gdshader"
 
 var shop: Dictionary = {}
@@ -158,6 +159,7 @@ func _set_forging(on: bool) -> void:
 		_tabs.get_child(1 if on else 0).set_pressed_no_signal(true)
 		return
 	_forging = on
+	_tabs.get_child(1 if on else 0).button_pressed = true      # also when U was pressed, not the tab
 	_sel = {}
 	_refresh()
 	_focus_first()
@@ -297,8 +299,8 @@ func _refresh() -> void:
 		if price > 0:
 			sellable += 1
 		_pack.add_child(_row("pack", i, it, int(e.count), price, price > 0, true,
-				"best price for ore" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
-				else ("best price: collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
+				"best price" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
+				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
 	if PlayerData.bag.is_empty():
 		_pack.add_child(_empty("Your pack is empty."))
 	_pack_caption.text = "%d / %d slots  ·  %s" % [PlayerData.bag.size(), PlayerData.bag_capacity,
@@ -378,7 +380,7 @@ func _empty(text: String) -> Label:
 
 func _section_label(text: String) -> Control:
 	var v := UiTheme.vbox(0)
-	v.add_child(UiTheme.label(text.to_upper(), "Subheading"))
+	v.add_child(UiTheme.label(text.to_upper(), "Subheading", true))      # wraps: a long rank name used to widen the whole column
 	v.add_child(UiTheme.divider(false))
 	return v
 
@@ -549,7 +551,7 @@ func _show_detail() -> void:
 				var d := v - float(worn.stats.get(k, 0))
 				if absf(d) > 0.001:
 					diff.text = ("+" if d > 0 else "") + _fmt(k, d)
-					diff.add_theme_color_override("font_color", UiTheme.C.good if d > 0 else UiTheme.C.bad)
+					diff.add_theme_color_override("font_color", UiTheme.C.good if (d < 0) == (k in InventoryTab.LOWER_IS_BETTER) else UiTheme.C.bad)
 			grid.add_child(diff)
 		_detail.add_child(grid)
 		if not worn.is_empty() and worn.id != it.id:
@@ -628,6 +630,8 @@ static func _who_buys(it: Dictionary) -> String:
 
 
 static func _fmt(stat: String, v: float) -> String:
+	if stat in InventoryTab.PERCENT_STATS and absf(v) <= 1.0:
+		return "%d%%" % roundi(v * 100.0)
 	if stat == "speed" or absf(v - roundf(v)) > 0.001:
 		return ("%.2f" % v).trim_suffix("0") if absf(v) < 10.0 else "%.1f" % v
 	if stat in ["crit", "block"]:
@@ -759,7 +763,11 @@ func _build() -> void:
 	mid.add_child(mid_scroll)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid_scroll.add_child(_detail)
+	var clear_of_bar := MarginContainer.new()
+	clear_of_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	clear_of_bar.add_theme_constant_override("margin_right", 10)
+	clear_of_bar.add_child(_detail)
+	mid_scroll.add_child(clear_of_bar)
 	body.add_child(mid)
 	_pack_caption = UiTheme.label("", "Caption")
 	_pack = _list_panel(body, "Your pack", _pack_caption)
@@ -801,6 +809,11 @@ func _list_panel(parent: Control, heading: String, caption: Label) -> VBoxContai
 			_tabs.add_child(tb)
 		hrow.add_child(_tabs)
 	if caption:
+		# Gives way when the row is tight, instead of pushing the page off the screen.
+		hl.size_flags_horizontal = Control.SIZE_FILL
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		hrow.add_child(caption)
 	v.add_child(hrow)
 	v.add_child(UiTheme.divider(false))

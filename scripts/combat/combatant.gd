@@ -538,8 +538,8 @@ func _on_strike(m: Dictionary) -> void:
 		_release_spell(m)
 		return
 	var reach: float = weapon.reach + float(m.reach)
-	_slash_fx(m, reach)
-	_start_trail(m)
+	if not _start_trail(m):      # the blade itself draws the stroke; the painted arc is for weapons without a point
+		_slash_fx(m, reach)
 	CombatSounds.play("swing_heavy" if m.heavy or weapon.weight > 5.0 else "swing_light",
 			tip_position(), {"weight": weapon.weight})
 	var base := weapon.damage * float(m.mult)
@@ -617,12 +617,13 @@ func _weapon_model() -> Node3D:
 	return null
 
 
-func _start_trail(m: Dictionary) -> void:
+func _start_trail(m: Dictionary) -> bool:
 	if not weapon.is_melee() or weapon.kind == "fists":
-		return
+		return false
 	var t := WeaponTrail.ensure(_weapon_model())
 	if t:
 		t.start(CombatFX.ink_color(weapon.damage_type), bool(m.heavy))
+	return t != null
 
 
 func _stop_trail() -> void:

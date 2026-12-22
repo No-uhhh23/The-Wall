@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders the trade screen and a stall keeper to user://shots/shop_*.png.
 ## Needs a renderer:  godot --audio-driver Dummy --path . --script res://tests/shops_shots.gd
+## -- --plain: only the trade screens, over a plain backdrop (seconds, not minutes, in the cloud)
 
 func _initialize() -> void:
 	root.size = Vector2i(1920, 1080)
@@ -28,6 +29,9 @@ func _run() -> void:
 	PlayerData.add_item(&"frostpeak_pelt", 3)
 	PlayerData.add_item(&"cinder_ore", 5)
 	PlayerData.add_item(&"map_fragment_deepwood", 1)
+	if "--plain" in OS.get_cmdline_user_args():
+		await _plain()
+		return
 	change_scene_to_file("res://scenes/main.tscn")
 	await _frames(60)
 	var main := current_scene
@@ -65,4 +69,32 @@ func _run() -> void:
 		await _shot("trade_" + id)
 		sm.close()
 		await _frames(15)
+	quit()
+
+
+func _plain() -> void:
+	var back := ColorRect.new()
+	back.color = Color(0.3, 0.34, 0.3)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(back)
+	var sm := ShopMenu.new()
+	root.add_child(sm)
+	for id in ["stall_plate", "emberforge"]:
+		for shop: Dictionary in ShopCatalog.SHOPS:
+			if shop.id != id:
+				continue
+			sm.open(shop)
+			await _frames(30)
+			for c in sm._wares.get_children():
+				if c is Button:
+					c.pressed.emit()
+					break
+			await _frames(10)
+			await _shot("trade_" + id)
+			if id == "emberforge":
+				sm._set_forging(true)
+				await _frames(20)
+				await _shot("forge")
+			sm.close()
+			await _frames(15)
 	quit()

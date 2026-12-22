@@ -59,7 +59,9 @@ static func _stats(box: VBoxContainer, now: Dictionary, next: Dictionary) -> voi
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		grid.add_child(nm)
 		grid.add_child(UiTheme.label(_num(k, a), "StatValue"))
-		grid.add_child(_coloured("to " + _num(k, b) if b > a else "", "Caption", UiTheme.C.good))
+		var then := _coloured("to " + _num(k, b) if b > a else "", "Caption", UiTheme.C.good)
+		then.autowrap_mode = TextServer.AUTOWRAP_OFF      # a wrapping label in a grid shrinks to one letter a line
+		grid.add_child(then)
 	box.add_child(grid)
 
 
