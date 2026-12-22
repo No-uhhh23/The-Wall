@@ -52,8 +52,8 @@ void fragment() {
 		float s = floor(ang * 14.0 / 6.28318);
 		float off = (sn_hash(vec2(s, 3.0)) - 0.5) * 0.6;
 		float crack = fx_line(fract(ang * 14.0 / 6.28318) - 0.5 + off + (n - 0.5) * 0.35, 0.035 / max(r, 0.15)) * step(sn_hash(vec2(s, 9.0)) * 0.35, r);
-		a = clamp(cover * crack * 0.9 + band * 0.7, 0.0, 1.0);
-		c = fx_lit(vec3(0.10, 0.075, 0.05)) * cover * crack + vec3(0.50, 0.78, 1.15) * (band * (0.5 + fine) + cover * crack * smoothstep(front - 0.5, front, r) * ring_on);
+		a = clamp(cover * crack * 0.9 + band * 0.92, 0.0, 1.0);
+		c = fx_lit(vec3(0.10, 0.075, 0.05)) * cover * crack + vec3(0.64, 0.70, 0.84) * (band * (0.5 + fine) + cover * crack * smoothstep(front - 0.5, front, r) * ring_on);
 	} else {
 		float tick = step(0.55, sn_hash(vec2(floor(ang * 16.0), 1.0))) * smoothstep(front - 0.28, front, r);
 		a = clamp(band * 0.7 + cover * 0.12, 0.0, 1.0);

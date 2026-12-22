@@ -3640,3 +3640,17 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
   because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
   were remade: they looked like stacked discs and hid the keeper.
+
+## What magic is made of (Dec 22, thread "Check every character, creature and item")
+
+- `scripts/skills/spell_art.gd` (SpellArt) draws every spell, shot, boss hazard and death effect. The colour a caller passes picks the
+  school (`SpellArt.school`), the school picks the stuff: flames, water, leaves and thorns, torn shadow, steel, plain light. Callers
+  keep using `SkillFx`, `CombatFX`, `MobFx`; those only arrange SpellArt's parts (puffs, ground, ribbon, trail, wall, skin, ghost).
+- Shaders: `art/shaders/fx_*.gdshader`, shared part `include/fx_common.gdshaderinc`. They are unshaded with premultiplied alpha, so one
+  drawing glows and darkens; keep `fog_disabled` (fog showed the empty corners of every quad). The AgX look washes out bright colours:
+  stay near 1.0, never "energy 4".
+- No opaque ball or flash may hide the enemy. Look at a change with `tests/fx_strips.gd` (every effect as a filmstrip, `--far`, `--night`)
+  and in the real land with `tests/look.gd --mobs=moss_boar --meet=12 --fx=fire,water,life,void,metal`.
+- One-shot CPUParticles3D: set `emitting = false`, add, place, then `emitting = true`. Otherwise the first puffs start at the origin.
+- A tree drawn on its own (`PlantMesh.lod`) needs a MultiMesh with instance colours and a PlantField somewhere in the scene, or only its
+  far shape shows.
