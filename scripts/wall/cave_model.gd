@@ -114,8 +114,8 @@ func _fog(cam: Camera3D) -> void:
 	var within := clampf((WallCavern.FACE_Z + 8.0 - cam.global_position.z) / 22.0, 0.0, 1.0)
 	var c := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
 	var f := Vector4(c.r, c.g, c.b, env.fog_density * lerpf(0.25, 1.0, within) if env.fog_enabled else 0.0)
-	for i in 2:
-		_mats[i].set_shader_parameter("fog", f)
+	for m: ShaderMaterial in _mats.slice(0, 2):      # the rock (none yet while the cave loads)
+		m.set_shader_parameter("fog", f)
 
 
 ## Mixes the baked light for this moment.
