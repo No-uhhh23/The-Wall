@@ -64,8 +64,12 @@ func _initialize() -> void:
 		cam.fov = float(p[3])
 		vista.set_lens(cam.fov < 50.0)
 		cam.rotation = Vector3(deg_to_rad(float(p[2])), PI - deg_to_rad(float(p[1])), 0)
+		if args.has("steps"):      # cost against looks
+			vista._clouds[0].set_shader_parameter("steps", int(args.steps))
+		var t1 := Time.get_ticks_msec()
 		for i in 3:
 			await process_frame
+		print("FRAMES %d ms each" % ((Time.get_ticks_msec() - t1) / 3))
 		var n := int(args.get("avg", "1"))      # --avg=8: about what FSR 2 makes of the grain
 		vista.grain_moves = n > 1
 		for i in n:
