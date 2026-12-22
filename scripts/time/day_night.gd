@@ -302,6 +302,7 @@ func update_now() -> void:
 	sky_mat.set_shader_parameter("star_amount", float(k.get("stars", 0.0)))
 	sky_mat.set_shader_parameter("star_rotation", h / 24.0 * TAU)
 	var night := maxf(WorldTime.night_amount(h), gloom)
+	RenderingServer.global_shader_parameter_set(&"night_amount", night)   # dark_floor.gdshaderinc: moon_fill
 	sky_mat.set_shader_parameter("moon_amount", maxf(smoothstep(0.15, 0.7, night), smoothstep(0.5, 0.9, gloom)) * smoothstep(-0.08, 0.05, moon.y))
 	sky_mat.set_shader_parameter("cloud_coverage", float(_base.get("cloud_coverage", 0.45)))
 	sky_mat.set_shader_parameter("ground_color", (k["horizon"] as Color).lerp(Color(0.42, 0.5, 0.6), 0.5) * lerpf(1.0, 0.35, night))
