@@ -46,7 +46,7 @@ static func level(id: String, p: Vector2, was: float, top: float) -> float:
 		var a := p.angle()
 		var shore := MERE + 2.6 * sin(a * 3.0 + 0.7) + 1.7 * sin(a * 7.0 + 2.1)
 		# The road comes in from the south over dry land as far as the first planks.
-		shore -= 3.5 * smoothstep(0.35, 0.1, absf(angle_difference(a, -PI * 0.5)))
+		shore -= 13.5 * smoothstep(0.35, 0.1, absf(angle_difference(a, -PI * 0.5)))
 		var t := smoothstep(shore + 9.0, shore - 5.0, r)
 		out = lerpf(out, MERE_BED, t)
 	return out

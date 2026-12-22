@@ -11,13 +11,13 @@ import numpy as np
 
 HOUSES = {
     'candlewake': {      # two crowded clusters, a gap between them on the right of the gate
-        'wakehouse': (-12, -31, (0, -27)), 'kiln_tongs': (-23, -12, (-6, -10)), 'home_c': (-31.5, -4, (-29, 8)), 'home_d': (-24, -28, (-16, -20)), 'chandlery': (-20, 9, (-4, 6)), 'bricked_b': (-31, 17, (-20, 23)),
-        'second_shift': (21, -6, (4, -6)), 'home_a': (27, -18, (15, -21)), 'home_b': (30.3, -.5, (31, 14)), 'home_e': (27, 13, (13, 11)), 'bricked_a': (38, 11, (32, 24)), 'home_f': (21, 29, (10, 20)),
-        'chapel': (5, 37, (2, 12)), 'hives': (-11, 29, (-6, 14)),
+        'wakehouse': (-9.8, -25.4, (0, -22.1)), 'kiln_tongs': (-18.9, -9.8, (-4.9, -8.2)), 'home_c': (-25.8, -3.3, (-23.8, 6.6)), 'home_d': (-19.7, -23, (-13.1, -16.4)), 'chandlery': (-16.4, 7.4, (-3.3, 4.9)), 'bricked_b': (-25.4, 13.9, (-16.4, 18.9)),
+        'second_shift': (17.2, -4.9, (3.3, -4.9)), 'home_a': (22.1, -14.8, (12.3, -17.2)), 'home_b': (24.8, -.4, (25.4, 11.5)), 'home_e': (22.1, 10.7, (10.7, 9)), 'bricked_a': (31.2, 9, (26.2, 19.7)), 'home_f': (17.2, 23.8, (8.2, 16.4)),
+        'chapel': (4.1, 30.3, (1.6, 9.8)), 'hives': (-9, 23.8, (-4.9, 11.5)),
     },
-    'stillreed': {
-        'loom_hall': (0, 31, (0, 10)), 'eel_house': (-27, 9, (-10, 3)), 'soft_landing': (27, 13, (10, 5)), 'rush_sole': (-19, -17, (-8, -8)), 'glow_jars': (19, -17, (8, -8)),
-        'belfry': (-25, 34, (-9, 14)), 'home_a': (-37, -10, (-22, -8)), 'home_b': (35, -5, (22, -5)), 'home_c': (43, 12, (34, 10)), 'home_d': (24, 33, (14, 24)), 'home_e': (33, 26, (24, 18)),
+    'stillreed': {      # round the Bell Pool (0, 0); the biggest willow stands well off to the left
+        'loom_hall': (3, 27, (0, 8)), 'eel_house': (-24, 6, (-11, 2)), 'soft_landing': (24.5, 9, (11, 4)), 'rush_sole': (-18, -17, (-8, -9)), 'glow_jars': (17.5, -13.5, (9, -7)),
+        'belfry': (-20.5, 29, (-9, 12)), 'home_a': (-33, -9, (-22, -8)), 'home_b': (31, -9, (21, -6)), 'home_c': (28, -24, (18, -18)), 'home_d': (22, 27, (12, 21)), 'home_e': (-35, 20, (-26, 16)),
     },
     'nevertide': {
         'patience': (0, 27, (0, 10)), 'capsize': (27, -6, (8, -4)), 'good_measure': (-27, -9, (-8, -6)), 'second_wife': (-31, 19, (-10, 10)), 'compass_rose': (29, 27, (12, 12)),
@@ -43,16 +43,16 @@ def _in(town, name, p, look=0.):
 DECK = -2.2          # Stillreed's boardwalks: 1.4 m over the water (the real sea level), below the bank the road comes in on
 SPOTS = {
     'candlewake': {
-        'gate': ((0, 0, -53), 180), 'hall': _in('candlewake', 'wakehouse', (0, .05, .3)), 'inn': _in('candlewake', 'second_shift', (0, .05, 2.2), 180), 'cellar': ((0, .05, 3.4), 180), 'shrine': _in('candlewake', 'chapel', (0, .05, 0), 180),
-        'lookout': ((0, 21.1, .2), 0), 'long_candle': ((0, .03, -6.5), 180), 'lamp_ring': ((-30, 0, -44), 35), 'bricked_house': _in('candlewake', 'bricked_a', (0, 0, 6.), 180),
-        'edda': _in('candlewake', 'wakehouse', (.4, .05, -1.)), 'osk': ((-6.6, .03, 9.4), 60), 'mirren': _in('candlewake', 'hives', (0, .03, 2.)), 'jonah': _in('candlewake', 'second_shift', (-2.2, .05, -.2), 40), 'petra': _in('candlewake', 'kiln_tongs', (0, .05, 5.6)),
-        'lumen': _in('candlewake', 'chapel', (.8, .05, -1.6)), 'hob': _in('candlewake', 'second_shift', (0, .05, -2.2)), 'pike': ((3.6, 0, -50), 0),
+        'gate': ((0, 0, -43), 180), 'hall': _in('candlewake', 'wakehouse', (0, .05, .3)), 'inn': _in('candlewake', 'second_shift', (0, .05, 2.2), 180), 'cellar': ((0, .05, 3.4), 180), 'shrine': _in('candlewake', 'chapel', (0, .05, 1.6), 180),
+        'lookout': ((0, 21.1, .2), 0), 'long_candle': ((0, .03, -6.5), 180), 'lamp_ring': ((-28, 0, -34), 40), 'bricked_house': _in('candlewake', 'bricked_b', (0, 0, 5.6), 180),
+        'edda': _in('candlewake', 'wakehouse', (.4, .05, -1.75)), 'osk': ((-6.6, .03, 9.4), 60), 'mirren': _in('candlewake', 'hives', (0, .03, 2.)), 'jonah': _in('candlewake', 'second_shift', (-2.2, .05, -.2), 40), 'petra': _in('candlewake', 'kiln_tongs', (0, .05, 5.6)),
+        'lumen': _in('candlewake', 'chapel', (.8, .05, -1.6)), 'hob': _in('candlewake', 'second_shift', (0, .05, -2.2)), 'pike': ((3.4, 0, -40.5), 0),
     },
     'stillreed': {
-        'gate': ((0, .1, -53), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK, 2.)), 'inn': _in('stillreed', 'soft_landing', (0, DECK, 1.5), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK, -8.)), 'shrine': ((0, DECK, 13.2), 0), 'lookout': _in('stillreed', 'belfry', (0, 15.4, 0)),
-        'bell_pool': ((0, DECK, -13.2), 180), 'belfry': _in('stillreed', 'belfry', (0, DECK, 4.6), 180), 'ferry': ((47, DECK, -22), -90),
-        'oona': _in('stillreed', 'loom_hall', (0, DECK, -2.)), 'hesk': _in('stillreed', 'belfry', (1.4, DECK, 4.)), 'tilly': ((11.5, DECK, 7.), 60), 'ferrin': ((45, DECK, -20), -90), 'marl': _in('stillreed', 'eel_house', (0, DECK, -.6)),
-        'nessa': _in('stillreed', 'rush_sole', (0, DECK, -1.4)), 'dob': _in('stillreed', 'glow_jars', (0, DECK, -1.3)), 'wyn': _in('stillreed', 'soft_landing', (.6, DECK, -1.8)),
+        'gate': ((0, 0, -50), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK + .06, 4.6)), 'inn': _in('stillreed', 'soft_landing', (0, DECK + .06, 1.6), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK + .06, -7.6)), 'shrine': ((-9.5, DECK + .02, 9.), -45), 'lookout': ((-22.3, 11.4, 26.6), -39.8),
+        'bell_pool': ((0, DECK + .02, -12.6), 180), 'belfry': _in('stillreed', 'belfry', (0, DECK + .02, 5.2), 180), 'ferry': ((36.5, DECK + .02, 8.5), -90),
+        'oona': _in('stillreed', 'loom_hall', (.9, DECK + .06, 3.6)), 'hesk': _in('stillreed', 'belfry', (1.6, DECK + .02, 4.4)), 'tilly': ((-12.3, DECK + .02, 3.6), -100), 'ferrin': ((35.5, DECK + .02, 10.), -90), 'marl': _in('stillreed', 'eel_house', (0, DECK + .06, -1.4)),
+        'nessa': _in('stillreed', 'rush_sole', (0, DECK + .06, -1.5)), 'dob': _in('stillreed', 'glow_jars', (0, DECK + .06, -1.2)), 'wyn': _in('stillreed', 'soft_landing', (.6, DECK + .06, -1.7)),
     },
     'nevertide': {
         'gate': ((0, 0, -53), 180), 'hall': _in('nevertide', 'patience', (0, .3, 0)), 'inn': _in('nevertide', 'capsize', (0, .1, 1.5), 180), 'cellar': _in('nevertide', 'good_measure', (-5, .3, -.5)), 'shrine': _in('nevertide', 'compass_rose', (0, .2, 5.), 180), 'lookout': _in('nevertide', 'lighthouse', (0, 16.4, 1.9)),

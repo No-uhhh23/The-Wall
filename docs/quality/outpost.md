@@ -54,12 +54,12 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Bathhouse | done | clear rippling water over a sun mosaic, steam, tiles, columns; seen 13:00 and 22:00 in the town | good |
 | Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Chapel | done | coloured windows, round window over a real altar, brass road in the aisle, votive candles; seen 13:00 and 22:00 in the town | good; warmer candles at night |
+| Chapel | done | coloured windows, round window over a real altar, brass road in the aisle, votive candles; seen 13:00 and 22:00 in the town | good |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Ledge Tavern | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Loot Exchange | done | great scales, pigeonholes, chalked price slates, nets and trophies on timber frames; seen 13:00 and 22:00 in the town | good; floor a little empty |
+| Loot Exchange | done | great scales, pigeonholes, chalked price slates, nets and trophies on timber frames; seen 13:00 and 22:00 in the town | good |
 | North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Relic Vault | done | barred back room, chained relic, ribbed stone vault, slit windows; seen 13:00 and 22:00 in the town | good |
 | Runesmith | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |

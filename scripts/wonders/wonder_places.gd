@@ -112,6 +112,11 @@ static func _unfit(gen, d: Dictionary, q: Vector2, road: PackedVector2Array, ful
 		var back := q - dir * 9.0
 		if gen.height_at(out.x, out.y) > -0.7 or gen.height_at(back.x, back.y) > h + 4.0 or gen.height_at(back.x, back.y) < 0.3:
 			return INF
+		for a: float in [-0.12, 0.0, 0.12]:          # "sea": this many metres of open water in front
+			for r in range(60, int(d.get("sea", 0)) + 1, 20):
+				var o := q + dir.rotated(a) * r
+				if gen.height_at(o.x, o.y) > -1.0:
+					return INF
 		return 0.0
 	if h < 1.6 and not d.get("wet", false):
 		return INF
