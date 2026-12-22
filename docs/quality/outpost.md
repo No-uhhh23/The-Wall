@@ -54,7 +54,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Bathhouse | done | clear rippling water over a sun mosaic, steam, tiles, columns; seen 13:00 and 22:00 in the town | good |
 | Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Chapel (Cathedral) | review | rebuilt Dec 22 at Noah's wish: ancient cathedral, carved drums, ribbed vaults with a hole, two towers, one fallen; seen 12:00 and 23:00 in the town | |
+| Chapel (Cathedral) | review | rebuilt Dec 22 at Noah's wish: ancient cathedral, carved drums, ribbed vaults with a hole, two towers, one fallen; then jointed pillars, new statues, worn doorstep, carved panel over the door; seen 12:00 and 23:00 in the town | |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |

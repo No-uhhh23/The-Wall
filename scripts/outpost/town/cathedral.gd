@@ -678,11 +678,11 @@ static func _west_front(b) -> void:
 	_face(tm, -1.36, 1.36, 2.4, 4.3, head, 12.15, 1.0, TRIM)
 	_band(tm, _outline(head), 12.15, _outline(head), 12.05, TRIM, false)
 	_roll(tm, _outline(head, 0.03), 12.15, 0.035, TRIM, 6, false)
-	sun(fine, Vector3(0, 3.74, 12.16), 0.15, TRIM)
+	sun(fine, Vector3(0, 3.76, 12.165), 0.19, "brass")      # gilded once, so it tells from the road
 	for s: float in [-1.0, 1.0]:      # the road to it, winding up from either side
 		fine.tube(range(12).map(func(k: int) -> Vector3:
 			var t := k / 11.0
-			return Vector3(s * lerpf(1.02, 0.3, t), lerpf(3.1, 3.66, t) + 0.05 * sin(t * 12.0), 12.155)), range(12).map(func(k: int) -> float: return lerpf(0.032, 0.014, k / 11.0)), TRIM, 5)
+			return Vector3(s * lerpf(1.02, 0.38, t), lerpf(3.1, 3.66, t) + 0.05 * sin(t * 12.0), 12.155)), range(12).map(func(k: int) -> float: return lerpf(0.042, 0.02, k / 11.0)), TRIM, 5)
 	_roll(tm, _outline(PORTAL_OUT, 0.1), lead + 0.03, 0.09, TRIM, 7)
 	_zigzag(fine, PORTAL_OUT, 0.21, lead + 0.03, TRIM, 21, 0.065, 0.05)
 	sun(fine, Vector3(0, 6.35, lead + 0.05), 0.42, TRIM)
