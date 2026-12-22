@@ -96,6 +96,8 @@ static func _parse(path: String) -> void:
 	var state := GLTFState.new()
 	var scene: Node3D = null
 	if doc.append_from_file(ProjectSettings.globalize_path(path), state) == OK:
+		for gm: GLTFMesh in state.get_meshes():   # the files bring no levels of detail: 30,000 triangles at any distance
+			gm.mesh.generate_lods(60.0, 25.0, [])
 		scene = doc.generate_scene(state) as Node3D
 	_parsed[path] = [state, scene]
 
@@ -211,7 +213,7 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					var throat := v[k].y > neck_y - THROAT and absf(v[k].x) < 0.085
 					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape, 1.0 - jaw)
 				arr[Mesh.ARRAY_COLOR] = col
-			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], _lods_of(am, i), am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
 		var overrides := []
 		for i in am.get_surface_count():
@@ -219,6 +221,23 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 		mi.mesh = out
 		for i in overrides.size():
 			mi.set_surface_override_material(i, overrides[i])
+
+
+## A surface's levels of detail, in the shape add_surface_from_arrays takes them.
+static func _lods_of(mesh: ArrayMesh, surface: int) -> Dictionary:
+	var out := {}
+	var data := RenderingServer.mesh_get_surface(mesh.get_rid(), surface)
+	for l: Dictionary in data.get("lods", []):
+		var bytes: PackedByteArray = l.index_data
+		if int(data.vertex_count) > 65536:
+			out[l.edge_length] = bytes.to_int32_array()
+			continue
+		var idx := PackedInt32Array()
+		idx.resize(bytes.size() / 2)
+		for k in idx.size():
+			idx[k] = bytes.decode_u16(k * 2)
+		out[l.edge_length] = idx
+	return out
 
 
 ## The base models' limbs are not as long as ours (a man's thigh is 8 cm short),
@@ -511,6 +530,8 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		_add_springs(got_springs, got_colliders)
 	if not hair_only:
 		face = VrmFace.on(model, look.get_parent() as Node3D)
+		if face:
+			_split_face(face.mesh)
 	if hair_only:
 		pass
 	elif own:
@@ -848,11 +869,13 @@ var _dyed := false   # vary() has given this body its own copies of the hair mat
 ## skull. What shows at an opening is the hair painted on the scalp (HairBack).
 ## Under a wide hat (CharacterLook.hat_brim > 0) the hair stays and ends inside the crown.
 func hatted(on: bool) -> void:
+	_ink(true)
 	var beside := look.get_node_or_null("VrmHair") as Node3D
 	var brim: float = look.hat_brim if on and _dyed else 0.0
 	_hat_mats.clear()
 	_brim(self, model_meshes(), brim)
 	if beside:
+		beside._ink(true)
 		beside._hat_mats.clear()
 		beside._brim(self, beside.model_meshes(), brim)
 	if _grown:
@@ -911,6 +934,7 @@ func model_meshes() -> Array:
 
 
 func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
+	_ink(true)
 	var copies := {}
 	for mi: MeshInstance3D in model_meshes():
 		for i in mi.get_surface_override_material_count():
@@ -974,6 +998,10 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 
 
 func _process(delta: float) -> void:
+	_far_check -= 1
+	if _far_check <= 0:
+		_far_check = 14 + get_instance_id() % 7
+		_far_lod()
 	if _springs:
 		_spring_lod(delta)
 	if face:
@@ -984,6 +1012,92 @@ func _process(delta: float) -> void:
 			var xf := Projection(skel.get_bone_global_rest(_head_i) * skel.get_bone_global_pose(_head_i).affine_inverse())
 			for m: ShaderMaterial in _bald_mats + _hat_mats:
 				m.set_shader_parameter("bald_xf", xf)
+
+
+## What cannot be seen from afar is not drawn: the ink line is 1.5 mm wide (a
+## seventh of a pixel at INK_FAR on a 1080p screen), and past FACE_FAR the face is
+## four surfaces without shapes instead of eight or nine with them.
+const INK_FAR := 12.0
+const FACE_FAR := 26.0
+const FACE_KEPT := ["Face_00_SKIN", "EyeWhite", "EyeIris", "FaceBrow"]
+static var _plain_faces := {}   # face mesh -> [far mesh, its surfaces' places in the face, shadow mesh]
+var _far_check := 0
+var _face_far: MeshInstance3D
+var _inked := {}                # material -> its ink, while that is off
+
+
+func _far_lod() -> void:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null or not is_visible_in_tree():
+		return
+	var d := cam.global_position.distance_to(look.global_position + Vector3(0, 1.5, 0)) * tan(deg_to_rad(cam.fov * 0.5)) / 0.7
+	_ink(d < INK_FAR + (1.0 if _inked.is_empty() else 0.0))
+	if _face_far == null or face == null:
+		return
+	var far := d > FACE_FAR - (1.0 if _face_far.visible else 0.0)
+	if far != _face_far.visible:
+		var kept: Array = _plain_faces[face.mesh.mesh][1]
+		for i in kept.size():
+			_face_far.set_surface_override_material(i, face.mesh.get_active_material(kept[i]))
+		_face_far.visible = far
+		face.mesh.visible = not far
+
+
+func _ink(on: bool) -> void:
+	if on:
+		for m: ShaderMaterial in _inked:
+			m.next_pass = _inked[m]
+		_inked.clear()
+		return
+	if not _inked.is_empty() or not (_dyed or hair_only):   # undyed materials are shared with everyone else
+		return
+	var mats := [_grown.material_override] if _grown else []
+	for mi: MeshInstance3D in model_meshes():
+		for i in mi.get_surface_override_material_count():
+			mats.append(mi.get_surface_override_material(i))
+	for m: ShaderMaterial in mats:
+		if m and m.next_pass:
+			_inked[m] = m.next_pass
+			m.next_pass = null
+
+
+## The face's far version and its shadow, one plain skin surface: the lids,
+## mouth and lashes used to be drawn into every shadow map as well.
+func _split_face(near: MeshInstance3D) -> void:
+	var mesh := near.mesh as ArrayMesh
+	if not _plain_faces.has(mesh):
+		var far := ArrayMesh.new()
+		var shade := ArrayMesh.new()
+		var kept := []
+		for want: String in FACE_KEPT:
+			for i in mesh.get_surface_count():
+				var m := near.get_active_material(i)
+				if m and m.resource_name.contains(want):
+					var arr := mesh.surface_get_arrays(i)
+					var flags := mesh.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+					far.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _lods_of(mesh, i), flags)
+					kept.append(i)
+					if shade.get_surface_count() == 0:
+						shade.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], _lods_of(mesh, i), flags)
+						shade.surface_set_material(0, m)
+		_plain_faces[mesh] = [far, kept, shade]
+	if (_plain_faces[mesh][1] as Array).is_empty():
+		return
+	near.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for what: String in ["FaceFar", "FaceShade"]:
+		var mi := MeshInstance3D.new()
+		mi.name = what
+		mi.mesh = _plain_faces[mesh][0 if what == "FaceFar" else 2]
+		mi.skin = near.skin
+		add_child(mi)
+		mi.global_transform = near.global_transform
+		mi.skeleton = mi.get_path_to(skel)
+		if what == "FaceFar":
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.visible = false
+			_face_far = mi
+		else:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 
 
 ## Hair and skirt physics is the dearest thing a person has (about 0.14 ms each
