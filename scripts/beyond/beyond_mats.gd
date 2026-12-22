@@ -79,6 +79,10 @@ const PALETTES := {
 		Color(0.3, 0.36, 0.2), Color(0.16, 0.2, 0.12), Color(0.5, 0.8, 0.2), Color(0.9, 0.8, 0.3), Color(0.2, 0.5, 0.4)],
 }
 
+## Light in the castles' rooms after dark ("lamp_<theme>": glass_<theme>, lit).
+const LAMPS := {"vale": Color(1.0, 0.56, 0.2), "highlands": Color(0.45, 1.0, 0.5), "frost": Color(0.42, 0.74, 1.0), "ashen": Color(1.0, 0.4, 0.12),
+	"shimmer": Color(0.78, 0.45, 1.0), "badlands": Color(1.0, 0.72, 0.26), "mire": Color(0.55, 1.0, 0.36)}
+
 static var _cache := {}
 
 
@@ -94,6 +98,7 @@ static func _ornament(key: String) -> ShaderMaterial:
 		"friezebig": d = [O.FRIEZE, Vector2(1.8, 1.8), c[0], c[1], c[2], c[3], {}]
 		"tiles": d = [O.TILE, Vector2(0.8, 0.8), c[3], c[1], c[2], c[4], {"gloss": 0.55, "weather": 0.2, "relief": 0.6}]
 		"glass": d = [O.GLASS, Vector2(0.42, 0.55), c[7], c[1], c[8], c[9], {"gloss": 0.6, "weather": 0.0, "emission": 0.9, "relief": 0.4}]
+		"lamp": d = [O.GLASS, Vector2(0.42, 0.55), c[7], c[1], c[8], c[9], {"gloss": 0.6, "weather": 0.0, "emission": 0.9, "relief": 0.4, "lamp": LAMPS[key.substr(cut + 1)]}]
 		"inlay": d = [O.FLOOR, Vector2(2.4, 2.4), c[0], c[1], c[2], c[3], {"gloss": 0.25, "weather": 0.25, "relief": 0.5}]
 		"roofs": d = [O.SCALES, Vector2(0.55, 0.42), c[5], c[6], c[2], c[0], {"gloss": 0.35, "weather": 0.4}]
 		"trim": d = [O.TRIM, Vector2(1.5, 0.75), c[0], c[1], c[2], c[3], {}]
@@ -130,6 +135,13 @@ static func get_mat(key: String) -> Material:
 	elif GLOWS.has(key):
 		var g: Array = GLOWS[key]
 		m = ArtStyle.glow(g[0], g[1])
+	elif key.begins_with("flame_") and LAMPS.has(key.trim_prefix("flame_")):
+		m = TownMats.flame_material(LAMPS[key.trim_prefix("flame_")])
+	elif key.ends_with("_grand"):
+		# a wall big enough to be seen whole: the stones agree with each other, and
+		# damp, moss and soot lie over many at once
+		m = get_mat(key.trim_suffix("_grand")).duplicate()
+		(m as ShaderMaterial).set_shader_parameter("grand", 1.0)
 	elif key.ends_with("_cut") and SURFACES.has(key.trim_suffix("_cut")):
 		# single dressed blocks of a region's stone (TownMesh.hewn), as TownMats does
 		var b: Array = SURFACES[key.trim_suffix("_cut")]

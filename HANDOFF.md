@@ -104,6 +104,7 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Insides (the Long Barrow): `wonder_gloom` laid over chests and finds, because the toon light ignores the dark. The opengl3 pictures of it in the full land come out black (light limit); take them with `--rendering-method forward_plus --rendering-driver vulkan` on the lawn.
 - `tests/wonder_play.gd` plays the five you do things with, using the real player's body (3 min, headless, `--fixed-fps 60`): the throw, the ride, the way out of the barrow, the bowling, the stones in the grass.
 - Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
+- **Small things** between the wonders (`small_catalog.gd`, `small/<script>.gd` extending `SmallWonder`): sixteen kinds, four to seven of each, put where the road is still empty (`WonderPlaces.sprinkle`; `SmallCatalog.APART` is how far apart things may be on the road, `SAME` how far apart two of a kind). Ids like `crows#2`; `turn_of` tells one from the next, `mine([...])` picks its words, colours and find. No banner, pin or XP. Freed again when the player is 320 m away. Test: `tests/small_wonders_test.gd` (1 min) also prints how much of the road is far from anything. Pictures: `wonder_shots.gd --only=crows#0`.
 - Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
 ## Three towns beyond the Wall (Dec 22, `scripts/beyond/towns/`, `tools/towns/`)
@@ -1524,6 +1525,16 @@ How it fits together:
   on its floors, every boss has a lair), `tests/mob_shots.gd` (gallery
   pictures, needs a renderer).
 
+### Bodies that must not tear, eyes, fire that dies (Dec 22)
+
+- `Man.apart` (`beasts_biped.py`) cuts a thin gap between arms and trunk/legs and never shares bones across it. Set it for wide bodies whose hands hang against the hips, or raised arms drag the hips along.
+- Rock bodies are built of `Crag` (`beast.py`): few deep flat faces; `beds` lays them in layers (Hoodoo Gargant). `mob_hide`'s stone breaks in plates.
+- `Quad.eye_at` only notes the eye; `go()` sets it on the finished skin, and `tufts` keeps hair away from it.
+- `mob_death.tint` with "embers": the body cools to dark ash within about 3.5 s of landing (`ash`, `heat` on `mob_hide`; the glow material goes out too).
+- Dust and spores use `art/shaders/dust_puff.gdshader` through `MobFx.puff_mat` (soft, lit). `_drop_arms` lays a dead biped's arms on the ground.
+- Dark hides at night: `moon_fill()` with the global `night_amount`; the material "wing" is thin skin that lets light through.
+- Pictures: `tests/look.gd --mobs=ids --meet=1` (4 m, eye height) or `--meet=20`; `tests/death_shots.gd --frames=0,1.4,3,5,8`; `tests/mob_strips.gd` for attacks. Run `mob_test` with `--fixed-fps 60` and also count "SCRIPT ERROR" in its log: it says PASS even when there are some.
+
 ### Deaths (`mob_death.gd`, Dec 17)
 
 Every monster dies one of several ways for its body plan, picked at random and
@@ -2468,6 +2479,10 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
 
+### Sculpted parts of chests (`loot_chests.gd`, Dec 22)
+
+`TownMesh` boxes cannot do wicker, roots or worn stone. Such parts are shaped on the loot bench (`scripts/loot/loot_chests.gd`, centimetres) and listed in `LootModels.PARTS`; `tests/loot_bake.gd` bakes them to `art/items/loot/chest_*.res` (run it after every change, `loot_test` compares). A chest hangs them on with `info.grown` (body) and `info.grown_lid` (hinge space): `[[part id, Transform3D], ...]`. The finish `"rock"` is the land's own photo stone (`rock_prop_pbr` with `carved`: vertex colour is the dirt in the cuts).
+
 ### Chest kinds (`scripts/loot/chest_models.gd`, `ChestModels`, Dec 20)
 
 Noah asked for many kinds of chest, plain to amazing, all far more detailed
@@ -2824,6 +2839,13 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - **Night behind hills**: `BeyondAtmosphere._moonlit` raises the skylight after dark, so shaded ground is dark, not black. The Nightfold has its own.
 - Hidden places wear darker, dirtier copies of the castles' stone (`SecretMats._underground`).
 - **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
+- Castles: `BeyondMats` keys `lamp_<theme>` (window panes, `castle_ornament.gdshader`: `lamp_power`, dark by day), `flame_<theme>` (gate fires)
+  and `<stone>_grand` (calmer stones, stains, damp foot, soot: the `grand` uniform of `town_surface.gdshader`).
+- Ground cover at landmarks: the entry in `beyond.gd`'s `clear` list has a fourth value, the landmark. Trees keep the wide ring;
+  grass and flowers ask the landmark's solid shapes, one ray a square metre, as cells near you are planted (`_is_built`).
+  Meta `bare` = [[local x and z, radius]] for things without collision.
+- Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
+- Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

@@ -81,6 +81,8 @@ var _garrison: Array = []         # [local position, high]
 var _boss_spot := Vector3(0, 0.3, -27)
 var _chest_spot := Vector3.ZERO
 var _stairs: Array = []
+var _lamp := RandomNumberGenerator.new()      # which windows are lit after dark
+var _lit := 0.34                  # how many of them
 var _flames: Array = []           # local positions of the three wardflames
 
 
@@ -92,8 +94,9 @@ static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_v
 	c.gen = world
 	c.theme = theme_key if THEMES.has(theme_key) else "vale"
 	c.th = THEMES[c.theme]
-	c.stone = c.th.stone
-	c.dark = c.th.dark
+	c.stone = String(c.th.stone) + "_grand"
+	c.dark = String(c.th.dark) + "_grand"
+	c._lamp.seed = seed_value + 7
 	c.trim = "trim_" + c.theme
 	c.rng.seed = seed_value
 	await c._build()
@@ -286,10 +289,11 @@ func _lancet(c: Vector3, w: float, h: float, rich := false) -> void:
 	l.append(Vector2(hw, c.y))
 	var mid := Vector3(c.x, c.y + h * 0.4, c.z - 0.04)
 	var f := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
+	var pane := ("lamp_" if _lamp.randf() < _lit else "glass_") + theme
 	for i in l.size():
 		var a: Vector2 = l[i]
 		var b: Vector2 = l[(i + 1) % l.size()]
-		tm.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), "glass_" + theme, [], f)
+		tm.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), pane, [], f)
 	fd.push_at(Vector3(c.x, 0, 0))
 	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4)
 	fd.box(Vector3(0, c.y - 0.12, c.z - 0.2), Vector3(w + 0.7, 0.24, 0.42), trim, Vector3.ZERO, false)
@@ -326,7 +330,7 @@ func _rose(c: Vector3, r: float) -> void:
 	for k in 24:
 		var a := Vector2.from_angle(TAU * k / 24) * r
 		var b := Vector2.from_angle(TAU * (k + 1) / 24) * r
-		tm.tri(c + Vector3(0, 0, -0.04), c + _xy(a) + Vector3(0, 0, -0.04), c + _xy(b) + Vector3(0, 0, -0.04), "glass_" + theme, [], f)
+		tm.tri(c + Vector3(0, 0, -0.04), c + _xy(a) + Vector3(0, 0, -0.04), c + _xy(b) + Vector3(0, 0, -0.04), "lamp_" + theme, [], f)
 	var z := Vector3(0, 0, -0.2)
 	_ring(tm, c + z * 1.4, r + 0.15, 0.32, trim, 24)
 	_ring(fd, c + z * 1.1, r * 0.30, 0.09, trim, 16)
@@ -791,6 +795,7 @@ func _gatehouse() -> void:
 			tm.box(Vector3(-sx * 1.9, 0.8 + k * 1.7, -0.19), Vector3(3.7, 0.24, 0.08), "iron", Vector3.ZERO, false)
 		tm.pop()
 		_torch(Vector3(sx * 3.85, 3.2, z - 0.4), sx)
+		_cresset(Vector3(sx * 5.5, 5.4, f - 0.2))
 		_garrison.append([Vector3(sx * 3.0, top + 0.3, z + 1.0), true])
 	_garrison.append([Vector3(0, 0.2, z + 12.0), false])
 
@@ -1042,9 +1047,11 @@ func _keep_top() -> void:
 		_band(tm, -half, half, h - 3.4, 1.8, -0.06, "friezebig_" + theme)
 		_parapet(-half, half, h, 0.0)
 		var n := 4 if s % 2 == 0 else 3
+		_lit = 1.0 if s == 0 else 0.25      # one hall high in the keep is never dark
 		for k in n:
 			_lancet(Vector3((k - (n - 1) * 0.5) * half * 2.0 / n, 2.0, 0), 1.7, 6.8, true)
 		_pop()
+		_lit = 0.34
 		await Pace.rest("castle: upper keep")
 	for c in 4:
 		_pinnacle(Vector3((-1 if c % 2 == 0 else 1) * hx, y + h, zc + (-1 if c < 2 else 1) * hz), 1.5, 9.0)
@@ -1634,6 +1641,20 @@ func _torch(p: Vector3, side: float) -> void:
 	tm.cyl(p + Vector3(-side * 0.5, -0.15, 0), 0.09, 0.6, "timber", 8, 0.14)
 	tm.flame(p + Vector3(-side * 0.5, 0.42, 0), 0.4, 0.75)
 	_lights.append([p + Vector3(-side * 0.8, 0.8, 0), Color(1.0, 0.62, 0.32), 10.0])
+
+
+## An iron fire basket on an arm, out from a wall that faces -Z. It burns in the
+## castle's own colour.
+func _cresset(p: Vector3) -> void:
+	tm.tube([p + Vector3(0, -0.9, 0.2), p + Vector3(0, -0.75, -0.6), p + Vector3(0, -0.2, -1.15), p + Vector3(0, 0.1, -1.2)], [0.07, 0.06, 0.05, 0.05], "iron", 7)
+	var c := p + Vector3(0, 0.1, -1.2)
+	tm.lathe(c, [Vector2(0.0, -0.02), Vector2(0.2, 0.0), Vector2(0.34, 0.16), Vector2(0.3, 0.16), Vector2(0.0, 0.08)], 12, "iron")
+	for k in 7:
+		var d := Vector3(cos(TAU * k / 7.0), 0, sin(TAU * k / 7.0))
+		tm.tube([c + d * 0.32 + Vector3(0, 0.12, 0), c + d * 0.42 + Vector3(0, 0.42, 0), c + d * 0.36 + Vector3(0, 0.72, 0)], [0.028, 0.026, 0.012], "iron", 5)
+	tm.lathe(c + Vector3(0, 0.5, 0), [Vector2(0.4, 0.0), Vector2(0.44, 0.03), Vector2(0.4, 0.06)], 14, "iron")
+	tm.flame(c + Vector3(0, 0.1, 0), 1.0, 1.9, "flame_" + theme)
+	_lights.append([c + Vector3(0, 1.0, -0.4), BeyondMats.LAMPS[theme], 15.0])
 
 
 ## A long banner hanging in front of a wall that faces -Z.

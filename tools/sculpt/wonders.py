@@ -8,7 +8,7 @@ x right, y up, f forward (the game's -Z).
 import sys
 import monuments
 from monuments import *
-import feast, wayside
+import feast, wayside, small_things
 from feast import Rod
 
 
@@ -208,7 +208,7 @@ ALL = {"socket": (socket, 46000, 3000), "lid_up": (lambda: lid(True), 15000, 500
        "link": (link, 7000, 260), "staple": (staple, 9000, 300), "drifter": (drifter, 26000, 200),
        "walker_body": (walker_body, 16000, 200), "walker_leg": (lambda: walker_limb(True), 3500, 100), "walker_arm": (lambda: walker_limb(False), 3000, 100), "walker_foot": (lambda: walker_end(True), 4000, 100), "walker_hand": (lambda: walker_end(False), 4500, 100)}
 
-ALL.update(feast.ALL); ALL.update(wayside.ALL)
+ALL.update(feast.ALL); ALL.update(wayside.ALL); ALL.update(small_things.ALL)
 
 if __name__ == "__main__":
     want = [w for w in sys.argv[2:]] or list(ALL)

@@ -32,6 +32,22 @@ const VIEWS := {
 	"barrow": [["front", Vector3(-3.5, 1.9, -18), Vector3(0.3, 1.8, -5), 0.5], ["whole", Vector3(-17, 6, -14), Vector3(0, 1.0, 0), 0.5], ["passage", Vector3(0, 1.65, -8.6), Vector3(0.8, 1.2, -3.5), 0.5], ["bend", Vector3(0.75, 1.65, -2.7), Vector3(-0.5, 1.1, 1.8), 0.5], ["end", Vector3(-0.45, 1.65, 1.6), Vector3(-0.2, 0.8, 5.6), 0.5], ["it", Vector3(0.75, 1.65, -3.4), Vector3(-0.3, 1.2, 0.8), 2.9]],
 	"old_moss": [["side", Vector3(23, 2.0, -6), Vector3(15, 1.9, 0.5), 0.4], ["front", Vector3(18.6, 1.7, 8.0), Vector3(15.4, 2.1, 2.4), 0.4], ["back", Vector3(17.5, 7.5, -4.5), Vector3(14.8, 3.2, 1), 0.4]],
 	"ninepins": [["lane", Vector3(-1.8, 2.3, -13.0), Vector3(0.2, 0.9, 1.0), 0.5], ["pins", Vector3(-3.6, 1.7, -0.6), Vector3(0.2, 1.1, 5.6), 0.5], ["ball", Vector3(1.8, 1.6, -11.2), Vector3(0, 0.6, -9), 0.5]],
+	"scarecrow#0": [["back", Vector3(-2.0, 1.7, -6.0), Vector3(0, 1.1, 0), 0.1], ["close", Vector3(-0.6, 1.6, -2.1), Vector3(0, 1.35, 0), 0.4]],
+	"crows#0": [["ring", Vector3(-3.0, 1.9, -7.0), Vector3(0, 0.2, 0), 1.0], ["one", Vector3(-0.2, 1.0, -3.7), Vector3(0, 0.15, -2.0), 1.0, Vector3(0, 0, -7)], ["up", Vector3(-4.0, 1.7, -8.5), Vector3(0, 3.0, 0), 1.5, Vector3(0, 0, -4)]],
+	"still_warm#0": [["camp", Vector3(1.6, 1.7, -3.9), Vector3(-0.1, 0.45, 0.2), 1.0], ["gone", Vector3(1.4, 2.6, -4.2), Vector3(-1.4, 0.2, 3.0), 0.5], ["cup", Vector3(-1.7, 1.2, -1.6), Vector3(-0.3, 0.35, 0.1), 1.0]],
+	"own_grave#0": [["near", Vector3(-1.5, 1.8, -3.3), Vector3(0, 0.3, 0.3), 0.2], ["board", Vector3(0.0, 1.35, -0.7), Vector3(-0.3, 0.45, 1.0), 0.2]],
+	"dry_well#0": [["near", Vector3(-1.7, 1.7, -3.3), Vector3(0, 0.3, 0), 0.2], ["down", Vector3(0, 1.75, -1.25), Vector3(0, -0.6, 0.15), 0.2]],
+	"chimes#0": [["tree", Vector3(-1.0, 1.7, -5.8), Vector3(1.0, 2.0, 0), 0.5], ["hung", Vector3(1.1, 1.8, -1.7), Vector3(1.4, 2.0, 0), 0.5]],
+	"restack#0": [["up", Vector3(-1.2, 1.4, -2.4), Vector3(0, 0.5, 0), 0.2], ["down", Vector3(-1.2, 1.4, -2.4), Vector3(0, 0.4, 0), 1.7]],
+	"caged_bird#0": [["near", Vector3(-0.6, 1.7, -3.2), Vector3(0.4, 1.4, 0), 0.5], ["bird", Vector3(0.3, 1.55, -1.1), Vector3(0.71, 1.45, 0), 0.5]],
+	"knocking_trunk#0": [["shut", Vector3(-1.0, 1.6, -2.8), Vector3(0, 0.3, 0), 0.5], ["open", Vector3(0.7, 1.7, -1.7), Vector3(0, 0.35, 0), 1.0]],
+	"kite#0": [["up", Vector3(-6.0, 1.7, -9.0), Vector3(6, 14, 3), 0.2], ["kite", Vector3(0, 1.7, -4.0), Vector3(12, 42, 8), 0.2], ["reeled", Vector3(0.2, 1.7, -2.8), Vector3(0.4, 1.4, 0.2), 6.0]],
+	"whisper_stones#0": [["ring", Vector3(-3.0, 1.8, -7.0), Vector3(0, 0.9, 0), 0.5]],
+	"sat_down#0": [["near", Vector3(-0.9, 1.6, -3.4), Vector3(0, 0.5, 0), 0.2], ["page", Vector3(-0.25, 1.15, -1.35), Vector3(0, 0.55, 0), 0.2]],
+	"seed_clocks#0": [["field", Vector3(-2.0, 1.7, -8.0), Vector3(0, 0.6, 0), 0.5], ["burst", Vector3(-1.2, 1.4, -2.6), Vector3(0, 0.9, 0), 0.9, Vector3(0, 0, -0.5)], ["clock", Vector3(0, 1.1, -3.5), Vector3(0, 0.7, -2.0), 0.2, Vector3(0, 0, -9)]],
+	"watching_flowers#0": [["near", Vector3(-1.5, 1.7, -6.0), Vector3(0, 1.3, 0), 4.0], ["heart", Vector3(0, 1.6, -3.9), Vector3(0, 1.4, -2.0), 3.0]],
+	"leading_light#0": [["post", Vector3(-1.3, 1.7, -3.4), Vector3(0.2, 1.5, 0), 0.2], ["leads", Vector3(-1.5, 1.7, -3.4), Vector3(0, 1.0, 6), 2.5, Vector3(0, 0, 2)]],
+	"music_box#0": [["near", Vector3(-0.9, 1.6, -2.2), Vector3(0, 0.5, 0), 0.2], ["box", Vector3(-0.25, 1.05, -0.65), Vector3(0, 0.62, 0), 0.2]],
 	"procession": [["line", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 6.0], ["close", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 0.5], ["by", Vector3(0, 1.7, 0), Vector3(0, 0, -30), 0.2]],
 	"night_drifter": [["pass", Vector3(0, 1.8, 0), Vector3(60, 95, 140), 0.5], ["under", Vector3(0, 1.8, 0), Vector3(20, 60, 40), 0.5]],
 	"long_walker": [["far", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 9.0], ["zoom", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 0.5], ["seen", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 4.0]],
@@ -61,6 +77,8 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(args.out)
+	if args.has("called"):
+		PlayerChoice.char_name = args.called      # for the board on the grave
 	root.size = Vector2i(1280, 720)
 	RenderingServer.render_loop_enabled = false
 	OS.low_processor_usage_mode_sleep_usec = 0
@@ -75,7 +93,7 @@ func _run() -> void:
 		current_scene = scene
 		await scene.world_ready
 		wonders = scene.wonders
-		if not scene.north_ready and Array((args.get("only", "") as String).split(",")).any(func(id: String) -> bool: return wonders.spots.has(id) and wonders.spots[id].xz.y < -2000.0):
+		if not scene.north_ready and Array((args.get("only", "") as String).split(",")).any(func(id: String) -> bool: return (wonders.spots.has(id) and wonders.spots[id].xz.y < -2000.0) or (wonders.small.has(id) and wonders.small[id].xz.y < -2000.0)):
 			await scene.north_built
 		scene.player.visible = false
 		scene.player.process_mode = Node.PROCESS_MODE_DISABLED
@@ -91,24 +109,24 @@ func _run() -> void:
 		(c as CanvasLayer).visible = false
 	var ids: Array = Array((args.only as String).split(",")) if args.has("only") else VIEWS.keys()
 	for id: String in ids:
-		if args.has("land") and not wonders.spots.has(id) and not WonderCatalog.get_def(id).get("roam", false):
+		if args.has("land") and not wonders.spots.has(id) and not wonders.small.has(id) and not WonderCatalog.get_def(id).get("roam", false):
 			print("NO PLACE for ", id)
 			continue
 		var t0 := Time.get_ticks_msec()
 		you.global_position = Vector3(0, scene.gen.height_at(0, 0), 0)
 		if wonders.spots.has(id) or args.has("land"):       # roamers are watched from the open vale
-			var s: Dictionary = wonders.spots[id if wonders.spots.has(id) else "long_table"]
+			var s: Dictionary = wonders.small[id] if wonders.small.has(id) else wonders.spots[id if wonders.spots.has(id) else "long_table"]
 			you.global_position = Vector3(s.xz.x, scene.gen.height_at(s.xz.x, s.xz.y), s.xz.y)
 		cam.global_position = you.global_position + Vector3(0, 2, 0)
 		if not args.has("land") and not WonderCatalog.get_def(id).get("roam", false):
-			wonders.spots[id] = {"xz": Vector2.ZERO, "yaw": 0.0}
+			(wonders.small if id.contains("#") else wonders.spots)[id] = {"xz": Vector2.ZERO, "yaw": 0.0}
 		var w: Wonder = await wonders._make(id)
 		print("BUILT ", id, " in ", Time.get_ticks_msec() - t0, " ms")
 		for h: float in hours:
 			if w.def.get("roam", false):
 				h = 23.0              # they only come at night
 			WorldTime.set_time(2, h)
-			for v: Array in VIEWS[id]:
+			for v: Array in VIEWS[id if VIEWS.has(id) else id.get_slice("#", 0) + "#0"]:
 				if args.has("views") and not v[0] in (args.views as String).split(","):
 					continue
 				await _view(w, v, h)
@@ -179,6 +197,12 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 		cam.look_at(base * (v[2] as Vector3) + Vector3(0, w.g(0, 0), 0))
 	if w.id == "house_shadow" and v[0] == "door":
 		w.set("_open", 2.4)
+	if w.id.begins_with("restack") and v[0] == "down":
+		w.call("_push")
+	if w.id.begins_with("knocking_trunk") and v[0] == "open":
+		w.set("_open", 0.001)
+	if v[0] == "reeled":
+		w.set("_reel", -1.0)
 	if w.id == "audience" and v[0] == "show":
 		w.set("_show", 0.0)
 	if v[0] == "bottle":
@@ -226,7 +250,7 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 		w.visible = true
 		print("COST ", w.id, " ", v[0], ": ", with.x - bare.x, " draws, ", (with.y - bare.y) / 1000, "k triangles")
 	RenderingServer.force_draw(false)
-	var path := "%s/%s_%s_%02d.jpg" % [args.out, w.id, v[0], int(h)]
+	var path := "%s/%s_%s_%02d.jpg" % [args.out, w.id.replace("#", ""), v[0], int(h)]
 	root.get_texture().get_image().save_jpg(path, 0.88)
 	print("SAVED ", path, "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 

@@ -18,7 +18,8 @@ func _initialize() -> void:
 	var worth := 0.0
 	var total := 0
 	if world.get("wonders"):   # they only go up when someone comes near
-		for id: String in world.wonders.spots:
+		world.wonders.set_process(false)      # and the small ones come down again
+		for id: String in world.wonders.spots.keys() + world.wonders.small.keys():
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
 	if world.has_node("Towns"):
@@ -41,6 +42,8 @@ func _initialize() -> void:
 				continue
 			total += 1
 			var name := String(place.get_meta("poi_name", place.name))
+			if place.has_method("open_up"):           # it lies in something shut (a trunk, a grave)
+				place.call("open_up")
 			var here := PlaceFinds.at_place(place)
 			var chests := here.filter(func(n: Node) -> bool: return n is LootCache)
 			var small := here.filter(func(n: Node) -> bool: return n is PlaceFind)

@@ -50,6 +50,23 @@ class Rock:
         return d * s.r.min()
 
 
+class Crag(Rock):
+    """A block broken off a cliff: few faces, cut deep, hard corners.
+    beds > 0: laid down in beds that many to the metre, the soft ones worn back."""
+    def __init__(s, c, r, rng, n=11, beds=0., worn=.055):
+        super().__init__(c, r, rng, n); s.beds, s.worn = beds, worn; s.ph = rng.uniform(0, 6.28, 3)
+        s.n[0] = [.15, .97, .1]; s.n[1] = [-.1, -.98, .12]              # it always has a top and a bottom
+        s.n[2:] = s.n[2:] * [1, .55, 1]; s.n /= np.linalg.norm(s.n, axis=1)[:, None]; s.d = rng.uniform(.62, .90, n)
+        s.lo, s.hi = s.c - max(r) * 1.15, s.c + max(r) * 1.15
+
+    def __call__(s, p):
+        q = (p - s.c) / s.r; d = np.maximum((q @ s.n.T - s.d).max(1), np.linalg.norm(q, axis=1) - 1.14) * s.r.min()
+        if s.beds:
+            y = p[:, 1] * s.beds + .22 * np.sin(p[:, 0] * 5 + s.ph[0]) + .22 * np.sin(p[:, 2] * 6 + s.ph[1]); k = np.floor(y); f = y - k
+            soft = .5 + .5 * np.sin(k * 12.9898 + 1.); d = d + s.worn * soft * np.clip(np.minimum(f, 1 - f) * 7, 0, 1)
+        return d
+
+
 class Slab:
     """A rounded block: centre, half sizes, turn (3x3 rows = its own axes), edge radius."""
     def __init__(s, c, h, R=np.eye(3), e=.01):

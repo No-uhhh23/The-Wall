@@ -36,6 +36,9 @@ uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float grime : hint_range(0.0, 1.0) = 0.12;
 uniform bool use_vertex_color = false;
 uniform bool hewn = false;
+// Castle walls, seen whole from afar: calmer from stone to stone, with stains
+// that lie over many of them (damp and moss at the foot, soot and rain above).
+uniform float grand : hint_range(0.0, 1.0) = 0.0;
 // Small plain goods (bread, leather, fruit, sacking): a surface that has been
 // handled. Close by only, and no texture is read.
 uniform bool ware = false;
@@ -646,12 +649,12 @@ void fragment() {
 		}
 	}
 	// Per-tile tint: brightness and a warm/cool shift.
-	float t = (id - 0.5) * 2.0 * tint_variation;
+	float t = (id - 0.5) * 2.0 * tint_variation * (1.0 - grand * 0.6);
 	c *= 1.0 + t;
 	c = mix(c, c * vec3(1.05, 0.98, 0.9), clamp(t * 2.0, -1.0, 1.0));
 	// (one hewn piece drifts to the other colour and back, a pile of them each takes its own)
 	float other = solid_wood ? 1.0 - abs(fract(id * 3.65) * 2.0 - 1.0) : fract(id * 7.31);
-	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, other) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
+	c = mix(c, alt_color.rgb, alt_amount * (1.0 - grand * 0.62) * smoothstep(0.55, 0.9, other) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
 
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
@@ -659,9 +662,9 @@ void fragment() {
 		// what the chisel left: pale ridges, dark hollows, stains that soaked in
 		fine = 0.5;
 		c *= 1.0 + (mark.g - 0.5) * mix(0.35, 0.75, near) * (0.4 + detail_strength);
-		c *= 0.80 + 0.40 * mark.b;
+		c *= mix(0.80 + 0.40 * mark.b, 1.0, grand * 0.5);
 		c = mix(c, c * vec3(1.10, 0.99, 0.84), smoothstep(0.5, 0.85, sn_noise(uv * 0.9 + id * 23.0)) * 0.7);
-		c = mix(c, c * vec3(0.90, 0.97, 1.06), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.8);
+		c = mix(c, c * vec3(0.90, 0.97, 1.06), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.8 * (1.0 - grand * 0.7));
 		c *= mix(1.0, cut.a * 0.75 + 0.25, 0.85);
 	} else if (pattern == 1 || pattern == 4 || pattern == 8 || pattern == 9) {
 		// stone: chisel pits and grain, different on every stone
@@ -689,6 +692,19 @@ void fragment() {
 		fine = mix(0.5, sn_noise(uv * 38.0 + id * 7.0) * 0.6 + sn_noise(uv * 90.0) * 0.4, 1.0 - smoothstep(0.005, 0.015, px));
 	} else if (pattern == 5) {
 		fine = p.z;
+	}
+	if (grand > 0.0) {
+		float along = v_world_pos.x * 0.8 + v_world_pos.z * 0.6;
+		float cloud = sn_fbm(vec2(along * 0.075, v_world_pos.y * 0.11));
+		float patchy = sn_fbm(vec2(along * 0.21 + 13.0, v_world_pos.y * 0.26));
+		c *= 1.0 + grand * (cloud - 0.5) * 0.55;
+		c = mix(c, c * vec3(1.10, 0.98, 0.82), grand * smoothstep(0.5, 0.75, patchy) * 0.7);
+		// the damp climbs from the ground, and moss with it
+		float damp = 1.0 - smoothstep(0.5, 6.5, v_local_y + (patchy - 0.5) * 7.0);
+		c = mix(c, mix(c * vec3(0.60, 0.62, 0.56), alt_color.rgb * 0.7, 0.35 * smoothstep(0.4, 0.7, cloud)), grand * damp * vertical * 0.8);
+		// rain has carried soot down from the wall-heads
+		float run = sn_noise(vec2(along * 0.9, v_world_pos.y * 0.06)) * smoothstep(0.42, 0.7, cloud + (patchy - 0.5) * 0.4);
+		c *= 1.0 - grand * vertical * smoothstep(0.35, 0.7, run) * 0.38;
 	}
 	float fd = detail_strength * near;
 	c *= 1.0 + (fine - 0.5) * 0.32 * fd;
