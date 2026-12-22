@@ -46,6 +46,8 @@ const SURFACES := {
 	"wreck_rope": [P.PLAIN, Color(0.25, 0.21, 0.155), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"wreck_iron": [P.PLAIN, Color(0.19, 0.115, 0.08), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.4}],
 	"wreck_bronze": [P.PLAIN, Color(0.20, 0.225, 0.165), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.5, "roughness": 0.62, "specular_strength": 0.25, "grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.8}],
+	"caul": [P.PLAIN, Color(0.34, 0.27, 0.30), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.6, "paint_scale": 0.8, "roughness": 0.45, "specular_strength": 0.6}],
+	"tooth": [P.PLAIN, Color(0.55, 0.47, 0.34), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.8, "paint_scale": 1.6, "roughness": 0.4, "specular_strength": 0.6}],
 	"marble": [P.FLAGSTONE, Color(0.86, 0.84, 0.8), Color(0.62, 0.6, 0.56), Vector2(1.6, 1.6), {"grime": 0.1, "gap_width": 0.02}],
 }
 

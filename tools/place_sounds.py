@@ -34,7 +34,11 @@ def hull_creak():
         at += (.012 + .016 * abs(np.sin(at * 1.7))) * rng.uniform(.8, 1.25)
     return room(band(out, 150, 2600), 1.2, .4, 1500)
 
-ALL = {k: v for k, v in globals().items() if k in ("ship_bell", "sea_answer", "hull_creak")}
+def heart():
+    t = T(1.6); hit = lambda a, f, g: g * np.exp(-np.maximum(t - a, 0) * 13) * (t > a) * np.sin(2 * np.pi * f * (t - a) * np.exp(-np.maximum(t - a, 0) * 2.2)) * np.clip((t - a) / .012, 0, 1)
+    return room(hit(.05, 52, 1) + hit(.41, 61, .7) + .3 * hit(.05, 104, 1), 2.6, .5, 400)
+
+ALL = {k: v for k, v in globals().items() if k in ("ship_bell", "sea_answer", "hull_creak", "heart")}
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         x = ALL[n](); x = x / np.abs(x).max() * .8; x[-2000:] *= np.linspace(1, 0, 2000)

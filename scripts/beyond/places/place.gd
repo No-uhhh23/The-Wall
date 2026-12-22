@@ -9,6 +9,12 @@ const ITEMS := {
 	&"place_bell_tongue": {"name": "Tongue of the Drowned Bell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"health": 26, "stamina": 14}, "value": 420, "weight": 0.8,
 		"description": "Iron, wrapped in weed. When you stand near water it moves by itself."},
+	&"place_moonshell": {"name": "Splinter of Moonshell", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"magic": 22, "health": 12}, "value": 430, "weight": 0.4,
+		"description": "Smooth on the inside, and warm there. It was never a stone."},
+	&"place_milk_tooth": {"name": "The Throat's Milk Tooth", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"armor": 9, "stamina": 18}, "value": 430, "weight": 1.1,
+		"description": "It is as long as your hand. There was a new one already coming through behind it."},
 }
 
 var wake := 150.0
@@ -69,6 +75,39 @@ func put(node_name: String, far := 700.0, parent: Node3D = null) -> MeshInstance
 		mi.visibility_range_end = far
 		mi.visibility_range_end_margin = far * 0.06
 	tm = TownMesh.new()
+	return mi
+
+
+## A smooth skin over rows of points, each row closed into a ring if `wrap`.
+## `shade(row, i)` -> 0 in a crease to 1 on an edge. Rows run so that the side
+## you see has the rows' far end on its left when i goes away from you; `flip` turns it.
+func skin(rows: Array, mat: Material, node_name: String, shade: Callable, wrap := true, flip := false, solid_too := true) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n: int = rows[0].size()
+	for r in rows.size():
+		for i in n:
+			st.set_color(Color(clampf(shade.call(r, i), 0.0, 1.0), 0, 0))
+			st.add_vertex(rows[r][i])
+	for r in rows.size() - 1:
+		for i in (n if wrap else n - 1):
+			var a := r * n + i
+			var b := r * n + (i + 1) % n
+			for q: int in ([a, b, a + n, b, b + n, a + n] if flip else [a, a + n, b, b, a + n, b + n]):
+				st.add_index(q)
+		if r % 8 == 7:
+			await breathe()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = node_name
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.visibility_range_end = 700.0
+	add_child(mi)
+	if solid_too:
+		var shape := mi.mesh.create_trimesh_shape()
+		shape.backface_collision = true
+		body_of(shape, Transform3D())
 	return mi
 
 
