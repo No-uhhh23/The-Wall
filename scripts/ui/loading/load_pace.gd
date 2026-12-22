@@ -32,6 +32,7 @@ static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
 static var jobs := 0            # on_worker() jobs running
 static var in_play := 0         # places going up while the game is played
+static var _held := {}          # instance id -> jobs of that object now on a worker
 
 
 static func begin() -> void:
@@ -138,6 +139,8 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 	var id := WorkerThreadPool.add_task(job, true, name)
 	var started := Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
+	var whose := job.get_object_id()
+	_held[whose] = int(_held.get(whose, 0)) + 1
 	waiting += 1
 	jobs += 1
 	while not WorkerThreadPool.is_task_completed(id):
@@ -145,12 +148,21 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 			RenderingServer.mesh_get_surface_count(_probe.get_rid())   # any question will do
 		await tree.process_frame
 	WorkerThreadPool.wait_for_task_completion(id)
+	_held[whose] -= 1
+	if _held[whose] <= 0:
+		_held.erase(whose)
 	waiting -= 1
 	jobs -= 1
 	if record:
 		print("    worker job %-36s %6d ms" % [name, Time.get_ticks_msec() - started])
 	mark(name)
 
+
+
+## True while a worker is inside one of this object's methods: freeing it now
+## would pull the ground from under that thread.
+static func held(who: Object) -> bool:
+	return _held.has(who.get_instance_id())
 
 
 ## Like on_worker(), for a pure job whose answer depends only on what is in

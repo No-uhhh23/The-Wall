@@ -194,9 +194,13 @@ func build(beyond: Node3D) -> void:
 	_map_edges = []
 	for e in edges:
 		_map_edges.append([e.pts, e.wear])
-	var img := Image.create_from_data(MASK_N, MASK_NZ, false, Image.FORMAT_RG8, _mask)
-	img.generate_mipmaps()
-	mask_texture = ImageTexture.create_from_image(img)
+	var bytes := _mask
+	var img: Array = []
+	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
+		var i := Image.create_from_data(MASK_N, MASK_NZ, false, Image.FORMAT_RG8, bytes)
+		i.generate_mipmaps()
+		img.append(i), "trails: mask picture")
+	mask_texture = ImageTexture.create_from_image(img[0])
 	if "terrain" in beyond and beyond.terrain:
 		material = beyond.terrain.material as ShaderMaterial
 	if material:

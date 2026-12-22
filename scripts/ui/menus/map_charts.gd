@@ -27,7 +27,7 @@ static func beyond_rect() -> Rect2:
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r4.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r5.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -187,12 +187,12 @@ static func _draw_beyond() -> void:
 	for b in BeyondWorldGen.BIOMES:
 		var best := -1
 		var best_at := Vector2i.ZERO
-		for cz in range(3, gz - 3):
-			for cx in range(3, G - 3):
+		for cz in range(4, gz - 4):
+			for cx in range(4, G - 4):
 				var sum := 0
-				for dz in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
-						sum += counts[((cz + dz) * G + cx + dx) * BeyondWorldGen.BIOMES + b]
+				for dz in range(-3, 4):      # wide, so a big region is named in its middle
+					for dx in range(-3, 4):
+						sum += (4 - maxi(absi(dz), absi(dx))) * counts[((cz + dz) * G + cx + dx) * BeyondWorldGen.BIOMES + b]
 				if sum > best:
 					best = sum
 					best_at = Vector2i(cx, cz)
