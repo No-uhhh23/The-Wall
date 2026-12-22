@@ -1235,7 +1235,7 @@ static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length
 	tm.lathe(Vector3.ZERO, profile, 14, mat)
 	tm.cyl(Vector3(0, -0.03, 0), 0.018, length + 0.06, "wood", 6)
 	tm.pop()
-	var line := [Vector2(0.074, 60.0), Vector2(0.078, 30.0), Vector2(0.078, 0.0), Vector2(0.077, -30.0)]
+	var line := [Vector2(0.075, 60.0), Vector2(0.080, 38.0), Vector2(0.081, 15.0), Vector2(0.081, -8.0), Vector2(0.079, -30.0)]
 	var rows := []
 	for q: Vector2 in line:
 		rows.append(Vector2(0.07 + q.x * sin(deg_to_rad(q.y)), q.x * cos(deg_to_rad(q.y))))
@@ -1245,12 +1245,18 @@ static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length
 		var row := []
 		for c in cols + 1:
 			var u := float(c) / cols
-			var sag := 0.004 * sin(seed_at * 3.0 + u * 9.0) * r / 3.0
+			var sag := 0.004 * sin(seed_at * 3.0 + u * 9.0) * r / 4.0
 			row.append(Vector3((u - 0.5) * length * (0.985 - 0.01 * r), rows[r].x + (sag if r == rows.size() - 1 else 0.0), rows[r].y + sag))
 		grid.append(row)
 	for r in grid.size() - 1:
 		for c in cols:
-			tm.quad(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1], mat)
+			var uvs := []
+			var ns := []
+			for g: Vector2i in [Vector2i(r, c), Vector2i(r + 1, c), Vector2i(r + 1, c + 1), Vector2i(r, c + 1)]:
+				var a := deg_to_rad((line[g.x] as Vector2).y)
+				uvs.append(Vector2(seed_at + grid[g.x][g.y].x, -0.08 * a))
+				ns.append(Vector3(0, sin(a), cos(a)))
+			tm.quad(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1], mat, uvs, ns)
 	tm.pop()
 
 
