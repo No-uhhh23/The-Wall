@@ -68,13 +68,31 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 		"moonstone": await b._moonstone()
 	await Pace.rest("secret: shaped")
 	SecretMats.commit(b.tm, node, "Stone", true)
+	await Pace.rest("secret: stone mesh")
 	b.fine.commit(node, "Fine", false, 45.0)
-	if not b.loose.is_empty():
-		SecretShapes.stones(node, b.loose, b.rng)
-	if not b.outcrops.is_empty():
-		SecretShapes.stones(node, b.outcrops, b.rng, "Outcrops", "outcrop", String(place.get("theme", "vale")))
-	if not b.drips.is_empty():
-		SecretShapes.dripstone(node, b.drips, b.rng, String(place.get("theme", "vale")))
+	await Pace.rest("secret: fine mesh")
+	# loose stones, outcrops and dripstone are worked out on a worker (their
+	# level-of-detail meshes were the longest single piece of a secret place)
+	var theme := String(place.get("theme", "vale"))
+	var made: Array = [null, null, null]
+	var lists: Array = [b.loose, b.outcrops, b.drips]
+	var rng := b.rng
+	if not (b.loose.is_empty() and b.outcrops.is_empty() and b.drips.is_empty()):
+		await Pace.on_worker(func() -> void:
+			if not lists[0].is_empty():
+				made[0] = SecretShapes.stones_mesh(lists[0], rng)
+			if not lists[1].is_empty():
+				made[1] = SecretShapes.stones_mesh(lists[1], rng)
+			if not lists[2].is_empty():
+				made[2] = SecretShapes.dripstone_mesh(lists[2], rng), "secret: stones", false, node.get_instance_id())
+	if not is_instance_valid(node):
+		return b.anchors
+	if made[0]:
+		SecretShapes._add(node, made[0], SecretShapes.material("wall", ""), "Stones")
+	if made[1]:
+		SecretShapes._add(node, made[1], SecretShapes.material("outcrop", theme), "Outcrops")
+	if made[2]:
+		SecretShapes._add(node, made[2], SecretShapes.material("wall", theme), "Dripstone")
 	for l in b._lights:
 		var light := OmniLight3D.new()
 		light.position = l[0]
