@@ -1,0 +1,212 @@
+shader_type spatial;
+// The Unfallen: a wave of light that stopped before it broke. One opaque draw,
+// seen from the whole land beyond (scripts/beyond/unfallen/unfallen.gd).
+// The mesh carries how thin the wave is at each point (COLOR.r), its foam
+// (COLOR.g) and how open it is to the sky (COLOR.b); UV runs along the crest and
+// along the flow, in hundreds of metres. Light from the far side comes through
+// where it is thin. Deep inside it is still the day it happened: old daylight
+// drifts there, and what the wave carried hangs in the dark.
+// It does its own haze, so no region's fog can swallow it.
+render_mode cull_disabled, fog_disabled, shadows_disabled, specular_disabled, diffuse_lambert;
+
+uniform sampler2D noise_tex : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;
+
+group_uniforms water;
+uniform vec3 deep_color : source_color = vec3(0.010, 0.050, 0.105);
+uniform vec3 body_color : source_color = vec3(0.025, 0.215, 0.285);
+uniform vec3 thin_color : source_color = vec3(0.32, 0.84, 0.74);
+uniform vec3 edge_color : source_color = vec3(1.0, 0.86, 0.56);
+uniform vec3 foam_color : source_color = vec3(0.90, 0.95, 0.95);
+group_uniforms living;
+// All set by unfallen.gd.
+uniform float night = 0.0;            // 0 day .. 1 deep night
+uniform float wet = 0.0;              // rain or snow coming down on it
+uniform float slip = 0.0;             // 0..1: the pulse of the daily slip, foot to lip
+uniform float slip_glow = 0.0;
+uniform float flow_time = 0.0;        // seconds, runs very slowly
+// The day it holds (tools/unfallen/held_day.gd): roofs, trees, bridges, hung in
+// old daylight. Laid behind the face, seen by parallax. rect = x0, y0, x1, y1 (world).
+uniform sampler2D held_tex : source_color, filter_linear_mipmap_anisotropic, repeat_disable, hint_default_black;
+uniform vec4 held_rect = vec4(-700.0, 210.0, 440.0, 1130.0);
+uniform float held_deep = 110.0;
+uniform vec3 old_day : source_color = vec3(1.0, 0.66, 0.30);
+uniform float old_day_strength = 1.0;
+group_uniforms haze;
+uniform vec3 haze_color = vec3(0.45, 0.60, 0.80);   // linear
+uniform vec3 sky_top = vec3(0.10, 0.25, 0.60);      // linear, for the sheen
+uniform float haze_density = 0.00016;
+uniform float haze_max = 0.62;
+uniform vec3 sun_dir = vec3(0.0, 0.7, -0.7);        // toward the sun or the moon
+uniform vec3 sun_light = vec3(1.0);                 // its colour times strength
+// The road's mouths: no wave there (world x, y, z, radius).
+uniform vec4 mouth_a = vec4(0.0, -999.0, 0.0, 0.0);
+uniform vec4 mouth_b = vec4(0.0, -999.0, 0.0, 0.0);
+
+varying vec3 v_world;
+varying vec3 v_normal;
+
+void vertex() {
+	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
+}
+
+vec4 nz(vec2 uv) { return texture(noise_tex, uv); }
+
+float hash2(vec2 p) {
+	vec3 q = fract(vec3(p.xyx) * 0.1031);
+	q += dot(q, q.yzx + 33.33);
+	return fract((q.x + q.y) * q.z);
+}
+
+// Water drawn into threads along the flow. w = threads per 100 m.
+float threads(vec2 uv, float w, float stretch) {
+	vec2 bend = (nz(uv * vec2(0.31, 0.12)).rg - 0.5) * 0.9;
+	return nz(vec2((uv.x + bend.x * 0.16) * w, uv.y * w / stretch + bend.y * 0.6)).r;
+}
+
+// One field of motes hanging at a depth: small round lights, `cell` metres apart.
+float motes(vec2 m, float cell, float px, float seed) {
+	vec2 g = m / cell;
+	vec2 id = floor(g);
+	vec2 f = fract(g) - 0.5;
+	float h = hash2(id + seed);
+	vec2 at = (vec2(hash2(id + seed + 7.1), hash2(id + seed + 3.7)) - 0.5) * 0.7;
+	float r = max(0.055, px / cell * 0.75);           // never smaller than a pixel...
+	float keep = min(1.0, (0.055 * 0.055) / (r * r) * 5.0);   // ...but dimmer
+	float tw = 0.7 + 0.3 * sin(flow_time * (0.6 + h * 1.4) + h * 40.0);
+	return smoothstep(r, r * 0.25, length(f - at)) * step(0.62, h) * keep * tw * (0.4 + 0.6 * h);
+}
+
+void fragment() {
+	if (distance(v_world, mouth_a.xyz) < mouth_a.w || distance(v_world, mouth_b.xyz) < mouth_b.w) {
+		discard;
+	}
+	vec3 n = normalize(v_normal);
+	float n_front = smoothstep(0.05, 0.45, n.z);   // the face looks south
+	vec3 to_eye = CAMERA_POSITION_WORLD - v_world;
+	float dist = length(to_eye);
+	vec3 v = to_eye / dist;
+	if (dot(n, v) < 0.0) {
+		n = -n;
+	}
+	float px = max(length(dFdx(v_world)), length(dFdy(v_world)));   // metres per pixel
+	vec2 uv = UV;
+	float thin = COLOR.r;
+	float foam = COLOR.g;
+	float open = COLOR.b;
+
+	// --- relief: threads and ripples along the flow, as slopes across it.
+	float e = 0.004;
+	float near_mid = 1.0 - smoothstep(1.5, 9.0, px);
+	float near_fine = 1.0 - smoothstep(0.08, 0.6, px);
+	float t0 = threads(uv, 5.0, 16.0);
+	float sx = threads(uv + vec2(e, 0.0), 5.0, 16.0) - t0;
+	float m0 = nz(uv * vec2(19.0, 1.7)).g;
+	float mx = nz((uv + vec2(e * 0.4, 0.0)) * vec2(19.0, 1.7)).g - m0;
+	vec3 along = normalize(cross(n, vec3(0.0, 0.05, 1.0)) + vec3(1e-4, 0.0, 0.0));   // roughly east
+	along = along.x < 0.0 ? -along : along;
+	vec3 bent = n - along * (sx * 3.6 * near_mid + mx * 2.2 * near_mid);
+	if (near_fine > 0.0) {
+		vec2 q = uv * 100.0 / 2.6;
+		float f0 = nz(q).b;
+		float fx = nz(q + vec2(0.02, 0.0)).b - f0;
+		float fy = nz(q + vec2(0.0, 0.02)).b - f0;
+		vec3 down = cross(along, n);
+		bent -= (along * fx + down * fy) * 1.6 * near_fine;
+	}
+	n = normalize(bent);
+	float facing = clamp(dot(n, v), 0.0, 1.0);
+
+	// --- the body: dark and deep where the wave is thick, clear where thin.
+	float veil = clamp(thin * (0.62 + 0.76 * t0) + (t0 - 0.5) * 0.10 + (m0 - 0.5) * 0.05, 0.0, 1.0);
+	vec3 col = mix(deep_color, body_color, smoothstep(0.02, 0.30, veil));
+	float bright = clamp(dot(sun_light, vec3(0.33)), 0.0, 2.0);
+
+	// Skylight on it, soft and from above.
+	float up = n.y * 0.5 + 0.5;
+	vec3 sky_fill = mix(haze_color * 0.55, sky_top * 0.7 + haze_color * 0.5, up) * mix(0.35, 1.0, open);
+	vec3 lit = col * (sky_fill * 1.9 + sun_light * max(dot(n, sun_dir), 0.0) * 0.55);
+
+	// Sun through the water: strongest looking toward it.
+	float toward = pow(clamp(dot(-v, sun_dir) * 0.5 + 0.5, 0.0, 1.0), 3.0);
+	float through = smoothstep(0.05, 0.85, veil);
+	vec3 glow = mix(body_color * 1.7, thin_color, smoothstep(0.12, 0.5, veil));
+	glow = mix(glow, edge_color, smoothstep(0.55, 0.95, veil) * 0.75);
+	lit += glow * through * sun_light * (0.16 + 0.62 * toward);
+	lit += glow * through * sky_fill * 0.5;
+	// It was light once, and has not quite stopped: by night it shows its own edge.
+	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.085);
+
+	// --- what is inside. Looked at through the surface, so it slides past
+	// behind it as you walk.
+	vec3 tan_v = v - n * dot(v, n);
+	vec2 slide = vec2(dot(tan_v, along), dot(tan_v, cross(along, n))) / max(facing, 0.3);
+	float thick = 1.0 - smoothstep(0.10, 0.75, veil);
+	// The old daylight: slow warm fields far down.
+	vec2 d1 = uv - slide * 0.55;
+	float day_a = nz(d1 * vec2(0.23, 0.17) + vec2(flow_time * 0.00042, -flow_time * 0.0007)).r;
+	float day_b = nz(d1 * vec2(0.61, 0.33) + vec2(-flow_time * 0.0005, -flow_time * 0.0011) + 0.37).g;
+	float old = smoothstep(0.50, 0.86, day_a * 0.62 + day_b * 0.48) * thick * facing;
+	lit += old_day * old * old_day_strength * mix(0.05, 0.10, night);
+	// What it carried: the held day, a hundred metres in behind the face.
+	if (n_front > 0.0) {
+		vec3 deep_at = v_world - v * held_deep / max(facing, 0.35);
+		vec2 h_uv = vec2((deep_at.x - held_rect.x) / (held_rect.z - held_rect.x), 1.0 - (deep_at.y - held_rect.y) / (held_rect.w - held_rect.y));
+		// The surface bends what is behind it.
+		h_uv += vec2(sx * 0.045, (m0 - 0.5) * 0.004) * near_mid;
+		h_uv += (nz(uv * 0.9 + flow_time * 0.0009).rg - 0.5) * 0.010;
+		vec3 held = texture(held_tex, h_uv).rgb;
+		vec2 rim = smoothstep(vec2(0.0), vec2(0.16, 0.12), h_uv) * smoothstep(vec2(1.0), vec2(0.84, 0.80), h_uv);
+		float pulse = 0.82 + 0.18 * sin(flow_time * 0.21) + slip_glow * 0.8;
+		float shown = rim.x * rim.y * n_front * (0.72 + 0.28 * smoothstep(0.25, 0.7, t0)) * pulse;
+		lit = mix(lit, lit * 0.45, shown * smoothstep(0.02, 0.25, dot(held, vec3(0.4))));
+		lit += held * shown * old_day_strength * mix(1.05, 0.95, night);
+	}
+	// Motes of the light it was made of.
+	vec2 m1 = uv * 100.0;
+	float stars = motes(m1 - slide * 9.0, 7.0, px, 1.0) * 0.8 + motes(m1 - slide * 26.0, 23.0, px, 5.0) + motes(m1 - slide * 60.0, 71.0, px, 9.0) * 1.4;
+	stars *= (0.25 + 0.75 * smoothstep(0.35, 0.65, day_b)) * (1.0 - foam) * smoothstep(0.1, 0.5, facing);
+	lit += mix(vec3(0.75, 0.93, 1.0), old_day, 0.45) * stars * mix(0.12, 1.5, night);
+
+	// --- foam: torn, bright, along the lip and streaming off the crest.
+	float torn = threads(uv + 0.5, 11.0, 5.0) * 0.6 + nz(uv * vec2(23.0, 9.0) + 0.21).r * 0.4;
+	float fo = smoothstep(0.98 - foam, 1.20 - foam * 0.72, torn + 0.28);
+	vec3 foam_lit = foam_color * (sky_fill * 1.15 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
+	lit = mix(lit, foam_lit, fo * 0.85);
+
+	// --- sheen: sky mirrored in the glassy skin, and the sun's track.
+	float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
+	vec3 r = reflect(-v, n);
+	vec3 mirror = mix(haze_color, sky_top, smoothstep(-0.05, 0.7, r.y)) * mix(0.25, 1.0, open);
+	lit = mix(lit, mirror, clamp(fres, 0.0, 0.8) * (1.0 - fo * 0.8));
+	float spark = pow(max(dot(r, sun_dir), 0.0), 90.0);
+	lit += sun_light * spark * 0.55 * open * (1.0 - fo * 0.7);
+	// Rain: rings of light where drops strike.
+	if (wet > 0.01) {
+		vec2 rp = uv * 100.0 / 3.0;
+		vec2 ri = floor(rp);
+		float rh = hash2(ri);
+		float age = fract(flow_time * 0.7 + rh);
+		float ring = abs(length(fract(rp) - 0.5) - age * 0.45);
+		lit += (sky_fill + old_day * 0.3) * smoothstep(0.05, 0.0, ring) * (1.0 - age) * wet * near_fine;
+		lit += sky_fill * wet * 0.10 * (0.5 + 0.5 * sin(flow_time * 3.0 + uv.x * 9.0)) * open;
+	}
+	// The slip: light runs from the foot up to the lip.
+	if (slip_glow > 0.001) {
+		float where_ = v_world.y / 1340.0;
+		float band = exp(-pow((where_ - slip * 1.25) * 7.0, 2.0));
+		lit += mix(thin_color, old_day, 0.5) * (band * (0.35 + 0.9 * t0) + 0.06) * slip_glow;
+	}
+
+	// --- air between. Thin haze that never hides it; thicker low down.
+	float low = exp(-max(v_world.y, 0.0) / 260.0);
+	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 1.6 * low))) * haze_max / 0.62 * 0.9;
+	fog = min(fog, haze_max + 0.25 * low);
+	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
+	lit = mix(lit, air, clamp(fog, 0.0, 0.92));
+
+	ALBEDO = vec3(0.0);
+	EMISSION = lit;
+	ROUGHNESS = 1.0;
+	SPECULAR = 0.0;
+}
