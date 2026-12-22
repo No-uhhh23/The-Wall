@@ -47,3 +47,4 @@ game, no credit required). Credited with thanks. `tools/sfx/mobs/build.py` rebui
 - "Donkey Bray" by StarNinjas — https://opengameart.org/content/donkey-bray
 - "100 CC0 SFX #2" by rubberduck — https://opengameart.org/content/100-cc0-sfx-2
 - "100 CC0 SFX" by rubberduck — https://opengameart.org/content/100-cc0-sfx
+- `horse_call_*` and `snort_idle_*`: not CC0, see `../foley/steps/CREDITS.md`

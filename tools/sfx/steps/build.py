@@ -1,4 +1,5 @@
-"""Builds audio/foley/steps/*.ogg (and the wading steps in audio/water/) from recordings.
+"""Builds audio/foley/steps/*.ogg, the hooves and paws in audio/foley/hooves/, the wading steps in
+audio/water/ and the mounts' snorts and neighs from recordings.
 
     pip install numpy scipy soundfile      (ffmpeg on the path)
     python tools/sfx/steps/build.py <source folder> <repo folder> [surface ...]
@@ -55,10 +56,18 @@ SURFACES = {
     "metal":  [5, .40, 70, 8000, ["@fsd/421134.wav", "@fsd/421147.wav", "fsd/50724.wav"]],
     "water":  [6, .55, 90, 11000, ["@fsd/204014.wav", "@fsd/204013.wav", "@fsd/204018.wav", "@fsd/204017.wav", "@fsd/270423.wav", "fsd/249911.wav"]],
     "wade":   [6, .85, 80, 5500, ["fsd/256316.wav"]],
+    # What a mount brings to any ground (scripts/polish/mount_sounds.gd): a hoof on earth, a hoof
+    # on stone (high cut low, or it knocks like a stick on bone), a soft paw, and claws.
+    "hoof":      [8, .20, 55, 4000, ["fsd/237309.wav", "fsd/41180.wav"]],
+    "hoof_hard": [8, .20, 80, 2600, ["fsd/23500.wav", "fsd/173159.wav"]],
+    "paw":       [8, .22, 60, 2600, ["fsd/414350.wav", "fsd/231419.wav"]],
+    "claw":      [8, .16, 400, 6500, ["fsd/398731.wav"]],
 }
 # Laid under a surface: (other surface, dB). Crushed crystal still has a floor under it.
-UNDER = {"glass": ("stone", -5.0), "bone": ("dirt", -4.0), "rock": ("cobble", -9.0)}
-OUT_NAME = {"water": "audio/water/step_%d.ogg", "wade": "audio/water/wade_%d.ogg"}
+# One beat each: the takes with the least of a second foot in them.
+SINGLE = ("hoof", "hoof_hard", "paw", "claw")
+UNDER = {"hoof_hard": ("hoof", 0.0), "paw": ("hoof", -5.0), "glass": ("stone", -5.0), "bone": ("dirt", -4.0), "rock": ("cobble", -9.0)}
+OUT_NAME = {"water": "audio/water/step_%d.ogg", "wade": "audio/water/wade_%d.ogg", **{n: "audio/foley/hooves/" + n + "_%d.ogg" for n in SINGLE}}
 
 
 def load(path):
@@ -162,6 +171,30 @@ def look(x):
             (db > db.max() - 18).sum() * n / SR * 6, level(x) / 6]
 
 
+def second(x):
+    """How far another touch rises out of the first one's fading (dB), and when (s)."""
+    db, n = env(x)
+    p = np.convolve(10 ** (db / 10), np.ones(5) / 5, "same")      # 25 ms: slower than a hoof's own hum
+    db = 10 * np.log10(p + 1e-12)
+    k = int(np.argmax(db[:int(.05 * SR / n)])) + int(.03 * SR / n)
+    best, at = 0.0, len(db)
+    for i in range(k, len(db)):
+        rise = db[i] - db[k - 1:i + 1].min()
+        if db[i] > db.max() - 18 and rise > best:
+            best = rise
+            if best > 3.0 and at == len(db):
+                at = i
+    return best, max(0, at - 4) * n / SR
+
+
+def one(x):
+    """Ends a take softly before its next touch."""
+    x = x[:max(int(second(x)[1] * SR), int(.06 * SR))].copy()
+    o = int(.5 * len(x))
+    x[-o:] *= np.cos(np.linspace(0, np.pi / 2, o)) ** 2
+    return x
+
+
 def takes(name):
     want, longest, lo, hi, recs = SURFACES[name]
     got = []
@@ -171,6 +204,9 @@ def takes(name):
         x = clean(x)
         x /= abs(x).max() + 1e-9
         got += [shape(y, longest) for y in ([x] if single else footfalls(x, longest))]
+    if name in SINGLE:
+        got = [one(g) for g in got]
+        got = sorted(got, key=len)[-max(want, len(got) // 2):]
     if len(got) > want:                              # the most typical ones
         L = np.array([look(g) for g in got])
         far = (abs(L - np.median(L, 0)) / (np.median(abs(L - np.median(L, 0)), 0) + .05)).max(1)
@@ -186,9 +222,39 @@ def even(x):
     return x
 
 
+# A mount's own voice, kept beside the monsters' (audio/mobs): recording and where each take lies (s).
+VOICES = {
+    "snort_idle": [-21.0, [("fsd/319330.wav", 3.3, 4.6), ("fsd/319330.wav", 5.9, 7.9), ("fsd/319330.wav", 9.9, 11.6), ("fsd/319330.wav", 13.3, 14.6)]],
+    "horse_call": [-19.0, [("fsd/149024.wav", 3.33, 5.4), ("fsd/347036.wav", 1.25, 3.7), ("fsd/419231.wav", .4, 2.5)]],
+}
+
+
+def voices(name):
+    loud, spans = VOICES[name]
+    for i, (rec, a, b) in enumerate(spans):
+        x = clean(band(load(rec), 120, 9000))[int(a * SR):int(b * SR)].copy()
+        x[:300] *= np.linspace(0, 1, 300)
+        o = int(.25 * SR)
+        x[-o:] *= np.cos(np.linspace(0, np.pi / 2, o)) ** 2
+        x *= 10 ** ((loud - level(x)) / 20)
+        save("audio/mobs/%s_%d.ogg" % (name, i), np.tanh(x / PEAK) * PEAK if abs(x).max() > PEAK else x)
+        print("%s_%d  %.2f s, level %.0f" % (name, i, len(x) / SR, level(x)))
+
+
+def save(out, x):
+    p = os.path.join(REPO, out)
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    sf.write(p + ".wav", x, SR, subtype="PCM_24")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p + ".wav", "-c:a", "libvorbis", "-q:a", "6", p], check=True)
+    os.remove(p + ".wav")
+
+
 def main():
     cache = {}
-    for name in ONLY or SURFACES:
+    for name in ONLY or [*SURFACES, *VOICES]:
+        if name in VOICES:
+            voices(name)
+            continue
         rng = np.random.default_rng(zlib.crc32(name.encode()))
         t = takes(name)
         if name in UNDER:
@@ -204,11 +270,7 @@ def main():
         for old in glob.glob(os.path.join(REPO, out.replace("%d", "*"))):
             os.remove(old)
         for i, x in enumerate(t):
-            p = os.path.join(REPO, out % i)
-            os.makedirs(os.path.dirname(p), exist_ok=True)
-            sf.write(p + ".wav", x, SR, subtype="PCM_24")
-            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p + ".wav", "-c:a", "libvorbis", "-q:a", "6", p], check=True)
-            os.remove(p + ".wav")
+            save(out % i, x)
         print("%-7s %d takes, %s s, level %s, peak %s" % (name, len(t), " ".join("%.2f" % (len(x) / SR) for x in t),
               " ".join("%.0f" % level(x) for x in t), " ".join("%.2f" % abs(x).max() for x in t)))
 

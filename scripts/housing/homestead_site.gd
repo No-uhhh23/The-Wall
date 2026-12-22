@@ -118,7 +118,7 @@ func _build_plot(i: int, root: Node3D) -> void:
 	var mine := Homestead.plot() == i
 
 	if not mine:
-		_for_sale(tm, info, Vector2(x0, back_z), Vector2(x1, front_z), rng, root)
+		await _for_sale(tm, info, Vector2(x0, back_z), Vector2(x1, front_z), rng, root)
 		tm.commit(root, "Mesh")
 		return
 
@@ -135,7 +135,7 @@ func _build_plot(i: int, root: Node3D) -> void:
 	var top := gate + Vector3(0, 2.05, 0)
 	tm.box(top, Vector3(GATE_HALF * 2 + 0.3, 0.12, 0.14), "wood_dark", Vector3.ZERO, false)
 	tm.box(top + Vector3(0, -0.42, 0), Vector3(1.7, 0.55, 0.06), "wood", Vector3.ZERO, false)
-	_carve(root, top + Vector3(0, -0.42, 0), "%s\nyour land" % info.name, Vector2(1.5, 0.42), 0.032)
+	await _carve(root, top + Vector3(0, -0.42, 0), "%s\nyour land" % info.name, Vector2(1.5, 0.42), 0.032)
 	TownFurniture.lantern(tm, top + Vector3(GATE_HALF + 0.05, 0.0, 0.0), "lantern", 1.2)
 	# Stepping stones from the gate to the door.
 	var z := front_z - 0.6
@@ -231,7 +231,7 @@ func _for_sale(tm: TownMesh, info: Dictionary, a: Vector2, b: Vector2, rng: Rand
 	tm.box(c + Vector3(0, 1.45, 0), Vector3(1.8, 0.85, 0.08), "wood", Vector3.ZERO, false)
 	var taken := Homestead.owns()
 	var text := "%s\n%s" % [info.name, "plot for sale" if taken else "FOR SALE\n%d gold" % int(info.price)]
-	_carve(root, c + Vector3(0, 1.45, 0), text, Vector2(1.6, 0.68), 0.042)
+	await _carve(root, c + Vector3(0, 1.45, 0), text, Vector2(1.6, 0.68), 0.042)
 
 
 ## Highest ground under the house footprint, so no corner is buried.
@@ -372,7 +372,9 @@ func _relic_shelf(root: Node3D, at: Vector3) -> void:
 func _carve(root: Node3D, c: Vector3, text: String, room: Vector2, half: float) -> void:
 	for side in 2:
 		var b := Basis(Vector3.UP, PI * side)
-		Carving.cut(root, Transform3D(b, c + b * Vector3(0, 0, half)), text, room)
+		await Carving.cut_paced(root, Transform3D(b, c + b * Vector3(0, 0, half)), text, room)
+		if not is_instance_valid(root):
+			return
 
 
 # --- Interactions -------------------------------------------------------------

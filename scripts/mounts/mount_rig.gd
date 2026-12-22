@@ -31,12 +31,17 @@ var gallop_speed := 14.0
 ## Read by Mount.
 var seat_y := 1.3
 var half_size := Vector3(0.4, 0.8, 1.0)
+## Half the width of the hindquarters, metres before size, measured off the sculpts;
+## a rider's clothes hang over them.
+const RUMP := {"kirin": 0.27, "wolf": 0.27, "ram": 0.32, "griffin": 0.30, "drake": 0.34, "lizard": 0.56, "ray": 0.6}
 var saddle_point := Vector3.ZERO   # in rig space, before scale
 
 var look: Dictionary
 var kind := "kirin"
 var P: Dictionary   # proportions, after overrides
 var size := 1.0
+
+const HOOVED := ["kirin", "ram"]
 
 var _p := {}         # pivot name -> Node3D
 var _gait: RefCounted       # sculpted animals only
@@ -50,6 +55,7 @@ var _ray: Node3D             # kind "ray": the whole body
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
 var _t := 0.0
+var _trot := 0.0      # between a walk and a gallop, sculpted animals only
 var _gallop := 0.0
 var _speed := 0.0
 var _flap := 0.0
@@ -390,7 +396,9 @@ func _process(delta: float) -> void:
 	var g_goal := clampf((_speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
 	_gallop = lerpf(_gallop, g_goal, 1.0 - exp(-4.0 * delta))
 	var L: float = P.L
-	var stride := L * 1.25 * size * lerpf(1.0, 2.1 if _gait == null else clampf(_speed * 0.2, 2.4, 4.4), _gallop)
+	_trot = smoothstep(2.5, 5.0, _speed) if _gait else 0.0
+	# Longer strides as it speeds up, not legs that whirl.
+	var stride := L * 1.25 * size * lerpf(lerpf(1.0, clampf(_speed * 0.25, 1.2, 2.1), _trot), 2.1 if _gait == null else clampf(_speed * 0.2, 2.4, 4.4), _gallop)
 	_phase = fmod(_phase + delta * _speed / maxf(stride, 0.1), 1000.0)
 	var moving := clampf(_speed / 1.0, 0.0, 1.0)
 	var fw := clampf(fly, 0.0, 1.0)
@@ -443,7 +451,7 @@ func _process(delta: float) -> void:
 
 	# Legs.
 	if _gait:
-		_gait.animate(body, _phase, _gallop, _speed, stride / size, airborne or fly > 0.35, delta)
+		_gait.animate(body, _phase, _trot, _gallop, kind in HOOVED, _speed, stride / size, airborne or fly > 0.35, delta)
 	else:
 		_sprawl()
 
@@ -494,6 +502,8 @@ func _finish(delta: float) -> void:
 
 ## Who holds the reins (their look), or null. Only a ray's reins follow the hands.
 func held_by(look: Node3D) -> void:
+	if look:
+		look.seat_width = float(RUMP.get(kind, 0.3)) * size
 	if _ray:
 		_ray.hands = [look.get_slot("hand_l"), look.get_slot("hand_r")] if look else []
 

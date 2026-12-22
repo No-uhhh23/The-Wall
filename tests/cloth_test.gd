@@ -240,6 +240,29 @@ func _leg(hip: Vector3, knee: Vector3, ankle: Vector3, up: Vector3, d: float) ->
 	return a * minf(d, la) + b * maxf(d - la, 0.0) + up * d
 
 
+## Where cloth lies on a mount: [place, N].
+func _ride(ring: Vector3, to: Vector3, right: Vector3, back: Vector3, up: Vector3, l: float, wide: float, t: float) -> Array:
+	var sd := to.dot(right)
+	var hand := -1.0 if sd < 0.0 else 1.0
+	var off := absf(sd)
+	var on := maxf(to.dot(back), 0.0)
+	ring *= lerpf(1.0, minf(0.20 / maxf(ring.length(), 0.05), 1.0), smoothstep(0.0, 0.3, l))
+	var z := ring.dot(back) + 0.34 * (1.0 - exp(-l * on / 0.34))
+	var c := absf(ring.dot(right)) + l * off * 0.92
+	var a := minf(c / wide, 1.42)
+	var tail := maxf(c - 1.42 * wide, 0.0)
+	var high := z - 0.24
+	var top := -0.095 + 0.150 * exp(-high * high * 34.0) * (1.0 - smoothstep(0.13, 0.30, c))
+	var y := top - wide * (1.0 - cos(a)) - tail * 0.98
+	var lies := smoothstep(-0.02, 0.05, y + l)
+	y = maxf(y, -l)
+	var N := to.lerp(right * hand * sin(a) + up * cos(a), lies).normalized()
+	var turn := atan2(sd, to.dot(back))
+	var deep := 0.034 * smoothstep(0.06, 0.55, l) * (0.12 + 0.88 * smoothstep(0.35, 0.9, off))
+	var wave := turn * 12.0 + sin(turn * 5.0 + 1.0) * 0.9 + sin(t * 1.7 + turn * 3.0) * 0.25
+	return [right * hand * (wide * sin(a) + tail * 0.15) + back * z + up * y + N * deep * (1.0 + sin(wave)), N]
+
+
 func _flow(v: Vector3, n: Vector3, kind: int, free: float, model: Transform3D, t: float) -> Vector3:
 	var sway := _v(U.sway)
 	var up := _v(U.body)
@@ -281,33 +304,43 @@ func _flow(v: Vector3, n: Vector3, kind: int, free: float, model: Transform3D, t
 	fl *= wl / sum
 	fr *= wr / sum
 	var lay := ml * fl + mr * fr
-	if U.hip_r.w > 0.0:
-		var b := smoothstep(0.1, 0.8, to.dot(back))
-		lay += (back * 0.98 + up * 0.86) * maxf(dd - 0.06, 0.0) * b
-		fl = maxf(fl, b)
 	var inward := -s.dot(to)
 	if inward > 0.0:
 		var room := maxf(rest * (0.4 if kind == 2 else 0.8), 0.004)
 		s += to * (inward - room * (1.0 - exp(-inward / room)))
 	v += s * (1.0 - 0.6 * clampf(fl + fr, 0.0, 1.0)) + lay
+	var gap := 0.006 + 0.10 * minf(rest, 0.25) - (0.003 if n.dot(to) < 0.0 else 0.0)
+	gap += 0.03 if kind == 2 else 0.0
+	var ride := 0.0
+	var outward := to
+	if U.hip_r.w > 0.0:
+		ride = smoothstep(-0.30, 0.20, to.dot(back)) * smoothstep(-0.04, 0.10, d)
+		var flat_to := to - up * to.dot(up)
+		flat_to /= maxf(flat_to.length(), 1e-3)
+		var got := _ride(rel, flat_to, right, back, up, dd, U.hip_r.w, t)
+		var N: Vector3 = got[1]
+		var lift := s * 0.55
+		lift -= N * minf(lift.dot(N), 0.0)
+		var at: Vector3 = pc + got[0] + up * maxf(-d, 0.0) + lift * smoothstep(0.1, 0.6, dd)
+		at += N * (gap + 0.25 * minf(rest, 0.35) * smoothstep(0.0, 0.2, dd) - (0.006 if n.dot(to) < 0.0 else 0.0))
+		v = v.lerp(at, ride)
+		outward = to.lerp(N, ride).normalized()
 	var on := smoothstep(-0.07, 0.02, d)
 	var tuck := maxf((_v(U.knee_l) - hl).dot(up), (_v(U.knee_r) - hr).dot(up))
 	on = maxf(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free))
-	var gap := 0.006 + 0.10 * minf(rest, 0.25) - (0.003 if n.dot(to) < 0.0 else 0.0)
-	gap += 0.03 if kind == 2 else 0.0
 	if kind == 2:
-		v += _clear(v, to, up, hl, hr, 0.125, 0.125, gap)
+		v += _clear(v, outward, up, hl, hr, 0.125, 0.125, gap)
 	for i in 2:
-		v += _clear(v, to, up, _v(U.knee_l), _v(U.ankle_l), 0.074, 0.062, gap, true) * on
-		v += _clear(v, to, up, _v(U.knee_r), _v(U.ankle_r), 0.074, 0.062, gap, true) * on
-		v += _clear(v, to, up, hl, _v(U.knee_l), 0.098, 0.074, gap) * on
-		v += _clear(v, to, up, hr, _v(U.knee_r), 0.098, 0.074, gap) * on
+		v += _clear(v, outward, up, _v(U.knee_l), _v(U.ankle_l), 0.074, 0.062, gap, true) * on
+		v += _clear(v, outward, up, _v(U.knee_r), _v(U.ankle_r), 0.074, 0.062, gap, true) * on
+		v += _clear(v, outward, up, hl, _v(U.knee_l), 0.098, 0.074, gap) * on
+		v += _clear(v, outward, up, hr, _v(U.knee_r), 0.098, 0.074, gap) * on
 	if U.hip_r.w > 0.0:
 		var R: float = U.hip_r.w + 0.015 + gap * 0.5
 		var q: Vector3 = v - pc + up * (U.hip_r.w + 0.035)
 		q -= back * q.dot(back)
 		var o := q - up * minf(q.dot(up), 0.0)
-		v += o / maxf(o.length(), 1e-3) * maxf(R - q.length(), 0.0)
+		v += o / maxf(o.length(), 1e-3) * maxf(R - q.length(), 0.0) * (1.0 - ride)
 	if U.strap_a.w > 0.0:
 		var ab := _v(U.strap_b) - _v(U.strap_a)
 		var k := clampf((v - _v(U.strap_a)).dot(ab) / maxf(ab.length_squared(), 1e-4), 0.0, 1.0)

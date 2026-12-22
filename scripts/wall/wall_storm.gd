@@ -128,7 +128,7 @@ func _table() -> ImageTexture:
 
 ## Follows the scene's light. `sky` is the colour of the open sky or fog,
 ## `haze` the colour the far Wall fades into (same as the rock's).
-func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: float, haze_max: float) -> void:
+func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: float, haze_max: float, air := [Color.BLACK, Color.BLACK, 0.0]) -> void:
 	var s := sky.srgb_to_linear()
 	var lum := s.get_luminance()
 	# Cold slate, with only a breath of the sky's own colour.
@@ -151,6 +151,10 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 	_mat.set_shader_parameter("haze_color", Vector3(hz.r, hz.g, hz.b))
 	_mat.set_shader_parameter("haze_density", haze_density)
 	_mat.set_shader_parameter("haze_max", haze_max)
+	_mat.set_shader_parameter("air_share", air[2])
+	for k in 2:
+		var a: Color = (air[k] as Color).srgb_to_linear()
+		_mat.set_shader_parameter(["air_horizon", "air_zenith"][k], Vector3(a.r, a.g, a.b))
 	# Render scale below 100% is how the game is told to go easy on the card.
 	var cheap := get_viewport() != null and get_viewport().scaling_3d_scale < 0.99
 	if cheap != _cheap:

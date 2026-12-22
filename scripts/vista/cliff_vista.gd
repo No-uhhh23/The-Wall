@@ -24,6 +24,7 @@ extends Node3D
 signal built
 
 const Front := preload("res://scripts/vista/vista_front.gd")
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 const CACHE_VERSION := 4
 const TERRAIN_SHADER := preload("res://scenes/vista/materials/vista_terrain.gdshader")
@@ -102,9 +103,15 @@ func _ready() -> void:
 	_make_noise()
 	_make_textures()
 	_build_air()
+	await Pace.rest("vista: air")
 	var cached := _cache_path()
 	if use_cache and ResourceLoader.exists(cached):
-		var mesh := load(cached) as ArrayMesh
+		# a few MB: read on a worker while a loading screen is up
+		var got: Array = [null]
+		await Pace.on_worker(func() -> void: got[0] = load(cached), "vista: terrain read")
+		if not is_inside_tree():
+			return
+		var mesh := got[0] as ArrayMesh
 		if mesh:
 			_finish_terrain(mesh)
 			return
@@ -353,9 +360,15 @@ func _finish_terrain(mesh: ArrayMesh) -> void:
 	_terrain.material_override = _material(TERRAIN_SHADER, _terrain_params())
 	_terrain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_terrain)
+	await Pace.rest("vista: terrain")
 	_build_crystals()
-	_build_islands()
+	await Pace.rest("vista: crystals")
+	await _build_islands()
+	await Pace.rest("vista: islands")
 	_build_birds()
+	await Pace.rest("vista: birds")
+	if not is_inside_tree():
+		return
 	front = Front.new()
 	front.name = "Front"
 	add_child(front)
@@ -610,6 +623,9 @@ func _build_islands() -> void:
 		var isl := MeshInstance3D.new()
 		isl.name = "Island%d" % i
 		isl.mesh = _island_mesh(size, rng, reg)
+		await Pace.rest("vista: island")
+		if not is_inside_tree():
+			return
 		isl.material_override = island_mat
 		isl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		isl.position = pos
