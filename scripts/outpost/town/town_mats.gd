@@ -330,6 +330,12 @@ static func get_mat(key: String) -> Material:
 	return m
 
 
+## A plant dye after some summers outdoors.
+static func old_dye(c: Color) -> Color:
+	var v := c.get_luminance()
+	return c.lerp(Color(v * 1.08, v, v * 0.86), 0.34).darkened(0.06)
+
+
 static func flame_material(tint: Color) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://art/shaders/flame.gdshader")

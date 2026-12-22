@@ -19,8 +19,12 @@ const Stones := preload("res://scripts/outpost/town/stones.gd")
 ## > 1 rounds what follows: more sides, and soft goods (SOFT_GOODS) turned
 ## from hard rings into smooth shapes. For wares seen from a hand's breadth.
 var fine := 1.0
+## Plain-coloured goods come out mottled by hand and oven instead of one flat colour.
+var mottled := false
+## With `fine`, anything in a plain "cloth_..." key is drawn as the market's old
+## woven cloth in that colour ("canvas"), so nothing among the wares looks new.
 const SOFT_GOODS := ["sackcloth", "meat", "meat_dark", "bread", "crust", "flour", "apple", "apple_green", "garlic", "leather", "leather_dark", "bone",
-	"fur", "fur_pale", "fur_dark", "clay", "cheese", "rope", "wax", "steel", "mail", "brass"]
+	"fur", "fur_pale", "fur_dark", "clay", "cheese", "rope", "wax", "steel", "mail", "iron"]
 
 const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
@@ -98,6 +102,18 @@ func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], norma
 	var order := [0, 1, 2]
 	if (B - A).cross(C - A).dot(fn) > 0.0:
 		order = [0, 2, 1]
+	if fine > 1.0 and (mat.begins_with("cloth_") or mat == "sackcloth"):
+		if not _surf("canvas").has("c"):
+			_surf("canvas").c = PackedColorArray()
+		var base := floorf(minf(tuv[0].y, minf(tuv[1].y, tuv[2].y)))    # UV.y carries the weave
+		tuv = tuv.map(func(q: Vector2) -> Vector2: return Vector2(q.x, q.y - base))
+		var dye := Color(0.62, 0.55, 0.42)
+		if TownMats.CLOTHS.has(mat):
+			dye = TownMats.old_dye(TownMats.CLOTHS[mat][0]).srgb_to_linear()
+		dye.a = 1.0
+		for k in 3:
+			_surf("canvas").c.append(dye)
+		mat = "canvas"
 	var s := _surf(mat)
 	for k in order:
 		s.v.append(pts[k])
@@ -501,6 +517,27 @@ func _add_surface(am: ArrayMesh, key: String, s: Dictionary, colors := PackedCol
 	am.surface_set_name(am.get_surface_count() - 1, key)
 
 
+static var _speckle: FastNoiseLite
+
+## Colour that wanders over a thing: worn paler where it is rubbed, darker below;
+## bread and pies brown on top and stay pale at the foot.
+static func _mottle(c: PackedColorArray, s: Dictionary, flat: Color, key: String) -> void:
+	if _speckle == null:
+		_speckle = FastNoiseLite.new()
+		_speckle.frequency = 9.0
+		_speckle.fractal_octaves = 3
+	var baked := key in ["bread", "crust"]
+	for i in c.size():
+		var n: float = _speckle.get_noise_3dv(s.v[i])
+		var up: float = (s.n[i] as Vector3).y
+		var k := 1.0 + n * 0.55 + up * 0.14
+		var q := flat * k
+		if baked:
+			q = q.lerp(Color(0.24, 0.085, 0.02), clampf(up * 0.55 + n * 0.7, 0.0, 0.75))
+		q.a = 1.0
+		c[i] = q
+
+
 func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 	var all := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
 	var colors := PackedColorArray()
@@ -511,7 +548,10 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 				all[part].append_array(s[part])
 			var c := PackedColorArray()
 			c.resize(s.v.size())
-			c.fill((TownMats.SURFACES[key][1] as Color).srgb_to_linear())
+			var flat := (TownMats.SURFACES[key][1] as Color).srgb_to_linear()
+			c.fill(flat)
+			if mottled:
+				_mottle(c, s, flat, key)
 			colors.append_array(c)
 	if not colors.is_empty():
 		_add_surface(am, name, all, colors)

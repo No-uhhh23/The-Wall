@@ -7,7 +7,8 @@ shader_type spatial;
 // COLOR.rgb = the dye, COLOR.a = how far the nearest edge is (1 = 0.3 m or more).
 // UV in metres: x across the cloth, y down it. UV.y also carries the style,
 // 64 m for each: 0 plain, 1 broad stripes, 2 narrow pairs, 3 a patch (stitched
-// round its edge), 4 checks, 5 a band above the hem.
+// round its edge), 4 checks, 5 a band above the hem, 6 a hide with the fur on
+// (hairs run along y).
 render_mode cull_disabled, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -42,6 +43,32 @@ void fragment() {
 		discard;
 	}
 
+	if (style == 6.0) {
+		// guard hairs over dark underfur, lying in locks; the skin's rim is ragged
+		vec2 f = vec2(p.x + (sn_noise(p * vec2(9.0, 6.0)) - 0.5) * 0.05, p.y);
+		float hair = sn_noise(vec2(f.x * 330.0, f.y * 16.0));
+		float lock_ = sn_noise(vec2(f.x * 62.0, f.y * 11.0 + 7.0));
+		float tuft = sn_noise(vec2(f.x * 24.0, f.y * 7.0 + 3.0));
+		if (edge < 0.004 + 0.034 * hair * lock_ + 0.012 * tuft) {
+			discard;
+		}
+		float far = 1.0 - smoothstep(0.002, 0.008, px);
+		float tone = 0.55 + 0.45 * lock_ + (hair - 0.5) * 0.7 * far + (tuft - 0.5) * 0.35;
+		vec3 fur = COLOR.rgb * tone * (0.72 + 0.6 * sn_fbm(p * 3.0));
+		fur = mix(fur, COLOR.rgb * 1.5 + 0.03, smoothstep(0.62, 0.95, hair * lock_ * 1.9) * 0.6 * far);
+		fur *= 0.72 + 0.28 * smoothstep(0.0, 0.07, edge);
+		v_paint = lock_;
+		ALBEDO = clamp(fur, 0.0, 1.0);
+		float fh = (hair * 0.0012 * far + lock_ * 0.006 + tuft * 0.010) * bump;
+		vec3 fx = dFdx(VERTEX);
+		vec3 fy = dFdy(VERTEX);
+		vec3 a1 = cross(fy, NORMAL);
+		vec3 a2 = cross(NORMAL, fx);
+		float fd = dot(fx, a1);
+		NORMAL = normalize(abs(fd) * NORMAL - sign(fd) * sn_tilt(dFdx(fh) * a1 + dFdy(fh) * a2, fd));
+		ROUGHNESS = 1.0;
+		SPECULAR = 0.0;
+	} else {
 	// loomed cloth: slubby yarn both ways, and the weave itself up close
 	float slub = sn_noise(vec2(p.x * 3.0, p.y * 150.0)) + sn_noise(vec2(p.x * 150.0 + 9.0, p.y * 3.0));
 	float yarn_fade = 1.0 - smoothstep(0.002, 0.007, px);
@@ -125,4 +152,5 @@ void fragment() {
 	NORMAL = normalize(abs(det) * NORMAL - sign(det) * sn_tilt(dFdx(h) * r1 + dFdy(h) * r2, det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
+	}
 }
