@@ -30,10 +30,10 @@ uniform vec2 thin = vec2(11.0, 25.0);      // thinning starts and ends here (m)
 uniform vec2 edge = vec2(50.0, 76.0);      // the last blades sink into the ground
 uniform float leaf_glow : hint_range(0.0, 1.0) = 0.5;
 
-const float EARTH_OF[8] = float[8](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0);
+const float EARTH_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.0);
 
 float land_at(vec2 xz) {
-	vec2 g = (xz + world_half) / land_step;
+	vec2 g = (xz - world_min) / land_step;
 	ivec2 i = ivec2(floor(g));
 	vec2 f = g - vec2(i);
 	float hx = texelFetch(land_height, i + ivec2(1, 0), 0).r;
@@ -67,17 +67,17 @@ void vertex() {
 	// The same noise as terrain_pbr, so bare spots match.
 	vec4 nb = noise_wide(root.xz + root.y * vec2(0.9, -0.7));
 	vec4 nm = noise4(root.xz + (nb.rg - 0.5) * 40.0, 37.0);
-	vec4 wa; vec4 wb;
-	biome_weights(root.xz, (nm.rg - 0.5) * 40.0, wa, wb);
+	vec4 wa; vec4 wb; vec4 wc;
+	biome_weights(root.xz, (nm.rg - 0.5) * 40.0, wa, wb, wc);
 	float dry = smoothstep(0.42, 0.68, nb.g) * 0.55;
 	vec3 ground = vec3(0.0);
 	float earth = 0.0;
 	float sum = 0.0;
-	for (int i = 0; i < 8; i++) {
-		float w = bw_at(wa, wb, i);
+	for (int i = 0; i < BIOMES; i++) {
+		float w = bw_at(wa, wb, wc, i);
 		earth += EARTH_OF[i] * w;
 		if (w < 0.08) continue;
-		vec3 a = textureLod(albedo_height, vec3(root.xz / ground_tile, float(i)), 5.0).rgb;
+		vec3 a = textureLod(albedo_height, vec3(root.xz / ground_tile, float(GROUND_OF[i])), 5.0).rgb;
 		ground += a * mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dry) * w;
 		sum += w;
 	}

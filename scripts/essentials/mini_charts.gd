@@ -100,8 +100,9 @@ static func make_beyond(gen: BeyondWorldGen) -> void:
 	var out := {}
 	await Pace.on_worker(func() -> void:
 		var n := BeyondWorldGen.SIZE
-		out.h = Image.create_from_data(n, n, false, Image.FORMAT_RF, heights.to_byte_array())
-		out.g = Image.create_from_data(n, n, false, Image.FORMAT_RGB8, ground)
+		var rows := BeyondWorldGen.ROWS
+		out.h = Image.create_from_data(n, rows, false, Image.FORMAT_RF, heights.to_byte_array())
+		out.g = Image.create_from_data(n, rows, false, Image.FORMAT_RGB8, ground)
 		out.t = _trail_image(lines), "minimap: land")
 	land_ground = ImageTexture.create_from_image(out.g)
 	land_trails = ImageTexture.create_from_image(out.t)
@@ -109,9 +110,10 @@ static func make_beyond(gen: BeyondWorldGen) -> void:
 
 
 static func _trail_image(lines: Array) -> Image:
-	var img := Image.create(TRAIL_PX, TRAIL_PX, false, Image.FORMAT_L8)
 	var px := TRAIL_PX / (BeyondWorldGen.HALF * 2.0)
-	var mid := Vector2(BeyondWorldGen.HALF, BeyondWorldGen.HALF)
+	var mid := Vector2(BeyondWorldGen.HALF, BeyondWorldGen.NORTH)
+	var tall := int((BeyondWorldGen.NORTH + BeyondWorldGen.HALF) * px)
+	var img := Image.create(TRAIL_PX, tall, false, Image.FORMAT_L8)
 	for line in lines:
 		var pts: PackedVector2Array = line[0]
 		var r := 1.5 if float(line[1]) > 0.6 else 1.0
@@ -119,7 +121,7 @@ static func _trail_image(lines: Array) -> Image:
 			var steps := maxi(1, int(ceil(pts[k].distance_to(pts[k + 1]) * px)))
 			for j in steps:
 				var p := (pts[k].lerp(pts[k + 1], float(j) / steps) + mid) * px
-				for y in range(maxi(0, int(p.y - r)), mini(TRAIL_PX - 1, int(p.y + r) + 1) + 1):
+				for y in range(maxi(0, int(p.y - r)), mini(tall - 1, int(p.y + r) + 1) + 1):
 					for x in range(maxi(0, int(p.x - r)), mini(TRAIL_PX - 1, int(p.x + r) + 1) + 1):
 						var v := clampf(r + 0.5 - Vector2(x + 0.5, y + 0.5).distance_to(p), 0.0, 1.0)
 						if v > img.get_pixel(x, y).r:

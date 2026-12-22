@@ -26,6 +26,11 @@ func _init() -> void:
 		var p: Vector2 = spots[sites.size()]
 		sites[n] = [p.x, p.y]
 	marks.free()
+	for t: String in BeyondWorldGen.TOWNS:
+		sites[t] = [BeyondWorldGen.TOWNS[t][0].x, BeyondWorldGen.TOWNS[t][0].y]
+	for k: StringName in BeyondPlaces.PLACES:
+		var at: Vector2 = BeyondPlaces.PLACES[k].xz
+		sites[k] = [at.x, at.y]
 	f = FileAccess.open(dir.path_join("places.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"arrivals": arrivals, "sites": sites}))
 	f.close()

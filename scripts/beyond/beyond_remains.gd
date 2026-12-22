@@ -12,6 +12,8 @@ const LIVED := {
 	B.FROSTPEAKS: ["mammoth", "hound", "elk"], B.BADLANDS: ["serpent", "ox", "drake"],
 	B.MIREFEN: ["tortoise", "serpent", "bear"], B.ASHEN: ["drake", "ox", "hound"],
 	B.SHIMMER: ["mantis", "elk", "tortoise"], B.HIGHLANDS: ["ox", "drake", "mammoth"],
+	B.EVERFALL: ["elk", "bear", "hound"], B.SALTMIRROR: ["ox", "serpent", "mammoth"],
+	B.NIGHTFOLD: ["mantis", "hound", "tortoise"], B.SHORE: ["serpent", "tortoise", "drake"],
 }
 ## Half the room each body takes across the trail's side, and along it.
 const ROOM := {
@@ -29,6 +31,10 @@ const LOOK := {
 	B.ASHEN: {"growth_amount": 0.0, "cover_amount": 0.36, "cover": Color(0.21, 0.20, 0.20), "char_amount": 0.62, "dry": Color(0.589, 0.531, 0.448), "stain": Color(0.16, 0.11, 0.08), "soil": Color(0.06, 0.055, 0.055), "hide": Color(0.246, 0.123, 0.0798), "fur": 0.0},
 	B.SHIMMER: {"growth_amount": 0.20, "growth": Color(0.20, 0.30, 0.30), "dry": Color(0.64, 0.589, 0.576), "shell": Color(0.072, 0.136, 0.136), "shell_glint": Color(0.285, 0.435, 0.39), "glass": Color(0.62, 0.48, 0.86), "glass_glow": 0.55},
 	B.HIGHLANDS: {"growth_amount": 0.36, "growth": Color(0.24, 0.25, 0.11), "dry": Color(0.627, 0.57, 0.454), "hide": Color(0.275, 0.181, 0.116), "fur": 0.7},
+	B.EVERFALL: {"growth_amount": 0.42, "growth": Color(0.30, 0.13, 0.04), "dry": Color(0.60, 0.52, 0.38), "soil": Color(0.20, 0.11, 0.05)},
+	B.SALTMIRROR: {"growth_amount": 0.0, "cover_amount": 0.55, "cover": Color(0.82, 0.78, 0.77), "dry": Color(0.74, 0.70, 0.66), "stain": Color(0.46, 0.38, 0.36), "soil": Color(0.60, 0.56, 0.54), "fur": 0.0},
+	B.NIGHTFOLD: {"growth_amount": 0.5, "growth": Color(0.05, 0.12, 0.17), "dry": Color(0.42, 0.45, 0.52), "soil": Color(0.03, 0.035, 0.06), "glass": Color(0.30, 0.45, 0.90), "glass_glow": 0.5},
+	B.SHORE: {"growth_amount": 0.35, "growth": Color(0.09, 0.12, 0.07), "cover_amount": 0.25, "cover": Color(0.16, 0.16, 0.18), "dry": Color(0.62, 0.61, 0.57), "soil": Color(0.10, 0.10, 0.12)},
 }
 static var _mats := {}
 static var _kept := {}   # who -> mesh, so walking back to one never reads the disk

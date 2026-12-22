@@ -9,7 +9,7 @@ extends Node3D
 const Foley := preload("res://scripts/polish/foley.gd")
 const Fx := preload("res://scripts/polish/weather_fx.gd")
 const PlantMotion := preload("res://scripts/plants/plant_motion.gd")
-const BY_BIOME := ["rain", "rain", "blizzard", "sandstorm", "rain", "ashfall", "glassfall", "rain"]
+const BY_BIOME := ["rain", "rain", "blizzard", "sandstorm", "rain", "ashfall", "glassfall", "rain", "rain", "glassfall", "ashfall", "rain"]
 ## fog density added, fog tint, sun and ambient multipliers, cloud cover, wind, monster sight, sound beds
 const KINDS := {
 	"rain": {"fog": 0.0032, "tint": Color(0.80, 0.84, 0.86), "sun": 0.38, "ambient": 0.92, "cloud": 0.95, "wind": 1.7, "sight": 0.8, "rain": 1.0, "gale": 0.35,
@@ -124,7 +124,7 @@ func _process(delta: float) -> void:
 
 func _kind_at(at: Vector3) -> String:
 	var gen: BeyondWorldGen = atmosphere.get("gen")
-	return BY_BIOME[clampi(gen.biome_at(at.x, at.z), 0, 7)]
+	return BY_BIOME[clampi(gen.biome_at(at.x, at.z), 0, BY_BIOME.size() - 1)]
 
 
 ## Walking into another land: the storm there is that land's own.

@@ -362,7 +362,10 @@ func _take_down(old: Node) -> void:
 				var k: Node = n.get_child(i)
 				n.remove_child(k)
 				todo.append(k)
-		n.free()
+		while is_instance_valid(n) and Pace.held(n):      # left while it was still building
+			await get_tree().process_frame
+		if is_instance_valid(n):
+			n.free()
 		await Pace.rest("old scene: free")
 
 
