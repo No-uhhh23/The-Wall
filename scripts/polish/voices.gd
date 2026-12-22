@@ -96,17 +96,36 @@ static func recorded(kind: String, act: String) -> bool:
 
 
 static func _list() -> void:
-	if _listed:
-		return
-	_listed = true
+	if not _listed:
+		_scan()
+
+
+## Lists the recordings (~1,000 files, ~15 ms) on a worker thread, so the first
+## monster you meet doesn't stall the frame. Call while the scene loads.
+static func list_soon() -> void:
+	if not _listed:
+		_jobs.append(WorkerThreadPool.add_task(_scan))
+
+
+static func listed() -> bool:
+	return _listed
+
+
+static func _scan() -> void:
+	var files := {}
 	for f: String in ResourceLoader.list_directory(DIR):
 		if f.get_extension() != "ogg":
 			continue
 		var base := f.get_basename()
 		var key := base.substr(0, base.rfind("_"))
-		if not _files.has(key):
-			_files[key] = []
-		_files[key].append(DIR + f)
+		if not files.has(key):
+			files[key] = []
+		files[key].append(DIR + f)
+	_mutex.lock()
+	if not _listed:
+		_files = files
+		_listed = true
+	_mutex.unlock()
 
 
 ## Starts loading (or making) everything this kind can say.

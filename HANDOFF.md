@@ -259,6 +259,22 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
+## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
+- **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
+  has no visibility range gets one by its size, lights get a distance fade. Meta `seen_from_afar` keeps a node as it is.
+- **`BeyondMats.commit_paced`** puts materials that cover under 2 % of a building in `<name>Small`, not drawn past ~330 m.
+- **Building in play**: put `Pace.build_in_play()` / `built_in_play()` round it (every way out), or `Pace.rest()` never waits and it all lands in one frame.
+  Reading a mesh back (`get_faces`) or cutting letters goes on a worker.
+- **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
+  No gain could be measured in the cloud (software renderer); needs a real graphics card.
+- **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
+  (headless leaves out MultiMeshes; with opengl3 set `LOAD_PACE=0`); `tests/look.gd` prints the engine's draws with each picture.
+- **Haze** is only right in Vulkan: `tests/air_shots.gd` with `--rendering-driver vulkan` (apt `mesa-vulkan-drivers`). opengl3 treats `FOG` colours differently.
+- **A crash not explained**: once, on a fresh save, signal 11 on a worker in `beyond_scatter.gd` `_place` (`_plan_all`, only runs when the plan is not in
+  `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
+  shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
+  now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
+
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
 as it was, except the ground under Candlewake and the foot of the northern mountains.
@@ -2176,6 +2192,15 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   one draw for all (~2 us of script per bird). Shapes are the `CRANE` / `VULTURE` tables; look at
   every pose with `tests/bird_shadow_shots.gd`.
 
+
+- **Smoothness pass, Dec 22** (Noah: "super glitchy when the loading screen first pops up", PRs 182, 187, 194, 203, 213, 225):
+  - Before the curtain shows: it is drawn once off screen on the title (pipelines), the next vignette and painting are picked ahead, the old scene runs until the painting is in, and the scene load starts after the fade-in. Every `.gdshader` is loaded a few per frame on the title (`_warm_shaders`, main thread: a thread held up quitting).
+  - Cold town (first load after an update): house meshes built on a worker (`TownMesh.commit_paced`); furnishing, ruins, districts, plaza, lanterns, signs a piece per slice. Worst frame 521 -> ~260 ms headless.
+  - Gate hop: chests arrive one a frame (`LootCache._one_at_a_time`; ~30 at once was a 250-330 ms freeze), landmark small goods and BeyondMats surfaces packed on a worker, castle ward / drowned temple sliced, trail sign letters shaped on a worker. Worst frame ~340 -> ~110-130 ms.
+  - `DayNight._scan_lamps` walks the town a couple of ms per frame (was 40-100 ms on arrival and every 20 s in play).
+  - Finding stalls: `tests/load_stall_test.gd -- --only=continue,beyond --top=N --limit=0` plus `--deferred` (names the parent), `--in-order` (pieces in time order, each with the mark before it: an unlabeled gap is whatever ran after that mark), `--probes [--probes_in=beyond.tscn]` (splits the nodes' own _process), `--trace=NamePrefix` (stack of who adds it), `--physics`. Labels drift between runs on the 4-core cloud box: trust repeats.
+  - Left (each ~80-130 ms headless): secret places (grotto, shaped, spire), "secrets: place" in the outpost, site hamlet/drowned temple, castle great hall, person body, weapon model, menu pages on arrival.
+
 ## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
 
 Noah: "The cave needs SEVERE work", floor, walls and lighting "underwhelming". Nine
@@ -3868,12 +3893,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
+- **Rivals beyond the Wall appear without a stop** (`tests/rival_cost.gd`; `-- --steps` shows the parts): `RivalSpawner` decides who comes next right after the last one and reads their clothes, hair and armour on a worker thread (`_get_ready`), cuts their cloak there too (`CloakBuilder.warm`), and only lets them in once all is read. It keeps what it has read. In the cloud 50-240 ms became about 15, 34 at worst. What is left is building the person itself.
 - **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
   - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.
   - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
   - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
   - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
-- **How tall people are** is `CharacterLook.tall` (set by `VrmBody.vary` from build, age and the chosen height). `_follow_smoothly` used to drop it, so the choice only showed in menus. `PoseDriver` measures bones times `_tall()`; anything new that turns a bone in world space must put that size back (`.scaled(Vector3.ONE * _tall())`). `pose_sheet.gd -- --height=1.05 --sex=male` shows it. Not looked at: two people on the bench in Lily's date scenes, where tall men (up to 1.12) may sit a few cm high.
+- **How tall people are** is `CharacterLook.tall` (set by `VrmBody.vary` from build, age and the chosen height). `_follow_smoothly` used to drop it, so the choice only showed in menus. `PoseDriver` measures bones times `_tall()`; anything new that turns a bone in world space must put that size back (`.scaled(Vector3.ONE * _tall())`). `pose_sheet.gd -- --height=1.05 --sex=male` shows it. Long legs go out in front on the date bench (`ScenePlayer.shins`). Low doors: `DoorKeeper` asks tall people to bend (`CharacterLook.duck_under`, `TownDoor.headroom`). `tests/door_heads.gd` measures every doorway against the tallest man (2.17 m with his hair).
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.

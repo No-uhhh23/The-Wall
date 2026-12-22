@@ -39,8 +39,12 @@ func _tick() -> void:
 		# what filled the gap: the two longest named pieces in it
 		var parts: Array = []
 		var t := _last
+		var prev := "frame start"
+		var in_order := "--in-order" in OS.get_cmdline_user_args()
 		for e in Pace.log:
-			parts.append([(e[0] - t) / 1000.0, e[1] if e[1] != "" else "(between)"])
+			var said: String = e[1] if e[1] != "" else "(between)"
+			parts.append([(e[0] - t) / 1000.0, ("[after %s] %s" % [prev, said]) if in_order else said])
+			prev = said
 			t = e[0]
 		parts.append([(now - t) / 1000.0, "(rest of the frame)"])
 		if not "--in-order" in OS.get_cmdline_user_args():   # --in-order: the pieces as they came, not longest first
@@ -145,7 +149,7 @@ func _run() -> void:
 		probe.reload()
 		node_added.connect(func(n: Node) -> void:
 			var up := n.get_parent()
-			if up and current_scene and current_scene.scene_file_path.ends_with("main.tscn") and up.get_script() != probe and n.get_script() != probe and (up == current_scene or (up.get_parent() and up.get_parent() == current_scene)):
+			if up and current_scene and _opt("probes_in", "main.tscn") in current_scene.scene_file_path and up.get_script() != probe and n.get_script() != probe and (up == current_scene or (up.get_parent() and up.get_parent() == current_scene)):
 				var p: Node = probe.new()
 				p.set("what", "_process up to " + String(n.name))
 				n.add_sibling.call_deferred(p))

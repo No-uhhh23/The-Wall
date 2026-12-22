@@ -127,5 +127,20 @@ func _initialize() -> void:
 		await physics_frame
 		opened = opened or door.is_open
 	check(not opened, "a passer-by doesn't open it")
+	# the tallest man bends for the inn's low room doors, and not for a house's
+	folk.move_intent = Vector3.ZERO
+	folk.sex = "male"
+	folk.look.sex = "male"
+	folk.look.features["height"] = 1.05
+	folk.look.rebuild()
+	var low: Node3D = doors.LastHearthInn.get_parent().get_node("Room1")
+	for d: Node3D in [low, door]:
+		folk.set_physics_process(false)      # no floor up there
+		player.set_physics_process(false)
+		folk.global_position = d.global_transform * Vector3(0, 0, 0.3)
+		player.global_position = d.global_transform * Vector3(0, 0, 3.0)
+		await wait(1.2)
+		var down: float = folk.look._duck
+		check(down > 0.08 if d == low else down < 0.02, "a man of %.2f m under a door of %.2f m bends %.2f m" % [folk.look.crown(), d.headroom(), down])
 	print("DOORS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 	OS.kill(OS.get_process_id())

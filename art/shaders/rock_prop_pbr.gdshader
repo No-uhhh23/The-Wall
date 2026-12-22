@@ -16,6 +16,7 @@ uniform float rock_tile = 4.0;
 uniform float normal_strength : hint_range(0.0, 2.0) = 1.1;
 uniform float cap_amount : hint_range(0.0, 1.0) = 0.75;
 uniform float detail_end = 70.0;
+uniform float far_start = 160.0;
 uniform bool one_rock = false;   // pieces of one cliff: never the alternate rock
 // 0 = ignore the instance colour; 1 = tint fully by it (relative to grey).
 uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
@@ -87,7 +88,30 @@ void fragment() {
 	if (piece_uv) off += vec2(UV.y * 19.0, UV.y * 31.0);
 
 	int layer = v_alt == 1 ? ROCK_ALT[v_biome] : ROCK_OF[v_biome];
-	Surf r = rock_tri(layer, p, dFdx(p), dFdy(p), wn, rock_tile * (0.85 + v_seed * 0.4), off, detail, normal_strength);
+	float tile = rock_tile * (0.85 + v_seed * 0.4);
+	vec3 dpx = dFdx(p);
+	vec3 dpy = dFdy(p);
+	// Past far_start the photo is laid on from one side only, in one lookup.
+	float far = smoothstep(far_start, far_start * 1.25, dist);
+	Surf r;
+	if (far < 1.0) r = rock_tri(layer, p, dpx, dpy, wn, tile, off, detail, normal_strength);
+	if (far > 0.0) {
+		vec3 a = abs(wn);
+		vec2 uv; vec2 dx; vec2 dy;
+		if (a.y > a.x && a.y > a.z) { uv = p.xz; dx = dpx.xz; dy = dpy.xz; }
+		else if (a.x > a.z) { uv = -p.zy; dx = -dpx.zy; dy = -dpy.zy; }
+		else { uv = vec2(p.x, -p.y); dx = vec2(dpx.x, -dpx.y); dy = vec2(dpy.x, -dpy.y); }
+		vec4 t = textureGrad(albedo_height, vec3((uv + off) / tile, float(layer)), dx / tile, dy / tile);
+		Surf f;
+		f.albedo = t.rgb; f.height = t.a; f.n = wn; f.rough = 0.85;
+		if (far >= 1.0) {
+			r = f;
+		} else {
+			r.albedo = mix(r.albedo, f.albedo, far);
+			r.height = mix(r.height, f.height, far);
+			r.rough = mix(r.rough, f.rough, far);
+		}
+	}
 	vec3 tint = ROCK_TINT[v_biome] * (0.86 + fract(v_seed * 7.31) * 0.28);
 	vec3 ic = COLOR.rgb / max(dot(COLOR.rgb, vec3(0.3333)), 1e-3);
 	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match * lift;
