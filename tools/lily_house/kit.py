@@ -38,6 +38,21 @@ def noise3(P, seed, f=1.):
     return out / 3.2
 
 
+def rounded(p, soft=65., lip=.16):
+    """An outline with its corners worn round: open curves become smooth, sharp corners keep a small radius.
+    Returns the points and where each lies on the old outline (counted in its points)."""
+    p = A(p); L = np.linalg.norm(np.diff(p, axis=0), axis=1); m = p[:, 0].max(); lim = lip * max(m, 1e-6); out, u = [p[0]], [0.]
+    for i in range(1, len(p) - 1):
+        a, b = L[i - 1], L[i]
+        if a < 1e-9 or b < 1e-9: out.append(p[i]); u.append(i); continue
+        d, e = (p[i] - p[i - 1]) / a, (p[i + 1] - p[i]) / b; turn = np.degrees(np.arccos(np.clip(d @ e, -1, 1)))
+        if turn < 4: out.append(p[i]); u.append(i); continue
+        q, w = (.5 * a, .5 * b) if turn < soft else (min(.5 * a, lim), min(.5 * b, lim)); n = 2 + int(turn / (24 if m > .06 else 34 if m > .03 else 60)) - (m < .012)
+        for t in np.linspace(0, 1, n + 1): out.append((1 - t) ** 2 * (p[i] - d * q) + 2 * t * (1 - t) * p[i] + t * t * (p[i] + e * w)); u.append(i - (1 - t) * q / a if t < .5 else i + (2 * t - 1) * w / b)
+    out, u = np.vstack([out, p[-1:]]), np.r_[u, len(p) - 1]; keep = np.r_[True, np.linalg.norm(np.diff(out, axis=0), axis=1) > 1e-6]
+    return out[keep], np.maximum.accumulate(u[keep])
+
+
 def spline(pts, n):
     """Catmull-Rom through rows of pts, n points evenly along it."""
     P = A(pts)
@@ -250,8 +265,15 @@ class Kit:
             return s.board(-d, d, w, t, mat, up, wear, tint, r, **kw)
 
     def lathe(s, prof, mat, seg=20, tint=NEUTRAL, wob=.0, uvround=None, squash=None, spiral=0., **kw):
-        """Turned round +Y. prof: rows of radius, height, bottom to top along the outside (and back down the inside)."""
-        p = A(prof); sd = s.seed(); a = np.linspace(0, 2 * np.pi, seg + 1); a[-1] = 0
+        """Turned round +Y. prof: rows of radius, height, bottom to top along the outside (and back down the inside).
+        Its corners are rounded and it gets as many sides as its size calls for (crystals, crease < 30, keep their facets)."""
+        p = A(prof); t = A(tint)
+        if kw.get('crease', 40.) >= 30:
+            n0, seg0 = len(p), seg; p, u = rounded(p); r_ = p[:, 0].max(); seg = max(seg, int(np.clip(11 + 2 * np.pi * r_ / .019, 12, 30 if r_ < .09 else 52)))
+            if t.ndim == 2: t = np.stack([np.interp(u, np.arange(n0), t[:, j]) for j in range(3)], 1)
+            for q in ('emit', 'gloss'):
+                if np.ndim(kw.get(q, 0)): kw[q] = np.repeat(np.interp(u, np.arange(n0), A(kw[q]).reshape(n0, seg0 + 1)[:, 0]), seg + 1)
+        sd = s.seed(); a = np.linspace(0, 2 * np.pi, seg + 1); a[-1] = 0
         rad = p[:, 0][:, None] * (1 + wob * smooth1(np.cos(a) * 1.3 + p[:, 1][:, None] * 3, sd, 1.) + wob * smooth1(np.sin(a) * 1.3 - p[:, 1][:, None] * 2, sd + 1, 1.))
         aa = a + spiral * p[:, 1][:, None]
         P = np.stack([rad * np.cos(aa), np.broadcast_to(p[:, 1][:, None], rad.shape), -rad * np.sin(aa)], -1)
@@ -260,14 +282,17 @@ class Kit:
         rm = p[:, 0].max() if uvround is None else uvround
         if SCALE[mat]: rm = max(1, round(2 * np.pi * rm / SCALE[mat])) * SCALE[mat] / (2 * np.pi)
         UV = np.stack(np.broadcast_arrays(np.linspace(0, 2 * np.pi * rm, seg + 1)[None], L[:, None]), -1)
-        t = A(tint); t = np.repeat(t[:, None], seg + 1, 1).reshape(-1, 3) if t.ndim == 2 else t
+        t = np.repeat(t[:, None], seg + 1, 1).reshape(-1, 3) if t.ndim == 2 else t
         kw.setdefault('crease', 40.); kw.setdefault('flip', None)
         return s.add(P.reshape(-1, 3), quads(len(p), seg + 1), UV.reshape(-1, 2), mat, t, **kw)
 
     def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., **kw):
         """A round rod through pts. r: one radius, or one per point."""
         P = A(pts); rr = np.broadcast_to(A(r), len(P)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
-        n = n or max(3, int(L / max(np.mean(rr) * 2.2, .02)) + 1)
+        n = n or max(3, int(L / max(np.mean(rr) * 2.2, .02)) + 1); m = float(np.max(rr))
+        if len(P) > 2 and m >= .002:                                        # bends in steps too small to see
+            t = np.diff(spline(P, 160), axis=0); t = t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-12); n = max(n, min(int(np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))).sum() / 13) + 2, int(L / .006) + 2))
+        sides = max(sides, 16 if m > .03 else 12 if m > .012 else 10 if m > .007 else 8 if m > .0045 else 6 if m > .0028 else 0)
         Q = spline(np.c_[P, rr], n); a = np.linspace(0, 2 * np.pi, sides, endpoint=False); sd = s.seed()
         l = np.linspace(0, L, n)[:, None]
         q = Q[:, 3:4] * (1 + rough * (smooth1(np.cos(a) * 2 + l * 6, sd) + smooth1(np.sin(a) * 2 - l * 5, sd + 1)))
@@ -292,6 +317,7 @@ class Kit:
 
     def ball(s, c, r, mat, sub=2, tint=NEUTRAL, lump=0., f=3., power=2., cut=0., **kw):
         """A pebble, fruit, knob or boulder: r is a number or three. power > 2 squares it off, cut slices facets."""
+        m = float(np.max(r)); sub = sub if cut else max(sub, 3 if m > (.14 if mat == 'stone' else .055) and mat != 'moss' else 2 if m > .009 else 1)
         P, F = ico(sub); r = np.broadcast_to(A(r), 3); sd = s.seed(); g = np.random.default_rng(sd)
         if power != 2.: P = P / (np.abs(P) ** power).sum(1, keepdims=True) ** (1 / power)
         for _ in range(int(cut * 10)):
@@ -303,13 +329,15 @@ class Kit:
         V = tri.reshape(-1, 3); ax = np.repeat(ax, 3); uv = np.where((ax == 0)[:, None], V[:, [2, 1]], np.where((ax == 1)[:, None], V[:, [0, 2]], V[:, [0, 1]]))
         with s.at(c): return s.add(V, np.arange(len(V)).reshape(-1, 3), uv, mat, tint, **{'crease': 80., **kw})
 
-    def relief(s, w, h, height, mat, tint=NEUTRAL, res=.010, keep=.35, tone=None, **kw):
-        """A carved panel standing in XY, facing +Z. height: image, metres of relief, top row first. keep: share of triangles left."""
+    def relief(s, w, h, height, mat, tint=NEUTRAL, res=.010, keep=.35, tone=None, cut=0., **kw):
+        """A carved panel standing in XY, facing +Z. height: image, metres of relief, top row first. keep: share of triangles left.
+        cut: ground lower than this is left out, so that only what is raised lies on whatever is behind."""
         n, m = max(4, int(h / res)), max(4, int(w / res)); import scipy.ndimage as nd
         gy, gx = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m), indexing='ij')
         z = nd.map_coordinates(nd.gaussian_filter(height, height.shape[1] * res / w * .45), [gy * (height.shape[0] - 1), gx * (height.shape[1] - 1)], order=1)
         P = np.stack([(gx - .5) * w, (.5 - gy) * h, z], -1).reshape(-1, 3); F = quads(n, m)[:, ::-1]
         if keep < 1: P, F = decimate(P, F, keep)
+        if cut: F = F[P[F][:, :, 2].max(1) > cut]
         t = np.broadcast_to(A(tint), (len(P), 3)) if tone is None else tone(P)
         return s.add(P, F, P[:, :2], mat, t, flip=False, crease=80., **kw)
 
@@ -334,13 +362,16 @@ class Kit:
         return s.add(np.vstack([a, b]), G, np.vstack([UV, UV]), mat, np.vstack([t, t]), flip=False, shift=False, **kw)
 
     def cushion(s, w, d, h, mat, tint=NEUTRAL, n=14, piping=None, puff=.5, **kw):
-        """A plump square cushion lying in XZ, its underside at y 0."""
-        g = np.linspace(-1, 1, n); x, z = np.meshgrid(g, g); sd = s.seed()
-        k = (1 - np.abs(x) ** 2.6) * (1 - np.abs(z) ** 2.6); k = np.clip(k, 0, 1) ** puff
+        """A plump cushion lying in XZ, its underside at y 0, its corners rounded."""
+        n = int(n * 1.35); g = np.linspace(-1, 1, n); g = g * (1.35 - .35 * g * g); x, z = np.meshgrid(g, g); sd = s.seed()
+        k = (1 - np.abs(x) ** 3.4) * (1 - np.abs(z) ** 3.4); k = np.clip(k, 0, 1) ** puff
         pin = 1 - .07 * (1 - np.abs(x) ** 2) * np.abs(z) ** 6, 1 - .07 * (1 - np.abs(z) ** 2) * np.abs(x) ** 6
         V = np.stack([x, x * 0, z], -1).reshape(-1, 3)
         wr = 1 + .10 * noise3(V, sd, 2.2).reshape(n, n)
-        X, Z = x * w / 2 * pin[1], z * d / 2 * pin[0]; UV = np.stack([X, Z], -1).reshape(-1, 2); F = quads(n, n)
+        rd = min(w, d) * .30; X, Z = x * w / 2 * pin[1], z * d / 2 * pin[0]                     # corners drawn in to a radius
+        cx, cz = np.clip(np.abs(X) - (w / 2 - rd), 0, None) / rd, np.clip(np.abs(Z) - (d / 2 - rd), 0, None) / rd
+        ax, az = cx * np.sqrt(np.clip(1 - cz ** 2 / 2, 0, 1)), cz * np.sqrt(np.clip(1 - cx ** 2 / 2, 0, 1))
+        X, Z = X + np.sign(X) * (ax - cx) * rd, Z + np.sign(Z) * (az - cz) * rd; UV = np.stack([X, Z], -1).reshape(-1, 2); F = quads(n, n)
         top = np.stack([X, h * .5 + h * .5 * k * wr, Z], -1).reshape(-1, 3); bot = np.stack([X, h * .5 - h * .5 * k ** .8, Z], -1).reshape(-1, 3)
         p = s.add(np.vstack([top, bot]), np.vstack([F, F[:, ::-1] + n * n]), np.vstack([UV, UV]), mat, tint, crease=85., **kw)
         if piping is not None:
@@ -357,14 +388,18 @@ class Kit:
         if mat == 'leaf':                             # the sheet is green already: a tint only leans it
             q = A(tint); l = q.mean(-1, keepdims=True); tint = np.clip(lerp(.5, .5 * q / l, .55) * (l / .21) ** .35, 0, 1)
         L, W = np.broadcast_to(L, k), np.broadcast_to(W, k); side = unit(np.cross(to, up)); up = np.cross(side, to)
-        if mat == 'petal': wid = {3: [.25, 1., .75], 4: [.2, .8, 1., .55], 2: [.4, 1.]}[rows]
+        big = L.max() if k else 0.; rows = 3 if k > 2000 else max(rows, 7 if big > .055 else 5 if big > .030 else 0)              # the larger, the rounder
+        if rows > 4: q = np.linspace(0, 1, rows); q = q + .06 * np.sin(q * 2 * np.pi) * -1; wid = np.interp(q, [0, .12, .32, .58, .80, .93, 1], [.22, .52, .86, 1, .90, .60, .16] if mat == 'petal' else [.12, .60, .98, .92, .56, .24, .0])
+        elif mat == 'petal': wid = {3: [.30, 1., .55], 4: [.2, .8, 1., .55], 2: [.4, 1.]}[rows]
         else: wid = {3: [.45, 1., .0], 4: [.25, 1., .78, .0], 2: [.9, 0]}[rows]
         t = np.linspace(0, 1, rows); P, UV = [], []
         if mat == 'leaf' and rows == 3: t = A(0, .38, 1)
         if mat == 'leaf' and rows == 4: t = A(0, .3, .66, 1)
+        if rows > 4: t = q
+        if mat == 'petal' and rows == 3: t = A(0, .58, 1)
         for j in range(rows):
             c = at + to * (L * t[j])[:, None] - up * (L * bend * t[j] ** 2)[:, None]
-            for q in (-1, 0, 1):
+            for q in (-1, 0, 1):                     # the middle rib, and an edge either side
                 P.append(c + side * (q * W * .5 * wid[j])[:, None] + up * (abs(q) * W * .5 * wid[j] * fold)[:, None]); UV.append(np.broadcast_to([.5 + q * .5 * max(wid[j], .1), 1 - t[j]], (k, 2)))
         P, UV = np.stack(P, 1), np.stack(UV, 1); f = quads(rows, 3); m = rows * 3
         F = (np.arange(k)[:, None, None] * m + f[None]).reshape(-1, 3)
