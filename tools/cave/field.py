@@ -107,7 +107,7 @@ def lip(x, y, e):
     """How far out the cave's rock comes round the edge of the crack (z), e metres from it:
     it wells up over the edge of the Wall's face and sinks back into it, here near, there far."""
     reach = 4.2 + 3.4 * vn(x * .16, y * .11, 0.0, 61)
-    out = 1.9 + 1.3 * vn(x * .23, y * .19, 3.0, 62) - 2.6 * (max(e, 0.0) / reach) ** 1.5
+    out = 1.9 + 1.3 * vn(x * .23, y * .19, 3.0, 62) - 2.6 * (max(e, 0.0) / reach) ** 1.5 + 1.0 * ss(3.2, .8, e)      # (well clear of the jagged edge of the face's own mesh)
     return -299.75 + max(out, -1.6)
 
 
@@ -132,7 +132,7 @@ def hollow(x, y, z, rooms, caps, crack):
         t = min(max((-300.0 - z) / 72.0, 0.0), 1.0); top = 95.0 + (26.0 - 95.0) * t ** .8
         yf = min(max(y, 0.0), top) * 95.0 / top
         yf = min(yf, 94.99)
-        half = 11.0 * (1 - yf / 95.0) ** .75 * (1 + .12 * math.sin(yf * .31)) + 1.0 - 1.5 * ss(-307.0, -300.0, z)
+        half = 11.0 * (1 - yf / 95.0) ** .75 * (1 + .12 * math.sin(yf * .31)) + 1.0 - 2.3 * ss(-307.0, -300.5, z)
         cx = crack + math.sin(yf * .045) * 3.2 + math.sin(yf * .13 + 1.7) * 1.1
         e = max(max(abs(x - cx) - half, y - top), -378.0 - z)
         d = smin(d, e, 3.0)
@@ -191,7 +191,7 @@ def carve(x, y, z, b, cream):
         s = 1.35 * max(a, -.4) + .42 * max(c, -.5) + .7 * (1 - tier) ** 2 * ss(0., .2, tier) + .05 * math.sin(y * 7 + 5 * vn(x, y * .3, z, 45)) - .55
         r = r * (1 - m) + s * m
     if y > 9:                         # the roof hangs in lobes
-        p = vn(x * .2, y * .04, z * .2, 46); r += ss(9., 16., y) * (2.6 * ss(.1, .8, p) + .8 * ss(.1, .8, vn(x * .55, y * .08, z * .55, 47)))
+        p = vn(x * .2, y * .04, z * .2, 46); r += ss(9., 16., y) * ss(-322.0, -345.0, z) * (2.6 * ss(.1, .8, p) + .8 * ss(.1, .8, vn(x * .55, y * .08, z * .55, 47)))
     return big + r, m
 
 
