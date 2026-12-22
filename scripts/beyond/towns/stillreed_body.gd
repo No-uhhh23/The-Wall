@@ -8,6 +8,7 @@ var _bell_lay := Transform3D()
 
 
 func _dress() -> void:
+	street = 9.0
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/town_hark.gdshader")
 	var plane := PlaneMesh.new()

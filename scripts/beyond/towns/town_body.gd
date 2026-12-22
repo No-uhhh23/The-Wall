@@ -32,6 +32,7 @@ var _lamps: Array[OmniLight3D] = []
 var _spots: Array = []          # [position, colour, power] a live lamp can stand in for
 var _t := 0.0
 var night := 0.0              # 0 by day .. 1
+var street := 5.0             # how much further the lamps outside reach by night
 
 
 func _init(town := "") -> void:
@@ -71,6 +72,10 @@ func build() -> void:
 	show_state(BeyondTowns.state(id))
 	_light()
 	BeyondTowns.events.state_changed.connect(_on_state)
+	var sound := preload("res://scripts/beyond/towns/town_sound.gd").new()
+	sound.name = "Sound"
+	sound.town = self
+	add_child(sound)
 	ready_to_use = true
 	built.emit()
 
@@ -102,7 +107,7 @@ func _light() -> void:
 	for m in mats:
 		m.set_shader_parameter("lamp_light", lamp_level)
 		m.set_shader_parameter("great_light", great_level)
-		m.set_shader_parameter("street_gain", lerpf(1.0, 5.0, night))
+		m.set_shader_parameter("street_gain", lerpf(1.0, street, night))
 		m.set_shader_parameter("glow_level", lerpf(1.1, 1.5, night))
 	for m in flame_mats:
 		m.set_shader_parameter("level", lerpf(0.75, 1.0, night))
