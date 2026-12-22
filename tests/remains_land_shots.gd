@@ -83,7 +83,7 @@ func _run() -> void:
 		elif far_off:
 			away = 30.0
 		print("%s: slope %d degrees" % [tag, rad_to_deg(acos(scene.gen.normal_at(p.xz.x, p.xz.y).y))])
-		await _shoot(at, (from - p.xz).normalized().rotated(0.5), away, tag)
+		await _shoot(at, _open_side(at, (from - p.xz).normalized().rotated(0.5), away), away, tag)
 	print("lying by the trails: ", tally)
 	if giants:
 		for mmi in scene.scatter.get_children():
@@ -94,6 +94,21 @@ func _run() -> void:
 					var o: Vector3 = mmi.multimesh.get_instance_transform(0).origin
 					await _shoot(o + Vector3.UP * 2.0, Vector2(1, 0.6).normalized(), 27.0, "giant_" + v)
 	OS.kill(OS.get_process_id())
+
+
+## The first side, starting from the one wanted, with no hill in the way.
+func _open_side(at: Vector3, side: Vector2, far: float) -> Vector2:
+	for k in 24:
+		var d := side.rotated(k * TAU / 24.0)
+		var eye := at + Vector3(d.x, 0, d.y) * far
+		eye.y = scene.gen.height_at(eye.x, eye.z) + 1.7
+		var clear := true
+		for t in range(1, 20):
+			var q := at.lerp(eye, t / 20.0)
+			clear = clear and scene.gen.height_at(q.x, q.z) < q.y - 0.05
+		if clear:
+			return d
+	return side
 
 
 func _shoot(at: Vector3, side: Vector2, far: float, tag: String) -> void:

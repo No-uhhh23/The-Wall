@@ -51,6 +51,7 @@ func plan(owner_trails: Node3D) -> void:
 			props.append({"kind": "bridge", "xz": mid, "yaw": _yaw(b[1] - b[0]), "from": b[0], "to": b[1], "seed": rng.randi()})
 		_fords(i, e)
 		_roadside(i, e)
+	_every_kind_once()
 	for n in trails.nodes.size():
 		if trails.links[n].size() >= 3 and trails.nodes[n].name == "":
 			_signpost_at(n)
@@ -100,23 +101,35 @@ func _roadside(i: int, e: Dictionary) -> void:
 			kind = "pole"
 		var q := p + d.orthogonal() * side * off
 		if _dry(q) and _open_ground(q, 8.0):
-			var prop := {"kind": kind, "xz": q, "yaw": _yaw(d) + rng.randf_range(-0.3, 0.3), "seed": rng.randi()}
+			var prop := {"kind": kind, "xz": q, "yaw": _yaw(d) + rng.randf_range(-0.3, 0.3), "seed": rng.randi(), "by": [p, d, side]}
 			if kind == "bones" and not _lay_out(prop, p, d, side):
 				prop.kind = "cairn"
 			props.append(prop)
 		s += step
 
 
+## The dice leave some regions without a carcass: there a cairn or a stone makes way for one.
+func _every_kind_once() -> void:
+	for biome: int in Remains.LIVED:
+		if _dead.has(biome):
+			continue
+		for prop in props:
+			if prop.kind in ["cairn", "milestone", "wheel"] and gen.biome_at(prop.xz.x, prop.xz.y) == biome \
+					and _lay_out(prop, prop.by[0], prop.by[1], prop.by[2], true):
+				prop.kind = "bones"
+				break
+
+
 ## Picks whose carcass lies here and moves it clear of the trail. The creature
 ## that belongs to the region comes first and every other time after that. False
 ## when nothing fits: too steep, too bumpy or too near another trail.
-func _lay_out(prop: Dictionary, p: Vector2, d: Vector2, side: float) -> bool:
+func _lay_out(prop: Dictionary, p: Vector2, d: Vector2, side: float, only_its_own := false) -> bool:
 	var biome: int = gen.biome_at(prop.xz.x, prop.xz.y)
 	var kin: Array = Remains.LIVED[biome]
 	var n: int = _dead.get(biome, 0)
 	var own := RandomNumberGenerator.new()
 	own.seed = int(prop.seed)
-	for t in kin.size():
+	for t in (1 if only_its_own else kin.size()):
 		var who: String = kin[([0, 1, 0, 2][n % 4] + t) % kin.size()]
 		var size := own.randf_range(0.94, 1.12)
 		var room: Vector2 = Remains.ROOM[who] * size

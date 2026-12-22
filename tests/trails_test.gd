@@ -133,6 +133,12 @@ func _props(tr: Node3D) -> void:
 		slow[kind] = snappedf(maxf(slow.get(kind, 0.0), took), 0.1)
 		check(props._built[i].get_child_count() > 0, "%s built nothing" % kind)
 	print("props %s, slowest build %.1f ms, by kind %s" % [kinds, worst, slow])
+	var lying := {}
+	for p in props.props:
+		if p.kind == "bones":
+			lying[p.who] = int(lying.get(p.who, 0)) + 1
+	print("carcasses ", lying)
+	check(lying.size() >= 8, "only %d kinds of carcass lie by the trails" % lying.size())
 	for k in ["cairn", "signpost", "camp", "cart", "milestone"]:
 		check(kinds.has(k), "no %s by the trails" % k)
 
