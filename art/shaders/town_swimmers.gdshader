@@ -33,6 +33,6 @@ void vertex() {
 }
 
 void fragment() {
-	float a = (0.10 + 0.75 * pow(v_rim, 1.8)) * smoothstep(0.6, 2.5, v_far) * (1.0 - smoothstep(70.0, 130.0, v_far));
+	float a = (0.10 + 0.75 * pow(v_rim, 1.8)) * smoothstep(0.8, 5.0, v_far) * (1.0 - smoothstep(70.0, 130.0, v_far));
 	ALBEDO = tint * a * level * (1.0 + 0.5 * smoothstep(0.6, 1.0, v_along));
 }

@@ -29,6 +29,7 @@ var mats: Array[ShaderMaterial] = []
 var flame_mats: Array[ShaderMaterial] = []
 var great_flame: ShaderMaterial
 var _lamps: Array[OmniLight3D] = []
+var _sign_lamps: Array[OmniLight3D] = []
 var _spots: Array = []          # [position, colour, power] a live lamp can stand in for
 var _t := 0.0
 var night := 0.0              # 0 by day .. 1
@@ -109,6 +110,9 @@ func _light() -> void:
 		m.set_shader_parameter("great_light", great_level)
 		m.set_shader_parameter("street_gain", lerpf(1.0, street, night))
 		m.set_shader_parameter("glow_level", lerpf(1.1, 1.5, night))
+	for o in _sign_lamps:
+		o.visible = night > 0.1
+		o.light_energy = 1.1 * night
 	for m in flame_mats:
 		m.set_shader_parameter("level", lerpf(0.75, 1.0, night))
 
@@ -205,6 +209,16 @@ func _signs() -> void:
 	for s: Dictionary in plan.signs:
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
 		Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+		var o := OmniLight3D.new()           # so that it can be read by night
+		o.omni_range = 2.2 + float(s.w) * 0.5
+		o.light_color = Color(1.0, 0.8, 0.55) if id != "stillreed" else Color(0.75, 1.0, 0.65)
+		o.light_cull_mask = 0xFFFFF & ~LAYER
+		o.distance_fade_enabled = true
+		o.distance_fade_begin = 26.0
+		o.distance_fade_length = 10.0
+		o.transform = xf * Transform3D(Basis(), Vector3(0, float(s.h) * 0.3, 1.1))
+		add_child(o)
+		_sign_lamps.append(o)
 
 
 func _people_lamps() -> void:

@@ -108,7 +108,7 @@ def walk(k, pts, w=2.0, rope=(1, 1), jars=.35, moss=True, posts=3.2, loop=False,
         d = .4
         while d < l[-1] - .5:
             ln = k.u(.9, 2.4); q = np.linspace(d, min(d + ln, l[-1] - .1), 7); c = A([at(v) for v in q]); T_ = np.gradient(c, axis=0); R = unit(np.cross(T_, [0, 1, 0])); hw = w * k.u(.20, .34); x = np.linspace(-1, 1, 7); sd = k.seed(); ed = np.sin(np.linspace(0, np.pi, 7)) ** .4; off = k.u(-.12, .12) * w
-            X = np.stack([c + R * (off + v * hw * ed * (1 + .25 * smooth1(q * 3 + v, sd)))[:, None] + [0, 1, 0] * ((.045 * (1 - v ** 4) * ed - .006) + .012 * smooth1(q * 5 + v * 7, sd + 1) * ed)[:, None] for v in x], 1); k.add(X.reshape(-1, 3), quads(7, 7), np.stack([q[:, None] + 0 * x, x[None] * hw + 0 * q[:, None]], -1).reshape(-1, 2), 'moss', A((.40, .42, .34)) * k.u(.8, 1.15), flip=False, crease=88.); d += ln + k.u(.1, 1.5)
+            X = np.stack([c + R * (off + v * hw * ed * (1 + .25 * smooth1(q * 3 + v, sd)))[:, None] + [0, 1, 0] * ((.045 * (1 - v ** 4) * ed - .006) + .012 * smooth1(q * 5 + v * 7, sd + 1) * ed)[:, None] for v in x], 1); k.add(X.reshape(-1, 3), quads(7, 7), np.stack([q[:, None] + 0 * x, x[None] * hw + 0 * q[:, None]], -1).reshape(-1, 2), 'moss', A((.27, .27, .19)) * k.u(.75, 1.2), flip=False, crease=88.); d += ln + k.u(.1, 1.5)
     n = max(2, int(l[-1] / posts) + 1); tops = {-1: None, 1: None}
     for i in range(n if not loop else n - 1):
         dd = l[-1] * i / (n - 1); c, e = at(dd), at(min(dd + .2, l[-1])) - at(max(dd - .2, 0)); T_ = unit(e * [1, 0, 1]); R = unit(np.cross(T_, [0, 1, 0])); k.post(c - R * w * .56 - [0, .14, 0], c + R * w * .56 - [0, .14, 0], .065, solid=False, tint=OLD)
@@ -130,7 +130,7 @@ def deck(k, r, y=DECK, inner=0., posts=9, cut=None, moss=.5):
     for _ in range(int(r * moss * 3)): u, q = k.u(0, TAU), r * k.u(.80, .98); clump(k, (np.sin(u) * q, y, np.cos(u) * q), k.u(.15, .4))
 
 
-def clump(k, p, r, tint=(.40, .43, .33)): k.ball(p, (r, r * .22, r * k.u(.6, 1.)), 'moss', 2, A(tint) * k.u(.8, 1.15), lump=.25)
+def clump(k, p, r, tint=(.29, .30, .21)): k.ball(p, (r, r * .22, r * k.u(.6, 1.)), 'moss', 2, A(tint) * k.u(.8, 1.15), lump=.25)
 
 
 def reeds(k, p, n=26, r=.8, h=(1.4, 2.6)):

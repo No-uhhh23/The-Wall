@@ -41,6 +41,34 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
 - Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
 
+## Three towns beyond the Wall (Dec 22, `scripts/beyond/towns/`, `tools/towns/`)
+
+Candlewake (kilns round a 300-year-old candle), Stillreed (woven houses on black water,
+no noise) and Nevertide (ships aground in a desert). Idea, rules, people and the contract
+with quests and map: `docs/BEYOND_TOWNS.md`.
+
+- **In the game**: `BeyondTownLife.attach(self)` in beyond.gd. A town is loaded within 900 m of the
+  player (never behind the loading screen), its people come within 130 m, it is freed past 1500 m.
+  `-- --no-towns` skips them. `BeyondTowns` holds all data and the static lookups, `TownFolk` looks and
+  shops (own shop dictionaries, on purpose not in `ShopCatalog.SHOPS`), `TownLines` the small talk (recorded
+  word for word: tell the quests work before changing a line), `town_sound.gd` the mix.
+- **Fighting**: Stillreed and Nevertide are safe zones, Candlewake a truce (`BeyondTowns.keeps_peace`,
+  asked by `Combat.can_harm`); duels only in the Sand Ring (`no_duel`, asked by `Combat.challenge`).
+  Nobody in group `town_people` can be harmed.
+- **Models** are built in Python (bpy for the light bake), one file a town: `tools/towns/<town>.py` on `tkit.py`,
+  layout and named spots in `plan.py`. After a change (about 5 minutes):
+  1. `python3 tools/towns/plan.py` if a place moved (writes `town_spots.gd`)
+  2. `python3 tools/towns/build.py <town> 6` (writes /tmp/bake_<town>)
+  3. `godot --headless --path . --script res://tools/towns/pack.gd -- /tmp/bake_<town> <town>` then `godot --headless --import`
+  4. `godot --headless --path . --script res://tools/towns/walks.gd -- <town>` walks it on foot, names every
+     place that can't be reached and writes the paths its people take (`town_walks.json`)
+  Each `models/towns/<town>.scn` is about 50 MB: commit one only when it is final.
+- **Light**: every lamp is baked per vertex in three layers (small lamps, sky, the town's great light) and mixed by the
+  hour in `town_body.gd`; live lamps light people, ground and signs only. No visible mesh casts a shadow, coarse
+  `Shade_*` copies do: that halved the drawing.
+- **Tests**: `tests/towns_lookup_test.gd`, `tests/town_life_test.gd` (people, shops, rules, 30 s a town),
+  pictures alone `tests/town_preview.gd`, in the land `tests/look.gd -- --town=candlewake:gate;street`.
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.

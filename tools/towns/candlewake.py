@@ -566,7 +566,7 @@ def long_candle(k):
         # the heart: a round room, the wick coming down through its roof
         ri = 3.35; ceil = 4.3; dome = lambda u, y: np.stack([(ri - .55 * S(2.2, 4.3, y) ** 1.5 * ri * .9) * (1 + .035 * np.sin(u * 7 + y)) * np.sin(u), y, (ri - .55 * S(2.2, 4.3, y) ** 1.5 * ri * .9) * (1 + .035 * np.sin(u * 7 + y)) * np.cos(u)], -1)
         k.wall(turn(dome), (-np.pi, np.pi), (0, ceil), .2, [d], 'wax', 5.6, inside=True, tone=lambda P, u, y: np.clip(A([.52, .42, .27]) * (1.02 + .1 * noise3(P, 8, 1.))[:, None], 0, 1), solid=.7, emit=.07); k.rim(d, turn(runs), turn(dome), 5.6, 'wax', WAX[1], n=6)
-        q = ring(24, 1.62, ceil); k.lathe([(1.75, ceil - .06), (1.2, ceil + .05), (.7, ceil + .1), (.32, ceil + .5)], 'wax', tint=(.5, .40, .25), flip=True, wob=.06)
+        q = ring(24, 1.62, ceil); k.lathe([(2.1, ceil - .10), (1.2, ceil + .05), (.7, ceil + .1), (.32, ceil + .5)], 'wax', tint=(.5, .40, .25), flip=True, wob=.06)
         k.flagfloor(ri + .15, .05, tints=[(.34, .31, .30), (.38, .33, .30)], size=.5)
         for i in range(5): a = TAU * i / 5; k.tube([(np.cos(a + y * 1.3) * .10, y, np.sin(a + y * 1.3) * .10) for y in np.linspace(5.2, 2.15, 14)], .085, 'rope', 8, tint=(.46, .40, .32))
         for i in range(16): a = i * 2.4; k.tube([(np.cos(a) * .07, 2.25, np.sin(a) * .07), (np.cos(a) * .12, 1.95, np.sin(a) * .12), (np.cos(a) * k.u(.1, .3), k.u(1.45, 1.8), np.sin(a) * k.u(.1, .3))], (.02, .012, .004), 'rope', 5, tint=(.40, .33, .26))
