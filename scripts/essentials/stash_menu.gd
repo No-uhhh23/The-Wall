@@ -7,6 +7,7 @@ extends CanvasLayer
 ##
 ##     await stash_menu.visit()             # the Stash House; returns when closed
 ##     await stash_menu.visit(Stash.HOME)   # your own storage
+##     await stash_menu.visit(Stash.LILY)   # the chest in Lily's bedroom
 ##
 ## Click (or Enter) moves one, Shift moves the whole stack, right-click too.
 ## "Store all loot" and the gold buttons are one-click. Esc / E / Tab leave.
@@ -170,7 +171,10 @@ func _refresh() -> void:
 	_stash_caption.text = "%d / %d" % [Stash.used(where), Stash.capacity(where)]
 	_set_gold(_purse_box, PlayerData.gold)
 	_set_gold(_vault_box, Stash.gold(where))
-	_lease.text = StorehouseLease.status_text() if where == Stash.STASH else Homestead.status_text()
+	match where:
+		Stash.STASH: _lease.text = StorehouseLease.status_text()
+		Stash.LILY: _lease.text = "Your own chest, at home. It costs nothing and nobody else has the key."
+		_: _lease.text = Homestead.status_text()
 	_risk.text = "If you fall beyond the Wall you drop your pack and purse, worth about %d gold now. Worn gear stays on you." % Stash.at_risk_value()
 	if _focus_key != "":
 		var key := _focus_key
@@ -417,6 +421,10 @@ func _set_titles() -> void:
 		_title.text = String(info.get("name", "Your land")).to_upper()
 		_subtitle.text = "Your own walls, your own lock. No rent, and nothing here leaves town."
 		_store_heading.text = "YOUR %s" % String(Homestead.stage_info().get("name", "storage")).to_upper()
+	elif where == Stash.LILY:
+		_title.text = "LILY'S CHEST"
+		_subtitle.text = "Lavender in the lining. What you leave here is here when you come home."
+		_store_heading.text = "YOUR CHEST"
 	else:
 		_title.text = "THE STASH HOUSE"
 		_subtitle.text = "What you leave here stays safe. What you carry beyond the Wall does not."

@@ -60,6 +60,17 @@ class Slab:
         return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0) - s.e
 
 
+class Chain:
+    """Beads run together: rows of x, y, f, radius. For lips and brows, which cross the body (a Loft can't)."""
+    def __init__(s, rows, squash=1.): R = spline(rows, len(rows) * 4); s.C, s.r, s.q = R[:, :3], R[:, 3], A([1, 1 / squash, 1]); m = s.r.max() * max(squash, 1); s.lo, s.hi = s.C.min(0) - m, s.C.max(0) + m
+
+    def __call__(s, p):
+        best = np.full(len(p), 9.)
+        for a, b, ra, rb in zip(s.C[:-1], s.C[1:], s.r[:-1], s.r[1:]):
+            ab = b - a; t = np.clip((p - a) @ ab / (ab @ ab), 0, 1); best = np.minimum(best, np.linalg.norm((p - a - t[:, None] * ab) * s.q, axis=1) - (ra + (rb - ra) * t))
+        return best
+
+
 def turn(yaw=0, pitch=0, roll=0):
     """Rows = the axes of a block turned nose-up by pitch, to its right by yaw, tilted by roll."""
     cy, sy, cp, sp, cr, sr = np.cos(yaw), np.sin(yaw), np.cos(pitch), np.sin(pitch), np.cos(roll), np.sin(roll)
@@ -128,7 +139,7 @@ class Beast(Animal):
             face([at + a * r + d * ya, at + b * r + d * yb, tp], [hi, hi, A(tip)[:3]])
         s.mesh(P, N, I, bones, col, 0, cols=np.clip(C, 0, 1), surf=kw.pop("surf", "crystal"), **kw)
 
-    def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, **kw):
+    def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, flat=False, **kw):
         r = np.broadcast_to(A(r), 3); P, N, I = [], [], []; M = np.eye(3) if basis is None else A(basis)
         for j in range(rings + 1):
             for k in range(seg):
@@ -136,6 +147,9 @@ class Beast(Animal):
                 P.append(A(at) + (n * r) @ M); N.append(unit((n / r) @ M))
         for j in range(rings):
             for k in range(seg): a, b = j * seg + k, j * seg + (k + 1) % seg; I += [[a, b, a + seg], [b, b + seg, a + seg]]
+        if flat:                                                             # cut like an insect's eye
+            P = A(P); I = np.array(I); F = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); ok = np.linalg.norm(F, axis=1) > 1e-9; I, F = I[ok], F[ok]; F /= np.linalg.norm(F, axis=1)[:, None]
+            Q = P[I]; F *= np.sign(np.einsum('ij,ij->i', F, Q.mean(1) - A(at)))[:, None]; P, N, I = Q.reshape(-1, 3), np.repeat(F, 3, 0), np.arange(len(Q) * 3).reshape(-1, 3)
         s.mesh(P, N, I, bones, col, kind, **kw)
 
     def sheet(s, grid, bones, col, edge=None, surf="wing", **kw):
@@ -148,6 +162,16 @@ class Beast(Animal):
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9; v = np.repeat(np.linspace(0, 1, R), K)
         cc = kw.pop("cols", None); C = cc if cc is not None else A(col)[:3] * (1 - v)[:, None] + A(edge if edge is not None else col)[:3] * v[:, None]
         s.mesh(P, N, I, bones, col, 0, along=v, surf=surf, cols=C, **kw)
+
+    def shell(s, G, bones, col, kind=METAL, edge=None, thick=.012, mirror=False, C=None):
+        """A curved plate from rows of points, with a rim and a dark inside."""
+        G = A(G); R, K = G.shape[:2]; P = G.reshape(-1, 3); I = np.array([t for i in range(R - 1) for j in range(K - 1) for t in ([i * K + j, i * K + j + 1, i * K + j + K], [i * K + j + 1, i * K + j + K + 1, i * K + j + K])])
+        fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.zeros_like(P)
+        for j in range(3): np.add.at(N, I[:, j], fn)
+        N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
+        if (N[:, 1] * 1.0 + N[:, 0] * np.sign(P[:, 0] - P[:, 0].mean())).sum() < 0: N, I = -N, I[:, ::-1]
+        e = np.zeros((R, K)); e[-1] = 1; e[:, [0, -1]] = 1; C = np.where(e.reshape(-1, 1) > 0, light(col, .22) if edge is None else A(edge)[:3], A(col)[:3]) if C is None else C
+        s.mesh(P, N, I, bones, col, kind, cols=C, mirror=mirror); s.mesh(P - N * thick, -N, I[:, ::-1], bones, col, kind, cols=C * .35, mirror=mirror)
 
     def eye(s, at, r, out, bone="head", pupil="slit", mirror=True):
         """A glowing eye with a dark pupil, sunk in its socket."""

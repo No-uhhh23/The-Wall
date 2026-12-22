@@ -90,14 +90,21 @@ void fragment() {
 	// Worn thin beside the streets and on a few spots where people stand about.
 	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
 	worn = max(worn, hollow * 0.75 * wood);
-	c = tp_detail(c, xz, mix(dirt_color.rgb * 0.62, vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
+	c = tp_detail(c, xz, mix(dirt_color.rgb * vec3(0.46, 0.50, 0.40), vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
 	vec2 fc = floor(xz * 3.0);
 	vec2 fr = h2(fc);
 	if (fr.x < flower_density * (0.4 + patches)) {
 		vec2 fo = h2(fc + 9.0) * 0.6 + 0.2;
-		float d = length(fract(xz * 3.0) - fo);
-		float petal = 1.0 - smoothstep(0.07, 0.12, d);
+		// a small daisy: five to eight petals round a yellow eye, no two alike
+		vec2 fd = fract(xz * 3.0) - fo;
+		float d = length(fd);
+		float lobes = floor(5.0 + 4.0 * fract(fr.x * 911.0));
+		float size = 0.065 + 0.05 * fract(fr.x * 577.0);
+		float reach = size * (0.62 + 0.38 * abs(cos((atan(fd.y, fd.x) + fr.y * 6.28) * lobes * 0.5)));
+		float petal = 1.0 - smoothstep(reach * 0.88, reach, d);
 		vec3 fcol = fr.y < 0.33 ? vec3(0.95, 0.9, 0.75) : (fr.y < 0.66 ? vec3(0.95, 0.78, 0.3) : vec3(0.72, 0.55, 0.9));
+		fcol *= 0.72 + 0.28 * smoothstep(size * 0.25, size * 0.8, d);
+		fcol = mix(vec3(0.62, 0.40, 0.08), fcol, smoothstep(size * 0.22, size * 0.3, d));
 		c = mix(c, fcol, petal);
 	}
 

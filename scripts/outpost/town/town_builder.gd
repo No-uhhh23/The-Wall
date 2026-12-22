@@ -1274,10 +1274,11 @@ func _build_cliff_edge() -> void:
 	var deck := BoxShape3D.new()
 	deck.size = Vector3(16, 0.5, 7)
 	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
-	tm.cyl(lc + Vector3(3, 0, 3), 0.08, 1.3, "wood_dark", 6, -1.0, true)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), lc + Vector3(3, 1.4, 3.2)))
-	tm.cyl(Vector3(0, -0.6, 0), 0.1, 1.2, "brass", 10, 0.14)
-	tm.pop()
+	TownDetails.spyglass_spot(self, Transform3D(Basis(), lc + Vector3(3, 0, 2.75)), "lookout")
+	var stand := CylinderShape3D.new()
+	stand.radius = 0.3
+	stand.height = 1.5
+	tm.add_shape(stand, Transform3D(Basis(), lc + Vector3(3, 0.75, 2.75)))
 	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
@@ -1427,8 +1428,8 @@ func _in_homestead(p: Vector2) -> bool:
 
 
 func _build_grass() -> void:
-	const BLADES := 60
-	const FAR_BLADES := 12
+	const BLADES := 80
+	const FAR_BLADES := 14
 	const CHUNK := 24.0
 	const STEP := 1.25
 	const NEAR := 43.0     # chunks nearer than this get the full blades

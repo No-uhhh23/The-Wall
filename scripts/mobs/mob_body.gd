@@ -13,6 +13,8 @@ const HIDE := preload("res://art/shaders/mob_hide.gdshader")
 ## The toon light lifts colours; the paint comes down to meet it.
 const BRIGHT := Color(0.86, 0.85, 0.84)
 
+static var enabled := true    # off: the old bodies built from parts (tests/mob_pack_perf.gd)
+static var _shades := {}     # id -> the body without its small parts, for shadows
 static var _skins := {}      # id -> Skin, shared by every monster of a kind
 
 var rig: MobRig
@@ -31,7 +33,7 @@ static func path_of(def: Dictionary) -> String:
 ## Hangs the sculpted body on the rig. False: this monster has none.
 static func build(to: MobRig) -> bool:
 	var path := path_of(to.def)
-	if not ResourceLoader.exists(path):
+	if not enabled or not ResourceLoader.exists(path):
 		return false
 	var b := MobBody.new()
 	b.name = "Skin"
@@ -51,6 +53,10 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 		skin = Skin.new()
 		_skins[id] = skin
 	var yaws: Dictionary = info.get("yaw", {})
+	# Bosses are sculpted upright with their arms spread ("spread": which way a
+	# joint pointed then); "bend" is how they really stand.
+	var bends: Dictionary = info.get("bend", {})
+	var spread: Dictionary = info.get("spread", {})
 	var frames := {}
 	for e: Array in mesh.get_meta("pivots"):
 		var key: String = e[0]
@@ -58,23 +64,54 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 		var up: Transform3D = frames.get(e[1], Transform3D())
 		var turn := Vector3(0.0, float(yaws.get(key, 0.0)), 0.0)   # a spider's hip points along its leg
 		var frame := Transform3D(Basis.from_euler(turn) if turn.y != 0.0 else up.basis, p)
+		if spread.has(key):
+			frame.basis = Basis.from_euler(_bend(spread, key))
 		if key == "root":
 			continue
 		frames[key] = frame
 		rest[key] = p
-		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, up.affine_inverse() * p, turn))
+		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, up.affine_inverse() * p, turn + _bend(bends, key)))
 		add_bone(key)
 		if fresh:
 			skin.add_bind(_nodes.size() - 1, frame.affine_inverse())
 		if key.begins_with("tail"):
 			rig._tail.append(key)
+		elif rig.plan == "serpent":
+			if "_leg" in key:         # legs step in a wave from the head back
+				var on := key.get_slice("_", 0)
+				var place := 0 if on == "mid" else (-int(on.substr(1)) if on[0] == "f" else int(on.substr(1)) + 1)
+				rig._seg_legs.append([key, place, 1.0 if key.ends_with("r") else -1.0])
+			elif key[0] == "f" and key.length() == 2:
+				rig._front.append(key)
+			elif key[0] == "b":
+				rig._segments.append(key)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = mesh
 	mi.skin = skin
 	add_child(mi)
 	mi.skeleton = NodePath("..")
+	mi.lod_bias = 0.6            # small on screen, a rough shape will do
 	mi.custom_aabb = mesh.get_aabb().grow(0.7)
+	# The shadow is drawn for every distance band of the sun, so it comes from a
+	# rougher copy without hair and eyes: a third of the cost, the same shape.
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var shade: ArrayMesh = _shades.get(id)
+	if shade == null:
+		shade = mesh.duplicate()
+		for i in range(mesh.get_surface_count() - 1, -1, -1):
+			if mesh.surface_get_name(i) in ["hair", "eye", "glow"]:
+				shade.surface_remove(i)
+		_shades[id] = shade
+	var sh := MeshInstance3D.new()
+	sh.name = "Shade"
+	sh.mesh = shade
+	sh.skin = skin
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	sh.lod_bias = 0.2
+	sh.custom_aabb = mi.custom_aabb
+	add_child(sh)
+	sh.skeleton = NodePath("..")
 	rig._flash_mats = []
 	rig._eye_energy *= 0.55      # the pupils and the colour must still read
 	for i in mesh.get_surface_count():
@@ -130,6 +167,9 @@ func _material(part: String) -> Material:
 	m.set_shader_parameter("specular_glossiness", 28.0)
 	m.set_shader_parameter("paint_strength", 0.12)
 	m.set_shader_parameter("crack_color", glow)
+	if rig.def.get("boss", false):
+		m.set_shader_parameter("fineness", 1.8)      # a boss is drawn three times the size
+		m.set_shader_parameter("detail_end", 18.0 * rig.size)
 	m.set_meta("rim", 0.3)
 	rig._flash_mats.append(m)
 	if part == "hide":
@@ -147,6 +187,11 @@ func _tint(c: Dictionary) -> Color:
 	var a: Color = kind.skin
 	var b: Color = c.skin
 	return BRIGHT * Color(clampf(b.r / maxf(a.r, 0.05), 0.6, 1.5), clampf(b.g / maxf(a.g, 0.05), 0.6, 1.5), clampf(b.b / maxf(a.b, 0.05), 0.6, 1.5))
+
+
+static func _bend(bends: Dictionary, key: String) -> Vector3:
+	var b: Array = bends.get(key, [0, 0, 0])
+	return Vector3(b[0], b[1], b[2])
 
 
 ## Copies the pivots into the skin. Nobody looking: a few times a second.
