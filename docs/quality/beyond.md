@@ -6,30 +6,30 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ruins of Caer Vel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good by day; dark windows and gate at night |
-| Hollowmere Keep | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good by day; dark windows and gate at night; stones too contrasty |
+| Ruins of Caer Vel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Hollowmere Keep | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
 | Duskhold | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
-| Thornwatch | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good by day; dark windows and gate at night; stones too contrasty |
-| Frostfang Citadel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good by day; dark windows and gate at night |
-| Sunscar Bastion | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good by day; dark windows and gate at night |
+| Thornwatch | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Frostfang Citadel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Sunscar Bastion | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
 | Castle rooms, chapel and crypts | todo | | |
 
 ## Landmarks
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Beacon of Aster | review | new crystals, broken rock and rubble, young crystals, worn ring | fix: flat panes close up, cut into the grass |
+| Beacon of Aster | review | new crystals, broken rock and rubble, young crystals, worn ring | good |
 | The Elder Tree | todo | | good |
 | The Drowned Temple | todo | | good |
-| The Geode Crown | review | floor breaks up and sinks at the rim | good; floor edge cut off |
+| The Geode Crown | review | floor breaks up and sinks at the rim | good |
 | The Ember Forge | todo | | good |
 | The Sunken Colossus | todo | | good |
 | The Frozen Falls | todo | | good |
 | The Giant's Stair | todo | | |
-| Millbrook | review | grass to the walls, paths door to well to mill | houses good; fix: bare lawn, no paths |
+| Millbrook | review | grass to the walls, paths door to well to mill | good |
 | The Sunscar Arch | todo | | good from afar |
-| Titan's Ribs | review | grass to the bones, a faint path | good; bare lawn |
-| The Old Circle | review | grass, a trodden ring | stones good; fix: bare lawn |
+| Titan's Ribs | review | grass to the bones, a faint path | good |
+| The Old Circle | review | grass, a trodden ring | good |
 | The Watchers | review | grass, a trodden ring | good |
 | The Wall seen from beyond | review | broken crags, storm with depth by day, dark at night | good; storm band too flat by day |
 
@@ -47,7 +47,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | dig site | review | modelled anew, every one different, holds finds | good |
 | stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
-| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good |
+| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good; castle roads look like pen strokes |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
 | loot satchels and caches | review | 15 kinds of small finds; no place empty | |

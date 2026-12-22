@@ -183,7 +183,7 @@ as it was, except the ground under Candlewake and the foot of the northern mount
   (`static func build(root, gen, beyond)`) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
 - **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
   `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
-- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running.
+- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running (`Pace.cached` jobs count too since Dec 22). A builder that awaits must check `is_inside_tree()` afterwards; test by leaving beyond within seconds, with `user://cache/built` empty.
 - Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
 - Not done yet: the hand-made places themselves, music of its own for the north, frame times on a real graphics card.
 

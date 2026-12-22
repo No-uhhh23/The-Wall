@@ -131,7 +131,9 @@ static func lifted() -> void:
 ## `job` must not touch nodes, the scene tree, or data the main thread uses.
 ## pump: the job reads meshes back (saving them, say). Each read waits until the
 ## main thread next talks to the renderer, so talk to it while there is time left.
-static func on_worker(job: Callable, name: String = "", pump := false) -> void:
+## owner_id: the object the job works inside, when that is not the job's own
+## (a job wrapped in another one); it is held() until the job is done.
+static func on_worker(job: Callable, name: String = "", pump := false, owner_id := 0) -> void:
 	if not active:
 		job.call()
 		mark(name)
@@ -139,7 +141,7 @@ static func on_worker(job: Callable, name: String = "", pump := false) -> void:
 	var id := WorkerThreadPool.add_task(job, true, name)
 	var started := Time.get_ticks_msec()
 	var tree := Engine.get_main_loop() as SceneTree
-	var whose := job.get_object_id()
+	var whose := owner_id if owner_id != 0 else job.get_object_id()
 	_held[whose] = int(_held.get(whose, 0)) + 1
 	waiting += 1
 	jobs += 1
@@ -195,7 +197,7 @@ static func cached(what: String, fingerprint: Variant, job: Callable, name: Stri
 		var fa := FileAccess.open(path, FileAccess.WRITE)
 		if fa:
 			fa.store_buffer(var_to_bytes(out[0]))
-			fa.close(), name)
+			fa.close(), name, false, job.get_object_id())
 	return out[0]
 
 
