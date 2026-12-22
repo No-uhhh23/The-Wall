@@ -39,6 +39,13 @@ const SURFACES := {
 	"ice_block": [P.PLAIN, Color(0.72, 0.86, 0.95), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.35, "roughness": 0.25, "grime": 0.0}],
 	"snow_cap": [P.PLAIN, Color(0.92, 0.95, 1.0), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"obsidian": [P.PLAIN, Color(0.12, 0.1, 0.13), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.4, "roughness": 0.2, "grime": 0.0}],
+	# the drowned ships of the Wreckers' Shore
+	"wreck_wood": [P.PLANKS, Color(0.27, 0.24, 0.205), Color(0.07, 0.06, 0.055), Vector2(3.4, 0.5), {"gap_width": 0.0, "alt_color": Color(0.35, 0.345, 0.32), "alt_amount": 0.55}],
+	"wreck_rib": [P.PLANKS, Color(0.19, 0.165, 0.145), Color(0.05, 0.04, 0.04), Vector2(2.6, 0.5), {"gap_width": 0.0, "alt_color": Color(0.24, 0.235, 0.21), "alt_amount": 0.45}],
+	"wreck_sail": [P.PLAIN, Color(0.50, 0.45, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.5, "paint_scale": 0.5}],
+	"wreck_rope": [P.PLAIN, Color(0.25, 0.21, 0.155), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"wreck_iron": [P.PLAIN, Color(0.19, 0.115, 0.08), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.4}],
+	"wreck_bronze": [P.PLAIN, Color(0.20, 0.225, 0.165), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.5, "roughness": 0.62, "specular_strength": 0.25, "grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.8}],
 	"marble": [P.FLAGSTONE, Color(0.86, 0.84, 0.8), Color(0.62, 0.6, 0.56), Vector2(1.6, 1.6), {"grime": 0.1, "gap_width": 0.02}],
 }
 

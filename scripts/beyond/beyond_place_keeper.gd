@@ -76,7 +76,11 @@ func raise(key: StringName) -> Node3D:
 	var path := BeyondPlaces.FOLDER + String(key) + ".gd"
 	if ResourceLoader.exists(path):
 		_busy = true
-		await load(path).build(root, gen, beyond)
+		var kind: GDScript = load(path)
+		if kind.get_base_script() == BeyondPlace:
+			await BeyondPlace.raise(kind, key, root, gen, beyond)
+		else:
+			await kind.build(root, gen, beyond)
 		LootCache.populate(beyond)
 		_busy = false
 	return root
