@@ -1,0 +1,121 @@
+shader_type spatial;
+// The cave's rock and floor (models/cave, made by tools/cave). All the light
+// that lives in the cave is baked into the points in three parts, mixed here:
+// daylight through the roof and the mouth, lanterns, coloured glow.
+// COLOR: flowstone, floor, trodden way, wet. CUSTOM0: glow rgb, lanterns.
+// CUSTOM1: daylight, the way most light comes from, openness.
+render_mode ambient_light_disabled, specular_schlick_ggx;
+
+uniform sampler2DArray surfaces : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+#include "res://art/shaders/include/cave_light.gdshaderinc"
+
+varying vec3 v_p;
+varying vec3 v_n;
+varying vec4 v_w;
+
+const float ROCK = 0.0;
+const float PALE = 1.0;
+const float FLOW = 2.0;
+const float GRIT = 3.0;
+const float RUBBLE = 4.0;
+const float MOSSY = 5.0;
+
+void vertex() {
+	v_p = VERTEX;
+	v_n = NORMAL;
+	v_w = COLOR;
+	LIGHT_IN
+}
+
+struct Skin { vec4 c; vec3 bump; float rough; float cav; };
+
+void lay(inout Skin s, float w, vec2 uv, vec2 gx, vec2 gy, float layer, vec3 ax, vec3 ay) {
+	vec4 r = textureGrad(relief, vec3(uv, layer), gx, gy);
+	vec2 t = r.xy * 2.0 - 1.0;
+	s.c += textureGrad(surfaces, vec3(uv, layer), gx, gy) * w;
+	s.bump += (ax * t.x + ay * t.y) * w;
+	s.rough += r.z * w;
+	s.cav += r.w * w;
+}
+
+// One layer on the two planes a point faces most.
+Skin wall(vec3 p, vec3 dx, vec3 dy, vec3 n, float layer, float size) {
+	Skin s = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
+	vec3 w = pow(abs(n), vec3(5.0));
+	w /= w.x + w.y + w.z;
+	w = max(w - 0.12, 0.0);
+	w /= w.x + w.y + w.z;
+	p /= size; dx /= size; dy /= size;
+	if (w.x > 0.0) lay(s, w.x, vec2(p.z, -p.y), vec2(dx.z, -dx.y), vec2(dy.z, -dy.y), layer, vec3(0, 0, 1), vec3(0, 1, 0));
+	if (w.z > 0.0) lay(s, w.z, vec2(p.x + 0.37, -p.y), vec2(dx.x, -dx.y), vec2(dy.x, -dy.y), layer, vec3(1, 0, 0), vec3(0, 1, 0));
+	if (w.y > 0.0) lay(s, w.y, p.xz + 0.61, dx.xz, dy.xz, layer, vec3(1, 0, 0), vec3(0, 0, -1));
+	return s;
+}
+
+Skin blend(Skin a, Skin b, float t) {      // the higher stone shows first
+	float h = clamp((b.c.a - a.c.a) * 0.6 + t * 2.0 - 0.5, 0.0, 1.0);
+	t = mix(t, smoothstep(0.2, 0.8, h), 0.75) * step(0.004, t);
+	return Skin(mix(a.c, b.c, t), mix(a.bump, b.bump, t), mix(a.rough, b.rough, t), mix(a.cav, b.cav, t));
+}
+
+void fragment() {
+	vec3 n = normalize(v_n);
+	vec3 dx = dFdx(v_p);
+	vec3 dy = dFdy(v_p);
+	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 1.0);
+	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 1.0);
+	float fl = smoothstep(0.02, 0.6, v_w.g + (mid.r - 0.5) * 0.5 * step(0.02, v_w.g));
+	Skin s;
+	if (fl < 0.99) {
+		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
+		if (flow < 0.99) {
+			s = wall(v_p, dx, dy, n, ROCK, 4.6);
+			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
+			if (pale > 0.01) s = blend(s, wall(v_p, dx, dy, n, PALE, 3.7), pale);
+			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
+			if (moss > 0.02) s = blend(s, wall(v_p, dx, dy, n, MOSSY, 2.9), moss);
+		}
+		if (flow > 0.01) {
+			Skin f = wall(v_p, dx, dy, n, FLOW, 2.6);
+			if (flow < 0.99) s = blend(s, f, flow); else s = f;
+		}
+	}
+	if (fl > 0.01) {
+		Skin g = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
+		vec2 q = v_p.xz / 2.7;
+		lay(g, 1.0, q, dx.xz / 2.7, dy.xz / 2.7, GRIT, vec3(1, 0, 0), vec3(0, 0, -1));
+		float loose = smoothstep(0.40, 0.75, mid.r + (big.r - 0.5) * 0.7 + 0.15) * (1.0 - v_w.b * 0.95);
+		if (loose > 0.01) {
+			Skin r = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
+			q = v_p.xz / 1.9;
+			lay(r, 1.0, q, dx.xz / 1.9, dy.xz / 1.9, RUBBLE, vec3(1, 0, 0), vec3(0, 0, -1));
+			g = blend(g, r, loose);
+		}
+		float bare = smoothstep(0.52, 0.62, big.b + (mid.g - 0.5) * 0.35) * (1.0 - v_w.b * 0.85);      // bedrock showing through
+		if (bare > 0.01) {
+			Skin r = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
+			q = v_p.xz / 4.1;
+			lay(r, 1.0, q, dx.xz / 4.1, dy.xz / 4.1, ROCK, vec3(1, 0, 0), vec3(0, 0, -1));
+			g = blend(g, r, bare);
+		}
+		g.c.rgb *= mix(vec3(1.0), vec3(1.42, 1.30, 1.14), v_w.b);      // feet have worn the way pale
+		if (fl < 0.99) s = blend(s, g, fl); else s = g;
+	}
+	vec3 col = s.c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b);
+	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
+	col *= 1.0 - 0.38 * wet;
+	vec3 fine = normalize(n + s.bump * mix(1.15, 0.8, wet));
+	vec3 way = normalize(v_way);
+	vec3 lit = baked(n, fine, way) * mix(0.35, 1.0, smoothstep(0.1, 0.62, s.cav));
+	float gloss = mix(0.12 * (1.0 - s.rough), 0.85, wet);
+	vec3 eye = normalize(CAMERA_POSITION_WORLD - (MODEL_MATRIX * vec4(v_p, 1.0)).xyz);
+	float hot = pow(max(dot(reflect(-eye, fine), way), 0.0), mix(8.0, 48.0, gloss)) * gloss;
+	float rim = pow(1.0 - max(dot(fine, eye), 0.0), 4.0) * gloss;
+	ALBEDO = col;
+	NORMAL = normalize((VIEW_MATRIX * vec4(fine, 0.0)).xyz);
+	ROUGHNESS = mix(0.95, 0.35, wet);
+	SPECULAR = 0.3;
+	EMISSION = col * lit + lit * (hot * 0.75 + rim * 0.22);
+}

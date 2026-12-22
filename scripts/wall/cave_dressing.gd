@@ -27,10 +27,6 @@ static func dress(cave: WallCavern) -> void:
 	_darkness(root)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7301
-	var spots := _floor_spots(cave, rng, 900)
-	_rock_teeth(cave, root, spots, rng)
-	_glow(cave, root, spots, rng)
-	_tunnel_glow(cave, root, rng)
 	var outside := Node3D.new()
 	outside.name = "Entrance"   # in daylight: keeps the sun (see shade_from_sun)
 	cave.add_child(outside)
@@ -52,6 +48,9 @@ static func shade_from_sun(cave: WallCavern) -> void:
 	for n: Node in cave.find_children("*", "GeometryInstance3D", true, false):
 		if not cave.get_node("Entrance").is_ancestor_of(n):
 			(n as GeometryInstance3D).layers = CAVE_LAYER
+	for d: Node in cave.doors:      # the doorways take the small lights in the cave, never the sun
+		for n: Node in d.find_children("*", "GeometryInstance3D", true, false):
+			(n as GeometryInstance3D).layers = CaveModel.LIT_LAYER
 	var keeper := SunKeeper.new()
 	keeper.name = "SunKeeper"
 	cave.add_child(keeper)
@@ -80,7 +79,7 @@ class SunKeeper:
 		if top == null:
 			return
 		for l: Node in top.find_children("*", "DirectionalLight3D", true, false):
-			(l as DirectionalLight3D).light_cull_mask &= ~CAVE_LAYER
+			(l as DirectionalLight3D).light_cull_mask &= ~(CAVE_LAYER | CaveModel.LIT_LAYER)
 
 
 ## Glowing fungus along the tunnels, every so often on alternate walls, each

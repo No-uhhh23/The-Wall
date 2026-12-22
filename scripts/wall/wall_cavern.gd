@@ -24,6 +24,7 @@ const HW0 := 11.0            ## fissure half width at the foot
 const TOP := 95.0            ## fissure height on the face
 const CRACK_END := -372.0    ## where the crack's slot gives way to the tunnels
 const CELL := 2.5
+const MOUTH_END := -313.0   ## where the modelled caves take over from the mouth
 const DOOR_FACE := 0.7       ## the rock face lies this far behind a doorway's surround
 const DOOR_TOP := 11.0       ## clear height before a doorway (its name stone ends at 9.4)
 
@@ -62,20 +63,15 @@ var _body: StaticBody3D
 
 ## spawns: BeyondTravel spawn keys, easiest first. names: shaft names (same order).
 func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void:
-	fx = p_fx
-	shape = p_shape
-	_noise.seed = 4177
-	_noise.frequency = 0.07
-	_noise.fractal_octaves = 3
+	plan(p_fx, p_shape, spawns.size())
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
-	_plan_tunnels()
-	_plan_doors(spawns.size())
 	# The rock is the slow part (seconds): worked out once on all cores, then
 	# read back from user://cache while nothing that shapes it changes.
-	var grids := [[Vector3(-22.5, -5, -385), Vector3i(18, 42, 35)],   # the crack, tall and narrow
-		[Vector3(-140, -5, -650), Vector3i(112, 20, 112)]]
+	# Only the mouth is built here, so it stays one with the Wall's face; from
+	# MOUTH_END inward the caves are modelled (CaveModel, tools/cave).
+	var grids := [[Vector3(-22.5, -5, MOUTH_END - 4.0), Vector3i(18, 42, 11)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
@@ -84,7 +80,10 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	for k in parts.size():
 		_add_mesh("Rock%d" % k, parts[k], rock, ground)   # same rock shader on both, the floor without jointed blocks
 	await Pace.rest("cavern: meshes")
-	_lights()
+	var model := CaveModel.new()
+	model.name = "Model"
+	add_child(model)
+	await model.build(_body)
 	CaveDressing.dress(self)
 	await Pace.rest("cavern: dressing")
 	for k in mini(spawns.size(), _door_spots.size()):
@@ -99,8 +98,18 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 			"to " + String(BeyondTravel.SPAWNS[spawns[k]]["title"]))
 		doors.append(d)
 		await Pace.rest("cavern: doorway")
-	CaveDressing.wrap_doors(self)
 	CaveDressing.shade_from_sun(self)
+
+
+## Works out where the tunnels and the doorways go (no nodes yet).
+func plan(p_fx: float, p_shape: WallShape, doorways: int) -> void:
+	fx = p_fx
+	shape = p_shape
+	_noise.seed = 4177
+	_noise.frequency = 0.07
+	_noise.fractal_octaves = 3
+	_plan_tunnels()
+	_plan_doors(doorways)
 
 
 # ------------------------------------------------------------------ the field

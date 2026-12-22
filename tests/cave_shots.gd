@@ -1,0 +1,76 @@
+extends SceneTree
+## Pictures of the caves behind the Wall without the outpost round them (~1 min).
+##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
+##     --path . --script res://tests/cave_shots.gd -- <out dir> <view,view|all> [hour]
+
+const VIEWS := {      # camera, looking at (cave space: floor about 1.3)
+	"enter": [Vector3(0.5, 3.4, -352), Vector3(0, 5.5, -395)],
+	"hall": [Vector3(2.5, 3.6, -374), Vector3(3, 6.5, -402)],
+	"west": [Vector3(13, 3.6, -389), Vector3(-26, 5, -390)],
+	"door1": [Vector3(5, 3.4, -388), Vector3(21.8, 4.0, -393)],
+	"pool": [Vector3(3.0, 2.9, -392), Vector3(13, 3.0, -404)],
+	"up": [Vector3(-2, 2.6, -384), Vector3(5, 24, -400)],
+	"door0": [Vector3(3.5, 3.2, -330), Vector3(-10, 4, -339)],
+	"back": [Vector3(2, 3.4, -388), Vector3(0, 7, -350)],
+	"floor": [Vector3(3, 3.0, -383), Vector3(-2, 1.0, -391)],
+	"mouth": [Vector3(2, 3.0, -285), Vector3(0, 12, -330)],
+}
+
+
+func _initialize() -> void:
+	await process_frame
+	var args := OS.get_cmdline_user_args()
+	var only: Array = VIEWS.keys() if args[1] == "all" else Array(args[1].split(","))
+	WorldTime.frozen = true
+	WorldTime.set_time(2, float(args[2]) if args.size() > 2 else 11.0)
+	RenderingServer.render_loop_enabled = false
+	var world := Node3D.new()
+	root.add_child(world)
+	current_scene = world
+	var env := WorldEnvironment.new()
+	env.name = "WorldEnvironment"
+	env.environment = ArtStyle.environment("outpost_day")
+	world.add_child(env)
+	env.environment.background_mode = Environment.BG_COLOR if args.size() > 4 else env.environment.background_mode
+	world.add_child(load("res://art/lighting/sun_rig.tscn").instantiate())
+	var ob := OutpostBuilder.new()
+	var spawns: Array = ob._spawns_by_level()
+	var shape := WallShape.new()
+	shape.fissure_x = OutpostBuilder.FISSURE_X
+	shape.fissure_hw0 = WallCavern.HW0
+	shape.fissure_top = WallCavern.TOP
+	var cave := WallCavern.new()
+	world.add_child(cave)
+	var t := Time.get_ticks_msec()
+	await cave.build(OutpostBuilder.FISSURE_X, shape, spawns, OutpostBuilder.SHAFT_NAMES.duplicate())
+	print("cave up in %d ms" % (Time.get_ticks_msec() - t))
+	ob.free()
+	var cam := Camera3D.new()
+	cam.fov = 70.0
+	cam.near = 0.05
+	cam.far = 1500.0
+	world.add_child(cam)
+	ArtStyle.add_post(cam)
+	cam.make_current()
+	var who := MeshInstance3D.new()      # someone 1.8 m tall, for size
+	var cap := CapsuleMesh.new()
+	cap.radius = 0.28
+	cap.height = 1.8
+	who.mesh = cap
+	world.add_child(who)
+	for k: String in only:
+		var v: Array = VIEWS[k]
+		cam.global_position = v[0]
+		cam.look_at(v[1])
+		var at: Vector3 = v[0] + (v[1] - v[0]) * Vector3(1, 0, 1) * 0.35
+		var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, 5, at.z), Vector3(at.x, -4, at.z)))
+		who.visible = args.size() > 3 and not hit.is_empty()
+		if who.visible:
+			who.position = hit.position + Vector3.UP * 0.9
+		for i in 4:
+			await process_frame
+		RenderingServer.force_draw(false)
+		RenderingServer.force_draw(false)
+		root.get_texture().get_image().save_jpg(args[0] + "/%s.jpg" % k, 0.92)
+		print(k)
+	OS.kill(OS.get_process_id())
