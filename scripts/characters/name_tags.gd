@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = EVERY
 		_look()
-	for tag: Label3D in _want.keys():
+	for tag in _want.keys():      # untyped: some have been freed since
 		if not is_instance_valid(tag):
 			_want.erase(tag)
 			continue
