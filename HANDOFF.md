@@ -1941,6 +1941,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   The last slab in `CaveModel._shade` stops a sun behind the Wall from lighting the floor through the rock.
   `cave_rock` writes its own fog (`CaveModel._fog`): full inside, a quarter of the scene's from outside; the
   Wall leaves the scene's fog out, and next to it fogged rock stood there pale as a ghost.
+  The giant's ribs: `CaveDressing.ribs()` places them, `tools/cave/ribs.gd` shapes them into `models/cave/ribs.res`
+  (run it after a change, no bake needed), `cave_bone.gdshader` ages them. Two are broken, their pieces lie below.
   Pictures: `tests/mouth_shots.gd` (real outpost, `--views=noah,front --hours=12,20`, two or three at a time).
 - **Rebuild** (`pip install bpy numba scipy`):
   1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`

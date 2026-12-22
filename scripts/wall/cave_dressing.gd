@@ -110,29 +110,49 @@ static func _multi(root: Node3D, nm: String, mesh: Mesh, xforms: Array[Transform
 
 # ------------------------------------------------------------------ the way in
 
+## The giant's ribs, four on each side: { path, radius, seed, broken (how far up it
+## snapped off) }. tools/cave/ribs.gd shapes them: run it again after a change here.
+static func ribs() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 515
+	var out := []
+	for k in 4:
+		var z := WallCavern.FACE_Z + 4.0 + k * 4.2
+		var span := 15.0 - k * 1.2
+		var h := 16.0 - k * 2.2
+		for sx: float in [-1.0, 1.0]:
+			var a := Vector3(OutpostBuilder.FISSURE_X + sx * span, -0.8, z + rng.randf_range(-0.6, 0.6))
+			var b := Vector3(OutpostBuilder.FISSURE_X + sx * span * rng.randf_range(1.0, 1.1), h * rng.randf_range(0.7, 0.8), z - 1.5)
+			var c := Vector3(OutpostBuilder.FISSURE_X + sx * rng.randf_range(1.8, 5.0), h * rng.randf_range(0.9, 1.04), z - 3.0 + rng.randf_range(-0.8, 0.8))
+			var path := Curve3D.new()      # (a bend through b, as two cubic handles)
+			path.add_point(a, Vector3.ZERO, (b - a) * 2.0 / 3.0)
+			path.add_point(c, (b - c) * 2.0 / 3.0)
+			var rib := {"path": path, "radius": (0.95 - k * 0.1) * rng.randf_range(0.88, 1.08), "seed": 40 + out.size() * 7}
+			if out.size() in [3, 6]:
+				rib.broken = 0.66 if out.size() == 3 else 0.5
+			out.append(rib)
+	return out
+
+
 static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
 	var fz := WallCavern.FACE_Z
 	var x0 := cave.fx
 	# Ribs of a dead giant arching over the mouth, the biggest nearest the Wall.
-	var ribs: Array = []
-	for k in 4:
-		var z := fz + 4.0 + k * 4.2
-		var span := 15.0 - k * 1.2
-		var h := 16.0 - k * 2.2
-		for sx: float in [-1.0, 1.0]:
-			var a := Vector3(x0 + sx * span, -0.8, z + rng.randf_range(-0.6, 0.6))
-			var b := Vector3(x0 + sx * span * 1.05, h * 0.75, z - 1.5)
-			var c := Vector3(x0 + sx * rng.randf_range(2.5, 4.5), h, z - 3.0)
-			ribs.append([WallProps.bezier(a, b, c, 12), WallProps.taper(13, 0.95 - k * 0.1, 0.18, 1.3)])
-	var bones := WallProps.tubes_mesh(ribs, "bone_old", 8)
+	for k in 16:
+		rng.randf()      # (once drawn for the ribs: what follows stands where it always did)
+	var bone := ShaderMaterial.new()
+	bone.shader = preload("res://art/shaders/cave_bone.gdshader")
+	bone.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	bone.set_shader_parameter("ground", Rise.H)
 	var bi := MeshInstance3D.new()
 	bi.name = "GiantRibs"
-	bi.mesh = bones
+	bi.mesh = load("res://models/cave/ribs.res")
+	bi.material_override = bone
 	root.add_child(bi)
 	var body := StaticBody3D.new()
 	root.add_child(body)
-	for r: Array in ribs.slice(0, 8):
-		var base: Vector3 = (r[0] as PackedVector3Array)[0]
+	for r: Dictionary in ribs():
+		var base: Vector3 = (r.path as Curve3D).get_point_position(0)
 		var cs := CollisionShape3D.new()
 		var cyl := CylinderShape3D.new()
 		cyl.radius = 0.9
