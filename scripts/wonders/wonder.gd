@@ -27,6 +27,7 @@ var tm := TownMesh.new()
 var built := false
 var awake := false
 
+static var _mirrors := {}
 static var _looks := {}
 static var _frame := -1
 static var _since := 0
@@ -137,7 +138,7 @@ func keepsake(item: StringName) -> bool:
 func chest(at: Vector3, tier: int, yaw := 0.0) -> LootCache:
 	if "--no-loot" in OS.get_cmdline_user_args():
 		return null
-	return LootCache.spawn(self, global_transform * at, LootTables.theme_of_region(mini(biome, 7)), tier, global_rotation.y + yaw)
+	return LootCache.spawn(self, global_transform * at, LootTables.theme_of_region(biome), tier, global_rotation.y + yaw)
 
 
 # --- sound ------------------------------------------------------------------------------------
@@ -222,7 +223,7 @@ static func look(key: String, shader: String, params := {}) -> ShaderMaterial:
 ## Boulders of the region's own rock: [local x, z, size].
 func boulders(all: Array) -> void:
 	var mat := BeyondRocks.material("boulder")
-	var b := mini(biome, 7)
+	var b := int(BeyondWorldGen.KIN[biome])
 	var cut: int = BeyondRocks.CUTS[b][absi(hash(id)) % BeyondRocks.CUTS[b].size()]      # one kind of rock to a place
 	for i in all.size():
 		var r: Array = all[i]
@@ -252,6 +253,104 @@ func lamp(at: Vector3, col: Color, energy: float, reach: float, parent: Node3D =
 	l.distance_fade_length = 20.0
 	(parent if parent else self).add_child(l)
 	return l
+
+
+## A little flame that stands still, for lanterns.
+func _candle_flame(parent: Node3D, at: Vector3, size := 1.0) -> MeshInstance3D:
+	var t := TownMesh.new()
+	t.lathe(Vector3.ZERO, [Vector2(0.002, 0), Vector2(0.013, 0.013), Vector2(0.015, 0.026), Vector2(0.010, 0.052), Vector2(0.004, 0.076), Vector2(0, 0.092)], 10, "candle")
+	var mi := SecretMats.commit(t, parent, "Flame", false)
+	mi.position = at
+	mi.scale = Vector3.ONE * size
+	return mi
+
+
+## Tufts of the land's own grass colour: seven bent blades each.
+func _grass(at: Array, parent: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	for i in 9:
+		var a := TAU * i / 9.0 + r.randf() * 0.5
+		var out := Vector3(cos(a), 0, sin(a))
+		var side := out.cross(Vector3.UP) * r.randf_range(0.010, 0.017)
+		var h := r.randf_range(0.26, 0.52)
+		var bend := r.randf_range(0.10, 0.30)
+		var last := [out * 0.03 - side, out * 0.03 + side]
+		for k in 3:
+			var t := (k + 1) / 3.0
+			var c := out * (0.03 + bend * t * t) + Vector3(0, h * (t - 0.18 * t * t), 0)
+			var w := side * (1.0 - t * 0.92)
+			for q: Array in [[last[0], t - 0.33], [last[1], t - 0.33], [c + w, t], [last[0], t - 0.33], [c + w, t], [c - w, t]]:
+				st.set_normal((Vector3.UP + out * 0.3).normalized())
+				st.set_color(Color(q[1], q[1], q[1]))
+				st.add_vertex(q[0])
+			last = [c - w, c + w]
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = st.commit()
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var top: Color = BeyondWorldGen.GROUND_COLORS[biome]
+	mi.material_override = look("tuft%d" % biome, "wonder_tuft", {"low": top.lerp(Color(0.16, 0.20, 0.05), 0.6).darkened(0.35), "high": top.lerp(Color(0.42, 0.50, 0.14), 0.6)})
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 95.0
+	parent.add_child(mi)
+
+
+## The other of a pair: the same sculpt mirrored left to right. (A negative scale
+## would do for one node, but turns the faces of a MultiMesh inside out.)
+static func mirrored(what: String) -> ArrayMesh:
+	if not _mirrors.has(what):
+		var from: Mesh = load(DIR % what)
+		var to := ArrayMesh.new()
+		for s in from.get_surface_count():
+			var arr := from.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			for i in v.size():
+				v[i].x = -v[i].x
+				n[i].x = -n[i].x
+			arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_NORMAL] = n
+			arr[Mesh.ARRAY_TANGENT] = null
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+			for i in range(0, idx.size(), 3):
+				var k := idx[i]
+				idx[i] = idx[i + 1]
+				idx[i + 1] = k
+			arr[Mesh.ARRAY_INDEX] = idx
+			to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		_mirrors[what] = to
+	return _mirrors[what]
+
+
+## The colour the land itself has here.
+func earth() -> Color:
+	if not gen is BeyondWorldGen:
+		return BeyondWorldGen.GROUND_COLORS[biome]
+	var i := BeyondWorldGen.index_at(global_position.x, global_position.z) * 3
+	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
+
+
+## Many of one sculpt in one draw.
+func many(mesh: Mesh, mat: Material, at: Array, far := 120.0) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = at.size()
+	for i in at.size():
+		mm.set_instance_transform(i, at[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.visibility_range_end = far
+	add_child(mi)
+	return mm
 
 
 ## A small one-off mesh out of tm, in a child of its own.

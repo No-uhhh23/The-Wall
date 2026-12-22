@@ -12,6 +12,7 @@ uniform vec3 grain = vec3(8.0);                                // noise per metr
 uniform float grain_amount = 0.6;
 uniform float gloss = 0.3;
 uniform float metal = 0.0;
+uniform float baked = 1.0;                                     // 0: the mesh has no openness in COLOR.r
 varying vec3 v_o;
 varying vec3 v_n;
 
@@ -25,6 +26,7 @@ float tri(vec3 p, vec3 w) {
 }
 
 void fragment() {
+	float open = mix(0.78, COLOR.r, baked);
 	vec3 w = v_n * v_n;
 	float g1 = tri(v_o * grain, w);
 	float g2 = tri(v_o * grain * 3.1 + 4.0, w);
@@ -33,11 +35,11 @@ void fragment() {
 	vec3 c = mix(base, deep, smoothstep(0.42, 0.80, g) * grain_amount);
 	c = mix(c, spot, smoothstep(0.48, 0.62, broad) * spots);
 	c *= 0.86 + 0.28 * broad;
-	c = mix(deep * 0.55, c, smoothstep(0.10, 0.62, COLOR.r));
-	c = mix(c, high, smoothstep(0.86, 1.0, COLOR.r + (g2 - 0.5) * 0.18) * 0.5);
+	c = mix(deep * 0.55, c, smoothstep(0.10, 0.62, open));
+	c = mix(c, high, smoothstep(0.86, 1.0, open + (g2 - 0.5) * 0.18) * 0.5);
 	ALBEDO = c;
 	METALLIC = metal;
 	ROUGHNESS = clamp(1.0 - gloss + (g - 0.5) * 0.35, 0.12, 1.0);
 	SPECULAR = 0.4;
-	AO = mix(0.45, 1.0, COLOR.r);
+	AO = mix(0.45, 1.0, open);
 }

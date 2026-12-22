@@ -23,6 +23,26 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Long Table | done | up to 174 draws, 564k triangles leaning over the plates, half that from the trail | good |
 | The Night Drifter | done | 1 draw, 19k triangles | good |
 | The Long Walker | done | 15 draws, 31k triangles | good |
+| The Standing Rain (Shimmerglass) | done | 40 draws, 376k triangles standing in it | good |
+| The Ship That Came Overland | done | 85 draws, 312k triangles; her own light is out by the time you arrive | good |
+| The Tree in Leaf (moths) | done | 47 draws, 44k triangles | good |
+| The Last Step (boots into the water) | done | 52 draws, 213k triangles | good |
+| The Other Sky (star pool) | done | 96 draws, 155k triangles | good |
+| The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt | good |
+| The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles | good |
+| The Procession (lanterns) | done | 36 draws, 6k triangles; night only | good |
+
+## The Unfallen
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; next: white lip, spray, rounder drops, left end |
+| the road and the ones who ran | done | shadows step nearer once a day | next: real bodies for the nearest |
+| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | next: torn earth under the street |
+| the stone palm and the sleepers | done | sleepers only drawn within 70 m | |
+| the ride up and the crest | done | 450 draws on top | |
+| the drops at the south door | done | nine, each holds something else | |
+| seven keepsakes with icons | done | | |
 
 ## Town 1
 

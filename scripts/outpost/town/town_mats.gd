@@ -65,6 +65,8 @@ const SURFACES := {
 	"boards_red": [P.PLANKS, Color(0.6, 0.27, 0.2), Color(0.2, 0.1, 0.08), Vector2(2.6, 0.22), {"alt_color": Color(0.62, 0.45, 0.38), "alt_amount": 0.35}],
 	# timber, floors, furniture
 	"timber": [P.PLANKS, Color(0.36, 0.24, 0.16), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
+	"timber_old": [P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # beams greyed by rain
+	"pole_grey": [P.PLANKS, Color(0.50, 0.45, 0.38), Color(0.2, 0.17, 0.14), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # peeled poles left out in the weather
 	"wood": [P.PLANKS, Color(0.56, 0.4, 0.25), Color(0.25, 0.17, 0.1), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
 	"wood_dark": [P.PLANKS, Color(0.36, 0.24, 0.16), Color(0.18, 0.12, 0.08), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true}],
 	"floor": [P.PLANKS, Color(0.6, 0.44, 0.28), Color(0.22, 0.15, 0.1), Vector2(2.2, 0.2), {"grime": 0.0, "indoor": true}],

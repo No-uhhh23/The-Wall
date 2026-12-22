@@ -201,6 +201,7 @@ static func build_one(root: Node3D, r: float, seed_value: int, big: bool, bare: 
 	if not bare:
 		await Pace.rest("isle: build_one")
 		await _decorate(root, r, outline, sides, top_grid[rings], rng, big)
+	root.set_meta("nothing_to_find", true)   # nobody can stand up there
 	# Slow bob, each island on its own phase.
 	var bob := root.create_tween() if root.is_inside_tree() else null
 	if bob:
