@@ -52,41 +52,41 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | the drops at the south door | done | nine, each holds something else | |
 | seven keepsakes with icons | done | | |
 
-## Town 1
+## Town 1: Candlewake
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | good |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | good; small fixes sent |
-| night | todo | | |
+| outline and setting | done | kilns round the Long Candle, in the Ashen Reach | good |
+| houses outside | done | 8 homes and 6 public houses, two walled up | |
+| houses inside | done | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
+| people | done | 8 by name, 13 about by day, 9 by night; tested in tests/town_life_test.gd | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 245 draws, 1.8M triangles for the town at its worst view | |
 
-## Town 2
-
-| Asset | State | Checker's note | Critic |
-|---|---|---|---|
-| outline and setting | todo | | good |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | good; small fixes sent |
-| night | todo | | |
-
-## Town 3
+## Town 2: Stillreed
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | good |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | good; small fixes sent |
-| night | todo | | |
+| outline and setting | done | woven houses round the Bell Pool, in the Mirefen | good |
+| houses outside | done | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | |
+| houses inside | done | Loom Hall, Eel House, inn, two shops | |
+| people | done | 8 by name, 12 about by day, 3 by night | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 285 draws, 2.4M triangles at its worst view | |
+
+## Town 3: Nevertide
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | done | ten hulls round the Sand Ring, in the northern desert | good |
+| houses outside | done | flagship, inn, three shops, slip, lighthouse, crew ships | |
+| houses inside | done | cabin, inn, three shops, lighthouse stair | |
+| people | done | 8 by name, 8 about by day, none on the sand by night | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 270 draws, 1.4M triangles at its worst view | |
 
 ## Fixes already running
 

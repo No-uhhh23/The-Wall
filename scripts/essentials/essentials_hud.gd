@@ -24,6 +24,7 @@ const MARKER_COLORS := {
 	"boss": Color(0.85, 0.2, 0.22),
 	"pin": Color(0.96, 0.93, 0.85),
 	"land": Color(0.95, 0.78, 0.5),
+	"town": Color(1.0, 0.84, 0.42),
 }
 
 var player: Node3D
