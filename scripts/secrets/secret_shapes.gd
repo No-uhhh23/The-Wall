@@ -267,6 +267,8 @@ static func stones(root: Node3D, list: Array, rng: RandomNumberGenerator, name_ 
 	var m := BeyondRocks.Shell.new()
 	for s: Array in list:
 		var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.2), rng.randf() * TAU, rng.randfn(0, 0.2)))
+		if s.size() > 3:      # laid just so
+			turn = s[3]
 		BeyondRocks._stone(m, rng, 4 if (s[1] as Vector3).length() > 2.2 else (3 if (s[1] as Vector3).length() > 1.0 else 2), s[2], Transform3D(turn * Basis.from_scale(s[1]), s[0]))
 	return _add(root, m.commit(null, true), material(kind, theme), name_)
 

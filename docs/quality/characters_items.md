@@ -65,20 +65,20 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| idle | ok | Filmed on a stage by day | |
-| walk, run, turn | ok | Walk, run, strafe, backpedal and turn filmed on a stage by day | |
-| jump, fall, land | ok | Jump and landing filmed on a stage by day; no long fall | |
-| roll | ok | Roll and backstep filmed on a stage by day | |
-| swim | done | Walked upright through the water; a breaststroke now, treading water in place. Seen on one man on a stage, not in a real lake or in a long robe | |
+| idle | ok | Filmed on a stage by day | good from stage pictures |
+| walk, run, turn | ok | Walk, run, strafe, backpedal and turn filmed on a stage by day | good from stage pictures |
+| jump, fall, land | ok | Jump and landing filmed on a stage by day; no long fall | good from stage pictures |
+| roll | ok | Roll and backstep filmed on a stage by day | good from stage pictures |
+| swim | done | Walked upright through the water; a breaststroke now, treading water in place. Seen on one man on a stage, not in a real lake or in a long robe | good from stage pictures |
 | climb | review | There is no climbing movement: the climb is a walk up the cliff trail, and it was not filmed (the picture run timed out) | |
 | sitting and working | ok | Sitting, dipping candles, hammering and mending nets seen in Candlewake and Nevertide at midday | |
 | talking and gestures | ok | Mouths move; there are no hand gestures while talking (possible addition) | |
 | death and waking at the Moonwell | ok | Both deaths and waking filmed, man and woman, on a stage by day, not at the Moonwell itself | |
 | riding | ok | All nine mounts watched with a rider on the test stage | |
-| sword and dagger | ok | Swing trail follows the blade (PR 173); sword and dagger filmed on a stage by day | |
-| great weapons | ok | Greatsword and greataxe filmed on a stage by day; light strikes seen, the heavy greatsword film ended before the strike | |
+| sword and dagger | ok | Swing trail follows the blade (PR 173); sword and dagger filmed on a stage by day | good from stage pictures |
+| great weapons | ok | Greatsword and greataxe filmed on a stage by day; light strikes seen, the heavy greatsword film ended before the strike | good from stage pictures |
 | spear and halberd | ok | Filmed on a stage by day | |
-| maul and hammer | ok | Filmed on a stage by day; the heavy maul film ended before the strike | |
+| maul and hammer | ok | Filmed on a stage by day; the heavy maul film ended before the strike | good from stage pictures |
 | bow and crossbow | done | The bowstring stayed straight and there was no arrow; both follow the hand now, and arrows in flight have a head and feathers. Three bows and the crossbow seen on a stage by day | |
 | staff and wand | ok | Filmed on a stage by day | |
 | shield | done | While blocking, all six stand upright facing the enemy (the inside used to face it); seen from four sides on a stage by day | good; block turned round to face the enemy, hand sits above the grip |
