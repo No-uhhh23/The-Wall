@@ -2175,6 +2175,15 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   one draw for all (~2 us of script per bird). Shapes are the `CRANE` / `VULTURE` tables; look at
   every pose with `tests/bird_shadow_shots.gd`.
 
+
+- **Smoothness pass, Dec 22** (Noah: "super glitchy when the loading screen first pops up", PRs 182, 187, 194, 203, 213, 225):
+  - Before the curtain shows: it is drawn once off screen on the title (pipelines), the next vignette and painting are picked ahead, the old scene runs until the painting is in, and the scene load starts after the fade-in. Every `.gdshader` is loaded a few per frame on the title (`_warm_shaders`, main thread: a thread held up quitting).
+  - Cold town (first load after an update): house meshes built on a worker (`TownMesh.commit_paced`); furnishing, ruins, districts, plaza, lanterns, signs a piece per slice. Worst frame 521 -> ~260 ms headless.
+  - Gate hop: chests arrive one a frame (`LootCache._one_at_a_time`; ~30 at once was a 250-330 ms freeze), landmark small goods and BeyondMats surfaces packed on a worker, castle ward / drowned temple sliced, trail sign letters shaped on a worker. Worst frame ~340 -> ~110-130 ms.
+  - `DayNight._scan_lamps` walks the town a couple of ms per frame (was 40-100 ms on arrival and every 20 s in play).
+  - Finding stalls: `tests/load_stall_test.gd -- --only=continue,beyond --top=N --limit=0` plus `--deferred` (names the parent), `--in-order` (pieces in time order, each with the mark before it: an unlabeled gap is whatever ran after that mark), `--probes [--probes_in=beyond.tscn]` (splits the nodes' own _process), `--trace=NamePrefix` (stack of who adds it), `--physics`. Labels drift between runs on the 4-core cloud box: trust repeats.
+  - Left (each ~80-130 ms headless): secret places (grotto, shaped, spire), "secrets: place" in the outpost, site hamlet/drowned temple, castle great hall, person body, weapon model, menu pages on arrival.
+
 ## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
 
 Noah: "The cave needs SEVERE work", floor, walls and lighting "underwhelming". Nine
