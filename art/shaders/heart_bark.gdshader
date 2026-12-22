@@ -98,9 +98,9 @@ void fragment() {
 	float glow = sn_noise(UV * vec2(0.5, 0.35) + 20.0);
 	lit *= smoothstep(0.30, 0.62, glow + 0.45 * exp(-v_d * 0.22)) * (1.0 - smoothstep(16.0, 24.0, v_d));
 	float beat = heart_beat(TIME - v_d / 7.0);
-	vec3 hue = mix(vec3(1.0, 0.56, 0.17), vec3(1.0, 0.30, 0.42), smoothstep(3.0, 15.0, v_d));
+	vec3 hue = mix(vec3(1.0, 0.36, 0.05), vec3(1.0, 0.13, 0.24), smoothstep(3.0, 15.0, v_d));
 	float hollow = COLOR.a * COLOR.a * (0.35 + 0.65 * h);
-	EMISSION = (hue * lit * (0.38 + 1.15 * beat) + vec3(1.0, 0.45, 0.13) * hollow * (0.55 + 0.4 * heart_beat(TIME))) * emission_energy;
+	EMISSION = (hue * lit * (0.38 + 1.15 * beat) + vec3(1.0, 0.30, 0.05) * hollow * (0.42 + 0.32 * heart_beat(TIME))) * emission_energy;
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.07, 0.03, earth) * (1.0 - smoothstep(8.0, 30.0, dist)), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

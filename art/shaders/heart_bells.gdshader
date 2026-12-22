@@ -29,7 +29,7 @@ void fragment() {
 	vec3 bell = mix(c * 0.8, mix(c, vec3(1.0, 0.86, 0.74), 0.35), COLOR.b);
 	ALBEDO = mix(vec3(0.16, 0.17, 0.06), bell, COLOR.a);
 	float wave = 0.65 + 0.6 * heart_beat(TIME - 2.2 - v_down * 0.7);
-	EMISSION = c * COLOR.a * mix(0.75, 0.32, COLOR.b) * wave * emission_energy;
+	EMISSION = c * COLOR.a * mix(0.50, 0.20, COLOR.b) * wave * emission_energy;
 	v_paint = num;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

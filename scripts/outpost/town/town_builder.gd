@@ -53,7 +53,8 @@ const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+	"res://models/town/heart_tree_limbs.res"]
 ## How the last build() went: "built", "cached" (loaded from the cache) or "".
 var cache_status := ""
 
@@ -1591,12 +1592,15 @@ func _build_nav() -> AStar3D:
 		var k := 0
 		while k < pts.size():
 			var p := pts[k]
-			nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
-			all.append([id, p, rname])
-			if prev >= 0:
-				nav.connect_points(prev, id)
-			prev = id
-			id += 1
+			if p.distance_to(HeartRoots.AT) > HeartRoots.CLEAR:      # one street ends among the Heart Tree's roots
+				nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
+				all.append([id, p, rname])
+				if prev >= 0:
+					nav.connect_points(prev, id)
+				prev = id
+				id += 1
+			else:
+				prev = -1
 			if k == pts.size() - 1:
 				break
 			k = mini(k + 5, pts.size() - 1)

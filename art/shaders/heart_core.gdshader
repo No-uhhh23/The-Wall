@@ -27,7 +27,7 @@ void fragment() {
 	float skin = current(v_o * 1.6);
 	float deep = current(v_o * 1.1 + dir * 0.5 + 4.0);
 	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 c = mix(vec3(0.62, 0.10, 0.05), vec3(1.0, 0.42, 0.10), facing * 0.75 + deep * 0.25);
-	c = mix(c, vec3(1.0, 0.78, 0.38), clamp(skin * 0.55 + deep * 0.45, 0.0, 1.0) * smoothstep(0.15, 0.9, facing));
+	vec3 c = mix(vec3(0.55, 0.05, 0.03), vec3(1.0, 0.24, 0.03), facing * 0.75 + deep * 0.25);
+	c = mix(c, vec3(1.0, 0.58, 0.14), clamp(skin * 0.55 + deep * 0.45, 0.0, 1.0) * smoothstep(0.15, 0.9, facing));
 	ALBEDO = c * (0.85 + 0.55 * heart_beat(TIME)) * mix(0.85, 1.25, clamp(emission_energy - 0.8, 0.0, 1.0));
 }

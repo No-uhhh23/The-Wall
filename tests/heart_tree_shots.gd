@@ -2,6 +2,9 @@ extends SceneTree
 ## The Heart Tree in the real outpost, by day and by night.
 ## LOAD_PACE=0 xvfb-run -a -s "-screen 0 1600x900x24" godot --rendering-driver opengl3 --audio-driver Dummy \
 ##   --resolution 1600x900 --path . --script res://tests/heart_tree_shots.gd -- --out=<dir> [--views=a,b] [--hours=12,23]
+## --alone: only the tree, small enough for the real (Vulkan) renderer on a processor:
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json ... --rendering-driver vulkan ... -- --alone
+## A town cache made by a headless run has empty MultiMeshes; delete user://cache first.
 ## Only the pictures are drawn, not the frames between them (about a minute in all).
 
 const VIEWS := {
@@ -32,6 +35,10 @@ func _initialize() -> void:
 			out = a.substr(6)
 	DirAccess.make_dir_recursive_absolute(out)
 	await process_frame
+	if "--alone" in OS.get_cmdline_user_args():
+		await _alone(out, hours, views)
+		OS.kill(OS.get_process_id())
+		return
 	SaveGame.intro_done = true
 	var world: Node3D = load("res://scenes/main.tscn").instantiate()
 	root.add_child(world)
@@ -75,5 +82,54 @@ func _initialize() -> void:
 			RenderingServer.force_draw(false)
 			RenderingServer.force_draw(false)
 			root.get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [out, v, int(h)], 0.9)
-			print("saved ", v, " ", h)
+			print("saved ", v, " ", h, "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				"  triangles ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	OS.kill(OS.get_process_id())
+
+
+func _alone(out: String, hours: Array, views: Array) -> void:
+	var world := Node3D.new()
+	root.add_child(world)
+	var env := WorldEnvironment.new()
+	env.environment = ArtStyle.environment("outpost_day")
+	world.add_child(env)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48, 28, 0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
+	world.add_child(sun)
+	var ground := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(300, 300)
+	ground.mesh = pm
+	ground.material_override = ArtStyle.toon(Color(0.33, 0.32, 0.30))
+	world.add_child(ground)
+	var tm := TownMesh.new()
+	var plants := []
+	var at := Vector3(-12, 0, -98)
+	var tree: Node3D = load("res://scripts/outpost/town/heart_roots.gd").build(world, at)
+	await load("res://scripts/outpost/town/heart_crown.gd").build(tree, tm, plants)
+	tm.commit(world, "Lanterns")
+	var field: Node3D = await TownProps.grow(world, plants)
+	print("sprays ", plants.size())
+	var cam := Camera3D.new()
+	cam.fov = 65.0
+	world.add_child(cam)
+	cam.make_current()
+	ArtStyle.add_post(cam)
+	for h: float in hours:
+		var night := h > 20.0 or h < 5.0
+		sun.light_energy = 0.12 if night else 1.3
+		sun.light_color = Color(0.55, 0.65, 1.0) if night else Color(1.0, 0.95, 0.86)
+		env.environment.background_energy_multiplier = 0.06 if night else 1.0
+		env.environment.ambient_light_energy *= 0.15 if night else 1.0
+		for v: String in views:
+			cam.global_position = VIEWS[v][0]
+			cam.look_at(VIEWS[v][1])
+			for i in 4:
+				await process_frame
+			field.call("follow", cam.global_position)
+			for i in 2:
+				RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg("%s/alone_%s_%02d.jpg" % [out, v, int(h)], 0.9)
+			print("saved ", v, " ", h)

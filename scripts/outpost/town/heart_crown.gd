@@ -196,7 +196,7 @@ static func _heart(tree: Node3D, at: Array, looks: float) -> void:
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tree.add_child(m)
 	var out := Vector3(cos(looks), 0, sin(looks))
-	TownFx.light(tree, m.position + out * 2.3 + Vector3(0, 0.1, 0), Color(1.0, 0.62, 0.30), 2.2, 11.0)
+	TownFx.light(tree, m.position + out * 2.3 + Vector3(0, 0.1, 0), Color(1.0, 0.55, 0.24), 1.5, 11.0)
 	tree.add_child(TownFx.motes(m.position + out * 1.6, 1.6, Color(1.0, 0.70, 0.35), 18))
 
 

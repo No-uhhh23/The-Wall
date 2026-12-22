@@ -84,6 +84,7 @@ func _run() -> void:
 			var q := nav.get_point_position(j)
 			if Geometry2D.get_closest_point_to_segment(Roots.AT, Vector2(p.x, p.z), Vector2(q.x, q.z)).distance_to(Roots.AT) < 9.6:
 				near += 1
+				print("   too near: ", p, " to ", q)
 	check("no street for people crosses the roots", near == 0, "%d" % near)
 	var lost := 0
 	var start := nav.get_closest_point(Vector3(0, mid.y, -84))

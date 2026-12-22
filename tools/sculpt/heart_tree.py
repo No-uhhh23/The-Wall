@@ -77,7 +77,7 @@ class Limb:
 HEART = (np.radians(60), 4.75)       # which way the hollow looks (0 = east, 90 = south) and how high it is
 HEART_R = A([1.0, 1.75, 1.6])        # its half width, height and depth
 # the six great limbs: how far out and how high each ends, how it swings sideways
-LIMBS = [(20.0, 20.5, .30), (15.5, 29.0, -.25), (20.5, 19.0, .22), (14.5, 27.5, .35), (20.5, 22.0, -.30), (16.5, 25.5, .25)]
+LIMBS = [(17.8, 20.5, .30), (15.5, 29.0, -.25), (18.2, 19.0, .22), (14.5, 27.5, .35), (18.2, 22.0, -.30), (16.5, 25.5, .25)]
 
 
 def turned(a, x, y, z):
