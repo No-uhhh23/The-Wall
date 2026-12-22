@@ -284,6 +284,56 @@ func briar_vigil() -> float:
 	return half
 
 
+func merrows_rope() -> float:
+	# Two willow poles from the Empty Belfry, lashed along the back with the
+	# rope of the bell: three red strands, combed out at the ends. A bell with
+	# no tongue hangs from the lower tip. Reeds keep the string from singing.
+	var half := 0.72
+	var tip := Vector3(0, 0.7, 0.098)
+	var rest := Vector3(0, 0.62, 0.128)
+	_both_limbs(func():
+		var p := [Vector3(0, 0.02, 0.0), Vector3(0, 0.12, -0.012), Vector3(0, 0.26, -0.002), Vector3(0, 0.42, 0.045), Vector3(0, 0.56, 0.104), Vector3(0, 0.65, 0.112), Vector3(0, 0.705, 0.086)]
+		tb("ash", p, [[0, 0.0175], [0.3, 0.0185], [0.75, 0.0125], [0.95, 0.0085], [1, 0.0065]], {"sides": 10, "sq": Vector2(1.0, 0.62), "ref": X, "steps": 6})
+		# The bell rope laid along the back.
+		for k in 3:
+			var strand := []
+			for i in 34:
+				var t := i / 33.0
+				var q := line(p, 6)
+				var f := t * 0.80 * (q.size() - 1)
+				var j := int(f)
+				var c: Vector3 = q[j].lerp(q[mini(j + 1, q.size() - 1)], f - j)
+				var d: Vector3 = (q[mini(j + 1, q.size() - 1)] - q[j]).normalized()
+				var side := d.cross(X).normalized()
+				var a := t * 62.0 + k * TAU / 3.0
+				strand.append(c + (side if side.z < 0.0 else -side) * 0.0165 + (X * cos(a) + side * sin(a)) * 0.0056)
+			tb("plain:cloth_crimson", strand, [[0, 0.0052], [0.9, 0.0046], [1, 0.002]], {"sides": 5, "steps": 1, "col": [HI, MID, LOW][k]})
+		# Frayed end.
+		for i in 9:
+			var a := i * TAU / 9.0
+			tb("plain:cloth_crimson", [Vector3(0, 0.575, 0.094), Vector3(cos(a) * 0.012, 0.602, 0.090 + sin(a) * 0.010), Vector3(cos(a) * 0.026, 0.628, 0.076 + sin(a) * 0.020)], [[0, 0.0026], [1, 0.0005]], {"sides": 4})
+		for y: float in [0.085, 0.2, 0.33, 0.46]:
+			var z: float = {0.085: -0.013, 0.2: -0.013, 0.33: 0.012, 0.46: 0.056}[y]
+			_whip("leaf", Vector3(0, y, z), Vector3(0, 1, 0.0 if y < 0.3 else 0.36), 0.0235, 6, 0.0021, Vector2(0.95, 1.0))
+		_whip("string", Vector3(0, 0.572, 0.098), Vector3(0, 1, 0.3), 0.0155, 8, 0.0018)
+		# Reeds under the string where it lies on the limb.
+		for i in 4:
+			leaf("plain:leaf", Vector3((i - 1.5) * 0.004, 0.585, 0.117), Vector3((i - 1.5) * 0.18, 1, 0.12), Z, 0.085 - 0.012 * absf(i - 1.5), 0.006, {"curl": 0.2, "n": 5}))
+	grip("cord", -0.07, 0.07, 0.0215, "leaf", "string", Vector2(0.92, 1.1))
+	for y: float in [-0.074, 0.074]:
+		_whip("plain:cloth_crimson", Vector3(0, y, 0), Y, 0.0225, 4, 0.0028)
+	# The bell.
+	at(Vector3(0, -0.755, 0.075), Basis(X, 0.12), func():
+		tb("string", [Vector3(0, 0.055, 0.004), Vector3(0.002, 0.03, 0), Vector3(0, 0.0, 0)], 0.0018, {"sides": 5})
+		ring("bronze", Vector3(0, 0.0, 0), X, 0.0065, 0.0018, 5, 12)
+		turn("bronze", -0.062, [[0.0255, 0.001], [0.0275, 0.0], [0.0295, 0.003], [0.0265, 0.012], [0.0205, 0.028], [0.0175, 0.042], [0.0145, 0.05], [0.006, 0.055], [0.0, 0.056]], 18)
+		turn("dark", -0.0615, [[0.0, 0.03], [0.0165, 0.026], [0.0245, 0.002]], 14)
+		for y: float in [0.013, 0.043]:
+			ring("bronze", Vector3(0, -0.062 + y, 0), Y, 0.0262 if y < 0.02 else 0.0175, 0.0011, 5, 18))
+	_limb_runes("ash", half)
+	return _strung(half, tip, rest, "plain:cloth_crimson", 0.0026)
+
+
 func _rose(p: Vector3, d: Vector3, r: float) -> void:
 	at(p, along(d), func():
 		for k in 3:

@@ -262,6 +262,11 @@ const ITEMS := {
 	&"wanderers_chess_set": ["The Wanderer's Chess Set", "relic", "legendary", 1100, 2.0, "chessboard", "#efe4c8", "#2c2638", "#ffd27a", [-1], "All eight Chessmen together again, on a board that unfolded from the King's base. The Relic Vault has wanted this for a hundred years.", {}],
 	&"sundered_crown": ["The Sundered Crown, Remade", "relic", "legendary", 1500, 1.2, "crown", "#e0b04e", "#2a4ab0", "#ffd27a", [-1], "Sun, moon, stars and storm, back together. When the shards touched, they fused without a seam.", {}],
 	&"first_warden_lantern": ["Lantern of the First Wardens", "trinket", "legendary", 600, 1.0, "lantern", "#5a6878", "#ffd27a", "#ffd27a", [-1], "Wick, glass and cage made whole. Worn at the belt it lights the way and steadies the heart.", {"slot": "amulet", "mods": {"max_health": 25, "health_regen": 1.0, "resist_shadow": 0.15}}],
+
+	# Given at the end of the three towns' stories (scripts/quests/towns/).
+	&"kept_glow": ["Kept Glow", "trinket", "epic", 260, 0.1, "amulet", "#6a5228", "#4a6a3a", "#8affb0", [-1], "A little light off something very large, in a bead of Stillreed glass. It dims when anything is listening.", {"slot": "amulet", "mods": {"move_speed_pct": 0.05, "stamina_regen_pct": 0.15, "resist_shadow": 0.12}}],
+	&"tide_glass": ["Tide Glass", "trinket", "epic", 280, 0.05, "ring", "#b08a3e", "#3a9ab0", "#8ae0ff", [-1], "A ring with a window in it, and a sea behind the window. It comes in at night.", {"slot": "ring", "mods": {"max_stamina": 25, "resist_frost": 0.12, "carry": 12}}],
+	&"candle_end": ["Candle End", "trinket", "legendary", 420, 0.1, "amulet", "#efe0b4", "#3a3030", "#ffb04a", [-1], "The last inch of the Long Candle, in a snuffer's cage. Whatever stands just outside the light stays there.", {"slot": "amulet", "mods": {"max_health": 25, "health_regen": 0.8, "resist_shadow": 0.2, "resist_fire": 0.12}}],
 }
 
 ## Art for loot that is defined elsewhere (PlayerData.MOB_LOOT / SAMPLE_ITEMS

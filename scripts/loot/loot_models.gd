@@ -53,6 +53,38 @@ static func build_shape(shape: String, c1s: String, c2s: String, glows: String =
 	return _stand(_forge("", shape, c1s, c2s, glows))
 
 
+## A sculpted part of a treasure chest (loot_chests.gd), in metres, materials on.
+const PARTS := ["chest_satchel", "chest_satchel_flap", "chest_roots", "chest_lid_moss", "chest_moss"]
+
+static func part(id: String) -> MeshInstance3D:
+	if not _meshes.has(id):
+		var baked := DIR + id + ".res"
+		_meshes[id] = load(baked) if ResourceLoader.exists(baked) else shape_part(id)
+	var mi := MeshInstance3D.new()
+	mi.name = id.to_pascal_case()
+	mi.mesh = _meshes[id]
+	for i in mi.mesh.get_surface_count():
+		mi.set_surface_override_material(i, _part_mat(mi.mesh.surface_get_name(i)))
+	return mi
+
+
+## Chests stand in the world, not in a display case: worn leather and no ink line.
+static func _part_mat(surface: String) -> Material:
+	var key := "part:" + surface
+	if not _mats.has(key):
+		var m := mat(surface).duplicate() as ShaderMaterial
+		m.next_pass = null
+		if surface == "plain":
+			for k: String in ["specular_strength", "reflect_strength"]:
+				m.set_shader_parameter(k, 0.1)
+		_mats[key] = m
+	return _mats[key]
+
+
+static func shape_part(id: String) -> ArrayMesh:
+	return _forge(id, "", "#ffffff", "#ffffff", "")
+
+
 ## Shapes an item from its design, without looking for a baked copy.
 static func shape_mesh(id: StringName) -> ArrayMesh:
 	var it := PlayerData.item(id) if not LootCatalog.has_item(id) else LootCatalog.get_item(id)

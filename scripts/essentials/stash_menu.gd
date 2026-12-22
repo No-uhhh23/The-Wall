@@ -173,6 +173,8 @@ func _refresh() -> void:
 	_set_gold(_vault_box, Stash.gold(where))
 	match where:
 		Stash.STASH: _lease.text = StorehouseLease.status_text()
+		Stash.WAKE: _lease.text = "Your own chest in Candlewake. Nobody here steals. It's too dark out for it."
+		Stash.WAKE: _lease.text = "Your own chest in Candlewake. Nobody steals here. It's too dark out for it."
 		Stash.LILY: _lease.text = "Your own chest, at home. It costs nothing and nobody else has the key."
 		_: _lease.text = Homestead.status_text()
 	_risk.text = "If you fall beyond the Wall you drop your pack and purse, worth about %d gold now. Worn gear stays on you." % Stash.at_risk_value()
@@ -421,6 +423,12 @@ func _set_titles() -> void:
 		_title.text = String(info.get("name", "Your land")).to_upper()
 		_subtitle.text = "Your own walls, your own lock. No rent, and nothing here leaves town."
 		_store_heading.text = "YOUR %s" % String(Homestead.stage_info().get("name", "storage")).to_upper()
+	elif where == Stash.WAKE:
+		_title.text = "YOUR HOUSE IN CANDLEWAKE"
+	elif where == Stash.WAKE:
+		_title.text = "YOUR HOUSE"
+		_subtitle.text = "The step is swept and the candle is lit. What you leave here is here when you come back."
+		_store_heading.text = "YOUR CHEST"
 	elif where == Stash.LILY:
 		_title.text = "LILY'S CHEST"
 		_subtitle.text = "Lavender in the lining. What you leave here is here when you come home."

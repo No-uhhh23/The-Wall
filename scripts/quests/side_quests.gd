@@ -16,6 +16,7 @@ signal said(text: String)
 const Data := preload("res://scripts/quests/quest_data.gd")
 const Bounty := preload("res://scripts/quests/bounty_data.gd")
 const Contracts := preload("res://scripts/quests/contract_gen.gd")
+const Tales := preload("res://scripts/quests/towns/town_tales.gd")
 const OutpostSide := "res://scripts/quests/quest_outpost.gd"
 const BeyondSide := "res://scripts/quests/quest_beyond.gd"
 const FATE_PAY := {"caught": 1.25, "killed": 1.0, "spared": 0.0, "bribed": 0.0}
@@ -28,6 +29,9 @@ func _ready() -> void:
 	var items := {}
 	for id in Data.ITEMS:
 		items[id] = {"name": Data.ITEMS[id][0], "kind": "quest", "rarity": "uncommon", "value": 0, "weight": 0.1, "description": Data.ITEMS[id][1]}
+	var town_items := Tales.items()
+	for id in town_items:
+		items[id] = {"name": town_items[id][0], "kind": "quest", "rarity": "uncommon", "value": 0, "weight": 0.1, "description": town_items[id][1]}
 	PlayerData.register_items(items)
 	get_tree().node_added.connect(_on_node_added)
 
@@ -72,6 +76,8 @@ func def(id: StringName) -> Dictionary:
 			d = Bounty.quest(Bounty.key_of(id))
 		if d.is_empty():
 			d = Contracts.quest(id)
+		if d.is_empty():
+			d = Tales.quest(id)
 		_defs[id] = d
 	return _defs[id]
 
@@ -173,6 +179,8 @@ func involves(key: String) -> bool:
 
 func unlocked(id: StringName) -> bool:
 	var need: Dictionary = def(id).get("need", {})
+	if def(id).has("town") and not BeyondTowns.is_found(def(id).town):
+		return false
 	if PlayerData.level < int(need.get("level", 1)) or fates().size() < int(need.get("fates", 0)):
 		return false
 	var after := StringName(need.get("after", &""))
@@ -187,7 +195,19 @@ func offer_from(giver: String) -> StringName:
 	return &""
 
 
+## The same for somebody in a town beyond the Wall.
+func town_offer(giver: String) -> StringName:
+	var town := Tales.town_of(giver)
+	if town != "":
+		for id in Tales.TALES[town].QUESTS:
+			if Tales.TALES[town].QUESTS[id].giver == giver and can_offer(id):
+				return id
+	return &""
+
+
 func turn_down(id: StringName) -> void:
+	if def(id).has("town"):
+		return   # out there you may change your mind on the doorstep
 	book().no[String(id)] = WorldTime.day()
 	changed.emit()
 
@@ -239,6 +259,9 @@ func progress(id: StringName, which := -1) -> bool:
 
 
 static func goal(st: Dictionary) -> int:
+	for many in ["phrases", "people"]:
+		if st.has(many):
+			return st[many].size()
 	return int(st.get("n", st.get("spots", [0]).size()))
 
 
@@ -299,6 +322,16 @@ func apply_fx(id: StringName, fx: Dictionary) -> void:
 		People.shift_opinion(b[0], b[1], float(b[2]))
 	if fx.has("flag"):
 		Journey.flags[fx.flag] = true
+	for town in fx.get("town", {}):
+		if BeyondTowns.state(town) != fx.town[town]:
+			BeyondTowns.set_state(town, fx.town[town])
+	if fx.has("title"):
+		preload("res://scripts/chronicle/chronicle.gd").award(fx.title)
+	if fx.has("home"):
+		SaveGame.extra["town_home"] = fx.home
+		BeyondTowns.give_house(fx.home)
+	if fx.has("mount") and MountCatalog.give(fx.mount):
+		said.emit("%s is yours. It waits at the arch when you come through." % MountCatalog.get_mount(fx.mount).name)
 
 
 ## Level-1 numbers, grown to the player's level.
@@ -412,5 +445,14 @@ func publish(id: StringName) -> void:
 		list.append({"text": st.text, "goal": maxi(g, 1), "progress": maxi(g, 1) if k < int(s.i) else int(s.n)})
 	var giver: String = d.giver
 	PlayerData.add_quest({"id": id, "title": d.title, "category": d.get("category", "side"),
-		"giver": "Finch" if giver == "finch" else (PeopleRoster.short(giver) if giver != "" else "Nobody asked"),
+		"giver": who_is(giver),
 		"location": d.place, "description": fmt(d.summary), "state": s.state, "objectives": list, "rewards": rewards(id)})
+
+
+## A quest person's name, wherever they live.
+static func who_is(key: String) -> String:
+	if key == "finch":
+		return "Finch"
+	if Tales.has_person(key):
+		return Tales.full(key)
+	return PeopleRoster.short(key) if key != "" else "Nobody asked"

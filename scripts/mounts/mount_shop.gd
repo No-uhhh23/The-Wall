@@ -227,7 +227,7 @@ func _refill() -> void:
 	for c in _list.get_children():
 		c.queue_free()
 		_list.remove_child(c)
-	for m in MountCatalog.MOUNTS:
+	for m in MountCatalog.on_show():
 		var owned := MountCatalog.owns(m.id)
 		var right := "riding" if m.id == MountCatalog.active_id() else ("yours" if owned else "%d g" % int(m.price))
 		var b := UiTheme.button("%s\n%s  ·  %s" % [m.name, m.get("tag", ""), right], "ListButton")

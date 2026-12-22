@@ -55,6 +55,7 @@ func _run() -> void:
 			rider.process_mode = Node.PROCESS_MODE_DISABLED
 			rider.global_position = Vector3.ZERO
 			rider.look.global_rotation.y = 0.0
+			rig.held_by(rider.look)
 		rig.fly = float(o.fly)
 		for sp: String in String(o.speeds).split(","):
 			var shots := 1 if float(sp) == 0.0 else 4
