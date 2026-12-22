@@ -14,7 +14,8 @@ line in that same voice. A whole line is one take. A speech recogniser listens
 back; a line with a word it can't make out, or that drifts from the person's
 voice, or isn't clear, is read again and the best take kept. Then
 audio/voices/<voice>.vpack is written.
-On 4 cores with AMX this makes about a second of speech a second.
+On 4 cores with AMX this makes about a second of speech a second, more with
+THP_MEM_ALLOC_ENABLE=1 MALLOC_MMAP_MAX_=0 MALLOC_TRIM_THRESHOLD_=-1 set.
 
 Setup, everything under VOICE_DIR (default ~/the-wall-voicegen):
     pip install qwen-tts torch soundfile scipy sherpa-onnx
@@ -24,8 +25,11 @@ Setup, everything under VOICE_DIR (default ~/the-wall-voicegen):
     DNSMOS/ in github.com/microsoft/DNS-Challenge.
 """
 import argparse
+import ctypes
+import json
 import os
 import re
+import sys
 import time
 
 import numpy as np
@@ -38,6 +42,7 @@ VOICES = os.path.join(ROOT, "tools", "voices", "cast")
 LINES = os.path.join(ROOT, "tools", "voices", "shop_lines.tsv")
 DIR = os.environ.get("VOICE_DIR", os.path.join(os.path.expanduser("~"), "the-wall-voicegen"))
 HEAR = os.path.join(DIR, "asr", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
+MARKS = os.path.join(DIR, "shop_marks.jsonl")    # how each new clip did, until they are packed
 MOS = os.path.join(DIR, "mos", "sig_bak_ovr.onnx")
 
 # voice: (how they sound, what they say into the microphone first)
@@ -55,8 +60,8 @@ CAST = {
         "long silences, controlled grief underneath. Quiet and close, natural speech.",
         "I'm not in a hurry. The ones in a hurry are the ones I've had to count. I took nine people up that road, "
         "and I came back down it with a good many less."),
-    "hob": ("A young farmhand of nineteen, a grown man's voice: medium-low, a little rough, open and sunny, with a "
-        "rural Irish accent. Bubbling with enthusiasm, quick, breathless, a laugh never far off. Not a child.",
+    "hob": ("A man of twenty-eight, a farm worker, with a deep, low-pitched chest voice: a warm baritone, a little "
+        "rough, with a rural Irish accent. Relaxed, sunny and open, smiling as he talks. Clearly a grown man.",
         "I found her nest! She wasn't in, so I left a turnip and a note. Do dragons like turnips? Gran says "
         "nobody likes turnips, but I think if you're very big you might just be polite about it."),
     "anwen": ("A woman of about sixty with a soft, low, gentle voice and a Welsh accent. Very calm, slow, tender. She "
@@ -67,8 +72,8 @@ CAST = {
         "always a little amused, talking from the corner of his mouth.",
         "Back door's unlocked. I only looked. You've got four ways out of this room, if you're counting, and I am "
         "always counting. The fairy door's a tight squeeze, mind."),
-    "marta": ("A woman in her late thirties, a novelist. Rich, expressive, theatrical alto with an educated English "
-        "accent. Talks quickly, delighted by everything, words tumbling and then landing.",
+    "marta": ("A woman of forty-five, a novelist, with a low-pitched, velvety, smoky alto and an educated English "
+        "accent. Amused and theatrical, savouring every word, unhurried, speaking from the chest.",
         "Marvellous! I'll describe your ceiling while I wait, it deserves describing. What's a word for the smell "
         "of rain that isn't petrichor? Everyone has used petrichor. I used it twice on Tuesday."),
     "garrick": ("An old English stonemason in his late seventies with a Yorkshire accent. Deep, gravelly, slow and dry, "
@@ -83,14 +88,34 @@ CAST = {
         "careful, sincere, often starting again. Quiet, natural speech.",
         "Hello. It's me again. It worked. I wanted to come and say so. I practised it on the way here, and I had "
         "it all in order, and then I saw the door and it went."),
-    "brigid": ("A big, hearty woman of forty who runs a building crew. A deep, low-pitched contralto, husky and full "
-        "chested, with a broad Scottish accent. Loud, warm, a rough laugh, used to shouting over hammers.",
+    "brigid": ("A woman of fifty with a very deep, low-pitched, gravelly contralto and a broad Scottish accent. A gruff, "
+        "warm forewoman, calm and solid, dry humour, a low chuckle in the chest. Never shrill.",
         "Lovely! I'll wait here. I'll try and do it quietly. This is quiet, for me. My whole crew's outside "
         "arguing about who got to come in, and I'll be honest with you, I cheated."),
+    # Lily's four (scripts/romance/)
+    "juno": ("A woman of twenty-eight, a glassblower. A grown woman's voice, low-pitched for a woman, strong, full and a little "
+        "hoarse from the furnace, with a warm northern English accent. Quick, cheerful, blunt, a laugh never far off. "
+        "Natural conversational speech, not shouting. Not a girl.",
+        "There. Nobody died. Juno Calder, I blow the glass in this town. And you're the new apothecary who's been "
+        "selling good medicine in jam jars. It's a disgrace. I've brought you a proper bottle."),
+    "bastian": ("A man of thirty-four who was a soldier. A low-pitched, quiet, slightly rough baritone with a plain English "
+        "country accent. Careful, courteous, tired, unhurried, kind underneath. Close, natural speech, never acting.",
+        "When somebody dies beyond, the Shrine brings them back. Everybody knows that. But some don't die. They break a "
+        "leg. They go down a hole. They sit in the dark being brave, and nobody comes. So I come."),
+    "cass": ("A man of twenty-nine with a grown, light-weight, low-to-middle tenor voice and an educated English accent. Dry, "
+        "wry, soft and amused, a little sleepless, with sadness kept well underneath. Speaks quietly, close, at night. "
+        "Natural conversational speech.",
+        "You've spelled comfrey correctly. I want you to know how rare that is. I've been over a lot of garden walls. "
+        "Please don't scream. I've got a headache, and you've got neighbours."),
+    "thess": ("A woman of thirty-one, a famous singer. A deep, smoky, low-pitched contralto, velvety and close, with an elegant "
+        "English accent. Theatrical, teasing, warm, enjoys every word and takes her time over the good ones. Natural "
+        "speech, like an actress talking late at night after the show.",
+        "Moss and Wildflower. I heard the glass girl's already taken Moss. So you're Wildflower. Come and hear me, "
+        "Wildflower. I'll be the one everybody's looking at."),
 }
 SR = 24000
 LOUDNESS = 0.126      # RMS while speaking: -18 dBFS, like the rest of the town
-BATCH = 32            # a step costs about the same for 32 voices as for one
+BATCH = 24            # a step costs about the same for 24 voices as for one; 16 GB is just enough
 LIKE = 0.45           # how close to their own voice a take must stay (cosine; a stranger is near 0)
 CLEAR = 3.1           # DNSMOS overall
 
@@ -114,9 +139,20 @@ NUMBERS = {"1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": 
            "40": "forty", "50": "fifty", "60": "sixty", "100": "hundred"}
 
 
+# What sounds the same but is spelled another way is not a mistake.
+SAME = {"colour": "color", "practised": "practiced", "coloured": "colored", "neighbours": "neighbors", "practising": "practicing",
+        "marvellous": "marvelous", "rumour": "rumor", "favourite": "favorite", "honour": "honor", "grey": "gray",
+        "pears": "pairs", "pear": "pair", "write": "right", "wear": "where", "know": "no", "your": "you're",
+        "there": "their", "they're": "their", "mum": "mom", "bass": "base", "lilly": "lily", "c": "see", "t": "tea",
+        "maren": "marin", "bastian": "bastion", "quillon": "quillen", "odric": "odrick", "hanne": "hannah",
+        "steppe": "step", "cannot": "can not", "alright": "all right", "everyone": "every one", "anymore": "any more",
+        "someone": "some one", "tomorrow": "to morrow", "tonight": "to night", "into": "in to", "ok": "okay"}
+
+
 def _words(t):
     t = t.lower().replace("\u2019", "'").replace("-", " ")
-    return [NUMBERS.get(w, w) for w in re.sub(r"[^a-z0-9' ]+", " ", t).split()]
+    w = " ".join(NUMBERS.get(x, x) for x in re.sub(r"[^a-z0-9' ]+", " ", t).split())
+    return " ".join(SAME.get(x, x) for x in w.split()).replace("'", "").split()
 
 
 def missed(written, heard):
@@ -185,8 +221,14 @@ def load(which):
     import torch
     from qwen_tts import Qwen3TTSModel
     gpu = torch.cuda.is_available()
-    return Qwen3TTSModel.from_pretrained(os.path.join(DIR, which), device_map="cuda:0" if gpu else "cpu",
-                                         dtype=torch.bfloat16, attn_implementation="sdpa")
+    m = Qwen3TTSModel.from_pretrained(os.path.join(DIR, which), device_map="cuda:0" if gpu else "cpu",
+                                      dtype=torch.bfloat16, attn_implementation="sdpa")
+    whole = m.model.speech_tokenizer.decode
+
+    def few(codes):    # turning codes into sound takes most of the memory
+        return [a for i in range(0, len(codes), 4) for a in whole(codes[i:i + 4])[0]], SR
+    m.model.speech_tokenizer.decode = few
+    return m
 
 
 def design(voices, tries):
@@ -220,18 +262,37 @@ def good(b):
 def record(rows, takes):
     import soundfile as sf
     m = load("Base")
+    codec = m.model.speech_tokenizer
+    whole = codec.decode
+
+    lead = []    # frames of the person's own voice in front of each line
+
+    def short(codes):    # two seconds of lead are enough; silence stands in for the rest, which is cut off anyway
+        skip = [max(n - 25, 0) for n in lead]
+        out = whole([{"audio_codes": c["audio_codes"][k:]} for c, k in zip(codes, skip)])[0]
+        return [np.concatenate([np.zeros(k * 1920, np.float32), a]) for k, a in zip(skip, out)], SR
+    codec.decode = short
     speaks = {v: sf.read(os.path.join(VOICES, v + ".flac"), dtype="float32")[0] for v in CAST}
     middle = np.mean([_face(m, a) for a in speaks.values()], axis=0)
     mic = {v: m.create_voice_clone_prompt(ref_audio=(speaks[v], SR), ref_text=CAST[v][1])[0] for v in {r[0] for r in rows}}
     face = {v: _face(m, speaks[v], middle) for v in mic}
-    rows = sorted(rows, key=lambda r: len(r[2]))    # lines of a length together, so none waits for another
+    libc = ctypes.CDLL("libc.so.6") if sys.platform == "linux" else None
+    rows = sorted(rows, key=lambda r: -len(r[2]))    # lines of a length together, so none waits for another
     best = {}
-    todo = list(rows)
+    if os.path.exists(MARKS):    # a run that was stopped goes on where it was
+        with open(MARKS, encoding="utf-8") as f:
+            for b in map(json.loads, f):
+                if os.path.exists(os.path.join(BANK, b[0], b[1] + ".ogg")):
+                    best[(b[0], b[1])] = tuple(b[2:])
+    todo = [r for r in rows if (r[0], r[1]) not in best]
     t0, said = time.time(), 0.0
     for take in range(takes):
+        if not todo:
+            todo = [r for r in rows if not good(best.get((r[0], r[1])))]
         for i in range(0, len(todo), BATCH):
             part = todo[i:i + BATCH]
             longest = max(len(r[2]) for r in part)
+            lead[:] = [mic[r[0]].ref_code.shape[0] for r in part]
             got, _sr = m.generate_voice_clone(text=[r[2] for r in part], language=["English"] * len(part),
                                               voice_clone_prompt=[mic[r[0]] for r in part],
                                               max_new_tokens=int(50 + longest * 1.4))
@@ -250,6 +311,10 @@ def record(rows, takes):
                     os.makedirs(os.path.dirname(out), exist_ok=True)
                     sf.write(out + ".tmp", a, SR, format="OGG", subtype="VORBIS", compression_level=0.3)
                     os.replace(out + ".tmp", out)
+                    with open(MARKS, "a", encoding="utf-8") as f:
+                        f.write(json.dumps([r[0], r[1], *best[k]]) + "\n")
+            if libc:
+                libc.malloc_trim(0)
             print("take %d  %d/%d  %.0f s of speech in %.0f s" % (take + 1, min(i + BATCH, len(todo)), len(todo), said, time.time() - t0), flush=True)
         # again, only what isn't right yet: a word misheard, not quite them, or not clear
         todo = [r for r in rows if not good(best.get((r[0], r[1])))]
@@ -285,6 +350,8 @@ def main():
             if b[1] or b[2] < LIKE:
                 print("  %-8s wrong %d  like %.2f  %s" % (k[0], b[1], b[2], b[4]))
     vpack.main()
+    if os.path.exists(MARKS):
+        os.remove(MARKS)
 
 
 if __name__ == "__main__":
