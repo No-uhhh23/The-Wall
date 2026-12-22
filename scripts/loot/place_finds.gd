@@ -67,7 +67,13 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 	if spots.is_empty():
 		# castles and sites have their own chest already
 		var chest := bool(opts.get("main", not has_chest(place)))
+		await Pace.rest("finds: looked for a chest")
+		if not is_instance_valid(place) or not place.is_inside_tree():
+			return
 		spots = nooks(place, float(opts.get("radius", place.get_meta("poi_radius", 24.0))), int(opts.get("small", 3)) + int(chest), chest)
+		await Pace.rest("finds: nooks")
+		if not is_instance_valid(place) or not place.is_inside_tree():
+			return
 	var suits: Array = SUITS.get(kind, ANY)
 	var used := []
 	for s: Array in spots:
@@ -98,6 +104,10 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 			place.add_child(f)
 		if opts.get("gently", false):          # while somebody plays: one a frame
 			await place.get_tree().process_frame
+			if not is_instance_valid(place) or not place.is_inside_tree():
+				return
+		else:
+			await Pace.rest("finds: one find")   # a chest or a find makes its model: one at a time
 			if not is_instance_valid(place) or not place.is_inside_tree():
 				return
 	await Pace.next("finds: %s" % place.name)

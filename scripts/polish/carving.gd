@@ -23,6 +23,23 @@ static var _meshes := {}
 static var _font: Font
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
+## cut(), with a frame let go before each line of letters that has to be made
+## new (hand-cut lines are long pieces of work): for builders behind a loading
+## screen. Await it.
+static func cut_paced(parent: Node, xf: Transform3D, text: String, size: Vector2, look := "wood", reach := 45.0, tint := Color(0, 0, 0, 0)) -> Node3D:
+	for line in text.split("\n"):
+		var hand: bool = look in HAND_CUT
+		if not _meshes.has(line.to_upper() + ("|hand" if hand else "")):
+			await Pace.rest("carving: line")
+			_letters(line.to_upper(), hand)
+	if not is_instance_valid(parent):
+		return null
+	return cut(parent, xf, text, size, look, reach, tint)
+
+
 static func cut(parent: Node, xf: Transform3D, text: String, size: Vector2, look := "wood", reach := 45.0, tint := Color(0, 0, 0, 0)) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Carving"
