@@ -71,4 +71,4 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | structures beyond | todo | | |
 | clover, leaves and pebbles | todo |  | good |
 | men's heads | todo |  | good; open helm edge in profile left |
-| Lily's customers | todo | | |
+| Lily's customers | review | all ten and Old Garrick's head seen in the shop, day and dusk; they walk out instead of hopping | |
