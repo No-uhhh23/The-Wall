@@ -264,7 +264,7 @@ func _move_lamps() -> void:
 		o.visible = i < near.size()
 		if o.visible:
 			o.position = near[i][0]
-			o.light_color = near[i][1]
+			o.light_color = (near[i][1] as Color).lerp(Color(1.0, 0.93, 0.82), 0.5)      # skin stays skin beside a green jar
 			o.light_energy = clampf(near[i][2] / 28.0, 0.7, 2.6) * lamp_level.x
 
 

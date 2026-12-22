@@ -76,9 +76,13 @@ func site_at(_id: StringName, st: Dictionary) -> Vector3:
 ## `up`: how far above `p` to start looking down (a little, under a roof).
 func ground(p: Vector3, up := 60.0) -> Vector3:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + up, p.z), Vector3(p.x, p.y - 120.0, p.z), 1)
-	var hit := get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		return hit.position
+	for i in 8:
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if hit.is_empty():
+			break
+		if not hit.collider is CharacterBody3D:      # not on the head of whoever is walking by
+			return hit.position
+		q.exclude = q.exclude + [hit.rid]
 	return Vector3(p.x, gen.height_at(p.x, p.z), p.z)
 
 

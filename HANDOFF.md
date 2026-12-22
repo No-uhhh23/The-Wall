@@ -133,6 +133,17 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
 - **Stillreed's water** is its own sheet over the land's (`town_fen.gdshader`): dark peat, by night it mirrors the 64
   lamp jars nearest the eye. Mist in four thin sheets (`town_mist.gdshader`), thickest at dawn.
 - **Nevertide's tide** (`town_tide.gdshader`) stands 4.9 m overhead by night, with fish and one whale.
+- **People at work** (`town_work.gd`): `yard.post(k, kind, p, yaw)` in a town's Python marks a place (`work_<kind>` in the plan);
+  `TownWork` puts somebody there with the thing in their hands and moves their arms. Drawn within 70 m, a few go on by
+  night (`BY_NIGHT`; nobody in Nevertide, the sea is overhead). Besides them walkers who carry things and two apprentices a
+  town. There are no child bodies in the game. Pictures: `--town=candlewake:work_dip;work_sit/2`.
+  People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
+- **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
+  on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
+  kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
+- **Rooms**: `room_light` in `town_beyond.gdshaderinc` is what walls hand back indoors; without it furniture is black by night.
+  Candlewake's six homes get their own things in `family()` (candlewake.py). Narrow doors: `walks.gd` says when one is blocked.
+- **Nevertide's trodden sand**: `tools/towns/tracks.py` draws `nevertide_tracks.png`, multiplied over the land (`town_tracks.gdshader`).
 - **Light**: every lamp is baked per vertex in three layers (small lamps, sky, the town's great light) and mixed by the
   hour in `town_body.gd`; live lamps light people, ground and signs only. No visible mesh casts a shadow, coarse
   `Shade_*` copies do: that halved the drawing.

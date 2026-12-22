@@ -13,6 +13,7 @@ var _bell_lay := Transform3D()
 func _dress() -> void:
 	street = 7.0
 	for solid in mats:               # jars of green light, not white bulbs
+		solid.set_shader_parameter("room_light", Vector3(0.22, 0.22, 0.13))
 		solid.set_shader_parameter("glow_tint", Vector3(0.42, 0.66, 0.40))
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/town_hark.gdshader")
