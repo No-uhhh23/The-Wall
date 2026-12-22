@@ -14,6 +14,9 @@ uniform sampler2DArray cards : filter_linear_mipmap, repeat_disable;
 uniform float brightness = 1.7;
 uniform float alpha_cut : hint_range(0.0, 1.0) = 0.4;
 uniform float leaf_glow : hint_range(0.0, 1.0) = 0.45;
+// Leaves that shine by themselves (the Heart Tree). DayNight turns it up after dark.
+uniform float emission_energy = 0.0;
+uniform vec4 emission_color : source_color = vec4(1.0);
 // Low plants shrink away between these distances instead of popping.
 uniform vec2 shrink = vec2(90000.0, 100000.0);
 
@@ -65,6 +68,7 @@ void fragment() {
 	float ao = v_shade.x * mix(0.62, 1.0, t.b);
 	c *= mix(0.55, 1.0, ao);
 	ALBEDO = clamp(c, 0.0, 1.0);
+	EMISSION = ALBEDO * emission_color.rgb * emission_energy * mix(0.45, 1.0, t.b);
 	// Undo the flip for back faces: both sides of a leaf card take the crown's light.
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_out, 0.0)).xyz);
 	AO = ao;
