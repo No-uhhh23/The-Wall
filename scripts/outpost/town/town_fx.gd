@@ -20,6 +20,7 @@ static func smoke(pos: Vector3) -> MeshInstance3D:
 		mat.set_shader_parameter("color", Color(0.86, 0.85, 0.85))
 		mat.set_shader_parameter("glow", Color.BLACK)
 		mat.set_shader_parameter("thick", 0.6)
+		mat.set_shader_parameter("by_day", 1.5)
 		mat.set_shader_parameter("full", 0.26)
 		mat.set_shader_parameter("by_night", Color(0.32, 0.37, 0.47))
 		mat.set_shader_parameter("wind", Vector2(2.6, 0.8))

@@ -11,6 +11,7 @@ global uniform float night_amount;
 uniform vec3 color : source_color = vec3(0.52, 0.47, 0.45);
 uniform vec3 glow : source_color = vec3(1.0, 0.34, 0.08);
 uniform float thick = 0.55;
+uniform float by_day = 1.0;          // how much denser it is in daylight
 uniform float full = 0.0;            // 0 torn wisps .. 0.3 a full column
 uniform vec3 by_night : source_color = vec3(0.35);   // what is left of the colour at night
 uniform vec2 fade = vec2(130.0, 210.0);
@@ -40,6 +41,6 @@ void fragment() {
 	float n = sn_fbm(vec2(p.x * 1.5 + v_seed, p.y * 3.0 - t * 2.4) + sn_noise(p * 2.0 + v_seed - t) * 0.7);
 	float body = smoothstep(1.0, 0.0, abs(p.x)) * smoothstep(0.0, 0.08, p.y) * pow(max(1.0 - p.y, 0.0), 1.4);
 	float seen = smoothstep(1.5, 5.0, v_far) * (1.0 - smoothstep(fade.x, fade.y, v_far));
-	ALPHA = clamp(body * smoothstep(0.30 - full, 0.78 - full * 0.8, n) * thick * seen * 1.7, 0.0, 0.62);
+	ALPHA = clamp(body * smoothstep(0.30 - full, 0.78 - full * 0.8, n) * thick * mix(by_day, 1.0, night_amount) * seen * 1.7, 0.0, 0.62 * mix(by_day, 1.0, night_amount));
 	ALBEDO = color * mix(vec3(1.0), by_night, night_amount) * mix(0.75, 1.1, n) + glow * pow(max(1.0 - p.y * 2.2, 0.0), 2.0) * 0.5;
 }

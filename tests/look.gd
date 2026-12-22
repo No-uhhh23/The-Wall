@@ -17,6 +17,7 @@ extends SceneTree
 ##   --mobs=id,id  one picture per monster, standing on every --at spot at a fitting distance
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
+##   --chests=N    N real chests of every kind, where they stand beyond
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -89,6 +90,8 @@ func _run() -> void:
 	if args.has("mobs"):
 		await _mob_shots()
 		shots.clear()
+	if args.has("chests"):
+		_chests()
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -181,6 +184,23 @@ func _collect() -> void:
 		eye.y = _ground(eye.x, eye.z) + 1.8
 		var way := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
 		shots.append(["%s%s_%02d" % [args.get("region", "r"), args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
+
+
+## One real chest of every kind, where the game put it, as you walk up to it.
+func _chests() -> void:
+	var seen := {}
+	var all := scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is LootCache)
+	print("LOOK %d chests stand beyond" % all.size())
+	for c: LootCache in all:
+		var kind := c.kind if c.kind != "" else ChestModels.pick(c.tier, c.theme, ChestModels.seed_at(c.global_position))
+		if seen.get(kind, 0) >= int(args.chests):
+			continue
+		seen[kind] = int(seen.get(kind, 0)) + 1
+		var at := c.global_position
+		var front := c.global_basis.z.normalized()
+		var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.UP + front * 3.2, 1))
+		var eye := at + front * (maxf(at.distance_to(hit.position) - 1.0, 1.2) if hit else 2.6) + c.global_basis.x * 0.8 + Vector3.UP * 1.55
+		shots.append(["chest_%s_%d" % [kind, seen[kind]], eye, at + Vector3.UP * 0.35])
 
 
 ## Each monster alone on every --at spot, out of its brain's hands.
