@@ -67,9 +67,10 @@ func build() -> void:
 	st.index()
 	var bank := MeshInstance3D.new()
 	bank.mesh = st.commit()
-	var soil: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
-	bank.material_override = look("bank%d" % biome, "wonder_ware", {"base": soil.lerp(Color(0.16, 0.125, 0.085), 0.72), "deep": Color(0.035, 0.032, 0.03), "high": soil.lerp(Color(0.26, 0.21, 0.14), 0.6), "spot": soil.lerp(Color(0.13, 0.11, 0.07), 0.6), "spots": 0.35, "grain": Vector3.ONE * 13.0, "grain_amount": 0.3, "gloss": 0.18})
+	var soil := earth()
+	bank.material_override = look("bank", "wonder_ware", {"base": soil.lerp(Color(0.16, 0.125, 0.085), 0.36), "deep": Color(0.035, 0.032, 0.03), "high": soil.lerp(Color(0.26, 0.21, 0.14), 0.6), "spot": soil.lerp(Color(0.13, 0.11, 0.07), 0.45), "spots": 0.35, "grain": Vector3.ONE * 13.0, "grain_amount": 0.3, "gloss": 0.18})
 	add_child(bank)
+	body_of(bank.mesh.create_trimesh_shape(), Transform3D())
 	await breathe()
 	var stones: Array = []
 	for i in 15:
@@ -81,9 +82,9 @@ func build() -> void:
 	boulders(stones)
 	# Grass leans in all the way round, thickest at the water, thinning outward.
 	var tufts: Array = []
-	for i in 620:
+	for i in 1300:
 		var a := rng.randf() * TAU
-		var o := 0.22 + pow(rng.randf(), 1.6) * 2.9
+		var o := 0.22 + pow(rng.randf(), 1.25) * 3.0
 		if absf(angle_difference(a, -PI * 0.5)) < 0.20 and o < 1.6:
 			continue
 		var at := Vector3(cos(a), 0, sin(a)) * (float(wob.call(a)) + o)

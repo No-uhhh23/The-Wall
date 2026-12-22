@@ -138,7 +138,7 @@ func keepsake(item: StringName) -> bool:
 func chest(at: Vector3, tier: int, yaw := 0.0) -> LootCache:
 	if "--no-loot" in OS.get_cmdline_user_args():
 		return null
-	return LootCache.spawn(self, global_transform * at, LootTables.theme_of_region(mini(biome, 7)), tier, global_rotation.y + yaw)
+	return LootCache.spawn(self, global_transform * at, LootTables.theme_of_region(biome), tier, global_rotation.y + yaw)
 
 
 # --- sound ------------------------------------------------------------------------------------
@@ -223,7 +223,7 @@ static func look(key: String, shader: String, params := {}) -> ShaderMaterial:
 ## Boulders of the region's own rock: [local x, z, size].
 func boulders(all: Array) -> void:
 	var mat := BeyondRocks.material("boulder")
-	var b := mini(biome, 7)
+	var b := int(BeyondWorldGen.KIN[biome])
 	var cut: int = BeyondRocks.CUTS[b][absi(hash(id)) % BeyondRocks.CUTS[b].size()]      # one kind of rock to a place
 	for i in all.size():
 		var r: Array = all[i]
@@ -295,7 +295,7 @@ func _grass(at: Array, parent: Node3D) -> void:
 		mm.set_instance_transform(i, at[i])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
+	var top: Color = BeyondWorldGen.GROUND_COLORS[biome]
 	mi.material_override = look("tuft%d" % biome, "wonder_tuft", {"low": top.lerp(Color(0.16, 0.20, 0.05), 0.6).darkened(0.35), "high": top.lerp(Color(0.42, 0.50, 0.14), 0.6)})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 95.0
@@ -327,6 +327,14 @@ static func mirrored(what: String) -> ArrayMesh:
 			to.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		_mirrors[what] = to
 	return _mirrors[what]
+
+
+## The colour the land itself has here.
+func earth() -> Color:
+	if not gen is BeyondWorldGen:
+		return BeyondWorldGen.GROUND_COLORS[biome]
+	var i := BeyondWorldGen.index_at(global_position.x, global_position.z) * 3
+	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
 
 
 ## Many of one sculpt in one draw.

@@ -93,6 +93,8 @@ static func _unfit(gen, d: Dictionary, q: Vector2, road: PackedVector2Array, ful
 		return INF
 	if absf(q.x) > BeyondWorldGen.HALF - EDGE or q.y > BeyondWorldGen.HALF - 330.0:
 		return INF
+	if BeyondPlaces.WAVE.has_point(q):            # the Unfallen's own ground
+		return INF
 	var room: float = d.room
 	for s: Vector2 in gates:
 		if s.distance_to(q) < FROM_GATE + room:

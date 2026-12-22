@@ -5,7 +5,7 @@ extends Wonder
 
 const RADIUS := 15.0
 const HIGH := 13.0
-const COUNT := 8500
+const COUNT := 7000
 
 var _mat: ShaderMaterial
 var _puff: ShaderMaterial
@@ -24,8 +24,8 @@ func build() -> void:
 	var bead := SphereMesh.new()
 	bead.radius = 0.5
 	bead.height = 1.0
-	bead.radial_segments = 8
-	bead.rings = 5
+	bead.radial_segments = 6
+	bead.rings = 3
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_custom_data = true

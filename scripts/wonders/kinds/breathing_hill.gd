@@ -125,8 +125,8 @@ func _overgrow(green: Color) -> void:
 
 ## The land's own stone and soil, with moss (snow, ash) on whatever looks up.
 func _skin() -> ShaderMaterial:
-	var rock: Color = BeyondWorldGen.ROCK_COLORS[mini(biome, 7)]
-	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
+	var rock: Color = BeyondWorldGen.ROCK_COLORS[biome]
+	var top: Color = BeyondWorldGen.GROUND_COLORS[biome]
 	return stone("sleeper%d" % biome, rock.lerp(Color(0.42, 0.36, 0.28), 0.5).darkened(0.12), rock.darkened(0.35), top.lerp(Color(0.34, 0.38, 0.13), 0.6).darkened(0.12), 0.9, 2.6)
 
 

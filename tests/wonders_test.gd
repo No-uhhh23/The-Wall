@@ -29,6 +29,8 @@ func _run() -> void:
 	current_scene = scene
 	await scene.world_ready
 	WorldTime.frozen = true
+	if not scene.north_ready:
+		await scene.north_built
 	var ws: Wonders = scene.wonders
 	ws.set_process(false)
 	ws.player = you
@@ -189,11 +191,23 @@ func _walked_ahead(w: Wonder) -> void:
 
 
 func _procession(w: Wonder) -> void:
-	# From the trail nearest the long table, at night.
-	var s: Vector2 = scene.wonders.spots.long_table.xz
-	you.global_position = Vector3(s.x, scene.gen.height_at(s.x, s.y), s.y)
+	# From stops all along the trails: from a good share of them it can be seen.
+	var stops := PackedVector2Array()
+	for e: Dictionary in scene.trails.edges:
+		stops.append(e.pts[e.pts.size() / 2])
+	var from := Vector3.ZERO
+	var seen := 0
+	for s in stops:
+		you.global_position = Vector3(s.x, scene.gen.height_at(s.x, s.y), s.y)
+		w.rest()
+		if w.call("appear"):
+			seen += 1
+			from = you.global_position
+	ok("the procession can be seen from most trails", seen > stops.size() / 2, "%d of %d" % [seen, stops.size()])
+	print("procession seen from %d of %d stops" % [seen, stops.size()])
+	you.global_position = from
 	w.rest()
-	ok("the procession sets out", w.call("appear", 30.0, 190.0))
+	ok("the procession sets out", w.call("appear"))
 	_run_for(w, 8.0, 100.0)
 	var lan: Array = w.get("_lan")
 	ok("its lanterns are lit", float(lan[0].on) > 0.9)

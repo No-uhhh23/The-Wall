@@ -62,6 +62,8 @@ func _run() -> void:
 		current_scene = scene
 		await scene.world_ready
 		wonders = scene.wonders
+		if not scene.north_ready and Array((args.get("only", "") as String).split(",")).any(func(id: String) -> bool: return wonders.spots.has(id) and wonders.spots[id].xz.y < -2000.0):
+			await scene.north_built
 		scene.player.visible = false
 		scene.player.process_mode = Node.PROCESS_MODE_DISABLED
 		wonders.player = you
