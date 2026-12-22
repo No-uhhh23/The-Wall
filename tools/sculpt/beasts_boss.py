@@ -183,4 +183,146 @@ def rootwarden(d):
     s.tufts(46, lambda P, N, b: s.isin("jaw") * ss(.0, -.6, N[:, 1]), .30, .012, moss, light(moss, .3), lift=.05, flow=lambda p, n: (0, -1, 0), kind=SKIN, seg=5); return s
 
 
-RECIPES = {f.__name__: f for f in (old_gnasher, bog_mother, sandmaw, kharzul, hrimgar, rootwarden)}
+# ---------------------------------------------------------------- the armoured lords
+def trimmed(s, G, bone, col, gold, rim=.010, thick=.014, sides=True, mirror=False):
+    """A plate from rows of points with a rolled rim laid round its edge."""
+    G = A(G); s.shell(G, bone, col, METAL, edge=col, thick=thick, mirror=mirror); E = [G[0], G[-1]] + ([G[:, 0], G[:, -1]] if sides else [])
+    for e in E: s.tube([tuple(q) + (rim,) for q in e], bone, gold, None, METAL, sides=6, n=len(e) * 2 - 1, mirror=mirror)
+
+
+def two_hands(s, claw, col_r, col_l, kind=SKIN, thin=1., ln=1.2):
+    """The left hand open and clawed, the right one shut round a grip. The sculpt is mirrored, so only the
+    palms are in it; the fingers are laid on side by side."""
+    q = s.fi; W, d, x = s.W_, s.dw, s.xh; bk = unit(np.cross(d, x)); bk = bk if bk[2] > 0 else -bk; T = lambda p, w, u: tuple(p) + (w * q, u * q, u * q)
+    s.add("hand_*", L([T(W - d * .15 * q, .50, .42), T(W + d * .45 * q, .72, .40), T(W + d * .95 * q, .80, .34)]), .025)
+    for bone, m, col, shut in (("hand_r", V3(1, 1, 1), col_r, True), ("hand_l", MIR, col_l, False)):
+        def finger(pts, w, tip):
+            for a, b in zip(pts[:-1], pts[1:]): a, b = A(a), A(b); s.tube([tuple((a - (b - a) * .06) * m) + (w * q,), tuple(lerp(a, b, .3) * m) + (w * .80 * thin * q,), tuple(lerp(a, b, .7) * m) + (w * .76 * thin * q,), tuple((b + (b - a) * .04) * m) + (w * .92 * q,)], bone, dark(col, .08), None, kind, sides=8, n=7); w *= .88
+            if tip: e = unit(pts[-1] - pts[-2]); s.spike((pts[-1] - e * .05 * q) * m, (e - bk * .25) * m, w * .85 * q, .62 * q, bone, claw, dark(claw, .4), bend=tuple(-bk * .14 * q * m), sides=6)
+        for k in range(4):
+            u = (k - 1.5) * .39; a = W + d * .92 * q + x * u * q; sp = x * u * .5
+            if shut: e1 = a + d * .30 * q + bk * .06 * q; e2 = e1 + (-bk * .58 + d * .02) * q; e3 = e2 - d * .42 * q + bk * .10 * q
+            else: e1 = a + (d + sp * .6 + bk * .12) * .58 * q * ln; e2 = e1 + unit(d + sp * .5 - bk * .55) * .50 * q * ln; e3 = e2 + unit(d - bk * 1.2) * .34 * q * ln
+            finger([a, e1, e2, e3], .20, not shut)
+        t = W + d * .35 * q - x * .60 * q; e1 = t + unit(d * .8 - x * .6 - bk * .3) * .55 * q; e2 = e1 + (unit(x * .9 - bk * .8) * .5 if shut else unit(d - bk * .5 + x * .1) * .45) * q; finger([t, e1, e2], .22, not shut)
+    s.palm = W + d * .85 * q - bk * .28 * q
+
+
+def harness(s, m, gold, bare=False):
+    """Rounded plate for the limbs: rolled gold rims, a keel down every shin and forearm."""
+    def cuff(a, b, ra, rb, bone, col, flare=1.12):
+        a, b = A(a), A(b); d = unit(b - a); x = unit(np.cross(d, V3(0, 0, 1))); z = np.cross(x, d); Q = np.linspace(0, 6.283, 19); at = lambda t, q, k=0.: a + (b - a) * t + (x * np.cos(q) + z * np.sin(q)) * (q * 0 + 1) * k
+        rad = lambda t: (ra + (rb - ra) * t) * (1 + (flare - 1) * max(0, 1 - t * 7) + (flare - 1) * .6 * max(0, t * 7 - 6))
+        trimmed(s, [[at(t, q, rad(t)) for q in Q] for t in (0, .07, .15, .5, .86, .94, 1)], bone, col, gold, .0085 * s.ar / .09, .012, sides=False, mirror=True)
+        s.tube([tuple(at(.17, q, rad(.17) + .003)) + (.005,) for q in Q], bone, dark(gold, .3), None, METAL, sides=5, n=37, mirror=True)
+    S, E, W, T_, K, A_, ar, lr = s.S, s.E, s.W_, s.T, s.K, s.A, s.ar, s.lr; mm = lambda t=.2: mix(m, dark(m, .45), s.rng.uniform(0, t)); X = s.xh; bk = V3(0, 0, 1)
+    cuff(lerp(E, W, .16), lerp(E, W, .96), ar * 1.50, ar * 1.02, "elbow_*", mm(), flare=1.16)
+    if not bare: cuff(lerp(S, E, .42), lerp(S, E, .90), ar * 1.36, ar * 1.16, "arm_*", mm(.5))
+    s.tube([tuple(lerp(E, W, .10) + X * ar * 1.55) + (ar * .16,), tuple(lerp(E, W, .45) + X * ar * 1.46) + (ar * .22,), tuple(lerp(E, W, .96) + X * ar * 1.06) + (ar * .08,)], "elbow_*", gold, None, METAL, sides=6, n=9, mirror=True)
+    s.plate(E - bk * .05 * ar, (ar * 1.35, ar * 1.35, ar * 1.35), "elbow_*", mm(), turn(pitch=1.75), edge=gold, cut=.5, rivets=8); s.spike(E - bk * ar * 1.1, (.2, .55, -1), ar * .42, ar * 1.5, "elbow_*", dark(m, .1), gold, kind=METAL, sides=6, mirror=True)
+    if not bare: cuff(lerp(T_, K, .22), lerp(T_, K, .88), lr * 1.50, lr * 1.22, "thigh_*", mm(.5))
+    cuff(lerp(K, A_, .14), lerp(K, A_, .95), lr * 1.34, lr * .98, "knee_*", mm(), flare=1.14)
+    s.tube([tuple(lerp(K, A_, .10) + bk * lr * 1.36) + (lr * .15,), tuple(lerp(K, A_, .45) + bk * lr * 1.32) + (lr * .20,), tuple(lerp(K, A_, .97) + bk * lr * 1.04) + (lr * .08,)], "knee_*", gold, None, METAL, sides=6, n=9, mirror=True)
+    s.plate(K + bk * .10 * lr, (lr * 1.26, lr * 1.32, lr * 1.12), "knee_*", mm(), turn(pitch=-1.40), edge=gold, cut=.5, rivets=9); s.spike(K + bk * lr * 1.38, (0, .5, 1), lr * .34, lr * .75, "knee_*", gold, light(gold, .3), kind=METAL, sides=6, mirror=True)
+    g = V3(A_[0], 0, A_[2]); [s.plate(g + V3(.004, .0, lr * (2.05 - .62 * i)), (lr * (1.02 + .08 * i), lr * (.74 + .26 * i), lr * 1.25), "foot_*", mm(.4), edge=gold, cut=.50) for i in range(4)]
+    s.spike(g + V3(0, .35 * lr, 3.05 * lr), (0, .12, 1), lr * .32, lr * .8, "foot_*", gold, light(gold, .3), kind=METAL, mirror=True); return mm
+
+
+def bare_skull(s, col, w=1.):
+    hr = s.hr; s.use(col, HORN, 0, 0); s.add("head", L([s.R(-.42, .88, .60 * w, .62), s.R(-.05, .95, .82 * w, .74, .70), s.R(.48, .90, .68 * w, .54, .48)]), .02); s.add("head", L([s.R(.30, .58, .34, .13, x=.42), s.R(.62, .58, .24, .13, x=.42), s.R(.80, .42, .20, .22, x=.14)]), .02)
+    s.add("head", L([s.R(.72, .98, .12, .09, x=.10), s.R(.70, 1.06, .16, .10, x=.36), s.R(.40, 1.0, .10, .12, x=.64)]), .02); s.add("jaw", L([s.R(-.05, .20, .60, .13), s.R(.42, .0, .54, .12, .18), s.R(.72, -.02, .36, .13, .22)]), .015)
+    s.use(dark(col, .8), SKIN); s.add("head", Ball(s.hd(.72, .82, .33), (.19 * hr, .17 * hr, .28 * hr)), .012, cut=True); s.add("head", L([s.R(.97, .62, .035, .05), s.R(.97, .50, .07, .04)]), .008, cut=True); s.at_mouth = s.hd(.95, .2)
+    for i in range(8): a = -1.15 + 2.3 * i / 7; s.spike(s.hd(.27 + .50 * np.cos(a), .32, .44 * np.sin(a)), -s.up, .055 * hr, .17 * hr, "head", light(col, .3), light(col, .45)); s.spike(s.hd(.25 + .48 * np.cos(a), .08, .42 * np.sin(a)), s.up, .05 * hr, .14 * hr, "jaw", light(col, .3), light(col, .45))
+
+
+def hollow_king(d):
+    s = Lord("hollow_king", d, surf=HORN, flatpaint=True, claws=.7); s.hr *= 1.22; bone, steel, gold = V3(.60, .57, .46), V3(.25, .285, .295), V3(.60, .48, .24); s.c["skin"] = bone; r = s.rng; B = s.tr; tx, ty, tz, ar, lr = s.tx, s.ty, s.tz, s.ar, s.lr; s.use(bone, HORN, 0, 1)
+    s.add("hips", L([(tx * .12, s.H - .02, -tz * .35, .10 * tx, .16 * tz, .22 * tz), (tx * .52, s.H + .10 * ty, -tz * .10, .16 * tx, .20 * tz, .34 * tz), (tx * .66, s.H + .02 * ty, tz * .25, .12 * tx, .14 * tz, .20 * tz)]), .03); s.add("hips", L([tuple(s.T + V3(.05, .02, 0)) + (lr * .8,) * 3, (tx * .22, s.H - .14 * ty, tz * .30, .09 * tx, .12 * tz, .12 * tz), (0, s.H - .16 * ty, tz * .38, .08 * tx, .1 * tz, .1 * tz)]), .025)
+    for k in range(11): u = -.12 + k * .17; s.add("torso", Ball(B(u, -.52 + .16 * np.sin(u * 2.2)), (.15 * tx, .062 * ty, .20 * tz)), .012); s.add("torso", L([tuple(B(u, -.66)) + (.035 * tx, .05 * tz, .05 * tz), tuple(B(u - .10, -.98)) + (.022 * tx, .04 * tz, .04 * tz)]), .012)      # a spine with its thorns
+    for k in range(8):                                                                              # ribs, each its own bow
+        u = 1.56 - k * .155; w = .62 + .36 * np.sin(min(k + 1.6, 6) / 6 * 2.2); q = [(-.45, .10, .05), (-.62, .55, .0), (-.10, 1.0, -.10), (.50, .80, -.22), (.84, .30, -.28), (.88, .05, -.20)][:6 if k < 6 else 4]; s.add("torso", Chain([tuple(B(u + dy * (1 + k * .08), f, x * w * tx)) + (tx * (.068 - .004 * k),) for f, x, dy in q]), .010)
+    s.add("torso", L([tuple(B(1.52, .92)) + (.12 * tx, .10 * tz, .10 * tz), tuple(B(1.05, .95)) + (.10 * tx, .08 * tz, .08 * tz), tuple(B(.72, .93)) + (.05 * tx, .06 * tz, .06 * tz)]), .02)
+    s.add("torso", Chain([tuple(B(1.62, .80, .12 * tx)) + (.07 * tx,), tuple(B(1.72, .50, .55 * tx)) + (.055 * tx,), tuple(B(1.66, .05, 1.0 * tx)) + (.08 * tx,)]), .02); s.add("torso", L([s.r(1.60, -.60, .30, .12, x=.60), s.r(1.25, -.74, .26, .10, x=.50), s.r(.92, -.72, .08, .08, x=.42)]), .02)       # collar bone, shoulder blade
+    s.add("torso", L([tuple(B(1.60, -.35)) + (.16 * tx,) * 3, tuple(s.hd(-.15, .25)) + (.17 * tx,) * 3]), .02)
+    Z = V3(0, 0, 1)
+    def shaft(bn, a, b, R, off=V3(0, 0, 0)): s.add(bn, Chain([tuple(a + off * .6) + (R,), tuple(lerp(a, b, .14) + off) + (R * .62,), tuple(lerp(a, b, .5) + off * 1.15) + (R * .46,), tuple(lerp(a, b, .86) + off) + (R * .60,), tuple(b + off * .6) + (R * .90,)]), .014)
+    shaft("arm_*", s.S, s.E, ar * .95); s.add("arm_*", Ball(s.E + s.xh * .5 * ar, (.45 * ar,) * 3), .02); shaft("elbow_*", s.E, s.W_, ar * .62, s.xh * .40 * ar); shaft("elbow_*", s.E, s.W_, ar * .55, -s.xh * .36 * ar - Z * .15 * ar)
+    shaft("thigh_*", s.T, s.K, lr * .98); s.add("thigh_*", Ball(s.K + V3(.42 * lr, 0, .1 * lr), (.5 * lr,) * 3), .02); s.add("knee_*", Ball(s.K + Z * .75 * lr, (.42 * lr, .5 * lr, .30 * lr)), .01); shaft("knee_*", s.K, s.A, lr * .82, V3(-.15 * lr, 0, .15 * lr)); shaft("knee_*", s.K, s.A, lr * .45, V3(.55 * lr, 0, -.25 * lr))
+    two_hands(s, V3(.17, .15, .13), bone, bone, HORN, .72, 1.3); g = V3(s.A[0], 0, s.A[2]); s.add("foot_*", L([tuple(s.A) + (.7 * lr,) * 3, tuple(g + V3(0, .4 * lr, 1.2 * lr)) + (.8 * lr, .4 * lr, .4 * lr), tuple(g + V3(0, .3 * lr, 2.4 * lr)) + (.7 * lr, .3 * lr, .3 * lr)]), .02, floor=True)
+    s.at_mouth = s.hd(.95, .2); s.go(.0098, 11000); P, N = s.P, s.N; s.shade((.17, .19, .15), ss(.6, .12, s.open) * .85); s.shade((.24, .33, .24), ss(.45, .8, np.sin(P[:, 1] * 27 + P[:, 0] * 19) * np.sin(P[:, 2] * 23)) * .45); s.shade((.30, .24, .17), s.isin("hand", "hips") * .4)
+    mm = harness(s, steel, gold, True); H_ = s.hd; ringh = lambda u, q, a: H_(np.cos(a) * q - .06, u, np.sin(a) * q * .94)                                   # the great helm: closed round, open on nothing
+    trimmed(s, [[ringh(u, q, a) for a in np.linspace(.74, 5.543, 21)] for u, q in ((1.86, .72), (1.72, .86), (1.2, .95), (.6, .97), (.1, .98), (-.22, 1.08))], "head", mm(.3), gold, .045 * s.hr, .05 * s.hr)
+    trimmed(s, [[ringh(u - .22 * np.cos(a * 2.2) ** 4 * (u < 1), q + .06 * np.cos(a) ** 12, a) for a in np.linspace(-.95, .95, 13)] for u, q in ((1.86, .74), (1.70, .92), (1.3, 1.02), (.98, 1.06))], "head", mm(.2), gold, .045 * s.hr, .05 * s.hr)
+    for sg in (-1, 1): trimmed(s, [[ringh(u, q, sg * a) for a in np.linspace(a0, 1.0, 7)] for u, q, a0 in ((.52, 1.04, .30), (.25, 1.06, .16), (-.05, 1.08, .12), (-.38, 1.12, .34))], "head", mm(.3), gold, .045 * s.hr, .05 * s.hr)
+    s.tube([tuple(H_(1.02, 1.05)) + (.10 * s.hr,), tuple(H_(1.06, .74)) + (.085 * s.hr,), tuple(H_(1.04, .42)) + (.02 * s.hr,)], "head", gold, None, METAL, sides=6, n=6, flat=.5, up=(0, 0, 1))
+    for a in np.linspace(.9, 5.38, 13): s.ball(ringh(.12, 1.04, a), .035 * s.hr, "head", gold, METAL, seg=6, rings=4)
+    for k in range(4): trimmed(s, [[B(1.72 - k * .085 + .0 * v, np.cos(a) * (.70 + .10 * k + .05 * v), np.sin(a) * tx * (.66 + .11 * k + .05 * v)) - V3(0, .10 * ty * v, 0) for a in np.linspace(0, 6.283, 25)] for v in (0, .5, 1)], "torso", mm(.4), gold if k == 3 else dark(steel, .3), .007, .012, sides=False)                 # a collar of lames
+    s.tufts(130, lambda P, N, b: s.isin("arm", "elbow", "hips", "thigh"), .16, .016, (.13, .19, .15), (.24, .31, .25), lift=.05, flow=lambda p, n: (0, -1, 0), kind=SKIN, seg=4, flat=.3); return s
+
+
+def sun_scorned(d):
+    s = Lord("sun_scorned", d, surf=SKIN, flatpaint=True, cracks=.0, claws=.8); s.hr *= 1.22; skin, ash, linen, bronze, gold = V3(.40, .27, .18), V3(.135, .105, .10), V3(.72, .62, .45), V3(.54, .36, .17), V3(.86, .64, .27); s.c["skin"] = skin; r = s.rng; B = s.tr; tx, ty, tz, ar, lr = s.tx, s.ty, s.tz, s.ar, s.lr
+    s.trunk(belly=-.02, chest=1.0, waist=.74, neck=.95); s.arms(1.0, forearm=1.12); two_hands(s, V3(.16, .12, .10), skin, ash, SKIN, 1.); s.shanks(1.08, toes=4, claw=(.2, .15, .11), foot=1.05)
+    for k in range(3): s.add("arm_*", L([tuple(lerp(s.S, s.E, .15) + V3((k - 1) * .6, .2, .8) * ar) + (.10 * ar,) * 3, tuple(lerp(s.S, s.E, .8) + V3((k - 1) * .4, 0, .85) * ar) + (.09 * ar,) * 3]), .025)
+    bare_skull(s, V3(.23, .18, .16)); s.go(.0112, 13000); P, N = s.P, s.N; hr = s.hr
+    burn = ss(.06, -.06, P[:, 0] / tx + .16 * np.sin(P[:, 1] * 17) * np.sin(P[:, 2] * 13 + 1) - .02 + .25 * s.isin("knee", "foot")) * ~s.isin("head", "jaw"); s.shade(ash, burn); s.code = np.where(burn > .5, STONE * 16 + 14, s.code); s.shade((.62, .22, .07), burn * ss(.5, .1, s.open) * .5); s.shade(dark(skin, .45), (1 - burn) * ss(.55, .15, s.open) * .8)
+    s.shade((.30, .13, .08), ss(.2, .5, burn) * ss(.9, .6, burn) * .9)                                   # a raw edge where the fire stopped
+    s.eye(s.hd(.66, .82, -.33), .11 * hr, s.fd, pupil=None, mirror=False)
+    def wrap(a, b, ra, rb, n, bone, rz=1., gap=.0, col=linen):                                       # linen bands, no two at the same slant
+        a, b = A(a), A(b); d_ = unit(b - a); x = unit(np.cross(d_, V3(0, 0, 1))); z = np.cross(x, d_); ln = np.linalg.norm(b - a)
+        for k in range(n):
+            if r.random() < gap: continue
+            t = (k + .5) / n; sl, ph, w = r.uniform(.10, .26) / n * 2.2, r.uniform(0, 6.28), r.uniform(.60, .80) / n; R_ = ra + (rb - ra) * t; c = dark(col, r.uniform(0, .28))
+            s.shell([[a + d_ * ln * (t + sl * np.sin(q + ph) + v * w) + (x * np.cos(q) + z * np.sin(q) * rz) * (R_ * (1.02 + .05 * (k % 2)) + .004 * np.sin(q * 5 + k)) for q in np.linspace(0, 6.283, 19)] for v in (-1, 0, 1)], bone, c, SKIN, edge=dark(c, .25), thick=.007)
+    S, E, W, T_, K, A_ = s.S, s.E, s.W_, s.T, s.K, s.A
+    wrap(lerp(S, E, .12), lerp(S, E, .98), ar * 1.62, ar * 1.12, 7, "arm_r"); wrap(lerp(W, E, -.05), lerp(E, W, .10), ar * .92, ar * 1.2, 7, "elbow_r"); wrap(W + s.dw * .30 * s.fi, W + s.dw * .85 * s.fi, s.fi * .86, s.fi * .95, 3, "hand_r", .72)
+    wrap(lerp(T_, K, .10), lerp(T_, K, 1.), lr * 1.72, lr * 1.18, 6, "thigh_r"); wrap(lerp(K, A_, .05), A_, lr * 1.30, lr * .92, 7, "knee_r"); wrap(V3(A_[0], lr * .5, lr * .5), V3(A_[0], lr * .42, lr * 2.0), lr * 1.12, lr * 1.32, 3, "foot_r", .62)
+    wrap(lerp(T_, K, .15) * MIR, lerp(T_, K, 1.) * MIR, lr * 1.66, lr * 1.18, 6, "thigh_l", gap=.45, col=dark(linen, .45)); wrap(lerp(E, W, .5) * MIR, W * MIR, ar * 1.12, ar * .86, 4, "elbow_l", gap=.4, col=dark(linen, .5))
+    wrap(B(.0, 0), B(1.25, 0), tx * .86, tx * 1.02, 9, "torso", tz / tx * 1.0); wrap(B(1.58, .1), s.hd(-.05, .15), tx * .46, hr * .62, 4, "torso", gap=.0)
+    wrap(s.hd(-.05, 1.10), s.hd(-.12, 1.80), hr * .95, hr * .52, 6, "head", 1.05)
+    mm = harness(s, bronze, gold)
+    s.tufts(46, lambda P, N, b: (s.isin("arm_r", "elbow_r", "thigh", "knee_r") + s.isin("elbow_l") * .4), .24, .020, dark(linen, .1), dark(linen, .35), lift=.12, flow=lambda p, n: (0, -1, -.2), kind=SKIN, seg=5, flat=.22); return s
+
+
+# ---------------------------------------------------------------- Ashmaw
+def ashmaw(d):
+    s = Quad("ashmaw", d, surf=SCALE, nod=-.06, neck_y=.35, stance=.72, cracks=.45, claws=1.3); hide, plate, bel, horn = V3(.205, .11, .10), V3(.13, .115, .12), V3(.44, .24, .14), V3(.24, .19, .17); s.c.update(skin=hide, belly=bel); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz, sn, R, H = s.hx, s.hy, s.hz, s.sn, s.R, s.H; ember = V3(.90, .42, .13)
+    s.trunk(hump=.10, tuck=.16, rump=.98, chest=1.08); s.neckline(1.30, 1.2, 1.25); s.limbs(1.28, low=dark(hide, .35), claw=(.10, .085, .085), paw=1.12); s.use(hide, SCALE, .45)
+    s.add("body", L([(bx * .50, y + .60 * by, .52 * bz, .10, .12, .12), (bx * .78, y + .52 * by, .22 * bz, .10, .13, .13), (bx * .60, y + .55 * by, -.15 * bz, .06, .07, .07)]), .06)                                    # the muscle that drives the wings
+    for i in range(6): z = (.60 - i * .21) * bz; s.use(mix(hide, bel, .55), SCALE, .25); s.add("body", Chain([(x * bx * .66, y - by * (1.02 - .34 * x * x) + (.10 if i > 3 else 0) * by, z - .03 * x * x, .068 - .024 * x * x) for x in np.linspace(-1, 1, 7)]), .020)              # belly bands
+    a0, a1 = V3(0, s.y0 + .10 * by, .62 * bz), s.P0
+    for i in range(5): c = lerp(a0, a1, .22 + .17 * i); w = lerp(bx * .55, hx * .92, .2 + .18 * i); s.add("neck", Chain([(x * w * .75, c[1] - w * (.92 - .35 * x * x), c[2] + .03, .040 - .014 * x * x) for x in np.linspace(-1, 1, 7)]), .018)                          # throat rings
+    s.use(hide, SCALE, .15); a = .7 * hz
+    s.add("head", L([R(-.80 * hz, .0, .80 * hx, .80 * hy, .78 * hy), R(-.15 * hz, .14 * hy, 1.05 * hx, .92 * hy, .78 * hy), R(.40 * hz, .10 * hy, .80 * hx, .72 * hy, .52 * hy), R(a + .35 * sn, -.06 * hy, .58 * hx, .46 * hy, .40 * hy), R(a + .85 * sn, -.08 * hy, .54 * hx, .46 * hy, .36 * hy), R(a + 1.18 * sn, -.18 * hy, .36 * hx, .32 * hy, .26 * hy)]), .022)
+    s.add("head", L([R(-.05 * hz, .80 * hy, .12 * hx, .12 * hy, .2 * hy, .68 * hx), R(.35 * hz, .68 * hy, .16 * hx, .15 * hy, .2 * hy, .66 * hx), R(.75 * hz, .36 * hy, .09 * hx, .08 * hy, .12 * hy, .42 * hx)]), .018); s.add("head", L([R(.50 * hz, .52 * hy, .13 * hx, .10 * hy, .2 * hy), R(a + 1.0 * sn, .34 * hy, .14 * hx, .10 * hy, .2 * hy)]), .015)     # brow, the ridge of the nose
+    s.add("head", Ball(H(-.05 * hz, -.25 * hy, .72 * hx), (.34 * hx, .46 * hy, .44 * hz), s.ang), .03); s.add("head", Ball(H(a + 1.0 * sn, .16 * hy, .26 * hx), (.16 * hx, .15 * hy, .17 * hx), s.ang), .012)
+    s.add("jaw", L([R(-.20 * hz, -.66 * hy, .72 * hx, .30 * hy, .30 * hy), R(.35 * hz, -.78 * hy, .58 * hx, .20 * hy, .24 * hy), R(a + .55 * sn, -.72 * hy, .42 * hx, .16 * hy, .20 * hy), R(a + 1.05 * sn, -.66 * hy, .34 * hx, .16 * hy, .20 * hy)]), .015); s.mouth(.0, a + 1.6 * sn, -.48 * hy, 1.4 * hx, .022, .05 * hy)
+    s.use(dark(ember, .5), SKIN, .9); s.add("head", Ball(H(a + 1.10 * sn, .18 * hy, .30 * hx), (.07 * hx, .08 * hy, .09 * hx)), .006, cut=True); s.use(hide, SCALE)
+    s.eye_at(.30 * hz, .42 * hy, .70 * hx, .15 * hx, (.80, .22, .56), 1.2); s.fangs(a + 1.02 * sn, -.40 * hy, -.56 * hy, .36 * hx, .34 * hy, 9, 1.15, .1 * hz); s.tongue(.1 * hz, a + .95 * sn, -.54 * hy, .22 * hx); s.at_mouth = H(a + sn, -.4 * hy)
+    span = bz * 2.4; w0 = V3(bx * .65, y + by * .75, bz * .3); el = w0 + V3(span * .5, .05, span * .08); s.meta["bend"] = {}             # the wings are built in the game; these are their joints
+    for sd, sg in (("l", -1), ("r", 1)): m = V3(sg, 1, 1); s.pivot("wing_" + sd, "body", w0 * m); s.pivot("wing_%s_tip" % sd, "wing_" + sd, el * m); s.meta["bend"]["wing_" + sd] = [.15, 0, sg * .5]; s.meta["bend"]["wing_%s_tip" % sd] = [0, sg * .2, -sg * .25]
+    s.tail(4, bx * .52, .22, .20); s.go(.0135, 19000); P, N = s.P, s.N; s.shade(plate, ss(.15, .8, N[:, 1]) * .75 * (s.code // 16 == SCALE)); s.shade(ember, ss(.42, .1, s.open) * s.isin("body", "neck") * ss(.1, -.5, N[:, 1]) * .75); s.shade(dark(hide, .55), ss(.4, .1, s.open) * .5 * (N[:, 1] > -.1))
+    def crown(t, u, x, d0, ln, w, up_, n=16): o = H(t * hz, u * hy, x * hx); d0 = unit(d0); s.tube([tuple(o - d0 * w) + (w,), tuple(o + d0 * ln * .35) + (w * .82,), tuple(o + d0 * ln * .72 + V3(0, up_ * .35, 0)) + (w * .50,), tuple(o + d0 * ln + V3(0, up_, 0)) + (.002,)], "head", dark(horn, .25), light(ember, .1), sides=9, n=n, ridge=.10, mirror=True)
+    crown(-.35, .68, .52, (.38, .55, -1), .74, .062, .20, 20); crown(-.35, .30, .84, (.72, .18, -1), .50, .050, .16); crown(-.25, -.12, .90, (.85, -.10, -.9), .34, .036, .08); crown(-.05, -.50, .82, (.8, -.45, -.8), .24, .028, .04)
+    for k in range(5): s.spike(H((.62 - .24 * k) * hz, -.92 * hy, (.36 + .05 * k) * hx), (.45, -1, -.7), .022, .10 + .012 * k, "jaw", horn, ember, mirror=True)
+    s.spike(H(a + .85 * sn, .34 * hy), s.up - s.fd * .3, .036, .15, "head", horn, ember); s.spike(H(a + .45 * sn, .38 * hy), s.up - s.fd * .4, .028, .10, "head", horn, ember)
+    def scute(p, n, f, ln, w, bone, c):                                                              # an overlapping plate, keeled and burnt at the tip
+        n = unit(n); f = unit(f - n * (f @ n)); x = np.cross(n, f); G = [[p + f * ln * (v - .25) * (1 - .30 * abs(u) ** 2 * v) + x * u * w * (1 - .45 * v * v) + n * (.012 + .30 * w * (1 - u * u) + .10 * ln * v) for u in np.linspace(-1, 1, 5)] for v in np.linspace(0, 1, 5)]; C = np.clip([mix(c * (.75 + .4 * v), ember, ss(.72, 1.05, v) * .55) for v in np.linspace(0, 1, 5) for u in range(5)], 0, 1); s.shell(G, bone, c, CHITIN, thick=.012, C=C)
+    for part, n_, w in (("neck", 60, lambda P, N: (N[:, 1] > .05)), ("body", 90, lambda P, N: (N[:, 1] > .25)), ("tail", 110, lambda P, N: (N[:, 1] > -.05))):
+        idx = np.where(s.isin(part) * w(P, N))[0]; idx = r.permutation(idx); got = []; dm = {"neck": .105, "body": .125, "tail": .085}[part]
+        for i in idx:
+            if len(got) >= n_: break
+            if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < dm: continue
+            got.append(P[i]); q = 1. if part != "tail" else ss(-bz * 1.0 - s.tl, -bz, P[i][2]) * .6 + .4; scute(P[i], N[i], V3(0, -.05, -1) + V3(P[i][0], 0, 0) * .3, dm * 1.75 * q, dm * .78 * q, s.dom[i], plate * r.uniform(.8, 1.3))
+    m = np.where(s.isin("body", "neck") & (np.abs(P[:, 0]) < .03) & (N[:, 1] > .4))[0]
+    for k, z in enumerate(np.linspace(s.P0[2] - .12, -bz * .92, 15)):                               # slag chimneys down the spine
+        i = m[np.argmin(np.abs(P[m, 2] - z))]; l = by * (.42 + .50 * np.sin((k + 1.5) * .21)) * (1.12 if k % 2 == 0 else .72); s.spike(P[i] - V3(0, .02, 0), (0, 1, -.55), l * .17, l, s.dom[i], dark(plate, .1), ember, bend=(0, 0, -l * .35), kind=STONE, sides=6, n=7)
+        if k % 2: s.spike(P[i] + V3(bx * .30, -.05 * by, 0), (.55, 1, -.7), l * .13, l * .6, s.dom[i], dark(plate, .1), ember, bend=(0, 0, -l * .2), kind=STONE, sides=5, mirror=True)
+    for i in range(s.tn):
+        for j in range(3): t = i + j / 3; p = s.T[i] * (1 - j / 3) + s.T[i + 1] * j / 3; l = .20 * (1 - t / 5.2); s.spike(p + V3(0, bx * .50 * (1 - t / 5.1), 0), (0, 1, -.9), l * .20, l, "tail%d" % i, dark(plate, .1), ember, bend=(0, 0, -l * .3), kind=STONE, sides=5)
+    e = s.T[-1]; dt = unit(s.T[-1] - s.T[-2])
+    for k in range(8): an = 6.283 * k / 8; u = V3(np.cos(an), np.sin(an), 0); s.spike(e - dt * .10 + u * .03, u + dt * (.5 + .5 * (k % 2)), .034, .20 + .08 * (k % 2), "tail%d" % (s.tn - 1), dark(plate, .1), ember, bend=tuple(dt * .06), kind=STONE, sides=6)
+    s.ball(e, .055, "tail%d" % (s.tn - 1), (1, 1, 1), surf="glow"); return s
+
+
+RECIPES = {f.__name__: f for f in (old_gnasher, bog_mother, sandmaw, kharzul, hrimgar, rootwarden, hollow_king, sun_scorned, ashmaw)}
