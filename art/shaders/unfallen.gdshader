@@ -132,7 +132,7 @@ void fragment() {
 	lit += glow * through * sun_light * (0.16 + 0.62 * toward);
 	lit += glow * through * sky_fill * 0.5;
 	// It was light once, and has not quite stopped: by night it shows its own edge.
-	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
+	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.09 + 0.50 * t0 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
 	// Underfoot that day's gold shows through, in drifts.
 	lit += calm * old_day * (0.05 + 0.42 * smoothstep(0.42, 0.72, nz(uv * 100.0 / 21.0 + 0.3).r) * (0.5 + 0.5 * t0)) * mix(1.0, 0.45, night) * 0.8;
 	// From far off that light is all one sees of it: a pale fire standing over the mountains.
