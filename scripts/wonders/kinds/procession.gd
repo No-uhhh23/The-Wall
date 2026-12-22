@@ -17,6 +17,7 @@ var _t := 0.0
 var _snuff := -1.0
 var _chant := 2.0
 var _left: SecretSpot
+var _from_back := false           # which end you came upon
 
 
 func build() -> void:
@@ -62,9 +63,9 @@ func appear(near := 85.0, far := 190.0) -> bool:
 					var y: float = gen.height_at(pts[i].x, pts[i].y)
 					var eye := player.global_position.y + 1.7
 					var clear := true
-					for k in range(1, 9):
-						var o := p.lerp(pts[i], k / 9.0)
-						if gen.height_at(o.x, o.y) > lerpf(eye, y + 1.2, k / 9.0):
+					for k in range(1, 30):
+						var o := p.lerp(pts[i], k / 30.0)
+						if gen.height_at(o.x, o.y) + 0.45 > lerpf(eye, y + 1.2, k / 30.0):
 							clear = false
 							break
 					if clear:
@@ -146,8 +147,9 @@ func tick(delta: float, _d: float) -> void:
 		(get_parent() as Wonders).found(self)
 	if walking and nearest < 21.0:
 		_snuff = 0.0
-		_from_back = (_lan[0].node as Node3D).position.distance_to(p) > (_lan[COUNT - 1].node as Node3D).position.distance_to(p)
-		var last: Dictionary = _lan[0 if _from_back else COUNT - 1]
+		var tail := clampi(int(_along / GAP), 0, COUNT - 1)      # the hindmost that has set out yet
+		_from_back = (_lan[0].node as Node3D).position.distance_to(p) > (_lan[tail].node as Node3D).position.distance_to(p)
+		var last: Dictionary = _lan[0 if _from_back else tail]
 		last["down"] = true
 		var at: Vector3 = (last.node as Node3D).position
 		_left = use_spot(at + Vector3(0, 0.1, 0), 2.6, func() -> String: return "Take the lantern" if _snuff > 4.0 and _left != null else "", _take)
@@ -156,9 +158,6 @@ func tick(delta: float, _d: float) -> void:
 		_snuff += delta
 	if (_t > 14.0 and lit == 0) or _snuff > 150.0:
 		_end()
-
-
-var _from_back := false
 
 
 func _take() -> void:

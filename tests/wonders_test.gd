@@ -119,3 +119,105 @@ func _long_table(w: Wonder) -> void:
 	ok("the spoon is yours", w.memory().get("kept", false))
 	w.rest()
 	ok("laid again next time", (w.get("_full") as Node3D).visible)
+
+
+## Press what the player would press, by its words.
+func _press(w: Wonder, words: String) -> bool:
+	for n in w.find_children("*", "", true, false):
+		if n is SecretSpot and (n as SecretSpot).text.call() == words:
+			(n as SecretSpot).action.call()
+			return true
+	return false
+
+
+func _run_for(w: Wonder, seconds: float, d: float) -> void:
+	for i in int(seconds * 10.0):
+		w.tick(0.1, d)
+
+
+func _standing_rain(w: Wonder) -> void:
+	_stand(w, Vector3(0, 1, -1))
+	ok("the cup can be taken", _press(w, "Take the cup"))
+	_run_for(w, 3.0, 1.0)
+	ok("then it rains", (w.get("_mat") as ShaderMaterial).get_shader_parameter("down") > 0.9)
+	_run_for(w, 3.0, 1.0)
+	ok("a drop is yours", w.memory().get("kept", false))
+	_run_for(w, 40.0, 1.0)
+	ok("and it goes back up", (w.get("_mat") as ShaderMaterial).get_shader_parameter("down") == 0.0)
+
+
+func _held_lightning(w: Wonder) -> void:
+	_stand(w, Vector3(0, 1, -2))
+	ok("the bolt can be touched", _press(w, "Touch it"))
+	_run_for(w, 4.0, 2.0)
+	ok("the bolt is gone", not (w.get("_bolt") as Node3D).visible)
+	ok("the last inch is yours", w.memory().get("kept", false))
+	w.rest()
+	ok("it stands again next time", (w.get("_bolt") as Node3D).visible)
+
+
+func _empty_boots(w: Wonder) -> void:
+	var water := scene.gen.height_at(w.to_global(Vector3(0, 0, -13)).x, w.to_global(Vector3(0, 0, -13)).z) as float
+	ok("the boots walk into water", water < -0.5, "%.2f" % water)
+	ok("they can be tried on", _press(w, "Try them on"))
+	ok("the lace is yours", w.memory().get("kept", false))
+
+
+func _star_pool(w: Wonder) -> void:
+	_stand(w, Vector3(0, 1, -5.5))
+	ok("you can drink", _press(w, "Drink"))
+	_run_for(w, 8.0, 5.0)
+	ok("the star is yours", w.memory().get("kept", false))
+
+
+func _walked_ahead(w: Wonder) -> void:
+	var path: PackedVector3Array = w.get("_path")
+	w.rest()
+	_stand(w, path[0])
+	_run_for(w, 10.0, 40.0)
+	var first: int = (w.get("_ahead") as MultiMesh).visible_instance_count
+	ok("the prints wait for you", first > 3 and first < 12, str(first))
+	for p in path:
+		_stand(w, p)
+		_run_for(w, 0.5, 10.0)
+	_run_for(w, 4.0, 2.0)
+	ok("they reach the pack", (w.get("_ahead") as MultiMesh).visible_instance_count == path.size())
+	ok("the pack can be searched", _press(w, "Look in the pack"))
+	_run_for(w, 10.0, 2.0)
+	ok("they go round behind you", (w.get("_behind") as MultiMesh).visible_instance_count == 22)
+	ok("the mitten is yours", w.memory().get("kept", false))
+
+
+func _procession(w: Wonder) -> void:
+	# From the trail nearest the long table, at night.
+	var s: Vector2 = scene.wonders.spots.long_table.xz
+	you.global_position = Vector3(s.x, scene.gen.height_at(s.x, s.y), s.y)
+	w.rest()
+	ok("the procession sets out", w.call("appear", 30.0, 190.0))
+	_run_for(w, 8.0, 100.0)
+	var lan: Array = w.get("_lan")
+	ok("its lanterns are lit", float(lan[0].on) > 0.9)
+	you.global_position = (lan[0].node as Node3D).global_position + Vector3(6, 0, 0)
+	_run_for(w, 9.0, 5.0)
+	ok("they go out as you come", lan.filter(func(l: Dictionary) -> bool: return float(l.on) > 0.1).size() == 1)
+	ok("the last can be taken", _press(w, "Take the lantern"))
+	ok("the lantern is yours", w.memory().get("kept", false))
+
+
+func _dry_ship(w: Wonder) -> void:
+	ok("the bell can be rung", _press(w, "Ring the bell"))
+	_run_for(w, 24.0, 6.0)
+	ok("the shell is yours", w.memory().get("kept", false))
+	w.rest()
+	WorldTime.set_time(2, 23.0)
+	_run_for(w, 6.0, 90.0)
+	ok("a light aboard, from far off", (w.get("_flame") as Node3D).visible)
+	_run_for(w, 6.0, 10.0)
+	ok("and none when you get there", not (w.get("_flame") as Node3D).visible)
+
+
+func _moth_tree(w: Wonder) -> void:
+	_run_for(w, 5.0, 8.0)
+	ok("the leaves fly off", float(w.get("_flight")) > 0.95)
+	_run_for(w, 10.0, 40.0)
+	ok("and settle again", float(w.get("_flight")) < 0.05)

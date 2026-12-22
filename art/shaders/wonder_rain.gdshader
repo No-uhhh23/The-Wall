@@ -30,9 +30,9 @@ void vertex() {
 void fragment() {
 	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6);
 	vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
-	ALBEDO = mix(vec3(0.27, 0.33, 0.40), vec3(0.92, 0.96, 1.0), f * 0.8 + 0.2 * clamp(-up.y, 0.0, 1.0));    // the sky, upside down
+	ALBEDO = mix(vec3(0.13, 0.17, 0.23), vec3(0.92, 0.96, 1.0), f * 0.8 + 0.2 * clamp(-up.y, 0.0, 1.0));    // the sky, upside down
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.9;
 	EMISSION = vec3(0.55, 0.62, 0.72) * shine * (0.35 + f);
-	ALPHA = mix(0.42, 0.95, f);
+	ALPHA = mix(0.62, 0.97, f);
 }

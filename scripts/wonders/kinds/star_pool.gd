@@ -16,10 +16,12 @@ var _last := Vector3.ZERO
 
 
 func build() -> void:
-	for i in 16:
-		var a := TAU * i / 16.0
-		_y = maxf(_y, g(cos(a) * R, sin(a) * R)) if i > 0 else g(R, 0)
-	_y += 0.05
+	_y = g(0, 0)
+	for i in 96:                                # clear of the ground right to the rim
+		var a := TAU * i / 32.0
+		var r: float = R * [0.55, 0.9, 1.14][i / 32]
+		_y = maxf(_y, g(cos(a) * r, sin(a) * r))
+	_y += 0.06
 	_mat = look("sky_pool", "wonder_pool")
 	var wob := func(a: float) -> float: return R * (1.0 + 0.07 * sin(a * 2.0 + 0.8) + 0.05 * sin(a * 3.0 + 2.0) + 0.025 * sin(a * 7.0))
 	var st := SurfaceTool.new()

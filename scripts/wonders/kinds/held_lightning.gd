@@ -94,16 +94,10 @@ func _tube(st: SurfaceTool, pts: PackedVector3Array, r0: float, r1: float, sides
 
 ## The oak it struck: two halves of a trunk, thrown open and burnt black.
 func _oak() -> void:
-	var y := g(0, 0) - 0.3
-	for s: float in [-1.0, 1.0]:
-		tm.tube([Vector3(s * 0.42, y, 0), Vector3(s * 0.50, y + 1.0, 0.05), Vector3(s * 0.88, y + 2.1, 0.0), Vector3(s * 1.55, y + 3.1 + s * 0.4, -0.1), Vector3(s * 2.1, y + 3.7 + s * 0.9, -0.25)], [0.46, 0.40, 0.31, 0.19, 0.04], "log", 12)
-		for i in 5:
-			var a := Vector3(s * (0.45 + 0.09 * i), y + 0.9 + i * 0.42, rng.randf_range(-0.2, 0.2))
-			tm.tube([a, a + Vector3(-s * 0.12, rng.randf_range(0.4, 0.8), 0), a + Vector3(-s * rng.randf_range(0.05, 0.2), rng.randf_range(0.9, 1.4), 0)], [0.09, 0.05, 0.008], "log", 5)      # splinters
-	for i in 7:
-		var a := TAU * i / 7.0 + 0.2
-		var e := Vector3(cos(a), 0, sin(a)) * rng.randf_range(1.4, 2.3)
-		tm.tube([Vector3(cos(a) * 0.35, y + 0.75, sin(a) * 0.35), e * 0.5 + Vector3(0, y + 0.45, 0), Vector3(e.x, g(e.x, e.z) - 0.15, e.z)], [0.25, 0.15, 0.04], "log", 8)
+	var char_ := look("char", "wonder_ware", {"base": Color(0.060, 0.055, 0.052), "deep": Color(0.008, 0.007, 0.007), "high": Color(0.27, 0.255, 0.24), "spot": Color(0.13, 0.085, 0.055), "spots": 0.5, "grain": Vector3(15.0, 2.2, 15.0), "grain_amount": 0.7, "gloss": 0.34})
+	var at := Transform3D(Basis(), Vector3(0, g(0, 0) - 0.05, 0))
+	sculpt("split_oak", char_, at, null, 500.0)
+	solid("split_oak", at)
 	for i in 4:                              # limbs flung wide
 		var a := rng.randf() * TAU
 		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(3.6, 7.5)
@@ -111,12 +105,7 @@ func _oak() -> void:
 		p.y = g(p.x, p.z) + 0.10
 		q.y = g(q.x, q.z) + 0.12
 		tm.tube([p, p.lerp(q, 0.5) + Vector3(0, 0.10, 0), q], [0.13, 0.10, 0.03], "log", 7)
-	var char_ := look("char", "wonder_ware", {"base": Color(0.055, 0.050, 0.048), "deep": Color(0.012, 0.011, 0.011), "high": Color(0.24, 0.23, 0.22), "spot": Color(0.15, 0.10, 0.065), "spots": 0.45, "grain": Vector3(15.0, 2.2, 15.0), "grain_amount": 0.8, "gloss": 0.30, "baked": 0.0})
-	commit("Oak", null, 400.0).material_override = char_
-	var c := CylinderShape3D.new()
-	c.radius = 0.75
-	c.height = 3.0
-	body_of(c, Transform3D(Basis(), Vector3(0, 1.0, 0)))
+	commit("Limbs", null, 160.0).material_override = look("char_limb", "wonder_ware", {"base": Color(0.055, 0.050, 0.048), "deep": Color(0.012, 0.011, 0.011), "high": Color(0.24, 0.23, 0.22), "spot": Color(0.15, 0.10, 0.065), "spots": 0.45, "grain": Vector3(15.0, 15.0, 15.0), "grain_amount": 0.8, "gloss": 0.30, "baked": 0.0})
 
 
 func _strike() -> void:

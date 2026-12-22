@@ -5,7 +5,11 @@ render_mode unshaded, cull_back, fog_disabled, shadows_disabled;
 uniform float power = 1.0;
 varying vec3 v_p;
 
-void vertex() { v_p = VERTEX; }
+void vertex() {
+	v_p = VERTEX;
+	// Never thinner than a hair on the screen, however far off.
+	VERTEX += NORMAL * max(length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz) - 25.0, 0.0) * 0.0011;
+}
 
 void fragment() {
 	float crawl = sn_noise(vec2(v_p.y * 0.35 - TIME * 0.22, v_p.x * 0.4 + 3.0));

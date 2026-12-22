@@ -7,8 +7,8 @@ extends Wonder
 const STRIDE := 0.78
 
 var _snow: ShaderMaterial
-var _ahead: Array[MultiMesh] = []      # left feet, right feet
-var _behind: Array[MultiMesh] = []
+var _ahead: MultiMesh
+var _behind: MultiMesh
 var _path := PackedVector3Array()
 var _shown := 0.0
 var _target := 0
@@ -17,7 +17,7 @@ var _dug := false
 
 
 func build() -> void:
-	_snow = look("print", "wonder_ware", {"base": Color(0.72, 0.77, 0.84), "deep": Color(0.30, 0.40, 0.56), "high": Color(0.86, 0.89, 0.93), "spot": Color(0.64, 0.71, 0.80), "spots": 0.5, "grain": Vector3.ONE * 26.0, "grain_amount": 0.18, "gloss": 0.22})
+	_snow = look("print", "wonder_print")
 	# From the trail to here, wandering a little.
 	var from := Vector3(0, 0, -34.0)
 	if spot_info.has("road"):
@@ -35,15 +35,13 @@ func build() -> void:
 	_ahead = _feet(_path.size())
 	_walk(_ahead, _path)
 	_behind = _feet(22)
-	_show(_ahead, 0)
-	_show(_behind, 0)
 	await breathe()
 	# The pack: a mound the wind made, straps and a bedroll showing.
 	var y := g(0, 0)
 	tm.blob(Vector3(0, y - 0.12, 0.1), Vector3(1.15, 0.42, 0.95), "snow", 26, 14)
 	tm.blob(Vector3(0.75, y - 0.12, 0.45), Vector3(0.8, 0.28, 0.6), "snow", 22, 10)
 	tm.blob(Vector3(-0.7, y - 0.14, 0.35), Vector3(0.7, 0.26, 0.7), "snow", 22, 10)
-	commit("Drift", null, 160.0).material_override = look("drift", "wonder_ware", {"base": Color(0.74, 0.79, 0.86), "deep": Color(0.42, 0.51, 0.65), "high": Color(0.86, 0.89, 0.93), "spot": Color(0.68, 0.74, 0.82), "spots": 0.4, "grain": Vector3.ONE * 9.0, "grain_amount": 0.15, "gloss": 0.2, "baked": 0.0})
+	commit("Drift", null, 160.0).material_override = look("drift", "wonder_ware", {"base": Color(0.78, 0.79, 0.81), "deep": Color(0.50, 0.55, 0.64), "high": Color(0.86, 0.89, 0.93), "spot": Color(0.68, 0.74, 0.82), "spots": 0.4, "grain": Vector3.ONE * 9.0, "grain_amount": 0.15, "gloss": 0.2, "baked": 0.0})
 	var lie := Transform3D(Basis.from_euler(Vector3(-0.42, 0.25, 0.16)), Vector3(-0.05, y + 0.06, -0.30))
 	sculpt("pack", look("pack_canvas", "wonder_ware", {"base": Color(0.27, 0.215, 0.135), "deep": Color(0.075, 0.055, 0.035), "high": Color(0.46, 0.39, 0.27), "spot": Color(0.19, 0.17, 0.115), "spots": 0.5, "grain": Vector3.ONE * 70.0, "grain_amount": 0.35, "gloss": 0.12}), lie, null, 130.0)
 	sculpt("bedroll", look("pack_wool", "wonder_ware", {"base": Color(0.30, 0.085, 0.060), "deep": Color(0.085, 0.025, 0.020), "high": Color(0.43, 0.19, 0.14), "spot": Color(0.24, 0.10, 0.075), "spots": 0.4, "grain": Vector3(20, 90, 90), "grain_amount": 0.4, "gloss": 0.06}), lie, null, 130.0)
@@ -56,27 +54,23 @@ func build() -> void:
 	chest(Vector3(2.0, g(2.0, 5.2), 5.2), 3, 3.0)
 
 
-func _feet(steps: int) -> Array[MultiMesh]:
-	var both: Array[MultiMesh] = []
-	for foot in 2:
-		var at: Array = []
-		at.resize((steps + 1 - foot) / 2)
-		at.fill(Transform3D())
-		both.append(many(mirrored("print") if foot == 0 else load(DIR % "print"), _snow, at, 0.0))
-		var mi := get_child(get_child_count() - 1) as MultiMeshInstance3D
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.custom_aabb = AABB(Vector3(-70, -20, -70), Vector3(140, 40, 140))
-	return both
+func _feet(steps: int) -> MultiMesh:
+	var patch := PlaneMesh.new()
+	patch.size = Vector2(0.30, 0.40)
+	var at: Array = []
+	at.resize(steps)
+	at.fill(Transform3D())
+	var mm := many(patch, _snow, at, 90.0)
+	var mi := get_child(get_child_count() - 1) as MultiMeshInstance3D
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-70, -20, -70), Vector3(140, 40, 140))
+	mm.visible_instance_count = 0
+	return mm
 
 
-func _walk(feet: Array[MultiMesh], path: PackedVector3Array) -> void:
+func _walk(feet: MultiMesh, path: PackedVector3Array) -> void:
 	for i in path.size():
-		feet[i % 2].set_instance_transform(i / 2, _print(path[i], path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)], i))
-
-
-func _show(feet: Array[MultiMesh], steps: int) -> void:
-	feet[0].visible_instance_count = (steps + 1) / 2
-	feet[1].visible_instance_count = steps / 2
+		feet.set_instance_transform(i, _print(path[i], path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)], i))
 
 
 func _print(p: Vector3, way: Vector3, i: int) -> Transform3D:
@@ -84,7 +78,7 @@ func _print(p: Vector3, way: Vector3, i: int) -> Transform3D:
 	way = way.normalized()
 	var s := 1.0 if i % 2 else -1.0
 	var at := p + way.cross(Vector3.UP) * s * 0.11
-	at.y = g(at.x, at.z) + 0.022
+	at.y = g(at.x, at.z) + 0.02
 	var up := Vector3(g(at.x - 0.2, at.z) - g(at.x + 0.2, at.z), 0.4, g(at.x, at.z - 0.2) - g(at.x, at.z + 0.2)).normalized()
 	var x := way.cross(up).normalized()
 	return Transform3D(Basis(x, up, x.cross(up)), at)
@@ -110,11 +104,12 @@ func tick(delta: float, _d: float) -> void:
 				here = i
 		if best < 9.0:
 			_target = maxi(_target, mini(here + 7, _path.size()))
+			_shown = maxf(_shown, here - 6.0)      # whoever crosses the line halfway finds it already walked
 		if _shown < _target:
 			var was := int(_shown)
 			_shown = minf(_shown + delta * 2.4, _target)
 			if int(_shown) > was:
-				_show(_ahead, int(_shown))
+				_ahead.visible_instance_count = int(_shown)
 				var at := _path[clampi(int(_shown) - 1, 0, _path.size() - 1)]
 				sound("snow_step", Vector3(at.x, g(at.x, at.z), at.z), -8.0, rng.randf_range(0.9, 1.1), 26.0)
 	if _round > -5.0 and _dug:
@@ -136,7 +131,7 @@ func tick(delta: float, _d: float) -> void:
 			_walk(_behind, pts)
 			set_meta("round", pts)
 		if _round >= 0.0 and int(_round) != int(was) and int(_round) <= 22:
-			_show(_behind, int(_round))
+			_behind.visible_instance_count = int(_round)
 			var pts: PackedVector3Array = get_meta("round")
 			var at := pts[clampi(int(_round) - 1, 0, 21)]
 			sound("snow_step", Vector3(at.x, g(at.x, at.z), at.z), -6.0, rng.randf_range(0.9, 1.1), 26.0)
@@ -150,5 +145,5 @@ func rest() -> void:
 	_target = 0
 	_round = -9.0
 	_dug = false
-	_show(_ahead, 0)
-	_show(_behind, 0)
+	_ahead.visible_instance_count = 0
+	_behind.visible_instance_count = 0
