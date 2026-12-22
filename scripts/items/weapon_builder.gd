@@ -101,7 +101,9 @@ static func design_id(id: String, type: String) -> String:
 
 
 static func has_design(id: String, type: String) -> bool:
-	return _smith(type).has_method(id)
+	# Asked of the baked model first: reading a whole family's modelling code
+	# (thousands of lines) stopped the game the first time each kind was drawn.
+	return ResourceLoader.exists(BAKED + id + ".res") or _smith(type).has_method(id)
 
 
 static func _smith(type: String) -> RefCounted:
