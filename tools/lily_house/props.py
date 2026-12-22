@@ -132,16 +132,12 @@ def openbook(k, p, yaw=0., s=1., pitch=0.):
         k.block((0, .006, 0), (2 * W + .02, .008, D + .02), 'leather', tint=TEAL, wear=.3, r=.003)
         x = np.linspace(-1, 1, 25); lift = .014 + .030 * np.abs(x) ** .35 * (1 - .75 * np.abs(x) ** 2.2); lift[12] = .013; z = np.linspace(-D / 2, D / 2, 9)
         top = np.stack([np.broadcast_to(x * W, (9, 25)), np.broadcast_to(lift, (9, 25)), np.broadcast_to(z[:, None], (9, 25))], -1)
-        k.add(top.reshape(-1, 3), quads(9, 25), top[..., [0, 2]].reshape(-1, 2), 'parchment', (.54, .52, .48), flip=True)
+        for j, m_ in ((0, 'leftpage'), (12, 'rightpage')):
+            q = top[:, j:j + 13]; k.add(q.reshape(-1, 3), quads(9, 13), np.stack([q[..., 0] / W + (j == 0), q[..., 2] / D + .5], -1).reshape(-1, 2), m_, (.52, .51, .49), flip=True)
+        k.r.random(2)                                                           # keeps the dice of everything after it where they were
         rim = np.r_[top[0], top[1:, -1], top[-1, -2::-1], top[-2:0:-1, 0]]; low = rim.copy(); low[:, 1] = .010; m = len(rim)
         k.add(np.vstack([rim, low]), quads(2, m, True), np.c_[np.tile(np.arange(m) * .02, 2), np.repeat([0, .02], m)], 'parchment', (.46, .42, .35), flip=None)
-        g = np.random.default_rng(k.seed())
-        for sg in (-1, 1):                                                   # lines of ink and a drawing
-            for i in range(11):
-                y0 = -D / 2 + .03 + i * .019; a, b = sg * W * .16, sg * W * (.86 if i % 4 else .6)
-                if sg > 0 and 3 <= i <= 6: a = W * .56
-                xs = np.linspace(a, b, 7); h = np.interp(xs / W, x, lift) + .0012
-                P = np.stack([np.c_[xs, h, np.full(7, y0 - .0022)], np.c_[xs, h, np.full(7, y0 + .0022 * g.uniform(.4, 1))]]); k.add(P.reshape(-1, 3), quads(2, 7), P[..., [0, 2]].reshape(-1, 2), 'leather', (.20, .13, .12), flip=bool(sg > 0))
+        k.seed(); k.r.random(44)                                                # and a pressed leaf on the right
         k.leaves([(W * .32 + d * .4, .046, -.005) for d in (0, 0, 0)], [(.5, 0, .8), (-.5, 0, .8), (0, 0, -1)], [(0, 1, 0)] * 3, .035, .018, FERN, bend=.0, sway=0)
 
 

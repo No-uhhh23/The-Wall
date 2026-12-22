@@ -119,6 +119,14 @@ static func set_slosh(b: Node3D, amount: float) -> void:
 	((b.get_node("Brew") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("slosh", amount)
 
 
+## Bright-edged glass, for an empty bottle that has to be seen against others.
+static func set_shown(b: Node3D, on: bool) -> void:
+	var glass: MeshInstance3D = b.get_node("Glass")
+	for i in glass.mesh.get_surface_count():
+		if glass.mesh.surface_get_material(i) == _mat("glass"):
+			glass.set_surface_override_material(i, _mat("glass_shown") if on else null)
+
+
 static func set_glow(b: Node3D, amount: float) -> void:
 	((b.get_node("Brew") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("glow", amount)
 
@@ -200,6 +208,10 @@ static func _mat(key: String) -> Material:
 		"glass":
 			m = ShaderMaterial.new()
 			m.shader = GLASS
+		"glass_shown":
+			m = ShaderMaterial.new()
+			m.shader = GLASS
+			m.set_shader_parameter("shown", 1.0)
 		"cork":
 			m = ArtStyle.toon(Color(0.72, 0.54, 0.35), {"paint_scale": 90.0, "paint_strength": 0.3})
 		"gold":
