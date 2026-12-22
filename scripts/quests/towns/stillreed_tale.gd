@@ -1,0 +1,232 @@
+extends RefCounted
+## Stillreed: the town that makes no sound. A hushed, sad story about something
+## enormous under the water that everybody has been misunderstanding politely.
+##
+## What is true (nobody says it all at once): sixty-one years ago the ringer had
+## a bad knee and let a girl of ten ring the evening bell for him. Something in
+## the mere answered. They rang to each other for a month. Then it came up to
+## see her, and it is as big as a hill, and it did not know about houses. The
+## girl was Oona. She told everyone it was a monster, and has kept them quiet
+## ever since so they would never hear it saying sorry.
+##
+## The words here are spoken aloud and recorded whole: change one, record it
+## again (tools/voices/dump_towns.gd, then town_cast.py).
+
+const OONA := "Oona"
+const HESK := "Hesk"
+const TILLY := "Tilly"
+const FERRIN := "Ferrin"
+const MARL := "Marl"
+const NESSA := "Nessa"
+const WYN := "Wyn"
+
+const ITEMS := {
+	&"tq_clapper": ["The Tongue of Old Merrow", "The clapper of a great bell, wrapped in eleven blankets. It wants to swing. You can feel it wanting."],
+	&"tq_ringer_note": ["The Ringer's Label", "\"I was not on the rope. God forgive me, I was not on the rope. D. Hesk, Ringer.\""],
+	&"tq_plait_doll": ["Eelgrass Doll", "A girl of ten with a plait, woven by something that has no hands."],
+}
+
+const QUESTS := {
+	&"tq_still_1": {
+		"town": "stillreed", "title": "Soft Shoes", "giver": "wyn", "place": "Stillreed",
+		"summary": "Nobody in Stillreed has raised their voice in sixty-one years. Something under the water comes to noise. They call it the Hark, and three of the lamps that watch for it have gone out.",
+		"offer": [[WYN, "Don't say anything yet. It isn't rude, love, it's only that you've got boots on, and the water's listening."],
+			[WYN, "There. You stopped. Most people say 'what'. The last one to say it said it quite loudly."],
+			[WYN, "I'm Wyn. I keep The Soft Landing. We've beds, and eel, and no bells of any kind. And we've three lamps gone out in the reeds, and nobody under seventy to send."]],
+		"ask": "Would you do a small job for us, now you're standing so nicely?",
+		"yes": "(Nod.)", "no": "(Shake your head.)",
+		"yes_lines": [[WYN, "Oh, that's good. That's very good. You'd be surprised how many people say yes out loud."],
+			[WYN, "Go and see Nessa about your feet. Take no offence. She means all of it."]],
+		"no_lines": [[WYN, "That's all right, my love. You were very quiet about it."]],
+		"rewards": {"gold": 45, "xp": 150, "items": [&"hushweave_feet"]},
+		"steps": [
+			{"id": "shoes", "kind": "talk", "npc": "nessa", "text": "See Nessa Rush about your boots",
+				"lines": [[NESSA, "I've been listening to you since the causeway. You walk like somebody delivering a wardrobe."],
+					[NESSA, "Felt soles, stitched double, willow scale up the shin. They're yours if you come back. I'm not being unkind. I've made a lot of pairs."],
+					[NESSA, "Walk, don't run. If you hear the frogs stop, stand still. If you don't hear frogs, you've been going too fast for some time."]],
+				"hint": "Rush and Sole is Nessa's shop, on the boardwalk."},
+			{"id": "jars", "kind": "hush", "n": 3, "text": "Light the three listening lamps in the reeds, quietly",
+				"site": {"town": "stillreed", "spot": "bell_pool"}, "spread": 24.0,
+				"prop": "glow_jar", "verb": "Wake the lamp",
+				"each": [[["", "The glow wakes up green. Far out, something turns over in its sleep, and a long, slow ripple comes in and lifts every reed, one after another."]],
+					[["", "There's a doll propped beside this one, made of wet eelgrass. It isn't Stillreed work. The weave is all wrong, like handwriting done with an elbow."]],
+					[["", "Another doll. This one is wearing boots."], ["", "They're your boots. The old ones. It has even got the mud right."]]],
+				"hint": "Walk, and let the noise settle whenever the bar climbs. Running, jumping and fighting are the loudest things you can do."},
+			{"id": "tilly", "kind": "talk", "npc": "tilly", "text": "Find Tilly Wend, who listens to the water",
+				"lines": [[TILLY, "You've got a doll. You've got a doll! Sorry. Sorry. That was my loud voice. That was nearly a word."],
+					[TILLY, "Don't show Oona. She sinks them. I've got eleven in a box, and one of them's me, and it's done my nose really well."],
+					[TILLY, "Everyone thinks it growls. I've listened to it every night for four years. It isn't growling. It's the same thing over and over. You don't growl in verses."]],
+				"ask": "What do you think? You're allowed to say. I'm starved.",
+				"options": [
+					{"text": "I think it's giving you presents.", "pick": "gift", "lines": [[TILLY, "Yes! That's what I think! I've been thinking it by myself since I was sixteen!"]], "fx": {"flag": "still_gift"}},
+					{"text": "I think it knows what my boots look like.", "pick": "fear", "lines": [[TILLY, "That's the other way of looking at it. I do that one at about four in the morning."]]},
+					{"text": "(Shrug, very quietly.)", "pick": "hush", "lines": [[TILLY, "Oh, you're going to do so well here."]]},
+				], "hint": "Tilly sits at the lookout with one ear on a long reed."},
+		],
+	},
+	&"tq_still_2": {
+		"town": "stillreed", "title": "The Ear", "giver": "tilly", "place": "Stillreed", "need": {"after": &"tq_still_1"},
+		"summary": "Tilly has listened to the Hark every night for four years, and she doesn't think it is growling. She thinks it is leaving room for somebody to answer.",
+		"offer": [[TILLY, "I've not had anyone to talk to since I was sixteen. I'm going to go very fast. Sorry."],
+			[TILLY, "It says three notes. Then it stops, and it waits. I've counted the waiting and it's always the same. That's not an animal. That's manners."],
+			[TILLY, "There are four old blowing reeds down by the Bell Pool. I'd do it myself, only if I'm wrong, I'm the one who's supposed to warn everybody."]],
+		"ask": "What if somebody played its own notes back to it?",
+		"yes": "Let's be polite to it.", "no": "What if you're wrong?",
+		"yes_lines": [[TILLY, "Listen first, then play what it played. If the boards start to bend, that's fine. That's probably fine."]],
+		"no_lines": [[TILLY, "Then I'll be the first to know. It's sort of the job."]],
+		"rewards": {"gold": 60, "xp": 210, "items": [&"hushweave_hands", &"hushweave_legs"]},
+		"steps": [
+			{"id": "answer", "kind": "tones", "text": "Answer the thing in the water, note for note", "site": {"town": "stillreed", "spot": "bell_pool"},
+				"verb": "Listen, then play it back", "phrases": [[0, 2, 1], [0, 2, 1, 3], [0, 2, 1, 1, 3]],
+				"after": [[["", "The mere goes flat. Not calm. Flat, the way a face goes still when it hears its own name."]],
+					[["", "Every jar in Stillreed leans the same way. Along the boardwalk, doors are opening without a sound."]],
+					[["", "Something wider than the Loom Hall rises under you until the ropes creak. It stops a hand's width from the surface."],
+						["", "Then, very gently, it pushes the boards. Twice. Like a foot under a table."]]],
+				"wrong_lines": [["", "A long pause. Then it starts again from the beginning, slower, the way you would for a child."]],
+				"stage": "hark_near",
+				"hint": "Each reed has its own note and its own light. Watch and listen, then touch them in the same order."},
+			{"id": "ferrin", "kind": "talk", "npc": "ferrin", "text": "Ask Ferrin Moss about the tune he hums",
+				"lines": [[FERRIN, "Was I humming? Don't tell me I was humming. I had a man leave the boat once. We weren't near anything."],
+					[FERRIN, "It's not my tune, anyhow. I get it out of the hull. You lie down at night with your ear on the planks, and up it comes through the wood. I thought everybody had it."],
+					[FERRIN, "My gran cried when she heard me at it. She said, that's Merrow. That's our bell, that is. So you tell me how a fish knows our bell."]],
+				"hint": "Ferrin keeps the ferry stage."},
+			{"id": "hesk", "kind": "talk", "npc": "hesk", "text": "Ask Brother Hesk what became of the bell",
+				"lines": [[HESK, "Old Merrow? In the pool, I'm afraid. Mouth up. It's a great shame. Can I offer you a biscuit? They're soft ones."],
+					[HESK, "I only keep the belfry. There's nothing in it. I keep the nothing very clean."]],
+				"ask": "Was there anything else? I do so hope there isn't.",
+				"options": [
+					{"text": "A bell has a tongue. Where's Merrow's?", "pick": "tongue", "lines": [[HESK, "Does it not have one? Fancy. How very... Please don't look at the floor."]]},
+					{"text": "You're sweating, Brother.", "pick": "sweat", "lines": [[HESK, "It's the biscuits. I'm so sorry. It's the biscuits. Please don't look at the floor."]]},
+				], "hint": "Brother Hesk is never far from the Empty Belfry."},
+			{"id": "floor", "kind": "find", "n": 1, "text": "Look at the floor of the Empty Belfry", "site": {"town": "stillreed", "spot": "belfry"},
+				"prop": "clapper", "verb": "Lift the loose board", "item": &"tq_clapper", "give": [&"tq_ringer_note"],
+				"each": [[["", "Under the board, tucked into eleven blankets like a sick child, is the tongue of a great bell."],
+					["", "A label is tied to it, the ink gone brown. 'I was not on the rope. God forgive me, I was not on the rope. D. Hesk, Ringer.'"],
+					["", "So the bell rang that night, and the ringer wasn't ringing it."]]],
+				"hint": "One board in the belfry floor has been mopped a great deal more than the others."},
+			{"id": "confess", "kind": "talk", "npc": "hesk", "text": "Show Brother Hesk what you found", "take": [&"tq_ringer_note"],
+				"lines": [[HESK, "Ah. Yes. Well. There it is."],
+					[HESK, "My father wrote that. I was three. He went into the water a week after, and he didn't slip. I found it when I was nineteen, and I put the board back, and I have mopped that floor for forty-five years."],
+					[HESK, "I never asked who was on the rope. I asked Reedmother Oona once if she remembered that night. She went a colour I have never seen on a person, and I have been bringing her biscuits ever since."]],
+				"ask": "I suppose you'll want to do something about it. People do.",
+				"options": [
+					{"text": "You were three, Hesk. None of this was yours to carry.", "pick": "kind", "lines": [[HESK, "No. No, I suppose it wasn't. How odd. I've got so used to the weight of it, I think I may fall over."]], "fx": {"flag": "still_hesk_kind"}},
+					{"text": "You let them be afraid for forty-five years.", "pick": "hard", "lines": [[HESK, "Yes. I did think somebody would say that. I've been saying it to myself, but I'm not very good at it. I keep letting me off."]]},
+					{"text": "Who else knows?", "pick": "quiet", "lines": [[HESK, "You, and me, and whoever it was. And the thing in the pond, I should think."]]},
+				], "hint": "Take the label back to Hesk."},
+		],
+	},
+	&"tq_still_3": {
+		"town": "stillreed", "title": "Aged Ten", "giver": "oona", "place": "Stillreed", "need": {"after": &"tq_still_2"},
+		"summary": "Ringer's End went under the mere with twenty-three people in it. The water is low this week. Reedmother Oona would like somebody to go and look. She would like it not to be her.",
+		"offer": [[OONA, "Sit. By the loom, where it's loud."],
+			[OONA, "Tilly talks with her eyebrows. I've known for two days that somebody answered it. I felt it through my chair."],
+			[OONA, "There was a street called Ringer's End. Twenty-three people. Nobody's been to look since, because I told them not to, and they've always done what I told them. It's been a terrible thing, that."]],
+		"ask": "The mere's drawn back. Somebody ought to go and see. I'd like it not to be me.",
+		"yes": "I'll go.", "no": "Not yet.",
+		"yes_lines": [[OONA, "Tread soft. And whatever it's done down there, whatever you find, you come and tell me the truth of it. I'm too old for the other thing."]],
+		"no_lines": [[OONA, "No. I say that every year as well."]],
+		"rewards": {"gold": 80, "xp": 280, "items": [&"hushweave_chest"]},
+		"steps": [
+			{"id": "street", "kind": "hush", "n": 4, "text": "Walk what is left of Ringer's End, quietly", "site": {"town": "stillreed", "spot": "belfry", "off": Vector2(0, -25)}, "spread": 20.0, "level": [0.15, 1.9],
+				"prop": ["drowned_door", "shoe_row", "laid_table", "bell_rope"], "verb": "Look closer", "tell": true,
+				"each": [[["", "A row of front doors, standing up in the mud with no houses behind them. Every one of them has been polished."]],
+					[["", "Shoes. Twenty-three pairs, smallest to largest, toes to the water. Somebody picks the weed off them. Somebody does it often."]],
+					[["", "A kitchen table, laid for four. Where a plate was broken there's a mussel shell instead, and it has tried very hard to get the pattern right."]],
+					[["", "The end of a bell rope, red wool, combed out straight. Beside it sits one more doll. It's a girl with a plait."],
+						["", "It has made this one over and over. You can see where it wore through and began again. She's ten years old. She's waving."]]],
+				"give": [&"tq_plait_doll"],
+				"hint": "The drowned street lies behind the belfry, where the mere has drawn back. Go slowly."},
+			{"id": "oona", "kind": "talk", "npc": "oona", "text": "Bring Oona the doll with the plait", "take": [&"tq_plait_doll"],
+				"lines": [[OONA, "A plait. I cut that off the same night. I've still got it somewhere. I've never known what to do with it."],
+					[OONA, "Davin Hesk had a bad knee, and I was ten, and he let me ring for him. And one evening I put an extra note on the end, to be clever. And something out there put one on after mine."],
+					[OONA, "I thought it was the funniest thing in the world. I ran all the way there, every night for a month. I'd ring it a bit, and it would ring me a bit back. I called it Button."],
+					[OONA, "It wasn't hunting. It came up to see me. It's as big as a hill, and it was so pleased, and it didn't know about houses."],
+					[OONA, "Twenty-three people. And they pulled me out of the water and said, what was it, child? And I said, a monster."],
+					[OONA, "And then I kept everybody quiet for sixty-one years, so that nobody would ever hear it saying it was sorry."]],
+				"ask": "Well. You've got a loud face. Say it.",
+				"options": [
+					{"text": "You were ten.", "pick": "kind", "lines": [[OONA, "I was ten for a year. I've had sixty-one others to say something."]], "fx": {"flag": "still_oona_kind"}},
+					{"text": "They deserve to know, Oona.", "pick": "tell", "lines": [[OONA, "They do. I keep meaning to be braver in the morning. It's a good plan. It's never once been morning."]]},
+					{"text": "It still thinks you're coming back.", "pick": "wait", "lines": [[OONA, "I know it does. I hear it too, you daft thing. Why do you think I weave?"]]},
+				], "hint": "Oona is at the great loom in the Loom Hall."},
+		],
+	},
+	&"tq_still_4": {
+		"town": "stillreed", "title": "An Answer", "giver": "oona", "place": "Stillreed", "need": {"after": &"tq_still_3"},
+		"summary": "Oona has told them. Out loud. Now Stillreed has to decide what you say to something that has been sorry for sixty-one years.",
+		"offer": [[OONA, "I told them. I used my voice for it. Marl Eddow dropped a spoon, and nobody even looked at him."],
+			[OONA, "Now they're all in there not shouting at each other. It's dreadful. You can hear the not shouting from the ferry."]],
+		"ask": "Go round them for me. Then come and help an old woman decide.",
+		"yes": "I'll hear them out.", "no": "Give them a night.",
+		"yes_lines": [[OONA, "Hesk, and Tilly, and Marl. One of them'll be right. I'd bet you a basket it's not the one I want."]],
+		"no_lines": [[OONA, "A night. Yes. What's one more."]],
+		"rewards": {"gold": 120, "xp": 380, "items": [&"hushweave_head", &"merrows_rope", &"kept_glow"]},
+		"steps": [
+			{"id": "round", "kind": "round", "text": "Hear what Stillreed wants to do", "people": [
+				{"npc": "hesk", "lines": [[HESK, "Hang the bell. I'll put the tongue back in it with my own hands. I've been a ringer with no bell since I was nineteen."],
+					[HESK, "Let it have somebody to say good evening to. Once a day, at a sensible distance. I don't think that's a great deal to ask. I don't think it was ever a great deal to ask."]]},
+				{"npc": "tilly", "lines": [[TILLY, "There's only one of it. That's what I keep thinking. I've listened out further than anybody, and there's only the one."],
+					[TILLY, "Somebody was nice to it once, so it's sat at the bottom of a pond for sixty years in case they were nice again. Give it the bell. It's the only friend it's ever had. Let it take it home."]]},
+				{"npc": "marl", "lines": [[MARL, "My grandmother's shoes are in that row. Third from the end. You'll have seen them. She had small feet."],
+					[MARL, "I don't hate it. I don't forgive it either. I'd like to go on being quiet, if it's all the same to everybody. Some of us aren't frightened any more. We just like it."]]},
+				], "hint": "Hesk is at the belfry, Tilly at the lookout, Marl at the Eel House."},
+			{"id": "choose", "kind": "talk", "npc": "oona", "text": "Help Oona decide",
+				"lines": [[OONA, "So Hesk wants to talk to it, Tilly wants to let it go, and Marl wants his supper in peace. And I've gone and lost my casting vote, haven't I. I used it when I was ten."]],
+				"ask": "You're the only one here who hasn't been afraid of it all your life. What do we say to it?",
+				"options": [
+					{"text": "Hang the bell. Say good evening to it.", "pick": "hung", "lines": [[OONA, "Once a day, at dusk. And I'm on the rope. Nobody else. I owe it the other half of a conversation."]]},
+					{"text": "Give it the bell. Let it go home.", "pick": "gone", "lines": [[OONA, "It'll be very quiet, after. I know. I know how that sounds, coming from here."]]},
+					{"text": "Say nothing. You can both know, and leave it be.", "pick": "empty", "lines": [[OONA, "Then I'll go on knowing, and so will they, and so will it. That's not nothing. It's a good deal more than we had."]]},
+				], "hint": "Oona is at the great loom."},
+			{"id": "ring", "kind": "tones", "if": {"choose": ["hung"]}, "text": "Ring Old Merrow with Oona at dusk", "site": {"town": "stillreed", "spot": "belfry"},
+				"verb": "Take the rope behind Oona", "phrases": [[0, 2, 1], [0, 2, 1, 3]], "take": [&"tq_clapper"], "with": "oona",
+				"after": [[["", "Sixty-one years of dust come off the bell in one breath. Three notes go out over the mere. On the boardwalk, an old man sits down, all at once, and puts his hands over his face."]],
+					[[OONA, "That's the extra one. That was mine. Go on, Button. Go on."]]],
+				"wrong_lines": [[OONA, "No, love. Like this. I've had a while to practise it in my head."]],
+				"stage": "hark_answers", "fx": {"town": {"stillreed": "hung"}},
+				"hint": "Climb to the belfry at dusk. The tune is the one it taught you."},
+			{"id": "give", "kind": "tones", "if": {"choose": ["gone"]}, "text": "Call it to the Bell Pool, one last time", "site": {"town": "stillreed", "spot": "bell_pool"},
+				"verb": "Play its tune with Oona beside you", "phrases": [[0, 2, 1], [0, 2, 1, 3]], "take": [&"tq_clapper"], "with": "oona",
+				"after": [[[OONA, "It's only me, Button. I got old. I'm sorry. I didn't do it on purpose."]],
+					[["", "It comes up with hardly a ripple. It takes the bell as you'd take an egg out of a nest."]]],
+				"wrong_lines": [["", "It waits. It has always been very good at waiting."]],
+				"stage": "hark_leaves", "fx": {"town": {"stillreed": "gone"}},
+				"hint": "The four reeds stand round the Bell Pool."},
+			{"id": "hand", "kind": "stage", "if": {"choose": ["empty"]}, "text": "Walk to the water's edge with Oona", "site": {"town": "stillreed", "spot": "bell_pool"},
+				"verb": "Stand with Oona", "take": [&"tq_clapper"], "with": "oona",
+				"lines": [["", "Oona doesn't say anything. She kneels, which takes her some time, and sets a doll on the water. It's as big as a hill. She has given it a very kind face."]],
+				"stage": "hark_looks", "fx": {"town": {"stillreed": "empty"}},
+				"done_lines": [["", "She lifts one hand, flat, and lets it fall. Stillreed has forty words made only of hands, and you've learned a few by now. That one is goodnight."]],
+				"hint": "She'll meet you at the Bell Pool."},
+			{"id": "end_hung", "kind": "talk", "npc": "oona", "if": {"choose": ["hung"]}, "text": "Sit with Oona a while", "fx": {"title": "town_stillreed"},
+				"lines": [[OONA, "It's up to five notes now. It's showing off."],
+					[OONA, "And Ferrin's humming at the top of his voice. He's awful. He's truly awful. In thirty-eight years, nobody's been able to tell him."],
+					[OONA, "Take these. The bow's strung with the old bell rope. It's the quietest thing I ever made, and I've made a great many quiet things."]], "hint": "Oona is at the loom."},
+			{"id": "end_gone", "kind": "talk", "npc": "oona", "if": {"choose": ["gone"]}, "text": "Sit with Oona a while", "fx": {"title": "town_stillreed"},
+				"lines": [[OONA, "I shouted this morning. I went out on the stage by myself and I shouted. I'd forgotten you have to breathe in first."],
+					[OONA, "Nothing shouted back. I stood there a good while, in case it was only being polite."],
+					[OONA, "Take these. The bow's strung with the old bell rope. I've no use for it now. I'm going to learn how to slam a door."]], "hint": "Oona is at the loom."},
+			{"id": "end_empty", "kind": "talk", "npc": "oona", "if": {"choose": ["empty"]}, "text": "Sit with Oona a while", "fx": {"title": "town_stillreed"},
+				"lines": [[OONA, "There was a doll on my step this morning. An old woman, sitting down. It's got my chin."],
+					[OONA, "Marl's put his grandmother's shoes on the shelf at the Eel House. He says it kept them beautifully. He said it to the water. He didn't say it kindly, but he said it."],
+					[OONA, "Take these. The bow's strung with the old bell rope. We'll not be needing it, and you've earned something that keeps a secret."]], "hint": "Oona is at the loom."},
+		],
+	},
+}
+
+## What they say once it is over, when you pass: [person, ending, words].
+const AFTER := [
+	["tilly", "hung", "It said a new one last night. I think it was a joke. I think it's been saving it."],
+	["tilly", "gone", "I still listen. There's nothing there. It's a lovely big nothing. I keep telling it things."],
+	["tilly", "empty", "Oona sat with me for a whole watch. She didn't say one word. It was the best chat I've ever had."],
+	["hesk", "hung", "I oil the bell. I polish the bell. I am so happy that I have had to stop making biscuits, or I should never stop."],
+	["hesk", "gone", "I've taken up the board. There's nothing under it. I check most days. It's marvellous."],
+	["hesk", "empty", "I still mop. But only because it's dirty."],
+	["marl", "hung", "Every dusk, that racket. I've moved supper. I'm not saying I listen. I'm saying supper's moved."],
+	["marl", "gone", "It left the shoes. All of them. Dry. I don't know what to do with a thing that leaves the shoes."],
+	["marl", "empty", "Quiet, isn't it. No, I mean it. Isn't it."],
+	["ferrin", "hung", "They let me sing at the ferry now. Passengers have started swimming. I think it's the joy."],
+	["ferrin", "gone", "I woke up and the tune wasn't in the hull. I hummed it to the boat, so she'd not feel left out."],
+	["ferrin", "empty", "I hummed, and nobody jumped. Oona only looked at me. She smiled. I nearly went over the side."],
+]

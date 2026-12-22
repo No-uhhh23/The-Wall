@@ -11,14 +11,14 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | Class outfits: metal | todo | | |
 | Class outfits: water | todo | | |
 | Class outfits: dragon | todo | | |
-| Lily | review | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged | |
-| Men: bodies, heads and beards | todo | | good; fix: goatees hide the mouth |
+| Lily | done | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged (PR 137) | |
+| Men: bodies, heads and beards | todo | | good |
 | Women: bodies and heads | todo | | |
 | Hair, men (all styles) | todo | | |
 | Hair, women (all styles) | todo | | |
 | Old people | todo | | |
 | Cloaks and flowing cloth | todo | | |
-| Townspeople as a crowd | fixing | Names unique, small, never overlapping; plain work clothes still to come | |
+| Townspeople as a crowd | done | Names unique, small, never overlapping (PR 137); work clothes and beards (PR 143, 147) | good (clothes and beards) |
 | Adventurers beyond the Wall | todo | | |
 
 ## Named people
@@ -173,109 +173,109 @@ In the hand, sheathed, and as an icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| skinning knife (dagger) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| rondel dagger (dagger) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| parrying dagger (dagger) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| ghostfang (dagger) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| rusted shortsword (shortsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wardens shortsword (shortsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| arming sword (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| climbers bastard sword (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wallsteel longsword (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| argent oath (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| edge of the hollow (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| cavalry saber (saber) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| verdant thornblade (saber) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| sunscar scimitar (saber) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| duelists rapier (rapier) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| silverthorn (rapier) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| butchers falchion (falchion) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| ember cleaver (falchion) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| iron greatsword (greatsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| highland claymore (greatsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| flamberge (greatsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| tidebreaker (greatsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| glasswind greatblade (greatblade) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wyrmfang (greatblade) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| woodsmans hatchet (axe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| bearded axe (axe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| twinbit axe (axe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| headsmans greataxe (greataxe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wallbreaker (greataxe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| smiths hammer (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| war hammer (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| runehammer (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| lucerne hammer (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| sovereigns gavel (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| stone maul (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| iron maul (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| glacier hammer (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| stormcaller maul (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| anvilfall (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| knotted cudgel (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| flanged mace (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| morning star (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| bloomcrusher (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| gloommorn (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| hunting spear (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| boar spear (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| deepwater trident (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wyrmlance (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wardens halberd (halberd) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| moonglaive (halberd) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| apprentice staff (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| gnarled oak staff (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| staff of mirrors (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| tidecaller staff (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| staff of the hollow star (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| emberwyrm staff (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wallwatchers staff (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| birch wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| bone wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| glimmer wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| coral wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| cinder wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| thornwhisper (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| starfall wand (wand) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| hunters shortbow (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| yew longbow (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| steppe recurve (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wyrmbone bow (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| light crossbow (crossbow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| arbalest (crossbow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| gatewatch arbalest (crossbow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| widows kiss (dagger) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| dawnwind saber (saber) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| emberbite (axe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| worldsplitter (greataxe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| thunderclap (hammer) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| dawnbringer (mace) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| skypiercer (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| oathkeeper (halberd) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| stormstring (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| dragonmaw (crossbow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| gatewarden gladius (shortsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| stormcut saber (saber) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| cinderwake (falchion) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| nightreaver (greatblade) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| reavers axe (axe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wallsong (shortsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| holts masterwork (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| embermaw maul (maul) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| greywing (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| vells last rune (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| vels last dawn (longsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| merekings trident (spear) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| eventide (greatsword) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| briar vigil (bow) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| winters jaw (greataxe) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| eye of the sun king (staff) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| buckler (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| painted roundshield (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| heater shield (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wardens kite shield (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| wallstone tower shield (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
-| aegis of the argent (shield) | review | Hangs flat on the back or in a scabbard; carry seen per family, not each one | |
+| skinning knife (dagger) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| rondel dagger (dagger) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| parrying dagger (dagger) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| ghostfang (dagger) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| rusted shortsword (shortsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wardens shortsword (shortsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| arming sword (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| climbers bastard sword (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wallsteel longsword (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| argent oath (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| edge of the hollow (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| cavalry saber (saber) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| verdant thornblade (saber) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| sunscar scimitar (saber) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| duelists rapier (rapier) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| silverthorn (rapier) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| butchers falchion (falchion) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| ember cleaver (falchion) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| iron greatsword (greatsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| highland claymore (greatsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| flamberge (greatsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| tidebreaker (greatsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| glasswind greatblade (greatblade) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wyrmfang (greatblade) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| woodsmans hatchet (axe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| bearded axe (axe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| twinbit axe (axe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| headsmans greataxe (greataxe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wallbreaker (greataxe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| smiths hammer (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| war hammer (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| runehammer (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| lucerne hammer (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| sovereigns gavel (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| stone maul (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| iron maul (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| glacier hammer (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| stormcaller maul (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| anvilfall (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| knotted cudgel (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| flanged mace (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| morning star (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| bloomcrusher (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| gloommorn (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| hunting spear (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| boar spear (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| deepwater trident (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wyrmlance (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wardens halberd (halberd) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| moonglaive (halberd) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| apprentice staff (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| gnarled oak staff (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| staff of mirrors (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| tidecaller staff (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| staff of the hollow star (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| emberwyrm staff (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wallwatchers staff (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| birch wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| bone wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| glimmer wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| coral wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| cinder wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| thornwhisper (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| starfall wand (wand) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| hunters shortbow (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| yew longbow (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| steppe recurve (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wyrmbone bow (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| light crossbow (crossbow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| arbalest (crossbow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| gatewatch arbalest (crossbow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| widows kiss (dagger) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| dawnwind saber (saber) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| emberbite (axe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| worldsplitter (greataxe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| thunderclap (hammer) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| dawnbringer (mace) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| skypiercer (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| oathkeeper (halberd) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| stormstring (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| dragonmaw (crossbow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| gatewarden gladius (shortsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| stormcut saber (saber) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| cinderwake (falchion) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| nightreaver (greatblade) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| reavers axe (axe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wallsong (shortsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| holts masterwork (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| embermaw maul (maul) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| greywing (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| vells last rune (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| vels last dawn (longsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| merekings trident (spear) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| eventide (greatsword) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| briar vigil (bow) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| winters jaw (greataxe) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| eye of the sun king (staff) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| buckler (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| painted roundshield (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| heater shield (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wardens kite shield (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| wallstone tower shield (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
+| aegis of the argent (shield) | done | How it is carried was improved (PR 137), seen per family, not each one; the model itself was left as it was | |
 
 ## Shields
 
@@ -287,43 +287,43 @@ In the hand, sheathed, and as an icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| traveler | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| outrider | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| wallwarden | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| voidweave | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| thornbark | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| argent bastion | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| tidescale | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| wyrmscale | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| sunforged | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| pilgrim | review | Boots closed at toe and heel, icons readable, darks no longer flat black | fix: white zigzag bands |
-| crowfoot | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| gravewatch | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| bogiron | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| listener | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| tollkeeper | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| stormcrag | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
-| hollow choir | review | Boots closed at toe and heel, icons readable, darks no longer flat black | |
+| traveler | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| outrider | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| wallwarden | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| voidweave | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| thornbark | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| argent bastion | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| tidescale | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| wyrmscale | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| sunforged | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| pilgrim | fixing | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); white zigzag hem still open | fix: white zigzag bands |
+| crowfoot | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| gravewatch | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| bogiron | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| listener | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| tollkeeper | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| stormcrag | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
+| hollow choir | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
 
 ## Chests (15)
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| satchel | todo | | |
-| hamper | todo | | |
-| crate | todo | | |
-| footlocker | todo | | |
-| trunk | todo | | |
-| traveller | todo | | |
-| rootbound | todo | | |
-| ornate | todo | | |
-| bonebound | todo | | |
-| frostbound | todo | | |
-| royal | todo | | |
-| reliquary | todo | | |
-| casket | todo | | |
-| vault | todo | | |
-| hoard | todo | | |
+| satchel | review | Sculpted anew; seen closed and open on the test floor by day, not yet beyond the Wall | 
+| hamper | fixing | Weave is a blurry pattern, wants real wickerwork | 
+| crate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| footlocker | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| trunk | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| traveller | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| rootbound | fixing | Roots, moss, vines, mushrooms sculpted; rust on the bands next | 
+| ornate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| bonebound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| frostbound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| royal | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| reliquary | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| casket | fixing | Moss sculpted; stone grain, chipped corners and carving next | 
+| vault | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| hoard | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 
 ## Loot (220)
 
@@ -331,226 +331,226 @@ The model on the ground and the icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| bramble pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| bear claw | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| barkplate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| troll tusk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| carver mandible | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| witch fetish | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wraith ash | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| mantis blade | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| aurochs hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| stormhorn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| briar pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glowcap | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| spore sac | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wyrm scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| basilisk scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| strider leg | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| bog bile | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ember hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prism antler | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| shimmer hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| gryphon feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| gryphon talon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| revenant steel | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| old coin | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| tarnished sigil | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prism shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| mossback scute | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| thornkin twig | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| dusk membrane | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| bat fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| centipede plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glass scute | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sandscale hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| rimefang tooth | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crab shell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| forgebound core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warlord sigil | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic forge ember | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic frozen tear | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic sunscar banner | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| tyrant crown shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| hollow crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ember plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ironhide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wyrm fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| mother heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic frostfang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic hollow seal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic dusk brand | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic glass eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic boar king | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic sunken eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic drowned idol | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| rough garnet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| river pearl | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| moonstone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| amber drop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cut sapphire | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cut emerald | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cut ruby | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| star diamond | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| silver ingot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| gold ingot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| coin purse | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| silver goblet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| gilded chalice | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| old war horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| jewelled dagger hilt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ancient tablet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wardens journal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wild honey | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wayfarers draught | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| emberroot brew | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| phoenix tears | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sunpetal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| shepherds bell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| vale brooch | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ring of greenmeadow | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| harvest charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic first seed | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment vale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess vale knight | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| nightshade | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| elderbark | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| fae lantern | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| rootbound band | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| hunters tooth necklace | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic heart of the grove | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess deepwood rook | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| frostbloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glacier salt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| silver icon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| band of the long winter | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| yeti fur mantle clasp | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic everfrost lens | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment frostpeaks | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess frost queen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| desert sage | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| desert rose | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sunscorched scarab | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| caravan ledger | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| scorpion ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sunwards amulet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic sunstone disc | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment badlands | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess badlands bishop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| bogroot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| fen pearl | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| drowned mans locket | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| marsh lights charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| toad king ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic mirelight orb | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment mirefen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess mire pawn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ashbloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| fire opal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| brimstone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ashen mask | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cinderheart ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| smiths ember pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic forge heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment ashen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess ashen king | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glasspetal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| singing crystal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| starglass shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prismatic feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prism loop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glass moth pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic shard of the sky | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment shimmer | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess shimmer bishop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| highland thistle | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| iron ore | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| clan torc | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| stonehide band | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warlords pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic ram kings horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment highlands | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chess highland rook | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crown shard sun | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crown shard moon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crown shard star | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crown shard storm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| lantern wick | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| lantern glass | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| lantern cage | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| royal seal ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| amulet of the wall | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| oathbreaker ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wanderers chess set | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sundered crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| first warden lantern | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| boar hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| thorn tusk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glowmoss | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| meadow bloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| stalker pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| hollow fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| gloomsilk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| weaver eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| rime pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| frost claw | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| glacial heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| wisp dust | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| frost wing | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| stinger venom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| chitin plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| carrion feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| sunbleached skull | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| bog jelly | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| lurker eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| serpent scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| mire venom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ember shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| imp horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| slag core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| obsidian chunk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| molten heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| shimmer shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prism core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| prism dust | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| ram wool | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| stonehorn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| runestone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| crag moss | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| heartwood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden antler | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic verdant crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| drake scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cinder heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| relic ashmaw fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| frostpeak pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| cinder ore | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| map fragment deepwood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| beacon shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| band of accord | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| hearthbread | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| minor tonic | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| greater tonic | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| trail rations | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret hedge crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret hermit lamp | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret icefall tear | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret thane oathring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret vulture charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret ash mirror | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret glasswind feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret delvers horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret first warden crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| secret smugglers coin | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil wall | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil wood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil sun | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil bell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil ember | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil prism | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| warden sigil horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
-| old wardens chart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bramble pelt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| bear claw | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| barkplate | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| troll tusk | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| carver mandible | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| witch fetish | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wraith ash | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| mantis blade | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| aurochs hide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| stormhorn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| briar pelt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glowcap | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| spore sac | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wyrm scale | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| basilisk scale | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| strider leg | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| bog bile | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ember hide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prism antler | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| shimmer hide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| gryphon feather | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| gryphon talon | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| revenant steel | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| old coin | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| tarnished sigil | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prism shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| mossback scute | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| thornkin twig | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| dusk membrane | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| bat fang | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| centipede plate | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glass scute | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sandscale hide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| rimefang tooth | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crab shell | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| forgebound core | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warlord sigil | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic forge ember | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic frozen tear | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic sunscar banner | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| tyrant crown shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| hollow crown | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ember plate | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden core | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ironhide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wyrm fang | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| mother heart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic frostfang | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic hollow seal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic dusk brand | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic glass eye | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic boar king | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic sunken eye | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic drowned idol | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| rough garnet | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| river pearl | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| moonstone | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| amber drop | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cut sapphire | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cut emerald | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cut ruby | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| star diamond | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| silver ingot | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| gold ingot | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| coin purse | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| silver goblet | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| gilded chalice | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| old war horn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| jewelled dagger hilt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ancient tablet | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wardens journal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wild honey | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wayfarers draught | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| emberroot brew | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| phoenix tears | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sunpetal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| shepherds bell | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| vale brooch | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ring of greenmeadow | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| harvest charm | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic first seed | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment vale | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess vale knight | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| nightshade | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| elderbark | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| fae lantern | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| rootbound band | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| hunters tooth necklace | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic heart of the grove | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess deepwood rook | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| frostbloom | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glacier salt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| silver icon | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| band of the long winter | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| yeti fur mantle clasp | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic everfrost lens | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment frostpeaks | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess frost queen | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| desert sage | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| desert rose | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sunscorched scarab | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| caravan ledger | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| scorpion ring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sunwards amulet | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic sunstone disc | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment badlands | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess badlands bishop | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| bogroot | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| fen pearl | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| drowned mans locket | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| marsh lights charm | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| toad king ring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic mirelight orb | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment mirefen | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess mire pawn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ashbloom | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| fire opal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| brimstone | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ashen mask | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cinderheart ring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| smiths ember pendant | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic forge heart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment ashen | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess ashen king | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glasspetal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| singing crystal | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| starglass shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prismatic feather | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prism loop | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glass moth pendant | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic shard of the sky | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment shimmer | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess shimmer bishop | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| highland thistle | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| iron ore | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| clan torc | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| stonehide band | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warlords pendant | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic ram kings horn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment highlands | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chess highland rook | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crown shard sun | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crown shard moon | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crown shard star | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crown shard storm | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| lantern wick | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| lantern glass | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| lantern cage | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| royal seal ring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| amulet of the wall | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| oathbreaker ring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wanderers chess set | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sundered crown | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| first warden lantern | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| boar hide | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| thorn tusk | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glowmoss | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| meadow bloom | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| stalker pelt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| hollow fang | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| gloomsilk | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| weaver eye | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| rime pelt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| frost claw | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| glacial heart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| wisp dust | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| frost wing | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| stinger venom | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| chitin plate | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| carrion feather | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| sunbleached skull | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| bog jelly | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| lurker eye | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| serpent scale | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| mire venom | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ember shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| imp horn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| slag core | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| obsidian chunk | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| molten heart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| shimmer shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prism core | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| prism dust | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| ram wool | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| stonehorn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| runestone | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| crag moss | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| heartwood | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden antler | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic verdant crown | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| drake scale | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cinder heart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| relic ashmaw fang | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| frostpeak pelt | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| cinder ore | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| map fragment deepwood | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| beacon shard | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| band of accord | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| hearthbread | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| minor tonic | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| greater tonic | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| trail rations | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret hedge crown | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret hermit lamp | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret icefall tear | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret thane oathring | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret vulture charm | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret ash mirror | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret glasswind feather | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret delvers horn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret first warden crown | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| secret smugglers coin | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil wall | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil wood | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil sun | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil bell | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil ember | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil prism | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| warden sigil horn | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
+| old wardens chart | done | New model and icon; seen on the sheet, not each one lying in the world (PR 137) | good on the sheet |
 
 ## Potions
 

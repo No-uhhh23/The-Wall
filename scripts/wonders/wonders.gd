@@ -12,7 +12,7 @@ extends Node3D
 ## Tests: -- --no-wonders skips them, -- --wonders-debug prints where they went.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const PLACES_VERSION := 4
+const PLACES_VERSION := 12
 
 var gen
 var beyond: Node3D
@@ -67,7 +67,11 @@ func clearings() -> Array:
 	var out := []
 	for id: String in spots:
 		var d := WonderCatalog.get_def(id)
-		out.append([spots[id].xz, float(d.room), float(d.get("bare", 0.0))])
+		out.append([spots[id].xz, float(d.get("clear", d.room)), float(d.get("bare", 0.0))])
+		if d.get("open", false):                 # no trees between it and the trail
+			var to: Vector2 = spots[id].road - spots[id].xz
+			for k in range(1, int(to.length() / 7.0) + 1):
+				out.append([spots[id].xz + to.normalized() * k * 7.0, 8.0, 0.0])
 	return out
 
 
