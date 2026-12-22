@@ -104,11 +104,17 @@ var _waiting_key := false
 var _key_pressed := false
 var _hold_mouse := false   # the toy needs the pointer: note what the new scene asks for, and give it at the end
 var _mouse_wanted := -1
-static var _kept: Array = []     # every script, loaded once
+static var _kept: Array = []     # every script and shader, loaded once
+static var _scripts_ready := false
 var _warm: Thread
 var _toys: Thread          # holds the loaded vignette scripts until the game closes
 static var _pieces := {}   # path -> how many pieces its last build had, for the bar
 var _t_phase := 0
+var _prepared := ""        # the vignette picked ahead for the next trip; its painting is read in the background
+var _prepared_tex: Texture2D
+var _prep_job := -1
+var _warm_vp: SubViewport  # the curtain drawn once off screen on the title, so its first real frame is not its first ever
+const PAINT_WAIT := 1.5    # seconds the old scene keeps going while the painting is read, at the most
 
 
 ## Change scene through the loading screen (or directly if it isn't there).
@@ -132,6 +138,8 @@ func _ready() -> void:
 	# Everything scenes compile and dress themselves with later is read now,
 	# while the title is up, so the first trip doesn't wait for it.
 	_start_warm()
+	_prepare_next()
+	_warm_curtain()
 
 
 func _start_warm() -> void:
@@ -140,6 +148,11 @@ func _start_warm() -> void:
 	_warm = Thread.new()
 	_warm.start(func() -> Array:
 		var out := _compile_scripts()
+		_scripts_ready = true
+		# Then every shader: loading one sets the GPU compiling it in the
+		# background (on a fresh shader cache that is most of a first trip's
+		# stutter). Trips don't wait for this part.
+		out.append_array(_shaders())
 		(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
 		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
 			if f.ends_with(".res"):
@@ -152,6 +165,81 @@ func _exit_tree() -> void:
 		_toys.wait_to_finish()
 	if _warm:
 		_warm.wait_to_finish()
+	if _prep_job >= 0:
+		WorkerThreadPool.wait_for_task_completion(_prep_job)
+		_prep_job = -1
+
+
+static func _shaders(dir := "res://") -> Array:
+	var out: Array = []
+	for f in ResourceLoader.list_directory(dir):
+		if f.ends_with("/"):
+			if not (f.begins_with(".") or (dir == "res://" and f in ["addons/", "tests/", "tools/"])):
+				out.append_array(_shaders(dir + f))
+		elif f.ends_with(".gdshader"):
+			out.append(load(dir + f))
+	return out
+
+
+## Picks the next trip's vignette now and reads its painting in the background,
+## so the curtain can open at once, whole, the next time it is asked for.
+func _prepare_next() -> void:
+	if _prep_job >= 0:
+		if not WorkerThreadPool.is_task_completed(_prep_job):
+			return
+		WorkerThreadPool.wait_for_task_completion(_prep_job)
+		_prep_job = -1
+	var pool := VIGNETTES.filter(func(n: String) -> bool: return not _last.has(n) and n != _prepared)
+	if pool.is_empty():
+		return
+	_prepared = pool[randi() % pool.size()]
+	_prepared_tex = null
+	var art := "res://art/loading/%s.jpg" % _prepared
+	if not ResourceLoader.exists(art):
+		return
+	_prep_job = WorkerThreadPool.add_task(func() -> void: _prepared_tex = load(art), false, "loading: next painting")
+
+
+## Draws a whole curtain once, off screen, a moment after the game starts: the
+## GPU sets up everything it draws with (shaders, blend modes, text) then, on
+## the title, instead of in the first frames of the first real loading screen.
+func _warm_curtain() -> void:
+	var tree := get_tree()
+	for i in 20:   # let the title get up first
+		await tree.process_frame
+	if busy:
+		return
+	_warm_vp = SubViewport.new()
+	_warm_vp.size = Vector2i(get_viewport().get_visible_rect().size)
+	_warm_vp.transparent_bg = true
+	_warm_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_warm_vp)
+	# the vignettes that draw with shaders of their own, and a plain one
+	for n in ["sunscar_mesas", "floating_isles", "starfall"]:
+		if busy or _warm_vp == null:
+			break
+		LoadingVignette.warming = true
+		_build(TITLE_SCENE, {"vignette": n})
+		LoadingVignette.warming = false
+		_last.pop_back()   # a warm-up is not a showing
+		_curtain.modulate.a = 1.0
+		_curtain.reparent(_warm_vp, false)
+		_progress = 0.5
+		for i in 4:
+			await tree.process_frame
+			if _curtain == null:
+				break
+		_drop_warm_curtain()
+	if _warm_vp:
+		_warm_vp.queue_free()
+		_warm_vp = null
+
+
+func _drop_warm_curtain() -> void:
+	if _curtain and _warm_vp and _curtain.get_parent() == _warm_vp:
+		_curtain.queue_free()
+		_curtain = null
+		_vignette = null
 
 
 static func _compile_scripts(dir := "res://scripts/") -> Array:
@@ -172,10 +260,11 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 			_next = [path, info]
 		return
 	var tree := get_tree()
-	if ResourceLoader.load_threaded_request(path, "", true) != OK:
-		push_warning("Loading: threaded load refused for %s, loading directly" % path)
+	if not ResourceLoader.exists(path):
+		push_warning("Loading: no scene at %s, loading directly" % path)
 		tree.change_scene_to_file(path)
 		return
+	_drop_warm_curtain()
 	busy = true
 	_path = path
 	_arrived = false
@@ -189,10 +278,14 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_mouse_wanted = -1
 	_hold_mouse = true
+	# 1. the curtain is made whole before it shows: the old scene goes on while
+	# its painting is read (at once when it was picked ahead), then it fades in
+	var asked := Time.get_ticks_msec()
+	while not _vignette.painting_ready() and Time.get_ticks_msec() - asked < PAINT_WAIT * 1000.0:
+		await tree.process_frame
 	var started := Time.get_ticks_msec()
-	_t_phase = started
-
-	# 1. curtain up
+	_t_phase = asked
+	_phase("painting ready")
 	var tw := create_tween()
 	tw.tween_property(_curtain, "modulate:a", 1.0, FADE_IN).set_trans(Tween.TRANS_SINE)
 	await tw.finished
@@ -205,8 +298,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	tree.root.disable_3d = OS.get_environment("LOAD_DRAW") == ""
 
 	_phase("curtain up")
-	# 2. load on a thread
+	# 2. load on a thread, now that the toy is up and moving
 	var packed: PackedScene = null
+	if ResourceLoader.load_threaded_request(path, "", true) != OK:
+		push_warning("Loading: threaded load refused for %s, loading directly" % path)
 	while true:
 		var prog := []
 		var st := ResourceLoader.load_threaded_get_status(path, prog)
@@ -225,10 +320,8 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# thread, and kept, so nothing has to compile in the middle of a frame.
 	if _kept.is_empty():
 		_start_warm()
-		while _warm.is_alive():
+		while _warm and _warm.is_alive() and not _scripts_ready:
 			await tree.process_frame
-		_kept = _warm.wait_to_finish()
-		_warm = null
 
 	_phase("scene file read, scripts warm")
 	# 3. swap the scenes and build the new one, a slice per frame
@@ -310,6 +403,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_curtain = null
 	_vignette = null
 	busy = false
+	_prepare_next()
 	finished.emit()
 	if not _next.is_empty() and not busy:
 		var n := _next
@@ -379,6 +473,9 @@ static func _small(n: Node) -> bool:
 
 
 func _process(delta: float) -> void:
+	if _warm and not _warm.is_alive():
+		_kept = _warm.wait_to_finish()
+		_warm = null
 	if _curtain == null:
 		return
 	if _hold_mouse and Input.mouse_mode != Input.MOUSE_MODE_VISIBLE:
@@ -428,6 +525,8 @@ func _pick(info: Dictionary) -> LoadingVignette:
 	if pool.is_empty():
 		pool = all
 	var chosen: String = pool[randi() % pool.size()]
+	if pool.has(_prepared):
+		chosen = _prepared   # its painting is (being) read already
 	if info.has("vignette") and all.has(String(info.vignette)):   # tests / previews
 		_last.append(String(info.vignette))
 		return load(VIGNETTE_DIR + String(info.vignette) + ".gd").new()
@@ -440,7 +539,7 @@ func _pick(info: Dictionary) -> LoadingVignette:
 				v.free()
 			if _tags[n].has(region):
 				fitting.append(n)
-		if not fitting.is_empty():
+		if not fitting.is_empty() and not fitting.has(chosen):
 			chosen = fitting[randi() % fitting.size()]
 	_last.append(chosen)
 	while _last.size() > 4:

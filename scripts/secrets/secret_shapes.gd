@@ -264,15 +264,25 @@ static func flags(tm: TownMesh, a: Vector3, b: Vector3, wide: float, key: String
 
 ## Loose stones: `list` holds [position, size (Vector3), cut]. One mesh.
 static func stones(root: Node3D, list: Array, rng: RandomNumberGenerator, name_ := "Stones", kind := "wall", theme := "") -> MeshInstance3D:
+	return _add(root, stones_mesh(list, rng), material(kind, theme), name_)
+
+
+## The mesh of stones() alone: pure work, safe on a worker thread.
+static func stones_mesh(list: Array, rng: RandomNumberGenerator) -> ArrayMesh:
 	var m := BeyondRocks.Shell.new()
 	for s: Array in list:
 		var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.2), rng.randf() * TAU, rng.randfn(0, 0.2)))
 		BeyondRocks._stone(m, rng, 4 if (s[1] as Vector3).length() > 2.2 else (3 if (s[1] as Vector3).length() > 1.0 else 2), s[2], Transform3D(turn * Basis.from_scale(s[1]), s[0]))
-	return _add(root, m.commit(null, true), material(kind, theme), name_)
+	return m.commit(null, true)
 
 
 ## Dripstone in the cave's own rock: ringed, knobbed, never quite straight.
 static func dripstone(root: Node3D, list: Array, rng: RandomNumberGenerator, theme: String) -> void:
+	_add(root, dripstone_mesh(list, rng), material("wall", theme), "Dripstone")
+
+
+## The mesh of dripstone() alone: pure work, safe on a worker thread.
+static func dripstone_mesh(list: Array, rng: RandomNumberGenerator) -> ArrayMesh:
 	var m := BeyondRocks.Shell.new()
 	var n := FastNoiseLite.new()
 	n.frequency = 1.1
@@ -302,7 +312,7 @@ static func dripstone(root: Node3D, list: Array, rng: RandomNumberGenerator, the
 				for q: int in [a, b, b + 14, a, b + 14, a + 14]:
 					idx.append(q)
 		m.add(pts, idx, deep, rng.randf(), up < 0.0)
-	_add(root, m.commit(null, true), material("wall", theme), "Dripstone")
+	return m.commit(null, true)
 
 
 ## A toadstool: a bent stalk with a skirt, a cap with a rolled rim and gills.
