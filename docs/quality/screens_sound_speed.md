@@ -12,7 +12,7 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | HUD: health, stamina, minimap, compass | todo | | |
 | inventory | todo | | good; Equip and Drop now always in view |
 | map and fast travel | todo | | land beyond good; opens on the southern half, nothing says more lies north |
-| skill tree | todo | | good |
+| skill tree | review | each of the 152 skills has its own picture (were random strokes); names readable over the lines; all nine trees opened at 1280x720 | good |
 | quests | todo | | good |
 | shops and forge | todo | | |
 | friends and people | todo | | good |
@@ -50,9 +50,9 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | ash | todo | | |
 | fog and haze | todo | | |
 | weapon trails | todo | | |
-| spells and abilities | fixing | all rebuilt, each school its own stuff; filmed near, 15 m, night, and on a boar in the Vale; steel still weak on grass (PR 170) | good; steel needs more punch |
+| spells and abilities | review | all rebuilt, each school its own stuff (PR 170); steel now solid blades that stick in the ground with sparks, casts light the ground at night; new blades not yet seen on real grass | good; steel needs more punch |
 | hits and blood | review | blood drops, sparks as needles and a short star; filmed on the stage by day and night (PR 170) | |
-| boss hazards | fixing | shock ring, burning ground, beam, stone/ice/root eruptions rebuilt; warning discs still to be seen on snow, sand and at night (PR 170) | |
+| boss hazards | review | rebuilt (PR 170); warnings glow with a dark rim; the disc seen on snow, red sand, ash, Nightfold and Vale; the 23 h Nightfold picture is missing | |
 | fire, smoke and embers | todo | | |
 | loot lights | todo | | |
 | gate glow and seals | todo | | |

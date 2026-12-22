@@ -58,8 +58,12 @@ func _check_data() -> void:
 		ok(t.get("is_class", false), "%s: class tree first" % cls)
 		ok(t.nodes.size() == 22, "%s: 22 class skills (has %d)" % [cls, t.nodes.size()])
 		var spots := {}
+		var signs := {}
 		var actives := 0
 		for n in t.nodes:
+			ok(SkillGlyph.has(n.id), "%s: %s has a picture" % [cls, n.id])
+			ok(not signs.has(SkillGlyph.SIGNS.get(n.id)), "%s: %s has its own picture" % [cls, n.id])
+			signs[SkillGlyph.SIGNS.get(n.id)] = true
 			ok(not spots.has(n.pos), "%s: %s has its own spot" % [cls, n.id])
 			spots[n.pos] = true
 			ok(String(n.id).begins_with(_tree(cls) + "_"), "%s: id prefix %s" % [cls, n.id])

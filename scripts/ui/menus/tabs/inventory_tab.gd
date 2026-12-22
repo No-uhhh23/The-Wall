@@ -310,7 +310,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	if not keys.is_empty():
 		var grid := GridContainer.new()
 		grid.columns = 3
-		grid.add_theme_constant_override("h_separation", 14)
+		grid.add_theme_constant_override("h_separation", 9)
 		grid.add_theme_constant_override("v_separation", 2)
 		for k in keys:
 			var v: float = float(stats.get(k, 0))

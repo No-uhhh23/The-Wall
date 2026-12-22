@@ -609,12 +609,8 @@ class SkillCanvas extends Control:
 		if n.id == _flash_id and _flash_t > 0.0:
 			draw_arc(c, r + 4 + (1.0 - _flash_t) * 26.0, 0, TAU, 48, Color(C.gold_bright, _flash_t), 2.0, true)
 		var rune_col: Color = C.ivory if rank > 0 else (Color(acc, 0.9) if avail else Color(C.faint, 0.7 if level_ok else 0.4))
-		SkillGlyph.draw(self, c, r * 0.5, String(n.id), rune_col, kind)
+		SkillGlyph.draw(self, c, r * 0.56, String(n.id), rune_col, kind)
 		var mx: int = n.max
-		if mx > 1:
-			for i in mx:
-				var px := c + Vector2((i - (mx - 1) * 0.5) * 9.0, r + 9)
-				UiTheme.draw_diamond(self, px, 2.6, acc.lerp(C.gold_bright, 0.3) if i < rank else Color(C.faint, 0.5), i < rank, 1.0)
 		# Name under each star.
 		var fs := 11
 		var lines: Array = [String(n.name)]
@@ -623,8 +619,14 @@ class SkillCanvas extends Control:
 			var words: PackedStringArray = String(n.name).split(" ")
 			var half := int(ceil(words.size() / 2.0))
 			lines = [" ".join(words.slice(0, half)), " ".join(words.slice(half))]
-		var ny := c.y + r + (22.0 if mx > 1 else 15.0)
+		var ny := c.y + r + (23.0 if mx > 1 else 15.0)
 		var ncol: Color = C.ivory if rank > 0 else (C.dim if level_ok else Color(C.faint, 0.6))
 		for li in lines.size():
 			var nsz := bf.get_string_size(lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			# a dark breath behind it, so the lines between the stars don't cross the letters
+			draw_string_outline(bf, Vector2(c.x - nsz.x * 0.5, ny + li * 12.0), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 7, Color(0.13, 0.145, 0.185, 0.96))
 			draw_string(bf, Vector2(c.x - nsz.x * 0.5, ny + li * 12.0), lines[li], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, ncol)
+		if mx > 1:
+			for i in mx:
+				var px := c + Vector2((i - (mx - 1) * 0.5) * 9.0, r + 9)
+				UiTheme.draw_diamond(self, px, 2.6, acc.lerp(C.gold_bright, 0.3) if i < rank else Color(C.faint, 0.5), i < rank, 1.0)

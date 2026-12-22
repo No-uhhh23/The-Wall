@@ -3675,3 +3675,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - One-shot CPUParticles3D: set `emitting = false`, add, place, then `emitting = true`. Otherwise the first puffs start at the origin.
 - A tree drawn on its own (`PlantMesh.lod`) needs a MultiMesh with instance colours and a PlantField somewhere in the scene, or only its
   far shape shows.
+- Night: `SpellArt.cast_light` gives one short light per cast (no shadows, at most 4 alive). Attack warnings: `MobTelegraphs.light_up` puts a
+  glowing line with a dark rim on a ground decal, so it reads on snow, sand, ash and at night; use it for any new "get out" mark.
+- Skill signs: `scripts/skills/skill_glyph.gd`. SIGNS gives each skill a picture, never the same one twice in a tree; `tests/skills_test.gd`
+  fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
