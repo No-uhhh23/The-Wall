@@ -166,6 +166,11 @@ def aldervane(d):
     s.tufts(170, lambda P, N, b: s.isin("body", "neck") * ss(.5, .95, N[:, 1]), .055, .013, moss, light(moss, .25), lift=.8, jitter=.8, flat=.3, kind=SKIN); return s
 
 
+def ruff(s):
+    """1 behind the jaw, 0 on the face: where a mane may grow."""
+    return lambda P: ss(.03, -.03, (P - s.P0) @ s.fd)
+
+
 def tail_of(s, r0, r1, n, angles, ring=None, par0="body", at=None):
     """A tail of any curve: one angle (up from straight back) a joint."""
     p = V3(0, s.y0 + .34 * s.by, -.94 * s.bz) if at is None else A(at); ln = s.tl / n; par = par0; s.T = [p]
@@ -194,8 +199,8 @@ def feline(s, big=1., mane=False):
 def azkar(d):
     """A red-maned lion with a bat's wings and a scorpion's tail."""
     s = Quad("azkar", d, nod=-.20, neck_y=.40, neck_up=.66, neck_out=.72, stance=.66, claws=1.35, lean=True); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
-    c, b = V3(.42, .225, .120), V3(.62, .44, .27); s.c.update(skin=c, belly=b); web, bone = V3(.20, .085, .060), V3(.20, .115, .080); mane, tip = V3(.150, .050, .032), V3(.33, .105, .045); ch = V3(.115, .060, .050)
-    s.trunk(hump=.10, tuck=.32, rump=.94, chest=1.10); s.neckline(1.15, 1.25, 1.2); s.limbs(1.16, low=dark(c, .15), claw=(.10, .08, .07), paw=1.20); feline(s, 1.1)
+    c, b = V3(.40, .255, .155), V3(.62, .44, .27); s.c.update(skin=c, belly=b); web, bone = V3(.20, .085, .060), V3(.20, .115, .080); mane, tip = V3(.115, .042, .028), V3(.29, .105, .050); ch = V3(.115, .060, .050)
+    s.trunk(hump=.10, tuck=.32, rump=.94, chest=1.10); s.neckline(1.15, 1.25, 1.2); s.limbs(1.16, low=dark(c, .15), claw=(.10, .08, .07), paw=1.20); feline(s, .85)
     s.ears(-.30 * hz, .66 * hy, .66 * hx, hy * .62, hx * .34, .50, .15); s.use(c, FUR, 0, 0)
     s.add("body", L([(bx * .45, y + .62 * by, .56 * bz, .08, .09, .10), (bx * .74, y + .52 * by, .32 * bz, .09, .12, .12), (bx * .60, y + .52 * by, -.10 * bz, .05, .06, .06)]), .06)
     S = V3(bx * .66, y + by * .68, bz * .38); E = S + V3(.33, .10, -.22); W_ = E + V3(.50, .08, .32); wing = Wing(s, S, E, W_, (1.38, 1.36, 1.18, .95), (bx * .55, y + by * .45, -bz * .58)); wing.arm(.048)
@@ -211,19 +216,19 @@ def azkar(d):
     s.shade(mix(b, (1, .95, .85), .25), s.isin("head", "jaw") * ss(.0, -.6, (s.P - s.P0) @ s.up / s.hy) * .6)
     fl = lambda p, n: unit(V3(p[0] * 1.6, -.35 - .5 * ss(s.P0[1], s.NB[1], p[1]), -1.0))
     ring_ = lambda P: ss(-.02, -.12, (P - s.P0) @ s.fd - .02)                            # behind the jaw, all the way round
-    s.tufts(430, lambda P, N, b_: s.isin("neck") * 1. + s.isin("body") * ss(.42 * bz, .72 * bz, P[:, 2]) + s.isin("head") * ring_(P) * .9, .24, .021, mane, tip, lift=.45, flow=fl, seg=4, curl=.15)
-    s.tufts(210, lambda P, N, b_: s.isin("neck", "body") * ss(.30, -.5, N[:, 1]) * ss(.45 * bz, .75 * bz, P[:, 2]), .27, .021, dark(mane, .25), tip, lift=.25, flow=lambda p, n: (0, -1, -.25), seg=4)
-    s.tufts(70, lambda P, N, b_: s.isin("head") * ring_(P) * ss(.3, .9, N[:, 1]) + s.isin("jaw") * ss(-.3, -.9, N[:, 1]) * .8, .15, .017, mane, tip, lift=.5, flow=lambda p, n: (0, -.3 if n[1] > 0 else -1, -1))
+    s.tufts(820, lambda P, N, b_: s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.42 * bz, .72 * bz, P[:, 2]) + s.isin("head") * ring_(P) * .9, .24, .0125, mane, tip, lift=.45, flow=fl, seg=4, curl=.15)
+    s.tufts(400, lambda P, N, b_: ruff(s)(P) * s.isin("neck", "body") * ss(.30, -.5, N[:, 1]) * ss(.45 * bz, .75 * bz, P[:, 2]), .27, .0125, dark(mane, .25), tip, lift=.25, flow=lambda p, n: (0, -1, -.25), seg=4)
+    s.tufts(130, lambda P, N, b_: s.isin("head") * ring_(P) * ss(.3, .9, N[:, 1])  , .15, .011, mane, tip, lift=.5, flow=lambda p, n: (0, -.3 if n[1] > 0 else -1, -1))
     s.tufts(110, lambda P, N, b_: s.isin("fl_u", "fr_u", "fl_l", "fr_l") * ss(-.2, -.8, N[:, 2]), .12, .014, dark(c, .35), None); return s
 
 
 # ----------------------------------------------------------------- the winter stag
 def hoarking(d):
     """An elk as old as the snow: a crown of antlers, a ruff to its knees, frost in its coat."""
-    s = Quad("hoarking", d, hoof=True, nod=-.50, neck_up=.88, neck_out=.52, neck_y=.40, stance=.56, limb=1.); s.meta["hoof"] = True; r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz, sn = s.hx, s.hy, s.hz, s.sn
-    c, b, ice = V3(.42, .40, .385), V3(.74, .75, .77), V3(.62, .80, .92); s.c.update(skin=c, belly=b); wood, old = V3(.215, .165, .130), V3(.56, .50, .43)
-    s.trunk(hump=.20, tuck=.26, rump=.95, chest=1.08); s.neckline(1.15, 1.25, 1.35); s.limbs(1.14, low=dark(c, .55), claw=(.10, .095, .10)); grazer(s); s.ears(-.30 * hz, .42 * hy, .74 * hx, hy * 1.25, hx * .36, 1.0, .25, .25); s.tail(3, s.lr * .7, .6, .8); s.go(.0118, 10500)
-    s.shade(light(b, .4), s.isin("body", "neck") * ss(.55, .95, s.N[:, 1]) * .75); s.shade(dark(c, .45), s.isin("head") * ss(.25, .9, (s.P - s.P0) @ s.fd / hz) * .55); s.shade(b, s.isin("body", "tail") * ss(-.85, -1.02, s.P[:, 2] / bz) * .9)
+    s = Quad("hoarking", d, hoof=True, nod=-.50, neck_up=.88, neck_out=.52, neck_y=.40, stance=.56, limb=.84); s.meta["hoof"] = True; r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz, sn = s.hx, s.hy, s.hz, s.sn
+    c, b, ice = V3(.42, .40, .385), V3(.74, .75, .77), V3(.74, .84, .90); s.c.update(skin=c, belly=b); wood, old = V3(.215, .165, .130), V3(.56, .50, .43)
+    s.trunk(hump=.20, tuck=.26, rump=.95, chest=1.08); s.neckline(1.15, 1.25, 1.35); s.limbs(1.14, low=dark(c, .55), claw=(.10, .095, .10)); grazer(s); s.tongue(.40 * hz, .70 * hz + .80 * sn, -.47 * hy, .36 * hx); s.ears(-.30 * hz, .42 * hy, .74 * hx, hy * 1.25, hx * .36, 1.0, .25, .25); s.tail(3, s.lr * .7, .6, .8); s.go(.0118, 10500)
+    s.shade(light(b, .4), s.isin("body", "neck") * ss(.55, .95, s.N[:, 1]) * .75); s.shade(dark(c, .30), s.isin("head") * ss(.25, .9, (s.P - s.P0) @ s.fd / hz) * .55); s.shade(b, s.isin("body", "tail") * ss(-.85, -1.02, s.P[:, 2] / bz) * .9)
     Y = lambda t, u, x: s.P0 + V3(x * hx, u * hy, t * hz); tube_ = lambda rows, n, **k: s.tube([tuple(Y(*q[:3])) + (q[3],) for q in rows], "head", wood, old, BARK, sides=8, n=n, ridge=.05, mirror=True, **k)
     tube_([(-.10, .70, .40, .040), (-.50, 1.45, 1.35, .037), (-1.05, 2.45, 2.75, .033), (-1.10, 3.80, 3.85, .027), (-.45, 5.20, 4.15, .018), (.15, 6.15, 3.75, .003)], 34)                                 # the beam
     for rows, n in (([(-.20, .85, .60, .028), (.55, .95, 1.00, .022), (1.35, 1.55, 1.15, .013), (1.70, 2.45, 1.00, .002)], 14), ([(-.42, 1.25, 1.10, .026), (.40, 1.65, 1.85, .020), (1.10, 2.55, 2.10, .011), (1.25, 3.35, 1.95, .002)], 14),
@@ -231,12 +236,12 @@ def hoarking(d):
                     ([(-1.02, 4.00, 3.95, .021), (-.75, 4.75, 5.05, .013), (-.35, 5.75, 5.45, .002)], 12), ([(-.60, 5.00, 4.12, .017), (-1.10, 6.00, 3.80, .010), (-1.15, 6.75, 3.35, .002)], 10), ([(-.95, 2.30, 2.55, .018), (-1.75, 2.80, 2.75, .012), (-2.35, 3.45, 2.65, .002)], 10)): tube_(rows, n)
     for q in ((-.75, 1.75, 1.95), (-1.0, 2.25, 2.5), (-1.12, 3.2, 3.4), (-1.05, 3.7, 3.8), (-.8, 4.5, 4.05), (.30, 1.45, 1.75), (.05, 2.90, 3.15), (-1.55, 3.5, 3.7), (-.75, 4.6, 5.0), (.80, 1.0, 1.05)): s.crystal(Y(*q) - V3(0, .02, 0), (r.uniform(-.06, .06), -1, r.uniform(-.06, .06)), r.uniform(.008, .013), r.uniform(.07, .20), "head", ice, light(ice, .5), mirror=True, sides=4)
     frost = light(b, .55); down = lambda p, n: (p[0] * .5, -1, -.22)
-    s.tufts(420, lambda P, N, bb: s.isin("neck") * 1. + s.isin("body") * ss(.45 * bz, .85 * bz, P[:, 2]), .25, .019, mix(c, b, .35), frost, lift=.30, flow=down, seg=4, curl=.12)
-    s.tufts(230, lambda P, N, bb: s.isin("neck", "body") * ss(.2, -.7, N[:, 1] - N[:, 2] * .5) * ss(.40 * bz, .80 * bz, P[:, 2]), .36, .019, c, frost, lift=.18, flow=down, seg=4, curl=.08)
-    s.tufts(150, lambda P, N, bb: s.isin("body") * ss(-.1, -.7, N[:, 1]), .17, .015, c, b, lift=.2, flow=lambda p, n: (0, -1, -.3)); s.tufts(200, lambda P, N, bb: s.isin("body") * ss(.1, .8, N[:, 1]), .10, .015, None, frost, lift=.35)
-    s.tufts(46, lambda P, N, bb: s.isin("jaw") * ss(-.2, -.8, N[:, 1]), .15, .012, c, frost, lift=.2, flow=lambda p, n: (0, -1, -.1)); s.tufts(110, lambda P, N, bb: s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(-.1, -.8, N[:, 2]), .10, .012, dark(c, .4), frost, lift=.25, flow=lambda p, n: (0, -1, -.4)); s.tufts(40, lambda P, N, bb: s.isin("tail"), .13, .015, frost, None, flow=lambda p, n: (0, -.8, -1))
+    s.tufts(760, lambda P, N, bb: s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.45 * bz, .85 * bz, P[:, 2]), .25, .0125, mix(c, b, .35), frost, lift=.30, flow=down, seg=4, curl=.12)
+    s.tufts(400, lambda P, N, bb: ruff(s)(P) * s.isin("neck", "body") * ss(.2, -.7, N[:, 1] - N[:, 2] * .5) * ss(.40 * bz, .80 * bz, P[:, 2]), .36, .0125, c, frost, lift=.18, flow=down, seg=4, curl=.08)
+    s.tufts(220, lambda P, N, bb: s.isin("body") * ss(-.1, -.7, N[:, 1]), .17, .010, c, b, lift=.2, flow=lambda p, n: (0, -1, -.3)); s.tufts(280, lambda P, N, bb: s.isin("body") * ss(.1, .8, N[:, 1]), .10, .010, None, frost, lift=.35)
+    s.tufts(60, lambda P, N, bb: s.isin("jaw") * ss(-.2, -.8, N[:, 1]) * ss(.05, -.05, (P - s.P0) @ s.fd - .75 * hz), .15, .009, c, frost, lift=0., jitter=.12, curl=0., flow=lambda p, n: (0, -1, -.1)); s.tufts(110, lambda P, N, bb: s.isin("fl_l", "fr_l", "hl_l", "hr_l", "fl_f", "fr_f", "hl_f", "hr_f") * ss(-.1, -.8, N[:, 2]), .10, .012, dark(c, .4), frost, lift=.25, flow=lambda p, n: (0, -1, -.4)); s.tufts(40, lambda P, N, bb: s.isin("tail"), .13, .015, frost, None, flow=lambda p, n: (0, -.8, -1))
     m = np.where(s.isin("body") & (s.N[:, 1] > .55) & (np.abs(s.P[:, 0]) < .20) & (s.P[:, 2] > .35 * bz))[0]
-    for i in r.choice(m, 14): s.crystal(s.P[i], s.N[i] + V3(0, .3, -.8) + r.normal(size=3) * .15, r.uniform(.012, .022), r.uniform(.08, .20), s.dom[i], ice, light(ice, .5))
+    for i in r.choice(m, 9): s.crystal(s.P[i], s.N[i] + V3(0, .3, -.8) + r.normal(size=3) * .15, r.uniform(.012, .022), r.uniform(.08, .20), s.dom[i], ice, light(ice, .5))
     return s
 
 
@@ -245,7 +250,7 @@ def umbrel(d):
     """A black panther the size of a horse. The marks on its coat are stars, and they hold still when it moves fast."""
     s = Quad("umbrel", d, nod=-.16, neck_y=.32, neck_up=.40, neck_out=.92, stance=.60, claws=1.2, lean=True); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz = s.hx, s.hy, s.hz
     c, b, star = V3(.058, .056, .078), V3(.105, .100, .135), V3(.66, .72, .86); s.c.update(skin=c, belly=b)
-    s.trunk(hump=.08, tuck=.36, rump=1.0, chest=1.04); s.neckline(1.05, 1.15, 1.1); s.limbs(1.12, low=dark(c, .1), claw=(.62, .64, .70), paw=1.18); feline(s, 1.25); s.ears(-.32 * hz, .68 * hy, .62 * hx, hy * .66, hx * .36, .42, .12); s.use(c, FUR, 0, 0)
+    s.trunk(hump=.08, tuck=.36, rump=1.0, chest=1.04); s.neckline(1.05, 1.15, 1.1); s.limbs(1.12, low=dark(c, .1), claw=(.62, .64, .70), paw=1.18); feline(s, .78); s.ears(-.32 * hz, .68 * hy, .62 * hx, hy * .66, hx * .36, .42, .12); s.use(c, FUR, 0, 0)
     tail_of(s, .052, .030, 7, (-.50, -.62, -.50, -.20, .22, .60, .80)); s.go(.0110, 13000)
     P, N = s.P, s.N; s.shade(V3(.100, .092, .150), s.isin("body", "neck", "hl_u", "hr_u", "fl_u", "fr_u") * ss(.1, .9, N[:, 1]) * .65)
     side = np.where(s.isin("body", "hl_u", "hr_u", "fl_u", "fr_u", "neck") & (N[:, 1] > -.25) & (P[:, 0] > .03))[0]; got = []
@@ -260,9 +265,9 @@ def umbrel(d):
         for j in o:
             q = [near(s, lerp(P_[i], P_[j], t)) for t in (0, .25, .5, .75, 1)]; pts = [s.P[v] + s.N[v] * .0015 for v in q]
             if P_[i][2] < P_[j][2] or j > 8: s.tube([tuple(v) + (.0014,) for v in pts], lambda k, q=q: {s.dom[q[min(k // 3, 4)]].replace("r_", "*_") if s.dom[q[min(k // 3, 4)]][:2] in ("fr", "hr") else s.dom[q[min(k // 3, 4)]]: 1}, star * .75, None, HORN, sides=3, n=5, mirror=True)
-    s.tufts(300, lambda P, N, bb: s.isin("neck") * 1. + s.isin("body") * ss(.35 * bz, .80 * bz, P[:, 2]) * ss(-.6, .2, N[:, 1]), .15, .015, dark(c, .1), V3(.16, .15, .24), lift=.38, seg=4, curl=.1)
-    s.tufts(46, lambda P, N, bb: s.isin("head") * ss(-.05, -.7, ((P - s.P0) @ s.fd) / hz) + s.isin("jaw") * ss(-.4, -.9, N[:, 1]) * .5, .10, .013, c, V3(.16, .15, .24), lift=.4)
-    s.tufts(120, lambda P, N, bb: s.isin("tail5", "tail6") * 1. + s.isin("tail4") * .4, .17, .014, c, V3(.20, .19, .30), lift=.35, flow=lambda p, n: (0, .1, -1), seg=4); s.tufts(80, lambda P, N, bb: s.isin("fl_u", "fr_u", "hl_u", "hr_u") * ss(-.3, -.9, N[:, 2]), .09, .011, c, None)
+    s.tufts(520, lambda P, N, bb: s.isin("neck") * ruff(s)(P) + s.isin("body") * ss(.35 * bz, .80 * bz, P[:, 2]) * ss(-.6, .2, N[:, 1]), .12, .0085, dark(c, .1), V3(.16, .15, .24), lift=.38, seg=4, curl=.1)
+    s.tufts(80, lambda P, N, bb: s.isin("head") * ss(-.05, -.7, ((P - s.P0) @ s.fd) / hz)  , .09, .008, c, V3(.16, .15, .24), lift=.4)
+    s.tufts(230, lambda P, N, bb: s.isin("tail5", "tail6") * 1. + s.isin("tail4") * .4, .17, .009, c, V3(.20, .19, .30), lift=.35, flow=lambda p, n: (0, .1, -1), seg=4); s.tufts(130, lambda P, N, bb: s.isin("fl_u", "fr_u", "hl_u", "hr_u") * ss(-.3, -.9, N[:, 2]), .08, .008, c, None)
     for k in range(4):                                                                     # whiskers
         o = s.H(.55 * hz + .75 * s.sn, (-.12 - .05 * k) * hy, .40 * hx); s.tube([tuple(o) + (.0022,), tuple(o + V3(.09, .015 - .012 * k, -.01)) + (.0016,), tuple(o + V3(.17, -.005 - .025 * k, -.05)) + (.0004,)], "head", (.62, .62, .68), None, HORN, sides=3, n=5, mirror=True)
     return s
