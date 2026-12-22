@@ -67,4 +67,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = trim_color.rgb * edge * trim_glow;
+	if (darkest > 0.0) { EMISSION += moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); }
 }
