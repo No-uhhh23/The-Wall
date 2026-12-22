@@ -1874,6 +1874,13 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
 
+- **Birds, Dec 22** (Noah: "too geometric ... more realistic, though keep them representational
+  and shadow-esque"): `scripts/ui/loading/bird_shadows.gd` (preload it, no class_name). Cranes in
+  floating_isles, vultures in sunscar_mesas. Jointed 3D birds flattened to silhouettes: the wingbeat
+  is worked out once on a worker thread into a small texture, the shader poses and soft-edges them,
+  one draw for all (~2 us of script per bird). Shapes are the `CRANE` / `VULTURE` tables; look at
+  every pose with `tests/bird_shadow_shots.gd`.
+
 ## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
 
 Noah: "The cave needs SEVERE work", floor, walls and lighting "underwhelming". Nine
