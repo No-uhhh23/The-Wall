@@ -191,6 +191,14 @@ static func duel_ring(parent: Node3D, center: Vector3, radius: float) -> Node3D:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 2.5, 0), at - Vector3(0, 4.0, 0), 1))
 		if hit and not hit.collider is CharacterBody3D:
 			at.y = hit.position.y
+			# none on a stall's roof, past a wall or over the edge
+			if absf(at.y - center.y) > 1.3:
+				continue
+			var wall := space.intersect_ray(PhysicsRayQueryParameters3D.create(center + Vector3.UP, at + Vector3.UP - out * 0.1, 1))
+			if wall and not wall.collider is CharacterBody3D:
+				continue
+		elif hit.is_empty():
+			continue
 		var stake := _stake(ArtStyle.PALETTE.crimson if i % 2 else ArtStyle.PALETTE.gold)
 		root.add_child(stake)
 		stake.global_position = at - Vector3(0, 1.7, 0)

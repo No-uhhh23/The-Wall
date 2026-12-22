@@ -179,6 +179,10 @@ func _run() -> void:
 	pm.size = Vector2(80, 80)
 	ground.mesh = pm
 	ground.material_override = load("res://art/materials/ground_grass.tres")
+	if opt.has("snow"):      # does a pale effect still show on white?
+		var white := StandardMaterial3D.new()
+		white.albedo_color = Color(0.86, 0.89, 0.94)
+		ground.material_override = white
 	body.add_child(ground)
 	world.add_child(body)
 	cam = Camera3D.new()

@@ -233,11 +233,12 @@ static func sources(part: StringName) -> Array:
 	return _sources.get(part, [])
 
 
-## "Thornback Boar (The Verdant Vale)" for the recipe list.
+## "Thornback Boar (The Verdant Vale)" for the recipe list; monsters that roam
+## several regions go by name alone, or the line runs to five rows.
 static func source_text(part: StringName) -> String:
 	var out: Array = []
 	for s in sources(part).slice(0, 2):
-		out.append("%s (%s)" % [s.name, s.where])
+		out.append(String(s.name) if " and " in s.where else "%s (%s)" % [s.name, s.where])
 	if out.is_empty():
 		return "chests and monsters beyond the Wall" if ShopCatalog.is_ore(part) else "beyond the Wall"
 	return " or ".join(out) + (", and chests" if ShopCatalog.is_ore(part) else "")

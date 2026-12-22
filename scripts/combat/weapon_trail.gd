@@ -2,8 +2,8 @@ class_name WeaponTrail
 extends MeshInstance3D
 ## A ribbon that follows the real blade during a swing: each frame it samples
 ## two points on the weapon (near the hand and the tip) in world space and
-## draws a fading strip through the last few samples. Lives in world space
-## (top_level), so it trails behind the body as it lunges.
+## draws a fading strip through the last few samples. The strip moves along with
+## the swinger: left behind in the world, a lunge bent the arc into a hook.
 ##
 ##   var t := WeaponTrail.ensure(weapon_model)   # once per weapon model
 ##   t.start(color, heavy)                       # at the strike
@@ -24,6 +24,7 @@ var _im: ImmediateMesh
 var _mat: StandardMaterial3D
 var _listening := false
 var _body: Node3D              # who swings it
+var _stood := Vector3.ZERO     # where they stood at the last sample
 
 
 ## The trail for a weapon model (built by WeaponBuilder or a placeholder):
@@ -86,6 +87,12 @@ func _listen(on: bool) -> void:
 
 
 func _before_draw() -> void:
+	if is_instance_valid(_body) and _body.is_inside_tree():
+		var moved := _body.global_position - _stood
+		_stood = _body.global_position
+		for s in _samples:
+			s[0] += moved
+			s[1] += moved
 	if _active and is_inside_tree():
 		_sample()
 	_rebuild()
@@ -101,6 +108,7 @@ func start(col: Color, heavy := false) -> void:
 	while n and not n is CharacterBody3D:
 		n = n.get_parent()
 	_body = n as Node3D
+	_stood = _body.global_position if _body else Vector3.ZERO
 	set_process(true)
 	_listen(true)
 
@@ -155,19 +163,28 @@ func _rebuild() -> void:
 	bases.append(_samples[n - 1][0])
 	tips.append(_samples[n - 1][1])
 	ages.append(_samples[n - 1][2])
-	# Across the blade: nothing at the hand, the colour, the bright cut, and soft air past the point.
-	const ACROSS := [0.0, 0.5, 0.86, 1.04]
+	bases = _round_off(bases)
+	tips = _round_off(tips)
+	# Across the blade: nothing at the hand, the colour, the bright cut, and a thin warm edge that
+	# holds against snow, and soft air past the point.
+	const ACROSS := [0.0, 0.5, 0.86, 0.97, 1.05]
+	# How far behind the blade each piece lies, along the arc: the stroke is widest
+	# and brightest at the steel, and the end where it began goes first.
+	var behind := PackedFloat32Array([0.0])
+	for i in range(1, tips.size()):
+		behind.append(behind[i - 1] + tips[i].distance_to(tips[i - 1]))
+	var whole := maxf(behind[behind.size() - 1], 0.01)
 	var rows := []
 	for i in bases.size():
 		var fade := clampf(1.0 - ages[i] / life, 0.0, 1.0)
-		fade = pow(fade, 1.3)
-		var along := float(i) / (bases.size() - 1)
-		var a := fade * (1.0 - along * 0.5)
+		var along := behind[i] / whole
+		var a := pow(fade, 0.8) * pow(1.0 - along, 0.9)
 		# Hot white at the edge, weapon colour toward the hand.
 		var hot := Color(2.2, 2.1, 1.9).lerp(color, 0.12)
-		var b := bases[i].lerp(tips[i], 1.0 - 0.7 * width_scale)
-		rows.append([b, tips[i], [Color(color, 0.0), Color(color.lerp(Color(1, 1, 1), 0.55), a * 0.5), Color(hot, a), Color(hot, 0.0)]])
-	for band in 3:
+		var b := bases[i].lerp(tips[i], 1.0 - 0.7 * width_scale * (1.0 - along * 0.75))
+		rows.append([b, tips[i], [Color(color, 0.0), Color(color.lerp(Color(1, 1, 1), 0.3), a * (0.75 if width_scale > 1.0 else 0.55)), Color(hot, a),
+				Color(color.darkened(0.55), a * 0.75), Color(color.darkened(0.55), 0.0)]])
+	for band in ACROSS.size() - 1:
 		_im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 		for r: Array in rows:
 			for k in [band, band + 1]:
@@ -176,13 +193,26 @@ func _rebuild() -> void:
 		_im.surface_end()
 
 
+## The wrist turns the blade a frame before the arm brings it down, which leaves a
+## dent in the stroke. Each point becomes the mean of its neighbours; both ends stay.
+static func _round_off(p: PackedVector3Array) -> PackedVector3Array:
+	var out := p.duplicate()
+	for i in p.size():
+		var r := mini(mini(i, p.size() - 1 - i), SUBDIV + 2)
+		var sum := Vector3.ZERO
+		for k in range(i - r, i + r + 1):
+			sum += p[k]
+		out[i] = sum / (2 * r + 1)
+	return out
+
+
 ## From one blade direction to the next. Nearly half a turn could go either way
 ## round: it goes over the front, never through the swinger's back.
 func _swing(a: Vector3, b: Vector3, t: float) -> Vector3:
 	if a.angle_to(b) < 1.9:
 		return a.slerp(b, t)
 	var front := Vector3.UP * 0.8
-	if _body:
+	if is_instance_valid(_body):
 		front -= _body.global_basis.z.normalized()
 	var mid := ((a.normalized() + b.normalized()) * 0.5 + front).normalized() * lerpf(a.length(), b.length(), 0.5)
 	return a.slerp(mid, t * 2.0) if t < 0.5 else mid.slerp(b, t * 2.0 - 1.0)

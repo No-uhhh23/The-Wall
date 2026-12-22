@@ -299,8 +299,8 @@ func _refresh() -> void:
 		if price > 0:
 			sellable += 1
 		_pack.add_child(_row("pack", i, it, int(e.count), price, price > 0, true,
-				"best price for ore" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
-				else ("best price: collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
+				"best price" if shop.has("ore_rate") and ShopCatalog.is_ore(it.id)
+				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
 	if PlayerData.bag.is_empty():
 		_pack.add_child(_empty("Your pack is empty."))
 	_pack_caption.text = "%d / %d slots  ·  %s" % [PlayerData.bag.size(), PlayerData.bag_capacity,
