@@ -19,6 +19,7 @@ const MOON := Color(0.36, 0.52, 0.95)
 
 var _mats: Array[ShaderMaterial] = []
 var _pools: Array[ShaderMaterial] = []
+var _fungus: ShaderMaterial
 var _beams: Array[ShaderMaterial] = []
 var _flames: Array[OmniLight3D] = []
 var _sky_lights: Array[Light3D] = []
@@ -57,6 +58,8 @@ func build(body: StaticBody3D) -> void:
 	solid.free()
 	for i in (info.pools as Array).size():
 		_pool(info.pools[i], i)
+	for q: Dictionary in info.fungi:
+		_mushrooms(q)
 	for s: Dictionary in info.shafts:
 		_shaft(s)
 	for l: Dictionary in info.lamps:
@@ -93,6 +96,40 @@ func _set_light(t: float) -> void:
 		_flames[i].light_energy = 2.0 * flick
 	for l in _sky_lights:
 		l.light_color = sky
+
+
+## A patch of glowing mushrooms: copies of one mesh, each bent, squashed and
+## turned its own way. The mesh carries its own simpler versions for far off.
+func _mushrooms(q: Dictionary) -> void:
+	if _fungus == null:
+		_fungus = ShaderMaterial.new()
+		_fungus.shader = preload("res://art/shaders/cave_mushroom.gdshader")
+		_mats.append(_fungus)
+	var c: Array = q.at[0]
+	var mid := Vector3(c[0], c[1], c[2])
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	mm.mesh = load(DIR + "mushroom.res")
+	mm.instance_count = q.at.size()
+	for i in mm.instance_count:
+		var a: Array = q.at[i]      # foot x y z, height, cap radius, lean x z, brightness
+		var own := fposmod(float(a[0]) * 7.31 + float(a[2]) * 3.17, 1.0)
+		var h: float = a[3]
+		var up := Vector3(a[5], h, a[6]).normalized()
+		var side := up.cross(Vector3(cos(own * TAU), 0, sin(own * TAU))).normalized()
+		mm.set_instance_transform(i, Transform3D(Basis(side, up, side.cross(up)) * h, Vector3(a[0], a[1], a[2]) - mid))
+		mm.set_instance_color(i, Color(q.c[0], q.c[1], q.c[2]))
+		mm.set_instance_custom_data(i, Color(float(a[4]) / h / 0.42, fposmod(own * 5.0, 1.0), own, a[7]))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = _fungus
+	mi.position = mid
+	mi.layers = CAVE_LAYER
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 95.0
+	add_child(mi)
 
 
 ## Black water, shaped to its basin, mirroring the hall baked from its middle.
