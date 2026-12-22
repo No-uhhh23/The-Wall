@@ -18,7 +18,7 @@ var _creak := 0.0
 
 func build() -> void:
 	var y := g(0, 0)
-	TownProps.grow(self, [["spreading", Transform3D(Basis(Vector3.UP, 1.9).scaled(Vector3.ONE * 2.0), Vector3(0, y - 0.1, 0)), Color(0.60, 0.20, 0.07)]])
+	TownProps.grow(self, [["spreading", Transform3D(Basis(Vector3.UP, 1.9 + PI * 0.75).scaled(Vector3.ONE * 2.0), Vector3(0, y - 0.1, 0)), Color(0.60, 0.20, 0.07)]])
 	var c := CylinderShape3D.new()
 	c.radius = 0.95
 	c.height = 5.0
@@ -27,10 +27,10 @@ func build() -> void:
 	var foot := g(AT.x, AT.z)
 	# The limb it hangs from: long, bare, worn pale where the ropes have rubbed.
 	var on := func(out: float, high: float, off := 0.0) -> Vector3: return WAY * out + WAY.cross(Vector3.UP) * off + Vector3(0, high, 0)
-	tm.tube([on.call(0.1, y + 3.7), on.call(1.4, y + 4.7, 0.1), on.call(3.2, foot + LIMB - 0.05, 0.12), on.call(5.0, foot + LIMB + 0.02, 0.05), on.call(6.6, foot + LIMB + 0.02), on.call(7.9, foot + LIMB + 0.45, -0.1), on.call(9.2, foot + LIMB + 1.3, 0.2)], [0.46, 0.34, 0.255, 0.215, 0.17, 0.10, 0.015], "log", 16)
+	tm.tube([on.call(-0.35, y + 2.9), on.call(1.5, y + 4.7, 0.1), on.call(3.2, foot + LIMB - 0.05, 0.12), on.call(5.0, foot + LIMB + 0.02, 0.05), on.call(6.6, foot + LIMB + 0.02), on.call(7.9, foot + LIMB + 0.45, -0.1), on.call(9.2, foot + LIMB + 1.3, 0.2)], [0.40, 0.36, 0.255, 0.215, 0.17, 0.10, 0.015], "log", 16)
 	tm.tube([on.call(6.9, foot + LIMB + 0.1), on.call(7.7, foot + LIMB + 0.05, 0.7), on.call(8.5, foot + LIMB + 0.55, 1.5)], [0.11, 0.06, 0.01], "log", 9)
 	tm.tube([on.call(3.6, foot + LIMB + 0.1), on.call(4.0, foot + LIMB + 0.8, -0.35), on.call(4.7, foot + LIMB + 1.7, -0.5)], [0.10, 0.055, 0.01], "log", 9)
-	commit("Limb", null, 420.0).material_override = look("swing_bark", "wonder_ware", {"base": Color(0.32, 0.26, 0.20), "deep": Color(0.075, 0.057, 0.045), "high": Color(0.47, 0.40, 0.31), "spot": Color(0.21, 0.21, 0.12), "spots": 0.5, "grain": Vector3(2.0, 15.0, 15.0), "grain_amount": 0.8, "gloss": 0.1, "baked": 0.0})
+	commit("Limb", null, 420.0).material_override = look("swing_bark", "wonder_ware", {"base": Color(0.45, 0.40, 0.33), "deep": Color(0.12, 0.10, 0.08), "high": Color(0.62, 0.56, 0.47), "spot": Color(0.21, 0.21, 0.12), "spots": 0.5, "grain": Vector3(2.0, 15.0, 15.0), "grain_amount": 0.8, "gloss": 0.1, "baked": 0.0})
 	add_child(_pivot)
 	_pivot.position = Vector3(AT.x, foot + LIMB - 0.14, AT.z)
 	sculpt("swing", look("swing_wood", "wonder_ware", {"base": Color(0.56, 0.47, 0.33), "deep": Color(0.20, 0.145, 0.09), "high": Color(0.74, 0.66, 0.51), "spot": Color(0.42, 0.36, 0.25), "spots": 0.4, "grain": Vector3(5.0, 45.0, 45.0), "grain_amount": 0.5, "gloss": 0.22}), Transform3D(Basis(), Vector3(0, -LONG, 0)), _pivot, 300.0)

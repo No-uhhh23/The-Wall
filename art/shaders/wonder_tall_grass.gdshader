@@ -23,12 +23,12 @@ void vertex() {
 	vec2 b = at - beast.xy;
 	float ahead = dot(b, beast.zw);
 	vec2 side = b - beast.zw * ahead;
-	float bow = exp(-dot(side, side) * 0.24) * smoothstep(3.2 + fast * 2.6, 0.4, ahead) * smoothstep(-2.2, 0.0, ahead);
+	float bow = exp(-dot(side, side) * 0.17) * smoothstep(3.2 + fast * 2.6, 0.4, ahead) * smoothstep(-2.2, 0.0, ahead);
 	lean += (beast.zw * 0.9 + normalize(side + 0.001) * 0.8) * bow * (0.6 + 1.0 * fast);
 	down = bow * (0.45 + 0.4 * fast);
 	for (int i = 0; i < 14; i++) {
 		vec2 q = at - path[i].xy;
-		float f = exp(-dot(q, q) * 0.42) * path[i].z;
+		float f = exp(-dot(q, q) * 0.34) * path[i].z;
 		lean += normalize(q + 0.001) * f * 0.9;
 		down = max(down, f * 0.95);
 	}
@@ -38,6 +38,8 @@ void vertex() {
 	down = max(down, me * 0.6);
 	float gust = sn_noise(at * 0.16 + vec2(TIME * 0.55, TIME * 0.18));
 	vec2 wind = vec2(0.30, 0.12) * (gust - 0.25) + vec2(sin(TIME * 2.3 + at.x * 1.7 + COLOR.g * 9.0), cos(TIME * 1.9 + at.y * 1.3)) * 0.035;
+	float near = exp(-dot(b, b) * 0.09) * (0.3 + 0.7 * fast);                      // it all shakes round it
+	wind += vec2(sin(TIME * 31.0 + at.x * 5.0 + COLOR.g * 9.0), cos(TIME * 27.0 + at.y * 6.0)) * 0.22 * near;
 	lean = lean + wind * (1.0 - down);
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	float h = w.y - root.y;

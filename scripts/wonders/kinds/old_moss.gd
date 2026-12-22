@@ -21,7 +21,7 @@ var _was := Transform3D()
 
 func build() -> void:
 	var shell := stone("moss_shell", Color(0.215, 0.185, 0.135), Color(0.34, 0.29, 0.20), Color(0.155, 0.215, 0.055), 0.75, 0.0)
-	var skin := look("moss_skin", "wonder_ware", {"base": Color(0.235, 0.225, 0.165), "deep": Color(0.060, 0.055, 0.042), "high": Color(0.40, 0.375, 0.275), "spot": Color(0.18, 0.205, 0.105), "spots": 0.6, "grain": Vector3(9, 14, 9), "grain_amount": 0.7, "gloss": 0.16})
+	var skin := look("moss_skin", "wonder_ware", {"base": Color(0.34, 0.32, 0.23), "deep": Color(0.095, 0.085, 0.062), "high": Color(0.52, 0.48, 0.35), "spot": Color(0.18, 0.205, 0.105), "spots": 0.6, "grain": Vector3(9, 14, 9), "grain_amount": 0.7, "gloss": 0.16})
 	_body = AnimatableBody3D.new()
 	_body.sync_to_physics = false
 	add_child(_body)

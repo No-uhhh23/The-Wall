@@ -87,7 +87,7 @@ func _blow(n: int, fast: float, size: float) -> void:
 		var out := Vector3(cos(a), 0, sin(a))
 		s.at = out * rng.randf_range(0.6, R) + Vector3(0, g(0, 0) + 0.3, 0)
 		s.v = out * rng.randf_range(0.2, 1.0) * fast * 0.45 + Vector3(0, rng.randf_range(0.3, 1.0) * fast, 0)
-		s.of = rng.randf_range(1.2, 2.6)
+		s.of = rng.randf_range(1.4, 3.4)
 		s.life = s.of
 		s.size = size * rng.randf_range(0.6, 1.4)
 
@@ -95,7 +95,7 @@ func _blow(n: int, fast: float, size: float) -> void:
 func _throw() -> void:
 	sound("drum_blast", Vector3(0, 0.6, 0), 4.0, 1.0, 160.0)
 	shake(0.7, 30.0)
-	_blow(60, 11.0, 2.6)
+	_blow(70, 15.0, 4.2)
 	var p := you()
 	if player and "velocity" in player and Vector2(p.x, p.z).length() < R + 0.3 and p.y < g(0, 0) + 3.0:
 		player.velocity.y = UP
@@ -117,7 +117,7 @@ func tick(delta: float, d: float) -> void:
 		if _wait < 2.0:
 			shake(0.05 + _wait * 0.08, 6.0)
 			if rng.randf() < delta * 26.0:
-				_blow(1, 2.5 + _wait * 2.0, 0.9)
+				_blow(1, 2.5 + _wait * 2.0, 1.3)
 		if _wait >= 2.0 and _wait - delta < 2.0:
 			_throw()
 		if _wait >= 2.0:
@@ -142,7 +142,7 @@ func tick(delta: float, d: float) -> void:
 		if s.life <= 0.0:
 			continue
 		s.life -= delta
-		s.v = s.v * (1.0 - delta * 1.6) + Vector3(0.25, 0.35, 0.1) * delta
+		s.v = s.v * (1.0 - delta * 1.1) + Vector3(0.25, 0.35, 0.1) * delta
 		s.at += s.v * delta
 		var t: float = 1.0 - s.life / s.of
 		_steam.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * maxf(float(s.size) * (0.4 + 1.2 * t) * smoothstep(0.0, 0.12, t) * smoothstep(1.0, 0.6, t), 0.001)), s.at))
