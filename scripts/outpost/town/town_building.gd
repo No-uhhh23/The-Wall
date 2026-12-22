@@ -474,7 +474,7 @@ func _hidden_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: boo
 		var c := Vector3(r.get_center().x, (FLOOR_TOP if y == 0.0 else y + t) - t / 2, r.get_center().y)
 		var s := BoxShape3D.new()
 		s.size = Vector3(r.size.x, t, r.size.y)
-		tm.add_shape(s, Transform3D(Basis(), c))
+		tm.add_shape(s, Transform3D(Basis(), c), mat)
 		tm.box(c - Vector3(0, 0.05, 0), Vector3(r.size.x, 0.05, r.size.y), mat, Vector3.ZERO, false)
 
 
@@ -502,7 +502,7 @@ func _stairs() -> void:
 		var foot: float = sr.z1
 		s.size = Vector3(1.4, 0.2, len)
 		var cz := Vector3(xc, rise / 2 - 0.1, foot - run / 2)
-		tm.add_shape(s, Transform3D(Basis(Vector3.RIGHT, ang), cz))
+		tm.add_shape(s, Transform3D(Basis(Vector3.RIGHT, ang), cz), "=bridge")
 		for i in n:
 			var yy := (i + 1) * rise / n
 			var z: float = foot - (i + 0.5) * run / n
@@ -513,7 +513,7 @@ func _stairs() -> void:
 	# walkable ramp (collision) with visible steps on top
 	s.size = Vector3(len, 0.2, 1.4)
 	var c := Vector3(sr.x0 + run / 2, rise / 2 - 0.1, zc)
-	tm.add_shape(s, Transform3D(Basis(Vector3.BACK, ang), c))
+	tm.add_shape(s, Transform3D(Basis(Vector3.BACK, ang), c), "=bridge")
 	for i in n:
 		var y := (i + 1) * rise / n
 		var x: float = sr.x0 + (i + 0.5) * run / n
@@ -1299,7 +1299,7 @@ func _interior() -> void:
 		var ramp := BoxShape3D.new()
 		ramp.size = Vector3(1.4, 0.2, sqrt(rise * rise + STAIR_RUN * STAIR_RUN))
 		var st := _stair_rect()
-		tm.add_shape(ramp, Transform3D(Basis(Vector3.RIGHT, atan2(rise, STAIR_RUN)), Vector3((st.x0 + st.x1) / 2, rise / 2 - 0.1, st.z1 - STAIR_RUN / 2)))
+		tm.add_shape(ramp, Transform3D(Basis(Vector3.RIGHT, atan2(rise, STAIR_RUN)), Vector3((st.x0 + st.x1) / 2, rise / 2 - 0.1, st.z1 - STAIR_RUN / 2)), "=bridge")
 		markers["Shopkeeper"] = Vector3(-0.2, FLOOR_TOP, -1.0)
 		return
 	if floors > 1 and spec.get("stairs", false):
