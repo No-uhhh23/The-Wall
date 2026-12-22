@@ -116,7 +116,7 @@ def main(spp=96, out='/tmp/lily_bake'):
     for f, d in obs.items():
         for (g, s), o in d.items():
             if g in ('QuiltTucked',): o.hide_render = True
-            if g in ('ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
+            if g in ('ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
     sc.cycles.samples = max(spp // 3, 1); sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.sample_clamp_indirect = 3; sc.cycles.use_adaptive_sampling = False
     b = sc.render.bake; b.target = 'VERTEX_COLORS'; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; sc.world.light_settings.distance = .10
     print('scene %.0f s' % (time.time() - t0), flush=True); res = {}
@@ -151,10 +151,14 @@ def write(floor, k, K, res, free, out):
     allP, allN = (np.vstack([getattr(p, q) for ps in k.groups.values() for p in ps]) for q in 'PN'); good = free > .06; tree = cKDTree(allP[good]); bad = np.flatnonzero(~good); print(floor, 'buried points', len(bad))
     dist, i = tree.query(allP[bad], k=8); g = np.flatnonzero(good)[i]; w = np.exp(-dist / .03) * (np.einsum('ikj,ij->ik', allN[g], allN[bad]).clip(0, 1) + .05) + 1e-9; w /= w.sum(1, keepdims=True)
     for q in SETS: res[q][bad] = (res[q][g] * w[..., None]).sum(1)
-    head = []; blob_ = open(f'{out}/{floor}.bin', 'wb'); done = 0
+    head = []; blob_ = open(f'{out}/{floor}.bin', 'wb'); done = 0; leaves = {}
     for (g, s), ps in k.groups.items():
         n = np.cumsum([0] + [len(p.P) for p in ps]); P = np.vstack([p.P for p in ps]); N = np.vstack([p.N for p in ps]); F = np.vstack([p.F + o for p, o in zip(ps, n)])
         V = {q: res[q][done:done + len(P)] for q in SETS}; done += len(P)
+        if g.startswith('Door'):
+            I = np.linalg.inv(k.origin[g]); at = np.c_[P @ I[:3, :3].T + I[:3, 3], N @ I[:3, :3].T * .05]; flip = [1, 1, -1, 1, 1, -1]
+            if 'Front' in g: j = cKDTree(at).query(at * flip)[1]; V = {q: np.maximum(v, .85 * v[j]) for q, v in V.items()}; leaves[g[-1], s] = at, V      # a leaf's other face lies against the wall: lit like its brother, for when it is shut
+            else: there, lit = leaves[g[-1], s]; j = cKDTree(there).query(at)[1]; V = {q: v[j] * (.32 if q == 'sky' else .6) for q, v in lit.items()}; V['sky'] = np.maximum(V['sky'], .05)      # these stand out in the garden, where no light is baked
         W = calm(P, F, n=1, v=np.hstack([V['lamps'], V['sky'][:, :1], V['brew'][:, :1], V['magic'][:, :1]])); en = lambda v: np.sqrt(np.clip(v / LMAX, 0, 1)); D = octa(toward(P, N, K))
         lay = np.concatenate([np.full(len(p.P), p.mat) for p in ps]); C = np.c_[np.vstack([p.tint for p in ps]), lay / 255.]
         c0 = en(W[:, :4]); c1 = np.c_[en(W[:, 4:6]), D]; c2 = np.c_[np.concatenate([p.emit for p in ps]), np.concatenate([p.sway for p in ps]), np.clip(np.concatenate([p.gloss for p in ps]) / 2, 0, 1), np.ones(len(P))]

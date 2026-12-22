@@ -1,22 +1,35 @@
 shader_type spatial;
 // The Wall: hand-blown bottle glass (scripts/alchemy/bottles.gd). Nearly clear
-// face on, thick and bright at the edges, with two painted window lights that
-// stay put as the bottle turns. The brew inside is its own mesh.
-render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
+// face on, thick and bright at the edges with a breath of soap-bubble colour,
+// and painted window lights that stay put as the bottle turns. The far side
+// shows faintly through. The brew inside is its own mesh.
+render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 
 uniform vec4 tint : source_color = vec4(0.80, 0.93, 0.92, 1.0);
 uniform float edge : hint_range(0.0, 1.0) = 0.62;
 
 void fragment() {
-	float f = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float f = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	float rim = smoothstep(0.35, 0.95, f);
-	// window light: upper left, and a small bounce lower right
-	float a = smoothstep(0.075, 0.03, length((NORMAL.xy - vec2(-0.42, 0.46)) * vec2(1.0, 0.55)));
-	float b = smoothstep(0.10, 0.03, length((NORMAL.xy - vec2(0.55, -0.38)) * vec2(1.0, 0.5))) * 0.45;
-	float shine = clamp(a + b, 0.0, 1.0);
-	ALBEDO = mix(tint.rgb * 0.75, vec3(1.0, 0.985, 0.95), max(shine, rim * 0.55));
-	ALPHA = clamp(0.07 + rim * edge + shine * 0.85, 0.0, 0.95);
-	ROUGHNESS = 0.12;
+	// pink to gold to green to blue, as the glass turns away
+	vec3 film = 0.5 + 0.5 * cos(6.283 * (f * 1.15 + NORMAL.y * 0.22 + vec3(0.02, 0.36, 0.68)));
+	if (!FRONT_FACING) {
+		ALBEDO = mix(tint.rgb, vec3(1.0), 0.4);
+		ALPHA = rim * edge * 0.30;
+		ROUGHNESS = 0.3;
+	} else {
+		// window light: a tall pane upper left, its smaller twin, a bounce lower right
+		vec2 w = NORMAL.xy - vec2(-0.42, 0.44);
+		w += vec2(w.y, -w.x) * 0.25;
+		float pane = smoothstep(0.045, 0.0, max(abs(w.x) * 1.5 - 0.085, abs(w.y) * 0.8 - 0.14));
+		pane *= smoothstep(0.004, 0.022, abs(w.x + 0.004)) * 0.5 + 0.5;
+		float low = smoothstep(0.10, 0.03, length((NORMAL.xy - vec2(0.55, -0.38)) * vec2(1.0, 0.5))) * 0.45;
+		float shine = clamp(pane * 0.9 + low, 0.0, 1.0);
+		vec3 lit = mix(vec3(1.0, 0.985, 0.95), film, 0.32);
+		ALBEDO = mix(tint.rgb * 0.75, lit, max(shine, rim * 0.62));
+		ALPHA = clamp(0.06 + rim * edge + shine * 0.85, 0.0, 0.95);
+		ROUGHNESS = 0.12;
+		EMISSION = vec3(1.0, 0.97, 0.9) * shine * 0.35 + film * rim * 0.06;
+	}
 	SPECULAR = 0.6;
-	EMISSION = vec3(1.0, 0.97, 0.9) * shine * 0.35;
 }

@@ -121,26 +121,132 @@ func _rot(v: Vector2, yaw: float) -> Vector2:
 
 # ---------------------------------------------------------------- pieces
 
-## h = standing height; whole = capital on top, else snapped off.
+const FLUTES := 14
+
+## A column of the old city. h = standing height; whole = capital on top, else
+## snapped off, with a piece of it lying at its foot. Fluted drums on a turned
+## base, each shifted a little by the years, so that a stump reads as a column.
 func _column(at: Vector3, h: float, r: float, whole: bool) -> void:
+	for i in 3 if whole else 15:      # what the old, plain columns threw: the rest of the ruins stay where they were
+		rng.randf()
+	var own := RandomNumberGenerator.new()
+	own.seed = hash(Vector2i(roundi(at.x * 8.0), roundi(at.z * 8.0)))
+	if not whole:
+		h = maxf(h, r * 4.4)
 	var tm := _tm(at)
-	tm.push_at(at - Vector3(0, 0.25, 0), rng.randf() * 360.0, Vector3(rng.randf_range(-2.5, 2.5), 0, rng.randf_range(-2.5, 2.5)))
-	tm.hewn(Vector3(0, 0.2, 0), Vector3(r * 3.0, 0.8, r * 3.0), "ancient_slab", Vector3.ZERO, false)
-	tm.lathe(Vector3(0, 0.6, 0), [Vector2(r * 1.35, 0), Vector2(r * 1.4, 0.14), Vector2(r * 1.12, 0.3), Vector2(r, 0.36),
-		Vector2(r * 1.02, h * 0.4), Vector2(r * 0.86, h)], 14, "ancient_drum")
+	tm.push_at(at - Vector3(0, 0.25, 0), own.randf() * 360.0, Vector3(own.randf_range(-2, 2), 0, own.randf_range(-2, 2)) * (1.0 if whole else 1.6))
+	Stones.block(tm, Vector3(0, 0.22, 0), Vector3(r * 3.1, 0.56, r * 3.1), "ancient_cut", Vector3.ZERO, 5, 0.03)
+	var foot := 0.5
+	_turned(tm, foot, [Vector2(1.42, 0), Vector2(1.50, 0.07), Vector2(1.50, 0.15), Vector2(1.40, 0.22), Vector2(1.22, 0.25), Vector2(1.16, 0.32), Vector2(1.20, 0.38), Vector2(1.30, 0.42), Vector2(1.33, 0.49), Vector2(1.26, 0.55), Vector2(1.04, 0.58)], r)
+	foot += r * 0.58
+	var y := foot
+	var slip := Vector2.ZERO
+	var turn := own.randf() * TAU
+	while y < foot + h - 0.05:
+		var tall := minf(own.randf_range(0.8, 1.15), foot + h - y)
+		if foot + h - y - tall < 0.35:
+			tall = foot + h - y
+		var last := y + tall >= foot + h - 0.05
+		_drum(tm, Transform3D(Basis(Vector3.UP, turn), Vector3(slip.x, y, slip.y)), tall, r * lerpf(1.0, 0.86, (y - foot) / 4.3), r * lerpf(1.0, 0.86, (y + tall - foot) / 4.3), own, last and not whole)
+		y += tall
+		slip += Vector2(own.randf_range(-0.025, 0.025), own.randf_range(-0.025, 0.025))
+		turn += own.randf_range(-0.05, 0.05)
 	if whole:
-		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 1.0, 0.1), Vector2(r * 0.92, 0.16), Vector2(r * 1.5, 0.55)], 14, "ancient_smooth")
-		tm.hewn(Vector3(0, 0.6 + h + 0.7, 0), Vector3(r * 3.1, 0.32, r * 3.1), "ancient_slab", Vector3.ZERO, false)
-	else:
-		# a ragged break: a tilted lid and two splinters
-		tm.lathe(Vector3(0, 0.6 + h, 0), [Vector2(r * 0.86, 0), Vector2(r * 0.6, 0.22), Vector2(0, 0.3)], 9, "ancient_smooth", Vector3(r * 0.3, 0, 0))
-		for k in 2:
-			tm.box(Vector3(rng.randf_range(-0.4, 0.4) * r, 0.7 + h + 0.1, rng.randf_range(-0.4, 0.4) * r), Vector3(r * 0.6, 0.6, r * 0.5), "ancient_smooth",
-				Vector3(rng.randf_range(-22, 22), rng.randf() * 360.0, rng.randf_range(-22, 22)), false)
+		_turned(tm, y - 0.02, [Vector2(0.86, 0), Vector2(0.98, 0.05), Vector2(1.0, 0.13), Vector2(0.92, 0.18), Vector2(0.90, 0.32), Vector2(1.0, 0.5), Vector2(1.22, 0.72), Vector2(1.42, 0.86), Vector2(1.46, 0.96), Vector2(1.38, 1.04)], r)
+		Stones.block(tm, Vector3(0, y + r * 1.02 + 0.13, 0), Vector3(r * 3.2, 0.3, r * 3.2), "ancient_cut", Vector3(0, own.randf_range(-3, 3), own.randf_range(-1.5, 1.5)), 5, 0.03)
 	var cs := CylinderShape3D.new()
 	cs.radius = r * 1.1
 	cs.height = h + 0.6
 	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, h * 0.5 + 0.3, 0)))
+	tm.pop()
+	if not whole:      # where the rest of it fell
+		var d := Vector2.from_angle(own.randf() * TAU)
+		for k in 6:
+			var p := Vector2(at.x, at.z) + d.rotated(k * TAU / 6.0) * r * 3.6
+			if ground._cell(ground.flat, p.x, p.y) < 0.7 and not blocked.call(p, 0.7) and town.nearest_road(p).dist > 4.2:
+				_lying(p, own.randf() * 360.0, r * 0.93, own.randf_range(0.9, 1.4), own)
+				break
+
+
+## A turned moulding, rounded: profile in column radii, from height y.
+func _turned(tm: TownMesh, y: float, profile: Array, r: float) -> void:
+	const SIDES := 28
+	var n: Array[Vector2] = []
+	for k in profile.size():
+		var q: Vector2 = (profile[mini(k + 1, profile.size() - 1)] as Vector2) - (profile[maxi(k - 1, 0)] as Vector2)
+		n.append(Vector2(q.y, -q.x).normalized())
+	for k in profile.size() - 1:
+		var p0: Vector2 = profile[k] * r
+		var p1: Vector2 = profile[k + 1] * r
+		for i in SIDES:
+			var a := TAU * i / SIDES
+			var b := TAU * (i + 1) / SIDES
+			tm.quad(Vector3(cos(a) * p0.x, y + p0.y, sin(a) * p0.x), Vector3(cos(b) * p0.x, y + p0.y, sin(b) * p0.x), Vector3(cos(b) * p1.x, y + p1.y, sin(b) * p1.x), Vector3(cos(a) * p1.x, y + p1.y, sin(a) * p1.x), "ancient_smooth",
+				[Vector2(a * r, y + p0.y), Vector2(b * r, y + p0.y), Vector2(b * r, y + p1.y), Vector2(a * r, y + p1.y)],
+				[Vector3(cos(a) * n[k].x, n[k].y, sin(a) * n[k].x), Vector3(cos(b) * n[k].x, n[k].y, sin(b) * n[k].x), Vector3(cos(b) * n[k + 1].x, n[k + 1].y, sin(b) * n[k + 1].x), Vector3(cos(a) * n[k + 1].x, n[k + 1].y, sin(a) * n[k + 1].x)])
+
+
+## One fluted drum standing on `at`. snapped: its top is a slanting break.
+func _drum(tm: TownMesh, at: Transform3D, h: float, r0: float, r1: float, own: RandomNumberGenerator, snapped := false, closed := false) -> void:
+	const N := FLUTES * 4
+	const HOLLOW: Array[float] = [1.0, 0.925, 0.89, 0.925]      # sharp ribs, round hollows between
+	const TILT: Array[float] = [0.0, 0.55, 0.0, -0.55]
+	tm.push(at)
+	var lean := own.randf() * TAU
+	var wild := own.randf() * 9.0
+	var drop := minf(h * 0.42, r0 * 1.1) if snapped else 0.0
+	var top := func(a: float, k: float) -> float:      # k: how far out, 0 the middle
+		return h - drop * (0.5 - 0.5 * cos(a - lean) * k) - (0.16 * r0 * k * (sin(a * 3.0 + wild) + 0.6 * sin(a * 7.0 + wild * 2.0) + 0.5 * sin(a * 13.0)) if snapped else 0.0)
+	var rows := [[0.0, 0.965, 0.0], [0.025, 1.0, 0.0], [0.0, 1.0, 0.5], [-0.03, 1.0, 1.0], [0.0, 0.955 if not snapped else 0.97, 1.0]]
+	var pt := func(row: Array, i: int) -> Vector3:
+		var a := TAU * i / N
+		var y: float = lerpf(0.0, top.call(a, 1.0), row[2]) + float(row[0])
+		var r: float = lerpf(r0, r1, clampf(y / h, 0.0, 1.0)) * float(row[1]) * HOLLOW[i % 4] * (1.0 + 0.012 * sin(a * 2.0 + y * 4.0 + wild))
+		return Vector3(cos(a) * r, y, sin(a) * r)
+	for i in N:
+		var a := TAU * i / N
+		var b := TAU * (i + 1) / N
+		# a hollow's far side faces back towards the rib
+		var na := Vector3(cos(a + TILT[i % 4]), 0, sin(a + TILT[i % 4]))
+		var nb := Vector3(cos(b + TILT[(i + 1) % 4]), 0, sin(b + TILT[(i + 1) % 4]))
+		if i % 4 == 0:
+			na = Vector3(cos(a + 0.45), 0, sin(a + 0.45))
+		if i % 4 == 3:
+			nb = Vector3(cos(b - 0.45), 0, sin(b - 0.45))
+		for k in rows.size() - 1:
+			var p0: Vector3 = pt.call(rows[k], i)
+			var p1: Vector3 = pt.call(rows[k], i + 1)
+			var p2: Vector3 = pt.call(rows[k + 1], i + 1)
+			var p3: Vector3 = pt.call(rows[k + 1], i)
+			var lift := Vector3(0, [-0.6, 0.0, 0.0, 0.7][k], 0)
+			tm.quad(p0, p1, p2, p3, "ancient_smooth", [Vector2(a * r0, at.origin.y + p0.y), Vector2(b * r0, at.origin.y + p1.y), Vector2(b * r0, at.origin.y + p2.y), Vector2(a * r0, at.origin.y + p3.y)],
+				[(na + lift).normalized(), (nb + lift).normalized(), (nb + lift).normalized(), (na + lift).normalized()])
+		if snapped or closed:      # the face of the break, or the end of a fallen piece
+			var e0: Vector3 = pt.call(rows[4], i)
+			var e1: Vector3 = pt.call(rows[4], i + 1)
+			var m0 := Vector3(e0.x * 0.5, top.call(a, 0.5) + (0.05 * r0 * sin(a * 5.0 + wild) if snapped else 0.0), e0.z * 0.5)
+			var m1 := Vector3(e1.x * 0.5, top.call(b, 0.5) + (0.05 * r0 * sin(b * 5.0 + wild) if snapped else 0.0), e1.z * 0.5)
+			var mid := Vector3(0, top.call(0.0, 0.0), 0)
+			tm.quad(e0, e1, m1, m0, "ancient_smooth")
+			tm.tri(m0, m1, mid, "ancient_smooth")
+			if closed:
+				var u0: Vector3 = pt.call(rows[0], i)
+				var u1: Vector3 = pt.call(rows[0], i + 1)
+				tm.tri(u1, u0, Vector3.ZERO, "ancient_smooth")
+	tm.pop()
+
+
+## A piece of column on its side, sunk a little into the turf.
+func _lying(p: Vector2, yaw: float, r: float, l: float, own: RandomNumberGenerator) -> void:
+	var w := _g(p, r * 0.62)
+	var tm := _tm(w)
+	var lie := Basis.from_euler(Vector3(PI / 2, deg_to_rad(yaw), 0))
+	tm.push(Transform3D(lie, w - lie * Vector3(0, l * 0.5, 0)))
+	_drum(tm, Transform3D(Basis(Vector3.UP, own.randf() * TAU), Vector3.ZERO), l, r, r * 0.96, own, own.randf() < 0.5, true)
+	var cs := CylinderShape3D.new()
+	cs.radius = r
+	cs.height = l
+	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, l * 0.5, 0)))
 	tm.pop()
 
 
@@ -154,11 +260,9 @@ func _fallen_column(at: Vector2, yaw: float, r: float, count: int) -> void:
 		s += l + rng.randf_range(0.05, 0.5)
 		if ground._cell(ground.flat, p.x, p.y) > 0.7 or blocked.call(p, 0.6):
 			break
-		var w := _g(p, r * 0.6)
-		var tm := _tm(w)
-		tm.push(Transform3D(Basis.from_euler(Vector3(PI / 2, deg_to_rad(yaw + rng.randf_range(-9, 9)), 0)), w))
-		tm.cyl(Vector3(0, -l * 0.5, 0), r, l, "ancient_drum", 12, r * 0.97, true)
-		tm.pop()
+		var own := RandomNumberGenerator.new()
+		own.seed = hash(Vector2i(p * 8.0))
+		_lying(p, yaw + rng.randf_range(-9, 9), r, l, own)
 
 
 func _block(p: Vector2, s: float) -> void:
@@ -608,6 +712,7 @@ func _try_street_column(p: Vector2) -> void:
 	for b in blocks:
 		if (b[0] as Vector2).distance_to(p) < 3.2:
 			return
-	var whole := rng.randf() < 0.5
-	_column(_g(p), rng.randf_range(4.0, 4.3) if whole else rng.randf_range(0.7, 3.2), 0.4, whole)
+	var whole := rng.randf() < 0.65
+	var h := rng.randf_range(4.0, 4.3) if whole else rng.randf_range(0.7, 3.2)
+	_column(_g(p), h, 0.4, whole)
 	blocks.append([p, Vector2(0.8, 0.8), 0.0])

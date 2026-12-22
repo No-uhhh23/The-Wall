@@ -4,6 +4,7 @@ extends Node3D
 ## to meet) and cleared away when you leave or it is done. Dying or leaving
 ## only costs the walk: whatever is still owed is there next time.
 
+const DoorKeeper := preload("res://scripts/outpost/town/doors/door_keeper.gd")
 const Hud := preload("res://scripts/quests/quest_hud.gd")
 const Props := preload("res://scripts/quests/quest_props.gd")
 const Bounty := preload("res://scripts/quests/bounty_data.gd")
@@ -457,6 +458,8 @@ func _prompts() -> void:
 			if d < u.r and d < best:
 				best = d
 				_near = u
+	if _near.is_empty() and DoorKeeper.at_hand():      # the hamlet's houses
+		_near = {"text": DoorKeeper.words(), "run": DoorKeeper.use}
 	hud.prompt.visible = not _near.is_empty()
 	if hud.prompt.visible:
 		hud.prompt.text = "E   %s" % _near.text
