@@ -29,7 +29,7 @@ const INSIDE_LAYER := 1 << 16            # what only the lights in the hall touc
 const SHELL_LAYER := 1 << 17             # the walls of the road and the hall
 const STRIDE := 0.72                       # metres the shadows come nearer with each slip
 ## Local places (tools/unfallen/wave.py: CREST, ROAD; inside.py: HALL).
-const CREST := Vector3(409.6, 1280.9, 74.1)
+const CREST := Vector3(409.8, 1281.0, 74.1)
 const HALL := Vector3(0, 100, -190)
 const HALL_RADIUS := 46.0
 const SOUTH := 28.0
@@ -39,6 +39,7 @@ const ROAD: Array[Vector2] = [Vector2(-510, 40), Vector2(-242, 100), Vector2(-13
 var gen: Object                            # BeyondWorldGen, or anything with height_at(x, z)
 var player: Node3D
 var far_material: ShaderMaterial
+var spray_material: ShaderMaterial
 var inside_material: ShaderMaterial
 var lights: Array[ShaderMaterial] = []     # the standing daylight, wants flow_time
 var hall: Node3D
@@ -79,6 +80,10 @@ func _ready() -> void:
 	far_material.set_shader_parameter("held_tex", load("res://textures/unfallen/held_day.webp"))
 	_far("wave", self)
 	_far("crown", self)
+	spray_material = ShaderMaterial.new()
+	spray_material.shader = load("res://art/shaders/unfallen_spray.gdshader")
+	spray_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	_far("spray", self).material_override = spray_material
 	_last_hour = WorldTime.hour()
 	_follow_sky()
 
@@ -226,23 +231,29 @@ func _follow_sky() -> void:
 		_day_night = get_parent().get_node_or_null("DayNight")
 	if not is_instance_valid(_air):
 		_air = get_parent().get_node_or_null("BeyondAtmosphere")
-	far_material.set_shader_parameter("flow_time", _flow)
-	far_material.set_shader_parameter("night", WorldTime.night_amount())
+	_afar("flow_time", _flow)
+	_afar("night", WorldTime.night_amount())
 	var sky: ShaderMaterial = _day_night.sky_mat if _day_night else null
 	if sky:
 		var horizon: Color = (sky.get_shader_parameter("horizon_color") as Color).srgb_to_linear()
 		var zenith: Color = (sky.get_shader_parameter("zenith_color") as Color).srgb_to_linear()
-		far_material.set_shader_parameter("haze_color", Vector3(horizon.r, horizon.g, horizon.b))
-		far_material.set_shader_parameter("sky_top", Vector3(zenith.r, zenith.g, zenith.b))
+		_afar("haze_color", Vector3(horizon.r, horizon.g, horizon.b))
+		_afar("sky_top", Vector3(zenith.r, zenith.g, zenith.b))
 	var s := sun()
 	if is_instance_valid(s):
 		var c := s.light_color.srgb_to_linear() * s.light_energy
-		far_material.set_shader_parameter("sun_dir", s.global_basis.z)
-		far_material.set_shader_parameter("sun_light", Vector3(c.r, c.g, c.b))
+		_afar("sun_dir", s.global_basis.z)
+		_afar("sun_light", Vector3(c.r, c.g, c.b))
 	var w: Dictionary = _air.weather if _air else {}
 	var amount := float(w.get("amount", 0.0))
-	far_material.set_shader_parameter("wet", amount)
-	far_material.set_shader_parameter("haze_max", 0.62 + 0.2 * amount)
+	_afar("wet", amount)
+	_afar("haze_max", 0.62 + 0.2 * amount)
+
+
+## Wave, crown and spray stand in the same air.
+func _afar(what: String, value: Variant) -> void:
+	far_material.set_shader_parameter(what, value)
+	spray_material.set_shader_parameter(what, value)
 
 
 ## Inside it is still that afternoon, whatever the hour or the weather out in the

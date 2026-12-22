@@ -2,7 +2,7 @@ shader_type spatial;
 // The Unfallen: a wave of light that stopped before it broke. One opaque draw,
 // seen from the whole land beyond (scripts/beyond/unfallen/unfallen.gd).
 // The mesh carries how thin the wave is at each point (COLOR.r), its foam
-// (COLOR.g) and how open it is to the sky (COLOR.b); UV runs along the crest and
+// (COLOR.g) and how open it is to the sky (COLOR.b); COLOR.a is 0 on a loose drop. UV runs along the crest and
 // along the flow, in hundreds of metres. Light from the far side comes through
 // where it is thin. Deep inside it is still the day it happened: old daylight
 // drifts there, and what the wave carried hangs in the dark.
@@ -183,7 +183,9 @@ void fragment() {
 	// --- foam: torn, bright, along the lip and streaming off the crest.
 	float torn = threads(uv + 0.5, 11.0, 5.0) * 0.6 + nz(uv * vec2(23.0, 9.0) + 0.21).r * 0.4;
 	float fo = smoothstep(0.98 - foam, 1.20 - foam * 0.72, torn + 0.28);
-	vec3 foam_lit = foam_color * (sky_fill * 1.15 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
+	vec3 white_sky = mix(sky_fill, vec3(dot(sky_fill, vec3(0.30, 0.55, 0.15))), 0.6);   // foam is white, whatever the sky
+	vec3 foam_lit = foam_color * (white_sky * 1.35 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
+	foam_lit += night * mix(thin_color, foam_color, 0.35) * 0.30;      // by night it keeps its own light
 	lit = mix(lit, foam_lit, fo * mix(0.85, 0.5, calm));
 
 	// --- sheen: sky mirrored in the glassy skin, and the sun's track.
@@ -202,6 +204,20 @@ void fragment() {
 		float ring = abs(length(fract(rp) - 0.5) - age * 0.45);
 		lit += (sky_fill + old_day * 0.3) * smoothstep(0.05, 0.0, ring) * (1.0 - age) * wet * near_fine;
 		lit += sky_fill * wet * 0.10 * (0.5 + 0.5 * sin(flow_time * 3.0 + uv.x * 9.0)) * open;
+	}
+	// A loose drop is a ball of clear water: dark where one looks along its skin,
+	// the sky small and upside down in its belly, one hard light on its shoulder.
+	float drop = 1.0 - COLOR.a;
+	if (drop > 0.5) {
+		vec3 dn = normalize(v_normal);
+		float df = clamp(dot(dn, v), 0.0, 1.0);
+		float belly = clamp(0.5 - dn.y * 0.75, 0.0, 1.0);
+		vec3 ball = mix(deep_color * 1.5, mix(body_color, thin_color, 0.45), smoothstep(0.25, 0.95, df)) * (0.35 + 0.65 * bright) * 0.9;
+		ball += (haze_color * 0.75 + glow * sun_light * 0.25) * belly * belly * smoothstep(0.30, 0.75, df);
+		vec3 lamp = normalize(v * 1.15 + normalize(vec3(sun_dir.x, max(sun_dir.y, 0.25), sun_dir.z)) + vec3(-0.25, 0.35, 0.0));
+		ball += (white_sky + sun_light * 0.8 + night * thin_color * 0.6) * smoothstep(0.955, 0.985, dot(dn, lamp));
+		ball += night * mix(body_color, thin_color, 0.4) * (0.15 + 0.5 * belly) * df;
+		lit = ball;
 	}
 	// The slip: light runs from the foot up to the lip.
 	if (slip_glow > 0.001) {

@@ -19,6 +19,9 @@ const VIEWS := {     # eye, target (in the wave's own frame), field of view
 	"crest": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
 	"table": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
 	"drop": [Vector3(-7, 92, 96), Vector3(-9.3, 91.8, 91), 70.0],
+	"sunscar": [Vector3(1528, 35, 2127), Vector3(-160, 560, 0), 62.0],     # from afar, with no land between
+	"deepwood": [Vector3(-240, 22, 890), Vector3(-60, 640, 0), 80.0],
+	"behind": [Vector3(40, 55, -1230), Vector3(0, 620, 0), 80.0],
 	"north": [Vector3(3, 48, -575), Vector3(0, 62, -500), 80.0],
 }
 
