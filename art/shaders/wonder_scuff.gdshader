@@ -8,7 +8,8 @@ varying vec3 v_l;
 
 void vertex() {
 	v_l = VERTEX;
-	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz * 0.995;
+	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	VERTEX *= 1.0 - 0.28 / max(length(VERTEX), 1.5);           // a hand nearer, so that no bump of ground cuts it
 	NORMAL = normalize(mat3(MODELVIEW_MATRIX) * NORMAL);
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }
@@ -21,5 +22,5 @@ void fragment() {
 	float deep = smoothstep(0.55, 0.0, length(p * vec2(1.0, 1.5)));
 	ALBEDO = soil * (0.65 + 0.5 * n + 0.25 * fine) * (1.0 - 0.30 * deep);
 	ROUGHNESS = 0.95;
-	ALPHA = smoothstep(0.80, 0.45, d + (fine - 0.5) * 0.22);
+	ALPHA = 0.92 * smoothstep(0.86, 0.22, d + (fine - 0.5) * 0.22);
 }

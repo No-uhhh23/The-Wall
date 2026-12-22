@@ -42,7 +42,7 @@ func build() -> void:
 		for k in 12:
 			for q: Vector2 in [Vector2(i, k), Vector2(i + 1, k), Vector2(i + 1, k + 1), Vector2(i, k), Vector2(i + 1, k + 1), Vector2(i, k + 1)]:
 				var uv := q / 12.0
-				var p := AT + along * Vector3((uv.x - 0.5) * 2.8, 0, (uv.y - 0.5) * 5.2)
+				var p := AT + along * Vector3((uv.x - 0.5) * 3.2, 0, (uv.y - 0.5) * 6.0)
 				st.set_uv(uv)
 				st.set_normal(Vector3.UP)
 				st.add_vertex(Vector3(p.x, g(p.x, p.z) + 0.03, p.z))

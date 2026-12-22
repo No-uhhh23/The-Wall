@@ -12,7 +12,7 @@ extends Node3D
 ## Tests: -- --no-wonders skips them, -- --wonders-debug prints where they went.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const PLACES_VERSION := 10
+const PLACES_VERSION := 11
 
 var gen
 var beyond: Node3D
