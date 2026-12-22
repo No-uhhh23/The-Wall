@@ -26,7 +26,7 @@ void fragment() {
 		// A lamp of thick glass: the light sits inside it, the glass darkens
 		// toward its edge, and the edge itself catches what is around.
 		float face = clamp(dot(fine, VIEW), 0.0, 1.0);
-		shine *= mix(0.07, 0.42, smoothstep(0.25, 0.95, face)) + 0.75 * pow(face, 14.0) + 0.16 * pow(1.0 - face, 5.0);
+		shine *= mix(0.08, 0.72, smoothstep(0.25, 0.95, face)) + 1.15 * pow(face, 9.0) + 0.16 * pow(1.0 - face, 5.0);
 		lit *= 0.15;
 		col *= 0.16;
 	}

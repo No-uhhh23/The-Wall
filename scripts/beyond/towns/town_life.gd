@@ -11,7 +11,8 @@ const BUILD := 900.0            # metres from the middle
 const FORGET := 1500.0          # and gone again
 const WAKE := 130.0
 const SLEEP := 190.0
-const SEEN := 70.0              # whoever works further off than this isn't drawn
+const SEEN := 60.0              # whoever works further off than this isn't drawn
+const SHADOWS := 22.0           # nor do people further off than this cast one: half of what they cost to draw
 const APPRENTICES := 2
 const NEAR_TALK := 5.0
 const BED_PRICE := 8
@@ -31,6 +32,7 @@ const FACE_LIGHT := {"candlewake": Color(1.0, 0.80, 0.58), "stillreed": Color(1.
 var _faces: Array[OmniLight3D] = []
 var _lit_who := {}                      # which light -> who it stands before
 var _tick := 0.0
+var _shade_check := 0
 var _hush := 6.0                # seconds before anybody speaks up by themselves again
 var _said := {}                 # who -> lines not heard yet
 var _shop: ShopMenu
@@ -62,6 +64,7 @@ func _mark(id: String) -> Node3D:
 	m.set_meta("landmark_kind", "town")
 	m.set_meta("landmark_name", BeyondTowns.TOWNS[id].name)
 	m.set_meta("town_id", id)
+	m.set_meta("finds_made", true)       # its finds come with its houses (raise)
 	m.add_to_group("beyond_landmarks")
 	m.add_to_group("beyond_towns")
 	add_child(m)
@@ -190,6 +193,9 @@ func raise(id: String) -> void:
 	add_child(t)
 	t.global_transform = BeyondTowns.frame(id)
 	await t.build()
+	await get_tree().physics_frame
+	if is_instance_valid(t) and t.is_inside_tree():
+		await PlaceFinds.fill(t, TownFinds.spots(id), {"gently": true})
 	_busy = false
 
 
@@ -323,6 +329,10 @@ func _live(id: String, delta: float) -> void:
 		_walk(id, a, delta)
 		if a.has_meta("held") and a.global_position.distance_squared_to(from) < 2500.0:
 			TownWork.act(a, t, Vector3.INF)
+	_shade_check += 1
+	var who: Array = _named[id] + _walkers[id].values() + _workers[id]
+	if not who.is_empty() and who[_shade_check % who.size()] != null:     # one a frame
+		_shade(who[_shade_check % who.size()], from)
 	for a: Variant in _workers[id]:
 		if a == null:
 			continue
@@ -333,6 +343,24 @@ func _live(id: String, delta: float) -> void:
 			a.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 		if d < 50.0:
 			TownWork.act(a, t, p + Vector3.UP * 1.5 if a.global_position.distance_to(p) < 4.0 else Vector3.INF)
+
+
+func _shade(a: Adventurer, from: Vector3) -> void:
+	var d := a.global_position.distance_to(from)
+	var on := d < SHADOWS + (3.0 if a.get_meta("shaded", true) else 0.0)
+	if on == a.get_meta("shaded", true):
+		return
+	a.set_meta("shaded", on)
+	if on:
+		for g: Variant in a.get_meta("casters", []):
+			if is_instance_valid(g):
+				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return
+	var casters := a.find_children("*", "GeometryInstance3D", true, false).filter(
+		func(g: GeometryInstance3D) -> bool: return g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON)
+	a.set_meta("casters", casters)
+	for g: GeometryInstance3D in casters:
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Somebody at every place of work, a few of them after dark. One by one, the
@@ -415,6 +443,11 @@ func _any_stop(id: String, but: String) -> String:
 func _walk(id: String, a: Adventurer, delta: float) -> void:
 	if a.get_meta("quest_held", false):
 		return
+	if id == "stillreed" and a.global_position.y < BeyondTowns.frame(id).origin.y - 3.2:    # jostled off a walk: back where they came from
+		a.velocity = Vector3.ZERO
+		a.global_position = BeyondTowns.frame(id) * (_stops(id)[a.get_meta("stop")] as Vector3) + Vector3(0, 0.05, 0)
+		a.set_meta("way", PackedVector3Array())
+		a.set_meta("wait", 3.0)
 	var wait: float = a.get_meta("wait", 0.0)
 	if wait > 0.0:
 		a.set_meta("wait", wait - delta)

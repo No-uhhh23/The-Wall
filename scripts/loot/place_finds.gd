@@ -11,7 +11,8 @@ extends RefCounted
 ## Works on any Node3D in the scene, at any time (places built only when the
 ## player comes near call it then). Spots are [position in the place's own
 ## space, yaw in degrees, "main" / "small" / "hidden"]; a place may carry them
-## in its "finds" meta instead. What there is changes from day to day, and what
+## in its "finds" meta instead. A fourth entry names the kinds that suit that
+## very spot. What there is changes from day to day, and what
 ## was taken comes back the next game day (LootCache's rules).
 ##
 ## tests/place_finds_test.gd walks every place and fails if one is empty.
@@ -81,9 +82,10 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 			c.settle_from = 1.0
 			c.global_rotation.y = yaw
 		else:
-			var pool: Array = (suits[1] if role == "hidden" else suits[0]).filter(func(k: String) -> bool: return not k in used)
+			var pool: Array = (s[3] if s.size() > 3 and s[3] is Array else suits[1] if role == "hidden" else suits[0]).filter(func(k: String) -> bool: return not k in used)
 			var f := PlaceFind.new()
-			f.kind = pool[rng.randi() % pool.size()] if not pool.is_empty() else ANY[0][rng.randi() % ANY[0].size()]
+			var any: Array = s[3] if s.size() > 3 and s[3] is Array else ANY[0]
+			f.kind = pool[rng.randi() % pool.size()] if not pool.is_empty() else any[rng.randi() % any.size()]
 			used.append(f.kind)
 			f.theme = theme
 			f.hidden = role == "hidden"
@@ -92,6 +94,10 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 			f.rotation.y = deg_to_rad(float(s[1]))
 			_settle(place, f)
 			place.add_child(f)
+		if opts.get("gently", false):          # while somebody plays: one a frame
+			await place.get_tree().process_frame
+			if not is_instance_valid(place) or not place.is_inside_tree():
+				return
 	await Pace.next("finds: %s" % place.name)
 
 

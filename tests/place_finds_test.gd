@@ -21,6 +21,16 @@ func _initialize() -> void:
 		for id: String in world.wonders.spots:
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
+	if world.has_node("Towns"):
+		var towns := world.get_node("Towns")
+		towns.set_process(false)            # or it takes the far ones down again
+		for id: String in BeyondTowns.TOWNS:
+			if not towns.bodies.has(id):
+				await towns.raise(id)
+			while not towns.bodies[id].has_meta("finds_made"):   # it was already going up
+				await process_frame
+			for i in TownFinds.spots(id).size() + 2:             # set down one a frame
+				await process_frame
 	var small_places: BeyondStructures = world.get_node("Structures")
 	for w: Array in small_places._waiting.duplicate():   # nor do those of the far north
 		small_places._waiting.erase(w)

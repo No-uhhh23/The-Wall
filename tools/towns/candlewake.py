@@ -218,10 +218,10 @@ def stove(k, p, yaw=0.):
 
 def hanging(k, b, u, y, w, h, tint, edge=None):
     """A woven cloth on the wall, following its curve, on a rod."""
-    r = float(b.rad(y)) - b.t; d = w / r / 2; f = lambda U, Y: b.shell(U, Y, -b.t - .05 - .025 * np.sin(U * r * 9 + Y))
-    k.wall(f, (u - d, u + d), (y - h, y), .12, mat='quilt', metric=r, inside=True, tint=A(tint), skin=True)
-    if edge is not None: [k.wall(lambda U, Y: b.shell(U, Y, -b.t - .06 - .025 * np.sin(U * r * 9 + Y)), (u - d, u + d), (y - h * q - .10, y - h * q), .12, mat='linen', metric=r, inside=True, tint=A(edge), skin=True) for q in (.08, .5, .86)]
-    U = np.linspace(u - d * 1.12, u + d * 1.12, 7); k.tube(b.shell(U, np.full(7, y + .02), -b.t - .07), .022, 'iron', tint=IRON, n=7)
+    r = float(b.rad(y)) - b.t; d = w / r / 2; f = lambda U, Y: b.shell(U, Y, -b.t - .10 - .02 * np.sin(U * r * 9 + Y))
+    k.wall(f, (u - d, u + d), (y - h, y), .12, mat='quilt', metric=r, inside=True, tint=np.clip(A(tint) * 1.9, 0, .95), skin=True)
+    if edge is not None: [k.wall(lambda U, Y: b.shell(U, Y, -b.t - .115 - .02 * np.sin(U * r * 9 + Y)), (u - d, u + d), (y - h * q - .10, y - h * q), .12, mat='linen', metric=r, inside=True, tint=np.clip(A(edge) * 1.1, 0, .95), skin=True) for q in (.08, .5, .86)]
+    U = np.linspace(u - d * 1.12, u + d * 1.12, 7); k.tube(b.shell(U, np.full(7, y + .02), -b.t - .11), .022, 'iron', tint=IRON, n=7)
 
 
 def ledge(k, b, u, y, w, what):
@@ -250,17 +250,17 @@ def family(k, b, who):
     elif who == 2:                                                         # children: a small bed beside the big one, a box of toys
         q = spot(sg * .72, .72); k.bed(q, np.degrees(sg * .72) + 90 * sg, .62, 1.2, tint=OAK, cover=hexc('a06a3a'), pillow=(.46, .43, .38)); [k.ball((q[0] * .55 + k.u(-.4, .4), Y + .07, q[2] * .55 + k.u(-.3, .3)), .07, 'wax', tint=k.pick(WAX)) for _ in range(4)]
     elif who == 3:                                                         # the fire went out last winter: blankets, wood stacked to the shoulder
-        yard.logs(k, spot(sg * .75, .55), np.degrees(sg * .75), 1.1, (6, 6, 5, 5, 4)); hanging(k, b, B1, 2.3, 1.5, 1.6, hexc('6a4a34'), hexc('8a7a58')); k.rugged((.4 * sg, Y, -.6), 1.5, 1.1, 40, 'quilt', hexc('6a5a7a'))
+        yard.logs(k, spot(sg * .75, .55), np.degrees(sg * .75), 1.1, (6, 6, 5, 5, 4)); hanging(k, b, B1, 2.3, 1.5, 1.6, hexc('6a4a34'), hexc('8a7a58')); k.rugged((.4 * sg, Y, -.6), 1.5, 1.1, 40, 'quilt', np.clip(hexc('6a5a7a') * 1.6, 0, .95))
     elif who == 4:                                                         # a beekeeper: skeps, honey pots
         for i, a in enumerate((.58, .86)): q = spot(sg * a, .5); k.crate(q, .55, .4, .5, np.degrees(sg * a), tint=OAK); k.lathe([(.24, 0), (.27, .12), (.24, .28), (.12, .40), (0, .43)], 'matting', 14, (.56, .46, .28), squash=lambda P, q=q: P + [q[0], Y + .42, q[2]])
     else:                                                                  # an old couple: barrel, bench by the door, washing on a line
-        k.barrel(spot(sg * .55, .5), .30, .8, tint=OAK); q = spot(sg * .92, .45); k.bench(q, 1.0, np.degrees(sg * .92), 'oldwood', OAK); a_, b_ = b.shell(np.array([sg * .4]), np.array([2.35]), -b.t)[0], b.shell(np.array([-sg * 2.6]), np.array([2.35]), -b.t)[0]; yard.wash(k, a_, b_, [hexc('9a8a6a'), hexc('6a4a34'), hexc('8a7a5a')], .12, .3, (.35, .6), (.4, .6))
+        k.barrel(spot(sg * .55, .5), .30, .8, tint=OAK); q = spot(sg * .92, .45); k.bench(q, 1.0, np.degrees(sg * .92), 'oldwood', OAK); a_, b_ = b.shell(np.array([sg * .4]), np.array([2.35]), -b.t)[0], b.shell(np.array([-sg * 2.6]), np.array([2.35]), -b.t)[0]; yard.wash(k, a_, b_, [hexc('c8b890'), hexc('a8603c'), hexc('b8a478')], .12, .3, (.35, .6), (.4, .6))
 
 
 def home(k, b, kind=0):
     """How a family lives in a kiln: a bed in the curve of the wall, a table, a stove, shelves, more candles than anyone needs."""
     r = float(b.rad(1.)) - b.t; k.flagfloor(r + .1, .05, tints=[(.32, .30, .30), (.36, .34, .33), (.29, .27, .28)], size=.55)
-    c = [hexc('9a4a2a'), hexc('5c6a78'), hexc('8a7440')][kind % 3]; sg = 1 if kind % 2 else -1
+    c = np.clip([hexc('9a4a2a'), hexc('5c6a78'), hexc('8a7440')][kind % 3] * 1.6, 0, .95); sg = 1 if kind % 2 else -1
     p = around(b, r - 1.02, sg * 1.75); k.bed((p[0], .05, p[2]), np.degrees(sg * 1.75) + 90 * sg, tint=OAK, cover=c, pillow=(.46, .43, .38))
     with k.at((0, .05, 0)):
         q = around(b, r - .3, np.pi * .98); k.shelves(q, 2, 1.2, 1.9, .28, 4, ('jars', 'books', 'candles', 'pots'), tint=OAK)
