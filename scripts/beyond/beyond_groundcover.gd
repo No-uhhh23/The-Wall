@@ -25,7 +25,7 @@ const TURF_NEAR := 42.0        # cells nearer than this get the full mesh
 const PEBBLE_NEAR := 26.0      # stones in cells nearer than this get the full sculpt
 const VARIANT := 16            # an item key is Item + VARIANT * which sculpt
 
-enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE }
+enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, GLOWCAP, PEBBLE }
 
 const B := BeyondWorldGen.Biome
 ## Per biome: { Item: chance per attempt }
@@ -38,7 +38,13 @@ const DENSITY := {
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
 	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.03, Item.PEBBLE: 0.01},
 	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.02, Item.FLOWER_W: 0.02, Item.PEBBLE: 0.03},
+	B.EVERFALL: {Item.GRASS: 0.32, Item.GRASS_TALL: 0.06, Item.FERN: 0.09, Item.MUSHROOM: 0.03, Item.PEBBLE: 0.012},
+	B.SALTMIRROR: {Item.PEBBLE: 0.018},
+	B.NIGHTFOLD: {Item.GRASS: 0.42, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.02, Item.GLOWCAP: 0.10, Item.FERN: 0.05, Item.PEBBLE: 0.012},
+	B.SHORE: {Item.GRASS: 0.5, Item.GRASS_TALL: 0.24, Item.FLOWER_W: 0.02, Item.PEBBLE: 0.07},
 }
+
+const NO_REEDS := [B.ASHEN, B.FROSTPEAKS, B.SALTMIRROR, B.SHORE]
 
 var scene: Node3D
 var gen: BeyondWorldGen
@@ -163,10 +169,9 @@ func _begin(c: Vector2i) -> Dictionary:
 	root.name = "GC_%d_%d" % [c.x, c.y]
 	add_child(root)
 	_cells[c] = root
-	var lim := BeyondWorldGen.HALF - 8.0
 	var origin := Vector2(c) * CELL
 	var steps := int(CELL / STEP)
-	var outside := absf(origin.x) > lim + CELL or absf(origin.y) > lim + CELL
+	var outside := not BeyondWorldGen.inside(origin.x, origin.y, 8.0 - CELL)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(c.x, c.y, BeyondWorldGen.SEED))
 	# Only the clearings that reach into this cell.
@@ -176,7 +181,6 @@ func _begin(c: Vector2i) -> Dictionary:
 
 ## Places the next rows; true when the cell is complete.
 func _rows(job: Dictionary, count: int) -> bool:
-	var lim := BeyondWorldGen.HALF - 8.0
 	var origin: Vector2 = job.origin
 	var rng: RandomNumberGenerator = job.rng
 	var items: Dictionary = job.items   # Item -> Array of [Transform3D, Color]
@@ -188,13 +192,13 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var x := origin.x + (i + rng.randf()) * STEP
 			var z := origin.y + (j + rng.randf()) * STEP
 			var roll := rng.randf()
-			if absf(x) > lim or absf(z) > lim:
+			if not BeyondWorldGen.inside(x, z, 8.0):
 				continue
 			var b := gen.biome_at(x, z)
 			var table: Dictionary = DENSITY[b]
 			var y := gen.height_at(x, z)
 			# Reeds crowd every shore, whatever the biome (not on snow or ash).
-			var shore := y > -0.9 and y < 1.4 and b != B.ASHEN and b != B.FROSTPEAKS
+			var shore := y > -0.9 and y < (1.4 if z > -BeyondWorldGen.HALF else 0.5) and not b in NO_REEDS
 			var acc := 0.0
 			var pick := -1
 			if shore and roll < 0.35:
@@ -298,6 +302,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 		return   # worn bare; the edge stays ragged
 	if item != Item.REEDS and y < 0.4:
 		return
+	if b == B.SHORE and item != Item.PEBBLE and rng.randf() > smoothstep(5.5, 10.0, y):
+		return   # the black beaches are bare
 	var nrm := gen.normal_at(x, z)
 	if nrm.y < (0.6 if item == Item.PEBBLE else 0.8):
 		return
@@ -320,16 +326,26 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
+			elif b == B.EVERFALL:
+				col = g.lerp(Color(0.72, 0.5, 0.2), 0.45)   # gone gold
+			elif b == B.NIGHTFOLD:
+				col = g.lerp(Color(0.13, 0.26, 0.3), 0.6)
+			elif b == B.SHORE:
+				col = g.lerp(Color(0.5, 0.52, 0.4), 0.5)   # grey, salt-bitten
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
 			s = rng.randf_range(0.6, 1.4)
 			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
 		Item.FERN:
 			s = rng.randf_range(0.7, 1.4)
 			col = Color(0.3, 0.42, 0.18).lerp(Color(0.46, 0.46, 0.2), rng.randf())
+			if b == B.EVERFALL:
+				col = Color(0.62, 0.32, 0.1).lerp(Color(0.7, 0.5, 0.16), rng.randf())   # rusting
+			elif b == B.NIGHTFOLD:
+				col = Color(0.1, 0.3, 0.32).lerp(Color(0.22, 0.2, 0.4), rng.randf())
 		Item.REEDS:
 			s = rng.randf_range(0.8, 1.3)
 			col = Color(1, 1, 1).lerp(Color(0.9, 0.95, 0.8), rng.randf())
-		Item.MUSHROOM:
+		Item.MUSHROOM, Item.GLOWCAP:
 			s = rng.randf_range(0.6, 1.4)
 		Item.PEBBLE:
 			# Mostly small, now and then a big one; the shader colours them.
@@ -352,9 +368,7 @@ func _ground_color(x: float, z: float) -> Color:
 
 
 func _index(x: float, z: float) -> int:
-	var xi := clampi(roundi((x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
-	var zi := clampi(roundi((z + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
-	return zi * BeyondWorldGen.SIZE + xi
+	return BeyondWorldGen.index_at(x, z)
 
 
 static func _basis_up(up: Vector3) -> Basis:
@@ -401,6 +415,11 @@ func _make_meshes() -> void:
 	_meshes[Item.FERN] = _fern(rng, plant)
 	_meshes[Item.REEDS] = _reeds(rng, plant)
 	_meshes[Item.MUSHROOM] = _mushrooms(rng, plant)
+	var lit := ShaderMaterial.new()
+	lit.shader = load("res://art/shaders/glowcap.gdshader")
+	lit.set_shader_parameter("glow", Color(0.25, 0.62, 1.0))
+	lit.set_shader_parameter("skin", Color(0.12, 0.2, 0.42))
+	_meshes[Item.GLOWCAP] = _glowcaps(rng, lit)
 	if NatureMats.available():
 		stone = BeyondRocks.material("pebble")
 	for cut in BeyondRocks.Cut.size():
@@ -428,13 +447,13 @@ func _make_turf(land: ShaderMaterial) -> void:
 	PlantMesh.ground_mat()   # declares the wind globals
 	_turf_mat = ShaderMaterial.new()
 	_turf_mat.shader = load("res://art/shaders/turf.gdshader")
-	for k in ["albedo_height", "noise_tex", "biome_a", "biome_b", "has_biome_map", "world_half", "trail_mask", "trail_strength", "ground_tile"]:
+	for k in ["albedo_height", "noise_tex", "biome_a", "biome_b", "biome_c", "has_biome_map", "world_min", "world_size", "trail_mask", "trail_strength", "ground_tile"]:
 		var v: Variant = land.get_shader_parameter(k)
 		if v != null:
 			_turf_mat.set_shader_parameter(k, v)
 	_turf_mat.set_shader_parameter("flex", 0.2)
 	_turf_mat.set_shader_parameter("land_height", ImageTexture.create_from_image(Image.create_from_data(
-		BeyondWorldGen.SIZE, BeyondWorldGen.SIZE, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
+		BeyondWorldGen.SIZE, BeyondWorldGen.ROWS, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
 	await Pace.rest("ground cover land height")
 	_turf_mat.set_shader_parameter("land_step", BeyondWorldGen.SPACING)
 	_turf_mat.set_shader_parameter("flex_height", 0.3)
@@ -564,18 +583,26 @@ static func _reeds(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
 		var h := rng.randf_range(1.4, 1.9)
 		_blade(st, p, Vector3.ZERO, h, 0.025, c0, c1)
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.045; cyl.bottom_radius = 0.045; cyl.height = 0.22; cyl.radial_segments = 5; cyl.rings = 1
-		var arr := cyl.get_mesh_arrays()
-		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		for i in idx:
-			st.set_color(head); st.set_normal(norms[i])
-			st.add_vertex(verts[i] + p + Vector3(0, h - 0.2, 0))
+		_blade(st, p + Vector3(0, h - 0.36, 0), Vector3.ZERO, 0.3, 0.075, head, head)
 	var m := st.commit()
 	m.surface_set_material(0, mat)
 	return m
+
+
+## The Nightfold's little lights: a clump of round-shouldered caps on bent stems.
+static func _glowcaps(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+	var parts := []
+	for k in 5:
+		var h := rng.randf_range(0.10, 0.34) * (1.25 if k == 0 else 1.0)
+		var r := h * rng.randf_range(0.34, 0.5)
+		var lean := Vector2.from_angle(rng.randf() * TAU) * h * 0.22
+		var foot := Vector3(rng.randf_range(-0.32, 0.32), 0, rng.randf_range(-0.32, 0.32))
+		var c := Color.WHITE
+		parts.append([BeyondShapes.lathe([[-0.05, h * 0.07, c, Vector2.ZERO], [h * 0.5, h * 0.045, c, lean * 0.3], [h, h * 0.05, c, lean]],
+			5, 40 + k, 0.05, 0, 0.0, false, 0.1, false), foot, mat])
+		parts.append([BeyondShapes.lathe([[h * 0.99, r * 0.2, c, lean], [h * 0.9, r * 0.75, c, lean], [h * 0.93, r, c, lean], [h * 1.08, r * 0.86, c, lean], [h * 1.24, r * 0.42, c, lean]],
+			8, 50 + k, 0.06, 0, 0.0, false, 0.1), foot, mat])
+	return BeyondShapes.compose(parts)
 
 
 static func _mushrooms(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
