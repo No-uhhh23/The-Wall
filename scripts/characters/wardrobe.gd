@@ -68,7 +68,7 @@ static func regular(a: Node, key: String, wear := "") -> void:
 	var pool: Array = REGULARS.get(str(a.get("class_id")), ["traveler"])
 	var kind := {"sets": [pool[rng.randi() % pool.size()]], "bare": 0.12}
 	if wear != "":
-		kind.sets = [wear]
+		kind = {"sets": [wear], "bare": 0.0}      # chosen for them: all of it
 	var ids := outfit(kind, rng)
 	var out := PackedStringArray()
 	for id in ids:

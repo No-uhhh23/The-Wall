@@ -75,6 +75,8 @@ static var _pools: Dictionary = {}   # "region|category" -> Array[id]
 
 
 static func _pool(region: int, category: String) -> Array:
+	if region >= 0:
+		region = BeyondWorldGen.KIN[region]   # the north shares the finds of its nearest kin
 	var key := "%d|%s" % [region, category]
 	if _pools.has(key):
 		return _pools[key]
@@ -233,6 +235,8 @@ static func region_at(node: Node) -> int:
 
 
 static func theme_of_region(region: int) -> String:
+	if region >= 0:
+		region = BeyondWorldGen.KIN[region]
 	for k in THEMES:
 		if THEMES[k] == region:
 			return k

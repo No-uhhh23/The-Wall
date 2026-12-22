@@ -19,8 +19,10 @@ extends RefCounted
 
 ## Each region of the land beyond has a level floor and cap; monsters there
 ## match your level inside that band (+-1). Around the first gate (zone 0) the
-## band is 1..12, in the lands farthest from it (zone 1) it is 13..40.
+## band is 1..12, in the lands farthest from it (zone 1) it is 13..40. North of
+## the Hushback Mountains the zone goes on to 2 at the far shore: 26..40.
 const ZONE_FLOOR := Vector2i(1, 13)
+const NORTH_FLOOR := 26
 const ZONE_CAP := Vector2i(12, 40)
 ## Bosses stand this many levels above what their region would field for you.
 const BOSS_ABOVE := 2
@@ -96,9 +98,11 @@ static func start_distance(xz: Vector2) -> float:
 	return xz.distance_to(BeyondTravel.SPAWNS[GateLocks.FIRST_GATE].xz)
 
 
-## 0 around the first gate .. 1 in the lands farthest from it.
+## 0 around the first gate .. 1 in the old lands farthest from it .. 2 at the
+## northern shore.
 static func zone_t(xz: Vector2) -> float:
-	return clampf((start_distance(xz) - START_RADIUS) / (FAR_RADIUS - START_RADIUS), 0.0, 1.0)
+	var t := clampf((start_distance(xz) - START_RADIUS) / (FAR_RADIUS - START_RADIUS), 0.0, 1.0)
+	return t + clampf((-xz.y - BeyondWorldGen.HALF) / 3000.0, 0.0, 1.0)
 
 
 ## A player still finding their feet (below SEASONED_LEVEL).
@@ -151,6 +155,8 @@ static func green_xp(player_level: int = -1) -> float:
 
 
 static func zone_floor(t: float) -> int:
+	if t > 1.0:
+		return int(round(lerpf(ZONE_FLOOR.y, NORTH_FLOOR, minf(t - 1.0, 1.0))))
 	return int(round(lerpf(ZONE_FLOOR.x, ZONE_FLOOR.y, clampf(t, 0.0, 1.0))))
 
 

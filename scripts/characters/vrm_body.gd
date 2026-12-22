@@ -46,6 +46,8 @@ const MEN_HANDS := 1.1
 const TUCK := 0.026
 ## The same for the scalp under a helm: its low, round back is deeper than helms are cut.
 const SCALP_TUCK := {"male": 0.03, "female": 0.034}
+## A bald man's fringe ends this far above his brows, at the sides.
+const BALD_LINE := 0.035
 
 ## VRoid accessories left off (Noah: "no bunny tail"), by material name.
 const LEFT_OFF := ["RabbitTail"]
@@ -195,9 +197,9 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					# green: how much of TUCK applies (thin arms and shins take less)
 					var far := smoothstep(wrist_x * 0.6, wrist_x * 0.8, absf(v[k].x))
 					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
-					# the bare skull under the painted scalp never shows: always in
+					# blue: the bare skull under the painted scalp, in unless the man is bald (skull_tuck)
 					var nape := smoothstep(head_o.y - 0.02, head_o.y + 0.02, v[k].y) * smoothstep(head_o.z + 0.01, head_o.z - 0.03, v[k].z)
-					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, nape, 0)
+					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
@@ -818,6 +820,10 @@ func hatted(on: bool) -> void:
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
 						part.set_shader_parameter("tuck", SCALP_TUCK[look.sex] / _scale if on else 0.0)
+			if m and _bald and m.resource_name.contains("Body_00_SKIN") and _dyed:      # a bald skull goes in with it
+				for part: ShaderMaterial in [m, m.next_pass]:
+					if part:
+						part.set_shader_parameter("skull_tuck", TUCK / _scale if on else 0.0)
 
 
 ## Every mesh of this model (not of a hair model worn beside it).
@@ -861,12 +867,12 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 				if tint == hair or brow:
 					c.set_shader_parameter("grey", _grey)
 				if _bald and tint == hair:
-					c.set_shader_parameter("bald_y", _brow_y + 0.06)
+					c.set_shader_parameter("bald_y", _brow_y + BALD_LINE)
 					c.set_shader_parameter("bald_z", _head_z)
 					_bald_mats.append(c)
 					if c.next_pass:
 						c.next_pass = c.next_pass.duplicate()
-						(c.next_pass as ShaderMaterial).set_shader_parameter("bald_y", _brow_y + 0.06)
+						(c.next_pass as ShaderMaterial).set_shader_parameter("bald_y", _brow_y + BALD_LINE)
 						(c.next_pass as ShaderMaterial).set_shader_parameter("bald_z", _head_z)
 						_bald_mats.append(c.next_pass)
 				if m.resource_name.contains("Face_00_SKIN"):
@@ -877,9 +883,11 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))
 					c.set_shader_parameter("tuck", TUCK / _scale)
+					c.set_shader_parameter("skull_tuck", 0.0 if _bald else TUCK / _scale)
 					if c.next_pass:
 						c.next_pass = c.next_pass.duplicate()
 						(c.next_pass as ShaderMaterial).set_shader_parameter("tuck", TUCK / _scale)
+						(c.next_pass as ShaderMaterial).set_shader_parameter("skull_tuck", 0.0 if _bald else TUCK / _scale)
 				copies[m] = c
 			mi.set_surface_override_material(i, copies[m])
 
