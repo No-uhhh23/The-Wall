@@ -31,6 +31,14 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt | good |
 | The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles | good |
 | The Procession (lanterns) | done | 36 draws, 6k triangles; night only | good |
+| The Swing | done | 58 draws, 52k triangles | good, after a second look |
+| The Unfalling (leaves that rise) | done | 83 draws, 94k triangles before roots and grass on the stones | good |
+| The Company (only in the reflection) | done | 47 draws, 141k triangles | good |
+| The Shadow of the House | done | 52 draws, 11k triangles | good |
+| The Last of the Daylight | done | 84 draws, 95k triangles | good |
+| The Fire Somebody Left (eyes) | done | 87 draws, 56k triangles | good |
+| The Audience (chairs facing the sea) | done | 49 draws, 79k triangles | good |
+| The Same Letter (bottles) | done | 18 draws, 49k triangles | good |
 
 ## The Unfallen
 

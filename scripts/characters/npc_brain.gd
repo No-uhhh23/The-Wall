@@ -31,7 +31,6 @@ var _target: Vector3
 var _wait: float = 0.0
 var _give_up: float = 0.0
 var _stuck := 0.0
-var _hop_rest := 0.0
 
 
 func _ready() -> void:
@@ -67,14 +66,11 @@ func _physics_process(delta: float) -> void:
 	body.move_intent = to_target.normalized()
 	body.nav_goal = _target
 	body.wants_sprint = false
-	# Walked into something: hop a kerb once, go round or elsewhere otherwise.
-	_hop_rest -= delta
+	# Walked into something: hop up a ledge, go round or elsewhere otherwise.
 	if body.is_on_wall() and body.is_on_floor():
 		_stuck += delta
-		if _stuck > 0.35 and _hop_rest <= 0.0:
-			_hop_rest = 4.0
-			if _low_step(body.move_intent):
-				body.wants_jump = true
+		if _stuck > 0.35:
+			body.hop_up(body.move_intent)
 		if _stuck > 1.6:
 			_stuck = 0.0
 			body.move_intent = Vector3.ZERO
@@ -82,13 +78,6 @@ func _physics_process(delta: float) -> void:
 			_stare = Vector3.INF
 	else:
 		_stuck = maxf(_stuck - delta * 0.5, 0.0)
-
-
-## Is what blocks the way low enough to hop onto?
-func _low_step(dir: Vector3) -> bool:
-	var from := body.global_position + Vector3(0, 0.95, 0)
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 1.1, body.collision_mask, [body.get_rid()])
-	return body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 ## Standing about: strangers face the nearest old stone, or the Wall. Come close
