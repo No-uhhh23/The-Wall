@@ -32,6 +32,7 @@ var lvl := PackedFloat32Array()     # street level per cell (ramps and building 
 var hgt := PackedFloat32Array()     # final height per cell, filled by finish()
 var _pads: Array = []               # [center, half, yaw, level, feather, yields]
 var _noise := FastNoiseLite.new()
+var _fine_chunks := {}              # chunk start -> does it use the 1 m grid?
 
 
 func _init(seed_value: int = 7) -> void:
@@ -269,8 +270,9 @@ func paint_texture() -> ImageTexture:
 
 
 ## Ground meshes: one per CHUNK metres. Chunks with a terrace edge use the
-## full 1 m grid, the rest 2 m; a fine chunk's odd border vertices sit on the
-## coarse line so neighbours meet without cracks. Outer edges get a skirt.
+## full 1 m grid, the rest 2 m; where a fine chunk meets a coarse one its odd
+## border vertices sit on the coarse line, so they meet without cracks. Outer
+## edges get a skirt.
 func build_meshes(mat: Material, parent: Node3D) -> void:
 	var j0 := 0
 	while j0 < SZ - 1:
@@ -287,6 +289,16 @@ func build_meshes(mat: Material, parent: Node3D) -> void:
 		j0 = j1
 
 
+## Does the chunk that starts here need the 1 m grid?
+func _fine(i0: int, j0: int) -> bool:
+	var key := Vector2i(i0, j0)
+	if not _fine_chunks.has(key):
+		var i1 := mini(i0 + CHUNK, SX - 1)
+		var j1 := mini(j0 + CHUNK, SZ - 1)
+		_fine_chunks[key] = _steep(i0, j0, i1, j1) or _buries_paving(i0, j0, i1, j1)
+	return _fine_chunks[key]
+
+
 func _steep(i0: int, j0: int, i1: int, j1: int) -> bool:
 	for j in range(j0, j1):
 		for i in range(i0, i1):
@@ -296,8 +308,24 @@ func _steep(i0: int, j0: int, i1: int, j1: int) -> bool:
 	return false
 
 
+## The cobbles follow every metre of the ground. Would the 2 m grid skip a dip
+## in a street and so lie over its stones?
+func _buries_paving(i0: int, j0: int, i1: int, j1: int) -> bool:
+	for j in range(j0 + 1, j1):
+		for i in range(i0 + 1, i1):
+			var k := j * SX + i
+			var step := i % 2 + (j % 2) * SX
+			if step > 0 and paint[k * 4 + 1] > 127 and (hgt[k - step] + hgt[k + step]) * 0.5 - hgt[k] > 0.07:
+				return true
+	return false
+
+
 func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh:
-	var step := 1 if _steep(i0, j0, i1, j1) else 2
+	var step := 1 if _fine(i0, j0) else 2
+	# which neighbours are coarse: north, south, west, east
+	var coarse: Array[bool] = [
+		j0 > 0 and not _fine(i0, j0 - CHUNK), j1 < SZ - 1 and not _fine(i0, j1),
+		i0 > 0 and not _fine(i0 - CHUNK, j0), i1 < SX - 1 and not _fine(i1, j0)]
 	var nx := (i1 - i0) / step + 1
 	var nz := (j1 - j0) / step + 1
 	var verts := PackedVector3Array()
@@ -310,9 +338,9 @@ func _chunk_mesh(i0: int, j0: int, i1: int, j1: int, mat: Material) -> ArrayMesh
 			var k := j * SX + i
 			var h := hgt[k]
 			if step == 1:
-				if (jj == 0 or jj == nz - 1) and ii % 2 == 1:
+				if ((jj == 0 and coarse[0]) or (jj == nz - 1 and coarse[1])) and ii % 2 == 1:
 					h = (hgt[k - 1] + hgt[k + 1]) * 0.5
-				elif (ii == 0 or ii == nx - 1) and jj % 2 == 1:
+				elif ((ii == 0 and coarse[2]) or (ii == nx - 1 and coarse[3])) and jj % 2 == 1:
 					h = (hgt[k - SX] + hgt[k + SX]) * 0.5
 			verts.append(Vector3(X0 + i, h, Z0 + j))
 			# normals from the same 2 m neighbourhood everywhere, so chunk seams do not show

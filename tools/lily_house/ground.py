@@ -75,28 +75,48 @@ def doors(k):
             k.lamp((0, 1.35, .1), (1, 1, 1), DW * 2.4, kind='sky:%s:%.2f:%.2f' % (side, DW - .1, 2.5))
     leaf = lambda d, px: None
     for sx in (-1, 1):
-        with k.at((sx * (DW / 2 + .02), FLOOR + .03, 3.585), yaw=180 + sx * 4): door_leaf(k, .92, 2.60, -sx)
-        with k.at((sx * (DW / 2 + .02), FLOOR + .03, -HD - .07), yaw=180 - sx * 6): door_leaf(k, .92, 2.60, -sx, outside=True)
+        with k.at((sx * (DW / 2 + .02), FLOOR + .018, 3.585), yaw=180 + sx * 4), k.group('DoorFront' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx)
+        with k.at((sx * (DW / 2 + .02), FLOOR + .018, -HD - .07), yaw=180 - sx * 6), k.group('DoorBack' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx)
 
 
-def door_leaf(k, w, h, sx, outside=False):
-    """Hinge at the origin, reaching out along sx; its shown face toward +Z."""
-    top = lambda x: h - .42 * (1 - np.sqrt(np.clip(1 - (x / w) ** 2, 0, 1))); n = 5; e = np.linspace(0, w, n + 1)
-    for i in range(n):
-        a, b = e[i], e[i + 1]; m = (a + b) / 2; hh = float(top(b if True else m)); hh = float((top(a) + top(b)) / 2) - .01
-        k.board((sx * m, 0, 0), (sx * m, hh, 0), b - a - .004, .042, 'paint', up=(0, 0, 1), wear=1.3, tint=A(TEAL) * k.u(.92, 1.1), step=.25)
-    x = np.linspace(0, w, 17); C = np.c_[sx * x, top(x) - .03, np.full(17, .012)]; k.sweep(C, A([(-.045, -.030), (.045, -.030), (.045, .030), (-.045, .030)]), 'wood', (0, 0, 1), LIVE, crease=40.)
-    k.board((sx * .035, 0, .012), (sx * .035, h - .02, .012), .075, .062, 'wood', up=(0, 0, 1), tint=LIVE); k.board((sx * (w - .04), 0, .012), (sx * (w - .04), float(top(w)) , .012), .075, .062, 'wood', up=(0, 0, 1), tint=LIVE); k.board((0, .07, .012), (sx * w, .07, .012), .13, .062, 'wood', up=(0, 0, 1), tint=LIVE)
-    def art(d, px):
-        import textures as tx
-        tx.moon(d, .36 * px, .30 * px, .15 * px, .3); tx.star(d, .46 * px, .27 * px, .05 * px); tx.star(d, .18 * px, .16 * px, .035 * px); tx.star(d, .56 * px, .12 * px, .03 * px)
-        for i in range(9): y = 1.36 - i * .10; q = .36 + .05 * np.sin(i * 1.3); tx.leafy(d, q * px, y * px, .17 * px, (-.55 if i % 2 else np.pi + .55), .45)
-        d.line([((.36 + .05 * np.sin(t * 1.3)) * px, (1.36 - t * .1) * px) for t in np.linspace(0, 8.4, 40)], fill=255, width=int(.018 * px)); tx.blossom(d, .36 * px, .50 * px, .075 * px, .2, 6)
-    H = puff((int(1.44 * 300), int(.72 * 300)), .72, [(mask(.72, 1.44, art, 300), .010, .012, .03)])
-    with k.at((sx * w * .5, .95 + .16, .022)): k.relief(.72, 1.44, H, 'paint', A(TEAL) * 1.05, res=.011, keep=.30, tone=lambda P: np.where((H[np.clip(((.72 - P[:, 1]) * 300).astype(int), 0, H.shape[0] - 1), np.clip(((P[:, 0] + .36) * 300).astype(int), 0, H.shape[1] - 1)] > .012)[:, None], A(GOLD) * 1.05, A(TEAL) * .92))
-    for y in (.42, 2.0):                                                        # hinges like curled ferns
-        k.tube([(0, y, .036), (sx * .30, y + .01, .038), (sx * .46, y + .06, .038), (sx * .47, y + .12, .038), (sx * .41, y + .13, .038), (sx * .40, y + .09, .038)], [.016, .013, .010, .008, .007, .006], 'metal', 6, n=22, tint=IRON * 1.4, flat=.5)
-    k.tube([(sx * (w - .10) + np.cos(t) * .045, 1.08 + np.sin(t) * .045, .060 + .01 * np.sin(t)) for t in np.linspace(0, 6.283, 17)], .008, 'metal', 7, n=24, tint=BRASS); k.ball((sx * (w - .10), 1.128, .05), .018, 'metal', 1, BRASS)
+def door_leaf(k, w, h, sx):
+    """Hinge at the origin, reaching out along sx; half of a round-headed pair, painted on both faces."""
+    rise = .44; top = lambda x: h - rise * (1 - np.sqrt(np.clip(1 - ((w - x) / w) ** 2, 0, 1))); e = [.02, .10, .22, .40, .59, .78, w]; n = len(e) - 1
+    for i in range(n):                                                          # boards that overlap a little, so that no light shows between
+        a, b = e[i], e[i + 1]; m = (a + b) / 2; hh = float(top(a) + top(b)) / 2 - .032
+        k.board((sx * m, 0, 0), (sx * m, hh, 0), b - a - .003, .042, 'paint', up=(0, 0, 1), wear=1.0, tint=A(TEAL) * k.u(.96, 1.1), step=.25)
+        if i: k.board((sx * a, .05, 0), (sx * a, float(top(a)) - .06, 0), .05, .012, 'paint', up=(0, 0, 1), tint=A(TEAL) * .45, step=.5)
+    t = np.linspace(0, np.pi / 2, 25); C = np.r_[[[sx * .038, h - rise - .22, 0]], np.c_[sx * (.038 + (w - .038) * (1 - np.cos(t))), h - rise - .02 + (rise - .025) * np.sin(t), np.zeros(25)]]      # one bent rib from the hinge post over the shoulder
+    k.sweep(C, A([(-.040, -.041), (-.032, -.047), (.032, -.047), (.040, -.041), (.040, .041), (.032, .047), (-.032, .047), (-.040, .041)]), 'wood', (0, 0, 1), LIVE, crease=50.)
+    for a_, y_, t_ in ((.038, h - rise - .06, .076), (w - .038, h - .05, .076)): k.board((sx * a_, 0, 0), (sx * a_, y_, 0), t_, .088, 'wood', up=(0, 0, 1), wear=1.2, tint=LIVE)
+    for y, t_ in ((.075, .14), (.96, .09)): k.board((sx * .03, y, 0), (sx * (w - .02), y, 0), t_, .080, 'wood', up=(0, 0, 1), wear=1.2, tint=LIVE)
+    import textures as tx
+    cx = .36; way = lambda u: (cx + .060 * np.sin(u * 5.2 + .6), 1.16 - u * .62)
+
+    def sky(d, px):
+        tx.moon(d, cx * px, .27 * px, .155 * px, 2.6, phase=.35); [tx.star(d, x * px, y * px, r * px, q) for x, y, r, q in ((.42, .25, .042, .2), (.17, .13, .034, 0), (.56, .15, .028, .4), (.60, .38, .022, .1), (.13, .40, .022, .3))]
+
+    def green(d, px):
+        P = [way(u) for u in np.linspace(0, 1, 40)]; d.line([(x * px, y * px) for x, y in P], fill=255, width=int(.017 * px), joint='curve')
+        for i, u in enumerate(np.linspace(.06, .86, 9)): x, y = way(u); tx.leafy(d, x * px, y * px, (.15 - .05 * u) * px, -.45 if i % 2 else np.pi + .45, .5)
+
+    def rose(d, px): x, y = way(1.); tx.blossom(d, x * px, y * px, .088 * px, .3, 6, w=.8); [tx.blossom(d, q * px, r * px, .036 * px, .2, 5, w=.8) for q, r in ((.19, .72), (.54, .86), (.17, 1.0), (.55, 1.10))]
+
+    def eye(d, px): x, y = way(1.); d.ellipse([(x - .026) * px, (y - .026) * px, (x + .026) * px, (y + .026) * px], fill=255)
+
+    def low(d, px): [tx.leafy(d, (cx + .06 * np.cos(q)) * px, (.30 + .06 * np.sin(q)) * px, .20 * px, q, .42) for q in np.arange(8) * np.pi / 4 + .39]
+
+    def bloom(d, px): tx.blossom(d, cx * px, .30 * px, .135 * px, 0, 8, w=.8)
+
+    def heart(d, px): d.ellipse([(cx - .042) * px, .258 * px, (cx + .042) * px, .342 * px], fill=255)
+    for W, Hh, y, draw, tint, up in ((.72, 1.22, 1.62, sky, hexc('f2cd6c'), .013), (.72, 1.22, 1.62, green, hexc('b9cf9a'), .009), (.72, 1.22, 1.62, rose, hexc('f2b9b4'), .013), (.72, 1.22, 1.62, eye, hexc('f2cd6c'), .019),
+                                     (.72, .60, .52, low, hexc('b9cf9a'), .009), (.72, .60, .52, bloom, hexc('f5e4cf'), .014), (.72, .60, .52, heart, hexc('f2cd6c'), .021)):
+        H = puff((int(Hh * 300), int(W * 300)), W, [(mask(W, Hh, draw, 300), up, .016, .03)])
+        for f in (1, -1):
+            with k.at((sx * w * .5, y, .0165 * f), yaw=0 if f > 0 else 180): k.relief(W, Hh, H, 'paint', tint, res=.0078, keep=.5, cut=.002)
+    for f in (1, -1):                                                           # hinges like curled ferns, a ring to pull
+        for y in (.36, 1.86): k.tube([(0, y, .046 * f), (sx * .16, y + .004, .050 * f), (sx * .24, y + .03, .042 * f), (sx * .255, y + .075, .036 * f), (sx * .215, y + .092, .035 * f), (sx * .19, y + .066, .035 * f), (sx * .21, y + .052, .035 * f)], [.016, .013, .010, .008, .007, .006, .006], 'metal', 8, n=34, tint=IRON * 1.4, flat=.5)
+        q = sx * (w - .038); k.ball((q, 1.135, .052 * f), .020, 'metal', 2, BRASS); k.tube([(q + np.cos(t) * .045, 1.085 + np.sin(t) * .045, (.062 + .008 * np.sin(t)) * f) for t in np.linspace(0, 6.283, 25)], .0075, 'metal', 9, n=36, tint=BRASS)
 
 
 def ceiling(k):
