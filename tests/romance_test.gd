@@ -56,6 +56,13 @@ func _words() -> void:
 		if l[1].contains("—") or l[1].contains("{") or l[1].contains("%"):
 			bad.append(l[1])
 	ok(bad.is_empty(), "every line has a speaker and plain words %s" % [bad])
+	var say: Script = load("res://scripts/romance/scene_player.gd")
+	var voice: Node = root.get_node("PeopleVoice")
+	var silent := []
+	for l: Array in Romance.spoken():
+		if voice.bank_clips(say.name_of(l[0]), l[1]).is_empty():
+			silent.append(l)
+	ok(silent.is_empty(), "every line is recorded: %d are not %s" % [silent.size(), silent.slice(0, 6)])
 	for key: String in Suitors.KEYS:
 		var scenes: Array = Romance.LINES[key].SCENES
 		ok(scenes.size() == 8, "%s has eight scenes" % key)
@@ -77,7 +84,7 @@ func _steps(steps: Array, id: String) -> void:
 				ok(false, "%s: no such mood %s" % [id, st[2]])
 			continue
 		for k: String in st:
-			if not k in ["ask", "picks", "if", "then", "else", "give", "take", "set", "sfx", "fade", "kiss", "close"]:
+			if not k in ["ask", "picks", "if", "then", "else", "give", "take", "set", "sfx", "fade", "kiss", "close", "sit"]:
 				ok(false, "%s: no such step %s" % [id, k])
 		if st.has("give"):
 			ok(Suitors.ITEMS.has(StringName(st.give)) and PlayerData.item(StringName(st.give)).name == Suitors.ITEMS[StringName(st.give)].name, "%s gives %s" % [id, st.give])

@@ -24,7 +24,7 @@ const SCENES := [
 	{"id": "thess_2", "stage": 2, "at": "stand", "hours": [18, 23.5], "title": "Eleven notes",
 	"note": "Wildflower. Come to the Stand tonight, after the last song. I need an ear that isn't in love with me. Failing that, I'll take yours. T.",
 	"do": [
-		["", "The benches are empty, and somebody has blown out half the lamps. Without a crowd she sits differently. Like a person."],
+		["", "The benches are empty, and somebody has blown out half the lamps. Without a crowd she stands differently. Like a person."],
 		["thess", "You came. Good. Sit there. Don't clap, whatever happens."],
 		["thess", "Everybody who climbs up here hears something on the way. Did you know that? Most people say it's the wind. Mine was eleven notes."],
 		{"sfx": "tune"},

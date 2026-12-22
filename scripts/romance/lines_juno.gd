@@ -88,7 +88,7 @@ const SCENES := [
 	{"id": "juno_5", "stage": 6, "at": "lookout", "hours": [16.5, 20.5], "title": "The last bottle",
 	"note": "It's done, Moss. All of them. I'm at the Lookout till the sun goes. I don't want to be on my own with it.",
 	"do": [
-		["", "Juno is sitting by the parapet at the edge of the world, with an empty crate beside her."],
+		["", "Juno is at the parapet, at the edge of the world, with an empty crate beside her."],
 		["juno", "That's all of them. Two hundred. I did the last one this morning, and it sang. It was a terrible singer, whoever it was.", "soft"],
 		["", "Her belt looks wrong. It takes you a moment. The long pipe is gone."],
 		["juno", "The man who had the last one didn't want gold. He collects things. He'd seen me use it."],

@@ -529,6 +529,27 @@ func _add_springs(springs: Array, colliders: Array) -> void:
 		col.position_offset = c.offset
 
 
+## Somebody in a skirt sits down (or gets up again): the skirt is laid along the
+## thighs instead of being pushed up in front of them by the leg colliders.
+const LAP := {"SkirtFront": 1.22, "SkirtSide": 0.8, "SkirtBack": -0.6}
+
+func lap(on: bool) -> void:
+	if skel == null:
+		return
+	for b in skel.get_bone_count():
+		var bone := skel.get_bone_name(b)
+		var up := skel.get_bone_parent(b)
+		if up < 0 or not bone.contains("0_"):      # only where a strip hangs from the waist
+			continue
+		for part: String in LAP:
+			if bone.contains(part):
+				var rest := skel.get_bone_rest(b).basis.get_rotation_quaternion()
+				if on:
+					var hang := skel.get_bone_global_rest(up).basis.get_rotation_quaternion()
+					rest = hang.inverse() * Quaternion(Vector3.RIGHT, LAP[part]) * hang * rest
+				skel.set_bone_pose_rotation(b, rest)
+
+
 ## Variety on a shared base body, all from one number: height, hair colour,
 ## eye colour and skin tone (multiplied over the model's own light textures),
 ## with a faint wash of the class's colour on the skin. Only the tinted

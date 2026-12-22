@@ -7,10 +7,10 @@ extends RefCounted
 const SCENES := [
 	{"id": "cass_1", "stage": 1, "at": "garden", "hours": [20, 25.5], "title": "Someone on the wall",
 	"do": [
-		["", "There's a man sitting on your garden wall. He's reading your plant labels by moonlight."],
+		["", "There's a man leaning on your garden wall, from the wrong side of it. He's reading your plant labels by moonlight."],
 		["cass", "You've spelled comfrey correctly. I want you to know how rare that is. I've been over a lot of garden walls."],
 		{"ask": ["cass", "Please don't scream. I've got a headache, and you've got neighbours."], "picks": [
-			["Get off my wall.", {"f": 3}, [["", "He gets off your wall. He gets off it on the inside, which isn't what you meant."], ["cass", "I follow instructions beautifully. It's gotten me into all sorts of trouble."]]],
+			["Get off my wall.", {"f": 3}, [["", "He gets off your wall. He stays on the inside of it, which isn't what you meant."], ["cass", "I follow instructions beautifully. It's gotten me into all sorts of trouble."]]],
 			["We're closed. The shop has a door. It's on the front.", {"f": 3}, [["cass", "I've heard good things about doors. I'm working up to one."]]],
 			["Do you often read in strangers' gardens, or am I special?", {"f": 3, "love": 1}, [["cass", "Oh, dear. She's funny.", "surprised"], ["cass", "I was hoping you'd be dull. It would have been so much simpler.", "fun"]]],
 		]},
@@ -21,7 +21,7 @@ const SCENES := [
 			["I'll make you one. You'll have to come back for it.", {"f": 4}, [["cass", "Now that's a sales technique.", "fun"]]],
 		]},
 		["cass", "Cass. That's all of it you need. You're Lily, it's on your watering can.", "fun"],
-		["", "He's over the wall again before you can ask about the rest. Where he was sitting there's a patch of frost on the stone, the shape of something square."],
+		["", "He's over the wall again before you can ask about the rest. Where he was leaning there's a patch of frost on the stone, the shape of something square."],
 	]},
 	{"id": "cass_2", "stage": 2, "at": "garden", "hours": [20, 25.5], "title": "There was always a cart",
 	"note": "No name on this one. It says: Your moonbells are out and nobody is looking at them. I could look at them. After dark. I'll bring my own wall.",

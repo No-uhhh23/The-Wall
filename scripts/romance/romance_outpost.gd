@@ -332,7 +332,7 @@ func _spot(at: String, key: String) -> Dictionary:
 				return {"them": home.stand(1), "lily": home.stand(1) + d * APART}
 			return {"them": s + d * 1.45 - x * 0.15, "lily": s, "from": home.from_door(Vector3(0, 0, 1.7))}
 		"garden":
-			return {"them": _things.beside_bench(0.0), "lily": _things.beside_bench(APART), "seat": _things.bench_seat()}
+			return {"them": _things.beside_bench(0.0), "lily": _things.beside_bench(APART), "bench": _things.on_bench()}
 		"lookout":
 			return {"them": _down(Vector3(-1.4, 0, 38.9)), "lily": _down(Vector3(-2.9, 0, 38.6)), "town_side": Vector3(-2, 0, 30)}
 		"hearttree":
@@ -802,7 +802,7 @@ func _shop_for_something(h: float) -> void:
 		var i: Dictionary = Suitors.ROSTER[key]
 		var recipe: String = wants[WorldTime.day() % wants.size()]
 		var who := {"name": i.name, "cls": i.cls, "sex": i.sex, "age": i.age, "voice": key, "thrift": 0.4,
-			"needs": L.ORDER, "tale": Romance.chat(key), "thanks": L.THANKS}
+			"features": Suitors.WHO[key].features, "needs": L.ORDER, "tale": Romance.chat(key), "thanks": L.THANKS}
 		who.merge(L.SHOP)
 		var c: Dictionary = w.come_in(who, recipe)
 		if c.is_empty():
@@ -828,10 +828,8 @@ func _served(who: String, _recipe: String, quality: int) -> void:
 
 func _as_themselves(a: Adventurer, key: String) -> void:
 	a.set_meta("people_key", key)
-	a.look.features = Suitors.WHO[key].features
 	for n in a.find_children("Armor_*", "Node3D", true, false):
 		n.queue_free()
-	a.look.rebuild()
 	Suitors.dress(a, key)
 
 
