@@ -114,6 +114,7 @@ func _solid(dir: String, root: Node3D) -> void:
 	var bodies := {}
 	for h: Array in JSON.parse_string(FileAccess.get_file_as_string(dir + "/solid.json")):
 		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true      # floors are floors whichever way their faces were wound
 		shape.set_faces(f.get_buffer(int(h[1]) * 36).to_vector3_array())
 		if not bodies.has(h[0]):
 			var b := StaticBody3D.new()

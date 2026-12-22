@@ -149,6 +149,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: chests")
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
+	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
 	loading.visible = false
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true

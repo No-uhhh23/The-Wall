@@ -81,6 +81,40 @@ static func make(id: String) -> Node3D:
 	return (load(BODIES[id]) as GDScript).new(id)
 
 
+# ---- the peace
+
+const PEACE := 66.0             # metres from the middle of a town that its rule holds for
+
+## Why these two may not fight a duel here ("" when they may): Combat.challenge asks.
+static func no_duel(a: Node3D, b: Node3D) -> String:
+	if b.is_in_group("town_people"):
+		return "%s lives here, and will not fight you." % Combat.display_name_of(b)
+	var id := town_at(a.global_position, PEACE) if _out_there(a) else ""
+	if id == "":
+		return ""
+	match TOWNS[id].rule:
+		"still":
+			return "Not in Stillreed. Steel is loud."
+		"truce":
+			return "Nobody harms anybody in Candlewake. The dark does enough."
+	return "" if spot(id, "sand_ring").origin.distance_to(a.global_position) < 11.0 else "Duels are fought in the Sand Ring."
+
+
+## Townspeople can't be harmed, and where a truce holds nor can anybody but a monster.
+static func keeps_peace(attacker: Node, target: Node) -> bool:
+	if target.is_in_group("town_people") or attacker.is_in_group("town_people"):
+		return true
+	if not target is Node3D or Combat.faction_of(attacker) == &"monster" or Combat.faction_of(target) == &"monster" or not _out_there(target):
+		return false
+	var id := town_at((target as Node3D).global_position, PEACE)
+	return id != "" and TOWNS[id].rule == "truce"
+
+
+## The outpost has its own ground at the same coordinates.
+static func _out_there(n: Node) -> bool:
+	return n.get_tree().get_first_node_in_group("beyond_towns") != null
+
+
 # ---- who
 
 ## The living person, or null while their town is not built.

@@ -42,7 +42,7 @@ func _init(town := "") -> void:
 ## Puts it together in slices.
 func build() -> void:
 	ResourceLoader.load_threaded_request("res://models/towns/%s.scn" % id)
-	while ResourceLoader.load_threaded_get_status("res://models/towns/%s.scn" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree() and Pace.active:
+	while ResourceLoader.load_threaded_get_status("res://models/towns/%s.scn" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
 	model = packed.instantiate()
@@ -70,11 +70,14 @@ func build() -> void:
 	_dress()
 	show_state(BeyondTowns.state(id))
 	_light()
-	BeyondTowns.events.state_changed.connect(func(which: String, to: String) -> void:
-		if which == id:
-			show_state(to))
+	BeyondTowns.events.state_changed.connect(_on_state)
 	ready_to_use = true
 	built.emit()
+
+
+func _on_state(which: String, to: String) -> void:
+	if which == id:
+		show_state(to)
 
 
 ## For each town's own script: what only it has, and how its story shows.

@@ -35,5 +35,5 @@ void fragment() {
 	vec4 w = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, d) * 2.0 - 1.0, 1.0);
 	float gap = abs(w.z / w.w - VERTEX.z);
 	float foam = (1.0 - smoothstep(0.0, 0.35, gap)) * step(0.0001, gap);
-	ALBEDO = (deep * (0.55 + 1.3 * graze) + crest * (line * 0.30 + foam * 0.35)) * edge * level;
+	ALBEDO = (deep * (0.55 + 1.3 * graze) + crest * (line * 0.30 + foam * 0.35)) * edge * level * smoothstep(0.0, 0.16, 1.0 - graze);   // edge on, a skin has no thickness to see
 }

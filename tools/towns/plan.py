@@ -43,13 +43,13 @@ def _in(town, name, p, look=0.):
 DECK = -2.2          # Stillreed's boardwalks: 1.4 m over the water (the real sea level), below the bank the road comes in on
 SPOTS = {
     'candlewake': {
-        'gate': ((0, 0, -43), 180), 'hall': _in('candlewake', 'wakehouse', (0, .05, .3)), 'inn': _in('candlewake', 'second_shift', (0, .05, 2.2), 180), 'cellar': ((0, .05, 3.4), 180), 'shrine': _in('candlewake', 'chapel', (0, .05, 0), 180),
+        'gate': ((0, 0, -43), 180), 'hall': _in('candlewake', 'wakehouse', (0, .05, .3)), 'inn': _in('candlewake', 'second_shift', (0, .05, 2.2), 180), 'cellar': ((0, .05, 3.4), 180), 'shrine': _in('candlewake', 'chapel', (0, .05, 1.6), 180),
         'lookout': ((0, 21.1, .2), 0), 'long_candle': ((0, .03, -6.5), 180), 'lamp_ring': ((-28, 0, -34), 40), 'bricked_house': _in('candlewake', 'bricked_b', (0, 0, 5.6), 180),
-        'edda': _in('candlewake', 'wakehouse', (.4, .05, -1.)), 'osk': ((-6.6, .03, 9.4), 60), 'mirren': _in('candlewake', 'hives', (0, .03, 2.)), 'jonah': _in('candlewake', 'second_shift', (-2.2, .05, -.2), 40), 'petra': _in('candlewake', 'kiln_tongs', (0, .05, 5.6)),
+        'edda': _in('candlewake', 'wakehouse', (.4, .05, -1.75)), 'osk': ((-6.6, .03, 9.4), 60), 'mirren': _in('candlewake', 'hives', (0, .03, 2.)), 'jonah': _in('candlewake', 'second_shift', (-2.2, .05, -.2), 40), 'petra': _in('candlewake', 'kiln_tongs', (0, .05, 5.6)),
         'lumen': _in('candlewake', 'chapel', (.8, .05, -1.6)), 'hob': _in('candlewake', 'second_shift', (0, .05, -2.2)), 'pike': ((3.4, 0, -40.5), 0),
     },
     'stillreed': {
-        'gate': ((0, 0, -50), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK + .06, 4.6)), 'inn': _in('stillreed', 'soft_landing', (0, DECK + .06, 1.6), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK + .06, -7.6)), 'shrine': ((-9.5, DECK + .02, 9.), -45), 'lookout': _in('stillreed', 'belfry', (0, 11.4, 1.2)),
+        'gate': ((0, 0, -50), 180), 'hall': _in('stillreed', 'loom_hall', (0, DECK + .06, 4.6)), 'inn': _in('stillreed', 'soft_landing', (0, DECK + .06, 1.6), 180), 'cellar': _in('stillreed', 'eel_house', (0, DECK + .06, -7.6)), 'shrine': ((-9.5, DECK + .02, 9.), -45), 'lookout': ((-22.3, 11.4, 26.6), -39.8),
         'bell_pool': ((0, DECK + .02, -12.6), 180), 'belfry': _in('stillreed', 'belfry', (0, DECK + .02, 5.2), 180), 'ferry': ((36.5, DECK + .02, 8.5), -90),
         'oona': _in('stillreed', 'loom_hall', (.9, DECK + .06, 3.6)), 'hesk': _in('stillreed', 'belfry', (1.6, DECK + .02, 4.4)), 'tilly': ((-12.3, DECK + .02, 3.6), -100), 'ferrin': ((35.5, DECK + .02, 10.), -90), 'marl': _in('stillreed', 'eel_house', (0, DECK + .06, -1.4)),
         'nessa': _in('stillreed', 'rush_sole', (0, DECK + .06, -1.5)), 'dob': _in('stillreed', 'glow_jars', (0, DECK + .06, -1.2)), 'wyn': _in('stillreed', 'soft_landing', (.6, DECK + .06, -1.7)),

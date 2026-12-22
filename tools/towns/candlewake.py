@@ -479,7 +479,7 @@ def chapel(k):
         k.lathe([(0, 0), (.09, 0), (.1, .03), (.03, .06), (.03, .14), (.10, .18), (.09, .20), (0, .17)], 'metal', tint=(.5, .36, .18)) if False else None
         with k.at((0, .88, 0)): k.lathe([(0, 0), (.12, 0), (.13, .03), (.03, .07), (.03, .26), (.12, .31), (.11, .33), (0, .29)], 'metal', tint=(.5, .37, .2)); k.lamp((0, .7, 0), FIRE, 40, size=.3)
         for sg in (-1, 1):
-            for z in (1.35, 2.2): k.bench((sg * 1.5, 0, z), 1.3, 0, tint=OAK)
+            for z in (2.2, 2.95): k.bench((sg * 1.55, 0, z), 1.15, 0, tint=OAK)
     candlering(k, 6.4, 1.2, 16, 5.0, 160.); candlering(k, 9.2, .8, 10, 3.4, 90.); print('names', n)
 
 
@@ -610,12 +610,13 @@ def stair(k, b):
     k.ramp(np.vstack([P[0] + (P[0] - P[1]) * 2, P]), W_STAIR, 'wood')
     Rr = np.stack([[np.sin(up(v)[0]), 0, np.cos(up(v)[0])] for v in t]); o = P + Rr * W_STAIR * .5; k.solid(np.stack([o - [0, .3, 0], o + [0, 1.1, 0]], 1), quads(150, 2)); k.solid(np.stack([o - [0, .3, 0], o + [0, 1.1, 0]], 1), quads(150, 2)[:, ::-1])
     # the gallery round the top
-    G = STAIR; aa = path[-1, 0]; g0, g1 = float(b.rad(G)) + .1, float(b.rad(G)) + W_STAIR + .35; cx, cz = b.mid(G); u = np.linspace(0, TAU, 41); gap = lambda v: abs((v - aa - .22 + np.pi) % TAU - np.pi) * g1 < 0.0
+    G = STAIR; aa = path[-1, 0]; g0, g1 = float(b.rad(G)) + .1, float(b.rad(G)) + W_STAIR + .35; cx, cz = b.mid(G); u = np.linspace(path[-1, 0] - TAU + 4.8 / (float(b.rad(G)) + .16 + W_STAIR / 2), path[-1, 0] + .03, 41); op = 4.8 / (float(b.rad(G)) + .16 + W_STAIR / 2)      # left open over the last of the stair, for heads; and a rail along the edge of that
     with k.at((float(cx), G, float(cz))):
-        for v in np.arange(0, TAU, .115): c, q = np.sin(v), np.cos(v); k.board((c * (g0 - .2), -.04, q * (g0 - .2)), (c * g1 * k.u(.98, 1.03), -.04, q * g1 * k.u(.98, 1.03)), .40, .06, 'oldwood', tint=A(OAK) * k.u(.95, 1.3), step=.9, cross=0)
+        for v in np.arange(aa - TAU + op, aa + .02, .115): c, q = np.sin(v), np.cos(v); k.board((c * (g0 - .2), -.04, q * (g0 - .2)), (c * g1 * k.u(.98, 1.03), -.04, q * g1 * k.u(.98, 1.03)), .40, .06, 'oldwood', tint=A(OAK) * k.u(.95, 1.3), step=.9, cross=0)
         I, O = np.stack([np.sin(u) * (g0 - .4), 0 * u, np.cos(u) * (g0 - .4)], 1), np.stack([np.sin(u) * g1, 0 * u, np.cos(u) * g1], 1); d = A([0, .25, 0]); k.solid(np.stack([I, O, O - d, I - d], 1), quads(41, 4, True), 'wood')
+        a0 = u[0] + .03; E_ = [A([np.sin(a0) * q, 0, np.cos(a0) * q]) for q in (g0, g1 - .08)]; [k.line(E_[0] + [0, h, 0], E_[1] + [0, h, 0], .022, .03, n=5) for h in (1.05, .55)]; [k.tube([q - [0, .1, 0], q + [0, 1.05, 0]], .03, 'iron', tint=IRON, n=2) for q in E_]; Q = A([*E_, E_[1] + [0, 1.15, 0], E_[0] + [0, 1.15, 0]]); k.solid(Q, [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]])
         s0 = aa + .0; rail = [v for v in np.linspace(0, TAU, 19)[:-1]]; e = aa + W_STAIR * .9 / g1; prev = None
-        for v in np.linspace(e - TAU + .35 + W_STAIR / g1 * .4, e - .55, 17):
+        for v in np.linspace(u[0] + .03, aa, 17):
             p = A([np.sin(v) * (g1 - .08), 0, np.cos(v) * (g1 - .08)]); k.tube([p - [0, .1, 0], p + [0, 1.05, 0]], .03, 'iron', tint=IRON, n=2)
             if prev is not None: [k.line(prev + [0, h, 0], p + [0, h, 0], .022, .06, n=6) for h in (1.05, .55)]; Q = A([prev, p, p + [0, 1.15, 0], prev + [0, 1.15, 0]]); k.solid(Q, [[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]])
             else: first = p

@@ -509,7 +509,7 @@ def lighthouse(k):
     # the lens: ring over ring of thick old glass, cold until somebody lights it
     k.lathe([(.6, Y), (.55, Y + .1), (.3, Y + .25), (.28, Y + .75), (.75, Y + .85), (.75, Y + .92)], 'metal', 18, BRASS)
     for i in range(9): y = Y + 1.0 + i * .17; r = .72 * np.sin(np.pi * (.22 + .56 * i / 8)); k.lathe([(r - .06, y - .075), (r + .05, y - .05), (r + .10, y), (r + .05, y + .05), (r - .06, y + .075)], 'glaze', 20, (.44, .54, .50), gloss=1.)
-    [k.tube([(np.cos(a) * .55, Y + .9, np.sin(a) * .55), (np.cos(a) * .86, Y + 1.7, np.sin(a) * .86), (np.cos(a) * .55, Y + 2.55, np.sin(a) * .55)], .03, 'metal', 6, tint=BRASS) for a in np.arange(0, 6, TAU / 6)]; k.box((-.8, Y, -.8), (.8, Y + 2.6, .8)); k.spot('great_flame', (0, Y + 1.7, 0)); k.lamp((0, Y + 1.7, 0), (1, 1, 1), 5200, 'great', .7)
+    [k.tube([(np.cos(a) * .55, Y + .9, np.sin(a) * .55), (np.cos(a) * .86, Y + 1.7, np.sin(a) * .86), (np.cos(a) * .55, Y + 2.55, np.sin(a) * .55)], .03, 'metal', 6, tint=BRASS) for a in np.arange(0, 6, TAU / 6)]; k.pole((0, Y, 0), (0, Y + 2.6, 0), .66); k.spot('great_flame', (0, Y + 1.7, 0)); k.lamp((0, Y + 1.7, 0), (1, 1, 1), 5200, 'great', .7)
     lantern(k, (0, 2.6, 1.4), 1.7, 70., 1.2); lantern(k, (-1.3, 6.4, 0), 1.6, 50., 1.); lantern(k, (1., 11., .8), 1.6, 50., 1.); lantern(k, (0, 2.45, 4.6), 1.7, 34., .4); k.crate((-1.9, .1, -1.6), .8, .6, .6, 40, tint=OLD); k.coil((1.7, .1, -1.6), .3, 5)
     for i in range(26): a = k.u(0, TAU); y = abs(k.r.normal(0, 1.4)); r = float(rad(y)); abs((a + np.pi) % TAU - np.pi) > .45 and coral(k, (np.sin(a) * (r + .1), y - .05, np.cos(a) * (r + .1)), k.u(.4, 1.0), 3)
     class Shell:
@@ -546,7 +546,6 @@ def ground(k):
     duck([(9.5, 0, 1.5), (22, 0, 8.5), (33, 0, 9.5), tuple(at('lighthouse', (0, 0, 5.2)))]); duck([(-.6, 0, -30), (-5, 0, -29.5), tuple(at('slip', (0, 0, 8.4)))])
     # the bridges between the decks
     a, b = at('patience', (-15.2, 6.05, -1.)), at('compass_rose', (-1.0, 3.7, .5)); a = at('patience', (-14.8, 6.05, 0)) if False else a
-    ends = [at('patience', (x, 0, 0)) for x in (-15., 15.)]; e = min(ends, key=lambda p: np.linalg.norm((p - at('compass_rose', (0, 0, 0))) * [1, 0, 1])); print('patience end nearest the compass rose', e, at('compass_rose', (0, 0, 0)))
     # shades over the ways
     P = [(-4.6, 4.6, 2.5), (4.2, 4.9, 2.2), (4.6, 4.2, 9.6), (-4.4, 4.0, 9.2)]; [k.post((p[0] * 1.06, -.7, p[2]), (p[0], p[1] + .15, p[2]), .13, tint=OLD) for p in P]; shade(k, P, .9, SAILS[0]); P = [(5.2, 4.7, 1.2), (12.6, 4.4, .4), (12.9, 3.7, 6.2), (5.6, 4.1, 7.4)]; [k.post((p[0], -.7, p[2]), (p[0], p[1] + .15, p[2]), .12, tint=OLD) for p in P]; shade(k, P, .8, SAILS[3]); P = [(-5.4, 4.6, 1.4), (-12., 4.8, .6), (-12.6, 3.9, 6.8), (-5.8, 4.2, 7.8)]; [k.post((p[0], -.7, p[2]), (p[0], p[1] + .15, p[2]), .12, tint=OLD) for p in P]; shade(k, P, .8, SAILS[2])
     [lantern(k, p, 1.9, 48., .5) for p in ((0, 2.6, 6.2), (9.2, 2.5, 4.), (-9.2, 2.6, 4.2))]
