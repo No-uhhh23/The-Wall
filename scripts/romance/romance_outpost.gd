@@ -136,7 +136,7 @@ func _whereabouts(key: String, h: float) -> String:
 		return ""
 	var s := Romance.ready_scene(key)
 	if not s.is_empty() and s.at != "shop" and Romance.in_hours(s, h) and _asked(s):
-		return s.at
+		return s.at if _whose(s.at, h) == key else ""
 	if not Romance.met(key):
 		return ""
 	var w: Dictionary = Suitors.WHO[key]
@@ -148,7 +148,21 @@ func _whereabouts(key: String, h: float) -> String:
 			return "garden" if h < 21.0 else "inside"
 	for slot: Array in day:
 		if h >= float(slot[0]) and h < float(slot[1]):
-			return slot[2]
+			return slot[2] if _whose(slot[2], h) == "" else ""
+	return ""
+
+
+## Who has asked her to meet them there about now, or "". One at a time, the
+## one she is with before the others: three is a crowd.
+func _whose(at: String, h: float) -> String:
+	var keys := _by_turn()
+	if Romance.partner() != "":
+		keys.erase(Romance.partner())
+		keys.push_front(Romance.partner())
+	for key: String in keys:
+		var s := Romance.ready_scene(key)
+		if not s.is_empty() and s.at == at and Romance.in_hours(s, h) and _asked(s):
+			return key
 	return ""
 
 
@@ -216,7 +230,7 @@ func _near_home() -> bool:
 ## A pin on the compass while somebody waits for her.
 func _mark(key: String, h: float) -> void:
 	var s := Romance.ready_scene(key)
-	var want: bool = not s.is_empty() and s.has("note") and _asked(s) and Romance.in_hours(s, h)
+	var want: bool = not s.is_empty() and s.has("note") and _asked(s) and Romance.in_hours(s, h) and _whose(s.at, h) == key
 	if want == _marks.has(key):
 		return
 	if not want:
@@ -522,6 +536,10 @@ func _play_scene(key: String, s: Dictionary) -> void:
 			hired.append(e)
 			spots[who] = _beside(spots)
 		extras[who] = e
+	for other: String in bodies:             # nobody stands about listening
+		if other != key and not extras.has(other) and bodies[other].global_position.distance_to(spots.them) < 14.0:
+			_show(bodies[other], false)
+			_going[other] = ""
 	_show(bodies[key], true)
 	await stage.play(key, bodies[key], s.do, spots, extras)
 	for e: Adventurer in hired:

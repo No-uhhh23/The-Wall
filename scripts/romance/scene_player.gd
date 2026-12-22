@@ -43,6 +43,7 @@ var _side := 1.0
 var _shot := ""
 var _drift := Vector3.ZERO
 var _night := false
+var _bound_for := Vector3.INF     # where they are walking to while they come in
 
 
 func _ready() -> void:
@@ -160,6 +161,7 @@ func _end(box: DialogueBox) -> void:
 		_was.make_current()
 	cam.queue_free()
 	cam = null
+	_bound_for = Vector3.INF
 	for l: Variant in _put_by:
 		if is_instance_valid(l):
 			l.set("offset" if l is CanvasLayer else "layers", _put_by[l])
@@ -187,7 +189,9 @@ func _settle() -> void:
 
 func _walk_in(them: Vector3, lily: Vector3) -> void:
 	_brain(actor).town = null
+	_bound_for = them
 	await _brain(actor).go_to(them)
+	_bound_for = Vector3.INF
 	if playing and is_instance_valid(actor):
 		_turn(actor, lily)
 
@@ -239,11 +243,14 @@ func _turn(a: Adventurer, to: Vector3) -> void:
 
 func _eye(a: Adventurer) -> Vector3:
 	var s := a.look.scale.y if a.look else 1.0
+	var on := a.global_position
+	if a == actor and _bound_for != Vector3.INF and not _shot.begins_with("door"):
+		on = _bound_for      # still walking in: be there first
 	var skull := a.look.get("_bones") as Dictionary if a.look else {}
 	var head := skull.get("head") as Node3D
 	if head and head.is_inside_tree():      # men's bodies are taller at the same scale
-		return Vector3(a.global_position.x, head.global_position.y + 0.09 * s, a.global_position.z)
-	return a.global_position + Vector3(0, EYES * s, 0)
+		return Vector3(on.x, head.global_position.y + 0.09 * s, on.z)
+	return on + Vector3(0, EYES * s, 0)
 
 
 ## Cameras stay on one side of the two of them, whichever has more room.
