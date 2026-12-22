@@ -1,6 +1,6 @@
 extends SceneTree
 ## Turns build.py's output into models/cave/cave.scn (one mesh per 24 m piece,
-## with levels of detail), solid.res (what people bump into), cave.json (lamps,
+## with levels of detail), solid.scn (what people bump into), cave.json (lamps,
 ## flames, pools) and art/cave/pool_*.png.
 ## Run: godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave
 
@@ -42,10 +42,32 @@ func _initialize() -> void:
 	var ps := PackedScene.new()
 	ps.pack(top)
 	print("cave saved: ", ResourceSaver.save(ps, "res://models/cave/cave.scn", ResourceSaver.FLAG_COMPRESS))
-	var shp := ConcavePolygonShape3D.new()
-	shp.backface_collision = true
-	shp.set_faces(FileAccess.get_file_as_bytes(dir + "/solid.f32").to_vector3_array())
-	ResourceSaver.save(shp, "res://models/cave/solid.res", ResourceSaver.FLAG_COMPRESS)
+	# In 20 m squares: physics takes each one in on the main thread, and the whole cave at once froze the loading screen.
+	var faces := FileAccess.get_file_as_bytes(dir + "/solid.f32").to_vector3_array()
+	var squares := {}
+	for i in range(0, faces.size(), 3):
+		var c := (faces[i] + faces[i + 1] + faces[i + 2]) / 60.0
+		var key := Vector2i(floori(c.x), floori(c.z))
+		if not squares.has(key):
+			squares[key] = []
+		squares[key].append(i)
+	var solid := Node3D.new()
+	for key: Vector2i in squares:
+		var part := PackedVector3Array()
+		for i: int in squares[key]:
+			part.append_array([faces[i], faces[i + 1], faces[i + 2]])
+		var cs := CollisionShape3D.new()
+		var shp := ConcavePolygonShape3D.new()
+		shp.backface_collision = true
+		shp.set_faces(part)
+		cs.shape = shp
+		cs.name = "solid_%d_%d" % [key.x, key.y]
+		solid.add_child(cs)
+		cs.owner = solid
+	var pack := PackedScene.new()
+	pack.pack(solid)
+	ResourceSaver.save(pack, "res://models/cave/solid.scn", ResourceSaver.FLAG_COMPRESS)
+	print("solid: %d squares" % squares.size())
 	DirAccess.copy_absolute(dir + "/cave.json", ProjectSettings.globalize_path("res://models/cave/cave.json"))
 	DirAccess.copy_absolute(dir + "/plan.bin", ProjectSettings.globalize_path("res://models/cave/plan.bin"))
 	for i in (JSON.parse_string(FileAccess.get_file_as_string(dir + "/cave.json")).pools as Array).size():

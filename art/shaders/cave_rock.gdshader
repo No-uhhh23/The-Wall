@@ -6,8 +6,9 @@ shader_type spatial;
 // CUSTOM1: daylight, the way most light comes from, openness.
 render_mode ambient_light_disabled, specular_schlick_ggx;
 
-uniform sampler2DArray surfaces : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2DArray relief : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray surfaces : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray ground : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // (surfaces again, sharp at a slant)
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 #include "res://art/shaders/include/cave_light.gdshaderinc"
 
@@ -31,26 +32,33 @@ void vertex() {
 
 struct Skin { vec4 c; vec3 bump; float rough; float cav; };
 
-void lay(inout Skin s, float w, vec2 uv, vec2 gx, vec2 gy, float layer, vec3 ax, vec3 ay) {
-	vec4 r = textureGrad(relief, vec3(uv, layer), gx, gy);
+// Walls: a plain lookup at a given level. This shader fills the screen, so
+// every fetch counts; far off the relief is left out.
+void lay(inout Skin s, float w, vec2 uv, float lod, float layer, vec3 ax, vec3 ay) {
+	s.c += textureLod(surfaces, vec3(uv, layer), lod) * w;
+	vec4 r = lod < 4.5 ? textureLod(relief, vec3(uv, layer), lod) : vec4(0.5, 0.5, 0.8, 0.7);
 	vec2 t = r.xy * 2.0 - 1.0;
-	s.c += textureGrad(surfaces, vec3(uv, layer), gx, gy) * w;
 	s.bump += (ax * t.x + ay * t.y) * w;
 	s.rough += r.z * w;
 	s.cav += r.w * w;
 }
 
-// One layer on the two planes a point faces most.
-Skin wall(vec3 p, vec3 dx, vec3 dy, vec3 n, float layer, float size) {
+Skin floor_of(vec2 uv, vec2 gx, vec2 gy, float layer) {
+	vec4 r = textureGrad(relief, vec3(uv, layer), gx, gy);
+	return Skin(textureGrad(ground, vec3(uv, layer), gx, gy), vec3(r.x * 2.0 - 1.0, 0.0, 1.0 - r.y * 2.0), r.z, r.w);
+}
+
+// One layer on the planes a point faces most.
+Skin wall(vec3 p, float lod, vec3 n, float layer, float size) {
 	Skin s = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-	vec3 w = pow(abs(n), vec3(5.0));
+	vec3 w = pow(abs(n), vec3(8.0));
 	w /= w.x + w.y + w.z;
-	w = max(w - 0.12, 0.0);
+	w = max(w - 0.18, 0.0);
 	w /= w.x + w.y + w.z;
-	p /= size; dx /= size; dy /= size;
-	if (w.x > 0.0) lay(s, w.x, vec2(p.z, -p.y), vec2(dx.z, -dx.y), vec2(dy.z, -dy.y), layer, vec3(0, 0, 1), vec3(0, 1, 0));
-	if (w.z > 0.0) lay(s, w.z, vec2(p.x + 0.37, -p.y), vec2(dx.x, -dx.y), vec2(dy.x, -dy.y), layer, vec3(1, 0, 0), vec3(0, 1, 0));
-	if (w.y > 0.0) lay(s, w.y, p.xz + 0.61, dx.xz, dy.xz, layer, vec3(1, 0, 0), vec3(0, 0, -1));
+	p /= size; lod = max(lod - log2(size), 0.0);
+	if (w.x > 0.0) lay(s, w.x, vec2(p.z, -p.y), lod, layer, vec3(0, 0, 1), vec3(0, 1, 0));
+	if (w.z > 0.0) lay(s, w.z, vec2(p.x + 0.37, -p.y), lod, layer, vec3(1, 0, 0), vec3(0, 1, 0));
+	if (w.y > 0.0) lay(s, w.y, p.xz + 0.61, lod, layer, vec3(1, 0, 0), vec3(0, 0, -1));
 	return s;
 }
 
@@ -64,6 +72,7 @@ void fragment() {
 	vec3 n = normalize(v_n);
 	vec3 dx = dFdx(v_p);
 	vec3 dy = dFdy(v_p);
+	float lod = log2(sqrt(length(dx) * length(dy)) * float(textureSize(surfaces, 0).x) + 1e-5);      // for 1 m
 	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 1.0);
 	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 1.0);
 	float fl = smoothstep(0.02, 0.6, v_w.g + (mid.r - 0.5) * 0.5 * step(0.02, v_w.g));
@@ -71,35 +80,23 @@ void fragment() {
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
 		if (flow < 0.99) {
-			s = wall(v_p, dx, dy, n, ROCK, 4.6);
+			s = wall(v_p, lod, n, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
-			if (pale > 0.01) s = blend(s, wall(v_p, dx, dy, n, PALE, 3.7), pale);
+			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, PALE, 3.7), pale);
 			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
-			if (moss > 0.02) s = blend(s, wall(v_p, dx, dy, n, MOSSY, 2.9), moss);
+			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, MOSSY, 2.9), moss);
 		}
 		if (flow > 0.01) {
-			Skin f = wall(v_p, dx, dy, n, FLOW, 3.4);
+			Skin f = wall(v_p, lod, n, FLOW, 3.4);
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
 	}
 	if (fl > 0.01) {
-		Skin g = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-		vec2 q = v_p.xz / 2.7;
-		lay(g, 1.0, q, dx.xz / 2.7, dy.xz / 2.7, GRIT, vec3(1, 0, 0), vec3(0, 0, -1));
+		Skin g = floor_of(v_p.xz / 2.7, dx.xz / 2.7, dy.xz / 2.7, GRIT);
 		float loose = 0.85 * smoothstep(0.45, 0.85, mid.r + (big.r - 0.5) * 0.7 + 0.15) * (1.0 - v_w.b * 0.95);
-		if (loose > 0.01) {
-			Skin r = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-			q = v_p.xz / 1.35;
-			lay(r, 1.0, q, dx.xz / 1.35, dy.xz / 1.35, RUBBLE, vec3(1, 0, 0), vec3(0, 0, -1));
-			g = blend(g, r, loose);
-		}
+		if (loose > 0.01) g = blend(g, floor_of(v_p.xz / 1.35, dx.xz / 1.35, dy.xz / 1.35, RUBBLE), loose);
 		float bare = smoothstep(0.52, 0.62, big.b + (mid.g - 0.5) * 0.35) * (1.0 - v_w.b * 0.85);      // bedrock showing through
-		if (bare > 0.01) {
-			Skin r = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-			q = v_p.xz / 4.1;
-			lay(r, 1.0, q, dx.xz / 4.1, dy.xz / 4.1, ROCK, vec3(1, 0, 0), vec3(0, 0, -1));
-			g = blend(g, r, bare);
-		}
+		if (bare > 0.01) g = blend(g, floor_of(v_p.xz / 4.1, dx.xz / 4.1, dy.xz / 4.1, ROCK), bare);
 		g.c.rgb *= mix(vec3(1.0), vec3(1.30, 1.22, 1.10), v_w.b);      // feet have worn the way pale
 		if (fl < 0.99) s = blend(s, g, fl); else s = g;
 	}

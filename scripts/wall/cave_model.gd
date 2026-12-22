@@ -29,11 +29,12 @@ func build(body: StaticBody3D) -> void:
 	var got := [null, null]
 	await Pace.on_worker(func() -> void:
 		got[0] = load(DIR + "cave.scn")
-		got[1] = load(DIR + "solid.res"), "cavern: model")
+		got[1] = (load(DIR + "solid.scn") as PackedScene).instantiate(), "cavern: model")
 	var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "cave.json"))
 	var rock := ShaderMaterial.new()
 	rock.shader = preload("res://art/shaders/cave_rock.gdshader")
 	rock.set_shader_parameter("relief", preload("res://art/cave/rock_relief.webp"))
+	rock.set_shader_parameter("ground", preload("res://art/cave/rock.webp"))
 	rock.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	var things := ShaderMaterial.new()
 	things.shader = preload("res://art/shaders/cave_things.gdshader")
@@ -48,10 +49,12 @@ func build(body: StaticBody3D) -> void:
 			mi.visibility_range_end = 95.0
 	add_child(model)
 	await Pace.rest("cavern: model in")
-	var cs := CollisionShape3D.new()
-	cs.shape = got[1]
-	body.add_child(cs)
-	await Pace.rest("cavern: solid rock")
+	var solid: Node3D = got[1]
+	for cs: CollisionShape3D in solid.get_children():
+		cs.owner = null
+		cs.reparent(body, false)
+		await Pace.rest("cavern: solid rock")
+	solid.free()
 	for i in (info.pools as Array).size():
 		_pool(info.pools[i], i)
 	for s: Dictionary in info.shafts:

@@ -1878,7 +1878,7 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   `export_plan.gd` writes that down and the modeller follows it. Change the plan ->
   rebuild the model, or doorways end up in rock. `WallCavern.COLUMNS` only matters
   to where doorways go; the columns you see are `layout.COLS`.
-- **Rock** (`field.py`): one signed distance field at 0.4 m: ledges (hard and soft beds),
+- **Rock** (`field.py`): one signed distance field at 0.5 m: ledges (hard and soft beds),
   broken blocks, flowstone curtains, columns, hanging teeth, scree against the walls,
   basins for pools, a hewn niche round every doorway. `ground()` keeps the walked
   ways (`layout.arrays` routes) and doorsteps level.
@@ -1902,7 +1902,13 @@ finely in Python, its light baked with Cycles, and the game only shows it.
      (x0,z0,x1,z1; draft = no pool pictures; about 80 s)
   4. `godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave`, then `--headless --import`
 - **Pictures**: `tests/cave_shots.gd` (views at its top, about a minute, no outpost needed).
-  Walk: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
+  Walk to all 16 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
+  (cave only, 2-3 min; `-- 0,7` = those doors). From town: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
+- **Cost** (cloud, Dec 22): 150,000 to 1,020,000 triangles in view (old cave about 1.4 million), draw calls
+  +/-30%. First load 9.9 s instead of 19.8 s (nothing is worked out on arrival any more).
+  `solid.scn` is cut in 20 m squares, as one shape it froze the loading screen for 0.65 s.
+  `cave_rock` branches: 4 to 8 lookups for most pixels, more where layers meet; walls plain, only the
+  floor anisotropic. **Not yet timed on a real graphics card** (no runs on Noah's PC without a yes).
 
 ## Lily's house: the rooms (`tools/lily_house/`, `models/lily/`, Dec 22)
 
