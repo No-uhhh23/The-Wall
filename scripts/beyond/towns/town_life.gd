@@ -23,6 +23,10 @@ var _named := {}                # id -> Array[Adventurer]
 var _walkers := {}              # id -> {i: Adventurer}
 var _walks := {}                # id -> {"from>to": PackedVector3Array}
 var _busy := false
+const FACES := 6
+const FACE_LIGHT := {"candlewake": Color(1.0, 0.80, 0.58), "stillreed": Color(1.0, 0.97, 0.80), "nevertide": Color(1.0, 0.88, 0.74)}
+var _faces: Array[OmniLight3D] = []
+var _lit_who := {}                      # which light -> who it stands before
 var _tick := 0.0
 var _hush := 6.0                # seconds before anybody speaks up by themselves again
 var _said := {}                 # who -> lines not heard yet
@@ -100,6 +104,52 @@ func _process(delta: float) -> void:
 		_look_round()
 	for id: String in _named:
 		_live(id, delta)
+	_light_faces(delta)
+
+
+## A soft light before the faces nearest to you, so that nobody is a shadow with
+## a name over it, by night or indoors.
+func _light_faces(delta: float) -> void:
+	if _faces.is_empty():
+		for i in FACES:
+			var o := OmniLight3D.new()
+			o.name = "Face%d" % i
+			o.omni_range = 2.4
+			o.omni_attenuation = 0.8
+			o.light_specular = 0.1
+			o.light_energy = 0.0
+			o.visible = false
+			add_child(o)
+			_faces.append(o)
+	if _tick == 0.4:                        # just looked round
+		var cam := get_viewport().get_camera_3d()
+		var p := cam.global_position if cam else player.global_position
+		var near: Array = []
+		for id: String in _named:
+			for a: Adventurer in _named[id] + _walkers[id].values():
+				if is_instance_valid(a) and a.global_position.distance_squared_to(p) < 196.0:
+					near.append(a)
+		near.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(p) < b.global_position.distance_squared_to(p))
+		near.resize(mini(near.size(), FACES))
+		for i in FACES:                     # whoever has one keeps it
+			if near.has(_lit_who.get(i)):
+				near.erase(_lit_who[i])
+			else:
+				_lit_who.erase(i)
+		for i in FACES:
+			if not _lit_who.has(i) and not near.is_empty() and _faces[i].light_energy < 0.02:
+				_lit_who[i] = near.pop_front()
+	var want := lerpf(0.35, 1.0, WorldTime.night_amount())
+	for i in FACES:
+		var o := _faces[i]
+		var who: Variant = _lit_who.get(i)
+		var on := is_instance_valid(who)
+		o.light_energy = move_toward(o.light_energy, want if on else 0.0, delta * 1.5)
+		o.visible = o.light_energy > 0.01
+		if on:
+			var a := who as Adventurer
+			o.light_color = FACE_LIGHT.get(here, Color(1, 0.86, 0.7))
+			o.global_position = a.global_position + Vector3(0, 1.75, 0) - a.global_basis.z
 
 
 func _look_round() -> void:

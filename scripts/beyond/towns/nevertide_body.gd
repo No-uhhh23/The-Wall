@@ -2,7 +2,7 @@ extends "res://scripts/beyond/towns/town_body.gd"
 ## Nevertide: the tide that comes in by night with no water in it, what swims
 ## there, and the lighthouse.
 
-const HIGH := 3.7               # overhead: you walk about on the floor of it
+const HIGH := 4.9               # overhead, and over the decks: the rooms below stay dry
 const KNEE := 0.5               # when the sea has come to stay
 var _tide: MeshInstance3D
 var _fish: Array[MeshInstance3D] = []

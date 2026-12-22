@@ -331,7 +331,7 @@ def loom_hall(k):
             if i % 2: pot(k, (np.sin(a) * 2.1, 0, 1.6 + np.cos(a) * 2.1), .18, .24)
         for u in (2.2, 2.45, -2.3, -2.55, np.pi, 1.85, -1.9): pot(k, around(7.6, u), k.u(.3, .5), k.u(.4, .9), k.u(0, 1) < .5); 
         for i in range(12): a = TAU * i / 12; rr = 4.3; p = A(around(rr, a)); k.line(p + [0, 6.1 + .2 * (i % 3), 0], p * .5 + [0, 9., 0], .012, n=2, tint=ROPE); jar(k, p + [0, 5.2 + .5 * (i % 3), 0], 2.1, .4, 34.)
-    roomlight(k, FLOOR + 3.9, 7, 1.0, 150., 4.); [k.lamp((np.sin(a) * 6, FLOOR + 1.9, np.cos(a) * 6), WARM, 42, size=.5) for a in (.9, 2.4, 3.9, 5.4)]
+    roomlight(k, FLOOR + 3.9, 7, 1.0, 380., 4.); [k.lamp((np.sin(a) * 6, FLOOR + 1.9, np.cos(a) * 6), WARM, 95, size=.5) for a in (.9, 2.4, 3.9, 5.4)]
     with k.at((-4.0, 0, 9.4)): post_sign(k, 'The Loom Hall', 1.9)
 
 
