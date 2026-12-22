@@ -300,6 +300,28 @@ func motes(called: String, at: PackedVector3Array, look: String, size: float, co
 
 ## Ghostly fish going round the town, all in one mesh.
 func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights: Vector2, seed_ := 7, whale := false) -> MeshInstance3D:
+	var m := ShaderMaterial.new()
+	m.shader = SWIMMERS
+	var mesh := ArrayMesh.new()
+	var mi := card(mesh, m)
+	mi.name = called
+	mi.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 24, 180))
+	add_child(mi)
+	# Worked out beside the game, a tenth of a second for the lot; they swim in when ready.
+	var made := []
+	var task := WorkerThreadPool.add_task(_school.bind(made, n, lengths, orbit, heights, seed_, whale))
+	_hatch(task, made, mesh)
+	return mi
+
+
+func _hatch(task: int, made: Array, mesh: ArrayMesh) -> void:
+	while not WorkerThreadPool.is_task_completed(task):
+		await Engine.get_main_loop().process_frame
+	WorkerThreadPool.wait_for_task_completion(task)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made[0])
+
+
+static func _school(made: Array, n: int, lengths: Vector2, orbit: Vector2, heights: Vector2, seed_: int, whale: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var st := SurfaceTool.new()
@@ -308,13 +330,7 @@ func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights:
 		var long := rng.randf_range(lengths.x, lengths.y)
 		var way := Color(rng.randf(), rng.randf_range(orbit.x, orbit.y) / 100.0, rng.randf(), 1.0)
 		_swimmer(st, long, way, Vector2(rng.randf_range(heights.x, heights.y), 1.0 if whale else 0.0), whale, 2 if long > 2.0 else 1)
-	var m := ShaderMaterial.new()
-	m.shader = SWIMMERS
-	var mi := card(st.commit(), m)
-	mi.name = called
-	mi.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 24, 180))
-	add_child(mi)
-	return mi
+	made.append(st.commit_to_arrays())
 
 
 ## How thick a body is along its length: [where, half width, half height, middle]
@@ -323,7 +339,7 @@ const WHALE := [[0.0, 0.012, 0.010, -0.010], [0.03, 0.045, 0.036, -0.012], [0.10
 
 
 ## One of them, nose at z 0: a round body, then its fins.
-func _swimmer(st: SurfaceTool, long: float, way: Color, extra: Vector2, whale: bool, fine: int) -> void:
+static func _swimmer(st: SurfaceTool, long: float, way: Color, extra: Vector2, whale: bool, fine: int) -> void:
 	var body: Array = WHALE if whale else FISH
 	var rings := (body.size() - 1) * fine
 	var sides := 6 * fine if not whale else 24
@@ -372,7 +388,7 @@ func _swimmer(st: SurfaceTool, long: float, way: Color, extra: Vector2, whale: b
 
 
 ## A net of points [place, normal, along the body, round it] as triangles.
-func _sheet(st: SurfaceTool, rows: Array, long: float, way: Color, extra: Vector2, both: bool) -> void:
+static func _sheet(st: SurfaceTool, rows: Array, long: float, way: Color, extra: Vector2, both: bool) -> void:
 	for r in rows.size() - 1:
 		for k in rows[r].size() - 1:
 			var four := [rows[r][k], rows[r + 1][k], rows[r + 1][k + 1], rows[r][k + 1]]

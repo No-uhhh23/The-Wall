@@ -27,6 +27,11 @@ def peaks(a, every, phase=0.):
     x = ((np.asarray(a) - phase) / every) % 1; return np.abs(x * 2 - 1)
 
 
+def creases(a, x, lean=.5):
+    """Soft rucks in loose cloth: x counts them along the limb; they run askew and never all the way round."""
+    r = np.radians(a); return np.sin(2 * np.pi * (x + lean * np.sin(r + .7))) * (.55 + .45 * np.sin(r * 2 + x * 1.9))
+
+
 class Outfit:
     def __init__(s, cut):
         s.c, s.H = cut, cut.H; s.T, s.A, s.G, s.F, s.Hd, s.Hm = cut.torso, cut.arm, cut.leg, cut.foot, cut.head, cut.helm
@@ -43,9 +48,17 @@ class Outfit:
         q = s.under; P = np.stack([np.abs(q[0][:, 0]), q[0][:, 1], q[0][:, 2]], 1)
         t = (P - s.H.sh) @ s.H.down; m = np.maximum(f(P), ss(-.004, .022, t) * ss(.30, .20, t / s.H.d["upper"])); q[0] = q[0] - q[1] * (.013 * m)[:, None]
 
-    def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, over=True, **kw):
-        o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v)
-        with both(p or s.chest): (p or s.chest).wrap(s.A, v0, v1, off=o, nu=14, nv=14, edges="b", col=col, **kw)
+    def slope(s, drop=.023):
+        """Lets the shoulders fall away from the neck, every layer of the piece together: the arm's own swell stands as high as the collar."""
+        for q in s.chest.q:
+            P = q[0]; x = np.abs(P[:, 0]) - s.H.sh[0]; y = P[:, 1] - s.H.sh[1]; w = drop * ss(-.095, .012, x) * ss(-.060, .042, y); n = q[1] + 0.
+            q[0] = P + np.stack([-.80 * np.sign(P[:, 0]) * w * ss(-.005, .045, x), -w, 0 * w], 1)
+            n[:, 0] += np.sign(P[:, 0]) * .40 * w / drop * n[:, 1]; q[1] = n / (np.linalg.norm(n, axis=1)[:, None] + 1e-9)
+
+    def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, over=True, fold=0., **kw):
+        """fold: how deep loose cloth creases at the elbow and above the cuff."""
+        o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v) + (creases(a, 3.1 * v + .55 * np.sin(v * 5.3), .42) * fold * (1.3 * np.exp(-((v - 1.02) / .24) ** 2) + .8 * np.exp(-((v - 1.72) / .18) ** 2) + .25) if fold else 0)
+        with both(p or s.chest): (p or s.chest).wrap(s.A, v0, v1, off=o, nu=20 if fold else 14, nv=34 if fold else 14, edges="b", col=col, **kw)
         if over and v0 < .1: s.yoke(col, kind=kw.get("kind", "cloth"), pat=kw.get("pat", "none"), tc=kw.get("tc") if kw.get("pat") else None)
 
     def yoke(s, col, **kw):

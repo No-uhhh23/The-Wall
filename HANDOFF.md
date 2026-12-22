@@ -11,6 +11,7 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
 - `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.
 - Shape: a long shoulder rises to a crest that curls to the south-east, so it reads as a wave from the south. After reshaping run `wave.py`, `inside.py`, `place.py` (moves the crest house, the ride and the landing onto the new shape), then `pack.gd`; see `tools/unfallen/README.md`.
+- `unfallen_runners.gd`: the nearest who ran as real bodies half out of the walls (casts: `tools/unfallen/runners.gd`); they and the shadows step 0.72 m south with every slip. The street's underside is `_torn`/`_skin`/`_hanging` with `art/shaders/unfallen_soil.gdshader`. Spray and white lip: `unfallen_spray.gdshader`.
 - Ground: `BeyondWorldGen._wave_road`, `_summer_under_the_wave`, `BeyondPlaces.WAVE_*`. The road through it is the Middle Door.
 - `unfallen_hall.gd`: the road between the shadows of those who ran, the hall, the street wound three turns up to a stone palm. `unfallen_crest.gd`: the ride up the light, the house and the table on the crest, the drops on the south side. `unfallen_finds.gd`: what was read or found (`SaveGame.extra.unfallen`).
 - It changes: sun through the lip by day, red at sunset, its own light at night, wet in rain. At 19:00 it slips a hand's width (sound, pulse, slight shake that follows the camera shake setting) and the shadows inside come nearer.
@@ -65,9 +66,16 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   `town_surface.gdshader` (material keys "goods" and "book_..."), only within
   9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
   stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- `great_rooms.gd`: the Relic Vault, Chapel, Loot Exchange, Warden Lodge and
+  Bathhouse, each with its own shell. Their shaders: `stained_glass` and
+  `stained_light` (DayNight sets `daylight`), `bath_water` (the basin is only in
+  the shader), `bath_steam`, `land_map`. `tests/outpost_tour.gd` takes
+  `house <Name> spot x,y,z to x,y,z` for a view inside.
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
+- OPEN: `night_town_test` fails now and then on "nobody hops on the spot" (1 or 2 of
+  36 people, another place each time). Plain main does it too (2 of 3 runs, Dec 22).
 - Before removing a function here, search `scripts/beyond/` too: the sites
   there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
@@ -110,7 +118,11 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   3. `godot --headless --path . --script res://tools/towns/pack.gd -- /tmp/bake_<town> <town>` then `godot --headless --import`
   4. `godot --headless --path . --script res://tools/towns/walks.gd -- <town>` walks it on foot, names every
      place that can't be reached and writes the paths its people take (`town_walks.json`)
-  Each `models/towns/<town>.scn` is about 50 MB: commit one only when it is final.
+  Each `models/towns/<town>.scn` is 58 to 69 MB (GitHub's limit is 100): commit one only when it is final.
+  What lies about between the houses (washing, beds, heaps, tools) comes from `tools/towns/yard.py`.
+- **Stillreed's water** is its own sheet over the land's (`town_fen.gdshader`): dark peat, by night it mirrors the 64
+  lamp jars nearest the eye. Mist in four thin sheets (`town_mist.gdshader`), thickest at dawn.
+- **Nevertide's tide** (`town_tide.gdshader`) stands 4.9 m overhead by night, with fish and one whale.
 - **Light**: every lamp is baked per vertex in three layers (small lamps, sky, the town's great light) and mixed by the
   hour in `town_body.gd`; live lamps light people, ground and signs only. No visible mesh casts a shadow, coarse
   `Shade_*` copies do: that halved the drawing.

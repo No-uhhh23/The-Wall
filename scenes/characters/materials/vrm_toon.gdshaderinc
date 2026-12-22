@@ -119,10 +119,15 @@ void fragment() {
 	if (stubble > 0.0) {
 		vec2 j = vec2((UV.x - 0.5) / 0.2, (UV.y - 0.69) / 0.2);
 		float jaw = smoothstep(0.0, 0.25, UV.y - 0.715) * smoothstep(1.05, 0.9, length(j * vec2(1.0, 0.85)));
-		jaw *= 1.0 - smoothstep(0.02, 0.0, abs(UV.y - 0.755) - 0.006) * smoothstep(0.08, 0.06, abs(UV.x - 0.5));
+		// The lips stay bare, the lower one a little redder than the skin.
+		vec2 lip = vec2((UV.x - 0.5) / 0.074, (UV.y - 0.764) / 0.027);
+		float bare = smoothstep(1.15, 0.8, length(lip));
+		vec2 low = vec2((UV.x - 0.5) / 0.05, (UV.y - 0.769) / 0.011);
+		c.rgb *= mix(vec3(1.0), vec3(0.93, 0.76, 0.74), smoothstep(1.1, 0.5, length(low)) * step(0.7575, UV.y));
+		jaw *= 1.0 - bare;
 		float dots = step(0.45, _hash(floor(UV * 380.0)));
 		c.rgb = mix(c.rgb, stubble_color.rgb, jaw * stubble * (0.35 + 0.45 * dots));
-		float cheek = texture(beard_shade, UV).r;
+		float cheek = texture(beard_shade, UV).r * (1.0 - bare);
 		// Fine hairs combed down the cheek, thinning out toward the edge.
 		float hairs = _hash(floor(UV * vec2(420.0, 46.0) + vec2(0.0, 7.0 * _hash(floor(UV.xx * 420.0)))));
 		c.rgb = mix(c.rgb, stubble_color.rgb, smoothstep(hairs * 0.75, hairs * 0.75 + 0.35, cheek) * 0.82 * cheek);

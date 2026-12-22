@@ -638,15 +638,6 @@ def yards(k, H, at, g):
     for i in range(120): a = TAU * i / 120 + g.normal(0, .012); r = 3.75 + g.normal(0, .05); k.ball((np.sin(a) * r, .008, -9 + np.cos(a) * r), (g.uniform(.035, .06), .022, g.uniform(.035, .06)), 'coral', 0, A((.56, .52, .47)) * g.uniform(.85, 1.1))
     # seats round it for those who have bets on
     for a in (.75, 1.35, 1.95, 2.5, 3.8, 4.35, 4.95, 5.5): q = A([np.sin(a), 0, np.cos(a)]) * 9.75 + [0, 0, -9]; e = A([np.cos(a), 0, -np.sin(a)]); k.tube([q - e * 1.1 + [0, .24, 0], q + e * 1.1 + [0, .26, 0]], .22, 'oldwood', 9, n=4, tint=A(OLD) * k.u(.85, 1.1)); k.pole(q - e * 1.1 + [0, .2, 0], q + e * 1.1 + [0, .2, 0], .24)
-    # feet: the ways the crews have worn
-    for a, b, w in W + [((-14, 5), (-26, 14), 1.), ((14, 6), (24, 17), 1.), ((-12, -8), (-20, -24), 1.), ((12, -12), (17, -28), 1.), ((3, 20), (9, 40), 1.), ((-22, 2), (-38, 3), 1.)]:
-        a, b = A(a), A(b); L = np.linalg.norm(b - a); d = (b - a) / L; o = A([-d[1], d[0]])
-        for _ in range(4 if w > 1.5 else 3):
-            off, ph, t = g.normal(0, w * .42), g.uniform(0, 6), g.uniform(0, .8); back = g.choice([-1, 1])
-            while t < L:
-                c = a + d * t + o * (off + .35 * np.sin(t * .35 + ph) + .11 * (1 if int(t / .72) % 2 else -1)); t += .72 * g.uniform(.92, 1.08)
-                if abs(c[0]) < 1.1 and (c[1] < -17.5 or c[1] > -1): continue
-                f = A([d[0], 0, d[1]]) * back; e = A([o[0], 0, o[1]]); n = 7; u = np.linspace(0, TAU, n, endpoint=False); P = A([c[0], .013, c[1]]) + f * (np.cos(u) * .145)[:, None] + e * (np.sin(u) * (.055 + .012 * np.cos(u)))[:, None]; k.add(np.vstack([P, [A([c[0], .011, c[1]])]]), np.stack([np.arange(n), (np.arange(n) + 1) % n, np.full(n, n)], 1), np.vstack([P, P[:1]])[:, [0, 2]], 'stone', (.64, .31, .165), flip=None)
 
 
 def indoors(k, house, P):
