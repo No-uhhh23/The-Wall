@@ -72,6 +72,11 @@ static func regular(a: Node, key: String) -> void:
 	_put_on(a, out)
 
 
+## Exactly these pieces ("traveler_chest", ...), for somebody dressed by hand.
+static func dress(a: Node, ids: Array) -> void:
+	_put_on(a, PackedStringArray(ids))
+
+
 static func fighter(a: Node, tier: int, rng: RandomNumberGenerator = null) -> void:
 	if rng == null:
 		rng = RandomNumberGenerator.new()

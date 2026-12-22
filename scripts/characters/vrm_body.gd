@@ -55,6 +55,7 @@ const LEFT_OFF := ["RabbitTail"]
 const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
 const BUST_FLAT := Vector3(0.85, 1.0, 0.4)
 const SELF := "res://scripts/characters/vrm_body.gd"
+const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 
 static var _cache := {}   # path -> [Node3D scene, {vrm bone name: skeleton bone name}, springs, colliders]
 static var _parsed := {}  # path -> [GLTFState, Node3D] read off the main thread, not yet finished
@@ -63,6 +64,7 @@ static var _shaders := {} # render_mode + defines -> Shader
 
 var look: CharacterLook
 var own := true
+var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-only model)
 var hair_only := false
 var skel: Skeleton3D
 var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms down) in skeleton space]
@@ -458,6 +460,8 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
+	if not hair_only:
+		face = VrmFace.on(model, look.get_parent() as Node3D)
 	if hair_only:
 		pass
 	elif own:
@@ -790,6 +794,8 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 func _process(delta: float) -> void:
 	if _springs:
 		_spring_lod(delta)
+	if face:
+		_face_lod(delta)
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
 		if _bald and _head_i >= 0:
@@ -828,6 +834,23 @@ func _spring_lod(delta: float) -> void:
 		if w <= 0.0:
 			_springs.active = false
 	_springs.influence = w
+
+
+var _face_near := false
+var _face_check := 0
+
+
+## Faces only move for people close enough to read.
+func _face_lod(delta: float) -> void:
+	_face_check -= 1
+	if _face_check <= 0:
+		_face_check = 12 + get_instance_id() % 7
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		var at := look.global_position + Vector3(0, 1.5, 0)
+		_face_near = cam != null and look.is_visible_in_tree() \
+				and cam.global_position.distance_squared_to(at) < VrmFace.NEAR * VrmFace.NEAR and cam.is_position_in_frustum(at)
+	if _face_near:
+		face.tick(delta)
 
 
 func _spring_wanted() -> bool:

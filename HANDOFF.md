@@ -1987,6 +1987,36 @@ aurel, vesper) has entries too, for voices and opinions.
 - Test: `godot --headless --path . --script res://tests/people_test.gd -- --no-mobs`
   (~1 min, add `--quick` for the data-only part).
 
+## Lily's four: the romances (`scripts/romance/`, Dec 21)
+Only for a player who is Lily. Four grown people whose stories run beside the main questline, eight scenes each. She may
+court one, stay friends with all of them, or keep to her potions; nothing in the main story needs any of it.
+Names and stories are Claude's; Noah hasn't said who they should be, so they can be changed.
+- **Juno Calder**, 28, glassblower behind the Emberforge (loud, warm, calls Lily "Moss"; some of her glass is cold, and holds
+  somebody). **Bastian Ashby**, 34, walks out past the Wall for the lost (courteous, tired; Captain Dorran's son, not speaking).
+  **Cass Wick**, 29, left the lantern-bearers and climbs over the garden wall at night (wry; brother of the boy Wick, whom
+  Maren mourns). **Thessaly Rook**, 31, first voice of the Players' Stand (grand, teasing, "Wildflower"; has half of the
+  Wall's lullaby in her head).
+- `romance.gd`: the rules, all static, kept in `SaveGame.extra["romance"]`. The top of the file explains how a scene is
+  written. A scene waits for its chapter (`stage` = main quests done) and the one before it, one a day per person.
+  Answers with a heart are flirting; two of them and that person asks in scene 5. One sweetheart at a time; parting is a
+  talk-menu choice. Scene 7 is the night before the Beacon (gone after it), 8 comes after the ending and knows which.
+- `lines_*.gd`: every word. `suitors.gd`: looks, clothes, hours and places, what they order and bring, keepsakes.
+- `romance_outpost.gd` (added to the town by `People`): the routine by hour, knocks at the shop door, notes under it, the
+  talk menu (chat, a present once a day, an evening together, telling them, parting), barks, morning presents, meeting her
+  at the gate after a crossing. As customers they go through `ApothecaryWork.come_in` with their own `SHOP` words.
+  `place()` gives two standing spots; `_roomy()` shifts them until nothing is in the way, so moving stalls is safe.
+- `scene_player.gd`: fade, bars, its own camera (picks the open side, cuts to whoever speaks), moods and small gestures.
+  The display is moved off screen (layer offset, sign layers 0), not hidden, because the clock and quest signs set
+  `visible` every frame. A kiss is a step closer, eyes shut, the picture goes dark, and it is told in a line.
+- `keepsakes.gd`: bench by the lavender, and what each leaves in the house and garden. Placed from
+  `ApothecaryHome.from_door` and home-local (-6.0, -4.6); check it when the house or garden moves.
+- `scripts/characters/vrm_face.gd`: blinking, lip sync from the Voice bus, moods. **Every** VRM person has it within 14 m;
+  `VrmFace.set_mood(body, "joy|fun|soft|sorrow|surprised|angry|")`.
+- Friends tab: whoever she has met is at the top of Companions, with hearts, a line and where to find them.
+- Voices: keys juno, bastian, cass, thess, lily. `tools/voices/dump_lines.gd` reads `Romance.spoken()`, one take per line.
+- Test: `tests/romance_test.gd` (`-- --only=rules` 2 s, `--only=places` 1 min, `--love=<key>` plays all 32 scenes, 3 min).
+  Cost: all four beside her measured the same process time as none (within noise).
+
 ## Shaft gates and Wallwood trails (`scripts/wall/shaft_gate.gd`, `scripts/outpost/wallwood/wallwood_trails.gd`)
 
 Every shaft mouth is an ancient carved gate (`ShaftGate`, built by
