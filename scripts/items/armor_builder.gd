@@ -15,17 +15,27 @@ extends RefCounted
 
 ## Head pieces that leave the hair showing.
 const OPEN_HEADS := ["thornbark", "argent_bastion"]
+## Open hoods: some hair shows under the front edge.
+const HOODS := ["traveler"]
 ## Head pieces that hide the face (masks, visors, veils, beaks). Noah: people in
 ## town don't wear these unless the story needs it (Wardrobe leaves them off).
 const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "listener", "pilgrim",
 	"tollkeeper", "voidweave", "wallwarden"]
 
-## The helms were cut for the sculpted heads (models/people/head_*.res); this fits
-## them round the base models' skulls (measured; hair is put away, VrmBody.hatted).
-const HELM_FIT := {
-	"male": Transform3D(Basis(Vector3(1.18, 0, 0), Vector3(0, 1.02, 0), Vector3(0, 0, 1.1)), Vector3(0, 0, 0.004)),
-	"female": Transform3D(Basis(Vector3(1.4, 0, 0), Vector3(0, 1.3, 0), Vector3(0, 0, 1.52)), Vector3(0, 0.004, 0.007)),
-}
+## The helms were cut for the sculpted heads (CharacterLook.SCULPT_HEAD). helm_fit
+## stretches them round the skull of the model that wears them (VrmBody.head_box;
+## hair is put away, VrmBody.hatted), with this much room to spare.
+const HELM_ROOM := {"male": Vector3(1.13, 1.08, 1.07), "female": Vector3(1.05, 1.12, 1.03)}
+
+
+static func helm_fit(look: CharacterLook) -> Transform3D:
+	var skull: AABB = look.get_node("VrmBody").head_box
+	if skull.size.y < 0.05:
+		return Transform3D.IDENTITY
+	var cut := CharacterLook.SCULPT_HEAD
+	var grow: Vector3 = skull.size / cut.size * (HELM_ROOM[look.sex] as Vector3)
+	var mid := skull.get_center() * Vector3(-1, 1, -1)   # the model looks along +Z, helms along -Z
+	return Transform3D(Basis.from_scale(grow), mid - cut.get_center() * grow)
 
 
 static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
@@ -42,7 +52,9 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	var node := look.slot_holder(slot)
 	node.name = "Armor_" + slot
 	if slot == "head" and look.has_node("VrmBody"):
-		node.transform = HELM_FIT[look.sex]
+		node.transform = helm_fit(look)
+		if str(item.get("set", "")) in HOODS:
+			look.get_node("VrmBody").hairline(node)
 	node.set_meta("armor_slot", slot)
 	node.set_meta("item_id", item.get("id", ""))
 	var mi := look.wear(load(path), node)
