@@ -199,15 +199,18 @@ func _turned(tm: TownMesh, y: float, profile: Array, r: float) -> void:
 	for k in profile.size():
 		var q: Vector2 = (profile[mini(k + 1, profile.size() - 1)] as Vector2) - (profile[maxi(k - 1, 0)] as Vector2)
 		n.append(Vector2(q.y, -q.x).normalized())
+	var v0 := y       # measured along the moulding, so that the stone isn't stretched over its flat parts
 	for k in profile.size() - 1:
 		var p0: Vector2 = profile[k] * r
 		var p1: Vector2 = profile[k + 1] * r
+		var v1 := v0 + p0.distance_to(p1)
 		for i in SIDES:
 			var a := TAU * i / SIDES
 			var b := TAU * (i + 1) / SIDES
 			tm.quad(Vector3(cos(a) * p0.x, y + p0.y, sin(a) * p0.x), Vector3(cos(b) * p0.x, y + p0.y, sin(b) * p0.x), Vector3(cos(b) * p1.x, y + p1.y, sin(b) * p1.x), Vector3(cos(a) * p1.x, y + p1.y, sin(a) * p1.x), "ancient_smooth",
-				[Vector2(a * r, y + p0.y), Vector2(b * r, y + p0.y), Vector2(b * r, y + p1.y), Vector2(a * r, y + p1.y)],
+				[Vector2(a * r, v0), Vector2(b * r, v0), Vector2(b * r, v1), Vector2(a * r, v1)],
 				[Vector3(cos(a) * n[k].x, n[k].y, sin(a) * n[k].x), Vector3(cos(b) * n[k].x, n[k].y, sin(b) * n[k].x), Vector3(cos(b) * n[k + 1].x, n[k + 1].y, sin(b) * n[k + 1].x), Vector3(cos(a) * n[k + 1].x, n[k + 1].y, sin(a) * n[k + 1].x)])
+		v0 = v1
 
 
 ## One fluted drum standing on `at`. snapped: its top is a slanting break.
