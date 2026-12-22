@@ -3692,3 +3692,16 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Women's gown (`folk_gown`) has no man's cut: `Wardrobe.plain` gives a man the coat. `tools/sculpt/bake_people.sh` also runs on Linux now.
 - Skill signs: `scripts/skills/skill_glyph.gd`. SIGNS gives each skill a picture, never the same one twice in a tree; `tests/skills_test.gd`
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
+
+### Men's clothes, shields, and what this check leaves open (Dec 22)
+- All clothes are cut from `Human(sex)._torso()` in `tools/sculpt/human.py`. A man's torso is straight from ribs to hips with a flat chest.
+  After a change there, rebuild the pieces: `python3 tools/sculpt/people.py out.bin <names> --sex=male --slot=chest`, then
+  `godot --headless --path . --script res://tools/sculpt/bake_people.gd -- out.bin`. Never rebuild `garb_apothecary` (Lily).
+- Shields: `Equipment._face_shield` stands the shield upright, face to the enemy, while blocking.
+- Small polish left (none of it plainly wrong): belts on the pale blue, gold and silver plate end square and a little wider than the
+  waist; the white robe and gold plate still look slightly rounded on the chest, from their shading; the hand sits at the top edge of a
+  shield, above the grip; one stiff loose strand on the "Tied back" hair (`hair_men_tail`); the slag golem's shoulders are two clean-cut
+  boxes; the arrow shaft is plain; small dark slits at the shoulders of the outrider and listener sets; Dunstan has a woman's body
+  and voice under a man's name.
+- Not checked: anything still `todo` in `docs/quality/characters_items.md` (most movement, every hair style, ingredients and bottles up
+  close, three chest kinds in place). Sounds were measured, not listened to. Cost on a real graphics card is not measured.
