@@ -2,6 +2,8 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="uid://bqrjsdn252427"
+path.bptc="res://.godot/imported/surfaces.webp-10a631e583c65a902e21b8e90cfaef38.bptc.ctexarray"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -10,6 +12,7 @@ metadata={
 [deps]
 
 source_file="res://art/towns/surfaces.webp"
+dest_files=["res://.godot/imported/surfaces.webp-10a631e583c65a902e21b8e90cfaef38.bptc.ctexarray"]
 
 [params]
 
