@@ -7,6 +7,7 @@ extends SceneTree
 const FRAMES := [0.0, 0.25, 0.5, 0.75, 1.0, 1.4, 2.2]
 const BOSS_FRAMES := [0.0, 0.6, 1.3, 2.0, 2.7, 3.4, 4.4]
 
+var frames_asked: Array = []
 var stage: Node3D
 var cam: Camera3D
 
@@ -46,6 +47,9 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--mob="):
 			jobs.append(a.substr(6))
+	for a in OS.get_cmdline_user_args():      # --frames=0,2,5 : other moments than the usual
+		if a.begins_with("--frames="):
+			frames_asked = Array(a.substr(9).split_floats(","))
 	for job: String in jobs:
 		var parts := job.split(":")
 		await _strip(StringName(parts[0]), StringName(parts[1]) if parts.size() > 1 else &"")
@@ -69,7 +73,7 @@ func _strip(id: StringName, style: StringName) -> void:
 	m.take_damage(m.max_health * 3.0, null, {})
 	if style != &"":
 		m.rig.die(style, 1.0)
-	var times: Array = BOSS_FRAMES if m.is_boss else FRAMES
+	var times: Array = frames_asked if not frames_asked.is_empty() else (BOSS_FRAMES if m.is_boss else FRAMES)
 	var imgs: Array = []
 	var last := 0.0
 	var style_name := String(m.rig.death_style)
