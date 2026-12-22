@@ -24,7 +24,7 @@ static func build(tree: Node3D, tm: TownMesh, plants: Array) -> void:
 	_leaves(tree.position, pads, plants, rng)
 	await Pace.rest("heart tree: leaves")
 	var taken: Array[Vector3] = []
-	_lanterns(tree.position, limbs.get_meta("hangs"), pads, tm, rng, taken)
+	await _lanterns(tree.position, limbs.get_meta("hangs"), pads, tm, rng, taken)
 	await Pace.rest("heart tree: lanterns")
 	_strands(tree, pads, rng, taken)
 	await Pace.rest("heart tree: flowers")
@@ -83,6 +83,7 @@ static func _lanterns(base: Vector3, hangs: Array, pads: Array, tm: TownMesh, rn
 		tm.cyl(base + spot, 0.014, at.y - y, "iron", 4, -1.0, false, false)
 		TownFurniture.lantern(tm, base + spot + Vector3(0, 0.05, 0), GLASS[n % GLASS.size()], rng.randf_range(2.0, 2.7))
 		n += 1
+		await Pace.rest("heart tree: lantern")
 
 
 # ---------------------------------------------------------------- flowers

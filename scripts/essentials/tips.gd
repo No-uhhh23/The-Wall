@@ -27,6 +27,8 @@ const TIPS := {
 		"Your pack lies where you fell. If someone takes it, find them in the outpost and press {duel_challenge} to duel for it."],
 	"mark": ["Mark a spot",
 		"Press {mark_spot} to mark where you are looking. The mark shows on your compass. Press it again close by to clear it."],
+	"map": ["A map fragment",
+		"Open your bag ({menu_inventory}) and use it: it marks an X on your map, over something you haven't found. The rarer the fragment, the greater the find."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }

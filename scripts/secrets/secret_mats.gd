@@ -116,6 +116,8 @@ static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: 
 		mi.mesh = am
 		if not cast_shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif tm.one_shadow:
+			TownMesh.cast_as_one(mi, tm._surfaces)
 		parent.add_child(mi)
 	if not tm._shapes.is_empty():
 		var body := StaticBody3D.new()

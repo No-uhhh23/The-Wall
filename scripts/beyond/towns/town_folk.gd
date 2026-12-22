@@ -88,7 +88,7 @@ const SHOPS := {
 	"night_nets": {"title": "Night Nets  ·  whatever came up", "sells": [{"ids": [&"night_catch", &"tide_broth"]}, {"kind": "loot", "tier_max": 9}], "stock_size": 6, "buys": ["loot"], "buy_rate": 0.55},
 	"second_wife": {"title": "The Second Wife  ·  sailcloth and seams", "sells": [{"kind": "armor", "slots": ["chest", "legs", "head"], "tier_max": 3}], "stock_size": 8, "buys": ["armor"], "buy_rate": 0.45},
 	"capsize": {"title": "The Capsize  ·  bed and board", "sells": [{"ids": [&"ships_biscuit", &"night_catch", &"hearthbread"]}], "stock_size": 3, "buys": ["consumable"], "buy_rate": 0.5},
-	"compass_rose": {"title": "The Compass Rose  ·  charts", "sells": [{"kind": "map"}], "stock_size": 3, "buys": ["map"], "buy_rate": 1.0},
+	"compass_rose": {"title": "The Compass Rose  ·  charts", "sells": [{"ids": TreasureMaps.SOLD}], "stock_size": 3, "buys": ["map"], "buy_rate": 1.0},
 }
 
 
@@ -201,3 +201,15 @@ static func dress(a: Adventurer) -> void:
 		a.look.set_cloak_visible(false)
 		a.look.set_garb(a.get_meta("garb")[0], a.get_meta("garb")[1])
 	Wardrobe.dress(a, a.get_meta("wear"))
+	_light_shadow(a)
+
+
+## Clothes and hair throw the shadow: the face, and the skin under a shirt and
+## trousers, add nothing to it but a third of its cost.
+static func _light_shadow(a: Adventurer) -> void:
+	var worn: Node = a.look.get_node_or_null("VrmBody") if a.look else null
+	if worn == null:
+		return
+	for m: MeshInstance3D in worn.find_children("*", "MeshInstance3D", true, false):
+		if m.name == "Face" or (m.name == "Body" and a.has_meta("garb")):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
