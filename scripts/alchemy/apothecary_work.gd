@@ -293,6 +293,7 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	home.get_parent().add_child(a)
 	a.global_position = home.lane(1.0 if randf() < 0.5 else -1.0)
 	brain.watch = player
+	brain.mannered = true
 	Wardrobe.regular(a, who.name, String(who.get("wear", "")))
 	var c := {"who": who, "body": a, "brain": brain, "state": "coming", "recipe": recipe, "slot": slot, "left": PATIENCE,
 		"asked": false, "met": false, "told": false, "price": roundi(Brewing.price_for(recipe) * randf_range(0.94, 1.08))}

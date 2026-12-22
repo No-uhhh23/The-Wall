@@ -579,6 +579,8 @@ func _walk_off(key: String) -> void:
 	var brain := a.get_node("GuideBrain") as GuideBrain
 	_busy_with = key
 	brain.town = null
+	brain.mannered = true
+	brain.watch = player
 	var out: Array = []
 	if a.global_position.distance_to(home.stand(0)) < 5.0:
 		out = home.way_in()
@@ -590,7 +592,10 @@ func _walk_off(key: String) -> void:
 		await brain.go_to(p)
 		if not is_instance_valid(a) or stage.playing:
 			_busy_with = "" if _busy_with == key else _busy_with
+			if is_instance_valid(a):
+				brain.mannered = false
 			return
+	brain.mannered = false
 	if _busy_with == key:
 		_busy_with = ""
 

@@ -170,6 +170,7 @@ func _end(box: DialogueBox) -> void:
 	_own_bodies(false)
 	if is_instance_valid(actor):
 		player.remove_collision_exception_with(actor)
+		_brain(actor).slip_by(player)      # they may be closer than two bodies fit: no shove
 	if is_instance_valid(_was):
 		_was.make_current()
 	cam.queue_free()

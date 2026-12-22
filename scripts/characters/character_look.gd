@@ -591,9 +591,10 @@ func _process(delta: float) -> void:
 	if age > 50.0:
 		bear = bear.duplicate()
 		var stoop := smoothstep(50.0, 85.0, age)
-		bear.spine = float(bear.spine) + stoop * 0.14
-		bear.chest = float(bear.chest) + stoop * 0.08
-		bear.head = float(bear.head) - stoop * 0.12
+		# forward is minus: the back bends, the head comes up to look ahead
+		bear.spine = float(bear.spine) - stoop * 0.14
+		bear.chest = float(bear.chest) - stoop * 0.08
+		bear.head = float(bear.head) + stoop * 0.12
 		bear.sway = float(bear.sway) * (1.0 - stoop * 0.5)
 	var breathe := sin(_t * float(bear.breath))
 	var still := 1.0 - clampf(_speed / 1.2, 0.0, 1.0)

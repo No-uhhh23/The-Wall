@@ -50,6 +50,8 @@ var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the w
 ## Unstick (NPCs only): brains may set nav_goal to the point they walk toward;
 ## it is the last-resort teleport spot if the body stays stuck on a rock.
 var nav_goal: Vector3 = Vector3.INF
+## Never hops and is never moved to get unstuck: whoever drives it finds the way (GuideBrain.mannered).
+var composed := false
 var _stuck_check_pos: Vector3
 var _stuck_check_t: float = 0.0
 var _stuck_time: float = 0.0
@@ -185,7 +187,12 @@ func _unstick(delta: float) -> void:
 	if _detour_t > 0.0:
 		_detour_t -= delta
 		move_intent = _detour
-	var trying := move_intent.length_squared() > 0.09 and move_scale > 0.0 and push_weight <= 0.0
+	if composed or move_intent.length_squared() <= 0.09 or move_scale <= 0.0 or push_weight > 0.0:
+		_stuck_check_t = 0.0      # not walking: the watch starts with the first step, or it calls that step stuck
+		_stuck_check_pos = global_position
+		_stuck_time = 0.0
+		_detour_t = 0.0
+		return
 	_stuck_check_t += delta
 	if _stuck_check_t < 0.5:
 		return
@@ -193,7 +200,7 @@ func _unstick(delta: float) -> void:
 	var expected := walk_speed * move_scale * _stuck_check_t
 	_stuck_check_t = 0.0
 	_stuck_check_pos = global_position
-	if not trying or moved > expected * 0.25:
+	if moved > expected * 0.25:
 		_stuck_time = 0.0
 		return
 	_stuck_time += 0.5

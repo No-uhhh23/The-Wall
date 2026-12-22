@@ -16,6 +16,20 @@ var lead_range := 11.0      # stop and wait if the led node is further than this
 
 @onready var body: Adventurer = get_parent()
 
+## A visitor in somebody's house: steps round the player (or slips past in a doorway),
+## and never hops or gets moved on while the player could see it.
+var mannered := false:
+	set(on):
+		mannered = on
+		if is_instance_valid(body):
+			body.composed = on
+
+const ROOM := 0.85          # from the middle of one person to the middle of another, passing by
+const UNSEEN := 25.0        # further from the player than this, a lost visitor may be put where they were going
+
+var _by: PhysicsBody3D      # whom they are slipping past, nothing between them until they are apart
+var _slow_t := 0.0
+
 ## Set it and go_to follows the streets (TownBuilder.route) instead of a straight line.
 var town: TownBuilder
 var _path := PackedVector3Array()
@@ -44,6 +58,23 @@ func go_to(point: Vector3, leading: Node3D = null) -> void:
 	_best_dist = INF
 	_best_t = 0.0
 	await arrived
+
+
+## No bumping into each other until they are apart again.
+func slip_by(who: PhysicsBody3D) -> void:
+	if who == null or _by == who:
+		return
+	_part()
+	_by = who
+	body.add_collision_exception_with(who)
+	who.add_collision_exception_with(body)
+
+
+func _part() -> void:
+	if is_instance_valid(_by):
+		body.remove_collision_exception_with(_by)
+		_by.remove_collision_exception_with(body)
+	_by = null
 
 
 func stop() -> void:
@@ -90,6 +121,8 @@ func _climb_out(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_climb_out(delta)
+	if _by != null and (not is_instance_valid(_by) or _flat(_by.global_position - body.global_position).length() > ROOM + 0.1):
+		_part()
 	# Over the cliff edge (the player can be met right beside it): back on the
 	# street, or the one who leads the tour would be gone for good.
 	if body.is_on_floor():
@@ -110,7 +143,9 @@ func _physics_process(delta: float) -> void:
 		_best_dist = INF
 		_best_t = 0.0
 		return
-	if to.length() < 1.0:
+	# She stands right where they are headed: near enough will do, on to the next point.
+	var taken := mannered and is_instance_valid(watch) and _flat(watch.global_position - _target).length() < 1.3
+	if to.length() < (2.1 if taken else 1.0):
 		stop()
 		arrived.emit()
 		return
@@ -134,12 +169,14 @@ func _physics_process(delta: float) -> void:
 		_best_t = 0.0
 	else:
 		_best_t += delta
-		if _best_t > 7.0:
+		if _best_t > 7.0 and _may_be_moved():
 			place(_final)
 			stop()
 			arrived.emit()
 			return
 	var dir := _steer(to.normalized(), minf(to.length(), 2.6))
+	if mannered:
+		dir = _round_her(dir, delta)
 	body.move_intent = dir * (0.6 if to.length() < 2.5 else 1.0)
 	_check_t += delta
 	if _check_t > 0.5:
@@ -147,9 +184,9 @@ func _physics_process(delta: float) -> void:
 		_stuck_time = _stuck_time + _check_t if moved < 0.4 else 0.0
 		_last_pos = body.global_position
 		_check_t = 0.0
-		if _stuck_time > 1.0 and body.is_on_floor():
+		if _stuck_time > 1.0 and body.is_on_floor() and not mannered:
 			body.wants_jump = true
-		if _stuck_time > 4.0:
+		if _stuck_time > 4.0 and _may_be_moved():
 			# Something is in the way (a building moved since this was written):
 			# step around it by popping to the target.
 			place(_final)
@@ -171,6 +208,8 @@ func _steer(want: Vector3, reach: float) -> Vector3:
 	var exclude := [body.get_rid()]
 	if is_instance_valid(_leading) and _leading is CollisionObject3D:
 		exclude.append((_leading as CollisionObject3D).get_rid())
+	if mannered and is_instance_valid(watch) and watch is CollisionObject3D:
+		exclude.append((watch as CollisionObject3D).get_rid())      # _round_her sees to her
 	for ang in [0.0, 30.0, 60.0, 90.0, 120.0]:
 		for sgn in ([_side, -_side] if ang > 0.0 else [1.0]):
 			var d := want.rotated(Vector3.UP, deg_to_rad(ang) * sgn)
@@ -187,9 +226,57 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, d: Vector3, reach: f
 		var q := PhysicsRayQueryParameters3D.create(from + Vector3(0, h, 0), from + Vector3(0, h, 0) + d * (reach + 0.4))
 		q.exclude = exclude
 		q.collision_mask &= ~TownDoor.LAYER      # a shut door opens for them (DoorKeeper)
-		if not space.intersect_ray(q).is_empty():
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and (hit.normal as Vector3).y < 0.7:      # 0.7 and up is the street climbing, not a wall
 			return false
+	if mannered:      # a door frame catches a shoulder that a single feeler misses
+		for w: float in [-0.32, 0.32]:
+			var at := from + Vector3(0, 1.1, 0) + d.cross(Vector3.UP) * w
+			var q := PhysicsRayQueryParameters3D.create(at, at + d * minf(reach + 0.3, 1.1))
+			q.exclude = exclude
+			q.collision_mask &= ~TownDoor.LAYER
+			if not space.intersect_ray(q).is_empty():
+				return false
 	return true
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+
+func _may_be_moved() -> bool:
+	return not mannered or not is_instance_valid(watch) or watch.global_position.distance_to(body.global_position) > UNSEEN
+
+
+## The player is in the way: pass her on the side with more room. In a doorway
+## there is none, and they brush past.
+func _round_her(dir: Vector3, delta: float) -> Vector3:
+	if not is_instance_valid(watch):
+		return dir
+	var rel := _flat(watch.global_position - body.global_position)
+	var ahead := rel.dot(dir)
+	var right := dir.cross(Vector3.UP)
+	var aside := rel.dot(right)
+	if ahead < -0.15 or ahead > 1.9 or absf(aside) > ROOM:
+		_slow_t = 0.0
+		return dir
+	_slow_t = _slow_t + delta if _flat(body.get_real_velocity()).length() < body.walk_speed * 0.25 else 0.0
+	if ahead < ROOM + 0.15 and _slow_t > 0.25:
+		slip_by(watch as PhysicsBody3D)
+	if _by != null:
+		return dir
+	var want := -signf(aside) if absf(aside) > 0.12 else _side
+	var space := body.get_world_3d().direct_space_state
+	var but := [body.get_rid(), (watch as CollisionObject3D).get_rid()]
+	for sgn: float in [want, -want]:
+		var need := ROOM - absf(aside) if signf(aside) != sgn else ROOM + absf(aside)
+		var beside := body.global_position + right * sgn * need + dir * maxf(ahead, 0.0)
+		var on := _flat(_target - beside)
+		if _free(space, body.global_position, right * sgn, need, but) and _free(space, beside, on.normalized(), minf(on.length(), 1.8), but):
+			_side = sgn
+			return (dir * clampf(ahead - 0.5, 0.15, 1.0) + right * sgn * clampf(need / 0.5, 0.3, 1.0)).normalized()
+	slip_by(watch as PhysicsBody3D)
+	return dir
 
 
 func _idle_turn(delta: float, forced := false) -> void:
