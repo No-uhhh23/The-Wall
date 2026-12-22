@@ -1918,11 +1918,15 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `k.lamp` = light for the bake, `k.group(name, origin)` = a part that moves.
 - **Nothing with flat facets** (Noah: "more curved and less geometrical, every
   detail of that house"): `lathe` rounds its corners and picks its sides by size,
-  `tube` by thickness and bend; petals and leaves get rounder as they get larger;
+  `tube` by thickness and bend; `board(round=)` rounds the corners of table tops and
+  benches; petals and leaves get rounder as they get larger;
   `props.BOTTLES` holds the eight shelf bottles.
 - **Her four door leaves** are loose parts, `rooms.parts["DoorFrontL" | "DoorFrontR" |
   "DoorBackL" | "DoorBackR"]`: hinge at the origin, painted on both sides. They
   rest open (rotation.y about 180 degrees); shut is `rotation.y = 0`.
+  In the bake they block no light, so the wall behind them is lit when they shut; the
+  back pair, out in the garden, takes the front pair's light. The right leaf carries
+  the strip that covers the gap.
 - **The storefront** (Noah: "this wall is right in front of the store and sign"):
   `TownBuilder.OPEN_FRONTS` is street that stays clear. Lamps, bunting poles, trees and
   old columns keep off it, and terrace wall inside it is not built. The big round sign
