@@ -56,6 +56,9 @@ func _ready() -> void:
 	preload("res://scripts/characters/vrm_body.gd").warm(ClassCatalog.get_info("apothecary").get("vrm", ""))
 	for base: String in CharacterLook.BASE_VRM.values():
 		preload("res://scripts/characters/vrm_body.gd").warm(base)
+	for more: Array in CharacterLook.BASE_MORE.values():
+		for base: String in more:
+			preload("res://scripts/characters/vrm_body.gd").warm(base)
 	for styles: Array in preload("res://scripts/characters/vrm_body.gd").HAIR_STYLES.values():
 		for style: String in styles:
 			preload("res://scripts/characters/vrm_body.gd").warm(style)

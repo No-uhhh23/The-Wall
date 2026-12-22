@@ -49,15 +49,16 @@ var seat_pitch: float = 0.0
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
 ## here are for things that fit loosely round them.
 ##
-## Build: "size" scales the whole person, "head_size" the head pivot with
-## hair and hats on it, and "girth" thickens whatever bends with a pivot (x across,
+## Build: "size" scales the whole person. "head_tall" is THE head size: chin to
+## crown in metres (before "size"), whatever model is worn; VrmBody measures the
+## model's own head and scales it to this, with hair, beard and helm. "girth" thickens whatever bends with a pivot (x across,
 ## y along, z deep), written into the skin binds so it costs nothing per frame.
 ## The men's shoulders sit wider here than in the sculpt (0.166): the binds carry
 ## the sculpt's joints, so sleeves and arms simply move out with the pivots.
 const DIMS := {
 	"male": {
 		"hip_y": 1.0, "spine_y": 0.05, "chest_y": 0.19,
-		"size": 1.07, "head_size": 1.25,
+		"size": 1.07, "head_tall": 0.345,
 		"girth": {
 			"hips": Vector3(1.04, 1, 1.08), "spine": Vector3(1.17, 1, 1.16), "chest": Vector3(1.15, 1, 1.1), "neck": Vector3(1.12, 1, 1.12),
 			"shoulder_l": Vector3(1.16, 1, 1.16), "shoulder_r": Vector3(1.16, 1, 1.16),
@@ -89,8 +90,13 @@ const PEOPLE := "res://models/people/"
 ## Classes with a face of their own (tools/sculpt/people.py): the features are
 ## painted by the skin shader, so there is no second surface for the eyes.
 const OWN_HEADS := {"apothecary": "head_lily"}
+## The sculpted heads (head_*.res) the helms were cut for, round the head pivot.
+const SCULPT_HEAD := AABB(Vector3(-0.085, -0.049, -0.1), Vector3(0.17, 0.254, 0.191))
 ## Shared base bodies (Noah's VRoid models, read once, shared by everyone of that sex).
 const BASE_VRM := {"female": "res://models/people/base_female.vrm", "male": "res://models/people/base_male.vrm"}   # a missing file = the sculpted body
+## More base bodies for the same sex: townsfolk draw one from BASE_VRM and these.
+## Add a path here to bring a model in (HANDOFF.md, "Adding a male model").
+const BASE_MORE := {"female": [], "male": []}
 ## Picks this person's height, hair, eyes and skin on a base body; -1 = from the owner's name.
 var variant := -1
 ## A person's own choices, over the draw from `variant` (VrmBody.vary); leave a key
@@ -166,7 +172,7 @@ func rebuild() -> void:
 	var vrm: String = ClassCatalog.get_info(class_id).get("vrm", "")
 	var own := vrm != ""
 	if not own:
-		vrm = BASE_VRM.get(sex, "")
+		vrm = base_body()
 	if vrm != "" and FileAccess.file_exists(vrm):
 		var vb = preload("res://scripts/characters/vrm_body.gd").wear(self, vrm, own)
 		if vb and not own:
@@ -175,6 +181,18 @@ func rebuild() -> void:
 	Pace.mark("person: body")
 	rebuilt.emit()
 	Pace.mark("person: rebuilt")
+
+
+## The base body this person wears. "body" in features picks one by number
+## (0 = BASE_VRM); somebody with chosen features but no "body" gets the first.
+func base_body() -> String:
+	var all: Array = [BASE_VRM.get(sex, "")] + BASE_MORE.get(sex, [])
+	var n := 0
+	if features.has("body"):
+		n = clampi(int(features.body), 0, all.size() - 1)
+	elif features.is_empty() and all.size() > 1:
+		n = absi(("body%d" % (variant if variant >= 0 else String(get_parent().name if get_parent() else name).hash())).hash()) % all.size()
+	return all[n]
 
 
 func get_slot(slot_name: String) -> Node3D:
@@ -210,7 +228,8 @@ func _build_body() -> void:
 	_bones["back"] = chest
 	var neck := _bone("neck", chest, Vector3(0, d.neck_y, 0))
 	var head := _bone("head", neck, Vector3(0, d.neck[0], 0))
-	head.scale = Vector3.ONE * float(d.get("head_size", 1.0))   # hair, hats and collars follow
+	if d.has("head_tall"):
+		head.scale = Vector3.ONE * float(d.head_tall) / SCULPT_HEAD.size.y   # a VRM body sets its own (VrmBody._setup)
 	for side in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var sh: Vector3 = d.shoulder
