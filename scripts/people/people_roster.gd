@@ -129,7 +129,7 @@ const REGULARS := {
 		"traits": {"courage": 0.75, "greed": 0.45, "honor": 0.65, "warmth": 0.3, "temper": 0.65, "humor": 0.3},
 		"voice": {"f0": 196.0, "formant": 1.14, "speed": 5.2, "breath": 0.1, "growl": 0.0, "tts_pitch": 1.12, "tts_rate": 1.02},
 		"kit": "sword", "shield": false, "level": 13,
-		"haunts": ["Tailor", "WallstoneArmory", "Bathhouse"],
+		"haunts": ["LanternGarden", "WallstoneArmory", "Bathhouse"],
 		"start": 0,
 		"friends": {"grenn": 40},
 		"rivals": {"madge": "Margery Coyle sold me my grandmother's blade. My grandmother's blade was tin. Painted tin. I want my gold, and an apology, in that order."},
