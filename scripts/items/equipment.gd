@@ -219,10 +219,19 @@ func equip_many(items: Variant) -> void:
 			equip(str(id))
 
 
+var _owed := 0.0
+
+
 func _process(delta: float) -> void:
+	_owed += delta
 	var p := get_parent()
 	if p == null:
 		return
+	var body_look: Variant = p.get("look")
+	if body_look is CharacterLook and not (body_look as CharacterLook).anim_frame:
+		return      # the body itself holds still this frame (far off or unseen)
+	delta = _owed
+	_owed = 0.0
 	var c: Node = p.get_node_or_null("Combatant")
 	if auto_draw:
 		var want := _drawn
