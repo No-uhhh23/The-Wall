@@ -6,11 +6,11 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Class outfits: shadow | todo | | |
-| Class outfits: life | todo | | |
-| Class outfits: metal | todo | | |
-| Class outfits: water | todo | | |
-| Class outfits: dragon | todo | | |
+| Class outfits: shadow | todo | | good on men after the chest fix; women seen in two sets only |
+| Class outfits: life | todo | | good on men after the chest fix; women seen in two sets only |
+| Class outfits: metal | todo | | good on men after the chest fix; women seen in two sets only |
+| Class outfits: water | todo | | good on men after the chest fix; women seen in two sets only |
+| Class outfits: dragon | todo | | good on men after the chest fix; women seen in two sets only |
 | Lily | done | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged (PR 137) | |
 | Men: bodies, heads and beards | todo | | good |
 | Women: bodies and heads | todo | | |
@@ -25,25 +25,25 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ardan | review | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | |
+| Ardan | review | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | good; one stiff loose strand to lay closer |
 | Kes | ok |  front, back and face on a stage by day, not in the town | |
 | Ottoline | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
-| Dorran | review | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | |
+| Dorran | review | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Mordecai Thrale | ok |  front, back and face on a stage by day, not in the town | |
-| Pell | review | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | |
+| Pell | review | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Wren | ok |  front, back and face on a stage by day, not in the town | |
-| Grenn | review | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | |
+| Grenn | review | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Seraphine | ok |  front, back and face on a stage by day, not in the town | |
-| Tam | review | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | |
-| Madge | review | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | |
+| Tam | review | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Madge | review | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Jory | ok |  front, back and face on a stage by day, not in the town | |
 | Odric | ok |  front, back and face on a stage by day, not in the town | |
 | Ilsabet | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
-| Quillon | review | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | |
+| Quillon | review | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Maren | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
 | Warden Hask | ok |  front, back and face on a stage by day, not in the town | |
 | Ilse Vane | ok |  front, back and face on a stage by day, not in the town | |
-| Aurel | review | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | |
+| Aurel | review | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Vesper | ok |  front, back and face on a stage by day, not in the town | |
 | Juno | ok |  front, back and face on a stage by day, not in the town | |
 | Bastian | ok |  front, back and face on a stage by day, not in the town | |
@@ -81,7 +81,7 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | maul and hammer | todo | | |
 | bow and crossbow | todo | | |
 | staff and wand | todo | | |
-| shield | todo | | |
+| shield | todo | | good; block turned round to face the enemy, hand sits above the grip |
 | hit reactions | todo | | |
 
 ## Monsters and bosses (62)
