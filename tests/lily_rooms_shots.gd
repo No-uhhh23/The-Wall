@@ -6,11 +6,12 @@ extends SceneTree
 ## "shut", "shut2" and "shut3" show the doors closed. The shelf holds one of each bottle.
 
 const Items := preload("res://scripts/alchemy/alchemy_items.gd")
+const Bottles := preload("res://scripts/alchemy/bottles.gd")
 const UP := 3.95
 const SPEC := {"name": "Apothecary", "yaw": 90.0, "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary",
 	"back_door": true, "seed": 777, "stairs": true, "stairs_side": true, "rooms": "lily", "lean": 0.0, "wall": "stone_warm", "upper": "plaster_fairy",
 	"timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true, "trade_look": "herbalist"}      # as in TownBuilder
-const SHUT := {"DoorFrontL": -176.0, "DoorFrontR": 176.0, "DoorBackL": 174.0, "DoorBackR": -174.0}      # each leaf's turn from open to shut
+const LEAVES := ["DoorFrontL", "DoorFrontR", "DoorBackL", "DoorBackR"]      # they rest open; shut is rotation.y 0
 const VIEWS := {
 	"left": [Vector3(3.2, 1.75, 3.0), Vector3(-3.6, 1.2, -1.6)],
 	"front": [Vector3(0.1, 1.7, 3.3), Vector3(-0.6, 1.25, -3.0)],
@@ -41,10 +42,10 @@ const VIEWS := {
 	"near_bench": [Vector3(-3.35, 1.55, -0.2), Vector3(-4.4, 1.05, -1.3)],
 	"near_shelf": [Vector3(-1.75, 1.72, -2.45), Vector3(-1.83, 1.58, -3.5)],
 	"near_hutch": [Vector3(-1.75, 1.6, -2.2), Vector3(-2.1, 1.35, -3.9)],
-	"near_tea": [Vector3(1.7, UP + 1.25, 0.2), Vector3(2.7, UP + 0.5, -1.0)],
+	"near_tea": [Vector3(0.15, UP + 1.5, 1.95), Vector3(1.15, UP + 0.45, 0.65)],
 	"near_bed": [Vector3(-2.4, UP + 1.35, 1.9), Vector3(-4.0, UP + 0.65, 0.4)],
-	"near_chest": [Vector3(-1.5, UP + 1.3, -1.4), Vector3(-2.4, UP + 0.4, -2.6)],
-	"near_desk": [Vector3(1.9, UP + 1.45, 2.0), Vector3(3.2, UP + 0.8, 3.4)],
+	"near_chest": [Vector3(-1.15, UP + 1.45, -0.95), Vector3(-2.26, UP + 0.35, 0.15)],
+	"near_desk": [Vector3(0.75, UP + 1.55, 2.75), Vector3(0.0, UP + 0.8, 3.75)],
 	"window": [Vector3(-3.9, 1.9, 6.0), Vector3(-2.6, 1.7, 1.0)],
 }
 
@@ -78,6 +79,9 @@ func _initialize() -> void:
 	await home._rooms(0.0)
 	var rooms: Node3D = home.rooms
 	print("rooms up in %d ms" % (Time.get_ticks_msec() - t))
+	var open_at := {}
+	for leaf: String in LEAVES:
+		open_at[leaf] = rooms.parts[leaf].rotation.y
 	var shapes := {}
 	for id: String in Items.RECIPES:
 		if shapes.size() < home.shelf_spots.size() and not shapes.has(Items.RECIPES[id].bottle):
@@ -102,8 +106,8 @@ func _initialize() -> void:
 			cam.make_current()
 			await _station(home, k.get_slice(":", 1), out)
 			continue
-		for leaf: String in SHUT:
-			rooms.parts[leaf].rotation_degrees.y = SHUT[leaf] if k.begins_with("shut") else 0.0
+		for leaf: String in LEAVES:
+			rooms.parts[leaf].rotation.y = 0.0 if k.begins_with("shut") else open_at[leaf]
 		cam.global_position = r.node.to_global(VIEWS[k][0])
 		cam.look_at(r.node.to_global(VIEWS[k][1]))
 		cam.make_current()
