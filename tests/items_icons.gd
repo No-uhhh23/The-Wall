@@ -152,5 +152,5 @@ func _lift(img: Image) -> void:
 			if c.a > 0.0:
 				var v := maxf(c.v, 0.001)
 				c.v = pow(v, curve)
-				c.s *= curve      # lifted blacks stay grey-black, not royal blue
+				c.s *= lerpf(curve, 1.0, smoothstep(0.05, 0.4, v))   # lifted blacks stay grey-black, colours stay
 				img.set_pixel(x, y, c)

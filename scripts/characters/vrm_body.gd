@@ -639,7 +639,9 @@ const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 
 
 var _grey := 0.0
 var _lines := 0.0
+const BEARD_SHADE := "res://models/people/beard_shade.res"
 var _stubble := 0.0
+var _cheeks := false      # the beard runs up the cheeks: the skin under it is shaded too
 var _bald := false
 var _bald_mats: Array = []
 var _head_i := -1
@@ -675,6 +677,7 @@ func vary(seed: int, class_id: String) -> void:
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
 	_lines = smoothstep(38.0, 78.0, years)
 	_stubble = 0.0
+	_cheeks = false
 	if look.sex == "male" and (rng.randf() < 0.45 or years >= 50.0):
 		_stubble = rng.randf_range(0.5, 0.9)
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
@@ -713,6 +716,7 @@ func vary(seed: int, class_id: String) -> void:
 			other._grey = _grey
 			other._tint(hair, eyes, skin, class_id)
 	if beard > 0 and ResourceLoader.exists(BEARDS[beard]):
+		_cheeks = beard < 4      # a goatee leaves them bare
 		_stubble = maxf(_stubble, 0.85)   # the skin shows dark between the locks
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.8
 		_wear_hair("Beard", BEARDS[beard], Color(hair.r * 0.86, hair.g * 0.84, hair.b * 0.84))
@@ -879,6 +883,8 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 					c.set_shader_parameter("age_lines", _lines)
 					c.set_shader_parameter("stubble", _stubble)
 					c.set_shader_parameter("stubble_color", _stubble_col)
+					if _cheeks:
+						c.set_shader_parameter("beard_shade", load(BEARD_SHADE))
 				if m.resource_name.contains("Body_00_SKIN"):
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))

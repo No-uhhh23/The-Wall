@@ -35,7 +35,6 @@ float veil(vec3 p) {
 void fragment() {
 	vec3 nn = normalize(cross(dFdy(VERTEX), dFdx(VERTEX)));
 	if (dot(nn, VIEW) < 0.0) { nn = -nn; }
-	NORMAL = nn;
 	float h = faceted ? UV.y : clamp(v_o.y * 0.5 + 0.5, 0.0, 1.0);
 	vec3 dir = normalize(v_o - v_cam);
 	vec3 p = v_o * inner_scale + v_id * 1.7;
@@ -43,6 +42,18 @@ void fragment() {
 	float v2 = veil(p * 1.4 + dir * 0.35 + 3.0);
 	float v3 = veil(p * 0.7 + dir * 0.8 + 9.0);
 	float inside = v1 * 0.45 + v2 * 0.35 + v3 * 0.35;
+	// Growth lines: fine ribs across the prism faces, in bundles, with matt,
+	// etched stretches between glassy ones; chips along the edges.
+	float dist = length(VERTEX);
+	float close = 1.0 - smoothstep(9.0, 30.0, dist);
+	float grain = sn_noise(vec2(UV.x * 7.0 + v_id * 3.1, v_o.y * 1.7));
+	float etched = smoothstep(0.42, 0.72, sn_noise(vec2(UV.x * 2.3 + v_id * 5.7, v_o.y * 0.55 + v_id)));
+	float ry = v_o.y * 14.0 + sn_noise(vec2(UV.x * 3.0, v_o.y * 2.0) + v_id) * 3.0;
+	float ribs = sin(ry) * (1.0 - smoothstep(0.6, 2.2, fwidth(ry))) * smoothstep(0.35, 0.7, grain);
+	vec3 up_v = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	vec3 pits = vec3(sn_noise(v_o.xy * 9.0 + v_o.z * 4.0), sn_noise(v_o.zy * 9.0 + 5.0 + v_o.x * 4.0), sn_noise(v_o.xz * 9.0 + 9.0)) - 0.5;
+	vec3 bn = normalize(nn + (up_v * ribs * 0.16 * (1.0 - etched) + pits * 0.35 * etched) * close);
+	NORMAL = bn;
 	float fres = pow(1.0 - clamp(dot(nn, VIEW), 0.0, 1.0), 2.5);
 	// each facet catches the sky a little differently
 	vec3 wn = (INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz;
@@ -50,15 +61,21 @@ void fragment() {
 	float edge = 0.0;
 	if (faceted) {
 		float across = min(UV.x, 1.0 - UV.x);
-		edge = 1.0 - smoothstep(0.015, 0.06 + fwidth(UV.x), across);
+		edge = 1.0 - smoothstep(0.012, 0.05 + fwidth(UV.x), across + (sn_noise(v_o.xy * 6.0 + v_o.z * 5.0) - 0.42) * 0.06);
 	}
 	vec3 c = mix(deep.rgb, body.rgb, smoothstep(0.0, 0.75, h * 0.7 + facet * 0.45));
-	c = mix(c, bright.rgb, clamp(inside * 0.55 * (0.4 + h), 0.0, 0.75));
+	c = mix(c, bright.rgb, clamp(inside * 0.42 * (0.4 + h), 0.0, 0.6));
 	c = mix(c, bright.rgb, fres * 0.55);
 	c *= 0.55 + 0.75 * facet;
+	// Etched skin is pale and cloudy; ribs shade; the root stands in its own
+	// dust and earth.
+	c = mix(c, mix(body.rgb, bright.rgb, 0.45) * (0.55 + 0.6 * facet), etched * 0.22);
+	c *= 1.0 + ribs * 0.10 * close;
+	float root = faceted ? 1.0 - smoothstep(0.02, 0.16, h + (sn_noise(v_o.xz * 2.0 + v_o.y) - 0.5) * 0.12) : 0.0;
+	c = mix(c, deep.rgb * 0.5 + vec3(0.09, 0.08, 0.08), root * 0.75);
 	ALBEDO = c * 0.6;
-	EMISSION = c * glow * (0.28 + 0.62 * h + 0.35 * inside) + bright.rgb * edge * (0.25 + 0.45 * facet) * glow;
-	ROUGHNESS = 0.12;
+	EMISSION = c * glow * (0.28 + 0.62 * h + 0.35 * inside) * (1.0 - 0.8 * root) + bright.rgb * edge * (0.18 + 0.4 * facet) * glow * (1.0 - root);
+	ROUGHNESS = mix(0.1, 0.55, max(etched, root));
 	SPECULAR = 0.6;
 	RIM = 0.0;
 }

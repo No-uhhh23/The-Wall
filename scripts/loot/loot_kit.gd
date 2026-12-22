@@ -137,6 +137,12 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 				sum += q
 		return sum.normalized() if sum.length_squared() > 1e-6 else own
 	var bb := b(key)
+	# The far side of a two-sided skin lies a little behind the near one, or the
+	# two shade and outline each other in black specks. They meet at the rim.
+	var closed: bool = p[nu][0].distance_to(p[nu][nv]) < 0.01 or wrap
+	var back := func(i: int, j: int, n: Vector3) -> Vector3:
+		var rim := i == nu or (i == 0 and not closed) or (not closed and (j == 0 or j == nv))
+		return p[i][j] if rim else p[i][j] - n * 0.28
 	for i in nu:
 		for j in nv:
 			var out: Vector3 = fn[i][j]
@@ -152,6 +158,9 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 				nn.append(Vector3.ZERO if flat else vn.call(e[0], e[1], i, j))
 			for s: float in ([1.0, -1.0] if o.get("two", false) else [1.0]):
 				var m := [nn[0] * s, nn[1] * s, nn[2] * s, nn[3] * s]
+				if s < 0.0:
+					for k in 4:
+						pt[k] = back.call(q[k][0], q[k][1], vn.call(q[k][0], q[k][1], i, j))
 				bb.tri(pt[0], pt[1], pt[2], out * s, cl[0], cl[1], cl[2], m[0], m[1], m[2])
 				bb.tri(pt[0], pt[2], pt[3], out * s, cl[0], cl[2], cl[3], m[0], m[2], m[3])
 	if wrap and o.get("cap", false):

@@ -21,9 +21,9 @@ func _initialize() -> void:
 	var s := BeyondStructures.new()
 	holder.add_child(s)
 	var t0 := Time.get_ticks_msec()
-	s.build(gen, avoid)
+	await s.build(gen, avoid)
 	for w: Array in s._waiting:      # the north is only marked out until you come near
-		s.raise_waiting(w)
+		await s.raise_waiting(w)
 	print("built %d places in %d ms" % [s.get_child_count(), Time.get_ticks_msec() - t0])
 	var kinds := {}
 	var bad := 0
