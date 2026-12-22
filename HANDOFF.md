@@ -2892,7 +2892,7 @@ itself at the end of a time through, after about two minutes (`MusicDirector._ne
 hear it now, a heart (favorite: two turns per round instead of one), a switch (off: skipped; the last one can't be
 switched off). Also repeat, next, volume. Kept in `EssentialsSettings` ("songs_favorite", "songs_off", "song_repeat"),
 so shared by every save. Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a small canopied
-stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
+stage at the plaza end of Lantern Way (`players_stand.gd`; the stage itself is `town/players_stage.gd`, in the town cache).
 `songbook_menu.gd` is both the "now playing" plate (top left under the clock) and the list. Closed during the intro,
 duels and while another screen is open. No controller button (the pad is full): use the stand.
 Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
@@ -3407,3 +3407,20 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Pictures: `tests/weather_shots.gd` (real land and light, no plants, ~1 min). Take night and day in separate runs: the sky's
   light lags behind a jump in the clock and the fog comes out grey. Not yet timed on Noah's graphics card; in the cloud a storm
   frame costs the same as before.
+
+## Market stalls and Players' Stand rebuilt (Dec 22, thread "Make market stalls rustic and detailed")
+- Noah: "everything looks geometric, it should look rustic and worn", small details for each, the keeper's face clear,
+  "especially the fabric". All 14 stalls are now `scripts/outpost/town/market_stall.gd` (`MarketStall`): `PLANS` gives each
+  trade its width, roof (lean, ridge, hoop), cloth, weave, counter front, back wall and what hangs under the beam.
+- Cloth: `Sheet` lays it over the poles with sag, folds and a cut hem; `art/shaders/market_cloth.gdshader` ("canvas" key)
+  does weave, seams, patches, stains and frayed edges. Dye is in the vertex colour, distance to the edge in its alpha.
+- `TownMesh.fine = 1.6` while building rounds small goods and turns plain cloth keys into canvas; `mottle_goods()` at the end.
+- Face: goods keep 0.62 m clear either side of the middle, the hem is cut short there, and `light()` hangs one small lamp
+  without shadows. Keepers stand `OutpostMerchants.STALL_STEP` behind the sign's anchor.
+- Cost: a stall is 40-70k triangles in 14-24 surfaces, so it throws no shadow itself: `shade()` builds a plain stand-in
+  (shadows only). The street is three meshes ("Market0..2"), small goods hidden past 65 m. Built on a worker (0.4 s each, once).
+- The Players' Stand is `players_stage.gd`, built and cached with the town; `players_stand.gd` only adds words, light and "E".
+  It has ground of its own now (`_claim_footprints`), so stalls, lamps and ruins keep off it. Terrace walls stop at a stall.
+- The "Closed" board used to be mirror-written (a yaw for people faces -Z); on stalls it hangs from the counter's edge.
+- Look: `tests/stall_shots.gd -- rations,stand --hour=13,18.6,22 --view=front,face,shop,...` (no town, 15 s).
+- Cloth & Dyes has no keeper: there is none in ShopCatalog.
