@@ -209,6 +209,7 @@ func ride(who: Adventurer = player) -> void:
 	if who.look:
 		who.look.seat_height = _seat_height_for(who)
 		who.look.seated = true
+		rig.held_by(who.look)
 	_yaw_prev = rotation.y
 	flying = false
 	climbing = false
@@ -239,6 +240,7 @@ func dismount(step_off := true) -> void:
 			who.look.seat_height = 0.0
 			who.look.seat_pitch = 0.0
 			who.look.seated = false
+			rig.held_by(null)
 		if step_off:
 			# Down on the left, clear of the animal's flank.
 			var p := global_position - global_basis.x * (_half.x + 0.9)

@@ -762,10 +762,32 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	g.material_override = mat
 	if what == "Beard":
 		g.visibility_range_end = 45.0   # stubble alone from further off
-	(look._bones["head"] as Node3D).add_child(g)
 	if what == "Hair":
 		_grown = g
-	g.transform = _hair_fit(1.045 if what == "Beard" else 1.0)   # a beard stands a little off the jaw
+	_on_skull(g, what == "Beard")
+
+
+## Hangs grown hair or a beard on the model's own head bone. The look's head pivot
+## lies a little off that bone: worn there, they would sit back in the face and
+## slide over it whenever the head turns.
+func _on_skull(g: MeshInstance3D, beard: bool) -> void:
+	if head_box.size.y < 0.05 or _head_i < 0:
+		(look._bones["head"] as Node3D).add_child(g)
+		g.transform = _hair_fit(1.0)
+		return
+	if _skull == null:
+		_skull = BoneAttachment3D.new()
+		_skull.name = "Skull"
+		add_child(_skull)
+		_skull.set_use_external_skeleton(true)
+		_skull.set_external_skeleton(_skull.get_path_to(skel))
+		_skull.bone_name = skel.get_bone_name(_head_i)
+	_skull.add_child(g)
+	var bone := skel.get_bone_global_rest(_head_i)
+	var box := AABB(head_box.position / _scale, head_box.size / _scale)
+	var grow := box.size / HAIR_HEAD.size
+	var fit := Transform3D(Basis.from_scale(grow), box.get_center() - HAIR_HEAD.get_center() * grow)
+	g.transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, bone.origin + (BEARD_ROOT if beard else HAIR_ROOT)) * fit
 
 
 ## Hair grown for HAIR_HEAD, stretched to the head of the model it is worn on.
@@ -803,14 +825,31 @@ const HOOD_HAIR := "res://models/people/hair_men_undercut.res"
 
 ## The skull tools/sculpt/men_hair.gd grew its hair and beards on (base_male.vrm, model units).
 const HAIR_HEAD := AABB(Vector3(-0.0958, -0.05565, -0.10598), Vector3(0.1916, 0.25117, 0.21847))
+## From the head bone to the point each was grown from. The beard grew off this very
+## face; the hairstyles were judged by eye a little further back and lower.
+const BEARD_ROOT := Vector3(0, 0.0091, 0.0290)
+const HAIR_ROOT := Vector3(0, 0.0010, 0.0211)
+var _skull: BoneAttachment3D
 var _grown: MeshInstance3D
 var _dyed := false   # vary() has given this body its own copies of the hair materials
 
 
 ## Under a helm or hood every kind of hair is put away: helms are cut close to the
 ## skull. What shows at an opening is the hair painted on the scalp (HairBack).
+## Under a wide hat (CharacterLook.hat_brim > 0) the hair stays and ends inside the crown.
 func hatted(on: bool) -> void:
 	var beside := look.get_node_or_null("VrmHair") as Node3D
+	var brim: float = look.hat_brim if on and _dyed else 0.0
+	_hat_mats.clear()
+	_brim(self, model_meshes(), brim)
+	if beside:
+		beside._hat_mats.clear()
+		beside._brim(self, beside.model_meshes(), brim)
+	if _grown:
+		for m: ShaderMaterial in [_grown.material_override, _grown.material_override.next_pass]:
+			if m:
+				m.set_shader_parameter("hat_y", HAIR_HEAD.position.y + HAIR_HEAD.size.y * brim if brim > 0.0 else 0.0)
+	on = on and brim <= 0.0
 	if _grown:
 		_grown.visible = not on
 	if beside:
@@ -828,6 +867,30 @@ func hatted(on: bool) -> void:
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
 						part.set_shader_parameter("skull_tuck", TUCK / _scale if on else 0.0)
+
+
+var _hat_mats: Array = []   # hair under a hat: the cut line follows the head
+
+
+## Cuts this model's hair off at `brim`, a share of `of`'s skull height (0 = whole again).
+func _brim(of: Node3D, meshes: Array, brim: float) -> void:
+	if _head_i < 0 or skel == null:
+		return
+	var y: float = skel.get_bone_global_rest(_head_i).origin.y + of.head_box.position.y + of.head_box.size.y * brim if brim > 0.0 else 0.0
+	for mi: MeshInstance3D in meshes:
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m == null or not m.resource_name.contains("Hair_00_HAIR"):
+				continue
+			if brim > 0.0 and m.next_pass and not m.next_pass.has_meta("hat"):
+				m.next_pass = m.next_pass.duplicate()
+				m.next_pass.set_meta("hat", true)
+			for part: ShaderMaterial in [m, m.next_pass]:
+				if part and (brim > 0.0 or part.get_shader_parameter("hat_y") != null):
+					part.set_shader_parameter("hat_y", y)
+					part.set_shader_parameter("hat_z", skel.get_bone_global_rest(_head_i).origin.z)
+					if brim > 0.0:
+						_hat_mats.append(part)
 
 
 ## Every mesh of this model (not of a hair model worn beside it).
@@ -905,9 +968,9 @@ func _process(delta: float) -> void:
 		_face_lod(delta)
 	if skel and (look.anim_frame or not look.animate):
 		_apply()
-		if _bald and _head_i >= 0:
+		if (_bald or not _hat_mats.is_empty()) and _head_i >= 0:
 			var xf := Projection(skel.get_bone_global_rest(_head_i) * skel.get_bone_global_pose(_head_i).affine_inverse())
-			for m: ShaderMaterial in _bald_mats:
+			for m: ShaderMaterial in _bald_mats + _hat_mats:
 				m.set_shader_parameter("bald_xf", xf)
 
 

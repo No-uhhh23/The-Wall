@@ -114,7 +114,16 @@ func _run() -> void:
 			if is_instance_valid(a) and not a.is_on_floor():
 				air[a] = int(air.get(a, 0)) + 1
 	var hoppers := air.keys().filter(func(a: Variant) -> bool: return int(air[a]) > 24)
+	for a: Node3D in hoppers:
+		print("        ", a.name, " at ", a.global_position)
 	check(hoppers.is_empty(), "nobody hops on the spot (%d of %d)" % [hoppers.size(), folk.size()])
+	# Two people stuck on the way to the same corner are not put inside each other.
+	var pair := folk.filter(func(a: Variant) -> bool: return is_instance_valid(a) and a.has_node("NpcBrain")).slice(0, 2)
+	var corner: Vector3 = pair[0].global_position
+	pair[1].global_position = pair[1]._free_ground(corner)
+	await physics_frame
+	var gap: float = pair[1].global_position.distance_to(corner)
+	check(gap > 0.7 and gap < 4.0, "stuck people get a spot of their own (%.1f m apart)" % gap)
 	if OS.get_environment("SHOT_OUT") != "":
 		var gm: Node = main.find_children("*", "GameMenu", true, false)[0]
 		gm.open("settings")

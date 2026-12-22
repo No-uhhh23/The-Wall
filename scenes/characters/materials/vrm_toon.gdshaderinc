@@ -36,6 +36,9 @@ uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
 // 0 = a full head of hair.
 uniform float bald_y = 0.0;
 uniform float bald_z = 0.0;
+// Under a hat: no hair above this height (model space). 0 = no hat.
+uniform float hat_y = 0.0;
+uniform float hat_z = -100.0;   // middle of the head: behind it the brim dips, so a tail of hair comes out below it
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying float v_suit;
 varying vec3 v_model;
@@ -47,6 +50,10 @@ void vertex() {
 	v_suit = COLOR.r * suit;
 	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b);
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
+	if (hat_y > 0.0 && hat_z - v_model.z > 0.10) {
+		VERTEX += transpose(mat3(bald_xf)) * under_hat(v_model, hat_y, hat_z);
+		v_model += under_hat(v_model, hat_y, hat_z);
+	}
 	if (bald_y > 0.0) VERTEX -= NORMAL * bald_lie(v_model, bald_y, bald_z);
 	if (puff > 0.0) {
 		float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
@@ -93,6 +100,7 @@ void fragment() {
 	v_paint = 0.5;
 	vec4 c = texture(tex, UV) * tint;
 	if (bald_y > 0.0 && bald_over(v_model, bald_y, bald_z) > bald_locks(v_model, bald_z)) discard;
+	if (hat_y > 0.0 && v_model.y > hat_y - smoothstep(0.05, 0.10, hat_z - v_model.z) * HAT_DIP) discard;
 	if (recolor.a > 0.0) {
 		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		c.rgb = mix(c.rgb, recolor.rgb * (0.3 + l0 * 1.25), recolor.a);
@@ -111,10 +119,15 @@ void fragment() {
 	if (stubble > 0.0) {
 		vec2 j = vec2((UV.x - 0.5) / 0.2, (UV.y - 0.69) / 0.2);
 		float jaw = smoothstep(0.0, 0.25, UV.y - 0.715) * smoothstep(1.05, 0.9, length(j * vec2(1.0, 0.85)));
-		jaw *= 1.0 - smoothstep(0.02, 0.0, abs(UV.y - 0.755) - 0.006) * smoothstep(0.08, 0.06, abs(UV.x - 0.5));
+		// The lips stay bare, the lower one a little redder than the skin.
+		vec2 lip = vec2((UV.x - 0.5) / 0.074, (UV.y - 0.764) / 0.027);
+		float bare = smoothstep(1.15, 0.8, length(lip));
+		vec2 low = vec2((UV.x - 0.5) / 0.05, (UV.y - 0.769) / 0.011);
+		c.rgb *= mix(vec3(1.0), vec3(0.93, 0.76, 0.74), smoothstep(1.1, 0.5, length(low)) * step(0.7575, UV.y));
+		jaw *= 1.0 - bare;
 		float dots = step(0.45, _hash(floor(UV * 380.0)));
 		c.rgb = mix(c.rgb, stubble_color.rgb, jaw * stubble * (0.35 + 0.45 * dots));
-		float cheek = texture(beard_shade, UV).r;
+		float cheek = texture(beard_shade, UV).r * (1.0 - bare);
 		// Fine hairs combed down the cheek, thinning out toward the edge.
 		float hairs = _hash(floor(UV * vec2(420.0, 46.0) + vec2(0.0, 7.0 * _hash(floor(UV.xx * 420.0)))));
 		c.rgb = mix(c.rgb, stubble_color.rgb, smoothstep(hairs * 0.75, hairs * 0.75 + 0.35, cheek) * 0.82 * cheek);

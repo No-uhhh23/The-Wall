@@ -159,5 +159,134 @@ def split_oak():
     return mesh(a, .030, (-2.7, -.5, -2.4), (2.7, 5.3, 2.4), relief, soft=.6)
 
 
-ALL = {"split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+def swing():
+    """A swing: a wide worn plank on two fat old ropes, knotted under it. Seat at 0, hung 4.6 m up."""
+    a, add = maker("swing"); add(Slab((0, 0, 0), (.47, .034, .155), .02), .012)
+    for s in (-1, 1):
+        bent(add, [(s * .37, -.05, .0), (s * .369, 1.9, 0), (s * .36, 4.62, 0)], [.036] * 3, .006); add(Ball((s * .37, -.075, 0), (.066, .050, .066)), .012); add(Rod((s * .37, -.10, 0), (s * .385, -.27, .02), .030, .044), .01)
+        for k in range(4): add(Ball((s * .36, 4.50 + k * .035, 0), (.062, .024, .062)), .01)
+    def relief(ax, F): X, Y, Z = grid(ax); w = np.exp(-(Y / .05) ** 2); return noise(ax, 5, 31, 3, (.25, 1, 5)) * .006 * w + .007 * np.sin(Y * 95 + np.arctan2(Z, np.abs(X) - .367)) * (1 - w) - .012 * w * np.exp(-(X / .22) ** 2 - (Z / .11) ** 2)
+    return mesh(a, .0135, (-.54, -.32, -.20), (.54, 4.72, .20), relief, soft=.5)
+
+
+def bottle():
+    """A corked bottle, a little lopsided. Stands on 0, 27 cm."""
+    a, add = maker("bottle"); add(Turned((0, 0, 0), [(0, .030), (.004, .037), (.02, .0395), (.10, .0400), (.150, .0385), (.178, .030), (.198, .0185), (.215, .0150), (.248, .0140), (.250, .0180), (.262, .0178), (.264, .0120), (.279, .0128), (.281, .009)]), .003)
+    def relief(ax, F): return noise(ax, 9, 41, 2) * .0016
+    return mesh(a, .0036, (-.046, -.004, -.046), (.046, .288, .046), relief, soft=.5)
+
+
+def leviathan():
+    """What comes up out of the sea: a back, a neck, a blunt old head, fins like torn sails. One unit is nine metres."""
+    a, add = maker("leviathan"); rng = np.random.default_rng(17)
+    P = [(0, -4.2, -4.6), (0, -1.6, -3.9), (0, .9, -2.8), (0, 2.5, -1.4), (0, 3.25, .2), (0, 3.45, 1.7), (0, 3.2, 3.0), (0, 2.75, 4.1)]; r = [.62, .98, 1.18, 1.12, .92, .74, .66, .60]
+    bent(add, P, r, .45); add(Ball((0, 2.62, 4.75), (.60, .46, .95)), .25); add(Ball((0, 2.28, 4.9), (.50, .24, .86)), .08); add(Ball((0, 2.43, 5.35), (.70, .035, .60)), .05, True)                         # head, jaw, the line of its mouth
+    for s in (-1, 1):
+        add(Ball((s * .50, 2.85, 4.75), (.13, .10, .16)), .06, True); add(Ball((s * .47, 2.98, 4.70), (.16, .07, .24)), .06)
+        for k in range(5): z = -.4 + k * .16; bent(add, [(s * .85, 2.5, -.5 + k * .30), (s * (1.9 + .1 * k), 2.4 - k * .22, -.9 + k * .22), (s * (3.0 - .25 * k), 1.6 - k * .45, -1.9 + k * .10)], [.17, .10, .03], .10)     # fin rays
+        for u in np.linspace(.15, .95, 8): add(Ball((s * (.85 + 1.75 * u), 2.35 - .95 * u, -.55 - .6 * u), (.24, .055, .62 * (1 - .45 * u))), .12)                                                            # and the skin between
+    for k in range(17):
+        t = k / 16 * 6.4; i = int(min(t, 6)); q = np.array(P[i]) * (1 - (t - i)) + np.array(P[i + 1]) * (t - i); d = np.array(P[i + 1]) - np.array(P[i]); d = d / np.linalg.norm(d); up = np.array((0, d[2], -d[1])); R = r[i] * (1 - (t - i)) + r[i + 1] * (t - i)
+        l = (.35 + .75 * np.sin(np.pi * min(t / 6.4 * 1.05, 1))) * rng.uniform(.65, 1.15); add(Rod(q + up * R * .85, q + up * (R + l) - d * l * .55, .16, .015), .10)                                             # a crest of broken spines
+    for _ in range(46): i = rng.integers(0, 7); u = rng.uniform(); q = np.array(P[i]) * (1 - u) + np.array(P[i + 1]) * u; t = rng.uniform(-2.2, 2.2); R = r[i]; add(Ball(q + np.array((np.sin(t) * R, np.cos(t) * R * .9, 0)), tuple(rng.uniform(.05, .16, 3))), .05)    # barnacles
+    def relief(ax, F): X, Y, Z = grid(ax); return np.abs(noise(ax, 1.6, 51, 4, (1, 1, .4))) * .16 + noise(ax, 6, 52, 3) * .035 - np.clip(.05 - np.abs(noise(ax, 3.2, 53, 2)), 0, .05) * .9
+    return mesh(a, .058, (-3.4, -4.4, -5.4), (3.4, 5.4, 6.1), relief, soft=.6)
+
+
+def drumhead():
+    """A round stone slab, cracked from the middle and carved in a spiral. 5.4 m across, top at .28."""
+    h = .045; lo, hi = (-2.95, -.42, -2.95), (2.95, .52, 2.95); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = grid(ax)
+    r = np.hypot(X, Z); t = np.arctan2(Z, X); n = noise(ax, 1.6, 61, 3); edge = 2.68 + .10 * n + .05 * np.sin(t * 7 + 1)
+    F = np.maximum(r - edge, np.abs(Y - .02) - .27 - .02 * n); F = np.where(F > -.12, F + .02 * (F + .12), F)
+    turn = (r / .46 - t / (2 * np.pi)) % 1; F = F + .055 * np.exp(-((turn - .5) / .13) ** 2) * (r < 2.05) * (r > .30) * (Y > .1)                                       # the spiral, cut deep
+    F = F + .05 * np.exp(-((r - 2.28) / .045) ** 2) * (Y > .1)
+    for k in range(9): a = k * .72 + .3 * np.sin(k * 5.); w = np.abs(np.sin(t - a - .16 * np.sin(r * 3.1 + k) - .05 * np.sin(r * 9 + k * 2))) * r + 9 * (np.cos(t - a) < 0); F = np.maximum(F, .010 + .020 * (r / 2.7) - w)            # cracked right through
+    return mesh(Raw(ax, (F + noise(ax, 7, 62, 3) * .014).astype(np.float32)), h, lo, hi, None, soft=.5)
+
+
+def sky_stone():
+    """A stone that stayed up: a hummocky top about 0, a rim that crumbles, a torn root of rock under it."""
+    h = .072; lo, hi = (-4.0, -4.9, -3.8), (4.0, .75, 3.8); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = grid(ax)
+    n = noise(ax, .75, 71, 4); m = noise(ax, 2.6, 72, 3, (1, .45, 1)); chunk = noise(ax, 1.3, 74, 2, (1, .2, 1)); down = np.clip(-Y / 4.4, 0, 1); R = 3.1 * (1 - down ** .75) + .12
+    r = np.hypot(X * .95 + .5 * down, Z * 1.06 - .3 * down); flat = n[:, 60:61, :]; top = .10 + .26 * flat - .22 * np.clip(r - 2.2, 0, 1) ** 1.5 * 2                                           # low hummocks, sinking to the rim
+    bite = .55 * np.clip(chunk, 0, 1) + .35 * np.clip(np.abs(m) - .15, 0, 1); F = np.maximum((r - R + bite * np.clip(1.6 + Y, 0, 1)) * .75, (Y - top) * .8); F = F + n * .55 * np.clip(-Y * 2, 0, 1) + np.abs(m) * .30 * np.clip(-Y * 2, 0, 1)
+    F = F + .06 * np.abs(((Y + n * .5) * 1.7) % 1 - .5) * np.clip(-Y * 3, 0, 1)
+    return about(mesh(Raw(ax, (F + noise(ax, 7, 73, 2) * .025).astype(np.float32)), h, lo, hi, None, soft=.5))
+
+
+def about(m): V, N, I, cav = m; flip = np.array((1, 1, -1)); return V * flip, N * flip, I[:, ::-1], cav      # drawn facing -Z, as the game has it, not f
+
+
+BPATH = [(0, -13.5), (0, -7.5), (.9, -3.5), (-.5, .8), (-.2, 5.4)]
+def barrow():
+    """A long barrow: turf mound, a front of standing stones, a bent passage walled with slabs, a chamber at the end."""
+    h = .095; lo, hi = (-7.3, -1.5, -11.0), (7.3, 5.0, 12.4); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = [g.astype(np.float32) for g in grid(ax)]
+    n = noise(ax, .35, 81, 3).astype(np.float32); n2 = noise(ax, 2.2, 82, 3).astype(np.float32)
+    q = np.hypot(X / 6.6, (Z - .6) / 11.2); H = 4.3 * np.sqrt(np.clip(1 - q ** 2.4, 0, 1)) - 5 * np.clip(q - 1, 0, 1) - .05; F = np.maximum((Y - H - .28 * n) * .62, -1.25 - Y); F = np.maximum(F, -8.9 - Z)
+    best = np.full(X[:, :1, :].shape, 99., np.float32); along = np.zeros_like(best); x, z = X[:, :1, :], Z[:, :1, :]; s0 = 0.
+    for (ax0, az0), (bx, bz) in zip(BPATH[:-1], BPATH[1:]):
+        L = np.hypot(bx - ax0, bz - az0); t = np.clip(((x - ax0) * (bx - ax0) + (z - az0) * (bz - az0)) / L ** 2, 0, 1); d = np.hypot(x - ax0 - (bx - ax0) * t, z - az0 - (bz - az0) * t); along = np.where(d < best, s0 + t * L, along); best = np.minimum(best, d); s0 += L
+    row = along / 1.05 + .37 * (x > np.interp(z, [p[1] for p in BPATH], [p[0] for p in BPATH])); k = np.floor(row); u = row - k; slab = .11 * np.sin(k * 5.1) + .30 * np.exp(-((np.abs(u - .5) - .5) / .085) ** 2) + .05 * np.sin(k * 3.3) * (u - .5)                         # one upright beside the next, dark gaps between
+    wide = 1.16 + slab + .05 * n2; cd = np.hypot(x + .2, z - 5.6); wide = np.maximum(wide, 0); cap = np.floor(along / 1.5); tall = 2.42 + .10 * np.sin(cap * 3.7) - .06 * n2 + .26 * np.exp(-((np.abs(along / 1.5 - cap - .5) - .5) / .06) ** 2)
+    room = np.maximum(best - wide, Y - tall); cu = (np.arctan2(z - 5.6, x + .2) / 6.2832 * 11) % 1; chamber = np.maximum(cd - 2.15 - .28 * np.exp(-((np.abs(cu - .5) - .5) / .085) ** 2) - .08 * np.sin(np.floor(np.arctan2(z - 5.6, x + .2) / 6.2832 * 11) * 4.) - .04 * n2, Y - 3.15 + .32 * np.floor(np.clip(cd - .6, 0, 1.6) / .4))                          # the chamber's roof steps in, ring by ring
+    F = np.maximum(F, -np.maximum(np.minimum(room, chamber), .10 + .04 * n2 - Y))
+    p = np.stack([X, Y, Z], -1)
+    def put(F, c, half, turn, lean, r=.09):
+        m = max(half) + .4; sl = tuple(slice(max(np.searchsorted(ax[i], c[i] - m), 0), np.searchsorted(ax[i], c[i] + m)) for i in range(3)); v = p[sl] - np.array(c, np.float32); ca, sa = np.cos(turn), np.sin(turn); vx = v[..., 0] * ca - v[..., 2] * sa; vz = v[..., 0] * sa + v[..., 2] * ca; vx = vx + lean * v[..., 1]
+        a = np.abs(np.stack([vx, v[..., 1], vz], -1)) - (np.array(half) - r); taper = np.clip(v[..., 1] / half[1], -1, 1) * .10; a[..., 0] += taper; a[..., 2] += taper * .5; d = np.linalg.norm(np.maximum(a, 0), axis=-1) + np.minimum(a.max(-1), 0) - r + n2[sl] * .07 + n[sl] * .10; F[sl] = np.minimum(F[sl], d); return F
+    for s in (-1, 1):
+        F = put(F, (s * 1.62, 1.05, -9.15), (.46, 1.95, .42), s * .15, s * .03)
+        for i, (xx, hh) in enumerate(((2.65, 1.28), (3.62, 1.02), (4.55, .74), (5.4, .46))): F = put(F, (s * xx, hh * .8 - .4, -9.0 + .10 * i ** 2), (.44, hh + .4, .28), s * (.14 + .1 * i), s * .05 * (1 - 2 * (i % 2)))
+    F = put(F, (.05, 3.02, -9.12), (2.15, .36, .52), .03, 0)
+    return about(mesh(Raw(ax, (F + noise(ax, 5.5, 83, 2) * .018).astype(np.float32)), h, lo, hi, None, soft=.5))
+
+
+def tortoise():
+    """The shell and under-shell of a tortoise the size of a cottage. Facing -f, feet at 0, back at 3.6."""
+    h = .062; lo, hi = (-3.3, .55, -4.05), (3.3, 4.05, 4.05); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = grid(ax); n = noise(ax, .6, 91, 3)
+    q = np.hypot(X / 2.95, Z / 3.65); top = 1.2 + 2.40 * np.clip(1 - q ** 2.8, 0, 1) ** .62; F = np.maximum((Y - top) * .55, (np.hypot(X / 2.95, Z / 3.65) - 1) * 2.4); F = np.maximum(F, -(Y - .98 - .30 * q ** 2) * .8)
+    C = [(0, z) for z in (-2.35, -.95, .45, 1.8, 2.95)] + [(s * 1.42, z) for s in (-1, 1) for z in (-1.75, -.25, 1.25, 2.4)] + [(np.cos(a) * 2.75, np.sin(a) * 3.4) for a in np.linspace(0, 2 * np.pi, 23)[:-1]]
+    D = np.stack([np.hypot((X - c[0]) * 1.0, (Z - c[1]) * 1.0) for c in C]); D.sort(axis=0); gap = D[1] - D[0]                                                       # the plates of its back
+    up = Y > 1.25; F = F + np.where(up, .17 * np.exp(-(gap / .13) ** 2) - .10 * np.clip(1 - D[0] / .8, 0, 1) + .020 * np.sin(D[0] * 26) * np.clip(gap * 2, 0, 1), 0)      # grooves between, growth rings on each
+    rim = np.arctan2(Z / 3.65, X / 2.95); F = F - .10 * np.abs(np.sin(rim * 11)) * np.exp(-((q - .98) / .09) ** 2) * (Y < 1.7)
+    F = np.minimum(F, np.maximum(np.maximum(np.hypot(X / 2.55, Z / 3.3) - 1, 0) * 2.4, np.abs(Y - 1.02) - .22 - .05 * n))
+    return about(mesh(Raw(ax, (F + n * .06 + noise(ax, 5, 92, 3) * .022).astype(np.float32)), h, lo, hi, None, soft=.5))
+
+
+def tortoise_leg():
+    """One leg, elephant-thick, folds at the knee, nails. Foot at 0, toes to -f."""
+    a, add = maker("tleg"); bent(add, [(0, 1.72, .12), (0, 1.25, .02), (0, .75, -.10), (0, .26, -.12)], [.44, .50, .47, .50], .16); add(Ball((0, .16, -.16), (.58, .20, .60)), .12)
+    for k in range(4): t = (k - 1.5) * .42; add(Ball((np.sin(t) * .56, .12, -.20 - np.cos(t) * .54), (.13, .11, .19)), .03)
+    def relief(ax, F): X, Y, Z = grid(ax); return noise(ax, 3.2, 95, 3, (1, 1.7, 1)) * .06 + .022 * np.sin(Y * 15 + 2.4 * np.sin(np.arctan2(Z, X) * 2)) * (Y > .3) + np.abs(noise(ax, 7, 96, 2)) * .035
+    return about(mesh(a, .042, (-.95, -.10, -1.05), (.95, 2.75, .95), relief, soft=.5))
+
+
+def tortoise_head():
+    """Neck and head, from the neck's root at 0 out along -f. An old, kind, blunt face."""
+    a, add = maker("thead"); bent(add, [(0, -.05, .7), (0, .05, -.2), (0, .30, -.85), (0, .48, -1.30)], [.64, .55, .44, .42], .2)
+    add(Ball((0, .56, -1.62), (.47, .42, .60)), .16); add(Ball((0, .46, -2.02), (.34, .28, .34)), .14); add(Ball((0, .24, -1.80), (.33, .15, .48)), .08)                    # skull, beak, jaw
+    add(Ball((0, .335, -2.10), (.44, .018, .52)), .03, True)                                                                                          # the mouth, a little pleased with itself
+    for s in (-1, 1): add(Ball((s * .43, .60, -1.63), (.105, .085, .125)), .03, True); add(Ball((s * .40, .71, -1.62), (.11, .05, .19)), .05); add(Ball((s * .405, .50, -1.62), (.09, .035, .16)), .04); add(Ball((s * .10, .56, -2.36), (.03, .03, .05)), .02, True)
+    def relief(ax, F): X, Y, Z = grid(ax); neck = np.clip((Z + 1.35) * 2, 0, 1); return noise(ax, 3.5, 97, 3) * .035 + neck * (.030 * np.sin(Z * 24 + 2.2 * np.sin(np.arctan2(Y, X) * 2)) + np.abs(noise(ax, 5, 98, 2, (1, 1, .35))) * .06) + np.abs(noise(ax, 9, 99, 2)) * .022
+    return about(mesh(a, .036, (-.95, -.95, -2.62), (.95, 1.15, 1.0), relief, soft=.5))
+
+
+def ninepin():
+    """A ninepin taller than a man, turned from one trunk and hit a great many times. Stands on 0, 2.3 m."""
+    a, add = maker("ninepin"); add(Turned((0, 0, 0), [(0, .20), (.03, .235), (.35, .295), (.75, .315), (1.05, .285), (1.35, .195), (1.55, .135), (1.62, .150), (1.68, .150), (1.75, .130), (1.88, .185), (2.04, .215), (2.18, .180), (2.27, .085), (2.30, .02)]), .02)
+    rng = np.random.default_rng(7)
+    for _ in range(22): t, y = rng.uniform(0, 6.28), rng.uniform(.15, 1.25); r = .34; add(Ball((np.cos(t) * r, y, np.sin(t) * r), (rng.uniform(.03, .10), rng.uniform(.03, .11), rng.uniform(.03, .10))), .02, True)       # dents
+    def relief(ax, F): X, Y, Z = grid(ax); t = np.arctan2(Z, X); return noise(ax, 6, 101, 3, (1, .10, 1)) * .012 + .012 * np.exp(-((Y - .95) / .012) ** 2) + .012 * np.exp(-((Y - 1.02) / .012) ** 2) + np.clip(.012 - np.abs(np.sin(t - 1 - .1 * np.sin(Y * 4))) * .28, 0, .012) * 2.2
+    return mesh(a, .021, (-.36, -.03, -.36), (.36, 2.34, .36), relief, soft=.5)
+
+
+def bowl():
+    """The ball: stone, not quite round, three holes for fingers nobody has. Radius .78."""
+    a, add = maker("bowl"); add(Ball((0, 0, 0), (.78, .78, .78)), .01)
+    for c in ((.14, .72, .05), (-.14, .72, .05), (0, .70, -.24)): v = np.array(c); add(Rod(tuple(v * .72), tuple(v * 1.2), .085), .03, True)
+    def relief(ax, F): return noise(ax, 2.2, 111, 4) * .028 + np.clip(.03 - np.abs(noise(ax, 1.5, 112, 2)), 0, .03) * .7
+    return mesh(a, .030, (-.86, -.86, -.86), (.86, .86, .86), relief, soft=.5)
+
+
+ALL = {"drumhead": (drumhead, 16000, 200), "sky_stone": (sky_stone, 16000, 420), "barrow": (barrow, 60000, 3200), "tortoise": (tortoise, 34000, 700), "tortoise_leg": (tortoise_leg, 7000, 60), "tortoise_head": (tortoise_head, 14000, 100), "ninepin": (ninepin, 5200, 60), "bowl": (bowl, 7000, 60), "swing": (swing, 7000, 40), "bottle": (bottle, 1400, 40), "leviathan": (leviathan, 36000, 200), "split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
        "lantern": (lantern, 4500, 40)}

@@ -6,48 +6,48 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ruins of Caer Vel | todo | | |
-| Hollowmere Keep | todo | | |
-| Duskhold | todo | | |
-| Thornwatch | todo | | |
-| Frostfang Citadel | todo | | |
-| Sunscar Bastion | todo | | |
+| Ruins of Caer Vel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Hollowmere Keep | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Duskhold | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Thornwatch | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Frostfang Citadel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Sunscar Bastion | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
 | Castle rooms, chapel and crypts | todo | | |
 
 ## Landmarks
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Beacon of Aster | todo | | |
-| The Elder Tree | todo | | |
-| The Drowned Temple | todo | | |
-| The Geode Crown | todo | | |
-| The Ember Forge | todo | | |
-| The Sunken Colossus | todo | | |
-| The Frozen Falls | todo | | |
+| Beacon of Aster | review | new crystals, broken rock and rubble, young crystals, worn ring | good |
+| The Elder Tree | todo | | good |
+| The Drowned Temple | todo | | good |
+| The Geode Crown | review | floor breaks up and sinks at the rim | good |
+| The Ember Forge | todo | | good |
+| The Sunken Colossus | todo | | good |
+| The Frozen Falls | todo | | good |
 | The Giant's Stair | todo | | |
-| Millbrook | todo | | |
-| The Sunscar Arch | todo | | |
-| Titan's Ribs | todo | | |
-| The Old Circle | todo | | |
-| The Watchers | todo | | |
-| The Wall seen from beyond | review | broken crags, storm, dark at night | |
+| Millbrook | review | grass to the walls, paths door to well to mill | good |
+| The Sunscar Arch | todo | | good from afar |
+| Titan's Ribs | review | grass to the bones, a faint path | good |
+| The Old Circle | review | grass, a trodden ring | good |
+| The Watchers | review | grass, a trodden ring | good |
+| The Wall seen from beyond | review | broken crags, storm with depth by day, dark at night | good; storm band too flat by day |
 
 ## Small places
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| farmstead | review | modelled anew, every one different, holds finds | |
-| watchtower | review | modelled anew, every one different, holds finds | |
-| wayside shrine | review | modelled anew, every one different, holds finds | |
-| camp | review | modelled anew, every one different, holds finds | |
-| fort ruin | review | modelled anew, every one different, holds finds | |
-| lumber camp | review | modelled anew, every one different, holds finds | |
-| cairns | review | modelled anew, every one different, holds finds | |
-| dig site | review | modelled anew, every one different, holds finds | |
-| stilt hut | review | modelled anew, every one different, holds finds | |
+| farmstead | review | modelled anew, every one different, holds finds, lit at night | good; windows dark at night |
+| watchtower | review | modelled anew, every one different, holds finds | good |
+| wayside shrine | review | modelled anew, every one different, holds finds | good |
+| camp | review | modelled anew, every one different, holds finds | good |
+| fort ruin | review | modelled anew, every one different, holds finds | good |
+| lumber camp | review | modelled anew, every one different, holds finds | good |
+| cairns | review | modelled anew, every one different, holds finds | good |
+| dig site | review | modelled anew, every one different, holds finds | good |
+| stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
-| trails, signs and trail props | todo | | |
+| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good; castle roads look like pen strokes |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
 | loot satchels and caches | review | 15 kinds of small finds; no place empty | |
@@ -57,11 +57,11 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | Verdant Vale: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
-| Verdant Vale: trees and plants | todo | | |
+| Verdant Vale: trees and plants | review | looked over in place, fine; near black in the cloud's OpenGL only |  |
 | Verdant Vale: rocks and cliffs | todo | | |
 | Verdant Vale: sky, light and weather | todo | | |
 | Deepwood: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
-| Deepwood: trees and plants | todo | | |
+| Deepwood: trees and plants | review | looked over in place, fine; near black in the cloud's OpenGL only |  |
 | Deepwood: rocks and cliffs | todo | | |
 | Deepwood: sky, light and weather | todo | | |
 | Frostpeaks: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
@@ -73,7 +73,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Sunscar Badlands: rocks and cliffs | review | hoodoos rebuilt | |
 | Sunscar Badlands: sky, light and weather | todo | | |
 | Mirefen: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
-| Mirefen: trees and plants | todo | | |
+| Mirefen: trees and plants | review | looked over in place, fine; near black in the cloud's OpenGL only |  |
 | Mirefen: rocks and cliffs | todo | | |
 | Mirefen: sky, light and weather | todo | | |
 | Ashen Reach: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
@@ -82,7 +82,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Ashen Reach: sky, light and weather | todo | | |
 | Shimmerglass Wilds: ground and ground cover | review | square patches gone; crystal shoots, bellflowers | |
 | Shimmerglass Wilds: trees and plants | review | glass trees rebuilt | |
-| Shimmerglass Wilds: rocks and cliffs | review | crystals ribbed and stepped | fix: crystals plain, ground bare |
+| Shimmerglass Wilds: rocks and cliffs | review | crystals ribbed and stepped | in, left: crystals flat in colour |
 | Shimmerglass Wilds: sky, light and weather | todo | | |
 | Stonehorn Highlands: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Stonehorn Highlands: trees and plants | todo | | |
@@ -96,7 +96,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | pine | todo | | |
 | broadleaf | todo | | |
 | dead | todo | | |
-| crystal | todo | | |
+| crystal | todo | | in, left: flat in colour |
 | shrub | todo | | |
 | boulder | todo | | |
 | spire | todo | | |
@@ -107,7 +107,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | succulent | todo | | |
 | bones | done | giant ribcages and skull sculpted anew (PR 124) | |
 | basalt | todo |  | fix: streaked sides and floating foot on slopes, open fallen drums |
-| vent | todo | | |
+| vent | todo | | not seen since the rebuild |
 | obsidian | todo | | |
 | glasstree | todo | | |
 | pool | todo | | |
@@ -117,8 +117,8 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| lakes | todo | | |
-| rivers and streams | todo | | |
+| lakes | review | solid white shoreline is now a thin lace of foam |  |
+| rivers and streams | review | solid white shoreline is now a thin lace of foam |  |
 | waterfalls | todo | | |
 | bog pools | todo | | |
 | wake and ripples | todo | | |
@@ -127,39 +127,39 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| hedge king barrow | todo | | |
-| shepherds tithe | todo | | |
-| lantern hollow | todo | | |
-| hermit root cellar | todo | | |
-| whispering icefall | todo | | |
-| sleeping thane | todo | | |
-| sundial of kesh | todo | | |
-| vulture spire | todo | | |
-| bellwater chapel | todo | | |
-| bog witch stash | todo | | |
-| cinder runes | todo | | |
-| obsidian mirror | todo | | |
-| prism choir | todo | | |
-| glasswind perch | todo | | |
-| cairn nine horns | todo | | |
-| stonehorn delve | todo | | |
-| wardens vault | todo | | |
-| weir hollow | todo | | |
-| foxglove den | todo | | |
-| weavers larder | todo | | |
-| rootbound shrine | todo | | |
-| frostbitten den | todo | | |
-| wyrms cradle | todo | | |
-| tomb robbers hole | todo | | |
-| basilisk burrow | todo | | |
-| drowned crypt | todo | | |
-| lurkers gullet | todo | | |
-| smothered forge | todo | | |
-| ember hermitage | todo | | |
-| geode heart | todo | | |
-| grotto of echoes | todo | | |
-| pipers falls | todo | | |
-| sentinels hall | todo | | |
+| hedge king barrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| shepherds tithe | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| lantern hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| hermit root cellar | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| whispering icefall | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| sleeping thane | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| sundial of kesh | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| vulture spire | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| bellwater chapel | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| bog witch stash | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| cinder runes | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| obsidian mirror | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| prism choir | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| glasswind perch | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| cairn nine horns | review | rock, floor, dripstone, stones, statues modelled anew | good; horns flat white |
+| stonehorn delve | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| wardens vault | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| weir hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| foxglove den | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| weavers larder | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| rootbound shrine | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| frostbitten den | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| wyrms cradle | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| tomb robbers hole | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| basilisk burrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| drowned crypt | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| lurkers gullet | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| smothered forge | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| ember hermitage | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| geode heart | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| grotto of echoes | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| pipers falls | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| sentinels hall | review | rock, floor, dripstone, stones, statues modelled anew |  |
 | smugglers shelf | todo | | |
 | whispering crack | todo | | |
 | moonwell secret | todo | | |

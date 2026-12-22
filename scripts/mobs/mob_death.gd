@@ -206,15 +206,31 @@ static func tint(rig: MobRig) -> void:
 	if fx == &"dust" or fx == &"spores" or fx == &"petals" or fx == &"splash":
 		return
 	var lt := rig._land_t
+	if fx == &"embers" and rig.mat_glow != null:      # frills and furnaces go out with the rest
+		if not rig.mat_glow.has_meta("lit"):
+			rig.mat_glow.set_meta("lit", [rig.mat_glow.get_shader_parameter("base_color"), rig.mat_glow.get_shader_parameter("emission_energy")])
+		var lit: Array = rig.mat_glow.get_meta("lit")
+		var out := _k(t, lt + 0.3, lt + 3.0)
+		rig.mat_glow.set_shader_parameter("base_color", (lit[0] as Color).lerp(Color(0.10, 0.095, 0.09), out))
+		rig.mat_glow.set_shader_parameter("emission_energy", float(lit[1]) * (1.0 - out))
+		rig.mat_glow.set_shader_parameter("rim_strength", 1.2 * (1.0 - out))
 	for m: ShaderMaterial in rig._flash_mats:
 		var base: Color = m.get_meta("base", m.get_shader_parameter("base_color"))
 		match fx:
 			&"embers":
 				var c := _k(t, 0.0, lt + 1.2)
-				m.set_shader_parameter("base_color", base.lerp(Color(0.12, 0.09, 0.09), 0.85 * c))
+				var cold := _k(t, lt + 0.5, lt + 3.5)      # burns out as it lies there: dark ash
+				m.set_shader_parameter("base_color", base.lerp(Color(0.12, 0.09, 0.09).lerp(Color(0.24, 0.23, 0.225), cold), lerpf(0.85, 0.95, cold) * c))
+				if m.shader.resource_path.ends_with("mob_hide.gdshader"):
+					m.set_shader_parameter("ash", 0.9 * cold)
+					m.set_shader_parameter("heat", 0.8 * (1.0 - 0.94 * cold))      # the fire in its cracks dies too
+				elif m.shader.resource_path.ends_with("toon_cloth.gdshader"):      # a sail or a wing: no light comes through ash
+					m.set_shader_parameter("translucency", 0.7 * (1.0 - cold))
+					m.set_shader_parameter("inner_color", Color(0.9, 0.9, 0.94).lerp(Color(0.10, 0.12, 0.13), cold))
+					m.set_shader_parameter("base_color", base.lerp(Color(0.10, 0.12, 0.13), c * 0.5 + cold * 0.5))
 				m.set_shader_parameter("emission_color", Color(1.0, 0.42, 0.1))
-				var glow := c * (1.0 - _k(t, lt + 2.0, lt + 6.0)) * (0.75 + 0.25 * sin(t * 7.0 + base.r * 10.0))
-				m.set_shader_parameter("emission_energy", 0.3 * glow)
+				var glow := c * (1.0 - cold) * (0.75 + 0.25 * sin(t * 7.0 + base.r * 10.0))
+				m.set_shader_parameter("emission_energy", 0.16 * glow)
 			&"frost":
 				var c := _k(t, 0.1, lt + 0.6)
 				m.set_shader_parameter("base_color", base.lerp(Color(0.8, 0.9, 1.0), 0.65 * c))
@@ -453,6 +469,34 @@ static func _biped(r: MobRig) -> void:
 		i += 1
 	for k in r._tail:
 		r._nudge(k, Vector3(0.2 * lying, 0, 0))
+	if r._land_t > 0.0 and r.is_inside_tree():
+		_drop_arms(r, _k(t, r._land_t - 0.05, r._land_t + 0.4) * clampf(lying, 0.0, 1.0))
+
+
+## Nothing holds a dead arm up: whichever way the body fell, each arm swings
+## down about its shoulder until the hand lies on the ground.
+static func _drop_arms(r: MobRig, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var thick: float = float(r.shape.get("fist", 0.12)) * 0.8 * r.global_basis.get_scale().y
+	for sk: String in ["l", "r"]:
+		var arm := r._p("arm_" + sk)
+		var hand := r._p("hand_" + sk)
+		if arm == null or hand == null:
+			continue
+		var from := arm.global_position
+		var way := hand.global_position - from
+		var reach := way.length()
+		var high := from.y - r.global_position.y - thick
+		if reach < 0.01 or way.y <= -high:      # already down
+			continue
+		var flat := Vector3(way.x, 0, way.z)
+		if flat.length() < reach * 0.2:         # straight up: let it fall to the front
+			flat -= r._p("torso").global_basis.z.slide(Vector3.UP).normalized() * reach * 0.3
+		var down := clampf(high, -0.2 * reach, 0.96 * reach)
+		var want := flat.normalized() * sqrt(reach * reach - down * down) - Vector3(0, down, 0)
+		var turn := Quaternion(way / reach, want / reach)
+		arm.global_basis = Basis(Quaternion.IDENTITY.slerp(turn, amount)) * arm.global_basis
 
 
 # --- Blob ------------------------------------------------------------------

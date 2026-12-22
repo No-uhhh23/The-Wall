@@ -65,4 +65,5 @@ void fragment() {
 	ROUGHNESS = roughness;
 	SPECULAR = reflectivity;
 	EMISSION = emission_color.rgb * emission_energy;
+	if (darkest > 0.0) { EMISSION += moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); }
 }

@@ -16,6 +16,8 @@ func _initialize() -> void:
 		else:
 			only.append_array(a.split(","))
 	DirAccess.make_dir_recursive_absolute(out)
+	if OS.get_environment("NOLOD") != "":
+		root.mesh_lod_threshold = 0.0
 	var world := Node3D.new()
 	root.add_child(world)
 	var env := WorldEnvironment.new()
@@ -63,6 +65,9 @@ func _initialize() -> void:
 	for i in kinds.size():
 		var x := (i - (kinds.size() - 1) * 0.5) * SPACING
 		shots[kinds[i]] = [Vector3(x + 1.4, 1.3, 2.3), Vector3(x, 0.4, -0.6)]
+	var sx := (kinds.find("satchel") - half / SPACING) * SPACING
+	shots["satchel"] = [Vector3(sx + 0.9, 0.95, 1.5), Vector3(sx, 0.12, 0.05)]
+	shots["satchel_open"] = [Vector3(sx + 0.6, 1.3, -1.7), Vector3(sx, 0.18, -3.0)]
 	for name: String in shots:
 		if not only.is_empty() and not (name in only):
 			continue

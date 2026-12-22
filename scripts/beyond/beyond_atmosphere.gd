@@ -183,6 +183,16 @@ static func _mul(a: Color, b: Color) -> Color:
 	return Color(a.r * b.r, a.g * b.g, a.b * b.b, a.a)
 
 
+## Behind a hill the moon does not reach, and the ground there was plain black.
+## Skylight makes up for it after dark, most where a region is dim by day too.
+## The Nightfold ("dark") has its own.
+func _moonlit() -> float:
+	if _clock == null:
+		return 1.0
+	var lift := lerpf(1.7, 2.3, clampf((1.0 - _cur.ambient) * 5.0, 0.0, 1.0))
+	return lerpf(1.0, lift, WorldTime.night_amount(WorldTime.hour()) * (1.0 - clampf(_cur.dark, 0.0, 1.0)))
+
+
 func _apply() -> void:
 	if _clock == null:
 		_clock = scene.get_node_or_null("DayNight")
@@ -200,7 +210,7 @@ func _apply() -> void:
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
-		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * moonlit * float(weather.get("ambient", 1.0)))
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")

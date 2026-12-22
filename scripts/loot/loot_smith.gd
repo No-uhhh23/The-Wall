@@ -626,6 +626,84 @@ func glass_moth_pendant() -> void:
 		blob(m, Vector3(0, -0.4, 0.2), Vector3(0.7, 2.7, 0.7), 0.05))
 
 
+## A bead of Stillreed glass in an eel-trap of willow, with a curl of the Hark's light in it.
+func kept_glow() -> void:
+	var willow := K(Color("#a8833e"), "wood")
+	_pendant(willow, func():
+		var glass := func(u: float, r: float) -> Vector2: return Vector2(sin(PI * u) * r * (1.0 + 0.12 * sin(PI * u)), cos(PI * u) * r * 1.12 - 0.6)
+		surf(K(Color("#2f7a68"), "gem"), 14, 28, func(u: float, v: float) -> Vector3:
+			var q: Vector2 = glass.call(u, 3.7)
+			return Vector3(sin(TAU * v) * q.x, q.y, cos(TAU * v) * q.x), 0.8)
+		# What was kept: a small bright thing, curled up asleep.
+		var pts := []
+		for i in 12:
+			var a := 0.9 + i * 0.42
+			pts.append(Vector3(cos(a) * (2.0 - i * 0.05), -0.7 + sin(a) * (2.1 - i * 0.05), 3.45 + 0.25 * sin(i * 0.28)))
+		tb(GL(), pts, [[0, 0.75], [0.5, 0.55], [1, 0.12]], {"sides": 10, "steps": 3})
+		for s: float in [-0.5, 0.0, 0.5]:
+			leaf(GL(), pts[0], Vector3(0.7 + s, 0.9 - s, 0.15), F, 1.3, 0.5, {"n": 4})
+		for i in 9:                                  # the basket it is carried in
+			var turned := TAU * i / 9.0 + 0.2
+			var rib := []
+			for k in 9:
+				var q: Vector2 = glass.call(lerpf(0.98, 0.10, k / 8.0), 3.95)
+				if absf(wrapf(turned, -PI, PI)) < 0.75 and q.y > -2.9 and q.y < 2.2:
+					break                             # open at the front
+				rib.append(Vector3(sin(turned) * q.x, q.y, cos(turned) * q.x))
+			if rib.size() > 2:
+				tb(willow, rib, 0.24, {"sides": 6})
+		for y: float in [-3.3, -2.75, 2.45, 2.95]:
+			var r: float = 3.95 * sqrt(maxf(0.0, 1.0 - pow((y + 0.6) / 4.4, 2.0)))
+			ring(K(TWINE) if y > 0.0 else willow, Vector3(0, y, 0), UP, r + 0.25, 0.32, 8, 36)
+		turn(willow, 3.2, [[1.7, 0.0], [1.9, 0.5], [1.2, 1.0], [0.6, 1.1]], 16)
+		both_x(func(): leaf(K(Color("#5f8a48")), Vector3(0.9, 3.8, 1.0), Vector3(0.8, -0.8, 0.5), F, 3.2, 1.1, {"n": 6, "curl": -0.15, "fold": -0.25})), K(TWINE))
+
+
+## The last inch of the Long Candle in a snuffer's cage, on soot-black chain.
+func candle_end() -> void:
+	var iron := K(IRON.darkened(0.15), "metal")
+	var brass := K(BRONZE, "metal")
+	_pendant(iron, func():
+		at(Vector3(0, -0.6, 0), Basis(), func():
+			turn(brass, -4.6, [[0.0, -1.5], [0.5, -1.2], [0.7, -0.7], [2.6, -0.3], [4.2, 0.1], [4.4, 0.6], [4.0, 0.9], [3.6, 0.5], [0.0, 0.5]], 32)
+			turn(A("gloss"), -4.1, [[2.7, 0.0], [2.45, 1.2], [2.4, 3.2], [2.55, 3.7], [2.1, 3.9], [1.3, 3.55], [0.0, 3.4]], 24)
+			for i in 8:                                  # three hundred years of runs
+				var o := Vector3.BACK.rotated(UP, i * 0.83)
+				var l: float = [2.4, 1.2, 3.0, 1.7, 2.7, 1.0, 2.2, 1.5][i]
+				tb(A("gloss"), [o * 2.2 + UP * -0.3, o * 2.6 + UP * -0.6, o * 2.62 + UP * (-0.5 - l * 0.6), o * 2.72 + UP * (-0.5 - l)], [[0, 0.3], [0.7, 0.34], [0.93, 0.5], [1, 0.1]], {"sides": 8})
+			tb(K(Color("#2a2022")), [Vector3(0, -0.7, 0), Vector3(0.1, 0.2, 0)], 0.17)
+			flame(GL(), Vector3(0, -0.1, 0), 3.6)
+			for i in 6:
+				var o := Vector3.BACK.rotated(UP, TAU * i / 6.0 + 0.52)
+				tb(iron, [o * 4.0 + UP * -4.0, o * 4.15 + UP * -1.6, o * 3.2 + UP * 1.8, o * 1.1 + UP * 4.0], 0.26, {"sides": 7})
+			ring(iron, Vector3(0, -1.6, 0), UP, 4.15, 0.2, 7, 36)
+			turn(brass, 3.7, [[2.0, -0.7], [2.1, -0.4], [1.3, 0.3], [0.7, 1.1], [0.0, 1.3]], 20)))
+
+
+## A ship's brass ring with a porthole in it, and a sea behind the glass.
+func tide_glass() -> void:
+	var m := A("metal")
+	_band(m, func():
+		at(Vector3(0, 2.6, 0.6), Basis(X, 0.0), func():
+			at(Vector3.ZERO, turnm(PI * 0.5), func():
+				turn(m, 0.0, [[3.2, -1.1], [4.3, -0.8], [4.5, 0.1], [4.1, 0.75], [3.3, 0.85], [3.1, 0.3]], 34)
+				turn(K(Color("#17466e"), "gem"), 0.0, [[3.15, 0.35], [0.0, 0.42]], 34))
+			for i in 8:
+				stud(m, Vector3(cos(TAU * i / 8.0 + 0.39) * 3.75, sin(TAU * i / 8.0 + 0.39) * 3.75, 0.75), F, 0.38)
+			for row in 3:                                # the sea, coming in
+				var pts := []
+				var y := -0.5 - row * 0.85
+				var w := sqrt(9.0 - y * y) - 0.15
+				for i in 13:
+					var x := lerpf(-w, w, i / 12.0)
+					pts.append(Vector3(x, y + 0.28 * sin(x * 3.1 + row * 2.0), 0.62 + row * 0.12))
+				tb(GL() if row == 0 else K(c2.lightened(0.16 * (2 - row)), "gloss"), pts, 0.24 + 0.09 * row, {"sides": 8, "steps": 2})
+			ball(GL(), Vector3(1.1, 1.3, 0.6), 0.62, 14, Vector3(1, 1, 0.4), HI)
+			for q: Vector2 in [Vector2(-1.4, 1.7), Vector2(-0.5, 1.0), Vector2(-1.8, 0.7)]:
+				ball(GL(), Vector3(q.x, q.y, 0.6), 0.17, 8, Vector3(1, 1, 0.5), HI))
+		both_x(func(): leaf(K(Color("#e08a74")), Vector3(4.2, 1.0, 0.8), Vector3(0.7, -0.9, 0.1), Vector3(0.6, 0.3, 1), 2.4, 1.9, {"n": 6, "curl": -0.2, "w": [[0, 0.35], [0.6, 1.0], [1, 0.8]]})))
+
+
 ## A ram's head, cast in bronze.
 func warlords_pendant() -> void:
 	var m := K(BRONZE, "metal")

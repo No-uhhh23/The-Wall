@@ -116,7 +116,7 @@ func _finish_loading() -> void:
 		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
-			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0])
+			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0, 0.0, l])   # fourth: trees stay out, but grass and flowers grow up to its walls
 	for t: String in BeyondWorldGen.TOWNS:
 		clear.append([BeyondWorldGen.TOWNS[t][0], 68.0])
 	for k: StringName in BeyondPlaces.PLACES:
@@ -180,6 +180,7 @@ func _finish_loading() -> void:
 	await PlaceFinds.attach(self)  # something to find in every place (scripts/loot/place_finds.gd)
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
+	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
 	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
 		await get_tree().process_frame
 	loading.visible = false

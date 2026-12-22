@@ -141,6 +141,14 @@ func chest(at: Vector3, tier: int, yaw := 0.0) -> LootCache:
 	return LootCache.spawn(self, global_transform * at, LootTables.theme_of_region(biome), tier, global_rotation.y + yaw)
 
 
+## A chest that rides on something that moves or floats: no looking for a floor under it.
+func carry(gift: LootCache, on: Node3D) -> void:
+	if gift:
+		gift.settle_from = -500.0
+		gift.saved_as = gift.save_key()
+		gift.reparent(on)
+
+
 # --- sound ------------------------------------------------------------------------------------
 
 func sound(sound_name: String, at: Vector3 = Vector3.ZERO, db := 0.0, pitch := 1.0, reach := 70.0) -> AudioStreamPlayer3D:

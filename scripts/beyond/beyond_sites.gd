@@ -75,6 +75,10 @@ func _ground(x: float, z: float) -> float:
 	return gen.height_at(w.x, w.z) - root.global_position.y
 
 
+static func _flat2(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
+
+
 func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: String) -> void:
 	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, CrystalCluster.palette_for(mat), int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
 	if radius > 0.8:
@@ -85,7 +89,7 @@ func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: Stri
 
 
 func _obsidian(at: Vector3, dir: Vector3, radius: float, length: float) -> void:
-	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, "obsidian", int(at.x * 131.0 + at.z * 17.0 + length * 7.0), "obsidian")
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, "obsidian", int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
 	if radius > 0.8:
 		var c := CylinderShape3D.new()
 		c.radius = radius * 0.85
@@ -326,7 +330,7 @@ func _geode() -> void:
 		inward.x += rng.randf_range(-0.2, 0.2)
 		_crystal(p + Vector3(0, 1.8, 0) - p.normalized() * 1.5, inward, rng.randf_range(1.2, 2.8), rng.randf_range(10.0, 28.0), "prism" if k % 3 else "prism_teal")
 	# Glassy floor in the bowl and a crown of crystal spires at the middle.
-	tm.cyl(Vector3(0, _ground(0, 0) + 0.05, 0), 18.0, 0.2, "floor_lilac", 24)
+	_broken_floor(18.5)
 	for k in 7:
 		await Pace.rest("site: geode")
 		var a := TAU * k / 7.0
@@ -335,6 +339,35 @@ func _geode() -> void:
 	_crystal(Vector3(0, _ground(0, 0), 0), Vector3.UP, 2.4, 40.0, "prism_teal")
 	_lights.append([Vector3(0, 6.0, 0), Color(0.7, 0.55, 1.0), 30.0])
 	_lights.append([Vector3(0, 20.0, 0), Color(0.4, 0.95, 0.9), 30.0])
+
+
+## Flagstones in rings, whole in the middle. Toward the rim they part, tilt and
+## sink, some are gone, and the last ones lie half under the soil.
+func _broken_floor(reach: float) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 5113
+	var r := 2.2
+	while r < reach:
+		var deep := dice.randf_range(1.7, 2.3)
+		var count := int(TAU * r / 2.5)
+		var turn := dice.randf() * TAU
+		for k in count:
+			var worn := smoothstep(0.5, 1.0, (r + dice.randf_range(-2.6, 2.6)) / reach)
+			if dice.randf() < worn * 0.62:
+				continue
+			var a := turn + TAU * (k + dice.randf_range(-0.06, 0.06)) / count
+			var at := Vector3(cos(a), 0, sin(a)) * (r + dice.randf_range(-0.5, 0.5) * worn)
+			at.y = _ground(at.x, at.z) - 0.02 - worn * dice.randf_range(0.0, 0.16)
+			# lie along the ground
+			var w := root.global_transform * at
+			var nrm := root.global_transform.basis.inverse() * gen.normal_at(w.x, w.z)
+			var lie := Basis(Quaternion(Vector3.UP, nrm)) * Basis(Vector3.UP, PI * 0.5 - a + dice.randfn(0, 0.03 + worn * 0.22)) \
+				* Basis.from_euler(Vector3(dice.randfn(0, 0.012 + worn * 0.13), 0, dice.randfn(0, 0.012 + worn * 0.13)))
+			tm.push(Transform3D(lie, at))
+			TownMesh.Stones.block(tm, Vector3.ZERO, Vector3((TAU * r / count - 0.05) * dice.randf_range(0.93, 1.0) * lerpf(1.0, dice.randf_range(0.5, 1.0), worn), 0.24, (deep - 0.05) * lerpf(1.0, dice.randf_range(0.55, 1.0), worn)), "floor_lilac", Vector3.ZERO, 3)
+			tm.pop()
+		r += deep
+	root.set_meta("bare", [[Vector2.ZERO, reach * 0.7]])
 
 
 # --- The Ember Forge -------------------------------------------------------
@@ -583,6 +616,7 @@ func _hamlet() -> void:
 	var spots := [Vector3(-12, 0, -6), Vector3(10, 0, -10), Vector3(-6, 0, 12), Vector3(14, 0, 8)]
 	var walls := ["plaster", "plaster_ochre", "plaster_sage", "plaster_rose"]
 	var roofs := ["thatch", "thatch", "shingle_moss", "thatch"]
+	var paths := []
 	for i in spots.size():
 		await Pace.rest("site: hamlet")
 		var p: Vector3 = spots[i]
@@ -598,6 +632,11 @@ func _hamlet() -> void:
 			lo = minf(lo, g)
 			hi = maxf(hi, g)
 		p.y = hi + 0.12
+		# trodden from the door to the well; hardly any more from the fallen one
+		var out := _flat2(p + basis * Vector3(0, 0, d * 0.5 + 1.4))
+		var far := _flat2(p + basis * Vector3(0, 0, d * 0.5 + 4.2))
+		var well := Vector2(2.0, 0.0) + (far - Vector2(2.0, 0.0)).normalized() * 2.4
+		paths.append([PackedVector2Array([out, far, far.lerp(well, 0.5) + (well - far).orthogonal().normalized() * 0.9, well]), 0.3 if i == 1 else 0.62])
 		if i == 1:
 			_ruined_cottage(p, yaw, w, d, walls[i], lo)
 			continue
@@ -610,6 +649,14 @@ func _hamlet() -> void:
 		var door := p + basis * Vector3(0, 0, d * 0.5 + 0.9)
 		var drop := p.y - _ground(door.x, door.z)
 		_steps(door, yaw, drop)
+	# round the well, on to the mill, past it and out to the trail
+	var ring := PackedVector2Array()
+	for k in 11:
+		ring.append(Vector2(2.0, 0.0) + Vector2.from_angle(TAU * k / 10.0) * 2.6)
+	paths.append([ring, 0.7])
+	paths.append([PackedVector2Array([Vector2(2.2, -2.6), Vector2(3.4, -8.0), Vector2(2.6, -13.5), Vector2(5.8, -18.0), Vector2(7.0, -23.0), Vector2(5.0, -29.0), Vector2(1.0, -35.0), Vector2(0, -40.0)]), 0.66])
+	paths.append([PackedVector2Array([Vector2(2.6, -13.5), Vector2(0.6, -16.6)]), 0.6])
+	root.set_meta("paths", paths)
 	await _windmill(Vector3(0, 0, -22.0))
 	await Pace.rest("site: hamlet")
 	_hamlet_fence()
@@ -647,9 +694,9 @@ func _steps(door: Vector3, yaw: float, drop: float) -> void:
 	var rise := drop / n
 	tm.push_at(door - Vector3(0, drop, 0), yaw)
 	for k in n:
-		var y := drop - (k + 1) * rise
-		TownMesh.Stones.block(tm, Vector3(rng.randf_range(-0.05, 0.05), y + rise * 0.5 + (k * rise * 0.5), -0.3 + k * 0.42 - 0.1),
-			Vector3(1.9 + rng.randf_range(-0.1, 0.2), rise * (k + 1), 0.5), "stone_warm_cut", Vector3(0, rng.randfn(0, 2.0), 0), 3)
+		var top := drop - k * rise
+		TownMesh.Stones.block(tm, Vector3(rng.randf_range(-0.05, 0.05), top * 0.5 - 0.12, -0.3 + k * 0.42 - 0.1),
+			Vector3(1.75 + k * 0.12 + rng.randf_range(-0.1, 0.1), top + 0.24, 0.5), "stone_warm_cut", Vector3(0, rng.randfn(0, 2.0), 0), 3)
 	var run := n * 0.42 + 0.2
 	var ramp := BoxShape3D.new()
 	ramp.size = Vector3(2.0, 0.2, sqrt(run * run + drop * drop))
@@ -861,24 +908,12 @@ func _haystack(at: Vector3, r: RandomNumberGenerator) -> void:
 
 ## A two-wheeled farm cart, shafts down on the grass.
 func _cart(at: Vector3, yaw: float) -> void:
-	tm.push_at(at, yaw, Vector3(-9, 0, 0))
-	tm.box(Vector3(0, 0.95, 0), Vector3(1.5, 0.08, 2.4), "boards_grey", Vector3.ZERO, true)
-	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * 0.74, 1.2, 0), Vector3(0.06, 0.45, 2.4), "boards_grey", Vector3(0, 0, sx * -6.0), false)
-		tm.tube([Vector3(sx * 0.45, 0.92, -1.1), Vector3(sx * 0.42, 0.55, -2.4), Vector3(sx * 0.4, 0.12, -3.4)], [0.06, 0.055, 0.05], "log", 5)
-		for i in 4:
-			tm.box(Vector3(sx * 0.76, 1.2, -1.0 + i * 0.66), Vector3(0.07, 0.5, 0.07), "timber", Vector3.ZERO, false)
-		tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(sx * 0.86, 0.62, 0.2)))
-		tm.lathe(Vector3(0, -0.05, 0), [Vector2(0.52, 0), Vector2(0.62, 0), Vector2(0.62, 0.1), Vector2(0.52, 0.1)], 16, "wood_dark")
-		tm.cyl(Vector3(0, -0.1, 0), 0.11, 0.2, "wood", 8)
-		tm.pop()
-		for k in 8:
-			tm.push(Transform3D(Basis(Vector3.RIGHT, k * PI / 8.0), Vector3(sx * 0.86, 0.62, 0.2)))
-			tm.box(Vector3.ZERO, Vector3(0.05, 0.04, 1.1), "wood", Vector3.ZERO, false)
-			tm.pop()
-	tm.tube([Vector3(-0.95, 0.62, 0.2), Vector3(0.95, 0.62, 0.2)], [0.06, 0.06], "log", 6)
-	TownDetails.sacks(tm, Vector3(0, 1.0, 0.4), rng)
-	tm.pop()
+	var maker = load("res://scripts/beyond/trail_pieces.gd").new()
+	maker.tm = tm
+	maker.fine = tm
+	maker.rng = rng
+	maker.cart(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, -0.16), at))      # tipped forward on its shafts
+	TownDetails.sacks(tm, at + Vector3(0, 0.78, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0.05, 0.4), rng)
 
 
 ## Split-rail fencing round the hamlet: crooked posts, sagging rails, some

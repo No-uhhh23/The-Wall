@@ -50,11 +50,11 @@ void vertex() {
 
 void fragment() {
 	vec3 c = (FRONT_FACING ? base_color.rgb : inner_color.rgb) * texture(albedo_texture, UV * uv_scale).rgb;
-	if (darkest > 0.0) {
-		c = dark_floor(c, darkest);
-	}
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
+	}
+	if (darkest > 0.0) {
+		c = dark_floor(c, darkest);
 	}
 	float edge = trim_width > 0.0 ? smoothstep(1.0 - trim_width - 0.005, 1.0 - trim_width + 0.005, UV.y) : 0.0;
 	c = mix(c, trim_color.rgb, edge);
@@ -67,4 +67,5 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	EMISSION = trim_color.rgb * edge * trim_glow;
+	if (darkest > 0.0) { EMISSION += moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)); }
 }

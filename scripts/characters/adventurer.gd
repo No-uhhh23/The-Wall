@@ -59,6 +59,7 @@ var _stuck_check_t: float = 0.0
 var _stuck_time: float = 0.0
 var _detour: Vector3 = Vector3.ZERO
 var _detour_t: float = 0.0
+var _next_hop := 0        # ms; see hop_up
 var _is_npc: bool = true
 
 @onready var _mesh: MeshInstance3D = $Body
@@ -224,9 +225,14 @@ func _unstick(delta: float) -> void:
 		_stuck_time = 0.0
 		return
 	_stuck_time += 0.5
-	if _stuck_time >= 3.0:
-		var spot := nav_goal if nav_goal.is_finite() else global_position + Vector3(move_intent.x, 0, move_intent.z).normalized() * 3.0
-		global_position = spot + Vector3.UP * 1.5
+	var spot := nav_goal if nav_goal.is_finite() else global_position + Vector3(move_intent.x, 0, move_intent.z).normalized() * 3.0
+	# Moved on only when nobody sees them go or arrive; until then they keep looking for a way.
+	if _stuck_time >= 3.0 and not in_view(self, global_position) and not in_view(self, spot):
+		spot = _free_ground(spot)
+	else:
+		spot = Vector3.INF
+	if spot.is_finite():
+		global_position = spot
 		velocity = Vector3.ZERO
 		_stuck_time = 0.0
 		_detour_t = 0.0
@@ -245,7 +251,54 @@ func _unstick(delta: float) -> void:
 			best = d
 			break
 	_detour = best if best != Vector3.ZERO else -fwd
-	_detour_t = 0.6 + _stuck_time * 0.3
+	_detour_t = 0.6 + minf(_stuck_time, 3.0) * 0.3
+	hop_up(fwd)
+
+
+## Ground near p with room to stand. Two people moved to the same spot would be
+## wedged into each other and dropped there again and again. INF: no room.
+func _free_ground(p: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var col := $CollisionShape3D as CollisionShape3D
+	for i in 13:
+		var at := p
+		if i > 0:
+			at += Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 6.0) * (1.2 if i <= 6 else 2.4)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 2.0, at + Vector3.DOWN * 3.0, collision_mask, [get_rid()]))
+		if hit.is_empty() or hit.collider is CharacterBody3D or hit.normal.y < 0.7:
+			continue
+		at = hit.position + Vector3.UP * 0.1
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = col.shape
+		q.transform = Transform3D(Basis.IDENTITY, at + col.position + Vector3.UP * 0.05)
+		q.collision_mask = collision_mask
+		q.exclude = [get_rid()]
+		if space.intersect_shape(q, 1).is_empty():
+			return at
+	return Vector3.INF
+
+
+## A hop, but only where it leads somewhere: up a ledge (a terrace, a kerb) with
+## ground to stand on behind it. Against people, counters and walls nobody jumps;
+## they go round. One try every few seconds.
+func hop_up(dir: Vector3) -> void:
+	var now := Time.get_ticks_msec()
+	if now < _next_hop or not is_on_floor():
+		return
+	var space := get_world_3d().direct_space_state
+	var top := INF
+	for reach: float in [0.7, 1.6]:
+		var at := global_position + dir * reach
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, at + Vector3.UP * 0.1, collision_mask, [get_rid()])
+		q.hit_from_inside = true
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit.collider is CharacterBody3D or hit.normal == Vector3.ZERO:
+			return
+		var h: float = hit.position.y - global_position.y
+		if h < 0.2 or h > 1.1 or (top != INF and absf(h - top) > 0.4):
+			return
+		top = h
+	_next_hop = now + 4000
 	wants_jump = true
 
 

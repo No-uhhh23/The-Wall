@@ -25,6 +25,7 @@ const BANK_DIR := "res://audio/voices"
 const MISSING_LOG := "user://voice_missing.tsv"
 ## Strangers (merchants, rivals, anyone not on the roster) share this pool.
 const ShopPeople := preload("res://scripts/alchemy/explorers.gd")
+const TownTales := preload("res://scripts/quests/towns/town_tales.gd")
 const STRANGERS_MALE := ["stranger_m0", "stranger_m1", "stranger_m2"]
 const STRANGERS_FEMALE := ["stranger_f0", "stranger_f1", "stranger_f2"]
 ## How voices sit in the world. Tuned against how third-person RPGs mix
@@ -308,6 +309,9 @@ static func bank_voice(who: String) -> String:
 	if shop != "":
 		return shop
 	var key := PeopleRoster.key_for_name(who)
+	if key != "":
+		return key
+	key = TownTales.voice_of(who)            # the towns beyond the Wall
 	if key != "":
 		return key
 	var h := absi(who.hash())

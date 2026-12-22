@@ -9,11 +9,13 @@ extends SceneTree
 ##        yaw = the side the camera stands on, in degrees (0 = south of it); up = target's height.
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
+##   --town=candlewake:gate;street;x,y,z:x,y,z   views in a town's own space (names: tests/town_preview.gd)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
 ##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
 ##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
+##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -22,6 +24,7 @@ var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", 
 var ats: Array[String] = []
 var views: Array[String] = []
 var sites: Array[String] = []
+var towns: Array[String] = []
 var shots: Array = []   # [name, eye, target]
 var scene: Node
 var cam: Camera3D
@@ -34,6 +37,7 @@ func _initialize() -> void:
 			"at": ats.append(kv[1])
 			"view": views.append(kv[1])
 			"site": sites.append(kv[1])
+			"town": towns.append(kv[1])
 			"away": args["away"] = "1"
 			_:
 				if kv.size() > 1:
@@ -75,6 +79,12 @@ func _run() -> void:
 	cam.fov = 65.0
 	scene.add_child(cam)
 	_collect()
+	for t in towns:   # each with its own pictures at once: a town goes when the player is far away
+		await _town(t.get_slice(":", 0), t.substr(t.find(":") + 1))
+		for hour: String in args.hours.split(","):
+			for s in shots:
+				await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
+		shots.clear()
 	if args.has("mobs"):
 		await _mob_shots()
 		shots.clear()
@@ -82,6 +92,39 @@ func _run() -> void:
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
 	OS.kill(OS.get_process_id())   # a normal quit hangs for minutes in the cloud
+
+
+## Has the town up and its people about, then its views.
+func _town(id: String, names: String) -> void:
+	var life: Node = scene.get_node("Towns")
+	var t0 := Time.get_ticks_msec()
+	_player().global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
+	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < (TownFolk.WALKERS[id].night if WorldTime.night_amount() > 0.45 else 8)) and Time.get_ticks_msec() - t0 < 40000:
+		await process_frame
+	var at_work := -1
+	while at_work != life._workers[id].count(null):   # until nobody more has come for a second and a half
+		at_work = life._workers[id].count(null)
+		await create_timer(1.5).timeout
+	print("LOOK town after %d ms" % (Time.get_ticks_msec() - t0))
+	var known: Dictionary = load("res://tests/town_preview.gd").VIEWS[id]
+	for n in names.split(";"):
+		if n.begins_with("finds"):           # everything there is to find: "finds", or "finds_home" for those in the homes
+			for f: Array in JSON.parse_string(FileAccess.get_file_as_string(TownFinds.FILE))[id]:
+				if not String(f[5]).begins_with(n.trim_prefix("finds").trim_prefix("_")):
+					continue
+				var t: Transform3D = BeyondTowns.frame(id) * Transform3D(Basis(Vector3.UP, deg_to_rad(f[3])), Vector3(f[0], f[1], f[2]))
+				shots.append(["%s_find%02d_%s" % [id, shots.size(), f[5]], t * Vector3(0.3, 1.3, 1.25), t * Vector3(0, 0.15, 0)])
+			continue
+		if n.begins_with("work_"):          # somebody at that work, from the front and a little aside
+			var some := TownWork.places(life.bodies[id].plan).filter(func(j: Array) -> bool: return "work_" + j[0] == n.get_slice("/", 0))
+			if not some.is_empty():
+				var t: Transform3D = BeyondTowns.frame(id) * (some[int(n.get_slice("/", 1)) % some.size()][1] as Transform3D)
+				shots.append([id + "_" + n.replace("/", "_"), t * Vector3(1.6, 1.55, -2.3), t * Vector3(0, 0.75, -0.25)])
+			continue
+		var v: PackedStringArray = String(known.get(n, n)).split(":")
+		var a := v[0].split_floats(",")
+		var b := v[1].split_floats(",")
+		shots.append([id + "_" + n.replace(":", "_").replace(",", "_"), BeyondTowns.frame(id) * Vector3(a[0], a[1], a[2]), BeyondTowns.frame(id) * Vector3(b[0], b[1], b[2])])
 
 
 func _player() -> Node3D:
@@ -157,7 +200,10 @@ func _mob_shots() -> void:
 		var way: Vector3 = (shots[0][1] - spot) * Vector3(1, 0, 1)
 		var eye := m.global_position + way.normalized() * (2.0 + size.y * 1.3 + size.x * 1.3)
 		eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + maxf(1.7, size.y * 0.5)
-		m.rotation.y = atan2(-way.x, -way.z) + 0.6
+		m.rotation.y = atan2(-way.x, -way.z) + (0.0 if args.has("meet") else 0.6)
+		if args.has("meet"):
+			eye = m.global_position + way.normalized() * (maxf(float(args.meet), 4.0) + size.x * 0.5)
+			eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + 1.65
 		for hour: String in args.hours.split(","):
 			await _shoot("%s_%sh" % [id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
 		m.queue_free()
@@ -200,7 +246,10 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 	if air:      # the region's mood takes a while to settle: here it is there at once
 		air._target = air._mood_at(eye)
 		air._cur = air._target.duplicate(true)
-	for i in 30:
+	var t0 := Time.get_ticks_msec()
+	for i in 1000:   # some things look at the clock only twice a second
+		if i >= 30 and Time.get_ticks_msec() - t0 > 1500:
+			break
 		WorldTime.set_time(2, hour)
 		await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):

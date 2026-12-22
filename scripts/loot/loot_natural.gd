@@ -1,4 +1,4 @@
-extends "res://scripts/loot/loot_creatures.gd"
+extends "res://scripts/loot/loot_chests.gd"
 ## What is dug up, picked or bottled: stones, ore, plants, flasks and bags.
 ## Part of the loot smithy (loot_smith.gd).
 

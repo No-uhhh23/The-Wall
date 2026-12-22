@@ -374,6 +374,9 @@ func _build_garb() -> void:
 		holder.visible = not _covered.has(slot)
 
 
+var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
+
+
 ## Equipment tells which slots have armour on them; the class's own clothes
 ## there come off.
 func set_covered(slot: String, on: bool) -> void:
@@ -559,7 +562,7 @@ func _process(delta: float) -> void:
 	var on_floor := true
 	if p is CharacterBody3D:
 		vel = (p as CharacterBody3D).velocity
-		on_floor = (p as CharacterBody3D).is_on_floor()
+		on_floor = (p as CharacterBody3D).is_on_floor() or p.has_meta(&"planted")   # planted: seated or at work, moved by nothing
 	elif p and "velocity" in p:
 		vel = p.velocity
 	# Brief losses of floor contact (bumps, steps, slope edges) are not a jump:

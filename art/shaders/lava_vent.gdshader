@@ -43,7 +43,9 @@ void fragment() {
 	float settle = smoothstep(0.55, 0.95, n.y + (big.g - 0.5) * 0.7) * smoothstep(0.45, 0.9, down);
 	// the foot runs out into the ground it stands on, in tongues
 	settle = max(settle, smoothstep(0.52, 0.72, down + (mid.r - 0.5) * 0.22 + (big.b - 0.5) * 0.25));
-	slag = mix(slag, ash, settle * (1.0 - v_c.b * 0.8));
+	// the ground round it is burnt black, and greys out to ash at the edge
+	float burnt = smoothstep(0.42, 0.62, down) * (1.0 - smoothstep(0.74, 0.96, down + (mid.b - 0.5) * 0.3));
+	slag = mix(slag, ash * mix(vec3(1.0), vec3(0.24, 0.20, 0.20), burnt), settle * (1.0 - v_c.b * 0.8));
 	slag = mix(slag, vec3(0.55, 0.42, 0.14), smoothstep(0.56, 0.74, mid.r) * (1.0 - smoothstep(0.24, 0.42, down)) * 0.55);
 
 	// the melt: plates of skin drift down the stream, or turn slowly in the pool

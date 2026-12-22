@@ -26,6 +26,9 @@ const KINDS := {
 	"scrolls": ["Bundle of scrolls", 0, 0, 1.0, {"map": 3, "treasure": 1}],
 	"stone": ["Loose stone", 6, 16, 0.4, {"gem": 2, "treasure": 2}],
 	"quiver": ["Hunter's quiver", 0, 5, 1.0, {"material": 4, "elixir": 1}],
+	"candlebox": ["Box of candle ends", 3, 10, 0.6, {"material": 2, "treasure": 1, "gem": 1}],
+	"creel": ["Woven creel", 1, 7, 1.0, {"herb": 3, "material": 2, "elixir": 1}],
+	"conch": ["Great shell", 3, 9, 0.6, {"gem": 3, "treasure": 1}],
 	"bedroll": ["Rolled blanket", 2, 9, 0.6, {"elixir": 2, "treasure": 1}],
 }
 ## One in this many holds something better than it has any right to.
@@ -166,6 +169,28 @@ static func model(what: String, variant: int) -> Mesh:
 		"bedroll":
 			Wares.cloth_roll(tm, Vector3(0, 0.0, 0), 12.0, ["cloth_green", "cloth_blue"][variant], 0.75)
 			_spill(tm, rng, 0.24, 3)
+		"candlebox":     # a wick-cutter's box, coins under the stubs
+			tm.box(Vector3(0, 0.012, 0), Vector3(0.40, 0.024, 0.26), "wood_dark")
+			for k: Array in [[Vector3(0, 0.075, 0.12), Vector3(0.40, 0.13, 0.02)], [Vector3(0, 0.075, -0.12), Vector3(0.40, 0.13, 0.02)], [Vector3(0.19, 0.07, 0), Vector3(0.02, 0.12, 0.22)], [Vector3(-0.19, 0.07, 0), Vector3(0.02, 0.12, 0.22)]]:
+				tm.box(k[0], k[1], "wood_dark")
+			for k in 9:
+				Wares.candle(tm, Vector3((k % 5 - 2) * 0.07, 0.02, -0.05 if k < 5 else 0.05) + Vector3(rng.randfn(0, 0.008), 0, rng.randfn(0, 0.01)), rng.randf_range(0.10, 0.24), k == 2 + variant)
+			_spill(tm, rng, 0.24, 3 + variant)
+		"creel":         # an eel basket with its lid beside it
+			Wares.basket(tm, o, "", rng, 1.15)
+			Wares.jar(tm, Vector3(0.03, 0.04, 0), "glass_green" if variant == 0 else "clay", 1.0, false)
+			tm.blob(Vector3(0.30, 0.012, 0.10), Vector3(0.14, 0.022, 0.14), "straw", 14, 4)
+			_spill(tm, rng, 0.24, 3)
+		"conch":         # as long as a forearm, its mouth full of what the tide left
+			tm.push(Transform3D(Basis.from_euler(Vector3(0, 0.5 + variant, 1.35)), Vector3(0.12, 0.13, 0)))
+			var pr := [Vector2(0, -0.17), Vector2(0.045, -0.12), Vector2(0.10, -0.03), Vector2(0.135, 0.06), Vector2(0.12, 0.095), Vector2(0.10, 0.10), Vector2(0.105, 0.135), Vector2(0.075, 0.155), Vector2(0.07, 0.19), Vector2(0.045, 0.205), Vector2(0.04, 0.24), Vector2(0.015, 0.27), Vector2(0, 0.30)]
+			tm.lathe(Vector3.ZERO, pr, 18, "bone")
+			for k in 9:
+				var a := k * TAU / 9.0
+				tm.blob(Vector3(cos(a) * 0.13, 0.07, sin(a) * 0.13), Vector3(0.024, 0.02, 0.024), "bone", 7, 4)
+			tm.pop()
+			Wares.gems(tm, Vector3(-0.10, 0.0, 0.12), rng, 2 + variant)
+			_spill(tm, rng, 0.2, 4)
 	var holder := Node3D.new()
 	var mi := tm.commit(holder, "Find", false)
 	var out: Mesh = mi.mesh if mi else null

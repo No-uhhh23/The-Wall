@@ -125,7 +125,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 9
+const PLAN_VERSION := 10
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -167,6 +167,13 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				acc += p
 				if roll < acc:
 					_place(rng, kind, b, x, z, cell)
+					if kind == Kind.VENT:       # a family: small ones break out round the big one
+						var turn := rng.randf() * TAU
+						for k in rng.randi_range(1, 4):
+							turn += rng.randf_range(0.8, 2.2)
+							var at := Vector2(x, z) + Vector2.from_angle(turn) * rng.randf_range(9.0, 19.0)
+							if gen.biome_at(at.x, at.y) == b:
+								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.18, 0.5))
 					break
 	_fallen_rock(origin, cell)
 	return cell
@@ -234,7 +241,17 @@ func _fallen_rock(origin: Vector2, cell: Dictionary) -> void:
 		_place(rng, Kind.BOULDER, gen.biome_at(x, z), x, z, cell)
 
 
-func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary) -> void:
+## Would something this wide lie across a trail? The mask itself only knows the
+## first few metres beside one.
+static func _reaches_trail(x: float, z: float, r: float) -> bool:
+	for k in 12:
+		var d := Vector2.from_angle(TAU * k / 12.0)
+		if TRAILS.near_trail(x + d.x * r, z + d.y * r, 2.5) or TRAILS.near_trail(x + d.x * r * 0.5, z + d.y * r * 0.5, 2.5):
+			return true
+	return false
+
+
+func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary, size := 0.0) -> void:
 	if BeyondPlaces.WAVE.has_point(Vector2(x, z)):
 		return
 	for c in clearings:
@@ -361,7 +378,9 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			color = Color(0.82, 0.93, 1.0)   # the photo is brown; basalt is blue-grey
 			shape_key = "basalt"
 		Kind.VENT:
-			s = _rng.randf_range(0.8, 1.3)
+			s = size if size > 0.0 else lerpf(0.55, 1.7, pow(_rng.randf(), 1.6))
+			while s > 0.2 and _reaches_trail(x, z, 8.5 * s):
+				s *= 0.75
 			shape_key = "vent"
 		Kind.GLASSTREE:
 			s = _rng.randf_range(0.8, 1.35)

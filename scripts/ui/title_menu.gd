@@ -185,6 +185,11 @@ func _add_entry(text: String, action: Callable, sub: String = "") -> void:
 		sub_label.add_theme_font_override("font", TitleTheme.font("italic"))
 		sub_label.add_theme_font_size_override("font_size", 18)
 		sub_label.add_theme_color_override("font_color", TitleTheme.MUTED)
+		# It lies over the town's lights: a soft dark halo keeps it readable.
+		sub_label.add_theme_color_override("font_shadow_color", Color(0.04, 0.02, 0.08, 0.85))
+		sub_label.add_theme_constant_override("shadow_offset_x", 0)
+		sub_label.add_theme_constant_override("shadow_offset_y", 0)
+		sub_label.add_theme_constant_override("shadow_outline_size", 14)
 		sub_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		stack.add_child(sub_label)
 
