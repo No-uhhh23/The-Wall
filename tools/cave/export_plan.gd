@@ -42,17 +42,12 @@ func _initialize() -> void:
 	for j in NZ:
 		for i in NX:
 			fl.append(cave.floor_y(X0 + i * STEP, Z0 + j * STEP))
-	# the crack's own roughness, so the new rock meets the old at the mouth
-	var no := PackedFloat32Array()
-	d.noise = [-22.0, -4.0, -340.0, 1.0, 45, 105, 45]
-	for k in 45:
-		for j in 105:
-			for i in 45:
-				var p := Vector3(-22.0 + i, -4.0 + j, -340.0 + k)
-				no.append(cave._noise.get_noise_3d(p.x, p.y * 1.4, p.z))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = CaveDressing.SEED
+	d.fangs = CaveDressing.fangs(cave, rng).map(func(f: Dictionary) -> Dictionary:
+		return {"base": v.call(f.base), "dir": v.call(f.dir), "bend": v.call(f.bend), "length": f.length, "r0": f.r0, "ph": f.ph, "flutes": f.flutes})
 	FileAccess.open(out + "/plan.json", FileAccess.WRITE).store_string(JSON.stringify(d))
 	FileAccess.open(out + "/floor.f32", FileAccess.WRITE).store_buffer(fl.to_byte_array())
-	FileAccess.open(out + "/noise.f32", FileAccess.WRITE).store_buffer(no.to_byte_array())
 	print("doors ", d.doors.size())
 	cave.free()
 	OS.kill(OS.get_process_id())
