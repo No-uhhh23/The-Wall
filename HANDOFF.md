@@ -19,6 +19,17 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
 - Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
 
+## The Cathedral (Dec 22, was the Chapel)
+- `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
+  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+- `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
+  (a window's number gives its size; + 100 is the same glass from the street, lit at night).
+- Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
+- `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
+  the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 17 draws at 200 m.
+- Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
+
 ## The town drawn cheaper; fires redrawn (Dec 22)
 - Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
 - Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from

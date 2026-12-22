@@ -40,7 +40,10 @@ static func cut_paced(parent: Node, xf: Transform3D, text: String, size: Vector2
 		var hand: bool = look in HAND_CUT
 		if not _meshes.has(line.to_upper() + ("|hand" if hand else "")):
 			await Pace.rest("carving: line")
-			_letters(line.to_upper(), hand)
+			if hand:
+				await _letters_aside(line.to_upper())
+			else:
+				_letters(line.to_upper())
 	if not is_instance_valid(parent):
 		return null
 	return cut(parent, xf, text, size, look, reach, tint)
@@ -127,7 +130,7 @@ static func _lay(lines: PackedStringArray, size: Vector2, fill: float) -> Array:
 static func _flat(root: Node3D, lines: Array, mat: Material, from: float, to: float, kind: String) -> void:
 	var st := SurfaceTool.new()
 	for l: Array in lines:
-		st.append_from(_faces(l[1], kind), 0, Transform3D(Basis.from_scale(Vector3(l[2].x, l[2].y, 1.0)), Vector3(l[3].x, l[3].y, 0)))
+		st.append_from(_meshes[l[1] + kind], 0, Transform3D(Basis.from_scale(Vector3(l[2].x, l[2].y, 1.0)), Vector3(l[3].x, l[3].y, 0)))
 	var mi := MeshInstance3D.new()
 	mi.name = "From%d" % int(from)
 	mi.mesh = st.commit()
@@ -149,8 +152,75 @@ const CUT_STEP := 0.05          # outline points this far apart, so the strokes 
 static var _hand: FastNoiseLite
 
 
+## A hand-cut line for _meshes in all its versions, its thousands of wandering points worked out on a worker.
+static func _letters_aside(line: String) -> void:
+	var straight := _straight(line, true)
+	_knife()
+	var made := {}
+	await Pace.on_worker(func() -> void: made.merge(_versions(line, straight)), "carving: hand-cut line")
+	_meshes.merge(made, true)
+
+
+## The real cut and the two flat ones (see _face) of a line, by their names in
+## _meshes. Touches nothing shared, so it may run on a worker (after _knife()).
+static func _versions(line: String, straight: Array) -> Dictionary:
+	var out := {key(line, true): ArrayMesh.new(), line + "|far": ArrayMesh.new(), line + "|afar": ArrayMesh.new()}
+	if not straight.is_empty():
+		var verts: PackedVector3Array = straight[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = straight[Mesh.ARRAY_NORMAL]
+		var given: Variant = straight[Mesh.ARRAY_INDEX]
+		var idx := PackedInt32Array(given) if given != null else PackedInt32Array(range(verts.size()))
+		var sx := float(hash(line) % 997) * 1.37
+		var lean := _leans(verts, normals, idx)
+		out[key(line, true)] = _joined(_hand_cut(verts, normals, idx, lean, sx))
+		out[line + "|far"] = _face(verts, normals, idx, lean, sx, false)
+		out[line + "|afar"] = _face(verts, normals, idx, lean, sx, true)
+	return out
+
+
+static func _knife() -> void:
+	if _hand == null:
+		_hand = FastNoiseLite.new()
+		_hand.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_hand.frequency = 1.0
+
+
 static func key(line: String, hand := false) -> String:
 	return line + ("|hand" if hand else "")
+
+
+## A hand-cut line drawn flat, for far off: the openings dark (COLOR.r 0) and
+## the pale bottoms in them (COLOR.r 1), as they look from straight ahead.
+## `afar` is for the greatest distance: heavier strokes, pale all over.
+static func _face(verts: PackedVector3Array, normals: PackedVector3Array, idx: PackedInt32Array, lean: Dictionary, sx: float, afar: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for pale: int in ([1] if afar else [0, 1]):
+		st.set_color(Color(pale, pale, pale))
+		st.set_normal(Vector3.BACK)
+		for t in range(0, idx.size() - 2, 3):
+			if normals[idx[t]].z < 0.5:
+				continue
+			for k in 3:
+				var v := verts[idx[t + k]]
+				var p := _wander(v, sx) - (lean.get(_spot(v), Vector3.ZERO) as Vector3) * (-0.014 if afar else SLOPE * pale)
+				st.add_vertex(Vector3(p.x, p.y, 0.0))
+	st.index()
+	return st.commit()
+
+
+## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
+static func take(set_: Resource) -> void:
+	if set_:
+		_meshes.merge(set_.get_meta("letters"))
+
+
+## Joined up. No coarser versions: they tore the letters, and the flat versions take over at NEAR.
+static func _joined(arrays: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()
+	return st.commit()
 
 
 ## One line of capitals, base line at y 0, one metre deep.
@@ -158,6 +228,20 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 	var mkey := key(line, hand)
 	if _meshes.has(mkey):
 		return _meshes[mkey]
+	if hand:
+		_knife()
+		_meshes.merge(_versions(line, _straight(line, true)))
+		return _meshes[mkey]
+	var out := ArrayMesh.new()
+	var arrays := _straight(line, false)
+	if not arrays.is_empty():
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_meshes[mkey] = out
+	return out
+
+
+## The arrays of a line as the font draws it, capitals CAP high on y 0 (empty: nothing to draw).
+static func _straight(line: String, hand: bool) -> Array:
 	if _font == null:
 		var v := FontVariation.new()
 		v.base_font = load(FONT)
@@ -175,7 +259,6 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 	t.depth = 1.0
 	t.curve_step = 4.0          # few, straight strokes: cut with a chisel
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var out := ArrayMesh.new()
 	var arrays := t.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] if not arrays.is_empty() else PackedVector3Array()
 	if not verts.is_empty():
@@ -191,72 +274,8 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 			verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
 		arrays[Mesh.ARRAY_VERTEX] = verts
 		arrays[Mesh.ARRAY_TANGENT] = null
-		if hand:
-			var idx: Variant = arrays[Mesh.ARRAY_INDEX]
-			var order := PackedInt32Array(idx) if idx != null else PackedInt32Array(range(verts.size()))
-			_plain[line] = [verts, arrays[Mesh.ARRAY_NORMAL], order]
-			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], order, _seed_x(line))
-		out = _joined(arrays) if hand else out
-		if not hand:
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_meshes[mkey] = out
-	return out
-
-
-## A hand-cut line drawn flat, for far off: the openings dark (COLOR.r 0) and
-## the pale bottoms in them (COLOR.r 1), as they look from straight ahead.
-## "|afar" is for the greatest distance: heavier strokes, pale all over.
-static func _faces(line: String, kind: String) -> ArrayMesh:
-	var fkey := line + kind
-	if not _meshes.has(fkey):
-		# every corner where the full cut has it, so nothing jumps when they trade places
-		if not _plain.has(line):          # its letters came ready cut
-			_meshes.erase(key(line, true))
-		_letters(line, true)
-		var from: Array = _plain.get(line, [])
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		if not from.is_empty():
-			var sx := _seed_x(line)
-			var verts: PackedVector3Array = from[0]
-			var normals: PackedVector3Array = from[1]
-			var idx: PackedInt32Array = from[2]
-			var lean := _leans(verts, normals, idx)
-			var afar := kind == "|afar"
-			for pale: int in ([1] if afar else [0, 1]):
-				st.set_color(Color(pale, pale, pale))
-				st.set_normal(Vector3.BACK)
-				for t in range(0, idx.size() - 2, 3):
-					if normals[idx[t]].z < 0.5:
-						continue
-					for k in 3:
-						var v := verts[idx[t + k]]
-						var p := _wander(v, sx) - (lean.get(_spot(v), Vector3.ZERO) as Vector3) * (-0.014 if afar else SLOPE * pale)
-						st.add_vertex(Vector3(p.x, p.y, 0.0))
-			st.index()
-		_meshes[fkey] = st.commit()
-	return _meshes[fkey]
-
-
-static var _plain := {}         # line -> [corners, normals, order] before the knife, for _faces
-
-
-static func _seed_x(line: String) -> float:
-	return float(hash(line) % 997) * 1.37
-
-
-## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
-static func take(set_: Resource) -> void:
-	if set_:
-		_meshes.merge(set_.get_meta("letters"))
-
-
-## Joined up. No coarser versions: they tore the letters, and _faces() takes over at NEAR.
-static func _joined(arrays: Array) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.create_from_arrays(arrays)
-	st.index()
-	return st.commit()
+		return arrays
+	return []
 
 
 ## Where a knife would have put this point: the whole letter shifted, tilted
@@ -278,12 +297,7 @@ static func _wander(p: Vector3, seed_x: float) -> Vector3:
 ## Splits every edge into CUT_STEP pieces (the same on both triangles that share
 ## it, so nothing tears), fans each triangle from its middle and lets every
 ## point wander. Normals stay those of the straight cut.
-static func _hand_cut(verts: PackedVector3Array, normals: PackedVector3Array, idx: PackedInt32Array, sx: float) -> Array:
-	if _hand == null:
-		_hand = FastNoiseLite.new()
-		_hand.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		_hand.frequency = 1.0
-	var lean := _leans(verts, normals, idx)
+static func _hand_cut(verts: PackedVector3Array, normals: PackedVector3Array, idx: PackedInt32Array, lean: Dictionary, sx: float) -> Array:
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
 	for t in range(0, idx.size() - 2, 3):

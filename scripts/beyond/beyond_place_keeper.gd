@@ -8,6 +8,11 @@ extends Node3D
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TICK := 0.5
+const SCULPTS := {
+	&"listening_bowl": ["ear0", "ear1"], &"leafmother": ["mother_body", "mother_head", "mother_hand"],
+	&"masks_mill": ["mask0", "mask1", "mask2"], &"mirror_door": ["door_frame"], &"leviathan": ["leviathan_skull"],
+	&"the_sleeper": ["sleeper"], &"singing_stacks": ["stack0", "stack1", "stack2"],
+}
 const FOUND_WITHIN := 24.0      # metres past a place's clear ground
 
 class Events extends RefCounted:
@@ -77,15 +82,35 @@ func raise(key: StringName) -> Node3D:
 	if ResourceLoader.exists(path):
 		_busy = true
 		Pace.build_in_play()
+		var held := await _fetch(key)
+		if not is_instance_valid(root):
+			Pace.built_in_play()
+			return null
 		var kind: GDScript = load(path)
 		if kind.get_base_script() == BeyondPlace:
 			await BeyondPlace.raise(kind, key, root, gen, beyond)
 		else:
 			await kind.build(root, gen, beyond)
 		Pace.built_in_play()
-		LootCache.populate(beyond)
+		if is_instance_valid(root) and root.is_inside_tree():
+			await get_tree().process_frame     # the chests in a frame of their own
+			LootCache.populate(beyond)
+		held.clear()
 		_busy = false
 	return root
+
+
+## The sculpts of a place, read from disk on a thread before it goes up.
+func _fetch(key: StringName) -> Array:
+	var paths: Array = []
+	for what: String in SCULPTS.get(key, []):
+		for end: String in [".res", "_shape.res"]:
+			paths.append("res://models/beyond/place_" + what + end)
+	for p: String in paths:
+		ResourceLoader.load_threaded_request(p)
+	while paths.any(func(p: String) -> bool: return ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS):
+		await get_tree().process_frame
+	return paths.map(func(p: String) -> Resource: return ResourceLoader.load_threaded_get(p))
 
 
 func _find(key: StringName) -> void:
