@@ -758,19 +758,29 @@ void fragment() {
 			float pm = sn_fbm(uv * 0.75 + vec2(3.7, 1.9)) + (sn_noise(uv * 5.0) - 0.5) * 0.10 + (sn_noise(uv * 17.0) - 0.5) * 0.04;
 			float low_bias = (1.0 - smoothstep(0.2, 1.8, v_local_y)) * 0.12;
 			float th = 0.885 - patch_amount * 0.16 - low_bias;
-			float inside = smoothstep(th, th + 0.006, pm);
-			float rim = smoothstep(th - 0.03, th, pm) - inside;
-			// rubble stones bedded in lime, under the coat
-			vec3 rv = voronoi(uv * vec2(5.0, 7.0), 0.9);
-			float rh = smoothstep(0.0, 0.12, rv.y - rv.x);
-			vec3 rub = mix(vec3(0.55, 0.52, 0.47), under_color.rgb, 0.25) * (0.78 + 0.35 * h1(rv.z * 91.0));
-			rub = mix(gap_color.rgb * 1.25, rub, rh);
-			// lime dust lingers near the broken edge
-			rub = mix(rub, c * 0.92, smoothstep(th + 0.03, th + 0.006, pm) * 0.5);
-			c = mix(c, rub, inside);
-			c *= 1.0 - rim * 0.12;
-			c = mix(c, c * 1.06 + 0.02, rim * 0.6);   // the broken edge of the coat catches light
-			hgt = mix(hgt, 0.45 + 0.25 * rh, inside);
+			if (pm > th - 0.05) {
+				float inside = smoothstep(th, th + 0.006, pm);      // the top coat is gone
+				float deep_in = smoothstep(th + 0.018, th + 0.026, pm + (sn_noise(uv * 11.0 + 7.0) - 0.5) * 0.02);      // and the coat under it
+				float rim = smoothstep(th - 0.02, th, pm) - inside;
+				// round field stones bedded deep in sandy lime, never a net of straight lines
+				vec2 q = uv + (vec2(sn_noise(uv * 4.0 + 3.0), sn_noise(uv * 4.0 + 21.0)) - 0.5) * 0.16;
+				vec3 rv = voronoi(q * vec2(4.2, 6.4), 0.8);
+				float body = smoothstep(0.05, 0.42, (rv.y - rv.x) + (sn_noise(uv * 23.0) - 0.5) * 0.09);
+				vec3 lime = c * vec3(0.72, 0.67, 0.58) * (0.8 + 0.4 * sn_noise(uv * 60.0));
+				vec3 rub = mix(vec3(0.50, 0.47, 0.42), under_color.rgb, 0.3) * (0.72 + 0.5 * h1(rv.z * 91.0));
+				rub *= 0.85 + 0.3 * sn_fbm(uv * 9.0 + rv.z * 13.0);
+				rub *= mix(0.55, 1.05, body);      // turning away at their edges
+				rub = mix(lime * 0.72, rub, smoothstep(0.02, 0.2, body));
+				vec3 coat = c * vec3(0.80, 0.74, 0.65) * (0.86 + 0.28 * sn_noise(uv * 34.0));      // coarse first coat
+				vec3 open = mix(coat, rub, deep_in);
+				// what hangs over the hole throws its shadow down into it
+				vec2 over = uv + vec2(0.012, 0.045);
+				float pa = sn_fbm(over * 0.75 + vec2(3.7, 1.9)) + (sn_noise(over * 5.0) - 0.5) * 0.10 + (sn_noise(over * 17.0) - 0.5) * 0.04;
+				open *= mix(0.5, 1.0, smoothstep(th - 0.004, th + 0.02, pa));
+				c = mix(c, open, inside);
+				c = mix(c, c * 1.07 + 0.025, rim * 0.7);   // the broken edge of the coat catches light
+				hgt = mix(hgt, mix(0.42, 0.12 + 0.55 * body, deep_in), inside);
+			}
 		}
 	} else if (pattern == 10) {
 		c *= 0.85 + 0.2 * p.z;

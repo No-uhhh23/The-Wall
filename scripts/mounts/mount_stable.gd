@@ -63,21 +63,22 @@ func _setup() -> void:
 	keeper.rotation.y = keeper_yaw
 
 	# Hitching rail on the other side of the door, a pony tied to it.
-	var rail_at := door.global_position + out * 2.6 - side * 3.2
+	var pony_at := _off_road(door.global_position + out * 2.15 - side * 3.2, out, 0.75)
+	var rail_at := pony_at - out * 0.85
 	rail_at.y = ground
 	_rail(rail_at, side)
 	await preload("res://scripts/ui/loading/load_pace.gd").rest("stables")
 	if not is_inside_tree():
 		return
-	display = _show_animal("StablePony", MountCatalog.MOUNTS[0].look, rail_at + out * 0.9, face_out + PI * 0.5)
-	# The showpiece: a griffin standing past the keeper, if there is room.
-	var show_at := door.global_position + out * 4.2 + side * 6.0
+	display = _show_animal("StablePony", MountCatalog.MOUNTS[0].look, pony_at, face_out + PI * 0.5)
+	# The showpiece: a griffin standing past the keeper, along the house and off the road, if there is room.
+	var show_at := _off_road(door.global_position + out * 1.9 + side * 6.0, out, 0.95)
 	show_at.y = ground
 	await preload("res://scripts/ui/loading/load_pace.gd").rest("stables")
 	if not is_inside_tree():
 		return
-	if _clear(show_at, 1.4):
-		showpiece = _show_animal("StableGriffin", MountCatalog.get_mount("griffin").look, show_at, face_out - 0.6)
+	if _clear(show_at, 0.9):
+		showpiece = _show_animal("StableGriffin", MountCatalog.get_mount("griffin").look, show_at, face_out + PI * 0.5)
 
 	for i in 120:
 		hosts = _main.get_node_or_null("OutpostHosts")
@@ -133,6 +134,19 @@ func _clear(at: Vector3, r: float) -> bool:
 		if c is StaticBody3D or c is CSGShape3D:
 			return false
 	return true
+
+
+## `at`, moved towards the house until the animal (`half` wide) stands clear of the road.
+func _off_road(at: Vector3, out: Vector3, half: float) -> Vector3:
+	var town := _main.find_child("Town", true, false) as TownBuilder
+	if town == null:
+		return at
+	for i in 8:
+		var rd := town.nearest_road(Vector2(at.x, at.z))
+		if rd.dist > rd.w * 0.5 - 0.2 + half:
+			break
+		at -= out * 0.15
+	return at
 
 
 func _rail(at: Vector3, side: Vector3) -> void:
