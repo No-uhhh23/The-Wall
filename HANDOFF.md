@@ -3832,6 +3832,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
   - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
   - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
+- **How tall people are** is `CharacterLook.tall` (set by `VrmBody.vary` from build, age and the chosen height). `_follow_smoothly` used to drop it, so the choice only showed in menus. `PoseDriver` measures bones times `_tall()`; anything new that turns a bone in world space must put that size back (`.scaled(Vector3.ONE * _tall())`). `pose_sheet.gd -- --height=1.05 --sex=male` shows it. Not looked at: two people on the bench in Lily's date scenes, where tall men (up to 1.12) may sit a few cm high.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
