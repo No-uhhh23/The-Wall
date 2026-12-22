@@ -4,12 +4,13 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, specular_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 uniform vec3 soil : source_color = vec3(0.24, 0.17, 0.11);
+uniform float nearer = 0.28;                                     // metres: less where things stand on it
 varying vec3 v_l;
 
 void vertex() {
 	v_l = VERTEX;
 	VERTEX = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX *= 1.0 - 0.28 / max(length(VERTEX), 1.5);           // a hand nearer, so that no bump of ground cuts it
+	VERTEX *= 1.0 - nearer / max(length(VERTEX), 1.5);           // a hand nearer, so that no bump of ground cuts it
 	NORMAL = normalize(mat3(MODELVIEW_MATRIX) * NORMAL);
 	POSITION = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
 }

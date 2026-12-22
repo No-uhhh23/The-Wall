@@ -14,18 +14,9 @@ const CAP := 420.0            # farther from everything than this counts no more
 ## seen: [Vector2] what a traveller already comes across. taken: [[Vector2, radius]]
 ## ground that is spoken for. Returns {id: {xz, yaw, road, gap}}.
 static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -> Dictionary:
-	var road := PackedVector2Array()
-	var side := PackedVector2Array()
-	for e: Array in edges:
-		var since := STEP
-		for i in range(1, e.size()):
-			var a: Vector2 = e[i - 1]
-			var b: Vector2 = e[i]
-			since += a.distance_to(b)
-			if since >= STEP and a != b:
-				since = 0.0
-				road.append(b)
-				side.append((b - a).normalized().orthogonal())
+	var ways := _stops(edges)
+	var road: PackedVector2Array = ways[0]
+	var side: PackedVector2Array = ways[1]
 	var near := PackedFloat32Array()     # trail point -> metres to the nearest thing seen
 	near.resize(road.size())
 	near.fill(CAP)
@@ -62,6 +53,80 @@ static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -
 		full.append([best.xz, float(d.room)])
 		_mark(road, near, best.xz)
 	return out
+
+
+## The small things (SmallCatalog), after the wonders: always to the stretch that is emptiest
+## just then, the kind there are fewest of, until nowhere is far from something.
+## Returns {"crows#0": {xz, yaw, road, gap}, ...}.
+static func sprinkle(gen, edges: Array, seen: Array, taken: Array, gates: Array) -> Dictionary:
+	var ways := _stops(edges)
+	var road: PackedVector2Array = ways[0]
+	var side: PackedVector2Array = ways[1]
+	var near := PackedFloat32Array()
+	near.resize(road.size())
+	near.fill(CAP)
+	for s: Vector2 in seen:
+		_mark(road, near, s)
+	var all := PackedVector2Array()      # every point, so that none of them ends up on a bend
+	for e: Array in edges:
+		all.append_array(PackedVector2Array(e))
+	var tried := PackedByteArray()
+	tried.resize(road.size())
+	var out := {}
+	var full := taken.duplicate()
+	var placed := {}                     # kind -> [Vector2]
+	while true:
+		var worst := -1
+		for i in road.size():
+			if tried[i] == 0 and near[i] > SmallCatalog.APART and (worst < 0 or near[i] > near[worst]):
+				worst = i
+		if worst < 0:
+			break
+		tried[worst] = 1
+		var kinds: Array = SmallCatalog.ALL.duplicate()
+		var luck := {}
+		for d: Dictionary in kinds:
+			luck[d.script] = (placed.get(d.script, []) as Array).size() * 10 + absi(hash([d.script, worst])) % 10
+		kinds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return luck[a.script] < luck[b.script])
+		for d: Dictionary in kinds:
+			var others: Array = placed.get(d.script, [])
+			if others.size() >= int(d.most) or others.any(func(o: Vector2) -> bool: return o.distance_to(road[worst]) < SmallCatalog.SAME):
+				continue
+			var best := INF
+			var at := Vector2.ZERO
+			for k in 8:
+				var off := lerpf(d.off[0], d.off[1], (k / 2) / 3.0) * (1.0 if (k + worst) % 2 == 0 else -1.0)
+				var q := road[worst] + side[worst] * off
+				var bad := _unfit(gen, d, q, all, full, gates)
+				if bad < best:
+					best = bad
+					at = q
+			if best == INF:
+				continue
+			var to := road[worst] - at
+			out["%s#%d" % [d.script, others.size()]] = {"xz": at, "road": road[worst], "gap": near[worst], "yaw": atan2(-to.x, -to.y)}
+			placed[d.script] = others + [at]
+			full.append([at, float(d.room)])
+			_mark(road, near, road[worst])
+			break
+	return out
+
+
+## Points along every trail, and which way is sideways there.
+static func _stops(edges: Array) -> Array:
+	var road := PackedVector2Array()
+	var side := PackedVector2Array()
+	for e: Array in edges:
+		var since := STEP
+		for i in range(1, e.size()):
+			var a: Vector2 = e[i - 1]
+			var b: Vector2 = e[i]
+			since += a.distance_to(b)
+			if since >= STEP and a != b:
+				since = 0.0
+				road.append(b)
+				side.append((b - a).normalized().orthogonal())
+	return [road, side]
 
 
 static func _mark(road: PackedVector2Array, near: PackedFloat32Array, s: Vector2) -> void:
