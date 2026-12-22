@@ -14,7 +14,8 @@ line in that same voice. A whole line is one take. A speech recogniser listens
 back; a line with a word it can't make out, or that drifts from the person's
 voice, or isn't clear, is read again and the best take kept. Then
 audio/voices/<voice>.vpack is written.
-On 4 cores with AMX this makes about a second of speech a second.
+On 4 cores with AMX this makes about a second of speech a second, more with
+THP_MEM_ALLOC_ENABLE=1 MALLOC_MMAP_MAX_=0 MALLOC_TRIM_THRESHOLD_=-1 set.
 
 Setup, everything under VOICE_DIR (default ~/the-wall-voicegen):
     pip install qwen-tts torch soundfile scipy sherpa-onnx
@@ -24,9 +25,11 @@ Setup, everything under VOICE_DIR (default ~/the-wall-voicegen):
     DNSMOS/ in github.com/microsoft/DNS-Challenge.
 """
 import argparse
+import ctypes
 import json
 import os
 import re
+import sys
 import time
 
 import numpy as np
@@ -225,14 +228,21 @@ def record(rows, takes):
     codec = m.model.speech_tokenizer
     whole = codec.decode
 
-    def few(codes):    # turning codes into sound takes most of the memory, so four at a time
-        out = [whole(codes[i:i + 4]) for i in range(0, len(codes), 4)]
-        return [a for part in out for a in part[0]], out[0][1]
+    lead = []    # frames of the person's own voice in front of each line
+
+    def few(codes):    # turning codes into sound takes most of the memory: eight at a time, and two seconds of lead are enough
+        skip = [max(n - 25, 0) for n in lead]
+        out = []
+        for i in range(0, len(codes), 8):
+            part = [{"audio_codes": c["audio_codes"][k:]} for c, k in zip(codes[i:i + 8], skip[i:i + 8])]
+            out += whole(part)[0]
+        return [np.concatenate([np.zeros(k * 1920, np.float32), a]) for k, a in zip(skip, out)], SR
     codec.decode = few
     speaks = {v: sf.read(os.path.join(VOICES, v + ".flac"), dtype="float32")[0] for v in CAST}
     middle = np.mean([_face(m, a) for a in speaks.values()], axis=0)
     mic = {v: m.create_voice_clone_prompt(ref_audio=(speaks[v], SR), ref_text=CAST[v][1])[0] for v in {r[0] for r in rows}}
     face = {v: _face(m, speaks[v], middle) for v in mic}
+    libc = ctypes.CDLL("libc.so.6") if sys.platform == "linux" else None
     rows = sorted(rows, key=lambda r: -len(r[2]))    # lines of a length together, so none waits for another
     best = {}
     if os.path.exists(MARKS):    # a run that was stopped goes on where it was
@@ -248,6 +258,7 @@ def record(rows, takes):
         for i in range(0, len(todo), BATCH):
             part = todo[i:i + BATCH]
             longest = max(len(r[2]) for r in part)
+            lead[:] = [mic[r[0]].ref_code.shape[0] for r in part]
             got, _sr = m.generate_voice_clone(text=[r[2] for r in part], language=["English"] * len(part),
                                               voice_clone_prompt=[mic[r[0]] for r in part],
                                               max_new_tokens=int(50 + longest * 1.4))
@@ -268,6 +279,8 @@ def record(rows, takes):
                     os.replace(out + ".tmp", out)
                     with open(MARKS, "a", encoding="utf-8") as f:
                         f.write(json.dumps([r[0], r[1], *best[k]]) + "\n")
+            if libc:
+                libc.malloc_trim(0)
             print("take %d  %d/%d  %.0f s of speech in %.0f s" % (take + 1, min(i + BATCH, len(todo)), len(todo), said, time.time() - t0), flush=True)
         # again, only what isn't right yet: a word misheard, not quite them, or not clear
         todo = [r for r in rows if not good(best.get((r[0], r[1])))]
