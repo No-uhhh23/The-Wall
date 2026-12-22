@@ -1514,6 +1514,16 @@ How it fits together:
   on its floors, every boss has a lair), `tests/mob_shots.gd` (gallery
   pictures, needs a renderer).
 
+### Bodies that must not tear, eyes, fire that dies (Dec 22)
+
+- `Man.apart` (`beasts_biped.py`) cuts a thin gap between arms and trunk/legs and never shares bones across it. Set it for wide bodies whose hands hang against the hips, or raised arms drag the hips along.
+- Rock bodies are built of `Crag` (`beast.py`): few deep flat faces; `beds` lays them in layers (Hoodoo Gargant). `mob_hide`'s stone breaks in plates.
+- `Quad.eye_at` only notes the eye; `go()` sets it on the finished skin, and `tufts` keeps hair away from it.
+- `mob_death.tint` with "embers": the body cools to dark ash within about 3.5 s of landing (`ash`, `heat` on `mob_hide`; the glow material goes out too).
+- Dust and spores use `art/shaders/dust_puff.gdshader` through `MobFx.puff_mat` (soft, lit). `_drop_arms` lays a dead biped's arms on the ground.
+- Dark hides at night: `moon_fill()` with the global `night_amount`; the material "wing" is thin skin that lets light through.
+- Pictures: `tests/look.gd --mobs=ids --meet=1` (4 m, eye height) or `--meet=20`; `tests/death_shots.gd --frames=0,1.4,3,5,8`; `tests/mob_strips.gd` for attacks. Run `mob_test` with `--fixed-fps 60` and also count "SCRIPT ERROR" in its log: it says PASS even when there are some.
+
 ### Deaths (`mob_death.gd`, Dec 17)
 
 Every monster dies one of several ways for its body plan, picked at random and
@@ -2457,6 +2467,10 @@ Everything you find beyond the Wall that isn't a weapon or armour.
 - Icons: `art/items/icons/loot/<id>.png`, rendered by `tests/loot_icons.gd`
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
+
+### Sculpted parts of chests (`loot_chests.gd`, Dec 22)
+
+`TownMesh` boxes cannot do wicker, roots or worn stone. Such parts are shaped on the loot bench (`scripts/loot/loot_chests.gd`, centimetres) and listed in `LootModels.PARTS`; `tests/loot_bake.gd` bakes them to `art/items/loot/chest_*.res` (run it after every change, `loot_test` compares). A chest hangs them on with `info.grown` (body) and `info.grown_lid` (hinge space): `[[part id, Transform3D], ...]`. The finish `"rock"` is the land's own photo stone (`rock_prop_pbr` with `carved`: vertex colour is the dirt in the cuts).
 
 ### Chest kinds (`scripts/loot/chest_models.gd`, `ChestModels`, Dec 20)
 
