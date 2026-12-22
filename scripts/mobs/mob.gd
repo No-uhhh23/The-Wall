@@ -1386,9 +1386,7 @@ func _queue_death_blast() -> void:
 	warn.create_tween().tween_property(warn, "light_energy", 5.0, 1.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	_hazards.append({"at": global_position, "t": 1.35, "radius": 4.0 + cs.x, "dmg": float(def.get("health", 60.0)) * 0.2 * _damage_mult,
 		"knock": 10.0, "info": {"type": &"fire", "stagger": true}, "hit": {}, "fx": "blast", "color": col})
-	get_tree().create_timer(1.36, false).timeout.connect(func() -> void:
-		if is_instance_valid(warn):
-			warn.queue_free())
+	get_tree().create_timer(1.36, false).timeout.connect(warn.queue_free)
 
 
 # --- Movement --------------------------------------------------------------
