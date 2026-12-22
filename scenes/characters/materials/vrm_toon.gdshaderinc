@@ -14,6 +14,8 @@ uniform float suit = 0.0;
 uniform float tuck = 0.0;
 // The bare skull (blue) drawn in under the painted scalp. Never on a bald man: his skull is what shows.
 uniform float skull_tuck = 0.0;
+// The skin behind the ears and jaw (low alpha) drawn in under a helm.
+uniform float helm_tuck = 0.0;
 // Hair: pushes the surface out along its normals (metres, model space) for fuller hair.
 uniform float puff = 0.0;
 // Below this height (model space, about the brows) and on faces toward the front, no puff,
@@ -48,7 +50,7 @@ varying vec3 v_model;
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
-	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b);
+	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b + helm_tuck * (1.0 - COLOR.a));
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
 	if (hat_y > 0.0 && hat_z - v_model.z > 0.10) {
 		VERTEX += transpose(mat3(bald_xf)) * under_hat(v_model, hat_y, hat_z);

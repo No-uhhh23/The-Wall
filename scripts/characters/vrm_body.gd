@@ -47,7 +47,11 @@ const TUCK := 0.026
 ## How far below the neck joint the skin still shows, in metres.
 const THROAT := 0.085
 ## The same for the scalp under a helm: its low, round back is deeper than helms are cut.
-const SCALP_TUCK := {"male": 0.03, "female": 0.034}
+const SCALP_TUCK := {"male": 0.03, "female": 0.042}
+## ...and the bare skull under it goes in deeper still, or it would stand out of the scalp and the helm.
+const SKULL_UNDER := 0.01
+## The skin behind the ears and jaw, under a helm.
+const JAW_TUCK := 0.02
 ## A bald man's fringe ends this far above his brows, at the sides.
 const BALD_LINE := 0.035
 
@@ -201,9 +205,11 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
 					# blue: the bare skull under the painted scalp, in unless the man is bald (skull_tuck)
 					var nape := smoothstep(head_o.y - 0.02, head_o.y + 0.02, v[k].y) * smoothstep(head_o.z + 0.01, head_o.z - 0.03, v[k].z)
+					# alpha: behind the ears and jaw, in only under a helm (helm_tuck; 1 = not at all)
+					var jaw := smoothstep(head_o.y - 0.04, head_o.y, v[k].y) * smoothstep(head_o.z + 0.045, head_o.z + 0.015, v[k].z) * (1.0 - nape)
 					# the throat stays skin down to the collarbones: suit colour in an open collar read as a torn black rag
 					var throat := v[k].y > neck_y - THROAT and absf(v[k].x) < 0.085
-					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape)
+					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape, 1.0 - jaw)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
@@ -867,10 +873,12 @@ func hatted(on: bool) -> void:
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
 						part.set_shader_parameter("tuck", SCALP_TUCK[look.sex] / _scale if on else 0.0)
-			if m and _bald and m.resource_name.contains("Body_00_SKIN") and _dyed:      # a bald skull goes in with it
+			if m and m.resource_name.contains("Body_00_SKIN") and _dyed:
+				var bare := 0.0 if _bald else TUCK
 				for part: ShaderMaterial in [m, m.next_pass]:
 					if part:
-						part.set_shader_parameter("skull_tuck", TUCK / _scale if on else 0.0)
+						part.set_shader_parameter("skull_tuck", (SCALP_TUCK[look.sex] + SKULL_UNDER if on else bare) / _scale)
+						part.set_shader_parameter("helm_tuck", JAW_TUCK / _scale if on else 0.0)
 
 
 var _hat_mats: Array = []   # hair under a hat: the cut line follows the head

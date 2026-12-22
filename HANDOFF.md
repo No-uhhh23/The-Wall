@@ -3694,6 +3694,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
 
 ### Men's clothes, shields, and what this check leaves open (Dec 22)
+- Helmets: look at them with `tests/helm_shots.gd` (all sets, four sides, any hairstyle, both sexes). Under a helm the scalp, the skull and the
+  skin behind the jaw are drawn in (`VrmBody.hatted`: SCALP_TUCK, SKULL_UNDER, JAW_TUCK); helm width is `ArmorBuilder.HELM_ROOM`. A helm that is
+  wrapped only up to v .985 has a hole on top: end it with `o.close(...)` in `armory.py`.
 - All clothes are cut from `Human(sex)._torso()` in `tools/sculpt/human.py`. A man's torso is straight from ribs to hips with a flat chest.
   After a change there, rebuild the pieces: `python3 tools/sculpt/people.py out.bin <names> --sex=male --slot=chest`, then
   `godot --headless --path . --script res://tools/sculpt/bake_people.gd -- out.bin`. Never rebuild `garb_apothecary` (Lily).
