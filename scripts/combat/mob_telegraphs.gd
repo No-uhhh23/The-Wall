@@ -149,13 +149,11 @@ func _make(mob: Node3D, a: Dictionary) -> Dictionary:
 	rim.name = "TelegraphRim"
 	rim.texture_albedo = tex
 	rim.modulate = Color(col, 0.38 if col == COL_NORMAL else 0.55)
-	rim.albedo_mix = 1.0
-	rim.upper_fade = 0.4
-	rim.lower_fade = 0.4
-	rim.cull_mask = 0xFFFFF
+	light_up(rim)
 	var fill := rim.duplicate() as Decal
 	fill.name = "TelegraphFill"
 	fill.modulate = Color(col, 0.5 if col == COL_NORMAL else 0.75)
+	light_up(fill)
 	parent.add_child(rim)
 	parent.add_child(fill)
 	if kind in ["projectile", "volley"]:
@@ -224,6 +222,7 @@ func _update(e: Dictionary) -> void:
 	if k > 0.8:
 		var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.04)
 		fill.modulate.a = lerpf(e.get("base_a", fill.modulate.a), 1.0, pulse)
+		glow(fill)
 	else:
 		e["base_a"] = fill.modulate.a
 
@@ -241,6 +240,8 @@ func _flash(e: Dictionary) -> void:
 	var tw := fill.create_tween()
 	tw.tween_property(fill, "modulate:a", 0.0, 0.22)
 	tw.parallel().tween_property(rim, "modulate:a", 0.0, 0.22)
+	tw.parallel().tween_property(fill, "emission_energy", 0.0, 0.22).from(1.4)
+	tw.parallel().tween_property(rim, "emission_energy", 0.0, 0.22)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(rim):
 			rim.queue_free()
@@ -281,6 +282,37 @@ func _peril_mark(mob: Node3D, cs: Vector2) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+## Makes a warning read on any ground, at any hour: its line glows by itself
+## (red sand, night), its rim is edged in black (snow), and it stays off the
+## bodies that stand in it.
+static func light_up(d: Decal) -> void:
+	d.albedo_mix = 1.0
+	d.upper_fade = 0.4
+	d.lower_fade = 0.4
+	d.normal_fade = 0.45
+	d.texture_emission = _glow_tex(d.texture_albedo, d.modulate)
+	glow(d)
+
+
+## The glow follows the decal's alpha.
+static func glow(d: Decal) -> void:
+	d.emission_energy = d.modulate.a * (0.55 + 0.35 * WorldTime.night_amount())
+
+
+static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
+	var key := "%d %s" % [shape.get_instance_id(), col.to_html(false)]
+	if not _tex_cache.has(key):
+		var img := shape.get_image().duplicate() as Image
+		for y in img.get_height():
+			for x in img.get_width():
+				var p := img.get_pixel(x, y)
+				var hot := smoothstep(0.8, 1.0, p.a) * p.r
+				var c := col.lerp(Color.WHITE, 0.45 * hot) * (p.a * p.a * p.r)
+				img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+		_tex_cache[key] = ImageTexture.create_from_image(img)
+	return _tex_cache[key]
+
+
 # --- textures (made once, white; the decal's modulate colours them) ----------
 
 static func _wedge_tex(arc_deg: float) -> Texture2D:
@@ -299,12 +331,13 @@ static func _wedge_tex(arc_deg: float) -> Texture2D:
 			var ang := absf(atan2(p.x, -p.y))
 			var a := 0.0
 			if r <= 1.0 and ang <= half:
-				var edge_r := smoothstep(0.9, 0.98, r)            # bright outer rim
+				var edge_r := smoothstep(0.88, 0.94, r)            # bright outer rim
 				var edge_a := smoothstep(half - 0.12, half, ang) if arc < 359.0 else 0.0
 				a = 0.32 + 0.68 * maxf(edge_r, edge_a)
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				a *= smoothstep(0.0, 0.12, r)                     # clear under the monster's feet
-			img.set_pixel(x, y, Color(1, 1, 1, a))
+			var ink := 1.0 - smoothstep(0.955, 0.965, r)      # a black edge outside the bright line
+			img.set_pixel(x, y, Color(ink, ink, ink, a))
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
@@ -320,11 +353,12 @@ static func _disc_tex() -> Texture2D:
 			var r := (Vector2(x + 0.5, y + 0.5) / (n * 0.5) - Vector2.ONE).length()
 			var a := 0.0
 			if r <= 1.0:
-				a = 0.3 + 0.7 * smoothstep(0.88, 0.97, r)
+				a = 0.3 + 0.7 * smoothstep(0.86, 0.93, r)
 				a *= 1.0 - smoothstep(0.985, 1.0, r)
 				# Faint inner ring at half radius: reads as a target.
 				a = maxf(a, 0.55 * (1.0 - smoothstep(0.0, 0.03, absf(r - 0.5))))
-			img.set_pixel(x, y, Color(1, 1, 1, a))
+			var ink := 1.0 - smoothstep(0.955, 0.965, r)
+			img.set_pixel(x, y, Color(ink, ink, ink, a))
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache["disc"] = tex
 	return tex

@@ -21,6 +21,7 @@ const SPIKE := preload("res://art/shaders/fx_spike.gdshader")
 const WALL := preload("res://art/shaders/fx_wall.gdshader")
 const SIGIL := preload("res://art/shaders/fx_sigil.gdshader")
 const MAX_GHOSTS := 3
+const MAX_LAMPS := 4
 
 static var _mats := {}
 static var _meshes := {}
@@ -164,17 +165,27 @@ static func splash(parent: Node3D, at: Vector3, col: Color, amount: int, life: f
 ## A star of light that is gone before you have looked at it.
 static func flash(parent: Node3D, at: Vector3, col: Color, size: float, lamp := true) -> void:
 	puffs(parent, at, FLASH, {"amount": 1, "life": 0.22, "speed": 0.0, "size": size, "tint": col, "grow": [Vector2(0, 0.7), Vector2(0.2, 1.0), Vector2(1, 0.5)]})
-	if not lamp:
+	if lamp:
+		cast_light(parent, at, col, size)
+
+
+## The light a cast throws on the ground and the enemy: strong at night, hardly
+## there by day. Only a few at once.
+static func cast_light(parent: Node3D, at: Vector3, col: Color, size: float, seconds := 0.6) -> void:
+	if parent.get_tree().get_node_count_in_group("spell_lamps") >= MAX_LAMPS:
 		return
 	var l := OmniLight3D.new()
-	l.light_color = col
-	l.light_energy = 1.4
-	l.omni_range = 2.0 + size * 2.0
+	l.light_color = Color(0.55, 0.3, 1.0) if school(col) == VOID else col      # shadow itself gives no light: its torn edges do
+	l.light_energy = 1.2 + 4.0 * WorldTime.night_amount()
+	l.omni_range = 4.0 + size * 2.5
+	l.omni_attenuation = 1.4
 	l.shadow_enabled = false
 	parent.add_child(l)
-	l.global_position = at
+	l.add_to_group("spell_lamps")
+	l.global_position = at + Vector3(0, 0.6, 0)
 	var tw := l.create_tween()
-	tw.tween_property(l, "light_energy", 0.0, 0.35)
+	tw.tween_interval(seconds * 0.3)
+	tw.tween_property(l, "light_energy", 0.0, seconds * 0.7).set_ease(Tween.EASE_IN)
 	tw.tween_callback(l.queue_free)
 
 
@@ -504,13 +515,28 @@ static func spike_mat(col: Color) -> ShaderMaterial:
 	return _mats[key]
 
 
-## A long thin blade of steel, 1 m, pointing along -Z.
+## A blade of steel, 1 m, point along -Z: a bright ridge between two dark edges, broken off behind.
 static func blade() -> ArrayMesh:
 	if not _meshes.has("blade"):
-		var k := Clay.new()
-		k.limb([[Vector3(0, 0, 0.5), 0.004], [Vector3(0, 0, 0.2), 0.05], [Vector3(0, 0, -0.2), 0.035], [Vector3(0, 0, -0.5), 0.001]], 4,
-			func(t: float, s: int) -> Color: return Color(0.75, 0.82, 0.92, 0.35 + 0.4 * float(s % 2)))
-		_meshes["blade"] = k.mesh()
+		const STEPS := [[-0.62, 0.0, 0.0], [-0.44, 0.062, 0.014], [0.30, 0.078, 0.018], [0.36, 0.045, 0.012]]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in STEPS.size() - 1:
+			var ring := []
+			for s: Array in [STEPS[i], STEPS[i + 1]]:
+				ring.append([Vector3(s[1], 0, s[0]), Vector3(0.01, s[2], s[0]), Vector3(-s[1], 0, s[0]), Vector3(-0.01, -s[2], s[0])])
+			for k in 4:
+				var a: Vector3 = ring[0][k]
+				var b: Vector3 = ring[0][(k + 1) % 4]
+				var c: Vector3 = ring[1][k]
+				var d: Vector3 = ring[1][(k + 1) % 4]
+				for v: Vector3 in [a, b, c, b, d, c]:
+					st.set_smooth_group(-1)
+					st.set_color(Color(0.80, 0.86, 0.95, 0.75) if absf(v.x) < 0.011 else Color(0.16, 0.18, 0.23, 0.0))
+					st.set_uv(Vector2(v.x * 2.0, v.z))
+					st.add_vertex(v)
+		st.generate_normals()
+		_meshes["blade"] = st.commit()
 	return _meshes["blade"]
 
 
@@ -565,6 +591,12 @@ static func missile_mesh(kind: String) -> ArrayMesh:
 					func(t: float, s: int) -> Color: return Color(0.62, 0.80, 0.90, 0.25 + 0.5 * t * float(s % 2)), true)
 		_meshes[kind] = k.mesh()
 	return _meshes[kind]
+
+
+static func blade_mat() -> ShaderMaterial:
+	if not _mats.has("blade"):
+		_mats["blade"] = _mat(SPIKE, {"glow": Color(0.75, 0.88, 1.0), "energy": 1.1, "edge": 0.25})
+	return _mats["blade"]
 
 
 ## A curling wave, 1 m wide and 1 m high, that rolls along -Z.

@@ -172,7 +172,7 @@ func _run() -> void:
 	cam.fov = 45
 	world.add_child(cam)
 	ArtStyle.add_post(cam)
-	hero = _fighter("water", Vector3(0, 0.05, 0))
+	hero = _fighter(opt.get("hero", "water"), Vector3(0, 0.05, 0))
 	foe = _fighter("metal", Vector3(5, 0.05, 0))
 	hero.rotation.y = -PI * 0.5
 	foe.rotation.y = PI * 0.5

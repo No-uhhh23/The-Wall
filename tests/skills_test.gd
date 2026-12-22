@@ -13,6 +13,11 @@ var fails: Array[String] = []
 var checks := 0
 
 
+## Lily's herbcraft shares the Verdant tree and its ids.
+func _tree(cls: String) -> String:
+	return "life" if cls == "apothecary" else cls
+
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -57,7 +62,7 @@ func _check_data() -> void:
 		for n in t.nodes:
 			ok(not spots.has(n.pos), "%s: %s has its own spot" % [cls, n.id])
 			spots[n.pos] = true
-			ok(String(n.id).begins_with(cls + "_"), "%s: id prefix %s" % [cls, n.id])
+			ok(String(n.id).begins_with(_tree(cls) + "_"), "%s: id prefix %s" % [cls, n.id])
 			for r in n.requires:
 				ok(not SkillTreeData.get_node_info(r).is_empty(), "%s: %s requires known %s" % [cls, n.id, r])
 				ok(int(SkillTreeData.get_node_info(r).pos.y) < int(n.pos.y), "%s: %s requires a row above" % [cls, n.id])
@@ -217,7 +222,7 @@ func _class_arena(cls: String) -> void:
 	var c := Combat.combatant_of(p)
 	var h := Combat.health_of(p)
 	ok(h.max_health > 100.0, "%s: level adds health (%.0f)" % [cls, h.max_health])
-	var actives := SkillTreeData.learned_actives().filter(func(n): return String(n.id).begins_with(cls))
+	var actives := SkillTreeData.learned_actives().filter(func(n): return String(n.id).begins_with(_tree(cls)))
 	ok(actives.size() == 4, "%s: 4 actives learned" % cls)
 	for n in actives:
 		var mobs := _mobs(3, 4.5)
