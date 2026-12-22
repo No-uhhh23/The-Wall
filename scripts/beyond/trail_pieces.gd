@@ -427,7 +427,9 @@ func _signpost(p: Dictionary) -> void:
 			y -= 0.37
 			fine.push(xf)
 			for sx: float in [-0.02, 0.04]:      # two hand-made nails
-				fine.lathe(Vector3(sx, 0.05 if sx < 0.0 else -0.06, 0.128), [Vector2(0, -0.01), Vector2(0.014, -0.008), Vector2(0.01, 0.004), Vector2(0, 0.007)], 6, "iron", Vector3(90, 0, 0))
+				fine.push(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(sx, 0.05 if sx < 0.0 else -0.06, 0.128)))
+				fine.lathe(Vector3.ZERO, [Vector2(0, -0.01), Vector2(0.014, -0.008), Vector2(0.01, 0.004), Vector2(0, 0.007)], 6, "iron")
+				fine.pop()
 			fine.pop()
 		_arm(xf, length)
 		for face in ([0.128, 0.072] if k != fallen else [0.128]):
