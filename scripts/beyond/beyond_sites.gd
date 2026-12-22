@@ -518,6 +518,7 @@ func _giants_stair() -> void:
 	lie.seed = rng.randi()
 	lie.frequency = 0.07
 	var summit := -INF
+	var columns := [BeyondRocks.Shell.new(), BeyondRocks.Shell.new()]
 	for ix in range(-9, 10):
 		await Pace.rest("site: giants_stair")
 		for iz in range(-6, 10):
@@ -534,20 +535,24 @@ func _giants_stair() -> void:
 			var h := maxf(0.6, rise + (g - gy))
 			if on_top:
 				summit = maxf(summit, gy + h)
-			# each a little thicker or thinner, jointed, its head worn round
-			var r := rng.randf_range(1.8, 1.93)
-			var prof: Array = [Vector2(0, 0), Vector2(r, 0)]
-			var y := rng.randf_range(1.4, 3.0)
-			while y < h + 1.2:
-				var q := r * rng.randf_range(0.955, 1.0)
-				prof.append_array([Vector2(q, y - 0.07), Vector2(q - 0.09, y), Vector2(q * 0.99, y + 0.07)])
-				y += rng.randf_range(1.3, 3.1)
-			prof.append_array([Vector2(r * 0.98, h + 1.78), Vector2(r * 0.9, h + 1.96), Vector2(r * 0.5, h + 2.0 + rng.randf_range(-0.05, 0.04)), Vector2(0, h + 1.98)])
-			tm.lathe(Vector3(p.x, gy - 2.0, p.z), prof, 6, "basalt", Vector3(rng.randfn(0.0, 0.5), 0, rng.randfn(0.0, 0.5)), false, 1.0, PI / 6.0 + rng.randfn(0.0, 0.03))
+			# split into drums, corners chipped, the head broken off askew
+			var r := rng.randf_range(1.84, 2.0)
+			var turn := PI / 6.0 + rng.randfn(0.0, 0.03)
+			var cell := PackedVector2Array()
+			for c in 6:
+				cell.append(Vector2.from_angle(turn + (c + rng.randf_range(-0.07, 0.07)) * TAU / 6.0) * r * rng.randf_range(0.95, 1.03))
+			var stand := Transform3D(Basis.from_euler(Vector3(rng.randfn(0.0, 0.008), 0, rng.randfn(0.0, 0.008))), Vector3(p.x, gy - 2.0, p.z))
+			BeyondRocks._column(columns[0 if iz < 2 else 1], rng, cell, stand, -1.5, h + 2.0)
 			var sh := CylinderShape3D.new()
 			sh.radius = 1.7
 			sh.height = h + 2.0
 			tm.add_shape(sh, Transform3D(Basis(), Vector3(p.x, gy - 2.0 + (h + 2.0) * 0.5, p.z)))
+	for c: BeyondRocks.Shell in columns:
+		await Pace.rest("site: giants_stair")
+		var stair := MeshInstance3D.new()
+		stair.name = "Columns"
+		stair.mesh = c.commit(BeyondRocks.material("basalt"), true)
+		root.add_child(stair)
 	# A lone watchtower on the summit, its crown fallen in. You can step inside.
 	var tp := Vector3(0, summit - 0.35, 16.0)
 	var stones: Array = []
@@ -827,6 +832,25 @@ func _haystack(at: Vector3, r: RandomNumberGenerator) -> void:
 		prof.append(Vector2(1.5 * sqrt(1.0 - t * t * 0.96) * (1.0 + 0.04 * sin(k * 2.3)), 2.6 * t))
 	prof.append(Vector2(0, 2.65))
 	tm.lathe(at, prof, 14, "straw", Vector3(0.05, 0, 0.03), true)
+	# forked up in layers, every one hanging ragged over the last
+	for j in 11:
+		var t := j / 11.0
+		var y := 2.6 * t
+		var rad := 1.5 * sqrt(1.0 - t * t * 0.96)
+		var n := int(maxf(rad * 15.0, 9.0))
+		var hem := []
+		for k in n:
+			hem.append([r.randf_range(-0.16, 0.03), r.randf_range(0.05, 0.13)])
+		for k in n:
+			var q := []
+			for e: Array in [[k, 0], [k + 1, 0], [k + 1, 1], [k, 1]]:
+				var a := (float(e[0]) + (j % 2) * 0.5) * TAU / n
+				var h: Array = hem[int(e[0]) % n]
+				var rr: float = rad + float(h[1]) if e[1] == 0 else 1.5 * sqrt(maxf(1.0 - pow(t + 0.13, 2.0) * 0.96, 0.02)) + 0.02
+				q.append(at + Vector3(cos(a) * rr, y + (float(h[0]) if e[1] == 0 else 0.34), sin(a) * rr) + Vector3(0.05, 0, 0.03) * t)
+			var o: Vector3 = (((q[0] as Vector3) + q[1]) * 0.5 - at) * Vector3(1, 0, 1)
+			var nn: Vector3 = (o.normalized() + Vector3(0, 0.45 + t, 0)).normalized()
+			tm.quad(q[0], q[1], q[2], q[3], "straw", [Vector2(k * 0.4, y), Vector2(k * 0.4 + 0.4, y), Vector2(k * 0.4 + 0.4, y + 0.34), Vector2(k * 0.4, y + 0.34)], [nn, nn, nn, nn])
 	tm.tube([at + Vector3(0.1, 2.3, 0), at + Vector3(0.15, 3.3, 0.05)], [0.05, 0.04], "log", 5)
 	for k in 6:
 		var a := r.randf() * TAU

@@ -156,6 +156,15 @@ static func get_mat(key: String) -> Material:
 		m = TownMats._surface([TownMats.P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
 	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
 		m = CrystalCluster.material(key.trim_prefix("crystal_"))
+	elif key.begins_with("old_"):      # cloth that has hung outdoors for years
+		var dye: Color = (SURFACES[key.trim_prefix("old_")][1] if SURFACES.has(key.trim_prefix("old_")) else TownMats.CLOTHS[key.trim_prefix("old_")][0])
+		var cm := ShaderMaterial.new()
+		cm.shader = preload("res://art/shaders/weathered_cloth.gdshader")
+		cm.set_shader_parameter("dye", dye)
+		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+		m = cm
+	elif key == "turned_soil":
+		m = TownMats._surface([TownMats.P.PLASTER, Color(0.20, 0.135, 0.085), Color(0.1, 0.07, 0.05), Vector2.ONE, {}])
 	elif key == "flame_teal":
 		m = TownMats.flame_material(Color(0.2, 0.85, 0.8))   # the castles' wardflames
 	else:
@@ -167,7 +176,7 @@ static func get_mat(key: String) -> Material:
 
 
 static func has_own(key: String) -> bool:
-	return SURFACES.has(key) or GLOWS.has(key)
+	return SURFACES.has(key) or GLOWS.has(key) or key.begins_with("old_") or key == "turned_soil"
 
 
 ## Like TownMesh.commit, but materials come from get_mat (ours first, then

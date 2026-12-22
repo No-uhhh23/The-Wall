@@ -462,11 +462,19 @@ func _teeth_cord(tooth: String, feathers: bool) -> void:
 
 # --- shell and scale -----------------------------------------------------------
 
-## One keeled scale with growth rings, point down.
+## Growth lines, -1..1: crowded toward the rim, bent and here and there missing,
+## as shell really grows (a plain sine reads as a target).
+func _growth(p: Vector2, u: float, w: float) -> float:
+	var q := Vector3(p.x, p.y, 0) / w
+	var t := 34.0 * pow(u, 1.5) + 3.4 * ns(q * 3.1) + 1.2 * ns(q * 9.0 + Vector3(5, 0, 0))
+	return sin(t) * clampf(0.55 + 1.5 * ns(q * 4.3 + Vector3(0, 7, 0)), 0.05, 1.0) * smoothstep(0.12, 0.4, u)
+
+
+## One keeled scale with growth lines, point down.
 func _one_scale(key: String, rib: String, w: float, h: float, bright := 1.0) -> void:
 	var o := shape([Vector2(0, h * 0.5), Vector2(w * 0.36, h * 0.42), Vector2(w * 0.5, h * 0.08), Vector2(w * 0.32, -h * 0.3), Vector3(0, -h * 0.5, 1), Vector2(-w * 0.32, -h * 0.3), Vector2(-w * 0.5, h * 0.08), Vector2(-w * 0.36, h * 0.42)], 5)
-	var dome := func(p: Vector2, u: float) -> float: return (1.0 - u * u) * w * 0.16 + exp(-p.x * p.x / (w * w * 0.006)) * w * 0.05 * (1.0 - u * 0.4) + 0.0025 * w * sin(u * 38.0)
-	sheet(key, o, dome, func(_p: Vector2, u: float) -> float: return bright * (0.72 + 0.16 * sin(u * 38.0) + 0.25 * u), Vector2(0, h * 0.24), 24)
+	var dome := func(p: Vector2, u: float) -> float: return (1.0 - u * u) * w * 0.16 + exp(-p.x * p.x / (w * w * 0.006)) * w * 0.05 * (1.0 - u * 0.4) + 0.0025 * w * _growth(p, u, w)
+	sheet(key, o, dome, func(p: Vector2, u: float) -> float: return bright * (0.74 + 0.1 * _growth(p, u, w) + 0.22 * u + 0.25 * ns(Vector3(p.x * 2.2, p.y * 0.35, 3) / w * 4.0)), Vector2(0, h * 0.24), 30)
 	tb(rib, [Vector3(0, h * 0.36, w * 0.14), Vector3(0, 0, w * 0.2), Vector3(0, -h * 0.46, w * 0.03)], [[0, w * 0.015], [0.4, w * 0.035], [1, w * 0.01]], {"sides": 7})
 
 
@@ -521,8 +529,8 @@ func barkplate() -> void:
 func mossback_scute() -> void:
 	at(Vector3.ZERO, turnm(-0.3, 0.3, 0.1), func():
 		sheet(A("gloss"), shape([Vector3(8.2, 0, 1), Vector3(4.1, 7.1, 1), Vector3(-4.1, 7.1, 1), Vector3(-8.2, 0, 1), Vector3(-4.1, -7.1, 1), Vector3(4.1, -7.1, 1)]),
-			func(_p: Vector2, u: float) -> float: return (1.0 - pow(u, 2.2)) * 3.4 + 0.05 * sin(u * 34.0),
-			func(_p: Vector2, u: float) -> float: return 0.65 + 0.2 * sin(u * 34.0) + 0.2 * u, Vector2.ZERO, 26)
+			func(p: Vector2, u: float) -> float: return (1.0 - pow(u, 2.2)) * 3.4 + 0.05 * _growth(p, u, 14.0),
+			func(p: Vector2, u: float) -> float: return 0.68 + 0.13 * _growth(p, u, 14.0) + 0.2 * u, Vector2.ZERO, 30)
 		var spots := []
 		for i in 9:
 			var a := rng.randf() * TAU

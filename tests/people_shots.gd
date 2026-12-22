@@ -6,7 +6,7 @@ extends SceneTree
 
 const VIEWS := {"front": [PI, 0.95, 2.05], "three": [PI * 0.82, 0.95, 2.05], "side": [PI * 0.5, 0.95, 2.05], "back": [0.15, 0.95, 2.05],
 	"front_bust": [PI, 1.42, 0.85], "front_face": [PI, 1.60, 0.42],
-	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45], "heels": [PI * 0.25, 0.14, 0.45], "toes": [PI * 0.95, 0.1, 0.4]}
+	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "cheek": [PI * 0.55, 1.62, 0.42], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45], "heels": [PI * 0.25, 0.14, 0.45], "toes": [PI * 0.95, 0.1, 0.4]}
 
 
 func _initialize() -> void:
@@ -18,6 +18,7 @@ func _go() -> void:
 	var views := ["three"]
 	var who := []
 	var run := false
+	var beard := -1
 	var tag := "people"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
@@ -26,6 +27,8 @@ func _go() -> void:
 			views = a.substr(8).split(",")
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
+		elif a.begins_with("--beard="):   # the first wears this one, the next the one after, ...
+			beard = int(a.substr(8))
 		elif a == "--run":
 			run = true
 		else:
@@ -57,6 +60,8 @@ func _go() -> void:
 		look.class_id = who[i][1] if who[i].size() > 1 else "metal"
 		look.sex = who[i][2] if who[i].size() > 2 else "male"
 		look.animate = not run
+		if beard >= 0:
+			look.features = {"beard": (beard + i) % load("res://scripts/characters/vrm_body.gd").BEARDS.size()}
 		look.is_lily = who[i][0] == "lily"
 		b.add_child(look)
 		var feet := CollisionShape3D.new()
@@ -77,6 +82,9 @@ func _go() -> void:
 			look.set_cloak_visible(false)
 			for s in look.GARB_SLOTS:
 				look.set_covered(s, true)
+		elif who[i][0].begins_with("folk"):
+			look.set_cloak_visible(false)
+			look.set_garb(who[i][0], Color.from_hsv(fposmod(0.08 + i * 0.29, 1.0), 0.45, 0.42))
 		elif not who[i][0] in ["garb", "lily"]:
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])

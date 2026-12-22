@@ -10,6 +10,7 @@ extends SceneTree
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
+##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
 ##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
@@ -112,7 +113,7 @@ func _collect() -> void:
 		var eye := Vector3(n[0], _ground(n[0], n[1]) + n[2], n[1])
 		shots.append([v.get_slice(":", 0), eye, eye - Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)).z * 10.0])
 	for s in sites:
-		for l: Node3D in get_nodes_in_group("beyond_landmarks"):
+		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
 			if s == "all" or String(l.name).to_lower().contains(s.to_lower()):
 				_around("%s_near" % l.name, l.global_position, 22.0, 35.0, 3.0)
 				_around("%s_far" % l.name, l.global_position, 120.0, 35.0, 8.0)
@@ -126,7 +127,8 @@ func _collect() -> void:
 				eye = Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
 				if args.has("north"):
 					eye.z = rng.randf_range(-5600.0, -2300.0)
-				if scene.gen.height_at(eye.x, eye.z) > 2.0 and scene.gen.normal_at(eye.x, eye.z).y > 0.88:
+				if scene.gen.height_at(eye.x, eye.z) > 2.0 and scene.gen.normal_at(eye.x, eye.z).y > 0.88 \
+						and (not args.has("region") or BeyondWorldGen.Biome.keys()[scene.gen.biome_at(eye.x, eye.z)] == args.region):
 					break
 			else:
 				eye = Vector3(rng.randf_range(-110, 110), 0, rng.randf_range(-150, 32))
@@ -134,7 +136,7 @@ func _collect() -> void:
 					break
 		eye.y = _ground(eye.x, eye.z) + 1.8
 		var way := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
-		shots.append(["r%s_%02d" % [args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
+		shots.append(["%s%s_%02d" % [args.get("region", "r"), args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
 
 
 ## Each monster alone on the first spot, out of its brain's hands.
