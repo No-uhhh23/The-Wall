@@ -85,6 +85,7 @@ const LOOKS := {
 		"stars": 0.45, "haze_strength": 0.45, "saturation": 1.0,
 	},
 }
+const BETWEEN_LIGHTS := 1.3    # more ambient light while sun and moon are both low
 const DAY_DEFAULTS := {
 	"zenith": Color(0.22, 0.42, 0.78), "horizon": Color(0.7, 0.82, 0.92), "haze": Color(0.95, 0.92, 0.86),
 	"sky_sun": Color(1.0, 0.94, 0.8), "cloud": Color(1.0, 0.98, 0.95), "cloud_shade": Color(0.62, 0.66, 0.8),
@@ -311,6 +312,10 @@ func update_now() -> void:
 		var env := _driving
 		env.ambient_light_color = k["ambient"]
 		env.ambient_light_energy = float(k["ambient_energy"]) * float(_base.get("ambient_energy", 1.0)) / maxf(float(_day_look.get("ambient_energy", 1.0)), 0.01)
+		# Between sunset and moonrise (and again before dawn) neither one lights the
+		# ground; without this it was darker at 19:00 than at midnight.
+		var lit := smoothstep(-0.06, 0.2, sun.y) if sun_up else smoothstep(-0.06, -0.2, sun.y) * smoothstep(-0.04, 0.2, moon.y)
+		env.ambient_light_energy *= 1.0 + BETWEEN_LIGHTS * (1.0 - lit) * (1.0 - gloom)
 		env.ambient_light_sky_contribution = float(k["sky_contrib"])
 		env.fog_light_color = k["fog"]
 		env.fog_density = float(_base.get("fog_density", 0.001)) * float(k.get("fog_mult", 1.0))

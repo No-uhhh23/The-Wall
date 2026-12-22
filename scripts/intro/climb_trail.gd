@@ -296,6 +296,12 @@ func _rock_info(x: float, y: float) -> Vector2:
 			var g := smoothstep(9.0, 3.5, dx)
 			d = lerpf(d, minf(d, vista_d(x, y) + 0.4 + dx * 0.12), g)
 			shelter = maxf(shelter, g * 0.9)
+	# The Smugglers' Shelf hangs west of the stream's falls and behind them
+	# (SecretBuilder._shelf): the rock stays back from its steps.
+	if y > -18.0:
+		var by := x - town_falls_x
+		var room := smoothstep(-30.0, -23.0, by) * smoothstep(17.0, 13.0, by) * smoothstep(-18.0, -13.0, y)
+		d = lerpf(d, minf(d, vista_d(x, y) + 0.5), room)
 	# The spring's cave mouth.
 	var cave := Vector2(x - falls_x, (y - falls_top - 2.5) * 1.25).length()
 	if cave < 5.0:

@@ -79,6 +79,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
   corner only out of view and onto free ground (`_free_ground`); before, two of them could land
   inside each other. Fights and companions still jump at walls in their own code.
+- Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
+  `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
+  `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
+- Terrace walls: real stones on the face (`town_terraces.gd` `_facing`), torn ends instead of piers.
+- Signs: `Carving.post` holds the board BETWEEN its legs. The letter shaders hide letters seen from behind; without
+  that the back's words showed through the front, mirrored, from about 15 m. `outpost_tour.gd` views: `sign <n>`.
+- Bare patches in plaster are drawn in `town_surface.gdshader` (pattern 6): coat, undercoat, round stones, shadow.
 - Before removing a function here, search `scripts/beyond/` too: the sites
   there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
@@ -3714,6 +3721,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People who fight with a plain kind of weapon (`WeaponData.make("sword")`) show a real one through `Equipment.carry` (list: `CARRIED`). It
   is only for show: their combat numbers don't change.
 - Swimming: `CharacterLook._pose_swim`. Pictures: `tests/swim_shots.gd`.
+- The dead lie on the ground they fell on: `GroundRest` (`scripts/combat/ground_rest.gd`) fits a plane under the body, tilts it, lets it slide on
+  steep ground and stop at obstacles; made by `Mob._die` and `Combatant._on_died`, and `LootBag.follow` keeps the loot and ring with it. Checks:
+  `tests/rest_test.gd` (every monster, 0-50 degrees), pictures on real slopes: `tests/rest_shots.gd`. Left: the Rootwarden dies propped on its long arms.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.

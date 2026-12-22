@@ -295,9 +295,37 @@ func beyond_spots(gen: BeyondWorldGen, landmarks: Variant) -> Dictionary:
 				nearest = s
 		var to := nearest - best
 		yaw = atan2(to.x, to.y)
+		if String(p.form) in ["grotto", "vault"]:
+			yaw = _open_side(gen, best, yaw, 7.6 if p.get("deep", false) or p.form == "vault" else 5.6)
 		placed[p.id] = [Vector3(best.x, gen.height_at(best.x, best.y), best.y), yaw]
 	_spots_cache[key] = placed
 	return placed
+
+
+## The heading nearest to `yaw` with no bank of land standing before the door
+## (R: the chamber's radius, as SecretBuilder._grotto lays it out).
+func _open_side(gen: BeyondWorldGen, at: Vector2, yaw: float, R: float) -> float:
+	var best := yaw
+	var least := INF
+	for turn: float in [0.0, 25.0, -25.0, 50.0, -50.0, 80.0, -80.0, 110.0, -110.0, 145.0, -145.0, 180.0]:
+		var a := yaw + deg_to_rad(turn)
+		var ahead := Vector2(sin(a), cos(a))
+		var c := at - ahead * 3.0
+		var sill := gen.height_at(at.x + ahead.x * (R + 2.0), at.y + ahead.y * (R + 2.0))
+		for k in 12:
+			var d := Vector2.from_angle(TAU * k / 12.0) * (R + 0.5)
+			sill = maxf(sill, gen.height_at(c.x + d.x, c.y + d.y))
+		var bank := -INF
+		for d: float in [5.0, 7.0, 10.0, 13.0, 17.0]:
+			for side: float in [-2.0, 2.0]:
+				var q := at + ahead * (R + d) + ahead.orthogonal() * side
+				bank = maxf(bank, gen.height_at(q.x, q.y) - sill)
+		if bank < 1.2:
+			return a
+		if bank < least:
+			least = bank
+			best = a
+	return best
 
 
 func _pick_spot(gen: BeyondWorldGen, p: Dictionary, cands: Array, avoid: Array, chosen: Array, spawn_xz: Array,
@@ -439,8 +467,9 @@ func _build_outpost(s: Node) -> void:
 				var x := -95.0   # on the open face, well west of the fissure
 				var face: Variant = _ray(Vector3(x, Rise.H + 1.5, -288.0), Vector3(x, Rise.H + 1.5, -340.0))
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
-				pos = Vector3(x, 0, fz + 2.8)
-				pos.y = _ground_at(x, fz + 6.0)
+				# far enough out that the altar and tablet (4.2 m behind this) stand clear of the Wall
+				pos = Vector3(x, 0, fz + 6.2)
+				pos.y = _ground_at(x, fz + 9.0)
 				await _clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
 			"moonstone":
 				var sp := Vector3(68, 0, -178)

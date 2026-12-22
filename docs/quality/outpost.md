@@ -100,7 +100,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Cave water | todo | the cave thread has these | good |
 | Cave doorways (16) | todo | the cave thread has these | |
 | View off the cliff | ok | day | |
-| Sky, sun, moon and stars | ok | day and night | |
+| Sky, sun, moon and stars | ok | day and night | good, six hours of the day |
 | Town lamps and windows at night | ok | 22:00 on Lantern Way, plaza, north road | |
 
 ## Market stalls
