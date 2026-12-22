@@ -84,7 +84,7 @@ def height(x):
     """How tall the wave stands along the crest (1 = full). It peaks over the
     road and falls off steeply east of it; westward it runs down in one long
     open shoulder, so that from the south too it is a wave and no hill."""
-    k = np.array([[-1760, .10], [-1560, .24], [-1280, .39], [-960, .54], [-640, .69], [-340, .84], [-120, .95], [40, 1.0], [170, .99],
+    k = np.array([[-2120, .0], [-1960, .02], [-1760, .11], [-1560, .24], [-1280, .39], [-960, .54], [-640, .69], [-340, .84], [-120, .95], [40, 1.0], [170, .99],
                   [270, .93], [350, .72], [430, .40], [520, .16], [640, .06], [900, .02]])
     h = sum(np.interp(x + o, k[:, 0], k[:, 1]) for o in np.linspace(-45, 45, 9)) / 9
     return h * (1 + 0.035 * noise2(x / 190, x * 0, 5) + 0.012 * noise2(x / 60, x * 0, 6))
@@ -210,7 +210,7 @@ def arclen_table(knots, m=1200):
     return t, d
 
 
-def build(step_x=6.0, step_v=6.0, x0=-1760.0, x1=900.0, detail=True):
+def build(step_x=6.0, step_v=6.0, x0=-2120.0, x1=900.0, detail=True):
     nx = int((x1 - x0) / step_x) + 1
     xs = np.linspace(x0, x1, nx)
     t, d = arclen_table(CURL)
@@ -357,17 +357,64 @@ def crown(w, clear):
         i = int(RNG.choice(ix)); a = RNG.exponential(1.0)
         q = np.array([w["X"][ck, i] + RNG.normal(0, 14), w["Y"][ck, i] + 5 + 24 * a * RNG.random() + 8 * a, w["Z"][ck, i] - 45 * a])
         drops.append([*q, 0.5 + 2.6 * RNG.random() ** 3])
-    ico = [icosphere(0), icosphere(1)]
+    ico = [icosphere(0), icosphere(1), icosphere(2)]
     for x, y, z, r in drops:
         if np.hypot(x - clear[0], z - clear[2]) < 50 + r and y < clear[1] + 26:
             continue           # nothing hangs in the way of the highest house
         st = 1 + 0.5 * RNG.random()
-        ico_v, ico_f = ico[1 if r > 2.0 else 0]
+        ico_v, ico_f = ico[2 if r > 7.0 else 1 if r > 2.0 else 0]
         v = ico_v * [r, r * st, r] + [x, y, z]
         vs.append(v); ns.append(ico_v); fs.append(ico_f + count); count += len(v)
-        cs.append(np.tile([0.95, 0.35, 1, 1], (len(v), 1)))
+        cs.append(np.tile([0.95, 0.35, 1, 0], (len(v), 1)))
         uvs.append(np.stack([v[:, 0] / 100, v[:, 1] / 100], 1))
     return np.concatenate(vs), np.concatenate(ns), np.concatenate(fs), np.concatenate(cs), np.concatenate(uvs)
+
+
+def spray(w, clear):
+    """What the wind tears off it, for unfallen_spray.gdshader: three veils that
+    stand up from the crest and lean back, and a torn fringe along the lip.
+    UV.x runs along the crest in hundreds of metres, UV.y 0 at the root .. 1 at
+    the end; COLOR = (0 veil / 1 fringe, which veil, 0, how thick)."""
+    nv, nx = w["X"].shape
+    P = np.stack([w["X"], w["Y"], w["Z"]], -1)
+    out_v, out_f, out_c, out_uv = [], [], [], []
+    count = 0
+
+    def sheet(rows, kind, layer, strength):
+        nonlocal count
+        k = len(rows); g = np.stack(rows)
+        out_v.append(g.reshape(-1, 3)); out_f.append(grid_faces(k, g.shape[1]) + count); count += k * g.shape[1]
+        out_c.append(np.stack([np.full(k * g.shape[1], kind), np.full(k * g.shape[1], layer), np.zeros(k * g.shape[1]), np.tile(strength, k)], 1))
+        u = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(g[0], axis=0), axis=1))]) / 100
+        out_uv.append(np.stack([np.tile(u, k), np.repeat(np.linspace(0, 1, k), g.shape[1])], 1))
+
+    def even(line, width):
+        n = len(line); a = np.arange(n)
+        q = np.exp(-0.5 * ((a[:, None] - a[None]) / width) ** 2); q /= q.sum(1, keepdims=True)
+        return q @ line
+
+    ix = np.arange(0, nx, 2)
+    b = smooth(0.12, 0.75, w["B"][0, ix])
+    top = np.argmax(w["Y"], axis=0)[ix]
+    ridge = even(P[top, ix], 3.0)
+    free = smooth(70, 150, np.hypot(ridge[:, 0] - clear[0], ridge[:, 2] - clear[2]))   # none blows through the house
+    for layer, (behind, tall, back) in enumerate([(6, 130, 90), (34, 185, 150), (70, 120, 190)]):
+        size = tall * (0.45 + 0.55 * b) * (1 + 0.35 * noise2(ridge[:, 0] / 130, ridge[:, 0] * 0, 91 + layer))
+        rows = [ridge + np.stack([-0.25 * back * s * b, -16 - behind * 0.12 + (size + 16) * s ** 0.8, -behind - back * s * s * (0.5 + 0.5 * b)], 1) for s in np.linspace(0, 1, 7)]
+        sheet(rows, 0.0, layer / 2.0, b * (0.35 + 0.65 * free))
+    # The fringe: from a little way up the lip's outside to below its edge.
+    tip = int(np.argmin(np.abs(w["T"][:, 0] - TIP - 0.1)))
+    up = int(np.argmin(np.abs(w["T"][:, 0] - TIP + 1.0)))
+    edge = P[tip]; above = P[up]
+    fall = edge - above; fall /= np.linalg.norm(fall, axis=1, keepdims=True) + 1e-9
+    bb = smooth(0.35, 0.8, w["B"][0])
+    rows = [P[r] + w["N"][r] * 2.5 for r in np.linspace(up, tip, 5).astype(int)]
+    drop = 30 * (0.6 + 0.4 * bb)[:, None]
+    rows += [rows[-1] + fall * drop * s + np.array([0, -1.0, 0.25]) * drop * s * s * 0.5 for s in (0.35, 0.7, 1.0)]
+    sheet(rows, 1.0, 0.0, bb)
+    v = np.concatenate(out_v)
+    n = np.tile([0.0, 0.0, 1.0], (len(v), 1))
+    return v, n, np.concatenate(out_f), np.concatenate(out_c), np.concatenate(out_uv)
 
 
 def icosphere(sub):
@@ -504,6 +551,9 @@ def main():
     write_glb(os.path.join(OUT, "wave.glb"), [("Wave", v, n, f, col, uv)])
     cr = crown(w, spot)
     write_glb(os.path.join(OUT, "crown.glb"), [("Crown", cr[0], cr[1], cr[2], cr[3], cr[4])])
+    sp = spray(w, spot)
+    write_glb(os.path.join(OUT, "spray.glb"), [("Spray", *sp)])
+    print("spray", len(sp[2]), "tris")
     print("wave", len(v), "verts", len(f), "tris; crown", len(cr[2]), "tris; thin", thin.min(), thin.mean(), thin.max())
     print("top", v[:, 1].max(), "lip z", v[:, 2].max())
 

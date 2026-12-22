@@ -68,7 +68,7 @@ float shadow_of(vec3 v, float ground_y, float facing, float deep, float along, f
 	vec3 p = v_world - v * deep / max(facing, 0.35);
 	float h = (v_world.y - ground_y) / size;
 	h += (p.y - v_world.y) / size * 0.35;
-	vec2 uv = vec2((p.z / size + along + stride) / 64.0, 1.0 - (h + 0.15) / 6.0);
+	vec2 uv = vec2(((p.z - stride) / size + along) / 64.0, 1.0 - (h + 0.15) / 6.0);
 	if (uv.y < 0.0 || uv.y > 1.0) {
 		return 0.0;
 	}
