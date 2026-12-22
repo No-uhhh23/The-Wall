@@ -73,7 +73,8 @@ func _initialize() -> void:
 	MountCatalog.set_active("courser")
 	var scene: Node = load(BeyondTravel.BEYOND_SCENE).instantiate()
 	root.add_child(scene)
-	for i in 3000:   # world_ready, or give up after ~50 s (a broken scene)
+	var give_up := Time.get_ticks_msec() + 240000   # (a broken scene; a busy cloud machine needs 150 s)
+	while Time.get_ticks_msec() < give_up:
 		await process_frame
 		if scene.get("ready_to_play"):
 			break
@@ -224,7 +225,8 @@ func _initialize() -> void:
 	root.add_child(shop)
 	shop.open()   # not awaited: it waits for close()
 	await process_frame
-	_check(shop.is_open and shop._list.get_child_count() == MountCatalog.MOUNTS.size(), "the Stables screen lists every mount")
+	_check(shop.is_open and shop._list.get_child_count() == MountCatalog.MOUNTS.filter(func(m): return not m.get("hidden", false)).size(),
+			"the Stables screen lists every mount for sale")
 	shop.select("drake")
 	_check(shop._buy.disabled, "can't buy the drake with 500 gold")
 	shop.select("courser")

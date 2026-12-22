@@ -142,6 +142,10 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   the house in Candlewake (`SaveGame.extra.town_home`, bed and a chest of its own); the mount `tideray` (`"hidden": true` in MountCatalog; no legs, so its body is `scripts/mounts/mount_ray.gd`); a title per town in the Chronicle.
 - **Voices**: 24 people, 567 lines, Qwen3-TTS like Lily's customers. `tools/voices/dump_towns.gd` writes `town_lines.tsv`, `town_cast.py --design <names>` casts, `town_cast.py` records. Changing a spoken line means recording it again.
 - **Test**: `tests/town_quests_test.gd -- town=stillreed end=0` (about 80 s; `end` 0..2; `save=<cfg>` to go on from an old save; `rough` gets every step wrong once first), and `-- paper` (seconds: names, branches, recordings).
+  It also checks that every quest object stands free of houses, props and water (`_open_spot`: steps can ask for a height with `"level": [lo, hi]`
+  and for a turned ring with `"turn"`). Run it after moving anything in a town. `shots=<dir>` with xvfb takes a picture of every place.
+- **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
+- **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
 ## The bigger land beyond (Dec 22)
