@@ -111,7 +111,7 @@ class Things:
     def lanterns(s, L):
         for x, z, deg, lit in L:
             if not s.inside(x, z): continue
-            r = s.rng; y = s.ground([(x, z)])[0]; a = math.radians(deg); d = np.array([math.cos(a), 0, math.sin(a)]); o = np.array([x, y, z]); lean = d * -.10 + r.normal(size=3) * [.05, 0, .05]; h = 2.55
+            r = s.rng; y = s.ground([(x, z)])[0]; assert not np.isnan(y), ('lantern in the rock', x, z); a = math.radians(deg); d = np.array([math.cos(a), 0, math.sin(a)]); o = np.array([x, y, z]); lean = d * -.10 + r.normal(size=3) * [.05, 0, .05]; h = 2.55
             post = [o + [0, -.2, 0], o + lean * .4 + [0, .9, 0], o + lean * .7 + [0, 1.7, 0], o + lean + [0, h, 0]]; P, T = tube(post, [.085, .075, .07, .055], 8, .10, int(x * 7) & 255); s.parts.append(Part(P, T, layer=6, tint=(.8, .78, .75))); s.solid.append(tube(post, .16, 5))
             arm = [o + lean * .85 + [0, 2.18, 0], o + lean + d * .3 + [0, 2.4, 0], o + lean + d * .62 + [0, 2.46, 0]]; P, T = tube(arm, [.045, .04, .03], 7, .08); s.parts.append(Part(P, T, layer=6, tint=(.8, .78, .75)))
             c = arm[-1] + [0, -.42, 0]; s.wire(arm[-1] + [0, .03, 0], c + [0, .24, 0], .008)
@@ -137,6 +137,27 @@ class Things:
                 prof = [(.74, .0), (.68, .34), (.50, .66), (.22, .90), (-.06, 1.), (-.12, .93), (.02, .35), (.05, .1)]; P, T = lathe([(tip + [0, w * a, 0], max(w * q, 1e-4)) for a, q in prof], 9)
                 e = np.repeat([.34, .36, .42, .55, .8, 1., .9, .7], 9); s.parts.append(Part(P, T, layer=2, tint=np.array(col) * .9 + .1, emit=e * r.uniform(.7, 1.)))
             if top: c = np.mean(top, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .45, 0]).tolist(), c=col, e=14. * n, r=.5))
+
+
+    def crystals(s, L):
+        """Prisms bursting from one root, lit from inside, brightest at the tips."""
+        r = s.rng
+        for x, z, size, n, col in L:
+            if not s.inside(x, z): continue
+            y = s.ground([(x, z)])[0]
+            if np.isnan(y): print('crystal in the rock', x, z); continue
+            col = np.array(col); root = np.array([x, y - .25, z]); tips = []
+            for k in range(n):
+                t = k / n; a = r.random() * 6.3; tilt = .12 + 1.0 * t * r.uniform(.7, 1.1); d = np.array([math.cos(a) * math.sin(tilt), math.cos(tilt), math.sin(a) * math.sin(tilt)]); h = size * (1 - .65 * t) * r.uniform(.75, 1.1); w = h * r.uniform(.10, .16); o = root + np.array([math.cos(a), 0, math.sin(a)]) * size * .22 * t
+                u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(d, u); g = np.arange(6) / 6 * 2 * math.pi + r.random(); f = 1 + r.normal(size=6) * .13; e = (np.cos(g) * f)[:, None] * u + (np.sin(g) * f)[:, None] * v
+                A_, B_ = o + e * w * .8, o + d * h * .80 + e * w + np.outer(r.normal(size=6) * w * .25, d); tip = o + d * h + e[0] * w * .3; tips.append(tip); P, T, E = [], [], []
+                for i in range(6):
+                    j = (i + 1) % 6; m = len(P); P += [A_[i], A_[j], B_[j], B_[i], B_[i], B_[j], tip]; T += [(m, m + 2, m + 1), (m, m + 3, m + 2), (m + 4, m + 6, m + 5)]; q = r.uniform(.8, 1.15); E += [.30 * q, .30 * q, .62 * q, .62 * q, .60 * q, .60 * q, .95 * q]
+                P, T = np.array(P), np.array(T); f0 = np.cross(P[T[0, 1]] - P[T[0, 0]], P[T[0, 2]] - P[T[0, 0]])
+                if f0 @ (P[T[0]].mean(0) - o - d * h * .4) < 0: T = T[:, ::-1]
+                s.parts.append(Part(P, T, layer=2, tint=col * .85 + .15, emit=np.array(E)))
+                if h > 1.2: s.solid.append((P, T))
+            c = np.mean(tips, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .3, 0]).tolist(), c=col.tolist(), e=520. * size, r=.7))
 
 
 def normal(T, P): return normals(P, T)

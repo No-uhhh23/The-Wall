@@ -35,6 +35,7 @@ void fragment() {
 	vec2 uv = vec2(0.5 + atan(at.x, -at.z) / TAU, acos(clamp(at.y, -1.0, 1.0)) / PI);
 	vec4 c = textureLod(room, uv, 0.6);
 	c *= c * 4.0;
+	c = pow(c, vec4(0.65)) * 1.3;
 	float f = 0.05 + 0.95 * pow(1.0 - max(dot(-d, n), 0.0), 4.0);
 	ALBEDO = (c.rgb + c.a * sky_light) * f * 1.25 / max(mix(0.62, 1.0, f), 0.01) + vec3(0.002, 0.008, 0.010);
 	ALPHA = mix(0.62, 1.0, f);

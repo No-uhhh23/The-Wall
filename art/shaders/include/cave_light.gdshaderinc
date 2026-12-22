@@ -3,7 +3,7 @@
 uniform vec3 lamp_light = vec3(1.0, 0.62, 0.30);
 uniform vec3 sky_light = vec3(0.9, 0.95, 1.0);
 uniform vec3 glow_light = vec3(1.0);
-uniform vec3 dark = vec3(0.15, 0.19, 0.27);      // so nothing is ever plain black
+uniform vec3 dark = vec3(0.27, 0.33, 0.46);      // so nothing is ever plain black
 
 varying vec3 v_light;
 varying vec3 v_way;
@@ -22,6 +22,6 @@ vec3 unfold(vec2 e) {
 vec3 baked(vec3 n, vec3 fine, vec3 way) {
 	float turn = clamp((dot(fine, way) + 0.22) / (max(dot(n, way), 0.0) + 0.22), 0.0, 2.2);
 	float m = max(v_light.r, max(v_light.g, v_light.b)) + 1e-4;
-	return v_light / m * pow(m, 0.72) * 1.25 * mix(1.0, turn, 0.9)      // (lifted: light carries further than it would)
-		 + dark * v_open * (0.75 + 0.25 * fine.y);
+	return v_light / m * pow(m, 0.60) * 1.15 * mix(1.0, turn, 0.9)      // (lifted: light carries further than it would)
+		 + dark * mix(0.4, 1.0, v_open) * (0.75 + 0.25 * fine.y);
 }

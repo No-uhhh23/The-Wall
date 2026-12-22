@@ -11,8 +11,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const CAVE_TOP := -670.0       # north end of the outpost chart (z)
 const CAVE_X := 145.0          # the cave lies within this of x 0
-const CAVE_STEP := 2.0         # metres between cave samples
-const PLAN_VERSION := 2       # bump when _cave_plan changes
+const CAVE_STEP := 2.0         # metres between cave samples (as in tools/cave/build.py)
 const TRAIL_PX := 2048         # 2 m a pixel
 
 static var outpost_chart: Texture2D
@@ -41,37 +40,14 @@ static func make_outpost(host: Node) -> void:
 	var scene := host.get_tree().current_scene
 	var cave := scene.find_child("Cavern", true, false) as WallCavern if scene else null
 	var out := {}
-	# Worked out once and read back from user://cache while the cave is unchanged.
-	var plan := PackedByteArray()
-	if cave:
-		plan = await Pace.cached("cavern_plan", [PLAN_VERSION, WallCavern.MESH_VERSION, CAVE_TOP, CAVE_X, CAVE_STEP],
-			func() -> PackedByteArray: return _cave_plan(cave), "minimap: cave plan")
+	# Drawn with the cave itself (tools/cave/build.py): air and rock from above.
+	var plan := FileAccess.get_file_as_bytes(CaveModel.DIR + "plan.bin") if cave else PackedByteArray()
 	if not is_instance_valid(host):
 		return
 	await Pace.on_worker(func() -> void: _join(photo, plan, out), "minimap: chart")
 	outpost_level = out.level
 	outpost_rect = out.rect
 	outpost_chart = ImageTexture.create_from_image(out.img)
-
-
-## Cave air (255) and rock (0) seen from above at chest height, softened.
-static func _cave_plan(cave: WallCavern) -> PackedByteArray:
-	var w := int(CAVE_X * 2.0 / CAVE_STEP)
-	var h := int((WallCavern.FACE_Z - CAVE_TOP) / CAVE_STEP)
-	var out := PackedByteArray()
-	out.resize(w * h)
-	for y in h:
-		var z := CAVE_TOP + (y + 0.5) * CAVE_STEP
-		for x in w:
-			var wx := -CAVE_X + (x + 0.5) * CAVE_STEP
-			# Tunnels rise and sink: open at any walking height counts as open.
-			var y0 := cave.floor_y(wx, z)
-			var d := INF
-			for up: float in [1.6, 3.5, 6.0]:
-				d = minf(d, cave.sdf(Vector3(wx, y0 + up, z)))
-			var v := clampf(0.5 - d / 6.0, 0.0, 1.0)
-			out[y * w + x] = int(v * 255.0)
-	return out
 
 
 static func _join(photo: Image, air: PackedByteArray, out: Dictionary) -> void:

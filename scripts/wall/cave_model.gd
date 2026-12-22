@@ -74,7 +74,7 @@ func _process(delta: float) -> void:
 ## Mixes the baked light for this moment.
 func _set_light(t: float) -> void:
 	var night := WorldTime.night_amount()
-	var sky := DAY.lerp(MOON * 0.55, night)
+	var sky := DAY.lerp(MOON * 0.7, night)
 	var flick := 1.0 + 0.07 * sin(t * 7.3) * sin(t * 3.1 + 1.0) + 0.05 * sin(t * 12.7 + 2.0)
 	var breath := 1.0 + 0.12 * sin(t * 0.7)
 	var lamp := LAMP * flick

@@ -69,7 +69,7 @@ def main(spp=24, area=None, draft=False):
     if hi[2] > -372:      # the tall crack apart from the low halls; the two grids share a row of cells
         k = math.ceil((-372. - lo[2]) / F.VOX) + 1; q = math.ceil((max(lo[0], -20.) - lo[0]) / F.VOX); top = lo[2] + (k - 1) * F.VOX
         boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 24.), 97., hi[2]]))]
-    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.lanterns(layout.LANTERNS); th.fungus(layout.FUNGUS); say('things', len(th.parts))
+    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); L, G = layout.grown(p, A); th.lanterns(L); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
     T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
@@ -96,7 +96,7 @@ def main(spp=24, area=None, draft=False):
     D = np.zeros_like(P)
     for l in L:
         v = np.array(l['p']) - P; d2 = (v * v).sum(1) + .3; u = v / np.sqrt(d2)[:, None]; D += u * (l['e'] / d2 * np.clip((u * Nn).sum(1) + .1, 0, 1))[:, None]
-    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); solid(boxes, A, th)
+    D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
     json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
     for i, q in enumerate([] if draft else pools): pano(q['p'], obs, f'{OUT}/pool_{i}.png')
@@ -134,6 +134,12 @@ def write(G, R, D):
 def solid(boxes, A, th):
     """What people bump into: the same rock, coarser, with the big stones and posts."""
     M = [F.mesh(a, b, A, .8) for a, b in boxes]; S = [m[0][m[2]] for m in M] + [P[T] for P, T in th.solid]; S = np.vstack(S).astype('<f4'); S.tofile(OUT + '/solid.f32'); print('solid', len(S), flush=True)
+
+
+def chart(A):
+    """The caves from above at walking height, for the round map (MiniCharts): 255 air, 0 rock."""
+    x = -145 + (np.arange(145) + .5) * 2; z = -670 + (np.arange(185) + .5) * 2; X, Z = np.meshgrid(x, z); y = np.array([F.floor_at(A[0], u, v) for u, v in zip(X.ravel(), Z.ravel())])
+    d = np.min([F.ask(np.c_[X.ravel(), y + up, Z.ravel()], *A) for up in (1.6, 3.5, 6.)], 0); (np.clip(.5 - d / 6, 0, 1) * 255).astype(np.uint8).tofile(OUT + '/plan.bin')
 
 
 def pano(q, obs, path):

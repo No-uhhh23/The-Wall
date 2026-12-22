@@ -47,6 +47,7 @@ func _initialize() -> void:
 	shp.set_faces(FileAccess.get_file_as_bytes(dir + "/solid.f32").to_vector3_array())
 	ResourceSaver.save(shp, "res://models/cave/solid.res", ResourceSaver.FLAG_COMPRESS)
 	DirAccess.copy_absolute(dir + "/cave.json", ProjectSettings.globalize_path("res://models/cave/cave.json"))
+	DirAccess.copy_absolute(dir + "/plan.bin", ProjectSettings.globalize_path("res://models/cave/plan.bin"))
 	for i in (JSON.parse_string(FileAccess.get_file_as_string(dir + "/cave.json")).pools as Array).size():
 		var im := Image.load_from_file(dir + "/pool_%d.png" % i)
 		im.save_webp(ProjectSettings.globalize_path("res://art/cave/pool_%d.webp" % i), true, 0.9)

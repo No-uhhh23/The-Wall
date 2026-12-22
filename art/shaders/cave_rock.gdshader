@@ -100,7 +100,7 @@ void fragment() {
 			lay(r, 1.0, q, dx.xz / 4.1, dy.xz / 4.1, ROCK, vec3(1, 0, 0), vec3(0, 0, -1));
 			g = blend(g, r, bare);
 		}
-		g.c.rgb *= mix(vec3(1.0), vec3(1.42, 1.30, 1.14), v_w.b);      // feet have worn the way pale
+		g.c.rgb *= mix(vec3(1.0), vec3(1.30, 1.22, 1.10), v_w.b);      // feet have worn the way pale
 		if (fl < 0.99) s = blend(s, g, fl); else s = g;
 	}
 	vec3 col = s.c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b);

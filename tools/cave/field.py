@@ -142,7 +142,7 @@ def path_near(x, z, routes):
 def ground(x, z, b, fl, routes, pools, doors):
     """Height of the floor. b: the bare shape's distance here (-: how far from the walls)."""
     y = floor_at(fl, x, z); off = path_near(x, z, routes); dd = 1e9
-    for q in doors: dd = min(dd, math.hypot(x - q[0], z - q[2]))
+    for q in doors: dd = min(dd, seg2(x, z, q[0], q[2], q[0] - q[3] * 16, q[2] - q[4] * 16))      # (the passage behind it too)
     calm = ss(4.5, 9.0, dd); inn = ss(-306.0, -318.0, z)
     # scree against the walls, never on the way or before a doorway
     t = ss(-6.0, 0.5, b) * calm * ss(0.3, 4.0, off) * inn

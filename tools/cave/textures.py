@@ -27,18 +27,18 @@ def scan(layer, tint, sat=.35, gain=1., contrast=1.):
     return np.dstack([np.clip(c, 0, 1), h]), np.dstack([n[..., 0], n[..., 1], n[..., 2], cav])
 
 
-def made(col, h, rough, depth=1.):
+def made(col, h, rough, depth=1., pit=2.2):
     h = T.N01(h); c, r = T.finish(col, h, 0, depth, oils=1); h8 = h
-    return np.dstack([c, h8]), np.dstack([r[..., 0], 1 - r[..., 1], np.broadcast_to(np.asarray(rough, float), (N, N)), np.clip(.5 + (h - T.blur(h, 12)) * 2.2, 0, 1)])
+    return np.dstack([c, h8]), np.dstack([r[..., 0], 1 - r[..., 1], np.broadcast_to(np.asarray(rough, float), (N, N)), np.clip(.5 + (h - T.blur(h, 12)) * pit, 0, 1)])
 
 
 def flow():
     """Flowstone: smooth wet calcite, faint streaks where water runs, knobbly here and there, old stains."""
-    st = T.noise(1, 2.6, 1, 26, 1., 4.); knob = T.noise(2, 2.0, 14, 90); fine = T.noise(4, 1.3, 40, 400); lip = T.noise(3, 2.3, 4, 60, 2.6, 1.)
-    d, d2, _, _ = T.cells(7, 26, 1.); pop = T.S(.55, .1, d) * T.S(.3, 1.4, T.noise(8, 2.4, 2, 10)); drip = T.S(.7, 2.2, T.noise(5, 1.9, 5, 70, 1., 11.)); stain = T.S(.5, 1.9, T.noise(6, 2.4, 1, 9))
-    h = .5 + .10 * st + .05 * knob + .06 * np.abs(lip) + .13 * pop + .012 * fine
-    c = T.ramp(T.N01(st + .35 * knob), (0, '7d7468'), (.45, 'a59b8b'), (1, 'c9c0b0')); c = T.mix(c, '8a6a4c', stain * .55); c = T.mix(c, '4f4a45', drip * .5); c = c * (1 + .035 * fine[..., None])
-    return made(c, h, np.clip(.34 + .08 * fine + .1 * stain, .15, .8), .55)
+    st = T.noise(1, 2.8, 1, 22, 1., 4.); knob = T.noise(2, 2.6, 5, 26); fine = T.noise(4, 1.3, 40, 400)
+    drip = T.S(.7, 2.2, T.noise(5, 1.9, 5, 70, 1., 11.)); stain = T.S(.5, 1.9, T.noise(6, 2.4, 1, 9))
+    h = .5 + .12 * st + .05 * knob
+    c = T.ramp(T.N01(st + .35 * knob), (0, '7d7468'), (.45, 'a59b8b'), (1, 'c9c0b0')); c = T.mix(c, '8a6a4c', stain * .35); c = T.mix(c, '4f4a45', drip * .28); c = c * (1 + .035 * fine[..., None])
+    return made(c, h, np.clip(.34 + .08 * fine + .1 * stain, .15, .8), .8, 1.2)
 
 
 def rubble():
@@ -63,7 +63,7 @@ def iron():
 
 
 def main():
-    S = {'rock': lambda: scan(10, (.40, .355, .325), .4, contrast=1.25), 'pale': lambda: scan(14, (.50, .47, .45), .5, contrast=1.3), 'flow': flow, 'grit': lambda: scan(8, (.36, .32, .28), .5, contrast=1.5),
+    S = {'rock': lambda: scan(10, (.40, .355, .325), .4, contrast=1.25), 'pale': lambda: scan(14, (.50, .47, .45), .5, contrast=1.3), 'flow': flow, 'grit': lambda: scan(8, (.29, .27, .25), .4, contrast=1.6),
          'rubble': rubble, 'mossy': lambda: scan(12, (.27, .285, .235), .55, contrast=1.2), 'wood': wood, 'iron': iron}
     P = [S[n]() for n in LAYERS]; os.makedirs(ROOT + '/art/cave', exist_ok=True)
     for i, nm in enumerate(('rock', 'rock_relief')): Image.fromarray((np.vstack([p[i] for p in P]) * 255 + .5).clip(0, 255).astype(np.uint8), 'RGBA').save(f'{ROOT}/art/cave/{nm}.webp', quality=82, exact=True, method=4)
