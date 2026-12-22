@@ -94,4 +94,4 @@ func _rib(v: PackedVector3Array, uv: PackedVector2Array, ids: PackedInt32Array, 
 		for k in SIDES:
 			var p := (start + j) * (SIDES + 1) + k
 			var o := p + SIDES + 1
-			ids.append_array([p, o, p + 1, p + 1, o, o + 1])
+			ids.append_array([p, p + 1, o, p + 1, o + 1, o])

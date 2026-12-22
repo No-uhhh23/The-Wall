@@ -121,7 +121,7 @@ static func ribs() -> Array:
 		var span := 15.0 - k * 1.2
 		var h := 16.0 - k * 2.2
 		for sx: float in [-1.0, 1.0]:
-			var a := Vector3(OutpostBuilder.FISSURE_X + sx * span, -0.8, z + rng.randf_range(-0.6, 0.6))
+			var a := Vector3(OutpostBuilder.FISSURE_X + sx * span, -2.0, z + rng.randf_range(-0.6, 0.6))
 			var b := Vector3(OutpostBuilder.FISSURE_X + sx * span * rng.randf_range(1.0, 1.1), h * rng.randf_range(0.7, 0.8), z - 1.5)
 			var c := Vector3(OutpostBuilder.FISSURE_X + sx * rng.randf_range(1.8, 5.0), h * rng.randf_range(0.9, 1.04), z - 3.0 + rng.randf_range(-0.8, 0.8))
 			var path := Curve3D.new()      # (a bend through b, as two cubic handles)
@@ -158,7 +158,7 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 		cyl.radius = 0.9
 		cyl.height = 6.0
 		cs.shape = cyl
-		cs.position = base + Vector3(0, 2.5, 0)
+		cs.position = base + Vector3(0, 3.7, 0)
 		body.add_child(cs)
 	# Cold mist crawling out of the crack.
 	var mist := GPUParticles3D.new()
