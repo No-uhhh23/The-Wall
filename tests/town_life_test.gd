@@ -50,8 +50,10 @@ func _run() -> void:
 			if Time.get_ticks_msec() - t0 > 25000:
 				break
 		ok(life._named.has(id), "stands and is awake after %d ms" % (Time.get_ticks_msec() - t0))
-		for i in 420:
+		for i in 1200:                       # walkers come one at a time
 			await physics_frame
+			if i > 420 and life._walkers[id].size() >= TownFolk.WALKERS[id].n:
+				break
 		ok(BeyondTowns.is_found(id), "found on walking in")
 		ok(life._marks[id].is_in_group("compass_markers"), "on the compass")
 		for key: String in BeyondTowns.TOWNS[id].people:

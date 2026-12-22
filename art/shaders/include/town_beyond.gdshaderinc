@@ -78,7 +78,7 @@ void light() {
 	vec3 l_raw = CUSTOM0.rgb * CUSTOM0.rgb * LMAX; \
 	l_raw = mix(vec3(dot(l_raw, vec3(0.36, 0.48, 0.16))) * vec3(1.06, 1.0, 0.90), l_raw, lamp_tone); \
 	v_lamps = max(pow(l_raw + 0.003, vec3(lamp_curve)) - 0.027, vec3(0.0)) * lamp_gain; \
-	v_lamps *= mix(1.0, street_gain, smoothstep(0.02, 0.35, CUSTOM0.a)); \
+	v_lamps *= mix(1.0, street_gain, smoothstep(0.12, 0.42, CUSTOM0.a)); \
 	v_open = vec2(CUSTOM0.a * CUSTOM0.a, pow(CUSTOM1.r * CUSTOM1.r * LMAX + 0.0002, 0.7)); \
 	v_own = vec3(CUSTOM2.r, CUSTOM2.g, CUSTOM2.b * 2.0); \
 	v_way = (VIEW_MATRIX * MODEL_MATRIX * vec4(unoct(CUSTOM1.zw), 0.0)).xyz;

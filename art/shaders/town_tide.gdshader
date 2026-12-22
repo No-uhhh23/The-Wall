@@ -1,6 +1,6 @@
 shader_type spatial;
 // Nevertide's night tide: a sea with no water in it. A skin of light at the
-// height of your head, seen from above and from under.
+// height of a man on another's shoulders, seen from above and from under.
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float level = 1.0;

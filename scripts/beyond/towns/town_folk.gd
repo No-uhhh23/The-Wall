@@ -40,11 +40,11 @@ const LOOKS := {
 
 ## Those who only live here, going about: what they are called, their clothes.
 const WALKERS := {
-	"stillreed": {"n": 6, "night": 2, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]},
+	"stillreed": {"n": 12, "night": 3, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]},
 		"sets": ["pilgrim", "listener", "thornbark", "crowfoot"]},
-	"candlewake": {"n": 7, "night": 7, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
+	"candlewake": {"n": 13, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
 		"sets": ["bogiron", "gravewatch", "outrider", "traveler"]},
-	"nevertide": {"n": 6, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
+	"nevertide": {"n": 13, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
 		"sets": ["traveler", "tidescale", "tollkeeper", "outrider"]},
 }
 

@@ -83,6 +83,7 @@ func _run() -> void:
 		for hour: String in args.hours.split(","):
 			for s in shots:
 				await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
+		shots.clear()
 	if args.has("mobs"):
 		await _mob_shots()
 		shots.clear()
@@ -97,7 +98,7 @@ func _town(id: String, names: String) -> void:
 	var life: Node = scene.get_node("Towns")
 	var t0 := Time.get_ticks_msec()
 	_player().global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
-	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < 5) and Time.get_ticks_msec() - t0 < 40000:
+	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < (0 if id == "nevertide" and WorldTime.night_amount() > 0.45 else 9)) and Time.get_ticks_msec() - t0 < 40000:
 		await process_frame
 	print("LOOK town after %d ms" % (Time.get_ticks_msec() - t0))
 	var known: Dictionary = load("res://tests/town_preview.gd").VIEWS[id]
@@ -224,7 +225,10 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 	if air:      # the region's mood takes a while to settle: here it is there at once
 		air._target = air._mood_at(eye)
 		air._cur = air._target.duplicate(true)
-	for i in 30:
+	var t0 := Time.get_ticks_msec()
+	for i in 1000:   # some things look at the clock only twice a second
+		if i >= 30 and Time.get_ticks_msec() - t0 > 1500:
+			break
 		WorldTime.set_time(2, hour)
 		await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):

@@ -7,7 +7,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from tkit import *          # noqa: F401,F403
 from tkit import TownKit, S, TAU, disc
-import plan
+import plan, yard
 T = 'stillreed'; DECK = plan.DECK; WATER = -3.6; BED = WATER; GROUND = (.010, .016, .013, 1); FLOOR = DECK + .06
 SOLO = set(plan.HOUSES[T])
 REED, GREY, GREEN, RUST, PALE = (.58, .53, .45), (.50, .50, .50), (.47, .51, .40), (.55, .41, .31), (.66, .62, .53)
@@ -101,19 +101,18 @@ def around(r, u): return (r * np.sin(u), 0, r * np.cos(u))
 def walk(k, pts, w=2.0, rope=(1, 1), jars=.35, moss=True, posts=3.2, loop=False, solid=True, seed=None):
     """A boardwalk along pts (its top): planks across it, no two alike, moss laid down the middle, posts lashed in pairs, a rope to follow in the dark."""
     P = A(pts); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum(); C = spline(P, max(8, int(L / .16))); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; at = lambda d: A([np.interp(d, l, C[:, i]) for i in range(3)])
-    d = .1
+    d = .1; seams = []
     while d < l[-1]:
-        c, e = at(d), at(min(d + .1, l[-1])) - at(max(d - .1, 0)); T_ = unit(e); R = unit(np.cross(T_, [0, 1, 0])); ww = k.u(.2, .3); a, b = w / 2 * k.u(.93, 1.12), w / 2 * k.u(.93, 1.12); k.board(c - R * a - [0, .035, 0], c + R * b - [0, .035 + k.u(-.008, .01), 0], ww - .025, .06, 'oldwood', up=np.cross(R, T_), tint=A(OLD) * k.u(.72, 1.18), wear=1., cross=0, step=1.1, back=True); d += ww
+        c, e = at(d), at(min(d + .1, l[-1])) - at(max(d - .1, 0)); T_ = unit(e); R = unit(np.cross(T_, [0, 1, 0])); ww = k.u(.2, .3); a, b = w / 2 * k.u(.93, 1.12), w / 2 * k.u(.93, 1.12); k.board(c - R * a - [0, .035, 0], c + R * b - [0, .035 + k.u(-.008, .01), 0], ww - .025, .06, 'oldwood', up=np.cross(R, T_), tint=A(OLD) * k.u(.72, 1.18), wear=1., cross=0, step=1.1, back=True); d += ww; seams.append(d - ww / 2)
     if moss:
         d = .4
-        while d < l[-1] - .5:
-            ln = k.u(.9, 2.4); q = np.linspace(d, min(d + ln, l[-1] - .1), 7); c = A([at(v) for v in q]); T_ = np.gradient(c, axis=0); R = unit(np.cross(T_, [0, 1, 0])); hw = w * k.u(.20, .34); x = np.linspace(-1, 1, 7); sd = k.seed(); ed = np.sin(np.linspace(0, np.pi, 7)) ** .4; off = k.u(-.12, .12) * w
-            X = np.stack([c + R * (off + v * hw * ed * (1 + .25 * smooth1(q * 3 + v, sd)))[:, None] + [0, 1, 0] * ((.045 * (1 - v ** 4) * ed - .006) + .012 * smooth1(q * 5 + v * 7, sd + 1) * ed)[:, None] for v in x], 1); k.add(X.reshape(-1, 3), quads(7, 7), np.stack([q[:, None] + 0 * x, x[None] * hw + 0 * q[:, None]], -1).reshape(-1, 2), 'moss', A((.27, .27, .19)) * k.u(.75, 1.2), flip=False, crease=88.); d += ln + k.u(.1, 1.5)
+        while d < l[-1] - .3:
+            c, e = at(d), at(min(d + .1, l[-1])) - at(max(d - .1, 0)); creep(k, c + unit(np.cross(unit(e), [0, 1, 0])) * k.u(-.42, .42) * w, unit(e), [(at(g_), g_ - d) for g_ in seams if abs(g_ - d) < .95], w, k.u(.12, .40)); d += k.u(.5, 2.3)
     n = max(2, int(l[-1] / posts) + 1); tops = {-1: None, 1: None}
     for i in range(n if not loop else n - 1):
         dd = l[-1] * i / (n - 1); c, e = at(dd), at(min(dd + .2, l[-1])) - at(max(dd - .2, 0)); T_ = unit(e * [1, 0, 1]); R = unit(np.cross(T_, [0, 1, 0])); k.post(c - R * w * .56 - [0, .14, 0], c + R * w * .56 - [0, .14, 0], .065, solid=False, tint=OLD)
         for sg, rp in zip((-1, 1), rope):
-            o = c + R * sg * (w / 2 + .02); h = k.u(.95, 1.2) if rp else k.u(.12, .35); tp = o + [k.u(-.06, .06), h, k.u(-.06, .06)]; k.post(A([o[0], min(WATER - 1.1, c[1] - 1), o[2]]) + [k.u(-.1, .1), 0, k.u(-.1, .1)], tp, .075, tint=A(OLD) * k.u(.8, 1.1)); k.lash(o - [0, .12, 0], (0, 1, 0), .085, .16, tint=ROPE)
+            o = c + R * sg * (w / 2 + .02); h = k.u(.95, 1.2) if rp else k.u(.12, .35); tp = o + [k.u(-.06, .06), h, k.u(-.06, .06)]; k.post(A([o[0], min(WATER - 1.1, c[1] - 1), o[2]]) + [k.u(-.1, .1), 0, k.u(-.1, .1)], tp, .075, tint=A(OLD) * k.u(.8, 1.1)); k.lash(o - [0, .12, 0], (0, 1, 0), .085, .16, tint=ROPE); k.u(0, 1) < .55 and clump(k, o - R * sg * .05 + [0, .0, 0], k.u(.08, .17))
             if rp:
                 if tops[sg] is not None and np.linalg.norm(tops[sg] - tp) < posts * 1.8: k.line(tops[sg] - [0, .08, 0], tp - [0, .08, 0], .02, .13, tint=ROPE)
                 if k.u(0, 1) < jars: a = tp + [0, .02, 0]; k.tube([tp - [0, .1, 0], tp + [0, .35, 0], tp + R * sg * .12 + [0, .52, 0], tp + R * sg * .3 + [0, .46, 0]], .02, 'bark', 5, tint=OLD); jar(k, tp + R * sg * .3 + [0, .02, 0], 1.05, .14, 13.)
@@ -123,11 +122,42 @@ def walk(k, pts, w=2.0, rope=(1, 1), jars=.35, moss=True, posts=3.2, loop=False,
     return C
 
 
+MOSS = (.27, .28, .19)
+
+
+def creep(k, c, T_, seams, w, r):
+    """Moss as it takes a boardwalk: a ragged cushion where the damp stays, and threads of it running out along the gaps between the planks."""
+    R = unit(np.cross(T_, [0, 1, 0])); n, m = 26, 5; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); o = np.clip(.62 + .55 * noise3(C * 1.5, k.seed(), 1.) + .38 * noise3(C * 5., k.seed(), 1.), .14, 1.5); t = np.linspace(0, 1, m)
+    X, Z = (np.cos(a) * o)[:, None] * t * r * 1.5, (np.sin(a) * o)[:, None] * t * r * .85; P = c + X[..., None] * R + Z[..., None] * T_ + A([0, 1, 0]) * ((.034 + .1 * r * .2) * (1 - t ** 2.2) * (1 + .5 * smooth1(X * 9 + Z * 7, k.seed())) - .004)[..., None]; tn = A(MOSS) * k.u(.75, 1.25)
+    i, j = (v.ravel() for v in np.meshgrid(np.arange(n), np.arange(m - 1), indexing='ij')); q = (i + 1) % n; F = np.vstack([np.stack([i * m + j, q * m + j + 1, i * m + j + 1], 1), np.stack([i * m + j, q * m + j, q * m + j + 1], 1)]); V = P.reshape(-1, 3); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1] < 0; F[f] = F[f][:, ::-1]
+    k.add(V, F, np.stack([X.ravel(), Z.ravel()], 1), 'moss', tn * lerp(1.08, .72, np.tile(t, n))[:, None], flip=False, crease=88.); x0 = (c - seams[0][0]) @ R if seams else 0
+    for s_, d in seams:
+        if k.u(0, 1) < .25 + .5 * abs(d): continue
+        L = k.u(.18, .75) * (1.2 - abs(d)); u = np.linspace(-1, 1, max(5, int(L / .10))); b = k.u(.014, .034) * np.clip(1 - u ** 2, 0, 1) ** .4 * (1 + .6 * smooth1(u * 6, k.seed())) + .002; m_ = np.clip(x0 + k.u(-.2, .2) * r * 3 + u * L, -w * .47, w * .47)
+        P = np.stack([s_ + R * m_[:, None] + T_ * (e_ * b + .010 * smooth1(u * 5, 3))[:, None] + A([0, h_, 0]) for e_, h_ in ((-1, -.006), (0, .016), (1, -.006))], 1); V = P.reshape(-1, 3); F = quads(len(u), 3); f = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])[:, 1] < 0; F[f] = F[f][:, ::-1]; k.add(V, F, np.stack([np.repeat(m_, 3), np.tile([-.03, 0, .03], len(u))], 1), 'moss', tn * k.u(.8, 1.1), flip=False, crease=88.)
+
+
+def clutter(k, p, yaw, i):
+    """What the people of a quiet town keep by the door."""
+    with k.at(p, yaw):
+        i %= 7
+        if i == 0: [trap(k, (x, y, z), a, .8) for x, y, z, a in ((-.25, .02, 0, 10), (.3, .02, .1, -8))]; k.coil((.05, .0, .45), .17, 5)
+        elif i == 1: [bundle(k, (x, 0, z), 1.5, .11, up_=True, tint=k.pick([REED, PALE, GREEN])) for x, z in ((-.25, -.05), (0, .05), (.27, -.08), (.12, -.22))]
+        elif i == 2: [pot(k, (x, 0, z), r, h, q) for x, z, r, h, q in ((-.28, 0, .22, .42, True), (.12, -.1, .17, .3, False), (.32, .16, .13, .2, True), (0, .24, .10, .15, False))]
+        elif i == 3: k.stool((0, 0, 0), .42, .18, tint=OLD); pot(k, (.42, 0, .05), .2, .22); bundle(k, (.42, .20, .05), .7, .07, 30, tint=REED); jar(k, (-.36, .05, .1), 1., 0, 9.)
+        elif i == 4: k.crate((0, 0, 0), .75, .4, .5, 5, tint=OLD, lid=False); [k.ball((x, .40, z), (.11, .07, .11), 'moss', 1, MOSS, lump=.2) for x in (-.2, .02, .23) for z in (-.1, .1)]; broom(k, (.52, 0, -.1))
+        elif i == 5: yard.bed(k, (0, 0, 0), 0, 1.1, .5)
+        else: k.sack((-.18, 0, 0), .2, .42, (.40, .40, .32)); k.sack((.2, 0, .08), .18, .36, (.44, .40, .30)); k.coil((.05, 0, .36), .15, 4)
+
+
 def deck(k, r, y=DECK, inner=0., posts=9, cut=None, moss=.5):
     """A round platform of planks under a house."""
     k.boards(lambda x, z: inner < np.hypot(x, z) < r + .18 * np.sin(x * 3 + z * 2) and (cut is None or cut(x, z)), (-r - .3, -r - .3), (r + .3, r + .3), y, .27, 'oldwood', OLD, 'x', .06, step=1.2); k.disk(r + .1, y, None, kind='bridge', skin=False)
     for i in range(posts): u = TAU * (i + .5) / posts; p = A(around(r * .88, u)); k.post(p + [k.u(-.2, .2), WATER - 1.2, k.u(-.2, .2)], p + [0, y - .06, 0], k.u(.10, .15), tint=A(OLD) * k.u(.75, 1.05)); q = A(around(r * .88, TAU * (i + 1.5) / posts)); k.post(p + [0, y - .16, 0], q + [0, y - .16, 0], .08, solid=False, tint=OLD); k.tube([p + [0, y - .3, 0], q + [0, WATER + .3, 0]], .045, 'oldwood', 6, tint=OLD, n=2) if i % 2 else None
     for _ in range(int(r * moss * 3)): u, q = k.u(0, TAU), r * k.u(.80, .98); clump(k, (np.sin(u) * q, y, np.cos(u) * q), k.u(.15, .4))
+    if r > 2.6 and cut is None:
+        u = .75
+        while u < TAU - .75: q = r - .42; k.u(0, 1) < .55 and clutter(k, (np.sin(u) * q, y, np.cos(u) * q), np.degrees(u) + 180, int(k.r.integers(7))); u += 1.5 / r
 
 
 def clump(k, p, r, tint=(.29, .30, .21)): k.ball(p, (r, r * .22, r * k.u(.6, 1.)), 'moss', 2, A(tint) * k.u(.8, 1.15), lump=.25)
@@ -331,7 +361,7 @@ def loom_hall(k):
             if i % 2: pot(k, (np.sin(a) * 2.1, 0, 1.6 + np.cos(a) * 2.1), .18, .24)
         for u in (2.2, 2.45, -2.3, -2.55, np.pi, 1.85, -1.9): pot(k, around(7.6, u), k.u(.3, .5), k.u(.4, .9), k.u(0, 1) < .5); 
         for i in range(12): a = TAU * i / 12; rr = 4.3; p = A(around(rr, a)); k.line(p + [0, 6.1 + .2 * (i % 3), 0], p * .5 + [0, 9., 0], .012, n=2, tint=ROPE); jar(k, p + [0, 5.2 + .5 * (i % 3), 0], 2.1, .4, 34.)
-    roomlight(k, FLOOR + 3.9, 7, 1.0, 150., 4.); [k.lamp((np.sin(a) * 6, FLOOR + 1.9, np.cos(a) * 6), WARM, 42, size=.5) for a in (.9, 2.4, 3.9, 5.4)]
+    roomlight(k, FLOOR + 3.9, 7, 1.0, 185., 4.); [k.lamp((np.sin(a) * 6, FLOOR + 1.9, np.cos(a) * 6), WARM, 52, size=.5) for a in (.9, 2.4, 3.9, 5.4)]
     with k.at((-4.0, 0, 9.4)): post_sign(k, 'The Loom Hall', 1.9)
 
 
@@ -343,8 +373,9 @@ def skirt(k, b, y, L, n):
             k.sweep(C, [[(-W * a, -.02), (-W * .5 * a, .05), (0, .075), (W * .5 * a, .05), (W * a, -.02)] for a in (.75, .95, 1.05)], 'reed', o, tint=A(k.pick([REED, REED, GREY, PALE])) * k.u(.72, 1.1), caps=False, closed=False, flip=None)
 
 
-def post_sign(k, name, w=1.6, h=.5):
+def post_sign(k, name, w=1.6, h=.68):
     """Hung low between two stakes, at the height of the eyes."""
+    w *= 1.25
     for x in (-w / 2 - .12, w / 2 + .12): k.post((x, WATER - .6, 0), (x, DECK + 2.0, 0), .06, tint=OLD)
     k.tube([(-w / 2 - .3, DECK + 1.95, 0), (w / 2 + .3, DECK + 1.92, 0)], .045, 'bark', 7, tint=OLD); k.sign((0, DECK + 1.45, 0), 0, w, h, name, .22); jar(k, (w / 2 + .12, DECK + 2.02, 0), 1.2, 0, 14.)
 
@@ -547,6 +578,16 @@ def water(k):
         r, u = g.uniform(15, 44), g.uniform(0, TAU); x, z = np.sin(u) * r, np.cos(u) * r
         if not busy(x, z): pads(k, (x, 0, z), int(g.integers(4, 11)))
     [pads(k, (np.sin(u) * 9.6, 0, np.cos(u) * 9.6), 6, 1.1) for u in (.8, 2.9, 4.6)]
+    # stages off the ring where work is done, and gardens that float beside the walks
+    away = [np.arctan2(h[0], h[1]) for h in H.values()] + [np.pi, np.arctan2(-16., -7.5), np.arctan2(15., -3.), np.arctan2(9.8, 9.8), np.arctan2(-12., 7.6), np.arctan2(-13.6, 4.), np.arctan2(-10.7, 10.3)]; i = 0
+    for u in np.arange(.12, TAU, .11):
+        if min(abs((u - v + np.pi) % TAU - np.pi) for v in away) < .155 or (i and u - last < .34): continue
+        last = u; i += 1
+        with k.at((np.sin(u) * 15.0, 0, np.cos(u) * 15.0), np.degrees(u)):
+            k.boards(lambda x, z: abs(x) < 1.5 and abs(z) < 1.05, (-1.5, -1.1), (1.5, 1.1), DECK, .26, 'oldwood', OLD, 'x', .06, step=1.2); k.slab((-1.5, DECK - .25, -1.3), (1.5, DECK, 1.05), 'bridge'); [k.post((x, WATER - 1.2, z), (x, DECK + h_, z), .09, tint=OLD) for x, z, h_ in ((-1.42, .95, 2.1), (1.42, .95, 2.1), (-1.42, -.9, .1), (1.42, -.9, .1))]
+            clutter(k, (-.8, DECK, .45), 180, i); clutter(k, (.75, DECK, .5), 180, i + 3 + (i % 2)); k.box((-1.3, DECK, .25), (1.3, DECK + .5, .9)); i % 2 and yard.wash(k, (-1.42, DECK + 2.0, .95), (1.42, DECK + 2.0, .95), [GREEN, RUST, PALE, (.40, .42, .46)], .10, long=(.4, .8)); i % 2 or [bundle(k, (x, DECK + 1.95, .95), 1.0, .07, 90, tint=k.pick([REED, PALE])) for x in (-.9, 0, .9)]
+    for x, z, y in ((-4.6, -20.5, 15), (4.4, -34., -10), (-5.2, -36, 8), (5.2, -18.6, 70), (20.5, -1.5, 25), (-20, -8.5, -30), (-9., 19.8, 60), (12.6, 20, -40), (27.5, 2.6, 5)):
+        with k.at((x, WATER + .10, z), y, k.u(-2, 2), k.u(-2, 2)): [k.tube([(-1.5, .0, q), (1.5, .0, q)], .13, 'reed', 8, n=2, tint=REED) for q in np.linspace(-.75, .75, 6)]; [k.lash((q, 0, e_), (1, 0, 0), .14, .16, tint=ROPE) for q in (-1.2, 1.2) for e_ in (-.75, .75)]; yard.bed(k, (0, .10, 0), 0, 2.5, 1.25, kind=2 if k.u(0, 1) < .3 else 0)
 
 
 def punt(k, p, yaw, s=1.):
