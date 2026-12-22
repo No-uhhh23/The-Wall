@@ -60,8 +60,8 @@ CAST = {
         "long silences, controlled grief underneath. Quiet and close, natural speech.",
         "I'm not in a hurry. The ones in a hurry are the ones I've had to count. I took nine people up that road, "
         "and I came back down it with a good many less."),
-    "hob": ("A young farmhand of nineteen, a grown man's voice: medium-low, a little rough, open and sunny, with a "
-        "rural Irish accent. Bubbling with enthusiasm, quick, breathless, a laugh never far off. Not a child.",
+    "hob": ("A man of twenty-eight, a farm worker, with a deep, low-pitched chest voice: a warm baritone, a little "
+        "rough, with a rural Irish accent. Relaxed, sunny and open, smiling as he talks. Clearly a grown man.",
         "I found her nest! She wasn't in, so I left a turnip and a note. Do dragons like turnips? Gran says "
         "nobody likes turnips, but I think if you're very big you might just be polite about it."),
     "anwen": ("A woman of about sixty with a soft, low, gentle voice and a Welsh accent. Very calm, slow, tender. She "
@@ -72,8 +72,8 @@ CAST = {
         "always a little amused, talking from the corner of his mouth.",
         "Back door's unlocked. I only looked. You've got four ways out of this room, if you're counting, and I am "
         "always counting. The fairy door's a tight squeeze, mind."),
-    "marta": ("A woman in her late thirties, a novelist. Rich, expressive, theatrical alto with an educated English "
-        "accent. Talks quickly, delighted by everything, words tumbling and then landing.",
+    "marta": ("A woman of forty-five, a novelist, with a low-pitched, velvety, smoky alto and an educated English "
+        "accent. Amused and theatrical, savouring every word, unhurried, speaking from the chest.",
         "Marvellous! I'll describe your ceiling while I wait, it deserves describing. What's a word for the smell "
         "of rain that isn't petrichor? Everyone has used petrichor. I used it twice on Tuesday."),
     "garrick": ("An old English stonemason in his late seventies with a Yorkshire accent. Deep, gravelly, slow and dry, "
@@ -88,8 +88,8 @@ CAST = {
         "careful, sincere, often starting again. Quiet, natural speech.",
         "Hello. It's me again. It worked. I wanted to come and say so. I practised it on the way here, and I had "
         "it all in order, and then I saw the door and it went."),
-    "brigid": ("A big, hearty woman of forty who runs a building crew. A deep, low-pitched contralto, husky and full "
-        "chested, with a broad Scottish accent. Loud, warm, a rough laugh, used to shouting over hammers.",
+    "brigid": ("A woman of fifty with a very deep, low-pitched, gravelly contralto and a broad Scottish accent. A gruff, "
+        "warm forewoman, calm and solid, dry humour, a low chuckle in the chest. Never shrill.",
         "Lovely! I'll wait here. I'll try and do it quietly. This is quiet, for me. My whole crew's outside "
         "arguing about who got to come in, and I'll be honest with you, I cheated."),
 }
@@ -190,8 +190,14 @@ def load(which):
     import torch
     from qwen_tts import Qwen3TTSModel
     gpu = torch.cuda.is_available()
-    return Qwen3TTSModel.from_pretrained(os.path.join(DIR, which), device_map="cuda:0" if gpu else "cpu",
-                                         dtype=torch.bfloat16, attn_implementation="sdpa")
+    m = Qwen3TTSModel.from_pretrained(os.path.join(DIR, which), device_map="cuda:0" if gpu else "cpu",
+                                      dtype=torch.bfloat16, attn_implementation="sdpa")
+    whole = m.model.speech_tokenizer.decode
+
+    def few(codes):    # turning codes into sound takes most of the memory
+        return [a for i in range(0, len(codes), 4) for a in whole(codes[i:i + 4])[0]], SR
+    m.model.speech_tokenizer.decode = few
+    return m
 
 
 def design(voices, tries):
@@ -230,14 +236,11 @@ def record(rows, takes):
 
     lead = []    # frames of the person's own voice in front of each line
 
-    def few(codes):    # turning codes into sound takes most of the memory: eight at a time, and two seconds of lead are enough
+    def short(codes):    # two seconds of lead are enough; silence stands in for the rest, which is cut off anyway
         skip = [max(n - 25, 0) for n in lead]
-        out = []
-        for i in range(0, len(codes), 8):
-            part = [{"audio_codes": c["audio_codes"][k:]} for c, k in zip(codes[i:i + 8], skip[i:i + 8])]
-            out += whole(part)[0]
+        out = whole([{"audio_codes": c["audio_codes"][k:]} for c, k in zip(codes, skip)])[0]
         return [np.concatenate([np.zeros(k * 1920, np.float32), a]) for k, a in zip(skip, out)], SR
-    codec.decode = few
+    codec.decode = short
     speaks = {v: sf.read(os.path.join(VOICES, v + ".flac"), dtype="float32")[0] for v in CAST}
     middle = np.mean([_face(m, a) for a in speaks.values()], axis=0)
     mic = {v: m.create_voice_clone_prompt(ref_audio=(speaks[v], SR), ref_text=CAST[v][1])[0] for v in {r[0] for r in rows}}
