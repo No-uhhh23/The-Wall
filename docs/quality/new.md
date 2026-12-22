@@ -61,7 +61,7 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 |---|---|---|---|
 | market stalls | todo | | |
 | cave entrance and water | todo | | |
-| carcasses | todo | | |
+| carcasses | done | nine sculpted creatures, each in its own land (PR 124) | |
 | weather | todo | | |
 | structures beyond | todo | | |
 | clover, leaves and pebbles | todo | | |
