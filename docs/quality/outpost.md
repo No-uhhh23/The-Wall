@@ -50,27 +50,27 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Bakery | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Bathhouse | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Bakery | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Bathhouse | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | in, left: water looks like paving |
+| Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Ledge Tavern | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
 | North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Runesmith | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Scribe | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Stables | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Runesmith | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Scribe | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Stables | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Stash House | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Tailor | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Wallstone Armory | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Warden Lodge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Tailor | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Wallstone Armory | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
+| Warden Lodge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
 | Windmill | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Cottages | review | rebuilt with the rest | |
+| Cottages | review | rebuilt with the rest | good |
 | Lily's shop | ok | left as finished in PR 108; gets the smoother wares | |
 | Lily's upstairs | ok | left as finished in PR 108 | |
 
@@ -79,10 +79,10 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | Heart Tree and plaza | ok | day and night; benches new | |
-| Moonwell and stream | review | darker clear water, pebble bed and real stones under it | |
+| Moonwell and stream | review | darker clear water, pebble bed and real stones under it | good |
 | Duel ring | ok | day | |
 | The Lookout and cliff edge | ok | day and night | |
-| Cliff rail, climb and arrival | review | drystone wall good; welcome sign now stands on two hewn legs | |
+| Cliff rail, climb and arrival | review | drystone wall good; welcome sign now stands on two hewn legs | good |
 | Shrine of Accord | ok | day and night | |
 | Terraces and stairs | ok | day | |
 | Lantern Way street and cobbles | ok | day and night | |
@@ -107,11 +107,11 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Awnings | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
-| Frames and counters | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
-| Wares on show | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
-| Merchants' faces and light | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
-| Spacing between stalls | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
+| Awnings | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good |
+| Frames and counters | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good |
+| Wares on show | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good |
+| Merchants' faces and light | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good; stand a little closer |
+| Spacing between stalls | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good |
 
 ## Ruins in town
 
@@ -119,10 +119,10 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 |---|---|---|---|
 | head | review | new sculpted face: brow, lids, nose, lips; one cheek broken away | |
 | fallen head | review | new sculpted face, more broken | |
-| hand | review | arm, wrist and palm now one sculpted skin; was never built, its spot was taken: now stands on free ground near 78,-83, seen day and night | |
-| legs | review | real legs and feet, toes and all, snapped off | |
-| throne | review | scroll arms, sign in the back, two feet left behind | |
-| circle | review | weathered menhirs with cut signs, were boxes | |
+| hand | review | arm, wrist and palm now one sculpted skin; was never built, its spot was taken: now stands on free ground near 78,-83, seen day and night | good |
+| legs | review | real legs and feet, toes and all, snapped off | good |
+| throne | review | scroll arms, sign in the back, two feet left behind | good |
+| circle | review | weathered menhirs with cut signs, were boxes | good |
 | hall | ok | day | |
 | house | ok | day | |
 | obelisk | review | cut signs instead of bars | |
@@ -145,28 +145,28 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | lamp post | review | hewn post on stones, timber arm or smith's bracket | |
 | trail lamp | ok | crooked sapling, seen in the Wallwood | |
 | bunting | review | cut pennants on a cord, seen from both sides | |
-| fence | review | split rails through posts, were boxes | |
+| fence | review | split rails through posts, were boxes | good |
 | stall | ok | rebuilt by the stall thread, PR 126 | |
 | well | ok | day and night | |
 | tent | ok | day | |
 | campfire | ok | day | |
-| bridge | review | real arch with wedge stones, coping and piers; plank bridge with swept rails | |
+| bridge | review | real arch with wedge stones, coping and piers; plank bridge with swept rails | good |
 | shrine ring | ok | seen with the Shrine, day and night | |
-| notice board | review | hewn frame, thirteen written and drawn bills, a dagger | |
-| straw men (training yard) | review | stuffed sacking, bound arms, straw coming out | |
-| archery butts | review | coiled straw, painted cloth, arrows, easel | |
+| notice board | review | hewn frame, thirteen written and drawn bills, a dagger | good |
+| straw men (training yard) | review | stuffed sacking, bound arms, straw coming out | good |
+| archery butts | review | coiled straw, painted cloth, arrows, easel | good |
 | watchtowers | review | hewn legs and braces, staved breastwork | |
 | windmill sails | review | lattice and laced sailcloth, one arm half furled | |
-| welcome sign | review | two legs, stones round their feet | |
+| welcome sign | review | two legs, stones round their feet | good |
 
 ## House details
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | ridge | ok | seen alone or on its houses | |
-| weathervane | review | fox or bird cut from sheet brass, was boxes | |
+| weathervane | review | fox or bird cut from sheet brass, was boxes | good |
 | downspout | ok | seen alone or on its houses | |
-| rain barrel | review | the new cooper's barrel | |
+| rain barrel | review | the new cooper's barrel | good |
 | door hood | ok | seen alone or on its houses | |
 | stone window | ok | seen alone or on its houses | |
 | wall anchor | review | rounder boss | |
@@ -176,11 +176,11 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | woodpile | ok | seen alone or on its houses | |
 | crates | ok | seen alone or on its houses | |
 | barrels | ok | seen alone or on its houses | |
-| sacks | review | tied sacking with folds | |
+| sacks | review | tied sacking with folds | good |
 | hay | ok | seen alone or on its houses | |
 | cart wheel | ok | seen alone or on its houses | |
 | broom | ok | seen alone or on its houses | |
-| grindstone | review | the smithy's new one | |
+| grindstone | review | the smithy's new one | good |
 | iron bars | review | hammered bars | |
 | herb bundles | ok | seen alone or on its houses | |
 | bell cote | ok | seen alone or on its houses | |
@@ -195,22 +195,22 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| table | review | rebuilt piece by piece (joinery.gd), no two alike | |
-| stool | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| table | review | rebuilt piece by piece (joinery.gd), no two alike | good |
+| stool | review | rebuilt piece by piece (joinery.gd), no two alike | good |
 | chair | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | bed | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | bunk | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | shelf | review | rebuilt piece by piece (joinery.gd), no two alike | |
-| counter | review | rebuilt piece by piece (joinery.gd), no two alike | |
-| barrel | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| counter | review | rebuilt piece by piece (joinery.gd), no two alike | good |
+| barrel | review | rebuilt piece by piece (joinery.gd), no two alike | good |
 | crate | ok | good as it was | |
-| fireplace | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| fireplace | review | rebuilt piece by piece (joinery.gd), no two alike | good |
 | rug | ok | good as it was | |
 | chest | ok | good as it was | |
 | cauldron | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | anvil | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | weapon rack | review | rebuilt piece by piece (joinery.gd), no two alike | |
-| candle ring | review | rebuilt piece by piece (joinery.gd), no two alike | |
+| candle ring | review | rebuilt piece by piece (joinery.gd), no two alike | good |
 | bottles | review | rebuilt piece by piece (joinery.gd), no two alike | |
 | pot plant | ok | good as it was | |
 | map table | review | rebuilt piece by piece (joinery.gd), no two alike | |
@@ -223,15 +223,15 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | tankard | ok | seen alone and close up (room_shots --goods) | |
-| goblet | review | rebuilt or rounded | |
+| goblet | review | rebuilt or rounded | good |
 | bottle | ok | seen alone and close up (room_shots --goods) | |
-| flask | review | rebuilt or rounded | |
-| jar | review | rebuilt or rounded | |
-| loaf | review | rebuilt or rounded | |
-| round loaf | review | rebuilt or rounded | |
+| flask | review | rebuilt or rounded | good |
+| jar | review | rebuilt or rounded | good |
+| loaf | review | rebuilt or rounded | good |
+| round loaf | review | rebuilt or rounded | good |
 | pie | ok | seen alone and close up (room_shots --goods) | |
-| cheese | review | rebuilt or rounded | |
-| apple | review | rebuilt or rounded | |
+| cheese | review | rebuilt or rounded | good |
+| apple | review | rebuilt or rounded | good |
 | plate | ok | seen alone and close up (room_shots --goods) | |
 | ham leg | review | rebuilt or rounded | |
 | hanging ham | review | rebuilt or rounded | |
@@ -240,7 +240,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | lute | ok | seen alone and close up (room_shots --goods) | |
 | dice game | ok | seen alone and close up (room_shots --goods) | |
 | basket | ok | seen alone and close up (room_shots --goods) | |
-| sack | review | rebuilt or rounded | |
+| sack | review | rebuilt or rounded | good |
 | bucket | ok | seen alone and close up (room_shots --goods) | |
 | broom | ok | seen alone and close up (room_shots --goods) | |
 | pan | ok | seen alone and close up (room_shots --goods) | |
@@ -252,9 +252,9 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | hat on peg | review | rebuilt or rounded | |
 | boots | review | rebuilt or rounded | |
 | bedroll | ok | seen alone and close up (room_shots --goods) | |
-| backpack | review | rebuilt or rounded | |
-| book | review | worn leather colours; shelves uneven, some books lying flat | |
-| book stack | review | worn leather colours | |
+| backpack | review | rebuilt or rounded | good |
+| book | review | worn leather colours; shelves uneven, some books lying flat | good |
+| book stack | review | worn leather colours | good |
 | open book | ok | seen alone and close up (room_shots --goods) | |
 | scroll | ok | seen alone and close up (room_shots --goods) | |
 | inkwell | ok | seen alone and close up (room_shots --goods) | |
@@ -265,7 +265,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | dividers | ok | seen alone and close up (room_shots --goods) | |
 | sword | ok | seen alone and close up (room_shots --goods) | |
 | axe | ok | seen alone and close up (room_shots --goods) | |
-| hammer | review | head floated beside the handle: fixed | |
+| hammer | review | head floated beside the handle: fixed | good |
 | tongs | ok | seen alone and close up (room_shots --goods) | |
 | horseshoe | ok | seen alone and close up (room_shots --goods) | |
 | round shield | review | rebuilt or rounded | |
@@ -289,9 +289,9 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | gems | ok | seen alone and close up (room_shots --goods) | |
 | crystal cluster | ok | seen alone and close up (room_shots --goods) | |
 | rough ore | review | now an opened geode | |
-| skull | review | rebuilt or rounded | |
+| skull | review | rebuilt or rounded | good |
 | amulet stand | ok | seen alone and close up (room_shots --goods) | |
-| rope coil | review | rebuilt or rounded | |
+| rope coil | review | rebuilt or rounded | good |
 | hanging coil | review | rebuilt or rounded | |
 | pickaxe | ok | seen alone and close up (room_shots --goods) | |
 | pitchfork | ok | seen alone and close up (room_shots --goods) | |
@@ -301,20 +301,20 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | spinning wheel | ok | seen alone and close up (room_shots --goods) | |
 | spools | ok | seen alone and close up (room_shots --goods) | |
 | scissors | ok | seen alone and close up (room_shots --goods) | |
-| folded cloth | review | rebuilt or rounded | |
+| folded cloth | review | rebuilt or rounded | good |
 | pelt | ok | seen alone and close up (room_shots --goods) | |
 | pelt pile | ok | seen alone and close up (room_shots --goods) | |
-| antlers | review | on the bare brow bone, turned board | |
-| mortar | review | rebuilt or rounded | |
+| antlers | review | on the bare brow bone, turned board | good |
+| mortar | review | rebuilt or rounded | good |
 | balance scale | ok | seen alone and close up (room_shots --goods) | |
 | alembic | ok | seen alone and close up (room_shots --goods) | |
 | herb rack | ok | seen alone and close up (room_shots --goods) | |
-| wreath | review | rebuilt or rounded | |
+| wreath | review | rebuilt or rounded | good |
 | vase flowers | review | rebuilt or rounded | |
 | censer | ok | seen alone and close up (room_shots --goods) | |
 | ledger | ok | seen alone and close up (room_shots --goods) | |
 | key ring | ok | seen alone and close up (room_shots --goods) | |
-| strongbox | review | rebuilt or rounded | |
+| strongbox | review | rebuilt or rounded | good |
 | cushion relic | ok | seen alone and close up (room_shots --goods) | |
 | cloth roll | review | rebuilt or rounded | |
 | cuirass | ok | seen alone and close up (room_shots --goods) | |
