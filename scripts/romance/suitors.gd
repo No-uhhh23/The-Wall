@@ -46,7 +46,7 @@ const ROSTER := {
 ## helps: what turns up on the counter some mornings once you are together.
 const WHO := {
 	"juno": {
-		"features": {"hair_style": 1, "hair_color": Color(0.66, 0.26, 0.08), "eye_color": Color(0.45, 0.8, 0.5), "skin": 1, "height": 0.98},
+		"features": {"hair_style": 1, "hair_color": Color(0.44, 0.18, 0.08), "eye_color": Color(0.45, 0.8, 0.5), "skin": 1, "height": 0.98},
 		"wear": ["bogiron_chest", "traveler_legs", "traveler_feet", "traveler_hands"],
 		"haunts": [[7.0, 12.0, "forge"], [12.0, 13.5, "bakery"], [13.5, 19.0, "forge"], [19.0, 22.5, "tavern"]],
 		"where": "By day at the Emberforge, evenings at the Last Hearth.",

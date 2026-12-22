@@ -40,6 +40,7 @@ const SCENES := [
 			["Sit down, Bastian. I'll wake you.", {"f": 5}, [["bastian", "You'd wake me.", "soft"], ["bastian", "At a proper time?"], ["", "At a proper time, you tell him."]]],
 			["Sit. Or I'll sit on you.", {"f": 5, "love": 1}, [["bastian", "I'd not want to put you to the trouble, miss.", "fun"]]],
 		]},
+		{"sit": true},
 		["", "He sits down as if the bench belonged to somebody important. He says it's a nice evening. He is asleep before he gets to the end of it."],
 		{"fade": "An hour goes by. The bees finish up. You pull your weeds quietly."},
 		["bastian", "What time is it?", "surprised"],
@@ -146,7 +147,8 @@ const SCENES := [
 	{"id": "bastian_7", "stage": 10, "until": 11, "at": "garden", "hours": [17, 24], "title": "The bell",
 	"note": "Lily. I know where you are going and I know I can not talk you out of it. I will be on the bench. Bastian.",
 	"do": [
-		["", "He's on the bench. He's sitting, all the way back, like somebody who knows whose bench it is. The blue flower has two buds."],
+		{"sit": true},
+		["", "He's on the bench, all the way back, like somebody who knows whose bench it is. He's left you the good end. The blue flower has two buds."],
 		["bastian", "I asked Odric straight out what that thing is. In the Wall. He told me. It takes the dead, and it carries them home. Every one. All this time.", "soft"],
 		["bastian", "Three hundred years. Nobody told it well done. Nobody told it to sit down.", "sorrow"],
 		["bastian", "All this time I thought I was the only one out there carrying people home.", "sorrow"],

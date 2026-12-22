@@ -21,10 +21,12 @@ extends RefCounted
 ##     {"if": ..., "then": [...], "else": [...]}      see holds()
 ##     {"give"/"take": item id}, {"set": flag}, {"sfx": sound}
 ##     {"fade": words}          dark for a moment, time has passed
+##     {"sit": true}            the two of them sit down on the garden bench (garden only);
+##                              as the first step, they are already sitting
 ##     {"kiss": words}          they step close, and it goes dark
 ##     {"close": true}          a soft fade; what follows is said over the dark
 ## Every spoken line is recorded (tools/voices/), so after changing words run
-## tools/voices/dump_lines.gd and render.py again.
+## tools/voices/dump_shop.gd and lily_shop.py again.
 
 const Suitors := preload("res://scripts/romance/suitors.gd")
 const LINES := {

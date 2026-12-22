@@ -10,7 +10,6 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Herbs := preload("res://scripts/plants/herbs.gd")
 
 const BENCH := Vector2(-6.0, -4.62)    # against the garden wall, by the lavender
-const SEAT := 0.5
 const BLUE := Color(0.32, 0.5, 1.0)
 const GLASS := """
 shader_type spatial;
@@ -51,9 +50,10 @@ func beside_bench(d: float) -> Vector3:
 	return home.to_global(_on(BENCH.x + 0.8 - d, BENCH.y - 0.62))
 
 
-## {at, look, h}: where to sit, which way that faces, how high it is.
-func bench_seat() -> Dictionary:
-	return {"at": home.to_global(_on(BENCH.x + 0.38, BENCH.y - 0.04)), "look": home.global_basis * Vector3(0, 0, -1), "h": SEAT}
+## Two places on the bench, the way it faces and what it is made of.
+func on_bench() -> Dictionary:
+	return {"them": home.to_global(_on(BENCH.x + 0.37, BENCH.y + 0.02)), "lily": home.to_global(_on(BENCH.x - 0.37, BENCH.y + 0.02)),
+		"look": home.global_basis * Vector3(0, 0, -1), "wood": find_children("*", "StaticBody3D", true, false)}
 
 
 ## Puts out whatever has been earned since last time.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Records everything said in Lily's apothecary (Kokoro-82M, Apache 2.0).
+"""Records everything said in Lily's apothecary and in her romances (Kokoro-82M, Apache 2.0).
 
     godot --headless --path . --script res://tools/voices/dump_shop.gd
     python tools/voices/lily_shop.py                       # what's missing
@@ -42,7 +42,13 @@ CAST = {
     "isolde":  ({"af_kore": 0.6, "af_alloy": 0.4}, 1.06, "en-us"),     # drake hunter, short of words
     "wim":     ({"am_eric": 0.5, "bm_fable": 0.5}, 1.00, "en-gb"),     # shy
     "brigid":  ({"af_alloy": 0.4, "bf_alice": 0.3, "af_nova": 0.3}, 1.08, "en-gb"),  # loud foreman
+    # Lily's four (scripts/romance/)
+    "juno":    ({"bf_lily": 0.7, "af_kore": 0.3}, 1.08, "en-gb"),      # glassblower, loud and quick
+    "bastian": ({"am_michael": 0.6, "bm_lewis": 0.4}, 0.94, "en-gb"),  # low, careful, tired
+    "cass":    ({"bm_daniel": 0.6, "am_eric": 0.4}, 1.03, "en-gb"),    # wry, light
+    "thess":   ({"bf_emma": 0.45, "af_sarah": 0.3, "af_nicole": 0.25}, 0.98, "en-gb"),  # smoky, theatrical
 }
+CAST.update({k: bank.CAST[k] for k in ("dorran", "maren", "hask", "odric")})   # they have a part in those
 PACES = (1.0, 0.95, 1.05)
 CLEAR = 3.3           # a take this clear, with every word right, is kept
 LOUDNESS = 0.112      # RMS of the speaking parts, the bank's -19 dBFS
