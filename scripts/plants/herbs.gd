@@ -250,6 +250,73 @@ class Grower:
 			leaf(o + lean * 0.3 + Vector3(0, h * 0.45, 0), _out(a + 1.5, 0.8), Vector3.UP, 0.09, 0.025, _green(0.2), 0.2, 0.6)
 			bloom(top, Vector3(cos(a) * 0.5, 1.0, sin(a) * 0.5), rng.randf_range(0.042, 0.06), 8, 1.0, 0.12)
 
+	## Wild flowers of the open land, few stems and light on triangles.
+	## Buttercups: glossy cups on forked, hairy-thin stems over cut leaves.
+	func meadow() -> void:
+		_foot_leaves(7, 0.045, 0.16)
+		for k in rng.randi_range(3, 5):
+			var top := _wild_stem(k, 0.24, 0.46)
+			bloom(top[0], top[1], rng.randf_range(0.032, 0.045), 5, 1.0, 0.75)
+			if rng.randf() < 0.5:   # a bud still shut
+				var b: Vector3 = top[0] + Vector3(rng.randf_range(-0.06, 0.06), -rng.randf_range(0.03, 0.08), rng.randf_range(-0.06, 0.06))
+				leaf(b, Vector3(0, 1, 0), Vector3(1, 0, 0), 0.03, 0.022, Color(0.85, 0.85, 0.85, 1.0), 0.0, 1.0)
+
+	## Ox-eye daisies: many narrow petals round a fat yellow middle.
+	func daisy() -> void:
+		_foot_leaves(6, 0.035, 0.2)
+		for k in rng.randi_range(2, 4):
+			var top := _wild_stem(k, 0.28, 0.52)
+			bloom(top[0], top[1], rng.randf_range(0.05, 0.068), rng.randi_range(10, 12), 1.0, rng.randf_range(-0.1, 0.12))
+
+	## Bellflowers: a stem that arches over, with bells hanging in a row.
+	func bells() -> void:
+		_foot_leaves(6, 0.03, 0.22)
+		for k in rng.randi_range(2, 3):
+			var a := TAU * k / 3.0 + rng.randf()
+			var d := Vector3(cos(a), 0, sin(a))
+			var h := rng.randf_range(0.34, 0.55)
+			var pts := [d * 0.02, d * h * 0.1 + Vector3(0, h * 0.6, 0), d * h * 0.3 + Vector3(0, h * 0.95, 0), d * h * 0.62 + Vector3(0, h * 0.92, 0)]
+			stem(pts, 0.005, _green(0.15), 0.9)
+			for j in 5:
+				var t := j / 4.0
+				var p: Vector3 = (pts[1] as Vector3).lerp(pts[2], t * 2.0) if t < 0.5 else (pts[2] as Vector3).lerp(pts[3], t * 2.0 - 1.0)
+				var r := lerpf(0.026, 0.015, t)
+				var hang := p + d.cross(Vector3.UP) * (0.022 if j % 2 else -0.022) - Vector3(0, 0.012, 0)
+				_bell(hang, r)
+
+	func _bell(at: Vector3, r: float) -> void:
+		var off := rng.randf()
+		for e in 5:
+			var a0 := TAU * (e + off) / 5.0
+			var a1 := TAU * (e + 1 + off) / 5.0
+			var d0 := Vector3(cos(a0), 0, sin(a0))
+			var d1 := Vector3(cos(a1), 0, sin(a1))
+			var hi := Color(0.72, 0.72, 0.72, 1.0)
+			var lo := Color(1.05, 1.05, 1.05, 1.0)
+			var b0 := at + d0 * r * 0.8 - Vector3(0, r * 1.7, 0)
+			var b1 := at + d1 * r * 0.8 - Vector3(0, r * 1.7, 0)
+			var lip := at + (d0 + d1).normalized() * r * 1.35 - Vector3(0, r * 2.3, 0)
+			for q: Array in [[at, b1, b0], [b0, b1, lip]]:
+				for p: Vector3 in q:
+					_p(p, (d0 + d1).normalized(), hi if p == at else lo, 0.8, 1.0)
+
+	func _foot_leaves(count: int, width: float, length: float) -> void:
+		heart = Vector3(0, 0.05, 0)
+		for k in count:
+			var a := k * 2.4 + rng.randf()
+			leaf(Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.07) - Vector3(0, 0.02, 0), _out(a, rng.randf_range(0.5, 1.7)), Vector3.UP, length * rng.randf_range(0.7, 1.2), width, _green(0.12), 0.4, 0.4)
+
+	## One flowering stem with a leaf half way: [its tip, the way the flower looks].
+	func _wild_stem(k: int, low: float, high: float) -> Array:
+		var a := k * 2.4 + rng.randf_range(-0.4, 0.4)
+		var o := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.01, 0.1)
+		var h := rng.randf_range(low, high)
+		var lean := Vector3(cos(a), 0, sin(a)) * h * rng.randf_range(0.05, 0.4)
+		var top := o + lean + Vector3(0, h, 0)
+		stem([o, o + lean * 0.3 + Vector3(0, h * 0.55, 0), top], 0.005, _green(0.2), 1.0)
+		leaf(o + lean * 0.25 + Vector3(0, h * 0.4, 0), _out(a + 1.7, 0.9), Vector3.UP, 0.1, 0.022, _green(0.2), 0.2, 0.6)
+		return [top, Vector3(cos(a) * 0.45, 1.0, sin(a) * 0.45)]
+
 	## Lavender and its like: many thin stems, little flowers up the top half.
 	func spikes() -> void:
 		heart = Vector3(0, 0.12, 0)

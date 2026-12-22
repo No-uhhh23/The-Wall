@@ -520,6 +520,7 @@ func _giants_stair() -> void:
 	lie.seed = rng.randi()
 	lie.frequency = 0.07
 	var summit := -INF
+	var columns := [BeyondRocks.Shell.new(), BeyondRocks.Shell.new()]
 	for ix in range(-9, 10):
 		await Pace.rest("site: giants_stair")
 		for iz in range(-6, 10):
@@ -536,20 +537,24 @@ func _giants_stair() -> void:
 			var h := maxf(0.6, rise + (g - gy))
 			if on_top:
 				summit = maxf(summit, gy + h)
-			# each a little thicker or thinner, jointed, its head worn round
-			var r := rng.randf_range(1.8, 1.93)
-			var prof: Array = [Vector2(0, 0), Vector2(r, 0)]
-			var y := rng.randf_range(1.4, 3.0)
-			while y < h + 1.2:
-				var q := r * rng.randf_range(0.955, 1.0)
-				prof.append_array([Vector2(q, y - 0.07), Vector2(q - 0.09, y), Vector2(q * 0.99, y + 0.07)])
-				y += rng.randf_range(1.3, 3.1)
-			prof.append_array([Vector2(r * 0.98, h + 1.78), Vector2(r * 0.9, h + 1.96), Vector2(r * 0.5, h + 2.0 + rng.randf_range(-0.05, 0.04)), Vector2(0, h + 1.98)])
-			tm.lathe(Vector3(p.x, gy - 2.0, p.z), prof, 6, "basalt", Vector3(rng.randfn(0.0, 0.5), 0, rng.randfn(0.0, 0.5)), false, 1.0, PI / 6.0 + rng.randfn(0.0, 0.03))
+			# split into drums, corners chipped, the head broken off askew
+			var r := rng.randf_range(1.84, 2.0)
+			var turn := PI / 6.0 + rng.randfn(0.0, 0.03)
+			var cell := PackedVector2Array()
+			for c in 6:
+				cell.append(Vector2.from_angle(turn + (c + rng.randf_range(-0.07, 0.07)) * TAU / 6.0) * r * rng.randf_range(0.95, 1.03))
+			var stand := Transform3D(Basis.from_euler(Vector3(rng.randfn(0.0, 0.008), 0, rng.randfn(0.0, 0.008))), Vector3(p.x, gy - 2.0, p.z))
+			BeyondRocks._column(columns[0 if iz < 2 else 1], rng, cell, stand, -1.5, h + 2.0)
 			var sh := CylinderShape3D.new()
 			sh.radius = 1.7
 			sh.height = h + 2.0
 			tm.add_shape(sh, Transform3D(Basis(), Vector3(p.x, gy - 2.0 + (h + 2.0) * 0.5, p.z)))
+	for c: BeyondRocks.Shell in columns:
+		await Pace.rest("site: giants_stair")
+		var stair := MeshInstance3D.new()
+		stair.name = "Columns"
+		stair.mesh = c.commit(BeyondRocks.material("basalt"), true)
+		root.add_child(stair)
 	# A lone watchtower on the summit, its crown fallen in. You can step inside.
 	var tp := Vector3(0, summit - 0.35, 16.0)
 	var stones: Array = []

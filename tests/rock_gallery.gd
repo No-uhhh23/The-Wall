@@ -55,7 +55,12 @@ func _initialize() -> void:
 	var rng := RandomNumberGenerator.new()
 	for k in 10:
 		rows.mushroom.append(BeyondGroundCover._mushrooms(rng, plant, k % 3 == 1))
-	var gap := {"crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
+	rows.flower = []
+	for item: int in BeyondGroundCover.FLOWERS:
+		for k in 3:
+			var f: Array = BeyondGroundCover.FLOWERS[item][k]
+			rows.flower.append(preload("res://scripts/plants/plant_mesh.gd").ground_from(BeyondGroundCover._wildflower(f[0], k + item, f[1], plant), true))
+	var gap := {"flower": 0.7, "crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
 	for kind: String in rows:
 		if not only.is_empty() and not only.has(kind):
 			continue

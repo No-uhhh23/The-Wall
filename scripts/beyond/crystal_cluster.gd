@@ -232,11 +232,11 @@ static func _mesh(m: Masonry) -> ArrayMesh:
 static func into_town_mesh(tm: TownMesh, at: Vector3, dir: Vector3, radius: float, length: float, palette: String, seed_value: int, key := "") -> void:
 	var m := Masonry.new(seed_value)
 	var rng := m.rng
-	m.crystal(Transform3D(_lean(rng, 0.0, 0.0), Vector3(0, -length * 0.1, 0)), radius, length, rng.randi_range(5, 7))
+	_one(m, _lean(rng, 0.0, 0.0), Vector3(0, -length * 0.1, 0), radius, length)
 	for k in rng.randi_range(2, 5):
 		var a := rng.randf() * TAU
 		var h := length * rng.randf_range(0.12, 0.35)
-		m.crystal(Transform3D(_lean(rng, a, rng.randf_range(0.4, 1.0)), Vector3(cos(a), 0, sin(a)) * radius * rng.randf_range(0.7, 1.2) + Vector3(0, -h * 0.1, 0)), h * rng.randf_range(0.14, 0.22), h, rng.randi_range(5, 7))
+		_one(m, _lean(rng, a, rng.randf_range(0.4, 1.0)), Vector3(cos(a), 0, sin(a)) * radius * rng.randf_range(0.7, 1.2) + Vector3(0, -h * 0.1, 0), h * rng.randf_range(0.14, 0.22), h)
 	if key == "":
 		key = "crystal_" + palette
 	tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir.normalized())), at))

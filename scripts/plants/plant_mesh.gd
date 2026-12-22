@@ -502,7 +502,7 @@ static func ground_from(mesh: ArrayMesh, colors_are_srgb: bool) -> ArrayMesh:
 	for i in v.size():
 		var f := clampf(v[i].y / top, 0.0, 1.0)
 		var out := (n[i] + Vector3(v[i].x, 0.0, v[i].z) * 0.6).normalized()
-		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.35, 1.0, f), 15, 0, c[i].srgb_to_linear() if colors_are_srgb else c[i])
+		b.vert(v[i], out, Vector2.ZERO, 0.0, f * 0.5, f * 0.6, lerpf(0.55, 1.0, f), 15, 0, c[i].srgb_to_linear() if colors_are_srgb else c[i])
 		b.idx.append(i)
 	var m := ArrayMesh.new()
 	b.add_to(m, ground_mat())

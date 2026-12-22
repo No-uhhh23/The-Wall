@@ -13,6 +13,8 @@ extends Node3D
 
 const PlantMesh := preload("res://scripts/plants/plant_mesh.gd")
 const TurfMesh := preload("res://scripts/plants/turf_mesh.gd")
+const Herbs := preload("res://scripts/plants/herbs.gd")
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const CELL := 24.0
 const RADIUS := 84.0          # cells whose centre is within this are shown
 const DROP_RADIUS := 108.0    # and are freed beyond this
@@ -27,19 +29,28 @@ const VARIANT := 16            # an item key is Item + VARIANT * which sculpt
 
 const MUSHROOMS := 6          # troops of their own; every third is red
 
-enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE }
+const SPROUTS := 6            # crystal shoots pushing up through the Shimmerglass
+
+enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE, SPROUT }
+
+## What grows for each flower: [Herbs kind, petal colour]
+const FLOWERS := {
+	Item.FLOWER_Y: [["meadow", Color(0.98, 0.76, 0.14)], ["meadow", Color(0.95, 0.52, 0.16)], ["daisy", Color(0.97, 0.80, 0.28)]],
+	Item.FLOWER_W: [["daisy", Color(0.95, 0.94, 0.89)], ["bells", Color(0.88, 0.90, 0.95)], ["daisy", Color(0.94, 0.82, 0.86)]],
+	Item.FLOWER_V: [["bells", Color(0.52, 0.42, 0.90)], ["bells", Color(0.72, 0.40, 0.82)], ["meadow", Color(0.46, 0.52, 0.93)]],
+}
 
 const B := BeyondWorldGen.Biome
 ## Per biome: { Item: chance per attempt }
 const DENSITY := {
-	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.04, Item.FLOWER_V: 0.02, Item.PEBBLE: 0.01},
+	B.VALE: {Item.GRASS: 0.75, Item.GRASS_TALL: 0.12, Item.FLOWER_Y: 0.07, Item.FLOWER_W: 0.07, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.01},
 	B.DEEPWOOD: {Item.GRASS: 0.35, Item.FERN: 0.22, Item.MUSHROOM: 0.025, Item.PEBBLE: 0.015},
 	B.FROSTPEAKS: {Item.GRASS: 0.25, Item.PEBBLE: 0.06},
 	B.BADLANDS: {Item.GRASS: 0.14, Item.GRASS_TALL: 0.03, Item.PEBBLE: 0.07},
 	B.MIREFEN: {Item.GRASS: 0.45, Item.GRASS_TALL: 0.25, Item.FERN: 0.05, Item.MUSHROOM: 0.01},
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
-	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.03, Item.PEBBLE: 0.01},
-	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.02, Item.FLOWER_W: 0.02, Item.PEBBLE: 0.03},
+	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.09, Item.FLOWER_W: 0.04, Item.PEBBLE: 0.01, Item.SPROUT: 0.07},
+	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.04, Item.FLOWER_W: 0.03, Item.FLOWER_V: 0.05, Item.PEBBLE: 0.03},
 }
 
 var scene: Node3D
@@ -54,7 +65,7 @@ var _recheck := 0.0
 var _job := {}                # the cell being built: its key and state
 var _refreshing := 0          # refresh_now() still going over several frames
 var _turf_far: Mesh
-var _pebbles_far := {}         # item key -> the plain mesh for a distance
+var _far := {}         # item key -> the plain mesh for a distance
 var _turf_mat: ShaderMaterial
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 
@@ -252,14 +263,14 @@ func _finish(job: Dictionary) -> void:
 		mmi.visibility_range_end_margin = 14.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		root.add_child(mmi)
-		if _pebbles_far.has(item):
+		if _far.has(item):
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 			mmi.visibility_range_end = PEBBLE_NEAR
 			mmi.visibility_range_end_margin = 0.0
 			var few := MultiMesh.new()
 			few.transform_format = MultiMesh.TRANSFORM_3D
 			few.use_colors = true
-			few.mesh = _pebbles_far[item]
+			few.mesh = _far[item]
 			few.instance_count = mm.instance_count
 			for n in list.size():
 				few.set_instance_transform(n, list[n][0])
@@ -333,6 +344,9 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = Color(1, 1, 1).lerp(Color(0.9, 0.95, 0.8), rng.randf())
 		Item.MUSHROOM:
 			s = rng.randf_range(0.6, 1.4)
+		Item.SPROUT:
+			s = 0.35 + 1.1 * pow(rng.randf(), 2.0)
+			basis = _basis_up(nrm.lerp(Vector3.UP, 0.5).normalized()) * Basis(Vector3.UP, rng.randf() * TAU)
 		Item.PEBBLE:
 			# Mostly small, now and then a big one; the shader colours them.
 			s = 0.35 + 1.5 * pow(rng.randf(), 3.0)
@@ -343,6 +357,10 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 	var key := item
 	if item == Item.PEBBLE:
 		key += VARIANT * BeyondRocks.variant_for(b, posmod(floori(x / CELL) * 7 + floori(z / CELL) * 3, 1000) + rng.randi() % 2)
+	elif item == Item.SPROUT:
+		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 7, SPROUTS)
+	elif item in FLOWERS:
+		key += VARIANT * posmod(floori(x / CELL) * 3 + floori(z / CELL) * 5 + item, FLOWERS[item].size())
 	elif item == Item.MUSHROOM:
 		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 3, MUSHROOMS)
 	if not items.has(key):
@@ -398,9 +416,16 @@ func _make_meshes() -> void:
 	_meshes[Item.GRASS] = _grass(rng, 8, 0.28, 0.6, 0.55, plant)
 	var land: ShaderMaterial = scene.terrain.material if _art and scene.get("terrain") else null
 	_meshes[Item.GRASS_TALL] = _grass(rng, 30, 0.45, 1.05, 0.75, plant, 0.4)
-	_meshes[Item.FLOWER_Y] = _flower(rng, Color(1.0, 0.82, 0.2), Color(0.95, 0.55, 0.1), plant)
-	_meshes[Item.FLOWER_W] = _flower(rng, Color(0.97, 0.96, 0.92), Color(1.0, 0.85, 0.3), plant)
-	_meshes[Item.FLOWER_V] = _flower(rng, Color(0.62, 0.45, 0.95), Color(0.95, 0.9, 1.0), plant)
+	# Wild flowers with real petals near by, plain stars further off.
+	for item: int in FLOWERS:
+		for k in FLOWERS[item].size():
+			var tint: Color = FLOWERS[item][k][1]
+			_meshes[item + VARIANT * k] = _wildflower(FLOWERS[item][k][0], k + item, tint, plant)
+			_far[item + VARIANT * k] = _flower(rng, tint, Color(0.9, 0.62, 0.2), plant)
+	for k in SPROUTS:
+		var druse := CrystalCluster.build(8100 + k * 13, 0.55, [0.4, 1.0, 0.8][k % 3])
+		druse.surface_set_material(0, CrystalCluster.material(["violet", "teal", "violet", "blue", "rose", "violet"][k]))
+		_meshes[Item.SPROUT + VARIANT * k] = druse
 	await Pace.rest("ground cover meshes")
 	_meshes[Item.FERN] = _fern(rng, plant)
 	_meshes[Item.REEDS] = _reeds(rng, plant)
@@ -412,7 +437,7 @@ func _make_meshes() -> void:
 		for k in BeyondRocks.PER_CUT:
 			var key: int = Item.PEBBLE + VARIANT * (cut * BeyondRocks.PER_CUT + k)
 			_meshes[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone)
-			_pebbles_far[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone, true)
+			_far[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone, true)
 		await Pace.rest("ground cover meshes")
 	await Pace.rest("ground cover meshes")
 	if _art:
@@ -423,9 +448,13 @@ func _make_meshes() -> void:
 			await Pace.rest("ground cover turf")
 		else:
 			_meshes[Item.GRASS] = PlantMesh.ground_from(_meshes[Item.GRASS], false)
-		for k in [Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V, Item.REEDS]:
-			_meshes[k] = PlantMesh.ground_from(_meshes[k], true)
-			await Pace.rest("ground cover meshes")
+		_meshes[Item.REEDS] = PlantMesh.ground_from(_meshes[Item.REEDS], true)
+		for item: int in FLOWERS:
+			for k in FLOWERS[item].size():
+				var key: int = item + VARIANT * k
+				_meshes[key] = PlantMesh.ground_from(_meshes[key], true)
+				_far[key] = PlantMesh.ground_from(_far[key], true)
+				await Pace.rest("ground cover meshes")
 		_meshes[Item.FERN] = PlantMesh.ground_fern()
 
 
@@ -450,6 +479,22 @@ func _make_turf(land: ShaderMaterial) -> void:
 	_meshes[Item.GRASS] = near
 	_turf_far = TurfMesh.patch(TURF_FAR_BLADES, TURF_BLADES, 1.95, 0.2, 0.46, 0, BeyondWorldGen.SEED)
 	_turf_far.surface_set_material(0, _turf_mat)
+
+
+## A plant from the herb garden with its petals dyed, for the ground's own material.
+static func _wildflower(kind: String, variant: int, tint: Color, mat: Material) -> ArrayMesh:
+	var a := Herbs.mesh(kind, variant).surface_get_arrays(0)
+	var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+	for i in c.size():
+		var t := c[i].a
+		c[i] = c[i].lightened(0.16 * (1.0 - t))   # out in the sun the greens stand paler
+		c[i] = Color(c[i].r * lerpf(1.0, tint.r, t), c[i].g * lerpf(1.0, tint.g, t), c[i].b * lerpf(1.0, tint.b, t))
+	a[Mesh.ARRAY_COLOR] = c
+	a[Mesh.ARRAY_TEX_UV] = null
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	m.surface_set_material(0, mat)
+	return m
 
 
 ## One tapered, slightly curved blade from `base` leaning toward `lean`.
@@ -555,8 +600,8 @@ static func _fern(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 static func _reeds(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c0 := Color(0.3, 0.36, 0.18)
-	var c1 := Color(0.62, 0.66, 0.36)
+	var c0 := Color(0.42, 0.47, 0.24)
+	var c1 := Color(0.70, 0.71, 0.42)
 	for r in 12:
 		var a := rng.randf() * TAU
 		var base := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.45)
