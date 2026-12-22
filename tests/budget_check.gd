@@ -33,7 +33,9 @@ const SPOTS := {
 		"lantern": [-3, 30, 2.2, 6, -10, 2.0], "market": [8, -12, 2.0, 0, -55, 2.5], "plaza": [0, -80, 2.6, 30, -124, 4],
 		"forge": [82, -35, 2.5, 64, -60, 3], "north": [0, -110, 3, -40, -150, 5], "overlook": [0, 30, 25, 0, -40, 4]},
 	"beyond": {
-		"verdant_gate": [], "vale": [-1035, 412, 3, -1035, 300, 3]}}
+		"verdant_gate": [], "vale": [-1035, 412, 3, -1035, 300, 3], "thornwatch": [885, 1390, 5, 816, 1292, 8],
+		"millbrook": [-814, 780, 5, -883, 682, 4], "mirefen_shallows": [], "shimmer_glade": [], "old_root_grove": [],
+		"stonehorn_rise": [], "sunscar_mesa": []}}
 var args := {"scene": "outpost", "top": "8", "only": ""}
 var meshes := {}
 var boxes := {}
