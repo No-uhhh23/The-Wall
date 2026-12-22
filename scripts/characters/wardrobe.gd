@@ -85,7 +85,7 @@ static func fighter(a: Node, tier: int, rng: RandomNumberGenerator = null) -> vo
 		rng.randomize()
 	var pool := []
 	for s in ItemCatalog.ARMOR_SETS:
-		if int(s.tier) <= tier:
+		if int(s.tier) <= tier and not s.get("hidden", false):
 			pool.append(s.id)
 	_put_on(a, outfit({"sets": pool, "bare": 0.25, "mix": rng.randf() < 0.5}, rng))
 

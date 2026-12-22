@@ -8,6 +8,7 @@ uniform float tuck = 0.0;   // the body drawn in under its clothes (vrm_toon.gds
 uniform float puff_from_y = 0.0;
 uniform float bald_y = 0.0;
 uniform float bald_z = 0.0;
+uniform float hat_y = 0.0;   // hair ends here under a hat
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying vec3 v_model;
 
@@ -19,5 +20,6 @@ void vertex() {
 
 void fragment() {
 	if (bald_y > 0.0 && v_model.y > bald_y - (v_model.z - bald_z) * 0.6 + sin(v_model.x * 60.0) * 0.004) discard;
+	if (hat_y > 0.0 && v_model.y > hat_y) discard;
 	ALBEDO = ink.rgb;
 }

@@ -350,6 +350,9 @@ func _build_garb() -> void:
 		holder.visible = not _covered.has(slot)
 
 
+var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
+
+
 ## Equipment tells which slots have armour on them; the class's own clothes
 ## there come off.
 func set_covered(slot: String, on: bool) -> void:

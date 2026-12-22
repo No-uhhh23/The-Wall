@@ -373,13 +373,13 @@ static func random_loadout(tier: int, rng: RandomNumberGenerator = null) -> Pack
 	var pool := PackedStringArray()
 	for id in weapons:
 		var it := ItemCatalog.get_item(id)
-		if int(it.tier) <= tier and it.slot == "main_hand":
+		if int(it.tier) <= tier and it.slot == "main_hand" and not it.get("hidden", false):
 			pool.append(id)
 	if not pool.is_empty():
 		out.append(pool[rng.randi_range(0, pool.size() - 1)])
 	var sets := []
 	for s in ItemCatalog.ARMOR_SETS:
-		if int(s.tier) <= tier:
+		if int(s.tier) <= tier and not s.get("hidden", false):
 			sets.append(s.id)
 	if not sets.is_empty():
 		var set_id: String = sets[rng.randi_range(0, sets.size() - 1)]
@@ -460,6 +460,7 @@ func _after_change(slot: String) -> void:
 func _update_cloak() -> void:
 	if _look and is_instance_valid(_look):
 		_look.set_cloak_visible(not _items.has("chest"))
+		_look.hat_brim = float(ArmorBuilder.HATS.get(get_item("head").get("set", ""), 0.0)) if _items.has("head") else 0.0
 		for slot: String in ARMOR_SLOTS:
 			_look.set_covered(slot, _items.has(slot) and not (slot == "head" and ArmorBuilder.keeps_hair(get_item(slot))))
 

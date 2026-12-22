@@ -486,10 +486,10 @@ def hollow_choir(o):
 def hushweave(o):
     """Stillreed: a wide sedge hat under its own hat-band of moss, eel-trap baskets for shoulders, a quilted felt
     coat laid with willow leaves, wrapped felt soles. Nothing on it can ring: no metal at all."""
-    R, R2, F, F2, M, W, G = "#c2a45a", "#8a7038", "#56695a", "#35463c", "#7f9a48", "#8fa06a", "#8dffb4"
+    R, R2, F, F2, M, W, G = "#cfb26a", "#96793e", "#9aa890", "#6d7f6c", "#7f9a48", "#8fa06a", "#8dffb4"
     # the hat: a low cone, wider behind, its rim bound with rope and weighted with small stones
-    c = o.H.head + .105; Y = lambda v: c + .188 - .128 * np.maximum(v, 0) ** 1.18
-    hat = Surf(lambda a, v: np.stack([np.sin(a) * (.006 + .232 * v), Y(v) + .006 * np.cos(2 * a) * v, np.cos(a) * (.006 + .222 * v) - .014 - .020 * v], 1), lambda a, v: np.stack([np.sin(a) * .02, 0 * a + c - .02, np.cos(a) * .02], 1), .16, .26)
+    c = o.H.head + .105; Y = lambda v: c + .150 - .148 * np.maximum(v, 0) ** 1.12
+    hat = Surf(lambda a, v: np.stack([np.sin(a) * (.006 + .214 * v), Y(v) + (.006 * np.cos(2 * a) + .022 * np.cos(a)) * v, np.cos(a) * (.006 + .206 * v) - .014 - .020 * v], 1), lambda a, v: np.stack([np.sin(a) * .02, 0 * a + c - .02, np.cos(a) * .02], 1), .16, .26)
     o.head.wrap(hat, 0, 1., off=0, nu=56, nv=12, col=R, col2=R2, gp=1.6, kind="cloth", pat="feather", tc=R2, tw=.010, tm=0, edges="b", back=True)
     for v in (.30, .52, .74): o.head.tube([tuple(hat.at(a, v, .003)[0][0]) + (.0026,) for a in range(-180, 181, 10)], 5, 72, col=R2, kind="cloth")
     for a in range(-180, 180, 20): o.head.tube([tuple(hat.at(a, v, .002)[0][0]) + (.0019,) for v in (.06, .3, .55, .8, 1.)], 4, 9, col="#d8bf7c", kind="cloth")
@@ -499,14 +499,14 @@ def hushweave(o):
         a = -180 + i * 14 + r.random() * 8; q, n = hat.at(a, .26 + .10 * r.random(), .004); q, n = q[0], n[0]; o.head.blade([tuple(q) + (.010, .006), tuple(q + n * .012 + A([np.sin(np.radians(a)) * .012, -.004, np.cos(np.radians(a)) * .012])) + (.012, .006), tuple(q + n * .010 + A([np.sin(np.radians(a)) * .030, -.018, np.cos(np.radians(a)) * .030])) + (.002, .001)], n, n=5, col="#4f6a34", col2=M, kind="satin")
     for x, h, l in ((.050, .190, .16), (.064, .150, .13)):
         q = hat.at(118, .32, .004)[0][0]; o.head.tube([tuple(q) + (.0022,), tuple(q + [x * .5, h * .5, -.03]) + (.0018,), tuple(q + [x, h, -.075]) + (.0014,)], 5, 10, col="#8a9a52", kind="cloth", sway=.06); e = q + A([x, h, -.075]); o.head.tube([tuple(e - [0, .034, -.012]) + (.0065,), tuple(e - [0, .010, -.004]) + (.0078,), tuple(e + [.002, .012, -.004]) + (.003,)], 7, 7, col="#5a3a22", kind="cloth", sway=.06)
-    with both(o.head): o.head.tube([o.hd(.086, .040, .010) + (.0028,), o.hd(.080, -.030, .032) + (.0026,), o.hd(.046, -.098, .052) + (.0024,), o.hd(.0, -.112, .058) + (.0024,)], 5, 16, col=F2, kind="leather")
+    with both(o.head): o.head.tube([o.hd(.088, .040, -.012) + (.0026,), o.hd(.084, -.040, .002) + (.0024,), o.hd(.056, -.112, .034) + (.0022,), o.hd(.0, -.142, .046) + (.0022,)], 5, 16, col=F2, kind="leather")
     # felt, quilted and lapped to one side, closed with wooden toggles
     o.shirt(F2, kind="cloth", pat="quilt"); o.sleeves(F, kind="cloth", v1=1.7, puff=.012, cuff=.006, pat="quilt")
     o.chest.panel(o.T, [(-12, .94, 1), (22, .95, 1), (50, .88), (76, .64), (80, .42), (70, .18, 1), (-20, .16, 1), (-34, .40), (-30, .72)], off=.010, col=F, tc=R, tw=.006, tm=0, kind="cloth", pat="quilt"); o.chest.wrap(o.T, .16, .95, 72, 306, off=.0085, nu=26, nv=9, col=F, kind="cloth", pat="quilt", edges="")
     for v in (.34, .48, .62, .76):
         q, n = o.T.at(-27 + 10 * (v > .7), v, .021); q, n = q[0], n[0]; o.chest.tube([tuple(q - [.017, .004, 0]) + (.0030,), tuple(q) + (.0052,), tuple(q + [.017, .004, 0]) + (.0030,)], 7, 8, up=tuple(n), col="#8a6238", col2="#c09a62", kind="bone"); o.chest.line(o.T, [(-18, v), (-30 + 10 * (v > .7), v + .004)], off=.018, r=.0018, col=R2, kind="cloth")
     # willow leaves, three rows, soft as feathers
-    for k, (ln, cl, c2) in enumerate(((.52, "#42563a", W), (.38, "#5f7446", "#a9b57c"), (.24, "#7c8c54", "#c9cf9a"))):
+    for k, (ln, cl, c2) in enumerate(((.52, "#5f7446", W), (.38, "#7f9258", "#bcc78c"), (.24, "#a3b06c", "#dde0b0"))):
         S = o.c.skirt(top=.17, length=ln, flare=.11 + .015 * k, off=.014 + .005 * k, back=.35); m = 17
         for i in range(m): a = (i + (k % 2) * .5) * 332 / m + 20; o.chest.panel(S, [(a - 7, 0, 1), (a + 7, 0, 1), (a + 10, .42), (a + 6, .78), (a, 1., 1), (a - 6, .78), (a - 10, .42)], off=.002, res=.030, thick=.002, ridge=.0014, rw=5, col=cl, col2=c2, kind="satin", back=True, bone=o.SK, sway=.20)
     o.belt(R2, v=.185, w=.050, off=.030, kind="cloth", pat="feather", buckle=None, tc=R, tm=0); o.chest.line(o.T, [(a, .185 + .02 * np.sin(a * .12)) for a in range(-180, 181, 12)], off=.037, r=.0038, col=R, kind="cloth", n=80)
@@ -518,15 +518,15 @@ def hushweave(o):
         for a in range(-180, 180, 24): o.chest.tube([tuple(D.at(a, v, .004)[0][0]) + (.0030,) for v in (.05, .3, .6, .9)] + [tuple(D.at(a, 1.22, .010 + side_len)[0][0]) + (.0018,)], 5, 12, col="#d8bf7c", col2=R2, kind="cloth", bone=SH)
     with both(o.chest, SH): trap(.012)
     with both(o.chest, SH): o.shingle(o.chest, o.A, [.22, .36, .50], 34, -90, 90, .085, .017, "#5f7446", "#b9c48c", off=.014, flare=.016, kind="satin", bone=SH)
-    o.chest.wrap(o.c.collar(low=.87, h=.070, lean=.45, r0=.088, rz=.084), -.5, 1.0, off=lambda a, v: .010 + .004 * np.sin(np.radians(a) * 4 + v * 7), nu=36, nv=7, col="#6b7d5a", col2=F2, kind="cloth", pat="quilt", back=True, bone={"chest": 1.})
+    o.chest.wrap(o.c.collar(low=.87, h=.070, lean=.45, r0=.088, rz=.084), -.5, 1.0, off=lambda a, v: .010 + .004 * np.sin(np.radians(a) * 4 + v * 7), nu=36, nv=7, col="#8b9d70", col2=F2, kind="cloth", pat="quilt", back=True, bone={"chest": 1.})
     q = o.T.at(52, .12, .062)[0][0]; o.chest.gem(q, (0, .1, 1), r=.017, h=.012, col=G, setting="#8a7038", glow=1.1, sides=10, bone={"hips": 1.}); o.chest.tube([tuple(q + [0, .046, -.016]) + (.0022,), tuple(q + [0, .020, 0]) + (.0022,)], 4, 4, col=R, kind="cloth", bone={"hips": 1.})
     o.gloves("#6a5a3a", cuff=R2, tc=R, tm=0, pat="feather", cuffkind="cloth", v0=1.34, point_=.10, kind="cloth"); 
     with both(o.hands):
         for v in (1.42, 1.56, 1.70): o.hands.tube([tuple(o.A.at(a, v, .017 - .004 * (v - 1.4) / .3)[0][0]) + (.0026,) for a in range(-180, 181, 20)], 5, 30, col=R, kind="cloth", bone={"elbow_*": 1.})
-    o.trousers("#46544a", kind="cloth", loose=.014, pat="quilt")
+    o.trousers("#7b8a78", kind="cloth", loose=.014, pat="quilt")
     with both(o.legs):
-        for i in range(5): o.legs.panel(o.G, [(-44, .30 + .10 * i, 1), (44, .30 + .10 * i, 1), (52, .37 + .10 * i), (0, .47 + .10 * i, 1), (-52, .37 + .10 * i)], off=.018 - .001 * i, thick=.003, res=.022, col="#5f7446", col2="#a9b57c", kind="satin", back=True)
-    o.boots("#6b7264", top=1.20, tc=R, tm=0, cuff="#4f5f50", sole="#9a9484", kind="cloth", pat="quilt", flare=.012)
+        for i in range(5): o.legs.panel(o.G, [(-44, .30 + .10 * i, 1), (44, .30 + .10 * i, 1), (52, .37 + .10 * i), (0, .47 + .10 * i, 1), (-52, .37 + .10 * i)], off=.018 - .001 * i, thick=.003, res=.022, col="#7f9258", col2="#c4cd94", kind="satin", back=True)
+    o.boots("#8f947e", top=1.20, tc=R, tm=0, cuff="#6d7f6c", sole="#c2bba4", wedge=True, kind="cloth", pat="quilt", flare=.012)
     with both(o.feet):
         for i in range(7): v = 1.34 + .085 * i; o.feet.tube([tuple(o.G.at(a, v + .030 * np.sin(np.radians(a)), .013)[0][0]) + (.0040,) for a in range(-180, 181, 24)], 5, 26, col="#cfc4a0" if i % 2 else R, kind="cloth")
 
@@ -534,25 +534,24 @@ def hushweave(o):
 def wakeglass(o):
     """Candlewake: black plates out of the kiln, amber glaze run over every shoulder and set in drips, a tall
     bottle-necked collar with the fire showing in its throat, and a crown of nine candles that never burn down."""
-    K, K2, Am, Hot, Wx, I = "#1d1a1e", "#39302f", "#e8932a", "#ffc45a", "#f0dfb4", "#6a5446"
+    K, K2, Am, Hot, Wx, I = "#756668", "#8a7468", "#e8932a", "#ffc45a", "#f0dfb4", "#6a5446"
     # crown: an iron band, wax run down over it, nine candles, the middle one tall
     o.head.wrap(o.Hm, lambda a: .62 - .10 * ss(30, 120, np.abs((a + 180) % 360 - 180)), lambda a: .74 - .08 * ss(30, 120, np.abs((a + 180) % 360 - 180)), off=.020, nu=44, nv=3, col=K2, tc=Am, tw=.004, kind="metal", pat="hammer", back=True)
     r = np.random.default_rng(5)
     for i in range(9):
         a = (i - 4) * 38; b = np.radians(a); near = 1 - abs(i - 4) / 4.; q = o.Hm.at(a, .70 - .07 * float(ss(30, 120, abs(a))), .030)[0][0]; h = .040 + .055 * near ** 1.5; lean = A([np.sin(b) * .010, 0, np.cos(b) * .006])
         o.head.tube([tuple(q - [0, .016, 0]) + (.0125,), tuple(q) + (.0135,), tuple(q + lean * .5 + [0, h * .6, 0]) + (.0100,), tuple(q + lean + [0, h, 0]) + (.0092,), tuple(q + lean + [0, h - .003, 0]) + (.0050,)], 9, 12, up=(0, 0, 1), col=Wx, col2="#ffe9b8", kind="satin", glow=.03, glow2=.22)
-        for k in range(3): g = b + (k - 1) * 1.1; e = A([np.sin(g), 0, np.cos(g)]); l = .022 + .030 * r.random(); o.head.tube([tuple(q + lean * .6 + e * .0095 + [0, h * .72, 0]) + (.0030,), tuple(q + e * .0135 + [0, h * .3, 0]) + (.0036,), tuple(q + e * .0145 + [0, h * .3 - l, 0]) + (.0052,)], 6, 9, col=Wx, kind="satin")
+        for k in range(2): g = b + (k - .5) * 1.7; e = A([np.sin(g), 0, np.cos(g)]); l = .022 + .030 * r.random(); o.head.tube([tuple(q + lean * .6 + e * .0095 + [0, h * .72, 0]) + (.0022,), tuple(q + e * .0125 + [0, h * .35, 0]) + (.0024,), tuple(q + e * .0135 + [0, h * .35 - l * .8, 0]) + (.0038,)], 6, 9, col=Wx, kind="satin")
         t = q + lean + A([0, h, 0]); f = .020 + .020 * near; o.head.tube([tuple(t) + (.0008,), tuple(t + [0, .006, 0]) + (.0010,)], 4, 3, col="#1a1010", kind="cloth"); o.head.tube([tuple(t + [0, .004, 0]) + (.0022,), tuple(t + [0, .004 + f * .30, 0]) + (.0074 + .003 * near,), tuple(t + [.001, .004 + f * .62, 0]) + (.0050,), tuple(t + [.002, .004 + f * 1.25, -.002]) + (.0004,)], 8, 12, up=(0, 0, 1), col="#ff8a1e", col2="#fff2b0", kind="glow", glow=1.6, glow2=2.4, sway=np.repeat(.012 * np.linspace(0, 1, 12), 8))
     def run(p, surf, a, v0, v1, w, off, bone=None, top=.7):
         """One tongue of amber glaze: thick, bright and round at the end."""
         t = np.linspace(0, 1, 6); P, N = surf.at(a + 3 * np.sin(t * 5 + a), v0 + (v1 - v0) * t, off); kw = {} if bone is None else {"bone": bone}; p.blade([tuple(q) + (w * f, .0045 * g) for q, f, g in zip(P, (1.3, 1.1, .8, .7, .95, .10), (.7, .8, .9, 1.1, 1.8, .5))], N[2], n=13, col=Hot, col2=Am, kind="gem", glow=.10, glow2=.42, gp=.9, **kw)
-    o.shirt("#2a2224", kind="leather", pat="quilt"); o.sleeves("#2a2224", kind="leather", pat="quilt")
+    o.shirt("#4b3a38", kind="leather", pat="quilt"); o.sleeves("#4b3a38", kind="leather", pat="quilt")
     o.breast(K, Am, pat="hammer", ridge=.006, bulge=.010, low=.10, high=.88, waist=.32, tw=.004)
     with both(o.chest):
         for a, v1, w in ((8, .52, .010), (17, .40, .012), (27, .56, .009), (37, .46, .012), (48, .60, .009)): run(o.chest, o.T, a, .86 - .001 * abs(a - 25), v1, w, .020)
-        for pts in ([(2, .30), (12, .36), (18, .30), (30, .37)], [(12, .36), (14, .44)], [(40, .44), (52, .38), (64, .46)]): o.chest.line(o.T, pts, off=.0215, r=.0017, r1=.0007, col=Hot, kind="glow", glow=.9)      # crazing: the fire shows through
-    # the bottle neck
-    C = o.c.collar(low=.88, h=.150, lean=-.02, r0=.098, rz=.096, back=.25); o.chest.wrap(C, -.25, lambda a: .84 + .16 * ss(40, 150, np.abs((a + 180) % 360 - 180)), 26, 334, off=lambda a, v: .006 + .022 * ss(.5, -.2, v) + .012 * ss(.8, 1., v), nu=44, nv=10, col=K, tc=Am, tw=.006, kind="metal", pat="hammer", back=True, bone={"chest": 1.})
+        # the bottle neck
+    C = o.c.collar(low=.88, h=.122, lean=.06, r0=.098, rz=.096, back=.25); o.chest.wrap(C, -.25, lambda a: .84 + .16 * ss(40, 150, np.abs((a + 180) % 360 - 180)), 26, 334, off=lambda a, v: .006 + .022 * ss(.5, -.2, v) + .012 * ss(.8, 1., v), nu=44, nv=10, col=K, tc=Am, tw=.006, kind="metal", pat="hammer", back=True, bone={"chest": 1.})
     o.chest.wrap(C, .0, .78, 24, 336, off=-.004, nu=36, nv=5, col="#ff7a1e", col2="#5a1c08", kind="glow", glow=.55, edges="", lip=False, back=True, bone={"chest": 1.})
     for a in (44, 70, 98, 130, 160, 196, 226, 258, 288, 314): run(o.chest, C, a, .95, .45 - .3 * ((a * 7) % 10) / 10., .010, .026, bone={"chest": 1.})
     # shoulders: domes like kiln tops, glaze running off them
@@ -563,18 +562,18 @@ def wakeglass(o):
         q, n = D.at(0, .02, .0); q, n = q[0], n[0]; o.chest.tube([tuple(q - n * .010) + (.030,), tuple(q + n * .014) + (.021,), tuple(q + n * .034) + (.018,), tuple(q + n * .040) + (.022,), tuple(q + n * .038) + (.013,)], 14, 14, up=(0, 0, 1), col=K2, kind="metal", bone=SH); o.chest.gem(q + n * .036, n, r=.014, h=.004, col=Hot, setting=None, glow=1.8, sides=12, bone=SH)
         for a, v1, w in ((-150, .80, .011), (-104, 1.0, .013), (-62, .84, .010), (-20, 1.06, .014), (24, .88, .011), (66, 1.04, .013), (112, .82, .010), (158, .96, .012)): run(o.chest, D, a, .22, v1, w, .0035, bone=SH)
     with both(o.chest, SH): kiln()
-    o.coat("#2b2023", length=.72, a0=34, flare=.13, tc=Am, tw=.006, kind="leather", col2="#5e2c18", gp=2.4, hem=lambda a: .80 + .20 * peaks(a, 24, 6)); o.tassets(K, Am, [(20, .24), (56, .29), (94, .30), (134, .26)], pat="hammer")
+    o.coat("#4a3430", length=.72, a0=34, flare=.13, tc=Am, tw=.006, kind="leather", col2="#a04c22", gp=2.4, hem=lambda a: .80 + .20 * peaks(a, 24, 6)); o.tassets(K, Am, [(20, .24), (56, .29), (94, .30), (134, .26)], pat="hammer")
     SKT = o.c.skirt(top=.15, length=.29, flare=.055, off=.030)
     with both(o.chest, o.SK):
         for a in (16, 25, 52, 62, 90, 99, 130): run(o.chest, SKT, a, .02, .40 + .04 * (a % 7), .008, .004, bone=o.SK)
     o.belt(I, v=.20, w=.036, tc=Am, buckle=None, off=.024); o.chest.gem_on(o.T, 0, .20, off=.034, r=.017, col=Hot, setting=K2, glow=1.5, sides=12)
-    o.gloves("#2a2224", cuff=K, tc=Am, v0=1.24, pat="hammer", plates=K, knuckle=Hot, flare=.020); o.elbow(K, Am, pat="hammer")
+    o.gloves("#4b3a38", cuff=K, tc=Am, v0=1.24, pat="hammer", plates=K, knuckle=Hot, flare=.020); o.elbow(K, Am, pat="hammer")
     with both(o.hands, {"elbow_*": 1.}):
         for a, v1 in ((-70, 1.56), (-24, 1.68), (22, 1.52), (70, 1.64)): run(o.hands, o.A, a, 1.27, v1, .0075, .023, bone={"elbow_*": 1.})
-    o.trousers("#2a2224", kind="leather"); o.cuisse(K, Am, pat="hammer"); o.knee(K, Am, gem=Hot, r=.056)
+    o.trousers("#4b3a38", kind="leather"); o.cuisse(K, Am, pat="hammer"); o.knee(K, Am, gem=Hot, r=.056)
     with both(o.legs):
         for a, v1 in ((-14, .52), (10, .62), (34, .50), (56, .58)): run(o.legs, o.G, a, .27, v1, .010, .017)
-    o.boots("#231c1e", top=1.08, tc=Am, plate=K, ptc=Am, pat="hammer", sole="#120e10", toe=K2)
+    o.boots("#3c3030", top=1.08, tc=Am, plate=K, ptc=Am, pat="hammer", sole="#120e10", toe=K2)
     with both(o.feet):
         for a, v1 in ((-30, 1.44), (-6, 1.58), (20, 1.40), (42, 1.52)): run(o.feet, o.G, a, 1.10, v1, .0085, .020)
 
@@ -595,9 +594,9 @@ def reefbound(o):
     def barnacle(p, q, n, s, bone=None):
         kw = {} if bone is None else {"bone": bone}; q, n = A(q), A(n); p.tube([tuple(q - n * .002) + (s,), tuple(q + n * s * .7) + (s * .72,), tuple(q + n * s * .95) + (s * .52,), tuple(q + n * s * .55) + (s * .30,)], 8, 7, up=(0, 0, 1) if abs(n[2]) < .8 else (0, 1, 0), col="#d9d2c0", col2="#8a8474", kind="bone", **kw)
     # tricorne: crown, brim turned up on three sides, gold lace, reef
-    c = o.H.head + .105; o.hatc = c; D = o.c.cap(o.hd(0, .052, -.012), (0, 1, 0), (0, 0, 1), (.094, .078, .104)); o.head.wrap(D, .03, 1.02, off=.003, nu=30, nv=8, col=T, col2="#1c5a62", kind="cloth", edges="")
+    c = o.H.head + .105; o.hatc = c; D = o.c.cap(o.hd(0, .020, -.010), (0, 1, 0), (0, 0, 1), (.094, .078, .104)); o.head.wrap(D, .03, 1.02, off=.003, nu=30, nv=8, col=T, col2="#1c5a62", kind="cloth", edges="")
     up = lambda a: np.clip(np.cos(3 * a) * -.5 + .5, 0, 1)            # turned up between the three points (one of them in front)
-    brim = Surf(lambda a, v: np.stack([np.sin(a) * (.090 + v * (.112 - .070 * up(a))), c + .056 + v * (-.012 + .092 * up(a)) , np.cos(a) * (.098 + v * (.112 - .070 * up(a))) - .012], 1), lambda a, v: np.stack([np.sin(a) * .06, 0 * a + c - .05, np.cos(a) * .06], 1), .15, .1)
+    brim = Surf(lambda a, v: np.stack([np.sin(a) * (.090 + v * (.112 - .070 * up(a))), c + .026 + v * (-.012 + .092 * up(a)) , np.cos(a) * (.098 + v * (.112 - .070 * up(a))) - .012], 1), lambda a, v: np.stack([np.sin(a) * .06, 0 * a + c - .05, np.cos(a) * .06], 1), .15, .1)
     o.head.wrap(brim, 0, 1., off=0, nu=66, nv=6, col=T, kind="cloth", tc=Br, tw=.009, edges="b", back=True); o.head.wrap(D, .90, 1.0, off=.007, nu=30, nv=2, col=S, kind="cloth", tc=Br, tw=.003, edges="tb")
     q = brim.at(-62, .72, .006)[0][0]; coral(o.head, q, (-.55, .95, .10), .046, depth=3, w=.0085); coral(o.head, q + [.010, -.004, -.034], (-.45, .85, -.55), .038, col="#ffb45a", col2="#ffe6b0", depth=2, w=.0075); coral(o.head, q + [.012, -.006, .030], (-.40, .75, .55), .030, col="#d85a8a", col2="#ffc0d8", depth=2, w=.0070)
     for a, v, z in ((52, .80, .0085), (60, .66, .0065), (47, .62, .0055), (70, .84, .0060), (-20, .30, .0060), (178, .5, .008), (168, .7, .006)): p0, n0 = brim.at(a, v, .003); barnacle(o.head, p0[0], n0[0] if n0[0][1] > -.3 else -n0[0], z)
@@ -605,8 +604,9 @@ def reefbound(o):
     o.shirt(S, kind="cloth"); o.sleeves(S, kind="cloth", v1=1.86, puff=.016, cuff=.014, tc=T, tw=.006)
     for k in range(6):
         v = .74 - .095 * k; L = lambda s, v=v: [(s * 0, v + .072 - .03, 1), (s * 24, v + .098 - .03), (s * 52, v + .080 - .02), (s * (80 - 1.5 * abs(k - 1)), v + .036, 1), (s * (80 - 1.5 * abs(k - 1)), v - .062, 1), (s * 52, v - .030), (s * 24, v - .020), (0, v - .052, 1)]
-        with both(o.chest): o.chest.panel(o.T, L(1), off=.010 + .0012 * (k % 2) + .002 * (5 - k) / 5, thick=.005, res=.018, col=T if k in (1,) else (S if k == 3 else Wd), col2=Wd2 if k not in (1, 3) else None, tc="#5c3a22", tw=.0025, tm=0, kind="bone", pat="bark")
-    o.chest.wrap(o.T, .18, .86, 84, 276, off=.010, nu=28, nv=9, col=Wd, col2=Wd2, kind="bone", pat="bark", edges="tb", tc=Br, tw=.004)
+        with both(o.chest): o.chest.panel(o.T, L(1), off=.010 + .0012 * (k % 2) + .002 * (5 - k) / 5, thick=.005, res=.018, col=T if k in (1,) else (S if k == 3 else Wd), col2=Wd2 if k not in (1, 3) else None, tc="#5c3a22", tw=.0025, tm=0, kind="cloth")
+    for k in range(6): o.chest.wrap(o.T, .17 + .105 * k, .285 + .105 * k, 82, 278, off=lambda a, v, k=k: .015 + .003 * (k % 2) + .004 * ss(.17 + .105 * k, .285 + .105 * k, v), nu=30, nv=3, col=T if k == 4 else (S2 if k == 2 else Wd), col2=Wd2 if k not in (2, 4) else None, tc="#5c3a22", tw=.0025, tm=0, kind="cloth", edges="tb")
+    for a in (110, 145, 180, 215, 250): o.chest.line(o.T, [(a, .19), (a, .50), (a, .80)], off=.024, r=.0062, r1=.0048, col="#d9c49a", col2="#a88a58", kind="bone")
     with both(o.chest):
         for a, v0, v1 in ((14, .20, .80), (34, .20, .86), (54, .22, .80), (72, .26, .70)): o.chest.line(o.T, [(a + 3, v0), (a - 1, (v0 + v1) / 2), (a + 2, v1)], off=.0235, r=.0064, r1=.0050, col="#d9c49a", col2="#a88a58", kind="bone")
         for a, v in ((14, .30), (14, .50), (14, .70), (34, .34), (34, .54), (34, .74), (54, .40), (54, .62)): q, n = o.T.at(a, v, .030); o.chest.stud(q[0], n[0], .0042, col=Br)
@@ -616,11 +616,11 @@ def reefbound(o):
     with both(o.chest, o.SK):
         for v in (.34, .60):
             for a in range(50, 178, 14): q = SK2.at(a, v, .006)[0][0]; o.chest.tube([tuple(q) + (.0026,), tuple(q + [.002, -.030, .004]) + (.0022,), tuple(q + [.004, -.052, .006]) + (.0032,)], 5, 6, col="#b08d56", kind="cloth", bone=o.SK, sway=.2)
-        o.chest.panel(SK2, [(84, .66, 1), (112, .70, 1), (108, .90, 1), (82, .84, 1)], off=.005, thick=.002, res=.03, col="#d9836a", tc=S2, tw=.004, tm=0, kind="cloth", bone=o.SK, sway=.3)
+        o.chest.panel(SK2, [(84, .66, 1), (112, .70, 1), (108, .90, 1), (82, .84, 1)], off=.013, thick=.002, res=.03, col="#d9836a", tc=S2, tw=.004, tm=0, kind="cloth", bone=o.SK, sway=.3)
     o.collar(T, h=.085, gap=30, lean=.55, tc=Br, kind="cloth"); o.belt("#5c3a22", v=.20, w=.036, tc=Br, buckle=Br, off=.030)
     H = o.H; t = np.linspace(0, 1, 9); o.chest.tube([tuple(o.T.at(-46 + 92 * x, .205 - .055 * np.sin(np.pi * x), .040)[0][0]) + (.0048,) for x in t], 6, 40, col="#c9a86a", kind="cloth")
     # one shoulder a block and brass plate, the other all reef
-    o.pauldron(Wd, Br, n=3, pat="bark", side=1, r=(.074, .072, .064), gem=Bl)
+    o.pauldron(T, Br, n=3, pat="none", side=1, r=(.074, .072, .064), gem=Bl)
     def reef():
         D2 = o.c.cap(H.sh + A([.004, .002, 0]), (.50, .87, 0), (.87, -.50, 0), (.086, .084, .078)); o.chest.wrap(D2, .03, lambda a: 1. + .10 * np.sin(np.radians(a) * 5), off=lambda a, v: .004 * np.sin(np.radians(a) * 7 + v * 9), nu=34, nv=9, col="#c4554c", col2="#8a3a48", kind="bone", pat="hammer", bone=SH, back=True)
         for a, v, l, cc in ((0, .10, .050, 0), (70, .34, .042, 1), (-80, .36, .044, 2), (150, .30, .046, 0), (-150, .34, .038, 1), (20, .62, .034, 2), (-30, .66, .032, 1)): q, n = D2.at(a, v, .0); coral(o.chest, q[0], n[0] + A([.12, .45, 0]), l, *((Co, Co2), ("#ffb45a", "#ffe6b0"), ("#d85a8a", "#ffc0d8"))[cc], bone=SH, depth=2 if v > .2 else 3, w=.0100 if v < .2 else .0080)
@@ -632,7 +632,7 @@ def reefbound(o):
         for v in (1.50, 1.62, 1.74): o.hands.tube([tuple(o.A.at(a, v + .03 * np.sin(np.radians(a)), .016)[0][0]) + (.0032,) for a in range(-180, 181, 20)], 5, 30, col="#c9a86a", kind="cloth", bone={"elbow_*": 1.})
     o.trousers("#23606a", kind="cloth", loose=.010, stripe=Br); 
     with both(o.legs):
-        for i in range(4): o.legs.panel(o.G, [(-40, .28 + .12 * i, 1), (46, .28 + .12 * i, 1), (50, .39 + .12 * i, 1), (-44, .39 + .12 * i, 1)], off=.013 + .001 * (i % 2), thick=.0045, res=.022, col=Wd if i != 1 else T, col2=Wd2 if i != 1 else None, tc="#5c3a22", tw=.002, tm=0, kind="bone", pat="bark")
+        for i in range(4): o.legs.panel(o.G, [(-40, .28 + .12 * i, 1), (46, .28 + .12 * i, 1), (50, .39 + .12 * i, 1), (-44, .39 + .12 * i, 1)], off=.013 + .001 * (i % 2), thick=.0045, res=.022, col=Wd if i != 1 else T, col2=Wd2 if i != 1 else None, tc="#5c3a22", tw=.002, tm=0, kind="cloth")
         for a in (-24, 28): o.legs.line(o.G, [(a, .26), (a, .50), (a, .76)], off=.022, r=.0048, col="#d9c49a", kind="bone")
     o.boots("#6b4428", top=1.10, tc=Br, cuff=S, sole="#2a1a12", strap="#c9a86a", plate=None, toe=Br)
     with both(o.feet):

@@ -31,6 +31,8 @@ uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
 // leaving a fringe round the back and sides. 0 = a full head of hair.
 uniform float bald_y = 0.0;
 uniform float bald_z = 0.0;
+// Under a hat: no hair above this height (model space). 0 = no hat.
+uniform float hat_y = 0.0;
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
 varying float v_suit;
 varying vec3 v_model;
@@ -86,6 +88,7 @@ void fragment() {
 	v_paint = 0.5;
 	vec4 c = texture(tex, UV) * tint;
 	if (bald_y > 0.0 && v_model.y > bald_y - (v_model.z - bald_z) * 0.6 + sin(v_model.x * 60.0) * 0.004) discard;
+	if (hat_y > 0.0 && v_model.y > hat_y) discard;
 	if (recolor.a > 0.0) {
 		float l0 = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		c.rgb = mix(c.rgb, recolor.rgb * (0.3 + l0 * 1.25), recolor.a);

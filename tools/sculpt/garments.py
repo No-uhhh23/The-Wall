@@ -152,15 +152,16 @@ class Outfit:
             if gem: q, n = D.at(0, .02, .001); p.gem(q[0], n[0], r=.0085, col=gem, setting=tc)
 
     # --- feet --------------------------------------------------------------------------
-    def boots(s, col, top=1.18, sole="#2a1d1a", tc=None, heel=.052, cuff=None, kind="leather", dip=.10, plate=None, ptc=None, pat="none", toe=None, flare=.006, strap=None, **kw):
-        """A tall fitted boot on a heel; `plate` adds a greave and sabaton lames."""
+    def boots(s, col, top=1.18, sole="#2a1d1a", tc=None, heel=.052, cuff=None, kind="leather", dip=.10, plate=None, ptc=None, pat="none", toe=None, flare=.006, strap=None, wedge=False, **kw):
+        """A tall fitted boot on a heel (`wedge`: a broad soft one); `plate` adds a greave and sabaton lames."""
         p = s.feet; G, F, H = s.G, s.F, s.H; x = H.hipj[0]; q = .94 if H.F else 1.
         hem = lambda a: top - dip * point(a, 0, 100) + dip * .3 * point(a, 180, 80)
         with both(p):
             p.wrap(G, hem, 1.97, off=lambda a, v: .006 + flare * ss(top + .25, top - .1, v), nu=18, nv=12, col=col, tc=tc, tw=.005 if tc else 0, kind=kind, back=True, edges="t", pat=pat, **kw)
             p.wrap(F, .0, .985, off=.003, nu=18, nv=12, col=col, kind=kind, edges="", lip=False, bone="ankle_*", **kw)
             p.wrap(F, .02, .99, 108, 252, off=lambda a, v: .0075, nu=9, nv=12, col=sole, kind="leather", edges="", bone="ankle_*")
-            p.tube([(x, .062, -.056, .027 * q), (x, .034, -.060, .019 * q), (x, .0, -.062, .016 * q)], 8, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            if wedge: p.tube([(x, .060, -.050, .034 * q), (x, .030, -.046, .036 * q), (x, .002, -.044, .037 * q)], 12, 6, up=(0, 0, 1), col=sole, kind="cloth", bone="ankle_*"); p.tube([(x, .040, -.030, .026 * q), (x, .020, .006, .022 * q), (x, .010, .040, .012 * q)], 10, 6, col=sole, kind="cloth", bone="ankle_*")
+            else: p.tube([(x, .062, -.056, .027 * q), (x, .034, -.060, .019 * q), (x, .0, -.062, .016 * q)], 8, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
             if cuff: p.wrap(G, lambda a: hem(a) - .01, lambda a: hem(a) + .15, off=lambda a, v: .015 + .006 * ss(top + .2, top, v), nu=18, nv=3, col=cuff, tc=tc, tw=.004 if tc else 0, kind=kind)
             if strap:
                 for v in (1.55, 1.78): p.wrap(G, v, v + .035, off=.010, nu=14, nv=2, col=strap, kind="leather"); p.buckle(G, 70, v + .017, off=.013, w=.014, h=.018)
