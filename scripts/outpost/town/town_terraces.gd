@@ -20,6 +20,7 @@ const CLEAR := 1.5          # from the middle of a wall to the edge of a street
 const NEAR := 42.0
 const NEAR_CHUNK := 20.0
 const SCRAP := 4            # fewer corners than this between two openings: no wall
+const BED := 0.06           # the paving on a wall is this much thicker than the wall behind it shows from afar
 const JOINT := 0.07         # how deep the joints between the facing stones are
 
 var ground: TownGround
@@ -260,17 +261,42 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 			Vector3(0, rad_to_deg(atan2(-along.z, along.x)), rad_to_deg(atan2(along.y, Vector2(along.x, along.z).length()))), 3)
 	var c0 := a + oa * (HALF_T + lip) + Vector3(0, ta - 0.3, 0)
 	var c1 := b + ob * (HALF_T + lip) + Vector3(0, tb - 0.3, 0)
-	var c2 := c1 + Vector3(0, 0.3, 0)
-	var c3 := c0 + Vector3(0, 0.3, 0)
+	var c2 := c1 + Vector3(0, 0.3 - BED, 0)      # the paving slabs lie on this, up to where you walk
+	var c3 := c0 + Vector3(0, 0.3 - BED, 0)
 	tm.quad(c0, c1, c2, c3, "ancient_slab", [Vector2(run, 0), Vector2(run + len2, 0), Vector2(run + len2, 0.3), Vector2(run, 0.3)], [oa, ob, ob, oa])
 	tm.quad(f3, f2, c1, c0, "ancient_slab", [], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
-	var i0 := a - oa * HALF_T + Vector3(0, ta, 0)
-	var i1 := b - ob * HALF_T + Vector3(0, tb, 0)
+	var i0 := a - oa * HALF_T + Vector3(0, ta - BED, 0)
+	var i1 := b - ob * HALF_T + Vector3(0, tb - BED, 0)
+	_paving(close, i0, i1, c2 - ob * 0.43, c3 - oa * 0.43)
 	tm.quad(c3, c2, i1, i0, "ancient_slab", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	# little back face down into the turf
 	tm.quad(i0, i1, i1 - Vector3(0, 0.5, 0), i0 - Vector3(0, 0.5, 0), "ancient", [], [-oa, -ob, -ob, -oa])
-	_solid(a, [f0, f1, c2, c3])
-	_solid(a, [c3, c2, i1 - Vector3(0, 0.06, 0), i0 - Vector3(0, 0.06, 0)])
+	var top := Vector3(0, BED, 0)
+	_solid(a, [f0, f1, c2 + top, c3 + top])
+	_solid(a, [c3 + top, c2 + top, i1, i0])
+
+
+## The top of a wall behind its coping: real slabs, worn and a little out of level.
+## a, b: its inner edge; c, d: its outer edge, c beside b. All on the bed.
+func _paving(tm: TownMesh, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	var across := b - a
+	var turn := Vector3(0, rad_to_deg(atan2(-across.z, across.x)), rad_to_deg(atan2(across.y, Vector2(across.x, across.z).length())))
+	var split := _stones.randf_range(0.38, 0.62)
+	for row: Array in ([[0.0, split], [split, 1.0]] if _stones.randf() < 0.6 else [[0.0, 1.0]]):
+		var mid: float = (row[0] + row[1]) * 0.5
+		var l := a.lerp(d, mid)
+		var e := b.lerp(c, mid)
+		var long := l.distance_to(e)
+		var deep: float = (a.distance_to(d) + b.distance_to(c)) * 0.5 * (row[1] - row[0])
+		var x := 0.0
+		while x < long - 0.02:
+			var w := _stones.randf_range(0.6, 1.3)
+			if long - x - w < 0.5:
+				w = long - x
+			var at := l.lerp(e, (x + w * 0.5) / long) + Vector3(0, BED - 0.075 + _stones.randf_range(-0.012, 0.014), 0)
+			Stones.block(tm, at, Vector3(w - 0.02, 0.18, deep - 0.02), "ancient_cut",
+				turn + Vector3(_stones.randfn(0, 0.7), _stones.randfn(0, 1.2), _stones.randfn(0, 0.5)), 3)
+			x += w
 
 
 ## The face of a wall: rough courses of real stones, no two alike.
@@ -393,8 +419,13 @@ func _stair(A: Dictionary) -> void:
 	for s in n:
 		var y := -(s + 0.5) * dist * STAIR_SLOPE / n
 		var w := STAIR_W - rng.randf_range(0.0, 0.12)
-		tm.box(Vector3(rng.randf_range(-0.04, 0.04), y - 0.75, start + (s + 0.5) * tread), Vector3(w, 1.5, tread + 0.05), "ancient_slab",
-			Vector3(0, rng.randf_range(-0.8, 0.8), rng.randf_range(-0.7, 0.7)), false, 8)
+		# one long stone or two, dished where everybody steps
+		var at := Vector3(rng.randf_range(-0.04, 0.04), y - 0.25, start + (s + 0.5) * tread)
+		var turn := Vector3(0, rng.randf_range(-0.8, 0.8), rng.randf_range(-0.7, 0.7))
+		var cut := _stones.randf_range(0.35, 0.65) if _stones.randf() < 0.7 else 1.0
+		for part: Array in ([[0.0, cut], [cut, 1.0]] if cut < 1.0 else [[0.0, 1.0]]):
+			Stones.block(tm, at + Vector3(((part[0] + part[1]) * 0.5 - 0.5) * w, _stones.randf_range(-0.012, 0.008), 0),
+				Vector3(w * (part[1] - part[0]) - 0.012, 0.5, tread + 0.09), "ancient_cut", turn, 3)
 	# the walkable slope itself
 	var hw := STAIR_W * 0.5
 	var ramp := ConvexPolygonShape3D.new()
