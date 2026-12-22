@@ -253,6 +253,48 @@ where it left the published `main`), not with a plain `git merge`.
       bounce_color used as a faint warm fill, haze off); floor_material() drops jointed blocks.
       Teeth and stalagmites from CaveDressing.spike_into (ribbed, flared, curved cones).
       Pictures: gates/cave-round8/. Close-up teeth can still read as blades.
+      Round 9 (PR 95): brighter fill (bounce_color 0.26/0.28/0.32, DARK ambient 0.24/0.26/0.31,
+      room omnis 3.2), fungus patch in every shaft room (own rng seed 5150, up to 26
+      clusters, each with a teal/blue/green omni), floor = cave_floor.gdshader, door rocks
+      pushed into the wall. Pictures + before/after strips: gates/cave-round9/.
+
+   5f. **HOW THE CAVE FITS TOGETHER (for the rebuild thread, Dec 22).** The mouth and the
+      teeth outside are final (coordinator: keep exactly). The inside look is being rebuilt
+      with modelled rock and baked light by "Rebuild the inside of the cave".
+      - Shape: `WallCavern.sdf(p)` in scripts/wall/wall_cavern.gd is one signed distance field:
+        the crack slot (FACE_Z -300 to CRACK_END -372, height from WallShape.fissure_*),
+        ROOMS (7 halls, [centre, radii]), LINKS tunnels between rooms, SPURS dead ends,
+        COLUMNS, floor noise, the doorway bays (`_pads`, `_door_field`) and door tunnels.
+        `floor_y(x, z)` is the walkable floor (levelled under pads; ramps up from the face).
+        Meshed by surface nets on a worker (`_mesh_grid`), cached with Pace.cached keyed by
+        MESH_VERSION (9): bump it on ANY sdf/mesher change or the old mesh is reused.
+        Floor-facing triangles go to surface 0 (floor material), the rest to surface 1.
+        Collision comes from the same mesh, so a new model must keep a walkable floor.
+      - Gate places: 16 CarvedDoorway nodes in `cave.doors`, placed by `_try_door` (rays from
+        rooms to rock all round, order = EconomyBalance.zone_t; doorway 0 is in the crack
+        side at z about -338). Their triggers, GateLocks/GateSeal hookup and fast travel
+        don't depend on the cave's look. outpost_test checks fissure, seals, 4 shafts reached.
+      - Paths: there are no path meshes inside; the walkable route is the SDF's rooms and
+        LINKS. Outside, the Wallwood trails (scripts/outpost/wallwood/) end at the mouth.
+      - Light: the sun can't reach inside: cave meshes sit on render layer 20
+        (CaveDressing.CAVE_LAYER) which SunKeeper strips from directional lights.
+        WallCavern._lights: 4 roof light shafts (SHAFT_ROOMS 0,2,4,6: SpotLight + additive
+        cave_beam cone) + one warm omni per room. CaveDressing: 2 interior ReflectionProbes
+        (ambient DARK), fungus/crystal/tunnel omnis (`_glow`, `_tunnel_glow`), CaveAir (camera
+        environment inside: dark fog, aerial perspective 0, ramps in from the mouth).
+        Each doorway has its own glow light inside its passage (carved_doorway.gd).
+      - Materials: walls = CaveDressing.wall_material() (the Wall's wall_rock.gdshader,
+        bounce_color used as fill, haze off); floor = floor_material() (cave_floor.gdshader,
+        engine lighting); teeth/stalagmites = CaveDressing.spike_into.
+      - Tried and dropped: ancient_stone style 3 on the rock (per-block tint read as a
+        checkerboard, cover grain as dashes, crack lines as pen scribbles, block cells as
+        squares on the lit floor); sun self-shadow inside (checkerboard); fog aerial
+        perspective inside (sky-blue haze on Forward+, not visible in cloud GL); separate
+        floor/wall rock (seam); pools; roof sky slivers; eyes and bones; name stones (Noah: no
+        words, symbols only); fang lumps stuck on the cliff; tube "fangs" (flat triangles);
+        toon lighting on the floor (banding/blotches). Surface-nets triangles whose facing
+        disagrees with the SDF are emitted both ways (fixes creases/holes). Cloud GL renders
+        look flatter than Noah's PC (Forward+); PC renders need Noah's fresh yes.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
