@@ -6,11 +6,21 @@ game keeps its own section; update yours when you change it.
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
-- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
+- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "girth" (written into skin binds, free per frame), shoulders
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
+- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; Dec 22, Noah wanted
+  bigger heads, was 0.29). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
+  helms (`ArmorBuilder.helm_fit`) and the hairline under open hoods (`ArmorBuilder.HOODS`) stretch to the same measurement.
+- **Adding a male model** (VRoid Studio export, VRM 1.0, licence that allows changes):
+  1. `python3 tools/slim_vrm.py` it like the others (see its header) and put it at `models/people/<name>.vrm`.
+  2. To replace everybody's body: save it as `models/people/base_male.vrm`. To have it beside the current one: add its path to
+     `CharacterLook.BASE_MORE["male"]`. Townsfolk then draw among them by `variant`; a named person or player picks with `features = {"body": 1}`
+     (0 = base_male; anyone with chosen features and no "body" keeps 0). For one class or person with their own outfit, like Lily, use "vrm" in ClassCatalog.
+  3. Optional: `tools/men_face.py` once, for the squarer jaw. Head size, hair, beards, helms, limbs and clothes fit themselves.
+  4. Look at it: `tests/men_shots.gd -- <dir> heads,heads_side,helms,front`. Materials must keep VRoid's names (Face_00_SKIN, HairBack, Hair_00_HAIR).
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
-  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms are fitted per sex by `ArmorBuilder.HELM_FIT`.
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms fit the measured skull (`ArmorBuilder.helm_fit`).
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
   Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
   Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
