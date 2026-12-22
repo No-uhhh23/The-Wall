@@ -37,60 +37,36 @@ static func fire(parent: Node3D, mob: Mob, from: Vector3, at: Vector3, speed: fl
 
 
 func _build() -> void:
-	var mi := MeshInstance3D.new()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var s := SphereMesh.new()
-	s.radius = 0.22
-	s.height = 0.44
-	s.radial_segments = 10
-	s.rings = 5
 	match kind:
 		"ice", "prism":
-			s.radial_segments = 4
-			s.rings = 2
-			mi.scale = Vector3(0.6, 0.6, 1.8)
-		"bolt":
-			s.radial_segments = 4
-			s.rings = 2
-			mi.scale = Vector3(0.4, 0.4, 2.4)
+			var shard := SpellArt.missile("shard", _color)
+			add_child(shard)
+			SpellArt.trail(self, _color.lerp(Color.WHITE, 0.45), 1.5, 0.22)
+			SpellArt.splash_trail(self, Color(1.0, 0.95, 0.7) if kind == "prism" else Color(0.9, 0.95, 1.0), 0.16)
 		"web":
-			mi.scale = Vector3(1.4, 1.4, 0.5)
 			_color = Color(0.85, 0.82, 0.9)
+			for q: Array in [[1.0, 0.0], [0.7, 0.18]]:
+				SpellArt.puffs(self, to_global(Vector3(0, 0, q[1])), SpellArt.WEB, {"amount": 1, "life": 6.0, "speed": 0.0, "size": q[0], "local": true})
+			SpellArt.trail(self, Color(0.9, 0.9, 0.93), 1.2, 0.12)
 		"seed":
-			mi.scale = Vector3.ONE * 2.2
 			_hit_radius = 1.2
+			var pod := SpellArt.missile("pod", _color)
+			add_child(pod)
+			pod.create_tween().set_loops().tween_property(pod, "rotation:z", TAU, 0.9).from(0.0)
+			SpellArt.splash_trail(self, SkillFx.LIFE, 0.24)
 		"bile":
-			mi.scale = Vector3.ONE * 1.3
-	mi.mesh = s
-	if kind == "web":
-		mi.material_override = ArtStyle.toon(_color, {"rim_strength": 0.8})
-	else:
-		mi.material_override = ArtStyle.glow(_color, 3.0)
-	add_child(mi)
+			var o := {"tint": _color, "amount": 6, "life": 0.5, "seconds": 5.0, "speed": 0.35, "size": 0.4, "ball": 0.1, "damping": 0.0, "local": true}
+			SpellArt.puffs(self, global_position, SpellArt.SLIME, o)
+			SpellArt.puffs(self, global_position, SpellArt.SLIME, {"tint": _color, "amount": 12, "life": 0.55, "seconds": 5.0, "speed": 0.6, "size": 0.15, "gravity": Vector3(0, -6.0, 0), "ball": 0.12})
+		_:
+			SpellArt.bolt(self, _color, 0.24 if kind == "fire" else 0.13, 1.3 if kind == "fire" else 2.2)
+	if kind in ["web", "seed"]:
+		return
 	var light := OmniLight3D.new()
 	light.light_color = _color
-	light.light_energy = 1.2
+	light.light_energy = 0.9
 	light.omni_range = 4.0
-	if kind != "web":
-		add_child(light)
-	var trail := CPUParticles3D.new()
-	trail.amount = 24
-	trail.lifetime = 0.4
-	trail.local_coords = false
-	trail.gravity = Vector3.ZERO
-	trail.initial_velocity_min = 0.2
-	trail.initial_velocity_max = 0.6
-	trail.spread = 180.0
-	trail.scale_amount_min = 0.5
-	trail.scale_amount_max = 1.0
-	var tm := SphereMesh.new()
-	tm.radius = 0.08
-	tm.height = 0.16
-	tm.radial_segments = 6
-	tm.rings = 3
-	trail.mesh = tm
-	trail.material_override = mi.material_override
-	add_child(trail)
+	add_child(light)
 
 
 func _physics_process(delta: float) -> void:
@@ -134,7 +110,20 @@ func _physics_process(delta: float) -> void:
 func _burst() -> void:
 	var parent := get_parent_node_3d()
 	if parent:
-		MobFx.dust(parent, global_position, _color.lerp(Color(0.8, 0.8, 0.8), 0.3), 0.6 if kind != "seed" else 2.0, 12)
+		match kind:
+			"bile":
+				SpellArt.puffs(parent, global_position, SpellArt.SLIME, {"tint": _color, "amount": 16, "life": 0.6, "speed": 4.0, "size": 0.2, "gravity": Vector3(0, -9.0, 0)})
+			"web":
+				SpellArt.puffs(parent, global_position, SpellArt.WEB, {"amount": 5, "life": 0.9, "speed": 1.2, "size": 0.7, "damping": 3.0})
+			"ice", "prism":
+				SpellArt.flash(parent, global_position, _color, 0.8)
+				SpellArt.splash(parent, global_position, Color(0.9, 0.95, 1.0), 18, 0.5, 4.0)
+			"seed":
+				MobFx.dust(parent, global_position, Color(0.42, 0.34, 0.24), 2.0, 12)
+				SpellArt.splash(parent, global_position, SkillFx.LIFE, 26, 0.9, 5.0)
+			_:
+				SpellArt.flash(parent, global_position, _color, 1.0)
+				SpellArt.splash(parent, global_position, _color, 16, 0.5, 3.6)
 		if kind == "seed" and owner_mob and is_instance_valid(owner_mob):
 			MobFx.shockwave(parent, global_position, 3.5, _color)
 			for t in owner_mob._hostiles():
