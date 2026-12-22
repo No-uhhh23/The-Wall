@@ -287,7 +287,7 @@ func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
 
 ## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
 ## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 7
+const MESH_VERSION := 9
 
 
 ## What the cached rock depends on: the grids, the mesher's version and the
@@ -387,9 +387,19 @@ func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
 						var a: Vector3 = verts[t[0]]
 						var want: Vector3 = norms[t[0]] + norms[t[1]] + norms[t[2]]
 						var ids := PackedInt32Array(t)
-						if (verts[t[2]] - a).cross(verts[t[1]] - a).dot(want) < 0.0:   # Godot's front face
+						# Facing: the smoothed cell normals usually say which way the
+						# air is, the grid edge always does. Where they disagree (folded
+						# quads in tight creases) the triangle is emitted both ways, so
+						# no face is culled into a hole.
+						var gn := (verts[t[2]] - a).cross(verts[t[1]] - a)   # Godot's front face
+						var air := Vector3(1 if axis == 0 else 0, 1 if axis == 1 else 0, 1 if axis == 2 else 0) * (-1.0 if v0 < 0.0 else 1.0)
+						var by_cells := gn.dot(want) >= 0.0
+						var by_edge := gn.dot(air) >= 0.0
+						if not by_cells:
 							ids = PackedInt32Array([t[0], t[2], t[1]])
-						if want.normalized().y > 0.62:
+						if by_cells != by_edge:
+							ids.append_array(PackedInt32Array([ids[0], ids[2], ids[1]]))
+						if want.normalized().y > 0.62:   # (packed arrays copy on assign: append in place)
 							fl.append_array(ids)
 						else:
 							wl.append_array(ids)

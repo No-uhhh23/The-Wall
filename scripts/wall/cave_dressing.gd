@@ -391,7 +391,7 @@ static func _entrance(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = Color(0.5, 0.56, 0.6, 0.12)
+	qm.albedo_color = Color(0.4, 0.45, 0.5, 0.05)
 	var g2 := Gradient.new()
 	g2.set_color(0, Color(1, 1, 1, 1))
 	g2.set_color(1, Color(1, 1, 1, 0))
@@ -506,7 +506,8 @@ static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNum
 			var r0 := rng.randf_range(1.6, 2.8) * size
 			fangs.append([WallProps.bezier(root_p, exit_p, tip, 8), WallProps.taper(9, r0, 0.06, 1.4)])
 			var lump := r0 * rng.randf_range(1.3, 1.8)
-			joints.append(Transform3D(Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(lump, lump * 0.8, lump)), exit_p + Vector3(side * lump * 0.3, 0, 0)))
+			if y < 22.0 and z < fz - 3.0:   # higher or nearer the face they poke out of the Wall's face
+				joints.append(Transform3D(Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(lump, lump * 0.8, lump)), exit_p + Vector3(side * lump * 0.3, 0, 0)))
 			y += rng.randf_range(3.0, 7.0)
 	# hanging from where the crack's roof closes over, further in
 	for k in 9:
