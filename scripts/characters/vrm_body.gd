@@ -728,6 +728,7 @@ func vary(seed: int, class_id: String) -> void:
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
 	if years > 0.0:
 		look.scale *= 1.0 - smoothstep(55.0, 85.0, years) * 0.035
+	look.tall = look.scale.y
 	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.35) and not want.has("hair_style")
 	var beard := 0
 	if look.sex == "male":

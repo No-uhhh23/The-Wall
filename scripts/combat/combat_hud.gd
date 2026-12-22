@@ -301,9 +301,9 @@ func banner(title: String, sub: String) -> void:
 	tw.tween_property(_banner, "modulate:a", 0.0, 0.6)
 
 
-func death(killer_name: String) -> void:
+func death(killer_name: String, how := "") -> void:
 	_death.visible = true
-	_death_label.text = "Fallen" + ("\n\nSlain by %s" % killer_name if killer_name != "" else "")
+	_death_label.text = "Fallen" + ("\n\nSlain by %s" % killer_name if killer_name != "" else ("\n\n" + how if how != "" else ""))
 	_death_label.add_theme_font_size_override("font_size", 56)
 	_death.create_tween().tween_property(_death, "color:a", 0.72, 1.6)
 
