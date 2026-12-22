@@ -226,12 +226,19 @@ void tp_flowers(inout vec3 c, vec2 xz, vec2 dx, vec2 dy, float many, float show)
 
 // Stones trodden into a path: gravel in streaks, a few big ones alone.
 void tp_pebbles(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float show) {
+	if (show < 0.01) {
+		return;
+	}
 	const vec4 CELLS = vec4(0.050, 0.085, 0.150, 0.340);
 	const vec4 TURNS = vec4(0.33, 1.57, 2.51, 0.95);
 	for (int k = 0; k < 4; k++) {
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.20, 0.80);
+		float pick = fract(b.h.z * 6.1 + b.h.y);
+		if (pick > (k == 3 ? 0.135 : 0.58)) {
+			continue;      // empty even in the thickest streak: skip the noise
+		}
 		float streak = smoothstep(0.50, 0.82, sn_noise(b.mid * 0.62 + 44.0) * 0.55 + sn_noise(b.mid * 2.3 + 9.0) * 0.45);
-		if (fract(b.h.z * 6.1 + b.h.y) > (k == 3 ? 0.035 : 0.03) + streak * (k == 3 ? 0.10 : 0.55)) {
+		if (pick > (k == 3 ? 0.035 : 0.03) + streak * (k == 3 ? 0.10 : 0.55)) {
 			continue;
 		}
 		vec4 t = tp_picture(b, 56.0, 8.0, dx, dy);

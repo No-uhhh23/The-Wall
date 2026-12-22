@@ -57,12 +57,13 @@ void fragment() {
 
 	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
-	float pt;
-	float br;
-	vec3 wood_floor = tp_forest(wp, depth, pt, br);
-	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
 	float blades = tp_sward(wp).r;      // the lawn's own blades, lying over the edge
-	c = mix(c, wood_floor * mix(0.3, 1.9, blades), creep * 0.85);
+	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
+	if (creep > 0.0) {      // the middle of the trail needs none of this
+		float pt;
+		float br;
+		c = mix(c, tp_forest(wp, depth, pt, br) * mix(0.3, 1.9, blades), creep * 0.85);
+	}
 
 	// painterly breakup like the rest of the game
 	float pn = sn_fbm(wp * 0.5 + 3.0);
