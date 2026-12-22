@@ -19,7 +19,7 @@ Checked by: **nobody yet; the critic samples these**. How to fill this in: [READ
 | creatures log | todo | | good |
 | settings | todo | | good |
 | songbook | todo | | good |
-| dialogue box | todo | | |
+| dialogue box | todo | | good; hide the HUD behind it |
 | brewing gauges | todo | | |
 
 ## Loading scenes
@@ -50,7 +50,7 @@ Checked by: **nobody yet; the critic samples these**. How to fill this in: [READ
 | ash | todo | | |
 | fog and haze | todo | | |
 | weapon trails | todo | | |
-| spells and abilities | todo | | |
+| spells and abilities | todo | | good; steel needs more punch |
 | hits and blood | todo | | |
 | boss hazards | todo | | |
 | fire, smoke and embers | todo | | |
