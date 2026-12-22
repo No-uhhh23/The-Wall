@@ -31,7 +31,7 @@ class Kiln:
 
     def body(s, holes=(), bands=(), top=None, inside=None, tone=None, itint=(.80, .70, .60), res=.42, imat='clinker', ledge=True):
         """The brick outside and in. bands: heights of the proud courses, where the brick is laid anew to the smaller round. holes at u 0 = the door."""
-        k = s.k; top = top or s.H; Y = [0, *bands, top]
+        k = s.k; top = top or s.H; Y = [0, *bands, top]; s.holes = list(holes)
         def tn(P, u, y):
             g = .82 + .22 * noise3(P, s.sd + 5, .5) - .30 * (1 - S(0, 1.6, y)) - .22 * S(top * .72, top, y); return np.clip(A([.5, .485, .49]) * g[:, None], 0, 1)
         for a, b in zip(Y[:-1], Y[1:]):
@@ -224,6 +224,17 @@ def hanging(k, b, u, y, w, h, tint, edge=None):
     U = np.linspace(u - d * 1.12, u + d * 1.12, 7); k.tube(b.shell(U, np.full(7, y + .02), -b.t - .11), .022, 'iron', tint=IRON, n=7)
 
 
+def limewash(k, b, h, tint):
+    """The lower wall brushed with coloured lime, as high as an arm reached, rubbed back to the brick in places."""
+    R = float(b.rad(1.)) - b.t; sd = k.seed(); n = lambda P, f: noise3(P, sd, f)
+    def f(u, y):
+        u, y = np.broadcast_arrays(np.asarray(u, float), np.asarray(y, float)); P = np.stack([np.sin(u) * R, y, np.cos(u) * R], -1).reshape(-1, 3)
+        up = h + (.16 * n(P * [1, 0, 1], .8) + .07 * n(P * [1, 0, 1], .17)).reshape(u.shape); worn = n(P + 7., .55).reshape(u.shape) > .62
+        return b.shell(u, y, np.where((y > up) | worn, -b.t + .035, -b.t - .022), .4)
+    tone = lambda P, u, y: np.clip(A(tint) * 1.95 * (.92 + .10 * n(P, .35) - .30 * (1 - S(0, .35, y)) - .16 * S(h * .6, h, y) * (n(P, .2) > 0))[:, None], 0, 1)
+    k.wall(f, (-np.pi, np.pi), (0, h + .3), .13, b.holes, 'stone', b.R, inside=True, tone=tone)
+
+
 def ledge(k, b, u, y, w, what):
     """A short board on the wall with things on it."""
     r = float(b.rad(y)) - b.t; q = b.shell(np.array([u]), np.array([y]), -b.t - .13)[0]; yaw = np.degrees(u) + 180
@@ -242,11 +253,12 @@ def family(k, b, who):
     def spot(u, off): q = around(b, r - off, u); return (q[0], Y, q[2])
     A1, B1 = sg * 1.75, -sg * 1.62                                         # over the bed, and between the crate and the stove
     cloth = [('8a3f2c', 'c09a58'), ('4c6076', 'c8b48a'), ('7c7038', '8a3f2c'), ('5a4a68', 'c09a58'), ('a05a30', '3c4a52'), ('4a6a58', 'c8b48a')][who]
+    limewash(k, b, (1.30, 1.15, 1.40, 1.05, 1.35, 1.20)[who], hexc(('d9cfb8', '9fb0b4', 'd8b26a', 'c9c3b6', 'd9b8a0', 'a9b48c')[who]))
     hanging(k, b, A1, 2.15, 1.9, 1.05, hexc(cloth[0]), hexc(cloth[1])); ledge(k, b, sg * .82, 1.62, .9, ('candles', 'books', 'pots')[who % 3]); ledge(k, b, B1, 1.55, .8, ('pots', 'candles', 'books')[who % 3])
     if who == 0:                                                           # a wick-spinner's: sacks of cotton, skeins on pegs
         [k.sack(spot(sg * a, .45), .24, .5, (.50, .46, .38)) for a in (.62, .85)]; [k.coil((q[0], 1.35, q[2]), .10, 4, .02, (.52, .47, .36)) for q in (spot(B1 + d, .12) for d in (-.12, .12))]
     elif who == 1:                                                         # somebody who reads: a second wall of books, a chair by it
-        q = around(b, r - .3, sg * .75); k.shelves((q[0], Y, q[2]), np.degrees(sg * .75) + 180, 1.0, 1.9, .28, 5, ('books', 'books', 'candles'), tint=OAK); q = spot(sg * .9, 1.15); k.stool(q, tint=OAK)
+        q = around(b, r - .36, sg * .75); k.shelves((q[0], Y, q[2]), np.degrees(sg * .75) + 180, 1.0, 1.9, .28, 5, ('books', 'books', 'candles'), tint=OAK); q = spot(sg * .9, 1.15); k.stool(q, tint=OAK)
     elif who == 2:                                                         # children: a small bed beside the big one, a box of toys
         q = spot(sg * .72, .72); k.bed(q, np.degrees(sg * .72) + 90 * sg, .62, 1.2, tint=OAK, cover=hexc('a06a3a'), pillow=(.46, .43, .38)); [k.ball((q[0] * .55 + k.u(-.4, .4), Y + .07, q[2] * .55 + k.u(-.3, .3)), .07, 'wax', tint=k.pick(WAX)) for _ in range(4)]
     elif who == 3:                                                         # the fire went out last winter: blankets, wood stacked to the shoulder
@@ -263,7 +275,7 @@ def home(k, b, kind=0):
     c = np.clip([hexc('9a4a2a'), hexc('5c6a78'), hexc('8a7440')][kind % 3] * 1.6, 0, .95); sg = 1 if kind % 2 else -1
     p = around(b, r - 1.02, sg * 1.75); k.bed((p[0], .05, p[2]), np.degrees(sg * 1.75) + 90 * sg, tint=OAK, cover=c, pillow=(.46, .43, .38))
     with k.at((0, .05, 0)):
-        q = around(b, r - .3, np.pi * .98); k.shelves(q, 2, 1.2, 1.9, .28, 4, ('jars', 'books', 'candles', 'pots'), tint=OAK)
+        q = around(b, r - .37, np.pi * .98); k.shelves(q, -3.6, 1.2, 1.9, .28, 4, ('jars', 'books', 'candles', 'pots'), tint=OAK)
         t = around(b, r * .30, -sg * 1.0); k.table(t, 1.05, h=.74, tint=OAK, round_=True); [k.stool((t[0] + np.cos(a) * .85, 0, t[2] + np.sin(a) * .85), tint=OAK) for a in (2.4 + kind, 4.6 + kind)]
         k.candles((t[0], .74, t[2]), 5, .14, (.08, .3), (.02, .035), lit=1, light=30.); props.jar(k, (t[0] + .3, .74, t[2] - .1), .06, .13, hexc('b5894a'), 'wood'); props.openbook(k, (t[0] - .25, .745, t[2] + .15), 30)
         s_ = around(b, r - .55, -sg * 2.1); stove(k, s_, np.degrees(-sg * 2.1) + 180); k.rugged((0, 0, .5), 1.7, 1.2, 10, 'quilt', c * .9)

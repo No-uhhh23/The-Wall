@@ -24,6 +24,7 @@ var _weight_label: Label
 var _count_label: Label
 var _stats_box: GridContainer
 var _detail: VBoxContainer
+var _detail_actions: VBoxContainer   # stays in view below the scrolling card
 var _preview_pivot: Node3D
 var _preview_look: Node3D
 var _spin := 0.35
@@ -243,15 +244,20 @@ func _build_detail() -> Control:
 	card.custom_minimum_size.x = 290
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	card.add_child(scroll)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var col := UiTheme.vbox(10)
+	card.add_child(col)
+	col.add_child(scroll)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_detail)
+	_detail_actions = UiTheme.vbox(0)
+	col.add_child(_detail_actions)
 	return card
 
 
 func _show_detail(it: Dictionary, equipped: bool) -> void:
-	for c in _detail.get_children():
+	for c in _detail.get_children() + _detail_actions.get_children():
 		c.queue_free()
 	if it.is_empty():
 		var hint := UiTheme.label("Select an item to see it up close.", "Italic", true)
@@ -375,8 +381,7 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		worth.add_theme_font_size_override("font_size", 13)
 		if worth.text != "":
 			_detail.add_child(worth)
-	_detail.add_child(UiTheme.spacer(4, 1))
-	_detail.add_child(actions)
+	_detail_actions.add_child(actions)
 
 
 ## Stats where a lower number is better (shown green when they drop).
