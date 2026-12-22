@@ -138,6 +138,10 @@ void fragment() {
 	lit += calm * aloft * old_day * (0.05 + 0.42 * smoothstep(0.42, 0.72, nz(uv * 100.0 / 21.0 + 0.3).r) * (0.5 + 0.5 * t0)) * mix(1.0, 0.45, night) * 0.8;
 	// By day the foot shows the same long threads, paler, with the sky in them.
 	lit += (1.0 - night) * (1.0 - smoothstep(180.0, 520.0, v_world.y)) * mix(body_color, thin_color, 0.35) * (0.05 + 0.85 * t0 * t0 * t0 * t0) * clamp(0.35 + bright, 0.0, 1.0);
+	// From afar by day: deep water under a white crest, or it is lost against the sky.
+	float offing = (1.0 - night) * smoothstep(900.0, 2000.0, dist);
+	float white = smoothstep(0.25, 0.75, foam);
+	lit = mix(lit, lit * mix(vec3(0.42, 0.56, 0.62), vec3(1.0), white) + foam_color * white * 0.22 * clamp(0.3 + bright, 0.0, 1.2), offing);
 	// From far off that light is all one sees of it: a pale fire standing over the mountains.
 	float afar = night * smoothstep(800.0, 2100.0, dist);
 	float high = smoothstep(380.0, 1270.0, v_world.y);
