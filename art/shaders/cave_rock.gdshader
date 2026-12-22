@@ -135,9 +135,6 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
-#ifdef MOUTH
-	FOG = vec4(0.0);      // the Wall keeps out of the scene's fog (wall_rock); next to it, fogged rock was a pale ghost
-#endif
 	EMISSION *= 1.0 - 0.58 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
 }
 
