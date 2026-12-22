@@ -224,7 +224,7 @@ func _on_loot_dropped(bag: Node) -> void:
 
 
 func _on_died(_killer: Node) -> void:
-	if hud:
+	if hud and not (body.get("fall") and body.fall.keeps_pack()):
 		get_tree().create_timer(9.0).timeout.connect(func():
 			if is_instance_valid(hud):
 				hud.tip("died", Tips.title("died"), Tips.text("died")))

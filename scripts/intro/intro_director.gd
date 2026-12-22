@@ -26,6 +26,7 @@ func _ready() -> void:
 	main = get_parent()
 	player = main.get_node("Player")
 	hosts.intro_active = true
+	player.fall.off = true   # the climb and the tour have their own way of picking you up
 	if SaveGame.nights_paid <= 0 and not SaveGame.intro_done:
 		SaveGame.nights_paid = 1   # the free first night (running main.tscn directly)
 	_zone_label = main.get_node_or_null("HUD/ZoneLabel")
@@ -302,6 +303,7 @@ func _sleep() -> void:
 	_put_player(hosts.spot("FirstNightBed") + Vector3(0, 0.3, 0), player.rotation.y)
 	hosts.brain_of(hosts.guide).place(hosts.spot("TourInn"))
 	hosts.intro_active = false
+	player.fall.off = false
 	Journey.finish_intro()
 	hosts.set_intro_objective("")
 	await hosts.fade_to(0.0, 1.6)

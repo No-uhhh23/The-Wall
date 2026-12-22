@@ -27,7 +27,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
 - `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
   the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
-- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 17 draws at 200 m.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 18 draws at 200 m.
+- The four statues are `_saint()` (hood, face, hands; sword or lantern); pillars are four jointed drums each (`_drum`).
 - Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
 
 ## The town drawn cheaper; fires redrawn (Dec 22)
@@ -3855,6 +3856,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
   - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
   - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
+- **How tall people are** is `CharacterLook.tall` (set by `VrmBody.vary` from build, age and the chosen height). `_follow_smoothly` used to drop it, so the choice only showed in menus. `PoseDriver` measures bones times `_tall()`; anything new that turns a bone in world space must put that size back (`.scaled(Vector3.ONE * _tall())`). `pose_sheet.gd -- --height=1.05 --sex=male` shows it. Not looked at: two people on the bench in Lily's date scenes, where tall men (up to 1.12) may sit a few cm high.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
@@ -3870,3 +3872,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
   under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
 - Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).
+
+## Fall damage (Dec 22)
+- `scripts/combat/fall_damage.gd`, on the player only (`Adventurer.fall`; null for everybody else, who don't look where they walk). SAFE 4.5 m is free,
+  9 m costs about 11%, 13 m 30%, 18 m 65%, DEADLY 22 m kills. Below that the last health point always stays. In the saddle a fall counts half.
+- It measures the air under the feet, not the metres travelled, so hopping down a hill stays cheap (0 to about 20% a hop) and a cliff doesn't.
+- Free: deep water, flight, the first landing after arriving or being moved more than 15 m, the whole intro (`fall.off`). New scenes that throw the
+  player about can set `player.fall.off`, or slow the fall: only the real speed at landing counts.
+- Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
+  ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
+- Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
