@@ -80,7 +80,7 @@ def main(spp=24, area=None, draft=False):
     rock = [model.Part(V, T, N)]; rock[0].W = W; rocky = rock + [x for x in th.parts if x.layer is None]; loose = [x for x in th.parts if x.layer is not None]
     say('dressed'); G = {}
     for nm, ps in (('rock', rocky), ('things', loose)):
-        o = np.cumsum([0] + [len(x.P) for x in ps]); G[nm] = dict(P=np.vstack([x.P for x in ps]), N=np.vstack([x.N for x in ps]), T=np.vstack([x.F + k for x, k in zip(ps, o)]), W=np.vstack([x.W for x in ps]), tint=np.vstack([x.tint for x in ps]), emit=np.concatenate([x.emit for x in ps]), lay=np.concatenate([np.full(len(x.P), x.layer or 0) for x in ps]))
+        o = np.cumsum([0] + [len(x.P) for x in ps]); G[nm] = dict(P=np.vstack([x.P for x in ps]), N=np.vstack([x.N for x in ps]), T=np.vstack([x.F + k for x, k in zip(ps, o)]), W=np.vstack([x.W for x in ps]), tint=np.vstack([x.tint for x in ps]), emit=np.concatenate([x.emit for x in ps]), lay=np.concatenate([np.full(len(x.P), x.layer or 0) for x in ps]), stand=np.concatenate([np.full(len(x.P), x.stand_in) for x in ps]))
     bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0
     g = G['rock']; c = np.array(COL['rock']) * (1 - g['W'][:, :1]) + np.array(COL['flow']) * g['W'][:, :1]; c = c * (1 - g['W'][:, 1:2]) + np.array(COL['floor']) * g['W'][:, 1:2]
     add_mesh('rock', g['P'], g['T'], c); s = add_mesh('things', G['things']['P'], G['things']['T'], np.array(COL['wood']) * G['things']['tint']); s.visible_shadow = False      # posts and caps don't black out their own lamp
@@ -99,7 +99,7 @@ def main(spp=24, area=None, draft=False):
         v = np.array(l['p']) - P; d2 = (v * v).sum(1) + .3; u = v / np.sqrt(d2)[:, None]; D += u * (l['e'] / d2 * np.clip((u * Nn).sum(1) + .1, 0, 1))[:, None]
     D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
-    json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
+    json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, fungi=th.fungi, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
     for i, q in enumerate([] if draft else pools): pano(q['p'], A, obs, f'{OUT}/pool_{i}.png')
     say('done')
 
@@ -126,7 +126,7 @@ def write(G, R, D):
         av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(6)], 1) / m; X = np.where(m > .5, .5 * X + .5 * av, X)      # calms the grain
         for _ in range(3): av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(3)], 1) / m; X[:, :3] = np.where(m > .5, .5 * X[:, :3] + .5 * av, X[:, :3])
         c0 = en(X[:, :4]); c1 = np.c_[en(X[:, 4]), octa(D[s]), X[:, 5]]; col = g['W'] if nm == 'rock' else np.c_[g['tint'], g['lay'] / 255.]; c2 = np.c_[g['emit'], np.zeros((n, 3))]
-        c = g['P'][T].mean(1); cell = ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
+        T = T[~g['stand'][T[:, 0]]]; c = g['P'][T].mean(1); cell = ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
         for k in np.unique(cell):
             t = T[cell == k]; u, inv = np.unique(t, return_inverse=True); t = inv.reshape(-1, 3)[:, ::-1]; head.append(dict(name=f'{nm}_{k}', surf=nm, v=len(u), i=t.size))
             for a in (g['P'][u].astype('<f4').tobytes(), g['N'][u].astype('<f4').tobytes(), r8(col[u]), r8(c0[u]), r8(c1[u]), r8(c2[u]), t.astype('<i4').tobytes()): f.write(a)

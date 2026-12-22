@@ -9,10 +9,10 @@ from textures import LAYERS
 
 
 class Part:
-    def __init__(s, P, F_, N=None, flow=0., floor=0., path=0., wet=0., layer=None, tint=(1, 1, 1), emit=0.):
+    def __init__(s, P, F_, N=None, flow=0., floor=0., path=0., wet=0., layer=None, tint=(1, 1, 1), emit=0., stand_in=False):
         s.P = np.asarray(P, float); s.F = np.asarray(F_, int); n = len(s.P); one = lambda v: np.broadcast_to(np.asarray(v, float), (n,)).copy()
         s.N = normals(s.P, s.F) if N is None else N; s.W = np.stack([one(flow), one(floor), one(path), one(wet)], 1)
-        s.layer = layer; s.tint = np.broadcast_to(np.asarray(tint, float), (n, 3)).copy(); s.emit = one(emit)
+        s.layer = layer; s.tint = np.broadcast_to(np.asarray(tint, float), (n, 3)).copy(); s.emit = one(emit); s.stand_in = stand_in      # stand_in: only for the bake's mirrors, the game draws its own
 
 
 def normals(P, T):
@@ -74,7 +74,7 @@ def box(c, h):
 
 class Things:
     def __init__(s, A, box_, seed=3):
-        s.A = A; s.lo, s.hi = np.array(box_[0]), np.array(box_[1]); s.parts = []; s.solid = []; s.lamps = []; s.flames = []; s.rng = np.random.default_rng(seed)
+        s.A = A; s.lo, s.hi = np.array(box_[0]), np.array(box_[1]); s.parts = []; s.solid = []; s.lamps = []; s.flames = []; s.fungi = []; s.rng = np.random.default_rng(seed)
 
     def inside(s, x, z): return s.lo[0] + 1 < x < s.hi[0] - 1 and s.lo[2] + 1 < z < s.hi[2] - 1
 
@@ -126,17 +126,18 @@ class Things:
     def wire(s, a, b, r): P, T = tube([a, (np.array(a) + b) / 2, b], r, 5); s.parts.append(Part(P, T, layer=7))
 
     def fungus(s, L):
+        """Where the mushrooms stand (s.fungi, for tools/cave/mushroom.gd's mesh); the parts here are rough stand-ins."""
         r = s.rng
         for x, z, n, wide, col in L:
             if not s.inside(x, z): continue
-            off = r.normal(size=(n, 2)) * wide * .6; y = s.ground(off + [x, z]); top = []
+            off = r.normal(size=(n, 2)) * wide * .6; y = s.ground(off + [x, z]); top = []; at = []; r2 = np.random.default_rng(abs(int(x * 31 + z * 17)))
             for (dx, dz), yy in zip(off, y):
                 if np.isnan(yy) or layout.dry(s.A[7], x + dx, z + dz) < 1.1 or F.path_near(x + dx, z + dz, s.A[8]) < .25: continue
                 h = .10 + .5 * r.random() ** 2.2; w = h * r.uniform(.34, .5); seg = 9 if h > .25 else 6; b = r.normal(size=2) * .18 * h; o = np.array([x + dx, yy - .03, z + dz]); tip = o + [b[0], h, b[1]]; top.append(tip)
-                P, T = tube([o, o + [b[0] * .3, h * .5, b[1] * .3], tip], [w * .20, w * .13, w * .12], 5); s.parts.append(Part(P, T, layer=2, tint=(.9, 1., .95), emit=.10))
+                P, T = tube([o, o + [b[0] * .3, h * .5, b[1] * .3], tip], [w * .20, w * .13, w * .12], 5); s.parts.append(Part(P, T, layer=2, tint=(.9, 1., .95), emit=.10, stand_in=True)); at.append([*o, h, w, *b, r2.uniform(.75, 1.)])
                 prof = [(.74, .0), (.62, .45), (.30, .85), (-.06, 1.), (-.12, .93), (.05, .1)]; P, T = lathe([(tip + [0, w * a, 0], max(w * q, 1e-4)) for a, q in prof], seg)
-                e = np.repeat([.34, .37, .5, .8, 1., .7], seg); s.parts.append(Part(P, T, layer=2, tint=np.array(col) * .9 + .1, emit=e * r.uniform(.7, 1.)))
-            if top: c = np.mean(top, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .45, 0]).tolist(), c=col, e=14. * n, r=.5))
+                e = np.repeat([.34, .37, .5, .8, 1., .7], seg); s.parts.append(Part(P, T, layer=2, tint=np.array(col) * .9 + .1, emit=e * r.uniform(.7, 1.), stand_in=True))
+            if top: c = np.mean(top, 0); s.fungi.append(dict(c=list(col), at=[[round(float(v), 4) for v in q] for q in at])); s.lamps.append(dict(kind='glow', p=(c + [0, .45, 0]).tolist(), c=col, e=14. * n, r=.5))
 
 
     def crystals(s, L):

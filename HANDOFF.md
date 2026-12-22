@@ -1894,7 +1894,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   cave leave the rock out (render layer 20) and light only people and doorways
   (`LIT_LAYER`, 19). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
 - **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
-  `cave_pool` (mirrors a picture of the hall baked from the water).
+  `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
+  distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).
 - **Mouth**: z -300 to about -315 is still the old mesh (`WallCavern._mesh_grid`), one with
   the Wall's face; the model takes over inside, its roughness fading in to z -330.
 - **Rebuild** (`pip install bpy numba scipy`):
