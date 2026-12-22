@@ -1921,8 +1921,16 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `tube` by thickness and bend; petals and leaves get rounder as they get larger;
   `props.BOTTLES` holds the eight shelf bottles.
 - **Her four door leaves** are loose parts, `rooms.parts["DoorFrontL" | "DoorFrontR" |
-  "DoorBackL" | "DoorBackR"]`: hinge at the origin, resting open, painted on both
-  sides. Turns to shut them: `SHUT` in `tests/lily_rooms_shots.gd`.
+  "DoorBackL" | "DoorBackR"]`: hinge at the origin, painted on both sides. They
+  rest open (rotation.y about 180 degrees); shut is `rotation.y = 0`.
+- **The storefront** (Noah: "this wall is right in front of the store and sign"):
+  `TownBuilder.OPEN_FRONTS` is street that stays clear. Lamps, bunting poles, trees and
+  old columns keep off it, and terrace wall inside it is not built. The big round sign
+  hangs in its own bark frame at the street corner (`ApothecaryHome.SIGN`).
+- **Old columns in town** (`town_ruins.gd _column`) are hewn plinth, turned base and
+  fluted drums; a snapped one has its fallen piece beside it.
+- **Bare patches in the cobbles** came from the ground mesh, not the stones: its 2 m
+  grid skipped a dip and lay over them (`TownGround._fine`, `_buries_paving`).
 - **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
   `surfaces_relief.webp`; `pictures.py` paints her pictures.
 - **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`

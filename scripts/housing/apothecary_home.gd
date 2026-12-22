@@ -47,6 +47,8 @@ var rooms: Node3D                 # LilyRooms: everything indoors
 var brew_color := Color(0.35, 0.95, 0.6)
 var brew_bubbling := 0.35
 var brew_glow := 0.5
+const SIGN := Vector3(6.75, 0, 5.3)      # where the big carved sign stands
+
 signal brew_changed(color: Color, bubbling: float, glow: float)
 signal brew_flashed(color: Color)
 var herb_spots: Array = []        # [herb id, Vector3, MultiMesh key, index in it]
@@ -99,7 +101,7 @@ func build(town: Node3D) -> void:
 	Garden.pebbles(wall, _gy, FIELD, PATH_HALF)
 	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
 	await Pace.rest("apothecary: wall stones")
-	_sign(tm, Vector3(6.7, 0, 3.1))
+	_sign(tm, SIGN, 14.0)
 	tm.commit(self, "Mesh")
 	await _rooms(base)
 	await Pace.rest("apothecary: yard")
@@ -217,31 +219,86 @@ func _steps(tm: TownMesh, door: Vector3, dir: float) -> void:
 
 
 ## The shop sign: a thick slice of a trunk with the logo cut into both faces,
-## hung between two posts.
-func _sign(tm: TownMesh, at: Vector3) -> void:
-	const R := 0.85
-	const MID := 1.5
-	var foot := _gy(at.x, at.z)
-	for sx in [-1.0, 1.0]:
-		var p := _on(at.x + sx * 1.12, at.z)
-		tm.cyl(p + Vector3(0, -0.3, 0), 0.1, 3.0, "timber", 9)
-		tm.box(p + Vector3(0, 0.04, 0), Vector3(0.42, 0.2, 0.38), "stone_big", Vector3(0, sx * 17.0, 0), false)
-	tm.box(Vector3(at.x, foot + 2.62, at.z), Vector3(2.75, 0.15, 0.17), "timber", Vector3(0, 0, 1.2), false)
-	for sx in [-0.42, 0.42]:
-		tm.cyl(Vector3(at.x + sx, foot + MID + 0.66, at.z), 0.016, 0.42, "iron", 5, -1.0, false, false)
+## hung from a bough between two crooked trunks, a lantern beside it. It stands
+## on the bank at the shop's corner, near the street, turned to whoever comes.
+func _sign(tm: TownMesh, at: Vector3, yaw: float) -> void:
+	const R := 0.92
+	const HALF := 1.28
+	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 61
+	var feet: Array[Vector3] = []
+	for sx: float in [-1.0, 1.0]:
+		var q := at + turn * Vector3(sx * HALF, 0, 0)
+		feet.append(turn.inverse() * (_on(q.x, q.z) - Vector3(at.x, 0, at.z)))
+	var bough := maxf(feet[0].y, feet[1].y) + 2.62       # both trunks reach it, however the bank falls
+	tm.push(Transform3D(turn, Vector3(at.x, 0, at.z)))
+	for i in 2:
+		var f := feet[i]
+		var sx := -1.0 if i == 0 else 1.0
+		var tall := bough - f.y
+		var spine := []
+		var thick := []
+		for k in 9:
+			var t := k / 8.0
+			var sway := Vector3(sin(t * 5.2 + i * 2.0) * 0.055, 0, cos(t * 4.1 + i) * 0.05) * sin(t * PI)
+			spine.append(f + Vector3(0, lerpf(-0.35, tall + 0.02, t), 0) + sway)
+			thick.append(lerpf(0.155, 0.088, sqrt(t)) + (0.02 if k == 4 else 0.0))
+		tm.tube(spine, thick, "bark", 12)
+		# the fork that carries the bough, and a snapped branch
+		for side: float in [-1.0, 1.0]:
+			tm.tube([f + Vector3(0, tall - 0.12, 0), f + Vector3(0, tall + 0.03, side * 0.12), f + Vector3(sx * 0.02, tall + 0.24, side * 0.15), f + Vector3(sx * 0.05, tall + 0.36, side * 0.13)], [0.085, 0.066, 0.044, 0.016], "bark", 9)
+		tm.tube([spine[5], (spine[5] as Vector3) + Vector3(sx * 0.12, 0.10, 0.05), (spine[5] as Vector3) + Vector3(sx * 0.17, 0.24, 0.07)], [0.05, 0.036, 0.022], "bark", 8)
+		for k in 5:      # roots
+			var a := TAU * k / 5.0 + rng.randf_range(-0.4, 0.4)
+			var d := Vector3(cos(a), 0, sin(a))
+			var out := d * rng.randf_range(0.34, 0.52)
+			var land := at + turn * (f + out)
+			tm.tube([f + d * 0.05 + Vector3(0, 0.30, 0), f + d * 0.17 + Vector3(0, 0.08, 0), Vector3(f.x + out.x, _gy(land.x, land.z) - 0.05, f.z + out.z)], [0.075, 0.06, 0.018], "bark", 7)
+		var cs := CylinderShape3D.new()
+		cs.radius = 0.16
+		cs.height = tall
+		tm.add_shape(cs, Transform3D(Basis(), f + Vector3(0, tall * 0.5, 0)))
+	var beam := []
+	var girth := []
+	for k in 13:
+		var t := k / 12.0
+		beam.append(Vector3(lerpf(-HALF - 0.42, HALF + 0.46, t), bough + 0.10 + 0.035 * sin(t * 7.0) - 0.05 * sin(t * PI), 0.03 * sin(t * 5.0)))
+		girth.append(lerpf(0.098, 0.072, t) * (0.72 if k in [0, 12] else 1.0))
+	tm.tube(beam, girth, "bark", 12)
+	tm.blob(beam[0], Vector3(0.03, 0.068, 0.068), "bark", 10, 6)
+	tm.blob(beam[12], Vector3(0.026, 0.05, 0.05), "bark", 10, 6)
+	var mid := bough - 0.26 - R
+	for sx: float in [-0.44, 0.44]:      # iron straps and links
+		var hang := Vector3(sx, bough + 0.06, 0)
+		TownFurniture._hoop(tm, hang, 0.106, 0.013, true)
+		for k in 5:
+			TownFurniture._hoop(tm, hang + Vector3(0, -0.135 - k * 0.052, 0), 0.031, 0.008, k % 2 == 0)
+	var lamp := Vector3(HALF + 0.34, bough + 0.06, 0.0)
+	TownFurniture._hoop(tm, lamp + Vector3(0, 0.03, 0), 0.085, 0.011, true)
+	TownFurniture.lantern(tm, lamp + Vector3(0, -0.06, 0), "lantern", 1.35)
+	tm.pop()
+	for i in 13:      # flowers and toadstools about the roots
+		var q := at + turn * (feet[i % 2] + Vector3.ZERO.lerp(Vector3(cos(i * 2.4), 0, sin(i * 2.4)), rng.randf_range(0.28, 0.75)))
+		if i % 4 == 3:
+			TownProps.mushroom(tm, _on(q.x, q.z), rng.randf_range(0.10, 0.18), rng, false)
+		else:
+			tm.herb(["flowers", "bush", "flowers"][i % 3], _on(q.x, q.z), rng.randf_range(0.55, 0.9), rng.randf() * TAU, Garden.Herbs_petal(rng))
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/shaders/carved_logo.gdshader")
 	mat.set_shader_parameter("logo", LOGO)
 	var mi := MeshInstance3D.new()
 	mi.name = "CarvedSign"
-	mi.mesh = _slab(R, 0.11)
+	mi.mesh = _slab(R, 0.12)
 	mi.material_override = mat
-	mi.position = Vector3(at.x, foot + MID, at.z)
+	mi.position = Vector3(at.x, mid, at.z)
+	mi.rotation.y = deg_to_rad(yaw)
 	add_child(mi)
 	var back := mi.duplicate() as MeshInstance3D   # its other face, so the logo reads from the shop too
 	back.name = "CarvedSignBack"
-	back.rotation.y = PI
+	back.rotation.y += PI
 	add_child(back)
+	TownFx.light(self, Vector3(at.x, 0, at.z) + turn * (lamp + Vector3(-0.35, -0.42, 0.55)), Color(1.0, 0.72, 0.42), 1.3, 5.0)
 
 
 ## One half of the slice: a face in the XY plane looking along +Z and the bark
