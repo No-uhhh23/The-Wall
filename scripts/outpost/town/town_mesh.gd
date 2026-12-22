@@ -38,6 +38,11 @@ var xf := Transform3D.IDENTITY
 ## Shelves and cupboards that stand against a wall (building space), so no
 ## window is dressed behind them.
 var tall: Array = []
+## true: the thing casts its shadow from one plain shape instead of once per
+## material (a house has 20 to 35, drawn again for every distance of the sun's
+## shadow). The shape is a child of the mesh, "Shadow": what is done to the
+## mesh's layers or visibility range has to be done to it as well.
+var one_shadow := false
 ## Set to [] and TownProps lists trees and bushes here as [species, Transform3D,
 ## Color] for TownProps.grow() instead of modelling them.
 var plants = null
@@ -583,6 +588,109 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 		_add_surface(am, name, all, colors)
 
 
+## Shaders whose surfaces can share one shadow: opaque, one-sided, standing still.
+const SOLID := ["town_surface", "toon_soft", "pottery", "door", "drystone", "monument", "unfallen_soil", "lantern_glass",
+	"great_bark", "heart_bark", "rock_prop_pbr", "cave_rock"]
+
+static func _is_solid(m: Material) -> bool:
+	return m is ShaderMaterial and m.shader != null and m.shader.resource_path.get_file().get_basename() in SOLID
+
+
+## Gives a mesh made of `surfaces` (as in a TownMesh, each named after its key)
+## one plain shape to cast its shadow with. See one_shadow.
+static func cast_as_one(mi: MeshInstance3D, surfaces: Dictionary) -> void:
+	var from := mi.mesh as ArrayMesh
+	var all := PackedVector3Array()
+	var joined := 0
+	var own: Array[int] = []            # those that must cast as they are (cloth, leaves)
+	for i in from.get_surface_count():
+		var key := from.surface_get_name(i)
+		if key == "goods" or key == "goods_glass":
+			for k: String in (TownMats.GOODS if key == "goods" else TownMats.GOODS_GLASS):
+				if surfaces.has(k):
+					all.append_array(surfaces[k].v)
+			joined += 1
+		elif _is_solid(from.surface_get_material(i)):
+			all.append_array(surfaces[key].v)
+			joined += 1
+		else:
+			own.append(i)
+	if joined < 2:
+		return
+	if _shade == null:
+		_shade = StandardMaterial3D.new()
+	var am := ArrayMesh.new()
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = all
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, _shade)
+	for i in own:
+		var s: Dictionary = surfaces[from.surface_get_name(i)]
+		arr[Mesh.ARRAY_VERTEX] = s.v
+		arr[Mesh.ARRAY_NORMAL] = s.n
+		arr[Mesh.ARRAY_TEX_UV] = s.uv
+		arr[Mesh.ARRAY_COLOR] = s.c if s.has("c") and s.c.size() == s.v.size() else null
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		am.surface_set_material(am.get_surface_count() - 1, from.surface_get_material(i))
+	var twin := MeshInstance3D.new()
+	twin.name = "Shadow"
+	twin.mesh = am
+	twin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	twin.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.add_child(twin)
+
+static var _shade: StandardMaterial3D
+
+## commit() for things spread over the whole town (lamps, street props): one
+## mesh per square of `cell` metres, so only the squares in view are drawn and
+## only the near ones cast a shadow.
+func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0.0) -> void:
+	var parts := {}      # Vector2i -> TownMesh
+	for key: String in _surfaces:
+		var s: Dictionary = _surfaces[key]
+		var v: PackedVector3Array = s.v
+		var n: PackedVector3Array = s.n
+		var uv: PackedVector2Array = s.uv
+		var c: PackedColorArray = s.get("c", PackedColorArray())
+		var runs := {}      # square -> its triangles, first corners
+		for t in range(0, v.size(), 3):
+			var sq := Vector2i(floori(v[t].x / cell), floori(v[t].z / cell))
+			if not runs.has(sq):
+				runs[sq] = PackedInt32Array()
+			runs[sq].append(t)
+		for sq: Vector2i in runs:
+			if not parts.has(sq):
+				parts[sq] = TownMesh.new()
+				(parts[sq] as TownMesh).one_shadow = true
+			var o := (parts[sq] as TownMesh)._surf(key)
+			var pv := PackedVector3Array()
+			var pn := PackedVector3Array()
+			var pu := PackedVector2Array()
+			var pc := PackedColorArray()
+			for t: int in runs[sq]:
+				for k in 3:
+					pv.append(v[t + k])
+					pn.append(n[t + k])
+					pu.append(uv[t + k])
+					if t + k < c.size():
+						pc.append(c[t + k])
+			o.v = pv
+			o.n = pn
+			o.uv = pu
+			if not pc.is_empty():
+				o.c = pc
+	_surfaces.clear()
+	for sq: Vector2i in parts:
+		var mi := (parts[sq] as TownMesh).commit(parent, "%s_%d_%d" % [node_name, sq.x, sq.y])
+		if mi:
+			mi.visibility_range_end = see_to
+			if mi.has_node("Shadow"):
+				(mi.get_node("Shadow") as MeshInstance3D).visibility_range_end = see_to
+	commit(parent, node_name)      # what is left: shapes, plants, pots
+
+
 ## goods_range > 0: small wares (TownMats.GOODS, SMALL) go into a second mesh,
 ## node_name + "Goods", without shadows and not drawn beyond that distance.
 func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_range := 0.0) -> MeshInstance3D:
@@ -600,6 +708,8 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_ra
 		mi.mesh = am
 		if not cast_shadows:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif one_shadow:
+			cast_as_one(mi, _surfaces)
 		parent.add_child(mi)
 		if small != am and small.get_surface_count() > 0:
 			var gi := MeshInstance3D.new()

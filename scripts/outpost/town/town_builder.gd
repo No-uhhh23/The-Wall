@@ -58,7 +58,9 @@ const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a m
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
-const CACHE_DIR := "user://cache"
+## Headless Godot forgets where the pieces of a MultiMesh stand, so a town built there is saved without its grass
+## and cobbles. Such runs (tests) keep a cache of their own and never touch the one that is played.
+static var CACHE_DIR := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
@@ -804,6 +806,7 @@ func _build_plaza() -> void:
 	# a well near the market end, where the plaza is level (it used to hang over the bank)
 	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
 	await Pace.rest("town: plaza")
+	tm.one_shadow = true
 	tm.commit(self, "Plaza")
 	var stage := TownMesh.new()
 	var sp := PlayersStage.AT
@@ -916,6 +919,7 @@ func _build_market() -> void:
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
+	tm.one_shadow = true
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
 
@@ -1051,7 +1055,7 @@ func _build_stream() -> void:
 		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
 		TownProps.mushrooms(tm, mp, _rng, true)
 	await Pace.rest("town: moonwell")
-	tm.commit(self, "Stream")
+	tm.commit_in_squares(self, "Stream", 80.0)
 	await Pace.rest("town: stream commit")
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
@@ -1385,7 +1389,7 @@ func _build_districts() -> void:
 		if ground.relief(p.x, p.y, 0.9) < 0.5 and nearest_road(p).dist > 2.4:
 			CliffWall.Pottery.group(tm, Vector3(p.x, _gy(p.x, p.y), p.y), Vector3(out.x, 0, out.y), pot_dice, pot_dice.randi_range(2, 4), 0.15, _gy)
 	await tm.pottery.flush(self, "Yard")
-	tm.commit(self, "Districts")
+	tm.commit_in_squares(self, "Districts", 125.0)
 
 
 func _build_cliff_edge() -> void:
@@ -1422,6 +1426,7 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
+	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
 
 
@@ -1454,7 +1459,7 @@ func _build_lamps_and_lanterns() -> void:
 				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
-	tm.commit(self, "Lamps")
+	tm.commit_in_squares(self, "Lamps", 100.0)
 	await Pace.rest("town: lamps commit")
 	for i in lights.size():
 		if i % 2 == 0:
@@ -1553,6 +1558,7 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	await Pace.rest("town: flower beds")
+	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
 	var list := Node3D.new()

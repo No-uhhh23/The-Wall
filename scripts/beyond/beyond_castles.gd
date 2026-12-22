@@ -135,6 +135,12 @@ func _near_only(mesh_name: String, metres: float, shadows: bool) -> void:
 	if mi == null:
 		return
 	# measured from the middle of the mesh, so add its reach
+	var shade := mi.get_node_or_null("Shadow") as MeshInstance3D
+	if shade and shadows:
+		shade.visibility_range_end = metres
+		shade.visibility_range_end_margin = 20.0
+	elif shade:
+		shade.free()
 	mi.visibility_range_end = metres
 	mi.visibility_range_end_margin = 20.0
 	if not shadows:
@@ -1643,8 +1649,9 @@ func _awning(p: Vector3, sx: float) -> void:
 
 func _brazier(p: Vector3, m: TownMesh = null) -> void:
 	var g := tm if m == null else m
-	g.lathe(p, [Vector2(0.45, 0), Vector2(0.45, 0.12), Vector2(0.14, 0.3), Vector2(0.1, 0.9), Vector2(0.2, 1.05), Vector2(0.62, 1.35), Vector2(0.72, 1.6), Vector2(0.6, 1.6), Vector2(0.4, 1.4), Vector2(0, 1.4)], 12, "iron")
-	g.lathe(p, [Vector2(0.73, 1.48), Vector2(0.73, 1.56)], 12, "metal_" + theme)
+	g.lathe(p, [Vector2(0.45, 0), Vector2(0.46, 0.06), Vector2(0.42, 0.13), Vector2(0.24, 0.2), Vector2(0.13, 0.34), Vector2(0.1, 0.6), Vector2(0.11, 0.86), Vector2(0.2, 0.95), Vector2(0.21, 1.0), Vector2(0.14, 1.05),
+		Vector2(0.34, 1.12), Vector2(0.54, 1.26), Vector2(0.67, 1.45), Vector2(0.71, 1.58), Vector2(0.69, 1.62), Vector2(0.63, 1.59), Vector2(0.5, 1.45), Vector2(0, 1.4)], 24, "iron")
+	g.lathe(p, [Vector2(0.69, 1.46), Vector2(0.715, 1.47), Vector2(0.73, 1.55), Vector2(0.71, 1.56)], 24, "metal_" + theme)
 	_solid_round(p, 0.4, 0.0, 1.6)
 	if th.lived or m == ins:
 		g.flame(p + Vector3(0, 1.42, 0), 1.0, 1.5)
