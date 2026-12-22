@@ -100,9 +100,19 @@ func _town(id: String, names: String) -> void:
 	_player().global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
 	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < (TownFolk.WALKERS[id].night if WorldTime.night_amount() > 0.45 else 8)) and Time.get_ticks_msec() - t0 < 40000:
 		await process_frame
+	var at_work := -1
+	while at_work != life._workers[id].count(null):   # until nobody more has come for a second and a half
+		at_work = life._workers[id].count(null)
+		await create_timer(1.5).timeout
 	print("LOOK town after %d ms" % (Time.get_ticks_msec() - t0))
 	var known: Dictionary = load("res://tests/town_preview.gd").VIEWS[id]
 	for n in names.split(";"):
+		if n.begins_with("work_"):          # somebody at that work, from the front and a little aside
+			var some := TownWork.places(life.bodies[id].plan).filter(func(j: Array) -> bool: return "work_" + j[0] == n.get_slice("/", 0))
+			if not some.is_empty():
+				var t: Transform3D = BeyondTowns.frame(id) * (some[int(n.get_slice("/", 1)) % some.size()][1] as Transform3D)
+				shots.append([id + "_" + n.replace("/", "_"), t * Vector3(1.6, 1.55, -2.3), t * Vector3(0, 0.75, -0.25)])
+			continue
 		var v: PackedStringArray = String(known.get(n, n)).split(":")
 		var a := v[0].split_floats(",")
 		var b := v[1].split_floats(",")

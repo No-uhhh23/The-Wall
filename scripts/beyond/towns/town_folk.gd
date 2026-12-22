@@ -40,11 +40,11 @@ const LOOKS := {
 
 ## Those who only live here, going about: what they are called, their clothes.
 const WALKERS := {
-	"stillreed": {"n": 12, "night": 3, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]},
+	"stillreed": {"n": 10, "night": 3, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]},
 		"sets": ["pilgrim", "listener", "thornbark", "crowfoot"]},
-	"candlewake": {"n": 13, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
+	"candlewake": {"n": 11, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
 		"sets": ["bogiron", "gravewatch", "outrider", "traveler"]},
-	"nevertide": {"n": 8, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
+	"nevertide": {"n": 6, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
 		"sets": ["traveler", "tidescale", "tollkeeper", "outrider"]},
 }
 
@@ -127,6 +127,27 @@ static func walker(town: String, i: int) -> Adventurer:
 		if slot != "hands" or rng.randf() < 0.5:
 			wear.append("%s_%s" % [w.sets[rng.randi() % w.sets.size()], slot])
 	a.set_meta("wear", wear)
+	return a
+
+
+## Somebody at a place of work (TownWork), and the young ones who run errands.
+static func worker(town: String, i: int, kind: String) -> Adventurer:
+	var a := walker(town, 100 + i)
+	a.name = "Work_%d" % i
+	var called: Dictionary = {"sleep": "Asleep", "dip": "A Candle-dipper", "press": "A Moulder", "weave": "A Weaver", "fish": "A Night-angler" if town == "nevertide" else "An Eel-fisher", "sew": "A Sailmaker", "hammer": "A Shipwright", "stir": "A Ship's Cook"}
+	a.display_name = called.get(kind, a.display_name)
+	return a
+
+
+static func apprentice(town: String, i: int) -> Adventurer:
+	var a := walker(town, 200 + i)
+	a.name = "Apprentice_%d" % i
+	a.display_name = "An Apprentice"
+	a.set_meta("age", 16.0)
+	var f: Dictionary = a.get_meta("features")
+	f["height"] = 0.84 + 0.03 * (i % 2)
+	f["beard"] = 0
+	a.walk_speed = WALKERS[town].pace * 1.7
 	return a
 
 
