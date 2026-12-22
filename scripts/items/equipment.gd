@@ -211,6 +211,7 @@ func _process(delta: float) -> void:
 			want = true
 		_set_drawn(want)
 	_aim_weapon(c, delta)
+	_face_shield(c, delta)
 
 
 ## Two layers on top of whatever the arm pose did, grip always in the hand:
@@ -289,6 +290,43 @@ func _aim_weapon(c: Node, delta: float) -> void:
 				aim = upright.slerp(aim, 0.6)
 			b = b.slerp(aim, k)
 	model.global_basis = b.scaled(scale)
+
+
+## While blocking, the shield stands upright in front of the arm with its face
+## to the enemy. The raised forearm alone would turn its inside outward.
+var _shield_w := 0.0
+
+func _face_shield(c: Node, delta: float) -> void:
+	var model: Node3D = _weapon_nodes.get("off_hand")
+	if model == null or not is_instance_valid(model) or not model.is_inside_tree() or not _drawn \
+			or get_item("off_hand").get("weapon_type", "") != "shield":
+		_shield_w = 0.0
+		return
+	var blocking := c != null and int(c.get("state")) == 5   # Combatant.State.BLOCK
+	if not blocking and _shield_w <= 0.0:
+		return
+	_shield_w = move_toward(_shield_w, 1.0 if blocking else 0.0, delta * (10.0 if blocking else 6.0))
+	var grip: Transform3D = _grip_xf.get("off_hand", model.transform)
+	model.transform = grip
+	if _shield_w <= 0.0:
+		return
+	var p := get_parent() as Node3D
+	var hand := model.get_parent() as Node3D
+	if p == null or hand == null:
+		return
+	var fwd := -p.global_basis.z
+	fwd.y = 0.0
+	if fwd.length_squared() < 0.001:
+		return
+	fwd = fwd.normalized()
+	var size := model.global_basis.get_scale()
+	var k := smoothstep(0.0, 1.0, _shield_w)
+	# The top leans back a little; big shields hang lower so the eyes stay clear.
+	var up := (Vector3.UP - fwd * 0.12).normalized()
+	var big: float = clampf(float(get_item("off_hand").get("weight", 4.0)) / 8.0, 0.0, 1.0)
+	var at := hand.global_position + fwd * 0.07 - Vector3.UP * lerpf(-0.07, 0.36, big)
+	var b := model.global_basis.orthonormalized().slerp(Basis.looking_at(fwd, up), k)
+	model.global_transform = Transform3D(b.scaled(size), model.global_position.lerp(at, k))
 
 
 ## The resting angle for a weapon type, in world space. fwd is the body's facing.
