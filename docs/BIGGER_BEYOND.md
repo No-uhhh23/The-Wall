@@ -87,13 +87,18 @@ Lore note: the real sea is about a kilometre north of Nevertide, over a ridge. I
 
 Everything else is free ground. The wonders thread fills the empty stretches of trail in old and new land by itself.
 
+All twelve stand (Dec 22). Each holds a chest, one thing to do and one relic. Not built: thresholds at the West Stair
+and the East Sluice.
+
 ## Adding a hand-made place
 
 1. Add a row to `BeyondPlaces.PLACES`. `"pad": 0` leaves the ground alone. A level pad changes the ground, so
    the ways and trails must be baked again (HANDOFF.md "Ways through the land beyond").
-2. Write `scripts/beyond/places/<key>.gd` with
-   `static func build(root: Node3D, gen: BeyondWorldGen, beyond: Node3D) -> void`. `root` stands on the ground
-   in the middle, local -Z toward the road. `await Pace.rest("name")` between pieces.
+2. Write `scripts/beyond/places/<key>.gd`, `extends BeyondPlace` (place.gd, which extends Wonder): `build()` puts it
+   up (`await breathe()` between pieces), `tick(delta, d)` runs while the player is within `wake` metres, `rest()`
+   when they leave. Local -Z looks toward the road; `g(x, z)` is the ground. Its relic goes into `ITEMS` there.
+   Big soft shapes are sculpted in `tools/sculpt/places.py` (`bake_monuments.sh --places <name>`) and set with `figure()`.
+   Look at it alone in 30 s with `tests/place_shots.gd`; `tests/places_test.gd` walks in and uses everything.
 3. It is built when the player comes within `BUILD_RANGE` and stays. It shows on the map once found.
 
 ## Rules

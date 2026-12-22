@@ -12,6 +12,18 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | new regions or areas | done | Everfall, Saltmirror, Nightfold, Wreckers' Shore: own trees, ground, sky, weather, enemies; the hand-made places come next | good; a little less red in Everfall |
 | map and minimap | done | tall chart opens on the player, found places pinned; minimap not looked at in the north yet | |
 | loading time and framerate | done | load beyond 9.6 to 11.6 s (was 11.1 to 12.2), worst hitch 209 to 271 ms (was 213 to 225), +45 MB memory; no graphics card here to time frames on | |
+| The Listening Bowl (ears taller than a house) | done | it whispers which way the nearest unfound wonder lies; places_test walks it |  |
+| The Leafmother (a wooden giantess, shedding) | done | places_test walks it |  |
+| The Mill of Masks | done | masks turn to you when unseen; wear one and see who owns them; places_test walks it |  |
+| The Mirror Door | done | through it lies the other half of the day; places_test walks it |  |
+| Moonfall (a hollow fallen moon) | done | outside not seen again in the land since it grew; places_test walks it |  |
+| The Salt Leviathan | done | touch the heart and the sea comes back for half a minute; places_test walks it |  |
+| The Throat | done | takes 25 gold or you; places_test walks it |  |
+| The Sleeper | done | run near it and it turns over; costs a fifth of your health, never kills; places_test walks it |  |
+| The Black Orchard | done | the third apple is taken back; places_test walks it |  |
+| The Singing Stacks (five-note puzzle) | done | places_test walks it |  |
+| The Wreck Field | done | places_test walks it |  |
+| Widow's Light | done | the stair ended under the gallery; fixed, walked to the top by the test; places_test walks it |  |
 
 ## Wonder and terror
 

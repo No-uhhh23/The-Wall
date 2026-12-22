@@ -17,6 +17,7 @@ uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform float bed_size = 1.6;     // metres
 uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light caught in the lowest creases
 uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-coloured crusts on old stone
+uniform float cracked : hint_range(0.0, 1.0) = 1.0;             // the wide dark cracks
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -50,7 +51,7 @@ void fragment() {
 	float grit = near > 0.0 ? tri(v_o * 17.0, w) : 0.5;
 	float cav = COLOR.r;
 	float line = abs(tri(v_o * vec3(0.5, 0.22, 0.5) + 20.0 + fine * 0.05, w) - 0.5);
-	float crack = (1.0 - smoothstep(0.0, 0.022, line)) * smoothstep(0.45, 0.62, broad);
+	float crack = (1.0 - smoothstep(0.0, 0.022, line)) * smoothstep(0.45, 0.62, broad) * cracked;
 
 	// Stone: soft and hard beds, lying level however the piece leans.
 	float by = v_w.y / bed_size + (broad - 0.5) * 2.6 + (mid - 0.5) * 0.5;
@@ -94,7 +95,7 @@ void fragment() {
 	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
-	float low = 1.0 - smoothstep(0.0, buried, v_w.y - v_ground + (mid - 0.5) * 2.0);
+	float low = (1.0 - smoothstep(0.0, max(buried, 0.01), v_w.y - v_ground + (mid - 0.5) * 2.0)) * step(0.05, buried);      // buried 0: it does not stand on the ground
 	float lies = smoothstep(0.50, 0.86, n.y + (mid - 0.5) * 0.5 + (1.0 - cav) * 0.25);
 	float d = clamp(max(lies, low * 0.8) * dust_amount, 0.0, 1.0);
 	c = mix(c, dust * (0.85 + 0.25 * fine), d);
