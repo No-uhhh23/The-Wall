@@ -1,8 +1,9 @@
 extends SceneTree
 ## The insides of the real town buildings, each built alone from TownBuilder's
 ## specs, and TownFurniture's pieces side by side. Seconds, not minutes.
-## Run: LOAD_PACE=0 godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/room_shots.gd [-- Bakery,Tailor --out=DIR --pieces --street=lamps,board]
-## Names pick buildings (all when none are given), --pieces draws the furniture, --street what stands along the roads. Needs a renderer.
+## Run: LOAD_PACE=0 godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/room_shots.gd [-- Bakery,Tailor --out=DIR --pieces --street=lamps,board --goods]
+## Names pick buildings (all when none are given), --pieces draws the furniture, --street what stands along the roads,
+## --goods every small ware of TownWares, eight to a picture. Needs a renderer.
 
 const Street := preload("res://scripts/outpost/town/street_props.gd")
 const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
@@ -17,11 +18,14 @@ func _initialize() -> void:
 	var only: Array = []
 	var pieces := false
 	var street = null
+	var goods := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 		elif a == "--pieces":
 			pieces = true
+		elif a == "--goods":
+			goods = true
 		elif a.begins_with("--street"):
 			street = a.trim_prefix("--street").trim_prefix("=").split(",", false)
 		else:
@@ -52,7 +56,9 @@ func _initialize() -> void:
 		await _pieces()
 	if street != null:
 		await _street(street)
-	if not only.is_empty() or not (pieces or street != null):
+	if goods:
+		await _goods()
+	if not only.is_empty() or not (pieces or goods or street != null):
 		await _rooms(only)
 	OS.kill(OS.get_process_id())
 
@@ -222,4 +228,58 @@ func _street(only: PackedStringArray) -> void:
 		await process_frame
 		await _shot("st_" + name, (kinds[name][1] as Vector3) + holder.position, (kinds[name][2] as Vector3) + holder.position)
 		print("%s  %d triangles" % [name, tris])
+		holder.free()
+
+
+## Every ware by itself on a board, its size in the picture evened out.
+func _goods() -> void:
+	var W: GDScript = load("res://scripts/outpost/town/town_wares.gd")
+	var skip := ["stall_wares", "stall_stock", "pedestal_relic"]
+	var made := []
+	for m: Dictionary in W.get_script_method_list():
+		var nm: String = m.name
+		if nm.begins_with("_") or nm in skip or m.args.is_empty() or m.args[0].name != "tm":
+			continue
+		var t := TownMesh.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var args := [t]
+		for k in range(1, m.args.size() - (m.default_args as Array).size()):
+			var a: Dictionary = m.args[k]
+			match int(a.type):
+				TYPE_VECTOR3: args.append(Vector3(0, 0, 0) if a.name != "dir" else Vector3(1, 0.3, 0).normalized())
+				TYPE_VECTOR2: args.append(Vector2(0.6, 0.45))
+				TYPE_FLOAT: args.append({"w": 1.2, "h": 0.2, "r": 0.2}.get(a.name, 0.0))
+				TYPE_INT: args.append(4)
+				TYPE_STRING: args.append({"contents": "bread", "food": "bread", "paint": "cloth_red", "cloth": "cloth_blue", "mat": "cloth_green" if nm == "cloth_roll" else "book_red", "relic": "crown"}.get(a.name, "iron"))
+				_: args.append(rng)
+		if nm == "sausages":
+			args[2] = Vector3(0.9, 0, 0)
+		Callable(W, nm).callv(args)
+		var box := AABB()
+		var first := true
+		for key: String in t._surfaces:
+			for v: Vector3 in t._surfaces[key].v:
+				box = AABB(v, Vector3.ZERO) if first else box.expand(v)
+				first = false
+		if not first:
+			made.append([nm, t, box])
+	for page in ceili(made.size() / 8.0):
+		var holder := Node3D.new()
+		world.add_child(holder)
+		var names := []
+		for k in 8:
+			if page * 8 + k >= made.size():
+				break
+			var e: Array = made[page * 8 + k]
+			var box: AABB = e[2]
+			var s := 0.85 / maxf(maxf(box.size.x, box.size.y), box.size.z)
+			var n := Node3D.new()
+			holder.add_child(n)
+			n.scale = Vector3.ONE * s
+			n.position = Vector3((k % 4 - 1.5) * 1.15, 1.35 - (k / 4) * 1.15, 0) - box.get_center() * s
+			(e[1] as TownMesh).commit(n, e[0])
+			names.append(e[0])
+		print("goods_%02d: %s" % [page, ", ".join(names)])
+		await _shot("goods_%02d" % page, Vector3(0, 1.9, 3.5), Vector3(0, 0.78, 0), 42.0)
 		holder.free()

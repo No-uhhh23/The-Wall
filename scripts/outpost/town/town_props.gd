@@ -141,12 +141,13 @@ static func boulder(tm: TownMesh, c: Vector3, radii: Vector3, seed_value: int, m
 		var a := TAU * u
 		var b := -PI * 0.5 + PI * clampf(v, 0.0, 1.0)
 		var d := Vector3(cos(b) * cos(a), sin(b), cos(b) * sin(a))
-		var far := 1.0 + 0.10 * sin(d.x * 3.7 + ph.x) * cos(d.z * 3.1 + ph.y) + 0.06 * sin(d.y * 6.0 + d.x * 4.0 + ph.z)
+		var far := 1.0 + 0.10 * sin(d.x * 3.7 + ph.x) * cos(d.z * 3.1 + ph.y) + 0.06 * sin(d.y * 6.0 + d.x * 4.0 + ph.z) \
+			+ 0.018 * sin(d.x * 13.0 + d.y * 7.0 + ph.y) * sin(d.z * 11.0 - d.y * 5.0 + ph.x)
 		for pl in cuts:
 			var along := d.dot(pl.normal)
 			if along > 0.05:
 				var hit := pl.d / along
-				far = minf(far, hit) - 0.05 * maxf(0.0, 1.0 - absf(far - hit) / 0.12)
+				far = minf(far, hit) - 0.055 * smoothstep(0.0, 1.0, 1.0 - absf(far - hit) / 0.2)
 		return c + d * far * radii
 	var pts := []
 	var nrm := []

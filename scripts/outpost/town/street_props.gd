@@ -180,7 +180,7 @@ static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Calla
 	var r := J.dice(J.seed_at(tm, Vector3.ZERO))
 	var half := width * 0.5
 	# the paving, a little hollow where the carts go
-	J.sheet(tm, 10, 26, "cobble", Vector3.UP, Vector2(width, length), func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 10, 26, "bridge_cobble", Vector3.UP, Vector2(width, length), func(u: float, v: float) -> Vector3:
 		var x := u * 2.0 - 1.0
 		return Vector3(x * (half + 0.02), line.call(v) + 0.02 + 0.045 * x * x - 0.02 * exp(-pow((absf(x) - 0.45) / 0.14, 2.0)), v * length))
 	# one arch over the water, sprung from below the banks

@@ -1307,7 +1307,15 @@ func _build_cliff_edge() -> void:
 	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
+	for sx: float in [-0.86, 0.86]:      # two legs, stones packed round their feet, the board bolted to their faces
+		var leg := ap + Vector3(2.8 + sx, 0, -1.99)
+		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(sx), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
+		for k in 4:
+			var a := TAU * k / 4.0 + sx
+			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
+	var legs := BoxShape3D.new()
+	legs.size = Vector3(1.95, 2.6, 0.18)
+	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.99)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.commit(self, "CliffEdge")

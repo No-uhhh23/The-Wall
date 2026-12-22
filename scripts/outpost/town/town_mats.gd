@@ -81,6 +81,7 @@ const SURFACES := {
 	"sod": [P.THATCH, Color(0.31, 0.35, 0.17), Color(0.17, 0.19, 0.09), Vector2(1, 0.32), {"alt_color": Color(0.42, 0.4, 0.2), "alt_amount": 0.5}],
 	"old_bone": [P.PLASTER, Color(0.66, 0.58, 0.43), Color(0.42, 0.34, 0.24), Vector2(1.2, 1.2), {"patch_amount": 0.0, "grime": 0.3}],
 	# ground pieces that are meshes, not the terrain (bridges, plinths, plazas)
+	"bridge_cobble": [P.COBBLES, Color(0.4, 0.355, 0.3), Color(0.2, 0.18, 0.15), Vector2(0.4, 0.4), {"alt_color": Color(0.3, 0.3, 0.31), "alt_amount": 0.5}],
 	"cobble": [P.COBBLES, Color(0.6, 0.56, 0.5), Color(0.33, 0.32, 0.28), Vector2(0.32, 0.32), {}],
 	"flagstone": [P.FLAGSTONE, Color(0.68, 0.64, 0.57), Color(0.38, 0.36, 0.32), Vector2(1.0, 1.0), {}],
 	# leaded window glass: reflects the sky by day, lamplight glows through (emission)
