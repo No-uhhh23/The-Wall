@@ -29,8 +29,16 @@ LAYERS = [('wood', 1.0), ('walnut', 1.0), ('bark', 1.2), ('paint', 1.4),
           ('leather', .6), ('parchment', .5), ('leaf', 0), ('petal', 0),
           ('slice', 0), ('spines', 0), ('coral', .5), ('pane', .55),
           ('fleece', .45), ('quilt', 1.7), ('oldwood', 1.3), ('iron', 1.1)]
-INDEX = {n: i for i, (n, _) in enumerate(LAYERS)}
-SCALE = {n: s for n, s in LAYERS}
+
+
+class _Names(dict):
+    """Lily's props ask for some surfaces that only her house has: they get the nearest one here."""
+    ALIAS = {'embroidery': 'linen', 'damask': 'linen', 'velvet': 'linen', 'silk': 'linen', 'runner': 'quilt', 'plaster': 'stone', 'tiles': 'glaze', 'gilt': 'metal', 'crystal': 'glaze'}
+    def __missing__(s, k): return s[_Names.ALIAS.get(k, 'parchment' if 'page' in k else 'linen')]
+
+
+INDEX = _Names({n: i for i, (n, _) in enumerate(LAYERS)})
+SCALE = _Names({n: s for n, s in LAYERS})
 
 
 def paint():
@@ -144,13 +152,15 @@ def clinker():
 
 
 def wax():
-    """Old beeswax, run and set: soft tiers one over another, dust in the folds, warm where it is thin."""
-    a = noise(621, 2.3, 1, 18, 1, 5.); b = noise(622, 2.0, 3, 50, 1, 6.); fold = np.abs(np.sin(np.pi * (X * 5 + .5 * a + .10 * b)))
-    h = .30 + .42 * fold ** .7 + .09 * b
-    t = .30 + .42 * h + .05 * noise(623, 2.2, 1, 12)
-    col = ramp(t, (0, 'a9702c'), (.35, 'd69f4c'), (.6, 'edc67c'), (.8, 'f8e2ac'), (1, 'fff4d4'))
-    col = mix(col, '6d5a45', S(1.0, 2.2, noise(624, 1.8, 3, 60)) * .35 * (1 - fold)); soot = S(1.7, 2.6, noise(625, 1.4, 10, 200)); col = mix(col, '3a2c20', soot * .5)
-    return finish(col, h, .55 - .3 * soot, .8, 3)
+    """Old beeswax, run and set: soft swells, a pale bloom over it, a few tears, dust where it lies. No lines: lines read as wood."""
+    a, b = noise(621, 2.9, 1, 9, 1, 1.8), noise(622, 2.6, 2, 16, 1, 2.6); r = np.random.default_rng(627); drop = np.zeros_like(X)
+    for _ in range(26):                                                  # tears: a soft bead at the end of a fading trail
+        x, y, w, l = r.random(), r.random(), r.uniform(.008, .020), r.uniform(.08, .28); dx = (X - x + .5) % 1 - .5; dy = (Y - y + .5) % 1 - .5
+        bead = np.exp(-(dx / w) ** 2 - (dy / (w * 1.5)) ** 2); trail = np.exp(-(dx / (w * .62)) ** 2) * S(-l, 0, dy) * (dy < 0); drop = np.maximum(drop, np.maximum(bead, trail * .55))
+    h = .45 + .07 * a + .05 * b + .26 * drop; t = .60 + .075 * a + .05 * b + .12 * drop + .012 * noise(626, 1.2, 20, 300)
+    col = ramp(t, (0, 'b98f58'), (.3, 'e2c591'), (.55, 'f3dfb6'), (.78, 'fbeed0'), (1, 'fffaea')); col = mix(col, 'fffdf6', S(.3, 1.9, noise(628, 2.3, 2, 40)) * .45)
+    col = mix(col, '8a7a64', S(1.6, 2.7, noise(624, 1.8, 3, 60)) * .28)
+    return finish(col, h, .55, .9, 3)
 
 
 def coral():

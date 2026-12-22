@@ -180,6 +180,7 @@ func _finish_loading() -> void:
 	await PlaceFinds.attach(self)  # something to find in every place (scripts/loot/place_finds.gd)
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
+	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
 	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
 		await get_tree().process_frame
 	loading.visible = false

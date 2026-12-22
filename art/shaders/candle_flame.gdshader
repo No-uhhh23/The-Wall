@@ -2,7 +2,7 @@ shader_type spatial;
 // Candle flames, all of a room's in one mesh (LilyRooms): each is a card that
 // turns to the viewer, with a soft halo round it.
 // VERTEX the wick, UV corner (-1..1), UV2 (height, seed)
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 
 uniform float level = 1.0;
 

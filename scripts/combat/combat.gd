@@ -213,7 +213,7 @@ static func can_harm(attacker: Node, target: Node) -> bool:
 	# Someone in a duel can't be touched by outsiders, and can't touch them.
 	if duel_of(attacker) or duel_of(target):
 		return false
-	if in_safe_zone(attacker) or in_safe_zone(target):
+	if in_safe_zone(attacker) or in_safe_zone(target) or BeyondTowns.keeps_peace(attacker, target):
 		return false
 	# Companions crossing together (People: party meta) never hurt each other.
 	if attacker.has_meta("party") and target.has_meta("party") and attacker.get_meta("party") == target.get_meta("party"):
@@ -357,6 +357,9 @@ static func challenge(challenger: Node3D, target: Node3D, reclaim: bool = false)
 		return "%s is already in a duel." % display_name_of(target if duel_of(target) else challenger)
 	if challenger.global_position.distance_to(target.global_position) > DUEL_OFFER_RANGE:
 		return "Get closer to challenge %s." % display_name_of(target)
+	var no := BeyondTowns.no_duel(challenger, target)
+	if no != "":
+		return no
 	for o in offers:
 		if o.challenger == challenger and o.target == target:
 			return "You already challenged %s." % display_name_of(target)

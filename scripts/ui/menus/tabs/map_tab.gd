@@ -235,6 +235,14 @@ func _travel(spawn: StringName) -> void:
 ## Hidden places you've found, or that a chart marked (scripts/secrets/).
 func _secret_pins() -> void:
 	if _mode == "beyond":
+		var towns := BeyondTowns.TOWNS.keys().filter(BeyondTowns.is_found)
+		if not towns.is_empty():
+			_legend_header("Towns")
+			for id: String in towns:
+				var t: Dictionary = BeyondTowns.TOWNS[id]
+				var at := BeyondTowns.frame(id).origin
+				_view.pins.append({"name": t.name, "xz": Vector2(at.x, at.z), "kind": "town"})
+				_legend_row(t.name, "", Vector2(at.x, at.z), "town")
 		var places: Array = BeyondPlaceKeeper.known()
 		if not places.is_empty():
 			_legend_header("Places")
@@ -477,8 +485,8 @@ class Overlay extends Control:
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind == "fallen"))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "town", "spawn", "shaft", "place"]))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
 			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
@@ -506,6 +514,13 @@ class Overlay extends Control:
 					draw_circle(s, 5.5, Color(0.1, 0.14, 0.2))
 					UiTheme.draw_diamond(self, s, 3.6, soul)
 					_text_centered(bf, s + Vector2(0, -17), p.name, 14 if not hl else 16, Color(0.08, 0.16, 0.26), Color(0.94, 0.88, 0.74, 0.9))
+				"town":
+					# Three little roofs, and the name always shown.
+					for k: Vector2 in [Vector2(-6, 1), Vector2(6, 1), Vector2(0, -2)]:
+						var c := s + k
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -7), c + Vector2(5, 0), c + Vector2(4, 6), c + Vector2(-4, 6)]), Color(0.95, 0.88, 0.7))
+						draw_colored_polygon(PackedVector2Array([c + Vector2(-3.6, 0.4), c + Vector2(0, -4.8), c + Vector2(3.6, 0.4), c + Vector2(2.8, 4.8), c + Vector2(-2.8, 4.8)]), C.crimson if hl else Color(0.42, 0.2, 0.1))
+					_text_centered(hf, s + Vector2(0, -17), p.name, 15 if not hl else 17, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))

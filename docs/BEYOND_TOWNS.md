@@ -161,6 +161,9 @@ way in; a town fits inside a circle of 62 m.
   `BeyondTowns.events.found(id)`. `BeyondTowns.is_found(id)`.
 - **Spots**: Marker3Ds in group `town_spots`, named `<id>_<place>` (for example
   `candlewake_long_candle`, `stillreed_bell_pool`, `nevertide_sand_ring`).
+- **Holding still**: a person with meta `quest_held` = true is not walked or turned by the town.
+- **Osk**: the flag `wake_osk_gone` in `Journey.flags` takes him out of the Chandlery.
+- **The bricked-up house**: `BeyondTowns.give_house("candlewake")` opens it for good; `is_house_given`.
 
 Quests, dialogue, voices, special armour and rewards belong to the quests
 thread. For armour that looks as if it came from here: Stillreed weaves (willow

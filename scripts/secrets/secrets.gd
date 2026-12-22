@@ -639,6 +639,11 @@ func set_status(text: String) -> void:
 	_status.text = text
 
 
+## The same banner for finds that are not secrets (towns).
+func banner(title: String, place_name: String, words: String) -> void:
+	_show_banner(title, place_name, words)
+
+
 func _show_banner(title: String, place_name: String, lore: String) -> void:
 	_banner_title.text = title.to_upper()
 	_banner_name.text = place_name
