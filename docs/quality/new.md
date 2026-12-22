@@ -48,37 +48,37 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | review | kilns round the Long Candle, in the Ashen Reach | |
-| houses outside | review | 8 homes and 6 public houses, two walled up | |
-| houses inside | review | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
-| people | review | 8 by name, 7 about; tested in tests/town_life_test.gd | |
+| outline and setting | done | kilns round the Long Candle, in the Ashen Reach | |
+| houses outside | done | 8 homes and 6 public houses, two walled up | |
+| houses inside | done | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
+| people | done | 8 by name, 13 about by day, 9 by night; tested in tests/town_life_test.gd | |
 | questline | todo | quests thread | |
 | armour and rewards | todo | quests thread | |
-| night | review | about 220 draws, 1.4M triangles for the town at its worst view | |
+| night | done | about 245 draws, 1.8M triangles for the town at its worst view | |
 
 ## Town 2: Stillreed
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | review | woven houses round the Bell Pool, in the Mirefen | |
-| houses outside | review | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | |
-| houses inside | review | Loom Hall, Eel House, inn, two shops | |
-| people | review | 8 by name, 6 about | |
+| outline and setting | done | woven houses round the Bell Pool, in the Mirefen | |
+| houses outside | done | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | |
+| houses inside | done | Loom Hall, Eel House, inn, two shops | |
+| people | done | 8 by name, 12 about by day, 3 by night | |
 | questline | todo | quests thread | |
 | armour and rewards | todo | quests thread | |
-| night | review | about 265 draws, 2.0M triangles at its worst view | |
+| night | done | about 285 draws, 2.4M triangles at its worst view | |
 
 ## Town 3: Nevertide
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | review | ten hulls round the Sand Ring, in the northern desert | |
-| houses outside | review | flagship, inn, three shops, slip, lighthouse, crew ships | |
-| houses inside | review | cabin, inn, three shops, lighthouse stair | |
-| people | review | 8 by name, 6 about, none on the sand by night | |
+| outline and setting | done | ten hulls round the Sand Ring, in the northern desert | |
+| houses outside | done | flagship, inn, three shops, slip, lighthouse, crew ships | |
+| houses inside | done | cabin, inn, three shops, lighthouse stair | |
+| people | done | 8 by name, 8 about by day, none on the sand by night | |
 | questline | todo | quests thread | |
 | armour and rewards | todo | quests thread | |
-| night | review | about 220 draws, 1.2M triangles at its worst view | |
+| night | done | about 270 draws, 1.4M triangles at its worst view | |
 
 ## Fixes already running
 

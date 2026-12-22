@@ -110,7 +110,11 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   3. `godot --headless --path . --script res://tools/towns/pack.gd -- /tmp/bake_<town> <town>` then `godot --headless --import`
   4. `godot --headless --path . --script res://tools/towns/walks.gd -- <town>` walks it on foot, names every
      place that can't be reached and writes the paths its people take (`town_walks.json`)
-  Each `models/towns/<town>.scn` is about 50 MB: commit one only when it is final.
+  Each `models/towns/<town>.scn` is 58 to 69 MB (GitHub's limit is 100): commit one only when it is final.
+  What lies about between the houses (washing, beds, heaps, tools) comes from `tools/towns/yard.py`.
+- **Stillreed's water** is its own sheet over the land's (`town_fen.gdshader`): dark peat, by night it mirrors the 64
+  lamp jars nearest the eye. Mist in four thin sheets (`town_mist.gdshader`), thickest at dawn.
+- **Nevertide's tide** (`town_tide.gdshader`) stands 4.9 m overhead by night, with fish and one whale.
 - **Light**: every lamp is baked per vertex in three layers (small lamps, sky, the town's great light) and mixed by the
   hour in `town_body.gd`; live lamps light people, ground and signs only. No visible mesh casts a shadow, coarse
   `Shade_*` copies do: that halved the drawing.

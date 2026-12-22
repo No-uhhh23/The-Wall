@@ -44,7 +44,7 @@ const WALKERS := {
 		"sets": ["pilgrim", "listener", "thornbark", "crowfoot"]},
 	"candlewake": {"n": 13, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
 		"sets": ["bogiron", "gravewatch", "outrider", "traveler"]},
-	"nevertide": {"n": 13, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
+	"nevertide": {"n": 8, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
 		"sets": ["traveler", "tidescale", "tollkeeper", "outrider"]},
 }
 
