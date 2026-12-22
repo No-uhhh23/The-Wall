@@ -2048,12 +2048,17 @@ Names and stories are Claude's; Noah hasn't said who they should be, so they can
 - `scene_player.gd`: fade, bars, its own camera (picks the open side, cuts to whoever speaks), moods and small gestures.
   The display is moved off screen (layer offset, sign layers 0), not hidden, because the clock and quest signs set
   `visible` every frame. A kiss is a step closer, eyes shut, the picture goes dark, and it is told in a line.
+  Poses: the `Combatant` clears anything on the PoseDriver it didn't ask for, every frame, so its `_process` is off for the
+  two of them while a scene plays (`_own_bodies`). `{"sit": true}` seats them on the garden bench: feet stay on the ground
+  because they stop colliding with the plank, and `VrmBody.lap()` lays a skirt over the thighs instead of up in front.
 - `keepsakes.gd`: bench by the lavender, and what each leaves in the house and garden. Placed from
   `ApothecaryHome.from_door` and home-local (-6.0, -4.6); check it when the house or garden moves.
 - `scripts/characters/vrm_face.gd`: blinking, lip sync from the Voice bus, moods. **Every** VRM person has it within 14 m;
   `VrmFace.set_mood(body, "joy|fun|soft|sorrow|surprised|angry|")`.
 - Friends tab: whoever she has met is at the top of Companions, with hearts, a line and where to find them.
-- Voices: keys juno, bastian, cass, thess, lily. `tools/voices/dump_lines.gd` reads `Romance.spoken()`, one take per line.
+- Voices: keys juno, bastian, cass, thess, lily (and a few lines for Dorran, Maren, Hask, Odric), 722 lines, one take per
+  line, checked word for word by a recogniser. Cast and recorder: `tools/voices/lily_shop.py`, lines from `dump_shop.gd`
+  (it reads `Romance.spoken()`), then `pack.py`. `romance_test` fails if a line has no recording: change a word, record it.
 - Test: `tests/romance_test.gd` (`-- --only=rules` 2 s, `--only=places` 1 min, `--love=<key>` plays all 32 scenes, 3 min).
   Cost: all four beside her measured the same process time as none (within noise).
 

@@ -14,15 +14,22 @@ const KEEP := ["ColorFilter", "LoadingScreen"]
 const AWAY := Vector2(0, 100000)
 const EYES := 1.52           # eye height of somebody 1.0 tall, if their head can't be found
 const PUSH := 0.022          # the camera creeps in this many metres a second
-## Arms while talking, as PoseDriver poses. Only what the mood needs.
+## Arms while talking, as PoseDriver poses. Only what the mood needs, and
+## low: the camera is on their faces, and a raised arm shows the inside of Lily's sleeve.
 const GESTURES := {
-	"joy": {"_name": "g_joy", "shoulder_r": Vector3(0.55, 0.1, 0.3), "elbow_r": Vector3(1.35, 0, 0), "hand_r": Vector3(-0.35, 0, 0),
-		"shoulder_l": Vector3(0.5, -0.1, -0.3), "elbow_l": Vector3(1.25, 0, 0), "hand_l": Vector3(-0.35, 0, 0)},
-	"fun": {"_name": "g_fun", "shoulder_r": Vector3(0.35, 0.15, 0.34), "elbow_r": Vector3(1.55, 0, 0), "hand_r": Vector3(-0.4, 0, 0), "head": Vector3(0, 0, 0.09)},
-	"soft": {"_name": "g_soft", "shoulder_r": Vector3(0.42, 0.75, 0.1), "elbow_r": Vector3(1.75, 0, 0), "hand_r": Vector3(-0.1, 0, 0), "head": Vector3(-0.05, 0, 0.06)},
+	"joy": {"_name": "g_joy", "shoulder_r": Vector3(0.3, 0.1, 0.24), "elbow_r": Vector3(1.0, 0, 0), "hand_r": Vector3(-0.2, 0, 0),
+		"shoulder_l": Vector3(0.26, -0.1, -0.24), "elbow_l": Vector3(0.92, 0, 0), "hand_l": Vector3(-0.2, 0, 0)},
+	"fun": {"_name": "g_fun", "shoulder_r": Vector3(0.22, 0.1, 0.3), "elbow_r": Vector3(1.1, 0, 0), "hand_r": Vector3(-0.3, 0, 0), "head": Vector3(0, 0, 0.09)},
+	"soft": {"_name": "g_soft", "head": Vector3(-0.05, 0, 0.06)},
 	"sorrow": {"_name": "g_sorrow", "head": Vector3(-0.24, 0.1, 0), "spine": Vector3(-0.06, 0, 0)},
-	"surprised": {"_name": "g_surprised", "shoulder_r": Vector3(0.5, 0.45, 0.15), "elbow_r": Vector3(1.6, 0, 0), "head": Vector3(0.07, 0, 0)},
+	"surprised": {"_name": "g_surprised", "shoulder_r": Vector3(0.35, 0.2, 0.12), "elbow_r": Vector3(1.2, 0, 0), "head": Vector3(0.07, 0, 0)},
 }
+
+## Sitting on a bench: shins down, hands on the knees. The driver keeps the feet
+## on the ground, which brings the hips down to the seat.
+const SIT := {"_name": "g_sit", "thigh_l": Vector3(1.5, 0, -0.05), "thigh_r": Vector3(1.5, 0, 0.05), "knee_l": Vector3(-1.5, 0, 0), "knee_r": Vector3(-1.5, 0, 0),
+	"spine": Vector3(-0.05, 0, 0), "shoulder_l": Vector3(0.42, 0, -0.04), "shoulder_r": Vector3(0.42, 0, 0.04), "elbow_l": Vector3(0.7, 0, 0), "elbow_r": Vector3(0.7, 0, 0)}
+const HEAD_TURN := 0.62      # how far they look round at each other, side by side
 
 var hosts: Node              # OutpostHosts
 var player: Adventurer
@@ -42,7 +49,8 @@ var _put_by := {}            # layers of the display, signs over heads -> where 
 var _side := 1.0
 var _shot := ""
 var _drift := Vector3.ZERO
-var _night := false
+var _bench := {}             # {them, lily, look} while the two of them are sitting
+var _places := {}
 var _bound_for := Vector3.INF     # where they are walking to while they come in
 
 
@@ -86,6 +94,7 @@ func play(p_key: String, p_actor: Adventurer, steps: Array, places: Dictionary, 
 	actor = p_actor
 	extras = p_extras
 	playing = true
+	_places = places
 	var box: DialogueBox = hosts.dialogue
 	await fade(1.0, 0.45)
 	_put_display_away()
@@ -107,7 +116,6 @@ func play(p_key: String, p_actor: Adventurer, steps: Array, places: Dictionary, 
 	for a: Adventurer in [actor] + extras.values():
 		_turn(a, lily if places.get("from", them) == them or a != actor else them)
 	_was = get_viewport().get_camera_3d()
-	_night = WorldTime.is_night()
 	cam = Camera3D.new()
 	cam.name = "RomanceCamera"
 	cam.near = 0.05
@@ -122,16 +130,19 @@ func play(p_key: String, p_actor: Adventurer, steps: Array, places: Dictionary, 
 	add_child(cam)
 	_lamp = OmniLight3D.new()   # a little warmth on the faces
 	_lamp.light_color = Color(1.0, 0.9, 0.78)
-	_lamp.light_energy = 0.8 if _night else 0.22
+	_lamp.light_energy = lerpf(0.25, 1.4, clampf(WorldTime.night_amount() * 1.5, 0.0, 1.0))
 	_lamp.omni_range = 4.5
 	_lamp.light_specular = 0.0
 	_lamp.distance_fade_enabled = false
 	cam.add_child(_lamp)
 	_lamp.position = Vector3(0.5, 0.35, 0.2)
 	await _settle()
+	_own_bodies(true)
 	_side = _open_side()
 	if places.has("from"):
 		_frame("door", actor)
+	elif not steps.is_empty() and steps[0] is Dictionary and steps[0].has("sit"):
+		await _sit_down()    # already sitting when the picture comes up
 	else:
 		_frame("two", actor)
 	cam.make_current()
@@ -155,6 +166,8 @@ func _end(box: DialogueBox) -> void:
 			VrmFace.set_mood(a, "")
 			VrmFace.shut_eyes(a, false)
 			_pose(a, {})
+	_stand_up()
+	_own_bodies(false)
 	if is_instance_valid(actor):
 		player.remove_collision_exception_with(actor)
 	if is_instance_valid(_was):
@@ -274,6 +287,8 @@ func _place(shot: String, who: Adventurer) -> Array:
 	var other: Adventurer = player if who != player else actor
 	var a := _eye(who)
 	var b := _eye(other)
+	if not _bench.is_empty():
+		return _place_bench(shot, who, a, b)
 	var to := b - a
 	to.y = 0.0
 	var gap := maxf(to.length(), 0.6)
@@ -294,6 +309,21 @@ func _place(shot: String, who: Adventurer) -> Array:
 	var mid := (a + b) * 0.5
 	var wide := 2.35 if extras.is_empty() else 3.1
 	return [mid + right * wide + to * 0.35 + Vector3(0, -0.02, 0), mid + Vector3(0, -0.2, 0), 38.0]
+
+
+## The same shots of two people side by side: from in front of the bench.
+func _place_bench(shot: String, who: Adventurer, a: Vector3, b: Vector3) -> Array:
+	var out: Vector3 = _bench.look
+	var over := (b - a)
+	over.y = 0.0
+	over = over.normalized()
+	match shot:
+		"over", "lily":
+			return [a + out * 1.5 + over * 0.85 + Vector3(0, 0.05, 0), a + over * 0.1 + Vector3(0, -0.14, 0), 34.0]
+		"close":
+			return [a + out * 1.15 + over * 0.62 + Vector3(0, 0.02, 0), a + Vector3(0, -0.12, 0), 31.0]
+	var mid := (a + b) * 0.5
+	return [mid + out * 2.5 + over * (0.5 if who == actor else -0.5) + Vector3(0, 0.1, 0), mid + Vector3(0, -0.24, 0), 36.0]
 
 
 ## How far a camera can back away from `eye` towards `want` before a wall (0..1).
@@ -368,6 +398,11 @@ func run(steps: Array) -> void:
 			Romance.set_flag(st.set)
 		if st.has("sfx"):
 			Sounds.play(self, st.sfx)
+		if st.has("sit") and _bench.is_empty() and _places.has("bench"):
+			hosts.dialogue.show_panel(false)
+			await fade(1.0, 0.7)
+			await _sit_down()
+			await fade(0.0, 0.9)
 		if st.has("fade"):
 			await fade(1.0, 1.1)
 			await _tell(st.fade)
@@ -409,14 +444,82 @@ func _act(who: String, mood: String) -> void:
 		VrmFace.set_mood(player, {"joy": "fun", "fun": "fun", "soft": "soft", "sorrow": "sorrow"}.get(mood, ""))
 
 
-static func _pose(a: Node, p: Dictionary) -> void:
+func _sit_down() -> void:
+	_bench = _places.bench
+	for a: Adventurer in [actor, player]:
+		var at: Vector3 = _bench.them if a == actor else _bench.lily
+		a.velocity = Vector3.ZERO
+		_through_bench(a, true)
+		a.global_position = at + Vector3(0, 0.05, 0)
+		var b := a.get_node_or_null("GuideBrain") as GuideBrain
+		if b:
+			b.stop()
+			b.watch = null
+		_turn(a, a.global_position + _bench.look)
+		a.reset_physics_interpolation()
+		_pose(a, {})
+	await get_tree().create_timer(0.8).timeout      # until they are down, and the camera can find their eyes
+	if playing:
+		_frame("two", actor)
+
+
+## Feet on the ground and hips on the seat: the plank itself must not push them up.
+func _through_bench(a: Adventurer, on: bool) -> void:
+	for wood: PhysicsBody3D in _bench.wood:
+		if on:
+			a.add_collision_exception_with(wood)
+		else:
+			a.remove_collision_exception_with(wood)
+	var worn: Node = a.look.get_node_or_null("VrmBody") if a.get("look") else null
+	if worn:
+		worn.lap(on)
+
+
+func _stand_up() -> void:
+	if _bench.is_empty():
+		return
+	for a: Adventurer in [actor, player]:
+		if is_instance_valid(a):
+			_through_bench(a, false)
+	_bench = {}
+	player.global_position = _places.lily + Vector3(0, 0.1, 0)
+	if is_instance_valid(actor):
+		_brain(actor).place(_places.them)
+		_brain(actor).watch = player
+		_turn(actor, _places.lily)
+		_turn(player, _places.them)
+	for a: Adventurer in [actor, player]:
+		if is_instance_valid(a):
+			_pose(a, {})
+
+
+func _pose(a: Node, p: Dictionary) -> void:
+	if not _bench.is_empty() and (a == player or a == actor):
+		# which way the other one is, from here
+		var other: Vector3 = _bench.lily if a == actor else _bench.them
+		var here: Vector3 = _bench.them if a == actor else _bench.lily
+		var side := signf((_bench.look as Vector3).cross(Vector3.UP).dot(other - here))
+		var sat := SIT.merged(p, true)
+		sat["_name"] = "g_sit" + str(p.get("_name", ""))
+		sat["head"] = (p.get("head", Vector3.ZERO) as Vector3) + Vector3(0, -HEAD_TURN * side, 0)
+		p = sat
 	var d: Node = a.look.get_driver() if a.get("look") else null
 	if d == null:
 		return
+	d.weight = 1.0
 	if p.is_empty():
 		d.clear()
 	else:
 		d.set_pose(p, 7.0)
+
+
+## The Combatant drops any pose it didn't ask for, every frame. For the length
+## of a scene the bodies are ours.
+func _own_bodies(on: bool) -> void:
+	for a: Adventurer in [player, actor]:
+		var c: Node = a.get_node_or_null("Combatant") if is_instance_valid(a) else null
+		if c:
+			c.set_process(not on)
 
 
 func _ask(st: Dictionary) -> void:
