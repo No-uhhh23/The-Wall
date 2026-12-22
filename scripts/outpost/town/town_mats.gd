@@ -30,6 +30,8 @@ const SURFACES := {
 		"crack_amount": 1.0, "detail_strength": 0.9, "bump_strength": 2.0, "paint_strength": 0.16}],
 	"ancient_statue": [P.PLASTER, Color(0.5, 0.49, 0.45), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.55, "streak_amount": 1.0,
 		"crack_amount": 1.0, "detail_strength": 0.8, "bump_strength": 2.2, "paint_strength": 0.2, "grime": 0.35}],
+	# stone dressed smooth: counter tops, pedestals, a grindstone
+	"slab_stone": [P.PLASTER, Color(0.5, 0.485, 0.45), Color(0.32, 0.305, 0.285), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "detail_strength": 0.7, "bump_strength": 0.9, "paint_strength": 0.08, "grime": 0.1}],
 	"boulder": [P.PLASTER, Color(0.5, 0.48, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.7, "lichen_amount": 0.6, "streak_amount": 0.4,
 		"crack_amount": 0.8, "detail_strength": 1.0, "bump_strength": 2.4, "paint_strength": 0.22}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -43,6 +45,12 @@ const SURFACES := {
 	"trim_cream": [P.PLAIN, Color(0.95, 0.91, 0.83), Color(0, 0, 0), Vector2.ONE, {"indoor": true, "roughness": 0.55, "grime": 0.0}],
 	"panel_sage": [P.PLAIN, Color(0.62, 0.72, 0.6), Color(0, 0, 0), Vector2.ONE, {"indoor": true, "roughness": 0.6, "grime": 0.0}],
 	"plaster_fairy": [P.PLASTER, Color(0.95, 0.86, 0.84), Color(0.55, 0.46, 0.44), Vector2(1, 1), {"indoor": true, "crack_amount": 0.0, "grime": 0.0}],
+	# limewashed walls indoors (room_fittings.gd): brushed on by hand, dry, a crack here and there
+	"limewash": [P.PLASTER, Color(0.9, 0.84, 0.72), Color(0.56, 0.49, 0.42), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
+	"limewash_ochre": [P.PLASTER, Color(0.86, 0.71, 0.48), Color(0.52, 0.42, 0.3), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
+	"limewash_rose": [P.PLASTER, Color(0.86, 0.7, 0.62), Color(0.52, 0.41, 0.37), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
+	"limewash_sage": [P.PLASTER, Color(0.71, 0.75, 0.61), Color(0.42, 0.45, 0.37), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
+	"limewash_sky": [P.PLASTER, Color(0.68, 0.76, 0.79), Color(0.4, 0.45, 0.48), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
 	"plaster_lilac": [P.PLASTER, Color(0.78, 0.72, 0.84), Color(0.45, 0.4, 0.5), Vector2(1, 1), {}],
 	# signs: one worn slab each (Noah), the letters carved into it (Carving)
 	"signboard": [P.PLANKS, Color(0.7, 0.54, 0.36), Color(0.42, 0.3, 0.2), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.55, "grime": 0.2}],
@@ -73,6 +81,7 @@ const SURFACES := {
 	"sod": [P.THATCH, Color(0.31, 0.35, 0.17), Color(0.17, 0.19, 0.09), Vector2(1, 0.32), {"alt_color": Color(0.42, 0.4, 0.2), "alt_amount": 0.5}],
 	"old_bone": [P.PLASTER, Color(0.66, 0.58, 0.43), Color(0.42, 0.34, 0.24), Vector2(1.2, 1.2), {"patch_amount": 0.0, "grime": 0.3}],
 	# ground pieces that are meshes, not the terrain (bridges, plinths, plazas)
+	"bridge_cobble": [P.COBBLES, Color(0.4, 0.355, 0.3), Color(0.2, 0.18, 0.15), Vector2(0.4, 0.4), {"alt_color": Color(0.3, 0.3, 0.31), "alt_amount": 0.5}],
 	"cobble": [P.COBBLES, Color(0.6, 0.56, 0.5), Color(0.33, 0.32, 0.28), Vector2(0.32, 0.32), {}],
 	"flagstone": [P.FLAGSTONE, Color(0.68, 0.64, 0.57), Color(0.38, 0.36, 0.32), Vector2(1.0, 1.0), {}],
 	# leaded window glass: reflects the sky by day, lamplight glows through (emission)
@@ -294,6 +303,13 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		m.set_shader_parameter("depth_range", 2.5)
+	elif key == "still_water":
+		# a bath or a trough: knee deep, green-blue, hardly a ripple
+		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()
+		m.set_shader_parameter("foam_width", 0.03)
+		m.set_shader_parameter("wave_scale", 1.6)
+		m.set_shader_parameter("wave_strength", 0.25)
+		m.set_shader_parameter("depth_range", 1.3)
 	elif key == "flame":
 		m = flame_material(Color(1.0, 0.42, 0.1))
 	elif key in ["heart_bells", "heart_core", "heart_petal", "heart_bark"]:
