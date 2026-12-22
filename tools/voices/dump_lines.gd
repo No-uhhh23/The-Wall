@@ -71,6 +71,11 @@ func _initialize() -> void:
 					speakers = [PeopleRoster.key_for_name(who_by_const[c]), c]
 			_walk(cmap[n], {"speakers": [speakers[0]] if not speakers.is_empty() else [], "story": true})
 
+	# Lily's four, and what she answers them (scripts/romance/).
+	for l: Array in (load("res://scripts/romance/romance.gd") as Script).call("spoken"):
+		for s in PeopleVoice.sentences(l[1]):
+			_rows[PeopleVoice.bank_path(l[0], s)] = [l[0], s]
+
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	var by_voice := {}
 	for path in _rows:

@@ -42,12 +42,14 @@ const ROSTER := {
 ## haunts: [from hour, to hour, spot]; no entry for the hour = not about.
 ## herb: the flower from Lily's own field they like best. likes / dislikes: item kinds.
 ## orders: what they come into the shop for.
+## where: the same day in words, for the Friends tab.
 ## helps: what turns up on the counter some mornings once you are together.
 const WHO := {
 	"juno": {
 		"features": {"hair_style": 1, "hair_color": Color(0.66, 0.26, 0.08), "eye_color": Color(0.45, 0.8, 0.5), "skin": 1, "height": 0.98},
 		"wear": ["bogiron_chest", "traveler_legs", "traveler_feet", "traveler_hands"],
 		"haunts": [[7.0, 12.0, "forge"], [12.0, 13.5, "bakery"], [13.5, 19.0, "forge"], [19.0, 22.5, "tavern"]],
+		"where": "By day at the Emberforge, evenings at the Last Hearth.",
 		"walk": 4.2, "herb": "poppy", "colour": Color(1.0, 0.66, 0.36),
 		"orders": ["mending_draught", "hearthfire_tonic"],
 		"helps": [["ember_shard", 1], ["poppy", 3], ["sunpetal", 2]],
@@ -56,6 +58,7 @@ const WHO := {
 		"features": {"hair_style": 9, "hair_color": Color(0.2, 0.13, 0.09), "eye_color": Color(0.62, 0.42, 0.27), "skin": 2, "beard": 2, "height": 1.05},
 		"wear": ["outrider_chest", "traveler_legs", "outrider_feet", "traveler_hands"],
 		"haunts": [[6.5, 10.0, "wallgate"], [10.0, 15.0, "chapel"], [15.0, 19.0, "lodge"], [19.0, 22.0, "lookout"]],
+		"where": "Mornings at the Wall gate, then the chapel, the lodge, and the lookout at dusk.",
 		"walk": 3.2, "herb": "lavender", "colour": Color(0.62, 0.76, 0.95),
 		"orders": ["mending_draught", "clearwater_antidote", "owl_eye_drops"],
 		"helps": [["glowmoss", 2], ["ram_wool", 1], ["bog_jelly", 1], ["chitin_plate", 1]],
@@ -65,6 +68,8 @@ const WHO := {
 		"wear": ["crowfoot_chest", "crowfoot_legs", "crowfoot_feet"],
 		"haunts": [[20.0, 24.0, "garden"], [0.0, 1.5, "garden"]],
 		"haunts_day": [[9.0, 13.0, "shrine"], [13.0, 17.0, "scribe"], [17.0, 24.0, "garden"]],   # once the lantern is out
+		"where": "In your garden, once it is dark.",
+		"where_day": "By the shrine in the morning, at the scribe's after noon, in your garden by evening.",
 		"walk": 3.6, "herb": "moonbell", "colour": Color(0.78, 0.8, 1.0),
 		"orders": ["dreamless_sleep", "quiet_walker"],
 		"helps": [["moonbell", 3], ["violet", 2], ["wisp_dust", 1]],
@@ -73,6 +78,7 @@ const WHO := {
 		"features": {"hair_style": 3, "hair_color": Color(0.16, 0.1, 0.16), "eye_color": Color(0.95, 0.7, 0.3), "skin": 4, "height": 1.02},
 		"wear": ["listener_chest", "listener_legs", "listener_feet"],
 		"haunts": [[10.0, 13.0, "bath"], [13.0, 17.0, "tailor"], [17.0, 23.0, "stand"]],
+		"where": "Mornings by the bathhouse, then the tailor's, and the Players' Stand from late afternoon.",
 		"walk": 3.4, "herb": "violet", "colour": Color(0.95, 0.62, 0.9),
 		"orders": ["mending_draught", "dreamless_sleep"],
 		"helps": [["violet", 3], ["lavender", 3], ["rosebell", 2]],

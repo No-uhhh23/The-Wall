@@ -11,6 +11,9 @@ const STATUS := {
 	"offline": ["Resting", Color(0.48, 0.45, 0.44)],
 }
 
+const Romance := preload("res://scripts/romance/romance.gd")
+const HEART := preload("res://art/ui/heart.svg")
+
 var _view := "friends"
 var _view_buttons: Dictionary = {}
 var _list: VBoxContainer
@@ -68,7 +71,7 @@ func hints() -> Array:
 
 func on_shown() -> void:
 	# Nobody to call a companion yet: start on who is around instead.
-	if not _picked_view and _view == "friends" and PlayerData.friends.is_empty():
+	if not _picked_view and _view == "friends" and PlayerData.friends.is_empty() and _hearts().is_empty():
 		_view = "nearby"
 	refresh()
 
@@ -114,7 +117,7 @@ func _people() -> Array:
 			var order := {"outpost": 0, "beyond": 1, "offline": 2}
 			var fs: Array = PlayerData.friends.map(_live)
 			fs.sort_custom(func(a, b): return order.get(a.status, 3) < order.get(b.status, 3) if a.status != b.status else a.name < b.name)
-			return fs
+			return _hearts() + fs
 		"nearby":
 			return _nearby()
 		"requests":
@@ -124,6 +127,20 @@ func _people() -> Array:
 			return PlayerData.grudges.map(func(g): return {"name": g.killer, "class_id": g.get("class_id", "dragon"),
 					"level": 0, "status": "beyond", "where": g.where, "grudge": g})
 	return []
+
+
+## The four in Lily's life she has met so far, dearest first (scripts/romance/).
+func _hearts() -> Array:
+	var out: Array = []
+	if not ClassCatalog.starts_in_town(PlayerChoice.class_id):
+		return out
+	for key: String in Romance.Suitors.KEYS:
+		if Romance.met(key):
+			var p := _live({"name": Romance.Suitors.ROSTER[key].name, "class_id": Romance.Suitors.ROSTER[key].cls, "level": 0})
+			p["suitor"] = key
+			out.append(p)
+	out.sort_custom(func(a, b): return Romance.person(a.suitor).fond > Romance.person(b.suitor).fond)
+	return out
 
 
 ## A friend as they are right now: in this scene and how far, or away.
@@ -226,7 +243,7 @@ func _row(p: Dictionary, group: ButtonGroup) -> Control:
 		line = "Slew you at %s  ·  %s" % [p.where, p.grudge.get("when", "")]
 	else:
 		var st: Array = STATUS.get(p.status, STATUS.offline)
-		line = "%s %d" % [info.get("name", ""), p.level]
+		line = Romance.standing(p.suitor) if p.has("suitor") else "%s %d" % [info.get("name", ""), p.level]
 		if p.get("where", "") != "":
 			line += "   ·   " + p.where
 		elif p.get("last_seen", "") != "":
@@ -296,6 +313,10 @@ func _show_detail(p: Dictionary) -> void:
 	if p.has("duels"):
 		var d: Vector2i = p.duels
 		_detail.add_child(UiTheme.label("Duels with you: %d won, %d lost" % [d.x, d.y], "Caption"))
+	for key: String in Romance.Suitors.KEYS:
+		if Romance.Suitors.ROSTER[key].name == p.name:
+			_heart_detail(key)
+			return
 	_detail.add_child(UiTheme.label(info.get("tagline", ""), "Italic", true))
 	_bond_detail(p)
 	_detail.add_child(UiTheme.spacer(6))
@@ -468,6 +489,27 @@ class StatusDot extends Control:
 		var c := size * 0.5
 		draw_circle(c, 5, Color(col, 0.2))
 		draw_circle(c, 3, col)
+
+
+## One of the four Lily may grow close to: hearts, what they are to each
+## other, what they last had to say, and where to look for them.
+func _heart_detail(key: String) -> void:
+	var row := UiTheme.hbox(4)
+	for i in Romance.HEARTS:
+		var h := TextureRect.new()
+		h.texture = HEART
+		h.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		h.modulate = Color.WHITE if i < Romance.hearts(key) else Color(0.35, 0.33, 0.38, 0.55)
+		row.add_child(h)
+	_detail.add_child(row)
+	var st := UiTheme.label(Romance.standing(key), "")
+	st.add_theme_color_override("font_color", UiTheme.C.gold_bright if Romance.partner() == key else UiTheme.C.ivory)
+	_detail.add_child(st)
+	_detail.add_child(UiTheme.label("They are %s." % Romance.Suitors.ROSTER[key].role, "Caption", true))
+	if Romance.met(key):
+		_detail.add_child(UiTheme.label("\"%s\"" % Romance.opinion(key), "Italic", true))
+		_detail.add_child(UiTheme.spacer(4))
+		_detail.add_child(UiTheme.label(Romance.whereabouts(key), "Caption", true))
 
 
 ## How one of the outpost's regulars feels about you (scripts/people/).

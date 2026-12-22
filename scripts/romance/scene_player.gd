@@ -11,6 +11,7 @@ const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 const HEART := preload("res://art/ui/heart.svg")
 ## Layers that stay on screen while the rest of the game's display is put away.
 const KEEP := ["ColorFilter", "LoadingScreen"]
+const AWAY := Vector2(0, 100000)
 const EYES := 1.52           # eye height of somebody 1.0 tall
 const PUSH := 0.022          # the camera creeps in this many metres a second
 ## Arms while talking, as PoseDriver poses. Only what the mood needs.
@@ -37,7 +38,7 @@ var _dark: ColorRect
 var _bars: Array = []
 var _lamp: OmniLight3D
 var _was: Camera3D
-var _hidden: Array = []
+var _put_by := {}            # layers of the display, signs over heads -> where they belong
 var _side := 1.0
 var _shot := ""
 var _drift := Vector3.ZERO
@@ -91,6 +92,7 @@ func play(p_key: String, p_actor: Adventurer, steps: Array, places: Dictionary, 
 	_freeze(true)
 	var them: Vector3 = places.them
 	var lily: Vector3 = places.lily
+	player.add_collision_exception_with(actor)   # they may stand closer than strangers
 	player.velocity = Vector3.ZERO
 	player.global_position = lily + Vector3(0, 0.1, 0)
 	_brain(actor).stop()
@@ -118,8 +120,8 @@ func play(p_key: String, p_actor: Adventurer, steps: Array, places: Dictionary, 
 		cam.attributes = at
 	add_child(cam)
 	_lamp = OmniLight3D.new()   # a little warmth on the faces
-	_lamp.light_color = Color(1.0, 0.86, 0.7)
-	_lamp.light_energy = 0.55 if _night else 0.22
+	_lamp.light_color = Color(1.0, 0.9, 0.78)
+	_lamp.light_energy = 0.8 if _night else 0.22
 	_lamp.omni_range = 4.5
 	_lamp.light_specular = 0.0
 	_lamp.distance_fade_enabled = false
@@ -152,14 +154,16 @@ func _end(box: DialogueBox) -> void:
 			VrmFace.set_mood(a, "")
 			VrmFace.shut_eyes(a, false)
 			_pose(a, {})
+	if is_instance_valid(actor):
+		player.remove_collision_exception_with(actor)
 	if is_instance_valid(_was):
 		_was.make_current()
 	cam.queue_free()
 	cam = null
-	for n: Variant in _hidden:
-		if is_instance_valid(n):
-			n.set("visible", true)
-	_hidden.clear()
+	for l: Variant in _put_by:
+		if is_instance_valid(l):
+			l.set("offset" if l is CanvasLayer else "layers", _put_by[l])
+	_put_by.clear()
 	_freeze(false)
 	playing = false
 	await fade(0.0, 0.7)
@@ -192,12 +196,15 @@ func _put_display_away() -> void:
 	for n: Node in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		var l := n as CanvasLayer
 		if l != _layer and l != hosts.dialogue and l.visible and not KEEP.has(String(l.name)):
-			l.visible = false
-			_hidden.append(l)
+			# Moved off the screen, not hidden: some of them (the clock) decide
+			# for themselves every frame whether they show.
+			_put_by[l] = l.offset
+			l.offset = AWAY
 	for n: Node in hosts.main.find_children("*", "Label3D", true, false):
-		if (n as Label3D).visible and (n as Label3D).billboard != BaseMaterial3D.BILLBOARD_DISABLED:
-			(n as Label3D).visible = false
-			_hidden.append(n)
+		var l := n as Label3D
+		if l.billboard != BaseMaterial3D.BILLBOARD_DISABLED:   # drawn on no layer, for the same reason
+			_put_by[l] = l.layers
+			l.layers = 0
 
 
 func _slide_bars(on: bool) -> void:
@@ -267,7 +274,7 @@ func _place(shot: String, who: Adventurer) -> Array:
 		"lily":
 			return _place("over", player)
 		"close":
-			return [a + to * minf(1.25, gap * 0.8) + right * 0.42 + Vector3(0, 0.02, 0), a + Vector3(0, -0.06, 0), 30.0]
+			return [a + to * minf(1.45, gap * 0.94) + right * 0.46 + Vector3(0, 0.0, 0), a + Vector3(0, -0.13, 0), 31.0]
 		"extra":     # somebody else in the room, from in front of them
 			var f := -who.global_basis.z
 			return [a + f * 1.7 + f.cross(Vector3.UP) * 0.35, a + Vector3(0, -0.08, 0), 32.0]

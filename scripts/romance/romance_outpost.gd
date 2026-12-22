@@ -47,6 +47,7 @@ var _note: Node3D
 var _marks := {}               # key -> compass marker for a scene that waits
 var _told := {}                # what has been announced since the game was loaded
 var _busy_with := ""
+var _found := {}               # place + key -> where two people have room there
 var _things: Keepsakes
 
 
@@ -236,6 +237,77 @@ func _mark(key: String, h: float) -> void:
 ## Where two people talk at a place: {them, lily, side (which way the camera
 ## looks from, or none), sit (how high the seat is, if they sit)}.
 func place(at: String, key := "") -> Dictionary:
+	if at in ["shop", "inside", "garden"]:
+		return _spot(at, key)
+	var id := at + key
+	if at == "odric" or at == "shrine":      # beside somebody who may have moved
+		id += str((_spot(at, key).them as Vector3).snapped(Vector3.ONE * 0.5))
+	if not _found.has(id):
+		_found[id] = _roomy(_spot(at, key), 1.5 if at in ["odric", "shrine"] else 3.0)
+	return _found[id]
+
+
+## The same two places, moved as little as it takes (up to `far` metres) for
+## both to stand free on level ground, with nothing between them and room for a
+## camera beside them. The town is still being rearranged; this keeps up.
+func _roomy(p: Dictionary, far: float) -> Dictionary:
+	var best := p
+	var most := -1.0
+	var step := 0.0
+	while step <= far:
+		for i in (1 if step == 0.0 else 10):
+			var off := Vector3(step, 0, 0).rotated(Vector3.UP, TAU * i / 10.0)
+			for turn: float in ([0.0] if step == 0.0 else [0.0, 0.7, -0.7, 1.5, -1.5]):
+				var q := p.duplicate()
+				q.them = _down(p.them + off)
+				q.lily = _down(p.them + off + (p.lily - p.them).rotated(Vector3.UP, turn))
+				var room := _room_for(q.them, q.lily)
+				if room > most:
+					most = room
+					best = q
+				if room >= 0.95:
+					return q
+		step += 0.5
+	return best
+
+
+## 0 (not at all) to 1: how well two people could talk here and be watched.
+func _room_for(them: Vector3, lily: Vector3) -> float:
+	var space := main.get_viewport().world_3d.direct_space_state
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.3
+	shape.height = 1.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.exclude = _everyone()
+	for at: Vector3 in [them, lily]:
+		q.transform = Transform3D(Basis(), at + Vector3(0, 1.05, 0))
+		for hit: Dictionary in space.intersect_shape(q, 6):
+			if not hit.collider is CharacterBody3D:      # people move along
+				return 0.0
+	if absf(them.y - lily.y) > 0.12:
+		return 0.05
+	var eyes := Vector3(0, 1.4, 0)
+	if _clear(space, them + eyes, lily + eyes) < 1.0:
+		return 0.1
+	var to := (lily - them).normalized()
+	var mid := (them + lily) * 0.5 + eyes
+	var best := 0.0
+	for side: float in [1.0, -1.0]:
+		var right := to.cross(Vector3.UP) * side
+		best = maxf(best, minf(_clear(space, mid, mid + right * 2.7), minf(_clear(space, them + eyes, lily + eyes + to * 0.8 + right * 0.6),
+			_clear(space, lily + eyes, them + eyes - to * 0.8 + right * 0.6))))
+	return 0.2 + best * 0.8
+
+
+func _clear(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, to)
+	q.exclude = _everyone()
+	var hit := space.intersect_ray(q)
+	return 1.0 if hit.is_empty() else from.distance_to(hit.position) / from.distance_to(to)
+
+
+func _spot(at: String, key: String) -> Dictionary:
 	var jog := (Suitors.KEYS.find(key) - 1.5) * 0.7
 	match at:
 		"shop", "inside":
@@ -254,14 +326,14 @@ func place(at: String, key := "") -> Dictionary:
 		"stand":
 			var st := main.get_node_or_null("PlayersStand") as Node3D
 			if st:
-				return {"them": st.to_global(Vector3(0.35, 0.46, 1.55)), "lily": st.to_global(Vector3(0.1, 0.0, 3.35))}
+				return {"them": _down(st.to_global(Vector3(-0.5, 0, 3.4))), "lily": _down(st.to_global(Vector3(0.5, 0, 4.5)))}
 			return _facing(Vector3(6, 0, -80), Vector3(-1, 0, 0), 3.0)
 		"shrine":
 			var m := _maren()
 			if m:
 				var f: Vector3 = -m.global_basis.z
 				var r := f.cross(Vector3.UP)
-				return {"them": _down(m.global_position + f * 1.5 + r * 0.45), "lily": _down(m.global_position + f * 1.7 - r * 0.85)}
+				return {"them": _down(m.global_position + f * 1.5 + r * 0.45), "lily": _down(m.global_position + f * 1.75 - r * 0.6)}
 			return _facing(Vector3(10, 0, -92), Vector3(0, 0, 1), 7.0)
 		"odric":
 			if is_instance_valid(hosts.guide):
@@ -450,6 +522,7 @@ func _play_scene(key: String, s: Dictionary) -> void:
 			hired.append(e)
 			spots[who] = _beside(spots)
 		extras[who] = e
+	_show(bodies[key], true)
 	await stage.play(key, bodies[key], s.do, spots, extras)
 	for e: Adventurer in hired:
 		e.queue_free()

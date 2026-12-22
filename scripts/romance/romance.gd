@@ -190,6 +190,14 @@ static func opinion(key: String) -> String:
 	return pool[WorldTime.day() % pool.size()]
 
 
+## Where to look for them, in words.
+static func whereabouts(key: String) -> String:
+	var w: Dictionary = Suitors.WHO[key]
+	if flag(key + "_home") and partner() == key:
+		return "Home with you, mornings and evenings."
+	return w.where_day if w.has("where_day") and flag("cass_lantern_out") else w.where
+
+
 ## Something to say today, never the same thing twice running.
 static func chat(key: String) -> String:
 	var p := person(key)

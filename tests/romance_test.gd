@@ -2,7 +2,7 @@ extends SceneTree
 ## Lily's four (scripts/romance/), start to finish, in the real town: every
 ## scene is staged and answered, one of them becomes her sweetheart, the others
 ## stay friends, and all of it survives a save. Also the rules on their own.
-##   godot --headless --audio-driver Dummy --path . --script res://tests/romance_test.gd [-- --love=juno] [--only=rules]
+##   godot --headless --audio-driver Dummy --path . --script res://tests/romance_test.gd [-- --love=juno] [--only=rules|places]
 ## Writes the save slot: run it with XDG_DATA_HOME (APPDATA) at a scratch folder.
 
 var Romance: Script      # loaded once the autoloads are there
@@ -155,6 +155,8 @@ func _town() -> void:
 	box = ro.hosts.dialogue
 	box.line_shown.connect(func(who: String, _t: String) -> void: said[who] = int(said.get(who, 0)) + 1)
 	_places(main)
+	if OS.get_cmdline_user_args().has("--only=places"):
+		return
 	_answer_for_her()
 	var day := 1
 	WorldTime.set_time(day, 10.0)
