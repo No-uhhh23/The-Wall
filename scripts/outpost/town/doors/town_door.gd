@@ -56,7 +56,9 @@ static func make(parent: Node3D, node_name: String, where: Transform3D, look: Di
 	var fm := DoorMesh.new()
 	fm.dice.seed = dice
 	Designs.frame(fm, look, d.half, h, o.get("outer", 0.95), o.get("top", 2.75), o.get("back", -0.36), o.get("front", -0.03))
-	d.add_child(_piece(fm, "Frame", 0.0, 110.0))
+	var frame := _piece(fm, "Frame", 0.0, 110.0)
+	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # it stands inside the wall
+	d.add_child(frame)
 	var sides: Array = [-1.0, 1.0] if pair else [-1.0]
 	if not pair:
 		# hung on whichever side lets it open widest
