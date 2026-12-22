@@ -11,6 +11,7 @@ extends SceneTree
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
 ##   --town=candlewake:gate;street;x,y,z:x,y,z   views in a town's own space (names: tests/town_preview.gd)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
+##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
 
@@ -49,6 +50,8 @@ func _run() -> void:
 		root.add_child(scene)
 		current_scene = scene
 		await scene.world_ready
+		while not scene.north_ready:      # the land north of the mountains follows
+			await process_frame
 	else:
 		scene = load("res://scenes/main.tscn").instantiate()
 		root.add_child(scene)
@@ -70,8 +73,12 @@ func _run() -> void:
 	cam.fov = 65.0
 	scene.add_child(cam)
 	_collect()
-	for t in towns:
+	for t in towns:   # each with its own pictures at once: a town goes when the player is far away
 		await _town(t.get_slice(":", 0), t.substr(t.find(":") + 1))
+		for hour: String in args.hours.split(","):
+			for s in shots:
+				await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
+		shots.clear()
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -134,6 +141,8 @@ func _collect() -> void:
 			if args.scene == "beyond":
 				var half: float = float(args.get("reach", "1800"))
 				eye = Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
+				if args.has("north"):
+					eye.z = rng.randf_range(-5600.0, -2300.0)
 				if scene.gen.height_at(eye.x, eye.z) > 2.0 and scene.gen.normal_at(eye.x, eye.z).y > 0.88:
 					break
 			else:
@@ -158,6 +167,10 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 		var gc := scene.get_node_or_null("GroundCover")
 		if gc:
 			await gc.refresh_now()
+	var air := scene.get_node_or_null("Atmosphere")
+	if air:      # the region's mood takes a while to settle: here it is there at once
+		air._target = air._mood_at(eye)
+		air._cur = air._target.duplicate(true)
 	for i in 30:
 		WorldTime.set_time(2, hour)
 		await process_frame

@@ -69,6 +69,22 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
 - **Tests**: `tests/towns_lookup_test.gd`, `tests/town_life_test.gd` (people, shops, rules, 30 s a town),
   pictures alone `tests/town_preview.gd`, in the land `tests/look.gd -- --town=candlewake:gate;street`.
 
+## The bigger land beyond (Dec 22)
+Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
+as it was, except the ground under Candlewake and the foot of the northern mountains.
+- **Grid**: `BeyondWorldGen` SIZE x ROWS samples of 4 m, from (-HALF, -NORTH). Use `index_at()` and `inside()`, never `z * SIZE` by hand.
+- **Four regions** (biomes 8 to 11): Everfall, Saltmirror, Nightfold (always night: `DayNight.gloom`), Wreckers' Shore. Tables that
+  are indexed by biome need all twelve; `BeyondWorldGen.KIN` gives an old region to borrow from.
+- **Loading**: the north goes up after the curtain lifts (`beyond.gd _build_north`, signal `north_built`, flag `north_ready`). Its small
+  ruins are only marked out until the player is within 720 m (`BeyondStructures.raise_waiting`).
+- **Hand-made places**: positions in `beyond_places.gd`, each built on approach from `scripts/beyond/places/<key>.gd`
+  (`static func build(root, gen, beyond)`) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
+- **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
+  `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
+- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running.
+- Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
+- Not done yet: the hand-made places themselves, music of its own for the north, frame times on a real graphics card.
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
@@ -161,7 +177,7 @@ Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
 **Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
-**Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50.
+**Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50 (leaning forward is minus). The bare skull is drawn in under the painted scalp (blue vertex colour, `skull_tuck`), but never on a bald man unless he wears a helm: that was Old Garrick's "concave head" (Dec 22). The fringe's shape is in `vrm_bald.gdshaderinc`, shared by the hair and its ink line.
 **Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
 **Voice bank is packed (Dec 20, Noah: cloud imports too slow):** 12,000 loose clips -> one `audio/voices/<voice>.vpack` per voice (tools/voices/pack.py; render.py packs after rendering). PeopleVoice reads clips from the packs (`_pack/_has_clip/_clip`, AudioStreamOggVorbis.load_from_buffer); `bank_path` keys unchanged. Godot doesn't import .vpack: when an export preset is made, add `*.vpack` to its non-resource include filter. Repo went from ~26,800 to ~2,600 files.
 **Hair colours:** `VrmBody.HAIR` is a dye list (shader `recolor` keeps the texture's shading): 11 natural, 8 bright; 72% of people natural.
@@ -196,7 +212,11 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
   - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
     weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
     Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
-    `features` and `wear` give each a face and clothes of their own.
+    `features` and `wear` give each a face and clothes of their own; a chosen `wear` is the whole outfit, gloves too.
+  - **Coming and going (Noah, Dec 22: "Make them leave normally")**: visitors, Lily's four included, walk with `GuideBrain.mannered`: a walk at
+    `stroll` m/s (older = slower), a turn on the heel first, round Lily or past her in a doorway (`_round_her`, `slip_by`), never a hop, and never
+    moved to another spot while she is near. It also sets `Adventurer.composed`, which turns off `_unstick`. They go only when she can't see them
+    (`out_of_sight`). Test: `tests/shop_leaving_test.gd -- --part=0..3`, side by side, with `--fixed-fps 60` (about a minute).
   - Voices: one take per whole line, `audio/voices/<voice>.vpack`, made with Qwen3-TTS 1.7B (Apache 2.0, free to use in the game). After changing
     words run `tools/voices/dump_shop.gd`, then `tools/voices/lily_shop.py`: CAST at its top describes each person in words, their voice is kept in
     `tools/voices/cast/`, a speech recogniser listens back and bad takes are read again. A stopped run goes on where it was. Lily's own romance

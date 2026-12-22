@@ -121,7 +121,7 @@ func site_spots() -> Array:
 ## built on this save (same world version), else its SITES hint.
 static func placed_xz(site_name: String) -> Vector2:
 	var w: Dictionary = SaveGame.extra.get("landmark_xz", {})
-	if int(w.get("v", -1)) == BeyondWorldGen.VERSION and w.get(site_name) is Vector2:
+	if int(w.get("v", -1)) >= 12 and w.get(site_name) is Vector2:
 		return w[site_name]
 	return SITES[site_name][1] if SITES.has(site_name) else Vector2.ZERO
 

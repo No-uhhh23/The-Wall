@@ -10,6 +10,7 @@ extends Node3D
 
 const PLAYER_SCENE := preload("res://scenes/characters/player.tscn")
 const FALL_LIMIT := -150.0
+const SEA_EDGE := 90.0          # metres from the edge of the world
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 @onready var terrain: BeyondTerrain = $Terrain
@@ -28,8 +29,12 @@ var player: Adventurer
 var spawn_name: StringName
 var ready_to_play := false
 signal world_ready
+## The land north of the mountains stands too (a few seconds after world_ready).
+var north_ready := false
+signal north_built
 
 var _thread: Thread
+var _turned_back := false
 var _region := -1
 var _region_candidate := -1
 var _region_timer := 0.0
@@ -70,9 +75,26 @@ func _process(delta: float) -> void:
 	_update_compass()
 
 
-func _physics_process(_delta: float) -> void:
-	if ready_to_play and player.global_position.y < FALL_LIMIT:
+func _physics_process(delta: float) -> void:
+	if not ready_to_play:
+		return
+	if player.global_position.y < FALL_LIMIT:
 		_place_player(spawn_name)
+	_hold_at_sea(delta)
+
+
+## The northern sea has no far shore: past the last rocks a current carries you back.
+func _hold_at_sea(delta: float) -> void:
+	var p := player.global_position
+	if p.z > -BeyondWorldGen.HALF or BeyondWorldGen.inside(p.x, p.z, SEA_EDGE):
+		_turned_back = false
+		return
+	var lim := BeyondWorldGen.HALF - SEA_EDGE
+	var home := Vector3(clampf(p.x, -lim, lim), p.y, maxf(p.z, -BeyondWorldGen.NORTH + SEA_EDGE))
+	player.global_position = p.move_toward(home, delta * (4.0 + p.distance_to(home) * 1.5))
+	if not _turned_back:
+		_turned_back = true
+		_flash("The current will not let you go further out.")
 
 
 func _exit_tree() -> void:
@@ -92,6 +114,10 @@ func _finish_loading() -> void:
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
 			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0])
+	for t: String in BeyondWorldGen.TOWNS:
+		clear.append([BeyondWorldGen.TOWNS[t][0], 68.0])
+	for k: StringName in BeyondPlaces.PLACES:
+		clear.append([BeyondPlaces.PLACES[k].xz, float(BeyondPlaces.PLACES[k].radius)])
 	if has_node("/root/Secrets"):  # hidden places (scripts/secrets/), worked out on a worker
 		var secrets := get_node("/root/Secrets")
 		var lms: Array = secrets.landmark_list(landmarks)
@@ -141,6 +167,7 @@ func _finish_loading() -> void:
 	GateWardens.attach(self)  # sealed gates and the bands that keep them (gate_locks.gd)
 	BeyondAtmosphere.attach(self)  # region fog, sky tint, sun, drifting particles
 	await Pace.rest("beyond: atmosphere")
+	BeyondPlaceKeeper.attach(self)  # hand-placed wonders of the north (beyond_places.gd)
 	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
 	await Pace.rest("beyond: ground cover")
 	Mount.attach(self)  # your mount waits by the arch you came out of (scripts/mounts/); -- --no-mount skips
@@ -154,6 +181,24 @@ func _finish_loading() -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true
 	world_ready.emit()
+	_build_north(clear)
+
+
+## Everything north of the Hushback Mountains. You always arrive south of them,
+## a good minute's run away, so it goes up in thin slices once you are playing.
+func _build_north(clear: Array) -> void:
+	await Pace.lifted()
+	if not is_inside_tree():
+		return
+	await terrain.build_north()
+	if not is_inside_tree():
+		return
+	var pools := scatter.pool_clearings.size()
+	await scatter.build_north()
+	if is_inside_tree():
+		clear.append_array(scatter.pool_clearings.slice(pools))   # the ground cover holds this same list
+		north_ready = true
+		north_built.emit()
 
 
 ## World position of a named spawn, on the ground.

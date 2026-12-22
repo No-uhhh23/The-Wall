@@ -30,22 +30,23 @@ from scipy.sparse.csgraph import dijkstra, breadth_first_order
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "scripts/beyond/beyond_passes.json")
 TRAILS = os.path.join(ROOT, "scripts/beyond/beyond_trails_baked.json")
-SIZE, SPACING, HALF = 1025, 4.0, 2048.0
-BED, REACH = 6.0, 64.0          # as in beyond_world_gen.gd
+SIZE, ROWS, SPACING, HALF, NORTH = 1025, 2049, 4.0, 2048.0, 6144.0   # as in beyond_world_gen.gd
+BED, REACH = 6.0, 64.0
 GRADE = 0.36                    # steepest a way runs (20 degrees)
 WALK = np.tan(np.radians(40))   # ground counted as walkable (the real limit is 52)
 TRAP = 640.0                    # smallest trap worth a way out (m2)
 PLATEAU = 3000.0                # smallest height worth a way up (m2)
+SHORE = -5700.0                 # north of here lie islands nobody has to reach on foot
 FIRST = "glasswind_steppe"
 FIRST_ROADS = ["stonehorn_rise", "frostpeak_ledge", "verdant_gate", "Beacon of Aster", "cinder_hollow"]
-N = 512                         # route grid, 8 m
+N, NZ = 512, 1024               # route grid, 8 m
 
 
 def world(godot, raw):
     d = tempfile.mkdtemp()
     subprocess.run([godot, "--headless", "--path", ROOT, "--script", "res://tools/bake_beyond_passes.gd",
                     "--", d] + (["--raw"] if raw else []), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
-    h = np.fromfile(d + "/heights.bin", "<f4").reshape(SIZE, SIZE)
+    h = np.fromfile(d + "/heights.bin", "<f4").reshape(ROWS, SIZE)
     p = json.load(open(d + "/places.json"))
     return h, {**p["arrivals"], **p["sites"]}, list(p["arrivals"])
 
@@ -56,10 +57,10 @@ def carve(h, lines):
     r = int(REACH / SPACING)
     for line in lines:
         for x, z, y in line:
-            ci, cj = int(round((x + HALF) / SPACING)), int(round((z + HALF) / SPACING))
-            i0, i1, j0, j1 = max(ci - r, 0), min(ci + r, SIZE - 1), max(cj - r, 0), min(cj + r, SIZE - 1)
+            ci, cj = int(round((x + HALF) / SPACING)), int(round((z + NORTH) / SPACING))
+            i0, i1, j0, j1 = max(ci - r, 0), min(ci + r, SIZE - 1), max(cj - r, 0), min(cj + r, ROWS - 1)
             dx = np.arange(i0, i1 + 1) * SPACING - HALF - x
-            dz = np.arange(j0, j1 + 1) * SPACING - HALF - z
+            dz = np.arange(j0, j1 + 1) * SPACING - NORTH - z
             d2 = dx[None, :] ** 2 + dz[:, None] ** 2
             on = d2 <= REACH * REACH
             w = np.where(on, 1.0 / (d2 + 9.0) ** 2, 0.0)
@@ -93,7 +94,7 @@ def crags(places, x, z):
 
 
 def cell4(p):
-    return int((p[1] + HALF) / SPACING), int((p[0] + HALF) / SPACING)
+    return int((p[1] + NORTH) / SPACING), int((p[0] + HALF) / SPACING)
 
 
 def survey(h, places):
@@ -101,8 +102,8 @@ def survey(h, places):
     way in or out: traps you can drop into from the open ground, however small
     (TRAP), and plateaus too big to be scenery (PLATEAU)."""
     f, m = faces(h)
-    c = np.arange(SIZE - 1) * SPACING - HALF + 2
-    rock = crags(places, c[None, :], c[:, None])
+    c, v = np.arange(SIZE - 1) * SPACING - HALF + 2, np.arange(ROWS - 1) * SPACING - NORTH + 2
+    rock = crags(places, c[None, :], v[:, None])
     ok = ((f < WALK) | (m < -0.8)) & ~rock     # deep enough to swim
     lab, k = ndimage.label(ok)
     area = np.bincount(lab.ravel(), minlength=k + 1) * SPACING * SPACING; area[0] = 0
@@ -119,7 +120,8 @@ def survey(h, places):
     fwd = np.zeros(n, bool)
     fwd[breadth_first_order(g, idx[lab == main][0], return_predecessors=False)] = True
     fallen = np.zeros(k + 1, bool); fallen[np.unique(lab[fwd.reshape(ok.shape)])] = True
-    land = (np.abs(c)[None, :] < HALF - 230) & (c[:, None] > -HALF + 230) & (c[:, None] < HALF - 90)
+    land = (np.abs(c)[None, :] < HALF - 230) & (v[:, None] > SHORE) & (v[:, None] < HALF - 90)
+    land &= np.abs(v[:, None] + HALF) > 230        # the Hushback crest
     inland = np.bincount(lab.ravel(), (land & ok).ravel(), minlength=k + 1) * 16
     bad = [(i, area[i]) for i in np.argsort(-area) if i and i != main
            and ((fallen[i] and area[i] >= TRAP) or inland[i] >= PLATEAU)]
@@ -128,25 +130,25 @@ def survey(h, places):
 
 def graph(h, places):
     """Route grid: cost of every 8 m step, dearest where the ground would need cutting."""
-    g = h[1:-1:2, 1:-1:2][:N, :N]
-    lo = ndimage.minimum_filter(h, 3)[1:-1:2, 1:-1:2][:N, :N]
-    idx = np.arange(N * N).reshape(N, N)
-    keep = np.ones((N, N)); keep[:6] = keep[-14:] = 30; keep[:, :6] = keep[:, -6:] = 30
+    g = h[1:-1:2, 1:-1:2][:NZ, :N]
+    lo = ndimage.minimum_filter(h, 3)[1:-1:2, 1:-1:2][:NZ, :N]
+    idx = np.arange(NZ * N).reshape(NZ, N)
+    keep = np.ones((NZ, N)); keep[:6] = keep[-14:] = 30; keep[:, :6] = keep[:, -6:] = 30
     keep = keep * np.where(lo < -0.6, 3.0, 1.0)      # swimming is no road
-    c = np.arange(N) * 8 + 4 - HALF
-    keep = np.where(crags(places, c[None, :], c[:, None]), 60.0, keep)
+    c, v = np.arange(N) * 8 + 4 - HALF, np.arange(NZ) * 8 + 4 - NORTH
+    keep = np.where(crags(places, c[None, :], v[:, None]), 60.0, keep)
     I, J, C = [], [], []
     for dz, dx in ((0, 1), (1, 0), (1, 1), (1, -1), (1, 2), (2, 1), (1, -2), (2, -1)):
         x0, x1 = max(0, -dx), N - max(0, dx)
-        A = np.s_[:N - dz, x0:x1]; B = np.s_[dz:, x0 + dx:x1 + dx]
+        A = np.s_[:NZ - dz, x0:x1]; B = np.s_[dz:, x0 + dx:x1 + dx]
         ln = 8.0 * np.hypot(dx, dz); gr = np.abs(g[A] - g[B]) / ln
         c = ln * (1 + 3 * gr + 14 * np.maximum(gr - 0.33, 0) + 25 * np.maximum(gr - 0.33, 0) ** 2) * (keep[A] + keep[B]) / 2
         I += [idx[A].ravel(), idx[B].ravel()]; J += [idx[B].ravel(), idx[A].ravel()]; C += [c.ravel()] * 2
-    return coo_matrix((np.concatenate(C), (np.concatenate(I), np.concatenate(J))), shape=(N * N, N * N)).tocsr()
+    return coo_matrix((np.concatenate(C), (np.concatenate(I), np.concatenate(J))), shape=(NZ * N, NZ * N)).tocsr()
 
 
 def node(p):
-    return min(max(int((p[1] + HALF) / 8), 1), N - 2) * N + min(max(int((p[0] + HALF) / 8), 1), N - 2)
+    return min(max(int((p[1] + NORTH) / 8), 1), NZ - 2) * N + min(max(int((p[0] + HALF) / 8), 1), N - 2)
 
 
 def way(h, pred, end):
@@ -154,7 +156,7 @@ def way(h, pred, end):
     path = [end]
     while pred[path[-1]] >= 0:
         path.append(pred[path[-1]])
-    q = np.array([[(n % N) * 8 + 4 - HALF, (n // N) * 8 + 4 - HALF] for n in path[::-1]], float)
+    q = np.array([[(n % N) * 8 + 4 - HALF, (n // N) * 8 + 4 - NORTH] for n in path[::-1]], float)
     if len(q) < 2: return []
     for _ in range(3):
         q[1:-1] = q[1:-1] * .5 + (q[:-2] + q[2:]) * .25
@@ -165,7 +167,7 @@ def graded(q, h):
     s = np.r_[0, np.cumsum(np.hypot(*np.diff(q, axis=0).T))]
     t = np.linspace(0, s[-1], max(2, int(round(s[-1] / 5)) + 1))
     x, z = np.interp(t, s, q[:, 0]), np.interp(t, s, q[:, 1])
-    y = ndimage.map_coordinates(h, [(z + HALF) / SPACING, (x + HALF) / SPACING], order=1)
+    y = ndimage.map_coordinates(h, [(z + NORTH) / SPACING, (x + HALF) / SPACING], order=1)
     dist = np.abs(t[:, None] - t[None, :]) * GRADE
     prof = ((y[None, :] + dist).min(1) + (y[None, :] - dist).max(1)) / 2
     return np.c_[x, z, prof]
@@ -175,8 +177,8 @@ def trim(line, h, steep=0.6):
     """Only the stretches that need work: the rest of the land stays as it is."""
     f, _ = faces(h)
     f = ndimage.maximum_filter(f, 3)
-    k = [f[min(max(cell4(p)[0], 0), SIZE - 2), min(max(cell4(p)[1], 0), SIZE - 2)] > steep for p in line]
-    y = ndimage.map_coordinates(h, [(line[:, 1] + HALF) / SPACING, (line[:, 0] + HALF) / SPACING], order=1)
+    k = [f[min(max(cell4(p)[0], 0), ROWS - 2), min(max(cell4(p)[1], 0), SIZE - 2)] > steep for p in line]
+    y = ndimage.map_coordinates(h, [(line[:, 1] + NORTH) / SPACING, (line[:, 0] + HALF) / SPACING], order=1)
     k = ndimage.binary_dilation(np.array(k) | ((steep < 1) & (np.abs(y - line[:, 2]) > 0.6)), iterations=3 if steep < 1 else 8)
     lab, n = ndimage.label(k)
     return [line[lab == i] for i in range(1, n + 1) if (lab == i).sum() > 1]
@@ -189,7 +191,8 @@ def report(h, places, arrivals):
         z, x = cell4(p)
         r = 1 if n in arrivals else 3   # castles stand on their own footing: look around them
         if not main[max(z - r, 0):z + r + 1, max(x - r, 0):x + r + 1].any(): far.append(n)
-    print("  open %.2f km2, cut off: %s, walled in: %d (%.3f km2)" % (main.sum() * 16 / 1e6, ", ".join(far) or "none", len(bad), sum(a for _, a in bad) / 1e6), flush=True)
+    n = (main.sum(1) * 16 / 1e6)[:(ROWS - 1) // 2].sum()
+    print("  open %.2f km2 (%.2f of it north of the mountains), cut off: %s, walled in: %d (%.3f km2)" % (main.sum() * 16 / 1e6, n, ", ".join(far) or "none", len(bad), sum(a for _, a in bad) / 1e6), flush=True)
     return lab, bad, main, far
 
 
@@ -221,14 +224,14 @@ def open_up(raw, lines, places, arrivals):
         lab, bad, main, far = report(h, places, arrivals)
         if not bad and not far: break
         big = ndimage.binary_erosion(main, iterations=2)
-        zz, xx = np.nonzero(big[:1024:2, :1024:2])
+        zz, xx = np.nonzero(big[:2048:2, :1024:2])
         dd, pred, _ = dijkstra(graph(h, places), indices=zz * N + xx, return_predecessors=True, min_only=True)
         ends = [node(places[n]) for n in far]
         box = ndimage.find_objects(lab)
         for i, _ in bad:
             sl = box[i - 1]; inside = ndimage.distance_transform_edt(np.pad(lab[sl] == i, 1))[1:-1, 1:-1]
             z, x = np.nonzero(inside >= min(inside.max(), 3)); z = z + sl[0].start; x = x + sl[1].start
-            c = np.clip(z // 2, 1, N - 2) * N + np.clip(x // 2, 1, N - 2)
+            c = np.clip(z // 2, 1, NZ - 2) * N + np.clip(x // 2, 1, N - 2)
             ends.append(c[np.argmin(dd[c])])
         lines = lines + [ln for ln in (way(h, pred, e) for e in ends) if len(ln)]
     return lines
@@ -241,7 +244,7 @@ def main():
         h, places, arrivals = world(godot, False)
         lab, bad, _, far = report(h, places, arrivals)
         for i, a in bad[:20]:
-            z, x = ndimage.center_of_mass(lab == i); print("  %d m2 near %d, %d" % (a, x * 4 - HALF, z * 4 - HALF))
+            z, x = ndimage.center_of_mass(lab == i); print("  %d m2 near %d, %d" % (a, x * 4 - HALF, z * 4 - NORTH))
         sys.exit(1 if far or bad else 0)
     raw, places, arrivals = world(godot, True)
     raw = raw.astype(np.float64)

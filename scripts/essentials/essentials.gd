@@ -162,10 +162,10 @@ func _beyond_tips(scene: Node) -> void:
 	if not is_instance_valid(scene) or hud == null:
 		return
 	await get_tree().create_timer(2.5).timeout
-	if is_instance_valid(hud):
+	if is_instance_valid(hud) and hud.is_node_ready():
 		hud.tip("beyond", Tips.title("beyond"), Tips.text("beyond"))
 	await get_tree().create_timer(70.0).timeout
-	if is_instance_valid(hud) and is_instance_valid(scene) and scene == get_tree().current_scene:
+	if is_instance_valid(hud) and hud.is_node_ready() and is_instance_valid(scene) and scene == get_tree().current_scene:
 		hud.tip("mark", Tips.title("mark"), Tips.text("mark"))
 
 
