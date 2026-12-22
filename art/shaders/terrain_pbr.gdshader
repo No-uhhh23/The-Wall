@@ -230,7 +230,7 @@ void fragment() {
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
 		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
-		vec3 drift = mix(vec3(1.18, 0.62, 0.42), vec3(1.12, 1.14, 0.62), hue);
+		vec3 drift = mix(vec3(1.02, 0.74, 0.62), vec3(1.04, 1.06, 0.78), hue);
 		float speck = texture(noise_tex, p.xz / 2.1).a;
 		drift *= mix(vec3(1.0), mix(vec3(1.35, 0.72, 0.5), vec3(1.25, 1.2, 0.62), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
@@ -288,13 +288,13 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.5, 0.72, st.r * 0.5 + nb.g * 0.5) * rock_variety;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + nb.g * 0.65) * rock_variety;
 			if (alt > 0.02) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
 				float l2 = dot(r2.albedo, vec3(0.299, 0.587, 0.114));
 				float l1 = dot(r.albedo, vec3(0.299, 0.587, 0.114));
-				r2.albedo = mix(r2.albedo, r.albedo * (l2 / max(l1, 0.02)), 0.45);
+				r2.albedo = mix(r2.albedo, r.albedo * mix(1.0, l2 / max(l1, 0.02), 0.45), 0.6);
 				r = hblend(r, r2, alt, max(blend_sharpness, 0.35));
 			}
 		}
@@ -325,9 +325,9 @@ void fragment() {
 		if (cr > 0.01) {
 			vec4 k = crags(p, wn, dist);
 			vec3 push = k.xyz - wn * dot(k.xyz, wn);
-			push *= min(1.0, 1.6 / max(length(push), 1e-3));
+			push *= 0.62 / (0.62 + length(push));      // never so steep that a low sun cuts it to black and white
 			r.n = normalize(r.n - push * cr);
-			r.albedo *= mix(1.0, mix(0.5, 1.18, smoothstep(0.18, 0.72, k.w)), cr);
+			r.albedo *= mix(1.0, mix(0.6, 1.12, smoothstep(0.2, 0.75, k.w)), cr);
 			r.height *= mix(1.0, k.w * 1.4, cr * 0.5);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
