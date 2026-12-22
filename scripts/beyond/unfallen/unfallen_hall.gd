@@ -62,8 +62,52 @@ func _process(delta: float) -> void:
 	if is_instance_valid(wave.player):
 		var p := to_local(wave.player.global_position)
 		visible = p.y < 330.0 and Vector2(p.x, p.z - C.z).length() < 420.0
+		_open_hall(not wave.built or _looks_in(p))
+		_dressed -= delta
+		if _dressed < 0.0 and _open:
+			_dressed = 1.0
+			_let_cast(wave.player)
 	if _drifting:
 		_drifting.rotate_y(delta * 0.012)
+
+
+## Can the hall itself be seen from here? Only from inside, or from outside in
+## line with the road.
+static func _looks_in(p: Vector3) -> bool:
+	if Vector2(p.x, p.z - C.z).length() < Unfallen.HALL_RADIUS + 16.0 or p.y > C.y + 80.0:
+		return true
+	var look: Vector2 = Unfallen.LOOKS[0 if p.z > C.z else 1]
+	return Unfallen.sees_through(p, look.x, look.y)
+
+
+var _dressed := 0.0
+
+## That noon gives the player a shadow too, whatever they have just put on.
+static func _let_cast(who: Node) -> void:
+	for g: GeometryInstance3D in who.find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= Unfallen.INSIDE_LAYER
+
+
+var _deep: Array[Node3D] = []       # houses, street, floor, lights: all that is not in the road
+var _open := true
+
+func _open_hall(on: bool) -> void:
+	if on == _open:
+		return
+	_open = on
+	if on:
+		for n in _deep:
+			if is_instance_valid(n):
+				n.visible = true
+		_deep.clear()
+		return
+	for n: Node in get_children():
+		if not n is Node3D or not n.visible or n.name in [&"Lining", &"Road", &"Runners"] or n is ReflectionProbe:
+			continue
+		if n is Light3D and Vector2(n.position.x, n.position.z - C.z).length() > Unfallen.HALL_RADIUS:
+			continue         # it lights the road
+		n.visible = false
+		_deep.append(n)
 
 
 ## Torn earth for the underside of the street, and the stones that hang with it.
@@ -128,7 +172,6 @@ func _shell() -> void:
 	lining.layers = Unfallen.SHELL_LAYER
 	add_child(lining)
 	await Pace.next("unfallen: lining")
-	await wave._loaded("lining_shape.res")
 	wave._solid("lining_shape.res", self, "stone")
 	await Pace.rest("unfallen: lining")
 	var arm := MeshInstance3D.new()
@@ -145,7 +188,6 @@ func _shell() -> void:
 	m.set_shader_parameter("bed_size", 4.5)
 	arm.material_override = m
 	add_child(arm)
-	await wave._loaded("arm_shape.res")
 	wave._solid("arm_shape.res", self, "stone")
 	await Pace.rest("unfallen: arm")
 
@@ -177,7 +219,9 @@ func _light() -> void:
 	noon.shadow_blur = 2.0
 	noon.shadow_bias = 0.35             # it grazes the standing fingers
 	noon.shadow_normal_bias = 5.0
-	noon.set("shadow_caster_mask", 0xFFFFF & ~Unfallen.SHELL_LAYER)      # the walls let it in
+	# Only what stands in here, and whoever walks in (_let_cast): its cone also
+	# reaches the forest outside, which cost more than the hall itself.
+	noon.set("shadow_caster_mask", Unfallen.INSIDE_LAYER)
 	_fade(noon, 420.0)
 	add_child(noon)
 	for l: Array in [[C + Vector3(-17, 16, 8), 52.0, 1.5], [C + Vector3(-15, 58, -10), 58.0, 1.4], [C + Vector3(-12, 100, 10), 56.0, 1.5], [C + Vector3(6, 132, 0), 52.0, 1.3],
@@ -312,6 +356,7 @@ func _street() -> void:
 		shape.backface_collision = true
 		shape.set_faces(faces)
 		tm.add_shape(shape, Transform3D.IDENTITY, "stone")
+		tm.one_shadow = true
 		tm.commit(self, "Street%d" % part)
 		await Pace.rest("unfallen: street")
 
@@ -448,6 +493,7 @@ func _houses() -> void:
 			var from := spot(a, out, -5.0) + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
 			_roots(tm, from, rng.randf_range(1.1, 1.7))
 			await Pace.rest("unfallen: clump root")
+		tm.one_shadow = true
 		tm.commit(self, String(s[1]) + "Ground")
 		await Pace.rest("unfallen: clump commit")
 		if s[1] == "Tipped":
@@ -516,6 +562,7 @@ func _street_life() -> void:
 	await Pace.rest("unfallen: yard")
 	TownProps.well(tm, spot(sq + 0.10, 6.2, 0.0), func(_x: float, _z: float) -> float: return spot(sq, 0.0).y)
 	await Pace.rest("unfallen: well")
+	tm.one_shadow = true
 	tm.commit(self, "StreetLife", true, 60.0)
 	await Pace.rest("unfallen: lamps")
 	await TownProps.grow(self, [["oak", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.62), spot(sq - 0.13, 6.4, -0.1)), LEAF]])
@@ -537,6 +584,7 @@ func _street_life() -> void:
 	W.lute(tm, spot(9.95, 2.6, 0.35), facing(9.95))
 	W.boots(tm, spot(16.75, 2.2, 0.1), facing(16.75))
 	W.boots(tm, spot(16.77, 2.6, 0.1), facing(16.77) + 20.0)
+	tm.one_shadow = true
 	tm.commit(self, "LeftBehind", true, 60.0)
 	await Pace.rest("unfallen: left behind")
 	_loot(self, spot(5.95, 2.4, 0.1), "mire", 1, "satchel", 2.0)
@@ -544,6 +592,7 @@ func _street_life() -> void:
 	# The end of the street, and a slab bridge across to the hand.
 	tm = TownMesh.new()
 	TownProps.bridge(tm, spot(A1 - 0.03, -HALF + 0.6, 0.0), Vector3(10.0, PALM.y + 0.2, C.z + 0.4), 2.8, true)
+	tm.one_shadow = true
 	tm.commit(self, "ToTheHand")
 	await Pace.rest("unfallen: street things")
 
@@ -597,6 +646,7 @@ func _floor() -> void:
 		var p: Vector3 = on.call(cos(a) * r, sin(a) * r)
 		TownProps.boulder(tm, p, Vector3(rng.randf_range(0.5, 1.8), rng.randf_range(0.4, 1.1), rng.randf_range(0.5, 1.6)), rng.randi(), ROCK)
 		await Pace.rest("unfallen: floor stone")
+	tm.one_shadow = true
 	tm.commit(self, "Floor", true, 70.0)
 	_loot(self, on.call(-22.0, -17.0) + Vector3(0, 0.1, 0), "highlands", 2, "satchel", 0.7)
 	_loot(self, on.call(31.0, 22.0) + Vector3(0, 0.1, 0), "deepwood", 3, "rootbound", -2.2)

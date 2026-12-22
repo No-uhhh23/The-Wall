@@ -821,6 +821,7 @@ func _build_plaza() -> void:
 	await Pace.rest("town: district piece")
 	await Pace.rest("town: plaza")
 	await Pace.rest("town: district piece")
+	tm.one_shadow = true
 	tm.commit(self, "Plaza")
 	await Pace.rest("town: district piece")
 	var stage := TownMesh.new()
@@ -941,6 +942,7 @@ func _build_market() -> void:
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
+	tm.one_shadow = true
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
 
@@ -1465,6 +1467,7 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
+	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
 
 
@@ -1596,6 +1599,7 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	await Pace.rest("town: flower beds")
+	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
 	var list := Node3D.new()

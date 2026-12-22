@@ -67,6 +67,7 @@ static func build(node: Node3D, place: Dictionary, ground_fn: Callable, seed_val
 		"crack": await b._crack()
 		"moonstone": await b._moonstone()
 	await Pace.rest("secret: shaped")
+	b.tm.one_shadow = true
 	SecretMats.commit(b.tm, node, "Stone", true)
 	await Pace.rest("secret: stone mesh")
 	b.fine.commit(node, "Fine", false, 45.0)
