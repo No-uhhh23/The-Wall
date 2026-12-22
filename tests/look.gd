@@ -9,6 +9,7 @@ extends SceneTree
 ##        yaw = the side the camera stands on, in degrees (0 = south of it); up = target's height.
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
+##   --town=candlewake:gate;street;x,y,z:x,y,z   views in a town's own space (names: tests/town_preview.gd)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
 ##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##                 (--north=1: in the land north of the mountains)
@@ -23,6 +24,7 @@ var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", 
 var ats: Array[String] = []
 var views: Array[String] = []
 var sites: Array[String] = []
+var towns: Array[String] = []
 var shots: Array = []   # [name, eye, target]
 var scene: Node
 var cam: Camera3D
@@ -35,6 +37,7 @@ func _initialize() -> void:
 			"at": ats.append(kv[1])
 			"view": views.append(kv[1])
 			"site": sites.append(kv[1])
+			"town": towns.append(kv[1])
 			"away": args["away"] = "1"
 			_:
 				if kv.size() > 1:
@@ -76,6 +79,12 @@ func _run() -> void:
 	cam.fov = 65.0
 	scene.add_child(cam)
 	_collect()
+	for t in towns:   # each with its own pictures at once: a town goes when the player is far away
+		await _town(t.get_slice(":", 0), t.substr(t.find(":") + 1))
+		for hour: String in args.hours.split(","):
+			for s in shots:
+				await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
+		shots.clear()
 	if args.has("mobs"):
 		await _mob_shots()
 		shots.clear()
@@ -83,6 +92,22 @@ func _run() -> void:
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
 	OS.kill(OS.get_process_id())   # a normal quit hangs for minutes in the cloud
+
+
+## Has the town up and its people about, then its views.
+func _town(id: String, names: String) -> void:
+	var life: Node = scene.get_node("Towns")
+	var t0 := Time.get_ticks_msec()
+	_player().global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
+	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < (TownFolk.WALKERS[id].night if WorldTime.night_amount() > 0.45 else 8)) and Time.get_ticks_msec() - t0 < 40000:
+		await process_frame
+	print("LOOK town after %d ms" % (Time.get_ticks_msec() - t0))
+	var known: Dictionary = load("res://tests/town_preview.gd").VIEWS[id]
+	for n in names.split(";"):
+		var v: PackedStringArray = String(known.get(n, n)).split(":")
+		var a := v[0].split_floats(",")
+		var b := v[1].split_floats(",")
+		shots.append([id + "_" + n.replace(":", "_").replace(",", "_"), BeyondTowns.frame(id) * Vector3(a[0], a[1], a[2]), BeyondTowns.frame(id) * Vector3(b[0], b[1], b[2])])
 
 
 func _player() -> Node3D:
@@ -204,7 +229,10 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 	if air:      # the region's mood takes a while to settle: here it is there at once
 		air._target = air._mood_at(eye)
 		air._cur = air._target.duplicate(true)
-	for i in 30:
+	var t0 := Time.get_ticks_msec()
+	for i in 1000:   # some things look at the clock only twice a second
+		if i >= 30 and Time.get_ticks_msec() - t0 > 1500:
+			break
 		WorldTime.set_time(2, hour)
 		await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):

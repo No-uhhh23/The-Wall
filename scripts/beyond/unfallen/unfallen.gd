@@ -139,18 +139,20 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("flow_time", _flow)
 	if inside_material:
 		inside_material.set_shader_parameter("flow_time", _flow)
-	_check -= delta
-	if _check > 0.0 or not is_instance_valid(player):
+	if not is_instance_valid(player):
 		return
-	_check = 0.5
 	var p := player.global_position - global_position
 	var d := Vector2(p.x, p.z).length()
-	if not built and not _building and d < BUILD_RANGE:
+	if built:
+		if near.visible != (d < HIDE_RANGE):      # at once: one may arrive here in a single step
+			near.visible = d < HIDE_RANGE
+		return
+	_check -= delta
+	if _check > 0.0:
+		return
+	_check = 0.5
+	if not _building and d < BUILD_RANGE:
 		build_near()
-	elif built:
-		var show_it := d < HIDE_RANGE
-		if near.visible != show_it:
-			near.visible = show_it
 
 
 ## Everything up close. Awaitable; safe to call once.
