@@ -130,7 +130,9 @@ func _watch(home: Node3D, b: CharacterBody3D, how: String, going: Callable) -> v
 	var out_at := -1.0
 	var s := 0.0
 	var turned := -1.0
-	while is_instance_valid(b) and not b.is_queued_for_deletion() and s < 30.0 and going.call():
+	var fastest := 0.0
+	var watched := false
+	while is_instance_valid(b) and not b.is_queued_for_deletion() and s < 90.0 and going.call():
 		await physics_frame
 		if not is_instance_valid(b):
 			break
@@ -141,6 +143,8 @@ func _watch(home: Node3D, b: CharacterBody3D, how: String, going: Callable) -> v
 		if b.velocity.y > HOP and not up:
 			hops.append("%.2f s" % s)
 		up = b.velocity.y > HOP
+		fastest = maxf(fastest, Vector2(b.velocity.x, b.velocity.z).length())
+		watched = Adventurer.in_view(b, at)
 		if turned < 0.0 and at.distance_to(from) > 0.5:
 			turned = s
 		if out_at < 0.0 and at.distance_to(home.from_door(Vector3(0, 0, 1.6))) < 1.4:
@@ -148,4 +152,6 @@ func _watch(home: Node3D, b: CharacterBody3D, how: String, going: Callable) -> v
 		last = at
 	ok(hops.is_empty(), "no hop: %s %s" % [how, hops])
 	ok(pops.is_empty(), "no snapping: %s %s" % [how, pops])
-	ok(turned > 0.0 and out_at > 0.0 and s < 25.0, "under way after %.1f s, out of the door after %.1f, gone after %.1f" % [turned, out_at, s])
+	ok(turned > 0.0 and turned < 2.5 and out_at > 0.0 and out_at < 9.0 and s < 89.0, "under way after %.1f s, out of the door after %.1f, gone after %.1f" % [turned, out_at, s])
+	ok(fastest < 2.5, "at a walk, %.1f m/s at most" % fastest)
+	ok(not watched, "gone only once out of her sight (%.0f m from her)" % last.distance_to(home.get_parent().get_node("Player").global_position))

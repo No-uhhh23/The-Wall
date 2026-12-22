@@ -582,7 +582,8 @@ func _walk_off(key: String) -> void:
 	brain.mannered = true
 	brain.watch = player
 	var out: Array = []
-	if a.global_position.distance_to(home.stand(0)) < 5.0:
+	var from_shop := a.global_position.distance_to(home.stand(0)) < 5.0
+	if from_shop:
 		out = home.way_in()
 		out.reverse()
 		out.append(home.lane(1.0))
@@ -595,6 +596,13 @@ func _walk_off(key: String) -> void:
 			if is_instance_valid(a):
 				brain.mannered = false
 			return
+	if from_shop:      # on down the street till nobody sees them go
+		brain.town = hosts.town()
+		brain.go_to(home.far_lane(1.0))
+		await brain.out_of_sight()
+		if not is_instance_valid(a) or stage.playing:
+			return
+		brain.stop()
 	brain.mannered = false
 	if _busy_with == key:
 		_busy_with = ""

@@ -24,6 +24,9 @@ var mannered := false:
 		if is_instance_valid(body):
 			body.composed = on
 
+## Their pace while mannered, metres a second: a walk, not a run.
+var stroll := 2.0
+
 const ROOM := 0.85          # from the middle of one person to the middle of another, passing by
 const UNSEEN := 25.0        # further from the player than this, a lost visitor may be put where they were going
 
@@ -88,6 +91,13 @@ func _part() -> void:
 func stop() -> void:
 	_moving = false
 	body.move_intent = Vector3.ZERO
+
+
+## Waits until the player isn't looking at them, so nobody vanishes before their eyes.
+func out_of_sight(longest := 60.0) -> void:
+	while longest > 0.0 and Adventurer.in_view(body, body.global_position):
+		await create_tween().tween_interval(0.5).finished
+		longest -= 0.5
 
 
 func is_moving() -> bool:
@@ -185,7 +195,11 @@ func _physics_process(delta: float) -> void:
 	var dir := _steer(to.normalized(), minf(to.length(), 2.6))
 	if mannered:
 		dir = _round_her(dir, delta)
-	body.move_intent = dir * (0.6 if to.length() < 2.5 else 1.0)
+		# round on the heel first, then off
+		var turned := lerpf(0.2, 1.0, maxf(dir.dot(-body.global_basis.z), 0.0))
+		body.move_intent = dir * maxf(_pace() / body.walk_speed * turned, 0.11)
+	else:
+		body.move_intent = dir * (0.6 if to.length() < 2.5 else 1.0)
 	_check_t += delta
 	if _check_t > 0.5:
 		var moved := body.global_position.distance_to(_last_pos)
@@ -252,6 +266,10 @@ static func _flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
 
+func _pace() -> float:
+	return minf(stroll, body.walk_speed)
+
+
 func _may_be_moved() -> bool:
 	return not mannered or not is_instance_valid(watch) or watch.global_position.distance_to(body.global_position) > UNSEEN
 
@@ -271,7 +289,7 @@ func _round_her(dir: Vector3, delta: float) -> Vector3:
 		return dir
 	if _by != null:
 		return dir
-	_slow_t = _slow_t + delta if body.get_real_velocity().dot(dir) < body.walk_speed * 0.25 else 0.0
+	_slow_t = _slow_t + delta if body.get_real_velocity().dot(dir) < _pace() * 0.3 else 0.0
 	if _slow_t > 0.5:
 		slip_by(watch as PhysicsBody3D)
 		return dir

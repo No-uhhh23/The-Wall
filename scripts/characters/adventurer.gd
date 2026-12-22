@@ -77,6 +77,12 @@ func _ready() -> void:
 	_stuck_check_pos = global_position
 
 
+## Whether the player could be watching this spot (walls between them don't count).
+static func in_view(from: Node3D, p: Vector3, within := 45.0) -> bool:
+	var cam := from.get_viewport().get_camera_3d()
+	return cam != null and cam.global_position.distance_to(p) < within and cam.is_position_in_frustum(p + Vector3(0, 1.2, 0))
+
+
 const NAME_NEAR := 6.0     # nearer than this a name stays the same size on the screen instead of growing
 
 
