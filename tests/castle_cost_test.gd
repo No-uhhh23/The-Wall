@@ -2,7 +2,8 @@ extends SceneTree
 ## What the castles cost the graphics card, in the real land beyond: outside
 ## the gate, inside the courtyard and in the hall, with parts switched off in
 ## turn so another program using the card weighs on all of them alike. Needs a
-## real graphics card for honest times:
+## real graphics card for honest times, with nothing else using it. On Noah's PC,
+## only with a fresh yes from Noah:
 ##   godot --path . --audio-driver Dummy --windowed --resolution 3840x2160 --position 12000,12000 \
 ##     --script res://tests/castle_cost_test.gd -- [--castles=Duskhold,SunscarBastion] [--rounds=6]
 
@@ -29,6 +30,10 @@ func _run() -> void:
 	await scene.world_ready
 	print("LOADED %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	await _frames(10)
+	if scene.get("player"):      # a death would end the scene halfway through
+		for h in scene.player.find_children("*", "", true, false):
+			if "invulnerable" in h:
+				h.invulnerable = true
 	var cam := Camera3D.new()
 	cam.far = 6000.0
 	cam.fov = 70.0
