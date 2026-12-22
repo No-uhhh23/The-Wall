@@ -217,14 +217,13 @@ static func _light(root: Node3D, p: Vector3, c: Color, e: float, r: float) -> vo
 
 static func _rock_teeth(cave: WallCavern, root: Node3D, spots: Array, rng: RandomNumberGenerator) -> void:
 	var wet := wall_material()
-	# One lumpy spike, used for both: point up from the floor, down from the roof.
-	var pts := PackedVector3Array()
-	var radii := PackedFloat32Array()
-	for i in 7:
-		var t := i / 6.0
-		pts.append(Vector3(sin(t * 5.0) * 0.08, t, cos(t * 4.0) * 0.08))
-		radii.append(lerpf(0.5, 0.03, pow(t, 0.7)) * (1.0 + 0.15 * sin(t * 13.0)))
-	var spike := WallProps.tube_mesh(pts, radii, "rock_dark", 7)
+	# One ribbed, flared spike, used for both: up from the floor, down from the roof.
+	var sst := SurfaceTool.new()
+	sst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	spike_into(sst, Vector3.ZERO, Vector3.UP, 1.0, 0.32, Vector3(0.15, 0, 0.1), rng)
+	sst.index()
+	sst.generate_normals()
+	var spike := sst.commit()
 	spike.surface_set_material(0, wet)
 	var up: Array[Transform3D] = []
 	var down: Array[Transform3D] = []
@@ -286,27 +285,64 @@ static func _pools(root: Node3D, spots: Array, rng: RandomNumberGenerator) -> vo
 	_multi(root, "Pools", disc, xf, false)
 
 
-## Dark, wet cave rock: veined, cracked, streaked with seep, a little moss.
+## One rock tooth: a curved cone from `base` along `dir`, buried a little at
+## the root, flared wide where it leaves the rock, ribbed down its length
+## (flutes like dripstone) and drawn to a point. `bend` curves it (metres at
+## the tip). Smooth normals come from SurfaceTool.generate_normals.
+static func spike_into(st: SurfaceTool, base: Vector3, dir: Vector3, length: float, r0: float, bend: Vector3, rng: RandomNumberGenerator) -> void:
+	const RINGS := 12
+	const SIDES := 14
+	var side := dir.cross(Vector3.FORWARD if absf(dir.z) < 0.9 else Vector3.RIGHT).normalized()
+	var up := side.cross(dir).normalized()
+	var ph := rng.randf() * TAU
+	var flutes := float(rng.randi_range(3, 5))
+	var wob := rng.randf_range(0.6, 1.4)
+	var start := base - dir * r0 * 1.2
+	var rings: Array[PackedVector3Array] = []
+	for i in RINGS + 1:
+		var t := float(i) / RINGS
+		var c := start + dir * (length + r0 * 1.2) * t + bend * t * t * length * 0.25
+		var r := r0 * pow(1.0 - t, 1.15) * (1.0 + 1.3 * exp(-t * 6.0))
+		var ring := PackedVector3Array()
+		for k in SIDES:
+			var a := TAU * k / SIDES
+			var rib := 1.0 + 0.1 * sin(a * flutes + ph + t * 2.5 * wob) + 0.05 * sin(a * 2.0 + ph * 2.0 + t * 7.0)
+			ring.append(c + (side * cos(a) + up * sin(a)) * r * rib)
+		rings.append(ring)
+	for i in RINGS:
+		var r1: PackedVector3Array = rings[i]
+		var r2: PackedVector3Array = rings[i + 1]
+		for k in SIDES:
+			var k2 := (k + 1) % SIDES
+			st.add_vertex(r1[k]); st.add_vertex(r2[k2]); st.add_vertex(r2[k])
+			st.add_vertex(r1[k]); st.add_vertex(r1[k2]); st.add_vertex(r2[k2])
+
+
+## The cave's rock: the Wall's own rock shader (bedding strata, cracks with
+## depth, a wet sheen) so the cave reads as the inside of the cliff. Its
+## "bounce" term is a faint cold fill here, so walls show their shape in the
+## dark; the deep shadows come from the cave's darkness probes and fog.
 static func wall_material() -> ShaderMaterial:
 	var m := ShaderMaterial.new()
-	m.shader = ShaftGate.SHADER
-	m.set_shader_parameter("style", 3)
-	m.set_shader_parameter("base_color", Color(0.4, 0.37, 0.37))
-	m.set_shader_parameter("groove_color", Color(0.05, 0.045, 0.05))
-	m.set_shader_parameter("tint_variation", 0.0)   # per-block tint read as a checkerboard
-	m.set_shader_parameter("pigment_amount", 0.0)
-	m.set_shader_parameter("relief", 2.2)
-	m.set_shader_parameter("wear", 0.45)
-	m.set_shader_parameter("crack_amount", 0.75)
-	m.set_shader_parameter("moss_amount", 0.12)
-	m.set_shader_parameter("moss_color", Color(0.12, 0.18, 0.1))
-	m.set_shader_parameter("lichen_amount", 0.0)
-	m.set_shader_parameter("lichen_color", Color(0.5, 0.55, 0.45))
-	# dust and grit on everything facing up: floors and ledges, no seam
-	m.set_shader_parameter("cover_amount", 0.0)   # its grain read as light dashes on the floor
-	m.set_shader_parameter("cover_color", Color(0.36, 0.33, 0.29))
-	m.set_shader_parameter("streak_amount", 0.7)
-	m.set_shader_parameter("glow_energy", 0.0)
+	m.shader = TheWall.MAT_ROCK
+	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	m.set_shader_parameter("base_color", Color(0.4, 0.37, 0.35))
+	TheWall.light_like_rock(m)
+	m.set_shader_parameter("bounce_color", Vector3(0.13, 0.12, 0.11))
+	m.set_shader_parameter("bounce_dir", Vector3(0.0, 0.3, 0.95))
+	m.set_shader_parameter("haze_density", 0.0)
+	m.set_shader_parameter("strata_thickness", 1.8)
+	m.set_shader_parameter("sheen", 0.4)
+	m.set_shader_parameter("ambient_occlusion", 0.7)
+	return m
+
+
+## The cave floor: the same rock without the jointed blocks (on a flat floor
+## their cells lit up as small squares under the light shafts).
+static func floor_material() -> ShaderMaterial:
+	var m := wall_material()
+	m.set_shader_parameter("crack_strength", 0.12)
+	m.set_shader_parameter("sheen", 0.25)
 	return m
 
 
@@ -485,51 +521,56 @@ static func mushroom_mesh() -> ArrayMesh:
 ## (they fade away as you step in), and one pair of eyes high in the gloom
 ## that only shows from a distance.
 static func _maw(cave: WallCavern, root: Node3D, outside: Node3D, rng: RandomNumberGenerator) -> void:
-	var wet := wall_material()
-	var fangs: Array = []
-	var joints: Array[Transform3D] = []
+	# Teeth of the cliff's own rock: curved, ribbed stalactites and stalagmites
+	# growing out of the lip on wide flared roots, mostly hanging from above
+	# and rising from below, in mixed sizes.
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var fz := WallCavern.FACE_Z
 	for side: float in [-1.0, 1.0]:
-		var y := 2.0
-		while y < 52.0:
-			var z := fz - rng.randf_range(1.5, 9.0)
+		var y := 1.0
+		while y < 56.0:
+			var z := fz - rng.randf_range(0.5, 7.0)
 			var cx := cave.shape.fissure_centre(y)
 			var half := cave.shape.fissure_half(y)
-			# Rooted deep in the crack wall, thick where it leaves the rock,
-			# curving out and down to a point: grown, not stuck on.
-			var size := rng.randf_range(0.6, 1.5)
-			var root_p := Vector3(cx + side * (half + 4.0), y + rng.randf_range(0.5, 2.0), z)
-			var exit_p := Vector3(cx + side * (half - 0.5), y, z + rng.randf_range(-0.8, 0.8))
-			var reach := rng.randf_range(2.5, 7.0) * size * clampf(half / 8.0, 0.6, 1.3)
-			var droop := rng.randf_range(0.3, 3.0) * size
-			var tip := exit_p + Vector3(-side * reach, -droop, rng.randf_range(-1.5, 1.5))
-			var r0 := rng.randf_range(1.6, 2.8) * size
-			fangs.append([WallProps.bezier(root_p, exit_p, tip, 8), WallProps.taper(9, r0, 0.06, 1.4)])
-			var lump := r0 * rng.randf_range(1.3, 1.8)
-			if y < 22.0 and z < fz - 3.0:   # higher or nearer the face they poke out of the Wall's face
-				joints.append(Transform3D(Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(lump, lump * 0.8, lump)), exit_p + Vector3(side * lump * 0.3, 0, 0)))
-			y += rng.randf_range(3.0, 7.0)
+			var big := pow(rng.randf(), 1.6)          # mostly small, a few huge
+			var length := lerpf(2.0, 11.0, big) * clampf(half / 8.0, 0.6, 1.3)
+			var r0 := length * rng.randf_range(0.17, 0.24)
+			var base := Vector3(cx + side * (half + 0.3), y, z)
+			# low ones rise, the rest hang; all lean into the opening
+			var up := y < 7.0 and rng.randf() < 0.7
+			var dir := Vector3(-side * rng.randf_range(0.35, 0.8), 1.0 if up else -1.0, rng.randf_range(-0.2, 0.25)).normalized()
+			spike_into(st, base, dir, length, r0, Vector3(0, 0.25 if up else -0.35, 0), rng)
+			y += rng.randf_range(1.6, 4.2) * (1.0 + big)
+	# stalagmites rising from the floor along the sides of the mouth
+	for k in 10:
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var z := fz - rng.randf_range(-1.0, 10.0)
+		var cx := cave.shape.fissure_centre(2.0)
+		var half := cave.shape.fissure_half(2.0)
+		var x := cx + side * half * rng.randf_range(0.55, 0.95)
+		var big := pow(rng.randf(), 1.5)
+		var length := lerpf(1.2, 6.5, big)
+		var dir := Vector3(-side * rng.randf_range(0.0, 0.3), 1.0, rng.randf_range(-0.15, 0.15)).normalized()
+		spike_into(st, Vector3(x, cave.floor_y(x, z) - 0.3, z), dir, length, length * rng.randf_range(0.2, 0.28), Vector3(0, 0.1, 0), rng)
 	# hanging from where the crack's roof closes over, further in
-	for k in 9:
-		var z := fz - rng.randf_range(8.0, 40.0)
+	for k in 12:
+		var z := fz - rng.randf_range(4.0, 40.0)
 		var t := clampf((fz - z) / (fz - WallCavern.CRACK_END), 0.0, 1.0)
 		var top := lerpf(WallCavern.TOP, 26.0, pow(t, 0.8)) - 1.0
 		if top > 60.0:
 			continue
 		var x := cave.shape.fissure_centre(top) + rng.randf_range(-4.0, 4.0)
-		var hang := rng.randf_range(4.0, 10.0)
-		fangs.append([WallProps.bezier(Vector3(x, top + 1.0, z), Vector3(x + 0.4, top - hang * 0.5, z), Vector3(x, top - hang, z + 0.3), 6), WallProps.taper(7, rng.randf_range(1.0, 2.0), 0.06, 0.7)])
-	var mesh := WallProps.tubes_mesh(fangs, "rock_dark", 8)
-	var fang_mat := wall_material()
-	fang_mat.set_shader_parameter("base_color", Color(0.2, 0.19, 0.19))   # sunlit, so darker than the cave's rock
-	mesh.surface_set_material(0, fang_mat)
+		var length := rng.randf_range(3.0, 10.0)
+		spike_into(st, Vector3(x, top + 0.5, z), Vector3(rng.randf_range(-0.15, 0.15), -1.0, rng.randf_range(-0.1, 0.1)).normalized(), length, length * 0.2, Vector3(0, -0.2, 0), rng)
+	st.index()
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, TheWall.rock_material(Color(0.3, 0.28, 0.31)))   # the cliff's own rock, lit like it
 	var mi := MeshInstance3D.new()
 	mi.name = "Fangs"
 	mi.mesh = mesh
 	outside.add_child(mi)   # sunlit, so they stand out against the black
-	var lump_mesh := WallProps.rock_mesh(Vector3(1.0, 0.9, 1.0), 6262, 0.35)
-	lump_mesh.surface_set_material(0, fang_mat)
-	_multi(outside, "FangRoots", lump_mesh, joints, true)
 	# Black veils deep in the crack.
 	var vm := ShaderMaterial.new()
 	vm.shader = VEIL
