@@ -3,9 +3,9 @@ extends RefCounted
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 ## Hand-shaped, organic meshes for the regions beyond the Wall, built from
-## code (no plain cylinders or cones): banded sandstone hoodoos, columnar
-## basalt, crusted lava vents with glowing magma, desert succulents, a
-## glass-leaved trees and stacked stone spires.
+## code (no plain cylinders or cones): banded sandstone hoodoos, crusted
+## lava vents with glowing magma, desert succulents and
+## glass-leaved trees. Giants' bones are in beyond_remains.gd. Rocks and basalt are in BeyondRocks.
 ##
 ## Every builder returns an ArrayMesh; surfaces are keyed by the materials
 ## passed in, so BeyondScatter can swap them for the shared look later.
@@ -227,59 +227,6 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 
 # --- Ashen Reach -----------------------------------------------------------
 
-## Packed columns of black basalt, each its own height with a tilted,
-## broken top (like a giant's causeway breaking out of the ash).
-static func basalt(seed_value: int, mat: Material) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var parts: Array = []
-	var dark := Color(0.2, 0.19, 0.2)
-	var radius := rng.randf_range(2.6, 4.6)
-	var tall := rng.randf_range(3.5, 8.0)
-	var pitch := 1.32
-	var lean := Vector2(rng.randf_range(-0.5, 0.5), rng.randf_range(-0.5, 0.5))
-	var n := 0
-	for j in range(-5, 6):
-		for i in range(-5, 6):
-			var at := Vector3((i + (j & 1) * 0.5) * pitch, 0.0, j * pitch * 0.866)
-			var d := Vector2(at.x, at.z).length()
-			if d > radius * rng.randf_range(0.8, 1.1):
-				continue
-			n += 1
-			# Tallest a little off centre, stepping down to the edge.
-			var off := Vector2(at.x, at.z) / radius - lean
-			var h := tall * pow(clampf(1.0 - off.length() * 0.75, 0.05, 1.0), 0.8) * rng.randf_range(0.7, 1.05) + rng.randf_range(0.2, 0.8)
-			var r := pitch * 0.5 * rng.randf_range(0.9, 0.98)
-			var rings: Array = [[-1.2, r, dark]]
-			# Drums: each joint is a slight notch where the column cracked as it cooled.
-			var y := 0.0
-			while y < h - 0.8:
-				y += rng.randf_range(0.9, 2.0)
-				if y >= h - 0.3:
-					break
-				rings.append([y - 0.08, r, dark])
-				rings.append([y, r * 0.9, dark.darkened(0.25)])
-				rings.append([y + 0.08, r, dark])
-			rings.append([h, r * rng.randf_range(0.92, 0.98), dark.lightened(0.1)])
-			var mesh := lathe(rings, 6, seed_value * 31 + n, 0.035, 0, 0.0, true, 0.05)
-			# Tilt the top so it reads as a broken face, not a lid.
-			var tilt := Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3))
-			var st := SurfaceTool.new()
-			st.create_from(mesh, 0)
-			var arr := st.commit_to_arrays()
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			for k in v.size():
-				if v[k].y > h - 0.05:
-					v[k].y += v[k].x * tilt.x + v[k].z * tilt.y
-			arr[Mesh.ARRAY_VERTEX] = v
-			arr[Mesh.ARRAY_NORMAL] = null
-			var st2 := SurfaceTool.new()
-			st2.create_from_arrays(arr)
-			st2.generate_normals()
-			parts.append([st2.commit(), Transform3D(Basis(Vector3.UP, rng.randi_range(0, 5) * 0.12), at), mat])
-	return compose(parts)
-
-
 ## A lava vent: a crusted cone of slag around a pool of glowing magma, with
 ## glowing cracks running down its flanks. `glow` is the magma material.
 static func lava_vent(seed_value: int, crust: Material, glow: Material) -> ArrayMesh:
@@ -359,32 +306,6 @@ static func glass_tree(seed_value: int, bark: Material, crystal: Material) -> Ar
 	var crown := CrystalCluster.build(seed_value * 13, rng.randf_range(2.2, 3.2), 0.9)
 	parts.append([crown, trunk[6] - Vector3.UP * 0.2, crystal])
 	return compose(parts)
-
-
-# --- Stonehorn Highlands ---------------------------------------------------
-
-## A weathered stone stack: lumpy, leaning layers of rock piled into a
-## pillar (replaces the old plain tapered spire). 26-34 m tall.
-static func stone_stack(seed_value: int, mat: Material) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var rings: Array = []
-	var h := rng.randf_range(24.0, 32.0)
-	var y := -1.0
-	var drift := Vector2.ZERO
-	var w := Color.WHITE
-	rings.append([y, 4.0, w])
-	while y < h:
-		var t := y / h
-		var r := lerpf(3.4, 1.3, t) * rng.randf_range(0.85, 1.15)
-		drift += Vector2(rng.randf_range(-0.25, 0.25), rng.randf_range(-0.25, 0.25))
-		rings.append([y, r, w, drift])
-		var step := rng.randf_range(1.6, 3.6)
-		rings.append([y + step * 0.75, r * rng.randf_range(0.72, 0.9), w, drift])
-		y += step
-	rings.append([h + 1.2, 1.7, w, drift])
-	rings.append([h + 2.4, 1.0, w, drift])
-	return compose([[lathe(rings, 8, seed_value, 0.22), Vector3.ZERO, mat]])
 
 
 # --- Pools -----------------------------------------------------------------

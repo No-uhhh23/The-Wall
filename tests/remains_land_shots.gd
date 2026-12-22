@@ -2,13 +2,16 @@ extends SceneTree
 ## The carcasses where they really lie beside the trails: the first one of each
 ## kind in every region, by day (and one more at night with --night).
 ##   LOAD_PACE=0 xvfb-run -a godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
-##     --script res://tests/remains_land_shots.gd -- --no-mobs --no-mount --no-loot --out=<dir> [--only=elk,ox] [--giants] [--night]
+##     --script res://tests/remains_land_shots.gd -- --no-mobs --no-mount --no-loot --out=<dir> [--only=elk,ox] [--giants] [--night] [--eye | --far]
+## --eye: a step away at a player's eye height. --far: from 30 m.
 
 const R := preload("res://scripts/beyond/beyond_remains.gd")
 var out := "user://shots"
 var only: PackedStringArray = []
 var hour := 10.0
 var giants := false
+var eye_level := false
+var far_off := false
 var scene: Node3D
 var cam: Camera3D
 
@@ -21,6 +24,10 @@ func _initialize() -> void:
 			only = a.substr(7).split(",")
 		elif a == "--night":
 			hour = 23.0
+		elif a == "--eye":
+			eye_level = true
+		elif a == "--far":
+			far_off = true
 		elif a == "--giants":
 			giants = true
 	_run.call_deferred()
@@ -70,7 +77,13 @@ func _run() -> void:
 		var from: Vector2 = scene.trails.point_at(trail.edge, trail.s)
 		var room: Vector2 = R.ROOM[p.who]
 		var at := Vector3(p.xz.x, scene.gen.height_at(p.xz.x, p.xz.y) + 0.35, p.xz.y)
-		await _shoot(at, (from - p.xz).normalized().rotated(0.5), room.y * 1.05 + 2.0, tag)
+		var away := room.y * 1.05 + 2.0
+		if eye_level:
+			away = room.y * 0.6 + 1.9
+		elif far_off:
+			away = 30.0
+		print("%s: slope %d degrees" % [tag, rad_to_deg(acos(scene.gen.normal_at(p.xz.x, p.xz.y).y))])
+		await _shoot(at, (from - p.xz).normalized().rotated(0.5), away, tag)
 	print("lying by the trails: ", tally)
 	if giants:
 		for mmi in scene.scatter.get_children():
@@ -85,7 +98,7 @@ func _run() -> void:
 
 func _shoot(at: Vector3, side: Vector2, far: float, tag: String) -> void:
 	var eye := at + Vector3(side.x, 0, side.y) * far
-	eye.y = maxf(scene.gen.height_at(eye.x, eye.z) + 1.9, at.y + far * 0.22)
+	eye.y = scene.gen.height_at(eye.x, eye.z) + 1.7 if eye_level or far_off else maxf(scene.gen.height_at(eye.x, eye.z) + 1.9, at.y + far * 0.22)
 	scene.player.global_position = eye
 	cam.global_position = eye
 	cam.look_at(at)

@@ -6,8 +6,10 @@ var _sun := Vector2(0.62, 0.5)     # on the painting (u, v from the top left)
 var _target := Vector2(0.62, 0.5)
 var _held_at := -99.0              # t when the sun was last dragged
 var _sand: Array = []
-var _birds: Array = []
+var _birds: Array = []           # vultures riding the warm air
+var _ink: Birds
 
+const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
 const HORIZON := 0.70              # where the land meets the sky on the painting
 
 
@@ -115,10 +117,12 @@ func _setup() -> void:
 		art_material.set_shader_parameter("mask", tex))
 	for i in 70:
 		_sand.append(_grain(art(rng.randf(), rng.randf_range(0.72, 1.0))))
+	_ink = Birds.new(Birds.VULTURE, 0.5)
+	_fx_mix.add_child(_ink)
 	for i in 3:
 		_birds.append({"c": art(rng.randf_range(0.2, 0.8), rng.randf_range(0.15, 0.4)),
-				"r": rng.randf_range(40.0, 110.0), "phase": rng.randf() * TAU, "sp": rng.randf_range(0.25, 0.5),
-				"s": rng.randf_range(0.8, 1.2)})
+				"r": rng.randf_range(90.0, 190.0), "a": rng.randf() * TAU, "sp": rng.randf_range(0.22, 0.34),
+				"phase": rng.randf() * TAU, "s": rng.randf_range(24.0, 38.0), "beat": 0.0, "power": 0.0})
 
 
 func _grain(at: Vector2) -> Dictionary:
@@ -144,6 +148,11 @@ func _tick(delta: float) -> void:
 			s.merge(g, true)
 	for b in _birds:
 		b.c.x += 6.0 * delta
+		b.a += b.sp * delta
+		# long glides, now and then a few slow strokes
+		var want := smoothstep(0.80, 0.92, sin(t * 0.55 + b.phase))
+		b.power = move_toward(b.power, want * 0.85, delta * 0.8)
+		b.beat += delta * 6.5
 
 
 func _draw_fx(ci: CanvasItem, additive: bool) -> void:
@@ -155,14 +164,13 @@ func _draw_fx(ci: CanvasItem, additive: bool) -> void:
 			var tail := Vector2(s.len * sc, 0)
 			ci.draw_line(s.pos - tail, s.pos, Color(1.0, 0.82, 0.58, 0.1 * light), 1.4 * sc, true)
 	else:
+		_ink.begin(Color(0.10, 0.05, 0.07), Color(0.35, 0.24, 0.30).lerp(Color(0.86, 0.60, 0.46), light))
 		for b in _birds:
-			var a: float = t * b.sp + b.phase
-			var p: Vector2 = b.c + Vector2(cos(a) * b.r, sin(a) * b.r * 0.3) * sc
-			var flap: float = sin(t * 4.0 + b.phase) * 5.0 * b.s * sc
-			var w: float = 12.0 * b.s * sc
-			var col := Color(0.1, 0.05, 0.07, 0.8)
-			ci.draw_polyline(PackedVector2Array([p + Vector2(-w, -flap), p + Vector2(-w * 0.45, -flap * 0.1 - 1.5 * sc), p,
-					p + Vector2(w * 0.45, -flap * 0.1 - 1.5 * sc), p + Vector2(w, -flap)]), col, 2.0 * sc, true)
+			var p: Vector2 = b.c + _ink.flat(Vector3(cos(b.a), 0.06 * sin(t * 0.3 + b.phase), sin(b.a)) * b.r * sc)
+			var near: float = 1.0 - 0.14 * sin(b.a)
+			var rock := 0.07 * sin(t * 1.3 + b.phase) + 0.04 * sin(t * 2.9 + b.phase * 2.0)
+			_ink.add(p, b.s * near * sc, b.a + PI * 0.5, 0.0, 0.34 + rock, b.beat, b.power)
+		_ink.flush()
 
 
 func _on_press(pos: Vector2) -> void:

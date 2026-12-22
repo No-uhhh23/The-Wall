@@ -144,10 +144,11 @@ static func _place(parent: Node, mesh: Mesh, pos: Vector3, mat_key: String, rot_
 	return mi
 
 
-static func _add_body(mi: MeshInstance3D, shape: Shape3D) -> void:
+static func _add_body(mi: MeshInstance3D, shape: Shape3D, mat_key: String) -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
+	TownMesh.Underfoot.tag(cs, mat_key)
 	body.add_child(cs)
 	mi.add_child(body)
 
@@ -159,7 +160,7 @@ static func box(parent: Node, pos: Vector3, size: Vector3, mat_key: String, rot_
 	if collide:
 		var s := BoxShape3D.new()
 		s.size = size
-		_add_body(mi, s)
+		_add_body(mi, s, mat_key)
 	return mi
 
 
@@ -175,7 +176,7 @@ static func cyl(parent: Node, pos: Vector3, radius: float, height: float, mat_ke
 		var s := CylinderShape3D.new()
 		s.radius = maxf(radius, m.top_radius)
 		s.height = height
-		_add_body(mi, s)
+		_add_body(mi, s, mat_key)
 	return mi
 
 
@@ -197,6 +198,7 @@ static func sphere(parent: Node, pos: Vector3, radius: float, mat_key: String, s
 		body.position = pos
 		var cs := CollisionShape3D.new()
 		cs.shape = s
+		TownMesh.Underfoot.tag(cs, mat_key)
 		body.add_child(cs)
 		parent.add_child(body)
 	return mi
@@ -212,7 +214,7 @@ static func roof(parent: Node, pos: Vector3, size: Vector3, mat_key: String) -> 
 		Vector3(-size.x / 2, -size.y / 2, -size.z / 2), Vector3(size.x / 2, -size.y / 2, -size.z / 2),
 		Vector3(0, size.y / 2, -size.z / 2), Vector3(-size.x / 2, -size.y / 2, size.z / 2),
 		Vector3(size.x / 2, -size.y / 2, size.z / 2), Vector3(0, size.y / 2, size.z / 2)])
-	_add_body(mi, s)
+	_add_body(mi, s, mat_key)
 	return mi
 
 

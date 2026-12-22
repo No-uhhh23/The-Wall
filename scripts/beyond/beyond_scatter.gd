@@ -107,7 +107,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 5
+const PLAN_VERSION := 7
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -273,7 +273,9 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			color = rock_color.lightened(_rng.randf_range(-0.1, 0.15))
 			if b == BeyondWorldGen.Biome.DEEPWOOD:
 				color = color.lerp(Color(0.25, 0.4, 0.2), 0.4)
-			basis = Basis.from_euler(Vector3(_rng.randf() * TAU, yaw, _rng.randf() * TAU))
+			# Settled into the slope it lies on, a little askew.
+			basis = BeyondGroundCover._basis_up(Vector3.UP.lerp(nrm, 0.7).normalized()) * Basis.from_euler(
+				Vector3(_rng.randf_range(-0.3, 0.3), yaw, _rng.randf_range(-0.3, 0.3)))
 			shape_key = "boulder"
 		Kind.SPIRE:
 			s = _rng.randf_range(0.8, 2.2)
@@ -305,6 +307,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			basis = BeyondGroundCover._basis_up(nrm) * Basis(Vector3.UP, yaw)
 		Kind.BASALT:
 			s = _rng.randf_range(0.8, 1.4)
+			color = Color(0.82, 0.93, 1.0)   # the photo is brown; basalt is blue-grey
 			shape_key = "basalt"
 		Kind.VENT:
 			s = _rng.randf_range(0.8, 1.3)
@@ -326,6 +329,8 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		sink = 0.2
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
 	var key: int = kind * 16 + (pool_variant if pool_variant >= 0 else _rng.randi() % _mesh_counts[kind])
+	if kind == Kind.BOULDER:
+		key = kind * 16 + BeyondRocks.variant_for(b, hash(Vector2i(int(x), int(z))) & 0xffff)
 	var species := _species(kind, b, key % 16)
 	if species != "":
 		xf.origin.y = y - 0.08 * s
@@ -513,35 +518,27 @@ func _make_meshes() -> void:
 		await Pace.rest("scatter: crystals")
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.CRYSTAL] = crystal_meshes
-	# Boulders: rounded, flat-bottomed and blocky.
-	await Pace.rest("scatter: meshes")
-	_meshes[Kind.BOULDER] = [
-		_compose([[_lumpy(_sphere(1.0, 9, 6), 0.3, 14), Vector3.ZERO, stone]]),
-		_compose([[_lumpy(_ellipsoid(1.2, 1.3, 8, 5), 0.35, 43), Vector3.ZERO, stone]]),
-		_compose([[_lumpy(_sphere(1.0, 6, 4), 0.25, 44), Vector3.ZERO, stone]]),
-	]
-	# Outcrops: a few angular slabs of bedrock leaning together.
-	await Pace.rest("scatter: meshes")
-	_meshes[Kind.OUTCROP] = [
-		_compose([
-			[_lumpy(_ellipsoid(1.3, 1.6, 6, 4), 0.3, 45), Vector3(0, 0.2, 0), stone],
-			[_lumpy(_ellipsoid(0.9, 2.2, 5, 4), 0.3, 46), Transform3D(Basis(Vector3.FORWARD, 0.35), Vector3(1.0, 0.5, 0.3)), stone],
-			[_lumpy(_ellipsoid(0.8, 1.2, 6, 3), 0.3, 47), Vector3(-0.9, 0.0, -0.6), stone],
-		]),
-		_compose([
-			[_lumpy(_ellipsoid(1.6, 1.1, 7, 4), 0.3, 48), Vector3(0, 0.1, 0), stone],
-			[_lumpy(_ellipsoid(1.0, 1.0, 6, 4), 0.3, 49), Vector3(0.9, 0.5, -0.8), stone],
-		]),
-	]
+	# Boulders and outcrops (BeyondRocks): every cut of stone, three sculpts each.
+	var boulders := []
+	for cut in BeyondRocks.Cut.size():
+		for k in BeyondRocks.PER_CUT:
+			await Pace.rest("scatter: rocks")
+			boulders.append(BeyondRocks.boulder(140 + cut * 10 + k, cut, stone))
+	_meshes[Kind.BOULDER] = boulders
+	var outcrops := []
+	for k in 4:
+		await Pace.rest("scatter: rocks")
+		outcrops.append(BeyondRocks.outcrop(180 + k, stone))
+	_meshes[Kind.OUTCROP] = outcrops
 	# Fallen log: a lying trunk with a snapped branch.
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.LOG] = [_compose([
 		[_lumpy(_cyl(0.32, 0.42, 6.0, 7, 3), 0.08, 50), Transform3D(Basis(Vector3.FORWARD, PI * 0.5), Vector3(0, 0.38, 0)), logwood],
 		[_cyl(0.06, 0.12, 1.4, 5), Transform3D(Basis(Vector3.RIGHT, -0.8), Vector3(0.8, 0.7, -0.45)), logwood],
 	])]
-	# Spire: a weathered stack of leaning stone layers (BeyondShapes).
+	# Spire: a weathered stack of leaning stone layers.
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.SPIRE] = [BeyondShapes.stone_stack(15, stone), BeyondShapes.stone_stack(16, stone), BeyondShapes.stone_stack(17, stone)]
+	_meshes[Kind.SPIRE] = [BeyondRocks.stack(15, stone), BeyondRocks.stack(16, stone), BeyondRocks.stack(17, stone)]
 	# Shard: clusters of ice (Frostpeaks) and obsidian (Ashen), CrystalCluster druses.
 	var gloss := stone.duplicate() as StandardMaterial3D
 	gloss.roughness = 0.25
@@ -564,6 +561,7 @@ func _make_meshes() -> void:
 	painted.vertex_color_use_as_albedo = true
 	painted.vertex_color_is_srgb = true
 	painted.roughness = 0.9
+	var columns := stone.duplicate() as StandardMaterial3D      # basalt
 	var magma: Material = _magma()   # flat molten orange: toon glow washed out to peach
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.HOODOO] = [BeyondShapes.hoodoo(61, sandstone), BeyondShapes.hoodoo(62, sandstone), BeyondShapes.hoodoo(63, sandstone)]
@@ -573,7 +571,11 @@ func _make_meshes() -> void:
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.BONES] = REMAINS.giants(BeyondWorldGen.Biome.BADLANDS)
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.BASALT] = [BeyondShapes.basalt(71, painted), BeyondShapes.basalt(72, painted), BeyondShapes.basalt(73, painted)]   # dark toon basalt, not the photo rock
+	var basalts := []
+	for k in 5:
+		basalts.append(BeyondRocks.basalt(71 + k, columns))
+		await Pace.rest("scatter: rocks")
+	_meshes[Kind.BASALT] = basalts
 	await Pace.rest("scatter: meshes")
 	_meshes[Kind.VENT] = [BeyondShapes.lava_vent(74, painted, magma), BeyondShapes.lava_vent(75, painted, magma)]
 	await Pace.rest("scatter: meshes")
@@ -603,7 +605,7 @@ func _make_meshes() -> void:
 		_restyle({bark: NatureMats.bark("oak"), pinebark: NatureMats.bark("pine"), leaf: NatureMats.leaves("broadleaf"),
 			needle: NatureMats.leaves("needles"), shrub: NatureMats.leaves("shrub"),
 			deadwood: NatureMats.bark("dead"), logwood: NatureMats.bark("dead"),
-			stone: rock, gloss: _art.from_standard(gloss) if _art else gloss,
+			stone: BeyondRocks.material("boulder"), columns: BeyondRocks.material("basalt"), gloss: _art.from_standard(gloss) if _art else gloss,
 			sandstone: _banded(rock), painted: _art.from_standard(painted) if _art else painted})
 	elif _art:
 		_restyle({bark: _art.toon(_art.PALETTE.wood_dark), pinebark: _art.toon(_art.PALETTE.wood_dark),
@@ -612,7 +614,7 @@ func _make_meshes() -> void:
 			shrub: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
 			deadwood: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
 			logwood: _art.from_standard(logwood),
-			stone: _art.from_standard(stone), gloss: _art.from_standard(gloss),
+			stone: _art.from_standard(stone), columns: _art.from_standard(columns), gloss: _art.from_standard(gloss),
 			sandstone: _art.from_standard(sandstone), painted: _art.from_standard(painted)})
 
 

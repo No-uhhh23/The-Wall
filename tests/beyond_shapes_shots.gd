@@ -44,7 +44,7 @@ func _initialize() -> void:
 	var meshes := [
 		[BeyondShapes.hoodoo(1, vc), Vector3(-36, 0, 0)],
 		[BeyondShapes.hoodoo(2, vc), Vector3(-28, 0, -6)],
-		[BeyondShapes.stone_stack(3, vc), Vector3(-18, 0, -14)],
+		[BeyondRocks.stack(3, vc), Vector3(-18, 0, -14)],
 		[BeyondShapes.basalt(4, vc), Vector3(-8, 0, 0)],
 		[BeyondShapes.lava_vent(5, vc, glow), Vector3(4, 0, 2)],
 		[load("res://models/remains/giant_spine.res"), Vector3(20, 0, -4)],

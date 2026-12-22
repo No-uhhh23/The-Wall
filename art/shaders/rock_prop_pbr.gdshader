@@ -19,6 +19,12 @@ uniform float detail_end = 70.0;
 uniform bool one_rock = false;   // pieces of one cliff: never the alternate rock
 // 0 = ignore the instance colour; 1 = tint fully by it (relative to grey).
 uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
+// For BeyondRocks meshes (scripts/beyond/beyond_rocks.gd); off for all others.
+uniform bool piece_uv = false;   // UV.x = depth in a crack, UV.y = random per piece
+uniform bool own_up = false;     // "above the ground" follows the instance's own up axis
+uniform float damp_height = 0.9; // metres of damp stone above the ground line
+uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
+uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
 
 // Ground on top of rocks per biome (moss on the grass ones).
 const int CAP_OF[8] = int[8](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND);
@@ -30,6 +36,8 @@ varying flat int v_biome;
 varying flat int v_alt;
 varying float v_seed;
 varying float v_snow;
+varying vec3 v_up;
+varying flat vec3 v_match;
 
 float hash13(vec3 p) {
 	p = fract(p * 0.1031);
@@ -50,7 +58,18 @@ void vertex() {
 	}
 	v_biome = best;
 	v_seed = hash13(floor(v_origin * 3.0) + 0.5);
-	v_alt = v_seed > 0.7 && !one_rock ? 1 : 0;
+	v_alt = v_seed > 0.7 && !one_rock && !(ground_match > 0.0 && best == L_ASH) ? 1 : 0;   // no red strata loose on black ash
+	v_up = own_up ? normalize(MODEL_MATRIX[1].xyz) : vec3(0.0, 1.0, 0.0);
+	v_match = vec3(1.0);
+	if (ground_match > 0.0) {
+		// Average colour of the ground here over that of the rock (last mips).
+		vec3 ga = textureLod(albedo_height, vec3(0.5, 0.5, float(CAP_OF[best])), 9.0).rgb * GROUND_TINT[best];
+		vec3 ra = textureLod(albedo_height, vec3(0.5, 0.5, float(v_alt == 1 ? ROCK_ALT[best] : ROCK_OF[best])), 9.0).rgb * ROCK_TINT[best];
+		// Mostly its brightness: stones on grass should not turn green.
+		float lum = dot(ga, vec3(0.333)) / max(dot(ra, vec3(0.333)), 0.02);
+		vec3 want = mix(vec3(lum), ga / max(ra, vec3(0.02)), 0.3);
+		v_match = mix(vec3(1.0), clamp(want, 0.5, 1.8), ground_match);
+	}
 	v_snow = max(bw_at(wa, wb, 2), smoothstep(185.0, 235.0, v_origin.y));
 }
 
@@ -60,12 +79,14 @@ void fragment() {
 	float dist = length(VERTEX);
 	float detail = 1.0 - smoothstep(detail_end * 0.6, detail_end, dist);
 	vec2 off = vec2(v_seed * 37.0, fract(v_seed * 13.7) * 41.0);
+	if (piece_uv) off += vec2(UV.y * 19.0, UV.y * 31.0);
 
 	int layer = v_alt == 1 ? ROCK_ALT[v_biome] : ROCK_OF[v_biome];
 	Surf r = rock_tri(layer, p, dFdx(p), dFdy(p), wn, rock_tile * (0.85 + v_seed * 0.4), off, detail, normal_strength);
 	vec3 tint = ROCK_TINT[v_biome] * (0.86 + fract(v_seed * 7.31) * 0.28);
 	vec3 ic = COLOR.rgb / max(dot(COLOR.rgb, vec3(0.3333)), 1e-3);
-	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint);
+	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match;
+	if (piece_uv) r.albedo *= (0.85 + UV.y * 0.3) * (1.0 - 0.6 * clamp(UV.x, 0.0, 1.0));
 
 	// Cap of ground on the upward faces, broken up by noise.
 	vec4 nm = noise4(p.xz + v_origin.zx, 9.0);
@@ -74,6 +95,13 @@ void fragment() {
 	int cap_layer = CAP_OF[v_biome];
 	if (v_snow > 0.3) { cap_layer = L_SNOW; cap = max(cap, smoothstep(0.25, 0.6, up) * v_snow); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }
+	float above = dot(p - v_origin, v_up);
+	vec3 cap_n = wn;
+	if (bury_height > 0.0) {
+		float heap = 1.0 - smoothstep(0.0, bury_height, above + (nm.b - 0.5) * bury_height * 1.2);
+		cap = max(cap, heap);
+		cap_n = normalize(mix(wn, v_up, heap * 0.75));   // heaped ground catches the light like the ground
+	}
 	Surf result = r;
 	if (cap > 0.01) {
 		vec2 uv = (p.xz + off) / 3.0;
@@ -81,20 +109,19 @@ void fragment() {
 		Surf c;
 		c.albedo = a.rgb * GROUND_TINT[v_biome];
 		c.height = a.a;
-		c.n = wn;
+		c.n = cap_n;
 		c.rough = 0.9;
 		if (detail > 0.0) {
 			vec4 t = texture(normal_rough, vec3(uv, float(cap_layer)));
 			vec3 tn = unpack_n(t, 1.0);
-			c.n = normalize(mix(wn, normalize(vec3(tn.x, 0.0, -tn.y) + wn * tn.z), detail));
+			c.n = normalize(mix(cap_n, normalize(vec3(tn.x, 0.0, -tn.y) + cap_n * tn.z), detail));
 			c.rough = t.b;
 		}
 		result = hblend(r, c, cap, 0.15);
 	}
 
 	// Damp, darker stone near the ground line.
-	float ground_y = v_origin.y;
-	float damp = 1.0 - smoothstep(0.0, 0.9, p.y - ground_y + (nm.b - 0.5) * 0.6);
+	float damp = 1.0 - smoothstep(0.0, damp_height, above + (nm.b - 0.5) * damp_height * 0.67);
 	result.albedo *= 1.0 - damp * 0.3;
 	result.rough = mix(result.rough, 0.6, damp * 0.5);
 

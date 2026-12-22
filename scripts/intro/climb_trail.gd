@@ -62,6 +62,7 @@ signal built
 var is_built := false
 
 var _walk_faces := PackedVector3Array()   # collision triangles
+var _plank_faces := PackedVector3Array()  # the timbered stretches, which sound hollow
 var _wall_faces := PackedVector3Array()
 ## Railing runs (post feet), kept for the scenery pass.
 var rail_runs: Array = []
@@ -483,7 +484,7 @@ func _planks(st: SurfaceTool, a_in: Vector3, b_in: Vector3, b_out: Vector3, a_ou
 		_tri(st, p0, p1, q1, Vector3.UP)
 		_tri(st, p0, q1, q0, Vector3.UP)
 	st.set_color(Color(0.34, 0.25, 0.17))
-	_walk_faces.append_array([a_in, b_in, b_out, a_in, b_out, a_out])
+	_plank_faces.append_array([a_in, b_in, b_out, a_in, b_out, a_out])
 
 
 ## A flat ledge past the end of a leg. dir points the way the leg was going.
@@ -730,14 +731,16 @@ func _build_collision() -> void:
 	var body := StaticBody3D.new()
 	body.name = "TrailBody"
 	add_child(body)
-	var cs := CollisionShape3D.new()
-	var shape := ConcavePolygonShape3D.new()
-	shape.backface_collision = true
-	var faces := _walk_faces.duplicate()
-	faces.append_array(_wall_faces)
-	shape.set_faces(faces)
-	cs.shape = shape
-	body.add_child(cs)
+	for part: Array in [[_walk_faces + _wall_faces, "=dirt"], [_plank_faces, "=bridge"]]:
+		if (part[0] as PackedVector3Array).is_empty():
+			continue
+		var cs := CollisionShape3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(part[0])
+		cs.shape = shape
+		TownMesh.Underfoot.tag(cs, part[1])
+		body.add_child(cs)
 
 
 # ----------------------------------------------------------------- helpers

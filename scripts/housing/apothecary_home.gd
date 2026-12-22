@@ -101,6 +101,11 @@ func build(town: Node3D) -> void:
 	Garden.fairy_door(tm, _on(x1 - 0.3, z0 + 3.2), -90.0)
 	Garden.fairy_door(tm, _on(x0 + 0.3, z0 + 9.5), 90.0)
 	Garden.pebbles(wall, _gy, FIELD, PATH_HALF)
+	var step := FIELD.position.y                    # it sounds like a pebble path too
+	while step < FIELD.end.y + 1.0:
+		var at := Vector3(Garden.path_x(step), _gy(Garden.path_x(step), step), step)
+		TownMesh.Underfoot.patch(self, Transform3D(Basis(), at), Vector2(PATH_HALF, 0.6), "gravel")
+		step += 1.2
 	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
 	await Pace.rest("apothecary: wall stones")
 	_sign(tm, SIGN, 14.0)
