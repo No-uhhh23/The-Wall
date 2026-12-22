@@ -20,6 +20,8 @@ func _initialize() -> void:
 		print("  %s (%s) at %s" % [p.name, p.sub, (p.xz as Vector2).round()])
 	var missing: Array = []
 	for s: Dictionary in outpost.find_child("Town", true, false)._building_specs():
+		if s.name in TownBuilder.GONE:
+			continue
 		var first := String(s.get("title", "")).get_slice("\n", 0).strip_edges()
 		if first != "" and not places.any(func(p: Dictionary) -> bool: return String(p.name).begins_with(first) and (p.xz as Vector2).distance_to(Vector2(s.pos.x, s.pos.z)) < 25.0):
 			missing.append(s.name)

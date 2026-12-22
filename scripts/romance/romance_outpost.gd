@@ -361,7 +361,7 @@ func _spot(at: String, key: String) -> Dictionary:
 		"wallgate":
 			return _facing(hosts.spot("TourWallGate"), Vector3(0.6, 0, 1).normalized(), 5.0)
 	var door: String = {"bakery": "Bakery", "tavern": "LedgeTavern", "chapel": "Chapel", "lodge": "WardenLodge", "scribe": "Scribe",
-		"bath": "Bathhouse", "tailor": "Tailor"}.get(at, "LedgeTavern")
+		"bath": "Bathhouse", "plot": "LanternGarden"}.get(at, "LedgeTavern")
 	return _by_door(door, 1.6 + jog * 0.5)
 
 

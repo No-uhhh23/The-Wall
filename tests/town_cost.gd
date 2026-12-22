@@ -15,7 +15,7 @@ func _initialize() -> void:
 	world.add_child(cam)
 	for i in 10: await process_frame
 	var town := world.find_child("Town", true, false) as TownBuilder
-	while town.buildings.size() < 40 or town.cache_status == "": await process_frame
+	while town.buildings.size() < 39 or town.cache_status == "": await process_frame
 	for i in 10: await process_frame
 	print("STAT ready ", Time.get_ticks_msec() - t0, " ", town.cache_status, " anim ", town.anim._items.size())
 	var pl := world.get_node_or_null("Player")
