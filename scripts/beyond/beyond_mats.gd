@@ -192,11 +192,15 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 			one._surfaces[key] = surfaces[key]
 			_fill(one, am, {})
 			await Pace.rest("%s: surface" % node_name)
+			if not is_instance_valid(parent):
+				return   # the land was left while still being built
 		var mi := MeshInstance3D.new()
 		mi.name = node_name
 		mi.mesh = am
 		parent.add_child(mi)
 		await Pace.rest("%s: mesh" % node_name)
+		if not is_instance_valid(parent):
+			return   # the land was left while still being built
 	if not shapes.is_empty():
 		var body := StaticBody3D.new()
 		body.name = node_name + "Body"
@@ -209,6 +213,8 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 			body.add_child(cs)
 			if i % 16 == 15:
 				await Pace.rest("%s: shapes" % node_name)
+				if not is_instance_valid(parent):
+					return   # the land was left while still being built
 	# little plants and clay pots placed with tm.herb() / tm.pot()
 	tm.commit_rugs(parent)
 	tm.herbs.commit(parent)

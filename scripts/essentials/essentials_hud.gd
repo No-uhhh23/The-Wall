@@ -51,6 +51,7 @@ var _beyond_label: Control
 
 func _init() -> void:
 	layer = 8
+	add_to_group(DialogueBox.HUD_GROUP)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 
