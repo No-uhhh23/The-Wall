@@ -1897,7 +1897,15 @@ finely in Python, its light baked with Cycles, and the game only shows it.
 - **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
   `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
   cave leave the rock out (render layer 20) and light only people and doorways
-  (`LIT_LAYER`, 19). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+  (`LIT_LAYER`, 19; people: next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+- **People** (`cave_people_light.gd`, Dec 22; Noah saw Lily midnight blue before bright rock): two soft
+  lights at the player, mixed from the baked light where they stand (`models/cave/people_light.res`,
+  written by `tools/cave/people_light.gd`, which `pack.gd` runs), leave out rock and doorways. The
+  sky's ambient light is swapped for the cave's `dark`. Lanterns' real lights now reach only doorways.
+  Only the ground round the player is right: someone else more than about 9 m away gets the ambient light only.
+  Check: `cave_shots.gd -- <out> p_hall,p_crack 12,19.2,21 lily` with `--rendering-method forward_plus`.
+- **No mirrored or smeared rock** (`cave_rock`): side planes turn with the wall (`turn`), planes seen edge on
+  are left out (`real`), loose ground stays off steep rock.
 - **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
   `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
   distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).

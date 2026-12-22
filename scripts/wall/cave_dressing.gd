@@ -86,6 +86,7 @@ static func _darkness(root: Node3D) -> void:
 		p.intensity = 0.35
 		p.blend_distance = 14.0
 		p.max_distance = 120.0
+		p.add_to_group("cave_probes")      # CavePeopleLight sets their ambient light
 		root.add_child(p)
 
 
@@ -418,6 +419,14 @@ class CaveAir:
 			# Forward+ tints fog by the sky (aerial perspective): inside that
 			# turned the dark into a pale blue haze over every wall.
 			_env.fog_aerial_perspective = lerpf(we2.fog_aerial_perspective, 0.0, _k)
+			# People get the light the rock round them shows, not the outpost's sky.
+			var pl := get_tree().get_first_node_in_group("cave_people_light") as CavePeopleLight
+			if pl:
+				var amb := pl.ambient
+				var most := maxf(maxf(amb.x, amb.y), maxf(amb.z, 1e-4))
+				_env.ambient_light_color = we2.ambient_light_color.lerp(CavePeopleLight.to_color(amb / most), pl.weight)
+				_env.ambient_light_energy = lerpf(we2.ambient_light_energy, most, pl.weight)
+				_env.ambient_light_sky_contribution = lerpf(we2.ambient_light_sky_contribution, 0.0, pl.weight)
 		if _k <= 0.0 and not inside and not near:
 			_drop()
 
