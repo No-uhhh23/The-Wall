@@ -1386,17 +1386,8 @@ static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length
 
 
 static func cuirass(tm: TownMesh, p: Vector3, yaw: float, metal := "steel") -> void:
-	## A breastplate on a short stand.
-	_at(tm, p, yaw)
-	tm.cyl(Vector3.ZERO, 0.12, 0.02, "wood_dark", 8)
-	tm.cyl(Vector3.ZERO, 0.02, 0.3, "wood_dark", 5)
-	_flat(tm, Vector3(0, 0.26, 0), Vector3.ZERO, 0.65)
-	tm.lathe(Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.16, 0.0), Vector2(0.19, 0.1), Vector2(0.22, 0.24), Vector2(0.24, 0.32), Vector2(0.12, 0.38), Vector2(0, 0.39)], 12, metal)
-	tm.cyl(Vector3(0, 0.02, 0), 0.165, 0.03, "brass", 12, -1.0, false, false)
-	tm.pop()
-	for sx in [-1, 1]:
-		tm.blob(Vector3(sx * 0.2, 0.6, 0), Vector3(0.09, 0.06, 0.1), metal, 7, 4)
-	tm.pop()
+	## A breastplate on a short stand: the market's.
+	_market().cuirass(tm, p, yaw, metal)
 
 
 ## The stall itself, and its own versions of a few wares (loaded late: it uses us too).

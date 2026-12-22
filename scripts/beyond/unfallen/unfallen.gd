@@ -1,0 +1,363 @@
+class_name Unfallen
+extends Node3D
+## The Unfallen: a wave of light, taller than the Wall, that stopped one
+## heartbeat before it broke over the Hushback Mountains three hundred years
+## ago. Seen from the whole land beyond. A road runs through it (the Middle
+## Door), in it hangs a great hall where it is still that afternoon, and from
+## the stone palm at the top of the hall a current climbs to its crest.
+##
+##   Unfallen.attach(beyond)      # one line in beyond.gd
+##
+## From afar it is two meshes with one material (models/beyond/unfallen,
+## sculpted by tools/unfallen/, see README there) that take the sky's colours
+## every frame. The rest (UnfallenHall, UnfallenCrest) is built in slices when
+## the player first comes within BUILD_RANGE, and put away beyond HIDE_RANGE.
+##
+## Once a day, as the sun goes, it slips: a pulse of light from foot to lip, a
+## low sound, and the shadows in its walls come one step nearer.
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Foley := preload("res://scripts/polish/foley.gd")
+const Underfoot := preload("res://scripts/polish/underfoot_tag.gd")
+const FOLDER := "res://models/beyond/unfallen/"
+const AT := Vector3(-180, 0, -2070)
+const BUILD_RANGE := 900.0
+const HIDE_RANGE := 1500.0
+const SLIP_HOUR := 19.0
+const SLIP_SECONDS := 13.0
+const INSIDE_LAYER := 1 << 16            # what only the lights in the hall touch
+const SHELL_LAYER := 1 << 17             # the walls of the road and the hall
+const STRIDE := 0.72                       # metres the shadows come nearer with each slip
+## Local places (tools/unfallen/wave.py: CREST, ROAD; inside.py: HALL).
+const CREST := Vector3(409.6, 1280.9, 74.1)
+const HALL := Vector3(0, 100, -190)
+const HALL_RADIUS := 46.0
+const SOUTH := 28.0
+const NORTH := -540.0
+const ROAD: Array[Vector2] = [Vector2(-510, 40), Vector2(-242, 100), Vector2(-138, 100), Vector2(-90, 98), Vector2(30, 90)]
+
+var gen: Object                            # BeyondWorldGen, or anything with height_at(x, z)
+var player: Node3D
+var far_material: ShaderMaterial
+var inside_material: ShaderMaterial
+var lights: Array[ShaderMaterial] = []     # the standing daylight, wants flow_time
+var hall: Node3D
+var crest: Node3D
+var near: Node3D
+var built := false
+signal slipped
+signal whole
+
+var _day_night: Node
+var _air: Node
+var _flow := 0.0
+var _slip_t := -1.0
+var _last_hour := -1.0
+var _check := 0.0
+var _building := false
+var _indoors := 0.0                        # how far that day's air has closed round the camera
+var _old_air: Environment
+var _seen_from := Vector3.INF
+
+
+static func attach(beyond: Node3D) -> Unfallen:
+	var u := Unfallen.new()
+	u.name = "Unfallen"
+	u.position = AT
+	u.gen = beyond.get("gen")
+	u.player = beyond.get("player")
+	beyond.add_child(u)
+	return u
+
+
+func _ready() -> void:
+	add_to_group("unfallen")
+	process_priority = 60          # after DayNight and BeyondAtmosphere have set the hour's air
+	far_material = ShaderMaterial.new()
+	far_material.shader = load("res://art/shaders/unfallen.gdshader")
+	far_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	far_material.set_shader_parameter("held_tex", load("res://textures/unfallen/held_day.webp"))
+	_far("wave", self)
+	_far("crown", self)
+	_last_hour = WorldTime.hour()
+	_follow_sky()
+
+
+func _far(what: String, parent: Node3D) -> MeshInstance3D:
+	var m := MeshInstance3D.new()
+	m.name = what.capitalize()
+	m.mesh = load(FOLDER + what + ".res")
+	m.material_override = far_material
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # it would put half the land in the dark
+	m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	parent.add_child(m)
+	return m
+
+
+static func road_y(z: float) -> float:
+	if z <= ROAD[0].x:
+		return ROAD[0].y
+	for i in ROAD.size() - 1:
+		if z <= ROAD[i + 1].x:
+			return lerpf(ROAD[i].y, ROAD[i + 1].y, inverse_lerp(ROAD[i].x, ROAD[i + 1].x, z))
+	return ROAD[-1].y
+
+
+## Under the wave, in its road or its hall (world place): no weather comes in.
+static func covers(at: Vector3) -> bool:
+	var p := at - AT
+	if p.z > SOUTH or p.z < NORTH or p.y > 300.0:
+		return false
+	return absf(p.x) < 15.0 or Vector2(p.x, p.z).distance_to(Vector2(HALL.x, HALL.z)) < HALL_RADIUS + 12.0
+
+
+## On the old paving of the road (world place).
+static func paved(x: float, z: float) -> bool:
+	return absf(x - AT.x) < 3.1 and z < AT.z + SOUTH + 32.0 and z > AT.z + NORTH - 22.0
+
+
+## Height of the land under a local spot.
+func ground(x: float, z: float) -> float:
+	if gen and gen.has_method("height_at"):
+		return float(gen.height_at(AT.x + x, AT.z + z))
+	return road_y(z)
+
+
+func _process(delta: float) -> void:
+	_flow += delta
+	_follow_sky()
+	_watch_the_hour()
+	if _slip_t >= 0.0:
+		_run_slip(delta)
+	_keep_that_day(delta)
+	for m in lights:
+		m.set_shader_parameter("flow_time", _flow)
+	if inside_material:
+		inside_material.set_shader_parameter("flow_time", _flow)
+	_check -= delta
+	if _check > 0.0 or not is_instance_valid(player):
+		return
+	_check = 0.5
+	var p := player.global_position - global_position
+	var d := Vector2(p.x, p.z).length()
+	if not built and not _building and d < BUILD_RANGE:
+		build_near()
+	elif built:
+		var show_it := d < HIDE_RANGE
+		if near.visible != show_it:
+			near.visible = show_it
+
+
+## Everything up close. Awaitable; safe to call once.
+func build_near() -> void:
+	if _building or built:
+		return
+	_building = true
+	Pace.build_in_play()
+	await _build_all()
+	if _building:
+		_building = false
+		Pace.built_in_play()
+	if built:
+		whole.emit()
+
+
+func _exit_tree() -> void:
+	if _building:                  # left half way: the rest is never built
+		_building = false
+		Pace.built_in_play()
+
+
+func _build_all() -> void:
+	near = Node3D.new()
+	near.name = "Near"
+	add_child(near)
+	for f in ["mouths.res", "lining.res", "arm.res", "shaft.res", "wave_shape.res", "lining_shape.res", "arm_shape.res"]:
+		ResourceLoader.load_threaded_request(FOLDER + f)
+	await _loaded("wave_shape.res")
+	_far("mouths", near)
+	_solid("wave_shape.res", near, "stone")
+	await Pace.rest("unfallen: skin")
+	inside_material = ShaderMaterial.new()
+	inside_material.shader = load("res://art/shaders/unfallen_inside.gdshader")
+	inside_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	inside_material.set_shader_parameter("crowd_tex", load("res://textures/unfallen/crowd.webp"))
+	inside_material.set_shader_parameter("stride", _strides())
+	hall = UnfallenHall.new()
+	hall.name = "Hall"
+	hall.wave = self
+	near.add_child(hall)
+	await hall.build()
+	if not is_inside_tree():
+		return
+	crest = UnfallenCrest.new()
+	crest.name = "Crest"
+	crest.wave = self
+	near.add_child(crest)
+	await crest.build()
+	if not is_inside_tree():
+		return
+	LootCache.populate(near)
+	built = true
+
+
+## Waits until a file asked for in build_near is in, a frame at a time.
+func _loaded(file: String) -> Resource:
+	while ResourceLoader.load_threaded_get_status(FOLDER + file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
+		await get_tree().process_frame
+	return ResourceLoader.load_threaded_get(FOLDER + file)
+
+
+func _solid(file: String, parent: Node3D, underfoot: String) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.name = file.get_basename().to_pascal_case()
+	var cs := CollisionShape3D.new()
+	cs.shape = load(FOLDER + file)
+	Underfoot.tag(cs, underfoot)
+	body.add_child(cs)
+	parent.add_child(body)
+	return body
+
+
+# --- sky and weather ------------------------------------------------------------
+
+func _follow_sky() -> void:
+	if not is_instance_valid(_day_night):
+		_day_night = get_parent().get_node_or_null("DayNight")
+	if not is_instance_valid(_air):
+		_air = get_parent().get_node_or_null("BeyondAtmosphere")
+	far_material.set_shader_parameter("flow_time", _flow)
+	far_material.set_shader_parameter("night", WorldTime.night_amount())
+	var sky: ShaderMaterial = _day_night.sky_mat if _day_night else null
+	if sky:
+		var horizon: Color = (sky.get_shader_parameter("horizon_color") as Color).srgb_to_linear()
+		var zenith: Color = (sky.get_shader_parameter("zenith_color") as Color).srgb_to_linear()
+		far_material.set_shader_parameter("haze_color", Vector3(horizon.r, horizon.g, horizon.b))
+		far_material.set_shader_parameter("sky_top", Vector3(zenith.r, zenith.g, zenith.b))
+	var s := sun()
+	if is_instance_valid(s):
+		var c := s.light_color.srgb_to_linear() * s.light_energy
+		far_material.set_shader_parameter("sun_dir", s.global_basis.z)
+		far_material.set_shader_parameter("sun_light", Vector3(c.r, c.g, c.b))
+	var w: Dictionary = _air.weather if _air else {}
+	var amount := float(w.get("amount", 0.0))
+	far_material.set_shader_parameter("wet", amount)
+	far_material.set_shader_parameter("haze_max", 0.62 + 0.2 * amount)
+
+
+## Inside it is still that afternoon, whatever the hour or the weather out in the
+## land: the camera breathes the wave's own air, faded in over the first steps.
+func _keep_that_day(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	var out := get_world_3d().environment
+	if cam == null or out == null or not built:
+		return
+	var want := 0.0
+	if (crest as UnfallenCrest).riding:
+		want = 1.0
+	elif covers(cam.global_position):
+		var p := cam.global_position - global_position
+		var deep := minf(SOUTH - p.z, p.z - NORTH)
+		want = smoothstep(-2.0, 46.0, deep)
+	var jumped := cam.global_position.distance_to(_seen_from) > 20.0      # carried here, not walked
+	_seen_from = cam.global_position
+	_indoors = want if jumped else move_toward(_indoors, want, delta * 1.2)
+	if _indoors <= 0.0:
+		if _old_air and cam.environment == _old_air:
+			cam.environment = null
+		_old_air = null
+		return
+	if _old_air == null:
+		_old_air = out.duplicate()        # shares the sky; everything else on screen stays as set
+	if cam.environment != _old_air:
+		cam.environment = _old_air
+	var k := _indoors
+	_old_air.fog_light_color = out.fog_light_color.lerp(Color(0.93, 0.70, 0.42), k)
+	_old_air.fog_light_energy = lerpf(out.fog_light_energy, 0.75, k)
+	_old_air.fog_density = lerpf(out.fog_density, 0.0011, k)
+	_old_air.fog_aerial_perspective = lerpf(out.fog_aerial_perspective, 0.0, k)
+	_old_air.fog_sun_scatter = lerpf(out.fog_sun_scatter, 0.0, k)
+	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.70, 0.60), k)
+	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.46, k)
+	_old_air.ambient_light_sky_contribution = lerpf(out.ambient_light_sky_contribution, 0.0, k)
+
+
+# --- the daily slip ---------------------------------------------------------------
+
+func sun() -> DirectionalLight3D:
+	return _day_night.light if is_instance_valid(_day_night) else null
+
+
+func _strides() -> float:
+	return (WorldTime.day() + (1 if WorldTime.hour() >= SLIP_HOUR else 0)) * STRIDE
+
+
+func _watch_the_hour() -> void:
+	var h := WorldTime.hour()
+	var step := h - _last_hour
+	if _last_hour < SLIP_HOUR and h >= SLIP_HOUR and step < 0.5 and _slip_t < 0.0:
+		slip()
+	elif absf(step) > 0.5 and inside_material:   # slept, or another day loaded
+		inside_material.set_shader_parameter("stride", _strides())
+	_last_hour = h
+
+
+## It comes a hand's breadth nearer to breaking, and holds.
+func slip() -> void:
+	_slip_t = 0.0
+	slipped.emit()
+	if DisplayServer.get_name() == "headless" or not is_instance_valid(player):
+		return
+	var far := clampf(1.0 - player.global_position.distance_to(global_position + Vector3(0, 300, 0)) / 5000.0, 0.0, 1.0)
+	for s: Array in [["thunder_0", 0.36, -9.0], ["bell", 0.25, -20.0]]:
+		var a := AudioStreamPlayer.new()
+		a.bus = Foley.bus()
+		a.stream = Foley.stream(s[0])
+		a.pitch_scale = s[1]
+		a.volume_db = float(s[2]) + linear_to_db(0.12 + 0.88 * far * far)
+		add_child(a)
+		a.play()
+		a.finished.connect(a.queue_free)
+
+
+func _run_slip(delta: float) -> void:
+	_slip_t += delta
+	var k := _slip_t / SLIP_SECONDS
+	var glow := smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.7, 1.0, k))
+	for m: ShaderMaterial in [far_material, inside_material]:
+		if m:
+			m.set_shader_parameter("slip", k)
+			m.set_shader_parameter("slip_glow", glow)
+	if inside_material:
+		inside_material.set_shader_parameter("stride", _strides() - STRIDE * (1.0 - smoothstep(0.1, 0.5, k)))
+	var cam := get_viewport().get_camera_3d()
+	if cam and bool(GameSettings.get_value("camera_shake")):
+		var close := clampf(1.0 - cam.global_position.distance_to(global_position + Vector3(0, 100, 0)) / 1400.0, 0.0, 1.0) * glow
+		cam.h_offset = sin(_slip_t * 43.0) * 0.016 * close
+		cam.v_offset = sin(_slip_t * 37.0 + 1.0) * 0.022 * close
+	if k >= 1.0:
+		_slip_t = -1.0
+		for m: ShaderMaterial in [far_material, inside_material]:
+			if m:
+				m.set_shader_parameter("slip_glow", 0.0)
+		if cam:
+			cam.h_offset = 0.0
+			cam.v_offset = 0.0
+
+
+# --- nothing falls here -------------------------------------------------------------
+
+## Close to the wave a fall is slow, and slower near the ground, so its crest
+## can be left by stepping off.
+func _physics_process(_delta: float) -> void:
+	if not built or not (player is CharacterBody3D) or not player.is_physics_processing():
+		return
+	var b := player as CharacterBody3D
+	if b.velocity.y > -5.0 or b.is_on_floor():
+		return
+	var p := b.global_position - global_position
+	if absf(p.x) > 900.0 or p.z < -760.0 or p.z > 620.0:
+		return
+	var over := p.y - ground(p.x, p.z)
+	var in_hall := Vector2(p.x - HALL.x, p.z - HALL.z).length() < HALL_RADIUS + 4.0 and p.y < HALL.y + 180.0
+	b.velocity.y = maxf(b.velocity.y, -9.0 if in_hall else -lerpf(6.0, 34.0, clampf((over - 6.0) / 160.0, 0.0, 1.0)))

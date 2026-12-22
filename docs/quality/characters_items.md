@@ -331,226 +331,226 @@ The model on the ground and the icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| bramble pelt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| bear claw | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| barkplate | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| troll tusk | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| carver mandible | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| witch fetish | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wraith ash | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| mantis blade | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| aurochs hide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| stormhorn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| briar pelt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glowcap | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| spore sac | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wyrm scale | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| basilisk scale | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| strider leg | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| bog bile | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ember hide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prism antler | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| shimmer hide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| gryphon feather | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| gryphon talon | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| revenant steel | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| old coin | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| tarnished sigil | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prism shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| mossback scute | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| thornkin twig | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| dusk membrane | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| bat fang | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| centipede plate | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glass scute | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sandscale hide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| rimefang tooth | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crab shell | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| forgebound core | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warlord sigil | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic forge ember | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic frozen tear | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic sunscar banner | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| tyrant crown shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| hollow crown | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ember plate | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden core | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ironhide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wyrm fang | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| mother heart | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic frostfang | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic hollow seal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic dusk brand | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic glass eye | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic boar king | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic sunken eye | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic drowned idol | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| rough garnet | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| river pearl | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| moonstone | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| amber drop | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cut sapphire | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cut emerald | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cut ruby | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| star diamond | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| silver ingot | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| gold ingot | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| coin purse | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| silver goblet | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| gilded chalice | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| old war horn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| jewelled dagger hilt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ancient tablet | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wardens journal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wild honey | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wayfarers draught | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| emberroot brew | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| phoenix tears | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sunpetal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| shepherds bell | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| vale brooch | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ring of greenmeadow | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| harvest charm | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic first seed | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment vale | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess vale knight | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| nightshade | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| elderbark | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| fae lantern | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| rootbound band | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| hunters tooth necklace | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic heart of the grove | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess deepwood rook | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| frostbloom | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glacier salt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| silver icon | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| band of the long winter | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| yeti fur mantle clasp | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic everfrost lens | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment frostpeaks | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess frost queen | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| desert sage | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| desert rose | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sunscorched scarab | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| caravan ledger | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| scorpion ring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sunwards amulet | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic sunstone disc | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment badlands | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess badlands bishop | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| bogroot | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| fen pearl | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| drowned mans locket | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| marsh lights charm | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| toad king ring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic mirelight orb | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment mirefen | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess mire pawn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ashbloom | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| fire opal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| brimstone | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ashen mask | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cinderheart ring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| smiths ember pendant | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic forge heart | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment ashen | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess ashen king | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glasspetal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| singing crystal | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| starglass shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prismatic feather | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prism loop | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glass moth pendant | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic shard of the sky | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment shimmer | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess shimmer bishop | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| highland thistle | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| iron ore | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| clan torc | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| stonehide band | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warlords pendant | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic ram kings horn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment highlands | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chess highland rook | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crown shard sun | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crown shard moon | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crown shard star | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crown shard storm | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| lantern wick | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| lantern glass | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| lantern cage | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| royal seal ring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| amulet of the wall | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| oathbreaker ring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wanderers chess set | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sundered crown | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| first warden lantern | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| boar hide | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| thorn tusk | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glowmoss | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| meadow bloom | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| stalker pelt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| hollow fang | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| gloomsilk | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| weaver eye | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| rime pelt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| frost claw | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| glacial heart | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| wisp dust | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| frost wing | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| stinger venom | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| chitin plate | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| carrion feather | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| sunbleached skull | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| bog jelly | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| lurker eye | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| serpent scale | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| mire venom | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ember shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| imp horn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| slag core | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| obsidian chunk | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| molten heart | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| shimmer shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prism core | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| prism dust | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| ram wool | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| stonehorn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| runestone | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| crag moss | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| heartwood | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden antler | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic verdant crown | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| drake scale | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cinder heart | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| relic ashmaw fang | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| frostpeak pelt | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| cinder ore | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| map fragment deepwood | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| beacon shard | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| band of accord | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| hearthbread | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| minor tonic | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| greater tonic | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| trail rations | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret hedge crown | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret hermit lamp | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret icefall tear | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret thane oathring | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret vulture charm | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret ash mirror | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret glasswind feather | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret delvers horn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret first warden crown | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| secret smugglers coin | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil wall | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil wood | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil sun | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil bell | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil ember | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil prism | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| warden sigil horn | review | New model and icon; seen on the sheet, not each one lying in the world | |
-| old wardens chart | review | New model and icon; seen on the sheet, not each one lying in the world | |
+| bramble pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bear claw | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| barkplate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| troll tusk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| carver mandible | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| witch fetish | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wraith ash | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| mantis blade | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| aurochs hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| stormhorn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| briar pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glowcap | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| spore sac | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wyrm scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| basilisk scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| strider leg | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bog bile | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ember hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prism antler | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| shimmer hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| gryphon feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| gryphon talon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| revenant steel | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| old coin | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| tarnished sigil | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prism shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| mossback scute | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| thornkin twig | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| dusk membrane | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bat fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| centipede plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glass scute | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sandscale hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| rimefang tooth | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crab shell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| forgebound core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warlord sigil | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic forge ember | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic frozen tear | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic sunscar banner | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| tyrant crown shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| hollow crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ember plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ironhide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wyrm fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| mother heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic frostfang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic hollow seal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic dusk brand | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic glass eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic boar king | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic sunken eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic drowned idol | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| rough garnet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| river pearl | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| moonstone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| amber drop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cut sapphire | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cut emerald | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cut ruby | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| star diamond | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| silver ingot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| gold ingot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| coin purse | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| silver goblet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| gilded chalice | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| old war horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| jewelled dagger hilt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ancient tablet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wardens journal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wild honey | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wayfarers draught | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| emberroot brew | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| phoenix tears | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sunpetal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| shepherds bell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| vale brooch | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ring of greenmeadow | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| harvest charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic first seed | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment vale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess vale knight | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| nightshade | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| elderbark | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| fae lantern | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| rootbound band | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| hunters tooth necklace | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic heart of the grove | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess deepwood rook | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| frostbloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glacier salt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| silver icon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| band of the long winter | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| yeti fur mantle clasp | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic everfrost lens | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment frostpeaks | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess frost queen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| desert sage | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| desert rose | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sunscorched scarab | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| caravan ledger | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| scorpion ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sunwards amulet | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic sunstone disc | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment badlands | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess badlands bishop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bogroot | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| fen pearl | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| drowned mans locket | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| marsh lights charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| toad king ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic mirelight orb | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment mirefen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess mire pawn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ashbloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| fire opal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| brimstone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ashen mask | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cinderheart ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| smiths ember pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic forge heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment ashen | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess ashen king | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glasspetal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| singing crystal | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| starglass shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prismatic feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prism loop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glass moth pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic shard of the sky | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment shimmer | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess shimmer bishop | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| highland thistle | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| iron ore | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| clan torc | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| stonehide band | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warlords pendant | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic ram kings horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment highlands | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chess highland rook | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crown shard sun | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crown shard moon | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crown shard star | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crown shard storm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| lantern wick | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| lantern glass | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| lantern cage | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| royal seal ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| amulet of the wall | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| oathbreaker ring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wanderers chess set | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sundered crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| first warden lantern | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| boar hide | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| thorn tusk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glowmoss | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| meadow bloom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| stalker pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| hollow fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| gloomsilk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| weaver eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| rime pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| frost claw | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| glacial heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| wisp dust | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| frost wing | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| stinger venom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| chitin plate | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| carrion feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| sunbleached skull | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| bog jelly | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| lurker eye | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| serpent scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| mire venom | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ember shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| imp horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| slag core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| obsidian chunk | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| molten heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| shimmer shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prism core | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| prism dust | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| ram wool | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| stonehorn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| runestone | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| crag moss | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| heartwood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden antler | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic verdant crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| drake scale | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cinder heart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| relic ashmaw fang | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| frostpeak pelt | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| cinder ore | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| map fragment deepwood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| beacon shard | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| band of accord | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| hearthbread | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| minor tonic | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| greater tonic | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| trail rations | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret hedge crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret hermit lamp | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret icefall tear | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret thane oathring | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret vulture charm | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret ash mirror | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret glasswind feather | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret delvers horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret first warden crown | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| secret smugglers coin | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil wall | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil wood | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil sun | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil bell | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil ember | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil prism | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| warden sigil horn | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
+| old wardens chart | review | New model and icon; seen on the sheet, not each one lying in the world | good on the sheet |
 
 ## Potions
 
