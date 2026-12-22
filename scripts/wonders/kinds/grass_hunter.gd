@@ -11,19 +11,22 @@ var _at := Vector2(6, 6)
 var _way := Vector2(1, 0)
 var _speed := 0.0
 var _path := PackedVector3Array()      # where it has been: x, z, how flat still
+var _mark := Vector2.INF
 var _sulk := 0.0                       # seconds it stays away after a bite
 var _rustle := 0.0
 var _voice := 3.0
 var _patrol := 0.0
 var _stood: Array = []
+var _chaff: MultiMesh
+var _bits: Array = []                  # seeds it throws up as it runs
 
 
 func build() -> void:
 	_mat = look("tall_grass", "wonder_tall_grass")
 	var top := earth()
 	_mat.set_shader_parameter("low", Vector3(0.050, 0.062, 0.020))
-	_mat.set_shader_parameter("mid", top.lerp(Color(0.26, 0.29, 0.085), 0.75))
-	_mat.set_shader_parameter("high", top.lerp(Color(0.56, 0.47, 0.20), 0.85))
+	_mat.set_shader_parameter("mid", top.lerp(Color(0.33, 0.345, 0.13), 0.85))
+	_mat.set_shader_parameter("high", top.lerp(Color(0.74, 0.65, 0.36), 0.92))
 	var at: Array = []
 	while at.size() < 4600:
 		var a := rng.randf() * TAU
@@ -49,7 +52,7 @@ func build() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
 		var box := mi.mesh.get_aabb()
-		var tall := 0.95 if i != 4 else 1.25
+		var tall := 1.15 if i != 4 else 1.35
 		mi.basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s[2], tall / box.size.y * 1.35, s[2]))
 		mi.position = Vector3(s[0], g(s[0], s[1]) + tall - box.end.y * mi.basis.y.length(), s[1])
 		mi.visibility_range_end = 300.0
@@ -69,33 +72,60 @@ func build() -> void:
 	use_spot(Vector3(-0.7, float(_stood[4]) + 0.3, 0.3), 1.7, func() -> String: return "Pick up the collar" if not memory().get("kept", false) else ("Call it" if _sulk <= 0.0 else ""), _collar)
 	chest(Vector3(0.6, float(_stood[4]) - 0.04, 0.9), 3, 0.5)
 	_path.resize(14)
+	var q := QuadMesh.new()
+	q.size = Vector2(0.085, 0.13)
+	_chaff = MultiMesh.new()
+	_chaff.transform_format = MultiMesh.TRANSFORM_3D
+	_chaff.mesh = q
+	_chaff.instance_count = 320
+	for i in 320:
+		_bits.append({"at": Vector3.ZERO, "v": Vector3.ZERO, "life": 0.0, "spin": rng.randf() * TAU})
+		_chaff.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3.ZERO))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _chaff
+	mi.material_override = look("chaff", "wonder_chaff")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.custom_aabb = AABB(Vector3(-22, g(0, 0) - 6, -22), Vector3(44, 16, 44))
+	mi.visibility_range_end = 120.0
+	add_child(mi)
 
 
-## Seven long blades and a seed head or two.
+## Six long blades and two stalks with heavy heads.
 func _blades() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r := RandomNumberGenerator.new()
 	r.seed = 9
-	for i in 7:
-		var a := TAU * i / 7.0 + r.randf() * 0.7
+	for i in 8:
+		var a := TAU * i / 8.0 + r.randf() * 0.7
 		var out := Vector3(cos(a), 0, sin(a))
-		var side := out.cross(Vector3.UP) * r.randf_range(0.014, 0.021)
-		var h := r.randf_range(0.95, 1.55)
-		var bend := r.randf_range(0.12, 0.42)
-		var root := out * r.randf_range(0.03, 0.16)
+		var seedy := i % 4 == 0
+		var side := out.cross(Vector3.UP) * (0.010 if seedy else r.randf_range(0.020, 0.030))
+		var h := r.randf_range(1.55, 1.80) if seedy else r.randf_range(1.05, 1.60)
+		var bend := r.randf_range(0.20, 0.34) if seedy else r.randf_range(0.14, 0.46)
+		var root := out * r.randf_range(0.03, 0.18)
 		var last := [root - side, root + side, 0.0]
 		for k in 3:
 			var t := (k + 1) / 3.0
 			var c := root + out * bend * t * t + Vector3(0, h * (t - 0.10 * t * t), 0)
-			var w := side * (1.0 - t * 0.88)
-			if i % 3 == 0 and k == 2:
-				w = side * 0.9                            # gone to seed
+			var w := side * (1.0 if seedy else 1.0 - t * 0.9)
 			for q: Array in [[last[0], last[2]], [last[1], last[2]], [c + w, t], [last[0], last[2]], [c + w, t], [c - w, t]]:
 				st.set_normal((Vector3.UP + out * 0.5).normalized())
-				st.set_color(Color(q[1], i / 7.0, 1.0 if i % 3 == 0 else 0.0))
+				st.set_color(Color(q[1] * 0.95, i / 8.0, 0.0))
+				st.set_uv(Vector2.ZERO)
 				st.add_vertex(q[0])
 			last = [c - w, c + w, t]
+		if seedy:                                             # the head, nodding over
+			var from: Vector3 = root + out * bend + Vector3(0, h * 0.90, 0)
+			var tip: Vector3 = from + out * 0.21 + Vector3(0, 0.11, 0)
+			var mid := from.lerp(tip, 0.5) + Vector3(0, 0.045, 0)
+			for turn: Vector3 in [out.cross(Vector3.UP) * 0.038, Vector3(0, 0.036, 0) - out * 0.016]:
+				for part: Array in [[from, mid, 0.0], [mid, tip, 0.5]]:
+					for q: Array in [[0, -1.0], [0, 1.0], [1, 1.0], [0, -1.0], [1, 1.0], [1, -1.0]]:
+						st.set_normal((Vector3.UP + out * 0.3).normalized())
+						st.set_color(Color(0.96, i / 8.0, 1.0))
+						st.set_uv(Vector2(float(part[2]) + 0.5 * int(q[0]), 0.5 + 0.5 * float(q[1])))
+						st.add_vertex((part[int(q[0])] as Vector3) + turn * float(q[1]))
 	return st.commit()
 
 
@@ -117,7 +147,7 @@ func tick(delta: float, d: float) -> void:
 	var to := Vector2(p.x, p.z)
 	var in_it := to.length() < R - 0.6
 	var ground := g(p.x, p.z)
-	var safe := p.y > ground + 0.55
+	var safe := p.y > ground + 0.75
 	_sulk -= delta
 	_patrol += delta
 	var goal := Vector2(cos(_patrol * 0.21), sin(_patrol * 0.21 + 0.6)) * R * 0.62
@@ -140,7 +170,8 @@ func tick(delta: float, d: float) -> void:
 	_at += _way * _speed * delta
 	_at = _at.limit_length(R - 1.6)
 	# The trail of flattened grass comes up again behind it.
-	if _path[0].distance_to(Vector3(_at.x, _at.y, _path[0].z)) > 0.9 or _path[0].z == 0.0:
+	if _mark.distance_to(_at) > 0.9:
+		_mark = _at
 		for i in range(_path.size() - 1, 0, -1):
 			_path[i] = _path[i - 1]
 	_path[0] = Vector3(_at.x, _at.y, 1.0)
@@ -151,6 +182,22 @@ func tick(delta: float, d: float) -> void:
 	_mat.set_shader_parameter("path", _path)
 	_mat.set_shader_parameter("home", global_transform.affine_inverse())
 	_mat.set_shader_parameter("feet", Vector3(p.x, p.z, 0.0 if safe else 1.0))
+	var toss := int(_speed * delta * 22.0 + rng.randf()) if _speed > 3.0 and d < 110.0 else 0
+	for i in _bits.size():
+		var b: Dictionary = _bits[i]
+		if b.life <= 0.0:
+			if toss <= 0:
+				continue
+			toss -= 1
+			var off := rng.randf_range(-1.2, 1.2)
+			b.at = Vector3(_at.x + _way.x * 0.8 - _way.y * off, ground + rng.randf_range(0.9, 1.5), _at.y + _way.y * 0.8 + _way.x * off)
+			b.v = Vector3(_way.x * _speed * 0.35 - _way.y * off * 1.6, rng.randf_range(2.4, 7.0), _way.y * _speed * 0.35 + _way.x * off * 1.6)
+			b.life = rng.randf_range(1.1, 2.4)
+		b.life -= delta
+		b.v = (b.v as Vector3) * (1.0 - 1.7 * delta) - Vector3(0, 2.6 * delta, 0)
+		b.at += b.v * delta
+		b.spin += delta * 5.0
+		_chaff.set_instance_transform(i, Transform3D((Basis(Vector3.UP, b.spin) * Basis(Vector3.RIGHT, b.spin * 1.7)).scaled(Vector3.ONE * clampf(b.life * 3.0, 0.001, 1.0)), b.at))
 	if d < 60.0:
 		_rustle -= delta * (0.5 + _speed * 0.25)
 		if _rustle < 0.0:

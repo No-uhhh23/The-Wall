@@ -17,6 +17,8 @@ var _breath := 6.0
 var _dread := 0.0
 var _out_first := false
 var _base := 0.0
+var _gloom: ShaderMaterial
+var _seen := 0                      # how many children had the dark laid over them
 var _woken := false                 # once a visit
 
 
@@ -35,6 +37,19 @@ func build() -> void:
 	sculpt("barrow", mat, Transform3D(Basis(), Vector3(0, y, 0)), null, 480.0)
 	await breathe()
 	solid("barrow", Transform3D(Basis(), Vector3(0, y, 0)))
+	# No daylight in the air in here either: whoever stands inside has the candles and nothing else.
+	var dark := ReflectionProbe.new()
+	dark.interior = true
+	dark.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	dark.ambient_color = Color(0.030, 0.020, 0.013)
+	dark.ambient_color_energy = 1.0
+	dark.intensity = 0.0
+	dark.cull_mask = 0
+	dark.max_distance = 1.0
+	dark.blend_distance = 1.2
+	dark.size = Vector3(6.2, 3.6, 16.4)
+	dark.position = Vector3(0, y + 1.6, 0.6)
+	add_child(dark)
 	await breathe()
 	var tufts: Array = []
 	while tufts.size() < 620:
@@ -48,6 +63,7 @@ func build() -> void:
 	var wax := commit("Wax", null, 40.0)
 	var wax_mesh := wax.mesh
 	wax.queue_free()
+	_gloom = look("barrow_gloom", "wonder_gloom")
 	var stubs: Array = []
 	for i in CANDLES:
 		var along := lerpf(2.6, _long - 1.6, i / float(CANDLES - 1))
@@ -59,7 +75,7 @@ func build() -> void:
 		_flames.append({"node": _candle_flame(self, p + Vector3(0, 0.175, 0), 1.0), "light": lamp(p + Vector3(0, 0.45, 0), Color(1.0, 0.62, 0.30), 0.0, 4.2), "along": along, "lit": 1.0})
 	_flames[-1].light.omni_range = 6.5
 	_flames[-1].light.position = _on(_long - 1.2) + Vector3(0.5, y + 1.5, 0)
-	many(wax_mesh, look("barrow_wax", "wonder_ware", {"base": Color(0.52, 0.45, 0.32), "deep": Color(0.20, 0.15, 0.09), "high": Color(0.62, 0.56, 0.42), "grain": Vector3.ONE * 40.0, "grain_amount": 0.3, "gloss": 0.4, "baked": 0.0}), stubs, 40.0)
+	many(wax_mesh, look("barrow_wax", "wonder_ware", {"base": Color(0.66, 0.50, 0.30), "deep": Color(0.30, 0.19, 0.09), "high": Color(0.80, 0.64, 0.42), "grain": Vector3.ONE * 40.0, "grain_amount": 0.3, "gloss": 0.4, "baked": 0.0}), stubs, 40.0)
 	_it = sculpt("onlooker3", look("barrow_it", "wonder_ware", {"base": Color(0.012, 0.011, 0.013), "deep": Color(0.002, 0.002, 0.003), "high": Color(0.045, 0.040, 0.042), "grain": Vector3(30, 4, 30), "grain_amount": 0.6, "gloss": 0.2}), Transform3D())
 	_it.visible = false
 	_chest = chest(_on(_long - 0.9) + Vector3(0, y + 0.10, 0), 4, 0.05)
@@ -158,7 +174,14 @@ func tick(delta: float, _d: float) -> void:
 		c.lit = move_toward(c.lit, want, delta * (6.0 if want == 0.0 else 0.8))
 		(c.node as Node3D).visible = c.lit > 0.05
 		(c.node as Node3D).scale = Vector3(1.0, 0.85 + 0.2 * sin(t * 7.0 + float(c.along) * 3.0), 1.0) * maxf(float(c.lit), 0.05)
-		(c.light as OmniLight3D).light_energy = float(c.lit) * (1.15 + 0.16 * sin(t * 9.0 + float(c.along)) * sin(t * 5.3))
+		(c.light as OmniLight3D).light_energy = float(c.lit) * (0.85 + 0.14 * sin(t * 9.0 + float(c.along)) * sin(t * 5.3))
+	_gloom.set_shader_parameter("glow", float(_flames[-1].lit) * (0.94 + 0.06 * sin(t * 9.0)))
+	if _seen != get_child_count():                         # the chest, and whatever small things were put here later
+		_seen = get_child_count()
+		for n: Node in find_children("*", "MeshInstance3D", true, false):
+			var at := to_local((n as Node3D).global_position)
+			if n.get_parent() != self and at.z > -6.5 and _depth(at) > 3.0:
+				(n as MeshInstance3D).material_overlay = _gloom
 	_breath -= delta
 	if _breath < 0.0 and deep > 2.0 and _chase < 0.0:
 		_breath = rng.randf_range(6.0, 11.0)

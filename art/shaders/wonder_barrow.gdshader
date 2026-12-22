@@ -21,7 +21,8 @@ void fragment() {
 	float within = smoothstep(2.9, 2.4, abs(v_o.x - cx)) * smoothstep(3.6, 3.2, v_o.y) * smoothstep(9.0, 8.4, v_o.z);
 	vec3 rock = mix(vec3(0.21, 0.195, 0.175), vec3(0.36, 0.335, 0.30), a) * (0.72 + 0.35 * b + 0.2 * c);
 	rock = mix(rock, vec3(0.10, 0.115, 0.055), smoothstep(0.55, 0.8, b * 0.6 + a * 0.5) * 0.5);                         // lichen, damp
-	rock = mix(rock * 0.32, rock, smoothstep(0.12, 0.65, COLOR.r));
+	rock *= 0.80 + 0.35 * sn_noise(floor(vec2(v_o.z * 0.95, v_o.x * 0.4)) * 3.7);
+	rock = mix(rock * 0.10, rock, smoothstep(0.22, 0.62, COLOR.r));                                                     // the joints
 	float grow = smoothstep(0.30, 0.62, v_n.y + (a - 0.5) * 0.35) * (1.0 - within * step(v_o.y, 2.9));
 	vec3 green = mix(turf_deep, turf, clamp(a * 0.7 + b * 0.5, 0.0, 1.0)) * (0.8 + 0.4 * c);
 	float dark = within * smoothstep(-8.6, -3.2, v_o.z);                                                                  // the day stops here

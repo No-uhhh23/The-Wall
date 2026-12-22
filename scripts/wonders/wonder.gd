@@ -145,6 +145,7 @@ func chest(at: Vector3, tier: int, yaw := 0.0) -> LootCache:
 func carry(gift: LootCache, on: Node3D) -> void:
 	if gift:
 		gift.settle_from = -500.0
+		gift.saved_as = gift.save_key()
 		gift.reparent(on)
 
 
