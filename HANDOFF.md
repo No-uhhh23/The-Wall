@@ -2888,6 +2888,25 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
 - Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
+**Hidden chests and pieces on slopes (Dec 22, evening).** Noah saw a stump with
+its chest half in the air, and volcanoes that were invisible from below.
+- The 64 hidden chests (`scripts/secrets/hidden_stashes.gd`) are modelled by
+  `scripts/secrets/stash_pieces.gd`, nine kinds, on a worker, drawn to 420 m.
+  `SecretShapes.skin()` skins rings of points, `SecretShapes.stump()` is a small
+  stump. Rings must run anticlockwise seen from outside, or you look through
+  the near side at the far one. Pictures: `beyond_gallery.gd --only=stash:roots`.
+- `LootCache._settle()` checks the four corners: a chest never stays half over an
+  edge or on top of something narrow.
+- `beyond_scatter.gd`: `FEET` says how wide and deep each kind stands; `_place()`
+  lets it down until no side hangs, and leaves it out where that is not enough.
+  Volcanoes shear with the slope (`_fall`), keep upright throats, and their hem
+  (`lava_vent()`) dives 4.5 m under. Raise `PLAN_VERSION` after any change here.
+- Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
+  Fine for the gallery, too slow for the whole land.
+- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
+  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
 - First-person aim: V toggles it (action `aim_view`, rebindable, in Controls.ACTIONS), or Settings > Controls > "First-person view when aiming". Saved as GameSettings `aim_first_person`. While aiming, the spring arm collapses and `PlayerController.eye_blend` moves the camera pivot to the eyes (head bone of CharacterLook, smoothed). Head meshes and the shadow class hood switch to shadows-only so they don't block the view; arms and bow stay visible.
