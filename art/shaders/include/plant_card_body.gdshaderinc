@@ -10,7 +10,7 @@
 
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
 
-uniform sampler2DArray cards : filter_linear_mipmap, repeat_disable;
+uniform sampler2DArray cards : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform float brightness = 1.7;
 uniform float alpha_cut : hint_range(0.0, 1.0) = 0.4;
 uniform float leaf_glow : hint_range(0.0, 1.0) = 0.45;
@@ -24,6 +24,7 @@ varying flat vec2 v_fade;
 varying flat vec2 v_layer;     // texture layer, accent
 varying vec3 v_out;            // crown normal, world space
 varying vec2 v_shade;          // ao, per-plant hue
+varying vec3 v_at;             // world position
 
 void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
@@ -39,6 +40,7 @@ void vertex() {
 		float far = plant_viewer.w > 0.5 ? smoothstep(shrink.x, shrink.y, distance(origin, plant_viewer.xyz)) : 0.0;
 		VERTEX = mix(VERTEX, origin, far);
 	}
+	v_at = VERTEX;
 }
 
 vec3 accent_color(float i) {
@@ -52,6 +54,7 @@ vec3 accent_color(float i) {
 }
 
 void fragment() {
+	vec3 card = cross(dFdx(v_at), dFdy(v_at));
 	vec4 t = vec4(0.6, 0.0, 0.8, 1.0);
 	if (v_layer.x < 14.5) {
 		t = texture(cards, vec3(UV, v_layer.x));
@@ -75,6 +78,11 @@ void fragment() {
 	AO_LIGHT_AFFECT = 0.35;
 	ROUGHNESS = 0.82;
 	float a = t.a;
+	if (v_layer.x < 14.5) {
+		// Seen along its edge a card is a smear, not leaves: let it thin out.
+		float facing = abs(dot(normalize(card + 1e-9), normalize(v_at - CAMERA_POSITION_WORLD)));
+		a *= smoothstep(0.04, 0.26, facing);
+	}
 	if (v_fade.x < 1.0 || v_fade.y < 1.0) {
 		// Dithered hand-over between LODs: the two meshes use opposite halves.
 		float n = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));

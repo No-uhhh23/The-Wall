@@ -1,7 +1,8 @@
 #!/bin/bash
-# bash tools/sculpt/bake_monuments.sh [names...]   (needs python with numpy and scipy)
+# bash tools/sculpt/bake_monuments.sh [--wonders] [names...]   (needs python with numpy and scipy)
 set -e
 G="${GODOT:-$(cygpath -u "$LOCALAPPDATA")/Temp/5d91f643-8a63-468f-81ef-50898a2b8a4b_Godot_v4.8-stable_win64.exe.zip.a4b/Godot_v4.8-stable_win64.exe}"
-T="$(cygpath -m "${TMPDIR:-/tmp}")/monuments.bin"
-python tools/sculpt/monuments.py "$T" "$@"
+T="${TMPDIR:-/tmp}/monuments.bin"; if command -v cygpath >/dev/null; then T="$(cygpath -m "${TMPDIR:-/tmp}")/monuments.bin"; fi
+P=python; command -v python >/dev/null || P=python3
+if [ "$1" = "--wonders" ]; then shift; $P tools/sculpt/wonders.py "$T" "$@"; else $P tools/sculpt/monuments.py "$T" "$@"; fi
 "$G" --headless --path . --script res://tools/sculpt/bake_monuments.gd -- "$T" | grep -v '^Godot\|^$'

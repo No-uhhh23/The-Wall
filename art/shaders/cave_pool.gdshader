@@ -9,6 +9,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform vec3 half_room = vec3(22.0, 24.0, 17.0);
 uniform vec3 sky_light = vec3(0.9, 0.95, 1.0);
 uniform vec2 half_pool = vec2(4.0, 3.0);
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 #include "res://art/shaders/include/water_touch.gdshaderinc"
 
 varying vec3 v_p;
@@ -53,7 +54,7 @@ void fragment() {
 	slope += 0.022 * vec2(cos(v_p.x * 1.7 + v_p.z * 0.6 + TIME * 1.05), cos(v_p.z * 2.1 - v_p.x * 0.5 - TIME * 0.85));
 	slope += drips(v_p.xz) * 0.30;
 	vec3 touched = touch_at(v_w.xz, length(VERTEX));
-	slope += touched.xy * 0.8;
+	slope += touched.xy * 1.3;
 	vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 	vec3 m = reflect(d, n);
 	m.y = abs(m.y);
@@ -73,7 +74,15 @@ void fragment() {
 	all *= all * 4.0;
 	vec3 lit = pow(all.rgb + all.a * sky_light, vec3(0.6)) * 0.9 + vec3(0.05, 0.07, 0.08);
 	float grain = texture(noise_tex, v_p.xz / 0.55 + TIME * 0.02).r * 0.55 + texture(noise_tex, v_p.xz / 0.21 - TIME * 0.03).g * 0.45;
-	float foam = touched.z * smoothstep(0.30, 0.62, grain + touched.z * 0.30);
-	ALBEDO = mix(col, lit, foam * 0.8);
-	ALPHA = max(mix(0.80, 1.0, f), foam);
+	float foam = touched.z * smoothstep(0.24, 0.56, grain + touched.z * 0.35);
+	ALBEDO = mix(col, lit, foam);
+	// Thins out where the bank rises through it, unevenly, so it has no cut edge.
+	float raw = textureLod(depth_tex, SCREEN_UV, 0.0).r;
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	raw = raw * 2.0 - 1.0;
+#endif
+	vec4 back = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
+	float deep = max(length(back.xyz / back.w) - length(VERTEX), 0.0) * abs(d.y);
+	float shore = smoothstep(0.0, 0.16, deep + (grain - 0.5) * 0.10);
+	ALPHA = max(mix(0.80, 1.0, f), foam) * shore;
 }

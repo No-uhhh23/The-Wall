@@ -16,6 +16,7 @@ const VIEWS := {
 	"in": [Vector3(0, 2.0, -299), Vector3(0, 3.0, -325)],
 	"out": [Vector3(1, 2.2, -326), Vector3(0, 3.0, -298)],
 	"side": [Vector3(-3, 2.0, -309), Vector3(9, 1.5, -314)],
+	"rib": [Vector3(-9.5, 1.8, -288.5), Vector3(-14, 2.2, -293)],
 	"back": [Vector3(0, 1.8, -304), Vector3(0, 0.6, -290)],
 	"beside": [Vector3(-13, 2.0, -286), Vector3(-15, 7.0, -300)],
 	"60m": [Vector3(-6, 9.0, -240), Vector3(0, 13.0, -300)],
