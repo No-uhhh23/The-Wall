@@ -329,6 +329,7 @@ func apply_fx(id: StringName, fx: Dictionary) -> void:
 		preload("res://scripts/chronicle/chronicle.gd").award(fx.title)
 	if fx.has("home"):
 		SaveGame.extra["town_home"] = fx.home
+		BeyondTowns.give_house(fx.home)
 	if fx.has("mount") and MountCatalog.give(fx.mount):
 		said.emit("%s is yours. It waits at the arch when you come through." % MountCatalog.get_mount(fx.mount).name)
 

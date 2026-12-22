@@ -32,8 +32,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | review | 8 homes and 6 public houses, two walled up | |
 | houses inside | review | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
 | people | review | 8 by name, 7 about; tested in tests/town_life_test.gd | |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Wakeglass set, The Snuffer, Candle End, the walled-up house, a title | |
 | night | review | about 220 draws, 1.4M triangles for the town at its worst view | |
 
 ## Town 2: Stillreed
@@ -44,8 +44,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | review | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | |
 | houses inside | review | Loom Hall, Eel House, inn, two shops | |
 | people | review | 8 by name, 6 about | |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Hushweave set, Merrow's Rope, Kept Glow, a title | |
 | night | review | about 265 draws, 2.0M triangles at its worst view | |
 
 ## Town 3: Nevertide
@@ -56,8 +56,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | review | flagship, inn, three shops, slip, lighthouse, crew ships | |
 | houses inside | review | cabin, inn, three shops, lighthouse stair | |
 | people | review | 8 by name, 6 about, none on the sand by night | |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Reefbound set, The Kedge, Tide Glass, the tide ray to ride, a title | |
 | night | review | about 220 draws, 1.2M triangles at its worst view | |
 
 ## Fixes already running

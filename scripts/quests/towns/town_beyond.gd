@@ -698,7 +698,7 @@ func home_use() -> Dictionary:
 	if SaveGame.extra.get("town_home", "") != "candlewake" or not _held.is_empty():
 		return {}
 	var t := BeyondTowns.spot("candlewake", "bricked_house")
-	return {"at": t.origin, "r": 3.0, "text": "Your house", "run": _at_home, "on": func() -> bool: return true}
+	return {"at": q.ground(t * Vector3(0, 1.0, -3.4), 1.5), "r": 1.9, "text": "Your house", "run": _at_home, "on": func() -> bool: return true}
 
 
 ## Candles somebody left by the door, so you know which one it is.
