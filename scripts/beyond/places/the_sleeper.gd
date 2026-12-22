@@ -75,7 +75,7 @@ func build() -> void:
 	_breath.position = HEAD + Vector3(-0.2, g(0, 0) - 0.6, -3.0)
 	add_child(_breath)
 	lamp(Vector3(-6.0, g(-6, -14) + 2.4, -14.0), Color(1.0, 0.70, 0.36), 1.8, 14.0)
-	lamp(HEAD + Vector3(0, g(0, 0) + 2.0, -7.0), Color(0.45, 0.62, 1.0), 2.2, 18.0)
+	lamp(HEAD + Vector3(0, g(0, 0) + 2.0, -7.0), Color(0.50, 0.66, 1.0), 4.0, 22.0)
 	var c := LAP
 	c.y = g(c.x, c.z) + 0.05
 	chest(c, 5, 0.2)
