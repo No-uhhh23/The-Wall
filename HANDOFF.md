@@ -3599,6 +3599,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
 
+## Framerate, Dec 22 (PR 112 vs main)
+- Beyond got slower after PR 112: 270-450 ms hitches when hidden places build after the curtain lifts (loading thread slicing them), about twice the lights and props (land thread). Town about the same.
+- PR 190: loot chests check for players every 0.25 s instead of every frame; their glow is hidden until opened.
+- PR 208: beyond sun shadows end at 300 m (was 450; that ring held ~300 shadow draws, 1.4M triangles). Splits 21/60/150/300 m. Raise it only with a reason; beyond.gd sets 300 too.
+- PC graphics-card comparison ready, run only with Noah's yes: /mnt/project-files/perf/run_compare.sh (separate clone in %TEMP%\wall-perf, never the game folder or saves).
+
 ## Framerate pass (Dec 20, thread "Make the game run smoother")
 - Noah's PC: RTX 3060 Ti driving a 3840x2160 screen at **30 Hz** (V-Sync caps the game at 30 fps until he sets 60 Hz in Windows).
 - Fixed: VRM hair/skirt `SpringBoneSimulator3D` ran for all ~80 people every frame (~10 ms of the town's CPU frame). `VrmBody._spring_lod`: only within `SPRING_NEAR` (20 m) and on screen, fades over 0.35 s. Town CPU 14.4 -> 3.8 ms headless.
