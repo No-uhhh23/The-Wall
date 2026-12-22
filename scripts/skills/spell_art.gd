@@ -285,6 +285,34 @@ static func ground(near: Node3D, center: Vector3, radius: float, col: Color, sec
 
 # --- Strokes ---------------------------------------------------------------------------
 
+## Models every shape beforehand, one each frame, so that the first cast of a
+## spell doesn't stop the picture, and lets the graphics card see every shader
+## once on a speck beside `near`. Called on arrival, behind the loading screen.
+static func warm(near: Node3D) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
+	for i in 3:
+		jobs.append_array([thorn.bind(i), splinter.bind(i), rock_fang.bind(i)])
+	if SkillRuntime.has(&"life_worldbloom"):
+		for level in 3:
+			jobs.append(preload("res://scripts/plants/plant_mesh.gd").lod.bind("oak", 1, level, false))
+	for job in jobs:
+		await tree.process_frame
+		job.call()
+	var specks := []
+	for shader: Shader in [PUFF, GROUND, RIBBON, SKIN, WAVE, SPIKE, WALL, SIGIL, LootBag.BEAM_SHADER, LootBag.SPARK_SHADER]:
+		await tree.process_frame
+		if not is_instance_valid(near) or not near.is_inside_tree():
+			break
+		var mi := _add(near, _quad(), _mat(shader, {}), near.global_position)
+		mi.scale = Vector3.ONE * 0.001
+		specks.append(mi)
+	await tree.process_frame
+	for mi in specks:
+		if is_instance_valid(mi):
+			mi.queue_free()
+
+
 static func ribbon_mesh() -> void:
 	if not _meshes.has("strip"):
 		var q := QuadMesh.new()

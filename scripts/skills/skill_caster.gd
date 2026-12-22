@@ -38,6 +38,7 @@ func _ready() -> void:
 	body = get_parent() as CharacterBody3D
 	combatant = Combat.combatant_of(body)
 	SkillRuntime.set_player(body)
+	SpellArt.warm(body)
 	var scene := get_tree().current_scene
 	var is_beyond := scene != null and scene.has_method("spawn_position")
 	var fell: bool = SkillRuntime.state.get("fell", false)

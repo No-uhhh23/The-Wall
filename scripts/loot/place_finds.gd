@@ -107,7 +107,7 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 			if not is_instance_valid(place) or not place.is_inside_tree():
 				return
 		else:
-			await Pace.rest("finds: one find")   # a chest or a find makes its model: one at a time
+			await Pace.next("finds: one find")   # a chest or a find makes its model at the end of the frame: one a frame
 			if not is_instance_valid(place) or not place.is_inside_tree():
 				return
 	await Pace.next("finds: %s" % place.name)

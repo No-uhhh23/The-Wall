@@ -1481,22 +1481,30 @@ func _ward() -> void:
 	tm.lathe(c + Vector3(0, 0.035, 0), [Vector2(3.6, 0), Vector2(2.7, 0.004)], 32, "metal_" + theme)
 	tm.box(Vector3(0, 0.012, -43.0), Vector3(7.0, 0.03, 9.0), "inlay_" + theme, Vector3.ZERO, false)
 	for k in 4:
+		await Pace.rest("castle: ward piece")
 		var a := TAU * (k + 0.5) / 4
 		_brazier(c + Vector3(cos(a), 0, sin(a)) * 14.6)
+	await Pace.rest("castle: ward piece")
 	# who holds it now: a camp by the left wall, a well and stores by the right
 	TownProps.campfire(tm, Vector3(-30, 0, -22))
 	_lights.append([Vector3(-30, 1.6, -22), Color(1.0, 0.6, 0.3), 13.0])
+	await Pace.rest("castle: ward piece")
 	TownProps.tent(tm, Vector3(-37.0, 0, -18), 100.0, String(th.banner), rng)
+	await Pace.rest("castle: ward piece")
 	TownProps.tent(tm, Vector3(-34.0, 0, -11.5), 40.0, String(th.banner), rng)
+	await Pace.rest("castle: ward piece")
 	TownProps.well(tm, Vector3(29, 0, -20), func(_x: float, _z: float) -> float: return 0.0)
+	await Pace.rest("castle: ward piece")
 	for k in 7:
 		var p := Vector3(rng.randf_range(35, 42), 0, rng.randf_range(-24, -10))
 		if k % 2 == 0:
 			TownFurniture.crate(tm, p, rng.randf_range(0.8, 1.3), rng.randf() * 90.0)
 		else:
 			TownFurniture.barrel(tm, p)
+	await Pace.rest("castle: ward piece")
 	for k in 6:
 		tm.pot(POTS[k % POTS.size()], Vector3(rng.randf_range(38, 45), 0, rng.randf_range(-16, -4)), rng.randi() % 9999, rng.randf_range(1.0, 1.6))
+	await Pace.rest("castle: ward piece")
 	_garrison.append([Vector3(-26, 0.2, -19), false])
 	_garrison.append([Vector3(24, 0.2, -14), false])
 

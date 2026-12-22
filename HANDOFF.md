@@ -14,6 +14,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
 - Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
   on the ground. Pictures: `tests/fire_shots.gd`.
+- Ruins and terrace walls: `TownMesh.part_stones()` before, `commit_stones()` after. Beyond 80 m, and for the shadow, the
+  stones are plain blocks (`Stones.shape(plain = true)`).
+- The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
+  `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
+  counter at noon on day 7 and Holt trades.
+- Needle & Hem (`Tailor`) is out of town at Noah's wish: `TownBuilder.GONE`. Its plot still counts while the town is planned,
+  so nothing else moved, and `_plant_plot()` makes it a small garden (`LanternGarden`). Seraphine's mornings and Thessaly's
+  afternoons are there now. Nobody ever sold anything in the shop. Take the name out of `GONE` to bring the house back
+  (and 39 -> 40 in `budget_check.gd` and `town_cost.gd`). The town has 39 buildings.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
@@ -926,7 +935,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
   spinning rune rings) on the plaza, sky lanterns over Lantern Way, the
   Moonwell with standing stones and motes, chimney smoke (`TownFx`), windmill
   sails and bobbing lanterns (`TownAnim`).
-- Places: Market (14 stalls + bakery, tailor, apothecary, scribe, fletcher),
+- Places: Market (14 stalls + bakery, apothecary, scribe, fletcher),
   plaza (Loot Exchange, The Last Hearth inn, runesmith), forge quarter
   (Emberforge, Wallstone Armory, Stash House, training yard, duel ring,
   windmill), east (bunkhouses, The Ledge tavern, Steamhollow baths),
@@ -1424,7 +1433,7 @@ Pieces:
 - `RivalSpawner`: up to 3 armed rival adventurers with loot roam near you beyond the wall.
 
 Keys: LMB attack (hold = heavy; bows draw while held), RMB block/parry or aim, Ctrl/C dodge,
-Q/middle mouse lock on, G duel, Y/N answer, E take pack, 1-0 practice weapons (off once an
+Q/middle mouse lock on and off (wheel or right-stick flick switches target while locked), G duel, Y/N answer, E take pack, 1-0 practice weapons (off once an
 Equipment node exists). All only while the mouse is captured, so menus never swing a sword.
 
 For mobs: keep take_damage(amount, source, info), faction = "monster", group "damageable";
@@ -3596,6 +3605,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - `tests/heart_tree_test.gd`: walks rings over the roots, walks at the trunk from 16
   sides, checks the streets.
 
+## Framerate, Dec 22 (PR 112 vs main)
+- Beyond got slower after PR 112: 270-450 ms hitches when hidden places build after the curtain lifts (loading thread slicing them), about twice the lights and props (land thread). Town about the same.
+- PR 190: loot chests check for players every 0.25 s instead of every frame; their glow is hidden until opened.
+- PR 208: beyond sun shadows end at 300 m (was 450; that ring held ~300 shadow draws, 1.4M triangles). Splits 21/60/150/300 m. Raise it only with a reason; beyond.gd sets 300 too.
+- PC graphics-card comparison ready, run only with Noah's yes: /mnt/project-files/perf/run_compare.sh (separate clone in %TEMP%\wall-perf, never the game folder or saves).
+
 ## Framerate pass (Dec 20, thread "Make the game run smoother")
 - Noah's PC: RTX 3060 Ti driving a 3840x2160 screen at **30 Hz** (V-Sync caps the game at 30 fps until he sets 60 Hz in Windows).
 - Fixed: VRM hair/skirt `SpringBoneSimulator3D` ran for all ~80 people every frame (~10 ms of the town's CPU frame). `VrmBody._spring_lod`: only within `SPRING_NEAR` (20 m) and on screen, fades over 0.35 s. Town CPU 14.4 -> 3.8 ms headless.
@@ -3814,6 +3829,11 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
+- **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
+  - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.
+  - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
+  - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
+  - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
