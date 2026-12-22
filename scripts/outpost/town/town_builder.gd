@@ -1074,6 +1074,57 @@ func _duel_seats(tm: TownMesh, dr: Vector3) -> void:
 				arc += step
 
 
+## A wrought-iron fire basket on a hewn stone plinth: turned stem with a
+## collar, a flared bowl (inside and out) held by three curled straps, a ring
+## of little spikes round the rim and embers heaped in it.
+func _fire_basket(tm: TownMesh, p: Vector3, seed_value: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 9100 + seed_value
+	tm.hewn(p + Vector3(0, 0.14, 0), Vector3(0.95, 0.28, 0.95), "stone", Vector3(0, r.randf_range(0, 90), 0), true, 0.35)
+	tm.lathe(p, [Vector2(0.24, 0.28), Vector2(0.24, 0.33), Vector2(0.15, 0.38), Vector2(0.09, 0.5), Vector2(0.075, 0.9),
+		Vector2(0.13, 0.95), Vector2(0.13, 1.0), Vector2(0.08, 1.04)], 10, "iron", Vector3.ZERO, true)
+	var bowl := [Vector2(0.08, 1.04), Vector2(0.3, 1.1), Vector2(0.48, 1.22), Vector2(0.58, 1.36), Vector2(0.66, 1.44), Vector2(0.7, 1.45)]
+	tm.lathe(p, bowl, 14, "iron", Vector3.ZERO, true)
+	var inner := []
+	for k in range(bowl.size() - 1, -1, -1):
+		inner.append(Vector2(maxf((bowl[k] as Vector2).x - 0.035, 0.02), (bowl[k] as Vector2).y + 0.015))
+	tm.lathe(p, inner, 14, "iron")
+	# a band round the rim
+	tm.lathe(p, [Vector2(0.6, 1.33), Vector2(0.63, 1.33), Vector2(0.63, 1.37), Vector2(0.6, 1.37)], 14, "iron")
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		var d := Vector3(cos(a), 0, sin(a))
+		tm.tube([p + d * 0.1 + Vector3(0, 0.98, 0), p + d * 0.34 + Vector3(0, 1.02, 0), p + d * 0.56 + Vector3(0, 1.16, 0),
+			p + d * 0.68 + Vector3(0, 1.32, 0), p + d * 0.62 + Vector3(0, 1.42, 0)], [0.03, 0.028, 0.026, 0.024, 0.02], "iron", 5)
+		tm.blob(p + d * 0.58 + Vector3(0, 1.42, 0), Vector3(0.04, 0.04, 0.04), "iron", 6, 3)
+	for k in 12:
+		var a := TAU * (k + 0.5) / 12.0
+		tm.box(p + Vector3(cos(a) * 0.69, 1.5, sin(a) * 0.69), Vector3(0.025, 0.11, 0.025), "iron", Vector3(0, -rad_to_deg(a), 0), false)
+	# embers and half-burnt logs
+	tm.blob(p + Vector3(0, 1.36, 0), Vector3(0.5, 0.09, 0.5), "fire", 10, 4)
+	for k in 3:
+		var a := r.randf() * TAU
+		var d := Vector3(cos(a), 0, sin(a)) * 0.3
+		var lean := Vector3(0, 0.05 * k, 0)
+		tm.tube([p + Vector3(0, 1.36, 0) - d + lean, p + Vector3(0, 1.4, 0) + d + lean], [0.05, 0.04], "wood_dark", 6)
+
+
+## The ring's banner pole: a turned post with an iron cap and a crossbar the
+## cloth hangs from.
+func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 9200 + seed_value
+	tm.hewn(p + Vector3(0, 0.1, 0), Vector3(0.36, 0.2, 0.36), "stone", Vector3(0, r.randf_range(0, 90), 0), false, 0.3)
+	tm.tube([p + Vector3(0, 0.15, 0), p + Vector3(r.randf_range(-0.03, 0.03), 3.5, r.randf_range(-0.03, 0.03)), p + Vector3(0, 6.95, 0)],
+		[0.095, 0.08, 0.065], "wood_dark", 7)
+	for h in [0.55, 3.0]:
+		tm.lathe(p + Vector3(0, h, 0), [Vector2(0.1, 0.0), Vector2(0.11, 0.02), Vector2(0.11, 0.07), Vector2(0.1, 0.09)], 8, "iron")
+	tm.lathe(p + Vector3(0, 6.95, 0), [Vector2(0.07, 0.0), Vector2(0.09, 0.06), Vector2(0.06, 0.16), Vector2(0.02, 0.3), Vector2(0.005, 0.34)], 8, "iron")
+	tm.box(p + Vector3(0.82, 6.68, 0), Vector3(1.7, 0.07, 0.07), "wood_dark", Vector3.ZERO, false)
+	for x in [0.4, 1.5]:
+		tm.box(p + Vector3(x, 6.68, 0), Vector3(0.06, 0.1, 0.1), "iron", Vector3.ZERO, false)
+
+
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
@@ -1083,12 +1134,11 @@ func _build_districts() -> void:
 	for i in 4:
 		var a := TAU * i / 4.0 + PI / 4
 		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
-		tm.cyl(p, 0.5, 1.2, "iron", 8, 0.7, true)
-		tm.blob(p + Vector3(0, 1.2, 0), Vector3(0.5, 0.1, 0.5), "fire", 10, 4)
-		tm.flame(p + Vector3(0, 1.2, 0), 1.5, 1.7)
-		TownFx.light(self, p + Vector3(0, 2.2, 0), Color(1, 0.55, 0.25), 1.8, 10)
-		tm.cyl(p + Vector3(0.9, 0, 0), 0.08, 7.0, "wood_dark", 5)
-		tm.quad(p + Vector3(1.0, 6.8, 0), p + Vector3(2.4, 6.8, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
+		_fire_basket(tm, p, i)
+		tm.flame(p + Vector3(0, 1.32, 0), 1.5, 1.7)
+		TownFx.light(self, p + Vector3(0, 2.3, 0), Color(1, 0.55, 0.25), 1.8, 10)
+		_banner_pole(tm, p + Vector3(0.9, 0, 0), i)
+		tm.quad(p + Vector3(1.0, 6.62, 0), p + Vector3(2.4, 6.62, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
 			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
 	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
