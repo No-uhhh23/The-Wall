@@ -1068,6 +1068,7 @@ static func _lines(text: String) -> String:
 
 # ---------------------------------------------------------------- exterior details
 
+var tables: Array[Vector3] = []      # where a taproom's round tables stand, for TownDressing
 const BANNERS := {"exchange": "cloth_gold", "inn": "cloth_red", "vault": "cloth_purple", "armory": "cloth_blue",
 	"tavern": "cloth_green", "chapel": "cloth_cream", "runesmith": "cloth_teal", "warden": "cloth_crimson"}
 
@@ -1451,6 +1452,7 @@ func _tavern(room: Rect2, inn: bool) -> void:
 		if inn and Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), door2, foot).distance_to(Vector2(p.x, p.z)) < 2.2:
 			continue
 		TownFurniture.table(tm, p, 0, Vector2(1.1, 1.1), true, rng)
+		tables.append(p)
 		for k in 3:
 			var a := TAU * k / 3.0 + rng.randf()
 			TownFurniture.stool(tm, p + Vector3(cos(a), 0, sin(a)) * 0.95)

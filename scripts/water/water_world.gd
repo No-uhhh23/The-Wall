@@ -245,7 +245,7 @@ func _variant(kind: String) -> ShaderMaterial:
 	if kind == "stream":
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
-		m.set_shader_parameter("depth_range", 2.5)
+		TownMats.brook(m)
 	if kind == "spring":
 		m.set_shader_parameter("shallow_color", Color(0.3, 0.85, 0.78))
 		m.set_shader_parameter("deep_color", Color(0.05, 0.4, 0.42))

@@ -322,6 +322,7 @@ static func shelf(tm: TownMesh, pos: Vector3, yaw: float, width: float, kind: St
 	var own := J.dice(n)
 	for k in 4:
 		var y := 0.1 + k * 0.55
+		var row := []      # books: chosen first, so a few can be taken down and laid flat
 		var x := -width / 2 + 0.1
 		while x < width / 2 - 0.15:
 			var item_w := 0.1
@@ -330,7 +331,7 @@ static func shelf(tm: TownMesh, pos: Vector3, yaw: float, width: float, kind: St
 					item_w = rng.randf_range(0.05, 0.09)
 					var bh := rng.randf_range(0.26, 0.38)
 					var bk: String = ["book_red", "book_blue", "book_green", "parchment", "wood_dark"][rng.randi() % 5]
-					_shelf_book(tm, Vector3(x + item_w / 2, y + 0.02, 0.24 + own.randf_range(-0.025, 0.02)), Vector3(item_w * 0.94, bh, 0.25), bk, rng.randf_range(-6, 6), own.randi())
+					row.append([x + item_w / 2, item_w, bh, bk, rng.randf_range(-6, 6)])
 				"potions":
 					item_w = 0.16
 					var pk: String = ["potion_red", "potion_green", "potion_blue", "crystal"][rng.randi() % 4]
@@ -358,7 +359,43 @@ static func shelf(tm: TownMesh, pos: Vector3, yaw: float, width: float, kind: St
 				_:
 					item_w = 0.3
 			x += item_w
+		if not row.is_empty():
+			_book_row(tm, y + 0.02, row, own)
 	tm.pop()
+
+
+const LEATHERS := ["book_red", "leather_dark", "book_green", "leather", "book_blue", "leather_dark", "wood_dark", "book_red", "leather", "parchment", "leather", "book_green"]
+
+## One shelf of books. A run bound alike here and there, tall ones and small
+## ones, a gap, and often a few lying flat with a small one on top.
+static func _book_row(tm: TownMesh, y: float, row: Array, own: RandomNumberGenerator) -> void:
+	var flat_from := own.randi_range(1, maxi(row.size() - 6, 1)) if own.randf() < 0.65 else 999
+	var flat_x := 0.0
+	var run := ""
+	var left := 0
+	for i in row.size():
+		var q: Array = row[i]
+		if i == flat_from:
+			flat_x = q[0] - q[1] * 0.5
+		if i >= flat_from and q[0] + q[1] * 0.5 < flat_x + 0.36:
+			continue
+		if i > flat_from and flat_x != INF:      # their room is made
+			var h := y
+			var wide: float = q[0] - q[1] * 0.5 - flat_x
+			for k in own.randi_range(3, 5):
+				var thick := own.randf_range(0.03, 0.055)
+				var size := Vector3(wide * own.randf_range(0.66, 0.9), thick, 0.23)
+				TownWares.book(tm, Vector3(flat_x + wide * 0.5, h, 0.23), own.randf_range(-5, 5), LEATHERS[own.randi() % LEATHERS.size()], size)
+				h += thick
+			flat_x = INF
+		if left <= 0:
+			run = LEATHERS[own.randi() % LEATHERS.size()]
+			left = own.randi_range(2, 4) if own.randf() < 0.22 else 1
+		left -= 1
+		if own.randf() < 0.05:
+			continue      # lent to somebody
+		var tall: float = q[2] * own.randf_range(0.72, 1.06)
+		_shelf_book(tm, Vector3(q[0], y, 0.24 + own.randf_range(-0.03, 0.025)), Vector3(q[1] * 0.94, tall, own.randf_range(0.2, 0.26)), run, q[4], own.randi())
 
 
 ## Sides sawn to a shape, boards behind, four thick shelves.
