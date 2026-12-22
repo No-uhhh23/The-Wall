@@ -19,7 +19,7 @@ const VIEWS := {
 	"empty_boots": [["line", Vector3(-3.2, 2.0, 11.5), Vector3(0, -0.2, -3), 0.5], ["pair", Vector3(1.2, 1.2, 3.0), Vector3(0.2, 0.1, 0.2), 0.5], ["water", Vector3(-1.6, 1.8, 1.0), Vector3(0, -0.4, -9.0), 6.0]],
 	"star_pool": [["pool", Vector3(-4.5, 2.4, -10.5), Vector3(0, 0, 0), 0.5], ["look", Vector3(0, 1.75, -5.6), Vector3(0, 0, -1.0), 0.5], ["pass", Vector3(1.0, 1.75, -5.6), Vector3(0, 0, -1.0), 17.0]],
 	"walked_ahead": [["trail", Vector3(1.5, 1.8, -22), Vector3(0, 0.2, -12), 4.0], ["sole", Vector3(0, 1, 0), Vector3(0, 0, 1), 5.0], ["print", Vector3(0.6, 1.2, -14.5), Vector3(0, 0.0, -12.5), 5.0], ["pack", Vector3(-1.0, 1.35, -2.3), Vector3(0.25, 0.25, 0), 0.5]],
-	"swing": [["side", Vector3(-3.5, 1.9, -11.5), Vector3(2.2, 2.9, 0), 6.0, Vector3(0, 0, -30)], ["seat", Vector3(1.2, 1.7, -3.4), Vector3(3.1, 1.5, 0), 0.5], ["far", Vector3(-10, 2, -30), Vector3(0, 4, 0), 5.0, Vector3(0, 0, -40)]],
+	"swing": [["far", Vector3(-4, 2, -31), Vector3(2.5, 3.6, 0), 5.35, Vector3(0, 0, -40)], ["side", Vector3(2.5, 1.7, -9.6), Vector3(4.6, 2.4, -3), 2.2, Vector3(0, 0, -40)], ["seat", Vector3(4.2, 1.7, -7.0), Vector3(5.0, 0.8, -3.7), 0.5]],
 	"unfalling": [["edge", Vector3(-3, 1.8, -15), Vector3(0, 5.5, 0), 0.5], ["inside", Vector3(1.5, 1.7, -6.5), Vector3(-1.0, 4.5, 1), 0.5], ["top", Vector3(-4.8, 12.6, -4.4), Vector3(-0.6, 10.6, 0), 0.5]],
 	"company": [["pool", Vector3(-4, 1.9, -15), Vector3(0, 0, 0), 0.5], ["down", Vector3(0, 1.7, -5.5), Vector3(0, 0, -2.2), 0.1], ["close", Vector3(0, 1.7, -1.0), Vector3(0.2, 0, 0.55), 7.0]],
 	"house_shadow": [["whole", Vector3(-9, 9, -13), Vector3(0, 0, 3), 0.5], ["step", Vector3(-1.2, 1.75, -10.5), Vector3(0, 0, -1), 0.5], ["door", Vector3(-0.8, 1.75, -9.0), Vector3(0, 0, -3), 5.0]],
@@ -27,6 +27,11 @@ const VIEWS := {
 	"dark_eyes": [["camp", Vector3(1.6, 1.7, -4.8), Vector3(-0.5, 0.6, 2), 0.5], ["creep", Vector3(0.6, 1.6, -1.5), Vector3(-1.2, 1.0, 6), 9.0], ["fire", Vector3(1.6, 1.7, -4.8), Vector3(-0.5, 0.6, 2), 3.0]],
 	"audience": [["rows", Vector3(-4.6, 2.3, 10.5), Vector3(0.6, 0.4, -4), 0.5], ["show", Vector3(-0.4, 1.7, 7.6), Vector3(0, 6, -60), 12.0], ["side", Vector3(6.0, 1.7, 0.2), Vector3(0, 0.5, 3.2), 0.5]],
 	"same_letter": [["tide", Vector3(-6.5, 1.8, 4.5), Vector3(2.0, 0, 0), 0.5], ["bottle", Vector3(0, 0.9, 0), Vector3(0, 0, 1), 0.2]],
+	"grass_hunter": [["ring", Vector3(-6, 5.0, -25), Vector3(0, 0.6, 0), 3.0], ["chase", Vector3(-14, 4.2, 1), Vector3(-3, 0.3, 4), 1.35, Vector3(-11, 0, 3)], ["stone", Vector3(0.6, 3.0, -7.4), Vector3(0, 1.0, 1.0), 3.0, Vector3(5, 0, 6)]],
+	"leap": [["near", Vector3(-6, 2.2, -10.5), Vector3(1.0, 1.6, 0), 1.0, Vector3(0, 0, -30)], ["blast", Vector3(-6, 2.2, -12.5), Vector3(1.0, 5.0, 0), 2.45, Vector3(0, 0, 0)], ["up", Vector3(-9, 1.8, -12), Vector3(3, 17, 2), 1.0, Vector3(0, 0, -30)], ["isle", Vector3(1.0, 29.6, -1.0), Vector3(5.2, 27.3, 4.2), 0.5, Vector3(0, 0, -30)]],
+	"barrow": [["front", Vector3(-3.5, 1.9, -18), Vector3(0.3, 1.8, -5), 0.5], ["whole", Vector3(-17, 6, -14), Vector3(0, 1.0, 0), 0.5], ["passage", Vector3(0, 1.65, -8.6), Vector3(0.8, 1.2, -3.5), 0.5], ["bend", Vector3(0.75, 1.65, -2.7), Vector3(-0.5, 1.1, 1.8), 0.5], ["end", Vector3(-0.45, 1.65, 1.6), Vector3(-0.2, 0.8, 5.6), 0.5], ["it", Vector3(0.75, 1.65, -3.4), Vector3(-0.3, 1.2, 0.8), 2.9]],
+	"old_moss": [["side", Vector3(23, 2.0, -6), Vector3(15, 1.9, 0.5), 0.4], ["front", Vector3(12.5, 1.7, 8.2), Vector3(14.6, 2.0, 3.0), 0.4], ["back", Vector3(17.5, 7.5, -4.5), Vector3(14.8, 3.2, 1), 0.4]],
+	"ninepins": [["lane", Vector3(-1.8, 2.3, -13.0), Vector3(0.2, 0.9, 1.0), 0.5], ["pins", Vector3(-3.6, 1.7, -0.6), Vector3(0.2, 1.1, 5.6), 0.5], ["ball", Vector3(1.8, 1.6, -11.2), Vector3(0, 0.6, -9), 0.5]],
 	"procession": [["line", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 6.0], ["close", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 0.5], ["by", Vector3(0, 1.7, 0), Vector3(0, 0, -30), 0.2]],
 	"night_drifter": [["pass", Vector3(0, 1.8, 0), Vector3(60, 95, 140), 0.5], ["under", Vector3(0, 1.8, 0), Vector3(20, 60, 40), 0.5]],
 	"long_walker": [["far", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 9.0], ["zoom", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 0.5], ["seen", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 4.0]],
@@ -162,6 +167,12 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 				cam.look_at(p)
 	if w.id == "dark_eyes" and v[0] == "fire":
 		w.call("_strike")
+	if w.id == "barrow" and v[0] == "it":
+		w.set("_woken", false)
+		w.call("wake_it")
+	if v[0] == "isle":
+		cam.global_position = base * (v[1] as Vector3) + Vector3(0, w.g(0, 0), 0)
+		cam.look_at(base * (v[2] as Vector3) + Vector3(0, w.g(0, 0), 0))
 	if w.id == "house_shadow" and v[0] == "door":
 		w.set("_open", 2.4)
 	if w.id == "audience" and v[0] == "show":

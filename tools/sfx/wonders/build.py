@@ -156,11 +156,48 @@ def applause():
         a, beat = rng.uniform(.0, 1.3), rng.uniform(.20, .31); f = rng.uniform(700, 1900)
         while a < rng.uniform(5.2, 7.2): u = T(.045); i = int(a * R); x[i:i + len(u)] += band(rng.normal(size=len(u)), f * .6, f * 1.7, 1) * np.exp(-u / .009) * rng.uniform(.4, 1.); a += beat * rng.uniform(.9, 1.1)
     return room(x * curve(t, [(0, .5), (1.6, 1), (4.8, .9), (8, 0)]), 1.6, .3, 4200)
+def grass_run():
+    L = 1.1; t = T(L); return band(noise(L), 1200, 7500) * np.sin(np.pi * t / L) ** 1.3 * np.maximum(.35 + smooth(noise(L), .012) * 9, 0) + band(noise(L), 120, 500) * np.sin(np.pi * t / L) ** 3 * .5
+def growl(L, f0, rate, bright):
+    t = T(L); f = f0 * (1 + .10 * np.sin(2 * np.pi * .8 * t)); src = np.sign(np.sin(phase(f))) * .5 + band(noise(L), 80, 900) * .5; return band(src, 90, bright) * (.45 + .55 * np.maximum(np.sin(phase(rate * (1 + .15 * np.sin(2 * np.pi * 1.3 * t)))), 0) ** 1.5)
+def grass_growl(): L = 2.4; t = T(L); return room(np.tanh(growl(L, 62, 27, 1100) * 1.6) * np.sin(np.pi * t / L) ** .7, 1.2, .2, 1600)
+def grass_purr(): L = 3.4; t = T(L); return room(growl(L, 48, 23, 620) * (.4 + .6 * np.sin(np.pi * ((t * .62) % 1)) ** .6) * np.sin(np.pi * t / L) ** .4, .8, .12, 1500)
+def grass_snap():
+    L = 1.5; t = T(L); x = np.tanh(growl(L, 88, 41, 2600) * 3) * curve(t, [(0, 0), (.05, 1), (.5, .5), (.9, 0), (1.5, 0)])
+    for a, g in ((.10, 1.4), (.34, 1.0)): u = T(.12); i = int(a * R); x[i:i + len(u)] += g * (band(rng.normal(size=len(u)), 500, 4500) * np.exp(-u / .008) + np.sin(2 * np.pi * 170 * u) * np.exp(-u / .03))
+    return room(x, 1, .2, 2600)
+def drum_rumble(): L = 2.3; t = T(L); return room(np.tanh((band(noise(L), 24, 120) * 3.2 + np.sin(phase(32 + 16 * (t / L) ** 2)) * .8) * (t / L) ** 1.5 * (1 + .5 * np.sin(phase(9 + 8 * t)))) + band(noise(L), 1500, 7000) * (t / L) ** 3 * .35, .6, .15, 900)
+def drum_blast():
+    L = 5; t = T(L); x = np.tanh(np.sin(phase(30 + 85 * np.exp(-t / .07))) * np.exp(-t / .55) * 2.4 + band(noise(L), 30, 1800) * np.exp(-t / .22) * 2.6) + band(noise(L), 900, 9000) * np.exp(-t / .5) * .6
+    for _ in range(46): i = int((.5 + rng.exponential(.9)) * R); u = T(.05); x[i:i + len(u)] += (band(rng.normal(size=len(u)), 700, 4000, 1) * np.exp(-u / .007) * rng.uniform(.1, .5)) if i + len(u) < len(x) else 0      # gravel coming down
+    return room(x, 3.6, .35, 1500)
+def barrow_wake():
+    L = 4.5; t = T(L); v = sum(voice(t, f * (1 + .22 * np.exp(-((t - 1.3) / .5) ** 2) - .10 * t / L)) for f in (73, 77.8, 110.5)); x = np.tanh((band(v, 180, 700) + .7 * band(v, 900, 1900) + band(noise(L), 250, 2600) * .9) * curve(t, [(0, 0), (.5, .4), (1.3, 1), (2.4, .7), (4.2, 0), (4.5, 0)]) * 1.6)
+    return room(x + band(noise(L), 40, 260) * curve(t, [(0, 1), (.8, .6), (2, 0), (4.5, 0)]) * 1.2, 4, .5, 1100)
+def barrow_step(): t = T(1.0); return room(np.sin(phase(38 + 60 * np.exp(-t / .03))) * np.exp(-t / .14) * 1.6 + band(noise(1.0), 60, 700) * np.exp(-t / .06) + band(noise(1.0), 900, 4200) * np.exp(-((t - .30) / .12) ** 2) * .16, 1.8, .45, 700)
+def moss_step(): t = T(1.4); return room(np.sin(phase(30 + 34 * np.exp(-t / .06))) * np.exp(-t / .22) * 1.4 + band(noise(1.4), 70, 520) * np.exp(-t / .12) + band(noise(1.4), 900, 5000) * np.exp(-((t - .10) / .10) ** 2) * .18, .9, .15, 900)
+def moss_low(): L = 4.2; t = T(L); v = voice(t, 58 * (1 + .16 * np.sin(np.pi * t / L) - .05 * t / L), .006); return room((band(v, 110, 420) + .25 * band(v, 600, 1100) + band(noise(L), 120, 500) * .18) * np.sin(np.pi * t / L) ** .8, 2.4, .3, 1200)
+def moss_happy(): L = 4.6; t = T(L); v = voice(t, curve(t, [(0, 60), (.9, 92), (1.6, 80), (2.6, 116), (3.8, 84), (4.6, 78)]), .02); return room((band(v, 140, 560) + .35 * band(v, 700, 1500)) * (.6 + .4 * np.sin(phase(15 + 0 * t))) * np.sin(np.pi * t / L) ** .6 + band(noise(L), 300, 1400) * np.exp(-((t - 3.9) / .3) ** 2) * .5, 2, .25, 1700)
+def knock(u, f): return sum(np.sin(2 * np.pi * f * m * u) * k * np.exp(-u / d) for m, k, d in ((1, 1, .09), (2.71, .6, .05), (5.2, .35, .025))) + band(rng.normal(size=len(u)), 400, 5000) * np.exp(-u / .004) * .7
+def pins_knock(): t = T(1.0); x = knock(t, 205); i = int(.19 * R); x[i:] += .6 * knock(t[:-i], 240); return room(x, 1.3, .2, 2600)
+def pins_crash():
+    L = 3.2; t = T(L); x = np.zeros(len(t))
+    for a in np.concatenate([[0, .05, .11, .16], rng.uniform(.18, 1.7, 17)]): u = T(.5); i = int(a * R); x[i:i + len(u)] += knock(u, rng.uniform(150, 290)) * (1 if a < .2 else .6 * np.exp(-a * .7))
+    return room(np.tanh(x * .8) + np.sin(phase(45 + 50 * np.exp(-t / .05))) * np.exp(-t / .25), 2.6, .32, 2400)
+def pins_roll(): L = .9; t = T(L); return room((band(noise(L), 35, 210) * 2 + band(noise(L), 300, 1500) * .3 * np.maximum(smooth(noise(L), .015) * 7, 0)) * np.sin(np.pi * t / L) ** .7, .8, .2, 700)
+def pins_push(): L = 1.2; t = T(L); return room(band(noise(L), 40, 400) * np.sin(np.pi * t / L) ** 1.5 * 1.6 + band(noise(L), 400, 2200) * np.exp(-((t - .25) / .1) ** 2) * .5, .8, .2, 900)
+def hill(L, beats):
+    t = T(L); x = np.zeros(len(t))
+    for a, d, f, g in beats: u = T(d); i = int(a * R); v = voice(u, f * (1 + .15 * np.sin(np.pi * u / d) - .1 * u / d), .008); x[i:i + len(u)] += g * np.sin(np.pi * u / d) ** .7 * (band(v, 120, 520) + .4 * band(v, 650, 1250) + band(rng.normal(size=len(u)), 90, 600) * .3)
+    return room(np.tanh(x * 1.3) + band(noise(L), 25, 90) * np.abs(smooth(x, .2)) * 2, 6, .55, 700)
+def hill_hum(): return hill(3.0, [(.1, .9, 52, .8), (1.15, 1.3, 46, 1)])
+def hill_laugh(): return hill(5.2, [(.1 + i * .44, .36, f, g) for i, (f, g) in enumerate(((66, .8), (72, 1), (70, 1), (66, .95), (62, .9), (58, .8), (54, .7), (50, .55)))])
 ALL = {"breath_in": lambda: breath(False), "breath_out": lambda: breath(True), "chain_groan": lambda: groan(0), "chain_knock": knock, "lid": lid, "tear": tear, "stone_drag": drag,
        "drifter_0": lambda: song(0), "drifter_1": lambda: song(1), "drifter_2": lambda: song(2), "walker_step": wstep, "walker_stop": wstop, "table_hush": hush, "table_murmur": murmur,
        "ship_bell": ship_bell, "ship_sea": ship_sea, "ship_creak": ship_creak, "moths_up": moths_up, "rain_ting": rain_ting, "rain_falls": rain_falls, "bolt_hum": bolt_hum, "thunder": thunder, "wet_step": wet_step,
        "pool_pass": pool_pass, "snow_step": snow_step, "near_breath": near_breath, "procession": procession, "snuff": snuff,
-       "swing_child": swing_child, "leaves_up": leaves_up, "door_knock": door_knock, "eyes_click": eyes_click, "fire_lit": fire_lit, "summer_birds": summer_birds, "bottle_open": bottle_open, "hush": hush, "sea_rise": sea_rise, "applause": applause}
+       "swing_child": swing_child, "leaves_up": leaves_up, "door_knock": door_knock, "eyes_click": eyes_click, "fire_lit": fire_lit, "summer_birds": summer_birds, "bottle_open": bottle_open, "hush": hush, "sea_rise": sea_rise, "applause": applause,
+       "grass_run": grass_run, "grass_growl": grass_growl, "grass_purr": grass_purr, "grass_snap": grass_snap, "drum_rumble": drum_rumble, "drum_blast": drum_blast, "barrow_wake": barrow_wake, "barrow_step": barrow_step, "moss_step": moss_step, "moss_low": moss_low, "moss_happy": moss_happy, "pins_knock": pins_knock, "pins_crash": pins_crash, "pins_roll": pins_roll, "pins_push": pins_push, "hill_hum": hill_hum, "hill_laugh": hill_laugh}
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         x = ALL[n](); x = x - x.mean(); k = int(.25 * R); x[-k:] *= np.linspace(1, 0, k) ** 2; x = x / np.abs(x).max() * .75

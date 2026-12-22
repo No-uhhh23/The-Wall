@@ -34,7 +34,7 @@ func build() -> void:
 	await breathe()
 	add_child(_beast)
 	_beast.visible = false
-	var hide := stone("sea_beast", Color(0.045, 0.055, 0.065), Color(0.085, 0.095, 0.10), Color(0.16, 0.17, 0.16), 0.35, 0.2)
+	var hide := stone("sea_beast", Color(0.022, 0.030, 0.036), Color(0.050, 0.060, 0.064), Color(0.115, 0.13, 0.12), 0.35, 0.2)
 	sculpt("leviathan", hide, Transform3D(Basis.from_scale(Vector3.ONE * 9.0), Vector3.ZERO), _beast)
 	var q := PlaneMesh.new()
 	q.size = Vector2(170, 90)
@@ -64,8 +64,8 @@ func tick(delta: float, _d: float) -> void:
 	if _beast.visible:
 		# Out of the water to the waist of it, over, and down again.
 		var turn := lerpf(-1.05, 1.15, smoothstep(0.0, 1.0, t))
-		_beast.position = Vector3(lerpf(-34.0, 30.0, t), -global_position.y - 46.0 + sin(t * PI) * 40.0, -FAR)
-		_beast.rotation = Vector3(0, -0.25, -turn * 0.62)
+		_beast.position = Vector3(lerpf(-34.0, 30.0, t), -global_position.y - 42.0 + sin(t * PI) * 42.0, -FAR)
+		_beast.basis = Basis(Vector3.BACK, -turn * 0.55) * Basis(Vector3.UP, PI * 0.5 - 0.45)
 	_foam_mat.set_shader_parameter("t", clampf(t / 1.25, 0.0, 1.0))
 	_foam.position.x = lerpf(-30.0, 34.0, clampf(t, 0.0, 1.0))
 	if was < 4.0 and _show >= 4.0:

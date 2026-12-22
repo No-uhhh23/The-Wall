@@ -35,6 +35,7 @@ func build() -> void:
 	for i in MANY:
 		# The Onlookers' bodies, in cloth: they hang by the feet from the under side of the water.
 		var mat := look("mirrored%d" % (i % 3), "wonder_mirrored", {"cloth": [Color(0.050, 0.050, 0.060), Color(0.085, 0.050, 0.042), Color(0.060, 0.066, 0.050)][i % 3]})
+		mat.render_priority = -1
 		var body := sculpt("onlooker%d" % (i % 4), mat, Transform3D(), null, 120.0)
 		body.mesh = mirrored("onlooker%d" % (i % 4))
 		body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

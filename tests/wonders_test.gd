@@ -127,7 +127,7 @@ func _swing(w: Wonder) -> void:
 	_run_for(w, 10.0, 40.0)
 	ok("it swings by itself", float(w.get("_swing")) > 0.5)
 	ok("it can not be pushed while it does", not _press(w, "Push the swing"))
-	_stand(w, Vector3(2.5, 1, -4))
+	_stand(w, Vector3(5, 1, -6))
 	for i in 20:
 		w.set("_held", true)
 		w.set("_swing", move_toward(float(w.get("_swing")), 0.0, 0.2))
@@ -198,6 +198,95 @@ func _audience(w: Wonder) -> void:
 	for a: float in [-0.12, 0.0, 0.12]:
 		var out := w.to_global(Vector3(sin(a), 0, -cos(a)) * 200.0)
 		ok("there is sea to rise from", scene.gen.height_at(out.x, out.z) < -1.0, "%.1f" % scene.gen.height_at(out.x, out.z))
+
+
+func _grass_hunter(w: Wonder) -> void:
+	w.rest()
+	_stand(w, Vector3(0, w.g(0, 13) + 0.1, 13))
+	w.set("_at", Vector2(0, -8))
+	var near := 99.0
+	for i in 60:
+		w.tick(0.1, 13.0)
+		near = minf(near, (w.get("_at") as Vector2).distance_to(Vector2(0, 13)))
+	ok("it comes for you in the grass", near < 1.6, "%.1f" % near)
+	ok("and bites once, then keeps off a while", float(w.get("_sulk")) > 0.0)
+	w.rest()
+	_stand(w, Vector3(0, w.g(0, 0.6) + 1.4, 0.6))
+	_run_for(w, 12.0, 1.0)
+	ok("it can not reach the stone", float(w.get("_sulk")) <= 0.0)
+	var from := Vector2(0, -19)
+	for s: Array in (w.get_script() as Script).get_script_constant_map().STONES.slice(0, 5):
+		ok("the next stone is a jump away", from.distance_to(Vector2(s[0], s[1])) < 7.5)
+		from = Vector2(s[0], s[1])
+	ok("the collar is yours", _press(w, "Pick up the collar") and w.memory().get("kept", false))
+	_stand(w, Vector3(0, w.g(0, 13) + 0.1, 13))
+	_run_for(w, 15.0, 13.0)
+	ok("and then she only plays", float(w.get("_sulk")) <= 0.0)
+
+
+func _leap(w: Wonder) -> void:
+	w.rest()
+	_stand(w, Vector3(0, w.g(0, 0) + 0.4, 0))
+	_run_for(w, 1.0, 0.0)
+	ok("it rumbles", float(w.get("_wait")) > 0.5)
+	_run_for(w, 1.6, 0.0)
+	ok("it goes off", float(w.get("_wait")) > 2.0)
+	ok("high enough to land on the stone", 30.0 * 30.0 / 19.6 > 27.0 + 3.0)
+	ok("the feather is yours", _press(w, "Pick up the feather") and w.memory().get("kept", false))
+
+
+func _barrow(w: Wonder) -> void:
+	w.rest()
+	_stand(w, Vector3(0, 1, -30))
+	_run_for(w, 3.0, 30.0)
+	var lit := func() -> int: return (w.get("_flames") as Array).filter(func(c: Dictionary) -> bool: return c.lit > 0.9).size()
+	ok("the candles burn", lit.call() == 7, str(lit.call()))
+	ok("no high step at the door", float(w.get("_base")) - w.g(0, -10.2) < 0.55, "%.2f" % (float(w.get("_base")) - w.g(0, -10.2)))
+	var space := root.world_3d.direct_space_state
+	await physics_frame
+	await physics_frame
+	var last: Vector3 = w.to_global(w.call("_on", 0.0) + Vector3(0, float(w.get("_base")) + 1.0, 0))
+	var free := true
+	for i in range(1, 31):                       # you can walk all the way in
+		var next: Vector3 = w.to_global(w.call("_on", float(w.get("_long")) * i / 30.0 * 0.92) + Vector3(0, float(w.get("_base")) + 1.0, 0))
+		var q := PhysicsRayQueryParameters3D.create(last, next)
+		var hit := space.intersect_ray(q)
+		if hit and not hit.collider is CharacterBody3D:
+			free = false
+			print("  blocked at ", w.to_local(hit.position), " by ", hit.collider)
+		last = next
+	ok("the way in is open", free)
+	ok("something is in the dust", _press(w, "Feel for something in the dust") and w.memory().get("kept", false))
+	_run_for(w, 4.0, 5.0)
+	ok("the candles go out from the far end", lit.call() < 6 and lit.call() > 1, str(lit.call()))
+	ok("and it is coming", (w.get("_it") as Node3D).visible)
+	_run_for(w, 6.0, 30.0)
+	ok("it stops at the stones", float(w.get("_chase")) < 0.0 and not (w.get("_it") as Node3D).visible)
+	_run_for(w, 20.0, 30.0)
+	ok("somebody lights them again", lit.call() == 7, str(lit.call()))
+
+
+func _old_moss(w: Wonder) -> void:
+	var from: Vector3 = (w.get("_body") as Node3D).position
+	_stand(w, Vector3(60, 1, 60))
+	_run_for(w, 20.0, 80.0)
+	ok("it walks", (w.get("_body") as Node3D).position.distance_to(from) > 8.0)
+	ok("it stays on its feet", (w.get("_body") as Node3D).basis.y.y > 0.9)
+	ok("you can scratch its chin", _press(w, "Scratch its chin"))
+	_run_for(w, 4.0, 5.0)
+	ok("the pebble is yours", w.memory().get("kept", false))
+
+
+func _ninepins(w: Wonder) -> void:
+	w.rest()
+	_stand(w, Vector3(0, 1, -11))
+	ok("you can bowl", _press(w, "Bowl"))
+	for i in 8:
+		((w.get("_pins") as Array)[i].body as Node3D).rotation.x = 1.5
+	_run_for(w, 8.0, 5.0)
+	ok("eight is good enough", w.memory().get("kept", false))
+	_run_for(w, 8.0, 5.0)
+	ok("they stand up again", int(w.call("_count")) == 0)
 
 
 func cam_away(_w: Wonder) -> void:

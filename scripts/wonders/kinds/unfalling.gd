@@ -47,7 +47,7 @@ func build() -> void:
 		add_child(body)
 		var stone_ := MeshInstance3D.new()
 		stone_.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
-		stone_.scale = Vector3(1.15, 0.5, 1.15) * float(s[3])
+		stone_.scale = Vector3(1.1, 0.72, 1.1) * float(s[3])
 		stone_.rotation.y = rng.randf() * TAU
 		stone_.visibility_range_end = 320.0
 		body.add_child(stone_)
@@ -59,15 +59,29 @@ func build() -> void:
 			pts[k] = stone_.basis * pts[k]
 		(shape.shape as ConvexPolygonShape3D).points = pts
 		body.add_child(shape)
-		_stones.append({"node": body, "y": body.position.y, "phase": rng.randf() * TAU, "top": box.end.y * 0.5 * float(s[3])})
+		# What they were pulled up by: roots, still holding a little earth.
+		for k in rng.randi_range(6, 9):
+			var a := rng.randf() * TAU
+			var r := rng.randf_range(0.15, 0.62) * float(s[3])
+			var from := Vector3(cos(a) * r, -0.40 * float(s[3]), sin(a) * r)
+			var long := rng.randf_range(0.4, 1.3)
+			var off := Vector3(rng.randf_range(-0.25, 0.25), 0, rng.randf_range(-0.25, 0.25))
+			tm.tube([from + Vector3(0, 0.2, 0), from + off * 0.5 - Vector3(0, long * 0.4, 0), from + off * 1.4 - Vector3(0, long * 0.75, 0), from + off - Vector3(0, long, 0)], [0.035, 0.024, 0.012, 0.003], "log", 6)
+		commit("Roots", body, 160.0).material_override = look("up_roots", "wonder_ware", {"base": Color(0.20, 0.145, 0.095), "deep": Color(0.05, 0.035, 0.025), "high": Color(0.34, 0.26, 0.17), "grain": Vector3(20, 6, 20), "grain_amount": 0.7, "gloss": 0.05, "baked": 0.0})
+		var green: Array = []
+		while green.size() < 26:
+			var a := rng.randf() * TAU
+			var r := sqrt(rng.randf()) * 0.62 * float(s[3])
+			green.append(Transform3D(Basis(Vector3.UP, a * 3.0).scaled(Vector3.ONE * rng.randf_range(0.35, 0.7)), Vector3(cos(a) * r, box.end.y * 0.72 * float(s[3]) * sqrt(maxf(1.0 - pow(r / (1.05 * float(s[3])), 2.0), 0.05)) - 0.08, sin(a) * r)))
+		_grass(green, body)
+		_stones.append({"node": body, "y": body.position.y, "phase": rng.randf() * TAU, "top": box.end.y * 0.72 * float(s[3])})
 		await breathe()
 	var last: Dictionary = _stones[-1]
 	var top: Node3D = last.node
 	var up := Node3D.new()
 	top.add_child(up)
 	var gift := chest(Vector3(top.position.x, top.position.y + float(last.top) - 0.12, top.position.z), 3, 0.8)
-	if gift:
-		gift.reparent(top)
+	carry(gift, top)
 	use_spot(Vector3(0, foot + 0.3, 0), 1.6, func() -> String: return "Catch a leaf" if not memory().get("kept", false) else "", func() -> void: keepsake(&"wonder_leaf"))
 	boulders([[-R - 0.6, 3.0, 0.8], [R + 0.4, -2.4, 0.55]])
 
