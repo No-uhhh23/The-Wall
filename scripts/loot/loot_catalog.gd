@@ -249,6 +249,15 @@ const ITEMS := {
 	&"amulet_of_the_wall": ["Amulet of the Wall", "trinket", "legendary", 520, 0.2, "amulet", "#5a6878", "#7affd8", "#7affd8", [], "A sliver of the Wall itself, set in Warden silver. While you wear it, you are hard to kill.", {"slot": "amulet", "mods": {"max_health": 40, "armor": 0.05, "resist_magic_all": 0.08}}],
 	&"oathbreaker_ring": ["Oathbreaker's Ring", "trinket", "legendary", 480, 0.05, "ring", "#2c2638", "#b01f2e", "#ff4a5a", [], "Worn by the Warden who opened the gate. It makes you strong and it makes you reckless.", {"slot": "ring", "mods": {"dmg_pct": 0.12, "crit_chance": 0.06, "max_health": -15}}],
 
+	# --- The Unfallen (scripts/beyond/unfallen/): each lies in one place, never in a chest ----------
+	&"unfallen_noon": ["The Held Noon", "trinket", "legendary", 560, 0.1, "amulet", "#e8d8b0", "#ffc860", "#ffd27a", [-1], "A glass with the last of that afternoon in it. It has not gone down in three hundred years, and near it neither do you.", {"slot": "amulet", "mods": {"max_health": 30, "health_regen": 1.2, "stamina_regen_pct": 0.12}}],
+	&"unfallen_ring_chip": ["Splinter of a Titan's Ring", "relic", "epic", 540, 1.4, "shard", "#8a7f74", "#e0b04e", "#ffd27a", [-1], "Off the ring on the second titan's arm. It is worn smooth on one side, as if by a thumb.", {}],
+	&"unfallen_last_round": ["Somebody's Full Cup", "treasure", "rare", 74, 0.4, "goblet", "#c8ccd8", "#8a1f2a", "", [-1], "Poured three hundred years ago and still cold. Nobody has had the heart to finish it.", {}],
+	&"unfallen_warm_loaf": ["Loaf from That Morning", "elixir", "rare", 38, 0.6, "bread", "#c88a48", "#f0d8a0", "", [-1], "Baked before the wave came. Still warm. Restores 120 health.", {"heal": 120}],
+	&"unfallen_light_thread": ["Spool of Daylight", "material", "rare", 66, 0.1, "spool", "#ffd27a", "#8a5a34", "#ffd27a", [-1], "The weaver was spinning when the light came in at the window. Some of it went on the spool.", {}],
+	&"unfallen_old_coast": ["Map of the World Below", "map", "epic", 130, 0.2, "map", "#e0d0a8", "#3a5a7a", "", [-1], "It shows the land on both sides of a mountain range, and no Wall between them.", {}],
+	&"unfallen_kite": ["Child's Kite", "curio", "rare", 58, 0.2, "wing", "#c8402e", "#ffe0a0", "", [-1], "It tugs at the string, toward the south. There is no wind.", {}],
+
 	# --- Collection results (made, never found) ------------------------------------------------
 	&"wanderers_chess_set": ["The Wanderer's Chess Set", "relic", "legendary", 1100, 2.0, "chessboard", "#efe4c8", "#2c2638", "#ffd27a", [-1], "All eight Chessmen together again, on a board that unfolded from the King's base. The Relic Vault has wanted this for a hundred years.", {}],
 	&"sundered_crown": ["The Sundered Crown, Remade", "relic", "legendary", 1500, 1.2, "crown", "#e0b04e", "#2a4ab0", "#ffd27a", [-1], "Sun, moon, stars and storm, back together. When the shards touched, they fused without a seam.", {}],
