@@ -10,6 +10,7 @@ extends Node
 ##
 ## While the intro runs, IntroDirector sets `intro_active` and drives everything.
 
+const DoorKeeper := preload("res://scripts/outpost/town/doors/door_keeper.gd")
 const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
 const L := preload("res://scripts/intro/intro_lines.gd")
 
@@ -171,6 +172,9 @@ func _register_interactions() -> void:
 		_talk_assessor, not_intro)
 	add_interaction(func() -> Vector3: return spot("FirstNightBed"), 2.6,
 		func() -> String: return "Sleep", _use_bed, not_intro)
+	# doors (scripts/outpost/town/doors/): anybody to talk to comes first
+	add_interaction(func() -> Vector3: return player.global_position if DoorKeeper.at_hand() else Vector3(0, -999, 0), 1.0,
+		DoorKeeper.words, DoorKeeper.use, func() -> bool: return true, -1)
 
 
 func _unhandled_input(event: InputEvent) -> void:

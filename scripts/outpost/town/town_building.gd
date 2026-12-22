@@ -38,6 +38,7 @@ const TownDressing := preload("res://scripts/outpost/town/town_dressing.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
+const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Hours := preload("res://scripts/outpost/town/town_hours.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
 ## These hang something big on the wall over the door (TownCharacter), so no window there.
@@ -135,6 +136,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	await Pace.rest("house: commit character")
 	await _interior()
 	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
+	_hang_doors()
 	# Furniture, floors and wares are their own mesh: they cast no sun shadow
 	# (the walls and roof already do) and are not drawn from further than
 	# INSIDE_RANGE, where nobody can make them out through a door or window.
@@ -165,6 +167,31 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	if not bed.is_empty():
 		node.set_meta("town_bed", bed)      # DayNight turns the lamps inside down
 	return {"node": node, "door": door, "markers": gm}
+
+
+var _inner_doors: Array = []     # [name, local spot, yaw, design] of doors between rooms
+
+
+## The doors that open and shut (doors/town_door.gd), each in its own design.
+## After the furniture, so they know how far they can swing.
+func _hang_doors() -> void:
+	if _open:      # its rooms bring their own (LilyDoors)
+		return
+	var key: String = spec.get("trade_look", "")
+	var solids: Array = tm._shapes
+	var room := Rect2(-hw + T, -hd + T, (hw - T) * 2.0, (hd - T) * 2.0)
+	if spec.get("round", false):
+		# a tower's wall is thin at the sides of the gap: a pair, hung well forward
+		var c := minf(0.82, (hd - T) * sin(TAU / 18.0) - 0.01)
+		TownDoor.make(node, "Door", Transform3D(Basis.IDENTITY, Vector3(0, 0, hd)), DoorDesigns.look(key, spec.name),
+			{"c": c, "outer": 0.99, "hang": -0.1, "back": -0.16, "front": 0.07, "pair": true, "swing": 95.0, "solids": solids})
+		return
+	TownDoor.make(node, "Door", Transform3D(Basis.IDENTITY, Vector3(door_x, 0, hd)), DoorDesigns.look(key, spec.name), {"solids": solids, "room": room})
+	if spec.get("back_door", false):
+		TownDoor.make(node, "BackDoor", Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0, -hd)), DoorDesigns.look("", spec.name + " back"), {"solids": solids, "room": room})
+	for d: Array in _inner_doors:
+		TownDoor.make(node, d[0], Transform3D(Basis(Vector3.UP, deg_to_rad(d[2])), d[1]), DoorDesigns.look(d[3], d[0]),
+			{"c": 0.53, "h": 2.2, "outer": 0.6, "top": 2.35, "hang": -0.13, "back": -0.19, "front": 0.01, "solids": solids, "swing": 110.0})
 
 
 # ---------------------------------------------------------------- shell
@@ -695,15 +722,8 @@ func _door() -> void:
 		for sx in [-1, 1]:
 			tm.box(Vector3(sx * (DW / 2 + 0.005), (DH - 0.42) / 2, 0.03), Vector3(0.13, DH - 0.42, 0.13), "timber", Vector3(0, 0, sx * 0.3), false)
 		tm.box(Vector3(0, 0.02, 0.02), Vector3(DW + 0.1, 0.09, 0.16), "timber", Vector3.ZERO, false)
-	# door leaf, swung open into the room (no collider: the doorway stays clear)
-	var leaf_mat: String = spec.get("door_mat", ["boards_red", "boards_blue", "boards", "boards_grey"][rng.randi() % 4])
-	if not _open:
-		tm.push_at(Vector3(-DW / 2 + 0.05, 0, -T - 0.05), 165.0)   # swung in, back against the wall
-		tm.box(Vector3((DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), leaf_mat, Vector3.ZERO, false)
-		tm.box(Vector3(DW - 0.3, 1.2, 0.06), Vector3(0.12, 0.12, 0.06), "brass", Vector3.ZERO, false)
-		for yy in [0.5, DH - 0.5]:
-			tm.box(Vector3(0.5, yy, 0.045), Vector3(0.9, 0.08, 0.02), "iron", Vector3.ZERO, false)
-		tm.pop()
+	if not spec.has("door_mat"):
+		rng.randi()      # the old leaf's colour; the rolls after it stay as they were
 	# doorstep stone (dished where feet have worn it) and a little lantern by the door
 	_doorstep()
 	TownFurniture.lantern(tm, Vector3(DW / 2 + 0.45, DH + 0.1, 0.35), "lantern", 1.0)
@@ -711,17 +731,13 @@ func _door() -> void:
 	tm.pop()
 
 
-## A plain timber frame and an open plank leaf in the back doorway, with a
-## doorstep outside (the garden side).
+## A plain timber frame round the back doorway, with a doorstep outside (the
+## garden side). The doors themselves: _hang_doors().
 func _back_door() -> void:
 	tm.push_at(Vector3(0, 0, -hd), 180)
 	for sx in [-1, 1]:
 		tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
 	tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
-	if not _open:
-		tm.push_at(Vector3(DW / 2 - 0.05, 0, -T - 0.05), -165.0)   # swung in, back against the wall
-		tm.box(Vector3(-(DW - 0.1) / 2, (DH - 0.05) / 2 + 0.05, 0), Vector3(DW - 0.1, DH - 0.05, 0.07), "boards", Vector3.ZERO, false)
-		tm.pop()
 	_doorstep()
 	tm.box(Vector3(0, FLOOR_TOP - 0.09, -T * 0.5), Vector3(DW, 0.18, T + 0.1), "timber", Vector3.ZERO, false)   # sill through the wall
 	tm.pop()
@@ -1440,10 +1456,7 @@ func _inn_upstairs() -> void:
 		tm.box(Vector3((c + e) / 2, y + h / 2, wall_z), Vector3(e - c, h, 0.18), "plaster")
 		tm.box(Vector3(dxc, y + 2.35 + (h - 2.35) / 2, wall_z), Vector3(1.2, h - 2.35, 0.18), "plaster")
 		tm.box(Vector3(dxc, y + 2.4, wall_z + 0.1), Vector3(1.4, 0.12, 0.06), "timber", Vector3.ZERO, false)
-		# door leaf open against the wall
-		tm.push_at(Vector3(dxc - 0.6, y, wall_z + 0.1), -100)
-		tm.box(Vector3(0.6, 1.15, 0.02), Vector3(1.15, 2.25, 0.06), "boards_red", Vector3.ZERO, false)
-		tm.pop()
+		_inner_doors.append(["Room%d" % (i + 1), Vector3(dxc, y, wall_z - 0.09), 180.0, "room_%d" % (i + 1)])
 		# partition between rooms
 		if i > 0:
 			tm.box(Vector3(x0, y + h / 2, (wall_z + ohd - T) / 2), Vector3(0.16, h, ohd - T - wall_z), "plaster")
