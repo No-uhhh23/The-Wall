@@ -89,8 +89,19 @@ func _text(at: Vector2, s: String, px: int, col: Color, font: Font = null, left 
 		font = _head
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var p := at if left else at - Vector2(w * 0.5, 0)
-	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(3, px / 7), Color(0.06, 0.035, 0.03, col.a * 0.7))
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, maxi(4, px / 5), Color(0.06, 0.035, 0.03, col.a * 0.8))
 	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+
+
+func _lines(s: String, px: int, wide: float) -> Array:
+	var out := [""]
+	for word in s.split(" "):
+		var more: String = word if out[-1] == "" else out[-1] + " " + word
+		if out[-1] != "" and _body.get_string_size(more, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > wide:
+			out.append("   " + word)
+		else:
+			out[-1] = more
+	return out
 
 
 func _shade(y0: float, y1: float, a0: float, a1: float) -> void:
@@ -219,7 +230,7 @@ func _draw_add(k: float, rec: Dictionary) -> void:
 	for i in station.things.size():
 		var id: String = station.things[i]
 		if i == station.added:
-			_text(_at(station.tray(i) + Vector3(0, 0.13, 0)) - Vector2(0, 18 * k), "%s  x%d" % [PlayerData.item(StringName(id)).name, int(rec.need[id]) * station.batch], int(19 * k), GOLD, _body)
+			_text(_at(station.tray(i) + Vector3(0, 0.13, 0)) - Vector2(0, 18 * k), "%s  x%d" % [PlayerData.item(StringName(id)).name, int(rec.need[id]) * station.batch], int(21 * k), Color(1.0, 0.93, 0.74), _body)
 	var c: Vector3 = station.home.cauldron + Vector3(0, 0.035, 0)
 	var r: float = station.home.cauldron_radius
 	if station.added < station.things.size() and station.ring > 0.0:
@@ -274,13 +285,16 @@ func _draw_done(k: float, rec: Dictionary) -> void:
 		return
 	# on the right: how it went, and what she learned
 	var p := Vector2(size.x * 0.5 + minf(290 * k, size.x * 0.24), size.y * 0.30)
-	var h: float = (station.steps.size() * 30 + 150 + (res.news as Array).size() * 24) * k
+	var w := minf(330 * k, size.x - p.x - 14 * k)
+	var news := []        # long news goes on over two lines
+	for line: String in res.news:
+		news.append_array(_lines(line, int(16 * k), w - 40 * k))
+	var h: float = (station.steps.size() * 30 + 150 + news.size() * 24) * k
 	var box := StyleBoxFlat.new()
 	box.bg_color = Color(0.07, 0.055, 0.07, 0.72 * t)
 	box.border_color = Color(0.85, 0.66, 0.3, 0.55 * t)
 	box.set_border_width_all(1)
 	box.set_corner_radius_all(int(10 * k))
-	var w := minf(330 * k, size.x - p.x - 14 * k)
 	draw_style_box(box, Rect2(p - Vector2(20, 26) * k, Vector2(w, h)))
 	for i in station.steps.size():
 		var y := p + Vector2(0, i * 30 * k)
@@ -304,8 +318,8 @@ func _draw_done(k: float, rec: Dictionary) -> void:
 	draw_rect(Rect2(bar.position, Vector2(bar.size.x * Brewing.level_part() * smoothstep(0.0, 1.0, clampf((station.done_t - 0.9) * 1.6, 0.0, 1.0)), bar.size.y)), Color(GOLD, t))
 	_text(bar.position + Vector2(0, 30 * k), "+%d craft" % int(res.xp), int(15 * k), Color(PALE, 0.75 * t), _body, true)
 	var y4 := bar.position + Vector2(0, 58 * k)
-	for i in (res.news as Array).size():
-		_text(y4 + Vector2(0, i * 24 * k), res.news[i], int(16 * k), Color(1.0, 0.92, 0.68, t), _body, true)
+	for i in news.size():
+		_text(y4 + Vector2(0, i * 24 * k), news[i], int(16 * k), Color(1.0, 0.92, 0.68, t), _body, true)
 	if station.done_t > 1.0:
 		_text(Vector2(x, size.y - 40 * k), "Click to go on", int(17 * k), Color(PALE, 0.75 + 0.25 * sin(station.done_t * 3.0)), _body)
 	if _said_t > 0.0:
