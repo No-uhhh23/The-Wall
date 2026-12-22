@@ -65,7 +65,7 @@ class Man(Beast):
 
     def hands(s, fingers=4, claw=None, low=None, ln=1., grip=(), kind=None):
         """Open hands, or a fist round a haft for the sides in grip."""
-        c = s.c["skin"]; low = c if low is None else low; claw = s.c["detail"] if claw is None else claw; q = s.fi; W, d = s.W_, s.dw; x = V3(1, 0, 0); bk = unit(np.cross(d, x)); bk = bk if bk[2] > 0 else -bk      # bk: back of the hand, forward
+        c = s.c["skin"]; low = c if low is None else low; claw = s.c["detail"] if claw is None else claw; q = s.fi; W, d = s.W_, s.dw; x = getattr(s, 'xh', V3(1, 0, 0)); bk = unit(np.cross(d, x)); bk = bk if bk[2] > 0 else -bk      # bk: back of the hand, forward
         s.use(low, s.surf if kind is None else kind, s.cr * .6, 1); T = lambda p, w, u: tuple(p) + (w * q, u * q, u * q); s.add("hand_*", L([T(W - d * .15 * q, .50, .42), T(W + d * .45 * q, .72, .42), T(W + d * .95 * q, .82, .36)]), .025); s.use(c if low is c else low)
         for k in range(fingers):
             u = (k - (fingers - 1) / 2) * 1.55 / fingers; a = W + d * 1.0 * q + x * u * q; w = 1.0 / fingers + .02
