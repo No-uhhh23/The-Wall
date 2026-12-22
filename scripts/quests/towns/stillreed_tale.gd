@@ -46,7 +46,7 @@ const QUESTS := {
 					[NESSA, "Walk, don't run. If you hear the frogs stop, stand still. If you don't hear frogs, you've been going too fast for some time."]],
 				"hint": "Rush and Sole is Nessa's shop, on the boardwalk."},
 			{"id": "jars", "kind": "hush", "n": 3, "text": "Light the three listening lamps in the reeds, quietly",
-				"site": {"town": "stillreed", "spot": "gate", "off": Vector2(0, -46)}, "spread": 24.0,
+				"site": {"town": "stillreed", "spot": "bell_pool"}, "spread": 24.0,
 				"prop": "glow_jar", "verb": "Wake the lamp",
 				"each": [[["", "The glow wakes up green. Far out, something turns over in its sleep, and a long, slow ripple comes in and lifts every reed, one after another."]],
 					[["", "There's a doll propped beside this one, made of wet eelgrass. It isn't Stillreed work. The weave is all wrong, like handwriting done with an elbow."]],
@@ -128,7 +128,7 @@ const QUESTS := {
 		"no_lines": [[OONA, "No. I say that every year as well."]],
 		"rewards": {"gold": 80, "xp": 280, "items": [&"hushweave_chest"]},
 		"steps": [
-			{"id": "street", "kind": "hush", "n": 4, "text": "Walk what is left of Ringer's End, quietly", "site": {"town": "stillreed", "spot": "belfry", "off": Vector2(0, 58)}, "spread": 20.0,
+			{"id": "street", "kind": "hush", "n": 4, "text": "Walk what is left of Ringer's End, quietly", "site": {"town": "stillreed", "spot": "belfry", "off": Vector2(0, -25)}, "spread": 20.0, "level": [0.15, 1.9],
 				"prop": ["drowned_door", "shoe_row", "laid_table", "bell_rope"], "verb": "Look closer", "tell": true,
 				"each": [[["", "A row of front doors, standing up in the mud with no houses behind them. Every one of them has been polished."]],
 					[["", "Shoes. Twenty-three pairs, smallest to largest, toes to the water. Somebody picks the weed off them. Somebody does it often."]],

@@ -43,7 +43,7 @@ const QUESTS := {
 					[PIKE, "Here's how it goes. You stay by a light. If your light goes out, you get to the next one. If there isn't a next one, sing something, and we'll remember what song it was."],
 					[PIKE, "That's a joke. Hob says it. It isn't a joke, they do remember. There's a list."]],
 				"hint": "Pike stands watch by the lamp ring."},
-			{"id": "ring", "kind": "dark", "n": 5, "night": true, "text": "Relight the lamps on the ring", "site": {"town": "candlewake", "spot": "lamp_ring"}, "ring": 50.0,
+			{"id": "ring", "kind": "dark", "n": 5, "night": true, "text": "Relight the lamps on the ring", "site": {"town": "candlewake", "spot": "lamp_ring"}, "ring": 56.0, "turn": 0.22,
 				"prop": "ring_lamp", "verb": "Light the lamp",
 				"each": [[["", "It catches. Whatever was leaning in leans back out again. You hadn't noticed it leaning."]],
 					[["", "The wick isn't burnt down. It's been pinched."]],

@@ -86,6 +86,34 @@ func around(at: Vector3, r: float, a: float, up := 60.0) -> Vector3:
 	return ground(at + Vector3(cos(a) * r, 0, sin(a) * r), up)
 
 
+## Among houses: the nearest place to `p` that no wall runs through, on the same
+## floor as the step, that you can stand beside, and a stride from the others.
+## "level" = [lowest, highest] looks for ground at that height above the sea instead.
+func _open_spot(st: Dictionary, at: Vector3, r: float, a: float, p: Vector3, others: Array) -> Vector3:
+	var lv: Array = st.get("level", [at.y - 0.6, at.y + 0.9])
+	for i in (900 if st.has("level") else 160):
+		var turn := ceilf(i * 0.5) * (1.0 if i % 2 else -1.0) * 0.31
+		var far := r * (1.0 - 0.7 * fposmod(i * 0.618, 1.0)) if not st.has("level") else float(st.spread) * (0.2 + 1.4 * fposmod(i * 0.618, 1.0))
+		var q := around(at, r if i == 0 else far, a + turn, 1.5 if not st.has("level") else 6.0)
+		if q.y > lv[0] and q.y < lv[1] and _roomy(q, 1.7 if st.has("level") else 0.85) and others.all(func(o): return o.distance_to(q) > minf(1.6 + r * 0.2, 6.0)):
+			return q
+	push_warning("no open spot for a thing of step %s" % st.id)
+	return p
+
+
+func _roomy(p: Vector3, r: float) -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = r
+	var ask := PhysicsShapeQueryParameters3D.new()
+	ask.shape = ball
+	ask.collision_mask = 1
+	ask.transform.origin = p + Vector3(0, r + 0.17, 0)
+	for hit in get_world_3d().direct_space_state.intersect_shape(ask, 4):
+		if not hit.collider is CharacterBody3D:
+			return false
+	return true
+
+
 ## Things in a town may stand under a roof or a deck.
 static func _low(st: Dictionary) -> float:
 	return 1.5 if st.site.has("town") else 60.0
@@ -198,9 +226,15 @@ func _set_up_find(id: StringName, st: Dictionary, l: Dictionary) -> void:
 		if st.has("ring"):      # round the whole town, one after another
 			var mid := BeyondTowns.frame(st.site.town).origin
 			var from := l.at - mid as Vector3
-			p = ground(mid + from.normalized().rotated(Vector3.UP, i * TAU / n) * float(st.ring))
+			p = ground(mid + from.normalized().rotated(Vector3.UP, i * TAU / n + float(st.get("turn", 0.0))) * float(st.ring))
+			for k in 12:            # a little to the side where something stands in the way
+				if _roomy(p, 1.3):
+					break
+				p = ground(mid + from.normalized().rotated(Vector3.UP, i * TAU / n + float(st.get("turn", 0.0)) + 0.05 * (k / 2 + 1) * (1 if k % 2 else -1)) * (float(st.ring) - k * 0.6))
 		elif r > 0.0:
 			p = around(l.at, r, a, 60.0 if r > 9.0 else _low(st))
+			if st.site.has("town") and st.kind != "tide":
+				p = _open_spot(st, l.at, r, a, p, l.spots)
 		l.spots.append(p)
 		if i in found:
 			continue

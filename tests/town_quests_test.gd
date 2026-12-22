@@ -7,6 +7,7 @@ extends SceneTree
 ##   save=<cfg>  go on from this save file instead of a new character
 ##   rough       get everything wrong once first: be heard, let the dark take you,
 ##               be caught by a shark, lose the duel
+##   shots=<dir> a picture of every place a step sends you to (needs a renderer, not --headless)
 ##   paper       no world: every quest down every branch, every name checked,
 ##               every spoken line has its recording (a few seconds)
 ## While a town isn't built, stand-ins wait where its people would be.
@@ -24,6 +25,8 @@ var seen := {}           # kinds of step played
 var finished := false
 var rough := false
 var spoilt := {}         # steps already got wrong once
+var shots := ""
+var looked := {}         # steps whose places were looked at
 var highest := 0.0       # how far up the tide has carried you by swimming
 
 
@@ -40,7 +43,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	SQ = root.get_node("SideQuests")
-	var o := {"town": "stillreed", "end": "0", "save": ""}
+	var o := {"town": "stillreed", "end": "0", "save": "", "shots": ""}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		if kv.size() == 2:
@@ -49,6 +52,8 @@ func _run() -> void:
 		_paper()
 	else:
 		end = int(o.end)
+		shots = o.shots
+		RenderingServer.render_loop_enabled = shots == ""
 		rough = "rough" in OS.get_cmdline_user_args()
 		await _play(o.town, o.save)
 	ok(finished or "look" in OS.get_cmdline_user_args(), "played to the end")
@@ -333,6 +338,9 @@ func _act(s: Node, p: Node3D, id: StringName, st: Dictionary) -> void:
 	if l.is_empty():
 		_go_to(p, s.site_at(id, st), Vector3(2, 1.0, 2))
 		return
+	if not looked.has(st.id):
+		looked[st.id] = true
+		_look_at_places(p, st, l)
 	if rough and not spoilt.get(st.id, false) and _spoil(s, p, st, l):
 		return
 	var foe := Combat.duel_of(p)
@@ -384,7 +392,7 @@ func _spoil(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> bool:
 				return false
 		"dark":
 			var out: Vector3 = BeyondTowns.frame(st.site.town).origin if st.has("ring") else l.at
-			var r := 62.0 if st.has("ring") else float(st.get("spread", 6.0)) + 3.0
+			var r := 70.0 if st.has("ring") else float(st.get("spread", 6.0)) + 3.0
 			if not s.towns._dark_enough(st):
 				return false                                   # wait for the night first
 			if not l.has("strayed"):
@@ -428,6 +436,80 @@ func _spoil(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> bool:
 	if spoilt.has(tag):
 		spoilt[st.id] = true
 	return true
+
+
+## Is there room to stand at each thing a step puts down, and does it stand free?
+func _look_at_places(p: Node3D, st: Dictionary, l: Dictionary) -> void:
+	var space := p.get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = 0.3
+	body.height = 1.6
+	var thing := SphereShape3D.new()
+	thing.radius = 0.12
+	var bad_ones: Array = []
+	var folk: Array = root.find_children("*", "CharacterBody3D", true, false).map(func(c): return c.get_rid())    # they walk on
+	for u in l.uses:
+		if u.has("who") or st.kind == "tide":
+			continue
+		var at: Vector3 = u.at
+		var free := 0
+		for i in 12:
+			var d := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 12.0) * minf(float(u.r) * 0.7, 1.7)
+			var ray := PhysicsRayQueryParameters3D.create(at + d + Vector3(0, 1.4, 0), at + d - Vector3(0, 1.2, 0), 1)
+			var hit := space.intersect_ray(ray)
+			if hit.is_empty() or absf(hit.position.y - at.y) > 1.1:
+				continue
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = body
+			q.collision_mask = 1
+			q.exclude = folk
+			q.transform.origin = hit.position + Vector3(0, 0.95, 0)
+			if space.intersect_shape(q, 1).is_empty() and space.intersect_ray(PhysicsRayQueryParameters3D.create(hit.position + Vector3(0, 1.2, 0), at + Vector3(0, 0.6, 0), 1, folk)).is_empty():
+				free += 1
+		var t := PhysicsShapeQueryParameters3D.new()
+		t.shape = thing
+		t.collision_mask = 1
+		t.exclude = folk
+		t.transform.origin = at + Vector3(0, 0.45, 0)
+		if free < 3 or not space.intersect_shape(t, 1).is_empty():
+			var near := PhysicsShapeQueryParameters3D.new()
+			near.shape = SphereShape3D.new()
+			near.shape.radius = 1.5
+			near.collision_mask = 1
+			near.transform.origin = at + Vector3(0, 1.0, 0)
+			bad_ones.append("%s at %s, %d free sides, near %s" % [u.text, at, free, space.intersect_shape(near, 6).map(func(h): return h.collider.get_path())])
+		if shots != "":
+			_picture(p, "%s_%d" % [st.id, l.uses.find(u)], at)
+	ok(bad_ones.is_empty(), "%s: its things stand free %s" % [st.id, bad_ones])
+
+
+func _picture(p: Node3D, file: String, at: Vector3) -> void:
+	var cam := Camera3D.new()
+	p.get_parent().add_child(cam)
+	cam.fov = 60
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	var space := p.get_world_3d().direct_space_state
+	var best := at + Vector3(0, 2.2, 5)
+	var far := 0.0
+	for i in 16:                                               # where there is a clear view from
+		var d := (Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 16.0) + Vector3(0, 0.32, 0)).normalized()
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.8, 0), at + Vector3(0, 0.8, 0) + d * 6.5, 1, [p.get_rid()]))
+		var n: float = 6.5 if hit.is_empty() else at.distance_to(hit.position) - 0.6
+		if n > far + 0.3:
+			far = n
+			best = at + Vector3(0, 0.8, 0) + d * n
+	cam.look_at_from_position(best, at + Vector3(0, 0.6, 0))
+	cam.force_update_transform()
+	cam.make_current()
+	var ui: Array = root.find_children("*", "CanvasLayer", true, false).filter(func(c): return c.visible)
+	for c in ui:
+		c.visible = false
+	for i in 3:
+		RenderingServer.force_draw(false)
+	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [shots, file])
+	for c in ui:
+		c.visible = true
+	cam.queue_free()
 
 
 func _floor_under(p: Node3D, at: Vector3) -> bool:

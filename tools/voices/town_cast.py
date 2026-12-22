@@ -22,8 +22,8 @@ CAST = {
         "English accent. Over-polite, guilty, fussing, swallowing the ends of sentences. Quiet, close, natural speech.",
         "Oh, do come in. The belfry's quite empty, I'm afraid. I sweep it every morning, so I would know. Can I offer "
         "you a biscuit? They're soft ones. Please don't look at the floor."),
-    "tilly": ("A young woman of twenty with a quick, low, husky half-whisper and a northern English accent. Funny, starved "
-        "for company, words tumbling out, trying to be quiet. A grown woman's voice, not a child. Natural speech.",
+    "tilly": ("A woman of twenty-eight with a low-pitched, husky, hushed voice and a northern English accent. Dry, funny, "
+        "a little quick, keeping her voice down. An adult woman, alto. Natural close speech.",
         "Oh, thank goodness, a person. I'm going to go very fast, sorry. I put my ear to a reed all night and listen to "
         "the water, and I'm fairly sure it has a better social life than I do."),
     "ferrin": ("A man of thirty-eight, a ferryman. An easy, warm, medium-low baritone with a gentle Welsh accent. "
@@ -47,8 +47,8 @@ CAST = {
         "There you are, love, and thin as a reed. Have you slept? You've not slept. Every bed here is hung on ropes, so "
         "it can't creak. Up you go, and if you snore I shall come and turn you over."),
     # Candlewake: dry, awake, very polite
-    "ebrand": ("A woman of fifty-eight, captain of a night watch. A low, clipped, tired contralto with a dry upper-class "
-        "English accent. Exact, controlled, kind only by accident, grief a long way down. Close, natural speech.",
+    "ebrand": ("A woman of sixty-five, captain of a night watch. A very low-pitched, clipped, tired, husky contralto with a dry "
+        "upper-class English accent. Exact, controlled, kind only by accident, grief a long way down. Close, natural speech.",
         "Stand there. Name, no. We don't ask for names. I've slept four hours a night for thirty years. You get used to "
         "it. No, you don't. Your left strap is worn. See to it before you go out."),
     "osk": ("A man of sixty-nine, a candle maker, with a rough, wheezy, low voice and a strong Lancashire accent. Proud, "
@@ -63,8 +63,8 @@ CAST = {
         "courteous, eerily calm, with small pauses before he answers, as if listening to someone else. Quiet close speech.",
         "Good evening. Forgive the pause. I like to be sure that it's my turn. Everyone is very kind to me here. They "
         "stand just a little further off than they need to, and they never ask."),
-    "petra": ("A woman of forty-seven, a big smith, with a strong, deep, low-pitched chest voice and a southern Italian "
-        "accent. Hearty, generous, booming but never shrill, laughing in the chest. Natural speech.",
+    "petra": ("A woman of fifty-five, a big smith, with a deep, low-pitched, husky chest voice and a southern Italian "
+        "accent. Generous, relaxed, amused, unhurried. A mature contralto. Natural close speech.",
         "Look at the state of that blade. Did you fight a wall? Did the wall win? Come in, come in. The kiln is hot, the "
         "tea is hot, I am hot. Touch it. Drop it. It will not chip."),
     "lumen": ("A woman of twenty-nine, a nun, with a clear, calm, low-pitched, silvery voice and a light French accent. "
@@ -75,8 +75,8 @@ CAST = {
         "Jokes at the wrong moment, nervous under it, a bar-room chuckle. Natural conversational speech.",
         "Welcome to the Second Shift. The first shift's asleep, the lucky devils. The stew's been on since my "
         "grandmother. Same stew. She's not in it. Bed, bowl, or both?"),
-    "pike": ("A young man of twenty-three, a watchman, with a slightly cracking, earnest, medium tenor voice and a "
-        "Birmingham accent. Brave out loud, frightened underneath, sincere, a little breathless. Natural speech.",
+    "pike": ("A man of twenty-eight, a watchman, with a low-pitched, plain baritone voice and a Birmingham accent. "
+        "Earnest, sincere, careful, a little unsure of himself. An adult male voice. Natural close speech.",
         "Vigil Pike. I'm not nervous, this is just how I stand. You stay by a light, and if your light goes out, you get "
         "to the next one. If there isn't a next one, sing something."),
     # Nevertide: a ship's company
@@ -100,8 +100,8 @@ CAST = {
         "Vain about her work, elegant, teasing, unhurried. Natural close speech.",
         "Eleven stitches to the inch. On a sail. Go on, find me another sailmaker who bothers. Oh, darling, that hem of "
         "yours is a cry for help. Turn around. No, don't turn around."),
-    "tobias": ("A man of fifty, a ship's cook and innkeeper, with a big, round, deep bass-baritone and a jolly Jamaican "
-        "accent. Hearty, generous, laughing low in the chest, warm as an oven. Natural speech.",
+    "tobias": ("A heavy man of fifty-eight with a very deep, low-pitched bass chest voice and a Jamaican accent. Slow, "
+        "warm, relaxed, rumbling, close to the microphone. An adult male voice. Natural speech.",
         "Come in, come in, mind your head, the floor is the ceiling. You get used to it by the pudding. She turned over "
         "in the first week, so I hung the lamps from the keel and opened for business."),
     "ilario": ("A man of fifty-five, a navigator, with a pompous, plummy, theatrical baritone and an Italian accent. "

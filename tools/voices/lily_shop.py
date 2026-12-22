@@ -231,8 +231,22 @@ def load(which):
     return m
 
 
+def pitch(a):
+    """Middle pitch of a reading in Hz."""
+    import numpy as np
+    n, got = int(.04 * SR), []
+    for i in range(0, len(a) - 2 * n, n):
+        w = a[i:i + 2 * n] - a[i:i + 2 * n].mean()
+        c = np.correlate(w, w, "full")[2 * n - 1:]
+        j = SR // 420 + c[SR // 420:SR // 60].argmax()
+        if c[0] > 1e-4 * 2 * n and c[j] > .55 * c[0]:
+            got.append(SR / j)
+    return float(np.median(got)) if got else 0.0
+
+
 def design(voices, tries):
     """Casts people: the clearest reading with every word right becomes their voice."""
+    import numpy as np
     import soundfile as sf
     m = load("VoiceDesign")
     os.makedirs(VOICES, exist_ok=True)
@@ -243,6 +257,8 @@ def design(voices, tries):
                                                instruct=[CAST[v][0] for v in some])
             for v, a in zip(some, got):
                 mark = clarity(a) - 0.1 * missed(CAST[v][1], hear(a)) - 0.3 * (longest_gap(a) > 1.2)
+                # a grown voice: men above 160 Hz and women above 235 sound like children
+                mark -= 0.03 * max(0.0, pitch(np.asarray(a)) - (160 if CAST[v][0].split(",")[0].split()[-1] == "man" or " man of " in " " + CAST[v][0] else 235))
                 if v not in best or mark > best[v]:
                     best[v] = mark
                     sf.write(os.path.join(VOICES, v + ".flac"), finish(a), SR)
