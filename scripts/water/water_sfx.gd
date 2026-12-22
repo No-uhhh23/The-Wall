@@ -3,14 +3,14 @@ extends RefCounted
 ## little rising "bubble" notes, which is what makes water sound like water.
 ## Everything is made once on a worker thread (warm()) and cached. Asking for a
 ## sound that is not ready returns null: silence, never a hitch.
-## Real files win: drop res://audio/water/<name>_<n>.ogg (or .wav).
+## Real files win (step and wade are recorded, tools/sfx/steps/build.py): drop res://audio/water/<name>_<n>.ogg (or .wav).
 
 const RATE := 22050
 ## name: [takes, seconds, noise gain, noise cutoff Hz, noise attack s, noise decay /s,
 ##        bubbles, bubble Hz low, high, bubble gain, thump gain]
 const RECIPES := {
-	"step": [3, 0.32, 0.55, 2600.0, 0.006, 15.0, 9, 420.0, 1500.0, 0.16, 0.0],
-	"wade": [3, 0.65, 0.42, 1000.0, 0.14, 6.0, 15, 260.0, 900.0, 0.13, 0.0],
+	"step": [6, 0.32, 0.55, 2600.0, 0.006, 15.0, 9, 420.0, 1500.0, 0.16, 0.0],
+	"wade": [6, 0.65, 0.42, 1000.0, 0.14, 6.0, 15, 260.0, 900.0, 0.13, 0.0],
 	"stroke": [2, 0.80, 0.50, 1400.0, 0.20, 5.5, 18, 240.0, 1000.0, 0.13, 0.0],
 	"splash": [2, 0.75, 0.80, 3600.0, 0.008, 7.0, 26, 320.0, 1500.0, 0.15, 0.15],
 	"plunge": [2, 1.50, 0.95, 2400.0, 0.012, 3.6, 60, 130.0, 900.0, 0.17, 0.75],
