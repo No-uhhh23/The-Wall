@@ -249,7 +249,7 @@ func _follow_sky() -> void:
 ## land: the camera breathes the wave's own air, faded in over the first steps.
 func _keep_that_day(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	var out: Environment = _air.get("env") if is_instance_valid(_air) else null
+	var out := get_world_3d().environment
 	if cam == null or out == null or not built:
 		return
 	var want := 0.0
@@ -277,8 +277,8 @@ func _keep_that_day(delta: float) -> void:
 	_old_air.fog_density = lerpf(out.fog_density, 0.0011, k)
 	_old_air.fog_aerial_perspective = lerpf(out.fog_aerial_perspective, 0.0, k)
 	_old_air.fog_sun_scatter = lerpf(out.fog_sun_scatter, 0.0, k)
-	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.62, 0.48), k)
-	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.85, k)
+	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.70, 0.60), k)
+	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.62, k)
 	_old_air.ambient_light_sky_contribution = lerpf(out.ambient_light_sky_contribution, 0.0, k)
 
 
