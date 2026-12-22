@@ -1,59 +1,46 @@
 @tool
 class_name TownFx
 extends RefCounted
-## Small living touches: chimney smoke, drifting motes over the spring,
-## lantern light. All GPU particles with the soft-disc shader.
+## Small living touches: chimney smoke, drifting motes over the spring
+## (GPU particles with the soft-disc shader), lantern light.
 
 const SOFT := preload("res://scenes/outpost/materials/town_soft_particle.gdshader")
 
-static var _smoke_mat: ShaderMaterial
+static var _smoke_mesh: ArrayMesh
 static var _mote_mat: ShaderMaterial
-static var _smoke_proc: ParticleProcessMaterial
 static var _mote_proc: ParticleProcessMaterial
 
 
-static func smoke(pos: Vector3) -> GPUParticles3D:
-	if _smoke_mat == null:
-		_smoke_mat = ShaderMaterial.new()
-		_smoke_mat.shader = SOFT
-		_smoke_mat.set_shader_parameter("tint", Color(0.92, 0.9, 0.88, 0.45))
-		_smoke_mat.set_shader_parameter("softness", 0.9)
-		_smoke_proc = ParticleProcessMaterial.new()
-		_smoke_proc.direction = Vector3(0.25, 1, 0.1)
-		_smoke_proc.spread = 12.0
-		_smoke_proc.initial_velocity_min = 0.6
-		_smoke_proc.initial_velocity_max = 1.0
-		_smoke_proc.gravity = Vector3(0.35, 0.15, 0.1)
-		_smoke_proc.damping_min = 0.1
-		_smoke_proc.damping_max = 0.2
-		_smoke_proc.scale_min = 0.7
-		_smoke_proc.scale_max = 1.1
-		var curve := Curve.new()
-		curve.add_point(Vector2(0, 0.35))
-		curve.add_point(Vector2(1, 1.8))
-		var ct := CurveTexture.new()
-		ct.curve = curve
-		_smoke_proc.scale_curve = ct
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 0.0))
-		g.set_color(1, Color(1, 1, 1, 0.0))
-		g.add_point(0.15, Color(1, 1, 1, 0.8))
-		g.add_point(0.6, Color(1, 1, 1, 0.45))
-		var gt := GradientTexture1D.new()
-		gt.gradient = g
-		_smoke_proc.color_ramp = gt
-	var p := GPUParticles3D.new()
+## A chimney's smoke: one card with drifting, curling smoke (the shader the lava
+## vents use, without their red light). It darkens at night by itself.
+static func smoke(pos: Vector3) -> MeshInstance3D:
+	if _smoke_mesh == null:
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://art/shaders/vent_smoke.gdshader")
+		mat.set_shader_parameter("color", Color(0.86, 0.85, 0.85))
+		mat.set_shader_parameter("glow", Color.BLACK)
+		mat.set_shader_parameter("thick", 0.6)
+		mat.set_shader_parameter("full", 0.26)
+		mat.set_shader_parameter("by_night", Color(0.32, 0.37, 0.47))
+		mat.set_shader_parameter("wind", Vector2(2.6, 0.8))
+		var wide := 2.2
+		var tall := 6.5
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const ROWS := 6      # it bends with the wind
+		for i in ROWS:
+			for c: Vector2 in [Vector2(-0.5, 0), Vector2(-0.5, 1), Vector2(0.5, 1), Vector2(-0.5, 0), Vector2(0.5, 1), Vector2(0.5, 0)]:
+				var uv := Vector2(c.x, (i + c.y) / ROWS)
+				st.set_uv(uv)
+				st.set_uv2(Vector2(wide, tall))
+				st.add_vertex(Vector3(uv.x * wide, uv.y * tall, 0))
+		st.set_material(mat)
+		_smoke_mesh = st.commit()
+	var p := MeshInstance3D.new()
 	p.name = "Smoke"
 	p.position = pos
-	p.amount = 10
-	p.lifetime = 6.0
-	p.preprocess = 6.0
-	p.process_material = _smoke_proc
-	var q := QuadMesh.new()
-	q.size = Vector2(1.2, 1.2)
-	q.material = _smoke_mat
-	p.draw_pass_1 = q
-	p.visibility_aabb = AABB(Vector3(-4, -1, -4), Vector3(12, 10, 8))
+	p.mesh = _smoke_mesh
+	p.custom_aabb = AABB(Vector3(-2, -0.5, -2), Vector3(7, 8, 5))
 	p.visibility_range_end = 220.0
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p

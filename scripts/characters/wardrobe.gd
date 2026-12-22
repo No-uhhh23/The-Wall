@@ -96,6 +96,8 @@ static func plain(a: Node, rng: RandomNumberGenerator, outfit := "", dye := -1) 
 	if look == null:
 		return
 	look.set_cloak_visible(false)
+	if outfit == "folk_gown" and look.sex == "male":
+		outfit = "folk_coat"      # there is no man's cut of the gown: he stood there without a shirt
 	look.set_garb(outfit if outfit != "" else pick, DYES[dye if dye >= 0 else pot])
 
 

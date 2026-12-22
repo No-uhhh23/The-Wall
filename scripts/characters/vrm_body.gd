@@ -44,6 +44,8 @@ const GIRTH := {
 const MEN_HANDS := 1.1
 ## How far the body under the clothes is drawn in (metres), so it never shows through them.
 const TUCK := 0.026
+## How far below the neck joint the skin still shows, in metres.
+const THROAT := 0.085
 ## The same for the scalp under a helm: its low, round back is deeper than helms are cut.
 const SCALP_TUCK := {"male": 0.03, "female": 0.034}
 ## A bald man's fringe ends this far above his brows, at the sides.
@@ -199,7 +201,9 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					var low := smoothstep(neck_y * 0.3, neck_y * 0.12, v[k].y)
 					# blue: the bare skull under the painted scalp, in unless the man is bald (skull_tuck)
 					var nape := smoothstep(head_o.y - 0.02, head_o.y + 0.02, v[k].y) * smoothstep(head_o.z + 0.01, head_o.z - 0.03, v[k].z)
-					col[k] = Color(1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape)
+					# the throat stays skin down to the collarbones: suit colour in an open collar read as a torn black rag
+					var throat := v[k].y > neck_y - THROAT and absf(v[k].x) < 0.085
+					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], {}, am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))

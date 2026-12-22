@@ -164,6 +164,9 @@ const SHOPS := [
 static func keeper_sex(keeper: String) -> String:
 	for s in SHOPS:
 		if s.keeper == keeper:
+			var known := PeopleRoster.key_for_name(keeper)      # somebody with a story: the body their voice belongs to
+			if known != "":
+				return PeopleRoster.info(known).get("sex", "male")
 			return s.get("sex", "female" if absi(keeper.hash()) % 2 == 0 else "male")
 	return ""
 

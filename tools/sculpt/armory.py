@@ -701,6 +701,8 @@ def folk_gown(o):
         return ss(low, low + .03, v) * ss(high + .012, high - .012, v) * ss(.42, .36, t)
     P, N, I = o.c.shell(("chest", "shoulder", "spine", "neck"), f, grow=.0175, h=.012)
     with both(o.chest): o.chest.add(P, N, I, SHL, uv=np.stack([P[:, 0], P[:, 1] + P[:, 2] * .7], 1), kind="cloth", pat="quilt")
+    # a band of the gown's own wool round the neck: the shawl and bodice end in cut triangles there
+    o.chest.wrap(o.c.collar(low=.955, h=.044, lean=.22, r0=.071, rz=.064), -.45, 1.0, off=.003, nu=32, nv=6, col=WOOL, kind="cloth", back=True, edges="t", tc=A1, tw=.005, tm=0, bone={"chest": .7, "neck": .3})
     q = o.T.at(0, .60, .030)[0][0]; o.chest.ball(q, .016, col=SHL, kind="cloth") if hasattr(o.chest, "ball") else o.chest.gem(q, (0, 0, 1), r=.014, col="#d8c08a", setting="#b08a4a")
     for x in (-1, 1): o.chest.blade([tuple(q) + (.010, .008), tuple(q + [x * .024, -.06, .008]) + (.022, .004), tuple(q + [x * .036, -.13, .004]) + (.004, .002)], (0, .1, 1), n=8, col=SHL, kind="cloth")
     o.slope()

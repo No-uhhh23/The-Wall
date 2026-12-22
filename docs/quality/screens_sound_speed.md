@@ -53,7 +53,7 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | spells and abilities | review | all rebuilt, each school its own stuff (PR 170); steel blades burst out of the ground in a ring and thrown ones stick in it, seen on grass in the Vale; casts light the ground at night | good; steel needs more punch |
 | hits and blood | review | blood drops, sparks as needles and a short star; filmed on the stage by day and night (PR 170) | |
 | boss hazards | review | rebuilt (PR 170); warnings glow with a dark rim and a pale inner edge; red sand looked at again by day and at 23 h | |
-| fire, smoke and embers | todo | | |
+| fire, smoke and embers | review | chimney smoke was round dots that glowed at night, now one curling column that leans with the wind; town fire looked at by day and night on a stage | |
 | loot lights | review | hard glass box gone (the ground halo painted itself on the beam); all four rarities near and far, by day only; the fallen pack is a real satchel, cloak and lantern | |
 | gate glow and seals | todo | | |
 | fireflies, butterflies, birds | todo | | |
@@ -62,13 +62,13 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| footsteps (every surface) | todo | | |
-| combat | todo | | |
-| monsters | todo | | |
-| voices | todo | | |
-| music | todo | | |
+| footsteps (every surface) | review | 150 recordings measured: 3 evened out; not listened to | |
+| combat | review | 160 recordings measured: 18 late or out of level evened out (PR 173); not listened to | |
+| monsters | review | 513 recordings measured: 6 evened out; not listened to | |
+| voices | ok | 24 lines of each of the 61 voices measured: same loudness, none clipped, no long silence; not listened to | |
+| music | review | 36 pieces measured: second boss theme was 6 dB too quiet, raised; not listened to | |
 | weather and wind | todo | | |
-| water | todo | | |
+| water | ok | 12 recordings measured: even, no clipping; not listened to | |
 | town background | todo | | |
 | menus | todo | | |
 | doors, chests and small sounds | todo | | |

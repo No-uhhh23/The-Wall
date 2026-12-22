@@ -121,6 +121,8 @@ func _setup_look() -> void:
 		look.features = PlayerChoice.features
 	elif has_meta("features"):   # somebody with a face of their own (scripts/romance/suitors.gd)
 		look.features = get_meta("features")
+	else:                        # a regular or somebody from the story, wherever they are met
+		look.features = PeopleRoster.look_of(display_name)
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
 	add_child(look)
