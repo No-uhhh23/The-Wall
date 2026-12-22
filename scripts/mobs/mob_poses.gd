@@ -14,6 +14,8 @@ var asleep := false          # head on the ground
 var fly := 0.0               # 0 on its feet .. 1 in the air
 var rise := 0.0              # m/s up, while flying
 var wide := 0.0              # holds the wings open on the ground, 0..1
+var ridden := false          # has a rider: longer strides at the gallop
+var leap := false            # off the ground but not flying: a jump
 
 ## Read by the rider's saddle.
 var lie := 0.0
@@ -34,6 +36,7 @@ var _amp := 0.0
 var _glide := 0.0
 var _bank := 0.0
 var _nose := 0.0
+var _leap := 0.0
 
 
 func _init(to: MobMotion) -> void:
@@ -75,6 +78,12 @@ func pose(delta: float) -> void:
 				_m._hold(l, fly, Vector3(-l.side * 0.02, 0.52 * h, 0.22 * h), -1.0)
 			else:
 				_m._hold(l, fly, Vector3(-l.side * 0.03, 0.62 * h + heave, 0.78 * h), -1.45)
+	_leap = move_toward(_leap, float(leap), delta * 5.0)
+	if _leap > 0.01:
+		# Forelegs gathered, hind legs trailing; the back follows the arc.
+		body.rotation.x += clampf(rise * 0.05, -0.35, 0.40) * _leap
+		for l in _m.legs:
+			_m._hold(l, _leap, Vector3(0.0, 0.42 * h, -0.10 * h) if l.front else Vector3(0.0, 0.34 * h, 0.55 * h), -0.9 if l.front else -1.2)
 	if tall:
 		# The lower joint has taken the whole bend; the upper one shares it.
 		var bend := neck.rotation

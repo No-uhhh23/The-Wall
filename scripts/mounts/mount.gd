@@ -60,6 +60,7 @@ var _climb_w := 0.0
 var _climb_grace := 0.0
 var _takeoff_hold := 0.0
 var _land_t := 0.0
+var _off_floor := 0.0
 var _hud: CanvasLayer
 var _prompt: Label
 var _toast: Label
@@ -134,7 +135,7 @@ func _is_clear() -> bool:
 	var box := BoxShape3D.new()
 	box.size = Vector3(_half.x * 2.0, maxf(_half.y * 2.0 - 0.6, 0.4), _half.z * 2.0)
 	q.shape = box
-	q.transform = Transform3D(global_basis, global_position + Vector3(0, _half.y + 0.3, 0))
+	q.transform = Transform3D(global_basis, global_position + global_basis * Vector3(0, _half.y + 0.3, rig.middle))
 	var skip: Array[RID] = [_body.get_rid()]
 	if player:
 		skip.append(player.get_rid())
@@ -241,6 +242,8 @@ func dismount(step_off := true) -> void:
 			who.look.run_speed = who.sprint_speed
 			who.look.seat_height = 0.0
 			who.look.seat_pitch = 0.0
+			who.look.seat_roll = 0.0
+			who.look.seat_shift = Vector3.ZERO
 			who.look.seated = false
 			rig.held_by(null)
 		if step_off:
@@ -256,6 +259,7 @@ func dismount(step_off := true) -> void:
 	rig.move_speed = 0.0
 	rig.fly = 0.0
 	rig.vert_speed = 0.0
+	rig.airborne = false
 	_body.collision_layer = 1
 	_body.collision_mask = 1
 	_hint.visible = false
@@ -441,6 +445,9 @@ func _follow_rider(delta: float) -> void:
 	_climb_w = move_toward(_climb_w, 1.0 if climbing else 0.0, delta * 4.0)
 	rig.move_speed = hs if not climbing else maxf(absf(rider.velocity.y), hs)
 	rig.vert_speed = rider.velocity.y
+	# A jump, not a bump in the road.
+	_off_floor = 0.0 if rider.is_on_floor() or climbing else _off_floor + delta
+	rig.airborne = _off_floor > 0.12 and not flying
 	rig.fly = _fly_w
 	rig.turn_rate = wrapf(yaw - _yaw_prev, -PI, PI) / maxf(delta, 0.001)
 	_yaw_prev = yaw
@@ -453,6 +460,13 @@ func _follow_rider(delta: float) -> void:
 	rig.position = s - R * s
 	if look and is_instance_valid(look):
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
+		if rig.kind == "beast":          # a big back moves: the rider goes with the saddle
+			var on := rig.seat_now()
+			var lean := on.basis.get_euler()
+			look.seat_height = _seat_height_for(rider) + on.origin.y
+			look.seat_shift = Vector3(on.origin.x, 0.0, on.origin.z)
+			look.seat_pitch = climb_pitch * 0.85 + lean.x * 0.8
+			look.seat_roll = lean.z * 0.85
 
 
 ## The nearest pack you could take without getting down (freed ones count
@@ -524,7 +538,7 @@ func _build() -> void:
 	var box := BoxShape3D.new()
 	box.size = Vector3(_half.x * 2.0, _half.y * 2.0, _half.z * 2.0)
 	cs.shape = box
-	cs.position = Vector3(0, _half.y, 0)
+	cs.position = Vector3(0, _half.y, rig.middle)
 	_body.add_child(cs)
 	add_child(_body)
 

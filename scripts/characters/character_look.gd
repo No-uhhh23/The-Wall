@@ -50,6 +50,8 @@ var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
+var seat_roll: float = 0.0
+var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
 
 ## Body proportions, in metres. The bodies themselves are sculpted
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
@@ -494,11 +496,13 @@ func _follow_smoothly() -> void:
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
 	position.y += seat_height
-	if seat_pitch != 0.0:
+	if seat_shift != Vector3.ZERO:
+		position += transform.basis.orthonormalized() * seat_shift
+	if seat_pitch != 0.0 or seat_roll != 0.0:
 		# Lean about the hips, so the rider stays on the saddle.
 		var piv := Vector3(0, float(_d.get("hip_y", 0.95)), 0)
 		var B := transform.basis
-		var R := Basis(Vector3.RIGHT, seat_pitch)
+		var R := Basis.from_euler(Vector3(seat_pitch, 0.0, seat_roll))
 		transform = Transform3D(B * R, transform.origin + B * piv - B * R * piv)
 
 

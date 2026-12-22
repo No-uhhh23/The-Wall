@@ -93,6 +93,28 @@ const MOUNTS := [
 		"blurb": "It remembers a sea that isn't there any more, and swims in it. Space to climb, Ctrl to dive. It likes to show you things.",
 		"walk": 8.0, "gallop": 17.0, "jump": 6.5, "ability": "fly", "fly": {"speed": 15.0, "boost": 28.0, "climb": 8.0},
 		"look": {"id": "tideray", "kind": "ray", "model": "res://models/quest/tideray.res", "size": 1.0}},
+	# The hidden four (HiddenMounts): find one asleep in the land beyond, beat it, and
+	# it lets you up. "beast" is the monster it is (MobCatalog), size how big you ride it.
+	{"id": "umbrel", "name": "Umbrel", "price": 0, "tag": "Fastest on the ground, and climbs", "hidden": true,
+		"blurb": "The night between stars, with paws. Nothing that runs is quicker, and a cliff is only more ground to it.",
+		"walk": 10.0, "gallop": 33.0, "jump": 10.0, "ability": "climb", "climb_speed": 11.0,
+		"look": {"id": "umbrel", "kind": "beast", "beast": "umbrel", "voice": "beast", "size": 1.7,
+			"colors": {"saddle": Color(0.13, 0.12, 0.17), "cloth": Color(0.17, 0.15, 0.33), "metal": Color(0.62, 0.65, 0.74)}}},
+	{"id": "hoarking", "name": "The Hoarking", "price": 0, "tag": "Sure-footed, and leaps highest of all", "hidden": true,
+		"blurb": "Lord of First Snow. It has never gone round a mountain in its life. Hold on when it jumps.",
+		"walk": 9.0, "gallop": 26.0, "jump": 15.0, "ability": "surefoot",
+		"look": {"id": "hoarking", "kind": "beast", "beast": "hoarking", "voice": "bellow", "hooved": true, "size": 1.45,
+			"colors": {"saddle": Color(0.27, 0.19, 0.14), "cloth": Color(0.16, 0.27, 0.40), "metal": Color(0.68, 0.72, 0.78)}}},
+	{"id": "azkar", "name": "Azkar", "price": 0, "tag": "Flies, and turns on a coin", "hidden": true,
+		"blurb": "The Red Mane of the Sunscar. It climbs like smoke off a fire, and it only lets you steer because you won.",
+		"walk": 9.0, "gallop": 23.0, "jump": 9.0, "ability": "fly", "fly": {"speed": 22.0, "boost": 40.0, "climb": 16.0},
+		"look": {"id": "azkar", "kind": "beast", "beast": "azkar", "voice": "beast", "size": 1.65,
+			"colors": {"saddle": Color(0.24, 0.13, 0.08), "cloth": Color(0.42, 0.10, 0.07), "metal": Color(0.70, 0.60, 0.42)}}},
+	{"id": "aldervane", "name": "Aldervane", "price": 0, "tag": "A dragon. Nothing in the sky is faster", "hidden": true,
+		"blurb": "The Autumn Wyrm, older than the Wall and the colour of every October since. It carries one rider, and it chose the one who beat it.",
+		"walk": 8.0, "gallop": 21.0, "jump": 9.0, "ability": "fly", "fly": {"speed": 26.0, "boost": 54.0, "climb": 14.0},
+		"look": {"id": "aldervane", "kind": "beast", "beast": "aldervane", "voice": "rumble", "size": 2.3,
+			"colors": {"saddle": Color(0.22, 0.13, 0.08), "cloth": Color(0.36, 0.13, 0.05), "metal": Color(0.72, 0.58, 0.34)}}},
 ]
 
 
