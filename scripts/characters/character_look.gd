@@ -363,6 +363,12 @@ func set_covered(slot: String, on: bool) -> void:
 		get_node("VrmBody").hatted(on)
 
 
+## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,
+## and hands rest beside it, not in it.
+func full_skirt() -> bool:
+	return class_id == "apothecary" and not _covered.has("chest")
+
+
 # --- animation -------------------------------------------------------------
 #
 # Locomotion is computed fresh every frame from the parent's motion and written
@@ -726,7 +732,7 @@ func _process(delta: float) -> void:
 	if eq and eq.has_method("is_drawn") and eq.is_drawn() and eq.has_method("get_weapon_node") and eq.get_weapon_node("main_hand"):
 		armed = 1.0
 	var arm_amp := amp * (0.55 + 0.35 * r)
-	var spread := float(bear.spread)
+	var spread := float(bear.spread) + (0.2 if full_skirt() else 0.0)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := arm_ph + (PI if side < 0 else 0.0)   # opposite to the same-side leg

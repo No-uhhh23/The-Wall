@@ -3,6 +3,7 @@ extends Node3D
 
 const NPC_SCENE := preload("res://scenes/characters/npc.tscn")
 
+const NameTags := preload("res://scripts/characters/name_tags.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const ApothecaryHome := preload("res://scripts/housing/apothecary_home.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -107,7 +108,7 @@ func _spawn_npcs() -> void:
 	var town: TownBuilder = outpost.town
 	for i in npc_count:
 		var npc: Adventurer = NPC_SCENE.instantiate()
-		npc.display_name = names[i % names.size()]
+		npc.display_name = NameTags.unused(names, rng)
 		npc.position = town.street_point(rng) + Vector3(0, 0.6, 0)
 		var brain: NpcBrain = npc.get_node("NpcBrain")
 		brain.area_min = Vector2(-200, -185)

@@ -30,7 +30,7 @@ static func dress(rig: MobRig) -> void:
 	if rig.sculpt:
 		return
 	if _tooth_mat == null:
-		_tooth_mat = ArtStyle.toon(TOOTH, {"specular_strength": 0.6, "specular_glossiness": 40.0, "rim_strength": 0.4})
+		_tooth_mat = ArtStyle.creature(TOOTH, {"specular_strength": 0.6, "specular_glossiness": 40.0, "rim_strength": 0.4})
 		_tooth_mat.next_pass = ArtStyle.outline(1.2)
 	match rig.plan:
 		"quadruped": _quadruped(rig)
@@ -58,9 +58,9 @@ static func _mark_mat(rig: MobRig) -> ShaderMaterial:
 	var base: Color = c.get("detail", Color(0.2, 0.15, 0.12))
 	var skin: Color = c.get("skin", Color.GRAY)
 	var col := base.lerp(skin.darkened(0.45), 0.5)
-	var m := ArtStyle.toon(col, {"paint_strength": 0.2, "rim_strength": 0.3})
+	var m := ArtStyle.creature(col, {"paint_strength": 0.2, "rim_strength": 0.3})
 	if c.has("glow") and "seams" in rig.features:
-		m = ArtStyle.toon(col, {"emission_color": c.glow, "emission_energy": 0.35, "rim_strength": 0.3})
+		m = ArtStyle.creature(col, {"emission_color": c.glow, "emission_energy": 0.35, "rim_strength": 0.3})
 	return m
 
 
@@ -208,7 +208,7 @@ static func _biped(rig: MobRig) -> void:
 
 	# Bark: plated, cracked skin on trunk and limbs.
 	if "bark" in f:
-		var bark := ArtStyle.toon(rig.def.colors.get("detail", Color(0.35, 0.26, 0.18)), {"paint_strength": 0.35, "paint_scale": 3.0, "rim_strength": 0.25})
+		var bark := ArtStyle.creature(rig.def.colors.get("detail", Color(0.35, 0.26, 0.18)), {"paint_strength": 0.35, "paint_scale": 3.0, "rim_strength": 0.25})
 		bark.next_pass = ArtStyle.outline(1.6)
 		rig._scatter(torso, Vector3(0, T.y * 1.0, 0), T * 1.04, 16, func(par: Node3D, p: Vector3, n: Vector3) -> void:
 			var mi := rig._add(par, MobRig.box_mesh(), bark, p, Vector3(T.x * 0.3, T.y * 0.42, T.x * 0.08))
@@ -278,7 +278,7 @@ static func _biped(rig: MobRig) -> void:
 		var hips: Node3D = rig.pivots.get("hips")
 		if hips:
 			rig._ell(hips, rig.mat_detail, Vector3(0, T.y * 0.2, 0), Vector3(T.x * 0.85, T.y * 0.12, T.z * 0.85))
-			var cl := ArtStyle.cloth(rig.def.colors.get("cape", Color(0.5, 0.3, 0.2)), Color(0.85, 0.66, 0.3), {"flutter_strength": 0.06})
+			var cl := ArtStyle.creature_cloth(rig.def.colors.get("cape", Color(0.5, 0.3, 0.2)), Color(0.85, 0.66, 0.3), {"flutter_strength": 0.06})
 			var flap := rig._add(hips, MobRig.box_mesh(), cl, Vector3(0, -T.y * 0.25, -T.z * 0.75), Vector3(T.x * 0.7, T.y * 0.8, 0.01))
 			flap.rotation.x = 0.1
 
@@ -288,9 +288,9 @@ static func _biped(rig: MobRig) -> void:
 		if hand_l:
 			var metal: Color = rig.def.colors.get("metal", Color(0.4, 0.4, 0.44))
 			var face_c: Color = rig.def.colors.get("cape", metal.darkened(0.2))
-			var wood := ArtStyle.toon(face_c, {"paint_strength": 0.25, "rim_strength": 0.4})
+			var wood := ArtStyle.creature(face_c, {"paint_strength": 0.25, "rim_strength": 0.4})
 			wood.next_pass = ArtStyle.outline(1.8)
-			var rim := ArtStyle.toon(metal, {"specular_strength": 0.9, "specular_glossiness": 48.0, "rim_strength": 0.55})
+			var rim := ArtStyle.creature(metal, {"specular_strength": 0.9, "specular_glossiness": 48.0, "rim_strength": 0.55})
 			rim.next_pass = ArtStyle.outline(1.6)
 			var sr := T.x * 1.25
 			var sh := Node3D.new()

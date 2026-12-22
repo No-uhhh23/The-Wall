@@ -272,7 +272,7 @@ func _drowned_temple() -> void:
 		tm.push_at(p, 180.0 + sx * 14.0, Vector3(-16, 0, sx * 7.0))
 		Carved.face(tm, size, 0.8, 7 + int(sx))
 		for ex: float in [-1.0, 1.0]:
-			tm.blob(Vector3(sin(ex * 0.36) * 0.74 * size * 1.03, sin(0.13) * 1.04 * size, cos(0.36) * 0.86 * size * 1.04), Vector3(0.32, 0.1, 0.12), "bog_glow", 6, 3)
+			tm.blob(Vector3(ex * 0.27, 0.05, 0.79) * size, Vector3(0.3, 0.07, 0.12), "bog_glow", 12, 5)
 		tm.pop()
 	# Reeds in clumps, cattails among them, and lily pads.
 	for k in 70:

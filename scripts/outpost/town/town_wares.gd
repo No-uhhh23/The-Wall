@@ -109,7 +109,7 @@ static func loaf(tm: TownMesh, p: Vector3, yaw: float = 0.0, s := 1.0) -> void:
 	_at(tm, p, yaw)
 	J.stamp(tm, "loaf", Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3.ZERO), 0, func(t: TownMesh) -> void:
 		# risen and burst along three slashes, the crust curling back from each
-		J.sheet(t, 14, 16, "bread", Vector3.UP, Vector2(0.4, 0.4), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 20, 26, "bread", Vector3.UP, Vector2(0.4, 0.4), func(u: float, v: float) -> Vector3:
 			var z := -0.16 * cos(v * PI)
 			var fat := pow(maxf(sin(v * PI), 0.0), 0.62)
 			var a := u * TAU - PI * 0.5
@@ -126,7 +126,7 @@ static func loaf(tm: TownMesh, p: Vector3, yaw: float = 0.0, s := 1.0) -> void:
 
 static func round_loaf(tm: TownMesh, p: Vector3, s := 1.0) -> void:
 	J.stamp(tm, "round_loaf", Transform3D(Basis.from_scale(Vector3.ONE * s), p), 0, func(t: TownMesh) -> void:
-		J.turned(t, Vector3.ZERO, [Vector2(0, 0), Vector2(0.08, 0.0), Vector2(0.108, 0.02), Vector2(0.118, 0.05), Vector2(0.108, 0.083), Vector2(0.078, 0.111), Vector2(0.04, 0.125), Vector2(0, 0.129)], 18, "bread")
+		J.turned(t, Vector3.ZERO, TownMesh._round_off([Vector2(0, 0), Vector2(0.08, 0.0), Vector2(0.108, 0.02), Vector2(0.118, 0.05), Vector2(0.108, 0.083), Vector2(0.078, 0.111), Vector2(0.04, 0.125), Vector2(0, 0.129)]), 26, "bread")
 		for k in 2:      # a cross cut in the top before it went in
 			var d := Vector3(1, 0, 0) if k == 0 else Vector3(0, 0, 1)
 			t.tube([d * -0.085 + Vector3(0, 0.104, 0), d * -0.04 + Vector3(0, 0.125, 0), Vector3(0, 0.13, 0), d * 0.04 + Vector3(0, 0.125, 0), d * 0.085 + Vector3(0, 0.104, 0)], [0.003, 0.009, 0.01, 0.009, 0.003], "crust", 6))
@@ -148,7 +148,12 @@ static func cheese(tm: TownMesh, p: Vector3, r := 0.16, cut := false) -> void:
 
 static func apple(tm: TownMesh, p: Vector3, mat := "apple") -> void:
 	J.stamp(tm, "apple/" + mat, Transform3D(Basis(Vector3.UP, p.x * 40.0), p), 0, func(t: TownMesh) -> void:
-		J.turned(t, Vector3.ZERO, [Vector2(0, 0.006), Vector2(0.012, 0.0), Vector2(0.03, 0.014), Vector2(0.041, 0.038), Vector2(0.036, 0.06), Vector2(0.02, 0.07), Vector2(0.007, 0.064), Vector2(0, 0.058)], 12, mat)
+		J.sheet(t, 16, 12, mat, Vector3.LEFT, Vector2(0.2, 0.1), func(u: float, v: float) -> Vector3:      # five shoulders, a hollow for the stalk
+			var a := u * TAU
+			var e := lerpf(-PI * 0.5, PI * 0.5, v)
+			var five := 1.0 + 0.045 * cos(a * 5.0) * absf(sin(e))
+			var w := 0.041 * pow(maxf(cos(e), 0.0), 0.8) * (1.0 + 0.1 * sin(e)) * five
+			return Vector3(cos(a) * w, 0.036 + 0.036 * sin(e) - 0.014 * pow(v, 18.0) + 0.004 * pow(1.0 - v, 18.0) + 0.003 * cos(a), sin(a) * w))
 		t.tube([Vector3(0, 0.058, 0), Vector3(0.004, 0.085, 0.002)], [0.003, 0.0035], "wood_dark", 4))
 
 
@@ -258,7 +263,7 @@ static func sack(tm: TownMesh, p: Vector3, yaw: float, mat := "sackcloth", s := 
 		var form := [[0.0, 0.0, 0.0], [0.17, 0.0, 0.0], [0.215, 0.025, 0.0], [0.243, 0.1, 0.0], [0.24, 0.2, 0.02], [0.215, 0.31, 0.03], [0.16, 0.41, 0.08], [0.085, 0.47, 0.2], [0.048, 0.495, 0.25], [0.062, 0.53, 0.3], [0.092, 0.59, 0.32], [0.04, 0.565, 0.3], [0.0, 0.53, 0.0]]
 		if open:
 			form = [[0.0, 0.0, 0.0], [0.17, 0.0, 0.0], [0.215, 0.025, 0.0], [0.243, 0.1, 0.0], [0.238, 0.22, 0.02], [0.225, 0.34, 0.02], [0.238, 0.385, 0.03], [0.256, 0.36, 0.05], [0.268, 0.375, 0.05], [0.255, 0.415, 0.03], [0.222, 0.41, 0.03], [0.2, 0.36, 0.0]]
-		J.sheet(t, 26, form.size() - 1, mat, Vector3.LEFT, Vector2(1.5, 0.7), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 34, form.size() - 1, mat, Vector3.LEFT, Vector2(1.5, 0.7), func(u: float, v: float) -> Vector3:
 			var f: Array = form[roundi(v * (form.size() - 1))]
 			var a := u * TAU
 			var w: float = f[0] * (1.0 + f[2] * sin(a * 9.0) + 0.05 * sin(a * 2.0 + 1.0) * minf(f[0] * 6.0, 1.0))
@@ -444,7 +449,7 @@ static func book_stack(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, n :
 	var y := 0.0
 	for k in n:
 		var sz := Vector3(rng.randf_range(0.16, 0.24), rng.randf_range(0.03, 0.06), rng.randf_range(0.22, 0.3))
-		book(tm, p + Vector3(rng.randf_range(-0.02, 0.02), y, rng.randf_range(-0.02, 0.02)), rng.randf_range(-20, 20), ["book_red", "book_blue", "book_green", "leather"][rng.randi() % 4], sz)
+		book(tm, p + Vector3(rng.randf_range(-0.02, 0.02), y, rng.randf_range(-0.02, 0.02)), rng.randf_range(-20, 20), ["book_red", "book_blue", "book_green", "leather"][rng.randi() % 4] if absi(hash(sz)) % 5 < 3 else "leather_dark", sz)
 		y += sz.y
 
 
@@ -579,7 +584,7 @@ static func axe(tm: TownMesh, p: Vector3, yaw: float, rot := Vector3.ZERO, lengt
 static func hammer(tm: TownMesh, p: Vector3, yaw: float, rot := Vector3.ZERO, length := 0.4, head := 0.06) -> void:
 	_at(tm, p, yaw, rot)
 	tm.tube([Vector3(0, 0, 0), Vector3(0.0, length, 0)], [0.016, 0.014], "wood", 5)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(head * 1.4, length, 0)))
+	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(-head * 1.4, length - head * 0.9, 0)))
 	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(head * 0.85, 0), Vector2(head, head * 0.3), Vector2(head, head * 2.2), Vector2(head * 0.6, head * 2.8), Vector2(0, head * 2.8)], 8, "iron")
 	tm.pop()
 	tm.pop()
@@ -891,7 +896,17 @@ static func crystal_cluster(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator
 
 
 static func rough_ore(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, mat := "gem_violet") -> void:
-	tm.blob(p + Vector3(0, 0.07, 0), Vector3(0.12, 0.08, 0.1), "stone_dark", 7, 4)
+	# a cracked nodule, lying open: rough rind, a pale band, crystals inside
+	J.stamp(tm, "nodule", Transform3D(Basis(), p), 0, func(t: TownMesh) -> void:
+		J.sheet(t, 24, 12, "slab_stone", Vector3.LEFT, Vector2(0.6, 0.25), func(u: float, v: float) -> Vector3:
+			var a := u * TAU
+			var e := lerpf(-PI * 0.5, 0.42, v)
+			var lump := 1.0 + 0.07 * sin(a * 3.0 + 1.0) * cos(e) + 0.05 * sin(a * 5.0 + e * 4.0) * cos(e)
+			return Vector3(cos(a) * cos(e) * 0.12 * lump, 0.075 + sin(e) * 0.075 * lump + 0.006 * sin(a * 7.0) * v, sin(a) * cos(e) * 0.1 * lump))
+		J.sheet(t, 24, 4, "bone", Vector3.UP, Vector2(0.6, 0.1), func(u: float, v: float) -> Vector3:
+			var a := -u * TAU
+			var w := lerpf(0.93, 0.0, v)
+			return Vector3(cos(a) * 0.12 * w, 0.104 - 0.03 * smoothstep(0.0, 0.7, v) + 0.006 * sin(a * 7.0) * (1.0 - v), sin(a) * 0.1 * w)))
 	for k in 3:
 		var a := rng.randf() * TAU
 		tm.lathe(p + Vector3(cos(a) * 0.05, 0.1, sin(a) * 0.05), [Vector2(0, 0), Vector2(0.02, 0.0), Vector2(0.02, 0.05), Vector2(0, 0.08)], 5, mat, Vector3(cos(a), 0, sin(a)) * 0.04)
@@ -991,12 +1006,22 @@ static func saddle(tm: TownMesh, p: Vector3, yaw: float) -> void:
 			tm.tube([Vector3(sx, 0, sz * 0.25), Vector3(sx, 0.75, 0)], [0.025, 0.025], "wood_dark", 5)
 	tm.tube([Vector3(-0.45, 0.75, 0), Vector3(0.45, 0.75, 0)], [0.04, 0.04], "wood", 6)
 	_flat(tm, Vector3(0, 0.78, 0), Vector3(0, 0, 0), 1.0)
-	tm.blob(Vector3(0, 0.02, 0), Vector3(0.3, 0.08, 0.24), "leather", 10, 5)
-	tm.blob(Vector3(-0.2, 0.08, 0), Vector3(0.08, 0.07, 0.1), "leather", 7, 4)   # cantle
-	tm.blob(Vector3(0.24, 0.07, 0), Vector3(0.06, 0.06, 0.08), "leather", 7, 4)   # pommel
+	tm.blob(Vector3(0, 0.02, 0), Vector3(0.3, 0.08, 0.24), "leather", 20, 10)
+	tm.blob(Vector3(-0.2, 0.08, 0), Vector3(0.08, 0.07, 0.1), "leather", 14, 8)   # cantle
+	tm.blob(Vector3(0.24, 0.07, 0), Vector3(0.06, 0.06, 0.08), "leather", 14, 8)   # pommel
 	tm.pop()
 	for sz in [-1, 1]:
-		tm.lathe(Vector3(0, 0.38, sz * 0.25), [Vector2(0.0, 0.0), Vector2(0.14, 0.0), Vector2(0.15, 0.4), Vector2(0.0, 0.4)], 4, "leather_dark", Vector3(0, 0, sz * 0.02), false, 1.0, PI / 4)
+		# the flap: thick hide hanging from the seat, cut round at the bottom, a stitched edge
+		J.stamp(tm, "saddle_flap", Transform3D(Basis(Vector3.UP, 0.0 if sz > 0 else PI), Vector3(0, 0, sz * 0.02)), 0, func(t: TownMesh) -> void:
+			J.sheet(t, 14, 12, "leather_dark", Vector3.BACK, Vector2(0.3, 0.45), func(u: float, v: float) -> Vector3:
+				var x := (u * 2.0 - 1.0)
+				var low := sqrt(maxf(1.0 - pow(absf(x), 3.0), 0.0))
+				return Vector3(x * lerpf(0.13, 0.155, v), lerpf(0.79, 0.52 - 0.15 * low, v), lerpf(0.19, 0.29, sqrt(v)) + 0.012 * (1.0 - x * x)), true)
+			var seam := []
+			for i in 13:
+				var x := lerpf(-0.92, 0.92, i / 12.0)
+				seam.append(Vector3(x * 0.145, 0.54 - 0.15 * sqrt(1.0 - pow(absf(x), 3.0)), 0.295 + 0.012 * (1.0 - x * x)))
+			t.tube(seam, _radii(13, 0.004, 0.004), "rope", 4))
 		tm.tube([Vector3(0.0, 0.7, sz * 0.27), Vector3(0.02, 0.4, sz * 0.32), Vector3(0.0, 0.25, sz * 0.3)], [0.008, 0.008, 0.008], "leather_dark", 4)
 		tm.tube(_arc(Vector3(0, 0.2, 0), 0.045, 0.0, PI * 2.0, 8).map(func(v): return Vector3(v.x, v.y, sz * 0.3)), _radii(9, 0.008, 0.008), "iron", 4)
 	tm.pop()
@@ -1172,12 +1197,17 @@ static func antlers(tm: TownMesh, p: Vector3, yaw: float) -> void:
 	## A wall trophy: shield-shaped board and a pair of antlers, facing +Z.
 	_at(tm, p, yaw)
 	_flat(tm, Vector3(0, 0, 0.0), Vector3(90, 0, 0), 1.0)
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0.0), Vector2(0.16, 0.0), Vector2(0.15, 0.04), Vector2(0, 0.05)], 10, "wood_dark")
+	tm.lathe(Vector3.ZERO, [Vector2(0, 0.0), Vector2(0.16, 0.0), Vector2(0.158, 0.02), Vector2(0.145, 0.032), Vector2(0.13, 0.034), Vector2(0.12, 0.045), Vector2(0, 0.05)], 26, "wood_dark")
 	tm.pop()
-	tm.blob(Vector3(0, -0.02, 0.06), Vector3(0.06, 0.08, 0.05), "fur", 7, 4)
+	# the brow it was cut from: bare bone, two sockets for the antlers
+	J.sheet(tm, 18, 12, "bone", Vector3.BACK, Vector2(0.2, 0.2), func(u: float, v: float) -> Vector3:
+		var q := Vector2(u * 2.0 - 1.0, 1.0 - v * 2.0)
+		var w := lerpf(0.03, 0.062, smoothstep(-1.0, 0.3, q.y)) * sqrt(maxf(1.0 - pow(absf(q.y), 4.0), 0.0))
+		return Vector3(q.x * w, -0.045 + q.y * 0.095, 0.04 + 0.055 * sqrt(maxf(1.0 - q.x * q.x, 0.0)) * (1.0 - 0.3 * q.y * q.y)))
 	for sx in [-1, 1]:
 		var main := [Vector3(sx * 0.04, 0.03, 0.08), Vector3(sx * 0.16, 0.12, 0.12), Vector3(sx * 0.3, 0.3, 0.12), Vector3(sx * 0.34, 0.5, 0.08)]
-		tm.tube(main, [0.022, 0.018, 0.013, 0.006], "bone", 5)
+		tm.tube(main, [0.024, 0.019, 0.013, 0.005], "bone", 9)
+		tm.blob(Vector3(sx * 0.045, 0.035, 0.083), Vector3(0.032, 0.02, 0.03), "bone", 10, 5)
 		for k in 3:
 			var b: Vector3 = main[k + 1] if k < 2 else main[2].lerp(main[3], 0.5)
 			tm.tube([b, b + Vector3(-sx * 0.04, 0.12, 0.03)], [0.01, 0.004], "bone", 4)
@@ -1185,8 +1215,9 @@ static func antlers(tm: TownMesh, p: Vector3, yaw: float) -> void:
 
 
 static func mortar(tm: TownMesh, p: Vector3) -> void:
-	tm.lathe(p, [Vector2(0, 0), Vector2(0.07, 0), Vector2(0.09, 0.06), Vector2(0.085, 0.1), Vector2(0.07, 0.1), Vector2(0.05, 0.04), Vector2(0, 0.035)], 16, "stone_warm")
-	tm.tube([p + Vector3(0.0, 0.04, 0.0), p + Vector3(0.06, 0.17, 0.02)], [0.018, 0.012], "stone_warm", 9)
+	J.stamp(tm, "mortar", Transform3D(Basis(), p), 0, func(t: TownMesh) -> void:
+		J.turned(t, Vector3.ZERO, TownMesh._round_off([Vector2(0, 0), Vector2(0.062, 0), Vector2(0.068, 0.008), Vector2(0.058, 0.02), Vector2(0.074, 0.042), Vector2(0.09, 0.075), Vector2(0.097, 0.104), Vector2(0.094, 0.111), Vector2(0.084, 0.109), Vector2(0.07, 0.07), Vector2(0.045, 0.045), Vector2(0, 0.036)]), 26, "slab_stone")
+		t.tube([Vector3(-0.012, 0.048, 0.0), Vector3(0.0, 0.062, 0.004), Vector3(0.05, 0.145, 0.018), Vector3(0.066, 0.172, 0.022), Vector3(0.071, 0.18, 0.024)], [0.021, 0.022, 0.013, 0.017, 0.009], "slab_stone", 14))
 	tm.blob(p + Vector3(0, 0.06, 0), Vector3(0.05, 0.01, 0.05), "leaf", 6, 2)
 
 
@@ -1243,7 +1274,7 @@ static func wreath(tm: TownMesh, p: Vector3, yaw: float, rng: RandomNumberGenera
 
 
 static func vase_flowers(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, mat := "clay") -> void:
-	J.turned(tm, p, [Vector2(0, 0), Vector2(0.056, 0), Vector2(0.06, 0.01), Vector2(0.083, 0.05), Vector2(0.09, 0.09), Vector2(0.078, 0.14), Vector2(0.054, 0.185), Vector2(0.049, 0.205), Vector2(0.06, 0.235), Vector2(0.062, 0.243), Vector2(0.047, 0.24), Vector2(0.04, 0.2)], 16, mat)
+	J.turned(tm, p, TownMesh._round_off([Vector2(0, 0), Vector2(0.056, 0), Vector2(0.06, 0.01), Vector2(0.083, 0.05), Vector2(0.09, 0.09), Vector2(0.078, 0.14), Vector2(0.054, 0.185), Vector2(0.049, 0.205), Vector2(0.06, 0.235), Vector2(0.062, 0.243), Vector2(0.047, 0.24), Vector2(0.04, 0.2)]), 24, mat)
 	tm.herb("flowers", p + Vector3(0, 0.22, 0), 0.5, rng.randf() * TAU, tm.Herbs.petal(rng))
 
 
@@ -1355,17 +1386,8 @@ static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length
 
 
 static func cuirass(tm: TownMesh, p: Vector3, yaw: float, metal := "steel") -> void:
-	## A breastplate on a short stand.
-	_at(tm, p, yaw)
-	tm.cyl(Vector3.ZERO, 0.12, 0.02, "wood_dark", 8)
-	tm.cyl(Vector3.ZERO, 0.02, 0.3, "wood_dark", 5)
-	_flat(tm, Vector3(0, 0.26, 0), Vector3.ZERO, 0.65)
-	tm.lathe(Vector3.ZERO, [Vector2(0.0, 0.0), Vector2(0.16, 0.0), Vector2(0.19, 0.1), Vector2(0.22, 0.24), Vector2(0.24, 0.32), Vector2(0.12, 0.38), Vector2(0, 0.39)], 12, metal)
-	tm.cyl(Vector3(0, 0.02, 0), 0.165, 0.03, "brass", 12, -1.0, false, false)
-	tm.pop()
-	for sx in [-1, 1]:
-		tm.blob(Vector3(sx * 0.2, 0.6, 0), Vector3(0.09, 0.06, 0.1), metal, 7, 4)
-	tm.pop()
+	## A breastplate on a short stand: the market's.
+	_market().cuirass(tm, p, yaw, metal)
 
 
 ## The stall itself, and its own versions of a few wares (loaded late: it uses us too).

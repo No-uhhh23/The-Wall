@@ -301,18 +301,19 @@ static func bale(tm: TownMesh, p: Vector3, yaw: float, size := Vector3(1.0, 0.55
 	tm.pop()
 
 
-## Loose straw: a low heap with stalks lying every way round it.
+## Loose straw: a low heap with stalks lying every way round it (heap 0: only the stalks, trodden flat).
 static func litter(tm: TownMesh, p: Vector3, size: Vector2, seed_value: int, heap := 0.12) -> void:
 	tm.push_at(p)
 	var r := J.dice(seed_value)
-	J.sheet(tm, 16, 12, "straw", Vector3.UP, size, func(u: float, v: float) -> Vector3:
-		var sq := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)
-		# the square net drawn in to a rounded patch with a ragged edge
-		var q := Vector2(sq.x * sqrt(1.0 - sq.y * sq.y * 0.42), sq.y * sqrt(1.0 - sq.x * sq.x * 0.42))
-		q *= 1.0 + maxf(absf(sq.x), absf(sq.y)) * 0.1 * sin(atan2(q.y, q.x) * 9.0 + seed_value)
-		var edge := 1.0 - pow(maxf(absf(sq.x), absf(sq.y)), 2.0)
-		return Vector3(q.x * size.x * 0.5, heap * clampf(edge * 1.6, -0.08, 1.0) * (0.8 + 0.3 * sin(q.x * 6.0 + seed_value) * cos(q.y * 5.0)), q.y * size.y * 0.5))
-	for k in 70:
+	if heap > 0.0:
+		J.sheet(tm, 16, 12, "straw", Vector3.UP, size, func(u: float, v: float) -> Vector3:
+			var sq := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)
+			# the square net drawn in to a rounded patch with a ragged edge
+			var q := Vector2(sq.x * sqrt(1.0 - sq.y * sq.y * 0.42), sq.y * sqrt(1.0 - sq.x * sq.x * 0.42))
+			q *= 1.0 + maxf(absf(sq.x), absf(sq.y)) * 0.1 * sin(atan2(q.y, q.x) * 9.0 + seed_value)
+			var edge := 1.0 - pow(maxf(absf(sq.x), absf(sq.y)), 2.0)
+			return Vector3(q.x * size.x * 0.5, heap * clampf(edge * 1.6, -0.08, 1.0) * (0.8 + 0.3 * sin(q.x * 6.0 + seed_value) * cos(q.y * 5.0)), q.y * size.y * 0.5))
+	for k in 70 if heap > 0.0 else 190:
 		var a := r.randf() * TAU
 		var d := sqrt(r.randf()) * 1.08
 		var q := Vector3(cos(a) * d * size.x * 0.5, 0.012 + heap * maxf(1.0 - d * d, 0.0) * 1.05, sin(a) * d * size.y * 0.5)
