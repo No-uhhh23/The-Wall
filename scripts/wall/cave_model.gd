@@ -13,6 +13,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CAVE_LAYER := 1 << 19
 const LIT_LAYER := 1 << 18      ## things in the cave that take the small real lights (doorways)
 const DIR := "res://models/cave/"
+const MOUTH_Z := -315.0         ## the pieces of rock that end before this stand partly in daylight
+const DAYLIT := &"cave_daylit"
 const LAMP := Color(1.0, 0.62, 0.30)
 const DAY := Color(1.0, 0.95, 0.84)
 const MOON := Color(0.36, 0.52, 0.95)
@@ -39,7 +41,9 @@ func build(body: StaticBody3D) -> void:
 	rock.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	var things := ShaderMaterial.new()
 	things.shader = preload("res://art/shaders/cave_things.gdshader")
-	_mats = [rock, things]
+	var mouth := rock.duplicate() as ShaderMaterial
+	mouth.shader = with_define(rock.shader, "MOUTH")
+	_mats = [rock, mouth, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))
 	var model: Node3D = (got[0] as PackedScene).instantiate()
@@ -48,6 +52,11 @@ func build(body: StaticBody3D) -> void:
 		mi.layers = CAVE_LAYER
 		if mi.get_meta("surf") != "rock":
 			mi.visibility_range_end = 95.0
+		elif mi.get_aabb().end.z > MOUTH_Z:      # daylight reaches these, and they keep it off the floor behind them
+			mi.material_override = mouth
+			mi.layers = CAVE_LAYER | 1
+			mi.add_to_group(DAYLIT)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(model)
 	await Pace.rest("cavern: model in")
 	var solid: Node3D = got[1]
@@ -67,6 +76,13 @@ func build(body: StaticBody3D) -> void:
 	_shade(info.box)
 	_set_light(0.0)
 	await Pace.rest("cavern: lights")
+
+
+## The same shader with one more #define.
+static func with_define(s: Shader, what: String) -> Shader:
+	var out := Shader.new()
+	out.code = s.code.replace("shader_type spatial;", "shader_type spatial;\n#define %s" % what)
+	return out
 
 
 func _process(delta: float) -> void:

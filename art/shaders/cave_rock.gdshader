@@ -15,6 +15,9 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 varying vec3 v_p;
 varying vec3 v_n;
 varying vec4 v_w;
+#ifdef MOUTH      // the pieces at the way in (CaveModel): out here the sun and moon fall on the rock too
+varying float v_out;
+#endif
 
 const float ROCK = 0.0;
 const float PALE = 1.0;
@@ -28,6 +31,9 @@ void vertex() {
 	v_n = NORMAL;
 	v_w = COLOR;
 	LIGHT_IN
+#ifdef MOUTH
+	v_out = smoothstep(-313.0, -300.0, VERTEX.z);
+#endif
 }
 
 struct Skin { vec4 c; vec3 bump; float rough; float cav; };
@@ -115,4 +121,14 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
+#ifdef MOUTH
+	EMISSION *= 1.0 - 0.45 * v_out;
+#endif
 }
+
+#ifdef MOUTH
+void light() {
+	float to = max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? v_out : 1.0);
+	DIFFUSE_LIGHT += to * LIGHT_COLOR / PI;
+}
+#endif

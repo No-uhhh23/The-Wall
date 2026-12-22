@@ -81,4 +81,4 @@ func _initialize() -> void:
 
 
 func _ground(world: Node3D, p: Vector3) -> float:
-	return Rise.at(p.z) if p.z > -299.0 else world.find_child("Collision", true, false).get_parent().floor_y(p.x, p.z) + Rise.at(p.z)
+	return Rise.at(p.z) if p.z > -299.0 else (world.find_child("Cavern", true, false) as WallCavern).floor_y(p.x, p.z) + Rise.at(p.z)

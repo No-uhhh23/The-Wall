@@ -51,7 +51,7 @@ func _walk(p: Adventurer, dir: Vector3, ticks: int, sprint := false) -> void:
 
 ## Every uniform the script sets must exist in the shader, and sizes must match.
 func _check_shader() -> void:
-	var code := FileAccess.get_file_as_string("res://art/shaders/include/water_touch.gdshaderinc")
+	var code := FileAccess.get_file_as_string("res://art/shaders/include/water_touch.gdshaderinc") + FileAccess.get_file_as_string("res://art/shaders/water_pbr.gdshader")
 	var src := FileAccess.get_file_as_string("res://scripts/water/water_world.gd")
 	var re := RegEx.create_from_string("set_shader_parameter\\(\"(\\w+)\"")
 	var missing := []

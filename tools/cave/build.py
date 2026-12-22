@@ -54,8 +54,8 @@ def lamps(p, A, th):
     for x, z, w, e, dx, dz in layout.SHAFTS:
         if not th.inside(x, z): continue
         y = layout.roof(x + dx, z + dz, *A[1:3], A[11]) - 5; fl = F.floor_at(A[0], x, z); h = y - fl; L.append(dict(kind='sky', p=(x + dx, y, z + dz), to=(x, fl, z), spot=w * 2, e=e * 40. * h * h * 4 * math.pi * .25, r=.7))
-    if th.hi[2] > -330:
-        for y, h in ((12, 22), (38, 26), (66, 24)): c = p['centre'][y]; L.append(dict(kind='sky', p=(c, y, -299.), to=(c, y - 6, -330.), w=(2 * p['half'][y], h), e=2 * p['half'][y] * h * math.pi * (2.2 if y < 20 else 1.5)))
+    if th.hi[2] > -330:      # the open sky before the mouth
+        for y, h in ((12, 26), (38, 26), (64, 26), (92, 30)): c = p['centre'][y]; w = 2 * p['half'][y] + 22; L.append(dict(kind='sky', p=(c, y, -286.), to=(c, y - 6, -330.), w=(w, h), e=w * h * math.pi * (2.2 if y < 20 else 1.5)))
     for d in p['doors']:
         q, o = np.array(d['p']), np.array(d['out'])
         if th.inside(q[0], q[2]): L.append(dict(kind='glow', p=(q - o * .6 + [0, 2.6, 0]).tolist(), c=d['glow'], e=700., r=.6)); L.append(dict(kind='glow', p=(q + o * 1.1 + [0, 4.4, 0]).tolist(), c=d['glow'], e=260., r=.5))
@@ -64,15 +64,16 @@ def lamps(p, A, th):
 
 def main(spp=24, area=None, draft=False):
     t0 = time.time(); say = lambda *a: print('%4.0f s ' % (time.time() - t0), *a, flush=True)
-    p, fl, ns = F.load(OUT); A = layout.arrays(p, fl, ns); lo = np.array([-143., -3., -655.]); hi = np.array([118., 47., -312.])
+    p, fl = F.load(OUT); A = layout.arrays(p, fl); lo = np.array([-143., -3., -655.]); hi = np.array([118., 47., -294.])
     if area: lo[[0, 2]], hi[[0, 2]] = area[:2], area[2:]
     boxes = [(lo, hi)]
     if hi[2] > -372:      # the tall crack apart from the low halls; the two grids share a row of cells
-        k = math.ceil((-372. - lo[2]) / F.VOX) + 1; q = math.ceil((max(lo[0], -20.) - lo[0]) / F.VOX); top = lo[2] + (k - 1) * F.VOX
-        boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 24.), 97., hi[2]]))]
-    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); L, G = layout.grown(p, A); th.lanterns(L); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
+        k = math.ceil((-372. - lo[2]) / F.VOX) + 1; q = math.ceil((max(lo[0], -26.) - lo[0]) / F.VOX); top = lo[2] + (k - 1) * F.VOX
+        boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 26.), 106., hi[2]]))]
+    th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
-    T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
+    T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]
+    c = V[T].mean(1); y = np.clip(c[:, 1], 0, 99); e = np.abs(c[:, 0] - np.interp(y, np.arange(101), p['centre'])) - np.interp(y, np.arange(101), p['half']); T = T[~((c[:, 2] > -302.5) & (c[:, 2] < -300.3) & (np.maximum(e, c[:, 1] - 95) > 2.5) & (N[T].mean(1)[:, 2] > .6))]; say('rock', len(V), len(T))      # (not what lies behind the Wall's face)
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
     W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
     damp = np.array([F.vn(x * .13, y * .13, z * .13, 95) for x, y, z in V]); pool = np.array([layout.dry(A[7], x, z) for x, z in V[:, [0, 2]]]); W[:, 3] = np.clip(np.clip(.45 + .9 * damp, 0, 1) * .75 + np.clip(1.5 - pool, 0, .5) * 2 * (low < 1), 0, 1)
