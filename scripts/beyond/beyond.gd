@@ -109,11 +109,12 @@ func _finish_loading() -> void:
 	clear.append_array(structures.clearings())
 	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
+	var lying: Array = trails.get_node("Props").clearings()   # grass may grow through a carcass, trees may not
 	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
-	await wonders.choose(self, clear)
+	await wonders.choose(self, clear + lying)
 	clear.append_array(wonders.clearings())
 	await Pace.rest("beyond: wonders")
-	await scatter.build(gen, clear)
+	await scatter.build(gen, clear + lying)
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)

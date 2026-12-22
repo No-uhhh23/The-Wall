@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of the wonders. Two ways:
 ##   on a small test lawn, in seconds (the default), or
 ##   --land: where they really stand in the land beyond (about a minute to load).
+## --views=near,far takes only those; --cost prints what each adds to a frame.
 ##   LOAD_PACE=0 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     --script res://tests/wonder_shots.gd -- --only=sky_chain,onlookers --out=/tmp/w [--land --no-mobs --no-mount --no-loot] [--hours=12,23]
 ## A view is [name, eye, target, seconds to run first, where the player stands].
@@ -72,8 +73,8 @@ func _run() -> void:
 			continue
 		var t0 := Time.get_ticks_msec()
 		you.global_position = Vector3(0, scene.gen.height_at(0, 0), 0)
-		if wonders.spots.has(id):
-			var s: Dictionary = wonders.spots[id]
+		if wonders.spots.has(id) or args.has("land"):       # roamers are watched from the open vale
+			var s: Dictionary = wonders.spots[id if wonders.spots.has(id) else "long_table"]
 			you.global_position = Vector3(s.xz.x, scene.gen.height_at(s.xz.x, s.xz.y), s.xz.y)
 		cam.global_position = you.global_position + Vector3(0, 2, 0)
 		if not args.has("land") and not WonderCatalog.get_def(id).get("roam", false):
@@ -85,6 +86,8 @@ func _run() -> void:
 				h = 23.0              # they only come at night
 			WorldTime.set_time(2, h)
 			for v: Array in VIEWS[id]:
+				if args.has("views") and not v[0] in (args.views as String).split(","):
+					continue
 				await _view(w, v, h)
 		if not args.has("land"):
 			w.free()
@@ -132,11 +135,24 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 			await gc.refresh_now()
 	for i in 4:
 		await process_frame
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
 	RenderingServer.force_draw(false)
+	var with := _cost()
+	if args.has("cost"):
+		w.visible = false
+		RenderingServer.force_draw(false)
+		var bare := _cost()
+		w.visible = true
+		print("COST ", w.id, " ", v[0], ": ", with.x - bare.x, " draws, ", (with.y - bare.y) / 1000, "k triangles")
 	RenderingServer.force_draw(false)
 	var path := "%s/%s_%s_%02d.jpg" % [args.out, w.id, v[0], int(h)]
 	root.get_texture().get_image().save_jpg(path, 0.88)
 	print("SAVED ", path, "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+
+
+func _cost() -> Vector2i:
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 
 
 ## Just enough of a world for a wonder to stand in.

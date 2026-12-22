@@ -389,10 +389,10 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 	return arr
 
 
-## Half width of the hole cut in the face at height y (a little inside the
-## fissure, so the cave rock behind always backs the cut edge).
+## Half width of the hole cut in the face at height y (the cave's rock comes
+## round the edge and covers it, see tools/cave/field.py lip()).
 func _cut_half(y: float) -> float:
-	return fissure_half(y) - 0.4
+	return fissure_half(y) + 0.1
 
 
 ## Moves the face vertex nearest each edge of the fissure onto that edge, row

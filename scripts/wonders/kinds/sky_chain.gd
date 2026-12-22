@@ -57,6 +57,8 @@ func build() -> void:
 		var a := rng.randf() * TAU
 		far.append([cos(a) * rng.randf_range(6.0, 11.0), sin(a) * rng.randf_range(6.0, 11.0), rng.randf_range(0.18, 0.5)])
 	boulders(far)
+	# Behind the biggest stone, out of sight of the road.
+	chest(Vector3(3.6, g(3.6, 4.6), 4.6), 2, 0.6)
 	for i in 2:
 		var c := CapsuleShape3D.new()
 		c.radius = 1.1

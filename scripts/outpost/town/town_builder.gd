@@ -45,8 +45,17 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
 const CACHE_VERSION := 11
+## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
+const STALLS := [
+	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
+	["relics", "Relics & Curios"], ["maps", "Map Data"], ["brews", "Brews & Tonics"],
+	["furs", "Furs & Hides"], ["gems", "Gems of the Deep"], ["bolts", "Bolts & Strings"],
+	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
+	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
+]
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
+const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
@@ -72,7 +81,7 @@ var marker_nodes := {}
 
 var _rng := RandomNumberGenerator.new()
 var _shaft_xs: Array = []
-var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, cloth, wares, title}
+var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, wares, title}
 var _nav: AStar3D           # streets as a graph, see route()
 
 
@@ -208,6 +217,7 @@ func _claim_footprints(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			footprints.append(yard)
+	footprints.append([PlayersStage.ROOM_AT, PlayersStage.ROOM, 0.0])
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 
 
@@ -369,7 +379,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -743,6 +753,14 @@ func _build_plaza() -> void:
 	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
 	await Pace.rest("town: plaza")
 	tm.commit(self, "Plaza")
+	var stage := TownMesh.new()
+	var sp := PlayersStage.AT
+	var stage_at := Vector3(sp.x, _gy(sp.x, sp.y), sp.y)
+	await Pace.on_worker(func() -> void: PlayersStage.build(stage, stage_at), "town: players' stage")
+	stage.commit(self, "PlayersStage", false, 60.0)
+	var shade := TownMesh.new()
+	PlayersStage.shade(shade, stage_at)
+	shade.commit(self, "PlayersStageShade").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	await Pace.rest("town: plaza commit")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
@@ -760,18 +778,9 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 func _plan_stalls() -> void:
 	_stalls.clear()   # _hits_footprint counts them
 	var planned := []
-	var stalls := [   # [awning cloth, wares (TownWares.stall_wares)]
-		["cloth_red", "plate"], ["cloth_blue", "blades"], ["cloth_gold", "loot"], ["cloth_purple", "relics"],
-		["cloth_cream", "maps"], ["cloth_green", "brews"], ["cloth_orange", "furs"], ["cloth_teal", "gems"],
-		["cloth_green", "bolts"], ["cloth_purple", "charms"], ["cloth_red", "rations"], ["cloth_stripe", "rope"],
-		["cloth_rose", "cloth"], ["cloth_teal", "shields"],
-	]
-	var titles := ["Hollis Plate & Mail", "Keen Edge Blades", "Loot Barrow", "Relics & Curios", "Map Data", "Brews & Tonics",
-		"Furs & Hides", "Gems of the Deep", "Bolts & Strings", "Charms & Wards", "Trail Rations", "Rope & Climbing Gear",
-		"Cloth & Dyes", "Second-Hand Shields"]
 	var slots := [[16, 1], [26, -1], [36, 1], [46, -1], [54, 1], [64, 1], [70, -1], [80, -1], [86, 1], [96, 1], [104, -1], [112, 1], [118, -1], [58, -1]]
 	var used := []
-	for i in stalls.size():
+	for i in STALLS.size():
 		var s: int = slots[i][0]
 		var side: int = slots[i][1]
 		# The spot it was given, or the nearest free one up or down the street,
@@ -794,25 +803,36 @@ func _plan_stalls() -> void:
 			if p != Vector2.INF:
 				break
 		if p == Vector2.INF:
-			push_warning("no room for the stall " + titles[i])
+			push_warning("no room for the stall " + STALLS[i][1])
 			continue
 		var yaw := rad_to_deg(atan2(-n.x, -n.y))
 		# level with the street in front, so the counter is at a customer's waist
 		planned.append({"at": p, "yaw": yaw, "n": n, "level": Levels.smooth(rp.p.x, rp.p.y),
-			"cloth": stalls[i][0], "wares": stalls[i][1], "title": titles[i]})
+			"wares": STALLS[i][0], "title": STALLS[i][1]})
 		used.append(p)
 	_stalls = planned
 
 
 func _build_market() -> void:
-	var tm := TownMesh.new()
+	# three stretches of street, so what is behind you or far off isn't drawn
+	var parts: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var shades: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var zs := _stalls.map(func(st: Dictionary) -> float: return st.at.y)
+	zs.sort()
+	var tm: TownMesh
 	for i in _stalls.size():
 		var st: Dictionary = _stalls[i]
+		var part := mini(zs.find(st.at.y) * parts.size() / zs.size(), parts.size() - 1)
+		tm = parts[part]
 		var p: Vector2 = st.at
 		var n: Vector2 = st.n
 		var yaw: float = st.yaw
 		var sy := _gy(p.x, p.y)
-		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.cloth, st.wares, _rng)
+		# half a second of work each: off the main thread, or the loading screen stutters
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(st.wares)
+		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice), "town: stall")
+		TownProps.MarketStall.shade(shades[part], Vector3(p.x, sy, p.y), yaw, st.wares)
 		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
 		pot_dice.seed = 900 + i
@@ -820,14 +840,15 @@ func _build_market() -> void:
 		var face := Vector2(0, 1).rotated(-deg_to_rad(yaw))
 		if not _hits_footprint(end, 0.7) and nearest_road(end).dist > 2.2:
 			CliffWall.Pottery.group(tm, Vector3(end.x, _gy(end.x, end.y), end.y), Vector3(face.x, 0, face.y), pot_dice, 2 + i % 4, 0.05, _gy)
-		# A name board standing on the awning's front edge.
-		var sb := Basis(Vector3.UP, deg_to_rad(yaw))
-		var front := Vector3(p.x, sy, p.y) + sb * Vector3(0, 3.08, 1.72)
-		for sx: float in [-1.15, 1.15]:
-			tm.box(front + sb * Vector3(sx, -0.3, -0.08), Vector3(0.08, 1.0, 0.07), "timber", Vector3(0, yaw, 0), false)
-		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), st.title),
-			st.title, Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
+		stall_sign(self, Vector3(p.x, sy, p.y), yaw, st.title, st.wares)
 		await Pace.rest("town: stall")
+	for i in parts.size():
+		await parts[i].pottery.flush(self, "Market%d" % i)
+		# the small wares: gone by 65 m from the middle of their stretch
+		parts[i].commit(self, "Market%d" % i, false, 65.0)
+		shades[i].commit(self, "MarketShade%d" % i).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		await Pace.rest("town: market stretch")
+	tm = TownMesh.new()
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
 		# posts on alternate sides, each beside a stall and never before one
@@ -839,12 +860,19 @@ func _build_market() -> void:
 		var ya := 4.6
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
-		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
+		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+
+
+## The words on a stall's board, and its lamp. Merchants find their stall by the words.
+func stall_sign(parent: Node, at: Vector3, yaw: float, title: String, wares: String) -> void:
+	var out := Basis(Vector3.UP, deg_to_rad(yaw)).z
+	Carving.place(TownProps.MarketStall.sign_words(parent, at, yaw, title, wares), title, at + out * 1.2, out)
+	TownProps.MarketStall.light(parent, at, yaw)
 
 
 func near_stall(p: Vector2, r: float) -> bool:

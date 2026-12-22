@@ -125,6 +125,7 @@ func _make(id: String) -> Wonder:
 		w.global_position = Vector3(s.xz.x, gen.height_at(s.xz.x, s.xz.y), s.xz.y)
 		w.rotation.y = s.yaw
 		w.add_to_group("wonders")
+		w.add_to_group("beyond_wonders")
 	# Read its sculpts from disk on a thread first.
 	var wait: Array = d.get("models", []).map(func(n: String) -> String: return Wonder.DIR % n)
 	for path: String in wait:

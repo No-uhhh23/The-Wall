@@ -25,8 +25,13 @@ func build() -> void:
 	var s := BoxShape3D.new()
 	s.size = Vector3(HALF_LEN * 2.0, TOP, 1.0)
 	body_of(s, Transform3D(Basis(), Vector3(0, TOP * 0.5, 0)))
-	_runner()
-	commit("Runner", null, 160.0)
+	var weave := {"grain": Vector3(170.0, 40.0, 170.0), "grain_amount": 0.5, "gloss": 0.08}
+	var linen := look("linen", "wonder_ware", weave.merged({"base": Color(0.58, 0.52, 0.41), "deep": Color(0.36, 0.30, 0.22), "high": Color(0.66, 0.61, 0.50), "spot": Color(0.44, 0.36, 0.26), "spots": 0.35}))
+	var madder := look("madder", "wonder_ware", weave.merged({"base": Color(0.27, 0.045, 0.04), "deep": Color(0.13, 0.02, 0.02), "high": Color(0.36, 0.10, 0.08), "spot": Color(0.19, 0.035, 0.03), "spots": 0.4}))
+	_runner([1, 2, 3, 4])
+	commit("Runner", null, 160.0).material_override = linen
+	_runner([0, 5])
+	commit("Hem", null, 160.0).material_override = madder
 	await breathe()
 	for n: Node3D in [_full, _eaten, _flames]:
 		add_child(n)
@@ -89,7 +94,7 @@ func _many(what: String, mat: Material, at: Array, parent: Node3D) -> void:
 
 func _meal() -> void:
 	var clay := look("dish", "wonder_ware", {"base": Color(0.50, 0.44, 0.35), "deep": Color(0.20, 0.15, 0.11), "high": Color(0.62, 0.56, 0.46), "spot": Color(0.36, 0.29, 0.21), "spots": 0.45, "grain": Vector3.ONE * 60.0, "grain_amount": 0.25, "gloss": 0.55})
-	var pewter := look("pewter", "wonder_ware", {"base": Color(0.42, 0.40, 0.37), "deep": Color(0.10, 0.09, 0.08), "high": Color(0.72, 0.69, 0.62), "grain": Vector3.ONE * 40.0, "grain_amount": 0.35, "gloss": 0.62, "metal": 0.75})
+	var pewter := look("pewter", "wonder_ware", {"base": Color(0.42, 0.40, 0.37), "deep": Color(0.10, 0.09, 0.08), "high": Color(0.74, 0.71, 0.64), "grain": Vector3.ONE * 40.0, "grain_amount": 0.35, "gloss": 0.62, "metal": 0.2})
 	var crust := look("crust", "wonder_ware", {"base": Color(0.60, 0.36, 0.14), "deep": Color(0.25, 0.11, 0.035), "high": Color(0.80, 0.62, 0.36), "spot": Color(0.42, 0.20, 0.06), "spots": 0.7, "grain": Vector3.ONE * 55.0, "grain_amount": 0.4, "gloss": 0.22})
 	var skin := look("roast", "wonder_ware", {"base": Color(0.50, 0.215, 0.06), "deep": Color(0.14, 0.045, 0.015), "high": Color(0.72, 0.42, 0.16), "spot": Color(0.29, 0.095, 0.025), "spots": 0.8, "grain": Vector3.ONE * 48.0, "grain_amount": 0.45, "gloss": 0.66})
 	var peel := look("fruit", "wonder_ware", {"base": Color(0.42, 0.055, 0.045), "deep": Color(0.10, 0.02, 0.03), "high": Color(0.62, 0.30, 0.12), "spot": Color(0.44, 0.36, 0.07), "spots": 0.9, "grain": Vector3.ONE * 70.0, "grain_amount": 0.2, "gloss": 0.62})
@@ -140,11 +145,11 @@ func _meal() -> void:
 	# Big platters: turned pewter, under the birds.
 	for p: Transform3D in platters:
 		tm.lathe(p.origin, [Vector2(0, 0.0), Vector2(0.17, 0.0), Vector2(0.24, 0.018), Vector2(0.30, 0.026), Vector2(0.305, 0.031), Vector2(0.24, 0.026), Vector2(0.17, 0.010), Vector2(0, 0.008)], 28, "steel")
-	commit("Platters", null, 90.0)
+	commit("Platters", null, 90.0).material_override = pewter
 
 
 ## A long cloth down the middle, creased, its ends hanging over the edge.
-func _runner() -> void:
+func _runner(strips: Array) -> void:
 	const N := 60
 	var prev: Array = []
 	for i in N + 1:
@@ -156,17 +161,31 @@ func _runner() -> void:
 			var y := TOP + 0.006 + 0.003 * sin(x * 13.0 + k * 1.7) + 0.003 * sin(x * 5.0 - k) - over * 1.3
 			row.append(Vector3(signf(x) * (minf(absf(x), HALF_LEN + 0.01) + over * 0.10 + 0.035 * over * 3.0 * sin(k * 2.1)), y, z))
 		if not prev.is_empty():
-			for k in 6:
-				tm.quad(prev[k + 1], row[k + 1], row[k], prev[k], "cloth_cream" if k in [1, 2, 3, 4] else "cloth_crimson")
+			for k: int in strips:
+				tm.quad(prev[k + 1], row[k + 1], row[k], prev[k], "cloth_cream")
 		prev = row
 
 
 func _candles() -> void:
 	var y := TOP + 0.012
 	for x: float in [-4.9, -3.35, -2.1, -0.95, 0.85, 2.45, 3.95, 4.8]:
-		TownWares.candle(tm, Vector3(x, y, rng.randf_range(-0.10, 0.10)), rng.randf_range(0.10, 0.24))
+		_candle(Vector3(x, y, rng.randf_range(-0.10, 0.10)), rng.randf_range(0.10, 0.24))
 	for x: float in [-3.4, 0.2, 3.7]:
 		_lamps.append(lamp(Vector3(x, TOP + 0.75, 0), Color(1.0, 0.68, 0.34), 1.5, 6.5, _flames))
+
+
+## A pricket of beaten brass and a tallow candle that has run down one side.
+func _candle(p: Vector3, h: float) -> void:
+	tm.lathe(p, [Vector2(0, 0), Vector2(0.058, 0), Vector2(0.064, 0.006), Vector2(0.060, 0.011), Vector2(0.024, 0.013), Vector2(0.014, 0.024), Vector2(0.013, 0.042), Vector2(0.021, 0.048), Vector2(0.030, 0.056), Vector2(0.031, 0.062), Vector2(0, 0.060)], 20, "brass")
+	var q := p + Vector3(0, 0.060, 0)
+	tm.lathe(q, [Vector2(0.025, 0), Vector2(0.021, 0.008), Vector2(0.0195, h * 0.5), Vector2(0.0205, h - 0.008), Vector2(0.0175, h), Vector2(0.006, h - 0.007), Vector2(0, h - 0.008)], 16, "wax")
+	for i in 4:                              # drips
+		var a := rng.randf_range(-0.9, 0.9) + (PI if i == 3 else 0.0)
+		var r := Vector3(cos(a), 0, sin(a)) * 0.0205
+		var low := h * rng.randf_range(0.15, 0.7)
+		tm.tube([q + r * 0.9 + Vector3(0, h - 0.004, 0), q + r + Vector3(0, (h + low) * 0.5, 0), q + r + Vector3(0, low, 0)], [0.0035, 0.0045, 0.0062], "wax", 6)
+	tm.tube([q + Vector3(0, h - 0.01, 0), q + Vector3(0.002, h + 0.012, 0)], [0.0014, 0.0011], "coal", 4)
+	tm.lathe(q + Vector3(0.002, h + 0.004, 0), [Vector2(0.001, 0), Vector2(0.0085, 0.009), Vector2(0.0095, 0.017), Vector2(0.006, 0.034), Vector2(0.0022, 0.050), Vector2(0, 0.060)], 10, "candle")
 
 
 ## An old tree leans over the table, lanterns in it.
@@ -181,6 +200,7 @@ func _tree() -> void:
 	for l: Vector3 in [Vector3(-2.0, 3.1, 3.4), Vector3(-0.2, 3.5, 4.6), Vector3(-4.6, 2.9, 3.6), Vector3(-6.2, 3.3, 5.4)]:
 		tm.tube([l + Vector3(rng.randf_range(-0.05, 0.05), 2.6, 0.05), l + Vector3(0, 1.2, 0), l + Vector3(0, 0.36, 0)], [0.008, 0.008, 0.008], "rope", 4)
 		TownFurniture.lantern(tm, l, "lantern", 0.95)
+	chest(Vector3(-4.1, g(-4.1, 8.6), 8.6), 1, PI)      # in the roots, behind the trunk
 	commit("Lanterns", null, 200.0, false)
 	_lamps.append(lamp(Vector3(-2.2, 2.9, 4.0), Color(1.0, 0.70, 0.38), 1.3, 8.0))
 

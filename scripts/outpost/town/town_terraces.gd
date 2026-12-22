@@ -19,6 +19,7 @@ const VIEW := 260.0
 var ground: TownGround
 var rng := RandomNumberGenerator.new()
 var blocked: Callable        # (Vector2, float) -> bool: hits a building
+var in_stall: Callable       # (Vector2, float) -> bool: hits a market stall
 var stairs: Array = []       # {top: Vector3, foot: Vector3}
 var _tms := {}
 var _faces := {}
@@ -29,6 +30,7 @@ var _waste := TownMesh.new()
 func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	ground = p_ground
 	blocked = p_blocked
+	in_stall = (town as TownBuilder)._hits_stall
 	rng.seed = 90210
 	var root := Node3D.new()
 	root.name = "Terraces"
@@ -114,8 +116,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		await Pace.rest("terraces: wall")
 		var A: Dictionary = info[k]
 		var B: Dictionary = info[(k + 1) % n]
-		# no scrap of old wall before a shop front (still made, but thrown away, so the dice fall the same for all the rest)
-		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p)
+		# no scrap of old wall before a shop front or through a market stall (still made, but thrown away, so the dice fall the same for all the rest)
+		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or in_stall.call(A.p, 0.5) or in_stall.call(B.p, 0.5)
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -123,6 +125,13 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			continue
 		var len2: float = (A.p as Vector2).distance_to(B.p)
 		_segment(A, B, run, len2)
+		if not _left_out:        # where the wall stops for a stall, it stops in a pier
+			var dice := rng.state
+			if in_stall.call(info[(k - 1 + n) % n].p, 0.5):
+				_end_pier(A)
+			if in_stall.call(info[(k + 2) % n].p, 0.5):
+				_end_pier(B)
+			rng.state = dice
 		run += len2
 		# loose dressing
 		if k % 9 == 0:

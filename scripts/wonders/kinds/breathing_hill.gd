@@ -72,6 +72,8 @@ func build() -> void:
 	TownProps.grow(_hill, plants)
 	await breathe()
 	boulders([[11.5, -13.5, 1.3], [13.2, -11.8, 0.7], [-12.5, -12.0, 1.1], [-14.0, -10.0, 0.5], [21.0, 2.0, 1.2], [-21.5, 4.0, 0.9], [8.6, -17.2, 0.45]])
+	# Under the oak on its back, where only the curious climb.
+	chest(Vector3(11.2, _h(11.2, 10.4) + 0.02, 10.4), 2, 2.2)
 	use_spot(Vector3(5.6, 1.0, -19.4), 3.0, func() -> String: return "Pick up the tear" if is_instance_valid(_tear) else "", func() -> void:
 		_tear.queue_free()
 		_tear = null
@@ -82,7 +84,7 @@ func build() -> void:
 func _skin() -> ShaderMaterial:
 	var rock: Color = BeyondWorldGen.ROCK_COLORS[mini(biome, 7)]
 	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
-	return stone("sleeper%d" % biome, rock.lerp(Color(0.42, 0.36, 0.28), 0.5).darkened(0.12), rock.darkened(0.35), top.darkened(0.38), 0.8, 2.6)
+	return stone("sleeper%d" % biome, rock.lerp(Color(0.42, 0.36, 0.28), 0.5).darkened(0.12), rock.darkened(0.35), top.lerp(Color(0.40, 0.37, 0.20), 0.55).darkened(0.30), 0.72, 2.2)
 
 
 ## Height of the hill over this wonder's origin, before it breathes.
@@ -206,7 +208,7 @@ func tick(delta: float, _d: float) -> void:
 	_gaze = _gaze.slerp(to, clampf(delta * (2.6 if near else 0.8), 0.0, 1.0)).normalized()
 	_look.set_shader_parameter("gaze", _gaze)
 	_look.set_shader_parameter("pupil", clampf(remap(dist, 6.0, 24.0, 0.10, 0.75) + night() * 0.15, 0.08, 0.9))
-	_look.set_shader_parameter("shine", 0.10 + 0.75 * night())
+	_look.set_shader_parameter("shine", 0.10 + 1.7 * night())
 	# Stay long enough and it weeps.
 	if _seen > 14.0 and _tear == null and not memory().get("kept", false):
 		_drop_tear()
@@ -224,7 +226,17 @@ func _drop_tear() -> void:
 	m.height = 0.5
 	var mi := MeshInstance3D.new()
 	mi.mesh = m
-	mi.material_override = TownMats.get_mat("glass_clear")
+	var wet := StandardMaterial3D.new()
+	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wet.albedo_color = Color(0.22, 0.34, 0.40, 0.42)
+	wet.roughness = 0.03
+	wet.metallic_specular = 1.0
+	wet.rim_enabled = true
+	wet.rim = 1.0
+	wet.rim_tint = 0.2
+	wet.emission_enabled = true
+	wet.emission = Color(0.10, 0.17, 0.20)
+	mi.material_override = wet
 	_tear.add_child(mi)
 	lamp(Vector3(0, 0.2, 0), Color(0.6, 0.85, 1.0), 0.8, 3.0, _tear)
 	sound("tear", EYE_AT, 0.0, 1.0, 50.0)
