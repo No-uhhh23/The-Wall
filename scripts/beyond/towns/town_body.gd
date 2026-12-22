@@ -55,6 +55,8 @@ func build() -> void:
 		m.set_shader_parameter("relief", RELIEF)
 		mats.append(m)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.has_meta("shade"):
+			continue
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
 	add_child(model)

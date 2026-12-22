@@ -39,12 +39,16 @@ func _initialize() -> void:
 		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, null, h.surf, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
 		if n > 200:
 			im.generate_lods(60.0, 25.0, [])
+		if "--lods" in a:
+			print(h.group, " ", int(h.i) / 3, " ", range(im.get_surface_lod_count(0)).map(func(q: int) -> String: return "%d@%.3f" % [im.get_surface_lod_indices(0, q).size() / 3, im.get_surface_lod_size(0, q)]))
 		var mi := MeshInstance3D.new()
 		mi.mesh = im.get_mesh()
 		mi.set_meta("surf", h.surf)
 		var part: String = h.group
 		var tier := part.get_slice("|", 1) if "|" in part else "far"
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier == "far" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if tier == "far" and not h.own and h.surf != "leaf":
+			_shade(root, im, arr, mi, part)
 		mi.visibility_range_end = TIERS[tier][0]
 		mi.name = part.replace("|", "_").replace("+", "_") + ("" if h.surf == "solid" else "_" + String(h.surf))
 		var at: Node3D = root
@@ -66,8 +70,43 @@ func _initialize() -> void:
 	root.set_meta("plan", info)
 	var ps := PackedScene.new()
 	ps.pack(root)
-	print(town, " ", tris, " triangles, saved: ", ResourceSaver.save(ps, "res://models/towns/%s.scn" % town, ResourceSaver.FLAG_COMPRESS))
+	print(town, " ", tris, " triangles, in the shadows ", shade_tris, ", saved: ", ResourceSaver.save(ps, "res://models/towns/%s.scn" % town, ResourceSaver.FLAG_COMPRESS))
 	OS.kill(OS.get_process_id())
+
+
+## The sun's shadow comes from a coarser copy: nobody sees which strand threw it.
+func _shade(root: Node3D, im: ImporterMesh, arr: Array, of: MeshInstance3D, part: String) -> void:
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for q in im.get_surface_lod_count(0):
+		if im.get_surface_lod_size(0, q) < 0.5:
+			idx = im.get_surface_lod_indices(0, q)
+	var all: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var at := {}
+	var pts := PackedVector3Array()
+	var out := PackedInt32Array()
+	for i in idx:
+		var k := all[i].snapped(Vector3.ONE * 0.002)
+		if not at.has(k):
+			at[k] = pts.size()
+			pts.append(all[i])
+		out.append(at[k])
+	var a := []
+	a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = pts
+	a[Mesh.ARRAY_INDEX] = out
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+	var s := MeshInstance3D.new()
+	s.name = "Shade_" + part.replace("|", "_").replace("+", "_") + ("" if String(of.get_meta("surf")) == "solid" else "_" + String(of.get_meta("surf")))
+	s.mesh = m
+	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	s.set_meta("shade", true)
+	root.add_child(s)
+	s.owner = root
+	shade_tris += out.size() / 3
+
+
+var shade_tris := 0
 
 
 func _solid(dir: String, root: Node3D) -> void:

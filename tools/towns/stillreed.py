@@ -10,7 +10,7 @@ from tkit import TownKit, S, TAU, disc
 import plan
 T = 'stillreed'; DECK = plan.DECK; WATER = -3.6; BED = WATER; GROUND = (.010, .016, .013, 1); FLOOR = DECK + .06
 SOLO = set(plan.HOUSES[T])
-REED, GREY, GREEN, RUST, PALE = (.60, .55, .47), (.52, .52, .52), (.44, .52, .36), (.60, .38, .26), (.70, .66, .56)
+REED, GREY, GREEN, RUST, PALE = (.58, .53, .45), (.50, .50, .50), (.47, .51, .40), (.55, .41, .31), (.66, .62, .53)
 STRAWS = [REED, REED, GREY, PALE, GREEN]; OLD = (.44, .42, .38); GLOW = (.42, 1., .62); WARM = (.85, 1., .55); ROPE = (.48, .45, .38); BRONZE = (.24, .36, .30)
 
 
@@ -76,9 +76,9 @@ def lid(k, sg, w, h):
     """A round woven door: spokes and rings, moss-felt behind so that it shuts without a sound. Hinge at x 0."""
     r = w / 2; c = h - r
     with k.at((sg * r, c, 0)):
-        for z, fl in ((.045, False), (-.045, True)):
+        for z, fl in ((.045, True), (-.045, False)):
             nr, na = 11, 48; q = np.linspace(.05, 1, nr); a = np.linspace(0, TAU, na + 1); Q, X = np.meshgrid(q, a, indexing='ij'); amp = .016 * np.sin(X * 12 + np.pi * np.arange(nr)[:, None]) * (Q < .99); P = np.stack([Q * r * np.cos(X), np.maximum(Q * r * np.sin(X), -c), z + (amp if z > 0 else -amp)], -1); tn = A([k.pick([RUST, REED, GREEN, REED, PALE]) for _ in range(nr)])[:, None].repeat(na + 1, 1)
-            k.add(P.reshape(-1, 3), quads(nr, na + 1), np.stack([Q * r, X * r * .7], -1).reshape(-1, 2), 'reed' if z > 0 else 'moss', tn.reshape(-1, 3) if z > 0 else (.42, .44, .36), flip=(np.cross([1, 0], [0, 1]) > 0) == fl if False else None if False else fl)
+            k.add(P.reshape(-1, 3), quads(nr, na + 1), np.stack([Q * r, X * r * .7], -1).reshape(-1, 2), 'reed' if z > 0 else 'moss', tn.reshape(-1, 3) if z > 0 else (.42, .44, .36), flip=fl)
         a = np.linspace(0, TAU, 49); k.tube(np.stack([r * np.cos(a), np.maximum(r * np.sin(a), -c), 0 * a], 1), .055, 'bark', 7, n=49, tint=OLD, caps=False)
         for i in range(12): b = TAU * i / 12; e = A([np.cos(b) * r, max(np.sin(b) * r, -c), .055]); k.tube([(0, 0, .06), e], .017, 'reed', 5, tint=PALE, n=2)
         k.ball((0, 0, .06), (.09, .09, .04), 'reed', 2, RUST); k.tube([(sg * r * .62, .08, .07), (sg * r * .66, -.02, .13), (sg * r * .62, -.12, .07)], .02, 'rope', tint=ROPE); [k.lash((-sg * r * .985, y, 0), (0, 1, 0), .06, .12, tint=ROPE) for y in (-.45, .45)]
