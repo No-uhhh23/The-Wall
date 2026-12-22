@@ -92,6 +92,26 @@ CAST = {
         "warm forewoman, calm and solid, dry humour, a low chuckle in the chest. Never shrill.",
         "Lovely! I'll wait here. I'll try and do it quietly. This is quiet, for me. My whole crew's outside "
         "arguing about who got to come in, and I'll be honest with you, I cheated."),
+    # Lily's four (scripts/romance/)
+    "juno": ("A woman of twenty-eight, a glassblower. A grown woman's voice, low-pitched for a woman, strong, full and a little "
+        "hoarse from the furnace, with a warm northern English accent. Quick, cheerful, blunt, a laugh never far off. "
+        "Natural conversational speech, not shouting. Not a girl.",
+        "There. Nobody died. Juno Calder, I blow the glass in this town. And you're the new apothecary who's been "
+        "selling good medicine in jam jars. It's a disgrace. I've brought you a proper bottle."),
+    "bastian": ("A man of thirty-four who was a soldier. A low-pitched, quiet, slightly rough baritone with a plain English "
+        "country accent. Careful, courteous, tired, unhurried, kind underneath. Close, natural speech, never acting.",
+        "When somebody dies beyond, the Shrine brings them back. Everybody knows that. But some don't die. They break a "
+        "leg. They go down a hole. They sit in the dark being brave, and nobody comes. So I come."),
+    "cass": ("A man of twenty-nine with a grown, light-weight, low-to-middle tenor voice and an educated English accent. Dry, "
+        "wry, soft and amused, a little sleepless, with sadness kept well underneath. Speaks quietly, close, at night. "
+        "Natural conversational speech.",
+        "You've spelled comfrey correctly. I want you to know how rare that is. I've been over a lot of garden walls. "
+        "Please don't scream. I've got a headache, and you've got neighbours."),
+    "thess": ("A woman of thirty-one, a famous singer. A deep, smoky, low-pitched contralto, velvety and close, with an elegant "
+        "English accent. Theatrical, teasing, warm, enjoys every word and takes her time over the good ones. Natural "
+        "speech, like an actress talking late at night after the show.",
+        "Moss and Wildflower. I heard the glass girl's already taken Moss. So you're Wildflower. Come and hear me, "
+        "Wildflower. I'll be the one everybody's looking at."),
 }
 SR = 24000
 LOUDNESS = 0.126      # RMS while speaking: -18 dBFS, like the rest of the town
@@ -119,9 +139,20 @@ NUMBERS = {"1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": 
            "40": "forty", "50": "fifty", "60": "sixty", "100": "hundred"}
 
 
+# What sounds the same but is spelled another way is not a mistake.
+SAME = {"colour": "color", "practised": "practiced", "coloured": "colored", "neighbours": "neighbors", "practising": "practicing",
+        "marvellous": "marvelous", "rumour": "rumor", "favourite": "favorite", "honour": "honor", "grey": "gray",
+        "pears": "pairs", "pear": "pair", "write": "right", "wear": "where", "know": "no", "your": "you're",
+        "there": "their", "they're": "their", "mum": "mom", "bass": "base", "lilly": "lily", "c": "see", "t": "tea",
+        "maren": "marin", "bastian": "bastion", "quillon": "quillen", "odric": "odrick", "hanne": "hannah",
+        "steppe": "step", "cannot": "can not", "alright": "all right", "everyone": "every one", "anymore": "any more",
+        "someone": "some one", "tomorrow": "to morrow", "tonight": "to night", "into": "in to", "ok": "okay"}
+
+
 def _words(t):
     t = t.lower().replace("\u2019", "'").replace("-", " ")
-    return [NUMBERS.get(w, w) for w in re.sub(r"[^a-z0-9' ]+", " ", t).split()]
+    w = " ".join(NUMBERS.get(x, x) for x in re.sub(r"[^a-z0-9' ]+", " ", t).split())
+    return " ".join(SAME.get(x, x) for x in w.split()).replace("'", "").split()
 
 
 def missed(written, heard):
