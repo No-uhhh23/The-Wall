@@ -1470,8 +1470,7 @@ static func _wardens(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	TownBuilding.hip_roof(tm, hx + 0.1, hz + 0.1, 0.5, 0.0, y + 2.65, 1.5, "shingle_moss", 0.45, 0.1)
 	tm.pop()
 	# beacon
-	tm.lathe(Vector3(cx, y + 0.1, 0), [Vector2(0.3, 0), Vector2(0.1, 0.12), Vector2(0.1, 0.6), Vector2(0.45, 0.9), Vector2(0.5, 1.05), Vector2(0, 0.95)], 10, "iron")
-	p.flame(Vector3(cx, y + 1.0, 0), 1.15, 1.35)
+	TownProps.fire_bowl(tm, Vector3(cx, y + 0.09, 0), 77)
 	b.lights.append([Vector3(cx, y + 1.6, 0), Color(1.0, 0.6, 0.25), 1.8, 12.0])
 	# the great horn, along the front rail
 	var pts := []

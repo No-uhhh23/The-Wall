@@ -643,6 +643,53 @@ static func cast_as_one(mi: MeshInstance3D, surfaces: Dictionary) -> void:
 
 static var _shade: StandardMaterial3D
 
+## commit() for things spread over the whole town (lamps, street props): one
+## mesh per square of `cell` metres, so only the squares in view are drawn and
+## only the near ones cast a shadow.
+func commit_in_squares(parent: Node, node_name: String, cell: float, see_to := 0.0) -> void:
+	var parts := {}      # Vector2i -> TownMesh
+	for key: String in _surfaces:
+		var s: Dictionary = _surfaces[key]
+		var v: PackedVector3Array = s.v
+		var n: PackedVector3Array = s.n
+		var uv: PackedVector2Array = s.uv
+		var c: PackedColorArray = s.get("c", PackedColorArray())
+		var runs := {}      # square -> its triangles, first corners
+		for t in range(0, v.size(), 3):
+			var sq := Vector2i(floori(v[t].x / cell), floori(v[t].z / cell))
+			if not runs.has(sq):
+				runs[sq] = PackedInt32Array()
+			runs[sq].append(t)
+		for sq: Vector2i in runs:
+			if not parts.has(sq):
+				parts[sq] = TownMesh.new()
+				(parts[sq] as TownMesh).one_shadow = true
+			var o := (parts[sq] as TownMesh)._surf(key)
+			var pv := PackedVector3Array()
+			var pn := PackedVector3Array()
+			var pu := PackedVector2Array()
+			var pc := PackedColorArray()
+			for t: int in runs[sq]:
+				for k in 3:
+					pv.append(v[t + k])
+					pn.append(n[t + k])
+					pu.append(uv[t + k])
+					if t + k < c.size():
+						pc.append(c[t + k])
+			o.v = pv
+			o.n = pn
+			o.uv = pu
+			if not pc.is_empty():
+				o.c = pc
+	_surfaces.clear()
+	for sq: Vector2i in parts:
+		var mi := (parts[sq] as TownMesh).commit(parent, "%s_%d_%d" % [node_name, sq.x, sq.y])
+		if mi:
+			mi.visibility_range_end = see_to
+			if mi.has_node("Shadow"):
+				(mi.get_node("Shadow") as MeshInstance3D).visibility_range_end = see_to
+	commit(parent, node_name)      # what is left: shapes, plants, pots
+
 
 ## goods_range > 0: small wares (TownMats.GOODS, SMALL) go into a second mesh,
 ## node_name + "Goods", without shadows and not drawn beyond that distance.
