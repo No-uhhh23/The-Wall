@@ -89,3 +89,27 @@ def pots(k, p, n=4, tints=((.36, .24, .18), (.30, .22, .20)), mat='clinker', s=1
     for i in range(n):
         r = k.u(.10, .24) * s; h = r * k.u(1.6, 2.6); a = i * 2.2 + k.u(-.3, .3); q = (.26 + .06 * i) * s * (i > 0); down = i == n - 1
         with k.at(A(p) + [np.cos(a) * q, r * .9 if down else 0, np.sin(a) * q], k.u(0, 360), 86 if down else 0): k.lathe([(0, 0), (r * .6, 0), (r * .95, h * .32), (r, h * .5), (r * .72, h * .82), (r * .55, h * .9), (r * .68, h), (r * .60, h), (r * .46, h * .88), (r * .5, h * .7), (0, h * .55)], mat, tint=A(k.pick(tints)) * k.u(.85, 1.2), wob=.03)
+
+
+# ------------------------------------------------------------------ places of work: a person stands or sits at each (town_work.gd)
+
+def post(k, kind, p, yaw):
+    """Marks where somebody does `kind`, facing local +z."""
+    with k.at(p, yaw): k.spot('work_' + kind, (0, 0, 0)); k.spot('work_' + kind, (0, 0, 1))
+
+
+def along(pl, seg, r, gap=(.05, .9), tries=500):
+    """A free place beside the ways, so that whoever works there is seen: x, z and the yaw that looks at the way."""
+    L = A([np.linalg.norm(A(b) - A(a)) for a, b, _ in seg])
+    for _ in range(tries):
+        a, b, w = seg[int(pl.g.choice(len(seg), p=L / L.sum()))]; a, b = A(a), A(b); d = unit(b - a); sg = pl.g.choice([-1, 1]); o = A([-d[1], d[0]]) * sg; c = a + (b - a) * pl.g.uniform(.05, .95) + o * (w * .62 + r + pl.g.uniform(*gap))
+        if pl.free(c[0], c[1], r) and all(np.hypot(b_['c'][0] - c[0], b_['c'][2] - c[1]) > r * .85 + min(b_['h'][0], b_['h'][2]) or b_['c'][1] - b_['h'][1] > 2.2 for b_ in pl.k.boxes) and all(np.hypot(p_[0][0] - c[0], p_[0][2] - c[1]) > r * .9 for p_ in getattr(pl.k, 'poles', ())): pl.take(c[0], c[1], r); return float(c[0]), float(c[1]), float(np.degrees(np.arctan2(-o[0], -o[1])))
+
+
+def bedding(k, p, yaw, cover, straw=(.46, .38, .22), y=0.):
+    """A straw mattress, a rolled coat for a pillow, a blanket kicked down; somebody lies on it, head at -z."""
+    with k.at(p, yaw):
+        u, v = np.meshgrid(np.linspace(-1, 1, 15), np.linspace(-1, 1, 25)); e = np.clip(1 - np.abs(u) ** 6, 0, 1) ** .5 * np.clip(1 - np.abs(v) ** 14, 0, 1) ** .5
+        k.sheet(np.stack([u * .46, y + .02 + .10 * e + .012 * smooth1(u * 7 + v * 11, k.seed()) * e, v * 1.02], -1), 'linen', tint=straw, thick=.01)
+        k.ball((0, y + .15, -.86), (.27, .075, .15), 'linen', 2, A(cover) * .8, lump=.18); u, v = np.meshgrid(np.linspace(-1, 1, 17), np.linspace(0, 1, 9))
+        k.sheet(np.stack([u * .52, y + .125 + .05 * np.abs(np.sin(u * 5 + v * 3)) * (1 - .4 * v) - .11 * np.abs(u) ** 7, .72 + v * .34 + .05 * np.sin(u * 4)], -1), 'linen', tint=cover, thick=.018)

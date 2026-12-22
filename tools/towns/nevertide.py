@@ -245,7 +245,7 @@ FL = .3
 def innards(k, h, u0, u1, ceil, lamps=3, power=80.):
     """What every cabin has: a floor, ribs, ceiling beams, bulkheads, swinging lanterns."""
     h.flat(FL, u0, u1, kind='wood', tint=(.46, .40, .33)); h.ribs(np.arange(u0 + .06, u1, 1.5 / h.half), FL - K0, ceil - K0, r=.10); h.bulkhead(u0, FL, ceil); h.bulkhead(u1, FL, ceil)
-    for i in range(lamps): x = (u0 + (i + .5) / lamps * (u1 - u0)) * h.half; lantern(k, (x, ceil - 1.05, 0), 1.7, power, .55)
+    for i in range(lamps): x = (u0 + (i + .5) / lamps * (u1 - u0)) * h.half; lantern(k, (x, ceil - 1.05, 0), 1.7, power * 2.6, .55); k.lamp((x, FL + 1.5, .6 * (-1) ** i), AMBER, power * 1.2, size=.6)
 
 
 @part
@@ -511,7 +511,7 @@ def lighthouse(k):
     k.lathe([(.6, Y), (.55, Y + .1), (.3, Y + .25), (.28, Y + .75), (.75, Y + .85), (.75, Y + .92)], 'metal', 18, BRASS)
     for i in range(9): y = Y + 1.0 + i * .17; r = .72 * np.sin(np.pi * (.22 + .56 * i / 8)); k.lathe([(r - .06, y - .075), (r + .05, y - .05), (r + .10, y), (r + .05, y + .05), (r - .06, y + .075)], 'glaze', 20, (.44, .54, .50), gloss=1.)
     [k.tube([(np.cos(a) * .55, Y + .9, np.sin(a) * .55), (np.cos(a) * .86, Y + 1.7, np.sin(a) * .86), (np.cos(a) * .55, Y + 2.55, np.sin(a) * .55)], .03, 'metal', 6, tint=BRASS) for a in np.arange(0, 6, TAU / 6)]; k.pole((0, Y, 0), (0, Y + 2.6, 0), .66); k.spot('great_flame', (0, Y + 1.7, 0)); k.lamp((0, Y + 1.7, 0), (1, 1, 1), 5200, 'great', .7)
-    lantern(k, (0, 2.6, 1.4), 1.7, 70., 1.2); lantern(k, (-1.3, 6.4, 0), 1.6, 50., 1.); lantern(k, (1., 11., .8), 1.6, 50., 1.); lantern(k, (0, 2.45, 4.6), 1.7, 34., .4); k.crate((-1.9, .1, -1.6), .8, .6, .6, 40, tint=OLD); k.coil((1.7, .1, -1.6), .3, 5)
+    lantern(k, (0, 2.6, 1.4), 1.7, 220., 1.2); k.lamp((1.2, 1.7, .6), AMBER, 90., size=.5); lantern(k, (-1.3, 6.4, 0), 1.6, 130., 1.); lantern(k, (1., 11., .8), 1.6, 130., 1.); lantern(k, (0, 2.45, 4.6), 1.7, 34., .4); k.crate((-1.9, .1, -1.6), .8, .6, .6, 40, tint=OLD); k.coil((1.7, .1, -1.6), .3, 5)
     for i in range(26): a = k.u(0, TAU); y = abs(k.r.normal(0, 1.4)); r = float(rad(y)); abs((a + np.pi) % TAU - np.pi) > .45 and coral(k, (np.sin(a) * (r + .1), y - .05, np.cos(a) * (r + .1)), k.u(.4, 1.0), 3)
     class Shell:
         M = k.M.copy()
@@ -606,8 +606,32 @@ def yards(k, H, at, g):
             if u < l + .4 + r and o < 5.1 * (1 - .4 * (u / l) ** 3) + r: return True
         return np.hypot(x, z) > 58
     pl = yard.Places(k, [], way, 8, [tuple(at(n, (0, 0, 6.6))[[0, 2]]) for n in H])
-    for x, z, r in ((9, -46.5, 2.3), (-12.5, 12, 2.2), (14.5, 15, 2.2), (-7, -46, 2.2), (8, -42.5, 2.8), (-18, 6.6, 2.8), (8.9, 5.6, 1.6), (-9, 6, 1.6), (-5.4, -49.6, 1.8), (15.5, 7.5, 1.6), (10, 6, 1.), (-9, -32, 2.), (-6, -48, 1.), (0, 5, 5.), (9, 4, 4.4), (-9, 4, 4.4), (3.3, 3.3, .8), (-3.6, -40.8, 1.), (4.4, -26.3, 1.), (-20, -16.5, .6), (19.2, 12.8, 1.)): pl.take(x, z, r)
+    for x, z, r in ((9, -46.5, 2.3), (-12.5, 12, 2.2), (14.5, 15, 2.2), (-7, -46, 2.2), (8, -42.5, 2.8), (-18, 6.6, 2.8), (8.9, 5.6, 1.6), (-9, 6, 1.6), (-5.4, -49.6, 1.8), (15.5, 7.5, 1.6), (10, 6, 1.), (-9, -32, 2.), (-6, -48, 1.), (0, 5, 5.), (9, 4, 4.4), (-9, 4, 4.4), (3.3, 3.3, .8), (-3.6, -40.8, 1.), (4.4, -26.3, 1.), (-20, -16.5, .6), (19.2, 12.8, 1.), (2.2, -43, .3), (-2.6, -36, .3), (2.0, -25, .3), (-2.2, -21.5, .3), (2., 13, .3), (-15.6, 3.6, .3), (16.8, 4.4, .3), (-15., -4.8, .3), (20.5, 19.6, .3), (-19., 13.4, .3)): pl.take(x, z, r)
     side = lambda r, n, f: [f(*q) for q in (pl.open(r, lambda g: (lambda n_, sg: tuple((at(n_, (g.uniform(-.8, .8) * HALF[n_], 0, sg * g.uniform(5.4, 8.5)))[[0, 2]])))(list(H)[int(g.integers(len(H)))], 1 if g.random() < .7 else -1)) for _ in range(n)) if q]
+    here = lambda r, n, f: [f(*q) for q in (yard.along(pl, W + RIM, r) for _ in range(n)) if q]
+    RIM = [((np.sin(a) * 10.6, -9 + np.cos(a) * 10.6), (np.sin(a + .5) * 10.6, -9 + np.cos(a + .5) * 10.6), .6) for a in np.arange(.5, 5.6, .5)]
+    def lap(x, z, y):                                                      # on a log, a net over the knees
+        k.tube([(x - np.cos(np.radians(y)) * .7, .20, z + np.sin(np.radians(y)) * .7), (x + np.cos(np.radians(y)) * .7, .21, z - np.sin(np.radians(y)) * .7)], .20, 'oldwood', 9, n=4, tint=OLD); yard.post(k, 'lap', (x, 0, z), y); q = (x + np.sin(np.radians(y)) * .75, z + np.cos(np.radians(y)) * .75)
+        yard.heap(k, (q[0], 0, q[1]), .42, .20, 'rope', [(.42, .44, .38), (.36, .42, .42)], 20, (.07, .14)); crabpot(k, (x + np.cos(np.radians(y)) * 1.05, 0, z - np.sin(np.radians(y)) * 1.05)); crabpot(k, (x + np.cos(np.radians(y)) * 1.1, .48, z - np.sin(np.radians(y)) * 1.05), .8); [k.ball((q[0] + k.u(-.5, .5), .09, q[1] + k.u(-.5, .5)), .09, 'glaze', 2, k.pick([(.28, .48, .44), (.30, .42, .50)])) for _ in range(3)]
+    def bench_(x, z, y):                                                   # a plank on trestles, being made to fit
+        with k.at((x, 0, z), y): [k.post((sx * .85, 0, sz * .3), (sx * .85, .78, sz * .08), .04, tint=OLD, solid=False) for sx in (-1, 1) for sz in (-1, 1)]; k.board((-1.25, .82, 0), (1.25, .82, 0), .30, .05, 'oldwood', tint=A(OLD) * 1.2); k.box((-1.2, 0, -.2), (1.2, .85, .2)); [k.tube([(a, .015, .5 + b), (a + .06, .035, .55 + b), (a + .10, .012, .6 + b)], .012, 'wood', 4, tint=(.52, .42, .28)) for a, b in k.r.uniform(-.8, .8, (14, 2)) * [1, .4]]; yard.post(k, 'hammer', (.15, 0, -.55), 0)
+    def sew(x, z, y): mend(x, z, y); a = np.radians(y); yard.post(k, 'sew', (x - np.sin(a) * 1.0, 0, z - np.cos(a) * 1.0), y); yard.post(k, 'sew', (x + np.sin(a) * 1.0 + .3 * np.cos(a), 0, z + np.cos(a) * 1.0 - .3 * np.sin(a)), y + 180)
+    def nap(x, z, y): yard.bedding(k, (x, 0, z), y + 90, k.pick([CREAM, TURQ, CORAL]), (.50, .46, .38)); yard.post(k, 'sleep', (x, .12, z), y + 90); cargo_ = k.sack((x - np.sin(np.radians(y)) * .8, 0, z - np.cos(np.radians(y)) * .8), .25, .5)
+    def watch(x, z, y):
+        fire(x, z, y)
+        for a, kind in ((2.1, 'sit'), (4.2, 'sit'), (3.15, 'stir')): r_ = 1.45 if kind == 'sit' else .82; yard.post(k, kind, (x + np.sin(a) * r_, 0, z + np.cos(a) * r_), np.degrees(a) + 180)
+    def fire(x, z, y):                                                     # where a watch sits: stones, embers, a pot, three seats
+        [k.ball((x + np.sin(a) * .55, .05, z + np.cos(a) * .55), (.15, .11, .13), 'stone', 1, A((.44, .38, .34)) * k.u(.8, 1.1), lump=.25) for a in np.arange(0, 6.2, TAU / 9)]; [k.tube([(x + np.sin(a) * .4, .04, z + np.cos(a) * .4), (x, .24, z)], .05, 'bark', 6, n=2, tint=(.20, .16, .14)) for a in (0, 1.3, 2.6, 3.8, 5.)]; k.ball((x, .06, z), (.26, .07, .26), 'clinker', 1, (.55, .18, .05), emit=.8); k.flame((x, .12, z), .42, 'fire'); k.lamp((x, .6, z), AMBER, 34, 'fire', size=.2)
+        for a in (0, 2.1, 4.2): q = (x + np.sin(a) * 1.45, 0, z + np.cos(a) * 1.45); k.tube([(q[0] - np.cos(a) * .6, .2, q[2] + np.sin(a) * .6), (q[0] + np.cos(a) * .6, .22, q[2] - np.sin(a) * .6)], .2, 'oldwood', 9, n=3, tint=OLD); k.box((q[0] - .4, 0, q[2] - .4), (q[0] + .4, .4, q[2] + .4))
+        for a in (.4, 2.5, 4.6): k.tube([(x + np.sin(a) * .8, 0, z + np.cos(a) * .8), (x, 1.5, z)], .025, 'wood', 5, n=2, tint=OLD)
+        k.line((x, 1.48, z), (x, .85, z), .008, mat='iron', n=2)
+        with k.at((x, 0, z)): k.lathe([(0, .5), (.17, .52), (.22, .64), (.20, .78), (.22, .80), (.18, .79), (.17, .66), (0, .62)], 'iron', tint=IRON)
+        k.box((x - .5, 0, z - .5), (x + .5, .5, z + .5))
+    def mend(x, z, y):                                                     # a sail on trestles, half a patch sewn on
+        with k.at((x, 0, z), y): [k.post((sx * 1.2, 0, sz * .5), (sx * 1.2, .82, sz * .1), .045, tint=OLD, solid=False) for sx in (-1, 1) for sz in (-1, 1)]; k.tube([(-1.35, .84, 0), (1.35, .84, 0)], .05, 'oldwood', 7, n=2, tint=OLD); u, v = np.meshgrid(np.linspace(-1.2, 1.2, 9), np.linspace(-1, 1, 13)); k.sheet(np.stack([u, .90 - .78 * np.abs(v) ** 1.5 + .02 * np.sin(u * 7), v * .95 + .06 * np.sin(u * 5 + v)], -1), 'canvas', tint=k.pick(SAILS), thick=.012); k.box((-1.3, 0, -.5), (1.3, .9, .5))
+    here(1.9, 2, watch); here(1.3, 4, lap); here(1.55, 2, sew); here(1.35, 2, bench_); here(1.2, 1, nap)
+    here(.62, 9, lambda x, z, y: [f() for f in ((lambda: k.coil((x, 0, z), .32, 6, .026), lambda: k.tube([(x, .03, z + .3), (x + .5, .03, z + .5), (x + .7, .03, z + 1.), (x + .2, .03, z + 1.3)], .024, 'rope', 6, tint=ROPE)) if k.u(0, 1) < .45 else (lambda: crabpot(k, (x, 0, z)), lambda: crabpot(k, (x + .1, .48, z), .85), lambda: k.ball((x + .5, .09, z + .2), .09, 'glaze', 2, (.28, .48, .44))))])
+    for a in (.75, 1.95, 4.35, 4.95): k.spot('work_sit', (np.sin(a) * 9.75, .06, -9 + np.cos(a) * 9.75)); k.spot('work_sit', (np.sin(a) * 8.75, .06, -9 + np.cos(a) * 8.75))
     def sunk(x, z, y):                                                     # half buried, one side up
         with k.at((x, -.30, z), y, k.u(-9, 9), k.u(-24, 24)): dinghy(k, (0, 0, 0), 0, k.u(.95, 1.25), k.pick([TURQ, CORAL, CREAM, NAVY, OCHRE]))
         coral(k, (x + k.u(-1, 1), -.04, z + k.u(-1, 1)), k.u(.4, .8), 3); k.u(0, 1) < .5 and k.tube([(x - .9, .25, z), (x + 1.4, .5, z + .6)], .025, 'wood', 5, n=2, tint=OLD)
@@ -617,16 +641,7 @@ def yards(k, H, at, g):
     side(1.35, 9, cargo)
     def nets(x, z, y): yard.heap(k, (x, 0, z), .8, .42, 'rope', [(.42, .44, .38), (.36, .42, .42)], 26, (.10, .2)); [k.ball((x + k.u(-.8, .8), k.u(.12, .4), z + k.u(-.8, .8)), .09, 'glaze', 2, k.pick([(.28, .48, .44), (.30, .42, .50)])) for _ in range(6)]; crabpot(k, (x + 1.0, 0, z + .5)); k.u(0, 1) < .6 and crabpot(k, (x + 1.05, .48, z + .45), .85)
     side(1.3, 8, nets); side(1.5, 5, lambda x, z, y: dryfish(k, (x, 0, z), y)); side(.8, 7, lambda x, z, y: (k.coil((x, 0, z), .34, 6, .026), k.coil((x + .5, 0, z + .3), .22, 4), k.tube([(x - .3, .03, z), (x - 1., .03, z + .5), (x - 1.3, .03, z - .2), (x - 1.9, .03, z + .1)], .024, 'rope', 6, tint=ROPE)))
-    def fire(x, z, y):                                                     # where a watch sits: stones, embers, a pot, three seats
-        [k.ball((x + np.sin(a) * .55, .05, z + np.cos(a) * .55), (.15, .11, .13), 'stone', 1, A((.44, .38, .34)) * k.u(.8, 1.1), lump=.25) for a in np.arange(0, 6.2, TAU / 9)]; [k.tube([(x + np.sin(a) * .4, .04, z + np.cos(a) * .4), (x, .24, z)], .05, 'bark', 6, n=2, tint=(.20, .16, .14)) for a in (0, 1.3, 2.6, 3.8, 5.)]; k.ball((x, .06, z), (.26, .07, .26), 'clinker', 1, (.55, .18, .05), emit=.8); k.flame((x, .12, z), .42, 'fire'); k.lamp((x, .6, z), AMBER, 34, 'fire', size=.2)
-        for a in (0, 2.1, 4.2): q = (x + np.sin(a) * 1.45, 0, z + np.cos(a) * 1.45); k.tube([(q[0] - np.cos(a) * .6, .2, q[2] + np.sin(a) * .6), (q[0] + np.cos(a) * .6, .22, q[2] - np.sin(a) * .6)], .2, 'oldwood', 9, n=3, tint=OLD); k.box((q[0] - .4, 0, q[2] - .4), (q[0] + .4, .4, q[2] + .4))
-        for a in (.4, 2.5, 4.6): k.tube([(x + np.sin(a) * .8, 0, z + np.cos(a) * .8), (x, 1.5, z)], .025, 'wood', 5, n=2, tint=OLD)
-        k.line((x, 1.48, z), (x, .85, z), .008, mat='iron', n=2)
-        with k.at((x, 0, z)): k.lathe([(0, .5), (.17, .52), (.22, .64), (.20, .78), (.22, .80), (.18, .79), (.17, .66), (0, .62)], 'iron', tint=IRON)
-        k.box((x - .5, 0, z - .5), (x + .5, .5, z + .5))
     side(1.9, 3, fire)
-    def mend(x, z, y):                                                     # a sail on trestles, half a patch sewn on
-        with k.at((x, 0, z), y): [k.post((sx * 1.2, 0, sz * .5), (sx * 1.2, .82, sz * .1), .045, tint=OLD, solid=False) for sx in (-1, 1) for sz in (-1, 1)]; k.tube([(-1.35, .84, 0), (1.35, .84, 0)], .05, 'oldwood', 7, n=2, tint=OLD); u, v = np.meshgrid(np.linspace(-1.2, 1.2, 9), np.linspace(-1, 1, 13)); k.sheet(np.stack([u, .90 - .78 * np.abs(v) ** 1.5 + .02 * np.sin(u * 7), v * .95 + .06 * np.sin(u * 5 + v)], -1), 'canvas', tint=k.pick(SAILS), thick=.012); k.box((-1.3, 0, -.5), (1.3, .9, .5))
     side(1.6, 4, mend); side(1.7, 5, lambda x, z, y: [k.post((x + d * np.sin(np.radians(y)), -.5, z + d * np.cos(np.radians(y))), (x + d * np.sin(np.radians(y)), 2.4, z + d * np.cos(np.radians(y))), .065, tint=OLD) for d in (-1.6, 1.6)] and yard.wash(k, (x - 1.6 * np.sin(np.radians(y)), 2.3, z - 1.6 * np.cos(np.radians(y))), (x + 1.6 * np.sin(np.radians(y)), 2.3, z + 1.6 * np.cos(np.radians(y))), [CREAM, WHITE, CORAL, TURQ, NAVY], .14))
     def shells(x, z, y): yard.heap(k, (x, 0, z), .55, .24, 'coral', [(.54, .50, .44), (.52, .42, .38), (.50, .47, .46)], 40, (.04, .09)); yard.tool(k, (x + .55, 0, z), y, 1, OLD)
     side(.8, 6, shells)

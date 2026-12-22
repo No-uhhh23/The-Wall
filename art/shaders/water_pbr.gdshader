@@ -140,12 +140,19 @@ void fragment() {
 	vec3 body = mix(shallow_color, deep_color, smoothstep(0.0, 1.0, d01));
 	float crest = clamp(slope.x * 0.5 + slope.y * 0.5 + 0.3, 0.0, 1.0);
 
-	// Foam at the shore, pulsing as little waves lap in.
-	float lap = 0.5 + 0.5 * sin(t * 1.3 - depth * 3.0 + vnoise_d(p.xz * 0.2).x * 6.28);
+	// Foam at the shore, pulsing as little waves lap in. It goes by how far down
+	// the bed lies, not along the view: a broken lace a little way out, thin at
+	// the waterline itself, so a low bank never shows a solid white sheet.
+	float down = max(dot(VERTEX - bed.xyz, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), 0.0);
+	float lap = 0.5 + 0.5 * sin(t * 1.3 - down * 5.0 + vnoise_d(p.xz * 0.2).x * 6.28);
 	vec3 fn = vnoise_d(p.xz * 1.8 + vec2(t * 0.3, -t * 0.2));
 	vec3 fn2 = vnoise_d(p.xz * 5.0 - vec2(t * 0.4, t * 0.25));
-	float foam_line = 1.0 - smoothstep(0.0, foam_width * (0.55 + 0.45 * lap), depth);
-	float foam = foam_line * smoothstep(0.35, 0.65, fn.x * 0.65 + fn2.x * 0.35 + foam_line * 0.35);
+	float reach = foam_width * (0.18 + 0.22 * lap);
+	float foam_line = smoothstep(0.0, 0.05, down) * (1.0 - smoothstep(0.03, reach, down));
+	// Bubbles gather in strings: thin where two noises cross, not in patches.
+	vec3 fn3 = vnoise_d(p.xz * 11.0 + fn.yz * 0.8 + vec2(-t * 0.2, t * 0.15));
+	float lace = 1.0 - smoothstep(0.0, 0.3, abs(fn2.x * 0.6 + fn3.x * 0.4 - 0.5) * 2.0);
+	float foam = foam_line * clamp(lace * 0.75 + smoothstep(0.55, 0.8, fn.x) * 0.35 * fn3.x, 0.0, 1.0);
 	foam = max(foam, touch_foam * smoothstep(0.32, 0.66, fn.x * 0.35 + fn2.x * 0.5 + touch_foam * 0.35));
 
 	float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
@@ -158,5 +165,5 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = mix(0.5, 0.1, foam);
 	// Fade the very edge so the waterline is not a hard cut.
-	ALPHA = smoothstep(0.0, 0.12, depth);
+	ALPHA = smoothstep(0.0, 0.1, down) * smoothstep(0.0, 0.12, depth);
 }

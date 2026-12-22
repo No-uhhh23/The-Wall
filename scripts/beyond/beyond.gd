@@ -116,7 +116,7 @@ func _finish_loading() -> void:
 		clear.append([Vector2(m.position.x, m.position.z), 30.0, 9.5])   # third: how far short grass stays away
 	for l in landmarks.get_children():
 		if not String(l.name).begins_with("FloatingIsland"):
-			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0])
+			clear.append([Vector2(l.position.x, l.position.z), 94.0 if l.get_meta("landmark_kind", "") == "castle" else 70.0, 0.0, l])   # fourth: trees stay out, but grass and flowers grow up to its walls
 	for t: String in BeyondWorldGen.TOWNS:
 		clear.append([BeyondWorldGen.TOWNS[t][0], 68.0])
 	for k: StringName in BeyondPlaces.PLACES:

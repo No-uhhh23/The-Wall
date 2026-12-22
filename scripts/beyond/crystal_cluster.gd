@@ -99,6 +99,14 @@ static func grow(m: Masonry, xf: Transform3D, height: float, spread := -1.0) -> 
 		var d := height * rng.randf_range(0.1, 0.18 + 0.2 * spread)
 		var h := height * rng.randf_range(0.06, 0.2)
 		_one(m, b * _lean(rng, a2, rng.randf_range(0.5, 1.2)), at + b * Vector3(cos(a2), 0, sin(a2)) * d, h * rng.randf_range(0.16, 0.26), h)
+	# Round a big one the ground is full of shoots and splinters, thick against
+	# its foot and thinning out from there.
+	if height >= GRAND:
+		for k in rng.randi_range(14, 24):
+			var a2 := rng.randf() * TAU
+			var d := height * (0.12 + 0.4 * pow(rng.randf(), 1.7))
+			var h := minf(height * rng.randf_range(0.025, 0.085), 0.7) * (1.0 - 0.5 * d / height)
+			m.crystal(Transform3D(b * _lean(rng, a2, rng.randf_range(0.1, 1.3)), at + b * Vector3(cos(a2) * d, sink * 0.8 - h * 0.15, sin(a2) * d)), h * rng.randf_range(0.14, 0.24), h, rng.randi_range(4, 6))
 	# Now and then one has broken off and lies in the grass, pointed both ends.
 	if rng.randf() < 0.3:
 		var a3 := rng.randf() * TAU

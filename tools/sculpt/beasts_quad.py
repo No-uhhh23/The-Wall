@@ -84,7 +84,7 @@ class Quad(Beast):
         s.use(dark(s.c["skin"], .45), SKIN, 0, 0); s.add("head", Ball(s.H(t, u, x * 1.10), (r * 1.25, r * 1.2, r * 1.5), s.ang), .012, cut=True); s.use(s.c["skin"], s.surf, 0)
         if brow: s.add("head", L([s.R(t - 1.9 * r, u + 1.5 * r, r * .7, r * .5, r * .6, x * 1.05), s.R(t, u + 1.25 * r, r * .95, r * .55, r * .6, x * 1.12), s.R(t + 1.7 * r, u + (.95 - brow * .75) * r, r * .6, r * .4, r * .5, x * .86)]), .012)
         s.add("head", L([s.R(t - 1.4 * r, u - .5 * r, r * .5, r * .35, r * .4, x * 1.05), s.R(t + .1 * r, u - 1.15 * r, r * .7, r * .35, r * .4, x * 1.10), s.R(t + 1.5 * r, u - .5 * r, r * .4, r * .3, r * .4, x * .92)]), .01)
-        o = V3(out[0], 0, 0) + s.up * out[1] + s.fd * out[2]; s.eye(s.H(t, u, x * 1.0), r, o, pupil=pupil)
+        o = V3(out[0], 0, 0) + s.up * out[1] + s.fd * out[2]; s.lids = getattr(s, 'lids', []) + [(s.H(t, u, x), r, unit(o), pupil)]      # set once the skin is there: see go()
 
     def mouth(s, t0, t1, u, w, gap=.0045, hook=0.):
         s.use(MOUTH, SKIN, 0, 0); n = 5; s.add("head", L([s.R(t0 + (t1 - t0) * i / (n - 1), u + hook * (i / (n - 1)) ** 2, w, gap + .006 * i / n, gap + .006 * i / n) for i in range(n)]), .005, cut=True); s.use(s.c["skin"], s.surf, s.cr * .5)
@@ -129,8 +129,16 @@ class Quad(Beast):
             st = p + V3(0, 0, .08) if i == 0 else p; s.add("tail%d" % i, L([tuple(st) + (f0, f0, f0), tuple(q) + (f1, f1, f1)]), .03); p = q; a += (droop * .55 if s.tl < 1 else droop * .45) / n * 2; s.T.append(p)
         s.tn = n
 
+    def tufts(s, n, where, *a, **k):
+        """Hair, but none over the eyes."""
+        clear = lambda P: np.prod([ss(r * 2.2, r * 4.5, np.linalg.norm(np.abs(P * [1, 0, 0]) + P * [0, 1, 1] - at - V3(0, r, 0), axis=1)) for at, r, _, _ in getattr(s, 'lids', [])] or [np.ones(len(P))], axis=0)
+        super().tufts(n, lambda P, N, b: where(P, N, b) * clear(P), *a, **k)
+
     def go(s, h=.0115, tris=7000):
         s.sculpt(h, (-.02, -.03, -s.bz * 1.05 - s.tl - .15), (max(s.bx * 1.35, s.x + s.lr * 3) + .12, s.y0 + s.by * 2.2 + s.nk + s.hy * 2, s.P0[2] + s.hz * 1.2 + s.sn * 1.3 + .1)); s.tris = tris
+        for at, r, o, pupil in getattr(s, 'lids', []):                       # an eye sits in the skin, never under it
+            v = s.P - at; f = v @ o; near = (np.linalg.norm(v - f[:, None] * o, axis=1) < r * .8) & (f > 0) & (f < r * 5)
+            s.eye(at + o * max(0., (np.median(f[near]) if near.any() else 0.) - r * .30), r, o, pupil=pupil)
         # paler underneath, darker on the spine: how real coats go
         N, P = s.N, s.P; body = s.isin("body", "neck"); s.shade(s.c["belly"], ss(-.05, -.75, N[:, 1]) * np.where(body, .85, .0) * ss(s.y0 + s.by * .1, s.y0 - s.by * .5, P[:, 1]))
         s.shade(dark(s.c["skin"], .4), ss(.6, .98, N[:, 1]) * body * .55 * (s.code // 16 == s.surf)); return s
@@ -202,7 +210,7 @@ def thornback_boar(d):
     s.add("jaw", L([R(-.05 * hz, -.66 * hy, .52 * hx, .25 * hy, .24 * hy), R(.5 * hz, -.72 * hy, .44 * hx, .18 * hy, .20 * hy), R(.65 * hz + .75 * sn, -.70 * hy, .32 * hx, .14 * hy, .15 * hy)]), .016); s.mouth(.35 * hz, .65 * hz + 1.4 * sn, -.53 * hy, 1.3 * hx, .012, .05 * hy)
     pink = V3(.42, .24, .20); s.use(pink, SKIN, 0); s.add("head", L([R(.65 * hz + .92 * sn, -.17 * hy, .42 * hx, .37 * hy, .33 * hy), R(.65 * hz + 1.12 * sn, -.16 * hy, .44 * hx, .39 * hy, .33 * hy)]), .008)
     s.use(NOSE, SKIN); s.add("head", Ball(s.H(.65 * hz + 1.36 * sn, -.13 * hy, .19 * hx), (.085 * hx, .14 * hy, .13 * hx), s.ang), .006, cut=True); s.use(s.c["skin"], FUR)
-    s.eye_at(.46 * hz, .36 * hy, .50 * hx, .135 * hx, (.55, .25, .80), 1.); s.ears(-.35 * hz, .66 * hy, .62 * hx, hy * .95, hx * .30, .6, .15); iv = s.c["detail"]; t = .62 * hz + .62 * sn
+    s.eye_at(.46 * hz, .36 * hy, .50 * hx, .150 * hx, (.55, .25, .80), .8); s.ears(-.35 * hz, .66 * hy, .62 * hx, hy * .95, hx * .30, .6, .15); iv = s.c["detail"]; t = .62 * hz + .62 * sn
     q = lambda *a: s.H(*a)
     s.tube([tuple(q(t - .02, -.62 * hy, .30 * hx)) + (.030,), tuple(q(t + .03, -.52 * hy, .62 * hx)) + (.031,), tuple(q(t + .10, -.05 * hy, .92 * hx)) + (.024,), tuple(q(t + .10, .50 * hy, .90 * hx)) + (.013,), tuple(q(t + .05, .90 * hy, .72 * hx)) + (.001,)], "jaw", dark(iv, .25), light(iv, .3), sides=8, n=14, mirror=True)
     s.tube([tuple(q(t + .06, -.42 * hy, .32 * hx)) + (.02,), tuple(q(t + .09, -.30 * hy, .58 * hx)) + (.018,), tuple(q(t + .09, .02 * hy, .66 * hx)) + (.001,)], "head", dark(iv, .2), iv, sides=7, n=8, mirror=True); s.at_mouth = s.H(.65 * hz + sn, -.5 * hy)
@@ -215,7 +223,7 @@ def bramble_bear(d):
     s = Quad("bramble_bear", d, squat=False, nod=-.22, stance=.60, neck_y=.30, claws=1.35); s.trunk(hump=.30, tuck=.05, rump=1.02, chest=1.05); s.neckline(1.25, 1.35, 1.2); s.limbs(1.35, low=dark(s.c["skin"], .3), toes=5, claw=(.80, .72, .56), paw=1.15); hx, hy, hz, sn, R = s.hx, s.hy, s.hz, s.sn, s.R; a = .55 * hz; b = s.c["belly"]
     s.add("head", L([R(-.7 * hz, .05 * hy, .80 * hx, .80 * hy, .75 * hy), R(-.1 * hz, .12 * hy, 1.02 * hx, .90 * hy, .80 * hy), R(.35 * hz, .08 * hy, .86 * hx, .72 * hy, .62 * hy)]), .03); s.use(b); s.add("head", L([R(.35 * hz, -.05 * hy, .56 * hx, .44 * hy, .40 * hy), R(a + .55 * sn, -.10 * hy, .46 * hx, .36 * hy, .34 * hy), R(a + 1.1 * sn, -.12 * hy, .38 * hx, .28 * hy, .28 * hy)]), .035); s.use(s.c["skin"])
     s.add("head", Ball(s.H(.0, -.15 * hy, .72 * hx), (.38 * hx, .48 * hy, .46 * hz), s.ang), .035); s.add("jaw", L([R(-.1 * hz, -.60 * hy, .56 * hx, .27 * hy, .25 * hy), R(.45 * hz, -.68 * hy, .46 * hx, .18 * hy, .20 * hy), R(a + .95 * sn, -.64 * hy, .28 * hx, .13 * hy, .15 * hy)]), .018); s.mouth(.28 * hz, a + 1.5 * sn, -.48 * hy, 1.3 * hx, .013, .06 * hy)
-    s.use(NOSE, CHITIN); s.add("head", Ball(s.H(a + 1.16 * sn, .04 * hy), (.20 * hx, .15 * hy, .12 * hx), s.ang), .008); s.use(s.c["skin"], FUR); s.eye_at(.36 * hz, .30 * hy, .48 * hx, .085 * hx, (.62, .2, .75), 1., "round")
+    s.use(NOSE, CHITIN); s.add("head", Ball(s.H(a + 1.16 * sn, .04 * hy), (.20 * hx, .15 * hy, .12 * hx), s.ang), .008); s.use(s.c["skin"], FUR); s.eye_at(.42 * hz, .40 * hy, .62 * hx, .125 * hx, (.72, .25, .64), .7, "round")
     s.fangs(a + 1.0 * sn, -.38 * hy, -.54 * hy, .27 * hx, .24 * hy, 6, 1.35); s.tongue(.1 * hz, a + .9 * sn, -.54 * hy, .2 * hx); s.at_mouth = s.H(a + sn, -.4 * hy)
     s.ears(-.35 * hz, .78 * hy, .72 * hx, hy * .55, hx * .34, .45, .1); s.tail(3, s.lr * .5, .6, .8); s.go(.012, 8500); g = s.c["accent"]; s.shade(g, s.isin("body", "neck") * ss(.6, .95, s.N[:, 1]) * .55); coat(s, 330, .12, .015, light(s.c["skin"], .16)); s.tufts(170, lambda P, N, b: s.isin("body") * ss(.4, -.4, N[:, 1]), .12, .015, None)
     s.tufts(200, lambda P, N, b: s.isin("body", "neck") * ss(.3, .85, N[:, 1]), .09, .026, g, light(g, .3), lift=.55, flat=.2, kind=SKIN); spine_row(s, 11, .8, -.8, .62, (.30, .22, .14), BARK, .28, .4)

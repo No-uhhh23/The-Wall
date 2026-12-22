@@ -90,7 +90,7 @@ Body, movement, attack, death and sound of each.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| thornback boar | todo | | |
+| thornback boar | review | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | 
 | mossling | todo | | |
 | hollow stalker | review | Dark hide readable day and night; attacks and death still to be watched | |
 | gloomweaver | review | Dark hide readable day and night; attacks and death still to be watched | |
@@ -101,11 +101,11 @@ Body, movement, attack, death and sound of each.
 | bog lurker | todo | | |
 | mire serpent | todo | | |
 | cinder imp | todo | | |
-| slag golem | todo | | |
+| slag golem | review | Resculpted as broken blocks, no tearing, cools to ash when dead; seen in the land by day at 4 and 20 m | 
 | shardling | todo | | |
 | prism wisp | todo | | |
 | stonehorn ram | todo | | |
-| crag sentinel | todo | | |
+| crag sentinel | review | Resculpted as broken blocks, no tearing; seen in the land at 4 m day and night, at 20 m by day | 
 | briar hound | todo | | |
 | sporecap | todo | | |
 | glacier wyrm | todo | | |
@@ -125,16 +125,16 @@ Body, movement, attack, death and sound of each.
 | ooze droplet | todo | | |
 | rimefang wolf | todo | | |
 | mudclaw crab | todo | | |
-| bramble bear | review | Dark hide readable day and night; attacks and death still to be watched | |
-| barkhide treant | todo | | |
+| bramble bear | review | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | |
+| barkhide treant | done | No longer tears at the hips with arms raised (PR 159); seen in the land at 4 m by day | 
 | rimehide troll | todo | | |
 | dunecarver | todo | | |
 | fen witch | todo | | |
 | cinder wraith | todo | | |
 | glassblade mantis | todo | | |
 | stormhorn aurochs | review | Dark hide readable day and night; attacks and death still to be watched | |
-| hoodoo gargant | todo | | |
-| ember salamander | todo | | |
+| hoodoo gargant | review | Resculpted as layered sandstone, no tearing; seen in the land by day and night at 4 m; at 20 m only before its stripes were softened | 
+| ember salamander | review | Cools to ash when dead, frill goes out; attack, run and death watched on the test stage, not in its place | 
 | lantern toad | todo | | |
 | glassmoth | todo | | |
 | revenant | todo | | |
@@ -146,7 +146,7 @@ Body, movement, attack, death and sound of each.
 | hollow king | todo | | |
 | varkhul | todo | | |
 | glasswarden | todo | | |
-| old gnasher | review | Dark hide readable day and night; attacks and death still to be watched | |
+| old gnasher | review | Dark hide readable day and night, eyes show; attacks and death watched on the test stage | |
 | sandmaw | todo | | |
 | bog mother | todo | | |
 | kharzul | review | Dark hide readable day and night; attacks and death still to be watched | |
@@ -296,7 +296,7 @@ In the hand, sheathed, and as an icon.
 | tidescale | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
 | wyrmscale | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
 | sunforged | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
-| pilgrim | fixing | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); white zigzag hem still open | fix: white zigzag bands |
+| pilgrim | done | Boots, icons and darks improved (PR 137); idle and run looked at for both sexes, no white zigzag left | fix: white zigzag bands |
 | crowfoot | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
 | gravewatch | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
 | bogiron | done | Boots closed at toe and heel, icons readable, darks no longer flat black (PR 137); not yet watched in motion | |
@@ -310,18 +310,18 @@ In the hand, sheathed, and as an icon.
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | satchel | review | Sculpted anew; seen closed and open on the test floor by day, not yet beyond the Wall | 
-| hamper | fixing | Weave is a blurry pattern, wants real wickerwork | 
+| hamper | done | Woven from willow rods, cloth over the rim (PR 159); seen on the test floor by day, not yet in its place | 
 | crate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | footlocker | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | trunk | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | traveller | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| rootbound | fixing | Roots, moss, vines, mushrooms sculpted; rust on the bands next | 
+| rootbound | done | Roots, moss, vines sculpted (PR 153), bands rusty (PR 159); seen on the test floor by day, not yet in its place | 
 | ornate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | bonebound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | frostbound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | royal | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | reliquary | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| casket | fixing | Moss sculpted; stone grain, chipped corners and carving next | 
+| casket | done | The land's own rock, chipped, worn carving (PR 159); seen on the test floor by day, not yet in its place | 
 | vault | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | hoard | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 

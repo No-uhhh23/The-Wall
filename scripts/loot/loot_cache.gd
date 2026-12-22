@@ -28,6 +28,8 @@ const TIER_NAMES := {1: "Lost satchel", 2: "Old chest", 3: "Ornate chest", 4: "R
 ## How far above its spot to look for the floor: low where there is a roof or a
 ## loft overhead.
 var settle_from := 2.5
+## Its save key, for a chest that rides on something that moves (its place would not do).
+var saved_as := ""
 
 var opened := false
 var _lid: Node3D
@@ -108,6 +110,8 @@ func _ready() -> void:
 
 ## Where this chest's "emptied on day N" is kept (stable across crossings).
 func save_key() -> String:
+	if saved_as != "":
+		return saved_as
 	var p := global_position
 	return "%s|%d|%d|%d" % [theme, tier, int(round(p.x)), int(round(p.z))]
 

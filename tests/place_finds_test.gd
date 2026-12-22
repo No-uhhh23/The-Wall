@@ -18,9 +18,20 @@ func _initialize() -> void:
 	var worth := 0.0
 	var total := 0
 	if world.get("wonders"):   # they only go up when someone comes near
-		for id: String in world.wonders.spots:
+		world.wonders.set_process(false)      # and the small ones come down again
+		for id: String in world.wonders.spots.keys() + world.wonders.small.keys():
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
+	if world.has_node("Towns"):
+		var towns := world.get_node("Towns")
+		towns.set_process(false)            # or it takes the far ones down again
+		for id: String in BeyondTowns.TOWNS:
+			if not towns.bodies.has(id):
+				await towns.raise(id)
+			while not towns.bodies[id].has_meta("finds_made"):   # it was already going up
+				await process_frame
+			for i in TownFinds.spots(id).size() + 2:             # set down one a frame
+				await process_frame
 	var small_places: BeyondStructures = world.get_node("Structures")
 	for w: Array in small_places._waiting.duplicate():   # nor do those of the far north
 		small_places._waiting.erase(w)
@@ -31,6 +42,8 @@ func _initialize() -> void:
 				continue
 			total += 1
 			var name := String(place.get_meta("poi_name", place.name))
+			if place.has_method("open_up"):           # it lies in something shut (a trunk, a grave)
+				place.call("open_up")
 			var here := PlaceFinds.at_place(place)
 			var chests := here.filter(func(n: Node) -> bool: return n is LootCache)
 			var small := here.filter(func(n: Node) -> bool: return n is PlaceFind)

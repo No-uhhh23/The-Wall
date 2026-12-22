@@ -216,10 +216,51 @@ def stove(k, p, yaw=0.):
         k.lathe([(0, 0), (.11, .0), (.13, .06), (.10, .17), (.05, .20), (.055, .215), (0, .22)], 'metal', tint=(.45, .3, .18)) if False else None; k.box((-.36, 0, -.36), (.36, 1., .4))
 
 
+def hanging(k, b, u, y, w, h, tint, edge=None):
+    """A woven cloth on the wall, following its curve, on a rod."""
+    r = float(b.rad(y)) - b.t; d = w / r / 2; f = lambda U, Y: b.shell(U, Y, -b.t - .10 - .02 * np.sin(U * r * 9 + Y))
+    k.wall(f, (u - d, u + d), (y - h, y), .12, mat='quilt', metric=r, inside=True, tint=np.clip(A(tint) * 1.9, 0, .95), skin=True)
+    if edge is not None: [k.wall(lambda U, Y: b.shell(U, Y, -b.t - .115 - .02 * np.sin(U * r * 9 + Y)), (u - d, u + d), (y - h * q - .10, y - h * q), .12, mat='linen', metric=r, inside=True, tint=np.clip(A(edge) * 1.1, 0, .95), skin=True) for q in (.08, .5, .86)]
+    U = np.linspace(u - d * 1.12, u + d * 1.12, 7); k.tube(b.shell(U, np.full(7, y + .02), -b.t - .11), .022, 'iron', tint=IRON, n=7)
+
+
+def ledge(k, b, u, y, w, what):
+    """A short board on the wall with things on it."""
+    r = float(b.rad(y)) - b.t; q = b.shell(np.array([u]), np.array([y]), -b.t - .13)[0]; yaw = np.degrees(u) + 180
+    with k.at(q, yaw):
+        k.board((-w / 2, 0, 0), (w / 2, 0, 0), .24, .04, 'oldwood', tint=OAK)
+        for x in np.arange(-w / 2 + .12, w / 2 - .06, .17):
+            if what == 'candles': k._stick((x, .02, k.u(-.05, .05)), k.u(.022, .036), k.u(.07, .26), A(k.pick(WAX)), k.r.random() < .7, 1.)
+            elif what == 'pots': props.jar(k, (x, .02, 0), k.u(.045, .07), k.u(.10, .18), k.pick([hexc('8a5a34'), hexc('5c6a68'), hexc('9a7a44')]), 'wood')
+            else: k.box((x - .05, .02, -.08), (x + .03, .02 + k.u(.14, .2), .08)) if False else k.board((x, .02, 0), (x, .02 + k.u(.15, .21), 0), .17, .055, 'linen', up=(0, 0, 1), tint=k.pick([hexc('7a3a2a'), hexc('4c5a52'), hexc('8a7040')]))
+        if what == 'candles': k.lamp((0, .3, .1), FIRE, 14., size=.2)
+
+
+def family(k, b, who):
+    """What tells one home from the next: whose it is, by what is on the walls and the floor."""
+    kind = (0, 1, 2, 1, 0, 2)[who]; sg = 1 if kind % 2 else -1; r = float(b.rad(1.)) - b.t; Y = .05
+    def spot(u, off): q = around(b, r - off, u); return (q[0], Y, q[2])
+    A1, B1 = sg * 1.75, -sg * 1.62                                         # over the bed, and between the crate and the stove
+    cloth = [('8a3f2c', 'c09a58'), ('4c6076', 'c8b48a'), ('7c7038', '8a3f2c'), ('5a4a68', 'c09a58'), ('a05a30', '3c4a52'), ('4a6a58', 'c8b48a')][who]
+    hanging(k, b, A1, 2.15, 1.9, 1.05, hexc(cloth[0]), hexc(cloth[1])); ledge(k, b, sg * .82, 1.62, .9, ('candles', 'books', 'pots')[who % 3]); ledge(k, b, B1, 1.55, .8, ('pots', 'candles', 'books')[who % 3])
+    if who == 0:                                                           # a wick-spinner's: sacks of cotton, skeins on pegs
+        [k.sack(spot(sg * a, .45), .24, .5, (.50, .46, .38)) for a in (.62, .85)]; [k.coil((q[0], 1.35, q[2]), .10, 4, .02, (.52, .47, .36)) for q in (spot(B1 + d, .12) for d in (-.12, .12))]
+    elif who == 1:                                                         # somebody who reads: a second wall of books, a chair by it
+        q = around(b, r - .3, sg * .75); k.shelves((q[0], Y, q[2]), np.degrees(sg * .75) + 180, 1.0, 1.9, .28, 5, ('books', 'books', 'candles'), tint=OAK); q = spot(sg * .9, 1.15); k.stool(q, tint=OAK)
+    elif who == 2:                                                         # children: a small bed beside the big one, a box of toys
+        q = spot(sg * .72, .72); k.bed(q, np.degrees(sg * .72) + 90 * sg, .62, 1.2, tint=OAK, cover=hexc('a06a3a'), pillow=(.46, .43, .38)); [k.ball((q[0] * .55 + k.u(-.4, .4), Y + .07, q[2] * .55 + k.u(-.3, .3)), .07, 'wax', tint=k.pick(WAX)) for _ in range(4)]
+    elif who == 3:                                                         # the fire went out last winter: blankets, wood stacked to the shoulder
+        yard.logs(k, spot(sg * .75, .55), np.degrees(sg * .75), 1.1, (6, 6, 5, 5, 4)); hanging(k, b, B1, 2.3, 1.5, 1.6, hexc('6a4a34'), hexc('8a7a58')); k.rugged((.4 * sg, Y, -.6), 1.5, 1.1, 40, 'quilt', np.clip(hexc('6a5a7a') * 1.6, 0, .95))
+    elif who == 4:                                                         # a beekeeper: skeps, honey pots
+        for i, a in enumerate((.58, .86)): q = spot(sg * a, .5); k.crate(q, .55, .4, .5, np.degrees(sg * a), tint=OAK); k.lathe([(.24, 0), (.27, .12), (.24, .28), (.12, .40), (0, .43)], 'matting', 14, (.56, .46, .28), squash=lambda P, q=q: P + [q[0], Y + .42, q[2]])
+    else:                                                                  # an old couple: barrel, bench by the door, washing on a line
+        k.barrel(spot(sg * .55, .5), .30, .8, tint=OAK); q = spot(sg * .92, .45); k.bench(q, 1.0, np.degrees(sg * .92), 'oldwood', OAK); a_, b_ = b.shell(np.array([sg * .4]), np.array([2.35]), -b.t)[0], b.shell(np.array([-sg * 2.6]), np.array([2.35]), -b.t)[0]; yard.wash(k, a_, b_, [hexc('c8b890'), hexc('a8603c'), hexc('b8a478')], .12, .3, (.35, .6), (.4, .6))
+
+
 def home(k, b, kind=0):
     """How a family lives in a kiln: a bed in the curve of the wall, a table, a stove, shelves, more candles than anyone needs."""
     r = float(b.rad(1.)) - b.t; k.flagfloor(r + .1, .05, tints=[(.32, .30, .30), (.36, .34, .33), (.29, .27, .28)], size=.55)
-    c = [hexc('9a4a2a'), hexc('5c6a78'), hexc('8a7440')][kind % 3]; sg = 1 if kind % 2 else -1
+    c = np.clip([hexc('9a4a2a'), hexc('5c6a78'), hexc('8a7440')][kind % 3] * 1.6, 0, .95); sg = 1 if kind % 2 else -1
     p = around(b, r - 1.02, sg * 1.75); k.bed((p[0], .05, p[2]), np.degrees(sg * 1.75) + 90 * sg, tint=OAK, cover=c, pillow=(.46, .43, .38))
     with k.at((0, .05, 0)):
         q = around(b, r - .3, np.pi * .98); k.shelves(q, 2, 1.2, 1.9, .28, 4, ('jars', 'books', 'candles', 'pots'), tint=OAK)
@@ -239,17 +280,17 @@ def part(f): PARTS[f.__name__] = f; return f
 
 
 @part
-def home_a(k): b = Kiln(k, A(SQUAT) * [.86, 1.05], (.35, -.2)); dress(k, b, 'home_a', [(1.15, 1.1, dict(lamp=10.)), (-1.25, 1.2), (2.7, 1.3, dict(w=.5, h=.8)), (.2, 4.3, dict(w=.5, kind='disc'))], (1.25, 2.3), hoops=(1.0,), flame=1.2); home(k, b, 0)
+def home_a(k): b = Kiln(k, A(SQUAT) * [.86, 1.05], (.35, -.2)); dress(k, b, 'home_a', [(1.15, 1.1, dict(lamp=10.)), (-1.25, 1.2), (2.7, 1.3, dict(w=.5, h=.8)), (.2, 4.3, dict(w=.5, kind='disc'))], (1.25, 2.3), hoops=(1.0,), flame=1.2); home(k, b, 0); family(k, b, 0)
 @part
-def home_b(k): b = Kiln(k, TALL, (-2.3, -.7), power=1.25); dress(k, b, 'home_b', [(.95, 1.3, dict(lamp=9.)), (-1.1, 1.4, dict(w=.5)), (.1, 4.4, dict(w=.55, h=1.1, lamp=8.)), (2.3, 6.2, dict(w=.5, kind='disc'))], (1.2, 2.3), (3.9, 7.2, 10.4), (2.9, 8.8), 1.25, 3, 1); home(k, b, 1)
+def home_b(k): b = Kiln(k, TALL, (-2.3, -.7), power=1.25); dress(k, b, 'home_b', [(.95, 1.3, dict(lamp=9.)), (-1.1, 1.4, dict(w=.5)), (.1, 4.4, dict(w=.55, h=1.1, lamp=8.)), (2.3, 6.2, dict(w=.5, kind='disc'))], (1.2, 2.3), (3.9, 7.2, 10.4), (2.9, 8.8), 1.25, 3, 1); home(k, b, 1); family(k, b, 1)
 @part
-def home_c(k): b = Kiln(k, A(TALL) * [.95, 1.08], (1.2, -3.0), power=1.2); dress(k, b, 'home_c', [(1.0, 1.4), (-1.0, 1.3, dict(lamp=9.)), (.0, 4.8, dict(w=.55, h=1.1, lamp=8.)), (3.0, 7.5, dict(w=.5, kind='disc'))], (1.2, 2.3), (4.2, 7.9, 11.4), (3.1, 9.6), 1.3, 4, 1); home(k, b, 2)
+def home_c(k): b = Kiln(k, A(TALL) * [.95, 1.08], (1.2, -3.0), power=1.2); dress(k, b, 'home_c', [(1.0, 1.4), (-1.0, 1.3, dict(lamp=9.)), (.0, 4.8, dict(w=.55, h=1.1, lamp=8.)), (3.0, 7.5, dict(w=.5, kind='disc'))], (1.2, 2.3), (4.2, 7.9, 11.4), (3.1, 9.6), 1.3, 4, 1); home(k, b, 2); family(k, b, 2)
 @part
-def home_d(k): b = Kiln(k, MID, (.5, .3)); dress(k, b, 'home_d', [(1.05, 1.2), (-1.1, 1.2, dict(lamp=9.)), (.25, 4.6, dict(w=.5, h=.9))], (1.25, 2.4), hoops=(2.7,), flame=0, runs=2); home(k, b, 1)        # its fire died last winter; they still live there
+def home_d(k): b = Kiln(k, MID, (.5, .3)); dress(k, b, 'home_d', [(1.05, 1.2), (-1.1, 1.2, dict(lamp=9.)), (.25, 4.6, dict(w=.5, h=.9))], (1.25, 2.4), hoops=(2.7,), flame=0, runs=2); home(k, b, 1); family(k, b, 3)        # its fire died last winter; they still live there
 @part
-def home_e(k): b = Kiln(k, A(MID) * [1.02, .92], (-.4, .5)); dress(k, b, 'home_e', [(1.1, 1.2, dict(lamp=9.)), (-1.05, 1.2), (-.3, 4.2, dict(w=.5, kind='disc'))], (1.25, 2.4), hoops=(1.1, 6.3), flame=1.4); home(k, b, 0)
+def home_e(k): b = Kiln(k, A(MID) * [1.02, .92], (-.4, .5)); dress(k, b, 'home_e', [(1.1, 1.2, dict(lamp=9.)), (-1.05, 1.2), (-.3, 4.2, dict(w=.5, kind='disc'))], (1.25, 2.4), hoops=(1.1, 6.3), flame=1.4); home(k, b, 0); family(k, b, 4)
 @part
-def home_f(k): b = Kiln(k, A(SQUAT) * [.92, .92], (-.4, 0)); dress(k, b, 'home_f', [(1.0, 1.15), (-1.0, 1.15, dict(lamp=9.)), (2.2, 1.2, dict(w=.5))], (1.25, 2.3), hoops=(1.0,), flame=1.1, runs=4); home(k, b, 2)
+def home_f(k): b = Kiln(k, A(SQUAT) * [.92, .92], (-.4, 0)); dress(k, b, 'home_f', [(1.0, 1.15), (-1.0, 1.15, dict(lamp=9.)), (2.2, 1.2, dict(w=.5))], (1.25, 2.3), hoops=(1.0,), flame=1.1, runs=4); home(k, b, 2); family(k, b, 5)
 
 
 # ---- the houses with a trade
@@ -639,8 +680,12 @@ def ground(k):
         return False
     houses = [(h[0], h[1], {'second_shift': 5.3, 'kiln_tongs': 5., 'chandlery': 4.3, 'wakehouse': 4.4, 'chapel': 4.3, 'hives': .1}.get(n, 3.3)) for n, h in H.items()] + [(LC[0], LC[1], 5.2)]
     free = lambda x, z: near(x, z) and all(np.hypot(x - a, z - b) > r for a, b, r in houses)
-    k.paving(free, (-40, -48), (40, 40), .72, 'stone', [(.30, .28, .28), (.35, .32, .31), (.26, .25, .26), (.33, .28, .25)], .03, .12, .05, .30)
+    k.paving(free, (-40, -48), (40, 40), .72, 'stone', [(.30, .28, .28), (.35, .32, .31), (.26, .25, .26), (.33, .28, .25)], .03, .12, .035, .30, mix=(.50, .33, .21, .125))
     g = np.random.default_rng(11)
+    # wax trodden into the joints
+    for _ in range(150):
+        x, z = g.uniform(-26, 28), g.uniform(-46, 26)
+        if near(x, z, -.3) and free(x, z): k.spill((x, .034, z), g.uniform(.05, .16), g.uniform(.05, .22), .022, tint=k.pick(WAX))
     # strays: single stones and bricks where the paving gives out
     for _ in range(420):
         x, z = g.uniform(-38, 38), g.uniform(-47, 40)
@@ -675,8 +720,22 @@ def yards(k, seg, houses):
     pl = yard.Places(k, [(x, z, r + .55) for x, z, r in houses[:-1] if r > 1], way, 21, doors)
     for x, z, r in ((-9, 23.8, 5.5), (5.6, -24.5, 2.), (-6.4, -31.4, 1.2), (12.6, 3.4, 1.4), (-12.5, -16.5, 1.2), (9.8, 7.6, 1.5), (10.8, 21, 1.2), (-6.6, 9.4, 2.4), (-8.4, 21.9, 1.6), (3.4, -40.5, 1.2), (4.4, 15.6, .9), (8.6, 12.6, .9), (17.4, -13.5, 0), (-3.7, -45.5, 2.6), (3.7, -45.5, 2.8)): pl.take(x, z, r)
     COAL, ASH = [(.13, .12, .13), (.17, .15, .16), (.10, .09, .10)], [(.40, .38, .37), (.34, .32, .32), (.47, .44, .42)]; edge = lambda k, l, w: k.bricks([(x, .08, sz * w / 2) for x in np.arange(-l / 2, l / 2 + .01, .27) for sz in (-1, 1)], (1, 0, 0), (0, 1, 0), (0, 0, 1), (.25, .16, .12), 'clinker', BRICKS, .02) or k.bricks([(sx * l / 2, .08, z) for z in np.arange(-w / 2 + .2, w / 2, .27) for sx in (-1, 1)], (0, 0, 1), (0, 1, 0), (1, 0, 0), (.25, .16, .12), 'clinker', BRICKS, .02)
-    put = lambda f, r, n, **kw: [f(*q) for q in (pl.by(r, **kw) for _ in range(n)) if q]
     def out(x, z, yaw, d): a = np.radians(yaw); return x + np.sin(a) * d, z + np.cos(a) * d
+    # people at work, where the ways go by (town_work.gd puts them there)
+    here = lambda f, r, n: [f(*q) for q in (yard.along(pl, seg, r) for _ in range(n)) if q]
+    def vat(x, z, y):                                                      # tallow over embers, and the rack the candles go to
+        with k.at((x, 0, z), y):
+            k.bricks([(np.sin(a) * .47, .09 + .15 * j, .30 + np.cos(a) * .47) for j in (0, 1) for a in np.arange(j * .25, TAU, .52)], (1, 0, 0), (0, 1, 0), (0, 0, 1), (.21, .14, .15), 'clinker', BRICKS, .03); k.ball((0, .10, .30), (.36, .10, .36), 'clinker', 1, (.60, .19, .05), emit=.9, lump=.2); k.lamp((0, .25, .75), (1., .55, .25), 14., size=.2)
+            with k.at((0, .30, .30)): k.lathe([(0, .02), (.30, .0), (.42, .10), (.45, .30), (.43, .46), (.47, .50), (.43, .49), (.40, .42), (0, .41)], 'iron', 22, tint=IRON, wob=.02); k.disk(.41, .425, 'wax', (.55, .42, .20), n=22); k.spill((.36, .47, .22), .10, .2, .04, tint=WAX[0])
+            k.box((-.45, 0, -.12), (.45, .8, .78)); yard.post(k, 'dip', (0, 0, -.42), 0)
+        q = (x + np.cos(np.radians(y)) * 1.25, 0, z - np.sin(np.radians(y)) * 1.25); diprack(k, q, 1.25, 1.65, y + 90, True)
+    here(vat, 1.45, 4)
+    def press(x, z, y): moulds(x, z, y); yard.post(k, 'press', (x - np.sin(np.radians(y)) * .66, 0, z - np.cos(np.radians(y)) * .66), y)
+    def rest(x, z, y): k.bench((x, 0, z), 1.7, y, 'oldwood', OAK, .40); [yard.post(k, 'sit', (x + np.cos(np.radians(y)) * e, 0, z - np.sin(np.radians(y)) * e), y + e * 20) for e in (-.42, .42)]; q = out(x, z, y + 62, 1.15); k.crate((q[0], 0, q[1]), .5, .4, .42, y + 12, tint=OAK); k.candles((q[0], .42, q[1]), 3, .09, (.06, .2), (.02, .035), light=9.)
+    def doze(x, z, y): yard.bedding(k, (x, 0, z), y + 90, k.pick(CLOTHS)); yard.post(k, 'sleep', (x, .12, z), y + 90); k.candles((x - np.sin(np.radians(y)) * .8, 0, z - np.cos(np.radians(y)) * .8), 3, .1, (.05, .2), (.02, .04), light=8.)
+    def moulds(x, z, y): k.table((x, 0, z), 1.6, .7, .72, y, 'oldwood', OAK); [k.bricks([(x + np.cos(np.radians(y)) * q, .80, z - np.sin(np.radians(y)) * q)], (np.cos(np.radians(y)), 0, -np.sin(np.radians(y))), (0, 1, 0), (np.sin(np.radians(y)), 0, np.cos(np.radians(y))), (.32, .15, .24), 'wax', WAX, .03) for q in (-.55, -.15, .25)]; yard.pots(k, (x + .2, 0, z + .1), 2, s=.8)
+    here(press, 1.15, 3); here(rest, 1.1, 3); here(doze, 1.15, 1); here(lambda x, z, y: yard.post(k, 'sweep', (x, 0, z), y), .8, 3)
+    put = lambda f, r, n, **kw: [f(*q) for q in (pl.by(r, **kw) for _ in range(n)) if q]
     put(lambda x, z, y: yard.bed(k, (x, 0, z), y, 2.4, 1.05, edge, 2 if k.u(0, 1) < .4 else 0), 1.35, 8)
     def coal(x, z, y): yard.heap(k, (x, 0, z), .85, .62, 'clinker', COAL, 60, (.06, .15)); q = out(x, z, y, .75); yard.tool(k, (q[0], .1, q[1]), y, 0)
     def ash(x, z, y): yard.heap(k, (x, 0, z), .95, .48, 'stone', ASH, 34, (.03, .10)); q = out(x, z, y + 40, .95); yard.tool(k, (q[0], 0, q[1]), y, 1); [k.ball((x + k.u(-.4, .4), .30, z + k.u(-.4, .4)), .05, 'clinker', 1, (.55, .16, .04), emit=.7) for _ in range(4)]
@@ -686,7 +745,6 @@ def yards(k, seg, houses):
     def seat(x, z, y):                                                     # somebody was sitting here a moment ago
         k.bench((x, 0, z), 1.6, y, 'oldwood', OAK, .45); q = out(x, z, y, .75); k.crate((q[0], 0, q[1]), .5, .4, .42, y + 12, tint=OAK); k.candles((q[0], .42, q[1]), 3, .09, (.06, .2), (.02, .035), light=9.); k.sack((x + .1, .46, z), .15, .28)
     put(seat, 1.0, 9)
-    def moulds(x, z, y): k.table((x, 0, z), 1.6, .7, .72, y, 'oldwood', OAK); [k.bricks([(x + np.cos(np.radians(y)) * q, .80, z - np.sin(np.radians(y)) * q)], (np.cos(np.radians(y)), 0, -np.sin(np.radians(y))), (0, 1, 0), (np.sin(np.radians(y)), 0, np.cos(np.radians(y))), (.32, .15, .24), 'wax', WAX, .03) for q in (-.55, -.15, .25)]; yard.pots(k, (x + .2, 0, z + .1), 2, s=.8)
     put(moulds, 1.0, 6)
     # wax that ran down the ways and set
     for a, b, w in seg:

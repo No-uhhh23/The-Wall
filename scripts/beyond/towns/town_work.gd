@@ -1,0 +1,324 @@
+class_name TownWork
+extends RefCounted
+## What the people of the towns do with their hands: dipping candles, weaving,
+## mending nets, stirring the pot, sleeping. A place of work is a pair of
+## points `work_<kind>` in the town's model (tools/towns/yard.py, `post`):
+## where they stand, and what they face. Also what walkers carry about.
+##
+## Hands are given as (yaw, height, reach) round the body, + yaw to the left
+## (PoseDriver, "rh" and "lh").
+
+const VrmFace := preload("res://scripts/characters/vrm_face.gd")
+const SEATED := ["weave", "lap", "sit"]
+const SIT := {"thigh_l": Vector3(1.5, 0, -0.07), "thigh_r": Vector3(1.5, 0, 0.07), "knee_l": Vector3(-1.5, 0, 0), "knee_r": Vector3(-1.5, 0, 0)}
+## On the back, one arm flung out.
+const ASLEEP := {
+	"spine": Vector3(0.0, 0, 0.04), "chest": Vector3(-0.04, 0, 0), "head": Vector3(-0.05, 0.55, 0.08),
+	"thigh_l": Vector3(1.55, 0, -0.10), "thigh_r": Vector3(1.58, 0, 0.16), "knee_l": Vector3(-0.06, 0, 0), "knee_r": Vector3(-0.12, 0, 0),
+	"shoulder_l": Vector3(-0.05, 0, -0.95), "shoulder_r": Vector3(-0.05, 0, 0.22), "elbow_l": Vector3(0.10, 0, 0), "elbow_r": Vector3(0.12, 0, 0),
+	"hand_l": Vector3.ZERO, "hand_r": Vector3.ZERO,
+}
+## Who goes on with it after dark.
+const BY_NIGHT := {"candlewake": ["dip", "sit", "press"], "stillreed": ["fish", "sleep"], "nevertide": []}
+
+const WOOD := Color(0.36, 0.25, 0.16)
+const ROPE := Color(0.55, 0.46, 0.32)
+const WAX := Color(0.90, 0.80, 0.58)
+const REED := Color(0.62, 0.55, 0.30)
+const IRON := Color(0.20, 0.19, 0.20)
+
+static var _meshes := {}
+static var _mat: StandardMaterial3D
+
+
+## The places of work of a town, [kind, Transform3D in the town].
+static func places(plan: Dictionary) -> Array:
+	var out := []
+	for key: String in plan.spots:
+		if not key.begins_with("work_"):
+			continue
+		var pts: Array = plan.spots[key]
+		for i in range(0, pts.size() - 1, 2):
+			var at := _v(pts[i])
+			var to := _v(pts[i + 1]) - at
+			out.append([key.trim_prefix("work_"), Transform3D(Basis.looking_at(Vector3(to.x, 0, to.z)), at)])
+	return out
+
+
+static func _v(p: Array) -> Vector3:
+	return Vector3(p[0], p[1], p[2])
+
+
+## Puts somebody to it. They are not moved by anything from now on.
+static func begin(a: Adventurer, kind: String, at: Transform3D, seed_: int) -> void:
+	a.global_transform = at
+	a.set_meta("work", kind)
+	a.set_meta("planted", true)             # feet on the ground, though nothing moves them (CharacterLook, PoseDriver)
+	a.set_meta("beat", fposmod(seed_ * 0.618, 1.0) * TAU)
+	a.velocity = Vector3.ZERO
+	a.set_physics_process(false)
+	_own(a)
+	if SEATED.has(kind):
+		var worn: Node = a.look.get_node_or_null("VrmBody")
+		if worn:
+			worn.lap(true)
+	var d: PoseDriver = a.look.get_driver()
+	if kind == "sleep" and d:
+		d.lie = ASLEEP
+		d.begin_wake(true)
+		VrmFace.shut_eyes(a, true)
+	var held := _held(kind, a.get_meta("town_id"))
+	if held:
+		a.add_child(held)
+		a.set_meta("held", held)
+
+
+## Something to carry along the ways, or nothing.
+static func load_up(a: Adventurer, i: int) -> void:
+	var how: String = ["", "carry", "", "shoulder"][i % 4]
+	if how == "":
+		return
+	_own(a)
+	a.set_meta("work", how)
+	a.set_meta("beat", float(i))
+	var held := _held(how, a.get_meta("town_id"))
+	a.add_child(held)
+	a.set_meta("held", held)
+
+
+static func _own(a: Adventurer) -> void:
+	var c := a.get_node_or_null("Combatant")
+	if c:
+		c.set_process(false)                # it drops any pose it didn't ask for
+
+
+## One moment of the work. `look_to`: somebody close by to glance at, in the world, or INF.
+static func act(a: Adventurer, t: float, look_to: Vector3) -> void:
+	var kind: String = a.get_meta("work", "")
+	var d: PoseDriver = a.look.get_driver() if a.look else null
+	if kind == "" or kind == "sleep" or d == null:
+		return
+	t += float(a.get_meta("beat"))
+	var p := {"_name": "work_" + kind}
+	if SEATED.has(kind):
+		p.merge(SIT)
+	var s := sin(t * 1.6)
+	var c := cos(t * 1.6)
+	match kind:
+		"dip":
+			var h := 1.16 + 0.19 * clampf(s * 1.6, -1.0, 1.0)      # down, a wait, up, a wait
+			p.merge({"rh": Vector3(-0.48, h, 0.52), "lh": Vector3(0.48, h, 0.52), "spine": Vector3(-0.16, 0, 0), "head": Vector3(-0.28, 0, 0)})
+		"press":
+			var h := 0.93 + 0.05 * sin(t * 2.4)
+			p.merge({"rh": Vector3(-0.30 + 0.2 * c * 0.4, h, 0.52), "lh": Vector3(0.30 + 0.2 * c * 0.4, h, 0.52), "spine": Vector3(-0.36 - 0.05 * sin(t * 2.4), 0.06 * c, 0), "head": Vector3(-0.12, 0, 0)})
+		"sew":
+			var up := pow(maxf(s, 0.0), 1.5)
+			p.merge({"rh": Vector3(-0.22 - 0.25 * up, 0.96 + 0.32 * up, 0.52 - 0.12 * up), "lh": Vector3(0.34, 0.95, 0.52), "spine": Vector3(-0.30, -0.08 * up, 0), "head": Vector3(-0.18, -0.1 * up, 0)})
+		"hammer":
+			var beat := fposmod(t * 0.95, 1.0)
+			var up := 0.0 if fposmod(t * 0.95, 7.0) > 5.0 else (smoothstep(0.0, 0.62, beat) if beat < 0.62 else 1.0 - smoothstep(0.62, 0.74, beat))
+			p.merge({"rh": Vector3(-0.28 - 0.15 * up, 0.98 + 0.42 * up, 0.50 - 0.10 * up), "lh": Vector3(0.42, 0.92, 0.50), "spine": Vector3(-0.26 + 0.08 * up, 0, 0), "head": Vector3(-0.20, 0.05, 0)})
+		"stir":
+			p.merge({"rh": Vector3(-0.12 + 0.16 * c, 1.10, 0.50 + 0.05 * s), "shoulder_l": Vector3(-0.15, 0, -0.55), "elbow_l": Vector3(1.5, 0, 0), "spine": Vector3(-0.14, 0, 0), "head": Vector3(-0.24, 0, 0)})
+		"sweep":
+			p.merge({"rh": Vector3(-0.20 + 0.22 * s, 1.22, 0.32), "lh": Vector3(0.34 + 0.30 * s, 0.94, 0.40), "spine": Vector3(-0.14, 0.18 * s, 0), "head": Vector3(-0.22, 0, 0)})
+		"fish":
+			var tug := 0.05 * maxf(0.0, sin(t * 0.7)) * absf(sin(t * 5.0))
+			p.merge({"rh": Vector3(-0.35, 0.98, 0.28), "lh": Vector3(0.10, 1.13 + tug, 0.46), "head": Vector3(-0.12, 0.12 * sin(t * 0.31), 0)})
+		"weave":
+			p.merge({"rh": Vector3(-0.38 + 0.30 * s, 0.86 + 0.10 * maxf(c, 0.0), 0.50), "lh": Vector3(0.38 + 0.30 * s, 0.86 + 0.10 * maxf(-c, 0.0), 0.50), "spine": Vector3(-0.12, 0.10 * s, 0), "head": Vector3(-0.14, 0.12 * s, 0)})
+		"lap":
+			var up := pow(maxf(s, 0.0), 1.4)
+			p.merge({"rh": Vector3(-0.28 - 0.3 * up, 0.70 + 0.20 * up, 0.36), "lh": Vector3(0.28, 0.70 + 0.03 * c, 0.34), "spine": Vector3(-0.22, 0, 0), "head": Vector3(-0.34, 0.05 * s, 0)})
+		"sit":
+			var warm := sin(float(a.get_meta("beat")) * 7.0) > 0.0
+			if warm:
+				p.merge({"rh": Vector3(-0.28, 0.80 + 0.012 * s, 0.50), "lh": Vector3(0.28, 0.80 - 0.012 * s, 0.50), "spine": Vector3(-0.20, 0, 0)})
+			else:
+				p.merge({"rh": Vector3(-0.40, 0.58, 0.42), "lh": Vector3(0.40, 0.58, 0.42), "spine": Vector3(-0.06, 0, 0)})
+			p["head"] = Vector3(-0.08, 0.35 * sin(t * 0.23), 0)
+		"carry":
+			p.merge({"rh": Vector3(-0.42, 1.02, 0.40), "lh": Vector3(0.42, 1.02, 0.40), "spine": Vector3(0.07, 0, 0)})
+		"shoulder":
+			p.merge({"rh": Vector3(-0.75, 1.52, 0.27), "spine": Vector3(-0.05, 0, -0.05)})
+	if look_to != Vector3.INF and kind in ["sit", "lap", "fish", "stir", "weave"]:
+		var to := a.global_basis.inverse() * (look_to - a.global_position)
+		var yaw := atan2(-to.x, -to.z)
+		if absf(yaw) < 1.5:
+			p["head"] = Vector3(0.02, clampf(yaw, -0.85, 0.85), 0)
+	d.weight = 1.0
+	d.set_pose(p, 7.0 if kind != "hammer" else 16.0)
+	_hold(a, kind, t)
+
+
+## Keeps what they hold in their hands.
+static func _hold(a: Adventurer, kind: String, t: float) -> void:
+	if not a.has_meta("held"):
+		return
+	var held: Node3D = a.get_meta("held")
+	var back := a.global_transform.affine_inverse()
+	var r: Vector3 = back * (a.look.get_slot("hand_r") as Node3D).global_position
+	var l: Vector3 = back * (a.look.get_slot("hand_l") as Node3D).global_position
+	match kind:
+		"dip":
+			held.position = (r + l) * 0.5 + Vector3(0, -0.03, -0.05)
+			held.basis = _along((l - r).normalized(), Vector3.UP)
+		"hammer":
+			var up := clampf((r.y - 0.98) / 0.42, 0.0, 1.0)
+			held.position = r + Vector3(0, -0.02, -0.03)
+			held.basis = Basis(Vector3.RIGHT, lerpf(-0.15, 1.15, up))
+		"stir":
+			_reach(held, r + Vector3(0, 0.12, 0.05), Vector3(0.06 * cos(t * 1.6), 0.70, -0.82 + 0.06 * sin(t * 1.6)))
+		"sweep":
+			var end := Vector3(-0.55 * sin(t * 1.6) - 0.1, 0.03, -0.92)
+			_reach(held, r + (r - end).normalized() * 0.22, end)
+		"fish":
+			_reach(held, r - (l - r).normalized() * 0.25, l + (l - r).normalized())
+		"lap":
+			held.position = Vector3(0, 0.55, -0.30)
+		"carry":
+			held.position = (r + l) * 0.5 + Vector3(0, -0.02, -0.04)
+		"shoulder":
+			var top: Vector3 = back * (a.look.get_slot("shoulder_r") as Node3D).global_position
+			held.position = top + Vector3(0.03, 0.14, 0.0)
+
+
+static func _along(x: Vector3, up: Vector3) -> Basis:
+	var z := x.cross(up).normalized()
+	return Basis(x, z.cross(x).normalized(), z)
+
+
+## A long thing from its butt to its end; made along -Z, one metre is one metre.
+static func _reach(n: Node3D, from: Vector3, to: Vector3) -> void:
+	n.position = from
+	n.basis = Basis.looking_at(to - from, Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT)
+
+
+# ------------------------------------------------------------------ the things themselves
+
+static func _held(kind: String, town: String) -> MeshInstance3D:
+	var key := kind + ("_" + town if kind in ["carry", "shoulder", "lap"] else "")
+	if not _meshes.has(key):
+		_meshes[key] = _make(key)
+	if _meshes[key] == null:
+		return null
+	var mi := MeshInstance3D.new()
+	mi.name = "Held"
+	mi.mesh = _meshes[key]
+	mi.visibility_range_end = 45.0
+	return mi
+
+
+static func _paint() -> StandardMaterial3D:
+	if _mat == null:
+		_mat = StandardMaterial3D.new()
+		_mat.vertex_color_use_as_albedo = true
+		_mat.vertex_color_is_srgb = true
+		_mat.roughness = 0.9
+	return _mat
+
+
+static func _make(key: String) -> ArrayMesh:
+	var parts := []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var rod := func(pts: Array, radii: Array, col: Variant, sides := 7) -> void:
+		parts.append([BeyondShapes.tube(pts, radii, sides, col, rng.randi() % 99, 0.18), Vector3.ZERO, _paint()])
+	match key:
+		"dip":
+			rod.call([Vector3(-0.42, 0, 0), Vector3(-0.1, 0.012, 0), Vector3(0.42, 0, 0)], [0.013, 0.015, 0.012], WOOD)
+			for i in 7:
+				var x := -0.27 + i * 0.09
+				var long := rng.randf_range(0.30, 0.38)
+				rod.call([Vector3(x, 0.01, 0), Vector3(x, -0.07, 0)], [0.003, 0.003], ROPE, 4)
+				rod.call([Vector3(x, -0.06, 0), Vector3(x, -0.10, 0), Vector3(x, -long * 0.7, 0), Vector3(x, -long, 0)], [0.006, 0.015, 0.020, 0.013], WAX.darkened(rng.randf() * 0.12), 8)
+		"hammer":
+			rod.call([Vector3(0, 0, 0.10), Vector3(0, 0, -0.05), Vector3(0, 0, -0.25)], [0.016, 0.013, 0.015], WOOD)
+			rod.call([Vector3(0, 0.075, -0.24), Vector3(0, 0.06, -0.24), Vector3(0, -0.05, -0.24), Vector3(0, -0.085, -0.24)], [0.024, 0.030, 0.029, 0.034], WOOD.lightened(0.18), 9)
+		"stir":
+			rod.call([Vector3(0, 0, 0), Vector3(0.008, 0, -0.3), Vector3(0, 0, -0.62)], [0.013, 0.010, 0.012], WOOD)
+			rod.call([Vector3(0, 0, -0.60), Vector3(0, 0, -0.64), Vector3(0, 0, -0.70), Vector3(0, 0, -0.73)], [0.012, 0.035, 0.036, 0.012], WOOD.lightened(0.08), 8)
+		"sweep":
+			rod.call([Vector3(0, 0, 0), Vector3(0.01, 0, -0.7), Vector3(0, 0, -1.25)], [0.015, 0.013, 0.015], WOOD)
+			rod.call([Vector3(0, 0, -1.12), Vector3(0, 0, -1.18), Vector3(0, 0, -1.22)], [0.025, 0.034, 0.030], ROPE, 8)
+			for i in 26:
+				var a := i * 2.4
+				var q := 0.03 + 0.075 * sqrt(i / 26.0)
+				rod.call([Vector3(cos(a) * 0.018, sin(a) * 0.018, -1.16), Vector3(cos(a) * q, sin(a) * q * 0.6, -1.50 - rng.randf() * 0.07)], [0.007, 0.003], REED.darkened(rng.randf() * 0.3), 4)
+		"fish":
+			rod.call([Vector3(0, 0, 0), Vector3(0, 0, -0.9), Vector3(0, 0.05, -1.9), Vector3(0, -0.03, -2.7)], [0.017, 0.013, 0.008, 0.003], [WOOD, REED.darkened(0.2), REED, REED])
+			rod.call([Vector3(0, -0.03, -2.7), Vector3(0, -1.6, -2.45), Vector3(0, -3.6, -1.95)], [0.002, 0.002, 0.002], Color(0.8, 0.8, 0.72), 3)
+		"lap_stillreed":                    # the bottom of a basket, its ribs still standing
+			for i in 4:
+				var ring := []
+				var rr := []
+				for k in 15:
+					var a := k * TAU / 14.0
+					ring.append(Vector3(cos(a) * (0.10 + i * 0.025), i * 0.022 + 0.01, sin(a) * (0.10 + i * 0.025)))
+					rr.append(0.014)
+				rod.call(ring, rr, REED.darkened(0.08 * (i % 2)), 6)
+			for k in 14:
+				var a := k * TAU / 14.0
+				rod.call([Vector3(0, 0, 0), Vector3(cos(a) * 0.10, 0.01, sin(a) * 0.10), Vector3(cos(a) * 0.18, 0.11, sin(a) * 0.18), Vector3(cos(a + 0.1) * 0.22, 0.24 + rng.randf() * 0.07, sin(a + 0.1) * 0.22)], [0.005, 0.006, 0.005, 0.003], REED.lightened(rng.randf() * 0.15), 4)
+		"lap_nevertide":                    # a net, gathered over the knees
+			for i in 16:
+				var a := rng.randf_range(-0.5, 0.5)
+				var x := rng.randf_range(-0.20, 0.20)
+				rod.call([Vector3(x - 0.10, 0.03, 0.12), Vector3(x, 0.07 + rng.randf() * 0.03, 0.02), Vector3(x + a * 0.2, 0.05, -0.12), Vector3(x + a * 0.3, -0.12, -0.21), Vector3(x + a * 0.4, -0.34 - rng.randf() * 0.12, -0.23)], [0.006, 0.008, 0.007, 0.006, 0.004], Color(0.42, 0.47, 0.42).darkened(rng.randf() * 0.3), 4)
+			for i in 6:
+				rod.call([Vector3(-0.24, 0.05 - i * 0.075, -0.10 - minf(i, 2) * 0.055), Vector3(0, 0.03 - i * 0.075, -0.13 - minf(i, 2) * 0.055), Vector3(0.24, 0.05 - i * 0.075, -0.10 - minf(i, 2) * 0.055)], [0.004, 0.005, 0.004], Color(0.46, 0.50, 0.44), 4)
+		"carry_candlewake":                 # a tray of candles
+			rod.call([Vector3(-0.27, 0, 0.13), Vector3(-0.27, 0, -0.16), Vector3(0.27, 0, -0.16), Vector3(0.27, 0, 0.13), Vector3(-0.27, 0, 0.13)], [0.018, 0.018, 0.018, 0.018, 0.018], WOOD)
+			for i in 6:
+				rod.call([Vector3(-0.27, 0, -0.13 + i * 0.05), Vector3(0, 0.004, -0.13 + i * 0.05), Vector3(0.27, 0, -0.13 + i * 0.05)], [0.016, 0.018, 0.016], WOOD.lightened(rng.randf() * 0.12), 6)
+			for i in 15:
+				var h := rng.randf_range(0.12, 0.26)
+				var at := Vector3(-0.21 + (i % 5) * 0.105, 0.015, -0.11 + (i / 5) * 0.10) + Vector3(rng.randf_range(-0.015, 0.015), 0, 0)
+				rod.call([at, at + Vector3(0, h * 0.6, 0), at + Vector3(0, h, 0)], [0.029, 0.026, 0.018], WAX.darkened(rng.randf() * 0.15), 8)
+		"carry_stillreed":                  # an armful of moss in a basket
+			parts.append([BeyondShapes.lathe([[-0.10, 0.13, REED.darkened(0.3)], [-0.04, 0.19, REED], [0.05, 0.22, REED.darkened(0.12)], [0.11, 0.225, REED.lightened(0.1)], [0.125, 0.20, REED.darkened(0.2)]], 18, 5, 0.05, 9, 0.03, false, 0.0), Vector3.ZERO, _paint()])
+			for i in 22:
+				var a := i * 2.4
+				var q := 0.17 * sqrt(i / 22.0)
+				var b := rng.randf_range(0.05, 0.075)
+				var g := Color(0.33, 0.44, 0.16).lerp(Color(0.50, 0.56, 0.24), rng.randf())
+				parts.append([BeyondShapes.lathe([[-b * 0.5, b * 0.7, g.darkened(0.3)], [0.0, b, g], [b * 0.5, b * 0.7, g.lightened(0.1)]], 8, i, 0.4, 0, 0.0, false), Vector3(cos(a) * q, 0.15 + 0.05 * (1.0 - q / 0.17), sin(a) * q), _paint()])
+		"carry_nevertide":                  # a coil of rope as thick as an arm
+			for j in 4:
+				var ring := []
+				var rr := []
+				for k in 21:
+					var a := k * TAU / 20.0
+					ring.append(Vector3(cos(a) * (0.20 + 0.012 * sin(j * 2.0)), -0.05 + j * 0.045, sin(a) * 0.18))
+					rr.append(0.026)
+				rod.call(ring, rr, ROPE.darkened(0.10 * (j % 2) + rng.randf() * 0.06), 7)
+			for x: float in [-0.19, 0.19]:
+				rod.call([Vector3(x, -0.09, 0.03), Vector3(x * 1.18, 0.02, 0.03), Vector3(x, 0.12, 0.03)], [0.012, 0.012, 0.012], ROPE.lightened(0.15), 5)
+		"shoulder_candlewake", "shoulder_nevertide":   # a sack / a rolled sail
+			var sail := key.ends_with("nevertide")
+			var col := Color(0.62, 0.30, 0.22) if sail else Color(0.46, 0.38, 0.27)
+			var h := 0.95 if sail else 0.42
+			rod.call([Vector3(0, 0.0, -h), Vector3(0, 0.02, -h * 0.85), Vector3(0, 0.0, -h * 0.3), Vector3(0, 0.0, h * 0.4), Vector3(0, -0.02, h * 0.9), Vector3(0, -0.03, h)], [0.03, 0.09, 0.115, 0.11, 0.085, 0.03] if sail else [0.05, 0.15, 0.17, 0.18, 0.13, 0.04], col, 12)
+			for z: float in ([-0.62, -0.2, 0.25, 0.65] if sail else [-0.36]):
+				var ring := []
+				var rr := []
+				for k in 13:
+					var a := k * TAU / 12.0
+					ring.append(Vector3(cos(a) * 0.112, 0.005 + sin(a) * 0.112, z))
+					rr.append(0.010)
+				rod.call(ring, rr, ROPE, 5)
+		"shoulder_stillreed":               # cut reed
+			for i in 34:
+				var a := i * 2.4
+				var q := 0.10 * sqrt(i / 34.0)
+				var e := rng.randf_range(0.9, 1.15)
+				rod.call([Vector3(cos(a) * q * 1.3, sin(a) * q * 1.3, -e), Vector3(cos(a) * q, sin(a) * q, -0.2), Vector3(cos(a) * q, sin(a) * q, 0.3), Vector3(cos(a) * q * 1.6, sin(a) * q * 1.6 - 0.04, e)], [0.006, 0.009, 0.009, 0.004], [Color(0.66, 0.58, 0.34), REED, Color(0.50, 0.54, 0.26), Color(0.40, 0.50, 0.22)], 4)
+			for z: float in [-0.35, 0.35]:
+				var ring := []
+				var rr := []
+				for k in 13:
+					var a := k * TAU / 12.0
+					ring.append(Vector3(cos(a) * 0.11, sin(a) * 0.11, z))
+					rr.append(0.012)
+				rod.call(ring, rr, ROPE, 5)
+	return BeyondShapes.compose(parts) if not parts.is_empty() else null
