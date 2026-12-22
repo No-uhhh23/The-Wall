@@ -5,8 +5,11 @@ extends Node
 ## Later this gets replaced by a network peer driving the same Adventurer.
 
 const NAMES := [
-	"Brannoc", "Isel", "Tovar", "Mirra", "Kesh", "Dunmore", "Aveline", "Orrik",
-	"Sable", "Fenwick", "Ysolde", "Garrow", "Tamsin", "Wulf", "Corra", "Hale",
+	"Isel", "Tovar", "Mirra", "Kesh", "Dunmore", "Aveline", "Orrik", "Fenwick",
+	"Ysolde", "Garrow", "Wulf", "Corra", "Ansel", "Bettina", "Cobb", "Darrow",
+	"Farrin", "Greta", "Hobb", "Jorun", "Kester", "Maddox", "Nesta", "Perrin",
+	"Rosk", "Senna", "Yarrow", "Zell", "Aldith", "Bastow", "Cerys", "Drustan",
+	"Elswyth", "Gethin", "Hesper", "Ivor", "Jessamy", "Lorcan", "Nyle", "Odette",
 ]
 
 @export var area_min: Vector2 = Vector2(-80, -45)   # x, z

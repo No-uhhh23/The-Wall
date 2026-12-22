@@ -5,7 +5,8 @@ extends SceneTree
 ##   --mobs        every monster and boss against a sword, a maul and a bow
 ##   --weapons     every weapon type against a mid monster and against an armed rival
 ##   --pvp         rivals with every weapon kind against each other, duels, loot and grudge
-##   --only=<id>   only this mob id (with --mobs)
+##   --only=<id>   only these mob ids, comma separated (with --mobs)
+##   --with=<type> only these weapon types, comma separated (with --mobs)
 ##   --style=<s>   fighting style for the stand-ins (NpcCombatBrain.STYLES; default brawler)
 ## No option runs all three. Each fight is a simulated adventurer (NpcCombatBrain)
 ## against a real Mob or Adventurer. It prints one line per fight (winner, time,
@@ -219,7 +220,10 @@ func _idle(n: Node) -> bool:
 
 func _mob_matrix(only: String) -> void:
 	print("\n==== MOBS vs player stand-ins")
-	var weapons := ["longsword", "maul", "bow", "staff"]
+	var weapons: Array = ["longsword", "maul", "bow", "staff"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--with="):
+			weapons = Array(a.substr(7).split(","))
 	for mid in MobCatalog.ids():
 		if only != "" and not (String(mid) in only.split(",")):
 			continue
