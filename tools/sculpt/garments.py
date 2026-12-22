@@ -36,7 +36,12 @@ class Outfit:
     def pieces(s): return [p for p in (s.head, s.chest, s.hands, s.legs, s.feet) if p.q]
 
     # --- chest -------------------------------------------------------------------
-    def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw)
+    def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw); s.under = s.chest.q[-1]
+
+    def tuck_shirt(s, f):
+        """Sinks the shirt where the yoke and the sleeve tops lie over it: at the same height its colour cut through them in slivers."""
+        q = s.under; P = np.stack([np.abs(q[0][:, 0]), q[0][:, 1], q[0][:, 2]], 1)
+        t = (P - s.H.sh) @ s.H.down; m = np.maximum(f(P), ss(-.004, .022, t) * ss(.30, .20, t / s.H.d["upper"])); q[0] = q[0] - q[1] * (.013 * m)[:, None]
 
     def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, over=True, **kw):
         o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v)
@@ -47,6 +52,7 @@ class Outfit:
         """Over the tops of the shoulders, where the bodice and the sleeves do not reach."""
         H = s.H
         def f(P): t = (P - H.sh) @ H.down; v = (P[:, 1] - H.hip) / s.c.L; return ss(.30, .20, t / H.d["upper"]) * ss(.66, .74, v) * ss(1.02, .96, v) * ss(.012, .04, P[:, 0])
+        if getattr(s, "under", None) is not None: s.tuck_shirt(f)
         P, N, I = s.c.shell(("chest", "shoulder", "spine", "neck"), f)
         with both(s.chest): s.chest.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1), **kw)
 
