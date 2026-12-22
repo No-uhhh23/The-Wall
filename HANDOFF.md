@@ -217,6 +217,22 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
+## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
+- **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
+  has no visibility range gets one by its size, lights get a distance fade. Meta `seen_from_afar` keeps a node as it is.
+- **`BeyondMats.commit_paced`** puts materials that cover under 2 % of a building in `<name>Small`, not drawn past ~330 m.
+- **Building in play**: put `Pace.build_in_play()` / `built_in_play()` round it (every way out), or `Pace.rest()` never waits and it all lands in one frame.
+  Reading a mesh back (`get_faces`) or cutting letters goes on a worker.
+- **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
+  No gain could be measured in the cloud (software renderer); needs a real graphics card.
+- **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
+  (headless leaves out MultiMeshes; with opengl3 set `LOAD_PACE=0`); `tests/look.gd` prints the engine's draws with each picture.
+- **Haze** is only right in Vulkan: `tests/air_shots.gd` with `--rendering-driver vulkan` (apt `mesa-vulkan-drivers`). opengl3 treats `FOG` colours differently.
+- **A crash not explained**: once, on a fresh save, signal 11 on a worker in `beyond_scatter.gd` `_place` (`_plan_all`, only runs when the plan is not in
+  `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
+  shared dice (each cell has its own), the lists of clearings and trails (not written then). The one shared thing written was the result array,
+  now under a lock, as `BeyondWorldGen` does; this is a precaution, not a proven fix. The Wall is sculpted on a worker at the same time.
+
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
 as it was, except the ground under Candlewake and the foot of the northern mountains.
