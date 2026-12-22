@@ -215,6 +215,7 @@ func _play(town: String, from: String) -> void:
 			var u: Dictionary = s.towns.home_use()
 			ok(not u.is_empty(), "and its door knows you")
 	ok("town_" + town in str(SaveGame.extra), "the title is yours")
+	ok(s.towns._put_by.is_empty() and p.look.visible and p.is_ancestor_of(root.get_viewport().get_camera_3d()), "you see with your own eyes again, with everything back on the screen")
 	var talkers := 0
 	for key: String in BeyondTowns.TOWNS[town].people:
 		if Tales.after(key) != "":

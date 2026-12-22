@@ -175,6 +175,13 @@ def drowned_door():
         s.block(q(.33, 1.02, .034), (.035, .09, .008), BRASS * .8, METAL, M, .004); s.ball(q(.33, 1.03, .075), (.034, .034, .030), "root_", light(BRASS, .35), METAL, seg=12, rings=8, basis=M)     # somebody polishes them
         s.moss(16, (q(-.52, .0, -.08), q(.52, .20, .10)), .035, WEED)
         for k in range(6): xx = s.rng.uniform(-.5, .5); s.tube([tuple(q(xx, .30 + .2 * s.rng.random(), .05)) + (.008,), tuple(q(xx + .03, .1, .08)) + (.010,), tuple(q(xx + .06, -.02, .16)) + (.002,)], "root_", WEED, MOSS, SLIME, sides=4, n=6, flat=.4)
+    # what is left of the street they stood on: one long sill, a worn step, slabs going under the sand
+    SILL = V3(.50, .49, .44)
+    s.block((0, -.10, .02), (1.86, .10, .24), SILL * .82, STONE, basis(.02, 0, .008), .03, .012)
+    for j, (x, z, w, l, yaw) in enumerate(((-1.18, .44, .46, .20, .06), (.02, .47, .50, .22, -.04), (1.22, .43, .44, .19, .09))):
+        s.block((x, -.17, z), (w, .10, l), SILL * (.74 + .06 * j), STONE, basis(yaw, .03, .02), .035, .014)
+        s.block((x + .1 * (j - 1), -.27, z + .42), (w * .9, .09, l), SILL * .66, STONE, basis(-yaw * 2, .06, .03), .035, .014)
+    s.block((0, -.55, 0), (1.80, .38, .20), SILL * .6, STONE, e=.04, wear=.014)     # goes on down, for a bank that slopes
     return s
 
 

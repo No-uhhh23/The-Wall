@@ -45,6 +45,7 @@ var _t := 0.0
 var _floating := false       # the night tide has your weight
 var _eye: Camera3D           # looks them in the face while you choose
 var _eye_from: Camera3D
+var _put_by := {}            # what was on the screen before it -> where it belongs
 var _lamp: OmniLight3D       # the light you carry in the dark
 
 
@@ -60,6 +61,7 @@ func _exit_tree() -> void:
 	for key in _claimed:
 		BeyondTowns.talk_hooks.erase(key)
 	_weight(false)
+	_step_back()
 
 
 # -------------------------------------------------------------------- people
@@ -155,7 +157,7 @@ func _face(key: String) -> void:
 
 
 ## A choice that matters is asked face to face: over your shoulder, with their
-## face above the text box.
+## face above the text box, a soft light on it, and nothing else on the screen.
 func _close_up(key: String) -> void:
 	var a := BeyondTowns.person(Tales.town_of(key), key)
 	var from := get_viewport().get_camera_3d()
@@ -185,6 +187,15 @@ func _close_up(key: String) -> void:
 	if far < 0.8:
 		return                                 # no room: the usual view will do
 	q.face(q.player, a.global_position)
+	if q.player.look:
+		q.player.look.visible = false
+	for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if l != q.dialogue and l.visible:      # moved, not hidden: some decide every frame whether they show
+			_put_by[l] = l.offset
+			l.offset = Vector2(0, 100000)
+	for l: Label3D in a.find_children("*", "Label3D", true, false):
+		_put_by[l] = l.layers
+		l.layers = 0
 	_eye = Camera3D.new()
 	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_eye.attributes = from.attributes
@@ -196,6 +207,14 @@ func _close_up(key: String) -> void:
 	_eye.global_transform = from.global_transform
 	_eye.make_current()
 	_eye_from = from
+	var glow := OmniLight3D.new()              # on the face, from beside the camera
+	glow.light_color = Color(1.0, 0.93, 0.82)
+	glow.omni_range = 3.2
+	glow.light_energy = 0.0
+	glow.light_specular = 0.2
+	_eye.add_child(glow)
+	glow.position = Vector3(-0.5, 0.45, -0.5)
+	glow.create_tween().tween_property(glow, "light_energy", 0.9 if WorldTime.night_amount() > 0.3 else 0.45, 0.8)
 	var to := Transform3D(Basis(), best).looking_at(head - Vector3(0, 0.42, 0))
 	var t := _eye.create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(_eye, "global_transform", to, 0.8)
@@ -207,7 +226,13 @@ func _step_back() -> void:
 		if is_instance_valid(_eye_from):
 			_eye_from.make_current()
 		_eye.queue_free()
+		if q.player.look:
+			q.player.look.visible = true
 	_eye = null
+	for l: Variant in _put_by:
+		if is_instance_valid(l):
+			l.set("offset" if l is CanvasLayer else "layers", _put_by[l])
+	_put_by.clear()
 
 
 func _offer(id: StringName, key: String) -> void:
