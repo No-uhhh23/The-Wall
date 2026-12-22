@@ -18,7 +18,7 @@ func _initialize() -> void:
 	var worth := 0.0
 	var total := 0
 	if world.get("wonders"):   # they only go up when someone comes near
-		for id: String in world.wonders.spots:
+		for id: String in world.wonders.spots.keys() + world.wonders.small.keys():
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
 	var small_places: BeyondStructures = world.get_node("Structures")

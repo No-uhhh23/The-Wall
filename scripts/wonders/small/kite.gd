@@ -71,7 +71,7 @@ func _put() -> void:
 	var top := _foot + Vector3((4.0 + 16.0 * _up) * _up + 0.55 + 2.4 * _up * sin(t * 0.31), high + 1.6 * _up * sin(t * 0.47), 0.4 + 5.0 * _up * sin(t * 0.23) + 9.0 * _up)
 	_kite.position = top
 	var face := (_foot - top)
-	_kite.basis = Basis.looking_at(Vector3(face.x, face.y * 0.55, face.z).normalized(), Vector3.UP).rotated(Vector3.UP, 0.1 * sin(t * 0.9)) * Basis(Vector3.BACK, 0.12 * sin(t * 1.3)) * Basis.from_scale(Vector3.ONE * 1.5)
+	_kite.basis = Basis.looking_at(Vector3(face.x, face.y * 0.55, face.z).normalized(), Vector3.UP).rotated(Vector3.UP, 0.1 * sin(t * 0.9)) * Basis(Vector3.BACK, 0.12 * sin(t * 1.3)) * Basis.from_scale(Vector3.ONE * (1.5 + 1.1 * _up))
 	_im.clear_surfaces()
 	_im.surface_begin(Mesh.PRIMITIVE_LINE_STRIP)
 	for i in 25:

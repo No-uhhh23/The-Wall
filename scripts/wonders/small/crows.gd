@@ -3,6 +3,7 @@ extends SmallWonder
 ## Then they all go.
 
 const MANY := 17
+const SIZE := 1.45
 var _birds: Array = []               # {at, yaw, up, side, hop}
 var _sit: MultiMesh
 var _fly: MultiMesh
@@ -44,7 +45,7 @@ func _put() -> void:
 		var t := _gone - float(b.late)
 		var none := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), b.at)
 		if t <= 0.0:
-			_sit.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b.yaw), b.at))
+			_sit.set_instance_transform(i, Transform3D(Basis(Vector3.UP, b.yaw).scaled(Vector3.ONE * SIZE), b.at))
 			_fly.set_instance_transform(i, none)
 			continue
 		_sit.set_instance_transform(i, none)
@@ -53,7 +54,7 @@ func _put() -> void:
 		var r := 2.2 + u * 5.2
 		var p := Vector3(cos(turn) * r, float(b.at.y) + 1.9 * u + 0.4 * sin(u * 2.0 + i), sin(turn) * r)
 		var way := Vector3(cos(turn) * 5.2 - sin(turn) * r * 0.16, 1.7, sin(turn) * 5.2 + cos(turn) * r * 0.16)
-		_fly.set_instance_transform(i, none if t > 11.0 else Transform3D(Basis.looking_at(way, Vector3.UP), p))
+		_fly.set_instance_transform(i, none if t > 11.0 else Transform3D(Basis.looking_at(way, Vector3.UP).scaled(Vector3.ONE * SIZE), p))
 
 
 func tick(delta: float, d: float) -> void:

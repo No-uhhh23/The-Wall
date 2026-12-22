@@ -87,7 +87,7 @@ func clearings() -> Array:
 			for k in range(1, int(to.length() / 7.0) + 1):
 				out.append([spots[id].xz + to.normalized() * k * 7.0, 8.0, 0.0])
 	for id: String in small:
-		out.append([small[id].xz, float(SmallCatalog.get_def(id).room) + 1.0, 0.0])
+		out.append([small[id].xz, float(SmallCatalog.get_def(id).room) + 1.0, float(SmallCatalog.get_def(id).get("bare", 0.0))])
 	return out
 
 
