@@ -361,7 +361,13 @@ func _process(delta: float) -> void:
 	var st := SideQuests.step(id) if id != &"" else {}
 	var at := Vector3.INF
 	var label := ""
-	if st.has("site"):
+	if not st.is_empty() and SideQuests.def(id).has("town"):
+		# All of it happens in a town beyond the Wall: the way there.
+		var o := BeyondTowns.frame(SideQuests.def(id).town).origin
+		var near: StringName = MainQuest.nearest_open_spawn(Vector2(o.x, o.z))
+		at = story._shaft_waypoint(near) if story else Vector3.INF
+		label = SideQuests.def(id).place
+	elif st.has("site"):
 		var spawn: StringName = st.site.spawn
 		at = story._shaft_waypoint(spawn) if story else Vector3.INF
 		label = MainQuest.shaft_for(spawn)
@@ -393,7 +399,7 @@ func _put_signs() -> void:
 			want[q.giver] = "!"
 	for id in SideQuests.active():
 		var st := SideQuests.step(id)
-		if st.get("kind", "") == "talk":
+		if st.get("kind", "") == "talk" and not SideQuests.def(id).has("town"):
 			for k in [st.npc, st.get("also", "")]:
 				if k != "":
 					want[k] = "?"

@@ -11,6 +11,8 @@ const Bounty := preload("res://scripts/quests/bounty_data.gd")
 const Contracts := preload("res://scripts/quests/contract_gen.gd")
 const Rogue := preload("res://scripts/quests/quest_rogue.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const Tales := preload("res://scripts/quests/towns/town_tales.gd")
+const Towns := preload("res://scripts/quests/towns/town_beyond.gd")
 const ADVENTURER := "res://scenes/characters/adventurer.tscn"
 const NEAR := 170.0
 const FAR := 260.0
@@ -19,6 +21,7 @@ var beyond: Node
 var player: Node3D
 var gen: BeyondWorldGen
 var dialogue: DialogueBox
+var towns: Node3D        # the three towns' questlines (towns/town_beyond.gd)
 var hud: CanvasLayer
 
 var _live := {}        # quest id -> {step, at, nodes, mobs, uses, who, rogue}
@@ -43,6 +46,10 @@ func _ready() -> void:
 	dialogue = DialogueBox.new()
 	dialogue.player = player
 	add_child(dialogue)
+	towns = Towns.new()
+	towns.q = self
+	towns.name = "Towns"
+	add_child(towns)
 	await get_tree().create_timer(1.2).timeout
 	SideQuests.changed.connect(func() -> void: _t = 0.0)
 	set_process(true)
@@ -55,7 +62,9 @@ var _started := false
 # --------------------------------------------------------------------- places
 
 ## Ground you can stand on near a step's site: flat, dry, off the trails' camps.
-func site_at(id: StringName, st: Dictionary) -> Vector3:
+func site_at(_id: StringName, st: Dictionary) -> Vector3:
+	if st.site.has("town"):
+		return towns.place(st.site).origin
 	var key := "%s/%s" % [st.site.spawn, st.site.off]
 	if not _spots.has(key):
 		var base: Vector3 = beyond.spawn_position(st.site.spawn)
@@ -64,16 +73,22 @@ func site_at(id: StringName, st: Dictionary) -> Vector3:
 	return _spots[key]
 
 
-func ground(p: Vector3) -> Vector3:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 60.0, p.z), Vector3(p.x, p.y - 120.0, p.z), 1)
+## `up`: how far above `p` to start looking down (a little, under a roof).
+func ground(p: Vector3, up := 60.0) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + up, p.z), Vector3(p.x, p.y - 120.0, p.z), 1)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		return hit.position
 	return Vector3(p.x, gen.height_at(p.x, p.z), p.z)
 
 
-func around(at: Vector3, r: float, a: float) -> Vector3:
-	return ground(at + Vector3(cos(a) * r, 0, sin(a) * r))
+func around(at: Vector3, r: float, a: float, up := 60.0) -> Vector3:
+	return ground(at + Vector3(cos(a) * r, 0, sin(a) * r), up)
+
+
+## Things in a town may stand under a roof or a deck.
+static func _low(st: Dictionary) -> float:
+	return 1.5 if st.site.has("town") else 60.0
 
 
 # ----------------------------------------------------------------------- loop
@@ -117,12 +132,16 @@ func _clear(id: StringName) -> void:
 	for m in l.mobs:
 		if is_instance_valid(m) and not l.get("leave_mobs", false):
 			m.queue_free()
+	if l.has("town"):
+		towns.clear(l.step, l)
 
 
 func _set_up(id: StringName, st: Dictionary) -> void:
-	var at := ground(site_at(id, st))
+	var at := ground(site_at(id, st), _low(st))
 	var l := {"step": st.id, "at": at, "nodes": [], "mobs": [], "uses": []}
 	_live[id] = l
+	if st.site.has("town"):
+		l["town"] = st.site.town
 	match st.kind:
 		"find":
 			_set_up_find(id, st, l)
@@ -141,6 +160,8 @@ func _set_up(id: StringName, st: Dictionary) -> void:
 			l.nodes.append(rg)
 			l["rogue"] = rg
 			add_child(rg)
+		_:
+			towns.set_up(id, st, l)
 
 
 func _tick(id: StringName, st: Dictionary, l: Dictionary) -> void:
@@ -169,14 +190,24 @@ func _set_up_find(id: StringName, st: Dictionary, l: Dictionary) -> void:
 	rng.seed = hash(String(id) + st.id)
 	var turn := rng.randf() * TAU
 	var order: Array = []
+	l["spots"] = []
 	for i in n:
 		var r := float(st.get("spread", 0.0)) * rng.randf_range(0.45, 1.0)
-		var p := around(l.at, r, turn + i * TAU / n + rng.randf_range(-0.3, 0.3))
+		var a := turn + i * TAU / n + rng.randf_range(-0.3, 0.3)
+		var p := l.at as Vector3
+		if st.has("ring"):      # round the whole town, one after another
+			var mid := BeyondTowns.frame(st.site.town).origin
+			var from := l.at - mid as Vector3
+			p = ground(mid + from.normalized().rotated(Vector3.UP, i * TAU / n) * float(st.ring))
+		elif r > 0.0:
+			p = around(l.at, r, a, 60.0 if r > 9.0 else _low(st))
+		l.spots.append(p)
 		if i in found:
 			continue
 		order.append(i)
 		var first := order.size() == 1
-		var node := _prop(l, st.get("prop", "crate"), p, rng.randf() * TAU)
+		var prop: Variant = st.get("prop", "crate")
+		var node := _prop(l, prop[i] if prop is Array else prop, p, rng.randf() * TAU)
 		if st.get("seq", false) and not first:
 			node.visible = false
 		l.uses.append({"at": p, "r": 2.6, "text": st.get("verb", "Take it"), "node": node, "run": _take.bind(id, st, l, i, node),
@@ -195,21 +226,28 @@ func _take(id: StringName, st: Dictionary, l: Dictionary, i: int, node: Node3D) 
 			u.node.visible = true
 			break
 	var each: Array = st.get("each", [])
+	if l.has("town"):
+		towns.taken(st, l, i)
 	if not each.is_empty():
-		await dialogue.say(each[mini(n, each.size() - 1)])
+		# Things that differ have words of their own; the rest come in order.
+		await _say(each[mini(i if st.get("prop") is Array else n, each.size() - 1)])
 	if last:
 		await _end_step(id, st, l)
 
 
 ## Words at the end of a step, the choice if it has one, and on to the next.
+func _say(lines: Array) -> void:
+	await dialogue.say(Tales.said(lines))
+
+
 func _end_step(id: StringName, st: Dictionary, l: Dictionary, lines_key := "done_lines") -> void:
 	if st.has(lines_key):
-		await dialogue.say(st[lines_key])
+		await _say(st[lines_key])
 	var o := {}
 	if st.has("options"):
 		o = st.options[await dialogue.ask(st.get("speaker", ""), st.get("ask", "..."), st.options.map(func(x): return x.text))]
 		if o.has("lines"):
-			await dialogue.say(o.lines)
+			await _say(o.lines)
 		if o.get("pick", "x") == "":
 			return
 	l["leave_mobs"] = true
@@ -259,10 +297,13 @@ func _keep_fight(id: StringName, st: Dictionary, l: Dictionary) -> void:
 		return
 	var base := randf() * TAU
 	var wave := mini(owed, 3)
+	if st.has("last") and owed > 1:
+		wave = mini(owed - 1, 3)
 	for i in wave:
 		var far: bool = st.get("outside", false)
 		var p := around(l.at, randf_range(26.0, 34.0) if far else randf_range(4.0, 13.0), base + i * TAU / wave + randf_range(-0.3, 0.3))
-		var m := _mob(l, st.mobs.pick_random(), p, l.at, 1 if st.has("elite") else 0, st.get("elite", ""))
+		var final: bool = st.has("last") and owed == 1
+		var m := _mob(l, st.last.mob if final else st.mobs.pick_random(), p, l.at, 1 if st.has("elite") or final else 0, st.last.title if final else st.get("elite", ""))
 		if far:
 			m.target = player
 		m.died.connect(func(_m: Mob) -> void:
@@ -327,7 +368,7 @@ func _set_up_person(id: StringName, st: Dictionary, l: Dictionary) -> void:
 func _meet(id: StringName, st: Dictionary, l: Dictionary) -> void:
 	if not st.who.has("mob"):
 		face(l.who, player.global_position)
-	await dialogue.say(st.lines)
+	await _say(st.lines)
 	if st.kind == "escort":
 		l["walking"] = true
 		l["keep"] = true
@@ -387,7 +428,7 @@ func _walk_home(id: StringName, st: Dictionary, l: Dictionary) -> void:
 func _riddle(id: StringName, st: Dictionary, l: Dictionary) -> void:
 	for a in st.asks:
 		if await dialogue.ask("", a[0], a[1]) != int(a[2]):
-			await dialogue.say(st.wrong_lines)
+			await _say(st.wrong_lines)
 			_guards(st, l, st.get("guards", ["local", "local"]))
 			for m in l.mobs:
 				m.target = player
@@ -458,6 +499,13 @@ func _prompts() -> void:
 			if d < u.r and d < best:
 				best = d
 				_near = u
+	for u in towns.uses.values() + [towns.home_use()]:
+		if u.is_empty() or not (u.get("who") == null or is_instance_valid(u.who)):
+			continue
+		var d2 := player.global_position.distance_to(u.who.global_position if u.has("who") else u.at)
+		if d2 < u.r and d2 < best:
+			best = d2
+			_near = u
 	if _near.is_empty() and DoorKeeper.at_hand():      # the hamlet's houses
 		_near = {"text": DoorKeeper.words(), "run": DoorKeeper.use}
 	hud.prompt.visible = not _near.is_empty()
@@ -512,6 +560,10 @@ func _point() -> void:
 				if d2 < bd:
 					bd = d2
 					at = m.global_position
+	elif SideQuests.def(id).has("town") and st.get("kind", "") in ["talk", "round"]:
+		var to: Array = towns.marker(id, st)
+		at = to[0]
+		label = to[1]
 	elif not st.is_empty():
 		var story := beyond.get_node_or_null("StoryBeyond")
 		at = story._nearest_way_back() if story else Vector3.INF

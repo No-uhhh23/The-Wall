@@ -240,6 +240,26 @@ const MOBS := {
 		],
 		"loot": [["ember_shard", 0.8], ["imp_horn", 0.3]],
 	},
+	# Only in Candlewake's last night (scripts/quests/towns/candlewake_tale.gd):
+	# no biome, so none ever roams.
+	&"snuffling": {
+		"name": "Snuffling", "plan": "biped", "biomes": [], "size": 1.25,
+		"death_fx": "embers",
+		"health": 58.0, "walk": 1.7, "run": 6.2, "aggro": 60.0, "leash": 90.0,
+		"temperament": "aggressive", "poise": 12.0, "pack": [1, 3], "weight": 0.0,
+		"colors": {"skin": Color(0.115, 0.105, 0.13), "belly": Color(0.16, 0.14, 0.17),
+			"detail": Color(0.42, 0.30, 0.20), "eye": Color(1.0, 0.46, 0.16), "glow": Color(1.0, 0.5, 0.18)},
+		"shape": {"torso": Vector3(0.17, 0.46, 0.13), "leg_len": 0.84, "leg_r": 0.055,
+			"arm_len": 0.98, "arm_r": 0.048, "fist": 0.085, "head": 0.135, "hunch": 0.42},
+		"features": [],
+		"attacks": [
+			{"id": "pinch", "anim": "swipe", "damage": 12.0, "range": 2.4, "windup": 0.55,
+				"strike": 0.1, "hold": 0.25, "recover": 0.5, "cooldown": 1.5, "type": &"shadow", "knockback": 1.0},
+			{"id": "smother", "anim": "slam", "kind": "slam", "damage": 18.0, "range": 3.2, "radius": 2.6, "lunge": 2.0,
+				"windup": 0.9, "recover": 0.9, "cooldown": 5.0, "type": &"shadow", "weight": 0.6},
+		],
+		"loot": [["ember_shard", 0.5]],
+	},
 	&"slag_golem": {
 		"name": "Slag Golem", "plan": "biped", "biomes": [5], "size": 2.0,
 		"health": 220.0, "walk": 1.4, "run": 3.6, "aggro": 16.0, "leash": 35.0,

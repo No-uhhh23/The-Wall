@@ -259,6 +259,9 @@ func progress(id: StringName, which := -1) -> bool:
 
 
 static func goal(st: Dictionary) -> int:
+	for many in ["phrases", "people"]:
+		if st.has(many):
+			return st[many].size()
 	return int(st.get("n", st.get("spots", [0]).size()))
 
 

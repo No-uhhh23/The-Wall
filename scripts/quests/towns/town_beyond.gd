@@ -420,7 +420,7 @@ func _listen_for_you(st: Dictionary, l: Dictionary, delta: float) -> void:
 		l["warned"] = false
 	if l.loud >= 1.0:
 		l.loud = 0.0
-		var side := (p.global_position - l.at).normalized() * 9.0
+		var side: Vector3 = (p.global_position - l.at).normalized() * 9.0
 		shows.rear_up(q.ground(p.global_position + Vector3(side.x, 0, side.z)))
 		var back := BeyondTowns.spot(st.site.town, "gate").origin
 		q._run(func() -> void:
@@ -450,7 +450,7 @@ func _lean_in(st: Dictionary, l: Dictionary, delta: float) -> void:
 	var safe_r := 40.0 if ring else 3.5
 	var home: Vector3 = middle if ring else l.at
 	var reach := 78.0 if ring else float(st.get("spread", 6.0)) + 5.0
-	var here := _flat(p.global_position, home) < reach and _dark_enough(st) and not q._busy
+	var here: bool = _flat(p.global_position, home) < reach and _dark_enough(st) and not q._busy
 	if here and _lamp == null:
 		_lamp = OmniLight3D.new()
 		_lamp.light_color = Color(1.0, 0.72, 0.38)

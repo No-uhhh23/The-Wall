@@ -235,18 +235,19 @@ def design(voices, tries):
     """Casts people: the clearest reading with every word right becomes their voice."""
     import soundfile as sf
     m = load("VoiceDesign")
-    best = {}
-    for _ in range(tries):
-        got, _sr = m.generate_voice_design(text=[CAST[v][1] for v in voices], language=["English"] * len(voices),
-                                           instruct=[CAST[v][0] for v in voices])
-        for v, a in zip(voices, got):
-            mark = clarity(a) - 0.1 * missed(CAST[v][1], hear(a)) - 0.3 * (longest_gap(a) > 1.2)
-            if v not in best or mark > best[v][0]:
-                best[v] = (mark, a)
     os.makedirs(VOICES, exist_ok=True)
-    for v, (mark, a) in best.items():
-        sf.write(os.path.join(VOICES, v + ".flac"), finish(a), SR)
-        print("%-10s %.2f" % (v, mark), flush=True)
+    for i in range(0, len(voices), 4):          # four at a time fit beside other work
+        some, best = voices[i:i + 4], {}
+        for _ in range(tries):
+            got, _sr = m.generate_voice_design(text=[CAST[v][1] for v in some], language=["English"] * len(some),
+                                               instruct=[CAST[v][0] for v in some])
+            for v, a in zip(some, got):
+                mark = clarity(a) - 0.1 * missed(CAST[v][1], hear(a)) - 0.3 * (longest_gap(a) > 1.2)
+                if v not in best or mark > best[v]:
+                    best[v] = mark
+                    sf.write(os.path.join(VOICES, v + ".flac"), finish(a), SR)
+        for v, mark in best.items():
+            print("%-10s %.2f" % (v, mark), flush=True)
 
 
 def _face(m, a, middle=0.0):

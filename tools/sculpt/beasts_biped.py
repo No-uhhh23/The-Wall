@@ -427,4 +427,24 @@ def revenant_archer(d):
     return s
 
 
-RECIPES = {f.__name__: f for f in (rimeclaw, cinder_imp, slag_golem, crag_sentinel, sporecap, thornkin, sandscale_raider, barkhide_treant, rimehide_troll, fen_witch, hoodoo_gargant, revenant, revenant_shieldbearer, revenant_archer)}
+def snuffling(d):
+    """A piece of the dark that puts out candles: gaunt, sooty, its head a snuffer's cone with one ember left inside, its hands two fingers and a thumb."""
+    s = Man("snuffling", d, surf=SKIN, claws=.01, fore=.75, out=.24, nod=-.25, smooth=True, wide=1.0); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng
+    s.trunk(chest=.92, waist=.60, gaunt=True, neck=.55); s.arms(.92, low=dark(c, .3), forearm=.8); q, W, dw = s.fi, s.W_, s.dw; bk = unit(np.cross(dw, V3(1, 0, 0))); bk = bk if bk[2] > 0 else -bk
+    s.use(dark(c, .25), SKIN, 0, 1); T = lambda p, w: tuple(p) + (w * q, w * q, w * q); s.add("hand_*", L([T(W - dw * .1 * q, .42), T(W + dw * .7 * q, .52), T(W + dw * 1.1 * q, .40)]), .02)
+    for x, sg, ln in ((.30, 1, 1.), (-.05, 1, 1.12), (.12, -1, .85)):                      # thumb and fingers, about to pinch
+        a = W + dw * .9 * q + V3(x * q, 0, 0) + bk * .22 * q * sg; e = a + (dw * 1.3 + bk * .85 * sg) * q * ln; f = e + (dw * 1.35 - bk * .35 * sg) * q * ln; g = f + (dw * .62 - bk * .52 * sg) * q * ln; s.add("hand_*", L([T(a - dw * .2 * q, .24), T(e, .20), T(f, .17), T(g, .24), T(g + (dw * .16 - bk * .12 * sg) * q, .12)]), .008)
+    s.use(dark(c, .35), SKIN, 0, 1); H = s.H; K, A_ = s.K, s.A; lr = s.lr
+    s.add("thigh_*", L([tuple(s.T + V3(0, .02, 0)) + (1.25 * lr,) * 3, tuple(lerp(s.T, K, .5)) + (1.0 * lr,) * 3, tuple(K) + (.85 * lr,) * 3]), .03); s.add("knee_*", L([tuple(K) + (.85 * lr,) * 3, tuple(lerp(K, A_, .5)) + (.62 * lr,) * 3, tuple(A_) + (.42 * lr,) * 3]), .02); s.add("foot_*", L([tuple(A_) + (.44 * lr,) * 3, tuple(A_ + V3(0, -.55 * lr, .9 * lr)) + (.36 * lr, .3 * lr, .3 * lr), tuple(A_ + V3(0, -.7 * lr, 2.4 * lr)) + (.12 * lr, .10 * lr, .10 * lr)]), .015)
+    s.use(c, SKIN); s.add("head", Ball(s.hd(-.15, .55), (.52 * s.hr, .62 * s.hr, .52 * s.hr)), .03); s.add("jaw", Ball(s.hd(-.1, .3), (.2 * s.hr,) * 3), .02)
+    s.go(.0095, 6000); hr = s.hr; o = s.hd(.10, .10); ax = unit(s.up * .92 - s.fd * .55); f = unit(np.cross(V3(1, 0, 0), ax)); f = f if f[2] > 0 else -f; prof = [(1.28, -.42), (1.32, -.20), (1.20, .20), (.98, .75), (.70, 1.30), (.42, 1.80), (.20, 2.15), (.10, 2.45)]
+    iron, seg = (.13, .115, .12), 22; ring = lambda R, y, dent=0.: [o + (V3(np.cos(a), 0, 0) + f * np.sin(a)) * R * hr * (1 + dent * np.sin(a * 5 + y * 3)) + ax * y * hr for a in np.linspace(0, 6.2832, seg + 1)]
+    G = [ring(R, y, .018) for R, y in prof][::-1]; s.shell(G, "head", iron, METAL, edge=(.42, .30, .20), thick=.018)
+    s.ball(o + ax * 2.6 * hr, .13 * hr, "head", iron, METAL, seg=10, rings=7); s.tube([tuple(p) + (.045 * hr,) for p in ring(1.30, -.42)], "head", (.38, .27, .18), None, METAL, sides=6, n=seg * 2)
+    s.ball(s.hd(.42, .42), (.12 * hr, .12 * hr, .10 * hr), "head", (1, 1, 1), surf="eye", seg=9, rings=6)                # the one ember it could not put out
+    wax = V3(.72, .62, .42)
+    for i in range(12): a = r.uniform(0, 6.28); R0, l = 1.05, r.uniform(.3, .9); at = lambda y: o + (V3(np.cos(a), 0, 0) + f * np.sin(a)) * np.interp(y, [-.42, .2, .75, 1.3, 1.8], [1.33, 1.24, 1.02, .74, .46]) * hr + ax * y * hr; y0 = r.uniform(.3, 1.5); s.tube([tuple(at(y0)) + (.05 * hr,), tuple(at(y0 - l * .6)) + (.045 * hr,), tuple(at(max(y0 - l, -.4))) + (.075 * hr,), tuple(at(max(y0 - l - .1, -.45))) + (.01,)], "head", wax * .8, wax, SLIME, sides=6, n=7)
+    soot = lambda P, N, bb: s.isin("torso", "arm", "elbow", "hips", "thigh", "knee") * (.4 + .6 * back(N)); s.tufts(260, soot, .24, .013, dark(c, .2), dark(c, .55), lift=.35, flow=lambda p, n: (0, -1, -.6), jitter=.25, curl=.1); s.tufts(90, lambda P, N, bb: s.isin("hips") * 1., .42, .018, dark(c, .3), dark(c, .65), lift=.25, flow=lambda p, n: (0, -1, -.2)); return s
+
+
+RECIPES = {f.__name__: f for f in (rimeclaw, cinder_imp, slag_golem, crag_sentinel, sporecap, thornkin, sandscale_raider, barkhide_treant, rimehide_troll, fen_witch, hoodoo_gargant, revenant, revenant_shieldbearer, revenant_archer, snuffling)}
