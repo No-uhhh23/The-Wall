@@ -201,3 +201,15 @@ static func dress(a: Adventurer) -> void:
 		a.look.set_cloak_visible(false)
 		a.look.set_garb(a.get_meta("garb")[0], a.get_meta("garb")[1])
 	Wardrobe.dress(a, a.get_meta("wear"))
+	_light_shadow(a)
+
+
+## Clothes and hair throw the shadow: the face, and the skin under a shirt and
+## trousers, add nothing to it but a third of its cost.
+static func _light_shadow(a: Adventurer) -> void:
+	var worn: Node = a.look.get_node_or_null("VrmBody") if a.look else null
+	if worn == null:
+		return
+	for m: MeshInstance3D in worn.find_children("*", "MeshInstance3D", true, false):
+		if m.name == "Face" or (m.name == "Body" and a.has_meta("garb")):
+			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
