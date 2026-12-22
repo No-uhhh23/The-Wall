@@ -204,9 +204,12 @@ static func chapel(b, room: Rect2) -> void:
 		b.lights.append([at + Vector3(-sx * 0.3, 1.5, 0.6), Color(1.0, 0.6, 0.27), 1.7, 6.0])
 	# two wheels of candles over the pews
 	for z: float in [-1.6, 2.6]:
-		TownFurniture.candle_ring(tm, Vector3(ap.x, b.h1 - 1.5, z), 0.6)
-		tm.tube([Vector3(ap.x, b.h1 - 0.95, z), Vector3(ap.x, b.h1 + 0.1, z)], [0.012, 0.012], "iron", 5)
-		b.lights.append([Vector3(ap.x, b.h1 - 1.9, z), Color(1.0, 0.62, 0.3), 1.3, 6.5])
+		TownFurniture.candle_ring(tm, Vector3(ap.x, y + 3.3, z), 0.6)
+		tm.tube([Vector3(ap.x, y + 3.85, z), Vector3(ap.x, b.h1 + 0.1, z)], [0.012, 0.012], "iron", 5)
+		b.lights.append([Vector3(ap.x, y + 2.5, z), Color(1.0, 0.58, 0.25), 1.7, 5.5])
+	for k in 3:      # and a stand by every other pew
+		for sx: float in [-1.0, 1.0]:
+			W.candle_stand(tm, Vector3(ap.x + sx * (hw - 0.42), y, -1.6 + k * 2.6), 1.15)
 
 
 ## One tall window from the inside, in the window's frame (+Z into the room).
@@ -299,6 +302,30 @@ static func exchange(b, room: Rect2) -> void:
 		W.sack(tm, at + Vector3(-sx * 0.85, 0, 0.1), 40, "sackcloth", 1.15)
 		W.sack(tm, at + Vector3(-sx * 0.7, 0, 0.75), 200, "sackcloth", 1.0)
 		W.rough_ore(tm, at + Vector3(0, 0.75, 1.05), r, "gem_violet" if sx > 0 else "gem_blue")
+	# the floor: a long rug to the counter, a rope to queue along, hauls set down on the way in
+	TownFurniture.rug(tm, Vector3(0, y, -1.35), Vector2(6.2, 1.7), "rug_red")
+	for sx: float in [-1.0, 1.0]:
+		var posts := [Vector3(sx * 3.35, y, -1.9), Vector3(sx * 3.35, y, -0.75), Vector3(sx * 3.35, y, 0.4)]
+		for p: Vector3 in posts:
+			J.turned(tm, p, [Vector2(0, 0), Vector2(0.15, 0), Vector2(0.155, 0.04), Vector2(0.06, 0.08), Vector2(0.035, 0.14), Vector2(0.045, 0.5), Vector2(0.033, 0.86), Vector2(0.055, 0.9), Vector2(0.06, 0.95), Vector2(0.03, 0.99), Vector2(0, 1.0)], 12, "wood_dark")
+		for k in 2:
+			var line := []
+			for q in 9:
+				var t := q / 8.0
+				line.append(posts[k].lerp(posts[k + 1], t) + Vector3(0, 0.88 - 0.9 * t * (1.0 - t), 0))
+			tm.tube(line, line.map(func(_p: Vector3) -> float: return 0.02), "rope", 6)
+		_solid(tm, Vector3(sx * 3.35, y + 0.5, -0.75), Vector3(0.12, 1.0, 2.4), "wood")
+		var at := Vector3(sx * 4.95, y, 0.2)
+		J.plank(tm, at + Vector3(0, 0.05, 0), Vector3(1.7, 0.1, 1.25), "wood", 280 + int(sx))
+		TownFurniture.crate(tm, at + Vector3(-0.38, 0.1, -0.12), 0.8, 8 * sx)
+		TownFurniture.crate(tm, at + Vector3(0.45, 0.1, 0.12), 0.62, -11)
+		if sx > 0.0:
+			W.skull(tm, at + Vector3(-0.38, 0.92, -0.1), 160, 3.0)
+			W.sack(tm, at + Vector3(0.45, 0.73, 0.1), 60, "sackcloth", 0.8)
+		else:
+			W.pelt_pile(tm, at + Vector3(-0.38, 0.92, -0.1), r, 5)
+			W.strongbox(tm, at + Vector3(0.45, 0.74, 0.1), 14, 1.1)
+		W.rope_coil(tm, at + Vector3(0.15, 0.1, 0.5), 0.16, 3)
 	b.lights.append([Vector3(0, 2.6, 0.6), Color(1.0, 0.7, 0.4), 1.2, 6.5])
 
 
@@ -432,7 +459,8 @@ static func warden(b, _room: Rect2) -> void:
 	var y: float = b.FLOOR_TOP
 	var hw: float = b.hw - b.T
 	var hd: float = b.hd - b.T
-	_land_map(tm, Vector3(0, y + 2.18, -hd + 0.03))
+	_land_map(tm, Vector3(0, y + 2.1, -hd + 0.03))
+	_north_map(tm, Vector3(0.1, y + 3.24, -hd + 0.05))
 	_gate_board(b, Vector3(-hw + 0.03, y + 1.72, -0.18))
 	# the wardens' cloaks, boots beneath, on a rail left of the door
 	var at := Vector3(-2.55, y + 1.78, hd - 0.03)
@@ -519,6 +547,51 @@ static func _land_map(tm: TownMesh, p: Vector3) -> void:
 	# held to the wall by two hewn battens
 	J.plank(tm, Vector3(0, h + 0.02, 0.03), Vector3(w * 2.0 + 0.2, 0.08, 0.05), "wood_dark", 320, {"arris": 0.014})
 	J.plank(tm, Vector3(0, -h - 0.02, 0.03), Vector3(w * 2.0 + 0.2, 0.07, 0.05), "wood_dark", 321, {"arris": 0.014})
+	tm.pop()
+
+
+const STROKES := {"N": [[0, 0], [0, 2], [1, 0], [1, 2]], "O": [[0, 0], [0, 2], [1, 2], [1, 0], [0, 0]], "R": [[0, 0], [0, 2], [1, 2], [1, 1], [0, 1], [1, 0]], "T": [[0.5, 0], [0.5, 2], [0, 2], [1, 2]],
+	"H": [[0, 0], [0, 2], [0, 1], [1, 1], [1, 2], [1, 0]], "U": [[0, 2], [0, 0], [1, 0], [1, 2]], "M": [[0, 0], [0, 2], [0.5, 1], [1, 2], [1, 0]], "A": [[0, 0], [0.5, 2], [1, 0], [0.75, 0.8], [0.25, 0.8]],
+	"P": [[0, 0], [0, 2], [1, 2], [1, 1], [0, 1]], "E": [[1, 0], [0, 0], [0, 1], [0.8, 1], [0, 1], [0, 2], [1, 2]], "D": [[0, 0], [0, 2], [0.7, 2], [1, 1.4], [1, 0.6], [0.7, 0], [0, 0]]}
+
+
+## A newer sheet over the big one: what has been seen of the north, which is a
+## shore, a few hills, and then nothing.
+static func _north_map(tm: TownMesh, p: Vector3) -> void:
+	tm.push_at(p, 0, Vector3(0, 0, -1.6))
+	var w := 0.82
+	var h := 0.24
+	var face := [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK]
+	var at := func(u: float, v: float) -> Vector3:
+		var q := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)
+		return Vector3(q.x * w * (1.0 + 0.008 * sin(q.y * 9.0)), q.y * h * (1.0 + 0.03 * sin(q.x * 13.0)), 0.012 + 0.05 * pow(maxf(absf(q.x) - 0.7, 0.0) * 3.3, 2.0) * maxf(-q.y, 0.0))
+	for i in 20:
+		for k in 5:
+			tm.quad(at.call(i / 20.0, k / 5.0), at.call((i + 1) / 20.0, k / 5.0), at.call((i + 1) / 20.0, (k + 1) / 5.0), at.call(i / 20.0, (k + 1) / 5.0), "parchment", [], face)
+	var pen := func(pts: Array, wide: float) -> void:
+		for k in pts.size() - 1:
+			var a := Vector3(pts[k].x, pts[k].y, 0.0155)
+			var c := Vector3(pts[k + 1].x, pts[k + 1].y, 0.0155)
+			var side := (c - a).normalized().cross(Vector3.BACK) * wide
+			tm.quad(a - side, a + side, c + side, c - side, "ink", [], face)
+	var shore := []
+	for k in 26:
+		var q := k / 25.0
+		shore.append(Vector2(-0.7 + q * 1.05, -0.13 + 0.05 * sin(q * 9.0) + 0.02 * sin(q * 31.0)))
+	pen.call(shore, 0.0045)
+	for k in 6:      # the line goes on as guesses
+		var q := 0.4 + k * 0.055
+		pen.call([Vector2(q, -0.12 + 0.012 * k), Vector2(q + 0.026, -0.114 + 0.012 * k)], 0.003)
+	for c: Vector2 in [Vector2(-0.58, 0.0), Vector2(-0.5, 0.02), Vector2(-0.37, -0.03), Vector2(-0.2, -0.04)]:
+		pen.call([c + Vector2(-0.045, -0.02), c + Vector2(0, 0.045), c + Vector2(0.045, -0.02)], 0.004)
+	var x := -0.52
+	for line: Array in [["NORTH", -0.5, 0.115, 0.036], ["UNMAPPED", 0.02, 0.035, 0.03]]:
+		x = line[1]
+		for ch: String in line[0]:
+			pen.call((STROKES[ch] as Array).map(func(q: Array) -> Vector2: return Vector2(x + q[0] * line[3], line[2] + q[1] * line[3])), 0.0038)
+			x += line[3] * 1.75
+	for sx: float in [-1.0, 1.0]:
+		tm.blob(Vector3(sx * (w - 0.05), h - 0.04, 0.02), Vector3(0.014, 0.014, 0.012), "brass", 8, 5)
 	tm.pop()
 
 
