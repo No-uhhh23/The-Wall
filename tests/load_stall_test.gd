@@ -43,7 +43,8 @@ func _tick() -> void:
 			parts.append([(e[0] - t) / 1000.0, e[1] if e[1] != "" else "(between)"])
 			t = e[0]
 		parts.append([(now - t) / 1000.0, "(rest of the frame)"])
-		parts.sort_custom(func(a, b) -> bool: return a[0] > b[0])
+		if not "--in-order" in OS.get_cmdline_user_args():   # --in-order: the pieces as they came, not longest first
+			parts.sort_custom(func(a, b) -> bool: return a[0] > b[0])
 		var what := ""
 		for p in parts.slice(0, _pieces):
 			if p[0] > 2.0:
@@ -128,16 +129,26 @@ func _run() -> void:
 			if n.get_script():
 				Pace.log.append([Time.get_ticks_usec(), "before %s (%s)" % [n.name, (n.get_script() as Script).resource_path.get_file()]]))
 	if "--deferred" in OS.get_cmdline_user_args():   # markers in the message queue, to find slow deferred calls (native ones too)
-		node_added.connect(func(n: Node) -> void: Pace.mark.call_deferred("deferred before " + String(n.name)))
+		node_added.connect(func(n: Node) -> void: Pace.mark.call_deferred("deferred before %s in %s" % [n.name, n.get_parent().name if n.get_parent() else "?"]))
 	if _opt("trace", "") != "":   # --trace=SkillCaster,NPC: who adds these nodes, and what came in just before
-		var names := _opt("trace", "").split(",")
+		var names := Array(_opt("trace", "").split(","))
 		var late: Array = []
 		node_added.connect(func(n: Node) -> void:
 			late.append("%d ms %s" % [Time.get_ticks_msec() % 100000, n.name])
 			if late.size() > 12:
 				late.pop_front()
-			if names.has(String(n.name)):
+			if names.any(func(x: String) -> bool: return String(n.name).begins_with(x)):   # a name or its start
 				print("TRACE ", n.name, " after ", late, "\n   ", get_stack().slice(1).map(func(f: Dictionary) -> String: return "%s:%d" % [f.function, f.line])))
+	if "--probes" in OS.get_cmdline_user_args():   # splits the nodes' own _process: a marker after each child of the scene, two levels down
+		var probe := GDScript.new()
+		probe.source_code = "extends Node3D\nvar what := \"\"\nfunc _process(_d: float) -> void:\n\tpreload(\"res://scripts/ui/loading/load_pace.gd\").log.append([Time.get_ticks_usec(), what])\n"
+		probe.reload()
+		node_added.connect(func(n: Node) -> void:
+			var up := n.get_parent()
+			if up and current_scene and current_scene.scene_file_path.ends_with("main.tscn") and up.get_script() != probe and n.get_script() != probe and (up == current_scene or (up.get_parent() and up.get_parent() == current_scene)):
+				var p: Node = probe.new()
+				p.set("what", "_process up to " + String(n.name))
+				n.add_sibling.call_deferred(p))
 	if "--physics" in OS.get_cmdline_user_args():   # split "rest of the frame": what runs before the physics step, and the step itself
 		physics_frame.connect(func() -> void: Pace.log.append([Time.get_ticks_usec(), "(process and draw, before physics)"]))
 	process_frame.connect(_tick)

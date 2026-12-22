@@ -153,7 +153,7 @@ const MOB_LOOT := {
 	&"prism_dust": {"name": "Prism Dust", "kind": "loot", "slot": "", "rarity": "common", "weapon_type": "", "stats": {}, "value": 7, "weight": 0.1,
 		"description": "Gets in everything. Sells by the pinch."},
 	&"ram_wool": {"name": "Ram Wool", "kind": "loot", "slot": "", "rarity": "common", "weapon_type": "", "stats": {}, "value": 7, "weight": 0.8,
-		"description": "Thick and warm. The tailor on Lantern Way buys sacks of it."},
+		"description": "Thick and warm. Bram at Furs & Hides buys sacks of it."},
 	&"stonehorn": {"name": "Stonehorn", "kind": "loot", "slot": "", "rarity": "uncommon", "weapon_type": "", "stats": {}, "value": 24, "weight": 1.6,
 		"description": "A horn grown half into rock."},
 	&"runestone": {"name": "Runestone", "kind": "loot", "slot": "", "rarity": "rare", "weapon_type": "", "stats": {}, "value": 40, "weight": 1.0,

@@ -325,6 +325,60 @@ func s_map() -> void:
 			_pen([Vector2(-4.6, -3.0) + d * 0.3, Vector2(-4.6, -3.0) + d * 1.3], 0.3, k))
 
 
+## The corner of a map: torn off just past the cross.
+func map_scrap() -> void:
+	at(Vector3.ZERO, turnm(-0.3, 0.22, -0.16), func():
+		surf(K(c1.lerp(PAPER, 0.4)), 22, 22, func(u: float, v: float) -> Vector3:
+			var x := lerpf(-7.0, 6.4, v)
+			var top := 6.6
+			var low := -6.2 + 0.55 * x + 1.1 * sin(x * 1.9) + 0.5 * sin(x * 5.1)      # the tear
+			return Vector3(x + (0.5 * sin(u * 23.0) if v > 0.98 else 0.0), lerpf(top, low, u), _paper_z(x, lerpf(top, low, u)) + 1.1 * pow(maxf(v - 0.75, 0.0) * 4.0, 2.0)),
+			func(u: float, v: float) -> float: return (0.66 + 0.32 * minf(minf(minf(v, 1.0 - v), minf(u, 1.0 - u)) * 6.0, 1.0)) * (1.0 + 0.3 * ns(Vector3(u * 4.0, v * 4.0, 3))), {"two": true})
+		var red := K(Color("#a01f1c"))
+		_pen([Vector2(-1.4, 3.6), Vector2(2.8, -0.8)], 0.95, red)
+		_pen([Vector2(2.6, 3.8), Vector2(-1.2, -0.6)], 0.95, red)
+		for i in 3:
+			_pen([Vector2(-6.0 + i * 1.6, -4.2 + i * 1.3), Vector2(-5.2 + i * 1.6, -3.5 + i * 1.3)], 0.42, red)
+		_pen([Vector2(-6.0, 4.8), Vector2(-4.6, 3.4), Vector2(-4.4, 1.0)], 0.32, K(c2)))
+
+
+## Blue-washed paper, ruled and lettered in white, one place circled three times.
+func map_wardens_survey() -> void:
+	at(Vector3.ZERO, turnm(-0.3, 0.22, 0.1), func():
+		_parchment(K(Color("#2f5578")), 16.0, 19.0)
+		var pale := K(Color("#dcecf6"))
+		for i in 4:
+			_pen([Vector2(-7.0, 5.4 - i * 3.6), Vector2(0.0, 5.4 - i * 3.6), Vector2(7.0, 5.4 - i * 3.6)], 0.12, pale)
+			_pen([Vector2(-5.4 + i * 3.6, 6.2), Vector2(-5.4 + i * 3.6, 0.0), Vector2(-5.4 + i * 3.6, -6.2)], 0.12, pale)
+		_pen([Vector2(-6.6, -4.6), Vector2(-3.6, -2.0), Vector2(-3.0, 1.6), Vector2(-0.6, 3.4), Vector2(1.8, 5.8)], 0.36, pale)
+		_pen([Vector2(-5.6, 3.0), Vector2(-4.8, 4.8), Vector2(-4.0, 3.0)], 0.36, pale)
+		for r: float in [1.3, 2.1, 2.9]:
+			var c := []
+			for i in 21:
+				c.append(Vector2(2.6, -1.4) + Vector2.from_angle(TAU * i / 20.0 + r) * (r + 0.12 * sin(i * 1.7)))
+			_pen(c, 0.36, K(Color("#ffc65a")))
+		_pen([Vector2(2.0, -0.8), Vector2(3.2, -2.0)], 0.5, K(Color("#ffc65a")))
+		_pen([Vector2(3.2, -0.8), Vector2(2.0, -2.0)], 0.5, K(Color("#ffc65a"))))
+
+
+## Calfskin edged in gold leaf, a crown over the cross, and the last king's seal.
+func map_kings_chart() -> void:
+	at(Vector3.ZERO, turnm(-0.3, 0.22, 0.1), func():
+		_parchment(K(Color("#f0dca0")), 17.0, 20.0)
+		var gold := K(GOLD, "metal")
+		var red := K(c2)
+		for i: float in [-1.0, 1.0]:
+			_pen([Vector2(i * 7.4, 6.4), Vector2(i * 7.4, 0.0), Vector2(i * 7.4, -6.4)], 0.6, gold)
+			_pen([Vector2(-7.4, i * 6.4), Vector2(0.0, i * 6.4), Vector2(7.4, i * 6.4)], 0.6, gold)
+		_pen([Vector2(-2.8, 2.2), Vector2(-3.2, 5.0), Vector2(-1.4, 3.6), Vector2(0.0, 5.6), Vector2(1.4, 3.6), Vector2(3.2, 5.0), Vector2(2.8, 2.2), Vector2(-2.8, 2.2)], 0.6, gold)
+		_pen([Vector2(-1.7, 0.6), Vector2(1.7, -3.2)], 0.85, red)
+		_pen([Vector2(1.7, 0.6), Vector2(-1.7, -3.2)], 0.85, red)
+		for i in 5:
+			_pen([Vector2(-6.2 + i * 0.9, -5.0 + i * 0.7), Vector2(-5.7 + i * 0.9, -4.6 + i * 0.7)], 0.4, red)
+		at(Vector3(5.0, -4.4, 0.5), turnm(PI * 0.5), func():
+			turn(K(Color("#9a1f2a"), "gloss"), 0.0, [[2.1, 0.0], [2.2, 0.45], [1.6, 0.8], [1.3, 0.6], [0.0, 0.6]], 13)))
+
+
 ## Each map says which region it is by its little drawings.
 func _map_mark(k: String, q: Vector2) -> void:
 	var strokes: Array

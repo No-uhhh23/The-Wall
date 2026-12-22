@@ -542,8 +542,10 @@ func _build_hud() -> void:
 	_toast.anchor_bottom = 0.26
 	_toast.modulate.a = 0.0
 	_hint = _label(17)
-	_hint.anchor_top = 0.93
-	_hint.anchor_bottom = 0.93
+	_hint.anchor_top = 1.0      # over the skill slots, their XP bar and "Carrying ..."
+	_hint.anchor_bottom = 1.0
+	_hint.offset_top = -154
+	_hint.offset_bottom = -126
 	_hint.modulate = Color(1, 1, 1, 0.8)
 	_hint.visible = false
 

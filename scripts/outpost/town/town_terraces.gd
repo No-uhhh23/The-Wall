@@ -66,6 +66,7 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		var mi := tm.commit(root, "Terrace_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW
+		tm.commit_stones(root, "Terrace_%d_%d" % [key.x, key.y], VIEW)
 		await Pace.rest("terraces: commit")
 	for key in _close:
 		var mi: MeshInstance3D = (_close[key] as TownMesh).commit(root, "Stones_%d_%d" % [key.x, key.y])
@@ -81,7 +82,7 @@ func _tm(p: Vector3) -> TownMesh:
 		return _waste
 	var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
 	if not _tms.has(key):
-		_tms[key] = TownMesh.new()
+		_tms[key] = TownMesh.new().part_stones()
 	return _tms[key]
 
 

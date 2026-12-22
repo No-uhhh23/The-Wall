@@ -27,15 +27,17 @@ static var _lock := Mutex.new()
 
 
 ## [vertices, normals, uvs in metres, edge wear], three to a triangle, about the origin.
-static func shape(size: Vector3, seed_value: int, uneven := 0.05, chops := 3, arris := 0.028, lumps := 0.010, rows := 5) -> Array:
-	var key := [size, seed_value, uneven, chops, arris, rows]
+## plain: the same stone with its corners only (12 triangles), for far off and for shadows.
+static func shape(size: Vector3, seed_value: int, uneven := 0.05, chops := 3, arris := 0.028, lumps := 0.010, rows := 5, plain := false) -> Array:
+	var made_from := [size, seed_value, uneven, chops, arris, rows]
+	var key := made_from + [plain]
 	_lock.lock()
 	var got: Variant = _shapes.get(key)
 	_lock.unlock()
 	if got:
 		return got
 	var r := RandomNumberGenerator.new()
-	r.seed = hash(key)
+	r.seed = hash(made_from)
 	var h := size * 0.5
 	var thin := minf(h.x, minf(h.y, h.z))
 	var k := minf(arris, thin * 0.5)
@@ -64,6 +66,8 @@ static func shape(size: Vector3, seed_value: int, uneven := 0.05, chops := 3, ar
 	noise.fractal_octaves = 2
 	var lines: Array = [[-1.0, 1.0], [-1.0, 0.0, 1.0], [-1.0, -0.8, 0.8, 1.0], [-1.0, -0.8, 0.0, 0.8, 1.0], [-1.0, -0.86, -0.32, 0.32, 0.86, 1.0],
 		[-1.0, -0.88, -0.5, 0.0, 0.5, 0.88, 1.0]][clampi(rows, 1, 6) - 1]
+	if plain:
+		lines = [-1.0, 1.0]
 	var m := lines.size()
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
@@ -90,6 +94,11 @@ static func shape(size: Vector3, seed_value: int, uneven := 0.05, chops := 3, ar
 						var along := d.dot(pn[q])
 						if along > 0.02:
 							best = minf(best, pd[q] / along)
+					if plain:
+						gp.append(d * maxf(best * 0.99, thin * 0.3))
+						gn.append(pn[ax * 2 + (1 if s > 0.0 else 0)])
+						gw.append(0.0)
+						continue
 					var w_sum := 0.0
 					var n := Vector3.ZERO
 					for q in pn.size():
@@ -145,14 +154,23 @@ static func block(tm: TownMesh, c: Vector3, size: Vector3, key: String, rot_deg 
 	var sh := shape(sz, id % VARIANTS, uneven, 2 + (id / 7) % 4, clampf(thin * 0.12, 0.008, 0.05), clampf(thin * 0.05, 0.003, 0.03), rows)
 	var at := Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)) * Basis.from_scale(size / sz), c)
 	at = tm.xf * at
+	var shift := Transform2D(0.0, Vector2(50.0 + 100.0 * (id % 61), 0.0))
+	if tm.stones == null:
+		_lay(tm, key, sh, at, shift, taper, sz.y)
+	else:
+		_lay(tm.stones, key, sh, at, shift, taper, sz.y)
+		_lay(tm.plain_stones, key, shape(sz, id % VARIANTS, uneven, 2 + (id / 7) % 4, clampf(thin * 0.12, 0.008, 0.05), clampf(thin * 0.05, 0.003, 0.03), rows, true), at, shift, taper, sz.y)
+
+
+static func _lay(tm: TownMesh, key: String, sh: Array, at: Transform3D, shift: Transform2D, taper: float, tall: float) -> void:
 	var s := tm._surf(key)
 	var pts: PackedVector3Array = sh[0]
 	if taper != 0.0:      # a voussoir: wider at the top
 		for i in pts.size():
-			pts[i].x *= 1.0 + taper * pts[i].y / sz.y
+			pts[i].x *= 1.0 + taper * pts[i].y / tall
 	s.v.append_array(at * pts)
 	s.n.append_array(Transform3D(at.basis.orthonormalized(), Vector3.ZERO) * (sh[1] as PackedVector3Array))
-	s.uv.append_array(Transform2D(0.0, Vector2(50.0 + 100.0 * (id % 61), 0.0)) * (sh[2] as PackedVector2Array))
+	s.uv.append_array(shift * (sh[2] as PackedVector2Array))
 
 
 ## A pier, a stub of wall, a buttress: `size` filled with courses of hewn

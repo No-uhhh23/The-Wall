@@ -13,6 +13,8 @@ var _mode_buttons: Dictionary = {}
 var _status: Label
 var _title: Label
 var _subtitle: Label
+var _fresh: Dictionary = {}   # an X just read off a fragment, until the chart is there to draw it on
+var _fresh_text := ""
 
 
 func _ready() -> void:
@@ -96,6 +98,34 @@ func _process(_delta: float) -> void:
 			_status.text = ""
 			_fill_legend()
 	_view.player = _find_player() if (_mode == "beyond") == _in_beyond() else null
+	if not _fresh.is_empty() and _mode == "beyond" and _view.texture and _view.size.x > 0.0:
+		_view.draw_mark(_fresh)
+		_flash(_fresh_text)
+		_fresh = {}
+
+
+## Turns to the Beyond and draws this X (TreasureMaps mark) on it, stroke by stroke.
+func show_mark(m: Dictionary, text: String) -> void:
+	_set_mode("beyond")
+	_view.unfinished = m.key
+	_fresh = m
+	_fresh_text = text
+
+
+func _flash(text: String) -> void:
+	var l := UiTheme.label(text, "Heading")
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	l.position.y += 46
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_color_override("font_color", Color(0.4, 0.05, 0.06))
+	l.add_theme_color_override("font_outline_color", Color(0.95, 0.88, 0.72, 0.95))
+	l.add_theme_constant_override("outline_size", 10)
+	_view.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(4.0)
+	tw.tween_property(l, "modulate:a", 0.0, 0.8)
+	tw.tween_callback(l.queue_free)
 
 
 func _set_mode(m: String) -> void:
@@ -142,6 +172,14 @@ func _fill_legend() -> void:
 	_view.pins.clear()
 	_travel_section()
 	if _mode == "beyond":
+		TreasureMaps.sweep()
+		var marks := TreasureMaps.marks()
+		if not marks.is_empty():
+			_legend_header("X marks the spot")
+			for m: Dictionary in marks:
+				var region := String(BeyondWorldGen.BIOME_NAMES[int(m.region)]).trim_prefix("The ")
+				_view.pins.append({"name": TreasureMaps.label(m), "xz": TreasureMaps.xz(m), "kind": "treasure", "rank": m.rank, "key": m.key})
+				_legend_row(TreasureMaps.label(m), region, TreasureMaps.xz(m), "treasure")
 		_legend_header("Regions")
 		for r in MapCharts.beyond_regions:
 			_view.pins.append({"name": String(r.name).trim_prefix("The ").to_upper(), "xz": r.xz, "kind": "region"})
@@ -171,7 +209,7 @@ func _fill_legend() -> void:
 			_legend_header("Places")
 			for p in places:
 				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place"})
-				_legend_row(p.name, "", p.xz, "place")
+				_legend_row(p.name, p.sub, p.xz, "place")
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
@@ -320,17 +358,35 @@ func _outpost_places(outpost: Node) -> Array:
 			shaft_names[s.name] = true
 	for l in get_tree().get_nodes_in_group(Carving.GROUP):
 		var t := String(l.get_meta("place")).strip_edges()
-		if t == "" or t.length() > 28 or seen.has(t) or shaft_names.has(t) or not outpost.is_ancestor_of(l):
+		if t == "" or shaft_names.has(t) or not outpost.is_ancestor_of(l):
 			continue
 		var r := OUTPOST_RECT_CHECK
 		var p: Vector3 = l.get_meta("anchor") if not l.get_parent() is Node3D or (l.get_parent() as Node3D).global_position.length() < 0.01 else (l as Node3D).global_position
 		if not r.has_point(Vector2(p.x, p.z)):
 			continue
-		seen[t] = true
-		out.append({"name": t, "xz": Vector2(p.x, p.z)})
+		# The name is the first line; what the trade is follows on the next ones.
+		# ("Chapel of the / Long Way Home" is all name.)
+		var lines := t.split("\n", false)
+		var name := lines[0].strip_edges()
+		var sub := ""
+		for i in range(1, lines.size()):
+			var line := lines[i].strip_edges()
+			if sub == "" and line.left(1) != line.left(1).to_lower():
+				name += " " + line
+			else:
+				sub += (" " if sub else "") + line
+		# A sign has two faces, but there are two bunkhouses.
+		var xz := Vector2(p.x, p.z)
+		if seen.get(name, []).any(func(q: Vector2) -> bool: return q.distance_to(xz) < 5.0):
+			continue
+		seen[name] = seen.get(name, []) + [xz]
+		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz})
 	out.sort_custom(func(a, b): return a.xz.y > b.xz.y)
 	return out
 
+## What people look for, where the sign says it in fancier words.
+const TRADES := {"Emberforge": "blacksmith", "Wallstone Armory": "armour & shields", "Cartographer": "maps", "The Loot Exchange": "sells & buys loot",
+	"Inkwell & Quill": "books & maps", "Vell the Runesmith": "runes on weapons", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
 const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
 
 
@@ -358,6 +414,21 @@ class MapView extends Control:
 	var _paper: TextureRect
 	var _overlay: Control
 	var _tw: Tween
+	var unfinished := ""               # key of the X being drawn; hidden until its strokes go down
+	var drawn := 0.0                   # how much of it is on the paper, 0..1
+
+	## Glides to a new X, then puts it down in two strokes.
+	func draw_mark(m: Dictionary) -> void:
+		unfinished = m.key
+		drawn = 0.0
+		focus_on(TreasureMaps.xz(m), "")
+		var tw := create_tween()
+		tw.tween_interval(0.55)
+		for i in 2:
+			tw.tween_callback(UiSfx.play.bind("tab", 0.8 + i * 0.12))
+			tw.tween_method(func(v: float) -> void: drawn = v; _overlay.queue_redraw(), i * 0.5, i * 0.5 + 0.5, 0.22)
+			tw.tween_interval(0.08)
+		tw.tween_callback(func() -> void: unfinished = ""; _overlay.queue_redraw())
 
 	func _init() -> void:
 		clip_contents = true
@@ -493,9 +564,9 @@ class Overlay extends Control:
 		_taken.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind == "fallen"))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["fallen", "treasure"]))
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and p.kind in ["town", "spawn", "shaft", "place"]))
-		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "town", "spawn", "shaft", "place"]))
+		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "treasure", "town", "spawn", "shaft", "place"]))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
 			if p.kind == "wall" and s.y < size.y + 14:
@@ -534,11 +605,18 @@ class Overlay extends Control:
 						draw_colored_polygon(PackedVector2Array([c + Vector2(-5, 0), c + Vector2(0, -7), c + Vector2(5, 0), c + Vector2(4, 6), c + Vector2(-4, 6)]), Color(0.95, 0.88, 0.7))
 						draw_colored_polygon(PackedVector2Array([c + Vector2(-3.6, 0.4), c + Vector2(0, -4.8), c + Vector2(3.6, 0.4), c + Vector2(2.8, 4.8), c + Vector2(-2.8, 4.8)]), C.crimson if hl else Color(0.42, 0.2, 0.1))
 					_text_centered(hf, s + Vector2(0, -17), p.name, 15 if not hl else 17, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.9))
+				"treasure":
+					if p.key != view.unfinished:
+						_text_centered(bf, s + Vector2(0, -15 - p.rank * 2.5), p.name, 14 if not hl else 16, TreasureMaps.INK.darkened(0.25), Color(0.94, 0.88, 0.74, 0.9))
 				"place":
 					draw_circle(s, 3.5 if not hl else 5.0, Color(0.2, 0.12, 0.1))
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
 					if hl or z > 1.4:
 						_text_centered(bf, s + Vector2(0, -11), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+		for p in ordered:       # over every name and pin
+			if p.kind == "treasure":
+				TreasureMaps.draw_x(self, view.to_screen(p.xz), 6.0 + p.rank * 2.0 + (2.0 if p.name == view.highlight else 0.0),
+						TreasureMaps.INK, Color(0.95, 0.88, 0.7, 0.9), 1.0 if p.key != view.unfinished else view.drawn)
 		_more_land(hf)
 		var pl: Node3D = view.player
 		if pl and is_instance_valid(pl):

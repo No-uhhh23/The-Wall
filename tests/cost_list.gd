@@ -58,12 +58,12 @@ func _mobs() -> void:
 
 
 func _mounts() -> void:
-	for look: Dictionary in load("res://scripts/mounts/mount_catalog.gd").MOUNTS:
+	for m: Dictionary in load("res://scripts/mounts/mount_catalog.gd").MOUNTS:
 		var rig: Node3D = load("res://scripts/mounts/mount_rig.gd").new()
 		_stage.add_child(rig)
-		rig.setup(look)
+		rig.setup(m.look)
 		await _settle()
-		_row(String(look.id), rig)
+		_row(String(m.id), rig)
 		rig.free()
 
 
