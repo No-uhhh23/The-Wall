@@ -3711,5 +3711,5 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Swimming: `CharacterLook._pose_swim`. Pictures: `tests/swim_shots.gd`.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
-  `people_test` ("Ardan crossed with you") and, on a busy machine, `mount_test` ("galloping...") fail in the cloud without these changes too.
+  On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
   Sounds were measured, not listened to. Cost on a real graphics card is not measured.
