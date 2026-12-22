@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## Clothes go on one piece per frame (see _put_on), so a crowd never hitches.
 
+const NameTags := preload("res://scripts/characters/name_tags.gd")
 const SLOTS := ["chest", "head", "legs", "hands", "feet"]
 ## Worn gear protects NPCs too, but never this much.
 const NPC_ARMOR_CAP := 0.22
@@ -18,13 +19,13 @@ const NPC_ARMOR_CAP := 0.22
 ## spent standing and looking at something old instead of walking.
 const CROWD := [
 	{"id": "pilgrim", "weight": 5, "sets": ["pilgrim"], "bare": 0.1, "still": 0.6,
-		"names": ["A Pilgrim", "A Grey Pilgrim", "A Pilgrim, Barefoot", "The Last Pilgrim"]},
+		"names": ["A Pilgrim", "A Grey Pilgrim", "A Pilgrim, Barefoot", "The Last Pilgrim", "A Pilgrim, Singing", "The Pilgrim's Sister", "A Lost Pilgrim"]},
 	{"id": "gravewatch", "weight": 3, "sets": ["gravewatch"], "bare": 0.0, "still": 0.5,
-		"names": ["The Gravewatch"]},
+		"names": ["The Gravewatch", "A Grave-Warden", "The Night Digger", "Keeper of the Ninth Row"]},
 	{"id": "listener", "weight": 3, "sets": ["listener"], "bare": 0.0, "still": 0.8,
-		"names": ["One Who Listens", "A Listener"]},
+		"names": ["One Who Listens", "A Listener", "The Hushed", "One Who Heard It"]},
 	{"id": "crowfoot", "weight": 3, "sets": ["crowfoot"], "bare": 0.1, "still": 0.3,
-		"names": ["A Corpse-Finder", "Beak"]},
+		"names": ["A Corpse-Finder", "Beak", "Old Talon", "Carrion Jack", "Pluck"]},
 	{"id": "toll", "weight": 1, "sets": ["tollkeeper"], "bare": 0.0, "still": 0.7,
 		"names": ["The Tollkeeper"]},
 	{"id": "mercenary", "weight": 6, "sets": ["outrider", "bogiron", "traveler", "crowfoot"], "bare": 0.3, "still": 0.1, "mix": true, "names": []},
@@ -52,7 +53,9 @@ static func stranger(a: Node, rng: RandomNumberGenerator) -> Dictionary:
 			kind = c
 			break
 	if not (kind.names as Array).is_empty():
-		a.set("display_name", kind.names[rng.randi() % kind.names.size()])
+		var called := NameTags.unused(kind.names, rng)
+		if called != "":   # else they go by their own name
+			a.set("display_name", called)
 		a.add_to_group("strangers")
 	a.set_meta("wardrobe", kind.id)
 	_put_on(a, outfit(kind, rng))

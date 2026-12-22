@@ -5,6 +5,8 @@ extends CharacterBody3D
 ## network peer) fills in the intent fields below each frame. Keeping intent
 ## separate from movement is what will let online players drop in later.
 
+const NameTags := preload("res://scripts/characters/name_tags.gd")
+
 @export var display_name: String = "Adventurer"
 @export var body_color: Color = Color(0.75, 0.55, 0.35)
 @export var walk_speed: float = 5.0
@@ -67,6 +69,8 @@ func _ready() -> void:
 		# You know who you are: nothing over your own head, ever.
 		_name_label.text = ""
 		_name_label.visible = false
+	else:
+		NameTags.add(_name_label)
 	floor_max_angle = deg_to_rad(52.0)   # road banks and yards are walkable
 	_setup_look()
 	Combatant.attach(self)

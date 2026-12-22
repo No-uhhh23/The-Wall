@@ -455,14 +455,14 @@ func _build(slot: String) -> void:
 		if it.get("weapon_type", "") in HIP_BLADES and _look.get_slot("hip"):
 			var sheath := WeaponBuilder.scabbard(it)
 			sheath.name = "Scabbard_" + slot
-			sheath.transform = hip_carry(slot == "off_hand")
+			sheath.transform = hip_carry(slot == "off_hand", _look.full_skirt())
 			_look.get_slot("hip").add_child(sheath)
 			_scabbards[slot] = sheath
 		_place_weapon(slot)
 
 
 func _after_change(slot: String) -> void:
-	if slot == "chest" and not _drawn:
+	if slot in ["chest", "legs"] and not _drawn:
 		for w: String in _weapon_nodes:
 			_place_weapon(w)
 	_update_cloak()
@@ -487,8 +487,11 @@ const HIP_BLADES := ["dagger", "shortsword", "longsword", "saber", "rapier", "fa
 
 ## Left hip, hilt forward for a cross draw, blade swept back past the thigh.
 ## A second blade hangs the same way on the right.
-static func hip_carry(right := false) -> Transform3D:
+## Over a full skirt it lies along the skirt's slope instead of under its edge.
+static func hip_carry(right := false, full_skirt := false) -> Transform3D:
 	var s := -1.0 if right else 1.0
+	if full_skirt:
+		return Transform3D(_aim(Vector3(-0.42 * s, -0.86, 0.3), Vector3(0, 0.33, -0.94)), Vector3(-0.235 * s, 0.0, -0.01))
 	return Transform3D(_aim(Vector3(0.22 * s, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235 * s, 0.02, -0.04))
 
 
@@ -542,7 +545,9 @@ func _place_weapon(slot: String) -> void:
 				xf = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.04, back + 0.05))
 			"dagger", "shortsword", "longsword", "saber", "rapier", "falchion":
 				bone_name = "hip"
-				xf = hip_carry(slot == "off_hand")
+				xf = hip_carry(slot == "off_hand", _look.full_skirt())
+				if is_instance_valid(_scabbards.get(slot)):
+					_scabbards[slot].transform = xf
 			"axe", "hammer", "mace":
 				# Slung flat across the back, haft over the right shoulder: on the
 				# hip the head swung through the leg.

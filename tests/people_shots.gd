@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
 ##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon]] ... [--views=front,three,side,back,face,bust] [--run]
-## name is an armour set, "garb" (the class's own clothes) or "bare".
+## name is an armour set, "garb" (the class's own clothes), "bare" or lily:apothecary:female.
 ## All names stand in one row per picture; --run poses them mid-stride.
 
 const VIEWS := {"front": [PI, 0.95, 2.05], "three": [PI * 0.82, 0.95, 2.05], "side": [PI * 0.5, 0.95, 2.05], "back": [0.15, 0.95, 2.05],
@@ -57,6 +57,7 @@ func _go() -> void:
 		look.class_id = who[i][1] if who[i].size() > 1 else "metal"
 		look.sex = who[i][2] if who[i].size() > 2 else "male"
 		look.animate = not run
+		look.is_lily = who[i][0] == "lily"
 		b.add_child(look)
 		var feet := CollisionShape3D.new()
 		feet.shape = CapsuleShape3D.new()
@@ -76,7 +77,7 @@ func _go() -> void:
 			look.set_cloak_visible(false)
 			for s in look.GARB_SLOTS:
 				look.set_covered(s, true)
-		elif who[i][0] != "garb":
+		elif not who[i][0] in ["garb", "lily"]:
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
 		if who[i].size() > 3:

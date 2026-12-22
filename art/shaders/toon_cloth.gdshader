@@ -6,6 +6,10 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/dark_floor.gdshaderinc"
+
+// Living things set this so their darkest paint never turns flat black (dark_floor).
+uniform float darkest : hint_range(0.0, 0.3) = 0.0;
 
 group_uniforms surface;
 uniform vec4 base_color : source_color = vec4(0.55, 0.1, 0.12, 1.0);
@@ -46,6 +50,9 @@ void vertex() {
 
 void fragment() {
 	vec3 c = (FRONT_FACING ? base_color.rgb : inner_color.rgb) * texture(albedo_texture, UV * uv_scale).rgb;
+	if (darkest > 0.0) {
+		c = dark_floor(c, darkest);
+	}
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
 	}
