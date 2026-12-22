@@ -51,7 +51,7 @@ func _walk(p: Adventurer, dir: Vector3, ticks: int, sprint := false) -> void:
 
 ## Every uniform the script sets must exist in the shader, and sizes must match.
 func _check_shader() -> void:
-	var code := FileAccess.get_file_as_string("res://art/shaders/water_pbr.gdshader")
+	var code := FileAccess.get_file_as_string("res://art/shaders/include/water_touch.gdshaderinc")
 	var src := FileAccess.get_file_as_string("res://scripts/water/water_world.gd")
 	var re := RegEx.create_from_string("set_shader_parameter\\(\"(\\w+)\"")
 	var missing := []
@@ -60,7 +60,7 @@ func _check_shader() -> void:
 			missing.append(m.get_string(1))
 	_check(missing.is_empty(), "shader has every uniform the script sets %s" % [missing])
 	_check(code.contains("touch_rings[%d]" % Water.MAX_RINGS) and code.contains("touch_bodies[%d]" % Water.MAX_BODIES)
-		and code.contains("touch_wakes[%d]" % Water.MAX_BODIES), "array sizes match the shader")
+		and code.contains("touch_trails[%d]" % Water.MAX_TRAILS) and code.contains("touch_path[%d]" % Water.MAX_PATH), "array sizes match the shader")
 
 
 func _initialize() -> void:
@@ -136,8 +136,20 @@ func _beyond() -> void:
 		"the lake shader knows where the player is")
 	await _walk(p, Vector3(1, 0, 0), 180, true)
 	_check(_heard(&"stroke", p) >= 2, "swim strokes: %d" % _heard(&"stroke", p))
-	var wakes: PackedVector4Array = lake.get_shader_parameter("touch_wakes")
-	_check(wakes[0].z > 1.5 and wakes[0].x > 0.8, "a wake follows the heading (%.1f m/s)" % wakes[0].z)
+	var info: PackedVector4Array = lake.get_shader_parameter("touch_trails")
+	var path: PackedVector4Array = lake.get_shader_parameter("touch_path")
+	var old: Vector4 = path[int(info[0].x)]
+	_check(int(lake.get_shader_parameter("touch_trail_count")) >= 1 and info[0].y > 4.0 and old.z > 1.0
+		and old.x < p.global_position.x - 2.0, "a wake lies along the path travelled (%d points, %.1f m back)" % [int(info[0].y), p.global_position.x - old.x])
+	var spot := Vector2(old.x, old.y)
+	await _walk(p, Vector3(0, 0, 1), 20, true)
+	info = lake.get_shader_parameter("touch_trails")
+	path = lake.get_shader_parameter("touch_path")
+	var stays := false
+	for i in int(info[0].y):
+		var q := path[int(info[0].x) + i]
+		stays = stays or Vector2(q.x, q.y).distance_to(spot) < 0.01 or (q.x < p.global_position.x - 1.0 and absf(q.y - spot.y) < 0.6)
+	_check(stays, "turning leaves the old wake where it was made")
 	var plunge := _strongest(&"enter", p)
 
 	# A small hop makes a smaller splash than the dive.

@@ -149,10 +149,13 @@ func _pool(q: Dictionary, i: int) -> void:
 	m.shader = preload("res://art/shaders/cave_pool.gdshader")
 	m.set_shader_parameter("room", load("res://art/cave/pool_%d.webp" % i))
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	m.set_shader_parameter("half_pool", Vector2(minf(p[2], p[3]), minf(p[2], p[3])))
 	_pools.append(m)
 	var mi := MeshInstance3D.new()
 	mi.name = "Pool%d" % i
-	mi.mesh = st.commit()
+	var mesh := st.commit()
+	mesh.surface_set_name(0, "cave_water")      # WaterWorld finds it by this, and people make waves in it
+	mi.mesh = mesh
 	mi.material_override = m
 	mi.position = c
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
