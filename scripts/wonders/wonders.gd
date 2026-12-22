@@ -144,6 +144,7 @@ func _process(delta: float) -> void:
 ## Builds one now (tests call this directly).
 func _make(id: String) -> Wonder:
 	_busy = true
+	Pace.build_in_play()     # what it builds with rest() goes up in slices
 	var little := small.has(id)
 	var d := SmallCatalog.get_def(id) if little else WonderCatalog.get_def(id)
 	var w: Wonder = load("res://scripts/wonders/%s/%s.gd" % ["small" if little else "kinds", d.script]).new()
@@ -175,14 +176,17 @@ func _make(id: String) -> Wonder:
 		await get_tree().process_frame
 	w.set_meta("models", wait.map(func(path: String) -> Resource: return ResourceLoader.load_threaded_get(path)))
 	if not is_instance_valid(w):
+		Pace.built_in_play()
 		return null
 	await w.build()
 	if is_instance_valid(w):
 		w.built = true
+		BeyondReach.fit(w)
 		if spots.has(id):   # no place without something to find
 			await get_tree().physics_frame
 			if is_instance_valid(w):
 				await PlaceFinds.fill(w, [], {"radius": minf(float(d.room), 24.0), "small": 2, "main": false})
+	Pace.built_in_play()
 	_busy = false
 	return w
 

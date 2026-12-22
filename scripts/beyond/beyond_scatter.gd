@@ -13,6 +13,7 @@ const GRID := 8.0            # one placement attempt per GRID x GRID metres
 const REMAINS := preload("res://scripts/beyond/beyond_remains.gd")
 const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
 const ROCK_RANGE := 2600.0
+const IN_SIGHT := 200.0      # drawn to this many times its size
 
 enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG,
 	HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE, POOL,
@@ -90,6 +91,7 @@ func _plant(title: String, first: int, last: int) -> void:
 	plants = PlantField.new()
 	plants.name = title
 	plants.tree_range = TREE_RANGE
+	plants.cell = CELL           # far trees are a handful of triangles each: fewer draws matter more than tight culling
 	plants.ground = gen.height_at
 	add_child(plants)
 	# Where everything stands is worked out on all cores (each cell with its own
@@ -134,8 +136,12 @@ const PLAN_VERSION := 10
 func _plan_all(cells: int, first: int, last: int) -> Array:
 	var out: Array = []
 	out.resize(cells * (last - first))
+	var lock := Mutex.new()       # one array filled from many threads
 	var job := func(idx: int) -> void:
-		out[idx] = _plan_cell(idx % cells, first + idx / cells)
+		var cell := _plan_cell(idx % cells, first + idx / cells)
+		lock.lock()
+		out[idx] = cell
+		lock.unlock()
 	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "scatter plan"))
 	return out
 
@@ -205,8 +211,10 @@ func _build_cell(cell: Dictionary) -> void:
 		mm.mesh = _frozen_pools[v - 8] if kind == Kind.POOL and v >= 8 else _meshes[kind][v]
 		mm.instance_count = list.size()
 		await Pace.rest("scatter: kind")
+		var biggest := 0.0
 		for n in list.size():
 			mm.set_instance_transform(n, list[n][0])
+			biggest = maxf(biggest, (list[n][0] as Transform3D).basis.get_scale().length())
 			var col: Color = list[n][1]
 			mm.set_instance_color(n, col.srgb_to_linear() if _art else col)
 		var mmi := MultiMeshInstance3D.new()
@@ -215,6 +223,8 @@ func _build_cell(cell: Dictionary) -> void:
 		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN, Kind.SALT, Kind.STACK] else TREE_RANGE
 		if kind == Kind.SUCCULENT or kind == Kind.POOL:
 			far = 500.0
+		# no farther than its biggest stone is still a few pixels high (0.58: length of a scale of 1, 1, 1)
+		far = minf(far, CELL * 0.71 + biggest * 0.58 * mm.mesh.get_aabb().size.length() * IN_SIGHT)
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 100.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF

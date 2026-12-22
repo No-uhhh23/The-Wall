@@ -149,6 +149,9 @@ func _finish_loading() -> void:
 		_art.toonify_tree(landmarks)
 		_art.toonify_tree(spawns_root)
 		await Pace.rest("beyond: toonify")
+	for l in landmarks.get_children():
+		BeyondReach.fit(l)
+		await Pace.rest("beyond: toonify")
 	player = PLAYER_SCENE.instantiate()
 	if Pace.active:
 		player.process_mode = Node.PROCESS_MODE_DISABLED   # until the land is whole
@@ -257,6 +260,9 @@ func _make_way_back(marker: Marker3D) -> void:
 	marker.add_child(root)
 	var spawn := StringName(marker.name)
 	await root.build(spawn, gen, terrain.material)
+	if not is_instance_valid(root):
+		return
+	BeyondReach.fit(root, BeyondReach.GATE)
 	root.area.body_entered.connect(func(b: Node3D) -> void:
 		if ready_to_play and b == player and b.has_node("PlayerController"):
 			_go_home(spawn))
