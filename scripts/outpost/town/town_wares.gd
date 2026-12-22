@@ -179,7 +179,7 @@ static func sausages(tm: TownMesh, a: Vector3, b: Vector3, n: int = 6) -> void:
 		var p0 := a.lerp(b, t0) + Vector3(0, -sin(t0 * PI) * 0.25, 0)
 		var p1 := a.lerp(b, t1) + Vector3(0, -sin(t1 * PI) * 0.25, 0)
 		var mid := (p0 + p1) / 2 + Vector3(0, -0.04, 0)
-		tm.tube([p0, mid, p1], [0.012, 0.028, 0.012], "meat_dark", 6)
+		tm.tube([p0, p0.lerp(p1, 0.12) - Vector3(0, 0.022, 0), mid, p0.lerp(p1, 0.88) - Vector3(0, 0.022, 0), p1], [0.006, 0.024, 0.029, 0.024, 0.006], "meat", 6)
 
 
 static func keg_tap(tm: TownMesh, p: Vector3, yaw: float) -> void:
@@ -413,6 +413,10 @@ static func open_book(tm: TownMesh, p: Vector3, yaw: float, s := 1.0, cover := "
 		for i in 4:
 			var a: Vector3 = pts[i]
 			var b: Vector3 = pts[i + 1]
+			if sx > 0:      # (its face up on both sides)
+				var c := a
+				a = b
+				b = c
 			tm.quad(a + Vector3(0, 0, -0.135 * s), b + Vector3(0, 0, -0.135 * s), b + Vector3(0, 0, 0.135 * s), a + Vector3(0, 0, 0.135 * s), "parchment")
 			tm.quad(a + Vector3(0, -0.01, -0.135 * s), b + Vector3(0, -0.01, -0.135 * s), b + Vector3(0, 0, -0.135 * s), a + Vector3(0, 0, -0.135 * s), "parchment")
 	# a few lines of ink
@@ -984,13 +988,53 @@ static func scissors(tm: TownMesh, p: Vector3, yaw: float) -> void:
 
 
 static func folded_cloth(tm: TownMesh, p: Vector3, yaw: float, rng: RandomNumberGenerator, n := 4) -> void:
+	## A stack of folded lengths, none quite the size of the next.
 	var y := 0.0
+	var last := -1
 	for k in n:
-		var m: String = ["cloth_red", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_gold", "cloth_teal", "cloth_rose"][rng.randi() % 8]
-		_at(tm, p + Vector3(0, y, 0), yaw + rng.randf_range(-8, 8))
-		tm.blob(Vector3(0, 0.03, 0), Vector3(0.22, 0.035, 0.16), m, 8, 3)
+		var pick := rng.randi() % 8
+		if pick == last:
+			pick = (pick + 3) % 8
+		last = pick
+		var m: String = ["cloth_red", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_gold", "cloth_teal", "cloth_rose"][pick]
+		_at(tm, p + Vector3(rng.randf_range(-0.012, 0.012), y, rng.randf_range(-0.01, 0.01)), yaw + rng.randf_range(-7, 7))
+		y += _folded(tm, Vector2(rng.randf_range(0.17, 0.205), rng.randf_range(0.125, 0.15)), rng.randf_range(0.045, 0.062), m, rng) - 0.004
 		tm.pop()
-		y += 0.055
+
+
+## One folded length on the ground plane: soft corners, the folds showing as
+## creases all round, a top that sinks a little. Returns how high it is.
+static func _folded(tm: TownMesh, half: Vector2, h: float, mat: String, rng: RandomNumberGenerator) -> float:
+	const N := 16
+	const LEVELS := [[0.0, -0.012], [0.12, 0.0], [0.34, -0.011], [0.41, 0.0], [0.60, 0.0], [0.66, -0.012], [0.73, 0.0], [1.0, -0.015]]
+	var wob := PackedFloat32Array()
+	for i in N:
+		wob.append(rng.randf_range(-0.004, 0.005))
+	var tilt := rng.randf_range(-0.006, 0.006)
+	var rows := []
+	for l: Array in LEVELS:
+		var row := []
+		for i in N:
+			var a := TAU * (i + 0.5) / N
+			var c := cos(a)
+			var s := sin(a)
+			var out := Vector2(signf(c) * pow(absf(c), 0.32), signf(s) * pow(absf(s), 0.32))
+			var r := Vector2(half.x + float(l[1]) + wob[i], half.y + float(l[1]) + wob[(i + 5) % N])
+			row.append(Vector3(out.x * r.x, h * float(l[0]) + tilt * out.x * float(l[0]), out.y * r.y))
+		rows.append(row)
+	for l in rows.size() - 1:
+		for i in N:
+			var i2 := (i + 1) % N
+			tm.quad(rows[l][i], rows[l + 1][i], rows[l + 1][i2], rows[l][i2], mat)
+	var top: Array = rows[-1]
+	var mid := []
+	for v: Vector3 in top:
+		mid.append(Vector3(v.x * 0.62, v.y + 0.002, v.z * 0.62))
+	for i in N:
+		var i2 := (i + 1) % N
+		tm.quad(top[i], mid[i], mid[i2], top[i2], mat)
+		tm.tri(mid[i], Vector3(0, h - 0.004, 0), mid[i2], mat)
+	return h
 
 
 static func pelt(tm: TownMesh, p: Vector3, yaw: float, mat := "fur", s := 1.0, rng: RandomNumberGenerator = null) -> void:
@@ -1176,11 +1220,43 @@ static func cushion_relic(tm: TownMesh, p: Vector3, relic: String, rng: RandomNu
 # ---------------------------------------------------------------- market stalls
 
 static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length := 0.7) -> void:
+	## A bolt lying along X, its middle at p: wound unevenly on a wooden core,
+	## the loose end trailing over the front.
 	_at(tm, p, yaw)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(length / 2, 0.07, 0)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.065, 0), Vector2(0.07, 0.01), Vector2(0.07, length - 0.01), Vector2(0.065, length), Vector2(0, length)], 10, mat)
-	tm.cyl(Vector3(0, -0.02, 0), 0.02, length + 0.04, "wood", 5)
+	var seed_at := absf(p.x * 7.3 + p.y * 31.0 + p.z * 17.0)
+	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(-length / 2, 0.07, 0)))
+	var profile := [Vector2(0, 0.012), Vector2(0.022, 0.012), Vector2(0.028, 0.003), Vector2(0.036, 0.012), Vector2(0.044, 0.002), Vector2(0.052, 0.01), Vector2(0.06, 0.0)]
+	for k in 7:
+		var t := k / 6.0
+		profile.append(Vector2(0.069 + 0.0022 * sin(seed_at + t * 8.0), 0.008 + t * (length - 0.016)))
+	for k in 7:
+		var e: Vector2 = profile[6 - k]
+		profile.append(Vector2(e.x, length - e.y))
+	tm.lathe(Vector3.ZERO, profile, 14, mat)
+	tm.cyl(Vector3(0, -0.03, 0), 0.018, length + 0.06, "wood", 6)
 	tm.pop()
+	var line := [Vector2(0.075, 60.0), Vector2(0.080, 38.0), Vector2(0.081, 15.0), Vector2(0.081, -8.0), Vector2(0.079, -30.0)]
+	var rows := []
+	for q: Vector2 in line:
+		rows.append(Vector2(0.07 + q.x * sin(deg_to_rad(q.y)), q.x * cos(deg_to_rad(q.y))))
+	var cols := 6
+	var grid := []
+	for r in rows.size():
+		var row := []
+		for c in cols + 1:
+			var u := float(c) / cols
+			var sag := 0.004 * sin(seed_at * 3.0 + u * 9.0) * r / 4.0
+			row.append(Vector3((u - 0.5) * length * (0.985 - 0.01 * r), rows[r].x + (sag if r == rows.size() - 1 else 0.0), rows[r].y + sag))
+		grid.append(row)
+	for r in grid.size() - 1:
+		for c in cols:
+			var uvs := []
+			var ns := []
+			for g: Vector2i in [Vector2i(r, c), Vector2i(r + 1, c), Vector2i(r + 1, c + 1), Vector2i(r, c + 1)]:
+				var a := deg_to_rad((line[g.x] as Vector2).y)
+				uvs.append(Vector2(seed_at + grid[g.x][g.y].x, -0.08 * a))
+				ns.append(Vector3(0, sin(a), cos(a)))
+			tm.quad(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1], mat, uvs, ns)
 	tm.pop()
 
 
@@ -1196,6 +1272,11 @@ static func cuirass(tm: TownMesh, p: Vector3, yaw: float, metal := "steel") -> v
 	for sx in [-1, 1]:
 		tm.blob(Vector3(sx * 0.2, 0.6, 0), Vector3(0.09, 0.06, 0.1), metal, 7, 4)
 	tm.pop()
+
+
+## The stall itself, and its own versions of a few wares (loaded late: it uses us too).
+static func _market() -> GDScript:
+	return load("res://scripts/outpost/town/market_stall.gd")
 
 
 ## What a market stall sells, laid out in the stall's frame (counter top at
@@ -1219,36 +1300,36 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	match kind:
 		"plate":
 			_zoom(tm, Vector3(xs[0] + 0.1, top, cz))
-			cuirass(tm, Vector3(xs[0] + 0.1, top, cz), 10)
+			_market().cuirass(tm, Vector3(xs[0] + 0.1, top, cz), 10, "steel")
 			tm.pop()
 			_zoom(tm, Vector3(xs[1] + 0.15, top, cz + 0.1))
-			helmet(tm, Vector3(xs[1] + 0.15, top, cz + 0.1), -20, "steel", "cloth_crimson")
+			_market().helm(tm, Vector3(xs[1] + 0.15, top, cz + 0.1), -20, "steel", 1)
 			tm.pop()
 			_zoom(tm, Vector3(xs[3] - 0.1, top, cz - 0.05))
-			helmet(tm, Vector3(xs[3] - 0.1, top, cz - 0.05), 25, "iron")
+			_market().helm(tm, Vector3(xs[3] - 0.1, top, cz - 0.05), 25, "iron", 2)
 			tm.pop()
 			_zoom(tm, Vector3(xs[4] - 0.1, top, cz))
-			cuirass(tm, Vector3(xs[4] - 0.1, top, cz), -15, "iron")
+			_market().cuirass(tm, Vector3(xs[4] - 0.1, top, cz), -15, "iron")
 			tm.pop()
-			mail_shirt(tm, Vector3(-0.9, 2.05, back), 0)
+			_market().hauberk(tm, Vector3(-0.9, 2.05, back))
 			heater_shield(tm, Vector3(0.9, 1.75, back + 0.02), 0, "cloth_red", 0.9)
 			for x in [-1.1, 1.1]:
-				helmet(tm, Vector3(x, shelf, -0.82), rng.randf_range(-30, 30), "brass")
+				_market().helm(tm, Vector3(x, shelf, -0.82), rng.randf_range(-30, 30), "brass", 0)
 		"blades":
 			# a slanted display board, so the blades face the street instead of lying flat
-			tm.box(Vector3(0, top + 0.2, cz - 0.02), Vector3(w * 0.72, 0.03, 0.52), "wood_dark", Vector3(35, 0, 0), false)
-			tm.box(Vector3(0, top + 0.21, cz - 0.02), Vector3(w * 0.7, 0.012, 0.5), "cloth_crimson", Vector3(35, 0, 0), false)
+			tm.box(Vector3(0, top + 0.13, cz - 0.02), Vector3(w * 0.72, 0.03, 0.52), "wood_dark", Vector3(20, 0, 0), false)
+			tm.box(Vector3(0, top + 0.145, cz - 0.02), Vector3(w * 0.7, 0.012, 0.5), "cloth_crimson", Vector3(20, 0, 0), false)
 			for sx in [-1, 1]:
-				tm.box(Vector3(sx * w * 0.34, top + 0.17, cz - 0.17), Vector3(0.04, 0.3, 0.04), "wood_dark", Vector3.ZERO, false)
+				tm.box(Vector3(sx * w * 0.34, top + 0.09, cz - 0.17), Vector3(0.04, 0.18, 0.04), "wood_dark", Vector3.ZERO, false)
 			for k in 5:
 				var x := -w * 0.3 + k * w * 0.15
 				if k % 2 == 0:
-					_zoom(tm, Vector3(x, top + 0.2, cz + 0.05))
-					sword(tm, Vector3(x, top + 0.2, cz + 0.05), 0, Vector3(-55, 0, 0), rng.randf_range(0.42, 0.5), ["steel", "steel", "iron"][k % 3])
+					_zoom(tm, Vector3(x, top + 0.155, cz + 0.05))
+					sword(tm, Vector3(x, top + 0.155, cz + 0.05), 0, Vector3(-70, 0, 0), rng.randf_range(0.42, 0.5), ["steel", "steel", "iron"][k % 3])
 					tm.pop()
 				else:
-					_zoom(tm, Vector3(x, top + 0.12, cz + 0.2))
-					axe(tm, Vector3(x, top + 0.12, cz + 0.2), 0, Vector3(-55, 0, 0), 0.42)
+					_zoom(tm, Vector3(x, top + 0.10, cz + 0.2))
+					axe(tm, Vector3(x, top + 0.10, cz + 0.2), 0, Vector3(-70, 0, 0), 0.42)
 					tm.pop()
 			for sx in [-1, 1]:
 				sword(tm, Vector3(sx * 0.95 - 0.25, 1.55, back + 0.03), 0, Vector3(0, 0, -40), 0.85)
@@ -1262,7 +1343,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			coin_heap(tm, Vector3(xs[1] + 0.1, top, cz), 0.16, rng)
 			tm.pop()
 			_zoom(tm, Vector3(0.0, top, cz + 0.05))
-			helmet(tm, Vector3(0.0, top, cz + 0.05), 40, "iron")
+			_market().helm(tm, Vector3(0.0, top, cz + 0.05), 40, "iron", 1)
 			tm.pop()
 			_zoom(tm, Vector3(xs[3], top, cz))
 			gems(tm, Vector3(xs[3], top, cz), rng, 5)
@@ -1270,7 +1351,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(xs[4], top, cz))
 			strongbox(tm, Vector3(xs[4], top, cz), -15, 0.9)
 			tm.pop()
-			pelt_pile(tm, Vector3(-1.1, shelf, -0.8), rng, 2)
+			_market().hides(tm, Vector3(-1.1, shelf, -0.8), rng, 2)
 			coin_pouch(tm, Vector3(0.0, shelf, -0.8))
 			sword(tm, Vector3(0.95, shelf + 0.02, -0.8), 90, Vector3(-90, 0, 0), 0.55, "steel")
 		"relics":
@@ -1281,7 +1362,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			cushion_relic(tm, Vector3(xs[3], top, cz), "crown", rng)
 			tm.pop()
 			_zoom(tm, Vector3(xs[0] + 0.05, top, cz))
-			skull(tm, Vector3(xs[0] + 0.05, top, cz), 20)
+			_market().skull(tm, Vector3(xs[0] + 0.05, top, cz), 20)
 			tm.pop()
 			_zoom(tm, Vector3(0.0, top, cz + 0.2))
 			candle(tm, Vector3(0.0, top, cz + 0.2), 0.18)
@@ -1305,8 +1386,8 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(xs[0], top, cz))
 			basket(tm, Vector3(xs[0], top, cz), "scrolls", rng, 1.0)
 			tm.pop()
-			wall_sheet(tm, Vector3(-0.8, 1.95, back), 0, Vector2(0.9, 0.6), "parchment", true, rng)
-			wall_sheet(tm, Vector3(0.85, 1.9, back), 0, Vector2(0.7, 0.5), "parchment", true, rng)
+			_market().chart(tm, Vector3(-0.8, 1.95, back), Vector2(0.9, 0.6), rng)
+			_market().chart(tm, Vector3(0.85, 1.9, back), Vector2(0.7, 0.5), rng)
 		"brews":
 			for k in 9:
 				var x := -w * 0.38 + k * w * 0.095
@@ -1324,13 +1405,13 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 					jar(tm, Vector3(x - 0.18 + k * 0.18, shelf, -0.82), ["clay", "glass_green", "stone_warm"][k], 0.7)
 		"furs":
 			_zoom(tm, Vector3(xs[1], top, cz))
-			pelt_pile(tm, Vector3(xs[1], top, cz), rng, 4)
+			_market().hides(tm, Vector3(xs[1], top, cz), rng, 4)
 			tm.pop()
 			_zoom(tm, Vector3(xs[3], top, cz))
-			pelt_pile(tm, Vector3(xs[3], top, cz), rng, 3)
+			_market().hides(tm, Vector3(xs[3], top, cz), rng, 3)
 			tm.pop()
 			for x in [-0.95, 0.95]:
-				pelt(tm, Vector3(x, 1.65, back), 0, ["fur", "fur_dark", "fur_pale"][rng.randi() % 3], 1.0, rng)
+				_market().hide(tm, Transform3D(Basis(), Vector3(x, 1.65, back)), 1.0, ["fur", "fur_dark", "fur_pale"][rng.randi() % 3], rng)
 			antlers(tm, Vector3(0, 2.0, back), 0)
 		"gems":
 			_zoom(tm, Vector3(xs[1], top, cz))
@@ -1375,7 +1456,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			tm.pop()
 			wreath(tm, Vector3(0, 1.95, back), 0, rng)
 			for x in [-1.1, 1.1]:
-				skull(tm, Vector3(x, shelf, -0.82), 0, 0.9)
+				_market().skull(tm, Vector3(x, shelf, -0.82), 0, 0.9)
 		"rations":
 			for k in 3:
 				_zoom(tm, Vector3(xs[0] + k * 0.16, top, cz))
@@ -1384,18 +1465,21 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(xs[1] + 0.1, top, cz))
 			cheese(tm, Vector3(xs[1] + 0.1, top, cz), 0.15, true)
 			tm.pop()
-			_zoom(tm, Vector3(0.1, top, cz))
-			basket(tm, Vector3(0.1, top, cz), "apples", rng)
+			_zoom(tm, Vector3(0.56, top, cz - 0.1))
+			basket(tm, Vector3(0.56, top, cz - 0.1), "apples", rng)
 			tm.pop()
-			_zoom(tm, Vector3(xs[3], top + 0.1, cz))
-			ham_leg(tm, Vector3(xs[3], top + 0.1, cz), 30, 0.8)
+			_zoom(tm, Vector3(xs[3] + 0.1, top + 0.1, cz + 0.18))
+			tm.push(Transform3D(Basis.from_euler(Vector3(0, 0.5, PI * 0.5 - 0.06)), Vector3(xs[3] - 0.2, top + 0.10, cz + 0.20)))
+			_market().ham(tm, Vector3.ZERO, 0.8, rng)
+			tm.pop()
 			tm.pop()
 			_zoom(tm, Vector3(xs[4], top, cz))
 			sack(tm, Vector3(xs[4], top, cz), 0, "sackcloth", 0.7)
 			tm.pop()
-			for x in [-0.6, 0.6]:
-				hanging_ham(tm, Vector3(x, 2.6, 0.2), 0.8)
-			sausages(tm, Vector3(-0.3, 2.58, 0.24), Vector3(0.3, 2.58, 0.24), 5)
+			for x: float in [-1.45, -0.98]:
+				_market().ham(tm, Vector3(x, 2.6, 0.2), 0.75 + 0.1 * absf(x), rng)
+			sausages(tm, Vector3(0.75, 2.58, 0.22), Vector3(1.2, 2.58, 0.22), 6)
+			sausages(tm, Vector3(1.2, 2.58, 0.22), Vector3(1.62, 2.58, 0.22), 5)
 			# the pole they hang from, tied up under the awning
 			tm.tube([Vector3(-w * 0.42, 2.62, 0.2), Vector3(0, 2.60, 0.2), Vector3(w * 0.42, 2.62, 0.2)], [0.022, 0.026, 0.022], "wood_dark", 6)
 			for sx: float in [-1.0, 1.0]:
@@ -1413,8 +1497,8 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(0.1, top + 0.03, cz + 0.2))
 			pickaxe(tm, Vector3(0.1, top + 0.03, cz + 0.2), 0, Vector3(-90, 0, 0))
 			tm.pop()
-			_zoom(tm, Vector3(xs[4] - 0.1, top, cz))
-			backpack(tm, Vector3(xs[4] - 0.1, top, cz), -20, rng)
+			_zoom(tm, Vector3(xs[4] - 0.22, top, cz))
+			backpack(tm, Vector3(xs[4] - 0.22, top, cz), -20, rng)
 			tm.pop()
 			for x in [-0.95, 0.95]:
 				hanging_coil(tm, Vector3(x, 2.0, back), 0.2)
@@ -1423,8 +1507,9 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				_zoom(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15))
 				cloth_roll(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15), 0, ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple"][k], 0.75)
 				tm.pop()
-			_zoom(tm, Vector3(0.35, top, cz))
-			folded_cloth(tm, Vector3(0.35, top, cz), 6, rng, 5)
+			# (low in the middle: the keeper stands there)
+			_zoom(tm, Vector3(-0.58, top, cz + 0.1))
+			folded_cloth(tm, Vector3(-0.58, top, cz + 0.1), 6, rng, 3)
 			tm.pop()
 			_zoom(tm, Vector3(xs[4] - 0.05, top, cz))
 			spools(tm, Vector3(xs[4] - 0.05, top, cz), rng, 5)
@@ -1477,15 +1562,18 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	var b := 0.64                      # back row
 	var back := -0.94
 	var side := Vector3(-w / 2 - 0.55, 0, 1.1)
-	var cloth: String = {"plate": "cloth_crimson", "loot": "cloth_gold", "relics": "cloth_purple", "maps": "cloth_blue",
-		"gems": "cloth_blue", "charms": "cloth_purple", "brews": "cloth_green", "rations": "cloth_cream", "bolts": "cloth_green"}.get(kind, "")
-	if cloth != "":
-		_runner(tm, w * 0.36, top + 0.009, cloth)
+	# [dye, weave, how much of the counter, where its middle is]
+	var cloth: Array = {"plate": [Color(0.36, 0.10, 0.10), 5, 0.62, -0.1], "loot": [Color(0.50, 0.38, 0.20), 4, 0.5, 0.3], "relics": [Color(0.27, 0.12, 0.28), 5, 0.74, 0.0],
+		"maps": [Color(0.18, 0.25, 0.35), 0, 0.56, -0.25], "gems": [Color(0.14, 0.16, 0.26), 5, 0.72, 0.05], "charms": [Color(0.30, 0.16, 0.32), 4, 0.66, 0.0],
+		"brews": [Color(0.30, 0.34, 0.20), 2, 0.6, 0.1], "rations": [Color(0.72, 0.65, 0.50), 4, 0.66, 0.05], "bolts": [Color(0.36, 0.30, 0.20), 0, 0.45, 0.1],
+		"cloth": [Color(0.66, 0.58, 0.44), 0, 0.5, 0.2]}.get(kind, [])
+	if not cloth.is_empty():
+		_market().runner(tm, w * 0.5 * float(cloth[2]), top + 0.002, cloth[0], cloth[1], w * 0.5 * float(cloth[3]), w)
 	match kind:
 		"plate":
-			for x: float in [-0.55, 0.5]:
+			for x: float in [-0.36, 0.98]:
 				_zoom(tm, Vector3(x, top, f - 0.02))
-				helmet(tm, Vector3(x, top, f - 0.02), rng.randf_range(-25, 25), ["steel", "brass"][int(x > 0.0)])
+				_market().helm(tm, Vector3(x, top, f - 0.02), rng.randf_range(-25, 25), ["steel", "brass"][int(x > 0.0)], 2)
 				tm.pop()
 			for x: float in [-0.25, 0.1]:
 				_zoom(tm, Vector3(x, top + 0.012, f + 0.03))
@@ -1493,7 +1581,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				tm.pop()
 			round_shield(tm, Vector3(-w * 0.28, 0.36, 1.5), 0, "boards_blue", 0.34, -12)
 			heater_shield(tm, Vector3(w * 0.28, 0.42, 1.46), 0, "cloth_gold", 0.8)
-			mail_shirt(tm, Vector3(0.1, 2.05, back), 0)
+			_market().hauberk(tm, Vector3(0.1, 2.05, back))
 			spear_bundle(tm, side, rng, 6)
 		"blades":
 			for k in 4:
@@ -1509,8 +1597,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			spear_bundle(tm, side, rng, 7)
 			round_shield(tm, Vector3(w * 0.3, 0.36, 1.5), 0, "boards_red", 0.34, -12)
 		"loot":
-			_zoom(tm, Vector3(-w * 0.12, top, f))
-			boots(tm, Vector3(-w * 0.12, top, f), 20)
+			_zoom(tm, Vector3(-w * 0.42, top, f))
+			boots(tm, Vector3(-w * 0.42, top, f), 20)
 			tm.pop()
 			_zoom(tm, Vector3(0.28, top, f))
 			goblet(tm, Vector3(0.28, top, f), "gold")
@@ -1525,7 +1613,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			book_stack(tm, Vector3(w * 0.1, top, b), rng, 4)
 			tm.pop()
 			_zoom(tm, Vector3(w * 0.36, top, f))
-			skull(tm, Vector3(w * 0.36, top, f), -20, 0.9)
+			_market().skull(tm, Vector3(w * 0.36, top, f), -20, 0.9)
 			tm.pop()
 			_zoom(tm, Vector3(-w * 0.2, top, b))
 			amulet_stand(tm, Vector3(-w * 0.2, top, b), rng)
@@ -1536,15 +1624,14 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(-w * 0.34, top + 0.03, f))
 			scroll(tm, Vector3(-w * 0.34, top + 0.03, f), 80, 0.36)
 			tm.pop()
-			round_shield(tm, Vector3(-w * 0.2, 0.36, 1.5), 0, "boards_blue", 0.34, -12)
 			heater_shield(tm, Vector3(0.0, 1.95, back + 0.02), 0, "cloth_purple", 0.8)
 			spear_bundle(tm, side, rng, 4)
 		"relics":
-			_zoom(tm, Vector3(0.0, top, b + 0.1))
-			cushion_relic(tm, Vector3(0.0, top, b + 0.1), "orb", rng)
+			_zoom(tm, Vector3(-0.46, top, b))
+			cushion_relic(tm, Vector3(-0.46, top, b), "orb", rng)
 			tm.pop()
 			_zoom(tm, Vector3(-0.42, top, f))
-			open_book(tm, Vector3(-0.42, top, f), 12, 0.8, "book_purple")
+			open_book(tm, Vector3(-0.42, top, f), 12, 0.8, "leather_dark")
 			tm.pop()
 			for x: float in [-w * 0.38, w * 0.3, 0.3]:
 				_zoom(tm, Vector3(x, top, f))
@@ -1559,9 +1646,11 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(w * 0.4, top, f))
 			goblet(tm, Vector3(w * 0.4, top, f), "brass")
 			tm.pop()
-			for x: float in [-0.7, 0.7]:
-				censer(tm, Vector3(x, 2.55, 0.8))
-			wall_sheet(tm, Vector3(0.0, 1.95, back), 0, Vector2(0.8, 0.55), "parchment", true, rng)
+			_market().pole(tm, Vector3(-w * 0.5 - 0.32, 2.445, 0.78), Vector3(w * 0.5 + 0.34, 2.45, 0.82), 0.034, 0.028, rng, "timber", 0.4)
+			for sx: float in [-1.0, 1.0]:
+				_market().lash(tm, Vector3(sx * (w * 0.5 + 0.18), 2.43, 0.8), Vector3.RIGHT, 0.042, rng, 3)
+				censer(tm, Vector3(sx * 1.15, 2.45, 0.8))
+			_market().chart(tm, Vector3(0.0, 1.95, back), Vector2(0.8, 0.55), rng)
 		"maps":
 			for k in 7:
 				_zoom(tm, Vector3(-w * 0.2 + k * 0.1, top + 0.03, b + rng.randf_range(-0.02, 0.02)))
@@ -1576,7 +1665,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(0.0, top + 0.05, f + 0.05))
 			quill(tm, Vector3(0.0, top + 0.05, f + 0.05), 30)
 			tm.pop()
-			wall_sheet(tm, Vector3(0.05, 2.0, back), 0, Vector2(0.55, 0.42), "parchment", true, rng)
+			_market().chart(tm, Vector3(0.05, 2.0, back), Vector2(0.55, 0.42), rng)
 			for x: float in [-1.1, 0.0, 1.1]:
 				for k in 3:
 					scroll(tm, Vector3(x - 0.14 + k * 0.14, 1.57, -0.82), rng.randf_range(-6, 6), 0.3)
@@ -1594,12 +1683,12 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			mortar(tm, Vector3(w * 0.42, top, f))
 			tm.pop()
 			braid_pole(tm, w)
-			for k in 5:
-				herb_braid(tm, Vector3(-w * 0.36 + k * w * 0.18, 2.5, 0.9), rng, k % 2 == 1)
+			for x: float in [-0.40, -0.31, -0.21, 0.21, 0.31, 0.40]:      # none before the keeper's face
+				herb_braid(tm, Vector3(x * w, 2.5, 0.9), rng, absf(x) > 0.25 and absf(x) < 0.35)
 			cooking_pot(tm, side, "brew_green")
 		"furs":
 			for k in 3:
-				pelt(tm, Vector3(-w * 0.3 + k * w * 0.3, 0.68, 1.36), 0, ["fur_pale", "fur", "fur_dark"][k], 0.85, rng)
+				_market().hide(tm, Transform3D(Basis(), Vector3(-w * 0.3 + k * w * 0.3, 0.68, 1.36)), 0.85, ["fur_pale", "fur", "fur_dark"][k], rng)
 			for k in 2:
 				hat_on_peg(tm, Vector3(-0.35 + k * 0.7, 1.95, back), 0, "fur")
 			_zoom(tm, Vector3(0.0, top, f - 0.05))
@@ -1609,11 +1698,11 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			boots(tm, Vector3(-w * 0.42, top, 0.95), 25)
 			tm.pop()
 			_zoom(tm, Vector3(0.0, top, b + 0.05))
-			pelt_pile(tm, Vector3(0.0, top, b + 0.05), rng, 2)
+			_market().hides(tm, Vector3(0.0, top, b + 0.05), rng, 2)
 			tm.pop()
 			for x: float in [-1.1, 0.0, 1.1]:
-				pelt_pile(tm, Vector3(x, 1.53, -0.82), rng, 2)
-			pelt_pile(tm, side + Vector3(0, 0.02, 0), rng, 6)
+				_market().hides(tm, Vector3(x, 1.53, -0.82), rng, 2)
+			_market().hides(tm, side + Vector3(0, 0.02, 0), rng, 6)
 		"gems":
 			for k in 4:
 				_zoom(tm, Vector3(-w * 0.34 + k * w * 0.2, top, [f, b][k % 2]))
@@ -1649,8 +1738,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			bow(tm, Vector3(side.x + 0.25, 0.78, 1.36), 0, Vector3(-8, 0, 6), 1.45, true)
 		"charms":
 			braid_pole(tm, w)
-			for k in 6:
-				herb_braid(tm, Vector3(-w * 0.38 + k * w * 0.15, 2.5, 0.9), rng, k == 2)
+			for x: float in [-0.40, -0.31, -0.22, 0.22, 0.31, 0.40]:
+				herb_braid(tm, Vector3(x * w, 2.5, 0.9), rng, x == -0.31)
 			for k in 4:
 				_zoom(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f))
 				flask(tm, Vector3(-w * 0.3 + k * w * 0.2, top, f), ["potion_blue", "potion_red"][k % 2], 0.7)
@@ -1661,7 +1750,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				tm.pop()
 			for x: float in [-0.75, 0.75]:
 				wreath(tm, Vector3(x, 2.0, back), 0, rng)
-			skull(tm, Vector3(0.0, 1.53, -0.82), 10, 0.8)
+			_market().skull(tm, Vector3(0.0, 1.53, -0.82), 10, 0.8)
 			candle_stand(tm, side, 1.2)
 		"rations":
 			for k in 4:
@@ -1693,8 +1782,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				hanging_coil(tm, Vector3(x, 2.1, back), 0.17)
 			for x: float in [-1.1, 0.0, 1.1]:
 				bedroll(tm, Vector3(x, 1.62, -0.82), 0, ["cloth_blue", "cloth_green", "cloth_red"][rng.randi() % 3])
-			_zoom(tm, Vector3(-w * 0.12, top, f - 0.04))
-			boots(tm, Vector3(-w * 0.12, top, f - 0.04), 15)
+			_zoom(tm, Vector3(w * 0.27, top, f - 0.04))
+			boots(tm, Vector3(w * 0.27, top, f - 0.04), 15)
 			tm.pop()
 			_zoom(tm, Vector3(w * 0.16, top, b + 0.05))
 			rope_coil(tm, Vector3(w * 0.16, top, b + 0.05), 0.15, 3)
@@ -1710,8 +1799,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			bucket(tm, side + Vector3(-0.1, 0, 0.4), false)
 		"cloth":
 			for k in 6:
-				_zoom(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14))
-				cloth_roll(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14), 0, ["cloth_rose", "cloth_teal", "cloth_gold", "cloth_orange", "cloth_crimson", "cloth_sky"][k], 0.7)
+				_zoom(tm, Vector3(0.84 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14))
+				cloth_roll(tm, Vector3(0.84 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14), 0, ["cloth_rose", "cloth_teal", "cloth_gold", "cloth_orange", "cloth_crimson", "cloth_sky"][k], 0.5)
 				tm.pop()
 			for x: float in [-0.85, 0.0, 0.85]:
 				cloak_on_peg(tm, Vector3(x, 2.1, back), 0, ["cloth_crimson", "cloth_green", "cloth_blue"][rng.randi() % 3])
@@ -1725,35 +1814,14 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			basket(tm, side, "yarn", rng, 1.6)
 		"shields":
 			for k in 2:
-				_zoom(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1))
-				helmet(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1), rng.randf_range(-30, 30), ["iron", "steel"][k])
+				_zoom(tm, Vector3(-0.48 + k * 0.94, top, f - 0.1))
+				_market().helm(tm, Vector3(-0.48 + k * 0.94, top, f - 0.1), rng.randf_range(-30, 30), ["iron", "steel"][k], 0)
 				tm.pop()
 			for k in 2:
 				round_shield(tm, Vector3(-0.4 + k * 0.85, 0.36, 1.5), 0, ["boards_blue", "boards"][k], 0.34, -12)
 			_zoom(tm, Vector3(w * 0.42, top + 0.3, 0.68))
 			heater_shield(tm, Vector3(w * 0.42, top + 0.3, 0.68), 0, "cloth_green", 0.75)
 			tm.pop()
-			_zoom(tm, Vector3(-0.05, top + 0.3, 0.68))
-			heater_shield(tm, Vector3(-0.05, top + 0.3, 0.68), 0, "cloth_crimson", 0.75)
+			_zoom(tm, Vector3(-w * 0.17, top + 0.3, 0.72))
+			heater_shield(tm, Vector3(-w * 0.17, top + 0.3, 0.72), 0, "cloth_crimson", 0.75)
 			tm.pop()
-
-
-## A cloth over the middle of the counter, its end hanging down the front in folds.
-static func _runner(tm: TownMesh, half: float, top: float, mat: String) -> void:
-	var n := 20
-	var prof := [Vector2(0.52, 0.0), Vector2(1.40, 0.0), Vector2(1.442, -0.012), Vector2(1.455, -0.06), Vector2(1.46, -0.34)]
-	for j in prof.size() - 1:
-		for i in n:
-			var q := []
-			var nr := []
-			var uv := []
-			for c: Array in [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]]:
-				var t: float = float(c[0]) / n
-				var p: Vector2 = prof[c[1]]
-				var hang := 1.0 if c[1] == prof.size() - 1 else 0.0
-				var x := -half + 2.0 * half * t
-				var fold := sin(t * 34.0) * 0.016 * hang
-				q.append(Vector3(x, top + 0.002 + p.y + sin(t * 9.0) * 0.02 * hang, p.x + fold))
-				nr.append(Vector3(-cos(t * 34.0) * 0.4 * hang, 1.0, 0.0).normalized() if c[1] < 2 else Vector3(-cos(t * 34.0) * 0.4 * hang, 0.15, 1.0).normalized())
-				uv.append(Vector2(t * 3.0, clampf(float(c[1]) / (prof.size() - 1), 0.0, 1.0) * 0.98))
-			tm.quad(q[0], q[1], q[2], q[3], mat, uv, nr)

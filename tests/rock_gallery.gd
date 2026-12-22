@@ -4,11 +4,17 @@ extends SceneTree
 ## Run: xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/rock_gallery.gd -- [--out=DIR]
 
 
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
+
+
 func _initialize() -> void:
 	var out := "/tmp/rocks"
+	var only := PackedStringArray()   # --only=crystal,mushroom
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.substr(6)
+		if a.begins_with("--only="):
+			only = a.substr(7).split(",")
 	DirAccess.make_dir_recursive_absolute(out)
 	await process_frame
 	root.size = Vector2i(1600, 900)
@@ -39,8 +45,20 @@ func _initialize() -> void:
 		rows.stack.append(BeyondRocks.stack(15 + k, BeyondRocks.material("boulder")))
 	for k in 5:
 		rows.basalt.append(BeyondRocks.basalt(71 + k, BeyondRocks.material("basalt")))
-	var gap := {"pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
+	rows.crystal = []
+	for k in 10:
+		var druse := CrystalCluster.build(7301 + k * 17, 9.0, [0.15, 0.55, 0.95][k % 3])
+		druse.surface_set_material(0, CrystalCluster.material(["violet", "teal", "blue", "ice", "obsidian"][k % 5], 0.35 if k % 5 == 4 else 0.9))
+		rows.crystal.append(druse)
+	rows.mushroom = []
+	var plant := BeyondFeatures.material("flesh")
+	var rng := RandomNumberGenerator.new()
+	for k in 10:
+		rows.mushroom.append(BeyondGroundCover._mushrooms(rng, plant, k % 3 == 1))
+	var gap := {"crystal": 11.0, "mushroom": 0.7, "pebble": 1.0, "boulder": 3.0, "outcrop": 5.0, "stack": 14.0, "basalt": 11.0}
 	for kind: String in rows:
+		if not only.is_empty() and not only.has(kind):
+			continue
 		var holder := Node3D.new()
 		world.add_child(holder)
 		var list: Array = rows[kind]

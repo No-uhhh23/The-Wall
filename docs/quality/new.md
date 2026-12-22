@@ -59,11 +59,11 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| market stalls | todo | | |
-| cave entrance and water | todo | | |
-| carcasses | todo | | |
-| weather | todo | | |
+| market stalls | review |  | good (relics sign hard to read in shade) |
+| cave entrance and water | todo |  | good |
+| carcasses | done | nine sculpted creatures, each in its own land (PR 124) | good |
+| weather | todo |  | good |
 | structures beyond | todo | | |
-| clover, leaves and pebbles | todo | | |
-| men's heads | todo | | |
+| clover, leaves and pebbles | todo |  | good |
+| men's heads | todo |  | good; open helm edge in profile left |
 | Lily's customers | todo | | |

@@ -25,6 +25,8 @@ const PALETTES := {
 	"obsidian": [Color(0.01, 0.01, 0.015), Color(0.07, 0.055, 0.09), Color(0.52, 0.46, 0.6)],   # use with glow 0.35
 }
 
+const GRAND := 2.4   # metres: longer crystals get grown, stepped faces
+
 static var _mats := {}
 
 
@@ -107,7 +109,101 @@ static func grow(m: Masonry, xf: Transform3D, height: float, spread := -1.0) -> 
 
 
 static func _one(m: Masonry, basis: Basis, at: Vector3, radius: float, length: float) -> void:
-	m.crystal(Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7))
+	if length < GRAND:
+		m.crystal(Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7))
+	else:
+		_grand(m, Transform3D(basis, at), radius, length, m.rng.randi_range(5, 7))
+
+
+## A crystal big enough to walk up to. Its faces are not planes: each is grown
+## together from strips that stop at their own heights, so it is ribbed and
+## stepped, and the tip ends in a chisel edge or a break instead of a point.
+static func _grand(m: Masonry, xf: Transform3D, radius: float, length: float, sides: int) -> void:
+	var rng := m.rng
+	m._id += 1.0
+	var id := Vector2(m._id, rng.randf())
+	var ring := []
+	var shoulder := []
+	for k in sides:
+		var a := TAU * (k + rng.randf_range(-0.24, 0.24)) / sides
+		ring.append(Vector3(cos(a), 0, sin(a)) * radius * rng.randf_range(0.76, 1.14))
+		shoulder.append(length * rng.randf_range(0.62, 0.86))
+	var ridge := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU) * radius * rng.randf_range(0.08, 0.4)
+	var off := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)) * radius
+	var tips := [off + ridge + Vector3(0, length, 0), off - ridge + Vector3(0, length * rng.randf_range(0.9, 0.99), 0)]
+	for k in sides:
+		var p0: Vector3 = ring[k]
+		var p1: Vector3 = ring[(k + 1) % sides]
+		var h0: float = shoulder[k]
+		var h1: float = shoulder[(k + 1) % sides]
+		var inward := -(p0 + p1).normalized()
+		var us := _cuts(rng, rng.randi_range(2, 3))
+		var vs := _cuts(rng, rng.randi_range(2, 4))
+		# how far each patch of the face lies back: more the higher it is
+		var back := []
+		for i in us.size() - 1:
+			var d := rng.randf_range(0.0, 0.05)
+			var col := []
+			for j in vs.size() - 1:
+				col.append(d * radius)
+				d += rng.randf_range(0.0, 0.09) if rng.randf() < 0.65 else 0.0
+			back.append(col)
+		var cols := [[0.0, -1]]
+		for i in us.size() - 1:
+			cols.append([lerpf(us[i], us[i + 1], 0.05), i])
+			cols.append([lerpf(us[i], us[i + 1], 0.95), i])
+		cols.append([1.0, -1])
+		var rows := []
+		for j in vs.size() - 1:
+			rows.append([lerpf(vs[j], vs[j + 1], 0.0 if j == 0 else 0.03), j])
+			rows.append([lerpf(vs[j], vs[j + 1], 1.0 if j == vs.size() - 2 else 0.97), j])
+		var grid := []
+		for c: Array in cols:
+			var line := []
+			for r: Array in rows:
+				var u: float = c[0]
+				var v: float = r[0]
+				# strips end on a slant, never on one level line
+				var slant := (0.0 if r == rows[0] or r == rows[-1] else sin(u * 5.0 + float(r[1]) * 2.3 + float(k)) * 0.035)
+				var y := lerpf(h0, h1, u) * (v + slant)
+				var p := p0.lerp(p1, u) * lerpf(0.84, 1.0, v)
+				if int(c[1]) >= 0:
+					p += inward * float(back[c[1]][r[1]])
+				p.y = y
+				line.append([xf * p, Vector2(u, y / length)])
+			grid.append(line)
+		for i in cols.size() - 1:
+			for j in rows.size() - 1:
+				_face4(m, grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1], id)
+		# the face above the shoulder runs to whichever end of the ridge is nearer
+		var t: Vector3 = tips[0] if (p0 + p1).dot(ridge) > 0.0 else tips[1]
+		var top := cols.size() - 1
+		for i in top:
+			_face3(m, grid[i][-1], grid[i + 1][-1], [xf * t, Vector2(0.5, 1.0)], id)
+		var next: Vector3 = tips[0] if (p1 + (ring[(k + 2) % sides] as Vector3)).dot(ridge) > 0.0 else tips[1]
+		if next != t:
+			_face3(m, grid[top][-1], [xf * next, Vector2(0.5, 1.0)], [xf * t, Vector2(0.5, 1.0)], id)
+
+
+static func _cuts(rng: RandomNumberGenerator, n: int) -> Array:
+	var out := [0.0]
+	for k in range(1, n):
+		out.append((k + rng.randf_range(-0.3, 0.3)) / n)
+	out.append(1.0)
+	return out
+
+
+static func _face4(m: Masonry, a: Array, b: Array, c: Array, d: Array, id: Vector2) -> void:
+	_face3(m, a, b, c, id)
+	_face3(m, a, c, d, id)
+
+
+static func _face3(m: Masonry, a: Array, b: Array, c: Array, id: Vector2) -> void:
+	var nn: Vector3 = ((c[0] as Vector3) - a[0]).cross((b[0] as Vector3) - a[0])
+	if nn.length_squared() < 1e-9:
+		return
+	nn = nn.normalized()
+	m._tri([a[0], nn, a[1], id], [b[0], nn, b[1], id], [c[0], nn, c[1], id])
 
 
 static func _lean(rng: RandomNumberGenerator, a: float, amount: float) -> Basis:
@@ -121,9 +217,13 @@ static func _mesh(m: Masonry) -> ArrayMesh:
 	arr[Mesh.ARRAY_NORMAL] = m.n
 	arr[Mesh.ARRAY_TEX_UV] = m.uv
 	arr[Mesh.ARRAY_TEX_UV2] = m.uv2
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return mesh
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arr)
+	st.index()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()
 
 
 ## Adds one big crystal (with a few small ones at its foot) to a TownMesh,

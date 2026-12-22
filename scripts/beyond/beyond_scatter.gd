@@ -10,13 +10,14 @@ extends Node3D
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const CELL := 512.0
 const GRID := 8.0            # one placement attempt per GRID x GRID metres
+const REMAINS := preload("res://scripts/beyond/beyond_remains.gd")
 const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
 const ROCK_RANGE := 2600.0
 
 enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG,
 	HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE, POOL }
 ## Region pieces built by BeyondShapes (beyond_shapes.gd): banded hoodoos,
-## cacti and agaves, a giant's ribcage (Sunscar); basalt columns, lava vents
+## cacti and agaves, a giant's bones (Sunscar); basalt columns, lava vents
 ## and obsidian (Ashen); glass-leaved trees (Shimmerglass); murky pools with
 ## lily pads (Mirefen) and frozen ponds (Frostpeaks). SPIRE is a stacked stone
 ## pillar and SHARD an ice cluster.
@@ -572,7 +573,7 @@ func _make_meshes() -> void:
 		fleshy.append(BeyondFeatures.succulent([0, 0, 0, 1, 1, 2, 2, 3][k], 64 + k, BeyondFeatures.material("flesh")))
 		await Pace.rest("scatter: meshes")
 	_meshes[Kind.SUCCULENT] = fleshy
-	_meshes[Kind.BONES] = [BeyondShapes.ribcage(69, 7, painted), BeyondShapes.ribcage(70, 5, painted)]
+	_meshes[Kind.BONES] = REMAINS.giants(BeyondWorldGen.Biome.BADLANDS)
 	await Pace.rest("scatter: meshes")
 	var basalts := []
 	for k in 5:

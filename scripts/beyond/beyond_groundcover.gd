@@ -25,6 +25,8 @@ const TURF_NEAR := 42.0        # cells nearer than this get the full mesh
 const PEBBLE_NEAR := 26.0      # stones in cells nearer than this get the full sculpt
 const VARIANT := 16            # an item key is Item + VARIANT * which sculpt
 
+const MUSHROOMS := 6          # troops of their own; every third is red
+
 enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE }
 
 const B := BeyondWorldGen.Biome
@@ -201,7 +203,7 @@ func _rows(job: Dictionary, count: int) -> bool:
 				pick = Item.REEDS
 			else:
 				for item in table:
-					acc += table[item]
+					acc += table[item] * (1.0 if item == Item.GRASS else _drift(item, x, z))
 					if roll < acc:
 						pick = item
 						break
@@ -211,6 +213,19 @@ func _rows(job: Dictionary, count: int) -> bool:
 			if pick >= 0 and pick != Item.GRASS:
 				_place(pick, b, x, y, z, rng, items, job.near)
 	return job.row >= steps
+
+
+## Flowers, ferns and pebbles keep company: 0 on bare stretches, about 3 in
+## the thick of a patch, 1 on average. Every kind has its own patches.
+static var _drifts: FastNoiseLite
+
+static func _drift(item: int, x: float, z: float) -> float:
+	if _drifts == null:
+		_drifts = FastNoiseLite.new()
+		_drifts.seed = BeyondWorldGen.SEED
+		_drifts.frequency = 0.075
+		_drifts.fractal_octaves = 2
+	return smoothstep(-0.12, 0.42, _drifts.get_noise_2d(x + item * 911.0, z - item * 577.0)) * 3.0
 
 
 func _finish(job: Dictionary) -> void:
@@ -308,7 +323,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
-			s = rng.randf_range(0.8, 1.2)
+			s = rng.randf_range(0.6, 1.4)
 			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
 		Item.FERN:
 			s = rng.randf_range(0.7, 1.4)
@@ -328,6 +343,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 	var key := item
 	if item == Item.PEBBLE:
 		key += VARIANT * BeyondRocks.variant_for(b, posmod(floori(x / CELL) * 7 + floori(z / CELL) * 3, 1000) + rng.randi() % 2)
+	elif item == Item.MUSHROOM:
+		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 3, MUSHROOMS)
 	if not items.has(key):
 		items[key] = []
 	items[key].append([xf, col])
@@ -387,7 +404,8 @@ func _make_meshes() -> void:
 	await Pace.rest("ground cover meshes")
 	_meshes[Item.FERN] = _fern(rng, plant)
 	_meshes[Item.REEDS] = _reeds(rng, plant)
-	_meshes[Item.MUSHROOM] = _mushrooms(rng, plant)
+	for k in MUSHROOMS:
+		_meshes[Item.MUSHROOM + VARIANT * k] = _mushrooms(rng, plant, k % 3 == 1)
 	if NatureMats.available():
 		stone = BeyondRocks.material("pebble")
 	for cut in BeyondRocks.Cut.size():
@@ -565,27 +583,71 @@ static func _reeds(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 	return m
 
 
-static func _mushrooms(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+## A troop of mushrooms on one root: bent stalks that swell at the foot, a
+## ring under the cap, domed or upturned caps with a rolled rim, gills and a
+## few pale warts. `red` = fly agaric colours, else brown wood mushrooms.
+static func _mushrooms(rng: RandomNumberGenerator, mat: Material, red := false) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var stalk := Color(0.9, 0.86, 0.76)
-	for k in 3:
-		var a := rng.randf() * TAU
-		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
-		var h := rng.randf_range(0.12, 0.3)
-		var cap_r := h * rng.randf_range(0.6, 0.9)
-		var cap := Color(0.72, 0.2, 0.12) if k == 0 else Color(0.55, 0.38, 0.22)
-		for part in [[0.03, 0.04, h, Vector3(0, h * 0.5, 0), stalk], [0.0, cap_r, cap_r * 0.55, Vector3(0, h + cap_r * 0.2, 0), cap]]:
-			var cyl := CylinderMesh.new()
-			cyl.top_radius = part[0]; cyl.bottom_radius = part[1]; cyl.height = part[2]
-			cyl.radial_segments = 7; cyl.rings = 1
-			var arr := cyl.get_mesh_arrays()
-			var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var norms: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			for i in idx:
-				st.set_color(part[4]); st.set_normal(norms[i])
-				st.add_vertex(verts[i] + p + part[3])
+	var n := rng.randi_range(3, 5) if red else rng.randi_range(4, 8)
+	for k in n:
+		var a := k * 2.4 + rng.randf_range(-0.5, 0.5)
+		var root := Vector3(cos(a), 0, sin(a)) * (0.05 + 0.075 * sqrt(float(k)) * rng.randf_range(0.8, 1.3))
+		var h := rng.randf_range(0.10, 0.26) * (1.0 - 0.07 * k)
+		var cap_r := h * rng.randf_range(0.42, 0.68)
+		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.22) * h
+		var flat := rng.randf_range(0.45, 1.0)   # dome height: old caps lie flat
+		var hue := (Color(0.56, 0.10, 0.05) if red else Color(0.36, 0.22, 0.12).lerp(Color(0.52, 0.37, 0.2), rng.randf())).darkened(rng.randf() * 0.2)
+		var stalk := Color(0.66, 0.60, 0.48).darkened(rng.randf() * 0.2)
+		var gills := Color(0.62, 0.55, 0.42) if red else Color(0.42, 0.31, 0.2)
+		# [radius, height above the root, colour], up the stalk and over the cap
+		var rows := [[h * 0.13, -0.03, stalk.darkened(0.55)], [h * 0.12, h * 0.1, stalk.darkened(0.25)], [h * 0.07, h * 0.5, stalk],
+			[h * 0.07, h * 0.72, stalk], [h * 0.13, h * 0.7, stalk.lightened(0.15)], [h * 0.065, h * 0.76, stalk], [h * 0.07, h * 0.92, gills.darkened(0.45)],
+			[cap_r * 0.9, h * 0.9, gills], [cap_r, h * 0.92, hue.lightened(0.18)], [cap_r * 0.97, h * 0.92 + cap_r * 0.16 * flat, hue],
+			[cap_r * 0.74, h * 0.92 + cap_r * 0.48 * flat, hue], [cap_r * 0.38, h * 0.92 + cap_r * 0.68 * flat, hue.darkened(0.12)], [0.0, h * 0.92 + cap_r * 0.74 * flat, hue.darkened(0.25)]]
+		var sides := 11
+		var wob := rng.randf() * TAU
+		var pts := []
+		for r: Array in rows:
+			var y: float = r[1]
+			var line := []
+			for e in sides:
+				var b := TAU * e / sides
+				var rr: float = float(r[0]) * (1.0 + 0.08 * sin(b * 2.0 + wob) + 0.05 * sin(b * 3.0 - wob))
+				var sag := 0.05 * cap_r * sin(b * 2.0 + wob * 1.7) if float(r[0]) > cap_r * 0.7 else 0.0
+				line.append(root + lean * pow(clampf(y / h, 0.0, 1.0), 1.6) + Vector3(cos(b) * rr, y + sag, sin(b) * rr))
+			pts.append(line)
+		for i in rows.size() - 1:
+			for e in sides:
+				var f := (e + 1) % sides
+				for q: Array in [[i, e], [i + 1, e], [i + 1, f], [i, e], [i + 1, f], [i, f]]:
+					var p: Vector3 = pts[q[0]][q[1]]
+					var below: Vector3 = pts[maxi(int(q[0]) - 1, 0)][q[1]]
+					var above: Vector3 = pts[mini(int(q[0]) + 1, rows.size() - 1)][q[1]]
+					var b := TAU * float(q[1]) / sides
+					var side := Vector3(-sin(b), 0, cos(b))
+					var nrm := (above - below).cross(side) * -1.0
+					if q[0] == rows.size() - 1:
+						nrm = Vector3.UP
+					# mottled round the cap, lighter where the skin has worn
+					var worn := 0.16 * sin(float(q[1]) * 2.4 + k * 1.7 + float(q[0]) * 0.9) if q[0] >= 9 else 0.0
+					st.set_color((rows[q[0]][2] as Color).darkened(maxf(worn, 0.0)).lightened(maxf(-worn, 0.0) * 0.6))
+					st.set_normal(nrm.normalized() if nrm.length_squared() > 1e-10 else Vector3.UP)
+					st.add_vertex(p)
+		if red:
+			for w in rng.randi_range(5, 9):
+				var b := rng.randf() * TAU
+				var t := sqrt(rng.randf()) * 0.85
+				var c := root + lean + Vector3(cos(b) * t * cap_r, h * 0.92 + cap_r * 0.74 * flat * sqrt(1.0 - t * t) + 0.002, sin(b) * t * cap_r)
+				var s := cap_r * rng.randf_range(0.05, 0.1)
+				for e in 5:
+					var b0 := TAU * e / 5.0
+					var b1 := TAU * (e + 1) / 5.0
+					for q: Vector3 in [Vector3(0, 0.7, 0), Vector3(cos(b0), -0.6, sin(b0)), Vector3(cos(b1), -0.6, sin(b1))]:
+						st.set_color(Color(0.72, 0.66, 0.54))
+						st.set_normal((q + Vector3(0, 0.6, 0)).normalized())
+						st.add_vertex(c + q * s)
+	st.index()
 	var m := st.commit()
 	m.surface_set_material(0, mat)
 	return m

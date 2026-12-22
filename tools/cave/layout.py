@@ -65,7 +65,7 @@ def grown(p, A):
     return L, G
 
 
-def arrays(p, fl, ns, scale=1.):
+def arrays(p, fl):
     rooms = np.array([[*c, *r, HALLS[i][0], HALLS[i][1]] for i, (c, r) in enumerate(p['rooms'])], float)
     caps = np.array([[*a, *b, r] for a, b, r in p['caps']], float)
     doors = np.array([[*d['p'], d['out'][0], d['out'][2]] for d in p['doors']], float)
@@ -98,7 +98,7 @@ def arrays(p, fl, ns, scale=1.):
                 ln = min((t - 6.) * rng.uniform(.15, .55), 13.) * rng.uniform(.5, 1.); hang.append([x, t + .8, z, ln + 1, max(ln * rng.uniform(.075, .13), .38)])
                 if rng.random() < .55 and F.path_near(x, z, routes) > 1.2 and near(doors, x, z) > 7 and dry(pools, x, z) > 1.25:
                     h = min(ln * rng.uniform(.25, .6), 4.5); stand.append([x, F.floor_at(fl, x, z) - .3, z, h + .5, max(h * rng.uniform(.17, .3), .35)])
-    return [fl, rooms, caps, doors, cols, np.array(hang), np.array(stand), pools, routes, -.05, ns, crack]
+    return [fl, rooms, caps, doors, cols, np.array(hang), np.array(stand), pools, routes, -.05, np.array([[*(np.array(f['base']) - np.array(f['dir']) * f['r0'] * .5), f['r0'] * 1.05] for f in p['fangs']]), crack]
 
 
 def aside(x, z, room, routes, halls):

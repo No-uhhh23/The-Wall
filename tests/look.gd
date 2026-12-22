@@ -10,6 +10,7 @@ extends SceneTree
 ##   --view=name:x,z,up,yaw,pitch  stand there and look (same meaning as qa_shots.gd)
 ##   --site=Name   a landmark beyond, near and far (part of a name is enough; "all" for each)
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
+##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##   --hours=12,23   every view once per hour given
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
 
@@ -113,7 +114,8 @@ func _collect() -> void:
 			if args.scene == "beyond":
 				var half: float = float(args.get("reach", "1800"))
 				eye = Vector3(rng.randf_range(-half, half), 0, rng.randf_range(-half, half))
-				if scene.gen.height_at(eye.x, eye.z) > 2.0 and scene.gen.normal_at(eye.x, eye.z).y > 0.88:
+				if scene.gen.height_at(eye.x, eye.z) > 2.0 and scene.gen.normal_at(eye.x, eye.z).y > 0.88 \
+						and (not args.has("region") or BeyondWorldGen.Biome.keys()[scene.gen.biome_at(eye.x, eye.z)] == args.region):
 					break
 			else:
 				eye = Vector3(rng.randf_range(-110, 110), 0, rng.randf_range(-150, 32))
@@ -121,7 +123,7 @@ func _collect() -> void:
 					break
 		eye.y = _ground(eye.x, eye.z) + 1.8
 		var way := Vector3.FORWARD.rotated(Vector3.UP, rng.randf() * TAU)
-		shots.append(["r%s_%02d" % [args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
+		shots.append(["%s%s_%02d" % [args.get("region", "r"), args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
 
 
 func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:

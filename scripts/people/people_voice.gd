@@ -311,7 +311,7 @@ static func bank_voice(who: String) -> String:
 	if key != "":
 		return key
 	var h := absi(who.hash())
-	var pool: Array = STRANGERS_FEMALE if (h % 2) == 1 else STRANGERS_MALE
+	var pool: Array = STRANGERS_FEMALE if PeopleRoster.sounds_female(who) else STRANGERS_MALE
 	return pool[(h / 13) % pool.size()]
 
 

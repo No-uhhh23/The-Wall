@@ -302,7 +302,7 @@ static func basalt(seed_value: int, mat: Material) -> ArrayMesh:
 				cell = _clip(cell, to.normalized(), to.length() * 0.5)
 				if cell != before:
 					low = minf(low, heights.get(nb, -1.0))
-		_column(m, rng, cell, Transform3D(Basis.IDENTITY, Vector3(here.x, 0.0, here.y)), maxf(low - 0.4, -1.4), heights[key])
+		_column(m, rng, cell, Transform3D(Basis.IDENTITY, Vector3(here.x, 0.0, here.y)), maxf(low - 0.4, -1.4) if low > 0.0 else -5.5, heights[key])   # the outer ones root deep: slopes fall away
 	# Fallen drums, half sunk.
 	for k in rng.randi_range(2, 4):
 		var a := rng.randf() * TAU
@@ -312,7 +312,7 @@ static func basalt(seed_value: int, mat: Material) -> ArrayMesh:
 			cell.append(Vector2.from_angle((c + rng.randf_range(-0.2, 0.2)) * TAU / 6.0) * r)
 		var lie := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5 + rng.randf_range(-0.25, 0.25))
 		var at := Vector3(cos(a), 0.0, sin(a)) * (radius + rng.randf_range(0.3, 1.3)) + Vector3.UP * r * 0.25
-		_column(m, rng, cell, Transform3D(lie, at), -rng.randf_range(0.4, 0.8), rng.randf_range(0.3, 0.9))
+		_column(m, rng, cell, Transform3D(lie, at), -rng.randf_range(0.4, 0.8), rng.randf_range(0.3, 0.9), true)
 	return m.commit(mat, true)
 
 
@@ -332,7 +332,7 @@ static func _clip(poly: PackedVector2Array, n: Vector2, d: float) -> PackedVecto
 
 
 ## One column with outline `cell` from y0 to y1, in drums.
-static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Array, xf: Transform3D, y0: float, y1: float) -> void:
+static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Array, xf: Transform3D, y0: float, y1: float, closed := false) -> void:
 	# Worn corners: each corner becomes two points. Tiny edges are dropped first.
 	var corners := PackedVector2Array()
 	for k in cell.size():
@@ -395,6 +395,11 @@ static func _column(m: Shell, rng: RandomNumberGenerator, cell: PackedVector2Arr
 	var last := rows.size() * sides
 	for k in sides:
 		idx.append_array(PackedInt32Array([last + k, last + (k + 1) % sides, last + sides]))
+	if closed:   # a tumbled drum shows its underside
+		pts.append(xf * Vector3(0, y0 + rng.randf_range(0.02, 0.1), 0))
+		deep.append(0.2)
+		for k in sides:
+			idx.append_array(PackedInt32Array([(k + 1) % sides, k, pts.size() - 1]))
 	m.add(pts, idx, deep, rng.randf(), false)
 
 
