@@ -14,6 +14,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
 - Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
   on the ground. Pictures: `tests/fire_shots.gd`.
+- Ruins and terrace walls: `TownMesh.part_stones()` before, `commit_stones()` after. Beyond 80 m, and for the shadow, the
+  stones are plain blocks (`Stones.shape(plain = true)`).
+- The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
+  `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
+  counter at noon on day 7 and Holt trades.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
@@ -2520,6 +2525,28 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
 
+### Map fragments you can use (`treasure_maps.gd`, `TreasureMaps`, Dec 22)
+
+Noah: using a fragment puts an X on the map over something important you
+haven't found; the more important, the rarer. Rarity is the rule:
+uncommon Torn Map Scrap = a hidden chest; rare regional fragments = a hidden
+place or wonder in that region; epic Warden's Survey Sheet = a guarded hoard,
+a town or a great place of the north; legendary Chart of the Dead Kings = a
+castle's hidden weapon or the Wardens' Vault. A new kind of find needs a line in
+`remember()`, `is_found()` and `label()`.
+
+- `beyond.gd` calls `TreasureMaps.remember()` once everything has its place.
+  The list is saved, so fragments also work in the outpost after the first
+  crossing (before it they are kept, with a line saying why).
+- Nothing left at a rank: same rank in another region, then rarer, then
+  commoner. Everything found: the fragment is not used up.
+- X's live in `SaveGame.extra["treasure_marks"]`. `EssentialsHud._scan` (twice a
+  second) rubs out found ones and shows the nearest three on compass and
+  minimap; the Map page shows all.
+- Mapmakers sell scraps and regional fragments only (`SOLD`), one of each a
+  day. "Sell all loot" leaves usable maps in the bag once the intro is over.
+- Test: `tests/treasure_maps_test.gd`; pictures: `tests/treasure_maps_shots.gd`.
+
 ### Sculpted parts of chests (`loot_chests.gd`, Dec 22)
 
 `TownMesh` boxes cannot do wicker, roots or worn stone. Such parts are shaped on the loot bench (`scripts/loot/loot_chests.gd`, centimetres) and listed in `LootModels.PARTS`; `tests/loot_bake.gd` bakes them to `art/items/loot/chest_*.res` (run it after every change, `loot_test` compares). A chest hangs them on with `info.grown` (body) and `info.grown_lid` (hinge space): `[[part id, Transform3D], ...]`. The finish `"rock"` is the land's own photo stone (`rock_prop_pbr` with `carved`: vertex colour is the dirt in the cuts).
@@ -2888,6 +2915,25 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
 - Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
+**Hidden chests and pieces on slopes (Dec 22, evening).** Noah saw a stump with
+its chest half in the air, and volcanoes that were invisible from below.
+- The 64 hidden chests (`scripts/secrets/hidden_stashes.gd`) are modelled by
+  `scripts/secrets/stash_pieces.gd`, nine kinds, on a worker, drawn to 420 m.
+  `SecretShapes.skin()` skins rings of points, `SecretShapes.stump()` is a small
+  stump. Rings must run anticlockwise seen from outside, or you look through
+  the near side at the far one. Pictures: `beyond_gallery.gd --only=stash:roots`.
+- `LootCache._settle()` checks the four corners: a chest never stays half over an
+  edge or on top of something narrow.
+- `beyond_scatter.gd`: `FEET` says how wide and deep each kind stands; `_place()`
+  lets it down until no side hangs, and leaves it out where that is not enough.
+  Volcanoes shear with the slope (`_fall`), keep upright throats, and their hem
+  (`lava_vent()`) dives 4.5 m under. Raise `PLAN_VERSION` after any change here.
+- Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
+  Fine for the gallery, too slow for the whole land.
+- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
+  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
 - First-person aim: V toggles it (action `aim_view`, rebindable, in Controls.ACTIONS), or Settings > Controls > "First-person view when aiming". Saved as GameSettings `aim_first_person`. While aiming, the spring arm collapses and `PlayerController.eye_blend` moves the camera pivot to the eyes (head bone of CharacterLook, smoothed). Head meshes and the shadow class hood switch to shadows-only so they don't block the view; arms and bow stay visible.
@@ -2953,6 +2999,7 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
+- Speeds while riding belong to the mount. Anything that changes the player's own speeds goes through `Adventurer.set_foot_speeds()`, never `walk_speed` / `sprint_speed` directly: in the saddle it waits until they get down. (`SkillRuntime.apply_stats` used to overwrite the gallop on every XP gain, so mounts could not sprint until you remounted.) Test: `tests/mount_sprint_test.gd`, every mount.
 - Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
 - Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
@@ -3190,6 +3237,9 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
+  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+  to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.
@@ -3776,3 +3826,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
   Sounds were measured, not listened to. Cost on a real graphics card is not measured.
+
+## The menu's figure and the darkest skin (Dec 22)
+- `PlayerChoice.dress(look)` is the one way to make a body the player's own; use it for anything that shows the player. Saves from
+  before Dec 21 hold no looks (`features = {}`): they were drawn from the holder node's name, so world and menu showed two people.
+- `VrmBody.DEEPEST_SKIN` / `limit_skin()`: nobody (players, townsfolk) is drawn darker than this deep tan (Noah). Lists and saves
+  keep their darker values; change the one constant to undo. Character select offers only tones that differ after the limit.
+- The inventory's figure is drawn at screen pixels (`InventoryTab._fit_preview`; the menu is laid out small and scaled up, so 4K showed
+  a 176 px picture), only while the page is in sight, and in the town's midday light so skin and cloth match the world.
+- OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
+  under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
+- Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).

@@ -641,6 +641,16 @@ const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 
 	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
 const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),
 	Color(0.58, 0.42, 0.32)]
+## No person's skin is drawn darker than this deep tan (Noah, Dec 22). The one
+## place that decides it: lists and saves keep their darker tones, limit_skin()
+## lifts them as they are put on.
+const DEEPEST_SKIN := Color(0.85, 0.675, 0.53)
+
+
+static func limit_skin(c: Color) -> Color:
+	return DEEPEST_SKIN if c.get_luminance() < DEEPEST_SKIN.get_luminance() else c
+
+
 ## Hairstyles for base bodies: "" = the base model's own hair; other entries are
 ## VRoid exports of the same base with other hair, of which only the hair is kept.
 const HAIR_STYLES := {
@@ -704,6 +714,7 @@ func vary(seed: int, class_id: String) -> void:
 	eyes = want.get("eye_color", eyes)
 	if want.has("skin"):
 		skin = want.skin if want.skin is Color else SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)]   # as picked: no class wash
+	skin = limit_skin(skin)
 	if want.has("height"):
 		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), some old men bald, past 75 all
