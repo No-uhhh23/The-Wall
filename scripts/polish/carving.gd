@@ -32,9 +32,14 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 static func cut_paced(parent: Node, xf: Transform3D, text: String, size: Vector2, look := "wood", reach := 45.0, tint := Color(0, 0, 0, 0)) -> Node3D:
 	for line in text.split("\n"):
 		var hand: bool = look in HAND_CUT
-		if not _meshes.has(line.to_upper() + ("|hand" if hand else "")):
+		var up := line.to_upper()
+		if not _meshes.has(key(up, hand)):
 			await Pace.rest("carving: line")
-			_letters(line.to_upper(), hand)
+			var arrays := _letter_arrays(up)
+			var made: Array = [null]
+			await Pace.on_worker(func() -> void: made[0] = _shaped(arrays, up, hand), "carving: line shaped")
+			if not _meshes.has(key(up, hand)):
+				_meshes[key(up, hand)] = made[0]
 	if not is_instance_valid(parent):
 		return null
 	return cut(parent, xf, text, size, look, reach, tint)
@@ -94,6 +99,14 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 	var mkey := key(line, hand)
 	if _meshes.has(mkey):
 		return _meshes[mkey]
+	var out := _shaped(_letter_arrays(line), line, hand)
+	_meshes[mkey] = out
+	return out
+
+
+## The line's letters as arrays, stood on y 0 with capitals CAP high (the font
+## is asked on the main thread).
+static func _letter_arrays(line: String) -> Array:
 	if _font == null:
 		var v := FontVariation.new()
 		v.base_font = load(FONT)
@@ -107,28 +120,34 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 	t.depth = 1.0
 	t.curve_step = 4.0          # few, straight strokes: cut with a chisel
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var out := ArrayMesh.new()
 	var arrays := t.get_mesh_arrays()
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] if not arrays.is_empty() else PackedVector3Array()
-	if not verts.is_empty():
-		# Stand the line on y 0 and make capitals exactly CAP high.
-		var lo := INF
-		var hi := -INF
-		for p in verts:
-			lo = minf(lo, p.y)
-			hi = maxf(hi, p.y)
-		var ref := _cap_height()
-		for i in verts.size():
-			var p := verts[i]
-			verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_TANGENT] = null
-		if hand:
-			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
-		out = _with_lods(arrays) if hand else out
-		if not hand:
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_meshes[mkey] = out
+	if verts.is_empty():
+		return []
+	var lo := INF
+	var hi := -INF
+	for p in verts:
+		lo = minf(lo, p.y)
+		hi = maxf(hi, p.y)
+	var ref := _cap_height()
+	for i in verts.size():
+		var p := verts[i]
+		verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TANGENT] = null
+	return arrays
+
+
+## The mesh from those arrays: chisel marks and LODs for hand-cut ones. Pure
+## work on arrays, so it may run on a worker.
+static func _shaped(arrays: Array, line: String, hand: bool) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	if arrays.is_empty():
+		return out
+	if hand:
+		arrays = _hand_cut(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
+		return _with_lods(arrays)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return out
 
 

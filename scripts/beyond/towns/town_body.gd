@@ -45,6 +45,9 @@ var _look := 0.0
 var street := 5.0             # how much further the lamps outside reach by night
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 func _init(town := "") -> void:
 	id = town
 	name = "Town_" + town.capitalize()
@@ -60,8 +63,10 @@ func build() -> void:
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
 	await _breathe(true)
 	model = packed.instantiate()
+	Pace.mark("town beyond: instantiate")
 	await _breathe(true)
 	plan = model.get_meta("plan")
+	Pace.mark("town beyond: plan")
 	for kind: String in ["solid", "leaf"]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://art/shaders/town_beyond_%s.gdshader" % kind)
@@ -74,11 +79,13 @@ func build() -> void:
 			continue
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
+	Pace.mark("town beyond: materials")
 	var pieces := model.get_children()     # one by one: whole, it would stop the game for a moment
 	for n in pieces:
 		n.owner = null
 		model.remove_child(n)
 	add_child(model)
+	Pace.mark("town beyond: model in")
 	for n in pieces:
 		if n is StaticBody3D:                  # the ground and walls: thousands of faces a piece
 			var shapes := n.get_children()
@@ -88,23 +95,29 @@ func build() -> void:
 			model.add_child(n)
 			for c in shapes:
 				n.add_child(c)
+				Pace.mark("town beyond: shape")
 				await _breathe()
 		else:
 			model.add_child(n)
+			Pace.mark("town beyond: piece " + String(n.name))
 		await _breathe()
 	while ResourceLoader.load_threaded_get_status(EXTRAS) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	var extras := ResourceLoader.load_threaded_get(EXTRAS)
+	Pace.mark("town beyond: extras loaded")
 	Carving.take(extras)
 	_panes = extras.get_meta("panes")[id]
+	Pace.mark("town beyond: carvings")
 	for s: Dictionary in plan.signs:
 		await _breathe(true)
 		_sign(s)
+		Pace.mark("town beyond: sign")
 	for step: Callable in [_flames, _boxes, _doors, _people_lamps, _dress]:
 		await _breathe(true)
 		if not is_inside_tree():
 			return
 		step.call()
+		Pace.mark("town beyond: " + step.get_method())
 	_find_rooms()
 	show_state(BeyondTowns.state(id))
 	_light()
