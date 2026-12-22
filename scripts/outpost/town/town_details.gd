@@ -14,6 +14,9 @@ extends RefCounted
 ## Clutter keeps off the front door path, the porch, the chimney and the
 ## turret, and stays inside the flat pad around the building.
 
+const J := preload("res://scripts/outpost/town/joinery.gd")
+const Wares := preload("res://scripts/outpost/town/town_wares.gd")
+const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const DW := 1.9
 const DH := 2.75
 
@@ -55,30 +58,40 @@ static func weathervane(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator)
 	tm.push_at(base, rng.randf_range(0, 360))
 	tm.cyl(Vector3.ZERO, 0.03, 1.6, "iron", 5, 0.02)
 	tm.blob(Vector3(0, 0.15, 0), Vector3(0.09, 0.09, 0.09), "brass", 6, 4)
-	# compass arms
-	tm.box(Vector3(0, 0.95, 0), Vector3(0.9, 0.025, 0.025), "iron", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.95, 0), Vector3(0.025, 0.025, 0.9), "iron", Vector3.ZERO, false)
-	for d in [Vector3(0.45, 0.95, 0), Vector3(-0.45, 0.95, 0), Vector3(0, 0.95, 0.45), Vector3(0, 0.95, -0.45)]:
-		tm.box(d, Vector3(0.06, 0.08, 0.02), "brass", Vector3(0, 0 if d.x != 0 else 90, 0), false)
-	# the vane: arrow with a fox or a bird on it
-	tm.box(Vector3(0, 1.45, 0), Vector3(1.1, 0.03, 0.03), "brass", Vector3.ZERO, false)
-	tm.box(Vector3(0.58, 1.45, 0), Vector3(0.12, 0.12, 0.02), "brass", Vector3(0, 0, 45), false)
-	tm.box(Vector3(-0.5, 1.45, 0), Vector3(0.2, 0.2, 0.02), "brass", Vector3.ZERO, false)
+	# compass arms, a bead at each end
+	for d: Vector3 in [Vector3.RIGHT, Vector3.BACK]:
+		tm.tube([Vector3(0, 0.95, 0) - d * 0.46, Vector3(0, 0.95, 0) + d * 0.46], [0.013, 0.013], "iron", 5)
+		for e: float in [-0.47, 0.47]:
+			tm.blob(Vector3(0, 0.95, 0) + d * e, Vector3(0.035, 0.035, 0.035), "brass", 7, 5)
+	# the vane: an arrow with a fox or a bird on it, cut from sheet brass
+	tm.tube([Vector3(-0.56, 1.45, 0), Vector3(0.56, 1.45, 0)], [0.017, 0.017], "brass", 6)
+	_plate(tm, [Vector2(0.52, 1.37), Vector2(0.72, 1.45), Vector2(0.52, 1.53), Vector2(0.56, 1.45)])
+	_plate(tm, [Vector2(-0.42, 1.45), Vector2(-0.52, 1.34), Vector2(-0.7, 1.34), Vector2(-0.6, 1.45), Vector2(-0.7, 1.56), Vector2(-0.52, 1.56)])
 	if rng.randf() < 0.5:
-		# fox: body, head, ears, brush of a tail
-		tm.box(Vector3(0.0, 1.6, 0), Vector3(0.42, 0.14, 0.02), "brass", Vector3(0, 0, 4), false)
-		tm.box(Vector3(0.26, 1.68, 0), Vector3(0.14, 0.12, 0.02), "brass", Vector3(0, 0, -10), false)
-		tm.box(Vector3(0.24, 1.77, 0), Vector3(0.04, 0.08, 0.02), "brass", Vector3(0, 0, 10), false)
-		tm.box(Vector3(-0.3, 1.66, 0), Vector3(0.28, 0.09, 0.02), "brass", Vector3(0, 0, 30), false)
-		for lx in [-0.14, 0.14]:
-			tm.box(Vector3(lx, 1.51, 0), Vector3(0.03, 0.12, 0.02), "brass", Vector3.ZERO, false)
+		_plate(tm, [Vector2(0.4, 1.66), Vector2(0.33, 1.71), Vector2(0.31, 1.8), Vector2(0.27, 1.73), Vector2(0.22, 1.79), Vector2(0.2, 1.7), Vector2(0.08, 1.67), Vector2(-0.12, 1.69), Vector2(-0.22, 1.72), Vector2(-0.36, 1.83), Vector2(-0.5, 1.84),
+			Vector2(-0.42, 1.76), Vector2(-0.36, 1.68), Vector2(-0.24, 1.62), Vector2(-0.2, 1.55), Vector2(-0.28, 1.46), Vector2(-0.2, 1.46), Vector2(-0.12, 1.56), Vector2(0.06, 1.57), Vector2(0.14, 1.46), Vector2(0.21, 1.46), Vector2(0.17, 1.58), Vector2(0.24, 1.64)])
 	else:
-		# bird with spread wings
-		tm.box(Vector3(0.0, 1.62, 0), Vector3(0.34, 0.12, 0.02), "brass", Vector3.ZERO, false)
-		tm.box(Vector3(0.2, 1.68, 0), Vector3(0.1, 0.1, 0.02), "brass", Vector3.ZERO, false)
-		tm.box(Vector3(-0.04, 1.76, 0), Vector3(0.3, 0.06, 0.02), "brass", Vector3(0, 0, -35), false)
-		tm.box(Vector3(-0.22, 1.6, 0), Vector3(0.16, 0.12, 0.02), "brass", Vector3(0, 0, -20), false)
+		_plate(tm, [Vector2(0.38, 1.77), Vector2(0.28, 1.8), Vector2(0.24, 1.85), Vector2(0.17, 1.83), Vector2(0.12, 1.74), Vector2(0.04, 1.75), Vector2(-0.14, 1.98), Vector2(-0.34, 2.06), Vector2(-0.26, 1.96), Vector2(-0.32, 1.95), Vector2(-0.22, 1.86), Vector2(-0.28, 1.84),
+			Vector2(-0.16, 1.72), Vector2(-0.44, 1.62), Vector2(-0.46, 1.54), Vector2(-0.18, 1.6), Vector2(-0.02, 1.57), Vector2(-0.02, 1.46), Vector2(0.04, 1.46), Vector2(0.05, 1.58), Vector2(0.18, 1.66), Vector2(0.27, 1.76)])
 	tm.pop()
+
+
+## A shape cut from sheet metal, standing in the x-y plane, seen from both sides.
+static func _plate(tm: TownMesh, outline: Array) -> void:
+	var o := PackedVector2Array(outline)
+	var t := Geometry2D.triangulate_polygon(o)
+	for z: float in [0.008, -0.008]:
+		var n := Vector3(0, 0, signf(z))
+		for k in range(0, t.size(), 3):
+			var c := [t[k], t[k + 1], t[k + 2]].map(func(i: int) -> Vector3: return Vector3(o[i].x, o[i].y, z))
+			tm.tri(c[0], c[1], c[2], "brass", [], [n, n, n])
+	for k in o.size():
+		var a := o[k]
+		var b := o[(k + 1) % o.size()]
+		var side := Vector3(b.y - a.y, a.x - b.x, 0).normalized()
+		if Geometry2D.is_polygon_clockwise(o):
+			side = -side
+		tm.quad(Vector3(a.x, a.y, 0.008), Vector3(b.x, b.y, 0.008), Vector3(b.x, b.y, -0.008), Vector3(a.x, a.y, -0.008), "brass", [], [side, side, side, side])
 
 
 ## Iron drainpipe down a corner into a rain barrel. corner: local (x, z) of the wall corner.
@@ -99,10 +112,9 @@ static func downspout(tm: TownMesh, corner: Vector2, top: float, side: Vector2) 
 
 
 static func rain_barrel(tm: TownMesh, pos: Vector3) -> void:
-	tm.lathe(pos, [Vector2(0, 0), Vector2(0.34, 0), Vector2(0.4, 0.45), Vector2(0.36, 0.9), Vector2(0.32, 0.9), Vector2(0.0, 0.84)], 10, "wood", Vector3.ZERO, true)
-	tm.cyl(pos + Vector3(0, 0.18, 0), 0.38, 0.05, "iron", 10, -1.0, false, false)
-	tm.cyl(pos + Vector3(0, 0.7, 0), 0.39, 0.05, "iron", 10, -1.0, false, false)
-	tm.cyl(pos + Vector3(0, 0.8, 0), 0.31, 0.01, "rug_blue", 10)
+	tm.push(Transform3D(Basis.from_scale(Vector3(0.93, 0.93, 0.93)), pos))
+	TownFurniture.barrel(tm, Vector3.ZERO)
+	tm.pop()
 
 
 ## A small shingled hood on brackets over a door. Call in the door's frame (door on +Z wall at z = 0).
@@ -127,7 +139,7 @@ static func stone_window(tm: TownMesh, x: float, wy: float, ww: float, wh: float
 static func wall_anchor(tm: TownMesh, p: Vector3) -> void:
 	tm.box(p, Vector3(0.5, 0.06, 0.03), "iron", Vector3(0, 0, 45), false)
 	tm.box(p, Vector3(0.5, 0.06, 0.03), "iron", Vector3(0, 0, -45), false)
-	tm.blob(p + Vector3(0, 0, 0.02), Vector3(0.05, 0.05, 0.03), "iron", 5, 3)
+	tm.blob(p + Vector3(0, 0, 0.02), Vector3(0.05, 0.05, 0.03), "iron", 10, 5)
 
 
 ## Hanging flower basket on a wall bracket. p: wall point where the bracket starts.
@@ -216,13 +228,7 @@ static func sacks(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) -> void:
 		var o := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.2, 0.2))
 		var lean := rng.randf_range(-15, 15)
 		tm.push_at(p + o, rng.randf_range(0, 360), Vector3(lean, 0, 0))
-		# slumped on its own weight, the neck tied and its frill flopped over
-		var fat := rng.randf_range(0.9, 1.12)
-		tm.push(Transform3D(Basis.from_scale(Vector3(fat, 1.0, 0.82 * fat)), Vector3.ZERO))
-		tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.2, 0.0), Vector2(0.28, 0.06), Vector2(0.3, 0.17), Vector2(0.27, 0.31), Vector2(0.2, 0.43), Vector2(0.11, 0.51),
-			Vector2(0.055, 0.55), Vector2(0.06, 0.58), Vector2(0.115, 0.66), Vector2(0.09, 0.655), Vector2(0.0, 0.6)], 14, "sackcloth", Vector3(rng.randfn(0, 0.05), 0, rng.randfn(0, 0.05)))
-		tm.pop()
-		tm.cyl(Vector3(0, 0.545, 0), 0.068, 0.03, "rope", 9, -1.0, false, false)
+		Wares.sack(tm, Vector3.ZERO, 0.0, "sackcloth", 1.12)
 		tm.pop()
 
 
@@ -276,22 +282,15 @@ static func broom(tm: TownMesh, p: Vector3, along: Vector3) -> void:
 
 
 static func grindstone(tm: TownMesh, p: Vector3, yaw: float) -> void:
-	tm.push_at(p, yaw)
-	for sx in [-1.0, 1.0]:
-		tm.box(Vector3(sx * 0.22, 0.4, 0), Vector3(0.08, 0.8, 0.5), "wood_dark", Vector3.ZERO, false)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(0.12, 0.72, 0)))
-	tm.cyl(Vector3.ZERO, 0.36, 0.2, "stone_big", 14)
-	tm.cyl(Vector3(0, -0.4, 0), 0.03, 0.75, "iron", 4)
-	tm.pop()
-	tm.box(Vector3(-0.45, 0.72, 0), Vector3(0.06, 0.3, 0.06), "wood", Vector3.ZERO, false)
-	tm.lathe(Vector3(0, 0.0, 0.42), [Vector2(0, 0), Vector2(0.18, 0), Vector2(0.2, 0.25), Vector2(0, 0.22)], 8, "wood")
-	tm.pop()
+	Trade.grindstone(tm, p, yaw)
 
 
 static func iron_bars(tm: TownMesh, p: Vector3, yaw: float, rng: RandomNumberGenerator) -> void:
 	tm.push_at(p, yaw)
 	for i in 6:
-		tm.box(Vector3((i % 3 - 1) * 0.12, 0.05 + int(i / 3) * 0.09, rng.randf_range(-0.05, 0.05)), Vector3(0.09, 0.08, 1.0), "iron", Vector3(0, rng.randf_range(-4, 4), 0), false)
+		tm.push_at(Vector3((i % 3 - 1) * 0.12, 0.05 + int(i / 3) * 0.075, rng.randf_range(-0.05, 0.05)), 0.0, Vector3(0, rng.randf_range(-4, 4), 0))
+		J.beam(tm, Vector3(0, 0, -0.5), Vector3(0, 0, 0.5), 0.085, 0.07, "iron", i, {"rough": 0.004, "arris": 0.008})
+		tm.pop()
 	tm.pop()
 
 
@@ -318,9 +317,9 @@ static func bell_cote(tm: TownMesh, p: Vector3, roof_mat: String) -> void:
 static func shield_plaque(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) -> void:
 	## A round painted shield hung on the wall (armory sign). Call in the wall's frame.
 	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), p))
-	tm.cyl(Vector3(0, 0, 0), 0.5, 0.06, ["boards_red", "boards_blue"][rng.randi() % 2], 14)
-	tm.cyl(Vector3(0, 0.05, 0), 0.52, 0.03, "iron", 14, -1.0, false, false)
-	tm.blob(Vector3(0, 0.08, 0), Vector3(0.1, 0.06, 0.1), "brass", 6, 3)
+	tm.cyl(Vector3(0, 0, 0), 0.5, 0.06, ["boards_red", "boards_blue"][rng.randi() % 2], 26)
+	tm.cyl(Vector3(0, 0.05, 0), 0.52, 0.03, "iron", 26, -1.0, false, false)
+	tm.blob(Vector3(0, 0.08, 0), Vector3(0.12, 0.07, 0.12), "brass", 14, 6)
 	tm.pop()
 	# two crossed spears behind it
 	for s in [-1.0, 1.0]:

@@ -233,6 +233,13 @@ func _travel(spawn: StringName) -> void:
 
 ## Hidden places you've found, or that a chart marked (scripts/secrets/).
 func _secret_pins() -> void:
+	if _mode == "beyond":
+		var seen := Wonders.known()
+		if not seen.is_empty():
+			_legend_header("Wonders")
+			for e in seen:
+				_view.pins.append({"name": e.name, "xz": e.xz, "kind": "place"})
+				_legend_row(e.name, "", e.xz, "place")
 	var secrets := get_node_or_null("/root/Secrets")
 	if secrets == null:
 		return

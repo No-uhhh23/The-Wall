@@ -40,6 +40,9 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Hours := preload("res://scripts/outpost/town/town_hours.gd")
+const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
+const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
 ## These hang something big on the wall over the door (TownCharacter), so no window there.
 const OVER_DOOR := ["armourer", "wardens", "fisher", "woodcutter", "beekeeper", "stargazer", "cider", "adventurer", "carver", "hunter", "clocks"]
@@ -83,6 +86,7 @@ var top_hd: float
 
 ## Every window's middle and the way it faces, for tests (building space).
 var window_spots: Array = []
+var inner_windows: Array = []      # [frame, x, middle height, width, height] of those with a room behind (Fittings.windows)
 
 
 const INSIDE_RANGE := 70.0
@@ -441,21 +445,23 @@ func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool
 		tm.box(Vector3((-ihw + x0) / 2, y + t / 2, (z0 + z1) / 2), Vector3(x0 + ihw, t, z1 - z0), mat)
 	if x1 < ihw:
 		tm.box(Vector3((x1 + ihw) / 2, y + t / 2, (z0 + z1) / 2), Vector3(ihw - x1, t, z1 - z0), mat)
-	# railing along the hole's open edge
+	# railing along the hole's open edges
 	if sr.get("side", false):
-		tm.box(Vector3(x0 - 0.04, y + t + 0.95, (z0 + z1) / 2), Vector3(0.08, 0.08, z1 - z0), "wood_dark", Vector3.ZERO, true)
-		var zz := z0 + 0.3
-		while zz < z1:
-			tm.box(Vector3(x0 - 0.04, y + t + 0.48, zz), Vector3(0.06, 0.95, 0.06), "wood_dark", Vector3.ZERO, false)
-			zz += 0.35
+		_railing(Vector3(x0 - 0.04, y + t, z0), Vector3(x0 - 0.04, y + t, z1 + 0.04))
 		# and across the front end, where the stair comes up through the floor
-		tm.box(Vector3((x0 + x1) / 2, y + t + 0.95, z1 + 0.04), Vector3(x1 - x0, 0.08, 0.08), "wood_dark", Vector3.ZERO, true)
+		_railing(Vector3(x0 - 0.04, y + t, z1 + 0.04), Vector3(x1 - 0.06, y + t, z1 + 0.04))
 		return
-	tm.box(Vector3((x0 + x1) / 2, y + t + 0.95, z1 + 0.04), Vector3(x1 - x0, 0.08, 0.08), "wood_dark", Vector3.ZERO, true)
-	var x := x0 + 0.3
-	while x < x1:
-		tm.box(Vector3(x, y + t + 0.48, z1 + 0.04), Vector3(0.06, 0.95, 0.06), "wood_dark", Vector3.ZERO, false)
-		x += 0.35
+	_railing(Vector3(x0, y + t, z1 + 0.04), Vector3(x1, y + t, z1 + 0.04))
+
+
+var _railings: Array = []
+
+
+func _railing(a: Vector3, b: Vector3) -> void:
+	_railings.append([a, b])
+	var s := BoxShape3D.new()
+	s.size = (b - a).abs() + Vector3(0.08, 0.08, 0.08)
+	tm.add_shape(s, Transform3D(Basis(), (a + b) * 0.5 + Vector3(0, 0.95, 0)), "wood")
 
 
 ## Under the boards of an "open" house (LilyRooms lays those): what one stands
@@ -494,7 +500,6 @@ func _stairs() -> void:
 	var run: float = sr.run
 	var ang := atan2(rise, run)
 	var len := sqrt(rise * rise + run * run)
-	var n := int(rise / 0.22)
 	var s := BoxShape3D.new()
 	if sr.get("side", false):
 		# climbing toward -Z along the right wall
@@ -503,23 +508,18 @@ func _stairs() -> void:
 		s.size = Vector3(1.4, 0.2, len)
 		var cz := Vector3(xc, rise / 2 - 0.1, foot - run / 2)
 		tm.add_shape(s, Transform3D(Basis(Vector3.RIGHT, ang), cz), "=bridge")
-		for i in n:
-			var yy := (i + 1) * rise / n
-			var z: float = foot - (i + 0.5) * run / n
-			tm.box(Vector3(xc, yy / 2, z), Vector3(1.4, yy, run / n + 0.02), "wood", Vector3.ZERO, false)
-		tm.box(cz + Vector3(-0.72, 0.95, 0), Vector3(0.07, 0.07, len), "wood_dark", Vector3(rad_to_deg(ang), 0, 0), false)
+		tm.push_at(Vector3(xc, 0, foot), 90.0)
+		Fittings.stairs(tm, run, rise, 1.4, FLOOR_TOP, -1.0)
+		tm.pop()
 		return
 	var zc: float = (sr.z0 + sr.z1) / 2
 	# walkable ramp (collision) with visible steps on top
 	s.size = Vector3(len, 0.2, 1.4)
 	var c := Vector3(sr.x0 + run / 2, rise / 2 - 0.1, zc)
 	tm.add_shape(s, Transform3D(Basis(Vector3.BACK, ang), c), "=bridge")
-	for i in n:
-		var y := (i + 1) * rise / n
-		var x: float = sr.x0 + (i + 0.5) * run / n
-		tm.box(Vector3(x, y / 2, zc), Vector3(run / n + 0.02, y, 1.4), "wood", Vector3.ZERO, false)
-	# handrail
-	tm.box(c + Vector3(0, 0.95, 0.72), Vector3(len, 0.07, 0.07), "wood_dark", Vector3(0, 0, rad_to_deg(ang)), false)
+	tm.push_at(Vector3(sr.x0, 0, zc))
+	Fittings.stairs(tm, run, rise, 1.4, FLOOR_TOP, 1.0)
+	tm.pop()
 
 
 func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void:
@@ -594,6 +594,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					if not _free(at.call(x + sx * 0.85), fb.x, 0.28):
 						continue
 					var ang: float = sx * rng.randf_range(20, 70)
+					if not _open:      # folded back toward the wall, never quite flat
+						ang = -sx * remap(absf(ang), 20.0, 70.0, 6.0, 38.0)
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
 					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
 					tm.pop()
@@ -601,9 +603,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 				_flower_box(Vector3(x, wy - wh / 2 - 0.2, 0.22), ww + 0.2)
 			if _open:
 				continue
-			# inside: a pane on the inner face so rooms have windows too
-			tm.box(Vector3(x, wy, -T - 0.012), Vector3(ww, wh, 0.02), "pane_cool", Vector3.ZERO, false)
-			tm.box(Vector3(x, wy - wh / 2 - 0.05, -T - 0.08), Vector3(ww + 0.2, 0.06, 0.16), "wood", Vector3.ZERO, false)
+			if y0 < h1 or (spec.get("stairs", false) and y0 < h1 + 1.0):
+				inner_windows.append([tm.xf, x, wy, ww, wh])
 		tm.pop()
 
 
@@ -1352,6 +1353,37 @@ func _interior() -> void:
 	await Pace.rest("house: furnishing")
 	if floors > 1 and spec.get("stairs", false) and kind != "inn":
 		_upstairs_simple()
+		await Pace.rest("house: furnishing")
+	await _fit_rooms()
+
+
+## Walls, ceilings, windows and railings seen from inside (after the furniture:
+## no curtains go up behind a shelf).
+func _fit_rooms() -> void:
+	var up: bool = floors > 1 and spec.get("stairs", false)
+	if spec.get("round", false):
+		var r := hw - T
+		tm.cyl(Vector3(0, h1 + 0.2, 0), r, 0.12, "floor_dark", 18)
+		Fittings.ceiling(self, h1 + 0.2, r - 0.02, r - 0.02, Rect2())
+		return
+	var hole := Rect2()
+	if up:
+		var sr := _stair_rect()
+		hole = Rect2(sr.x0, sr.z0, sr.x1 - sr.x0, sr.z1 - sr.z0)
+	Fittings.walls(self, FLOOR_TOP, h1 - FLOOR_TOP, hw - T, hd - T, true)
+	await Pace.rest("house: room walls")
+	if floors > 1:
+		Fittings.ceiling(self, h1, hw - T, hd - T, hole)
+	if up:
+		Fittings.walls(self, h1 + 0.15, hu, hw + jetty - T, hd + jetty - T, false)
+		await Pace.rest("house: room walls")
+		if floors > 2:
+			Fittings.ceiling(self, h1 + 0.15 + hu, hw + jetty - T, hd + jetty - T, Rect2())
+		for e: Array in _railings:
+			Fittings.railing(tm, e[0], e[1])
+	await Pace.rest("house: ceiling")
+	Fittings.windows(self)
+	await Pace.rest("house: windows inside")
 
 
 func _door_clear(p: Vector3, r: float = 1.6) -> bool:
@@ -1384,7 +1416,7 @@ func _shop(room: Rect2, goods: String) -> void:
 		TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, goods, rng)
 		x += 1.75
 	TownFurniture.bottles(tm, Vector3(room.get_center().x - 0.8, y + 1.1, cz), rng, 3)
-	tm.box(Vector3(room.get_center().x + 1.0, y + 1.16, cz), Vector3(0.4, 0.06, 0.3), "brass", Vector3(0, 20, 0), false)
+	Trade.bell(tm, Vector3(room.get_center().x + 1.0, y + 1.12, cz + 0.12))
 	TownFurniture.table(tm, Vector3(room.position.x + 1.2, y, room.end.y - 1.2), 15, Vector2(1.2, 0.8), false, rng)
 	TownFurniture.crate(tm, Vector3(room.end.x - 0.6, y, room.end.y - 0.7), 0.7, 20)
 	TownFurniture.rug(tm, Vector3(door_x, y, room.end.y - 1.5), Vector2(1.6, 2.4), "rug_red")
@@ -1395,7 +1427,7 @@ func _tavern(room: Rect2, inn: bool) -> void:
 	# bar along one side
 	var bar_x := room.end.x - 1.4
 	var bz := room.get_center().y
-	TownFurniture.counter(tm, Vector3(bar_x, y, bz), 90, minf(room.size.y - 1.5, 6.0))
+	TownFurniture.counter(tm, Vector3(bar_x, y, bz), -90, minf(room.size.y - 1.5, 6.0))
 	markers["Barkeep" if not inn else "InnkeeperSpot"] = Vector3(bar_x + 0.9, y, bz)
 	for i in 4:
 		TownFurniture.stool(tm, Vector3(bar_x - 0.75, y, bz - 2.0 + i * 1.3))
@@ -1438,6 +1470,7 @@ func _inn_upstairs() -> void:
 	var sr := _stair_rect()
 	var corridor_z: float = sr.z1 + 1.3
 	var rooms := 3
+	var wash := Fittings.wash(self)
 	var ix0 := -ohw + T
 	var ix1 := ohw - T
 	var room_w := (ix1 - ix0) / rooms
@@ -1452,14 +1485,14 @@ func _inn_upstairs() -> void:
 		var c := dxc + 0.6
 		var e := x0 + room_w
 		if b - a > 0.05:
-			tm.box(Vector3((a + b) / 2, y + h / 2, wall_z), Vector3(b - a, h, 0.18), "plaster")
-		tm.box(Vector3((c + e) / 2, y + h / 2, wall_z), Vector3(e - c, h, 0.18), "plaster")
-		tm.box(Vector3(dxc, y + 2.35 + (h - 2.35) / 2, wall_z), Vector3(1.2, h - 2.35, 0.18), "plaster")
+			tm.box(Vector3((a + b) / 2, y + h / 2, wall_z), Vector3(b - a, h, 0.18), wash)
+		tm.box(Vector3((c + e) / 2, y + h / 2, wall_z), Vector3(e - c, h, 0.18), wash)
+		tm.box(Vector3(dxc, y + 2.35 + (h - 2.35) / 2, wall_z), Vector3(1.2, h - 2.35, 0.18), wash)
 		tm.box(Vector3(dxc, y + 2.4, wall_z + 0.1), Vector3(1.4, 0.12, 0.06), "timber", Vector3.ZERO, false)
 		_inner_doors.append(["Room%d" % (i + 1), Vector3(dxc, y, wall_z - 0.09), 180.0, "room_%d" % (i + 1)])
 		# partition between rooms
 		if i > 0:
-			tm.box(Vector3(x0, y + h / 2, (wall_z + ohd - T) / 2), Vector3(0.16, h, ohd - T - wall_z), "plaster")
+			tm.box(Vector3(x0, y + h / 2, (wall_z + ohd - T) / 2), Vector3(0.16, h, ohd - T - wall_z), wash)
 		# furniture
 		var rz0 := wall_z + 0.2
 		var rz1 := ohd - T
@@ -1469,9 +1502,9 @@ func _inn_upstairs() -> void:
 		TownFurniture.chest(tm, Vector3(x0 + room_w - 2.0, y, rz1 - 0.45), 180, false)
 		TownFurniture.rug(tm, Vector3(x0 + room_w / 2, y, (rz0 + rz1) / 2), Vector2(1.6, 1.4), "rug_green")
 		TownFurniture.chair(tm, Vector3(x0 + 0.6, y, rz1 - 0.8), 90)
-		tm.box(Vector3(x0 + 0.35, y + 0.7, rz1 - 1.6), Vector3(0.5, 0.06, 0.6), "wood", Vector3.ZERO, false)
-		tm.cyl(Vector3(x0 + 0.35, y + 0.73, rz1 - 1.6), 0.035, 0.16, "parchment", 5)
-		tm.blob(Vector3(x0 + 0.35, y + 0.95, rz1 - 1.6), Vector3(0.025, 0.045, 0.025), "candle", 5, 3)
+		# a night table, a little lower than the others
+		J.stamp(tm, "table/0.60/0.50/%d" % (i % 3), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x0 + 0.38, y - 0.07, rz1 - 1.6)), i * 7, TownFurniture._draw_table.bind(Vector2(0.6, 0.5), i % 3))
+		TownWares.candle(tm, Vector3(x0 + 0.35, y + 0.73, rz1 - 1.6), 0.14)
 		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5])
 		if first:
 			markers["FirstNightRoomDoor"] = Vector3(dxc, y, wall_z - 0.6)
@@ -1496,29 +1529,22 @@ func _smithy(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	# forge: stone hearth with glowing coals and a hood going up
 	var fp := Vector3(room.position.x + 1.6, y, room.position.y + 1.2)
-	tm.box(fp + Vector3(0, 0.5, 0), Vector3(2.4, 1.0, 1.8), "stone", Vector3.ZERO, true)
-	tm.box(fp + Vector3(0, 1.02, 0.1), Vector3(1.6, 0.06, 1.2), "fire", Vector3.ZERO, false)
-	tm.lathe(fp + Vector3(0, 2.0, 0), [Vector2(1.3, 0), Vector2(0.5, 1.2), Vector2(0.45, h1 - 2.0)], 4, "stone", Vector3.ZERO, false, 1.0, PI / 4)
+	Trade.forge(tm, fp, h1)
 	lights.append([fp + Vector3(0, 1.6, 0.6), Color(1.0, 0.45, 0.15), 2.6, 8.0])
 	TownFurniture.anvil(tm, fp + Vector3(2.4, 0, 1.4), 20)
 	TownFurniture.barrel(tm, fp + Vector3(-0.6, 0, 2.2))
-	tm.cyl(fp + Vector3(-0.6, 1.0, 2.2), 0.38, 0.02, "water", 10)
 	TownFurniture.weapon_rack(tm, Vector3(room.end.x - 0.2, y, room.get_center().y), -90, rng)
 	TownFurniture.weapon_rack(tm, Vector3(room.get_center().x + 1.0, y, room.position.y + 0.1), 0, rng)
 	TownFurniture.counter(tm, Vector3(room.get_center().x + 0.5, y, room.end.y - 2.2), 0, 2.6)
 	markers["Shopkeeper"] = Vector3(room.get_center().x + 0.5, y, room.end.y - 3.0)
-	# grindstone
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(room.end.x - 1.2, y + 0.75, room.end.y - 0.9)))
-	tm.cyl(Vector3(0, -0.12, 0), 0.6, 0.24, "stone", 14)
-	tm.pop()
-
+	Trade.grindstone(tm, Vector3(room.end.x - 1.2, y, room.end.y - 0.9), 90)
 
 func _armory(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var x := room.position.x + 1.0
 	var i := 0
 	while x < room.end.x - 0.8:
-		_armor_stand(Vector3(x, y, room.position.y + 0.8), i)
+		Trade.armour_stand(tm, Vector3(x, y, room.position.y + 0.8), [4.0, -6.0, 8.0, -3.0][i % 4], i, ["cloth_crimson", "cloth_blue"][(i / 2) % 2])
 		x += 1.5
 		i += 1
 	# shields on the side walls
@@ -1526,39 +1552,30 @@ func _armory(room: Rect2) -> void:
 		var z := room.position.y + 1.2 + k * 1.3
 		if z > room.end.y - 1.5:
 			break
-		tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(room.position.x + 0.05, y + 1.8, z)))
-		tm.cyl(Vector3.ZERO, 0.45, 0.08, ["boards_red", "boards_blue", "iron"][k % 3], 12)
-		tm.cyl(Vector3(0, 0.08, 0), 0.12, 0.06, "brass", 8)
-		tm.pop()
+		TownWares.round_shield(tm, Vector3(room.position.x + 0.04, y + 1.8, z), 90, ["boards_red", "boards_blue", "iron"][k % 3], 0.42)
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.get_center().y + 0.6), 0, 2.8)
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 0.3)
 	TownFurniture.weapon_rack(tm, Vector3(room.end.x - 0.1, y, room.end.y - 2.0), -90, rng)
-
-
-func _armor_stand(p: Vector3, i: int) -> void:
-	tm.cyl(p, 0.3, 0.06, "wood_dark", 8)
-	tm.cyl(p, 0.05, 1.3, "wood_dark", 6)
-	var metal := "iron" if i % 3 != 2 else "brass"
-	tm.lathe(p + Vector3(0, 0.9, 0), [Vector2(0.0, 0.0), Vector2(0.24, 0.0), Vector2(0.3, 0.35), Vector2(0.36, 0.6), Vector2(0.2, 0.7), Vector2(0, 0.72)], 10, metal)
-	for sx in [-1, 1]:
-		tm.blob(p + Vector3(sx * 0.36, 1.55, 0), Vector3(0.16, 0.12, 0.16), metal, 7, 4)
-	tm.blob(p + Vector3(0, 1.82, 0), Vector3(0.16, 0.2, 0.17), metal, 8, 5)
-	if i % 2 == 0:
-		tm.box(p + Vector3(0, 1.0, 0.03), Vector3(0.5, 0.9, 0.3), "cloth_crimson", Vector3.ZERO, false)
 
 
 func _runesmith(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var c := room.get_center()
 	# rune circle on the floor, an anvil of dark stone, crystals
-	tm.cyl(Vector3(c.x, y + 0.005, c.y), 1.6, 0.02, "rune", 24, -1.0, false, false)
-	tm.cyl(Vector3(c.x, y + 0.012, c.y), 1.5, 0.02, "floor_stone", 24)
+	tm.cyl(Vector3(c.x, y + 0.0, c.y), 1.62, 0.03, "slab_stone", 40)
+	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.5, 0.0), Vector2(1.5, 0.006), Vector2(1.47, 0.006), Vector2(1.47, 0.0)], 48, "rune")
+	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.13, 0.0), Vector2(1.13, 0.006), Vector2(1.11, 0.006), Vector2(1.11, 0.0)], 40, "rune")
+	for k in 14:      # signs cut between the two rings, the light standing in them
+		tm.push_at(Vector3(c.x, y + 0.036, c.y), k * 360.0 / 14.0)
+		tm.box(Vector3(0, 0, 1.3), Vector3(0.022, 0.008, 0.24), "rune", Vector3.ZERO, false)
+		for q in 1 + k % 3:
+			tm.box(Vector3([0.04, -0.04, 0.03][q], 0, 1.22 + 0.08 * q), Vector3(0.1, 0.008, 0.02), "rune", Vector3(0, [35, -40, 0][(q + k) % 3], 0), false)
+		tm.pop()
 	TownFurniture.anvil(tm, Vector3(c.x, y, c.y), 0)
 	for k in 5:
 		var a := TAU * k / 5.0
 		var p := Vector3(c.x + cos(a) * 1.9, y, c.y + sin(a) * 1.9)
-		tm.cyl(p, 0.18, 0.8, "stone_dark", 6)
-		tm.lathe(p + Vector3(0, 0.8, 0), [Vector2(0, 0), Vector2(0.12, 0.15), Vector2(0, 0.55)], 5, "crystal")
+		Trade.crystal_post(tm, p, a)
 	lights.append([Vector3(c.x, y + 1.0, c.y), Color(0.45, 0.75, 1.0), 1.8, 6.0])
 	TownFurniture.shelf(tm, Vector3(room.position.x + 1.0, y, room.position.y), 0, 1.6, "books", rng)
 	TownFurniture.shelf(tm, Vector3(room.position.x + 2.8, y, room.position.y), 0, 1.6, "potions", rng)
@@ -1567,8 +1584,8 @@ func _runesmith(room: Rect2) -> void:
 	for k in 6:
 		var a := rng.randf() * TAU
 		var p := Vector3(room.position.x + 0.03, y + 1.5 + rng.randf(), room.get_center().y + rng.randf_range(-1.5, 1.5))
-		tm.box(p, Vector3(0.02, 0.3, 0.2), "rune", Vector3(0, 0, rad_to_deg(a) * 0.1), false)
-
+		tm.box(p, Vector3(0.02, 0.3, 0.035), "rune", Vector3(0, 0, rad_to_deg(a) * 0.1), false)
+		tm.box(p + Vector3(0, 0.05, 0.05), Vector3(0.02, 0.035, 0.13), "rune", Vector3(38, 0, 0), false)
 
 func _apothecary(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1611,33 +1628,23 @@ func _bath(room: Rect2) -> void:
 	var c := room.get_center()
 	var pw := room.size.x - 3.0
 	var pd := room.size.y - 3.4
-	# raised stone tub with steaming water
-	for sx in [-1, 1]:
-		tm.box(Vector3(c.x + sx * (pw / 2 + 0.2), y + 0.3, c.y), Vector3(0.4, 0.6, pd + 0.8), "stone_warm")
-	for sz in [-1, 1]:
-		tm.box(Vector3(c.x, y + 0.3, c.y + sz * (pd / 2 + 0.2)), Vector3(pw, 0.6, 0.4), "stone_warm")
-	tm.box(Vector3(c.x, y + 0.05, c.y), Vector3(pw, 0.1, pd), "floor_stone", Vector3.ZERO, false)
-	tm.box(Vector3(c.x, y + 0.45, c.y), Vector3(pw, 0.02, pd), "water", Vector3.ZERO, false)
+	Trade.pool(tm, Vector3(c.x, y, c.y), pw, pd)
 	smoke_points.append(Vector3(c.x, y + 0.6, c.y))
 	TownFurniture.bench(tm, Vector3(room.position.x + 0.5, y, c.y), 90, 2.6)
 	TownFurniture.bench(tm, Vector3(room.end.x - 0.5, y, c.y), -90, 2.6)
-	for k in 3:
-		tm.box(Vector3(room.position.x + 1.0 + k * 0.5, y + 1.5, room.position.y + 0.05), Vector3(0.4, 0.8, 0.04), "cloth_bed", Vector3.ZERO, false)
-
+	Trade.towel_rail(tm, Vector3(room.position.x + 1.6, y + 1.75, room.position.y - 0.05), 1.7, ["cloth_cream", "cloth_teal", "cloth_cream"])
+	Trade.towel_rail(tm, Vector3(room.end.x - 1.6, y + 1.75, room.position.y - 0.05), 1.7, ["cloth_cream", "cloth_rose", "cloth_cream"])
 
 func _cartographer(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var c := room.get_center()
-	TownFurniture.map_table(tm, Vector3(c.x, y, c.y), rng.randf_range(-8, 8))
+	TownFurniture.map_table(tm, Vector3(c.x, y, c.y), rng.randf_range(-8, 8), 0.8)
 	markers["Shopkeeper"] = Vector3(c.x, y, c.y - 1.2)
 	for k in 3:
-		var a := TAU * k / 3.0 + 0.5
-		var r := minf(room.size.x, room.size.y) * 0.42
+		var a := deg_to_rad([352.0, 188.0, 270.0][k])      # clear of the door
+		var r := hw - T - 0.36
 		TownFurniture.shelf(tm, Vector3(c.x + cos(a) * r, y, c.y + sin(a) * r), rad_to_deg(-a) - 90, 1.4, "books", rng)
-	# globe on a stand
-	tm.cyl(Vector3(c.x + 1.6, y, c.y + 1.2), 0.05, 0.9, "wood_dark", 6)
-	tm.blob(Vector3(c.x + 1.6, y + 1.2, c.y + 1.2), Vector3(0.3, 0.3, 0.3), "rug_blue", 10, 6)
-
+	Trade.globe(tm, Vector3(c.x + 1.55, y, c.y + 1.25))
 
 func _vault(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1646,7 +1653,7 @@ func _vault(room: Rect2) -> void:
 	for sx in [-1, 1]:
 		for k in 3:
 			var p := Vector3(c.x + sx * room.size.x * 0.3, y, room.position.y + 1.2 + k * (room.size.y - 3.0) / 2.0)
-			tm.lathe(p, [Vector2(0, 0), Vector2(0.45, 0), Vector2(0.35, 0.2), Vector2(0.25, 0.9), Vector2(0.4, 1.0), Vector2(0, 1.0)], 8, "stone", Vector3.ZERO, true)
+			Trade.pedestal(tm, p)
 			TownWares.pedestal_relic(tm, p + Vector3(0, 1.0, 0), n, rng)
 			n += 1
 	lights.append([Vector3(c.x, y + 1.6, c.y), Color(0.75, 0.45, 1.0), 2.0, 7.0])
@@ -1666,7 +1673,7 @@ func _stash(room: Rect2) -> void:
 		x += 1.2
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.end.y - 2.0), 0, 2.4)
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.end.y - 2.8)
-	tm.box(Vector3(room.get_center().x + 0.7, y + 1.2, room.end.y - 2.0), Vector3(0.5, 0.1, 0.3), "brass", Vector3.ZERO, false)
+	Trade.bell(tm, Vector3(room.get_center().x + 0.7, y + 1.12, room.end.y - 1.9))
 
 
 func _chapel(room: Rect2) -> void:
@@ -1679,14 +1686,25 @@ func _chapel(room: Rect2) -> void:
 		z -= 1.3
 	# altar with a floating rune stone
 	var ap := Vector3(c.x, y, room.position.y + 1.0)
-	tm.box(ap + Vector3(0, 0.5, 0), Vector3(2.2, 1.0, 0.9), "stone_big")
-	tm.box(ap + Vector3(0, 1.02, 0.1), Vector3(2.0, 0.03, 0.6), "cloth_crimson", Vector3.ZERO, false)
+	for sx: float in [-1.0, 1.0]:
+		tm.hewn(ap + Vector3(sx * 0.72, 0.44, 0), Vector3(0.5, 0.88, 0.7), "stone", Vector3.ZERO, false)
+	tm.hewn(ap + Vector3(0, 0.44, -0.12), Vector3(0.96, 0.86, 0.36), "stone_dark", Vector3.ZERO, false)
+	J.slab(tm, PackedVector2Array([Vector2(ap.x - 1.12, ap.z - 0.46), Vector2(ap.x + 1.1, ap.z - 0.47), Vector2(ap.x + 1.13, ap.z + 0.44), Vector2(ap.x - 1.1, ap.z + 0.46)]), y + 0.87, y + 1.0, "slab_stone", 5, 0.02)
+	J.sheet(tm, 24, 16, "cloth_crimson", Vector3.UP, Vector2(1.2, 1.0), func(u: float, v: float) -> Vector3:
+		var s := v * 1.25
+		var x := (u - 0.5) * 1.25
+		if s < 0.62:      # over the stone, then down in front in folds
+			return ap + Vector3(x, 1.012, -0.14 + s)
+		var fall := s - 0.62
+		return ap + Vector3(x, 1.012 - fall, 0.49 + 0.02 * sin(u * 30.0) * minf(fall * 3.0, 1.0)))
+	var solid := BoxShape3D.new()
+	solid.size = Vector3(2.2, 1.0, 0.9)
+	tm.add_shape(solid, Transform3D(Basis(), ap + Vector3(0, 0.5, 0)), "stone")
 	tm.lathe(ap + Vector3(0, 1.7, 0), [Vector2(0, 0), Vector2(0.22, 0.3), Vector2(0, 0.9)], 6, "rune")
 	lights.append([ap + Vector3(0, 2.0, 0.6), Color(0.5, 0.75, 1.0), 1.8, 7.0])
 	for k in 7:
 		var p := ap + Vector3(-1.0 + k * 0.33, 1.05, -0.25)
-		tm.cyl(p, 0.035, 0.18 + 0.1 * (k % 3), "parchment", 5)
-		tm.blob(p + Vector3(0, 0.24 + 0.1 * (k % 3), 0), Vector3(0.025, 0.045, 0.025), "candle", 5, 3)
+		TownWares.candle(tm, p - Vector3(0, 0.04, 0), 0.16 + 0.09 * (k % 3), k % 2 == 0)
 	TownFurniture.rug(tm, Vector3(c.x, y, c.y), Vector2(1.2, room.size.y - 2.5), "rug_red")
 
 
@@ -1696,11 +1714,18 @@ func _warden(room: Rect2) -> void:
 	markers["Warden"] = Vector3(room.get_center().x, y, room.get_center().y - 1.2)
 	TownFurniture.weapon_rack(tm, Vector3(room.position.x + 1.4, y, room.position.y), 0, rng)
 	TownFurniture.bed(tm, Vector3(room.end.x - 0.7, y, room.position.y + 1.2), 0, "rug_green")
-	# sixteen shaft keys on a board
+	# sixteen shaft keys on a board, each under the sign of its gate
+	var kb := Vector3(room.position.x - 0.03, y + 1.6, room.get_center().y - 0.18)
+	J.plank(tm, kb, Vector3(0.035, 0.86, 3.0), "wood_dark", 4)
 	for k in 16:
-		var p := Vector3(room.position.x + 0.05, y + 1.4 + (k / 8) * 0.4, room.get_center().y - 1.4 + (k % 8) * 0.35)
-		tm.box(p, Vector3(0.03, 0.18, 0.06), "brass", Vector3.ZERO, false)
-
+		var p := kb + Vector3(0.05, 0.3 - (k / 8) * 0.4, -1.22 + (k % 8) * 0.35)
+		tm.tube([p + Vector3(-0.04, 0, 0), p + Vector3(0.025, 0.012, 0)], [0.008, 0.008], "iron", 5)
+		tm.push_at(p + Vector3(0.012, -0.03, 0), 90)
+		TownFurniture._hoop(tm, Vector3.ZERO, 0.03, 0.007, true)
+		tm.tube([Vector3(0, -0.03, 0), Vector3(0, -0.17, 0)], [0.007, 0.007], "brass", 6)
+		for q in 2 + k % 2:
+			tm.box(Vector3(0.018, -0.165 + q * 0.026, 0), Vector3(0.034, 0.011, 0.009), "brass", Vector3.ZERO, false)
+		tm.pop()
 
 func _exchange(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1712,10 +1737,7 @@ func _exchange(room: Rect2) -> void:
 	markers["TourExchange"] = Vector3(c.x, y, cz + 1.3)
 	for sx in [-1, 1]:
 		var sp := Vector3(c.x + sx * 1.4, y + 1.12, cz)
-		tm.cyl(sp, 0.04, 0.7, "brass", 5)
-		tm.box(sp + Vector3(0, 0.7, 0), Vector3(0.9, 0.04, 0.04), "brass", Vector3.ZERO, false)
-		for ex in [-0.42, 0.42]:
-			tm.cyl(sp + Vector3(ex, 0.38, 0), 0.14, 0.03, "brass", 8)
+		TownWares.balance_scale(tm, sp, 1.75)
 	for k in 6:
 		TownFurniture.chest(tm, Vector3(room.position.x + 1.0 + k * 1.4, y, room.position.y + 0.5), 0, k % 2 == 0)
 	# loot piles on tables for browsing
@@ -1734,9 +1756,7 @@ func _bakery(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	# domed bread oven
 	var op := Vector3(room.position.x + 1.4, y, room.position.y + 1.4)
-	tm.box(op + Vector3(0, 0.45, 0), Vector3(2.2, 0.9, 2.2), "brick")
-	tm.blob(op + Vector3(0, 0.9, 0), Vector3(1.0, 1.0, 1.0), "brick", 10, 5)
-	tm.box(op + Vector3(0.0, 1.15, 1.0), Vector3(0.7, 0.45, 0.1), "fire", Vector3.ZERO, false)
+	Trade.oven(tm, op)
 	lights.append([op + Vector3(0, 1.2, 1.3), Color(1.0, 0.55, 0.25), 1.6, 5.0])
 	TownFurniture.counter(tm, Vector3(room.get_center().x + 0.5, y, room.get_center().y), 0, 2.6)
 	markers["Shopkeeper"] = Vector3(room.get_center().x + 0.5, y, room.get_center().y - 0.9)
@@ -1745,11 +1765,14 @@ func _bakery(room: Rect2) -> void:
 	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
 	# a bread rack: three wicker trays of round loaves
 	var rp := Vector3(room.end.x - 0.6, y, room.end.y - 1.0)
-	for sx in [-1, 1]:
-		for sz in [-1, 1]:
-			tm.cyl(rp + Vector3(sx * 0.32, 0, sz * 0.27), 0.025, 1.45, "wood_dark", 5)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			J.beam(tm, rp + Vector3(sx * 0.33, 0, sz * 0.28), rp + Vector3(sx * 0.33, 1.5, sz * 0.28), 0.045, 0.045, "wood_dark", 4 + int(sx + sz * 3.0), {"up": Vector3.BACK})
+		for k in 3:
+			J.plank(tm, rp + Vector3(sx * 0.33, 0.27 + k * 0.45, 0), Vector3(0.03, 0.045, 0.6), "wood_dark", 9 + k)
 	for k in 3:
-		tm.box(rp + Vector3(0, 0.3 + k * 0.45, 0), Vector3(0.7, 0.04, 0.6), "wicker", Vector3.ZERO, false)
+		for q in 5:
+			J.plank(tm, rp + Vector3(0, 0.302 + k * 0.45, -0.25 + q * 0.125), Vector3(0.68, 0.02, 0.1), "wood", 14 + q, {"parts": 1})
 		for q in 4:
 			TownWares.round_loaf(tm, rp + Vector3(-0.16 + (q % 2) * 0.32, 0.32 + k * 0.45, -0.14 + (q / 2) * 0.28), 0.95)
 
@@ -1759,17 +1782,13 @@ func _tailor(room: Rect2) -> void:
 	var cloth := ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple", "cloth_gold", "cloth_teal", "cloth_rose"]
 	var x := room.position.x + 0.9
 	while x < room.end.x - 0.9:
-		tm.box(Vector3(x, y + 1.1, room.position.y + 0.3), Vector3(1.6, 2.2, 0.5), "wood_dark", Vector3.ZERO, true)
 		for k in 8:
-			tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(x - 0.65 + (k % 4) * 0.42, y + 0.6 + (k / 4) * 0.8, room.position.y + 0.55)))
-			tm.cyl(Vector3(0, -0.2, 0), 0.17, 0.4, cloth[rng.randi() % cloth.size()], 8)
-			tm.pop()
+			rng.randi()      # (the rolls after it stay as they were)
+		Trade.bolt_shelf(tm, Vector3(x, y, room.position.y), 1.6, cloth)
 		x += 1.75
 	for k in 2:
 		var p := Vector3(room.get_center().x - 1.0 + k * 2.0, y, room.end.y - 1.8)
-		tm.cyl(p, 0.25, 0.05, "wood_dark", 8)
-		tm.cyl(p, 0.04, 1.1, "wood_dark", 5)
-		tm.lathe(p + Vector3(0, 1.0, 0), [Vector2(0, 0), Vector2(0.22, 0), Vector2(0.27, 0.3), Vector2(0.2, 0.55), Vector2(0, 0.6)], 8, cloth[(k * 3) % cloth.size()])
+		Trade.dummy(tm, p, [18.0, -24.0][k], cloth[(k * 3) % cloth.size()], ["cloth_gold", "rope"][k])
 	TownFurniture.table(tm, Vector3(room.get_center().x, y, room.get_center().y), 0, Vector2(2.4, 1.1), false, rng)
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 1.0)
 
@@ -1778,11 +1797,29 @@ func _stable(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var x := room.position.x + 1.4
 	while x < room.end.x - 1.0:
-		tm.box(Vector3(x, y + 0.7, room.position.y + 1.2), Vector3(0.12, 1.4, 2.4), "wood", Vector3.ZERO, true)
-		tm.box(Vector3(x + 1.2, y + 0.25, room.position.y + 0.5), Vector3(2.0, 0.5, 0.8), "straw", Vector3.ZERO, false)
+		# a partition: boards between a wall post and a stout one with a ball on it
+		var pz := room.position.y + 1.2
+		for k in 6:
+			J.plank(tm, Vector3(x, y + 0.17 + k * 0.215, pz), Vector3(0.045, 0.205, 2.3), "wood", 5 + k + int(x * 3.0), {"arris": 0.012})
+		J.plank(tm, Vector3(x, y + 1.42, pz), Vector3(0.12, 0.08, 2.4), "wood_dark", 12, {"arris": 0.024})
+		Fittings.newel(tm, Vector3(x, y, pz + 1.2), 1.55)
+		J.plank(tm, Vector3(x, y + 0.75, pz - 1.17), Vector3(0.1, 1.5, 0.1), "wood_dark", 14)
+		var s := BoxShape3D.new()
+		s.size = Vector3(0.12, 1.4, 2.4)
+		tm.add_shape(s, Transform3D(Basis(), Vector3(x, y + 0.7, pz)), "wood")
+		# a manger along the back, hay in it, bedding on the floor
+		if x + 2.4 < room.end.x:
+			for sz: float in [0.18, 0.72]:
+				J.plank(tm, Vector3(x + 1.3, y + 0.56, room.position.y + sz), Vector3(2.4, 0.3, 0.04), "wood", 15 + int(sz * 10.0))
+			J.plank(tm, Vector3(x + 1.3, y + 0.43, room.position.y + 0.45), Vector3(2.4, 0.04, 0.54), "wood_dark", 18)
+			for q: float in [0.4, 2.2]:
+				for sz: float in [0.22, 0.68]:
+					J.plank(tm, Vector3(x + q, y + 0.21, room.position.y + sz), Vector3(0.08, 0.42, 0.08), "wood_dark", 19)
+			Trade.litter(tm, Vector3(x + 1.3, y + 0.52, room.position.y + 0.45), Vector2(2.3, 0.5), int(x * 10.0), 0.24)
+			Trade.litter(tm, Vector3(x + 1.3, y + 0.004, room.position.y + 1.7), Vector2(2.3, 1.7), int(x * 7.0), 0.05)
 		x += 2.6
 	for k in 4:
-		tm.box(Vector3(room.end.x - 0.8, y + 0.35 + (k % 2) * 0.6, room.end.y - 1.0 - (k / 2) * 1.1), Vector3(1.0, 0.6, 0.9), "straw", Vector3(0, k * 15, 0), true)
+		Trade.bale(tm, Vector3(room.end.x - 0.8, y + (k % 2) * 0.55, room.end.y - 1.0 - (k / 2) * 1.1), k * 15.0 + 4.0, Vector3(1.05, 0.56, 0.8))
 	TownFurniture.barrel(tm, Vector3(room.position.x + 0.6, y, room.end.y - 0.8))
 
 

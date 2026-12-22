@@ -6,6 +6,41 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
+
+State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
+rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
+
+- `joinery.gd` (`Joinery`): hewn beams, turned legs, cushions, sheets.
+  `arris` and `rough` are in **metres** (0.01-0.025), not a share of the size.
+  `J.sheet`'s `face` must match the outward normal at the middle of the sheet,
+  or the shape is inside out. `J.stamp` draws a piece once and lays it again.
+- `room_fittings.gd`, `trade_furniture.gd`: windows, hearths, wainscot, ovens,
+  forges, looms, armour stands. `town_furniture.gd` hands over to them.
+- `street_props.gd` (`TownProps.Street`): lamps, fences, bridges, notice board,
+  straw men, archery butts, bunting.
+- `ruin_stones.gd` (`Carved` in `town_ruins.gd`): steles, menhirs, stone legs
+  and faces. The open hand stands near (78, -83); its first spot was taken, so
+  it had never been built.
+- The building's shared `_rng` draws must stay the same in number. New variety
+  uses its own dice (`J.dice`, `J.seed_at`), or every later prop moves.
+- Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
+  piece alone, `tests/outpost_tour.gd` for the real town by day and night.
+  Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
+  timed on a real graphics card.
+
+## Wonders beyond the Wall (Dec 22)
+
+Strange sights, small mysteries and night things that fill the empty stretches of the trails. Code: `scripts/wonders/`.
+- `wonder_catalog.gd` lists them (name, lore, regions, how far off the trail, room needed, when to build and wake). `kinds/<script>.gd` is one wonder each, extending `Wonder` (`wonder.gd`: ground, sound, sculpt, chest, keepsake, use_spot, lamp helpers).
+- `wonder_places.gd` puts each one at the point of a trail that is farthest from anything else in its regions, so new land fills by itself. Result is cached; change `Wonders.PLACES_VERSION` after touching the algorithm.
+- Nothing is built during loading. Each goes up in 3 ms slices when the player comes near (`Wonder.breathe()`: call it between heavy steps). `roam` ones (Night Drifter, Long Walker) have no place and come at night.
+- Every place a player can walk up to holds something: a chest out of sight, often a keepsake too. Finding one gives 60 XP, a banner and a pin on the map.
+- Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
+- Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
+- Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
@@ -98,7 +133,7 @@ Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
 **Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
-**Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50.
+**Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50 (leaning forward is minus). The bare skull is drawn in under the painted scalp (blue vertex colour, `skull_tuck`), but never on a bald man unless he wears a helm: that was Old Garrick's "concave head" (Dec 22). The fringe's shape is in `vrm_bald.gdshaderinc`, shared by the hair and its ink line.
 **Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
 **Voice bank is packed (Dec 20, Noah: cloud imports too slow):** 12,000 loose clips -> one `audio/voices/<voice>.vpack` per voice (tools/voices/pack.py; render.py packs after rendering). PeopleVoice reads clips from the packs (`_pack/_has_clip/_clip`, AudioStreamOggVorbis.load_from_buffer); `bank_path` keys unchanged. Godot doesn't import .vpack: when an export preset is made, add `*.vpack` to its non-resource include filter. Repo went from ~26,800 to ~2,600 files.
 **Hair colours:** `VrmBody.HAIR` is a dye list (shader `recolor` keeps the texture's shading): 11 natural, 8 bright; 72% of people natural.
@@ -133,7 +168,11 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
   - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
     weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
     Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
-    `features` and `wear` give each a face and clothes of their own.
+    `features` and `wear` give each a face and clothes of their own; a chosen `wear` is the whole outfit, gloves too.
+  - **Coming and going (Noah, Dec 22: "Make them leave normally")**: visitors, Lily's four included, walk with `GuideBrain.mannered`: a walk at
+    `stroll` m/s (older = slower), a turn on the heel first, round Lily or past her in a doorway (`_round_her`, `slip_by`), never a hop, and never
+    moved to another spot while she is near. It also sets `Adventurer.composed`, which turns off `_unstick`. They go only when she can't see them
+    (`out_of_sight`). Test: `tests/shop_leaving_test.gd -- --part=0..3`, side by side, with `--fixed-fps 60` (about a minute).
   - Voices: one take per whole line, `audio/voices/<voice>.vpack`, made with Qwen3-TTS 1.7B (Apache 2.0, free to use in the game). After changing
     words run `tools/voices/dump_shop.gd`, then `tools/voices/lily_shop.py`: CAST at its top describes each person in words, their voice is kept in
     `tools/voices/cast/`, a speech recogniser listens back and bad takes are read again. A stopped run goes on where it was. Lily's own romance

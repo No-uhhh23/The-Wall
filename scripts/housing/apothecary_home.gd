@@ -524,6 +524,18 @@ func lane(side: float) -> Vector3:
 	return _lanes[0 if side > 0.0 else 1]
 
 
+## Further along the same way, round the bend.
+func far_lane(side: float) -> Vector3:
+	var p := lane(side) + (lane(side) - lane(-side)).normalized() * 32.0
+	return Vector3(p.x, _g.height(p.x, p.z), p.z)
+
+
+## The end of the street nobody is watching, for somebody to come from.
+func quiet_lane() -> float:
+	var side := 1.0 if randf() < 0.5 else -1.0
+	return -side if Adventurer.in_view(self, lane(side)) else side
+
+
 ## From the street, through the front door.
 func way_in() -> Array:
 	return [to_global(_on(0.0, 9.0)), from_door(Vector3(0, 0, 1.6)), from_door(Vector3(0, 0, -1.3))]
