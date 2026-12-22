@@ -32,6 +32,9 @@ const SPECIES := {
 	"flower_shrub": {"low_plant": true, "cards": 13, "card": 1.2, "layer": BLOSSOM, "accent": 1, "flex": 0.1},
 	# only the leaves: hung on the branches of hand-built trees (the heart tree)
 	"crown": {"h": 2.4, "r": 0.1, "crown": true, "cards": 70, "card": 1.35, "layer": SPRIG, "flex": 0.02},
+	# the Heart Tree's own, which shine a little: green-gold leaves, and rose blossom
+	"heart_leaf": {"h": 2.4, "r": 0.1, "crown": true, "cards": 64, "card": 1.3, "layer": SPRIG, "flex": 0.012, "shine": 0.5},
+	"heart_bloom": {"h": 2.4, "r": 0.1, "crown": true, "cards": 64, "card": 1.3, "layer": BLOSSOM, "accent": 5, "flex": 0.012, "shine": 0.75},
 	"fern": {"low_plant": true, "cards": 9, "card": 1.15, "layer": FERN, "lie": 0.75, "flex": 0.12},
 }
 
@@ -535,6 +538,9 @@ static func leaf_mat(species: String, level: int, toon: bool) -> ShaderMaterial:
 		m.set_shader_parameter("flex_height", 0.6 if is_low(species) else 6.0)
 		m.set_shader_parameter("push_ground", 1.0 if is_low(species) else 0.0)
 		m.set_shader_parameter("alpha_cut", [0.4, 0.36, 0.3][level])
+		if sp.has("shine"):
+			m.set_shader_parameter("emission_energy", float(sp.shine))
+			m.set_shader_parameter("emission_color", Color(1.0, 0.75, 0.55))
 		if is_low(species):
 			m.set_shader_parameter("shrink", Vector2(330.0, 400.0))
 		_mats[key] = m

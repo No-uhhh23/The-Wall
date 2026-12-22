@@ -18,7 +18,7 @@ def candle(k, p, h=.14, r=.022, lit=True, tint=(.5, .48, .42), dish=None):
         k.lathe([(0, y), (r * 1.06, y), (r * 1.02, y + h * .5), (r, y + h * .93), (r * .9, y + h), (r * .72, y + h * .99), (r * .5, y + h * .955), (0, y + h * .95)], 'wax', 12, tint, wob=.05, emit=np.repeat(np.interp(np.arange(8), [0, 2, 4, 7], [0, .03, .3, .5]) * lit, 13))
         for _ in range(int(g.integers(2, 5))):                                        # drips
             a, l = g.uniform(0, 6.28), h * g.uniform(.2, .7); d = A(np.cos(a), 0, np.sin(a)) * r
-            k.tube([d * .95 + [0, y + h * .985, 0], d * 1.04 + [0, y + h - l * .5, 0], d * 1.05 + [0, y + h - l, 0]], [r * .16, r * .15, r * .24], 'wax', 5, tint=tint, n=4, flip=None)
+            k.tube([d * .84 + [0, y + h * .985, 0], d * .97 + [0, y + h * .975, 0], d * 1.0 + [0, y + h - l * .55, 0], d * 1.0 + [0, y + h - l, 0]], [r * .10, r * .15, r * .14, r * .21], 'wax', 8, tint=tint, n=9, tips=True, emit=.22 * lit, flip=None)
         k.tube([(0, y + h * .95, 0), (r * .08, y + h + r * .45, 0)], r * .07, 'linen', 4, n=2, tint=(.06, .05, .05))
         if lit: k.flame((r * .08, y + h + r * .5, 0), max(.035, r * 2.1))
 
@@ -32,8 +32,8 @@ def stopper(k, y, r, kind, glass, wax):
     if kind < 2:
         cork(k, y, r)
         if kind == 1:
-            k.lathe([(r * 1.34, y - r * .75), (r * 1.42, y - r * .4), (r * 1.34, y + r * .35), (r * 1.18, y + r * 1.15), (r * .7, y + r * 1.55), (0, y + r * 1.62)], 'wax', 14, wax, wob=.05, gloss=.5)
-            for a in (k.u(0, 2), k.u(2.4, 4.4), k.u(4.6, 6)): d = A(np.cos(a), 0, np.sin(a)) * r; l = r * k.u(1.2, 2.6); k.tube([d * 1.32 + [0, y - r * .3, 0], d * 1.36 + [0, y - r * .7 - l * .5, 0], d * 1.34 + [0, y - r * .7 - l, 0]], [r * .22, r * .20, r * .28], 'wax', 6, n=5, tint=wax, flip=None, gloss=.5)
+            k.lathe([(r * 1.02, y - r * 1.0), (r * 1.30, y - r * .86)] + [(r * 1.44 * np.cos(t) ** .88, y - r * .35 + r * 1.95 * np.sin(t) ** .88) for t in np.linspace(0, np.pi / 2, 12)], 'wax', 20, wax, wob=.05, gloss=.5)
+            for a in (k.u(0, 2), k.u(2.4, 4.4), k.u(4.6, 6)): d = A(np.cos(a), 0, np.sin(a)) * r; l = r * k.u(1.2, 2.6); k.tube([d * 1.30 + [0, y - r * .15, 0], d * 1.34 + [0, y - r * .75, 0], d * 1.06 + [0, y - r * 1.25, 0], d * .98 + [0, y - r * .9 - l, 0]], [r * .20, r * .27, r * .20, r * .27], 'wax', 9, n=11, tips=True, tint=wax, flip=None, gloss=.5)
         return
     h = r * (4.4 if kind == 3 else 3.); q = [(0, y - r), (r * .8, y - r), (r * .86, y + r * .5), (r * .5, y + r * .9)]
     q += [(r * .9, y + r * 1.2), (r * 1.5, y + r * 1.9), (r * 1.55, y + r * 2.5), (r * 1.1, y + r * 3.2), (r * .45, y + r * 4.1), (0, y + r * 4.6)] if kind == 3 else [(r * 1.0, y + r * 1.15), (r * 1.55, y + r * 1.8), (r * 1.6, y + r * 2.4), (r * 1.1, y + r * 3.05), (0, y + r * 3.3)]

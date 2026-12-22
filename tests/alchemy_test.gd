@@ -117,7 +117,12 @@ func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dict
 	var Explorers: Script = load("res://scripts/alchemy/explorers.gd")
 	var people: Array = Explorers.PEOPLE
 	var c: Dictionary = work.come_in(people[0], "mending_draught")
+	var front: TownDoor = home.rooms.get_node("FrontDoor")
+	var opened := [0]
+	front.moved.connect(func(open: bool) -> void: opened[0] += int(open and not front.opened_by_player))
+	front.close(true)
 	ok(await _until(func() -> bool: return c.state == "waiting", 40.0), "%s walks in" % c.who.name)
+	ok(opened[0] > 0, "through the front door, which opens for them")
 	ok(c.body.global_position.distance_to(home.stand(0)) < 1.5, "and stands at the counter")
 	ok(is_equal_approx(c.body.look.age, people[0].age), "looking their age")
 	await _look(home.from_door(Vector3(1.9, 1.9, -5.6)), home.station + home.global_basis * Vector3(-0.9, 0.7, 0.9), "bench")

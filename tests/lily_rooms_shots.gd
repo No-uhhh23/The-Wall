@@ -3,7 +3,7 @@ extends SceneTree
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 \
 ##     --path . --script res://tests/lily_rooms_shots.gd -- <out dir> <view,view|all> [hour]
 ## The view "station:<recipe>" brews that potion, with a picture of each step.
-## "shut", "shut2" and "shut3" show the doors closed. The shelf holds one of each bottle.
+## "shut", "shut2" and "shut3" show the doors closed, "ajar" and "ajar3" half open. The shelf holds one of each bottle.
 
 const Items := preload("res://scripts/alchemy/alchemy_items.gd")
 const Bottles := preload("res://scripts/alchemy/bottles.gd")
@@ -11,7 +11,6 @@ const UP := 3.95
 const SPEC := {"name": "Apothecary", "yaw": 90.0, "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary",
 	"back_door": true, "seed": 777, "stairs": true, "stairs_side": true, "rooms": "lily", "lean": 0.0, "wall": "stone_warm", "upper": "plaster_fairy",
 	"timber": true, "roof": "shingle_moss", "ivy": true, "flowers": true, "flowers_all": true, "chimney": true, "trade_look": "herbalist"}      # as in TownBuilder
-const SHUT := {"DoorFrontL": -176.0, "DoorFrontR": 176.0, "DoorBackL": 174.0, "DoorBackR": -174.0}      # each leaf's turn from open to shut
 const VIEWS := {
 	"left": [Vector3(3.2, 1.75, 3.0), Vector3(-3.6, 1.2, -1.6)],
 	"front": [Vector3(0.1, 1.7, 3.3), Vector3(-0.6, 1.25, -3.0)],
@@ -36,6 +35,10 @@ const VIEWS := {
 	"shut": [Vector3(0.3, 1.7, 7.0), Vector3(0.0, 1.5, 3.0)],
 	"shut2": [Vector3(0.2, 1.65, 0.6), Vector3(0.0, 1.4, 4.0)],
 	"shut3": [Vector3(0.4, 1.7, -7.6), Vector3(0.0, 1.5, -3.0)],
+	"ajar": [Vector3(0.3, 1.7, 7.0), Vector3(0.0, 1.5, 3.0)],
+	"ajar3": [Vector3(0.4, 1.7, -7.6), Vector3(0.0, 1.5, -3.0)],
+	"shut4": [Vector3(0.5, 1.8, -5.7), Vector3(0.1, 2.35, -4.0)],
+	"foot": [Vector3(2.6, 1.3, -6.0), Vector3(1.4, 0.7, -4.0)],
 	"garden": [Vector3(0.6, 1.7, -7.4), Vector3(0.0, 1.5, -3.0)],
 	"near_counter": [Vector3(-0.35, 1.45, 0.75), Vector3(-0.75, 1.05, -0.4)],
 	"near_nook": [Vector3(-2.35, 1.35, 1.55), Vector3(-3.35, 0.65, 2.75)],
@@ -103,8 +106,10 @@ func _initialize() -> void:
 			cam.make_current()
 			await _station(home, k.get_slice(":", 1), out)
 			continue
-		for leaf: String in SHUT:
-			rooms.parts[leaf].rotation_degrees.y = SHUT[leaf] if k.begins_with("shut") else 0.0
+		for d: TownDoor in [rooms.get_node("FrontDoor"), rooms.get_node("BackDoor")]:
+			d.is_open = not k.begins_with("shut")
+			d._t = 0.2 if k.begins_with("ajar") else float(d.is_open)
+			d._pose()
 		cam.global_position = r.node.to_global(VIEWS[k][0])
 		cam.look_at(r.node.to_global(VIEWS[k][1]))
 		cam.make_current()

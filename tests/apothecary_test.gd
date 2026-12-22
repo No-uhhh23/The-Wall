@@ -62,10 +62,30 @@ func _run() -> void:
 	for c in p.get_children():
 		c.process_mode = Node.PROCESS_MODE_DISABLED
 	var b: Vector3 = home.back_door
+	var doors: Array = [home.rooms.get_node("FrontDoor"), home.rooms.get_node("BackDoor")]
+	ok(not doors[0].is_open and not doors[1].is_open, "both her doors are shut")
+	for d: TownDoor in doors:      # half open, the leaves stand clear of the wall on the side they were hung
+		for a: Array in d._ajar:
+			var half_way: Transform3D = (a[1] as Transform3D) * Transform3D(Basis(Vector3.UP, a[2] * 0.5), Vector3.ZERO)
+			var across := Vector3(1 if half_way.origin.x < 0 else -1, 0, 0)
+			ok((half_way.basis * across).z < -0.9, "%s of %s swings %s" % [a[0].name, d.name, "into the shop" if d == doors[0] else "out to the garden"])
+	ok(p.collision_mask & TownDoor.LAYER != 0, "and solid to her")
 	for leg: Array in [["through the front door", home.from_door(Vector3(0, 0, -1.2))], ["round the counter", home.from_door(Vector3(2.4, 0, -2.6))],
 			["past it", b + home.global_basis * Vector3(2.4, 0, 2.0)], ["to the back door", b + home.global_basis * Vector3(0, 0, 1.2)], ["out to the field", home.field_middle],
 			["back along the wall", home.to_global(Vector3(-0.5, 0, -5.0))], ["to the gate", home.to_global(Vector3(-8.4, 0, -5.2))], ["and out of it", home.to_global(Vector3(-8.4, 0, -2.2))]]:
 		ok(await _walk(p, leg[1]), "walk %s" % leg[0])
+		if leg[0] == "through the front door":
+			ok(doors[0].is_open and doors[0].opened_by_player, "the front pair swung open for her")
+			var leaf: Node3D = home.rooms.parts.DoorFrontL
+			var wide: Transform3D = doors[0]._ajar[0][1]
+			doors[0].close()
+			for i in 240:
+				await physics_frame
+				if doors[0]._t <= 0.0:
+					break
+			ok(not doors[0].is_open and rad_to_deg(wide.basis.z.angle_to(leaf.transform.basis.z)) > 150.0, "and shuts behind her")
+		elif leg[0] == "out to the field":
+			ok(doors[1].is_open, "the back pair swung open for her")
 		if leg[0] == "round the counter":
 			await _upstairs(p, main)
 	print("RESULT apothecary: %d failed" % fails)
@@ -99,6 +119,7 @@ func _walk(p: CharacterBody3D, to: Vector3) -> bool:
 		if d.length() < 0.35:
 			return true
 		d = d.normalized() * 4.0
+		p.set("move_intent", Vector3(d.x, 0, d.y))      # leaning on a shut door opens it (DoorKeeper)
 		p.velocity = Vector3(d.x, p.velocity.y - 0.4 if not p.is_on_floor() else -0.5, d.y)
 		p.move_and_slide()
 		await physics_frame

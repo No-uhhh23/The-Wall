@@ -213,6 +213,7 @@ func _unstick(delta: float) -> void:
 		var d := fwd.rotated(Vector3.UP, ang * (1.0 if randf() < 0.5 else -1.0))
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * 2.5)
 		q.exclude = [get_rid()]
+		q.collision_mask &= ~TownDoor.LAYER      # shut doors open for whoever walks up
 		if space.intersect_ray(q).is_empty():
 			best = d
 			break
