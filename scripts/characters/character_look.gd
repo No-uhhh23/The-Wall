@@ -816,9 +816,12 @@ func _process(delta: float) -> void:
 		_pose_swim(delta, smoothstep(0.0, 1.0, _swim))
 
 
+## Chin to crown of a model worn as it is (DIMS without "head_tall": the women), in metres.
+const MODEL_HEAD_TALL := 0.294
+
 ## The top of the head and its hair when standing straight, in metres.
 func crown() -> float:
-	return ((_xf[_bones["head"]] as Transform3D).origin.y + float(_d.head_tall) + 0.035) * tall
+	return ((_xf[_bones["head"]] as Transform3D).origin.y + float(_d.get("head_tall", MODEL_HEAD_TALL)) + 0.035) * tall
 
 
 ## Bends for something `height` metres above the feet. Holds a moment: keep asking.

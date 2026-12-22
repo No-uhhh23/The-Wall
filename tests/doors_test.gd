@@ -127,6 +127,13 @@ func _initialize() -> void:
 		await physics_frame
 		opened = opened or door.is_open
 	check(not opened, "a passer-by doesn't open it")
+	# women have no head size of their own in DIMS: a door must still find their crown
+	folk.move_intent = Vector3.ZERO
+	folk.sex = "female"
+	folk.look.sex = "female"
+	folk.look.rebuild()
+	var crown: float = folk.look.crown()
+	check(crown > 1.5 and crown < 2.1, "a woman's crown is at %.2f m" % crown)
 	# the tallest man bends for the inn's low room doors, and not for a house's
 	folk.move_intent = Vector3.ZERO
 	folk.sex = "male"
