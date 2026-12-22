@@ -210,6 +210,23 @@ const STORY := {
 		"start": 0, "friends": {}, "rivals": {}},
 }
 
+## Faces that must fit the person (CharacterLook.features; the numbers count
+## VrmBody.HAIR_STYLES and BEARDS). Whoever is missing keeps the draw their name gives.
+const LOOKS := {
+	"ardan": {"hair_style": 9, "beard": 2, "hair_color": Color(0.20, 0.13, 0.10), "skin": 2},          # forty crossings
+	"dorran": {"hair_style": 4, "beard": 1, "hair_color": Color(0.16, 0.15, 0.17), "skin": 1},         # a captain, not a brawler
+	"grenn": {"hair_style": 7, "beard": 2, "hair_color": Color(0.42, 0.17, 0.08), "skin": 1},
+	"tam": {"hair_style": 0, "beard": 0},                                                             # "the boy"
+	"madge": {"hair_style": 4, "hair_color": Color(0.36, 0.20, 0.12)},
+	"quillon": {"hair_style": 4, "beard": 4, "hair_color": Color(0.10, 0.10, 0.13), "skin": 1},        # an assessor's neatness
+	"aurel": {"hair_style": 9, "beard": 3, "hair_color": Color(0.30, 0.26, 0.24)},                    # white by now
+}
+
+
+static func look_of(who: String) -> Dictionary:
+	return LOOKS.get(key_for_name(who), {}).duplicate()
+
+
 ## Display names the story uses that differ from "name" above.
 const ALIASES := {"Warden Hask": "hask", "Custodian Aurel": "aurel", "Ilse Vane": "ilse"}
 

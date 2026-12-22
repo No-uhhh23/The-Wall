@@ -78,6 +78,17 @@ func _effects() -> Dictionary:
 		"die_petals": func() -> void: _die(&"petals", {}),
 		"die_splash": func() -> void: _die(&"splash", {"belly": Color(0.45, 0.7, 0.3)}),
 		"die_soul": func() -> void: MobFx.soul_release(world, Vector3(2.5, 0.2, 1), Color(1.0, 0.7, 0.3), 2.0),
+		"hearth": func() -> void:      # chimney smoke, a town fire
+			var old := world.get_node_or_null("Hearth")
+			if old:
+				old.free()
+			var h := Node3D.new()
+			h.name = "Hearth"
+			world.add_child(h)
+			h.add_child(load("res://scripts/outpost/town/town_fx.gd").smoke(Vector3(1.5, 0.2, -2)))
+			var tm: Object = load("res://scripts/outpost/town/town_mesh.gd").new()
+			tm.flame(Vector3(4.2, 0.0, 1.0), 1.4, 1.5)
+			tm.commit(h, "Fire"),
 		"duel": func() -> void:
 			var r := CombatFX.duel_ring(world, Vector3(2.5, 0, 0), 4.5)
 			create_timer(3.0).timeout.connect(CombatFX.duel_ring_end.bind(r)),

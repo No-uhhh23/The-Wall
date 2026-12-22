@@ -3687,5 +3687,8 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   in `skeleton_updated`, bones still hold the raw animation without the combat pose, up to 1.7 m off.
 - Duel ground: `CombatFX.duel_ring` / `duel_ring_end`. HUD layers in the group `DialogueBox.HUD_GROUP` hide while someone speaks.
 - `tests/shops_shots.gd -- --plain` pictures the trade screens without building the town; `tests/fx_strips.gd --only=duel,swing,swing_heavy`.
+- People with a story keep one face everywhere: `PeopleRoster.LOOKS` (hair, beard, skin); a shopkeeper who is on the roster also gets the roster's sex,
+  so body and voice agree. Pictures of all 58: `tests/folk_shots.gd -- --out=<dir> --group=regulars|story|suitors|customers|keepers [--throat]`.
+- Women's gown (`folk_gown`) has no man's cut: `Wardrobe.plain` gives a man the coat. `tools/sculpt/bake_people.sh` also runs on Linux now.
 - Skill signs: `scripts/skills/skill_glyph.gd`. SIGNS gives each skill a picture, never the same one twice in a tree; `tests/skills_test.gd`
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.

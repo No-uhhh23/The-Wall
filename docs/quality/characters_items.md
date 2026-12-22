@@ -25,41 +25,41 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ardan | todo | | |
-| Kes | todo | | |
-| Ottoline | todo | | |
-| Dorran | todo | | |
-| Mordecai Thrale | todo | | |
-| Pell | todo | | |
-| Wren | todo | | |
-| Grenn | todo | | |
-| Seraphine | todo | | |
-| Tam | todo | | |
-| Madge | todo | | |
-| Jory | todo | | |
-| Odric | todo | | |
-| Ilsabet | todo | | |
-| Quillon | todo | | |
-| Maren | todo | | |
-| Warden Hask | todo | | |
-| Ilse Vane | todo | | |
-| Aurel | todo | | |
-| Vesper | todo | | |
-| Juno | todo | | |
-| Bastian | todo | | |
-| Cass | todo | | |
-| Thessaly | todo | | |
-| Market merchants (10) | todo | | |
-| Edda Marsh | todo | | |
-| Corin Vask | todo | | |
-| Little Hob | todo | | |
-| Sister Anwen | todo | | |
-| Rusk | todo | | |
-| Marta Quill | todo | | |
-| Old Garrick | todo | | |
-| Isolde Fenn | todo | | |
-| Wim Harrow | todo | | |
-| Brigid Stone | todo | | |
+| Ardan | review | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | |
+| Kes | ok |  front, back and face on a stage by day, not in the town | |
+| Ottoline | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Dorran | review | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | |
+| Mordecai Thrale | ok |  front, back and face on a stage by day, not in the town | |
+| Pell | review | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | |
+| Wren | ok |  front, back and face on a stage by day, not in the town | |
+| Grenn | review | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | |
+| Seraphine | ok |  front, back and face on a stage by day, not in the town | |
+| Tam | review | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | |
+| Madge | review | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | |
+| Jory | ok |  front, back and face on a stage by day, not in the town | |
+| Odric | ok |  front, back and face on a stage by day, not in the town | |
+| Ilsabet | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Quillon | review | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | |
+| Maren | review | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Warden Hask | ok |  front, back and face on a stage by day, not in the town | |
+| Ilse Vane | ok |  front, back and face on a stage by day, not in the town | |
+| Aurel | review | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | |
+| Vesper | ok |  front, back and face on a stage by day, not in the town | |
+| Juno | ok |  front, back and face on a stage by day, not in the town | |
+| Bastian | ok |  front, back and face on a stage by day, not in the town | |
+| Cass | ok |  front, back and face on a stage by day, not in the town | |
+| Thessaly | ok |  front, back and face on a stage by day, not in the town | |
+| Market merchants (10) | review | all 24 keepers seen; the brews keeper had no shirt, throats fixed;  front, back and face on a stage by day, not in the town | |
+| Edda Marsh | ok |  front, back and face on a stage by day, not in the town | |
+| Corin Vask | ok |  front, back and face on a stage by day, not in the town | |
+| Little Hob | ok |  front, back and face on a stage by day, not in the town | |
+| Sister Anwen | ok |  front, back and face on a stage by day, not in the town | |
+| Rusk | ok |  front, back and face on a stage by day, not in the town | |
+| Marta Quill | ok |  front, back and face on a stage by day, not in the town | |
+| Old Garrick | ok |  front, back and face on a stage by day, not in the town | |
+| Isolde Fenn | ok |  front, back and face on a stage by day, not in the town | |
+| Wim Harrow | ok |  front, back and face on a stage by day, not in the town | |
+| Brigid Stone | ok |  front, back and face on a stage by day, not in the town | |
 
 ## Motion
 
