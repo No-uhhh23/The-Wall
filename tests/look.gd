@@ -14,7 +14,7 @@ extends SceneTree
 ##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
-##   --mobs=id,id  one picture per monster, standing on every --at spot at a fitting distance
+##   --mobs=id,id:warded  (after the colon: an elite kind)  one picture per monster, standing on every --at spot at a fitting distance
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
 ##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
@@ -218,7 +218,8 @@ func _mobs_at(shot: Array, pre: String) -> void:
 			spot = at
 			break
 	for id: String in args.mobs.split(","):
-		var m := Mob.create(StringName(id), 1)
+		var m := Mob.create(StringName(id.get_slice(":", 0)), 1)
+		m.elite = id.get_slice(":", 1) if ":" in id else ""
 		scene.add_child(m)
 		m.set_physics_process(false)
 		var size := m.collision_size()
@@ -235,7 +236,7 @@ func _mobs_at(shot: Array, pre: String) -> void:
 				for f: String in args.fx.split(","):
 					await _shoot("%s%s_%s_%sh" % [pre, id, f, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour), _spell.bind(f, m, -way.normalized()))
 				continue
-			await _shoot("%s%s_%sh" % [pre, id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
+			await _shoot("%s%s_%sh" % [pre, id.replace(":", "_"), hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
 		m.queue_free()
 
 

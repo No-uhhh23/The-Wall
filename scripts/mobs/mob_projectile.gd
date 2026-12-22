@@ -81,7 +81,7 @@ func _physics_process(delta: float) -> void:
 		velocity += Vector3(0, -6.0, 0) * delta
 	var next := global_position + velocity * delta
 	if velocity.length() > 0.1:
-		look_at(next, Vector3.UP if absf(velocity.normalized().y) < 0.98 else Vector3.FORWARD)
+		look_at(global_position + velocity, Vector3.UP if absf(velocity.normalized().y) < 0.98 else Vector3.FORWARD)
 	global_position = next
 	# Hit a hostile?
 	if owner_mob and is_instance_valid(owner_mob):

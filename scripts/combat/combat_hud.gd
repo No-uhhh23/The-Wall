@@ -169,10 +169,10 @@ func _build() -> void:
 	_banner.add_child(_banner_sub)
 
 	_hint = _font_label(14, Color(ArtStyle.PALETTE.ivory, 0.8))
-	_place(_hint, Vector4(1, 1, 1, 1), Vector4(-620, -104, -24, -58))   # above the experience bar
+	_place(_hint, Vector4(1, 1, 1, 1), Vector4(-620, -130, -24, -58))   # above the experience bar
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.text = "LMB attack (hold: heavy)   RMB block, parry on the flash   Ctrl dodge   Q lock on\nRMB during a heavy: feint   Hit Exposed foes for a riposte   G duel   E take pack"
+	_hint.text = "LMB attack (hold: heavy)   RMB block, parry on the flash   Ctrl dodge\nQ lock on / let go   Wheel switches target while locked on   RMB during a heavy: feint\nHit Exposed foes for a riposte   G duel   E take pack"
 	root.add_child(_hint)
 	var tw := _hint.create_tween()
 	tw.tween_interval(14.0)

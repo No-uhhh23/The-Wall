@@ -8,7 +8,9 @@ extends Node
 ##   Left mouse      attack (hold for a heavy; bows draw while held)
 ##   Right mouse     block, parry if timed (melee) / aim (crossbow, bow, magic)
 ##   Ctrl or C       dodge roll
-##   Q or mid mouse  lock on / switch target
+##   Q or mid mouse  lock on, again to let go
+##   Mouse wheel     while locked on: next target to the left (up) / right (down);
+##                   on a controller, flick the right stick
 ##   G               challenge the adventurer in front of you to a duel
 ##   Y / N           accept / decline a duel offered to you; Y spares someone
 ##                   begging for mercy beyond the Wall
@@ -18,6 +20,9 @@ extends Node
 
 const HEAVY_HOLD := 0.32
 const LOCK_RANGE := 26.0
+## Shortest time between two target switches, so one spin of the wheel (many
+## notches at once on some mice) doesn't race past everybody.
+const SWITCH_GAP_MS := 140
 const DEV_ARSENAL := ["sword", "greatsword", "hammer", "spear", "crossbow", "bow", "staff", "wand", "dagger", "fists"]
 
 var body: CharacterBody3D
@@ -29,6 +34,8 @@ var _arm: SpringArm3D
 var _arm_length := 5.0
 var _press_t := -1.0
 var _heavy_sent := false
+var _switch_ready_at := 0
+var _stick_flicked := false
 var _shake := 0.0
 var _rival_spawner: Node
 var _dead_t := -1.0
@@ -100,6 +107,8 @@ func _setup_input() -> void:
 		"block": [["mouse", MOUSE_BUTTON_RIGHT]],
 		"dodge": [["key", KEY_CTRL], ["key", KEY_C]],
 		"lock_on": [["key", KEY_Q], ["mouse", MOUSE_BUTTON_MIDDLE]],
+		"lock_prev": [["mouse", MOUSE_BUTTON_WHEEL_UP]],
+		"lock_next": [["mouse", MOUSE_BUTTON_WHEEL_DOWN]],
 		"duel_challenge": [["key", KEY_G]],
 		"duel_accept": [["key", KEY_Y]],
 		"duel_decline": [["key", KEY_N]],
@@ -138,6 +147,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("lock_on"):
 		_toggle_lock()
+	elif combatant.lock_target and not event is InputEventJoypadMotion \
+			and (event.is_action_pressed("lock_prev") or event.is_action_pressed("lock_next")):
+		_switch_target(1 if event.is_action_pressed("lock_next") else -1)
+		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("duel_challenge"):
 		_challenge()
 	elif event.is_action_pressed("loot_pickup"):
@@ -182,6 +195,7 @@ func _physics_process(delta: float) -> void:
 			_press_t = -1.0
 	combatant.want_block = captured and Input.is_action_pressed("block")
 	combatant.aim_point = _screen_aim_point()
+	_stick_switch(captured)
 	_steer_camera(delta)
 	if _dead_t >= 0.0:
 		_dead_t += delta
@@ -336,12 +350,59 @@ func _best_target(exclude: Node = null, max_dist: float = LOCK_RANGE) -> Node3D:
 
 
 func _toggle_lock() -> void:
+	combatant.lock_target = null if combatant.lock_target else _best_target()
+
+
+## While locked on: moves the lock to the next one round to the right (1) or
+## left (-1) of the current target, and on round the circle.
+func _switch_target(side: int) -> void:
 	var current := combatant.lock_target
-	var next := _best_target(current)
-	if next == null and current:
-		combatant.lock_target = null
+	var now := Time.get_ticks_msec()
+	if current == null or now < _switch_ready_at:
 		return
-	combatant.lock_target = next
+	var from := _bearing(current)
+	var best: Node3D
+	var best_turn := INF
+	for n in _targets():
+		if n == current or not (n as Node3D).is_visible_in_tree():
+			continue
+		var turn := wrapf((from - _bearing(n)) * side, 0.0, TAU)
+		if turn < best_turn and _in_sight(n):
+			best_turn = turn
+			best = n
+	if best:
+		combatant.lock_target = best
+		_switch_ready_at = now + SWITCH_GAP_MS
+
+
+func _bearing(n: Node3D) -> float:
+	var d := n.global_position - body.global_position
+	return atan2(-d.x, -d.z)
+
+
+## Nothing solid between you and them (other people and monsters don't count).
+func _in_sight(n: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(body.global_position + Vector3(0, 1.5, 0), Combat.aim_point_of(n))
+	var skip: Array[RID] = [body.get_rid()]
+	for t in _targets():
+		if t is CollisionObject3D:
+			skip.append((t as CollisionObject3D).get_rid())
+	q.exclude = skip
+	var hit := body.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or n.is_ancestor_of(hit.collider)
+
+
+## Right stick: one flick to a side is one switch; let it come back first.
+func _stick_switch(active: bool) -> void:
+	if not InputMap.has_action("look_left"):
+		return
+	var x := Input.get_axis("look_left", "look_right")
+	if absf(x) < 0.35:
+		_stick_flicked = false
+	elif absf(x) > 0.7 and not _stick_flicked:
+		_stick_flicked = true
+		if active and combatant.lock_target:
+			_switch_target(1 if x > 0.0 else -1)
 
 
 func _challenge() -> void:

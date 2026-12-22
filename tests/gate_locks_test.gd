@@ -66,7 +66,7 @@ func _run() -> void:
 	for i in 40:
 		await create_timer(0.25).timeout
 		band = w._bands.get(target, []) if w else []
-		if not band.is_empty():
+		if not band.is_empty() and w.spawner.all_in():   # they arrive one each frame
 			break
 	_check(GateLocks.state(target) == "found", "coming near finds the gate")
 	_check(band.size() >= 2, "a band of wardens gathers (%d)" % band.size())

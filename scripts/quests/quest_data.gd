@@ -103,7 +103,7 @@ const QUESTS := {
 					{"text": "Nobody knew. Let it go.", "pick": "quiet",
 						"lines": [["Seraphine", "That is not an answer, that is a pillow. But very well."]],
 						"fx": {"sway": {"seraphine": 2, "madge": 5}}},
-				], "hint": "Seraphine is at the Tailor in the morning, the Armory after noon, the Bathhouse in the evening."},
+				], "hint": "Seraphine is in the little garden on Lantern Way in the morning, the Armory after noon, the Bathhouse in the evening."},
 		],
 	},
 	# ------------------------------------------------------------------ timed
