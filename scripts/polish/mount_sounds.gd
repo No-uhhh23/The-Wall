@@ -2,18 +2,27 @@ extends Node
 ## Hoofbeats and paws in time with the mount's legs, on whatever ground is
 ## under them; wingbeats in the air; a greeting, a snort, a call at the gallop.
 
+signal heard(what: AudioStream, db: float, pitch: float)     # every sound a foot makes (tests)
+
 const Voices := preload("res://scripts/polish/voices.gd")
 const Foley := preload("res://scripts/polish/foley.gd")
-const WALK := [0.0, 0.5, 0.75, 0.25]       # MountRig's leg offsets: fl fr hl hr
-const GALLOP := [0.62, 0.72, 0.0, 0.1]
+const Gait := preload("res://scripts/mounts/mount_gait.gd")
+const LEGS := ["fl", "fr", "hl", "hr"]
 const VOICE := {"kirin": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
-const HOOVED := ["kirin", "ram"]
+const HOOVED := MountRig.HOOVED
 const HARD := ["stone", "cobble", "rock", "wood", "bridge", "metal", "ice"]
+## Hard ground with a voice of its own under the foot. Stone has none: a shoe on
+## stone laid under a hoof is a knock too many.
+const HOLLOW := ["wood", "bridge", "metal", "ice"]
+## How deep a foot sounds next to the recordings.
+const DEEP := {"drake": 0.72, "lizard": 0.85, "griffin": 0.9}
 
 var player: Node3D
 var beats := 0                 # footfalls so far (tests)
 var _mount: Mount
-var _last := 0.0
+var _was := [0.0, 0.0, 0.0, 0.0]     # each leg's place in its stride
+var _rest := [0.0, 0.0, 0.0, 0.0]
+var _ground := "dirt"
 var _flap := 0.0
 var _ridden := false
 var _fast := false
@@ -64,37 +73,57 @@ func _process(delta: float) -> void:
 	if _idle <= 0.0:
 		_idle = randf_range(12.0, 34.0)
 		if rig.fly < 0.5:
-			_say("snort", "idle", -10.0)
+			_say("snort" if rig.kind in HOOVED else _voice(), "idle", -10.0)
 	if rig.fly > 0.5:
 		_wings(rig)
 	elif rig._speed > 0.6 and not rig.airborne:
-		_steps(rig)
-	_last = rig._phase
+		_steps(rig, delta)
 
 
 func _voice() -> String:
 	return VOICE.get(_mount.rig.kind, "beast")
 
 
-## A leg lands when its swing passes a quarter turn.
-func _steps(rig: MountRig) -> void:
-	if rig._phase <= _last or rig._phase - _last > 0.5:
-		return
+## Every leg, as its foot comes down: the foot itself, and the ground answering
+## under the forefeet (a second one under the hinds is only clutter).
+func _steps(rig: MountRig, delta: float) -> void:
 	for leg in 4:
-		var off := lerpf(WALK[leg], GALLOP[leg], rig._gallop) - 0.25
-		if floori(rig._phase + off) == floori(_last + off):
+		var at: float
+		if rig._gait:
+			at = rig._phase + Gait.offset(LEGS[leg], rig.kind in HOOVED, rig._trot, rig._gallop)
+		else:                                # a lizard's diagonal pairs land as one
+			at = rig._phase + (0.0 if leg in [0, 3] else 0.5) - 0.25
+		var down: bool = floori(at) > floori(_was[leg]) and at - _was[leg] < 0.5
+		_was[leg] = at
+		_rest[leg] -= delta
+		if not down or _rest[leg] > 0.0:
 			continue
+		_rest[leg] = 0.12
 		beats += 1
-		if DisplayServer.get_name() == "headless":
+		if rig._gait == null and leg > 1:
 			continue
-		var feet: Node = get_parent().get_node_or_null("Footsteps")
-		var ground: String = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
-		var db := lerpf(-11.0, -2.0, rig._gallop) + (0.0 if leg < 2 else -1.5)
-		if ground == "water":      # WaterWorld splashes for it
+		if leg < 2:
+			var feet: Node = get_parent().get_node_or_null("Footsteps")
+			_ground = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
+		if _ground == "water":      # WaterWorld splashes for it
 			continue
-		_foot(Foley.step(ground), db + float(Foley.GROUND.get(ground, 0.0)), randf_range(0.66, 0.76))
-		if rig.kind in HOOVED:
-			_foot(Foley.stream("hoof"), db + (-1.0 if ground in HARD else -10.0), randf_range(0.9, 1.1) / maxf(rig.size, 0.5))
+		_land(rig, _ground, lerpf(-11.0, -5.0, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
+
+
+func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
+	var hard := ground in HARD
+	var own := db + float(Foley.GROUND.get(ground, 0.0))
+	var pitch: float = randf_range(0.94, 1.06) * float(DEEP.get(rig.kind, 1.0)) / maxf(sqrt(rig.size), 0.7)
+	if not fore:
+		db -= 1.5
+	if rig.kind in HOOVED:
+		_foot(Foley.step("hoof_hard" if hard else "hoof"), db - (2.0 if hard else 0.0), pitch)
+	else:
+		_foot(Foley.step("paw"), db - 1.0, pitch)
+		if hard and fore:
+			_foot(Foley.step("claw"), db - 10.0, pitch)
+	if fore and (not hard or ground in HOLLOW):
+		_foot(Foley.step(ground), own - 5.0, randf_range(0.82, 0.92))
 
 
 func _wings(rig: MountRig) -> void:
@@ -106,6 +135,9 @@ func _wings(rig: MountRig) -> void:
 
 
 func _foot(s: AudioStream, db: float, pitch: float) -> void:
+	heard.emit(s, db, pitch)
+	if DisplayServer.get_name() == "headless":
+		return
 	var p := _feet[_next]
 	_next = (_next + 1) % _feet.size()
 	p.stream = s

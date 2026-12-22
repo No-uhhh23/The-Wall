@@ -80,7 +80,7 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 		if s and s.scene_file_path.contains(want) and not _loading.busy and s.get("ready_to_play") != false:
 			ok = true
 			break
-		if Time.get_ticks_usec() - _from > 90e6:
+		if Time.get_ticks_usec() - _from > float(_opt("max", "90")) * 1e6:
 			var c := current_scene
 			print("STUCK scene %s, busy %s, arrived %s, waiting for a key %s, builders %d, built %s, ready %s" % [
 					c.scene_file_path if c else "none", _loading.busy, _loading._arrived, _loading._waiting_key, Pace.waiting,
@@ -89,6 +89,11 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 	var total := (Time.get_ticks_usec() - _from) / 1000.0
 	var during := gaps.duplicate()
 	gaps.clear()
+	var early := float(_opt("early", "0"))
+	if early > 0.0:   # --early=2: every frame of the first seconds, in order (the curtain coming up)
+		for g in during:
+			if g[2] < early * 1000.0:
+				print("    frame at %6.0f ms took %5.1f ms  %s" % [g[2], g[0], g[1]])
 	var t1 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t1 < after * 1000.0:
 		await process_frame

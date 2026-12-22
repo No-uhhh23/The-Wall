@@ -49,6 +49,11 @@ uniform vec4 haze_color : source_color = vec4(0.36, 0.38, 0.47, 1.0);
 uniform float haze_density = 0.00055;
 uniform float haze_height_boost = 1.8;
 uniform float haze_max = 0.78;
+// Out in the land beyond the air takes the colour of the sky behind it, like the
+// scene's fog on the mountains (aerial perspective). air_share 0: haze_color alone.
+uniform vec4 air_horizon : source_color = vec4(0.0);
+uniform vec4 air_zenith : source_color = vec4(0.0);
+uniform float air_share = 0.0;
 group_uniforms;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -205,6 +210,7 @@ void fragment() {
 	ROUGHNESS = 0.75;
 	float dist = length(v_world_pos - CAMERA_POSITION_WORLD);
 	float hz = 1.0 - exp(-dist * haze_density * (1.0 + haze_height_boost * smoothstep(150.0, crest_height, v_local.y)));
-	FOG = vec4(haze_color.rgb, clamp(hz, 0.0, haze_max));
+	vec3 air = mix(air_horizon.rgb, air_zenith.rgb, pow(clamp((v_world_pos.y - CAMERA_POSITION_WORLD.y) / dist, 0.0, 1.0), 0.55));
+	FOG = vec4(mix(haze_color.rgb, air, air_share), clamp(hz, 0.0, haze_max));
 	SPECULAR = sheen * (1.0 - smoothstep(0.45, 0.72, s));
 }

@@ -46,6 +46,17 @@ static func remember(bag: LootBag) -> void:
 	PlayerData.save(true)
 
 
+## Its body slid on a little before it lay still: remember where it is now.
+static func moved(bag: LootBag) -> void:
+	for e in entries():
+		if str(e.get("id", "")) == bag.fallen_id:
+			e["x"] = bag.global_position.x
+			e["y"] = bag.global_position.y
+			e["z"] = bag.global_position.z
+			PlayerData.save(true)
+			return
+
+
 ## The pack was taken (by you or anyone) or carried off by a companion.
 static func forget(id: String) -> void:
 	if id == "":
@@ -80,6 +91,7 @@ static func restore(scene: Node) -> void:
 		bag.appear_time = 0.01
 		scene.add_child(bag)
 		bag.global_position = Vector3(float(e.x), float(e.y), float(e.z))
+		bag.lean(GroundRest.normal_at(bag, bag.global_position))
 
 
 ## Map pins for the Beyond chart: [{xz, label}].

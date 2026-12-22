@@ -71,7 +71,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Sunscar Badlands: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Sunscar Badlands: trees and plants | review | cacti rebuilt | |
 | Sunscar Badlands: rocks and cliffs | review | hoodoos rebuilt | |
-| Sunscar Badlands: sky, light and weather | todo | | |
+| Sunscar Badlands: sky, light and weather | todo | | clear sky good at six hours, evening ground brightened; weather not looked at |
 | Mirefen: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Mirefen: trees and plants | review | looked over in place, fine; near black in the cloud's OpenGL only |  |
 | Mirefen: rocks and cliffs | todo | | |
@@ -127,39 +127,39 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| hedge king barrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| hedge king barrow | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | shepherds tithe | review | rock, floor, dripstone, stones, statues modelled anew | good |
-| lantern hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| hermit root cellar | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| whispering icefall | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| sleeping thane | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| sundial of kesh | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| lantern hollow | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| hermit root cellar | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| whispering icefall | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| sleeping thane | review | rock, floor, dripstone, stones, statues modelled anew | good; brown wall under the steps gone |
+| sundial of kesh | review | rock, floor, dripstone, stones, statues modelled anew | good; flat sand discs gone |
 | vulture spire | review | rock, floor, dripstone, stones, statues modelled anew | good |
-| bellwater chapel | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| bog witch stash | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| cinder runes | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| obsidian mirror | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| prism choir | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| glasswind perch | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| bellwater chapel | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| bog witch stash | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| cinder runes | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| obsidian mirror | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| prism choir | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| glasswind perch | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | cairn nine horns | review | rock, floor, dripstone, stones, statues modelled anew | good; horns flat white |
-| stonehorn delve | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| wardens vault | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| weir hollow | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| stonehorn delve | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| wardens vault | review | rock, floor, dripstone, stones, statues modelled anew | good; front refitted to its rock, the carved eye shows |
+| weir hollow | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | foxglove den | review | rock, floor, dripstone, stones, statues modelled anew | good |
-| weavers larder | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| rootbound shrine | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| frostbitten den | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| wyrms cradle | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| tomb robbers hole | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| basilisk burrow | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| drowned crypt | review | rock, floor, dripstone, stones, statues modelled anew |  |
+| weavers larder | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| rootbound shrine | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| frostbitten den | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| wyrms cradle | review | rock, floor, dripstone, stones, statues modelled anew | good; brown wall under the steps gone |
+| tomb robbers hole | review | rock, floor, dripstone, stones, statues modelled anew | good; flat sand discs gone |
+| basilisk burrow | review | rock, floor, dripstone, stones, statues modelled anew | good; flat sand discs gone |
+| drowned crypt | review | rock, floor, dripstone, stones, statues modelled anew | good |
 | lurkers gullet | review | rock, floor, dripstone, stones, statues modelled anew | good |
-| smothered forge | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| ember hermitage | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| geode heart | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| grotto of echoes | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| pipers falls | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| sentinels hall | review | rock, floor, dripstone, stones, statues modelled anew |  |
-| smugglers shelf | todo | | |
-| whispering crack | todo | | |
-| moonwell secret | todo | | |
+| smothered forge | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| ember hermitage | review | rock, floor, dripstone, stones, statues modelled anew | good; the door faced a bank of earth, turned to open ground |
+| geode heart | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| grotto of echoes | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| pipers falls | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| sentinels hall | review | rock, floor, dripstone, stones, statues modelled anew | good |
+| smugglers shelf | todo | | good; the opening climb's rock swallowed its stair, moved back |
+| whispering crack | todo | | good; altar and tablet stood inside the Wall, brought out; stones are real rock now |
+| moonwell secret | todo | | good by day |

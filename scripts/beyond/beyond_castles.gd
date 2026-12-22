@@ -1038,6 +1038,7 @@ func _keep_top() -> void:
 	var hz := 10.5
 	var h := 13.0
 	tm.box(Vector3(0, y + h * 0.5, zc), Vector3(hx * 2.0, h, hz * 2.0), stone)
+	await Pace.rest("castle: keep top")
 	for s in 4:
 		var half := hx if s % 2 == 0 else hz
 		var out := hz if s % 2 == 0 else hx
@@ -1053,19 +1054,24 @@ func _keep_top() -> void:
 		_pop()
 		_lit = 0.34
 		await Pace.rest("castle: upper keep")
+	await Pace.rest("castle: keep top")
 	for c in 4:
 		_pinnacle(Vector3((-1 if c % 2 == 0 else 1) * hx, y + h, zc + (-1 if c < 2 else 1) * hz), 1.5, 9.0)
+	await Pace.rest("castle: keep top")
 	# flying buttresses from the outer wall to the upper storey
+	await Pace.rest("castle: keep top")
 	for sx: float in [-1.0, 1.0]:
 		for k in 3:
 			var z: float = 29.0 + (k - 1) * 6.4
 			if sx > 0.0 and k == 2:
 				continue     # the roof stair lands here
 			_flyer(Vector3(sx * 19.4, y, z), Vector3(sx * hx, y + h * 0.72, z))
+	await Pace.rest("castle: keep top")
 	# a steep skirt of tiles from the storey up to the spire
 	var r := 6.4 * lerpf(1.0, th.r, 0.35)
 	var ty := y + h
 	var spire_h := float(th.spire)
+	await Pace.rest("castle: keep top")
 	for s in 4:
 		var c0: Vector2 = [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)][s]
 		var c1: Vector2 = [Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1)][s]
@@ -1079,7 +1085,9 @@ func _keep_top() -> void:
 		var w := a.distance_to(b)
 		tm.quad(a, b, b2, a2, "roofs_" + theme, [Vector2(0, 0), Vector2(w, 0), Vector2(w * 0.7, 8.0), Vector2(w * 0.3, 8.0)], [nn, nn, nn, nn])
 	_tower(Vector3(0, ty, zc), r, spire_h, {"foot": 1.0, "batter": 0.3, "windows": 8.5, "drum": 7.0})
+	await Pace.rest("castle: keep top")
 	# turrets that cling to the spire
+	await Pace.rest("castle: keep top")
 	for k in 4:
 		var a := TAU * (k + 0.5) / 4
 		var p := Vector3(cos(a) * (r + 0.7), ty + spire_h * (0.42 + 0.10 * (k % 2)), zc + sin(a) * (r + 0.7))
@@ -1131,10 +1139,13 @@ func _great_hall() -> void:
 			_guardian(Vector3(x, 0.0, -1.3), 0.0, 4.0, "ancient_statue", ins)
 			_solid(Vector3(x, 2.0, -1.3), Vector3(1.6, 4.0, 1.6))
 		_pop()
+		await Pace.rest("castle: great hall")
+	await Pace.rest("castle: great hall")
 	_push(Vector3(0, y, z1), _facing(Vector2(0, -1)))
 	for k in 5:
 		_inner_window(Vector3(-12.0 + k * 6.0, 3.0, 0), 1.6, 6.6)
 	_pop()
+	await Pace.rest("castle: great hall")
 	# two rows of columns carrying ribbed arches
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * 9.0
@@ -1147,6 +1158,8 @@ func _great_hall() -> void:
 				_arch_wall(ins, 2.6, 6.6, 3.6, h, -0.45, 0.45, stone, trim, 5)
 				_pop()
 			ins.box(Vector3(x, y + (6.6 + h) * 0.5, z), Vector3(0.9, h - 6.6, 1.2), stone, Vector3.ZERO, false)
+			await Pace.rest("castle: great hall")
+	await Pace.rest("castle: great hall")
 	for k in 4:
 		var z := z0 + 3.2 + k * 6.4
 		for part: Array in [[0.0, 8.3], [-13.5, 3.9], [13.5, 3.9]]:
@@ -1155,6 +1168,7 @@ func _great_hall() -> void:
 			_pop()
 		if k < 3:
 			_chandelier(Vector3(0, y + 7.0, z + 3.2), h - 7.0)
+	await Pace.rest("castle: great hall")
 	# carpet, dais, throne
 	TownFurniture.rug(ins, Vector3(0, y + 0.09, zc - 3.6), Vector2(3.4, 17.5), String(th.rug))
 	for k in 3:
@@ -1173,6 +1187,7 @@ func _great_hall() -> void:
 		ins.blob(Vector3(sx * 0.95, 1.8, -1.45), Vector3.ONE * 0.24, "metal_" + theme, 8, 5)
 	ins.lathe(Vector3(0, 4.8, 0.1), [Vector2(1.3, 0), Vector2(0, 2.0)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
 	_pop()
+	await Pace.rest("castle: great hall")
 	for sx: float in [-1.0, 1.0]:
 		_brazier(Vector3(sx * 4.6, ty - 0.3, z1 - 4.6), ins)
 		_banner_in(Vector3(sx * 3.6, y + 10.4, z1 - 0.12), 1.9, 6.4)
@@ -1484,6 +1499,7 @@ func _ward() -> void:
 func _region() -> void:
 	var beds := [Vector3(-22, 0, -8), Vector3(22, 0, -8), Vector3(-38, U, 8), Vector3(31.5, U, 12), Vector3(43, U, 18), Vector3(33, U, 43)]
 	var trees: Array = th.trees
+	await Pace.rest("castle: region")
 	for k in beds.size():
 		if trees.is_empty():
 			break
@@ -1497,6 +1513,7 @@ func _region() -> void:
 	var ivy := float(th.ivy)
 	if ivy > 0.0:
 		_ivy(int(34 * ivy))
+	await Pace.rest("castle: region")
 	match theme:
 		"frost":
 			for k in 22:

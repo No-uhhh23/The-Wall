@@ -158,7 +158,7 @@ static func block(tm: TownMesh, c: Vector3, size: Vector3, key: String, rot_deg 
 ## A pier, a stub of wall, a buttress: `size` filled with courses of hewn
 ## blocks, joints broken from course to course. crumble > 0 leaves the top
 ## course ragged. The frame's origin is the middle of the foot.
-static func courses(tm: TownMesh, foot: Vector3, size: Vector3, key: String, rng: RandomNumberGenerator, course := 0.5, crumble := 0.0, rows := 4) -> void:
+static func courses(tm: TownMesh, foot: Vector3, size: Vector3, key: String, rng: RandomNumberGenerator, course := 0.5, crumble := 0.0, rows := 4, uneven := 0.035) -> void:
 	var y := 0.0
 	var n := 0
 	while y < size.y - 0.08:
@@ -188,7 +188,7 @@ static func courses(tm: TownMesh, foot: Vector3, size: Vector3, key: String, rng
 					at[along] += x + l * 0.5
 					at[across] += (size[across] / deep * (side - (deep - 1) * 0.5)) + (proud * 0.5 * (1 if side else -1))
 					at.y += y + sz.y * 0.5
-					block(tm, at, sz, key, Vector3(rng.randfn(0, 0.5), rng.randfn(0, 0.9), rng.randfn(0, 0.5)), rows)
+					block(tm, at, sz, key, Vector3(rng.randfn(0, 0.5), rng.randfn(0, 0.9), rng.randfn(0, 0.5)), rows, uneven)
 				x += l
 				left -= l
 		y += ch

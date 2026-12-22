@@ -42,20 +42,32 @@ static func _secrets() -> Node:
 	return (Engine.get_main_loop() as SceneTree).root.get_node("Secrets")
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
 func setup() -> void:
 	_rng.seed = seed_value
 	set_process(false)   # nothing to find until it is whole (it may build over several frames)
 	anchors = await SecretBuilder.build(self, def, ground, seed_value, probe)
-	await preload("res://scripts/ui/loading/load_pace.gd").rest("secret: built")
+	await Pace.rest("secret: built")
 	if not is_inside_tree():   # the player left before the paced build finished
 		return
 	match String(def.form):
 		"grotto", "vault":
 			_make_seal(String(def.get("seal", "open")))
+			await Pace.rest("secret: seal")
+			if not is_inside_tree():
+				return
 			_make_chest(anchors.chest)
+			await Pace.rest("secret: chest")
+			if not is_inside_tree():
+				return
 			_make_side_chests()
 		"ring":
 			_make_puzzle()
+			await Pace.rest("secret: puzzle")
+			if not is_inside_tree():
+				return
 			_make_chest(anchors.casket, true)
 		"spire", "shelf":
 			_make_chest(anchors.chest)
