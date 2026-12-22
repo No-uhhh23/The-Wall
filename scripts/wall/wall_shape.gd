@@ -25,6 +25,12 @@ var fissure_x := NAN
 var fissure_hw0 := 11.0
 var fissure_top := 95.0
 var seed := 7
+## The side toward the land beyond (TheWall.attach_back) is seen from a
+## kilometre or more off: there the rock breaks into great crags of every width,
+## each a buttress with its own broken head and gullies between them, instead of
+## the fluting that suits the view from its foot.
+var crags := false
+var _crags: Array = []        # [x, half width, top, tilt, how far it stands out]
 
 ## Claw gouges: { o: Vector2 (top end), dir: Vector2 (down the gouge), perp,
 ## length, n, spacing, width, depth, bend }
@@ -72,6 +78,8 @@ func plan() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed * 7919 + 3
 	gouges.clear()
+	if crags:
+		_plan_crags(rng)
 	# Four sets of claw marks, each from something huge that came down the
 	# face. One ends just above a shaft mouth.
 	var mouth_x: float = shaft_xs[7] if shaft_xs.size() > 7 else 0.0
@@ -95,8 +103,52 @@ func _add_gouge(top: Vector2, angle: float, length: float, n: int, spacing: floa
 
 # ---------------------------------------------------------------- the surface
 
+func _plan_crags(rng: RandomNumberGenerator) -> void:
+	_crags.clear()
+	var x := -half_extent - 200.0
+	while x < half_extent + 200.0:
+		# mostly broad shoulders, now and then a tower or a whole massif
+		var w := rng.randf_range(70.0, 150.0)
+		var up := rng.randf_range(-190.0, 60.0)
+		var roll := rng.randf()
+		if roll < 0.28:
+			w = rng.randf_range(190.0, 330.0)
+			up = rng.randf_range(40.0, 250.0)
+		elif roll < 0.5:
+			w = rng.randf_range(38.0, 66.0)
+			up = rng.randf_range(-260.0, 130.0)
+		x += w * 0.72
+		_crags.append([x, w, height + up, rng.randf_range(-0.5, 0.5), rng.randf_range(20.0, 95.0)])
+		x += w * 0.72
+
+
+## Which crag owns (x, y): [how far its rock stands out, height of its head].
+## The heads are blunt and broken off aslant, the gullies between them deep.
+func _crag(x: float, y: float) -> Vector2:
+	var wx := x + _n_warp.get_noise_2d(x * 0.8, y * 0.9) * 60.0 + _n_detail.get_noise_2d(x * 0.35, y * 0.3) * 16.0
+	var out := 0.0
+	var top := height - 330.0 + _n_crest.get_noise_1d(x * 0.6) * 90.0
+	for c: Array in _crags:
+		var u: float = (wx - float(c[0])) / float(c[1])
+		if absf(u) > 1.25:
+			continue
+		# shoulders: two or three big steps down from the head to the flank
+		var a := absf(u + _n_cols.get_noise_2d(wx * 0.9, float(c[2])) * 0.35)
+		var step := 1.0 - 0.13 * smoothstep(0.30, 0.38, a) - 0.22 * smoothstep(0.62, 0.72, a) - 0.65 * smoothstep(0.92, 1.2, a)
+		var h: float = height - 380.0 + (float(c[2]) - height + 380.0) * step + float(c[3]) * float(c[1]) * u
+		top = maxf(top, h)
+		# lower down a crag is wider than its head
+		var spread := lerpf(1.22, 0.92, smoothstep(120.0, height, y))
+		var body := 1.0 - smoothstep(0.55, spread, absf(u))
+		out = maxf(out, float(c[4]) * body + 26.0 * body)
+	return Vector2(out, top)
+
+
 ## Height of the crest at x (ragged, with taller spires).
 func crest(x: float) -> float:
+	if crags:
+		var bite := _n_detail.get_noise_1d(x * 0.8 + 700.0)
+		return _crag(x, height).y + _n_cols.get_noise_1d(x * 1.6 + 90.0) * 46.0 + signf(bite) * sqrt(absf(bite)) * 13.0
 	var n := _n_crest.get_noise_1d(x)
 	var r := 1.0 - absf(_n_crest.get_noise_1d(x * 2.7 + 500.0))
 	return height + n * 160.0 + r * r * r * 220.0
@@ -155,6 +207,8 @@ func mouth_mask(x: float, y: float) -> float:
 
 ## Returns Vector3(offset, crack 0..1, gouge 0..1).
 func sample(x: float, y: float) -> Vector3:
+	if crags:
+		return _sample_crags(x, y)
 	var relief := lerpf(1.4, 36.0, smoothstep(16.0, 280.0, y))
 	var wx := x + _n_warp.get_noise_2d(x * 0.5, y * 0.25) * 45.0
 	var col := 1.0 - absf(_n_cols.get_noise_2d(wx, y * 0.07))
@@ -184,6 +238,33 @@ func sample(x: float, y: float) -> Vector3:
 	d = lerpf(clampf(d, 0.35, 3.2), d, low)
 	d = lerpf(d, 0.25, mouth_mask(x, y))
 	return Vector3(d, crack, clampf(g / 6.0, 0.0, 1.0))
+
+
+## The far side: big forms first (crags, benches where the rock broke back,
+## slabs lying at a slant), then blocks, then roughness.
+func _sample_crags(x: float, y: float) -> Vector3:
+	var up := smoothstep(30.0, 240.0, y)
+	var d := _crag(x, y).x * up
+	var wx := x + _n_warp.get_noise_2d(x * 0.7, y * 0.7) * 70.0
+	# benches: every one climbs, dips and dies out along the Wall
+	for b: Array in [[0.23, 34.0], [0.47, 46.0], [0.72, 52.0]]:
+		var level: float = height * float(b[0]) + _n_big.get_noise_2d(wx * 1.6, float(b[0]) * 9000.0) * 210.0
+		var there := smoothstep(-0.12, 0.25, _n_strata.get_noise_2d(wx * 0.55, float(b[0]) * 5000.0))
+		d -= smoothstep(level - 9.0, level + 26.0, y) * float(b[1]) * there * up
+	# slabs and chimneys, aslant and never the full height of the face
+	var slant := wx + y * 0.32
+	var slab := _n_cols.get_noise_2d(slant * 1.1, y * 0.30)
+	d += (slab * 46.0 + absf(_n_crack.get_noise_2d(slant * 0.9 + 800.0, y * 0.5)) * -40.0 + 14.0) * lerpf(0.06, 1.0, up)
+	var cr := absf(_n_crack.get_noise_2d(wx * 1.1 - y * 0.12, y * 0.22))
+	var crack := (1.0 - smoothstep(0.0, 0.06, cr)) * smoothstep(-0.1, 0.3, _n_strata.get_noise_2d(x * 0.9, y * 0.8))
+	d -= crack * 26.0 * up
+	# blocks: the rock comes away in steps
+	var b0 := _n_detail.get_noise_2d(wx * 0.42 + y * 0.1, y * 0.36) * 5.0
+	d += (floorf(b0) + smoothstep(0.55, 1.0, b0 - floorf(b0))) * 6.5 * lerpf(0.12, 1.0, up)
+	d += _n_detail.get_noise_2d(x * 1.3, y * 1.1) * lerpf(1.2, 7.0, up)
+	var low := smoothstep(22.0, 60.0, y)
+	d = lerpf(clampf(d, 0.35, 3.2), maxf(d, 0.35), low)
+	return Vector3(d, crack, 0.0)
 
 
 ## Depth in metres of the deepest claw groove at (x, y).
@@ -230,6 +311,12 @@ func normal(x: float, y: float) -> Vector3:
 ## Vertex colour at (x, y) given sample() output.
 func color(x: float, y: float, s: Vector3) -> Color:
 	var c := BASALT.lerp(BASALT_COLD, smoothstep(80.0, 650.0, y))
+	if crags:      # great beds of darker and rustier rock, dipping along the Wall; pale only where it is fresh or snowed on
+		var bed := _n_strata.get_noise_2d(x * 0.3 + 900.0, y * 1.5 + x * 0.22)
+		c = c.lerp(Color(0.36, 0.29, 0.26), smoothstep(0.02, 0.4, bed) * 0.7).lerp(WET, smoothstep(0.05, 0.4, -bed) * 0.6)
+		c = c * (1.0 + _n_color.get_noise_2d(x * 0.9, y * 0.8) * 0.3)
+		c = c.lerp(WET * 0.7, s.y * 0.8)
+		return c.lerp(LICHEN, smoothstep(0.1, 0.4, _n_color.get_noise_2d(x * 0.8 + 900.0, y * 0.8)) * (1.0 - smoothstep(60.0, 260.0, y)) * 0.6)
 	var v := _n_color.get_noise_2d(x * 2.0, y * 0.6)
 	c = c * (1.0 + v * 0.18)
 	# Long wet streaks running down.

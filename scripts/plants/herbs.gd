@@ -49,10 +49,12 @@ func commit(parent: Node) -> void:
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_custom_data = true
+		mm.use_colors = true      # the Compatibility renderer draws them black without
 		mm.mesh = mesh(kind, int(key.get_slice(" ", 1)))
 		mm.instance_count = _list[key].size()
 		for i in _list[key].size():
 			mm.set_instance_transform(i, _list[key][i][0])
+			mm.set_instance_color(i, Color.WHITE)
 			mm.set_instance_custom_data(i, _list[key][i][1])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm

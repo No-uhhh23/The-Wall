@@ -12,10 +12,33 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
+vec2 cell_point(vec2 c) {
+	return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Ice splits in long straight runs that meet at corners: the borders between
+// scattered points. Some open wide, most stay hairlines, many heal over.
+float net(vec2 p, float wide) {
+	p += (texture(noise_tex, p * 0.11).rg - 0.5) * 0.35;
+	vec2 c = floor(p);
+	float a = 9.0;
+	float b = 9.0;
+	vec2 ca, cb;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 q = c + vec2(float(i), float(j));
+			float d = length(q + cell_point(q) - p);
+			if (d < a) { b = a; cb = ca; a = d; ca = q; }
+			else if (d < b) { b = d; cb = q; }
+		}
+	}
+	float own = fract(sin(dot(ca + cb, vec2(41.3, 17.9))) * 9173.1);
+	float w = wide * own * own + fwidth(p.x) * 0.5;
+	return (1.0 - smoothstep(0.0, w, b - a)) * step(0.45, own);
+}
+
 float cracks(vec2 p) {
-	vec4 a = texture(noise_tex, p * 0.045);
-	vec4 b = texture(noise_tex, p * 0.017 + 0.3);
-	return max(1.0 - smoothstep(0.0, 0.010, abs(a.g - 0.5)), (1.0 - smoothstep(0.0, 0.006, abs(b.g - 0.5))) * 0.8);
+	return max(net(p * 0.16, 0.05), net(p * 0.55 + 7.0, 0.035) * 0.45);
 }
 
 void fragment() {
@@ -25,7 +48,7 @@ void fragment() {
 	float under = cracks(v_w.xz + in_dir * 0.25 + 3.0);
 	vec4 n = texture(noise_tex, v_w.xz * 0.04);
 	float bubble = smoothstep(0.66, 0.74, texture(noise_tex, (v_w.xz + in_dir * 0.4) * 0.35).b);
-	vec3 ice = mix(vec3(0.045, 0.085, 0.115), vec3(0.16, 0.26, 0.31), n.g);
+	vec3 ice = mix(vec3(0.055, 0.075, 0.09), vec3(0.19, 0.25, 0.28), n.g);
 	ice = mix(ice, vec3(0.50, 0.62, 0.68), under * 0.35 + bubble * 0.3);
 	ice = mix(ice, vec3(0.90, 0.96, 1.0), top * 0.6);
 	float d = texture(depth_tex, SCREEN_UV).r;
@@ -41,6 +64,6 @@ void fragment() {
 	float snow = smoothstep(0.56, 0.72, drift + shore * 0.45);
 	ALPHA = smoothstep(0.0, 0.28, deep + (texture(noise_tex, v_w.xz * 0.5).b - 0.5) * 0.10);
 	ALBEDO = mix(ice, vec3(0.80, 0.83, 0.88), snow);
-	ROUGHNESS = mix(0.08 + top * 0.3, 0.9, snow);
-	SPECULAR = 0.6;
+	ROUGHNESS = mix(0.22 + top * 0.3, 0.9, snow);
+	SPECULAR = 0.35;
 }

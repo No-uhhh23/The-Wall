@@ -216,8 +216,13 @@ static func sacks(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator) -> void:
 		var o := Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(-0.2, 0.2))
 		var lean := rng.randf_range(-15, 15)
 		tm.push_at(p + o, rng.randf_range(0, 360), Vector3(lean, 0, 0))
-		tm.blob(Vector3(0, 0.3, 0), Vector3(0.28, 0.32, 0.22), "cloth_cream", 7, 4)
-		tm.blob(Vector3(0, 0.64, 0), Vector3(0.1, 0.07, 0.08), "cloth_cream", 5, 3)
+		# slumped on its own weight, the neck tied and its frill flopped over
+		var fat := rng.randf_range(0.9, 1.12)
+		tm.push(Transform3D(Basis.from_scale(Vector3(fat, 1.0, 0.82 * fat)), Vector3.ZERO))
+		tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.2, 0.0), Vector2(0.28, 0.06), Vector2(0.3, 0.17), Vector2(0.27, 0.31), Vector2(0.2, 0.43), Vector2(0.11, 0.51),
+			Vector2(0.055, 0.55), Vector2(0.06, 0.58), Vector2(0.115, 0.66), Vector2(0.09, 0.655), Vector2(0.0, 0.6)], 14, "sackcloth", Vector3(rng.randfn(0, 0.05), 0, rng.randfn(0, 0.05)))
+		tm.pop()
+		tm.cyl(Vector3(0, 0.545, 0), 0.068, 0.03, "rope", 9, -1.0, false, false)
 		tm.pop()
 
 

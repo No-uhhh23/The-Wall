@@ -49,6 +49,8 @@ signal built
 ## Fades into the scene's own fog like the hills around it. Off = the Wall's
 ## own darker, colder haze (the outpost's fog would bleach the face).
 @export var scene_fog: bool = false
+## Great broken crags instead of fluting: for the side seen from far off.
+@export var crags: bool = false
 @export var rebuild_in_editor: bool = false:
 	set(v):
 		if v and is_inside_tree():
@@ -117,9 +119,13 @@ func build() -> void:
 	shape.flat_half = flat_half
 	shape.half_extent = half_extent
 	shape.near_step = near_step
+	shape.crags = crags
 	shape.base_depth = base_depth
 	shape.plan()
 	_rock_mat = rock_material(Color.WHITE, height)
+	if crags:
+		_rock_mat.set_shader_parameter("streak_strength", 0.12)
+		_rock_mat.set_shader_parameter("macro_variation", 0.5)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	# The face mesh is ~100k vertices: build it off the main thread.
@@ -205,7 +211,8 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.wall_seed = 23
 	w.flat_half = half + 60.0
 	w.half_extent = half + 120.0
-	w.near_step = 6.0
+	w.near_step = 7.0
+	w.crags = true
 	w.base_depth = (hi - lo) + 30.0
 	w.collide_top = (hi - lo) + 70.0
 	w.rockfall = false
@@ -314,7 +321,8 @@ func sync_with_scene() -> void:
 	var k := clampf(lum / 0.75, 0.06, 1.3)
 	var haze := DAY_HAZE.lerp(fog * 0.6, 0.35) * k
 	if scene_fog:
-		haze = fog * env.fog_light_energy
+		# a shade darker than the air round it, and never quite lost in it: it looms
+		haze = fog * env.fog_light_energy * 0.74
 	if not is_instance_valid(_sun):
 		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
 		_sun = suns[0] if suns else null
@@ -341,7 +349,7 @@ func sync_with_scene() -> void:
 			if scene_fog:
 				m.set_shader_parameter("haze_density", env.fog_density)
 				m.set_shader_parameter("haze_height_boost", 0.0)
-				m.set_shader_parameter("haze_max", 1.0)
+				m.set_shader_parameter("haze_max", 0.80)
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)

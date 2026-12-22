@@ -92,6 +92,9 @@ void fragment() {
 	float raw = textureLod(depth_tex, SCREEN_UV, 0.0).r;
 	float t_rock = 1e6;
 	if (raw > 0.0000001) {
+		#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+		raw = raw * 2.0 - 1.0;
+		#endif
 		vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 		t_rock = length(v.xyz / v.w);
 	}

@@ -140,6 +140,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: mount")
 	LootCache.attach(self)  # chests in castles, sites and "loot_spots" (scripts/loot/); -- --no-loot skips
 	await Pace.rest("beyond: chests")
+	await PlaceFinds.attach(self)  # something to find in every place (scripts/loot/place_finds.gd)
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
 	loading.visible = false
