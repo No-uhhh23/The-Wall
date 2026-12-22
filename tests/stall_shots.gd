@@ -1,7 +1,7 @@
 extends SceneTree
 ## The market stalls with their keepers behind them, without building the town.
-## Run: godot --audio-driver Dummy --path . --script res://tests/stall_shots.gd [-- rations,plate --hour=18.6 --view=front|side|face|roof|counter|back --out=DIR]
-## With no names: all of them. Prints what each stall costs. Needs a renderer, not --headless.
+## Run: godot --audio-driver Dummy --path . --script res://tests/stall_shots.gd [-- rations,plate,stand --hour=18.6 --view=front|side|face|roof|counter|back --out=DIR]
+## With no names: all of them, and the Players' Stand. Prints what each stall costs. Needs a renderer, not --headless.
 
 const MERCHANTS := preload("res://scripts/ui/menus/outpost_merchants.gd")
 const VIEWS := {   # from, to (the stall faces +Z)
@@ -91,6 +91,21 @@ func _initialize() -> void:
 				om.free()
 				body.set_physics_process(false)
 				body.global_position.y = 0.0
+	if only.is_empty() or "stand" in only:
+		var stage := preload("res://scripts/outpost/town/players_stage.gd")
+		var at := Vector3(k * 14.0, 0, 0)
+		var tm := TownMesh.new()
+		var t0 := Time.get_ticks_msec()
+		stage.build(tm, at)
+		tm.commit(street, "Stage", true, 60.0)
+		print("STAND %d ms" % (Time.get_ticks_msec() - t0))
+		var stand := Node3D.new()
+		stand.set_script(preload("res://scripts/essentials/players_stand.gd"))
+		stand.position = at
+		stand.rotation_degrees.y = stage.YAW
+		street.add_child(stand)
+		stand._build()
+		spots["stand"] = at
 	town.free()
 	for i in 20:
 		await process_frame
@@ -107,8 +122,10 @@ func _initialize() -> void:
 		dn.update_now()
 		for key: String in spots:
 			for v: String in views:
-				cam.global_position = spots[key] + VIEWS[v][0]
-				cam.look_at(spots[key] + VIEWS[v][1])
+				var turn := Basis(Vector3.UP, -PI / 2.0 if key == "stand" else 0.0)
+				var back := 1.3 if key == "stand" else 1.0
+				cam.global_position = spots[key] + turn * (VIEWS[v][0] * Vector3(back, 1, back))
+				cam.look_at(spots[key] + turn * VIEWS[v][1])
 				await process_frame
 				RenderingServer.force_draw(false)
 				RenderingServer.force_draw(false)

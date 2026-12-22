@@ -55,6 +55,7 @@ const STALLS := [
 ]
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
+const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
@@ -216,6 +217,7 @@ func _claim_footprints(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			footprints.append(yard)
+	footprints.append([PlayersStage.ROOM_AT, PlayersStage.ROOM, 0.0])
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 
 
@@ -751,6 +753,11 @@ func _build_plaza() -> void:
 	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
 	await Pace.rest("town: plaza")
 	tm.commit(self, "Plaza")
+	var stage := TownMesh.new()
+	var sp := PlayersStage.AT
+	var stage_at := Vector3(sp.x, _gy(sp.x, sp.y), sp.y)
+	await Pace.on_worker(func() -> void: PlayersStage.build(stage, stage_at), "town: players' stage")
+	stage.commit(self, "PlayersStage", true, 60.0)
 	await Pace.rest("town: plaza commit")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)

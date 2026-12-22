@@ -819,7 +819,11 @@ static func _sign_slab(tm: TownMesh, wares: String, rng: RandomNumberGenerator) 
 		for y: float in [0.165, -0.165]:
 			var u := x - place.origin.x
 			tm.tube([place * Vector3(u - 0.035, y, -0.06), place * Vector3(u - 0.03, y, 0.045), place * Vector3(u + 0.03, y + 0.01, 0.045), place * Vector3(u + 0.035, y + 0.01, -0.06)], [0.011, 0.011, 0.011, 0.011], "rope", 4)
-	var half := Vector2(1.20, 0.215)
+	slab(tm, place, Vector2(1.20, 0.215), rng)
+
+
+## One slab of old wood to carve a name in, its face 0.04 in front of `place`.
+static func slab(tm: TownMesh, place: Transform3D, half: Vector2, rng: RandomNumberGenerator) -> void:
 	var ring := []
 	var n := Vector2i(16, 4)
 	var chew := func(e: float) -> float: return rng.randf_range(-e, e * 0.4)
