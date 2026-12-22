@@ -105,7 +105,18 @@ func _ready() -> void:
 	_glow.light_color = Color(1.0, 0.82, 0.5) if tier < 4 else Color(0.5, 1.0, 0.9)
 	_glow.light_energy = 0.0
 	_glow.omni_range = 4.0
+	_glow.visible = false   # dark until opened: an unlit light still costs the renderer (150 chests)
 	add_child(_glow)
+	# Looking for a player 4 times a second on a timer, not a script call every frame.
+	set_process(false)
+	_watch.call_deferred()
+
+
+func _watch() -> void:
+	await get_tree().create_timer(randf() * 0.25, false).timeout   # spread the chests over the quarter second
+	while is_inside_tree() and not opened:
+		_check()
+		await get_tree().create_timer(0.25, false).timeout
 
 
 ## Where this chest's "emptied on day N" is kept (stable across crossings).
@@ -153,12 +164,7 @@ func _settle() -> void:
 		global_position.y = (hit.position as Vector3).y
 
 
-func _process(delta: float) -> void:
-	_t += delta
-	if opened:
-		return
-	if fmod(_t, 0.25) > delta:
-		return
+func _check() -> void:
 	for p in get_tree().get_nodes_in_group("players"):
 		if p is Node3D and (p as Node3D).global_position.distance_to(global_position) < OPEN_RANGE and Combat.is_local_player(p):
 			open()
@@ -203,6 +209,7 @@ func open() -> LootBag:
 			tw.tween_property(_lid, "rotation:x", _open_rot, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		else:
 			tw.tween_property(_lid, "rotation:x", _open_rot, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_glow.visible = true
 	tw.tween_property(_glow, "light_energy", 2.2 if tier >= 3 else 1.2, 0.5)
 	tw.chain().tween_property(_glow, "light_energy", 0.5, 2.5)
 	return bag
