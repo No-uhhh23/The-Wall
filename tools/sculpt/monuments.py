@@ -346,13 +346,18 @@ ALL = {"giant_head": (giant_head, 52000, 2600), "giant_hand": (giant_hand, 26000
        "stone0": (lambda: stone(2, .17, .10, .03, spiral=True), 7000, 160), "stone1": (lambda: stone(5, .13, .12, -.05), 5000, 140), "stone2": (lambda: stone(9, .21, .09, .0, notch=True), 7000, 260),
        "stone3": (lambda: stone(13, .15, .09, .07), 5000, 140), "stone4": (lambda: stone(21, .12, .10, -.02), 5000, 140)}
 
-if __name__ == "__main__":
-    want = sys.argv[2:] or list(ALL); head, blob = [], b''
-    for n in want:
-        P, N, I, cav = ALL[n][0]()
+def write(path, pieces):
+    """Sculpts every piece ({name: (function, most triangles, most in its collision)}) into one file for bake_monuments.gd."""
+    head, blob = [], b''
+    for n in pieces:
+        P, N, I, cav = pieces[n][0]()
         P, N = P * [1, 1, -1], N * [1, 1, -1]
         a, b, c = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]
         g = np.einsum('ij,ij->i', np.cross(b - a, c - a), N[I[:, 0]] + N[I[:, 1]] + N[I[:, 2]]); I = np.where((g > 0)[:, None], I[:, ::-1], I)
         for x in (P, N, cav): blob += np.asarray(x, '<f4').tobytes()
-        blob += np.asarray(I, '<i4').tobytes(); head.append([n, len(P), len(I), ALL[n][1], ALL[n][2]]); print(n, len(P), len(I), P.min(0).round(2), P.max(0).round(2), flush=True)
-    j = json.dumps(head).encode(); open(sys.argv[1], 'wb').write(len(j).to_bytes(4, 'little') + j + blob)
+        blob += np.asarray(I, '<i4').tobytes(); head.append([n, len(P), len(I), pieces[n][1], pieces[n][2]]); print(n, len(P), len(I), P.min(0).round(2), P.max(0).round(2), flush=True)
+    j = json.dumps(head).encode(); open(path, 'wb').write(len(j).to_bytes(4, 'little') + j + blob)
+
+
+if __name__ == "__main__":
+    write(sys.argv[1], {n: ALL[n] for n in (sys.argv[2:] or list(ALL))})

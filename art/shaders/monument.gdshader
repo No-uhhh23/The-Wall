@@ -16,6 +16,7 @@ uniform float buried = 2.5;       // metres of dust climbing up from the ground
 uniform float metal : hint_range(0.0, 1.0) = 0.0;
 uniform float bed_size = 1.6;     // metres
 uniform float heat : hint_range(0.0, 1.0) = 0.0;               // coals' light caught in the lowest creases
+uniform float lichen : hint_range(0.0, 1.0) = 0.0;            // pale and rust-coloured crusts on old stone
 uniform bool crown = false;       // the giant head's gilded crown and its gem (model space)
 
 varying vec3 v_w;
@@ -82,6 +83,15 @@ void fragment() {
 		EMISSION = vec3(0.50, 0.22, 1.0) * gem * (0.35 + 1.2 * pow(1.0 - abs(dot(NORMAL, VIEW)), 2.0));
 	}
 
+	if (lichen > 0.0) {
+		// Round patches with a paler rim, thickest on what looks up and out.
+		float where = broad * 0.6 + mid * 0.4 + n.y * 0.10 + cav * 0.12;
+		float patch_ = smoothstep(0.62, 0.66, where + (fine - 0.5) * 0.16) * lichen;
+		float rim = patch_ * (1.0 - smoothstep(0.66, 0.72, where + (fine - 0.5) * 0.16));
+		vec3 crust = mix(vec3(0.42, 0.44, 0.34), vec3(0.46, 0.30, 0.10), smoothstep(0.52, 0.60, sn_noise(v_w.xz * 1.3 + v_w.y)));
+		c = mix(c, crust * (0.75 + 0.5 * grit), patch_ * 0.75);
+		c = mix(c, vec3(0.62, 0.62, 0.54), rim * 0.5);
+	}
 	c = mix(c, deep, smoothstep(0.62, 0.12, cav) * 0.85);
 	c = mix(c, deep * 0.7, crack * 0.8 * (0.4 + 0.6 * near) * (1.0 - metal));
 	float low = 1.0 - smoothstep(0.0, buried, v_w.y - v_ground + (mid - 0.5) * 2.0);
