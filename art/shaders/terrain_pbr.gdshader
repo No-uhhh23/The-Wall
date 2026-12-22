@@ -189,6 +189,7 @@ void fragment() {
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
 	// along the landform instead of breaking into triangle-shaped smudges.
 	float up = wn.y;
+	vec3 soft_n = wn;      // the lie of the land without its ledges, for snow
 	if (has_land_normal && is_land) {
 		vec2 s = 1.0 / (world_size + 4.0);
 		// Steepness from the two slope channels only: the third has 8 bits for
@@ -196,6 +197,8 @@ void fragment() {
 		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
+		vec2 ls = textureLod(land_normal, (p.xz - world_min) * s, 2.6).rg * 2.0 - 1.0;
+		soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
 	}
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
@@ -290,11 +293,11 @@ void fragment() {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
 		// The Wreckers' Shore keeps the marks of the tide: ripples, bent and broken up.
-		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(25.0, 90.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
+		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(10.0, 45.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
 		if (rip > 0.01) {
-			vec2 lay = normalize(vec2(0.35, 1.0) + (nb.rb - 0.5) * 1.6);
-			float ph = dot(p.xz, lay) * 13.0 + nm.r * 26.0 + nf.r * 3.0;
-			sand.n = normalize(sand.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.55 * rip);
+			const vec2 lay = vec2(0.33, 0.944);
+			float ph = dot(p.xz, lay) * 15.0 + nb.r * 60.0 + nm.r * 24.0 + nf.r * 2.5;
+			sand.n = normalize(sand.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.55 * rip * smoothstep(0.93, 0.985, wn.y));
 			sand.albedo *= 1.0 + (sin(ph) * 0.28 + 0.06) * rip;
 		}
 		g = hblend(g, sand, shore * (1.0 - rockiness), blend_sharpness);
@@ -378,8 +381,8 @@ void fragment() {
 	float snow = smoothstep(0.66, 0.88, snow_src + (jitter + nb.b - 0.5) * 0.12);
 	snow *= smoothstep(0.45, 0.72, up + jitter * 0.25);
 	if (snow > 0.001) {
-		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		sn.albedo = swept(sn.albedo, smoothstep(0.70, 0.90, up));
+		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, soft_n, kg, kf, detail, far);
+		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
 	}
