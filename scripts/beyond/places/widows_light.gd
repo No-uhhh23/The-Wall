@@ -40,10 +40,14 @@ func build() -> void:
 		y += 1.5
 	prof.append(Vector2(_r(TALL), TALL))
 	tm.lathe(Vector3(0, _base, 0), prof, 34, "light_stone", Vector3(0.5, 0, 0.3))
-	var wall := CylinderShape3D.new()
-	wall.radius = 4.45
-	wall.height = TALL + 2.0
-	tm.add_shape(wall, Transform3D(Basis(), Vector3(0, _base + TALL * 0.5 - 0.5, 0)), "stone")
+	for k in 5:                              # solid as it looks: it narrows and leans, and the stair needs the room
+		var ring := PackedVector3Array()
+		for h: float in [TALL * k / 5.0 - (1.5 if k == 0 else 0.0), TALL * (k + 1) / 5.0]:
+			for i in 20:
+				ring.append(Vector3(0, _base + h, 0) + Vector3(0.5, 0, 0.3) * pow(maxf(h, 0.0) / TALL, 2.0) + Vector3(_r(h) - 0.1, 0, 0).rotated(Vector3.UP, TAU * i / 20.0))
+		var wall := ConvexPolygonShape3D.new()
+		wall.points = ring
+		tm.add_shape(wall, Transform3D(), "stone")
 	await breathe()
 	await _stairs()
 	_door()
@@ -66,6 +70,13 @@ func build() -> void:
 		return "Turn the lamp out to sea" if _to_sea <= 0.0 else "", _turn)
 
 
+## Where the stair's inner edge runs. It leaves the wall before the top and
+## comes up outside the gallery: under it there is no room for a head.
+func _inner(h: float) -> float:
+	var r := _r(h) - 0.35 if h > 0.8 else FOOT + 0.2
+	return lerpf(r, 5.95, smoothstep(TALL - 7.5, TALL - 3.2, h))
+
+
 ## Treads built into the wall, winding up outside to the gallery.
 func _stairs() -> void:
 	var n := 116
@@ -73,7 +84,7 @@ func _stairs() -> void:
 		var f := float(i) / (n - 1)
 		var h := lerpf(0.25, TALL + 0.16, f)
 		var a := -0.35 + TURNS * TAU * f
-		var inner := _r(h) - 0.35 if h > 0.8 else FOOT + 0.2
+		var inner := _inner(h)
 		var wide := 2.05
 		var d := Vector3(sin(a), 0, -cos(a))
 		var lean := Vector3(0.5, 0, 0.3) * pow(h / TALL, 2.0)
@@ -87,6 +98,9 @@ func _stairs() -> void:
 			tm.push_at(Vector3(0, -0.22, wide * 0.15))
 			tm.lathe(Vector3(0, -0.62, 0.45), [Vector2(0.0, 0.0), Vector2(0.10, 0.02), Vector2(0.20, 0.30), Vector2(0.26, 0.62)], 8, "light_step", Vector3(0, 0, -0.3))
 			tm.pop()
+			var gap := inner - _r(h)
+			if gap > 0.2:                  # a raking timber back to the wall, where the stair stands off it
+				beam([Vector3(0, -0.30, 0.2), Vector3(0, -1.3 - gap, 1.4 + gap)], 0.20, 0.20, "wreck_rib")
 		tm.pop()
 		if i % 24 == 23:
 			await breathe()
@@ -99,7 +113,7 @@ func _stairs() -> void:
 		var f := float(i) / n
 		var h := lerpf(0.05, TALL + 0.42, f)
 		var a := -0.40 + TURNS * TAU * f
-		var inner := _r(h) - 0.35 if h > 0.8 else FOOT + 0.2
+		var inner := _inner(h)
 		var lean := Vector3(0.5, 0, 0.3) * pow(h / TALL, 2.0)
 		var d := Vector3(sin(a), 0, -cos(a))
 		var p := Vector3(0, _base + h, 0) + lean + d * (inner - 0.3)
@@ -117,6 +131,10 @@ func _stairs() -> void:
 			rail.append(post + Vector3(sin(a + 0.07) * 0.02, 0.80, 0) + Vector3(cos(a), 0, sin(a)) * 0.55 + Vector3(0, 0.28 * TALL / 50.0, 0))
 			thick.append(0.03)
 			thick.append(0.03)
+	for v: Vector3 in [last[0], last[1], last[1] + Vector3.UP, last[0], last[1] + Vector3.UP, last[0] + Vector3.UP]:
+		faces.append(v)                    # and nothing beyond the last tread
+	beam([last[0].lerp(last[1], 0.15) + Vector3(0, 0.92, 0), last[1] + Vector3(0, 0.95, 0)], 0.10, 0.10, "wreck_rib")
+	beam([last[0].lerp(last[1], 0.15) - Vector3(0, 0.2, 0), last[0].lerp(last[1], 0.15) + Vector3(0, 1.0, 0)], 0.10, 0.10, "wreck_rib", Vector3.RIGHT)
 	tm.tube(rail, thick, "wreck_rope", 6)
 	var ramp := ConcavePolygonShape3D.new()
 	ramp.backface_collision = true
