@@ -51,6 +51,9 @@ func _run() -> void:
 	SaveGame.loaded = true
 	WorldTime.set_time(2, 14.0)
 	root.disable_3d = true
+	if ResourceLoader.exists("res://scripts/outpost/spyglass.gd"):
+		var spy: GDScript = load("res://scripts/outpost/spyglass.gd")
+		spy.set("usable", true)
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
