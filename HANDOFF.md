@@ -97,6 +97,12 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - `"shore": true` in the catalog: stands where land runs into water and faces it. `"bare"`: metres kept free of short grass.
 - North of z -2048 a wonder is only built once `beyond.north_ready`; ground of BeyondPlaces, towns and the Unfallen is left alone.
 - `many()` draws one sculpt many times; use `mirrored()` for left and right (a negative scale turns a MultiMesh inside out).
+- More catalog keys: `"sea"` (metres of open water in front), `"open"` (no trees between it and the trail), `"clear"` (radius kept free of trees and rocks when that is more than `room`).
+- `carry(chest, node)`: for a chest that rides on something that moves (Old Moss, the Drumhead's stone). It keeps the save key of where it was made (`LootCache.saved_as`).
+- Something people stand on while it moves must be an AnimatableBody3D moved in `_physics_process`, or they slide off (Old Moss).
+- A shader that writes DEPTH needs `blend_mix, depth_draw_always` and ALPHA, or the depth pre-pass punches holes in it.
+- Insides (the Long Barrow): `wonder_gloom` laid over chests and finds, because the toon light ignores the dark. The opengl3 pictures of it in the full land come out black (light limit); take them with `--rendering-method forward_plus --rendering-driver vulkan` on the lawn.
+- `tests/wonder_play.gd` plays the five you do things with, using the real player's body (3 min, headless, `--fixed-fps 60`): the throw, the ride, the way out of the barrow, the bowling, the stones in the grass.
 - Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
 - Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
@@ -131,6 +137,25 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   `Shade_*` copies do: that halved the drawing.
 - **Tests**: `tests/towns_lookup_test.gd`, `tests/town_life_test.gd` (people, shops, rules, 30 s a town),
   pictures alone `tests/town_preview.gd`, in the land `tests/look.gd -- --town=candlewake:gate;street`.
+
+## The three towns' questlines and rewards (Dec 22, thread "Write questlines and rewards for new towns")
+
+Twelve quests, four a town (Stillreed, Candlewake, Nevertide), each line with a last choice of three endings that changes the town (`BeyondTowns.set_state`).
+Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old save starts them the same way as a new one.
+- **Stories**: `scripts/quests/towns/{stillreed,candlewake,nevertide}_tale.gd` (QUESTS, ITEMS, AFTER = what people say once it is over). `town_tales.gd` gathers them: names, voices, endings.
+- **Playing them**: `town_beyond.gd` (a child of `quest_beyond.gd`): offers, turn-ins, rounds, and the step kinds only these stories have: `round`, `hush` (a noise bar),
+  `tones` (play a tune back), `dark` (stay near a light), `tide` (hold jump to swim up through a sea with no water), `duel`, `stage`. Nothing can fail for good. `town_shows.gd` = what is seen, `town_meter.gd` = the bar and the dark, `town_sounds.gd` = tones made in code.
+- While a person is in a scene they carry the meta `quest_held`; their own habits must rest. `Journey.flags.wake_osk_gone`: Osk has left Candlewake for good.
+- **Things and creatures** (jars, reeds, lamps, the Hark, tide sharks, the copier, the ray): `tools/sculpt/town_things.py`, bake with `tools/sculpt/bake_town_things.sh [ids]` into `models/quest/`. `QuestProps.make(kind)` uses a sculpt when there is one.
+- **Rewards** (hidden from shops and drops): armour `hushweave`, `wakeglass`, `reefbound` (`tools/sculpt/armory.py`); weapons `merrows_rope`, `the_snuffer`, `the_kedge`; trinkets `kept_glow`, `candle_end`, `tide_glass`;
+  the house in Candlewake (`SaveGame.extra.town_home`, bed and a chest of its own); the mount `tideray` (`"hidden": true` in MountCatalog; no legs, so its body is `scripts/mounts/mount_ray.gd`); a title per town in the Chronicle.
+- **Voices**: 24 people, 567 lines, Qwen3-TTS like Lily's customers. `tools/voices/dump_towns.gd` writes `town_lines.tsv`, `town_cast.py --design <names>` casts, `town_cast.py` records. Changing a spoken line means recording it again.
+- **Test**: `tests/town_quests_test.gd -- town=stillreed end=0` (about 80 s; `end` 0..2; `save=<cfg>` to go on from an old save; `rough` gets every step wrong once first), and `-- paper` (seconds: names, branches, recordings).
+  It also checks that every quest object stands free of houses, props and water (`_open_spot`: steps can ask for a height with `"level": [lo, hi]`
+  and for a turned ring with `"turn"`). Run it after moving anything in a town. `shots=<dir>` with xvfb takes a picture of every place.
+- **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
+- **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
+  Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
@@ -2779,6 +2804,12 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - **Region pieces** (`beyond_features.gd`): hoodoos, cacti, lava vents, glass trees, pools. `vent_faces()` must wind clockwise from above, or people sink into the vents and cannot leave.
 - **Crystals** (`crystal_cluster.gd`): crystals over 2.4 m get ribbed, stepped faces (`_grand`).
 - **Ground cover** (`beyond_groundcover.gd`): wild flowers come from `Herbs` (kinds meadow, daisy, bells) with the old stars for a distance, `_mushrooms` are modelled, crystal shoots grow in the Shimmerglass. `tests/rock_gallery.gd -- --only=flower,mushroom,crystal,basalt` shows them in seconds.
+- **Hideouts** (`scripts/secrets/secret_shapes.gd` holds the shapes, `secret_builder.gd` lays them out): cave skin and floor, dripstone, outcrops, statues, tablets, nests, dug earth, falls. Pictures: `tests/secrets_shots.gd`. Run `tests/secrets_test.gd` WITH `-- --no-mobs`, or monsters' packs confuse its relic check.
+- **Beside the trails** (`trail_pieces.gd`, streamed and built on a worker by `beyond_trail_props.gd`): bridges, fords, camps, carts, wheels, cairns, milestones, way-poles, signposts. Camps and carts hold finds. `tests/beyond_gallery.gd` with `trail:VALE` (any region) shows them all in seconds.
+- `BeyondRocks.Shell.add(..., flip)`: `true` reverses the winding; faces wound clockwise from the front need `false`.
+- **Rock caps** (`rock_prop_pbr.gdshader`): moss and snow on steep sides is projected from the side, so it no longer runs in stripes.
+- **Lake shores** (`water_pbr.gdshader`): foam goes by the depth straight down, not along the view. Along the view, a low bank showed a solid white sheet.
+- **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

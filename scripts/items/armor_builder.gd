@@ -14,7 +14,9 @@ extends RefCounted
 ## ItemCatalog.ARMOR_SETS under the same id.
 
 ## Head pieces that leave the hair showing.
-const OPEN_HEADS := ["thornbark", "argent_bastion"]
+const OPEN_HEADS := ["thornbark", "argent_bastion", "wakeglass"]
+## Wide hats: the hair hangs out under the brim, which sits this far up the skull.
+const HATS := {"hushweave": 0.74, "reefbound": 0.72}
 ## Open hoods: some hair shows under the front edge.
 const HOODS := ["traveler"]
 ## Head pieces that hide the face (masks, visors, veils, beaks). Noah: people in

@@ -247,6 +247,52 @@ func moonglaive() -> float:
 	return _marks(Vector3(0.04, 1.92, 0))
 
 
+func the_snuffer() -> float:
+	# The tool that kept the Long Candle: a snuffer's cone on a curled arm, a
+	# wick-knife as long as a forearm across from it, and at the top the last
+	# finger of the first candle, still lit. Three hundred years of wax run
+	# down the iron.
+	haft("iron", -0.55, 1.42, 0.0185, {"sides": 8, "flat": true, "n": 22})
+	for y: float in [0.72, 0.16, -0.13]:
+		collar("bronze", y, 0.0195, 0.022, Vector2.ONE)
+	loft("iron", [[1.28, 0, 0, 0.021, 0.021], [1.30, 0, 0, 0.032, 0.032], [1.325, 0, 0, 0.034, 0.034], [1.40, 0, 0, 0.026, 0.026], [1.44, 0, 0, 0.034, 0.034], [1.455, 0, 0, 0.034, 0.034]], 8, 2.0, true)
+	# The wick-knife.
+	plate("steel", shape([Vector3(0.012, 1.425, 1), Vector2(0.075, 1.452), Vector2(0.138, 1.545), Vector3(0.168, 1.665, 1), Vector2(0.202, 1.53), Vector2(0.196, 1.385), Vector2(0.150, 1.262), Vector3(0.078, 1.170, 1), Vector2(0.088, 1.262), Vector2(0.07, 1.318), Vector3(0.012, 1.325, 1)], 7), 0.0105,
+		{"bev": 0.003, "e": 0.0075, "hone": Vector2(1, 0.0), "hw": 0.018, "ke": "steel", "thin": [0.04, 0.2, 0.0035], "holes": [shape([Vector3(0.080, 1.362, 1), Vector2(0.112, 1.388), Vector3(0.124, 1.455, 1), Vector2(0.092, 1.425)], 4)]})
+	# The arm, and the cone it carries.
+	tb("iron", [Vector3(-0.012, 1.40, 0), Vector3(-0.07, 1.455, 0), Vector3(-0.145, 1.468, 0), Vector3(-0.185, 1.425, 0), Vector3(-0.172, 1.385, 0)], [[0, 0.0145], [0.6, 0.0105], [1, 0.0085]], {"sides": 8})
+	tb("iron", [Vector3(-0.07, 1.455, 0), Vector3(-0.092, 1.418, 0), Vector3(-0.072, 1.392, 0), Vector3(-0.052, 1.408, 0)], [[0, 0.0085], [1, 0.004]], {"sides": 7})
+	at(Vector3(-0.172, 1.385, 0), Basis(Z, -0.16), func():
+		turn("bronze", -0.165, [[0.0595, 0.002], [0.064, 0.0], [0.067, 0.006], [0.0605, 0.014], [0.054, 0.035], [0.040, 0.082], [0.026, 0.12], [0.015, 0.142], [0.0125, 0.15], [0.0165, 0.156], [0.0125, 0.165], [0.0, 0.17]], 20)
+		turn("dark", -0.163, [[0.0, 0.09], [0.028, 0.08], [0.0585, 0.004]], 16)
+		for y: float in [0.022, 0.030]:
+			ring("darksteel", Vector3(0, -0.165 + y, 0), Y, 0.0585 - (y - 0.022) * 0.4, 0.0016, 5, 24)
+		for k in 6:
+			var a := k * TAU / 6.0
+			stud("bronze", Vector3(cos(a) * 0.0575, -0.142, sin(a) * 0.0575), Vector3(cos(a), 0.3, sin(a)), 0.0042, 0.8, 7))
+	# The candle that never went out.
+	turn("plain:string", 1.452, [[0.0265, 0.0], [0.0275, 0.004], [0.0255, 0.02], [0.0245, 0.075], [0.0262, 0.086], [0.021, 0.090], [0.013, 0.084], [0.0, 0.082]], 14, Vector2.ONE, false, HI)
+	tb("dark", [Vector3(0, 1.53, 0), Vector3(0.002, 1.556, 0)], 0.0022, {"sides": 5})
+	for k in 4:
+		leaf("glow_dragon", Vector3(0, 1.543, 0), Vector3(sin(k * 1.57) * 0.10, 1, cos(k * 1.57) * 0.10), Vector3(sin(k * 1.57), 0.1, cos(k * 1.57)), 0.088 - 0.012 * (k % 2), 0.021, {"curl": 0.55, "fold": 0.35, "n": 7, "w": [[0, 0.25], [0.3, 1.0], [0.7, 0.55], [1, 0.0]]})
+	# Wax: down the socket, over the back of the blade, down the haft.
+	for k in 11:
+		var a := k * 0.571 + 0.2
+		var r := 0.0265
+		var l: float = [0.09, 0.15, 0.06, 0.2, 0.11, 0.17, 0.08, 0.24, 0.12, 0.07, 0.19][k]
+		var d := Vector3(cos(a), 0, sin(a))
+		tb("plain:string", [d * r + Y * 1.532, d * 0.0295 + Y * 1.47, d * (0.033 if l < 0.12 else 0.030) + Y * (1.45 - l * 0.4), d * (0.036 if l < 0.12 else 0.026) + Y * (1.45 - l), d * (0.035 if l < 0.12 else 0.024) + Y * (1.443 - l)], [[0, 0.003], [0.3, 0.0062], [0.85, 0.0052], [0.95, 0.0075], [1, 0.001]], {"sides": 7})
+	for k in 5:
+		var y := 1.12 - k * 0.075
+		var a := k * 1.9
+		var d := Vector3(cos(a), 0, sin(a)) * 0.0185
+		tb("plain:string", [d + Y * (y + 0.06), d * 1.08 + Y * (y + 0.02), d * 1.05 + Y * y], [[0, 0.001], [0.7, 0.0045], [1, 0.0012]], {"sides": 6})
+	grip("cord", -0.112, 0.142, 0.0205, "leather_dark", "string", Vector2.ONE)
+	turn("bronze", -0.55, [[0.0, -0.062], [0.012, -0.05], [0.03, -0.034], [0.034, -0.012], [0.026, 0.006], [0.0195, 0.014]], 14)
+	runes("iron", 0.2, 0.68, 0.012, 0.045, true)
+	return _marks(Vector3(0.0, 1.63, 0))
+
+
 func oathkeeper() -> float:
 	# The first Warden's own: a gold keep holds three blades, oath-ribbons
 	# with a seal, the hook that pulled knights down.

@@ -205,12 +205,13 @@ def drumhead():
 
 
 def sky_stone():
-    """A stone that stayed up: flat turf-worn top at 0, a torn root of rock under it."""
-    h = .075; lo, hi = (-3.9, -4.9, -3.6), (3.9, .6, 3.6); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = grid(ax)
-    n = noise(ax, .75, 71, 4); m = noise(ax, 2.6, 72, 3, (1, .45, 1)); down = np.clip(-Y / 4.4, 0, 1); R = 3.1 * (1 - down ** .75) + .12
-    r = np.hypot(X * .95 + .5 * down, Z * 1.06 - .3 * down); F = np.maximum((r - R) * .75, Y + .05 - .10 * n * (r < 2.6)); F = F + n * .55 * np.clip(-Y * 2, 0, 1) + np.abs(m) * .30 * np.clip(-Y * 2, 0, 1)
-    F = F + .05 * np.abs(((Y + n * .5) * 1.7) % 1 - .5) * np.clip(-Y * 3, 0, 1)
-    return about(mesh(Raw(ax, (F + noise(ax, 7, 73, 2) * .02).astype(np.float32)), h, lo, hi, None, soft=.5))
+    """A stone that stayed up: a hummocky top about 0, a rim that crumbles, a torn root of rock under it."""
+    h = .072; lo, hi = (-4.0, -4.9, -3.8), (4.0, .75, 3.8); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = grid(ax)
+    n = noise(ax, .75, 71, 4); m = noise(ax, 2.6, 72, 3, (1, .45, 1)); chunk = noise(ax, 1.3, 74, 2, (1, .2, 1)); down = np.clip(-Y / 4.4, 0, 1); R = 3.1 * (1 - down ** .75) + .12
+    r = np.hypot(X * .95 + .5 * down, Z * 1.06 - .3 * down); flat = n[:, 60:61, :]; top = .10 + .26 * flat - .22 * np.clip(r - 2.2, 0, 1) ** 1.5 * 2                                           # low hummocks, sinking to the rim
+    bite = .55 * np.clip(chunk, 0, 1) + .35 * np.clip(np.abs(m) - .15, 0, 1); F = np.maximum((r - R + bite * np.clip(1.6 + Y, 0, 1)) * .75, (Y - top) * .8); F = F + n * .55 * np.clip(-Y * 2, 0, 1) + np.abs(m) * .30 * np.clip(-Y * 2, 0, 1)
+    F = F + .06 * np.abs(((Y + n * .5) * 1.7) % 1 - .5) * np.clip(-Y * 3, 0, 1)
+    return about(mesh(Raw(ax, (F + noise(ax, 7, 73, 2) * .025).astype(np.float32)), h, lo, hi, None, soft=.5))
 
 
 def about(m): V, N, I, cav = m; flip = np.array((1, 1, -1)); return V * flip, N * flip, I[:, ::-1], cav      # drawn facing -Z, as the game has it, not f
@@ -225,9 +226,9 @@ def barrow():
     best = np.full(X[:, :1, :].shape, 99., np.float32); along = np.zeros_like(best); x, z = X[:, :1, :], Z[:, :1, :]; s0 = 0.
     for (ax0, az0), (bx, bz) in zip(BPATH[:-1], BPATH[1:]):
         L = np.hypot(bx - ax0, bz - az0); t = np.clip(((x - ax0) * (bx - ax0) + (z - az0) * (bz - az0)) / L ** 2, 0, 1); d = np.hypot(x - ax0 - (bx - ax0) * t, z - az0 - (bz - az0) * t); along = np.where(d < best, s0 + t * L, along); best = np.minimum(best, d); s0 += L
-    row = along / 1.05 + .37 * (x > np.interp(z, [p[1] for p in BPATH], [p[0] for p in BPATH])); k = np.floor(row); u = row - k; slab = .07 * np.sin(k * 5.1) + .05 * (np.abs(u - .5) * 2) ** 6 * 2.2                         # one upright beside the next, dark gaps between
-    wide = 1.16 + slab + .05 * n2; cd = np.hypot(x + .2, z - 5.6); wide = np.maximum(wide, 0); cap = np.floor(along / 1.5); tall = 2.42 + .10 * np.sin(cap * 3.7) - .06 * n2 + .07 * (np.abs(along / 1.5 - cap - .5) * 2) ** 8
-    room = np.maximum(best - wide, Y - tall); chamber = np.maximum(cd - 2.15 - .09 * np.abs(np.sin(np.arctan2(z - 5.6, x + .2) * 5)) * 2 - .04 * n2, Y - 3.15 + .32 * np.floor(np.clip(cd - .6, 0, 1.6) / .4))                          # the chamber's roof steps in, ring by ring
+    row = along / 1.05 + .37 * (x > np.interp(z, [p[1] for p in BPATH], [p[0] for p in BPATH])); k = np.floor(row); u = row - k; slab = .11 * np.sin(k * 5.1) + .30 * np.exp(-((np.abs(u - .5) - .5) / .085) ** 2) + .05 * np.sin(k * 3.3) * (u - .5)                         # one upright beside the next, dark gaps between
+    wide = 1.16 + slab + .05 * n2; cd = np.hypot(x + .2, z - 5.6); wide = np.maximum(wide, 0); cap = np.floor(along / 1.5); tall = 2.42 + .10 * np.sin(cap * 3.7) - .06 * n2 + .26 * np.exp(-((np.abs(along / 1.5 - cap - .5) - .5) / .06) ** 2)
+    room = np.maximum(best - wide, Y - tall); cu = (np.arctan2(z - 5.6, x + .2) / 6.2832 * 11) % 1; chamber = np.maximum(cd - 2.15 - .28 * np.exp(-((np.abs(cu - .5) - .5) / .085) ** 2) - .08 * np.sin(np.floor(np.arctan2(z - 5.6, x + .2) / 6.2832 * 11) * 4.) - .04 * n2, Y - 3.15 + .32 * np.floor(np.clip(cd - .6, 0, 1.6) / .4))                          # the chamber's roof steps in, ring by ring
     F = np.maximum(F, -np.maximum(np.minimum(room, chamber), .10 + .04 * n2 - Y))
     p = np.stack([X, Y, Z], -1)
     def put(F, c, half, turn, lean, r=.09):

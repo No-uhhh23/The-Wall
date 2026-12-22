@@ -39,6 +39,11 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Fire Somebody Left (eyes) | done | 87 draws, 56k triangles | good |
 | The Audience (chairs facing the sea) | done | 49 draws, 79k triangles | good |
 | The Same Letter (bottles) | done | 18 draws, 49k triangles | good |
+| The Tall Grass (it hunts you) | done | 95 draws, 344k triangles | good, after a second look |
+| The Drumhead (throws you up) | done | 171 draws, 176k triangles | good, after a second look |
+| The Long Barrow | done | 85 draws, 196k triangles | good, after a second look |
+| Old Moss (the hill that walks) | done | 167 draws, 279k triangles | good, after a second look |
+| The Giant's Ninepins | done | 139 draws, 131k triangles | good, after a second look |
 
 ## The Unfallen
 
@@ -60,8 +65,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | done | 8 homes and 6 public houses, two walled up | good; left: vary the paving stones |
 | houses inside | done | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
 | people | done | 8 by name, 13 about by day, 9 by night; tested in tests/town_life_test.gd | good; more of them, busy |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | good; small fixes sent |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Wakeglass set, The Snuffer, Candle End, the walled-up house, a title | good; fixes made |
 | night | done | about 245 draws, 1.8M triangles for the town at its worst view | good |
 
 ## Town 2: Stillreed
@@ -72,8 +77,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | done | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | good; left: lamp jars burn out white up close |
 | houses inside | done | Loom Hall, Eel House, inn, two shops | |
 | people | done | 8 by name, 12 about by day, 3 by night | good; more of them, busy |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | good; small fixes sent |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Hushweave set, Merrow's Rope, Kept Glow, a title | good; fixes made |
 | night | done | about 285 draws, 2.4M triangles at its worst view | good |
 
 ## Town 3: Nevertide
@@ -84,8 +89,8 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | houses outside | done | flagship, inn, three shops, slip, lighthouse, crew ships | good; left: sand still bare in the middle |
 | houses inside | done | cabin, inn, three shops, lighthouse stair | |
 | people | done | 8 by name, 8 about by day, none on the sand by night | good; more of them, busy |
-| questline | todo | quests thread | |
-| armour and rewards | todo | quests thread | good; small fixes sent |
+| questline | review | four quests, three endings that change the town; played start to end in tests/town_quests_test.gd; voices being recorded | |
+| armour and rewards | review | Reefbound set, The Kedge, Tide Glass, the tide ray to ride, a title | good; fixes made |
 | night | done | about 270 draws, 1.4M triangles at its worst view | good |
 
 ## Fixes already running

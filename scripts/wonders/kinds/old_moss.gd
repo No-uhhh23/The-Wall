@@ -16,7 +16,7 @@ var _look := 0.0
 var _hum := 5.0
 var _blink := 0.0
 var _fed := -1.0
-var _was := Transform3D()
+var _live := false
 
 
 func build() -> void:
@@ -103,13 +103,25 @@ func _put(delta: float) -> void:
 	_body.transform = Transform3D(want if delta == 0.0 else _body.basis.slerp(want, clampf(delta * 3.0, 0.0, 1.0)), at)
 
 
+## It moves with the physics, or whoever stands on it would slide.
+func _physics_process(delta: float) -> void:
+	_live = awake and get_parent() is Wonders and get_parent().is_processing()
+	if _live:
+		_walk(delta)
+
+
+func _walk(delta: float) -> void:
+	_along += SPEED * _go * delta
+	_put(delta)
+
+
 func tick(delta: float, d: float) -> void:
 	var p := you()
 	var ahead := _body.transform.affine_inverse() * p
 	var in_the_way := ahead.z < -2.0 and ahead.z > -7.5 and absf(ahead.x) < 2.4 and ahead.y < 2.5
 	_go = move_toward(_go, 0.0 if in_the_way or _fed >= 0.0 else 1.0, delta * 0.7)
-	_along += SPEED * _go * delta
-	_put(delta)
+	if not _live:
+		_walk(delta)
 	var t := _along / (SPEED * STEP)
 	for l: Dictionary in _legs:
 		var f := fposmod(t + float(l.phase), 1.0)

@@ -44,6 +44,12 @@ static func get_mat(key: String) -> Material:
 	var m: Material
 	if key == "cave_cliff":
 		m = ClimbScenery.rock_material(false)   # the very rock it is cut into
+	elif key.begins_with("toadstool_"):
+		m = SecretShapes.material("toadstool", key.trim_prefix("toadstool_"))
+	elif key == "crystal_obsidian":
+		m = SecretBuilder.CrystalCluster.material("obsidian", 0.35)
+	elif key == "cave_wall":
+		m = SecretShapes.material("wall")
 	elif key == "nature_rock":
 		m = NatureMats.rock()
 	elif key == "wall_rock":

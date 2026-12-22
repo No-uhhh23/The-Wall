@@ -560,7 +560,7 @@ func _farmstead() -> void:
 	var span := _span(p, w + 0.8, d + 0.8, yaw)
 	p.y = span.y + 0.12
 	sites._footing(p, yaw, w + 0.5, d + 0.5, p.y - span.x + 0.35)
-	_houses.append({"name": "Cottage", "pos": p, "yaw": yaw, "w": w, "d": d, "floors": 1, "kind": "home",
+	_houses.append({"name": "Cottage", "pos": p, "yaw": yaw, "w": w, "d": d, "floors": 1, "kind": "home", "trade_look": "croft",
 		"wall": ["plaster", "plaster_ochre", "plaster_sage"][rng.randi() % 3], "upper": "plaster", "roof": look[2], "ivy": rng.randf() < 0.5,
 		"flowers": true, "porch": rng.randf() < 0.5, "chimney": true, "door_x": rng.randf_range(-1.0, 1.0), "seed": rng.randi() % 100000, "title": ""})
 	var turn := Basis(Vector3.UP, deg_to_rad(yaw))
@@ -587,6 +587,7 @@ func _farmstead() -> void:
 	sites._haystack(_at(4.6, -7.2, -0.04), rng)
 	sites._cart(_at(1.8, 8.4, -0.04), rng.randf_range(10.0, 60.0))
 	_chopping(_at(2.4, -1.4), 0.34)
+	lantern_on(_at(3.9, 7.2), Vector3(-0.5, 0, 0.2), 2.8)      # between the house and the barn
 	TownDetails.rain_barrel(tm, _at(4.4, -3.2))
 	TownProps.well(tm, Vector3(1.6, 0.0, 3.2), func(x: float, z: float) -> float: return _g(x, z))
 	_grow(p, 5.6, 10)
@@ -625,7 +626,7 @@ func _barn(p: Vector3, yaw: float) -> void:
 		pole(Vector3(x, H, -hd - 0.25), Vector3(x, H, hd + 0.25), 0.12, 0.11, "timber_old")
 	for z: float in [-hd, hd]:
 		pole(Vector3(-hw - 0.3, H + 0.1, z), Vector3(hw + 0.3, H + 0.08, z), 0.12, 0.11, "timber_old")
-	var skin := "boards_red" if biome == B.VALE else "boards_grey"
+	var skin := "boards_barn" if biome == B.VALE else "boards_grey"
 	boarding(-hw, hw, 0.35, H, -hd - 0.1, skin)
 	boarding(-hw, -1.35, 0.05, H, hd + 0.1, skin)
 	boarding(1.35, hw, 0.05, H, hd + 0.1, skin)
@@ -661,18 +662,44 @@ func _barn(p: Vector3, yaw: float) -> void:
 
 
 func _scarecrow(p: Vector3) -> void:
+	var cloth := "old_" + String(look[3])
 	pole(p - Vector3(0, 0.4, 0), p + Vector3(0.08, 2.0, 0.02), 0.055, 0.05, "pole_grey", null, 6)
 	var sh := p + Vector3(0.05, 1.5, 0)
 	pole(sh - Vector3(0.95, 0.12, 0), sh + Vector3(0.95, 0.06, 0), 0.04, 0.03, "pole_grey", null, 6)
-	rag(sh + Vector3(-0.85, -0.06, 0.05), sh + Vector3(0.85, 0.08, 0.05), 0.95, "old_" + String(look[3]), 0.1)
-	tm.blob(sh + Vector3(0.0, 0.0, 0.02), Vector3(0.26, 0.36, 0.2), "sackcloth", 10, 6)
-	tm.blob(p + Vector3(0.1, 2.08, 0.02), Vector3(0.17, 0.21, 0.17), "sackcloth", 12, 7)
+	# an old coat stuffed with straw: sagging sleeves, a ragged hem, a rope for a belt
+	tm.lathe(sh + Vector3(0, -0.72, 0.01), [Vector2(0.30, 0.0), Vector2(0.26, 0.13), Vector2(0.21, 0.26), Vector2(0.245, 0.34), Vector2(0.27, 0.5),
+		Vector2(0.24, 0.66), Vector2(0.15, 0.77), Vector2(0.075, 0.83)], 13, cloth, Vector3(rng.randfn(0, 0.05), 0, 0.06))
+	fine.tube([sh + Vector3(-0.2, -0.46, 0.02), sh + Vector3(-0.1, -0.48, 0.2), sh + Vector3(0.12, -0.47, 0.2), sh + Vector3(0.21, -0.44, 0.02), sh + Vector3(0.1, -0.46, -0.19), sh + Vector3(-0.12, -0.45, -0.18), sh + Vector3(-0.2, -0.46, 0.02)],
+		[0.016, 0.016, 0.018, 0.016, 0.016, 0.016, 0.016], "rope", 5)
 	for sx: float in [-1.0, 1.0]:
-		tm.blob(p + Vector3(0.1 + sx * 0.062, 2.12, 0.165), Vector3(0.026, 0.034, 0.02), "ink", 7, 4)
-		for k in 5:      # straw fingers
-			fine.tube([sh + Vector3(sx * 0.9, 0, 0), sh + Vector3(sx * 1.12, rng.randfn(-0.12, 0.06), rng.randfn(0, 0.07))], [0.014, 0.004], "straw", 4)
-	fine.tube([p + Vector3(0.03, 2.0, 0.17), p + Vector3(0.1, 1.97, 0.185), p + Vector3(0.17, 2.01, 0.17)], [0.008, 0.008, 0.008], "ink", 4)
-	tm.lathe(p + Vector3(0.1, 2.2, 0.02), [Vector2(0, 0.0), Vector2(0.36, -0.03), Vector2(0.37, 0.0), Vector2(0.17, 0.05), Vector2(0.15, 0.2), Vector2(0.09, 0.32), Vector2(0, 0.35)], 14, "straw", Vector3(0.09, 0, -0.05))
+		var hand := sh + Vector3(sx * 0.88, 0.05 * sx - 0.02, 0)
+		tm.tube([sh + Vector3(sx * 0.12, 0.0, 0), sh + Vector3(sx * 0.4, -0.05, 0.01), sh + Vector3(sx * 0.65, -0.07, 0.02), hand], [0.13, 0.125, 0.10, 0.115], cloth, 9)
+		for k in 9:      # straw for hands, and more of it slipping out at the hem
+			fine.tube([hand - Vector3(sx * 0.06, 0, 0), hand + Vector3(sx * rng.randf_range(0.12, 0.26), rng.randfn(-0.07, 0.06), rng.randfn(0, 0.06))], [0.013, 0.004], "straw", 4)
+			var a := rng.randf() * TAU
+			var hem := sh + Vector3(cos(a) * 0.24, -0.62, sin(a) * 0.24)
+			fine.tube([hem, hem + Vector3(cos(a) * 0.07, rng.randf_range(-0.3, -0.12), sin(a) * 0.07)], [0.012, 0.004], "straw", 4)
+	rag(sh + Vector3(-0.2, -0.05, 0.24), sh + Vector3(0.16, -0.02, 0.24), 0.3, "old_cloth_red" if cloth != "old_cloth_red" else "sackcloth", 0.02)
+	# the head: a sack tied off at the neck, lumpy, slumped to one side
+	var hd := p + Vector3(0.06, 1.84, 0.02)
+	tm.lathe(hd, [Vector2(0.13, -0.07), Vector2(0.06, 0.0), Vector2(0.125, 0.06), Vector2(0.175, 0.15), Vector2(0.18, 0.24), Vector2(0.15, 0.33), Vector2(0.08, 0.39), Vector2(0.0, 0.41)], 11, "old_cloth_cream", Vector3(0.06, 0, -0.1))
+	fine.tube([hd + Vector3(-0.07, 0, 0.03), hd + Vector3(0.0, -0.01, 0.075), hd + Vector3(0.07, 0, 0.03), hd + Vector3(0.05, 0.0, -0.05), hd + Vector3(-0.05, 0, -0.05), hd + Vector3(-0.07, 0, 0.03)], [0.012, 0.014, 0.012, 0.012, 0.012, 0.012], "rope", 5)
+	for sx: float in [-1.0, 1.0]:      # button eyes, sewn on crooked
+		var eye := hd + Vector3(0.03 + sx * 0.068, 0.22 + sx * 0.012, 0.185)
+		fine.blob(eye, Vector3(0.028, 0.028, 0.009), "ink" if sx < 0.0 else "copper", 9, 4)
+		for t: float in [-1.0, 1.0]:
+			fine.tube([eye + Vector3(-0.016, -0.016 * t, 0.009), eye + Vector3(0.016, 0.016 * t, 0.009)], [0.004, 0.004], "rope", 3)
+	var mouth: Array = []
+	for k in 6:      # a mouth of long stitches
+		mouth.append(hd + Vector3(-0.055 + k * 0.034, 0.125 - 0.018 * sin(k * 0.63), 0.176))
+	fine.tube(mouth, [0.005, 0.005, 0.005, 0.005, 0.005, 0.005], "ink", 4)
+	for m: Vector3 in mouth:
+		fine.tube([m + Vector3(0.004, 0.018, 0.0), m + Vector3(-0.004, -0.018, 0.0)], [0.004, 0.004], "ink", 3)
+	for k in 14:     # straw hair from under the hat
+		var a := rng.randf_range(-0.3, PI + 0.3) * -1.0
+		var q := hd + Vector3(0.03 + cos(a) * 0.15, 0.31, sin(a) * 0.15)
+		fine.tube([q, q + Vector3(cos(a) * 0.05, rng.randf_range(-0.16, -0.05), sin(a) * 0.05)], [0.011, 0.004], "straw", 4)
+	tm.lathe(hd + Vector3(0.035, 0.32, 0), [Vector2(0, 0.0), Vector2(0.2, -0.01), Vector2(0.33, -0.06), Vector2(0.345, -0.045), Vector2(0.17, 0.045), Vector2(0.155, 0.16), Vector2(0.10, 0.28), Vector2(0.03, 0.33), Vector2(0, 0.31)], 14, "straw", Vector3(0.13, 0, -0.12))
 
 
 # --- Lumber camp ------------------------------------------------------------------
@@ -854,17 +881,7 @@ func _cairns() -> void:
 		var p := _at(cos(a) * r, sin(a) * r)
 		var count := rng.randi_range(4, 8)
 		var size := rng.randf_range(0.6, 1.05) * (1.4 if k == 0 else 1.0)
-		var y := -0.1
-		for s in count:
-			var w := size * lerpf(1.0, 0.24, pow(float(s) / count, 0.8)) * rng.randf_range(0.82, 1.18)
-			var h := w * rng.randf_range(0.34, 0.55)
-			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.05), rng.randf() * TAU, rng.randfn(0, 0.05)))
-			BeyondRocks._stone(rocks, rng, 2, BeyondRocks.Cut.WORN if s % 3 else BeyondRocks.Cut.SLAB, Transform3D(turn * Basis.from_scale(Vector3(w, h * 1.12, w * 0.85)), p + Vector3(rng.randfn(0, 0.05) * w, y + h * 0.8, rng.randfn(0, 0.05) * w)))
-			y += h * 1.5
-		var sh := CylinderShape3D.new()
-		sh.radius = size * 0.85
-		sh.height = maxf(y, 0.5)
-		tm.add_shape(sh, Transform3D(Basis(), p + Vector3(0, y * 0.5, 0)), "stone")
+		stack(p, size, count)
 		for q in 5:
 			var b := rng.randf() * TAU
 			loose(_at(p.x + cos(b) * size * 1.3, p.z + sin(b) * size * 1.3, 0.02), Vector3.ONE * rng.randf_range(0.1, 0.26), 1, BeyondRocks.Cut.WORN)

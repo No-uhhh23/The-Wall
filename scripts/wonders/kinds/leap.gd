@@ -42,16 +42,49 @@ func build() -> void:
 	_isle_y = y + ISLE.y
 	_isle.position = Vector3(ISLE.x, _isle_y, ISLE.z)
 	add_child(_isle)
-	sculpt("sky_stone", rock, Transform3D(), _isle, 520.0)
+	var turf := stone("sky_turf%d" % biome, Color(0.235, 0.215, 0.195), Color(0.33, 0.30, 0.265), col.lerp(Color(0.17, 0.21, 0.06), 0.55), 1.0, 0.0)
+	var up := SurfaceTool.new()                           # lifted, because the moss gathers where a stone meets its node
+	up.append_from(load(DIR % "sky_stone"), 0, Transform3D(Basis(), Vector3(0, 6, 0)))
+	var body := MeshInstance3D.new()
+	body.mesh = up.commit()
+	body.material_override = turf
+	body.position.y = -6.0
+	body.visibility_range_end = 520.0
+	_isle.add_child(body)
 	var shape := ConcavePolygonShape3D.new()
 	shape.backface_collision = true
 	shape.set_faces((load(DIR % "sky_stone_shape") as ConcavePolygonShape3D).get_faces())
 	var cs := CollisionShape3D.new()
 	cs.shape = shape
 	_isle.add_child(cs)
-	TownProps.grow(_isle, [["shrub", Transform3D(Basis().scaled(Vector3.ONE * 0.8), Vector3(-1.9, -0.05, 0.6)), col.lerp(Color(0.28, 0.36, 0.12), 0.7)],
-		["fern", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.5), Vector3(1.7, -0.05, 1.3)), Color(0.24, 0.34, 0.11)]])
-	var gift := chest(_isle.position + Vector3(0.9, 0.02, -1.1), 3, 0.6)
+	var tops := {}
+	for f: Vector3 in (load(DIR % "sky_stone") as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:                  # how high the turf is, half metre by half metre
+		var cell := Vector2i(roundi(f.x * 2.0), roundi(f.z * 2.0))
+		tops[cell] = maxf(tops.get(cell, -9.0), f.y)
+	var top := func(x: float, z: float) -> float: return tops.get(Vector2i(roundi(x * 2.0), roundi(z * 2.0)), -9.0)
+	var tufts: Array = []
+	for i in 1800:
+		var a := rng.randf() * TAU
+		var r := 3.2 * sqrt(rng.randf())
+		var h: float = top.call(cos(a) * r, sin(a) * r)
+		if h > -0.5 and tufts.size() < 700:
+			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.15)), Vector3(cos(a) * r, h - 0.09, sin(a) * r)))
+	_grass(tufts, _isle)
+	var bits_mat := BeyondRocks.material("boulder")
+	for i in 15:                                          # stones on it, and crumbs of the rim that hang beside it
+		var a := rng.randf() * TAU
+		var out := i >= 6
+		var r := rng.randf_range(3.3, 4.9) if out else rng.randf_range(1.3, 2.5)
+		var mi := MeshInstance3D.new()
+		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], bits_mat)
+		mi.scale = Vector3.ONE * (rng.randf_range(0.08, 0.34) if out else rng.randf_range(0.16, 0.42))
+		mi.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)
+		mi.position = Vector3(cos(a) * r, rng.randf_range(-1.8, 0.1) if out else float(top.call(cos(a) * r, sin(a) * r)) - 0.03, sin(a) * r)
+		mi.visibility_range_end = 220.0
+		_isle.add_child(mi)
+	TownProps.grow(_isle, [["shrub", Transform3D(Basis().scaled(Vector3.ONE * 0.8), Vector3(-1.9, float(top.call(-1.9, 0.6)) - 0.1, 0.6)), col.lerp(Color(0.28, 0.36, 0.12), 0.7)],
+		["fern", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.5), Vector3(1.7, float(top.call(1.7, 1.3)) - 0.08, 1.3)), Color(0.24, 0.34, 0.11)]])
+	var gift := chest(_isle.position + Vector3(0.9, float(top.call(0.9, -1.1)) - 0.06, -1.1), 3, 0.6)
 	carry(gift, _isle)
 	use_spot(_isle.position + Vector3(-0.6, 0.4, -0.5), 1.8, func() -> String: return "Pick up the feather" if not memory().get("kept", false) else "", func() -> void: keepsake(&"wonder_feather"))
 	await breathe()
@@ -127,12 +160,13 @@ func tick(delta: float, d: float) -> void:
 	_slab.position.y = g(0, 0) + 0.16 + lift
 	if _flight >= 0.0 and player and "velocity" in player:
 		_flight += delta
-		player.velocity.y = maxf(player.velocity.y, -7.5)      # it lets you down gently
 		if _flight > 1.0 and player.has_method("is_on_floor") and player.is_on_floor():
 			_flight = -1.0
 			_blow(10, 2.0, 1.0) if p.y < g(0, 0) + 3.0 and Vector2(p.x, p.z).length() < 5.0 else null
 		elif _flight > 20.0:
 			_flight = -1.0
+	if player and "velocity" in player and Vector2(p.x, p.z).length() < 26.0 and p.y > g(p.x, p.z) + 1.5 and p.y < g(0, 0) + 60.0:
+		player.velocity.y = maxf(player.velocity.y, -7.5)      # it lets you down gently, off the high stone too
 	_hiss -= delta
 	if _hiss < 0.0 and d < 60.0:
 		_hiss = rng.randf_range(0.5, 1.4)
