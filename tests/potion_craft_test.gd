@@ -81,5 +81,12 @@ func _run() -> void:
 	ok(days[4][0] >= 4 and days[4][0] <= 7, "five days in she is level %d" % days[4][0])
 	ok(days[8][0] <= 9 and days[29][0] == 12, "a month in she is level %d" % days[29][0])
 	ok(goods.size() >= 8, "%d paid in weapons and goods" % goods.size())
+	var voice: PeopleVoice = root.get_node("People").voice
+	var silent := []
+	for l: Array in Explorers.all_lines():
+		var who: String = "Lily" if l[0] == "lily" else String(Explorers.PEOPLE.filter(func(p: Dictionary) -> bool: return p.voice == l[0])[0].name)
+		if voice.bank_clips(who, l[1]).size() != 1:
+			silent.append(l)
+	ok(silent.is_empty(), "every word said in the shop is recorded, in one take (missing %d: %s)" % [silent.size(), silent.slice(0, 3)])
 	print("RESULT potion_craft: %d failed" % fails)
 	OS.kill(OS.get_process_id())
