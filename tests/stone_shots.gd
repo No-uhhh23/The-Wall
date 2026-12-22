@@ -12,6 +12,7 @@ const VIEWS := {"row": [Vector3(6, 2.4, 9), Vector3(6, 0.9, 0)], "close": [Vecto
 const ROWS := {
 	"town": ["town", ["stone", "stone_warm", "ancient", "stone_big"], ["cobble", "ancient_slab", "flagstone", "bridge_cobble"], ["ancient_smooth", "ancient_statue", "boulder", "slab_stone"]],
 	"castle": ["beyond", ["stone_sand", "stone_frost", "stone_black", "sandstone_red"], ["sand_floor", "floor_frost", "floor_black", "marble"], ["stone_sand_cut", "stone_frost_cut", "stone_black_cut", "sandstone_red_cut"]],
+	"trim": ["beyond", ["trim_vale", "trim_badlands", "frieze_vale", "tracery_highlands"], ["sand_floor", "floor_frost", "floor_black", "marble"], ["trim_frost", "trim_ashen", "trim_mire", "trim_vale"]],
 }
 
 
@@ -47,7 +48,7 @@ func _initialize() -> void:
 			var x := i * 3.2 + 1.6
 			tm.quad(Vector3(x - 1.6, 0, z), Vector3(x + 1.6, 0, z), Vector3(x + 1.6, 2.6, z), Vector3(x - 1.6, 2.6, z), row[1][i])
 			tm.quad(Vector3(x - 1.6, 0, z + 5), Vector3(x + 1.6, 0, z + 5), Vector3(x + 1.6, 0, z), Vector3(x - 1.6, 0, z), row[2][i])
-			Stones.block(tm, Vector3(x - 0.7, 0.35, z + 0.9), Vector3(1.0, 0.7, 0.6), row[1][i] + "_cut", Vector3(0, 12, 0), 4)
+			Stones.block(tm, Vector3(x - 0.7, 0.35, z + 0.9), Vector3(1.0, 0.7, 0.6), (row[1][i] as String) + ("_cut" if name != "trim" else ""), Vector3(0, 12, 0), 4)
 			tm.blob(Vector3(x + 0.6, 0.4, z + 0.9), Vector3(0.42, 0.42, 0.42), row[3][i], 20, 12)
 		tm.commit(world, name)
 		for v: String in VIEWS:

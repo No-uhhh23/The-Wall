@@ -131,6 +131,10 @@ static func _ornament(key: String) -> ShaderMaterial:
 	m.set_shader_parameter("unit", d[1])
 	for k in 4:
 		m.set_shader_parameter(["col_a", "col_b", "col_c", "col_d"][k], d[2 + k])
+	if d[0] in [O.FRIEZE, O.TRIM, O.TRACERY]:
+		m.set_shader_parameter("stone", true)
+		for k: String in ["face_relief", "face_paint"]:
+			m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
 	for k: String in d[6]:
 		m.set_shader_parameter(k, d[6][k])
 	return m

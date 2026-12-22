@@ -209,6 +209,8 @@ static func _stone_material() -> ShaderMaterial:
 	if not _stones.has("mat"):
 		var m := ShaderMaterial.new()
 		m.shader = preload("res://art/shaders/court_stones.gdshader")
+		for k: String in ["face_relief", "face_paint"]:
+			m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
 		m.set_shader_parameter("stone", Color(0.47, 0.43, 0.37))
 		m.set_shader_parameter("joint", Color(0.16, 0.12, 0.08))
 		m.set_shader_parameter("moss", 1.0)

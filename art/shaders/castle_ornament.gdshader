@@ -32,6 +32,10 @@ uniform vec3 lamp : source_color = vec3(0.0);
 uniform float lamp_power = 4.0;
 global uniform float night_amount;
 uniform float relief : hint_range(0.0, 2.0) = 1.0;
+uniform bool stone = false;     // frieze, trim, tracery: cut in stone, with its grain and dents
+// the dressed face every cut stone in the game shares (tools/sculpt/stonework.py)
+uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D face_paint : filter_linear_mipmap, repeat_enable, hint_default_black;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
@@ -64,8 +68,9 @@ vec3 cells(vec2 p) {     // nearest distance, second nearest, id
 }
 
 // colour and height (0..1) of the surface; `aa` = metres under a pixel
-vec4 look(vec2 uv, float aa, out float glow) {
+vec4 look(vec2 uv, float aa, out float glow, out float block) {
 	glow = 1.0;
+	block = 0.0;
 	vec3 c = col_a.rgb;
 	float h = 1.0;
 	if (pattern == 0) {
@@ -150,22 +155,19 @@ vec4 look(vec2 uv, float aa, out float glow) {
 		h = clamp(0.45 + 0.55 * smoothstep(0.0, 0.16 + w, round_) , 0.0, 1.0) * (0.75 + 0.25 * smoothstep(0.0, 1.2, f.y));
 		c *= 0.55 + 0.5 * smoothstep(-0.02, 0.14 + w, round_);
 	} else if (pattern == 5) {
+		// joints a hand drew, not a ruler
+		uv += (vec2(sn_noise(uv * 2.1), sn_noise(uv * 2.1 + 17.0)) - 0.5) * 0.035 + (vec2(sn_noise(uv * 11.0), sn_noise(uv * 11.0 + 9.0)) - 0.5) * 0.010;
 		vec2 q = uv / unit;
-		float w = aa / unit.y;
 		float row = floor(q.y);
 		float x = q.x + sn_hash(vec2(row, 2.0));
 		vec2 f = vec2(fract(x), fract(q.y));
 		vec2 d = min(f, 1.0 - f) * unit;
 		float j = min(d.x, d.y);
-		h = smoothstep(0.0, 0.03 + aa, j);
+		h = smoothstep(0.0, 0.022 + 0.02 * sn_noise(uv * 6.0) + aa, j);
 		float id = sn_hash(vec2(floor(x), row));
-		c = col_a.rgb * (0.9 + 0.2 * id);
+		block = id;
+		c = col_a.rgb * (0.86 + 0.24 * id);
 		c = mix(c, col_b.rgb, (1.0 - h) * 0.5);
-		// tooled faces, worn arrises, pits
-		float pit = sn_noise(uv * 13.0 + id * 40.0);
-		c *= 0.93 + 0.1 * smoothstep(0.2, 0.7, pit);
-		c = mix(c, col_b.rgb, 0.16 * smoothstep(0.5, 0.85, sn_fbm(uv * 1.1 + id * 7.0)));
-		h -= 0.25 * (1.0 - smoothstep(0.08, 0.3, pit));
 	} else if (pattern == 6) {
 		vec2 q = uv / unit;
 		float z = abs(fract(q.x + abs(fract(q.y) - 0.5) * 1.0) - 0.5) * 2.0;
@@ -203,9 +205,17 @@ void fragment() {
 	float small = min(unit.x, unit.y);
 	float far = smoothstep(small * 0.22, small * 0.75, aa);
 	float glow;
-	vec4 l = look(UV, aa, glow);
+	float block;
+	vec4 l = look(UV, aa, glow, block);
 	vec3 c = mix(l.rgb, average(), far);
 	float h = mix(l.a, 0.8, far);
+	if (stone) {
+		vec2 at = UV * 0.85 + vec2(sn_hash(vec2(block * 91.0, 1.0)), sn_hash(vec2(block * 57.0, 2.0))) * 7.0;
+		vec4 cut = textureGrad(face_relief, at, dFdx(UV) * 0.85, dFdy(UV) * 0.85);
+		vec4 mark = textureGrad(face_paint, at, dFdx(UV) * 0.85, dFdy(UV) * 0.85);
+		c *= (0.86 + 0.28 * mark.b) * (1.0 + (mark.g - 0.5) * 0.6) * (0.45 + 0.55 * cut.a);
+		h += (cut.b - 0.75) * 0.55 * (1.0 - far);
+	}
 	// relief from the height, as town_surface does it
 	float amount = relief * (1.0 - smoothstep(0.02, 0.10, aa / small * 0.5)) * 0.035 * clamp(small / 0.5, 0.4, 1.6);
 	if (amount > 0.0) {

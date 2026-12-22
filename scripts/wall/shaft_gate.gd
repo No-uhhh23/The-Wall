@@ -509,6 +509,8 @@ func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	mi.mesh = Cobbles.court.callv(_court_args())
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
+	for k: String in ["face_relief", "face_paint"]:
+		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
 	m.set_shader_parameter("stone", _st.stone)
 	m.set_shader_parameter("joint", _st.groove)
 	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
