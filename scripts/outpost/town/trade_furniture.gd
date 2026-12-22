@@ -343,8 +343,11 @@ static func pool(tm: TownMesh, p: Vector3, w: float, d: float) -> void:
 		tm.pop()
 	for k in 3:      # a step up to it from the door side
 		tm.hewn(Vector3(-0.72 + k * 0.72, 0.13, d * 0.5 + 0.62), Vector3(0.7, 0.26, 0.42), "stone_warm")
-	tm.box(Vector3(0, 0.03, 0), Vector3(w, 0.06, d), "floor_stone", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.47, 0), Vector3(w, 0.01, d), "still_water", Vector3.ZERO, false)
+	# clear water; the tiled basin under it is the shader's
+	var half := Vector2(w, d) * 0.5
+	(TownMats.get_mat("bath_water") as ShaderMaterial).set_shader_parameter("half_pool", half)
+	tm.quad(Vector3(-half.x, 0.47, -half.y), Vector3(half.x, 0.47, -half.y), Vector3(half.x, 0.47, half.y), Vector3(-half.x, 0.47, half.y), "bath_water",
+		[-half, Vector2(half.x, -half.y), half, Vector2(-half.x, half.y)], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	# a spout in the far kerb: a stone lion worn to a snout, water falling from it
 	tm.hewn(Vector3(0, 0.86, -d * 0.5 - 0.24), Vector3(0.62, 0.56, 0.3), "stone_warm", Vector3.ZERO, false)
 	tm.blob(Vector3(0, 0.9, -d * 0.5 - 0.06), Vector3(0.15, 0.16, 0.13), "slab_stone", 14, 8)

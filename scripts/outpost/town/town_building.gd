@@ -40,6 +40,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Hours := preload("res://scripts/outpost/town/town_hours.gd")
+const Great := preload("res://scripts/outpost/town/great_rooms.gd")
 const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
@@ -282,7 +283,7 @@ func _shell() -> void:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true, _holes(mark, 1.25))
 	else:
 		_ring_walls(0.0, h1, hw, hd, T, wall, true)
-		_floor_slab(0.0, hw - T, hd - T, "floor_stone" if spec.get("stone_floor", false) else "floor", false)
+		_floor_slab(0.0, hw - T, hd - T, spec.get("floor_mat", "floor_stone" if spec.get("stone_floor", false) else "floor"), false)
 		_windows(0.0, h1, hw, hd, true)
 	if spec.get("timber_ground", false):
 		_timber(0.0, h1, hw, hd, true)
@@ -333,7 +334,7 @@ func _shell() -> void:
 	_details()
 	await Pace.rest("house: details")
 	# interior lights
-	lights.append([Vector3(0, h1 - 0.6, 0), Color(1.0, 0.74, 0.45), 1.5, maxf(w, d) * 0.95])
+	lights.append([Vector3(0, h1 - 0.6, 0), Color(1.0, 0.74, 0.45), 0.4 if spec.get("kind", "") == "vault" else 1.5, maxf(w, d) * 0.95])
 	if floors > 1 and spec.get("stairs", false):
 		lights.append([Vector3(0, h1 + hu - 0.4, 0), Color(1.0, 0.74, 0.45), 1.2, maxf(w, d)])
 
@@ -567,7 +568,7 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					continue
 			light_window(ground)
 			window_spots.append([at.call(x) + Vector3(0, wy, 0), fb.z])
-			var wh := 1.25 if ground else 1.15
+			var wh: float = spec.get("window_h", 1.25) if ground else 1.15
 			var arched: bool = spec.get("arched_windows", false)
 			# outside: sill, frame, pane, shutters
 			tm.box(Vector3(x, wy - wh / 2 - 0.06, 0.05), Vector3(ww + 0.3, 0.1, 0.22), "wood_dark", Vector3.ZERO, false)
@@ -596,6 +597,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					var ang: float = sx * rng.randf_range(20, 70)
 					if not _open:      # folded back toward the wall, never quite flat
 						ang = -sx * remap(absf(ang), 20.0, 70.0, 6.0, 38.0)
+					if wh > 2.0:
+						continue      # nobody shutters a church window
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
 					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
 					tm.pop()
@@ -1631,7 +1634,7 @@ func _bath(room: Rect2) -> void:
 	var pw := room.size.x - 3.0
 	var pd := room.size.y - 3.4
 	Trade.pool(tm, Vector3(c.x, y, c.y), pw, pd)
-	smoke_points.append(Vector3(c.x, y + 0.6, c.y))
+	Great.bath(self, Vector3(c.x, y, c.y), pw, pd)
 	TownFurniture.bench(tm, Vector3(room.position.x + 0.5, y, c.y), 90, 2.6)
 	TownFurniture.bench(tm, Vector3(room.end.x - 0.5, y, c.y), -90, 2.6)
 	Trade.towel_rail(tm, Vector3(room.position.x + 1.6, y + 1.75, room.position.y - 0.05), 1.7, ["cloth_cream", "cloth_teal", "cloth_cream"])
@@ -1658,9 +1661,9 @@ func _vault(room: Rect2) -> void:
 			Trade.pedestal(tm, p)
 			TownWares.pedestal_relic(tm, p + Vector3(0, 1.0, 0), n, rng)
 			n += 1
-	lights.append([Vector3(c.x, y + 1.6, c.y), Color(0.75, 0.45, 1.0), 2.0, 7.0])
-	TownFurniture.chest(tm, Vector3(c.x - 1.0, y, room.position.y + 0.5), 0, true)
-	TownFurniture.chest(tm, Vector3(c.x + 1.0, y, room.position.y + 0.5), 0, true)
+	Great.vault(self, room)
+	TownFurniture.chest(tm, Vector3(c.x - 1.7, y, room.position.y + 0.5), 12, true)
+	TownFurniture.chest(tm, Vector3(c.x + 1.7, y, room.position.y + 0.5), 0, true)
 	TownFurniture.counter(tm, Vector3(c.x, y, room.end.y - 2.0), 0, 2.4, "stone_dark")
 	markers["Shopkeeper"] = Vector3(c.x, y, room.end.y - 2.8)
 
@@ -1702,32 +1705,21 @@ func _chapel(room: Rect2) -> void:
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(2.2, 1.0, 0.9)
 	tm.add_shape(solid, Transform3D(Basis(), ap + Vector3(0, 0.5, 0)), "stone")
-	tm.lathe(ap + Vector3(0, 1.7, 0), [Vector2(0, 0), Vector2(0.22, 0.3), Vector2(0, 0.9)], 6, "rune")
+	tm.lathe(ap + Vector3(0, 1.67, -0.42), [Vector2(0, 0), Vector2(0.22, 0.3), Vector2(0, 0.9)], 6, "rune")
 	lights.append([ap + Vector3(0, 2.0, 0.6), Color(0.5, 0.75, 1.0), 1.8, 7.0])
 	for k in 7:
 		var p := ap + Vector3(-1.0 + k * 0.33, 1.05, -0.25)
 		TownWares.candle(tm, p - Vector3(0, 0.04, 0), 0.16 + 0.09 * (k % 3), k % 2 == 0)
-	TownFurniture.rug(tm, Vector3(c.x, y, c.y), Vector2(1.2, room.size.y - 2.5), "rug_red")
+	Great.chapel(self, room)
 
 
 func _warden(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	TownFurniture.map_table(tm, Vector3(room.get_center().x, y, room.get_center().y), 0)
 	markers["Warden"] = Vector3(room.get_center().x, y, room.get_center().y - 1.2)
-	TownFurniture.weapon_rack(tm, Vector3(room.position.x + 1.4, y, room.position.y), 0, rng)
 	TownFurniture.bed(tm, Vector3(room.end.x - 0.7, y, room.position.y + 1.2), 0, "rug_green")
-	# sixteen shaft keys on a board, each under the sign of its gate
-	var kb := Vector3(room.position.x - 0.03, y + 1.6, room.get_center().y - 0.18)
-	J.plank(tm, kb, Vector3(0.035, 0.86, 3.0), "wood_dark", 4)
-	for k in 16:
-		var p := kb + Vector3(0.05, 0.3 - (k / 8) * 0.4, -1.22 + (k % 8) * 0.35)
-		tm.tube([p + Vector3(-0.04, 0, 0), p + Vector3(0.025, 0.012, 0)], [0.008, 0.008], "iron", 5)
-		tm.push_at(p + Vector3(0.012, -0.03, 0), 90)
-		TownFurniture._hoop(tm, Vector3.ZERO, 0.03, 0.007, true)
-		tm.tube([Vector3(0, -0.03, 0), Vector3(0, -0.17, 0)], [0.007, 0.007], "brass", 6)
-		for q in 2 + k % 2:
-			tm.box(Vector3(0.018, -0.165 + q * 0.026, 0), Vector3(0.034, 0.011, 0.009), "brass", Vector3.ZERO, false)
-		tm.pop()
+	Great.warden(self, room)
+
 
 func _exchange(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1751,7 +1743,8 @@ func _exchange(room: Rect2) -> void:
 		else:
 			TownFurniture.chest(tm, p + Vector3(0, 0.8, 0), 0, true)
 	for k in 2:
-		TownFurniture.candle_ring(tm, Vector3(c.x - 3.0 + k * 6.0, h1 - 1.0, c.y), 0.6)
+		TownFurniture.candle_ring(tm, Vector3(c.x - 3.4 + k * 6.8, h1 - 1.4, c.y), 0.7)
+	Great.exchange(self, room)
 
 
 func _bakery(room: Rect2) -> void:

@@ -12,7 +12,7 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | Class outfits: water | todo | | |
 | Class outfits: dragon | todo | | |
 | Lily | review | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged | |
-| Men: bodies, heads and beards | todo | | good |
+| Men: bodies, heads and beards | todo | | good; fix: goatees hide the mouth |
 | Women: bodies and heads | todo | | |
 | Hair, men (all styles) | todo | | |
 | Hair, women (all styles) | todo | | |
