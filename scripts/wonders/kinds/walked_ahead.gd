@@ -38,11 +38,8 @@ func build() -> void:
 	await breathe()
 	# The pack: a mound the wind made, straps and a bedroll showing.
 	var y := g(0, 0)
-	tm.blob(Vector3(0, y - 0.12, 0.1), Vector3(1.15, 0.42, 0.95), "snow", 26, 14)
-	tm.blob(Vector3(0.75, y - 0.12, 0.45), Vector3(0.8, 0.28, 0.6), "snow", 22, 10)
-	tm.blob(Vector3(-0.7, y - 0.14, 0.35), Vector3(0.7, 0.26, 0.7), "snow", 22, 10)
-	commit("Drift", null, 160.0).material_override = look("drift", "wonder_ware", {"base": Color(0.78, 0.79, 0.81), "deep": Color(0.50, 0.55, 0.64), "high": Color(0.86, 0.89, 0.93), "spot": Color(0.68, 0.74, 0.82), "spots": 0.4, "grain": Vector3.ONE * 9.0, "grain_amount": 0.15, "gloss": 0.2, "baked": 0.0})
-	var lie := Transform3D(Basis.from_euler(Vector3(-0.42, 0.25, 0.16)), Vector3(-0.05, y + 0.06, -0.30))
+	_drift()
+	var lie := Transform3D(Basis.from_euler(Vector3(-0.50, 0.30, 0.24)), Vector3(-0.05, y + 0.07, -0.24))
 	sculpt("pack", look("pack_canvas", "wonder_ware", {"base": Color(0.27, 0.215, 0.135), "deep": Color(0.075, 0.055, 0.035), "high": Color(0.46, 0.39, 0.27), "spot": Color(0.19, 0.17, 0.115), "spots": 0.5, "grain": Vector3.ONE * 70.0, "grain_amount": 0.35, "gloss": 0.12}), lie, null, 130.0)
 	sculpt("bedroll", look("pack_wool", "wonder_ware", {"base": Color(0.30, 0.085, 0.060), "deep": Color(0.085, 0.025, 0.020), "high": Color(0.43, 0.19, 0.14), "spot": Color(0.24, 0.10, 0.075), "spots": 0.4, "grain": Vector3(20, 90, 90), "grain_amount": 0.4, "gloss": 0.06}), lie, null, 130.0)
 	var hide := look("boots_a", "wonder_ware", {"base": Color(0.17, 0.105, 0.062), "deep": Color(0.045, 0.030, 0.020), "high": Color(0.36, 0.27, 0.18), "spot": Color(0.17, 0.155, 0.10), "spots": 0.6, "grain": Vector3.ONE * 55.0, "grain_amount": 0.45, "gloss": 0.30})
@@ -52,6 +49,43 @@ func build() -> void:
 	await breathe()
 	boulders([[-3.2, 2.2, 0.9], [2.9, 3.4, 1.2], [4.2, 2.3, 0.5]])
 	chest(Vector3(2.0, g(2.0, 5.2), 5.2), 3, 3.0)
+
+
+## Snow the wind heaped against the pack: steep where it ran into it, a long tail
+## behind, and no edge anywhere.
+func _drift() -> void:
+	const N := 46
+	const HALF := 3.0
+	var lumps := FastNoiseLite.new()
+	lumps.seed = 5
+	lumps.frequency = 0.55
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in N + 1:
+		for i in N + 1:
+			var x := lerpf(-HALF, HALF, float(i) / N)
+			var z := lerpf(-HALF, HALF, float(j) / N)
+			var along := (z + 0.05) / (0.62 if z < -0.05 else 2.1)     # the wind came down the trail
+			var across := (x - 0.18 - z * 0.12) / (0.95 + 0.22 * maxf(z, 0.0))
+			var heap := 0.62 * exp(-along * along * 1.6 - across * across * 1.5)
+			var tail := 0.26 * exp(-pow((x + 0.85) / 0.55, 2.0) - pow((z - 0.7) / 1.3, 2.0))
+			var h := (heap + tail) * (1.0 + 0.22 * lumps.get_noise_2d(x * 2.0, z * 2.0))
+			h *= 1.0 - 0.55 * exp(-pow(x / 0.42, 2.0) - pow((z + 0.42) / 0.30, 2.0))      # scooped out round the pack
+			st.set_color(Color(1, 1, 1, clampf(h / 0.13, 0.0, 1.0)))
+			h += 0.02
+			st.set_smooth_group(0)
+			st.add_vertex(Vector3(x, g(x, z) + h, z))
+	for j in N:
+		for i in N:
+			var k := j * (N + 1) + i
+			for q: int in [k, k + 1, k + N + 2, k, k + N + 2, k + N + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = look("drift", "wonder_drift")
+	mi.visibility_range_end = 160.0
+	add_child(mi)
 
 
 func _feet(steps: int) -> MultiMesh:

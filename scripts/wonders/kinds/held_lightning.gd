@@ -9,6 +9,7 @@ var _mat: ShaderMaterial
 var _halo: ShaderMaterial
 var _bolt := Node3D.new()
 var _light: OmniLight3D
+var _rims: Array[OmniLight3D] = []
 var _struck := -1.0
 var _hum := 0.0
 
@@ -21,9 +22,18 @@ func build() -> void:
 	var glow := SurfaceTool.new()
 	core.begin(Mesh.PRIMITIVE_TRIANGLES)
 	glow.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var main := _crooked(Vector3(0, 1.0, 0), Vector3(14, TALL, -9), 46, 4.4)
-	_tube(core, main, 0.095, 0.085, 6)
-	_tube(glow, main, 0.75, 0.75, 10)
+	var main := _crooked(Vector3(0, 0.15, 0), Vector3(14, TALL, -9), 46, 4.4)
+	main[1] = Vector3(0.12, 4.4, -0.08)              # up through the split before it wanders
+	var fine := _fray(main)
+	_tube(core, fine, 0.060, 0.085, 6, 0.55)
+	_tube(glow, fine, 0.42, 0.75, 10)
+	for i in 13:                                     # hair-thin forks, thickest low down
+		var from := fine[rng.randi_range(3, 60)]
+		var a := rng.randf() * TAU
+		var l := rng.randf_range(0.7, 3.4) * (0.5 + from.y * 0.05)
+		var fork := _crooked(from, from + Vector3(cos(a), rng.randf_range(-0.9, 0.5), sin(a)) * l, 5 + int(l * 2.0), 0.24)
+		_tube(core, fork, 0.024, 0.003, 4, 0.4)
+		_tube(glow, fork, 0.16, 0.03, 6)
 	for i in 11:
 		var at := rng.randi_range(9, 42)
 		var p: Vector3 = main[at]
@@ -42,7 +52,7 @@ func build() -> void:
 	for i in 6:
 		var a := TAU * i / 6.0 + rng.randf_range(-0.4, 0.4)
 		var l := rng.randf_range(1.6, 3.6)
-		var pts := _crooked(Vector3(0, 0.7, 0), Vector3(cos(a) * l, 0, sin(a) * l), 9, 0.35)
+		var pts := _crooked(Vector3(0, 0.3, 0), Vector3(cos(a) * l, 0, sin(a) * l), 9, 0.35)
 		for k in range(2, pts.size()):
 			pts[k].y = g(pts[k].x, pts[k].z) + 0.04
 		_tube(core, pts, 0.030, 0.006, 5)
@@ -54,8 +64,10 @@ func build() -> void:
 		mi.material_override = pair[1]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_bolt.add_child(mi)
-	_light = lamp(Vector3(0, 2.6, 0), Color(0.80, 0.86, 1.0), 1.0, 15.0)
+	_light = lamp(Vector3(0, 2.6, 0), Color(0.62, 0.74, 1.0), 1.0, 17.0)
 	_light.distance_fade_begin = 300.0
+	for s: float in [-1.0, 1.0]:                     # and on the outside of the wood
+		_rims.append(lamp(Vector3(s * 0.7, 1.9, s * 2.3), Color(0.50, 0.66, 1.0), 0.0, 8.0))
 	await breathe()
 	_oak()
 	use_spot(Vector3(0, 1.1, 0), 2.9, func() -> String: return "Touch it" if _struck < 0.0 else "", _strike)
@@ -72,13 +84,30 @@ func _crooked(a: Vector3, b: Vector3, n: int, amount: float) -> PackedVector3Arr
 	return out
 
 
-func _tube(st: SurfaceTool, pts: PackedVector3Array, r0: float, r1: float, sides: int) -> void:
+## Halves every stretch again and again, kinking it each time, down to half a
+## metre near the ground and coarser with height.
+func _fray(pts: PackedVector3Array) -> PackedVector3Array:
+	var out := pts
+	for pass_ in 4:
+		var next := PackedVector3Array([out[0]])
+		for i in range(1, out.size()):
+			var a := out[i - 1]
+			var b := out[i]
+			var l := a.distance_to(b)
+			if l > 0.5 + maxf(a.y - 5.0, 0.0) * 0.045:
+				next.append((a + b) * 0.5 + Vector3(rng.randfn(), rng.randfn() * 0.4, rng.randfn()) * l * 0.115)
+			next.append(b)
+		out = next
+	return out
+
+
+func _tube(st: SurfaceTool, pts: PackedVector3Array, r0: float, r1: float, sides: int, uneven := 0.0) -> void:
 	var rings: Array = []
 	for i in pts.size():
 		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		var x := d.cross(Vector3(0.3, 0.1, 1.0)).normalized()
 		var y := d.cross(x)
-		var r := lerpf(r0, r1, float(i) / (pts.size() - 1))
+		var r := lerpf(r0, r1, float(i) / (pts.size() - 1)) * (1.0 + uneven * rng.randf_range(-1.0, 1.0))
 		var ring: Array = []
 		for k in sides:
 			var a := TAU * k / sides
@@ -126,7 +155,9 @@ func tick(delta: float, d: float) -> void:
 			say("The sky is quiet again.", 4.0)
 	_mat.set_shader_parameter("power", power)
 	_halo.set_shader_parameter("power", power * lerpf(0.35, 1.0, night()))
-	_light.light_energy = power * lerpf(0.5, 1.5, night())
+	_light.light_energy = power * lerpf(1.0, 5.0, night()) * (0.93 + 0.07 * sin(t * 23.0) * sin(t * 9.1))
+	for l in _rims:
+		l.light_energy = _light.light_energy * 0.45
 	_light.omni_range = 15.0 if _struck < 0.0 else 90.0
 	_hum -= delta
 	if _hum < 0.0 and _struck < 0.0 and d < 40.0:

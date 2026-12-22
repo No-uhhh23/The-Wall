@@ -1,7 +1,8 @@
 extends Wonder
 ## The Procession: some nights a line of lanterns goes along a far trail, at the
-## height of a hand, swaying as if carried. Nobody carries them. Come near and
-## they go out, one after another. The last one is set down for you.
+## height of a hand, swaying as if carried. Nobody carries them, but the grass
+## bends. Stand by the way and they pass you. Step in among them and they go
+## out, one after another. The last one is set down for you.
 
 const COUNT := 11
 const GAP := 3.1
@@ -38,9 +39,13 @@ func build() -> void:
 		glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		body.add_child(glow)
 		_lan.append({"node": n, "body": body, "flame": f, "glow": glow, "on": 0.0, "phase": rng.randf() * TAU, "side": rng.randf_range(-0.28, 0.28)})
-		if i % 3 == 1:
-			var l := lamp(Vector3(0, -0.2, 0), Color(1.0, 0.63, 0.30), 0.0, 7.5, body)
-			l.distance_fade_begin = 170.0
+		var feet := Node3D.new()
+		feet.position.y = -1.2
+		feet.add_to_group(&"unseen_feet")               # the grass gives way to somebody
+		n.add_child(feet)
+		if i % 2 == 0:
+			var l := lamp(Vector3(0, -0.2, 0), Color(1.0, 0.60, 0.27), 0.0, 6.5, body)
+			l.distance_fade_begin = 70.0
 			_lights.append([l, i])
 		if i % 4 == 0:
 			await breathe()
@@ -48,7 +53,7 @@ func build() -> void:
 
 
 ## A stretch of trail far enough off to wonder about, near enough to see.
-func appear(near := 85.0, far := 190.0) -> bool:
+func appear(near := 40.0, far := 170.0) -> bool:
 	var p := Vector2(player.global_position.x, player.global_position.z)
 	var best := PackedVector2Array()
 	var pick := INF
@@ -59,7 +64,7 @@ func appear(near := 85.0, far := 190.0) -> bool:
 				continue
 			for i in range(3, pts.size() - 3, 4):
 				var d := pts[i].distance_to(p)
-				if d > near and d < far and absf(d - 120.0) + rng.randf() * 40.0 < pick:
+				if d > near and d < far and absf(d - 70.0) + rng.randf() * 30.0 < pick:
 					var y: float = gen.height_at(pts[i].x, pts[i].y)
 					var eye := player.global_position.y + 1.7
 					var clear := true
@@ -69,7 +74,7 @@ func appear(near := 85.0, far := 190.0) -> bool:
 							clear = false
 							break
 					if clear:
-						pick = absf(d - 120.0)
+						pick = absf(d - 70.0)
 						var from := maxi(i - 9, 0)
 						best = pts.slice(from, mini(from + 40, pts.size()))
 	else:
@@ -138,14 +143,14 @@ func tick(delta: float, _d: float) -> void:
 		n.visible = l.on > 0.02
 		nearest = minf(nearest, n.position.distance_to(p))
 	for q: Array in _lights:
-		(q[0] as OmniLight3D).light_energy = float(_lan[q[1]].on) * 1.25
+		(q[0] as OmniLight3D).light_energy = float(_lan[q[1]].on) * 3.2
 	_chant -= delta
 	if _chant < 0.0 and walking and nearest < 170.0:
 		_chant = rng.randf_range(7.0, 11.0)
 		sound("procession", (_lan[COUNT / 2].node as Node3D).position, -5.0, rng.randf_range(0.94, 1.04), 190.0)
 	if nearest < 210.0 and in_view((_lan[COUNT / 2].node as Node3D).position, 12.0) and _t > 5.0:
 		(get_parent() as Wonders).found(self)
-	if walking and nearest < 21.0:
+	if walking and nearest < 5.5:
 		_snuff = 0.0
 		var tail := clampi(int(_along / GAP), 0, COUNT - 1)      # the hindmost that has set out yet
 		_from_back = (_lan[0].node as Node3D).position.distance_to(p) > (_lan[tail].node as Node3D).position.distance_to(p)

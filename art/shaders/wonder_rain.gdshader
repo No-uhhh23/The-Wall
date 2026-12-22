@@ -9,6 +9,7 @@ uniform float ground = 0.0;
 uniform float high = 13.0;
 uniform float shine = 0.1;
 varying float v_k;
+varying float v_near;
 
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
@@ -16,6 +17,9 @@ void vertex() {
 	vec2 away = o.xz - you.xz;
 	float d = length(away);
 	float reach = (1.0 - smoothstep(0.75, 1.75, d)) * (1.0 - smoothstep(2.3, 3.2, o.y - you.y));
+	float near = 1.0 - smoothstep(2.0, 8.0, d);
+	l *= 1.0 + 0.45 * near;
+	v_near = near;
 	vec3 off = vec3(normalize(away + 0.001).x, 0.0, normalize(away + 0.001).y) * reach * 0.62;
 	off += vec3(sin(TIME * 9.0 + INSTANCE_CUSTOM.x * 60.0), cos(TIME * 11.0 + INSTANCE_CUSTOM.y * 60.0), 0.0) * 0.012 * reach;
 	off.y += sin(TIME * 0.4 + INSTANCE_CUSTOM.x * 30.0) * 0.012;
@@ -33,6 +37,6 @@ void fragment() {
 	ALBEDO = mix(vec3(0.13, 0.17, 0.23), vec3(0.92, 0.96, 1.0), f * 0.8 + 0.2 * clamp(-up.y, 0.0, 1.0));    // the sky, upside down
 	ROUGHNESS = 0.03;
 	SPECULAR = 0.9;
-	EMISSION = vec3(0.55, 0.62, 0.72) * shine * (0.35 + f);
+	EMISSION = vec3(0.55, 0.62, 0.72) * (shine + 0.22 * v_near) * (0.35 + f);
 	ALPHA = mix(0.62, 0.97, f);
 }

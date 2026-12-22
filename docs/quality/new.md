@@ -23,6 +23,14 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Long Table | done | up to 174 draws, 564k triangles leaning over the plates, half that from the trail | |
 | The Night Drifter | done | 1 draw, 19k triangles | |
 | The Long Walker | done | 15 draws, 31k triangles | |
+| The Standing Rain (Shimmerglass) | done | 40 draws, 376k triangles standing in it | passed |
+| The Ship That Came Overland | done | 85 draws, 312k triangles; her own light is out by the time you arrive | passed |
+| The Tree in Leaf (moths) | done | 47 draws, 44k triangles | passed |
+| The Last Step (boots into the water) | done | 52 draws, 213k triangles | passed |
+| The Other Sky (star pool) | done | 96 draws, 155k triangles | passed |
+| The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt; second look asked for | |
+| The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles; second look asked for | |
+| The Procession (lanterns) | done | 36 draws, 6k triangles; night only; second look asked for | |
 
 ## Town 1
 

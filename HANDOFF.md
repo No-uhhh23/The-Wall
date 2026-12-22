@@ -40,6 +40,11 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
 - Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
 - Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+- `"shore": true` in the catalog: stands where land runs into water and faces it. `"bare"`: metres kept free of short grass.
+- North of z -2048 a wonder is only built once `beyond.north_ready`; ground of BeyondPlaces, towns and the Unfallen is left alone.
+- `many()` draws one sculpt many times; use `mirrored()` for left and right (a negative scale turns a MultiMesh inside out).
+- Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
+- Cloud pictures (opengl3) allow 32 lights in view, so a lamp can seem missing in the full land; the real renderer has no such limit.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is

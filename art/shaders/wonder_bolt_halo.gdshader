@@ -14,5 +14,5 @@ void vertex() {
 void fragment() {
 	float f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float crawl = sn_noise(vec2(v_p.y * 0.35 - TIME * 0.22, 3.0));
-	ALBEDO = vec3(0.42, 0.47, 0.70) * pow(f, 3.2) * 0.30 * power * (0.6 + 0.6 * crawl);
+	ALBEDO = vec3(0.24, 0.40, 0.95) * (pow(f, 3.0) * 0.38 + pow(f, 14.0) * 0.5) * power * (0.6 + 0.6 * crawl);
 }

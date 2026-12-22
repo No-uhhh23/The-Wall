@@ -18,8 +18,8 @@ const VIEWS := {
 	"held_lightning": [["far", Vector3(-40, 4, -190), Vector3(0, 70, 0), 0.5], ["near", Vector3(-6, 1.8, -12), Vector3(0, 5.5, 0), 0.5], ["foot", Vector3(-2.6, 1.7, -3.6), Vector3(0, 1.4, 0), 0.5]],
 	"empty_boots": [["line", Vector3(-3.2, 2.0, 11.5), Vector3(0, -0.2, -3), 0.5], ["pair", Vector3(1.2, 1.2, 3.0), Vector3(0.2, 0.1, 0.2), 0.5], ["water", Vector3(-1.6, 1.8, 1.0), Vector3(0, -0.4, -9.0), 6.0]],
 	"star_pool": [["pool", Vector3(-4.5, 2.4, -10.5), Vector3(0, 0, 0), 0.5], ["look", Vector3(0, 1.75, -5.6), Vector3(0, 0, -1.0), 0.5], ["pass", Vector3(1.0, 1.75, -5.6), Vector3(0, 0, -1.0), 17.0]],
-	"walked_ahead": [["trail", Vector3(1.5, 1.8, -22), Vector3(0, 0.2, -12), 4.0], ["print", Vector3(0.6, 1.2, -14.5), Vector3(0, 0.0, -12.5), 5.0], ["pack", Vector3(-1.0, 1.35, -2.3), Vector3(0.25, 0.25, 0), 0.5]],
-	"procession": [["line", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 6.0], ["close", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 0.5]],
+	"walked_ahead": [["trail", Vector3(1.5, 1.8, -22), Vector3(0, 0.2, -12), 4.0], ["sole", Vector3(0, 1, 0), Vector3(0, 0, 1), 5.0], ["print", Vector3(0.6, 1.2, -14.5), Vector3(0, 0.0, -12.5), 5.0], ["pack", Vector3(-1.0, 1.35, -2.3), Vector3(0.25, 0.25, 0), 0.5]],
+	"procession": [["line", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 6.0], ["close", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 0.5], ["by", Vector3(0, 1.7, 0), Vector3(0, 0, -30), 0.2]],
 	"night_drifter": [["pass", Vector3(0, 1.8, 0), Vector3(60, 95, 140), 0.5], ["under", Vector3(0, 1.8, 0), Vector3(20, 60, 40), 0.5]],
 	"long_walker": [["far", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 9.0], ["zoom", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 0.5], ["seen", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 4.0]],
 }
@@ -111,7 +111,12 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 		if v[0] in ["pass", "far"]:
 			w.call("appear", 150.0 if v[0] == "pass" else 260.0)
 		if v[0] == "line":
-			w.call("appear", 30.0, 190.0)
+			for e: Dictionary in scene.trails.edges if args.has("land") else [{}]:     # the first stop it can be seen from
+				if w.call("appear"):
+					break
+				var stop: Vector2 = e.pts[e.pts.size() / 2]
+				you.global_position = Vector3(stop.x, scene.gen.height_at(stop.x, stop.y), stop.y)
+			base = Transform3D(Basis(), you.global_position)
 		if v[0] == "pass" or v[0] == "under":
 			w.global_position = base * (v[2] as Vector3)
 			w.set("_t", 30.0)
@@ -128,6 +133,14 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 	cam.global_position = eye
 	cam.look_at(base * (v[2] as Vector3))
 	cam.fov = 62.0
+	if v[0] == "sole":                               # straight down at one of them
+		var way: PackedVector3Array = w.get("_path")
+		var n: int = way.size() / 2
+		var a := w.global_transform * way[n]
+		a.y = scene.gen.height_at(a.x, a.z)
+		you.global_position = a
+		cam.global_position = a + (w.global_basis * (way[n - 1] - way[n])).normalized() * 0.35 + Vector3(0, 0.75, 0)
+		cam.look_at(a + (w.global_basis * (way[n + 1] - way[n])).normalized() * 0.25)
 	if v[0] == "print":                              # over the shoulder of whoever follows them
 		var path: PackedVector3Array = w.get("_path")
 		for i in 3:
@@ -148,6 +161,15 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 		cam.look_at((w.get("_lan")[5].node as Node3D).global_position if w.id == "procession" else w.global_position + Vector3(0, 22 if w.id == "long_walker" else 0, 0))
 		if w.id == "procession" and v[0] == "close":
 			cam.fov = 26.0
+		if v[0] == "by":                             # standing beside the way as they come
+			var mid: Vector3 = (w.get("_lan")[2].node as Node3D).global_position
+			var ahead := (mid - (w.get("_lan")[4].node as Node3D).global_position).normalized()
+			you.global_position = mid + ahead * 6.0 + ahead.cross(Vector3.UP) * 6.5
+			you.global_position.y = scene.gen.height_at(you.global_position.x, you.global_position.z)
+			cam.global_position = you.global_position + Vector3(0, 1.7, 0)
+			for i in 20:
+				w.tick(1.0 / 30.0, 6.0)
+			cam.look_at((w.get("_lan")[3].node as Node3D).global_position)
 		if v[0] in ["zoom", "seen"]:
 			cam.fov = 11.0
 	if v[0] == "came":
