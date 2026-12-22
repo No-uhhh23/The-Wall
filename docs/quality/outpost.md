@@ -90,11 +90,11 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Town grass and ground cover | todo | the grass and litter thread has these | |
 | Players' Stand | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good; sign hard to read in shade |
 | Cliffside Row plots | ok | red cords on stakes mark the plots | |
-| Lily's garden | todo | | |
+| Lily's garden | ok | seen by day, finished with her house, left alone | |
 | Wallwood forest and trails | ok | day; very dark under the trees by night, on purpose | |
 | The Wall: rock face | ok | day and night from the ring road | |
-| The Wall: spikes, relics and carvings | todo | | |
-| Storm over the Wall | todo | | |
+| The Wall: spikes, relics and carvings | ok | foot, face and top seen by day, dusk and night, left alone | |
+| Storm over the Wall | ok | seen over the top by day and night; has its own thread's finish | |
 | Cave mouth and transition | todo | the cave thread has these | good |
 | Cave halls | todo | the cave thread has these | |
 | Cave water | todo | the cave thread has these | good |
@@ -119,7 +119,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 |---|---|---|---|
 | head | review | new sculpted face: brow, lids, nose, lips; one cheek broken away | |
 | fallen head | review | new sculpted face, more broken | |
-| hand | review | was never built, its spot was taken: now takes the nearest free ground | |
+| hand | review | was never built, its spot was taken: now stands on free ground near 78,-83, seen day and night | |
 | legs | review | real legs and feet, toes and all, snapped off | |
 | throne | review | scroll arms, sign in the back, two feet left behind | |
 | circle | review | weathered menhirs with cut signs, were boxes | |
@@ -325,7 +325,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 |---|---|---|---|
 | town trees | ok | day and night | |
 | bushes | ok | day | |
-| flowers and window boxes | todo | | |
-| ivy and vines | todo | | |
-| mushrooms | todo | | |
-| herbs (8 kinds) | todo | | |
+| flowers and window boxes | ok | seen on the houses; black only in cloud pictures | |
+| ivy and vines | ok | seen on the houses; black only in cloud pictures | |
+| mushrooms | ok | seen in the Wallwood and at the mushroom cottage | |
+| herbs (8 kinds) | ok | seen in Lily's beds; black only in cloud pictures | |
