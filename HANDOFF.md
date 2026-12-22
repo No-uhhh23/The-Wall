@@ -79,6 +79,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
   corner only out of view and onto free ground (`_free_ground`); before, two of them could land
   inside each other. Fights and companions still jump at walls in their own code.
+- Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
+  `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
+  `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
+- Terrace walls: real stones on the face (`town_terraces.gd` `_facing`), torn ends instead of piers.
+- Signs: `Carving.post` holds the board BETWEEN its legs. The letter shaders hide letters seen from behind; without
+  that the back's words showed through the front, mirrored, from about 15 m. `outpost_tour.gd` views: `sign <n>`.
+- Bare patches in plaster are drawn in `town_surface.gdshader` (pattern 6): coat, undercoat, round stones, shadow.
 - Before removing a function here, search `scripts/beyond/` too: the sites
   there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not

@@ -4,7 +4,8 @@ extends RefCounted
 ## walls along every contour, leaning a little, with a coping, buttresses,
 ## broken parapets and fallen blocks, and stairs where the bank is tall.
 ## Reads the real ground on both sides, so walls shrink away by themselves
-## where a street ramps through. Committed in 64 m chunks so they cull.
+## where a street ramps through, and stop short of every street and house
+## path (TownBuilder.in_street). Committed in 64 m chunks so they cull.
 
 const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -15,11 +16,17 @@ const MIN_WALL := 0.55
 const STAIR_W := 3.4
 const STAIR_SLOPE := 0.55   # ~29 degrees: everyone can walk it
 const VIEW := 260.0
+const CLEAR := 1.5          # from the middle of a wall to the edge of a street
+const SCRAP := 4            # fewer corners than this between two openings: no wall
+const JOINT := 0.07         # how deep the joints between the facing stones are
 
 var ground: TownGround
 var rng := RandomNumberGenerator.new()
+var _stones := RandomNumberGenerator.new()      # the facing stones have dice of their own
 var blocked: Callable        # (Vector2, float) -> bool: hits a building
 var in_stall: Callable       # (Vector2, float) -> bool: hits a market stall
+var in_street: Callable      # (Vector2, float) -> bool: on a street or a house's path
+var in_house: Callable       # (Vector2, float) -> bool: inside the walls of a house
 var stairs: Array = []       # {top: Vector3, foot: Vector3}
 var _tms := {}
 var _faces := {}
@@ -31,7 +38,10 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	ground = p_ground
 	blocked = p_blocked
 	in_stall = (town as TownBuilder)._hits_stall
+	in_house = (town as TownBuilder).in_house
+	in_street = (town as TownBuilder).in_street
 	rng.seed = 90210
+	_stones.seed = 5150
 	var root := Node3D.new()
 	root.name = "Terraces"
 	town.add_child(root)
@@ -110,14 +120,15 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		var lo_p := p + out * 1.3
 		info.append({"p": p, "out": out, "hi": ground.height(hi_p.x, hi_p.y), "lo": ground.height(lo_p.x, lo_p.y), "stair": false, "r": rng.randf()})
 	_pick_stairs(info, forced_stairs)
+	_drop_scraps(info)
 	var run := 0.0
 	var broken := false
 	for k in n:
 		await Pace.rest("terraces: wall")
 		var A: Dictionary = info[k]
 		var B: Dictionary = info[(k + 1) % n]
-		# no scrap of old wall before a shop front or through a market stall (still made, but thrown away, so the dice fall the same for all the rest)
-		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or in_stall.call(A.p, 0.5) or in_stall.call(B.p, 0.5)
+		# no scrap of old wall before a shop front, through a market stall or across a street (still made, but thrown away, so the dice fall the same for all the rest)
+		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -125,11 +136,11 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			continue
 		var len2: float = (A.p as Vector2).distance_to(B.p)
 		_segment(A, B, run, len2)
-		if not _left_out:        # where the wall stops for a stall, it stops in a pier
+		if not _left_out:        # where the wall stops for a stall or a street, it stops in a broken end
 			var dice := rng.state
-			if in_stall.call(info[(k - 1 + n) % n].p, 0.5):
+			if info[(k - 1 + n) % n].open:
 				_end_pier(A)
-			if in_stall.call(info[(k + 2) % n].p, 0.5):
+			if info[(k + 2) % n].open:
 				_end_pier(B)
 			rng.state = dice
 		run += len2
@@ -154,9 +165,39 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 	_left_out = false
 	_waste = TownMesh.new()
 	for k in n:
-		if info[k].stair:
+		if info[k].stair and not info[k].open:
 			_stair(info[k])
 			await Pace.rest("terraces: stair")
+
+
+## No wall here: a stall or a house stands here, or people walk here.
+func _open(p: Vector2) -> bool:
+	return in_house.call(p, 0.3) or in_stall.call(p, 0.5) or in_street.call(p, CLEAR)
+
+
+## A metre or two of wall left between two openings is no wall: it goes as well.
+func _drop_scraps(info: Array) -> void:
+	var n := info.size()
+	for A: Dictionary in info:
+		A.open = _open(A.p)
+	for k in n:
+		if not info[k].open:
+			continue
+		var m := 1
+		while m < n and not info[(k + m) % n].open and info[(k + m) % n].hi - info[(k + m) % n].lo >= MIN_WALL:
+			m += 1
+		if m > 1 and m <= SCRAP:
+			for q in range(1, m):
+				info[(k + q) % n].open = true
+	for k in range(n - 1, -1, -1):      # the same from the other end, where it runs out in the bank
+		if not info[k].open:
+			continue
+		var m := 1
+		while m < n and not info[(k - m + n) % n].open and info[(k - m + n) % n].hi - info[(k - m + n) % n].lo >= MIN_WALL:
+			m += 1
+		if m > 1 and m <= SCRAP:
+			for q in range(1, m):
+				info[(k - q + n) % n].open = true
 
 
 func _v3(p: Vector2, y: float) -> Vector3:
@@ -183,7 +224,10 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var f2 := b + ob * HALF_T + Vector3(0, tb - 0.3, 0)
 	var f3 := a + oa * HALF_T + Vector3(0, ta - 0.3, 0)
 	var uv := [Vector2(run, ba), Vector2(run + len2, bb), Vector2(run + len2, tb - 0.3), Vector2(run, ta - 0.3)]
-	tm.quad(f0, f1, f2, f3, "ancient", uv, [oa, ob, ob, oa])
+	# earth and small stuff between the stones, set back; then the stones
+	var back := [-oa * JOINT, -ob * JOINT]
+	tm.quad(f0 + back[0], f1 + back[1], f2 + back[1], f3 + back[0], "ancient_bed", uv, [oa, ob, ob, oa])
+	_facing(tm, f0 + Vector3(0, 0.55, 0), f1 + Vector3(0, 0.55, 0), f2, f3, (oa + ob).normalized())
 	# coping course: a lip over the face and the walkable top
 	var lip := 0.04
 	# the lip itself is real coping stones, each a little out of line
@@ -208,6 +252,41 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	_solid(a, [c3, c2, i1 - Vector3(0, 0.06, 0), i0 - Vector3(0, 0.06, 0)])
 
 
+## The face of a wall: rough courses of real stones, no two alike.
+## a, b: its foot; c, d: its top, c over b.
+func _facing(tm: TownMesh, a: Vector3, b: Vector3, c: Vector3, d: Vector3, out: Vector3) -> void:
+	var tall := maxf(d.y - a.y, c.y - b.y)
+	if tall < 0.1:
+		return
+	var rows := maxi(1, roundi(tall / 0.52))
+	var cuts := [0.0]
+	for r in rows - 1:
+		cuts.append((r + 1 + _stones.randf_range(-0.22, 0.22)) / rows)
+	cuts.append(1.0)
+	var across := b - a
+	var yaw := rad_to_deg(atan2(-across.z, across.x))
+	var lean := rad_to_deg(atan2(0.18, tall)) * -signf(Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw))).dot(out))
+	for r in rows:
+		var t0: float = cuts[r]
+		var t1: float = cuts[r + 1]
+		var mid := (t0 + t1) * 0.5
+		var l := a.lerp(d, mid)
+		var e := b.lerp(c, mid)
+		var long := l.distance_to(e)
+		var high := tall * (t1 - t0)
+		var roll := rad_to_deg(atan2(e.y - l.y, Vector2(e.x - l.x, e.z - l.z).length()))
+		var x := 0.0
+		while x < long - 0.02:
+			var w := _stones.randf_range(0.5, 1.25)
+			if long - x - w < 0.45:
+				w = long - x
+			var deep := 0.42
+			var at := l.lerp(e, (x + w * 0.5) / long) - out * (deep * 0.5 - _stones.randf_range(0.0, 0.07))
+			Stones.block(tm, at, Vector3(w + 0.02, high + 0.02, deep), "ancient_cut",
+				Vector3(lean, yaw + _stones.randfn(0, 1.6), roll + _stones.randfn(0, 1.4)), 3, 0.075)
+			x += w
+
+
 func _buttress(A: Dictionary) -> void:
 	var h: float = A.hi - A.lo
 	var yaw := rad_to_deg(atan2(A.out.x, A.out.y))
@@ -217,14 +296,19 @@ func _buttress(A: Dictionary) -> void:
 	tm.hewn(base + Vector3(0, h * 0.78 + 0.22, 0) - _out3(A) * 0.1, Vector3(1.3, 0.24, 0.9), "ancient_slab", Vector3(0, yaw, 0), false)
 
 
+## Where a wall ends: torn off, its last stones uneven and the top ones gone.
 func _end_pier(A: Dictionary) -> void:
 	var h: float = maxf(A.hi - A.lo, 0.6)
-	var yaw := rad_to_deg(atan2(A.out.x, A.out.y))
+	var yaw := atan2(A.out.x, A.out.y)
 	var tm := _tm(_v3(A.p, 0))
-	var base := _v3(A.p, A.lo)
-	var tall := h + rng.randf_range(0.5, 1.3)
-	tm.hewn(base + Vector3(0, tall * 0.5 - 0.4, 0), Vector3(1.5, tall + 0.8, 1.9), "ancient", Vector3(rng.randf_range(-3, 3), yaw, rng.randf_range(-3, 3)), true)
-	tm.hewn(base + Vector3(0, tall + 0.1, 0), Vector3(1.8, 0.28, 2.2), "ancient_slab", Vector3(0, yaw + rng.randf_range(-6, 6), 0), false)
+	var tall := h + rng.randf_range(0.15, 0.55)
+	tm.push(Transform3D(Basis(Vector3.UP, yaw), _v3(A.p, A.lo)))
+	Stones.courses(tm, Vector3(0, -0.4, 0), Vector3(1.05, tall + 0.4, 1.7), "ancient_cut", _stones, 0.44, 0.55, 3, 0.11)
+	tm.box(Vector3(0, h * 0.5 - 0.3, 0), Vector3(0.8, h + 0.2, 1.4), "ancient_bed", Vector3.ZERO, false)
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.05, tall, 1.7)
+	tm.add_shape(shape, Transform3D(Basis.IDENTITY, Vector3(0, tall * 0.5, 0)), "ancient")
+	tm.pop()
 
 
 func _rubble(at: Vector3, count: int) -> void:
@@ -233,7 +317,10 @@ func _rubble(at: Vector3, count: int) -> void:
 		var p := at + Vector3(rng.randf_range(-1.4, 1.4), 0, rng.randf_range(-1.4, 1.4))
 		p.y = ground.height(p.x, p.z)
 		var s := rng.randf_range(0.35, 0.9)
-		tm.hewn(p + Vector3(0, s * 0.25, 0), Vector3(s * 1.5, s * 0.9, s), "ancient", Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25)), s > 0.6)
+		var turn := Vector3(rng.randf_range(-25, 25), rng.randf() * 360.0, rng.randf_range(-25, 25))
+		if in_street.call(Vector2(p.x, p.z), s):
+			continue
+		tm.hewn(p + Vector3(0, s * 0.25, 0), Vector3(s * 1.5, s * 0.9, s), "ancient", turn, s > 0.6)
 
 
 ## Evenly spread stairs at tall spots with clear ground at the foot.
@@ -250,6 +337,9 @@ func _pick_stairs(info: Array, forced: Array) -> void:
 			continue
 		var foot: Vector2 = A.p + A.out * (HALF_T + h / STAIR_SLOPE + 1.0)
 		var top: Vector2 = A.p - A.out * 2.5
+		# (the wall is left out where a street runs, and its cheeks may not stand in one)
+		if in_street.call(A.p, CLEAR + STAIR_W * 0.5 + 0.8) or in_street.call(foot, STAIR_W * 0.5):
+			continue
 		if blocked.call(foot, 2.5) or blocked.call(top, 2.5) or blocked.call(A.p, 2.5):
 			continue
 		if ground._cell(ground.carve, foot.x, foot.y) > 0.01 or ground.relief(foot.x, foot.y, 1.4) > 0.9:
