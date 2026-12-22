@@ -119,6 +119,7 @@ func _props(tr: Node3D) -> void:
 	var props: Node3D = tr.get_node("Props")
 	var kinds := {}
 	var worst := 0.0
+	var slow := {}
 	for i in props.props.size():
 		var kind: String = props.props[i].kind
 		kinds[kind] = int(kinds.get(kind, 0)) + 1
@@ -127,9 +128,11 @@ func _props(tr: Node3D) -> void:
 		var t := Time.get_ticks_usec()
 		if not props._built.has(i):
 			props._build(i)
-		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
+		var took := (Time.get_ticks_usec() - t) / 1000.0
+		worst = maxf(worst, took)
+		slow[kind] = snappedf(maxf(slow.get(kind, 0.0), took), 0.1)
 		check(props._built[i].get_child_count() > 0, "%s built nothing" % kind)
-	print("props %s, slowest build %.1f ms" % [kinds, worst])
+	print("props %s, slowest build %.1f ms, by kind %s" % [kinds, worst, slow])
 	for k in ["cairn", "signpost", "camp", "cart", "milestone"]:
 		check(kinds.has(k), "no %s by the trails" % k)
 

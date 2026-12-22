@@ -6,10 +6,10 @@ shader_type spatial;
 // is the height above the soil.
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
-uniform vec3 dry : source_color = vec3(0.50, 0.44, 0.33);
+uniform vec3 dry : source_color = vec3(0.63, 0.56, 0.43);
 uniform vec3 stain : source_color = vec3(0.27, 0.19, 0.12);
 uniform vec3 soil : source_color = vec3(0.11, 0.085, 0.06);
-uniform vec3 hide : source_color = vec3(0.185, 0.13, 0.085);
+uniform vec3 hide : source_color = vec3(0.27, 0.19, 0.125);
 uniform vec3 shell : source_color = vec3(0.20, 0.17, 0.10);
 uniform vec3 shell_glint : source_color = vec3(0.34, 0.27, 0.15);
 uniform vec3 growth : source_color = vec3(0.17, 0.23, 0.07);
@@ -20,6 +20,7 @@ uniform float char_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float fur : hint_range(0.0, 1.0) = 0.3;
 uniform vec3 glass : source_color = vec3(0.62, 0.78, 0.88);
 uniform float glass_glow = 0.0;
+uniform float size = 1.0;                                 // metres in the world to one in the pattern
 /// Ground under the body: h = lean.x*x + lean.y*z + bow.x*x*x + bow.y*x*z + bow.z*z*z
 instance uniform vec2 lean = vec2(0.0);
 instance uniform vec3 bow = vec3(0.0);
@@ -28,7 +29,7 @@ varying vec3 v_n;
 varying vec3 v_up;
 
 void vertex() {
-	v_o = VERTEX;
+	v_o = VERTEX / size;
 	v_n = NORMAL;
 	vec2 g = VERTEX.xz;
 	VERTEX.y += dot(lean, g) + bow.x * g.x * g.x + bow.y * g.x * g.y + bow.z * g.y * g.y;
@@ -42,7 +43,7 @@ float tri(vec3 p, vec3 n) {
 
 void fragment() {
 	vec3 n = normalize(v_n);
-	float near = 1.0 - smoothstep(9.0, 26.0, length(VERTEX));
+	float near = 1.0 - smoothstep(9.0, 26.0, length(VERTEX) / size);
 	int kind = int(COLOR.g * 8.0 + 0.5);
 	float cav = COLOR.r;
 	float tone = COLOR.b;
@@ -55,16 +56,16 @@ void fragment() {
 	vec3 c;
 	if (kind == 0) {            // bone: ivory where the sun reaches, brown where it has lain wet
 		float pores = smoothstep(0.62, 0.82, tri(v_o * 38.0 + 9.0, n)) * smoothstep(0.35, 0.65, broad);
-		float crack = (1.0 - smoothstep(0.0, 0.045, abs(tri(v_o * vec3(21.0, 13.0, 21.0) + mid * 1.5, n) - 0.5))) * smoothstep(0.52, 0.72, tri(v_o * 4.0 + 31.0, n));
+		float crack = (1.0 - smoothstep(0.0, 0.045, abs(tri(v_o * vec3(26.0, 9.0, 26.0) + mid * 0.8, n) - 0.5))) * smoothstep(0.52, 0.72, tri(v_o * 4.0 + 31.0, n));
 		c = dry * (0.70 + 0.26 * tone + 0.16 * mid + 0.10 * fine);
 		c = mix(c, stain, clamp(smoothstep(0.42, 0.85, broad * 0.80 + (1.0 - cav) * 0.65 + (0.62 - tone) * 0.35 + (fine - 0.5) * 0.12) * 0.88, 0.0, 1.0));
-		c = mix(c, stain * 0.45, max(pores * 0.55, crack * 0.55) * (0.15 + 0.7 * near));
-		c = mix(c, stain * 0.30, smoothstep(0.55, 0.05, cav) * 0.9);
+		c = mix(c, stain * 0.45, max(pores * 0.55, crack * 0.34) * (0.10 + 0.7 * near));
+		c = mix(c, stain * 0.30, smoothstep(0.45, 0.05, cav) * 0.85);
 		h = mid * 0.004 + fine * 0.0012 - crack * 0.004 - pores * 0.003;
 		rough = 0.72;
 	} else if (kind == 1) {     // horn, antler, claw
 		float grain = tri(v_o * vec3(30.0, 30.0, 30.0) + broad * 6.0, n);
-		c = mix(vec3(0.085, 0.06, 0.042), vec3(0.36, 0.28, 0.18), clamp(cav * 0.7 + (tone - 0.5) * 0.9 + (mid - 0.5) * 0.5 + (grain - 0.5) * 0.3, 0.0, 1.0));
+		c = mix(vec3(0.15, 0.108, 0.075), vec3(0.50, 0.40, 0.27), clamp(cav * 0.7 + (tone - 0.5) * 0.9 + (mid - 0.5) * 0.5 + (grain - 0.5) * 0.3, 0.0, 1.0));
 		h = grain * 0.004 + fine * 0.001;
 		rough = 0.55;
 		shine = 0.4;
@@ -121,14 +122,14 @@ void fragment() {
 	c = mix(c, soil * (0.7 + 0.6 * mid), low * 0.88);
 	ALBEDO = c;
 	AO = mix(0.25, 1.0, cav) * mix(0.55, 1.0, smoothstep(0.0, 0.22, v_o.y));
-	AO_LIGHT_AFFECT = 0.55;
+	AO_LIGHT_AFFECT = 0.3;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
-	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * near, det));
+	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * near * size, det));
 	ROUGHNESS = rough;
 	SPECULAR = shine;
 }

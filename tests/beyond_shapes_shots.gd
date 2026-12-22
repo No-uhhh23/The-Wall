@@ -47,7 +47,7 @@ func _initialize() -> void:
 		[BeyondShapes.stone_stack(3, vc), Vector3(-18, 0, -14)],
 		[BeyondShapes.basalt(4, vc), Vector3(-8, 0, 0)],
 		[BeyondShapes.lava_vent(5, vc, glow), Vector3(4, 0, 2)],
-		[BeyondShapes.ribcage(6, 6, vc), Vector3(20, 0, -4)],
+		[load("res://models/remains/giant_spine.res"), Vector3(20, 0, -4)],
 		[BeyondShapes.glass_tree(7, vc, crystal), Vector3(-2, 0, 14)],
 		[BeyondShapes.glass_tree(8, vc, crystal), Vector3(-10, 0, 12)],
 		[BeyondShapes.succulent(0, 9, vc), Vector3(6, 0, 14)],

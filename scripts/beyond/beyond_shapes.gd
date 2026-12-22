@@ -5,7 +5,7 @@ const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 ## Hand-shaped, organic meshes for the regions beyond the Wall, built from
 ## code (no plain cylinders or cones): banded sandstone hoodoos, columnar
 ## basalt, crusted lava vents with glowing magma, desert succulents, a
-## half-buried giant's ribcage, glass-leaved trees and stacked stone spires.
+## glass-leaved trees and stacked stone spires.
 ##
 ## Every builder returns an ArrayMesh; surfaces are keyed by the materials
 ## passed in, so BeyondScatter can swap them for the shared look later.
@@ -222,57 +222,6 @@ static func succulent(kind: int, seed_value: int, mat: Material) -> ArrayMesh:
 				var len := rng.randf_range(0.9, 1.5)
 				var pts := [Vector3.UP * 0.1, d * len * 0.35 + Vector3.UP * (0.25 + rise * 0.4), d * len * 0.7 + Vector3.UP * (0.3 + rise * 0.75), d * len + Vector3.UP * (0.2 + rise)]
 				parts.append([tube(pts, [0.12, 0.1, 0.06, 0.005], 4, [green, green, pale, pale]), Vector3.ZERO, mat])
-	return compose(parts)
-
-
-## Bones of something enormous, half sunk in the sand: an arched spine and
-## curling ribs. `ribs` pairs.
-static func ribcage(seed_value: int, ribs: int, mat: Material) -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed_value
-	var bone := Color(0.74, 0.68, 0.56)
-	var old := Color(0.6, 0.5, 0.38)
-	var grime := Color(0.42, 0.33, 0.24)
-	var length := 3.0 * ribs + 6.0
-	var spine: Array = []
-	var radii: Array = []
-	var cols: Array = []
-	# The spine arches out of the sand and dives back in at both ends.
-	for i in 15:
-		var t := i / 14.0
-		var z := (t - 0.5) * length
-		spine.append(Vector3(sin(t * 3.0) * 0.8, -0.6 + sin(t * PI) * 4.6, z))
-		radii.append(lerpf(0.62, 0.26, t) * (0.85 + 0.15 * sin(t * PI)))
-		cols.append(bone.lerp(old, rng.randf() * 0.6))
-	var parts: Array = [[tube(spine, radii, 9, cols, seed_value, 0.14), Vector3.ZERO, mat]]
-	# Knuckled vertebrae with short spurs along the spine.
-	for i in range(1, 14):
-		var p: Vector3 = spine[i]
-		var r: float = radii[i]
-		parts.append([lathe([[-0.35, r * 1.35, bone], [0.0, r * 1.6, bone], [0.38, r * 0.85, old]], 7, seed_value + i, 0.2),
-			Transform3D(Basis(Vector3.RIGHT, PI * 0.5), p), mat])
-		parts.append([tube([p, p + Vector3(0, r * 2.4, 0.15), p + Vector3(0, r * 3.2, 0.4)], [r * 0.45, r * 0.3, r * 0.08], 5, old), Vector3.ZERO, mat])
-	for i in ribs:
-		var t := (i + 1.0) / (ribs + 1.0)
-		var idx := int(t * 14.0)
-		var root: Vector3 = spine[idx]
-		var span := lerpf(4.6, 2.4, absf(t - 0.4) * 1.6) * rng.randf_range(0.9, 1.1)
-		for side in [-1.0, 1.0]:
-			if rng.randf() < 0.12:
-				continue   # a rib long since carried off
-			var pts: Array = []
-			var rr: Array = []
-			var cc: Array = []
-			var broken := rng.randf() < 0.25
-			var steps := 6 if broken else 10
-			for k in steps:
-				var u := k / 9.0
-				var a := u * PI * 0.9
-				# Out and down in a curl, ending buried below the sand.
-				pts.append(root + Vector3(side * sin(a) * span, (root.y + 1.0) * (cos(a) - 1.0) * 0.6 - u * 0.8, -u * 1.4))
-				rr.append(lerpf(0.4, 0.16, u) * (1.15 if k == 0 else 1.0))
-				cc.append(bone.lerp(grime, clampf(u * 1.3 - 0.2, 0.0, 1.0)))
-			parts.append([tube(pts, rr, 7, cc, seed_value + i * 7, 0.16), Vector3.ZERO, mat])
 	return compose(parts)
 
 

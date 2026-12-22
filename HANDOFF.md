@@ -2519,7 +2519,7 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
   profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
   (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
-  2 agave), `ribcage` (half-buried giant bones), `basalt` (hex-packed columns with
+  2 agave), `basalt` (hex-packed columns with
   cooling joints and tilted tops), `lava_vent` (slag cone, glowing crater pool, lava
   tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays),
   `stone_stack` (leaning stacked layers; replaces the old tapered SPIRE), `pool` (ragged
@@ -2539,6 +2539,23 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
   `tests/region_features_shots.gd -- --no-mobs --no-mount --no-loot --out=DIR
   [--kinds=HOODOO,VENT]` (each kind in the real land, ~2 min per shot in the cloud),
   `tests/region_survey.gd` (eye-level + raised view from deep inside each region).
+
+## Carcasses beyond the Wall (Dec 22, `scripts/beyond/beyond_remains.gd`)
+
+- Noah: "higher quality, more realistic, different creatures, be creative". The old `_bones()` of the trail props is gone.
+  Nine bodies, sculpted bone by bone: elk, three-eyed bear, four-tusked mammoth, sand wyrm (serpent), tortoise, burnt drake,
+  glass mantis, two-headed ox, hound. `LIVED` says which lie in which region (its own creature first and every other time),
+  `LOOK` how each region weathers them (moss, snow, sand, soot, hair).
+- Sculpt: `tools/sculpt/remains.py` (skulls, single bones, then `Body`: spine along a curve, ribs, torn hide, legs), baked by
+  `GODOT=<godot> bash tools/sculpt/bake_remains.sh [names]` into `models/remains/*.res` (~30 s for all). One mesh, one draw,
+  17-53k triangles before LOD; not timed on a real card yet.
+- Material: `art/shaders/remains.gdshader`. COLOR.g = what a part is made of. The instance uniforms `lean` and `bow` bend the
+  mesh to the ground, so bodies lie in the slope instead of floating; `_lies_well` in beyond_trail_props refuses rough spots.
+- About 25 lie beside the trails, never within 1.9 m of a trail's middle. Trees and boulders keep off (`Props.clearings()`), grass does not.
+  Collision: a few boxes from the mesh's meta "solid".
+- `giant_spine` and `giant_skull` (same tool, ten times the size) replaced `BeyondShapes.ribcage` in the Sunscar scatter.
+- Pictures: `tests/remains_shots.gd` (all of them on plain ground, 15 s), `tests/remains_land_shots.gd` (where they really lie, ~2 min).
+- Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
 

@@ -42,14 +42,14 @@ func _run() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, 60, 0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 30.0
+	sun.directional_shadow_max_distance = 60.0
 	sun.light_color = Color(0.6, 0.7, 1.0) if night else Color(1.0, 0.95, 0.86)
 	sun.light_energy = 0.12 if night else 1.25
 	root.add_child(sun)
 	sun.force_update_transform()
 	var floor_mesh := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
-	plane.size = Vector2(60, 60)
+	plane.size = Vector2(200, 200)
 	var dirt := StandardMaterial3D.new()
 	floor_mesh.mesh = plane
 	floor_mesh.material_override = dirt
@@ -61,17 +61,26 @@ func _run() -> void:
 		var who: String = R.LIVED[biome][0]
 		_shoot(who, biome, dirt, cam)
 	_shoot("hound", BeyondWorldGen.Biome.VALE, dirt, cam)
+	var giants: Array = R.giants(BeyondWorldGen.Biome.BADLANDS)
+	for i in 2:
+		_shoot(["giant_spine", "giant_skull"][i], BeyondWorldGen.Biome.BADLANDS, dirt, cam, giants[i])
 	OS.kill(OS.get_process_id())
 
 
-func _shoot(who: String, biome: int, dirt: StandardMaterial3D, cam: Camera3D) -> void:
+func _shoot(who: String, biome: int, dirt: StandardMaterial3D, cam: Camera3D, giant: Mesh = null) -> void:
 	if not only.is_empty() and not who in only:
 		return
 	var soil: Color = R.LOOK[biome].get("soil", Color(0.11, 0.085, 0.06))
 	dirt.albedo_color = soil.lerp(Color(0.26, 0.24, 0.15), 0.6)
 	var node := Node3D.new()
 	root.add_child(node)
-	var mi := R.lay(node, who, biome, func(_x: float, _z: float) -> float: return 0.0, 0.0)
+	var mi: MeshInstance3D
+	if giant:
+		mi = MeshInstance3D.new()
+		mi.mesh = giant
+		node.add_child(mi)
+	else:
+		mi = R.lay(node, who, biome, func(_x: float, _z: float) -> float: return 0.0, 0.0)
 	var box := mi.mesh.get_aabb()
 	var mid := box.get_center()
 	mid.y = box.end.y * 0.35

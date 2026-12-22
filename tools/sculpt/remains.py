@@ -49,7 +49,7 @@ def teeth(xs, y, f0, f1, size, n, down=True, fang=(), curve=1.):
     out = []; d = -1 if down else 1
     for i in range(n):
         t = i / max(n - 1, 1); x = xs[0] + (xs[1] - xs[0]) * t ** curve; f = f0 + (f1 - f0) * t; g = size * (2.6 if i in fang else 1.)
-        out.append((Rope([(x, y, f, size * (.62 if i in fang else .5)), (x * 1.03, y + d * g * .7, f + size * .1, size * (.5 if i in fang else .42)), (x, y + d * g * 1.5, f - size * (.6 if i in fang else 0), size * .12)], 6), size * .25))
+        out.append((Rope([(x * .98, y - d * size * .9, f, size * .5), (x, y, f, size * (.62 if i in fang else .5)), (x * 1.03, y + d * g * .7, f + size * .1, size * (.5 if i in fang else .42)), (x, y + d * g * 1.5, f - size * (.6 if i in fang else 0), size * .12)], 6), size * .25))
     return out
 
 
@@ -185,7 +185,7 @@ def drake_skull():
     p = [(Ball((0, .20, -.26), (.13, .12, .18)), .06), (L([(0, .235, -.14, .15, .075, .09), (0, .215, .04, .115, .06, .08), (0, .175, .24, .085, .05, .065), (0, .165, .40, .078, .055, .055), (0, .135, .50, .050, .035, .045)]), .05), (L([(0, .315, -.12, .02, .015, .03), (0, .285, .06, .018, .016, .03), (0, .235, .24, .016, .02, .03), (0, .235, .38, .012, .025, .03)]), .02),
          (Rope([(.07, .275, .08, .026), (.135, .300, -.02, .032), (.185, .305, -.14, .028), (.215, .33, -.24, .010)]), .03), (Ball((.140, .235, -.04), (.055, .046, .066)), .018, True), (Rope([(.12, .175, .04, .028), (.180, .165, -.06, .027), (.200, .150, -.22, .027), (.165, .115, -.36, .032)]), .03), (Rope([(.170, .175, -.10, .02), (.165, .255, -.14, .016)]), .02), (Ball((.165, .215, -.215), (.045, .042, .062)), .025, True),
          (Ball((.090, .205, .17), (.030, .026, .070)), .015, True), (Ball((.050, .195, .435), (.026, .020, .036)), .012, True), (Ball((0, .06, .0), (.06, .06, .36)), .04, True), (Rope([(.195, .15, -.20, .022), (.245, .13, -.30, .014), (.27, .12, -.39, .004)]), .02), (Rope([(0, .24, .43, .022), (0, .30, .41, .016), (0, .345, .36, .004)]), .015), (Ball((0, .16, -.43), (.07, .07, .05)), .03)]
-    p += teeth((.045, .125), .105, .46, -.02, .026, 9, fang=(1, 4), curve=.6)
+    p += teeth((.040, .108), .118, .46, -.02, .026, 9, fang=(1, 4))
     return sculpt(p, .0098, (-.02, .0, -.56), (.34, .42, .60), relief=worn(41, 13, .006, .2))
 
 
@@ -284,7 +284,7 @@ def turn(axis, deg):
 
 class Body:
     def __init__(s, name, seed):
-        s.name = name; s.rng = np.random.default_rng(seed); s.items = []; s.solid = []
+        s.name = name; s.rng = np.random.default_rng(seed); s.items = []; s.solid = []; s.scale = 1.
 
     def raw(s, piece, mat, budget=0, tone=None):
         P, N, I, C = piece; s.items.append((P, N, I, C, mat, s.rng.uniform(.25, .9) if tone is None else tone, budget)); return P
@@ -442,7 +442,7 @@ def tusk_rows(at, pts, r):
 
 def mammoth():
     """Frostpeaks: a four-tusked giant that knelt down in the snow, its winter coat frozen on one flank."""
-    s = Body("mammoth", 31); fr = s.spine([(0, 1.00, -1.75, .30, 4), (0, 1.36, -1.0, .32, 6), (-.02, 1.62, -.1, .34, 7), (-.03, 1.60, .75, .33, 5)], 21); s.bones(fr, lambda t: "lumb" if t < .25 else "thor", 1.25, budget=320); cage = fr[6:20]
+    s = Body("mammoth", 31); fr = s.spine([(0, 1.00, -1.75, .30, 4), (0, 1.36, -1.0, .32, 6), (-.02, 1.62, -.1, .34, 7), (-.03, 1.60, .75, .33, 5)], 21); s.bones(fr, lambda t: "lumb" if t < .25 else "thor", .85, budget=360); cage = fr[6:20]
     s.cage(cage, .84, .96, .046, tips=(2, 6), gone=.05, snap=.14, skip={(1, 8), (1, 9)}); s.skin(cage, -1, .84, .96, 2, 1, (.0, .92), (-.0, .95), .34, 12, off=.05, per=6)
     s.skin(cage, 1, .84, .96, 6, 1, (.40, 1.), (0, .7), .16, 15, off=.05, per=6)
     s.bones(s.spine([(-.03, 1.52, .90, .32, 5), (.02, 1.40, 1.15, .30, 0), (.06, 1.24, 1.38, .30, 0)], 5), "neck", budget=300); at, M = s.head(tusker(), None, (.10, .62, 1.95), (.10, .10, 1), (.10, 1, -.1), 1.30, budget=(9000, 0))
@@ -541,14 +541,28 @@ def hound():
     s.bones(s.spine([(-.40, .14, -.92, .08, -50), (-.62, .04, -1.15, .07, -40), (-1.0, .03, -1.05, .05, -20), (-1.18, .02, -.70, .03, 0)], 15), "tail", budget=80); s.shaft((-.95, .92, .10), (-.42, .32, .22), .011, 0); s.shaft((-.70, 1.0, .62), (-.30, .34, .40), .011, 0); s.ball((-.45, .25, .1), (.3, .28, .5)); return s
 
 
-ALL = {"elk": elk, "bear": bear, "mammoth": mammoth, "serpent": serpent, "tortoise": tortoise, "drake": drake, "mantis": mantis, "ox": ox, "hound": hound}
+def giant(skull):
+    """Sunscar: something the size of a hill, a tenth its size here. Its ribs still stand out of the sand."""
+    s = Body("giant", 101 + skull); s.scale = 10.
+    if not skull:
+        fr = s.spine([(-.05, -.12, -1.5, .16, 0), (.02, .20, -.9, .19, 4), (.05, .44, -.2, .21, 6), (.0, .42, .45, .20, 3), (-.08, .16, 1.05, .17, 0), (-.12, -.12, 1.45, .14, 0)], 21); s.bones(fr, "thor", .8, budget=420); s.cage(fr[3:17], .52, .50, .034, tips=(3, 8), gone=.14, snap=.22, jitter=5.)
+        for x, f, y in ((.72, .35, .6), (-.78, -.35, 2.2)): s.bone((x - .18 * np.cos(y), .02, f - .18 * np.sin(y)), (x + .18 * np.cos(y), .03, f + .18 * np.sin(y)), "thigh", .8)
+    else:
+        fr = s.spine([(-.10, -.16, -1.55, .15, 0), (-.16, .14, -1.05, .18, -6), (-.10, .26, -.55, .19, -10), (.0, .24, -.12, .18, -6), (.05, .20, .16, .17, 0)], 15); s.bones(fr, "thor", .8, budget=420); s.cage(fr[2:9], .44, .42, .032, tips=(-4, 6), gone=.12, snap=.25, jitter=5.)
+        at, M = s.head(drake_skull(), drake_jaw(), (.14, .13, .62), (.18, .12, 1), (.22, 1, -.1), .98, 24, None, (9000, 3200), hinge=(0, .08, -.34), drop=.05)
+        for sd in (1, -1): s.horn([(*at((sd * .10, .29, -.24)), .060), (*at((sd * .24, .40, -.36)), .052), (*at((sd * .40, .40, -.30)), .040), (*at((sd * .50, .30, -.12)), .024), (*at((sd * .50, .26, .06)), .004)], 24, 11, HORN, .06)
+        s.bones(s.spine([(.55, .0, -.5, .16, 40), (.60, .0, -.38, .16, 60)], 2), "lumb", budget=420)
+    return s
+
+
+ALL = {"giant_spine": lambda: giant(0), "giant_skull": lambda: giant(1), "elk": elk, "bear": bear, "mammoth": mammoth, "serpent": serpent, "tortoise": tortoise, "drake": drake, "mantis": mantis, "ox": ox, "hound": hound}
 
 if __name__ == "__main__":
     out, want = sys.argv[1], sys.argv[2:] or list(ALL)
     for n in want:
         b = ALL[n](); head, blob = [], []
         for P, N, I, C, mat, tone, budget in b.items:
-            P, N, I = P * [1, 1, -1], N * [1, 1, -1], np.asarray(I); p, q, r = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]
+            P, N, I = P * [1, 1, -1] * b.scale, N * [1, 1, -1], np.asarray(I); p, q, r = P[I[:, 0]], P[I[:, 1]], P[I[:, 2]]
             g = np.einsum('ij,ij->i', np.cross(q - p, r - p), N[I[:, 0]] + N[I[:, 1]] + N[I[:, 2]]); I = np.where((g > 0)[:, None], I[:, ::-1], I)
             blob += [np.asarray(x, '<f4').tobytes() for x in (P, N, C)] + [np.asarray(I, '<i4').tobytes()]; head.append([len(P), len(I), mat, round(float(tone), 3), int(budget * (1.8 if budget < 700 else 1.25))])
         Q = np.concatenate([i[0] for i in b.items]); j = json.dumps({"name": n, "pieces": head, "solid": b.solid}).encode(); open(f"{out}/{n}.bin", 'wb').write(len(j).to_bytes(4, 'little') + j + b''.join(blob)); print(n, len(head), "pieces", Q.min(0).round(2), Q.max(0).round(2), flush=True)

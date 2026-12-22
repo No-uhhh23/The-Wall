@@ -20,15 +20,16 @@ const ROOM := {
 }
 const LOOK := {
 	B.VALE: {"growth_amount": 0.36, "growth": Color(0.15, 0.17, 0.065)},
-	B.DEEPWOOD: {"growth_amount": 0.58, "growth": Color(0.115, 0.15, 0.055), "dry": Color(0.42, 0.385, 0.28)},
-	B.FROSTPEAKS: {"growth_amount": 0.0, "cover_amount": 0.62, "cover": Color(0.80, 0.85, 0.92), "dry": Color(0.50, 0.465, 0.39), "hide": Color(0.26, 0.175, 0.11), "fur": 1.0, "soil": Color(0.42, 0.44, 0.48)},
-	B.BADLANDS: {"growth_amount": 0.0, "cover_amount": 0.42, "cover": Color(0.62, 0.40, 0.22), "dry": Color(0.62, 0.54, 0.41), "stain": Color(0.38, 0.22, 0.12), "soil": Color(0.48, 0.29, 0.15), "hide": Color(0.28, 0.185, 0.115), "fur": 0.0},
-	B.MIREFEN: {"growth_amount": 0.60, "growth": Color(0.16, 0.19, 0.045), "dry": Color(0.42, 0.37, 0.25), "stain": Color(0.17, 0.125, 0.07), "soil": Color(0.055, 0.05, 0.03)},
-	B.ASHEN: {"growth_amount": 0.0, "cover_amount": 0.36, "cover": Color(0.21, 0.20, 0.20), "char_amount": 0.62, "dry": Color(0.46, 0.415, 0.35), "stain": Color(0.16, 0.11, 0.08), "soil": Color(0.06, 0.055, 0.055), "hide": Color(0.17, 0.085, 0.055), "fur": 0.0},
-	B.SHIMMER: {"growth_amount": 0.20, "growth": Color(0.20, 0.30, 0.30), "dry": Color(0.50, 0.46, 0.45), "shell": Color(0.045, 0.085, 0.085), "shell_glint": Color(0.19, 0.29, 0.26), "glass": Color(0.62, 0.48, 0.86), "glass_glow": 0.55},
-	B.HIGHLANDS: {"growth_amount": 0.36, "growth": Color(0.24, 0.25, 0.11), "dry": Color(0.49, 0.445, 0.355), "hide": Color(0.19, 0.125, 0.08), "fur": 0.7},
+	B.DEEPWOOD: {"growth_amount": 0.58, "growth": Color(0.115, 0.15, 0.055), "dry": Color(0.538, 0.493, 0.358)},
+	B.FROSTPEAKS: {"growth_amount": 0.0, "cover_amount": 0.62, "cover": Color(0.80, 0.85, 0.92), "dry": Color(0.64, 0.595, 0.499), "hide": Color(0.377, 0.254, 0.16), "fur": 1.0, "soil": Color(0.42, 0.44, 0.48)},
+	B.BADLANDS: {"growth_amount": 0.0, "cover_amount": 0.42, "cover": Color(0.62, 0.40, 0.22), "dry": Color(0.794, 0.691, 0.525), "stain": Color(0.38, 0.22, 0.12), "soil": Color(0.48, 0.29, 0.15), "hide": Color(0.406, 0.268, 0.167), "fur": 0.0},
+	B.MIREFEN: {"growth_amount": 0.60, "growth": Color(0.16, 0.19, 0.045), "dry": Color(0.538, 0.474, 0.32), "stain": Color(0.17, 0.125, 0.07), "soil": Color(0.055, 0.05, 0.03)},
+	B.ASHEN: {"growth_amount": 0.0, "cover_amount": 0.36, "cover": Color(0.21, 0.20, 0.20), "char_amount": 0.62, "dry": Color(0.589, 0.531, 0.448), "stain": Color(0.16, 0.11, 0.08), "soil": Color(0.06, 0.055, 0.055), "hide": Color(0.246, 0.123, 0.0798), "fur": 0.0},
+	B.SHIMMER: {"growth_amount": 0.20, "growth": Color(0.20, 0.30, 0.30), "dry": Color(0.64, 0.589, 0.576), "shell": Color(0.072, 0.136, 0.136), "shell_glint": Color(0.285, 0.435, 0.39), "glass": Color(0.62, 0.48, 0.86), "glass_glow": 0.55},
+	B.HIGHLANDS: {"growth_amount": 0.36, "growth": Color(0.24, 0.25, 0.11), "dry": Color(0.627, 0.57, 0.454), "hide": Color(0.275, 0.181, 0.116), "fur": 0.7},
 }
 static var _mats := {}
+static var _kept := {}   # who -> mesh, so walking back to one never reads the disk
 
 
 static func material(biome: int) -> ShaderMaterial:
@@ -44,20 +45,28 @@ static func material(biome: int) -> ShaderMaterial:
 ## Starts reading the meshes off the disk in the background.
 static func fetch() -> void:
 	for k: String in ROOM:
-		ResourceLoader.load_threaded_request(DIR % k)
+		if not _kept.has(k):
+			ResourceLoader.load_threaded_request(DIR % k)
+
+
+static func _mesh(who: String) -> ArrayMesh:
+	if not _kept.has(who):
+		_kept[who] = ResourceLoader.load_threaded_get(DIR % who) if ResourceLoader.load_threaded_get_status(DIR % who) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE else load(DIR % who)
+	return _kept[who]
 
 
 ## Lays `who` down at root's origin. ground.call(x, z) is the height there, in root's space.
-static func lay(root: Node3D, who: String, biome: int, ground: Callable, seen_to: float) -> MeshInstance3D:
+static func lay(root: Node3D, who: String, biome: int, ground: Callable, seen_to: float, size := 1.0) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = who.capitalize()
-	mi.mesh = load(DIR % who)
+	mi.mesh = _mesh(who)
 	mi.material_override = material(biome)
 	mi.visibility_range_end = seen_to
-	var fit := _fit(ROOM[who], ground)
+	var fit := _fit(ROOM[who] * size, ground)
 	mi.position.y = fit[0]
+	mi.scale = Vector3.ONE * size
 	mi.set_instance_shader_parameter("lean", Vector2(fit[1], fit[2]))
-	mi.set_instance_shader_parameter("bow", Vector3(fit[3], fit[4], fit[5]))
+	mi.set_instance_shader_parameter("bow", Vector3(fit[3], fit[4], fit[5]) * size)
 	mi.extra_cull_margin = 1.5
 	root.add_child(mi)
 	var body := StaticBody3D.new()
@@ -65,14 +74,41 @@ static func lay(root: Node3D, who: String, biome: int, ground: Callable, seen_to
 	for s: Array in mi.mesh.get_meta("solid", []):
 		var cs := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(s[1][0], s[1][1], s[1][2]) * 2.0
+		box.size = Vector3(s[1][0], s[1][1], s[1][2]) * 2.0 * size
 		cs.shape = box
-		cs.position = Vector3(s[0][0], s[0][1], -s[0][2])
+		cs.position = Vector3(s[0][0], s[0][1], -s[0][2]) * size
 		cs.position.y += ground.call(cs.position.x, cs.position.z)
 		cs.rotation_degrees.y = -s[2]
 		body.add_child(cs)
 	root.add_child(body)
 	return mi
+
+
+## The giants half sunk in the Sunscar sand, for BeyondScatter to strew about.
+static func giants(biome: int) -> Array:
+	if not _mats.has("giant"):
+		var m: ShaderMaterial = material(biome).duplicate()
+		m.set_shader_parameter("size", 10.0)
+		_mats["giant"] = m
+	var out := []
+	for k in ["giant_spine", "giant_skull"]:
+		var mesh: ArrayMesh = load(DIR % k)
+		mesh.surface_set_material(0, _mats["giant"])
+		out.append(mesh)
+	return out
+
+
+## How far the ground strays from the smooth surface a body can bend to, at worst.
+static func roughness(room: Vector2, ground: Callable) -> float:
+	var f := _fit(room, ground)
+	var worst := 0.0
+	for j in 5:
+		for i in 5:
+			var x := (i - 2) * 0.5 * room.x
+			var z := (j - 2) * 0.5 * room.y
+			var y: float = f[0] + f[1] * x + f[2] * z + f[3] * x * x + f[4] * x * z + f[5] * z * z
+			worst = maxf(worst, absf(float(ground.call(x, z)) - y))
+	return worst
 
 
 ## The smooth surface nearest the ground under the body: height, two slopes, three bends.
