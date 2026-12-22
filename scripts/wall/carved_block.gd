@@ -74,11 +74,31 @@ static func mesh(size: Vector3, step: float, panel := Vector2.ZERO, taper := 0.0
 	arr[Mesh.ARRAY_TEX_UV] = uv
 	arr[Mesh.ARRAY_TEX_UV2] = uv2
 	arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := _with_levels(arr, step)
 	_lock.lock()
 	_cache[key] = m
 	_lock.unlock()
+	return m
+
+
+## Coarser versions for farther away. The shader cuts chips and signs into the
+## skin, which the simplifier can't know, so a coarser skin also has to wait
+## until a quarter of its own grid is smaller than a pixel.
+static func _with_levels(arr: Array, step: float) -> ArrayMesh:
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr)
+	im.generate_lods(60.0, 25.0, [])
+	var full: int = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size()
+	var lods := {}
+	var last := 0.0
+	for i in im.get_surface_lod_count(0):
+		var idx := im.get_surface_lod_indices(0, i)
+		if idx.is_empty():
+			continue
+		last = maxf(maxf(im.get_surface_lod_size(0, i), 0.25 * step * sqrt(float(full) / idx.size())), last + 0.0001)
+		lods[last] = idx
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lods)
 	return m
 
 
