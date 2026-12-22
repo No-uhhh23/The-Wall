@@ -241,6 +241,11 @@ where it left the published `main`), not with a plain `git merge`.
       the cloud's GL renderer doesn't show that); dark vertex-alpha overlay across the
       threshold (`ThresholdShade`); roof sky slivers removed; lichen off. PC GPU shots: Remote
       Control in %TEMP%\wall-perf clone, tests/qa_shots.sh (see project file gates/).
+      Rounds 6-7 (PRs 73, 81): fang root lumps only inside the cliff; stalagmites sunk;
+      cover grain off (no floor dashes). Surface-nets triangles whose facing disagrees with
+      the SDF side are emitted both ways (no holes in creases); MESH_VERSION 9 (bump it on
+      any mesher/SDF change, the cached mesh is reused otherwise). Final cloud pictures:
+      project files gates/cave-final/. No more renders on Noah's PC without his yes.
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
