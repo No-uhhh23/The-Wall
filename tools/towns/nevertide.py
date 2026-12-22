@@ -646,7 +646,7 @@ def yards(k, H, at, g):
             while t < L:
                 c = a + d * t + o * (off + .35 * np.sin(t * .35 + ph) + .11 * (1 if int(t / .72) % 2 else -1)); t += .72 * g.uniform(.92, 1.08)
                 if abs(c[0]) < 1.1 and (c[1] < -17.5 or c[1] > -1): continue
-                f = A([d[0], 0, d[1]]) * back; e = A([o[0], 0, o[1]]); n = 7; u = np.linspace(0, TAU, n, endpoint=False); P = A([c[0], .013, c[1]]) + f * (np.cos(u) * .145)[:, None] + e * (np.sin(u) * (.055 + .012 * np.cos(u)))[:, None]; k.add(np.vstack([P, [A([c[0], .011, c[1]])]]), np.stack([np.arange(n), (np.arange(n) + 1) % n, np.full(n, n)], 1), np.vstack([P, P[:1]])[:, [0, 2]], 'stone', (.30, .125, .06), flip=None)
+                f = A([d[0], 0, d[1]]) * back; e = A([o[0], 0, o[1]]); n = 7; u = np.linspace(0, TAU, n, endpoint=False); P = A([c[0], .013, c[1]]) + f * (np.cos(u) * .145)[:, None] + e * (np.sin(u) * (.055 + .012 * np.cos(u)))[:, None]; k.add(np.vstack([P, [A([c[0], .011, c[1]])]]), np.stack([np.arange(n), (np.arange(n) + 1) % n, np.full(n, n)], 1), np.vstack([P, P[:1]])[:, [0, 2]], 'stone', (.64, .31, .165), flip=None)
 
 
 def indoors(k, house, P):

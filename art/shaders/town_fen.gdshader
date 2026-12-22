@@ -6,7 +6,12 @@ render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled;
 uniform vec3 peat : source_color = vec3(0.085, 0.115, 0.060);
 uniform vec3 weed : source_color = vec3(0.17, 0.21, 0.075);
 uniform float reach = 56.0;
+uniform float dark = 0.0;                  // 1 at night: the jars on the walks lie long on the water
+uniform vec3 jar_tint : source_color = vec3(0.42, 1.0, 0.62);
+uniform vec4 jars[64];                     // where they hang above this sheet, and how strong
+uniform int jar_count = 0;
 varying vec2 v_at;
+varying flat vec3 v_eye;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -17,6 +22,7 @@ float noise(vec2 p) {
 
 void vertex() {
 	v_at = VERTEX.xz;
+	v_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
 void fragment() {
@@ -28,6 +34,27 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3((a - b) * 0.22, 1.0, (a - c) * 0.22)), 0.0)).xyz);
 	ALBEDO = mix(peat, weed, scum * 0.8);
 	ROUGHNESS = mix(0.10, 0.65, scum);
-	SPECULAR = 0.45;
-	ALPHA = (1.0 - smoothstep(reach * 0.72, reach, r)) * mix(0.80, 0.93, scum);
+	SPECULAR = 0.28;
+	ALPHA = (1.0 - smoothstep(reach * 0.72, reach, r)) * mix(0.90, 0.96, scum);
+	if (dark > 0.02) {
+		vec3 ray = normalize(vec3(v_at.x, 0.0, v_at.y) - v_eye);
+		vec2 side = normalize(ray.xz + 1e-5);
+		float sway = (a - b) * 0.16 + (noise(v_at * vec2(3.1, 3.7) + TIME * 0.5) - 0.5) * 0.022;
+		float lie = 0.0, pool = 0.0;
+		for (int i = 0; i < jar_count; i++) {
+			vec3 to = vec3(jars[i].x, -jars[i].y, jars[i].z) - v_eye;      // its mirror image
+			float far = length(to);
+			float along = dot(to.xz, side);
+			float off = (to.x * side.y - to.z * side.x) / far + sway;
+			float tall = (to.y / far - ray.y) / 0.085;
+			float wide = 0.0055 + 0.12 / far;
+			lie += step(0.0, along) * exp(-off * off / (wide * wide) - tall * tall) * jars[i].w;
+			vec2 near = jars[i].xz - v_at;
+			pool += jars[i].w / (1.0 + dot(near, near) * 0.9);
+		}
+		float graze = pow(1.0 - abs(ray.y), 4.0);
+		EMISSION = dark * (jar_tint * lie * (0.35 + 0.65 * graze) * mix(1.0, 0.25, scum)
+				+ jar_tint * mix(peat, weed, scum) * pool * 0.55
+				+ vec3(0.012, 0.022, 0.036) * graze);
+	}
 }

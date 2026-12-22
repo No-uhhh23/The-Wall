@@ -17,7 +17,7 @@ void fragment() {
 	float open = clamp(v_open.x * 1.15, 0.0, 1.0);
 	v_gloss = clamp(rel.a * v_own.z, 0.0, 1.0);
 	bool metal = v_layer > METAL - 0.5 && v_layer < METAL + 0.5;
-	vec3 lit = lamps(n, fine) * (0.72 + 0.56 * rel.b);
+	vec3 lit = lamps(n, fine) * (0.72 + 0.56 * rel.b) * (1.0 - 0.9 * clamp(v_own.x, 0.0, 1.0));      // a jar is lit from within
 	float hot = pow(max(dot(reflect(-VIEW, fine), normalize(v_way)), 0.0), mix(10.0, 80.0, v_gloss)) * v_gloss;
 	float beat = 1.0 - v_own.y * 0.5 * (0.5 + 0.5 * sin(TIME * 1.7 + v_own.y * 91.0));
 	ALBEDO = col;

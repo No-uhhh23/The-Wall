@@ -97,7 +97,7 @@ func _town(id: String, names: String) -> void:
 	var life: Node = scene.get_node("Towns")
 	var t0 := Time.get_ticks_msec()
 	_player().global_position = BeyondTowns.spot(id, "gate").origin + Vector3.UP
-	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < 5) and Time.get_ticks_msec() - t0 < 40000:
+	while (life._named.get(id, []).size() < BeyondTowns.TOWNS[id].people.size() or life._walkers[id].size() < (0 if id == "nevertide" and WorldTime.night_amount() > 0.45 else 9)) and Time.get_ticks_msec() - t0 < 40000:
 		await process_frame
 	print("LOOK town after %d ms" % (Time.get_ticks_msec() - t0))
 	var known: Dictionary = load("res://tests/town_preview.gd").VIEWS[id]
