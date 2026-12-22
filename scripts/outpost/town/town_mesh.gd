@@ -527,7 +527,7 @@ func _add_surface(am: ArrayMesh, key: String, s: Dictionary, colors := PackedCol
 	if not colors.is_empty():
 		arr[Mesh.ARRAY_COLOR] = colors
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	am.surface_set_material(am.get_surface_count() - 1, TownMats.get_mat(key))
+	am.surface_set_material(am.get_surface_count() - 1, _mats_ready[key] if _mats_ready.has(key) else TownMats.get_mat(key))
 	am.surface_set_name(am.get_surface_count() - 1, key)
 
 
@@ -586,15 +586,51 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 ## goods_range > 0: small wares (TownMats.GOODS, SMALL) go into a second mesh,
 ## node_name + "Goods", without shadows and not drawn beyond that distance.
 func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_range := 0.0) -> MeshInstance3D:
-	var mi: MeshInstance3D = null
+	return _commit_nodes(parent, node_name, cast_shadows, goods_range, _meshes(goods_range) if not _surfaces.is_empty() else [])
+
+
+## commit(), with the meshes made on a worker while a loading screen is up
+## (a furnished house is a long piece of work). Await it.
+func commit_paced(parent: Node, node_name: String, cast_shadows: bool = true, goods_range := 0.0) -> MeshInstance3D:
+	var made: Array = []
 	if not _surfaces.is_empty():
-		var am := ArrayMesh.new()
-		var small := ArrayMesh.new() if goods_range > 0.0 else am
+		# materials are looked up here: TownMats fills its table as it goes
 		for key: String in _surfaces:
-			if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
-				_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
-		_add_merged(small, "goods", TownMats.GOODS)
-		_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
+			_mats_ready[key] = TownMats.get_mat(key)
+		for key: String in ["goods", "goods_glass"]:
+			_mats_ready[key] = TownMats.get_mat(key)
+		var out: Array = [[]]
+		await Pace.on_worker(func() -> void: out[0] = _meshes(goods_range), "town mesh: surfaces")
+		made = out[0]
+		_mats_ready.clear()
+	if not is_instance_valid(parent):
+		_surfaces.clear()
+		_shapes.clear()
+		return null
+	return _commit_nodes(parent, node_name, cast_shadows, goods_range, made)
+
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+var _mats_ready := {}   # key -> material, looked up before a worker builds the meshes
+
+
+## The meshes alone (pure work, safe on a worker): [main, small goods].
+func _meshes(goods_range: float) -> Array:
+	var am := ArrayMesh.new()
+	var small := ArrayMesh.new() if goods_range > 0.0 else am
+	for key: String in _surfaces:
+		if not (key in TownMats.GOODS or key in TownMats.GOODS_GLASS):
+			_add_surface(small if key in TownMats.SMALL else am, key, _surfaces[key], _surfaces[key].get("c", PackedColorArray()))
+	_add_merged(small, "goods", TownMats.GOODS)
+	_add_merged(small, "goods_glass", TownMats.GOODS_GLASS)
+	return [am, small]
+
+
+func _commit_nodes(parent: Node, node_name: String, cast_shadows: bool, goods_range: float, made: Array) -> MeshInstance3D:
+	var mi: MeshInstance3D = null
+	if not made.is_empty():
+		var am: ArrayMesh = made[0]
+		var small: ArrayMesh = made[1]
 		mi = MeshInstance3D.new()
 		mi.name = node_name
 		mi.mesh = am
