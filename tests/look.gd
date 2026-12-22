@@ -14,6 +14,7 @@ extends SceneTree
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
 ##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
+##                 --meet=1: 4 m in front of it at a standing player's eye height, as it comes at you
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -157,7 +158,10 @@ func _mob_shots() -> void:
 		var way: Vector3 = (shots[0][1] - spot) * Vector3(1, 0, 1)
 		var eye := m.global_position + way.normalized() * (2.0 + size.y * 1.3 + size.x * 1.3)
 		eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + maxf(1.7, size.y * 0.5)
-		m.rotation.y = atan2(-way.x, -way.z) + 0.6
+		m.rotation.y = atan2(-way.x, -way.z) + (0.0 if args.has("meet") else 0.6)
+		if args.has("meet"):
+			eye = m.global_position + way.normalized() * (4.0 + size.x * 0.5)
+			eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + 1.65
 		for hour: String in args.hours.split(","):
 			await _shoot("%s_%sh" % [id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
 		m.queue_free()
