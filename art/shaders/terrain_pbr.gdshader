@@ -290,7 +290,7 @@ void fragment() {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
 		g = hblend(g, sand, shore * (1.0 - rockiness), blend_sharpness);
-		wet = max(wet, wc.w * (1.0 - rockiness) * smoothstep(1.5, 0.5, p.y + jitter * 0.8) * 0.8);
+		wet = max(wet, wc.w * (1.0 - rockiness) * max(smoothstep(1.5, 0.5, p.y + jitter * 0.8) * 0.8, 0.30 * smoothstep(0.42, 0.62, nb.r)));      // the sea's edge, and hollows that never dry
 	}
 
 	// Rock on steep faces.

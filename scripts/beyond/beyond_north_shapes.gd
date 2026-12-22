@@ -98,6 +98,75 @@ static func salt_chimney(seed_value: int, mat: Material) -> ArrayMesh:
 	return BeyondShapes.compose(parts)
 
 
+## Where the pan has buckled: broken plates of salt shoved up on edge, leaning
+## on each other, rose and grey in section like the ground they came from.
+static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ridge := rng.randf() * TAU
+	for k in 6 + seed_value % 4:
+		var tall := rng.randf_range(2.6, 5.4) * (1.0 if k < 3 else 0.5)
+		var wide := tall * rng.randf_range(0.7, 1.1)
+		var thick := rng.randf_range(0.18, 0.32)
+		var along := (k - 1.0) * 1.1 if k < 3 else rng.randf_range(-3.6, 3.6)
+		var off := rng.randf_range(-0.4, 0.4) if k < 3 else rng.randf_range(-1.8, 1.8)
+		var foot := Vector3(cos(ridge) * along - sin(ridge) * off, -0.5, sin(ridge) * along + cos(ridge) * off)
+		var turn := Basis(Vector3.UP, -ridge + rng.randf_range(-0.45, 0.45)) * Basis(Vector3.RIGHT, rng.randf_range(0.25, 0.85) * (1.0 if k % 2 else -1.0)) * Basis(Vector3.BACK, rng.randf_range(-0.3, 0.3))
+		# Its outline: a cracked cell of the pan, four to six sharp corners, the edges between them chipped.
+		var corners := []
+		var sides := 4 + rng.randi() % 3
+		var spin := rng.randf() * TAU
+		for i in sides:
+			var a := spin + TAU * (i + rng.randf_range(-0.28, 0.28)) / sides
+			corners.append(Vector2(cos(a) * wide * 0.56, 0.5 * tall + sin(a) * tall * 0.62) * Vector2(rng.randf_range(0.85, 1.1), 1.0))
+		var rim := []
+		for i in sides:
+			var a: Vector2 = corners[i]
+			var b: Vector2 = corners[(i + 1) % sides]
+			rim.append(a)
+			for t: float in [0.35, 0.62]:
+				rim.append(a.lerp(b, t) + (Vector2(0, 0.5 * tall) - a.lerp(b, 0.5)) * rng.randf_range(-0.03, 0.09))
+		var n := rim.size()
+		var bands := [[-0.5, 0.975, Color(0.78, 0.74, 0.76)], [-0.36, 1.0, Color(0.88, 0.76, 0.74)], [0.05, 0.985, Color(0.76, 0.74, 0.78)], [0.36, 1.0, Color(0.95, 0.92, 0.91)], [0.5, 0.975, Color(0.97, 0.95, 0.94)]]
+		var mid := Vector2(0, 0.5 * tall)
+		var at := func(b: Array, i: int) -> Vector3:
+			var q: Vector2 = mid + ((rim[i % n] as Vector2) - mid) * float(b[1])
+			return foot + turn * Vector3(q.x, q.y, float(b[0]) * thick)
+		var tri := func(a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+			var nor := (c - a).cross(b - a).normalized()
+			for v: Vector3 in [a, b, c]:
+				st.set_normal(nor)
+				st.set_color(col)
+				st.add_vertex(v)
+		for i in n:
+			for j in bands.size() - 1:
+				var c: Color = bands[j + 1][2]
+				var p0: Vector3 = at.call(bands[j], i)
+				var p1: Vector3 = at.call(bands[j], i + 1)
+				var p2: Vector3 = at.call(bands[j + 1], i)
+				var p3: Vector3 = at.call(bands[j + 1], i + 1)
+				tri.call(p0, p2, p1, c)
+				tri.call(p1, p2, p3, c)
+			for face: Array in [[bands[0], false], [bands[4], true]]:
+				var inner := [face[0][0] * (1.0 + 0.07 * sin(i * 2.1 + k)), 0.5, face[0][2]]
+				var next := [face[0][0] * (1.0 + 0.07 * sin(((i + 1) % n) * 2.1 + k)), 0.5, face[0][2]]
+				var c: Color = (face[0][2] as Color).darkened(0.04 * absf(sin(i * 1.7 + k)))
+				var a0: Vector3 = at.call(face[0], i)
+				var a1: Vector3 = at.call(face[0], i + 1)
+				var b0: Vector3 = at.call(inner, i)
+				var b1: Vector3 = at.call(next, i + 1)
+				var heart: Vector3 = foot + turn * Vector3(mid.x, mid.y, float(face[0][0]) * thick)
+				if face[1]:
+					tri.call(a0, b0, a1, c); tri.call(a1, b0, b1, c); tri.call(b0, heart, b1, c)
+				else:
+					tri.call(a0, a1, b0, c); tri.call(a1, b1, b0, c); tri.call(b0, b1, heart, c)
+	st.index()
+	var crust := BeyondShapes.lathe([[-0.35, 4.4, Color(0.80, 0.78, 0.82)], [0.02, 3.6, Color(0.93, 0.91, 0.90)], [0.16, 2.2, Color(0.95, 0.93, 0.92)], [0.26, 0.8, Color(0.95, 0.93, 0.92)]], 17, seed_value + 5, 0.6)
+	return BeyondShapes.compose([[st.commit(), Vector3.ZERO, mat], [crust, Vector3.ZERO, mat]])
+
+
 ## A sea stack: what the waves left of a cliff, undercut at the waterline and
 ## broken into ledges, 20 to 34 m tall.
 static func sea_stack(seed_value: int, mat: Material) -> ArrayMesh:

@@ -37,7 +37,7 @@ const MOODS := {
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
 	# North of the Hushback Mountains.
 	B.EVERFALL: {"fog": Color(0.88, 0.70, 0.52), "density": 0.0011, "horizon": Color(0.95, 0.80, 0.62),
-		"sun": Color(1.0, 0.82, 0.56), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}},
+		"sun": Color(1.0, 0.82, 0.56), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}, "moonlit": 1.35},
 	B.SALTMIRROR: {"fog": Color(0.86, 0.84, 0.92), "density": 0.00042, "horizon": Color(0.96, 0.86, 0.90),
 		"sun": Color(1.0, 0.95, 0.92), "sun_energy": 1.4, "ambient": 1.1, "fx": {"dust": 0.2}},
 	# Day never comes here: "dark" 1 turns the sky to midnight (DayNight.gloom),
@@ -45,7 +45,7 @@ const MOODS := {
 	B.NIGHTFOLD: {"fog": Color(0.56, 0.72, 1.20), "density": 0.0011, "horizon": Color(0.66, 0.78, 1.25),
 		"sun": Color(0.90, 0.98, 1.0), "sun_energy": 2.1, "ambient": 2.1, "fx": {"spores": 1.0}, "dark": 1.0},
 	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
-		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}},
+		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}, "moonlit": 2.4},
 }
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
@@ -139,7 +139,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 			counts[b] = counts.get(b, 0) + 1
 			n += 1
 	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
-		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "fx": {}}
+		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "moonlit": 0.0, "fx": {}}
 	for b in counts:
 		var w := float(counts[b]) / n
 		var m: Dictionary = MOODS[b]
@@ -150,6 +150,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 		out.sun_energy += m.sun_energy * w
 		out.ambient += m.ambient * w
 		out.dark += float(m.get("dark", 0.0)) * w
+		out.moonlit += float(m.get("moonlit", 1.0)) * w
 		for kind in m.fx:
 			out.fx[kind] = out.fx.get(kind, 0.0) + m.fx[kind] * w
 	# High ground: thinner air, a little snow on any summit.
@@ -187,6 +188,8 @@ func _apply() -> void:
 		_clock = scene.get_node_or_null("DayNight")
 	if _clock:
 		_clock.set("gloom", _cur.dark)
+	# Black sand and red leaves throw little moonlight back: more of it there, at night only.
+	var moonlit := lerpf(1.0, _cur.moonlit, WorldTime.night_amount(WorldTime.hour()))
 	_read_env()   # DayNight may have swapped in its own copy
 	var fog_tint := _tint(_cur.fog, NEUTRAL.fog)
 	if not weather.is_empty():
@@ -197,7 +200,7 @@ func _apply() -> void:
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
-		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * float(weather.get("ambient", 1.0)))
+		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * moonlit * float(weather.get("ambient", 1.0)))
 		var sky := _sky_mat()
 		if sky:
 			var hz = sky.get_shader_parameter("horizon_color")
@@ -213,7 +216,7 @@ func _apply() -> void:
 						lerpf(clear, float(weather.get("cloud", clear)), float(weather.get("amount", 0.0))) / clear))
 	if sun:
 		sun.light_color = _put("sun", _base("sun", sun.light_color), _tint(_cur.sun, NEUTRAL.sun))
-		sun.light_energy = _put("sun_energy", _base("sun_energy", sun.light_energy), _cur.sun_energy / NEUTRAL.sun_energy * float(weather.get("sun", 1.0)))
+		sun.light_energy = _put("sun_energy", _base("sun_energy", sun.light_energy), _cur.sun_energy / NEUTRAL.sun_energy * moonlit * float(weather.get("sun", 1.0)))
 	for kind in _fx:
 		var p: GPUParticles3D = _fx[kind]
 		var r: float = clampf(_cur.fx.get(kind, 0.0), 0.0, 1.0)
