@@ -104,7 +104,7 @@ func _initialize() -> void:
 			var tm := TownMesh.new()
 			var rng := RandomNumberGenerator.new()
 			rng.seed = i
-			TownProps.stall(tm, p, 0.0, "cloth_red", WARES[i], rng)
+			TownProps.stall(tm, p, 0.0, WARES[i], rng)
 			tm.commit(world, "Stall_" + WARES[i])
 			shots.append(["stall_" + WARES[i], p + Vector3(1.0, 2.0, 4.2), p + Vector3(0, 1.2, 0)])
 	for i in 4:

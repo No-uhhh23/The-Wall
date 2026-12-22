@@ -238,6 +238,13 @@ static func get_mat(key: String) -> Material:
 		var opts: Dictionary = (b[4] as Dictionary).duplicate()
 		opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
 		m = _surface([P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
+	elif key == "canvas":       # the market's old cloth, its dye in the vertices (MarketStall)
+		var cm := ShaderMaterial.new()
+		cm.shader = load("res://art/shaders/market_cloth.gdshader")
+		cm.set_shader_parameter("translucency", 0.55)
+		cm.set_shader_parameter("translucency_color", Color(1.0, 0.86, 0.62))
+		cm.set_shader_parameter("rim_strength", 0.08)
+		m = cm
 	elif key == "pottery":
 		var pm := ShaderMaterial.new()
 		pm.shader = load("res://art/shaders/pottery.gdshader")

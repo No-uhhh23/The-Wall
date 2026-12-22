@@ -18,6 +18,8 @@ const Foley := preload("res://scripts/polish/foley.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
+## How far behind their stall's mark (1.2 m out from its middle) a keeper stands.
+const STALL_STEP := 1.12
 ## Counters close for the night, but a bell on them wakes the keeper: nobody
 ## coming home late with a full pack is turned away.
 const CLOSES := 22.0
@@ -94,7 +96,7 @@ func _find_stands() -> void:
 			var toward_street: Vector3 = l.get_meta("facing")
 			toward_street.y = 0.0
 			toward_street = toward_street.normalized()
-			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * 1.4
+			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * STALL_STEP
 			p.y = _ground(town, p)
 			stands.append({"shop": shop, "pos": p, "yaw": atan2(-toward_street.x, -toward_street.z), "body": null})
 

@@ -1477,10 +1477,13 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 	var b := 0.64                      # back row
 	var back := -0.94
 	var side := Vector3(-w / 2 - 0.55, 0, 1.1)
-	var cloth: String = {"plate": "cloth_crimson", "loot": "cloth_gold", "relics": "cloth_purple", "maps": "cloth_blue",
-		"gems": "cloth_blue", "charms": "cloth_purple", "brews": "cloth_green", "rations": "cloth_cream", "bolts": "cloth_green"}.get(kind, "")
-	if cloth != "":
-		_runner(tm, w * 0.36, top + 0.009, cloth)
+	# [dye, weave, how much of the counter, where its middle is]
+	var cloth: Array = {"plate": [Color(0.36, 0.10, 0.10), 5, 0.62, -0.1], "loot": [Color(0.50, 0.38, 0.20), 4, 0.5, 0.3], "relics": [Color(0.27, 0.12, 0.28), 5, 0.74, 0.0],
+		"maps": [Color(0.18, 0.25, 0.35), 0, 0.56, -0.25], "gems": [Color(0.14, 0.16, 0.26), 5, 0.72, 0.05], "charms": [Color(0.30, 0.16, 0.32), 4, 0.66, 0.0],
+		"brews": [Color(0.30, 0.34, 0.20), 2, 0.6, 0.1], "rations": [Color(0.72, 0.65, 0.50), 4, 0.66, 0.05], "bolts": [Color(0.36, 0.30, 0.20), 0, 0.45, 0.1],
+		"cloth": [Color(0.66, 0.58, 0.44), 0, 0.5, 0.2]}.get(kind, [])
+	if not cloth.is_empty():
+		load("res://scripts/outpost/town/market_stall.gd").runner(tm, w * 0.5 * float(cloth[2]), top + 0.002, cloth[0], cloth[1], w * 0.5 * float(cloth[3]), w)
 	match kind:
 		"plate":
 			for x: float in [-0.55, 0.5]:
@@ -1736,24 +1739,3 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			_zoom(tm, Vector3(-0.05, top + 0.3, 0.68))
 			heater_shield(tm, Vector3(-0.05, top + 0.3, 0.68), 0, "cloth_crimson", 0.75)
 			tm.pop()
-
-
-## A cloth over the middle of the counter, its end hanging down the front in folds.
-static func _runner(tm: TownMesh, half: float, top: float, mat: String) -> void:
-	var n := 20
-	var prof := [Vector2(0.52, 0.0), Vector2(1.40, 0.0), Vector2(1.442, -0.012), Vector2(1.455, -0.06), Vector2(1.46, -0.34)]
-	for j in prof.size() - 1:
-		for i in n:
-			var q := []
-			var nr := []
-			var uv := []
-			for c: Array in [[i, j + 1], [i + 1, j + 1], [i + 1, j], [i, j]]:
-				var t: float = float(c[0]) / n
-				var p: Vector2 = prof[c[1]]
-				var hang := 1.0 if c[1] == prof.size() - 1 else 0.0
-				var x := -half + 2.0 * half * t
-				var fold := sin(t * 34.0) * 0.016 * hang
-				q.append(Vector3(x, top + 0.002 + p.y + sin(t * 9.0) * 0.02 * hang, p.x + fold))
-				nr.append(Vector3(-cos(t * 34.0) * 0.4 * hang, 1.0, 0.0).normalized() if c[1] < 2 else Vector3(-cos(t * 34.0) * 0.4 * hang, 0.15, 1.0).normalized())
-				uv.append(Vector2(t * 3.0, clampf(float(c[1]) / (prof.size() - 1), 0.0, 1.0) * 0.98))
-			tm.quad(q[0], q[1], q[2], q[3], mat, uv, nr)
