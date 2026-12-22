@@ -88,7 +88,7 @@ func _load_scene() -> void:
 			await process_frame
 	else:
 		var town := scene.find_child("Town", true, false) as TownBuilder
-		while town.buildings.size() < 40 or town.cache_status == "":
+		while town.buildings.size() < 39 or town.cache_status == "":
 			await process_frame
 	var p: Node = scene.get("player") if scene.get("player") else scene.get_node_or_null("Player")
 	if p:      # nobody kills them (a dead player is sent home, and the land with them)

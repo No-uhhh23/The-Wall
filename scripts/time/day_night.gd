@@ -347,30 +347,53 @@ func update_now() -> void:
 ## outdoors (under the outpost, the beyond's spawns, landmarks and small places), never the
 ## Wall's lightning, combat flashes or rooms inside buildings.
 func _scan_lamps() -> void:
-	var roots: Array = []
+	# A walk over the whole town (thousands of nodes) took 40-100 ms in one
+	# frame, every 20 s in play too: now it goes a couple of ms a frame.
+	if _scanning:
+		return
+	_scanning = true
+	var stack: Array = []
 	for n in ["Outpost", "Spawns", "Landmarks", "Structures", "Town"]:
 		var r := scene.get_node_or_null(n)
 		if r:
-			roots.append(r)
-	for r in roots:
-		for l in (r as Node).find_children("*", "OmniLight3D", true, false) + (r as Node).find_children("*", "SpotLight3D", true, false):
-			if _seen.has(l):
-				continue
-			if _is_excluded(l):
-				_add_room(l)
-				continue
-			_seen[l] = true
-			# Firelight only; magic lights (shaft beacons, runes) glow the same day and night.
-			var lc := (l as Light3D).light_color
-			if lc.r < 0.8 or lc.b > lc.g:
-				continue
-			_lamps.append([l, (l as Light3D).light_energy])
-		for g in (r as Node).find_children("*", "GeometryInstance3D", true, false):
-			if _seen.has(g) or _is_excluded(g, false):
-				continue
-			_seen[g] = true
+			stack.append_array(r.get_children())
+	var until := Time.get_ticks_usec() + SCAN_SLICE_USEC
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if not is_instance_valid(n):
+			continue
+		stack.append_array(n.get_children())
+		if n is OmniLight3D or n is SpotLight3D:
+			_scan_light(n as Light3D)
+		elif n is GeometryInstance3D and not _seen.has(n) and not _is_excluded(n, false):
+			_seen[n] = true
 			# Inside a building only the window glass counts (its glow shows outside).
-			_collect_glows(g as GeometryInstance3D, _is_excluded(g))
+			_collect_glows(n as GeometryInstance3D, _is_excluded(n))
+		if Time.get_ticks_usec() > until:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				_scanning = false
+				return
+			until = Time.get_ticks_usec() + SCAN_SLICE_USEC
+	_scanning = false
+
+
+const SCAN_SLICE_USEC := 2000
+var _scanning := false
+
+
+func _scan_light(l: Light3D) -> void:
+	if _seen.has(l):
+		return
+	if _is_excluded(l):
+		_add_room(l)
+		return
+	_seen[l] = true
+	# Firelight only; magic lights (shaft beacons, runes) glow the same day and night.
+	var lc := l.light_color
+	if lc.r < 0.8 or lc.b > lc.g:
+		return
+	_lamps.append([l, l.light_energy])
 
 
 ## A lamp or hearth inside a town house that goes to bed (TownBuilding "town_bed").

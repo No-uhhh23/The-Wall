@@ -290,7 +290,7 @@ static func ground(near: Node3D, center: Vector3, radius: float, col: Color, sec
 ## once on a speck beside `near`. Called on arrival, behind the loading screen.
 static func warm(near: Node3D) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
-	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod")]
+	var jobs: Array[Callable] = [ribbon_mesh, blade, wave_mesh, missile_mesh.bind("shard"), missile_mesh.bind("pod"), LootBag._shared]
 	for i in 3:
 		jobs.append_array([thorn.bind(i), splinter.bind(i), rock_fang.bind(i)])
 	if SkillRuntime.has(&"life_worldbloom"):

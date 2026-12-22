@@ -6,6 +6,17 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The Cathedral (Dec 22, was the Chapel)
+- `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
+  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+- `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
+  (a window's number gives its size; + 100 is the same glass from the street, lit at night).
+- Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
+- `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
+  the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 17 draws at 200 m.
+- Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
+
 ## The town drawn cheaper; fires redrawn (Dec 22)
 - Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
 - Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from
@@ -19,6 +30,10 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
   `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
   counter at noon on day 7 and Holt trades.
+- Needle & Hem (`Tailor`) is out of town at Noah's wish: `TownBuilder.GONE`. Its plot still counts while the town is planned,
+  so nothing else moved, and `_plant_plot()` makes it a small garden (`LanternGarden`). Seraphine's mornings and Thessaly's
+  afternoons are there now. Nobody ever sold anything in the shop. Take the name out of `GONE` to bring the house back
+  (and 39 -> 40 in `budget_check.gd` and `town_cost.gd`). The town has 39 buildings.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
@@ -931,7 +946,7 @@ the ring road. The header comment in `town_builder.gd` has the map.
   spinning rune rings) on the plaza, sky lanterns over Lantern Way, the
   Moonwell with standing stones and motes, chimney smoke (`TownFx`), windmill
   sails and bobbing lanterns (`TownAnim`).
-- Places: Market (14 stalls + bakery, tailor, apothecary, scribe, fletcher),
+- Places: Market (14 stalls + bakery, apothecary, scribe, fletcher),
   plaza (Loot Exchange, The Last Hearth inn, runesmith), forge quarter
   (Emberforge, Wallstone Armory, Stash House, training yard, duel ring,
   windmill), east (bunkhouses, The Ledge tavern, Steamhollow baths),
@@ -2931,8 +2946,10 @@ its chest half in the air, and volcanoes that were invisible from below.
 - Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
   Fine for the gallery, too slow for the whole land.
-- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
-  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+- SOLVED: the flat brown oval on the Basilisk Burrow's hill was a "sand drift"
+  piece (`_crag` in plain `sand_plain`) that stuck out where the hill is steep.
+  PR 181 replaced it with stones. To chase a screenshot, look at the version
+  that was being played, not only at main.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

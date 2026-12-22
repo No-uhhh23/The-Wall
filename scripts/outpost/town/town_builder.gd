@@ -54,6 +54,10 @@ const STALLS := [
 	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
 	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
 ]
+## Houses taken out of town at Noah's wish. Their plot is still counted while the town is planned, so that
+## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
+const GONE: Array[String] = ["Tailor"]
+const PLOT_NAMES := {"Tailor": "LanternGarden"}
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
@@ -109,11 +113,13 @@ func build(shaft_xs: Array) -> void:
 	_define_stream()
 	var specs := _building_specs()
 	_claim_footprints(specs)
+	_outgrow(specs)
 	_plan_stalls()
 	_map_ways(specs)
 	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
 		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
+	var standing := specs.filter(func(s: Dictionary) -> bool: return not s.name in GONE)
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
 	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
@@ -132,7 +138,7 @@ func build(shaft_xs: Array) -> void:
 			await Pace.rest("town: save grids")
 	var td := Time.get_ticks_msec()
 	await Pace.rest("town: ground grids")
-	if use_cache and await _load_cache(key, specs):
+	if use_cache and await _load_cache(key, standing):
 		cache_status = "cached"
 		_grow_plants()
 		await Pace.rest("town: plants")
@@ -144,7 +150,7 @@ func build(shaft_xs: Array) -> void:
 	await _build_ground()
 	await Pace.rest("town: ground meshes")
 	var t1 := Time.get_ticks_msec()
-	for s in specs:
+	for s in standing:
 		buildings.append(await TownBuilding.build(self, s))
 		await Pace.rest("town: building")
 	anim.rescan(self)      # rune rings, clock hands, the armillary sphere
@@ -212,17 +218,21 @@ func _grow_plants() -> void:
 ## The ground every building, doorstep and yard takes up.
 func _claim_footprints(specs: Array) -> void:
 	for s in specs:
-		footprints.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)])
-		# and the ground in front of the door, so no ruin or lamp blocks the way in
-		var hd: float = (s.w if s.get("round", false) else s.d) / 2
-		var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
-		footprints.append([Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)])
+		footprints.append_array(_plot_of(s))
 	for s in specs:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			footprints.append(yard)
 	footprints.append([PlayersStage.ROOM_AT, PlayersStage.ROOM, 0.0])
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
+
+
+func _plot_of(s: Dictionary) -> Array:
+	# and the ground in front of the door, so no ruin or lamp blocks the way in
+	var hd: float = (s.w if s.get("round", false) else s.d) / 2
+	var dl := Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(s.get("door_x", 0.0), 0, hd + 1.6)
+	return [[Vector2(s.pos.x, s.pos.z), Vector2(s.w / 2, (s.w if s.get("round", false) else s.d) / 2), deg_to_rad(s.yaw)],
+		[Vector2(s.pos.x + dl.x, s.pos.z + dl.z), Vector2(1.6, 1.7), deg_to_rad(s.yaw)]]
 
 
 static func in_open_front(p: Vector2) -> bool:
@@ -491,6 +501,8 @@ func _snap(spec: Dictionary, gap: float = 2.5) -> Dictionary:
 		spec.yaw = rad_to_deg(atan2(to_road.x, to_road.y)) + _rng.randf_range(-4, 4)
 	# stands at the level of the ground before its door
 	var front := center + Vector2(sin(deg_to_rad(spec.yaw)), cos(deg_to_rad(spec.yaw))) * (d / 2.0 + gap)
+	if spec.has("old"):      # where its middle was when it was smaller (_outgrow)
+		spec.old_at = nr.p - to_road * (nr.w / 2.0 + gap + spec.old[1] / 2.0)
 	spec.pos = Vector3(center.x, Levels.smooth(front.x, front.y), center.y)
 	return spec
 
@@ -565,8 +577,9 @@ func _building_specs() -> Array:
 		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue", "trade_look": "cartographer", "roof_form": "open"})
 	B.append({"name": "RelicVault", "floor_mat": "vault_floor", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
 		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
-	B.append({"name": "Chapel", "stone_floor": true, "window_h": 2.5, "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
-		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false})
+	# (cathedral.gd builds it; "old" is the plot of the chapel it replaced, see _old_plots)
+	B.append({"name": "Chapel", "title": "Cathedral", "at": Vector2(-96, -166), "w": 18.4, "d": 26, "old": [9, 13], "floors": 1, "kind": "cathedral", "turret": 1,
+		"wall": "minster_wall", "chimney": false, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false, "green": false, "flowers": false})
 	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
 		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "flowers": false, "hood": false, "green": false})
 	B.append({"name": "WardenLodge", "title": "Shaft Wardens\nask which shaft goes where", "at": Vector2(18, -176), "w": 9, "d": 7, "floors": 2, "kind": "warden",
@@ -668,6 +681,10 @@ func _stamp_all(specs: Array) -> void:
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
 		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
+		if s.name in GONE:      # the path goes on to the bench
+			for k in 10:
+				var on := c2 + Vector2(0, float(s.d) / 2 + 2.0 - k * 0.7).rotated(-deg_to_rad(s.yaw))
+				ground.stamp_paint(on.x, on.y, 0.9 if k < 7 else 1.5, 0, 0.8)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
 		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
@@ -1533,7 +1550,70 @@ func _build_lamps_and_lanterns() -> void:
 		anim.bob(l, _rng.randf_range(0.2, 0.5), _rng.randf_range(0.4, 0.8), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3))
 
 
+## A house that outgrew its plot ("old" in its spec: how big it was) must not send
+## every tree in town somewhere else. The dice below see the plot as it was, and
+## whatever they put where the house stands now goes to `spare`, unused.
+var _outgrown: Array = []      # [its plot now, its plot then], each [house, doorstep, yard]
+
+
+func _outgrow(specs: Array) -> void:
+	_outgrown.clear()
+	for s: Dictionary in specs:
+		if s.has("old"):
+			var was := s.duplicate()
+			was.w = s.old[0]
+			was.d = s.old[1]
+			was.pos = Vector3(s.old_at.x, s.pos.y, s.old_at.y)
+			_outgrown.append([_plot_of(s) + [_yard_of(s)], _plot_of(was) + [_yard_of(was)]])
+
+
+func _plots_before() -> Array:
+	return footprints.map(func(f: Array) -> Array:
+		for o: Array in _outgrown:
+			var i: int = o[0].find(f)
+			if i >= 0:
+				return o[1][i]
+		return f)
+
+
+static func _off_plot(p: Vector2, c: Vector2, half: Vector2, yaw: float) -> float:
+	var d := (p - c).rotated(yaw).abs() - half
+	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
+
+
+## Is there a grown house, or its yard, within r of p?
+func _built_over(p: Vector2, r: float) -> bool:
+	return _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
+
+
+## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
+func _no_planting(x: float, z: float, most: float) -> bool:
+	var p := Vector2(x, z)
+	if not _built_over(p, 11.0):
+		return ground._cell(ground.flat, x, z) > most or ground.relief(x, z) > 1.1
+	# beside a grown house: as flat as its old plot and the street would make it
+	var x0 := floorf(x)
+	var z0 := floorf(z)
+	return lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
+
+
+func _flat_before(x: float, z: float) -> float:
+	var p := Vector2(x, z)
+	var f := 0.0
+	for o: Array in _outgrown:
+		var was: Array = o[1]
+		f = maxf(f, 1.0 - smoothstep(0.0, 9.0, _off_plot(p, was[0][0], (was[0][1] as Vector2) + Vector2(1.5, 1.5), was[0][2])))
+		if not was[2].is_empty():
+			f = maxf(f, 1.0 - smoothstep(0.0, 6.0, _off_plot(p, was[2][0], (was[2][1] as Vector2) + Vector2(0.6, 0.6), was[2][2])))
+	var street := nearest_road(p)
+	return maxf(f, 1.0 - smoothstep(float(street.w) / 2.0 + 1.0, float(street.w) / 2.0 + 6.0, street.dist))
+
+
 func _build_nature() -> void:
+	var now := footprints
+	footprints = _plots_before()
+	var spare := TownMesh.new()
+	spare.plants = []
 	var tm := TownMesh.new()
 	tm.plants = _plants
 	var kinds_town := ["oak", "oak", "autumn", "blossom", "poplar", "gold", "oak"]
@@ -1545,9 +1625,7 @@ func _build_nature() -> void:
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-184, 34)
 		var p := Vector2(x, z)
-		if ground._cell(ground.flat, x, z) > 0.2 or ground._cell(ground.carve, x, z) > 0.1:
-			continue
-		if _hits_footprint(p, 4.0) or ground.relief(x, z) > 1.1 or _in_homestead(p):
+		if ground._cell(ground.carve, x, z) > 0.1 or _hits_footprint(p, 4.0) or _no_planting(x, z, 0.2) or _in_homestead(p):
 			continue
 		var ok := true
 		for q in placed:
@@ -1566,28 +1644,28 @@ func _build_nature() -> void:
 			kind = "blossom" if _rng.randf() < 0.6 else "oak"
 		elif absf(x) > 200:
 			kind = "pine" if _rng.randf() < 0.5 else "autumn"
-		TownProps.tree(tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
-	await load("res://scripts/outpost/town/wood_edge.gd").grow(self, tm, placed)
+		TownProps.tree(spare if _built_over(p, 4.0) else tm, Vector3(x, _gy(x, z), z), _rng, kind, _rng.randf_range(0.85, 1.35))
+	await load("res://scripts/outpost/town/wood_edge.gd").grow(self, tm, placed, spare)
 	# bushes, flowers, rocks, mushrooms
 	var flowers := ["", "leaf_blossom", "leaf_gold", ""]
 	for i in 320:
 		await Pace.rest("town: bushes and rocks")
 		var x := _rng.randf_range(-258, 258)
 		var z := _rng.randf_range(-186, 34)
-		var f := ground._cell(ground.flat, x, z)
+		var to := spare if _built_over(Vector2(x, z), 1.5) else tm
 		if ground._cell(ground.carve, x, z) > 0.5:
 			if _rng.randf() < 0.3:
 				TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.3, 0.7))
 			continue
-		if f > 0.9 or _hits_footprint(Vector2(x, z), 1.5) or ground.relief(x, z) > 1.1 or _in_homestead(Vector2(x, z)):
+		if _hits_footprint(Vector2(x, z), 1.5) or _no_planting(x, z, 0.9) or _in_homestead(Vector2(x, z)):
 			continue
 		var roll := _rng.randf()
 		if roll < 0.55:
-			TownProps.bush(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.7, 1.3), flowers[_rng.randi() % flowers.size()])
+			TownProps.bush(to, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.7, 1.3), flowers[_rng.randi() % flowers.size()])
 		elif roll < 0.8:
-			TownProps.rock(tm, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.4, 1.4))
+			TownProps.rock(to, Vector3(x, _gy(x, z), z), _rng, _rng.randf_range(0.4, 1.4))
 		else:
-			TownProps.mushrooms(tm, Vector3(x, _gy(x, z), z), _rng, z < -150 or _rng.randf() < 0.2)
+			TownProps.mushrooms(to, Vector3(x, _gy(x, z), z), _rng, z < -150 or _rng.randf() < 0.2)
 	# flower beds along house walls
 	for f in footprints:
 		var c: Vector2 = f[0]
@@ -1597,8 +1675,12 @@ func _build_nature() -> void:
 		var side := 1.0 if _rng.randf() < 0.5 else -1.0
 		var local := Vector2(side * (half.x + 0.7), _rng.randf_range(-half.y * 0.5, half.y * 0.5))
 		var wp: Vector2 = c + local.rotated(-f[2])
-		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
+		TownProps.bush(spare if _built_over(wp, 0.4) else tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
+	footprints = now
 	await Pace.rest("town: flower beds")
+	for s in _building_specs():
+		if s.name in GONE:
+			_plant_plot(tm, s)
 	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
@@ -1607,6 +1689,39 @@ func _build_nature() -> void:
 	list.set_meta("plants", _plants)
 	add_child(list)
 	await _build_grass()
+
+
+## A little garden where a house used to be: a bench under a blossom tree at the end of the old door path,
+## shrubs and flowers round the edge, grass over the rest.
+func _plant_plot(tm: TownMesh, s: Dictionary) -> void:
+	var c := Vector2(s.pos.x, s.pos.z)
+	var turn := deg_to_rad(s.yaw)
+	var yard := _yard_of(s)
+	footprints = footprints.filter(func(f: Array) -> bool:      # so grass grows here
+		return (f[0] as Vector2).distance_to(c) > 0.1 and (yard.is_empty() or (f[0] as Vector2).distance_to(yard[0]) > 0.1))
+	var at := func(x: float, z: float) -> Vector3:
+		var p := c + Vector2(x, z).rotated(-turn)
+		return Vector3(p.x, _gy(p.x, p.y), p.y)
+	var r := RandomNumberGenerator.new()      # its own, so nothing else in town moves
+	r.seed = hash(s.name) + town_seed
+	var w: float = s.w / 2.0
+	var d: float = s.d / 2.0
+	TownFurniture.bench(tm, at.call(0.0, -1.5), s.yaw, 2.0)
+	TownProps.tree(tm, at.call(-2.6, -2.7), r, "blossom", 0.95)
+	TownProps.tree(tm, at.call(w - 0.4, -0.9), r, "gold", 0.75)
+	for x: float in [-w - 0.4, -0.7, 0.9, 2.6, w + 0.3]:
+		TownProps.bush(tm, at.call(x + r.randf_range(-0.3, 0.3), -d + r.randf_range(-0.2, 0.4)), r, r.randf_range(0.8, 1.2), ["", "leaf_blossom"][r.randi() % 2])
+	for side: float in [-1.0, 1.0]:
+		TownProps.bush(tm, at.call(side * (w - 0.2), r.randf_range(1.0, 2.0)), r, r.randf_range(0.7, 0.95), "leaf_gold" if side > 0.0 else "leaf_blossom")
+		for z: float in [0.6, 2.4]:
+			TownDetails.flower_clump(tm, at.call(side * r.randf_range(1.9, 2.4), z + r.randf_range(-0.3, 0.3)), r)
+		TownProps.rock(tm, at.call(side * r.randf_range(1.7, 2.0), d - 0.3), r, r.randf_range(0.3, 0.45))
+	# people who used to call at the house meet here (PeopleRoster haunts, RomanceOutpost)
+	var here := Node3D.new()
+	here.name = PLOT_NAMES.get(s.name, s.name + "Garden")
+	here.position = at.call(0.0, 0.0)
+	add_child(here)
+	marker_nodes[here.name + "_Door"] = at.call(0.0, 1.2)
 
 
 ## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
@@ -1733,7 +1848,7 @@ func _build_markers() -> void:
 		_marker(root, "%s_Door" % nm, b.door, "building_doors")
 	for k in marker_nodes:
 		var v = marker_nodes[k]
-		var group := "tour_stops" if String(k).begins_with("Tour") else ""
+		var group := "tour_stops" if String(k).begins_with("Tour") else ("building_doors" if String(k).ends_with("_Door") else "")
 		if v is Array:
 			_marker(root, k, v[0], group, v[1])
 		else:

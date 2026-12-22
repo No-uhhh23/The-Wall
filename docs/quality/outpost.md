@@ -23,7 +23,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Scribe | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | good |
-| Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Tailor | gone | taken out of town at Noah's wish (`TownBuilder.GONE`); a small garden stands there, seen from the street and above | |
 | Wallstone Armory | ok | breastplates by the door now the market's shaped ones; seen front, day 13:00; each reads as its trade, no plain faces | |
 | Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Windmill | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
@@ -54,7 +54,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Bathhouse | done | clear rippling water over a sun mosaic, steam, tiles, columns; seen 13:00 and 22:00 in the town | good |
 | Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Chapel | done | coloured windows, round window over a real altar, brass road in the aisle, votive candles; seen 13:00 and 22:00 in the town | good |
+| Chapel (Cathedral) | review | rebuilt Dec 22 at Noah's wish: ancient cathedral, carved drums, ribbed vaults with a hole, two towers, one fallen; seen 12:00 and 23:00 in the town | |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |

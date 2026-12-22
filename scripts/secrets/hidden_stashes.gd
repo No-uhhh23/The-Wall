@@ -205,6 +205,7 @@ static func build_all(scene: Node, g: BeyondWorldGen, landmarks: Node, avoid_ext
 			return null
 		if art:
 			art.toonify_tree(root.get_child(root.get_child_count() - 1))
+		BeyondReach.fit(root.get_child(root.get_child_count() - 1), BeyondReach.HIDDEN, [], 0.0, 400.0)
 		if "--secrets-debug" in OS.get_cmdline_user_args():
 			print("stash %-28s tier %d at %s (%s)" % [s.key, s.tier, Vector3(s.pos).round(), BeyondWorldGen.BIOME_NAMES[s.region]])
 		await preload("res://scripts/ui/loading/load_pace.gd").rest("stash: " + String(s.key))
