@@ -37,6 +37,9 @@ void fragment() {
 	vec3 face = mix(c, vec3(1.0), 0.42);
 	float f = 1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	vec3 lit = FRONT_FACING ? body + c * pow(f, 2.5) * 0.5 : face;
+	// light gathered by the round glass, low on the side away from the window
+	float pool = FRONT_FACING ? smoothstep(0.62, 1.0, dot(NORMAL, normalize(vec3(0.42, -0.48, 0.70)))) : 0.0;
+	lit += (c * 0.75 + 0.08) * pool * (1.0 - cloud);
 	float spark = 0.0;
 	if (stars > 0.0) {
 		vec3 g = v_at * 240.0;

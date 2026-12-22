@@ -106,7 +106,9 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     Mouse or gamepad. The button is asked every frame, never remembered. Esc asks before leaving a brew. `autoplay` plays well, for tests.
     It reads every place from `ApothecaryHome`. The house owns the pot, the brew's surface, fire and light; the station owns bottles,
     ingredients, ladle, splashes and all sounds.
-  - `bottles.gd`: nine glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders); the cork shows the quality.
+  - `bottles.gd`: nine blown-glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders). Noah wants them curved, never
+    geometric: each is a few points smoothed into one line (`outline()`), plus flat / box / flutes / ears / thread / crescent. The top shows
+    the quality: cork, dripping wax, gold bow, gold star. `_curve`, `_grid`, `_tube` make other round things too (the ladle). ~10k triangles each.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
   - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
@@ -1862,6 +1864,13 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   floor, +Z out of the front door, metres; shop floor .06, upper floor 3.955.
   `k.spot(name, p)` = places the game reads, `k.box` = what people bump into,
   `k.lamp` = light for the bake, `k.group(name, origin)` = a part that moves.
+- **Nothing with flat facets** (Noah: "more curved and less geometrical, every
+  detail of that house"): `lathe` rounds its corners and picks its sides by size,
+  `tube` by thickness and bend; petals and leaves get rounder as they get larger;
+  `props.BOTTLES` holds the eight shelf bottles.
+- **Her four door leaves** are loose parts, `rooms.parts["DoorFrontL" | "DoorFrontR" |
+  "DoorBackL" | "DoorBackR"]`: hinge at the origin, resting open, painted on both
+  sides. Turns to shut them: `SHUT` in `tests/lily_rooms_shots.gd`.
 - **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
   `surfaces_relief.webp`; `pictures.py` paints her pictures.
 - **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`
@@ -1876,7 +1885,8 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
 - **Moves by itself**: brew (`lily_brew.gdshader`), fire, flames, steam, petals,
   motes, floating candles and books, quills, a stirring spoon, moon mobile.
 - **Pictures**: `tests/lily_rooms_shots.gd -- <out> left,brew 21.5` (20 s; the
-  views are named at its top; `station:mending_draught` brews one at the bench).
+  views are named at its top, `near_*` are close-ups, `shut*` has the doors closed;
+  `station:mending_draught` brews one at the bench).
 - Not seen: from inside, the other floor is hidden except round the stair; past
   38 m the whole inside is, and the town's lit panes stand in the windows.
 

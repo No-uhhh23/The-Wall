@@ -155,6 +155,7 @@ def write(floor, k, K, res, free, out):
     for (g, s), ps in k.groups.items():
         n = np.cumsum([0] + [len(p.P) for p in ps]); P = np.vstack([p.P for p in ps]); N = np.vstack([p.N for p in ps]); F = np.vstack([p.F + o for p, o in zip(ps, n)])
         V = {q: res[q][done:done + len(P)] for q in SETS}; done += len(P)
+        if g.startswith('DoorBack'): V = {**V, 'sky': np.maximum(V['sky'], .10)}      # they stand out in the garden, where no light is baked
         W = calm(P, F, n=1, v=np.hstack([V['lamps'], V['sky'][:, :1], V['brew'][:, :1], V['magic'][:, :1]])); en = lambda v: np.sqrt(np.clip(v / LMAX, 0, 1)); D = octa(toward(P, N, K))
         lay = np.concatenate([np.full(len(p.P), p.mat) for p in ps]); C = np.c_[np.vstack([p.tint for p in ps]), lay / 255.]
         c0 = en(W[:, :4]); c1 = np.c_[en(W[:, 4:6]), D]; c2 = np.c_[np.concatenate([p.emit for p in ps]), np.concatenate([p.sway for p in ps]), np.clip(np.concatenate([p.gloss for p in ps]) / 2, 0, 1), np.ones(len(P))]
