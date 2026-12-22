@@ -6,6 +6,7 @@ uniform float width = 0.0015;
 uniform float puff = 0.0;
 uniform float tuck = 0.0;   // the body drawn in under its clothes (vrm_toon.gdshaderinc)
 uniform float skull_tuck = 0.0;
+uniform float helm_tuck = 0.0;
 uniform float puff_from_y = 0.0;
 uniform float bald_y = 0.0;
 uniform float bald_z = 0.0;
@@ -23,7 +24,7 @@ void vertex() {
 	}
 	float w = smoothstep(puff_from_y - 0.01, puff_from_y + 0.05, VERTEX.y) * clamp(1.0 - max(NORMAL.z, 0.0) * 1.3, 0.0, 1.0);
 	if (bald_y > 0.0) VERTEX -= NORMAL * bald_lie(v_model, bald_y, bald_z);
-	VERTEX += NORMAL * (width + puff * w - tuck * COLOR.g - skull_tuck * COLOR.b);
+	VERTEX += NORMAL * (width + puff * w - tuck * COLOR.g - skull_tuck * COLOR.b - helm_tuck * (1.0 - COLOR.a));
 }
 
 void fragment() {

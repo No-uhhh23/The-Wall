@@ -20,7 +20,7 @@ extends RefCounted
 ## Everything is deterministic from SEED: change SEED for a new world.
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
-const VERSION := 13
+const VERSION := 14
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -220,6 +220,7 @@ func generate(passes := true) -> void:
 		_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
 		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
+	_by_rows(_break_row, "beyond cliffs")
 	_find_arrivals()
 	if passes:
 		for s: StringName in arrivals:
@@ -384,6 +385,42 @@ func _soften_row(zi: int, src: PackedFloat32Array) -> void:
 			acc += (src[i - 1] + src[i + 1] + src[i - SIZE] + src[i + SIZE]) * 2.0
 			acc += src[i - SIZE - 1] + src[i - SIZE + 1] + src[i + SIZE - 1] + src[i + SIZE + 1]
 			row[xi] = acc / 16.0
+	_rows_lock.lock()
+	_rows[zi] = row
+	_rows_lock.unlock()
+
+
+## The high, steep faces nobody walks: broken into uneven ledges, with sharp
+## ribs running down them, so a mountain is not one smooth dome. Ground gentle
+## enough to walk, and the ways through, stay as they are.
+func _break_row(zi: int, src: PackedFloat32Array) -> void:
+	var row := src.slice(zi * SIZE, (zi + 1) * SIZE)
+	if zi > 1 and zi < ROWS - 2:
+		var z := zi * SPACING - NORTH
+		for xi in range(2, SIZE - 2):
+			var i := zi * SIZE + xi
+			var h := src[i]
+			if h < 34.0:
+				continue
+			# The gentlest of the slopes round here decides, so the change dies out before a road.
+			var steep := INF
+			for o: int in [0, -2, 2, -2 * SIZE, 2 * SIZE]:
+				var dx := src[i + o + 1] - src[i + o - 1]
+				var dz := src[mini(i + o + SIZE, src.size() - 1)] - src[maxi(i + o - SIZE, 0)]
+				steep = minf(steep, dx * dx + dz * dz)
+			steep = sqrt(steep) / (2.0 * SPACING)
+			if steep < 0.75:
+				continue
+			var x := xi * SPACING - HALF
+			if BeyondPlaces.WAVE.has_point(Vector2(x, z)):
+				continue
+			var w := smoothstep(0.75, 1.25, steep) * smoothstep(34.0, 80.0, h)
+			var sway := _n_hills.get_noise_2d(x * 0.8 + 900.0, z * 0.8)
+			var tall := 17.0 + 9.0 * _n_gentle.get_noise_2d(x, z + 700.0)
+			var ledge := _terrace(h + sway * 16.0, tall, 0.5) - sway * 16.0 - h
+			var rib := 0.42 - absf(_n_hills.get_noise_2d(x * 1.7, z * 1.7 - 500.0)) * 1.5
+			# On near-walls a ledge would be narrower than the 4 m grid can draw.
+			row[xi] = h + w * (ledge * 0.8 * smoothstep(2.3, 1.5, steep) + rib * 15.0)
 	_rows_lock.lock()
 	_rows[zi] = row
 	_rows_lock.unlock()

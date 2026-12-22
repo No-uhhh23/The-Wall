@@ -3,7 +3,8 @@ extends RefCounted
 ## The hand-placed wonders of the bigger land beyond and the ways through the
 ## Hushback Mountains. (Towns: BeyondWorldGen.TOWNS.) Plan and moods: docs/BIGGER_BEYOND.md.
 ##
-## To build at a place, write scripts/beyond/places/<key>.gd with
+## To build at a place, write scripts/beyond/places/<key>.gd: a script that
+## `extends BeyondPlace` (places/place.gd), or one with
 ##     static func build(root: Node3D, gen: BeyondWorldGen, beyond: Node3D) -> void
 ## (it may await). `root` stands on the ground in the middle, local -Z toward
 ## the road. It is called when the player first comes within BUILD_RANGE.

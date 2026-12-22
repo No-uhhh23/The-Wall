@@ -173,6 +173,7 @@ def outrider(o):
     """Scouts: silvered mail to the hip, a long split riding coat, a feathered sallet with a nasal."""
     L, M, F = "#6b4630", "#98a2b4", "#3f5a5c"
     Hm = o.Hm; o.head.wrap(Hm, lambda a: .62 - .50 * ss(50, 150, np.abs((a + 180) % 360 - 180)), .985, off=lambda a, v: .014 + .020 * ss(.45, .1, v), nu=32, nv=10, col=M, tc="#c08a4a", tw=.006, kind="metal", edges="t", back=True, pat="hammer")
+    o.close(Hm, .985, .014, col=M, kind="metal", pat="hammer")
     o.m = (.018, .010, 30); o.head.panel(Hm, [(0, .84, 1), (7, .70), (5, .50), (6, .36), (0, .30, 1)], sym=True, off=.018, ridge=.008, rw=12, col=M, tc="#c08a4a", tw=.003, kind="metal", res=.01); [o.head.line(Hm, q, off=.018, r=.0045, col="#c08a4a", kind="metal") for q in ([(0, .76), (0, .88), (0, .985)], [(180, .985), (180, .80), (180, .55)])]
     o.head.wrap(Hm, -.30, lambda a: .40 + 0 * a, 62, 298, off=.010, nu=24, nv=6, col="#7a8496", pat="mail", kind="metal", back=True)
     with both(o.head): o.head.gem(tuple(Hm.at(84, .60, .022)[0][0]), (1, .1, .2), r=.012, col="#c08a4a", glow=0., setting="#6b4630")
@@ -189,6 +190,7 @@ def wallwarden(o):
     """The gate wardens: slim gilded plate, crimson sash and half cape, a plumed, visored helm."""
     R, S, Hm, h = "#8e1f2c", "#a9b3c8", o.Hm, o.head
     h.wrap(Hm, lambda a: .50 - .50 * ss(60, 120, np.abs((a + 180) % 360 - 180)), .985, off=.010, nu=30, nv=10, col=S, tc=GOLD, tw=.005, kind="metal", edges="t", back=True)
+    o.close(Hm, .985, .010, col=S, kind="metal")
     o.mask([(0, .88, 1), (30, .76), (80, .70, 1), (74, .46), (54, .16), (26, -.02), (0, -.10, 1)], S, pat="filigree", ridge=.018, rw=40)
     o.slit([(6, .54, 1), (30, .60), (54, .62, 1), (44, .54), (10, .47, 1)])
     for i in range(4): o.slit([(8 + i * 9, .32 + .01 * i, 1), (11 + i * 9, .33 + .01 * i, 1), (10 + i * 7, .14, 1), (8 + i * 7, .12, 1)])
@@ -296,6 +298,7 @@ def wyrmscale(o):
     """Shed scale riveted to black steel: raked horns, spined shoulders, tails cut like wing membrane."""
     R, K, E, B = "#8a1f20", "#2a2024", "#ff7a2a", "#c98a3c"
     o.head.wrap(o.Hm, lambda a: .56 - .50 * ss(60, 120, np.abs((a + 180) % 360 - 180)), .985, off=.012, nu=30, nv=10, col=R, tc=B, tw=.005, kind="metal", pat="scale", edges="t", back=True)
+    o.close(o.Hm, .985, .012, col=R, kind="metal", pat="scale")
     o.mask([(0, .92, 1), (22, .78), (60, .72, 1), (44, .60), (14, .52), (0, .36, 1)], K, tc=B, ridge=.016, off=.018); 
     with both(o.head): o.head.panel(o.Hm, [(52, .50, 1), (94, .46, 1), (84, .16), (58, -.06, 1), (46, .10), (56, .28)], off=.016, col=K, tc=B, tw=.004, kind="metal", res=.012, back=True)
     o.horns([(.060, .082, .030, .019), (.094, .128, .000, .017), (.118, .168, -.065, .013), (.116, .196, -.135, .008), (.098, .230, -.180, .0014)], "#1c1416", "#e0a860", n=20, sides=8); o.horns([(.084, .020, .000, .011), (.112, .026, -.030, .009), (.122, .050, -.075, .001)], "#1c1416", "#c98a3c", n=9)
@@ -332,7 +335,14 @@ def pilgrim(o):
     """Ash-grey wrappings, a long stole, a veil hung from a ring so the Wall cannot learn the face."""
     Gy, D, I, Rr = "#8c857e", "#5c5652", "#d8d0c0", "#b8a070"
     o.hood(Gy, open_=56, peak=.030, off=.014, tc=I, tm=0, low=-.4); o.head.wrap(o.Hm, .70, .79, off=.030, nu=32, nv=2, col=Rr, kind="metal", pat="hammer")
-    o.head.wrap(o.Hm, lambda a: .74 + 0 * a, lambda a: -.50 + .16 * np.abs(a) / 62, -62, 62, off=lambda a, v: .026 + .012 * ss(.5, -.3, v) + .003 * np.sin(np.radians(a) * 11) * ss(.7, .2, v), nu=24, nv=10, col=I, col2="#b0a898", kind="cloth", back=True, tc=Rr, tw=.004, sway=lambda u, t: .16 * t ** 2); o.head.line(o.Hm, [(0, .42), (0, .02)], off=.037, r=.0025, col="#8e1f2c", kind="cloth")
+    # the veil: smooth over the brow, pleated at the sides and below; a closed eye is stitched on it, so that it reads as a face from afar
+    side = lambda a, v: np.maximum(ss(30, 44, np.abs(a)) * ss(.72, .5, v), ss(.22, -.1, v)); veil = lambda a, v: .026 + .012 * ss(.5, -.3, v) + .0055 * np.cos(np.radians(a) * 26) * side(a, v)
+    o.head.wrap(o.Hm, lambda a: .74 + 0 * a, lambda a: -.50 + .16 * np.abs(a) / 62, -62, 62, off=veil, nu=72, nv=12, col=I, col2="#a89a84", kind="cloth", back=True, tc=Rr, tw=.008, sway=lambda u, t: .16 * t ** 2)
+    stitch = lambda pts, r: o.head.line(o.Hm, pts, off=lambda a, v: veil(a, v) + .002, r=r, col="#8e1f2c", kind="cloth")
+    for sg in (1, -1):
+        stitch([(sg * 34, .56), (sg * 25, .475), (sg * 13, .42), (0, .405)], .0032)
+        for a, v, b, w in ((6, .41, 7, .33), (17, .435, 21, .355), (27, .49, 34, .425)): stitch([(sg * a, v), (sg * b, w)], .0022)
+    stitch([(0, .30), (0, .14), (0, -.02)], .0022)   # no lower: the loose hem sways
     with both(o.head): o.tassel(o.head, o.Hm.at(84, .68, .036)[0][0], ln=.12, col="#8e1f2c", cap=Rr)
     o.shirt(D, kind="cloth"); o.sleeves(Gy, puff=.016, cuff=.022, v1=1.6, kind="cloth", tc=I, tw=.005, tm=0)
     for i, v in enumerate((.24, .34, .44, .54, .64)): o.chest.wrap(o.T, lambda a, v=v, i=i: v + .028 * np.sin(np.radians(a) + i * 1.7), lambda a, v=v, i=i: v + .125 + .028 * np.sin(np.radians(a) + i * 1.7), off=.007 + .0015 * (i % 2), nu=32, nv=2, col="#8f867a" if i % 2 else "#7d756b", kind="cloth")   # near the coat's own grey: pale bands read as a torn picture from behind
@@ -450,6 +460,7 @@ def stormcrag(o):
     """Highland plate in hard crags, great swept ram horns, a wolf mantle, lightning still in the seams."""
     W, N, B, E, F = "#62708c", "#2a3350", "#b8854a", "#9ae0ff", "#8c8a94"
     o.head.wrap(o.Hm, lambda a: .58 - .40 * ss(60, 120, np.abs((a + 180) % 360 - 180)), .985, off=.012, nu=28, nv=8, col=W, tc=B, tw=.005, kind="metal", edges="t", back=True); o.mask([(0, .94, 1), (26, .80), (64, .74, 1), (46, .58, 1), (14, .54), (8, .30), (0, .24, 1)], W, tc=B, ridge=.018, off=.016)
+    o.close(o.Hm, .985, .012, col=W, kind="metal")
     o.head.line(o.Hm, [(0, .86), (4, .74), (-3, .66), (0, .52)], off=.038, r=.0025, col=E, kind="glow", glow=1.)
     o.horns([(.074, .060, .000, .022), (.122, .086, -.030, .021), (.158, .060, -.080, .018), (.160, -.005, -.092, .014), (.146, -.045, -.048, .010), (.150, -.035, .005, .0055), (.170, -.005, .030, .001)], "#4a4048", "#d8c8a8", n=28, sides=8, gp=1.); o.horns([(.052, .104, .020, .012), (.070, .155, -.010, .009), (.066, .210, -.050, .001)], "#4a4048", "#d8c8a8", n=10)
     o.shirt(N, kind="cloth", pat="quilt"); o.sleeves(N, kind="cloth", pat="quilt"); o.breast(W, B, pat="hammer", ridge=.016, low=.10, bulge=.002)

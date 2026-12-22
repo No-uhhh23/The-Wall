@@ -326,9 +326,9 @@ func update_now() -> void:
 			energy = MOON_ENERGY * smoothstep(-0.06, -0.2, sun.y) * smoothstep(-0.04, 0.2, moon.y)
 			light.light_color = MOON_LIGHT
 		if gloom > 0.5:      # the sun has gone, a moon stands in for it
-			energy = MOON_ENERGY * (gloom * 2.0 - 1.0)
+			energy = MOON_ENERGY * (gloom * 2.0 - 1.0) if sun_up else MOON_ENERGY
 			light.light_color = MOON_LIGHT
-		elif gloom > 0.0:
+		elif gloom > 0.0 and sun_up:
 			energy *= 1.0 - gloom * 2.0
 		light.light_energy = energy
 		light.shadow_enabled = energy > 0.02

@@ -189,12 +189,14 @@ as it was, except the ground under Candlewake and the foot of the northern mount
 - **Loading**: the north goes up after the curtain lifts (`beyond.gd _build_north`, signal `north_built`, flag `north_ready`). Its small
   ruins are only marked out until the player is within 720 m (`BeyondStructures.raise_waiting`).
 - **Hand-made places**: positions in `beyond_places.gd`, each built on approach from `scripts/beyond/places/<key>.gd`
-  (`static func build(root, gen, beyond)`) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
+  (`extends BeyondPlace`, places/place.gd) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
+  Sculpts: `tools/sculpt/places.py`. Pictures of one: `tests/place_shots.gd`. Check: `tests/places_test.gd` (40 s) walks in and uses everything.
+- **Nights up there**: `"moonlit"` in `BeyondAtmosphere.MOODS` gives dark ground more moonlight.
 - **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
   `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
 - **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running (`Pace.cached` jobs count too since Dec 22). A builder that awaits must check `is_inside_tree()` afterwards; test by leaving beyond within seconds, with `user://cache/built` empty.
 - Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
-- Not done yet: the hand-made places themselves, music of its own for the north, frame times on a real graphics card.
+- Not done yet: thresholds at the West Stair and East Sluice, music of its own for the north, frame times on a real graphics card.
 
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
@@ -3701,6 +3703,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
 
 ### Men's clothes, shields, and what this check leaves open (Dec 22)
+- Helmets: look at them with `tests/helm_shots.gd` (all sets, four sides, any hairstyle, both sexes). Under a helm the scalp, the skull and the
+  skin behind the jaw are drawn in (`VrmBody.hatted`: SCALP_TUCK, SKULL_UNDER, JAW_TUCK); helm width is `ArmorBuilder.HELM_ROOM`. A helm that is
+  wrapped only up to v .985 has a hole on top: end it with `o.close(...)` in `armory.py`.
 - All clothes are cut from `Human(sex)._torso()` in `tools/sculpt/human.py`. A man's torso is straight from ribs to hips with a flat chest.
   After a change there, rebuild the pieces: `python3 tools/sculpt/people.py out.bin <names> --sex=male --slot=chest`, then
   `godot --headless --path . --script res://tools/sculpt/bake_people.gd -- out.bin`. Never rebuild `garb_apothecary` (Lily).

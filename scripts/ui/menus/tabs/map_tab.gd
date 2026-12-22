@@ -354,6 +354,7 @@ class MapView extends Control:
 	var _min_zoom := 1.0
 	var _center := Vector2.ZERO        # world xz at the middle of the view
 	var _drag := false
+	var _unplaced := false             # the chart came before the page had a size
 	var _paper: TextureRect
 	var _overlay: Control
 	var _tw: Tween
@@ -389,15 +390,19 @@ class MapView extends Control:
 		reset_view()
 
 	func reset_view() -> void:
-		if texture == null or size.x <= 0:
+		if texture == null:
+			return
+		_unplaced = size.x <= 0 or size.y <= 0
+		if _unplaced:
 			return
 		_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
 		_zoom = _min_zoom * tall()
 		_center = world_rect.get_center()
-		if tall() > 1.0:      # a long land: open on you, or on the ground nearest the Wall
-			_center.y = world_rect.end.y
+		if tall() > 1.0:      # a long land: open on you when you are in it, or on the whole sheet
 			if player and is_instance_valid(player):
 				_center = Vector2(player.global_position.x, player.global_position.z)
+			else:
+				_zoom = _min_zoom
 		_apply()
 
 	## How many times longer than wide the chart is (1 when it is square or wide).
@@ -415,6 +420,9 @@ class MapView extends Control:
 		if texture == null:
 			_paper.visible = false
 			_overlay.queue_redraw()
+			return
+		if _unplaced and size.x > 0 and size.y > 0:
+			reset_view()
 			return
 		if _min_zoom <= 0.0 or size.x > 0 and absf(_min_zoom - minf(size.x / world_rect.size.x, size.y / world_rect.size.y)) > 0.0001:
 			var old_min := _min_zoom
@@ -490,13 +498,17 @@ class Overlay extends Control:
 		ordered.append_array(view.pins.filter(func(p): return p.name != view.highlight and not p.kind in ["fallen", "town", "spawn", "shaft", "place"]))
 		for p in ordered:
 			var s: Vector2 = view.to_screen(p.xz)
+			if p.kind == "wall" and s.y < size.y + 14:
+				s.y = minf(s.y, size.y - 16)
+			if p.kind in ["region", "wall"] and (s.y < 14 or s.y > size.y - 14):
+				continue      # a whole name or none, never one cut through
 			if s.x < -60 or s.y < -20 or s.x > size.x + 60 or s.y > size.y + 20:
 				continue
 			var hl: bool = p.name == view.highlight or String(p.name).to_upper() == view.highlight.to_upper().trim_prefix("THE ")
 			match p.kind:
 				"region":
 					var fs := int(clampf(12.0 * sqrt(z), 12, 22))
-					_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.35))
+					_text_centered(hf, s, p.name, fs, Color(0.24, 0.16, 0.12, 0.85) if not hl else C.crimson, Color(0.9, 0.84, 0.7, 0.6))
 				"wall":
 					var fs := int(clampf(14.0 * sqrt(z), 14, 26))
 					_text_centered(hf, s, p.name, fs, Color(0.36, 0.06, 0.08, 0.9), Color(0.9, 0.84, 0.7, 0.4))
@@ -527,6 +539,7 @@ class Overlay extends Control:
 					draw_circle(s, 2.0, Color(0.94, 0.86, 0.66))
 					if hl or z > 1.4:
 						_text_centered(bf, s + Vector2(0, -11), p.name, 13 if not hl else 15, Color(0.16, 0.1, 0.08), Color(0.94, 0.88, 0.74, 0.85))
+		_more_land(hf)
 		var pl: Node3D = view.player
 		if pl and is_instance_valid(pl):
 			var pp := Vector2(pl.global_position.x, pl.global_position.z)
@@ -545,8 +558,35 @@ class Overlay extends Control:
 				tri.append(tri[0])
 				draw_polyline(tri, C.ink, 1.5, true)
 
+	## A long sheet that runs on past the edge says so, and which way.
+	func _more_land(f: Font) -> void:
+		if view.tall() <= 1.0:
+			return
+		var paper := Rect2(view.to_screen(view.world_rect.position), view.world_rect.size * view._zoom).intersection(Rect2(Vector2.ZERO, size))
+		var x := paper.get_center().x
+		var ahead: float = -view.to_screen(view.world_rect.position).y
+		var behind: float = view.to_screen(view.world_rect.end).y - size.y
+		if ahead > 40.0:
+			var beyond_peaks: bool = view.to_world(Vector2.ZERO).y > BeyondWorldGen.HALF * -1.2
+			_signpost(f, Vector2(x, 24), "NORTH OF THE MOUNTAINS" if beyond_peaks else "FURTHER NORTH", -1.0)
+		if behind > 40.0:
+			_signpost(f, Vector2(x, size.y - 24), "TOWARDS THE WALL", 1.0)
+
+	func _signpost(f: Font, at: Vector2, t: String, way: float) -> void:
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+		draw_style_box(UiTheme.box(Color(0.94, 0.88, 0.74, 0.88), UiTheme.C.gold_line, 1, 3, Vector4.ZERO), Rect2(at.x - w * 0.5 - 30, at.y - 14, w + 60, 28))
+		draw_string(f, at + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.24, 0.16, 0.12))
+		for sd: float in [-1.0, 1.0]:
+			var c := at + Vector2(sd * (w * 0.5 + 15), 0)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -way * 3), c + Vector2(0, way * 5), c + Vector2(5, -way * 3)]), UiTheme.C.crimson)
+
 	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> void:
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		# Names stay on the paper.
+		var left: float = maxf(view.to_screen(view.world_rect.position).x, 0.0) + 8.0
+		var right: float = minf(view.to_screen(view.world_rect.end).x, size.x) - 8.0
+		if right - left > w:
+			at.x = clampf(at.x, left + w * 0.5, right - w * 0.5)
 		var p := at + Vector2(-w * 0.5, fs * 0.35)
 		# Skip labels that would sit on top of one already drawn.
 		var r := Rect2(p.x - 3, p.y - fs * 0.9, w + 6, fs * 1.15)
