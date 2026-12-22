@@ -320,6 +320,10 @@ func _tavern(inn: bool) -> void:
 
 ## Mugs where people sit, and a plate or two not yet cleared.
 func _supper() -> void:
+	# candlelight over the tables, low enough to leave the corners to the dark
+	for pair in [[0, 1], [b.tables.size() - 1, b.tables.size() - 2]]:
+		if b.tables.size() > 1:
+			b.lights.append([((b.tables[pair[0]] as Vector3) + b.tables[pair[1]]) * 0.5 + Vector3(0, 1.75, 0), Color(1.0, 0.6, 0.27), 0.9, 4.6])
 	var own := J.dice(int(b.spec.get("seed", hash(b.spec.name))) + 91)
 	for at: Vector3 in b.tables:
 		var turn := own.randf() * TAU
@@ -339,6 +343,7 @@ func _last_hearth() -> void:
 	var own := J.dice(4471)
 	var mid := Vector3(-1.9, y, 1.3)
 	TownFurniture.rug(tm, mid, Vector2(3.8, 2.7), "rug_blue", 3.0)
+	b.lights.append([mid + Vector3(0, 2.3, 0), Color(1.0, 0.64, 0.32), 1.2, 5.0])
 	for k in 11:
 		var a := k * 2.4
 		var top := mid + Vector3(cos(a) * 0.27 * sqrt(k) * 1.25, float(b.h1) - 0.2, sin(a) * 0.27 * sqrt(k))
@@ -381,6 +386,7 @@ func _last_hearth() -> void:
 func _the_ledge() -> void:
 	var own := J.dice(905)
 	var long := Vector3(-2.55, y, 2.4)
+	b.lights.append([long + Vector3(0, 1.6, 0), Color(1.0, 0.58, 0.25), 0.9, 4.0])
 	TownFurniture.table(tm, long, 0, Vector2(2.1, 0.8))
 	for sz: float in [-1.0, 1.0]:
 		TownFurniture.bench(tm, long + Vector3(own.randf_range(-0.06, 0.06), 0, sz * 0.68), sz * 1.5, 1.9)

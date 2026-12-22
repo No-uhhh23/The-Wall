@@ -24,7 +24,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | |
 | Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
-| Wallstone Armory | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Wallstone Armory | ok | breastplates by the door now the market's shaped ones; seen front, day 13:00; each reads as its trade, no plain faces | |
 | Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Windmill | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Cottage: fisher | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
@@ -57,8 +57,8 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Last Hearth Inn | review | lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Ledge Tavern | review | long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Ledge Tavern | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
