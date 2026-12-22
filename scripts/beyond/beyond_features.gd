@@ -34,6 +34,8 @@ static func material(kind: String) -> Material:
 				m.set_shader_parameter("bright", Color(1.0, 0.97, 1.0))
 				m.set_shader_parameter("faceted", false)
 				m.set_shader_parameter("inner_scale", 2.6)
+			"smoke":
+				m = _shader("vent_smoke")
 			"ice":
 				m = _shader("pond_ice")
 			"murk":
@@ -485,7 +487,31 @@ static func lava_vent(seed_value: int, mat: Material) -> ArrayMesh:
 		var q := rng.randf_range(6.0, 9.0) * w
 		BeyondRocks._stone(m, rng, 2, BeyondRocks.Cut.WORN if k % 2 else BeyondRocks.Cut.SPLIT, Transform3D(Basis(Vector3.UP, a).scaled(Vector3(s, s * 0.8, s)), Vector3(cos(a) * q, 0.12 + maxf(0.0, 7.6 - q / w) * 0.45, sin(a) * q)))
 		m.fill(Color(0.0, 0.9, 0.0))
-	return m.skin(mat)
+	return _smoke(m.skin(mat), rng, rim - 1.0, streams, w)
+
+
+## Smoke over the crater, and steam where the longest stream has cooled.
+static func _smoke(mesh: ArrayMesh, rng: RandomNumberGenerator, at: float, streams: Array, w: float) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var uv2 := PackedVector2Array()
+	var toe := Vector2.from_angle(float(streams[0][0])) * float(streams[0][2]) * w * 0.85
+	for card: Array in [[Vector3(rng.randfn(0, 0.5), at, rng.randfn(0, 0.5)), Vector2(6.5, 13.0)], [Vector3(rng.randfn(0, 0.8), at, rng.randfn(0, 0.8)), Vector2(5.0, 9.0)],
+			[Vector3(toe.x, 0.2, toe.y), Vector2(3.4, 4.2)]]:
+		var foot: Vector3 = card[0]
+		var size: Vector2 = card[1]
+		for c: Vector2 in [Vector2(-0.5, 0), Vector2(0.5, 0), Vector2(0.5, 1), Vector2(-0.5, 0), Vector2(0.5, 1), Vector2(-0.5, 1)]:
+			v.append(foot + Vector3(c.x * size.x, c.y * size.y, 0.0))
+			uv.append(c)
+			uv2.append(size)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv2
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	mesh.surface_set_material(1, material("smoke"))
+	return mesh
 
 
 ## What you stand on: a coarse cone with the crater closed over (its heat
