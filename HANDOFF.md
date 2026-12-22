@@ -2520,6 +2520,28 @@ Everything you find beyond the Wall that isn't a weapon or armour.
   (needs a renderer; `-- extra=id1,id2` renders loot other systems register).
 - Test: `tests/loot_test.gd` (headless, ~8600 checks, ~20 s).
 
+### Map fragments you can use (`treasure_maps.gd`, `TreasureMaps`, Dec 22)
+
+Noah: using a fragment puts an X on the map over something important you
+haven't found; the more important, the rarer. Rarity is the rule:
+uncommon Torn Map Scrap = a hidden chest; rare regional fragments = a hidden
+place or wonder in that region; epic Warden's Survey Sheet = a guarded hoard,
+a town or a great place of the north; legendary Chart of the Dead Kings = a
+castle's hidden weapon or the Wardens' Vault. A new kind of find needs a line in
+`remember()`, `is_found()` and `label()`.
+
+- `beyond.gd` calls `TreasureMaps.remember()` once everything has its place.
+  The list is saved, so fragments also work in the outpost after the first
+  crossing (before it they are kept, with a line saying why).
+- Nothing left at a rank: same rank in another region, then rarer, then
+  commoner. Everything found: the fragment is not used up.
+- X's live in `SaveGame.extra["treasure_marks"]`. `EssentialsHud._scan` (twice a
+  second) rubs out found ones and shows the nearest three on compass and
+  minimap; the Map page shows all.
+- Mapmakers sell scraps and regional fragments only (`SOLD`), one of each a
+  day. "Sell all loot" leaves usable maps in the bag once the intro is over.
+- Test: `tests/treasure_maps_test.gd`; pictures: `tests/treasure_maps_shots.gd`.
+
 ### Sculpted parts of chests (`loot_chests.gd`, Dec 22)
 
 `TownMesh` boxes cannot do wicker, roots or worn stone. Such parts are shaped on the loot bench (`scripts/loot/loot_chests.gd`, centimetres) and listed in `LootModels.PARTS`; `tests/loot_bake.gd` bakes them to `art/items/loot/chest_*.res` (run it after every change, `loot_test` compares). A chest hangs them on with `info.grown` (body) and `info.grown_lid` (hinge space): `[[part id, Transform3D], ...]`. The finish `"rock"` is the land's own photo stone (`rock_prop_pbr` with `carved`: vertex colour is the dirt in the cuts).
@@ -3210,6 +3232,9 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
+  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+  to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.
