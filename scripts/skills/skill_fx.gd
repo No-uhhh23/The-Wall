@@ -93,6 +93,37 @@ static func burst(near: Node, at: Vector3, col: Color, size: float = 1.0) -> voi
 static func ring(near: Node3D, center: Vector3, radius: float, col: Color) -> void:
 	if near and near.is_inside_tree():
 		SpellArt.ground(near, center, radius, col, 0.9)
+		if SpellArt.school(col) == SpellArt.METAL:
+			_crown(near, center, radius)
+
+
+## Blades thrust up out of the ground along the rim of a steel ring, points out.
+static func _crown(near: Node3D, center: Vector3, radius: float) -> void:
+	var parent := _parent(near)
+	if parent == null:
+		return
+	var space := near.get_world_3d().direct_space_state
+	var n := clampi(int(radius * 3.2), 8, 16)
+	for i in n:
+		var a := TAU * (i + randf_range(-0.25, 0.25)) / n
+		var out := Vector3(cos(a), 0, sin(a))
+		var at := center + out * radius * randf_range(0.82, 0.98)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 2.0, 0), at - Vector3(0, 4.0, 0), 1)
+		var hit := space.intersect_ray(q)
+		if hit and not hit.collider is CharacterBody3D:
+			at.y = hit.position.y
+		var big := randf_range(1.5, 2.1)
+		var mi := _mesh(parent, SpellArt.blade(), SpellArt.blade_mat(), at - Vector3(0, big, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.basis = (Basis.looking_at(Vector3.UP + out * randf_range(0.25, 0.6), out) * Basis(Vector3.BACK, randf_range(-0.5, 0.5))).scaled(Vector3.ONE * big)
+		var tw := mi.create_tween()
+		tw.tween_interval(randf() * 0.07)
+		tw.tween_property(mi, "global_position", at + Vector3(0, 0.22 * big, 0), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.75 + randf() * 0.25)
+		tw.tween_property(mi, "global_position", at - Vector3(0, big, 0), 0.35).set_ease(Tween.EASE_IN)
+		tw.tween_callback(mi.queue_free)
+		if i % 4 == 0:
+			CombatFX.spark(parent, at + Vector3(0, 0.15, 0), Color(1.0, 0.86, 0.6), 0.5)
 
 
 ## Where you were a moment ago: your own shape, made of the school's stuff.

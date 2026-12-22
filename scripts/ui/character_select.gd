@@ -122,6 +122,21 @@ func _on_rebuilt() -> void:
 func _build_ui() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
+	# Dusk down the left side, so the words hold over a bright sky or snow.
+	var dusk := TextureRect.new()
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	ramp.colors = PackedColorArray([Color(TitleTheme.INK, 0.78), Color(TitleTheme.INK, 0.6), Color(TitleTheme.INK, 0.0)])
+	var shade := GradientTexture2D.new()
+	shade.gradient = ramp
+	shade.width = 128
+	shade.height = 4
+	dusk.texture = shade
+	dusk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dusk.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	dusk.offset_right = 430
+	dusk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.add_child(dusk)
 	var page := MarginContainer.new()
 	page.theme = TitleTheme.get_theme()
 	page.set_anchors_preset(Control.PRESET_FULL_RECT)

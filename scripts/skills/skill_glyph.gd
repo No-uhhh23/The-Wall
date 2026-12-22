@@ -9,7 +9,7 @@ extends RefCounted
 const SIGNS := {
 	# Blade & Hammer
 	"martial_edge": "sword", "martial_weight": "hammer", "martial_riposte": "cross_swords", "martial_crossbow": "bow", "martial_sunder": "shield_split",
-	"martial_flurry": "slashes", "martial_hold": "sword_ring", "martial_wake": "quake", "martial_sidestep": "boot", "martial_headsman": "axe",
+	"martial_flurry": "slashes", "martial_hold": "sword_ring", "martial_wake": "sweep", "martial_sidestep": "boot", "martial_headsman": "axe",
 	"martial_press": "fist", "oath_unshielded": "heart", "oath_stone": "wall", "oath_hunter": "skull",
 	# Staff & Wand
 	"arcane_spark": "spark", "arcane_channel": "whirl", "arcane_ward": "hand", "arcane_glyph": "rune", "arcane_lance": "vessel", "arcane_mirror": "mirror",
@@ -163,6 +163,8 @@ static func _shape(sign_: String) -> Array:
 			return _rot([["fill", _p("0 -104 20 -58 0 -34 -20 -58")], ["line", _p("0 -40 0 96"), 0.13], ["line", _s("-34 -22 0 -8 34 -22", false), 0.11]], PI * 0.25)
 		"trident":
 			return [["line", _p("0 -84 0 96"), 0.14], ["line", _s("-56 -66 -52 -14 0 6 52 -14 56 -66", false), 0.14], ["fill", _p("0 -104 16 -68 -16 -68")], ["fill", _p("-56 -98 -40 -56 -72 -56")], ["fill", _p("56 -98 72 -56 40 -56")]]
+		"sweep":
+			return _rot(sword, PI * 0.32, 0.86) + [["fill", _s("-90 40 -96 -10 -74 -58 -34 -90 6 -98 -24 -74 -52 -44 -68 -4 -68 30")], ["line", _s("-46 20 -42 -14 -22 -44", false), 0.08]]
 		"axe":
 			return _rot([["line", _p("0 -84 0 98"), 0.15], ["fill", _s("6 -70 44 -90 72 -62 76 -26 56 6 30 -14 6 -18")], ["fill", _p("-6 -58 -34 -44 -6 -30")]], PI * 0.12)
 		"hammer":
@@ -188,7 +190,7 @@ static func _shape(sign_: String) -> Array:
 		"quake":
 			return [["fill", _p("0 -90 16 -30 60 -66 40 -8 98 -14 52 22 -52 22 -98 -14 -40 -8 -60 -66 -16 -30")], ["line", _s("-94 52 -40 40 0 46 40 40 94 52", false), 0.11], ["line", _s("-60 82 0 72 60 82", false), 0.11]]
 		"wall":
-			return [["fill", _p("-86 -70 -10 -70 -10 -30 -86 -30")], ["fill", _p("2 -70 86 -70 86 -30 2 -30")], ["fill", _p("-86 -18 -44 -18 -44 22 -86 22")], ["fill", _p("-32 -18 40 -18 40 22 -32 22")], ["fill", _p("52 -18 86 -18 86 22 52 22")], ["fill", _p("-86 34 -10 34 -10 74 -86 74")], ["fill", _p("2 34 86 34 86 74 2 74")]]
+			return [["fill", _p("-88 -76 14 -76 14 -14 -88 -14")], ["fill", _p("38 -76 88 -76 88 -14 38 -14")], ["fill", _p("-88 12 -38 12 -38 74 -88 74")], ["fill", _p("-14 12 88 12 88 74 -14 74")]]
 		"spark":
 			return [["fill", _star(4, 1.0, 0.2)], ["fill", _star(4, 0.4, 0.1, -PI / 2.0, Vector2(0.62, -0.62))]]
 		"star":
@@ -200,7 +202,8 @@ static func _shape(sign_: String) -> Array:
 		"moon":
 			return [["fill", _s("22 -92 -34 -78 -74 -24 -70 34 -26 82 34 86 74 54 22 48 -14 10 -14 -42")]]
 		"eclipse":
-			return [["dot", Vector2.ZERO, 0.62], ["hole", Vector2(0.09, -0.07), 0.5]] + _all("fill", _p("0 -104 9 -72 -9 -72"), 10)
+			# a black disc with a sliver of light left on one side, short rays behind it
+			return _all("line", _p("0 -104 0 -86"), 12, 0.0, 0.08) + [["dot", Vector2.ZERO, 0.76], ["hole", Vector2(0.1, -0.08), 0.7], ["line", _arc(Vector2.ZERO, 0.74, 0, TAU, 36), 0.05]]
 		"whirl":
 			return [["line", _spiral(0.0), 0.17], ["line", _spiral(PI), 0.17]]
 		"rings":

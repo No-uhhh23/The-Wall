@@ -308,6 +308,9 @@ static func _glow_tex(shape: Texture2D, col: Color) -> Texture2D:
 				var p := img.get_pixel(x, y)
 				var hot := smoothstep(0.8, 1.0, p.a) * p.r
 				var c := col.lerp(Color.WHITE, 0.45 * hot) * (p.a * p.a * p.r)
+				# a thin pale thread just inside the line: red ground hides red
+				var thread := smoothstep(0.42, 0.62, p.a) * (1.0 - smoothstep(0.72, 0.95, p.a)) * p.r
+				c = c.lerp(Color(1.0, 0.9, 0.78), 0.85 * thread)
 				img.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
 		_tex_cache[key] = ImageTexture.create_from_image(img)
 	return _tex_cache[key]
