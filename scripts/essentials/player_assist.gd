@@ -252,5 +252,12 @@ func _situation_tips() -> void:
 			return
 	if TreasureMaps.known_land() and not Tips.seen("map") and PlayerData.bag.any(func(e: Dictionary) -> bool: return TreasureMaps.is_map(StringName(str(e.id)))):
 		hud.tip("map", Tips.title("map"), Tips.text("map"))
+	if PlayerData.weapon_sets.size() > 1:
+		hud.tip("swap", Tips.title("swap"), Tips.text("swap"))
+	elif SaveGame.intro_done and not Tips.seen("weapon_slots") and PlayerData.gold >= 100 \
+			and PlayerData.bag.any(func(e: Dictionary) -> bool: return PlayerData.item(e.id).slot == "main_hand"):
+		hud.tip("weapon_slots", Tips.title("weapon_slots"), Tips.text("weapon_slots"))
+	if PlayerData.bag.size() >= PlayerData.bag_capacity:
+		hud.tip("pack_full", Tips.title("pack_full"), Tips.text("pack_full"))
 	if PlayerData.carried_weight() > PlayerData.carry_limit * 0.85:
 		hud.tip("heavy", Tips.title("heavy"), Tips.text("heavy"))

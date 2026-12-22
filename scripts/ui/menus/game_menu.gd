@@ -384,6 +384,7 @@ func _sync_gear() -> void:
 	var ctl := scene.find_child("PlayerController", true, false) if scene else null
 	if ctl:
 		sync_equipment(ctl.get_parent())
+		WeaponSwap.of(ctl.get_parent())
 
 
 static var _equipment_script: Variant = null   # Script, or false when the armory isn't in the project
