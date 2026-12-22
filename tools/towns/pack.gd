@@ -4,7 +4,7 @@ extends SceneTree
 ## doors, signs, spots). tools/towns/build.py says how to run it.
 
 const Tag := preload("res://scripts/polish/underfoot_tag.gd")
-const TIERS := {"far": [0.0, 0.0], "near": [72.0, 8.0], "in": [44.0, 0.0]}      # how far each can be seen (0: always)
+const TIERS := {"far": [0.0, 0.0], "floor": [0.0, 0.0], "near": [72.0, 8.0], "in": [44.0, 0.0]}      # how far each can be seen (0: always)
 
 
 func _initialize() -> void:
@@ -46,7 +46,7 @@ func _initialize() -> void:
 		var tier := part.get_slice("|", 1) if "|" in part else "far"
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if tier == "far" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = TIERS[tier][0]
-		mi.name = part.replace("|", "_") + ("" if h.surf == "solid" else "_" + String(h.surf))
+		mi.name = part.replace("|", "_").replace("+", "_") + ("" if h.surf == "solid" else "_" + String(h.surf))
 		var at: Node3D = root
 		if h.own:
 			if not own.has(part):

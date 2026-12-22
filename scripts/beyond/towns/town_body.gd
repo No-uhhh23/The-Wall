@@ -96,6 +96,7 @@ func _light() -> void:
 	for m in mats:
 		m.set_shader_parameter("lamp_light", lamp_level)
 		m.set_shader_parameter("great_light", great_level)
+		m.set_shader_parameter("street_gain", lerpf(1.0, 3.2, night))
 		m.set_shader_parameter("glow_level", lerpf(1.1, 1.5, night))
 	for m in flame_mats:
 		m.set_shader_parameter("level", lerpf(0.75, 1.0, night))

@@ -256,11 +256,11 @@ class TownKit(Kit):
             if R.max() > size * 1.3: continue
             m = np.vstack([q * .74 + np.roll(q, -1, 0) * .26, q * .26 + np.roll(q, -1, 0) * .74]).reshape(2, -1, 2).transpose(1, 0, 2).reshape(-1, 2)            # corners worn off
             n = len(m); d = unit(m - c); lift = g.uniform(-.012, .016); tilt = g.normal(0, .012, 2)
-            for off, dy in ((gap * .5, -h), (gap * .5, -.016), (gap * .5 + .022, 0.)):
+            for off, dy in ((gap * .3, -min(h, .06)), (gap * .5 + .022, 0.)):
                 e = m - d * off; P.append(np.c_[e[:, 0], y + lift + dy + (e - c) @ tilt, e[:, 1]]); UV.append(e)
-            P.append([[c[0], y + lift + .004, c[1]]]); UV.append(c[None]); i0 = k; F.append(quads(3, n, True) + i0); j = np.arange(n); F.append(np.stack([i0 + 2 * n + j, i0 + 2 * n + (j + 1) % n, np.full(n, i0 + 3 * n)], 1)); k += 3 * n + 1
-            T.append(np.broadcast_to(np.clip(A(s.pick(tints)) * g.uniform(.82, 1.16), 0, 1), (3 * n + 1, 3)))
-        if P: s.add(np.vstack(P), np.vstack(F)[:, ::-1], np.vstack(UV), mat, np.vstack(T), crease=80., flip=False)
+            P.append([[c[0], y + lift + .004, c[1]]]); UV.append(c[None]); i0 = k; F.append(quads(2, n, True) + i0); j = np.arange(n); F.append(np.stack([i0 + n + j, i0 + n + (j + 1) % n, np.full(n, i0 + 2 * n)], 1)); k += 2 * n + 1
+            T.append(np.broadcast_to(np.clip(A(s.pick(tints)) * g.uniform(.82, 1.16), 0, 1), (2 * n + 1, 3)))
+        if P: s.add(np.vstack(P), np.vstack(F)[:, ::-1], np.vstack(UV), mat, np.vstack(T), crease=80., flip=False).floor = True
 
     def flagfloor(s, r, y=0., mat='stone', tints=(NEUTRAL,), size=.5, cut=None, kind='stone'):
         """A round floor with something to stand on."""

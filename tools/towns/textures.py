@@ -152,12 +152,15 @@ def clinker():
 
 
 def wax():
-    """Old beeswax, run and set: soft tiers one over another, dust in the folds, warm where it is thin."""
-    a = noise(621, 2.3, 1, 12, 1, 4.); b = noise(622, 2.0, 2, 30, 1, 3.); fold = np.abs(np.sin(np.pi * (X * 3 + .8 * a + .16 * b)))
-    h = .42 + .22 * fold ** .8 + .07 * b; t = .50 + .22 * h + .07 * noise(623, 2.4, 1, 10) + .02 * noise(626, 1.2, 20, 300)
-    col = ramp(t, (0, 'b98f58'), (.35, 'dcbb84'), (.6, 'f2dcb0'), (.8, 'fcefd0'), (1, 'fffaea'))
-    col = mix(col, '7d6a55', S(1.2, 2.4, noise(624, 1.8, 3, 60)) * .28 * (1 - fold)); soot = S(1.9, 2.8, noise(625, 1.4, 10, 200)); col = mix(col, '3a2c20', soot * .4)
-    return finish(col, h, .55 - .3 * soot, .5, 3)
+    """Old beeswax, run and set: soft swells, a pale bloom over it, a few tears, dust where it lies. No lines: lines read as wood."""
+    a, b = noise(621, 2.9, 1, 9, 1, 1.8), noise(622, 2.6, 2, 16, 1, 2.6); r = np.random.default_rng(627); drop = np.zeros_like(X)
+    for _ in range(26):                                                  # tears: a soft bead at the end of a fading trail
+        x, y, w, l = r.random(), r.random(), r.uniform(.008, .020), r.uniform(.08, .28); dx = (X - x + .5) % 1 - .5; dy = (Y - y + .5) % 1 - .5
+        bead = np.exp(-(dx / w) ** 2 - (dy / (w * 1.5)) ** 2); trail = np.exp(-(dx / (w * .62)) ** 2) * S(-l, 0, dy) * (dy < 0); drop = np.maximum(drop, np.maximum(bead, trail * .55))
+    h = .45 + .07 * a + .05 * b + .26 * drop; t = .60 + .075 * a + .05 * b + .12 * drop + .012 * noise(626, 1.2, 20, 300)
+    col = ramp(t, (0, 'b98f58'), (.3, 'e2c591'), (.55, 'f3dfb6'), (.78, 'fbeed0'), (1, 'fffaea')); col = mix(col, 'fffdf6', S(.3, 1.9, noise(628, 2.3, 2, 40)) * .45)
+    col = mix(col, '8a7a64', S(1.6, 2.7, noise(624, 1.8, 3, 60)) * .28)
+    return finish(col, h, .55, .9, 3)
 
 
 def coral():

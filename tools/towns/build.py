@@ -23,7 +23,14 @@ def cells(town, k):
             c = p.P.mean(0); size = np.linalg.norm(np.ptp(p.P, axis=0)); ins = town.indoors(k, p.house, p.P[::max(1, len(p.P) // 24)]).mean() > .8
             tri = np.linalg.norm(np.cross(p.P[p.F[:, 1]] - p.P[p.F[:, 0]], p.P[p.F[:, 2]] - p.P[p.F[:, 0]]), axis=1).mean() if len(p.F) else 0
             where = p.house if p.house in town.SOLO else '%d_%d' % ((c[0] + 200) // GRID, (c[2] + 200) // GRID)
-            p.cell = f'{where}|in' if ins else f'{where}|{"near" if size < .75 or (size < 4 and tri < .004) else "far"}'
+            p.cell = f'{where}|in' if ins else f'{where}|{"floor" if getattr(p, "floor", 0) else "near" if size < .75 or (size < 4 and tri < .004) else "far"}'
+
+
+    room = {}                                                              # no mesh over 65 000 points: its indices then take half the space
+    for (g, s), ps in k.groups.items():
+        for p in ps:
+            q = (g, s, p.cell); room[q] = room.get(q, 0) + len(p.P); n = room[q] // 52000
+            if n and '|' in p.cell: p.cell = p.cell.replace('|', '+%d|' % n)
 
 
 def main(name, spp=24, out=None):
