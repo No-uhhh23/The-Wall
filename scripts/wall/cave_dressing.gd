@@ -16,7 +16,8 @@ extends RefCounted
 ## All of it is a few draw calls and about a dozen small lights.
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const DARK := Color(0.13, 0.13, 0.15)
+const DARK := Color(0.24, 0.26, 0.31)
+const FLOOR := preload("res://scenes/wall/materials/cave_floor.gdshader")
 
 
 static func dress(cave: WallCavern) -> void:
@@ -165,20 +166,32 @@ static func _glow(cave: WallCavern, root: Node3D, spots: Array, rng: RandomNumbe
 	var cap := mushroom_mesh()
 	var xforms: Array[Transform3D] = []
 	var clusters := 0
+	var grng := RandomNumberGenerator.new()   # its own seed: other dressing can't move the fungus
+	grng.seed = 5150
+	var centres: Array[Vector3] = []
+	for r: int in WallCavern.SHAFT_ROOMS:   # a patch in every light shaft
+		var rc: Vector3 = cave.ROOMS[r][0]
+		var off := Vector2.from_angle(grng.randf() * TAU) * 4.5
+		centres.append(Vector3(rc.x + off.x, cave.floor_y(rc.x + off.x, rc.z + off.y), rc.z + off.y))
 	for s: Array in spots:
-		if clusters >= 9 or rng.randf() > 0.12:
-			continue
-		var c: Vector3 = s[0]
+		var c0: Vector3 = s[0]
 		# Against a wall is where fungus grows: skip the middle of the floor.
-		if cave.sdf(c + Vector3(0, 1.0, 0)) < -4.0:
+		if centres.size() >= 26 or grng.randf() > 0.2 or cave.sdf(c0 + Vector3(0, 1.0, 0)) < -4.0:
 			continue
+		var near := false
+		for o: Vector3 in centres:
+			near = near or o.distance_to(c0) < 12.0
+		if not near:
+			centres.append(c0)
+	for c: Vector3 in centres:
 		clusters += 1
 		for k in rng.randi_range(10, 22):
 			var off := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, 2.6)
 			var p := Vector3(c.x + off.x, cave.floor_y(c.x + off.x, c.z + off.y) - 0.04, c.z + off.y)
 			var sc := rng.randf_range(0.4, 1.4)
 			xforms.append(Transform3D(Basis().rotated(Vector3.UP, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc)), p))
-		_light(root, c + Vector3(0, 0.9, 0), Color(0.3, 0.95, 0.8), 2.4, 9.0)
+		var hue: Color = [Color(0.3, 0.95, 0.8), Color(0.45, 0.75, 1.0), Color(0.6, 1.0, 0.55)][clusters % 3]
+		_light(root, c + Vector3(0, 1.1, 0), hue, 3.2, 12.0)
 	_multi(root, "Fungus", cap, xforms, false)
 	# Crystals in the deep halls (CrystalCluster), each with a light.
 	var deep: Array = [cave.ROOMS[4][0], cave.ROOMS[5][0], cave.ROOMS[6][0]]
@@ -328,7 +341,7 @@ static func wall_material() -> ShaderMaterial:
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	m.set_shader_parameter("base_color", Color(0.4, 0.37, 0.35))
 	TheWall.light_like_rock(m)
-	m.set_shader_parameter("bounce_color", Vector3(0.13, 0.12, 0.11))
+	m.set_shader_parameter("bounce_color", Vector3(0.26, 0.28, 0.32))   # cool fill
 	m.set_shader_parameter("bounce_dir", Vector3(0.0, 0.3, 0.95))
 	m.set_shader_parameter("haze_density", 0.0)
 	m.set_shader_parameter("strata_thickness", 1.8)
@@ -340,9 +353,9 @@ static func wall_material() -> ShaderMaterial:
 ## The cave floor: the same rock without the jointed blocks (on a flat floor
 ## their cells lit up as small squares under the light shafts).
 static func floor_material() -> ShaderMaterial:
-	var m := wall_material()
-	m.set_shader_parameter("crack_strength", 0.12)
-	m.set_shader_parameter("sheen", 0.25)
+	var m := ShaderMaterial.new()
+	m.shader = FLOOR
+	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	return m
 
 
@@ -781,8 +794,8 @@ static func wrap_doors(cave: WallCavern) -> void:
 			else:   # over the head
 				var a := rng.randf_range(0.15, PI - 0.15)
 				lp = Vector3(cos(a) * (hw + 0.4), spring + sin(a) * (hw + 0.4), 0)
-			lp.z = rng.randf_range(-0.6, 0.5)
-			var sc := rng.randf_range(0.8, 1.9)
-			var b := Basis().rotated(Vector3(rng.randf(), rng.randf(), rng.randf()).normalized(), rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc))
+			lp.z = rng.randf_range(-1.3, -0.7)   # buried in the wall: only a low bulge shows
+			var sc := rng.randf_range(0.8, 1.6)
+			var b := Basis().rotated(Vector3.FORWARD, rng.randf() * TAU).scaled(Vector3(sc, sc * rng.randf_range(0.6, 1.0), sc * 0.55))
 			xf.append(Transform3D(d.transform.basis * b, d.transform * lp))
 	_multi(cave.get_node("Dressing"), "DoorRock", rock, xf, true)
