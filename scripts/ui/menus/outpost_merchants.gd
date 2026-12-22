@@ -321,4 +321,6 @@ func _spawn(st: Dictionary) -> Node3D:
 	a.rotation.y = st.yaw
 	if shop.has("wear"):
 		preload("res://scripts/characters/wardrobe.gd").dress(a, shop.wear)
+	else:
+		preload("res://scripts/characters/wardrobe.gd").keeper(a, String(shop.id))
 	return a

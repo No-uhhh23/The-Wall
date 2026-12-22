@@ -28,6 +28,8 @@ func _initialize() -> void:
 		"hair_men_mane": mane, "hair_men_crest": crest, "hair_men_tail": tail, "hair_men_spikes": spikes,
 		"beard_short": beard.bind("short"), "beard_full": beard.bind("full"), "beard_long": beard.bind("long"),
 		"beard_goatee": beard.bind("goatee")}
+	if only.is_empty() or "beard_shade" in only:
+		beard_shade()
 	for key: String in styles:
 		if not only.is_empty() and not key in only:
 			continue
@@ -379,30 +381,36 @@ func spikes() -> void:
 
 # --- beards ---------------------------------------------------------------------
 
-## Beards grow off the face itself: roots are picked on the model's skin.
-func beard(kind: String) -> void:
-	flat_v = Vector2(0.62, 0.3)   # the plain part of the texture: no shine band across the chin
+## The face skin's arrays on the base model.
+func _face_surfaces() -> Array:
 	var got: Array = load("res://scripts/characters/vrm_body.gd")._load("res://models/people/base_male.vrm")
-	var pts := PackedVector3Array()
-	var nms := PackedVector3Array()
+	var out := []
 	for mi: MeshInstance3D in (got[0] as Node3D).find_children("*", "MeshInstance3D", true, false):
 		for i in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(i)
-			if m == null or not m.resource_name.contains("Face_00_SKIN"):
-				continue
-			var arr := mi.mesh.surface_get_arrays(i)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-			for t in range(0, ix.size(), 3):
-				var c := (v[ix[t]] + v[ix[t + 1]] + v[ix[t + 2]]) / 3.0 - HEAD
-				var area := (v[ix[t + 1]] - v[ix[t]]).cross(v[ix[t + 2]] - v[ix[t]]).length() * 0.5
-				if _bearded(c, kind):
-					for k in maxi(1, int(area * 60000.0)):
-						var a := rng.randf()
-						var b := rng.randf() * (1.0 - a)
-						pts.append(v[ix[t]] * (1.0 - a - b) + v[ix[t + 1]] * a + v[ix[t + 2]] * b - HEAD)
-						nms.append((n[ix[t]] + n[ix[t + 1]] + n[ix[t + 2]]).normalized())
+			if m and m.resource_name.contains("Face_00_SKIN"):
+				out.append(mi.mesh.surface_get_arrays(i))
+	return out
+
+
+## Beards grow off the face itself: roots are picked on the model's skin.
+func beard(kind: String) -> void:
+	flat_v = Vector2(0.62, 0.3)   # the plain part of the texture: no shine band across the chin
+	var pts := PackedVector3Array()
+	var nms := PackedVector3Array()
+	for arr: Array in _face_surfaces():
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for t in range(0, ix.size(), 3):
+			var c := (v[ix[t]] + v[ix[t + 1]] + v[ix[t + 2]]) / 3.0 - HEAD
+			var area := (v[ix[t + 1]] - v[ix[t]]).cross(v[ix[t + 2]] - v[ix[t]]).length() * 0.5
+			if _bearded(c, kind):
+				for k in maxi(1, int(area * 160000.0)):
+					var a := rng.randf()
+					var b := rng.randf() * (1.0 - a)
+					pts.append(v[ix[t]] * (1.0 - a - b) + v[ix[t + 1]] * a + v[ix[t + 2]] * b - HEAD)
+					nms.append((n[ix[t]] + n[ix[t + 1]] + n[ix[t + 2]]).normalized())
 	# thin to an even spread
 	var order := range(pts.size())
 	for i in range(order.size() - 1, 0, -1):
@@ -413,7 +421,10 @@ func beard(kind: String) -> void:
 	var kept: Array[int] = []
 	var gap: float = {"short": 0.005, "full": 0.0056, "long": 0.0056, "goatee": 0.0036}[kind]
 	for i: int in order:
-		if kept.all(func(k: int) -> bool: return pts[k].distance_squared_to(pts[i]) > gap * gap):
+		# Finer and closer toward the edge on the cheek, where a lock as wide as
+		# those on the chin reads as a fish scale.
+		var near := gap * lerpf(0.6, 1.0, _depth(pts[i], kind))
+		if kept.all(func(k: int) -> bool: return pts[k].distance_squared_to(pts[i]) > near * near):
 			kept.append(i)
 	for i in kept:
 		var p := pts[i]
@@ -435,14 +446,28 @@ func beard(kind: String) -> void:
 		if lip:
 			length = {"short": 0.015, "full": 0.024, "long": 0.034, "goatee": 0.019}[kind]
 			go = Vector3(signf(p.x + jit(0.002)) * 1.3, -0.55, 0.0)
-		var d := (go - n * go.dot(n)).normalized() + n * (0.1 if kind == "short" else 0.2)
+		var deep := 1.0 if lip else _depth(p, kind)
+		length *= lerpf(0.62, 1.0, deep) * rng.randf_range(0.8, 1.2)
+		go += Vector3(0, 0, jit(0.22) * (1.0 - deep))      # strays
+		var d := (go - n * go.dot(n)).normalized() + n * (0.1 if kind == "short" else 0.2) * lerpf(0.35, 1.0, deep)
 		d = d.normalized()
 		var path := PackedVector3Array([p - n * 0.001])
-		var seg := 4 if length < 0.05 else 7
+		var seg := 3 if deep < 0.6 else (4 if length < 0.05 else 7)
 		for k in seg:
 			path.append(path[-1] + d * length / seg)
 			d = (d + Vector3(-path[-1].x * (4.0 if kind == "long" else 1.0) if not lip else 0.0, -0.35, 0.0) * 0.5 + (n * 0.12 if lip else Vector3.ZERO)).normalized()
-		path_lock(path, {"w": 0.003 if kind in ["short", "goatee"] else (0.0046 if length < 0.028 else 0.0068), "thick": 0.4, "root": 0.8, "out": n, "tip": 1.0})
+		var wide := 0.003 if kind in ["short", "goatee"] else (0.0046 if length < 0.028 else 0.0068)
+		path_lock(path, {"w": lerpf(0.0011, wide, deep), "thick": lerpf(0.25, 0.4, deep), "root": lerpf(0.15, 0.8, deep), "out": n, "tip": 1.0})
+
+
+## How far inside the beard a point is: 0 at its edge on the cheek and the
+## sideburn, 1 on jaw and chin.
+func _depth(p: Vector3, kind: String) -> float:
+	if kind == "goatee":
+		return 1.0
+	var ax := absf(p.x)
+	var line := lerpf(-0.004, 0.03, clampf((ax - 0.028) / 0.045, 0.0, 1.0))
+	return smoothstep(0.004, 0.05, line - p.y) * smoothstep(0.079, 0.06, ax)
 
 
 ## Where hair grows on the face for each kind (model space less the head bone).
@@ -461,4 +486,49 @@ func _bearded(p: Vector3, kind: String) -> bool:
 		line = 0.055
 	if ax < 0.028 and p.y > -0.026 and not soul:
 		return false
+	if p.y > -0.03 and p.z < -0.004:
+		return false      # that is the ear
 	return p.y < line and p.z > -0.03 and ax < 0.082
+
+
+## models/people/beard_shade.res: where a beard darkens the skin, in the face
+## texture's own space, soft at the edge. The strands stand on it, so the cheek
+## shows no bare skin between them (vrm_toon.gdshaderinc, "beard_shade").
+func beard_shade() -> void:
+	const N := 256
+	var img := Image.create(N, N, false, Image.FORMAT_L8)
+	for arr: Array in _face_surfaces():
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		for t in range(0, ix.size(), 3):
+			var a := uv[ix[t]] * N
+			var b := uv[ix[t + 1]] * N
+			var c := uv[ix[t + 2]] * N
+			var area := (b - a).cross(c - a)
+			if absf(area) < 1e-6:
+				continue
+			var lo := a.min(b).min(c).floor()
+			var hi := a.max(b).max(c).ceil()
+			for y in range(maxi(int(lo.y), 0), mini(int(hi.y), N - 1) + 1):
+				for x in range(maxi(int(lo.x), 0), mini(int(hi.x), N - 1) + 1):
+					var q := Vector2(x + 0.5, y + 0.5)
+					var wb := (q - a).cross(c - a) / area
+					var wc := (b - a).cross(q - a) / area
+					if minf(minf(wb, wc), 1.0 - wb - wc) < -0.35:
+						continue      # a little over the edge, so no seam stays bare
+					var p := v[ix[t]] * (1.0 - wb - wc) + v[ix[t + 1]] * wb + v[ix[t + 2]] * wc - HEAD
+					img.set_pixel(x, y, Color(maxf(_shade(p), img.get_pixel(x, y).r), 0, 0))
+	img.generate_mipmaps()
+	ResourceSaver.save(ImageTexture.create_from_image(img), OUT + "beard_shade.res", ResourceSaver.FLAG_COMPRESS)
+	print("beard_shade")
+
+
+func _shade(p: Vector3) -> float:
+	var ax := absf(p.x)
+	var line := lerpf(-0.004, 0.03, clampf((ax - 0.028) / 0.045, 0.0, 1.0))
+	line = lerpf(line, 0.058, smoothstep(0.052, 0.07, ax))
+	var k := smoothstep(-0.003, 0.011, line - p.y) * smoothstep(-0.034, -0.022, p.z)
+	if p.y > -0.03:
+		k *= smoothstep(-0.02, -0.007, p.z)
+	return k * (1.0 - smoothstep(0.036, 0.026, ax) * smoothstep(-0.034, -0.026, p.y))

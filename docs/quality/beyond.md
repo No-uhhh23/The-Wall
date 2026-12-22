@@ -31,59 +31,60 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Titan's Ribs | todo | | |
 | The Old Circle | todo | | |
 | The Watchers | todo | | |
+| The Wall seen from beyond | review | broken crags, storm, dark at night | |
 
 ## Small places
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| farmstead | todo | | |
-| watchtower | todo | | |
-| wayside shrine | todo | | |
-| camp | todo | | |
-| fort ruin | todo | | |
-| lumber camp | todo | | |
-| cairns | todo | | |
-| dig site | todo | | |
-| stilt hut | todo | | |
+| farmstead | review | modelled anew, every one different, holds finds | |
+| watchtower | review | modelled anew, every one different, holds finds | |
+| wayside shrine | review | modelled anew, every one different, holds finds | |
+| camp | review | modelled anew, every one different, holds finds | |
+| fort ruin | review | modelled anew, every one different, holds finds | |
+| lumber camp | review | modelled anew, every one different, holds finds | |
+| cairns | review | modelled anew, every one different, holds finds | |
+| dig site | review | modelled anew, every one different, holds finds | |
+| stilt hut | review | modelled anew, every one different, holds finds | |
 | way-back gates and courts | todo | | |
 | trails, signs and trail props | todo | | |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
-| loot satchels and caches | todo | | |
+| loot satchels and caches | review | 15 kinds of small finds; no place empty | |
 
 ## Regions: ground, plants and mood
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Verdant Vale: ground and ground cover | todo | | |
+| Verdant Vale: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Verdant Vale: trees and plants | todo | | |
 | Verdant Vale: rocks and cliffs | todo | | |
 | Verdant Vale: sky, light and weather | todo | | |
-| Deepwood: ground and ground cover | todo | | |
+| Deepwood: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Deepwood: trees and plants | todo | | |
 | Deepwood: rocks and cliffs | todo | | |
 | Deepwood: sky, light and weather | todo | | |
-| Frostpeaks: ground and ground cover | todo | | |
+| Frostpeaks: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Frostpeaks: trees and plants | todo | | |
 | Frostpeaks: rocks and cliffs | todo | | |
 | Frostpeaks: sky, light and weather | todo | | |
-| Sunscar Badlands: ground and ground cover | todo | | |
-| Sunscar Badlands: trees and plants | todo | | |
-| Sunscar Badlands: rocks and cliffs | todo | | |
+| Sunscar Badlands: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
+| Sunscar Badlands: trees and plants | review | cacti rebuilt | |
+| Sunscar Badlands: rocks and cliffs | review | hoodoos rebuilt | |
 | Sunscar Badlands: sky, light and weather | todo | | |
-| Mirefen: ground and ground cover | todo | | |
+| Mirefen: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Mirefen: trees and plants | todo | | |
 | Mirefen: rocks and cliffs | todo | | |
 | Mirefen: sky, light and weather | todo | | |
-| Ashen Reach: ground and ground cover | todo | | |
+| Ashen Reach: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Ashen Reach: trees and plants | todo | | |
-| Ashen Reach: rocks and cliffs | todo | | |
+| Ashen Reach: rocks and cliffs | doing | vents, columns rebuilt; block at the drake still open | |
 | Ashen Reach: sky, light and weather | todo | | |
-| Shimmerglass Wilds: ground and ground cover | todo | | |
-| Shimmerglass Wilds: trees and plants | todo | | |
-| Shimmerglass Wilds: rocks and cliffs | todo |  | fix: crystals plain, ground bare |
+| Shimmerglass Wilds: ground and ground cover | review | square patches gone; crystal shoots, bellflowers | |
+| Shimmerglass Wilds: trees and plants | review | glass trees rebuilt | |
+| Shimmerglass Wilds: rocks and cliffs | review | crystals ribbed and stepped | fix: crystals plain, ground bare |
 | Shimmerglass Wilds: sky, light and weather | todo | | |
-| Stonehorn Highlands: ground and ground cover | todo | | |
+| Stonehorn Highlands: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Stonehorn Highlands: trees and plants | todo | | |
 | Stonehorn Highlands: rocks and cliffs | todo | | |
 | Stonehorn Highlands: sky, light and weather | todo | | |

@@ -245,7 +245,7 @@ func _scan() -> void:
 	if beacon is Node3D and is_instance_valid(beacon):
 		_markers.append({"kind": "beacon", "pos": (beacon as Node3D).global_position, "label": "Beacon"})
 	for b in get_tree().get_nodes_in_group("loot_bags"):
-		if not b is Node3D:
+		if not b is Node3D or b is PlaceFind:      # small finds are for the eye, not the compass
 			continue
 		# Your own fallen pack shows at any distance; other loot only nearby.
 		if b.is_in_group("fallen_packs"):
