@@ -24,41 +24,41 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Night Drifter | done | 1 draw, 19k triangles | |
 | The Long Walker | done | 15 draws, 31k triangles | |
 
-## Town 1
+## Town 1: Candlewake
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
+| outline and setting | review | kilns round the Long Candle, in the Ashen Reach | |
+| houses outside | review | 8 homes and 6 public houses, two walled up | |
+| houses inside | review | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
+| people | review | 8 by name, 7 about; tested in tests/town_life_test.gd | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | |
+| night | review | about 220 draws, 1.4M triangles for the town at its worst view | |
 
-## Town 2
-
-| Asset | State | Checker's note | Critic |
-|---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
-
-## Town 3
+## Town 2: Stillreed
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
+| outline and setting | review | woven houses round the Bell Pool, in the Mirefen | |
+| houses outside | review | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | |
+| houses inside | review | Loom Hall, Eel House, inn, two shops | |
+| people | review | 8 by name, 6 about | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | |
+| night | review | about 265 draws, 2.0M triangles at its worst view | |
+
+## Town 3: Nevertide
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | review | ten hulls round the Sand Ring, in the northern desert | |
+| houses outside | review | flagship, inn, three shops, slip, lighthouse, crew ships | |
+| houses inside | review | cabin, inn, three shops, lighthouse stair | |
+| people | review | 8 by name, 6 about, none on the sand by night | |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | |
+| night | review | about 220 draws, 1.2M triangles at its worst view | |
 
 ## Fixes already running
 
