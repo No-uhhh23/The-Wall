@@ -494,6 +494,12 @@ func _stand_up() -> void:
 			_pose(a, {})
 
 
+## Long legs go out in front, or the hips would hang over the seat.
+static func shins(tall: float) -> Dictionary:
+	var out := acos(minf(1.0 / tall, 1.0))
+	return {"knee_l": SIT.knee_l + Vector3(out, 0, 0), "knee_r": SIT.knee_r + Vector3(out, 0, 0)}
+
+
 func _pose(a: Node, p: Dictionary) -> void:
 	if not _bench.is_empty() and (a == player or a == actor):
 		# which way the other one is, from here
@@ -502,6 +508,7 @@ func _pose(a: Node, p: Dictionary) -> void:
 		var side := signf((_bench.look as Vector3).cross(Vector3.UP).dot(other - here))
 		var sat := SIT.merged(p, true)
 		sat["_name"] = "g_sit" + str(p.get("_name", ""))
+		sat.merge(shins(a.look.tall), true)
 		sat["head"] = (p.get("head", Vector3.ZERO) as Vector3) + Vector3(0, -HEAD_TURN * side, 0)
 		p = sat
 	var d: Node = a.look.get_driver() if a.get("look") else null

@@ -122,6 +122,8 @@ func _look_round() -> void:
 				continue
 			off.y = 0.0
 			var far := off.length()
+			if far < 1.7 and d.headroom() < 2.3:
+				_mind_head(b, d)
 			if far < (4.5 if b == me else 2.6):
 				anybody = true
 			# a townsperson on their way in or out
@@ -134,6 +136,13 @@ func _look_round() -> void:
 			_left[d] = _left.get(d, 0.0) + 0.2
 			if _left[d] > (6.0 if d.opened_by_player else 1.6):
 				d.close()
+
+
+## Tall people bend for a low door.
+static func _mind_head(b: CharacterBody3D, d: Node3D) -> void:
+	var look := b.get("look") as CharacterLook
+	if look and absf(d.to_local(b.global_position).x) < d.half + 0.4:
+		look.duck_under(d.headroom())
 
 
 static func _heading(b: CharacterBody3D) -> Vector3:

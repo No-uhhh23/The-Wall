@@ -12,8 +12,9 @@ const ROAD_MARGIN := 2.6
 
 
 ## `town` is the TownBuilder, `tm` collects the plants and the trunks to bump
-## into, `trees` are the spots (Vector2) already taken.
-static func grow(town, tm: TownMesh, trees: Array) -> void:
+## into, `trees` are the spots (Vector2) already taken. What would stand inside a
+## house that outgrew its plot goes to `spare` (TownBuilder._outgrow).
+static func grow(town, tm: TownMesh, trees: Array, spare: TownMesh) -> void:
 	var rng := RandomNumberGenerator.new()   # its own: nothing else in town moves
 	rng.seed = town.town_seed + 433
 	var clumps := FastNoiseLite.new()
@@ -34,14 +35,15 @@ static func grow(town, tm: TownMesh, trees: Array) -> void:
 				continue
 			var at := Vector3(p.x, town._gy(p.x, p.y), p.y)
 			var kind := rng.randf()
+			var to := spare if town._built_over(p, 4.0) else tm
 			if kind < 0.42 * near + 0.06 and _room(taken, p, 5.2):
 				taken.append(p)
-				TownProps.tree(tm, at, rng, _species(rng), lerpf(0.6, 1.1, near) * rng.randf_range(0.85, 1.2))
-				_skirt(town, tm, p, rng, near)
+				TownProps.tree(to, at, rng, _species(rng), lerpf(0.6, 1.1, near) * rng.randf_range(0.85, 1.2))
+				_skirt(town, to, p, rng, near)
 			elif kind < 0.72 and _room(taken, p, 2.6):
-				_plant(tm, ["oak", "aspen", "spruce", "spruce"][rng.randi() % 4], at, rng.randf_range(0.2, 0.42), rng)
+				_plant(to, ["oak", "aspen", "spruce", "spruce"][rng.randi() % 4], at, rng.randf_range(0.2, 0.42), rng)
 			else:
-				_plant(tm, ["fern", "fern", "shrub"][rng.randi() % 3], at, rng.randf_range(0.7, 1.25), rng)
+				_plant(to, ["fern", "fern", "shrub"][rng.randi() % 3], at, rng.randf_range(0.7, 1.25), rng)
 		z += STEP
 
 
@@ -73,9 +75,9 @@ static func _room(taken: Array, p: Vector2, r: float) -> bool:
 
 
 static func _free(town, p: Vector2, road: float, house: float) -> bool:
-	if town.ground._cell(town.ground.flat, p.x, p.y) > 0.2 or town.ground._cell(town.ground.carve, p.x, p.y) > 0.1:
+	if town.ground._cell(town.ground.carve, p.x, p.y) > 0.1:
 		return false
-	if town._hits_footprint(p, house) or town.ground.relief(p.x, p.y) > 1.1 or town._in_homestead(p):
+	if town._hits_footprint(p, house) or town._no_planting(p.x, p.y, 0.2) or town._in_homestead(p):
 		return false
 	var r: Dictionary = town.nearest_road(p)
 	return not r.has("w") or float(r.dist) > float(r.w) * 0.5 + road

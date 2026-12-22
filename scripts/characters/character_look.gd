@@ -41,6 +41,11 @@ var is_lily := false
 ## Riding (scripts/mounts/): the body is drawn this much higher, on the saddle,
 ## and while `seated` the legs straddle the mount instead of walking.
 var seat_height: float = 0.0
+## How tall this person is, 1 = as modelled (VrmBody.vary: build, age, the chosen height).
+var tall := 1.0
+var _duck := 0.0         # how far the head is down for a low door, in metres
+var _duck_to := 0.0
+var _duck_msec := 0
 var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
@@ -176,6 +181,7 @@ func rebuild() -> void:
 	var own := vrm != ""
 	if not own:
 		vrm = base_body()
+	tall = 1.0
 	if vrm != "" and FileAccess.file_exists(vrm):
 		var vb = preload("res://scripts/characters/vrm_body.gd").wear(self, vrm, own)
 		if vb and not own:
@@ -486,7 +492,7 @@ func _follow_smoothly() -> void:
 		_tick_prev = now
 		_tick_cur = now
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
-	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f)
+	transform = now.affine_inverse() * _tick_prev.interpolate_with(_tick_cur, f) * Transform3D(Basis.from_scale(Vector3.ONE * tall), Vector3.ZERO)
 	position.y += seat_height
 	if seat_pitch != 0.0:
 		# Lean about the hips, so the rider stays on the saddle.
@@ -669,6 +675,10 @@ func _process(delta: float) -> void:
 	var sway := float(bear.sway)
 
 	# Legs ----------------------------------------------------------------------
+	_duck = lerpf(_duck, _duck_to if Time.get_ticks_msec() < _duck_msec and not seated else 0.0, 1.0 - exp(-9.0 * delta))
+	var low := _duck / tall * 0.5 if _duck > 0.004 else 0.0      # half of it from the knees, half from the back
+	var bent := acos(1.0 - low / leg_len)
+	var bow := acos(1.0 - low / 0.5)
 	var legs := {}
 	var deficit := 9.0
 	var run_drop := 0.0
@@ -705,6 +715,9 @@ func _process(delta: float) -> void:
 		thigh += _land * 0.55
 		knee -= _land * 1.0
 		ankle += _land * 0.35
+		thigh += bent
+		knee -= bent * 2.0
+		ankle += bent
 
 		legs["thigh_" + s] = Vector3(thigh, 0, splay)
 		legs["knee_" + s] = Vector3(knee, 0, 0)
@@ -745,6 +758,7 @@ func _process(delta: float) -> void:
 	var lean := -0.04 * moving - 0.2 * r * moving - clampf(_accel * 0.012, -0.15, 0.2) * g
 	lean += float(bear.spine) * (1.0 - r)
 	lean += _air * (0.06 - clampf(-_vy / 8.0, 0.0, 1.0) * 0.12) - _land * 0.35 + _takeoff * 0.15
+	lean -= bow
 	var sway_z := sin(_t * 0.7) * 0.012 * sway * still
 	_pose_bone("spine", Vector3(lean, -_hip_yaw * 0.6 + sin(_phase) * 0.1 * amp, sway_z + bank * 0.3 - _shift * 0.03 * still))
 	var chest_twist := -_hip_yaw * 0.35 + sin(_phase) * 0.18 * amp
@@ -800,6 +814,17 @@ func _process(delta: float) -> void:
 	_swim = move_toward(_swim, 1.0 if in_water and not seated else 0.0, delta * 2.5)
 	if _swim > 0.0:
 		_pose_swim(delta, smoothstep(0.0, 1.0, _swim))
+
+
+## The top of the head and its hair when standing straight, in metres.
+func crown() -> float:
+	return ((_xf[_bones["head"]] as Transform3D).origin.y + float(_d.head_tall) + 0.035) * tall
+
+
+## Bends for something `height` metres above the feet. Holds a moment: keep asking.
+func duck_under(height: float) -> void:
+	_duck_to = clampf(crown() + 0.03 - height, 0.0, 0.35)
+	_duck_msec = Time.get_ticks_msec() + 350
 
 
 var _swim := 0.0         # how much of the pose is swimming

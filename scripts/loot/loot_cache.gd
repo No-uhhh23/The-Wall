@@ -285,5 +285,6 @@ func _build() -> void:
 	_lid_rest = _lid.position
 	_open_rot = float(info.open)
 	_slide = info.slide
+	BeyondReach.fit(self, BeyondReach.PLACE)
 	if _glow:
 		_glow.light_color = info.light

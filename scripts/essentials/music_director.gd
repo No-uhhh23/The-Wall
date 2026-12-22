@@ -135,10 +135,37 @@ func _process(delta: float) -> void:
 		_next_t += 0.5
 		if _next_t < SETTLE or want != "wild":
 			return
+	if not _loaded(["boss_1", "boss_2", "boss_3"] if want == "boss" and t != "" else [t if t != "" else want]):
+		return   # still reading the song on a worker thread; look again in half a second
 	var s := _stream_for(want, t)
 	if s:
 		track = t
 		_play(want, s)
+
+
+## Songs are read on a worker thread before they play: a whole song read at once
+## held up a frame by up to 10 ms when the music changed beyond the Wall.
+func _loaded(names: Array) -> bool:
+	var all := true
+	for m: String in names:
+		if _streams.has(m):
+			continue
+		var f := _file_for(m)
+		if f == "" or not ResourceLoader.exists(f):
+			continue   # made in code, or a raw file read the old way
+		var st := ResourceLoader.load_threaded_get_status(f)
+		if st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+			ResourceLoader.load_threaded_request(f)
+			all = false
+		elif st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			all = false
+		elif st == ResourceLoader.THREAD_LOAD_LOADED:
+			var got = ResourceLoader.load_threaded_get(f)
+			if got is AudioStream:
+				if "loop" in got:
+					got.loop = true
+				_streams[m] = got
+	return all
 
 
 ## Wild themes breathe: after two times through, the land is quiet for a while.

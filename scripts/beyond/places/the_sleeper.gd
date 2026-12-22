@@ -3,6 +3,7 @@ extends BeyondPlace
 ## blanket. In the crook of its arm lies what people brought so that it would
 ## go on sleeping. Walk, and it sleeps. Run, and it hears you.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const S := 8.4
 const HEAD := Vector3(-19.0, 4.0, -4.5)
 const LAP := Vector3(-5.2, 0, -12.2)         # between the arm and the knees
@@ -28,7 +29,12 @@ func build() -> void:
 	_body = figure("sleeper", hide, Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3(0, g(0, 0) - 0.3, 0)))
 	await breathe()
 	var field: Array = []                     # ferns on it, thickest along its back
-	var space := _body.mesh.get_faces()
+	var skin: Mesh = _body.mesh
+	var read := [PackedVector3Array()]         # 54,000 triangles: read on a worker
+	await Pace.on_worker(func() -> void: read[0] = skin.get_faces(), "place: the sleeper's skin", true)
+	if not is_inside_tree():
+		return
+	var space: PackedVector3Array = read[0]
 	for i in 4200:
 		var k := (rng.randi() % (space.size() / 3)) * 3
 		var a := space[k]

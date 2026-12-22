@@ -28,6 +28,6 @@ func _ready() -> void:
 
 ## The stage itself is part of the town (PlayersStage): here, its name and its light.
 func _build() -> void:
-	Carving.place(Carving.cut(self, Stage.SIGN * Transform3D(Basis(), Vector3(0, 0, 0.042)), TITLE, Vector2(1.96, 0.27), "wood"), TITLE, global_position)
+	Carving.place(Carving.cut(self, Stage.SIGN * Transform3D(Basis(), Vector3(0, 0, 0.042)), TITLE, Vector2(1.94, 0.38), "wood"), TITLE, global_position)
 	var lamp := TownFx.light(self, Vector3(0, FLOOR + 1.9, 0.4), Color(1.0, 0.76, 0.46), 1.1, 7.0)
 	lamp.name = "StandLamp"

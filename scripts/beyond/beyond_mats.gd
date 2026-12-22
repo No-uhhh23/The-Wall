@@ -200,23 +200,52 @@ static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: 
 
 
 ## commit(), a surface and a few dozen shapes at a time while a loading screen is up.
-static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
+## Every material is a draw call of its own. Those that cover only a sliver of
+## the whole (hinges, wax, a banner) go in a second mesh, "<node_name>Small",
+## that is not drawn from far away: a castle has 41 materials, from the next
+## hill 12 of them are all you can see.
+const SLIVER := 0.02          # of the whole surface
+const SLIVERS_TO := 330.0     # metres past its own half size
+
+static func _slivers(surfaces: Dictionary) -> Array:
+	var area := {}
+	var all := 0.0
+	for key in surfaces:
+		var v: PackedVector3Array = surfaces[key].v
+		var tris := v.size() / 3
+		var step := maxi(1, tris / 400)
+		var sum := 0.0
+		for t in range(0, tris, step):
+			sum += (v[t * 3 + 1] - v[t * 3]).cross(v[t * 3 + 2] - v[t * 3]).length()
+		area[key] = sum * step
+		all += sum * step
+	return surfaces.keys().filter(func(key) -> bool: return area[key] < all * SLIVER)
+
+
+static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split := true) -> void:
 	var shapes := tm._shapes.duplicate()
 	var surfaces := tm._surfaces.duplicate()
 	tm._shapes.clear()
 	tm._surfaces.clear()
-	if not surfaces.is_empty():
-		# materials first (a new one can load a shader), then the arrays are
-		# packed on a worker: one big surface took up to 250 ms on the main thread
-		var mats := {}
-		for key: String in surfaces:
-			mats[key] = get_mat(key)
-			await Pace.rest("%s: material" % node_name)
-			if not is_instance_valid(parent):
-				return   # the land was left while still being built
+	var small: Array = []
+	if split and surfaces.size() > 5:
+		await Pace.on_worker(func() -> void: small.append_array(_slivers(surfaces)), "%s: slivers" % node_name)
+		if not is_instance_valid(parent):
+			return
+	# materials first (a new one can load a shader), then the arrays are
+	# packed on a worker: one big surface took up to 250 ms on the main thread
+	var mats := {}
+	for key: String in surfaces:
+		mats[key] = get_mat(key)
+		await Pace.rest("%s: material" % node_name)
+		if not is_instance_valid(parent):
+			return   # the land was left while still being built
+	for part in 2:
 		var am := ArrayMesh.new()
 		var pack := func() -> void:
 			for key: String in surfaces:
+				if (key in small) != (part == 1):
+					continue
 				var s: Dictionary = surfaces[key]
 				var arr := []
 				arr.resize(Mesh.ARRAY_MAX)
@@ -229,10 +258,18 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 		await Pace.on_worker(pack, "%s: surfaces" % node_name, false, parent.get_instance_id())
 		if not is_instance_valid(parent):
 			return   # the land was left while still being built
+		if am.get_surface_count() == 0:
+			continue
 		var mi := MeshInstance3D.new()
-		mi.name = node_name
+		mi.name = node_name + ("Small" if part == 1 else "")
 		mi.mesh = am
+		if part == 1:
+			mi.visibility_range_end = SLIVERS_TO + am.get_aabb().size.length() * 0.5
+			mi.visibility_range_end_margin = 25.0
+			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		TownMesh.cast_as_one(mi, surfaces)
+		for shade in mi.get_children():
+			(shade as GeometryInstance3D).visibility_range_end = mi.visibility_range_end
 		parent.add_child(mi)
 		await Pace.rest("%s: mesh" % node_name)
 		if not is_instance_valid(parent):

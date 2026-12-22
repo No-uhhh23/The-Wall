@@ -3,6 +3,7 @@ extends RefCounted
 
 static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 	preload("res://scripts/polish/foley.gd").warm()
+	preload("res://scripts/polish/voices.gd").list_soon()
 	for part: Array in [["Footsteps", "footsteps"], ["LowHealth", "low_health"], ["PhotoMode", "photo_mode"], ["BeastLog", "beast_log"], ["Wildlife", "wildlife"], ["MobVoices", "mob_voices"], ["MountSounds", "mount_sounds"]]:
 		var n: Node = load("res://scripts/polish/%s.gd" % part[1]).new()
 		n.name = part[0]

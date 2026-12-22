@@ -548,6 +548,9 @@ static func on_death(victim: Node3D, killer: Node) -> void:
 	events.killed.emit(victim, killer)
 	if faction_of(victim) != &"player":
 		return
+	var fall: FallDamage = victim.get("fall")
+	if fall and fall.keeps_pack():
+		return
 	var loot := take_all_loot(victim)
 	if loot.items.is_empty() and loot.gold <= 0 and not is_local_player(victim):
 		return

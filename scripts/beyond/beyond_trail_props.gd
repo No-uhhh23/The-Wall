@@ -8,8 +8,8 @@ extends Node3D
 ## (trail_pieces.gd) are made one at a time when the player comes within
 ## BUILD_AT and freed past DROP_AT, so nothing is added to the loading time.
 
-const Carving := preload("res://scripts/polish/carving.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const Carving := preload("res://scripts/polish/carving.gd")
 const Pieces := preload("res://scripts/beyond/trail_pieces.gd")
 const Remains := preload("res://scripts/beyond/beyond_remains.gd")
 const BUILD_AT := 270.0
@@ -319,7 +319,9 @@ func _raise(root: Node3D, piece: RefCounted, p: Dictionary) -> void:
 	WorkerThreadPool.wait_for_task_completion(id)
 	_busy = false
 	if is_instance_valid(root) and not root.is_queued_for_deletion():
-		_stand(root, piece)
+		Pace.build_in_play()       # a few milliseconds a frame, not all in one
+		await _stand(root, piece)
+		Pace.built_in_play()
 
 
 func _stand(root: Node3D, piece: RefCounted) -> void:
@@ -330,12 +332,12 @@ func _stand(root: Node3D, piece: RefCounted) -> void:
 		if c is GeometryInstance3D:
 			c.visibility_range_end = minf(c.visibility_range_end, DROP_AT - 10.0)
 	for w: Array in piece.words:
-		await Carving.cut_paced(root, w[0], w[1], w[2], "wood", 28.0)   # new words: their letters are cut a line a slice
+		await Carving.cut_paced(root, w[0], w[1], w[2], "wood", 90.0)
+		await Pace.rest("trail prop: a word")
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return
-	Pace.mark("trail prop: words")
 	if not piece.finds.is_empty():
-		PlaceFinds.fill(root, piece.finds, {"kind": "camp"})
+		await PlaceFinds.fill(root, piece.finds, {"kind": "camp"})
 
 
 ## Ground at local (x, z) relative to the prop's root.
