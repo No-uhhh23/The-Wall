@@ -104,13 +104,13 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | log | todo | | |
 | hoodoo | todo | | |
 | succulent | todo | | |
-| bones | todo | | |
+| bones | done | giant ribcages and skull sculpted anew (PR 124) | |
 | basalt | todo | | |
 | vent | todo | | |
 | obsidian | todo | | |
 | glasstree | todo | | |
 | pool | todo | | |
-| carcasses | todo | | |
+| carcasses | done | nine sculpted creatures, each in its own land (PR 124) | |
 
 ## Water
 

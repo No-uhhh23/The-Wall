@@ -2593,6 +2593,8 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `giant_spine` and `giant_skull` (same tool, ten times the size) replaced `BeyondShapes.ribcage` in the Sunscar scatter.
 - Pictures: `tests/remains_shots.gd` (all of them on plain ground, 15 s), `tests/remains_land_shots.gd` (where they really lie, ~2 min).
 - Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
+- `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
+  20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
 

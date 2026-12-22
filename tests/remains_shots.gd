@@ -81,6 +81,7 @@ func _shoot(who: String, biome: int, dirt: StandardMaterial3D, cam: Camera3D, gi
 		node.add_child(mi)
 	else:
 		mi = R.lay(node, who, biome, func(_x: float, _z: float) -> float: return 0.0, 0.0)
+	mi.force_update_transform()
 	var box := mi.mesh.get_aabb()
 	var mid := box.get_center()
 	mid.y = box.end.y * 0.35

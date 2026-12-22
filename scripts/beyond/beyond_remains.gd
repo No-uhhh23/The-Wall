@@ -18,6 +18,8 @@ const ROOM := {
 	"elk": Vector2(1.6, 2.1), "bear": Vector2(1.8, 2.1), "mammoth": Vector2(1.3, 3.1), "serpent": Vector2(1.0, 3.6), "tortoise": Vector2(1.9, 2.4),
 	"drake": Vector2(2.4, 2.5), "mantis": Vector2(1.5, 2.0), "ox": Vector2(1.7, 2.4), "hound": Vector2(1.1, 1.2),
 }
+## How deep the ground has taken the ones that would otherwise seem to be still kneeling.
+const SUNK := {"mammoth": 0.34, "elk": 0.07}
 const LOOK := {
 	B.VALE: {"growth_amount": 0.36, "growth": Color(0.15, 0.17, 0.065)},
 	B.DEEPWOOD: {"growth_amount": 0.58, "growth": Color(0.115, 0.15, 0.055), "dry": Color(0.538, 0.493, 0.358)},
@@ -63,7 +65,8 @@ static func lay(root: Node3D, who: String, biome: int, ground: Callable, seen_to
 	mi.material_override = material(biome)
 	mi.visibility_range_end = seen_to
 	var fit := _fit(ROOM[who] * size, ground)
-	mi.position.y = fit[0]
+	var sunk: float = SUNK.get(who, 0.0) * size
+	mi.position.y = fit[0] - sunk
 	mi.scale = Vector3.ONE * size
 	mi.set_instance_shader_parameter("lean", Vector2(fit[1], fit[2]))
 	mi.set_instance_shader_parameter("bow", Vector3(fit[3], fit[4], fit[5]) * size)
@@ -77,7 +80,7 @@ static func lay(root: Node3D, who: String, biome: int, ground: Callable, seen_to
 		box.size = Vector3(s[1][0], s[1][1], s[1][2]) * 2.0 * size
 		cs.shape = box
 		cs.position = Vector3(s[0][0], s[0][1], -s[0][2]) * size
-		cs.position.y += ground.call(cs.position.x, cs.position.z)
+		cs.position.y += ground.call(cs.position.x, cs.position.z) - sunk
 		cs.rotation_degrees.y = -s[2]
 		body.add_child(cs)
 	root.add_child(body)
