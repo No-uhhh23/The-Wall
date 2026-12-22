@@ -50,6 +50,7 @@ var _hid: Array = []
 func _init() -> void:
 	layer = 52
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	process_priority = 50        # last: some of what it hides turns itself back on every frame
 	add_to_group("modal_ui")
 
 
@@ -134,9 +135,9 @@ func brew(id: String, count := 1) -> void:
 		return
 	Brewing.use_up(id, count)
 	create_tween().tween_property(_root, "modulate:a", 0.0, 0.25)
-	_hide_rest(true)
+	_hush(true, 100)
 	var score: float = await station.brew(id, count)
-	_hide_rest(false)
+	_hush(is_open)
 	Brewing.save()
 	bottled.emit()
 	if not is_open:
@@ -152,20 +153,6 @@ func brew(id: String, count := 1) -> void:
 	else:
 		var it: Dictionary = PlayerData.item(station.result.id)
 		_say("%s, corked and on the shelf." % (it.name if count == 1 else "%s x%d" % [it.name, count]), true)
-
-
-## The rest of the screen gets out of the way while she works.
-func _hide_rest(on: bool) -> void:
-	if not on:
-		for l in _hid:
-			if is_instance_valid(l):
-				l.visible = true
-		_hid.clear()
-		return
-	for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
-		if l != self and l.visible and l.layer < 100:
-			l.visible = false
-			_hid.append(l)
 
 
 ## Lily talks to her pot, now and then.
@@ -206,8 +193,9 @@ func _hold(hold: bool) -> void:
 		body.wants_sprint = false
 
 
-## The bars, clock and compass of the open world step aside while she works.
-func _hush(on: bool) -> void:
+## The open world's bars, clock, compass and quest tracker step aside while the
+## book is open, and every other notice too during a brew. What people say stays.
+func _hush(on: bool, below := 20) -> void:
 	for n: Node in _hid:
 		if is_instance_valid(n):
 			n.set("visible", true)
@@ -215,14 +203,19 @@ func _hush(on: bool) -> void:
 	var scene := get_tree().current_scene
 	if not on or scene == null:
 		return
-	for l: CanvasLayer in scene.find_children("*", "CanvasLayer", true, false):
-		if l.visible and l.layer > 0 and l.layer < 20:
+	for l: CanvasLayer in get_tree().root.find_children("*", "CanvasLayer", true, false):
+		if l != self and l.visible and l.layer > 0 and l.layer < below and l.name != "Captions":
 			_hid.append(l)
 	var zone := scene.get_node_or_null("HUD/ZoneLabel") as CanvasItem     # the clock goes by this one
 	if zone and zone.visible:
 		_hid.append(zone)
+	_keep_hushed()
+
+
+func _keep_hushed() -> void:
 	for n: Node in _hid:
-		n.set("visible", false)
+		if is_instance_valid(n):
+			n.set("visible", false)
 
 
 # ------------------------------------------------------------------ little things
@@ -577,6 +570,7 @@ func _bottle_window() -> Control:
 
 
 func _process(delta: float) -> void:
+	_keep_hushed()
 	if is_open and is_instance_valid(_show_bottle):
 		_show_bottle.rotate_y(delta * 0.6)
 

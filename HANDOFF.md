@@ -112,6 +112,7 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     While pouring, the empty bottle has bright-edged glass (`Bottles.set_shown`) and a soft dusk (`_make_hush`) dims the shelf behind it. The dusk
     is drawn after all the room's glass and the bottle after that (`HUSH_ORDER`), or the shelf bottles show through the empty one.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
+    `_hush()` hides the world's bars, clock and quest tracker while it is open or she brews, held every frame because some turn themselves back on.
   - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
   - `brewing.gd`: the books. Craft XP comes from brewing and serving; levels widen the gold (`steadiness`), raise prices and open recipes;

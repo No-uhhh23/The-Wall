@@ -37,6 +37,13 @@ func _shot(title: String) -> void:
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [shots, title], 0.88)
 
 
+## What of the open world's screen furniture is showing: bars, compass, clock.
+func _furniture() -> Array:
+	return current_scene.find_children("*", "CanvasLayer", true, false).filter(
+		func(l: CanvasLayer) -> bool: return l.visible and l.layer > 0 and l.layer < 20).map(
+		func(l: CanvasLayer) -> String: return l.get_script().resource_path.get_file() if l.get_script() else "%s layer %d" % [l.get_parent().name, l.layer])
+
+
 func _look(from: Vector3, at: Vector3, title: String) -> void:
 	if shots == "":
 		return
@@ -133,6 +140,9 @@ func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dict
 	ok(work.menu.wanted.has("mending_draught"), "the order is on the bench")
 
 	# the bench
+	await _until(func() -> bool: return _furniture().has("quest_hud.gd"), 8.0)
+	var before := _furniture()
+	ok(before.has("clock_hud.gd") and before.has("quest_hud.gd"), "the clock, bars and quest tracker show in the shop: %s" % [before])
 	work.menu.visit()
 	for i in 20:
 		await process_frame
@@ -146,6 +156,9 @@ func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dict
 	st.autoplay = true
 	var rose: int = Brewing.stored("rosebell")
 	work.menu.brew("mending_draught")
+	for i in 5:
+		await process_frame
+	ok(_furniture().is_empty(), "they step aside while she brews: %s" % [_furniture()])
 	for step: String in ["grind", "add", "simmer", "pour", "done"]:
 		ok(await _until(func() -> bool: return st.step == step, 25.0), "step: %s" % step)
 	ok(await _until(func() -> bool: return not st.busy, 10.0), "brewed, scores %s" % [st.scores])
@@ -153,6 +166,9 @@ func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dict
 		await process_frame
 	ok(Brewing.on_shelf() == [&"mending_draught@2"] and Brewing.stored("rosebell") == rose - 2, "a flawless one stands on the shelf")
 	ok(not work.menu.is_open and Input.mouse_mode != Input.MOUSE_MODE_CONFINED_HIDDEN, "and she is back in the shop")
+	for i in 5:
+		await process_frame
+	ok(_furniture() == before, "and they are all back: %s" % [_furniture()])
 	ok(root.get_viewport().get_camera_3d() != null and p.look.visible, "with her own eyes and body")
 
 	# walking away from a brew
@@ -163,6 +179,9 @@ func _day(main: Node, home: Node3D, work: Node3D, p: CharacterBody3D, data: Dict
 	await _until(func() -> bool: return st.step == "add", 25.0)
 	st.leave_early()
 	ok(await _until(func() -> bool: return not st.busy, 5.0) and work.menu.is_open, "she can leave a brew half way")
+	for i in 5:
+		await process_frame
+	ok(_furniture().is_empty(), "and nothing sits over the open book: %s" % [_furniture()])
 	work.menu.close()
 	ok(not work.menu.is_open and Brewing.on_shelf().size() == 1, "and nothing is bottled")
 
