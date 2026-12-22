@@ -257,7 +257,7 @@ static func _reaches_trail(x: float, z: float, r: float) -> bool:
 const FEET := {
 	Kind.BOULDER: [0.6, -0.3, 0.6], Kind.OUTCROP: [0.75, -0.42, 0.7], Kind.SPIRE: [4.3, -1.9, 8.0], Kind.HOODOO: [5.6, -2.4, 4.0],
 	Kind.CRYSTAL: [2.5, -0.66, 2.4], Kind.SHARD: [2.5, -0.66, 2.4], Kind.OBSIDIAN: [2.5, -0.66, 2.4], Kind.SALT: [3.9, -0.36, 1.3],
-	Kind.VENT: [9.0, -0.7, 1.8],
+	Kind.VENT: [9.9, -2.6, 1.5],
 }
 
 
