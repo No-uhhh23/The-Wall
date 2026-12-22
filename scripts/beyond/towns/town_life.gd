@@ -11,7 +11,9 @@ const BUILD := 900.0            # metres from the middle
 const FORGET := 1500.0          # and gone again
 const WAKE := 130.0
 const SLEEP := 190.0
-const SEEN := 60.0              # whoever works further off than this isn't drawn
+const SEEN := 60.0              # nobody further off than this is drawn
+const HIRE := 78.0              # somebody at work is made when you come this close to their place
+const BETWEEN := 0.28           # seconds between one person made and the next: each costs most of a frame
 const SHADOWS := 22.0           # nor do people further off than this cast one: half of what they cost to draw
 const APPRENTICES := 2
 const NEAR_TALK := 5.0
@@ -26,6 +28,7 @@ var _named := {}                # id -> Array[Adventurer]
 var _walkers := {}              # id -> {i: Adventurer}
 var _workers := {}              # id -> [Adventurer or null], one for each place of TownWork
 var _walks := {}                # id -> {"from>to": PackedVector3Array}
+var _made := 0                 # ms; nobody new before this
 var _busy := false
 const FACES := 6
 const FACE_LIGHT := {"candlewake": Color(1.0, 0.80, 0.58), "stillreed": Color(1.0, 0.97, 0.80), "nevertide": Color(1.0, 0.88, 0.74)}
@@ -192,6 +195,7 @@ func raise(id: String) -> void:
 	bodies[id] = t
 	add_child(t)
 	t.global_transform = BeyondTowns.frame(id)
+	t.watcher = player
 	await t.build()
 	await get_tree().physics_frame
 	if is_instance_valid(t) and t.is_inside_tree():
@@ -231,7 +235,7 @@ func _wake(id: String) -> void:
 	if not _walks.has(id):
 		_walks[id] = _read_walks(id)
 	for key: String in BeyondTowns.TOWNS[id].people:
-		await get_tree().create_timer(0.12).timeout   # dressing somebody takes a whole frame: never two in a row
+		await get_tree().create_timer(BETWEEN).timeout
 		if not _named.has(id):
 			return
 		var a := TownFolk.named(id, key)
@@ -240,8 +244,9 @@ func _wake(id: String) -> void:
 		_go_home(a)
 		TownFolk.dress(a)
 		_talk_spot(a)
+		_indoors(id, a)
+		_watch(id, a)
 	_bed(id)
-	_shift(id)
 	_to_work(id)
 
 
@@ -274,7 +279,7 @@ func _shift(id: String) -> void:
 	for i in int(w.n) + APPRENTICES:
 		if i >= w.n:                        # the young ones, in bed by night
 			want = 0 if WorldTime.night_amount() > 0.45 else 99
-		if i < want and not all.has(i):
+		if i < want and not all.has(i) and _workers.has(id) and _made < Time.get_ticks_msec():
 			var from := _any_stop(id, "")
 			if from == "":
 				return
@@ -287,6 +292,8 @@ func _shift(id: String) -> void:
 			TownFolk.dress(a)
 			TownWork.load_up(a, i)
 			all[i] = a
+			_made = Time.get_ticks_msec() + int(BETWEEN * 1000.0)
+			_watch(id, a)
 			return                          # one at a time
 		if i >= want and all.has(i):
 			# Gone in once nobody is looking.
@@ -327,22 +334,55 @@ func _live(id: String, delta: float) -> void:
 	var from := eye.global_position if eye else p
 	for a: Adventurer in _walkers[id].values():
 		_walk(id, a, delta)
-		if a.has_meta("held") and a.global_position.distance_squared_to(from) < 2500.0:
-			TownWork.act(a, t, Vector3.INF)
-	_shade_check += 1
-	var who: Array = _named[id] + _walkers[id].values() + _workers[id]
-	if not who.is_empty() and who[_shade_check % who.size()] != null:     # one a frame
-		_shade(who[_shade_check % who.size()], from)
+		if a.has_meta("held"):
+			_work(a, t, from, Vector3.INF)
 	for a: Variant in _workers[id]:
-		if a == null:
-			continue
-		var d := (a as Adventurer).global_position.distance_to(from)
-		var on := d < SEEN
-		if on != a.visible:
-			a.visible = on
-			a.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-		if d < 50.0:
-			TownWork.act(a, t, p + Vector3.UP * 1.5 if a.global_position.distance_to(p) < 4.0 else Vector3.INF)
+		if a != null:
+			_work(a, t, from, p + Vector3.UP * 1.5 if a.global_position.distance_squared_to(p) < 16.0 else Vector3.INF)
+	var who: Array = _named[id] + _walkers[id].values() + _workers[id]
+	for i in mini(2, who.size()):               # two a frame
+		_shade_check += 1
+		var a: Variant = who[_shade_check % who.size()]
+		if a != null:
+			_watch(id, a)
+			if a.visible:
+				_shade(a, from)
+
+
+## Their hands move when their body does (CharacterLook skips frames for those
+## further off, and more for those out of the picture).
+func _work(a: Adventurer, t: float, from: Vector3, look_to: Vector3) -> void:
+	if a.visible and a.look and a.look.anim_frame and a.global_position.distance_squared_to(from) < 2500.0:
+		TownWork.act(a, t, look_to)
+
+
+## Who is too far off to make out, or behind a shut door, isn't drawn and costs
+## nothing; walkers go on along their way all the same (_walk).
+func _watch(id: String, a: Adventurer) -> void:
+	if a.get_meta("quest_held", false) and not a.get_meta("gone", false):
+		_show(a, true)
+		return
+	var eye := get_viewport().get_camera_3d()
+	var d := a.global_position.distance_to(eye.global_position if eye else player.global_position)
+	var room: String = a.get_meta("room", "")
+	_show(a, d < SEEN + (3.0 if a.visible else 0.0) and not a.get_meta("gone", false) and not (room != "" and bodies.has(id) and bodies[id].is_shut_away(room)))
+
+
+func _show(a: Adventurer, on: bool) -> void:
+	if on == a.visible:
+		return
+	a.visible = on
+	a.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
+## Somebody whose place is in a room, under its roof, goes with that room.
+func _indoors(id: String, a: Adventurer) -> void:
+	var room: String = bodies[id].room_at(a.global_position) if bodies.has(id) else ""
+	if room == "":
+		return
+	var up := PhysicsRayQueryParameters3D.create(a.global_position + Vector3.UP * 2.0, a.global_position + Vector3.UP * 14.0, 1, [a.get_rid()])
+	if not get_world_3d().direct_space_state.intersect_ray(up).is_empty():
+		a.set_meta("room", room)
 
 
 func _shade(a: Adventurer, from: Vector3) -> void:
@@ -379,7 +419,7 @@ func _to_work(id: String) -> void:
 			var at: Vector3 = frame * (jobs[i][1] as Transform3D).origin
 			if wanted and all[i] == null:
 				var d := at.distance_squared_to(player.global_position)
-				if d < least:
+				if d < minf(least, HIRE * HIRE):
 					least = d
 					near = i
 			elif not wanted and all[i] != null:
@@ -394,16 +434,18 @@ func _to_work(id: String) -> void:
 			TownFolk.dress(a)
 			TownWork.begin(a, jobs[near][0], frame * (jobs[near][1] as Transform3D), near)
 			all[near] = a
-		await get_tree().create_timer(0.12 if near >= 0 else 1.0).timeout
+			_made = Time.get_ticks_msec() + int(BETWEEN * 1000.0)
+			_watch(id, a)
+		await get_tree().create_timer(BETWEEN * 2.0 if near >= 0 else 0.7).timeout      # the others come in between (_shift)
 
 
 ## Osk leaves his place empty when a story takes him away (Journey flag).
 func _osk(a: Adventurer) -> void:
 	var gone: bool = get_node("/root/Journey").flags.has("wake_osk_gone")
-	if gone == a.visible:
-		a.visible = not gone
-		a.process_mode = Node.PROCESS_MODE_DISABLED if gone else Node.PROCESS_MODE_INHERIT
+	if gone != a.get_meta("gone", false):
+		a.set_meta("gone", gone)
 		a.collision_layer = 0 if gone else 1
+		_watch("candlewake", a)
 
 
 # ---- walking about
@@ -469,6 +511,8 @@ func _walk(id: String, a: Adventurer, delta: float) -> void:
 		a.set_meta("stop", to)
 		return
 	var goal := BeyondTowns.frame(id) * way[n]
+	if not a.visible:                       # nobody sees them: straight along, without a step
+		a.global_position = a.global_position.move_toward(goal + Vector3(0, 0.05, 0), a.walk_speed * delta)
 	var go := goal - a.global_position
 	go.y = 0.0
 	if go.length() < 0.45:
