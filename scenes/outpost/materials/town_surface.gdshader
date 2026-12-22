@@ -227,7 +227,12 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 		float dy = min(fy, 1.0 - fy) * w;
 		// gaps where the boards shrank, wider in places, tight in others
 		float gw = gap_width * ts.y * (0.3 + 1.4 * sn_noise(vec2(uv.x * 1.3, row * 3.3)));
-		hgt = smoothstep(0.0, max(gw, 0.0015), dy) * smoothstep(0.0, 0.006 + gw * 0.4, endd);
+		// (thinner than a pixel, a gap spreads over that pixel and pales: no dotted lines)
+		float g = max(gw, 0.0015);
+		float ge = 0.006 + gw * 0.4;
+		float gp = max(g, px * 1.1);
+		float gq = max(ge, px * 1.1);
+		hgt = (1.0 - g / gp * (1.0 - smoothstep(0.0, gp, dy))) * (1.0 - ge / gq * (1.0 - smoothstep(0.0, gq, endd)));
 		// worn round arrises and a board that cupped as it dried
 		hgt *= 0.84 + 0.16 * smoothstep(0.0, 0.025, min(dy, endd));
 		float cup = abs(fy - 0.5) * 2.0;
@@ -283,8 +288,9 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	// a slab only splits here and there, never right along it (that reads as two boards)
 	if (slab) run = smoothstep(0.66, 0.8, sn_noise(vec2(a * 0.9 + floor(b / 0.23) * 5.0, 2.0)));
 	float cw = slab ? 0.0008 + 0.0025 * run : solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
-	float crack = run * (1.0 - smoothstep(cw * 0.4, cw, abs(b - cb)));
-	crack = mix(crack * 0.35, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
+	float cp = max(cw, px * 1.1);
+	float crack = run * (1.0 - smoothstep(cp * 0.4, cp, abs(b - cb))) * cw / cp;
+	crack = mix(crack * 0.5, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
 	// tool marks: adze scallops across a hewn timber, saw marks across a board
 	float tool;
 	if (solid) {
@@ -622,7 +628,9 @@ void fragment() {
 	float t = (id - 0.5) * 2.0 * tint_variation;
 	c *= 1.0 + t;
 	c = mix(c, c * vec3(1.05, 0.98, 0.9), clamp(t * 2.0, -1.0, 1.0));
-	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, fract(id * 7.31)) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
+	// (one hewn piece drifts to the other colour and back, a pile of them each takes its own)
+	float other = solid_wood ? 1.0 - abs(fract(id * 3.65) * 2.0 - 1.0) : fract(id * 7.31);
+	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, other) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
 
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
@@ -666,10 +674,10 @@ void fragment() {
 
 	if (pattern == 2 && rustic) {
 		// no two boards from the same tree: honey, red-brown, dull grey-brown
-		float tone = fract(id * 3.71);
+		float tone = solid_wood ? 1.0 - abs(fract(id * 1.85) * 2.0 - 1.0) : fract(id * 3.71);
 		c = mix(c, c * vec3(1.1, 0.9, 0.78), smoothstep(0.62, 0.8, tone) * 0.7);
 		c = mix(c, c * vec3(0.9, 0.92, 0.95), (1.0 - smoothstep(0.15, 0.3, tone)) * 0.7);
-		c *= 0.86 + 0.28 * fract(id * 9.13);
+		c *= 0.86 + 0.28 * (solid_wood ? 1.0 - abs(fract(id * 4.56) * 2.0 - 1.0) : fract(id * 9.13));
 		c *= p.z;
 		// knots: dark, a little red
 		c = mix(c, c * vec3(0.42, 0.3, 0.22), wm.y * near);
@@ -844,6 +852,9 @@ void fragment() {
 		// Fade the bump out with distance so far walls do not shimmer.
 		float fade = 1.0 - smoothstep(12.0, 45.0, dist);
 		float s = bump_strength * 0.04 * fade;
+		// A gap between two boards is thinner than a pixel from a few steps
+		// off, and its slope then lights up as a row of dots: let the paint say it.
+		if (pattern == 2) s *= 1.0 - 0.9 * smoothstep(0.0008, 0.0032, px);
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * s, det));
 	}
 	METALLIC = metallic;

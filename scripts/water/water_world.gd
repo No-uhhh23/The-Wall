@@ -1,6 +1,6 @@
 extends Node3D
 ## Water that reacts to whoever is in it: you, your mount, people and monsters.
-##   - rings, foam collars and V-shaped wakes drawn by water_pbr.gdshader from
+##   - rings, foam collars and wakes drawn by art/shaders/include/water_touch from
 ##     small uniform arrays this node fills (only while somebody is wet),
 ##   - pooled spray and drip particles, pooled 3D sounds (water_sfx.gd),
 ##   - the `event` signal for anything else that cares.
@@ -17,8 +17,11 @@ signal event(kind: StringName, body: Node3D, at: Vector3, strength: float)
 const Sfx := preload("res://scripts/water/water_sfx.gd")
 const LAKE := "res://art/materials/water_lake.tres"
 
-const MAX_RINGS := 20          # both must match water_pbr.gdshader
+const MAX_RINGS := 20          # these must match water_touch.gdshaderinc
 const MAX_BODIES := 8
+const MAX_TRAILS := 8
+const MAX_PATH := 96           # points of all trails together
+const TRAIL_LIFE := 2.8
 const RING_LIFE := 3.0
 const RANGE := 48.0            # metres from the camera within which water reacts
 const MAX_TRACKED := 24
@@ -29,6 +32,16 @@ const PERSON := 1
 const MOB := 2
 const MOUNT := 3
 const PLAYER_FIRST := [true, false]
+
+## The path someone took through the water: points left where they were made.
+## It outlives its maker's stay in the water and fades in place.
+class Trail:
+	var radius := 0.3
+	var room := 11                   # points it may hold
+	var pts := PackedVector4Array()  # x, z, age, strength; oldest first
+	var head := Vector2.ZERO         # which way the last stretch ran
+	var fresh := false               # someone is still drawing it
+
 
 static var current: Node3D     # the live WaterWorld, for shot()
 
@@ -53,6 +66,7 @@ class Wader:
 	var speed := 0.0
 	var dir := Vector2(0, -1)
 	var travel := 0.0
+	var trail: Trail
 	var pause := 0.0
 	var foot := 1.0
 	var soak := 0.0            # 0 dry .. 1 soaked to the chest
@@ -73,7 +87,11 @@ var _mats: Array[ShaderMaterial] = []
 var _rings := PackedVector4Array()      # x, z, age, strength
 var _ring_n := 0
 var _bodies := PackedVector4Array()     # x, z, radius, strength
-var _wakes := PackedVector4Array()      # heading x, z, speed, unused
+var _speeds := PackedFloat32Array()
+var _trails: Array[Trail] = []
+var _trail_info := PackedVector4Array() # first point, how many, radius, -
+var _trail_box := PackedVector4Array()  # bounds
+var _path := PackedVector4Array()
 var _tri := PackedVector2Array()        # 3 per triangle
 var _tri_y := PackedFloat32Array()
 var _grid := {}                         # Vector2i cell -> PackedInt32Array of triangles
@@ -105,7 +123,10 @@ func _ready() -> void:
 	process_physics_priority = 20     # after every body has moved
 	_rings.resize(MAX_RINGS)
 	_bodies.resize(MAX_BODIES)
-	_wakes.resize(MAX_BODIES)
+	_speeds.resize(MAX_BODIES)
+	_trail_info.resize(MAX_TRAILS)
+	_trail_box.resize(MAX_TRAILS)
+	_path.resize(MAX_PATH)
 	_mats.append(load(LAKE))
 	_upload_none()
 	set_process(false)
@@ -152,6 +173,11 @@ func scan_pools(root: Node) -> void:
 			continue
 		for s in mesh.get_surface_count():
 			var key := mesh.surface_get_name(s)
+			if key == "cave_water":       # its own shader, the same touch
+				_add_surface(mesh.surface_get_arrays(s), mi.global_transform)
+				_mats.append(mi.material_override as ShaderMaterial)
+				pools += 1
+				continue
 			if key != "water" and key != "spring" and key != "stream":
 				continue
 			await Pace.rest("water: pool")   # reading a mesh back waits for the graphics card
@@ -399,6 +425,7 @@ func _step(w: Wader, dt: float) -> void:
 
 func _enter(w: Wader, fall: float) -> void:
 	w.wet = true
+	w.trail = null
 	w.soak = 0.0
 	w.travel = 0.0
 	w.pause = 0.0
@@ -512,6 +539,8 @@ func _process(delta: float) -> void:
 			continue
 		_rings[k] = r
 		k += 1
+	for t in _trails:
+		t.fresh = false
 	var n := 0
 	var f := clampf(Engine.get_physics_interpolation_fraction(), 0.0, 1.0)
 	for you in PLAYER_FIRST:    # you always get a place
@@ -525,10 +554,12 @@ func _process(delta: float) -> void:
 			if show <= 0.0:
 				continue
 			var p := w.prev.lerp(w.cur, f)
+			_draw_trail(w, Vector2(p.x, p.z), show, delta)
 			_bodies[n] = Vector4(p.x, p.z, w.radius, show)
-			_wakes[n] = Vector4(w.dir.x, w.dir.y, w.speed, 0.0)
+			_speeds[n] = w.speed
 			n += 1
-	if n == 0 and _ring_n == 0:
+	_age_trails(delta)
+	if n == 0 and _ring_n == 0 and _trails.is_empty():
 		_upload_none()
 		set_process(false)
 		return
@@ -541,9 +572,25 @@ func _process(delta: float) -> void:
 		hi = hi.max(c + reach)
 	for i in n:
 		var c := Vector2(_bodies[i].x, _bodies[i].y)
-		var reach := Vector2.ONE * (5.0 + _wakes[i].z * 2.3)
+		var reach := Vector2.ONE * 5.0
 		lo = lo.min(c - reach)
 		hi = hi.max(c + reach)
+	var tn := mini(_trails.size(), MAX_TRAILS)
+	var used := 0
+	for i in tn:
+		var t := _trails[i]
+		var a := Vector2(INF, INF)
+		var b := Vector2(-INF, -INF)
+		_trail_info[i] = Vector4(used, t.pts.size(), t.radius, 0.0)
+		for q in t.pts:
+			a = a.min(Vector2(q.x, q.y))
+			b = b.max(Vector2(q.x, q.y))
+			_path[used] = q
+			used += 1
+		var reach := Vector2.ONE * (t.radius + 3.6)
+		_trail_box[i] = Vector4(a.x - reach.x, a.y - reach.y, b.x + reach.x, b.y + reach.y)
+		lo = lo.min(a - reach)
+		hi = hi.max(b + reach)
 	uploads += 1
 	for m in _mats:
 		m.set_shader_parameter("touch_bounds", Vector4(lo.x, lo.y, hi.x, hi.y))
@@ -551,13 +598,93 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("touch_body_count", n)
 		m.set_shader_parameter("touch_rings", _rings)
 		m.set_shader_parameter("touch_bodies", _bodies)
-		m.set_shader_parameter("touch_wakes", _wakes)
+		m.set_shader_parameter("touch_speeds", _speeds)
+		m.set_shader_parameter("touch_trail_count", tn)
+		m.set_shader_parameter("touch_trails", _trail_info)
+		m.set_shader_parameter("touch_boxes", _trail_box)
+		m.set_shader_parameter("touch_path", _path)
+
+
+## Lays the newest stretch of w's path. The last point rides with the body; it
+## is left behind after a stride, or sooner in a turn, so the wake bends smoothly.
+func _draw_trail(w: Wader, at: Vector2, show: float, delta: float) -> void:
+	var power := smoothstep(0.4, 5.5, w.speed) * show
+	var t := w.trail
+	if t == null:
+		if power < 0.03:
+			return
+		if _trails.size() >= MAX_TRAILS:
+			if w.kind != PLAYER:
+				return
+			_trails.pop_back()       # (you always get a place, and the first one)
+		t = Trail.new()
+		t.radius = w.radius
+		t.room = 19 if w.kind == PLAYER else 11
+		t.pts.append(Vector4(at.x, at.y, 0.0, 0.0))
+		t.pts.append(Vector4(at.x, at.y, 0.0, power))
+		w.trail = t
+		if w.kind == PLAYER:
+			_trails.push_front(t)
+		else:
+			_trails.append(t)
+	var k := t.pts.size() - 1
+	var tail := Vector2(t.pts[k - 1].x, t.pts[k - 1].y)
+	if tail.distance_squared_to(at) > 36.0:    # moved by magic: no wake across the jump
+		w.trail = null
+		return
+	t.fresh = true
+	t.radius = w.radius
+	t.pts[k] = Vector4(at.x, at.y, 0.0, power)
+	var gone := at - tail
+	var far := gone.length()
+	var stride := maxf(0.30, w.speed * TRAIL_LIFE / (t.room - 3))
+	var turned := far > 0.14 and t.head != Vector2.ZERO and gone.dot(t.head) < far * 0.97
+	if far < 0.05 and power < 0.03 and t.pts[k - 1].w < 0.03:
+		return      # standing still: nothing new to leave
+	if far > stride or turned:
+		t.head = gone / far
+		t.pts.append(t.pts[k])
+		while t.pts.size() > t.room:
+			t.pts.remove_at(_least(t))
+
+
+## The point a full trail can best do without: old, and nearly on the line
+## between its neighbours.
+func _least(t: Trail) -> int:
+	var best := 0
+	var cost := t.pts[0].w * maxf(TRAIL_LIFE - t.pts[0].z, 0.0)
+	for i in range(1, t.pts.size() - 2):
+		var a := Vector2(t.pts[i - 1].x, t.pts[i - 1].y)
+		var b := Vector2(t.pts[i].x, t.pts[i].y)
+		var c := Vector2(t.pts[i + 1].x, t.pts[i + 1].y)
+		var off := b.distance_to(Geometry2D.get_closest_point_to_segment(b, a, c))
+		var v := (off * 6.0 + a.distance_to(c) * 0.12) * t.pts[i].w * maxf(TRAIL_LIFE - t.pts[i].z, 0.0)
+		if v < cost:
+			cost = v
+			best = i
+	return best
+
+
+func _age_trails(delta: float) -> void:
+	for i in range(_trails.size() - 1, -1, -1):
+		var t := _trails[i]
+		var last := t.pts.size() - (1 if t.fresh else 0)
+		for k in last:
+			t.pts[k].z += delta
+		while t.pts.size() > 2 and t.pts[1].z > TRAIL_LIFE:
+			t.pts.remove_at(0)
+		if not t.fresh and t.pts[t.pts.size() - 1].z > TRAIL_LIFE:
+			_trails.remove_at(i)
+			for w in waders:
+				if w.trail == t:
+					w.trail = null
 
 
 func _upload_none() -> void:
 	for m in _mats:
 		m.set_shader_parameter("touch_ring_count", 0)
 		m.set_shader_parameter("touch_body_count", 0)
+		m.set_shader_parameter("touch_trail_count", 0)
 
 
 ## Rings alive right now.

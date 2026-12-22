@@ -14,6 +14,8 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CAVE_LAYER := 1 << 19
 const LIT_LAYER := 1 << 18      ## things in the cave that take the small real lights (doorways)
 const DIR := "res://models/cave/"
+const MOUTH_Z := -314.0         ## the pieces of rock that end before this stand partly in daylight
+const DAYLIT := &"cave_daylit"
 const LAMP := Color(1.0, 0.62, 0.30)
 const DAY := Color(1.0, 0.95, 0.84)
 const MOON := Color(0.36, 0.52, 0.95)
@@ -41,7 +43,9 @@ func build(body: StaticBody3D) -> void:
 	rock.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	var things := ShaderMaterial.new()
 	things.shader = preload("res://art/shaders/cave_things.gdshader")
-	_mats = [rock, things]
+	var mouth := rock.duplicate() as ShaderMaterial
+	mouth.shader = with_define(rock.shader, "MOUTH")
+	_mats = [rock, mouth, things]
 	for m in _mats:
 		m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))
 	var model: Node3D = (got[0] as PackedScene).instantiate()
@@ -50,6 +54,11 @@ func build(body: StaticBody3D) -> void:
 		mi.layers = CAVE_LAYER
 		if mi.get_meta("surf") != "rock":
 			mi.visibility_range_end = 95.0
+		elif mi.get_aabb().end.z > MOUTH_Z:      # daylight reaches these, and they keep it off the floor behind them
+			mi.material_override = mouth
+			mi.layers = CAVE_LAYER | 1
+			mi.add_to_group(DAYLIT)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	add_child(model)
 	await Pace.rest("cavern: model in")
 	var solid: Node3D = got[1]
@@ -73,12 +82,40 @@ func build(body: StaticBody3D) -> void:
 	await Pace.rest("cavern: lights")
 
 
+## Things outside the model that should share its daylight and moonlight.
+func follow_light(m: ShaderMaterial) -> void:
+	_mats.append(m)
+	_set_light(_t)
+
+
+## The same shader with one more #define.
+static func with_define(s: Shader, what: String) -> Shader:
+	var out := Shader.new()
+	out.code = s.code.replace("shader_type spatial;", "shader_type spatial;\n#define %s" % what)
+	return out
+
+
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or cam.global_position.z > WallCavern.FACE_Z + 30.0:
+	if cam == null:
+		return
+	_fog(cam)
+	if cam.global_position.z > WallCavern.FACE_Z + 30.0:
 		return
 	_t += delta
 	_set_light(_t, delta)
+
+
+## The rock fogs itself: as the scene does for someone inside, a quarter of it from outside.
+func _fog(cam: Camera3D) -> void:
+	var env := cam.environment if cam.environment else get_viewport().world_3d.environment
+	if env == null:
+		return
+	var within := clampf((WallCavern.FACE_Z + 8.0 - cam.global_position.z) / 22.0, 0.0, 1.0)
+	var c := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	var f := Vector4(c.r, c.g, c.b, env.fog_density * lerpf(0.25, 1.0, within) if env.fog_enabled else 0.0)
+	for m: ShaderMaterial in _mats.slice(0, 2):      # the rock (none yet while the cave loads)
+		m.set_shader_parameter("fog", f)
 
 
 ## Mixes the baked light for this moment.
@@ -155,10 +192,13 @@ func _pool(q: Dictionary, i: int) -> void:
 	m.shader = preload("res://art/shaders/cave_pool.gdshader")
 	m.set_shader_parameter("room", load("res://art/cave/pool_%d.webp" % i))
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	m.set_shader_parameter("half_pool", Vector2(minf(p[2], p[3]), minf(p[2], p[3])))
 	_pools.append(m)
 	var mi := MeshInstance3D.new()
 	mi.name = "Pool%d" % i
-	mi.mesh = st.commit()
+	var mesh := st.commit()
+	mesh.surface_set_name(0, "cave_water")      # WaterWorld finds it by this, and people make waves in it
+	mi.mesh = mesh
 	mi.material_override = m
 	mi.position = c
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -253,11 +293,12 @@ func _only_people(l: Light3D, far: float) -> void:
 
 
 ## The modelled rock casts no shadows (it is large and never sees the sun).
-## Plain slabs over the halls keep the sun and moon off people inside instead.
+## Plain slabs keep the sun and moon off people inside instead.
 func _shade(_box: Array) -> void:
 	for b: Array in [[Vector3(-13, 60, -514), Vector3(300, 6, 285)], [Vector3(-13, 28, -657), Vector3(300, 70, 4)],
 			[Vector3(-162, 28, -514), Vector3(4, 70, 285)], [Vector3(136, 28, -514), Vector3(4, 70, 285)],
-			[Vector3(-89, 28, -374), Vector3(145, 70, 4)], [Vector3(75, 28, -374), Vector3(118, 70, 4)]]:
+			[Vector3(-89, 28, -374), Vector3(145, 70, 4)], [Vector3(75, 28, -374), Vector3(118, 70, 4)],
+			[Vector3(0, 60, -318), Vector3(56, 134, 2)]]:      # (the last: a sun behind the Wall lit the floor at the mouth from the back)
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = b[1]

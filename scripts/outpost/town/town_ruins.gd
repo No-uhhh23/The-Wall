@@ -13,6 +13,7 @@ const Levels := preload("res://scripts/outpost/town/town_levels.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
+const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
 const CHUNK := 64.0
 const VIEW := 300.0
 
@@ -67,6 +68,7 @@ var lights: Array = []
 var root: Node3D
 var _tms := {}
 var _stele_n := 0
+var hand_at := Vector2.INF
 
 
 func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
@@ -78,11 +80,22 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 	root.name = "Ruins"
 	town.add_child(root)
 	for s in SITES:
-		if s[0] != "head" and not _clear(s[1], s[3]):
-			continue
-		call("_site_" + String(s[0]), s[1], float(s[2]))
+		var at: Vector2 = s[1]
+		var kept := rng.state
+		var moved := false
+		if s[0] != "head" and not _clear(at, s[3]):
+			if s[0] != "hand":      # there is only one of it, and its stele tells a story
+				continue
+			at = _near_clear(at, s[3])
+			if at == Vector2.INF:
+				continue
+			moved = true
+			print_verbose("Ruins: the hand stands at %s" % at)
+		call("_site_" + String(s[0]), at, float(s[2]))
+		if moved:
+			rng.state = kept      # the other ruins stay as they were
 		await Pace.rest("ruins: " + String(s[0]))
-		blocks.append([s[1], Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
+		blocks.append([at, Vector2(1, 1) * maxf(float(s[3]) * 0.8, 2.0), 0.0])
 	await _gates()
 	await _colonnade()
 	for key in _tms:
@@ -102,6 +115,16 @@ func _clear(c: Vector2, r: float) -> bool:
 		if ground._cell(ground.flat, p.x, p.y) > 0.75 or ground._cell(ground.carve, p.x, p.y) > 0.1:
 			return false
 	return true
+
+
+## The nearest clear ground to c, in widening rings.
+func _near_clear(c: Vector2, r: float) -> Vector2:
+	for ring in range(1, 20):
+		for k in 16:
+			var p := c + Vector2.from_angle(TAU * k / 16.0 + ring * 0.2) * ring * 4.0
+			if _clear(p, r) and blocks.all(func(b: Array) -> bool: return (b[0] as Vector2).distance_to(p) > r + 12.0):
+				return p
+	return Vector2.INF
 
 
 func _tm(p: Vector3) -> TownMesh:
@@ -307,11 +330,16 @@ func _obelisk(at: Vector3, h: float, w: float, lean: float, whole: bool, yaw: fl
 		var n := Vector3(0, 0, 1) if f == 0 else Vector3(0, 0, -1)
 		var y := 1.8
 		while y < h - 0.8:
-			var hw: float = lerpf(w * 0.5, w * 0.36, (y - 1.2) / (h - 1.2))
 			var lit := rng.randf() < 0.3
-			var key := "rune_old" if lit else "ancient_dark"
-			tm.box(n * (hw + 0.012) + Vector3(rng.randf_range(-0.1, 0.1), y, 0), Vector3(w * rng.randf_range(0.2, 0.45), 0.07, 0.03), key, Vector3.ZERO, false)
-			tm.box(n * (hw + 0.012) + Vector3(rng.randf_range(-0.12, 0.12), y + 0.2, 0), Vector3(0.07, rng.randf_range(0.2, 0.36), 0.03), key, Vector3(0, 0, rng.randf_range(-30, 30)), false)
+			var off := Vector2(rng.randf_range(-0.06, 0.06), y)
+			var size := w * rng.randf_range(0.3, 0.5)
+			var which := (rng.randi() % 5) + 6
+			for spare in 2:
+				rng.randf()
+			tm.push(Transform3D(Basis(Vector3.UP, 0.0 if n.z > 0.0 else PI), Vector3.ZERO))
+			Carved.cut(tm, func(gx: float, gy: float) -> Vector3: return Vector3(gx, gy, lerpf(w * 0.5, w * 0.36, (gy - 1.2) / (h - 1.2)) + 0.004),
+				Carved.sign_of(which, off, size), 0.035, "rune_old" if lit else "ancient_dark")
+			tm.pop()
 			y += rng.randf_range(0.5, 0.75)
 	var s := BoxShape3D.new()
 	s.size = Vector3(w * 0.9, h, w * 0.9)
@@ -323,10 +351,9 @@ func _stele(at2: Vector2, yaw: float, text: int) -> void:
 	var at := _g(at2)
 	var tm := _tm(at)
 	tm.push_at(at, yaw, Vector3(rng.randf_range(-7, 3), 0, rng.randf_range(-5, 5)))
-	tm.box(Vector3(0, 0.85, 0), Vector3(1.1, 2.3, 0.28), "ancient_smooth", Vector3.ZERO, true)
-	tm.box(Vector3(0, 2.05, 0), Vector3(0.8, 0.22, 0.26), "ancient_smooth", Vector3.ZERO, false)
-	for k in 6:
-		tm.box(Vector3(rng.randf_range(-0.08, 0.08), 1.75 - k * 0.2, 0.145), Vector3(rng.randf_range(0.45, 0.85), 0.045, 0.02), "rune_old" if k == 2 else "ancient_dark", Vector3.ZERO, false)
+	for spare in 12:      # the sites after this one count on them
+		rng.randf()
+	Carved.stele(tm, text, 60 + _stele_n * 7)
 	tm.pop()
 	var m := Marker3D.new()
 	m.name = "Stele%d" % _stele_n
@@ -373,41 +400,6 @@ static func _bump(x: float, w: float) -> float:
 	return exp(-(x * x) / (w * w))
 
 
-## A calm, closed-eyed stone face, size = half height in metres. Faces +Z.
-func _face(tm: TownMesh, size: float, chipped: float) -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = rng.randi() % 1000
-	noise.frequency = 1.1
-	_sculpt(tm, func(u: float, v: float) -> Vector3:
-		var au := absf(u)
-		var r := 1.0
-		r += 0.30 * _bump(u, 0.13) * smoothstep(-0.24, -0.12, v) * (1.0 - smoothstep(-0.12, 0.42, v))   # nose
-		r += 0.09 * _bump(v - 0.36, 0.08) * _bump(u, 0.75)                                              # brow
-		r -= 0.13 * _bump(au - 0.36, 0.19) * _bump(v - 0.16, 0.12)                                      # sockets
-		r += 0.07 * _bump(au - 0.36, 0.14) * _bump(v - 0.13, 0.055)                                     # closed lids
-		r += 0.05 * _bump(au - 0.55, 0.2) * _bump(v + 0.12, 0.16)                                       # cheekbones
-		r += 0.09 * _bump(u, 0.24) * (_bump(v + 0.36, 0.045) + _bump(v + 0.48, 0.05))                   # lips
-		r += 0.10 * _bump(u, 0.3) * _bump(v + 0.78, 0.14)                                               # chin
-		r += 0.07 * _bump(au - 1.45, 0.16) * _bump(v - 0.02, 0.24)                                      # ears
-		r -= chipped * smoothstep(0.12, 0.4, noise.get_noise_2d(u * 1.6 + 5.0, v * 2.2)) * 0.3          # lost stone
-		r += noise.get_noise_2d(u * 5.0, v * 5.0) * 0.025
-		var cv := cos(v)
-		return Vector3(sin(u) * cv * 0.74 * r, sin(v) * 1.04 * lerpf(1.0, r, 0.4), cos(u) * cv * 0.86 * r) * size, 48, 34, "ancient_statue")
-	# a stone circlet with a few broken rays
-	tm.lathe(Vector3.ZERO, [Vector2(size * 0.72, size * 0.56), Vector2(size * 0.8, size * 0.56), Vector2(size * 0.78, size * 0.74), Vector2(size * 0.66, size * 0.76)], 24, "ancient_slab")
-	for k in 9:
-		if rng.randf() < 0.35:
-			continue
-		var a := PI * (k / 8.0)
-		tm.box(Vector3(cos(a) * size * 0.72, size * rng.randf_range(0.8, 0.95), sin(a) * size * 0.74), Vector3(size * 0.12, size * rng.randf_range(0.2, 0.5), size * 0.07), "ancient_slab", Vector3(0, 90 - rad_to_deg(a), 0), false)
-	var s := SphereShape3D.new()
-	s.radius = size * 0.82
-	tm.add_shape(s, Transform3D.IDENTITY)
-	var s2 := SphereShape3D.new()
-	s2.radius = size * 0.6
-	tm.add_shape(s2, Transform3D(Basis(), Vector3(0, size * 0.4, 0)))
-
-
 # ---------------------------------------------------------------- sites
 
 func _site_head(c: Vector2, yaw: float) -> void:
@@ -415,7 +407,7 @@ func _site_head(c: Vector2, yaw: float) -> void:
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at + Vector3(0, 1.1, 0), yaw, Vector3(-24, 0, 9))
-	_face(tm, 3.1, 1.0)
+	Carved.face(tm, 3.1, 1.0, 3)
 	tm.pop()
 	# what is left of the colonnade round the court
 	for k in 12:
@@ -447,7 +439,7 @@ func _site_fallen_head(c: Vector2, yaw: float) -> void:
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at + Vector3(0, 0.7, 0), yaw, Vector3(6, 0, 74))
-	_face(tm, 2.5, 1.6)
+	Carved.face(tm, 2.5, 1.7, 8)
 	tm.pop()
 	_scatter(c, 6.0, 7)
 	_stele(c + _rot(Vector2(3.6, 3.4), yaw), yaw + 10.0, 3)
@@ -455,6 +447,7 @@ func _site_fallen_head(c: Vector2, yaw: float) -> void:
 
 func _site_hand(c: Vector2, yaw: float) -> void:
 	# an open hand, taller than a house, rising out of the turf
+	hand_at = c
 	var at := _g(c)
 	var tm := _tm(at)
 	tm.push_at(at, yaw, Vector3(-10, 0, 7))
@@ -487,25 +480,10 @@ func _site_legs(c: Vector2, yaw: float) -> void:
 	tm.push_at(at, yaw)
 	tm.hewn(Vector3(0, 0.4, 0), Vector3(6.4, 1.6, 4.6), "ancient", Vector3(0, 0, 2), true)
 	tm.box(Vector3(0, 1.28, 0), Vector3(5.8, 0.3, 4.0), "ancient_slab", Vector3(0, 0, 2), false)
-	for sx in [-1.0, 1.0]:
-		var h := 6.4 if sx < 0.0 else 4.3
-		var pts := [Vector3(sx * 1.3, 1.4, 0), Vector3(sx * 1.3, 2.6, -0.1), Vector3(sx * 1.25, 4.0, 0.1)]
-		var rr := [0.62, 0.78, 0.66]
-		if sx < 0.0:
-			pts.append(Vector3(sx * 1.2, 5.2, 0.15))
-			pts.append(Vector3(sx * 1.15, h, 0.0))
-			rr.append(0.8)
-			rr.append(0.95)
-		else:
-			pts.append(Vector3(sx * 1.25, h, 0.0))
-			rr.append(0.5)
-		tm.tube(pts, rr, "ancient_statue", 12)
-		tm.box(Vector3(sx * 1.3, 1.7, 0.75), Vector3(1.1, 0.6, 1.9), "ancient_statue", Vector3(8, 0, 0), false)
-		tm.box(Vector3(sx * 1.2, h, 0), Vector3(0.9, 0.7, 0.8) * (2.0 if sx < 0.0 else 1.1), "ancient_smooth", Vector3(22, 30, 14), false)
-		var s := CylinderShape3D.new()
-		s.radius = 0.85
-		s.height = h
-		tm.add_shape(s, Transform3D(Basis(), Vector3(sx * 1.25, h * 0.5 + 0.6, 0)))
+	for sx: float in [-1.0, 1.0]:
+		var step := 0.5 if sx < 0.0 else -0.35      # caught in the middle of a stride
+		Carved.foot(tm, Vector3(sx * 1.3, 1.4, step), 2.7, -sx)
+		Carved.leg(tm, Vector3(sx * 1.3, 1.95, step - 0.18), 5.4 if sx < 0.0 else 2.9, 1.0, 5 if sx < 0.0 else 9)
 	tm.pop()
 	_scatter(c, 7.0, 8)
 	_stele(c + _rot(Vector2(0.6, 4.4), yaw), yaw, 2)
@@ -519,11 +497,22 @@ func _site_throne(c: Vector2, yaw: float) -> void:
 	tm.hewn(Vector3(0, 0.1, 0.4), Vector3(6.6, 1.6, 7.2), "ancient", Vector3.ZERO, true)
 	tm.hewn(Vector3(0, 2.2, -0.8), Vector3(4.4, 2.8, 3.8), "ancient", Vector3.ZERO, true)
 	tm.hewn(Vector3(0, 5.6, -2.8), Vector3(4.4, 7.2, 0.9), "ancient", Vector3(-4, 0, 0), true)
-	tm.box(Vector3(-0.8, 9.4, -3.05), Vector3(2.6, 1.2, 0.8), "ancient_slab", Vector3(-4, 0, 9), false)
+	# what is left of the crest: its sign, and one horn of it still up
+	tm.hewn(Vector3(-0.9, 9.45, -3.05), Vector3(2.4, 0.9, 0.9), "ancient", Vector3(-4, 0, 5), false, 0.3)
+	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-4.0)), Vector3(0, 5.6, -2.8)))
+	Carved.cut(tm, func(gx: float, gy: float) -> Vector3: return Vector3(gx, gy, 0.5), Carved.sign_of(5, Vector2(0, 1.5), 2.6), 0.13)
+	tm.pop()
 	for sx in [-1.0, 1.0]:
-		tm.box(Vector3(sx * 2.5, 3.9, -0.9), Vector3(0.9, 1.3, 4.2), "ancient_slab", Vector3(0, 0, 0), true)
-		tm.blob(Vector3(sx * 2.5, 4.7, 1.0), Vector3(0.6, 0.55, 0.6), "ancient_statue", 10, 6)
-		tm.box(Vector3(sx * 1.1, 1.3, 2.6), Vector3(1.1, 0.8, 2.2), "ancient_statue", Vector3(6, 0, 0), true)
+		tm.hewn(Vector3(sx * 2.5, 3.6, -0.9), Vector3(0.9, 1.3, 4.0), "ancient", Vector3.ZERO, true)
+		for z: float in [-1.9, 0.2]:
+			tm.hewn(Vector3(sx * 2.5, 4.38, z), Vector3(1.1, 0.3, 2.1), "ancient_slab", Vector3(0, sx * 1.5, 0), false, 0.15)
+		# the arm ends in a scroll
+		tm.push(Transform3D(Basis(Vector3.BACK, PI / 2), Vector3(sx * 2.5 + 0.52, 4.2, 1.35)))
+		Carved.J.turned(tm, Vector3.ZERO, [Vector2(0, 0), Vector2(0.18, 0), Vector2(0.2, 0.05), Vector2(0.3, 0.03), Vector2(0.5, 0.03), Vector2(0.53, 0.1), Vector2(0.5, 0.52), Vector2(0.53, 0.94), Vector2(0.5, 1.01), Vector2(0.3, 1.01), Vector2(0.2, 0.99), Vector2(0.18, 1.04), Vector2(0, 1.04)], 20, "ancient_statue")
+		tm.pop()
+		# he got up and left his feet
+		Carved.foot(tm, Vector3(sx * 1.1, 0.88, 1.75), 2.4, -sx)
+		Carved.leg(tm, Vector3(sx * 1.1, 1.35, 1.58), 1.0 if sx < 0.0 else 0.55, 0.85, 4 if sx < 0.0 else 7)
 	tm.pop()
 	_scatter(c, 7.0, 6)
 	_stele(c + _rot(Vector2(4.6, 4.0), yaw), yaw, 4)
@@ -538,8 +527,9 @@ func _site_circle(c: Vector2, _yaw: float) -> void:
 		var at := _g(p, -0.4)
 		var h := rng.randf_range(2.6, 4.6)
 		_tm(at).push_at(at, -rad_to_deg(a) + 90.0, Vector3(rng.randf_range(-9, 9), 0, rng.randf_range(-7, 7)))
-		_tm(at).box(Vector3(0, h * 0.5, 0), Vector3(1.3, h, 0.75), "ancient_smooth", Vector3.ZERO, true)
-		_tm(at).box(Vector3(0, h * 0.62, 0.385 * (1 if k % 2 else -1)), Vector3(0.1, h * 0.4, 0.03), "rune_old" if k % 3 == 0 else "ancient_dark", Vector3.ZERO, false)
+		_tm(at).push(Transform3D(Basis(Vector3.UP, 0.0 if k % 2 else PI), Vector3.ZERO))
+		Carved.menhir(_tm(at), h, 20 + k * 3 + int(absf(c.x)), [8, 9, 10, 3, 5, 0, 9, 8][k], k % 3 == 0)
+		_tm(at).pop()
 		_tm(at).pop()
 	_stele(c, rng.randf() * 360.0, 5)
 

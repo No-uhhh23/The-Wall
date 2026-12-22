@@ -25,6 +25,7 @@ extends Node3D
 ## group "tour_stops" (TourMarket, TourShrine, TourDuelRing, TourExchange,
 ## TourWallGate, TourInn).
 
+const Joinery := preload("res://scripts/outpost/town/joinery.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -45,8 +46,17 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
 const CACHE_VERSION := 11
+## Lantern Way's stalls: [wares (MarketStall.PLANS, TownWares.stall_wares), name on the sign]
+const STALLS := [
+	["plate", "Hollis Plate & Mail"], ["blades", "Keen Edge Blades"], ["loot", "Loot Barrow"],
+	["relics", "Relics & Curios"], ["maps", "Map Data"], ["brews", "Brews & Tonics"],
+	["furs", "Furs & Hides"], ["gems", "Gems of the Deep"], ["bolts", "Bolts & Strings"],
+	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
+	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
+]
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
+const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
@@ -72,7 +82,7 @@ var marker_nodes := {}
 
 var _rng := RandomNumberGenerator.new()
 var _shaft_xs: Array = []
-var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, cloth, wares, title}
+var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, wares, title}
 var _nav: AStar3D           # streets as a graph, see route()
 
 
@@ -208,6 +218,7 @@ func _claim_footprints(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			footprints.append(yard)
+	footprints.append([PlayersStage.ROOM_AT, PlayersStage.ROOM, 0.0])
 	footprints.append([Vector2(-27.6, -61.8), Vector2(9.2, 7.9), 0.0])   # Lily's garden, behind the Apothecary
 
 
@@ -369,7 +380,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -729,11 +740,7 @@ func _build_plaza() -> void:
 	# notice board for bounties and duel challenges
 	var nb := c + Vector3(18, 0, 14)
 	tm.push_at(nb, -30)
-	for sx in [-1.6, 1.6]:
-		tm.box(Vector3(sx, 1.4, 0), Vector3(0.22, 2.8, 0.22), "timber")
-	tm.box(Vector3(0, 1.8, 0), Vector3(3.2, 1.6, 0.12), "boards", Vector3.ZERO, false)
-	for i in 6:
-		tm.box(Vector3(-1.2 + i * 0.48, 1.8 + (0.3 if i % 2 else -0.2), 0.08), Vector3(0.4, 0.5, 0.02), "parchment", Vector3(0, 0, (i - 2) * 6.0), false)
+	TownProps.Street.notice_board(tm)
 	tm.gable_roof(Vector3.ZERO, 3.6, 1.0, 2.75, 0.9, "shingle_red", 0.25, 0.05, 0.1, 0.1, "", false)
 	tm.pop()
 	var nbb := Basis(Vector3.UP, deg_to_rad(-30.0))
@@ -743,6 +750,14 @@ func _build_plaza() -> void:
 	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
 	await Pace.rest("town: plaza")
 	tm.commit(self, "Plaza")
+	var stage := TownMesh.new()
+	var sp := PlayersStage.AT
+	var stage_at := Vector3(sp.x, _gy(sp.x, sp.y), sp.y)
+	await Pace.on_worker(func() -> void: PlayersStage.build(stage, stage_at), "town: players' stage")
+	stage.commit(self, "PlayersStage", false, 60.0)
+	var shade := TownMesh.new()
+	PlayersStage.shade(shade, stage_at)
+	shade.commit(self, "PlayersStageShade").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	await Pace.rest("town: plaza commit")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
@@ -760,18 +775,9 @@ func _heart_tree(tm: TownMesh, base: Vector3) -> void:
 func _plan_stalls() -> void:
 	_stalls.clear()   # _hits_footprint counts them
 	var planned := []
-	var stalls := [   # [awning cloth, wares (TownWares.stall_wares)]
-		["cloth_red", "plate"], ["cloth_blue", "blades"], ["cloth_gold", "loot"], ["cloth_purple", "relics"],
-		["cloth_cream", "maps"], ["cloth_green", "brews"], ["cloth_orange", "furs"], ["cloth_teal", "gems"],
-		["cloth_green", "bolts"], ["cloth_purple", "charms"], ["cloth_red", "rations"], ["cloth_stripe", "rope"],
-		["cloth_rose", "cloth"], ["cloth_teal", "shields"],
-	]
-	var titles := ["Hollis Plate & Mail", "Keen Edge Blades", "Loot Barrow", "Relics & Curios", "Map Data", "Brews & Tonics",
-		"Furs & Hides", "Gems of the Deep", "Bolts & Strings", "Charms & Wards", "Trail Rations", "Rope & Climbing Gear",
-		"Cloth & Dyes", "Second-Hand Shields"]
 	var slots := [[16, 1], [26, -1], [36, 1], [46, -1], [54, 1], [64, 1], [70, -1], [80, -1], [86, 1], [96, 1], [104, -1], [112, 1], [118, -1], [58, -1]]
 	var used := []
-	for i in stalls.size():
+	for i in STALLS.size():
 		var s: int = slots[i][0]
 		var side: int = slots[i][1]
 		# The spot it was given, or the nearest free one up or down the street,
@@ -794,25 +800,36 @@ func _plan_stalls() -> void:
 			if p != Vector2.INF:
 				break
 		if p == Vector2.INF:
-			push_warning("no room for the stall " + titles[i])
+			push_warning("no room for the stall " + STALLS[i][1])
 			continue
 		var yaw := rad_to_deg(atan2(-n.x, -n.y))
 		# level with the street in front, so the counter is at a customer's waist
 		planned.append({"at": p, "yaw": yaw, "n": n, "level": Levels.smooth(rp.p.x, rp.p.y),
-			"cloth": stalls[i][0], "wares": stalls[i][1], "title": titles[i]})
+			"wares": STALLS[i][0], "title": STALLS[i][1]})
 		used.append(p)
 	_stalls = planned
 
 
 func _build_market() -> void:
-	var tm := TownMesh.new()
+	# three stretches of street, so what is behind you or far off isn't drawn
+	var parts: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var shades: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var zs := _stalls.map(func(st: Dictionary) -> float: return st.at.y)
+	zs.sort()
+	var tm: TownMesh
 	for i in _stalls.size():
 		var st: Dictionary = _stalls[i]
+		var part := mini(zs.find(st.at.y) * parts.size() / zs.size(), parts.size() - 1)
+		tm = parts[part]
 		var p: Vector2 = st.at
 		var n: Vector2 = st.n
 		var yaw: float = st.yaw
 		var sy := _gy(p.x, p.y)
-		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.cloth, st.wares, _rng)
+		# half a second of work each: off the main thread, or the loading screen stutters
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(st.wares)
+		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice), "town: stall")
+		TownProps.MarketStall.shade(shades[part], Vector3(p.x, sy, p.y), yaw, st.wares)
 		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
 		pot_dice.seed = 900 + i
@@ -820,14 +837,15 @@ func _build_market() -> void:
 		var face := Vector2(0, 1).rotated(-deg_to_rad(yaw))
 		if not _hits_footprint(end, 0.7) and nearest_road(end).dist > 2.2:
 			CliffWall.Pottery.group(tm, Vector3(end.x, _gy(end.x, end.y), end.y), Vector3(face.x, 0, face.y), pot_dice, 2 + i % 4, 0.05, _gy)
-		# A name board standing on the awning's front edge.
-		var sb := Basis(Vector3.UP, deg_to_rad(yaw))
-		var front := Vector3(p.x, sy, p.y) + sb * Vector3(0, 3.08, 1.72)
-		for sx: float in [-1.15, 1.15]:
-			tm.box(front + sb * Vector3(sx, -0.3, -0.08), Vector3(0.08, 1.0, 0.07), "timber", Vector3(0, yaw, 0), false)
-		Carving.place(Carving.board(self, Transform3D(sb, front), Vector3(2.9, 0.5, 0.08), st.title),
-			st.title, Vector3(p.x, sy, p.y) - Vector3(n.x, 0, n.y) * 1.2, sb.z)
+		stall_sign(self, Vector3(p.x, sy, p.y), yaw, st.title, st.wares)
 		await Pace.rest("town: stall")
+	for i in parts.size():
+		await parts[i].pottery.flush(self, "Market%d" % i)
+		# the small wares: gone by 65 m from the middle of their stretch
+		parts[i].commit(self, "Market%d" % i, false, 65.0)
+		shades[i].commit(self, "MarketShade%d" % i).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		await Pace.rest("town: market stretch")
+	tm = TownMesh.new()
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
 		# posts on alternate sides, each beside a stall and never before one
@@ -839,12 +857,19 @@ func _build_market() -> void:
 		var ya := 4.6
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
-		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
+		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
+
+
+## The words on a stall's board, and its lamp. Merchants find their stall by the words.
+func stall_sign(parent: Node, at: Vector3, yaw: float, title: String, wares: String) -> void:
+	var out := Basis(Vector3.UP, deg_to_rad(yaw)).z
+	Carving.place(TownProps.MarketStall.sign_words(parent, at, yaw, title, wares), title, at + out * 1.2, out)
+	TownProps.MarketStall.light(parent, at, yaw)
 
 
 func near_stall(p: Vector2, r: float) -> bool:
@@ -1104,6 +1129,11 @@ func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
 		tm.box(p + Vector3(x, 6.68, 0), Vector3(0.06, 0.1, 0.1), "iron", Vector3.ZERO, false)
 
 
+## One stave of a watchtower's breastwork, a metre wide so it can be drawn in.
+func _draw_stave(t: TownMesh, v: int) -> void:
+	Joinery.beam(t, Vector3(0, -0.14, 0), Vector3(0, 1.02 + 0.07 * v, 0), 1.0, 0.07, "timber" if v % 2 else "wood", v, {"up": Vector3.BACK, "arris": 0.012, "rough": 0.01, "parts": 2})
+
+
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
@@ -1143,19 +1173,10 @@ func _build_districts() -> void:
 		TownProps.fence(tm, seg, ground, _rng)
 	for i in 4:
 		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
-		tm.cyl(p, 0.08, 1.8, "wood_dark", 6, -1.0, true)
-		tm.lathe(p + Vector3(0, 0.9, 0), [Vector2(0, 0), Vector2(0.35, 0.05), Vector2(0.4, 0.5), Vector2(0.3, 0.9), Vector2(0, 0.95)], 8, "straw")
-		tm.blob(p + Vector3(0, 2.1, 0), Vector3(0.28, 0.3, 0.28), "straw", 7, 4)
-		tm.box(p + Vector3(0, 1.6, 0), Vector3(1.4, 0.1, 0.1), "wood_dark", Vector3.ZERO, false)
+		TownProps.Street.straw_man(tm, p, [4.0, -9.0, 7.0, -5.0][i], i)
 	for i in 3:
 		var p := ty + Vector3(-5 + i * 5, 0, 5)
-		tm.push_at(p, 180, Vector3(-12, 0, 0))
-		tm.box(Vector3(0, 0.9, -0.3), Vector3(0.1, 1.8, 0.1), "wood_dark", Vector3(20, 0, 0), false)
-		tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 1.4, 0)))
-		for k in 4:
-			tm.cyl(Vector3(0, -0.05 - k * 0.01, 0), 0.75 - k * 0.18, 0.1 + k * 0.01, ["straw", "cloth_red", "cloth_cream", "cloth_red"][k], 14)
-		tm.pop()
-		tm.pop()
+		TownProps.Street.archery_butt(tm, p, 180.0 + [5.0, -3.0, -8.0][i], i)
 	_name_post(ty, 11.0, "Training Yard")
 	await Pace.rest("town: training yard")
 	# Wanderers' camps: tents round a fire.
@@ -1179,7 +1200,11 @@ func _build_districts() -> void:
 		for x in [-2.0, 2.0]:
 			for z in [-2.0, 2.0]:
 				# legs lean in, stand in the ground and carry the roof
-				tm.box(base + Vector3(x, 6, z), Vector3(0.45, 14.2, 0.45), "timber", Vector3(-z * 1.5, 0, x * 1.5))
+				var tilt := Basis.from_euler(Vector3(deg_to_rad(-z * 1.5), 0, deg_to_rad(x * 1.5)))
+				Joinery.beam(tm, base + Vector3(x, 6, z) + tilt * Vector3(0, -7.1, 0), base + Vector3(x, 6, z) + tilt * Vector3(0, 7.1, 0), 0.46, 0.44, "timber", int(x * 3.0 + z * 5.0 + p.x), {"up": Vector3.BACK, "taper": 0.8, "arris": 0.05, "rough": 0.02, "parts": 9})
+				var post := BoxShape3D.new()
+				post.size = Vector3(0.45, 14.2, 0.45)
+				tm.add_shape(post, Transform3D(tilt, base + Vector3(x, 6, z)), "timber")
 		# rails and crossed braces on all four sides, from leg to leg
 		var leg := func(y: float) -> float: return 2.0 - (y - 6.0) * 0.0524
 		for k in 4:
@@ -1190,14 +1215,24 @@ func _build_districts() -> void:
 				var d := (b - a).normalized()
 				var out := turn * Vector3(0, 0, 0.24 if e[0] <= e[1] else 0.12)     # they pass, not cut, each other
 				tm.push(Transform3D(Basis(d, (turn * Vector3.BACK).cross(d), turn * Vector3.BACK), base + (a + b) * 0.5 + out))
-				tm.box(Vector3.ZERO, Vector3(a.distance_to(b) + 0.3, 0.16, 0.1), "timber", Vector3.ZERO, false)
+				Joinery.plank(tm, Vector3.ZERO, Vector3(a.distance_to(b) + 0.4, 0.17, 0.1), "timber", k * 11 + int(e[0] * 7.0 + p.x), {"rough": 0.012, "arris": 0.02, "taper": 0.85})
 				tm.pop()
 		for k in 2:      # what the roof and the lantern hang on
 			tm.box(base + Vector3(0, 12.75 + k * 0.1, 0), Vector3(4.9, 0.16, 0.16), "timber", Vector3(0, 45 + k * 90, 0), false)
 		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
 		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
 		for k in 4:
-			tm.box(base + Vector3(0, 10.9, 0) + Vector3(0, 0, 2.7).rotated(Vector3.UP, k * PI / 2), Vector3(5.4, 1.1, 0.12), "boards", Vector3(0, k * 90, 0), false)
+			# a breastwork of uneven staves under a rail
+			tm.push(Transform3D(Basis(Vector3.UP, k * PI / 2), base + Vector3(0, 10.35, 0)))
+			var x := -2.72
+			var stave := 0
+			while x < 2.7:
+				var w := 0.24 + 0.1 * fposmod(sin(x * 57.0 + k) * 43.0, 1.0)
+				Joinery.stamp(tm, "stave/%d" % ((stave * 3 + k) % 5), Transform3D(Basis.from_scale(Vector3(w - 0.02, 1, 1)), Vector3(x + w * 0.5, 0, 2.7)), stave * 7 + k, _draw_stave.bind((stave * 3 + k) % 5))
+				x += w
+				stave += 1
+			Joinery.plank(tm, Vector3(0, 0.98, 2.62), Vector3(5.6, 0.12, 0.16), "timber", 3 + k, {"rough": 0.01, "arris": 0.02})
+			tm.pop()
 		TownFurniture.lantern(tm, base + Vector3(0, 12.72, 0), "lantern", 1.8)
 		await Pace.rest("town: watchtower")
 	# Windmill sails (the mill itself is a round building)
@@ -1214,10 +1249,21 @@ func _build_districts() -> void:
 			stm.pop()
 			for k in 4:
 				stm.push(Transform3D(Basis(Vector3.BACK, k * PI / 2), Vector3(0, 0, 0.3)))
-				stm.box(Vector3(0, 3.6, 0), Vector3(0.22, 7.2, 0.18), "timber", Vector3.ZERO, false)
-				stm.box(Vector3(0.6, 4.2, -0.05), Vector3(1.1, 5.4, 0.04), "cloth_cream", Vector3.ZERO, false)
-				for j in 5:
-					stm.box(Vector3(0.6, 1.8 + j * 1.2, 0.0), Vector3(1.2, 0.06, 0.06), "wood", Vector3.ZERO, false)
+				Joinery.beam(stm, Vector3(0, -0.2, 0), Vector3(0, 7.2, 0), 0.24, 0.2, "timber", k + 3, {"up": Vector3.BACK, "taper": 0.55, "rough": 0.008, "arris": 0.03})
+				for j in 9:      # the lattice the cloth is laced to
+					var y := 1.35 + j * 0.7
+					Joinery.beam(stm, Vector3(-0.16, y, 0.06), Vector3(1.32, y, -0.05), 0.07, 0.045, "timber", j + k * 9, {"up": Vector3.BACK, "arris": 0.01})
+				for x: float in [0.66, 1.27]:
+					Joinery.beam(stm, Vector3(x, 1.2, 0.0), Vector3(x, 7.05, 0.0), 0.05, 0.04, "timber", k + int(x * 10.0), {"up": Vector3.BACK, "arris": 0.008})
+				# sailcloth, bellied by the wind between the bars; one arm is half furled
+				var foot := 3.4 if k == 2 else 1.3
+				Joinery.sheet(stm, 8, 28, "cloth_cream", Vector3.BACK, Vector2(1.2, 5.6), func(u: float, v: float) -> Vector3:
+					var y := lerpf(foot, 6.95, v)
+					return Vector3(lerpf(0.09, 1.3, u) - 0.05 * absf(sin((y - 1.35) / 0.7 * PI)) * u, y + 0.05 * sin(u * 4.0 + k), 0.1 + 0.1 * sin(u * PI) * (0.55 + 0.45 * absf(sin((y - 1.35) / 0.7 * PI)))), true)
+				if k == 2:
+					stm.tube([Vector3(0.08, 3.3, 0.14), Vector3(0.6, 3.22, 0.17), Vector3(1.32, 3.32, 0.12)], [0.09, 0.13, 0.07], "cloth_cream", 9)
+				for j in 8:
+					stm.tube([Vector3(0.1, 1.75 + j * 0.7, 0.11), Vector3(-0.13, 1.68 + j * 0.7, 0.05)], [0.012, 0.012], "rope", 4)
 				stm.pop()
 			stm.commit(sails, "Sails")
 			anim.spin(sails, Vector3(0, 0, 0.45))
@@ -1261,7 +1307,15 @@ func _build_cliff_edge() -> void:
 	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
+	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
+		var leg := ap + Vector3(2.8 + sx, 0, -1.86)
+		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(signf(sx)), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
+		for k in 4:
+			var a := TAU * k / 4.0 + sx
+			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
+	var legs := BoxShape3D.new()
+	legs.size = Vector3(2.5, 2.6, 0.18)
+	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.commit(self, "CliffEdge")
