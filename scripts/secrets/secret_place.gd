@@ -493,26 +493,27 @@ func _make_puzzle() -> void:
 						var a := TAU * q / 3.0 + t * 5.0
 						rod.append(Vector3(cos(a), 0, sin(a)) * (0.075 + 0.14 * pow(absf(t - 0.45) * 1.9, 3.0)) + Vector3(0, 0.24 + t * 1.0, 0))
 						thick.append(0.036)
-					tm.tube(rod, thick, "iron" if def.theme != "deepwood" else "bark", 8)
+					tm.tube(rod, thick, "brazier_iron" if def.theme != "deepwood" else "bark", 8)
 					var a2 := TAU * q / 3.0 + 5.0
 					var d2 := Vector3(cos(a2), 0, sin(a2))
-					tm.tube([d2 * 0.18 + Vector3(0, 1.2, 0), d2 * 0.46 + Vector3(0, 1.3, 0), d2 * 0.67 + Vector3(0, 1.55, 0), d2 * 0.62 + Vector3(0, 1.72, 0)], [0.036, 0.034, 0.028, 0.012], "iron", 7)
-				tm.lathe(Vector3(0, 1.2, 0), [Vector2(0.0, 0.03), Vector2(0.24, 0.05), Vector2(0.46, 0.17), Vector2(0.6, 0.36), Vector2(0.65, 0.43), Vector2(0.63, 0.46), Vector2(0.55, 0.38), Vector2(0.4, 0.24), Vector2(0.0, 0.2)], 28, "iron")
+					tm.tube([d2 * 0.18 + Vector3(0, 1.2, 0), d2 * 0.46 + Vector3(0, 1.3, 0), d2 * 0.67 + Vector3(0, 1.55, 0), d2 * 0.62 + Vector3(0, 1.72, 0)], [0.036, 0.034, 0.028, 0.012], "brazier_iron", 7)
+				tm.lathe(Vector3(0, 1.2, 0), [Vector2(0.0, 0.03), Vector2(0.24, 0.05), Vector2(0.46, 0.17), Vector2(0.6, 0.36), Vector2(0.65, 0.43), Vector2(0.63, 0.46), Vector2(0.55, 0.38), Vector2(0.4, 0.24), Vector2(0.0, 0.2)], 28, "brazier_iron")
 				for q in 9:
 					var a3 := q * 2.4
 					tm.blob(Vector3(cos(a3) * 0.1 * sqrt(q), 1.5, sin(a3) * 0.1 * sqrt(q)), Vector3(0.12, 0.09, 0.1), "coal", 7, 5)
 				if def.theme == "highlands":
 					TownWares.skull(tm, Vector3(0, 1.72, -0.55), 180.0, 1.7)
 					for sx in [-1.0, 1.0]:
-						# a ram's curled horn
+						# a ram's horn: thick and ridged at the root, curling back, out and round
 						var hp: Array = []
 						var hr: Array = []
-						for k in 9:
-							var t := k / 8.0
-							var ang := t * PI * 1.5
-							hp.append(Vector3(sx * (0.22 + 0.32 * sin(ang * 0.5) + t * 0.08), 1.95 + sin(ang) * 0.3, -0.5 - cos(ang) * 0.3 + 0.3))
-							hr.append(lerpf(0.09, 0.025, t))
-						tm.tube(hp, hr, "bone", 10)
+						for k in 34:
+							var t := k / 33.0
+							var ang := t * PI * 1.75
+							var curl := lerpf(0.34, 0.2, t)
+							hp.append(Vector3(sx * (0.13 + 0.42 * t * t + 0.1 * t), 1.9 + sin(ang) * curl, -0.5 - (1.0 - cos(ang)) * curl * 0.8 + 0.1))
+							hr.append(lerpf(0.105, 0.016, pow(t, 0.9)) * (1.0 + (0.13 if k % 2 else -0.05) * (1.0 - t)))
+						tm.tube(hp, hr, "horn", 10)
 				# notches cut into the foot: how many tells the order
 				for k in int(order[i]):
 					var a: float = PI + (k - (int(order[i]) - 1) * 0.5) * 0.32

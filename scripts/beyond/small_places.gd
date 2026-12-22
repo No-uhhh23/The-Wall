@@ -342,7 +342,7 @@ func _fort_ruin() -> void:
 			pole(p - Vector3(0, 0.4, 0), p + Vector3(rng.randfn(0, 0.2), rng.randf_range(1.2, 3.4), rng.randfn(0, 0.2)), 0.16, 0.13, "timber_old")
 		else:
 			pole(_at(x, 1.0, 2.8), p + Vector3(0, 0.1, 0.6), 0.14, 0.11, "timber_old")
-	campfire(_at(-4.4, 8.4), false)
+	campfire(_at(-4.4, 8.4))      # somebody still keeps a fire in the yard
 	log_seat(_at(-6.5, 8.0), 1.4)
 	# what the last fight left
 	for k in 4:

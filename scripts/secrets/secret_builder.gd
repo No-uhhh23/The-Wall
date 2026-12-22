@@ -837,6 +837,9 @@ func _ring() -> void:
 	var lift := maxf(0.0, _max_ground(10.5)) 
 	root.position.y += lift
 	tm.cyl(Vector3(0, -4.0, 0), 10.0, 4.3, fl, 32, -1.0, true)
+	for k in 32:      # one sheet of paving: the drum's own lid breaks the pattern at every wedge
+		var p := [Vector3(0, 0.305, 0), Vector3(sin(TAU * (k + 1) / 32.0) * 10.0, 0.305, cos(TAU * (k + 1) / 32.0) * 10.0), Vector3(sin(TAU * k / 32.0) * 10.0, 0.305, cos(TAU * k / 32.0) * 10.0)]
+		tm.tri(p[0], p[1], p[2], fl, p.map(func(q: Vector3) -> Vector2: return Vector2(q.x, q.z)), [Vector3.UP, Vector3.UP, Vector3.UP])
 	tm.cyl(Vector3(0, -4.0, 0), 10.9, 4.1, st, 32, -1.0, true)
 	# broken low wall
 	for k in 24:

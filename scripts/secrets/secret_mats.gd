@@ -19,6 +19,8 @@ const SURFACES := {
 	"mound_mire": [P.PLAIN, Color(0.16, 0.2, 0.09), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3, "paint_strength": 0.3, "paint_scale": 0.2}],
 	"mound_high": [P.PLAIN, Color(0.24, 0.29, 0.11), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15, "paint_strength": 0.3, "paint_scale": 0.2}],
 	"earth": [P.PLAIN, Color(0.4, 0.3, 0.21), Color(0, 0, 0), Vector2.ONE, {"grime": 0.3, "paint_strength": 0.25, "paint_scale": 0.3}],
+	"brazier_iron": [P.PLAIN, Color(0.13, 0.115, 0.1), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 0.5, "reflectivity": 0.06, "roughness": 0.6, "grime": 0.5, "paint_strength": 0.4, "paint_scale": 0.3}],
+	"horn": [P.PLASTER, Color(0.2, 0.165, 0.13), Color(0.1, 0.08, 0.06), Vector2(0.35, 0.35), {"patch_amount": 0.0, "grime": 0.35, "roughness": 0.55}],
 	"bronze": [P.PLAIN, Color(0.62, 0.42, 0.22), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 0.8, "reflectivity": 0.25, "roughness": 0.35, "grime": 0.15}],
 	"carved": [P.MASONRY, Color(0.62, 0.58, 0.52), Color(0.34, 0.31, 0.28), Vector2(0.5, 0.5), {"grime": 0.3, "gap_width": 0.05}],
 	"carved_dark": [P.MASONRY, Color(0.32, 0.3, 0.31), Color(0.14, 0.13, 0.14), Vector2(0.5, 0.5), {"grime": 0.2, "gap_width": 0.05}],
@@ -54,6 +56,8 @@ static func get_mat(key: String) -> Material:
 		m = NatureMats.rock()
 	elif key == "wall_rock":
 		m = preload("res://scripts/wall/carved_block.gd").mossy_rock()
+	elif key == "bone":      # what lies here has lain here a long time
+		m = BeyondMats.get_mat("old_bone")
 	elif SURFACES.has(key):
 		var d: Array = SURFACES[key]
 		var sm := ShaderMaterial.new()
@@ -71,7 +75,23 @@ static func get_mat(key: String) -> Material:
 		m = ArtStyle.glow(g[0], g[1])
 	else:
 		m = BeyondMats.get_mat(key)
+		var sm := m as ShaderMaterial
+		if sm and (key.begins_with("stone_") or key.begins_with("floor_")) and sm.get_shader_parameter("base_color") is Color:
+			m = _underground(sm)
 	_cache[key] = m
+	return m
+
+
+## Worked stone that has lain in the damp and the dark: the castles' pale
+## blocks stood out white against cave rock.
+static func _underground(clean: ShaderMaterial) -> ShaderMaterial:
+	var m := clean.duplicate() as ShaderMaterial
+	for k: String in ["base_color", "gap_color"]:
+		var c: Variant = m.get_shader_parameter(k)
+		if c is Color:
+			m.set_shader_parameter(k, Color(c.r * 0.52, c.g * 0.5, c.b * 0.46))
+	m.set_shader_parameter("grime", maxf(float(m.get_shader_parameter("grime") if m.get_shader_parameter("grime") != null else 0.0), 0.55))
+	m.set_shader_parameter("edge_wear", 0.25)
 	return m
 
 

@@ -2809,6 +2809,9 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondRocks.Shell.add(..., flip)`: `true` reverses the winding; faces wound clockwise from the front need `false`.
 - **Rock caps** (`rock_prop_pbr.gdshader`): moss and snow on steep sides is projected from the side, so it no longer runs in stripes.
 - **Lake shores** (`water_pbr.gdshader`): foam goes by the depth straight down, not along the view. Along the view, a low bank showed a solid white sheet.
+- **Lava vents** come in families: one big (up to 1.7) and small ones round it, never across a trail (`_reaches_trail`), with smoke (`vent_smoke.gdshader`, gone past 210 m) and burnt ground.
+- **Night behind hills**: `BeyondAtmosphere._moonlit` raises the skylight after dark, so shaded ground is dark, not black. The Nightfold has its own.
+- Hidden places wear darker, dirtier copies of the castles' stone (`SecretMats._underground`).
 - **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
