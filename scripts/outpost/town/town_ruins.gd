@@ -250,12 +250,14 @@ func _drum(tm: TownMesh, at: Transform3D, h: float, r0: float, r1: float, own: R
 			var m0 := Vector3(e0.x * 0.5, top.call(a, 0.5) + (0.05 * r0 * sin(a * 5.0 + wild) if snapped else 0.0), e0.z * 0.5)
 			var m1 := Vector3(e1.x * 0.5, top.call(b, 0.5) + (0.05 * r0 * sin(b * 5.0 + wild) if snapped else 0.0), e1.z * 0.5)
 			var mid := Vector3(0, top.call(0.0, 0.0), 0)
-			tm.quad(e0, e1, m1, m0, "ancient_smooth")
-			tm.tri(m0, m1, mid, "ancient_smooth")
+			# one flat stone, not a fan of them
+			var flat := [e0, e1, m1, m0].map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))
+			tm.quad(e0, e1, m1, m0, "ancient_smooth", flat)
+			tm.tri(m0, m1, mid, "ancient_smooth", [flat[3], flat[2], Vector2.ZERO])
 			if closed:
 				var u0: Vector3 = pt.call(rows[0], i)
 				var u1: Vector3 = pt.call(rows[0], i + 1)
-				tm.tri(u1, u0, Vector3.ZERO, "ancient_smooth")
+				tm.tri(u1, u0, Vector3.ZERO, "ancient_smooth", [Vector2(u1.x, u1.z), Vector2(u0.x, u0.z), Vector2.ZERO])
 	tm.pop()
 
 

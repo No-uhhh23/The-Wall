@@ -420,11 +420,11 @@ const PAVED := {P.FLAGSTONE: ["pave", 8.0], P.COBBLES: ["cobble", 12.0]}
 
 
 ## Gives stone its hand-carved sheets (tools/sculpt/stonework.py). Also used by
-## BeyondMats and SecretMats. Courses of 30 m (column drums) keep the drawn pattern.
+## BeyondMats and SecretMats. Courses of 30 m (column drums) keep their drawn joints and take only the face.
 static func carve(m: ShaderMaterial, d: Array) -> void:
-	if not d[0] in [P.BLOCK, P.FLAGSTONE, P.COBBLES] and (d[0] != P.MASONRY or d[3].x > 10.0):
+	if not d[0] in [P.BLOCK, P.FLAGSTONE, P.COBBLES, P.MASONRY]:
 		return
-	m.set_shader_parameter("hewn", true)
+	m.set_shader_parameter("hewn", d[3].x <= 10.0)
 	for k in STONE:
 		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % STONE[k]))
 	if PAVED.has(d[0]):

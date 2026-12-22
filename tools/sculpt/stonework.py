@@ -82,7 +82,7 @@ def finish(H, joint, ids, name, kx, ky, n, seed, paint_n=None):
     L = np.sqrt(gx ** 2 + gy ** 2 + 1); b1, b2, b3 = sm1(n / 512), sm1(n / 160), sm1(n / 60)
     ao = np.clip(1 - np.clip(b2 - H, 0, 1) * 1.9 - np.clip(b3 - H, 0, 1) * 1.1, 0, 1)
     ridge = np.clip(.5 + (H - b1) * 5.5 + (b1 - b2) * 2.2, 0, 1)
-    stain = np.clip(.5 + fbm(n, 5, seed + 70, 7) * .62 + fbm(n, 60, seed + 80, 3) * .16, 0, 1)
+    stain = np.clip(.5 + fbm(n, 5, seed + 70, 7) * .5 + fbm(n, 60, seed + 80, 3) * .2, 0, 1)
     rel = np.stack([.5 - gx / L * .5, .5 - gy / L * .5, np.clip(H, 0, 1), ao], -1); pai = np.stack([ids, ridge, stain, 1 - joint], -1)
     if paint_n and paint_n < n: pai = pai.reshape(paint_n, n // paint_n, paint_n, n // paint_n, 4).mean((1, 3))
     for a, s in ((rel, "relief"), (pai, "paint")): Image.fromarray((a * 255 + .5).astype(np.uint8)).save(OUT + name + "_" + s + ".png")
@@ -111,8 +111,8 @@ def wall(n=2048, U=12):
             x0, x1 = q[i], q[(i + 1) % len(q)] + (U if i == len(q) - 1 else 0)
             if any(abs(x0 - a) < 1e-6 for a, _ in below): continue
             tall = any(abs(x0 - a) < 1e-6 for a, _ in js); stones.append((x0, x1, ys[j], ys[j + 2] if tall else ys[j + 1]))
-    H, J, ID = lay(stones, n, U, 1.75, 500, seed=0)
-    finish(H, J, ID, "wall", .082 / U, .14 / U, n, 1)
+    H, J, ID = lay(stones, n, U, 1.75, 500, seed=0, gap=(.002, .034))
+    finish(H, J, ID, "wall", .082 / U, .14 / U, n, 1, 1024)
 
 
 def lay(stones, n, U, asp, first, seed, worn=False, gap=(.012, .05), bevel=(.07, .13), round_=(.05, .13), proud=.28, boss=(.34, .6)):
@@ -150,7 +150,7 @@ def lay(stones, n, U, asp, first, seed, worn=False, gap=(.012, .05), bevel=(.07,
     return H / max(H.max(), 1), J, ID
 
 
-def pave(n=2048, U=8):
+def pave(n=1536, U=8):
     """Slabs sawn to no common size and fitted like a puzzle: rectangles on a half-unit grid."""
     m = U * 2; full = np.zeros((m, m), bool); g = np.random.default_rng(77); stones = []
     for want in ([(3, 4), (4, 3), (3, 3)], [(2, 3), (3, 2)], [(2, 2)], [(1, 2), (2, 1)], [(1, 1)]):
@@ -160,7 +160,7 @@ def pave(n=2048, U=8):
             if left > 0 and not full[S].any():
                 full[S] = True; left -= 1; stones.append((x / 2, (x + w) / 2, y / 2, (y + h) / 2))
     H, J, ID = lay(stones, n, U, 1., 900, 200, worn=True, gap=(.012, .035), bevel=(.05, .10), round_=(.03, .08), proud=.12, boss=(.06, .16))
-    finish(H, J, ID, "pave", .040 / U, .040 / U, n, 3, 1024)
+    finish(H, J, ID, "pave", .040 / U, .040 / U, n, 3, 768)
 
 
 def cobble(n=1024, U=12):
@@ -171,7 +171,7 @@ def cobble(n=1024, U=12):
         while sum(ws) < U - .5: ws.append(g.uniform(.75, 1.55))
         xs = np.cumsum([0] + ws) * U / sum(ws) + g.uniform(0, 1); stones += [(xs[i], xs[i + 1], ys[j], ys[j + 1]) for i in range(len(ws))]
     H, J, ID = lay(stones, n, U, 1., 1500, 300, gap=(.02, .05), bevel=(.24, .38), round_=(.12, .22), proud=.22, boss=(.10, .25))
-    finish(H, J, ID, "cobble", .115 / U, .115 / U, n, 4)
+    finish(H, J, ID, "cobble", .115 / U, .115 / U, n, 4, 512)
 
 
 def face(n=1024):
