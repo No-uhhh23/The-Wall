@@ -168,7 +168,7 @@ static func ham_leg(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:
 static func hanging_ham(tm: TownMesh, top: Vector3, s := 1.0) -> void:
 	tm.cyl(top + Vector3(0, -0.2, 0), 0.006, 0.2, "rope", 3, -1.0, false, false)
 	tm.tube([top + Vector3(0, -0.2, 0), top + Vector3(0, -0.3 * s, 0)], [0.022 * s, 0.03 * s], "bone", 6)
-	tm.lathe(top + Vector3(0, -0.75 * s, 0), [Vector2(0, 0), Vector2(0.1 * s, 0.03 * s), Vector2(0.15 * s, 0.18 * s), Vector2(0.12 * s, 0.35 * s), Vector2(0.05 * s, 0.46 * s), Vector2(0, 0.46 * s)], 10, "meat")
+	tm.lathe(top + Vector3(0, -0.75 * s, 0), [Vector2(0, 0), Vector2(0.1 * s, 0.03 * s), Vector2(0.15 * s, 0.18 * s), Vector2(0.12 * s, 0.35 * s), Vector2(0.05 * s, 0.46 * s), Vector2(0, 0.46 * s)], 16, "meat")
 
 
 static func sausages(tm: TownMesh, a: Vector3, b: Vector3, n: int = 6) -> void:
@@ -343,7 +343,7 @@ static func hat_on_peg(tm: TownMesh, peg: Vector3, yaw: float, mat := "leather")
 	_at(tm, peg, yaw)
 	tm.tube([Vector3(0, 0, 0), Vector3(0, 0.02, 0.12)], [0.015, 0.015], "wood_dark", 5)
 	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), Vector3(0, -0.03, 0.08)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, -0.01), Vector2(0.2, -0.01), Vector2(0.22, 0.01), Vector2(0.1, 0.02), Vector2(0.09, 0.12), Vector2(0.06, 0.15), Vector2(0, 0.15)], 10, mat)
+	tm.lathe(Vector3.ZERO, [Vector2(0, -0.01), Vector2(0.2, -0.01), Vector2(0.22, 0.01), Vector2(0.1, 0.02), Vector2(0.09, 0.12), Vector2(0.06, 0.15), Vector2(0, 0.15)], 18, mat)
 	tm.pop()
 	tm.pop()
 

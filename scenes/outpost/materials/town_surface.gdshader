@@ -227,7 +227,12 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 		float dy = min(fy, 1.0 - fy) * w;
 		// gaps where the boards shrank, wider in places, tight in others
 		float gw = gap_width * ts.y * (0.3 + 1.4 * sn_noise(vec2(uv.x * 1.3, row * 3.3)));
-		hgt = smoothstep(0.0, max(gw, 0.0015), dy) * smoothstep(0.0, 0.006 + gw * 0.4, endd);
+		// (thinner than a pixel, a gap spreads over that pixel and pales: no dotted lines)
+		float g = max(gw, 0.0015);
+		float ge = 0.006 + gw * 0.4;
+		float gp = max(g, px * 1.1);
+		float gq = max(ge, px * 1.1);
+		hgt = (1.0 - g / gp * (1.0 - smoothstep(0.0, gp, dy))) * (1.0 - ge / gq * (1.0 - smoothstep(0.0, gq, endd)));
 		// worn round arrises and a board that cupped as it dried
 		hgt *= 0.84 + 0.16 * smoothstep(0.0, 0.025, min(dy, endd));
 		float cup = abs(fy - 0.5) * 2.0;
@@ -283,8 +288,9 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	// a slab only splits here and there, never right along it (that reads as two boards)
 	if (slab) run = smoothstep(0.66, 0.8, sn_noise(vec2(a * 0.9 + floor(b / 0.23) * 5.0, 2.0)));
 	float cw = slab ? 0.0008 + 0.0025 * run : solid ? 0.0015 + 0.005 * run : 0.0008 + 0.0028 * run;
-	float crack = run * (1.0 - smoothstep(cw * 0.4, cw, abs(b - cb)));
-	crack = mix(crack * 0.35, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
+	float cp = max(cw, px * 1.1);
+	float crack = run * (1.0 - smoothstep(cp * 0.4, cp, abs(b - cb))) * cw / cp;
+	crack = mix(crack * 0.5, crack, 1.0 - smoothstep(cw, cw * 3.0, px));
 	// tool marks: adze scallops across a hewn timber, saw marks across a board
 	float tool;
 	if (solid) {
@@ -844,6 +850,9 @@ void fragment() {
 		// Fade the bump out with distance so far walls do not shimmer.
 		float fade = 1.0 - smoothstep(12.0, 45.0, dist);
 		float s = bump_strength * 0.04 * fade;
+		// A gap between two boards is thinner than a pixel from a few steps
+		// off, and its slope then lights up as a row of dots: let the paint say it.
+		if (pattern == 2) s *= 1.0 - 0.9 * smoothstep(0.0008, 0.0032, px);
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * s, det));
 	}
 	METALLIC = metallic;

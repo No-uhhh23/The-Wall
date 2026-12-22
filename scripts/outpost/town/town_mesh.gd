@@ -28,6 +28,9 @@ var pottery := Pottery.new()
 var blocks_laid := 0      # so no two hewn blocks in a row look alike
 var _stack: Array[Transform3D] = []
 var xf := Transform3D.IDENTITY
+## Shelves and cupboards that stand against a wall (building space), so no
+## window is dressed behind them.
+var tall: Array = []
 ## Set to [] and TownProps lists trees and bushes here as [species, Transform3D,
 ## Color] for TownProps.grow() instead of modelling them.
 var plants = null

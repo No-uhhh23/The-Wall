@@ -369,7 +369,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door"]
 
 
 # ---------------------------------------------------------------- roads
