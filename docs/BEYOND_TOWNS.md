@@ -167,3 +167,35 @@ thread. For armour that looks as if it came from here: Stillreed weaves (willow
 scale, felt soles, no metal that rings); Candlewake glazes (black fired plates
 with amber runs, a flame that never goes out); Nevertide salvages (hull ribs,
 sailcloth, living coral).
+
+### What each town changes with its ending
+
+`BeyondTowns.set_state(id, state)` saves the state and shows it; it is also
+applied whenever the town is built. The state is one of the words below.
+
+- **Stillreed**, the belfry: `"empty"` (as found), `"hung"` (Old Merrow back in the belfry), `"gone"` (the bell gone from the pool too, the water still).
+- **Candlewake**, the Long Candle: `"lit"` (as found), `"dark"` (out; the town by its small lights only), `"bright"` (a new white flame seen from far off, no eyes at the ring).
+- **Nevertide**, the lighthouse: `"dark"` (as found), `"lit"` (turning over the desert), `"sea"` (the night tide stays in by day as well, knee-deep and gentle).
+
+### Where things stand
+
+`BeyondTowns.spot(id, place)` gives a world Transform3D (you stand at its
+origin, looking along its -Z) from a const, so it works before the town is
+built. Every town has `gate`, `hall`, `inn`, `cellar`, `shrine`, `lookout` and
+one spot per person key; plus `bell_pool`, `belfry`, `ferry` (Stillreed),
+`long_candle`, `lamp_ring`, `bricked_house` (Candlewake), `sand_ring`,
+`lighthouse`, `tide_edge` (Nevertide).
+
+### Sex and temper of the people
+
+Stillreed: oona F, dry and tender; hesk M, guilty and over-polite; tilly F,
+funny, starved for talk; ferrin M, easy, careless; marl M, gloomy gourmet;
+nessa F, brisk; dob M, dreamy; wyn F, mothering, nosy.
+Candlewake: edda F, clipped, exact, kind by stealth; osk M, stubborn, proud,
+frightened; mirren F, warm, blunt; jonah M, charming, a half second late;
+petra F, loud, generous; lumen F, serene, then not; hob M, jokes at the wrong
+moment; pike M, brave out loud.
+Nevertide: ysabeau F, grand, weary; dacre M, counts everything; barnaby M,
+quarrelsome, sentimental; coralie F, reckless, cheerful; zuri F, sharp, vain
+about stitches; tobias M, booming host; ilario M, pompous, lost; nine F, quiet,
+literal, very funny by accident.

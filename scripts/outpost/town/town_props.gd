@@ -4,6 +4,7 @@ extends RefCounted
 
 const Street := preload("res://scripts/outpost/town/street_props.gd")
 const TownWares := preload("res://scripts/outpost/town/town_wares.gd")
+const MarketStall := preload("res://scripts/outpost/town/market_stall.gd")
 const PlantField := preload("res://scripts/plants/plant_field.gd")
 
 ## Outdoor pieces of the town, drawn into a TownMesh: trees, market stalls,
@@ -87,8 +88,13 @@ static func grow(parent: Node3D, plants: Array, ground := Callable()) -> Node3D:
 	f.tree_range = 700.0
 	f.low_range = 160.0
 	f.ground = ground
+	f.litter = ground.is_valid()   # the town; castles and homesteads have other ground
 	parent.add_child(f)
 	for p in plants:
+		if p[0] == "stone":      # nothing grows here, but leaves blow up against it
+			if f.litter:
+				LitterMap.stone(p[1].origin, p[2].r)
+			continue
 		f.add(p[0], p[1], p[2])
 	await f.finish()
 	return f
@@ -110,6 +116,8 @@ static func bush(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: flo
 
 
 static func rock(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: float = 1.0) -> void:
+	if tm.plants != null:
+		tm.plants.append(["stone", tm.xf * Transform3D(Basis(), base), Color(s, 0, 0)])
 	tm.push_at(base, rng.randf() * 360.0, Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-8, 8)))
 	boulder(tm, Vector3(0, 0.15 * s, 0), Vector3(s, s * 0.62, s * 0.8), hash(base))
 	if s > 0.4:
@@ -227,69 +235,9 @@ static func fence(tm: TownMesh, pts: Array, ground: TownGround, rng: RandomNumbe
 	Street.fence(tm, pts, ground.height, collide)
 
 
-## Market stall facing local +Z: counter, posts, a sagging striped awning, and
-## the wares of its trade (see TownWares.stall_wares).
-static func stall(tm: TownMesh, pos: Vector3, yaw: float, cloth: String, wares: String, rng: RandomNumberGenerator) -> void:
-	tm.push_at(pos, yaw, Vector3(0, rng.randf_range(-3, 3), 0))
-	var w := rng.randf_range(3.4, 4.2)
-	# the counter: a hidden core, upright boards of uneven widths nailed across
-	# its front, and a thick slab of a top, its front edge worn round
-	tm.box(Vector3(0, 0.5, 0.88), Vector3(w - 0.06, 1.0, 0.7), "boards", Vector3.ZERO, true)
-	var bx := -w / 2
-	while bx < w / 2 - 0.05:
-		var bw := minf(rng.randf_range(0.17, 0.3), w / 2 - bx)
-		var bh := rng.randf_range(0.93, 1.0)
-		tm.box(Vector3(bx + bw * 0.5, bh * 0.5, 1.25 + rng.randf_range(-0.008, 0.008)), Vector3(bw - 0.012, bh, 0.035), "boards",
-			Vector3(rng.randfn(0, 0.4), 0, rng.randfn(0, 0.8)), false)
-		bx += bw
-	for ry in [0.22, 0.8]:
-		tm.box(Vector3(0, ry, 1.29), Vector3(w - 0.1, 0.1, 0.04), "timber", Vector3(0, 0, rng.randfn(0, 0.5)), false)
-	tm.box(Vector3(0, 1.04, 0.95), Vector3(w + 0.1, 0.08, 0.95), "timber", Vector3(rng.randfn(0, 0.4), 0, rng.randfn(0, 0.4)), false)
-	tm.push(Transform3D(Basis(Vector3.BACK, -PI / 2), Vector3(-w / 2 - 0.05, 1.04, 1.4)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.045, 0), Vector2(0.045, w + 0.1), Vector2(0, w + 0.1)], 6, "timber")
-	tm.pop()
-	tm.box(Vector3(0, 1.1, -1.1), Vector3(w, 2.2, 0.3), "boards_grey", Vector3.ZERO, true)
-	for x in [-w / 2, w / 2]:
-		tm.box(Vector3(x, 1.4, 1.25), Vector3(0.14, 2.8, 0.14), "timber", Vector3(0, 0, rng.randf_range(-3, 3)), false)
-		tm.box(Vector3(x, 1.65, -1.25), Vector3(0.14, 3.3, 0.14), "timber", Vector3.ZERO, false)
-	# awning: sagging cloth from back (high) to front (low) with a scalloped valance
-	var nx := 8
-	var nz := 4
-	var back_y := 3.3
-	var front_y := 2.75
-	for i in nx:
-		for j in nz:
-			var corners := []
-			var uvs := []
-			for c in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-				var tx: float = float(c[0]) / nx
-				var tz: float = float(c[1]) / nz
-				var x := -w / 2 - 0.15 + (w + 0.3) * tx
-				var z := -1.35 + 3.0 * tz
-				var y := lerpf(back_y, front_y, tz) - sin(tx * PI) * 0.18 * sin(tz * PI)
-				corners.append(Vector3(x, y, z))
-				uvs.append(Vector2(tx, tz * 0.9))
-			tm.quad(corners[0], corners[1], corners[2], corners[3], cloth, uvs, [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-	for i in nx:
-		var x0 := -w / 2 - 0.15 + (w + 0.3) * float(i) / nx
-		var x1 := -w / 2 - 0.15 + (w + 0.3) * float(i + 1) / nx
-		var y := front_y
-		tm.quad(Vector3(x0, y, 1.65), Vector3(x1, y, 1.65), Vector3(x1, y - 0.35, 1.66), Vector3(x0, y - 0.35, 1.66), cloth,
-			[Vector2(0, 0.9), Vector2(1, 0.9), Vector2(1, 1.0), Vector2(0, 1.0)], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
-		tm.tri(Vector3(x0, y - 0.35, 1.66), Vector3(x1, y - 0.35, 1.66), Vector3((x0 + x1) / 2, y - 0.55, 1.66), cloth,
-			[Vector2(0, 1), Vector2(1, 1), Vector2(0.5, 1)], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
-	# the back shelves, and what this merchant sells (TownWares)
-	for i in 3:
-		tm.box(Vector3(-1.1 + i * 1.1, 1.5, -0.85), Vector3(0.6, 0.06, 0.4), "wood", Vector3.ZERO, false)
-	var wrng := RandomNumberGenerator.new()
-	wrng.seed = hash(wares) + int(pos.x * 10.0)
-	TownWares.stall_wares(tm, wares, w, wrng)
-	TownWares.stall_stock(tm, wares, w, wrng)
-	TownFurniture.crate(tm, Vector3(w / 2 + 0.6, 0, -0.5), 0.75, rng.randf_range(0, 40))
-	if rng.randf() < 0.6:
-		TownFurniture.barrel(tm, Vector3(-w / 2 - 0.6, 0, 0.2))
-	TownFurniture.lantern(tm, Vector3(w / 2, 2.8, 1.4), "lantern", 1.0)
-	tm.pop()
+## Market stall facing local +Z, with the wares of its trade (MarketStall).
+static func stall(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: RandomNumberGenerator) -> void:
+	MarketStall.build(tm, pos, yaw, wares, rng)
 
 
 ## The town well. It stands on a footing dug into the street: a ring of flags

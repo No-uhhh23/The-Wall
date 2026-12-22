@@ -527,17 +527,6 @@ static func archery_butt(tm: TownMesh, p: Vector3, yaw: float, seed_value: int) 
 
 # ---------------------------------------------------------------- flags over the street
 
-## A pole for a line of flags: peeled larch, stepped in stones, a block at its head.
-static func flag_pole(tm: TownMesh, p: Vector3, tall: float) -> void:
-	var n := J.seed_at(tm, p)
-	var r := J.dice(n)
-	var bow := Vector3(r.randf_range(-0.07, 0.07), 0, r.randf_range(-0.07, 0.07))
-	tm.tube([p + Vector3(0, -0.3, 0), p + bow * 0.6 + Vector3(0, tall * 0.3, 0), p + bow + Vector3(0, tall * 0.62, 0), p + Vector3(0, tall, 0)], [0.095, 0.082, 0.068, 0.055], "timber", 9)
-	J.stamp(tm, "lamp_foot/%d" % (n % 4), Transform3D(Basis(Vector3.UP, n % 6) * Basis.from_scale(Vector3(0.72, 0.8, 0.72)), p), n, _draw_foot.bind(n % 4))
-	J.turned(tm, p + Vector3(0, tall - 0.02, 0), [Vector2(0.06, -0.02), Vector2(0.075, 0.0), Vector2(0.05, 0.05), Vector2(0.066, 0.1), Vector2(0.03, 0.16), Vector2(0, 0.17)], 10, "wood_dark")
-	_binding(tm, p + Vector3(0, tall - 0.3, 0), Vector3.UP, 0.062)
-
-
 ## Pennants sewn to a cord: each cut a little differently, each hanging its own way.
 static func bunting(tm: TownMesh, a: Vector3, b: Vector3, off: int, sag: float) -> void:
 	var cols := ["cloth_red", "cloth_gold", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_rose", "cloth_teal"]

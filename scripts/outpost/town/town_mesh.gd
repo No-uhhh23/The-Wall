@@ -16,6 +16,13 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 
+## > 1 rounds what follows: more sides, and soft goods (SOFT_GOODS) turned
+## from hard rings into smooth shapes. For wares seen from a hand's breadth.
+var fine := 1.0
+## With `fine`, anything in a plain "cloth_..." key is drawn as the market's old
+## woven cloth in that colour ("canvas"), so nothing among the wares looks new.
+const SOFT_GOODS := ["sackcloth", "meat", "meat_dark", "bread", "crust", "flour", "apple", "apple_green", "garlic", "leather", "leather_dark", "bone",
+	"fur", "fur_pale", "fur_dark", "clay", "cheese", "rope", "wax", "steel", "mail", "iron"]
 const Underfoot := preload("res://scripts/polish/underfoot_tag.gd")
 
 const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
@@ -100,6 +107,18 @@ func tri(a: Vector3, b: Vector3, c: Vector3, mat: String, uvs: Array = [], norma
 	var order := [0, 1, 2]
 	if (B - A).cross(C - A).dot(fn) > 0.0:
 		order = [0, 2, 1]
+	if fine > 1.0 and (mat.begins_with("cloth_") or mat == "sackcloth"):
+		if not _surf("canvas").has("c"):
+			_surf("canvas").c = PackedColorArray()
+		var base := floorf(minf(tuv[0].y, minf(tuv[1].y, tuv[2].y)))    # UV.y carries the weave
+		tuv = tuv.map(func(q: Vector2) -> Vector2: return Vector2(q.x, q.y - base))
+		var dye := Color(0.33, 0.25, 0.155)
+		if TownMats.CLOTHS.has(mat):
+			dye = TownMats.old_dye(TownMats.CLOTHS[mat][0]).srgb_to_linear()
+		dye.a = 1.0
+		for k in 3:
+			_surf("canvas").c.append(dye)
+		mat = "canvas"
 	var s := _surf(mat)
 	for k in order:
 		s.v.append(pts[k])
@@ -171,6 +190,11 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 ## profile: Array of Vector2(radius, height). bend: sideways offset applied
 ## at the top, growing with (height fraction)^2 (droopy hats, crooked chimneys).
 func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3 = Vector3.ZERO, collide: bool = false, uv_scale: float = 1.0, phase: float = 0.0) -> void:
+	var rounded := fine > 1.0 and mat in SOFT_GOODS
+	if fine > 1.0:
+		sides = ceili(sides * fine)
+		if rounded and profile.size() > 3:
+			profile = _round_off(profile)
 	var top_h: float = (profile[profile.size() - 1] as Vector2).y
 	var bottom_h: float = (profile[0] as Vector2).y
 	var span := maxf(top_h - bottom_h, 0.001)
@@ -196,7 +220,7 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 	var grain := TownMats.is_grain(mat)
 	# Living things are round along the profile too; turned stone keeps its edges.
 	var soft: Array[Vector2] = []
-	if mat in SOFT:
+	if mat in SOFT or rounded:
 		for k in profile.size():
 			var q0: Vector2 = profile[maxi(k - 1, 0)]
 			var q1: Vector2 = profile[mini(k + 1, profile.size() - 1)]
@@ -235,6 +259,22 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 		_shapes.append([s, xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0)), mat])
 
 
+## A profile with a point more between every two, on a curve through them.
+static func _round_off(profile: Array) -> Array:
+	var out := []
+	var n := profile.size()
+	for k in n - 1:
+		var a: Vector2 = profile[k]
+		var b: Vector2 = profile[k + 1]
+		out.append(a)
+		if a.distance_to(b) < 0.012 or a.x == 0.0 and a.y == b.y or b.x == 0.0 and a.y == b.y:
+			continue        # a crisp lip, or the flat of a foot or lid
+		var m := a.cubic_interpolate(b, profile[maxi(k - 1, 0)], profile[mini(k + 2, n - 1)], 0.5)
+		out.append(Vector2(maxf(m.x, 0.0), m.y))
+	out.append(profile[n - 1])
+	return out
+
+
 func cyl(base: Vector3, radius: float, height: float, mat: String, sides: int = 10, top_radius: float = -1.0, collide: bool = false, caps: bool = true) -> void:
 	var tr := radius if top_radius < 0.0 else top_radius
 	var prof := [Vector2(radius, 0), Vector2(tr, height)]
@@ -246,6 +286,8 @@ func cyl(base: Vector3, radius: float, height: float, mat: String, sides: int = 
 ## Rounded lump (bushes, canopies, stones, flower heads).
 func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 5) -> void:
 	var prof := []
+	if fine > 1.0:
+		rings = ceili(rings * fine)
 	for k in rings + 1:
 		var a := -PI / 2 + PI * float(k) / rings
 		prof.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
@@ -360,7 +402,9 @@ func cone_roof(c: Vector3, radius: float, height: float, mat: String, sides: int
 
 ## Smooth curving tube along points (tree trunks, branches, vines, iron scrolls).
 func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
-	var grain := TownMats.is_grain(mat)
+	var grain := TownMats.is_grain(mat) or mat.begins_with("boards")
+	if fine > 1.0:
+		sides = ceili(sides * fine)
 	var n := points.size()
 	var prev_ring: Array = []
 	var prev_v := 0.0
@@ -487,6 +531,37 @@ func _add_surface(am: ArrayMesh, key: String, s: Dictionary, colors := PackedCol
 	am.surface_set_name(am.get_surface_count() - 1, key)
 
 
+static var _speckle: FastNoiseLite
+
+## Colour that wanders over a thing: worn paler where it is rubbed, darker below;
+## bread and pies brown on top and stay pale at the foot.
+## Call it after drawing plain-coloured goods (TownMats.GOODS), so they don't
+## come out one flat colour.
+func mottle_goods() -> void:
+	for key: String in _surfaces:
+		if key in TownMats.GOODS:
+			_mottle(_surfaces[key], (TownMats.SURFACES[key][1] as Color).srgb_to_linear(), key)
+
+
+static func _mottle(s: Dictionary, flat: Color, key: String) -> void:
+	if _speckle == null:
+		_speckle = FastNoiseLite.new()
+		_speckle.frequency = 9.0
+		_speckle.fractal_octaves = 3
+	var baked := key in ["bread", "crust"]
+	if not s.has("c"):
+		s.c = PackedColorArray()
+	for i in range(s.c.size(), s.v.size()):
+		var n: float = _speckle.get_noise_3dv(s.v[i])
+		var up: float = (s.n[i] as Vector3).y
+		var k := 1.0 + n * 0.55 + up * 0.14
+		var q := flat * k
+		if baked:
+			q = q.lerp(Color(0.24, 0.085, 0.02), clampf(up * 0.55 + n * 0.7, 0.0, 0.75))
+		q.a = 1.0
+		s.c.append(q)
+
+
 func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 	var all := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
 	var colors := PackedColorArray()
@@ -497,7 +572,12 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 				all[part].append_array(s[part])
 			var c := PackedColorArray()
 			c.resize(s.v.size())
-			c.fill((TownMats.SURFACES[key][1] as Color).srgb_to_linear())
+			var flat := (TownMats.SURFACES[key][1] as Color).srgb_to_linear()
+			c.fill(flat)
+			if s.has("c"):       # mottle_goods() has been over it
+				var done: PackedColorArray = s.c
+				done.append_array(c.slice(done.size()))
+				c = done
 			colors.append_array(c)
 	if not colors.is_empty():
 		_add_surface(am, name, all, colors)

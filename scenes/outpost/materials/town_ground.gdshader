@@ -91,46 +91,31 @@ void fragment() {
 	float worn = smoothstep(0.12, 0.45, max(max(m.r, m.g), m.b)) * 0.55 + smoothstep(0.66, 0.82, sn_fbm(xz * 0.17 + 33.0)) * 0.6;
 	worn = max(worn, hollow * 0.75 * wood);
 	c = tp_detail(c, xz, mix(dirt_color.rgb * vec3(0.46, 0.50, 0.40), vec3(0.115, 0.075, 0.045), wood), worn, mix(smoothstep(0.62, 0.8, sn_fbm(xz * 0.09 + 5.0)) * 0.35, mix(0.25, 1.0, smoothstep(0.35, 0.65, sn_fbm(xz * 0.2 + 25.0))), wood), distance(v_world_pos, CAMERA_POSITION_WORLD), hgt);
-	vec2 fc = floor(xz * 3.0);
-	vec2 fr = h2(fc);
-	if (fr.x < flower_density * (0.4 + patches)) {
-		vec2 fo = h2(fc + 9.0) * 0.6 + 0.2;
-		// a small daisy: five to eight petals round a yellow eye, no two alike
-		vec2 fd = fract(xz * 3.0) - fo;
-		float d = length(fd);
-		float lobes = floor(5.0 + 4.0 * fract(fr.x * 911.0));
-		float size = 0.065 + 0.05 * fract(fr.x * 577.0);
-		float reach = size * (0.62 + 0.38 * abs(cos((atan(fd.y, fd.x) + fr.y * 6.28) * lobes * 0.5)));
-		float petal = 1.0 - smoothstep(reach * 0.88, reach, d);
-		vec3 fcol = fr.y < 0.33 ? vec3(0.95, 0.9, 0.75) : (fr.y < 0.66 ? vec3(0.95, 0.78, 0.3) : vec3(0.72, 0.55, 0.9));
-		fcol *= 0.72 + 0.28 * smoothstep(size * 0.25, size * 0.8, d);
-		fcol = mix(vec3(0.62, 0.40, 0.08), fcol, smoothstep(size * 0.22, size * 0.3, d));
-		c = mix(c, fcol, petal);
+	vec2 ddx = dFdx(xz);
+	vec2 ddy = dFdy(xz);
+	float close = 1.0 - smoothstep(20.0, 45.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
+	if (close > 0.01) {
+		tp_flowers(c, xz, ddx, ddy, flower_density * 4.0 * (0.4 + patches) * (1.0 - wood) * (1.0 - worn), close);
 	}
 
 	// Dirt paths: packed earth, wheel ruts, pebbles.
 	float dirt = frayed(m.r, edge_n);
 	float near_d = 1.0 - smoothstep(7.0, 24.0, distance(v_world_pos, CAMERA_POSITION_WORLD));
 	float damp = sn_fbm(xz * 0.28 + 21.0);
-	float crumb = sn_noise(xz * 13.0 + n2) * 0.55 + sn_noise(xz * 41.0) * 0.45;
+	float crumb = tp_crumb(xz);
 	float dents = sn_noise(xz * 2.7 + 4.0) * 0.6 + sn_noise(xz * 6.3) * 0.4;
 	vec3 dc = dirt_color.rgb * mix(0.60, 0.98, smoothstep(0.25, 0.7, damp)) * (0.82 + 0.36 * dents);
 	dc = mix(dc, dc * vec3(0.86, 0.90, 0.98), smoothstep(0.5, 0.8, sn_noise(xz * 0.9 + 70.0)) * 0.6);
 	dc *= mix(1.0, 0.66 + 0.68 * crumb, near_d);
-	// grit, and stones of two sizes trodden in, each with its own grey
-	vec3 pv = voronoi(xz * 5.0 + (crumb - 0.5) * 0.14);
-	vec3 pw = voronoi(xz * 13.0 + 8.0);
-	float pr = 0.10 + 0.20 * fract(pv.z * 17.3);
-	float pebble = (1.0 - smoothstep(pr * 0.75, pr, pv.x)) * step(0.80, pv.z);
-	float grit = (1.0 - smoothstep(0.16, 0.24, pw.x)) * step(0.74, pw.z) * near_d;
-	vec3 pc = mix(vec3(0.24, 0.215, 0.18), vec3(0.34, 0.32, 0.30), fract(pv.z * 7.7)) * (0.75 + 0.45 * n2);
-	dc = mix(dc, vec3(0.27, 0.235, 0.19) * (0.6 + 0.8 * fract(pw.z * 9.1)), grit * 0.8);
-	dc = mix(dc, dc * 0.55, (1.0 - smoothstep(pr, pr + 0.10, pv.x)) * step(0.80, pv.z) * (1.0 - pebble));   // they sit in it
-	dc = mix(dc, pc, pebble);
+	float stones = 0.25 + dents * 0.25 + crumb * 0.22 * near_d;
+	if (dirt > 0.01 && close > 0.01) {
+		tp_pebbles(dc, stones, xz, ddx, ddy, close);
+		tp_fallen(dc, stones, xz, ddx, ddy, 0.03, close);
+	}
 	// Grass creeping in where the path is barely used.
 	dc = mix(dc, c, smoothstep(0.55, 0.8, n2) * (1.0 - smoothstep(0.6, 0.95, m.r)) * 0.7);
 	c = mix(c, dc, dirt);
-	hgt = mix(hgt, 0.25 + dents * 0.25 + crumb * 0.22 * near_d + max(pebble, grit * 0.5) * 0.4, dirt);
+	hgt = mix(hgt, stones, dirt);
 
 	// Wet stream banks: darker, mossier earth.
 	float wet = frayed(m.a, edge_n);
