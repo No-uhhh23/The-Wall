@@ -188,6 +188,8 @@ func _assemble_begin() -> void:
 func _assemble() -> void:
 	var c: Dictionary = _cache[id]
 	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		if rig.sculpt and rig.sculpt.is_ancestor_of(mi):
+			continue          # the flesh is sculpted; the recipe only dresses it
 		mi.queue_free()
 		mi.visible = false
 	for p: Array in c.pivots:
@@ -283,7 +285,10 @@ func _matter(opts: Dictionary, outline := 2.0) -> ShaderMaterial:
 func _make_materials() -> void:
 	var glow := _col("glow", Color(1, 0.6, 0.3))
 	# MobRig's own materials stay for its eye tell; ours replace the rest.
-	rig._flash_mats.clear()
+	if rig.sculpt:
+		_heat_mats.append_array(rig._flash_mats)      # its cracks heat up with the rest
+	else:
+		rig._flash_mats.clear()
 	_mats.body = _matter({"paint_strength": 0.24, "paint_scale": 7.0})
 	_mats.metal = _matter({"paint_strength": 0.16, "paint_scale": 11.0, "wear": 0.55, "specular_strength": 0.45,
 		"specular_glossiness": 60.0, "rim_strength": 0.6, "crack_scale": 8.0})

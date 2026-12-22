@@ -36,27 +36,6 @@ static func _rootwarden(f: RefCounted, s: Dictionary) -> void:
 	var pale := Color(0.46, 0.36, 0.26)
 	var moss := Color(0.30, 0.43, 0.17)
 	var bone := Color(0.80, 0.75, 0.62)
-	f.crack = 0.5
-	P.legs(f, s, bark, pale, {"rough": 0.14})
-	P.arms(f, s, bark, pale, {"rough": 0.14, "palm": pale.darkened(0.2)})
-	# The trunk is a cage of braided roots, not a solid chest.
-	f.use("hips")
-	f.blob(Vector3.ZERO, T * Vector3(0.8, 0.5, 0.8), bark, {"rough": 0.12})
-	f.use("torso")
-	f.crack = 0.35
-	for k in 15:
-		var a := TAU * k / 15.0
-		var tw := 0.75 if k % 2 == 0 else -0.6
-		var pts := []
-		var rr := []
-		for j in 6:
-			var v := j / 5.0
-			var b := a + tw * v
-			var wide := 0.62 + 0.55 * sin(clampf(v * 1.15, 0, 1) * PI * 0.62)
-			pts.append(Vector3(sin(b) * T.x * wide, T.y * (-0.05 + v * 1.75), cos(b) * T.z * wide * 0.95))
-			rr.append(T.x * (0.15 - 0.03 * v) * f.rng.randf_range(0.8, 1.25))
-		f.tube(pts, rr, bark.lerp(pale, f.rng.randf() * 0.5), {"sides": 6, "smooth": 2, "rough": 0.15})
-	f.blob(_v(T, 0, 1.72, 0.12), T * Vector3(1.0, 0.3, 0.8), bark, {"rough": 0.14})
 	P.heart(f, "torso", _v(T, 0, 1.0, -0.15), T.x * 0.34, Color(0.75, 1.0, 0.6), 12)
 	# Bark plates hide the seed until stage 2.
 	f.crack = 0.8
@@ -65,15 +44,10 @@ static func _rootwarden(f: RefCounted, s: Dictionary) -> void:
 		f.plate(Transform3D(f.face(Vector3(q[0] * 0.9, 0.05, -1)) * Basis(Vector3.BACK, q[3]), _v(T, q[0], q[1], -0.98)), T.x * q[2], T.y * 0.6, T.z * 0.2, pale.darkened(0.22), {"nick": 0.9, "taper": 0.7, "ridge": T.z * 0.1, "thick": T.x * 0.09, "rows": 5})
 	f.crack = 0.0
 	# Moss mantle, mushrooms, little standing stones on the shoulders.
-	f.use("torso", "cloth")
-	for e: Array in P.SIDES:
-		f.cloth(Transform3D(f.face(Vector3(e[0] * 0.5, 0.3, 1)), _v(T, e[0] * 0.55, 1.85, 0.55)), T.x * 0.6, T.x * 0.75, T.y * 2.1, 6, moss, {"rows": 7, "curve": 0.1, "flare": T.z * 0.5, "ragged": 0.6})
-		f.cloth(Transform3D(f.face(Vector3(e[0], 0.4, -0.4)), _v(T, e[0] * 0.85, 1.9, -0.2)), T.x * 0.4, T.x * 0.45, T.y * 1.1, 5, moss.lightened(0.08), {"rows": 5, "curve": 0.1, "flare": T.z * 0.3, "ragged": 0.7})
 	for e: Array in P.SIDES:
 		var key: String = "arm_" + e[1]
 		f.use(key)
 		var c := Vector3(e[0] * s.ar * 0.3, s.ar * 0.35, 0)
-		f.blob(c, Vector3.ONE * s.ar * 1.9, moss.darkened(0.12), {"rough": 0.18, "seg": 14, "rings": 8})
 		f.slab(Transform3D(Basis(Vector3.BACK, e[0] * -0.25), c + Vector3(e[0] * s.ar * 0.4, s.ar * 2.1, 0)), Vector3(0.11, 0.3 if e[0] < 0 else 0.22, 0.07), Color(0.48, 0.48, 0.45), 0.18, 0.25)
 		f.slab(Transform3D(Basis(Vector3.BACK, e[0] * -0.5), c + Vector3(e[0] * s.ar * 1.3, s.ar * 1.65, -s.ar * 0.4)), Vector3(0.08, 0.17, 0.06), Color(0.42, 0.42, 0.40), 0.18, 0.25)
 		f.use(key, "glow")
@@ -83,46 +57,18 @@ static func _rootwarden(f: RefCounted, s: Dictionary) -> void:
 			var h: float = f.rng.randf_range(0.03, 0.075)
 			f.tube([p, p + n * h * 0.5 + Vector3(0, h * 0.5, 0)], [h * 0.16, h * 0.13], Color(0.86, 0.80, 0.68), {"sides": 5, "smooth": 1})
 			f.blob(p + n * h * 0.5 + Vector3(0, h * 0.6, 0), Vector3(h * 0.6, h * 0.3, h * 0.6), Color(0.72, 0.34, 0.22), {"seg": 7, "rings": 4}), 0.1)
-		# Roots wind down the arms and let go at the wrist.
-		f.use("elbow_" + e[1])
-		for k in 5:
-			var a := TAU * k / 5.0
-			f.tube([Vector3(cos(a) * s.ar, 0, sin(a) * s.ar), Vector3(cos(a + 0.9) * s.ar * 1.35, -s.al * 0.22, sin(a + 0.9) * s.ar * 1.35), Vector3(cos(a + 1.7) * s.ar * 1.0, -s.al * 0.42, sin(a + 1.7) * s.ar), Vector3(cos(a + 2.0) * s.ar * 2.0, -s.al * 0.52, sin(a + 2.0) * s.ar * 2.0)], [0.03, 0.035, 0.024, 0.0], pale, {"sides": 5, "rough": 0.1})
-		f.use("knee_" + e[1])
-		for k in 5:
-			var a := TAU * k / 5.0 + 0.3
-			f.tube([Vector3(cos(a) * s.lr * 0.7, -s.ll * 0.28, sin(a) * s.lr * 0.7), Vector3(cos(a) * s.lr * 1.3, -s.ll * 0.5, sin(a) * s.lr * 1.3), Vector3(cos(a) * s.lr * 2.6, -s.ll * 0.5 - s.lr * 0.75, sin(a) * s.lr * 2.6)], [0.035, 0.045, 0.0], pale.darkened(0.15), {"sides": 5, "rough": 0.12})
-	# The stag skull.
+	# Antlers on the sculpted skull.
 	var hr: float = s.hr
 	f.use("head")
 	f.push(P.unit(hr))
-	f.tube([Vector3(0, 0.75, 0.35), Vector3(0, 0.75, -0.25), Vector3(0, 0.42, -0.95), Vector3(0, 0.08, -1.7), Vector3(0, -0.05, -1.95)], [0.5, 0.66, 0.46, 0.27, 0.18], bone, {"sides": 12, "smooth": 3, "flatten": Vector2(1.0, 0.82)})
-	f.blob(Vector3(0, 0.6, 0.35), Vector3(0.75, 0.8, 0.6), bark, {"rough": 0.15})
 	for e: Array in P.SIDES:
 		var sx: float = e[0]
-		f.tube([Vector3(sx * 0.35, 0.85, -0.75), Vector3(sx * 0.62, 0.78, -0.35), Vector3(sx * 0.6, 0.45, 0.0)], [0.1, 0.15, 0.1], bone.lightened(0.06))
-		f.blob(Vector3(sx * 0.48, 0.6, -0.5), Vector3(0.18, 0.19, 0.2), P.DARK, {"seg": 9, "rings": 5})
-		f.tube([Vector3(sx * 0.14, 0.28, -1.6), Vector3(sx * 0.16, 0.22, -1.3)], [0.07, 0.04], P.DARK, {"sides": 5})
-		f.teeth(Vector3(sx * 0.2, -0.02, -1.0), 0.06, 0.55, 0.0, 0.1, 1, 0.05, 0.16, Vector3.DOWN, bone)
-		# Roots grip the skull like fingers.
-		for k in 3:
-			f.tube([Vector3(sx * 0.5, 0.2 + k * 0.35, 0.5), Vector3(sx * 0.78, 0.35 + k * 0.3, -0.05), Vector3(sx * (0.55 - k * 0.12), 0.4 + k * 0.28, -0.5 - 0.12 * k)], [0.12, 0.1, 0.0], bark.lightened(0.05), {"sides": 5, "rough": 0.12})
 		var tips: Array = []
 		f.horn(Vector3(sx * 0.35, 1.2, 0.0), Vector3(sx * 0.9, 1.0, 0.35), 2.7, 0.17, Vector3(0, 0, sx), 1.0, pale.lightened(0.16), {"steps": 8, "ridge": 0.1, "tip": bone})
 		for k in 5:
 			var q := 0.5 + k * 0.42
 			var at := Vector3(sx * (0.35 + q * 0.62), 1.2 + q * 0.75 + 0.1 * k, 0.1 + q * 0.12)
 			tips.append_array(f.branch(at, Vector3(sx * 0.15, 1.0, -0.55 if k % 2 else 0.35), 0.85 - k * 0.07, 0.09, pale.lightened(0.12), 1, {"lift": 0.25, "tip": bone}))
-		f.teeth(Vector3(0, 0.0, -1.25), 0.16, 0.6, sx * 0.3, sx * 1.4, 5, 0.05, 0.14, Vector3.DOWN, bone)
-	f.pop()
-	f.use("head", "eye")
-	for e: Array in P.SIDES:
-		f.blob(Vector3(e[0] * 0.56, 0.6, -0.54) * hr, Vector3(0.1, 0.1, 0.1) * hr, Color.WHITE, {"seg": 8, "rings": 5})
-	f.use("jaw")
-	f.push(P.unit(hr))
-	f.tube([Vector3(-0.4, 0.2, 0.0), Vector3(-0.22, -0.16, -0.8), Vector3(0, -0.22, -1.4), Vector3(0.22, -0.16, -0.8), Vector3(0.4, 0.2, 0.0)], [0.09, 0.1, 0.09, 0.1, 0.09], bone.darkened(0.08))
-	for k in 7:
-		f.tube([Vector3((k - 3) * 0.1, -0.2, -1.0 + absf(k - 3) * 0.12), Vector3((k - 3) * 0.13, -0.8, -1.0), Vector3((k - 3) * 0.08, -1.3 - 0.2 * (k % 3), -0.8)], [0.06, 0.045, 0.0], moss.lightened(0.05), {"sides": 4})
 	f.pop()
 	# Offerings hang from the antlers.
 	var n := 0
@@ -163,11 +109,6 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 	var fur := Color(0.80, 0.80, 0.82)
 	var iron := Color(0.26, 0.28, 0.34)
 	var gold := Color(0.62, 0.52, 0.32)
-	f.crack = 0.45
-	P.legs(f, s, skin.darkened(0.1), ice, {"rough": 0.07})
-	P.arms(f, s, skin, ice, {"rough": 0.08, "bulk": 1.12})
-	P.trunk(f, s, skin, skin.darkened(0.12), {"rough": 0.06})
-	f.crack = 0.0
 	# The window of ice in the chest, the king inside.
 	f.use("torso")
 	f.blob(_v(T, 0, 1.12, -0.72), T * Vector3(0.5, 0.52, 0.3), Color(0.07, 0.10, 0.17), {"seg": 14})
@@ -189,17 +130,7 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 	f.use("torso", "crystal", "-2")
 	for q: Array in [[-0.3, 1.5, 0.3], [0.28, 1.48, -0.25], [0.0, 1.15, 0.1], [-0.28, 0.95, -0.2], [0.3, 0.92, 0.3]]:
 		f.plate(Transform3D(f.face(Vector3(q[0], 0.1, -1)) * Basis(Vector3.BACK, q[2]), _v(T, q[0], q[1], -1.08)), T.x * 0.4, T.y * 0.55, T.z * 0.2, ice, {"cols": 3, "rows": 2, "nick": 0.8, "ridge": T.z * 0.14, "thick": T.x * 0.08, "taper": 0.6})
-	# Fur mantle: hundreds of tufts.
-	f.use("torso")
-	for ring_i in 6:
-		for k in 34:
-			var a: float = TAU * (k + 0.5 * (ring_i % 2) + f.rng.randf_range(-0.2, 0.2)) / 34.0
-			var rr := 0.72 + ring_i * 0.115
-			var p := _v(T, sin(a) * rr, 1.97 - ring_i * 0.12, cos(a) * rr * 1.05)
-			if p.z < -T.z * 0.55 and absf(p.x) < T.x * 0.3:
-				continue
-			f.spike(p, Vector3(sin(a) * 0.9, -0.55 - ring_i * 0.15, cos(a) * 0.9), T.x * 0.085, T.x * f.rng.randf_range(0.34, 0.66), fur.darkened(0.12 + f.rng.randf() * 0.3), {"bend": Vector3(f.rng.randf_range(-0.04, 0.04), -T.x * 0.2, 0), "sides": 4, "tip": Color(0.90, 0.92, 0.96)})
-	P.cape(f, s, Color(0.24, 0.30, 0.42), T.y * 3.0, {"ragged": 0.5})
+	P.cape(f, s, Color(0.24, 0.30, 0.42), T.y * 3.0, {"ragged": 0.5, "back": 1.05})
 	P.tassets(f, s, iron, gold, 7, 0.75)
 	P.limb_plates(f, s, iron, gold)
 	# Glaciers for shoulders; the right one shatters at stage 2, the left at 3.
@@ -211,15 +142,11 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 		f.use("arm_" + e[1], "crystal")
 		for k in 4:
 			f.crystal(Vector3(e[0] * s.ar * 0.5, s.ar * 0.2, (k - 1.5) * s.ar * 0.7), Vector3(e[0], 0.4, (k - 1.5) * 0.3), s.ar * 0.3, s.ar * 1.3, ice.darkened(0.15))
-		f.use("hand_" + e[1], "crystal")
-		for k in 4:
-			f.crystal(Vector3((k - 1.5) * s.fist * 0.4, s.fist * 0.1, -s.fist * 0.4), Vector3((k - 1.5) * 0.25, 0.1, -1), s.fist * 0.18, s.fist * 0.85, ice)
 		# Broken shackles.
 		f.use("hand_" + e[1], "metal")
 		f.ring(Transform3D(Basis.IDENTITY, Vector3(0, s.fist * 1.0, 0)), s.ar * 1.05, s.ar * 0.22, iron, {"seg": 12})
 		P.pendant(f, "shackle_" + e[1], "hand_" + e[1], Vector3(0, s.fist * 0.9, s.ar * 1.0), 0.42, 0.034, iron, func() -> void: pass)
 	# Head: an ice-bearded skull, the crown grown through the brow.
-	P.skull(f, s, Color(0.72, 0.78, 0.86), {"fang": 0.3})
 	var hr: float = s.hr
 	f.push(P.unit(hr))
 	f.use("jaw", "crystal")
@@ -234,10 +161,6 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 	f.use("head", "crystal")
 	for e: Array in P.SIDES:
 		f.horn(Vector3(e[0] * 0.6, 1.0, 0.1), Vector3(e[0], 0.35, 0.3), 2.2, 0.26, Vector3(0, 0, e[0]), 1.3, ice.darkened(0.2), {"tip": Color(0.95, 1, 1), "ridge": 0.2})
-	f.use("head")
-	for k in 16:
-		var a := PI * 0.5 + PI * (k - 7.5) / 9.0
-		f.spike(Vector3(cos(a) * 0.7, 0.75, 0.35 + absf(sin(a)) * 0.35), Vector3(cos(a) * 0.4, -0.8, 1.0), 0.16, 1.1, fur, {"bend": Vector3(0, -0.5, 0)})
 	f.pop()
 	# Stage 3: a halo of ice blades rises behind the throne in its chest.
 	f.use("torso", "crystal", "+3")
@@ -600,14 +523,6 @@ static func _kharzul(f: RefCounted, s: Dictionary) -> void:
 	var iron := Color(0.27, 0.25, 0.25)
 	var rust := Color(0.42, 0.24, 0.15)
 	var hot := Color(1, 0.8, 0.55)
-	f.crack = 0.75
-	P.legs(f, s, slag, iron, {"rough": 0.12})
-	P.arms(f, s, slag, iron, {"rough": 0.12, "bulk": 1.25, "grip_r": "fist"})
-	P.trunk(f, s, slag, slag.lightened(0.04), {"rough": 0.09, "slim": 1.05})
-	f.use("torso", "body")
-	f.scatter(_v(T, 0, 1.2, 0.1), T * Vector3(1.1, 0.95, 1.0), 22, func(p: Vector3, n: Vector3, _i: int) -> void:
-		f.slab(Transform3D(f.aim(n) * Basis(Vector3.UP, f.rng.randf() * 3.0), p), Vector3(f.rng.randf_range(0.12, 0.24), 0.08, f.rng.randf_range(0.1, 0.2)), slag.lightened(f.rng.randf() * 0.07), 0.25, 0.4), -0.5, 0.95)
-	f.crack = 0.0
 	# The furnace.
 	f.use("torso", "glow")
 	f.blob(_v(T, 0, 0.78, -0.72), T * Vector3(0.5, 0.48, 0.28), hot, {"seg": 14, "rings": 8, "rough": 0.08})
@@ -660,9 +575,6 @@ static func _kharzul(f: RefCounted, s: Dictionary) -> void:
 	var hr: float = s.hr
 	f.push(P.unit(hr))
 	f.use("head")
-	f.crack = 0.9
-	f.blob(Vector3(0, 0.6, 0.0), Vector3(0.95, 0.95, 0.95), slag, {"rough": 0.1})
-	f.crack = 0.0
 	for e: Array in P.SIDES:
 		f.horn(Vector3(e[0] * 0.7, 0.95, 0.1), Vector3(e[0], 0.4, 0.2), 2.6, 0.32, Vector3(-0.6, 0.2, e[0]), 1.6, Color(0.24, 0.20, 0.19), {"tip": Color(0.95, 0.45, 0.15), "ridge": 0.18})
 	f.use("head", "metal")

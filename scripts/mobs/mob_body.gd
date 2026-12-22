@@ -53,6 +53,10 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 		skin = Skin.new()
 		_skins[id] = skin
 	var yaws: Dictionary = info.get("yaw", {})
+	# Bosses are sculpted upright with their arms spread ("spread": which way a
+	# joint pointed then); "bend" is how they really stand.
+	var bends: Dictionary = info.get("bend", {})
+	var spread: Dictionary = info.get("spread", {})
 	var frames := {}
 	for e: Array in mesh.get_meta("pivots"):
 		var key: String = e[0]
@@ -60,11 +64,13 @@ func _make(to: MobRig, mesh: ArrayMesh, id: String) -> void:
 		var up: Transform3D = frames.get(e[1], Transform3D())
 		var turn := Vector3(0.0, float(yaws.get(key, 0.0)), 0.0)   # a spider's hip points along its leg
 		var frame := Transform3D(Basis.from_euler(turn) if turn.y != 0.0 else up.basis, p)
+		if spread.has(key):
+			frame.basis = Basis.from_euler(_bend(spread, key))
 		if key == "root":
 			continue
 		frames[key] = frame
 		rest[key] = p
-		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, up.affine_inverse() * p, turn))
+		_nodes.append(rig._piv(rig.pivots[e[1]] if e[1] != "" else root, key, up.affine_inverse() * p, turn + _bend(bends, key)))
 		add_bone(key)
 		if fresh:
 			skin.add_bind(_nodes.size() - 1, frame.affine_inverse())
@@ -161,6 +167,9 @@ func _material(part: String) -> Material:
 	m.set_shader_parameter("specular_glossiness", 28.0)
 	m.set_shader_parameter("paint_strength", 0.12)
 	m.set_shader_parameter("crack_color", glow)
+	if rig.def.get("boss", false):
+		m.set_shader_parameter("fineness", 1.8)      # a boss is drawn three times the size
+		m.set_shader_parameter("detail_end", 18.0 * rig.size)
 	m.set_meta("rim", 0.3)
 	rig._flash_mats.append(m)
 	if part == "hide":
@@ -178,6 +187,11 @@ func _tint(c: Dictionary) -> Color:
 	var a: Color = kind.skin
 	var b: Color = c.skin
 	return BRIGHT * Color(clampf(b.r / maxf(a.r, 0.05), 0.6, 1.5), clampf(b.g / maxf(a.g, 0.05), 0.6, 1.5), clampf(b.b / maxf(a.b, 0.05), 0.6, 1.5))
+
+
+static func _bend(bends: Dictionary, key: String) -> Vector3:
+	var b: Array = bends.get(key, [0, 0, 0])
+	return Vector3(b[0], b[1], b[2])
 
 
 ## Copies the pivots into the skin. Nobody looking: a few times a second.

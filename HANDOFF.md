@@ -2612,7 +2612,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
 - All 46 roaming kinds are sculpted: four-legged (`beasts_quad`), bugs (`beasts_bug`), flyers
   (`beasts_fly`), humanoids (`beasts_biped`), serpents, centipedes and oozes (`beasts_soft`).
-  Bosses keep `BossLook` bodies but share the new movement. In `beast.py`, use `Chain` (not `Loft`)
+  Bosses are flesh from `beasts_boss.py` plus `BossLook` regalia (see "Boss bodies") and share the new movement. In `beast.py`, use `Chain` (not `Loft`)
   for parts that run across the body.
 - Cost: hair and eyes cast no shadow; the shadow comes from a rougher copy (`Shade`). Bodies past
   28 m / 55 m animate every 2nd / 4th frame (`MobRig._pace`). Time a pack of 24, old bodies against new,
@@ -2627,6 +2627,12 @@ This replaces the MobRig bodies described in the Mounts section above.
 Recipes draw with `boss_look_forge.gd` on a worker thread (15k to 25k triangles, about 15 ms, cached per
 boss). Layers: `-2`/`-3` break off at that stage, `+2`/`+3` grow in, `~` is near-only detail. `BossFight`
 drives `set_phase` and `telegraph`. Pictures: `tests/boss_look_shots.gd` (OUT, ONLY).
+**Sculpted flesh (Dec 22):** the bosses listed in `RECIPES` of `tools/sculpt/beasts_boss.py` have a baked body like the
+roaming monsters (`bash tools/sculpt/bake_mobs.sh kharzul`), and their `boss_look_*` recipe only draws what they wear,
+what breaks off and what glows. Do not add flesh there again. Rimecoil, Glasswarden and Varkhul keep fully built bodies.
+Two-legged ones use `Lord`: sculpted upright with the arms spread so they never fuse with the flanks; meta `spread` and
+`bend` tell `MobBody` how to put the hunch and hanging arms back. `mob_hide.gdshader` has `fineness` (relief scale) and
+`flare` (windup glow) for them. Attack timing and numbers are untouched.
 Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws had it backwards.
 `toon_cloth` no longer flips NORMAL on back faces (Godot already does), so capes are not pale from behind.
 
@@ -3037,6 +3043,11 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
   `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+- `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
+  It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
+  out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
+  power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.
 
 ## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
 - Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were

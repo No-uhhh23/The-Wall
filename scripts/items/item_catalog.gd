@@ -766,7 +766,7 @@ static func _weapons() -> void:
 	_w("eye_of_the_sun_king", "Eye of the Sun King", "staff", 5, "legendary",
 		"The Sunscar was green once. The king looked at it through this.",
 		{"haft": "gold", "trim": "gold", "gem": "holy", "variant": "halo", "length": 1.08},
-		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "stats": {"x_damage": 1.05}, "effects": {"burn": 0.4, "armor_pierce": 0.25}})
+		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "effects": {"burn": 0.2, "armor_pierce": 0.2}})
 
 
 static func _shields() -> void:
