@@ -216,8 +216,23 @@ const HOME := ["You're back, and you're in one piece! I had a ballad half writte
 const BARK := ["Wildflower!", "Mind the trailing hem, darling.", "La, la, la. Oh, hello!"]
 const BARK_LOVE := ["There's my third row.", "Hello, gorgeous."]
 const ORDER := {
-	"mending_draught": ["It's the gate again, Wildflower. I've a matinee. Have you something to mend it?"],
-	"dreamless_sleep": ["I've had that tune going round for three nights. I'd like one night off. Just the one. I'll go back to it, I promise."],
+	"mending_draught": "It's the gate again, Wildflower. I've a matinee. Have you something to mend it?",
+	"dreamless_sleep": "I've had that tune going round for three nights. I'd like one night off. Just the one. I'll go back to it, I promise.",
+}
+## Across the counter, as Explorers.PEOPLE has it.
+const SHOP := {
+	"hello": ["Wildflower! No, don't stop. I love to watch somebody else work.",
+		"Hello, Wildflower. I'm not here. If the tailor asks, I'm not here."],
+	"back": ["The last one was a little murky, Wildflower. So was my second act. We don't speak of either.",
+		"The last one was a triumph. I hit a note on Thursday that made a man drop his pie."],
+	"yes": "Wonderful. I'll hum. You won't even notice me. Everybody notices me.",
+	"wait": "Oh, I'm used to waiting. I've stood behind more curtains than a draught.",
+	"bye": "No? Then I'll whisper the whole show and call it art.",
+	"up": "Oh, go on. What's money? It's only the rent.",
+	"down": "Wildflower. I'm a singer. This is all the money there has ever been.",
+	"hand": ["It's a little cloudy. Well, so am I before noon.", "Lovely. That's the one.",
+		"Look at that. It catches the light better than I do, and I've had lessons.",
+		"Hush. Listen. There's a note in it. You've brewed a perfect A, Wildflower."],
 }
 const THANKS := "Vile. Exquisite. Thank you, Wildflower. I'll leave your name at the door."
 const HEARD := "So somebody else has got the third row. Good. No, truly, good. I'm going to go and sing something very sad, very well, and then I'll be fine."

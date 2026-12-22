@@ -241,8 +241,8 @@ static func spoken() -> Array:
 				out.append([key, t])
 		for t: String in L.NEWS.values() + L.GIFT.values() + L.HOME + L.BARK + L.BARK_LOVE + [L.THANKS, L.HEARD]:
 			out.append([key, t])
-		for pool: Array in L.ORDER.values():
-			for t: String in pool:
+		for words: Variant in L.ORDER.values() + L.SHOP.values():
+			for t: String in (words if words is Array else [words]):
 				out.append([key, t])
 		_gather(L.LATE, out)
 		_gather(L.PART, out)

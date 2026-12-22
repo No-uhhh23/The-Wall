@@ -224,9 +224,23 @@ const HOME := ["There you are. I wasn't worried. I walked up and down a bit.", "
 const BARK := ["Miss Lily.", "Mind that step, it's loose.", "Good day to you."]
 const BARK_LOVE := ["Hello, love.", "There she is."]
 const ORDER := {
-	"mending_draught": ["Good day, Miss Lily. There's a man at the bottom of a ravine who'd like a mending draught. I said I'd fetch it."],
-	"clearwater_antidote": ["Somebody's eaten the red ones again. I've put up a sign. Have you anything for poison?"],
-	"owl_eye_drops": ["I've two people lost in a cave, miss, and one lantern. If you had something for seeing in the dark, that'd be three lanterns."],
+	"mending_draught": "There's a man at the bottom of a ravine who'd like a mending draught. I said I'd fetch it.",
+	"clearwater_antidote": "Somebody's eaten the red ones again. I've put up a sign. Have you anything for poison?",
+	"owl_eye_drops": "I've two people lost in a cave, miss, and one lantern. If you had something for seeing in the dark, that'd be three lanterns.",
+}
+## Across the counter, as Explorers.PEOPLE has it.
+const SHOP := {
+	"hello": ["Hello, Miss Lily. I've wiped my boots. Twice.", "Hello, miss. Don't get up. I can see you're busy."],
+	"back": ["That last one was a little cloudy, miss. It still got somebody home. I thought you'd like to know.",
+		"The last bottle did just what you said it would. They walked in at the gate on their own feet."],
+	"yes": "Thank you. I'll stand by the door, out of your way.",
+	"wait": "No hurry on my account. It's warm in here. I'm not often warm.",
+	"bye": "That's all right. You can't help with everything. I've had to learn that one as well.",
+	"up": "Of course. It's worth more than that, if you ask me.",
+	"down": "I'm sorry, miss. That's the lantern money, and I've only the one lantern.",
+	"hand": ["It's a bit cloudy, but so's the weather. It'll do fine. Thank you.", "That's just right. Thank you, miss.",
+		"That's beautiful work. I'll carry it in the inside pocket.",
+		"I don't think I've ever held anything this good. I'm going to walk very carefully."],
 }
 const THANKS := "That'll do very nicely. I'll bring you the bottle back."
 const HEARD := "I hear there's somebody walking you home of an evening. I'm glad. I mean that. You ought to be walked home."

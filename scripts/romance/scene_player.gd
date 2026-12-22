@@ -12,7 +12,7 @@ const HEART := preload("res://art/ui/heart.svg")
 ## Layers that stay on screen while the rest of the game's display is put away.
 const KEEP := ["ColorFilter", "LoadingScreen"]
 const AWAY := Vector2(0, 100000)
-const EYES := 1.52           # eye height of somebody 1.0 tall
+const EYES := 1.52           # eye height of somebody 1.0 tall, if their head can't be found
 const PUSH := 0.022          # the camera creeps in this many metres a second
 ## Arms while talking, as PoseDriver poses. Only what the mood needs.
 const GESTURES := {
@@ -239,6 +239,10 @@ func _turn(a: Adventurer, to: Vector3) -> void:
 
 func _eye(a: Adventurer) -> Vector3:
 	var s := a.look.scale.y if a.look else 1.0
+	var skull := a.look.get("_bones") as Dictionary if a.look else {}
+	var head := skull.get("head") as Node3D
+	if head and head.is_inside_tree():      # men's bodies are taller at the same scale
+		return Vector3(a.global_position.x, head.global_position.y + 0.09 * s, a.global_position.z)
 	return a.global_position + Vector3(0, EYES * s, 0)
 
 

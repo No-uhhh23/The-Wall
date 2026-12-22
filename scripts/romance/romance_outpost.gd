@@ -783,8 +783,10 @@ func _shop_for_something(h: float) -> void:
 		var L: Script = Romance.LINES[key]
 		var i: Dictionary = Suitors.ROSTER[key]
 		var recipe: String = wants[WorldTime.day() % wants.size()]
-		var c: Dictionary = w.come_in({"name": i.name, "cls": i.cls, "sex": i.sex, "age": i.age, "voice": key, "thrift": 0.4,
-			"hello": L.ORDER[recipe], "tale": Romance.chat(key), "thanks": L.THANKS}, recipe)
+		var who := {"name": i.name, "cls": i.cls, "sex": i.sex, "age": i.age, "voice": key, "thrift": 0.4,
+			"needs": L.ORDER, "tale": Romance.chat(key), "thanks": L.THANKS}
+		who.merge(L.SHOP)
+		var c: Dictionary = w.come_in(who, recipe)
 		if c.is_empty():
 			return
 		Romance.person(key)["order_day"] = WorldTime.day()

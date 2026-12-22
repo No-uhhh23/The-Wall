@@ -222,8 +222,23 @@ const BARK := ["Morning, Moss!", "Mind the crate!", "Hot! No, it's fine. It's ho
 const BARK_LOVE := ["There's my girl!", "Oi, gorgeous! Yes, you, with the basket!"]
 ## Coming in as a customer, by what they want.
 const ORDER := {
-	"mending_draught": ["I've burned my wrist on a jug. The jug's fine, thanks for asking."],
-	"hearthfire_tonic": ["The furnace went out in the night and so did my feet. Have you got anything warm, in a bottle? I brought the bottle."],
+	"mending_draught": "I've burned my wrist on a jug. The jug's fine, thanks for asking.",
+	"hearthfire_tonic": "The furnace went out in the night and so did my feet. Have you got anything warm, in a bottle? I brought the bottle.",
+}
+## Across the counter, as Explorers.PEOPLE has it.
+const SHOP := {
+	"hello": ["Only me, Moss. I'm a customer today. I wiped my feet and everything.",
+		"Don't get up. I'm not here to sell you anything. I know. I'm as shocked as you are."],
+	"back": ["That last one was a bit cloudy, Moss. I drank it anyway. I've had worse out of my own kettle.",
+		"That last one worked so well I told the whole forge. Sorry. You'll be busy."],
+	"yes": "Grand. I'll stand here and judge your windows.",
+	"wait": "Don't rush for me. I'm looking at your bottles. Some of them are mine, and they're looking very well.",
+	"bye": "No? Fair enough. I'll go and shout at it. That sometimes works.",
+	"up": "Go on, then. I know what things cost to make.",
+	"down": "I can't, Moss. I've just paid for sand. You'd be amazed what they want for sand.",
+	"hand": ["It's gone a bit foggy. No, give it here. I like a bottle with weather in it.", "That's the stuff. Good colour, too.",
+		"Moss. I can see my own thumb through that. It's clearer than my glass, and I'm a bit cross about it.",
+		"I can't drink that. I want to put it in a window and charge people to walk past."],
 }
 const THANKS := "Look at that colour. You could put that in a window. See you tomorrow, Moss."
 ## If you are with somebody else, once.

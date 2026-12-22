@@ -230,8 +230,22 @@ const HOME := ["You're late. I've read the kettle's instructions twice, and it d
 const BARK := ["Evening.", "I was never here.", "Nice night for a wall."]
 const BARK_LOVE := ["Hello, trouble.", "Front door. Did you see? Front door."]
 const ORDER := {
-	"dreamless_sleep": ["Good evening. One night with nothing in it, please. I'll bring the pillow."],
-	"quiet_walker": ["I need something to help me go about unnoticed. I know. I know what it looks like. It's a surprise party."],
+	"dreamless_sleep": "One night with nothing in it, please. I'll bring the pillow.",
+	"quiet_walker": "I need something to help me go about unnoticed. I know. I know what it looks like. It's a surprise party.",
+}
+## Across the counter, as Explorers.PEOPLE has it.
+const SHOP := {
+	"hello": ["Good day. I'm told this is what the front door is for.",
+		"Don't mind me. I'm being an ordinary customer. Tell me if I'm doing it wrong."],
+	"back": ["The last one was cloudy. I said it was moody, and that we'd get along, and we did.",
+		"That last one was so good I've had nothing to complain about for days. It's been dreadful."],
+	"yes": "Take your time. I'll be here, reading your labels and disagreeing with them.",
+	"wait": "I'm perfectly happy. Your chair's told me two secrets already.",
+	"bye": "Quite right. I wouldn't sell me anything, either.",
+	"up": "Robbery. In broad daylight, too. I'm impressed.",
+	"down": "I left a steady job, you know. It turns out they stop paying you.",
+	"hand": ["It's got a little cloud in it. No, leave it. We've a lot in common.", "Perfect. And not a single label spelled wrong. I did look.",
+		"You could read by that. I may.", "I had something clever to say, and now I'm just holding this."],
 }
 const THANKS := "You're very good at this. I don't know if anyone's mentioned it. I'm mentioning it."
 const HEARD := "I gather someone's coming in at your front door, these days. No, I'm glad. I am. I'll be out here, being glad, if anybody wants me."

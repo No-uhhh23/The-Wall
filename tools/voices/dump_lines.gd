@@ -76,6 +76,11 @@ func _initialize() -> void:
 		for s in PeopleVoice.sentences(l[1]):
 			_rows[PeopleVoice.bank_path(l[0], s)] = [l[0], s]
 
+	# Lily's four and what she answers them, a whole line to a take.
+	for l: Array in (load("res://scripts/romance/romance.gd") as Script).call("spoken"):
+		var words := PeopleVoice.spoken_text(l[1])
+		_rows[PeopleVoice.bank_path(l[0], words)] = [l[0], words]
+
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	var by_voice := {}
 	for path in _rows:
