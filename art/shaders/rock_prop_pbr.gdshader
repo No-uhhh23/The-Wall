@@ -21,7 +21,11 @@ uniform bool one_rock = false;   // pieces of one cliff: never the alternate roc
 uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
 // For BeyondRocks meshes (scripts/beyond/beyond_rocks.gd); off for all others.
 uniform bool piece_uv = false;   // UV.x = depth in a crack, UV.y = random per piece
+uniform float carved : hint_range(0.0, 1.0) = 0.0;   // vertex colour is shade: old dirt sits in what was cut
 uniform bool own_up = false;     // "above the ground" follows the instance's own up axis
+uniform int cap_force = -1;      // this ground on top, whatever the region (L_ numbers)
+uniform vec3 cap_tint : source_color = vec3(1.0);
+uniform float lift = 1.0;         // brighter than the photo
 uniform float damp_height = 0.9; // metres of damp stone above the ground line
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
 uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
@@ -86,29 +90,37 @@ void fragment() {
 	Surf r = rock_tri(layer, p, dFdx(p), dFdy(p), wn, rock_tile * (0.85 + v_seed * 0.4), off, detail, normal_strength);
 	vec3 tint = ROCK_TINT[v_biome] * (0.86 + fract(v_seed * 7.31) * 0.28);
 	vec3 ic = COLOR.rgb / max(dot(COLOR.rgb, vec3(0.3333)), 1e-3);
-	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match;
+	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match * lift;
 	if (piece_uv) r.albedo *= (0.85 + UV.y * 0.3) * (1.0 - 0.6 * clamp(UV.x, 0.0, 1.0));
+
+	float shade = mix(1.0, clamp(dot(COLOR.rgb, vec3(0.3333)), 0.0, 1.0), carved);
+	r.albedo *= shade;
 
 	// Cap of ground on the upward faces, broken up by noise.
 	vec4 nm = noise4(p.xz + v_origin.zx, 9.0);
 	float up = wn.y;
-	float cap = smoothstep(0.45, 0.85, up + (nm.g - 0.5) * 0.5) * cap_amount;
+	float cap = smoothstep(0.45, 0.85, up + (nm.g - 0.5) * 0.5) * cap_amount * shade;
 	int cap_layer = CAP_OF[v_biome];
 	if (v_snow > 0.3) { cap_layer = L_SNOW; cap = max(cap, smoothstep(0.25, 0.6, up) * v_snow); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }
+	if (cap_force >= 0) { cap_layer = cap_force; }
 	float above = dot(p - v_origin, v_up);
 	vec3 cap_n = wn;
 	if (bury_height > 0.0) {
 		float heap = 1.0 - smoothstep(0.0, bury_height, above + (nm.b - 0.5) * bury_height * 1.2);
+		// Where a slope falls away from under it, the rock shows again.
+		heap *= smoothstep(-bury_height * 3.5, -bury_height * 1.5, above);
 		cap = max(cap, heap);
 		cap_n = normalize(mix(wn, v_up, heap * 0.75));   // heaped ground catches the light like the ground
 	}
 	Surf result = r;
 	if (cap > 0.01) {
-		vec2 uv = (p.xz + off) / 3.0;
+		// Laid flat from above; on a steep side from that side, or it would run in stripes.
+		vec2 lie = abs(wn.y) > 0.5 ? p.xz : (abs(wn.x) > abs(wn.z) ? p.zy : p.xy);
+		vec2 uv = (lie + off) / 3.0;
 		vec4 a = texture(albedo_height, vec3(uv, float(cap_layer)));
 		Surf c;
-		c.albedo = a.rgb * GROUND_TINT[v_biome];
+		c.albedo = a.rgb * (cap_force >= 0 ? cap_tint : GROUND_TINT[v_biome]);
 		c.height = a.a;
 		c.n = cap_n;
 		c.rough = 0.9;

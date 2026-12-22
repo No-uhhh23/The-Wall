@@ -2815,6 +2815,15 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - **Region pieces** (`beyond_features.gd`): hoodoos, cacti, lava vents, glass trees, pools. `vent_faces()` must wind clockwise from above, or people sink into the vents and cannot leave.
 - **Crystals** (`crystal_cluster.gd`): crystals over 2.4 m get ribbed, stepped faces (`_grand`).
 - **Ground cover** (`beyond_groundcover.gd`): wild flowers come from `Herbs` (kinds meadow, daisy, bells) with the old stars for a distance, `_mushrooms` are modelled, crystal shoots grow in the Shimmerglass. `tests/rock_gallery.gd -- --only=flower,mushroom,crystal,basalt` shows them in seconds.
+- **Hideouts** (`scripts/secrets/secret_shapes.gd` holds the shapes, `secret_builder.gd` lays them out): cave skin and floor, dripstone, outcrops, statues, tablets, nests, dug earth, falls. Pictures: `tests/secrets_shots.gd`. Run `tests/secrets_test.gd` WITH `-- --no-mobs`, or monsters' packs confuse its relic check.
+- **Beside the trails** (`trail_pieces.gd`, streamed and built on a worker by `beyond_trail_props.gd`): bridges, fords, camps, carts, wheels, cairns, milestones, way-poles, signposts. Camps and carts hold finds. `tests/beyond_gallery.gd` with `trail:VALE` (any region) shows them all in seconds.
+- `BeyondRocks.Shell.add(..., flip)`: `true` reverses the winding; faces wound clockwise from the front need `false`.
+- **Rock caps** (`rock_prop_pbr.gdshader`): moss and snow on steep sides is projected from the side, so it no longer runs in stripes.
+- **Lake shores** (`water_pbr.gdshader`): foam goes by the depth straight down, not along the view. Along the view, a low bank showed a solid white sheet.
+- **Lava vents** come in families: one big (up to 1.7) and small ones round it, never across a trail (`_reaches_trail`), with smoke (`vent_smoke.gdshader`, gone past 210 m) and burnt ground.
+- **Night behind hills**: `BeyondAtmosphere._moonlit` raises the skylight after dark, so shaded ground is dark, not black. The Nightfold has its own.
+- Hidden places wear darker, dirtier copies of the castles' stone (`SecretMats._underground`).
+- **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

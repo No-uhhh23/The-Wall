@@ -101,11 +101,11 @@ Body, movement, attack, death and sound of each.
 | bog lurker | todo | | |
 | mire serpent | todo | | |
 | cinder imp | todo | | |
-| slag golem | todo | | |
+| slag golem | review | No longer tears at the hips with arms raised; attack, run and death watched on the test floor by day, not in its place | 
 | shardling | todo | | |
 | prism wisp | todo | | |
 | stonehorn ram | todo | | |
-| crag sentinel | todo | | |
+| crag sentinel | review | No longer tears at the hips with arms raised; attack, run and death watched on the test floor by day, not in its place | 
 | briar hound | todo | | |
 | sporecap | todo | | |
 | glacier wyrm | todo | | |
@@ -126,14 +126,14 @@ Body, movement, attack, death and sound of each.
 | rimefang wolf | todo | | |
 | mudclaw crab | todo | | |
 | bramble bear | review | Dark hide readable day and night; attacks and death still to be watched | |
-| barkhide treant | todo | | |
+| barkhide treant | review | No longer tears at the hips with arms raised; attack, run and death watched on the test floor by day, not in its place | 
 | rimehide troll | todo | | |
 | dunecarver | todo | | |
 | fen witch | todo | | |
 | cinder wraith | todo | | |
 | glassblade mantis | todo | | |
 | stormhorn aurochs | review | Dark hide readable day and night; attacks and death still to be watched | |
-| hoodoo gargant | todo | | |
+| hoodoo gargant | review | No longer tears at the hips with arms raised; attack, run and death watched on the test floor by day, not in its place | 
 | ember salamander | todo | | |
 | lantern toad | todo | | |
 | glassmoth | todo | | |
@@ -310,18 +310,18 @@ In the hand, sheathed, and as an icon.
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | satchel | review | Sculpted anew; seen closed and open on the test floor by day, not yet beyond the Wall | 
-| hamper | fixing | Weave is a blurry pattern, wants real wickerwork | 
+| hamper | review | Woven from willow rods, cloth over the rim; seen closed and open on the test floor by day, not yet in its place | 
 | crate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | footlocker | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | trunk | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | traveller | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| rootbound | fixing | Roots, moss, vines, mushrooms sculpted; rust on the bands next | 
+| rootbound | review | Roots, moss, vines sculpted, bands rusty; seen closed and open on the test floor by day, not yet in its place | 
 | ornate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | bonebound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | frostbound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | royal | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | reliquary | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| casket | fixing | Moss sculpted; stone grain, chipped corners and carving next | 
+| casket | review | The land's own rock, chipped, worn carving; seen closed and open on the test floor by day, not yet in its place | 
 | vault | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 | hoard | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
 

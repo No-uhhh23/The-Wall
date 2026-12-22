@@ -4,6 +4,7 @@ extends SceneTree
 ##   godot --audio-driver Dummy --path . --rendering-driver opengl3 --script res://tests/secrets_shots.gd -- --no-mobs [--only=id] [--outpost]
 
 func _initialize() -> void:
+	RenderingServer.render_loop_enabled = false
 	root.size = Vector2i(1280, 720)
 	var only := ""
 	var args := OS.get_cmdline_user_args()
@@ -44,15 +45,15 @@ func _initialize() -> void:
 		var views := []
 		match String(p.def.form):
 			"grotto":
-				views = [["out", Vector3(9, 6, 22), Vector3(0, 2.5, 4)], ["front", Vector3(-1.5, 4.0, 19), Vector3(0, 4.0, 8)], ["in", Vector3(0.0, 1.9, 4.0), Vector3(0, 1.3, -6.5)]]
+				views = [["out", Vector3(9, 6, 22), Vector3(0, 2.5, 4)], ["front", Vector3(-1.5, 4.0, 19), Vector3(0, 4.0, 8)], ["in", Vector3(0.0, 1.9, 4.0), Vector3(0, 1.3, -6.5)], ["back", Vector3(-3.4, 1.8, -6.0), Vector3(1.5, 1.8, 2.0)]]
 			"vault":
-				views = [["out", Vector3(12, 7, 26), Vector3(0, 3.5, 6)], ["in", Vector3(0.0, 2.2, 5.5), Vector3(0, 1.4, -8)]]
+				views = [["out", Vector3(12, 7, 26), Vector3(0, 3.5, 6)], ["front", Vector3(2.5, 2.6, 20), Vector3(0, 3.0, 10)], ["in", Vector3(0.0, 2.2, 5.5), Vector3(0, 1.4, -8)]]
 			"ring":
 				views = [["out", Vector3(14, 9, 20), Vector3(0, 0.5, 0)], ["near", Vector3(4, 2.4, 9), Vector3(-1, 1.0, -2)]]
 			"spire":
 				views = [["out", Vector3(16, 9, 22), Vector3(0, 10, 0)], ["top", Vector3(6, 24, 6), Vector3(0, 20, 0)]]
 			"buried":
-				views = [["out", Vector3(5, 3, 7), Vector3(0, 0.3, 0)]]
+				views = [["out", Vector3(3.2, 2.2, 4.6), Vector3(0, 0.4, 0)]]
 			"shelf":
 				views = [["out", Vector3(-12, -4, 26), Vector3(-6, -6, 0)], ["top", Vector3(-6, 3, -8), Vector3(-6, -3, 4)], ["ledge", Vector3(-5, -7.5, 4), Vector3(4, -9, 1)]]
 			"crack":
@@ -67,10 +68,11 @@ func _initialize() -> void:
 			cam.look_at(xf * (v[2] as Vector3))
 			if not outpost:
 				scene.terrain.refresh_now(cam.global_position)
-			for i in 24:
+			for i in 6:
 				await process_frame
-			await RenderingServer.frame_post_draw
+			RenderingServer.force_draw(false)
+			RenderingServer.force_draw(false)
 			var path := "user://shots/secrets/%s_%s.png" % [p.def.id, v[0]]
 			root.get_texture().get_image().save_png(path)
 			print("saved ", path)
-	quit()
+	OS.kill(OS.get_process_id())

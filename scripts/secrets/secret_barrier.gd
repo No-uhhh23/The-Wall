@@ -61,17 +61,7 @@ func crumble() -> void:
 	dust.gravity = Vector3(0, -2.0, 0)
 	dust.scale_amount_min = 0.6
 	dust.scale_amount_max = 1.4
-	var sm := SphereMesh.new()
-	sm.radius = 0.25
-	sm.height = 0.5
-	sm.radial_segments = 6
-	sm.rings = 3
-	dust.mesh = sm
-	var mm := StandardMaterial3D.new()
-	mm.albedo_color = Color(0.6, 0.55, 0.48, 0.5)
-	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	dust.material_override = mm
+	dust.mesh = SecretShapes.puff(1.6, Color(0.6, 0.55, 0.48, 0.4))
 	get_parent().add_child(dust)
 	dust.global_transform = global_transform * Transform3D(Basis(), dust.position)
 	dust.emitting = true
