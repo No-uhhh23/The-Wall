@@ -298,10 +298,25 @@ func uses_aim() -> bool:
 
 # --- the loop ----------------------------------------------------------------
 
+var _nap := 0.0
+
+
+func _nothing_doing() -> bool:
+	return state == State.IDLE and body.get("_is_npc") == true and _buffer == "" and lock_target == null \
+			and not (want_light or want_heavy or want_dodge or want_block or hold_attack) and _push_w <= 0.0 \
+			and stamina >= max_stamina and poise >= max_poise and mana >= max_mana and not in_combat()
+
+
 func _physics_process(delta: float) -> void:
 	if body == null:
 		return
 	Combat.tick()
+	if _nothing_doing():      # most of a crowd, most of the time: ten looks a second
+		_nap += delta
+		if _nap < 0.1:
+			return
+		delta = _nap
+	_nap = 0.0
 	_state_time += delta
 	_regen(delta)
 	_take_intents()
@@ -1064,7 +1079,7 @@ func _driver() -> PoseDriver:
 
 func _process(_delta: float) -> void:
 	var d := _driver()
-	if d == null:
+	if d == null or not d.look.anim_frame:
 		return
 	# Idle: guard pose while fighting, nothing while exploring (soft BotW body).
 	var want_w := 1.0

@@ -155,6 +155,11 @@ const ITEMS := {
 	&"emberroot_brew": ["Emberroot Brew", "elixir", "rare", 32, 0.3, "potion", "#d4602a", "#3a2a26", "#ff8a3a", [5, 3], "Burns all the way down. Restores 110 health.", {"heal": 110}],
 	&"phoenix_tears": ["Phoenix Tears", "elixir", "epic", 90, 0.2, "potion", "#ffd27a", "#e0b04e", "#ffe8a0", [5, 6], "Three drops in a crystal vial. Restores 200 health.", {"heal": 200}],
 
+	# --- Maps (used up to mark an X: TreasureMaps; the regions' own fragments are further down) ----
+	&"map_scrap": ["Torn Map Scrap", "map", "uncommon", 18, 0.1, "map", "#d8c8a0", "#6a4a2e", "", [], "The corner of somebody's map. The rest is gone, but the cross is on this piece.", {}],
+	&"map_wardens_survey": ["Warden's Survey Sheet", "map", "epic", 120, 0.1, "map", "#e8dcc0", "#2a4a6a", "#a0c8ff", [], "Drawn by the Wardens in blue ink, for Wardens. One place on it is circled three times.", {}],
+	&"map_kings_chart": ["Chart of the Dead Kings", "map", "legendary", 320, 0.2, "map", "#f0dca0", "#8a1f2a", "#ffd27a", [], "Gold leaf on calfskin. Every king who owned it added one line, and none of them came back for what it shows.", {}],
+
 	# --- The Verdant Vale (0) -----------------------------------------------------------------
 	&"sunpetal": ["Sunpetal", "herb", "common", 7, 0.1, "flower", "#f0c040", "#4a7a2a", "", [0], "Turns to follow you as you walk past. The apothecary dries it for tea.", {}],
 	&"shepherds_bell": ["Shepherd's Bell", "treasure", "common", 12, 0.4, "bell", "#b08a3e", "#6a4a2e", "", [0], "Bronze, worn smooth. The flock it called is long gone.", {}],
@@ -162,7 +167,7 @@ const ITEMS := {
 	&"ring_of_greenmeadow": ["Ring of Greenmeadow", "trinket", "uncommon", 70, 0.05, "ring", "#c8ccd8", "#1f8a4a", "#a0ff7a", [0], "A silver band set with a sprig of living clover.", {"slot": "ring", "mods": {"max_health": 15, "health_regen": 0.5}}],
 	&"harvest_charm": ["Harvest Charm", "trinket", "rare", 120, 0.1, "amulet", "#d8902e", "#e8dcc0", "#ffd27a", [0], "Braided wheat around a bead of amber. Farmers say it keeps the legs strong.", {"slot": "amulet", "mods": {"max_stamina": 20, "stamina_regen_pct": 0.1}}],
 	&"relic_first_seed": ["The First Seed", "relic", "epic", 420, 0.2, "seed", "#8a6a3a", "#3a5a24", "#a0ff7a", [0], "A seed the size of a fist. They say the whole Vale grew from its sister.", {}],
-	&"map_fragment_vale": ["Map Fragment: Verdant Vale", "map", "uncommon", 20, 0.1, "map", "#e8dcc0", "#4a7a2a", "", [0], "A shepherd's map of the Vale, with the good grazing marked and the bad places scratched out.", {}],
+	&"map_fragment_vale": ["Map Fragment: Verdant Vale", "map", "rare", 35, 0.1, "map", "#e8dcc0", "#4a7a2a", "", [0], "A shepherd's map of the Vale, with the good grazing marked and the bad places scratched out.", {}],
 	&"chess_vale_knight": ["Ivory Knight", "curio", "rare", 60, 0.2, "chess", "#efe4c8", "#8a6a3a", "", [0], "One of the Wanderer's Chessmen: a horse carved from bone. The set is scattered across the land beyond.", {"collection": "wanderers_chess"}],
 
 	# --- The Deepwood (1) ---------------------------------------------------------------------
@@ -234,7 +239,7 @@ const ITEMS := {
 	&"stonehide_band": ["Stonehide Band", "trinket", "uncommon", 78, 0.05, "ring", "#8a8478", "#5a544a", "", [7], "A ring cut from one piece of granite. It makes you hard to knock down.", {"slot": "ring", "mods": {"armor": 0.03, "resist_blunt": 0.08}}],
 	&"warlords_pendant": ["Warlord's Pendant", "trinket", "rare", 140, 0.1, "amulet", "#6a5a50", "#8a1f2a", "#ff6a6a", [7], "A bronze ram's head with ruby eyes. It wants a fight.", {"slot": "amulet", "mods": {"dmg_melee_pct": 0.08, "poise_dmg_pct": 0.1}}],
 	&"relic_ram_kings_horn": ["Horn of the Ram King", "relic", "epic", 460, 2.0, "horn", "#d8c8a0", "#6a5a50", "#ffd27a", [7], "Blown once to call the highland clans to war. Nobody's blown it since.", {}],
-	&"map_fragment_highlands": ["Map Fragment: Stonehorn Highlands", "map", "uncommon", 25, 0.1, "map", "#d8d0b8", "#5a7a3a", "", [7], "Clan borders, cairns and the old high road.", {}],
+	&"map_fragment_highlands": ["Map Fragment: Stonehorn Highlands", "map", "rare", 35, 0.1, "map", "#d8d0b8", "#5a7a3a", "", [7], "Clan borders, cairns and the old high road.", {}],
 	&"chess_highland_rook": ["Granite Rook", "curio", "rare", 60, 0.2, "chess", "#8a8478", "#5a544a", "", [7], "One of the Wanderer's Chessmen: a heavy little tower of grey granite.", {"collection": "wanderers_chess"}],
 
 	# --- Castle and vault finds (rare, from ornate chests and reliquaries) -----------------------

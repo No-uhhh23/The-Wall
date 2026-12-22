@@ -250,5 +250,7 @@ func _situation_tips() -> void:
 		if b is Node3D and (b as Node3D).global_position.distance_to(body.global_position) < 6.0:
 			hud.tip("pack", Tips.title("pack"), Tips.text("pack"))
 			return
+	if TreasureMaps.known_land() and not Tips.seen("map") and PlayerData.bag.any(func(e: Dictionary) -> bool: return TreasureMaps.is_map(StringName(str(e.id)))):
+		hud.tip("map", Tips.title("map"), Tips.text("map"))
 	if PlayerData.carried_weight() > PlayerData.carry_limit * 0.85:
 		hud.tip("heavy", Tips.title("heavy"), Tips.text("heavy"))

@@ -180,8 +180,36 @@ func _settle() -> void:
 	var from := global_position + Vector3(0, settle_from, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10, 0))
 	var hit := space.intersect_ray(q)
-	if not hit.is_empty():
-		global_position.y = (hit.position as Vector3).y
+	if hit.is_empty():
+		return
+	var y: float = (hit.position as Vector3).y
+	if y > global_position.y + 0.5 and _hang(space, y) != Vector3.ZERO:      # that was the top of something, and too narrow: stay under it
+		q.from = global_position + Vector3(0, 0.6, 0)
+		hit = space.intersect_ray(q)
+		if not hit.is_empty():
+			y = (hit.position as Vector3).y
+	var back := _hang(space, y)      # half over an edge: draw it in
+	if back != Vector3.ZERO:
+		q.from = Vector3(global_position.x + back.x, y + 0.4, global_position.z + back.z)
+		q.to = q.from + Vector3(0, -0.8, 0)
+		hit = space.intersect_ray(q)
+		if not hit.is_empty():
+			y = (hit.position as Vector3).y
+			global_position += back
+	global_position.y = y
+
+
+## Which way, and how far, the chest must move so that no corner hangs in the air.
+func _hang(space: PhysicsDirectSpaceState3D, y: float) -> Vector3:
+	var on := Vector3.ZERO
+	var off := 0
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var d := global_basis.orthonormalized() * Vector3(s.x * 0.5, 0, s.y * 0.33)
+		var c := Vector3(global_position.x + d.x, y, global_position.z + d.z)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 0.4, 0), c - Vector3(0, 0.45, 0))).is_empty():
+			off += 1
+			on -= d
+	return on.limit_length(0.6) if off in [1, 2, 3] else Vector3.ZERO
 
 
 func _check() -> void:

@@ -25,6 +25,7 @@ const MARKER_COLORS := {
 	"pin": Color(0.96, 0.93, 0.85),
 	"land": Color(0.95, 0.78, 0.5),
 	"town": Color(1.0, 0.84, 0.42),
+	"treasure": Color(0.93, 0.25, 0.2),
 }
 
 var player: Node3D
@@ -257,6 +258,10 @@ func _scan() -> void:
 	for b in get_tree().get_nodes_in_group("bosses"):
 		if b is Node3D and not Combat.is_dead(b) and (b as Node3D).global_position.distance_to(p) < 220.0:
 			_markers.append({"kind": "boss", "pos": (b as Node3D).global_position, "label": String(b.get("display_name")) if b.get("display_name") else "Boss"})
+	TreasureMaps.sweep()
+	if minimap.beyond:      # the X marks from map fragments
+		for m: Dictionary in TreasureMaps.nearest(Vector2(p.x, p.z)):
+			_markers.append({"kind": "treasure", "pos": Vector3(m.x, p.y, m.z), "label": TreasureMaps.label(m)})
 	if pin is Vector3:
 		_markers.append({"kind": "pin", "pos": pin, "label": "Marked"})
 
@@ -319,8 +324,11 @@ func _draw_strip() -> void:
 			var tri := PackedVector2Array([Vector2(x + dir * 7, y), Vector2(x - dir * 3, y - 7), Vector2(x - dir * 3, y + 7)])
 			_strip.draw_colored_polygon(tri, Color(col, 0.75))
 			continue
-		UiTheme.draw_diamond(_strip, Vector2(x, y), 8.0, Color(0.05, 0.04, 0.07, 0.9))
-		UiTheme.draw_diamond(_strip, Vector2(x, y), 6.0, col)
+		if m.kind == "treasure":
+			TreasureMaps.draw_x(_strip, Vector2(x, y), 7.0, col, Color(0.05, 0.04, 0.07, 0.9))
+		else:
+			UiTheme.draw_diamond(_strip, Vector2(x, y), 8.0, Color(0.05, 0.04, 0.07, 0.9))
+			UiTheme.draw_diamond(_strip, Vector2(x, y), 6.0, col)
 		if absf(off) < 14.0 or m.kind in ["quest", "pin"]:
 			var txt := "%s  %d m" % [m.label, int(dist)] if m.label != "" else "%d m" % int(dist)
 			var tw := body.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x

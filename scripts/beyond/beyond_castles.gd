@@ -1409,7 +1409,7 @@ func _chapel() -> void:
 	TownFurniture.rug(ins, Vector3(x, y + 0.09, zc - 1.5), Vector2(1.8, 14.0), String(th.rug))
 	for k in 4:
 		for sx: float in [-1.0, 1.0]:
-			TownFurniture.pew(ins, Vector3(x + sx * 2.7, y + 0.08, z0 + 5.0 + k * 2.6), 180.0, 2.6)
+			TownFurniture.pew(ins, Vector3(x + sx * 2.7, y + 0.08, z0 + 5.0 + k * 2.6), 0.0, 2.6)      # toward the altar (+Z)
 	tm.box(Vector3(x, y + 0.2, z1 - 3.2), Vector3(hw * 2.0 - 2.2, 0.4, 4.2), trim)
 	ins.box(Vector3(x, y + 0.95, z1 - 2.4), Vector3(3.2, 1.1, 1.2), trim)
 	_band(ins, x - 1.55, x + 1.55, y + 0.5, 0.9, z1 - 3.06, "frieze_" + theme)

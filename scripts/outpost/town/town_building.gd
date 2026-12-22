@@ -1770,7 +1770,7 @@ func _chapel(room: Rect2) -> void:
 	var z := room.end.y - 2.2
 	while z > room.position.y + 2.6:
 		for sx in [-1, 1]:
-			TownFurniture.pew(tm, Vector3(c.x + sx * room.size.x * 0.24, y, z), 0, room.size.x * 0.36)
+			TownFurniture.pew(tm, Vector3(c.x + sx * room.size.x * 0.24, y, z), 180, room.size.x * 0.36)      # a pew looks along its +Z; the altar is at -Z
 		z -= 1.3
 	# altar with a floating rune stone
 	var ap := Vector3(c.x, y, room.position.y + 1.0)
