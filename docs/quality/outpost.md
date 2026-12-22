@@ -22,7 +22,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Runesmith | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Scribe | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
-| Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | |
+| Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | good |
 | Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Wallstone Armory | ok | breastplates by the door now the market's shaped ones; seen front, day 13:00; each reads as its trade, no plain faces | |
 | Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
@@ -51,24 +51,24 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | Bakery | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Bathhouse | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | in, left: water looks like paving |
+| Bathhouse | done | clear rippling water over a sun mosaic, steam, tiles, columns; seen 13:00 and 22:00 in the town | good |
 | Bunkhouses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Cartographer's Tower | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Chapel | done | coloured windows, round window over a real altar, brass road in the aisle, votive candles; seen 13:00 and 22:00 in the town | good; warmer candles at night |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Ledge Tavern | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Loot Exchange | done | great scales, pigeonholes, chalked price slates, nets and trophies on timber frames; seen 13:00 and 22:00 in the town | good; floor a little empty |
 | North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Relic Vault | done | barred back room, chained relic, ribbed stone vault, slit windows; seen 13:00 and 22:00 in the town | good |
 | Runesmith | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Scribe | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Stables | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Stash House | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Stash House | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Tailor | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
 | Wallstone Armory | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | good |
-| Warden Lodge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | fix: same bare white room as the others, needs its own character |
+| Warden Lodge | done | map of the land beyond, gate board with keys and names of who is out, cloaks, spears, log walls; seen 13:00 and 22:00 in the town | good |
 | Windmill | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Cottages | review | rebuilt with the rest | good |
 | Lily's shop | ok | left as finished in PR 108; gets the smoother wares | |

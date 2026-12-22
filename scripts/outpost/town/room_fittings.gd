@@ -7,10 +7,13 @@ extends RefCounted
 
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+const Great := preload("res://scripts/outpost/town/great_rooms.gd")
 const LIME := ["limewash", "limewash", "limewash_ochre", "limewash_rose", "limewash_sage", "limewash_sky"]
 ## Rooms whose bare stone or boards say what they are.
-const BARE := ["smithy", "armory", "vault", "stash", "chapel", "warden", "runesmith", "stable", "bunkhouse", "cartographer", "bath", "exchange"]
-const PANELLED := ["tavern", "inn", "exchange", "tailor", "chapel"]
+const BARE := ["smithy", "armory", "stash", "chapel", "runesmith", "stable", "bunkhouse", "cartographer", "bath"]
+const PANELLED := ["tavern", "inn", "exchange", "tailor"]
+const OWN := {"vault": "vault_stone", "exchange": "limewash_ochre", "warden": "limewash"}
+const STONE := ["vault", "chapel", "bath"]      # no wood on these walls
 const CURTAINS := ["cloth_red", "cloth_green", "cloth_blue", "cloth_gold", "cloth_rose", "cloth_cream", "cloth_teal"]
 const LINING := 0.008      # how far the limewash stands off the wall behind it
 
@@ -20,6 +23,8 @@ static func wash(b) -> String:
 	var kind: String = b.spec.get("kind", "home")
 	if kind in BARE:
 		return ""
+	if OWN.has(kind):
+		return OWN[kind]
 	if kind in ["tavern", "inn", "bakery"]:
 		return "limewash" if kind != "tavern" else "limewash_ochre"
 	return LIME[absi(hash(String(b.spec.name) + "wash")) % LIME.size()]
@@ -30,7 +35,9 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 	var tm: TownMesh = b.tm
 	var n: int = absi(hash(String(b.spec.name))) + int(y * 10.0)
 	var mat := wash(b)
-	var panel: bool = b.spec.get("kind", "home") in PANELLED
+	var kind: String = b.spec.get("kind", "home")
+	var panel := kind in PANELLED
+	var stone := kind in STONE
 	for f: Array in [[Vector3(0, 0, hd), 180.0, hw], [Vector3(0, 0, -hd), 0.0, hw], [Vector3(hw, 0, 0), -90.0, hd], [Vector3(-hw, 0, 0), 90.0, hd]]:
 		var half: float = f[2]
 		# free stretches along the wall, either side of a doorway (in the wall's own frame)
@@ -50,6 +57,15 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 		for r: Vector2 in runs:
 			if r.y - r.x < 0.2:
 				continue
+			if kind == "bath" and ground:      # tiled as high as it splashes
+				tm.quad(Vector3(r.x, 0, LINING), Vector3(r.y, 0, LINING), Vector3(r.y, 1.36, LINING), Vector3(r.x, 1.36, LINING), "bath_tile", [], up)
+				J.plank(tm, Vector3((r.x + r.y) * 0.5, 1.39, 0.03), Vector3(r.y - r.x, 0.07, 0.07), "slab_stone", n)
+			if kind == "warden" and ground:      # the lower half is a log cabin
+				for k in 5:
+					J.beam(tm, Vector3(r.x, 0.12 + k * 0.235, 0.03), Vector3(r.y, 0.12 + k * 0.235, 0.03), 0.17, 0.235, "wood", n + 90 + k + int(r.x * 3.0), {"arris": 0.07, "rough": 0.012})
+				J.plank(tm, Vector3((r.x + r.y) * 0.5, 1.23, 0.07), Vector3(r.y - r.x, 0.05, 0.17), "wood_dark", n + 96)
+			if stone:
+				continue
 			var mid := (r.x + r.y) * 0.5
 			if panel:
 				var count := roundi((r.y - r.x) / 0.19)
@@ -64,7 +80,7 @@ static func walls(b, y: float, h: float, hw: float, hd: float, ground: bool) -> 
 			for sx: float in [gap.x - 0.06, gap.y + 0.06]:
 				J.plank(tm, Vector3(sx, b.DH * 0.5, 0.012), Vector3(0.12, b.DH, 0.035), "wood_dark", n + 3 + int(sx))
 			J.plank(tm, Vector3((gap.x + gap.y) * 0.5, b.DH + 0.08, 0.02), Vector3(b.DW + 0.36, 0.16, 0.06), "wood_dark", n + 6)
-		if mat != "":
+		if mat != "" and not stone:
 			J.plank(tm, Vector3(-half + 0.055, h * 0.5, 0.055), Vector3(0.13, h, 0.13), "wood_dark", n + 7 + int(f[1] / 90.0), {"arris": 0.022, "rough": 0.009})
 		tm.pop()
 
@@ -130,6 +146,19 @@ static func windows(b) -> void:
 			var q := (tm.xf.affine_inverse() * p)
 			hidden = hidden or (absf(q.x) < 1.25 and q.z > -0.2 and q.z < 0.6 and absf(q.y) < 1.6)
 		if hidden:
+			continue
+		if kind == "chapel":
+			Great.chapel_window(b, ww, wh, b.inner_windows.find(e), b.FLOOR_TOP - wy)
+			continue
+		if kind == "vault":      # walled up but for a slit, and that barred
+			tm.box(Vector3(0, 0, 0.02), Vector3(0.2, 0.9, 0.02), "pane_cool", Vector3.ZERO, false)
+			for sx: float in [-1.0, 1.0]:
+				for k in 3:
+					tm.hewn(Vector3(sx * (0.24 + 0.05 * (k % 2)), (k - 1) * 0.36, 0.05), Vector3(0.28 + 0.1 * (k % 2), 0.355, 0.18), "stone_dark", Vector3.ZERO, false)
+				tm.hewn(Vector3(0, sx * 0.62, 0.05), Vector3(0.86, 0.22, 0.2), "stone_dark", Vector3.ZERO, false)
+			for k in 3:
+				tm.box(Vector3(0, (k - 1) * 0.26, 0.08), Vector3(0.24, 0.028, 0.028), "iron", Vector3.ZERO, false)
+			tm.box(Vector3(0, 0, 0.085), Vector3(0.028, 0.92, 0.028), "iron", Vector3.ZERO, false)
 			continue
 		tm.box(Vector3(0, 0, 0.014), Vector3(ww, wh, 0.02), "pane_cool", Vector3.ZERO, false)
 		J.stamp(tm, "window/%.2f/%d" % [wh, n % 2], Transform3D.IDENTITY, n, _draw_window.bind(ww, wh, n % 2))

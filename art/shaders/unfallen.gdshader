@@ -2,7 +2,7 @@ shader_type spatial;
 // The Unfallen: a wave of light that stopped before it broke. One opaque draw,
 // seen from the whole land beyond (scripts/beyond/unfallen/unfallen.gd).
 // The mesh carries how thin the wave is at each point (COLOR.r), its foam
-// (COLOR.g) and how open it is to the sky (COLOR.b); UV runs along the crest and
+// (COLOR.g) and how open it is to the sky (COLOR.b); COLOR.a is 0 on a loose drop. UV runs along the crest and
 // along the flow, in hundreds of metres. Light from the far side comes through
 // where it is thin. Deep inside it is still the day it happened: old daylight
 // drifts there, and what the wave carried hangs in the dark.
@@ -57,8 +57,13 @@ float hash2(vec2 p) {
 
 // Water drawn into threads along the flow. w = threads per 100 m.
 float threads(vec2 uv, float w, float stretch) {
-	vec2 bend = (nz(uv * vec2(0.31, 0.12)).rg - 0.5) * 0.9;
-	return nz(vec2((uv.x + bend.x * 0.16) * w, uv.y * w / stretch + bend.y * 0.6)).r;
+	// Bent by the broad part of the noise only: its fine part would make them wriggle up close.
+	float broad = log2(float(textureSize(noise_tex, 0).x) / 10.0);
+	vec2 bend = (textureLod(noise_tex, uv * vec2(0.31, 0.12), broad).rg - 0.5) * 0.9;
+	// Each strand starts at its own height, or their ends would line up in rows.
+	float x = uv.x + bend.x * 0.16;
+	float start = textureLod(noise_tex, vec2(x * w * 0.23, 0.37), broad - 2.0).g * 2.6;
+	return nz(vec2(x * w, uv.y * w / stretch + bend.y * 0.6 + start)).r;
 }
 
 // One field of motes hanging at a depth: small round lights, `cell` metres apart.
@@ -183,7 +188,9 @@ void fragment() {
 	// --- foam: torn, bright, along the lip and streaming off the crest.
 	float torn = threads(uv + 0.5, 11.0, 5.0) * 0.6 + nz(uv * vec2(23.0, 9.0) + 0.21).r * 0.4;
 	float fo = smoothstep(0.98 - foam, 1.20 - foam * 0.72, torn + 0.28);
-	vec3 foam_lit = foam_color * (sky_fill * 1.15 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
+	vec3 white_sky = mix(sky_fill, vec3(dot(sky_fill, vec3(0.30, 0.55, 0.15))), 0.6);   // foam is white, whatever the sky
+	vec3 foam_lit = foam_color * (white_sky * 1.35 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
+	foam_lit += night * mix(thin_color, foam_color, 0.35) * 0.30;      // by night it keeps its own light
 	lit = mix(lit, foam_lit, fo * mix(0.85, 0.5, calm));
 
 	// --- sheen: sky mirrored in the glassy skin, and the sun's track.
@@ -192,6 +199,7 @@ void fragment() {
 	vec3 mirror = mix(haze_color, sky_top, smoothstep(-0.05, 0.7, r.y)) * mix(0.25, 1.0, open);
 	lit = mix(lit, mirror, clamp(fres, 0.0, 0.8) * (1.0 - fo * 0.8) * (1.0 - 0.45 * calm));
 	float spark = pow(max(dot(r, sun_dir), 0.0), 90.0);
+	spark *= mix(1.0, 0.12, smoothstep(0.12, 0.9, px));      // finer than a pixel it is only grit
 	lit += sun_light * spark * 0.55 * open * (1.0 - fo * 0.7);
 	// Rain: rings of light where drops strike.
 	if (wet > 0.01) {
@@ -203,6 +211,20 @@ void fragment() {
 		lit += (sky_fill + old_day * 0.3) * smoothstep(0.05, 0.0, ring) * (1.0 - age) * wet * near_fine;
 		lit += sky_fill * wet * 0.10 * (0.5 + 0.5 * sin(flow_time * 3.0 + uv.x * 9.0)) * open;
 	}
+	// A loose drop is a ball of clear water: dark where one looks along its skin,
+	// the sky small and upside down in its belly, one hard light on its shoulder.
+	float drop = 1.0 - COLOR.a;
+	if (drop > 0.5) {
+		vec3 dn = normalize(v_normal);
+		float df = clamp(dot(dn, v), 0.0, 1.0);
+		float belly = clamp(0.5 - dn.y * 0.75, 0.0, 1.0);
+		vec3 ball = mix(deep_color * 1.5, mix(body_color, thin_color, 0.45), smoothstep(0.25, 0.95, df)) * (0.35 + 0.65 * bright) * 0.9;
+		ball += (haze_color * 0.75 + glow * sun_light * 0.25) * belly * belly * smoothstep(0.30, 0.75, df);
+		vec3 lamp = normalize(v * 1.15 + normalize(vec3(sun_dir.x, max(sun_dir.y, 0.25), sun_dir.z)) + vec3(-0.25, 0.35, 0.0));
+		ball += (white_sky + sun_light * 0.8 + night * thin_color * 0.6) * smoothstep(0.955, 0.985, dot(dn, lamp));
+		ball += night * mix(body_color, thin_color, 0.4) * (0.15 + 0.5 * belly) * df;
+		lit = ball;
+	}
 	// The slip: light runs from the foot up to the lip.
 	if (slip_glow > 0.001) {
 		float where_ = v_world.y / 1340.0;
@@ -211,8 +233,8 @@ void fragment() {
 	}
 
 	// --- air between. Thin haze that never hides it; thicker low down.
-	float low = exp(-max(v_world.y, 0.0) / 260.0);
-	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 1.6 * low))) * haze_max / 0.62 * 0.9;
+	float low = exp(-max(v_world.y, 0.0) / 300.0);
+	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 3.2 * low))) * haze_max / 0.62 * 0.9;
 	fog = min(fog, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
 	lit = mix(lit, air, clamp(fog, 0.0, 0.92));

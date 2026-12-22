@@ -55,6 +55,20 @@ func _run() -> void:
 	at = await _walk([Vector3(0, 0, -300), Vector3(0, 0, -250)], "back")
 	ok(at.z > -251.5, "back into the hall, stopped at %s" % at)
 
+	# Those who ran stand along both walls, and a day takes them south, not back.
+	var runners: Node3D = wave.hall.runners
+	var before: Array = runners.get_children().map(func(m: Node3D) -> float: return m.position.z)
+	runners.stand(wave.strides() + 0.72)
+	var forward := 0
+	var seen := 0
+	for i in before.size():
+		var m: Node3D = runners.get_child(i)
+		seen += 1 if m.visible and absf(m.position.x) > 5.0 else 0
+		forward += 1 if m.position.z > before[i] else 0
+	ok(seen == before.size() and seen >= 40, "%d of %d runners stand at a wall" % [seen, before.size()])
+	ok(forward >= before.size() - 4, "%d of %d runners step south" % [forward, before.size()])
+	runners.stand(wave.strides())
+
 	# The street, from the ground to its end, and over into the palm.
 	var hall: Node3D = wave.hall
 	var way: Array = [hall.spot(hall.A0 - 0.12, 0.0, 0.5)]

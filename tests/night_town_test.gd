@@ -114,6 +114,8 @@ func _run() -> void:
 			if is_instance_valid(a) and not a.is_on_floor():
 				air[a] = int(air.get(a, 0)) + 1
 	var hoppers := air.keys().filter(func(a: Variant) -> bool: return int(air[a]) > 24)
+	for a: Node3D in hoppers:
+		print("        ", a.name, " at ", a.global_position)
 	check(hoppers.is_empty(), "nobody hops on the spot (%d of %d)" % [hoppers.size(), folk.size()])
 	if OS.get_environment("SHOT_OUT") != "":
 		var gm: Node = main.find_children("*", "GameMenu", true, false)[0]

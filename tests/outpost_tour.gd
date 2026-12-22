@@ -6,6 +6,7 @@ extends SceneTree
 ## Reads <dir>/views.txt, one picture a line:  name | what | hour | fov
 ##   what:  at x,y,z to x,y,z     (y above the ground there)
 ##          house <Name> front|left|right|back|door|in|in2|in3   (a building of the town)
+##          house <Name> spot x,y,z to x,y,z     (in the building's own frame)
 ##          near x,z [distance] [bearing] [eye height] [look height]   (something standing at x,z)
 ## --serve: waits for the next views.txt (removes each one it has read); a file "quit" ends it.
 
@@ -141,6 +142,10 @@ func _place(what: String) -> Array:
 					return [at * Vector3(-half.x + 0.8, 1.9, -half.y + 0.9), at * Vector3(half.x, 0.8, half.y)]
 				"in3":
 					return [at * Vector3(half.x - 0.8, 1.9, -half.y + 0.9), at * Vector3(-half.x, 0.8, half.y)]
+				"spot":
+					var e := w[3].split_floats(",")
+					var l := w[5].split_floats(",")
+					return [at * Vector3(e[0], e[1], e[2]), at * Vector3(l[0], l[1], l[2])]
 				"door":
 					return [at * Vector3(d.x + 0.8, 1.7, half.y + 3.6), at * Vector3(d.x, 1.5, half.y)]
 			var way := Basis(Vector3.UP, deg_to_rad(side + 24.0)) * Vector3.BACK
