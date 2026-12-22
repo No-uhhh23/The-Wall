@@ -79,9 +79,9 @@ name hash. Skin from the neck down (hands excepted, marked in vertex colour by `
 Hairstyles: `VrmBody.HAIR_STYLES` (women: base + `models/people/hair_female_2..5.vrm`, Noah's exports of the same base with other hair).
 Men: base + `hair_male_2..4.vrm`; men's hair gets `MALE_HAIR_PUFF` (vertex push along normals above the brows, not on front-facing fringe) so it isn't flat. A style file keeps only its hair meshes (`_keep_hair`) and is worn beside the body as `VrmHair`, driven by the same pivots. 20 base women build in ~0.2 s.
 Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only the Hair mesh (~1 MB each, was 14 MB); bodies and Lily keep 14 of 57 face morphs (neutral/joy/angry/fun/sorrow/surprised, blinks, A I U E O) and drop the thumbnail. Run it on any new VRoid export before adding it: `python3 tools/slim_vrm.py in.vrm out.vrm --keep-mesh Hair` (hair) or `--targets <names>` (bodies). VRMs are read at runtime, so Godot's import never touches them.
-**Lily's house (Dec 20):** side stair (spec `stairs_side`, `TownBuilding._stair_rect`) up the right wall; upstairs `_lily_upstairs()` = bedroom behind a partition + sitting room. `scripts/housing/apothecary_whimsy.gd` dresses it (fairy lights, storybook paintings from `art/shaders/whimsy_painting.gdshader`, garlands, mushrooms, fairy door, canopy bed, moon mobile). Walk test: tests/apothecary_test.gd `_upstairs`. Render: `tests/interior_shots.gd -- lily`.
+**Lily's house:** rebuilt Dec 22, see "Lily's house: the rooms" below. Walk test: tests/apothecary_test.gd `_upstairs`.
 
-**Lily's house finish (Dec 20, Noah: "pristine, much more attention to detail"):** `scripts/outpost/town/lily_finish.gd` (run from `_interior()` for the Apothecary): sage wainscot (`panel_sage`) with cream trims (`trim_cream`), skirting, chair rail, crown, smooth `plaster_fairy` lining over the stone downstairs (windows/doors cut out from `window_spots`), window architraves + brass rods + tied curtains (`cloth_gauze` upstairs), painted door reveals, stair treads/risers/closed panelled side/cupboard/balusters/newel (no collider), panelled counter with bell/ledger/posy, ceiling beams, doormat. No hearth on a `stairs_side` wall (it was buried in the steps). Renders of the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
+(The Dec 20 interior, `apothecary_whimsy.gd` and `lily_finish.gd`, is gone.) Renders of the house in the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
 **Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
@@ -1846,6 +1846,39 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
+
+## Lily's house: the rooms (`tools/lily_house/`, `models/lily/`, Dec 22)
+
+Noah: "redo all of the art to be super super high quality and make sure that the
+entire house feels like magic". Both floors are modelled in Python (headless
+Blender), lit by Cycles and packed for the game. The town's Apothecary spec has
+`"rooms": "lily"`: `TownBuilding` then builds only the outside (walls with real
+window holes, thin skin, no furniture, no lights) and `ApothecaryHome._rooms()`
+puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
+
+- **Geometry**: `ground.py` (shop, brewing station, nook, stair, tree) and
+  `upper.py` (bedroom under the blossom tree, sitting room, painted sky), from
+  the pieces in `kit.py` / `props.py` / `shell.py`. House space: middle of the
+  floor, +Z out of the front door, metres; shop floor .06, upper floor 3.955.
+  `k.spot(name, p)` = places the game reads, `k.box` = what people bump into,
+  `k.lamp` = light for the bake, `k.group(name, origin)` = a part that moves.
+- **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
+  `surfaces_relief.webp`; `pictures.py` paints her pictures.
+- **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`
+  `_set_light()`: lamps, daylight, cauldron, blossom tree. Tune by hour in `HOURS` and
+  `CEILING` (the painted sky upstairs is night at night and day by day). Many
+  candles cost nothing; only the sun and moon, and lamps for people, are live.
+- **Rebuild** (needs `pip install bpy numba scipy`):
+  1. `python3 tools/lily_house/textures.py` (30 s, only if surfaces changed; it also makes /tmp/lily_tex for the bake)
+  2. `cd tools/lily_house && python3 bake.py 24 /tmp/lily_bake` (~8 min on 4 cores)
+  3. `godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/lily_bake` (10 s), then `--headless --import`
+  `python3 look.py ground brew night` is a quick Cycles picture without baking.
+- **Moves by itself**: brew (`lily_brew.gdshader`), fire, flames, steam, petals,
+  motes, floating candles and books, quills, a stirring spoon, moon mobile.
+- **Pictures**: `tests/lily_rooms_shots.gd -- <out> left,brew 21.5` (20 s; the
+  views are named at its top; `station:mending_draught` brews one at the bench).
+- Not seen: from inside, the other floor is hidden except round the stair; past
+  38 m the whole inside is, and the town's lit panes stand in the windows.
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 

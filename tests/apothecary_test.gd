@@ -83,7 +83,8 @@ func _upstairs(p: CharacterBody3D, main: Node) -> void:
 	var start := p.global_position
 	for leg: Array in [["to the foot of the stair", Vector3(x, 0, 3.4)], ["up the stair", Vector3(x, 4.0, -3.6)],
 			["across the landing", Vector3(1.0, 4.0, -3.4)], ["through the bedroom door", Vector3(-2.0, 4.0, -3.0)],
-			["to her bed", Vector3(-3.0, 4.0, 1.2)], ["back to the landing", Vector3(1.0, 4.0, -3.4)],
+			["round the foot of the bed", Vector3(-1.5, 4.0, 0.2)], ["to her bed", Vector3(-2.9, 4.0, 1.6)],
+			["round the bed again", Vector3(-1.5, 4.0, 0.2)], ["back to the door", Vector3(-2.0, 4.0, -3.0)], ["back to the landing", Vector3(1.0, 4.0, -3.4)],
 			["to the top step", Vector3(x, 4.0, -3.6)], ["down the stair", Vector3(x, 0, 3.4)]]:
 		ok(await _walk(p, bld.to_global(leg[1])), "walk %s" % leg[0])
 		if leg[0] == "to her bed":

@@ -1,8 +1,8 @@
 extends Node3D
 ## Lily's place (the Apothecary class): "Moss & Wildflower" on Lantern Way.
 ## The house itself is the town's Apothecary (town_builder.gd). This adds the
-## logo carved into a slice of timber beside it, her brewing bench, and behind
-## the back door a walled garden of flowers and herbs. Everyone sees it; the
+## logo carved into a slice of timber beside it, her rooms (lily/lily_rooms.gd), and
+## behind the back door a walled garden of flowers and herbs. Everyone sees it; the
 ## work done here (picking, brewing, customers: scripts/alchemy/) is only for a
 ## player who is Lily. For anyone else she keeps the shop (outpost_merchants.gd).
 ##
@@ -15,6 +15,7 @@ const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const Garden := preload("res://scripts/housing/apothecary_garden.gd")
+const LilyRooms := preload("res://scripts/housing/lily/lily_rooms.gd")
 const YARD := Rect2(-12.0, -22.0, 15.8, 18.0)      # the garden wall
 const FIELD := Rect2(-11.2, -21.2, 14.2, 15.4)     # the dug beds
 const GATE := Vector2(-8.4, -4.0)
@@ -42,6 +43,7 @@ const MORTAR_RADIUS := 0.075
 var cauldron_radius := CAULDRON_RADIUS
 var mortar_radius := MORTAR_RADIUS
 var tools: Node3D                 # holds Pestle, Spoon and Bellows (with BellowsTop), free to move
+var rooms: Node3D                 # LilyRooms: everything indoors
 var brew_color := Color(0.35, 0.95, 0.6)
 var brew_bubbling := 0.35
 var brew_glow := 0.5
@@ -98,22 +100,8 @@ func build(town: Node3D) -> void:
 	wall.commit(self, Vector3(YARD.get_center().x, _gy(YARD.get_center().x, YARD.get_center().y), YARD.get_center().y))
 	await Pace.rest("apothecary: wall stones")
 	_sign(tm, Vector3(6.7, 0, 3.1))
-	_bench(tm, Vector3(-SHOP.w * 0.5 + 0.35, base + 0.06, -1.05))
-	station = to_global(Vector3(-SHOP.w * 0.5 + 1.75, base + 0.1, -1.05))
-	cauldron = to_global(Vector3(-SHOP.w * 0.5 + 0.8, base + 1.05, -1.05))
-	mortar_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, -2.0))
-	bottling_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, 0.2))
-	counter_spot = to_global(Vector3(0.05, base + 1.16, 0.12))
-	for k in 8:
-		shelf_spots.append(to_global(Vector3(-2.45 + (k % 4) * 0.3, base + 1.3 + (k / 4) * 0.45, -3.45)))
-	for k in 4:
-		tray_spots.append(to_global(Vector3(-SHOP.w * 0.5 + 0.95, base + 1.05, -0.38 + k * 0.18)))
-	book_spot = to_global(Vector3(-SHOP.w * 0.5 + 0.85, base + 1.05, -1.75))
-	_tools(base)
-	var eye := Vector3(-SHOP.w * 0.5 + 2.35, base + 2.05, -1.05)
-	brew_view = global_transform * Transform3D(Basis.looking_at(Vector3(-SHOP.w * 0.5 + 0.8, base + 0.95, -1.05) - eye), eye)
 	tm.commit(self, "Mesh")
-	preload("res://scripts/housing/apothecary_whimsy.gd").dress(self, base)
+	await _rooms(base)
 	await Pace.rest("apothecary: yard")
 	_clear_grass(town)
 	Garden.grass(self, town, _gy, YARD, FIELD, PATH_HALF, -SHOP.d * 0.5)
@@ -145,21 +133,35 @@ func from_door(v: Vector3) -> Vector3:
 	return front_door + global_basis * v
 
 
-## The things her hands move at the station. Each has its working end at its
-## origin: the pestle's and the spoon's tip with the handle up +Y, the bellows'
-## nozzle with its hinged BellowsTop.
-func _tools(base: float) -> void:
+## Her rooms (LilyRooms), and where on them the potion game and the shop put
+## things. The tools her hands move are loose parts of the model, each with its
+## working end at its origin: the pestle's and the spoon's tip with the handle
+## up +Y, the bellows' nozzle with its hinged BellowsTop.
+func _rooms(base: float) -> void:
+	rooms = LilyRooms.new()
+	rooms.position.y = base
+	add_child(rooms)
+	await rooms.setup(self)
+	var at := func(spot: String, i := 0) -> Vector3: return rooms.to_global(rooms.spots[spot][i])
+	cauldron = at.call("cauldron")
+	mortar_spot = at.call("mortar")
+	bottling_spot = at.call("bottling")
+	counter_spot = at.call("counter")
+	book_spot = at.call("book")
+	for i in rooms.spots.shelf.size():
+		shelf_spots.append(at.call("shelf", i))
+	for i in rooms.spots.tray.size():
+		tray_spots.append(at.call("tray", i))
+	var pot: Vector3 = rooms.spots.cauldron[0]
+	station = rooms.to_global(Vector3(pot.x + 0.95, 0.1, pot.z))
+	var eye := pot + Vector3(1.55, 1.0, 0.0)
+	brew_view = rooms.global_transform * Transform3D(Basis.looking_at(pot + Vector3(0, -0.1, 0) - eye), eye)
 	tools = Node3D.new()
 	tools.name = "BrewTools"
 	add_child(tools)
-	for t: Array in [["Pestle", to_local(mortar_spot)], ["Spoon", to_local(cauldron) + Vector3(0.05, -0.2, 0.1)], ["Bellows", Vector3(-3.3, base + 0.35, -0.55)]]:
-		var n := Node3D.new()
-		n.name = t[0]
-		n.position = t[1]
-		tools.add_child(n)
-	var top := Node3D.new()
-	top.name = "BellowsTop"
-	tools.get_node("Bellows").add_child(top)
+	for t: String in ["Pestle", "Spoon", "Bellows"]:
+		rooms.parts[t].reparent(tools)
+	rooms.parts.BellowsTop.reparent(tools.get_node("Bellows"))
 
 
 ## How the brew looks from now on: its colour, how hard it bubbles and how much
@@ -401,60 +403,3 @@ func way_in() -> Array:
 ## 0 at the counter, 1 waiting by the herb baskets.
 func stand(slot: int) -> Vector3:
 	return from_door(Vector3(0.2, 0, -2.55) if slot == 0 else Vector3(2.4, 0, -2.3))
-
-
-## The brewing bench along the left wall: a chest of little labelled drawers
-## under a thick top, with the still, mortar, scales and bottles in use on it.
-func _bench(tm: TownMesh, at: Vector3) -> void:
-	const L := 3.1
-	const D := 0.78
-	const TOP := 0.96
-	const W := preload("res://scripts/outpost/town/town_wares.gd")
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 808
-	tm.push_at(at, 90.0)     # its own space: +X along the wall, +Z into the room
-	tm.box(Vector3(0, 0.06, D * 0.5 - 0.03), Vector3(L - 0.12, 0.12, D - 0.14), "wood_dark", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.5, D * 0.5 - 0.02), Vector3(L - 0.04, 0.78, D - 0.06), "wood_dark", Vector3.ZERO, false)
-	tm.box(Vector3(0, TOP - 0.035, D * 0.5), Vector3(L + 0.1, 0.07, D + 0.06), "wood", Vector3(0, 0, 0.25), false)
-	tm.box(Vector3(0, TOP - 0.085, D * 0.5 + 0.005), Vector3(L + 0.02, 0.035, D), "timber", Vector3.ZERO, false)
-	for sx: float in [-1.0, 1.0]:
-		tm.lathe(Vector3(sx * (L * 0.5 - 0.05), 0.0, D - 0.04), [Vector2(0.0, 0.0), Vector2(0.05, 0.0), Vector2(0.06, 0.05), Vector2(0.035, 0.12), Vector2(0.045, 0.2),
-			Vector2(0.03, 0.45), Vector2(0.05, 0.72), Vector2(0.035, 0.8), Vector2(0.055, 0.87)], 10, "timber")
-	for row in 3:
-		for k in 9:
-			var x := (k - 4) * 0.325 + rng.randf_range(-0.004, 0.004)
-			var y := 0.23 + row * 0.25
-			var out := rng.randf_range(0.0, 0.018) if rng.randf() < 0.9 else 0.11   # one or two left open
-			tm.box(Vector3(x, y, D - 0.045 + out), Vector3(0.295, 0.215, 0.045), "wood", Vector3(0, rng.randf_range(-0.6, 0.6), rng.randf_range(-0.5, 0.5)), false)
-			tm.box(Vector3(x, y + 0.045, D - 0.018 + out), Vector3(0.13, 0.06, 0.008), "parchment", Vector3(0, 0, rng.randf_range(-3, 3)), false)
-			tm.blob(Vector3(x, y - 0.045, D + out), Vector3(0.018, 0.018, 0.02), "brass", 7, 4)
-	# a stepped rack of bottles at the back
-	tm.box(Vector3(-0.55, TOP + 0.07, 0.15), Vector3(1.5, 0.14, 0.2), "wood_dark", Vector3.ZERO, false)
-	for k in 9:
-		var p := Vector3(-1.2 + k * 0.163, TOP + 0.14, 0.15 + rng.randf_range(-0.02, 0.02))
-		if k % 3 == 1:
-			W.bottle(tm, p, TownMats.GOODS_GLASS[rng.randi() % 4], rng.randf_range(0.7, 1.0))
-		else:
-			W.flask(tm, p, ["potion_red", "potion_green", "potion_blue"][rng.randi() % 3], rng.randf_range(0.95, 1.25))
-	W.alembic(tm, Vector3(0.75, TOP, 0.32), rng)
-	W.mortar(tm, Vector3(0.0, TOP, 0.5))
-	W.balance_scale(tm, Vector3(1.28, TOP, 0.3), 0.85)
-	W.open_book(tm, Vector3(-0.5, TOP, 0.52), 6.0, 1.1)
-	W.inkwell(tm, Vector3(-0.2, TOP, 0.36))
-	W.candle(tm, Vector3(-1.4, TOP, 0.5), 0.2)
-	W.candle(tm, Vector3(0.36, TOP, 0.2), 0.13)
-	for k in 3:
-		W.jar(tm, Vector3(-1.32 + k * 0.24, TOP, 0.34 + (k % 2) * 0.1), ["clay", "glass_amber", "glass_green"][k], 0.62)
-	W.basket(tm, Vector3(1.28, TOP, 0.6), "herbs", rng, 0.55)
-	var body := BoxShape3D.new()
-	body.size = Vector3(L, 1.1, D)
-	tm.add_shape(body, Transform3D(Basis(), Vector3(0, 0.55, D * 0.5)))
-	tm.pop()
-	var glow := OmniLight3D.new()
-	glow.position = at + Vector3(0.4, 1.6, -0.75)
-	glow.light_color = Color(1.0, 0.72, 0.42)
-	glow.light_energy = 0.9
-	glow.omni_range = 3.2
-	glow.distance_fade_enabled = true
-	glow.distance_fade_begin = 22.0
-	add_child(glow)

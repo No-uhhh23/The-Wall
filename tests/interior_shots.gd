@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders inside the town's shops and houses, and the market stalls, to check
 ## the props TownDressing / TownWares put there (fast: no full town).
+## Lily's house has its own: tests/lily_rooms_shots.gd.
 ## Run: godot --path . --script res://tests/interior_shots.gd [-- kind1,kind2]
 ## Saves JPGs to user://shots/int_<kind>_<n>.jpg. Needs a renderer, not --headless.
 
@@ -16,7 +17,6 @@ const SPECS := [
 	{"kind": "armory", "w": 10, "d": 8, "floors": 2},
 	{"kind": "runesmith", "w": 9, "d": 8, "floors": 2},
 	{"kind": "apothecary", "w": 7.5, "d": 7.5, "floors": 3},
-	{"kind": "apothecary", "trade": "lily", "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "back_door": true, "stairs": true, "stairs_side": true},
 	{"kind": "bunkhouse", "w": 14, "d": 7, "floors": 1},
 	{"kind": "bath", "w": 12, "d": 10, "floors": 1, "h1": 4.4},
 	{"kind": "vault", "w": 11, "d": 9, "floors": 1, "h1": 5.0},
@@ -68,8 +68,6 @@ func _initialize() -> void:
 		d.seed = hash(name)
 		d.title = ""
 		var r: Dictionary = await TownBuilding.build(world, d)
-		if name == "lily":
-			preload("res://scripts/housing/apothecary_whimsy.gd").dress(r.node, 0.0)
 		var surfaces := 0
 		var tris := 0
 		for mi: MeshInstance3D in r.node.find_children("*", "MeshInstance3D", true, false):
