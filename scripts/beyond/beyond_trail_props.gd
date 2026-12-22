@@ -1,7 +1,7 @@
 extends Node3D
 ## What stands beside the trails of the land beyond (beyond_trails.gd): plank
 ## bridges and stepping-stone fords, cairns, leaning milestones, broken
-## signposts that still name the next places, wrecked carts, wheels, bones,
+## signposts that still name the next places, wrecked carts, wheels, carcasses (beyond_remains.gd),
 ## and abandoned camps where wandering squads (mob_squads.gd) stop to rest.
 ##
 ## plan() only decides what goes where (a few ms). Meshes are built one per
@@ -9,6 +9,7 @@ extends Node3D
 ## nothing is added to the loading time. Built with TownMesh + BeyondMats.
 
 const Carving := preload("res://scripts/polish/carving.gd")
+const Remains := preload("res://scripts/beyond/beyond_remains.gd")
 const BUILD_AT := 270.0
 const DROP_AT := 340.0
 const CAMP_EVERY := 430.0
@@ -25,6 +26,7 @@ const LOOK := {
 var props: Array = []
 var trails: Node3D
 var gen: BeyondWorldGen
+var _dead := {}           # biome -> how many carcasses it has so far
 var _built := {}          # index -> Node3D
 var _queue: Array = []
 var _t := 0.0
@@ -40,6 +42,8 @@ func plan(owner_trails: Node3D) -> void:
 	rng.seed = BeyondWorldGen.SEED + 4200
 	props.clear()
 	trails.camps.clear()
+	_dead.clear()
+	Remains.fetch()
 	for i in trails.edges.size():
 		var e: Dictionary = trails.edges[i]
 		for b in e.bridges:
@@ -47,6 +51,7 @@ func plan(owner_trails: Node3D) -> void:
 			props.append({"kind": "bridge", "xz": mid, "yaw": _yaw(b[1] - b[0]), "from": b[0], "to": b[1], "seed": rng.randi()})
 		_fords(i, e)
 		_roadside(i, e)
+	_every_kind_once()
 	for n in trails.nodes.size():
 		if trails.links[n].size() >= 3 and trails.nodes[n].name == "":
 			_signpost_at(n)
@@ -96,8 +101,67 @@ func _roadside(i: int, e: Dictionary) -> void:
 			kind = "pole"
 		var q := p + d.orthogonal() * side * off
 		if _dry(q) and _open_ground(q, 8.0):
-			props.append({"kind": kind, "xz": q, "yaw": _yaw(d) + rng.randf_range(-0.3, 0.3), "seed": rng.randi()})
+			var prop := {"kind": kind, "xz": q, "yaw": _yaw(d) + rng.randf_range(-0.3, 0.3), "seed": rng.randi(), "by": [p, d, side]}
+			if kind == "bones" and not _lay_out(prop, p, d, side):
+				prop.kind = "cairn"
+			props.append(prop)
 		s += step
+
+
+## The dice leave some regions without a carcass: there a cairn or a stone makes way for one.
+func _every_kind_once() -> void:
+	for biome: int in Remains.LIVED:
+		if _dead.has(biome):
+			continue
+		for prop in props:
+			if prop.kind in ["cairn", "milestone", "wheel"] and gen.biome_at(prop.xz.x, prop.xz.y) == biome \
+					and _lay_out(prop, prop.by[0], prop.by[1], prop.by[2], true):
+				prop.kind = "bones"
+				break
+
+
+## Picks whose carcass lies here and moves it clear of the trail. The creature
+## that belongs to the region comes first and every other time after that. False
+## when nothing fits: too steep, too bumpy or too near another trail.
+func _lay_out(prop: Dictionary, p: Vector2, d: Vector2, side: float, only_its_own := false) -> bool:
+	var biome: int = gen.biome_at(prop.xz.x, prop.xz.y)
+	var kin: Array = Remains.LIVED[biome]
+	var n: int = _dead.get(biome, 0)
+	var own := RandomNumberGenerator.new()
+	own.seed = int(prop.seed)
+	for t in (1 if only_its_own else kin.size()):
+		var who: String = kin[([0, 1, 0, 2][n % 4] + t) % kin.size()]
+		var size := own.randf_range(0.94, 1.12)
+		var room: Vector2 = Remains.ROOM[who] * size
+		for s: float in [side, -side]:
+			var q := p + d.orthogonal() * s * (room.x + 3.0)
+			var yaw: float = prop.yaw + (PI if own.randf() < 0.5 else 0.0)
+			if _dry(q) and _open_ground(q, 10.0) and _lies_well(q, yaw, room):
+				prop.merge({"xz": q, "yaw": yaw, "who": who, "size": size, "biome": biome}, true)
+				_dead[biome] = n + 1
+				return true
+	return false
+
+
+func _lies_well(q: Vector2, yaw: float, room: Vector2) -> bool:
+	var ground := func(x: float, z: float) -> float:
+		var o := q + Vector2(x, z).rotated(-yaw)
+		return gen.height_at(o.x, o.y)
+	for i in [-1.0, 0.0, 1.0]:
+		for j in [-1.0, 0.0, 1.0]:
+			var o := q + Vector2(i * room.x, j * room.y).rotated(-yaw)
+			if trails.near_trail(o.x, o.y, 1.9):
+				return false
+	return Remains.roughness(room, ground) < 0.28
+
+
+## Where no tree or boulder may stand: [Vector2 centre, radius].
+func clearings() -> Array:
+	var out := []
+	for p in props:
+		if p.kind == "bones":
+			out.append([p.xz, (Remains.ROOM[p.who] as Vector2).y * float(p.size) + 0.6])
+	return out
 
 
 ## An abandoned camp on flat ground beside the trail, if none is near.
@@ -237,7 +301,7 @@ func _build(i: int) -> Node3D:
 		"cairn": _cairn(look)
 		"milestone": _milestone(look)
 		"wheel": _wheel_and_crate()
-		"bones": _bones()
+		"bones": Remains.lay(root, p.who, p.biome, _g, DROP_AT - 10.0, p.size)
 		"cart": _cart()
 		"pole": _pole(look)
 		"camp": _camp(look)
@@ -373,16 +437,6 @@ func _wheel(c: Vector3, r := 0.62) -> void:
 	tm.pop()
 	for k in 4:
 		tm.box(c, Vector3(0.055, r * 1.85, 0.05), "wood", Vector3(0, 0, k * 45.0 + 10.0), false)
-
-
-func _bones() -> void:
-	for k in 5:              # a ribcage half sunk in the ground
-		var z := (k - 2) * 0.34
-		var r := 0.62 - absf(k - 2) * 0.08
-		for sx: float in [-1.0, 1.0]:
-			tm.tube([_on(sx * 0.08, z, 0.02), _on(sx * r, z, r * 0.7), _on(sx * r * 0.55, z + 0.05, r * 1.35)], [0.05, 0.045, 0.02], "bone", 4)
-	tm.blob(_on(0.1, -1.35, 0.14), Vector3(0.2, 0.19, 0.3), "bone", 7, 5)
-	tm.tube([_on(0.9, 0.4, 0.05), _on(1.5, 0.8, 0.05)], [0.05, 0.05], "bone", 4)
 
 
 ## A cart down on one axle, its load long gone.

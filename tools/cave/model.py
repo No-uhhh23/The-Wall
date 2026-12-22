@@ -84,7 +84,7 @@ class Things:
     def stones(s, per=.55):
         """Scree and fallen blocks, thick under the walls, none on the way."""
         r, A = s.rng, s.A; C = r.uniform(s.lo[[0, 2]], s.hi[[0, 2]], (int((s.hi - s.lo)[[0, 2]].prod() * per), 2)); P = np.array([[x, F.floor_at(A[0], x, z) + 1., z] for x, z in C]); q = F.about(P, *A); bare = q[:, 1]
-        clump = np.array([F.vn(x * .16, 1., z * .16, 90) for x, z in C]); wall = np.clip((bare + 7) / 6, 0, 1); keep = (bare < 1.5) & (q[:, 3] > 4.8) & (P[:, 2] < -318) & (r.random(len(C)) < wall ** 1.6 * np.clip(.25 + 1.3 * clump, 0, 1) + .02)
+        clump = np.array([F.vn(x * .16, 1., z * .16, 90) for x, z in C]); wall = np.clip((bare + 7) / 6, 0, 1); keep = (bare < 1.5) & (q[:, 3] > 4.8) & (P[:, 2] < -300) & (r.random(len(C)) < wall ** 1.6 * np.clip(.25 + 1.3 * clump, 0, 1) + .02)
         size = np.clip(.12 * r.random(len(C)) ** -.6, .11, 1.5); size = np.where(q[:, 0] < size * 1.5 + .3, 0, size); keep &= size > 0
         C, size = C[keep], size[keep]; y = s.ground(C)
         for (x, z), z0, yy in zip(C, size, y):
@@ -95,7 +95,7 @@ class Things:
     def teeth(s, per=.10):
         """Thin dripstone in families under every roof."""
         r, A = s.rng, s.A; n = int((s.hi - s.lo)[[0, 2]].prod() * per / 4); C = r.uniform(s.lo[[0, 2]], s.hi[[0, 2]], (n, 2)); C = np.vstack([C + r.normal(size=C.shape) * .9 for _ in range(5)])
-        P = np.array([[x, F.floor_at(A[0], x, z) + 2.4, z] for x, z in C]); q = F.about(P, *A); ok = (q[:, 1] < -.5) & (q[:, 3] > 5) & (P[:, 2] < -322); P = P[ok]; y = F.drop(P, .3, *A)
+        P = np.array([[x, F.floor_at(A[0], x, z) + 2.4, z] for x, z in C]); q = F.about(P, *A); ok = (q[:, 1] < -.5) & (q[:, 3] > 5) & (P[:, 2] < -305); P = P[ok]; y = F.drop(P, .3, *A)
         for (x, y0, z), t in zip(P, y):
             if np.isnan(t) or t - y0 < 1.5 or t > 60: continue
             ln = min((t - y0) * r.uniform(.12, .4), r.uniform(.5, 3.4)); r0 = ln * r.uniform(.05, .10) + .03; s.spike(x, t + .25, z, ln + .25, r0, -1)
@@ -107,6 +107,25 @@ class Things:
         a = np.tile(np.arange(seg), n); c = np.repeat([q[0] for q in R], seg, 0); P = c + (P - c) * (1 + .12 * np.sin(a * 2.7 + ph))[:, None]
         if way < 0: T = T[:, ::-1]
         s.parts.append(Part(P, T, flow=1., wet=.8))
+
+    def fangs(s, L):
+        """The great teeth of the mouth: tapering, bent, fluted like dripstone, worn and chipped."""
+        for i, f in enumerate(L):
+            o, d, bend = (np.array(f[k]) for k in ('base', 'dir', 'bend')); ln, r0 = f['length'], f['r0']
+            if not s.inside(o[0], o[2]): continue
+            u = np.cross(d, [0, 0, 1.]); u /= np.linalg.norm(u); v = np.cross(u, d); seg = int(np.clip(r0 * 34, 16, 44)); n = int(np.clip(ln * 6, 16, 52)); o = o - d * r0 * 1.2; a = np.arange(seg) / seg * 2 * math.pi; R = []
+            for t in np.linspace(0, 1, n):
+                r = r0 * ((1 - t) ** .95 * (1 + 1.3 * math.exp(-t * 6)) + .025); c = o + d * (ln + r0 * 1.2) * t + bend * t * t * ln * .25 + (u * F.vn(t * 3, i, 0., 63) + v * F.vn(t * 3, i, 5., 64)) * r0 * .5 * t
+                w = 1 + .10 * np.sin(a * f['flutes'] + f['ph'] + t * 3) + .05 * math.sin(t * ln * 2.6 + f['ph']); p = c + ((np.cos(a) * w)[:, None] * u + (np.sin(a) * w)[:, None] * v) * r
+                R.append(p + (p - c) * np.array([.55 * F.fbm(*(q * 1.1), 65, 4) for q in p])[:, None])
+            P = np.vstack(R + [o[None], (o + d * (ln + r0 * 1.2) + bend * ln * .25)[None]]); T = []
+            for j in range(n - 1):
+                for k in range(seg): p, q = j * seg + k, j * seg + (k + 1) % seg; T += [(p, q, p + seg), (q, q + seg, p + seg)]
+            T += [(n * seg + 1, (n - 1) * seg + k, (n - 1) * seg + (k + 1) % seg) for k in range(seg)]; T = np.array(T)
+            e = P[T[seg, 1]] - P[T[seg, 0]]; g = P[T[seg, 2]] - P[T[seg, 0]]
+            if np.cross(e, g) @ (P[T[seg]].mean(0) - R[0].mean(0)) < 0: T = T[:, ::-1]
+            s.parts.append(Part(P, T, flow=.45 + .25 * math.sin(i * 2.4), wet=.35))
+            if d[1] > .8 and ln > 1.8 and o[1] < 2: s.solid.append(tube([o + d * (ln * t) for t in (.0, .4, .75)], [r0 * 1.7, r0 * .7, r0 * .3], 7))
 
     def lanterns(s, L):
         for x, z, deg, lit in L:

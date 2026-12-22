@@ -108,7 +108,7 @@ func _finish_loading() -> void:
 	clear.append_array(structures.clearings())
 	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
-	await scatter.build(gen, clear)
+	await scatter.build(gen, clear + trails.get_node("Props").clearings())   # grass may grow through a carcass, trees may not
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
