@@ -87,8 +87,13 @@ static func grow(parent: Node3D, plants: Array, ground := Callable()) -> Node3D:
 	f.tree_range = 700.0
 	f.low_range = 160.0
 	f.ground = ground
+	f.litter = ground.is_valid()   # the town; castles and homesteads have other ground
 	parent.add_child(f)
 	for p in plants:
+		if p[0] == "stone":      # nothing grows here, but leaves blow up against it
+			if f.litter:
+				LitterMap.stone(p[1].origin, p[2].r)
+			continue
 		f.add(p[0], p[1], p[2])
 	await f.finish()
 	return f
@@ -110,6 +115,8 @@ static func bush(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: flo
 
 
 static func rock(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, s: float = 1.0) -> void:
+	if tm.plants != null:
+		tm.plants.append(["stone", tm.xf * Transform3D(Basis(), base), Color(s, 0, 0)])
 	tm.push_at(base, rng.randf() * 360.0, Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-8, 8)))
 	boulder(tm, Vector3(0, 0.15 * s, 0), Vector3(s, s * 0.62, s * 0.8), hash(base))
 	if s > 0.4:
