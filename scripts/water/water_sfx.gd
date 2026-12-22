@@ -19,6 +19,11 @@ const RECIPES := {
 	"plop": [2, 0.32, 0.30, 2800.0, 0.004, 20.0, 5, 260.0, 650.0, 0.34, 0.1],
 }
 
+## Brings every sound to the loudness of a recorded footstep (dB), so that what
+## water_world.gd asks for compares: at the same dB a plunge is as loud as a step.
+## Measured by ear curve; measure again when a sound changes.
+const EVEN := {"stroke": -8.0, "splash": -18.0, "plunge": -18.0, "surface": -16.0, "drip": -3.0, "plop": -7.5}
+
 static var _cache := {}      # name -> Array of AudioStream
 static var _mutex := Mutex.new()
 static var _task := -1
