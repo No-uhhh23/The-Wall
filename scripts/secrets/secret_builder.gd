@@ -933,12 +933,14 @@ func _ring_dressing() -> void:
 	match String(th.dress):
 		"mushrooms":
 			for k in 16:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(11.5, 16.0)
 				p.y = _g(p.x, p.z)
 				SecretShapes.toadstools(tm, p, rng.randf_range(0.4, 1.5), "toadstool_deep", rng, _g)
 		"sand":
 			for k in 10:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(9.0, 15.0)
 				p.y = _g(p.x, p.z)
@@ -948,27 +950,32 @@ func _ring_dressing() -> void:
 			tm.cyl(Vector3(0, 0.95, 0), 0.12, 0.05, "brass", 8)
 		"mire":
 			for k in 4:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(12.0, 15.0)
 				p.y = _g(p.x, p.z)
 				loose.append([p, Vector3(rng.randf_range(0.7, 1.2), 0.45, rng.randf_range(0.7, 1.2)), BeyondRocks.Cut.WORN])
 			for k in 18:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(11.0, 17.0)
 				p.y = _g(p.x, p.z)
 				fine.herb("spikes", p, rng.randf_range(2.0, 3.4), rng.randf() * TAU, Color(0.55, 0.42, 0.25))
 		"embers":
 			for k in 10:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := d * rng.randf_range(11.5, 25.0)
 				p.y = _g(p.x, p.z)
 				_shard(p, Vector3.UP + d * 0.2, rng.randf_range(3.0, 5.4), "obsidian")
 			for k in 5:
+				await Pace.rest("secret: ring dressing")
 				var a := TAU * k / 5.0 + 0.4
 				tm.box(Vector3(sin(a) * 5.0, 0.32, cos(a) * 5.0), Vector3(0.18, 0.03, 6.0), "ember_seam", Vector3(0, rad_to_deg(a), 0), false)
 		"crystals":
 			for k in 7:
+				await Pace.rest("secret: ring dressing")
 				var a := TAU * k / 7.0 + 0.2
 				var d := Vector3(sin(a), 0, cos(a))
 				var p := d * 12.5
@@ -981,11 +988,13 @@ func _ring_dressing() -> void:
 				tm.add_shape(sh, Transform3D(Basis(Quaternion(Vector3.UP, (Vector3.UP + d * 0.25).normalized())), p + Vector3(0, tall * 0.35, 0)))
 		"heather":
 			for k in 9:
+				await Pace.rest("secret: ring dressing")
 				var a := TAU * k / 9.0
 				var p := Vector3(sin(a), 0, cos(a)) * 11.6
 				p.y = _g(p.x, p.z)
 				loose.append([p + Vector3(0, 0.75, 0), Vector3(0.62, 1.35, 0.5), BeyondRocks.Cut.SLAB if k % 2 else BeyondRocks.Cut.SPLIT])
 			for k in 12:
+				await Pace.rest("secret: ring dressing")
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(12.0, 17.0)
 				p.y = _g(p.x, p.z)

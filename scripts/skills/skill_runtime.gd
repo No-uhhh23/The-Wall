@@ -264,9 +264,8 @@ static func apply_stats(c: Combatant) -> void:
 			res[t] = v
 	h.trait_resistances = res
 	var spd := 1.0 + total("move_speed_pct")
-	if body.get("walk_speed") != null:
-		body.set("walk_speed", float(b.walk) * spd)
-		body.set("sprint_speed", float(b.sprint) * spd)
+	if body.has_method("set_foot_speeds"):   # never the speeds of a mount being ridden
+		body.set_foot_speeds(float(b.walk) * spd, float(b.sprint) * spd)
 	PlayerData.carry_limit = 60.0 + total("carry")
 	if c.get_meta("skill_fill", false):
 		c.set_meta("skill_fill", false)

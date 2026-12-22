@@ -64,7 +64,7 @@ func setup() -> void:
 				return
 			_make_side_chests()
 		"ring":
-			_make_puzzle()
+			await _make_puzzle()
 			await Pace.rest("secret: puzzle")
 			if not is_inside_tree():
 				return
@@ -491,6 +491,9 @@ func _make_puzzle() -> void:
 			var order := range(1, spots.size() + 1)
 			_shuffle(order)
 			for i in spots.size():
+				await Pace.rest("secret: puzzle piece")
+				if not is_inside_tree():
+					return
 				var n := Node3D.new()
 				n.position = spots[i]
 				add_child(n)
@@ -556,6 +559,9 @@ func _make_puzzle() -> void:
 				seq[1] = (seq[1] + 1) % spots.size()
 			_piece_state = seq
 			for i in spots.size():
+				await Pace.rest("secret: puzzle piece")
+				if not is_inside_tree():
+					return
 				var n := Node3D.new()
 				n.position = spots[i]
 				n.rotation.y = atan2(-spots[i].x, -spots[i].z)
@@ -594,6 +600,9 @@ func _make_puzzle() -> void:
 			_hint_stone(seq)
 		"statues":
 			for i in spots.size():
+				await Pace.rest("secret: puzzle piece")
+				if not is_inside_tree():
+					return
 				var n := Node3D.new()
 				n.position = spots[i]
 				add_child(n)
@@ -617,6 +626,9 @@ func _make_puzzle() -> void:
 					func(): _turn_statue(idx), n)
 		"runes":
 			for i in spots.size():
+				await Pace.rest("secret: puzzle piece")
+				if not is_inside_tree():
+					return
 				var n := Node3D.new()
 				n.position = spots[i]
 				n.rotation.y = atan2(-spots[i].x, -spots[i].z)
