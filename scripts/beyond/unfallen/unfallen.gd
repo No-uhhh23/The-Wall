@@ -187,7 +187,7 @@ func _build_all() -> void:
 	inside_material.shader = load("res://art/shaders/unfallen_inside.gdshader")
 	inside_material.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	inside_material.set_shader_parameter("crowd_tex", load("res://textures/unfallen/crowd.webp"))
-	inside_material.set_shader_parameter("stride", _strides())
+	inside_material.set_shader_parameter("stride", strides())
 	hall = UnfallenHall.new()
 	hall.name = "Hall"
 	hall.wave = self
@@ -299,8 +299,15 @@ func sun() -> DirectionalLight3D:
 	return _day_night.light if is_instance_valid(_day_night) else null
 
 
-func _strides() -> float:
+## Metres they have come since the first day.
+func strides() -> float:
 	return (WorldTime.day() + (1 if WorldTime.hour() >= SLIP_HOUR else 0)) * STRIDE
+
+
+func _step(to: float) -> void:
+	inside_material.set_shader_parameter("stride", to)
+	if hall and hall.runners:
+		hall.runners.stand(to)
 
 
 func _watch_the_hour() -> void:
@@ -309,7 +316,7 @@ func _watch_the_hour() -> void:
 	if _last_hour < SLIP_HOUR and h >= SLIP_HOUR and step < 0.5 and _slip_t < 0.0:
 		slip()
 	elif absf(step) > 0.5 and inside_material:   # slept, or another day loaded
-		inside_material.set_shader_parameter("stride", _strides())
+		_step(strides())
 	_last_hour = h
 
 
@@ -339,8 +346,8 @@ func _run_slip(delta: float) -> void:
 		if m:
 			m.set_shader_parameter("slip", k)
 			m.set_shader_parameter("slip_glow", glow)
-	if inside_material:
-		inside_material.set_shader_parameter("stride", _strides() - STRIDE * (1.0 - smoothstep(0.1, 0.5, k)))
+	if inside_material and k < 0.6:
+		_step(strides() - STRIDE * (1.0 - smoothstep(0.1, 0.5, k)))
 	var cam := get_viewport().get_camera_3d()
 	if cam and bool(GameSettings.get_value("camera_shake")):
 		var close := clampf(1.0 - cam.global_position.distance_to(global_position + Vector3(0, 100, 0)) / 1400.0, 0.0, 1.0) * glow

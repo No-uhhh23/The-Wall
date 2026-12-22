@@ -227,8 +227,8 @@ void fragment() {
 	}
 
 	// --- air between. Thin haze that never hides it; thicker low down.
-	float low = exp(-max(v_world.y, 0.0) / 260.0);
-	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 1.6 * low))) * haze_max / 0.62 * 0.9;
+	float low = exp(-max(v_world.y, 0.0) / 300.0);
+	float fog = (1.0 - exp(-dist * haze_density * (1.0 + 3.2 * low))) * haze_max / 0.62 * 0.9;
 	fog = min(fog, haze_max + 0.25 * low);
 	vec3 air = haze_color * (1.0 + 0.35 * pow(clamp(dot(-v, sun_dir), 0.0, 1.0), 6.0) * bright);
 	lit = mix(lit, air, clamp(fog, 0.0, 0.92));
