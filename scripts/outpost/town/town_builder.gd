@@ -58,7 +58,9 @@ const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a m
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
-const CACHE_DIR := "user://cache"
+## Headless Godot forgets where the pieces of a MultiMesh stand, so a town built there is saved without its grass
+## and cobbles. Such runs (tests) keep a cache of their own and never touch the one that is played.
+static var CACHE_DIR := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
