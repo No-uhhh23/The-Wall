@@ -2855,8 +2855,17 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
 ## Polish pack (Dec 18, `scripts/polish/`)
 
 `polish.gd` `attach()` is called by Essentials in both play scenes.
-- `foley.gd`: sounds made in code on a worker thread (footsteps for 11 kinds of ground,
-  landing, heartbeat, rain, wind, thunder). `res://audio/foley/<name>.ogg|wav` wins.
+- `foley.gd`: `step(surface)` gives the next recorded footfall (21 surfaces, 5-8 takes each, never the
+  same twice running) and `GROUND` is how loud each is; also sounds made in code on a worker thread
+  (heartbeat, rain, wind, thunder, hooves). `res://audio/foley/<name>.ogg|wav` wins.
+- Footstep recordings (Dec 22, Noah: each thing you walk on its own sound, high quality, not too loud):
+  `audio/foley/steps/<surface>_<n>.ogg`, all equally loud, built by `tools/sfx/steps/build.py`,
+  credits beside them. To change one surface, swap its source there and run the script for it alone.
+- `ground_underfoot.gd` says what a body stands on: water, rugs (`Underfoot.patch`), then the material
+  each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
+  material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
+  needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.
 - `weather.gd` (beyond only, child of Atmosphere): a spell every 4 to 9 minutes, 2 to 4 minutes

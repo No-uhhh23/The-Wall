@@ -9,6 +9,7 @@ extends RefCounted
 
 const WaterWorld := preload("res://scripts/water/water_world.gd")
 const ForestFloor := preload("res://scripts/outpost/wallwood/forest_floor.gd")
+const BeyondTrails := preload("res://scripts/beyond/beyond_trails.gd")
 const Tag := preload("res://scripts/polish/underfoot_tag.gd")
 const META := Tag.META
 const PATCHES := Tag.PATCHES
