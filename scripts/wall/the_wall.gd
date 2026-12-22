@@ -300,7 +300,7 @@ func _process(delta: float) -> void:
 		_update_rockfall(delta)
 	_sync_timer -= delta
 	if _sync_timer <= 0.0:
-		_sync_timer = 1.0
+		_sync_timer = 0.25 if scene_fog else 1.0   # out there region and weather change the air quickly
 		sync_with_scene()
 
 
@@ -324,6 +324,9 @@ func sync_with_scene() -> void:
 	if scene_fog:
 		# a shade darker than the air round it, and never quite lost in it: it looms
 		haze = fog * env.fog_light_energy * 0.62
+		# whatever tints the air, by night the Wall stays darker than the sky
+		var top := lerpf(1.0, 0.11, WorldTime.night_amount())
+		haze *= minf(1.0, top / maxf(haze.get_luminance(), 0.001))
 	if not is_instance_valid(_sun):
 		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
 		_sun = suns[0] if suns else null

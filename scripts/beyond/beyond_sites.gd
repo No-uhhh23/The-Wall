@@ -26,7 +26,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")   # the sculpted pieces
 const Hewn := preload("res://scripts/beyond/hewn.gd")                  # sculpted masonry
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
-const TownRuinsScript := preload("res://scripts/outpost/town/town_ruins.gd")
+const RuinStones := preload("res://scripts/outpost/town/ruin_stones.gd")
 var tm := TownMesh.new()
 var rng := RandomNumberGenerator.new()
 var root: Node3D
@@ -265,14 +265,12 @@ func _drowned_temple() -> void:
 	_lights.append([Vector3(0, top + 3.0, 0), Color(0.6, 1.0, 0.4), 26.0])
 	# Idol heads half sunk at the front corners: sculpted sleeping faces in
 	# circlets (the outpost's own ruined faces), a bog-light under the lids.
-	var ruins: RefCounted = TownRuinsScript.new()
-	ruins.rng.seed = 5150
 	for sx: float in [-1.0, 1.0]:
 		await Pace.rest("site: drowned_temple")
 		var p := Vector3(sx * 17.0, g + 0.4, -18.0)
 		var size := 3.0
 		tm.push_at(p, 180.0 + sx * 14.0, Vector3(-16, 0, sx * 7.0))
-		ruins._face(tm, size, 0.8)
+		RuinStones.face(tm, size, 1.1, 5 + int(sx))
 		for ex: float in [-1.0, 1.0]:
 			tm.blob(Vector3(sin(ex * 0.36) * 0.74 * size * 1.03, sin(0.13) * 1.04 * size, cos(0.36) * 0.86 * size * 1.04), Vector3(0.32, 0.1, 0.12), "bog_glow", 6, 3)
 		tm.pop()

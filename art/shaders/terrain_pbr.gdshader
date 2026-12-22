@@ -133,7 +133,10 @@ void fragment() {
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
 	vec4 wa; vec4 wb;
-	biome_weights(p.xz, (nm.rg - 0.5) * 40.0 + tear, wa, wb);
+	// On cliffs the border wanders far more: seen from the front it would
+	// otherwise run straight up a wall hundreds of metres high.
+	vec2 stray = (nb.rg - 0.5) * 260.0 * smoothstep(0.85, 0.5, wn.y);
+	biome_weights(p.xz, (nm.rg - 0.5) * 40.0 + tear + stray, wa, wb);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run

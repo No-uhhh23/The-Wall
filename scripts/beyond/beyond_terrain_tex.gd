@@ -135,6 +135,11 @@ static func _make_noise() -> ImageTexture:
 		for i in N * N:
 			data[i * 4 + c] = src[i]
 	var out := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	# Twice as fine, on curves: straight lines from sample to sample left kinks,
+	# and a bent lookup draws every kink as a straight line across the grass.
+	out = _wrapped(out)
+	out.resize(out.get_width() * 2, out.get_height() * 2, Image.INTERPOLATE_CUBIC)
+	out = out.get_region(Rect2i(PAD * 2, PAD * 2, N * 2, N * 2))
 	out.convert(Image.FORMAT_RGBAH)
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
@@ -147,14 +152,21 @@ static func _as_float(img: Image) -> Image:
 
 ## Down to half size and back up, with a wrapped margin so it still tiles.
 static func _smooth(img: Image) -> Image:
-	const PAD := 16
 	var n := img.get_width()
-	_as_float(img)
-	var big := Image.create_empty(n + PAD * 2, n + PAD * 2, false, Image.FORMAT_RF)
-	for y in 3:
-		for x in 3:
-			big.blit_rect(img, Rect2i(0, 0, n, n), Vector2i(PAD + (x - 1) * n, PAD + (y - 1) * n))
+	var big := _wrapped(_as_float(img))
 	@warning_ignore("integer_division")
 	big.resize(n / 2 + PAD, n / 2 + PAD, Image.INTERPOLATE_LANCZOS)
 	big.resize(n + PAD * 2, n + PAD * 2, Image.INTERPOLATE_CUBIC)
 	return big.get_region(Rect2i(PAD, PAD, n, n))
+
+
+const PAD := 16
+
+## The image with a margin of its own opposite edges round it.
+static func _wrapped(img: Image) -> Image:
+	var n := img.get_width()
+	var big := Image.create_empty(n + PAD * 2, n + PAD * 2, false, img.get_format())
+	for y in 3:
+		for x in 3:
+			big.blit_rect(img, Rect2i(0, 0, n, n), Vector2i(PAD + (x - 1) * n, PAD + (y - 1) * n))
+	return big

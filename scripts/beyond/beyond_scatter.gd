@@ -203,7 +203,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		if Vector2(x, z).distance_to(c[0]) < c[1]:
 			return
 	# Rough trails stay open: big rocks keep further off than trunks and shrubs.
-	if TRAILS.near_trail(x, z, 5.8 if kind in [Kind.BOULDER, Kind.SPIRE, Kind.OUTCROP, Kind.LOG, Kind.CRYSTAL] else 3.0):
+	if TRAILS.near_trail(x, z, 11.5 if kind == Kind.VENT else 5.8 if kind in [Kind.BOULDER, Kind.SPIRE, Kind.OUTCROP, Kind.LOG, Kind.CRYSTAL, Kind.OBSIDIAN, Kind.HOODOO, Kind.BASALT] else 3.0):
 		return
 	var y := gen.height_at(x, z)
 	var nrm := gen.normal_at(x, z)
@@ -512,8 +512,20 @@ func _make_meshes() -> void:
 	# teal and blue, each with its own count, tilts, tips and fallen shards.
 	var crystal_meshes := []
 	var palettes := ["violet", "teal", "blue"]
+	# grown on a worker, all of them: [seed, spread]
+	var druses := []
 	for k in 9:
-		var cm := CrystalCluster.build(7301 + k * 17, 9.0, [0.15, 0.55, 0.95][k % 3])
+		druses.append([7301 + k * 17, [0.15, 0.55, 0.95][k % 3]])
+	for k in 3:
+		druses.append([5101 + k * 23, [0.35, 0.7, 1.0][k]])
+	for k in 3:
+		druses.append([5203 + k * 29, [0.5, 0.8, 1.0][k]])
+	var grown := []
+	await Pace.on_worker(func() -> void:
+		for d: Array in druses:
+			grown.append(CrystalCluster.build(d[0], 9.0, d[1])), "scatter: crystals")
+	for k in 9:
+		var cm: ArrayMesh = grown[k]
 		cm.surface_set_material(0, CrystalCluster.material(palettes[(k / 3 + k) % 3]))
 		crystal_meshes.append(cm)
 		await Pace.rest("scatter: crystals")
@@ -547,10 +559,10 @@ func _make_meshes() -> void:
 	var ice := []
 	var obsidian := []
 	for k in 3:
-		var im := CrystalCluster.build(5101 + k * 23, 9.0, [0.35, 0.7, 1.0][k])
+		var im: ArrayMesh = grown[9 + k]
 		im.surface_set_material(0, CrystalCluster.material("ice", 0.6))
 		ice.append(im)
-		var om := CrystalCluster.build(5203 + k * 29, 9.0, [0.5, 0.8, 1.0][k])
+		var om: ArrayMesh = grown[12 + k]
 		om.surface_set_material(0, CrystalCluster.material("obsidian", 0.35))
 		obsidian.append(om)
 		await Pace.rest("scatter: crystals")

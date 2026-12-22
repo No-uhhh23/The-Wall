@@ -333,6 +333,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
+			if item == Item.GRASS_TALL:
+				col = col.lightened(0.3)   # its thin blades drink up the light
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
 			s = rng.randf_range(0.6, 1.4)
 			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
@@ -423,6 +425,7 @@ func _make_meshes() -> void:
 			_meshes[item + VARIANT * k] = _wildflower(FLOWERS[item][k][0], k + item, tint, plant)
 			_far[item + VARIANT * k] = _flower(rng, tint, Color(0.9, 0.62, 0.2), plant)
 	for k in SPROUTS:
+		await Pace.rest("ground cover meshes")
 		var druse := CrystalCluster.build(8100 + k * 13, 0.55, [0.4, 1.0, 0.8][k % 3])
 		druse.surface_set_material(0, CrystalCluster.material(["violet", "teal", "violet", "blue", "rose", "violet"][k]))
 		_meshes[Item.SPROUT + VARIANT * k] = druse

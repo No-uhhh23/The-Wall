@@ -138,6 +138,10 @@ func _make(id: String) -> Wonder:
 	await w.build()
 	if is_instance_valid(w):
 		w.built = true
+		if spots.has(id):   # no place without something to find
+			await get_tree().physics_frame
+			if is_instance_valid(w):
+				await PlaceFinds.fill(w, [], {"radius": minf(float(d.room), 24.0), "small": 2, "main": false})
 	_busy = false
 	return w
 

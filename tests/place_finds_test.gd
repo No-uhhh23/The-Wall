@@ -17,6 +17,10 @@ func _initialize() -> void:
 	var kinds := {}
 	var worth := 0.0
 	var total := 0
+	if world.get("wonders"):   # they only go up when someone comes near
+		for id: String in world.wonders.spots:
+			if not world.wonders.made.has(id):
+				await world.wonders._make(id)
 	for group: String in PlaceFinds.GROUPS:
 		for place: Node3D in get_nodes_in_group(group):
 			if place.has_meta("nothing_to_find"):      # a wonder that roams, say

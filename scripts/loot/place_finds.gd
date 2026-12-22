@@ -42,14 +42,14 @@ static func attach(beyond: Node) -> void:
 	if beyond == null or "--no-loot" in OS.get_cmdline_user_args():
 		return
 	await beyond.get_tree().physics_frame      # so rays meet what was just built
-	for group: String in GROUPS:
+	for group: String in GROUPS.slice(0, 2):   # a wonder fills itself once it stands (Wonders._make)
 		for place in beyond.get_tree().get_nodes_in_group(group):
 			if is_instance_valid(place) and place is Node3D and place.is_inside_tree():
 				await fill(place)
 
 
 static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
-	if place.has_meta("finds_made") or "--no-loot" in OS.get_cmdline_user_args():
+	if place.has_meta("finds_made") or place.has_meta("nothing_to_find") or "--no-loot" in OS.get_cmdline_user_args():
 		return
 	place.set_meta("finds_made", true)
 	var kind := String(opts.get("kind", place.get_meta("poi_kind", "")))

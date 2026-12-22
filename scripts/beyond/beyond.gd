@@ -83,6 +83,9 @@ func _exit_tree() -> void:
 
 func _finish_loading() -> void:
 	await terrain.setup(gen)
+	# The Wall's back face (scripts/wall/): a worker sculpts it while the rest goes up.
+	var wall := TheWall.attach_back(self, gen)
+	await Pace.rest("beyond: wall back")
 	await landmarks.build(gen)
 	_beacon = landmarks.get_node_or_null("BeaconofAster")
 	await _make_spawns()
@@ -134,8 +137,6 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: menus")
 	await _place_player(spawn_name)
 	await Pace.rest("beyond: near ground")
-	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
-	await Pace.rest("beyond: wall back")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
 	await Pace.rest("beyond: mobs")
 	GateWardens.attach(self)  # sealed gates and the bands that keep them (gate_locks.gd)
@@ -150,6 +151,8 @@ func _finish_loading() -> void:
 	await PlaceFinds.attach(self)  # something to find in every place (scripts/loot/place_finds.gd)
 	preload("res://scripts/water/water_world.gd").attach(self, [landmarks, structures])  # water that reacts to bodies
 	await Pace.rest("beyond: water")
+	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
+		await get_tree().process_frame
 	loading.visible = false
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true

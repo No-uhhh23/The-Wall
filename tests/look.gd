@@ -102,7 +102,7 @@ func _collect() -> void:
 		var eye := Vector3(n[0], _ground(n[0], n[1]) + n[2], n[1])
 		shots.append([v.get_slice(":", 0), eye, eye - Basis.from_euler(Vector3(deg_to_rad(n[4]), deg_to_rad(n[3]), 0)).z * 10.0])
 	for s in sites:
-		for l: Node3D in get_nodes_in_group("beyond_landmarks"):
+		for l: Node3D in get_nodes_in_group("beyond_landmarks") + get_nodes_in_group("beyond_pois"):
 			if s == "all" or String(l.name).to_lower().contains(s.to_lower()):
 				_around("%s_near" % l.name, l.global_position, 22.0, 35.0, 3.0)
 				_around("%s_far" % l.name, l.global_position, 120.0, 35.0, 8.0)

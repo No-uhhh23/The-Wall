@@ -501,7 +501,7 @@ static func vent_faces() -> PackedVector3Array:
 			var p: Vector2 = rings[i]
 			var q: Vector2 = rings[i + 1]
 			var v := [Vector3(a.x * p.x, p.y, a.y * p.x), Vector3(b.x * p.x, p.y, b.y * p.x), Vector3(b.x * q.x, q.y, b.y * q.x), Vector3(a.x * q.x, q.y, a.y * q.x)]
-			out.append_array(PackedVector3Array([v[0], v[1], v[2], v[0], v[2], v[3]]))
+			out.append_array(PackedVector3Array([v[0], v[2], v[1], v[0], v[3], v[2]]))   # solid from above, not from below
 	return out
 
 
