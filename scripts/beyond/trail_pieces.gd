@@ -236,7 +236,8 @@ func wheel(xf: Transform3D, r := 0.62, lost := 0) -> void:
 ## 0 whole, 1 its left wheel is off.
 func cart(xf: Transform3D, state := 0) -> void:
 	tm.push(xf)
-	fine.push(tm.xf)
+	if fine != tm:      # Millbrook and the farms build both into one mesh: pushed twice, the cart flew off
+		fine.push(tm.xf)
 	for sx: float in [-1.0, 1.0]:      # the frame runs on into the shafts
 		tm.tube([Vector3(sx * 0.52, 0.68, 1.25), Vector3(sx * 0.52, 0.68, 0.0), Vector3(sx * 0.5, 0.67, -1.2), Vector3(sx * 0.42, 0.6, -2.1), Vector3(sx * 0.38, 0.64, -2.9 - rng.randf() * 0.3)], [0.055, 0.06, 0.058, 0.048, 0.034], "timber_old", 8)
 	for z: float in [-1.1, 0.1, 1.15]:
@@ -267,7 +268,8 @@ func cart(xf: Transform3D, state := 0) -> void:
 			wheel(Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.RIGHT, sx * 0.03), Vector3(sx * 0.93, 0.6, 0.12)), 0.62)
 		fine.tube([Vector3(sx * 1.04, 0.52, 0.12), Vector3(sx * 1.04, 0.69, 0.12)], [0.012, 0.012], "iron", 5)
 	fine.tube([Vector3(0.45, 0.6, -2.2), Vector3(0.1, 0.42, -2.3), Vector3(-0.3, 0.45, -2.25), Vector3(-0.42, 0.58, -2.2)], [0.014, 0.014, 0.014, 0.014], "leather_dark", 5)
-	fine.pop()
+	if fine != tm:
+		fine.pop()
 	var s := BoxShape3D.new()
 	s.size = Vector3(1.7, 0.75, 2.5)
 	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.95, 0)), "wood")
