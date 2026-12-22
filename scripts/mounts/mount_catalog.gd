@@ -142,6 +142,17 @@ static func buy(id: String) -> String:
 	return ""
 
 
+## A mount that was never for sale is given instead. False if it was already yours.
+static func give(id: String) -> bool:
+	if get_mount(id).is_empty() or owns(id):
+		return false
+	var d := _data()
+	d.owned = d.get("owned", []) + [id]
+	d.active = id
+	_changed()
+	return true
+
+
 static func set_active(id: String) -> String:
 	if not owns(id):
 		return "You don't own that one."
