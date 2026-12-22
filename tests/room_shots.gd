@@ -1,8 +1,11 @@
 extends SceneTree
 ## The insides of the real town buildings, each built alone from TownBuilder's
 ## specs, and TownFurniture's pieces side by side. Seconds, not minutes.
-## Run: LOAD_PACE=0 godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/room_shots.gd [-- Bakery,Tailor --out=DIR --pieces]
-## Names pick buildings (all when none are given), --pieces draws the furniture. Needs a renderer.
+## Run: LOAD_PACE=0 godot --rendering-driver opengl3 --audio-driver Dummy --path . --script res://tests/room_shots.gd [-- Bakery,Tailor --out=DIR --pieces --street=lamps,board]
+## Names pick buildings (all when none are given), --pieces draws the furniture, --street what stands along the roads. Needs a renderer.
+
+const Street := preload("res://scripts/outpost/town/street_props.gd")
+const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
 
 var cam: Camera3D
 var world: Node3D
@@ -13,11 +16,14 @@ func _initialize() -> void:
 	RenderingServer.render_loop_enabled = false
 	var only: Array = []
 	var pieces := false
+	var street = null
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 		elif a == "--pieces":
 			pieces = true
+		elif a.begins_with("--street"):
+			street = a.trim_prefix("--street").trim_prefix("=").split(",", false)
 		else:
 			only.append_array(a.split(","))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -44,7 +50,9 @@ func _initialize() -> void:
 		RenderingServer.force_draw(false)
 	if pieces:
 		await _pieces()
-	if not only.is_empty() or not pieces:
+	if street != null:
+		await _street(street)
+	if not only.is_empty() or not (pieces or street != null):
 		await _rooms(only)
 	OS.kill(OS.get_process_id())
 
@@ -148,4 +156,72 @@ func _pieces() -> void:
 		await _shot("piece_" + name, Vector3(0.6, 1.75, 4.2), Vector3(0, 0.6, 0), 62.0)
 		await _shot("piece_%s_near" % name, Vector3(-0.6, 1.5, 2.6), Vector3(-1.6, 0.6, 0), 55.0)
 		print("%s: %d triangles" % [name, tris])
+		holder.free()
+
+
+## What stands along the roads, each kind by itself: [draw, eye, looking at].
+func _street(only: PackedStringArray) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var kinds := {
+		"lamps": [func(t: TownMesh) -> void:
+			for k in 5:
+				TownProps.lamp_post(t, Vector3(-3.6 + k * 1.8, 0, 0), 0.0, rng), Vector3(0.4, 1.7, 6.0), Vector3(-0.4, 2.0, 0)],
+		"fence": [func(t: TownMesh) -> void:
+			Street.fence(t, [Vector2(-6, 1), Vector2(0, 0), Vector2(5, 2)], func(_x: float, _z: float) -> float: return 0.0, false), Vector3(-1.5, 1.6, 4.0), Vector3(0, 0.5, 0)],
+		"stone_bridge": [func(t: TownMesh) -> void:
+			Street.bridge(t, Vector3(0, 0.1, -6), Vector3(0, 0.1, 6), 4.5, true), Vector3(8.5, 1.6, 7.0), Vector3(0, 0.3, 0)],
+		"stone_bridge_on": [func(t: TownMesh) -> void:
+			Street.bridge(t, Vector3(0, 0.1, -6), Vector3(0, 0.1, 6), 4.5, true), Vector3(0.6, 1.8, 9.5), Vector3(0, 0.6, 0)],
+		"wood_bridge": [func(t: TownMesh) -> void:
+			Street.bridge(t, Vector3(0, 0.1, -6), Vector3(0, 0.1, 6), 2.6, false), Vector3(5.0, 1.8, 8.0), Vector3(0, 0.6, 0)],
+		"board": [func(t: TownMesh) -> void:
+			Street.notice_board(t), Vector3(0.7, 1.7, 3.0), Vector3(0, 1.6, 0)],
+		"yard": [func(t: TownMesh) -> void:
+			for k in 4:
+				Street.straw_man(t, Vector3(-3.6 + k * 1.5, 0, 0), 0.0, k)
+			for k in 2:
+				Street.archery_butt(t, Vector3(2.4 + k * 1.8, 0, 0), 0.0, k), Vector3(0.2, 1.7, 4.4), Vector3(0.2, 1.0, 0)],
+		"steles": [func(t: TownMesh) -> void:
+			for k in 8:
+				t.push_at(Vector3(-4.9 + k * 1.4, 0, 0), 0.0)
+				Carved.stele(t, k, 60 + k * 7)
+				t.pop(), Vector3(0, 1.7, 5.4), Vector3(0, 1.1, 0)],
+		"menhirs": [func(t: TownMesh) -> void:
+			for k in 5:
+				t.push_at(Vector3(-4.6 + k * 2.3, -0.3, 0), 0.0)
+				Carved.menhir(t, 2.8 + k * 0.4, 20 + k * 3, [8, 9, 10, 3, 5][k], k == 1)
+				t.pop(), Vector3(0, 1.7, 7.0), Vector3(0, 1.8, 0)],
+		"face": [func(t: TownMesh) -> void:
+			t.push_at(Vector3(-3.0, 2.6, 0), 14.0)
+			Carved.face(t, 2.6, 1.0, 3)
+			t.pop()
+			t.push_at(Vector3(3.0, 2.6, 0), -40.0)
+			Carved.face(t, 2.6, 1.7, 8)
+			t.pop(), Vector3(0, 2.2, 9.5), Vector3(0, 2.8, 0)],
+		"legs": [func(t: TownMesh) -> void:
+			for sx: float in [-1.0, 1.0]:
+				Carved.foot(t, Vector3(sx * 1.3, 0, 0), 2.7, -sx)
+				Carved.leg(t, Vector3(sx * 1.3, 0.55, -0.18), 5.4 if sx < 0.0 else 2.9, 1.0, 5 if sx < 0.0 else 9), Vector3(2.6, 1.8, 7.5), Vector3(0, 2.6, 0)],
+		"flags": [func(t: TownMesh) -> void:
+			Street.flag_pole(t, Vector3(-4, 0, 0), 4.9)
+			Street.flag_pole(t, Vector3(5, 0, 1), 4.9)
+			Street.bunting(t, Vector3(-4, 4.6, 0), Vector3(5, 4.6, 1), 5, 0.6), Vector3(0, 1.7, 6.0), Vector3(-0.3, 3.0, 0)],
+	}
+	for name: String in kinds:
+		if not only.is_empty() and not name in only:
+			continue
+		var t := TownMesh.new()
+		(kinds[name][0] as Callable).call(t)
+		var tris := 0
+		for key: String in t._surfaces:
+			tris += (t._surfaces[key].v as PackedVector3Array).size() / 3
+		var holder := Node3D.new()
+		world.add_child(holder)
+		if name.begins_with("stone_bridge") or name == "wood_bridge":
+			holder.position.y = 1.2      # the banks are not here: lift it to see the arch
+		t.commit(holder, name)
+		await process_frame
+		await _shot("st_" + name, (kinds[name][1] as Vector3) + holder.position, (kinds[name][2] as Vector3) + holder.position)
+		print("%s  %d triangles" % [name, tris])
 		holder.free()

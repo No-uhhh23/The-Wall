@@ -278,3 +278,10 @@ static func disc_board(radius: float, z0: float, z1: float) -> PackedVector2Arra
 			if out.is_empty() or out[-1].distance_to(p) > 0.004:
 				out.append(p)
 	return out
+
+
+## A small round boss lying on a wall that looks along +Z: a seal, a rosette.
+static func turned_flat(tm: TownMesh, c: Vector3, radius: float, thick: float, mat: String) -> void:
+	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), c))
+	turned(tm, Vector3.ZERO, [Vector2(radius, 0), Vector2(radius * 1.04, thick * 0.4), Vector2(radius * 0.9, thick), Vector2(radius * 0.7, thick * 0.7), Vector2(0, thick * 0.65)], 14, mat)
+	tm.pop()
