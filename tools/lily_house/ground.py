@@ -135,7 +135,8 @@ def station(k):
     c = BREW
     # --- a hearth of river stones, open to the room, on the tiles
     with k.at((c[0], FLOOR, c[2])):
-        k.lathe([(0, 0), (.60, 0), (.60, .30), (.40, .32), (.40, .05), (0, .05)], 'stone', 24, (.10, .09, .09))
+        k.lathe([(0, 0), (.60, 0), (.60, .03), (0, .045)], 'stone', 24, (.30, .26, .25))
+        t = np.linspace(.62, 2 * np.pi - .62, 26); k.sweep(np.c_[np.cos(t) * .53, t * 0 + .17, np.sin(t) * .53], A([(-.06, -.15), (.06, -.15), (.06, .15), (-.06, .15)]), 'stone', (0, 1, 0), (.33, .29, .27), crease=40.)
         for row, (y, rr, n, s) in enumerate(((.075, .66, 15, .15), (.205, .645, 14, .145), (.325, .60, 13, .125))):
             for i in range(n):
                 a = 2 * np.pi * (i + .5 * (row % 2) + k.u(-.08, .08)) / n; a = (a + np.pi) % (2 * np.pi) - np.pi
@@ -146,7 +147,7 @@ def station(k):
         for i, (x, z, yw) in enumerate(((.10, -.05, 20), (.05, .10, -35), (.18, .02, 70), (-.05, 0, 0))):                                 # logs in the fire
             with k.at((x, .11 + .045 * i, z), yaw=yw): k.limb([(-.20, 0, 0), (0, .01, 0), (.20, 0, 0)], [.040, .045, .036], 9, tint=(.22, .18, .18), emit=0.)
         for i in range(26): a = i * 2.4; q = .30 * np.sqrt(i / 26); k.ball((np.cos(a) * q + .06, .062, np.sin(a) * q), k.u(.014, .032), 'stone', 1, k.pick([(.9, .30, .10), (.95, .45, .15), (.2, .15, .15)]), emit=k.pick([.9, .6, 0]))
-        k.spot('fire', (.06, .10, 0)); k.lamp((.12, .27, 0), (1, .52, .26), 26, kind='fire', size=.10); k.lamp((.74, .25, 0), (1, .55, .28), 9, kind='fire', size=.08)
+        k.spot('fire', (.06, .10, 0)); k.lamp((.14, .20, 0), (1, .52, .26), 26, kind='fire', size=.06); k.lamp((.74, .25, 0), (1, .55, .28), 9, kind='fire', size=.08)
     # --- the cauldron: black iron outside, copper within, a band of moons and runes
     r = .40; y0 = BREW[1] - .575
     prof = A([(0, 0), (.16, .004), (.32, .05), (.44, .16), (.485, .29), (.475, .41), (.435, .50), (.418, .545), (.44, .57), (.472, .59), (.478, .615), (.455, .632), (.425, .628), (.405, .60), (.398, .56), (.405, .50), (.40, .40), (.32, .30), (0, .27)])
@@ -358,7 +359,9 @@ def counter(k):
     with k.at((-1.62, y, .10), yaw=8): scales(k)
     openbook(k, (-.98, y, -.10), 176, .95); k.lathe([(0, 0), (.026, 0), (.030, .02), (.022, .038), (.014, .042), (.016, .050), (.011, .049), (0, .02)], 'glaze', 12, INK) if False else None
     with k.at((-.66, y, -.14)): k.lathe([(0, 0), (.028, 0), (.032, .018), (.026, .036), (.013, .042), (.016, .050), (.010, .048), (0, .03)], 'glaze', 14, NIGHT)
-    k.spot('quill', (-.80, y + .02, -.06)); bellring(k, (-.42, y, .24))
+    with k.at((-.86, y + .045, -.08), yaw=150):
+        with k.group('Quill', (0, 0, 0)): quill(k, SKY)
+    bellring(k, (-.42, y, .24))
     with k.at((.34, y, -.14)): k.lathe([(0, 0), (.045, 0), (.062, .03), (.058, .09), (.036, .135), (.040, .16), (.034, .158), (0, .10)], 'glaze', 18, SKY); bouquet(k, (0, .12, 0), .12, .30, 15)
     with k.at((-1.98, y, -.18)): candle(k, (0, 0, 0), .20, .030, dish=BRASS); candle(k, (.09, 0, .03), .11, .024)
     crystal(k, (-1.30, y, .27), .11, LILAC, 5, .35); mushroom(k, (.55, y, .22), .09, tint=TEAL, glow=.5); mushroom(k, (.49, y, .28), .06, tint=TEAL, glow=.5)
@@ -584,5 +587,12 @@ def hangings(k):
     pot(k, (2.12, FLOOR, 3.42), .17, .30, TEAL, 'broad', size=2.0, band=GOLD); pot(k, (1.35, FLOOR, 3.45) if False else (4.18, FLOOR, 3.42), .13, .24, CLAY, 'fern', size=1.6, band=CREAM)
 
 
+def afloat(k):
+    """What the house keeps in the air by itself."""
+    floats(k, 'FloatsA', (1.15, 2.78, 2.35), 5, .75); floats(k, 'FloatsB', (-1.55, 2.72, 2.55), 4, .55)
+    with k.at((-2.55, 2.02, 2.72), yaw=205, pitch=-22):
+        with k.group('HoverBook', (0, 0, 0)): openbook(k, (0, 0, 0), s=1.05)
+
+
 def make(k):
-    shell(k); ceiling(k); station(k); tree(k); counter(k); potions(k); nook(k); stairs(k); hutch(k); hangings(k)
+    shell(k); ceiling(k); station(k); tree(k); counter(k); potions(k); nook(k); stairs(k); hutch(k); hangings(k); afloat(k)

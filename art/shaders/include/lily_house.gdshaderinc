@@ -12,9 +12,12 @@ uniform vec3 lamp_light = vec3(1.0);
 uniform vec3 sky_light = vec3(0.0);
 uniform vec3 brew_light = vec3(0.0);
 uniform vec3 magic_light = vec3(0.3);
-uniform vec3 floor_light = vec3(0.02);      // never quite black
+uniform vec3 floor_light = vec3(0.035);      // never quite black
 uniform vec3 glow_tint = vec3(1.0);
-uniform float glow_level = 2.2;
+uniform float glow_level = 3.0;
+uniform float lamp_tone = 0.42;
+uniform float lamp_curve = 0.60;
+uniform float lamp_gain = 1.75;
 
 const float LMAX = 8.0;
 const float METAL = 11.0;
@@ -43,9 +46,29 @@ vec4 reflected(vec3 d, float lod) {
 // The room's axes: the house stands turned in the world.
 uniform mat3 house_basis = mat3(1.0);
 
+// Dark paint and dark cloth keep some light in them, as they do to the eye.
+vec3 lifted(vec3 c) {
+	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	return mix(vec3(l), c, 0.92) * 0.94 + 0.022;
+}
+
 vec3 baked(vec3 n_soft, vec3 n_fine, vec3 way) {
 	float a = dot(n_soft, way);
 	float b = dot(n_fine, way);
 	float detail = clamp(1.0 + (b - a) * 1.5, 0.35, 1.9);
 	return (v_lamps * lamp_light + v_other.x * sky_light + v_other.y * brew_light + v_other.z * magic_light) * detail + floor_light;
+}
+
+// The surface's own relief, without needing tangents in the mesh.
+vec3 perturbed(vec3 n, vec3 p, vec2 uv, vec2 r) {
+	vec3 dpx = dFdx(p);
+	vec3 dpy = dFdy(p);
+	vec2 dx = dFdx(uv);
+	vec2 dy = dFdy(uv);
+	vec3 ax = cross(dpy, n);
+	vec3 ay = cross(n, dpx);
+	vec3 t = ax * dx.x + ay * dy.x;
+	vec3 b = ax * dx.y + ay * dy.y;
+	float s = 1.0 / sqrt(max(max(dot(t, t), dot(b, b)), 1e-20));
+	return normalize(n + (t * r.x + b * r.y) * s * 1.1);
 }

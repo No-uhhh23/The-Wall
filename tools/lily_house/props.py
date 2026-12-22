@@ -128,6 +128,23 @@ def openbook(k, p, yaw=0., s=1., pitch=0.):
         k.leaves([(W * .32 + d * .4, .046, -.005) for d in (0, 0, 0)], [(.5, 0, .8), (-.5, 0, .8), (0, 0, -1)], [(0, 1, 0)] * 3, .035, .018, FERN, bend=.0, sway=0)
 
 
+def quill(k, tint):
+    """A long feather standing on its nib (the origin), leaning back."""
+    c = spline([(0, 0, 0), (.006, .06, -.012), (.020, .16, -.034), (.052, .27, -.050)], 22); k.tube(c, np.linspace(.0026, .0012, 22), 'parchment', 6, n=22, tint=(.56, .53, .46))
+    t = unit(np.gradient(c, axis=0)); i = np.arange(6, 22).repeat(2); sd = np.tile([-1, 1], 16); u = (i - 6) / 15.; side = unit(np.cross(t[i], [0, .2, 1.])) * sd[:, None]
+    L = .058 * np.sin(np.pi * np.clip(u * .82 + .16, 0, 1)) ** .6 * np.where(sd < 0, 1., .72) + .006
+    k.leaves(c[i], side + t[i] * 1.15, np.cross(side, t[i]) * sd[:, None], L, .021, tint, 'petal', bend=.10, fold=.08, sway=.1, rows=4)
+
+
+def floats(k, name, at, n, r, tints=None):
+    """Candles that hang in the air on nothing at all."""
+    with k.group(name, at):
+        for i in range(n):
+            a = i * 2.4 + k.u(-.3, .3); q = r * np.sqrt((i + .5) / n); c = A(at) + [np.cos(a) * q, k.u(-.28, .28), np.sin(a) * q]; h = k.u(.12, .24)
+            candle(k, c, h, k.u(.024, .032)); k.lamp(c + [0, h + .05, 0], (1., .72, .42), 3.2, size=.04)
+            for j in range(4): k.ball(c + [np.cos(j * 1.7) * .02, -.012 - .012 * j, np.sin(j * 1.7) * .02], .009 - .0015 * j, 'wax', 1, (.56, .53, .47))
+
+
 def vine(k, pts, L=.05, W=.042, tint=FERN, gap=.028, r=.004, buds=0, bud=BLUSH, glow=.7, droop=.35, magic=True, n=4):
     """Ivy along a path, with small flowers of light."""
     k.sprig(pts, L, W, tint, gap, r, stem=(.45, .42, .4), droop=droop)

@@ -13,7 +13,7 @@ func _initialize() -> void:
 	DirAccess.copy_absolute(dir + "/house.json", ProjectSettings.globalize_path("res://models/lily/house.json"))
 	for floor: String in ["ground", "upper"]:
 		DirAccess.copy_absolute(dir + "/room_%s.png" % floor, ProjectSettings.globalize_path("res://art/lily/room_%s.png" % floor))
-	quit()
+	OS.kill(OS.get_process_id())      # (a plain quit can hang here with nothing to draw on)
 
 
 func _floor(dir: String, floor: String) -> void:

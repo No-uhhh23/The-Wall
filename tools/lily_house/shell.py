@@ -124,7 +124,7 @@ def reveal(k, w, h, w2, h2, depth, mat='plaster', tint=NEUTRAL, sill=True):
     for i in range(4):
         j = (i + 1) % 4; n, m = 5, 12; t = np.linspace(0, 1, n)[:, None, None]; q = np.linspace(0, 1, m)[None, :, None]
         P = lerp(lerp(a[i], a[j], q), lerp(b[i], b[j], q), t); P = np.concatenate([P, np.broadcast_to(.09 + t * (depth - .09 + .02), (n, m, 1))], 2)
-        k.add(P.reshape(-1, 3), quads(n, m), np.stack([P[..., 0] + P[..., 1], P[..., 2]], -1).reshape(-1, 2), mat, tint, flip=False)
+        k.add(P.reshape(-1, 3), quads(n, m), np.stack([P[..., 0] + P[..., 1], P[..., 2]], -1).reshape(-1, 2), mat, tint, flip=True)
 
 
 def casing(k, w, h, z, mat='wood', tint=NEUTRAL, sill=.16, wide=.085, arch=.09):

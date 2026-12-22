@@ -2,13 +2,11 @@ shader_type spatial;
 // The paintings on her walls (art/lily/pictures.webp), under a coat of varnish.
 render_mode ambient_light_disabled, specular_disabled;
 #include "res://art/shaders/include/lily_house.gdshaderinc"
-#include "res://art/shaders/include/lily_vertex.gdshaderinc"
 
 uniform sampler2D pictures : source_color, filter_linear_mipmap_anisotropic;
 
 void vertex() {
-	unpack(COLOR, CUSTOM0, CUSTOM1, CUSTOM2);
-	v_way = (VIEW_MATRIX * MODEL_MATRIX * vec4(unoct(CUSTOM1.zw), 0.0)).xyz;
+	#include "res://art/shaders/include/lily_vertex.gdshaderinc"
 }
 
 void fragment() {
@@ -22,5 +20,7 @@ void fragment() {
 }
 
 void light() {
-	DIFFUSE_LIGHT += LIGHT_COLOR / PI * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * smoothstep(0.2, 0.8, ATTENUATION);
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += LIGHT_COLOR / PI * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * smoothstep(0.2, 0.8, ATTENUATION);
+	}
 }

@@ -27,6 +27,7 @@ var is_built := false
 
 func _enter_tree() -> void:
 	_setup_input()
+	ApothecaryHome.LilyRooms.warm()
 
 
 ## The middle of the Lookout (TownBuilder space): where every visit starts.

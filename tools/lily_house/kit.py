@@ -237,7 +237,7 @@ class Kit:
                 S[:, j, 0] = sx * (ww - rr) * (1 - 2 * mid); S[:, j, 1] = sy * tt * (1 + .03 * wear * smooth1(x + j, sd + 30 + j, 4.))
         if not back:                                                        # nobody sees its underside: leave it out
             i = [j for j, q in enumerate(ks) if not (q[1] < 0 and q[2] ** 2 < .3)]; up_ = [j for j in i if ks[j][1] > 0]; lo = [j for j in i if ks[j][1] < 0]
-            S = S[:, [j for j in lo if ks[j][0] > 0] + up_ + [j for j in lo if ks[j][0] < 0]]; kw.update(closed=False, flip=True)
+            S = S[:, [j for j in lo if ks[j][0] > 0] + up_ + [j for j in lo if ks[j][0] < 0]]; kw.update(closed=False, flip=False)
         tn = A(tint if tint is not None else NEUTRAL) * (1 + g.uniform(-.09, .09) * min(wear, 1.5)) * (1 + g.uniform(-.025, .025, 3))
         return s.sweep(C, S, mat, u, np.clip(tn, 0, 1), frame=(np.repeat(right[None], len(d), 0), np.repeat(u[None], len(d), 0), np.repeat(T[None], len(d), 0)), **kw)
 

@@ -247,7 +247,7 @@ def bedroom(k):
             with k.at((0, -.07, 0)): k.cushion(s, s, .15, m, t, 14, piping=GOLD)
     stack(k, (-3.35, y + .10, 3.78), 2, .22, 30); k.box((-4.85, UP, 3.52), (-2.10, UP + .5, 4.10)); drape(k, [(-2.75, y + .13, 3.86), (-2.74, y + .115, 3.62), (-2.73, y + .02, 3.50), (-2.72, y - .28, 3.48)], .0 + .55, 'knit', SAGE) if False else None
     # dressing table against the screen
-    with k.at((WALL - .06, F, 1.62), yaw=-90):
+    with k.at((WALL - .06, F, 2.00), yaw=-90):
         W = 1.10; k.board((-W / 2 - .03, .74, .24), (W / 2 + .03, .74, .24), .48, .045, 'wood', wear=1.5, tint=LIVE); 
         for sx in (-1, 1):
             for r_ in range(3): k.board((sx * .38 - .13, .62 - r_ * .16, .45), (sx * .38 + .13, .62 - r_ * .16, .45), .145, .028, 'paint', up=(0, 0, 1), tint=hexc('f2d3cc'), wear=1.1, step=.08); k.ball((sx * .38, .62 - r_ * .16, .475), .014, 'metal', 1, BRASS)
@@ -258,7 +258,7 @@ def bedroom(k):
         vine(k, [(-.30, 1.05, .09), (-.31, 1.45, .10), (-.10, 1.74, .10), (.18, 1.70, .10)], .05, .034, FERN, .03, .003, buds=6); bottle(k, (-.42, .765, .16), 5, .16, LIQUIDS[8], glow=.1); bottle(k, (-.32, .765, .12), 2, .12, LIQUIDS[4]); bottle(k, (.44, .765, .14), 0, .13, LIQUIDS[1]); pot(k, (.38, .765, .30), .045, .06, CREAM, 'succulent', size=.6)
         candle(k, (-.46, .765, .34), .12, .02, dish=BRASS); candle(k, (.24, .765, .10), .09, .02, dish=BRASS); k.lamp((0, 1.0, .30), (1, .72, .45), 5, size=.08); k.ball((.06, .785, .34), (.05, .012, .022), 'walnut', 1); [k.ball((-.14 + .013 * i, .772 + .004 * np.sin(i), .36 + .010 * np.sin(i * .9)), .0065, 'glaze', 1, CREAM) for i in range(16)]
         k.box((-W / 2, 0, 0), (W / 2, .8, .50)); 
-    stool(k, (WALL - .95, F, 1.62), .45, .19, ROSE)
+    stool(k, (WALL - .70, F, 2.00), .45, .19, ROSE)
     # wardrobe, one door open on her dresses
     with k.at((WALL - .06, F, 3.20), yaw=-90):
         W, H, D = 1.20, 2.14, .52
@@ -370,7 +370,9 @@ def desk(k):
         for sx in (-1, 1): k.block((sx * .48, .40, 0), (.34, .62, .52), 'walnut', along=1, wear=.9, cross=2); [k.board((sx * .48 - .15, .60 - r_ * .19, .265), (sx * .48 + .15, .60 - r_ * .19, .265), .17, .03, 'wood', up=(0, 0, 1), wear=1.3, step=.09) for r_ in range(3)]; [k.ball((sx * .48, .60 - r_ * .19, .29), .015, 'metal', 1, BRASS) for r_ in range(3)]; k.block((sx * .48, .05, 0), (.36, .10, .54), 'wood', wear=1.3, tint=LIVE)
         y = .772; openbook(k, (.02, y, .10), 180 + 180, .9); stack(k, (-.52, y, -.10), 4, .22); jar(k, (.55, y, -.16), .05, .11, TEAL, 'open'); a_ = np.arange(7) * 2.4
         for i in range(6): t = i * 1.05; k.leaves([(.55, y + .10, -.16)], [(np.cos(t) * .35, 1, np.sin(t) * .35)], [(np.cos(t), -.35, np.sin(t))], .24, .045, [CREAM, SKY, ROSE, SAGE, LILAC, HONEY][i], 'petal', bend=.12, rows=4, sway=.05)
-        k.spot('quill2', (.24, y + .03, .08)); candle(k, (.34, y, -.18), .15, .026, dish=BRASS); mushroom(k, (-.34, y, -.20), .22, .10, tint=hexc('ffdfae'), glow=.9, spots=False); k.lamp((-.34, y + .18, -.12), (1, .74, .45), 7, size=.08)
+        with k.at((.10, y + .045, .12), yaw=20):
+            with k.group('Quill2', (0, 0, 0)): quill(k, ROSE)
+        candle(k, (.34, y, -.18), .15, .026, dish=BRASS); mushroom(k, (-.34, y, -.20), .22, .10, tint=hexc('ffdfae'), glow=.9, spots=False); k.lamp((-.34, y + .18, -.12), (1, .74, .45), 7, size=.08)
         for i in range(5): k.board((-.28 + .02 * i, y + .002 + .002 * i, .12 + .01 * i), (-.14 + .02 * i, y + .002 + .002 * i, .14 - .01 * i), .19, .0025, 'parchment', wear=.3, r=.001, step=.05, cross=1)
         k.box((-W / 2, 0, -.30), (W / 2, .78, .32))
     with k.at((.02, F, 2.98), yaw=6):                                                # chair of bent branches
@@ -430,5 +432,12 @@ def dress(k):
         n = 26; t = np.linspace(0, 1, n); sag = d * (1 - (np.abs((t * 2) % 1 - .5) * 2) ** 2); C = lerp(a, b, t[:, None]) - np.c_[t * 0, sag, t * 0] - A(0, 0, .10 * np.sign(a[2])); k.tube(C, .003, 'linen', 4, n=60, tint=(.32, .36, .26), caps=False, flip=None); [k.ball(q - [0, .030, 0], (.015, .022, .015), 'wax', 1, k.pick([hexc('ffe2a0'), hexc('ffc9b0'), hexc('ffd0dc'), hexc('d9f0d0')]), emit=.95, sway=.5) for q in C[1:-1]]
 
 
+def afloat(k):
+    """What the house keeps in the air by itself."""
+    floats(k, 'FloatsC', (1.05, 6.42, 1.35), 6, 1.0); floats(k, 'FloatsD', (-3.1, 6.75, -1.9), 4, .7)
+    with k.at((3.05, F + 1.75, 3.05), yaw=-140, pitch=-20):
+        with k.group('HoverBook2', (0, 0, 0)): openbook(k, (0, 0, 0), s=1.05)
+
+
 def make(k):
-    shell(k); tree(k); bed(k); bedroom(k); sitting(k); dress(k)
+    shell(k); tree(k); bed(k); bedroom(k); sitting(k); dress(k); afloat(k)
