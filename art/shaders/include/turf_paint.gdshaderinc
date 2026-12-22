@@ -168,7 +168,7 @@ void tp_fallen(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float l
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.34, 0.92);
 		float pile = tp_gather(b.mid);
 		float drift = smoothstep(0.42, 0.80, sn_noise(b.mid * 0.43 + 19.0) * 0.6 + sn_noise(b.mid * 1.9 + 3.0) * 0.4);
-		float many = leaves * (0.06 + 1.5 * drift) + pile * (0.20 + 0.95 * drift);
+		float many = leaves * (0.03 + 1.5 * drift) + pile * (0.05 + 0.85 * drift);
 		if (fract(b.h.z * 3.7 + b.h.y * 1.9) > many * (k == 0 ? 0.55 : 0.9)) {
 			continue;
 		}
