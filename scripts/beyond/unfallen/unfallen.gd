@@ -57,6 +57,7 @@ var _check := 0.0
 var _building := false
 var _indoors := 0.0                        # how far that day's air has closed round the camera
 var _old_air: Environment
+var _seen_from := Vector3.INF
 
 
 static func attach(beyond: Node3D) -> Unfallen:
@@ -152,6 +153,22 @@ func build_near() -> void:
 	if _building or built:
 		return
 	_building = true
+	Pace.build_in_play()
+	await _build_all()
+	if _building:
+		_building = false
+		Pace.built_in_play()
+	if built:
+		whole.emit()
+
+
+func _exit_tree() -> void:
+	if _building:                  # left half way: the rest is never built
+		_building = false
+		Pace.built_in_play()
+
+
+func _build_all() -> void:
 	near = Node3D.new()
 	near.name = "Near"
 	add_child(near)
@@ -182,7 +199,6 @@ func build_near() -> void:
 		return
 	LootCache.populate(near)
 	built = true
-	whole.emit()
 
 
 ## Waits until a file asked for in build_near is in, a frame at a time.
@@ -243,7 +259,9 @@ func _keep_that_day(delta: float) -> void:
 		var p := cam.global_position - global_position
 		var deep := minf(SOUTH - p.z, p.z - NORTH)
 		want = smoothstep(-2.0, 46.0, deep)
-	_indoors = move_toward(_indoors, want, delta * 1.2)
+	var jumped := cam.global_position.distance_to(_seen_from) > 20.0      # carried here, not walked
+	_seen_from = cam.global_position
+	_indoors = want if jumped else move_toward(_indoors, want, delta * 1.2)
 	if _indoors <= 0.0:
 		if _old_air and cam.environment == _old_air:
 			cam.environment = null

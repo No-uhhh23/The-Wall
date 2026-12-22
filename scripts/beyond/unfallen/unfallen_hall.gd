@@ -38,13 +38,13 @@ func build() -> void:
 	_earth()
 	await _shell()
 	_light()
-	_road()
+	await _road()
 	await Pace.rest("unfallen: road")
 	await _street()
 	await _houses()
 	await _street_life()
 	await _floor()
-	_drift()
+	await _drift()
 	await Pace.rest("unfallen: adrift")
 	_out_of_the_sun(self)
 	await _palm()
@@ -125,6 +125,7 @@ func _shell() -> void:
 	lining.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED   # no sun in here but the old one
 	lining.layers = Unfallen.SHELL_LAYER
 	add_child(lining)
+	await Pace.next("unfallen: lining")
 	await wave._loaded("lining_shape.res")
 	wave._solid("lining_shape.res", self, "stone")
 	await Pace.rest("unfallen: lining")
@@ -248,6 +249,7 @@ func _road() -> void:
 				tm.quad(q[0], q[1], q[2], q[3], "cobble", q.map(func(v: Vector3) -> Vector2: return Vector2(v.x, v.z)), [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		row = next
 		z -= 2.0
+		await Pace.rest("unfallen: paving")
 	# Kerb stones that kept their place.
 	z = Unfallen.SOUTH + 20.0
 	while z > Unfallen.NORTH:
@@ -257,6 +259,7 @@ func _road() -> void:
 				var g := wave.ground(x, z)
 				TownProps.boulder(tm, Vector3(x, g + 0.05, z), Vector3(rng.randf_range(0.25, 0.5), rng.randf_range(0.16, 0.34), rng.randf_range(0.3, 0.6)), rng.randi(), ROCK)
 		z -= rng.randf_range(2.4, 7.0)
+		await Pace.rest("unfallen: kerb")
 	tm.commit(self, "Road", false)
 
 
@@ -297,6 +300,7 @@ func _street() -> void:
 					for v: int in [0, 1, 2, 0, 2, 3]:
 						faces.append(q[v])
 			last = ring
+			await Pace.rest("unfallen: street earth")
 		# Stones and roots hang where it tore.
 		for i in 15:
 			var a := lerpf(A0, A1, (part + rng.randf()) / parts)
@@ -306,6 +310,7 @@ func _street() -> void:
 			var from := spot(a + 0.05, rng.randf_range(-3.0, 3.0), -1.0)
 			var sway := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1))
 			tm.tube([from, from + sway * 0.4 + Vector3(0, -1.3, 0), from + sway * 1.3 + Vector3(0, -2.2 - rng.randf() * 1.6, 0)], [0.09, 0.055, 0.012], "bark", 5)
+			await Pace.rest("unfallen: street stone")
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(faces)
@@ -343,16 +348,20 @@ func _houses() -> void:
 		var tm := TownMesh.new()
 		var under := maxf(float(spec.w), float(spec.d))
 		TownProps.boulder(tm, spot(a, out, -3.95), Vector3(under * 0.72, 3.2, under * 0.70), 70 + int(s[0]), SOIL)
+		await Pace.rest("unfallen: clump")
 		for k in 9:
 			var turn := TAU * k / 9.0 + rng.randf() * 0.5
 			var far := under * rng.randf_range(0.30, 0.56)
 			TownProps.boulder(tm, spot(a, out, rng.randf_range(-5.6, -3.9)) + Vector3(cos(turn), 0, sin(turn)) * far,
 				Vector3(rng.randf_range(1.2, 2.7), rng.randf_range(1.2, 2.6), rng.randf_range(1.2, 2.7)), 300 + int(s[0]) * 20 + k, SOIL if k % 3 else ROCK)
+			await Pace.rest("unfallen: clump")
 		TownProps.boulder(tm, spot(a, out + 0.6, -6.4), Vector3(under * 0.34, 2.6, under * 0.30), 90 + int(s[0]), SOIL)
+		await Pace.rest("unfallen: clump")
 		for k in 7:
 			var from := spot(a, out, -5.0) + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
 			tm.tube([from, from + Vector3(rng.randf_range(-1, 1), -2.5, rng.randf_range(-1, 1)), from + Vector3(rng.randf_range(-2, 2), -5.0 - rng.randf() * 2.0, rng.randf_range(-2, 2))], [0.13, 0.07, 0.015], "bark", 5)
 		tm.commit(self, String(s[1]) + "Ground")
+		await Pace.rest("unfallen: clump commit")
 		if s[1] == "Tipped":
 			# It landed on its side. One walks in along the wall.
 			node.basis = node.basis * Basis(Vector3.BACK, PI * 0.5)
@@ -412,10 +421,13 @@ func _street_life() -> void:
 			add_child(l)
 		a += rng.randf_range(0.62, 0.86)
 		i += 1
+		await Pace.rest("unfallen: lamp")
 	# At the sixth level place no house: a little square with a well, a tree and a bench.
 	var sq: float = LEVEL[5][0]
 	_yard(tm, sq, 5.5, 3.6)
+	await Pace.rest("unfallen: yard")
 	TownProps.well(tm, spot(sq + 0.10, 6.2, 0.0), func(_x: float, _z: float) -> float: return spot(sq, 0.0).y)
+	await Pace.rest("unfallen: well")
 	tm.commit(self, "StreetLife", true, 60.0)
 	await Pace.rest("unfallen: lamps")
 	await TownProps.grow(self, [["oak", Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3.ONE * 0.62), spot(sq - 0.13, 6.4, -0.1)), LEAF]])
@@ -430,12 +442,15 @@ func _street_life() -> void:
 		TownDetails.crates(tm, Vector3(0.6, 0.0, 0.3), rng)
 		W.basket(tm, Vector3(-0.2, 0.05, -0.9), "apple" if s[1] == "fruit" else "bread", rng)
 		tm.pop()
+		await Pace.rest("unfallen: barrow")
 	for b: float in [5.6, 11.1, 15.3]:
 		TownDetails.barrels(tm, spot(b, 2.9, 0.0), Vector3(-sin(b), 0, cos(b)), rng)
+	await Pace.rest("unfallen: barrels")
 	W.lute(tm, spot(9.95, 2.6, 0.35), facing(9.95))
 	W.boots(tm, spot(16.75, 2.2, 0.1), facing(16.75))
 	W.boots(tm, spot(16.77, 2.6, 0.1), facing(16.77) + 20.0)
 	tm.commit(self, "LeftBehind", true, 60.0)
+	await Pace.rest("unfallen: left behind")
 	_loot(self, spot(5.95, 2.4, 0.1), "mire", 1, "satchel", 2.0)
 	_loot(self, spot(11.4, 2.9, 0.1), "badlands", 2, "crate", 0.6)
 	# The end of the street, and a slab bridge across to the hand.
@@ -470,14 +485,22 @@ func _floor() -> void:
 		l.omni_range = 11.0
 		_fade(l, 90.0)
 		add_child(l)
-	TownProps.stall(tm, on.call(-13.0, 8.0), 90.0, "rations", rng)
-	TownProps.stall(tm, on.call(-14.5, -9.0), 70.0, "cloth", rng)
+		await Pace.rest("unfallen: floor lamp")
+	for s: Array in [[-13.0, 8.0, 90.0, "rations"], [-14.5, -9.0, 70.0, "cloth"]]:
+		var where: Vector3 = on.call(s[0], s[1])
+		await Pace.on_worker(func() -> void: TownProps.stall(tm, where, s[2], s[3], rng), "unfallen: stall")
 	TownDetails.sacks(tm, on.call(-17.0, 13.0), rng)
+	await Pace.rest("unfallen: sacks")
 	TownDetails.hay(tm, on.call(-28.0, 4.0), Vector3(0.3, 0, 1).normalized(), rng)
+	await Pace.rest("unfallen: hay")
 	TownProps.campfire(tm, on.call(-24.0, -14.0))
+	await Pace.rest("unfallen: campfire")
 	W.bedroll(tm, on.call(-26.5, -13.0) + Vector3(0, 0.03, 0), 40.0)
+	await Pace.rest("unfallen: bedroll")
 	W.backpack(tm, on.call(-25.4, -16.4), 200.0, rng)
+	await Pace.rest("unfallen: backpack")
 	W.cooking_pot(tm, on.call(-24.0, -14.0) + Vector3(0, 0.25, 0))
+	await Pace.rest("unfallen: cooking_pot")
 	for i in 16:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(24.0, 43.0)
@@ -485,6 +508,7 @@ func _floor() -> void:
 			continue
 		var p: Vector3 = on.call(cos(a) * r, sin(a) * r)
 		TownProps.boulder(tm, p, Vector3(rng.randf_range(0.5, 1.8), rng.randf_range(0.4, 1.1), rng.randf_range(0.5, 1.6)), rng.randi(), ROCK)
+		await Pace.rest("unfallen: floor stone")
 	tm.commit(self, "Floor", true, 70.0)
 	_loot(self, on.call(-22.0, -17.0) + Vector3(0, 0.1, 0), "highlands", 2, "satchel", 0.7)
 	_loot(self, on.call(31.0, 22.0) + Vector3(0, 0.1, 0), "deepwood", 3, "rootbound", -2.2)
@@ -524,6 +548,7 @@ func _drift() -> void:
 			7: TownDetails.barrels(tm, Vector3.ZERO, Vector3.RIGHT, rng)
 			8: tm.box(Vector3.ZERO, Vector3(1.0, 2.1, 0.09), "wood_dark", Vector3.ZERO, false)
 		tm.pop()
+		await Pace.rest("unfallen: adrift")
 	tm._shapes.clear()     # nobody can reach them, and they move
 	tm.commit(_drifting, "Things", false)
 

@@ -113,6 +113,7 @@ func _way_up() -> void:
 			5: W.wheelbarrow(tm, Vector3.ZERO, 0.0)
 		tm.pop()
 		at += rng.randf_range(14.0, 26.0)
+		await Pace.rest("unfallen: carried")
 	tm._shapes.clear()
 	tm.commit(_passage, "CarriedThings", false)
 	await Pace.rest("unfallen: way up")
@@ -227,6 +228,7 @@ func _top() -> void:
 	var tm := TownMesh.new()
 	# The bit of garden it came up with.
 	TownProps.boulder(tm, plot + Vector3(0, -2.75, 0), Vector3(8.6, 2.6, 8.2), 5, UnfallenHall.SOIL)
+	await Pace.rest("unfallen: garden")
 	var lamp := TownProps.lamp_post(tm, lamp_at, 0.0, rng)
 	# A table for five, laid out of doors, facing the Wall.
 	var t := _on(9.0, 9.0)
@@ -250,6 +252,7 @@ func _top() -> void:
 	_chair(tm, Vector3(0.3, 0, 3.4), 0.0)
 	tm.pop()
 	TownDetails.barrels(tm, barrels_at, Vector3(0.4, 0, 1).normalized(), rng)
+	await Pace.rest("unfallen: table")
 	tm.commit(self, "Garden", true, 60.0)
 	for l: Array in [[lamp, 1.8, 13.0], [t + Vector3(0, 1.6, 0), 0.9, 7.0]]:
 		var o := OmniLight3D.new()
@@ -326,6 +329,7 @@ func _under_the_curl() -> void:
 		cache.set_process(false)      # opened by hand, not by walking up to it
 		cache.kind = ""
 		_hold(root, skin, m, thing, cache, float(d[1]))
+		await Pace.rest("unfallen: drop")
 	await Pace.rest("unfallen: drops")
 
 

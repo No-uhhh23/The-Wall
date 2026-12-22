@@ -31,6 +31,7 @@ static var _t0 := 0
 static var pieces := 0          # pieces done, for the loading bar
 static var waiting := 0         # builders that still have work for later frames
 static var jobs := 0            # on_worker() jobs running
+static var in_play := 0         # places going up while the game is played
 
 
 static func begin() -> void:
@@ -40,6 +41,7 @@ static func begin() -> void:
 	_frame = -1
 	waiting = 0
 	jobs = 0
+	in_play = 0
 
 
 ## The screen is lifting: leftover work keeps being sliced, more thinly.
@@ -51,7 +53,25 @@ static func end() -> void:
 ## Nobody is building any more: rest() stops waiting altogether.
 static func finish() -> void:
 	screen = false
-	active = false
+	active = in_play > 0
+
+
+## Building while the game is being played (a place that goes up when the player
+## comes near): between build_in_play() and built_in_play() rest() slices the
+## work as it does behind a loading screen, only thinner. Call the second one
+## in every case, also when the builder leaves the tree half way.
+static func build_in_play() -> void:
+	in_play += 1
+	if not active and OS.get_environment("LOAD_PACE") != "0":
+		active = true
+		budget = PLAY_BUDGET_USEC
+		_frame = -1
+
+
+static func built_in_play() -> void:
+	in_play = maxi(in_play - 1, 0)
+	if in_play == 0 and not screen and waiting == 0:
+		active = false
 
 
 ## The signal to hang scene plug-ins on: a scene that builds over several
