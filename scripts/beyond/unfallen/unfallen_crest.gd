@@ -13,15 +13,15 @@ const RIDE_SECONDS := 17.0
 const TOP := Unfallen.CREST
 ## Middle of the way up (tools/unfallen/inside.py shaft_path).
 const WAY: Array[Vector3] = [
-	Vector3(0.0, 262.0, -190.0), Vector3(0.3, 288.1, -191.0), Vector3(6.5, 337.3, -210.0), Vector3(14.2, 380.4, -205.3),
-	Vector3(24.0, 423.9, -198.0), Vector3(35.8, 467.4, -186.9), Vector3(49.3, 510.9, -173.1), Vector3(64.4, 554.3, -158.3),
-	Vector3(80.9, 597.8, -144.0), Vector3(98.6, 641.3, -131.5), Vector3(117.4, 684.8, -118.2), Vector3(137.0, 728.3, -105.2),
-	Vector3(157.4, 771.7, -92.9), Vector3(178.2, 815.2, -83.5), Vector3(199.1, 858.7, -75.1), Vector3(219.7, 902.2, -66.9),
-	Vector3(241.0, 945.7, -57.3), Vector3(264.0, 989.1, -45.5), Vector3(288.3, 1032.6, -29.6), Vector3(313.3, 1076.1, 3.9),
-	Vector3(338.1, 1119.6, 41.1), Vector3(360.7, 1162.4, 67.4), Vector3(407.3, 1216.1, 73.9), Vector3(409.6, 1279.9, 74.1)]
+	Vector3(0.0, 262.0, -190.0), Vector3(0.3, 288.1, -191.0), Vector3(6.5, 337.3, -210.0), Vector3(14.2, 380.4, -205.2),
+	Vector3(24.1, 423.9, -197.9), Vector3(35.9, 467.4, -186.8), Vector3(49.4, 510.9, -173.1), Vector3(64.5, 554.3, -158.2),
+	Vector3(81.0, 597.8, -144.0), Vector3(98.7, 641.3, -131.5), Vector3(117.5, 684.8, -118.2), Vector3(137.2, 728.3, -105.2),
+	Vector3(157.6, 771.7, -92.8), Vector3(178.4, 815.2, -83.5), Vector3(199.3, 858.7, -75.1), Vector3(219.9, 902.2, -66.9),
+	Vector3(241.2, 945.7, -57.3), Vector3(264.2, 989.1, -45.5), Vector3(288.5, 1032.6, -29.6), Vector3(313.5, 1076.1, 3.9),
+	Vector3(338.4, 1119.6, 41.1), Vector3(360.9, 1162.4, 67.4), Vector3(407.5, 1216.2, 73.9), Vector3(409.8, 1280.0, 74.1)]
 ## Where the current starts, in the palm, and where it lets go on the crest.
 const FOOT := Vector3(-2.0, 209.6, -190.0)
-const LANDING := Vector3(409.6, 1282.3, 81.0)
+const LANDING := Vector3(409.8, 1282.4, 81.0)
 ## The drops that hang over the way in: [local place, size, what is in it, theme, tier]
 const DROPS := [
 	[Vector3(-9.0, 1.9, 92.0), 1.5, "lantern", "vale", 1], [Vector3(14.0, 2.1, 104.0), 1.7, "book", "highlands", 2],

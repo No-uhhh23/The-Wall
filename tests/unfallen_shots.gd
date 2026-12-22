@@ -6,10 +6,13 @@ extends SceneTree
 const VIEWS := {     # eye, target (in the wave's own frame), field of view
 	"mouth": [Vector3(3, 92.2, 92), Vector3(-2, 112, 20), 75.0],
 	"road": [Vector3(3.5, 92.6, 8), Vector3(-8, 97, -40), 75.0],
-	"wall": [Vector3(6, 98.0, -92), Vector3(-13, 100.0, -99), 75.0],
+	"wall": [Vector3(2.0, 99.6, -92), Vector3(-9, 99.2, -100), 75.0],
+	"runner": [Vector3(0, 0, 0), Vector3(0, 0, 0), 65.0],
+	"courser": [Vector3(0, 0, 0), Vector3(0, 0, 0), 70.0],
 	"enter": [Vector3(-1, 101.8, -141), Vector3(3, 122, -190), 85.0],
 	"hall": [Vector3(-36, 103, -166), Vector3(6, 150, -196), 85.0],
 	"up": [Vector3(-14, 101.7, -176), Vector3(0, 220, -192), 90.0],
+	"under": [Vector3(-20, 101.7, -155), Vector3(-26, 118, -185), 80.0],
 	"street": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
 	"tipped": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
 	"square": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
@@ -19,6 +22,9 @@ const VIEWS := {     # eye, target (in the wave's own frame), field of view
 	"crest": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
 	"table": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
 	"drop": [Vector3(-7, 92, 96), Vector3(-9.3, 91.8, 91), 70.0],
+	"sunscar": [Vector3(1528, 35, 2127), Vector3(-160, 560, 0), 62.0],     # from afar, with no land between
+	"deepwood": [Vector3(-240, 22, 890), Vector3(-60, 640, 0), 80.0],
+	"behind": [Vector3(40, 55, -1230), Vector3(0, 620, 0), 80.0],
 	"north": [Vector3(3, 48, -575), Vector3(0, 62, -500), 80.0],
 }
 
@@ -65,6 +71,11 @@ func _run() -> void:
 	var top: Vector3 = u.CREST
 	v["crest"] = [top + Vector3(17, 4.3, 17.4), top + Vector3(-8, 1.9, -2.6), 75.0]
 	v["table"] = [top + Vector3(4, 2.5, 1.4), top + Vector3(12, -0.6, 36.4), 75.0]
+	for m: MeshInstance3D in h.runners.get_children():
+		if m.position.z > -130.0 and m.position.z < 0.0:
+			var side := signf(m.position.x)
+			var what := "courser" if m.mesh.resource_path.ends_with("_6.res") else "runner"
+			v[what] = [m.position + Vector3(-side * 3.6, 1.6, 2.6), m.position + Vector3(0, 1.0, 0), 65.0]
 	v["street"] = [h.spot(4.05, 0.5, 1.7), h.spot(4.75, 1.5, 1.4), 80.0]
 	v["tipped"] = [h.spot(6.75, -1.0, 1.7), h.spot(7.4, 3.0, 2.4), 80.0]
 	v["square"] = [h.spot(13.6, -1.5, 1.7), h.spot(14.25, 3.5, 1.3), 80.0]
