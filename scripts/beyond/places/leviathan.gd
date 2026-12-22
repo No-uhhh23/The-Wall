@@ -25,7 +25,7 @@ func build() -> void:
 	bone.set_shader_parameter("cracked", 0.2)
 	var y := g(0, -34.0)
 	# The skull, jaw open on the ground: the way in is between the teeth.
-	_piece("skull", bone, Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, 0.14) * Basis.from_scale(Vector3(1.15, 1.35, 1.25) * SKULL), Vector3(0, y - 2.5, -34.0)), true)
+	_piece("place_leviathan_skull", bone, Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, 0.14) * Basis.from_scale(Vector3(1.15, 1.35, 1.25) * SKULL), Vector3(0, y - 2.5, -34.0)), true)
 	await breathe()
 	for i in N:
 		var f := i / float(N - 1)
@@ -71,7 +71,7 @@ func build() -> void:
 func _spine(f: float) -> Vector3:
 	var z := lerpf(-28.0, 62.0, f)
 	var x := 9.0 * pow(maxf(f - 0.45, 0.0) / 0.55, 2.0) + sin(f * 5.0) * 0.7
-	var h := lerpf(9.0, 0.35, smoothstep(0.30, 0.86, f)) + 2.8 * sin(clampf(f / 0.55, 0.0, 1.0) * PI)
+	var h := lerpf(9.0, 0.35, smoothstep(0.30, 0.86, f)) + 2.8 * sin(clampf(f / 0.55, 0.0, 1.0) * PI) - 4.0 * smoothstep(0.14, 0.0, f)      # down to the joint of the skull
 	return Vector3(x, g(x, z) + h, z)
 
 

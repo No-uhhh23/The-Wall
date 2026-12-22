@@ -41,7 +41,7 @@ func build() -> void:
 		var a := i * 2.39996
 		var r := sqrt(maxf(0.0, 1.0 - y * y))
 		var at := NECK + Vector3(cos(a) * r * 14.5, 12.0 + y * 8.5, sin(a) * r * 11.5 + 5.0)
-		if at.z < 1.0 and at.y < NECK.y + 10.5:
+		if at.z < 5.0 and at.y < NECK.y + 13.0 - minf(at.z, 0.0) * 0.45:       # lifted well clear of her face
 			continue
 		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(2.7, 4.0)), at), tints[i % 4]])
 	for i in 26:                              # ferns and seedlings between her roots
@@ -55,6 +55,7 @@ func build() -> void:
 	await TownProps.grow(self, field)
 	for q: Vector3 in [Vector3(0, 30, 2), Vector3(0, 26, -10)]:
 		_leaves.append(_fall(q, 90 if q.z > 0.0 else 150, q.z > 0.0))
+	lamp(NECK + Vector3(-3.5, -4.5, -9.5), Color(1.0, 0.80, 0.55), 5.5, 15.0)       # the day coming back up off the leaves
 	_hold = lamp(Vector3(0, 3.9, -13.6), Color(1.0, 0.78, 0.42), 0.9, 9.0)
 	_offerings()
 	put("Offerings", 160.0)
@@ -160,7 +161,7 @@ func _offerings() -> void:
 			for k in rng.randi_range(2, 4):                    # candles, melted into each other
 				var q := p + Vector3(rng.randf_range(-0.17, 0.17), 0, rng.randf_range(-0.17, 0.17))
 				var h := rng.randf_range(0.09, 0.30)
-				tm.lathe(q - Vector3(0, 0.03, 0), [Vector2(0.075, 0.0), Vector2(0.05, 0.04), Vector2(0.034, 0.07), Vector2(0.032, h), Vector2(0.026, h + 0.02), Vector2(0.0, h + 0.008)], 9, "cloth_bed")
+				tm.lathe(q - Vector3(0, 0.03, 0), [Vector2(0.075, 0.0), Vector2(0.05, 0.04), Vector2(0.034, 0.07), Vector2(0.032, h), Vector2(0.026, h + 0.02), Vector2(0.0, h + 0.008)], 9, "tallow")
 				if k < 2:
 					tm.flame(q + Vector3(0, h - 0.02, 0), 0.05, 0.11)
 	for q: Vector3 in [Vector3(-6.5, 0.6, -18.2), Vector3(7.2, 0.6, -17.4)]:

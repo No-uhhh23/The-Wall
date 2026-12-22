@@ -193,7 +193,7 @@ void fragment() {
 		vec2 s = 1.0 / (world_size + 4.0);
 		// Steepness from the two slope channels only: the third has 8 bits for
 		// a value that hardly leaves 1, so its steps cut the ground into squares.
-		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6).rg * 2.0 - 1.0;
+		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
 	}
@@ -289,6 +289,14 @@ void fragment() {
 	if (shore > 0.0) {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
+		// The Wreckers' Shore keeps the marks of the tide: ripples, bent and broken up.
+		float rip = wc.w * (1.0 - rockiness) * (1.0 - smoothstep(25.0, 90.0, dist)) * smoothstep(0.35, 0.6, nm.b + (nb.g - 0.5) * 0.5);
+		if (rip > 0.01) {
+			vec2 lay = normalize(vec2(0.35, 1.0) + (nb.rb - 0.5) * 1.6);
+			float ph = dot(p.xz, lay) * 13.0 + nm.r * 26.0 + nf.r * 3.0;
+			sand.n = normalize(sand.n + vec3(lay.x, 0.0, lay.y) * cos(ph) * 0.55 * rip);
+			sand.albedo *= 1.0 + (sin(ph) * 0.28 + 0.06) * rip;
+		}
 		g = hblend(g, sand, shore * (1.0 - rockiness), blend_sharpness);
 		wet = max(wet, wc.w * (1.0 - rockiness) * max(smoothstep(1.5, 0.5, p.y + jitter * 0.8) * 0.8, 0.30 * smoothstep(0.42, 0.62, nb.r)));      // the sea's edge, and hollows that never dry
 	}
@@ -301,6 +309,10 @@ void fragment() {
 			float w = bw_at(wa, wb, wc, i);
 			if (w > w1) { w1 = w; b1 = i; }
 		}
+		// What belongs to one rock only fades out before the next one begins.
+		float sure = 0.0;
+		for (int i = 0; i < BIOMES; i++) if (i != b1) sure = max(sure, bw_at(wa, wb, wc, i));
+		sure = smoothstep(0.02, 0.40, w1 - sure);
 		// Strata: bands that follow height but rise, sag and fade along the
 		// mountain, so no two faces carry the same stripes.
 		// They lie nearly level: only slow noise over the ground plan bends them.
@@ -310,7 +322,7 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety * sure;
 			if (alt > 0.02) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
@@ -337,14 +349,14 @@ void fragment() {
 			float w = bw_at(wa, wb, wc, i);
 			if (i != b1 && w > w2) { w2 = w; b2 = i; }
 		}
-		if (far < 1.0 && w2 > 0.12 && ROCK_OF[b2] != ROCK_OF[b1]) {
-			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile, vec2(2.1, 7.7), detail, normal_strength);
+		if (w2 > 0.06 && ROCK_OF[b2] != ROCK_OF[b1]) {
+			Surf rb = rock_tri(ROCK_OF[b2], p, dpx, dpy, wn, rock_tile * (far < 0.5 ? 1.0 : 4.0), vec2(2.1, 7.7), detail, normal_strength);
 			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
 		}
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
-		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(700.0, 1200.0, dist));
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(700.0, 1200.0, dist)) * sure;
 		if (cr > 0.01) {
 			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
 			vec3 tilt = big.n - wn * dot(big.n, wn);

@@ -95,7 +95,7 @@ func _offerings() -> void:
 				for k in 3:
 					var q := p + Vector3(rng.randf_range(-0.18, 0.18), 0, rng.randf_range(-0.18, 0.18))
 					var h := rng.randf_range(0.08, 0.26)
-					tm.lathe(q - Vector3(0, 0.03, 0), [Vector2(0.075, 0.0), Vector2(0.05, 0.04), Vector2(0.034, 0.07), Vector2(0.032, h), Vector2(0.026, h + 0.02), Vector2(0.0, h + 0.008)], 9, "cloth_bed")
+					tm.lathe(q - Vector3(0, 0.03, 0), [Vector2(0.075, 0.0), Vector2(0.05, 0.04), Vector2(0.034, 0.07), Vector2(0.032, h), Vector2(0.026, h + 0.02), Vector2(0.0, h + 0.008)], 9, "tallow")
 					if k == 0:
 						tm.flame(q + Vector3(0, h - 0.02, 0), 0.05, 0.11)
 			3: tm.pot("jar", p, 720 + i, rng.randf_range(0.6, 0.9), {"plant": "flowers"}, rng.randf() * TAU)

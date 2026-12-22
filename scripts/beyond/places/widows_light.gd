@@ -70,7 +70,7 @@ func build() -> void:
 		return "Turn the lamp out to sea" if _to_sea <= 0.0 else "", _turn)
 
 
-## Where the stair's inner edge runs. It leaves the wall before the top and
+## Where the stair's inner edge runs. It leaves the wall's side before the top and
 ## comes up outside the gallery: under it there is no room for a head.
 func _inner(h: float) -> float:
 	var r := _r(h) - 0.35 if h > 0.8 else FOOT + 0.2
@@ -84,8 +84,9 @@ func _stairs() -> void:
 		var f := float(i) / (n - 1)
 		var h := lerpf(0.25, TALL + 0.16, f)
 		var a := -0.35 + TURNS * TAU * f
-		var inner := _inner(h)
-		var wide := 2.05
+		var inner := _r(h) - 0.35 if h > 0.8 else FOOT + 0.2       # every tread is let into the wall
+		var stand := _inner(h) - inner
+		var wide := 2.05 + stand
 		var d := Vector3(sin(a), 0, -cos(a))
 		var lean := Vector3(0.5, 0, 0.3) * pow(h / TALL, 2.0)
 		var mid := Vector3(0, _base + h, 0) + lean + d * (inner + wide * 0.5)
@@ -94,13 +95,12 @@ func _stairs() -> void:
 		tm.box(Vector3(0, -0.11 + rng.randf_range(-0.012, 0.012), 0), Vector3(deep * 0.98, 0.22, wide + rng.randf_range(-0.08, 0.05)), "light_step", Vector3(0, rng.randf_range(-2.0, 2.0), rng.randf_range(-0.8, 0.8)), false)
 		if h < 3.4:                        # the first ones stand on a footing
 			tm.box(Vector3(0, -0.22 - (h + 0.6) * 0.5, 0), Vector3(deep * 0.98, h + 0.6, wide - 0.12), "light_stone", Vector3.ZERO, false)
-		elif i % 3 == 0:                   # a stone bracket under every third
-			tm.push_at(Vector3(0, -0.22, wide * 0.15))
+		elif i % 2 == 0:                   # a stone bracket under every other one
+			tm.push_at(Vector3(0, -0.22, wide * 0.5 - 0.87))
 			tm.lathe(Vector3(0, -0.62, 0.45), [Vector2(0.0, 0.0), Vector2(0.10, 0.02), Vector2(0.20, 0.30), Vector2(0.26, 0.62)], 8, "light_step", Vector3(0, 0, -0.3))
 			tm.pop()
-			var gap := inner - _r(h)
-			if gap > 0.2:                  # a raking timber back to the wall, where the stair stands off it
-				beam([Vector3(0, -0.30, 0.2), Vector3(0, -1.3 - gap, 1.4 + gap)], 0.20, 0.20, "wreck_rib")
+			if stand > 0.25:               # and a raking timber where they reach far out
+				beam([Vector3(0, -0.24, -wide * 0.5 + 0.35), Vector3(0, -1.0 - stand * 0.8, wide * 0.5 - 0.42)], 0.20, 0.20, "wreck_rib", Vector3.RIGHT)
 		tm.pop()
 		if i % 24 == 23:
 			await breathe()
@@ -116,7 +116,7 @@ func _stairs() -> void:
 		var inner := _inner(h)
 		var lean := Vector3(0.5, 0, 0.3) * pow(h / TALL, 2.0)
 		var d := Vector3(sin(a), 0, -cos(a))
-		var p := Vector3(0, _base + h, 0) + lean + d * (inner - 0.3)
+		var p := Vector3(0, _base + h, 0) + lean + d * (minf(inner, _r(h)) - 0.3)
 		var q := Vector3(0, _base + h, 0) + lean + d * (inner + 2.05)
 		if not last.is_empty():
 			for v: Vector3 in [last[0], last[1], q, last[0], q, p]:

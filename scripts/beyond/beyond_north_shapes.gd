@@ -75,9 +75,9 @@ static func _one_fungus(parts: Array, rng: RandomNumberGenerator, foot: Vector3,
 static func salt_chimney(seed_value: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var white := Color(0.95, 0.93, 0.92)
-	var rose := Color(0.9, 0.72, 0.7)
-	var grey := Color(0.72, 0.72, 0.78)
+	var white := Color(0.72, 0.69, 0.69)
+	var rose := Color(0.70, 0.54, 0.53)
+	var grey := Color(0.50, 0.50, 0.57)
 	var parts := []
 	for k in 3 + seed_value % 3:
 		var size := 1.0 if k == 0 else rng.randf_range(0.2, 0.6)
@@ -129,7 +129,7 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 			for t: float in [0.35, 0.62]:
 				rim.append(a.lerp(b, t) + (Vector2(0, 0.5 * tall) - a.lerp(b, 0.5)) * rng.randf_range(-0.03, 0.09))
 		var n := rim.size()
-		var bands := [[-0.5, 0.975, Color(0.78, 0.74, 0.76)], [-0.36, 1.0, Color(0.88, 0.76, 0.74)], [0.05, 0.985, Color(0.76, 0.74, 0.78)], [0.36, 1.0, Color(0.95, 0.92, 0.91)], [0.5, 0.975, Color(0.97, 0.95, 0.94)]]
+		var bands := [[-0.5, 0.975, Color(0.52, 0.48, 0.52)], [-0.36, 1.0, Color(0.66, 0.53, 0.52)], [0.05, 0.985, Color(0.50, 0.48, 0.54)], [0.36, 1.0, Color(0.70, 0.67, 0.67)], [0.5, 0.975, Color(0.74, 0.71, 0.71)]]
 		var mid := Vector2(0, 0.5 * tall)
 		var at := func(b: Array, i: int) -> Vector3:
 			var q: Vector2 = mid + ((rim[i % n] as Vector2) - mid) * float(b[1])
@@ -163,7 +163,7 @@ static func salt_plates(seed_value: int, mat: Material) -> ArrayMesh:
 				else:
 					tri.call(a0, a1, b0, c); tri.call(a1, b1, b0, c); tri.call(b0, b1, heart, c)
 	st.index()
-	var crust := BeyondShapes.lathe([[-0.35, 4.4, Color(0.80, 0.78, 0.82)], [0.02, 3.6, Color(0.93, 0.91, 0.90)], [0.16, 2.2, Color(0.95, 0.93, 0.92)], [0.26, 0.8, Color(0.95, 0.93, 0.92)]], 17, seed_value + 5, 0.6)
+	var crust := BeyondShapes.lathe([[-0.35, 4.4, Color(0.55, 0.53, 0.58)], [0.02, 3.6, Color(0.70, 0.67, 0.67)], [0.16, 2.2, Color(0.72, 0.69, 0.69)], [0.26, 0.8, Color(0.72, 0.69, 0.69)]], 17, seed_value + 5, 0.6)
 	return BeyondShapes.compose([[st.commit(), Vector3.ZERO, mat], [crust, Vector3.ZERO, mat]])
 
 

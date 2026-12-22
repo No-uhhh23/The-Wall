@@ -102,7 +102,11 @@ func build() -> void:
 	_boat(Vector3(-13, 0.0, -31), -130.0)
 	await breathe()
 	_litter()
+	await breathe()
+	_tide()
 	put("Litter", 260.0)
+	await breathe()
+	_pools()
 	await breathe()
 	_bell_frame()
 	boulders([[24, -47, 1.1], [27, -44, 0.6], [-52, 22, 1.4], [-49, 25, 0.7], [55, 8, 1.2], [57, 12, 0.5], [-22, 57, 1.0]])
@@ -377,6 +381,113 @@ func _litter() -> void:
 	_anchor(Vector3(-3.5, 0, -17), 35.0)
 	for c: Array in [[-23.5, 13.0, 0.0], [-24.8, 11.8, 1.45], [25.0, 21.0, 1.5], [-33.0, -20.0, 1.4], [-12.5, 9.5, 0.08]]:
 		_cask(Vector3(c[0], g(c[0], c[1]), c[1]), c[2])
+
+
+## What the tide drew between the ships: wrack lines, ropes, and the bones of
+## hulls that are nearly gone, so that one wreck leads to the next.
+func _tide() -> void:
+	var lines := [[Vector2(-9, 6), Vector2(-24, -4), Vector2(-40, -6)], [Vector2(-40, -24), Vector2(-33, -34), Vector2(-30, -44)], [Vector2(2, 14), Vector2(18, 20), Vector2(30, 26)], [Vector2(32, 22), Vector2(41, 4), Vector2(39, -12)], [Vector2(-20, -40), Vector2(2, -36), Vector2(26, -26)], [Vector2(0, 36), Vector2(6, 48), Vector2(1, 56)]]
+	for l: Array in lines:
+		var long: float = l[0].distance_to(l[1]) + l[1].distance_to(l[2])
+		for i in int(long * 2.6):
+			var f := rng.randf()
+			var p: Vector2 = l[0].lerp(l[1], f).lerp(l[1].lerp(l[2], f), f) + Vector2(rng.randfn(0.0, 0.7), rng.randfn(0.0, 0.7)) + Vector2(sin(f * 19.0), cos(f * 14.0)) * 1.1
+			if rng.randf() < 0.80:
+				_weed(p)
+			elif rng.randf() < 0.5:
+				tm.blob(Vector3(p.x, g(p.x, p.y) + 0.01, p.y), Vector3(0.09, 0.05, 0.12) * rng.randf_range(0.6, 1.6), "kelp", 7, 5)
+		# half-sunk frames and boards on the way
+		for i in 4:
+			var f := (i + rng.randf_range(0.2, 0.8)) / 4.0
+			var p: Vector2 = l[0].lerp(l[1], f).lerp(l[1].lerp(l[2], f), f) + Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-2.0, 2.0))
+			var at := Vector3(p.x, g(p.x, p.y), p.y)
+			var a := rng.randf() * TAU
+			var d := Vector3(cos(a), 0, sin(a))
+			if i % 2 == 0:
+				for k in 3:
+					var o := at + d.cross(Vector3.UP) * k * 1.15
+					o.y = g(o.x, o.z)
+					var tall := rng.randf_range(0.5, 1.5)
+					beam([o - Vector3(0, 0.4, 0), o + d * 0.22 + Vector3(0, tall * 0.55, 0), o + d * 0.10 + Vector3(0, tall, 0)], 0.19, 0.22, "wreck_rib", d, 0.6)
+			else:
+				beam([at - d * 1.6 - Vector3(0, 0.25, 0), at + Vector3(0, 0.05, 0), at + d * 1.7 + Vector3(0, 0.34, 0)], rng.randf_range(0.25, 0.4), 0.07, "wreck_wood", Vector3(0.25, 1, 0))
+	# The great ship's cable, run out to her anchor and never taken in; and a lost net-rope.
+	for r: Array in [[Vector2(-3.9, -14.2), Vector2(-9.0, -5.0), Vector2(-3.0, 3.0), Vector2(-14.0, 9.0), Vector2(-10.5, 13.5)], [Vector2(31, -16), Vector2(24, -6), Vector2(31, 3), Vector2(24, 12), Vector2(28, 21)]]:
+		var pts: Array = []
+		var thick: Array = []
+		for k in 61:
+			var u := k / 60.0 * (r.size() - 1)
+			var i := mini(int(u), r.size() - 2)
+			var q: Vector2 = (r[i] as Vector2).cubic_interpolate(r[i + 1], r[maxi(i - 1, 0)], r[mini(i + 2, r.size() - 1)], u - i)
+			pts.append(Vector3(q.x, g(q.x, q.y) + 0.035 + 0.05 * sin(k * 0.8), q.y))
+			thick.append(0.065)
+		tm.tube(pts, thick, "wreck_rope", 7)
+
+
+## A thrown-down hank of kelp: a few long blades lying every way.
+func _weed(at: Vector2) -> void:
+	for k in rng.randi_range(2, 4):
+		var a := rng.randf() * TAU
+		var bend := rng.randf_range(-1.6, 1.6)
+		var long := rng.randf_range(0.35, 1.1)
+		var w := rng.randf_range(0.03, 0.07)
+		var last: Array = []
+		var q := at
+		for j in 5:
+			var f := j / 4.0
+			var d := Vector2.from_angle(a + bend * f)
+			var side := d.orthogonal() * w * sin((0.15 + f * 0.85) * PI * 0.95)
+			var y := 0.03 + 0.05 * absf(sin(f * 5.0 + k)) + 0.015 * k
+			var l := Vector3(q.x + side.x, g(q.x, q.y) + y, q.y + side.y)
+			var r := Vector3(q.x - side.x, g(q.x, q.y) + y - 0.012, q.y - side.y)
+			if j > 0:
+				tm.quad(last[0], last[1], r, l, "kelp", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+				tm.quad(last[1], last[0], l, r, "kelp", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+			last = [l, r]
+			q += d * long / 4.0
+
+
+## Water the sea forgot, in the scour beside each hull and along the hollows.
+func _pools() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p: Array in [[-1.0, 10.0, 5.5, 2.4, 0.7], [-27.0, 16.0, 4.0, 2.6, 0.2], [-33.0, -11.0, 6.0, 2.2, 1.2], [-20.0, -27.0, 4.4, 2.8, 0.4], [12.0, -14.0, 6.5, 3.0, 2.5], [28.0, 12.0, 5.0, 2.4, 1.1], [41.0, 24.0, 4.2, 2.8, 0.3], [14.0, 34.0, 6.0, 2.6, 2.8], [-8.0, 47.0, 4.5, 3.0, 1.9], [44.0, -8.0, 5.0, 2.2, 1.7], [-46.0, -34.0, 5.0, 2.6, 0.9], [15.0, 6.0, 2.6, 1.6, 0.5], [-8.0, -24.0, 2.4, 1.5, 2.0], [20.0, -28.0, 2.8, 1.4, 0.1]]:
+		var mid := Vector3(p[0], 0, p[1])
+		var low := INF
+		for k in 12:
+			low = minf(low, g(mid.x + cos(k * 0.52) * 1.2, mid.z + sin(k * 0.52) * 1.2))
+		var seed_ := rng.randf() * 9.0
+		const N := 40
+		var rings := [[0.0, 1.0], [0.72, 1.0], [0.90, 0.75], [1.0, 0.0]]
+		var at := func(j: int, i: int) -> Vector3:
+			var a := TAU * i / N
+			var r: float = rings[j][0] * (1.0 + 0.20 * sin(a * 2.0 + seed_) + 0.13 * sin(a * 3.0 - seed_ * 2.0) + 0.06 * sin(a * 7.0 + seed_))
+			var o := Vector2(cos(a) * float(p[2]), sin(a) * float(p[3])).rotated(p[4]) * r
+			var x := mid.x + o.x
+			var z := mid.z + o.y
+			return Vector3(x, g(x, z) + 0.035, z)
+		for j in 3:
+			for i in N:
+				for c: Array in [[j, i], [j + 1, i], [j + 1, (i + 1) % N], [j, i], [j + 1, (i + 1) % N], [j, (i + 1) % N]]:
+					st.set_color(Color(1, 1, 1, rings[c[0]][1]))
+					st.set_normal(Vector3.UP)
+					st.add_vertex(at.call(c[0], c[1]))
+	st.index()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.10, 0.13, 0.15, 0.90)
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.04
+	m.metallic = 0.75
+	m.metallic_specular = 0.9
+	var mi := MeshInstance3D.new()
+	mi.name = "Pools"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 320.0
+	add_child(mi)
 
 
 func _cask(at: Vector3, tip: float) -> void:

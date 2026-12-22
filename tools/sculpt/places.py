@@ -30,15 +30,15 @@ def mother_head():
     add(L([(0, -.42, -.16, .34, .34, .34), (0, -1.05, -.22, .32, .33, .33), (0, -1.7, -.24, .42, .42, .42)]), .14)                     # neck
     add(Ball((.335, -.06, .50), (.20, .15, .19)), .14)                                                                                # cheekbone
     add(L([(.05, .375, .775, .05, .045, .05), (.22, .390, .74, .07, .05, .055), (.41, .315, .61, .06, .045, .05), (.55, .19, .43, .03, .03, .03)]), .07)   # brow
-    add(Ball((.27, .13, .80), (.17, .10, .13)), .07, True); add(Ball((.265, .12, .615), (.150, .118, .125)), .02)                      # the eye, closed
+    add(Ball((.27, .13, .80), (.19, .125, .16)), .05, True); add(Ball((.265, .12, .600), (.150, .118, .125)), .015)                      # the eye, closed
     lash = [(.125, .115, .735), (.19, .072, .755), (.27, .055, .755), (.35, .072, .725), (.415, .125, .665)]
-    for p, q in zip(lash[:-1], lash[1:]): add(Rod(p, q, .010), .008, True)
+    for p, q in zip(lash[:-1], lash[1:]): add(Rod(p, q, .024), .012, True)
     for p, q in zip(lash[:-1], lash[1:]): add(Rod(A(p) - A([0, .022, -.004]), A(q) - A([0, .022, -.004]), .013), .012)
     add(L([(0, .33, .76, .055, .05, .05), (0, .14, .83, .055, .055, .06), (0, -.03, .915, .070, .065, .075), (0, -.10, .92, .080, .05, .07), (0, -.145, .83, .07, .03, .05)]), .05)   # nose
     add(Ball((.075, -.105, .84), (.045, .042, .06)), .03); add(Ball((.040, -.150, .87), (.022, .018, .03)), .01, True)
     add(L([(0, -.315, .795, .055, .034, .034), (.045, -.300, .79, .05, .034, .03), (.13, -.325, .745, .045, .025, .02), (.205, -.355, .665, .015, .01, .01)]), .02)       # lips
     add(L([(0, -.415, .785, .08, .045, .04), (.10, -.405, .75, .06, .036, .03), (.20, -.36, .665, .015, .01, .01)]), .02)
-    add(L([(0, -.362, .85, .04, .008, .008), (.11, -.355, .80, .04, .008, .008), (.215, -.350, .69, .02, .007, .007)]), .010, True)
+    add(L([(0, -.362, .85, .06, .022, .05), (.11, -.355, .80, .05, .020, .05), (.225, -.345, .69, .025, .014, .03)]), .012, True)
     add(Ball((0, -.225, .86), (.022, .055, .02)), .03, True)                                                                         # the dip under the nose
     for k in range(11):                                                                                                               # her hair is roots, drawn back from the brow
         th = np.radians(26 + k * 14.5); s, c = np.sin(th), np.cos(th); r = .085 + .025 * (k % 3); e = .16 * ((k * 5) % 4)
@@ -173,6 +173,29 @@ def mask(kind):
     return mesh(a, .0165, (-.02, -1.35, -.72), (.80, 1.06, .75), relief, True, soft=.55)
 
 
+# --- the Salt Leviathan's skull: the old one (monuments.py) made whole behind, for you walk out under it ---
+
+def leviathan_skull():
+    got = []; keep = monuments.mesh
+    monuments.mesh = lambda *x, **k: got.append((x, k))
+    try: monuments.skull()
+    finally: monuments.mesh = keep
+    (a, h, lo, hi, relief, *rest), kw = got[0]; add = lambda s, k=.05, cut=False: a.add("b", s, k, cut=cut)
+    path(add, [(0, 1.66, .10, .05), (0, 1.76, -.30, .075), (0, 1.74, -.66, .085), (0, 1.58, -.98, .07)], .06)                          # the crest along the top
+    path(add, [(0, 1.60, -.98, .075), (.26, 1.54, -.92, .080), (.50, 1.32, -.80, .080), (.60, 1.02, -.66, .075), (.54, .72, -.56, .085), (.46, .52, -.50, .06)], .05)   # and the ridge the neck pulled on
+    add(Ball((.66, 1.20, -.40), (.20, .27, .26)), .07, True)                                                                         # sunken temples
+    add(Ball((.27, 1.20, -1.10), (.19, .24, .17)), .07, True); add(Ball((.30, .78, -.98), (.16, .15, .18)), .06, True)                # hollows either side of the joint
+    add(L([(0, .98, -.80, .27, .24, .24), (0, .96, -1.02, .23, .20, .20), (0, .94, -1.20, .26, .20, .12)]), .08)                       # where the neck sat
+    add(Ball((.13, .90, -1.24), (.11, .13, .09)), .03); add(Ball((0, 1.04, -1.30), (.10, .085, .22)), .03, True)
+    add(L([(.57, .92, -.40, .075, .12, .14), (.58, .62, -.24, .070, .17, .20), (.54, .36, -.08, .070, .15, .18)]), .07)               # the jaw's own blade
+    add(Ball((.655, .60, -.16), (.05, .13, .12)), .05, True)
+    path(add, [(.05, 1.50, -1.12, .020), (.16, 1.36, -1.08, .024), (.14, 1.18, -1.12, .02), (.27, 1.02, -1.06, .012)], .012)
+    def more(ax, F):
+        X, Y, Z = grid(ax); back = ss(-.2, -.6, Z)
+        return relief(ax, F) + back * (cracks(ax, 1.5, 41, .045) * -.9 + noise(ax, 9, 43, 3) * .012)
+    return keep(a, h, (lo[0], lo[1], -1.42), hi, more, *rest, **kw)
+
+
 # --- the Mirror Door: a frame of salt, two figures who lean their foreheads together over it. One unit = a metre ---
 
 def door_frame():
@@ -221,7 +244,7 @@ def sleeper():
     return mesh(a, .032, (-3.3, -.30, -1.15), (2.75, 1.45, 2.05), relief, soft=.65)
 
 
-ALL = {"mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 60000, 3200), "mother_hand": (mother_hand, 22000, 1200),
+ALL = {"leviathan_skull": (leviathan_skull, 52000, 2600), "mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 60000, 3200), "mother_hand": (mother_hand, 22000, 1200),
        "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "mask0": (lambda: mask("laugh"), 9000, 260), "mask1": (lambda: mask("weep"), 9000, 260), "mask2": (lambda: mask("blank"), 8000, 260),
        "door_frame": (door_frame, 34000, 1600), "sleeper": (sleeper, 60000, 3200),
        "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400)}
