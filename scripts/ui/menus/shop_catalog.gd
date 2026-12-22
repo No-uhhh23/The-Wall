@@ -12,6 +12,10 @@ extends RefCounted
 ## Shop keys:
 ##   id, keeper (name), title (shown under the name), greeting,
 ##   building (marker prefix) or stall (sign text),
+##   sex, class, features (face, hair, height; see VrmBody), wear (armour ids):
+##     how the keeper looks. Left out, they follow from the name and id.
+##   woken: what they say when rung for at night, instead of OutpostMerchants.WOKEN.
+##     After changing keepers or these lines, run tools/voices (dump, then render).
 ##   sells: Array of filters ({kind, slot, weapon_types, tier_max, ids, ...}),
 ##   stock_size: how many different wares at once (restocked every night),
 ##   buys: Array of item kinds this merchant buys ("all" = anything),
@@ -137,7 +141,15 @@ const SHOPS := [
 		"greeting": "Boots, gloves, rope. The three things that bring you home.",
 		"sells": [{"kind": "armor", "slots": ["hands", "feet"], "tier_max": 2}, {"ids": [&"trail_rations"]}], "stock_size": 5,
 		"buys": ["armor"], "buy_rate": 0.35},
-	{"id": "stall_shields", "keeper": "Rook", "title": "Second-Hand Shields", "stall": "Second-Hand Shields",
+	{"id": "stall_cloth", "keeper": "Mirelle", "title": "Cloth & Dyes", "stall": "Cloth & Dyes", "sex": "female", "class": "life",
+		"features": {"hair_style": 2, "hair_color": Color(0.62, 0.22, 0.1), "eye_color": Color(0.45, 0.8, 0.5), "skin": 2, "height": 0.97},
+		"wear": ["traveler_chest", "traveler_legs", "traveler_feet"],
+		"greeting": "Don't mind the hands. The left one's madder, the right one's woad, and neither ever comes off.",
+		"woken": ["Mind the vats. I dyed a man blue once, coming in without a lamp.", "I wasn't asleep. I was thinking about red."],
+		"sells": [{"ids": [&"traveler_head", &"traveler_chest", &"traveler_hands", &"traveler_legs", &"pilgrim_head", &"pilgrim_chest",
+			&"pilgrim_hands", &"pilgrim_legs", &"listener_chest"]}], "stock_size": 5,
+		"buys": ["armor"], "buy_rate": 0.35},
+	{"id": "stall_shields", "keeper": "Jessamy", "sex": "female", "title": "Second-Hand Shields", "stall": "Second-Hand Shields",
 		"greeting": "Every dent's a story. Every hole's a shorter one.",
 		"sells": [{"weapon_types": ["shield"], "tier_max": 2}], "stock_size": 4,
 		"buys": ["weapon", "armor"], "buy_rate": 0.35},
@@ -146,6 +158,14 @@ const SHOPS := [
 		"sells": [], "stock_size": 0,
 		"buys": ["loot"], "buy_rate": 0.9},
 ]
+
+
+## The sex of a merchant's body and voice, or "" if nobody of that name keeps a shop.
+static func keeper_sex(keeper: String) -> String:
+	for s in SHOPS:
+		if s.keeper == keeper:
+			return s.get("sex", "female" if absi(keeper.hash()) % 2 == 0 else "male")
+	return ""
 
 
 static func get_shop(id: String) -> Dictionary:

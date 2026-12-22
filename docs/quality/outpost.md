@@ -89,16 +89,16 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Lantern Way street and cobbles | todo | | |
 | Side paths and mud | todo | | |
 | Town grass and ground cover | todo | | |
-| Players' Stand | review | rebuilt; stand-ins for shadow; see HANDOFF.md | |
+| Players' Stand | review | rebuilt; stand-ins for shadow; see HANDOFF.md | good; sign hard to read in shade |
 | Cliffside Row plots | todo | | |
 | Lily's garden | todo | | |
 | Wallwood forest and trails | todo | | |
 | The Wall: rock face | todo | | |
 | The Wall: spikes, relics and carvings | todo | | |
 | Storm over the Wall | todo | | |
-| Cave mouth and transition | todo | | |
+| Cave mouth and transition | todo |  | good |
 | Cave halls | todo | | |
-| Cave water | todo | | |
+| Cave water | todo |  | good |
 | Cave doorways (16) | todo | | |
 | View off the cliff | todo | | |
 | Sky, sun, moon and stars | todo | | |

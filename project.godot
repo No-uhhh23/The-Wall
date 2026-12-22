@@ -50,6 +50,14 @@ lights_and_shadows/multi_bounce_occlusion/enabled=true
 
 [shader_globals]
 
+turf_litter={
+"type": "sampler2D",
+"value": "res://art/textures/turf/litter.png"
+}
+litter_map={
+"type": "sampler2D",
+"value": "res://art/textures/turf/none.png"
+}
 turf_sward={
 "type": "sampler2D",
 "value": "res://art/textures/turf/sward.png"

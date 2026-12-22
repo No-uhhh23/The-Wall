@@ -1952,6 +1952,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   The last slab in `CaveModel._shade` stops a sun behind the Wall from lighting the floor through the rock.
   `cave_rock` writes its own fog (`CaveModel._fog`): full inside, a quarter of the scene's from outside; the
   Wall leaves the scene's fog out, and next to it fogged rock stood there pale as a ghost.
+  The giant's ribs: `CaveDressing.ribs()` places them, `tools/cave/ribs.gd` shapes them into `models/cave/ribs.res`
+  (run it after a change, no bake needed), `cave_bone.gdshader` ages them. Two are broken, their pieces lie below.
   Pictures: `tests/mouth_shots.gd` (real outpost, `--views=noah,front --hours=12,20`, two or three at a time).
 - **Rebuild** (`pip install bpy numba scipy`):
   1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`
@@ -3011,6 +3013,19 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
   more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
   does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
+- **Leaves, clover, flowers, pebbles (Dec 22):** one sheet, `tools/gen_litter.py` -> `litter.png` (8 x 8 pictures: 24 leaves,
+  twigs, clover, flowers, stones; global `turf_litter`). `tp_bit()` lays them in layers, each turned its own way, every bit with
+  its own size, place, turn and mirror; slow noise makes drifts, colonies, gravel streaks and bare gaps. Never lay ground detail
+  on one straight grid: it shows from above.
+- **Leaves gather:** `LitterMap` (`scripts/plants/litter_map.gd`, global `litter_map`) is a small top-down map of the outpost.
+  `PlantField` with `litter = true` marks its trees and `TownProps.rock()` its stones. New trees or stones placed another way call
+  `LitterMap.tree()/stone()` before `commit()`. Beyond the Wall the flowers, ferns and pebbles are meshes; `_drift()` in
+  `beyond_groundcover.gd` gives them patches and bare stretches.
+- **Fireflies** were flat pale squares by day. They are soft glows in the group `night_only`, which `day_night.gd` shows after dark.
+- **Pale, square-edged fir boughs:** the plant cards took the rim light over the whole card and showed cards seen edge-on.
+  `plant_card_toon` defines `TOON_NO_RIM`; edge-on cards thin out.
+- `grass_shots.gd --north` shows the Wallwood's colours. Software renderer, against the version before: lawn -8 to +10%, a trail
+  filling the view roughly +12 to +30% (runs vary). Not measured on a real card.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
@@ -3434,4 +3449,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   It has ground of its own now (`_claim_footprints`), so stalls, lamps and ruins keep off it. Terrace walls stop at a stall.
 - The "Closed" board used to be mirror-written (a yaw for people faces -Z); on stalls it hangs from the counter's edge.
 - Look: `tests/stall_shots.gd -- rations,stand --hour=13,18.6,22 --view=front,face,shop,...` (no town, 15 s).
-- Cloth & Dyes has no keeper: there is none in ShopCatalog.
+- Cloth & Dyes is kept by **Mirelle**, a dyer (ShopCatalog `stall_cloth`: cloth gear, buys armour). A shop entry can now set
+  `sex`, `class`, `features`, `wear` and its own `woken` lines. Merchants used to speak with the opposite sex's voice;
+  `ShopCatalog.keeper_sex` now decides body and voice, and the lines they say when rung for at night are recorded
+  (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
+  because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
+  were remade: they looked like stacked discs and hid the keeper.

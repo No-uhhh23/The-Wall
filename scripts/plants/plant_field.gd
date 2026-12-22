@@ -19,6 +19,8 @@ var cell := 256.0
 var tree_range := 1500.0
 var low_range := 400.0
 var count := 0
+## Its trees drop leaves on the outpost's ground (LitterMap).
+var litter := false
 ## func(x, z) -> height, in this field's own space. With it, the roots of the
 ## trees near the camera follow the slope they stand on.
 var ground := Callable()
@@ -56,6 +58,8 @@ func finish() -> void:
 			cells[k] = PackedInt32Array()
 		cells[k].append(i)
 	await Pace.rest("plants: sort into cells")
+	if litter:
+		await _drop_leaves()
 	for k: Array in cells:
 		await Pace.rest("plants: far cell %s" % k[2])
 		var ids: PackedInt32Array = cells[k]
@@ -73,6 +77,15 @@ func finish() -> void:
 		if low:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
+
+
+func _drop_leaves() -> void:
+	for i in _xf.size():
+		if i & 255 == 255:
+			await Pace.rest("plants: leaves on the ground")
+		if not PlantMesh.is_low(_sp[i]) and not _sp[i].begins_with("heart"):
+			LitterMap.tree(_xf[i].origin, clampf(float(PlantMesh.SPECIES[_sp[i]].h) * 0.24 * _xf[i].basis.y.length(), 1.5, 5.0))
+	LitterMap.commit()
 
 
 func _enter_tree() -> void:

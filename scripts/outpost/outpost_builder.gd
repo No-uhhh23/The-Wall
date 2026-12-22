@@ -83,6 +83,7 @@ func build() -> void:
 	_clear_paths.clear()
 	_trails.clear()
 	_rng.seed = forest_seed
+	LitterMap.clear()
 	_build_ground()
 	await Pace.rest("outpost: ground")
 	await _build_ridges()
