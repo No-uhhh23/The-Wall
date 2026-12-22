@@ -403,7 +403,33 @@ func roll_loot() -> Array:
 
 # --- Brain -----------------------------------------------------------------
 
+const FAR_OFF := 60.0
+var _steps := 1              # far off and at peace: this many ticks in one
+var _step_t := 0
+
+
+## Nobody near enough to tell: idle or wandering monsters move in longer steps.
+func _far_steps() -> int:
+	if is_boss or not state in [State.IDLE, State.WANDER] or _hurt_t < 4.0 or not is_inside_tree():
+		return 1
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 1
+	var d2 := cam.global_position.distance_squared_to(global_position)
+	return 1 if d2 < FAR_OFF * FAR_OFF else (3 if d2 < 14400.0 else 5)
+
+
 func _physics_process(delta: float) -> void:
+	_step_t += 1
+	if _step_t < _steps:
+		return
+	_step_t = 0
+	delta *= _steps
+	_physics_step(delta)
+	_steps = _far_steps()
+
+
+func _physics_step(delta: float) -> void:
 	_state_t -= delta
 	if _poise_regen_t > 0.0:
 		_poise_regen_t -= delta
@@ -1400,7 +1426,7 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 		var hv := Vector3(velocity.x, 0, velocity.z)
 		var dv := Vector3(desired.x, 0, desired.z)
 		# Stuck on a rock: wants to move but barely does -> slide sideways a while.
-		if dv.length() > 1.0 and _flat(get_real_velocity()).length() < dv.length() * 0.2 and is_on_wall():
+		if dv.length() > 1.0 and _flat(get_real_velocity()).length() / _steps < dv.length() * 0.2 and is_on_wall():
 			_stuck_t += delta
 		else:
 			_stuck_t = maxf(_stuck_t - delta * 0.5, 0.0)
@@ -1431,8 +1457,10 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 		_face(face, delta, 7.0)
 	elif flat_v.length() > 0.4 and state != State.ATTACK:
 		_face(global_position + flat_v, delta, 6.0 if not is_boss else 3.0)
+	velocity *= _steps
 	move_and_slide()
-	var going := _flat(get_real_velocity())
+	velocity /= _steps
+	var going := _flat(get_real_velocity()) / _steps
 	rig.move_speed = going.length()
 	if rig.move_speed > 0.2:
 		rig.move_dir = (global_basis.inverse() * going).normalized()

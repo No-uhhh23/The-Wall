@@ -43,15 +43,15 @@ const ORE_HANDFUL := 2
 const MOB_LEVEL_GAIN := 0.025
 ## Bosses respawn every 15 minutes, so their extras stay modest; their own
 ## relic is in MobCatalog (EconomyBalance: 50 % first kill, 6 % after).
-const BOSS_BONUS := {"gem": 0.8, "treasure": 0.8, "trinket": 0.25, "relic": 0.04, "curio": 0.2, "elixir": 0.5}
+const BOSS_BONUS := {"gem": 0.8, "treasure": 0.8, "trinket": 0.25, "relic": 0.04, "curio": 0.2, "elixir": 0.5, "map": 0.15}
 
 ## A cache's contents by tier: [rolls, {category: weight}].
 const CACHE := {
 	1: [2, {"herb": 4, "material": 3, "elixir": 3, "treasure": 2, "gem": 2, "ore": 2, "map": 1}],
 	2: [3, {"treasure": 4, "gem": 3, "elixir": 3, "ore": 3, "herb": 2, "map": 1, "trinket": 1, "curio": 1}],
 	3: [3, {"treasure": 4, "gem": 4, "trinket": 2, "elixir": 3, "ore": 2, "curio": 2, "map": 1, "relic": 0.15}],
-	4: [4, {"gem": 3, "treasure": 3, "trinket": 2, "curio": 3, "relic": 0.5, "elixir": 2}],
-	5: [5, {"gem": 3, "treasure": 3, "trinket": 3, "curio": 3, "relic": 1.2}],
+	4: [4, {"gem": 3, "treasure": 3, "trinket": 2, "curio": 3, "relic": 0.5, "elixir": 2, "map": 0.7}],
+	5: [5, {"gem": 3, "treasure": 3, "trinket": 3, "curio": 3, "relic": 1.2, "map": 1}],
 }
 ## Rarity weights by tier (common, uncommon, rare, epic, legendary).
 const RARITY_BY_TIER := {

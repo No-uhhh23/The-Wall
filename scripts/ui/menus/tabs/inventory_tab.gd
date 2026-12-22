@@ -27,6 +27,8 @@ var _detail: VBoxContainer
 var _detail_actions: VBoxContainer   # stays in view below the scrolling card
 var _preview_pivot: Node3D
 var _preview_look: Node3D
+var _preview_view: SubViewport
+var _preview_rect: TextureRect
 var _spin := 0.35
 var _dragging := false
 
@@ -66,8 +68,8 @@ func _build_doll() -> Control:
 	halo.size = Vector2(180, 316)
 	doll.add_child(halo)
 
-	var vpc := SubViewportContainer.new()
-	vpc.stretch = true
+	var vpc := TextureRect.new()
+	vpc.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vpc.position = Vector2(62, 0)
 	vpc.size = Vector2(176, 316)
 	vpc.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -78,8 +80,14 @@ func _build_doll() -> Control:
 	vp.own_world_3d = true
 	vp.transparent_bg = true
 	vp.msaa_3d = Viewport.MSAA_4X
-	vp.size = Vector2i(352, 632)
+	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	vpc.add_child(vp)
+	vpc.texture = vp.get_texture()
+	_preview_view = vp
+	_preview_rect = vpc
+	visibility_changed.connect(_fit_preview)
+	get_viewport().size_changed.connect(_fit_preview)
+	_fit_preview()
 	_build_preview(vp)
 
 	for i in LEFT_SLOTS.size():
@@ -97,6 +105,17 @@ func _build_doll() -> Control:
 	return col
 
 
+## Draws the figure with one pixel per pixel of the screen. The menu is laid out
+## in small units and scaled up to the window, so a picture as large as its box
+## was blown up more than three times on a 4K screen. Drawn only while in sight.
+func _fit_preview() -> void:
+	var on := is_visible_in_tree()
+	_preview_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
+	if on:
+		var px := (_preview_rect.size * get_viewport().get_screen_transform().get_scale()).ceil()
+		_preview_view.size = Vector2i(px.clamp(_preview_rect.size, Vector2(1408, 2528)))
+
+
 func _add_equip_slot(parent: Control, slot: String, pos: Vector2) -> void:
 	var s := ItemSlot.new()
 	s.role = "equip"
@@ -112,33 +131,40 @@ func _add_equip_slot(parent: Control, slot: String, pos: Vector2) -> void:
 
 
 func _build_preview(vp: SubViewport) -> void:
+	# The town's midday light and tones (art/lighting/env_outpost_day.tres) without
+	# its sky, haze and shade passes: skin and cloth look here as they do outside.
+	var town := ArtStyle.environment("outpost_day")
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_CLEAR_COLOR
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.55, 0.55, 0.7)
-	e.ambient_light_energy = 0.6
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.glow_enabled = true
-	e.glow_intensity = 0.5
+	e.ambient_light_color = town.ambient_light_color
+	e.ambient_light_energy = town.ambient_light_energy
+	e.tonemap_mode = town.tonemap_mode
+	e.tonemap_white = town.tonemap_white
+	e.adjustment_enabled = town.adjustment_enabled
+	e.adjustment_contrast = town.adjustment_contrast
+	e.adjustment_saturation = town.adjustment_saturation
 	env.environment = e
 	vp.add_child(env)
 	var key := DirectionalLight3D.new()
 	key.rotation_degrees = Vector3(-30, 150, 0)
-	key.light_color = Color(1.0, 0.92, 0.78)
-	key.light_energy = 1.2
+	key.light_color = Color(1.0, 0.95, 0.86)   # sun_rig.tscn
+	key.light_energy = 1.25
 	vp.add_child(key)
 	var rim := OmniLight3D.new()
 	rim.position = Vector3(0.8, 2.0, 1.4)
 	rim.omni_range = 5.0
 	rim.light_color = UiTheme.C.gold_bright
-	rim.light_energy = 2.0
+	rim.light_energy = 0.7
 	vp.add_child(rim)
 	_preview_pivot = Node3D.new()
 	_preview_pivot.rotation.y = 0.35
 	vp.add_child(_preview_pivot)
 	if _has_class(&"CharacterLook"):
 		_preview_look = CharacterLook.new()
+		PlayerChoice.dress(_preview_look)   # before it is built: once, not a stand-in first
+		_preview_look.set_meta("me", [PlayerChoice.class_id, PlayerChoice.sex, PlayerChoice.features])
 		_preview_pivot.add_child(_preview_look)
 	var cam := Camera3D.new()
 	cam.fov = 30
@@ -335,6 +361,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	if it.description != "":
 		var d := UiTheme.label(it.description, "Italic", true)
 		_detail.add_child(d)
+	if TreasureMaps.is_map(it.id):
+		var x := UiTheme.label(TreasureMaps.promise(it.id), "Caption", true)
+		x.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+		_detail.add_child(x)
 	var wanted: String = preload("res://scripts/items/weapon_upgrade.gd").wanted_for(it.id) if it.kind in ["loot", "relic"] else ""
 	if wanted != "":
 		_detail.add_child(UiTheme.label("Holt at the Emberforge needs this to upgrade: %s." % wanted, "Caption", true))
@@ -358,6 +388,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	elif it.kind == "consumable":
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _use_selected())
+		actions.add_child(b)
+	elif TreasureMaps.is_map(it.id):
+		var b := UiTheme.button("USE", "PrimaryButton")
+		b.pressed.connect(func(): _read_selected())
 		actions.add_child(b)
 	if not equipped:
 		# Two presses: the first asks, the second leaves it on the ground in a
@@ -417,7 +451,7 @@ func refresh() -> void:
 	for i in PlayerData.bag.size():
 		var e: Dictionary = PlayerData.bag[i]
 		var it := PlayerData.item(e.id)
-		if _filter != "all" and it.kind != _filter:
+		if _filter != "all" and it.kind != _filter and not (_filter == "loot" and it.kind == "map"):
 			continue
 		wanted.append([i, it, e.count])
 	if _filter == "all":
@@ -467,10 +501,7 @@ func refresh() -> void:
 		var me := [PlayerChoice.class_id, PlayerChoice.sex, PlayerChoice.features]
 		if _preview_look.get_meta("me", []) != me:   # you, not a stand-in
 			_preview_look.set_meta("me", me)
-			_preview_look.is_lily = true
-			_preview_look.features = PlayerChoice.features
-			_preview_look.class_id = PlayerChoice.class_id
-			_preview_look.sex = PlayerChoice.sex
+			PlayerChoice.dress(_preview_look)
 			_preview_look.rebuild()
 		GameMenu.sync_equipment(_preview_pivot)
 
@@ -529,6 +560,8 @@ func _on_slot_activated(s: ItemSlot) -> void:
 		_equip_selected()
 	elif s.item.kind == "consumable":
 		_use_selected()
+	elif TreasureMaps.is_map(s.item.id):
+		_read_selected()
 
 
 func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
@@ -559,6 +592,21 @@ func _use_selected() -> void:
 		_flash("Eaten. You were already whole.")
 	if _selected_key >= PlayerData.bag.size() or PlayerData.bag[_selected_key].id != it.id:
 		_selected_role = ""
+
+
+## A map fragment: marks its X, then turns to the map to show it being drawn.
+func _read_selected() -> void:
+	if _selected_role != "bag":
+		return
+	var got := TreasureMaps.use(_selected_key)
+	if got.mark.is_empty():
+		UiSfx.play("deny")
+		_flash(got.text)
+		return
+	_selected_role = ""
+	if menu:
+		menu.show_tab("map")
+		menu._get_tab("map").show_mark(got.mark, got.text)
 
 
 ## Leaves the selected bag item on the ground as a pack (the combat thread's
