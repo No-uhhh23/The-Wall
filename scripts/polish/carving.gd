@@ -220,7 +220,8 @@ static func board(parent: Node, xf: Transform3D, size: Vector3, text: String, bo
 	return root
 
 
-## A board on two legs, standing on the ground at `at`, facing yaw (degrees).
+## A board held between two legs, so both its faces can be read whole, standing
+## on the ground at `at`, facing yaw (degrees).
 static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0.0) -> Node3D:
 	var longest := 0
 	for l in text.split("\n"):
@@ -233,8 +234,8 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 	parent.add_child(root)
 	var tm := TownMesh.new()
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * (w * 0.5 - 0.14), 0.75, -0.09), Vector3(0.13, 2.3, 0.1), "timber", Vector3(0, 0, sx * 1.5), true)
-	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.16, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
+		tm.box(Vector3(sx * (w * 0.5 + 0.045), 0.75, 0), Vector3(0.13, 2.3, 0.13), "timber", Vector3(0, 0, sx * 0.6), true)
+	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.38, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
 	tm.commit(root, "Legs")
 	board(root, Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(w, h, 0.09), text)
 	return root

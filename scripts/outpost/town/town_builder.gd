@@ -108,6 +108,7 @@ func build(shaft_xs: Array) -> void:
 	var specs := _building_specs()
 	_claim_footprints(specs)
 	_plan_stalls()
+	_map_ways(specs)
 	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
 		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
@@ -663,13 +664,7 @@ func _stamp_all(specs: Array) -> void:
 		var yard := _yard_of(s)
 		if not yard.is_empty():
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
-		# worn path from the door to the road
-		var fwd := Vector2(sin(deg_to_rad(s.yaw)), cos(deg_to_rad(s.yaw)))
-		var dpos := c2 + fwd * (half.y + 0.5)
-		var nr := nearest_road(dpos)
-		var steps := int(dpos.distance_to(nr.p))
-		for k in steps + 1:
-			var p := dpos.lerp(nr.p, float(k) / maxf(steps, 1))
+		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
@@ -688,6 +683,66 @@ func _stamp_all(specs: Array) -> void:
 		ground.stamp_flat(p.x, p.y, r + 1.0, 9.0)   # its own little valley: the hills used to bury the water
 		ground.stamp_carve(p.x, p.y, r)
 		ground.stamp_paint(p.x, p.y, r + 1.8, 3)
+
+
+## The worn path from a house door to the road, a point every metre.
+func _door_path(s: Dictionary) -> PackedVector2Array:
+	var fwd := Vector2(sin(deg_to_rad(s.yaw)), cos(deg_to_rad(s.yaw)))
+	var from: Vector2 = Vector2(s.pos.x, s.pos.z) + fwd * ((s.w if s.get("round", false) else s.d) / 2 + 2.0)
+	var to: Vector2 = nearest_road(from).p
+	var steps := int(from.distance_to(to))
+	var out := PackedVector2Array()
+	for k in steps + 1:
+		out.append(from.lerp(to, float(k) / maxf(steps, 1)))
+	return out
+
+
+const WAY_CELL := 8.0
+const WAY_REACH := 4.0
+var _houses: Array = []      # [centre, half size, yaw]
+var _ways := {}      # cell -> [[point, half width], ...] of every street and door path
+
+
+## Call before in_street(): lists the streets and door paths cell by cell.
+func _map_ways(specs: Array) -> void:
+	_ways.clear()
+	_houses.clear()
+	for name in roads:
+		for p: Vector2 in roads[name].pts:
+			_add_way(p, roads[name].w / 2.0)
+	for s in specs:
+		for p in _door_path(s):
+			_add_way(p, 1.0)
+		_houses.append([Vector2(s.pos.x, s.pos.z), Vector2(s.w, s.w if s.get("round", false) else s.d) * 0.5, deg_to_rad(s.yaw)])
+
+
+func in_house(p: Vector2, margin := 0.0) -> bool:
+	for h: Array in _houses:
+		var d := (p - (h[0] as Vector2)).rotated(h[2])
+		if absf(d.x) < h[1].x + margin and absf(d.y) < h[1].y + margin:
+			return true
+	return false
+
+
+func _add_way(p: Vector2, half: float) -> void:
+	var r := Vector2.ONE * (half + WAY_REACH)
+	var lo := ((p - r) / WAY_CELL).floor()
+	var hi := ((p + r) / WAY_CELL).floor()
+	for i in range(int(lo.x), int(hi.x) + 1):
+		for j in range(int(lo.y), int(hi.y) + 1):
+			var c := Vector2i(i, j)
+			if not _ways.has(c):
+				_ways[c] = []
+			_ways[c].append([p, half])
+
+
+## Is this spot on a street or a house's path, or within `margin` (up to 4 m) of one?
+## Nothing solid may be put there: tests/street_clear_test.gd.
+func in_street(p: Vector2, margin := 0.0) -> bool:
+	for d: Array in _ways.get(Vector2i((p / WAY_CELL).floor()), []):
+		if p.distance_to(d[0]) < d[1] + margin:
+			return true
+	return false
 
 
 func _build_ground() -> void:
@@ -894,7 +949,7 @@ func _clear_roadside(road: String, s: float, off: float, r: float) -> Vector2:
 	for step: float in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
 		var rp := road_point(road, s + step)
 		var p: Vector2 = rp.p + Vector2(-rp.dir.y, rp.dir.x) * off
-		if not _hits_footprint(p, r):
+		if not _hits_footprint(p, r) and not in_street(p, 0.4):
 			return p
 	return Vector2.INF
 
@@ -1242,7 +1297,7 @@ func _build_districts() -> void:
 		_name_post(cpos, 13.0, "Wanderers' Camp")
 		await Pace.rest("town: camp")
 	# Watchtowers at the corners: open timber towers with a lantern.
-	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-244, 0, -176), Vector3(244, 0, -176)]:
+	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-233, 0, -178), Vector3(233, 0, -178)]:      # beside the roads that go round them
 		var gy := _gy(p.x, p.z)
 		var base := Vector3(p.x, gy, p.z)
 		for x in [-2.0, 2.0]:
@@ -1352,7 +1407,8 @@ func _build_cliff_edge() -> void:
 	stand.radius = 0.3
 	stand.height = 1.5
 	tm.add_shape(stand, Transform3D(Basis(), lc + Vector3(3, 0.75, 2.75)))
-	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
+	# (in the corner by the parapet, clear of both streets, turned to whoever comes down Lantern Way)
+	Carving.place(Carving.post(self, lc + Vector3(6.9, 0, -2.0), -150.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
 	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
@@ -1386,7 +1442,13 @@ func _build_lamps_and_lanterns() -> void:
 			var p: Vector2 = rp.p + n * (w / 2 + 0.9)
 			if _hits_stall(p, 0.4):      # beside the stall, not in front of its counter
 				p = _clear_roadside(name, s, (w / 2 + 0.9) * side, 0.4)
-			if p != Vector2.INF and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
+			for shift: float in [3.0, -3.0, 6.0, -6.0]:      # where streets cross: beside both, in neither
+				if p == Vector2.INF or not in_street(p, 0.4):
+					break
+				rp = road_point(name, s + shift)
+				n = Vector2(-rp.dir.y, rp.dir.x) * side
+				p = rp.p + n * (w / 2 + 0.9)
+			if p != Vector2.INF and not in_street(p, 0.4) and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
 				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
 				lights.append(lp)
 				await Pace.rest("town: lamp post")
