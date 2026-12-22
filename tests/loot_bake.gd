@@ -1,5 +1,6 @@
 extends SceneTree
-## Saves the loot models that stand about in the world (Lily's monster parts) as
+## Saves the loot models that stand about in the world (Lily's monster parts, the
+## sculpted parts of treasure chests) as
 ## ready-made meshes with lower-detail versions, so the shop never waits while
 ## one is shaped. Run it after changing scripts/loot/loot_*.gd (a few seconds):
 ##   godot --headless --path . --script res://tests/loot_bake.gd
@@ -15,8 +16,10 @@ func _initialize() -> void:
 		for id: String in Items.RECIPES[r].need:
 			if not Items.HERBS.has(id):
 				ids[id] = true
+	for id: String in LootModels.PARTS:
+		ids[id] = true
 	for id: String in ids:
-		var made := LootModels.shape_mesh(StringName(id))
+		var made := LootModels.shape_part(id) if id in LootModels.PARTS else LootModels.shape_mesh(StringName(id))
 		var im := ImporterMesh.new()
 		for i in made.get_surface_count():
 			var st := SurfaceTool.new()

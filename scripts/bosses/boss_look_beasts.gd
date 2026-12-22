@@ -90,8 +90,8 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 		f.tube([Vector3.ZERO, Vector3(sx * span * 0.2, 0.1, 0.02), elbow], [B.x * 0.24, B.x * 0.17, B.x * 0.12], hide, {"sides": 8, "smooth": 4, "rough": 0.06})
 		f.crack = 0.0
 		f.spike(elbow, Vector3(sx * 0.2, 0.5, -1), 0.035, 0.22, horn, {"bend": Vector3(0, -0.05, 0)})
-		f.use("wing_" + e[1], "cloth")
-		_web(f, [Vector3(0, 0, 0), elbow], [Vector3(0, -0.03, B.z * 0.75), Vector3(elbow.x * 0.95, -0.08, span * 0.46)], 7, hide.lightened(0.14), belly.lightened(0.05))
+		f.use("wing_" + e[1], "web")
+		_web(f, [Vector3(0, 0, 0), elbow], [Vector3(0, -0.03, B.z * 0.75), Vector3(elbow.x * 0.95, -0.08, span * 0.46)], 12, hide.lightened(0.2), belly.lightened(0.12))
 		var key: String = "wing_" + e[1] + "_tip"
 		var fingers := []
 		for k in 4:
@@ -101,11 +101,11 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 			f.use(key)
 			f.tube([Vector3.ZERO, fingers[k] * 0.5 + Vector3(0, 0.05, 0), fingers[k]], [0.04 - 0.005 * k, 0.026, 0.008], hide.lightened(0.05), {"sides": 6, "smooth": 3})
 			f.spike(fingers[k], fingers[k], 0.014, 0.1, horn, {"sides": 4})
-			f.use(key, "cloth")
+			f.use(key, "web")
 			if k > 0:
-				_web(f, [Vector3.ZERO, fingers[k - 1]], [Vector3.ZERO, fingers[k]], 6, hide.lightened(0.14), belly.lightened(0.05))
-		f.use(key, "cloth")
-		_web(f, [Vector3.ZERO, fingers[3]], [Vector3.ZERO, Vector3(sx * -span * 0.03, -0.1, span * 0.42)], 6, hide.lightened(0.14), belly.lightened(0.05))
+				_web(f, [Vector3.ZERO, fingers[k - 1]], [Vector3.ZERO, fingers[k]], 12, hide.lightened(0.2), belly.lightened(0.12))
+		f.use(key, "web")
+		_web(f, [Vector3.ZERO, fingers[3]], [Vector3.ZERO, Vector3(sx * -span * 0.03, -0.1, span * 0.42)], 12, hide.lightened(0.2), belly.lightened(0.12))
 
 
 ## Wing skin between two bones, with a scalloped burnt hem.
@@ -113,6 +113,11 @@ static func _web(f: RefCounted, a: Array, b: Array, n: int, c0: Color, c1: Color
 	var l0 := c0.srgb_to_linear()
 	var l1 := c1.srgb_to_linear()
 	var i0: int = f._b.v.size()
+	var along: Vector3 = a[1] - a[0]
+	var across: Vector3 = b[1] - a[1]
+	var flat := along.cross(across).normalized()
+	if flat.y < 0.0:
+		flat = -flat
 	for i in n + 1:
 		var u := float(i) / n
 		var p: Vector3 = (a[0] as Vector3).lerp(a[1], u)
@@ -122,11 +127,14 @@ static func _web(f: RefCounted, a: Array, b: Array, n: int, c0: Color, c1: Color
 			var at := p.lerp(q, v) + Vector3(0, -0.05 * sin(v * PI) * u, 0)
 			# Pull the far edge in: membranes hang slack between the fingers.
 			at -= (a[1] as Vector3 - a[0]).normalized() * sin(v * PI) * 0.14 * u * u * (a[1] as Vector3).distance_to(a[0])
-			var c := l0.lerp(l1, 0.35 + 0.3 * sin(u * 7.0 + v * 3.0)) * (1.0 - 0.6 * smoothstep(0.82, 1.0, u))
-			f._vert(at, Vector3.UP, c, Vector2(v, u * 0.4))
+			# Thin and warm in the middle of a panel, thick along the bones; veins
+			# fork out toward the hem, which is burnt.
+			var thin := smoothstep(0.0, 0.35, sin(v * PI)) * smoothstep(0.05, 0.6, u)
+			var vein := absf(sin(PI * (v * 3.0 + 0.4 * sin(u * 6.0 + float(i0 % 7)))))
+			var c := l0.lerp(l1, thin * 0.85) * lerpf(0.55, 1.0, smoothstep(0.0, 0.4, vein)) * (1.0 - 0.55 * smoothstep(0.86, 1.0, u))
+			var n1 := (flat + across.normalized() * cos(v * PI) * 0.45 * u).normalized()   # it bellies between the bones
+			f._vert(at, n1, c, Vector2(v, u * 0.4))
 	# Upper side out on both wings, whichever way round the bones run.
-	var along: Vector3 = a[1] - a[0]
-	var across: Vector3 = b[1] - a[1]
 	f._grid(i0, n + 1, n + 1, along.cross(across).y < 0.0)
 
 
