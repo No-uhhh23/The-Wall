@@ -105,6 +105,8 @@ var variant := -1
 ## Color, "beard": index into VrmBody.BEARDS (men), "height": 1.0 = usual. Set before adding, or call rebuild().
 ## Lily ignores them.
 var features: Dictionary = {}
+var garb := ""                       # see set_garb()
+var garb_dye := Color(1, 1, 1, 0)
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -333,17 +335,39 @@ func add_hanging(g: GeometryInstance3D) -> void:
 	g.extra_cull_margin = 0.6
 
 
+## Other clothes in place of the class's own: "folk_smith", "folk_vest",
+## "folk_gown", "folk_coat" (armory.py), the wool in them dyed. "" = the class's.
+func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
+	garb = outfit
+	garb_dye = wool
+	if not _built:
+		return
+	for slot: String in _garb:
+		var old: Node3D = _garb[slot]
+		for g in old.get_children():
+			_hanging.erase(g)
+		old.queue_free()
+	_garb.clear()
+	_build_garb()
+
+
 ## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
 func _build_garb() -> void:
 	for slot: String in GARB_SLOTS:
 		var path := PEOPLE + "garb_%s_%s_%s.res" % [class_id, slot, sex]
-		if not ResourceLoader.exists(path):
-			continue
+		if garb != "":
+			path = PEOPLE + "%s_%s_%s.res" % [garb, slot, sex]
+			if slot in ["legs", "feet"]:      # everybody's trousers and work boots
+				path = PEOPLE + "folk_%s_%s.res" % [slot, sex]
+		if not ResourceLoader.exists(path) or (slot == "head" and has_node("VrmBody")):
+			continue      # a ready-made body has its own hair
 		var holder := slot_holder(slot)
 		holder.name = "Garb_" + slot
 		var mi := wear(load(path), holder)
 		mi.name = "Garb"
 		mi.material_override = CharacterMaterials.bare_hands(class_id) if slot == "hands" and OWN_HEADS.has(class_id) else CharacterMaterials.finery()
+		if garb != "":
+			mi.set_instance_shader_parameter(&"dye", garb_dye)
 		if slot in ["chest", "head"]:
 			add_hanging(mi)
 		_garb[slot] = holder
@@ -364,6 +388,12 @@ func set_covered(slot: String, on: bool) -> void:
 		(_garb[slot] as Node3D).visible = not on
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
+
+
+## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,
+## and hands rest beside it, not in it.
+func full_skirt() -> bool:
+	return class_id == "apothecary" and not _covered.has("chest")
 
 
 # --- animation -------------------------------------------------------------
@@ -729,7 +759,7 @@ func _process(delta: float) -> void:
 	if eq and eq.has_method("is_drawn") and eq.is_drawn() and eq.has_method("get_weapon_node") and eq.get_weapon_node("main_hand"):
 		armed = 1.0
 	var arm_amp := amp * (0.55 + 0.35 * r)
-	var spread := float(bear.spread)
+	var spread := float(bear.spread) + (0.2 if full_skirt() else 0.0)
 	for side: float in [-1.0, 1.0]:
 		var s := "l" if side < 0 else "r"
 		var ph := arm_ph + (PI if side < 0 else 0.0)   # opposite to the same-side leg

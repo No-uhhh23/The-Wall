@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders a 256 px icon per loot item into res://art/items/icons/loot/<id>.png
 ## (transparent) and a contact sheet to user://shots/loot_sheet.png.
+## (part=0/3 renders the first third, to share the work between three runs.)
 ## Needs a renderer (not --headless):
 ##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd
 ##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- sheet         (sheet only)
@@ -9,8 +10,8 @@ extends SceneTree
 ##     (extra: ids registered by other systems; art is guessed from kind/slot/name)
 
 const SIZE := 256
-const SHEET_TILE := 128
-const SHEET_COLS := 14
+const SHEET_TILE := 160
+const SHEET_COLS := 11
 
 
 func _initialize() -> void:
@@ -28,6 +29,11 @@ func _initialize() -> void:
 		elif a.begins_with("extra="):
 			ids.append_array(Array(a.substr(6).split(",")))
 
+	for a in args:
+		if a.begins_with("part="):
+			var part := a.substr(5).split("/")
+			ids = ids.slice(int(part[0]) * ids.size() / int(part[1]), (int(part[0]) + 1) * ids.size() / int(part[1]))
+
 	var vp := SubViewport.new()
 	vp.size = Vector2i(SIZE, SIZE)
 	vp.transparent_bg = true
@@ -44,18 +50,18 @@ func _initialize() -> void:
 	e.volumetric_fog_enabled = false
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.66, 0.8)
-	e.ambient_light_energy = 0.9
+	e.ambient_light_energy = 0.75
 	env.environment = e
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(1.0, 0.93, 0.8)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.0
 	sun.rotation = Vector3(-0.75, 0.6, 0.0)
 	world.add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.55, 0.65, 1.0)
-	fill.light_energy = 0.35
-	fill.rotation = Vector3(-0.2, PI + 0.8, 0.0)
+	fill.light_energy = 1.2      # from behind: a bright edge on dark things
+	fill.rotation = Vector3(-0.5, PI + 0.8, 0.0)
 	world.add_child(fill)
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -85,6 +91,7 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
+		_lift(img)
 		if write_icons:
 			img.save_png(ProjectSettings.globalize_path(LootCatalog.icon_path(sid)))
 		var tile := img.duplicate() as Image
@@ -104,3 +111,28 @@ func _initialize() -> void:
 func _bounds(holder: Node3D) -> AABB:
 	var model := holder.get_child(0) as Node3D
 	return model.transform * LootModels.bounds(model)
+
+
+## A black pelt on a dark menu slot is a hole: dark finds are lifted until
+## their shape reads. Finds that are light enough stay as they are.
+func _lift(img: Image) -> void:
+	const WANT := 0.2
+	var sum := 0.0
+	var n := 0
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += c.get_luminance()
+				n += 1
+	if n == 0 or sum / n >= WANT:
+		return
+	var curve := clampf(log(WANT) / log(maxf(sum / n, 0.02)), 0.55, 1.0)
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				var v := maxf(c.v, 0.001)
+				c.v = pow(v, curve)
+				c.s *= lerpf(curve, 1.0, smoothstep(0.05, 0.4, v))   # lifted blacks stay grey-black, colours stay
+				img.set_pixel(x, y, c)

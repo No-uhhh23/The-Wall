@@ -99,21 +99,21 @@ const ITEMS := {
 	&"tarnished_sigil": ["Tarnished Sigil", "treasure", "rare", 45, 0.2, "sigil", "#8a7a58", "#4a4434", "", [], "A Warden's badge of rank, gone green. Someone carried it to the end.", {}],
 	&"prism_shard": ["Prism Shard", "gem", "rare", 52, 0.4, "crystal", "#bfa8ff", "#7058c0", "#e0d0ff", [6], "Broken off the Glasswarden. Light inside it moves on its own.", {}],
 	# Parts the Dec 18 monsters dropped before they had an entry of their own.
-	&"mossback_scute": ["Mossback Scute", "material", "common", 8, 1.2, "scale", "#5a5a3c", "#4e7a34", "", [0, 4], "A shield-sized plate of shell. The moss on it is still growing.", {"icon_of": "chitin_plate"}],
-	&"thornkin_twig": ["Thornkin Twig", "material", "common", 5, 0.2, "log", "#5a4228", "#4e7a34", "", [0, 1], "Snap it and it swears at you, very quietly.", {"icon_of": "elderbark"}],
-	&"dusk_membrane": ["Dusk Membrane", "material", "common", 8, 0.2, "pelt", "#2e2638", "#5a4a70", "", [1, 4, 7], "Bat wing, thin as paper and tougher than sailcloth.", {"icon_of": "stalker_pelt"}],
-	&"bat_fang": ["Duskwing Fang", "material", "uncommon", 14, 0.1, "fang", "#efe4c8", "#5a4a70", "", [1, 4, 7], "Needle-fine. It leaves a hole you only notice later.", {"icon_of": "hollow_fang"}],
-	&"centipede_plate": ["Centipede Plate", "material", "common", 9, 0.9, "scale", "#5a2c1a", "#2c1a14", "", [1, 4, 5, 3], "One of about forty. It clicks when it is near the others.", {"icon_of": "chitin_plate"}],
-	&"glass_scute": ["Glass Scute", "material", "uncommon", 15, 1.4, "scale", "#b8e8f0", "#8f7ed0", "#d9c8ff", [6], "Shell turned to crystal. Smiths temper silver against it.", {"icon_of": "wyrm_scale"}],
-	&"sandscale_hide": ["Sandscale Hide", "material", "uncommon", 13, 1.0, "pelt", "#c79a52", "#7a5a2c", "", [3], "Dry, pebbled and very good at not being cut.", {"icon_of": "basilisk_scale"}],
-	&"rimefang_tooth": ["Rimefang Tooth", "material", "uncommon", 15, 0.2, "fang", "#e8f6ff", "#7ab0d8", "", [2, 7], "Cold enough to stick to your glove.", {"icon_of": "frost_claw"}],
-	&"crab_shell": ["Mudclaw Shell", "material", "common", 8, 1.4, "scale", "#8a4a34", "#4a3222", "", [4, 0], "Thick, ridged and hard to argue with.", {"icon_of": "chitin_plate"}],
+	&"mossback_scute": ["Mossback Scute", "material", "common", 8, 1.2, "scale", "#5a5a3c", "#4e7a34", "", [0, 4], "A shield-sized plate of shell. The moss on it is still growing.", {}],
+	&"thornkin_twig": ["Thornkin Twig", "material", "common", 5, 0.2, "log", "#5a4228", "#4e7a34", "", [0, 1], "Snap it and it swears at you, very quietly.", {}],
+	&"dusk_membrane": ["Dusk Membrane", "material", "common", 8, 0.2, "pelt", "#2e2638", "#5a4a70", "", [1, 4, 7], "Bat wing, thin as paper and tougher than sailcloth.", {}],
+	&"bat_fang": ["Duskwing Fang", "material", "uncommon", 14, 0.1, "fang", "#efe4c8", "#5a4a70", "", [1, 4, 7], "Needle-fine. It leaves a hole you only notice later.", {}],
+	&"centipede_plate": ["Centipede Plate", "material", "common", 9, 0.9, "scale", "#5a2c1a", "#2c1a14", "", [1, 4, 5, 3], "One of about forty. It clicks when it is near the others.", {}],
+	&"glass_scute": ["Glass Scute", "material", "uncommon", 15, 1.4, "scale", "#b8e8f0", "#8f7ed0", "#d9c8ff", [6], "Shell turned to crystal. Smiths temper silver against it.", {}],
+	&"sandscale_hide": ["Sandscale Hide", "material", "uncommon", 13, 1.0, "pelt", "#c79a52", "#7a5a2c", "", [3], "Dry, pebbled and very good at not being cut.", {}],
+	&"rimefang_tooth": ["Rimefang Tooth", "material", "uncommon", 15, 0.2, "fang", "#e8f6ff", "#7ab0d8", "", [2, 7], "Cold enough to stick to your glove.", {}],
+	&"crab_shell": ["Mudclaw Shell", "material", "common", 8, 1.4, "scale", "#8a4a34", "#4a3222", "", [4, 0], "Thick, ridged and hard to argue with.", {}],
 	# Boss trophies
-	&"forgebound_core": ["Forgebound Core", "trophy", "epic", 230, 2.5, "core", "#3a2a26", "#ff7a2a", "#ff9a3a", [-1], "What drove Kharzul. It turns toward the nearest anvil.", {"boss": true, "icon_of": "warden_core"}],
-	&"warlord_sigil": ["Warlord's Sigil", "trophy", "epic", 170, 0.4, "sigil", "#d8a84e", "#8a2a1c", "#ffd27a", [-1], "The badge of a warlord the sun itself turned away from.", {"boss": true, "icon_of": "tarnished_sigil"}],
-	&"relic_forge_ember": ["Ember of the First Forge", "relic", "legendary", 1300, 1.0, "crystal", "#ff7a2a", "#3a2a26", "#ffb04a", [-1], "The coal Kharzul was chained to guard. It has never needed air.", {"icon_of": "cinder_heart"}],
-	&"relic_frozen_tear": ["The Frozen Tear", "relic", "legendary", 1200, 0.5, "gem", "#c8f0ff", "#5a88b0", "#c8f0ff", [-1], "Rimecoil wept once, over the falls. This is it.", {"icon_of": "glacial_heart"}],
-	&"relic_sunscar_banner": ["Banner of the Sunscar Host", "relic", "legendary", 1150, 1.5, "scroll", "#8a2a1c", "#d8a84e", "#ffd27a", [-1], "Four hundred marched under it. The cloth is still warm.", {"icon_of": "tarnished_sigil"}],
+	&"forgebound_core": ["Forgebound Core", "trophy", "epic", 230, 2.5, "core", "#3a2a26", "#ff7a2a", "#ff9a3a", [-1], "What drove Kharzul. It turns toward the nearest anvil.", {"boss": true}],
+	&"warlord_sigil": ["Warlord's Sigil", "trophy", "epic", 170, 0.4, "sigil", "#d8a84e", "#8a2a1c", "#ffd27a", [-1], "The badge of a warlord the sun itself turned away from.", {"boss": true}],
+	&"relic_forge_ember": ["Ember of the First Forge", "relic", "legendary", 1300, 1.0, "crystal", "#ff7a2a", "#3a2a26", "#ffb04a", [-1], "The coal Kharzul was chained to guard. It has never needed air.", {}],
+	&"relic_frozen_tear": ["The Frozen Tear", "relic", "legendary", 1200, 0.5, "gem", "#c8f0ff", "#5a88b0", "#c8f0ff", [-1], "Rimecoil wept once, over the falls. This is it.", {}],
+	&"relic_sunscar_banner": ["Banner of the Sunscar Host", "relic", "legendary", 1150, 1.5, "scroll", "#8a2a1c", "#d8a84e", "#ffd27a", [-1], "Four hundred marched under it. The cloth is still warm.", {}],
 	&"tyrant_crown_shard": ["Tyrant's Crown Shard", "trophy", "epic", 160, 0.8, "crystal", "#a8d8f0", "#5a88b0", "#c8f0ff", [-1], "A spike of Hrimgar's ice crown. It does not melt, even in the forge.", {"boss": true}],
 	&"hollow_crown": ["The Hollow Crown", "trophy", "epic", 220, 1.2, "crown", "#3a3448", "#8a7ab0", "#9a7aff", [-1], "The Hollow King's crown, empty in the middle where a jewel was torn out.", {"boss": true}],
 	&"ember_plate": ["Ember Plate", "trophy", "epic", 180, 3.0, "plate", "#3a2a26", "#d4602a", "#ff7a2a", [-1], "A breastplate shard from Varkhul. The metal is still glowing from the inside.", {"boss": true}],
@@ -249,15 +249,24 @@ const ITEMS := {
 	&"amulet_of_the_wall": ["Amulet of the Wall", "trinket", "legendary", 520, 0.2, "amulet", "#5a6878", "#7affd8", "#7affd8", [], "A sliver of the Wall itself, set in Warden silver. While you wear it, you are hard to kill.", {"slot": "amulet", "mods": {"max_health": 40, "armor": 0.05, "resist_magic_all": 0.08}}],
 	&"oathbreaker_ring": ["Oathbreaker's Ring", "trinket", "legendary", 480, 0.05, "ring", "#2c2638", "#b01f2e", "#ff4a5a", [], "Worn by the Warden who opened the gate. It makes you strong and it makes you reckless.", {"slot": "ring", "mods": {"dmg_pct": 0.12, "crit_chance": 0.06, "max_health": -15}}],
 
+	# --- The Unfallen (scripts/beyond/unfallen/): each lies in one place, never in a chest ----------
+	&"unfallen_noon": ["The Held Noon", "trinket", "legendary", 560, 0.1, "amulet", "#e8d8b0", "#ffc860", "#ffd27a", [-1], "A glass with the last of that afternoon in it. It has not gone down in three hundred years, and near it neither do you.", {"slot": "amulet", "mods": {"max_health": 30, "health_regen": 1.2, "stamina_regen_pct": 0.12}}],
+	&"unfallen_ring_chip": ["Splinter of a Titan's Ring", "relic", "epic", 540, 1.4, "shard", "#8a7f74", "#e0b04e", "#ffd27a", [-1], "Off the ring on the second titan's arm. It is worn smooth on one side, as if by a thumb.", {}],
+	&"unfallen_last_round": ["Somebody's Full Cup", "treasure", "rare", 74, 0.4, "goblet", "#c8ccd8", "#8a1f2a", "", [-1], "Poured three hundred years ago and still cold. Nobody has had the heart to finish it.", {}],
+	&"unfallen_warm_loaf": ["Loaf from That Morning", "elixir", "rare", 38, 0.6, "bread", "#c88a48", "#f0d8a0", "", [-1], "Baked before the wave came. Still warm. Restores 120 health.", {"heal": 120}],
+	&"unfallen_light_thread": ["Spool of Daylight", "material", "rare", 66, 0.1, "spool", "#ffd27a", "#8a5a34", "#ffd27a", [-1], "The weaver was spinning when the light came in at the window. Some of it went on the spool.", {}],
+	&"unfallen_old_coast": ["Map of the World Below", "map", "epic", 130, 0.2, "map", "#e0d0a8", "#3a5a7a", "", [-1], "It shows the land on both sides of a mountain range, and no Wall between them.", {}],
+	&"unfallen_kite": ["Child's Kite", "curio", "rare", 58, 0.2, "wing", "#c8402e", "#ffe0a0", "", [-1], "It tugs at the string, toward the south. There is no wind.", {}],
+
 	# --- Collection results (made, never found) ------------------------------------------------
 	&"wanderers_chess_set": ["The Wanderer's Chess Set", "relic", "legendary", 1100, 2.0, "chessboard", "#efe4c8", "#2c2638", "#ffd27a", [-1], "All eight Chessmen together again, on a board that unfolded from the King's base. The Relic Vault has wanted this for a hundred years.", {}],
 	&"sundered_crown": ["The Sundered Crown, Remade", "relic", "legendary", 1500, 1.2, "crown", "#e0b04e", "#2a4ab0", "#ffd27a", [-1], "Sun, moon, stars and storm, back together. When the shards touched, they fused without a seam.", {}],
 	&"first_warden_lantern": ["Lantern of the First Wardens", "trinket", "legendary", 600, 1.0, "lantern", "#5a6878", "#ffd27a", "#ffd27a", [-1], "Wick, glass and cage made whole. Worn at the belt it lights the way and steadies the heart.", {"slot": "amulet", "mods": {"max_health": 25, "health_regen": 1.0, "resist_shadow": 0.15}}],
 
 	# Given at the end of the three towns' stories (scripts/quests/towns/).
-	&"kept_glow": ["Kept Glow", "trinket", "epic", 260, 0.1, "keptglow", "#6a5228", "#4a6a3a", "#8affb0", [-1], "A little light off something very large, in a bead of Stillreed glass. It dims when anything is listening.", {"slot": "amulet", "mods": {"move_speed_pct": 0.05, "stamina_regen_pct": 0.15, "resist_shadow": 0.12}}],
-	&"tide_glass": ["Tide Glass", "trinket", "epic", 280, 0.05, "tideglass", "#b08a3e", "#3a9ab0", "#8ae0ff", [-1], "A ring with a window in it, and a sea behind the window. It comes in at night.", {"slot": "ring", "mods": {"max_stamina": 25, "resist_frost": 0.12, "carry": 12}}],
-	&"candle_end": ["Candle End", "trinket", "legendary", 420, 0.1, "candleend", "#efe0b4", "#3a3030", "#ffb04a", [-1], "The last inch of the Long Candle, in a snuffer's cage. Whatever stands just outside the light stays there.", {"slot": "amulet", "mods": {"max_health": 25, "health_regen": 0.8, "resist_shadow": 0.2, "resist_fire": 0.12}}],
+	&"kept_glow": ["Kept Glow", "trinket", "epic", 260, 0.1, "amulet", "#6a5228", "#4a6a3a", "#8affb0", [-1], "A little light off something very large, in a bead of Stillreed glass. It dims when anything is listening.", {"slot": "amulet", "mods": {"move_speed_pct": 0.05, "stamina_regen_pct": 0.15, "resist_shadow": 0.12}}],
+	&"tide_glass": ["Tide Glass", "trinket", "epic", 280, 0.05, "ring", "#b08a3e", "#3a9ab0", "#8ae0ff", [-1], "A ring with a window in it, and a sea behind the window. It comes in at night.", {"slot": "ring", "mods": {"max_stamina": 25, "resist_frost": 0.12, "carry": 12}}],
+	&"candle_end": ["Candle End", "trinket", "legendary", 420, 0.1, "amulet", "#efe0b4", "#3a3030", "#ffb04a", [-1], "The last inch of the Long Candle, in a snuffer's cage. Whatever stands just outside the light stays there.", {"slot": "amulet", "mods": {"max_health": 25, "health_regen": 0.8, "resist_shadow": 0.2, "resist_fire": 0.12}}],
 }
 
 ## Art for loot that is defined elsewhere (PlayerData.MOB_LOOT / SAMPLE_ITEMS

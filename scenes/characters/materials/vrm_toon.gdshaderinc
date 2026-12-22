@@ -28,6 +28,8 @@ uniform float grey = 0.0;
 uniform vec4 recolor = vec4(0.0);
 uniform float age_lines = 0.0;
 uniform float stubble = 0.0;
+// Under a beard: where it shades the cheeks too (men_hair.gd beard_shade; black = none).
+uniform sampler2D beard_shade : hint_default_black, filter_linear_mipmap;
 uniform vec4 stubble_color : source_color = vec4(0.25, 0.2, 0.17, 1.0);
 // Balding: hair above this height (model space, rising a little toward the back) is not
 // drawn, leaving a fringe round the back and sides that lies close at its upper edge.
@@ -120,6 +122,10 @@ void fragment() {
 		jaw *= 1.0 - smoothstep(0.02, 0.0, abs(UV.y - 0.755) - 0.006) * smoothstep(0.08, 0.06, abs(UV.x - 0.5));
 		float dots = step(0.45, _hash(floor(UV * 380.0)));
 		c.rgb = mix(c.rgb, stubble_color.rgb, jaw * stubble * (0.35 + 0.45 * dots));
+		float cheek = texture(beard_shade, UV).r;
+		// Fine hairs combed down the cheek, thinning out toward the edge.
+		float hairs = _hash(floor(UV * vec2(420.0, 46.0) + vec2(0.0, 7.0 * _hash(floor(UV.xx * 420.0)))));
+		c.rgb = mix(c.rgb, stubble_color.rgb, smoothstep(hairs * 0.75, hairs * 0.75 + 0.35, cheek) * 0.82 * cheek);
 	}
 	ALBEDO = c.rgb;
 	if (v_suit > 0.5) {

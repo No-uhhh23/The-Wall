@@ -1,12 +1,12 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
 ##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon[:hair]]] ... [--views=front,three,side,back,face,bust] [--run]
-## name is an armour set, "garb" (the class's own clothes) or "bare".
+## name is an armour set, "garb" (the class's own clothes), "bare" or lily:apothecary:female.
 ## All names stand in one row per picture; --run poses them mid-stride.
 
 const VIEWS := {"front": [PI, 0.95, 2.05], "three": [PI * 0.82, 0.95, 2.05], "side": [PI * 0.5, 0.95, 2.05], "back": [0.15, 0.95, 2.05],
 	"front_bust": [PI, 1.42, 0.85], "front_face": [PI, 1.60, 0.42],
-	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45]}
+	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "cheek": [PI * 0.55, 1.62, 0.42], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45], "heels": [PI * 0.25, 0.14, 0.45], "toes": [PI * 0.95, 0.1, 0.4]}
 
 
 func _initialize() -> void:
@@ -18,6 +18,7 @@ func _go() -> void:
 	var views := ["three"]
 	var who := []
 	var run := false
+	var beard := -1
 	var tag := "people"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
@@ -26,6 +27,8 @@ func _go() -> void:
 			views = a.substr(8).split(",")
 		elif a.begins_with("--tag="):
 			tag = a.substr(6)
+		elif a.begins_with("--beard="):   # the first wears this one, the next the one after, ...
+			beard = int(a.substr(8))
 		elif a == "--run":
 			run = true
 		else:
@@ -57,8 +60,11 @@ func _go() -> void:
 		look.class_id = who[i][1] if who[i].size() > 1 else "metal"
 		look.sex = who[i][2] if who[i].size() > 2 else "male"
 		look.animate = not run
-		if who[i].size() > 4:                       # and a hairstyle, by number
+		if beard >= 0:
+			look.features = {"beard": (beard + i) % load("res://scripts/characters/vrm_body.gd").BEARDS.size()}
+		elif who[i].size() > 4:                     # a hairstyle, by number
 			look.features = {"hair_style": int(who[i][4])}
+		look.is_lily = who[i][0] == "lily"
 		b.add_child(look)
 		var feet := CollisionShape3D.new()
 		feet.shape = CapsuleShape3D.new()
@@ -78,11 +84,15 @@ func _go() -> void:
 			look.set_cloak_visible(false)
 			for s in look.GARB_SLOTS:
 				look.set_covered(s, true)
-		elif who[i][0] != "garb":
+		elif who[i][0].begins_with("folk"):
+			look.set_cloak_visible(false)
+			look.set_garb(who[i][0], Color.from_hsv(fposmod(0.08 + i * 0.29, 1.0), 0.45, 0.42))
+		elif not who[i][0] in ["garb", "lily"]:
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
-		if who[i].size() > 3 and who[i][3] != "":                       # name:class:sex:weapon
-			Equipment.of(bodies[i][0]).equip(who[i][3])
+		if who[i].size() > 3 and who[i][3] != "":
+			Equipment.of(bodies[i][0]).equip(who[i][3])   # sheathed
+			Equipment.of(bodies[i][0]).set_drawn("--drawn" in OS.get_cmdline_user_args())
 		if run:
 			for p in [["thigh_l", Vector3(0.75, 0, 0)], ["knee_l", Vector3(-0.9, 0, 0)], ["thigh_r", Vector3(-0.5, 0, 0)], ["knee_r", Vector3(-0.6, 0, 0)],
 					["shoulder_r", Vector3(0.8, 0, 0.25)], ["elbow_r", Vector3(1.4, 0, 0)], ["shoulder_l", Vector3(-0.7, 0, -0.3)], ["elbow_l", Vector3(1.1, 0, 0)],

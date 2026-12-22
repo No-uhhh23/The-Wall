@@ -12,7 +12,7 @@ extends Node3D
 ## Tests: -- --no-wonders skips them, -- --wonders-debug prints where they went.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const PLACES_VERSION := 1
+const PLACES_VERSION := 4
 
 var gen
 var beyond: Node3D
@@ -42,6 +42,13 @@ func choose(world: Node3D, clear: Array) -> void:
 	var taken: Array = []
 	for c: Array in clear:
 		taken.append([c[0], float(c[1])])
+	for key: StringName in BeyondPlaces.PLACES:       # the north's hand-made places, not built yet
+		var place: Dictionary = BeyondPlaces.PLACES[key]
+		seen.append(place.xz)
+		taken.append([place.xz, float(place.radius) + 60.0])
+	for town: String in BeyondWorldGen.TOWNS:
+		seen.append(BeyondWorldGen.TOWNS[town][0])
+		taken.append([BeyondWorldGen.TOWNS[town][0], 130.0])
 	for c: Dictionary in world.trails.camps:
 		seen.append(c.xz)
 		taken.append([c.xz, 14.0])
@@ -90,7 +97,7 @@ func _process(delta: float) -> void:
 		return
 	_tick = 0.6
 	for id: String in spots:
-		if made.has(id):
+		if made.has(id) or (spots[id].xz.y < -BeyondWorldGen.HALF and not beyond.north_ready):
 			continue
 		var d := WonderCatalog.get_def(id)
 		var reach := maxf(float(d.get("far", 0.0)), float(d.wake) + 200.0)
@@ -138,6 +145,10 @@ func _make(id: String) -> Wonder:
 	await w.build()
 	if is_instance_valid(w):
 		w.built = true
+		if spots.has(id):   # no place without something to find
+			await get_tree().physics_frame
+			if is_instance_valid(w):
+				await PlaceFinds.fill(w, [], {"radius": minf(float(d.room), 24.0), "small": 2, "main": false})
 	_busy = false
 	return w
 

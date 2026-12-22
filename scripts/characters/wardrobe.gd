@@ -10,6 +10,7 @@ extends RefCounted
 ##
 ## Clothes go on one piece per frame (see _put_on), so a crowd never hitches.
 
+const NameTags := preload("res://scripts/characters/name_tags.gd")
 const SLOTS := ["chest", "head", "legs", "hands", "feet"]
 ## Worn gear protects NPCs too, but never this much.
 const NPC_ARMOR_CAP := 0.22
@@ -17,20 +18,38 @@ const NPC_ARMOR_CAP := 0.22
 ## The crowd. `names` empty keeps the person's own name. `still`: share of time
 ## spent standing and looking at something old instead of walking.
 const CROWD := [
+	{"id": "townsfolk", "weight": 16, "sets": [], "still": 0.35, "names": []},      # see plain()
 	{"id": "pilgrim", "weight": 5, "sets": ["pilgrim"], "bare": 0.1, "still": 0.6,
-		"names": ["A Pilgrim", "A Grey Pilgrim", "A Pilgrim, Barefoot", "The Last Pilgrim"]},
+		"names": ["A Pilgrim", "A Grey Pilgrim", "A Pilgrim, Barefoot", "The Last Pilgrim", "A Pilgrim, Singing", "The Pilgrim's Sister", "A Lost Pilgrim"]},
 	{"id": "gravewatch", "weight": 3, "sets": ["gravewatch"], "bare": 0.0, "still": 0.5,
-		"names": ["The Gravewatch"]},
+		"names": ["The Gravewatch", "A Grave-Warden", "The Night Digger", "Keeper of the Ninth Row"]},
 	{"id": "listener", "weight": 3, "sets": ["listener"], "bare": 0.0, "still": 0.8,
-		"names": ["One Who Listens", "A Listener"]},
+		"names": ["One Who Listens", "A Listener", "The Hushed", "One Who Heard It"]},
 	{"id": "crowfoot", "weight": 3, "sets": ["crowfoot"], "bare": 0.1, "still": 0.3,
-		"names": ["A Corpse-Finder", "Beak"]},
+		"names": ["A Corpse-Finder", "Beak", "Old Talon", "Carrion Jack", "Pluck"]},
 	{"id": "toll", "weight": 1, "sets": ["tollkeeper"], "bare": 0.0, "still": 0.7,
 		"names": ["The Tollkeeper"]},
 	{"id": "mercenary", "weight": 6, "sets": ["outrider", "bogiron", "traveler", "crowfoot"], "bare": 0.3, "still": 0.1, "mix": true, "names": []},
 	{"id": "climber", "weight": 5, "sets": ["traveler", "outrider", "pilgrim"], "bare": 0.35, "still": 0.1, "mix": true, "names": []},
 	{"id": "veteran", "weight": 2, "sets": ["wallwarden", "stormcrag", "tidescale", "thornbark", "wyrmscale"], "bare": 0.15, "still": 0.2, "names": []},
 ]
+
+## People who live here and fight nobody: work clothes, wool dyed from the
+## same few pots everyone in town uses (CharacterLook.set_garb).
+const PLAIN := {"male": ["folk_smith", "folk_vest", "folk_vest", "folk_coat"],
+	"female": ["folk_gown", "folk_gown", "folk_smith", "folk_vest", "folk_coat"]}
+const DYES := [Color("7a4a36"), Color("5f6d49"), Color("4c6178"), Color("8c6f3f"), Color("6d5b70"),
+	Color("81776a"), Color("4f6c67"), Color("8e5046")]
+## Known people whose trade isn't fighting.
+const TRADES := {"mordecai": ["folk_coat", 4], "madge": ["folk_coat", 7], "tam": ["folk_vest", 1],
+	"ottoline": ["folk_gown", 5], "ilsabet": ["folk_gown", 1], "maren": ["folk_gown", 2],
+	# keepers, by shop
+	"emberforge": ["folk_smith", 0], "armory": ["folk_smith", 5], "fletcher": ["folk_vest", 1], "scribe": ["folk_coat", 4],
+	"cartographer": ["folk_coat", 2], "tavern": ["folk_smith", 3], "bakery": ["folk_smith", 5], "stall_blades": ["folk_smith", 0],
+	"stall_furs": ["folk_vest", 0], "stall_rations": ["folk_smith", 3], "stall_brews": ["folk_gown", 6], "stall_charms": ["folk_gown", 4],
+	"stall_loot": ["folk_gown", 0], "stall_gems": ["folk_coat", 6], "stall_maps": ["folk_vest", 2], "stall_rope": ["folk_vest", 3]}
+## Who still dresses for the road or for their office.
+const KEEP_CLASS := ["runesmith", "relic_vault", "stall_relics", "apothecary"]
 
 ## Signature looks of people you know. Faces stay bare on purpose for most:
 ## you should recognise them across the square.
@@ -51,15 +70,49 @@ static func stranger(a: Node, rng: RandomNumberGenerator) -> Dictionary:
 		if r <= 0:
 			kind = c
 			break
+	if kind.id == "townsfolk":
+		a.set_meta("wardrobe", kind.id)
+		plain(a, rng)
+		return kind
 	if not (kind.names as Array).is_empty():
-		a.set("display_name", kind.names[rng.randi() % kind.names.size()])
+		var called := NameTags.unused(kind.names, rng)
+		if called != "":   # else they go by their own name
+			a.set("display_name", called)
 		a.add_to_group("strangers")
 	a.set_meta("wardrobe", kind.id)
 	_put_on(a, outfit(kind, rng))
 	return kind
 
 
+## Work clothes. outfit "" = drawn; dye -1 = drawn.
+static func plain(a: Node, rng: RandomNumberGenerator, outfit := "", dye := -1) -> void:
+	var draw := rng.randi()
+	var pot := rng.randi() % DYES.size()
+	if not a.is_node_ready():
+		await a.ready      # man or woman may only be settled there
+	var pool: Array = PLAIN.get(str(a.get("sex")), PLAIN.male)
+	var pick: String = pool[draw % pool.size()]
+	var look: CharacterLook = a.get("look")
+	if look == null:
+		return
+	look.set_cloak_visible(false)
+	look.set_garb(outfit if outfit != "" else pick, DYES[dye if dye >= 0 else pot])
+
+
+## A shop's keeper: their trade's clothes, the same ones every day.
+static func keeper(a: Node, shop: String) -> void:
+	if shop in KEEP_CLASS:
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(shop)
+	var known: Array = TRADES.get(shop, ["", -1])
+	plain(a, rng, known[0], known[1])
+
+
 static func regular(a: Node, key: String, wear := "") -> void:
+	if wear == "" and TRADES.has(key):
+		plain(a, RandomNumberGenerator.new(), TRADES[key][0], TRADES[key][1])
+		return
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
 	var pool: Array = REGULARS.get(str(a.get("class_id")), ["traveler"])

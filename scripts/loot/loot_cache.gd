@@ -25,6 +25,10 @@ const TIER_NAMES := {1: "Lost satchel", 2: "Old chest", 3: "Ornate chest", 4: "R
 ## (the same spot always gets the same chest).
 @export var kind := ""
 
+## How far above its spot to look for the floor: low where there is a roof or a
+## loft overhead.
+var settle_from := 2.5
+
 var opened := false
 var _lid: Node3D
 var _glow: OmniLight3D
@@ -138,7 +142,7 @@ func _settle() -> void:
 	if not is_inside_tree():   # the beyond scene was left before the first physics step
 		return
 	var space := get_world_3d().direct_space_state
-	var from := global_position + Vector3(0, 2.5, 0)
+	var from := global_position + Vector3(0, settle_from, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10, 0))
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():

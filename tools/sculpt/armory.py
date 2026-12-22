@@ -18,7 +18,7 @@ def garb_shadow(o):
     for a, l in ((-34, .115), (-20, .10)): o.lock(10, .93, a, .78, tip=(-.018, -l, .004), w=.017, col="#2c2148", col2="#7a58c0", lift=.016, off=.014)
     o.shirt("#211b36", pat="quilt", kind="leather"); o.sleeves(K, v1=1.9, puff=.006, kind="cloth")
     o.chest.panel(o.T, [(-6, .94, 1), (20, .95, 1), (48, .88), (74, .66), (80, .46), (70, .22, 1), (26, .17, 1), (6, .34), (-16, .58), (-22, .80)], off=.009, col=K, tc=M, tw=.004, kind="cloth")
-    o.chest.wrap(o.T, .16, .95, 70, 322, off=.0075, nu=26, nv=9, col=K, kind="cloth", edges="")
+    o.chest.wrap(o.T, .16, .95, 70, 322, off=.0095 if o.girl else .0075, nu=26, nv=9, col=K, kind="cloth", edges="")
     o.chest.panel(o.T, [(-38, .94, 1), (-60, .84), (-76, .62), (-78, .40), (-60, .22, 1), (-26, .20, 1), (-32, .50), (-42, .72)], off=.009, col=K, tc=M, tw=.004, kind="cloth")
     for v, x in ((.40, -8), (.52, -16), (.64, -22)):
         o.chest.wrap(o.T, lambda a, v=v: v - .016 + a * .0006, lambda a, v=v: v + .016 + a * .0006, x - 24, x + 26, off=.0135, nu=10, nv=2, col="#4a3f6a", kind="leather"); o.chest.buckle(o.T, x, v + x * .0006, off=.017, w=.017, h=.020, col="#cfc6e6")
@@ -335,20 +335,20 @@ def pilgrim(o):
     o.head.wrap(o.Hm, lambda a: .74 + 0 * a, lambda a: -.50 + .16 * np.abs(a) / 62, -62, 62, off=lambda a, v: .026 + .012 * ss(.5, -.3, v) + .003 * np.sin(np.radians(a) * 11) * ss(.7, .2, v), nu=24, nv=10, col=I, col2="#b0a898", kind="cloth", back=True, tc=Rr, tw=.004, sway=lambda u, t: .16 * t ** 2); o.head.line(o.Hm, [(0, .42), (0, .02)], off=.037, r=.0025, col="#8e1f2c", kind="cloth")
     with both(o.head): o.tassel(o.head, o.Hm.at(84, .68, .036)[0][0], ln=.12, col="#8e1f2c", cap=Rr)
     o.shirt(D, kind="cloth"); o.sleeves(Gy, puff=.016, cuff=.022, v1=1.6, kind="cloth", tc=I, tw=.005, tm=0)
-    for i, v in enumerate((.24, .34, .44, .54, .64)): o.chest.wrap(o.T, lambda a, v=v, i=i: v + .05 * np.sin(np.radians(a) + i * 1.7), lambda a, v=v, i=i: v + .11 + .05 * np.sin(np.radians(a) + i * 1.7), off=.007 + .0015 * (i % 2), nu=32, nv=2, col=I if i % 2 else "#c4bbaa", kind="cloth")
+    for i, v in enumerate((.24, .34, .44, .54, .64)): o.chest.wrap(o.T, lambda a, v=v, i=i: v + .028 * np.sin(np.radians(a) + i * 1.7), lambda a, v=v, i=i: v + .125 + .028 * np.sin(np.radians(a) + i * 1.7), off=.007 + .0015 * (i % 2), nu=32, nv=2, col="#8f867a" if i % 2 else "#7d756b", kind="cloth")   # near the coat's own grey: pale bands read as a torn picture from behind
     o.chest.wrap(o.c.collar(low=.87, h=.075, lean=.40, r0=.088, rz=.084), -.6, 1.0, off=lambda a, v: .012 + .007 * np.sin(np.radians(a) * 3 + v * 8), nu=32, nv=8, col=Gy, kind="cloth", back=True, tc=I, tw=.005, tm=0, bone={"chest": 1.})
     o.coat(D, length=.86, a0=14, flare=.13, split=False, folds=10, amp=.012, kind="cloth", hem=lambda a: .90 + .10 * peaks(a, 21, 5)); o.coat(Gy, length=.56, a0=34, flare=.12, off=.020, folds=8, amp=.010, kind="cloth", tc=I, tw=.006, tm=0)
     for sg in (1, -1): o.chest.panel(o.T, [(sg * 12, .92, 1), (sg * 26, .93, 1), (sg * 20, .60), (sg * 19, .12, 1), (sg * 6, .10, 1), (sg * 8, .60)], off=.018, col="#8e1f2c", tc=Rr, tw=.004, kind="cloth", pat="brocade")
     S = o.c.skirt(top=.12, length=.52, flare=.10, off=.026)
     with both(o.chest, o.SK): o.chest.panel(S, [(6, 0, 1), (20, 0, 1), (19, .90, 1), (12, 1., 1), (6, .90, 1)], off=.002, col="#8e1f2c", tc=Rr, tw=.004, kind="cloth", pat="brocade", back=True, sway=.18, res=.022)
     o.rope(o.chest, o.T, [(a, .19 + .01 * np.sin(a * .05)) for a in range(-180, 181, 24)], col=Rr, r=.008, off=.026); o.rope(o.chest, o.T, [(a, .155 + .012 * np.sin(a * .04 + 2)) for a in range(-180, 181, 24)], col=Rr, r=.007, off=.028); o.tassel(o.chest, o.T.at(-24, .16, .042)[0][0], ln=.20, col=Rr, cap=Rr, bone=o.SK)
-    o.hands.glove(.0026, col=I, kind="cloth"); 
+    o.hands.glove(.0026, col="#a1988a", kind="cloth"); 
     with both(o.hands):
-        for i in range(7): o.hands.wrap(o.A, lambda a, i=i: 1.24 + .12 * i + .03 * np.sin(np.radians(a) + i), lambda a, i=i: 1.38 + .12 * i + .03 * np.sin(np.radians(a) + i), off=.005 + .0015 * (i % 2), nu=14, nv=2, col=I if i % 2 else "#c4bbaa", kind="cloth")
+        for i in range(7): o.hands.wrap(o.A, lambda a, i=i: 1.24 + .12 * i + .03 * np.sin(np.radians(a) + i), lambda a, i=i: 1.38 + .12 * i + .03 * np.sin(np.radians(a) + i), off=.005 + .0015 * (i % 2), nu=14, nv=2, col="#b5ab9a" if i % 2 else "#a1988a", kind="cloth")
     o.trousers(D, loose=.008, kind="cloth")
     with both(o.feet):
-        for i in range(8): o.feet.wrap(o.G, lambda a, i=i: 1.14 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), lambda a, i=i: 1.26 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), off=.006 + .0015 * (i % 2), nu=16, nv=2, col=I if i % 2 else "#b4ab9a", kind="cloth")
-        for v in (.30, .48, .66): o.feet.wrap(o.F, v, v + .07, -110, 110, off=.0075, nu=10, nv=2, col="#6b4630", kind="leather", bone="ankle_*")
+        for i in range(8): o.feet.wrap(o.G, lambda a, i=i: 1.14 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), lambda a, i=i: 1.26 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), off=.006 + .0015 * (i % 2), nu=16, nv=2, col="#b5ab9a" if i % 2 else "#a1988a", kind="cloth")
+        for v in (.30, .48, .66): o.feet.wrap(o.F, v, v + .07, -110, 110, off=.0095 if o.girl else .0075, nu=10, nv=2, col="#6b4630", kind="leather", bone="ankle_*")
     o.boots("#a89f90", top=1.80, dip=0, sole="#4a3020", kind="cloth", flare=0.)
 
 
@@ -640,7 +640,78 @@ def reefbound(o):
         for a, v, z in ((60, 1.80, .009), (80, 1.72, .007), (48, 1.70, .006), (100, 1.84, .007), (-70, 1.82, .008)): q, n = o.G.at(a, v, .010); barnacle(o.feet, q[0], n[0], z)
 
 
-SETS = {f.__name__: f for f in (garb_shadow, garb_apothecary, garb_life, garb_metal, garb_water, garb_dragon, traveler, outrider, wallwarden, voidweave, thornbark, argent_bastion, tidescale, wyrmscale, sunforged,
+# --- people who don't fight ---------------------------------------------------
+# Worn through CharacterLook.set_garb(); wool ("cloth" with some colour in it) is dyed per person.
+LINEN, WOOL, HIDE = "#e6dcc6", "#7a4a36", "#b08455"
+
+
+def folk(o):
+    """Everybody's trousers and work boots."""
+    o.trousers("#8d806b", v1=1.33, loose=.012, kind="cloth"); o.boots("#8f6b49", top=1.26, sole="#4a3322", kind="leather", cuff="#a98259")
+
+
+def sark(o, col=LINEN, **kw):
+    """A plain shirt, full in the sleeve, turned back at the wrist."""
+    o.shirt(col, kind="cloth"); o.sleeves(col, v1=1.99, puff=.012, cuff=.004, off=.0095 if o.girl else .0075, kind="cloth", **kw)
+    with both(o.chest): o.chest.wrap(o.A, 1.80, 1.985, off=lambda a, v: .0150 + .002 * np.sin(np.radians(a) * 5), nu=16, nv=3, col=col, kind="cloth", back=True)
+    o.chest.wrap(o.c.collar(low=.915, h=.040, lean=.55), -.35, 1.0, 16, 344, off=.002, nu=28, nv=5, col=col, kind="cloth", back=True, edges="bs", bone={"chest": .7, "neck": .3})
+
+
+def folk_smith(o):
+    """Shirt sleeves and a long leather apron on crossed straps."""
+    sark(o); H2 = "#d0a56e"
+    o.chest.panel(o.T, [(0, .80, 1), (26, .80, 1), (34, .62), (52, .40), (62, .22, 1), (0, .16, 1)], sym=True, off=.013, bulge=.004, col=HIDE, tc=H2, tw=.006, tm=0, kind="leather", back=True)
+    S = o.c.skirt(top=.19, length=.52, flare=.05, off=.020)
+    o.chest.wrap(S, 0, lambda a: 1 - .12 * (np.abs(a) / 62) ** 4, -62, 62, off=lambda a, v: .003 + .008 * ss(0, .8, v), nu=22, nv=14, edges="bs", col=HIDE, tc=H2, tw=.007, tm=0, kind="leather", back=True, bone=o.SK)
+    with both(o.chest):
+        o.chest.panel(o.T, [(21, .77, 1), (27, .77, 1), (40, .95, 1), (33, .96, 1)], off=.0125, col=HIDE, kind="leather", res=.010)
+        o.chest.line(o.T, [(36, .955), (90, .985), (140, .93), (180, .70), (222, .24)], off=.013, r=.0075, col=HIDE, kind="leather")
+    o.belt(HIDE, v=.20, w=.026, buckle="#8d8a86", off=.024); o.chest.panel(S, [(16, .10, 1), (44, .10, 1), (42, .36, 1), (18, .36, 1)], off=.016, col="#96693f", tc=H2, tw=.004, tm=0, kind="leather", bone=o.SK)
+
+
+def folk_vest(o):
+    """Shirt, a wool waistcoat with horn buttons, a sash and a knotted neckerchief."""
+    sark(o); T = "#c9a878"
+    o.chest.wrap(o.T, .10, .93, 58, 302, off=lambda a, v: .0105 + .012 * ss(.55, .85, v), nu=30, nv=12, col=WOOL, kind="cloth", edges="b", tc=T, tw=.004, tm=0)
+    with both(o.chest): o.chest.panel(o.T, [(2, .60, 1), (30, .95, 1), (64, .95), (72, .74), (78, .54), (70, .12, 1), (16, .04, 1), (2, .12, 1)], off=.0115, col=WOOL, tc=T, tw=.004, tm=0, kind="cloth")
+    o.chest.studs(o.T, [(0, v) for v in (.22, .32, .42, .52)], off=.016, r=.0058, col="#e6d6b4")
+    o.coat(WOOL, length=.17, a0=10, flare=.05, off=.014, kind="cloth", tc=T, tw=.004, tm=0, hem=lambda a: 1 + 0 * a)
+    o.belt("#b48a3c", v=.19, w=.048, tilt=.02, buckle=None, off=.019, kind="cloth")
+    K = "#a2412f"; o.chest.wrap(o.c.collar(low=.895, h=.050, lean=.55, r0=.074, rz=.070), -.2, 1.05, off=lambda a, v: .008 + .008 * np.sin(v * 9 + np.radians(a)), nu=26, nv=7, col=K, kind="cloth", back=True, bone={"chest": .75, "neck": .25})
+    q = o.T.at(0, .86, .026)[0][0]
+    for x in (-1, 1): o.chest.blade([tuple(q) + (.009, .008), tuple(q + [x * .022, -.045, .010]) + (.017, .004), tuple(q + [x * .030, -.095, .006]) + (.003, .002)], (0, .1, 1), n=8, col=K, kind="cloth")
+
+
+def folk_gown(o):
+    """A long wool gown, a linen apron and a shawl knotted over the breast."""
+    A1, SHL = "#e9dfc8", "#b9925a"
+    o.shirt(WOOL, kind="cloth"); o.sleeves(WOOL, v1=1.99, off=.0095 if o.girl else .0075, puff=.014, cuff=.012, kind="cloth", tc=A1, tw=.010, tm=0)
+    o.coat(WOOL, length=.84 if o.girl else .60, a0=0, flare=.17 if o.girl else .11, split=False, folds=12, amp=.013, kind="cloth", hem=lambda a: 1 + 0 * a, edges="b", tc=A1, tw=.008, tm=0)
+    S = o.c.skirt(top=.20, length=.60 if o.girl else .44, flare=.13 if o.girl else .08, off=.030, folds=12, amp=.010)
+    o.chest.wrap(S, 0, lambda a: 1 - .10 * (np.abs(a) / 40) ** 4, -40, 40, off=.006, nu=16, nv=14, edges="bs", col=A1, tc="#cbbb98", tw=.006, tm=0, kind="cloth", back=True, bone=o.SK)
+    o.belt(A1, v=.20, w=.026, buckle=None, off=.022, kind="cloth")
+    def f(P):
+        H = o.H; v = (P[:, 1] - H.hip) / o.c.L; t = (P - H.sh) @ H.down / H.d["upper"]; x = np.abs(P[:, 0]); front = P[:, 2] > 0
+        low = np.where(front, .56 + 1.5 * x, .40 + 1.6 * x); high = np.where(front, .985 - .9 * np.clip(.055 - x, 0, 1), 1.0)
+        return ss(low, low + .03, v) * ss(high + .012, high - .012, v) * ss(.42, .36, t)
+    P, N, I = o.c.shell(("chest", "shoulder", "spine", "neck"), f, grow=.0175, h=.012)
+    with both(o.chest): o.chest.add(P, N, I, SHL, uv=np.stack([P[:, 0], P[:, 1] + P[:, 2] * .7], 1), kind="cloth", pat="quilt")
+    q = o.T.at(0, .60, .030)[0][0]; o.chest.ball(q, .016, col=SHL, kind="cloth") if hasattr(o.chest, "ball") else o.chest.gem(q, (0, 0, 1), r=.014, col="#d8c08a", setting="#b08a4a")
+    for x in (-1, 1): o.chest.blade([tuple(q) + (.010, .008), tuple(q + [x * .024, -.06, .008]) + (.022, .004), tuple(q + [x * .036, -.13, .004]) + (.004, .002)], (0, .1, 1), n=8, col=SHL, kind="cloth")
+
+
+def folk_coat(o):
+    """A trader's long plain coat over shirt and waistcoat, purse on the belt."""
+    T, V = "#d2b98c", "#c2a56a"
+    o.shirt(LINEN, kind="cloth"); o.sleeves(WOOL, v1=1.99, off=.0095 if o.girl else .0075, puff=.008, cuff=.014, kind="cloth", tc=T, tw=.008, tm=0)
+    o.chest.panel(o.T, [(0, .80, 1), (30, .92, 1), (44, .60), (40, .14, 1), (0, .10, 1)], sym=True, off=.0085, col=V, kind="cloth"); o.chest.studs(o.T, [(0, v) for v in (.26, .36, .46, .56, .66)], off=.013, r=.0052, col="#7b5a34")
+    o.chest.wrap(o.T, .12, .96, 34, 326, off=.0115, nu=34, nv=12, col=WOOL, kind="cloth", edges="s", tc=T, tw=.005, tm=0)
+    o.coat(WOOL, length=.72, a0=32, flare=.10, kind="cloth", tc=T, tw=.005, tm=0, hem=lambda a: .96 + .04 * point(a, 150, 90)); o.collar(WOOL, h=.055, gap=30, lean=.6, tc=T, kind="cloth", back=.3)
+    o.belt("#5b3f28", v=.20, w=.030, buckle="#c49a4c", off=.020)
+    S = o.c.skirt(top=.18, length=.30, flare=.06, off=.034); o.chest.panel(S, [(-62, .06, 1), (-36, .06, 1), (-34, .42), (-49, .52), (-64, .42)], off=.010, bulge=.012, col="#96693f", tc="#c49a4c", tw=.003, kind="leather", bone=o.SK)
+
+
+SETS = {f.__name__: f for f in (folk, folk_smith, folk_vest, folk_gown, folk_coat, garb_shadow, garb_apothecary, garb_life, garb_metal, garb_water, garb_dragon, traveler, outrider, wallwarden, voidweave, thornbark, argent_bastion, tidescale, wyrmscale, sunforged,
                                 pilgrim, crowfoot, gravewatch, bogiron, listener, tollkeeper, stormcrag, hollow_choir, hushweave, wakeglass, reefbound)}
 
 

@@ -36,6 +36,9 @@ uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float grime : hint_range(0.0, 1.0) = 0.12;
 uniform bool use_vertex_color = false;
 uniform bool hewn = false;
+// Small plain goods (bread, leather, fruit, sacking): a surface that has been
+// handled. Close by only, and no texture is read.
+uniform bool ware = false;
 uniform sampler2D stone_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D stone_paint : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
@@ -437,9 +440,17 @@ vec3 pat_thatch(vec2 uv) {
 }
 
 vec3 pat_rings(vec2 uv) {
-	float r = length(fract(uv / tile_size.x) - 0.5) * tile_size.x;
-	float rings = sin(r * 90.0) * 0.5 + 0.5;
-	return vec3(0.9 + 0.1 * rings, 0.5, rings);
+	// growth rings round the pith (UV 0), uneven like the years were, and a few
+	// drying checks running out from it
+	float r = length(uv);
+	float a = atan(uv.y, uv.x);
+	r += (sn_noise(uv * 7.0) - 0.5) * 0.03 + (sn_noise(vec2(a * 1.6, 3.0)) - 0.5) * r * 0.12;
+	float years = r * 42.0 + sn_noise(vec2(r * 31.0, 1.7)) * 1.6;
+	float fine = 1.0 - smoothstep(0.18, 0.6, fwidth(years));
+	float rings = mix(0.55, smoothstep(0.1, 0.75, fract(years)) * (1.0 - smoothstep(0.86, 1.0, fract(years))), fine);
+	float ray = abs(fract(a * 0.95 + (sn_noise(uv * 11.0) - 0.5) * 0.12) - 0.5) * r;
+	float split = (1.0 - smoothstep(0.0, 0.004 + fwidth(r), ray)) * step(0.55, sn_noise(vec2(floor(a * 0.95) * 5.1, 9.0))) * smoothstep(0.02, 0.08, r);
+	return vec3(0.9 + 0.1 * rings - split * 0.5, 0.5, rings * (1.0 - 0.8 * split));
 }
 
 vec3 eval_pattern(vec2 uv) {
@@ -623,6 +634,16 @@ void fragment() {
 	vec3 c = base_color.rgb;
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
+	}
+	if (ware) {
+		float hand = 1.0 - smoothstep(4.0, 9.0, dist);
+		if (hand > 0.0) {
+			float blot = sn_triplanar(v_world_pos * 13.0, v_world_normal);
+			float pore = sn_triplanar(v_world_pos * 95.0, v_world_normal);
+			float mote = smoothstep(0.62, 0.8, sn_triplanar(v_world_pos * 41.0 + 7.0, v_world_normal));
+			c *= 1.0 + hand * ((blot - 0.5) * 0.62 + (pore - 0.5) * 0.3 - mote * 0.16 + v_world_normal.y * 0.1);
+			c = mix(c, c * vec3(1.12, 0.96, 0.78), hand * smoothstep(0.45, 0.8, blot) * 0.6);
+		}
 	}
 	// Per-tile tint: brightness and a warm/cool shift.
 	float t = (id - 0.5) * 2.0 * tint_variation;

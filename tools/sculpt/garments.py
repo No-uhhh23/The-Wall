@@ -36,7 +36,12 @@ class Outfit:
     def pieces(s): return [p for p in (s.head, s.chest, s.hands, s.legs, s.feet) if p.q]
 
     # --- chest -------------------------------------------------------------------
-    def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw)
+    def shirt(s, col, v0=-.16, v1=.97, off=.003, **kw): s.chest.wrap(s.T, v0, v1, off=off, nu=36, nv=12, edges=kw.pop("edges", ""), lip=False, col=col, **kw); s.under = s.chest.q[-1]
+
+    def tuck_shirt(s, f):
+        """Sinks the shirt where the yoke and the sleeve tops lie over it: at the same height its colour cut through them in slivers."""
+        q = s.under; P = np.stack([np.abs(q[0][:, 0]), q[0][:, 1], q[0][:, 2]], 1)
+        t = (P - s.H.sh) @ s.H.down; m = np.maximum(f(P), ss(-.004, .022, t) * ss(.30, .20, t / s.H.d["upper"])); q[0] = q[0] - q[1] * (.013 * m)[:, None]
 
     def sleeves(s, col, v0=-.11, v1=1.86, puff=0., cuff=0., off=.0035, p=None, over=True, **kw):
         o = lambda a, v: off + .0035 * np.exp(-((v - 1) / .14) ** 2) + puff * np.exp(-((v - .22) / .30) ** 2) + cuff * ss(1.1, 1.9, v)
@@ -47,6 +52,7 @@ class Outfit:
         """Over the tops of the shoulders, where the bodice and the sleeves do not reach."""
         H = s.H
         def f(P): t = (P - H.sh) @ H.down; v = (P[:, 1] - H.hip) / s.c.L; return ss(.30, .20, t / H.d["upper"]) * ss(.66, .74, v) * ss(1.02, .96, v) * ss(.012, .04, P[:, 0])
+        if getattr(s, "under", None) is not None: s.tuck_shirt(f)
         P, N, I = s.c.shell(("chest", "shoulder", "spine", "neck"), f)
         with both(s.chest): s.chest.add(P, N, I, col, uv=np.stack([P[:, 0], P[:, 2] - P[:, 1] * .7], 1), **kw)
 
@@ -152,6 +158,16 @@ class Outfit:
             if gem: q, n = D.at(0, .02, .001); p.gem(q[0], n[0], r=.0085, col=gem, setting=tc)
 
     # --- feet --------------------------------------------------------------------------
+    def nose(s, p, F, col, sole, kind, end=1):
+        """Closes the toe (end 1) or the heel (end -1) of a boot, rounded: upper above, sole below."""
+        m = 24; a = np.linspace(-180, 180, m + 1); low = np.abs(a) > 106
+        R, N = F.at(a, np.full(m + 1, .982 if end > 0 else .012), np.where(low, .0076, .0036)); c = R[:-1].mean(0); rows, nn = [R - [0, 0, .004 * end]], [N]
+        for t in (.35, .65, .88, 1.):
+            g = np.sqrt(max(1 - t * t, 0)); P = c + (R - c) * g; P[:, 2] = c[2] + .012 * end * t + (R[:, 2] - c[2]) * g; P[:, 1] -= .002 * t
+            n = N * g + A([0, 0, end]) * t; rows.append(P); nn.append(n / np.linalg.norm(n, axis=1)[:, None])
+        k = m + 1; I = [[i * k + j, i * k + j + 1, (i + 1) * k + j] for i in range(4) for j in range(m)] + [[i * k + j + 1, (i + 1) * k + j + 1, (i + 1) * k + j] for i in range(4) for j in range(m)]
+        C = np.where(np.tile(low, 5)[:, None], rgb(sole), rgb(col)); p.add(np.concatenate(rows), np.concatenate(nn), I, C, kind=kind, bone="ankle_*")
+
     def boots(s, col, top=1.18, sole="#2a1d1a", tc=None, heel=.052, cuff=None, kind="leather", dip=.10, plate=None, ptc=None, pat="none", toe=None, flare=.006, strap=None, wedge=False, **kw):
         """A tall fitted boot on a heel (`wedge`: a broad soft one); `plate` adds a greave and sabaton lames."""
         p = s.feet; G, F, H = s.G, s.F, s.H; x = H.hipj[0]; q = .94 if H.F else 1.
@@ -161,7 +177,8 @@ class Outfit:
             p.wrap(F, .0, .985, off=.003, nu=18, nv=12, col=col, kind=kind, edges="", lip=False, bone="ankle_*", **kw)
             p.wrap(F, .02, .99, 108, 252, off=lambda a, v: .0075, nu=9, nv=12, col=sole, kind="leather", edges="", bone="ankle_*")
             if wedge: p.tube([(x, .060, -.050, .034 * q), (x, .030, -.046, .036 * q), (x, .002, -.044, .037 * q)], 12, 6, up=(0, 0, 1), col=sole, kind="cloth", bone="ankle_*"); p.tube([(x, .040, -.030, .026 * q), (x, .020, .006, .022 * q), (x, .010, .040, .012 * q)], 10, 6, col=sole, kind="cloth", bone="ankle_*")
-            else: p.tube([(x, .062, -.056, .027 * q), (x, .034, -.060, .019 * q), (x, .0, -.062, .016 * q)], 8, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            else: p.tube([(x, .046, -.044, .022 * q), (x, .026, -.050, .022 * q), (x, .0, -.052, .020 * q)], 10, 5, up=(0, 0, 1), col=sole, col2=sole, kind="leather", bone="ankle_*")
+            s.nose(p, F, col, sole, kind); s.nose(p, F, col, sole, kind, -1)
             if cuff: p.wrap(G, lambda a: hem(a) - .01, lambda a: hem(a) + .15, off=lambda a, v: .015 + .006 * ss(top + .2, top, v), nu=18, nv=3, col=cuff, tc=tc, tw=.004 if tc else 0, kind=kind)
             if strap:
                 for v in (1.55, 1.78): p.wrap(G, v, v + .035, off=.010, nu=14, nv=2, col=strap, kind="leather"); p.buckle(G, 70, v + .017, off=.013, w=.014, h=.018)

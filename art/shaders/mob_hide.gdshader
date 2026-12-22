@@ -14,6 +14,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/dark_floor.gdshaderinc"
 
 group_uniforms surface;
 // Drift from monster to monster; the paint itself is in the mesh.
@@ -110,7 +111,7 @@ vec3 metal(vec3 p, vec3 n) {
 vec3 skin(vec2 q, vec3 p, vec3 n) {
 	float fold = sn_triplanar(p * vec3(16.0, 30.0, 16.0), n);
 	float pore = sn_noise(q * 1.2);
-	return vec3(fold * 0.75 + pore * 0.25, 0.8 + 0.3 * fold + 0.1 * (pore - 0.5), 0.12);
+	return vec3(fold * 0.75 + pore * 0.25, 0.8 + 0.3 * fold + 0.1 * (pore - 0.5), 0.15);
 }
 
 vec3 slime(vec3 p, vec3 n) {
@@ -146,7 +147,7 @@ void fragment() {
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 
-	vec3 c = base_color.rgb * COLOR.rgb;
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.12);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
 	c *= mix(0.42, 1.0, v_face.x);
 	v_paint = s.x;
@@ -174,6 +175,9 @@ void fragment() {
 		float halo = (1.0 - smoothstep(width, width * 4.0, line)) * 0.18;
 		emit += crack_color.rgb * (crack * 1.7 + halo) * heat * (0.85 + 0.15 * sin(TIME * 2.4 + v_obj.y * 5.0)) * mask;
 	}
+	// A breath of light along the edge of dark hides. Lost in daylight; at night
+	// it is what tells a black hound from black grass.
+	emit += vec3(0.62, 0.78, 1.0) * 0.14 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * exp(-9.0 * dot(COLOR.rgb * base_color.rgb, vec3(0.3, 0.6, 0.1)));
 	emit += flare_color.rgb * flare * 0.45 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;

@@ -153,6 +153,11 @@ func _find_movers(eye: Vector3) -> void:
 			var d := (n as Node3D).global_position.distance_squared_to(eye)
 			if d < PUSH_RANGE * PUSH_RANGE:
 				near.append([d, n])
+	for n in get_tree().get_nodes_in_group(&"unseen_feet"):     # and for whoever cannot be seen (procession.gd)
+		if (n as Node3D).is_visible_in_tree():
+			var d := (n as Node3D).global_position.distance_squared_to(eye)
+			if d < PUSH_RANGE * PUSH_RANGE:
+				near.append([d, n])
 	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	_movers.clear()
 	for k in mini(PUSHERS, near.size()):

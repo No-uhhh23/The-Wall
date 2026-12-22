@@ -6,6 +6,40 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The Unfallen (Dec 22, the colossal wonder seen from afar)
+
+The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
+- `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.
+- Shape: a long shoulder rises to a crest that curls to the south-east, so it reads as a wave from the south. After reshaping run `wave.py`, `inside.py`, `place.py` (moves the crest house, the ride and the landing onto the new shape), then `pack.gd`; see `tools/unfallen/README.md`.
+- Ground: `BeyondWorldGen._wave_road`, `_summer_under_the_wave`, `BeyondPlaces.WAVE_*`. The road through it is the Middle Door.
+- `unfallen_hall.gd`: the road between the shadows of those who ran, the hall, the street wound three turns up to a stone palm. `unfallen_crest.gd`: the ride up the light, the house and the table on the crest, the drops on the south side. `unfallen_finds.gd`: what was read or found (`SaveGame.extra.unfallen`).
+- It changes: sun through the lip by day, red at sunset, its own light at night, wet in rain. At 19:00 it slips a hand's width (sound, pulse, slight shake that follows the camera shake setting) and the shadows inside come nearer.
+- Inside, the camera has its own air (`_keep_that_day`), no weather comes in (`Unfallen.covers`), and things are lit by the hall's lights only (layers INSIDE_LAYER, SHELL_LAYER).
+- Nobody falls fast near it: stepping off the crest is a slow way down.
+- Tests: `tests/unfallen_test.gd` (30 s, headless: walks road, street, palm, ride, crest, fall, checks chests). Pictures: `tests/unfallen_shots.gd` (without the land, under a minute), `tests/look.gd --view=door:-176,-1905,1.8,2,12` (in the land).
+
+## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
+
+State of each: `docs/quality/characters_items.md`.
+- **Dark things**: the game's AgX curve turns anything under about 5 % light into flat black.
+  `art/shaders/include/dark_floor.gdshaderinc` (`dark_floor(c, lowest)`) keeps dark hide, cloth and
+  cloaks just above that. Monsters go through `ArtStyle.creature()` / `creature_cloth()`.
+- **Weapons on the body** (`equipment.gd`): hip blades use `hip_carry()` and a scabbard
+  (`weapons/scabbards.gd`, baked as `*_scabbard.res` by `tests/weapons_bake.gd`); axes, hammers and maces lie
+  flat on the back. Over a gown (`CharacterLook.full_skirt()`) the blade lies on the skirt and the cloth isn't pressed in.
+- **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
+- **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
+  bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
+- **Plain clothes**: `folk_smith`, `folk_vest`, `folk_gown` (women), `folk_coat` in `tools/sculpt/armory.py`, worn with
+  `CharacterLook.set_garb(outfit, dye)`; trousers and boots are shared (`folk_legs`, `folk_feet`). Only cloth painted in `WOOL` takes the dye
+  (`finery.gdshader`). Who wears what: `Wardrobe.TRADES`, `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
+- **Beards**: strands get finer toward the cheek's edge, and `beard_shade.res` darkens the skin under them. Both come from
+  `tools/sculpt/men_hair.gd` (`-- beard_shade,beard_short,...`).
+- **Two-sided loot skins** need the small gap `loot_kit.surf` leaves, or they speckle black.
+- **Armour icons**: `tests/items_icons.gd -- only=<set>_<slot>,...` lifts dark pieces by itself.
+- **Fast pictures**: `GALLIVM_PERF=no_opt` with `--rendering-driver opengl3`. `tests/look.gd` takes `--mobs=ids` and
+  `--people=N`. `tests/mob_test.gd` headless needs `--fixed-fps 60`.
+
 ## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
 
 State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
@@ -27,6 +61,15 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
   piece alone, `tests/outpost_tour.gd` for the real town by day and night.
   Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Small plain goods get their worn surface from `ware` in
+  `town_surface.gdshader` (material keys "goods" and "book_..."), only within
+  9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
+  stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- Rooms where people are still up get brighter with the dark (`EVENING` in
+  `day_night.gd`); inn and tavern have candlelight over the tables
+  (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
+- Before removing a function here, search `scripts/beyond/` too: the sites
+  there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
   timed on a real graphics card.
 
@@ -40,6 +83,11 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
 - Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
 - Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+- `"shore": true` in the catalog: stands where land runs into water and faces it. `"bare"`: metres kept free of short grass.
+- North of z -2048 a wonder is only built once `beyond.north_ready`; ground of BeyondPlaces, towns and the Unfallen is left alone.
+- `many()` draws one sculpt many times; use `mirrored()` for left and right (a negative scale turns a MultiMesh inside out).
+- Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
+- Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
 ## Three towns beyond the Wall (Dec 22, `scripts/beyond/towns/`, `tools/towns/`)
 
@@ -2663,6 +2711,8 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 
 ## Land beyond: region scenery and new creatures (Dec 21, `scripts/beyond/beyond_shapes.gd`)
 
+(Dec 22: the shapes were rebuilt in `beyond_features.gd`; see "Land beyond, seen again".)
+
 - Survey (Dec 21): Deepwood and Vale already looked lush; Sunscar (bare dunes, plain pole
   spires), Ashen Reach (brown, black pebbles reading as holes, plain cone shards),
   Frostpeaks (empty snow), Mirefen (no bog water) and Shimmerglass (sparse) were plain.
@@ -2707,28 +2757,28 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
   20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
 
-## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
+## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, rebuilt Dec 22)
 
-- `BeyondStructures` (node "Structures", built in beyond.gd after the landmarks,
-  before the scatter) adds ~48 small places, 6 per region, each fitted to its
-  region's kinds and look (`KINDS`, `LOOK`): ruined watchtowers, camps (tents,
-  campfire with flame and light, lookout post, stakes), shrines (stepped dais,
-  rune obelisk or glass prisms), farmsteads (cottage, barn, haystacks, cart,
-  fenced field), fort ruins (wall with gate arch, broken tower, fallen column),
-  lumber camps (log cabin, log piles, stumps, saw horse), cairns with prayer
-  cloths, dig sites (headframe, shaft, rails, tipped cart, shed) and stilt huts
-  (boardwalk, punt, lanterns). Built with TownMesh + BeyondMats like the sites.
-- Placement is deterministic (SEED + 900): dry, flat enough (`ROUGH` per region),
-  away from spawns, landmarks and each other. Their areas are added to the
-  scatter/ground-cover clearings.
-- Each place is in group `beyond_pois` with metas `poi_name` (generated, e.g.
-  "Ravenhollow Watch"), `poi_kind`, `poi_radius`. Not yet shown on the map, and
-  no mobs or chests are tied to them: the map, loot and mob code can pick them up
-  from the group. They are not in `beyond_landmarks`, so LootCache ignores them.
-- Night check done: BeyondAtmosphere tints DayNight's values, so 23:00 gives a
-  moon at ~0.33 energy and dark fog, noon a 1.3 sun.
-- Tests (headless): `tests/beyond_structures_test.gd` (places, names, mesh and
-  collision per place), `tests/beyond_test.gd` (all spawns).
+- `small_places.gd` models the nine kinds (farmstead, watchtower, shrine, camp, fort ruin, lumber camp, cairns, dig site, stilt hut) with the tools in `place_kit.gd` (stone walls, log walls, thatch, tents, fences, stumps...). Three steps per kind: `plan` (where things go), `shape` (geometry, runs on a worker), `dress` (nodes, lights, collision). Every place is seeded: no two farms alike.
+- Each kind also lists its `finds`: spots for things to find, `[position, yaw, "main" | "small" | "hidden"]`.
+- Fast pictures: `tests/beyond_gallery.gd -- --only=farmstead,camp`. In the land: `tests/look.gd -- --site=StiltHut --hours=12,23` (sites and small places both). `tests/beyond_structures_test.gd` builds all of them headless.
+- 17k to 60k triangles a place, small parts fade out at 150 m.
+
+## Something to find in every place beyond (`scripts/loot/place_finds.gd`, `place_find.gd`, Dec 22)
+
+- Noah's rule: no place you can explore is ever empty, and what is there varies. `PlaceFinds.attach(beyond)` runs at the end of loading and fills everything in the groups `beyond_pois` and `beyond_landmarks`; a wonder fills itself when it is built (`Wonders._make`).
+- A new place needs nothing but one of those groups. To choose the spots yourself set the meta `finds`, or call `PlaceFinds.fill(place, spots, {"kind", "theme", "tier", "radius", "small", "main"})`. Without spots it looks for sheltered level corners itself.
+- Small finds (`PlaceFind`, 15 kinds: purse, pack, bedroll, jar, skull...) are quick to search, sometimes empty-handed looking but never empty, now and then lucky. They refill with the game day like the chests.
+- Set the meta `nothing_to_find` on a place nobody can reach (the floating islands have it).
+- Check: `tests/place_finds_test.gd` (about a minute) builds the wonders too and fails if a place is empty or a find floats.
+
+## Land beyond, seen again (Dec 22: Wall, ground, crystals, flowers)
+
+- **The Wall from beyond**: `TheWall.attach_back` sets `crags`, a shape of its own in `wall_shape.gd` (`_plan_crags`, `_sample_crags`): broken crags of many widths. It is started right after the terrain, on a worker, and the curtain waits for it: before, the bare cliff behind it showed as a pale sheet. `sync_with_scene` keeps it darker than the sky at night. Pictures: `tests/wall_back_shots.gd [--night]`.
+- **Square patches in the ground**: the shared noise texture had 8 bits, and shaders bend one lookup by another, so every step showed as a square. It is half float now, smoothed, 512 px. Do not go back to RGBA8.
+- **Region pieces** (`beyond_features.gd`): hoodoos, cacti, lava vents, glass trees, pools. `vent_faces()` must wind clockwise from above, or people sink into the vents and cannot leave.
+- **Crystals** (`crystal_cluster.gd`): crystals over 2.4 m get ribbed, stepped faces (`_grand`).
+- **Ground cover** (`beyond_groundcover.gd`): wild flowers come from `Herbs` (kinds meadow, daisy, bells) with the old stars for a distance, `_mushrooms` are modelled, crystal shoots grow in the Shimmerglass. `tests/rock_gallery.gd -- --only=flower,mushroom,crystal,basalt` shows them in seconds.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

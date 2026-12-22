@@ -452,10 +452,23 @@ func _site_hand(c: Vector2, yaw: float) -> void:
 	var tm := _tm(at)
 	tm.push_at(at, yaw, Vector3(-10, 0, 7))
 	var m := "ancient_statue"
-	tm.tube([Vector3(0, -2.0, -0.4), Vector3(0, 0.6, -0.2), Vector3(0, 2.0, 0)], [1.25, 1.15, 1.35], m, 14)
+	# forearm, wrist and palm in one skin: [height, half width, half thickness]
+	var form := [[-2.0, 1.3, 1.15], [-0.4, 1.22, 1.08], [0.8, 1.1, 0.94], [1.6, 1.12, 0.86], [2.2, 1.36, 0.84], [2.9, 1.66, 0.86], [3.7, 1.74, 0.82], [4.4, 1.64, 0.72], [4.95, 1.3, 0.56], [5.2, 0.0, 0.0]]
 	_sculpt(tm, func(u: float, v: float) -> Vector3:
-		var cup := 0.25 * _bump(u, 0.8) * _bump(v, 0.7)
-		return Vector3(sin(u) * cos(v) * 1.75, 3.2 + sin(v) * 1.95, cos(u) * cos(v) * (0.85 - cup)), 22, 14, m)
+		var t := (v / PI + 0.5) * (form.size() - 1)
+		var k := clampi(int(t), 0, form.size() - 2)
+		var f := smoothstep(0.0, 1.0, t - k) * 0.4 + (t - k) * 0.6
+		var y := lerpf(form[k][0], form[k + 1][0], t - k)
+		var wide := lerpf(form[k][1], form[k + 1][1], f)
+		var deep := lerpf(form[k][2], form[k + 1][2], f)
+		var out := cos(u) * deep
+		var x := sin(u) * wide
+		if cos(u) > 0.0:      # the palm's hollow, the ball of the thumb, two cords and a crease at the wrist
+			out -= 0.34 * _bump(x, 0.75) * _bump(y - 3.5, 0.8)
+			out += 0.2 * _bump(x - 0.85, 0.5) * _bump(y - 2.75, 0.75)
+			out += 0.07 * (_bump(x - 0.2, 0.1) + _bump(x + 0.2, 0.1)) * _bump(y - 0.8, 1.0)
+			out -= 0.05 * _bump(y - 1.95, 0.07)
+		return Vector3(x, y, out), 30, 36, m)
 	var tips := [[-1.35, 2.9, 0.5], [-0.5, 3.7, 0.25], [0.42, 3.5, 0.3], [1.25, 1.5, 0.5]]   # x, length, curl (little one snapped)
 	for k in 4:
 		var x: float = tips[k][0]

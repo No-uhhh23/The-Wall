@@ -133,7 +133,7 @@ func _look_around(at: Vector3) -> void:
 	if here != kind and _goal > 0.0:
 		kind = here
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 2.2, 0), at + Vector3(0, 26.0, 0))
-	sheltered = not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	sheltered = Unfallen.covers(at) or not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _set_world(wind: float, sight: float) -> void:
