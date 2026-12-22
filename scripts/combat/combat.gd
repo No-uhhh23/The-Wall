@@ -420,9 +420,7 @@ static func end_duel(d: Dictionary, winner: Node, loser: Node) -> void:
 		return
 	duels.erase(d)
 	if d.has("ring") and is_instance_valid(d.ring):
-		var ring: Node3D = d.ring
-		ring.create_tween().tween_property(ring, "scale", Vector3(0.01, 1, 0.01), 0.4)
-		ring.get_tree().create_timer(0.45).timeout.connect(ring.queue_free)
+		CombatFX.duel_ring_end(d.ring)
 	if is_local_player(d.a) or is_local_player(d.b):
 		CombatFX.set_combat_lighting(d.a.get_tree() if is_instance_valid(d.a) else null, false)
 	if d.reclaim and not d.grudge.is_empty():

@@ -5,6 +5,7 @@ extends RefCounted
 ## (used until the armour and weapons thread's Equipment node is present).
 ## Colours follow art/STYLE_GUIDE.md: white-hot core, gold edge, crimson ink.
 
+static var _duel := {}
 static var _saved_env: Environment
 static var _env_owner: WorldEnvironment
 
@@ -32,7 +33,7 @@ static func slash(parent: Node3D, xform: Transform3D, weapon: WeaponData, move: 
 	var dur := 0.42 if move.get("heavy", false) else 0.3
 	var mi := ArtStyle.spawn_slash(parent, xform, ink, dur)
 	if move.get("heavy", false):
-		(mi.material_override as ShaderMaterial).set_shader_parameter("energy", 6.0)
+		(mi.material_override as ShaderMaterial).set_shader_parameter("energy", 2.0)
 
 
 static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionary) -> void:
@@ -163,35 +164,107 @@ static func nova(body: Node3D, center: Vector3, radius: float, col: Color) -> vo
 		SpellArt.splash(parent, center + Vector3(0, 0.45 + 0.5 * k, 0), col, 34, 0.5, radius * 2.6, 88.0 if k == 0 else 80.0, Vector3.UP, Vector3(0, -6.0, 0), Vector3(0.4, 0.1, 0.4), 1.1)
 
 
-## A ring of gold on the ground marking a duel. Free it when the duel ends.
+## The ground of a duel: a chalk-gold line on the ground and eight stakes with
+## pennants round it, crimson and gold in turn. End it with duel_ring_end().
 static func duel_ring(parent: Node3D, center: Vector3, radius: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = "DuelRing"
 	parent.add_child(root)
-	root.global_position = center + Vector3(0, 0.06, 0)
-	var ring := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = radius - 0.08
-	t.outer_radius = radius
-	t.rings = 96
-	ring.mesh = t
-	ring.scale = Vector3(1, 0.25, 1)
-	ring.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 2.0)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(ring)
+	root.global_position = center
+	var line := Decal.new()
+	line.name = "Line"
+	line.size = Vector3(radius * 2.0, 5.0, radius * 2.0) / 0.97
+	line.texture_albedo = _ring_line(false)
+	line.texture_emission = _ring_line(true)
+	line.emission_energy = 0.7
+	line.modulate = Color(ArtStyle.PALETTE.gold, 0.0)
+	line.normal_fade = 0.5
+	line.upper_fade = 0.2
+	line.lower_fade = 0.2
+	root.add_child(line)
+	line.create_tween().tween_property(line, "modulate:a", 1.0, 0.5)
+	var space := parent.get_world_3d().direct_space_state
 	for i in 8:
-		var a := TAU * i / 8.0
-		var post := MeshInstance3D.new()
-		var c := CylinderMesh.new()
-		c.top_radius = 0.0
-		c.bottom_radius = 0.09
-		c.height = 1.1
-		post.mesh = c
-		post.material_override = ArtStyle.glow(ArtStyle.PALETTE.crimson if i % 2 else ArtStyle.PALETTE.gold, 1.5)
-		post.position = Vector3(cos(a) * radius, 0.55, sin(a) * radius)
-		root.add_child(post)
-	root.scale = Vector3(0.01, 1, 0.01)
-	root.create_tween().tween_property(root, "scale", Vector3.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var a := TAU * (i + 0.5) / 8.0
+		var out := Vector3(cos(a), 0, sin(a))
+		var at := center + out * radius
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3(0, 2.5, 0), at - Vector3(0, 4.0, 0), 1))
+		if hit and not hit.collider is CharacterBody3D:
+			at.y = hit.position.y
+		var stake := _stake(ArtStyle.PALETTE.crimson if i % 2 else ArtStyle.PALETTE.gold)
+		root.add_child(stake)
+		stake.global_position = at - Vector3(0, 1.7, 0)
+		stake.rotation = Vector3(0.05 * sin(i * 2.3), -a + 0.4 * sin(i * 1.7), 0.05 * cos(i * 3.1))
+		var tw := stake.create_tween()
+		tw.tween_interval(0.05 * i)
+		tw.tween_property(stake, "global_position:y", at.y, 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	return root
+
+
+static func duel_ring_end(root: Node3D) -> void:
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	var tw := root.create_tween().set_parallel()
+	for n: Node3D in root.get_children():
+		if n is Decal:
+			tw.tween_property(n, "modulate:a", 0.0, 0.5)
+		else:
+			tw.tween_property(n, "position:y", n.position.y - 1.8, 0.5).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(root.queue_free)
+
+
+## The line round a duel, drawn by the engine (no loop over pixels here).
+static func _ring_line(glow: bool) -> GradientTexture2D:
+	var key := "ring_glow" if glow else "ring_line"
+	if not _duel.has(key):
+		var g := Gradient.new()
+		var off := Color(0, 0, 0, 1) if glow else Color(1, 1, 1, 0)
+		var dim := Color(0.10, 0.07, 0.03, 1) if glow else Color(1, 1, 1, 0.16)
+		var on := Color(1.0, 0.72, 0.3, 1) if glow else Color(1, 1, 1, 1)
+		g.offsets = PackedFloat32Array([0.0, 0.86, 0.945, 0.952, 0.966, 0.973, 0.98])
+		g.colors = PackedColorArray([off, off, dim, on, on, off, off])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 1024
+		t.height = 1024
+		_duel[key] = t
+	return _duel[key]
+
+
+## A wooden stake with an iron head, a cord and a pennant that hangs in folds.
+static func _stake(cloth: Color) -> Node3D:
+	if not _duel.has("cloth"):
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		const N := 8
+		for i in N:
+			var q := []
+			for k in [i, i + 1]:
+				var u: float = float(k) / N
+				var fold := Vector3(0, -0.16 * u * u, 0.05 * sin(u * 7.0) * u)
+				var half := 0.17 * (1.0 - u) + 0.004
+				q.append(Vector3(0.03 + 0.52 * u, 1.30 + half, 0) + fold)
+				q.append(Vector3(0.03 + 0.52 * u, 1.30 - half, 0) + fold)
+			for v: Vector3 in [q[0], q[2], q[1], q[1], q[2], q[3], q[0], q[1], q[2], q[1], q[3], q[2]]:
+				st.set_smooth_group(0)
+				st.add_vertex(v)
+		st.generate_normals()
+		_duel["cloth"] = st.commit()
+	var root := Node3D.new()
+	var wood := ArtStyle.toon(ArtStyle.PALETTE.wood_dark, {"outline": true})
+	var iron := ArtStyle.toon(Color(0.24, 0.23, 0.25), {"outline": true})
+	_cyl(root, 0.026, 0.034, 1.7, Vector3(0, 0.75, 0), wood)
+	_cyl(root, 0.0, 0.042, 0.2, Vector3(0, 1.69, 0), iron)
+	_cyl(root, 0.04, 0.04, 0.04, Vector3(0, 1.58, 0), iron)
+	for y: float in [1.15, 1.45]:
+		_cyl(root, 0.036, 0.036, 0.03, Vector3(0, y, 0), ArtStyle.toon(ArtStyle.PALETTE.gold))
+	var flag := MeshInstance3D.new()
+	flag.mesh = _duel["cloth"]
+	flag.material_override = ArtStyle.toon(cloth.darkened(0.12))
+	root.add_child(flag)
 	return root
 
 

@@ -78,6 +78,11 @@ func _effects() -> Dictionary:
 		"die_petals": func() -> void: _die(&"petals", {}),
 		"die_splash": func() -> void: _die(&"splash", {"belly": Color(0.45, 0.7, 0.3)}),
 		"die_soul": func() -> void: MobFx.soul_release(world, Vector3(2.5, 0.2, 1), Color(1.0, 0.7, 0.3), 2.0),
+		"duel": func() -> void:
+			var r := CombatFX.duel_ring(world, Vector3(2.5, 0, 0), 4.5)
+			create_timer(3.0).timeout.connect(CombatFX.duel_ring_end.bind(r)),
+		"swing": func() -> void: _swing(false),
+		"swing_heavy": func() -> void: _swing(true),
 		"hit": func() -> void: CombatFX.on_hit(foe, b, 34.0, {"crit": true}),
 		"parry": func() -> void: CombatFX.glint(b, ArtStyle.PALETTE.gold),
 		"slam": func() -> void: CombatFX.shockwave(b, c + f * 2, 4.0),
@@ -86,6 +91,14 @@ func _effects() -> Dictionary:
 
 
 ## Slow, so the camera sees it on its way.
+func _swing(heavy: bool) -> void:
+	var c: Node = Combat.combatant_of(hero)
+	if c.weapon == null or c.weapon.kind != "sword":
+		c.equip(WeaponData.make("sword"))
+	c.set_physics_process(true)
+	c._start_attack(heavy)
+
+
 func _fly(kind: String, col: Color) -> void:
 	Projectile.fire(hero, Vector3(0.6, 1.4, 1.2), Vector3(1, 0, 0), 7.0, 1.0, {}, kind, col)
 

@@ -3683,5 +3683,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   leave it out of the decal's `cull_mask` (LootBag.OWN_LAYER), or use `normal_fade`.
 - Character select (`select_stage.gd`) has a linear tone curve: a light sum over about 1 burns skin white. Look at Lily and Argent after a change.
 - `mob_test.gd` plays in real time unless started with `--fixed-fps 60`.
+- Where a hand, a blade or anything on a bone really is: read it in `RenderingServer.frame_pre_draw` (see WeaponTrail). In `_process`, and even
+  in `skeleton_updated`, bones still hold the raw animation without the combat pose, up to 1.7 m off.
+- Duel ground: `CombatFX.duel_ring` / `duel_ring_end`. HUD layers in the group `DialogueBox.HUD_GROUP` hide while someone speaks.
+- `tests/shops_shots.gd -- --plain` pictures the trade screens without building the town; `tests/fx_strips.gd --only=duel,swing,swing_heavy`.
 - Skill signs: `scripts/skills/skill_glyph.gd`. SIGNS gives each skill a picture, never the same one twice in a tree; `tests/skills_test.gd`
   fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
