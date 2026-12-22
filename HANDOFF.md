@@ -3351,3 +3351,16 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Pots stand past the crate or barrel instead of inside it. `CACHE_VERSION` 9: the town rebuilds once.
 - Checks: ground under all 14 stalls level within 1 cm; `town_test` 40/40; `shops_test`; `props_seated_test` lists
   nothing in the market (3 left: two stream lips over the cliff, one terrace stone at (-241.6, -54.2)).
+
+## Weather redrawn (Dec 22, thread "Make the weather effects look natural")
+- Noah disliked the sandstorm: bright yellow bars, some right in front of the camera. `weather.gd` still decides what blows and how
+  hard; the drawing moved to `scripts/polish/weather_fx.gd` + four shaders in `scenes/weather/`.
+- Sandstorm = fine grains + 90 rolling dust sheets + two skins of sand running along the ground, all swept by the same gusts.
+  Rain = thin drops + spray where they land. Snow, ash and glass had the same bars-near-the-camera flaw and use the drop shader too.
+- Rules worth keeping: colour comes from the fog and sun each frame (`Weather._air_light`), never a fixed bright colour; everything
+  fades out within a few metres of the camera; specks thinner than a pixel are drawn a pixel wide and fainter (no sparkle).
+- The ground layers and splashes sit on a 64 m height map that follows you, sampled 4 rows a frame from `gen.height_at`,
+  so castle floors above the land get no running sand or splashes.
+- Pictures: `tests/weather_shots.gd` (real land and light, no plants, ~1 min). Take night and day in separate runs: the sky's
+  light lags behind a jump in the clock and the fog comes out grey. Not yet timed on Noah's graphics card; in the cloud a storm
+  frame costs the same as before.
