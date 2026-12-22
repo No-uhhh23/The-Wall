@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
-##   OUT=<dir> bash tests/people_shots.sh name[:class:sex] ... [--views=front,three,side,back,face,bust] [--run]
+##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon]] ... [--views=front,three,side,back,face,bust] [--run]
 ## name is an armour set, "garb" (the class's own clothes) or "bare".
 ## All names stand in one row per picture; --run poses them mid-stride.
 
@@ -79,6 +79,8 @@ func _go() -> void:
 		elif who[i][0] != "garb":
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
+		if who[i].size() > 3:                       # name:class:sex:weapon
+			Equipment.of(bodies[i][0]).equip(who[i][3])
 		if run:
 			for p in [["thigh_l", Vector3(0.75, 0, 0)], ["knee_l", Vector3(-0.9, 0, 0)], ["thigh_r", Vector3(-0.5, 0, 0)], ["knee_r", Vector3(-0.6, 0, 0)],
 					["shoulder_r", Vector3(0.8, 0, 0.25)], ["elbow_r", Vector3(1.4, 0, 0)], ["shoulder_l", Vector3(-0.7, 0, -0.3)], ["elbow_l", Vector3(1.1, 0, 0)],

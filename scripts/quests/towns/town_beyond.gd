@@ -39,6 +39,7 @@ var shows: Node3D
 var _signs := {}             # person key -> Label3D
 var _no := {}                # people you turned down, until you walk away
 var _held := {}              # person key -> where they were
+var _step: Array = []       # what stands by your own door in Candlewake
 var _claimed := {}           # talk hooks that are ours
 var _t := 0.0
 var _floating := false       # the night tide has your weight
@@ -77,6 +78,7 @@ func _process(delta: float) -> void:
 	for key in _claimed.keys():
 		if Tales.town_of(key) != here:
 			_let_go(key)
+	_own_step(here)
 	if here == "":
 		return
 	for key: String in BeyondTowns.TOWNS[here].people:
@@ -697,6 +699,25 @@ func home_use() -> Dictionary:
 		return {}
 	var t := BeyondTowns.spot("candlewake", "bricked_house")
 	return {"at": t.origin, "r": 3.0, "text": "Your house", "run": _at_home, "on": func() -> bool: return true}
+
+
+## Candles somebody left by the door, so you know which one it is.
+func _own_step(here: String) -> void:
+	var want: bool = here == "candlewake" and SaveGame.extra.get("town_home", "") == "candlewake"
+	if want == (not _step.is_empty()):
+		return
+	for n in _step:
+		n.queue_free()
+	_step.clear()
+	if not want:
+		return
+	var t := BeyondTowns.spot("candlewake", "bricked_house")
+	for x: Array in [["candle_lit", -1.15, 0.0], ["name_candle", 1.2, 0.5], ["candle_lit", 1.55, 1.0]]:
+		var n: Node3D = Props.make(x[0], 5)
+		add_child(n)
+		n.global_position = q.ground(t * Vector3(x[1], 1.0, -0.55), 1.5)
+		n.rotation.y = t.basis.get_euler().y + x[2]
+		_step.append(n)
 
 
 func _at_home() -> void:

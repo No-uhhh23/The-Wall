@@ -372,14 +372,16 @@ func _spoil(s: Node, p: Adventurer, st: Dictionary, l: Dictionary) -> bool:
 		"hush":
 			if not l.has("ran"):
 				l["ran"] = 0
+			elif _far(p, l.at) > 20.0:                          # put back on the causeway
+				spoilt[tag] = true
+				spoilt[st.id] = true
+				return true
 			_go_to(p, l.at)
 			l.ran += 1
 			p.velocity = Vector3(9, 0, 0)                      # stamping about
-			l.loud = maxf(l.loud, 0.97)
+			l.loud = 2.0
 			if l.ran > 40:
 				return false
-			if s._busy or _far(p, l.at) > 20.0:
-				spoilt[tag] = true
 		"dark":
 			var out: Vector3 = BeyondTowns.frame(st.site.town).origin if st.has("ring") else l.at
 			var r := 62.0 if st.has("ring") else float(st.get("spread", 6.0)) + 3.0
