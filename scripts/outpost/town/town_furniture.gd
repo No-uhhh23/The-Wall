@@ -946,29 +946,29 @@ static func _draw_bench(t: TownMesh, length: float, style: int) -> void:
 		t.pop()
 
 
-static func pew(tm: TownMesh, pos: Vector3, yaw: float, length: float = 3.0) -> void:
+static func pew(tm: TownMesh, pos: Vector3, yaw: float, length: float = 3.0, wood := "wood", dark := "wood_dark") -> void:
 	_at(tm, pos, yaw)
-	J.stamp(tm, "pew/%.2f" % length, Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), _draw_pew.bind(length))
+	J.stamp(tm, "pew/%.2f/%s" % [length, wood], Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), _draw_pew.bind(length, wood, dark))
 	var s := BoxShape3D.new()
 	s.size = Vector3(length, 0.49, 0.45)
 	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.245, 0)), "wood")
 	tm.pop()
 
 
-static func _draw_pew(t: TownMesh, length: float) -> void:
+static func _draw_pew(t: TownMesh, length: float, wood: String, dark: String) -> void:
 	var hl := length * 0.5
-	J.plank(t, Vector3(0, 0.462, 0.0), Vector3(length - 0.04, 0.05, 0.42), "wood", 3, {"arris": 0.014})
-	J.plank(t, Vector3(0, 0.38, 0.1), Vector3(length - 0.08, 0.11, 0.03), "wood_dark", 4)
+	J.plank(t, Vector3(0, 0.462, 0.0), Vector3(length - 0.04, 0.05, 0.42), wood, 3, {"arris": 0.014})
+	J.plank(t, Vector3(0, 0.38, 0.1), Vector3(length - 0.08, 0.11, 0.03), dark, 4)
 	for k in 3:
 		var y := 0.6 + k * 0.165
-		J.beam(t, Vector3(-hl + 0.03, y, -0.215 - (y - 0.6) * 0.15), Vector3(hl - 0.03, y, -0.215 - (y - 0.6) * 0.15), 0.022, 0.16, "wood_dark", 5 + k, {"arris": 0.006})
-	J.plank(t, Vector3(0, 1.03, -0.275), Vector3(length, 0.05, 0.075), "wood_dark", 9, {"arris": 0.014})
-	J.plank(t, Vector3(0, 0.72, -0.31), Vector3(length - 0.1, 0.03, 0.12), "wood", 10)      # for the books of the row behind
+		J.beam(t, Vector3(-hl + 0.03, y, -0.215 - (y - 0.6) * 0.15), Vector3(hl - 0.03, y, -0.215 - (y - 0.6) * 0.15), 0.022, 0.16, dark, 5 + k, {"arris": 0.006})
+	J.plank(t, Vector3(0, 1.03, -0.275), Vector3(length, 0.05, 0.075), dark, 9, {"arris": 0.014})
+	J.plank(t, Vector3(0, 0.72, -0.31), Vector3(length - 0.1, 0.03, 0.12), wood, 10)      # for the books of the row behind
 	for sx: float in [-1.0, 1.0]:
 		t.push(Transform3D(ON_EDGE, Vector3(sx * hl, 0, 0)))
 		J.slab(t, PackedVector2Array([Vector2(-0.29, 0), Vector2(0.25, 0), Vector2(0.25, 0.08), Vector2(0.215, 0.16), Vector2(0.215, 0.42), Vector2(0.255, 0.52), Vector2(0.24, 0.6), Vector2(0.17, 0.645), Vector2(0.06, 0.64), Vector2(-0.06, 0.68), Vector2(-0.14, 0.78), Vector2(-0.17, 0.95),
 			Vector2(-0.155, 1.06), Vector2(-0.2, 1.13), Vector2(-0.27, 1.15), Vector2(-0.33, 1.1), Vector2(-0.335, 1.02), Vector2(-0.3, 0.9), Vector2(-0.265, 0.6), Vector2(-0.25, 0.1)]),
-			-0.03, 0.03, "wood", 12 + int(sx), 0.008)
+			-0.03, 0.03, wood, 12 + int(sx), 0.008)
 		t.pop()
 
 
