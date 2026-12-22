@@ -116,8 +116,10 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
     weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
     Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
     `features` and `wear` give each a face and clothes of their own.
-  - Voices: one take per whole line, `audio/voices/<voice>.vpack`. After changing words run `tools/voices/dump_shop.gd`, then
-    `tools/voices/lily_shop.py` (cast and paces at the top; a speech recogniser listens back). `Explorers.lines_of(person)` lists a guest's words.
+  - Voices: one take per whole line, `audio/voices/<voice>.vpack`, made with Qwen3-TTS 1.7B (Apache 2.0, free to use in the game). After changing
+    words run `tools/voices/dump_shop.gd`, then `tools/voices/lily_shop.py`: CAST at its top describes each person in words, their voice is kept in
+    `tools/voices/cast/`, a speech recogniser listens back and bad takes are read again. A stopped run goes on where it was. Lily's own romance
+    lines are in her pack too, in the same voice. `Explorers.lines_of(person)` lists a guest's words.
   - `apothecary_work.gd`: who comes, 5 to 7 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
     `left(name)`, `paused`. A guest needs name, cls, sex, thrift, hello, thanks; missing words come from `Explorers.GUEST` and `NEED`.
   - Sounds: `audio/sfx/alchemy/`, made by `tools/sfx/alchemy.py` (sources in its CREDITS.md).

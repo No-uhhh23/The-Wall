@@ -24,6 +24,7 @@ Setup, everything under VOICE_DIR (default ~/the-wall-voicegen):
     DNSMOS/ in github.com/microsoft/DNS-Challenge.
 """
 import argparse
+import json
 import os
 import re
 import time
@@ -38,6 +39,7 @@ VOICES = os.path.join(ROOT, "tools", "voices", "cast")
 LINES = os.path.join(ROOT, "tools", "voices", "shop_lines.tsv")
 DIR = os.environ.get("VOICE_DIR", os.path.join(os.path.expanduser("~"), "the-wall-voicegen"))
 HEAR = os.path.join(DIR, "asr", "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8")
+MARKS = os.path.join(DIR, "shop_marks.jsonl")    # how each new clip did, until they are packed
 MOS = os.path.join(DIR, "mos", "sig_bak_ovr.onnx")
 
 # voice: (how they sound, what they say into the microphone first)
@@ -90,7 +92,7 @@ CAST = {
 }
 SR = 24000
 LOUDNESS = 0.126      # RMS while speaking: -18 dBFS, like the rest of the town
-BATCH = 32            # a step costs about the same for 32 voices as for one
+BATCH = 24            # a step costs about the same for 24 voices as for one; 16 GB is just enough
 LIKE = 0.45           # how close to their own voice a take must stay (cosine; a stranger is near 0)
 CLEAR = 3.1           # DNSMOS overall
 
@@ -220,15 +222,29 @@ def good(b):
 def record(rows, takes):
     import soundfile as sf
     m = load("Base")
+    codec = m.model.speech_tokenizer
+    whole = codec.decode
+
+    def few(codes):    # turning codes into sound takes most of the memory, so four at a time
+        out = [whole(codes[i:i + 4]) for i in range(0, len(codes), 4)]
+        return [a for part in out for a in part[0]], out[0][1]
+    codec.decode = few
     speaks = {v: sf.read(os.path.join(VOICES, v + ".flac"), dtype="float32")[0] for v in CAST}
     middle = np.mean([_face(m, a) for a in speaks.values()], axis=0)
     mic = {v: m.create_voice_clone_prompt(ref_audio=(speaks[v], SR), ref_text=CAST[v][1])[0] for v in {r[0] for r in rows}}
     face = {v: _face(m, speaks[v], middle) for v in mic}
-    rows = sorted(rows, key=lambda r: len(r[2]))    # lines of a length together, so none waits for another
+    rows = sorted(rows, key=lambda r: -len(r[2]))    # lines of a length together, so none waits for another
     best = {}
-    todo = list(rows)
+    if os.path.exists(MARKS):    # a run that was stopped goes on where it was
+        with open(MARKS, encoding="utf-8") as f:
+            for b in map(json.loads, f):
+                if os.path.exists(os.path.join(BANK, b[0], b[1] + ".ogg")):
+                    best[(b[0], b[1])] = tuple(b[2:])
+    todo = [r for r in rows if (r[0], r[1]) not in best]
     t0, said = time.time(), 0.0
     for take in range(takes):
+        if not todo:
+            todo = [r for r in rows if not good(best.get((r[0], r[1])))]
         for i in range(0, len(todo), BATCH):
             part = todo[i:i + BATCH]
             longest = max(len(r[2]) for r in part)
@@ -250,6 +266,8 @@ def record(rows, takes):
                     os.makedirs(os.path.dirname(out), exist_ok=True)
                     sf.write(out + ".tmp", a, SR, format="OGG", subtype="VORBIS", compression_level=0.3)
                     os.replace(out + ".tmp", out)
+                    with open(MARKS, "a", encoding="utf-8") as f:
+                        f.write(json.dumps([r[0], r[1], *best[k]]) + "\n")
             print("take %d  %d/%d  %.0f s of speech in %.0f s" % (take + 1, min(i + BATCH, len(todo)), len(todo), said, time.time() - t0), flush=True)
         # again, only what isn't right yet: a word misheard, not quite them, or not clear
         todo = [r for r in rows if not good(best.get((r[0], r[1])))]
@@ -285,6 +303,8 @@ def main():
             if b[1] or b[2] < LIKE:
                 print("  %-8s wrong %d  like %.2f  %s" % (k[0], b[1], b[2], b[4]))
     vpack.main()
+    if os.path.exists(MARKS):
+        os.remove(MARKS)
 
 
 if __name__ == "__main__":
