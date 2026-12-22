@@ -3423,4 +3423,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   It has ground of its own now (`_claim_footprints`), so stalls, lamps and ruins keep off it. Terrace walls stop at a stall.
 - The "Closed" board used to be mirror-written (a yaw for people faces -Z); on stalls it hangs from the counter's edge.
 - Look: `tests/stall_shots.gd -- rations,stand --hour=13,18.6,22 --view=front,face,shop,...` (no town, 15 s).
-- Cloth & Dyes has no keeper: there is none in ShopCatalog.
+- Cloth & Dyes is kept by **Mirelle**, a dyer (ShopCatalog `stall_cloth`: cloth gear, buys armour). A shop entry can now set
+  `sex`, `class`, `features`, `wear` and its own `woken` lines. Merchants used to speak with the opposite sex's voice;
+  `ShopCatalog.keeper_sex` now decides body and voice, and the lines they say when rung for at night are recorded
+  (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
+  because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
+  were remade: they looked like stacked discs and hid the keeper.
