@@ -57,8 +57,13 @@ float hash2(vec2 p) {
 
 // Water drawn into threads along the flow. w = threads per 100 m.
 float threads(vec2 uv, float w, float stretch) {
-	vec2 bend = (nz(uv * vec2(0.31, 0.12)).rg - 0.5) * 0.9;
-	return nz(vec2((uv.x + bend.x * 0.16) * w, uv.y * w / stretch + bend.y * 0.6)).r;
+	// Bent by the broad part of the noise only: its fine part would make them wriggle up close.
+	float broad = log2(float(textureSize(noise_tex, 0).x) / 10.0);
+	vec2 bend = (textureLod(noise_tex, uv * vec2(0.31, 0.12), broad).rg - 0.5) * 0.9;
+	// Each strand starts at its own height, or their ends would line up in rows.
+	float x = uv.x + bend.x * 0.16;
+	float start = textureLod(noise_tex, vec2(x * w * 0.23, 0.37), broad - 2.0).g * 2.6;
+	return nz(vec2(x * w, uv.y * w / stretch + bend.y * 0.6 + start)).r;
 }
 
 // One field of motes hanging at a depth: small round lights, `cell` metres apart.
@@ -194,6 +199,7 @@ void fragment() {
 	vec3 mirror = mix(haze_color, sky_top, smoothstep(-0.05, 0.7, r.y)) * mix(0.25, 1.0, open);
 	lit = mix(lit, mirror, clamp(fres, 0.0, 0.8) * (1.0 - fo * 0.8) * (1.0 - 0.45 * calm));
 	float spark = pow(max(dot(r, sun_dir), 0.0), 90.0);
+	spark *= mix(1.0, 0.12, smoothstep(0.12, 0.9, px));      // finer than a pixel it is only grit
 	lit += sun_light * spark * 0.55 * open * (1.0 - fo * 0.7);
 	// Rain: rings of light where drops strike.
 	if (wet > 0.01) {
