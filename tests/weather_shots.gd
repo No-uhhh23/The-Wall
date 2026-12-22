@@ -86,7 +86,7 @@ func _initialize() -> void:
 				if f.emitting:
 					f.request_particles_process(f.lifetime * 1.5)
 		var t := 0
-		for i in 3:
+		for i in int(OS.get_environment("FRAMES")) if OS.has_environment("FRAMES") else 3:
 			await process_frame
 			t = Time.get_ticks_msec()
 			RenderingServer.force_draw(false, 0.03)

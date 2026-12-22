@@ -114,22 +114,25 @@ func _build(kind: String) -> Array:
 			drops.set_meta("glint", Vector3(0.07, 0.085, 0.11))   # a drop still catches a little light at night
 			return [drops, _splashes()]
 		"blizzard":
-			var snow := _specks(4500, 1.8, Vector3(18, 8, 18), Vector3(1, -0.42, 0.35), 9.0, Vector2(9, 15), Vector2(0.045, 0.10),
+			var snow := _specks(5500, 1.8, Vector3(18, 8, 18), Vector3(1, -0.42, 0.35), 9.0, Vector2(9, 15), Vector2(0.075, 0.13),
 					Color.WHITE, {"opacity": 0.85, "near_from": 1.2, "near_to": 4.0, "flake": 0.6})
-			snow.set_meta("bright", 1.35)
+			snow.set_meta("bright", 1.9)
 			return [snow]
 		"sandstorm":
 			var way := Vector3(SAND_WIND.x, 0.02, SAND_WIND.y)
 			var grains := _specks(4200, 1.6, Vector3(18, 6, 18), way, 6.0, Vector2(11, 19), Vector2(0.014, 0.17),
 					Color(1.0, 0.95, 0.88), {"opacity": 0.9, "near_from": 1.5, "near_to": 5.0, "gust_amount": 0.7, "wind": SAND_WIND})
-			grains.set_meta("bright", 2.3)
+			grains.set_meta("bright", 2.6)
 			var out: Array = [grains, _dust(way)]
 			for i in 2:
 				out.append(_ribbons(i))
+			for n: Node in out:
+				n.set_meta("glint", Vector3(0.040, 0.034, 0.026))   # moonlight in the dust
 			return out
 		"ashfall":
-			var ash := _specks(2600, 7.0, Vector3(20, 5, 20), Vector3(0.35, -1, 0.1), 18.0, Vector2(1.0, 2.2), Vector2(0.06, 0.08),
+			var ash := _specks(2600, 7.0, Vector3(20, 5, 20), Vector3(0.35, -1, 0.1), 18.0, Vector2(1.0, 2.2), Vector2(0.10, 0.12),
 					Color(0.85, 0.80, 0.78), {"opacity": 0.9, "near_from": 1.0, "near_to": 3.5, "flake": 1.0})
+			ash.set_meta("bright", 0.6)   # darker than the air it falls through
 			return [ash]
 	var glass := _specks(900, 3.2, Vector3(18, 5, 18), Vector3(0.1, -1, 0.0), 6.0, Vector2(3.0, 5.5), Vector2(0.022, 0.30),
 			Color(0.8, 0.85, 1.0), {"opacity": 0.95, "near_from": 1.2, "near_to": 4.0})
@@ -226,7 +229,7 @@ func _ribbons(i: int) -> MeshInstance3D:
 
 
 func _splashes() -> GPUParticles3D:
-	var p := _particles(700, 0.32, Vector3(13, 0, 13), Vector3.UP, 0.0, Vector2.ZERO, SPLASH,
+	var p := _particles(1400, 0.32, Vector3(13, 0, 13), Vector3.UP, 0.0, Vector2.ZERO, SPLASH,
 			{"height_tex": _height_tex, "cells": float(CELLS), "spacing": SPACING, "size": Vector2(0.10, 0.07)})
 	var pm := p.process_material as ParticleProcessMaterial
 	pm.scale_min = 0.6

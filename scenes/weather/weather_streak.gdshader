@@ -55,9 +55,13 @@ void vertex() {
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float streak = (1.0 - p.x * p.x) * smoothstep(1.0, 0.1, abs(p.y));
-	float ang = atan(p.y, p.x);
-	float edge = 0.72 + 0.16 * sin(ang * 3.0 + v_seed) + 0.1 * sin(ang * 5.0 - v_seed * 2.0);
-	float flaked = 1.0 - smoothstep(edge - 0.35, edge, length(p));
+	// Each flake squashed and nicked its own way.
+	float turn = v_seed * 2.3;
+	vec2 q = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * p;
+	q.x *= 1.15 + 0.5 * fract(v_seed * 3.7);
+	float ang = atan(q.y, q.x);
+	float edge = 0.86 + 0.06 * sin(ang * 3.0 + v_seed) + 0.05 * sin(ang * 7.0 - v_seed * 2.0);
+	float flaked = 1.0 - smoothstep(edge - 0.45, edge, length(q));
 	ALBEDO = COLOR.rgb * light;
 	ALPHA = clamp(v_alpha * mix(streak, flaked, flake), 0.0, 1.0);
 }
