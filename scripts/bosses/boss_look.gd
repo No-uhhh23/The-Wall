@@ -303,8 +303,12 @@ func _make_materials() -> void:
 	_heat_mats.append(core)
 	_mats.eye = rig.mat_eye
 	_cloth_mat = ArtStyle.cloth(Color.WHITE, Color.WHITE, {"trim_width": 0.0, "use_vertex_color": true,
-		"inner_color": Color(0.5, 0.45, 0.5), "flutter": 0.035, "flutter_frequency": 7.0, "translucency": 0.05})
+		"inner_color": Color(0.75, 0.7, 0.75), "flutter": 0.035, "flutter_frequency": 7.0, "translucency": 0.05, "darkest": 0.08})
 	_mats.cloth = _cloth_mat
+	# Wing skin: seen from below against the sky most of the time, so the light
+	# has to come through it.
+	_mats.web = ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"trim_width": 0.0, "use_vertex_color": true, "inner_color": Color(0.95, 0.9, 0.9),
+		"flutter": 0.012, "flutter_frequency": 5.0, "darkest": 0.18, "shadow_fill": 0.75, "translucency": 1.1, "translucency_color": Color(1.0, 0.5, 0.28), "paint_strength": 0.2, "paint_scale": 5.0})
 	_set_heat(0.35, 0.0)
 
 

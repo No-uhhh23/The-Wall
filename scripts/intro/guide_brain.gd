@@ -207,7 +207,7 @@ func _physics_process(delta: float) -> void:
 		_last_pos = body.global_position
 		_check_t = 0.0
 		if _stuck_time > 1.0 and body.is_on_floor() and not mannered:
-			body.wants_jump = true
+			body.hop_up(dir)
 		if _stuck_time > 4.0 and _may_be_moved():
 			# Something is in the way (a building moved since this was written):
 			# step around it by popping to the target.

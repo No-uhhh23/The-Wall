@@ -49,7 +49,7 @@ func _run() -> void:
 		n.free()
 	for f in DirAccess.get_files_at(LootModels.DIR):
 		var id := f.trim_suffix(".remap").get_basename()
-		var made := LootModels.shape_mesh(StringName(id))
+		var made := LootModels.shape_part(id) if id in LootModels.PARTS else LootModels.shape_mesh(StringName(id))
 		var baked: ArrayMesh = load(LootModels.DIR + id + ".res")
 		ok(baked.get_aabb().is_equal_approx(made.get_aabb()) and baked.get_surface_count() == made.get_surface_count(), "%s is baked from its design (run tests/loot_bake.gd)" % id)
 	ok(LootCatalog.guess_art({"name": "Warden Sigil of Ash", "kind": "quest"})[0] == "sigil", "guess art")

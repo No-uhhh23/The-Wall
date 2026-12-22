@@ -36,7 +36,8 @@ extends RefCounted
 ##   smith_only    true on weapons only the masters of the outpost make: never
 ##                 in loot, sold once you have earned enough (ShopCatalog.RANKS)
 ##   hidden        true on the six weapons lying in the castle crypts: never in
-##                 loot, never sold (scripts/beyond/castle_secret.gd)
+##                 loot, never sold (scripts/beyond/castle_secret.gd), and on
+##                 what the towns beyond give for their stories (scripts/quests/towns/)
 ##
 ## Upgraded weapons are ids with a level: "arming_sword+2". get_item works out
 ## their stats and adds base_id and upgrade (scripts/items/weapon_upgrade.gd).
@@ -769,6 +770,20 @@ static func _weapons() -> void:
 		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "effects": {"burn": 0.2, "armor_pierce": 0.2}})
 
 
+	# --- given at the end of the three towns' stories (scripts/quests/towns/)
+	_w("merrows_rope", "Merrow's Rope", "bow", 4, "epic",
+		"Strung with the rope of a bell that once called something enormous. It doesn't sing. Nothing it hits ever hears it coming.",
+		{"haft": "ash", "trim": "bronze", "variant": "recurve", "length": 1.18},
+		{"hidden": true, "affinity": "life", "stats": {"x_range": 1.2, "x_crit_chance": 1.35}, "effects": {"armor_pierce": 0.2, "bleed": 0.15}})
+	_w("the_snuffer", "The Snuffer", "halberd", 5, "legendary",
+		"For three hundred years it put out every flame in Candlewake but one. It carries that one now.",
+		{"metal": "darksteel", "haft": "iron", "trim": "bronze", "gem": "dragon", "variant": "glaive"},
+		{"hidden": true, "affinity": "dragon", "dt": "fire", "stats": {"x_poise": 1.1}, "effects": {"burn": 0.25, "lifesteal": 0.05}})
+	_w("the_kedge", "The Kedge", "maul", 5, "legendary",
+		"The small anchor off the Patience. You throw it ahead of you and haul yourself after it. That's also how to use it on people.",
+		{"metal": "iron", "haft": "iron", "trim": "bronze", "gem": "water", "variant": "iron"},
+		{"hidden": true, "affinity": "water", "dt": "blunt", "stats": {"x_poise": 1.25}, "effects": {"guard_break": 2.0, "chill": 0.6}})
+
 static func _shields() -> void:
 	_w("buckler", "Buckler", "shield", 1, "common",
 		"A fist-sized steel disc for knocking blows aside.",
@@ -867,6 +882,20 @@ const ARMOR_SETS := [
 		"res": {"shadow": 0.2, "magic": 0.15, "slash": 0.06}, "look": {"style": "plate", "base": "obsidian", "trim": "silver", "plate": "bone", "cloth": "cloth_ivory", "glow": "relic", "helm": "mask"},
 		"names": ["Hollow Choir Face", "Hollow Choir Cuirass", "Hollow Choir Hands", "Hollow Choir Greaves", "Hollow Choir Steps"],
 		"desc": "Thirteen suits were made for thirteen singers. The song was for something on the far side. It is said to have hummed along."},
+	# --- given by the towns beyond the Wall for seeing their stories through
+	# (scripts/quests/towns/). Hidden: never dropped, never sold.
+	{"id": "hushweave", "name": "Hushweave", "tier": 3, "rarity": "rare", "weight": "light", "affinity": "", "hidden": true,
+		"res": {"shadow": 0.12, "slash": 0.06}, "look": {"style": "leather", "base": "leather", "trim": "bark", "cloth": "cloth_green", "helm": "hood"},
+		"names": ["Hushweave Hat", "Hushweave Coat", "Hushweave Mitts", "Hushweave Leggings", "Hushweave Soles"],
+		"desc": "Sedge, felt and willow leaf, woven in Stillreed. There is no metal on it anywhere, and it makes less noise than you do."},
+	{"id": "wakeglass", "name": "Wakeglass", "tier": 4, "rarity": "epic", "weight": "heavy", "affinity": "", "hidden": true,
+		"res": {"fire": 0.18, "shadow": 0.16, "blunt": 0.05}, "look": {"style": "plate", "base": "obsidian", "trim": "gold", "cloth": "cloth_crimson", "glow": "fire", "helm": "crown"},
+		"names": ["Wakeglass Crown", "Wakeglass Cuirass", "Wakeglass Gauntlets", "Wakeglass Greaves", "Wakeglass Sabatons"],
+		"desc": "Black plates fired in the kilns of Candlewake and drowned in amber glaze. The candles were lit from the Long Candle. They do not get shorter."},
+	{"id": "reefbound", "name": "Reefbound", "tier": 4, "rarity": "epic", "weight": "medium", "affinity": "", "hidden": true,
+		"res": {"frost": 0.15, "pierce": 0.08, "slash": 0.06}, "look": {"style": "leather", "base": "leather", "trim": "bronze", "cloth": "cloth_ivory", "glow": "water", "helm": "hat"},
+		"names": ["Reefbound Tricorne", "Reefbound Hullplate", "Reefbound Gauntlets", "Reefbound Breeches", "Reefbound Seaboots"],
+		"desc": "Ship's planking, a good sail and somebody's hat, put together by the crews of Nevertide. The coral is still growing. It likes you."},
 ]
 
 
@@ -890,6 +919,8 @@ static func _armor_sets() -> void:
 				"value": int(TIER_VALUE[set_def.tier] * RARITY_VALUE[set_def.rarity] * (0.6 + share * 2.0)),
 				"description": set_def.desc, "model": set_def.look,
 			}
+			if set_def.get("hidden", false):
+				it["hidden"] = true
 			if set_def.has("icon_of"):
 				it["icon_of"] = "%s_%s" % [set_def.icon_of, slot]
 			_add(it)

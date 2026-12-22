@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
-##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon]] ... [--views=front,three,side,back,face,bust] [--run]
+##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon[:hair]]] ... [--views=front,three,side,back,face,bust] [--run]
 ## name is an armour set, "garb" (the class's own clothes), "bare" or lily:apothecary:female.
 ## All names stand in one row per picture; --run poses them mid-stride.
 
@@ -62,6 +62,8 @@ func _go() -> void:
 		look.animate = not run
 		if beard >= 0:
 			look.features = {"beard": (beard + i) % load("res://scripts/characters/vrm_body.gd").BEARDS.size()}
+		elif who[i].size() > 4:                     # a hairstyle, by number
+			look.features = {"hair_style": int(who[i][4])}
 		look.is_lily = who[i][0] == "lily"
 		b.add_child(look)
 		var feet := CollisionShape3D.new()
@@ -88,7 +90,7 @@ func _go() -> void:
 		elif not who[i][0] in ["garb", "lily"]:
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
-		if who[i].size() > 3:
+		if who[i].size() > 3 and who[i][3] != "":
 			Equipment.of(bodies[i][0]).equip(who[i][3])   # sheathed
 			Equipment.of(bodies[i][0]).set_drawn("--drawn" in OS.get_cmdline_user_args())
 		if run:

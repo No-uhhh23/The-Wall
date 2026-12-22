@@ -27,3 +27,13 @@ float bald_strands(vec3 p, float mid_z) {
 	float a = bald_round(p, mid_z);
 	return 0.88 + 0.07 * sin(a * 2.3 + sin(a * 0.31 + p.y * 30.0) * 2.0) + 0.05 * sin(a * 7.1 + p.y * 55.0);
 }
+
+// Under a hat (positions in model space, z forward). Its brim dips at the back by this much.
+const float HAT_DIP = 0.08;
+
+// How far to move a point of a tied-back tail so that it leaves the head below the
+// brim: the higher up the tail, the closer it is drawn in to the back of the head.
+vec3 under_hat(vec3 p, float line_y, float mid_z) {
+	float t = smoothstep(line_y - HAT_DIP - 0.16, line_y - HAT_DIP, p.y);
+	return vec3(-p.x * 0.35 * t, 0.0, ((mid_z - 0.10) - p.z) * t);
+}

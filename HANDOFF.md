@@ -74,8 +74,11 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
-- OPEN: `night_town_test` fails now and then on "nobody hops on the spot" (1 or 2 of
-  36 people, another place each time). Plain main does it too (2 of 3 runs, Dec 22).
+- Townspeople hopping on the spot at night (fixed Dec 22): `Adventurer._unstick` made
+  everyone jump whenever something blocked them. Now `hop_up(dir)` jumps only at a ledge
+  0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
+  corner only out of view and onto free ground (`_free_ground`); before, two of them could land
+  inside each other. Fights and companions still jump at walls in their own code.
 - Before removing a function here, search `scripts/beyond/` too: the sites
   there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
@@ -128,6 +131,25 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   `Shade_*` copies do: that halved the drawing.
 - **Tests**: `tests/towns_lookup_test.gd`, `tests/town_life_test.gd` (people, shops, rules, 30 s a town),
   pictures alone `tests/town_preview.gd`, in the land `tests/look.gd -- --town=candlewake:gate;street`.
+
+## The three towns' questlines and rewards (Dec 22, thread "Write questlines and rewards for new towns")
+
+Twelve quests, four a town (Stillreed, Candlewake, Nevertide), each line with a last choice of three endings that changes the town (`BeyondTowns.set_state`).
+Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old save starts them the same way as a new one.
+- **Stories**: `scripts/quests/towns/{stillreed,candlewake,nevertide}_tale.gd` (QUESTS, ITEMS, AFTER = what people say once it is over). `town_tales.gd` gathers them: names, voices, endings.
+- **Playing them**: `town_beyond.gd` (a child of `quest_beyond.gd`): offers, turn-ins, rounds, and the step kinds only these stories have: `round`, `hush` (a noise bar),
+  `tones` (play a tune back), `dark` (stay near a light), `tide` (hold jump to swim up through a sea with no water), `duel`, `stage`. Nothing can fail for good. `town_shows.gd` = what is seen, `town_meter.gd` = the bar and the dark, `town_sounds.gd` = tones made in code.
+- While a person is in a scene they carry the meta `quest_held`; their own habits must rest. `Journey.flags.wake_osk_gone`: Osk has left Candlewake for good.
+- **Things and creatures** (jars, reeds, lamps, the Hark, tide sharks, the copier, the ray): `tools/sculpt/town_things.py`, bake with `tools/sculpt/bake_town_things.sh [ids]` into `models/quest/`. `QuestProps.make(kind)` uses a sculpt when there is one.
+- **Rewards** (hidden from shops and drops): armour `hushweave`, `wakeglass`, `reefbound` (`tools/sculpt/armory.py`); weapons `merrows_rope`, `the_snuffer`, `the_kedge`; trinkets `kept_glow`, `candle_end`, `tide_glass`;
+  the house in Candlewake (`SaveGame.extra.town_home`, bed and a chest of its own); the mount `tideray` (`"hidden": true` in MountCatalog; no legs, so its body is `scripts/mounts/mount_ray.gd`); a title per town in the Chronicle.
+- **Voices**: 24 people, 567 lines, Qwen3-TTS like Lily's customers. `tools/voices/dump_towns.gd` writes `town_lines.tsv`, `town_cast.py --design <names>` casts, `town_cast.py` records. Changing a spoken line means recording it again.
+- **Test**: `tests/town_quests_test.gd -- town=stillreed end=0` (about 80 s; `end` 0..2; `save=<cfg>` to go on from an old save; `rough` gets every step wrong once first), and `-- paper` (seconds: names, branches, recordings).
+  It also checks that every quest object stands free of houses, props and water (`_open_spot`: steps can ask for a height with `"level": [lo, hi]`
+  and for a turned ring with `"turn"`). Run it after moving anything in a town. `shots=<dir>` with xvfb takes a picture of every place.
+- **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
+- **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
+  Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
 ## The bigger land beyond (Dec 22)
 Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
