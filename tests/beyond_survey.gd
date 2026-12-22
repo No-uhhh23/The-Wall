@@ -4,7 +4,7 @@ extends SceneTree
 ## gates and the scattered region pieces. Draws only the frames it saves, so
 ## it is quick on a software renderer (the land takes a few minutes to load).
 ##   LOAD_PACE=0 xvfb-run godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/beyond_survey.gd -- --no-mobs --no-mount --out=/tmp/survey [--only=structures,scatter:VENT]
+##     --script res://tests/beyond_survey.gd -- --no-mobs --no-mount --out=/tmp/survey [--only=structures,scatter:VENT] [--hour=23]
 ## Sets: landmarks structures secrets stashes gates trailprops scatter. A set may
 ## name one thing after a colon (part of its name or kind).
 
@@ -13,6 +13,7 @@ var gen: BeyondWorldGen
 var cam: Camera3D
 var out := "user://survey"
 var sun_side := Vector3(0.5, 0, 1)
+var hour := -1.0
 
 
 func _initialize() -> void:
@@ -24,6 +25,8 @@ func _initialize() -> void:
 			out = a.substr(6)
 		elif a.begins_with("--only="):
 			only = a.substr(7).split(",")
+		elif a.begins_with("--hour="):
+			hour = float(a.substr(7))
 	DirAccess.make_dir_recursive_absolute(out)
 	var t0 := Time.get_ticks_msec()
 	scene = load(BeyondTravel.BEYOND_SCENE).instantiate()
@@ -66,11 +69,14 @@ func _shot(name: String, eye: Vector3, at: Vector3, lift := 1.7) -> void:
 	cam.look_at(at)
 	await scene.terrain.refresh_now(eye)
 	for i in 45:   # grass cells and plant detail fill in a cell per frame
+		if hour >= 0.0:
+			WorldTime.set_time(2, hour)
 		await process_frame
 	RenderingServer.force_draw(false)
 	RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [out, name.validate_filename().replace(" ", "")], 0.88)
-	print("saved ", name)
+	print("saved %s  %d draws  %.2f M triangles" % [name, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1.0e6])
 
 
 ## Two views of a node: from its front (local -Z) and from behind a corner.
@@ -173,18 +179,22 @@ func _trailprops(want: String) -> void:
 
 
 func _scatter(want: String) -> void:
-	for kind: String in ["VENT", "HOODOO", "GLASSTREE", "SUCCULENT", "POOL", "BONES", "BASALT", "SPIRE", "OBSIDIAN", "SHARD", "CRYSTAL", "LOG", "OUTCROP", "BOULDER"]:
+	for kind: String in ["VENT", "HOODOO", "GLASSTREE", "SUCCULENT", "POOL", "ICE", "BONES", "BASALT", "SPIRE", "OBSIDIAN", "SHARD", "CRYSTAL", "LOG", "OUTCROP", "BOULDER"]:
 		if want != "" and want != kind:
 			continue
 		var best := Transform3D()
 		var best_d := INF
+		var count := 0
 		for mmi in scene.scatter.get_children():
-			if not mmi is MultiMeshInstance3D or not ("_%s_" % kind) in String(mmi.name):
+			if not mmi is MultiMeshInstance3D or not ("_%s_" % kind.replace("ICE", "POOL")) in String(mmi.name):
 				continue
 			var mm: MultiMesh = mmi.multimesh
 			for i in mm.instance_count:
 				var xf: Transform3D = mm.get_instance_transform(i)
 				var b := gen.biome_at(xf.origin.x, xf.origin.z)
+				if kind in ["ICE", "POOL"] and (b == BeyondWorldGen.Biome.FROSTPEAKS) != (kind == "ICE"):
+					continue
+				count += 1
 				var d := xf.origin.length() * 0.01 + i * 0.001 + (1.0 - gen.normal_at(xf.origin.x, xf.origin.z).y) * 500.0
 				for k in 6:
 					var a := k * TAU / 6.0
@@ -193,8 +203,8 @@ func _scatter(want: String) -> void:
 				if d < best_d:
 					best_d = d
 					best = xf
+		print("%d of %s" % [count, kind])
 		if best_d == INF:
-			print("no ", kind)
 			continue
 		var r: float = {"HOODOO": 30.0, "SUCCULENT": 7.0, "SPIRE": 45.0, "BONES": 20.0, "OBSIDIAN": 22.0, "SHARD": 24.0, "LOG": 7.0, "BOULDER": 9.0}.get(kind, 16.0)
 		for v in 2:
