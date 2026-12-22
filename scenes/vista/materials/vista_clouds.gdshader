@@ -68,7 +68,10 @@ void fragment() {
 	vec3 light = vec3(0.0);
 	if (t1 > t0 && steps > 0) {
 		float len = (t1 - t0) / float(steps);
-		float jitter = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + grain);
+		// (an even scatter without rows: rows showed as stripes along the rims)
+		vec3 h3 = fract(vec3(FRAGCOORD.xyx) * 0.1031);
+		h3 += dot(h3, h3.yzx + 33.33);
+		float jitter = fract((h3.x + h3.y) * h3.z + grain);
 		// detail no finer than the pixel can carry
 		float px = t0 * 2.0 / (PROJECTION_MATRIX[1][1] * VIEWPORT_SIZE.y);
 		float lod = max(log2(px * 512.0 / layer_scale), 0.0);
@@ -77,16 +80,39 @@ void fragment() {
 		vec3 to_sun = normalize(vec3(s.x, max(s.y, 0.3), s.z)) * thickness * 0.16;
 		// the sky's share stays cool, whatever the horizon's haze is
 		vec3 sky = mix(vec3(dot(sky_light, vec3(0.3, 0.6, 0.1))), sky_light, 0.35);
+		bool inside = false;
 		for (int i = 0; i < steps; i++) {
 			vec3 p = cam + dir * (t0 + (float(i) + jitter) * len);
 			float y = (p.y - layer_height) / thickness;
 			float cov = cover(p.xz, lod);
 			if (cov <= 0.0) {
+				inside = false;
 				continue;
 			}
 			float d = cloud(p, y, cov, lod3);
 			if (d > 0.01) {
-				float gone = 1.0 - exp(-d * len * 22.0 / thickness);
+				if (!inside) {
+					// Find the skin of the cloud between this step and the last, so
+					// neighbouring pixels agree on it instead of showing the steps.
+					float lo = t0 + max(float(i) - 1.0 + jitter, 0.0) * len;
+					float hi = t0 + (float(i) + jitter) * len;
+					for (int k = 0; k < 5; k++) {
+						float m = (lo + hi) * 0.5;
+						vec3 pm = cam + dir * m;
+						float ym = (pm.y - layer_height) / thickness;
+						if (cloud(pm, ym, cover(pm.xz, lod), lod3) > 0.01) {
+							hi = m;
+						} else {
+							lo = m;
+						}
+					}
+					p = cam + dir * (hi + thickness * 0.03);
+					y = (p.y - layer_height) / thickness;
+					cov = cover(p.xz, lod);
+					d = max(d, cloud(p, y, cov, lod3));
+					inside = true;
+				}
+				float gone = 1.0 - exp(-d * d * len * 16.0 / thickness)      /* thin rims stay thin */;
 				// one look toward the sun; the rest is guessed from the depth below the top
 				float near = cloud(p + to_sun, y + to_sun.y / thickness, cov, lod3);
 				float deep = max(sqrt(cov) - y, 0.0);
@@ -98,6 +124,8 @@ void fragment() {
 				if (a > 0.97) {
 					break;
 				}
+			} else {
+				inside = false;
 			}
 		}
 	}

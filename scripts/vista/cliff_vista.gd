@@ -378,8 +378,8 @@ func set_lens(on: bool) -> void:
 	if front:
 		front.open(on)
 	for i in _clouds.size():
-		_clouds[i].set_shader_parameter("steps", (32 if on else 14) if i == 0 else (12 if on else 5))
-	_lens_air = 0.36 if on else 1.0
+		_clouds[i].set_shader_parameter("steps", (72 if on else 16) if i == 0 else (16 if on else 5))
+	_lens_air = 0.75 if on else 1.0
 	_sync_with_scene()
 
 
