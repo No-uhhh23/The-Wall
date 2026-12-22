@@ -6,7 +6,9 @@ extends RefCounted
 ## <leg>2 knee/hock, <leg>_foot fetlock, <leg>_hoof.
 
 const WALK := {"fl": 0.0, "fr": 0.5, "hl": 0.75, "hr": 0.25}
-const GALLOP := {"fl": 0.62, "fr": 0.72, "hl": 0.0, "hr": 0.1}
+const TROT := {"fl": 0.0, "fr": 0.5, "hl": 0.52, "hr": 0.02}      # diagonal pairs land together
+const GALLOP := {"fl": 0.62, "fr": 0.72, "hl": 0.0, "hr": 0.1}     # paws: hinds, then fores
+const CANTER := {"fl": 0.64, "fr": 0.78, "hl": -0.04, "hr": 0.1}   # hooves: da-da-da-dum
 ## How each bone turns when the leg folds (+ swings its lower end forward).
 const FOLD_FRONT := [-0.18, 0.62, -1.15]
 const FOLD_HIND := [0.5, -0.72, 0.62]
@@ -14,6 +16,11 @@ const FOLD_HIND := [0.5, -0.72, 0.62]
 var legs := {}         # key -> {p: [Node3D], j: rest joints in body space, ...}
 var _air := 0.0
 var _home := Vector3.ZERO     # where the body rests above the ground
+
+
+## Where in the stride a leg is: it lands whenever phase + this passes a whole number.
+static func offset(key: String, hooved: bool, trot: float, gallop: float) -> float:
+	return lerpf(lerpf(WALK[key], TROT[key], trot), (CANTER if hooved else GALLOP)[key], gallop) - 0.25
 
 
 func setup(pivots: Dictionary, body: Node3D) -> void:
@@ -40,16 +47,16 @@ func setup(pivots: Dictionary, body: Node3D) -> void:
 				legs[key].straight = f
 
 
-func animate(body: Node3D, phase: float, gallop: float, speed: float, stride: float, airborne: bool, delta: float) -> void:
+func animate(body: Node3D, phase: float, trot: float, gallop: float, hooved: bool, speed: float, stride: float, airborne: bool, delta: float) -> void:
 	_air = move_toward(_air, 1.0 if airborne else 0.0, delta * 4.0)
 	var amp := clampf(speed / 1.2, 0.0, 1.0)
-	var duty := lerpf(0.62, 0.24, gallop)
+	var duty := lerpf(lerpf(0.62, 0.4, trot), 0.24, gallop)
 	var travel := minf(stride * duty, 1.25)
 	var inv := body.transform.affine_inverse()
 	for key: String in legs:
 		var l: Dictionary = legs[key]
 		var front: bool = l.front
-		var u := fposmod(phase + lerpf(float(WALK[key]), float(GALLOP[key]), gallop) - 0.25, 1.0)
+		var u := fposmod(phase + offset(key, hooved, trot, gallop), 1.0)
 		var along := 0.0      # forward of where it stands
 		var up := 0.0
 		var flick := 0.0      # fetlock folding back
@@ -64,7 +71,7 @@ func animate(body: Node3D, phase: float, gallop: float, speed: float, stride: fl
 			var e := k * k * (3.0 - 2.0 * k)
 			along = travel * (-0.5 + e)
 			var hi := sin(PI * pow(k, 0.8))
-			up = hi * lerpf(0.13, 0.34 if front else 0.26, gallop) + (1.0 - k) * 0.04
+			up = hi * lerpf(lerpf(0.13, 0.2, trot), 0.34 if front else 0.26, gallop) + (1.0 - k) * 0.04
 			flick = -0.5 * (1.0 - k) - hi * lerpf(0.55, 1.1, gallop) + smoothstep(0.7, 1.0, k) * 0.25
 		along *= amp
 		up *= amp

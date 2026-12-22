@@ -97,6 +97,8 @@ var _ward := 0.0           # warded elites: shield hit points left
 var _ward_t := 0.0
 var _ward_mesh: MeshInstance3D
 var _aura: CPUParticles3D
+## How its body comes to rest on the ground once it is dead (GroundRest).
+var rest: GroundRest
 var _hazards: Array = []   # delayed ground hits: line spikes, eruptions, death blasts
 var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
@@ -306,6 +308,8 @@ func _die(killer: Node = null, info: Dictionary = {}, amount: float = 0.0) -> vo
 		velocity += away.normalized() * push
 	remove_from_group("damageable")
 	collision_layer = 0
+	rest = GroundRest.new(self, ground_height)
+	rig.rest = rest
 	if _plate:
 		_plate.visible = false
 	if is_boss:
@@ -399,7 +403,33 @@ func roll_loot() -> Array:
 
 # --- Brain -----------------------------------------------------------------
 
+const FAR_OFF := 60.0
+var _steps := 1              # far off and at peace: this many ticks in one
+var _step_t := 0
+
+
+## Nobody near enough to tell: idle or wandering monsters move in longer steps.
+func _far_steps() -> int:
+	if is_boss or not state in [State.IDLE, State.WANDER] or _hurt_t < 4.0 or not is_inside_tree():
+		return 1
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return 1
+	var d2 := cam.global_position.distance_squared_to(global_position)
+	return 1 if d2 < FAR_OFF * FAR_OFF else (3 if d2 < 14400.0 else 5)
+
+
 func _physics_process(delta: float) -> void:
+	_step_t += 1
+	if _step_t < _steps:
+		return
+	_step_t = 0
+	delta *= _steps
+	_physics_step(delta)
+	_steps = _far_steps()
+
+
+func _physics_step(delta: float) -> void:
 	_state_t -= delta
 	if _poise_regen_t > 0.0:
 		_poise_regen_t -= delta
@@ -1396,7 +1426,7 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 		var hv := Vector3(velocity.x, 0, velocity.z)
 		var dv := Vector3(desired.x, 0, desired.z)
 		# Stuck on a rock: wants to move but barely does -> slide sideways a while.
-		if dv.length() > 1.0 and _flat(get_real_velocity()).length() < dv.length() * 0.2 and is_on_wall():
+		if dv.length() > 1.0 and _flat(get_real_velocity()).length() / _steps < dv.length() * 0.2 and is_on_wall():
 			_stuck_t += delta
 		else:
 			_stuck_t = maxf(_stuck_t - delta * 0.5, 0.0)
@@ -1427,8 +1457,10 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 		_face(face, delta, 7.0)
 	elif flat_v.length() > 0.4 and state != State.ATTACK:
 		_face(global_position + flat_v, delta, 6.0 if not is_boss else 3.0)
+	velocity *= _steps
 	move_and_slide()
-	var going := _flat(get_real_velocity())
+	velocity /= _steps
+	var going := _flat(get_real_velocity()) / _steps
 	rig.move_speed = going.length()
 	if rig.move_speed > 0.2:
 		rig.move_dir = (global_basis.inverse() * going).normalized()
@@ -1447,16 +1479,18 @@ func _face(point: Vector3, delta: float, rate: float) -> void:
 func _physics_dead(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, 0.0, 8.0 * delta)
 	velocity.z = move_toward(velocity.z, 0.0, 8.0 * delta)
-	if not is_on_floor():
-		velocity += get_gravity() * delta
-	# Flyers drop out of the air: there is no collision layer now, so stop at the ground.
-	var gy := _ground_y(global_position)
-	if global_position.y + velocity.y * delta <= gy:
+	# Everything falls: it may have been flying, or skid off over a drop.
+	# There is no collision layer now, so stop at the ground.
+	velocity += get_gravity() * delta
+	global_position += Vector3(velocity.x, 0, velocity.z) * delta
+	var gy := GroundRest.height_under(self, global_position, ground_height)
+	var stood := global_position.y - gy < 0.35 and velocity.y <= 0.0 and not (flying and rig._landed_at < 0.0)
+	if stood or global_position.y + velocity.y * delta <= gy:
 		global_position.y = gy
 		velocity.y = 0.0
 	else:
-		global_position += Vector3(0, velocity.y * delta, 0)
-	global_position += Vector3(velocity.x, 0, velocity.z) * delta
+		global_position.y += velocity.y * delta
+	rest.tick(delta, rig.lying_down(), rig.spots(), collision_size().x * 0.45)
 	rig.move_speed = 0.0
 	var t := -_state_t
 	if flying and rig and global_position.y <= gy + 0.05:

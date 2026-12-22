@@ -629,6 +629,8 @@ func finish(root: Node3D) -> void:
 		return   # the land was left while still being built
 	if root.has_node("Mesh"):
 		(root.get_node("Mesh") as GeometryInstance3D).visibility_range_end = FAR_RANGE
+		if root.has_node("Mesh/Shadow"):
+			(root.get_node("Mesh/Shadow") as GeometryInstance3D).visibility_range_end = FAR_RANGE
 	var f := fine.commit(root, "Fine", false)       # all the small goods in one draw
 	if f:
 		f.visibility_range_end = FINE_RANGE

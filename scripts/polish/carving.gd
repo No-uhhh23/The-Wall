@@ -23,6 +23,23 @@ static var _meshes := {}
 static var _font: Font
 
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
+## cut(), with a frame let go before each line of letters that has to be made
+## new (hand-cut lines are long pieces of work): for builders behind a loading
+## screen. Await it.
+static func cut_paced(parent: Node, xf: Transform3D, text: String, size: Vector2, look := "wood", reach := 45.0, tint := Color(0, 0, 0, 0)) -> Node3D:
+	for line in text.split("\n"):
+		var hand: bool = look in HAND_CUT
+		if not _meshes.has(line.to_upper() + ("|hand" if hand else "")):
+			await Pace.rest("carving: line")
+			_letters(line.to_upper(), hand)
+	if not is_instance_valid(parent):
+		return null
+	return cut(parent, xf, text, size, look, reach, tint)
+
+
 static func cut(parent: Node, xf: Transform3D, text: String, size: Vector2, look := "wood", reach := 45.0, tint := Color(0, 0, 0, 0)) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Carving"
@@ -68,9 +85,13 @@ const CUT_STEP := 0.04          # outline points this far apart, so the strokes 
 static var _hand: FastNoiseLite
 
 
+static func key(line: String, hand := false) -> String:
+	return line + ("|hand" if hand else "")
+
+
 ## One line of capitals, base line at y 0, one metre deep.
 static func _letters(line: String, hand := false) -> ArrayMesh:
-	var mkey := line + ("|hand" if hand else "")
+	var mkey := key(line, hand)
 	if _meshes.has(mkey):
 		return _meshes[mkey]
 	if _font == null:
@@ -104,9 +125,29 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TANGENT] = null
 		if hand:
 			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out = _with_lods(arrays) if hand else out
+		if not hand:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_meshes[mkey] = out
 	return out
+
+
+## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
+static func take(set_: Resource) -> void:
+	if set_:
+		_meshes.merge(set_.get_meta("letters"))
+
+
+## A name cut by hand is up to 9000 triangles: joined up, with levels of detail,
+## most of them go as soon as you step back from the board.
+static func _with_lods(arrays: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()
 
 
 ## Where a knife would have put this point: the whole letter shifted, tilted
@@ -220,7 +261,8 @@ static func board(parent: Node, xf: Transform3D, size: Vector3, text: String, bo
 	return root
 
 
-## A board on two legs, standing on the ground at `at`, facing yaw (degrees).
+## A board held between two legs, so both its faces can be read whole, standing
+## on the ground at `at`, facing yaw (degrees).
 static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0.0) -> Node3D:
 	var longest := 0
 	for l in text.split("\n"):
@@ -233,8 +275,8 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 	parent.add_child(root)
 	var tm := TownMesh.new()
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * (w * 0.5 - 0.14), 0.75, -0.09), Vector3(0.13, 2.3, 0.1), "timber", Vector3(0, 0, sx * 1.5), true)
-	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.16, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
+		tm.box(Vector3(sx * (w * 0.5 + 0.045), 0.75, 0), Vector3(0.13, 2.3, 0.13), "timber", Vector3(0, 0, sx * 0.6), true)
+	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.38, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
 	tm.commit(root, "Legs")
 	board(root, Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(w, h, 0.09), text)
 	return root

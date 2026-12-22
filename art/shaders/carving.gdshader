@@ -37,6 +37,9 @@ void vertex() {
 	near.xyz *= max(1.0 - pull / max(length(view.xyz), 0.001), 0.25);
 	vec4 c = PROJECTION_MATRIX * near;
 	POSITION.z = c.z / c.w * POSITION.w;
+	// Seen from behind there is nothing: far off, the small pull towards the eye
+	// would else bring the letters of the other face through the board, mirrored.
+	if (dot(MODELVIEW_MATRIX[2].xyz, view.xyz) >= 0.0) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 }
 
 uniform float hand = 0.0;           // 1: cut by hand in wood (chisel facets, torn fibres, grime)

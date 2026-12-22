@@ -48,6 +48,9 @@ var appear_delay := 0.35
 var appear_time := 1.6
 
 var tint := GOLD
+var _carrier: Node3D     # the body it rises out of, until that lies still
+var _pack: Node3D
+var _lamp := Vector3.ZERO
 var _t := 0.0
 var _fade := 0.0
 var _geoms: Array[GeometryInstance3D] = []
@@ -88,6 +91,8 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _leaving:
 		return
+	if _carrier != null:
+		_keep_up()
 	if _fade < 1.0:
 		var k := clampf((_t - appear_delay) / maxf(appear_time, 0.01), 0.0, 1.0)
 		# Ease out, with the heart swelling a touch past full before settling.
@@ -99,7 +104,7 @@ func _process(delta: float) -> void:
 			_core.position.y = lerpf(core_height - 0.3, core_height, _fade)
 		if _motes and not _motes.emitting and _fade > 0.25:
 			_motes.emitting = true
-		if _fade >= 1.0 and _spin == null:
+		if _fade >= 1.0 and _spin == null and _carrier == null:
 			set_process(false)   # the shaders animate on their own from here
 	if _spin:
 		_spin.rotation.y += delta * 0.6
@@ -109,6 +114,46 @@ func _process(delta: float) -> void:
 			var d := cam.global_position.distance_to(global_position)
 			var near := clampf(1.0 - (d - 6.0) / 40.0, 0.0, 1.0)
 			_light.light_energy = _light_energy * _fade * (0.8 + 0.5 * near + 0.15 * sin(_t * 2.2))
+
+
+## Stays with a body that is still falling or sliding, then lies where it lies.
+func follow(corpse: Node3D) -> void:
+	_carrier = corpse
+	set_process(true)
+
+
+func _keep_up() -> void:
+	var rest: GroundRest = null
+	if is_instance_valid(_carrier):
+		var who: Node = _carrier.get_node("Combatant") if _carrier.has_node("Combatant") else _carrier
+		rest = who.get("rest")
+	if rest == null:
+		if not is_instance_valid(_carrier) or _t > 1.0:      # gone, or on its feet again
+			_carrier = null
+			if fallen_id != "":
+				FallenPack.moved(self)
+		return
+	if rest.lying > 0.0:
+		# The light rises out of the middle of the body; your pack stands at its feet.
+		var at := rest.middle if style != "fallen" else rest.body.global_position
+		global_position = global_position.lerp(at + Vector3(0, 0.05, 0), rest.lying)
+		lean(Vector3.UP.slerp(rest.normal, rest.lying))
+	if rest.still:
+		_carrier = null
+		if fallen_id != "":
+			FallenPack.moved(self)
+
+
+## Lays the ring (and your pack) on ground that slopes; the light stays upright.
+func lean(normal: Vector3) -> void:
+	var up := Quaternion(Vector3.UP, normal.normalized())
+	if _halo:
+		_halo.basis = Basis(up)
+	if _pack:
+		_pack.quaternion = up * Quaternion(Vector3.UP, _pack.get_meta(&"yaw"))
+		if _core:
+			_core.position = _pack.transform * _lamp
+			core_height = _core.position.y
 
 
 func _exit_tree() -> void:
@@ -389,6 +434,8 @@ func _build_fallen() -> void:
 	var rim := {"outline": true, "rim_color": FallenPack.SOUL, "rim_strength": 0.25, "rim_sun_bias": 0.0, "specular_strength": 0.1}
 	var pack := Node3D.new()
 	pack.rotation.y = randf() * TAU
+	pack.set_meta(&"yaw", pack.rotation.y)
+	_pack = pack
 	pack.scale = Vector3.ONE * 1.2
 	add_child(pack)
 	ChestModels.make(pack, "satchel", 7)
@@ -444,7 +491,8 @@ func _build_fallen() -> void:
 	# beacon that stays visible from anywhere nearby.
 	_add_halo(3.6)
 	# The soul flame sits in the lantern.
-	var lamp := pack.transform * (HOOK - Vector3(0, 0.05, 0))
+	_lamp = HOOK - Vector3(0, 0.05, 0)
+	var lamp := pack.transform * _lamp
 	core_height = lamp.y
 	_core = _fx(r.quad, r.core_mat, lamp, 0.0)
 	_core.sorting_offset = 0.5

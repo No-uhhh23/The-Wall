@@ -13,6 +13,9 @@ void vertex() {
 	view.xyz *= 1.0 - min((0.004 + far * 0.004) / far, 0.2);
 	vec4 c = PROJECTION_MATRIX * view;
 	POSITION.z = c.z / c.w * POSITION.w;
+	// Seen from behind there is nothing: far off, the small pull towards the eye
+	// would else bring the letters of the other face through the board, mirrored.
+	if (dot(MODELVIEW_MATRIX[2].xyz, view.xyz) >= 0.0) POSITION = vec4(2.0, 2.0, 2.0, 1.0);
 }
 
 void fragment() {

@@ -61,9 +61,41 @@ complain? They play at 4K, third person, camera about 2.75 m behind the characte
 23. **The loading animation never freezes.** No main-thread job over about 50 ms while the curtain is down. Slice with
     `Pace.rest()` or work on a thread (HANDOFF.md, "Loading screens"). Check: `tests/load_stall_test.gd`.
     Loading must not get longer than it was: say both numbers.
-24. **Framerate stays high.** Repeated things use MultiMesh, share materials, fade out with distance, and small things
-    cast no shadow. No new shadowed lights without a reason. Give draws and triangles for the worst view, before and
-    after; more than 10 % up needs a reason.
+24. **Everything has a cost limit.** `tests/budget_check.gd` counts it and names what is over (its top comment has the
+    command). "Far" is what is still drawn from 200 m away: small things must be gone, big ones must be simple.
+
+    | One asset | Triangles | Draws | Lights | Scripts every frame | Far triangles | Far draws |
+    |---|---|---|---|---|---|---|
+    | person in clothes | 125k | 22 | 0 | 12 | 0 | 0 |
+    | monster | 40k | 36 | 1 | 4 | 10k | 24 |
+    | boss | 90k | 60 | 3 | 8 | 90k | 60 |
+    | house, inside included | 300k | 100 | 6 | 2 | 60k | 25 |
+    | prop, stall, sign | 60k | 16 | 2 | 2 | 10k | 6 |
+    | gate court beyond | 300k | 60 | 5 | 2 | 60k | 20 |
+    | small place beyond | 200k | 80 | 5 | 2 | 40k | 25 |
+    | hidden place | 250k | 60 | 5 | 3 | 40k | 15 |
+    | landmark | 350k | 120 | 12 | 3 | 150k | 60 |
+    | castle | 320k | 145 | 24 | 3 | 150k | 80 |
+    | wonder | 300k | 40 | 3 | 2 | 150k | 30 |
+    | whole town beyond | 3M | 350 | 32 | 12 | 600k | 120 |
+    | find, stash, note | 25k | 12 | 1 | 1 | 0 | 0 |
+
+    | One frame, shadows included | Triangles | Draws | Lights on screen | Scripts every frame |
+    |---|---|---|---|---|
+    | outpost | 19M | 5,000 | 16 | 400 |
+    | beyond the Wall | 6M | 3,000 | 16 | 300 |
+
+    - No light in the open world has a shadow, and every light has distance fade.
+    - A script further than 40 m from the player rests or runs a few times a second. No searching the whole tree in
+      `_process`.
+    - Longest single frame while playing: 33 ms. Building, loading or filling something in takes many small slices.
+      Checks: `tests/town_hitch.gd`, `tests/perf_probe.gd`.
+    - Repeated things are one MultiMesh with a detail level for far away, share materials and fade out with
+      distance. Small things cast no shadow.
+    - Limits come from the town of Dec 20, which ran inside 60 frames a second on Noah's graphics card. Counting is
+      not timing: a costly shader or a screen full of glass passes this check and can still be slow.
+    - Saving must not show. Give a before and an after picture from the same spot, at a player's eye height.
+    - On purpose over a limit: say why in `ALLOWED` at the top of the check.
 25. **Repository stays small.** No unused assets. Say so if you add more than 5 MB.
 
 ## Getting a verdict

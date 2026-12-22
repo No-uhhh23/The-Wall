@@ -93,6 +93,8 @@ var _shove_v := Vector3.ZERO
 var _flash := 0.0
 var dead := false
 var _death_t := 0.0
+## Lays the dead body on the slope (GroundRest, made by Mob).
+var rest: GroundRest
 var _sink := 0.0
 var _spawn := 1.0
 var _rng := RandomNumberGenerator.new()
@@ -261,6 +263,24 @@ func landed() -> void:
 		death_beat.emit(&"land", 3.0 if def.get("boss", false) else 1.0)
 
 
+## 0..1: how far a dying body has come down (it takes the slope's tilt with that).
+func lying_down() -> float:
+	if plan == "flyer":
+		return 0.0 if _landed_at < 0.0 else smoothstep(0.0, 0.3, _death_t - _landed_at)
+	return smoothstep(_land_t - 0.45, _land_t + 0.1, _death_t)
+
+
+## Where its joints are, in the Mob's own level space.
+func spots() -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var inv := global_transform.affine_inverse()
+	for k in pivots:
+		var n := pivots[k] as Node3D
+		if n and n.is_inside_tree():
+			out.append(inv * n.global_position * scale.x)
+	return out
+
+
 ## True once a shattering corpse has burst (Mob can free it early).
 func is_gone() -> bool:
 	return _vanish >= 1.0
@@ -340,6 +360,9 @@ func _process(delta: float) -> void:
 	var s := size * _ease_out_back(_spawn) * (1.0 - _sink * 0.3) * (1.0 - _vanish)
 	scale = Vector3.ONE * maxf(s, 0.001)
 	position.y = -_sink * collision_size().y * 0.9
+	if rest and rest.body.is_inside_tree():
+		position.y += rest.local_lift()
+		basis = rest.local_tilt() * Basis.from_scale(scale)
 
 	match plan:
 		"quadruped": motion.quadruped(delta)
@@ -361,6 +384,8 @@ func _pace() -> int:
 	if cam == null:
 		return 1
 	var d := cam.global_position.distance_to(global_position) / maxf(size, 1.0)
+	if sculpt and d > 6.0 and not sculpt.in_view():
+		return 4
 	return 1 if d < 28.0 else (2 if d < 55.0 else 4)
 
 
