@@ -32,6 +32,11 @@ var _shapes: Array = []   # [Shape3D, Transform3D, material key: how it sounds t
 var _last_key := ""       # the material drawn last
 var rugs: Array = []      # [Transform3D, half size]: softer to walk on than the floor below
 var pottery := Pottery.new()
+## Set by part_stones(): hewn blocks are kept apart, each as it is and as a plain
+## 12-triangle block, so commit() can draw the plain ones far off and in shadows.
+var stones: TownMesh
+var plain_stones: TownMesh
+const STONES_RANGE := 80.0
 var blocks_laid := 0      # so no two hewn blocks in a row look alike
 var _stack: Array[Transform3D] = []
 var xf := Transform3D.IDENTITY
@@ -581,6 +586,29 @@ func _add_merged(am: ArrayMesh, name: String, keys: Array) -> void:
 			colors.append_array(c)
 	if not colors.is_empty():
 		_add_surface(am, name, all, colors)
+
+
+func part_stones() -> TownMesh:
+	stones = TownMesh.new()
+	plain_stones = TownMesh.new()
+	return self
+
+
+func commit_stones(parent: Node, node_name: String, see_to: float) -> void:
+	if stones == null or stones._surfaces.is_empty():
+		return
+	var near := stones.commit(parent, node_name + "Stones", false)
+	near.visibility_range_end = STONES_RANGE
+	var far := plain_stones.commit(parent, node_name + "Plain", false)
+	far.visibility_range_begin = STONES_RANGE
+	far.visibility_range_end = see_to
+	far.custom_aabb = near.mesh.get_aabb()      # so they change places at the same moment
+	var shade := MeshInstance3D.new()
+	shade.name = node_name + "Shade"
+	shade.mesh = far.mesh
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	shade.visibility_range_end = see_to
+	parent.add_child(shade)
 
 
 ## commit() for things spread over the whole town (lamps, street props): one

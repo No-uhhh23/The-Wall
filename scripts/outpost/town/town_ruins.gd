@@ -104,6 +104,7 @@ func build(p_town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		var mi: MeshInstance3D = (_tms[key] as TownMesh).commit(root, "Ruin_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW
+		(_tms[key] as TownMesh).commit_stones(root, "Ruin_%d_%d" % [key.x, key.y], VIEW)
 	return blocks
 
 
@@ -130,7 +131,7 @@ func _near_clear(c: Vector2, r: float) -> Vector2:
 func _tm(p: Vector3) -> TownMesh:
 	var key := Vector2i(floori(p.x / CHUNK), floori(p.z / CHUNK))
 	if not _tms.has(key):
-		_tms[key] = TownMesh.new()
+		_tms[key] = TownMesh.new().part_stones()
 	return _tms[key]
 
 

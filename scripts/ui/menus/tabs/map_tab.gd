@@ -171,7 +171,7 @@ func _fill_legend() -> void:
 			_legend_header("Places")
 			for p in places:
 				_view.pins.append({"name": p.name, "xz": p.xz, "kind": "place"})
-				_legend_row(p.name, "", p.xz, "place")
+				_legend_row(p.name, p.sub, p.xz, "place")
 		if outpost and "shafts" in outpost:
 			_legend_header("Shafts through the Wall")
 			for s in outpost.shafts:
@@ -320,17 +320,35 @@ func _outpost_places(outpost: Node) -> Array:
 			shaft_names[s.name] = true
 	for l in get_tree().get_nodes_in_group(Carving.GROUP):
 		var t := String(l.get_meta("place")).strip_edges()
-		if t == "" or t.length() > 28 or seen.has(t) or shaft_names.has(t) or not outpost.is_ancestor_of(l):
+		if t == "" or shaft_names.has(t) or not outpost.is_ancestor_of(l):
 			continue
 		var r := OUTPOST_RECT_CHECK
 		var p: Vector3 = l.get_meta("anchor") if not l.get_parent() is Node3D or (l.get_parent() as Node3D).global_position.length() < 0.01 else (l as Node3D).global_position
 		if not r.has_point(Vector2(p.x, p.z)):
 			continue
-		seen[t] = true
-		out.append({"name": t, "xz": Vector2(p.x, p.z)})
+		# The name is the first line; what the trade is follows on the next ones.
+		# ("Chapel of the / Long Way Home" is all name.)
+		var lines := t.split("\n", false)
+		var name := lines[0].strip_edges()
+		var sub := ""
+		for i in range(1, lines.size()):
+			var line := lines[i].strip_edges()
+			if sub == "" and line.left(1) != line.left(1).to_lower():
+				name += " " + line
+			else:
+				sub += (" " if sub else "") + line
+		# A sign has two faces, but there are two bunkhouses.
+		var xz := Vector2(p.x, p.z)
+		if seen.get(name, []).any(func(q: Vector2) -> bool: return q.distance_to(xz) < 5.0):
+			continue
+		seen[name] = seen.get(name, []) + [xz]
+		out.append({"name": name, "sub": TRADES.get(name, sub), "xz": xz})
 	out.sort_custom(func(a, b): return a.xz.y > b.xz.y)
 	return out
 
+## What people look for, where the sign says it in fancier words.
+const TRADES := {"Emberforge": "blacksmith", "Wallstone Armory": "armour & shields", "Cartographer": "maps", "The Loot Exchange": "sells & buys loot",
+	"Inkwell & Quill": "books & maps", "Vell the Runesmith": "runes on weapons", "The Stash House": "storage", "Shaft Wardens": "advice on shafts"}
 const OUTPOST_RECT_CHECK := Rect2(-280, -295, 560, 340)
 
 
