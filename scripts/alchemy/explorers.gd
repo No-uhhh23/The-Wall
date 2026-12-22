@@ -515,26 +515,38 @@ static func voice_of(who: String) -> String:
 	return String(find(who).get("voice", ""))
 
 
-## Every spoken line: [voice, words].
+## Every line one customer can say (and what Lily answers in their story):
+## [voice, words]. Works for guests too: words they don't bring come from
+## GUEST and NEED, so those are listed in the guest's own voice.
+static func lines_of(p: Dictionary) -> Array:
+	var out := []
+	var v := String(p.get("voice", ""))
+	for k: String in ["hello", "back", "hand", "gift_lines"]:
+		for s: String in p.get(k, GUEST.get(k, [])):
+			out.append([v, s])
+	for k: String in ["yes", "wait", "bye", "up", "down", "thanks", "trade_line"]:
+		var w := String(p.get(k, GUEST.get(k, "")))
+		if w != "":
+			out.append([v, w])
+	var needs: Dictionary = p.get("needs", {})
+	for id: String in (NEED if needs.is_empty() else needs):
+		out.append([v, String(needs.get(id, NEED.get(id, "")))])
+	for scene: Array in p.get("story", []):
+		for l: Variant in scene:
+			if l is Dictionary:
+				for a: Array in l.ask:
+					out.append([LILY_VOICE, a[0]])
+					out.append([v, a[1]])
+			else:
+				out.append([v if l[0] == "@" else LILY_VOICE, l[1]])
+	return out
+
+
+## Every spoken line in the shop: [voice, words].
 static func all_lines() -> Array:
 	var out := []
 	for p: Dictionary in PEOPLE:
-		var v: String = p.voice
-		for k: String in ["hello", "back", "hand", "gift_lines"]:
-			for s: String in p[k]:
-				out.append([v, s])
-		for k: String in ["yes", "wait", "bye", "up", "down", "thanks", "trade_line"]:
-			out.append([v, p[k]])
-		for s: String in p.needs.values():
-			out.append([v, s])
-		for scene: Array in p.story:
-			for l: Variant in scene:
-				if l is Dictionary:
-					for a: Array in l.ask:
-						out.append([LILY_VOICE, a[0]])
-						out.append([v, a[1]])
-				else:
-					out.append([v if l[0] == "@" else LILY_VOICE, l[1]])
+		out.append_array(lines_of(p))
 	for list: Array in SAYS.values():
 		for s: String in list:
 			out.append([LILY_VOICE, s])
