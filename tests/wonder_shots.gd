@@ -19,6 +19,14 @@ const VIEWS := {
 	"empty_boots": [["line", Vector3(-3.2, 2.0, 11.5), Vector3(0, -0.2, -3), 0.5], ["pair", Vector3(1.2, 1.2, 3.0), Vector3(0.2, 0.1, 0.2), 0.5], ["water", Vector3(-1.6, 1.8, 1.0), Vector3(0, -0.4, -9.0), 6.0]],
 	"star_pool": [["pool", Vector3(-4.5, 2.4, -10.5), Vector3(0, 0, 0), 0.5], ["look", Vector3(0, 1.75, -5.6), Vector3(0, 0, -1.0), 0.5], ["pass", Vector3(1.0, 1.75, -5.6), Vector3(0, 0, -1.0), 17.0]],
 	"walked_ahead": [["trail", Vector3(1.5, 1.8, -22), Vector3(0, 0.2, -12), 4.0], ["sole", Vector3(0, 1, 0), Vector3(0, 0, 1), 5.0], ["print", Vector3(0.6, 1.2, -14.5), Vector3(0, 0.0, -12.5), 5.0], ["pack", Vector3(-1.0, 1.35, -2.3), Vector3(0.25, 0.25, 0), 0.5]],
+	"swing": [["side", Vector3(-3.5, 1.9, -11.5), Vector3(2.2, 2.9, 0), 6.0, Vector3(0, 0, -30)], ["seat", Vector3(1.2, 1.7, -3.4), Vector3(3.1, 1.5, 0), 0.5], ["far", Vector3(-10, 2, -30), Vector3(0, 4, 0), 5.0, Vector3(0, 0, -40)]],
+	"unfalling": [["edge", Vector3(-3, 1.8, -15), Vector3(0, 5.5, 0), 0.5], ["inside", Vector3(1.5, 1.7, -6.5), Vector3(-1.0, 4.5, 1), 0.5], ["top", Vector3(-4.8, 12.6, -4.4), Vector3(-0.6, 10.6, 0), 0.5]],
+	"company": [["pool", Vector3(-4, 1.9, -15), Vector3(0, 0, 0), 0.5], ["down", Vector3(0, 1.7, -5.5), Vector3(0, 0, -2.2), 0.1], ["close", Vector3(0, 1.7, -1.0), Vector3(0.2, 0, 0.55), 7.0]],
+	"house_shadow": [["whole", Vector3(-9, 9, -13), Vector3(0, 0, 3), 0.5], ["step", Vector3(-1.2, 1.75, -10.5), Vector3(0, 0, -1), 0.5], ["door", Vector3(-0.8, 1.75, -9.0), Vector3(0, 0, -3), 5.0]],
+	"last_daylight": [["far", Vector3(-14, 1.9, -46), Vector3(2, 12, 2), 0.5], ["near", Vector3(-3, 1.8, -11), Vector3(0.5, 1.8, 0), 0.5], ["chair", Vector3(-1.3, 1.5, -2.6), Vector3(0.3, 0.6, 0.4), 0.5]],
+	"dark_eyes": [["camp", Vector3(1.6, 1.7, -4.8), Vector3(-0.5, 0.6, 2), 0.5], ["creep", Vector3(0.6, 1.6, -1.5), Vector3(-1.2, 1.0, 6), 9.0], ["fire", Vector3(1.6, 1.7, -4.8), Vector3(-0.5, 0.6, 2), 3.0]],
+	"audience": [["rows", Vector3(-4.6, 2.3, 10.5), Vector3(0.6, 0.4, -4), 0.5], ["show", Vector3(-0.4, 1.7, 7.6), Vector3(0, 6, -60), 12.0], ["side", Vector3(6.0, 1.7, 0.2), Vector3(0, 0.5, 3.2), 0.5]],
+	"same_letter": [["tide", Vector3(-6.5, 1.8, 4.5), Vector3(2.0, 0, 0), 0.5], ["bottle", Vector3(0, 0.9, 0), Vector3(0, 0, 1), 0.2]],
 	"procession": [["line", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 6.0], ["close", Vector3(0, 1.8, 0), Vector3(0, 0, -30), 0.5], ["by", Vector3(0, 1.7, 0), Vector3(0, 0, -30), 0.2]],
 	"night_drifter": [["pass", Vector3(0, 1.8, 0), Vector3(60, 95, 140), 0.5], ["under", Vector3(0, 1.8, 0), Vector3(20, 60, 40), 0.5]],
 	"long_walker": [["far", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 9.0], ["zoom", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 0.5], ["seen", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 4.0]],
@@ -152,7 +160,17 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 				cam.global_position = p
 			else:
 				cam.look_at(p)
-	if v[0] == "came":                               # nobody is looking
+	if w.id == "dark_eyes" and v[0] == "fire":
+		w.call("_strike")
+	if w.id == "house_shadow" and v[0] == "door":
+		w.set("_open", 2.4)
+	if w.id == "audience" and v[0] == "show":
+		w.set("_show", 0.0)
+	if v[0] == "bottle":
+		var spots := w.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is SecretSpot)
+		cam.global_position = (spots[0] as Node3D).global_position + Vector3(0.35, 0.55, 0.45)
+		cam.look_at((spots[0] as Node3D).global_position - Vector3(0, 0.2, 0))
+	if v[0] in ["came", "creep", "close"] and not w.def.get("roam", false):   # nobody is looking
 		cam.look_at(cam.global_position + Vector3.UP, Vector3.BACK)
 	var steps := int(float(v[3]) * 30.0) + 2
 	for i in steps:
@@ -172,7 +190,7 @@ func _view(w: Wonder, v: Array, h: float) -> void:
 			cam.look_at((w.get("_lan")[3].node as Node3D).global_position)
 		if v[0] in ["zoom", "seen"]:
 			cam.fov = 11.0
-	if v[0] == "came":
+	if v[0] in ["came", "creep", "close"] and not w.def.get("roam", false):
 		cam.look_at(base * (v[2] as Vector3))
 	if args.has("land"):
 		await scene.terrain.refresh_now(eye)

@@ -159,5 +159,40 @@ def split_oak():
     return mesh(a, .030, (-2.7, -.5, -2.4), (2.7, 5.3, 2.4), relief, soft=.6)
 
 
-ALL = {"split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+def swing():
+    """A swing: worn plank, two ropes up to nothing, knots under and at the top. Seat at 0, hung 3.9 m up."""
+    a, add = maker("swing"); add(Slab((0, 0, 0), (.27, .019, .098), .012), .01)
+    for s in (-1, 1):
+        rope(add, [(s * .215, -.035, .0), (s * .215, .6, 0), (s * .214, 1.9, 0), (s * .21, 3.9, 0)], .0125) if "rope" in globals() else bent(add, [(s * .215, -.035, 0), (s * .214, 1.9, 0), (s * .21, 3.9, 0)], [.0145] * 3, .004)
+        add(Ball((s * .215, -.045, 0), (.034, .026, .034)), .008); add(Rod((s * .215, -.06, 0), (s * .222, -.15, .01), .012, .020), .006)
+        for k in range(5): t = k / 5 * 6.283; add(Ball((s * .21, 3.86 + k * .016, 0), (.034, .012, .034)), .006)
+    def relief(ax, F): X, Y, Z = grid(ax); w = np.exp(-(Y / .03) ** 2); return noise(ax, 5, 31, 3, (.25, 1, 5)) * .004 * w + .0035 * np.sin(Y * 210 + np.arctan2(Z, np.abs(X) - .213) * 1.0) * (1 - w) - .007 * w * np.exp(-((np.abs(X) - .0) / .13) ** 2 - (Z / .07) ** 2)
+    return mesh(a, .0085, (-.32, -.17, -.13), (.32, 3.96, .13), relief, soft=.5)
+
+
+def bottle():
+    """A corked bottle, a little lopsided. Stands on 0, 27 cm."""
+    a, add = maker("bottle"); add(Turned((0, 0, 0), [(0, .030), (.004, .037), (.02, .0395), (.10, .0400), (.150, .0385), (.178, .030), (.198, .0185), (.215, .0150), (.248, .0140), (.250, .0180), (.262, .0178), (.264, .0120), (.279, .0128), (.281, .009)]), .003)
+    def relief(ax, F): return noise(ax, 9, 41, 2) * .0016
+    return mesh(a, .0036, (-.046, -.004, -.046), (.046, .288, .046), relief, soft=.5)
+
+
+def leviathan():
+    """What comes up out of the sea: a back, a neck, a blunt old head, fins like torn sails. One unit is nine metres."""
+    a, add = maker("leviathan"); rng = np.random.default_rng(17)
+    P = [(0, -4.2, -4.6), (0, -1.6, -3.9), (0, .9, -2.8), (0, 2.5, -1.4), (0, 3.25, .2), (0, 3.45, 1.7), (0, 3.2, 3.0), (0, 2.75, 4.1)]; r = [.62, .98, 1.18, 1.12, .92, .74, .66, .60]
+    bent(add, P, r, .45); add(Ball((0, 2.62, 4.75), (.60, .46, .95)), .25); add(Ball((0, 2.28, 4.9), (.50, .24, .86)), .08); add(Ball((0, 2.43, 5.35), (.70, .035, .60)), .05, True)                         # head, jaw, the line of its mouth
+    for s in (-1, 1):
+        add(Ball((s * .50, 2.85, 4.75), (.13, .10, .16)), .06, True); add(Ball((s * .47, 2.98, 4.70), (.16, .07, .24)), .06)
+        for k in range(5): z = -.4 + k * .16; bent(add, [(s * .85, 2.5, -.5 + k * .30), (s * (1.9 + .1 * k), 2.4 - k * .22, -.9 + k * .22), (s * (3.0 - .25 * k), 1.6 - k * .45, -1.9 + k * .10)], [.17, .10, .03], .10)     # fin rays
+        for u in np.linspace(.15, .95, 8): add(Ball((s * (.85 + 1.75 * u), 2.35 - .95 * u, -.55 - .6 * u), (.24, .055, .62 * (1 - .45 * u))), .12)                                                            # and the skin between
+    for k in range(17):
+        t = k / 16 * 6.4; i = int(min(t, 6)); q = np.array(P[i]) * (1 - (t - i)) + np.array(P[i + 1]) * (t - i); d = np.array(P[i + 1]) - np.array(P[i]); d = d / np.linalg.norm(d); up = np.array((0, d[2], -d[1])); R = r[i] * (1 - (t - i)) + r[i + 1] * (t - i)
+        l = (.35 + .75 * np.sin(np.pi * min(t / 6.4 * 1.05, 1))) * rng.uniform(.65, 1.15); add(Rod(q + up * R * .85, q + up * (R + l) - d * l * .55, .16, .015), .10)                                             # a crest of broken spines
+    for _ in range(46): i = rng.integers(0, 7); u = rng.uniform(); q = np.array(P[i]) * (1 - u) + np.array(P[i + 1]) * u; t = rng.uniform(-2.2, 2.2); R = r[i]; add(Ball(q + np.array((np.sin(t) * R, np.cos(t) * R * .9, 0)), tuple(rng.uniform(.05, .16, 3))), .05)    # barnacles
+    def relief(ax, F): X, Y, Z = grid(ax); return np.abs(noise(ax, 1.6, 51, 4, (1, 1, .4))) * .16 + noise(ax, 6, 52, 3) * .035 - np.clip(.05 - np.abs(noise(ax, 3.2, 53, 2)), 0, .05) * .9
+    return mesh(a, .058, (-3.4, -4.4, -5.4), (3.4, 5.4, 6.1), relief, soft=.6)
+
+
+ALL = {"swing": (swing, 7000, 40), "bottle": (bottle, 1400, 40), "leviathan": (leviathan, 36000, 200), "split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
        "lantern": (lantern, 4500, 40)}

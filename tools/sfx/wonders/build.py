@@ -111,10 +111,56 @@ def procession():
     for i in range(12): a = int((.25 + i * .62) * R); u = T(.3); x[a:a + len(u)] += band(rng.normal(size=len(u)), 150, 900) * np.sin(np.pi * u / .3) ** 2 * .35
     return room(x, 5, .6, 1200)
 def snuff(): t = T(1.); return room(band(noise(1.), 600, 3000) * np.exp(-((t - .06) / .045) ** 2) + band(noise(1.), 2500, 7000) * np.exp(-np.maximum(t - .1, 0) / .12) * (t > .1) * .25, 1., .25, 3000)
+def voice(t, f, vib=.012): return sum(np.sin(phase(f * m * (1 + vib * np.sin(2 * np.pi * 5.6 * t + m)))) / m ** 1.25 for m in range(1, 10))
+def swing_child():
+    L = 5; t = T(L); x = np.zeros(len(t))
+    for k, (a, f) in enumerate(((.10, 640), (.27, 760), (.44, 700), (.62, 820), (.82, 690), (1.05, 620))):      # a laugh, six catches of breath long
+        u = T(.17); i = int(a * R); v = voice(u, f * (1 + .18 * np.sin(np.pi * u / .17)), .0); x[i:i + len(u)] += (band(v, 700, 1500) + .5 * band(v, 2300, 3600) + .2 * band(rng.normal(size=len(u)), 1500, 5000)) * np.sin(np.pi * u / .17) ** 1.2 * (1 - k * .09)
+    for a, f in ((1.9, 494), (2.4, 587), (2.9, 494), (3.4, 440)): u = T(.46); i = int(a * R); v = voice(u, f + 0 * u); x[i:i + len(u)] += band(v, 350, 1100) * np.sin(np.pi * u / .46) ** .7 * .55      # then humming
+    return room(x, 2.4, .42, 3200)
+def leaves_up():
+    L = 6; t = T(L); x = band(noise(L), 1800, 7500) * np.maximum(smooth(noise(L), .06) * 9 + .15, 0) * .5
+    for _ in range(170): i = int(rng.uniform(.1, 5.4) * R); u = T(rng.uniform(.02, .07)); x[i:i + len(u)] += band(rng.normal(size=len(u)), 1500, 6500, 1) * np.linspace(0, 1, len(u)) ** 2 * rng.uniform(.3, 1.3)      # crackles, backwards
+    for f in (392, 523.3, 659.3): x += np.sin(2 * np.pi * f * t + f) * .05 * (1 + np.sin(2 * np.pi * (.17 + f / 6000) * t))
+    return room(x * np.sin(np.pi * t / L) ** .8, 2.5, .3, 4500)
+def door_knock():
+    t = T(1.8); x = np.zeros(len(t))
+    for a, g in ((.02, 1), (.36, .85), (.70, 1)): u = T(.3); i = int(a * R); x[i:i + len(u)] += g * (sum(np.sin(2 * np.pi * f * u) * k * np.exp(-u / d) for f, k, d in ((118, 1, .05), (236, .6, .035), (411, .35, .02), (890, .15, .01))) + band(rng.normal(size=len(u)), 400, 2500) * np.exp(-u / .006) * .8)
+    return room(x, 1.2, .3, 1800)
+def eyes_click():
+    t = T(1.6); x = np.zeros(len(t)); a = .05
+    for k in range(9): u = T(.05); i = int(a * R); x[i:i + len(u)] += (np.sin(phase(1500 - 900 * u / .05)) + .6 * band(rng.normal(size=len(u)), 900, 3500)) * np.exp(-u / .006) * (1 - k * .08); a += .035 + .013 * k
+    return room(x, 1.6, .35, 2600)
+def fire_lit():
+    L = 5; t = T(L); x = band(noise(L), 1500, 8000) * np.exp(-((t - .12) / .07) ** 2) * .9 + band(noise(L), 60, 420) * curve(t, [(0, 0), (.3, 0), (.9, 1), (3.6, .6), (5, 0)]) * (1 + smooth(noise(L), .05) * 8) * 1.1
+    for _ in range(46): i = int(rng.uniform(.5, 4.6) * R); u = T(.03); x[i:i + len(u)] += band(rng.normal(size=len(u)), 900, 7000, 1) * np.exp(-u / .004) * rng.uniform(.5, 2.4)
+    return room(x, .7, .12, 4000)
+def summer_birds():
+    L = 9; t = T(L); x = band(noise(L), 3800, 5600) * (.5 + .5 * np.sin(2 * np.pi * 21 * t)) ** 3 * .05 * np.sin(np.pi * t / L)      # crickets under it
+    for _ in range(11):
+        a, f0, k = rng.uniform(.2, 7), rng.uniform(2300, 4300), rng.integers(2, 7); sweep = rng.uniform(-.35, .35); dt = rng.uniform(.09, .2)
+        for j in range(k): u = T(dt * .7); i = int((a + j * dt) * R); x[i:i + len(u)] += np.sin(phase(f0 * (1 + sweep * u / u[-1]) * (1 + .05 * (j % 2)))) * np.abs(np.sin(np.pi * u / u[-1])) ** 1.5 * rng.uniform(.25, .5)
+    u = T(1.6); i = int(5.6 * R); x[i:i + len(u)] += np.sin(phase(2900 + 700 * np.sin(2 * np.pi * 13 * u) * np.sin(np.pi * u / 1.6))) * np.sin(np.pi * u / 1.6) * .22      # a lark
+    return room(x, 1.8, .22, 6000)
+def bottle_open(): t = T(1.3); return room(np.sin(phase(330 + 420 * np.clip((t - .05) / .03, 0, 1))) * np.exp(-((t - .07) / .028) ** 2) * 1.6 + band(noise(1.3), 300, 2200) * np.exp(-((t - .06) / .02) ** 2) + band(noise(1.3), 2500, 8000) * np.exp(-((t - .62) / .16) ** 2) * np.maximum(smooth(noise(1.3), .01) * 5, 0) * .3, .7, .15, 3500)
+def hush():
+    L = 4; t = T(L); m = murmur()[:len(t)]; m = np.pad(m, (0, max(0, len(t) - len(m)))); x = m / np.abs(m).max() * curve(t, [(0, .8), (.9, .7), (1.9, 0), (4, 0)])
+    return x + room(band(noise(L), 2600, 6500) * np.exp(-((t - 1.6) / .32) ** 2) * .5 + band(noise(L), 200, 900) * np.exp(-((t - 2.9) / .03) ** 2) * .3, 1.2, .3, 4000)[:len(t)]
+def sea_rise():
+    L = 21; t = T(L); e = smooth(curve(t, [(0, 0), (3, .9), (9, .7), (14, .8), (17, 1), (21, 0)]), .8); x = band(noise(L), 40, 300) * e * 1.6 + band(noise(L), 300, 2600) * e ** 2 * .5
+    f = smooth(curve(t, [(0, 41), (5, 41), (8, 62), (11, 55), (14, 73), (18, 36), (21, 33)]), .7); x += np.tanh(sum(np.sin(phase(f * m * (1 + .004 * np.sin(2 * np.pi * 3 * t + m)))) / m ** .9 for m in range(1, 9)) * .9) * smooth(curve(t, [(0, 0), (4.5, 0), (7, 1), (15, .9), (18, 0), (21, 0)]), .5) * .9
+    x += band(noise(L), 50, 900) * np.maximum(0, np.minimum((t - 16.2) / .15, 1)) * np.exp(-np.maximum(t - 16.2, 0) / 1.3) * 2.6; return room(x, 6, .4, 1300)
+def applause():
+    L = 8; t = T(L); x = np.zeros(len(t))
+    for p in range(34):
+        a, beat = rng.uniform(.0, 1.3), rng.uniform(.20, .31); f = rng.uniform(700, 1900)
+        while a < rng.uniform(5.2, 7.2): u = T(.045); i = int(a * R); x[i:i + len(u)] += band(rng.normal(size=len(u)), f * .6, f * 1.7, 1) * np.exp(-u / .009) * rng.uniform(.4, 1.); a += beat * rng.uniform(.9, 1.1)
+    return room(x * curve(t, [(0, .5), (1.6, 1), (4.8, .9), (8, 0)]), 1.6, .3, 4200)
 ALL = {"breath_in": lambda: breath(False), "breath_out": lambda: breath(True), "chain_groan": lambda: groan(0), "chain_knock": knock, "lid": lid, "tear": tear, "stone_drag": drag,
        "drifter_0": lambda: song(0), "drifter_1": lambda: song(1), "drifter_2": lambda: song(2), "walker_step": wstep, "walker_stop": wstop, "table_hush": hush, "table_murmur": murmur,
        "ship_bell": ship_bell, "ship_sea": ship_sea, "ship_creak": ship_creak, "moths_up": moths_up, "rain_ting": rain_ting, "rain_falls": rain_falls, "bolt_hum": bolt_hum, "thunder": thunder, "wet_step": wet_step,
-       "pool_pass": pool_pass, "snow_step": snow_step, "near_breath": near_breath, "procession": procession, "snuff": snuff}
+       "pool_pass": pool_pass, "snow_step": snow_step, "near_breath": near_breath, "procession": procession, "snuff": snuff,
+       "swing_child": swing_child, "leaves_up": leaves_up, "door_knock": door_knock, "eyes_click": eyes_click, "fire_lit": fire_lit, "summer_birds": summer_birds, "bottle_open": bottle_open, "hush": hush, "sea_rise": sea_rise, "applause": applause}
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         x = ALL[n](); x = x - x.mean(); k = int(.25 * R); x[-k:] *= np.linspace(1, 0, k) ** 2; x = x / np.abs(x).max() * .75
