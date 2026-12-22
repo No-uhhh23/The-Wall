@@ -8,7 +8,7 @@ const WALK := [0.0, 0.5, 0.75, 0.25]       # MountRig's leg offsets: fl fr hl hr
 const GALLOP := [0.62, 0.72, 0.0, 0.1]
 const VOICE := {"kirin": "horse", "ram": "bellow", "wolf": "beast", "lizard": "rumble", "griffin": "bird", "drake": "beast"}
 const HOOVED := ["kirin", "ram"]
-const HARD := ["stone", "wood", "glass"]
+const HARD := ["stone", "cobble", "rock", "wood", "bridge", "metal", "ice"]
 
 var player: Node3D
 var beats := 0                 # footfalls so far (tests)
@@ -90,7 +90,9 @@ func _steps(rig: MountRig) -> void:
 		var feet: Node = get_parent().get_node_or_null("Footsteps")
 		var ground: String = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
 		var db := lerpf(-11.0, -2.0, rig._gallop) + (0.0 if leg < 2 else -1.5)
-		_foot(Foley.stream("step_%s_%d" % [ground, randi() % Foley.TAKES]), db, randf_range(0.66, 0.76))
+		if ground == "water":      # WaterWorld splashes for it
+			continue
+		_foot(Foley.step(ground), db + float(Foley.GROUND.get(ground, 0.0)), randf_range(0.66, 0.76))
 		if rig.kind in HOOVED:
 			_foot(Foley.stream("hoof"), db + (-1.0 if ground in HARD else -10.0), randf_range(0.9, 1.1) / maxf(rig.size, 0.5))
 

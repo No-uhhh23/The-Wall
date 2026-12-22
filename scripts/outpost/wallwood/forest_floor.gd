@@ -11,6 +11,18 @@ const CHUNK := 24.0
 const STEP := 1.35
 const NEAR := 34.0
 
+static var _worn := PackedByteArray()     # 0..255 per square metre: the trails
+static var _worn_rect := Rect2i()
+
+
+## Whether a spot is on a trail or a gate court (footsteps).
+static func is_trail(x: float, z: float) -> bool:
+	var c := Vector2i(roundi(x), roundi(z))
+	if not _worn_rect.has_point(c):
+		return false
+	c -= _worn_rect.position
+	return _worn[c.y * _worn_rect.size.x + c.x] > 110
+
 
 static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array, gates: Array, half_width: float, near_z: float, wall_z: float, seed_value: int) -> void:
 	var x0 := -half_width
@@ -27,6 +39,8 @@ static func build(parent: Node3D, floor_mesh: GeometryInstance3D, trails: Array,
 	for gx: float in gates:
 		for k in 9:
 			_dab(px, w, h, Vector2(gx - 5.6 + k * 1.4 - x0, wall_z + 3.5 - z0), 4.2)
+	_worn = px
+	_worn_rect = Rect2i(int(x0), int(z0), w, h)
 	var mask := ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_R8, px))
 	var rect := Vector4(x0 - 0.5, z0 - 0.5, w, h)
 	var fm := ShaderMaterial.new()

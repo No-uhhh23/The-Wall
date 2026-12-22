@@ -46,7 +46,7 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 			var shape := ConcavePolygonShape3D.new()
 			shape.backface_collision = true
 			shape.set_faces(_faces[key])
-			tm.add_shape(shape, Transform3D.IDENTITY)
+			tm.add_shape(shape, Transform3D.IDENTITY, "ancient_slab")
 		var mi := tm.commit(root, "Terrace_%d_%d" % [key.x, key.y])
 		if mi:
 			mi.visibility_range_end = VIEW
@@ -283,7 +283,7 @@ func _stair(A: Dictionary) -> void:
 		Vector3(-hw, 0, start), Vector3(hw, 0, start),
 		Vector3(-hw, low - 0.05, start + dist + 0.1), Vector3(hw, low - 0.05, start + dist + 0.1),
 		Vector3(-hw, low - 1.2, start - 0.25), Vector3(hw, low - 1.2, start - 0.25)])
-	tm.add_shape(ramp, Transform3D.IDENTITY)
+	tm.add_shape(ramp, Transform3D.IDENTITY, "ancient_slab")
 	# cheek walls stepping down, ending in worn posts
 	for sx in [-1.0, 1.0]:
 		var m := 3

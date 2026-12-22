@@ -98,8 +98,10 @@ static func commit(tm: TownMesh, parent: Node, node_name: String, cast_shadows: 
 			var cs := CollisionShape3D.new()
 			cs.shape = sh[0]
 			cs.transform = sh[1]
+			TownMesh.Underfoot.tag(cs, sh[2])
 			body.add_child(cs)
 		parent.add_child(body)
+	tm.commit_rugs(parent)
 	tm._surfaces.clear()
 	tm._shapes.clear()
 	return mi
