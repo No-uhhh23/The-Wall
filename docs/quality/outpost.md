@@ -23,7 +23,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Scribe | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | good |
-| Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Tailor | gone | taken out of town at Noah's wish (`TownBuilder.GONE`); a small garden stands there, seen from the street and above | |
 | Wallstone Armory | ok | breastplates by the door now the market's shaped ones; seen front, day 13:00; each reads as its trade, no plain faces | |
 | Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Windmill | ok | seen front, day 13:00; each reads as its trade, no plain faces | |

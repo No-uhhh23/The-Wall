@@ -54,6 +54,10 @@ const STALLS := [
 	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
 	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
 ]
+## Houses taken out of town at Noah's wish. Their plot is still counted while the town is planned, so that
+## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
+const GONE: Array[String] = ["Tailor"]
+const PLOT_NAMES := {"Tailor": "LanternGarden"}
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
@@ -114,6 +118,7 @@ func build(shaft_xs: Array) -> void:
 	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
 		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
+	var standing := specs.filter(func(s: Dictionary) -> bool: return not s.name in GONE)
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
 	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
@@ -132,7 +137,7 @@ func build(shaft_xs: Array) -> void:
 			await Pace.rest("town: save grids")
 	var td := Time.get_ticks_msec()
 	await Pace.rest("town: ground grids")
-	if use_cache and await _load_cache(key, specs):
+	if use_cache and await _load_cache(key, standing):
 		cache_status = "cached"
 		_grow_plants()
 		await Pace.rest("town: plants")
@@ -144,7 +149,7 @@ func build(shaft_xs: Array) -> void:
 	await _build_ground()
 	await Pace.rest("town: ground meshes")
 	var t1 := Time.get_ticks_msec()
-	for s in specs:
+	for s in standing:
 		buildings.append(await TownBuilding.build(self, s))
 		await Pace.rest("town: building")
 	anim.rescan(self)      # rune rings, clock hands, the armillary sphere
@@ -668,6 +673,10 @@ func _stamp_all(specs: Array) -> void:
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
 		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
+		if s.name in GONE:      # the path goes on to the bench
+			for k in 10:
+				var on := c2 + Vector2(0, float(s.d) / 2 + 2.0 - k * 0.7).rotated(-deg_to_rad(s.yaw))
+				ground.stamp_paint(on.x, on.y, 0.9 if k < 7 else 1.5, 0, 0.8)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
 		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
@@ -1599,6 +1608,9 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	await Pace.rest("town: flower beds")
+	for s in _building_specs():
+		if s.name in GONE:
+			_plant_plot(tm, s)
 	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
@@ -1607,6 +1619,39 @@ func _build_nature() -> void:
 	list.set_meta("plants", _plants)
 	add_child(list)
 	await _build_grass()
+
+
+## A little garden where a house used to be: a bench under a blossom tree at the end of the old door path,
+## shrubs and flowers round the edge, grass over the rest.
+func _plant_plot(tm: TownMesh, s: Dictionary) -> void:
+	var c := Vector2(s.pos.x, s.pos.z)
+	var turn := deg_to_rad(s.yaw)
+	var yard := _yard_of(s)
+	footprints = footprints.filter(func(f: Array) -> bool:      # so grass grows here
+		return (f[0] as Vector2).distance_to(c) > 0.1 and (yard.is_empty() or (f[0] as Vector2).distance_to(yard[0]) > 0.1))
+	var at := func(x: float, z: float) -> Vector3:
+		var p := c + Vector2(x, z).rotated(-turn)
+		return Vector3(p.x, _gy(p.x, p.y), p.y)
+	var r := RandomNumberGenerator.new()      # its own, so nothing else in town moves
+	r.seed = hash(s.name) + town_seed
+	var w: float = s.w / 2.0
+	var d: float = s.d / 2.0
+	TownFurniture.bench(tm, at.call(0.0, -1.5), s.yaw, 2.0)
+	TownProps.tree(tm, at.call(-2.6, -2.7), r, "blossom", 0.95)
+	TownProps.tree(tm, at.call(w - 0.4, -0.9), r, "gold", 0.75)
+	for x: float in [-w - 0.4, -0.7, 0.9, 2.6, w + 0.3]:
+		TownProps.bush(tm, at.call(x + r.randf_range(-0.3, 0.3), -d + r.randf_range(-0.2, 0.4)), r, r.randf_range(0.8, 1.2), ["", "leaf_blossom"][r.randi() % 2])
+	for side: float in [-1.0, 1.0]:
+		TownProps.bush(tm, at.call(side * (w - 0.2), r.randf_range(1.0, 2.0)), r, r.randf_range(0.7, 0.95), "leaf_gold" if side > 0.0 else "leaf_blossom")
+		for z: float in [0.6, 2.4]:
+			TownDetails.flower_clump(tm, at.call(side * r.randf_range(1.9, 2.4), z + r.randf_range(-0.3, 0.3)), r)
+		TownProps.rock(tm, at.call(side * r.randf_range(1.7, 2.0), d - 0.3), r, r.randf_range(0.3, 0.45))
+	# people who used to call at the house meet here (PeopleRoster haunts, RomanceOutpost)
+	var here := Node3D.new()
+	here.name = PLOT_NAMES.get(s.name, s.name + "Garden")
+	here.position = at.call(0.0, 0.0)
+	add_child(here)
+	marker_nodes[here.name + "_Door"] = at.call(0.0, 1.2)
 
 
 ## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
@@ -1733,7 +1778,7 @@ func _build_markers() -> void:
 		_marker(root, "%s_Door" % nm, b.door, "building_doors")
 	for k in marker_nodes:
 		var v = marker_nodes[k]
-		var group := "tour_stops" if String(k).begins_with("Tour") else ""
+		var group := "tour_stops" if String(k).begins_with("Tour") else ("building_doors" if String(k).ends_with("_Door") else "")
 		if v is Array:
 			_marker(root, k, v[0], group, v[1])
 		else:
