@@ -1,60 +1,76 @@
 extends RefCounted
-## Brewing sounds, synthesised once each: grind, plop, bubble, pour, cork, chime.
+## Sounds of the shop: recordings from audio/sfx/alchemy/<name>_<n>.ogg, one of
+## the takes at random. play() is at your ear, at() comes from a place.
 
-const RATE := 22050
-static var _cache := {}
+const DIR := "res://audio/sfx/alchemy/"
+
+static var _takes := {}      # name -> [AudioStream]
+static var _last := {}
 
 
-static func play(at: Node, name: String, pitch := 1.0, db := -10.0) -> void:
-	if at == null or not at.is_inside_tree():
+static func _pick(name: String) -> AudioStream:
+	if not _takes.has(name):
+		var list: Array = []
+		var i := 1
+		while ResourceLoader.exists("%s%s_%d.ogg" % [DIR, name, i]):
+			list.append(load("%s%s_%d.ogg" % [DIR, name, i]))
+			i += 1
+		_takes[name] = list
+	var all: Array = _takes[name]
+	if all.is_empty():
+		return null
+	var n := randi() % all.size()
+	if all.size() > 1 and n == _last.get(name, -1):
+		n = (n + 1) % all.size()
+	_last[name] = n
+	return all[n]
+
+
+static func _bus() -> StringName:
+	return &"SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else &"Master"
+
+
+static func play(from: Node, name: String, pitch := 1.0, db := -10.0) -> void:
+	var s := _pick(name)
+	if s == null or from == null or not from.is_inside_tree():
 		return
-	if not _cache.has(name):
-		_cache[name] = _make(name)
 	var p := AudioStreamPlayer.new()
-	p.stream = _cache[name]
+	p.stream = s
 	p.pitch_scale = pitch
 	p.volume_db = db
-	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
-	at.add_child(p)
+	p.bus = _bus()
+	from.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
 
 
-static func _make(name: String) -> AudioStreamWAV:
-	var long: float = {"grind": 0.22, "plop": 0.3, "bubble": 0.14, "pour": 0.3, "cork": 0.12, "chime": 1.2}[name]
-	var n := int(RATE * long)
-	var b := PackedByteArray()
-	b.resize(n * 2)
-	var low := 0.0
-	var ph := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		var u := float(i) / n
-		var v := 0.0
-		match name:
-			"grind":
-				low = lerpf(low, randf_range(-1, 1), 0.28)
-				v = low * sin(u * PI) * (0.6 + 0.4 * sin(t * 260.0))
-			"plop":
-				ph += TAU * lerpf(190.0, 620.0, u * u) / RATE
-				v = sin(ph) * exp(-u * 5.0) + randf_range(-0.25, 0.25) * exp(-u * 16.0)
-			"bubble":
-				ph += TAU * lerpf(320.0, 780.0, u) / RATE
-				v = sin(ph) * sin(u * PI) * 0.5
-			"pour":
-				low = lerpf(low, randf_range(-1, 1), 0.16)
-				ph += TAU * (520.0 + 160.0 * sin(t * 43.0)) / RATE
-				v = (low * 0.8 + sin(ph) * 0.12) * sin(u * PI)
-			"cork":
-				ph += TAU * lerpf(900.0, 260.0, u) / RATE
-				v = sin(ph) * exp(-u * 9.0)
-			"chime":
-				for k: Array in [[784.0, 0.0], [988.0, 0.09], [1175.0, 0.18], [1568.0, 0.27]]:
-					if t > k[1]:
-						v += sin(TAU * k[0] * (t - k[1])) * exp(-(t - k[1]) * 4.5) * 0.28
-		b.encode_s16(i * 2, int(clampf(v, -1.0, 1.0) * 26000.0))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.data = b
-	return w
+## A sound that goes on (boil, fire, pour): starts silent, for the caller to raise.
+static func bed(from: Node, name: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	var s := _pick(name)
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		s.loop = true
+	p.stream = s
+	p.volume_db = -60.0
+	p.bus = _bus()
+	from.add_child(p)
+	p.play()
+	return p
+
+
+static func at(from: Node, name: String, where: Vector3, pitch := 1.0, db := -6.0) -> void:
+	var s := _pick(name)
+	if s == null or from == null or not from.is_inside_tree():
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = s
+	p.pitch_scale = pitch
+	p.volume_db = db
+	p.unit_size = 5.0
+	p.max_distance = 30.0
+	p.bus = _bus()
+	from.add_child(p)
+	p.global_position = where
+	p.finished.connect(p.queue_free)
+	p.play()

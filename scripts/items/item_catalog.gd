@@ -703,43 +703,43 @@ static func _weapons() -> void:
 	_w("gatewarden_gladius", "Gatewarden Gladius", "shortsword", 3, "rare",
 		"Short, broad and quick. Made for fighting with your back against the Gate.",
 		{"metal": "wallsteel", "grip": "leather_red", "guard": "bronze", "pommel": "bronze", "width": 1.2},
-		{"icon_of": "wardens_shortsword", "effects": {"armor_pierce": 0.2}})
+		{"effects": {"armor_pierce": 0.2}})
 	_w("stormcut_saber", "Stormcut Saber", "saber", 4, "epic",
 		"Quenched in a thunderhead. The air parts a moment before the edge arrives.",
 		{"metal": "wallsteel", "grip": "cloth_midnight", "guard": "silver", "gem": "storm", "curve": 0.1, "variant": "knucklebow"},
-		{"icon_of": "cavalry_saber", "dt": "magic", "effects": {"bleed": 0.2}})
+		{"dt": "magic", "effects": {"bleed": 0.2}})
 	_w("cinderwake", "Cinderwake", "falchion", 4, "epic",
 		"Leaves a line of sparks behind every cut, and a longer one behind every miss.",
 		{"metal": "darksteel", "grip": "leather_dark", "guard": "gold", "gem": "dragon", "variant": "ember"},
-		{"icon_of": "ember_cleaver", "affinity": "dragon", "dt": "fire", "effects": {"burn": 0.35}})
+		{"affinity": "dragon", "dt": "fire", "effects": {"burn": 0.35}})
 	_w("nightreaver", "Nightreaver", "greatblade", 4, "epic",
 		"One edge, one purpose, and a finish that swallows lantern light.",
 		{"metal": "obsidian", "grip": "cloth_violet", "guard": "darksteel", "gem": "shadow", "curve": 0.12},
-		{"icon_of": "glasswind_greatblade", "affinity": "shadow", "dt": "shadow", "effects": {"lifesteal": 0.06}})
+		{"affinity": "shadow", "dt": "shadow", "effects": {"lifesteal": 0.06}})
 	_w("reavers_axe", "Reaver's Axe", "axe", 4, "epic",
 		"Holt copied it from one pulled out of the Gate. The original owner has not asked for it.",
 		{"metal": "wallsteel", "haft": "darkwood", "trim": "gold", "gem": "blood", "variant": "bearded"},
-		{"icon_of": "bearded_axe", "effects": {"bleed": 0.3, "guard_break": 1.4}})
+		{"effects": {"bleed": 0.3, "guard_break": 1.4}})
 	_w("wallsong", "Wallsong", "shortsword", 5, "legendary",
 		"Folded from a nail of the First Gate. Rest it against the Wall and both of them hum.",
 		{"metal": "silver", "grip": "cloth_midnight", "guard": "gold", "pommel": "gold", "gem": "relic", "width": 1.1},
-		{"smith": true, "icon_of": "arming_sword", "dt": "magic", "stats": {"x_crit_chance": 1.5}, "effects": {"armor_pierce": 0.3}})
+		{"smith": true, "dt": "magic", "stats": {"x_crit_chance": 1.5}, "effects": {"armor_pierce": 0.3}})
 	_w("holts_masterwork", "Holt's Masterwork", "longsword", 5, "legendary",
 		"No gem, no curse, no legend. Just the best sword Holt will ever make, and he knows it.",
 		{"metal": "wallsteel", "grip": "leather_dark", "guard": "gold", "pommel": "gold", "section": "fuller", "pommel_style": "wheel", "length": 1.08},
-		{"smith": true, "icon_of": "wallsteel_longsword", "stats": {"x_attack_speed": 1.05}, "effects": {"bleed": 0.2, "guard_break": 1.4}})
+		{"smith": true, "stats": {"x_attack_speed": 1.05}, "effects": {"bleed": 0.2, "guard_break": 1.4}})
 	_w("embermaw_maul", "Embermaw", "maul", 5, "legendary",
 		"The first heart of the Emberforge, hafted when they built the second. Still lit.",
 		{"metal": "darksteel", "haft": "darkwood", "trim": "gold", "gem": "dragon", "variant": "storm"},
-		{"smith": true, "icon_of": "stormcaller_maul", "affinity": "dragon", "dt": "fire", "effects": {"burn": 0.2, "guard_break": 1.6}})
+		{"smith": true, "affinity": "dragon", "dt": "fire", "effects": {"burn": 0.2, "guard_break": 1.6}})
 	_w("greywing", "Greywing", "bow", 5, "legendary",
 		"Wenna's own bow, the one over the door. She says her shoulder is done with it.",
 		{"haft": "yew", "trim": "silver", "gem": "frost", "variant": "recurve", "length": 1.15},
-		{"smith": true, "icon_of": "steppe_recurve", "stats": {"x_range": 1.2}, "effects": {"chill": 0.8, "bleed": 0.15}})
+		{"smith": true, "stats": {"x_range": 1.2}, "effects": {"chill": 0.8, "bleed": 0.15}})
 	_w("vells_last_rune", "Vell's Last Rune", "staff", 5, "legendary",
 		"Vell carved one rune a year for forty years, then stopped. This is why.",
 		{"haft": "silver", "trim": "gold", "gem": "storm", "variant": "facets"},
-		{"smith": true, "icon_of": "staff_of_mirrors", "spell": "lance", "effects": {"armor_pierce": 0.4, "chill": 0.8}})
+		{"smith": true, "spell": "lance", "effects": {"armor_pierce": 0.4, "chill": 0.8}})
 
 	# --- hidden in the crypts of the six castles beyond the Wall, one in each
 	# (scripts/beyond/castle_secret.gd). Never dropped, never sold.
@@ -766,7 +766,7 @@ static func _weapons() -> void:
 	_w("eye_of_the_sun_king", "Eye of the Sun King", "staff", 5, "legendary",
 		"The Sunscar was green once. The king looked at it through this.",
 		{"haft": "gold", "trim": "gold", "gem": "holy", "variant": "halo", "length": 1.08},
-		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "stats": {"x_damage": 1.05}, "effects": {"burn": 0.4, "armor_pierce": 0.25}})
+		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "effects": {"burn": 0.2, "armor_pierce": 0.2}})
 
 
 static func _shields() -> void:
