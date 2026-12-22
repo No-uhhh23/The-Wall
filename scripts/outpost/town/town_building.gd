@@ -1087,6 +1087,12 @@ func _sign_post(text: String) -> void:
 	for zz in [-0.42, 0.42]:
 		tm.box(pos + Vector3(0, 0.45, zz), Vector3(0.025, 0.2, 0.025), "iron", Vector3.ZERO, false)
 	tm.box(pos, Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
+	if kind == "cathedral":      # its sun on the road, in place of a name
+		for out: float in [-1.0, 1.0]:
+			trade.push(Transform3D(Basis(Vector3.UP, out * PI / 2), pos + Vector3(out * 0.05, 0, 0)))
+			Cathedral.sun(trade, Vector3(0, 0, 0), 0.19, "brass")
+			trade.pop()
+		return
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 

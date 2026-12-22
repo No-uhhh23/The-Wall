@@ -178,13 +178,13 @@ static func _glass(tm: TownMesh, hole: Array, z: float, way: float, number: int)
 
 
 ## Two lights and an eye over them, in stone bars.
-static func _tracery(tm: TownMesh, hole: Array, z: float, mat: String, r := 0.05) -> void:
+static func _tracery(tm: TownMesh, hole: Array, z: float, mat: String, r := 0.05, sides := 5) -> void:
 	var half: float = hole[1]
 	var sp: float = hole[3]
-	tm.tube([Vector3(hole[0], hole[2], z), Vector3(hole[0], sp - 0.05, z)], [r, r], mat, 5)
+	tm.tube([Vector3(hole[0], hole[2], z), Vector3(hole[0], sp - 0.05, z)], [r, r], mat, sides)
 	for sx: float in [-1.0, 1.0]:
 		var sub := _outline([hole[0] + sx * half * 0.5, half * 0.5, sp - 0.6, sp - 0.12, half * 0.75], 0.0, 4)
-		_roll(tm, sub, z, r * 0.85, mat, 5, false)
+		_roll(tm, sub, z, r * 0.85, mat, sides, false)
 	var c := Vector3(hole[0], sp + float(hole[4]) * 0.5, z)
 	var ring := []
 	var rad := []
@@ -192,7 +192,18 @@ static func _tracery(tm: TownMesh, hole: Array, z: float, mat: String, r := 0.05
 		var a := TAU * k / 12.0
 		ring.append(c + Vector3(cos(a), sin(a), 0) * half * (0.34 + 0.05 * cos(a * 4.0)))
 		rad.append(r * 0.85)
-	tm.tube(ring, rad, mat, 5)
+	tm.tube(ring, rad, mat, sides)
+
+
+## Courses of dressed blocks: worn round where you can touch them, plain above.
+static func _blocks(tm: TownMesh, foot: Vector3, size: Vector3, r: RandomNumberGenerator, course: float, crumble := 0.0) -> void:
+	var low := clampf(4.6 - foot.y, 0.0, size.y)
+	if size.y - low < course * 1.5:
+		low = size.y
+	if low > 0.1:
+		Stones.courses(tm, foot, Vector3(size.x, low, size.z), CUT, r, course, 0.0, 3)
+	if low < size.y:
+		Stones.courses(tm, foot + Vector3(0, low, 0), Vector3(size.x, size.y - low, size.z), CUT, r, course, crumble, 1)
 
 
 static func _solid(tm: TownMesh, c: Vector3, size: Vector3, mat := STONE) -> void:
@@ -205,8 +216,8 @@ static func _solid(tm: TownMesh, c: Vector3, size: Vector3, mat := STONE) -> voi
 static func _col(tm: TownMesh, p: Vector3, h: float, r: float, mat: String, sides := 9) -> void:
 	J.stamp(tm, "minster_col/%.2f/%.3f/%s/%d" % [h, r, mat, sides], Transform3D(Basis(), p), 0, func(t: TownMesh) -> void:
 		var top := minf(r * 3.4, h * 0.2)
-		J.turned(t, Vector3.ZERO, [Vector2(r * 1.75, 0), Vector2(r * 1.75, r * 0.7), Vector2(r * 1.3, r * 1.1), Vector2(r * 1.4, r * 1.5), Vector2(r, r * 2.0), Vector2(r * 0.94, h - top),
-			Vector2(r * 1.2, h - top * 0.94), Vector2(r * 1.02, h - top * 0.84), Vector2(r * 1.5, h - top * 0.3), Vector2(r * 1.85, h - top * 0.22), Vector2(r * 1.85, h), Vector2(0, h)], sides, mat))
+		J.turned(t, Vector3.ZERO, [Vector2(r * 1.75, 0), Vector2(r * 1.7, r * 0.7), Vector2(r * 1.3, r * 1.4), Vector2(r, r * 2.0), Vector2(r * 0.94, h - top),
+			Vector2(r * 1.22, h - top * 0.9), Vector2(r * 1.05, h - top * 0.8), Vector2(r * 1.85, h - top * 0.2), Vector2(r * 1.85, h)], sides, mat))
 
 
 ## A stone spike with buds up its edges.
@@ -216,8 +227,8 @@ static func _pinnacle(tm: TownMesh, fine: TownMesh, p: Vector3, half: float, h: 
 	tm.lathe(p, [Vector2(half * 1.5, -0.12), Vector2(half * 1.5, 0.06), Vector2(half * 1.05, 0.16), Vector2(r1, top), Vector2(0, top + (0.05 if broken else 0.0))], 4, TRIM, Vector3.ZERO, false, 1.0, PI / 4)
 	if broken:
 		return
-	for k in 4:
-		var t := 0.22 + k * 0.19
+	for k in 3:
+		var t := 0.24 + k * 0.24
 		for q in 4:
 			var a := TAU * q / 4.0 + PI / 4
 			var d := Vector3(cos(a), 0, sin(a))
@@ -228,7 +239,7 @@ static func _pinnacle(tm: TownMesh, fine: TownMesh, p: Vector3, half: float, h: 
 
 ## A round moulding or a square course from a to b along a wall.
 static func _course(tm: TownMesh, a: Vector3, b: Vector3, deep: float, high: float, mat := TRIM) -> void:
-	J.beam(tm, a, b, deep, high, mat, int(absf(a.x * 7.0 + a.y * 13.0 + a.z * 3.0)), {"arris": high * 0.28, "rough": 0.008, "parts": clampi(int(a.distance_to(b) / 1.6), 1, 5)})
+	J.beam(tm, a, b, deep, high, mat, int(absf(a.x * 7.0 + a.y * 13.0 + a.z * 3.0)), {"arris": high * 0.28, "rough": 0.008, "parts": 1 if mat == RIB else clampi(int(a.distance_to(b) / 1.6), 1, 5)})
 
 
 ## A slope of old slates (or webs of anything) between two lines, sagging a little.
@@ -321,8 +332,6 @@ static func _aisles(b) -> void:
 			_roll(tm, _outline(HIGH_WIN, 0.19), 0.03, 0.07, TRIM, 6)
 			_tracery(fine, HIGH_WIN, -0.2, TRIM)
 			_course(tm, Vector3(-2, EAVE - 0.1, 0.12), Vector3(2, EAVE - 0.1, 0.12), 0.5, 0.3)
-			for q in 6:
-				J.stamp(fine, "minster_corbel/%d" % ((q + k) % 3), Transform3D(Basis(), Vector3(-1.6 + q * 0.64, EAVE - 0.26, 0.0)), 0, _corbel.bind((q + k) % 3))
 			tm.pop()
 			fine.pop()
 		# the aisle's end, beside the round end, up to its sloping roof
@@ -339,9 +348,9 @@ static func _corbel(t: TownMesh, which: int) -> void:
 	t.push(Transform3D(Basis(), Vector3(0, 0, 0.1)))
 	t.tube([Vector3(0, -0.2, -0.12), Vector3(0, -0.13, 0.04), Vector3(0, 0.08, 0.12)], [0.07, 0.1, 0.12], TRIM, 6)
 	if which == 1:
-		t.blob(Vector3(0, -0.07, 0.12), Vector3(0.1, 0.12, 0.1), "ancient_statue", 8, 5)
+		t.blob(Vector3(0, -0.07, 0.12), Vector3(0.1, 0.12, 0.1), "ancient_statue", 6, 4)
 	elif which == 2:
-		t.blob(Vector3(0, -0.02, 0.14), Vector3(0.13, 0.08, 0.08), "ancient_statue", 8, 4)
+		t.blob(Vector3(0, -0.02, 0.14), Vector3(0.13, 0.08, 0.08), "ancient_statue", 6, 4)
 	t.pop()
 
 
@@ -354,9 +363,9 @@ static func _buttresses(b) -> void:
 			var z := Z0 - BAY * k
 			var foot := Vector3(s * (OUT + 0.58), -0.3, z)
 			tm.box(foot + Vector3(0, 3.2, 0), Vector3(1.0, 6.4, 0.78), CUT, Vector3.ZERO, false)
-			Stones.courses(tm, foot, Vector3(1.24, 6.6, 0.95), CUT, r, 0.72, 0.0, 3)
+			_blocks(tm, foot, Vector3(1.24, 6.6, 0.95), r, 0.72, 0.0)
 			tm.box(foot + Vector3(-s * 0.12, 7.9, 0), Vector3(0.75, 3.0, 0.55), CUT, Vector3.ZERO, false)
-			Stones.courses(tm, foot + Vector3(-s * 0.12, 6.6, 0), Vector3(0.92, 2.9, 0.72), CUT, r, 0.72, 0.0, 3)
+			_blocks(tm, foot + Vector3(-s * 0.12, 6.6, 0), Vector3(0.92, 2.9, 0.72), r, 0.72, 0.0)
 			_solid(tm, foot + Vector3(0, 3.3, 0), Vector3(1.24, 6.6, 0.95))
 			# shed stones where it steps in
 			tm.hewn(foot + Vector3(s * 0.45, 6.62, 0), Vector3(0.55, 0.2, 1.05), TRIM, Vector3(0, 0, -s * 38.0), false)
@@ -455,7 +464,7 @@ static func _round_end(b) -> void:
 		tm.push(Transform3D(Basis(Vector3.UP, atan2(out.x, out.z)), _corner(i, APSE_OUT + 0.16)))
 		fine.push(tm.xf)
 		tm.box(Vector3(0, 5.6, 0), Vector3(0.42, 11.6, 0.5), CUT, Vector3.ZERO, false)
-		Stones.courses(tm, Vector3(0, -0.3, 0.05), Vector3(0.56, 11.9, 0.72), CUT, r, 0.8, 0.0, 3)
+		_blocks(tm, Vector3(0, -0.3, 0.05), Vector3(0.56, 11.9, 0.72), r, 0.8, 0.0)
 		tm.pop()
 		var foot := _corner(i, APSE_OUT + 0.18) + Vector3(0, 11.6, 0)
 		fine.pop()
@@ -547,9 +556,9 @@ static func _tower(b, s: float) -> void:
 			var top := T_TOP + 0.3 if stands else [16.8, 14.6, 18.6, 15.6][int(sx + 1.0) + int(sz > 0.0)] as float
 			if not hidden:
 				tm.box(at + Vector3(0, 6.4, 0), Vector3(0.8, 13.4, 0.8), CUT, Vector3.ZERO, false)
-				Stones.courses(tm, at + Vector3(0, y0, 0), Vector3(1.0, 13.9, 1.0), CUT, r, 0.85, 0.0, 3)
+				_blocks(tm, at + Vector3(0, y0, 0), Vector3(1.0, 13.9, 1.0), r, 0.85, 0.0)
 			tm.box(at + Vector3(0, (13.4 + top) * 0.5 - 0.3, 0), Vector3(0.62, top - 13.8, 0.62), CUT, Vector3.ZERO, false)
-			Stones.courses(tm, at + Vector3(0, 13.6, 0), Vector3(0.8, top - 13.6, 0.8), CUT, r, 0.8, 0.0 if stands else 0.4, 3)
+			_blocks(tm, at + Vector3(0, 13.6, 0), Vector3(0.8, top - 13.6, 0.8), r, 0.8, 0.0 if stands else 0.4)
 			if stands:
 				_pinnacle(tm, fine, at + Vector3(0, top + 0.1, 0), 0.4, 2.7)
 	if stands:
@@ -567,7 +576,7 @@ static func _tower(b, s: float) -> void:
 				return up + Vector3(cos(a), 0, sin(a)) * (2.36 * (1.0 - t) + 0.05) + Vector3(0.28, 0, -0.12) * t * t + Vector3(0, t * 10.2, 0)), [0.085, 0.08, 0.07, 0.06, 0.05], TRIM, 4)
 		var tip := up + Vector3(0.28, 10.2, -0.12)
 		fine.tube([tip, tip + Vector3(0, 1.3, 0)], [0.05, 0.03], "iron", 6)
-		_sun(fine, tip + Vector3(0, 1.5, 0), 0.34, "brass")
+		sun(fine, tip + Vector3(0, 1.5, 0), 0.34, "brass")
 		tm.box(c + Vector3(0, T_TOP, 0), Vector3(hx * 2.0 - 0.2, 0.2, hz * 2.0 - 0.2), "stone_dark", Vector3.ZERO, false)
 	else:
 		tm.box(c + Vector3(0, 13.7, 0), Vector3(hx * 2.0 - 0.3, 0.3, hz * 2.0 - 0.3), "ancient_bed", Vector3.ZERO, false)
@@ -601,7 +610,7 @@ static func _ragged(tm: TownMesh, half: float, which: int, r: RandomNumberGenera
 
 
 ## A sun on its road: the sign of the house. Looks along +Z.
-static func _sun(tm: TownMesh, c: Vector3, r: float, mat: String) -> void:
+static func sun(tm: TownMesh, c: Vector3, r: float, mat: String) -> void:
 	var ring := []
 	var rad := []
 	for k in 21:
@@ -666,10 +675,10 @@ static func _west_front(b) -> void:
 			_zigzag(tm, g, -0.09, z1 + 0.09, TRIM, 15, 0.07, 0.05)
 	# the stone over the door, and the sun that has shone on it longest
 	tm.box(Vector3(0, 3.9, 11.92), Vector3(2.9, 0.86, 0.3), TRIM, Vector3.ZERO, false)
-	_sun(fine, Vector3(0, 3.78, 12.09), 0.2, TRIM)
+	sun(fine, Vector3(0, 3.78, 12.09), 0.2, TRIM)
 	_roll(tm, _outline(PORTAL_OUT, 0.1), lead + 0.03, 0.09, TRIM, 7)
 	_zigzag(fine, PORTAL_OUT, 0.21, lead + 0.03, TRIM, 21, 0.065, 0.05)
-	_sun(fine, Vector3(0, 6.35, lead + 0.05), 0.42, TRIM)
+	sun(fine, Vector3(0, 6.35, lead + 0.05), 0.42, TRIM)
 	# steps worn down in the middle
 	J.beam(tm, Vector3(-2.3, 0.0, lead + 0.24), Vector3(2.3, 0.0, lead + 0.24), 0.75, 0.14, "ancient_smooth", 3, {"arris": 0.04, "rough": 0.02, "bow": Vector3(0, -0.03, 0)})
 	tm.box(Vector3(0, -0.06, 12.7), Vector3(4.4, 0.22, 1.2), "ancient_smooth", Vector3.ZERO, false)
@@ -684,7 +693,7 @@ static func _west_front(b) -> void:
 	_course(tm, Vector3(-x, 7.95, FRONT + 0.06), Vector3(x, 7.95, FRONT + 0.06), 0.4, 0.24)
 	_course(tm, Vector3(-x, 13.4, FRONT + 0.06), Vector3(x, 13.4, FRONT + 0.06), 0.42, 0.28)
 	_rose(tm, fine, FRONT, 1.0, N_ROSE + OUTSIDE, TRIM)
-	_sun(fine, Vector3(0, 16.0, FRONT + 0.05), 0.75, TRIM)
+	sun(fine, Vector3(0, 16.0, FRONT + 0.05), 0.75, TRIM)
 	_pinnacle(tm, fine, Vector3(0, 19.95, FRONT - 0.2), 0.3, 1.5)
 	# a lantern by the door, and its name cut in one slab
 	fine.tube([Vector3(1.0, 5.0, lead + 0.05), Vector3(0.6, 5.6, lead + 0.5), Vector3(0, 5.55, lead + 0.55)], [0.03, 0.025, 0.02], "iron", 6)
@@ -751,17 +760,17 @@ static func _overgrown(b) -> void:
 	var r := J.dice(5150)
 	var cx := -WHOLE * TOWER.get_center().x
 	var side := -WHOLE * (TOWER.end.x + 0.04)
-	for k in 46:      # ivy up the fallen tower, thick at the foot, a few arms to the top
+	for k in 17:      # ivy up the fallen tower, thick at the foot, a few arms to the top
 		var t := pow(r.randf(), 1.5)
 		var z := TOWER.get_center().y + r.randf_range(-2.3, 2.3) * (1.0 - t * 0.6) - t * 0.8
-		p.herb("ivy", Vector3(side, 0.4 + t * 13.0, z), r.randf_range(1.2, 1.9), -WHOLE * PI / 2)
-	for k in 26:
+		p.herb("ivy", Vector3(side, 0.4 + t * 13.0, z), r.randf_range(1.8, 2.5), -WHOLE * PI / 2)
+	for k in 11:
 		var t := pow(r.randf(), 1.4)
-		p.herb("ivy", Vector3(-WHOLE * lerpf(7.7, 6.6, t) + r.randf_range(-0.5, 0.5), 0.4 + t * 9.5, TOWER.end.y + 0.05), r.randf_range(1.1, 1.7), 0.0)
-	for k in 9:
-		p.herb("bush", Vector3(cx + r.randf_range(-1.6, 1.6), 13.8, TOWER.get_center().y + r.randf_range(-1.6, 1.6)), r.randf_range(0.7, 1.4), r.randf() * TAU)
-	for k in 14:
-		p.herb("ivy", Vector3(WHOLE * (OUT + 0.04), r.randf_range(0.3, 3.2), -1.0 + r.randf_range(-2.6, -1.1)), r.randf_range(1.0, 1.5), WHOLE * PI / 2)
+		p.herb("ivy", Vector3(-WHOLE * lerpf(7.7, 6.6, t) + r.randf_range(-0.5, 0.5), 0.4 + t * 9.5, TOWER.end.y + 0.05), r.randf_range(1.7, 2.3), 0.0)
+	for k in 2:
+		p.herb("bush", Vector3(cx + r.randf_range(-1.6, 1.6), 13.8, TOWER.get_center().y + r.randf_range(-1.6, 1.6)), r.randf_range(1.2, 1.8), r.randf() * TAU)
+	for k in 3:
+		p.herb("ivy", Vector3(WHOLE * (OUT + 0.04), r.randf_range(0.3, 3.2), -1.0 + r.randf_range(-2.6, -1.1)), r.randf_range(1.3, 1.9), WHOLE * PI / 2)
 	for k in 12:      # ferns and flowers along the foot of the walls
 		var s := 1.0 if k % 2 else -1.0
 		p.herb(["bells", "daisy", "meadow"][k % 3], Vector3(s * (OUT + r.randf_range(0.4, 0.8)), 0, r.randf_range(-7.5, 6.5)), r.randf_range(0.9, 1.3), r.randf() * TAU)
@@ -840,22 +849,22 @@ static func _walls_within(b) -> void:
 				_face(tm, gx0, gx1, 6.55, 8.75, g, 0.0, 1.0, WITHIN)
 				_band(tm, _outline(g, 0.0, 4), 0.0, _outline(g, 0.0, 4), -0.45, RIB)
 				_glass_of(tm, g, -0.44, "ancient_dark")
-				_roll(tm, _outline(g, 0.05, 5), 0.02, 0.045, RIB, 5, false)
+				_roll(tm, _outline(g, 0.05, 4), 0.02, 0.045, RIB, 4, false)
 				for sx: float in [-1.0, 1.0]:
-					_col(tm, Vector3(g[0] + sx * 0.44, 6.95, 0.02), 0.82, 0.045, RIB, 6)
+					tm.tube([Vector3(g[0] + sx * 0.44, 6.95, 0.02), Vector3(g[0] + sx * 0.44, 7.6, 0.02), Vector3(g[0] + sx * 0.44, 7.77, 0.02)], [0.045, 0.045, 0.085], RIB, 5)
 			_course(tm, Vector3(-2, 6.72, 0.03), Vector3(2, 6.72, 0.03), 0.2, 0.16, RIB)
 			_course(tm, Vector3(-2, 8.86, 0.03), Vector3(2, 8.86, 0.03), 0.22, 0.18, RIB)
 			_face(tm, -2, 2, 8.75, EAVE, HIGH_WIN if k > 0 else [], 0.0, 1.0, WITHIN, 0.24)
 			if k > 0:
 				_band(tm, _outline(HIGH_WIN, 0.24), 0.0, _outline(HIGH_WIN), -0.44, RIB)
 				_glass(tm, HIGH_WIN, -0.43, 1.0, N_HIGH + number)
-				_tracery(tm, HIGH_WIN, -0.38, RIB, 0.045)
+				_tracery(tm, HIGH_WIN, -0.38, RIB, 0.045, 4)
 			tm.pop()
 			# shafts from the drums up to the vault
 		for k in 6:
 			var z := Z0 - BAY * k
 			for q: Vector3 in [Vector3(-0.03, 0, 0), Vector3(0.05, 0, 0.17), Vector3(0.05, 0, -0.17)]:
-				_col(tm, Vector3(s * (NAVE + q.x), SPRING + 0.02, z + q.z), HIGH - SPRING, 0.1 if q.z == 0.0 else 0.07, RIB, 8)
+				_col(tm, Vector3(s * (NAVE + q.x), SPRING + 0.02, z + q.z), HIGH - SPRING, 0.1 if q.z == 0.0 else 0.07, RIB, 6)
 			_course(tm, Vector3(s * (NAVE - 0.02), 6.72, z - 0.3), Vector3(s * (NAVE - 0.02), 6.72, z + 0.3), 0.42, 0.13, RIB)
 		# aisle ends
 		tm.push_at(Vector3(s * (NAVE_OUT + IN) * 0.5, 0, APSE), 0.0)
@@ -886,7 +895,7 @@ static func _walls_within(b) -> void:
 		_face(tm, -half, half, 0.0, EAVE, APSE_WIN, -deep, -1.0, WITHIN, 0.2)
 		_band(tm, _outline(APSE_WIN), -0.32, _outline(APSE_WIN, 0.2), -deep, RIB)
 		_glass(tm, APSE_WIN, -0.34, -1.0, N_APSE + i)
-		_tracery(tm, APSE_WIN, -0.38, RIB, 0.04)
+		_tracery(tm, APSE_WIN, -0.38, RIB, 0.04, 4)
 		_roll(tm, _outline(APSE_WIN, 0.26), -deep - 0.02, 0.05, RIB, 5)
 		_course(tm, Vector3(-half, 2.1, -deep - 0.02), Vector3(half, 2.1, -deep - 0.02), 0.2, 0.14, RIB)
 		tm.pop()
@@ -913,25 +922,25 @@ static func _drum(tm: TownMesh, p: Vector3, cut: int, solid: bool) -> void:
 			return Vector3(cos(turn * TAU) * (r + out), 0.46 + up * high, sin(turn * TAU) * (r + out))
 		var cord := func(path: Array, thick: float) -> void:
 			# rubbed down where shoulders pass
-			t.tube(path, path.map(func(q: Vector3) -> float: return thick * (0.72 + 0.28 * smoothstep(0.9, 1.7, q.y))), RIB, 5)
+			t.tube(path, path.map(func(q: Vector3) -> float: return thick * (0.72 + 0.28 * smoothstep(0.9, 1.7, q.y))), RIB, 4)
 		J.turned(t, Vector3(0, 0.46, 0), [Vector2(r, 0), Vector2(r * 0.985, high * 0.5), Vector2(r, high)], 24, RIB)
 		match cut:
 			0:      # cords winding up it
 				for q in 6:
-					cord.call(range(15).map(func(k: int) -> Vector3: return at.call(q / 6.0 + k / 14.0 * 0.62, k / 14.0)), 0.062)
+					cord.call(range(12).map(func(k: int) -> Vector3: return at.call(q / 6.0 + k / 11.0 * 0.62, k / 11.0)), 0.062)
 			1:      # chevrons
-				for q in 8:
-					cord.call(range(25).map(func(k: int) -> Vector3: return at.call(k / 24.0, (q + 0.35 + (0.42 if k % 2 else 0.0)) / 8.4, 0.01)), 0.05)
+				for q in 7:
+					cord.call(range(25).map(func(k: int) -> Vector3: return at.call(k / 24.0, (q + 0.35 + (0.42 if k % 2 else 0.0)) / 7.4, 0.01)), 0.05)
 			2:      # lozenges
 				for way: float in [-1.0, 1.0]:
 					for q in 5:
-						cord.call(range(15).map(func(k: int) -> Vector3: return at.call(q / 5.0 + way * k / 14.0 * 0.6, k / 14.0)), 0.046)
+						cord.call(range(12).map(func(k: int) -> Vector3: return at.call(q / 5.0 + way * k / 11.0 * 0.6, k / 11.0)), 0.046)
 			3:      # reeds
 				for q in 16:
 					cord.call([at.call(q / 16.0, 0.0), at.call(q / 16.0, 0.35, -0.004), at.call(q / 16.0, 1.0)], 0.074)
 		# a cushion of stone from round to square
 		J.turned(t, Vector3(0, 0.46 + high, 0), [Vector2(r, 0), Vector2(r + 0.05, 0.03), Vector2(r + 0.05, 0.07), Vector2(r, 0.1)], 20, RIB)
-		J.sheet(t, 32, 6, RIB, Vector3.LEFT, Vector2(3.4, 0.5), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 24, 5, RIB, Vector3.LEFT, Vector2(3.4, 0.5), func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var k := pow(v, 0.7)
 			var c := cos(a)
@@ -1170,9 +1179,7 @@ static func _furnish(b) -> void:
 			_roll(tm, _outline([0.0, 0.17, 0.18, 0.4, 0.2], 0.0, 4), 0.0, 0.028, RIB, 5)
 			tm.pop()
 		J.slab(tm, PackedVector2Array([Vector2(at.x - 0.58, z - 1.25), Vector2(at.x + 0.57, z - 1.24), Vector2(at.x + 0.58, z + 1.25), Vector2(at.x - 0.57, z + 1.24)]), y + 0.73, y + 0.88, RIB, 8, 0.03)
-		tm.push(Transform3D(Basis(Vector3.RIGHT, -PI / 2), at + Vector3(0, 0.97, 1.02)))
-		Figures.watcher(tm, 2.0, "minster_statue", "ancient_dark", true, 61 + int(s))
-		tm.pop()
+		_sleeper(tm, at + Vector3(0, 0.88, 0))
 		_solid(tm, at + Vector3(0, 0.55, 0), Vector3(1.2, 1.1, 2.6), RIB)
 		for q in 5:
 			W.candle(tm, at + Vector3(-s * 0.46, 0.88, -1.05 + q * 0.5 + r.randf_range(-0.08, 0.08)), r.randf_range(0.05, 0.2), false)
@@ -1189,7 +1196,7 @@ static func _furnish(b) -> void:
 				if r.randf() < 0.85:
 					W.candle(tm, Vector3(at.x - 0.9 + q * 0.18 + r.randf_range(-0.03, 0.03), h + 0.022, z + r.randf_range(-0.03, 0.03)), r.randf_range(0.07, 0.26), false)
 		_solid(tm, at + Vector3(0, 0.6, 0.05), Vector3(2.1, 1.2, 1.0), "wood")
-		_sun(tm, Vector3(at.x, 3.35, APSE + 0.07), 0.42, "brass")
+		sun(tm, Vector3(at.x, 3.35, APSE + 0.07), 0.42, "brass")
 		b.lights.append([at + Vector3(0, 1.9, 1.0), Color(1.0, 0.6, 0.27), 2.0, 7.5])
 	# great wheels of candles over the nave
 	for z: float in [7.7, -2.3]:
@@ -1203,6 +1210,23 @@ static func _furnish(b) -> void:
 	for k in [1, 4]:
 		for s: float in [-1.0, 1.0]:
 			_banner(tm, Vector3(s * (NAVE - 0.2), 8.55, Z0 - BAY * k), s, k + int(s))
+
+
+## Somebody asleep in stone, head to the west on a cushion, hands folded, a dog at the feet:
+## the face long since worn away. Lies along Z, p in the middle of the slab.
+static func _sleeper(tm: TownMesh, p: Vector3) -> void:
+	J.sheet(tm, 14, 14, "minster_statue", Vector3.UP, Vector2(0.9, 1.5), func(u: float, v: float) -> Vector3:
+		var a := PI * u
+		var wide := lerpf(0.29, 0.2, v) * (1.0 - 0.35 * smoothstep(0.06, 0.0, v))
+		var high := lerpf(0.25, 0.2, v) * (0.75 + 0.25 * smoothstep(0.0, 0.14, v)) + 0.09 * smoothstep(0.86, 1.0, v)
+		var fold := 0.016 * sin(u * 34.0) * smoothstep(0.35, 0.7, v)
+		return p + Vector3(-cos(a) * (wide + fold), sin(a) * (high + fold), 0.72 - v * 1.52))
+	tm.blob(p + Vector3(0, 0.05, 0.86), Vector3(0.27, 0.07, 0.17), "minster_statue", 10, 5)
+	tm.blob(p + Vector3(0, 0.19, 0.8), Vector3(0.105, 0.115, 0.145), "minster_statue", 10, 7)
+	for s: float in [-1.0, 1.0]:
+		tm.tube([p + Vector3(s * 0.27, 0.14, 0.52), p + Vector3(s * 0.3, 0.17, 0.2), p + Vector3(s * 0.04, 0.29, 0.26), p + Vector3(s * 0.015, 0.33, 0.4)], [0.075, 0.07, 0.05, 0.03], "minster_statue", 7)
+	tm.blob(p + Vector3(0, 0.1, -0.93), Vector3(0.19, 0.1, 0.1), "minster_statue", 8, 5)
+	tm.blob(p + Vector3(0.17, 0.16, -0.9), Vector3(0.07, 0.07, 0.09), "minster_statue", 7, 4)
 
 
 ## Cloth that has hung for lifetimes: long, creased, its hem in tatters.
@@ -1230,7 +1254,7 @@ static func _fallen(b) -> void:
 	# a length of rib, whole
 	J.sweep(tm, PackedVector3Array([c + Vector3(-0.7, 0.2, 1.5), c + Vector3(-0.35, 0.45, 0.9), c + Vector3(0.05, 0.62, 0.2)]), 0.26, 0.24, RIB, 7, {"arris": 0.05, "rough": 0.02})
 	_solid(tm, c + Vector3(0.1, 0.35, 0), Vector3(1.7, 0.7, 3.2), CUT)
-	for k in 34:
+	for k in 24:
 		var a := r.randf() * TAU
 		var t := sqrt(r.randf())
 		var p := c + Vector3(cos(a) * t * 1.15, 0, sin(a) * t * 2.1)
@@ -1238,5 +1262,5 @@ static func _fallen(b) -> void:
 			continue
 		tm.herb(["meadow", "bells", "daisy", "meadow", "flowers"][k % 5], p + Vector3(0, 0.25 * (1.0 - t), 0), r.randf_range(0.7, 1.2), r.randf() * TAU, Color(0.92, 0.9, 0.98))
 	tm.herb("bush", c + Vector3(0.45, 0.3, -0.5), 1.1, 0.4)
-	for k in 9:      # and ivy down the wall beside it
-		tm.herb("ivy", Vector3(NAVE - 0.06, 4.6 + r.randf() * 5.0, GAP.y + 0.2 + r.randf_range(-1.2, 1.6)), r.randf_range(0.9, 1.4), -PI / 2)
+	for k in 3:      # and ivy down the wall beside it
+		tm.herb("ivy", Vector3(NAVE - 0.06, 4.6 + r.randf() * 5.0, GAP.y + 0.2 + r.randf_range(-1.2, 1.6)), r.randf_range(1.3, 1.9), -PI / 2)

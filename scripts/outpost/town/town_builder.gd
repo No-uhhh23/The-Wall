@@ -573,7 +573,7 @@ func _building_specs() -> Array:
 	B.append({"name": "RelicVault", "floor_mat": "vault_floor", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
 		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
 	# (cathedral.gd builds it; "old" is the plot of the chapel it replaced, see _old_plots)
-	B.append({"name": "Chapel", "title": "Cathedral of the\nLong Way Home", "at": Vector2(-96, -166), "w": 18.4, "d": 26, "old": [9, 13], "floors": 1, "kind": "cathedral", "turret": 1,
+	B.append({"name": "Chapel", "title": "Cathedral", "at": Vector2(-96, -166), "w": 18.4, "d": 26, "old": [9, 13], "floors": 1, "kind": "cathedral", "turret": 1,
 		"wall": "minster_wall", "chimney": false, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false, "green": false, "flowers": false})
 	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
 		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "flowers": false, "hood": false, "green": false})
