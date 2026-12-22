@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
+#include "res://art/shaders/include/dark_floor.gdshaderinc"
 
 group_uniforms surface;
 uniform vec4 base_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
@@ -37,7 +38,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = base_color.rgb * COLOR.rgb;
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.12);
 	vec3 an = normalize(v_obj_n);
 	float n = sn_triplanar(v_obj * paint_scale, an);
 	v_paint = n;

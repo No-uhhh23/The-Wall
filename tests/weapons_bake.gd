@@ -52,6 +52,14 @@ func _initialize() -> void:
 			if err != OK:
 				bad += 1
 				print("FAIL  %s: %s" % [id, error_string(err)])
+			if type in Equipment.HIP_BLADES:
+				var sc: Resource = WeaponBuilder.shape_scabbard(id, type)
+				for key: String in sc.meshes:
+					sc.meshes[key] = _with_lods(sc.meshes[key])
+				ResourceSaver.save(sc, WeaponBuilder.BAKED + id + "_scabbard.res", ResourceSaver.FLAG_COMPRESS)
+		if check and type in Equipment.HIP_BLADES and WeaponBuilder.scabbard_design(id, type).source != WeaponBuilder.scabbard_stamp():
+			bad += 1
+			print("FAIL  %s: scabbard baked from older code" % id)
 		done += 1
 	print("weapons_bake: %d %s, %d problems%s" % [done, "checked" if check else "baked", bad, ", heaviest %d triangles" % heaviest if check else ""])
 	# quit() can hang for minutes on background threads in a --script run.

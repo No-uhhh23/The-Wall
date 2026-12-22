@@ -29,6 +29,7 @@ const WINDOW_DAY := 0.7
 ## pass the bloom threshold (1.1) and the lead lattice shows.
 const WINDOW_NIGHT := 2.3
 ## Lamps left on in a house where everybody has gone to bed.
+const EVENING := 1.8      # a room where people are still up is lit by its fire and candles alone
 const ASLEEP := 0.25
 const LANTERN_DAY := 0.8
 const LANTERN_NIGHT := 1.5
@@ -447,7 +448,7 @@ func _update_lamps() -> void:
 			_rooms.remove_at(i)
 			continue
 		var asleep := t > TownHours.scale_of(e[2][0]) and t < TownHours.scale_of(e[2][1])
-		(e[0] as Light3D).light_energy = float(e[1]) * (ASLEEP if asleep else 1.0)
+		(e[0] as Light3D).light_energy = float(e[1]) * (ASLEEP if asleep else lerpf(1.0, EVENING, night))
 	for g in _glows:
 		if g[4]:
 			(g[0] as ShaderMaterial).set_shader_parameter("glass_time", t)

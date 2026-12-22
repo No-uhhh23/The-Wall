@@ -88,6 +88,15 @@ static func cloth(color: Color, trim: Color = PALETTE.gold, opts: Dictionary = {
 	return m
 
 
+## The same two for monsters: their darkest paint stays charcoal, never flat black.
+static func creature(color: Color, opts: Dictionary = {}) -> ShaderMaterial:
+	return toon(color, opts.merged({"darkest": 0.12, "shadow_fill": 0.5}))
+
+
+static func creature_cloth(color: Color, trim: Color = PALETTE.gold, opts: Dictionary = {}) -> ShaderMaterial:
+	return cloth(color, trim, opts.merged({"darkest": 0.2, "shadow_fill": 0.5}))
+
+
 static func terrain(opts: Dictionary = {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SHADER_TERRAIN

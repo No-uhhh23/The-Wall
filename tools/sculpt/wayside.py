@@ -1,5 +1,5 @@
-"""More sculpts for the wonders beyond the Wall: the ship on dry land, empty boots, a
-print in the snow, a bell, a lantern. Used by wonders.py. One unit = one metre."""
+"""More sculpts for the wonders beyond the Wall: the ship on dry land, empty boots,
+a lost pack, a split oak, a bell, a lantern. Used by wonders.py. One unit = one metre."""
 from monuments import *
 from feast import Rod, Turned, Slab, bent, maker, cracks2, grid
 
@@ -100,15 +100,6 @@ def boot(tall):
     return mesh(a, .0060, (-.075, -.008, -.155), (.08, up + .02, .20), relief, soft=.5)
 
 
-def footprint():
-    """One bare-soled print pressed into crusted snow: a low cast with the foot sunk in it."""
-    a, add = maker("print"); add(Ball((0, -.012, .01), (.135, .040, .215)), .02)
-    add(Ball((.004, .022, .070), (.052, .034, .074)), .012, True); add(Ball((0, .022, -.088), (.038, .036, .048)), .016, True); add(Ball((-.014, .024, -.015), (.026, .028, .060)), .02, True)
-    for i, (x, z, r) in enumerate(((.034, .150, .0165), (.012, .163, .0135), (-.010, .160, .0125), (-.030, .149, .0115), (-.046, .131, .0105))): add(Ball((x, .018, z), (r, .022, r * 1.15)), .004, True)
-    def relief(ax, F): X, Y, Z = grid(ax); return noise(ax, 12, 3, 3) * .008 + noise(ax, 34, 5, 2) * .0025
-    return mesh(a, .0056, (-.15, -.035, -.22), (.15, .045, .24), relief, soft=.6)
-
-
 def lantern():
     """A pilgrim's lantern: ring, hood, four thin bars round nothing, foot."""
     a, add = maker("lantern"); add(Turned((0, 0, 0), [(0, .070), (.010, .078), (.022, .070), (.030, .060)]), .004); add(Turned((0, 0, 0), [(.205, .062), (.212, .088), (.222, .082), (.25, .050), (.275, .030), (.283, .036), (.292, .024), (.30, .008)]), .004)
@@ -119,5 +110,54 @@ def lantern():
     return mesh(a, .0048, (-.095, -.006, -.095), (.095, .37, .095), relief, soft=.45)
 
 
-ALL = {"ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
-       "print": (footprint, 1800, 20), "lantern": (lantern, 4500, 40)}
+def pack():
+    """A traveller's canvas pack, stuffed, its flap buckled down; straps behind (+f is its front)."""
+    a, add = maker("pack")
+    add(Slab((0, .25, 0), (.185, .235, .110), .085), .02); add(Ball((0, .17, .035), (.195, .165, .125)), .06); add(Ball((.02, .40, -.01), (.165, .10, .105)), .05)
+    add(Slab((0, .335, .118), (.172, .125, .012), .012), .010); add(Slab((0, .47, .03), (.172, .016, .105), .016), .03)                                   # flap, over the top and down the front
+    for s in (-1, 1):
+        add(Slab((s * .085, .285, .136), (.016, .165, .006), .005), .003); add(Slab((s * .085, .175, .146), (.024, .020, .005), .004), .002)               # buckled straps
+        add(Ball((s * .205, .16, .01), (.050, .105, .075)), .02)                                                                                              # side pockets
+        bent(add, [(s * .10, .44, -.105), (s * .125, .33, -.175), (s * .135, .18, -.165), (s * .13, .06, -.10)], [.019, .021, .019, .016], .012)              # shoulder straps
+    bent(add, [(-.035, .485, -.06), (-.03, .535, -.065), (.03, .535, -.065), (.035, .485, -.06)], [.010] * 4, .006)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); return np.sin(Y * 62 + noise(ax, 6, 3, 2) * 7) * .0045 * np.exp(-((Y - .15) / .10) ** 2) + noise(ax, 9, 5, 3) * .011 + noise(ax, 40, 6, 2) * .0014
+    return mesh(a, .0078, (-.29, -.02, -.22), (.29, .57, .20), relief, soft=.5)
+
+
+def bedroll():
+    """The blanket strapped on top of it, its end coiled."""
+    h = .0070; lo, hi = (-.37, .45, -.13), (.37, .73, .15); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = [g.astype(np.float32) for g in grid(ax)]
+    y, z = Y - .59, Z - .01; r = np.hypot(y, z * 1.04); t = np.arctan2(y, z); sag = .004 * np.sin(X * 21) + .006 * noise(ax, 6, 4, 2)
+    cord = np.exp(-((np.abs(X) - .16) / .016) ** 2); R = .093 + sag - .016 * cord
+    F = np.maximum(r - R, np.abs(X) - .305 - .010 * noise(ax, 9, 2, 2))
+    coil = np.cos((r / .0165 - t / (2 * np.pi)) * 2 * np.pi); F += (np.abs(X) > .275) * np.clip(coil, 0, 1) * .009                                          # the rolled end
+    F += noise(ax, 30, 8, 2) * .0016
+    for s in (-1, 1): q = np.hypot(X - s * .16, (r - .079) * 1.6); F = np.minimum(F, q - .0105)                                                                # cords
+    return mesh(Raw(ax, F), h, lo, hi, None, soft=.5)
+
+
+def split_oak():
+    """An oak struck to the root: two halves thrown open, splintered, burnt to scales."""
+    a, add = maker("oak"); rng = np.random.default_rng(11)
+    for s, top in ((-1, 0.), (1, .8)):
+        pts = [(s * .30, -.4, 0), (s * .36, .5, .02), (s * .50, 1.25, .04), (s * .82, 2.05, .0), (s * 1.28, 2.75 + top * .3, -.08), (s * 1.75, 3.25 + top, -.22)]
+        bent(add, pts, [.52, .46, .38, .29, .19, .07], .12)
+        for i in range(15):                                                                    # torn fibres standing along the break
+            t = rng.uniform(.8, 3.6); k = int(min(t, 4)); p = np.array(pts[k]) * (1 - (t - k)) + np.array(pts[k + 1]) * (t - k); z = rng.uniform(-.26, .26) * (1 - t / 5); l = rng.uniform(.25, 1.0)
+            q = p + (-s * .16, .05, z); add(Rod(q, q + (rng.uniform(-.10, .16) * -s, l, rng.uniform(-.06, .06)), rng.uniform(.045, .085), .006), .03)
+        for i, (t, z) in enumerate(((3, .8), (4, -.7))):                                       # stubs of limbs, snapped
+            p = np.array(pts[t]); e = p + (s * .55, .35, z); add(Rod(p, e, .13, .085), .06)
+            for k in range(3): add(Rod(e, e + (s * rng.uniform(.02, .2), rng.uniform(.05, .3), z * rng.uniform(.1, .35)), .05, .008), .02)
+    for i in range(8):
+        t = i / 8 * 2 * np.pi + rng.uniform(-.2, .2); r = rng.uniform(1.3, 2.05); c, s = np.cos(t), np.sin(t); w = rng.uniform(-.3, .3)
+        bent(add, [(c * .35, .50, s * .35), (c * .75, .16, s * .75), (c * r * .72 - s * w * .5, -.02, s * r * .72 + c * w * .5), (c * r - s * w, -.28, s * r + c * w)], [.24, .19, .12, .05], .10)
+    for y in np.linspace(.35, 1.5, 7): add(Ball((rng.uniform(-.05, .05), y, rng.uniform(-.05, .05)), (.05 + y * .16, .22, .62)), .05, True)       # the split itself, open right through
+    def relief(ax, F):
+        furrow = np.abs(noise(ax, 7, 21, 3, (1, .16, 1))); scale = np.abs(noise(ax, 6.5, 22, 2, (1, .75, 1)))
+        return np.clip(furrow, 0, .4) * .085 - np.clip(.10 - scale, 0, .10) * .34 + noise(ax, 24, 23, 2) * .006
+    return mesh(a, .030, (-2.7, -.5, -2.4), (2.7, 5.3, 2.4), relief, soft=.6)
+
+
+ALL = {"split_oak": (split_oak, 26000, 900), "pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+       "lantern": (lantern, 4500, 40)}
