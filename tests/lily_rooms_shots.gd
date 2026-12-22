@@ -37,6 +37,8 @@ const VIEWS := {
 	"shut3": [Vector3(0.4, 1.7, -7.6), Vector3(0.0, 1.5, -3.0)],
 	"ajar": [Vector3(0.3, 1.7, 7.0), Vector3(0.0, 1.5, 3.0)],
 	"ajar3": [Vector3(0.4, 1.7, -7.6), Vector3(0.0, 1.5, -3.0)],
+	"shut4": [Vector3(0.5, 1.8, -5.7), Vector3(0.1, 2.35, -4.0)],
+	"foot": [Vector3(2.6, 1.3, -6.0), Vector3(1.4, 0.7, -4.0)],
 	"garden": [Vector3(0.6, 1.7, -7.4), Vector3(0.0, 1.5, -3.0)],
 	"near_counter": [Vector3(-0.35, 1.45, 0.75), Vector3(-0.75, 1.05, -0.4)],
 	"near_nook": [Vector3(-2.35, 1.35, 1.55), Vector3(-3.35, 0.65, 2.75)],
