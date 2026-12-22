@@ -6,6 +6,15 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The town drawn cheaper; fires redrawn (Dec 22)
+- Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
+- Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from
+  everywhere: `TownMesh.commit_in_squares()` (lamps, districts, stream), `WallwoodBuilder._flush()` (stones, logs, fungus).
+- The deep cave rock (`CaveModel.DEEP_Z`) is hidden while the camera is south of z -150.
+- Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
+- Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
+  on the ground. Pictures: `tests/fire_shots.gd`.
+
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
 The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.

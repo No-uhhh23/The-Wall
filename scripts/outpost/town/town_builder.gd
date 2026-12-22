@@ -1051,7 +1051,7 @@ func _build_stream() -> void:
 		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
 		TownProps.mushrooms(tm, mp, _rng, true)
 	await Pace.rest("town: moonwell")
-	tm.commit(self, "Stream")
+	tm.commit_in_squares(self, "Stream", 80.0)
 	await Pace.rest("town: stream commit")
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
@@ -1385,7 +1385,7 @@ func _build_districts() -> void:
 		if ground.relief(p.x, p.y, 0.9) < 0.5 and nearest_road(p).dist > 2.4:
 			CliffWall.Pottery.group(tm, Vector3(p.x, _gy(p.x, p.y), p.y), Vector3(out.x, 0, out.y), pot_dice, pot_dice.randi_range(2, 4), 0.15, _gy)
 	await tm.pottery.flush(self, "Yard")
-	tm.commit(self, "Districts")
+	tm.commit_in_squares(self, "Districts", 125.0)
 
 
 func _build_cliff_edge() -> void:
@@ -1454,7 +1454,7 @@ func _build_lamps_and_lanterns() -> void:
 				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
-	tm.commit(self, "Lamps")
+	tm.commit_in_squares(self, "Lamps", 100.0)
 	await Pace.rest("town: lamps commit")
 	for i in lights.size():
 		if i % 2 == 0:

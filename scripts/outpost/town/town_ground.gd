@@ -296,6 +296,7 @@ func build_meshes(mat: Material, parent: Node3D) -> void:
 			var mi := MeshInstance3D.new()
 			mi.name = "Terrain_%d_%d" % [i0 / CHUNK, j0 / CHUNK]
 			mi.mesh = _chunk_mesh(i0, j0, i1, j1, mat)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # gentle slopes: nothing of theirs shows
 			parent.add_child(mi)
 			await Pace.rest("town: ground chunk")
 			i0 = i1

@@ -367,23 +367,40 @@ func _place_trail_details() -> void:
 		# (The shaft gate has its own braziers and forecourt: no cairn here.)
 
 
+## One MultiMesh per kind and square of the wood, so the sun's shadow and the
+## camera only take the squares they see. Small things are not drawn from far off
+## and cast no shadow.
+const SQUARE := 45.0
+
 func _flush() -> void:
 	var i := 0
-	for mesh in _placed:
-		await Pace.rest("wallwood: set")
+	for mesh: Mesh in _placed:
 		var d: Dictionary = _placed[mesh]
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = mesh
-		var xfs: Array = d.xf
-		var cols: Array = d.col
-		mm.instance_count = xfs.size()
-		for k in xfs.size():
-			mm.set_instance_transform(k, xfs[k])
-			mm.set_instance_color(k, cols[k])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.name = "Set%02d" % i
-		mmi.multimesh = mm
-		_root.add_child(mmi)
+		var squares := {}
+		for k in (d.xf as Array).size():
+			var o: Vector3 = (d.xf[k] as Transform3D).origin
+			var key := Vector2i(floori(o.x / SQUARE), floori(o.z / SQUARE))
+			if not squares.has(key):
+				squares[key] = []
+			squares[key].append(k)
+		var size := mesh.get_aabb().size
+		var tall := maxf(size.y, maxf(size.x, size.z))
+		for key: Vector2i in squares:
+			await Pace.rest("wallwood: set")
+			var list: Array = squares[key]
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = mesh
+			mm.instance_count = list.size()
+			for k in list.size():
+				mm.set_instance_transform(k, d.xf[list[k]])
+				mm.set_instance_color(k, d.col[list[k]])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.name = "Set%02d_%d_%d" % [i, key.x, key.y]
+			mmi.multimesh = mm
+			mmi.visibility_range_end = 80.0 if tall < 0.7 else (150.0 if tall < 2.6 else 240.0)
+			if tall < 0.7:
+				mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_root.add_child(mmi)
 		i += 1
