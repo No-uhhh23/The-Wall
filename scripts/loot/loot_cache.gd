@@ -61,7 +61,7 @@ static func attach(beyond: Node) -> void:
 	LootCatalog.watch_collections()
 	var gen = beyond.get("gen")
 	for root in beyond.get_tree().get_nodes_in_group("beyond_landmarks"):
-		if not (root is Node3D) or not root.is_inside_tree():
+		if not is_instance_valid(root) or not (root is Node3D) or not root.is_inside_tree():
 			continue
 		var p: Vector3 = (root as Node3D).global_position
 		var region := int(gen.biome_at(p.x, p.z)) if gen else 0
@@ -70,6 +70,8 @@ static func attach(beyond: Node) -> void:
 			# Castle hall: a reliquary or royal coffer before the throne, facing the door.
 			var cs: Vector3 = root.get_meta("chest_spot")
 			spawn(beyond, cs, th, 4, (root as Node3D).rotation.y + PI, false, "reliquary" if ChestModels.seed_at(cs) % 3 != 0 else "royal")
+			if not await _one_at_a_time(beyond):
+				return
 		elif root.has_meta("boss_spot") and root.has_meta("site_kind"):
 			var bs: Vector3 = root.get_meta("boss_spot")
 			var off := (root as Node3D).global_transform.basis * Vector3(3.5, 0, -4.0)
@@ -77,12 +79,28 @@ static func attach(beyond: Node) -> void:
 			if gen:
 				at.y = float(gen.height_at(at.x, at.z)) if absf(at.y - float(gen.height_at(at.x, at.z))) < 3.0 else at.y
 			spawn(beyond, at, th, 3, (root as Node3D).rotation.y + PI)
-	populate(beyond)
+			if not await _one_at_a_time(beyond):
+				return
+	await populate(beyond)
+
+
+## A chest makes its model at the end of the frame it arrives in (about 13 ms
+## on a slow machine), so they come one a frame: thirty in one frame held
+## the loading screen still for a third of a second. False once the scene is gone.
+static func _one_at_a_time(scene: Node) -> bool:
+	if Pace.active:
+		await Pace.next("chest: one chest")
+	else:
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	return is_instance_valid(scene) and scene.is_inside_tree()
+
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 
 static func populate(scene: Node) -> void:
 	for spot in scene.get_tree().get_nodes_in_group("loot_spots"):
-		if not (spot is Node3D) or spot.has_meta("loot_cache_made"):
+		if not is_instance_valid(spot) or not (spot is Node3D) or not spot.is_inside_tree() or spot.has_meta("loot_cache_made"):
 			continue
 		spot.set_meta("loot_cache_made", true)
 		var p := (spot as Node3D).global_position
@@ -92,6 +110,8 @@ static func populate(scene: Node) -> void:
 		spawn(spot.get_parent() if spot.get_parent() else scene, p, th, int(spot.get_meta("loot_tier", 2)),
 				float(spot.get_meta("loot_yaw", (spot as Node3D).global_rotation.y)), bool(spot.get_meta("loot_hidden_model", false)),
 				str(spot.get_meta("loot_kind", "")))
+		if not await _one_at_a_time(scene):
+			return
 
 
 func _ready() -> void:
@@ -160,8 +180,36 @@ func _settle() -> void:
 	var from := global_position + Vector3(0, settle_from, 0)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, -10, 0))
 	var hit := space.intersect_ray(q)
-	if not hit.is_empty():
-		global_position.y = (hit.position as Vector3).y
+	if hit.is_empty():
+		return
+	var y: float = (hit.position as Vector3).y
+	if y > global_position.y + 0.5 and _hang(space, y) != Vector3.ZERO:      # that was the top of something, and too narrow: stay under it
+		q.from = global_position + Vector3(0, 0.6, 0)
+		hit = space.intersect_ray(q)
+		if not hit.is_empty():
+			y = (hit.position as Vector3).y
+	var back := _hang(space, y)      # half over an edge: draw it in
+	if back != Vector3.ZERO:
+		q.from = Vector3(global_position.x + back.x, y + 0.4, global_position.z + back.z)
+		q.to = q.from + Vector3(0, -0.8, 0)
+		hit = space.intersect_ray(q)
+		if not hit.is_empty():
+			y = (hit.position as Vector3).y
+			global_position += back
+	global_position.y = y
+
+
+## Which way, and how far, the chest must move so that no corner hangs in the air.
+func _hang(space: PhysicsDirectSpaceState3D, y: float) -> Vector3:
+	var on := Vector3.ZERO
+	var off := 0
+	for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var d := global_basis.orthonormalized() * Vector3(s.x * 0.5, 0, s.y * 0.33)
+		var c := Vector3(global_position.x + d.x, y, global_position.z + d.z)
+		if space.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, 0.4, 0), c - Vector3(0, 0.45, 0))).is_empty():
+			off += 1
+			on -= d
+	return on.limit_length(0.6) if off in [1, 2, 3] else Vector3.ZERO
 
 
 func _check() -> void:

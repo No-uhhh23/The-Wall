@@ -16,7 +16,7 @@ const TIPS := {
 	"beyond": ["Beyond the Wall",
 		"Out here anyone can kill you and take your pack. The blue marker on your compass is the nearest way home."],
 	"fight": ["Fighting",
-		"{attack} attacks, hold it for a heavy blow. {block} blocks; tap it just before a hit lands to parry. {dodge} rolls out of the way. {lock_on} locks on."],
+		"{attack} attacks, hold it for a heavy blow. {block} blocks; tap it just before a hit lands to parry. {dodge} rolls out of the way. {lock_on} locks on, and again lets go; {lock_next} switches target."],
 	"heal": ["Hurt",
 		"Press {quick_heal} to eat or drink the best healing item in your pack."],
 	"no_heal": ["Hurt, and nothing to heal with",
@@ -27,6 +27,8 @@ const TIPS := {
 		"Your pack lies where you fell. If someone takes it, find them in the outpost and press {duel_challenge} to duel for it."],
 	"mark": ["Mark a spot",
 		"Press {mark_spot} to mark where you are looking. The mark shows on your compass. Press it again close by to clear it."],
+	"map": ["A map fragment",
+		"Open your bag ({menu_inventory}) and use it: it marks an X on your map, over something you haven't found. The rarer the fragment, the greater the find."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }

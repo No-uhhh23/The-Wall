@@ -219,10 +219,19 @@ func equip_many(items: Variant) -> void:
 			equip(str(id))
 
 
+var _owed := 0.0
+
+
 func _process(delta: float) -> void:
+	_owed += delta
 	var p := get_parent()
 	if p == null:
 		return
+	var body_look: Variant = p.get("look")
+	if body_look is CharacterLook and not (body_look as CharacterLook).anim_frame:
+		return      # the body itself holds still this frame (far off or unseen)
+	delta = _owed
+	_owed = 0.0
 	var c: Node = p.get_node_or_null("Combatant")
 	if auto_draw:
 		var want := _drawn
@@ -714,8 +723,14 @@ func _notify_combat(slot: String) -> void:
 				health.set("resistances", res)
 
 
+static var _classes := {}      # name -> script: asking for the whole list takes long
+
+
 static func _global_class(cls: String) -> Script:
-	for c in ProjectSettings.get_global_class_list():
-		if c["class"] == cls:
-			return load(c["path"])
-	return null
+	if not _classes.has(cls):
+		_classes[cls] = null
+		for c in ProjectSettings.get_global_class_list():
+			if c["class"] == cls:
+				_classes[cls] = load(c["path"])
+				break
+	return _classes[cls]

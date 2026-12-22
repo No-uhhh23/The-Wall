@@ -112,6 +112,6 @@ func _gather(m: Node3D) -> Array:
 		if i == 0:
 			var keys := Mob.ELITES.keys()
 			mob.elite = String(keys[rng.randi() % keys.size()])
-		add_child(mob)
+		spawner.let_in(mob, Callable(), self)
 		band.append(mob)
 	return band

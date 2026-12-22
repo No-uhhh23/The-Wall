@@ -128,16 +128,18 @@ func _run() -> void:
 			if n.get_script():
 				Pace.log.append([Time.get_ticks_usec(), "before %s (%s)" % [n.name, (n.get_script() as Script).resource_path.get_file()]]))
 	if "--deferred" in OS.get_cmdline_user_args():   # markers in the message queue, to find slow deferred calls (native ones too)
-		node_added.connect(func(n: Node) -> void: Pace.mark.call_deferred("deferred before " + String(n.name)))
+		node_added.connect(func(n: Node) -> void: Pace.mark.call_deferred("deferred before %s in %s" % [n.name, n.get_parent().name if n.get_parent() else "?"]))
 	if _opt("trace", "") != "":   # --trace=SkillCaster,NPC: who adds these nodes, and what came in just before
-		var names := _opt("trace", "").split(",")
+		var names := Array(_opt("trace", "").split(","))
 		var late: Array = []
 		node_added.connect(func(n: Node) -> void:
 			late.append("%d ms %s" % [Time.get_ticks_msec() % 100000, n.name])
 			if late.size() > 12:
 				late.pop_front()
-			if names.has(String(n.name)):
+			if names.any(func(x: String) -> bool: return String(n.name).begins_with(x)):   # a name or its start
 				print("TRACE ", n.name, " after ", late, "\n   ", get_stack().slice(1).map(func(f: Dictionary) -> String: return "%s:%d" % [f.function, f.line])))
+	if "--physics" in OS.get_cmdline_user_args():   # split "rest of the frame": what runs before the physics step, and the step itself
+		physics_frame.connect(func() -> void: Pace.log.append([Time.get_ticks_usec(), "(process and draw, before physics)"]))
 	process_frame.connect(_tick)
 	await process_frame
 	_loading = root.get_node("Loading")

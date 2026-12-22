@@ -252,6 +252,9 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split :=
 			mi.visibility_range_end = SLIVERS_TO + am.get_aabb().size.length() * 0.5
 			mi.visibility_range_end_margin = 25.0
 			mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		TownMesh.cast_as_one(mi, surfaces)
+		for shade in mi.get_children():
+			(shade as GeometryInstance3D).visibility_range_end = mi.visibility_range_end
 		parent.add_child(mi)
 		await Pace.rest("%s: mesh" % node_name)
 		if not is_instance_valid(parent):

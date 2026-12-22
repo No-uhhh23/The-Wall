@@ -9,11 +9,14 @@ extends Node3D
 ## lamps light people only.
 
 const SHARE_USEC := 3000                # building goes on for this long in a frame
+const TownSound := preload("res://scripts/beyond/towns/town_sound.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
+const SHADE := 220.0            # its shadow on the ground is too small to see from further off
 const LAYER := 1 << 14          # TownBuilding.ROOMS_LAYER: live lamps leave these meshes alone
 const SURFACES := preload("res://art/towns/surfaces.webp")
 const RELIEF := preload("res://art/towns/surfaces_relief.webp")
-const PEOPLE_LAMPS := 16        # at most this many live lamps in a town, the ones near people
+const EXTRAS := "res://models/towns/extras.res"      # names on signs and window panes, made beforehand (tools/towns/extras.gd)
+const PEOPLE_LAMPS := 9        # at most this many live lamps in a town, the ones near people
 
 signal built
 
@@ -34,6 +37,11 @@ var _sign_lamps: Array[OmniLight3D] = []
 var _spots: Array = []          # [position, colour, power] a live lamp can stand in for
 var _t := 0.0
 var night := 0.0              # 0 by day .. 1
+var watcher: Node3D           # the player: a room they stand in is never put away
+var _rooms := {}              # house -> {"pieces": its inside, "box": AABB in town space, "door": TownDoor or null, "on": bool}
+var _heard: Array = []        # its sounds, kept from being read again
+var _panes := {}              # house -> Mesh
+var _look := 0.0
 var street := 5.0             # how much further the lamps outside reach by night
 
 
@@ -45,6 +53,8 @@ func _init(town := "") -> void:
 ## Puts it together in slices.
 func build() -> void:
 	ResourceLoader.load_threaded_request("res://models/towns/%s.scn" % id)
+	for path: String in [EXTRAS] + _sounds():
+		ResourceLoader.load_threaded_request(path)
 	while ResourceLoader.load_threaded_get_status("res://models/towns/%s.scn" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
@@ -60,6 +70,7 @@ func build() -> void:
 		mats.append(m)
 	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		if mi.has_meta("shade"):
+			mi.visibility_range_end = SHADE
 			continue
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
@@ -69,17 +80,43 @@ func build() -> void:
 		model.remove_child(n)
 	add_child(model)
 	for n in pieces:
-		model.add_child(n)
+		if n is StaticBody3D:                  # the ground and walls: thousands of faces a piece
+			var shapes := n.get_children()
+			for c in shapes:
+				c.owner = null
+				n.remove_child(c)
+			model.add_child(n)
+			for c in shapes:
+				n.add_child(c)
+				await _breathe()
+		else:
+			model.add_child(n)
 		await _breathe()
-	for step: Callable in [_flames, _boxes, _doors, _signs, _people_lamps, _dress]:
+	while ResourceLoader.load_threaded_get_status(EXTRAS) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
+		await get_tree().process_frame
+	var extras := ResourceLoader.load_threaded_get(EXTRAS)
+	Carving.take(extras)
+	_panes = extras.get_meta("panes")[id]
+	for s: Dictionary in plan.signs:
+		await _breathe(true)
+		_sign(s)
+	for step: Callable in [_flames, _boxes, _doors, _people_lamps, _dress]:
 		await _breathe(true)
 		if not is_inside_tree():
 			return
 		step.call()
+	_find_rooms()
 	show_state(BeyondTowns.state(id))
 	_light()
 	BeyondTowns.events.state_changed.connect(_on_state)
-	var sound := preload("res://scripts/beyond/towns/town_sound.gd").new()
+	for path in _sounds():
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
+			await get_tree().process_frame
+		_heard.append(ResourceLoader.load_threaded_get(path))
+	await _breathe(true)
+	if not is_inside_tree():
+		return
+	var sound := TownSound.new()
 	sound.name = "Sound"
 	sound.town = self
 	add_child(sound)
@@ -133,12 +170,101 @@ func _light() -> void:
 
 
 func _process(delta: float) -> void:
+	if not ready_to_use:
+		return
+	_look -= delta
+	if _look <= 0.0:
+		_look = 0.1
+		_open_rooms()
 	_t -= delta
-	if _t > 0.0 or not ready_to_use:
+	if _t > 0.0:
 		return
 	_t = 0.5
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_squared_to(global_position) > 90000.0:
+		_t = 3.0                              # from far off the hour changes slowly enough
 	_light()
 	_move_lamps()
+
+
+# ---- rooms
+
+## What is inside a house is drawn while its door is open or you are in there or
+## right outside (light falls through the crack round a door). Its windows are thick panes that glow by themselves: they stay, nobody
+## sees through them, and a shut room costs nothing.
+func _find_rooms() -> void:
+	for d: Dictionary in plan.doors:
+		var door := get_node_or_null("TownDoor_" + String(d.name)) as TownDoor
+		var pieces: Array[MeshInstance3D] = []
+		var box := AABB()
+		for mi: Node in model.get_children():
+			if mi is MeshInstance3D and String(mi.name).contains("_in") and _house_of(mi.name) == d.name:
+				var b: AABB = mi.transform * (mi as MeshInstance3D).get_aabb()
+				box = b if pieces.is_empty() else box.merge(b)
+				pieces.append(mi)
+		if pieces.is_empty():
+			continue
+		_rooms[d.name] = {"pieces": pieces, "box": box, "door": door, "airy": airy(d.name), "on": true}
+		if _panes.has(d.name):
+			var glass := MeshInstance3D.new()
+			glass.name = "Panes_" + String(d.name)
+			glass.mesh = _panes[d.name]
+			glass.material_override = mats[0]
+			glass.layers = LAYER
+			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			glass.visible = false
+			model.add_child(glass)
+			_rooms[d.name].panes = glass
+		if door:
+			door.moved.connect(func(_open: bool) -> void: _open_rooms())
+
+
+static func _house_of(piece: String) -> String:
+	var n := piece.get_slice("_in", 0)
+	while n.length() > 2 and n[-1].is_valid_int() and n[-2] == "_":      # home_a_1_in: the second half of a full house
+		n = n.left(-2)
+	return n
+
+
+## A house one can see into from close by, door or no door.
+func airy(_house: String) -> bool:
+	return false
+
+
+func _open_rooms() -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var back := global_transform.affine_inverse()
+	var eye := back * cam.global_position
+	var you := back * watcher.global_position if is_instance_valid(watcher) else eye
+	for r: Dictionary in _rooms.values():
+		var box: AABB = (r.box as AABB).grow(0.8)
+		var door: TownDoor = r.door
+		var on: bool = box.grow(24.0 if r.airy else 7.0).has_point(eye) or box.has_point(you + Vector3.UP) or (door != null and door.ajar())
+		if on != r.on:
+			r.on = on
+			for mi: MeshInstance3D in r.pieces:
+				mi.visible = on
+			if r.has("panes"):
+				r.panes.visible = not on
+
+
+## The house whose room this place is in ("" when none), and whether it is put away just now.
+func room_at(at: Vector3) -> String:
+	var p := global_transform.affine_inverse() * at
+	for n: String in _rooms:
+		if (_rooms[n].box as AABB).has_point(p + Vector3.UP):
+			return n
+	return ""
+
+
+func is_shut_away(room: String) -> bool:
+	return _rooms.has(room) and not _rooms[room].on
+
+
+func _sounds() -> Array:
+	return TownSound.files(id)
 
 
 static func v(a: Array) -> Vector3:
@@ -212,7 +338,10 @@ func _open_door(door: String) -> void:
 			continue
 		var open := -float(d.side) * float(d.swing)
 		leaf.transform = leaf.transform * Transform3D(Basis(Vector3.UP, deg_to_rad(open)), Vector3.ZERO)
-		TownDoor.adopt(self, "TownDoor_" + String(d.name), Transform3D(Basis(Vector3.UP, deg_to_rad(d.yaw)), v(d.p)), [[leaf, -open]], {"c": d.half, "h": d.h, "hang": 0.0})
+		var hung := TownDoor.adopt(self, "TownDoor_" + String(d.name), Transform3D(Basis(Vector3.UP, deg_to_rad(d.yaw)), v(d.p)), [[leaf, -open]], {"c": d.half, "h": d.h, "hang": 0.0})
+		if _rooms.has(door):                  # hung later than the others
+			_rooms[door].door = hung
+			hung.moved.connect(func(_open: bool) -> void: _open_rooms())
 
 
 ## A door that does not open (yet).
@@ -220,20 +349,19 @@ func keep_shut(_door: String) -> bool:
 	return false
 
 
-func _signs() -> void:
-	for s: Dictionary in plan.signs:
-		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
-		Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
-		var o := OmniLight3D.new()           # so that it can be read by night
-		o.omni_range = 2.2 + float(s.w) * 0.5
-		o.light_color = Color(1.0, 0.8, 0.55) if id != "stillreed" else Color(0.75, 1.0, 0.65)
-		o.light_cull_mask = 0xFFFFF & ~LAYER
-		o.distance_fade_enabled = true
-		o.distance_fade_begin = 26.0
-		o.distance_fade_length = 10.0
-		o.transform = xf * Transform3D(Basis(), Vector3(0, float(s.h) * 0.3, 1.1))
-		add_child(o)
-		_sign_lamps.append(o)
+func _sign(s: Dictionary) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
+	Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	var o := OmniLight3D.new()           # so that it can be read by night
+	o.omni_range = 2.2 + float(s.w) * 0.5
+	o.light_color = Color(1.0, 0.8, 0.55) if id != "stillreed" else Color(0.75, 1.0, 0.65)
+	o.light_cull_mask = 0xFFFFF & ~LAYER
+	o.distance_fade_enabled = true
+	o.distance_fade_begin = 26.0
+	o.distance_fade_length = 10.0
+	o.transform = xf * Transform3D(Basis(), Vector3(0, float(s.h) * 0.3, 1.1))
+	add_child(o)
+	_sign_lamps.append(o)
 
 
 func _people_lamps() -> void:

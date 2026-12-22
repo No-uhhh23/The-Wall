@@ -23,6 +23,9 @@ const FOLDER := "res://models/beyond/unfallen/"
 const AT := Vector3(-180, 0, -2070)
 const BUILD_RANGE := 900.0
 const HIDE_RANGE := 1500.0
+## What its houses are drawn with (TownMats loads these on first use).
+const PICTURES := ["stone/wall_relief.png", "stone/wall_paint.png", "stone/face_relief.png", "stone/face_paint.png",
+	"stone/pottery_motifs.png", "doors/motifs.png", "doors/bands.png", "nature/nature_albedo_height.webp", "nature/nature_normal_rough.webp"]
 const SLIP_HOUR := 19.0
 const SLIP_SECONDS := 13.0
 const INSIDE_LAYER := 1 << 16            # what only the lights in the hall touch
@@ -58,6 +61,7 @@ var _check := 0.0
 var _building := false
 var _indoors := 0.0                        # how far that day's air has closed round the camera
 var _old_air: Environment
+var _kept: Array[Resource] = []
 var _seen_from := Vector3.INF
 
 
@@ -135,6 +139,7 @@ func _process(delta: float) -> void:
 	if _slip_t >= 0.0:
 		_run_slip(delta)
 	_keep_that_day(delta)
+	_shut_out(built and _sealed())
 	for m in lights:
 		m.set_shader_parameter("flow_time", _flow)
 	if inside_material:
@@ -179,9 +184,16 @@ func _build_all() -> void:
 	near = Node3D.new()
 	near.name = "Near"
 	add_child(near)
+	# One file after the other: all at once they keep every core busy, and the
+	# frame waits. The pictures are for whoever starts beyond the Wall and has
+	# not seen the outpost's stone and wood yet.
+	for f: String in PICTURES:
+		_kept.append(await _loaded("res://art/textures/" + f))
 	for f in ["mouths.res", "lining.res", "arm.res", "shaft.res", "wave_shape.res", "lining_shape.res", "arm_shape.res"]:
-		ResourceLoader.load_threaded_request(FOLDER + f)
-	await _loaded("wave_shape.res")
+		_kept.append(await _loaded(f))
+	for i in UnfallenRunners.PEOPLE + 1:
+		_kept.append(await _loaded(UnfallenRunners.FILE % i))
+	await Pace.rest("unfallen: files")
 	_far("mouths", near)
 	_solid("wave_shape.res", near, "stone")
 	await Pace.rest("unfallen: skin")
@@ -208,11 +220,16 @@ func _build_all() -> void:
 	built = true
 
 
-## Waits until a file asked for in build_near is in, a frame at a time.
+## Reads a file on another thread, a frame at a time.
 func _loaded(file: String) -> Resource:
-	while ResourceLoader.load_threaded_get_status(FOLDER + file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
+	if not file.begins_with("res://"):
+		file = FOLDER + file
+	if ResourceLoader.has_cached(file):
+		return load(file)
+	ResourceLoader.load_threaded_request(file)
+	while ResourceLoader.load_threaded_get_status(file) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
-	return ResourceLoader.load_threaded_get(FOLDER + file)
+	return ResourceLoader.load_threaded_get(file)
 
 
 func _solid(file: String, parent: Node3D, underfoot: String) -> StaticBody3D:
@@ -293,6 +310,70 @@ func _keep_that_day(delta: float) -> void:
 	_old_air.ambient_light_color = out.ambient_light_color.lerp(Color(0.80, 0.70, 0.60), k)
 	_old_air.ambient_light_energy = lerpf(out.ambient_light_energy, 0.46, k)
 	_old_air.ambient_light_sky_contribution = lerpf(out.ambient_light_sky_contribution, 0.0, k)
+
+
+# --- what cannot be seen is not drawn -----------------------------------------------
+
+## The road runs dead straight between its mouths and the hall, 30 m wide. Anyone
+## within these lines can look along it, anyone outside them cannot:
+## [z of the mouth, z where the hall begins].
+const LOOKS := [Vector2(SOUTH, HALL.z + HALL_RADIUS), Vector2(NORTH, HALL.z - HALL_RADIUS)]
+const TALL := 40.0           # no part of the road is higher than this
+const LAND := ["Scatter", "Trails", "Water", "Secrets", "Landmarks", "Structures", "Wonders", "Places", "WallBack"]
+
+## Can someone at `p` (local) look along the road, through the opening nearer
+## to them and out at the other one?
+static func sees_through(p: Vector3, near_z: float, far_z: float) -> bool:
+	var past := (p.z - near_z) * signf(near_z - far_z)
+	return absf(p.x) < 18.0 + maxf(past, 0.0) * 30.0 / absf(near_z - far_z)
+
+
+## Deep in the hall, where neither mouth of the road can be seen.
+func _sealed() -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var p := cam.global_position - global_position
+	if p.y < 100.0 or p.y > 300.0 or Vector2(p.x - HALL.x, p.z - HALL.z).length() > HALL_RADIUS + 4.0:
+		return false
+	for look: Vector2 in LOOKS:
+		if not sees_through(p, look.y, look.x):
+			continue
+		# The road climbs to the hall: from its floor the north mouth lies under
+		# the edge, and from high on the street both lie above the opening.
+		var f := (look.y - look.x) / (p.z - look.x)
+		if lerpf(road_y(look.x) + TALL, p.y, f) > road_y(look.y) and lerpf(road_y(look.x), p.y, f) < road_y(look.y) + TALL:
+			return false
+	return true
+
+
+var _shut := false
+var _hidden: Array[Node3D] = []
+var _casters := 0
+
+## The land and the outside of the wave: more than half of what a frame in the
+## hall used to draw. The sun's shadow then needs only the walls of the hall,
+## which keep it off the grass in here.
+func _shut_out(on: bool) -> void:
+	if on == _shut:
+		return
+	_shut = on
+	if on:
+		for n: Node in LAND.map(func(what: String) -> Node: return get_parent().get_node_or_null(what)) \
+				+ [get_node("Wave"), get_node("Crown"), get_node("Spray")]:
+			if n is Node3D and (n as Node3D).visible:
+				(n as Node3D).visible = false
+				_hidden.append(n)
+	else:
+		for n in _hidden:
+			if is_instance_valid(n):
+				n.visible = true
+		_hidden.clear()
+	var s := sun()
+	if s and "shadow_caster_mask" in s:
+		if on:
+			_casters = s.get("shadow_caster_mask")
+		s.set("shadow_caster_mask", SHELL_LAYER if on else _casters)
 
 
 # --- the daily slip ---------------------------------------------------------------

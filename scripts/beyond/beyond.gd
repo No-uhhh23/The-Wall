@@ -186,6 +186,8 @@ func _finish_loading() -> void:
 	BeyondTownLife.attach(self)  # Candlewake, Stillreed, Nevertide (scripts/beyond/towns/); -- --no-towns skips
 	while is_instance_valid(wall) and not wall.is_built():   # never the bare cliff behind it
 		await get_tree().process_frame
+	if has_node("/root/Secrets"):   # what a map fragment can put an X on (scripts/loot/treasure_maps.gd); all worked out above
+		TreasureMaps.remember(gen, wonders.spots, get_node("/root/Secrets").beyond_spots(gen, landmarks), HiddenStashes.spots(gen, landmarks))
 	loading.visible = false
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true

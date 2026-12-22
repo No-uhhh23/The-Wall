@@ -384,6 +384,8 @@ func _pace() -> int:
 	if cam == null:
 		return 1
 	var d := cam.global_position.distance_to(global_position) / maxf(size, 1.0)
+	if sculpt and d > 6.0 and not sculpt.in_view():
+		return 4
 	return 1 if d < 28.0 else (2 if d < 55.0 else 4)
 
 

@@ -211,7 +211,7 @@ func _town() -> void:
 ## Places have floors, and room for two.
 func _places(main: Node) -> void:
 	var space: PhysicsDirectSpaceState3D = main.get_viewport().world_3d.direct_space_state
-	for at: String in ["shop", "garden", "forge", "bakery", "tavern", "wallgate", "chapel", "lodge", "lookout", "shrine", "scribe", "bath", "tailor", "stand", "odric", "hearttree", "inside"]:
+	for at: String in ["shop", "garden", "forge", "bakery", "tavern", "wallgate", "chapel", "lodge", "lookout", "shrine", "scribe", "bath", "plot", "stand", "odric", "hearttree", "inside"]:
 		var p: Dictionary = ro.place(at, "thess")
 		var free := true
 		var why := ""

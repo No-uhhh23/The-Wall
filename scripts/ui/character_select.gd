@@ -16,7 +16,7 @@ const Body := preload("res://scripts/characters/vrm_body.gd")
 const NAME_MAX := 18
 ## Offered to the player on top of what townsfolk draw from (VrmBody).
 const MORE_EYES := [Color(0.95, 0.3, 0.28), Color(0.3, 0.9, 0.88)]
-const MORE_SKIN := [Color(0.46, 0.33, 0.25), Color(0.36, 0.25, 0.19)]
+const MORE_SKIN := [Color(0.95, 0.855, 0.76), Color(0.885, 0.74, 0.605)]
 const HEIGHT := Vector2(0.94, 1.05)
 ## What each class shows before the player touches anything: hair colour and eye
 ## colour (indexes), and hairstyle for [male, female].
@@ -272,7 +272,7 @@ func _build_looks(parent: Control) -> void:
 	_section(_features, "Eyes")
 	_swatch_row(_features, "eye_color", Body.EYES + MORE_EYES, 10)
 	_section(_features, "Skin")
-	_swatch_row(_features, "skin", Body.SKIN + MORE_SKIN, 10)
+	_swatch_row(_features, "skin", _skins(), 10)
 	var tall := _row(_features)
 	var tl := _section(tall, "Height")
 	tl.custom_minimum_size.x = 74
@@ -366,6 +366,17 @@ func _stepper(parent: Control, title: String, step: Callable) -> Label:
 		b.custom_minimum_size.x = 34
 		b.focus_entered.connect(_look_at_face.bind(true))
 	return l
+
+
+## Every tone on offer, light to dark, down to the deepest one people have.
+func _skins() -> Array:
+	var out := []
+	for c: Color in Body.SKIN + MORE_SKIN:
+		c = Body.limit_skin(c)
+		if not c in out:
+			out.append(c)
+	out.sort_custom(func(a: Color, b: Color) -> bool: return a.get_luminance() > b.get_luminance())
+	return out
 
 
 func _swatch_row(parent: Control, key: String, colors: Array, per_row: int) -> void:

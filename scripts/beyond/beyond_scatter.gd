@@ -127,7 +127,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 10
+const PLAN_VERSION := 11
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -261,6 +261,36 @@ static func _reaches_trail(x: float, z: float, r: float) -> bool:
 	return false
 
 
+## What a piece stands on, at scale 1: how far out its foot reaches, how deep it
+## goes there, and how much further it may be let down to meet falling ground.
+## Where that is not enough the ground is too steep, and nothing stands there.
+const FEET := {
+	Kind.BOULDER: [0.6, -0.3, 0.6], Kind.OUTCROP: [0.75, -0.42, 0.7], Kind.SPIRE: [4.3, -1.9, 8.0], Kind.HOODOO: [5.6, -2.4, 4.0],
+	Kind.CRYSTAL: [2.5, -0.66, 2.4], Kind.SHARD: [2.5, -0.66, 2.4], Kind.OBSIDIAN: [2.5, -0.66, 2.4], Kind.SALT: [3.9, -0.36, 1.3],
+	Kind.VENT: [9.9, -2.6, 1.5],
+}
+
+
+## How far the piece must come down so that no side of its foot hangs over the slope.
+func _hang(kind: int, basis: Basis, s: float, at: Vector3) -> float:
+	var foot: Array = FEET[kind]
+	var most := 0.0
+	for k in 12:
+		var a := TAU * k / 12.0
+		var p := at + basis * (Vector3(cos(a) * float(foot[0]), float(foot[1]), sin(a) * float(foot[0])) * s)
+		most = maxf(most, p.y - gen.height_at(p.x, p.z))
+	return most
+
+
+## The fall of the ground under a wide piece: rise per metre along x and z.
+func _fall(x: float, z: float, r: float) -> Vector2:
+	var g := Vector2.ZERO
+	for k in 12:
+		var d := Vector2.from_angle(TAU * k / 12.0)
+		g += d * gen.height_at(x + d.x * r, z + d.y * r)
+	return g / (6.0 * r)
+
+
 func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary, size := 0.0) -> void:
 	if BeyondPlaces.WAVE.has_point(Vector2(x, z)):
 		return
@@ -391,6 +421,11 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			s = size if size > 0.0 else lerpf(0.55, 1.7, pow(_rng.randf(), 1.6))
 			while s > 0.2 and _reaches_trail(x, z, 8.5 * s):
 				s *= 0.75
+			# Its flanks follow the slope, its throat stays upright; on a steep one nothing piles up.
+			var fall := _fall(x, z, 8.0 * s)
+			if fall.length() > 0.5:
+				return
+			basis = Basis(Vector3(1, fall.x, 0), Vector3.UP, Vector3(0, fall.y, 1)) * basis
 			shape_key = "vent"
 		Kind.GLASSTREE:
 			s = _rng.randf_range(0.8, 1.35)
@@ -418,6 +453,11 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		sink = 0.3 * s   # the spine and ribs dive into the sand themselves
 	elif kind == Kind.GLASSTREE:
 		sink = 0.2
+	if FEET.has(kind):
+		var hang := _hang(kind, basis, s, Vector3(x, y - sink, z))
+		if hang > float(FEET[kind][2]) * s:
+			return
+		y -= hang
 	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - sink, z))
 	var key: int = kind * 16 + (pool_variant if pool_variant >= 0 else _rng.randi() % _mesh_counts[kind])
 	if kind == Kind.BOULDER:

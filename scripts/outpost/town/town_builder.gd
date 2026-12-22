@@ -54,11 +54,17 @@ const STALLS := [
 	["charms", "Charms & Wards"], ["rations", "Trail Rations"], ["rope", "Rope & Climbing Gear"],
 	["cloth", "Cloth & Dyes"], ["shields", "Second-Hand Shields"],
 ]
+## Houses taken out of town at Noah's wish. Their plot is still counted while the town is planned, so that
+## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
+const GONE: Array[String] = ["Tailor"]
+const PLOT_NAMES := {"Tailor": "LanternGarden"}
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
-const CACHE_DIR := "user://cache"
+## Headless Godot forgets where the pieces of a MultiMesh stand, so a town built there is saved without its grass
+## and cobbles. Such runs (tests) keep a cache of their own and never touch the one that is played.
+static var CACHE_DIR := "user://cache_headless" if DisplayServer.get_name() == "headless" else "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
 const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
@@ -112,6 +118,7 @@ func build(shaft_xs: Array) -> void:
 	for r in OPEN_FRONTS:      # (the side towards the shop: the rest is street)
 		footprints.append([Vector2(r.position.x + 1.4, r.get_center().y), Vector2(1.4, r.size.y * 0.5 - 0.2), 0.0])
 	await Pace.rest("town: plan")
+	var standing := specs.filter(func(s: Dictionary) -> bool: return not s.name in GONE)
 	var key := _cache_key(specs)
 	await Pace.rest("town: cache key")
 	var grids := "%s/ground_%s.bin" % [CACHE_DIR, key]
@@ -130,7 +137,7 @@ func build(shaft_xs: Array) -> void:
 			await Pace.rest("town: save grids")
 	var td := Time.get_ticks_msec()
 	await Pace.rest("town: ground grids")
-	if use_cache and await _load_cache(key, specs):
+	if use_cache and await _load_cache(key, standing):
 		cache_status = "cached"
 		_grow_plants()
 		await Pace.rest("town: plants")
@@ -142,7 +149,7 @@ func build(shaft_xs: Array) -> void:
 	await _build_ground()
 	await Pace.rest("town: ground meshes")
 	var t1 := Time.get_ticks_msec()
-	for s in specs:
+	for s in standing:
 		buildings.append(await TownBuilding.build(self, s))
 		await Pace.rest("town: building")
 	anim.rescan(self)      # rune rings, clock hands, the armillary sphere
@@ -666,6 +673,10 @@ func _stamp_all(specs: Array) -> void:
 			ground.stamp_pad(yard[0], (yard[1] as Vector2) + Vector2(0.6, 0.6), yard[2], s.pos.y, 6.0)
 		for p in _door_path(s):
 			ground.stamp_paint(p.x, p.y, 1.1, 0, 0.8)
+		if s.name in GONE:      # the path goes on to the bench
+			for k in 10:
+				var on := c2 + Vector2(0, float(s.d) / 2 + 2.0 - k * 0.7).rotated(-deg_to_rad(s.yaw))
+				ground.stamp_paint(on.x, on.y, 0.9 if k < 7 else 1.5, 0, 0.8)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
 		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
@@ -774,48 +785,72 @@ func _build_plaza() -> void:
 	# Shrine of Accord: a fountain where a crystal floats in rings of runes.
 	var fc := c + Vector3(10, 0, 4)
 	await Pace.rest("town: plaza")
+	await Pace.rest("town: district piece")
 	await Shrine.build(self, tm, fc, anim)
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: shrine")
+	await Pace.rest("town: district piece")
 	# benches around the fountain, facing it
 	for i in 7:
+		await Pace.rest("town: district piece")
 		var a := TAU * i / 7.0 + 0.25
 		TownFurniture.bench(tm, fc + Vector3(cos(a) * 9.0, 0, sin(a) * 9.0), rad_to_deg(atan2(-cos(a), -sin(a))), 2.4)
 	# The Heart Tree: an ancient tree whose roots grip the flagstones, hung with lanterns.
 	var ht := Vector3(HeartRoots.AT.x, _gy(HeartRoots.AT.x, HeartRoots.AT.y), HeartRoots.AT.y)
 	await _heart_tree(tm, ht)
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: heart tree")
+	await Pace.rest("town: district piece")
 	# clay between the benches: what people leave for the Shrine
 	var pot_dice := RandomNumberGenerator.new()
 	pot_dice.seed = 96
+	await Pace.rest("town: district piece")
 	for i: int in [1, 3, 5, 6]:
+		await Pace.rest("town: district piece")
 		var a := TAU * (i + 0.5) / 7.0 + 0.25
 		var d := Vector3(cos(a), 0, sin(a))
 		CliffWall.Pottery.group(tm, fc + d * 9.4, -d, pot_dice, 3, 0.1)
 	await tm.pottery.flush(self, "Plaza")
+	await Pace.rest("town: district piece")
 	# notice board for bounties and duel challenges
 	var nb := c + Vector3(18, 0, 14)
 	tm.push_at(nb, -30)
+	await Pace.rest("town: district piece")
 	TownProps.Street.notice_board(tm)
+	await Pace.rest("town: district piece")
 	tm.gable_roof(Vector3.ZERO, 3.6, 1.0, 2.75, 0.9, "shingle_red", 0.25, 0.05, 0.1, 0.1, "", false)
+	await Pace.rest("town: district piece")
 	tm.pop()
+	await Pace.rest("town: district piece")
 	var nbb := Basis(Vector3.UP, deg_to_rad(-30.0))
 	Carving.place(Carving.board(self, Transform3D(nbb, nb + nbb * Vector3(0, 0.8, 0.1)), Vector3(2.9, 0.36, 0.08), "Bounties & Duel Challenges", false),
 		"Bounties & Duel Challenges", nb)
 	# a well near the market end, where the plaza is level (it used to hang over the bank)
 	TownProps.well(tm, Vector3(-13.5, 0, -86), _gy)
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: plaza")
+	await Pace.rest("town: district piece")
+	tm.one_shadow = true
 	tm.commit(self, "Plaza")
+	await Pace.rest("town: district piece")
 	var stage := TownMesh.new()
 	var sp := PlayersStage.AT
 	var stage_at := Vector3(sp.x, _gy(sp.x, sp.y), sp.y)
 	await Pace.on_worker(func() -> void: PlayersStage.build(stage, stage_at), "town: players' stage")
+	await Pace.rest("town: district piece")
 	stage.commit(self, "PlayersStage", false, 60.0)
+	await Pace.rest("town: district piece")
 	var shade := TownMesh.new()
 	PlayersStage.shade(shade, stage_at)
+	await Pace.rest("town: district piece")
 	shade.commit(self, "PlayersStageShade").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: plaza commit")
+	await Pace.rest("town: district piece")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
+	await Pace.rest("town: district piece")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
+	await Pace.rest("town: district piece")
 	marker_nodes["TourMarket"] = Vector3(-4, 0, 4)   # moved by _build_market
 
 
@@ -916,6 +951,7 @@ func _build_market() -> void:
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
+	tm.one_shadow = true
 	tm.commit(self, "Market")
 	marker_nodes["TourMarket"] = Vector3(road_point("lantern_way", 60).p.x, 0, road_point("lantern_way", 60).p.y)
 
@@ -1051,7 +1087,7 @@ func _build_stream() -> void:
 		mp.y = minf(_gy(mp.x, mp.z), _gy(mp.x - 0.6, mp.z - 0.6))
 		TownProps.mushrooms(tm, mp, _rng, true)
 	await Pace.rest("town: moonwell")
-	tm.commit(self, "Stream")
+	tm.commit_in_squares(self, "Stream", 80.0)
 	await Pace.rest("town: stream commit")
 	TownFx.light(self, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
@@ -1243,7 +1279,9 @@ func _build_districts() -> void:
 	var dr := Vector3(-58, _gy(-58, -112), -112)
 	# (its floor is cobbles, laid by cobbles.gd where _stamp_all paints them)
 	_duel_seats(tm, dr)
+	await Pace.rest("town: district piece")
 	for i in 4:
+		await Pace.rest("town: district piece")
 		var a := TAU * i / 4.0 + PI / 4
 		var p := dr + Vector3(cos(a) * 14.0, 0, sin(a) * 14.0)
 		_fire_basket(tm, p, i)
@@ -1253,12 +1291,16 @@ func _build_districts() -> void:
 		tm.quad(p + Vector3(1.0, 6.62, 0), p + Vector3(2.4, 6.62, 0), p + Vector3(2.4, 4.0, 0), p + Vector3(1.0, 4.0, 0), "cloth_crimson",
 			[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
 	_name_stone(dr, 18.0, "Duel Ring\nblood only\nby mutual accord", "Duel Ring")
+	await Pace.rest("town: district piece")
 	marker_nodes["TourDuelRing"] = dr + Vector3(10, 0, 12)
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: duel ring")
+	await Pace.rest("town: district piece")
 	# Training yard: fence ring, straw dummies, archery targets.
 	var ty := Vector3(-120, _gy(-120, -16), -16)
 	var ring_pts := []
 	for i in 21:
+		await Pace.rest("town: district piece")
 		var a := TAU * i / 20.0
 		if i == 5 or i == 6:
 			ring_pts.append(null)
@@ -1266,6 +1308,7 @@ func _build_districts() -> void:
 		ring_pts.append(Vector2(ty.x + cos(a) * 12.0, ty.z + sin(a) * 9.0))
 	var seg := []
 	for p in ring_pts:
+		await Pace.rest("town: district piece")
 		if p == null:
 			if seg.size() > 1:
 				TownProps.fence(tm, seg, ground, _rng)
@@ -1275,16 +1318,21 @@ func _build_districts() -> void:
 	if seg.size() > 1:
 		TownProps.fence(tm, seg, ground, _rng)
 	for i in 4:
+		await Pace.rest("town: district piece")
 		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
 		TownProps.Street.straw_man(tm, p, [4.0, -9.0, 7.0, -5.0][i], i)
 	for i in 3:
+		await Pace.rest("town: district piece")
 		var p := ty + Vector3(-5 + i * 5, 0, 5)
 		TownProps.Street.archery_butt(tm, p, 180.0 + [5.0, -3.0, -8.0][i], i)
 	_name_post(ty, 11.0, "Training Yard")
+	await Pace.rest("town: district piece")
 	await Pace.rest("town: training yard")
+	await Pace.rest("town: district piece")
 	# Wanderers' camps: tents round a fire.
 	var tents := ["cloth_cream", "cloth_red", "cloth_blue", "cloth_orange", "cloth_green", "cloth_teal", "cloth_stripe"]
 	for cpos in [Vector3(-205, _gy(-205, -100), -100), Vector3(205, _gy(205, -100), -100)]:
+		await Pace.rest("town: district piece")
 		TownProps.campfire(tm, cpos)
 		await Pace.rest("town: campfire")
 		TownFx.light(self, cpos + Vector3(0, 1.4, 0), Color(1, 0.55, 0.2), 2.4, 12)
@@ -1298,6 +1346,7 @@ func _build_districts() -> void:
 		await Pace.rest("town: camp")
 	# Watchtowers at the corners: open timber towers with a lantern.
 	for p in [Vector3(-244, 0, 18), Vector3(244, 0, 18), Vector3(-233, 0, -178), Vector3(233, 0, -178)]:      # beside the roads that go round them
+		await Pace.rest("town: district piece")
 		var gy := _gy(p.x, p.z)
 		var base := Vector3(p.x, gy, p.z)
 		for x in [-2.0, 2.0]:
@@ -1340,6 +1389,7 @@ func _build_districts() -> void:
 		await Pace.rest("town: watchtower")
 	# Windmill sails (the mill itself is a round building)
 	for b in buildings:
+		await Pace.rest("town: district piece")
 		if (b.node as Node3D).name == "Windmill":
 			var mill: Node3D = b.node
 			var sails := Node3D.new()
@@ -1371,11 +1421,14 @@ func _build_districts() -> void:
 			stm.commit(sails, "Sails")
 			anim.spin(sails, Vector3(0, 0, 0.45))
 	await Pace.rest("town: windmill")
+	await Pace.rest("town: district piece")
 	# yards: stores kept along the side wall of every other house
 	var pot_dice := RandomNumberGenerator.new()
 	pot_dice.seed = 41
+	await Pace.rest("town: district piece")
 	var all := _building_specs()
 	for i in range(0, all.size(), 2):
+		await Pace.rest("town: district piece")
 		if all[i / 2].get("yard", 0.0) > 0.0:
 			continue      # that ground is spoken for
 		var f: Array = footprints[i]
@@ -1385,7 +1438,8 @@ func _build_districts() -> void:
 		if ground.relief(p.x, p.y, 0.9) < 0.5 and nearest_road(p).dist > 2.4:
 			CliffWall.Pottery.group(tm, Vector3(p.x, _gy(p.x, p.y), p.y), Vector3(out.x, 0, out.y), pot_dice, pot_dice.randi_range(2, 4), 0.15, _gy)
 	await tm.pottery.flush(self, "Yard")
-	tm.commit(self, "Districts")
+	await Pace.rest("town: district piece")
+	tm.commit_in_squares(self, "Districts", 125.0)
 
 
 func _build_cliff_edge() -> void:
@@ -1422,6 +1476,7 @@ func _build_cliff_edge() -> void:
 	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
+	tm.one_shadow = true
 	tm.commit(self, "CliffEdge")
 
 
@@ -1454,7 +1509,7 @@ func _build_lamps_and_lanterns() -> void:
 				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
-	tm.commit(self, "Lamps")
+	tm.commit_in_squares(self, "Lamps", 100.0)
 	await Pace.rest("town: lamps commit")
 	for i in lights.size():
 		if i % 2 == 0:
@@ -1553,6 +1608,10 @@ func _build_nature() -> void:
 		var wp: Vector2 = c + local.rotated(-f[2])
 		TownProps.bush(tm, Vector3(wp.x, _gy(wp.x, wp.y), wp.y), _rng, 0.6, ["leaf_blossom", "leaf_gold", "leaf_autumn"][_rng.randi() % 3])
 	await Pace.rest("town: flower beds")
+	for s in _building_specs():
+		if s.name in GONE:
+			_plant_plot(tm, s)
+	tm.one_shadow = true
 	tm.commit(self, "Nature")
 	await Pace.rest("town: nature commit")
 	var list := Node3D.new()
@@ -1560,6 +1619,39 @@ func _build_nature() -> void:
 	list.set_meta("plants", _plants)
 	add_child(list)
 	await _build_grass()
+
+
+## A little garden where a house used to be: a bench under a blossom tree at the end of the old door path,
+## shrubs and flowers round the edge, grass over the rest.
+func _plant_plot(tm: TownMesh, s: Dictionary) -> void:
+	var c := Vector2(s.pos.x, s.pos.z)
+	var turn := deg_to_rad(s.yaw)
+	var yard := _yard_of(s)
+	footprints = footprints.filter(func(f: Array) -> bool:      # so grass grows here
+		return (f[0] as Vector2).distance_to(c) > 0.1 and (yard.is_empty() or (f[0] as Vector2).distance_to(yard[0]) > 0.1))
+	var at := func(x: float, z: float) -> Vector3:
+		var p := c + Vector2(x, z).rotated(-turn)
+		return Vector3(p.x, _gy(p.x, p.y), p.y)
+	var r := RandomNumberGenerator.new()      # its own, so nothing else in town moves
+	r.seed = hash(s.name) + town_seed
+	var w: float = s.w / 2.0
+	var d: float = s.d / 2.0
+	TownFurniture.bench(tm, at.call(0.0, -1.5), s.yaw, 2.0)
+	TownProps.tree(tm, at.call(-2.6, -2.7), r, "blossom", 0.95)
+	TownProps.tree(tm, at.call(w - 0.4, -0.9), r, "gold", 0.75)
+	for x: float in [-w - 0.4, -0.7, 0.9, 2.6, w + 0.3]:
+		TownProps.bush(tm, at.call(x + r.randf_range(-0.3, 0.3), -d + r.randf_range(-0.2, 0.4)), r, r.randf_range(0.8, 1.2), ["", "leaf_blossom"][r.randi() % 2])
+	for side: float in [-1.0, 1.0]:
+		TownProps.bush(tm, at.call(side * (w - 0.2), r.randf_range(1.0, 2.0)), r, r.randf_range(0.7, 0.95), "leaf_gold" if side > 0.0 else "leaf_blossom")
+		for z: float in [0.6, 2.4]:
+			TownDetails.flower_clump(tm, at.call(side * r.randf_range(1.9, 2.4), z + r.randf_range(-0.3, 0.3)), r)
+		TownProps.rock(tm, at.call(side * r.randf_range(1.7, 2.0), d - 0.3), r, r.randf_range(0.3, 0.45))
+	# people who used to call at the house meet here (PeopleRoster haunts, RomanceOutpost)
+	var here := Node3D.new()
+	here.name = PLOT_NAMES.get(s.name, s.name + "Garden")
+	here.position = at.call(0.0, 0.0)
+	add_child(here)
+	marker_nodes[here.name + "_Door"] = at.call(0.0, 1.2)
 
 
 ## The plots for sale on the cliff row stay clear (Homestead.PLOTS).
@@ -1686,7 +1778,7 @@ func _build_markers() -> void:
 		_marker(root, "%s_Door" % nm, b.door, "building_doors")
 	for k in marker_nodes:
 		var v = marker_nodes[k]
-		var group := "tour_stops" if String(k).begins_with("Tour") else ""
+		var group := "tour_stops" if String(k).begins_with("Tour") else ("building_doors" if String(k).ends_with("_Door") else "")
 		if v is Array:
 			_marker(root, k, v[0], group, v[1])
 		else:

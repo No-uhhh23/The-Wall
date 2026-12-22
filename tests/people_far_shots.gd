@@ -2,7 +2,7 @@ extends SceneTree
 ## Townspeople as they look from 3 to 50 m on a 1080p screen, cropped and blown up:
 ##   xvfb-run godot --rendering-driver opengl3 --path . --script res://tests/people_far_shots.gd -- --out=<file.png> [--who=key,key]
 
-const FAR := [3.0, 7.0, 13.0, 20.0, 28.0, 50.0]
+const FAR := [3.0, 13.0, 28.0, 34.0, 64.0, 100.0]
 const CELL := Vector2i(260, 400)
 
 

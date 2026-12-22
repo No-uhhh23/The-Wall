@@ -95,9 +95,9 @@ static func _letters_aside(line: String) -> void:
 	if not straight.is_empty():
 		_knife()
 		var made := []
-		await Pace.on_worker(func() -> void: made.append(_hand_cut(straight[Mesh.ARRAY_VERTEX], straight[Mesh.ARRAY_NORMAL], straight[Mesh.ARRAY_INDEX], hash(line))), "carving: hand-cut line")
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, made[0])
-	_meshes[line + "|hand"] = out
+		await Pace.on_worker(func() -> void: made.append(_with_lods(_hand_cut(straight[Mesh.ARRAY_VERTEX], straight[Mesh.ARRAY_NORMAL], straight[Mesh.ARRAY_INDEX], hash(line)))), "carving: hand-cut line")
+		out = made[0]
+	_meshes[key(line, true)] = out
 
 
 static func _knife() -> void:
@@ -107,9 +107,31 @@ static func _knife() -> void:
 		_hand.frequency = 1.0
 
 
+static func key(line: String, hand := false) -> String:
+	return line + ("|hand" if hand else "")
+
+
+## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
+static func take(set_: Resource) -> void:
+	if set_:
+		_meshes.merge(set_.get_meta("letters"))
+
+
+## A name cut by hand is up to 9000 triangles: joined up, with levels of detail,
+## most of them go as soon as you step back from the board.
+static func _with_lods(arrays: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()
+
+
 ## One line of capitals, base line at y 0, one metre deep.
 static func _letters(line: String, hand := false) -> ArrayMesh:
-	var mkey := line + ("|hand" if hand else "")
+	var mkey := key(line, hand)
 	if _meshes.has(mkey):
 		return _meshes[mkey]
 	var out := ArrayMesh.new()
@@ -117,8 +139,9 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 	if not arrays.is_empty():
 		if hand:
 			_knife()
-			arrays = _hand_cut(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+			out = _with_lods(_hand_cut(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line)))
+		else:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_meshes[mkey] = out
 	return out
 

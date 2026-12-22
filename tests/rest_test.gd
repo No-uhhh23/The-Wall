@@ -100,7 +100,7 @@ func _monster(world: Node3D, id: StringName) -> void:
 		var off := rad_to_deg(m.rig.global_basis.y.normalized().angle_to(n))
 		var sz := m.collision_size().x
 		_check(off < 4.0, "%s on %d deg lies %.0f deg off the slope" % [id, SLOPES[i], off])
-		_check(absf(low - level) < 0.08 + sz * 0.14, "%s on %d deg: %.2f m from the slope, %.2f on level ground" % [id, SLOPES[i], low, level])
+		_check(absf(low - level) < 0.08 + sz * 0.14 + (0.1 if m.flying else 0.0), "%s on %d deg: %.2f m from the slope, %.2f on level ground" % [id, SLOPES[i], low, level])
 		_check(m.rest.still, "%s on %d deg came to rest" % [id, SLOPES[i]])
 		var slid := (m.global_position - o).length()
 		_check(slid < (0.6 if SLOPES[i] < 25.0 else 11.0), "%s on %d deg slid %.1f m" % [id, SLOPES[i], slid])

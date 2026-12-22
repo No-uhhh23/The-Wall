@@ -195,6 +195,7 @@ func ride(who: Adventurer = player) -> void:
 	rider = who
 	_saved = {"walk": who.walk_speed, "sprint": who.sprint_speed, "jump": who.jump_velocity,
 		"accel": who.acceleration, "turn": who.turn_speed, "floor": who.floor_max_angle}
+	who.mount = self
 	_ground_speeds()
 	who.jump_velocity = float(info.jump)
 	who.acceleration = 24.0   # an animal's weight: a touch slower to get going and to stop
@@ -227,6 +228,7 @@ func dismount(step_off := true) -> void:
 	_fly_w = 0.0
 	_climb_w = 0.0
 	if is_instance_valid(who):
+		who.mount = null
 		who.walk_speed = _saved.get("walk", 5.0)
 		who.sprint_speed = _saved.get("sprint", 9.0)
 		who.jump_velocity = _saved.get("jump", 5.5)
@@ -257,6 +259,13 @@ func dismount(step_off := true) -> void:
 	_body.collision_layer = 1
 	_body.collision_mask = 1
 	_hint.visible = false
+
+
+## The rider's own speeds changed while riding (Adventurer.set_foot_speeds):
+## remembered for when they get down.
+func keep_foot_speeds(walk: float, sprint: float) -> void:
+	_saved["walk"] = walk
+	_saved["sprint"] = sprint
 
 
 func _ground_speeds() -> void:
@@ -533,8 +542,10 @@ func _build_hud() -> void:
 	_toast.anchor_bottom = 0.26
 	_toast.modulate.a = 0.0
 	_hint = _label(17)
-	_hint.anchor_top = 0.93
-	_hint.anchor_bottom = 0.93
+	_hint.anchor_top = 1.0      # over the skill slots, their XP bar and "Carrying ..."
+	_hint.anchor_bottom = 1.0
+	_hint.offset_top = -154
+	_hint.offset_bottom = -126
 	_hint.modulate = Color(1, 1, 1, 0.8)
 	_hint.visible = false
 

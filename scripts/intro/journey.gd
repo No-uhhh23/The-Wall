@@ -216,6 +216,8 @@ func sellable() -> Array:
 	var keep: Dictionary = preload("res://scripts/items/weapon_upgrade.gd").reserved() if SaveGame.intro_done else {}
 	for e in PlayerData.bag:
 		var it := PlayerData.item(e.id)
+		if SaveGame.intro_done and TreasureMaps.is_map(StringName(str(e.id))):
+			continue      # an X on the map is worth more than its price; sell those by hand
 		var n: int = int(e.count) - int(keep.get(StringName(str(e.id)), 0))
 		if it.kind in SELLABLE_KINDS and it.value > 0 and n > 0:
 			out.append({"id": e.id, "name": it.name, "count": n, "value": it.value * n})

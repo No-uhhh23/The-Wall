@@ -317,6 +317,72 @@ static func dripstone_mesh(list: Array, rng: RandomNumberGenerator) -> ArrayMesh
 	return m.commit(null, true)
 
 
+## Skins rings of points with one smooth surface. rings[j][k], closed round k.
+## `skip`(j, k) leaves a face out, for another material to fill.
+static func skin(tm: TownMesh, rings: Array, key: String, grain := 1.0, skip := Callable()) -> void:
+	var rows := rings.size()
+	var n: int = rings[0].size()
+	var nrm := []
+	for j in rows:
+		var line := []
+		for k in n:
+			var a: Vector3 = (rings[j][(k + 1) % n] as Vector3) - rings[j][(k + n - 1) % n]
+			var b: Vector3 = (rings[mini(j + 1, rows - 1)][k] as Vector3) - rings[maxi(j - 1, 0)][k]
+			line.append(b.cross(a).normalized())
+		nrm.append(line)
+	var girth := 0.0
+	for k in n:
+		girth += (rings[rows / 2][k] as Vector3).distance_to(rings[rows / 2][(k + 1) % n])
+	girth = maxf(round(girth), 1.0)
+	var up := 0.0
+	for j in rows - 1:
+		var step: float = (rings[j][0] as Vector3).distance_to(rings[j + 1][0])
+		for k in n:
+			if skip.is_valid() and skip.call(j, k):
+				continue
+			var i := (k + 1) % n
+			var u0 := girth * k / n      # the bark's own width, so its ribs run straight up
+			var u1 := girth * (k + 1) / n
+			tm.quad(rings[j][k], rings[j][i], rings[j + 1][i], rings[j + 1][k], key,
+				[Vector2(u0, up) * grain, Vector2(u1, up) * grain, Vector2(u1, up + step) * grain, Vector2(u0, up + step) * grain],
+				[nrm[j][k], nrm[j][i], nrm[j + 1][i], nrm[j + 1][k]])
+		up += step
+
+
+## An old stump on ground given by `ground`: roots that are the trunk itself,
+## spreading and going under, a broken rim, a rotten heart.
+static func stump(tm: TownMesh, p: Vector3, r: float, h: float, rng: RandomNumberGenerator, ground: Callable) -> void:
+	const N := 44
+	var ph := rng.randf() * TAU
+	var roots := []
+	for k in 6:
+		roots.append([TAU * k / 6.0 + rng.randfn(0, 0.14), rng.randf_range(0.7, 1.25)])
+	var rings := []
+	for q: Array in [[-0.45, 1.0], [0.0, 1.0], [0.14, 0.62], [0.3, 0.34], [0.55, 0.12], [1.0, 0.0]]:
+		var ring := []
+		for k in N:
+			var a := TAU * k / N
+			var d := Vector3(cos(a), 0, sin(a))
+			var out := r * (0.86 + 0.14 * float(q[1]) + 0.04 * sin(a * 9.0 + ph) + 0.03 * sin(a * 17.0 + ph))
+			for w: Array in roots:
+				out += exp(-pow(wrapf(a - float(w[0]), -PI, PI) / 0.24, 2.0)) * r * (float(w[1]) * float(q[1]) + 0.07)
+			var v := p + d * out
+			v.y = lerpf(float(ground.call(v.x, v.z)), p.y, 1.0 - float(q[1])) + h * float(q[0])
+			if q[0] == 1.0:
+				v.y += h * (0.09 * sin(a * 2.0 + ph) + 0.06 * sin(a * 7.0 + ph) + 0.05 * sin(a * 19.0))
+			ring.append(v)
+		rings.append(ring)
+	skin(tm, rings, "great_bark")
+	var inside := [rings[-1]]
+	for q: Array in [[0.82, -0.05], [0.7, -0.3], [0.0, -0.42]]:
+		var ring := []
+		for k in N:
+			var o: Vector3 = (rings[-1][k] as Vector3) - p
+			ring.append(p + Vector3(o.x * float(q[0]), lerpf(o.y, h, 0.6) + h * float(q[1]), o.z * float(q[0])))
+		inside.append(ring)
+	skin(tm, inside, "bark", 0.6)
+
+
 ## A toadstool: a bent stalk with a skirt, a cap with a rolled rim and gills.
 static func toadstool(tm: TownMesh, p: Vector3, h: float, cap_key: String, rng: RandomNumberGenerator) -> void:
 	var lean := Vector3(rng.randfn(0, 0.13), 0, rng.randfn(0, 0.13)) * h

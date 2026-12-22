@@ -13,6 +13,7 @@ extends RefCounted
 const SHADER := preload("res://art/shaders/herbs.gdshader")
 const VARIANTS := 3
 const RANGE := {"ivy": 140.0, "bush": 110.0}   # others 70
+const SHADE := {"bush": 45.0}      # others 22
 const PETALS := [Color(0.95, 0.62, 0.72), Color(0.98, 0.8, 0.32), Color(0.93, 0.92, 0.86), Color(0.62, 0.5, 0.86),
 	Color(0.9, 0.42, 0.28), Color(0.52, 0.62, 0.92)]
 
@@ -62,6 +63,13 @@ func commit(parent: Node) -> void:
 		mmi.visibility_range_end = RANGE.get(kind, 70.0)
 		mmi.visibility_range_end_margin = 6.0
 		root.add_child(mmi)
+		# their shadow is only seen from close by
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var shade := mmi.duplicate() as MultiMeshInstance3D
+		shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+		shade.visibility_range_end = SHADE.get(kind, 22.0) + mm.get_aabb().size.length() * 0.5
+		shade.visibility_range_end_margin = 0.0
+		root.add_child(shade)
 	_list.clear()
 
 
