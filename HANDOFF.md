@@ -170,6 +170,11 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
 - **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
 - **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
+- **What a town costs** (`tests/town_perf.gd`: draws, triangles and script time from far off to the middle; `tests/town_hitch.gd`: longest
+  frames while it goes up). Rooms are drawn only while their door is open or you are inside (`town_body.gd _open_rooms`). People further
+  than 60 m, or in a shut room, are switched off (`town_life.gd _watch`); walkers glide on meanwhile. People are made one at a time,
+  0.28 s apart, those at work only within 78 m. Letters on signs come ready cut, and the panes that
+  stay when a room is put away ready made, from `models/towns/extras.res`: after `pack.gd` always run `tools/towns/extras.gd`. Sounds are read beside the game while a town goes up.
 - **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
   on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
   kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
@@ -2970,6 +2975,7 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
+- Speeds while riding belong to the mount. Anything that changes the player's own speeds goes through `Adventurer.set_foot_speeds()`, never `walk_speed` / `sprint_speed` directly: in the saddle it waits until they get down. (`SkillRuntime.apply_stats` used to overwrite the gallop on every XP gain, so mounts could not sprint until you remounted.) Test: `tests/mount_sprint_test.gd`, every mount.
 - Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
 - Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
@@ -3781,6 +3787,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
   keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
   `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
+- People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
+  idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
+  ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.

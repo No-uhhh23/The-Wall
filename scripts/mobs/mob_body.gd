@@ -196,9 +196,13 @@ static func _bend(bends: Dictionary, key: String) -> Vector3:
 	return Vector3(b[0], b[1], b[2])
 
 
+func in_view() -> bool:
+	return not _view.is_inside_tree() or _view.is_on_screen()
+
+
 ## Copies the pivots into the skin. Nobody looking: a few times a second.
 func follow(always := false) -> void:
-	if not always and _view.is_inside_tree() and not _view.is_on_screen():
+	if not always and not in_view():
 		_skip = (_skip + 1) % 12
 		if _skip != 0:
 			return
