@@ -29,6 +29,8 @@ var look: CharacterLook
 var move_intent: Vector3 = Vector3.ZERO   # world-space direction, length 0..1
 var wants_jump: bool = false
 var wants_sprint: bool = false
+## The Mount being ridden, or null. It owns the speeds until you get down.
+var mount: Node3D = null
 var wants_rise: bool = false                # jump held: swim upward
 ## Mounts that fly or climb walls (scripts/mounts/) turn gravity off while they do.
 var gravity_scale: float = 1.0
@@ -202,6 +204,17 @@ func _physics_process(delta: float) -> void:
 		velocity /= _lod
 	else:
 		move_and_slide()
+
+
+## Sets how fast this person walks and runs on their own feet (level, skills,
+## buffs, rings). In the saddle the animal's speeds stay, and these wait for
+## the moment they get down.
+func set_foot_speeds(walk: float, sprint: float) -> void:
+	if mount and is_instance_valid(mount):
+		mount.keep_foot_speeds(walk, sprint)
+		return
+	walk_speed = walk
+	sprint_speed = sprint
 
 
 ## Cheap stuck detection: if we try to walk but barely move, raycast for a free
