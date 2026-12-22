@@ -32,6 +32,12 @@ static var _meshes := {}
 static var _points := {}      # kind -> [points, weights, middles] of its patch
 
 
+## The carved face of the town's stone, on every paving stone.
+static func _dress(mat: ShaderMaterial) -> void:
+	for k: String in ["face_relief", "face_paint"]:
+		mat.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
+
+
 static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Cobbles"
@@ -51,6 +57,7 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 		var ch: int = KINDS[kind][0]
 		var mat := ShaderMaterial.new()
 		mat.shader = SHADER
+		_dress(mat)
 		mat.set_shader_parameter("mask_tex", mask)
 		mat.set_shader_parameter("height_tex", heights)
 		mat.set_shader_parameter("mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ))
@@ -90,6 +97,7 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 					root.add_child(mi)
 	var mix := ShaderMaterial.new()
 	mix.shader = SHADER
+	_dress(mix)
 	for e: Array in [["mask_tex", mask], ["height_tex", heights], ["band_tex", band_tex], ["in_band", true], ["range_end", RANGE],
 			["mask_rect", Vector4(TownGround.X0 - 0.5, TownGround.Z0 - 0.5, TownGround.SX, TownGround.SZ)]]:
 		mix.set_shader_parameter(e[0], e[1])
