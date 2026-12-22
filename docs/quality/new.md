@@ -60,10 +60,10 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | market stalls | todo | | good (relics sign hard to read in shade) |
-| cave entrance and water | todo | | good; giant ribs at the mouth still too smooth |
+| cave entrance and water | todo | | good |
 | carcasses | todo | | good |
 | weather | todo | | good |
 | structures beyond | todo | | |
-| clover, leaves and pebbles | todo | | |
+| clover, leaves and pebbles | todo | | good |
 | men's heads | todo | | good; open helm edge in profile left |
 | Lily's customers | todo | | |

@@ -96,9 +96,9 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | The Wall: rock face | todo | | |
 | The Wall: spikes, relics and carvings | todo | | |
 | Storm over the Wall | todo | | |
-| Cave mouth and transition | todo | | good; ribs still too smooth |
+| Cave mouth and transition | todo | | good |
 | Cave halls | todo | | |
-| Cave water | todo | | good; pool rim has straight edges |
+| Cave water | todo | | good |
 | Cave doorways (16) | todo | | |
 | View off the cliff | todo | | |
 | Sky, sun, moon and stars | todo | | |
