@@ -1,29 +1,27 @@
 extends RefCounted
-## Small sounds made in code, once, on a worker thread: footsteps for every
-## kind of ground, landings, a heartbeat, rain, wind and thunder.
+## Footsteps: step(surface), real recordings for every kind of ground.
+## And small sounds made in code, once, on a worker thread: a heartbeat, rain,
+## wind, thunder, hooves, wings.
 ## Real recordings win: res://audio/foley/<name>.ogg or .wav.
 ## Preload it: const Foley := preload("res://scripts/polish/foley.gd")
 
 const RATE := 22050
-const TAKES := 5
-## surface: [length s, low cut Hz, high cut Hz, grains, thud Hz, thud level, level]
+const WATER := "res://audio/water/step_%d.ogg"
+## Every kind of ground there are recorded steps for (audio/foley/steps, made by
+## tools/sfx/steps/build.py, all equally loud): how loud it is in the game, dB.
+## Soft ground is quiet, hard ground carries. ground_underfoot.gd names them.
 const GROUND := {
-	"grass": [0.17, 700.0, 4200.0, 26, 78.0, 0.35, 0.5],
-	"dirt": [0.14, 250.0, 2400.0, 18, 85.0, 0.6, 0.6],
-	"leaves": [0.22, 1400.0, 7000.0, 34, 75.0, 0.3, 0.6],
-	"stone": [0.11, 500.0, 5200.0, 7, 150.0, 0.5, 0.6],
-	"wood": [0.16, 150.0, 1500.0, 4, 125.0, 1.0, 0.75],
-	"sand": [0.22, 500.0, 3000.0, 60, 65.0, 0.25, 0.5],
-	"snow": [0.24, 900.0, 3600.0, 40, 90.0, 0.35, 0.7],
-	"mud": [0.24, 120.0, 1300.0, 12, 70.0, 0.6, 0.7],
-	"ash": [0.2, 300.0, 1800.0, 50, 60.0, 0.4, 0.5],
-	"glass": [0.2, 2600.0, 9000.0, 16, 140.0, 0.3, 0.5],
-	"water": [0.34, 300.0, 3200.0, 22, 60.0, 0.3, 0.8],
+	"grass": -3.0, "straw": -2.5, "dirt": -2.0, "leaves": -2.5, "forest": -2.5, "gravel": -2.0,
+	"cobble": -1.0, "stone": -1.0, "rock": -1.0, "wood": -1.0, "bridge": 0.0, "carpet": -5.0,
+	"snow": -2.0, "ice": -2.5, "sand": -4.0, "mud": -2.5, "ash": -4.0, "glass": -4.0,
+	"bone": -2.5, "metal": -2.0, "water": -2.0,
 }
 
 static var _cache: Dictionary = {}
 static var _mutex := Mutex.new()
 static var _task := -1
+static var _takes: Dictionary = {}    # surface -> its recorded steps
+static var _left: Dictionary = {}     # surface -> takes not heard since the last shuffle
 
 
 static func warm() -> void:
@@ -31,9 +29,8 @@ static func warm() -> void:
 		return
 	_task = WorkerThreadPool.add_task(func() -> void:
 		for g: String in GROUND:
-			for k in TAKES:
-				stream("step_%s_%d" % [g, k])
-		for n: String in ["heart", "land", "rain", "wind", "thunder_0", "thunder_1", "bell", "hoof", "wing"]:
+			_steps(g)
+		for n: String in ["heart", "rain", "wind", "thunder_0", "thunder_1", "bell", "hoof", "wing"]:
 			stream(n))
 
 
@@ -43,7 +40,44 @@ static func finish() -> void:
 		_task = -2
 	_mutex.lock()
 	_cache.clear()
+	_takes.clear()
+	_left.clear()
 	_mutex.unlock()
+
+
+## The next footfall on a surface. Goes through all its takes in a new order
+## each round, so none is heard twice in a row.
+static func step(surface: String) -> AudioStream:
+	var takes := _steps(surface if GROUND.has(surface) else "dirt")
+	if takes.is_empty():
+		return null
+	var left: Array = _left.get(surface, [])
+	if left.is_empty():
+		var last: Variant = _left.get(surface + "/last")
+		left = range(takes.size())
+		left.shuffle()
+		if left[-1] == last and left.size() > 1:
+			left.push_front(left.pop_back())
+		_left[surface] = left
+	var k: int = left.pop_back()
+	_left[surface + "/last"] = k
+	return takes[k]
+
+
+static func _steps(surface: String) -> Array:
+	_mutex.lock()
+	var got: Variant = _takes.get(surface)
+	_mutex.unlock()
+	if got != null:
+		return got
+	var list := []
+	var path := WATER if surface == "water" else "res://audio/foley/steps/" + surface + "_%d.ogg"
+	while ResourceLoader.exists(path % list.size()):
+		list.append(load(path % list.size()))
+	_mutex.lock()
+	_takes[surface] = list
+	_mutex.unlock()
+	return list
 
 
 static func stream(name: String) -> AudioStream:
@@ -74,46 +108,14 @@ static func bus() -> StringName:
 static func _make(name: String) -> AudioStreamWAV:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = name.hash()
-	if name.begins_with("step_"):
-		return _step(rng, GROUND.get(name.split("_")[1], GROUND.dirt))
 	match name:
 		"heart": return _heart()
 		"bell": return _bell()
 		"hoof": return _hoof(rng)
 		"wing": return _wing(rng)
-		"land": return _step(rng, [0.3, 120.0, 1400.0, 10, 55.0, 1.6, 0.9])
 		"rain": return _loop(rng, 5.0, 900.0, 7500.0, 0.0, 420)
 		"wind": return _loop(rng, 9.0, 130.0, 620.0, 0.75, 0)
 	return _thunder(rng)
-
-
-## A footfall: many tiny grains of filtered noise over a soft thud.
-static func _step(rng: RandomNumberGenerator, g: Array) -> AudioStreamWAV:
-	var n := int(float(g[0]) * RATE)
-	var out := PackedFloat32Array()
-	out.resize(n)
-	var env := PackedFloat32Array()
-	env.resize(n)
-	for k in int(g[3]):
-		# Heel, then the roll onto the toes.
-		var at := int(pow(rng.randf(), 1.7) * 0.75 * n)
-		var lvl := rng.randf_range(0.25, 1.0) * (1.0 - float(at) / n)
-		var dec := rng.randf_range(250.0, 900.0)
-		for i in range(at, mini(at + 400, n)):
-			env[i] += lvl * exp(-float(i - at) * dec / RATE)
-	var lo := 0.0
-	var hi := 0.0
-	var ka := 1.0 - exp(-TAU * float(g[2]) / RATE)
-	var kb := 1.0 - exp(-TAU * float(g[1]) / RATE)
-	var ph := 0.0
-	for i in n:
-		var w := rng.randf_range(-1.0, 1.0)
-		hi += (w - hi) * ka
-		lo += (hi - lo) * kb
-		var t := float(i) / RATE
-		ph += TAU * float(g[4]) * (1.0 + 0.8 * exp(-t * 60.0)) / RATE
-		out[i] = (hi - lo) * minf(env[i], 1.6) + sin(ph) * exp(-t * 38.0) * float(g[5]) * 0.5
-	return _wav(out, float(g[6]), false)
 
 
 static func _heart() -> AudioStreamWAV:

@@ -1904,7 +1904,15 @@ finely in Python, its light baked with Cycles, and the game only shows it.
 - **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
   `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
   cave leave the rock out (render layer 20) and light only people and doorways
-  (`LIT_LAYER`, 19). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+  (`LIT_LAYER`, 19; people: next point). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+- **People** (`cave_people_light.gd`, Dec 22; Noah saw Lily midnight blue before bright rock): two soft
+  lights at the player, mixed from the baked light where they stand (`models/cave/people_light.res`,
+  written by `tools/cave/people_light.gd`, which `pack.gd` runs), leave out rock and doorways. The
+  sky's ambient light is swapped for the cave's `dark`. Lanterns' real lights now reach only doorways.
+  Only the ground round the player is right: someone else more than about 9 m away gets the ambient light only.
+  Check: `cave_shots.gd -- <out> p_hall,p_crack 12,19.2,21 lily` with `--rendering-method forward_plus`.
+- **No mirrored or smeared rock** (`cave_rock`): side planes turn with the wall (`turn`), planes seen edge on
+  are left out (`real`), loose ground stays off steep rock.
 - **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
   `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
   distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).
@@ -2502,11 +2510,22 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
   after DayNight (process_priority 100) and multiplies DayNight's values relative
   to `NEUTRAL`, so nights stay dark. It never moves the sun. `_base/_put` stop
   tints from piling up when nothing resets them each frame.
+- **Rocks (Dec 22), `beyond_rocks.gd` (`BeyondRocks`)**: all loose stones, boulders,
+  outcrops, stone stacks (SPIRE) and basalt columns. Stones are spheres cut by random
+  fracture planes in three cuts (WORN, SPLIT, SLAB; `CUTS` picks per region); basalt
+  is a Voronoi packing split into chipped drums, only the visible parts built. All
+  wear `rock_prop_pbr` through `BeyondRocks.material("pebble"|"boulder"|"basalt")`:
+  `ground_match` pulls the stone's brightness to the region's ground, `bury_height`
+  heaps that ground up its foot, UV.x darkens cracks, UV.y varies each piece (all off
+  by default for the shader's other users). Pebbles have a plain far mesh past 26 m,
+  the rest engine LODs: fewer triangles than before in the same views, about 6% more draw calls.
+  Pictures: `tests/rock_gallery.gd` (every mesh, 20 s), `tests/rock_shots.gd` (in the
+  land, by region and kind). `BeyondShapes.basalt` and `stone_stack` are gone.
 - `beyond_groundcover.gd` (`BeyondGroundCover.attach(scene, clearings)`): grass,
   flowers, ferns, reeds on shores, mushrooms and pebbles in 24 m cells within 84 m
   of the player, built one cell per frame. No collision.
 - `beyond_scatter.gd`: `_meshes[kind]` is now an Array of variants (item key =
-  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 3 boulders; new
+  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 9 boulders (BeyondRocks); new
   OUTCROP (rock slabs on slopes, `OUTCROP_CHANCE`) and LOG (fallen trunks).
 - `art/lighting/env_beyond_day.tres`: aerial perspective 0.65, sun scatter 0.45.
 - Test: `tests/beyond_polish_test.gd` (headless). Not checked visually (headless
@@ -2526,10 +2545,8 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
   profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
   (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
-  2 agave), `ribcage` (half-buried giant bones), `basalt` (hex-packed columns with
-  cooling joints and tilted tops), `lava_vent` (slag cone, glowing crater pool, lava
-  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays),
-  `stone_stack` (leaning stacked layers; replaces the old tapered SPIRE), `pool` (ragged
+  2 agave), `ribcage` (half-buried giant bones), `lava_vent` (slag cone, glowing crater pool, lava
+  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays), `pool` (ragged
   flat water with lily pads). NOTE lathe winding: front faces are clockwise; it was
   inverted once (looked hollow).
 - `BeyondScatter`: new kinds HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE,
@@ -2862,8 +2879,17 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
 ## Polish pack (Dec 18, `scripts/polish/`)
 
 `polish.gd` `attach()` is called by Essentials in both play scenes.
-- `foley.gd`: sounds made in code on a worker thread (footsteps for 11 kinds of ground,
-  landing, heartbeat, rain, wind, thunder). `res://audio/foley/<name>.ogg|wav` wins.
+- `foley.gd`: `step(surface)` gives the next recorded footfall (21 surfaces, 5-8 takes each, never the
+  same twice running) and `GROUND` is how loud each is; also sounds made in code on a worker thread
+  (heartbeat, rain, wind, thunder, hooves). `res://audio/foley/<name>.ogg|wav` wins.
+- Footstep recordings (Dec 22, Noah: each thing you walk on its own sound, high quality, not too loud):
+  `audio/foley/steps/<surface>_<n>.ogg`, all equally loud, built by `tools/sfx/steps/build.py`,
+  credits beside them. To change one surface, swap its source there and run the script for it alone.
+- `ground_underfoot.gd` says what a body stands on: water, rugs (`Underfoot.patch`), then the material
+  each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
+  material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
+  needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.
 - `weather.gd` (beyond only, child of Atmosphere): a spell every 4 to 9 minutes, 2 to 4 minutes

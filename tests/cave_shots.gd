@@ -1,7 +1,9 @@
 extends SceneTree
 ## Pictures of the caves behind the Wall without the outpost round them (~1 min).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 1280x720 \
-##     --path . --script res://tests/cave_shots.gd -- <out dir> <view,view|all> [hour]
+##     --path . --script res://tests/cave_shots.gd -- <out dir> <view,view|all> [hour,hour] [who|lily]
+## "lily" stands Lily (lit by the real day and night) 3 m before the camera: does she sit in the
+## rock's light? (Views p_*; Vulkan shows people as the PC does: --rendering-method forward_plus.)
 
 const VIEWS := {      # camera, looking at (cave space: floor about 1.3)
 	"enter": [Vector3(0.5, 3.4, -352), Vector3(0, 5.5, -395)],
@@ -31,6 +33,12 @@ const VIEWS := {      # camera, looking at (cave space: floor about 1.3)
 	"t25": [Vector3(48, 3.2, -468), Vector3(76, 3.0, -478)],
 	"t36": [Vector3(-14, 3.2, -522), Vector3(9, 3.5, -538)],
 	"spur": [Vector3(-15, 3.2, -614), Vector3(-34, 3.0, -614)],
+	"p_crack": [Vector3(3, 3.0, -352), Vector3(9, 3.2, -345)],
+	"p_hall": [Vector3(8, 3.0, -379), Vector3(18, 3.2, -376)],
+	"p_door0": [Vector3(-3, 3.0, -334), Vector3(-10, 3.0, -339)],
+	"p_west": [Vector3(-50, 3.0, -424), Vector3(-44, 3.2, -432)],
+	"p_low": [Vector3(-34, 3.0, -495), Vector3(-42, 3.2, -492)],
+	"p_red": [Vector3(66, 3.4, -528), Vector3(58, 3.4, -520)],
 	"mouth": [Vector3(2, 3.0, -285), Vector3(0, 12, -330)],
 }
 
@@ -40,7 +48,8 @@ func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	var only: Array = VIEWS.keys() if args[1] == "all" else Array(args[1].split(","))
 	WorldTime.frozen = true
-	WorldTime.set_time(2, float(args[2]) if args.size() > 2 else 11.0)
+	var hours := Array((args[2] if args.size() > 2 else "11").split(",")).map(func(h: String) -> float: return float(h))
+	WorldTime.set_time(2, hours[0])
 	RenderingServer.render_loop_enabled = false
 	var world := Node3D.new()
 	root.add_child(world)
@@ -76,19 +85,39 @@ func _initialize() -> void:
 	cap.height = 1.8
 	who.mesh = cap
 	world.add_child(who)
+	var lily: CharacterLook = null
+	if args.size() > 3 and args[3] == "lily":
+		lily = CharacterLook.new()
+		lily.is_lily = true
+		lily.class_id = "apothecary"
+		lily.show_cloak = false
+		lily.add_to_group("players")
+		world.add_child(lily)
+		DayNight.attach(world)
+		for i in 10:
+			await process_frame
 	for k: String in only:
 		var v: Array = VIEWS[k]
 		cam.global_position = v[0]
 		cam.look_at(v[1])
 		var at: Vector3 = v[0] + (v[1] - v[0]) * Vector3(1, 0, 1) * 0.35
+		if lily:
+			at = v[0] + ((v[1] - v[0]) * Vector3(1, 0, 1)).normalized() * 3.0
 		var hit := world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, 5, at.z), Vector3(at.x, -4, at.z)))
-		who.visible = args.size() > 3 and not hit.is_empty()
+		who.visible = args.size() > 3 and lily == null and not hit.is_empty()
 		if who.visible:
 			who.position = hit.position + Vector3.UP * 0.9
-		for i in 4:
-			await process_frame
-		RenderingServer.force_draw(false)
-		RenderingServer.force_draw(false)
-		root.get_texture().get_image().save_jpg(args[0] + "/%s.jpg" % k, 0.92)
+		if lily and not hit.is_empty():
+			lily.global_position = hit.position
+			lily.rotation.y = atan2(at.x - cam.position.x, at.z - cam.position.z)
+			cam.global_position.y = hit.position.y + 1.5
+			cam.look_at(hit.position + Vector3.UP * 1.1)
+		for h: float in hours:
+			WorldTime.set_time(2, h)
+			for i in 5:
+				await process_frame
+			RenderingServer.force_draw(false)
+			RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg(args[0] + ("/%s.jpg" % k if hours.size() == 1 else "/%s_%s.jpg" % [k, h]), 0.92)
 		print(k)
 	OS.kill(OS.get_process_id())

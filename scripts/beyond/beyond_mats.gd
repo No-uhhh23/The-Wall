@@ -184,10 +184,12 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 			var cs := CollisionShape3D.new()
 			cs.shape = shapes[i][0]
 			cs.transform = shapes[i][1]
+			TownMesh.Underfoot.tag(cs, shapes[i][2])
 			body.add_child(cs)
 			if i % 16 == 15:
 				await Pace.rest("%s: shapes" % node_name)
 	# little plants and clay pots placed with tm.herb() / tm.pot()
+	tm.commit_rugs(parent)
 	tm.herbs.commit(parent)
 	tm.pottery.commit(parent, node_name)
 	tm.herbs = TownMesh.Herbs.new()
@@ -226,8 +228,10 @@ static func _commit_with(tm: TownMesh, parent: Node, node_name: String, cast_sha
 			var cs := CollisionShape3D.new()
 			cs.shape = sh[0]
 			cs.transform = sh[1]
+			TownMesh.Underfoot.tag(cs, sh[2])
 			body.add_child(cs)
 		parent.add_child(body)
+	tm.commit_rugs(parent)
 	tm._surfaces.clear()
 	tm._shapes.clear()
 	return mi
