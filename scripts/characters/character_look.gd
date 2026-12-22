@@ -488,6 +488,9 @@ func _anim_interval() -> int:
 		return 1
 	var at := global_position + Vector3(0, 1.0, 0)
 	var d2 := cam.global_position.distance_squared_to(at)
+	var who := get_parent() as Adventurer
+	if who:
+		who.size_name(sqrt(d2))
 	if d2 < 36.0:
 		return 1
 	_offscreen = not cam.is_position_in_frustum(at)

@@ -77,6 +77,16 @@ func _ready() -> void:
 	_stuck_check_pos = global_position
 
 
+const NAME_NEAR := 6.0     # nearer than this a name stays the same size on the screen instead of growing
+
+
+## CharacterLook tells how far the camera is.
+func size_name(seen_from: float) -> void:
+	var s := clampf(seen_from / NAME_NEAR, 0.08, 1.0)
+	if absf(_name_label.scale.x - s) > 0.01:
+		_name_label.scale = Vector3.ONE * s
+
+
 ## Swaps the placeholder capsule for the class body (CharacterLook).
 ## body_color is no longer used for the body; kept so old callers still work.
 func _setup_look() -> void:
