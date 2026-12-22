@@ -723,8 +723,14 @@ func _notify_combat(slot: String) -> void:
 				health.set("resistances", res)
 
 
+static var _classes := {}      # name -> script: asking for the whole list takes long
+
+
 static func _global_class(cls: String) -> Script:
-	for c in ProjectSettings.get_global_class_list():
-		if c["class"] == cls:
-			return load(c["path"])
-	return null
+	if not _classes.has(cls):
+		_classes[cls] = null
+		for c in ProjectSettings.get_global_class_list():
+			if c["class"] == cls:
+				_classes[cls] = load(c["path"])
+				break
+	return _classes[cls]
