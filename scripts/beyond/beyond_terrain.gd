@@ -79,9 +79,13 @@ func _build_half(north: bool) -> void:
 	var made: Array = []
 	made.resize(count)
 	await Pace.on_worker(func() -> void:
+		var lock := Mutex.new()   # one array filled from many threads
 		var job := func(k: int) -> void:
 			var i := first + k
-			made[k] = chunk_arrays(i % BLOCKS * BLOCK, i / BLOCKS * BLOCK, LOD_STEPS[-1], CHUNK_CELLS * BLOCK)
+			var arrays := chunk_arrays(i % BLOCKS * BLOCK, i / BLOCKS * BLOCK, LOD_STEPS[-1], CHUNK_CELLS * BLOCK)
+			lock.lock()
+			made[k] = arrays
+			lock.unlock()
 		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, count, -1, true, "terrain blocks")),
 		"terrain: far land")
 	for k in count:

@@ -110,8 +110,8 @@ func _build() -> void:
 		await step.call()
 		await Pace.rest("castle: " + String(step.get_method()))
 	await BeyondMats.commit_paced(tm, root, "Castle")
-	await BeyondMats.commit_paced(fd, root, "CastleFine")
-	await BeyondMats.commit_paced(ins, root, "CastleRooms")
+	await BeyondMats.commit_paced(fd, root, "CastleFine", false)
+	await BeyondMats.commit_paced(ins, root, "CastleRooms", false)
 	_near_only("CastleFine", FINE_RANGE, true)
 	_near_only("CastleRooms", ROOM_RANGE, false)
 	if not tm.plants.is_empty():
