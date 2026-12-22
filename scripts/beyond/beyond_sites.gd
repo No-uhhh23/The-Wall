@@ -647,9 +647,9 @@ func _steps(door: Vector3, yaw: float, drop: float) -> void:
 	var rise := drop / n
 	tm.push_at(door - Vector3(0, drop, 0), yaw)
 	for k in n:
-		var y := drop - (k + 1) * rise
-		TownMesh.Stones.block(tm, Vector3(rng.randf_range(-0.05, 0.05), y + rise * 0.5 + (k * rise * 0.5), -0.3 + k * 0.42 - 0.1),
-			Vector3(1.9 + rng.randf_range(-0.1, 0.2), rise * (k + 1), 0.5), "stone_warm_cut", Vector3(0, rng.randfn(0, 2.0), 0), 3)
+		var top := drop - k * rise
+		TownMesh.Stones.block(tm, Vector3(rng.randf_range(-0.05, 0.05), top * 0.5 - 0.12, -0.3 + k * 0.42 - 0.1),
+			Vector3(1.75 + k * 0.12 + rng.randf_range(-0.1, 0.1), top + 0.24, 0.5), "stone_warm_cut", Vector3(0, rng.randfn(0, 2.0), 0), 3)
 	var run := n * 0.42 + 0.2
 	var ramp := BoxShape3D.new()
 	ramp.size = Vector3(2.0, 0.2, sqrt(run * run + drop * drop))

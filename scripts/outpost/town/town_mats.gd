@@ -63,6 +63,7 @@ const SURFACES := {
 	"boards_grey": [P.PLANKS, Color(0.55, 0.5, 0.44), Color(0.22, 0.2, 0.18), Vector2(2.6, 0.22), {}],
 	"boards_blue": [P.PLANKS, Color(0.36, 0.5, 0.6), Color(0.15, 0.18, 0.22), Vector2(2.6, 0.22), {"alt_color": Color(0.55, 0.6, 0.62), "alt_amount": 0.4}],
 	"boards_red": [P.PLANKS, Color(0.6, 0.27, 0.2), Color(0.2, 0.1, 0.08), Vector2(2.6, 0.22), {"alt_color": Color(0.62, 0.45, 0.38), "alt_amount": 0.35}],
+	"boards_barn": [P.PLANKS, Color(0.35, 0.195, 0.16), Color(0.17, 0.11, 0.09), Vector2(2.6, 0.22), {"alt_color": Color(0.47, 0.41, 0.35), "alt_amount": 0.75}],   # red paint, half gone to bare grey wood
 	# timber, floors, furniture
 	"timber": [P.PLANKS, Color(0.36, 0.24, 0.16), Color(0.18, 0.12, 0.08), Vector2(3.0, 0.3), {"gap_width": 0.0}],
 	"timber_old": [P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}],   # beams greyed by rain

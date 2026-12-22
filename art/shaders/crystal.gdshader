@@ -65,16 +65,29 @@ void fragment() {
 	}
 	vec3 c = mix(deep.rgb, body.rgb, smoothstep(0.0, 0.75, h * 0.7 + facet * 0.45));
 	c = mix(c, bright.rgb, clamp(inside * 0.42 * (0.4 + h), 0.0, 0.6));
-	c = mix(c, bright.rgb, fres * 0.55);
+	c = mix(c, bright.rgb, fres * 0.4);
 	c *= 0.55 + 0.75 * facet;
+	// Depth: the skin is dark glass, and the light sits in the heart of the
+	// stone, seen where you look straight in; it wanders behind the facets as
+	// you pass. The foot is milky with trapped bubbles and old growth.
+	float into = clamp(dot(nn, VIEW), 0.0, 1.0);
+	float heart = smoothstep(0.35, 0.95, into) * smoothstep(0.22, 0.74, sn_noise(vec2(dot(p + dir * 1.1, vec3(0.8, 0.12, 0.7)), p.y * 0.13 + v_id)));
+	if (faceted) {
+		heart *= smoothstep(0.0, 0.32, min(UV.x, 1.0 - UV.x) + 0.08);
+	}
+	heart *= smoothstep(1.02, 0.55, h);
+	float milk = smoothstep(0.42, 0.06, h + (sn_noise(p.xz * 1.6 + p.y * 1.1 + dir.xz * 0.6) - 0.5) * 0.34) * (0.45 + 0.75 * sn_noise(p.xy * 3.1 + p.z * 2.3 + dir.xy));
+	c = mix(c, deep.rgb * (0.7 + 0.6 * facet), 0.72 * (1.0 - heart) * (1.0 - inside * 0.6) * (1.0 - fres));
+	c = mix(c, mix(body.rgb, bright.rgb, 0.55), heart * 0.8);
+	c = mix(c, mix(body.rgb, vec3(dot(bright.rgb, vec3(0.33))), 0.6) * (0.5 + 0.5 * facet), clamp(milk, 0.0, 1.0) * 0.7);
 	// Etched skin is pale and cloudy; ribs shade; the root stands in its own
 	// dust and earth.
 	c = mix(c, mix(body.rgb, bright.rgb, 0.45) * (0.55 + 0.6 * facet), etched * 0.22);
 	c *= 1.0 + ribs * 0.10 * close;
 	float root = faceted ? 1.0 - smoothstep(0.02, 0.16, h + (sn_noise(v_o.xz * 2.0 + v_o.y) - 0.5) * 0.12) : 0.0;
 	c = mix(c, deep.rgb * 0.5 + vec3(0.09, 0.08, 0.08), root * 0.75);
-	ALBEDO = c * 0.6;
-	EMISSION = c * glow * (0.28 + 0.62 * h + 0.35 * inside) * (1.0 - 0.8 * root) + bright.rgb * edge * (0.18 + 0.4 * facet) * glow * (1.0 - root);
+	ALBEDO = c * 0.5;
+	EMISSION = c * glow * (0.22 + 0.45 * h + 0.35 * inside + 0.55 * heart) * (1.0 - 0.45 * clamp(milk, 0.0, 1.0)) * (1.0 - 0.8 * root) + bright.rgb * edge * (0.18 + 0.4 * facet) * glow * (1.0 - root);
 	ROUGHNESS = mix(0.1, 0.55, max(etched, root));
 	SPECULAR = 0.6;
 	RIM = 0.0;
