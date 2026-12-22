@@ -16,6 +16,8 @@ const LIT_LAYER := 1 << 18      ## things in the cave that take the small real l
 const DIR := "res://models/cave/"
 const MOUTH_Z := -314.0         ## the pieces of rock that end before this stand partly in daylight
 const DAYLIT := &"cave_daylit"
+const DEEP_Z := -345.0          ## rock that ends before this can't be made out from the town...
+const TOWN_Z := -150.0          ## ...which starts here: it isn't drawn from there
 const LAMP := Color(1.0, 0.62, 0.30)
 const DAY := Color(1.0, 0.95, 0.84)
 const MOON := Color(0.36, 0.52, 0.95)
@@ -27,6 +29,8 @@ var _beams: Array[ShaderMaterial] = []
 var _flames: Array[OmniLight3D] = []
 var _sky_lights: Array[Light3D] = []
 var _t := 0.0
+var _deep: Array[MeshInstance3D] = []
+var _deep_on := true
 var _people: CavePeopleLight
 
 
@@ -59,6 +63,8 @@ func build(body: StaticBody3D) -> void:
 			mi.layers = CAVE_LAYER | 1
 			mi.add_to_group(DAYLIT)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
+		if mi.get_aabb().end.z < DEEP_Z:
+			_deep.append(mi)
 	add_child(model)
 	await Pace.rest("cavern: model in")
 	var solid: Node3D = got[1]
@@ -99,6 +105,11 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
+	var near := cam.global_position.z < TOWN_Z
+	if near != _deep_on:
+		_deep_on = near
+		for mi in _deep:
+			mi.visible = near
 	_fog(cam)
 	if cam.global_position.z > WallCavern.FACE_Z + 30.0:
 		return

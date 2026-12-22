@@ -453,6 +453,11 @@ func _do_backstep(rig: Node3D) -> void:
 		_end_seq()
 
 
+## How a dying body lies on level ground, before the slope tilts it (for GroundRest).
+static func level(rig: Node3D) -> Transform3D:
+	return rig.get_meta(&"level", rig.transform)
+
+
 func _do_death(rig: Node3D) -> void:
 	# Which way to fall: away from the killing blow.
 	var push := -_seq_dir
@@ -508,7 +513,12 @@ func _do_death(rig: Node3D) -> void:
 	var b := Basis(axis, ang if back else -ang)
 	# Lying flat the body's back (or chest) is ~0.13 m thick: lift it so nothing sinks in.
 	var lift := Vector3(0, 0.12 * fall, 0)
-	rig.transform = Transform3D(b, pivot - b * pivot + lift + Vector3(0, -sink, 0))
+	var level := Transform3D(b, pivot - b * pivot + lift + Vector3(0, -sink, 0))
+	rig.set_meta(&"level", level)
+	var rest: GroundRest = combatant.get("rest") if combatant else null
+	if rest and rest.body.is_inside_tree():      # on a slope: lie along it
+		level = Transform3D(rest.local_tilt(), Vector3(0, rest.local_lift(), 0)) * level
+	rig.transform = level
 
 
 # --- waking in the Moonwell ---------------------------------------------------

@@ -144,7 +144,7 @@ func _draw(root: Node3D, list: Array, mesh: Mesh, mid: Vector3, from: float, to:
 	mi.material_override = TownMats.get_mat("drystone")
 	mi.visibility_range_begin = from
 	mi.visibility_range_end = to
-	if from >= MID:
+	if from >= NEAR:      # (its soil and the near stones cast it up close)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 
