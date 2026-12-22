@@ -217,6 +217,7 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = node_name
 		mi.mesh = am
+		TownMesh.cast_as_one(mi, surfaces)
 		parent.add_child(mi)
 		await Pace.rest("%s: mesh" % node_name)
 		if not is_instance_valid(parent):

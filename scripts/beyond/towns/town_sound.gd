@@ -37,6 +37,20 @@ var _next: Array = []           # seconds left, for each of NOW_AND_THEN
 var _t := 0.0
 
 
+## Everything a town plays, to be read beforehand and beside the game.
+static func files(id: String) -> Array:
+	var out := []
+	if DisplayServer.get_name() == "headless":
+		return out
+	for b: Array in BEDS[id]:
+		if not out.has(DIR % b[0]):
+			out.append(DIR % b[0])
+	for n: Array in NOW_AND_THEN[id]:
+		for f: String in n[0]:
+			out.append(DIR % f)
+	return out
+
+
 func _ready() -> void:
 	if DisplayServer.get_name() == "headless":
 		set_process(false)

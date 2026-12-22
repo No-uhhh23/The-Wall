@@ -17,6 +17,20 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
+**Made cheaper (Dec 22 evening).** Draws at noon in the cloud: hall 3,051 -> about 1,200 (3.96M -> 2.04M triangles), road
+2,610 -> 2,329, door 2,705 -> 2,319; longest frame while it is built 902 ms -> 118 ms. How: `_open_hall` draws the hall only
+where `_looks_in` says one can look into it; `_shut_out` leaves out the land and the wave's outside where `_sealed` says no
+mouth of the road is in sight (keep the sun: the grass needs its light, so only its shadow casters are cut to the walls);
+the noon lamp casts only from INSIDE_LAYER, and `_let_cast` puts the player on it. `unfallen_test` `_sights` checks with
+thousands of lines that nothing left out can be seen: run it after moving a wall, the road or a house.
+Files are read one after the other with `_loaded`: all at once they fill every core and the frame waits.
+
+**One shadow for a whole house.** `TownMesh.one_shadow = true` (or `TownMesh.cast_as_one(mesh_instance, surfaces)`) makes a
+building cast from one merged shape, a child called "Shadow", instead of once per material. Used by town buildings, the town's
+plaza, market, districts and nature meshes, castles, sites, small places and secret places: 33 to 40% fewer draws at a castle,
+pictures the same. Whoever changes such a mesh's layers or visibility range has to do the same to "Shadow", and must
+not turn its cast_shadow off (it would be drawn): hide or free it.
+
 The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
 - `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.
 - Shape: a long shoulder rises to a crest that curls to the south-east, so it reads as a wave from the south. After reshaping run `wave.py`, `inside.py`, `place.py` (moves the crest house, the ride and the landing onto the new shape), then `pack.gd`; see `tools/unfallen/README.md`.
@@ -156,6 +170,11 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
 - **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
 - **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
+- **What a town costs** (`tests/town_perf.gd`: draws, triangles and script time from far off to the middle; `tests/town_hitch.gd`: longest
+  frames while it goes up). Rooms are drawn only while their door is open or you are inside (`town_body.gd _open_rooms`). People further
+  than 60 m, or in a shut room, are switched off (`town_life.gd _watch`); walkers glide on meanwhile. People are made one at a time,
+  0.28 s apart, those at work only within 78 m. Letters on signs come ready cut, and the panes that
+  stay when a room is put away ready made, from `models/towns/extras.res`: after `pack.gd` always run `tools/towns/extras.gd`. Sounds are read beside the game while a town goes up.
 - **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
   on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
   kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
@@ -2934,6 +2953,7 @@ This replaces the MobRig bodies described in the Mounts section above.
   - `CharacterLook.seat_pitch`, so the rider leans with the mount about the hips.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
+- Speeds while riding belong to the mount. Anything that changes the player's own speeds goes through `Adventurer.set_foot_speeds()`, never `walk_speed` / `sprint_speed` directly: in the saddle it waits until they get down. (`SkillRuntime.apply_stats` used to overwrite the gallop on every XP gain, so mounts could not sprint until you remounted.) Test: `tests/mount_sprint_test.gd`, every mount.
 - Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
 - Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
@@ -3745,6 +3765,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
   keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
   `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
+- People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
+  idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
+  ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.

@@ -138,6 +138,8 @@ func _run() -> void:
 				late.pop_front()
 			if names.has(String(n.name)):
 				print("TRACE ", n.name, " after ", late, "\n   ", get_stack().slice(1).map(func(f: Dictionary) -> String: return "%s:%d" % [f.function, f.line])))
+	if "--physics" in OS.get_cmdline_user_args():   # split "rest of the frame": what runs before the physics step, and the step itself
+		physics_frame.connect(func() -> void: Pace.log.append([Time.get_ticks_usec(), "(process and draw, before physics)"]))
 	process_frame.connect(_tick)
 	await process_frame
 	_loading = root.get_node("Loading")
