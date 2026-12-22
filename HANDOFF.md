@@ -138,6 +138,8 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   night (`BY_NIGHT`; nobody in Nevertide, the sea is overhead). Besides them walkers who carry things and two apprentices a
   town. There are no child bodies in the game. Pictures: `--town=candlewake:work_dip;work_sit/2`.
   People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
+- **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
+- **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
 - **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
   on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
   kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
