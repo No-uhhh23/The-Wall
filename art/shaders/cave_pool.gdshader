@@ -19,7 +19,7 @@ void fragment() {
 	vec3 d = normalize(v_p - eye);
 	float e = 0.03;
 	float h = wave(v_p.xz);
-	vec3 n = normalize(vec3((h - wave(v_p.xz + vec2(e, 0.0))) * 0.10, e * 6.0, (h - wave(v_p.xz + vec2(0.0, e))) * 0.10));
+	vec3 n = normalize(vec3((h - wave(v_p.xz + vec2(e, 0.0))) * 0.17, e * 6.0, (h - wave(v_p.xz + vec2(0.0, e))) * 0.17));
 	// a drip now and then, its ring widening
 	float beat = TIME / 5.0;
 	vec2 drop = (vec2(fract(sin(floor(beat) * 12.9) * 437.5), fract(sin(floor(beat) * 78.2) * 437.5)) - 0.5) * 4.0;
@@ -35,8 +35,9 @@ void fragment() {
 	vec2 uv = vec2(0.5 + atan(at.x, -at.z) / TAU, acos(clamp(at.y, -1.0, 1.0)) / PI);
 	vec4 c = textureLod(room, uv, 0.6);
 	c *= c * 4.0;
-	c = pow(c, vec4(0.65)) * 1.3;
-	float f = 0.05 + 0.95 * pow(1.0 - max(dot(-d, n), 0.0), 4.0);
-	ALBEDO = (c.rgb + c.a * sky_light) * f * 1.25 / max(mix(0.62, 1.0, f), 0.01) + vec3(0.002, 0.008, 0.010);
-	ALPHA = mix(0.62, 1.0, f);
+	c = pow(c, vec4(1.05)) * 2.4;
+	c /= 1.0 + 1.6 * max(c.r, max(c.g, c.b));      // (never glaring)
+	float f = 0.07 + 0.80 * pow(1.0 - max(dot(-d, n), 0.0), 4.0);
+	ALBEDO = (c.rgb + c.a * sky_light) * f * 1.25 / max(mix(0.80, 1.0, f), 0.01) + vec3(0.001, 0.012, 0.016);
+	ALPHA = mix(0.80, 1.0, f);
 }

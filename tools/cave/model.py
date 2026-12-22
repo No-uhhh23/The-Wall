@@ -89,7 +89,7 @@ class Things:
         C, size = C[keep], size[keep]; y = s.ground(C)
         for (x, z), z0, yy in zip(C, size, y):
             if np.isnan(yy) or layout.dry(A[7], x, z) < 1.2: continue
-            P, T = boulder(r, z0, 4 if z0 > 1.1 else 3 if z0 > .5 else 2 if z0 > .24 else 1); P += [x, yy + z0 * .12, z]; s.parts.append(Part(P, T, flow=.0, wet=.1 + .3 * r.random()))
+            P, T = boulder(r, z0, 3 if z0 > .7 else 2 if z0 > .26 else 1); P += [x, yy + z0 * .12, z]; s.parts.append(Part(P, T, flow=.0, wet=.1 + .3 * r.random()))
             if z0 > .55: Q, U = BALLS[1]; i = np.argmax(Q @ (P - [x, yy + z0 * .12, z]).T, 1); s.solid.append((P[i], U))
 
     def teeth(s, per=.10):
@@ -102,7 +102,7 @@ class Things:
         E = np.array([h[:3] for h in A[6]]).reshape(-1, 3)
 
     def spike(s, x, y, z, ln, r0, way):
-        r = s.rng; n = 7; seg = 7; t = np.linspace(0, 1, n) ** .8; bend = r.normal(size=2) * .03 * ln; ph = r.random() * 6
+        r = s.rng; n = 6; seg = 6; t = np.linspace(0, 1, n) ** .8; bend = r.normal(size=2) * .03 * ln; ph = r.random() * 6
         R = [((x + bend[0] * u * u, y + way * ln * u, z + bend[1] * u * u), r0 * ((1 - u) ** .8 * (1 + 1.1 * math.exp(-u * 6)) + .03) * (1 + .12 * math.sin(u * 9 + ph))) for u in t]; P, T = lathe(R, seg)
         a = np.tile(np.arange(seg), n); c = np.repeat([q[0] for q in R], seg, 0); P = c + (P - c) * (1 + .12 * np.sin(a * 2.7 + ph))[:, None]
         if way < 0: T = T[:, ::-1]
@@ -131,11 +131,11 @@ class Things:
             if not s.inside(x, z): continue
             off = r.normal(size=(n, 2)) * wide * .6; y = s.ground(off + [x, z]); top = []
             for (dx, dz), yy in zip(off, y):
-                if np.isnan(yy) or layout.dry(s.A[7], x + dx, z + dz) < 1.1: continue
-                h = .10 + .5 * r.random() ** 2.2; w = h * r.uniform(.34, .5); b = r.normal(size=2) * .18 * h; o = np.array([x + dx, yy - .03, z + dz]); tip = o + [b[0], h, b[1]]; top.append(tip)
-                P, T = tube([o, o + [b[0] * .3, h * .5, b[1] * .3], tip], [w * .20, w * .13, w * .12], 6); s.parts.append(Part(P, T, layer=2, tint=(.9, 1., .95), emit=.10))
-                prof = [(.74, .0), (.68, .34), (.50, .66), (.22, .90), (-.06, 1.), (-.12, .93), (.02, .35), (.05, .1)]; P, T = lathe([(tip + [0, w * a, 0], max(w * q, 1e-4)) for a, q in prof], 9)
-                e = np.repeat([.34, .36, .42, .55, .8, 1., .9, .7], 9); s.parts.append(Part(P, T, layer=2, tint=np.array(col) * .9 + .1, emit=e * r.uniform(.7, 1.)))
+                if np.isnan(yy) or layout.dry(s.A[7], x + dx, z + dz) < 1.1 or F.path_near(x + dx, z + dz, s.A[8]) < .25: continue
+                h = .10 + .5 * r.random() ** 2.2; w = h * r.uniform(.34, .5); seg = 9 if h > .25 else 6; b = r.normal(size=2) * .18 * h; o = np.array([x + dx, yy - .03, z + dz]); tip = o + [b[0], h, b[1]]; top.append(tip)
+                P, T = tube([o, o + [b[0] * .3, h * .5, b[1] * .3], tip], [w * .20, w * .13, w * .12], 5); s.parts.append(Part(P, T, layer=2, tint=(.9, 1., .95), emit=.10))
+                prof = [(.74, .0), (.62, .45), (.30, .85), (-.06, 1.), (-.12, .93), (.05, .1)]; P, T = lathe([(tip + [0, w * a, 0], max(w * q, 1e-4)) for a, q in prof], seg)
+                e = np.repeat([.34, .37, .5, .8, 1., .7], seg); s.parts.append(Part(P, T, layer=2, tint=np.array(col) * .9 + .1, emit=e * r.uniform(.7, 1.)))
             if top: c = np.mean(top, 0); s.lamps.append(dict(kind='glow', p=(c + [0, .45, 0]).tolist(), c=col, e=14. * n, r=.5))
 
 

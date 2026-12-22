@@ -10,7 +10,7 @@ import json, math
 import numpy as np
 from numba import njit, prange
 
-VOX = 0.4
+VOX = 0.5
 F32 = np.float32
 
 
@@ -177,7 +177,7 @@ def carve(x, y, z, b, cream):
         ux = x + 1.1 * vn(x * .3, y * .05, z * .3, 40); uz = z + 1.1 * vn(x * .3, y * .05, z * .3, 41)
         a = 1 - abs(vn(ux * .42, y * .035, uz * .42, 42)) * 2.2; c = 1 - abs(vn(ux * 1.15, y * .06, uz * 1.15, 43)) * 2.2
         tier = y / 5.5 + 1.2 * vn(x * .12, 0.0, z * .12, 44); tier -= math.floor(tier)
-        s = 1.35 * max(a, -.4) + .42 * max(c, -.5) + .7 * (1 - tier) ** 2 * ss(0., .06, tier) + .05 * math.sin(y * 7 + 5 * vn(x, y * .3, z, 45)) - .55
+        s = 1.35 * max(a, -.4) + .42 * max(c, -.5) + .7 * (1 - tier) ** 2 * ss(0., .2, tier) + .05 * math.sin(y * 7 + 5 * vn(x, y * .3, z, 45)) - .55
         r = r * (1 - m) + s * m
     if y > 9:                         # the roof hangs in lobes
         p = vn(x * .2, y * .04, z * .2, 46); r += ss(9., 16., y) * (2.6 * ss(.1, .8, p) + .8 * ss(.1, .8, vn(x * .55, y * .08, z * .55, 47)))
@@ -226,7 +226,7 @@ def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cre
         d = smax(d, -solid, 2.6)
         air = max(max(ac - 6.2 + .35 * max(ry - 5.0, 0.0), ry - 10.0), max(f - al, al - 6.5))
         d = smin(d, air, .8)
-        hall = min(hall, max(max(ac - 3.3, ry - 7.2), max(-12.0 - al, al - .1)))
+        hall = min(hall, max(max(ac - 3.3, ry - 7.2), max(-15.0 - al, al - .1)))
         dk = min(dk, max(.12, ss(5.0, 11.0, math.hypot(rx, rz))))
     for c in cols:
         q = math.hypot(x - c[0], z - c[1])
@@ -238,8 +238,12 @@ def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cre
         if abs(x - h[0]) < 6 and abs(z - h[2]) < 6: d = smax(d, -cone(x, y, z, h[0], h[1], h[2], h[3], h[4], False), .9)
     for h in stand:
         if abs(x - h[0]) < 6 and abs(z - h[2]) < 6: d = smax(d, -cone(x, y, z, h[0], h[1], h[2], h[3], h[4], True), .7)
-    d = min(d, hall)
     g = ground(x, z, b, fl, routes, pools, doors) if y < 9.0 else -9.0
+    if y < 9.0 and z < -322.0:         # nothing ever stands across the way
+        s = 1e9
+        for r in routes: s = min(s, seg2(x, z, r[0], r[1], r[2], r[3]) - r[4])
+        if s < 3.0: d = smin(d, max(s - .2, y - g - 3.8 + .35 * max(s + 1.0, 0.0)), .9)
+    d = min(d, hall)
     return smax(d, (g - y) * .95, dk)
 
 

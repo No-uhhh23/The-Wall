@@ -33,23 +33,23 @@ def made(col, h, rough, depth=1., pit=2.2):
 
 
 def flow():
-    """Flowstone: smooth wet calcite, faint streaks where water runs, knobbly here and there, old stains."""
-    st = T.noise(1, 2.8, 1, 22, 1., 4.); knob = T.noise(2, 2.6, 5, 26); fine = T.noise(4, 1.3, 40, 400)
-    drip = T.S(.7, 2.2, T.noise(5, 1.9, 5, 70, 1., 11.)); stain = T.S(.5, 1.9, T.noise(6, 2.4, 1, 9))
-    h = .5 + .12 * st + .05 * knob
-    c = T.ramp(T.N01(st + .35 * knob), (0, '7d7468'), (.45, 'a59b8b'), (1, 'c9c0b0')); c = T.mix(c, '8a6a4c', stain * .35); c = T.mix(c, '4f4a45', drip * .28); c = c * (1 + .035 * fine[..., None])
-    return made(c, h, np.clip(.34 + .08 * fine + .1 * stain, .15, .8), .8, 1.2)
+    """Flowstone: the pale scan drawn out into upright streaks, creamy, with dark runs of water and old stains."""
+    c, r = scan(14, (.60, .54, .46), .55, contrast=1.5); c2, r2 = scan(10, (1, 1, 1), 0., contrast=.9)
+    thin = lambda a: np.tile(np.asarray(Image.fromarray((a * 255).clip(0, 255).astype(np.uint8), 'RGBA').resize((N // 2, N), Image.LANCZOS), float) / 255, (1, 2, 1))
+    c, r = thin(c), thin(r); grain = c2[..., :3].mean(-1); d, _, _, _ = T.cells(7, 13, 1.); run = T.S(.9, 2.3, T.noise(5, 1.7, 3, 120, 1., 14.)); stain = T.S(.6, 1.9, T.noise(6, 2.2, 1, 40))
+    col = c[..., :3] * (.55 + .45 * grain / grain.mean())[..., None]; col = T.mix(col, col * np.array([1., .74, .52]), stain * .3); col = col * (1 - .42 * run)[..., None]
+    n = (r[..., :2] - .5) * [1.2, .8] + (r2[..., :2] - .5) * .5 + .5; return np.dstack([np.clip(col, 0, 1), c[..., 3]]), np.dstack([np.clip(n, 0, 1), np.clip(r[..., 2] * .55, 0, 1), np.clip(.6 * r[..., 3] + .4 * r2[..., 3], 0, 1)])
 
 
 def rubble():
     """Broken stones lying in grit: three sizes, each its own shade."""
-    h = .10 * T.N01(T.noise(11, 1.5, 20, 300)); c = T.ramp(T.N01(T.noise(12, 1.4, 8, 400)), (0, '2e2a26'), (.5, '4d463e'), (1, '6b6256'))
+    h = .10 * T.N01(T.noise(11, 1.5, 20, 300)); c = T.ramp(T.N01(T.noise(12, 1.4, 8, 400)), (0, '37322d'), (.5, '4f4840'), (1, '655c51'))
     for sd, n, big in ((21, 34, .28), (22, 17, .5), (23, 9, .85)):
         d1, d2, k, _ = T.cells(sd, n, .95); r = np.random.default_rng(sd); keep = r.random(k.max() + 1)[k] < {34: .55, 17: .3, 9: .14}[n]; wob = T.noise(sd + 9, 2., 6, 90) * .045
         e = (d2 - d1) + wob; dome = T.S(.05, .34, e); tilt = (r.random(k.max() + 1)[k] - .5) * .2; hs = big * (dome * .8 + tilt * dome + .06 * T.noise(sd + 5, 1.8, 12, 200)); on = keep & (hs > h) & (e > .06)
         t = r.random(k.max() + 1)[k]; s = T.ramp(t, (0, '4a423a'), (.4, '635a4e'), (.75, '7a7062'), (1, '5c5957')) * (1 + .10 * T.noise(sd + 6, 1.5, 6, 300)[..., None])
         c = np.where(on[..., None], s, c * np.where(keep & (e > 0), .8, 1)[..., None]); h = np.where(on, hs, h)
-    return made(c, h, .85, 1.25)
+    return made(c, h, .85, .9)
 
 
 def wood():

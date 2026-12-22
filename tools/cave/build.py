@@ -44,6 +44,7 @@ def light(l):
     if k: d.spot_size = math.radians(k); d.spot_blend = .55
     if 'w' in l: d.shape = 'RECTANGLE'; d.size, d.size_y = l['w']
     else: d.shadow_soft_size = l['r']
+    o.visible_camera = o.visible_glossy = False
     if 'to' in l: o.rotation_euler = (mathutils.Vector(B(np.array(l['to'], float))) - p).to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.collection.objects.link(o); return o
 
@@ -73,7 +74,7 @@ def main(spp=24, area=None, draft=False):
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
     T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
-    W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .55) / .25, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
+    W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
     damp = np.array([F.vn(x * .13, y * .13, z * .13, 95) for x, y, z in V]); pool = np.array([layout.dry(A[7], x, z) for x, z in V[:, [0, 2]]]); W[:, 3] = np.clip(np.clip(.45 + .9 * damp, 0, 1) * .75 + np.clip(1.5 - pool, 0, .5) * 2 * (low < 1), 0, 1)
     for i, c in enumerate(A[4]): W[:, 0] = np.maximum(W[:, 0], np.clip(1.6 - np.hypot(V[:, 0] - c[0], V[:, 2] - c[1]) / (c[2] * 1.5), 0, 1) * (1 - W[:, 1]))
     rock = [model.Part(V, T, N)]; rock[0].W = W; rocky = rock + [x for x in th.parts if x.layer is None]; loose = [x for x in th.parts if x.layer is not None]
@@ -99,7 +100,7 @@ def main(spp=24, area=None, draft=False):
     D = unit(unit(D) * .8 + Nn * .35 + 1e-6); write(G, R, D); chart(A); solid(boxes, A, th)
     pools = [dict(p=q.tolist(), line=rim(q)) for q in A[7] if th.inside(q[0], q[1])]; fe.hide_render = True
     json.dump(dict(lamps=[l for l in L if l['kind'] != 'sky'], flames=th.flames, shafts=[dict(p=l['p'], to=l['to'], w=l['spot']) for l in L if 'spot' in l], pools=pools, box=[lo.tolist(), hi.tolist()]), open(OUT + '/cave.json', 'w'))
-    for i, q in enumerate([] if draft else pools): pano(q['p'], obs, f'{OUT}/pool_{i}.png')
+    for i, q in enumerate([] if draft else pools): pano(q['p'], A, obs, f'{OUT}/pool_{i}.png')
     say('done')
 
 
@@ -123,6 +124,7 @@ def write(G, R, D):
     for nm, g in G.items():
         n = len(g['P']); s = slice(done, done + n); done += n; X = np.hstack([R['glow'][s], R['lamp'][s, :1], R['sky'][s, :1], R['ao'][s, None]]); T = g['T']; e = np.vstack([T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]]); m = np.bincount(e[:, 0], minlength=n)[:, None] + 1e-9
         av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(6)], 1) / m; X = np.where(m > .5, .5 * X + .5 * av, X)      # calms the grain
+        for _ in range(3): av = np.stack([np.bincount(e[:, 0], X[e[:, 1], c], n) for c in range(3)], 1) / m; X[:, :3] = np.where(m > .5, .5 * X[:, :3] + .5 * av, X[:, :3])
         c0 = en(X[:, :4]); c1 = np.c_[en(X[:, 4]), octa(D[s]), X[:, 5]]; col = g['W'] if nm == 'rock' else np.c_[g['tint'], g['lay'] / 255.]; c2 = np.c_[g['emit'], np.zeros((n, 3))]
         c = g['P'][T].mean(1); cell = ((c[:, 0] + 200) // CHUNK).astype(int) * 100 + ((c[:, 2] + 700) // CHUNK).astype(int)
         for k in np.unique(cell):
@@ -142,10 +144,17 @@ def chart(A):
     d = np.min([F.ask(np.c_[X.ravel(), y + up, Z.ravel()], *A) for up in (1.6, 3.5, 6.)], 0); (np.clip(.5 - d / 6, 0, 1) * 255).astype(np.uint8).tofile(OUT + '/plan.bin')
 
 
-def pano(q, obs, path):
+def spot(q, A):
+    for t in np.arange(0, 6.3, .3):      # (a column may stand in the middle)
+        P = np.array([q[0] + math.cos(t) * q[2] * .5 * (t > 0), q[4] + 1.2, q[1] + math.sin(t) * q[3] * .5 * (t > 0)])
+        if F.ask(P[None], *A)[0] < -.7: break
+    return P
+
+
+def pano(q, A, obs, path):
     """What the pool mirrors: the hall seen from its water."""
     from PIL import Image
-    sc = bpy.context.scene; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('pano', c); sc.collection.objects.link(o); sc.camera = o; o.rotation_euler = (math.pi / 2, 0, 0); o.location = B(np.array([q[0], q[4] + 1.2, q[1]])).tolist()
+    sc = bpy.context.scene; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('pano', c); sc.collection.objects.link(o); sc.camera = o; o.rotation_euler = (math.pi / 2, 0, 0); o.location = B(spot(q, A)).tolist()
     sc.render.resolution_x, sc.render.resolution_y = 768, 384; sc.cycles.samples = 16; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.view_settings.view_transform = 'Standard'; r = []
     for ks in (('lamp', 'glow'), ('sky',)):
         for k in SETS:

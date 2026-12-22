@@ -78,7 +78,7 @@ void fragment() {
 			if (moss > 0.02) s = blend(s, wall(v_p, dx, dy, n, MOSSY, 2.9), moss);
 		}
 		if (flow > 0.01) {
-			Skin f = wall(v_p, dx, dy, n, FLOW, 2.6);
+			Skin f = wall(v_p, dx, dy, n, FLOW, 3.4);
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
 	}
@@ -86,11 +86,11 @@ void fragment() {
 		Skin g = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
 		vec2 q = v_p.xz / 2.7;
 		lay(g, 1.0, q, dx.xz / 2.7, dy.xz / 2.7, GRIT, vec3(1, 0, 0), vec3(0, 0, -1));
-		float loose = smoothstep(0.40, 0.75, mid.r + (big.r - 0.5) * 0.7 + 0.15) * (1.0 - v_w.b * 0.95);
+		float loose = 0.85 * smoothstep(0.45, 0.85, mid.r + (big.r - 0.5) * 0.7 + 0.15) * (1.0 - v_w.b * 0.95);
 		if (loose > 0.01) {
 			Skin r = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-			q = v_p.xz / 1.9;
-			lay(r, 1.0, q, dx.xz / 1.9, dy.xz / 1.9, RUBBLE, vec3(1, 0, 0), vec3(0, 0, -1));
+			q = v_p.xz / 1.35;
+			lay(r, 1.0, q, dx.xz / 1.35, dy.xz / 1.35, RUBBLE, vec3(1, 0, 0), vec3(0, 0, -1));
 			g = blend(g, r, loose);
 		}
 		float bare = smoothstep(0.52, 0.62, big.b + (mid.g - 0.5) * 0.35) * (1.0 - v_w.b * 0.85);      // bedrock showing through
@@ -117,5 +117,5 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(fine, 0.0)).xyz);
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
-	EMISSION = col * lit + lit * (hot * 0.75 + rim * 0.22);
+	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
 }
