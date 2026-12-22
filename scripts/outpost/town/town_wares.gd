@@ -1735,8 +1735,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			basket(tm, side, "yarn", rng, 1.6)
 		"shields":
 			for k in 2:
-				_zoom(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1))
-				_market().helm(tm, Vector3(-0.35 + k * 0.4, top, f - 0.1), rng.randf_range(-30, 30), ["iron", "steel"][k], 0)
+				_zoom(tm, Vector3(-0.48 + k * 0.94, top, f - 0.1))
+				_market().helm(tm, Vector3(-0.48 + k * 0.94, top, f - 0.1), rng.randf_range(-30, 30), ["iron", "steel"][k], 0)
 				tm.pop()
 			for k in 2:
 				round_shield(tm, Vector3(-0.4 + k * 0.85, 0.36, 1.5), 0, ["boards_blue", "boards"][k], 0.34, -12)

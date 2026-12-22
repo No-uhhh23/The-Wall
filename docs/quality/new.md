@@ -59,7 +59,7 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| market stalls | todo | | |
+| market stalls | review | | |
 | cave entrance and water | todo | | |
 | carcasses | todo | | |
 | weather | todo | | |
