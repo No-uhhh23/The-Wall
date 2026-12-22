@@ -23,7 +23,7 @@ void fragment() {
 	float hot = pow(max(dot(reflect(-VIEW, fine), way), 0.0), mix(12.0, 90.0, gloss)) * gloss;   // the lamp itself, on polish
 	vec3 seen = col * lit;
 	if (metal) {
-		vec3 shine = mix(col, vec3(dot(col, vec3(0.4, 0.45, 0.15))) * vec3(1.35, 0.95, 0.62), 0.30);
+		vec3 shine = mix(col, vec3(dot(col, vec3(0.4, 0.45, 0.15))) * vec3(1.32, 0.96, 0.66), 0.55);
 		seen = shine * (lit * 0.45 + mirror * 1.6 + lit * hot * 3.5) + f * mirror * 0.4;
 	} else {
 		seen += (mirror * (0.03 + 0.45 * f) + lit * hot * 0.55) * gloss;

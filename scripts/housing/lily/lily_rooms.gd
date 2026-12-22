@@ -32,6 +32,20 @@ const HOURS := [
 	[20.2, Color(0.34, 0.38, 0.80), 1.0],
 	[24.0, Color(0.10, 0.15, 0.34), 1.0],
 ]
+## The enchanted ceiling upstairs: hour, how far its painted night has turned to
+## day, the colour overhead, the colour along its foot.
+const CEILING := [
+	[0.0, 0.0, Color("7a76c0"), Color("ffb59a")],
+	[4.8, 0.0, Color("7a76c0"), Color("ffb59a")],
+	[6.2, 0.9, Color("8c90d0"), Color("ffb898")],
+	[7.6, 1.0, Color("7db2e2"), Color("ffe4c6")],
+	[12.0, 1.0, Color("66a8e2"), Color("dceef7")],
+	[16.5, 1.0, Color("70a8dc"), Color("f8e6cc")],
+	[18.8, 0.95, Color("7a70b8"), Color("ffa070")],
+	[20.4, 0.0, Color("5a58a8"), Color("e08a90")],
+	[24.0, 0.0, Color("7a76c0"), Color("ffb59a")],
+]
+const DAY_UPSTAIRS := 1.9       # its small windows, helped by that ceiling
 
 var home: Node3D                # ApothecaryHome, or null in a test picture
 var plan := {}                  # house.json
@@ -179,9 +193,18 @@ func _set_light() -> void:
 	for f: String in FLOORS:
 		for m: ShaderMaterial in _mats[f]:
 			m.set_shader_parameter("lamp_light", lv)
-			m.set_shader_parameter("sky_light", sv)
+			m.set_shader_parameter("sky_light", sv * (DAY_UPSTAIRS if f == "upper" else 1.0))
 			m.set_shader_parameter("brew_light", bv)
 			m.set_shader_parameter("magic_light", mv)
+	for i in CEILING.size() - 1:
+		if h >= CEILING[i][0] and h <= CEILING[i + 1][0]:
+			var k := smoothstep(CEILING[i][0], CEILING[i + 1][0], h)
+			var top: Color = (CEILING[i][2] as Color).lerp(CEILING[i + 1][2], k)
+			var low: Color = (CEILING[i][3] as Color).lerp(CEILING[i + 1][3], k)
+			for m: ShaderMaterial in _mats.upper:
+				m.set_shader_parameter("ceiling_day", lerpf(CEILING[i][1], CEILING[i + 1][1], k))
+				m.set_shader_parameter("ceiling_top", Vector3(top.r, top.g, top.b))
+				m.set_shader_parameter("ceiling_low", Vector3(low.r, low.g, low.b))
 	if _runes:
 		_runes.set_shader_parameter("glow_tint", bv * 1.6 + Vector3.ONE * 0.1)
 	for l in _lamps:
@@ -377,12 +400,21 @@ func _cauldron() -> void:
 	mi.position = c
 	add_child(mi)
 	_steam = _wisp(c + Vector3(0, 0.02, 0), Vector2(0.36, 1.15), Color.WHITE, 0.4)
-	# the fire under it, three tongues deep
-	var tm := TownMesh.new()
+	# the fire under it, six cards deep
 	var fire: Vector3 = spots.fire[0]
-	for e: Array in [[Vector3(-0.10, 0, -0.12), 0.34, 0.36], [Vector3(0.0, 0, 0.13), 0.38, 0.40], [Vector3(0.10, 0, 0.0), 0.30, 0.30]]:
-		tm.flame(fire + e[0], e[1], e[2])
-	tm.commit(self, "Fire", false)
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for e: Array in [[-0.10, 0.0, 0.34, 0.34], [0.06, 0.13, 0.20, 0.27], [0.12, -0.14, 0.20, 0.25], [0.24, 0.02, 0.19, 0.22], [0.33, 0.12, 0.13, 0.16], [0.36, -0.11, 0.12, 0.15]]:
+		for q: Vector2 in [Vector2(-1, 0), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, 0), Vector2(1, 1), Vector2(1, 0)]:
+			st.set_uv(q)
+			st.set_uv2(Vector2(e[2], e[3]))
+			st.set_color(Color(fposmod(e[0] * 7.3, 1.0), 0, 0))
+			st.add_vertex(Vector3(fire.x + e[0], 0.085, fire.z + e[1]))
+	_fire = ShaderMaterial.new()
+	_fire.shader = preload("res://art/shaders/lily_fire.gdshader")
+	mi = _card(st.commit(), _fire)
+	mi.name = "Fire"
+	add_child(mi)
 	_pot_light = _lamp(c + Vector3(0.35, 0.55, 0), 3.2, Color.WHITE)
 
 

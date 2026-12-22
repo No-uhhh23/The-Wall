@@ -77,11 +77,12 @@ def sky(k):
     for x in (-4.80, -2.72, WALL, 1.15, 2.95, 4.80):                               # crooked ribs
         z = np.linspace(-4.08, 4.08, 37); C = np.c_[x + .03 * smooth1(z, int(x * 10) + 90, 1.2), vault(z) - .05 + .02 * smooth1(z * 1.4, int(x * 7) + 80), z]; h = .075 if abs(x) < 4 else .06; S = A([(-h, -.075), (h, -.075), (h, .06), (-h, .06)]); S = np.stack([S * [1 + .10 * smooth1(q, 7 + int(x * 3), 3.), 1 + .10 * smooth1(q, 9 + int(x * 3), 3.5)] for q in z]); k.sweep(C, S, 'walnut', (0, 1, 0), (.58, .55, .52), crease=40.)
     for s in (-1, 1): k.board((-4.86, EAVE - .02, s * 4.0), (4.86, EAVE - .02, s * 4.0), .15, .15, 'walnut', wear=2.4, step=.16, tint=(.58, .55, .52))
+    for q, e in ((A(3.9, F + 2.15, 3.35), 7), (A(3.9, F + 2.15, -3.2), 6), (A(1.1, F + 2.15, 3.5), 5), (A(4.2, F + 2.15, 0), 5)): k.lamp(q, (1, .76, .50), e, size=.14)      # the strings of lights
     k.lamp((-2.2, 8.0, 0), (.62, .70, 1.), 14, size=.8); k.lamp((2.0, 8.0, 0), (.62, .70, 1.), 12, size=.8)
 
 
 def wainscot(k):
-    cream = hexc('efe3cf'); blue = hexc('a9bcb6')
+    cream = hexc('efe3cf'); blue = hexc('c2d6cf')
     for s, a, b, t in (('front', -4.8, WALL - .07, cream), ('front', WALL + .07, 4.8, blue), ('back', -4.8, WALL - .07, cream), ('back', WALL + .07, 4.8, blue), ('left', -4.05, 4.05, cream), ('right', -4.05, 4.05, blue)):
         u = a; o = R.inward(s)
         while u < b - .02:
@@ -92,7 +93,7 @@ def wainscot(k):
 def screen(k):
     """Panelling as high as a tall door, open to the sky above, with an arched way through."""
     H = 2.42; runs = [(-4.08, DOOR[0]), (DOOR[1], 4.08)]
-    for face, x, t in ((-1, WALL - .045, hexc('efe3cf')), (1, WALL + .045, hexc('a9bcb6'))):
+    for face, x, t in ((-1, WALL - .045, hexc('efe3cf')), (1, WALL + .045, hexc('c2d6cf'))):
         for a, b in runs:
             u = a
             while u < b - .02: w = min(k.u(.16, .24), b - u); w = b - u if b - u - w < .08 else w; k.board((x, F, u + w / 2), (x, F + H - .05, u + w / 2), w - .005, .026, 'paint', up=(face, 0, 0), wear=1.1, tint=A(t) * k.u(.94, 1.05), step=.3, cross=0, back=False); u += w
@@ -319,7 +320,7 @@ def sitting(k):
                         [lambda: (crystal(k, (-.30, y, .15), .16, SKY), jar(k, (-.05, y, .15), .06, .18, SAGE), pot(k, (.26, y, .15), .06, .10, CREAM, 'trail', size=.7)), lambda: (stack(k, (-.25, y, .15), 4, .20), mushroom(k, (.05, y, .15), .16, glow=.5, tint=TEAL), candle(k, (.28, y, .16), .14, .026, dish=BRASS))][(i + j) % 2](); continue
                     q = k.u(.35, .60); books(k, (-.49, y, .13), .98 * q, (.18, min(.30, (ys + [2.16])[j + 1] - y - .05)), (.13, .19), gap=.05); x_ = -.49 + .98 * q + .06; k.r.random() < .5 and pot(k, (x_ + .05, y, .15), .05, .08, k.pick([CLAY, SKY, ROSE]), k.pick(['succulent', 'fern', 'daisies']), size=.6)
                     if x_ < .20: books(k, (x_ + .16, y, .13), .49 - x_ - .16, (.18, min(.29, (ys + [2.16])[j + 1] - y - .05)), (.13, .19), gap=.05)
-        k.box((-1.66, 0, 0), (1.66, 2.3, .33)); k.lamp((0, 1.5, .75), (1, .75, .48), 5, size=.2)
+        k.box((-1.66, 0, 0), (1.66, 2.3, .33)); [k.lamp((x, y, .62), (1, .77, .50), e, size=.12) for x, y, e in ((-1.1, 1.75, 4), (0, 1.0, 4), (1.1, 1.75, 4))]
         for x in (.36, .76): k.board((x, .02, .78), (x, 2.24, .36), .06, .035, 'wood', up=(1, 0, 0), tint=LIVE)              # a ladder
         for i in range(7): t = (i + .6) / 7.4; k.board((.36, lerp(.02, 2.24, t), lerp(.78, .36, t)), (.76, lerp(.02, 2.24, t), lerp(.78, .36, t)), .07, .028, 'wood', tint=LIVE, step=.2)
     c = A(1.05, F, .75); rug(k, c, 2.9, 0, 'roundrug', round_=True, tint=(.54, .52, .54))

@@ -2,6 +2,7 @@ extends SceneTree
 ## Pictures of Lily's rooms without the town round them (about 20 s to load).
 ##   xvfb-run -a -s "-screen 0 1280x720x24" godot --rendering-driver opengl3 --audio-driver Dummy --resolution 960x540 \
 ##     --path . --script res://tests/lily_rooms_shots.gd -- <out dir> <view,view|all> [hour]
+## The view "station:<recipe>" brews that potion, with a picture of each step.
 
 const UP := 3.95
 const SPEC := {"name": "Apothecary", "yaw": 90.0, "w": 9.5, "d": 8.0, "floors": 2, "h1": 3.8, "hu": 2.9, "kind": "apothecary",
@@ -24,6 +25,8 @@ const VIEWS := {
 	"sit": [Vector3(3.9, UP + 1.7, -3.4), Vector3(0.2, UP + 0.9, 2.4)],
 	"sit2": [Vector3(-0.3, UP + 1.65, 3.4), Vector3(3.2, UP + 0.9, -2.2)],
 	"sky": [Vector3(1.2, UP + 1.4, 2.6), Vector3(-0.4, UP + 5.0, -1.0)],
+	"glass": [Vector3(3.2, 1.9, 1.2), Vector3(4.8, 1.75, 1.9)],
+	"glass2": [Vector3(-2.6, 1.8, 2.4), Vector3(-4.8, 1.7, 1.9)],
 	"out": [Vector3(3.6, 2.2, 10.0), Vector3(0.0, 3.0, 0.0)],
 	"door": [Vector3(0.3, 1.7, 6.6), Vector3(-0.3, 1.5, -2.0)],
 	"window": [Vector3(-3.9, 1.9, 6.0), Vector3(-2.6, 1.7, 1.0)],
@@ -54,9 +57,10 @@ func _initialize() -> void:
 	spec.pos = Vector3.ZERO
 	var r: Dictionary = await TownBuilding.build(world, spec)
 	var t := Time.get_ticks_msec()
-	var rooms: Node3D = preload("res://scripts/housing/lily/lily_rooms.gd").new()
-	r.node.add_child(rooms)
-	await rooms.setup(null)
+	var home: Node3D = load("res://scripts/housing/apothecary_home.gd").new()          # its rooms alone, without the yard
+	r.node.add_child(home)
+	await home._rooms(0.0)
+	var rooms: Node3D = home.rooms
 	print("rooms up in %d ms" % (Time.get_ticks_msec() - t))
 	var cam := Camera3D.new()
 	cam.fov = 66.0
@@ -69,6 +73,12 @@ func _initialize() -> void:
 	for cl in root.find_children("*", "CanvasLayer", true, false):
 		cl.visible = false
 	for k: String in only:
+		if k.begins_with("station:"):
+			cam.global_position = home.station + Vector3(0, 1.6, 0)
+			cam.look_at(home.cauldron)
+			cam.make_current()
+			await _station(home, k.get_slice(":", 1), out)
+			continue
 		cam.global_position = r.node.to_global(VIEWS[k][0])
 		cam.look_at(r.node.to_global(VIEWS[k][1]))
 		cam.make_current()
@@ -81,3 +91,25 @@ func _initialize() -> void:
 		print("saved %s  %d draws  %dk triangles" % [file, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
 	OS.kill(OS.get_process_id())
+
+
+func _station(home: Node3D, recipe: String, out: String) -> void:
+	var st: Node3D = preload("res://scripts/alchemy/brew_station.gd").new()
+	var layer := CanvasLayer.new()
+	root.add_child(layer)
+	st.setup(home, layer)
+	st.autoplay = true
+	Engine.time_scale = 2.0
+	st.brew(recipe)
+	for step: String in ["grind", "add", "simmer", "stir", "pour", "done"]:
+		while st.busy and st.step != step and not (step == "stir" and st.step == "pour"):
+			await process_frame
+		if st.step != step:
+			continue
+		var t := 0.0
+		while t < (1.5 if step == "add" else 4.0) and st.step == step:
+			await process_frame
+			t += st.get_process_delta_time()
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_jpg("%s/station_%s.jpg" % [out, step], 0.9)
+		print("saved station_%s  %d draws" % [step, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])

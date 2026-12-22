@@ -8,6 +8,14 @@ BREW = A(-3.70, .92, -1.05)          # middle of the brew's surface
 LIVE = (.5, .47, .42)
 
 
+def rounder(p, n=2):
+    """The same outline with its corners cut n times over."""
+    p = A(p)
+    for _ in range(n): p = np.vstack([p[:1], np.stack([.75 * p[:-1] + .25 * p[1:], .25 * p[:-1] + .75 * p[1:]], 1).reshape(-1, 2), p[-1:]])
+    return p
+
+
+
 def holes(side, windows=GROUND_WINDOWS, wy=GWY, size=WIN[0], doors=True, grow=(.09, .08)):
     H = [(u - size[0] / 2 - grow[0], u + size[0] / 2 + grow[0], wy - size[1] / 2 - grow[1], wy + size[1] / 2 + grow[1]) for s, u in windows if s == side]
     if doors and side in ('front', 'back'): H.append((-DW / 2, DW / 2, FLOOR, DH))
@@ -40,7 +48,7 @@ def windows(k, spec, wy, size, room, hw, hd, tint=(.52, .5, .47)):
             k.lamp((0, 0, .02), (1, 1, 1), size[0] * size[1], kind='sky:%s:%.2f:%.2f' % (s, *size))
 
 
-def wainscot(k, sage=A(.355, .405, .345)):
+def wainscot(k, sage=A(.40, .46, .39)):
     """Painted boards round the lower walls, each cut by hand, under a carved rail."""
     runs = {'front': [(-4.36, -DW / 2 - .14), (DW / 2 + .14, 4.36)], 'back': [(-4.36, -2.62), (DW / 2 + .14, 2.95)], 'left': [(1.0, 3.62), (-3.62, -2.95)], 'right': [(2.85, 3.62)]}
     for s, rr in runs.items():
@@ -143,10 +151,12 @@ def station(k):
                 if abs(a) < (.50 if row < 2 else .30): continue
                 with k.at((np.cos(a) * rr, y, np.sin(a) * rr), yaw=-np.degrees(a)): k.ball((0, 0, 0), (.115, s * .54, s * k.u(.95, 1.12)), 'stone', 2, A(k.pick([(.52, .49, .46), (.44, .44, .47), (.56, .50, .44), (.40, .42, .43), (.50, .45, .44)])) * k.u(.9, 1.1), lump=.07, f=3.5, power=2.7)
         for sg in (-1, 1): k.ball((.60, .10, sg * .42), (.13, .13, .11), 'stone', 2, lump=.08, power=2.6); mossy(k, [(.68, .02, sg * .52), (.45, .03, sg * .70)], .045, 5)
-        with k.at((.50, .40, 0)): k.board((0, 0, -.42), (0, 0, .42), .19, .11, 'stone', wear=2.5, r=.035, tint=(.5, .47, .45))     # lintel over the fire
-        for i, (x, z, yw) in enumerate(((.10, -.05, 20), (.05, .10, -35), (.18, .02, 70), (-.05, 0, 0))):                                 # logs in the fire
+        with k.at((.50, .425, 0)): k.board((0, 0, -.42), (0, 0, .42), .19, .11, 'stone', wear=2.5, r=.035, tint=(.5, .47, .45))     # lintel over the fire
+        for i, (x, z, yw) in enumerate(((.26, -.10, 62), (.24, .12, -58), (.34, .02, 84), (.08, 0, 5), (.20, -.02, -78))):                                 # logs in the fire
             with k.at((x, .11 + .045 * i, z), yaw=yw): k.limb([(-.20, 0, 0), (0, .01, 0), (.20, 0, 0)], [.040, .045, .036], 9, tint=(.22, .18, .18), emit=0.)
-        for i in range(26): a = i * 2.4; q = .30 * np.sqrt(i / 26); k.ball((np.cos(a) * q + .06, .062, np.sin(a) * q), k.u(.014, .032), 'stone', 1, k.pick([(.9, .30, .10), (.95, .45, .15), (.2, .15, .15)]), emit=k.pick([.9, .6, 0]))
+        for i in range(90):                                                                                                            # a bed of embers, brightest in the middle
+            a, q = i * 2.4, .42 * np.sqrt(i / 90); hot = np.clip(1.15 - q / .42 + k.u(-.25, .25), 0, 1)
+            k.ball((np.cos(a) * q * .95 + .14, .052 + .02 * (1 - q / .42), np.sin(a) * q * .85), (k.u(.018, .036), k.u(.012, .020), k.u(.016, .030)), 'stone', 1, lerp(A(.16, .13, .13), A(.95, .34, .10), hot), lump=.25, f=9., emit=.55 * hot ** 1.5)
         k.spot('fire', (.06, .10, 0)); k.lamp((.14, .20, 0), (1, .52, .26), 26, kind='fire', size=.06); k.lamp((.74, .25, 0), (1, .55, .28), 9, kind='fire', size=.08)
     # --- the cauldron: black iron outside, copper within, a band of moons and runes
     r = .40; y0 = BREW[1] - .575
@@ -162,6 +172,7 @@ def station(k):
         for sg in (-1, 1):
             k.ball((0, .50, sg * .455), .028, 'metal', 2, IRON * 1.6); k.tube([(np.sin(t) * .075, .44 + np.cos(t) * .075 - .0, sg * (.485 + .012 * np.cos(t))) for t in np.linspace(0, 6.283, 17)], .011, 'metal', 7, n=22, tint=IRON * 1.6)
         for i in range(3): t = i * 2.094 + .5; k.tube([(np.cos(t) * .34, .07, np.sin(t) * .34), (np.cos(t) * .42, .0, np.sin(t) * .42), (np.cos(t) * .44, -.02, np.sin(t) * .44)], [.045, .036, .042], 'metal', 8, tint=IRON * 1.6)
+    for q, e in ((A(-3.25, 2.42, -1.05), 9), (A(-3.1, 2.35, .45), 8), (A(-3.1, 2.35, -2.35), 8)): k.lamp(q, (1, .76, .50), e, size=.16)      # what the hood, the shelves and the garlands throw down on the bench
     k.spot('cauldron', BREW); k.lamp(BREW + [0, .16, 0], (1, 1, 1), 20, kind='brew', size=.30)
     # --- river stones climbing the wall behind, and the copper hood
     g = np.random.default_rng(7); pts = []
@@ -211,8 +222,8 @@ def station(k):
     k.spot('bottling', s + [0, .024, 0])
     for i in range(6): bottle(k, (-4.23 + .02 * (i % 2), top, .22 + i * .135), None, k.u(.16, .22), fill=0)
     with k.at((-4.02, top, .98)):                                                # copper still
-        k.lathe([(0, .10), (.09, .105), (.125, .16), (.12, .22), (.06, .27), (.045, .31), (.06, .34), (.04, .37), (0, .38)], 'metal', 20, COPPER * 1.25); k.lathe([(0, 0), (.11, 0), (.10, .02), (.085, .10), (.07, .10), (.07, .02), (0, .02)], 'metal', 16, IRON * 1.6); candle(k, (0, .02, 0), .04, .018)
-        k.tube([(0, .36, 0), (.02, .42, -.06), (.03, .40, -.17), (.03, .30, -.21)] + [(.03 + .035 * np.cos(t), .28 - t * .016, -.21 + .035 * np.sin(t)) for t in np.linspace(0, 15, 26)] + [(.05, .03, -.22)], .008, 'metal', 7, n=90, tint=COPPER * 1.25)
+        k.lathe(rounder([(0, .10), (.09, .105), (.125, .16), (.12, .22), (.06, .27), (.045, .31), (.06, .34), (.04, .37), (0, .38)]), 'metal', 44, COPPER * 1.25); k.lathe([(0, 0), (.11, 0), (.10, .02), (.085, .10), (.07, .10), (.07, .02), (0, .02)], 'metal', 16, IRON * 1.6); candle(k, (0, .02, 0), .04, .018)
+        k.tube([(0, .36, 0), (.02, .42, -.06), (.03, .40, -.17), (.03, .30, -.21)] + [(.03 + .035 * np.cos(t), .28 - t * .016, -.21 + .035 * np.sin(t)) for t in np.linspace(0, 15, 40)] + [(.05, .03, -.22)], .008, 'metal', 9, n=190, tint=COPPER * 1.25)
     k.box((-4.42, 0, -2.93), (-3.58, 1.5, -1.62)); k.box((-4.42, 0, -1.75), (-3.05, 1.5, -.42)); k.box((-4.42, 0, -.50), (-3.58, 1.5, 1.18))
     # --- shelves low on the wall, out of the way of her hands
     shelf(k, 'left', -1.30 + 1.05, 1.05 - .02, 1.58, .20, [('jar', 7)]); shelf(k, 'left', -.18, 1.02, 1.98, .20, [('bottle', 9)])
@@ -335,7 +346,7 @@ def counter(k):
     pal = [('far', hexc('7d9c86')), ('sky', hexc('f2cf72')), ('fern', hexc('8fae74')), ('caps', hexc('d4736c')), ('spots', hexc('fbf0dc')), ('fox', hexc('e29a5c')), ('head', hexc('eba96c'))]
 
     def tone(P):
-        i, j = np.clip(((Hh / 2 - P[:, 1]) * 420).astype(int), 0, S.shape[0] - 1), np.clip(((P[:, 0] + W / 2) * 420).astype(int), 0, S.shape[1] - 1); t = np.tile(hexc('4f6f78'), (len(P), 1))
+        i, j = np.clip(((Hh / 2 - P[:, 1]) * 420).astype(int), 0, S.shape[0] - 1), np.clip(((P[:, 0] + W / 2) * 420).astype(int), 0, S.shape[1] - 1); t = np.tile(hexc('6a8d95'), (len(P), 1))
         for n_, c_ in pal: t = np.where((nd.gaussian_filter(m[n_], 3)[i, j] > .5)[:, None], A(c_), t)
         return t
     with k.at((c, FLOOR, .335)):
@@ -383,13 +394,13 @@ def bellring(k, p):
     with k.at(p): k.lathe([(0, 0), (.055, 0), (.058, .010), (.045, .016), (0, .016)], 'walnut', 16); k.lathe([(.050, .018), (.048, .024), (.040, .045), (.022, .058), (.006, .062), (.006, .072), (.010, .078), (0, .082)], 'metal', 18, BRASS * 1.1, flip=None)
 
 
-def bay(k, w, h, shelves, depth=.30, arch=.28, tint=LIVE, back=(.36, .36, .36)):
+def bay(k, w, h, shelves, depth=.30, arch=.28, tint=LIVE, back=hexc('a3bfb8')):
     """A shelf unit in a carved frame. Local: middle of its foot, back at z 0, front at +Z. shelves: heights."""
     for sx in (-1, 1): k.board((sx * (w / 2 - .035), 0, depth * .5), (sx * (w / 2 - .035), h - arch * .6, depth * .5), depth, .055, 'walnut', up=(sx, 0, 0), wear=1.5, tint=tint); k.board((sx * (w / 2 - .035), 0, depth), (sx * (w / 2 - .035), h - arch * .8, depth), .10, .04, 'wood', up=(0, 0, 1), wear=1.8, tint=tint)
-    n = max(3, int(w / .2)); [k.board((-w / 2 + (i + .5) * w / n, .02, .012), (-w / 2 + (i + .5) * w / n, h - .10, .012), w / n - .004, .02, 'walnut', up=(0, 0, 1), tint=back, step=.3, back=False) for i in range(n)]
+    n = max(3, int(w / .2)); [k.board((-w / 2 + (i + .5) * w / n, .02, .012), (-w / 2 + (i + .5) * w / n, h - .10, .012), w / n - .004, .02, 'paint', up=(0, 0, 1), tint=A(back) * k.u(.93, 1.05), step=.3, back=False) for i in range(n)]
     for y in shelves: k.board((-w / 2 + .05, y - .016, depth * .5), (w / 2 - .05, y - .016, depth * .5), depth - .02, .032, 'wood', wear=1.5, step=.10, cross=2, tint=(.54, .50, .45))
     x = np.linspace(-w / 2 - .02, w / 2 + .02, 21); C = np.c_[x, h - arch + arch * np.sqrt(np.clip(1 - (x / (w / 2 + .03)) ** 2, 0, 1)), np.full(21, depth)]; k.sweep(C, A([(-.07, -.025), (.05, -.025), (.07, .012), (.05, .032), (-.05, .022), (-.07, 0)]), 'wood', (0, 0, 1), tint, crease=40.)
-    top = np.stack([np.c_[C[:, :2], np.full(21, .0)], np.c_[C[:, :2], np.full(21, depth)]]); k.add(top.reshape(-1, 3), quads(2, 21), top[..., [2, 0]].reshape(-1, 2), 'walnut', tint, flip=None if False else True); k.add(top.reshape(-1, 3), quads(2, 21), top[..., [2, 0]].reshape(-1, 2), 'walnut', back, flip=False)
+    top = np.stack([np.c_[C[:, :2], np.full(21, .0)], np.c_[C[:, :2], np.full(21, depth)]]); k.add(top.reshape(-1, 3), quads(2, 21), top[..., [2, 0]].reshape(-1, 2), 'walnut', tint, flip=None if False else True); k.add(top.reshape(-1, 3), quads(2, 21), top[..., [2, 0]].reshape(-1, 2), 'walnut', (.45, .43, .41), flip=False)
     k.bloom((0, h + .03, depth + .035), (0, 0, 1), .075, GOLD, 6, HONEY, cup=.15, sway=0, layers=2); k.leaves([(s_ * .06, h + .025, depth + .03) for s_ in (-1, 1)] * 2, [(-1, .1, 0), (1, .1, 0), (-1, -.35, 0), (1, -.35, 0)], [(0, 0, 1)] * 4, .16, .06, SAGE, sway=0, bend=0)
 
 

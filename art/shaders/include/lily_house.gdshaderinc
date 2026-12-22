@@ -18,6 +18,12 @@ uniform float glow_level = 3.0;
 uniform float lamp_tone = 0.42;
 uniform float lamp_curve = 0.60;
 uniform float lamp_gain = 1.75;
+uniform float sky_curve = 0.70;
+uniform float sky_gain = 0.85;
+
+uniform float ceiling_day = 0.0;              // how far the painted sky upstairs has turned to day
+uniform vec3 ceiling_top = vec3(0.4, 0.65, 0.88);
+uniform vec3 ceiling_low = vec3(0.9, 0.93, 0.95);
 
 const float LMAX = 8.0;
 const float METAL = 11.0;

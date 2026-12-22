@@ -342,6 +342,9 @@ func _pierced(c: Vector3, size: Vector3, mat: String, holes: Array) -> void:
 		ps[along] = a1 - a0
 		pc.y = (y0 + y1) / 2
 		ps.y = y1 - y0
+		if _open:      # only the outer skin: the rooms' own walls and splayed windows stand behind it
+			ps[2 - along] = 0.09
+			pc[2 - along] += signf(c[2 - along]) * (size[2 - along] - 0.09) / 2
 		tm.box(pc, ps, mat, Vector3.ZERO, false)
 	var at: float = lo[along]
 	for e: Array in mine:
@@ -688,6 +691,10 @@ func _door() -> void:
 		for sx in [-1, 1]:
 			tm.box(Vector3(sx * (DW / 2 + 0.08), DH / 2, 0.04), Vector3(0.18, DH, 0.12), "timber", Vector3.ZERO, false)
 		tm.box(Vector3(0, DH + 0.1, 0.05), Vector3(DW + 0.6, 0.24, 0.14), "timber", Vector3.ZERO, false)
+	if _open:      # an oak frame where the stone meets the rooms' own jambs
+		for sx in [-1, 1]:
+			tm.box(Vector3(sx * (DW / 2 + 0.005), (DH - 0.42) / 2, 0.03), Vector3(0.13, DH - 0.42, 0.13), "timber", Vector3(0, 0, sx * 0.3), false)
+		tm.box(Vector3(0, 0.02, 0.02), Vector3(DW + 0.1, 0.09, 0.16), "timber", Vector3.ZERO, false)
 	# door leaf, swung open into the room (no collider: the doorway stays clear)
 	var leaf_mat: String = spec.get("door_mat", ["boards_red", "boards_blue", "boards", "boards_grey"][rng.randi() % 4])
 	if not _open:
