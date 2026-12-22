@@ -50,6 +50,9 @@ const DEEDS := {
 	"bones": ["Bones Don't Lie", "Win ten games of Wallbones at The Ledge.", "Bonecaller"],
 	"level_10": ["Seasoned", "Reach level 10.", ""],
 	"level_25": ["Veteran", "Reach level 25.", "Veteran"],
+	"town_stillreed": ["Sixty-One Years", "Answer the thing under the water at Stillreed.", "the Soft-Spoken"],
+	"town_candlewake": ["Nod to the Flame", "See Candlewake through its last inch.", "Wakefriend"],
+	"town_nevertide": ["When We Sail", "Help Nevertide make up its mind.", "Supernumerary, Paid"],
 }
 
 ## What the Ledger shows, in order: [stat key, label, kind]

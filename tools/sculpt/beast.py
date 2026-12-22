@@ -163,7 +163,7 @@ class Beast(Animal):
         cc = kw.pop("cols", None); C = cc if cc is not None else A(col)[:3] * (1 - v)[:, None] + A(edge if edge is not None else col)[:3] * v[:, None]
         s.mesh(P, N, I, bones, col, 0, along=v, surf=surf, cols=C, **kw)
 
-    def shell(s, G, bones, col, kind=METAL, edge=None, thick=.012, mirror=False, C=None):
+    def shell(s, G, bones, col, kind=METAL, edge=None, thick=.012, mirror=False, C=None, inner=.35):
         """A curved plate from rows of points, with a rim and a dark inside."""
         G = A(G); R, K = G.shape[:2]; P = G.reshape(-1, 3); I = np.array([t for i in range(R - 1) for j in range(K - 1) for t in ([i * K + j, i * K + j + 1, i * K + j + K], [i * K + j + 1, i * K + j + K + 1, i * K + j + K])])
         fn = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); N = np.zeros_like(P)
@@ -171,7 +171,7 @@ class Beast(Animal):
         N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9
         if (N[:, 1] * 1.0 + N[:, 0] * np.sign(P[:, 0] - P[:, 0].mean())).sum() < 0: N, I = -N, I[:, ::-1]
         e = np.zeros((R, K)); e[-1] = 1; e[:, [0, -1]] = 1; C = np.where(e.reshape(-1, 1) > 0, light(col, .22) if edge is None else A(edge)[:3], A(col)[:3]) if C is None else C
-        s.mesh(P, N, I, bones, col, kind, cols=C, mirror=mirror); s.mesh(P - N * thick, -N, I[:, ::-1], bones, col, kind, cols=C * .35, mirror=mirror)
+        s.mesh(P, N, I, bones, col, kind, cols=C, mirror=mirror); s.mesh(P - N * thick, -N, I[:, ::-1], bones, col, kind, cols=C * inner, mirror=mirror)
 
     def eye(s, at, r, out, bone="head", pupil="slit", mirror=True):
         """A glowing eye with a dark pupil, sunk in its socket."""

@@ -3,9 +3,15 @@ extends RefCounted
 ## make() returns a node standing on y = 0 that catches the eye but isn't a beam
 ## of light: a slow glint, and a soft lamp on the ones that glow by nature.
 
+const SCULPTED := "res://models/quest/%s.res"      # tools/sculpt/town_things.py
+
+
 static func make(kind: String, rng_seed := 1) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Quest_" + kind
+	if ResourceLoader.exists(SCULPTED % kind):
+		_sculpted(n, load(SCULPTED % kind))
+		return n
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var wood := ArtStyle.toon(Color(0.42, 0.27, 0.15))
@@ -142,6 +148,27 @@ static func make(kind: String, rng_seed := 1) -> Node3D:
 	if not kind in ["barrow", "pyre", "pyre_lit", "camp", "stocks", "lamp"]:
 		n.add_child(_glint())
 	return n
+
+
+## A thing with a model of its own. The model says what light it gives.
+static func _sculpted(n: Node3D, mesh: ArrayMesh) -> void:
+	var shape: Dictionary = mesh.get_meta("shape")
+	var g: Array = shape.get("glow", [1.0, 0.9, 0.7])
+	var c := Color(g[0], g[1], g[2])
+	var m := MeshInstance3D.new()
+	m.name = "Body"
+	m.mesh = mesh
+	for i in mesh.get_surface_count():
+		m.set_surface_override_material(i, preload("res://scripts/quests/towns/town_creature.gd").material(mesh.surface_get_name(i), c, true))
+	m.visibility_range_end = 200.0
+	n.add_child(m)
+	if shape.has("lamp"):
+		var l := _lamp(n, Vector3(shape.lamp[0], shape.lamp[1], -float(shape.lamp[2])), c)
+		l.omni_range = float(shape.lamp[3])
+	if not shape.has("lamp") or mesh.get_aabb().size.y < 0.6:
+		var gl := _glint()
+		gl.position.y = mesh.get_aabb().end.y + 0.25
+		n.add_child(gl)
 
 
 static func _mi(p: Node3D, mesh: Mesh, at: Vector3, scl: Vector3, mat: Material, rot: Vector3) -> MeshInstance3D:

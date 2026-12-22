@@ -20,7 +20,7 @@ extends RefCounted
 ##
 ## Each entry: id, name, price, blurb, tag (one line for the stable list),
 ## ride speeds (walk / gallop m/s; the player's own are 5 / 9), jump velocity,
-## an ability ("" | "surefoot": walks up slopes to ~68 degrees | "climb": runs
+## hidden (never sold, given by a story), an ability ("" | "surefoot": walks up slopes to ~68 degrees | "climb": runs
 ## up cliffs and walls | "fly": takes off, see `fly` speeds), and `look`: the
 ## MountRig body (kind + overrides of its plan, colours, pattern, features).
 
@@ -88,6 +88,11 @@ const MOUNTS := [
 			"colors": {"coat": Color(0.16, 0.13, 0.14), "belly": Color(0.85, 0.42, 0.14), "legs": Color(0.1, 0.08, 0.09), "scales": Color(0.2, 0.12, 0.13), "scale_edge": Color(0.55, 0.15, 0.08), "horn": Color(0.24, 0.2, 0.18), "horn_tip": Color(0.62, 0.52, 0.44),
 				"wing": Color(0.18, 0.14, 0.14), "membrane": Color(0.5, 0.14, 0.08), "glow": Color(1.0, 0.5, 0.15), "eye_glow": Color(1.0, 0.6, 0.15),
 				"saddle": Color(0.25, 0.14, 0.08), "cloth": Color(0.6, 0.15, 0.06)}}},
+	# Never sold (hidden): it follows you home at the end of Nevertide's story.
+	{"id": "tideray", "name": "Tide Ray", "price": 5200, "tag": "Flies: swims through dry air", "hidden": true,
+		"blurb": "It remembers a sea that isn't there any more, and swims in it. Space to climb, Ctrl to dive. It likes to show you things.",
+		"walk": 8.0, "gallop": 17.0, "jump": 6.5, "ability": "fly", "fly": {"speed": 15.0, "boost": 28.0, "climb": 8.0},
+		"look": {"id": "tideray", "kind": "ray", "model": "res://models/quest/tideray.res", "size": 1.0}},
 ]
 
 
@@ -122,10 +127,15 @@ static func active() -> Dictionary:
 	return get_mount(active_id())
 
 
+## What the stable has to show: everything for sale, and what is yours already.
+static func on_show() -> Array:
+	return MOUNTS.filter(func(m: Dictionary) -> bool: return not m.get("hidden", false) or owns(m.id))
+
+
 ## Pays for a mount and makes it the one that waits for you. "" or a reason.
 static func buy(id: String) -> String:
 	var m := get_mount(id)
-	if m.is_empty():
+	if m.is_empty() or (m.get("hidden", false) and not owns(id)):
 		return "There's no such animal here."
 	if owns(id):
 		return "That one's already yours."
@@ -140,6 +150,17 @@ static func buy(id: String) -> String:
 	d.active = id
 	_changed()
 	return ""
+
+
+## A mount that was never for sale is given instead. False if it was already yours.
+static func give(id: String) -> bool:
+	if get_mount(id).is_empty() or owns(id):
+		return false
+	var d := _data()
+	d.owned = d.get("owned", []) + [id]
+	d.active = id
+	_changed()
+	return true
 
 
 static func set_active(id: String) -> String:

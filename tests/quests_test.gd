@@ -178,7 +178,8 @@ func _beyond() -> void:
 	BeyondTravel.pending_spawn = &"deepwood_hollow"
 	var b: Node = load("res://scenes/beyond/beyond.tscn").instantiate()
 	root.add_child(b)
-	for i in 1500:
+	var give_up := Time.get_ticks_msec() + 240000   # (a busy cloud machine needs 150 s)
+	while Time.get_ticks_msec() < give_up:
 		await physics_frame
 		if b.get("ready_to_play"):
 			break

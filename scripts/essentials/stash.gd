@@ -4,7 +4,7 @@ extends RefCounted
 ## Whatever you carry beyond the Wall can be lost when you die (the loot
 ## rule); what sits in storage cannot.
 ##
-## Three stores share this code:
+## Four stores share this code:
 ##   STASH  your rented space at the Stash House (StorehouseLease: weekly
 ##          rent, size by tier, sealed while the rent is unpaid),
 ##          SaveGame.extra["stash"] = {"items": [{id, count}], "gold": int}
@@ -12,6 +12,8 @@ extends RefCounted
 ##          shed, storehouse), SaveGame.extra["home_store"], same shape.
 ##   LILY   the chest at the foot of Lily's bed (Apothecary only,
 ##          scripts/housing/lily/lily_life.gd), SaveGame.extra["lily_chest"].
+##   WAKE   the chest in your house in Candlewake, beyond the Wall (a reward,
+##          scripts/quests/towns/), SaveGame.extra["wake_chest"].
 ##
 ##     Stash.deposit(bag_index, count, where)    # "" or a reason
 ##     Stash.withdraw(stash_index, count, where)
@@ -24,6 +26,8 @@ const STASH := "stash"
 const HOME := "home"
 const LILY := "lily"
 const LILY_ROOM := 30        # stacks her own chest holds
+const WAKE := "wake"
+const WAKE_ROOM := 40
 ## The most any store can hold (a strongroom holds 70, a storehouse 100).
 const CAPACITY := 100
 const LOOT_KINDS := ["loot", "map", "relic"]
@@ -47,6 +51,8 @@ static func capacity(where := STASH) -> int:
 		return Homestead.capacity()
 	if where == LILY:
 		return LILY_ROOM
+	if where == WAKE:
+		return WAKE_ROOM
 	return StorehouseLease.capacity()
 
 
@@ -54,7 +60,7 @@ static func capacity(where := STASH) -> int:
 static func access_error(where := STASH) -> String:
 	if where == HOME:
 		return "" if Homestead.capacity() > 0 else "You have nowhere to keep things on your land yet."
-	if where == LILY:
+	if where == LILY or where == WAKE:
 		return ""
 	if not StorehouseLease.has_lease():
 		return "You don't rent any space at the Stash House."
@@ -216,7 +222,7 @@ static func _add(id: StringName, n: int, where := STASH) -> void:
 
 
 static func _data(where := STASH) -> Dictionary:
-	var key: String = {HOME: "home_store", LILY: "lily_chest"}.get(where, "stash")
+	var key: String = {HOME: "home_store", LILY: "lily_chest", WAKE: "wake_chest"}.get(where, "stash")
 	if not SaveGame.extra.has(key) or not SaveGame.extra[key] is Dictionary:
 		SaveGame.extra[key] = {"items": [], "gold": 0}
 	var d: Dictionary = SaveGame.extra[key]
