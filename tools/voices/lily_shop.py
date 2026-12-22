@@ -6,10 +6,9 @@
     python tools/voices/lily_shop.py --voice hob --force   # one person again
 
 Unlike the town's bank (render.py, sentence by sentence) every line here is one
-take, so the breath and the tune run through it. Each line is read a few times
-at slightly different paces; a speech recogniser listens back, and the clearest
-take that has every word right is kept (without the recogniser the middle take
-is kept). Then audio/voices/<voice>.vpack is written.
+take, so the breath and the tune run through it. A speech recogniser listens
+back; a line with a word it can't make out, or that isn't clear, is read again
+a little slower and a little faster, and the best take is kept. Then audio/voices/<voice>.vpack is written.
 
 Needs the Kokoro model (see render.py; KOKORO_DIR). The listening back needs
     pip install sherpa-onnx scipy
@@ -45,6 +44,7 @@ CAST = {
     "brigid":  ({"af_alloy": 0.4, "bf_alice": 0.3, "af_nova": 0.3}, 1.08, "en-gb"),  # loud foreman
 }
 PACES = (1.0, 0.95, 1.05)
+CLEAR = 3.3           # a take this clear, with every word right, is kept
 LOUDNESS = 0.112      # RMS of the speaking parts, the bank's -19 dBFS
 
 _ear = None
@@ -145,7 +145,7 @@ def record(voice, name, text):
         clear = clarity(a, sr) if _mos else 0.0
         if best is None or (-wrong, clear) > best[0]:
             best = ((-wrong, clear), a, sr)
-        if not _ear and not _mos:
+        if (not _ear or wrong == 0) and (not _mos or clear >= CLEAR):
             break
     out = os.path.join(bank.BANK, voice, name + ".ogg")
     os.makedirs(os.path.dirname(out), exist_ok=True)

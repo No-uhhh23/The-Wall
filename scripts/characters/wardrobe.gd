@@ -59,11 +59,13 @@ static func stranger(a: Node, rng: RandomNumberGenerator) -> Dictionary:
 	return kind
 
 
-static func regular(a: Node, key: String) -> void:
+static func regular(a: Node, key: String, wear := "") -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(key)
 	var pool: Array = REGULARS.get(str(a.get("class_id")), ["traveler"])
 	var kind := {"sets": [pool[rng.randi() % pool.size()]], "bare": 0.12}
+	if wear != "":
+		kind.sets = [wear]
 	var ids := outfit(kind, rng)
 	var out := PackedStringArray()
 	for id in ids:
