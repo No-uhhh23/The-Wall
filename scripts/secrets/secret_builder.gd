@@ -390,7 +390,7 @@ func _knoll(C: Vector3, R: float, top: float, mouth_z: float, hw: float) -> void
 	var cols := PackedColorArray()
 	var idx := PackedInt32Array()
 	var faces := PackedVector3Array()
-	var base := root.global_transform
+	var base := root.global_transform if root.is_inside_tree() else Transform3D()
 	for j in nz:
 		for i in nx:
 			var x := -rx + i * step
