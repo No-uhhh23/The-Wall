@@ -120,16 +120,18 @@ void fragment() {
 		small = mix(vec3(1.0), rock_look(world_pos + 31.0, n, layer, 97.0, 0.9 * see, tip), see);
 	}
 	float grit = dot(big * small, vec3(0.333));
-	float rockiness = smoothstep(0.19, 0.50, slope + (detail - 0.5) * 0.62 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.22 + v_params.y);
+	float rockiness = smoothstep(0.19, 0.50, slope + (detail - 0.5) * 0.62 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.22 + v_params.y + (layer == L_RED ? 0.16 : 0.0));
 	vec3 meadow = texture(ground_tex, vec3(p / 190.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01));
 	meadow *= mix(vec3(1.0), texture(ground_tex, vec3(p.yx / 43.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01)), see);
-	g *= mix(vec3(1.0), meadow, 0.7);
+	g *= mix(vec3(1.0), pow(meadow, vec3(1.7)), 0.85);
 	// Sun-dried crowns, lusher hollows.
 	g = mix(g, g * vec3(1.45, 1.12, 0.75), smoothstep(0.50, 0.75, d1) * v_ground.a * (1.0 - forest));
-	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(1.9)), 0.9) * (0.56 + 0.3 * d2);
+	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(layer == L_RED ? 1.3 : 1.9)), 0.9) * (0.56 + 0.3 * d2);
 	// Rock strata, strongest on the warm dry ranges.
 	float strata = mix(0.04, 0.16, smoothstep(0.1, 0.4, v_rock.r - v_rock.b));
 	r *= 1.0 - strata + strata * 2.0 * (0.5 + 0.5 * sin(world_pos.y * 0.07 + d2 * 6.0));
+	// Thin soil: the steeper the turf or sand, the more of the stone's colour and grain in it.
+	g = mix(g, mix(g, r, 0.55) * (0.6 + 0.4 * clamp(grit, 0.3, 1.6)), smoothstep(0.03, 0.24, slope));
 	vec3 col = mix(g, r, rockiness);
 
 	float snow = smoothstep(v_params.x - 70.0, v_params.x + 70.0, world_pos.y + (detail - 0.5) * 300.0)

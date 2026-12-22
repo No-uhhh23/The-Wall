@@ -3002,6 +3002,11 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
   `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+- `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
+  It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
+  out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
+  power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.
 
 ## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
 - Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
