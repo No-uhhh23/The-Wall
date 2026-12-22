@@ -19,6 +19,8 @@ func _initialize() -> void:
 		for s: Dictionary in model.get_meta("plan").signs:
 			for line: String in String(s.text).split("\n"):
 				letters[Carving.key(line.to_upper(), true)] = Carving._letters(line.to_upper(), true)
+				for kind: String in ["|far", "|afar"]:
+					letters[line.to_upper() + kind] = Carving._faces(line.to_upper(), kind)
 		panes[id] = {}
 		for mi in model.get_children():
 			if mi is MeshInstance3D and String(mi.name).contains("_in") and mi.get_meta("surf", "") == "solid":

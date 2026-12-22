@@ -329,7 +329,7 @@ func _stand(root: Node3D, piece: RefCounted) -> void:
 		if c is GeometryInstance3D:
 			c.visibility_range_end = minf(c.visibility_range_end, DROP_AT - 10.0)
 	for w: Array in piece.words:
-		Carving.cut(root, w[0], w[1], w[2], "wood", 28.0)
+		Carving.cut(root, w[0], w[1], w[2], "wood", DROP_AT - 10.0)
 	if not piece.finds.is_empty():
 		PlaceFinds.fill(root, piece.finds, {"kind": "camp"})
 

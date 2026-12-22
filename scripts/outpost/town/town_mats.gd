@@ -59,9 +59,10 @@ const SURFACES := {
 	"limewash_sky": [P.PLASTER, Color(0.68, 0.76, 0.79), Color(0.4, 0.45, 0.48), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "grime": 0.12}],
 	"plaster_lilac": [P.PLASTER, Color(0.78, 0.72, 0.84), Color(0.45, 0.4, 0.5), Vector2(1, 1), {}],
 	# signs: one worn slab each (Noah), the letters carved into it (Carving)
-	"signboard": [P.PLANKS, Color(0.7, 0.54, 0.36), Color(0.42, 0.3, 0.2), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.55, "grime": 0.2}],
-	"sign_slab": [P.PLANKS, Color(0.56, 0.4, 0.26), Color(0.2, 0.13, 0.09), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.5, "grime": 0.2}],
-	"sign_slab_dark": [P.PLANKS, Color(0.38, 0.26, 0.17), Color(0.18, 0.12, 0.08), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.1, "grime": 0.2}],
+	# (dark, so that the pale letters stand out from afar)
+	"signboard": [P.PLANKS, Color(0.3, 0.23, 0.17), Color(0.14, 0.105, 0.08), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.8, "grime": 0.2}],
+	"sign_slab": [P.PLANKS, Color(0.41, 0.32, 0.24), Color(0.15, 0.115, 0.09), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.8, "grime": 0.2}],
+	"sign_slab_dark": [P.PLANKS, Color(0.36, 0.255, 0.17), Color(0.15, 0.1, 0.07), Vector2(3.6, 0.26), {"slab": true, "silver_amount": 0.2, "grime": 0.2}],
 	"boards": [P.PLANKS, Color(0.56, 0.4, 0.26), Color(0.2, 0.13, 0.09), Vector2(2.4, 0.24), {"alt_color": Color(0.66, 0.6, 0.5), "alt_amount": 0.3}],
 	"boards_grey": [P.PLANKS, Color(0.55, 0.5, 0.44), Color(0.22, 0.2, 0.18), Vector2(2.6, 0.22), {}],
 	"boards_blue": [P.PLANKS, Color(0.36, 0.5, 0.6), Color(0.15, 0.18, 0.22), Vector2(2.6, 0.22), {"alt_color": Color(0.55, 0.6, 0.62), "alt_amount": 0.4}],
