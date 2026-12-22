@@ -2502,11 +2502,22 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
   after DayNight (process_priority 100) and multiplies DayNight's values relative
   to `NEUTRAL`, so nights stay dark. It never moves the sun. `_base/_put` stop
   tints from piling up when nothing resets them each frame.
+- **Rocks (Dec 22), `beyond_rocks.gd` (`BeyondRocks`)**: all loose stones, boulders,
+  outcrops, stone stacks (SPIRE) and basalt columns. Stones are spheres cut by random
+  fracture planes in three cuts (WORN, SPLIT, SLAB; `CUTS` picks per region); basalt
+  is a Voronoi packing split into chipped drums, only the visible parts built. All
+  wear `rock_prop_pbr` through `BeyondRocks.material("pebble"|"boulder"|"basalt")`:
+  `ground_match` pulls the stone's brightness to the region's ground, `bury_height`
+  heaps that ground up its foot, UV.x darkens cracks, UV.y varies each piece (all off
+  by default for the shader's other users). Pebbles have a plain far mesh past 26 m,
+  the rest engine LODs: fewer triangles than before in the same views, about 6% more draw calls.
+  Pictures: `tests/rock_gallery.gd` (every mesh, 20 s), `tests/rock_shots.gd` (in the
+  land, by region and kind). `BeyondShapes.basalt` and `stone_stack` are gone.
 - `beyond_groundcover.gd` (`BeyondGroundCover.attach(scene, clearings)`): grass,
   flowers, ferns, reeds on shores, mushrooms and pebbles in 24 m cells within 84 m
   of the player, built one cell per frame. No collision.
 - `beyond_scatter.gd`: `_meshes[kind]` is now an Array of variants (item key =
-  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 3 boulders; new
+  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 9 boulders (BeyondRocks); new
   OUTCROP (rock slabs on slopes, `OUTCROP_CHANCE`) and LOG (fallen trunks).
 - `art/lighting/env_beyond_day.tres`: aerial perspective 0.65, sun scatter 0.45.
 - Test: `tests/beyond_polish_test.gd` (headless). Not checked visually (headless
@@ -2526,10 +2537,8 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
   profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
   (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
-  2 agave), `ribcage` (half-buried giant bones), `basalt` (hex-packed columns with
-  cooling joints and tilted tops), `lava_vent` (slag cone, glowing crater pool, lava
-  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays),
-  `stone_stack` (leaning stacked layers; replaces the old tapered SPIRE), `pool` (ragged
+  2 agave), `ribcage` (half-buried giant bones), `lava_vent` (slag cone, glowing crater pool, lava
+  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays), `pool` (ragged
   flat water with lily pads). NOTE lathe winding: front faces are clockwise; it was
   inverted once (looked hollow).
 - `BeyondScatter`: new kinds HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE,
