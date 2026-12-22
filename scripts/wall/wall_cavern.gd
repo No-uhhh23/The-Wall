@@ -8,11 +8,11 @@ extends Node3D
 ## start as plain doorways cut into the cave walls (CarvedDoorway): the easy
 ## lands near the crack, the hard ones deep in.
 ##
-## The whole cave is one signed distance field (air < 0): the crack, chambers
-## and winding tunnels as noisy shapes, cut by an uneven floor, minus a few
-## rock columns, plus a short tunnel behind every doorway. It is meshed with
-## surface nets on a worker (two grids: the tall crack, the low cave) into
-## smooth rock, split into floor (upward faces, own material) and walls.
+## The plan of the cave is one signed distance field (air < 0): the crack,
+## chambers and winding tunnels as noisy shapes, cut by an uneven floor, minus a
+## few rock columns, plus a short tunnel behind every doorway. It decides where
+## the doorways and the floor are. What you see and bump into is modelled from
+## it by tools/cave (CaveModel), out to the Wall's face and round its edge.
 ##
 ## Local frame = the outpost's (OutpostBuilder adds this at its origin): the
 ## Wall's face is at z = FACE_Z, the cave lies behind it (-z).
@@ -23,8 +23,6 @@ const FACE_Z := -300.0
 const HW0 := 11.0            ## fissure half width at the foot
 const TOP := 95.0            ## fissure height on the face
 const CRACK_END := -372.0    ## where the crack's slot gives way to the tunnels
-const CELL := 2.5
-const MOUTH_END := -313.0   ## where the modelled caves take over from the mouth
 const DOOR_FACE := 0.7       ## the rock face lies this far behind a doorway's surround
 const DOOR_TOP := 11.0       ## clear height before a doorway (its name stone ends at 9.4)
 
@@ -67,19 +65,6 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	_body = StaticBody3D.new()
 	_body.name = "Collision"
 	add_child(_body)
-	# The rock is the slow part (seconds): worked out once on all cores, then
-	# read back from user://cache while nothing that shapes it changes.
-	# Only the mouth is built here, so it stays one with the Wall's face; from
-	# MOUTH_END inward the caves are modelled (CaveModel, tools/cave).
-	var grids := [[Vector3(-22.5, -5, MOUTH_END - 4.5), Vector3i(18, 42, 8)]]
-	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
-		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
-	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).
-	var rock := CaveDressing.wall_material()
-	var ground := CaveDressing.floor_material()
-	for k in parts.size():
-		_add_mesh("Rock%d" % k, parts[k], rock, ground)   # same rock shader on both, the floor without jointed blocks
-	await Pace.rest("cavern: meshes")
 	var model := CaveModel.new()
 	model.name = "Model"
 	add_child(model)
@@ -184,8 +169,8 @@ func sdf(p: Vector3) -> float:
 	for pad: Array in _pads:
 		if (pad[2] as AABB).has_point(p):
 			door = minf(door, _door_field(p, pad))
-	# Deep in the rock: nothing near can cross the surface (noise is +-1.6,
-	# a cell is 2.5 m), so skip the costly part. Most of the grid is here.
+	# Deep in the rock: nothing near can cross the surface (noise is +-1.6),
+	# so skip the costly part.
 	if d > 4.5 and door > 4.5:
 		return minf(d, door)
 	# Rough walls.
@@ -291,179 +276,3 @@ func _try_door(from: Vector3, dir: Vector3, room: int) -> bool:
 	door_rooms.append(room)
 	_pads.append([p, -dir, AABB(p - Vector3(16, 4, 16), Vector3(32, DOOR_TOP + 9.0, 32))])
 	return true
-
-
-# ------------------------------------------------------------------ meshing
-
-## Bump when _mesh_grid or _add_mesh's input changes in a way the sdf samples
-## below can't see, so the cached rock is built afresh.
-const MESH_VERSION := 9
-
-
-## What the cached rock depends on: the grids, the mesher's version and the
-## rock itself, sampled at a few hundred fixed points.
-func _fingerprint(grids: Array) -> Array:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 99
-	var samples := PackedFloat32Array()
-	for g: Array in grids:
-		var size := Vector3(g[1]) * CELL
-		for i in 400:
-			samples.append(snappedf(sdf(g[0] + Vector3(rng.randf(), rng.randf(), rng.randf()) * size), 0.0001))
-	return [MESH_VERSION, CELL, grids, samples]
-
-
-## Surface nets over a grid (origin, cell counts) of CELL-sized cells.
-## Returns [verts, normals, floor indices, wall indices].
-## The distance field and the normals are shared out over the worker threads.
-func _mesh_grid(o: Vector3, n: Vector3i) -> Array:
-	var nx := n.x + 1
-	var ny := n.y + 1
-	var nz := n.z + 1
-	var f := PackedFloat32Array()
-	f.resize(nx * ny * nz)
-	var slabs: Array = []   # one PackedFloat32Array per k, filled in parallel
-	slabs.resize(nz)
-	var fill := func(k: int) -> void:
-		var row := PackedFloat32Array()
-		row.resize(nx * ny)
-		for j in ny:
-			for i in nx:
-				row[j * nx + i] = sdf(o + Vector3(i, j, k) * CELL)
-		slabs[k] = row
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(fill, nz, -1, true, "cavern field"))
-	for k in nz:
-		var row: PackedFloat32Array = slabs[k]
-		for q in row.size():
-			f[k * nx * ny + q] = row[q]
-	var vid := PackedInt32Array()
-	vid.resize(n.x * n.y * n.z)
-	vid.fill(-1)
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var corners := [Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 1, 0), Vector3i(1, 1, 0),
-		Vector3i(0, 0, 1), Vector3i(1, 0, 1), Vector3i(0, 1, 1), Vector3i(1, 1, 1)]
-	var edges := [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
-	var vals := PackedFloat32Array()
-	vals.resize(8)
-	for k in n.z:
-		for j in n.y:
-			for i in n.x:
-				var neg := 0
-				for ci in 8:
-					var cc: Vector3i = corners[ci]
-					vals[ci] = f[((k + cc.z) * ny + j + cc.y) * nx + i + cc.x]
-					if vals[ci] < 0.0:
-						neg += 1
-				if neg == 0 or neg == 8:
-					continue
-				var sum := Vector3.ZERO
-				var cnt := 0
-				for e: Array in edges:
-					var va := vals[e[0]]
-					var vb := vals[e[1]]
-					if (va < 0.0) != (vb < 0.0):
-						sum += Vector3(corners[e[0]]).lerp(Vector3(corners[e[1]]), va / (va - vb))
-						cnt += 1
-				var p := o + (Vector3(i, j, k) + sum / cnt) * CELL
-				vid[(k * n.y + j) * n.x + i] = verts.size()
-				verts.append(p)
-				# Gradient from the cell's own corners (no extra field samples).
-				norms.append(-Vector3(vals[1] - vals[0] + vals[3] - vals[2] + vals[5] - vals[4] + vals[7] - vals[6],
-					vals[2] - vals[0] + vals[3] - vals[1] + vals[6] - vals[4] + vals[7] - vals[5],
-					vals[4] - vals[0] + vals[5] - vals[1] + vals[6] - vals[2] + vals[7] - vals[3]).normalized())   # into the air
-	var fl := PackedInt32Array()
-	var wl := PackedInt32Array()
-	# One quad per grid edge that crosses the surface, joining the 4 cells around it.
-	for k in range(1, n.z):
-		for j in range(1, n.y):
-			for i in range(1, n.x):
-				var v0 := f[(k * ny + j) * nx + i]
-				for axis in 3:
-					var v1 := f[((k + (1 if axis == 2 else 0)) * ny + j + (1 if axis == 1 else 0)) * nx + i + (1 if axis == 0 else 0)]
-					if (v0 < 0.0) == (v1 < 0.0):
-						continue
-					var cells: Array
-					match axis:
-						0: cells = [Vector3i(i, j - 1, k - 1), Vector3i(i, j, k - 1), Vector3i(i, j, k), Vector3i(i, j - 1, k)]
-						1: cells = [Vector3i(i - 1, j, k - 1), Vector3i(i - 1, j, k), Vector3i(i, j, k), Vector3i(i, j, k - 1)]
-						_: cells = [Vector3i(i - 1, j - 1, k), Vector3i(i, j - 1, k), Vector3i(i, j, k), Vector3i(i - 1, j, k)]
-					var q := PackedInt32Array()
-					for c: Vector3i in cells:
-						q.append(vid[(c.z * n.y + c.y) * n.x + c.x] if c.x < n.x and c.y < n.y and c.z < n.z else -1)
-					if q.has(-1):
-						continue
-					for t: Array in [[q[0], q[1], q[2]], [q[0], q[2], q[3]]]:
-						var a: Vector3 = verts[t[0]]
-						var want: Vector3 = norms[t[0]] + norms[t[1]] + norms[t[2]]
-						var ids := PackedInt32Array(t)
-						# Facing: the smoothed cell normals usually say which way the
-						# air is, the grid edge always does. Where they disagree (folded
-						# quads in tight creases) the triangle is emitted both ways, so
-						# no face is culled into a hole.
-						var gn := (verts[t[2]] - a).cross(verts[t[1]] - a)   # Godot's front face
-						var air := Vector3(1 if axis == 0 else 0, 1 if axis == 1 else 0, 1 if axis == 2 else 0) * (-1.0 if v0 < 0.0 else 1.0)
-						var by_cells := gn.dot(want) >= 0.0
-						var by_edge := gn.dot(air) >= 0.0
-						if not by_cells:
-							ids = PackedInt32Array([t[0], t[2], t[1]])
-						if by_cells != by_edge:
-							ids.append_array(PackedInt32Array([ids[0], ids[2], ids[1]]))
-						if want.normalized().y > 0.62:   # (packed arrays copy on assign: append in place)
-							fl.append_array(ids)
-						else:
-							wl.append_array(ids)
-	# Smooth normals: the per-cell gradient is coarse, and under toon light it
-	# showed as a checkerboard of 2.5 m squares. Area-weighted face normals
-	# shared by every vertex read as smooth rock.
-	var acc := PackedVector3Array()
-	acc.resize(verts.size())
-	for list: PackedInt32Array in [fl, wl]:
-		for t in range(0, list.size(), 3):
-			var a := verts[list[t]]
-			var fn := (verts[list[t + 2]] - a).cross(verts[list[t + 1]] - a)
-			for e in 3:
-				acc[list[t + e]] += fn
-	for v in verts.size():
-		if acc[v].length_squared() > 1e-8:
-			norms[v] = acc[v].normalized()
-	return [verts, norms, fl, wl]
-
-
-func _add_mesh(nm: String, part: Array, rock: Material, floor_mat: Material) -> void:
-	var m := ArrayMesh.new()
-	var verts: PackedVector3Array = part[0]
-	for s in 2:
-		var idx: PackedInt32Array = part[2 + s]
-		if idx.is_empty():
-			continue
-		var uv := PackedVector2Array()
-		var col := PackedColorArray()
-		for p: Vector3 in verts:
-			uv.append(Vector2(p.x, p.z) if s == 0 else Vector2(p.x + p.z * 0.7, p.y + p.z * 0.3))
-			var sh := 0.7 + 0.3 * clampf(1.0 - p.y / 30.0, 0.0, 1.0)
-			col.append(Color(sh, sh * 0.97, sh))
-		var arr := []
-		arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = verts
-		arr[Mesh.ARRAY_NORMAL] = part[1]
-		arr[Mesh.ARRAY_TEX_UV] = uv
-		arr[Mesh.ARRAY_COLOR] = col
-		arr[Mesh.ARRAY_INDEX] = idx
-		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		m.surface_set_material(m.get_surface_count() - 1, floor_mat if s == 0 else rock)
-	if m.get_surface_count() == 0:
-		return
-	var mi := MeshInstance3D.new()
-	mi.name = nm
-	mi.mesh = m
-	# The rock faces inward, so the sun meets the back of the roof: cast from
-	# both sides or daylight falls straight through onto the cave floor.
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-	add_child(mi)
-	var cs := CollisionShape3D.new()
-	var shp := ConcavePolygonShape3D.new()
-	shp.set_faces(m.get_faces())
-	shp.backface_collision = true
-	cs.shape = shp
-	_body.add_child(cs)

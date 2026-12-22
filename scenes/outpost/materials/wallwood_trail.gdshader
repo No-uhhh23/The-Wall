@@ -13,7 +13,6 @@ render_mode blend_mix, depth_draw_never, cull_back;
 
 uniform vec4 earth : source_color = vec4(0.5, 0.39, 0.27, 1.0);
 uniform vec4 earth_dark : source_color = vec4(0.32, 0.25, 0.19, 1.0);
-uniform vec4 stone_color : source_color = vec4(0.6, 0.58, 0.53, 1.0);
 uniform vec4 moss : source_color = vec4(0.34, 0.45, 0.2, 1.0);
 uniform vec4 leaf_a : source_color = vec4(0.86, 0.58, 0.2, 1.0);
 uniform vec4 leaf_b : source_color = vec4(0.72, 0.28, 0.16, 1.0);
@@ -26,26 +25,6 @@ uniform float wall_z = -300.0;
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_world;
-
-vec3 vor(vec2 p) {
-	// (distance to nearest, edge distance, cell id)
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	float d1 = 8.0;
-	float d2 = 8.0;
-	float id = 0.0;
-	for (int y = -1; y <= 1; y++) {
-		for (int x = -1; x <= 1; x++) {
-			vec2 g = vec2(float(x), float(y));
-			vec2 o = vec2(sn_hash(i + g), sn_hash(i + g + 17.3));
-			vec2 r = g + o * 0.8 + 0.1 - f;
-			float d = dot(r, r);
-			if (d < d1) { d2 = d1; d1 = d; id = sn_hash(i + g + 5.1); }
-			else if (d < d2) { d2 = d; }
-		}
-	}
-	return vec3(sqrt(d1), sqrt(d2) - sqrt(d1), id);
-}
 
 void vertex() {
 	v_world = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -74,18 +53,17 @@ void fragment() {
 	float dist = distance(v_world, CAMERA_POSITION_WORLD);
 	c = tp_detail(c, wp, c * 0.95, 1.0, mix(0.45, 0.2, depth) * smoothstep(0.1, 1.2, abs(across)) + 0.08, dist, h0);
 	bump += h0 * 0.35;
-	vec3 pv = vor(wp * 6.5);
-	float peb = (1.0 - smoothstep(0.10, 0.2, pv.x + (n2 - 0.5) * 0.12)) * step(0.86, pv.z);
-	c = mix(c, stone_color.rgb * (0.28 + 0.4 * n2) * (0.7 + 0.5 * pv.z), peb * 0.9);
-	bump += peb * 0.5;
+	tp_pebbles(c, bump, wp, dFdx(wp), dFdy(wp), 1.0 - smoothstep(20.0, 45.0, dist));
 
 	// the forest floor creeps in over a torn edge
 	float edge = 1.0 - COLOR.a;
-	float pt;
-	float br;
-	vec3 wood_floor = tp_forest(wp, depth, pt, br);
+	float blades = tp_sward(wp).r;      // the lawn's own blades, lying over the edge
 	float creep = smoothstep(0.45, 0.75, edge + (sn_fbm(wp * 1.3) - 0.5) * 0.9 + (sn_noise(wp * 9.0) - 0.5) * 0.3);
-	c = mix(c, wood_floor * (0.7 + 0.6 * h0), creep * 0.85);
+	if (creep > 0.0) {      // the middle of the trail needs none of this
+		float pt;
+		float br;
+		c = mix(c, tp_forest(wp, depth, pt, br) * mix(0.3, 1.9, blades), creep * 0.85);
+	}
 
 	// painterly breakup like the rest of the game
 	float pn = sn_fbm(wp * 0.5 + 3.0);
@@ -96,7 +74,7 @@ void fragment() {
 	// ragged dissolve into the forest floor
 	float a = COLOR.a;
 	float ragged = sn_fbm(wp * 1.6 + 4.0);
-	ALPHA = clamp(smoothstep(0.0, 0.55, a + (ragged - 0.5) * 0.7), 0.0, 1.0) * 0.97;
+	ALPHA = smoothstep(0.20, 0.40, a + (ragged - 0.5) * 0.7 - (blades - 0.4) * 0.45 * (1.0 - a)) * 0.97;
 	// COLOR.r: the trail's ends wear away in patches onto the stones they meet
 	float wear = sn_fbm(wp * 0.9 + 11.0) * 0.7 + sn_noise(wp * 5.0) * 0.3;
 	ALPHA *= smoothstep(0.0, 0.35, COLOR.r * 1.3 - 0.3 + (wear - 0.5) * 0.9);

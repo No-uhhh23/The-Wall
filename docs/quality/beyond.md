@@ -81,7 +81,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Ashen Reach: sky, light and weather | todo | | |
 | Shimmerglass Wilds: ground and ground cover | todo | | |
 | Shimmerglass Wilds: trees and plants | todo | | |
-| Shimmerglass Wilds: rocks and cliffs | todo | | |
+| Shimmerglass Wilds: rocks and cliffs | todo |  | fix: crystals plain, ground bare |
 | Shimmerglass Wilds: sky, light and weather | todo | | |
 | Stonehorn Highlands: ground and ground cover | todo | | |
 | Stonehorn Highlands: trees and plants | todo | | |
@@ -104,13 +104,13 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | log | todo | | |
 | hoodoo | todo | | |
 | succulent | todo | | |
-| bones | todo | | |
-| basalt | todo | | |
+| bones | done | giant ribcages and skull sculpted anew (PR 124) | |
+| basalt | todo |  | fix: streaked sides and floating foot on slopes, open fallen drums |
 | vent | todo | | |
 | obsidian | todo | | |
 | glasstree | todo | | |
 | pool | todo | | |
-| carcasses | todo | | |
+| carcasses | done | nine sculpted creatures, each in its own land (PR 124) | good |
 
 ## Water
 

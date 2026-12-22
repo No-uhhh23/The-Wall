@@ -3,7 +3,7 @@ import sys, time
 import numpy as np, bpy, mathutils, math
 import field as F, layout
 a = sys.argv[1:]; v = lambda s: [float(q) for q in s.split(',')]
-t = time.time(); p, fl, ns = F.load('/tmp/cave'); A = layout.arrays(p, fl, ns)
+t = time.time(); p, fl = F.load('/tmp/cave'); A = layout.arrays(p, fl)
 V, N, T = F.mesh(v(a[0]), v(a[1]), A, float(a[2])); print('mesh', len(V), len(T), '%.0f s' % (time.time() - t))
 np.savez('/tmp/cave/clay.npz', V=V, N=N, T=T)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'

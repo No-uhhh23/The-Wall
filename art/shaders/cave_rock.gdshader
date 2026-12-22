@@ -10,11 +10,15 @@ uniform sampler2DArray surfaces : source_color, filter_linear_mipmap, repeat_ena
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray ground : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // (surfaces again, sharp at a slant)
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 fog = vec4(0.6, 0.53, 0.45, 0.0005);      // linear colour, density
 #include "res://art/shaders/include/cave_light.gdshaderinc"
 
 varying vec3 v_p;
 varying vec3 v_n;
 varying vec4 v_w;
+#ifdef MOUTH      // the pieces at the way in (CaveModel): out here the sun and moon fall on the rock too
+varying float v_out;
+#endif
 
 const float ROCK = 0.0;
 const float PALE = 1.0;
@@ -28,6 +32,9 @@ void vertex() {
 	v_n = NORMAL;
 	v_w = COLOR;
 	LIGHT_IN
+#ifdef MOUTH
+	v_out = smoothstep(-313.0, -300.0, VERTEX.z);
+#endif
 }
 
 struct Skin { vec4 c; vec3 bump; float rough; float cav; };
@@ -110,6 +117,11 @@ void fragment() {
 		if (fl < 0.99) s = blend(s, g, fl); else s = g;
 	}
 	vec3 col = s.c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b);
+#ifdef MOUTH
+	// Where it comes round the edge it takes on the cold, sooty look of the Wall's face.
+	float face = smoothstep(-305.0, -299.0, v_p.z + (mid.b - 0.5) * 3.0) * (1.0 - fl) * smoothstep(-6.0, 18.0, v_p.y + (mid.r - 0.5) * 14.0);
+	col = mix(col, (dot(col, vec3(0.33)) * 0.8 + col * 0.2) * vec3(0.50, 0.47, 0.60), face * 0.9);
+#endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;
 	vec3 fine = normalize(n + s.bump * mix(1.15, 0.8, wet));
@@ -124,4 +136,14 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
+	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
+	FOG = vec4(fog.rgb, 1.0 - exp(-length(VERTEX) * fog.a));
+	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
 }
+
+#ifdef MOUTH
+void light() {
+	float to = max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * (LIGHT_IS_DIRECTIONAL ? v_out : 1.0);
+	DIFFUSE_LIGHT += to * LIGHT_COLOR / PI;
+}
+#endif
