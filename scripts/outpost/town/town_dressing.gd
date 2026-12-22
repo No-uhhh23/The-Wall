@@ -690,7 +690,8 @@ func _bath() -> void:
 	var pd := r.size.y - 3.4
 	for sx in [-1, 1]:
 		for sz in [-1, 1]:
-			W.candle(tm, Vector3(c.x + sx * (pw / 2 + 0.2), y + 0.6, c.y + sz * (pd / 2 + 0.2)), 0.16, false)
+			for k in 3:
+				W.candle(tm, Vector3(c.x + sx * (pw / 2 + 0.2), y + 0.6, c.y + sz * (pd / 2 - 0.25 - k * 0.13)), 0.1 + 0.06 * ((k * 2) % 3), false)
 	W.bucket(tm, Vector3(c.x + pw / 2 + 0.75, y, c.y + pd / 2 + 0.75), true)
 	W.bucket(tm, Vector3(c.x - pw / 2 - 0.75, y, c.y - pd / 2 - 0.6), true)
 	for sx in [-1, 1]:
@@ -712,9 +713,9 @@ func _vault() -> void:
 	var cp := Vector3(c.x, y + 1.12, r.end.y - 2.0)
 	W.ledger(tm, cp + Vector3(-0.4, 0, 0), rng.randf_range(-8, 8), rng)
 	W.cushion_relic(tm, cp + Vector3(0.6, 0, 0), ["orb", "crown", "dagger"][rng.randi() % 3], rng)
-	W.coin_heap(tm, Vector3(c.x, y, r.position.y + 0.55), 0.35, rng)
-	W.strongbox(tm, Vector3(c.x - 1.9, y, r.position.y + 0.45), 10)
-	W.strongbox(tm, Vector3(c.x + 1.9, y, r.position.y + 0.45), -12, 1.2)
+	W.coin_heap(tm, Vector3(c.x + 1.3, y, r.position.y + 1.3), 0.45, rng)
+	W.strongbox(tm, Vector3(c.x - 2.6, y, r.position.y + 0.45), 10)
+	W.strongbox(tm, Vector3(c.x + 2.6, y, r.position.y + 0.45), -12, 1.2)
 	for u in wall_spots("back", c.x - 3.0, c.x + 3.0, 6.0, 0.15, 1):
 		W.key_ring(tm, wall_at("back", u, 1.9)[0], 0)
 	W.candle_stand(tm, Vector3(c.x - 1.4, y, r.end.y - 2.9), 1.3)
@@ -802,10 +803,7 @@ func _warden() -> void:
 	for u in wall_spots("right", r.get_center().y - 0.5, r.end.y - 0.8, 0.5, 0.25, 2):
 		var at: Array = wall_at("right", u, 1.9)
 		W.cloak_on_peg(tm, at[0], at[1], ["cloth_green", "fur"][rng.randi() % 2])
-	# the shaft chart and a lantern on the map table
-	for u in wall_spots("back", c.x - 1.0, r.end.x - 2.0, 1.0, 0.5, 1):
-		var at: Array = wall_at("back", u, 1.75)
-		W.wall_sheet(tm, at[0], at[1], Vector2(1.0, 0.7), "parchment", true, rng)
+	# on the map table
 	W.dividers(tm, Vector3(c.x + 0.4, y + 0.935, c.y + 0.2), 20)
 	W.candle(tm, Vector3(c.x - 0.9, y + 0.935, c.y + 0.4), 0.18)
 	W.helmet(tm, Vector3(c.x + 0.8, y + 0.935, c.y + 0.45), 160, "iron")

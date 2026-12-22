@@ -21,3 +21,5 @@ Places that both sides know, change them together:
 | the way up | `/tmp/unfallen/path.txt` | `UnfallenCrest.WAY` |
 
 Look at the result: `tests/unfallen_shots.gd` (without the land, under a minute) and `tests/look.gd` (in the land).
+- `runners.gd` (needs a display, `xvfb-run`): casts six people and a courser mid-stride into `models/beyond/unfallen/runner_N.res`, for `unfallen_runners.gd`.
+- `wave.py` also makes `spray.glb`: the veils behind the crest and the torn fringe on the lip (`art/shaders/unfallen_spray.gdshader`).
