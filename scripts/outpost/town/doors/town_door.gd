@@ -195,6 +195,11 @@ func close(quiet := false) -> void:
 	moved.emit(false)
 
 
+## Open, or still on its way shut.
+func ajar() -> bool:
+	return is_open or _t > 0.0
+
+
 ## Is this point in the way of a door that wants to shut?
 func in_the_way(p: Vector3) -> bool:
 	var q := to_local(p)

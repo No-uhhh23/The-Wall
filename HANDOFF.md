@@ -6,7 +6,30 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The town drawn cheaper; fires redrawn (Dec 22)
+- Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
+- Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from
+  everywhere: `TownMesh.commit_in_squares()` (lamps, districts, stream), `WallwoodBuilder._flush()` (stones, logs, fungus).
+- The deep cave rock (`CaveModel.DEEP_Z`) is hidden while the camera is south of z -150.
+- Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
+- Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
+  on the ground. Pictures: `tests/fire_shots.gd`.
+
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
+
+**Made cheaper (Dec 22 evening).** Draws at noon in the cloud: hall 3,051 -> about 1,200 (3.96M -> 2.04M triangles), road
+2,610 -> 2,329, door 2,705 -> 2,319; longest frame while it is built 902 ms -> 118 ms. How: `_open_hall` draws the hall only
+where `_looks_in` says one can look into it; `_shut_out` leaves out the land and the wave's outside where `_sealed` says no
+mouth of the road is in sight (keep the sun: the grass needs its light, so only its shadow casters are cut to the walls);
+the noon lamp casts only from INSIDE_LAYER, and `_let_cast` puts the player on it. `unfallen_test` `_sights` checks with
+thousands of lines that nothing left out can be seen: run it after moving a wall, the road or a house.
+Files are read one after the other with `_loaded`: all at once they fill every core and the frame waits.
+
+**One shadow for a whole house.** `TownMesh.one_shadow = true` (or `TownMesh.cast_as_one(mesh_instance, surfaces)`) makes a
+building cast from one merged shape, a child called "Shadow", instead of once per material. Used by town buildings, the town's
+plaza, market, districts and nature meshes, castles, sites, small places and secret places: 33 to 40% fewer draws at a castle,
+pictures the same. Whoever changes such a mesh's layers or visibility range has to do the same to "Shadow", and must
+not turn its cast_shadow off (it would be drawn): hide or free it.
 
 The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
 - `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.
@@ -147,6 +170,11 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
 - **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
 - **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
+- **What a town costs** (`tests/town_perf.gd`: draws, triangles and script time from far off to the middle; `tests/town_hitch.gd`: longest
+  frames while it goes up). Rooms are drawn only while their door is open or you are inside (`town_body.gd _open_rooms`). People further
+  than 60 m, or in a shut room, are switched off (`town_life.gd _watch`); walkers glide on meanwhile. People are made one at a time,
+  0.28 s apart, those at work only within 78 m. Letters on signs come ready cut, and the panes that
+  stay when a room is put away ready made, from `models/towns/extras.res`: after `pack.gd` always run `tools/towns/extras.gd`. Sounds are read beside the game while a town goes up.
 - **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
   on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
   kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.

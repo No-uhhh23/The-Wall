@@ -56,6 +56,11 @@ func _dress() -> void:
 	add_child(_beam)
 
 
+## The Capsize's end wall and the shells on the Second Wife's bow went with their rooms.
+func airy(house: String) -> bool:
+	return house in ["capsize", "second_wife"]
+
+
 func show_state(state: String) -> void:
 	_lit = 0.0 if state == "dark" else 1.0
 	_sea = state == "sea"

@@ -134,7 +134,8 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	await Pace.rest("house: shell")
 	TownCharacter.build(self)
 	await Pace.rest("house: character")
-	tm.commit(node, "Mesh", true, TRADE_RANGE if spec.has("trade_look") else 45.0)
+	tm.one_shadow = true
+	await tm.commit_paced(node, "Mesh", true, TRADE_RANGE if spec.has("trade_look") else 45.0)
 	var extra := trade.commit(node, "Trade", false)
 	if extra:
 		extra.visibility_range_end = TRADE_RANGE
@@ -146,14 +147,14 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# (the walls and roof already do) and are not drawn from further than
 	# INSIDE_RANGE, where nobody can make them out through a door or window.
 	# About a third of a house's draw calls, in every shadow split.
-	var inside := tm.commit(node, "MeshInside", false, 25.0)
+	var inside := await tm.commit_paced(node, "MeshInside", false, 25.0)
 	if inside:
 		inside.visibility_range_end = INSIDE_RANGE
 	var panes := far_panes.commit(node, "FarPanes", false)
 	if panes:
 		panes.visibility_range_begin = ROOMS_RANGE
 	await Pace.rest("house: commit")
-	_finish()
+	await _finish()
 	var door_local := Vector3(door_x, 0, hd + 1.2)
 	if s.get("round", false):
 		door_local = Vector3(0, 0, hd + 1.2)
@@ -1349,26 +1350,26 @@ func _interior() -> void:
 	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
-		"home": _home(room)
-		"shop": _shop(room, spec.get("goods", "goods"))
-		"tavern": _tavern(room, false)
-		"inn": _tavern(room, true)
-		"smithy": _smithy(room)
-		"armory": _armory(room)
-		"runesmith": _runesmith(room)
-		"apothecary": _apothecary(room)
-		"bunkhouse": _bunkhouse(room)
-		"bath": _bath(room)
-		"cartographer": _cartographer(room)
-		"vault": _vault(room)
-		"stash": _stash(room)
-		"chapel": _chapel(room)
-		"warden": _warden(room)
-		"exchange": _exchange(room)
-		"bakery": _bakery(room)
-		"tailor": _tailor(room)
-		"stable": _stable(room)
-		_: _home(room)
+		"home": await _home(room)
+		"shop": await _shop(room, spec.get("goods", "goods"))
+		"tavern": await _tavern(room, false)
+		"inn": await _tavern(room, true)
+		"smithy": await _smithy(room)
+		"armory": await _armory(room)
+		"runesmith": await _runesmith(room)
+		"apothecary": await _apothecary(room)
+		"bunkhouse": await _bunkhouse(room)
+		"bath": await _bath(room)
+		"cartographer": await _cartographer(room)
+		"vault": await _vault(room)
+		"stash": await _stash(room)
+		"chapel": await _chapel(room)
+		"warden": await _warden(room)
+		"exchange": await _exchange(room)
+		"bakery": await _bakery(room)
+		"tailor": await _tailor(room)
+		"stable": await _stable(room)
+		_: await _home(room)
 	await Pace.rest("house: furnishing")
 	# the small things that say what this place is for (TownDressing)
 	TownDressing.dress(self, kind, room, fire_info)
@@ -1416,15 +1417,24 @@ func _home(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var blankets := ["rug_red", "rug_blue", "rug_green"]
 	TownFurniture.bed(tm, Vector3(room.position.x + 0.7, y, room.position.y + 1.2), 0, blankets[rng.randi() % 3], room.size.x > 6)
+	await Pace.rest("house: furnishing")
 	TownFurniture.chest(tm, Vector3(room.position.x + 0.7, y, room.position.y + 2.7), 90)
+	await Pace.rest("house: furnishing")
 	var tc := Vector3(room.get_center().x + 0.6, y, room.get_center().y - 0.3)
 	TownFurniture.rug(tm, tc, Vector2(2.6, 2.0), blankets[(rng.randi() + 1) % 3], rng.randf_range(-10, 10))
+	await Pace.rest("house: furnishing")
 	TownFurniture.table(tm, tc, rng.randf_range(-10, 10), Vector2(1.5, 0.9), false, rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.chair(tm, tc + Vector3(0, 0, -0.8), 0)
+	await Pace.rest("house: furnishing")
 	TownFurniture.chair(tm, tc + Vector3(0, 0, 0.8), 180)
+	await Pace.rest("house: furnishing")
 	TownFurniture.shelf(tm, Vector3(room.end.x - 1.0, y, room.position.y), 0, 1.6, ["jars", "books", "goods"][rng.randi() % 3], rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.barrel(tm, Vector3(room.end.x - 0.5, y, room.end.y - 0.6))
+	await Pace.rest("house: furnishing")
 	TownFurniture.pot_plant(tm, Vector3(room.position.x + 0.4, y, room.end.y - 0.4))
+	await Pace.rest("house: furnishing")
 	TownFurniture.candle_ring(tm, Vector3(tc.x, h1 - 0.9, tc.z), 0.45)
 
 
@@ -1432,15 +1442,21 @@ func _shop(room: Rect2, goods: String) -> void:
 	var y := FLOOR_TOP
 	var cz := room.position.y + room.size.y * 0.45
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, cz), 0, minf(room.size.x - 2.0, 4.0))
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, cz - 0.9)
+	await Pace.rest("house: furnishing")
 	var x := room.position.x + 0.9
 	while x < room.end.x - 0.9:
 		TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, goods, rng)
 		x += 1.75
 	TownFurniture.bottles(tm, Vector3(room.get_center().x - 0.8, y + 1.1, cz), rng, 3)
+	await Pace.rest("house: furnishing")
 	Trade.bell(tm, Vector3(room.get_center().x + 1.0, y + 1.12, cz + 0.12))
+	await Pace.rest("house: furnishing")
 	TownFurniture.table(tm, Vector3(room.position.x + 1.2, y, room.end.y - 1.2), 15, Vector2(1.2, 0.8), false, rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.crate(tm, Vector3(room.end.x - 0.6, y, room.end.y - 0.7), 0.7, 20)
+	await Pace.rest("house: furnishing")
 	TownFurniture.rug(tm, Vector3(door_x, y, room.end.y - 1.5), Vector2(1.6, 2.4), "rug_red")
 
 
@@ -1450,10 +1466,14 @@ func _tavern(room: Rect2, inn: bool) -> void:
 	var bar_x := room.end.x - 1.4
 	var bz := room.get_center().y
 	TownFurniture.counter(tm, Vector3(bar_x, y, bz), -90, minf(room.size.y - 1.5, 6.0))
+	await Pace.rest("house: furnishing")
 	markers["Barkeep" if not inn else "InnkeeperSpot"] = Vector3(bar_x + 0.9, y, bz)
+	await Pace.rest("house: furnishing")
 	for i in 4:
+		await Pace.rest("house: furnishing")
 		TownFurniture.stool(tm, Vector3(bar_x - 0.75, y, bz - 2.0 + i * 1.3))
 	for i in 4:
+		await Pace.rest("house: furnishing")
 		TownFurniture.barrel(tm, Vector3(room.end.x - 0.45, y, room.position.y + 0.6 + i * 0.95), false)
 	# tables
 	var pts := []
@@ -1468,6 +1488,7 @@ func _tavern(room: Rect2, inn: bool) -> void:
 	var foot := Vector2(_stair_rect().x0 - 0.8, _stair_rect().z1)
 	var door2 := Vector2(door_x, hd)
 	for p in pts:
+		await Pace.rest("house: furnishing")
 		if not _door_clear(p, 1.0):
 			continue
 		if inn and Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), door2, foot).distance_to(Vector2(p.x, p.z)) < 2.2:
@@ -1478,8 +1499,10 @@ func _tavern(room: Rect2, inn: bool) -> void:
 			var a := TAU * k / 3.0 + rng.randf()
 			TownFurniture.stool(tm, p + Vector3(cos(a), 0, sin(a)) * 0.95)
 	for p in pts.slice(0, 2):
+		await Pace.rest("house: furnishing")
 		TownFurniture.candle_ring(tm, Vector3(p.x, h1 - 1.0, p.z), 0.5)
 	TownFurniture.rug(tm, Vector3(door_x, y, room.end.y - 1.2), Vector2(2.0, 1.8), "rug_red")
+	await Pace.rest("house: furnishing")
 	if inn:
 		_inn_upstairs()
 
@@ -1553,13 +1576,21 @@ func _smithy(room: Rect2) -> void:
 	# forge: stone hearth with glowing coals and a hood going up
 	var fp := Vector3(room.position.x + 1.6, y, room.position.y + 1.2)
 	Trade.forge(tm, fp, h1)
+	await Pace.rest("house: furnishing")
 	lights.append([fp + Vector3(0, 1.6, 0.6), Color(1.0, 0.45, 0.15), 2.6, 8.0])
+	await Pace.rest("house: furnishing")
 	TownFurniture.anvil(tm, fp + Vector3(2.4, 0, 1.4), 20)
+	await Pace.rest("house: furnishing")
 	TownFurniture.barrel(tm, fp + Vector3(-0.6, 0, 2.2))
+	await Pace.rest("house: furnishing")
 	TownFurniture.weapon_rack(tm, Vector3(room.end.x - 0.2, y, room.get_center().y), -90, rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.weapon_rack(tm, Vector3(room.get_center().x + 1.0, y, room.position.y + 0.1), 0, rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.counter(tm, Vector3(room.get_center().x + 0.5, y, room.end.y - 2.2), 0, 2.6)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x + 0.5, y, room.end.y - 3.0)
+	await Pace.rest("house: furnishing")
 	Trade.grindstone(tm, Vector3(room.end.x - 1.2, y, room.end.y - 0.9), 90)
 
 func _armory(room: Rect2) -> void:
@@ -1572,12 +1603,15 @@ func _armory(room: Rect2) -> void:
 		i += 1
 	# shields on the side walls
 	for k in 4:
+		await Pace.rest("house: furnishing")
 		var z := room.position.y + 1.2 + k * 1.3
 		if z > room.end.y - 1.5:
 			break
 		TownWares.round_shield(tm, Vector3(room.position.x + 0.04, y + 1.8, z), 90, ["boards_red", "boards_blue", "iron"][k % 3], 0.42)
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.get_center().y + 0.6), 0, 2.8)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 0.3)
+	await Pace.rest("house: furnishing")
 	TownFurniture.weapon_rack(tm, Vector3(room.end.x - 0.1, y, room.end.y - 2.0), -90, rng)
 
 
@@ -1586,8 +1620,11 @@ func _runesmith(room: Rect2) -> void:
 	var c := room.get_center()
 	# rune circle on the floor, an anvil of dark stone, crystals
 	tm.cyl(Vector3(c.x, y + 0.0, c.y), 1.62, 0.03, "slab_stone", 40)
+	await Pace.rest("house: furnishing")
 	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.5, 0.0), Vector2(1.5, 0.006), Vector2(1.47, 0.006), Vector2(1.47, 0.0)], 48, "rune")
+	await Pace.rest("house: furnishing")
 	tm.lathe(Vector3(c.x, y + 0.03, c.y), [Vector2(1.13, 0.0), Vector2(1.13, 0.006), Vector2(1.11, 0.006), Vector2(1.11, 0.0)], 40, "rune")
+	await Pace.rest("house: furnishing")
 	for k in 14:      # signs cut between the two rings, the light standing in them
 		tm.push_at(Vector3(c.x, y + 0.036, c.y), k * 360.0 / 14.0)
 		tm.box(Vector3(0, 0, 1.3), Vector3(0.022, 0.008, 0.24), "rune", Vector3.ZERO, false)
@@ -1595,16 +1632,24 @@ func _runesmith(room: Rect2) -> void:
 			tm.box(Vector3([0.04, -0.04, 0.03][q], 0, 1.22 + 0.08 * q), Vector3(0.1, 0.008, 0.02), "rune", Vector3(0, [35, -40, 0][(q + k) % 3], 0), false)
 		tm.pop()
 	TownFurniture.anvil(tm, Vector3(c.x, y, c.y), 0)
+	await Pace.rest("house: furnishing")
 	for k in 5:
+		await Pace.rest("house: furnishing")
 		var a := TAU * k / 5.0
 		var p := Vector3(c.x + cos(a) * 1.9, y, c.y + sin(a) * 1.9)
 		Trade.crystal_post(tm, p, a)
 	lights.append([Vector3(c.x, y + 1.0, c.y), Color(0.45, 0.75, 1.0), 1.8, 6.0])
+	await Pace.rest("house: furnishing")
 	TownFurniture.shelf(tm, Vector3(room.position.x + 1.0, y, room.position.y), 0, 1.6, "books", rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.shelf(tm, Vector3(room.position.x + 2.8, y, room.position.y), 0, 1.6, "potions", rng)
+	await Pace.rest("house: furnishing")
 	TownFurniture.counter(tm, Vector3(room.end.x - 1.6, y, room.end.y - 2.0), 0, 2.2, "stone_dark")
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.end.x - 1.6, y, room.end.y - 2.8)
+	await Pace.rest("house: furnishing")
 	for k in 6:
+		await Pace.rest("house: furnishing")
 		var a := rng.randf() * TAU
 		var p := Vector3(room.position.x + 0.03, y + 1.5 + rng.randf(), room.get_center().y + rng.randf_range(-1.5, 1.5))
 		tm.box(p, Vector3(0.02, 0.3, 0.035), "rune", Vector3(0, 0, rad_to_deg(a) * 0.1), false)
@@ -1618,10 +1663,15 @@ func _apothecary(room: Rect2) -> void:
 			TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, "potions", rng)
 		x += 1.75
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.get_center().y), 0, 2.6)
+	await Pace.rest("house: furnishing")
 	TownFurniture.bottles(tm, Vector3(room.get_center().x, y + 1.12, room.get_center().y), rng, 6)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 0.9)
+	await Pace.rest("house: furnishing")
 	TownFurniture.cauldron(tm, Vector3(room.position.x + 1.2, y, room.end.y - 1.4), "potion_green")
+	await Pace.rest("house: furnishing")
 	lights.append([Vector3(room.position.x + 1.2, y + 1.2, room.end.y - 1.4), Color(0.4, 1.0, 0.5), 1.0, 4.0])
+	await Pace.rest("house: furnishing")
 	# herbs drying from a beam
 	var bx := room.position.x + 0.5
 	while bx < room.end.x - 0.5:
@@ -1652,18 +1702,26 @@ func _bath(room: Rect2) -> void:
 	var pw := room.size.x - 3.0
 	var pd := room.size.y - 3.4
 	Trade.pool(tm, Vector3(c.x, y, c.y), pw, pd)
+	await Pace.rest("house: furnishing")
 	Great.bath(self, Vector3(c.x, y, c.y), pw, pd)
+	await Pace.rest("house: furnishing")
 	TownFurniture.bench(tm, Vector3(room.position.x + 0.5, y, c.y), 90, 2.6)
+	await Pace.rest("house: furnishing")
 	TownFurniture.bench(tm, Vector3(room.end.x - 0.5, y, c.y), -90, 2.6)
+	await Pace.rest("house: furnishing")
 	Trade.towel_rail(tm, Vector3(room.position.x + 1.6, y + 1.75, room.position.y - 0.05), 1.7, ["cloth_cream", "cloth_teal", "cloth_cream"])
+	await Pace.rest("house: furnishing")
 	Trade.towel_rail(tm, Vector3(room.end.x - 1.6, y + 1.75, room.position.y - 0.05), 1.7, ["cloth_cream", "cloth_rose", "cloth_cream"])
 
 func _cartographer(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	var c := room.get_center()
 	TownFurniture.map_table(tm, Vector3(c.x, y, c.y), rng.randf_range(-8, 8), 0.8)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(c.x, y, c.y - 1.2)
+	await Pace.rest("house: furnishing")
 	for k in 3:
+		await Pace.rest("house: furnishing")
 		var a := deg_to_rad([352.0, 188.0, 270.0][k])      # clear of the door
 		var r := hw - T - 0.36
 		TownFurniture.shelf(tm, Vector3(c.x + cos(a) * r, y, c.y + sin(a) * r), rad_to_deg(-a) - 90, 1.4, "books", rng)
@@ -1674,15 +1732,20 @@ func _vault(room: Rect2) -> void:
 	var c := room.get_center()
 	var n := 0
 	for sx in [-1, 1]:
+		await Pace.rest("house: furnishing")
 		for k in 3:
 			var p := Vector3(c.x + sx * room.size.x * 0.3, y, room.position.y + 1.2 + k * (room.size.y - 3.0) / 2.0)
 			Trade.pedestal(tm, p)
 			TownWares.pedestal_relic(tm, p + Vector3(0, 1.0, 0), n, rng)
 			n += 1
 	Great.vault(self, room)
+	await Pace.rest("house: furnishing")
 	TownFurniture.chest(tm, Vector3(c.x - 1.7, y, room.position.y + 0.5), 12, true)
+	await Pace.rest("house: furnishing")
 	TownFurniture.chest(tm, Vector3(c.x + 1.7, y, room.position.y + 0.5), 0, true)
+	await Pace.rest("house: furnishing")
 	TownFurniture.counter(tm, Vector3(c.x, y, room.end.y - 2.0), 0, 2.4, "stone_dark")
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(c.x, y, room.end.y - 2.8)
 
 
@@ -1695,7 +1758,9 @@ func _stash(room: Rect2) -> void:
 			TownFurniture.chest(tm, Vector3(x, y + 0.62, row), 0)
 		x += 1.2
 	TownFurniture.counter(tm, Vector3(room.get_center().x, y, room.end.y - 2.0), 0, 2.4)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.end.y - 2.8)
+	await Pace.rest("house: furnishing")
 	Trade.bell(tm, Vector3(room.get_center().x + 0.7, y + 1.12, room.end.y - 1.9))
 
 
@@ -1705,14 +1770,17 @@ func _chapel(room: Rect2) -> void:
 	var z := room.end.y - 2.2
 	while z > room.position.y + 2.6:
 		for sx in [-1, 1]:
-			TownFurniture.pew(tm, Vector3(c.x + sx * room.size.x * 0.24, y, z), 0, room.size.x * 0.36)
+			TownFurniture.pew(tm, Vector3(c.x + sx * room.size.x * 0.24, y, z), 180, room.size.x * 0.36)      # a pew looks along its +Z; the altar is at -Z
 		z -= 1.3
 	# altar with a floating rune stone
 	var ap := Vector3(c.x, y, room.position.y + 1.0)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("house: furnishing")
 		tm.hewn(ap + Vector3(sx * 0.72, 0.44, 0), Vector3(0.5, 0.88, 0.7), "stone", Vector3.ZERO, false)
 	tm.hewn(ap + Vector3(0, 0.44, -0.12), Vector3(0.96, 0.86, 0.36), "stone_dark", Vector3.ZERO, false)
+	await Pace.rest("house: furnishing")
 	J.slab(tm, PackedVector2Array([Vector2(ap.x - 1.12, ap.z - 0.46), Vector2(ap.x + 1.1, ap.z - 0.47), Vector2(ap.x + 1.13, ap.z + 0.44), Vector2(ap.x - 1.1, ap.z + 0.46)]), y + 0.87, y + 1.0, "slab_stone", 5, 0.02)
+	await Pace.rest("house: furnishing")
 	J.sheet(tm, 24, 16, "cloth_crimson", Vector3.UP, Vector2(1.2, 1.0), func(u: float, v: float) -> Vector3:
 		var s := v * 1.25
 		var x := (u - 0.5) * 1.25
@@ -1722,10 +1790,15 @@ func _chapel(room: Rect2) -> void:
 		return ap + Vector3(x, 1.012 - fall, 0.49 + 0.02 * sin(u * 30.0) * minf(fall * 3.0, 1.0)))
 	var solid := BoxShape3D.new()
 	solid.size = Vector3(2.2, 1.0, 0.9)
+	await Pace.rest("house: furnishing")
 	tm.add_shape(solid, Transform3D(Basis(), ap + Vector3(0, 0.5, 0)), "stone")
+	await Pace.rest("house: furnishing")
 	tm.lathe(ap + Vector3(0, 1.67, -0.42), [Vector2(0, 0), Vector2(0.22, 0.3), Vector2(0, 0.9)], 6, "rune")
+	await Pace.rest("house: furnishing")
 	lights.append([ap + Vector3(0, 2.0, 0.6), Color(0.5, 0.75, 1.0), 1.8, 7.0])
+	await Pace.rest("house: furnishing")
 	for k in 7:
+		await Pace.rest("house: furnishing")
 		var p := ap + Vector3(-1.0 + k * 0.33, 1.05, -0.25)
 		TownWares.candle(tm, p - Vector3(0, 0.04, 0), 0.16 + 0.09 * (k % 3), k % 2 == 0)
 	Great.chapel(self, room)
@@ -1734,8 +1807,11 @@ func _chapel(room: Rect2) -> void:
 func _warden(room: Rect2) -> void:
 	var y := FLOOR_TOP
 	TownFurniture.map_table(tm, Vector3(room.get_center().x, y, room.get_center().y), 0)
+	await Pace.rest("house: furnishing")
 	markers["Warden"] = Vector3(room.get_center().x, y, room.get_center().y - 1.2)
+	await Pace.rest("house: furnishing")
 	TownFurniture.bed(tm, Vector3(room.end.x - 0.7, y, room.position.y + 1.2), 0, "rug_green")
+	await Pace.rest("house: furnishing")
 	Great.warden(self, room)
 
 
@@ -1745,15 +1821,21 @@ func _exchange(room: Rect2) -> void:
 	# long counter with scales, the guide's "sell your loot here" spot
 	var cz := room.position.y + 2.2
 	TownFurniture.counter(tm, Vector3(c.x, y, cz), 0, room.size.x - 3.0)
+	await Pace.rest("house: furnishing")
 	markers["Appraiser"] = Vector3(c.x, y, cz - 0.9)
+	await Pace.rest("house: furnishing")
 	markers["TourExchange"] = Vector3(c.x, y, cz + 1.3)
+	await Pace.rest("house: furnishing")
 	for sx in [-1, 1]:
+		await Pace.rest("house: furnishing")
 		var sp := Vector3(c.x + sx * 1.4, y + 1.12, cz)
 		TownWares.balance_scale(tm, sp, 1.75)
 	for k in 6:
+		await Pace.rest("house: furnishing")
 		TownFurniture.chest(tm, Vector3(room.position.x + 1.0 + k * 1.4, y, room.position.y + 0.5), 0, k % 2 == 0)
 	# loot piles on tables for browsing
 	for k in 3:
+		await Pace.rest("house: furnishing")
 		var p := Vector3(room.position.x + 2.0 + k * (room.size.x - 4.0) / 2.0, y, room.end.y - 2.4)
 		TownFurniture.table(tm, p, rng.randf_range(-10, 10), Vector2(2.0, 1.0), false, rng)
 		if k == 1:
@@ -1761,6 +1843,7 @@ func _exchange(room: Rect2) -> void:
 		else:
 			TownFurniture.chest(tm, p + Vector3(0, 0.8, 0), 0, true)
 	for k in 2:
+		await Pace.rest("house: furnishing")
 		TownFurniture.candle_ring(tm, Vector3(c.x - 3.4 + k * 6.8, h1 - 1.4, c.y), 0.7)
 	Great.exchange(self, room)
 
@@ -1770,20 +1853,28 @@ func _bakery(room: Rect2) -> void:
 	# domed bread oven
 	var op := Vector3(room.position.x + 1.4, y, room.position.y + 1.4)
 	Trade.oven(tm, op)
+	await Pace.rest("house: furnishing")
 	lights.append([op + Vector3(0, 1.2, 1.3), Color(1.0, 0.55, 0.25), 1.6, 5.0])
+	await Pace.rest("house: furnishing")
 	TownFurniture.counter(tm, Vector3(room.get_center().x + 0.5, y, room.get_center().y), 0, 2.6)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x + 0.5, y, room.get_center().y - 0.9)
+	await Pace.rest("house: furnishing")
 	for k in 5:
+		await Pace.rest("house: furnishing")
 		TownWares.loaf(tm, Vector3(room.get_center().x - 0.4 + k * 0.24, y + 1.12, room.get_center().y), 90 + k * 13 % 25, 1.1)
 	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
+	await Pace.rest("house: furnishing")
 	# a bread rack: three wicker trays of round loaves
 	var rp := Vector3(room.end.x - 0.6, y, room.end.y - 1.0)
 	for sx: float in [-1.0, 1.0]:
+		await Pace.rest("house: furnishing")
 		for sz: float in [-1.0, 1.0]:
 			J.beam(tm, rp + Vector3(sx * 0.33, 0, sz * 0.28), rp + Vector3(sx * 0.33, 1.5, sz * 0.28), 0.045, 0.045, "wood_dark", 4 + int(sx + sz * 3.0), {"up": Vector3.BACK})
 		for k in 3:
 			J.plank(tm, rp + Vector3(sx * 0.33, 0.27 + k * 0.45, 0), Vector3(0.03, 0.045, 0.6), "wood_dark", 9 + k)
 	for k in 3:
+		await Pace.rest("house: furnishing")
 		for q in 5:
 			J.plank(tm, rp + Vector3(0, 0.302 + k * 0.45, -0.25 + q * 0.125), Vector3(0.68, 0.02, 0.1), "wood", 14 + q, {"parts": 1})
 		for q in 4:
@@ -1800,9 +1891,11 @@ func _tailor(room: Rect2) -> void:
 		Trade.bolt_shelf(tm, Vector3(x, y, room.position.y), 1.6, cloth)
 		x += 1.75
 	for k in 2:
+		await Pace.rest("house: furnishing")
 		var p := Vector3(room.get_center().x - 1.0 + k * 2.0, y, room.end.y - 1.8)
 		Trade.dummy(tm, p, [18.0, -24.0][k], cloth[(k * 3) % cloth.size()], ["cloth_gold", "rope"][k])
 	TownFurniture.table(tm, Vector3(room.get_center().x, y, room.get_center().y), 0, Vector2(2.4, 1.1), false, rng)
+	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, room.get_center().y - 1.0)
 
 
@@ -1832,6 +1925,7 @@ func _stable(room: Rect2) -> void:
 			Trade.litter(tm, Vector3(x + 1.3, y + 0.004, room.position.y + 1.7), Vector2(2.3, 1.7), int(x * 7.0), 0.05)
 		x += 2.6
 	for k in 4:
+		await Pace.rest("house: furnishing")
 		Trade.bale(tm, Vector3(room.end.x - 0.8, y + (k % 2) * 0.55, room.end.y - 1.0 - (k / 2) * 1.1), k * 15.0 + 4.0, Vector3(1.05, 0.56, 0.8))
 	TownFurniture.barrel(tm, Vector3(room.position.x + 0.6, y, room.end.y - 0.8))
 
@@ -1842,6 +1936,8 @@ func _finish() -> void:
 	if _open:       # lit by its rooms, whose lamps are for people only and leave these walls alone
 		lights.clear()
 		(node.get_node("Mesh") as MeshInstance3D).layers = ROOMS_LAYER
+		if node.has_node("Mesh/Shadow"):
+			(node.get_node("Mesh/Shadow") as MeshInstance3D).layers = ROOMS_LAYER
 	for l in lights:
 		var ol := OmniLight3D.new()
 		ol.position = l[0]
@@ -1860,7 +1956,7 @@ func _finish() -> void:
 		if lb.size() > 3:     # a plaque on an inside wall
 			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "dark_wood", "sign_slab_dark", 20.0)
 		else:
-			made = Carving.cut(node, Transform3D(b, lb[0]), _lines(lb[2]), Vector2(1.08, 0.58), "dark_wood", 40.0)
+			made = await Carving.cut_paced(node, Transform3D(b, lb[0]), _lines(lb[2]), Vector2(1.08, 0.58), "dark_wood", 40.0)
 			Carving.place(made, lb[2], lb[0])
 	for p in smoke_points:
 		node.add_child(TownFx.smoke(p))
