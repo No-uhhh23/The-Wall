@@ -127,6 +127,13 @@ void vertex() {
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 }
 
+// The photo of snow has twigs and grit in it: on open ground most of them are
+// covered, or the same few dark scratches show again and again.
+vec3 swept(vec3 c, float how) {
+	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	return mix(c, c * (0.62 / max(l, 0.05)), smoothstep(0.56, 0.36, l) * how * 0.85);
+}
+
 void fragment() {
 	vec3 p = v_world_pos;
 	vec3 wn = normalize(v_world_normal);
@@ -230,12 +237,12 @@ void fragment() {
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
 		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
-		vec3 drift = mix(vec3(1.02, 0.78, 0.68), vec3(1.0, 1.04, 0.82), hue);
+		vec3 drift = mix(vec3(0.97, 0.82, 0.70), vec3(1.0, 1.04, 0.82), hue);
 		// Bare brown earth and moss between the drifts.
 		float bare = smoothstep(0.50, 0.66, nm.b * 0.5 + nb.g * 0.5 + (nf.g - 0.5) * 0.3);
 		drift = mix(drift, mix(vec3(0.62, 0.62, 0.62), vec3(0.62, 0.95, 0.62), smoothstep(0.4, 0.6, nm.g)), bare);
 		float speck = texture(noise_tex, p.xz / 2.1).a;
-		drift *= mix(vec3(1.0), mix(vec3(1.35, 0.72, 0.5), vec3(1.25, 1.2, 0.62), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
+		drift *= mix(vec3(1.0), mix(vec3(1.20, 0.80, 0.56), vec3(1.22, 1.16, 0.64), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
 	}
 	// Saltmirror: a crust of polygons with raised white rims, and broad
@@ -253,6 +260,7 @@ void fragment() {
 			g.n = normalize(g.n - vec3(e.x, 0.0, e.y) * smoothstep(0.0, 0.02, e.z) * rim * 0.9 * detail);
 			wet *= 1.0 - rim * 0.55 * smoothstep(0.95, 0.5, wet);     // the rims stand out where it is shallow
 		}
+		g.albedo = swept(g.albedo, wc.y * 0.8);
 		g.albedo = mix(g.albedo, vec3(0.80, 0.84, 0.88), wet);
 		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
 	}
@@ -349,6 +357,7 @@ void fragment() {
 	snow *= smoothstep(0.45, 0.72, up + jitter * 0.25);
 	if (snow > 0.001) {
 		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		sn.albedo = swept(sn.albedo, smoothstep(0.70, 0.90, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
 		result = hblend(result, sn, snow, blend_sharpness);
 	}

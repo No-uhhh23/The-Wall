@@ -63,7 +63,7 @@ func build() -> void:
 	put("Posts", 300.0)
 	await breathe()
 	_breath_dust()
-	var red := lamp(Vector3(0, 1.6, 0), Color(1.0, 0.28, 0.16), 1.1, 13.0)
+	var red := lamp(Vector3(0, 2.6, 0), Color(1.0, 0.30, 0.17), 3.2, 20.0)
 	red.name = "Deep"
 	_lamps.append(red)
 	var c := Vector3(21.5, 0, 14.0)
@@ -158,7 +158,7 @@ func _posts() -> void:
 				var q := TAU * k / 4.0
 				tm.tube([Vector3(cos(q) * 0.14, -0.17, sin(q) * 0.14), Vector3(cos(q) * 0.15, 0.15, sin(q) * 0.15)], [0.011, 0.011], "wreck_iron", 4)
 			tm.pop()
-			_lamps.append(lamp(at, GLOW, 1.0, 8.0))
+			_lamps.append(lamp(at, GLOW, 2.6, 15.0))
 		tops.append(p.lerp(top, 0.62))
 	for i in tops.size() - 1:
 		if i == 4:
@@ -252,7 +252,7 @@ func tick(delta: float, d: float) -> void:
 	_spores.radial_accel_min = breath * 1.6
 	_spores.radial_accel_max = breath * 2.6
 	for i in _lamps.size():
-		_lamps[i].light_energy = (0.9 + breath * 0.6) if i == 0 else 1.0 + 0.12 * sin(_clock * 1.3 + i * 1.7) + minf(breath, 0.0) * 0.45      # it draws the lamps down too
+		_lamps[i].light_energy = (3.0 + breath * 1.8) if i == 0 else 2.6 + 0.25 * sin(_clock * 1.3 + i * 1.7) + minf(breath, 0.0) * 1.3      # it draws the lamps down too
 	if _fed > 0.0:
 		_fed -= delta
 		if _fed <= 0.0:

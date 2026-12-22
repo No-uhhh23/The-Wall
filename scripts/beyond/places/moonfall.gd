@@ -3,9 +3,9 @@ extends BeyondPlace
 ## broken outward, and whatever was inside is no longer here. Lay a hand on the
 ## wall and the pieces outside remember which way was up.
 
-const R := 19.0
-const MID := Vector3(0, 9.2, 0)          # the centre of the shell above the crater floor
-const THICK := 1.0
+const R := 26.0
+const MID := Vector3(0, 12.6, 0)          # the centre of the shell above the crater floor
+const THICK := 1.3
 const PLATES := 54
 const COLD := Color(0.76, 0.86, 1.0)
 
@@ -32,7 +32,7 @@ func build() -> void:
 		var s := _seeds[k]
 		if s.angle_to(Vector3(0.10, -0.12, -1).normalized()) < 0.52 or s.angle_to(Vector3(-0.35, 0.86, -0.25).normalized()) < 0.46 or s.angle_to(Vector3(0.8, 0.15, 0.55).normalized()) < 0.24:
 			gone[k] = true
-	var outer := stone("moonshell", Color(0.60, 0.60, 0.63), Color(0.47, 0.47, 0.53), Color(0.78, 0.77, 0.78), 0.45, 1.6)
+	var outer := stone("moonshell", Color(0.76, 0.75, 0.76), Color(0.62, 0.61, 0.65), Color(0.78, 0.77, 0.78), 0.45, 1.6)
 	var inner := stone("moonshell_in", Color(0.56, 0.54, 0.58), Color(0.62, 0.50, 0.55), Color(0.7, 0.72, 0.8), 0.05, 0.3)
 	outer.set_shader_parameter("cracked", 0.3)
 	inner.set_shader_parameter("cracked", 0.0)
@@ -66,11 +66,11 @@ func build() -> void:
 		var home: Vector3
 		var turn: Basis
 		if n % 3 == 0:                         # these never came down
-			home = Vector3(cos(n * 0.9) * 13.0, 31.0 + n * 1.1, sin(n * 0.9) * 13.0)
+			home = Vector3(cos(n * 0.9) * 17.0, 43.0 + n * 1.3, sin(n * 0.9) * 17.0)
 			turn = Basis.from_euler(Vector3(rng.randf_range(-0.7, 0.7), rng.randf() * TAU, rng.randf_range(-0.7, 0.7)))
 		else:
 			var a := -PI * 0.5 + (n * 0.83 + rng.randf_range(-0.15, 0.15)) * (1.0 if n % 2 else -1.0)
-			var r := rng.randf_range(27.0, 46.0)
+			var r := rng.randf_range(36.0, 55.0)
 			if absf(wrapf(a + PI * 0.5, -PI, PI)) < 0.3:
 				a += 0.55                      # leave the way in clear
 			home = Vector3(cos(a) * r, 0, sin(a) * r)
@@ -78,12 +78,12 @@ func build() -> void:
 			turn = Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, tip)
 			home.y = g(home.x, home.z) + (0.35 + tip * 0.9 if tip < 1.0 else 0.7)
 		piece.transform = Transform3D(turn, home)
-		if home.y < 20.0:
+		if home.y < 30.0:
 			var shape := piece.mesh.create_trimesh_shape()
 			shape.backface_collision = true
 			var b := body_of(shape, Transform3D(), piece)
 			(b as Node).name = "PieceBody"
-		_loose.append({"node": piece, "home": home, "turn": turn, "k": n, "sky": home.y >= 20.0})
+		_loose.append({"node": piece, "home": home, "turn": turn, "k": n, "sky": home.y >= 30.0})
 		n += 1
 		await breathe()
 	_dirs = PackedVector3Array()
@@ -92,12 +92,12 @@ func build() -> void:
 	_caul()
 	put("Caul", 200.0)
 	await breathe()
-	for p: Array in [[Vector3(0, 13.0, 2), 1.6, 24.0], [Vector3(-7, 3.0, 6), 0.9, 13.0], [Vector3(6, 2.6, 7), 0.9, 13.0]]:
+	for p: Array in [[Vector3(0, 19.0, 2), 2.0, 34.0], [Vector3(-10, 4.0, 9), 1.1, 18.0], [Vector3(9, 3.4, 10), 1.1, 18.0]]:
 		_heart.append(lamp(p[0], COLD, p[1], p[2]))
-	var c := Vector3(1.5, 0, 12.0)
+	var c := Vector3(1.5, 0, 16.0)
 	c.y = g(c.x, c.z)
 	chest(c, 5, PI)
-	use_spot(Vector3(-13.6, 1.3 + g(-13.6, 5.0), 5.0), 3.4, func() -> String:
+	use_spot(Vector3(-20.6, 1.3 + g(-20.6, 6.0), 6.0), 3.8, func() -> String:
 		return "" if _rise > 0.0 else "Lay your hand on the wall", _touch)
 
 
@@ -269,8 +269,8 @@ func _caul() -> void:
 	for i in 11:
 		var a := TAU * i / 11.0 + rng.randf() * 0.5
 		var top := (Vector3(cos(a) * rng.randf_range(0.35, 0.85), 1.0, sin(a) * rng.randf_range(0.35, 0.85) + 0.25)).normalized() * (R - THICK - 0.1) + MID
-		var r := rng.randf_range(0.10, 0.34)
-		var long := rng.randf_range(4.0, 13.0)
+		var r := rng.randf_range(0.14, 0.44)
+		var long := rng.randf_range(6.0, 19.0)
 		var pts: Array = []
 		var radii: Array = []
 		for k in 12:
@@ -284,7 +284,7 @@ func _caul() -> void:
 		var radii: Array = []
 		for k in 10:
 			var f := k / 9.0
-			var r := lerpf(2.0, rng.randf_range(12.0, 15.5), f)
+			var r := lerpf(2.5, 14.0 + 6.0 * sin(i * 2.3) * sin(i * 2.3), f)
 			var x := cos(a + sin(f * 4.0 + i) * 0.22) * r
 			var z := sin(a + sin(f * 4.0 + i) * 0.22) * r + 1.0
 			pts.append(Vector3(x, g(x, z) + 0.02 + 0.10 * sin(f * 9.0 + i), z))
