@@ -347,12 +347,13 @@ func _live(id: String, delta: float) -> void:
 			_watch(id, a)
 			if a.visible:
 				_shade(a, from)
+				_pause(a, eye)
 
 
 ## Their hands move when their body does (CharacterLook skips frames for those
 ## further off, and more for those out of the picture).
 func _work(a: Adventurer, t: float, from: Vector3, look_to: Vector3) -> void:
-	if a.visible and a.look and a.look.anim_frame and a.global_position.distance_squared_to(from) < 2500.0:
+	if a.visible and a.look and a.look.anim_frame and a.look.process_mode != Node.PROCESS_MODE_DISABLED and a.global_position.distance_squared_to(from) < 2500.0:
 		TownWork.act(a, t, look_to)
 
 
@@ -361,11 +362,24 @@ func _work(a: Adventurer, t: float, from: Vector3, look_to: Vector3) -> void:
 func _watch(id: String, a: Adventurer) -> void:
 	if a.get_meta("quest_held", false) and not a.get_meta("gone", false):
 		_show(a, true)
+		if a.look:
+			a.look.process_mode = Node.PROCESS_MODE_INHERIT
 		return
 	var eye := get_viewport().get_camera_3d()
 	var d := a.global_position.distance_to(eye.global_position if eye else player.global_position)
 	var room: String = a.get_meta("room", "")
 	_show(a, d < SEEN + (3.0 if a.visible else 0.0) and not a.get_meta("gone", false) and not (room != "" and bodies.has(id) and bodies[id].is_shut_away(room)))
+
+
+## Whoever is behind you holds still until you turn round: nobody sees them breathe.
+func _pause(a: Adventurer, eye: Camera3D) -> void:
+	if a.look == null or eye == null:
+		return
+	var to := a.global_position + Vector3.UP - eye.global_position
+	var off: bool = to.length_squared() > 64.0 and to.normalized().dot(-eye.global_basis.z) < 0.35 and not a.get_meta("quest_held", false)
+	var mode := Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+	if a.look.process_mode != mode:
+		a.look.process_mode = mode
 
 
 func _show(a: Adventurer, on: bool) -> void:
