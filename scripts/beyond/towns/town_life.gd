@@ -7,7 +7,6 @@ extends Node3D
 ## beyond.gd: BeyondTownLife.attach(self) once the player is in.
 ## Tests: -- --no-towns skips it. Looks and shops: TownFolk. Words: TownLines.
 
-const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const BUILD := 900.0            # metres from the middle
 const FORGET := 1500.0          # and gone again
 const WAKE := 130.0
@@ -172,7 +171,7 @@ func _wake(id: String) -> void:
 	if not _walks.has(id):
 		_walks[id] = _read_walks(id)
 	for key: String in BeyondTowns.TOWNS[id].people:
-		await get_tree().process_frame
+		await get_tree().create_timer(0.12).timeout   # dressing somebody takes a whole frame: never two in a row
 		if not _named.has(id):
 			return
 		var a := TownFolk.named(id, key)

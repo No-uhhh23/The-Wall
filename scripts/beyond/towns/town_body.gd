@@ -8,7 +8,7 @@ extends Node3D
 ## candles cost no more than none. The sun and moon are live, and a few real
 ## lamps light people only.
 
-const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const SHARE_USEC := 3000                # building goes on for this long in a frame
 const Carving := preload("res://scripts/polish/carving.gd")
 const LAYER := 1 << 14          # TownBuilding.ROOMS_LAYER: live lamps leave these meshes alone
 const SURFACES := preload("res://art/towns/surfaces.webp")
@@ -29,6 +29,7 @@ var mats: Array[ShaderMaterial] = []
 var flame_mats: Array[ShaderMaterial] = []
 var great_flame: ShaderMaterial
 var _lamps: Array[OmniLight3D] = []
+var _since := 0
 var _sign_lamps: Array[OmniLight3D] = []
 var _spots: Array = []          # [position, colour, power] a live lamp can stand in for
 var _t := 0.0
@@ -47,8 +48,9 @@ func build() -> void:
 	while ResourceLoader.load_threaded_get_status("res://models/towns/%s.scn" % id) == ResourceLoader.THREAD_LOAD_IN_PROGRESS and is_inside_tree():
 		await get_tree().process_frame
 	var packed: PackedScene = ResourceLoader.load_threaded_get("res://models/towns/%s.scn" % id)
+	await _breathe(true)
 	model = packed.instantiate()
-	await Pace.rest("town: " + id)
+	await _breathe(true)
 	plan = model.get_meta("plan")
 	for kind: String in ["solid", "leaf"]:
 		var m := ShaderMaterial.new()
@@ -61,15 +63,19 @@ func build() -> void:
 			continue
 		mi.material_override = mats[1 if mi.get_meta("surf", "solid") == "leaf" else 0]
 		mi.layers = LAYER
+	var pieces := model.get_children()     # one by one: whole, it would stop the game for a moment
+	for n in pieces:
+		n.owner = null
+		model.remove_child(n)
 	add_child(model)
-	await Pace.rest("town model: " + id)
-	_flames()
-	_boxes()
-	await Pace.rest("town flames: " + id)
-	_doors()
-	_signs()
-	_people_lamps()
-	_dress()
+	for n in pieces:
+		model.add_child(n)
+		await _breathe()
+	for step: Callable in [_flames, _boxes, _doors, _signs, _people_lamps, _dress]:
+		await _breathe(true)
+		if not is_inside_tree():
+			return
+		step.call()
 	show_state(BeyondTowns.state(id))
 	_light()
 	BeyondTowns.events.state_changed.connect(_on_state)
@@ -79,6 +85,15 @@ func build() -> void:
 	add_child(sound)
 	ready_to_use = true
 	built.emit()
+
+
+## Lets the game draw a frame: when this one's share is used up, or in any case.
+func _breathe(always := false) -> void:
+	if not is_inside_tree():
+		return
+	if always or Time.get_ticks_usec() - _since > SHARE_USEC:
+		await get_tree().process_frame
+		_since = Time.get_ticks_usec()
 
 
 func _on_state(which: String, to: String) -> void:
@@ -284,28 +299,15 @@ func motes(called: String, at: PackedVector3Array, look: String, size: float, co
 
 
 ## Ghostly fish going round the town, all in one mesh.
-func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights: Vector2, seed_ := 7) -> MeshInstance3D:
+func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights: Vector2, seed_ := 7, whale := false) -> MeshInstance3D:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const RINGS := [[0.0, 0.01, 0.01], [0.10, 0.07, 0.09], [0.32, 0.10, 0.16], [0.60, 0.07, 0.11], [0.86, 0.018, 0.035], [1.0, 0.006, 0.17]]
 	for i in n:
 		var long := rng.randf_range(lengths.x, lengths.y)
 		var way := Color(rng.randf(), rng.randf_range(orbit.x, orbit.y) / 100.0, rng.randf(), 1.0)
-		var lift := rng.randf_range(heights.x, heights.y)
-		var p := func(r: int, k: int) -> Vector3:
-			var a := TAU * k / 6.0
-			return Vector3(cos(a) * RINGS[r][1], sin(a) * RINGS[r][2], RINGS[r][0]) * long
-		for r in RINGS.size() - 1:
-			for k in 6:
-				for q: Array in [[r, k], [r + 1, k], [r + 1, k + 1], [r, k], [r + 1, k + 1], [r, k + 1]]:
-					var at: Vector3 = p.call(q[0], q[1])
-					st.set_color(way)
-					st.set_uv(Vector2(RINGS[q[0]][0], long))
-					st.set_uv2(Vector2(lift, 0.0))
-					st.set_normal(Vector3(at.x, at.y * 0.6, 0.0).normalized() if q[0] else Vector3.FORWARD)
-					st.add_vertex(at)
+		_swimmer(st, long, way, Vector2(rng.randf_range(heights.x, heights.y), 1.0 if whale else 0.0), whale, 2 if long > 2.0 else 1)
 	var m := ShaderMaterial.new()
 	m.shader = SWIMMERS
 	var mi := card(st.commit(), m)
@@ -313,3 +315,72 @@ func swimmers(called: String, n: int, lengths: Vector2, orbit: Vector2, heights:
 	mi.custom_aabb = AABB(Vector3(-90, -2, -90), Vector3(180, 24, 180))
 	add_child(mi)
 	return mi
+
+
+## How thick a body is along its length: [where, half width, half height, middle]
+const FISH := [[0.0, 0.004, 0.006, 0.0], [0.04, 0.026, 0.036, 0.0], [0.12, 0.05, 0.075, 0.002], [0.25, 0.066, 0.112, 0.004], [0.40, 0.064, 0.12, 0.004], [0.58, 0.046, 0.088, 0.002], [0.74, 0.026, 0.05, 0.0], [0.88, 0.011, 0.024, 0.0], [0.95, 0.006, 0.026, 0.0]]
+const WHALE := [[0.0, 0.012, 0.010, -0.010], [0.03, 0.045, 0.036, -0.012], [0.10, 0.080, 0.068, -0.014], [0.20, 0.102, 0.095, -0.016], [0.32, 0.106, 0.104, -0.014], [0.46, 0.092, 0.090, -0.006], [0.62, 0.060, 0.062, 0.006], [0.78, 0.030, 0.036, 0.016], [0.90, 0.014, 0.018, 0.020], [0.96, 0.008, 0.008, 0.020]]
+
+
+## One of them, nose at z 0: a round body, then its fins.
+func _swimmer(st: SurfaceTool, long: float, way: Color, extra: Vector2, whale: bool, fine: int) -> void:
+	var body: Array = WHALE if whale else FISH
+	var rings := (body.size() - 1) * fine
+	var sides := 6 * fine if not whale else 24
+	var rows: Array = []
+	for r in rings + 1:
+		var f := float(r) / fine
+		var k := mini(int(f), body.size() - 2)
+		var a: Array = body[k]
+		var b: Array = body[k + 1]
+		var a0: Array = body[maxi(k - 1, 0)]
+		var b1: Array = body[mini(k + 2, body.size() - 1)]
+		var c := []
+		for j in 4:
+			c.append(cubic_interpolate(a[j], b[j], a0[j], b1[j], f - k))
+		var row: Array = []
+		for q in sides + 1:
+			var t := TAU * q / sides
+			row.append([Vector3(cos(t) * c[1], c[3] + sin(t) * c[2], c[0]) * long, Vector3(cos(t) / maxf(c[1], 0.004), sin(t) / maxf(c[2], 0.004), 0.0).normalized(), c[0], float(q) / sides])
+		rows.append(row)
+	_sheet(st, rows, long, way, extra, false)
+	# fins: [root, along the span, sweep back at the tip, chord at the root]
+	var fins: Array
+	if whale:
+		fins = [[Vector3(0.0, 0.02, 0.90), Vector3(0.17, 0.012, 0), 0.075, 0.085], [Vector3(0.0, 0.02, 0.90), Vector3(-0.17, 0.012, 0), 0.075, 0.085],
+			[Vector3(0.085, -0.055, 0.25), Vector3(0.20, -0.075, 0), 0.15, 0.062], [Vector3(-0.085, -0.055, 0.25), Vector3(-0.20, -0.075, 0), 0.15, 0.062],
+			[Vector3(0, 0.055, 0.66), Vector3(0, 0.035, 0), 0.05, 0.055]]
+	else:
+		fins = [[Vector3(0, 0.0, 0.91), Vector3(0, 0.17, 0), 0.11, 0.07], [Vector3(0, 0.0, 0.91), Vector3(0, -0.15, 0), 0.10, 0.07],
+			[Vector3(0, 0.10, 0.34), Vector3(0, 0.085, 0), 0.13, 0.17], [Vector3(0, -0.07, 0.62), Vector3(0, -0.05, 0), 0.07, 0.08],
+			[Vector3(0.05, -0.03, 0.24), Vector3(0.10, -0.05, 0), 0.10, 0.06], [Vector3(-0.05, -0.03, 0.24), Vector3(-0.10, -0.05, 0), 0.10, 0.06]]
+	for fin: Array in fins:
+		var span: Vector3 = fin[1]
+		var up := span.cross(Vector3.BACK).normalized()
+		var steps := 4 * fine if not whale else 14
+		rows = []
+		for u in steps + 1:
+			var t := float(u) / steps
+			var row: Array = []
+			var chord: float = fin[3] * (pow(1.0 - t, 0.75) * (1.0 + 0.35 * sin(t * PI)) + 0.03)
+			for w in 4:
+				var x := w / 3.0
+				var at: Vector3 = fin[0] + span * t + Vector3(0, 0, float(fin[2]) * pow(t, 1.5) + chord * x) + up * (0.012 * sin(t * PI) + 0.10 * span.length() * t * t)
+				row.append([at * long, (up + Vector3(0, 0, x * 2.0 - 0.6)).normalized(), clampf(at.z, 0.0, 1.05), 0.25])
+			rows.append(row)
+		_sheet(st, rows, long, way, extra, true)
+
+
+## A net of points [place, normal, along the body, round it] as triangles.
+func _sheet(st: SurfaceTool, rows: Array, long: float, way: Color, extra: Vector2, both: bool) -> void:
+	for r in rows.size() - 1:
+		for k in rows[r].size() - 1:
+			var four := [rows[r][k], rows[r + 1][k], rows[r + 1][k + 1], rows[r][k + 1]]
+			for order: Array in ([[0, 1, 2, 0, 2, 3], [0, 2, 1, 0, 3, 2]] if both else [[0, 1, 2, 0, 2, 3]]):
+				for q: int in order:
+					var e: Array = four[q]
+					st.set_color(Color(way.r, way.g, way.b, e[3]))
+					st.set_uv(Vector2(e[2], long))
+					st.set_uv2(extra)
+					st.set_normal(e[1])
+					st.add_vertex(e[0])

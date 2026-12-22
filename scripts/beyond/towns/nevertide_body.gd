@@ -2,7 +2,7 @@ extends "res://scripts/beyond/towns/town_body.gd"
 ## Nevertide: the tide that comes in by night with no water in it, what swims
 ## there, and the lighthouse.
 
-const HIGH := 1.95              # about the height of your eyes
+const HIGH := 3.7               # overhead: you walk about on the floor of it
 const KNEE := 0.5               # when the sea has come to stay
 var _tide: MeshInstance3D
 var _fish: Array[MeshInstance3D] = []
@@ -21,7 +21,7 @@ func _dress() -> void:
 	_tide = card(plane, m)
 	_tide.name = "Tide"
 	add_child(_tide)
-	_fish = [swimmers("Shoal", 70, Vector2(0.25, 0.8), Vector2(6, 48), Vector2(0.4, 1.6), 3), swimmers("Big", 7, Vector2(2.5, 6.0), Vector2(20, 60), Vector2(0.9, 4.5), 9), swimmers("Old", 1, Vector2(17, 17), Vector2(58, 58), Vector2(7.0, 7.0), 21)]
+	_fish = [swimmers("Shoal", 70, Vector2(0.25, 0.8), Vector2(6, 48), Vector2(0.4, 1.6), 3), swimmers("Big", 7, Vector2(2.5, 6.0), Vector2(20, 60), Vector2(0.9, 4.5), 9), swimmers("Old", 1, Vector2(19, 19), Vector2(58, 58), Vector2(9.0, 9.0), 21, true)]
 	_beam = Node3D.new()
 	_beam.name = "Beam"
 	_beam.position = v(plan.spots.great_flame[0])
