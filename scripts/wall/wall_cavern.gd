@@ -523,27 +523,6 @@ func _shaft(c: Vector3, ry: float) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = top - Vector3(0, h * 0.5, 0)
 	add_child(mi)
-	# The crack it falls through: a ragged sliver of pale sky in the roof.
-	var sl := SphereMesh.new()
-	sl.radius = 1.0
-	sl.height = 0.5
-	sl.radial_segments = 10
-	sl.rings = 4
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.albedo_color = Color(0.5, 0.58, 0.68)
-	sm.disable_fog = true
-	sl.material = sm
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(c.x * 7.0 + c.z)
-	for k in 5:
-		var piece := MeshInstance3D.new()
-		piece.mesh = sl
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.position = c + Vector3(rng.randf_range(-1.2, 1.2), ry + 0.2, rng.randf_range(-0.4, 0.4))
-		piece.rotation.y = rng.randf() * TAU
-		piece.scale = Vector3(rng.randf_range(1.2, 2.6), 1.6, rng.randf_range(0.12, 0.3))
-		add_child(piece)
 
 
 const BEAM := preload("res://scenes/wall/materials/cave_beam.gdshader")

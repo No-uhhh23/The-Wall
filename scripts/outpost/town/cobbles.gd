@@ -26,7 +26,7 @@ const KINDS := {"cobble": [1, 0.29, 0.014, 0.018], "flag": [2, 0.56, 0.018, 0.01
 ## [size against the usual one, tries per usual stone]
 const SIZES := [[1.75, 0.10], [1.4, 0.35], [1.1, 1.2], [0.85, 4.0], [0.62, 9.0]]
 
-const BAND_VERSION := 1
+const BAND_VERSION := 2   # 2: squares hold surface arrays (meshes did not survive the cache)
 
 static var _meshes := {}
 static var _points := {}      # kind -> [points, weights, middles] of its patch
@@ -103,8 +103,11 @@ static func lay(parent: Node3D, ground: TownGround) -> Node3D:
 				lo = minf(lo, ground.hgt[j * TownGround.SX + i])
 				hi = maxf(hi, ground.hgt[j * TownGround.SX + i])
 		for lod in 2:
+			var arr: Array = e[1 + lod]
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			var mi := MeshInstance3D.new()
-			mi.mesh = e[1 + lod]
+			mi.mesh = mesh
 			mi.material_override = mix
 			mi.position = Vector3(TownGround.X0 + o.x, lo, TownGround.Z0 + o.y)
 			mi.custom_aabb = AABB(Vector3(-0.8, -0.3, -0.8), Vector3(BAND_CELL + 1.6, hi - lo + 0.6, BAND_CELL + 1.6))
@@ -220,7 +223,9 @@ static func _band(paint: PackedByteArray) -> Dictionary:
 		var near := _build(squares[key], one, true, true)
 		var far := _build(squares[key], one, false, true)
 		if near.size() > 0 and far.size() > 0:
-			out.append([key * int(BAND_CELL), near[0], far[0]])
+			# Plain arrays, not meshes: this goes through var_to_bytes into
+			# user://cache, which drops objects (the plaza lost its band stones).
+			out.append([key * int(BAND_CELL), (near[0] as ArrayMesh).surface_get_arrays(0), (far[0] as ArrayMesh).surface_get_arrays(0)])
 	return {"mask": mask, "squares": out}
 
 
