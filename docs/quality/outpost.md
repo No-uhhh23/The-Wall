@@ -24,7 +24,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Stables | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Stash House | review | was a plain box and roof: barred watch cupola with lamp and key vane added | |
 | Tailor | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
-| Wallstone Armory | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
+| Wallstone Armory | ok | breastplates by the door now the market's shaped ones; seen front, day 13:00; each reads as its trade, no plain faces | |
 | Warden Lodge | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Windmill | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
 | Cottage: fisher | ok | seen front, day 13:00; each reads as its trade, no plain faces | |
@@ -57,8 +57,8 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Chapel | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Emberforge | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Fletcher | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Last Hearth Inn | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
-| Ledge Tavern | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Last Hearth Inn | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; lanterns for the climbers who never came back, great rug, snug, coats and packs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
+| Ledge Tavern | done | candle and hearth light over the tables, stronger at night, seen 13:00, 19:00/22:00; long shared table, axe-throwing log, crossed picks, straw, mugs; before that: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Loot Exchange | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | North houses | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
 | Relic Vault | review | rebuilt: hewn beams, joists, limewash, wainscot, curtained windows, worked furniture | |
@@ -79,7 +79,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | Heart Tree and plaza | ok | day and night; benches new | |
-| Moonwell and stream | ok | water shows with bed, foam and sparkle again since main moved on | |
+| Moonwell and stream | review | darker clear water, pebble bed and real stones under it | |
 | Duel ring | ok | day | |
 | The Lookout and cliff edge | ok | day and night | |
 | Cliff rail, climb and arrival | review | drystone wall good; welcome sign now stands on two hewn legs | |
@@ -119,7 +119,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 |---|---|---|---|
 | head | review | new sculpted face: brow, lids, nose, lips; one cheek broken away | |
 | fallen head | review | new sculpted face, more broken | |
-| hand | review | was never built, its spot was taken: now stands on free ground near 78,-83, seen day and night | |
+| hand | review | arm, wrist and palm now one sculpted skin; was never built, its spot was taken: now stands on free ground near 78,-83, seen day and night | |
 | legs | review | real legs and feet, toes and all, snapped off | |
 | throne | review | scroll arms, sign in the back, two feet left behind | |
 | circle | review | weathered menhirs with cut signs, were boxes | |
@@ -253,8 +253,8 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | boots | review | rebuilt or rounded | |
 | bedroll | ok | seen alone and close up (room_shots --goods) | |
 | backpack | review | rebuilt or rounded | |
-| book | ok | seen alone and close up (room_shots --goods) | |
-| book stack | ok | seen alone and close up (room_shots --goods) | |
+| book | review | worn leather colours; shelves uneven, some books lying flat | |
+| book stack | review | worn leather colours | |
 | open book | ok | seen alone and close up (room_shots --goods) | |
 | scroll | ok | seen alone and close up (room_shots --goods) | |
 | inkwell | ok | seen alone and close up (room_shots --goods) | |
@@ -265,7 +265,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | dividers | ok | seen alone and close up (room_shots --goods) | |
 | sword | ok | seen alone and close up (room_shots --goods) | |
 | axe | ok | seen alone and close up (room_shots --goods) | |
-| hammer | ok | seen alone and close up (room_shots --goods) | |
+| hammer | review | head floated beside the handle: fixed | |
 | tongs | ok | seen alone and close up (room_shots --goods) | |
 | horseshoe | ok | seen alone and close up (room_shots --goods) | |
 | round shield | review | rebuilt or rounded | |
@@ -288,14 +288,14 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | coin pouch | review | rebuilt or rounded | |
 | gems | ok | seen alone and close up (room_shots --goods) | |
 | crystal cluster | ok | seen alone and close up (room_shots --goods) | |
-| rough ore | ok | seen alone and close up (room_shots --goods) | |
+| rough ore | review | now an opened geode | |
 | skull | review | rebuilt or rounded | |
 | amulet stand | ok | seen alone and close up (room_shots --goods) | |
 | rope coil | review | rebuilt or rounded | |
 | hanging coil | review | rebuilt or rounded | |
 | pickaxe | ok | seen alone and close up (room_shots --goods) | |
 | pitchfork | ok | seen alone and close up (room_shots --goods) | |
-| saddle | ok | seen alone and close up (room_shots --goods) | |
+| saddle | review | round flaps with a stitched edge | |
 | bridle | ok | seen alone and close up (room_shots --goods) | |
 | wheelbarrow | ok | seen alone and close up (room_shots --goods) | |
 | spinning wheel | ok | seen alone and close up (room_shots --goods) | |
@@ -304,7 +304,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 | folded cloth | review | rebuilt or rounded | |
 | pelt | ok | seen alone and close up (room_shots --goods) | |
 | pelt pile | ok | seen alone and close up (room_shots --goods) | |
-| antlers | ok | seen alone and close up (room_shots --goods) | |
+| antlers | review | on the bare brow bone, turned board | |
 | mortar | review | rebuilt or rounded | |
 | balance scale | ok | seen alone and close up (room_shots --goods) | |
 | alembic | ok | seen alone and close up (room_shots --goods) | |

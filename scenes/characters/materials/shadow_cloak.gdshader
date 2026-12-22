@@ -11,6 +11,7 @@ uniform vec3 nebula_color : source_color = vec3(0.3, 0.1, 0.55);
 uniform float dissolve = 1.0;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
+#include "res://art/shaders/include/dark_floor.gdshaderinc"
 
 void vertex() {
 	cloak_sway(VERTEX, NORMAL, UV, MODEL_MATRIX, TIME);
@@ -37,7 +38,7 @@ void fragment() {
 	NORMAL = bump_normal(NORMAL, VERTEX, folds * 0.006, 1.0);
 	vec3 view_w = (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz;
 	float neb = smoothstep(0.5, 0.9, fbm3(vec3(uv * 4.0, 0.0) - view_w * 0.3 + vec3(0.0, TIME * 0.05, 0.0)));
-	ALBEDO = cloth;
+	ALBEDO = dark_floor(cloth, 0.05);
 	ROUGHNESS = 0.55;
 	SPECULAR = 0.35;
 	EMISSION = ember * burn * 2.6 + nebula_color * neb * 0.18 + ember * fres_pow(NORMAL, VIEW, 4.0) * 0.35;

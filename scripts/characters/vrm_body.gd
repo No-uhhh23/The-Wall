@@ -34,6 +34,7 @@ const GIRTH := {
 		"spine": Vector3(1.1, 1, 0.92), "chest": Vector3(1.12, 1, 0.98), "upperChest": Vector3(1.12, 0.96, 0.88),
 		"neck": Vector3(1.28, 1, 1.22), "Shoulder": Vector3(1, 0.68, 0.75), "UpperArm": Vector3(1, 1.18, 1.18), "LowerArm": Vector3(1, 1.06, 1.06),
 		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78),
+		"Foot": Vector3(0.8, 0.85, 0.62), "Toes": Vector3(0.75, 0.6, 0.5),   # its own heeled shoe, kept inside the boot
 	},
 	"female": {
 		"spine": Vector3(0.96, 1, 0.72), "chest": Vector3(0.98, 1, 0.76), "upperChest": Vector3(1.0, 1, 0.84), "Shoulder": Vector3(1, 0.85, 0.85),

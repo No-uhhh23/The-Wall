@@ -6,6 +6,22 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
+
+State of each: `docs/quality/characters_items.md`.
+- **Dark things**: the game's AgX curve turns anything under about 5 % light into flat black.
+  `art/shaders/include/dark_floor.gdshaderinc` (`dark_floor(c, lowest)`) keeps dark hide, cloth and
+  cloaks just above that. Monsters go through `ArtStyle.creature()` / `creature_cloth()`.
+- **Weapons on the body** (`equipment.gd`): hip blades use `hip_carry()` and a scabbard
+  (`weapons/scabbards.gd`, baked as `*_scabbard.res` by `tests/weapons_bake.gd`); axes, hammers and maces lie
+  flat on the back. Over a gown (`CharacterLook.full_skirt()`) the blade lies on the skirt and the cloth isn't pressed in.
+- **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
+- **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
+  bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
+- **Armour icons**: `tests/items_icons.gd -- only=<set>_<slot>,...` lifts dark pieces by itself.
+- **Fast pictures**: `GALLIVM_PERF=no_opt` with `--rendering-driver opengl3`. `tests/look.gd` takes `--mobs=ids` and
+  `--people=N`. `tests/mob_test.gd` headless needs `--fixed-fps 60`.
+
 ## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
 
 State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
@@ -27,6 +43,15 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
   piece alone, `tests/outpost_tour.gd` for the real town by day and night.
   Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Small plain goods get their worn surface from `ware` in
+  `town_surface.gdshader` (material keys "goods" and "book_..."), only within
+  9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
+  stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- Rooms where people are still up get brighter with the dark (`EVENING` in
+  `day_night.gd`); inn and tavern have candlelight over the tables
+  (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
+- Before removing a function here, search `scripts/beyond/` too: the sites
+  there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
   timed on a real graphics card.
 
