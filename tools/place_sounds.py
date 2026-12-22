@@ -38,7 +38,13 @@ def heart():
     t = T(1.6); hit = lambda a, f, g: g * np.exp(-np.maximum(t - a, 0) * 13) * (t > a) * np.sin(2 * np.pi * f * (t - a) * np.exp(-np.maximum(t - a, 0) * 2.2)) * np.clip((t - a) / .012, 0, 1)
     return room(hit(.05, 52, 1) + hit(.41, 61, .7) + .3 * hit(.05, 104, 1), 2.6, .5, 400)
 
-ALL = {k: v for k, v in globals().items() if k in ("ship_bell", "sea_answer", "hull_creak", "heart")}
+def stack_note():
+    t = T(3.4); env = np.clip(t / .35, 0, 1) ** 1.3 * np.clip((3.4 - t) / 1.9, 0, 1) ** 1.2; f = 220 * (1 + .006 * np.sin(2 * np.pi * 4.6 * t) * np.clip(t - .5, 0, 1) - .03 * np.exp(-t * 9))
+    ph = 2 * np.pi * np.cumsum(f) / SR; air = band(rng.normal(size=len(t)), 150, 900)
+    x = np.sin(ph) + .33 * np.sin(2 * ph + .4) + .12 * np.sin(3 * ph) + .05 * np.sin(4 * ph)
+    return room((x + air / np.abs(air).max() * .55) * env, 3, .55, 1800)
+
+ALL = {k: v for k, v in globals().items() if k in ("ship_bell", "sea_answer", "hull_creak", "heart", "stack_note")}
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         x = ALL[n](); x = x / np.abs(x).max() * .8; x[-2000:] *= np.linspace(1, 0, 2000)

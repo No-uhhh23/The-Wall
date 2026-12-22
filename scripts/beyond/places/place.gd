@@ -9,6 +9,18 @@ const ITEMS := {
 	&"place_bell_tongue": {"name": "Tongue of the Drowned Bell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"health": 26, "stamina": 14}, "value": 420, "weight": 0.8,
 		"description": "Iron, wrapped in weed. When you stand near water it moves by itself."},
+	&"place_last_leaf": {"name": "The Leaf That Will Not Fall", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"health": 40}, "value": 430, "weight": 0.1,
+		"description": "Gold at the edges and still green in the middle. She let you have it."},
+	&"place_stone_whisper": {"name": "A Word, Kept in Stone", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"magic": 16, "stamina": 12}, "value": 410, "weight": 0.3,
+		"description": "It says your name back to you, a little late, in a voice you have not used for years."},
+	&"place_wind_reed": {"name": "Reed of the Seventh Stack", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"stamina": 26, "magic": 10}, "value": 430, "weight": 0.3,
+		"description": "Hold it up on a still day. It is never quite still."},
+	&"place_widow_ring": {"name": "The Widow's Ring", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"armor": 8, "health": 22}, "value": 450, "weight": 0.1,
+		"description": "Worn thin on one side, by a thumb, by waiting."},
 	&"place_moonshell": {"name": "Splinter of Moonshell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"magic": 22, "health": 12}, "value": 430, "weight": 0.4,
 		"description": "Smooth on the inside, and warm there. It was never a stone."},
@@ -78,6 +90,24 @@ func put(node_name: String, far := 700.0, parent: Node3D = null) -> MeshInstance
 	return mi
 
 
+## A sculpt from tools/sculpt/places.py, with its collision.
+func figure(what: String, mat: Material, xf: Transform3D, solid_too := true, parent: Node3D = null) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = what.to_pascal_case()
+	mi.mesh = load("res://models/beyond/place_%s.res" % what)
+	mi.material_override = mat
+	mi.transform = xf
+	mi.visibility_range_end = 900.0
+	(parent if parent else self).add_child(mi)
+	if solid_too:
+		var faces: PackedVector3Array = Transform3D(Basis.from_scale(xf.basis.get_scale()), Vector3.ZERO) * (load("res://models/beyond/place_%s_shape.res" % what) as ConcavePolygonShape3D).get_faces()
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces)
+		body_of(shape, Transform3D(xf.basis.orthonormalized() if xf.basis.determinant() > 0.0 else xf.basis * Basis.from_scale(xf.basis.get_scale().inverse()), xf.origin), parent)
+	return mi
+
+
 ## A smooth skin over rows of points, each row closed into a ring if `wrap`.
 ## `shade(row, i)` -> 0 in a crease to 1 on an edge. Rows run so that the side
 ## you see has the rows' far end on its left when i goes away from you; `flip` turns it.
@@ -109,6 +139,20 @@ func skin(rows: Array, mat: Material, node_name: String, shade: Callable, wrap :
 		shape.backface_collision = true
 		body_of(shape, Transform3D())
 	return mi
+
+
+## A soft round spot, for dust and glints.
+static func mote() -> GradientTexture2D:
+	var t := GradientTexture2D.new()
+	t.width = 32
+	t.height = 32
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(0.5, 0.0)
+	t.gradient = Gradient.new()
+	t.gradient.set_color(0, Color.WHITE)
+	t.gradient.set_color(1, Color(1, 1, 1, 0))
+	return t
 
 
 ## A squared timber along `pts`, w x h, its edges a little off true.

@@ -205,26 +205,13 @@ func _breath_dust() -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_texture = _dot()
+	m.albedo_texture = mote()
 	m.albedo_color = Color(0.72, 0.95, 0.68, 0.6)
 	q.material = m
 	_spores.mesh = q
 	_spores.position.y = 3.2
 	_spores.visibility_range_end = 90.0
 	add_child(_spores)
-
-
-static func _dot() -> GradientTexture2D:
-	var t := GradientTexture2D.new()
-	t.width = 32
-	t.height = 32
-	t.fill = GradientTexture2D.FILL_RADIAL
-	t.fill_from = Vector2(0.5, 0.5)
-	t.fill_to = Vector2(0.5, 0.0)
-	t.gradient = Gradient.new()
-	t.gradient.set_color(0, Color.WHITE)
-	t.gradient.set_color(1, Color(1, 1, 1, 0))
-	return t
 
 
 func _feed() -> void:

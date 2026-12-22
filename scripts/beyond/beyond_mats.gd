@@ -44,8 +44,12 @@ const SURFACES := {
 	"wreck_rib": [P.PLANKS, Color(0.19, 0.165, 0.145), Color(0.05, 0.04, 0.04), Vector2(2.6, 0.5), {"gap_width": 0.0, "alt_color": Color(0.24, 0.235, 0.21), "alt_amount": 0.45}],
 	"wreck_sail": [P.PLAIN, Color(0.50, 0.45, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.5, "paint_scale": 0.5}],
 	"wreck_rope": [P.PLAIN, Color(0.25, 0.21, 0.155), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"wreck_iron": [P.PLAIN, Color(0.19, 0.115, 0.08), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.4}],
+	"wreck_iron": [P.PLAIN, Color(0.135, 0.09, 0.07), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.4}],
 	"wreck_bronze": [P.PLAIN, Color(0.20, 0.225, 0.165), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.5, "roughness": 0.62, "specular_strength": 0.25, "grime": 0.0, "paint_strength": 0.7, "paint_scale": 1.8}],
+	# Widow's Light: beach stone laid by hand, worn treads, old lead
+	"light_stone": [P.MASONRY, Color(0.33, 0.335, 0.33), Color(0.13, 0.13, 0.13), Vector2(0.75, 0.42), {"alt_color": Color(0.23, 0.25, 0.255), "alt_amount": 0.6, "grime": 0.35}],
+	"light_step": [P.PLAIN, Color(0.28, 0.285, 0.275), Color(0, 0, 0), Vector2.ONE, {"grime": 0.2, "paint_strength": 0.6, "paint_scale": 0.9}],
+	"roof_lead": [P.SLATE, Color(0.25, 0.29, 0.30), Color(0.11, 0.13, 0.14), Vector2(0.6, 0.5), {"alt_color": Color(0.36, 0.43, 0.40), "alt_amount": 0.5}],
 	"caul": [P.PLAIN, Color(0.34, 0.27, 0.30), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.6, "paint_scale": 0.8, "roughness": 0.45, "specular_strength": 0.6}],
 	"tooth": [P.PLAIN, Color(0.55, 0.47, 0.34), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.8, "paint_scale": 1.6, "roughness": 0.4, "specular_strength": 0.6}],
 	"marble": [P.FLAGSTONE, Color(0.86, 0.84, 0.8), Color(0.62, 0.6, 0.56), Vector2(1.6, 1.6), {"grime": 0.1, "gap_width": 0.02}],
