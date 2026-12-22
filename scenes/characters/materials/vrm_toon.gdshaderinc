@@ -99,6 +99,7 @@ void fragment() {
 		float l = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		if (bald_y > 0.0) l *= bald_strands(v_model, bald_z);
 		vec3 silver = vec3(0.3 + l * 0.46) * vec3(0.98, 0.98, 1.0);
+		c.rgb = mix(c.rgb, l * vec3(1.06, 1.0, 0.9), min(grey * 1.4, 1.0));   // the colour goes first, or red turns skin pink halfway
 		c.rgb = mix(c.rgb, silver, grey);
 	}
 	if (age_lines > 0.0) {
