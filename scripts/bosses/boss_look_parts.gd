@@ -225,7 +225,7 @@ static func cape(f: RefCounted, s: Dictionary, col: Color, length: float, o := {
 	var T: Vector3 = s.T
 	for k in 2:
 		var key := "cape%d" % k
-		f.pivot(key, "torso", Vector3(0, T.y * (1.75 - 0.04 * k), T.z * (0.62 + 0.16 * k)), Vector3(0.12, 0, 0), "swing", {"stiff": 16.0, "gain": 0.05, "damp": 2.6})
+		f.pivot(key, "torso", Vector3(0, T.y * (1.75 - 0.04 * k), T.z * (float(o.get("back", 0.62)) + 0.16 * k)), Vector3(0.12, 0, 0), "swing", {"stiff": 16.0, "gain": 0.05, "damp": 2.6})
 		f.use(key, "cloth")
 		f.cloth(Transform3D.IDENTITY, T.x * (1.15 - 0.1 * k), T.x * (1.5 - 0.15 * k) * float(o.get("wide", 1.0)), length * (1.0 - 0.28 * k), 9 - 2 * k, col.lightened(0.1 * k), {"rows": 9, "curve": T.z * 0.7, "flare": length * 0.14, "ragged": float(o.get("ragged", 0.4))})
 

@@ -7,7 +7,8 @@ extends RefCounted
 ## Keep them whole: no numbers, names or %s filled in at run time. "Lily" lines
 ## are hers. A line is recorded in one take, so write it the way it is said.
 ##
-## Keys: name, cls, sex, age, voice (CAST key), thrift (0 pays gladly, 1 never),
+## Keys: name, cls, sex, age, voice (CAST key), features (CharacterLook.features),
+## wear (an armour set; no hoods or masks indoors), thrift (0 pays gladly, 1 never),
 ##   hello   first visit, one is picked
 ##   back    later visits: [after a poor potion, after a good one]
 ##   needs   recipe id -> what they say when they need it. What they can ask for
@@ -26,6 +27,7 @@ const LILY_VOICE := "lily"
 
 const PEOPLE := [
 	{"name": "Edda Marsh", "cls": "water", "sex": "female", "age": 44, "voice": "edda", "thrift": 0.3,
+		"features": {"hair_style": 2, "hair_color": Color(0.36, 0.3, 0.25), "eye_color": Color(0.35, 0.5, 0.42), "skin": 2}, "wear": "crowfoot",
 		"hello": ["Oh, it smells like somebody's garden in here. Don't mind the boots, they're mostly mud.",
 			"I followed the flowers in. Everyone does, I expect."],
 		"back": ["I'm back. That last one was a bit thin, love, if you'll forgive me. It got me home, though. Mostly.",
@@ -69,6 +71,7 @@ const PEOPLE := [
 			"So I thought of you. Don't argue with a drowned man, love. It's rude."]},
 
 	{"name": "Corin Vask", "cls": "metal", "sex": "male", "age": 51, "voice": "corin", "thrift": 0.8,
+		"features": {"hair_style": 3, "hair_color": Color(0.42, 0.38, 0.35), "eye_color": Color(0.4, 0.46, 0.55), "skin": 2, "beard": 1}, "wear": "wallwarden",
 		"hello": ["You're the new apothecary. The old one charged less.",
 			"I've got coin. Not much of it. Let's be quick and honest."],
 		"back": ["That last bottle was weak. I'm telling you to your face, because nobody else will.",
@@ -111,6 +114,7 @@ const PEOPLE := [
 			"I don't need to keep it any more. You're on my list now, you know. The other one. People to come back for."]},
 
 	{"name": "Little Hob", "cls": "dragon", "sex": "male", "age": 19, "voice": "hob", "thrift": 0.1,
+		"features": {"hair_style": 0, "hair_color": Color(0.8, 0.44, 0.2), "eye_color": Color(0.38, 0.62, 0.45), "skin": 1, "beard": 0, "height": 0.95}, "wear": "traveler",
 		"hello": ["Is this the place with the mushroom sign? It is! I told them it was real!",
 			"Hello! I've never bought a potion before. Do I bow?"],
 		"back": ["Hello again! So, that last one tasted like a pond, but in a good way. Mostly in a pond way.",
@@ -153,6 +157,7 @@ const PEOPLE := [
 			"But I'm not magic, and you are. So it's from both of us. She says hello. She says it by setting fire to things."]},
 
 	{"name": "Sister Anwen", "cls": "life", "sex": "female", "age": 58, "voice": "anwen", "thrift": 0.2,
+		"features": {"hair_style": 0, "hair_color": Color(0.8, 0.79, 0.78), "eye_color": Color(0.45, 0.5, 0.62), "skin": 1}, "wear": "pilgrim",
 		"hello": ["Peace on this house, and on the bees out back.",
 			"Forgive me, I stood at your fence a while. It has been a long time since I saw so much growing."],
 		"back": ["Peace on you, child. The last bottle was not your best, I think. No matter. We walked home slowly.",
@@ -194,6 +199,7 @@ const PEOPLE := [
 			"A thing like that shouldn't lie in the ground. It wants a garden. You have the best one I know."]},
 
 	{"name": "Rusk", "cls": "shadow", "sex": "male", "age": 34, "voice": "rusk", "thrift": 0.6,
+		"features": {"hair_style": 5, "hair_color": Color(0.1, 0.09, 0.11), "eye_color": Color(0.5, 0.42, 0.28), "skin": 3, "beard": 4}, "wear": "gravewatch",
 		"hello": ["Back door's unlocked. I only looked. You should lock it.",
 			"No names. Well. Rusk. But no others."],
 		"back": ["Your last one was thin. I noticed at a bad moment. I notice most things at a bad moment.",
@@ -235,6 +241,7 @@ const PEOPLE := [
 			"It's not stolen any more. It's given. That's the first time I've done that. Don't tell anyone. I've a bad name to keep up."]},
 
 	{"name": "Marta Quill", "cls": "water", "sex": "female", "age": 37, "voice": "marta", "thrift": 0.5,
+		"features": {"hair_style": 3, "hair_color": Color(0.27, 0.13, 0.1), "eye_color": Color(0.4, 0.3, 0.2), "skin": 1}, "wear": "listener",
 		"hello": ["One moment, I'm finishing a sentence. There. Good day!",
 			"I'm writing a book on the lands beyond. You may be in it, if you're kind to me."],
 		"back": ["Good day! I've described your last potion as brave. It's the kindest word I could find that was still true.",
@@ -277,6 +284,7 @@ const PEOPLE := [
 			"It's a wand that caught a falling star. I looked it up. Every good book should end with somebody being given something."]},
 
 	{"name": "Old Garrick", "cls": "metal", "sex": "male", "age": 76, "voice": "garrick", "thrift": 0.4,
+		"features": {"hair_color": Color(0.9, 0.89, 0.87), "eye_color": Color(0.42, 0.52, 0.62), "skin": 2, "beard": 3}, "wear": "outrider",
 		"hello": ["Knees first, then the rest of me. There. I'm in.",
 			"Forty years I've walked past this plot. Never had a reason to stop till now."],
 		"back": ["That last one didn't do much, girl. Nor do I, these days. No harm done.",
@@ -318,6 +326,7 @@ const PEOPLE := [
 			"Stand behind it when you go over there. Then there's a bit of the Wall that's only ever on your side."]},
 
 	{"name": "Isolde Fenn", "cls": "dragon", "sex": "female", "age": 32, "voice": "isolde", "thrift": 0.7,
+		"features": {"hair_style": 1, "hair_color": Color(0.13, 0.1, 0.1), "eye_color": Color(0.62, 0.42, 0.18), "skin": 3}, "wear": "bogiron",
 		"hello": ["I'm told you're good. I've been told that about a lot of people.",
 			"I leave within the hour, so let's skip the weather."],
 		"back": ["Your last potion was adequate. I don't pay twice for adequate. Do better.",
@@ -358,6 +367,7 @@ const PEOPLE := [
 			"I only break them. So here. I'd say I'll miss it, but I'll be in on Tuesday."]},
 
 	{"name": "Wim Harrow", "cls": "life", "sex": "male", "age": 23, "voice": "wim", "thrift": 0.2,
+		"features": {"hair_style": 2, "hair_color": Color(0.86, 0.74, 0.5), "eye_color": Color(0.42, 0.58, 0.72), "skin": 0, "beard": 0}, "wear": "pilgrim",
 		"hello": ["Sorry. Is it all right to come in? The door was open. I can go out again.",
 			"I practised what to say on the way here, and it's gone."],
 		"back": ["Hello. Um. The last one didn't quite work. It's fine! It's probably me. I probably drank it wrong.",
@@ -399,6 +409,7 @@ const PEOPLE := [
 			"It was for whoever got him home, and I said that was you. We argued about it. I won. I never win."]},
 
 	{"name": "Brigid Stone", "cls": "metal", "sex": "female", "age": 41, "voice": "brigid", "thrift": 0.5,
+		"features": {"hair_style": 4, "hair_color": Color(0.38, 0.17, 0.09), "eye_color": Color(0.32, 0.5, 0.4), "skin": 4}, "wear": "outrider",
 		"hello": ["Hello! Sorry. I work next to a hammer.",
 			"My whole crew's outside arguing over who'd come in. I won. Or I lost. Hard to say."],
 		"back": ["Right. That last one. I'm not cross. The lads are a bit cross. One of them's a bit green.",
@@ -515,26 +526,38 @@ static func voice_of(who: String) -> String:
 	return String(find(who).get("voice", ""))
 
 
-## Every spoken line: [voice, words].
+## Every line one customer can say (and what Lily answers in their story):
+## [voice, words]. Works for guests too: words they don't bring come from
+## GUEST and NEED, so those are listed in the guest's own voice.
+static func lines_of(p: Dictionary) -> Array:
+	var out := []
+	var v := String(p.get("voice", ""))
+	for k: String in ["hello", "back", "hand", "gift_lines"]:
+		for s: String in p.get(k, GUEST.get(k, [])):
+			out.append([v, s])
+	for k: String in ["yes", "wait", "bye", "up", "down", "thanks", "trade_line"]:
+		var w := String(p.get(k, GUEST.get(k, "")))
+		if w != "":
+			out.append([v, w])
+	var needs: Dictionary = p.get("needs", {})
+	for id: String in (NEED if needs.is_empty() else needs):
+		out.append([v, String(needs.get(id, NEED.get(id, "")))])
+	for scene: Array in p.get("story", []):
+		for l: Variant in scene:
+			if l is Dictionary:
+				for a: Array in l.ask:
+					out.append([LILY_VOICE, a[0]])
+					out.append([v, a[1]])
+			else:
+				out.append([v if l[0] == "@" else LILY_VOICE, l[1]])
+	return out
+
+
+## Every spoken line in the shop: [voice, words].
 static func all_lines() -> Array:
 	var out := []
 	for p: Dictionary in PEOPLE:
-		var v: String = p.voice
-		for k: String in ["hello", "back", "hand", "gift_lines"]:
-			for s: String in p[k]:
-				out.append([v, s])
-		for k: String in ["yes", "wait", "bye", "up", "down", "thanks", "trade_line"]:
-			out.append([v, p[k]])
-		for s: String in p.needs.values():
-			out.append([v, s])
-		for scene: Array in p.story:
-			for l: Variant in scene:
-				if l is Dictionary:
-					for a: Array in l.ask:
-						out.append([LILY_VOICE, a[0]])
-						out.append([v, a[1]])
-				else:
-					out.append([v if l[0] == "@" else LILY_VOICE, l[1]])
+		out.append_array(lines_of(p))
 	for list: Array in SAYS.values():
 		for s: String in list:
 			out.append([LILY_VOICE, s])

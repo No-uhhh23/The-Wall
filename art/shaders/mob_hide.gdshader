@@ -21,11 +21,16 @@ uniform vec4 base_color : source_color = vec4(1.0);
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
 uniform float relief : hint_range(0.0, 3.0) = 1.0;
+// Finer relief for big bodies.
+uniform float fineness = 1.0;
 // Metres from the camera where the fine relief is gone.
 uniform float detail_end = 26.0;
 group_uniforms cracks;
 uniform vec4 crack_color : source_color = vec4(1.0, 0.5, 0.15, 1.0);
 uniform float heat : hint_range(0.0, 4.0) = 0.8;
+// A boss about to strike.
+uniform vec4 flare_color : source_color = vec4(1.0, 0.8, 0.5, 1.0);
+uniform float flare : hint_range(0.0, 2.0) = 0.0;
 group_uniforms;
 
 #define TOON_GLOSS
@@ -36,7 +41,7 @@ varying vec4 v_face;      // openness, limb, sideways, forward
 varying flat float v_code;
 
 void vertex() {
-	v_obj = CUSTOM0.xyz;
+	v_obj = CUSTOM0.xyz * fineness;
 	v_face = vec4(UV2, UV);
 	v_code = floor(COLOR.a * 255.0 + 0.5);
 }
@@ -137,7 +142,7 @@ void fragment() {
 	else if (kind < 3.5) { s = chitin(q, v_obj, an); depth = 0.007; }
 	else if (kind < 4.5) { s = stone(v_obj, an); depth = 0.013; }
 	else if (kind < 5.5) { s = bark(q); depth = 0.016; }
-	else if (kind < 6.5) { s = horn(vec2(v_obj.x + v_obj.z, v_face.y) * 62.0); depth = 0.004; }
+	else if (kind < 6.5) { s = horn(vec2(v_obj.x + v_obj.z, v_face.y * fineness) * 62.0); depth = 0.004; }
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 
@@ -150,7 +155,7 @@ void fragment() {
 		// Bump from the height's own screen slope.
 		vec3 dpx = dFdx(VERTEX);
 		vec3 dpy = dFdy(VERTEX);
-		float hs = s.x * depth * relief * near;
+		float hs = s.x * depth * relief * near / fineness;
 		vec3 r1 = cross(dpy, NORMAL);
 		vec3 r2 = cross(NORMAL, dpx);
 		float det = dot(dpx, r1);
@@ -169,6 +174,7 @@ void fragment() {
 		float halo = (1.0 - smoothstep(width, width * 4.0, line)) * 0.18;
 		emit += crack_color.rgb * (crack * 1.7 + halo) * heat * (0.85 + 0.15 * sin(TIME * 2.4 + v_obj.y * 5.0)) * mask;
 	}
+	emit += flare_color.rgb * flare * 0.45 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	ALBEDO = clamp(c, 0.0, 1.0);
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

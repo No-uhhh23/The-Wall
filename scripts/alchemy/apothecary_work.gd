@@ -284,6 +284,8 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	a.class_id = who.cls
 	a.sex = who.sex
 	a.set_meta("age", float(who.get("age", 0)))
+	if who.has("features"):
+		a.set_meta("features", who.features)
 	a.add_to_group("story_npcs")
 	var brain := GuideBrain.new()
 	brain.name = "GuideBrain"
@@ -291,7 +293,7 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	home.get_parent().add_child(a)
 	a.global_position = home.lane(1.0 if randf() < 0.5 else -1.0)
 	brain.watch = player
-	Wardrobe.regular(a, who.name)
+	Wardrobe.regular(a, who.name, String(who.get("wear", "")))
 	var c := {"who": who, "body": a, "brain": brain, "state": "coming", "recipe": recipe, "slot": slot, "left": PATIENCE,
 		"asked": false, "met": false, "told": false, "price": roundi(Brewing.price_for(recipe) * randf_range(0.94, 1.08))}
 	customers.append(c)

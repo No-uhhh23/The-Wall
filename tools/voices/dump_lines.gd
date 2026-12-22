@@ -71,6 +71,13 @@ func _initialize() -> void:
 					speakers = [PeopleRoster.key_for_name(who_by_const[c]), c]
 			_walk(cmap[n], {"speakers": [speakers[0]] if not speakers.is_empty() else [], "story": true})
 
+	# What Dorran, Maren, Hask and Odric say in Lily's romances. Those are whole
+	# lines, recorded by lily_shop.py; they are listed here so --prune keeps them.
+	for l: Array in (load("res://scripts/romance/romance.gd") as Script).call("spoken"):
+		if PeopleRoster.keys().has(l[0]):
+			var words := PeopleVoice.spoken_text(l[1])
+			_rows[PeopleVoice.bank_path(l[0], words)] = [l[0], words]
+
 	var f := FileAccess.open(OUT, FileAccess.WRITE)
 	var by_voice := {}
 	for path in _rows:

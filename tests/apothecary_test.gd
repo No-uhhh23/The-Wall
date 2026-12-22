@@ -52,6 +52,10 @@ func _run() -> void:
 	ok(bad.is_empty(), "nothing else stands in the field %s" % [bad])
 	var site := main.find_child("CliffsideRow", true, false)
 	ok(site == null or site.get_node_or_null("Plot_" + Homestead.PLOTS[3].id) != null, "the Oakshade plot is for sale again")
+	for i in 600:   # the other keepers come out a moment after you arrive
+		if get_nodes_in_group("merchants").size() > 3:
+			break
+		await physics_frame
 	ok(main.get_node_or_null("Merchant_apothecary") == null and get_nodes_in_group("merchants").size() > 3, "no second Lily behind the counter")
 	# Walk it: a body pushed along, the way the player moves.
 	p.set_physics_process(false)

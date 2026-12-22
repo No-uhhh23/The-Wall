@@ -220,6 +220,12 @@ static func age_of(who: String) -> float:
 	return float(info(key).get("age", 0)) if key != "" else 0.0
 
 
+## The four people Lily may grow close to (scripts/romance/). Known by name,
+## face and voice like everyone here, but left out of keys() and all(): they
+## have their own feelings about her, and no part in feuds, raids or thefts.
+const SUITORS := preload("res://scripts/romance/suitors.gd").ROSTER
+
+
 static func all() -> Dictionary:
 	var d := REGULARS.duplicate()
 	d.merge(STORY)
@@ -227,13 +233,13 @@ static func all() -> Dictionary:
 
 
 static func has(key: String) -> bool:
-	return REGULARS.has(key) or STORY.has(key)
+	return REGULARS.has(key) or STORY.has(key) or SUITORS.has(key)
 
 
 static func info(key: String) -> Dictionary:
 	if REGULARS.has(key):
 		return REGULARS[key]
-	return STORY.get(key, {})
+	return STORY.get(key, SUITORS.get(key, {}))
 
 
 static func is_regular(key: String) -> bool:
@@ -254,7 +260,7 @@ static func key_for_name(who: String) -> String:
 	var low := who.to_lower()
 	if has(low):
 		return low
-	for k in keys():
+	for k in keys() + SUITORS.keys():
 		var i := info(k)
 		if i.get("name", "") == who or i.get("short", "") == who:
 			return k
