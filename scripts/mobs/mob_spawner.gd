@@ -80,6 +80,8 @@ static func attach(beyond: Node3D) -> MobSpawner:
 			if l.has_meta("garrison_spots"):
 				s._garrisons.append({"name": l.get_meta("landmark_name", l.name), "pos": l.global_position,
 					"spots": l.get_meta("garrison_spots"), "high": l.get_meta("garrison_high", []), "mobs": [], "until": -1.0})
+	for c: Array in beyond.wonders.clearings():   # nobody lies in wait inside a wonder
+		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	return s
