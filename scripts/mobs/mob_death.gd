@@ -453,6 +453,34 @@ static func _biped(r: MobRig) -> void:
 		i += 1
 	for k in r._tail:
 		r._nudge(k, Vector3(0.2 * lying, 0, 0))
+	if r._land_t > 0.0 and r.is_inside_tree():
+		_drop_arms(r, _k(t, r._land_t - 0.05, r._land_t + 0.4) * clampf(lying, 0.0, 1.0))
+
+
+## Nothing holds a dead arm up: whichever way the body fell, each arm swings
+## down about its shoulder until the hand lies on the ground.
+static func _drop_arms(r: MobRig, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	var thick: float = float(r.shape.get("fist", 0.12)) * 0.8 * r.global_basis.get_scale().y
+	for sk: String in ["l", "r"]:
+		var arm := r._p("arm_" + sk)
+		var hand := r._p("hand_" + sk)
+		if arm == null or hand == null:
+			continue
+		var from := arm.global_position
+		var way := hand.global_position - from
+		var reach := way.length()
+		var high := from.y - r.global_position.y - thick
+		if reach < 0.01 or way.y <= -high:      # already down
+			continue
+		var flat := Vector3(way.x, 0, way.z)
+		if flat.length() < reach * 0.2:         # straight up: let it fall to the front
+			flat -= r._p("torso").global_basis.z.slide(Vector3.UP).normalized() * reach * 0.3
+		var down := clampf(high, -0.2 * reach, 0.96 * reach)
+		var want := flat.normalized() * sqrt(reach * reach - down * down) - Vector3(0, down, 0)
+		var turn := Quaternion(way / reach, want / reach)
+		arm.global_basis = Basis(Quaternion.IDENTITY.slerp(turn, amount)) * arm.global_basis
 
 
 # --- Blob ------------------------------------------------------------------

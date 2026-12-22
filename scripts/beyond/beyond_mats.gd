@@ -137,7 +137,7 @@ static func get_mat(key: String) -> Material:
 		opts.merge({"moss_amount": 0.3, "lichen_amount": 0.25, "crack_amount": 0.0, "tint_variation": 0.2, "edge_wear": 0.6})
 		m = TownMats._surface([TownMats.P.BLOCK, b[1], b[2], Vector2(1, 0.75 + b[3].y * 0.9), opts])
 	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
-		m = CrystalCluster.material(key.trim_prefix("crystal_"))
+		m = CrystalCluster.material(key.trim_prefix("crystal_"), 0.35) if key == "crystal_obsidian" else CrystalCluster.material(key.trim_prefix("crystal_"))
 	elif key.begins_with("old_"):      # cloth that has hung outdoors for years
 		var dye: Color = (SURFACES[key.trim_prefix("old_")][1] if SURFACES.has(key.trim_prefix("old_")) else TownMats.CLOTHS[key.trim_prefix("old_")][0])
 		var cm := ShaderMaterial.new()

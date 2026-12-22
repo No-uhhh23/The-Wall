@@ -59,6 +59,7 @@ func _mark(id: String) -> Node3D:
 	m.set_meta("landmark_kind", "town")
 	m.set_meta("landmark_name", BeyondTowns.TOWNS[id].name)
 	m.set_meta("town_id", id)
+	m.set_meta("nothing_to_find", true)      # PlaceFinds stays out: people live here, and it has shops and quests
 	m.add_to_group("beyond_landmarks")
 	m.add_to_group("beyond_towns")
 	add_child(m)

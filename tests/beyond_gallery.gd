@@ -3,7 +3,7 @@ extends SceneTree
 ## the real ground of their region, without the rest of the land: under a
 ## minute, against several for beyond_survey.gd.
 ##   LOAD_PACE=0 xvfb-run godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/beyond_gallery.gd -- --out=DIR [--only=vent,hoodoo,camp,watchtower:FROSTPEAKS]
+##     --script res://tests/beyond_gallery.gd -- --out=DIR [--only=vent,hoodoo,camp,watchtower:FROSTPEAKS,trail:VALE]
 
 const B := BeyondWorldGen.Biome
 const HOME := {"vent": B.ASHEN, "hoodoo": B.BADLANDS, "succulent": B.BADLANDS, "glass": B.SHIMMER, "pool": B.MIREFEN, "ice": B.FROSTPEAKS}
@@ -43,7 +43,9 @@ func _initialize() -> void:
 	terrain.viewer = cam
 	for o in only:
 		var bits := o.split(":")
-		if HOME.has(bits[0]):
+		if bits[0] == "trail":
+			await _trail(bits[1] if bits.size() > 1 else "VALE")
+		elif HOME.has(bits[0]):
 			if bits[0] in ["pool", "ice"]:
 				await _pool(bits[0])
 			else:
@@ -174,3 +176,29 @@ func _place(kind: String, region: String) -> void:
 		st.queue_free()
 		if region == "":
 			break
+
+
+## Everything BeyondTrailProps sets beside a trail, each on its own spot.
+func _trail(region: String) -> void:
+	var b: int = B.keys().find(region)
+	var spot := _flat(b, 24.0)
+	var props: Node3D = load("res://scripts/beyond/beyond_trail_props.gd").new()
+	props.gen = gen
+	props.set_process(false)
+	world.add_child(props)
+	var kinds := ["camp", "cart", "wheel", "cairn", "milestone", "pole", "signpost", "bridge", "cairn", "milestone"]
+	for k in kinds.size():
+		var xz := spot + Vector2(k % 4 - 1.5, k / 4 - 1.0) * 15.0
+		props.props.append({"kind": kinds[k], "xz": xz, "yaw": 0.3 * k, "seed": 71 + k * 13, "from": xz + Vector2(0, 7), "to": xz - Vector2(0, 7),
+			"arms": [[Vector2(1, 0.2), "Millbrook"], [Vector2(-0.6, 1), "The Elder Tree"], [Vector2(-0.4, -1), "Frozen Falls"]]})
+		var t0 := Time.get_ticks_usec()
+		var n: Node3D = props._build(k)
+		var tris := 0
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			for s in (mi as MeshInstance3D).mesh.get_surface_count():
+				var arr := (mi as MeshInstance3D).mesh.surface_get_arrays(s)
+				tris += (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] else arr[Mesh.ARRAY_VERTEX].size()) / 3
+		print("trail ", kinds[k], " built in ", (Time.get_ticks_usec() - t0) / 1000.0, " ms, triangles ", tris)
+		var r: float = {"camp": 9.0, "bridge": 10.0, "cart": 6.0, "wheel": 4.5}.get(kinds[k], 4.0)
+		await _snap("trail_%s_%d_%s" % [region.to_lower(), k, kinds[k]], n.global_position + Vector3(r * 0.55, r * 0.42, -r * 0.85), n.global_position + Vector3.UP * {"pole": 1.6, "signpost": 1.6, "milestone": 0.8, "cairn": 0.7}.get(kinds[k], 0.7))
+	props.queue_free()

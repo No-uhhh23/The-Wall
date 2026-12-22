@@ -24,6 +24,8 @@ uniform int steps = 32;
 uniform int full_light = 1;
 uniform float step_size = 15.0;
 uniform float thickness = 0.03;        // how much a metre of solid cloud hides
+uniform float crispness = 2.6;         // how fast a billow goes from thin air to solid cloud
+uniform float rain = 0.0;              // the veil of rain hanging from the belly
 uniform float billow_size = 620.0;     // metres before the noise repeats
 uniform float wisp_size = 150.0;
 uniform vec3 drift = vec3(5.0, 1.2, 0.6);   // metres a second
@@ -65,9 +67,28 @@ float bank(vec3 p) {
 	return 1.0 - sqrt(oy * oy + oz * oz) - smoothstep(end_fade, 1.0, abs(p.x) / half_extent);
 }
 
+// Rain falling from the belly down the rock, thinning out on its way: streaks
+// that lean a little with the wind and come and go along the Wall.
+float veil(vec3 p) {
+	vec3 tb = textureLod(table, vec2(p.x / half_extent * 0.5 + 0.5, 0.5), 0.0).rgb;
+	float e = max(abs(p.x) - flat_half, 0.0);
+	float t = clamp((p.y - 110.0) / (crest - 110.0), 0.0, 1.3);
+	float out_d = p.z + e * e / 1500.0 - overhang * t * sqrt(t) * tb.r;
+	float down = (crest * (0.86 - 0.1 * tb.g) - p.y) / (crest * 0.5);
+	float d = smoothstep(-0.12, 0.06, down) * smoothstep(1.0, 0.1, down);
+	d *= smoothstep(-20.0, 50.0, out_d) * smoothstep(330.0, 140.0, out_d) * smoothstep(1.0, end_fade, abs(p.x) / half_extent);
+	if (d < 0.001) {
+		return 0.0;
+	}
+	vec3 q = vec3(p.x + p.y * 0.22 + TIME * 6.0, p.y * 0.05 + TIME * 5.0, p.z);
+	float where_it_falls = smoothstep(0.38, 0.72, textureLod(noise_tex, q / 900.0, 0.0).r);
+	float streaks = 0.35 + 0.9 * textureLod(noise_tex, q.zxy / 170.0, 0.0).g;
+	return d * where_it_falls * streaks;
+}
+
 float billows(vec3 p, float e) {
 	float n = textureLod(noise_tex, (p + drift * TIME) / billow_size, 0.0).r;
-	return clamp((n + e * 1.7 - 0.98) * 2.6, 0.0, 1.0);
+	return clamp((n + e * 1.7 - 0.98) * crispness, 0.0, 1.0);
 }
 
 float cloud(vec3 p, float e) {
@@ -153,6 +174,17 @@ void fragment() {
 			}
 		} else {
 			jump = max(dt, -e * 190.0);
+			if (rain > 0.0) {
+				float w = veil(p) * rain;
+				if (w > 0.0) {
+					jump = min(jump, dt * 1.6);
+					w *= smoothstep(0.0, 30.0, t_rock - t);
+					float gone = 1.0 - exp(-w * thickness * jump);
+					col += see * gone * mix(low_light, sky_light, 0.75);
+					t_mean += see * gone * t;
+					see *= 1.0 - gone;
+				}
+			}
 		}
 		t += jump;
 		if (t >= t_end) {

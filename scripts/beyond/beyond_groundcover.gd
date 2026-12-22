@@ -25,6 +25,7 @@ const TURF_FAR_BLADES := 20    # the far mesh has the first of them, as plain tr
 const TURF_NEAR := 42.0        # cells nearer than this get the full mesh
 
 const PEBBLE_NEAR := 26.0      # stones in cells nearer than this get the full sculpt
+const REED_STANDS := 5
 const VARIANT := 16            # an item key is Item + VARIANT * which sculpt
 
 const MUSHROOMS := 6          # troops of their own; every third is red
@@ -379,6 +380,8 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 		key += VARIANT * BeyondRocks.variant_for(b, posmod(floori(x / CELL) * 7 + floori(z / CELL) * 3, 1000) + rng.randi() % 2)
 	elif item == Item.SPROUT:
 		key += VARIANT * posmod(floori(x / CELL) * 5 + floori(z / CELL) * 7, SPROUTS)
+	elif item == Item.REEDS:
+		key += VARIANT * posmod(floori(x / CELL) * 3 + floori(z / CELL) * 5 + rng.randi() % 2, REED_STANDS)
 	elif item in FLOWERS:
 		key += VARIANT * posmod(floori(x / CELL) * 3 + floori(z / CELL) * 5 + item, FLOWERS[item].size())
 	elif item == Item.MUSHROOM:
@@ -447,7 +450,9 @@ func _make_meshes() -> void:
 		_meshes[Item.SPROUT + VARIANT * k] = druse
 	await Pace.rest("ground cover meshes")
 	_meshes[Item.FERN] = _fern(rng, plant)
-	_meshes[Item.REEDS] = _reeds(rng, plant)
+	for k in REED_STANDS:
+		_meshes[Item.REEDS + VARIANT * k] = _reeds(k, plant)
+		_far[Item.REEDS + VARIANT * k] = _reeds(k, plant, true)
 	for k in MUSHROOMS:
 		_meshes[Item.MUSHROOM + VARIANT * k] = _mushrooms(rng, plant, k % 3 == 1)
 	var lit := ShaderMaterial.new()
@@ -472,7 +477,9 @@ func _make_meshes() -> void:
 			await Pace.rest("ground cover turf")
 		else:
 			_meshes[Item.GRASS] = PlantMesh.ground_from(_meshes[Item.GRASS], false)
-		_meshes[Item.REEDS] = PlantMesh.ground_from(_meshes[Item.REEDS], true)
+		for k in REED_STANDS:
+			_meshes[Item.REEDS + VARIANT * k] = PlantMesh.ground_from(_meshes[Item.REEDS + VARIANT * k], true)
+			_far[Item.REEDS + VARIANT * k] = PlantMesh.ground_from(_far[Item.REEDS + VARIANT * k], true)
 		for item: int in FLOWERS:
 			for k in FLOWERS[item].size():
 				var key: int = item + VARIANT * k
@@ -621,27 +628,78 @@ static func _fern(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 	return m
 
 
-static func _reeds(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
+## A stand of reeds: long arching leaves, some snapped over, straight stalks
+## with a brown cattail under a dry tip, or a feathery plume. `far` = plain.
+static func _reeds(seed_value: int, mat: Material, far := false) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4400 + seed_value
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c0 := Color(0.42, 0.47, 0.24)
-	var c1 := Color(0.70, 0.71, 0.42)
-	for r in 12:
+	var c0 := Color(0.30, 0.36, 0.17)
+	for r in (9 if far else 24):
 		var a := rng.randf() * TAU
-		var base := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.45)
-		var h := rng.randf_range(1.0, 1.9)
-		_blade(st, base, Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.25), h, 0.06, c0, c1)
-	# Cattail heads on a few.
-	var head := Color(0.38, 0.24, 0.13)
-	for k in 3:
+		var d := Vector3(cos(a), 0, sin(a))
+		var base := d * 0.48 * sqrt(rng.randf()) - Vector3(0, 0.25, 0)
+		var h := rng.randf_range(1.0, 2.1)
+		var out := Vector3(cos(a + rng.randfn(0, 0.6)), 0, sin(a + rng.randfn(0, 0.6))) * rng.randf_range(0.1, 0.55)
+		var c1 := Color(0.62, 0.66, 0.34).lerp(Color(0.78, 0.68, 0.42), rng.randf())
+		if far:
+			_blade(st, base, out * 0.6, h, 0.08, c0, c1)
+			continue
+		var side := Vector3(-out.z, 0, out.x).normalized() * rng.randf_range(0.018, 0.034)
+		var bent := rng.randf() < 0.14      # broken by the wind: the end hangs
+		var last := []
+		for k in 7:
+			var t := k / 6.0
+			var p := base + Vector3(0, h * (t - 0.22 * t * t * t), 0) + out * h * t * t * 0.7
+			if bent and t > 0.6:
+				p = base + Vector3(0, h * (0.58 - (t - 0.6) * 0.9), 0) + out * h * (0.25 + (t - 0.6) * 1.1)
+			var w := side * (0.55 + 0.9 * sin(minf(t * 1.6, 1.0) * PI * 0.5)) * pow(1.0 - t * 0.98, 0.6)
+			var c := c0.lerp(c1, t)
+			var n := (Vector3.UP * 0.7 - out.normalized() * 0.5).normalized()
+			if not last.is_empty():
+				for v: Array in [[last[0], last[2]], [last[1], last[2]], [p + w, c], [last[0], last[2]], [p + w, c], [p - w, c]]:
+					st.set_color(v[1])
+					st.set_normal(n)
+					st.add_vertex(v[0])
+			last = [p - w, p + w, c]
+	for k in (2 if far else 4):
 		var a := rng.randf() * TAU
-		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.0, 0.3)
-		var h := rng.randf_range(1.4, 1.9)
-		_blade(st, p, Vector3.ZERO, h, 0.025, c0, c1)
-		_blade(st, p + Vector3(0, h - 0.36, 0), Vector3.ZERO, 0.3, 0.075, head, head)
+		var p := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.05, 0.34)
+		var h := rng.randf_range(1.45, 2.15)
+		var lean := Vector3(rng.randfn(0, 0.09), 0, rng.randfn(0, 0.09))
+		var stalk := Color(0.52, 0.54, 0.28)
+		var brown := Color(0.36, 0.21, 0.11).lerp(Color(0.46, 0.30, 0.17), rng.randf())
+		if far:
+			_blade(st, p, lean, h, 0.03, c0, stalk)
+			_blade(st, p + lean * h * 0.4 + Vector3(0, h - 0.4, 0), Vector3.ZERO, 0.3, 0.05, brown, brown)
+			continue
+		var head := h - rng.randf_range(0.34, 0.42)
+		_stalk(st, p, lean, [[-0.25, 0.011, c0], [head * 0.6, 0.009, stalk], [head, 0.007, stalk]])
+		if (seed_value + k) % 5 == 4:      # gone to plume
+			for q in 9:
+				var b := q * 2.4
+				_blade(st, p + lean * (head + q * 0.02) + Vector3(0, head - 0.05 + q * 0.035, 0), Vector3(cos(b), 0, sin(b)) * 1.3, 0.17, 0.03, Color(0.62, 0.52, 0.38), Color(0.82, 0.74, 0.58))
+		else:
+			_stalk(st, p, lean, [[head, 0.007, brown], [head + 0.012, 0.021, brown], [head + 0.05, 0.026, brown], [head + 0.17, 0.027, brown.lightened(0.05)], [head + 0.215, 0.02, brown], [head + 0.23, 0.006, brown], [head + 0.34, 0.002, Color(0.7, 0.6, 0.4)]])
 	var m := st.commit()
 	m.surface_set_material(0, mat)
 	return m
+
+
+## Round stem through rings of [height, radius, colour].
+static func _stalk(st: SurfaceTool, p: Vector3, lean: Vector3, rings: Array) -> void:
+	for k in rings.size() - 1:
+		for i in 6:
+			var q := []
+			for e: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var ring: Array = rings[k + e.y]
+				var d := Vector3(cos((i + e.x) * TAU / 6.0), 0, sin((i + e.x) * TAU / 6.0))
+				q.append([p + lean * float(ring[0]) + Vector3(0, ring[0], 0) + d * float(ring[1]), d, ring[2]])
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(q[v][2])
+				st.set_normal(q[v][1])
+				st.add_vertex(q[v][0])
 
 
 ## The Nightfold's little lights: a clump of round-shouldered caps on bent stems.
