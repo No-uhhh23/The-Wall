@@ -305,9 +305,9 @@ def fen_witch(d):
 
 
 # ---------------------------------------------------------------- stone, slag, wood and mushroom
-def rocky(name, d, nod=0., cr=0., chest=1.05, waist=.82, head=1.):
+def rocky(name, d, nod=0., cr=0., chest=1.05, waist=.82, head=1., beds=0.):
     s = Man(name, d, surf=STONE, fore=.36, out=.20, nod=nod, cracks=cr, smooth=True, flatpaint=True); s.apart = .04; c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; tx, ty, tz, B = s.tx, s.ty, s.tz, s.tr; s.use(dark(c, .30), STONE, max(cr, .0), 0)
-    def rk(bone, p, rad, cc=None, k_=.012, n=15): s.use(A(c if cc is None else cc) * r.uniform(.86, 1.12), STONE, cr); s.add(bone, Rock(p, rad, r, n), k_)
+    def rk(bone, p, rad, cc=None, k_=.012, n=15): s.use(A(c if cc is None else cc) * r.uniform(.86, 1.12), STONE, cr); s.add(bone, Crag(p, V3(*rad) * 1.10, r, n - 4, beds if n > 12 else 0.), k_ * .5)
     s.add("hips", Ball((0, s.H, 0), (tx * .62, ty * .34, tz * .62)), .03); s.add("torso", L([s.r(.0, 0, .55, .5), s.r(.8, 0, .74, .62), s.r(1.4, 0, .66, .56)]), .03)                                  # the dark core the slabs hang on
     rk("hips", (0, s.H - .02, tz * .25), (tx * .50, ty * .30, tz * .52)); rk("hips", (tx * .46, s.H, -tz * .05), (tx * .40, ty * .34, tz * .72))
     rk("torso", B(.42, .28), (tx * .62, ty * .32, tz * .62)); rk("torso", B(.50, -.25, tx * .42), (tx * .48, ty * .34, tz * .66)); rk("torso", B(1.08, .30, tx * .40), (tx * .56 * chest, ty * .42, tz * .74)); rk("torso", B(1.12, -.48, tx * .36), (tx * .62 * chest, ty * .50, tz * .72)); rk("torso", B(1.52, -.30, tx * .52), (tx * .46, ty * .26, tz * .62)); rk("torso", B(1.66, -.55), (tx * .40, ty * .24, tz * .5))
@@ -318,15 +318,15 @@ def rocky(name, d, nod=0., cr=0., chest=1.05, waist=.82, head=1.):
     rk("hand_*", W + dn * .75 * f + V3(-.78 * f, 0, .15 * f), (.32 * f, .50 * f, .36 * f), None, .008, 12); s.palm = W + dn * f
     l = s.lr; H_, K, A_ = s.T, s.K, s.A; s.use(dark(c, .3), STONE, cr, 1); T = lambda p, w: tuple(p) + (w * l,) * 3; s.add("thigh_*", L([T(H_, .9), T(K, .7)]), .02); s.add("knee_*", L([T(K, .7), T(A_, .7)]), .02)
     rk("thigh_*", lerp(H_, K, .42), (1.35 * l, 1.45 * l, 1.45 * l)); rk("thigh_*", K + V3(0, 0, .30 * l), (.85 * l, .80 * l, .85 * l), k); rk("knee_*", lerp(K, A_, .55), (1.28 * l, 1.40 * l, 1.30 * l)); g = V3(A_[0], 0, A_[2])
-    s.use(k, STONE, cr * .5, 1); s.add("foot_*", Rock(g + V3(0, .55 * l, .45 * l), (1.32 * l, .85 * l, 1.7 * l), r, 15), .012, floor=True)
-    for i in range(3): s.use(A(k) * r.uniform(.85, 1.1), STONE, 0); s.add("foot_*", Rock(g + V3((i - 1) * .80 * l, .38 * l, 1.95 * l), (.48 * l, .55 * l, .62 * l), r, 12), .006, floor=True)
+    s.use(k, STONE, cr * .5, 1); s.add("foot_*", Crag(g + V3(0, .55 * l, .45 * l), (1.32 * l, .85 * l, 1.7 * l), r, 11, beds), .008, floor=True)
+    for i in range(3): s.use(A(k) * r.uniform(.85, 1.1), STONE, 0); s.add("foot_*", Crag(g + V3((i - 1) * .80 * l, .38 * l, 1.95 * l), (.48 * l, .55 * l, .62 * l), r, 9), .005, floor=True)
     h_ = s.hr * head; s.use(dark(c, .3), STONE, cr); s.add("torso", L([tuple(B(1.45)) + (tx * .4, tz * .4, tz * .4), tuple(s.hd(-.1, .3)) + (.55 * h_,) * 3]), .03); rk("head", s.hd(-.05, .85), (.98 * h_, .92 * h_, .98 * h_)); rk("head", s.hd(.52, 1.12), (.86 * h_, .26 * h_, .46 * h_), k, .008, 12)
     rk("head", s.hd(.55, .45, .42), (.42 * h_, .34 * h_, .42 * h_), None, .008); rk("jaw", s.hd(.42, .02), (.72 * h_, .32 * h_, .62 * h_), k, .008, 13); s.use((.05, .035, .03), SKIN); s.add("head", L([s.R(.75, .82, .72, .13), s.R(1.3, .82, .72, .15)]), .01, cut=True); s.add("head", L([s.R(.45, .24, .9, .035), s.R(1.4, .24, .9, .06)]), .008, cut=True)
     s.eye(s.hd(.72, .82, .33), .115 * s.hr, s.fd, pupil=None); s.at_mouth = s.hd(1.1, .22); return s, rk
 
 
 def slag_golem(d):
-    s, rk = rocky("slag_golem", d, cr=.5); c, g = s.c["skin"], s.c["glow"]; s.go(.0135, 7500); r = s.rng; s.ball(s.tr(1.0, .62), (.20, .17, .16), "torso", (1, 1, 1), surf="glow", seg=12, rings=8)                      # the furnace, seen through a broken grate
+    s, rk = rocky("slag_golem", d, cr=.5); c, g = s.c["skin"], s.c["glow"]; s.go(.0135, 9000); r = s.rng; s.ball(s.tr(1.0, .62), (.20, .17, .16), "torso", (1, 1, 1), surf="glow", seg=12, rings=8)                      # the furnace, seen through a broken grate
     for i in range(5): x = (i - 2) * .085; s.tube([tuple(s.tr(1.30, .92, x * 1.1)) + (.020,), tuple(s.tr(1.0, 1.18, x * 1.25)) + (.022,), tuple(s.tr(.68, .92, x * 1.1)) + (.020,)], "torso", (.12, .10, .10), (.30, .16, .10), METAL, sides=6, n=8)
     for u in (1.30, .68): s.tube([tuple(s.tr(u, .55 + .42 * np.cos(a), np.sin(a) * .27)) + (.032,) for a in np.linspace(-1.5, 1.5, 7)], "torso", (.16, .13, .12), None, METAL, sides=6, n=12)
     for sg in (-1, 1):                                                                            # chimneys
@@ -335,7 +335,7 @@ def slag_golem(d):
 
 
 def crag_sentinel(d):
-    s, rk = rocky("crag_sentinel", d); m = s.c["belly"]; r = s.rng; s.go(.0135, 7500); s.shade(m, s.isin("torso", "arm", "head", "hips", "foot") * ss(.35, .8, s.N[:, 1]) * .85); s.tufts(520, lambda P, N, bb: s.isin("torso", "arm", "head", "elbow") * ss(.45, .9, N[:, 1]), .06, .016, m, light(m, .3), lift=.9, jitter=.9, kind=SKIN)
+    s, rk = rocky("crag_sentinel", d); m = s.c["belly"]; r = s.rng; s.go(.0135, 9000); s.shade(m, s.isin("torso", "arm", "head", "hips", "foot") * ss(.35, .8, s.N[:, 1]) * .85); s.tufts(520, lambda P, N, bb: s.isin("torso", "arm", "head", "elbow") * ss(.45, .9, N[:, 1]), .06, .016, m, light(m, .3), lift=.9, jitter=.9, kind=SKIN)
     s.tufts(70, lambda P, N, bb: s.isin("arm", "torso", "elbow") * ss(.2, -.5, N[:, 1]), .24, .010, dark(m, .2), light(m, .15), lift=.1, flow=lambda p, n: (0, -1, 0), kind=SKIN, seg=4); s.rocks(16, lambda P, N, bb: s.isin("torso", "arm") * back(N), (.06, .13), moss=m)
     def rune(bone, o, x, y, k, strokes): n = unit(np.cross(x, y)); n = n if n[2] > 0 else -n; [s.tube([tuple(o + (x * a[0] + y * a[1]) * k + n * .004) + (.009,), tuple(o + (x * b_[0] + y * b_[1]) * k + n * .004) + (.009,)], bone, (1, 1, 1), None, surf="glow", sides=5, n=3) for a, b_ in strokes]
     def front(bone, x, y):                                                                          # nearest skin to the front at x, y
@@ -349,12 +349,12 @@ def crag_sentinel(d):
 
 
 def hoodoo_gargant(d):
-    s, rk = rocky("hoodoo_gargant", d, chest=1.1, head=1.1); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng
+    s, rk = rocky("hoodoo_gargant", d, chest=1.1, head=1.1, beds=8.); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng
     for x, z, l, w in ((.0, -.55, .62, .16), (.62, -.45, .44, .12), (-.62, -.5, .50, .125), (.95, -.1, .26, .09), (-.95, -.1, .30, .09)):                                     # wind-cut pillars with their cap stones
         o = s.tr(1.55, z, x * s.tx); u = unit(V3(x * .25, 1, -.18)); n = 6
-        for i in range(n): t = i / (n - 1); s.use(mix(c, b, .75 if i % 2 else .1) * r.uniform(.92, 1.08), STONE, 0, 0); s.add("torso", Rock(o + u * l * t * .85, V3(w * (1.15 - .55 * np.sin(t * 2.4)), l * .16, w * (1.1 - .5 * np.sin(t * 2.4))), r, 13), .014)
-        s.use(k, STONE); s.add("torso", Rock(o + u * l * 1.0, (w * 1.55, w * .55, w * 1.45), r, 13), .008)
-    s.sculpt(.0142, (-.02, -.03, -.85), (max(s.W_[0] + s.fi * 1.4, s.tx * 1.4) + .1, s.tr(1.55)[1] + 1.0, 1.1)); s.tris = 8000; y = s.P[:, 1] + .02 * np.sin(s.P[:, 0] * 9); s.C = s.C * [.80, .92, 1.02]; s.shade(light(b, .05) * .92, ss(.15, .45, np.sin(y * 34) + .5 * np.sin(y * 71)) * .7); s.shade(k, ss(.55, .9, np.sin(y * 21 + 2)) * .75)
+        for i in range(n): t = i / (n - 1); s.use(mix(c, b, .75 if i % 2 else .1) * r.uniform(.92, 1.08), STONE, 0, 0); s.add("torso", Rock(o + u * l * t * .85, V3(w * (1.15 - .55 * np.sin(t * 2.4)), l * .16, w * (1.1 - .5 * np.sin(t * 2.4))), r, 13), .008)
+        s.use(k, STONE); s.add("torso", Crag(o + u * l * 1.0, (w * 1.7, w * .62, w * 1.6), r, 9), .006)
+    s.sculpt(.0142, (-.02, -.03, -.85), (max(s.W_[0] + s.fi * 1.4, s.tx * 1.4) + .1, s.tr(1.55)[1] + 1.0, 1.1)); s.tris = 14000; y = s.P[:, 1] + .02 * np.sin(s.P[:, 0] * 9); s.C = s.C * [.95, 1.42, 2.05]; s.shade((.70, .53, .39), ss(-.2, .7, np.sin(y * 13) + .6 * np.sin(y * 31 + 1)) * .5 * s.rng.uniform(.75, 1, len(y))); s.shade((.47, .31, .25), ss(.5, 1., np.sin(y * 7.3 + 2) + .4 * np.sin(y * 23)) * .55)
     m = V3(.56, .50, .26); s.tufts(60, lambda P, N, bb: s.isin("torso", "arm") * ss(.6, .95, N[:, 1]), .13, .008, m, light(m, .3), lift=2., jitter=.5, kind=SKIN); return s
 
 
