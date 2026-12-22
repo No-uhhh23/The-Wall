@@ -339,11 +339,11 @@ func update_now() -> void:
 # ---------------------------------------------------------- lamps and windows
 
 ## Finds street lamps, trail lanterns and lit windows. Only fixed lights
-## outdoors (under the outpost, the beyond's spawns and landmarks), never the
+## outdoors (under the outpost, the beyond's spawns, landmarks and small places), never the
 ## Wall's lightning, combat flashes or rooms inside buildings.
 func _scan_lamps() -> void:
 	var roots: Array = []
-	for n in ["Outpost", "Spawns", "Landmarks", "Town"]:
+	for n in ["Outpost", "Spawns", "Landmarks", "Structures", "Town"]:
 		var r := scene.get_node_or_null(n)
 		if r:
 			roots.append(r)

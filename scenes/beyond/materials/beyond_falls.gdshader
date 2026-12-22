@@ -9,6 +9,7 @@ render_mode cull_disabled, depth_draw_never, blend_mix, shadows_disabled, unshad
 uniform vec3 water_color : source_color = vec3(0.86, 0.94, 1.0);
 uniform vec3 deep_color : source_color = vec3(0.55, 0.75, 0.9);
 uniform float speed = 0.35;
+uniform float foot = 0.55;     // where it starts to fray into mist
 
 void fragment() {
 	vec2 uv = UV;
@@ -17,7 +18,7 @@ void fragment() {
 	float streak = s1 * 0.6 + s2 * 0.4;
 	float edge = smoothstep(0.0, 0.25, uv.x) * smoothstep(1.0, 0.75, uv.x);
 	float fray = mix(0.25, 0.62, smoothstep(0.1, 1.0, uv.y));
-	float fade = 1.0 - smoothstep(0.55, 1.0, uv.y);
+	float fade = 1.0 - smoothstep(foot, 1.0, uv.y);
 	ALBEDO = mix(deep_color, water_color, smoothstep(0.35, 0.75, streak) * 0.8 + uv.y * 0.3);
 	ALPHA = smoothstep(fray - 0.12, fray + 0.12, streak) * edge * fade * 0.9;
 }

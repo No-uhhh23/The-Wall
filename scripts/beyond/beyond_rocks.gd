@@ -74,8 +74,9 @@ static func material(kind: String) -> ShaderMaterial:
 			m.set_shader_parameter("rock_tile", 2.6)
 			m.set_shader_parameter("normal_strength", 1.5)
 			m.set_shader_parameter("ground_match", 0.5)
-			m.set_shader_parameter("bury_height", 0.4)
+			m.set_shader_parameter("bury_height", 0.12)
 			m.set_shader_parameter("cap_amount", 0.5)
+			m.set_shader_parameter("lift", 1.7)
 			m.set_shader_parameter("one_rock", true)
 			m.set_shader_parameter("instance_tint", 0.9)   # cooled to grey by BeyondScatter's colour
 	return m
@@ -272,7 +273,7 @@ static func _sphere(detail: int) -> Array:
 static func basalt(seed_value: int, mat: Material) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
-	var pitch := rng.randf_range(1.3, 1.65)
+	var pitch := rng.randf_range(0.92, 1.2)
 	var radius := rng.randf_range(3.0, 4.4)
 	var tall := rng.randf_range(4.0, 8.5)
 	var lean := Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.1, 0.45)

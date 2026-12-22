@@ -34,13 +34,17 @@ func setup(p_shape: WallShape) -> void:
 func _ready() -> void:
 	var h := shape.height
 	var ends := shape.bend(shape.half_extent)
-	var lo := Vector3(-shape.half_extent, h * 0.56, ends - 230.0)
+	var lo := Vector3(-shape.half_extent, h * (0.3 if shape.crags else 0.56), ends - 230.0)
 	var hi := Vector3(shape.half_extent, h * 1.2, 620.0)
 	_mat = ShaderMaterial.new()
 	_mat.shader = SH_STORM
 	_mat.render_priority = -10   # everything else see-through is in front of it
 	var params := {"noise_tex": NOISE, "table": _table(), "box_min": lo, "box_max": hi, "crest": h,
-		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent, "end_fade": 0.45 if shape.crags else 0.8}
+		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent, "end_fade": 0.8}
+	if shape.crags:
+		# Seen from the land beyond, against a light sky and over kilometres:
+		# soft skins, rain hanging from the belly, and ends that thin away.
+		params.merge({"end_fade": 0.3, "crispness": 1.3, "rain": 0.4}, true)
 	for k: String in params:
 		_mat.set_shader_parameter(k, params[k])
 	var box := BoxMesh.new()
@@ -129,8 +133,16 @@ func set_light(sun: DirectionalLight3D, sky: Color, haze: Color, haze_density: f
 	var lum := s.get_luminance()
 	# Cold slate, with only a breath of the sky's own colour.
 	var sky_l := Vector3(0.80, 0.80, 1.45).lerp(Vector3(s.r, s.g, s.b) / maxf(lum, 0.001), 0.25) * lum
-	_mat.set_shader_parameter("sky_light", sky_l * 0.48)
-	_mat.set_shader_parameter("low_light", sky_l * 0.05)
+	if shape.crags:
+		# A big grey rain cloud under a wide sky: light from all round it.
+		var day := smoothstep(0.03, 0.3, lum)
+		sky_l = sky_l.lerp(Vector3(0.92, 0.97, 1.1) * lum, day)
+		sky_l += Vector3(0.026, 0.031, 0.052) * (1.0 - day)      # never quite black
+		_mat.set_shader_parameter("sky_light", sky_l * lerpf(1.1, 1.35, day))
+		_mat.set_shader_parameter("low_light", sky_l * lerpf(0.3, 0.42, day))
+	else:
+		_mat.set_shader_parameter("sky_light", sky_l * 0.48)
+		_mat.set_shader_parameter("low_light", sky_l * 0.05)
 	if sun:
 		var c := sun.light_color.srgb_to_linear() * sun.light_energy
 		_mat.set_shader_parameter("sun_dir", (global_basis.inverse() * sun.global_basis.z).normalized())
