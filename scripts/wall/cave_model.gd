@@ -7,7 +7,8 @@ extends Node3D
 ## The bake holds three lights, mixed here as time passes: daylight or
 ## moonlight through the roof and the mouth, lanterns (they flicker) and the
 ## glow of fungus, crystals and doorways (it breathes). A few small real lights
-## light only people and things that move (LIT_LAYER and up), never the rock.
+## light only the doorways (LIT_LAYER), never the rock; CavePeopleLight gives
+## people the light the rock round them shows.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CAVE_LAYER := 1 << 19
@@ -26,6 +27,7 @@ var _beams: Array[ShaderMaterial] = []
 var _flames: Array[OmniLight3D] = []
 var _sky_lights: Array[Light3D] = []
 var _t := 0.0
+var _people: CavePeopleLight
 
 
 func build(body: StaticBody3D) -> void:
@@ -74,6 +76,8 @@ func build(body: StaticBody3D) -> void:
 	for l: Dictionary in info.lamps:
 		_small_light(l)
 	_shade(info.box)
+	_people = CavePeopleLight.new()
+	add_child(_people)
 	_set_light(0.0)
 	await Pace.rest("cavern: lights")
 
@@ -90,11 +94,11 @@ func _process(delta: float) -> void:
 	if cam == null or cam.global_position.z > WallCavern.FACE_Z + 30.0:
 		return
 	_t += delta
-	_set_light(_t)
+	_set_light(_t, delta)
 
 
 ## Mixes the baked light for this moment.
-func _set_light(t: float) -> void:
+func _set_light(t: float, delta := 0.0) -> void:
 	var night := WorldTime.night_amount()
 	var sky := DAY.lerp(MOON * 0.7, night)
 	var flick := 1.0 + 0.07 * sin(t * 7.3) * sin(t * 3.1 + 1.0) + 0.05 * sin(t * 12.7 + 2.0)
@@ -112,6 +116,8 @@ func _set_light(t: float) -> void:
 		_flames[i].light_energy = 2.0 * flick
 	for l in _sky_lights:
 		l.light_color = sky
+	if delta > 0.0:
+		_people.update(delta, Vector3(sky.r, sky.g, sky.b), Vector3(lamp.r, lamp.g, lamp.b), breath)
 
 
 ## A patch of glowing mushrooms: copies of one mesh, each bent, squashed and
@@ -242,7 +248,7 @@ func _shaft(s: Dictionary) -> void:
 	add_child(dust)
 
 
-## The lamp or glow as a real light, for people and moving things only.
+## The lamp or glow as a real light, for the doorways (people: CavePeopleLight).
 func _small_light(d: Dictionary) -> void:
 	var l := OmniLight3D.new()
 	l.position = Vector3(d.p[0], d.p[1], d.p[2])
@@ -252,6 +258,7 @@ func _small_light(d: Dictionary) -> void:
 	l.omni_range = 9.0 if d.kind == "lamp" else 6.0
 	l.omni_attenuation = 1.2
 	_only_people(l, 32.0)
+	l.light_cull_mask = LIT_LAYER
 	add_child(l)
 	if d.kind == "lamp":
 		_flames.append(l)

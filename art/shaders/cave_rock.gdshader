@@ -55,15 +55,20 @@ Skin floor_of(vec2 uv, vec2 gx, vec2 gy, float layer) {
 }
 
 // One layer on the planes a point faces most.
-Skin wall(vec3 p, float lod, vec3 n, float layer, float size) {
+// real: the way the surface truly faces (n is smoothed over ledges); a plane
+// seen edge on is left out, it would only smear.
+Skin wall(vec3 p, float lod, vec3 n, vec3 real, float layer, float size) {
 	Skin s = Skin(vec4(0.0), vec3(0.0), 0.0, 0.0);
-	vec3 w = pow(abs(n), vec3(8.0));
+	vec3 w = pow(abs(n), vec3(8.0)) * smoothstep(0.15, 0.40, abs(real)) + 1e-4 * abs(real);
 	w /= w.x + w.y + w.z;
 	w = max(w - 0.18, 0.0);
 	w /= w.x + w.y + w.z;
 	p /= size; lod = max(lod - log2(size), 0.0);
-	if (w.x > 0.0) lay(s, w.x, vec2(p.z, -p.y), lod, layer, vec3(0, 0, 1), vec3(0, 1, 0));
-	if (w.z > 0.0) lay(s, w.z, vec2(p.x + 0.37, -p.y), lod, layer, vec3(1, 0, 0), vec3(0, 1, 0));
+	// Both sides run the same way round a corner. Without the turn one ran
+	// backwards, and a hollow showed the same cracks mirrored left and right.
+	vec2 turn = vec2(n.x < 0.0 ? 1.0 : -1.0, n.z < 0.0 ? -1.0 : 1.0);
+	if (w.x > 0.0) lay(s, w.x, vec2(p.z * turn.x + 0.23, 0.31 - p.y), lod, layer, vec3(0, 0, turn.x), vec3(0, 1, 0));
+	if (w.z > 0.0) lay(s, w.z, vec2(p.x * turn.y + 0.37, -p.y), lod, layer, vec3(turn.y, 0, 0), vec3(0, 1, 0));
 	if (w.y > 0.0) lay(s, w.y, p.xz + 0.61, lod, layer, vec3(1, 0, 0), vec3(0, 0, -1));
 	return s;
 }
@@ -78,22 +83,26 @@ void fragment() {
 	vec3 n = normalize(v_n);
 	vec3 dx = dFdx(v_p);
 	vec3 dy = dFdy(v_p);
+	vec3 real = normalize(cross(dx, dy) + n * 1e-9);
 	float lod = log2(sqrt(length(dx) * length(dy)) * float(textureSize(surfaces, 0).x) + 1e-5);      // for 1 m
 	vec4 big = textureLod(noise_tex, v_p.xz / 61.0 + v_p.y / 83.0, 1.0);
 	vec4 mid = textureLod(noise_tex, v_p.zx / 17.0 + v_p.y / 11.0, 1.0);
 	float fl = smoothstep(0.02, 0.6, v_w.g + (mid.r - 0.5) * 0.5 * step(0.02, v_w.g));
+	// Loose ground lies only where it can: laid straight down, it smeared into
+	// streaks on steep rock and stood up the walls as a brown patch.
+	fl *= smoothstep(0.42, 0.70, n.y + (mid.b - 0.5) * 0.25) * smoothstep(0.30, 0.55, abs(real.y));
 	Skin s;
 	if (fl < 0.99) {
 		float flow = smoothstep(0.35, 0.65, v_w.r + (mid.g - 0.5) * 0.35);
 		if (flow < 0.99) {
-			s = wall(v_p, lod, n, ROCK, 4.6);
+			s = wall(v_p, lod, n, real, ROCK, 4.6);
 			float pale = smoothstep(0.50, 0.62, big.g + (mid.b - 0.5) * 0.3);
-			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, PALE, 3.7), pale);
+			if (pale > 0.01) s = blend(s, wall(v_p, lod, n, real, PALE, 3.7), pale);
 			float moss = smoothstep(0.55, 0.75, big.b) * smoothstep(0.1, 0.7, n.y + 0.3) * v_w.a;
-			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, MOSSY, 2.9), moss);
+			if (moss > 0.02) s = blend(s, wall(v_p, lod, n, real, MOSSY, 2.9), moss);
 		}
 		if (flow > 0.01) {
-			Skin f = wall(v_p, lod, n, FLOW, 3.4);
+			Skin f = wall(v_p, lod, n, real, FLOW, 3.4);
 			if (flow < 0.99) s = blend(s, f, flow); else s = f;
 		}
 	}
