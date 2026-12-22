@@ -69,8 +69,52 @@ def murmur():
         x += (band(src, a * .8, a * 1.25) + .5 * band(src, b * .85, b * 1.2)) * syl
     for _ in range(9): i = int(rng.uniform(.4, 5.2) * R); u = T(.3); f = rng.uniform(2100, 3900); x[i:i + len(u)] += (np.sin(2 * np.pi * f * u) + .5 * np.sin(2 * np.pi * f * 2.7 * u)) * np.exp(-u / .05) * .25
     return room(low(x, 1500) * smooth(curve(t, [(0, 0), (1, 1), (5, 1), (6, 0)]), .5), 1.8, .45, 1500)
+def ring(t, parts): return sum(np.sin(2 * np.pi * f * t + f) * a * np.exp(-t / d) for f, a, d in parts)
+def ship_bell():
+    t = T(5); x = ring(t, ((392, 1, 1.6), (789, .55, 1.2), (941, .5, .9), (1180, .3, .7), (1595, .28, .5), (2110, .16, .3), (3160, .08, .12), (393.3, .5, 1.5))); u = np.maximum(t - .62, 0); x = x + .5 * np.interp(t - .62, t, x, left=0)
+    return room(x * np.minimum(t / .001, 1), 3.2, .35, 4500)
+def ship_sea():
+    L = 19; t = T(L); e = smooth(curve(t, [(0, 0), (3, .8), (15, 1), (19, 0)]), 1.); w = .45 + .55 * np.maximum(np.sin(2 * np.pi * .125 * t - 1.2), 0) ** 1.6; w2 = .4 + .6 * np.maximum(np.sin(2 * np.pi * .105 * t + 1.6), 0) ** 2
+    x = band(noise(L), 60, 420) * w * 1.3 + band(noise(L), 400, 3200) * w2 ** 2 * .34
+    for _ in range(26): i = int(rng.uniform(1, 17) * R); u = T(.22); f = rng.uniform(260, 700); x[i:i + len(u)] += np.sin(phase(f * (1 + 1.6 * u / .22))) * np.exp(-u / .05) * np.minimum(u / .01, 1) * .22      # lapping at the planks
+    for i0 in (6.2, 6.9, 7.4, 13.0, 13.5): i = int(i0 * R); u = T(.5); f = 1500 * (1 - .35 * u / .5) * (1 + .12 * np.sin(2 * np.pi * 9 * u)); x[i:i + len(u)] += (np.sin(phase(f)) + .4 * np.sin(phase(f * 2))) * np.sin(np.pi * u / .5) * .045     # gulls, a long way off
+    return room(x * e, 1.5, .15, 3000)
+def ship_creak():
+    t = T(2.2); f = curve(t, [(0, 70), (.7, 118), (1.3, 92), (2.2, 135)]) * (1 + .05 * smooth(noise(2.2), .02) * 7); p = np.cumsum(f) / R; x = np.zeros(len(t)); k = np.flatnonzero(np.diff(np.floor(p)) > 0); x[k] = rng.uniform(.4, 1, len(k))
+    x = band(x, 180, 900) * 6 + band(x, 900, 2400) * 2; return room(x * smooth(curve(t, [(0, 0), (.3, 1), (.9, .3), (1.4, .9), (2.2, 0)]), .1), 1.4, .3, 2200)
+def moths_up():
+    L = 6; t = T(L); x = np.zeros(len(t))
+    for _ in range(420): i = int(min(abs(rng.normal(0, 1.7)) + .02, L - 1.1) * R); u = T(rng.uniform(.3, 1.)); f = rng.uniform(13, 26); b = np.maximum(np.sin(2 * np.pi * f * u + rng.uniform(0, 6)), 0) ** 6; c = rng.uniform(500, 2600); s = band(rng.normal(size=len(u)), c * .7, c * 1.5, 1); x[i:i + len(u)] += s * b * np.sin(np.pi * u / u[-1]) * rng.uniform(.2, 1)
+    x += band(noise(L), 120, 500) * smooth(curve(t, [(0, 0), (.6, .5), (2.4, .2), (6, 0)]), .4) * .7; return room(x, 1.2, .25, 3000)
+def rain_ting(): t = T(1.2); f = 2300.; return room(ring(t, ((f, 1, .16), (f * 1.52, .35, .09), (f * 2.76, .22, .05), (f * .5, .15, .2))) * np.minimum(t / .001, 1), 1.8, .35, 7000)
+def rain_falls():
+    L = 4.2; t = T(L); e = curve(t, [(0, .0), (.35, .3), (.9, 1), (1.35, .8), (1.7, .12), (3, .03), (4.2, 0)]); x = band(noise(L), 700, 7000) * e * .6 + band(noise(L), 120, 700) * e * .8
+    for _ in range(500): i = int(np.clip(rng.normal(1.0, .32), .1, 3.8) * R); u = T(.05); f = rng.uniform(700, 3800); x[i:i + len(u)] += np.sin(phase(f * (1 + u * 8))) * np.exp(-u / .012) * rng.uniform(.1, .6)
+    return room(x, 1.4, .25, 4000)
+def bolt_hum(): t = T(6); x = sum(np.sin(2 * np.pi * f * t + f) * a for f, a in ((50, 1), (100.3, .7), (150, .4), (200.6, .35), (401, .10), (803, .05))) * (1 + .2 * np.sin(2 * np.pi * .7 * t)); x += band(noise(6), 2500, 7000) * np.maximum(smooth(noise(6), .008) * 6 - .5, 0) * .3; return room(x * np.sin(np.pi * np.clip(t / 6, 0, 1)) ** .7, .8, .15, 5000)
+def thunder():
+    L = 9; t = T(L); x = band(noise(L), 900, 9000) * np.exp(-t / .05) * 3 + band(noise(L), 200, 3000) * np.exp(-t / .22) * 2.5
+    r = np.zeros(len(t))
+    for a, d in ((.05, .5), (.45, .7), (1.1, .6), (1.7, 1.1), (2.9, .9), (4.2, 1.4)): r += np.maximum(0, np.minimum((t - a) / .06, 1)) * np.exp(-np.maximum(t - a, 0) / d) * (t >= a) * (1.2 - a * .16)
+    x += low(noise(L), 130, 3) * r * 9 + band(noise(L), 90, 520) * r * (1 + smooth(noise(L), .03) * 6) * 1.0; return room(np.tanh(x * .9), 4.5, .4, 1500)
+def wet_step(): t = T(1.1); x = band(noise(1.1), 250, 1600) * np.exp(-((t - .05) / .035) ** 2) * 1.2 + np.sin(phase(210 + 520 * np.clip((t - .08) / .12, 0, 1))) * np.exp(-((t - .13) / .04) ** 2) * .8 + band(noise(1.1), 700, 3500) * np.exp(-np.maximum(t - .1, 0) / .14) * (t > .1) * .16; return room(x, 1., .2, 2600)
+def pool_pass(): t = T(11); f = smooth(curve(t, [(0, 38), (4, 55), (7, 44), (11, 31)]), 1.); x = sum(np.sin(phase(f * m) + m) * a for m, a in ((1, 1), (2.01, .5), (3.02, .28), (4.98, .10))); x = x * (1 + .3 * np.sin(2 * np.pi * .8 * t)) + band(noise(11), 60, 300) * .5; return room(x * np.sin(np.pi * t / 11) ** 1.6, 6, .6, 600)
+def snow_step():
+    t = T(.7); g = np.zeros(len(t))
+    for _ in range(38): i = int(rng.uniform(.01, .2) * R); n = int(.007 * R); g[i:i + n] += np.hanning(n) * rng.uniform(.2, 1)
+    return room(band(noise(.7), 900, 5200) * g * .7 + band(noise(.7), 120, 420) * np.exp(-((t - .06) / .04) ** 2) * 1.3, .5, .12, 3000)
+def near_breath(): t = T(1.8); return room(band(noise(1.8), 500, 1500) * smooth(curve(t, [(0, 0), (.5, 1), (.9, .8), (1.8, 0)]), .15) + band(noise(1.8), 1500, 4200) * .22 * smooth(curve(t, [(0, 0), (.5, 1), (1.6, 0)]), .15), .3, .06, 2500)
+def procession():
+    L = 8; t = T(L); x = np.zeros(len(t))
+    for v, n in ((98, 1.), (98.7, .8), (146.8, .6), (73.4, .7)): f = v * smooth(curve(t, [(0, 1), (3, 1), (3.6, 1.122), (5, 1.122), (5.6, 1), (8, 1)]), .4) * (1 + .006 * np.sin(2 * np.pi * 4.3 * t + v)); s = sum(np.sin(phase(f * m) + m * v) / m ** 1.3 for m in range(1, 8)); x += (band(s, 180, 420) + .35 * band(s, 420, 900)) * n
+    x *= smooth(curve(t, [(0, 0), (1.5, 1), (6, .9), (8, 0)]), .6)
+    for i in range(12): a = int((.25 + i * .62) * R); u = T(.3); x[a:a + len(u)] += band(rng.normal(size=len(u)), 150, 900) * np.sin(np.pi * u / .3) ** 2 * .35
+    return room(x, 5, .6, 1200)
+def snuff(): t = T(1.); return room(band(noise(1.), 600, 3000) * np.exp(-((t - .06) / .045) ** 2) + band(noise(1.), 2500, 7000) * np.exp(-np.maximum(t - .1, 0) / .12) * (t > .1) * .25, 1., .25, 3000)
 ALL = {"breath_in": lambda: breath(False), "breath_out": lambda: breath(True), "chain_groan": lambda: groan(0), "chain_knock": knock, "lid": lid, "tear": tear, "stone_drag": drag,
-       "drifter_0": lambda: song(0), "drifter_1": lambda: song(1), "drifter_2": lambda: song(2), "walker_step": wstep, "walker_stop": wstop, "table_hush": hush, "table_murmur": murmur}
+       "drifter_0": lambda: song(0), "drifter_1": lambda: song(1), "drifter_2": lambda: song(2), "walker_step": wstep, "walker_stop": wstop, "table_hush": hush, "table_murmur": murmur,
+       "ship_bell": ship_bell, "ship_sea": ship_sea, "ship_creak": ship_creak, "moths_up": moths_up, "rain_ting": rain_ting, "rain_falls": rain_falls, "bolt_hum": bolt_hum, "thunder": thunder, "wet_step": wet_step,
+       "pool_pass": pool_pass, "snow_step": snow_step, "near_breath": near_breath, "procession": procession, "snuff": snuff}
 if __name__ == "__main__":
     for n in sys.argv[1:] or ALL:
         x = ALL[n](); x = x - x.mean(); k = int(.25 * R); x[-k:] *= np.linspace(1, 0, k) ** 2; x = x / np.abs(x).max() * .75

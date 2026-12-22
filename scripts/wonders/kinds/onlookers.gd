@@ -16,8 +16,8 @@ var _calm := 2.0
 
 
 func build() -> void:
-	var rock: Color = BeyondWorldGen.ROCK_COLORS[mini(biome, 7)]
-	var mat := stone("onlooker%d" % biome, rock.lerp(Color(0.5, 0.49, 0.46), 0.7), rock.darkened(0.3), BeyondWorldGen.GROUND_COLORS[mini(biome, 7)].darkened(0.3), 0.34, 0.3)
+	var rock: Color = BeyondWorldGen.ROCK_COLORS[biome]
+	var mat := stone("onlooker%d" % biome, rock.lerp(Color(0.5, 0.49, 0.46), 0.7), rock.darkened(0.3), BeyondWorldGen.GROUND_COLORS[biome].darkened(0.3), 0.34, 0.3)
 	mat.set_shader_parameter("lichen", 0.9)
 	var pose := [0, 1, 2, 0, 3, 2, 0]
 	for i in COUNT:
