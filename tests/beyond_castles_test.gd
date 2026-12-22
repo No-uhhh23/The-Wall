@@ -48,6 +48,10 @@ func _run() -> void:
 		scene.terrain.refresh_now(p.global_position)
 		for i in 150:
 			await physics_frame
+		while not spawner.all_in():   # they arrive one each frame
+			await process_frame
+		for i in 60:
+			await physics_frame
 		var on_floor := p.is_on_floor() and absf(p.global_position.y - floor_y) < 1.5
 		var garrison: Array = []
 		for g: Dictionary in spawner.garrison_sites():

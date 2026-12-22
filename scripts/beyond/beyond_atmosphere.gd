@@ -83,11 +83,14 @@ func _ready() -> void:
 			sun = c
 	_read_env()
 	if sun:
-		sun.directional_shadow_max_distance = 450.0
+		# 300 m, not 450: the ring from 300 to 450 m held ~300 shadow draws and ~1.4M
+		# triangles (Dec 22 count) for shadows smaller than a pixel through the haze.
+		# Splits end at 21, 60, 150 and 300 m, so near shadows stay as sharp as before.
+		sun.directional_shadow_max_distance = 300.0
 		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-		sun.directional_shadow_split_1 = 0.05
-		sun.directional_shadow_split_2 = 0.15
-		sun.directional_shadow_split_3 = 0.4
+		sun.directional_shadow_split_1 = 0.07
+		sun.directional_shadow_split_2 = 0.2
+		sun.directional_shadow_split_3 = 0.5
 		sun.directional_shadow_blend_splits = true
 	for kind in ["pollen", "fireflies", "snow", "dust", "ash", "embers", "motes", "leaves", "spores", "spray"]:
 		var p := _make_fx(kind)
