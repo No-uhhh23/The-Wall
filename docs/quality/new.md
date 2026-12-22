@@ -39,6 +39,11 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Fire Somebody Left (eyes) | done | 87 draws, 56k triangles | good |
 | The Audience (chairs facing the sea) | done | 49 draws, 79k triangles | good |
 | The Same Letter (bottles) | done | 18 draws, 49k triangles | good |
+| The Tall Grass (it hunts you) | done | 95 draws, 344k triangles | good, after a second look |
+| The Drumhead (throws you up) | done | 171 draws, 176k triangles | good, after a second look |
+| The Long Barrow | done | 85 draws, 196k triangles | good, after a second look |
+| Old Moss (the hill that walks) | done | 167 draws, 279k triangles | good, after a second look |
+| The Giant's Ninepins | done | 139 draws, 131k triangles | good, after a second look |
 
 ## The Unfallen
 

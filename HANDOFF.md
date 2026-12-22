@@ -97,6 +97,12 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - `"shore": true` in the catalog: stands where land runs into water and faces it. `"bare"`: metres kept free of short grass.
 - North of z -2048 a wonder is only built once `beyond.north_ready`; ground of BeyondPlaces, towns and the Unfallen is left alone.
 - `many()` draws one sculpt many times; use `mirrored()` for left and right (a negative scale turns a MultiMesh inside out).
+- More catalog keys: `"sea"` (metres of open water in front), `"open"` (no trees between it and the trail), `"clear"` (radius kept free of trees and rocks when that is more than `room`).
+- `carry(chest, node)`: for a chest that rides on something that moves (Old Moss, the Drumhead's stone). It keeps the save key of where it was made (`LootCache.saved_as`).
+- Something people stand on while it moves must be an AnimatableBody3D moved in `_physics_process`, or they slide off (Old Moss).
+- A shader that writes DEPTH needs `blend_mix, depth_draw_always` and ALPHA, or the depth pre-pass punches holes in it.
+- Insides (the Long Barrow): `wonder_gloom` laid over chests and finds, because the toon light ignores the dark. The opengl3 pictures of it in the full land come out black (light limit); take them with `--rendering-method forward_plus --rendering-driver vulkan` on the lawn.
+- `tests/wonder_play.gd` plays the five you do things with, using the real player's body (3 min, headless, `--fixed-fps 60`): the throw, the ride, the way out of the barrow, the bowling, the stones in the grass.
 - Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
 - Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
