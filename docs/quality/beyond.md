@@ -47,7 +47,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | dig site | review | modelled anew, every one different, holds finds | good |
 | stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
-| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good; castle roads look like pen strokes |
+| trails, signs and trail props | review | bridges, camps, carts, wheels, cairns, milestones, poles, signposts modelled anew; finds at camps and carts | good |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
 | loot satchels and caches | review | 15 kinds of small finds; no place empty | |
