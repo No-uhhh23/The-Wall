@@ -135,6 +135,12 @@ func _near_only(mesh_name: String, metres: float, shadows: bool) -> void:
 	if mi == null:
 		return
 	# measured from the middle of the mesh, so add its reach
+	var shade := mi.get_node_or_null("Shadow") as MeshInstance3D
+	if shade and shadows:
+		shade.visibility_range_end = metres
+		shade.visibility_range_end_margin = 20.0
+	elif shade:
+		shade.free()
 	mi.visibility_range_end = metres
 	mi.visibility_range_end_margin = 20.0
 	if not shadows:
