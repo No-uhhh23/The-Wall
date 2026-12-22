@@ -1787,7 +1787,7 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground
   once a session behind the loading curtain: the outpost is the Map page's
   photograph plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
-  changes, it also follows `WallCavern.MESH_VERSION`); beyond is painted by
+  changes); beyond is painted by
   `minimap.gdshader` from the height grid, ground colours and trails.
 - HUD panels in that corner call `Minimap.sit_below(panel)` after setting their
   offsets (quest trackers do). `Minimap.veil` fades them (homecoming card does).
@@ -1882,7 +1882,7 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - shimmer_prism: rebuilt around the painted prism's corners (`PRISM`), light enters the facing edge, bends toward the base, leaves as a smooth 30-slice spectrum fan. Light wanders on its own when the cursor is still.
   - Fireflies / marsh wisps: no hard clamps (they piled up along a line); soft pull back instead.
   - Timing: `MIN_SHOW` 0.8 s, fades 0.3 / 0.6 s, settle waits only for quick frames with no worker job out (max 2.5 s). The curtain is held only while the player is still playing (`busy_for() < PLAY_GRACE` 1.5 s), not forever after one click. Leftover builder work after the lift goes on in thin slices (`Pace.end()` -> budget 4 ms, `Pace.finish()` once quiet); `Pace.lifted()` waits on `Pace.screen`.
-  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cave rock, `WallCavern.MESH_VERSION`, and the cobble band, `Cobbles.BAND_VERSION`: bump them when their code changes). The cave rock field and normals run on all cores. Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
+  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cobble band, `Cobbles.BAND_VERSION`: bump it when its code changes). Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
   - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
@@ -1929,8 +1929,19 @@ finely in Python, its light baked with Cycles, and the game only shows it.
 - **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
   `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
   distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).
-- **Mouth**: z -300 to about -315 is still the old mesh (`WallCavern._mesh_grid`), one with
-  the Wall's face; the model takes over inside, its roughness fading in to z -330.
+- **Mouth** (Dec 22, Noah: "smooth out this transition between the fissure and the outside world"): the
+  model runs out through the Wall's face now (the mesh `WallCavern` built in GDScript is gone, so is its
+  cache). `field.lip()` lets the cave's rock come round the edge of the crack and sink back into the
+  Wall, here near, there far. The fangs' places come from `CaveDressing.fangs()` (exported, so ribs and the rest
+  keep their random numbers); `model.fangs()` shapes them, `field` thickens the rock at their roots.
+  Rock pieces nearest the face (`CaveModel.MOUTH_Z`) use `cave_rock` with `MOUTH` defined: sun and moon
+  fall on them, their colour leans to the Wall's at the very edge, and they cast shadows.
+  Outside, `CaveDressing._threshold` lays gravel (`cave_scree.gdshader`, `APRON`) over the forest floor,
+  thinning out stone by stone, and it carries the cave's daylight on a few metres so the floor has no line.
+  The last slab in `CaveModel._shade` stops a sun behind the Wall from lighting the floor through the rock.
+  `cave_rock` writes its own fog (`CaveModel._fog`): full inside, a quarter of the scene's from outside; the
+  Wall leaves the scene's fog out, and next to it fogged rock stood there pale as a ghost.
+  Pictures: `tests/mouth_shots.gd` (real outpost, `--views=noah,front --hours=12,20`, two or three at a time).
 - **Rebuild** (`pip install bpy numba scipy`):
   1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`
   2. `godot --headless --path . --script res://tools/cave/export_plan.gd -- /tmp/cave`
@@ -2787,7 +2798,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `tests/load_crash_probe.gd` is headless and cannot see this kind.
 
 ## Water that reacts (`scripts/water/`, 2026-12-18)
-- `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
+- `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
 
