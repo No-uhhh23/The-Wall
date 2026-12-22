@@ -20,6 +20,8 @@ const LOOK := {
 	B.FROSTPEAKS: ["stone_frost", "cloth_blue"], B.BADLANDS: ["stone_sand", "cloth_orange"],
 	B.MIREFEN: ["stone_mire", "cloth_teal"], B.ASHEN: ["stone_black", "cloth_crimson"],
 	B.SHIMMER: ["stone_lilac", "cloth_purple"], B.HIGHLANDS: ["stone_dark", "cloth_cream"],
+	B.EVERFALL: ["stone_moss", "cloth_orange"], B.SALTMIRROR: ["stone_frost", "cloth_cream"],
+	B.NIGHTFOLD: ["stone_black", "cloth_purple"], B.SHORE: ["stone_dark", "cloth_teal"],
 }
 
 ## [{kind, xz, yaw, seed, ...}]; yaw turns local -Z along the trail.

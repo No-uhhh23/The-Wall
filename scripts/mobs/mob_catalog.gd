@@ -42,7 +42,7 @@ const MOBS := {
 	# --- The Verdant Vale ------------------------------------------------
 	&"thornback_boar": {
 		"pattern": "stripes", "backoff": 0.5,
-		"name": "Thornback Boar", "plan": "quadruped", "biomes": [0], "size": 1.0,
+		"name": "Thornback Boar", "plan": "quadruped", "biomes": [0, 8], "size": 1.0,
 		"health": 70.0, "walk": 2.2, "run": 8.0, "aggro": 22.0, "leash": 45.0,
 		"temperament": "territorial", "poise": 25.0, "pack": [1, 2], "weight": 1.2,
 		"colors": {"skin": Color(0.45, 0.32, 0.24), "belly": Color(0.62, 0.50, 0.38),
@@ -59,7 +59,7 @@ const MOBS := {
 		"loot": [["boar_hide", 0.8], ["thorn_tusk", 0.35]],
 	},
 	&"mossling": {
-		"name": "Mossling", "plan": "blob", "biomes": [0, 1], "size": 0.8,
+		"name": "Mossling", "plan": "blob", "biomes": [0, 1, 8], "size": 0.8,
 		"death_fx": "petals",
 		"health": 35.0, "walk": 1.6, "run": 4.2, "aggro": 12.0, "leash": 30.0,
 		"temperament": "passive", "poise": 8.0, "pack": [3, 5], "weight": 1.0,
@@ -76,7 +76,7 @@ const MOBS := {
 	# --- The Deepwood ----------------------------------------------------
 	&"hollow_stalker": {
 		"agile": 0.35,
-		"name": "Hollow Stalker", "plan": "quadruped", "biomes": [1], "size": 1.05,
+		"name": "Hollow Stalker", "plan": "quadruped", "biomes": [1, 8, 10], "size": 1.05,
 		"health": 60.0, "walk": 2.6, "run": 9.5, "aggro": 30.0, "leash": 60.0,
 		"temperament": "aggressive", "poise": 18.0, "pack": [2, 3], "weight": 1.3,
 		"colors": {"skin": Color(0.26, 0.23, 0.21), "belly": Color(0.38, 0.33, 0.27),
@@ -95,7 +95,7 @@ const MOBS := {
 		"loot": [["stalker_pelt", 0.7], ["hollow_fang", 0.4]],
 	},
 	&"gloomweaver": {
-		"name": "Gloomweaver", "plan": "arachnid", "biomes": [1], "size": 1.15,
+		"name": "Gloomweaver", "plan": "arachnid", "biomes": [1, 10, 8], "size": 1.15,
 		"death_fx": "spores",
 		"health": 75.0, "walk": 2.0, "run": 7.0, "aggro": 24.0, "leash": 40.0,
 		"temperament": "aggressive", "poise": 22.0, "pack": [1, 2], "weight": 0.9,
@@ -135,7 +135,7 @@ const MOBS := {
 		"loot": [["rime_pelt", 0.8], ["frost_claw", 0.4], ["glacial_heart", 0.08]],
 	},
 	&"frostwisp": {
-		"name": "Frostwisp", "plan": "flyer", "biomes": [2, 6], "size": 0.9,
+		"name": "Frostwisp", "plan": "flyer", "biomes": [2, 6, 10], "size": 0.9,
 		"death_fx": "frost",
 		"health": 30.0, "walk": 2.5, "run": 6.0, "aggro": 26.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 6.0, "pack": [2, 3], "weight": 1.0,
@@ -152,7 +152,7 @@ const MOBS := {
 	},
 	# --- The Sunscar Badlands --------------------------------------------
 	&"dune_stinger": {
-		"name": "Dune Stinger", "plan": "arachnid", "biomes": [3], "size": 1.25,
+		"name": "Dune Stinger", "plan": "arachnid", "biomes": [3, 9], "size": 1.25,
 		"health": 90.0, "walk": 1.8, "run": 6.0, "aggro": 16.0, "leash": 40.0,
 		"temperament": "territorial", "poise": 30.0, "pack": [1, 2], "weight": 1.2,
 		"colors": {"skin": Color(0.72, 0.42, 0.24), "belly": Color(0.84, 0.64, 0.42),
@@ -186,7 +186,7 @@ const MOBS := {
 	},
 	# --- The Mirefen -----------------------------------------------------
 	&"bog_lurker": {
-		"name": "Bog Lurker", "plan": "blob", "biomes": [4], "size": 1.5,
+		"name": "Bog Lurker", "plan": "blob", "biomes": [4, 11], "size": 1.5,
 		"death_fx": "splash",
 		"health": 110.0, "walk": 1.2, "run": 3.8, "aggro": 14.0, "leash": 30.0,
 		"temperament": "territorial", "poise": 40.0, "pack": [1, 2], "weight": 1.1,
@@ -205,7 +205,7 @@ const MOBS := {
 		"loot": [["bog_jelly", 0.9], ["lurker_eye", 0.3]],
 	},
 	&"mire_serpent": {
-		"name": "Mire Serpent", "plan": "serpent", "biomes": [4, 1], "size": 1.2,
+		"name": "Mire Serpent", "plan": "serpent", "biomes": [4, 1, 11], "size": 1.2,
 		"death_fx": "splash",
 		"health": 80.0, "walk": 2.0, "run": 7.5, "aggro": 22.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 20.0, "pack": [1, 2], "weight": 1.0,
@@ -261,7 +261,7 @@ const MOBS := {
 	# --- The Shimmerglass Wilds ------------------------------------------
 	&"shardling": {
 		"agile": 0.4,
-		"name": "Shardling", "plan": "arachnid", "biomes": [6], "size": 0.8,
+		"name": "Shardling", "plan": "arachnid", "biomes": [6, 9], "size": 0.8,
 		"death_fx": "shatter",
 		"health": 40.0, "walk": 2.4, "run": 8.0, "aggro": 22.0, "leash": 40.0,
 		"temperament": "aggressive", "poise": 10.0, "pack": [2, 4], "weight": 1.3,
@@ -277,7 +277,7 @@ const MOBS := {
 		"loot": [["shimmer_shard", 0.9], ["prism_core", 0.12]],
 	},
 	&"prism_wisp": {
-		"name": "Prism Wisp", "plan": "flyer", "biomes": [6], "size": 1.0,
+		"name": "Prism Wisp", "plan": "flyer", "biomes": [6, 9], "size": 1.0,
 		"death_fx": "shatter",
 		"health": 40.0, "walk": 2.0, "run": 5.0, "aggro": 28.0, "leash": 40.0,
 		"temperament": "territorial", "poise": 12.0, "pack": [1, 2], "weight": 0.8,
@@ -315,7 +315,7 @@ const MOBS := {
 		"loot": [["ram_wool", 0.9], ["stonehorn", 0.35]],
 	},
 	&"crag_sentinel": {
-		"name": "Crag Sentinel", "plan": "biped", "biomes": [7, 2], "size": 1.9,
+		"name": "Crag Sentinel", "plan": "biped", "biomes": [7, 2, 11], "size": 1.9,
 		"death_fx": "dust",
 		"health": 200.0, "walk": 1.3, "run": 3.4, "aggro": 14.0, "leash": 30.0,
 		"temperament": "territorial", "poise": 80.0, "pack": [1, 1], "weight": 0.6,
@@ -336,7 +336,7 @@ const MOBS := {
 	# --- Added in the polish wave: one more for every region -------------
 	&"briar_hound": {
 		"agile": 0.3,
-		"name": "Briar Hound", "plan": "quadruped", "biomes": [0], "size": 0.95,
+		"name": "Briar Hound", "plan": "quadruped", "biomes": [0, 8], "size": 0.95,
 		"health": 55.0, "walk": 2.6, "run": 9.0, "aggro": 24.0, "leash": 50.0,
 		"temperament": "aggressive", "poise": 14.0, "pack": [2, 4], "weight": 1.0,
 		"colors": {"skin": Color(0.42, 0.40, 0.26), "belly": Color(0.58, 0.54, 0.38),
@@ -352,7 +352,7 @@ const MOBS := {
 		"loot": [["briar_pelt", 0.7], ["thorn_tusk", 0.2]],
 	},
 	&"sporecap": {
-		"name": "Sporecap Shambler", "plan": "biped", "biomes": [1, 4], "size": 1.2,
+		"name": "Sporecap Shambler", "plan": "biped", "biomes": [1, 4, 10], "size": 1.2,
 		"death_fx": "spores",
 		"health": 85.0, "walk": 1.4, "run": 3.6, "aggro": 16.0, "leash": 35.0,
 		"temperament": "territorial", "poise": 28.0, "pack": [1, 3], "weight": 1.0,
@@ -388,7 +388,7 @@ const MOBS := {
 		"loot": [["wyrm_scale", 0.8], ["glacial_heart", 0.12]],
 	},
 	&"sand_basilisk": {
-		"name": "Sandscale Basilisk", "plan": "quadruped", "biomes": [3], "size": 1.35,
+		"name": "Sandscale Basilisk", "plan": "quadruped", "biomes": [3, 9], "size": 1.35,
 		"health": 105.0, "walk": 1.8, "run": 7.0, "aggro": 20.0, "leash": 45.0,
 		"temperament": "territorial", "poise": 32.0, "pack": [1, 2], "weight": 1.0,
 		"colors": {"skin": Color(0.74, 0.58, 0.36), "belly": Color(0.88, 0.78, 0.58),
@@ -408,7 +408,7 @@ const MOBS := {
 		"loot": [["basilisk_scale", 0.8], ["chitin_plate", 0.3]],
 	},
 	&"fen_strider": {
-		"name": "Fen Strider", "plan": "arachnid", "biomes": [4], "size": 1.4,
+		"name": "Fen Strider", "plan": "arachnid", "biomes": [4, 11], "size": 1.4,
 		"death_fx": "splash",
 		"health": 80.0, "walk": 2.4, "run": 7.5, "aggro": 22.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 20.0, "pack": [1, 2], "weight": 0.9,
@@ -460,7 +460,7 @@ const MOBS := {
 		"loot": [["prism_antler", 0.6], ["shimmer_hide", 0.8]],
 	},
 	&"crag_gryphon": {
-		"name": "Crag Gryphon", "plan": "flyer", "biomes": [7, 2], "size": 1.7,
+		"name": "Crag Gryphon", "plan": "flyer", "biomes": [7, 2, 11], "size": 1.7,
 		"health": 90.0, "walk": 3.5, "run": 10.0, "aggro": 32.0, "leash": 70.0,
 		"temperament": "territorial", "poise": 22.0, "pack": [1, 1], "weight": 0.7,
 		"flying": true, "hover": 4.5,
@@ -496,7 +496,7 @@ const MOBS := {
 	},
 	&"thornkin": {
 		"kite": [6.0, 13.0], "agile": 0.35,
-		"name": "Thornkin", "plan": "biped", "biomes": [0, 1], "size": 0.7,
+		"name": "Thornkin", "plan": "biped", "biomes": [0, 1, 8], "size": 0.7,
 		"health": 32.0, "walk": 2.2, "run": 6.5, "aggro": 24.0, "leash": 40.0,
 		"temperament": "aggressive", "poise": 8.0, "pack": [3, 5], "weight": 1.1,
 		"death_fx": "petals", "deaths": ["forward", "backward", "spin", "crumble"],
@@ -514,7 +514,7 @@ const MOBS := {
 		"loot": [["thornkin_twig", 0.8], ["meadow_bloom", 0.3], ["old_coin", 0.25]],
 	},
 	&"duskwing_bat": {
-		"name": "Duskwing Bat", "plan": "flyer", "biomes": [1, 4, 7], "size": 0.9,
+		"name": "Duskwing Bat", "plan": "flyer", "biomes": [1, 4, 7, 8, 10], "size": 0.9,
 		"health": 26.0, "walk": 3.0, "run": 9.0, "aggro": 28.0, "leash": 50.0,
 		"temperament": "aggressive", "poise": 5.0, "pack": [3, 4], "weight": 1.0,
 		"flying": true, "hover": 2.4, "deaths": ["spiral", "plummet", "flutter"],
@@ -529,7 +529,7 @@ const MOBS := {
 		"loot": [["dusk_membrane", 0.8], ["bat_fang", 0.4]],
 	},
 	&"rotback_centipede": {
-		"name": "Rotback Centipede", "plan": "serpent", "biomes": [1, 4], "size": 1.2,
+		"name": "Rotback Centipede", "plan": "serpent", "biomes": [1, 4, 10], "size": 1.2,
 		"health": 85.0, "walk": 2.2, "run": 7.5, "aggro": 20.0, "leash": 40.0,
 		"temperament": "territorial", "poise": 24.0, "pack": [1, 2], "weight": 0.9,
 		"death_fx": "spores", "deaths": ["thrash", "coil"],
@@ -563,7 +563,7 @@ const MOBS := {
 		"loot": [["centipede_plate", 0.7], ["ember_shard", 0.5], ["cinder_ore", 0.3]],
 	},
 	&"glassback_tortoise": {
-		"name": "Glassback Tortoise", "plan": "quadruped", "biomes": [6], "size": 1.9,
+		"name": "Glassback Tortoise", "plan": "quadruped", "biomes": [6, 9], "size": 1.9,
 		"health": 190.0, "walk": 0.9, "run": 2.4, "aggro": 12.0, "leash": 25.0,
 		"temperament": "territorial", "poise": 110.0, "pack": [1, 1], "weight": 0.6,
 		"death_fx": "shatter", "deaths": ["slump", "topple"],
@@ -635,7 +635,7 @@ const MOBS := {
 	},
 	&"rimefang_wolf": {
 		"agile": 0.4,
-		"name": "Rimefang Wolf", "plan": "quadruped", "biomes": [2, 7], "size": 1.1,
+		"name": "Rimefang Wolf", "plan": "quadruped", "biomes": [2, 7, 11], "size": 1.1,
 		"health": 60.0, "walk": 2.6, "run": 10.0, "aggro": 30.0, "leash": 60.0,
 		"temperament": "aggressive", "poise": 16.0, "pack": [3, 4], "weight": 1.2,
 		"death_fx": "frost", "deaths": ["topple", "buckle", "rear"],
@@ -654,7 +654,7 @@ const MOBS := {
 	},
 	&"mudclaw_crab": {
 		"pattern": "none",
-		"name": "Mudclaw Crab", "plan": "arachnid", "biomes": [4, 0], "size": 1.2,
+		"name": "Mudclaw Crab", "plan": "arachnid", "biomes": [4, 0, 11], "size": 1.2,
 		"health": 95.0, "walk": 1.6, "run": 5.0, "aggro": 14.0, "leash": 30.0,
 		"temperament": "territorial", "poise": 40.0, "pack": [1, 3], "weight": 0.9,
 		"death_fx": "splash", "deaths": ["flip", "crumple", "splay"],
@@ -673,7 +673,7 @@ const MOBS := {
 	},
 	# --- Added Dec 18 (smarter fighters) -----------------------------------
 	&"bramble_bear": {
-		"name": "Bramblehide Bear", "plan": "quadruped", "biomes": [0, 1], "size": 1.9,
+		"name": "Bramblehide Bear", "plan": "quadruped", "biomes": [0, 1, 8], "size": 1.9,
 		"health": 190.0, "walk": 1.8, "run": 7.5, "aggro": 18.0, "leash": 45.0,
 		"temperament": "territorial", "poise": 60.0, "pack": [1, 1], "weight": 0.7,
 		"enrage": true, "pattern": "none", "deaths": ["topple", "slump", "rear"],
@@ -694,7 +694,7 @@ const MOBS := {
 		"loot": [["bramble_pelt", 0.8], ["bear_claw", 0.4], ["meadow_bloom", 0.3]],
 	},
 	&"barkhide_treant": {
-		"name": "Barkhide Treant", "plan": "biped", "biomes": [1], "size": 2.3,
+		"name": "Barkhide Treant", "plan": "biped", "biomes": [1, 8], "size": 2.3,
 		"health": 240.0, "walk": 1.1, "run": 3.0, "aggro": 16.0, "leash": 35.0,
 		"temperament": "territorial", "poise": 90.0, "pack": [1, 1], "weight": 0.6,
 		"death_fx": "petals", "deaths": ["forward", "kneel", "crumble"],
@@ -716,7 +716,7 @@ const MOBS := {
 		"loot": [["heartwood", 0.25], ["glowmoss", 0.8], ["barkplate", 0.6]],
 	},
 	&"rimehide_troll": {
-		"name": "Rimehide Troll", "plan": "biped", "biomes": [2, 7], "size": 1.8,
+		"name": "Rimehide Troll", "plan": "biped", "biomes": [2, 7, 11], "size": 1.8,
 		"death_fx": "frost", "deaths": ["forward", "backward", "kneel"],
 		"health": 170.0, "walk": 1.8, "run": 6.0, "aggro": 20.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 50.0, "pack": [1, 1], "weight": 0.8, "enrage": true,
@@ -757,7 +757,7 @@ const MOBS := {
 		"loot": [["basilisk_scale", 0.6], ["carver_mandible", 0.5], ["old_coin", 0.3]],
 	},
 	&"fen_witch": {
-		"name": "Fen Witch", "plan": "biped", "biomes": [4], "size": 1.05,
+		"name": "Fen Witch", "plan": "biped", "biomes": [4, 10, 8], "size": 1.05,
 		"health": 80.0, "walk": 1.8, "run": 6.0, "aggro": 28.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 16.0, "pack": [1, 1], "weight": 0.8,
 		"kite": [7.0, 15.0], "agile": 0.45, "death_fx": "spores", "deaths": ["forward", "backward", "crumble", "spin"],
@@ -780,7 +780,7 @@ const MOBS := {
 		"loot": [["bog_bile", 0.6], ["witch_fetish", 0.4], ["old_coin", 0.6]],
 	},
 	&"cinder_wraith": {
-		"name": "Cinder Wraith", "plan": "flyer", "biomes": [5], "size": 1.2,
+		"name": "Cinder Wraith", "plan": "flyer", "biomes": [5, 10], "size": 1.2,
 		"health": 70.0, "walk": 2.2, "run": 6.0, "aggro": 30.0, "leash": 50.0,
 		"temperament": "aggressive", "poise": 12.0, "pack": [1, 2], "weight": 0.8,
 		"flying": true, "hover": 2.8, "kite": [6.0, 14.0], "death_fx": "embers",
@@ -799,7 +799,7 @@ const MOBS := {
 		"loot": [["ember_shard", 0.9], ["wraith_ash", 0.5]],
 	},
 	&"glassblade_mantis": {
-		"name": "Glassblade Mantis", "plan": "arachnid", "biomes": [6], "size": 1.4,
+		"name": "Glassblade Mantis", "plan": "arachnid", "biomes": [6, 9], "size": 1.4,
 		"health": 85.0, "walk": 2.4, "run": 9.0, "aggro": 24.0, "leash": 45.0,
 		"temperament": "aggressive", "poise": 18.0, "pack": [1, 2], "weight": 0.9,
 		"agile": 0.5, "death_fx": "shatter", "deaths": ["flip", "crumple"], "tempo": 0.9,
@@ -845,7 +845,7 @@ const MOBS := {
 	# A hoodoo come alive: stands still among the stone stacks of the Sunscar
 	# until you walk too close, then lumbers after you shedding sand.
 	&"hoodoo_gargant": {
-		"name": "Hoodoo Gargant", "plan": "biped", "biomes": [3], "size": 2.2,
+		"name": "Hoodoo Gargant", "plan": "biped", "biomes": [3, 9], "size": 2.2,
 		"death_fx": "dust",
 		"health": 200.0, "walk": 1.3, "run": 3.4, "aggro": 12.0, "leash": 32.0,
 		"temperament": "territorial", "poise": 85.0, "pack": [1, 1], "weight": 0.6,
@@ -884,7 +884,7 @@ const MOBS := {
 	},
 	# Sits half-sunk in the Mirefen pools; its glowing lure draws you in.
 	&"lantern_toad": {
-		"name": "Lantern Toad", "plan": "quadruped", "biomes": [4], "size": 1.1,
+		"name": "Lantern Toad", "plan": "quadruped", "biomes": [4, 10], "size": 1.1,
 		"death_fx": "splash",
 		"health": 75.0, "walk": 1.4, "run": 5.5, "aggro": 14.0, "leash": 30.0,
 		"temperament": "territorial", "poise": 22.0, "pack": [1, 3], "weight": 1.0,
@@ -903,7 +903,7 @@ const MOBS := {
 	},
 	# Big pale moths that nest in the glass trees and shed stinging crystal dust.
 	&"glassmoth": {
-		"name": "Glassmoth", "plan": "flyer", "biomes": [6], "size": 1.3,
+		"name": "Glassmoth", "plan": "flyer", "biomes": [6, 9, 10], "size": 1.3,
 		"death_fx": "shatter",
 		"health": 45.0, "walk": 2.2, "run": 6.5, "aggro": 24.0, "leash": 45.0,
 		"temperament": "territorial", "poise": 8.0, "pack": [2, 3], "weight": 1.0,

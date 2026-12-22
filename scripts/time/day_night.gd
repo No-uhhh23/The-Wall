@@ -103,6 +103,9 @@ var _envs := {}
 var _driving: Environment
 var _day_look := {}
 var _base := {}
+## 0..1: how far a place holds the sky at midnight whatever the hour (the
+## Nightfold; BeyondAtmosphere sets it).
+var gloom := 0.0
 var _light_energy := 1.25
 var _light_day_color := Color(1, 0.95, 0.86)
 var _lamps: Array = []     # [Light3D, base energy]
@@ -281,6 +284,12 @@ func update_now() -> void:
 	var moon := WorldTime.moon_direction(h)
 	var sun_up := sun.y > -0.06
 	var light_dir := sun if sun_up else moon
+	if gloom > 0.0:
+		k = _blend(k, LOOKS["night"], gloom)
+		if gloom > 0.5:
+			moon = WorldTime.moon_direction(23.0)
+			sun = -moon
+			light_dir = moon
 	# Sky
 	for key in SKY_PARAMS:
 		if k.has(key):
@@ -290,8 +299,8 @@ func update_now() -> void:
 	sky_mat.set_shader_parameter("light_dir", light_dir)
 	sky_mat.set_shader_parameter("star_amount", float(k.get("stars", 0.0)))
 	sky_mat.set_shader_parameter("star_rotation", h / 24.0 * TAU)
-	var night := WorldTime.night_amount(h)
-	sky_mat.set_shader_parameter("moon_amount", smoothstep(0.15, 0.7, night) * smoothstep(-0.08, 0.05, moon.y))
+	var night := maxf(WorldTime.night_amount(h), gloom)
+	sky_mat.set_shader_parameter("moon_amount", maxf(smoothstep(0.15, 0.7, night), smoothstep(0.5, 0.9, gloom)) * smoothstep(-0.08, 0.05, moon.y))
 	sky_mat.set_shader_parameter("cloud_coverage", float(_base.get("cloud_coverage", 0.45)))
 	sky_mat.set_shader_parameter("ground_color", (k["horizon"] as Color).lerp(Color(0.42, 0.5, 0.6), 0.5) * lerpf(1.0, 0.35, night))
 	# Environment
@@ -313,6 +322,11 @@ func update_now() -> void:
 		else:
 			energy = MOON_ENERGY * smoothstep(-0.06, -0.2, sun.y) * smoothstep(-0.04, 0.2, moon.y)
 			light.light_color = MOON_LIGHT
+		if gloom > 0.5:      # the sun has gone, a moon stands in for it
+			energy = MOON_ENERGY * (gloom * 2.0 - 1.0)
+			light.light_color = MOON_LIGHT
+		elif gloom > 0.0:
+			energy *= 1.0 - gloom * 2.0
 		light.light_energy = energy
 		light.shadow_enabled = energy > 0.02
 		var up := Vector3.UP if absf(light_dir.y) < 0.98 else Vector3.FORWARD

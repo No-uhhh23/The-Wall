@@ -49,15 +49,52 @@ uniform float macro_variation : hint_range(0.0, 1.0) = 0.28;
 uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
 uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
 uniform float strata_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float crag_strength : hint_range(0.0, 1.5) = 0.85;   // ledges and cracks on cliffs
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
 
 // Biomes for which moderate slopes turn to dirt before rock.
-const float DIRT_OF[8] = float[8](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0);
+const float DIRT_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.75);
+
+group_uniforms north;                       // the regions past the mountains
+uniform float salt_cell = 2.6;              // metres across a salt polygon
+uniform float salt_mirror : hint_range(0.0, 1.0) = 0.9;   // how much of the pan lies under a film of water
+uniform vec3 vein_color : source_color = vec3(0.10, 0.75, 0.80);
+uniform float vein_energy = 0.55;
+group_uniforms;
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
+
+vec2 cell_point(vec2 c) {
+	return 0.5 + 0.38 * sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3))) * 1.7 + vec2(0.0, 2.1));
+}
+
+// Metres to the nearest edge of the salt's crust polygons (xy: which way it lies).
+vec3 crust_edge(vec2 p) {
+	vec2 n = floor(p);
+	vec2 f = p - n;
+	vec2 near = vec2(0.0);
+	float best = 8.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 g = vec2(float(i), float(j));
+		vec2 r = g + cell_point(n + g) - f;
+		float d = dot(r, r);
+		if (d < best) { best = d; near = r; }
+	}
+	vec3 edge = vec3(0.0, 0.0, 8.0);
+	for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+		vec2 g = vec2(float(i), float(j));
+		vec2 r = g + cell_point(n + g) - f;
+		vec2 away = r - near;
+		if (dot(away, away) < 1e-4) continue;
+		vec2 dir = normalize(away);
+		float d = dot(0.5 * (near + r), dir);
+		if (d < edge.z) edge = vec3(dir, d);
+	}
+	return edge;
+}
 
 // Ground layer: fine scale near, large scale far, crossfaded between.
 // k, kf: region numbers (see tex_free) for the two scales.
@@ -120,22 +157,25 @@ void fragment() {
 		if (lk > 0.0) {
 			// Texel i holds the slope from sample i to i + 1, so its centre
 			// already sits half way between them. 4 m per texel, plus one sample.
-			float s = 1.0 / (2.0 * world_half + 4.0);
-			vec3 ln = textureGrad(land_normal, (p.xz + world_half) * s, dpx.xz * s, dpy.xz * s).rgb * 2.0 - 1.0;
+			vec2 s = 1.0 / (world_size + 4.0);
+			vec3 ln = textureGrad(land_normal, (p.xz - world_min) * s, dpx.xz * s, dpy.xz * s).rgb * 2.0 - 1.0;
 			wn = normalize(mix(wn, normalize(vec3(ln.x, ln.z, -ln.y)), lk));
 		}
 	}
 
-	vec4 wa; vec4 wb;
-	biome_weights(p.xz, (nm.rg - 0.5) * 40.0, wa, wb);
+	vec4 wa; vec4 wb; vec4 wc;
+	// Where a border runs must not depend on height: on a steep face that drew
+	// the two grounds as stripes along the contours.
+	vec2 bw = noise4(p.xz + (nb.rg - 0.5) * 24.0, 83.0).rg - 0.5;
+	biome_weights(p.xz, bw * 60.0 + (nm.rg - 0.5) * 5.0, wa, wb, wc);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
 	// along the landform instead of breaking into triangle-shaped smudges.
 	float up = wn.y;
 	if (has_land_normal && is_land) {
-		float s = 1.0 / (2.0 * world_half + 4.0);
-		vec3 lb = textureLod(land_normal, (p.xz + world_half) * s, 1.6).rgb * 2.0 - 1.0;
+		vec2 s = 1.0 / (world_size + 4.0);
+		vec3 lb = textureLod(land_normal, (p.xz - world_min) * s, 1.6).rgb * 2.0 - 1.0;
 		float up_blur = normalize(vec3(lb.x, lb.z, -lb.y)).y;
 		up = mix(up, up_blur, 0.75);
 	}
@@ -150,12 +190,12 @@ void fragment() {
 	float dirt_amt = 0.0;
 	vec3 rock_tint = vec3(0.0);
 	float gsum = 0.0;
-	for (int i = 0; i < 8; i++) {
-		float w = bw_at(wa, wb, i);
+	for (int i = 0; i < BIOMES; i++) {
+		float w = bw_at(wa, wb, wc, i);
 		dirt_amt += DIRT_OF[i] * w;
 		rock_tint += ROCK_TINT[i] * w;
 		if (w < 0.03 || rockiness > 0.999) continue;
-		Surf s = ground_layer(i, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		Surf s = ground_layer(GROUND_OF[i], p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
 		vec3 tint = mix(GROUND_TINT[i], GROUND_TINT[i] * GROUND_DRY[i], dryness);
 		g.albedo += s.albedo * tint * w;
 		g.height += s.height * w;
@@ -183,21 +223,61 @@ void fragment() {
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		d.albedo *= mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z);
 		g = hblend(g, d, dirt_t, edge);
 	}
 
+	// Everfall: the litter lies in drifts of crimson, rust and gold.
+	if (wc.x > 0.02) {
+		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
+		vec3 drift = mix(vec3(1.02, 0.74, 0.62), vec3(1.04, 1.06, 0.78), hue);
+		float speck = texture(noise_tex, p.xz / 2.1).a;
+		drift *= mix(vec3(1.0), mix(vec3(1.35, 0.72, 0.5), vec3(1.25, 1.2, 0.62), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
+		g.albedo *= mix(vec3(1.0), drift, wc.x);
+	}
+	// Saltmirror: a crust of polygons with raised white rims, and broad
+	// shallows where a finger of water makes the whole pan a mirror.
+	float wet = 0.0;
+	if (wc.y > 0.02) {
+		float flat_salt = wc.y * (1.0 - rockiness) * smoothstep(0.97, 0.995, up);
+		wet = flat_salt * salt_mirror * smoothstep(0.44, 0.56, nb.r * 0.7 + nm.g * 0.3);
+		float close = 1.0 - smoothstep(60.0, 150.0, dist);
+		if (close > 0.0) {
+			vec3 e = crust_edge((p.xz + (nf.rg - 0.5) * 0.7) / salt_cell);
+			float rim = smoothstep(0.075, 0.0, e.z) * close * wc.y * (1.0 - rockiness);
+			g.albedo *= 1.0 + rim * 0.32;
+			g.albedo = mix(g.albedo, g.albedo * vec3(0.93, 0.88, 0.87), smoothstep(0.1, 0.4, e.z) * close * wc.y);
+			g.n = normalize(g.n - vec3(e.x, 0.0, e.y) * smoothstep(0.0, 0.02, e.z) * rim * 0.9 * detail);
+			wet *= 1.0 - rim;     // the rims stand out of the water
+		}
+		g.albedo *= 1.0 - wet * 0.62;
+		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
+	}
+	float lit_vein = 0.0;
+	if (wc.z > 0.02) {
+		// Nightfold: threads of something alive under the black soil.
+		float thread = abs(nm.r - 0.5 + (nf.r - 0.5) * 0.10);
+		lit_vein = smoothstep(0.022, 0.004, thread) * smoothstep(0.42, 0.62, nb.b) * wc.z;
+		lit_vein *= (0.45 + 0.55 * sin(TIME * 0.7 + nb.r * 40.0 + nm.b * 9.0)) * (1.0 - smoothstep(90.0, 260.0, dist));
+	}
+
 	// Shore sand.
-	float shore = smoothstep(shore_height + 0.8, shore_height - 0.6, p.y + jitter * 1.2);
+	// (under trees that never stop shedding, and in the dark, only at the very edge)
+	float beach = shore_height - 2.2 * clamp(wc.x + wc.z, 0.0, 1.0) + 5.5 * wc.w;
+	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
-		g = hblend(g, ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far), shore * (1.0 - rockiness), blend_sharpness);
+		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
+		g = hblend(g, sand, shore * (1.0 - rockiness), blend_sharpness);
+		wet = max(wet, wc.w * (1.0 - rockiness) * smoothstep(1.5, 0.5, p.y + jitter * 0.8) * 0.8);
 	}
 
 	// Rock on steep faces.
 	Surf result = g;
 	if (rockiness > 0.001) {
 		int b1 = 0; float w1 = -1.0;
-		for (int i = 0; i < 8; i++) {
-			float w = bw_at(wa, wb, i);
+		for (int i = 0; i < BIOMES; i++) {
+			float w = bw_at(wa, wb, wc, i);
 			if (w > w1) { w1 = w; b1 = i; }
 		}
 		// Strata: bands that follow height but rise, sag and fade along the
@@ -208,13 +288,13 @@ void fragment() {
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.5, 0.72, st.r * 0.5 + nb.g * 0.5) * rock_variety;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + nb.g * 0.65) * rock_variety;
 			if (alt > 0.02) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
 				float l2 = dot(r2.albedo, vec3(0.299, 0.587, 0.114));
 				float l1 = dot(r.albedo, vec3(0.299, 0.587, 0.114));
-				r2.albedo = mix(r2.albedo, r.albedo * (l2 / max(l1, 0.02)), 0.45);
+				r2.albedo = mix(r2.albedo, r.albedo * mix(1.0, l2 / max(l1, 0.02), 0.45), 0.6);
 				r = hblend(r, r2, alt, max(blend_sharpness, 0.35));
 			}
 		}
@@ -231,8 +311,8 @@ void fragment() {
 		}
 		// At a region border the two rocks blend instead of meeting on a line.
 		int b2 = b1; float w2 = -1.0;
-		for (int i = 0; i < 8; i++) {
-			float w = bw_at(wa, wb, i);
+		for (int i = 0; i < BIOMES; i++) {
+			float w = bw_at(wa, wb, wc, i);
 			if (i != b1 && w > w2) { w2 = w; b2 = i; }
 		}
 		if (far < 1.0 && w2 > 0.12 && ROCK_OF[b2] != ROCK_OF[b1]) {
@@ -240,6 +320,16 @@ void fragment() {
 			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
 		}
 		r.albedo *= rock_tint;
+		// Ledges, gullies and cracks.
+		float cr = crag_strength * smoothstep(0.92, 0.7, wn.y) * (1.0 - smoothstep(500.0, 900.0, dist));
+		if (cr > 0.01) {
+			vec4 k = crags(p, wn, dist);
+			vec3 push = k.xyz - wn * dot(k.xyz, wn);
+			push *= 0.62 / (0.62 + length(push));      // never so steep that a low sun cuts it to black and white
+			r.n = normalize(r.n - push * cr);
+			r.albedo *= mix(1.0, mix(0.6, 1.12, smoothstep(0.2, 0.75, k.w)), cr);
+			r.height *= mix(1.0, k.w * 1.4, cr * 0.5);
+		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
 		result = hblend(g, r, rockiness, edge);
 	}
@@ -273,8 +363,10 @@ void fragment() {
 
 	ALBEDO = clamp(c, 0.0, 1.0);
 	// Dry ground: a low sun must not turn it to wet gravel.
-	ROUGHNESS = clamp(result.rough, 0.62, 1.0);
-	SPECULAR = 0.22;
+	wet *= (1.0 - trail.x) * (1.0 - snow);
+	ROUGHNESS = mix(clamp(result.rough, 0.62, 1.0), 0.05, wet);
+	SPECULAR = mix(0.22, 0.6, wet);
+	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.3;
 	NORMAL = normalize((VIEW_MATRIX * vec4(result.n, 0.0)).xyz);
