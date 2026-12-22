@@ -161,6 +161,8 @@ func _material(part: String) -> Material:
 	m.set_shader_parameter("specular_glossiness", 28.0)
 	m.set_shader_parameter("paint_strength", 0.12)
 	m.set_shader_parameter("crack_color", glow)
+	if rig.def.get("boss", false):
+		m.set_shader_parameter("fineness", 1.8)      # a boss is drawn three times the size
 	m.set_meta("rim", 0.3)
 	rig._flash_mats.append(m)
 	if part == "hide":

@@ -22,10 +22,12 @@ static var _tooth_mat: ShaderMaterial
 
 
 static func dress(rig: MobRig) -> void:
-	if rig == null or rig.def.is_empty() or rig.sculpt:
+	if rig == null or rig.def.is_empty():
 		return
 	if rig.def.get("boss", false) and BossLook.has_recipe(String(rig.def.get("id", ""))):
 		BossLook.dress(rig)
+		return
+	if rig.sculpt:
 		return
 	if _tooth_mat == null:
 		_tooth_mat = ArtStyle.toon(TOOTH, {"specular_strength": 0.6, "specular_glossiness": 40.0, "rim_strength": 0.4})
