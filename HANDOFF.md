@@ -269,6 +269,7 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
   (headless leaves out MultiMeshes; with opengl3 set `LOAD_PACE=0`); `tests/look.gd` prints the engine's draws with each picture.
+- **Shaders** must be compiled by the real renderer before a PC update: `tests/shader_compile_test.gd` (Forward+ on lavapipe; its header says how). Headless and opengl3 miss a local variable in an include named like a uniform of the shader that includes it; that crashed the game on Dec 22 (`deep` in `cloth_flow.gdshaderinc`). lavapipe itself crashes on `carved_logo` and `mirror_door`.
 - **Haze** is only right in Vulkan: `tests/air_shots.gd` with `--rendering-driver vulkan` (apt `mesa-vulkan-drivers`). opengl3 treats `FOG` colours differently.
 - **A crash not explained**: once, on a fresh save, signal 11 on a worker in `beyond_scatter.gd` `_place` (`_plan_all`, only runs when the plan is not in
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
