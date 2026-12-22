@@ -58,6 +58,9 @@ static func begin(a: Adventurer, kind: String, at: Transform3D, seed_: int) -> v
 	a.velocity = Vector3.ZERO
 	a.set_physics_process(false)
 	_own(a)
+	var c := a.get_node_or_null("Combatant")
+	if c:
+		c.set_physics_process(false)        # nobody at work fights
 	if SEATED.has(kind):
 		var worn: Node = a.look.get_node_or_null("VrmBody")
 		if worn:

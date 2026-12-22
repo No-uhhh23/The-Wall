@@ -528,6 +528,9 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
+	for mi: MeshInstance3D in model_meshes():
+		if mi.name.contains("Hair"):
+			mi.lod_bias = HAIR_BIAS
 	if not hair_only:
 		face = VrmFace.on(model, look.get_parent() as Node3D)
 		if face:
@@ -638,6 +641,16 @@ const EYES := [Color(0.45, 0.65, 1.0), Color(0.45, 0.8, 0.5), Color(0.62, 0.42, 
 	Color(0.95, 0.7, 0.3), Color(0.7, 0.55, 0.95)]
 const SKIN := [Color(1.0, 1.0, 1.0), Color(0.98, 0.91, 0.84), Color(0.92, 0.8, 0.68), Color(0.78, 0.6, 0.47),
 	Color(0.58, 0.42, 0.32)]
+## No person's skin is drawn darker than this deep tan (Noah, Dec 22). The one
+## place that decides it: lists and saves keep their darker tones, limit_skin()
+## lifts them as they are put on.
+const DEEPEST_SKIN := Color(0.85, 0.675, 0.53)
+
+
+static func limit_skin(c: Color) -> Color:
+	return DEEPEST_SKIN if c.get_luminance() < DEEPEST_SKIN.get_luminance() else c
+
+
 ## Hairstyles for base bodies: "" = the base model's own hair; other entries are
 ## VRoid exports of the same base with other hair, of which only the hair is kept.
 const HAIR_STYLES := {
@@ -701,6 +714,7 @@ func vary(seed: int, class_id: String) -> void:
 	eyes = want.get("eye_color", eyes)
 	if want.has("skin"):
 		skin = want.skin if want.skin is Color else SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)]   # as picked: no class wash
+	skin = limit_skin(skin)
 	if want.has("height"):
 		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
 	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), some old men bald, past 75 all
@@ -790,8 +804,10 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	var g := MeshInstance3D.new()
 	g.name = what
 	g.mesh = load(path)
+	g.lod_bias = 1.5
 	g.material_override = mat
 	if what == "Beard":
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # lost in the head's own
 		g.visibility_range_end = 45.0   # stubble alone from further off
 	if what == "Hair":
 		_grown = g
@@ -1016,13 +1032,15 @@ func _process(delta: float) -> void:
 
 ## What cannot be seen from afar is not drawn: the ink line is 1.5 mm wide (a
 ## seventh of a pixel at INK_FAR on a 1080p screen), and past FACE_FAR the face is
-## four surfaces without shapes instead of eight or nine with them.
+## three surfaces without shapes instead of eight or nine with them.
 const INK_FAR := 12.0
 const FACE_FAR := 26.0
-const FACE_KEPT := ["Face_00_SKIN", "EyeWhite", "EyeIris", "FaceBrow"]
+const HAIR_BIAS := 3.0      # thin locks lose a fringe if they are simplified as readily as the rest
+const FACE_KEPT := ["Face_00_SKIN", "EyeWhite", "EyeIris"]
 static var _plain_faces := {}   # face mesh -> [far mesh, its surfaces' places in the face, shadow mesh]
 var _far_check := 0
 var _face_far: MeshInstance3D
+var _face_shade: MeshInstance3D
 var _inked := {}                # material -> its ink, while that is off
 
 
@@ -1032,6 +1050,13 @@ func _far_lod() -> void:
 		return
 	var d := cam.global_position.distance_to(look.global_position + Vector3(0, 1.5, 0)) * tan(deg_to_rad(cam.fov * 0.5)) / 0.7
 	_ink(d < INK_FAR + (1.0 if _inked.is_empty() else 0.0))
+	if not hair_only and look._is_local != 1:
+		var stage := 0
+		for at: float in STAGES:
+			if d > at - (2.0 if _stage > stage else 0.0):
+				stage += 1
+		if stage != _stage:
+			_dress_for(stage)
 	if _face_far == null or face == null:
 		return
 	var far := d > FACE_FAR - (1.0 if _face_far.visible else 0.0)
@@ -1041,6 +1066,80 @@ func _far_lod() -> void:
 			_face_far.set_surface_override_material(i, face.mesh.get_active_material(kept[i]))
 		_face_far.visible = far
 		face.mesh.visible = not far
+
+
+## Clothes at a distance. 1: jewels in the hair go, or they poke through the
+## hair's simpler shapes. 2: past 30 m the thin line round them has faded to
+## nothing, yet was still drawn, and body, hair and coat throw shadow enough.
+## 3: past 60 m the thicker lines have faded too. 4: no shadow.
+const STAGES := [20.0, 31.0, 61.0, 130.0]
+const SHADOW_KEPT := ["Garb_chest", "Armor_chest", "Skull", "VrmBody", "VrmHair", "Cloak"]
+const HID := -2
+var _stage := 0
+var _undressed: Array = []      # [mesh, surface (-1: the override), its own material, the plain one, its shadow setting]
+
+
+func _dress_for(stage: int) -> void:
+	for e: Array in _undressed:
+		if not is_instance_valid(e[0]):
+			continue
+		var g: MeshInstance3D = e[0]
+		if e[2] == null:
+			if e[1] == HID:
+				g.visible = true
+			g.cast_shadow = e[4]
+		elif e[1] < 0 and g.material_override == e[3]:
+			g.material_override = e[2]
+		elif e[1] >= 0 and g.get_surface_override_material(e[1]) == e[3]:
+			g.set_surface_override_material(e[1], e[2])
+	_undressed.clear()
+	_stage = stage
+	if stage == 0:
+		return
+	for g: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
+		if (g == _face_shade and stage > 1) or (g.visible and g.name == "Garb" and g.get_parent().name == "Garb_head" and not look._covered.has("head")):
+			_undressed.append([g, HID, null, null, g.cast_shadow])
+			g.visible = false
+		elif g.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and stage > 1 and (stage > 3 or not _shadow_kept(g)):
+			_undressed.append([g, -1, null, null, g.cast_shadow])
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if stage < 2 or is_ancestor_of(g) or g.mesh == null:
+			continue                 # the body's own ink: _ink()
+		if g.material_override:
+			var plain := _lineless(g.material_override, stage)
+			if plain:
+				_undressed.append([g, -1, g.material_override, plain, 0])
+				g.material_override = plain
+			continue
+		for i in g.get_surface_override_material_count():
+			var m := g.get_surface_override_material(i)
+			var plain := _lineless(m, stage) if m else null
+			if plain:
+				_undressed.append([g, i, m, plain, 0])
+				g.set_surface_override_material(i, plain)
+
+
+func _shadow_kept(g: Node) -> bool:
+	while g and g != look:
+		if String(g.name) in SHADOW_KEPT:
+			return true
+		g = g.get_parent()
+	return false
+
+
+## The same material without its ink line, if that line has faded out by now.
+static func _lineless(m: Material, stage: int) -> Material:
+	var line := m.next_pass as ShaderMaterial
+	if line == null or line.shader == null:
+		return null
+	var thin := line.shader.resource_path.ends_with("finery_outline.gdshader")
+	if not thin and (stage < 3 or not line.shader.resource_path.ends_with("/outline.gdshader")):
+		return null
+	if not m.has_meta("lineless"):
+		var plain := m.duplicate() as Material
+		plain.next_pass = null
+		m.set_meta("lineless", plain)
+	return m.get_meta("lineless")
 
 
 func _ink(on: bool) -> void:
@@ -1098,6 +1197,7 @@ func _split_face(near: MeshInstance3D) -> void:
 			_face_far = mi
 		else:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_face_shade = mi
 
 
 ## Hair and skirt physics is the dearest thing a person has (about 0.14 ms each

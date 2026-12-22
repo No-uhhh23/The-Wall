@@ -85,9 +85,13 @@ const CUT_STEP := 0.04          # outline points this far apart, so the strokes 
 static var _hand: FastNoiseLite
 
 
+static func key(line: String, hand := false) -> String:
+	return line + ("|hand" if hand else "")
+
+
 ## One line of capitals, base line at y 0, one metre deep.
 static func _letters(line: String, hand := false) -> ArrayMesh:
-	var mkey := line + ("|hand" if hand else "")
+	var mkey := key(line, hand)
 	if _meshes.has(mkey):
 		return _meshes[mkey]
 	if _font == null:
@@ -121,9 +125,29 @@ static func _letters(line: String, hand := false) -> ArrayMesh:
 		arrays[Mesh.ARRAY_TANGENT] = null
 		if hand:
 			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out = _with_lods(arrays) if hand else out
+		if not hand:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	_meshes[mkey] = out
 	return out
+
+
+## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
+static func take(set_: Resource) -> void:
+	if set_:
+		_meshes.merge(set_.get_meta("letters"))
+
+
+## A name cut by hand is up to 9000 triangles: joined up, with levels of detail,
+## most of them go as soon as you step back from the board.
+static func _with_lods(arrays: Array) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.create_from_arrays(arrays)
+	st.index()
+	var im := ImporterMesh.new()
+	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
+	im.generate_lods(60.0, 25.0, [])
+	return im.get_mesh()
 
 
 ## Where a knife would have put this point: the whole letter shifted, tilted
