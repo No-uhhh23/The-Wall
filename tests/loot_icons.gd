@@ -60,7 +60,7 @@ func _initialize() -> void:
 	world.add_child(sun)
 	var fill := DirectionalLight3D.new()
 	fill.light_color = Color(0.55, 0.65, 1.0)
-	fill.light_energy = 0.7      # from behind: a bright edge on dark things
+	fill.light_energy = 1.2      # from behind: a bright edge on dark things
 	fill.rotation = Vector3(-0.5, PI + 0.8, 0.0)
 	world.add_child(fill)
 	var cam := Camera3D.new()
@@ -91,6 +91,7 @@ func _initialize() -> void:
 		await RenderingServer.frame_post_draw
 		var img := vp.get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
+		_lift(img)
 		if write_icons:
 			img.save_png(ProjectSettings.globalize_path(LootCatalog.icon_path(sid)))
 		var tile := img.duplicate() as Image
@@ -110,3 +111,28 @@ func _initialize() -> void:
 func _bounds(holder: Node3D) -> AABB:
 	var model := holder.get_child(0) as Node3D
 	return model.transform * LootModels.bounds(model)
+
+
+## A black pelt on a dark menu slot is a hole: dark finds are lifted until
+## their shape reads. Finds that are light enough stay as they are.
+func _lift(img: Image) -> void:
+	const WANT := 0.2
+	var sum := 0.0
+	var n := 0
+	for y in range(0, img.get_height(), 3):
+		for x in range(0, img.get_width(), 3):
+			var c := img.get_pixel(x, y)
+			if c.a > 0.5:
+				sum += c.get_luminance()
+				n += 1
+	if n == 0 or sum / n >= WANT:
+		return
+	var curve := clampf(log(WANT) / log(maxf(sum / n, 0.02)), 0.55, 1.0)
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.a > 0.0:
+				var v := maxf(c.v, 0.001)
+				c.v = pow(v, curve)
+				c.s *= lerpf(curve, 1.0, smoothstep(0.05, 0.4, v))   # lifted blacks stay grey-black, colours stay
+				img.set_pixel(x, y, c)

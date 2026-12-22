@@ -491,7 +491,7 @@ const HIP_BLADES := ["dagger", "shortsword", "longsword", "saber", "rapier", "fa
 static func hip_carry(right := false, full_skirt := false) -> Transform3D:
 	var s := -1.0 if right else 1.0
 	if full_skirt:
-		return Transform3D(_aim(Vector3(-0.42 * s, -0.86, 0.3), Vector3(0, 0.33, -0.94)), Vector3(-0.235 * s, 0.0, -0.01))
+		return Transform3D(_aim(Vector3(-0.32 * s, -0.86, 0.36), Vector3(0, 0.36, -0.93)), Vector3(-0.21 * s, 0.0, 0.01))
 	return Transform3D(_aim(Vector3(0.22 * s, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235 * s, 0.02, -0.04))
 
 
@@ -552,13 +552,13 @@ func _place_weapon(slot: String) -> void:
 				# Slung flat across the back, haft over the right shoulder: on the
 				# hip the head swung through the leg.
 				bone_name = "back"
-				xf = Transform3D(slung, Vector3(0.17, 0.3, back + (-0.055 if bare else 0.07)))
+				xf = Transform3D(slung, Vector3(0.17, 0.3, back + (-0.055 if bare else 0.0)))
 			"wand":
 				bone_name = "hip"
 				xf = Transform3D(_aim(Vector3(-0.1, -0.95, 0.2), Vector3(0, 0, -1)), Vector3(0.225, 0.02, 0.03))
 			"greatsword", "greatblade", "greataxe", "maul":
 				bone_name = "back"
-				xf = Transform3D(slung, Vector3(0.16, 0.32, back + (-0.03 if bare else 0.1)))
+				xf = Transform3D(slung, Vector3(0.16, 0.32, back + (-0.03 if bare else 0.03)))
 			"crossbow":
 				bone_name = "back"
 				# Flat on the back: stock up by the shoulder, prod down at the waist.
@@ -568,7 +568,7 @@ func _place_weapon(slot: String) -> void:
 				xf = Transform3D(_aim(Vector3(0.6, 0.8, 0.0), Vector3(0, 0, 1)), Vector3(0, 0.05, back + 0.02))
 			_:  # spears, halberds, staves
 				bone_name = "back"
-				xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back))
+				xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back + (0.0 if bare else 0.03)))
 	var bone := _look.get_slot(bone_name)
 	if bone == null:
 		return
