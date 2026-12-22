@@ -323,6 +323,8 @@ func _raise(root: Node3D, piece: RefCounted, p: Dictionary) -> void:
 
 func _stand(root: Node3D, piece: RefCounted) -> void:
 	await piece.finish(root)
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
 	for c in root.get_children():
 		if c is GeometryInstance3D:
 			c.visibility_range_end = minf(c.visibility_range_end, DROP_AT - 10.0)

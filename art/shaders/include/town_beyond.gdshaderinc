@@ -8,6 +8,7 @@ uniform sampler2DArray relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec3 lamp_light = vec3(1.0);
 uniform vec3 great_light = vec3(1.0);
 uniform vec3 floor_light = vec3(0.020, 0.018, 0.022);      // never quite black
+uniform vec3 room_light = vec3(0.0);                          // what walls and floor hand back indoors
 uniform float glow_level = 1.4;
 uniform vec3 glow_tint = vec3(1.0);
 uniform float lamp_tone = 0.62;
@@ -17,6 +18,7 @@ uniform float street_gain = 1.0;                             // lamplight out of
 uniform float relief_depth = 1.0;
 
 const float LMAX = 6.0;
+const float GLAZE = 15.0;
 const float METAL = 12.0;       // as numbered in tools/towns/textures.py
 
 varying flat float v_layer;
@@ -25,6 +27,7 @@ varying vec3 v_lamps;
 varying vec2 v_open;       // open sky, the great light
 varying vec3 v_own;        // glow, sway, gloss
 varying vec3 v_way;        // where the lamplight comes from, in view space
+varying vec3 v_up;
 varying float v_ao;
 varying float v_gloss;
 
@@ -52,7 +55,8 @@ vec3 perturbed(vec3 n, vec3 p, vec2 uv, vec2 r) {
 vec3 lamps(vec3 n_soft, vec3 n_fine) {
 	vec3 way = normalize(v_way);
 	float detail = clamp(1.0 + (dot(n_fine, way) - dot(n_soft, way)) * 1.5, 0.3, 1.9);
-	return (v_lamps * lamp_light + v_open.y * great_light) * detail + floor_light * (1.0 - 0.7 * v_open.x);
+	return (v_lamps * lamp_light + v_open.y * great_light) * detail + floor_light * (1.0 - 0.7 * v_open.x)
+			+ room_light * (0.75 + 0.45 * dot(n_fine, v_up)) * (1.0 - smoothstep(0.04, 0.26, v_open.x));
 }
 
 // Sun and moon, by the same two soft bands as the rest of the world; a room
@@ -81,4 +85,5 @@ void light() {
 	v_lamps *= mix(1.0, street_gain, smoothstep(0.22, 0.50, CUSTOM0.a)); \
 	v_open = vec2(CUSTOM0.a * CUSTOM0.a, pow(CUSTOM1.r * CUSTOM1.r * LMAX + 0.0002, 0.7)); \
 	v_own = vec3(CUSTOM2.r, CUSTOM2.g, CUSTOM2.b * 2.0); \
+	v_up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz; \
 	v_way = (VIEW_MATRIX * MODEL_MATRIX * vec4(unoct(CUSTOM1.zw), 0.0)).xyz;

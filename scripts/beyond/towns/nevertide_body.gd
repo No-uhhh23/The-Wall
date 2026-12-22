@@ -12,6 +12,8 @@ var _sea := false
 
 
 func _dress() -> void:
+	for m in mats:
+		m.set_shader_parameter("room_light", Vector3(0.30, 0.22, 0.16))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(156, 156)
 	plane.subdivide_width = 90
@@ -22,6 +24,18 @@ func _dress() -> void:
 	_tide.name = "Tide"
 	add_child(_tide)
 	_fish = [swimmers("Shoal", 70, Vector2(0.25, 0.8), Vector2(6, 48), Vector2(0.4, 1.6), 3), swimmers("Big", 7, Vector2(2.5, 6.0), Vector2(20, 60), Vector2(0.9, 4.5), 9), swimmers("Old", 1, Vector2(19, 19), Vector2(58, 58), Vector2(9.0, 9.0), 21, true)]
+	var sand := PlaneMesh.new()
+	sand.size = Vector2(120, 120)
+	sand.subdivide_width = 59
+	sand.subdivide_depth = 59
+	var tm := ShaderMaterial.new()
+	tm.shader = preload("res://art/shaders/town_tracks.gdshader")
+	tm.set_shader_parameter("tracks", preload("res://art/textures/towns/nevertide_tracks.png"))
+	tm.render_priority = -1
+	var trod := card(sand, tm)
+	trod.name = "Tracks"
+	trod.position.y = 0.04
+	add_child(trod)
 	_beam = Node3D.new()
 	_beam.name = "Beam"
 	_beam.position = v(plan.spots.great_flame[0])

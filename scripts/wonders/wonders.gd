@@ -12,12 +12,13 @@ extends Node3D
 ## Tests: -- --no-wonders skips them, -- --wonders-debug prints where they went.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const PLACES_VERSION := 12
+const PLACES_VERSION := 14
 
 var gen
 var beyond: Node3D
 var player: Node3D
 var spots := {}                 # id -> {xz, yaw, road, gap}
+var small := {}                 # the same for the small things between them (SmallCatalog)
 var made := {}                  # id -> Wonder
 var _busy := false
 var _tick := 0.0
@@ -57,9 +58,22 @@ func choose(world: Node3D, clear: Array) -> void:
 		lines.append(Array(e.pts))
 	spots = await Pace.cached("beyond_wonders", [PLACES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), seen, taken, hash(lines), WonderCatalog.ALL],
 		func() -> Dictionary: return WonderPlaces.choose(gen, lines, seen, taken, gates), "wonders: find places")
+	# Then the small things, wherever the road is still empty. What stands beside it already counts.
+	for id: String in spots:
+		seen.append(spots[id].xz)
+		taken.append([spots[id].xz, float(WonderCatalog.get_def(id).room) + 12.0])
+	var props: Node = world.trails.get_node_or_null("Props")
+	for q: Dictionary in props.props if props else []:
+		taken.append([q.xz, 5.0])
+		if q.kind in ["bones", "cart", "bridge", "poles", "camp"]:
+			seen.append(q.xz)
+	small = await Pace.cached("beyond_small", [PLACES_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.passes_key(), seen, taken, hash(lines), SmallCatalog.ALL, SmallCatalog.APART, SmallCatalog.SAME],
+		func() -> Dictionary: return WonderPlaces.sprinkle(gen, lines, seen, taken, gates), "wonders: small things")
 	if "--wonders-debug" in OS.get_cmdline_user_args():
 		for id: String in spots:
 			print("WONDER ", id, " ", spots[id])
+		for id: String in small:
+			print("SMALL ", id, " ", small[id])
 
 
 ## [Vector2, radius, how far short grass stays away] for the scatter and the grass.
@@ -72,6 +86,8 @@ func clearings() -> Array:
 			var to: Vector2 = spots[id].road - spots[id].xz
 			for k in range(1, int(to.length() / 7.0) + 1):
 				out.append([spots[id].xz + to.normalized() * k * 7.0, 8.0, 0.0])
+	for id: String in small:
+		out.append([small[id].xz, float(SmallCatalog.get_def(id).room) + 1.0, float(SmallCatalog.get_def(id).get("bare", 0.0))])
 	return out
 
 
@@ -91,7 +107,7 @@ func _process(delta: float) -> void:
 		if d < float(w.def.wake):
 			w.awake = true
 			w.tick(delta, d)
-			if d < float(w.def.find) and not w.def.get("roam", false):
+			if d < float(w.def.get("find", 0.0)) and not w.def.get("roam", false):
 				found(w)
 		elif w.awake:
 			w.awake = false
@@ -108,6 +124,16 @@ func _process(delta: float) -> void:
 		if (spots[id].xz as Vector2).distance_to(Vector2(p.x, p.z)) < reach:
 			await _make(id)
 			return
+	for id: String in small:
+		var away := (small[id].xz as Vector2).distance_to(Vector2(p.x, p.z))
+		var reach := maxf(float(SmallCatalog.get_def(id).get("far", 0.0)), 230.0)
+		if made.has(id):
+			if away > reach + 90.0:          # there are many of these: gone again when you are
+				made[id].queue_free()
+				made.erase(id)
+		elif away < reach and (small[id].xz.y >= -BeyondWorldGen.HALF or beyond.north_ready):
+			await _make(id)
+			return
 	if WorldTime.night_amount() > 0.3 and not "--no-wonders" in OS.get_cmdline_user_args():
 		for d: Dictionary in WonderCatalog.ALL:
 			if d.get("roam", false) and not made.has(d.id):
@@ -118,24 +144,28 @@ func _process(delta: float) -> void:
 ## Builds one now (tests call this directly).
 func _make(id: String) -> Wonder:
 	_busy = true
-	var d := WonderCatalog.get_def(id)
-	var w: Wonder = load("res://scripts/wonders/kinds/%s.gd" % d.script).new()
+	var little := small.has(id)
+	var d := SmallCatalog.get_def(id) if little else WonderCatalog.get_def(id)
+	var w: Wonder = load("res://scripts/wonders/%s/%s.gd" % ["small" if little else "kinds", d.script]).new()
+	if little:
+		(w as SmallWonder).turn_of = int(id.get_slice("#", 1))
 	w.id = id
 	w.def = d
 	w.gen = gen
 	w.beyond = beyond
 	w.player = player
-	w.name = (d.name as String).replace(" ", "").replace("'", "")
+	w.name = (d.get("name", (d.script as String).capitalize() + str(small.keys().find(id))) as String).replace(" ", "").replace("'", "")
 	w.rng.seed = hash(id) ^ BeyondWorldGen.SEED
 	made[id] = w
 	add_child(w)
-	if spots.has(id):
-		var s: Dictionary = spots[id]
+	if spots.has(id) or little:
+		var s: Dictionary = small[id] if little else spots[id]
 		w.spot_info = s
 		w.biome = gen.biome_at(s.xz.x, s.xz.y)
 		w.global_position = Vector3(s.xz.x, gen.height_at(s.xz.x, s.xz.y), s.xz.y)
 		w.rotation.y = s.yaw
-		w.add_to_group("wonders")
+		if not little:
+			w.add_to_group("wonders")
 		w.add_to_group("beyond_wonders")
 	# Read its sculpts from disk on a thread first.
 	var wait: Array = d.get("models", []).map(func(n: String) -> String: return Wonder.DIR % n)

@@ -7,46 +7,59 @@ const ADVENTURER := preload("res://scenes/characters/adventurer.tscn")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 
 ## key: [class (build), hair style, hair, eyes, skin 0-4, beard, height, clothes]
+## Clothes: pieces of armour worn over everything, then for those with a trade
+## their work clothes and which of the town's DYES. Only guards, the Captain and
+## Nine go in armour alone.
 ## Hair styles: VrmBody.HAIR_STYLES. Faces are always bare.
 const LOOKS := {
 	# Stillreed: undyed cloth, moss and bark, nothing that rings.
-	"oona": ["life", 2, Color(0.72, 0.72, 0.68), Color(0.40, 0.52, 0.42), 1, 0, 0.94, ["pilgrim_chest", "pilgrim_legs", "pilgrim_feet", "thornbark_hands"]],
-	"hesk": ["shadow", 8, Color(0.52, 0.50, 0.46), Color(0.44, 0.44, 0.40), 0, 3, 1.02, ["listener_chest", "listener_legs", "pilgrim_feet"]],
-	"tilly": ["water", 4, Color(0.62, 0.42, 0.20), Color(0.36, 0.62, 0.60), 1, 0, 0.95, ["thornbark_chest", "traveler_legs", "pilgrim_feet"]],
-	"ferrin": ["metal", 9, Color(0.20, 0.17, 0.12), Color(0.32, 0.48, 0.38), 2, 1, 1.05, ["crowfoot_chest", "crowfoot_legs", "crowfoot_feet", "crowfoot_hands"]],
-	"marl": ["dragon", 3, Color(0.24, 0.16, 0.10), Color(0.42, 0.32, 0.20), 3, 2, 1.0, ["pilgrim_chest", "crowfoot_legs", "pilgrim_feet"]],
-	"nessa": ["shadow", 0, Color(0.12, 0.10, 0.10), Color(0.50, 0.42, 0.24), 3, 0, 0.99, ["traveler_chest", "thornbark_legs", "traveler_feet"]],
-	"dob": ["life", 7, Color(0.66, 0.62, 0.50), Color(0.52, 0.70, 0.40), 1, 3, 0.95, ["listener_chest", "pilgrim_legs", "pilgrim_feet"]],
-	"wyn": ["life", 3, Color(0.46, 0.27, 0.14), Color(0.42, 0.30, 0.20), 2, 0, 0.98, ["pilgrim_chest", "traveler_legs", "pilgrim_feet"]],
+	"oona": ["life", 2, Color(0.72, 0.72, 0.68), Color(0.40, 0.52, 0.42), 1, 0, 0.94, ["thornbark_hands"], "folk_gown", 0],
+	"hesk": ["shadow", 8, Color(0.52, 0.50, 0.46), Color(0.44, 0.44, 0.40), 0, 3, 1.02, [], "folk_coat", 3],
+	"tilly": ["water", 4, Color(0.62, 0.42, 0.20), Color(0.36, 0.62, 0.60), 1, 0, 0.95, ["thornbark_hands"], "folk_vest", 2],
+	"ferrin": ["metal", 9, Color(0.20, 0.17, 0.12), Color(0.32, 0.48, 0.38), 2, 1, 1.05, ["crowfoot_feet"], "folk_vest", 1],
+	"marl": ["dragon", 3, Color(0.24, 0.16, 0.10), Color(0.42, 0.32, 0.20), 3, 2, 1.0, [], "folk_smith", 4],
+	"nessa": ["shadow", 0, Color(0.12, 0.10, 0.10), Color(0.50, 0.42, 0.24), 3, 0, 0.99, ["traveler_feet"], "folk_coat", 4],
+	"dob": ["life", 7, Color(0.66, 0.62, 0.50), Color(0.52, 0.70, 0.40), 1, 3, 0.95, [], "folk_coat", 2],
+	"wyn": ["life", 3, Color(0.46, 0.27, 0.14), Color(0.42, 0.30, 0.20), 2, 0, 0.98, [], "folk_gown", 3],
 	# Candlewake: black iron, soot-dark leather, a warm edge here and there.
 	"edda": ["metal", 0, Color(0.42, 0.40, 0.40), Color(0.60, 0.46, 0.22), 1, 0, 1.04, ["wallwarden_chest", "bogiron_legs", "wallwarden_feet", "bogiron_hands"]],
-	"osk": ["dragon", 4, Color(0.80, 0.78, 0.72), Color(0.48, 0.36, 0.20), 1, 3, 0.96, ["gravewatch_chest", "gravewatch_legs", "traveler_feet", "traveler_hands"]],
-	"mirren": ["life", 1, Color(0.70, 0.36, 0.12), Color(0.66, 0.48, 0.18), 2, 0, 1.0, ["outrider_chest", "traveler_legs", "outrider_feet", "traveler_hands"]],
-	"jonah": ["shadow", 2, Color(0.10, 0.10, 0.12), Color(0.78, 0.80, 0.84), 0, 0, 1.02, ["gravewatch_chest", "crowfoot_legs", "gravewatch_feet"]],
-	"petra": ["dragon", 2, Color(0.34, 0.12, 0.07), Color(0.52, 0.34, 0.16), 3, 0, 1.05, ["wyrmscale_chest", "bogiron_legs", "bogiron_feet", "bogiron_hands"]],
-	"lumen": ["water", 3, Color(0.90, 0.86, 0.76), Color(0.46, 0.54, 0.70), 0, 0, 0.98, ["listener_chest", "listener_legs", "pilgrim_feet"]],
-	"hob": ["dragon", 5, Color(0.46, 0.20, 0.10), Color(0.36, 0.28, 0.18), 2, 2, 1.0, ["traveler_chest", "bogiron_legs", "traveler_feet"]],
+	"osk": ["dragon", 4, Color(0.80, 0.78, 0.72), Color(0.48, 0.36, 0.20), 1, 3, 0.96, ["traveler_hands"], "folk_coat", 3],
+	"mirren": ["life", 1, Color(0.70, 0.36, 0.12), Color(0.66, 0.48, 0.18), 2, 0, 1.0, ["traveler_hands"], "folk_smith", 2],
+	"jonah": ["shadow", 2, Color(0.10, 0.10, 0.12), Color(0.78, 0.80, 0.84), 0, 0, 1.02, ["gravewatch_feet"], "folk_coat", 1],
+	"petra": ["dragon", 2, Color(0.34, 0.12, 0.07), Color(0.52, 0.34, 0.16), 3, 0, 1.05, ["bogiron_hands"], "folk_smith", 4],
+	"lumen": ["water", 3, Color(0.90, 0.86, 0.76), Color(0.46, 0.54, 0.70), 0, 0, 0.98, [], "folk_gown", 0],
+	"hob": ["dragon", 5, Color(0.46, 0.20, 0.10), Color(0.36, 0.28, 0.18), 2, 2, 1.0, [], "folk_smith", 3],
 	"pike": ["metal", 0, Color(0.56, 0.38, 0.18), Color(0.34, 0.50, 0.64), 1, 0, 1.03, ["bogiron_chest", "outrider_legs", "bogiron_feet", "outrider_hands"]],
 	# Nevertide: ship's blues and corals, scale and salt.
 	"ysabeau": ["water", 4, Color(0.74, 0.76, 0.80), Color(0.30, 0.56, 0.66), 2, 0, 1.03, ["tidescale_chest", "outrider_legs", "tidescale_feet", "traveler_hands"]],
-	"dacre": ["shadow", 5, Color(0.10, 0.09, 0.08), Color(0.36, 0.30, 0.22), 4, 1, 1.0, ["tollkeeper_chest", "tollkeeper_legs", "traveler_feet"]],
-	"barnaby": ["metal", 7, Color(0.86, 0.86, 0.84), Color(0.36, 0.52, 0.62), 2, 3, 0.95, ["traveler_chest", "crowfoot_legs", "bogiron_feet", "traveler_hands"]],
-	"coralie": ["dragon", 1, Color(0.86, 0.38, 0.24), Color(0.22, 0.62, 0.60), 2, 0, 0.97, ["outrider_chest", "tidescale_legs", "outrider_feet"]],
-	"zuri": ["shadow", 2, Color(0.07, 0.06, 0.06), Color(0.44, 0.26, 0.14), 4, 0, 1.04, ["tollkeeper_chest", "traveler_legs", "outrider_feet"]],
-	"tobias": ["dragon", 6, Color(0.30, 0.16, 0.09), Color(0.32, 0.44, 0.34), 3, 2, 1.01, ["pilgrim_chest", "traveler_legs", "traveler_feet"]],
-	"ilario": ["water", 9, Color(0.36, 0.32, 0.30), Color(0.44, 0.36, 0.22), 2, 1, 1.04, ["stormcrag_chest", "tollkeeper_legs", "tollkeeper_feet"]],
+	"dacre": ["shadow", 5, Color(0.10, 0.09, 0.08), Color(0.36, 0.30, 0.22), 4, 1, 1.0, ["tollkeeper_feet"], "folk_vest", 1],
+	"barnaby": ["metal", 7, Color(0.86, 0.86, 0.84), Color(0.36, 0.52, 0.62), 2, 3, 0.95, [], "folk_coat", 1],
+	"coralie": ["dragon", 1, Color(0.86, 0.38, 0.24), Color(0.22, 0.62, 0.60), 2, 0, 0.97, ["outrider_feet"], "folk_vest", 0],
+	"zuri": ["shadow", 2, Color(0.07, 0.06, 0.06), Color(0.44, 0.26, 0.14), 4, 0, 1.04, [], "folk_gown", 0],
+	"tobias": ["dragon", 6, Color(0.30, 0.16, 0.09), Color(0.32, 0.44, 0.34), 3, 2, 1.01, [], "folk_smith", 3],
+	"ilario": ["water", 9, Color(0.36, 0.32, 0.30), Color(0.44, 0.36, 0.22), 2, 1, 1.04, ["tollkeeper_feet"], "folk_coat", 2],
 	"nine": ["water", 3, Color(0.34, 0.46, 0.50), Color(0.56, 0.86, 0.90), 0, 0, 0.98, ["tidescale_chest", "pilgrim_legs"]],
 }
 
 ## Those who only live here, going about: what they are called, their clothes.
 const WALKERS := {
-	"stillreed": {"n": 12, "night": 3, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]},
-		"sets": ["pilgrim", "listener", "thornbark", "crowfoot"]},
-	"candlewake": {"n": 13, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
+	"stillreed": {"n": 10, "night": 3, "pace": 1.15, "names": {"female": ["A Weaver", "A Reedcutter", "A Moss-layer"], "male": ["A Reedcutter", "An Eel-man", "A Weaver"]}},
+	"candlewake": {"n": 11, "night": 9, "pace": 1.6, "names": {"female": ["A Lampwright", "A Brickmaker", "One of the Watch"], "male": ["A Wick-cutter", "A Kiln-hand", "One of the Watch"]},
 		"sets": ["bogiron", "gravewatch", "outrider", "traveler"]},
-	"nevertide": {"n": 8, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]},
-		"sets": ["traveler", "tidescale", "tollkeeper", "outrider"]},
+	"nevertide": {"n": 6, "night": 0, "pace": 1.5, "names": {"female": ["A Deckhand", "A Netmender", "A Rigger"], "male": ["A Deckhand", "A Caulker", "A Rigger"]}},
 }
+
+## What a town's wool is dyed with, from the few pots it has.
+const DYES := {
+	"stillreed": [Color("647045"), Color("5f6f46"), Color("74703d"), Color("847c5d"), Color("556250"), Color("614d2f")],      # moss, rush, peat
+	"candlewake": [Color("95886d"), Color("4a4341"), Color("726551"), Color("6c594a"), Color("653628"), Color("7c7265")],     # undyed, soot, brick
+	"nevertide": [Color("a16451"), Color("45737e"), Color("335468"), Color("a3876d"), Color("8b4e45"), Color("638782")],      # faded coral, sea blue, sand
+}
+## Trades that want an apron, by what somebody is called; everybody else takes what comes.
+const APRON := ["A Kiln-hand", "A Brickmaker", "A Moulder", "A Candle-dipper", "A Ship's Cook", "A Shipwright", "A Caulker", "An Eel-man", "An Eel-fisher"]
+const GARBS := {"male": ["folk_vest", "folk_vest", "folk_coat"], "female": ["folk_gown", "folk_gown", "folk_vest", "folk_coat"]}
+## Whoever stands guard keeps their iron on.
+const GUARDS := ["One of the Watch"]
 
 ## Food and light made here and nowhere else.
 const GOODS := {
@@ -109,6 +122,8 @@ static func named(town: String, key: String) -> Adventurer:
 	a.name = "Town_" + key
 	a.set_meta("person", key)
 	a.set_meta("wear", l[7])
+	if l.size() > 8:
+		a.set_meta("garb", [l[8], DYES[town][l[9]]])
 	return a
 
 
@@ -122,11 +137,48 @@ static func walker(town: String, i: int) -> Adventurer:
 	var a := _body(town, w.names[sex][rng.randi() % 3], sex, ["life", "metal", "water", "dragon", "shadow"][rng.randi() % 5], rng.randf_range(20.0, 66.0),
 		{"hair_style": rng.randi() % 5 if sex == "female" else [0, 2, 3, 4, 5, 7, 9, 10][rng.randi() % 8], "hair_color": hair, "skin": rng.randi() % 5, "height": rng.randf_range(0.94, 1.06)})
 	a.name = "Townsfolk_%d" % i
-	var wear := []
-	for slot: String in ["chest", "legs", "feet", "hands"]:
-		if slot != "hands" or rng.randf() < 0.5:
-			wear.append("%s_%s" % [w.sets[rng.randi() % w.sets.size()], slot])
-	a.set_meta("wear", wear)
+	if a.display_name in GUARDS:
+		var wear := []
+		for slot: String in ["chest", "legs", "feet", "hands"]:
+			if slot != "hands" or rng.randf() < 0.5:
+				wear.append("%s_%s" % [w.sets[rng.randi() % w.sets.size()], slot])
+		a.set_meta("wear", wear)
+	else:
+		_work_clothes(a, town, rng.randi())
+	return a
+
+
+static func _work_clothes(a: Adventurer, town: String, draw: int) -> void:
+	var pool: Array = GARBS[a.sex]
+	a.set_meta("wear", [])
+	a.set_meta("garb", ["folk_smith" if a.display_name in APRON else pool[draw % pool.size()], DYES[town][(draw / 16) % DYES[town].size()]])
+
+
+## Somebody at a place of work (TownWork), and the young ones who run errands.
+static func worker(town: String, i: int, kind: String) -> Adventurer:
+	var a := walker(town, 100 + i)
+	a.name = "Work_%d" % i
+	var called: Dictionary = {"sleep": "Asleep", "dip": "A Candle-dipper", "press": "A Moulder", "weave": "A Weaver", "fish": "A Night-angler" if town == "nevertide" else "An Eel-fisher", "sew": "A Sailmaker", "hammer": "A Shipwright", "stir": "A Ship's Cook"}
+	a.display_name = called.get(kind, a.display_name)
+	if kind in ["sweep", "lap"] and a.display_name in GUARDS:
+		a.display_name = "A Wick-cutter"
+	if not a.display_name in GUARDS:
+		_work_clothes(a, town, hash("%s clothes %d" % [town, i]))
+		if kind in ["sit", "lap"] and a.get_meta("garb")[0] == "folk_smith":
+			a.get_meta("garb")[0] = "folk_vest"         # leather doesn't fold over a knee
+	return a
+
+
+static func apprentice(town: String, i: int) -> Adventurer:
+	var a := walker(town, 200 + i)
+	a.name = "Apprentice_%d" % i
+	a.display_name = "An Apprentice"
+	_work_clothes(a, town, hash("%s young %d" % [town, i]))
+	a.set_meta("age", 16.0)
+	var f: Dictionary = a.get_meta("features")
+	f["height"] = 0.84 + 0.03 * (i % 2)
+	f["beard"] = 0
+	a.walk_speed = WALKERS[town].pace * 1.7
 	return a
 
 
@@ -145,4 +197,7 @@ static func _body(town: String, who: String, sex: String, cls: String, age: floa
 
 
 static func dress(a: Adventurer) -> void:
+	if a.has_meta("garb") and a.look:
+		a.look.set_cloak_visible(false)
+		a.look.set_garb(a.get_meta("garb")[0], a.get_meta("garb")[1])
 	Wardrobe.dress(a, a.get_meta("wear"))

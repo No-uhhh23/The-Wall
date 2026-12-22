@@ -88,7 +88,7 @@ def jar(k, p, s=1., hang_=.5, power=10., tint=None, lit=True):
     """Marsh-glow in a jar: thick green glass, a cloth cap, a cord. Its foot at p."""
     c = A(tint if tint is not None else k.pick([(.44, .60, .42), (.50, .60, .34), (.36, .60, .50)]))
     with k.at(p, k.u(0, 360), scale=s):
-        k.lathe([(0, 0), (.07, 0), (.105, .03), (.115, .10), (.105, .18), (.07, .23), (.065, .25)], 'glaze', 9, c, emit=.85 if lit else .06, wob=.03); k.lathe([(.075, .235), (.085, .25), (.082, .275), (.04, .30), (0, .305)], 'linen', 9, (.36, .32, .24), wob=.08); k.lash((0, .242, 0), (0, 1, 0), .072, .03, tint=ROPE) if k.coarse >= 1 else None
+        k.lathe([(0, 0), (.07, 0), (.105, .03), (.115, .10), (.105, .18), (.07, .23), (.065, .25)], 'glaze', 16, c, emit=.85 if lit else .06, wob=.03); k.lathe([(.075, .235), (.085, .25), (.082, .275), (.04, .30), (0, .305)], 'linen', 9, (.36, .32, .24), wob=.08); k.lash((0, .242, 0), (0, 1, 0), .072, .03, tint=ROPE) if k.coarse >= 1 else None
         if hang_: k.tube([(0, .29, 0), (0, .29 + hang_ / s, 0)], .008, 'rope', 4, n=2, tint=ROPE)
         if lit and power: k.lamp((0, .12, 0), GLOW, power, size=.10)
 
@@ -397,7 +397,7 @@ def eel_house(k):
         F = F[alive]; N = P[F].mean(1) - np.stack([0 * F[:, 0], np.full(len(F), cy), P[F].mean(1)[:, 2]], 1); a = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); fl = (a * N).sum() < 0
         k.add(P, F, uv(q, z).reshape(-1, 2), 'reed', tone(P, q.ravel(), z.ravel()) * (1.1 if ins else 1.), flip=bool(fl != ins), crease=60., shift=False)
     P = f(0., 0.)(*np.meshgrid(np.linspace(-np.pi, np.pi, 17), np.linspace(-Z, 7.2, 12))); 
-    for w in wins: hoop(k, lambda s_, z: f(.05, 0.)(s_ / 2.7, z), w, .055, PALE); L = A(w.line); c = L[:-1].mean(0); Q = np.vstack([[c], L]); R_ = f(-.05, 0.)(Q[:, 0] / 2.7, Q[:, 1]); [k.add(R_, np.stack([np.zeros(24, int), np.arange(1, 25), np.arange(2, 26)], 1), Q, 'parchment', (.5, .56, .42), emit=.35, flip=fl, crease=80.) for fl in (False, True)]
+    for w in wins: hoop(k, lambda s_, z: f(.05, 0.)(s_ / 2.7, z), w, .055, PALE); L = A(w.line); c = L[:-1].mean(0); Q = np.vstack([[c], L]); R_ = f(-.05, 0.)(Q[:, 0] / 2.7, Q[:, 1]); [k.add(R_, np.stack([np.zeros(24, int), np.arange(1, 25), np.arange(2, 26)], 1), Q, 'parchment', (.5, .56, .42), emit=.35, flip=fl, crease=80.) for fl in (False, True)]; V = np.vstack([c + (L - c) * .90, c + (L - c) * 1.35, c + (L - c) * 1.8]); m = len(L); O_ = np.vstack([f(o_, -.5)(q_[:, 0] / 2.7, q_[:, 1]) for o_, q_ in zip((-.17, -.27, -.20), np.split(V, 3))]); [k.add(O_, np.array([t for j in range(2) for i in range(m) for q_ in [(i + j * m, (i + 1) % m + j * m, (i + 1) % m + (j + 1) * m, i + (j + 1) * m)] for t in (q_[:3], (q_[0], q_[2], q_[3]))]), V, 'reed', PALE, flip=fl, crease=80.) for fl in (False, True)]      # a plaited collar over the cut ends
     for z in (-7.4, -4.8, -2.2, .4, 3.0, 5.4):                                                  # hoops, and the legs it stands on
         u = np.linspace(0, TAU, 41); k.tube(f(.07, 0.)(u, np.full(41, z)), .075, 'bark', 7, n=41, tint=A(OLD) * .9, caps=False)
         for sg in (-1, 1): k.post((sg * 2.2, WATER - 1.2, z), (sg * float(prof(z)) * .98, cy + float(lift(z)) + .2, z), .13, tint=OLD)
@@ -580,13 +580,29 @@ def water(k):
     [pads(k, (np.sin(u) * 9.6, 0, np.cos(u) * 9.6), 6, 1.1) for u in (.8, 2.9, 4.6)]
     # stages off the ring where work is done, and gardens that float beside the walks
     away = [np.arctan2(h[0], h[1]) for h in H.values()] + [np.pi, np.arctan2(-16., -7.5), np.arctan2(15., -3.), np.arctan2(9.8, 9.8), np.arctan2(-12., 7.6), np.arctan2(-13.6, 4.), np.arctan2(-10.7, 10.3)]; i = 0
+    def stage(x_, z_, yaw_, i):
+        """A platform off a walk where one person works; local +z looks out over the water."""
+        with k.at((x_, 0, z_), yaw_):
+            k.boards(lambda x, z: abs(x) < 1.5 and abs(z) < 1.05, (-1.5, -1.1), (1.5, 1.1), DECK, .26, 'oldwood', OLD, 'x', .06, step=1.2); k.slab((-1.5, DECK - .25, -1.3), (1.5, DECK, 1.05), 'bridge'); [k.post((x, WATER - 1.2, z), (x, DECK + h_, z), .09, tint=OLD) for x, z, h_ in ((-1.42, .95, 2.1), (1.42, .95, 2.1), (-1.42, -.9, .1), (1.42, -.9, .1))]
+            i % 2 and yard.wash(k, (-1.42, DECK + 2.0, .95), (1.42, DECK + 2.0, .95), [GREEN, RUST, PALE, (.40, .42, .46)], .10, long=(.4, .8)); i % 2 or [bundle(k, (x, DECK + 1.95, .95), 1.0, .07, 90, tint=k.pick([REED, PALE])) for x in (-.9, 0, .9)]
+            kind = ('weave', 'lap', 'fish', 'weave', 'lap', 'sleep')[i % 6]
+            if kind == 'weave':                                            # a standing loom, a cloth half done, a stool before it
+                with k.at((-.72, DECK, .05), 90):
+                    [k.post((x, 0, 0), (x * .96, 1.55, -.10), .035, tint=OLD, solid=False) for x in (-.62, .62)]; [k.tube([(-.72, y, -.06 * y), (.72, y, -.06 * y)], .03, 'bark', 6, n=2, tint=OLD) for y in (.32, 1.48)]; [k.line((x, .32, .0), (x, 1.48, -.08), .005, n=2, tint=PALE) for x in np.linspace(-.54, .54, 22)]
+                    u, v = np.meshgrid(np.linspace(-1, 1, 15), np.linspace(0, 1, 8))
+                    for q in range(5): t = k.pick([GREEN, RUST, PALE, (.26, .36, .42), (.45, .33, .16)]); k.sheet(np.stack([u * .55, .34 + (q + v) * .115 + (q == 4) * v * .03 * np.sin(u * 6), .012 * np.sin(u * 30 + q) - .02], -1), 'linen', tint=A(t) * k.u(.85, 1.1), thick=.012)
+                k.stool((.02, DECK, .05), .40, .18, tint=OLD); yard.post(k, 'weave', (.0, DECK, .05), -90); pot(k, (.2, DECK, .72), .2, .24); [k.ball((.2 + a, DECK + .25, .72 + b), .075, 'linen', 1, t) for a, b, t in ((-.07, 0, RUST), (.07, .03, GREEN), (0, -.08, (.26, .36, .42)))]; clutter(k, (1.05, DECK, .5), 180, 2)
+            elif kind == 'lap':
+                k.stool((0, DECK, -.05), .40, .19, tint=OLD); yard.post(k, 'lap', (0, DECK, -.05), 180 + k.u(-25, 25)); [bundle(k, (x, DECK, .55), 1.5, .11, up_=True, tint=k.pick([REED, PALE, GREEN])) for x in (.62, .86, 1.1)]; trap(k, (-.85, DECK + .02, .3), 20, .8); trap(k, (-.7, DECK + .02, -.45), 70, .7)
+            elif kind == 'fish': yard.post(k, 'fish', (.1, DECK, .55), 0); pot(k, (.75, DECK, .5), .2, .3, True); trap(k, (-.85, DECK + .02, .4), 10, .8); k.coil((.7, DECK, -.1), .16, 4)
+            else: yard.bedding(k, (0, DECK, .15), 90, GREEN, y=.0); yard.post(k, 'sleep', (0, DECK + .12, .15), 90); clutter(k, (-1.1, DECK, .75), 180, 3)
+            k.box((-1.3, DECK, .75), (1.3, DECK + .5, 1.0))
     for u in np.arange(.12, TAU, .11):
         if min(abs((u - v + np.pi) % TAU - np.pi) for v in away) < .155 or (i and u - last < .34): continue
-        last = u; i += 1
-        with k.at((np.sin(u) * 15.0, 0, np.cos(u) * 15.0), np.degrees(u)):
-            k.boards(lambda x, z: abs(x) < 1.5 and abs(z) < 1.05, (-1.5, -1.1), (1.5, 1.1), DECK, .26, 'oldwood', OLD, 'x', .06, step=1.2); k.slab((-1.5, DECK - .25, -1.3), (1.5, DECK, 1.05), 'bridge'); [k.post((x, WATER - 1.2, z), (x, DECK + h_, z), .09, tint=OLD) for x, z, h_ in ((-1.42, .95, 2.1), (1.42, .95, 2.1), (-1.42, -.9, .1), (1.42, -.9, .1))]
-            clutter(k, (-.8, DECK, .45), 180, i); clutter(k, (.75, DECK, .5), 180, i + 3 + (i % 2)); k.box((-1.3, DECK, .25), (1.3, DECK + .5, .9)); i % 2 and yard.wash(k, (-1.42, DECK + 2.0, .95), (1.42, DECK + 2.0, .95), [GREEN, RUST, PALE, (.40, .42, .46)], .10, long=(.4, .8)); i % 2 or [bundle(k, (x, DECK + 1.95, .95), 1.0, .07, 90, tint=k.pick([REED, PALE])) for x in (-.9, 0, .9)]
-    for x, z, y in ((-4.6, -20.5, 15), (4.4, -34., -10), (-5.2, -36, 8), (5.2, -18.6, 70), (20.5, -1.5, 25), (-20, -8.5, -30), (-9., 19.8, 60), (12.6, 20, -40), (27.5, 2.6, 5)):
+        last = u; stage(np.sin(u) * 15.0, np.cos(u) * 15.0, np.degrees(u), i); i += 1
+    print('stages on the ring', i)
+    for x, z, y, q in ((2.75, -29.5, 90, 0), (-3.55, -26.5, -90, 1), (3.0, -23., 90, 4), (-3.0, -33.8, -90, 2)): stage(x, z, y, q)
+    for x, z, y in ((-4.6, -20.5, 15), (4.6, -35.5, -10), (-5.6, -38.6, 8), (5.2, -18.6, 70), (20.5, -1.5, 25), (-20, -8.5, -30), (-9., 19.8, 60), (12.6, 20, -40), (27.5, 2.6, 5)):
         with k.at((x, WATER + .10, z), y, k.u(-2, 2), k.u(-2, 2)): [k.tube([(-1.5, .0, q), (1.5, .0, q)], .13, 'reed', 8, n=2, tint=REED) for q in np.linspace(-.75, .75, 6)]; [k.lash((q, 0, e_), (1, 0, 0), .14, .16, tint=ROPE) for q in (-1.2, 1.2) for e_ in (-.75, .75)]; yard.bed(k, (0, .10, 0), 0, 2.5, 1.25, kind=2 if k.u(0, 1) < .3 else 0)
 
 

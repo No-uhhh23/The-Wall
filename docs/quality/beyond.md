@@ -6,31 +6,31 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ruins of Caer Vel | todo | | good by day; dark windows and gate at night |
-| Hollowmere Keep | todo | | good by day; dark windows and gate at night; stones too contrasty |
-| Duskhold | todo | | good, day and night |
-| Thornwatch | todo | | good by day; dark windows and gate at night; stones too contrasty |
-| Frostfang Citadel | todo | | good by day; dark windows and gate at night |
-| Sunscar Bastion | todo | | good by day; dark windows and gate at night |
+| Ruins of Caer Vel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Hollowmere Keep | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Duskhold | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Thornwatch | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Frostfang Citadel | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
+| Sunscar Bastion | review | lit windows, gate fires in its own colour, calmer stone, damp foot | good, day and night |
 | Castle rooms, chapel and crypts | todo | | |
 
 ## Landmarks
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Beacon of Aster | todo | | fix: flat panes close up, cut into the grass |
+| Beacon of Aster | review | new crystals, broken rock and rubble, young crystals, worn ring | good |
 | The Elder Tree | todo | | good |
 | The Drowned Temple | todo | | good |
-| The Geode Crown | todo | | good; floor edge cut off |
+| The Geode Crown | review | floor breaks up and sinks at the rim | good |
 | The Ember Forge | todo | | good |
 | The Sunken Colossus | todo | | good |
 | The Frozen Falls | todo | | good |
 | The Giant's Stair | todo | | |
-| Millbrook | todo | | houses good; fix: bare lawn, no paths |
+| Millbrook | review | grass to the walls, paths door to well to mill | good |
 | The Sunscar Arch | todo | | good from afar |
-| Titan's Ribs | todo | | good; bare lawn |
-| The Old Circle | todo | | stones good; fix: bare lawn |
-| The Watchers | todo | | good |
+| Titan's Ribs | review | grass to the bones, a faint path | good |
+| The Old Circle | review | grass, a trodden ring | good |
+| The Watchers | review | grass, a trodden ring | good |
 | The Wall seen from beyond | review | broken crags, storm with depth by day, dark at night | good; storm band too flat by day |
 
 ## Small places

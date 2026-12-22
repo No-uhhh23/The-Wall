@@ -233,7 +233,7 @@ class TownKit(Kit):
         if solid and r > .05: s.pole(a, b, r)
 
     def pole(s, a, b, r):
-        a, b = A(a), A(b); R = ring(6, r); d = unit(b - a); x = unit(np.cross(d, [.3, .1, 1.])); z = np.cross(x, d); P = np.vstack([a + R[:, :1] * x + R[:, 2:] * z, b + R[:, :1] * x + R[:, 2:] * z]); s.solid(P, quads(2, 6, True), 'wood')
+        a, b = A(a), A(b); s.poles = getattr(s, 'poles', []) + [(s.w(a), s.w(b), r)]; R = ring(6, r); d = unit(b - a); x = unit(np.cross(d, [.3, .1, 1.])); z = np.cross(x, d); P = np.vstack([a + R[:, :1] * x + R[:, 2:] * z, b + R[:, :1] * x + R[:, 2:] * z]); s.solid(P, quads(2, 6, True), 'wood')
 
     def line(s, a, b, r=.016, sag=.0, mat='rope', n=9, tint=NEUTRAL, **kw):
         """A rope hanging from a to b."""
@@ -244,11 +244,13 @@ class TownKit(Kit):
         axis = unit(A(axis)); x = unit(np.cross(axis, [.31, .2, .93])); z = np.cross(axis, x); t = np.linspace(0, 1, 40)[:, None]; a = t * TAU * max(3, round(h / .035))
         s.tube(A(p) + axis * (t - .5) * h + (x * np.cos(a) + z * np.sin(a)) * r * 1.06, .013, mat, 5, n=40, tint=tint)
 
-    def paving(s, inside, lo, hi, size=.42, mat='stone', tints=(NEUTRAL,), y=.02, h=.09, gap=.03, wob=.25, kind='stone'):
-        """Flat stones laid by hand wherever inside(x, z) is true: every one its own shape."""
+    def paving(s, inside, lo, hi, size=.42, mat='stone', tints=(NEUTRAL,), y=.02, h=.09, gap=.03, wob=.25, kind='stone', mix=None):
+        """Flat stones laid by hand wherever inside(x, z) is true: every one its own shape. mix: radii from big to small, for a floor of odd stones."""
         from scipy.spatial import Voronoi
         g = np.random.default_rng(s.seed()); nx, nz = int((hi[0] - lo[0]) / size), int((hi[1] - lo[1]) / size); X, Z = np.meshgrid(np.arange(-1, nx + 2), np.arange(-1, nz + 2)); X = X + .5 * (Z % 2)
-        C = np.stack([lo[0] + X * size, lo[1] + Z * size], -1).reshape(-1, 2) + g.uniform(-wob, wob, (X.size, 2)) * size; V = Voronoi(C); P, F, UV, T, k = [], [], [], [], 0
+        C = np.stack([lo[0] + X * size, lo[1] + Z * size], -1).reshape(-1, 2) + g.uniform(-wob, wob, (X.size, 2)) * size
+        if mix: C = s.scatter(inside, lo, hi, mix, g)
+        V = Voronoi(C); P, F, UV, T, k = [], [], [], [], 0
         for i, reg in enumerate(V.point_region):
             r = V.regions[reg]
             if -1 in r or len(r) < 3 or not inside(*C[i]): continue
@@ -261,6 +263,23 @@ class TownKit(Kit):
             P.append([[c[0], y + lift + .004, c[1]]]); UV.append(c[None]); i0 = k; F.append(quads(2, n, True) + i0); j = np.arange(n); F.append(np.stack([i0 + n + j, i0 + n + (j + 1) % n, np.full(n, i0 + 2 * n)], 1)); k += 2 * n + 1
             T.append(np.broadcast_to(np.clip(A(s.pick(tints)) * g.uniform(.82, 1.16), 0, 1), (2 * n + 1, 3)))
         if P: s.add(np.vstack(P), np.vstack(F)[:, ::-1], np.vstack(UV), mat, np.vstack(T), crease=80., flip=False).floor = True
+
+    def scatter(s, inside, lo, hi, radii, g):
+        """Middles of stones: the big ones thrown down first, smaller ones wherever they still fit."""
+        from scipy.spatial import cKDTree
+        C, R = np.zeros((0, 2)), np.zeros(0); lo, hi = A(lo), A(hi); n = np.ceil((hi - lo) / .5).astype(int); G = np.array([[inside(lo[0] + (i + .5) * .5, lo[1] + (j + .5) * .5) for j in range(n[1])] for i in range(n[0])], bool); D = G.copy()
+        for a in (-2, -1, 0, 1, 2):
+            for b in (-2, -1, 0, 1, 2): D |= np.roll(G, (a, b), (0, 1))
+        U = np.argwhere(D)
+        for i, r in enumerate(radii):
+            c = lo + (U[g.integers(len(U), size=int(len(U) * .25 / (r * r) * (.35 if i < len(radii) - 1 else 1.2)))] + g.uniform(0, 1, (int(len(U) * .25 / (r * r) * (.35 if i < len(radii) - 1 else 1.2)), 2))) * .5
+            if len(C): t = cKDTree(C); c = c[[all(np.hypot(*(C[j] - q)) > R[j] + r for j in t.query_ball_point(q, radii[0] + r)) for q in c]]
+            keep = []; cell = {}
+            for q in c:
+                g_ = tuple((q // (2 * r)).astype(int))
+                if all(np.hypot(*(q - o)) > 2 * r for a in (-1, 0, 1) for b in (-1, 0, 1) for o in cell.get((g_[0] + a, g_[1] + b), ())): cell.setdefault(g_, []).append(q); keep.append(q)
+            if keep: C = np.vstack([C, keep]); R = np.r_[R, np.full(len(keep), r)]
+        return C
 
     def flagfloor(s, r, y=0., mat='stone', tints=(NEUTRAL,), size=.5, cut=None, kind='stone'):
         """A round floor with something to stand on."""
@@ -456,7 +475,8 @@ class TownKit(Kit):
 
     def spill(s, p, r, more, h=.10, mat='wax', tint=NEUTRAL, lobes=2.2, inner=.0, skip=None):
         """What ran out over the ground and set there: thick, one skin, a round lip, fingers where it found a way."""
-        n, m = max(24, int(TAU * (r + more) / .22)), 9; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); q = noise3(C * lobes, s.seed(), 1.) * .5 + .5 + .22 * noise3(C * lobes * 3, s.seed(), 1.); R = r + more * np.clip(q, 0, 1.2) ** 1.6
+        n, m = max(54, int(TAU * (r + more) / .22)), 9; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); q = noise3(C * lobes, s.seed(), 1.) * .5 + .5 + .22 * noise3(C * lobes * 3, s.seed(), 1.); R = r + more * np.clip(q, 0, 1.2) ** 1.6
+        for _ in range(3): R = R * .5 + (np.roll(R, 1) + np.roll(R, -1)) * .25          # wax has no corners
         if skip is not None: R = np.where([skip(np.cos(v), np.sin(v)) for v in a], inner, R)
         t = np.r_[0, np.linspace(.25, .85, m - 5), .93, .975, 1., 1.0]; H = h * np.r_[1.25, np.linspace(1.15, .85, m - 5), .66, .36, 0., -.4]; X = inner + (R[:, None] - inner) * t[None]; P = np.stack([C[:, :1] * X, H[None] * (1 + .12 * noise3(np.stack([C[:, :1] * X, 0 * X, C[:, 2:] * X], -1).reshape(-1, 3), s.seed(), 1.4).reshape(X.shape)), C[:, 2:] * X], -1)
         P[:, -2, 1] = .012; P[:, -1, 1] = -.05; i, j = np.meshgrid(np.arange(n), np.arange(m - 1 + (len(t) - m)), indexing='ij'); k = len(t); i, j = i.ravel(), j.ravel(); a_, b_, c_, d_ = i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1; F = np.vstack([np.stack([a_, b_, c_], 1), np.stack([a_, c_, d_], 1)])

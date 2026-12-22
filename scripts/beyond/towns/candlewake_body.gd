@@ -11,6 +11,8 @@ var _shut: StaticBody3D            # keeps you out of the walled-up house
 
 
 func _dress() -> void:
+	for m in mats:
+		m.set_shader_parameter("room_light", Vector3(0.34, 0.21, 0.14))
 	great_flame = ShaderMaterial.new()
 	great_flame.shader = preload("res://art/shaders/candle_flame.gdshader")
 	var st := SurfaceTool.new()

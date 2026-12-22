@@ -189,6 +189,7 @@ func build(beyond: Node3D) -> void:
 	nodes = _loaded.nodes
 	edges = _loaded.edges
 	_mask = _loaded.mask
+	_wear_paths(beyond)
 	_loaded = {"key": key}
 	_index()
 	_map_edges = []
@@ -210,6 +211,19 @@ func build(beyond: Node3D) -> void:
 	props.name = "Props"
 	add_child(props)
 	props.plan(self)
+
+
+## Where people walk inside a place itself: door to well, round the old
+## stones. A landmark lists them in its "paths" meta: [[local points, wear]].
+## Drawn over the finished mask each time, so no stored network changes.
+func _wear_paths(beyond: Node3D) -> void:
+	for l: Node3D in beyond.get_node("Landmarks").get_children():
+		for path: Array in l.get_meta("paths", []):
+			var pts := PackedVector2Array()
+			for p: Vector2 in path[0]:
+				pts.append(_flat(l.transform * Vector3(p.x, 0, p.y)))
+			for k in pts.size() - 1:
+				_stamp(_mask, pts[k], pts[k + 1], 128 + int(127.0 * float(path[1])))
 
 
 static func _store(d: Dictionary) -> void:
@@ -758,37 +772,40 @@ static func draw_mask(es: Array) -> PackedByteArray:
 		var pts: PackedVector2Array = e.pts
 		var wear: float = e.wear
 		for k in pts.size() - 1:
-			# In texels, so the inner loop stays short.
-			var p := (pts[k] + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
-			var q := (pts[k + 1] + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
-			var pq := q - p
-			var len2 := maxf(pq.length_squared(), 1e-4)
-			var inv_len := 1.0 / sqrt(len2)
 			var lost := smoothstep(-0.42, 0.0, fade.get_noise_2dv(pts[k]))
-			var g := 128 + int(127.0 * clampf(wear * lerpf(0.12 + 0.45 * wear, 1.0, lost), 0.05, 1.0))
-			var r := BAND / MASK_M
-			var x0 := maxi(0, int(floorf(minf(p.x, q.x) - r)))
-			var x1 := mini(MASK_N - 1, int(ceilf(maxf(p.x, q.x) + r)))
-			var z0 := maxi(0, int(floorf(minf(p.y, q.y) - r)))
-			var z1 := mini(MASK_NZ - 1, int(ceilf(maxf(p.y, q.y) + r)))
-			for z in range(z0, z1 + 1):
-				for x in range(x0, x1 + 1):
-					var vx := x - p.x
-					var vz := z - p.y
-					var t := clampf((vx * pq.x + vz * pq.y) / len2, 0.0, 1.0)
-					var ex := vx - pq.x * t
-					var ez := vz - pq.y * t
-					var d := sqrt(ex * ex + ez * ez)
-					if d >= r:
-						continue
-					var signed := (d if t <= 0.0 or t >= 1.0 else absf(pq.x * vz - pq.y * vx) * inv_len)
-					if pq.x * vz - pq.y * vx < 0.0:
-						signed = -signed
-					var v := clampi(128 + int(round(signed / r * 127.0)), 1, 255)
-					var o := (z * MASK_N + x) * 2
-					var empty := out[o] == 128 and out[o + 1] == 128
-					if empty or absi(v - 128) < absi(out[o] - 128):
-						out[o] = v
-						if d < r * 0.78:
-							out[o + 1] = g
+			_stamp(out, pts[k], pts[k + 1], 128 + int(127.0 * clampf(wear * lerpf(0.12 + 0.45 * wear, 1.0, lost), 0.05, 1.0)))
 	return out
+
+
+static func _stamp(out: PackedByteArray, from: Vector2, to: Vector2, g: int) -> void:
+	# In texels, so the inner loop stays short.
+	var p := (from + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
+	var q := (to + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
+	var pq := q - p
+	var len2 := maxf(pq.length_squared(), 1e-4)
+	var inv_len := 1.0 / sqrt(len2)
+	var r := BAND / MASK_M
+	var x0 := maxi(0, int(floorf(minf(p.x, q.x) - r)))
+	var x1 := mini(MASK_N - 1, int(ceilf(maxf(p.x, q.x) + r)))
+	var z0 := maxi(0, int(floorf(minf(p.y, q.y) - r)))
+	var z1 := mini(MASK_NZ - 1, int(ceilf(maxf(p.y, q.y) + r)))
+	for z in range(z0, z1 + 1):
+		for x in range(x0, x1 + 1):
+			var vx := x - p.x
+			var vz := z - p.y
+			var t := clampf((vx * pq.x + vz * pq.y) / len2, 0.0, 1.0)
+			var ex := vx - pq.x * t
+			var ez := vz - pq.y * t
+			var d := sqrt(ex * ex + ez * ez)
+			if d >= r:
+				continue
+			var signed := (d if t <= 0.0 or t >= 1.0 else absf(pq.x * vz - pq.y * vx) * inv_len)
+			if pq.x * vz - pq.y * vx < 0.0:
+				signed = -signed
+			var v := clampi(128 + int(round(signed / r * 127.0)), 1, 255)
+			var o := (z * MASK_N + x) * 2
+			var empty := out[o] == 128 and out[o + 1] == 128
+			if empty or absi(v - 128) < absi(out[o] - 128):
+				out[o] = v
+				if d < r * 0.78:
+					out[o + 1] = g

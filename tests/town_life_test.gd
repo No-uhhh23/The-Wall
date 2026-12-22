@@ -52,7 +52,7 @@ func _run() -> void:
 		ok(life._named.has(id), "stands and is awake after %d ms" % (Time.get_ticks_msec() - t0))
 		for i in 1200:                       # walkers come one at a time
 			await physics_frame
-			if i > 420 and life._walkers[id].size() >= TownFolk.WALKERS[id].n:
+			if i > 420 and life._walkers[id].size() >= TownFolk.WALKERS[id].n + BeyondTownLife.APPRENTICES:
 				break
 		ok(BeyondTowns.is_found(id), "found on walking in")
 		ok(life._marks[id].is_in_group("compass_markers"), "on the compass")
@@ -76,7 +76,7 @@ func _run() -> void:
 			ok(not Combat.can_harm(w.player, a), "   can't be harmed")
 		var there: Array = life._walkers[id].values()
 		var from := there.map(func(a: Adventurer) -> Vector3: return a.global_position)
-		ok(there.size() == TownFolk.WALKERS[id].n, "%d people about" % there.size())
+		ok(there.size() == TownFolk.WALKERS[id].n + BeyondTownLife.APPRENTICES, "%d people about" % there.size())
 		for i in 900:
 			await physics_frame
 		var went := 0
@@ -84,7 +84,7 @@ func _run() -> void:
 			if there[i].global_position.distance_to(from[i]) > 1.5:
 				went += 1
 			var low: float = there[i].global_position.y - BeyondTowns.frame(id).origin.y
-			ok(low > (-2.7 if id == "stillreed" else -0.5), "   %s on their feet at %.1f" % [there[i].display_name, low])
+			ok(low > (-2.7 if id == "stillreed" else -0.5), "   %s on their feet at %.1f, %.1v" % [there[i].display_name, low, BeyondTowns.frame(id).affine_inverse() * there[i].global_position])
 		ok(went >= there.size() / 2, "%d of them went somewhere" % went)
 		var foe := TownFolk.walker(id, 90)
 		foe.remove_from_group("town_people")

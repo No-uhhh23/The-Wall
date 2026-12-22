@@ -298,7 +298,7 @@ func _ground_feet() -> void:
 	for b in ["thigh_l", "thigh_r", "knee_l", "knee_r"]:
 		legw = maxf(legw, float(_bw.get(b, 0.0)))
 	var gw := legw * _w * _leg_scale()
-	if gw < 0.01 or (body and not body.is_on_floor()):
+	if gw < 0.01 or (body and not body.is_on_floor() and not body.has_meta(&"planted")):
 		return
 	var ground := look.global_position.y
 	var low := INF
@@ -704,6 +704,7 @@ const BED_SIT := {
 	"shoulder_l": Vector3(-0.45, 0.1, -0.3), "shoulder_r": Vector3(-0.45, -0.1, 0.3), "elbow_l": Vector3(0.2, 0, 0), "elbow_r": Vector3(0.2, 0, 0),
 	"hand_l": Vector3(0.5, 0, 0), "hand_r": Vector3(0.5, 0, 0),
 }
+var lie := BED_LIE       # another way to lie, for somebody not in a bed
 const BED_UP := 1.7      # seconds from lying down to sitting
 
 
@@ -714,7 +715,7 @@ func _do_bed(rig: Node3D) -> void:
 	var pivot := Vector3(0, _wake_hip, 0)
 	var b := Basis(Vector3.RIGHT, ang)
 	rig.transform = Transform3D(b, pivot - b * pivot)
-	_wake_pose(BED_LIE, BED_SIT, k, 1.0, ang)
+	_wake_pose(lie, BED_SIT, k, 1.0, ang)
 	rig.position.y += _clearance()
 	if not wake_holding and _wake_cued < 2 and _seq_t >= BED_UP + 0.5:
 		_wake_cued = 2

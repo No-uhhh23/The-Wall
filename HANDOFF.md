@@ -104,6 +104,7 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Insides (the Long Barrow): `wonder_gloom` laid over chests and finds, because the toon light ignores the dark. The opengl3 pictures of it in the full land come out black (light limit); take them with `--rendering-method forward_plus --rendering-driver vulkan` on the lawn.
 - `tests/wonder_play.gd` plays the five you do things with, using the real player's body (3 min, headless, `--fixed-fps 60`): the throw, the ride, the way out of the barrow, the bowling, the stones in the grass.
 - Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
+- **Small things** between the wonders (`small_catalog.gd`, `small/<script>.gd` extending `SmallWonder`): sixteen kinds, four to seven of each, put where the road is still empty (`WonderPlaces.sprinkle`; `SmallCatalog.APART` is how far apart things may be on the road, `SAME` how far apart two of a kind). Ids like `crows#2`; `turn_of` tells one from the next, `mine([...])` picks its words, colours and find. No banner, pin or XP. Freed again when the player is 320 m away. Test: `tests/small_wonders_test.gd` (1 min) also prints how much of the road is far from anything. Pictures: `wonder_shots.gd --only=crows#0`.
 - Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
 ## Three towns beyond the Wall (Dec 22, `scripts/beyond/towns/`, `tools/towns/`)
@@ -132,6 +133,19 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
 - **Stillreed's water** is its own sheet over the land's (`town_fen.gdshader`): dark peat, by night it mirrors the 64
   lamp jars nearest the eye. Mist in four thin sheets (`town_mist.gdshader`), thickest at dawn.
 - **Nevertide's tide** (`town_tide.gdshader`) stands 4.9 m overhead by night, with fish and one whale.
+- **People at work** (`town_work.gd`): `yard.post(k, kind, p, yaw)` in a town's Python marks a place (`work_<kind>` in the plan);
+  `TownWork` puts somebody there with the thing in their hands and moves their arms. Drawn within 70 m, a few go on by
+  night (`BY_NIGHT`; nobody in Nevertide, the sea is overhead). Besides them walkers who carry things and two apprentices a
+  town. There are no child bodies in the game. Pictures: `--town=candlewake:work_dip;work_sit/2`.
+  People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
+- **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
+- **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
+- **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
+  on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
+  kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
+- **Rooms**: `room_light` in `town_beyond.gdshaderinc` is what walls hand back indoors; without it furniture is black by night.
+  Candlewake's six homes get their own things in `family()` (candlewake.py). Narrow doors: `walks.gd` says when one is blocked.
+- **Nevertide's trodden sand**: `tools/towns/tracks.py` draws `nevertide_tracks.png`, multiplied over the land (`town_tracks.gdshader`).
 - **Light**: every lamp is baked per vertex in three layers (small lamps, sky, the town's great light) and mixed by the
   hour in `town_body.gd`; live lamps light people, ground and signs only. No visible mesh casts a shadow, coarse
   `Shade_*` copies do: that halved the drawing.
@@ -169,7 +183,7 @@ as it was, except the ground under Candlewake and the foot of the northern mount
   (`static func build(root, gen, beyond)`) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
 - **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
   `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
-- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running.
+- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running (`Pace.cached` jobs count too since Dec 22). A builder that awaits must check `is_inside_tree()` afterwards; test by leaving beyond within seconds, with `user://cache/built` empty.
 - Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
 - Not done yet: the hand-made places themselves, music of its own for the north, frame times on a real graphics card.
 
@@ -2827,6 +2841,13 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - **Night behind hills**: `BeyondAtmosphere._moonlit` raises the skylight after dark, so shaded ground is dark, not black. The Nightfold has its own.
 - Hidden places wear darker, dirtier copies of the castles' stone (`SecretMats._underground`).
 - **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
+- Castles: `BeyondMats` keys `lamp_<theme>` (window panes, `castle_ornament.gdshader`: `lamp_power`, dark by day), `flame_<theme>` (gate fires)
+  and `<stone>_grand` (calmer stones, stains, damp foot, soot: the `grand` uniform of `town_surface.gdshader`).
+- Ground cover at landmarks: the entry in `beyond.gd`'s `clear` list has a fourth value, the landmark. Trees keep the wide ring;
+  grass and flowers ask the landmark's solid shapes, one ray a square metre, as cells near you are planted (`_is_built`).
+  Meta `bare` = [[local x and z, radius]] for things without collision.
+- Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
+- Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
