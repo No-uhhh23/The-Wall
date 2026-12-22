@@ -48,6 +48,7 @@ const HOURS := {
 	"carver": [20.9, 22.2, 5.4, 0.3],
 	"hunter": [20.0, 21.3, 3.9, 0.3],
 	"cats": [21.6, 23.6, 5.7, 0.25],
+	"croft": [NEVER, NEVER, 7.0, 0.2],        # alone beyond the Wall: the lamp stays lit
 	"clocks": [22.0, 22.0, 6.0, 0.0],         # ten o'clock. Exactly.
 }
 const HOME := [21.0, 23.5, 5.6, 0.25]
