@@ -73,7 +73,7 @@ func build() -> void:
 	chest(Vector3(0.6, float(_stood[4]) - 0.04, 0.9), 3, 0.5)
 	_path.resize(14)
 	var q := QuadMesh.new()
-	q.size = Vector2(0.085, 0.13)
+	q.size = Vector2(0.12, 0.18)
 	_chaff = MultiMesh.new()
 	_chaff.transform_format = MultiMesh.TRANSFORM_3D
 	_chaff.mesh = q

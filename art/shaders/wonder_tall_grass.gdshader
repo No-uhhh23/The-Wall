@@ -34,7 +34,7 @@ void vertex() {
 	down = in_v * (0.45 + 0.5 * fast);
 	for (int i = 0; i < 14; i++) {
 		vec2 q = at - path[i].xy;
-		float f = exp(-dot(q, q) * 0.30) * path[i].z;
+		float f = exp(-dot(q, q) * 0.17) * path[i].z;
 		lean += normalize(q + 0.001) * f * 0.9;
 		down = max(down, f * 0.95);
 	}
@@ -73,7 +73,7 @@ void fragment() {
 		if (grain > 1.0 && abs(v) > 0.09) { discard; }
 		c = mix(vec3(0.68, 0.61, 0.34), vec3(0.36, 0.29, 0.13), smoothstep(0.3, 1.0, grain)) * (0.65 + 0.5 * v_tone);
 	}
-	c = mix(c, c * 0.42, v_down);                                          // you see the dark of it, down between the stalks
+	c = mix(c, vec3(0.50, 0.44, 0.24) * (0.50 + 0.5 * v_tone) * smoothstep(0.0, 0.45, t), v_down * 0.8);                                          // laid flat, it shows its pale side
 	c = mix(c, vec3(0.80, 0.70, 0.45), clamp(v_crest, 0.0, 1.0) * 0.55 * t);
 	NORMAL = normalize(NORMAL * (FRONT_FACING ? 1.0 : -1.0) + vec3(0.0, 0.001, 0.0));
 	ALBEDO = c;

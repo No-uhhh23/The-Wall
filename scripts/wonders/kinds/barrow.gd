@@ -41,7 +41,7 @@ func build() -> void:
 	var dark := ReflectionProbe.new()
 	dark.interior = true
 	dark.ambient_mode = ReflectionProbe.AMBIENT_COLOR
-	dark.ambient_color = Color(0.030, 0.020, 0.013)
+	dark.ambient_color = Color(0.017, 0.018, 0.020)
 	dark.ambient_color_energy = 1.0
 	dark.intensity = 0.0
 	dark.cull_mask = 0
@@ -174,7 +174,7 @@ func tick(delta: float, _d: float) -> void:
 		c.lit = move_toward(c.lit, want, delta * (6.0 if want == 0.0 else 0.8))
 		(c.node as Node3D).visible = c.lit > 0.05
 		(c.node as Node3D).scale = Vector3(1.0, 0.85 + 0.2 * sin(t * 7.0 + float(c.along) * 3.0), 1.0) * maxf(float(c.lit), 0.05)
-		(c.light as OmniLight3D).light_energy = float(c.lit) * (0.85 + 0.14 * sin(t * 9.0 + float(c.along)) * sin(t * 5.3))
+		(c.light as OmniLight3D).light_energy = float(c.lit) * (1.20 + 0.18 * sin(t * 9.0 + float(c.along)) * sin(t * 5.3))
 	_gloom.set_shader_parameter("glow", float(_flames[-1].lit) * (0.94 + 0.06 * sin(t * 9.0)))
 	if _seen != get_child_count():                         # the chest, and whatever small things were put here later
 		_seen = get_child_count()
