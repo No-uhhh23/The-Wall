@@ -804,14 +804,22 @@ func _plan_stalls() -> void:
 
 
 func _build_market() -> void:
-	var tm := TownMesh.new()
+	# three stretches of street, so what is behind you or far off isn't drawn
+	var parts: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var zs := _stalls.map(func(st: Dictionary) -> float: return st.at.y)
+	zs.sort()
+	var tm: TownMesh
 	for i in _stalls.size():
 		var st: Dictionary = _stalls[i]
+		tm = parts[mini(zs.find(st.at.y) * parts.size() / zs.size(), parts.size() - 1)]
 		var p: Vector2 = st.at
 		var n: Vector2 = st.n
 		var yaw: float = st.yaw
 		var sy := _gy(p.x, p.y)
-		TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, _rng)
+		# half a second of work each: off the main thread, or the loading screen stutters
+		var dice := RandomNumberGenerator.new()
+		dice.seed = hash(st.wares)
+		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice), "town: stall")
 		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
 		pot_dice.seed = 900 + i
@@ -819,8 +827,14 @@ func _build_market() -> void:
 		var face := Vector2(0, 1).rotated(-deg_to_rad(yaw))
 		if not _hits_footprint(end, 0.7) and nearest_road(end).dist > 2.2:
 			CliffWall.Pottery.group(tm, Vector3(end.x, _gy(end.x, end.y), end.y), Vector3(face.x, 0, face.y), pot_dice, 2 + i % 4, 0.05, _gy)
-		stall_sign(self, Vector3(p.x, sy, p.y), yaw, st.title)
+		stall_sign(self, Vector3(p.x, sy, p.y), yaw, st.title, st.wares)
 		await Pace.rest("town: stall")
+	for i in parts.size():
+		await parts[i].pottery.flush(self, "Market%d" % i)
+		# the small wares: gone by 65 m from the middle of their stretch
+		parts[i].commit(self, "Market%d" % i, true, 65.0)
+		await Pace.rest("town: market stretch")
+	tm = TownMesh.new()
 	# bunting zig-zagging across the street between stalls and shops
 	for s in range(14, 120, 9):
 		# posts on alternate sides, each beside a stall and never before one
@@ -841,9 +855,9 @@ func _build_market() -> void:
 
 
 ## The words on a stall's board, and its lamp. Merchants find their stall by the words.
-func stall_sign(parent: Node, at: Vector3, yaw: float, title: String) -> void:
+func stall_sign(parent: Node, at: Vector3, yaw: float, title: String, wares: String) -> void:
 	var out := Basis(Vector3.UP, deg_to_rad(yaw)).z
-	Carving.place(TownProps.MarketStall.sign_words(parent, at, yaw, title), title, at + out * 1.2, out)
+	Carving.place(TownProps.MarketStall.sign_words(parent, at, yaw, title, wares), title, at + out * 1.2, out)
 	TownProps.MarketStall.light(parent, at, yaw)
 
 

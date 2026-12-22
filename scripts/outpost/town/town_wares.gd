@@ -1286,7 +1286,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			cushion_relic(tm, Vector3(xs[3], top, cz), "crown", rng)
 			tm.pop()
 			_zoom(tm, Vector3(xs[0] + 0.05, top, cz))
-			skull(tm, Vector3(xs[0] + 0.05, top, cz), 20)
+			_market().skull(tm, Vector3(xs[0] + 0.05, top, cz), 20)
 			tm.pop()
 			_zoom(tm, Vector3(0.0, top, cz + 0.2))
 			candle(tm, Vector3(0.0, top, cz + 0.2), 0.18)
@@ -1380,7 +1380,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			tm.pop()
 			wreath(tm, Vector3(0, 1.95, back), 0, rng)
 			for x in [-1.1, 1.1]:
-				skull(tm, Vector3(x, shelf, -0.82), 0, 0.9)
+				_market().skull(tm, Vector3(x, shelf, -0.82), 0, 0.9)
 		"rations":
 			for k in 3:
 				_zoom(tm, Vector3(xs[0] + k * 0.16, top, cz))
@@ -1534,7 +1534,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			book_stack(tm, Vector3(w * 0.1, top, b), rng, 4)
 			tm.pop()
 			_zoom(tm, Vector3(w * 0.36, top, f))
-			skull(tm, Vector3(w * 0.36, top, f), -20, 0.9)
+			_market().skull(tm, Vector3(w * 0.36, top, f), -20, 0.9)
 			tm.pop()
 			_zoom(tm, Vector3(-w * 0.2, top, b))
 			amulet_stand(tm, Vector3(-w * 0.2, top, b), rng)
@@ -1669,7 +1669,7 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				tm.pop()
 			for x: float in [-0.75, 0.75]:
 				wreath(tm, Vector3(x, 2.0, back), 0, rng)
-			skull(tm, Vector3(0.0, 1.53, -0.82), 10, 0.8)
+			_market().skull(tm, Vector3(0.0, 1.53, -0.82), 10, 0.8)
 			candle_stand(tm, side, 1.2)
 		"rations":
 			for k in 4:

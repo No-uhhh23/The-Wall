@@ -10,6 +10,9 @@ const VIEWS := {   # from, to (the stall faces +Z)
 	"face": [Vector3(0.35, 1.75, 2.9), Vector3(0, 1.5, 0)],
 	"roof": [Vector3(-2.6, 4.3, 4.8), Vector3(0, 2.6, 0)],
 	"counter": [Vector3(-1.1, 1.9, 2.9), Vector3(0.1, 1.0, 0.8)],
+	"near": [Vector3(1.5, 1.9, 4.0), Vector3(1.0, 2.8, 1.0)],
+	"sign": [Vector3(-0.6, 3.0, 3.6), Vector3(-0.1, 3.2, 1.0)],
+	"shop": [Vector3(0.5, 2.35, 4.7), Vector3(0.0, 1.55, 0)],
 	"back": [Vector3(3.6, 2.4, -4.6), Vector3(0, 1.5, 0)],
 }
 
@@ -71,7 +74,7 @@ func _initialize() -> void:
 		rng.seed = hash(st[0])
 		var tm := TownMesh.new()
 		TownProps.stall(tm, at, 0.0, st[0], rng)
-		town.stall_sign(street, at, 0.0, st[1])
+		town.stall_sign(street, at, 0.0, st[1], st[0])
 		tm.commit(street, "Stall_" + st[0], true, 60.0)
 		var tris := 0
 		var surfaces := 0

@@ -68,12 +68,11 @@ static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: Ra
 	tm.push_at(pos, yaw)
 	var was := tm.fine
 	tm.fine = 1.6
-	tm.mottled = true
 	_frame(tm, plan, rng)
 	_roof(tm, plan, rng)
 	_back(tm, plan, rng)
 	_counter(tm, plan, rng)
-	_sign_slab(tm, rng)
+	_sign_slab(tm, wares, rng)
 	var wrng := RandomNumberGenerator.new()
 	wrng.seed = hash(wares)
 	TownWares.stall_wares(tm, wares, w, wrng)
@@ -81,6 +80,7 @@ static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: Ra
 	_lived_in(tm, wares, plan, rng)
 	tm.fine = was
 	tm.pop()
+	tm.mottle_goods()
 	return w
 
 
@@ -96,9 +96,9 @@ static func light(parent: Node, at: Vector3, yaw: float) -> void:
 
 
 ## The words on the board (_sign_slab). Merchants find their stall by it.
-static func sign_words(parent: Node, at: Vector3, yaw: float, title: String) -> Node3D:
-	var sb := Basis(Vector3.UP, deg_to_rad(yaw))
-	return Carving.cut(parent, Transform3D(sb, at + sb * (SIGN + Vector3(0, 0, 0.042))), title, Vector2(2.16, 0.33), "wood")
+static func sign_words(parent: Node, at: Vector3, yaw: float, title: String, wares: String) -> Node3D:
+	var sb := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), at) * _sign_at(wares)
+	return Carving.cut(parent, sb * Transform3D(Basis(), Vector3(0, 0, 0.042)), title, Vector2(2.16, 0.33), "wood")
 
 
 # ---------------------------------------------------------------- wood and rope
@@ -164,7 +164,7 @@ static func pole(tm: TownMesh, a: Vector3, b: Vector3, r0: float, r1: float, rng
 		var wob := 0.008 * bend * (0.0 if i in [0, n] else 1.0)
 		pts.append(a.lerp(b, t) + u * (cos(ph) * off + rng.randf_range(-wob, wob)) + v * (sin(ph) * off + rng.randf_range(-wob, wob)))
 		rad.append(lerpf(r0, r1, t) * (rng.randf_range(1.1, 1.22) if rng.randf() < 0.22 else rng.randf_range(0.94, 1.05)))
-	tm.tube(pts, rad, mat, 5)      # (x fine)
+	tm.tube(pts, rad, mat, 4)      # (x fine)
 	for e: int in [0, n]:       # the axed ends
 		var c: Vector3 = pts[e]
 		var out := ax * (-1.0 if e == 0 else 1.0)
@@ -182,12 +182,12 @@ static func lash(tm: TownMesh, at: Vector3, axis: Vector3, r: float, rng: Random
 	var pts := []
 	var rad := []
 	var ph := rng.randf() * TAU
-	var n := turns * 8
+	var n := turns * 6
 	for i in n + 1:
-		var a := ph + TAU * i / 8.0
+		var a := ph + TAU * i / 6.0
 		pts.append(at + axis * ((float(i) / n - 0.5) * turns * rope * 2.1 + rng.randf_range(-0.002, 0.002)) + (u * cos(a) + v * sin(a)) * (r + rope * 0.6))
 		rad.append(rope)
-	tm.tube(pts, rad, "rope", 3)
+	tm.tube(pts, rad, "rope", 2)
 	var out := (u * cos(ph) + v * sin(ph))
 	var knot := at + out * (r + rope * 1.8)
 	tm.blob(knot, Vector3(1.7, 1.5, 1.7) * rope, "rope", 5, 3)
@@ -220,11 +220,11 @@ static func _frame(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator) -
 	for sx: float in [-1.0, 1.0]:
 		var top := Vector3(sx * (px + rng.randf_range(-0.03, 0.03)), BEAM_Y + rng.randf_range(0.10, 0.22), BEAM_Z - 0.12)
 		var foot := Vector3(sx * (px + rng.randf_range(0.0, 0.06)), -0.12, BEAM_Z - 0.14 + rng.randf_range(-0.04, 0.04))
-		pole(tm, foot, top, 0.082, 0.062, rng)
+		pole(tm, foot, top, 0.086, 0.060, rng, "timber", 2.6)
 		lash(tm, Vector3(top.x, BEAM_Y - 0.02, BEAM_Z - 0.10), Vector3.UP, 0.078, rng, 5)
 		lash(tm, Vector3(top.x, BEAM_Y - 0.02, BEAM_Z - 0.06), Vector3.RIGHT, 0.086, rng, 3)
 		var btop := Vector3(sx * px, rear.y + 0.08, rear.x + 0.14)
-		pole(tm, Vector3(sx * (px + 0.02), -0.12, minf(-1.12, rear.x + 0.2)), btop, 0.08, 0.06, rng)
+		pole(tm, Vector3(sx * (px + 0.02), -0.12, minf(-1.12, rear.x + 0.2)), btop, 0.082, 0.058, rng, "timber", 2.2)
 		lash(tm, btop - Vector3(0, 0.12, 0), Vector3.UP, 0.075, rng, 4)
 		# side rail, and a brace someone added after the first storm
 		pole(tm, Vector3(sx * (px + 0.06), 2.42, -1.2), Vector3(sx * (px + 0.06), 2.36, BEAM_Z + 0.05), 0.04, 0.034, rng, "timber", 1.4)
@@ -237,9 +237,9 @@ static func _frame(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator) -
 				if z > 0.0 and sin(a) > 0.9:
 					continue
 				var s := rng.randf_range(0.06, 0.12)
-				tm.blob(Vector3(sx * (px + 0.02) + cos(a) * 0.15, s * 0.25, z + sin(a) * 0.15), Vector3(s, s * 0.72, s * 0.9), "boulder", 6, 4)
+				tm.blob(Vector3(sx * (px + 0.02) + cos(a) * 0.15, s * 0.25, z + sin(a) * 0.15), Vector3(s, s * 0.72, s * 0.9), "boulder", 5, 3)
 	# beams, longer than they need to be
-	pole(tm, Vector3(-px - rng.randf_range(0.18, 0.32), BEAM_Y + rng.randf_range(-0.02, 0.02), BEAM_Z), Vector3(px + rng.randf_range(0.18, 0.32), BEAM_Y, BEAM_Z), 0.052, 0.044, rng)
+	pole(tm, Vector3(-px - rng.randf_range(0.18, 0.32), BEAM_Y + rng.randf_range(-0.02, 0.02), BEAM_Z), Vector3(px + rng.randf_range(0.18, 0.32), BEAM_Y, BEAM_Z), 0.054, 0.042, rng, "timber", 1.7)
 	pole(tm, Vector3(-px - 0.2, rear.y - 0.05, rear.x + 0.05), Vector3(px + 0.24, rear.y - 0.05, rear.x + 0.05), 0.05, 0.042, rng)
 	if plan.roof == "ridge":
 		pole(tm, Vector3(-px - 0.34, 3.95, -0.18), Vector3(px + 0.3, 3.97, -0.18), 0.052, 0.046, rng)
@@ -286,7 +286,7 @@ static func _roof(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator) ->
 	sheet.drop = rng.randf_range(0.24, 0.30)
 	sheet.lay(tm, 0.0, 1.0, 0.0, plan.dye, plan.style, plan.hem, 0.0, rng)
 	var th: Array = plan.throw
-	sheet.lay(tm, th[2], th[3], 0.022, th[0], th[1], th[4], rng.randf_range(0.10, 0.16), rng)
+	sheet.lay(tm, th[2], th[3], 0.030, th[0], th[1], th[4], rng.randf_range(0.10, 0.16), rng)
 	# patches over the worst holes, each from another cloth
 	var dyes := [Color(0.62, 0.53, 0.38), Color(0.36, 0.28, 0.20), Color(0.44, 0.20, 0.15), Color(0.25, 0.32, 0.30), (plan.dye as Color).lightened(0.18)]
 	for k in 5:
@@ -398,15 +398,15 @@ class Sheet:
 			long *= 0.86 + 0.95 * pow(out, 1.6)
 			long *= 0.35 + 0.65 * smoothstep(0.0, 0.10, side + 0.03)
 			var edge: Vector3 = last
-			var r := 0.055 + lift
+			var r := 0.055 + lift * 1.6
 			for j in range(1, HANG + 1):
 				var h := float(j) / HANG
 				var d := h * long
 				var fold := smoothstep(0.02, 0.20, d)
-				var wave := sin(x * 15.0 + noise.get_noise_2d(x * 1.5 + rnd, 1.0) * 5.0)
-				var z := r * (1.0 - exp(-d * 22.0)) + fold * (0.020 * wave + 0.012 * sin(x * 31.0 + rnd)) + d * 0.05
+				var wave := sin(x * 15.0 + noise.get_noise_2d(x * 1.5, 1.0) * 5.0)     # the same folds in every layer
+				var z := r * (1.0 - exp(-d * 22.0)) + fold * (0.020 * wave + 0.012 * sin(x * 31.0)) + d * 0.05
 				var y := -d + r * 0.4 * (1.0 - exp(-d * 22.0))
-				var p := edge + Vector3(fold * 0.012 * cos(x * 15.0 + rnd), y, z)
+				var p := edge + Vector3(fold * 0.012 * cos(x * 15.0), y, z)
 				run += p.distance_to(last)
 				last = p
 				col.append([p, run])
@@ -487,7 +487,8 @@ class Sheet:
 					var b := j + q.y
 					srf.v.append(pts[a][b])
 					srf.n.append(nrm[a][b])
-					srf.uv.append(Vector2(u0 + width * a / nx, float(grid[a][b][1]) + 64.0 * style))
+					var across: float = grid[a][b][3] if grid[a][b].size() > 3 else width * a / nx
+					srf.uv.append(Vector2(u0 + across, float(grid[a][b][1]) + 64.0 * style))
 					srf.c.append(Color(c.r, c.g, c.b, clampf(float(grid[a][b][2]) / 0.3, 0.0, 1.0)))
 
 
@@ -712,12 +713,11 @@ static func _counter(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator)
 					tm.hewn(Vector3(x + bw * 0.5, 0.125 + row * 0.25, f - 0.05 + rng.randf_range(-0.015, 0.015)), Vector3(bw - 0.012, 0.242, 0.2), "stone_dark" if rng.randf() < 0.3 else "stone", Vector3(0, rng.randfn(0, 1.0), rng.randfn(0, 0.5)), false)
 					x += bw
 		"crates":
-			var x := -w * 0.5 + 0.02
-			while x < w * 0.5 - 0.3:
-				var s := minf(rng.randf_range(0.46, 0.52), w * 0.5 - x)
+			var n := roundi(w / 0.5)
+			var s := w / n
+			for k in n:
 				for y: float in [0.0, 0.5]:
-					TownFurniture.crate(tm, Vector3(x + s * 0.5, y, f - 0.24 + rng.randf_range(-0.02, 0.02)), s - 0.015, rng.randf_range(-4, 4))
-				x += s
+					TownFurniture.crate(tm, Vector3(-w * 0.5 + (k + 0.5) * s, y, f - 0.24 + rng.randf_range(-0.02, 0.02)), minf(s, 0.5) - rng.randf_range(0.005, 0.03), rng.randf_range(-3, 3))
 		"barrels":
 			for k in 4:
 				cask(tm, Vector3(lerpf(-w * 0.5 + 0.42, w * 0.5 - 0.42, k / 3.0) + rng.randf_range(-0.05, 0.05), 0, 0.93), 0.36, 1.0, rng)
@@ -801,15 +801,24 @@ static func wheel(tm: TownMesh, at: Vector3, r: float, rng: RandomNumberGenerato
 
 # ---------------------------------------------------------------- name board
 
+## Where the board ended up: nobody used a level.
+static func _sign_at(wares: String) -> Transform3D:
+	var h := hash(wares)
+	var tilt := (0.9 + float(h % 100) * 0.014) * (1.0 if h % 2 else -1.0)
+	return Transform3D(Basis(Vector3.BACK, deg_to_rad(tilt)), SIGN + Vector3(float((h / 7) % 100) * 0.003 - 0.15, 0, 0))
+
+
 ## One worn slab with a split and chewed outline, tied to two stakes.
-static func _sign_slab(tm: TownMesh, rng: RandomNumberGenerator) -> void:
+static func _sign_slab(tm: TownMesh, wares: String, rng: RandomNumberGenerator) -> void:
+	var place := _sign_at(wares)
 	for sx: float in [-1.0, 1.0]:
-		var x := sx * rng.randf_range(0.84, 0.95)
+		var x := place.origin.x + sx * rng.randf_range(0.84, 0.95)
 		pole(tm, Vector3(x, BEAM_Y - 0.24, SIGN.z - 0.075), Vector3(x + rng.randfn(0, 0.03), SIGN.y + rng.randf_range(0.33, 0.42), SIGN.z - 0.075), 0.036, 0.03, rng)
 		lash(tm, Vector3(x, BEAM_Y - 0.02, SIGN.z - 0.075), Vector3.UP, 0.045, rng, 4)
 		# rope through the board and round the stake
 		for y: float in [0.165, -0.165]:
-			tm.tube([SIGN + Vector3(x - 0.035, y, -0.06), SIGN + Vector3(x - 0.03, y, 0.045), SIGN + Vector3(x + 0.03, y + 0.01, 0.045), SIGN + Vector3(x + 0.035, y + 0.01, -0.06)], [0.011, 0.011, 0.011, 0.011], "rope", 4)
+			var u := x - place.origin.x
+			tm.tube([place * Vector3(u - 0.035, y, -0.06), place * Vector3(u - 0.03, y, 0.045), place * Vector3(u + 0.03, y + 0.01, 0.045), place * Vector3(u + 0.035, y + 0.01, -0.06)], [0.011, 0.011, 0.011, 0.011], "rope", 4)
 	var half := Vector2(1.20, 0.215)
 	var ring := []
 	var n := Vector2i(16, 4)
@@ -824,7 +833,8 @@ static func _sign_slab(tm: TownMesh, rng: RandomNumberGenerator) -> void:
 		ring.append(Vector2(-half.x - chew.call(0.05), lerpf(half.y, -half.y, float(i) / n.y)))
 	var bite := rng.randi_range(18, 30)      # and a piece gone from its top edge
 	ring[bite] -= Vector2(0, 0.045)
-	var c := SIGN
+	var c := Vector3.ZERO
+	tm.push(place)
 	var o := Vector2(TownMesh.SOLID_WOOD + rng.randf() * 60.0, rng.randf() * 20.0)
 	var m := ring.size()
 	for k in m:
@@ -839,6 +849,7 @@ static func _sign_slab(tm: TownMesh, rng: RandomNumberGenerator) -> void:
 		tm.quad(c + Vector3(ai.x, ai.y, front), c + Vector3(bi.x, bi.y, front), c + Vector3(b.x, b.y, front - 0.016), c + Vector3(a.x, a.y, front - 0.016), "signboard", [o + ai, o + bi, o + b, o + a], [bev, bev, bev, bev])
 		tm.quad(c + Vector3(a.x, a.y, front - 0.016), c + Vector3(b.x, b.y, front - 0.016), c + Vector3(b.x, b.y, -0.035), c + Vector3(a.x, a.y, -0.035), "signboard", [o + a, o + b, o + b * 1.1, o + a * 1.1], [out, out, out, out])
 		tm.tri(c + Vector3(0, 0, -0.035), c + Vector3(a.x, a.y, -0.035), c + Vector3(b.x, b.y, -0.035), "signboard", [o, o + a, o + b], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
+	tm.pop()
 
 
 # ---------------------------------------------------------------- signs of life
@@ -851,7 +862,9 @@ static func _lived_in(tm: TownMesh, wares: String, plan: Dictionary, rng: Random
 		lash(tm, Vector3(at.x, BEAM_Y, BEAM_Z), Vector3.RIGHT, 0.055, rng, 2, 0.008) if at.z > 0.0 else null
 		var hook := Vector3(at.x, BEAM_Y - 0.05, BEAM_Z) if at.z > 0.0 else at + Vector3(0, 0.55, 0)
 		tm.tube([hook, at + Vector3(0, 0.02, 0)], [0.006, 0.006], "iron", 3)
+		tm.fine = 1.0
 		TownFurniture.lantern(tm, at, "lantern", 0.82)
+		tm.fine = 1.6
 	# a string of the trade under the beam, left and right of the keeper
 	line(tm, Vector3(-px, 2.80, 1.26), Vector3(-CLEAR, 2.84, 1.26), 0.05)
 	line(tm, Vector3(px, 2.80, 1.26), Vector3(CLEAR, 2.84, 1.26), 0.05)
@@ -972,7 +985,7 @@ static func _feather(tm: TownMesh, at: Vector3, lean: float, mat: String, l: flo
 	tm.pop()
 
 
-const FURS := {"fur": Color(0.42, 0.27, 0.16), "fur_dark": Color(0.17, 0.13, 0.11), "fur_pale": Color(0.62, 0.56, 0.47)}
+const FURS := {"fur": Color(0.52, 0.34, 0.20), "fur_dark": Color(0.27, 0.22, 0.19), "fur_pale": Color(0.70, 0.64, 0.54)}
 
 
 ## A hide with the fur on, legs and all, in the XY plane facing +Z, head up.
@@ -989,8 +1002,8 @@ static func hide(tm: TownMesh, xf: Transform3D, s: float, mat: String, rng: Rand
 		var a := TAU * i / AROUND
 		var rr: float = 1.0 + float(jag[i % AROUND])
 		for leg: float in [PI * 0.24, PI * 0.76, PI * 1.22, PI * 1.78]:
-			rr += 0.52 * exp(-pow(angle_difference(a, leg) * 4.6, 2.0))
-		rr += 0.30 * exp(-pow(angle_difference(a, PI * 0.5) * 4.0, 2.0)) + 0.55 * exp(-pow(angle_difference(a, PI * 1.5) * 9.0, 2.0))
+			rr += 0.36 * exp(-pow(angle_difference(a, leg) * 3.1, 2.0))
+		rr += 0.30 * exp(-pow(angle_difference(a, PI * 0.5) * 4.0, 2.0)) + 0.42 * exp(-pow(angle_difference(a, PI * 1.5) * 7.0, 2.0))
 		var reach := Vector2(cos(a) * 0.25, sin(a) * 0.34) * rr * s
 		var col := []
 		for j in RINGS + 1:
@@ -998,7 +1011,7 @@ static func hide(tm: TownMesh, xf: Transform3D, s: float, mat: String, rng: Rand
 			var p := Vector3(reach.x * t, reach.y * t, 0.045 * s * (1.0 - t * t) + 0.012 + 0.008 * sin(a * 5.0) * t)
 			if drape.is_valid():
 				p = drape.call(p)
-			col.append([p, reach.length() * t, reach.length() * (1.0 - t) + 0.004])
+			col.append([p, 2.0 - reach.y * t, reach.length() * (1.0 - t) + 0.004, reach.x * t * (1.0 + 0.25 * t * sin(a))])
 		grid.append(col)
 	Sheet.sew(tm, grid, rng.randf() * 9.0, FURS.get(mat, FURS.fur), 6, TAU * 0.24 * s)
 	tm.pop()
@@ -1147,6 +1160,21 @@ static func helm(tm: TownMesh, p: Vector3, yaw: float, metal: String, kind: int)
 				tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.030, 0.012), Vector2(0.044, 0.05), Vector2(0.040, 0.09), Vector2(0, 0.095)], 8, metal)
 				tm.pop()
 			tm.lathe(Vector3.ZERO, [Vector2(0.142, 0.0), Vector2(0.136, 0.04), Vector2(0.138, 0.084)], 14, "mail")
+	tm.pop()
+
+
+static func skull(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:
+	tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled(Vector3.ONE * s), p))
+	tm.blob(Vector3(0, 0.105, -0.018), Vector3(0.070, 0.066, 0.088), "bone", 8, 5)
+	tm.blob(Vector3(0, 0.072, 0.042), Vector3(0.050, 0.046, 0.034), "bone", 7, 4)      # cheeks and jaw
+	tm.lathe(Vector3(0, 0.0, 0.030), [Vector2(0, 0), Vector2(0.036, 0.0), Vector2(0.041, 0.02), Vector2(0.040, 0.05), Vector2(0, 0.055)], 7, "bone")
+	for sx: float in [-1.0, 1.0]:
+		tm.blob(Vector3(sx * 0.024, 0.092, 0.066), Vector3(0.0165, 0.0150, 0.012), "void", 6, 3)
+		tm.tube([Vector3(sx * 0.008, 0.112, 0.074), Vector3(sx * 0.026, 0.114, 0.070), Vector3(sx * 0.047, 0.104, 0.052)], [0.006, 0.007, 0.006], "bone", 4)
+	tm.lathe(Vector3(0, 0.058, 0.070), [Vector2(0.009, 0), Vector2(0.006, 0.010), Vector2(0, 0.020)], 3, "void")
+	for k in 6:
+		tm.blob(Vector3(-0.0225 + k * 0.009, 0.034, 0.0705 - 0.008 * pow(absf(k - 2.5) / 2.5, 2.0)), Vector3(0.0042, 0.0085, 0.004), "feather", 4, 2)
+	tm.tube([Vector3(-0.028, 0.0335, 0.064), Vector3(0, 0.0335, 0.0735), Vector3(0.028, 0.0335, 0.064)], [0.0016, 0.0016, 0.0016], "void", 3)
 	tm.pop()
 
 
