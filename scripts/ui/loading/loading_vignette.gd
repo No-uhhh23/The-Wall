@@ -56,6 +56,9 @@ const BREATHE := 0.012
 const LEAN := 0.009          # of the screen height, at the screen's edge
 
 static var _glow_tex: Texture2D
+static var _shaders := {}   # code -> Shader: each compiles once a game, not once a showing
+## On while LoadingScreen warms the curtain on the title: paintings are not read.
+static var warming := false
 
 ## Shared shader helpers. Coordinates in the fragment code: uv (0..1, y up),
 ## p = (uv.x * aspect, uv.y). Uniforms: res, seed, t, mouse (uv, y up).
@@ -181,6 +184,15 @@ float hash(vec2 p) {
 """
 
 
+## The one Shader for this code (kept, so it is compiled once).
+static func shader_for(code: String) -> Shader:
+	if not _shaders.has(code):
+		var sh := Shader.new()
+		sh.code = code
+		_shaders[code] = sh
+	return _shaders[code]
+
+
 func _init() -> void:
 	set_anchors_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_STOP
@@ -203,10 +215,8 @@ func _ready() -> void:
 	if code != "" and painted:
 		bg_material = ShaderMaterial.new()   # never seen: not worth compiling, only holds what subclasses set
 	elif code != "":
-		var sh := Shader.new()
-		sh.code = COMMON + code
 		bg_material = ShaderMaterial.new()
-		bg_material.shader = sh
+		bg_material.shader = shader_for(COMMON + code)
 		bg_material.set_shader_parameter("seed", rng.randf_range(0.0, 100.0))
 		_bg.material = bg_material
 	_stage.add_child(_bg)
@@ -220,10 +230,8 @@ func _ready() -> void:
 		_art.mouse_filter = MOUSE_FILTER_IGNORE
 		var art_code := _art_shader()
 		if art_code != "":
-			var ash := Shader.new()
-			ash.code = ART_COMMON + art_code
 			art_material = ShaderMaterial.new()
-			art_material.shader = ash
+			art_material.shader = shader_for(ART_COMMON + art_code)
 			_art.material = art_material
 		_stage.add_child(_art)
 		# _bg stays behind it, plain dark: without it a slow disk showed an empty grey screen until the picture came
@@ -234,6 +242,11 @@ func _ready() -> void:
 	resized.connect(_layout)
 	mouse = art(0.5, 0.45)
 	_setup()
+
+
+## True once the painting (if this vignette has one) is in.
+func painting_ready() -> bool:
+	return _art == null or _art.texture != null
 
 
 func _layout() -> void:
@@ -274,6 +287,11 @@ func load_later(path: String, done: Callable) -> void:
 
 ## The picture is read on a thread and comes up within the curtain's fade.
 func _hang(tr: TextureRect, art: String) -> void:
+	if warming:   # only the drawing is being warmed: a stand-in picture will do
+		var img := Image.create(4, 4, false, Image.FORMAT_RGB8)
+		img.fill(Color(0.2, 0.2, 0.25))
+		tr.texture = ImageTexture.create_from_image(img)
+		return
 	if ResourceLoader.has_cached(art):
 		tr.texture = load(art)
 		return
