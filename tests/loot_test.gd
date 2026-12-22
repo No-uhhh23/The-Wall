@@ -47,6 +47,11 @@ func _run() -> void:
 		var b := LootModels.bounds(n)
 		ok(n.get_child_count() > 0 and b.size.length() > 0.2 and b.size.length() < 4.0, "model %s (%s) size %s" % [id, a[0], b.size])
 		n.free()
+	for f in DirAccess.get_files_at(LootModels.DIR):
+		var id := f.trim_suffix(".remap").get_basename()
+		var made := LootModels.shape_mesh(StringName(id))
+		var baked: ArrayMesh = load(LootModels.DIR + id + ".res")
+		ok(baked.get_aabb().is_equal_approx(made.get_aabb()) and baked.get_surface_count() == made.get_surface_count(), "%s is baked from its design (run tests/loot_bake.gd)" % id)
 	ok(LootCatalog.guess_art({"name": "Warden Sigil of Ash", "kind": "quest"})[0] == "sigil", "guess art")
 	# Collections reference real items
 	for k in LootCatalog.COLLECTIONS:
