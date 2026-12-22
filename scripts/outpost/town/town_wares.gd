@@ -489,18 +489,6 @@ static func wall_sheet(tm: TownMesh, p: Vector3, yaw: float, size: Vector2, mat 
 	tm.pop()
 
 
-static func telescope(tm: TownMesh, p: Vector3, yaw: float) -> void:
-	_at(tm, p, yaw)
-	for k in 3:
-		var a := TAU * k / 3.0
-		tm.tube([Vector3(cos(a) * 0.35, 0, sin(a) * 0.35), Vector3(0, 1.15, 0)], [0.02, 0.016], "wood_dark", 5)
-	tm.blob(Vector3(0, 1.17, 0), Vector3(0.04, 0.04, 0.04), "brass", 6, 3)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), Vector3(0, 1.22, -0.25)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.03, 0), Vector2(0.032, 0.3), Vector2(0.042, 0.31), Vector2(0.042, 0.62), Vector2(0.055, 0.64), Vector2(0.055, 0.85), Vector2(0, 0.85)], 10, "brass")
-	tm.pop()
-	tm.pop()
-
-
 static func dividers(tm: TownMesh, p: Vector3, yaw: float) -> void:
 	_at(tm, p, yaw)
 	for sx in [-1, 1]:

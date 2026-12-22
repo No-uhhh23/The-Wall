@@ -48,6 +48,7 @@ func _ready() -> void:
 		return
 	if is_instance_valid(hosts):
 		Whispers.register(hosts, get_tree())
+		Spyglass.register(hosts, get_tree())
 	_after_raid.call_deferred()
 
 
