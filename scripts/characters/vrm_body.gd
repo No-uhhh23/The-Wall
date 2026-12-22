@@ -669,7 +669,7 @@ func vary(seed: int, class_id: String) -> void:
 		skin = want.skin if want.skin is Color else SKIN[clampi(int(want.skin), 0, SKIN.size() - 1)]   # as picked: no class wash
 	if want.has("height"):
 		look.scale = Vector3.ONE * float(want.height) * float(look._d.get("size", 1.0))
-	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), old men often bald
+	# age (CharacterLook.age, years): silver hair, lines, a stoop (CharacterLook), some old men bald, past 75 all
 	var years: float = look.age
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
 	_lines = smoothstep(38.0, 78.0, years)
@@ -679,7 +679,7 @@ func vary(seed: int, class_id: String) -> void:
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
 	if years > 0.0:
 		look.scale *= 1.0 - smoothstep(55.0, 85.0, years) * 0.035
-	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.6) and not want.has("hair_style")
+	var bald := look.sex == "male" and years >= 52.0 and (years >= 75.0 or rng.randf() < 0.35) and not want.has("hair_style")
 	var beard := 0
 	if look.sex == "male":
 		if more.randf() < 0.38 + smoothstep(30.0, 60.0, years) * 0.4:
