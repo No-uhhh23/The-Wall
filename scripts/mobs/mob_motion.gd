@@ -733,6 +733,7 @@ func biped(delta: float) -> void:
 		&"swipe":
 			var hand := 0 if variant == "left" else 1
 			var sg := hand * 2.0 - 1.0
+			var edge := 1.2 if "blade" in rig.features or "hammer" in rig.features else 0.0   # the point follows the arm out
 			if variant == "bash":            # with a bow stave or the shoulder
 				hand = 1
 				sg = 1.0
@@ -745,7 +746,7 @@ func biped(delta: float) -> void:
 				head.y += 0.62 * r - 0.50 * b1
 				arm[1] = Vector3(-0.55 * r + 1.45 * b1, 0.0, 0.16 * r)
 				elbow[1] = 1.95 * r + 0.10 * b
-				wrist[1] = Vector3(-0.35 * r - 0.05 * b, 0.0, 0.0)
+				wrist[1] = Vector3(-1.05 * r - 1.35 * b1, 0.0, 0.0)
 				_lunge(0, b, h, 0.62)
 			elif variant == "back":
 				# A backhand: across the body, unwinding from the hips.
@@ -756,7 +757,7 @@ func biped(delta: float) -> void:
 				head.y += -0.55 * r + 0.65 * b1
 				arm[1] = Vector3(1.25 * r + 1.25 * b1, 0.0, -0.85 * r + 1.15 * b1)
 				elbow[1] = 1.30 * r + 0.10 * b
-				wrist[1] = Vector3(0.0, 0.0, -0.5 * r + 0.5 * blow(0.04))
+				wrist[1] = Vector3(-edge * blow(0.04), 0.0, -0.5 * r + 0.5 * blow(0.04))
 				if not guard:
 					arm[0] += Vector3(0.2 * r - 0.6 * b, 0.0, -0.45 * b)
 				jaw += 0.25 * r
@@ -771,7 +772,7 @@ func biped(delta: float) -> void:
 				head.y += sg * (0.62 * r - 0.62 * b1)
 				arm[hand] = Vector3(1.15 * r + 1.35 * b2, 0.0, sg * (1.25 * r + 0.55 * arc(0.02) - 0.38 * b2))
 				elbow[hand] = 1.05 * r + 0.20 * b2
-				wrist[hand] = Vector3(0.35 * r - 0.25 * b2, 0.0, 0.0)
+				wrist[hand] = Vector3(0.35 * r - (0.25 + edge * float(hand)) * b2, 0.0, 0.0)
 				if not (guard and hand == 1):
 					arm[1 - hand] = Vector3(0.55 * r - 0.55 * b, 0.0, -sg * (0.25 * r + 0.30 * b))
 					elbow[1 - hand] = 0.8 * r + 0.4 * b
@@ -924,14 +925,19 @@ func arachnid(delta: float) -> void:
 				var lead := variant == "both" or (i == 1) == left_turn
 				var k := 1.0 if lead else 0.35
 				if scythes:
-					# One blade cocked high beside the head, cut down across.
-					claw[i] = Vector3(0.85 * r - 0.62 * b1, sg * (-0.45 * r + 0.42 * b1), 0.0) * k
-					pincer[i] = Vector3(0.75 * r + 0.85 * blow(0.035), 0.0, 0.0) * k
-					open[i] = (0.55 * r - 0.85 * b1) * k
+					# Rears, one blade cocked high and folded; then the arm
+					# snaps out straight and the blade cuts down across.
+					var ks := 1.0 if lead else 0.5
+					claw[i] = Vector3(1.55 * r + 0.55 * b1, sg * (-0.55 * r + 0.60 * b1), 0.0) * ks
+					pincer[i] = Vector3(-0.55 * r + 0.30 * blow(0.035), 0.0, 0.0) * ks
+					open[i] = (0.75 * r - 1.05 * b1) * ks
 				else:
 					claw[i] = Vector3(0.22 * r - 0.10 * b, sg * (-0.55 * r + 0.42 * b1), 0.0) * k
 					pincer[i] = Vector3(0.10 * r, sg * (-0.20 * r + 0.30 * b1), 0.0) * k
 					open[i] = 0.10 + (0.85 * r) * k - 0.12 * blow(0.05)
+			if scythes:
+				rot.x += 0.30 * r - 0.22 * b1
+				pos += Vector3(0.0, 0.14 * r - 0.16 * b1, 0.14 * r - 0.34 * b1) * h
 			rot += Vector3(0.12 * r - 0.10 * b, (0.16 * r - 0.24 * b1) * (1.0 if left_turn else -1.0) * float(variant != "both"), 0.0)
 			for l in legs:
 				_hold(l, maxf(r, b) * 0.9, Vector3(0.0, 0.0, 0.0))

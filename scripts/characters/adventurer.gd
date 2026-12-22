@@ -90,7 +90,7 @@ func _setup_look() -> void:
 		$Visor.visible = false
 	look = CharacterLook.new()
 	look.name = "Look"
-	look.age = PeopleRoster.age_of(display_name)
+	look.age = float(get_meta(&"age", PeopleRoster.age_of(display_name)))
 	look.is_lily = class_id == "apothecary" and (use_player_choice or display_name == "Lily")
 	look.class_id = class_id
 	look.sex = sex
