@@ -24,7 +24,10 @@ static func add(tag: Label3D) -> void:
 	tag.pixel_size = TEXT_SIZE
 	_show(tag, 0.0)
 	_tags.append(tag)
-	tag.tree_exiting.connect(func() -> void: _tags.erase(tag))
+	tag.tree_exiting.connect(func() -> void:
+		_tags.erase(tag)
+		if is_instance_valid(_keeper):
+			_keeper._want.erase(tag))
 	if not is_instance_valid(_keeper):
 		_keeper = (load("res://scripts/characters/name_tags.gd") as GDScript).new()
 		_keeper.name = "NameTags"
@@ -59,11 +62,11 @@ func _process(delta: float) -> void:
 	if _t <= 0.0:
 		_t = EVERY
 		_look()
-	for tag: Label3D in _want.keys():
+	for tag in _want.keys():      # untyped: somebody may be gone since
 		if not is_instance_valid(tag):
 			_want.erase(tag)
 			continue
-		var a := move_toward(tag.modulate.a, _want[tag], FADE * delta)
+		var a: float = move_toward(tag.modulate.a, _want[tag], FADE * delta)
 		_show(tag, a)
 		if a == float(_want[tag]):
 			_want.erase(tag)

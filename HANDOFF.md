@@ -30,6 +30,12 @@ State of each: `docs/quality/characters_items.md`.
 - **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
 - **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
   bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
+- **Plain clothes**: `folk_smith`, `folk_vest`, `folk_gown` (women), `folk_coat` in `tools/sculpt/armory.py`, worn with
+  `CharacterLook.set_garb(outfit, dye)`; trousers and boots are shared (`folk_legs`, `folk_feet`). Only cloth painted in `WOOL` takes the dye
+  (`finery.gdshader`). Who wears what: `Wardrobe.TRADES`, `PLAIN`, `DYES`; `keeper()` dresses a shop by its id.
+- **Beards**: strands get finer toward the cheek's edge, and `beard_shade.res` darkens the skin under them. Both come from
+  `tools/sculpt/men_hair.gd` (`-- beard_shade,beard_short,...`).
+- **Two-sided loot skins** need the small gap `loot_kit.surf` leaves, or they speckle black.
 - **Armour icons**: `tests/items_icons.gd -- only=<set>_<slot>,...` lifts dark pieces by itself.
 - **Fast pictures**: `GALLIVM_PERF=no_opt` with `--rendering-driver opengl3`. `tests/look.gd` takes `--mobs=ids` and
   `--people=N`. `tests/mob_test.gd` headless needs `--fixed-fps 60`.
