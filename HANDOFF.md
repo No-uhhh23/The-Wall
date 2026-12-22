@@ -6,14 +6,35 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Wonders beyond the Wall (Dec 22)
+
+Strange sights, small mysteries and night things that fill the empty stretches of the trails. Code: `scripts/wonders/`.
+- `wonder_catalog.gd` lists them (name, lore, regions, how far off the trail, room needed, when to build and wake). `kinds/<script>.gd` is one wonder each, extending `Wonder` (`wonder.gd`: ground, sound, sculpt, chest, keepsake, use_spot, lamp helpers).
+- `wonder_places.gd` puts each one at the point of a trail that is farthest from anything else in its regions, so new land fills by itself. Result is cached; change `Wonders.PLACES_VERSION` after touching the algorithm.
+- Nothing is built during loading. Each goes up in 3 ms slices when the player comes near (`Wonder.breathe()`: call it between heavy steps). `roam` ones (Night Drifter, Long Walker) have no place and come at night.
+- Every place a player can walk up to holds something: a chest out of sight, often a keepsake too. Finding one gives 60 XP, a banner and a pin on the map.
+- Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
+- Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
+- Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
-- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "head_size" 1.25, "girth" (written into skin binds, free per frame), shoulders
+- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "girth" (written into skin binds, free per frame), shoulders
   0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
+- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; Dec 22, Noah wanted
+  bigger heads, was 0.29). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
+  helms (`ArmorBuilder.helm_fit`) and the hairline under open hoods (`ArmorBuilder.HOODS`) stretch to the same measurement.
+- **Adding a male model** (VRoid Studio export, VRM 1.0, licence that allows changes):
+  1. `python3 tools/slim_vrm.py` it like the others (see its header) and put it at `models/people/<name>.vrm`.
+  2. To replace everybody's body: save it as `models/people/base_male.vrm`. To have it beside the current one: add its path to
+     `CharacterLook.BASE_MORE["male"]`. Townsfolk then draw among them by `variant`; a named person or player picks with `features = {"body": 1}`
+     (0 = base_male; anyone with chosen features and no "body" keeps 0). For one class or person with their own outfit, like Lily, use "vrm" in ClassCatalog.
+  3. Optional: `tools/men_face.py` once, for the squarer jaw. Head size, hair, beards, helms, limbs and clothes fit themselves.
+  4. Look at it: `tests/men_shots.gd -- <dir> heads,heads_side,helms,front`. Materials must keep VRoid's names (Face_00_SKIN, HairBack, Hair_00_HAIR).
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
-  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms are fitted per sex by `ArmorBuilder.HELM_FIT`.
+  `tuck` in vrm_toon/vrm_outline draws the covered body in. Helms fit the measured skull (`ArmorBuilder.helm_fit`).
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
   Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
   Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
@@ -1777,7 +1798,7 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - The world is never drawn a second time in play. `MiniCharts` makes the ground
   once a session behind the loading curtain: the outpost is the Map page's
   photograph plus a cave plan (cached; bump `PLAN_VERSION` if `_cave_plan`
-  changes, it also follows `WallCavern.MESH_VERSION`); beyond is painted by
+  changes); beyond is painted by
   `minimap.gdshader` from the height grid, ground colours and trails.
 - HUD panels in that corner call `Minimap.sit_below(panel)` after setting their
   offsets (quest trackers do). `Minimap.veil` fades them (homecoming card does).
@@ -1872,7 +1893,7 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - shimmer_prism: rebuilt around the painted prism's corners (`PRISM`), light enters the facing edge, bends toward the base, leaves as a smooth 30-slice spectrum fan. Light wanders on its own when the cursor is still.
   - Fireflies / marsh wisps: no hard clamps (they piled up along a line); soft pull back instead.
   - Timing: `MIN_SHOW` 0.8 s, fades 0.3 / 0.6 s, settle waits only for quick frames with no worker job out (max 2.5 s). The curtain is held only while the player is still playing (`busy_for() < PLAY_GRACE` 1.5 s), not forever after one click. Leftover builder work after the lift goes on in thin slices (`Pace.end()` -> budget 4 ms, `Pace.finish()` once quiet); `Pace.lifted()` waits on `Pace.screen`.
-  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cave rock, `WallCavern.MESH_VERSION`, and the cobble band, `Cobbles.BAND_VERSION`: bump them when their code changes). The cave rock field and normals run on all cores. Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
+  - Speed: `Pace.cached(what, fingerprint, job)` keeps a worker job's answer in `user://cache/built/` (used by the cobble band, `Cobbles.BAND_VERSION`: bump it when its code changes). Beyond builds only the arrival gate behind the curtain (`_make_other_gates` after the lift). Scripts/people models warm on a thread from boot. Cloud numbers: outpost hop 17-20 s -> ~7 s, beyond 21-24 s -> ~10 s.
   - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
@@ -1919,8 +1940,21 @@ finely in Python, its light baked with Cycles, and the game only shows it.
 - **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
   `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
   distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).
-- **Mouth**: z -300 to about -315 is still the old mesh (`WallCavern._mesh_grid`), one with
-  the Wall's face; the model takes over inside, its roughness fading in to z -330.
+- **Mouth** (Dec 22, Noah: "smooth out this transition between the fissure and the outside world"): the
+  model runs out through the Wall's face now (the mesh `WallCavern` built in GDScript is gone, so is its
+  cache). `field.lip()` lets the cave's rock come round the edge of the crack and sink back into the
+  Wall, here near, there far. The fangs' places come from `CaveDressing.fangs()` (exported, so ribs and the rest
+  keep their random numbers); `model.fangs()` shapes them, `field` thickens the rock at their roots.
+  Rock pieces nearest the face (`CaveModel.MOUTH_Z`) use `cave_rock` with `MOUTH` defined: sun and moon
+  fall on them, their colour leans to the Wall's at the very edge, and they cast shadows.
+  Outside, `CaveDressing._threshold` lays gravel (`cave_scree.gdshader`, `APRON`) over the forest floor,
+  thinning out stone by stone, and it carries the cave's daylight on a few metres so the floor has no line.
+  The last slab in `CaveModel._shade` stops a sun behind the Wall from lighting the floor through the rock.
+  `cave_rock` writes its own fog (`CaveModel._fog`): full inside, a quarter of the scene's from outside; the
+  Wall leaves the scene's fog out, and next to it fogged rock stood there pale as a ghost.
+  The giant's ribs: `CaveDressing.ribs()` places them, `tools/cave/ribs.gd` shapes them into `models/cave/ribs.res`
+  (run it after a change, no bake needed), `cave_bone.gdshader` ages them. Two are broken, their pieces lie below.
+  Pictures: `tests/mouth_shots.gd` (real outpost, `--views=noah,front --hours=12,20`, two or three at a time).
 - **Rebuild** (`pip install bpy numba scipy`):
   1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`
   2. `godot --headless --path . --script res://tools/cave/export_plan.gd -- /tmp/cave`
@@ -2548,7 +2582,7 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
   profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
   (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
-  2 agave), `ribcage` (half-buried giant bones), `lava_vent` (slag cone, glowing crater pool, lava
+  2 agave), `lava_vent` (slag cone, glowing crater pool, lava
   tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays), `pool` (ragged
   flat water with lily pads). NOTE lathe winding: front faces are clockwise; it was
   inverted once (looked hollow).
@@ -2566,6 +2600,25 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
   `tests/region_features_shots.gd -- --no-mobs --no-mount --no-loot --out=DIR
   [--kinds=HOODOO,VENT]` (each kind in the real land, ~2 min per shot in the cloud),
   `tests/region_survey.gd` (eye-level + raised view from deep inside each region).
+
+## Carcasses beyond the Wall (Dec 22, `scripts/beyond/beyond_remains.gd`)
+
+- Noah: "higher quality, more realistic, different creatures, be creative". The old `_bones()` of the trail props is gone.
+  Nine bodies, sculpted bone by bone: elk, three-eyed bear, four-tusked mammoth, sand wyrm (serpent), tortoise, burnt drake,
+  glass mantis, two-headed ox, hound. `LIVED` says which lie in which region (its own creature first and every other time),
+  `LOOK` how each region weathers them (moss, snow, sand, soot, hair).
+- Sculpt: `tools/sculpt/remains.py` (skulls, single bones, then `Body`: spine along a curve, ribs, torn hide, legs), baked by
+  `GODOT=<godot> bash tools/sculpt/bake_remains.sh [names]` into `models/remains/*.res` (~30 s for all). One mesh, one draw,
+  17-53k triangles before LOD; not timed on a real card yet.
+- Material: `art/shaders/remains.gdshader`. COLOR.g = what a part is made of. The instance uniforms `lean` and `bow` bend the
+  mesh to the ground, so bodies lie in the slope instead of floating; `_lies_well` in beyond_trail_props refuses rough spots.
+- About 25 lie beside the trails, never within 1.9 m of a trail's middle. Trees and boulders keep off (`Props.clearings()`), grass does not.
+  Collision: a few boxes from the mesh's meta "solid".
+- `giant_spine` and `giant_skull` (same tool, ten times the size) replaced `BeyondShapes.ribcage` in the Sunscar scatter.
+- Pictures: `tests/remains_shots.gd` (all of them on plain ground, 15 s), `tests/remains_land_shots.gd` (where they really lie, ~2 min).
+- Seen while testing, not touched: a trail signpost takes ~190 ms to build the first time (`trails_test` prints it by kind).
+- `SUNK` in beyond_remains.gd says how deep the mammoth and the elk have settled. Detail halves by itself: full up to
+  20 m, half at 30 m (elk 43,000 to 21,600 triangles, mammoth 50,800 to 25,400), measured at 1080p.
 
 ## Land beyond: smaller places between landmarks (`scripts/beyond/beyond_structures.gd`, Dec 2026)
 
@@ -2777,7 +2830,7 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `tests/load_crash_probe.gd` is headless and cannot see this kind.
 
 ## Water that reacts (`scripts/water/`, 2026-12-18)
-- `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
+- `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
 
@@ -2852,7 +2905,7 @@ itself at the end of a time through, after about two minutes (`MusicDirector._ne
 hear it now, a heart (favorite: two turns per round instead of one), a switch (off: skipped; the last one can't be
 switched off). Also repeat, next, volume. Kept in `EssentialsSettings` ("songs_favorite", "songs_off", "song_repeat"),
 so shared by every save. Two ways in: **B** anywhere in the outpost, or **E at the Players' Stand**, a small canopied
-stage at the plaza end of Lantern Way (`players_stand.gd`, built at run time, not in the town cache).
+stage at the plaza end of Lantern Way (`players_stand.gd`; the stage itself is `town/players_stage.gd`, in the town cache).
 `songbook_menu.gd` is both the "now playing" plate (top left under the clock) and the list. Closed during the intro,
 duels and while another screen is open. No controller button (the pad is full): use the stand.
 Tests: `tests/songbook_test.gd` (headless), `tests/songbook_shots.gd` (renders + checks the Music bus has sound).
@@ -2960,6 +3013,19 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
   more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
   does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
+- **Leaves, clover, flowers, pebbles (Dec 22):** one sheet, `tools/gen_litter.py` -> `litter.png` (8 x 8 pictures: 24 leaves,
+  twigs, clover, flowers, stones; global `turf_litter`). `tp_bit()` lays them in layers, each turned its own way, every bit with
+  its own size, place, turn and mirror; slow noise makes drifts, colonies, gravel streaks and bare gaps. Never lay ground detail
+  on one straight grid: it shows from above.
+- **Leaves gather:** `LitterMap` (`scripts/plants/litter_map.gd`, global `litter_map`) is a small top-down map of the outpost.
+  `PlantField` with `litter = true` marks its trees and `TownProps.rock()` its stones. New trees or stones placed another way call
+  `LitterMap.tree()/stone()` before `commit()`. Beyond the Wall the flowers, ferns and pebbles are meshes; `_drift()` in
+  `beyond_groundcover.gd` gives them patches and bare stretches.
+- **Fireflies** were flat pale squares by day. They are soft glows in the group `night_only`, which `day_night.gd` shows after dark.
+- **Pale, square-edged fir boughs:** the plant cards took the rim light over the whole card and showed cards seen edge-on.
+  `plant_card_toon` defines `TOON_NO_RIM`; edge-on cards thin out.
+- `grass_shots.gd --north` shows the Wallwood's colours. Software renderer, against the version before: lawn -8 to +10%, a trail
+  filling the view roughly +12 to +30% (runs vary). Not measured on a real card.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
@@ -3367,3 +3433,25 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Pictures: `tests/weather_shots.gd` (real land and light, no plants, ~1 min). Take night and day in separate runs: the sky's
   light lags behind a jump in the clock and the fog comes out grey. Not yet timed on Noah's graphics card; in the cloud a storm
   frame costs the same as before.
+
+## Market stalls and Players' Stand rebuilt (Dec 22, thread "Make market stalls rustic and detailed")
+- Noah: "everything looks geometric, it should look rustic and worn", small details for each, the keeper's face clear,
+  "especially the fabric". All 14 stalls are now `scripts/outpost/town/market_stall.gd` (`MarketStall`): `PLANS` gives each
+  trade its width, roof (lean, ridge, hoop), cloth, weave, counter front, back wall and what hangs under the beam.
+- Cloth: `Sheet` lays it over the poles with sag, folds and a cut hem; `art/shaders/market_cloth.gdshader` ("canvas" key)
+  does weave, seams, patches, stains and frayed edges. Dye is in the vertex colour, distance to the edge in its alpha.
+- `TownMesh.fine = 1.6` while building rounds small goods and turns plain cloth keys into canvas; `mottle_goods()` at the end.
+- Face: goods keep 0.62 m clear either side of the middle, the hem is cut short there, and `light()` hangs one small lamp
+  without shadows. Keepers stand `OutpostMerchants.STALL_STEP` behind the sign's anchor.
+- Cost: a stall is 40-70k triangles in 14-24 surfaces, so it throws no shadow itself: `shade()` builds a plain stand-in
+  (shadows only). The street is three meshes ("Market0..2"), small goods hidden past 65 m. Built on a worker (0.4 s each, once).
+- The Players' Stand is `players_stage.gd`, built and cached with the town; `players_stand.gd` only adds words, light and "E".
+  It has ground of its own now (`_claim_footprints`), so stalls, lamps and ruins keep off it. Terrace walls stop at a stall.
+- The "Closed" board used to be mirror-written (a yaw for people faces -Z); on stalls it hangs from the counter's edge.
+- Look: `tests/stall_shots.gd -- rations,stand --hour=13,18.6,22 --view=front,face,shop,...` (no town, 15 s).
+- Cloth & Dyes is kept by **Mirelle**, a dyer (ShopCatalog `stall_cloth`: cloth gear, buys armour). A shop entry can now set
+  `sex`, `class`, `features`, `wear` and its own `woken` lines. Merchants used to speak with the opposite sex's voice;
+  `ShopCatalog.keeper_sex` now decides body and voice, and the lines they say when rung for at night are recorded
+  (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
+  because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
+  were remade: they looked like stacked discs and hid the keeper.

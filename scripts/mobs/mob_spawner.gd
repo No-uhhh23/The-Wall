@@ -86,6 +86,8 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		var place: Dictionary = BeyondPlaces.PLACES[k]
 		if place.kind != "pass":
 			s.clear_points.append([place.xz, float(place.radius) + 8.0])
+	for c: Array in beyond.wonders.clearings():   # nobody lies in wait inside a wonder
+		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	return s

@@ -24,6 +24,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 var gen := BeyondWorldGen.new()
 var trails: Node3D = preload("res://scripts/beyond/beyond_trails.gd").new()   # rough trails between places
+var wonders := Wonders.new()
 var player: Adventurer
 var spawn_name: StringName
 var ready_to_play := false
@@ -134,7 +135,12 @@ func _finish_loading() -> void:
 	clear.append_array(structures.clearings())
 	await trails.build(self)   # before the scatter, which stays off them
 	await Pace.rest("beyond: trails")
-	await scatter.build(gen, clear)
+	var lying: Array = trails.get_node("Props").clearings()   # grass may grow through a carcass, trees may not
+	add_child(wonders)   # strange sights where the trails are emptiest (scripts/wonders/)
+	await wonders.choose(self, clear + lying)
+	clear.append_array(wonders.clearings())
+	await Pace.rest("beyond: wonders")
+	await scatter.build(gen, clear + lying)
 	clear.append_array(scatter.pool_clearings)   # no grass growing through the pools
 	if _art:
 		_art.toonify_tree(landmarks)
@@ -148,6 +154,7 @@ func _finish_loading() -> void:
 	if cam:
 		cam.far = 6000.0
 	terrain.viewer = player
+	wonders.start(player)
 	await Pace.rest("beyond: player")
 	add_child(GameMenu.new())   # menus + gear sync + saving, same as the outpost
 	await Pace.rest("beyond: menus")

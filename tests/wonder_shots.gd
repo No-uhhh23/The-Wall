@@ -1,0 +1,198 @@
+extends SceneTree
+## Pictures of the wonders. Two ways:
+##   on a small test lawn, in seconds (the default), or
+##   --land: where they really stand in the land beyond (about a minute to load).
+## --views=near,far takes only those; --cost prints what each adds to a frame.
+##   LOAD_PACE=0 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
+##     --script res://tests/wonder_shots.gd -- --only=sky_chain,onlookers --out=/tmp/w [--land --no-mobs --no-mount --no-loot] [--hours=12,23]
+## A view is [name, eye, target, seconds to run first, where the player stands].
+
+const VIEWS := {
+	"sky_chain": [["near", Vector3(-5, 2.2, -11), Vector3(0.6, 4.5, 0), 0.5], ["foot", Vector3(-2.2, 1.9, -5.4), Vector3(0.2, 1.3, 0), 0.5], ["up", Vector3(-4, 1.8, -9), Vector3(6, 30, 6), 0.5], ["far", Vector3(-60, 6, -210), Vector3(20, 95, 0), 0.5]],
+	"breathing_hill": [["shut", Vector3(-9, 2.2, -33), Vector3(0, 3.2, -10), 0.5, Vector3(0, 0, -80)], ["slit", Vector3(-3.5, 2.3, -26), Vector3(0, 3.2, -14), 5.0, Vector3(-3, 0, -28)], ["open", Vector3(2.5, 2.2, -23), Vector3(0, 3.2, -14), 6.0, Vector3(2, 0, -24)], ["side", Vector3(-38, 7, -26), Vector3(0, 3, 0), 0.5, Vector3(0, 0, -80)]],
+	"onlookers": [["ring", Vector3(-3, 3.4, -25), Vector3(0, 0.6, 0), 0.2, Vector3(0, 0, -60)], ["face1", Vector3(0.7, 1.7, -3.0), Vector3(0, 1.25, 0), 0.2, Vector3(0, 0, -60)], ["face4", Vector3(-1.0, 1.6, -2.6), Vector3(0, 1.25, 0), 0.2, Vector3(0, 0, -60)], ["came", Vector3(-6, 3.0, -6), Vector3(0, 0.9, 0), 7.0, Vector3(0, 0, 0)]],
+	"long_table": [["wide", Vector3(-7.5, 3.0, -9.5), Vector3(0, 0.6, 0.6), 0.5], ["seat", Vector3(8.6, 1.75, -1.3), Vector3(0, 0.75, 0.2), 0.5], ["plates", Vector3(-3.6, 1.45, -1.35), Vector3(-2.6, 0.8, 0), 0.5], ["fare", Vector3(4.3, 1.5, 1.2), Vector3(3.6, 0.8, 0), 0.5]],
+	"night_drifter": [["pass", Vector3(0, 1.8, 0), Vector3(60, 95, 140), 0.5], ["under", Vector3(0, 1.8, 0), Vector3(20, 60, 40), 0.5]],
+	"long_walker": [["far", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 9.0], ["zoom", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 0.5], ["seen", Vector3(0, 1.8, 0), Vector3(0, 20, 300), 4.0]],
+}
+
+
+class Lawn extends RefCounted:
+	var b := 0
+	func height_at(x: float, z: float) -> float: return 20.0 + sin(x * 0.05) * 0.5 + cos(z * 0.043) * 0.6
+	func biome_at(_x: float, _z: float) -> int: return b
+	func normal_at(_x: float, _z: float) -> Vector3: return Vector3.UP
+
+
+var args := {"out": "/tmp/wonders", "hours": "12", "biome": "0"}
+var scene: Node
+var cam := Camera3D.new()
+var you := Node3D.new()
+var wonders: Wonders
+
+
+func _initialize() -> void:
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	_run.call_deferred()
+
+
+func _run() -> void:
+	DirAccess.make_dir_recursive_absolute(args.out)
+	root.size = Vector2i(1280, 720)
+	RenderingServer.render_loop_enabled = false
+	OS.low_processor_usage_mode_sleep_usec = 0
+	cam.far = 6000.0
+	cam.fov = 62.0
+	var hours: Array = Array((args.hours as String).split(",")).map(func(s: String) -> float: return float(s))
+	WorldTime.set_time(2, hours[0])
+	WorldTime.frozen = true
+	if args.has("land"):
+		scene = load(BeyondTravel.BEYOND_SCENE).instantiate()
+		root.add_child(scene)
+		current_scene = scene
+		await scene.world_ready
+		wonders = scene.wonders
+		scene.player.visible = false
+		scene.player.process_mode = Node.PROCESS_MODE_DISABLED
+		wonders.player = you
+		scene.terrain.viewer = you
+	else:
+		_lawn()
+	scene.add_child(cam)
+	scene.add_child(you)
+	cam.current = true
+	wonders.set_process(false)
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	var ids: Array = Array((args.only as String).split(",")) if args.has("only") else VIEWS.keys()
+	for id: String in ids:
+		if args.has("land") and not wonders.spots.has(id) and not WonderCatalog.get_def(id).get("roam", false):
+			print("NO PLACE for ", id)
+			continue
+		var t0 := Time.get_ticks_msec()
+		you.global_position = Vector3(0, scene.gen.height_at(0, 0), 0)
+		if wonders.spots.has(id) or args.has("land"):       # roamers are watched from the open vale
+			var s: Dictionary = wonders.spots[id if wonders.spots.has(id) else "long_table"]
+			you.global_position = Vector3(s.xz.x, scene.gen.height_at(s.xz.x, s.xz.y), s.xz.y)
+		cam.global_position = you.global_position + Vector3(0, 2, 0)
+		if not args.has("land") and not WonderCatalog.get_def(id).get("roam", false):
+			wonders.spots[id] = {"xz": Vector2.ZERO, "yaw": 0.0}
+		var w: Wonder = await wonders._make(id)
+		print("BUILT ", id, " in ", Time.get_ticks_msec() - t0, " ms")
+		for h: float in hours:
+			if w.def.get("roam", false):
+				h = 23.0              # they only come at night
+			WorldTime.set_time(2, h)
+			for v: Array in VIEWS[id]:
+				if args.has("views") and not v[0] in (args.views as String).split(","):
+					continue
+				await _view(w, v, h)
+		if not args.has("land"):
+			w.free()
+	OS.kill(OS.get_process_id())
+
+
+func _view(w: Wonder, v: Array, h: float) -> void:
+	var base := w.global_transform
+	if w.def.get("roam", false):
+		base = Transform3D(Basis(), you.global_position)
+		if v[0] in ["pass", "far"]:
+			w.call("appear", 150.0 if v[0] == "pass" else 260.0)
+		if v[0] == "pass" or v[0] == "under":
+			w.global_position = base * (v[2] as Vector3)
+			w.set("_t", 30.0)
+		if v[0] == "seen":
+			w.set("_noticed", 0.01)
+	if (v[0] as String).begins_with("face"):       # in front of one of the statues
+		base = (w.get("_all")[int((v[0] as String).trim_prefix("face"))].node as Node3D).global_transform
+	var eye := base * (v[1] as Vector3)
+	var ground: float = scene.gen.height_at(eye.x, eye.z)
+	eye.y = maxf(ground + (v[1] as Vector3).y * (1.0 if (v[1] as Vector3).y < 9.0 else 0.0), ground + 1.0)
+	if not w.def.get("roam", false):
+		you.global_position = base * (v[4] as Vector3) if v.size() > 4 else eye
+		you.global_position.y = scene.gen.height_at(you.global_position.x, you.global_position.z)
+	cam.global_position = eye
+	cam.look_at(base * (v[2] as Vector3))
+	cam.fov = 62.0
+	if v[0] == "came":                               # nobody is looking
+		cam.look_at(cam.global_position + Vector3.UP, Vector3.BACK)
+	var steps := int(float(v[3]) * 30.0) + 2
+	for i in steps:
+		w.tick(1.0 / 30.0, Vector2(you.global_position.x - w.global_position.x, you.global_position.z - w.global_position.z).length())
+	if w.def.get("roam", false):
+		cam.look_at(w.global_position + Vector3(0, 22 if w.id == "long_walker" else 0, 0))
+		if v[0] in ["zoom", "seen"]:
+			cam.fov = 11.0
+	if v[0] == "came":
+		cam.look_at(base * (v[2] as Vector3))
+	if args.has("land"):
+		await scene.terrain.refresh_now(eye)
+		var gc: Node = scene.get_node_or_null("GroundCover")
+		if gc:
+			scene.player.global_position = you.global_position if not w.def.get("roam", false) else eye
+			await gc.refresh_now()
+	for i in 4:
+		await process_frame
+	for c in root.find_children("*", "CanvasLayer", true, false):
+		(c as CanvasLayer).visible = false
+	RenderingServer.force_draw(false)
+	var with := _cost()
+	if args.has("cost"):
+		w.visible = false
+		RenderingServer.force_draw(false)
+		var bare := _cost()
+		w.visible = true
+		print("COST ", w.id, " ", v[0], ": ", with.x - bare.x, " draws, ", (with.y - bare.y) / 1000, "k triangles")
+	RenderingServer.force_draw(false)
+	var path := "%s/%s_%s_%02d.jpg" % [args.out, w.id, v[0], int(h)]
+	root.get_texture().get_image().save_jpg(path, 0.88)
+	print("SAVED ", path, "  draws ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " tris ", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+
+
+func _cost() -> Vector2i:
+	return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+
+
+## Just enough of a world for a wonder to stand in.
+func _lawn() -> void:
+	var gen := Lawn.new()
+	gen.b = int(args.biome)
+	var s := GDScript.new()
+	s.source_code = "extends Node3D\nvar gen\nvar player\nvar ready_to_play := true\nvar wonders\n"
+	s.reload()
+	scene = s.new()
+	scene.gen = gen
+	root.add_child(scene)
+	current_scene = scene
+	PlayerData.register_items(WonderCatalog.ITEMS)
+	wonders = Wonders.new()
+	wonders.gen = gen
+	wonders.beyond = scene
+	wonders.player = you
+	scene.add_child(wonders)
+	var we := WorldEnvironment.new()
+	we.environment = load("res://art/lighting/env_beyond_day.tres")
+	scene.add_child(we)
+	var sun: Node3D = load("res://art/lighting/sun_rig.tscn").instantiate()
+	scene.add_child(sun)
+	DayNight.attach(scene)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 101:
+		for i in 101:
+			var x := (i - 50) * 8.0
+			var z := (j - 50) * 8.0
+			st.set_uv(Vector2(x, z) * 0.1)
+			st.add_vertex(Vector3(x, gen.height_at(x, z), z))
+	for j in 100:
+		for i in 100:
+			var a := j * 101 + i
+			for q: int in [a, a + 1, a + 101, a + 1, a + 102, a + 101]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = SecretMats.get_mat("mound_vale")
+	scene.add_child(mi)

@@ -432,6 +432,8 @@ func _collect_glows(g: GeometryInstance3D, windows_only := false) -> void:
 func _update_lamps() -> void:
 	var night := WorldTime.night_amount()
 	var lamp := lerpf(LAMP_DAY, LAMP_NIGHT, night)
+	for n: Node3D in scene.get_tree().get_nodes_in_group("night_only"):   # fireflies
+		n.visible = night > 0.3
 	for i in range(_lamps.size() - 1, -1, -1):
 		var e: Array = _lamps[i]
 		if not is_instance_valid(e[0]):

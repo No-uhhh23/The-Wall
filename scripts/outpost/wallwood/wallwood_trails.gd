@@ -447,14 +447,14 @@ func _dress(tm: TownMesh, path: PackedVector2Array, ti: int) -> void:
 	ff.process_material = pm
 	var q := QuadMesh.new()
 	q.size = Vector2(0.09, 0.09)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(1.0, 0.92, 0.5)
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.85, 0.4)
-	m.emission_energy_multiplier = 4.0
+	# a soft round glow (without a picture a particle is a plain square)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scenes/outpost/materials/town_soft_particle.gdshader")
+	m.set_shader_parameter("tint", Color(1.0, 0.90, 0.45, 0.95))
+	m.set_shader_parameter("softness", 0.85)
+	m.set_shader_parameter("glow", 3.0)
+	ff.add_to_group("night_only")   # DayNight shows them after dark
+	ff.visible = WorldTime.night_amount() > 0.3
 	q.material = m
 	ff.draw_pass_1 = q
 	ff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

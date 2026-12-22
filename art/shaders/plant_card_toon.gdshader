@@ -4,5 +4,6 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 
 #define PLANT_TOON
+#define TOON_NO_RIM   // a leaf card has its crown's normal: whole boughs turned pale and flat
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 #include "res://art/shaders/include/plant_card_body.gdshaderinc"

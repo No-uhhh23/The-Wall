@@ -66,6 +66,10 @@ void fragment() {
 	ALBEDO = mix(wall_c, bottom, ground);
 	EMISSION = inlay * inlay_glow * left * ground;
 	ROUGHNESS = 0.85;
-	SPECULAR = 0.2;
+	SPECULAR = 0.2 * (1.0 - ground * hand);
+	if (hand > 0.0) {        // deep in the cut it stays dark, also when the board is in the shade
+		AO = mix(1.0, 0.25, ground);
+		AO_LIGHT_AFFECT = 1.0;
+	}
 	ALPHA = 1.0;
 }

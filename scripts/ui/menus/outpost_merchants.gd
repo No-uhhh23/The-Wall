@@ -18,6 +18,8 @@ const Foley := preload("res://scripts/polish/foley.gd")
 const SPAWN_RANGE := 45.0
 const DESPAWN_RANGE := 58.0
 const TRADE_RANGE := 3.2
+## How far behind their stall's mark (1.2 m out from its middle) a keeper stands.
+const STALL_STEP := 1.12
 ## Counters close for the night, but a bell on them wakes the keeper: nobody
 ## coming home late with a full pack is turned away.
 const CLOSES := 22.0
@@ -94,7 +96,7 @@ func _find_stands() -> void:
 			var toward_street: Vector3 = l.get_meta("facing")
 			toward_street.y = 0.0
 			toward_street = toward_street.normalized()
-			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * 1.4
+			var p: Vector3 = (l.get_meta("anchor") as Vector3) - toward_street * STALL_STEP
 			p.y = _ground(town, p)
 			stands.append({"shop": shop, "pos": p, "yaw": atan2(-toward_street.x, -toward_street.z), "body": null})
 
@@ -175,7 +177,7 @@ func _wake(st: Dictionary) -> void:
 	await hosts.fade_to(0.0, 0.35)
 	if int(st.get("woken", -1)) != WorldTime.day():
 		st.woken = WorldTime.day()
-		await hosts.dialogue.say([[String(st.shop.keeper), WOKEN.pick_random()]])
+		await hosts.dialogue.say([[String(st.shop.keeper), (st.shop.get("woken", WOKEN) as Array).pick_random()]])
 
 
 ## Nobody blinks in or out of sight while you look at them.
@@ -211,8 +213,10 @@ func _make_sign(st: Dictionary) -> Node3D:
 		if hit and (hit.normal as Vector3).dot(fwd) > 0.7:
 			at = hit.position + fwd * 0.03
 			break
+	if st.shop.has("stall"):      # hung from the edge of the counter, over its cloth
+		at = st.pos + fwd * (STALL_STEP + 0.34) + Vector3(0, 0.86, 0)
 	root.global_position = at
-	root.rotation.y = float(st.yaw)
+	root.rotation.y = float(st.yaw) + PI      # (a yaw is for people, who face -Z)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.24, 0.15, 0.09)
 	wood.roughness = 0.9
@@ -221,20 +225,28 @@ func _make_sign(st: Dictionary) -> Node3D:
 	brass.metallic = 0.7
 	brass.roughness = 0.35
 	Carving.board(root, Transform3D(Basis(), Vector3.ZERO), Vector3(0.62, 0.3, 0.03), "Closed\nring the bell", false, "dark_wood", "sign_slab_dark", 25.0)
+	if st.shop.has("stall"):
+		var cord := CylinderMesh.new()
+		cord.top_radius = 0.007
+		cord.bottom_radius = 0.007
+		cord.height = 0.12
+		cord.radial_segments = 5
+		for x: float in [-0.24, 0.24]:
+			_bit(root, cord, wood, Vector3(x, 0.19, -0.03))
 	var dome := SphereMesh.new()
 	dome.radius = 0.05
 	dome.height = 0.05
 	dome.is_hemisphere = true
-	_bit(root, dome, brass, Vector3(0.36, 0.02, -0.06))
+	_bit(root, dome, brass, Vector3(0.36, 0.02, 0.06))
 	var foot := CylinderMesh.new()
 	foot.top_radius = 0.055
 	foot.bottom_radius = 0.06
 	foot.height = 0.02
-	_bit(root, foot, wood, Vector3(0.36, 0.01, -0.06))
+	_bit(root, foot, wood, Vector3(0.36, 0.01, 0.06))
 	var knob := SphereMesh.new()
 	knob.radius = 0.01
 	knob.height = 0.02
-	_bit(root, knob, brass, Vector3(0.36, 0.075, -0.06))
+	_bit(root, knob, brass, Vector3(0.36, 0.075, 0.06))
 	return root
 
 
@@ -300,9 +312,13 @@ func _spawn(st: Dictionary) -> Node3D:
 	a.name = "Merchant_%s" % shop.id
 	a.display_name = shop.keeper
 	a.class_id = shop.get("class", CLASSES[absi(String(shop.id).hash()) % CLASSES.size()])
-	a.sex = shop.get("sex", "female" if absi(String(shop.keeper).hash()) % 2 == 0 else "male")
+	a.sex = ShopCatalog.keeper_sex(shop.keeper)
+	if shop.has("features"):
+		a.set_meta("features", shop.features)
 	a.add_to_group("merchants")
 	_main.add_child(a)
 	a.global_position = st.pos + Vector3(0, 0.15, 0)
 	a.rotation.y = st.yaw
+	if shop.has("wear"):
+		preload("res://scripts/characters/wardrobe.gd").dress(a, shop.wear)
 	return a
