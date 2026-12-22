@@ -770,6 +770,20 @@ static func _weapons() -> void:
 		{"hidden": true, "affinity": "dragon", "dt": "fire", "spell": "lance", "effects": {"burn": 0.2, "armor_pierce": 0.2}})
 
 
+	# --- given at the end of the three towns' stories (scripts/quests/towns/)
+	_w("merrows_rope", "Merrow's Rope", "bow", 4, "epic",
+		"Strung with the rope of a bell that once called something enormous. It doesn't sing. Nothing it hits ever hears it coming.",
+		{"haft": "ash", "trim": "bronze", "variant": "recurve", "length": 1.18},
+		{"hidden": true, "affinity": "life", "stats": {"x_range": 1.2, "x_crit_chance": 1.35}, "effects": {"armor_pierce": 0.2, "bleed": 0.15}})
+	_w("the_snuffer", "The Snuffer", "halberd", 5, "legendary",
+		"For three hundred years it put out every flame in Candlewake but one. It carries that one now.",
+		{"metal": "darksteel", "haft": "iron", "trim": "bronze", "gem": "dragon", "variant": "glaive"},
+		{"hidden": true, "affinity": "dragon", "dt": "fire", "stats": {"x_poise": 1.1}, "effects": {"burn": 0.25, "lifesteal": 0.05}})
+	_w("the_kedge", "The Kedge", "maul", 5, "legendary",
+		"The small anchor off the Patience. You throw it ahead of you and haul yourself after it. That's also how to use it on people.",
+		{"metal": "iron", "haft": "iron", "trim": "bronze", "gem": "water", "variant": "iron"},
+		{"hidden": true, "affinity": "water", "dt": "blunt", "stats": {"x_poise": 1.25}, "effects": {"guard_break": 2.0, "chill": 0.6}})
+
 static func _shields() -> void:
 	_w("buckler", "Buckler", "shield", 1, "common",
 		"A fist-sized steel disc for knocking blows aside.",

@@ -464,6 +464,58 @@ func iron_maul() -> float:
 	return 1.07
 
 
+func the_kedge() -> float:
+	# The Patience's kedge anchor, the small one you row out and throw to pull
+	# a stuck ship free. A hundred and ten years in dry sand, and the coral on
+	# it is still growing.
+	haft("iron", -0.36, 0.93, 0.0215, {"sides": 8, "flat": true, "n": 18, "swell": [[0, 0.9], [0.75, 1.0], [1, 1.5]]})
+	# The crown and the two arms.
+	both_x(func():
+		tb("iron", [Vector3(-0.004, 0.965, 0), Vector3(0.075, 0.952, 0), Vector3(0.158, 0.898, 0), Vector3(0.212, 0.812, 0), Vector3(0.226, 0.742, 0)], [[0, 0.036], [0.35, 0.029], [0.75, 0.0195], [1, 0.0125]], {"sides": 8, "flat": true, "steps": 6})
+		# A fluke: a spade of plate set across the arm's end, its bill out past it.
+		at(Vector3(0.205, 0.806, 0), Basis(Z, 0.20) * Basis(Y, PI * 0.5), func():
+			plate("iron", shape([Vector3(0, 0.058, 1), Vector2(0.044, 0.030), Vector2(0.062, -0.022), Vector2(0.046, -0.062), Vector3(0.0, -0.115, 1), Vector2(-0.046, -0.062), Vector2(-0.062, -0.022), Vector2(-0.044, 0.030)], 5), 0.0095, {"bev": 0.007, "e": 0.0012, "ke": "steel"}))
+		for i in 3:
+			stud("iron", Vector3(0.196 + i * 0.011, 0.836 - i * 0.034, 0.012), Vector3(-0.3, 0.1, 1), 0.0062, 0.7, 7)
+			stud("iron", Vector3(0.196 + i * 0.011, 0.836 - i * 0.034, -0.012), Vector3(-0.3, 0.1, -1), 0.0062, 0.7, 7))
+	loft("iron", [[0.905, 0, 0, 0.037, 0.037], [0.93, 0, 0, 0.052, 0.046], [0.975, 0, 0, 0.056, 0.048], [1.012, 0, 0, 0.04, 0.038], [1.022, 0, 0, 0.024, 0.024]], 8, 2.6, true)
+	# The stock: a wooden bar with iron bands, below the head.
+	at(Vector3(0, 0.575, 0), Basis(X, PI * 0.5), func():
+		loft("darkwood", [[-0.135, 0, 0, 0.0145, 0.0145], [-0.125, 0, 0, 0.0185, 0.0185], [0.0, 0, 0, 0.029, 0.027], [0.125, 0, 0, 0.0185, 0.0185], [0.135, 0, 0, 0.0145, 0.0145]], 8, 3.2, true)
+		for y: float in [-0.098, -0.045, 0.045, 0.098]:
+			loft("bronze", [[y - 0.008, 0, 0, 0.0235, 0.0235], [y - 0.006, 0, 0, 0.0262, 0.0262] if absf(y) > 0.06 else [y - 0.006, 0, 0, 0.0305, 0.0295], [y + 0.006, 0, 0, 0.0262, 0.0262] if absf(y) > 0.06 else [y + 0.006, 0, 0, 0.0305, 0.0295], [y + 0.008, 0, 0, 0.0235, 0.0235]], 8, 3.2, true))
+	# Ring and chain.
+	ring("iron", Vector3(0, -0.408, 0), Z, 0.036, 0.0072, 8, 22)
+	chain("chain", Vector3(0.036, -0.408, 0.0), Vector3(0.018, 0.50, 0.026), 26, 0.0115, 0.0)
+	for a: float in [0.0, 0.5]:
+		ring("chain", Vector3(0, 0.52 + a * 0.03, 0), Vector3(0.18 - a * 0.6, 1, 0.1), 0.030, 0.0052, 6, 16)
+	# Rope round the throat, a rag of blue sailcloth, coral and barnacles.
+	_lash("string", 0.86, 0.036, 6, 0.0056)
+	ribbon("plain:cloth_teal", [Vector3(0.03, 0.855, 0.02), Vector3(0.07, 0.81, 0.045), Vector3(0.075, 0.74, 0.04), Vector3(0.10, 0.66, 0.055)], 0.05, Vector3(0.4, 0.1, 1))
+	for c: Array in [[Vector3(-0.045, 0.985, 0.03), Vector3(-0.3, 1, 0.5), 5, 0.075], [Vector3(0.10, 0.955, -0.02), Vector3(0.3, 1, -0.4), 4, 0.06], [Vector3(-0.15, 0.925, 0.012), Vector3(-0.5, 1, 0.3), 4, 0.05]]:
+		for i in int(c[2]):
+			var a := i * 2.4
+			var d: Vector3 = (c[1] as Vector3).normalized() + Vector3(cos(a), 0.1, sin(a)) * 0.55
+			var l: float = float(c[3]) * (1.0 - 0.12 * i)
+			var p: Vector3 = c[0]
+			tb("coral", [p, p + d * l * 0.5 + Vector3(0, 0.006, 0), p + d * l], [[0, 0.0085], [0.6, 0.0062], [0.94, 0.0072], [1, 0.002]], {"sides": 6})
+			tb("coral", [p + d * l * 0.45, p + d * l * 0.6 + Vector3(sin(a), 0.6, cos(a)) * l * 0.35], [[0, 0.0058], [0.85, 0.005], [1, 0.0015]], {"sides": 5})
+	for i in 13:
+		var a := i * 1.31
+		var x: float = [-0.19, -0.11, 0.05, 0.13, 0.18, -0.06, 0.02, -0.21, 0.2, 0.08, -0.13, 0.155, -0.03][i]
+		var y := 0.965 - x * x * 3.0
+		var out := Vector3(0, sin(a), cos(a)).normalized()
+		at(Vector3(x, y, 0) + out * (0.034 - absf(x) * 0.09), along(out), func():
+			turn("plain:bone", -0.004, [[0.0095, 0.0], [0.0085, 0.006], [0.0052, 0.0125], [0.0036, 0.012], [0.0, 0.006]], 8, Vector2.ONE, true))
+	both_z(func(): gem("water", Vector3(0, 0.962, 0.046), Z, 0.0175, "bronze", 10))
+	grip("strap", -0.32, -0.15, 0.0235, "leather_dark", "string", Vector2.ONE)
+	grip("strap", -0.1, 0.12, 0.0235, "leather_dark", "string", Vector2.ONE)
+	runes("iron", 0.16, 0.5, 0.012, 0.045, true)
+	mark("Tip", Vector3(0.2, 0.9, 0))
+	mark("OffGrip", Vector3(0, -0.25, 0))
+	return 1.05
+
+
 func glacier_hammer() -> float:
 	# Berg ice in a silver cage, the heart lit inside, icicles off the bars.
 	haft("ash", -0.38, 0.9, 0.0238, {"n": 18})
