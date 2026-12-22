@@ -72,6 +72,12 @@ var _look_t := 0.0
 var _tucked := false
 
 
+## Her rugs (tools/lily_house, rug()): the middle and half the size of each.
+const RUGS := [[Vector3(-2.95, 0.08, 2.2), Vector2(0.9, 0.9)], [Vector3(0, 0.08, 2.85), Vector2(0.43, 0.68)],
+	[Vector3(1.35, 0.08, -1.35), Vector2(0.75, 1.15)], [Vector3(-2.35, 3.97, 0.15), Vector2(0.75, 1.6)],
+	[Vector3(-3.05, 3.97, 2.45), Vector2(0.88, 0.88)], [Vector3(1.05, 3.97, 0.75), Vector2(1.35, 1.35)]]
+
+
 ## Starts reading the models while the town is still being built.
 static func warm() -> void:
 	for f: String in FLOORS:
@@ -88,6 +94,8 @@ func setup(p_home: Node3D) -> void:
 	for f: String in FLOORS:
 		await _floor(f)
 	_collide()
+	for r: Array in RUGS:
+		TownMesh.Underfoot.patch(self, Transform3D(Basis(), r[0]), r[1], "carpet")
 	for f: String in FLOORS:
 		_flames(f)
 	_cauldron()

@@ -539,6 +539,12 @@ func biome_at(x: float, z: float) -> int:
 	return biome[zi * SIZE + xi]
 
 
+## Whether the ground lies white here (the snow line, Frostpeaks).
+func snow_at(x: float, z: float) -> bool:
+	var i := (clampi(roundi((z + HALF) / SPACING), 0, SIZE - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)) * 3
+	return i + 2 < ground.size() and mini(ground[i], mini(ground[i + 1], ground[i + 2])) > 196
+
+
 ## Surface normal at a world position.
 func normal_at(x: float, z: float) -> Vector3:
 	var hl := height_at(x - SPACING, z)

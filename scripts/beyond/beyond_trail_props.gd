@@ -290,7 +290,7 @@ func _bridge(p: Dictionary) -> void:
 		var run := za - zb
 		var slab := BoxShape3D.new()
 		slab.size = Vector3(2.5, 0.3, sqrt(run * run + (yb - ya) * (yb - ya)) + 0.1)
-		tm.add_shape(slab, Transform3D(Basis(Vector3.RIGHT, atan2(yb - ya, run)), Vector3(0, (ya + yb) * 0.5 - 0.11, (za + zb) * 0.5)))
+		tm.add_shape(slab, Transform3D(Basis(Vector3.RIGHT, atan2(yb - ya, run)), Vector3(0, (ya + yb) * 0.5 - 0.11, (za + zb) * 0.5)), "=bridge")
 		for sx: float in [-1.0, 1.0]:
 			tm.tube([Vector3(sx * 0.9, ya - 0.16, za), Vector3(sx * 0.9, yb - 0.16, zb)], [0.1, 0.1], "log", 5)
 			var bed := minf(_g(sx * 1.15, za), ya)

@@ -42,6 +42,7 @@ func _initialize() -> void:
 	var ps := PackedScene.new()
 	ps.pack(top)
 	print("cave saved: ", ResourceSaver.save(ps, "res://models/cave/cave.scn", ResourceSaver.FLAG_COMPRESS))
+	preload("res://tools/cave/people_light.gd").make(ps)      # the same light for people
 	ResourceSaver.save(preload("res://tools/cave/mushroom.gd").make(), "res://models/cave/mushroom.res", ResourceSaver.FLAG_COMPRESS)
 	# In 20 m squares: physics takes each one in on the main thread, and the whole cave at once froze the loading screen.
 	var faces := FileAccess.get_file_as_bytes(dir + "/solid.f32").to_vector3_array()
