@@ -631,7 +631,9 @@ func finish(root: Node3D) -> void:
 		(root.get_node("Mesh") as GeometryInstance3D).visibility_range_end = FAR_RANGE
 		if root.has_node("Mesh/Shadow"):
 			(root.get_node("Mesh/Shadow") as GeometryInstance3D).visibility_range_end = FAR_RANGE
-	var f := fine.commit(root, "Fine", false)       # all the small goods in one draw
+	var f := await fine.commit_paced(root, "Fine", false)       # all the small goods in one draw, made on a worker
+	if not is_instance_valid(root):
+		return   # the land was left while still being built
 	if f:
 		f.visibility_range_end = FINE_RANGE
 		for i in f.mesh.get_surface_count():
