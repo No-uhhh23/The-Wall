@@ -2,6 +2,17 @@
 // pieces the way a glazier would. p: metres from the foot of the window's middle.
 // seed: which window; tall: its height. Needs style_noise.
 
+// The windows by number: height, half width, height of the head, 1 = a round one.
+// 0..19 the small chapel's, 20 round, 30.. the cathedral's aisles, 50.. its high ones, 70.. its round end.
+vec4 st_size(float n) {
+	if (n < 19.5) return vec4(3.0, 0.475, 0.475, 0.0);
+	if (n < 29.5) return vec4(1.2, 1.2, 0.0, 1.0);
+	if (n < 39.5) return vec4(3.7, 0.80, 1.3, 0.0);
+	if (n < 49.5) return vec4(3.4, 0.70, 1.2, 0.0);
+	if (n < 69.5) return vec4(2.8, 0.80, 1.3, 0.0);
+	return vec4(7.5, 0.60, 1.1, 0.0);
+}
+
 vec2 st_cell(vec2 i, float seed) {
 	return i + 0.5 + 0.38 * (vec2(sn_hash(i + seed * 7.3), sn_hash(i.yx + seed * 3.1 + 40.0)) * 2.0 - 1.0);
 }

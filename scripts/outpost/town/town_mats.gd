@@ -40,6 +40,15 @@ const SURFACES := {
 	# earth and chips packed behind the stones of an old wall
 	"ancient_bed": [P.PLASTER, Color(0.25, 0.235, 0.2), Color(0.16, 0.15, 0.13), Vector2(1, 1), {"patch_amount": 0.0, "crack_amount": 0.0, "moss_amount": 0.8, "lichen_amount": 0.0,
 		"detail_strength": 1.0, "bump_strength": 1.8, "paint_strength": 0.25}],
+	# the cathedral (cathedral.gd): weathered outside, dry and smoke-darkened within
+	"minster_wall": [P.MASONRY, Color(0.47, 0.445, 0.385), Color(0.27, 0.255, 0.215), Vector2(1.05, 0.52), {"alt_color": Color(0.42, 0.45, 0.32), "alt_amount": 0.45, "gap_width": 0.06,
+		"moss_amount": 0.5, "lichen_amount": 0.4, "streak_amount": 0.75, "edge_wear": 0.85, "crack_amount": 0.45, "tint_variation": 0.2, "bump_strength": 1.5, "grime": 0.3}],
+	"minster_in": [P.MASONRY, Color(0.415, 0.375, 0.30), Color(0.30, 0.27, 0.215), Vector2(0.95, 0.46), {"indoor": true, "gap_width": 0.05, "crack_amount": 0.4, "tint_variation": 0.16, "edge_wear": 0.7, "streak_amount": 0.25, "grime": 0.3}],
+	"minster_vault": [P.MASONRY, Color(0.415, 0.375, 0.30), Color(0.30, 0.27, 0.215), Vector2(0.66, 0.3), {"indoor": true, "gap_width": 0.05, "crack_amount": 0.35, "tint_variation": 0.18, "edge_wear": 0.6, "streak_amount": 0.2, "grime": 0.15}],
+	"minster_rib": [P.PLASTER, Color(0.43, 0.385, 0.305), Color(0.20, 0.175, 0.14), Vector2(1, 1), {"indoor": true, "crack_amount": 0.5, "streak_amount": 0.2, "detail_strength": 0.5, "bump_strength": 0.9, "paint_strength": 0.14, "grime": 0.15}],
+	"minster_statue": [P.PLASTER, Color(0.50, 0.465, 0.395), Color(0.22, 0.20, 0.17), Vector2(1, 1), {"indoor": true, "crack_amount": 0.8, "streak_amount": 0.4, "detail_strength": 0.8, "bump_strength": 1.9, "paint_strength": 0.18, "grime": 0.3}],
+	"minster_oak": [P.PLANKS, Color(0.31, 0.225, 0.155), Color(0.13, 0.09, 0.06), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true, "edge_wear": 0.8}],
+	"floor_stone_minster": [P.FLAGSTONE, Color(0.41, 0.375, 0.315), Color(0.24, 0.22, 0.195), Vector2(1.15, 1.15), {"indoor": true, "crack_amount": 0.7, "moss_amount": 0.12, "bump_strength": 0.8, "detail_strength": 0.4, "grime": 0.1}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
@@ -231,6 +240,7 @@ const CLOTHS := {
 	"cloth_rose": [Color(0.86, 0.5, 0.55), Color(0.92, 0.88, 0.78)],
 	"cloth_orange": [Color(0.88, 0.48, 0.2), Color(0.92, 0.88, 0.78)],
 	"cloth_stripe": [Color(0.86, 0.8, 0.66), Color(0.68, 0.18, 0.15)],
+	"minster_cloth": [Color(0.36, 0.13, 0.12), Color(0.56, 0.45, 0.27)],
 	"cloth_gauze": [Color(0.97, 0.95, 0.93), Color(0.95, 0.82, 0.86)],
 }
 
