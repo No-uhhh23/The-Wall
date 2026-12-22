@@ -24,7 +24,7 @@ func build() -> void:
 	mat.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 	var casts: Array[Mesh] = []
 	for i in PEOPLE + 1:
-		casts.append(load(FILE % i))
+		casts.append(await wave._loaded(FILE % i))
 		await UnfallenHall.Pace.rest("unfallen: runner")
 	var last := -1
 	for on: Vector2 in STRETCHES:

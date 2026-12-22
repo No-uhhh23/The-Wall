@@ -69,6 +69,8 @@ func _run() -> void:
 	ok(forward >= before.size() - 4, "%d of %d runners step south" % [forward, before.size()])
 	runners.stand(wave.strides())
 
+	_sights()
+
 	# The street, from the ground to its end, and over into the palm.
 	var hall: Node3D = wave.hall
 	var way: Array = [hall.spot(hall.A0 - 0.12, 0.0, 0.5)]
@@ -183,6 +185,64 @@ func _walk(route: Array, what: String) -> Vector3:
 			print("  %s: leg %d to %s stuck at %s against %s" % [what, leg, route[leg], wave.to_local(body.global_position), hit.get_collider().get_path() if hit else "nothing"])
 			break
 	return wave.to_local(body.global_position)
+
+
+## What is left out of the picture must be out of sight: from where the hall is
+## not drawn no line reaches it, and from where the land is not drawn no line
+## reaches a mouth of the road.
+func _sights() -> void:
+	var hall: Node3D = wave.hall
+	var space := root.world_3d.direct_space_state
+	var clear := func(from: Vector3, to: Vector3) -> bool:
+		return space.intersect_ray(PhysicsRayQueryParameters3D.create(wave.to_global(from), wave.to_global(to))).is_empty()
+	var seen := 0
+	var asked := 0
+	var where := ""
+	var rng := RandomNumberGenerator.new()
+	for i in 4000:
+		var south := i % 2 == 0
+		var from := Vector3(rng.randf_range(-160, 160), 0, rng.randf_range(20, 200) if south else rng.randf_range(-760, -535))
+		from.y = wave.ground(from.x, from.z) + 1.7 + (rng.randf() * 20.0 if i % 5 == 0 else 0.0)
+		if hall._looks_in(from):
+			continue
+		var a := rng.randf() * TAU
+		var to: Vector3 = hall.C + Vector3(cos(a) * rng.randf() * 34.0, rng.randf_range(2.0, 60.0), sin(a) * rng.randf() * 34.0)
+		asked += 1
+		if clear.call(from, to):
+			seen += 1
+			where = "%s to %s" % [from, to]
+	ok(asked > 1000 and seen == 0, "the hall cannot be seen from where it is not drawn (%d of %d lines, %s)" % [seen, asked, where])
+	seen = 0
+	asked = 0
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.make_current()
+	for i in 4000:
+		var a := rng.randf_range(hall.A0, hall.A1)
+		var from: Vector3 = hall.spot(a, rng.randf_range(-6.0, 6.0), rng.randf_range(1.0, 4.0)) if i % 3 else hall.C + Vector3(cos(a) * 20.0, rng.randf_range(1.5, 6.0), sin(a) * 40.0)
+		cam.global_position = wave.to_global(from)
+		if not wave._sealed():
+			continue
+		var z: float = wave.SOUTH if i % 2 else wave.NORTH
+		var to := Vector3(rng.randf_range(-13, 13), wave.road_y(z) + rng.randf_range(0.6, 45.0), z)
+		asked += 1
+		if clear.call(from, to):
+			seen += 1
+			where = "%s to %s" % [from, to]
+	ok(asked > 1000 and seen == 0, "no daylight from where the land is not drawn (%d of %d lines, %s)" % [seen, asked, where])
+	body.global_position = wave.to_global(Vector3(60, 95, 60))
+	hall._process(0.0)
+	ok(not hall.get_node("Inn").visible and hall.get_node("Road").visible, "from beside the mouth only the road is drawn")
+	body.global_position = wave.to_global(Vector3(0, 101, -100))
+	hall._process(0.0)
+	ok(hall.get_node("Inn").visible, "from the road the hall is drawn")
+	cam.global_position = wave.to_global(hall.spot(TAU, 0.0, 2.0))
+	wave._process(0.0)
+	ok(not wave.get_node("Wave").visible, "deep in the hall the outside is left out")
+	cam.global_position = wave.to_global(Vector3(0, 101, 0))
+	wave._process(0.0)
+	ok(wave.get_node("Wave").visible, "and back again in the road")
+	cam.free()
 
 
 func _finds() -> void:

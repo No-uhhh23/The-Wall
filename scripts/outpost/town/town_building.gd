@@ -134,6 +134,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	await Pace.rest("house: shell")
 	TownCharacter.build(self)
 	await Pace.rest("house: character")
+	tm.one_shadow = true
 	tm.commit(node, "Mesh", true, TRADE_RANGE if spec.has("trade_look") else 45.0)
 	var extra := trade.commit(node, "Trade", false)
 	if extra:
@@ -1842,6 +1843,8 @@ func _finish() -> void:
 	if _open:       # lit by its rooms, whose lamps are for people only and leave these walls alone
 		lights.clear()
 		(node.get_node("Mesh") as MeshInstance3D).layers = ROOMS_LAYER
+		if node.has_node("Mesh/Shadow"):
+			(node.get_node("Mesh/Shadow") as MeshInstance3D).layers = ROOMS_LAYER
 	for l in lights:
 		var ol := OmniLight3D.new()
 		ol.position = l[0]
