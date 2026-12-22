@@ -119,5 +119,32 @@ def lantern():
     return mesh(a, .0048, (-.095, -.006, -.095), (.095, .37, .095), relief, soft=.45)
 
 
-ALL = {"ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
+def pack():
+    """A traveller's canvas pack, stuffed, its flap buckled down; straps behind (+f is its front)."""
+    a, add = maker("pack")
+    add(Slab((0, .25, 0), (.185, .235, .110), .085), .02); add(Ball((0, .17, .035), (.195, .165, .125)), .06); add(Ball((.02, .40, -.01), (.165, .10, .105)), .05)
+    add(Slab((0, .335, .118), (.172, .125, .012), .012), .010); add(Slab((0, .47, .03), (.172, .016, .105), .016), .03)                                   # flap, over the top and down the front
+    for s in (-1, 1):
+        add(Slab((s * .085, .285, .136), (.016, .165, .006), .005), .003); add(Slab((s * .085, .175, .146), (.024, .020, .005), .004), .002)               # buckled straps
+        add(Ball((s * .205, .16, .01), (.050, .105, .075)), .02)                                                                                              # side pockets
+        bent(add, [(s * .10, .44, -.105), (s * .125, .33, -.175), (s * .135, .18, -.165), (s * .13, .06, -.10)], [.019, .021, .019, .016], .012)              # shoulder straps
+    bent(add, [(-.035, .485, -.06), (-.03, .535, -.065), (.03, .535, -.065), (.035, .485, -.06)], [.010] * 4, .006)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); return np.sin(Y * 62 + noise(ax, 6, 3, 2) * 7) * .0045 * np.exp(-((Y - .15) / .10) ** 2) + noise(ax, 9, 5, 3) * .011 + noise(ax, 40, 6, 2) * .0014
+    return mesh(a, .0078, (-.29, -.02, -.22), (.29, .57, .20), relief, soft=.5)
+
+
+def bedroll():
+    """The blanket strapped on top of it, its end coiled."""
+    h = .0070; lo, hi = (-.37, .45, -.13), (.37, .73, .15); ax = [np.arange(lo[i], hi[i] + h, h, dtype=np.float32) for i in range(3)]; X, Y, Z = [g.astype(np.float32) for g in grid(ax)]
+    y, z = Y - .59, Z - .01; r = np.hypot(y, z * 1.04); t = np.arctan2(y, z); sag = .004 * np.sin(X * 21) + .006 * noise(ax, 6, 4, 2)
+    cord = np.exp(-((np.abs(X) - .16) / .016) ** 2); R = .093 + sag - .016 * cord
+    F = np.maximum(r - R, np.abs(X) - .305 - .010 * noise(ax, 9, 2, 2))
+    coil = np.cos((r / .0165 - t / (2 * np.pi)) * 2 * np.pi); F += (np.abs(X) > .275) * np.clip(coil, 0, 1) * .009                                          # the rolled end
+    F += noise(ax, 30, 8, 2) * .0016
+    for s in (-1, 1): q = np.hypot(X - s * .16, (r - .079) * 1.6); F = np.minimum(F, q - .0105)                                                                # cords
+    return mesh(Raw(ax, F), h, lo, hi, None, soft=.5)
+
+
+ALL = {"pack": (pack, 7000, 40), "bedroll": (bedroll, 4500, 40), "ship": (ship, 90000, 5000), "mast": (mast, 9000, 300), "bell": (bell, 5000, 60), "boot_tall": (lambda: boot(True), 3200, 40), "boot_low": (lambda: boot(False), 2600, 40),
        "print": (footprint, 1800, 20), "lantern": (lantern, 4500, 40)}

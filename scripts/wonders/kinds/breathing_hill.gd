@@ -123,43 +123,6 @@ func _overgrow(green: Color) -> void:
 	_grass(fringe, _up)
 
 
-## Tufts of the land's own grass colour: seven bent blades each.
-func _grass(at: Array, parent: Node3D) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var r := RandomNumberGenerator.new()
-	r.seed = 5
-	for i in 9:
-		var a := TAU * i / 9.0 + r.randf() * 0.5
-		var out := Vector3(cos(a), 0, sin(a))
-		var side := out.cross(Vector3.UP) * r.randf_range(0.010, 0.017)
-		var h := r.randf_range(0.26, 0.52)
-		var bend := r.randf_range(0.10, 0.30)
-		var last := [out * 0.03 - side, out * 0.03 + side]
-		for k in 3:
-			var t := (k + 1) / 3.0
-			var c := out * (0.03 + bend * t * t) + Vector3(0, h * (t - 0.18 * t * t), 0)
-			var w := side * (1.0 - t * 0.92)
-			for q: Array in [[last[0], t - 0.33], [last[1], t - 0.33], [c + w, t], [last[0], t - 0.33], [c + w, t], [c - w, t]]:
-				st.set_normal((Vector3.UP + out * 0.3).normalized())
-				st.set_color(Color(q[1], q[1], q[1]))
-				st.add_vertex(q[0])
-			last = [c - w, c + w]
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = st.commit()
-	mm.instance_count = at.size()
-	for i in at.size():
-		mm.set_instance_transform(i, at[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var top: Color = BeyondWorldGen.GROUND_COLORS[mini(biome, 7)]
-	mi.material_override = look("tuft%d" % biome, "wonder_tuft", {"low": top.lerp(Color(0.16, 0.20, 0.05), 0.6).darkened(0.35), "high": top.lerp(Color(0.42, 0.50, 0.14), 0.6)})
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 95.0
-	parent.add_child(mi)
-
-
 ## The land's own stone and soil, with moss (snow, ash) on whatever looks up.
 func _skin() -> ShaderMaterial:
 	var rock: Color = BeyondWorldGen.ROCK_COLORS[mini(biome, 7)]

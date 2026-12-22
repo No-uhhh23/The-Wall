@@ -43,8 +43,9 @@ static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -
 		for i: int in order:
 			if near[i] - 0.0 <= best_score:      # nothing further down can win
 				break
-			for k in 6:
-				var t := (k / 2) / 2.0
+			var tries := 16 if d.get("shore", false) else 6
+			for k in tries:
+				var t := (k / 2) / (tries / 2.0 - 1.0)
 				var off := lerpf(d.off[0], d.off[1], t) * (1.0 if k % 2 == 0 else -1.0)
 				var q := road[i] + side[i] * off
 				var score := near[i] - _unfit(gen, d, q, road, full, gates)
@@ -55,6 +56,8 @@ static func choose(gen, edges: Array, seen: Array, taken: Array, gates: Array) -
 			continue
 		var to: Vector2 = best.road - best.xz
 		best["yaw"] = atan2(-to.x, -to.y)
+		if d.get("shore", false):
+			best["yaw"] = _to_water(gen, best.xz)
 		out[d.id] = best
 		full.append([best.xz, float(d.room)])
 		_mark(road, near, best.xz)
@@ -66,6 +69,21 @@ static func _mark(road: PackedVector2Array, near: PackedFloat32Array, s: Vector2
 		var d := road[i].distance_to(s)
 		if d < near[i]:
 			near[i] = d
+
+
+## The way the land falls into the nearest water, as a yaw (-Z points there).
+static func _to_water(gen, q: Vector2) -> float:
+	var deep := INF
+	var way := 0.0
+	for k in 24:
+		var dir := Vector2.from_angle(k * TAU / 24.0)
+		var sum := 0.0
+		for r: float in [6.0, 10.0, 14.0]:
+			sum += maxf(gen.height_at(q.x + dir.x * r, q.y + dir.y * r), -6.0)
+		if sum < deep:
+			deep = sum
+			way = atan2(-dir.x, -dir.y)
+	return way
 
 
 ## How badly a wonder fits here, in metres of emptiness it would give up. INF: not at all.
@@ -83,6 +101,16 @@ static func _unfit(gen, d: Dictionary, q: Vector2, road: PackedVector2Array, ful
 		if (t[0] as Vector2).distance_to(q) < float(t[1]) + room:
 			return INF
 	var h: float = gen.height_at(q.x, q.y)
+	if d.get("shore", false):
+		if h < 0.35 or h > 2.2:
+			return INF
+		var way := _to_water(gen, q)
+		var dir := Vector2(-sin(way), -cos(way))
+		var out := q + dir * 13.0
+		var back := q - dir * 9.0
+		if gen.height_at(out.x, out.y) > -0.7 or gen.height_at(back.x, back.y) > h + 4.0 or gen.height_at(back.x, back.y) < 0.3:
+			return INF
+		return 0.0
 	if h < 1.6 and not d.get("wet", false):
 		return INF
 	var lo := h
