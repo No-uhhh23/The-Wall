@@ -6,6 +6,17 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The Cathedral (Dec 22, was the Chapel)
+- `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
+  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+- `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
+  (a window's number gives its size; + 100 is the same glass from the street, lit at night).
+- Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
+- `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
+  the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 17 draws at 200 m.
+- Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
+
 ## The town drawn cheaper; fires redrawn (Dec 22)
 - Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
 - Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from
@@ -2935,8 +2946,10 @@ its chest half in the air, and volcanoes that were invisible from below.
 - Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
   Fine for the gallery, too slow for the whole land.
-- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
-  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+- SOLVED: the flat brown oval on the Basilisk Burrow's hill was a "sand drift"
+  piece (`_crag` in plain `sand_plain`) that stuck out where the hill is steep.
+  PR 181 replaced it with stones. To chase a screenshot, look at the version
+  that was being played, not only at main.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
@@ -3848,3 +3861,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
   under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
 - Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).
+
+## Fall damage (Dec 22)
+- `scripts/combat/fall_damage.gd`, on the player only (`Adventurer.fall`; null for everybody else, who don't look where they walk). SAFE 4.5 m is free,
+  9 m costs about 11%, 13 m 30%, 18 m 65%, DEADLY 22 m kills. Below that the last health point always stays. In the saddle a fall counts half.
+- It measures the air under the feet, not the metres travelled, so hopping down a hill stays cheap (0 to about 20% a hop) and a cliff doesn't.
+- Free: deep water, flight, the first landing after arriving or being moved more than 15 m, the whole intro (`fall.off`). New scenes that throw the
+  player about can set `player.fall.off`, or slow the fall: only the real speed at landing counts.
+- Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
+  ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
+- Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.

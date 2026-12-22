@@ -34,7 +34,10 @@ static func cut_paced(parent: Node, xf: Transform3D, text: String, size: Vector2
 		var hand: bool = look in HAND_CUT
 		if not _meshes.has(line.to_upper() + ("|hand" if hand else "")):
 			await Pace.rest("carving: line")
-			_letters(line.to_upper(), hand)
+			if hand:
+				await _letters_aside(line.to_upper())
+			else:
+				_letters(line.to_upper())
 	if not is_instance_valid(parent):
 		return null
 	return cut(parent, xf, text, size, look, reach, tint)
@@ -85,51 +88,27 @@ const CUT_STEP := 0.04          # outline points this far apart, so the strokes 
 static var _hand: FastNoiseLite
 
 
+## A hand-cut line for _meshes, its thousands of wandering points worked out on a worker.
+static func _letters_aside(line: String) -> void:
+	var straight := _straight(line)
+	var out := ArrayMesh.new()
+	if not straight.is_empty():
+		_knife()
+		var made := []
+		await Pace.on_worker(func() -> void: made.append(_with_lods(_hand_cut(straight[Mesh.ARRAY_VERTEX], straight[Mesh.ARRAY_NORMAL], straight[Mesh.ARRAY_INDEX], hash(line)))), "carving: hand-cut line")
+		out = made[0]
+	_meshes[key(line, true)] = out
+
+
+static func _knife() -> void:
+	if _hand == null:
+		_hand = FastNoiseLite.new()
+		_hand.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		_hand.frequency = 1.0
+
+
 static func key(line: String, hand := false) -> String:
 	return line + ("|hand" if hand else "")
-
-
-## One line of capitals, base line at y 0, one metre deep.
-static func _letters(line: String, hand := false) -> ArrayMesh:
-	var mkey := key(line, hand)
-	if _meshes.has(mkey):
-		return _meshes[mkey]
-	if _font == null:
-		var v := FontVariation.new()
-		v.base_font = load(FONT)
-		v.spacing_glyph = 5
-		_font = v
-	var t := TextMesh.new()
-	t.font = _font
-	t.text = line
-	t.font_size = 100
-	t.pixel_size = 0.01
-	t.depth = 1.0
-	t.curve_step = 4.0          # few, straight strokes: cut with a chisel
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var out := ArrayMesh.new()
-	var arrays := t.get_mesh_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] if not arrays.is_empty() else PackedVector3Array()
-	if not verts.is_empty():
-		# Stand the line on y 0 and make capitals exactly CAP high.
-		var lo := INF
-		var hi := -INF
-		for p in verts:
-			lo = minf(lo, p.y)
-			hi = maxf(hi, p.y)
-		var ref := _cap_height()
-		for i in verts.size():
-			var p := verts[i]
-			verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
-		arrays[Mesh.ARRAY_VERTEX] = verts
-		arrays[Mesh.ARRAY_TANGENT] = null
-		if hand:
-			arrays = _hand_cut(verts, arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line))
-		out = _with_lods(arrays) if hand else out
-		if not hand:
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_meshes[mkey] = out
-	return out
 
 
 ## Letters cut beforehand, line -> mesh (tools/towns/extras.gd).
@@ -148,6 +127,57 @@ static func _with_lods(arrays: Array) -> ArrayMesh:
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays())
 	im.generate_lods(60.0, 25.0, [])
 	return im.get_mesh()
+
+
+## One line of capitals, base line at y 0, one metre deep.
+static func _letters(line: String, hand := false) -> ArrayMesh:
+	var mkey := key(line, hand)
+	if _meshes.has(mkey):
+		return _meshes[mkey]
+	var out := ArrayMesh.new()
+	var arrays := _straight(line)
+	if not arrays.is_empty():
+		if hand:
+			_knife()
+			out = _with_lods(_hand_cut(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_NORMAL], arrays[Mesh.ARRAY_INDEX], hash(line)))
+		else:
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_meshes[mkey] = out
+	return out
+
+
+## The arrays of a line as the font draws it, capitals CAP high on y 0 (empty: nothing to draw).
+static func _straight(line: String) -> Array:
+	if _font == null:
+		var v := FontVariation.new()
+		v.base_font = load(FONT)
+		v.spacing_glyph = 5
+		_font = v
+	var t := TextMesh.new()
+	t.font = _font
+	t.text = line
+	t.font_size = 100
+	t.pixel_size = 0.01
+	t.depth = 1.0
+	t.curve_step = 4.0          # few, straight strokes: cut with a chisel
+	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var arrays := t.get_mesh_arrays()
+	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX] if not arrays.is_empty() else PackedVector3Array()
+	if not verts.is_empty():
+		# Stand the line on y 0 and make capitals exactly CAP high.
+		var lo := INF
+		var hi := -INF
+		for p in verts:
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+		var ref := _cap_height()
+		for i in verts.size():
+			var p := verts[i]
+			verts[i] = Vector3(p.x * CAP / ref.y, (p.y - ref.x) * CAP / ref.y, p.z)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		arrays[Mesh.ARRAY_TANGENT] = null
+		return arrays
+	return []
 
 
 ## Where a knife would have put this point: the whole letter shifted, tilted
@@ -170,10 +200,6 @@ static func _wander(p: Vector3, seed_x: float) -> Vector3:
 ## it, so nothing tears), fans each triangle from its middle and lets every
 ## point wander. Normals stay those of the straight cut.
 static func _hand_cut(verts: PackedVector3Array, normals: PackedVector3Array, index: Variant, seed_value: int) -> Array:
-	if _hand == null:
-		_hand = FastNoiseLite.new()
-		_hand.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-		_hand.frequency = 1.0
 	var sx := float(seed_value % 997) * 1.37
 	var ov := PackedVector3Array()
 	var on := PackedVector3Array()
