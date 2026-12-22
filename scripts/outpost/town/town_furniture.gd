@@ -247,6 +247,7 @@ static func rug(tm: TownMesh, pos: Vector3, size: Vector2, mat: String, yaw: flo
 	tm.push_at(pos + Vector3(0, 0.082, 0), yaw)
 	var n := Vector2(roundf(size.x * 10.0), roundf(size.y * 10.0))
 	var h := size * 0.5
+	tm.rugs.append([tm.xf, h])
 	tm.quad(Vector3(-h.x, 0, h.y), Vector3(h.x, 0, h.y), Vector3(h.x, 0, -h.y), Vector3(-h.x, 0, -h.y), mat.replace("rug_", "woven_"),
 		[n + Vector2(0.0005, 0.9995), n + Vector2(0.9995, 0.9995), n + Vector2(0.9995, 0.0005), n + Vector2(0.0005, 0.0005)],
 		[Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
