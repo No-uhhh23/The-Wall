@@ -31,21 +31,21 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Titan's Ribs | todo | | |
 | The Old Circle | todo | | |
 | The Watchers | todo | | |
-| The Wall seen from beyond | review | broken crags, storm, dark at night | |
+| The Wall seen from beyond | review | broken crags, storm, dark at night | good; storm band too flat by day |
 
 ## Small places
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| farmstead | review | modelled anew, every one different, holds finds | |
-| watchtower | review | modelled anew, every one different, holds finds | |
-| wayside shrine | review | modelled anew, every one different, holds finds | |
-| camp | review | modelled anew, every one different, holds finds | |
-| fort ruin | review | modelled anew, every one different, holds finds | |
-| lumber camp | review | modelled anew, every one different, holds finds | |
-| cairns | review | modelled anew, every one different, holds finds | |
-| dig site | review | modelled anew, every one different, holds finds | |
-| stilt hut | review | modelled anew, every one different, holds finds | |
+| farmstead | review | modelled anew, every one different, holds finds | good; windows dark at night |
+| watchtower | review | modelled anew, every one different, holds finds | good |
+| wayside shrine | review | modelled anew, every one different, holds finds | good |
+| camp | review | modelled anew, every one different, holds finds | good |
+| fort ruin | review | modelled anew, every one different, holds finds | good |
+| lumber camp | review | modelled anew, every one different, holds finds | good |
+| cairns | review | modelled anew, every one different, holds finds | good |
+| dig site | review | modelled anew, every one different, holds finds | good |
+| stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
 | trails, signs and trail props | todo | | |
 | monuments and fallen giants | todo | | |
@@ -82,7 +82,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Ashen Reach: sky, light and weather | todo | | |
 | Shimmerglass Wilds: ground and ground cover | review | square patches gone; crystal shoots, bellflowers | |
 | Shimmerglass Wilds: trees and plants | review | glass trees rebuilt | |
-| Shimmerglass Wilds: rocks and cliffs | review | crystals ribbed and stepped | fix: crystals plain, ground bare |
+| Shimmerglass Wilds: rocks and cliffs | review | crystals ribbed and stepped | in, left: crystals flat in colour |
 | Shimmerglass Wilds: sky, light and weather | todo | | |
 | Stonehorn Highlands: ground and ground cover | review | square patches gone; new flowers, mushrooms | |
 | Stonehorn Highlands: trees and plants | todo | | |
@@ -96,7 +96,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | pine | todo | | |
 | broadleaf | todo | | |
 | dead | todo | | |
-| crystal | todo | | |
+| crystal | todo | | in, left: flat in colour |
 | shrub | todo | | |
 | boulder | todo | | |
 | spire | todo | | |
@@ -107,7 +107,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | succulent | todo | | |
 | bones | done | giant ribcages and skull sculpted anew (PR 124) | |
 | basalt | todo |  | fix: streaked sides and floating foot on slopes, open fallen drums |
-| vent | todo | | |
+| vent | todo | | not seen since the rebuild |
 | obsidian | todo | | |
 | glasstree | todo | | |
 | pool | todo | | |
