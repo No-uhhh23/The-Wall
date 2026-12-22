@@ -467,8 +467,9 @@ func _build_outpost(s: Node) -> void:
 				var x := -95.0   # on the open face, well west of the fissure
 				var face: Variant = _ray(Vector3(x, Rise.H + 1.5, -288.0), Vector3(x, Rise.H + 1.5, -340.0))
 				var fz := (face as Vector3).z if face is Vector3 else -300.0
-				pos = Vector3(x, 0, fz + 2.8)
-				pos.y = _ground_at(x, fz + 6.0)
+				# far enough out that the altar and tablet (4.2 m behind this) stand clear of the Wall
+				pos = Vector3(x, 0, fz + 6.2)
+				pos.y = _ground_at(x, fz + 9.0)
 				await _clear_trees(outpost, pos + Vector3(0, 0, 3.0), 11.0)
 			"moonstone":
 				var sp := Vector3(68, 0, -178)

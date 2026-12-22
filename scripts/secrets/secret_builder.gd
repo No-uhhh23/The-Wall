@@ -1329,16 +1329,22 @@ func _crack() -> void:
 	tm.cyl(C + Vector3(0, -2.0, 0), 3.6, 2.05, "flagstone", 14, -1.0, true)
 	for sx in [-1.0, 1.0]:
 		await Pace.rest("secret: crack")
-		tm.push(Transform3D(Basis(Vector3.FORWARD, sx * 0.34), C + Vector3(sx * 3.2, 3.4, 0.6)))
-		_crag(Vector3.ZERO, Vector3(1.15, 5.0, 4.3), "wall_rock", 0.26, 34, 30)
+		var lean := Basis(Vector3.FORWARD, sx * 0.34)
+		tm.push(Transform3D(lean, C + Vector3(sx * 3.2, 3.4, 0.6)))
 		_shape_box(Vector3.ZERO, Vector3(1.4, 8.0, 6.4))
 		tm.pop()
-		_crag(C + Vector3(sx * 5.0, 1.2, 1.4), Vector3(2.4, 2.2, 3.4), "wall_rock", 0.3, 30, 20)
+		loose.append([C + Vector3(sx * 3.3, 3.2, 0.4), Vector3(1.5, 6.4, 4.4), BeyondRocks.Cut.SPLIT, lean])
+		loose.append([C + Vector3(sx * 3.0, 1.6, -2.6), Vector3(1.7, 4.2, 2.6), BeyondRocks.Cut.SPLIT, Basis(Vector3.FORWARD, sx * 0.2)])
+		loose.append([C + Vector3(sx * 5.0, 1.0, 1.4), Vector3(2.4, 2.4, 3.2), BeyondRocks.Cut.SPLIT])
 		_shape_box(C + Vector3(sx * 5.0, 0.9, 1.4), Vector3(3.2, 2.8, 4.6))
-		_crag(C + Vector3(sx * 3.2, 0.6, 4.5), Vector3(1.6, 1.2, 1.2), "wall_rock", 0.3, 26, 16)
+		loose.append([C + Vector3(sx * 3.2, 0.5, 4.5), Vector3(1.5, 1.3, 1.3), BeyondRocks.Cut.SPLIT])
+		for k in 5:
+			var sz := rng.randf_range(0.2, 0.55)
+			loose.append([C + Vector3(sx * rng.randf_range(1.6, 4.6), sz * 0.3, rng.randf_range(3.6, 7.0)), Vector3(sz * 1.3, sz, sz), BeyondRocks.Cut.SPLIT])
 		_shape_box(C + Vector3(sx * 3.2, 0.5, 4.5), Vector3(2.1, 1.7, 1.6))
-	_crag(C + Vector3(0, 7.6, 0.3), Vector3(2.6, 1.0, 3.6), "wall_rock", 0.3, 28, 18)
-	# back: a carved Warden tablet against the Wall
+	loose.append([C + Vector3(0, 7.7, -0.2), Vector3(3.2, 1.9, 4.2), BeyondRocks.Cut.SLAB, Basis(Vector3.FORWARD, 0.12)])
+	# back: rock fallen from the Wall, and a carved Warden tablet against it
+	loose.append([C + Vector3(0, 3.0, -4.6), Vector3(3.4, 5.0, 1.7), BeyondRocks.Cut.SPLIT, Basis()])
 	tm.box(C + Vector3(0, 2.2, -2.7), Vector3(2.6, 3.4, 0.5), "carved_dark")
 	_glyph(C + Vector3(0, 2.9, -2.43), 0.36, "rune")
 	for k in 4:
