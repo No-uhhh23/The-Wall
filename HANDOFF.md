@@ -1944,6 +1944,8 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
 - **Rebuild** (needs `pip install bpy numba scipy`):
   1. `python3 tools/lily_house/textures.py` (30 s, only if surfaces changed; it also makes /tmp/lily_tex for the bake)
   2. `cd tools/lily_house && python3 bake.py 24 /tmp/lily_bake` (~8 min on 4 cores)
+     For a small change of shape, `python3 bake.py like /tmp/lily_bake /tmp/lily_bake2` (3 min) gives every
+     point the light of the nearest one in an earlier bake; pack that folder instead.
   3. `godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/lily_bake` (10 s), then `--headless --import`
   `python3 look.py ground brew night` is a quick Cycles picture without baking.
 - **Moves by itself**: brew (`lily_brew.gdshader`), fire, flames, steam, petals,

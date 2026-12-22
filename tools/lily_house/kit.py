@@ -290,14 +290,17 @@ class Kit:
         kw.setdefault('crease', 40.); kw.setdefault('flip', None)
         return s.add(P.reshape(-1, 3), quads(len(p), seg + 1), UV.reshape(-1, 2), mat, t, **kw)
 
-    def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., **kw):
-        """A round rod through pts. r: one radius, or one per point."""
+    def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., tips=False, **kw):
+        """A round rod through pts. r: one radius, or one per point. tips: round ends, like a run of wax."""
         P = A(pts); rr = np.broadcast_to(A(r), len(P)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
         n = n or max(3, int(L / max(np.mean(rr) * 2.2, .02)) + 1); m = float(np.max(rr))
         if len(P) > 2 and m >= .002:                                        # bends in steps too small to see
             t = np.diff(spline(P, 160), axis=0); t = t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-12); n = max(n, min(int(np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))).sum() / 13) + 2, int(L / .006) + 2))
         sides = max(sides, 16 if m > .03 else 12 if m > .012 else 10 if m > .007 else 8 if m > .0045 else 6 if m > .0028 else 0)
         Q = spline(np.c_[P, rr], n); a = np.linspace(0, 2 * np.pi, sides, endpoint=False); sd = s.seed()
+        if tips:
+            u = np.array([.15, .60, .90])[:, None]; end = lambda c, o: np.c_[c[None, :3] + unit(c[:3] - o[:3]) * c[3] * np.sqrt(1 - u * u), c[3] * u]
+            Q = np.vstack([end(Q[0], Q[1]), Q, end(Q[-1], Q[-2])[::-1]]); n = len(Q)
         l = np.linspace(0, L, n)[:, None]
         q = Q[:, 3:4] * (1 + rough * (smooth1(np.cos(a) * 2 + l * 6, sd) + smooth1(np.sin(a) * 2 - l * 5, sd + 1)))
         S = np.stack([q * np.cos(a), q * np.sin(a) * flat], -1)
