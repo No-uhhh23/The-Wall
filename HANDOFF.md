@@ -1429,7 +1429,7 @@ Pieces:
 - `RivalSpawner`: up to 3 armed rival adventurers with loot roam near you beyond the wall.
 
 Keys: LMB attack (hold = heavy; bows draw while held), RMB block/parry or aim, Ctrl/C dodge,
-Q/middle mouse lock on, G duel, Y/N answer, E take pack, 1-0 practice weapons (off once an
+Q/middle mouse lock on and off (wheel or right-stick flick switches target while locked), G duel, Y/N answer, E take pack, 1-0 practice weapons (off once an
 Equipment node exists). All only while the mouse is captured, so menus never swing a sword.
 
 For mobs: keep take_damage(amount, source, info), faction = "monster", group "damageable";
