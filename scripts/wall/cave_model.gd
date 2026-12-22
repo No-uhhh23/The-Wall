@@ -14,7 +14,7 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CAVE_LAYER := 1 << 19
 const LIT_LAYER := 1 << 18      ## things in the cave that take the small real lights (doorways)
 const DIR := "res://models/cave/"
-const MOUTH_Z := -315.0         ## the pieces of rock that end before this stand partly in daylight
+const MOUTH_Z := -314.0         ## the pieces of rock that end before this stand partly in daylight
 const DAYLIT := &"cave_daylit"
 const LAMP := Color(1.0, 0.62, 0.30)
 const DAY := Color(1.0, 0.95, 0.84)
@@ -80,6 +80,12 @@ func build(body: StaticBody3D) -> void:
 	add_child(_people)
 	_set_light(0.0)
 	await Pace.rest("cavern: lights")
+
+
+## Things outside the model that should share its daylight and moonlight.
+func follow_light(m: ShaderMaterial) -> void:
+	_mats.append(m)
+	_set_light(_t)
 
 
 ## The same shader with one more #define.
@@ -272,11 +278,12 @@ func _only_people(l: Light3D, far: float) -> void:
 
 
 ## The modelled rock casts no shadows (it is large and never sees the sun).
-## Plain slabs over the halls keep the sun and moon off people inside instead.
+## Plain slabs keep the sun and moon off people inside instead.
 func _shade(_box: Array) -> void:
 	for b: Array in [[Vector3(-13, 60, -514), Vector3(300, 6, 285)], [Vector3(-13, 28, -657), Vector3(300, 70, 4)],
 			[Vector3(-162, 28, -514), Vector3(4, 70, 285)], [Vector3(136, 28, -514), Vector3(4, 70, 285)],
-			[Vector3(-89, 28, -374), Vector3(145, 70, 4)], [Vector3(75, 28, -374), Vector3(118, 70, 4)]]:
+			[Vector3(-89, 28, -374), Vector3(145, 70, 4)], [Vector3(75, 28, -374), Vector3(118, 70, 4)],
+			[Vector3(0, 60, -318), Vector3(56, 134, 2)]]:      # (the last: a sun behind the Wall lit the floor at the mouth from the back)
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = b[1]

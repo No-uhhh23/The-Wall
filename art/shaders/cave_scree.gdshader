@@ -7,6 +7,7 @@ render_mode specular_schlick_ggx;
 uniform sampler2DArray surfaces : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec3 sky_light = vec3(0.9, 0.95, 1.0);      // as the cave's rock (CaveModel sets it)
 
 varying vec3 v_p;
 varying vec3 v_n;
@@ -31,7 +32,7 @@ void fragment() {
 	r = mix(r, texture(relief, vec3(v_p.xz / 1.35, 4.0)), t);
 	n = normalize(n + vec3(r.x * 2.0 - 1.0, 0.0, 1.0 - r.y * 2.0) * 0.9);
 	// COLOR.r: how much gravel lies here. It breaks up stone by stone.
-	float lie = COLOR.r + (mid.g - 0.5) * 0.9 + (big.r - 0.5) * 0.4 + (c.a - 0.5) * 0.35;
+	float lie = COLOR.r * 1.9 + (mid.g - 0.5) * 0.9 + (big.r - 0.5) * 0.4 + (c.a - 0.5) * 0.35;
 	ALPHA = smoothstep(0.42, 0.62, lie) * smoothstep(0.0, 0.12, COLOR.r);
 #else
 	vec3 w = pow(abs(n), vec3(6.0));
@@ -40,8 +41,11 @@ void fragment() {
 	c = texture(surfaces, vec3(p.zy, 0.0)) * w.x + texture(surfaces, vec3(p.xz, 0.0)) * w.y + texture(surfaces, vec3(p.xy, 0.0)) * w.z;
 	r = texture(relief, vec3(p.zy, 0.0)) * w.x + texture(relief, vec3(p.xz, 0.0)) * w.y + texture(relief, vec3(p.xy, 0.0)) * w.z;
 #endif
-	ALBEDO = c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b) * mix(0.5, 1.0, r.w);
+	ALBEDO = c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b) * vec3(1.15, 1.08, 1.0) * mix(0.5, 1.0, r.w);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// The cave's floor glows softly with baked daylight: carry that on past the
+	// Wall's face and let it run out over a few metres.
+	EMISSION = ALBEDO * sky_light * 0.75 * smoothstep(-282.0, -299.0, v_p.z + (mid.b - 0.5) * 6.0);
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

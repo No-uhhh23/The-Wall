@@ -384,7 +384,7 @@ class CaveAir:
 ## cave's floor run into each other.
 static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerator) -> void:
 	var rock := WallProps.rock_mesh(Vector3(1.0, 0.6, 0.9), 7717, 0.32)
-	rock.surface_set_material(0, _scree(preload("res://art/shaders/cave_scree.gdshader")))
+	rock.surface_set_material(0, _scree(cave, preload("res://art/shaders/cave_scree.gdshader")))
 	var xf: Array[Transform3D] = []
 	var fz := WallCavern.FACE_Z
 	for k in 46:
@@ -411,8 +411,8 @@ static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerato
 		var z := lerpf(fz + 17.0, fz - 5.0, float(j) / NZ)
 		var out := (z - fz) / 17.0                     # 0 at the face, 1 where it ends
 		var side := maxf(absf(x - mid) - hw + 1.0, 0.0) / 10.0
-		var lie := minf(1.0 - Vector2(maxf(out, 0.0), side).length(), 1.0 + (z - fz) / 5.0)
-		st.set_color(Color(clampf(lie, 0.0, 1.0), 0, 0))
+		var lie := minf(1.25 - 1.25 * Vector2(maxf(out, 0.0), side).length(), 1.0 + (z - fz) / 5.0)
+		st.set_color(Color(clampf(lie, 0.0, 1.25) * 0.8, 0, 0))
 		st.set_normal(Vector3.UP)
 		st.add_vertex(Vector3(x, (Rise.at(z) - Rise.H if z > fz else maxf(cave.floor_y(x, z), 0.0)) + 0.06, z))
 	for j in NZ:
@@ -423,15 +423,16 @@ static func _threshold(cave: WallCavern, root: Node3D, rng: RandomNumberGenerato
 	var apron := MeshInstance3D.new()
 	apron.name = "Gravel"
 	apron.mesh = st.commit()
-	apron.material_override = _scree(CaveModel.with_define(preload("res://art/shaders/cave_scree.gdshader"), "APRON"))
+	apron.material_override = _scree(cave, CaveModel.with_define(preload("res://art/shaders/cave_scree.gdshader"), "APRON"))
 	apron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(apron)
 
 
-static func _scree(shader: Shader) -> ShaderMaterial:
+static func _scree(cave: WallCavern, shader: Shader) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = shader
 	m.set_shader_parameter("surfaces", preload("res://art/cave/rock.webp"))
 	m.set_shader_parameter("relief", preload("res://art/cave/rock_relief.webp"))
 	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	(cave.get_node("Model") as CaveModel).follow_light(m)
 	return m

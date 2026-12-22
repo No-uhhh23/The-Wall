@@ -72,8 +72,7 @@ def main(spp=24, area=None, draft=False):
         boxes = [(lo, np.array([hi[0], hi[1], top])), (np.array([lo[0] + q * F.VOX, -3., top - F.VOX]), np.array([min(hi[0], 26.), 106., hi[2]]))]
     th = model.Things(A, (lo, hi)); th.stones(); th.teeth(); th.fangs(p['fangs']); L, G = layout.grown(p, A); th.lanterns(L); th.fungus(G); th.crystals(layout.CRYSTALS); say('things', len(th.parts))
     M = [F.mesh(a, b, A) for a, b in boxes]; V = np.vstack([m[0] for m in M]); N = np.vstack([m[1] for m in M]); T = np.vstack([m[2] + o for m, o in zip(M, np.cumsum([0] + [len(m[0]) for m in M]))])
-    T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]
-    c = V[T].mean(1); y = np.clip(c[:, 1], 0, 99); e = np.abs(c[:, 0] - np.interp(y, np.arange(101), p['centre'])) - np.interp(y, np.arange(101), p['half']); T = T[~((c[:, 2] > -302.5) & (c[:, 2] < -300.3) & (np.maximum(e, c[:, 1] - 95) > 2.5) & (N[T].mean(1)[:, 2] > .6))]; say('rock', len(V), len(T))      # (not what lies behind the Wall's face)
+    T = T[np.linalg.norm(np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]), axis=1) > 1e-7]; say('rock', len(V), len(T))
     q = F.about(V, *A); W = np.zeros((len(V), 4)); up = N[:, 1]; low = np.clip((V[:, 1] - np.array([F.floor_at(fl, x, z) for x, z in V[:, [0, 2]]])), 0, 99)
     W[:, 0] = q[:, 2]; W[:, 1] = np.clip((up - .66) / .2, 0, 1) * np.clip((4.5 - low) / 1.5, 0, 1); W[:, 2] = np.clip(1.25 - q[:, 0] / 1.8, 0, 1) * W[:, 1]
     damp = np.array([F.vn(x * .13, y * .13, z * .13, 95) for x, y, z in V]); pool = np.array([layout.dry(A[7], x, z) for x, z in V[:, [0, 2]]]); W[:, 3] = np.clip(np.clip(.45 + .9 * damp, 0, 1) * .75 + np.clip(1.5 - pool, 0, .5) * 2 * (low < 1), 0, 1)

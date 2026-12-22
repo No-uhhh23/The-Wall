@@ -12,6 +12,7 @@ const VIEWS := {
 	"line": [Vector3(3, 2.4, -290), Vector3(-3, 0.4, -301)],
 	"foot": [Vector3(-3, 2.0, -293), Vector3(-13, 1.6, -303)],
 	"foot2": [Vector3(4, 2.0, -293), Vector3(14, 1.6, -303)],
+	"up": [Vector3(0, 3.0, -285), Vector3(0, 20.0, -303)],
 	"in": [Vector3(0, 2.0, -299), Vector3(0, 3.0, -325)],
 	"out": [Vector3(1, 2.2, -326), Vector3(0, 3.0, -298)],
 	"side": [Vector3(-3, 2.0, -309), Vector3(9, 1.5, -314)],
