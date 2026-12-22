@@ -145,7 +145,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# (the walls and roof already do) and are not drawn from further than
 	# INSIDE_RANGE, where nobody can make them out through a door or window.
 	# About a third of a house's draw calls, in every shadow split.
-	var inside := tm.commit(node, "MeshInside", false, 45.0)
+	var inside := tm.commit(node, "MeshInside", false, 25.0)
 	if inside:
 		inside.visibility_range_end = INSIDE_RANGE
 	var panes := far_panes.commit(node, "FarPanes", false)
