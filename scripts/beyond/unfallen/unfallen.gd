@@ -349,14 +349,12 @@ func _sealed() -> bool:
 
 var _shut := false
 var _hidden: Array[Node3D] = []
-var _sun_mask := 0
+var _casters := 0
 
-## The land, the outside of the wave and the sun with its shadows: about half
-## of what a frame in the hall used to draw.
+## The land and the outside of the wave: more than half of what a frame in the
+## hall used to draw. The sun's shadow then needs only the walls of the hall,
+## which keep it off the grass in here.
 func _shut_out(on: bool) -> void:
-	var s := sun()
-	if on and s:
-		s.shadow_enabled = false        # DayNight turns it back on with every new hour
 	if on == _shut:
 		return
 	_shut = on
@@ -371,13 +369,11 @@ func _shut_out(on: bool) -> void:
 			if is_instance_valid(n):
 				n.visible = true
 		_hidden.clear()
-	if s:
+	var s := sun()
+	if s and "shadow_caster_mask" in s:
 		if on:
-			_sun_mask = s.light_cull_mask
-			s.light_cull_mask = 0
-		else:
-			s.light_cull_mask = _sun_mask
-			s.shadow_enabled = s.light_energy > 0.02
+			_casters = s.get("shadow_caster_mask")
+		s.set("shadow_caster_mask", SHELL_LAYER if on else _casters)
 
 
 # --- the daily slip ---------------------------------------------------------------
