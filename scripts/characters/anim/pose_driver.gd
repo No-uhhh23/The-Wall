@@ -301,23 +301,29 @@ func _ground_feet() -> void:
 	if gw < 0.01 or (body and not body.is_on_floor() and not body.has_meta(&"planted")):
 		return
 	var ground := look.global_position.y
+	var k := _tall()
 	var low := INF
 	for s in ["l", "r"]:
 		var ankle: Node3D = look.get_slot("ankle_" + s)
 		var knee: Node3D = look.get_slot("knee_" + s)
-		low = minf(low, ankle.global_position.y - 0.072)
-		low = minf(low, knee.global_position.y - 0.055)
+		low = minf(low, ankle.global_position.y - 0.072 * k)
+		low = minf(low, knee.global_position.y - 0.055 * k)
 	var err := low - ground
 	var hips: Node3D = look.get_slot("hips")
-	hips.position.y -= err * gw
+	hips.position.y -= err * gw / k
 	# Then bring the other foot down too and set both soles flat.
 	var flat := look.global_basis.orthonormalized()
 	for s in ["l", "r"]:
 		var ankle: Node3D = look.get_slot("ankle_" + s)
 		var a := ankle.global_position
-		if a.y - 0.072 > ground + 0.004:
-			_solve_leg(s, Vector3(a.x, ground + 0.072, a.z), gw)
-		ankle.global_basis = ankle.global_basis.orthonormalized().slerp(flat, gw * 0.85)
+		if a.y - 0.072 * k > ground + 0.004:
+			_solve_leg(s, Vector3(a.x, ground + 0.072 * k, a.z), gw)
+		ankle.global_basis = ankle.global_basis.orthonormalized().slerp(flat, gw * 0.85).scaled(Vector3.ONE * k)
+
+
+## How tall this person is drawn (CharacterLook.tall): bones are measured before that.
+func _tall() -> float:
+	return look.global_basis.get_scale().y
 
 
 ## Guard stances only plant the legs while standing still; walking keeps the gait.
@@ -853,8 +859,9 @@ func _solve_leg(s: String, target: Vector3, w: float) -> void:
 	var th: Node3D = look.get_slot("thigh_" + s)
 	var kn: Node3D = look.get_slot("knee_" + s)
 	var an: Node3D = look.get_slot("ankle_" + s)
-	var upper := kn.position.length()
-	var lower := an.position.length()
+	var k := _tall()
+	var upper := kn.position.length() * k
+	var lower := an.position.length() * k
 	var S := th.global_position
 	var to := target - S
 	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.999)
@@ -876,7 +883,7 @@ func _solve_leg(s: String, target: Vector3, w: float) -> void:
 	var y_axis := -u
 	var x_axis := y_axis.cross(z_axis).normalized()
 	var goal := Basis(x_axis, y_axis, z_axis).orthonormalized()
-	th.global_basis = th.global_basis.orthonormalized().slerp(goal, w)
+	th.global_basis = th.global_basis.orthonormalized().slerp(goal, w).scaled(Vector3.ONE * k)
 	var kr := kn.rotation
 	kn.rotation = Vector3(lerp_angle(kr.x, -u.angle_to(f), w), kr.y * (1.0 - w), kr.z * (1.0 - w))
 
@@ -888,8 +895,9 @@ func _solve_arm(s: String, target: Vector3, w: float) -> void:
 	var hand: Node3D = look.get_slot("hand_" + s)
 	if sh == null or el == null or hand == null:
 		return
-	var upper := el.position.length()
-	var fore := hand.position.length() + 0.065   # to the middle of the palm
+	var k := _tall()
+	var upper := el.position.length() * k
+	var fore := (hand.position.length() + 0.065) * k   # to the middle of the palm
 	var S := sh.global_position
 	var to := target - S
 	var d := clampf(to.length(), absf(upper - fore) + 0.01, (upper + fore) * 0.999)
@@ -915,7 +923,7 @@ func _solve_arm(s: String, target: Vector3, w: float) -> void:
 	var x_axis := y_axis.cross(z_axis).normalized()
 	var goal_sh := Basis(x_axis, y_axis, z_axis).orthonormalized()
 	var cur_sh := sh.global_basis.orthonormalized()
-	sh.global_basis = cur_sh.slerp(goal_sh, w)
+	sh.global_basis = cur_sh.slerp(goal_sh, w).scaled(Vector3.ONE * k)
 	var bend := u.angle_to(f)
 	var er := el.rotation
 	el.rotation = Vector3(lerp_angle(er.x, bend, w), lerp_angle(er.y, 0.0, w), lerp_angle(er.z, 0.0, w))
@@ -938,7 +946,7 @@ func _solve_arm(s: String, target: Vector3, w: float) -> void:
 func _hand_layer(delta: float) -> void:
 	if body == null:
 		return
-	var root := look.global_transform.orthonormalized()
+	var root := look.global_transform
 	for s: String in ["r", "l"]:
 		var key := s + "h"
 		var h: Dictionary = _hand.get(s, {})
@@ -1044,7 +1052,7 @@ func _orient_weapon(root: Transform3D, vel: Vector3, w: float, delta: float) -> 
 	var ew := root.basis * _edge
 	var m_world := Basis(ew, bw, ew.cross(bw)).orthonormalized()
 	var goal := (m_world * m_local.inverse()).orthonormalized()
-	hand.global_basis = hb.slerp(goal, w)
+	hand.global_basis = hb.slerp(goal, w).scaled(Vector3.ONE * _tall())
 	_keep_tip_above_ground(weapon, hand)
 
 

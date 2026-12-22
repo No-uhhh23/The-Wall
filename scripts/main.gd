@@ -91,7 +91,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if player.global_position.y < fall_limit:
+	if player.global_position.y < fall_limit and not player.is_dead() \
+			and not (player.fall.went_over_the_edge() and player.fall.kill()):
 		player.global_position = spawn_point.global_position
 		player.velocity = Vector3.ZERO
 		_flash("You fell from the cliff. Careful out there.")

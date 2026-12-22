@@ -4,6 +4,7 @@ extends SceneTree
 ## Needs a renderer:
 ##   godot --audio-driver Dummy --path . --fixed-fps 60 --resolution 480x640 --script res://tests/pose_sheet.gd -- --set=sword
 ## Sets: see SETS. --poses=a,b,c with --item=<id> renders any list.
+## --height=1.05 and --sex=female: somebody taller or shorter than usual.
 
 const ADV := "res://scenes/characters/adventurer.tscn"
 
@@ -22,6 +23,8 @@ const SETS := {
 
 var world: Node3D
 var cam: Camera3D
+var height := 0.0
+var sex := "male"
 
 
 func _initialize() -> void:
@@ -36,6 +39,10 @@ func _initialize() -> void:
 			poses = a.substr(8).split(",")
 		elif a.begins_with("--item="):
 			item = a.substr(7)
+		elif a.begins_with("--height="):
+			height = float(a.substr(9))
+		elif a.begins_with("--sex="):
+			sex = a.substr(6)
 	_build_world()
 	var sets := {}
 	if poses.size() > 0:
@@ -82,8 +89,11 @@ func _sheet(set_name: String, item: String, poses: Array) -> void:
 	var a: Adventurer = load(ADV).instantiate()
 	a.display_name = ""
 	a.class_id = "metal"
-	a.sex = "male"
+	a.sex = sex
 	world.add_child(a)
+	if height > 0.0:
+		a.look.features["height"] = height
+		a.look.rebuild()
 	a.get_node("NameLabel").visible = false
 	a.get_node("NpcCombatBrain").set_physics_process(false)
 	var eq := Equipment.of(a)

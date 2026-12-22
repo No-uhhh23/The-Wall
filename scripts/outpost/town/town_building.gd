@@ -18,7 +18,7 @@ extends RefCounted
 ##   roof            roof material          pitch   rise per half-depth
 ##   kind            interior (home, shop, tavern, inn, smithy, armory, runesmith,
 ##                   apothecary, bunkhouse, bath, cartographer, vault, stash,
-##                   chapel, warden, exchange, bakery, tailor, stable, mill)
+##                   chapel, cathedral, warden, exchange, bakery, tailor, stable, mill)
 ##   goods           shelf contents for shops (books, potions, goods, jars)
 ##   title           text on the hanging sign ("" = no sign)
 ##   turret          -1 left, 1 right, 0 none          chimney  bool
@@ -42,6 +42,7 @@ const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Hours := preload("res://scripts/outpost/town/town_hours.gd")
 const Great := preload("res://scripts/outpost/town/great_rooms.gd")
 const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
+const Cathedral := preload("res://scripts/outpost/town/cathedral.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
@@ -121,6 +122,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	door_x = s.get("door_x", 0.0)
 	_night.seed = hash(s.name) + 41
 	light_window(false)
+	var kind: String = s.get("kind", "home")
 	node = Node3D.new()
 	node.name = s.name
 	node.position = s.pos
@@ -129,10 +131,14 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 
 	if s.get("round", false):
 		_round_tower()
+	elif kind == "cathedral":
+		await Cathedral.shell(self)
+		_sign_post(spec.title)
 	else:
 		await _shell()
 	await Pace.rest("house: shell")
-	TownCharacter.build(self)
+	if kind != "cathedral":
+		TownCharacter.build(self)
 	await Pace.rest("house: character")
 	tm.one_shadow = true
 	await tm.commit_paced(node, "Mesh", true, TRADE_RANGE if spec.has("trade_look") else 45.0)
@@ -140,8 +146,11 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	if extra:
 		extra.visibility_range_end = TRADE_RANGE
 	await Pace.rest("house: commit character")
-	await _interior()
-	await Pace.rest("house: inside (%s)" % s.get("kind", "home"))
+	if kind == "cathedral":
+		await Cathedral.inside(self)
+	else:
+		await _interior()
+	await Pace.rest("house: inside (%s)" % kind)
 	_hang_doors()
 	# Furniture, floors and wares are their own mesh: they cast no sun shadow
 	# (the walls and roof already do) and are not drawn from further than
@@ -149,7 +158,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# About a third of a house's draw calls, in every shadow split.
 	var inside := await tm.commit_paced(node, "MeshInside", false, 25.0)
 	if inside:
-		inside.visibility_range_end = INSIDE_RANGE
+		inside.visibility_range_end = INSIDE_RANGE if kind != "cathedral" else 44.0      # (from its middle: nobody sees in from further)
 	var panes := far_panes.commit(node, "FarPanes", false)
 	if panes:
 		panes.visibility_range_begin = ROOMS_RANGE
@@ -186,6 +195,11 @@ func _hang_doors() -> void:
 	var key: String = spec.get("trade_look", "")
 	var solids: Array = tm._shapes
 	var room := Rect2(-hw + T, -hd + T, (hw - T) * 2.0, (hd - T) * 2.0)
+	if spec.get("kind", "") == "cathedral":
+		var o: Array = Cathedral.DOOR
+		TownDoor.make(node, "Door", Transform3D(Basis.IDENTITY, Vector3(0, 0, o[0])), DoorDesigns.look(key, spec.name),
+			{"c": o[1], "h": o[2], "outer": o[3], "top": o[4], "pair": true, "solids": solids, "room": room})
+		return
 	if spec.get("round", false):
 		# a tower's wall is thin at the sides of the gap: a pair, hung well forward
 		var c := minf(0.82, (hd - T) * sin(TAU / 18.0) - 0.01)
@@ -1014,11 +1028,14 @@ func _ivy() -> void:
 			p.z = z + rng.randf_range(-1.2, 1.2)
 
 
+const SIGN := Vector3(1.8, 1.1, 0.09)      # a shop's board: its name must be read from across the plaza
+
+
 func _sign(text: String) -> void:
 	if spec.get("trade_look", "") == "vault":
 		# the pylons hide whatever hangs on the wall beside the door: over the door, under the stone eye
 		var c := Vector3(door_x, 3.45, hd + 0.62)
-		tm.box(c, Vector3(1.5, 0.76, 0.09), "sign_slab", Vector3.ZERO, false)
+		Carving.slab(tm, Transform3D(Basis(), c), SIGN, "sign_slab", hash(text))
 		for sx: float in [-0.55, 0.55]:
 			tm.box(c + Vector3(sx, 0.47, 0), Vector3(0.035, 0.22, 0.035), "iron", Vector3.ZERO, false)
 		labels.append([c + Vector3(0, 0, 0.047), 0.0, text])
@@ -1033,58 +1050,75 @@ func _sign(text: String) -> void:
 		x = door_x - DW / 2 - 1.15
 	if not _free(Vector3(x, 0, hd + 0.6), Vector3.RIGHT, 0.25):
 		x = door_x - (x - door_x)
-	var y := DH + 0.75
+	var y := DH + 0.95
 	tm.push_at(Vector3(x, y, hd), 0)
 	# far enough out that awnings, ivy and what hangs on the wall don't cover the words
-	tm.box(Vector3(0, 0.25, 0.8), Vector3(0.06, 0.06, 1.65), "iron", Vector3.ZERO, false)
-	tm.box(Vector3(0, 0.5, 0.36), Vector3(0.035, 0.035, 0.86), "iron", Vector3(35, 0, 0), false)
+	tm.box(Vector3(0, 0.25, 1.18), Vector3(0.06, 0.06, 2.4), "iron", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.55, 0.42), Vector3(0.035, 0.035, 1.02), "iron", Vector3(35, 0, 0), false)
 	tm.lathe(Vector3(0, 0.25, 0.0), [Vector2(0, 0), Vector2(0.09, 0), Vector2(0.09, 0.05), Vector2(0, 0.05)], 6, "iron")
-	for zz in [0.8, 1.4]:
+	for zz in [0.8, 1.9]:
 		tm.cyl(Vector3(0, 0.0, zz), 0.012, 0.25, "iron", 4, -1.0, false, false)
-	tm.box(Vector3(0, -0.35, 1.1), Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
+	Carving.slab(tm, Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, -0.5, 1.35)), SIGN, "sign_slab", hash(text))
 	tm.pop()
-	var pos := Vector3(x, y - 0.35, hd + 1.1)
+	var pos := Vector3(x, y - 0.5, hd + 1.35)
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 
 
 func _sign_post(text: String) -> void:
+	var kind: String = spec.get("kind", "home")
 	if spec.get("kind", "") == "bunkhouse":
 		# washing lines and hammocks take up both sides: it hangs from a beam between their posts, over the path
-		var c := Vector3(door_x, 2.37, hd + 1.78)
-		tm.box(c + Vector3(0, 0.47, 0), Vector3(4.0, 0.13, 0.13), "timber", Vector3.ZERO, false)
-		tm.box(c, Vector3(1.26, 0.76, 0.09), "sign_slab", Vector3.ZERO, false)
+		var c := Vector3(door_x, 2.62, hd + 1.78)
+		tm.box(c + Vector3(0, 0.6, 0), Vector3(4.0, 0.13, 0.13), "timber", Vector3.ZERO, false)
+		Carving.slab(tm, Transform3D(Basis(), c), SIGN, "sign_slab", hash(text))
 		labels.append([c + Vector3(0, 0, 0.047), 0.0, text])
 		labels.append([c + Vector3(0, 0, -0.047), 180.0, text])
 		return
 	var porch: bool = spec.get("porch", false)
 	var side := 1.0
-	var off := 2.7 if porch else 1.9
+	var off := 2.7 if porch else (3.6 if kind == "cathedral" else 1.9)
 	if not _free(Vector3(door_x + off, 0, hd + 2.0), Vector3.BACK, 1.2):
 		side = -1.0
 	var at := Vector3(door_x + side * off, 0, hd + (2.2 if porch else 1.5))
-	var top := 3.15
+	var top := 3.65
 	tm.box(at + Vector3(0, 0.12, 0), Vector3(0.42, 0.34, 0.42), "stone_big", Vector3.ZERO, false)
 	tm.box(at + Vector3(0, top / 2, 0), Vector3(0.16, top, 0.16), "timber")
-	tm.box(at + Vector3(0, top - 0.2, 0.68), Vector3(0.1, 0.12, 1.5), "timber", Vector3.ZERO, false)
+	tm.box(at + Vector3(0, top - 0.2, 0.98), Vector3(0.1, 0.12, 2.1), "timber", Vector3.ZERO, false)
 	tm.box(at + Vector3(0, top - 0.48, 0.28), Vector3(0.08, 0.09, 0.72), "timber", Vector3(-45, 0, 0), false)
-	var pos := at + Vector3(0, top - 0.78, 0.82)
-	for zz in [-0.42, 0.42]:
-		tm.box(pos + Vector3(0, 0.45, zz), Vector3(0.025, 0.2, 0.025), "iron", Vector3.ZERO, false)
-	tm.box(pos, Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
+	var pos := at + Vector3(0, top - 0.98, 1.12)
+	for zz in [-0.6, 0.6]:
+		tm.box(pos + Vector3(0, 0.63, zz), Vector3(0.025, 0.24, 0.025), "iron", Vector3.ZERO, false)
+	Carving.slab(tm, Transform3D(Basis(Vector3.UP, PI / 2), pos), SIGN, "sign_slab", hash(text))
+	if kind == "cathedral":      # its sun on the road, in place of a name
+		var named := Node3D.new()      # (the map still calls it by its name)
+		named.name = "Named"
+		named.position = pos
+		node.add_child(named)
+		Carving.place(named, text, pos)
+		for out: float in [-1.0, 1.0]:
+			trade.push(Transform3D(Basis(Vector3.UP, out * PI / 2), pos + Vector3(out * 0.05, 0, 0)))
+			Cathedral.sun(trade, Vector3(0, 0, 0), 0.32, "brass")
+			trade.pop()
+		return
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 
 
-## A shop name over two or three lines, so the letters can be large.
+## A shop's name over a few lines, so the letters can be large, and under it
+## what it sells, in longer ones.
 static func _lines(text: String) -> String:
-	var out := PackedStringArray([""])
-	for w in text.split(" "):
-		var last := out[out.size() - 1]
-		if last != "" and (last + " " + w).length() > 9 and w.length() > 1:
-			out.append(w)
-		else:
-			out[out.size() - 1] = (last + " " + w).strip_edges()
+	var out := PackedStringArray()
+	for part in text.split("\n"):
+		var longest := 9 if part.left(1) == part.left(1).to_upper() else 16
+		var line := ""
+		for w in part.split(" "):
+			if line != "" and (line + " " + w).length() > longest and w.length() > 1:
+				out.append(line)
+				line = w
+			else:
+				line = (line + " " + w).strip_edges()
+		out.append(line)
 	return "\n".join(out)
 
 
@@ -1954,9 +1988,9 @@ func _finish() -> void:
 		var b := Basis(Vector3.UP, deg_to_rad(float(lb[1])))
 		var made: Node3D
 		if lb.size() > 3:     # a plaque on an inside wall
-			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "dark_wood", "sign_slab_dark", 20.0)
+			made = Carving.board(node, Transform3D(b, lb[0]), Vector3(1.0, 0.36, 0.05), lb[2], false, "wood", "sign_slab_dark", 24.0)
 		else:
-			made = await Carving.cut_paced(node, Transform3D(b, lb[0]), _lines(lb[2]), Vector2(1.08, 0.58), "dark_wood", 40.0)
+			made = await Carving.cut_paced(node, Transform3D(b, lb[0]), _lines(lb[2]), Carving.room_on(Vector2(SIGN.x, SIGN.y)))
 			Carving.place(made, lb[2], lb[0])
 	for p in smoke_points:
 		node.add_child(TownFx.smoke(p))

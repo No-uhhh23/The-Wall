@@ -332,7 +332,7 @@ func _stand(root: Node3D, piece: RefCounted) -> void:
 		if c is GeometryInstance3D:
 			c.visibility_range_end = minf(c.visibility_range_end, DROP_AT - 10.0)
 	for w: Array in piece.words:
-		await Carving.cut_paced(root, w[0], w[1], w[2], "wood", 28.0)
+		await Carving.cut_paced(root, w[0], w[1], w[2], "wood", 90.0)
 		await Pace.rest("trail prop: a word")
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return

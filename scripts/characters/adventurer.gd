@@ -63,6 +63,8 @@ var _detour: Vector3 = Vector3.ZERO
 var _detour_t: float = 0.0
 var _next_hop := 0        # ms; see hop_up
 var _is_npc: bool = true
+## What falls do to the player; null for everybody else.
+var fall: FallDamage
 
 @onready var _mesh: MeshInstance3D = $Body
 @onready var _name_label: Label3D = $NameLabel
@@ -81,6 +83,8 @@ func _ready() -> void:
 	Combatant.attach(self)
 	_is_npc = not use_player_choice and get_node_or_null("PlayerController") == null \
 		and not get_children().any(func(c): return c is PlayerController)
+	if not _is_npc:
+		fall = FallDamage.new(self)
 	_stuck_check_pos = global_position
 
 
@@ -202,6 +206,10 @@ func _physics_process(delta: float) -> void:
 		velocity *= _lod
 		move_and_slide()
 		velocity /= _lod
+	elif fall:
+		fall.before_move(delta)
+		move_and_slide()
+		fall.after_move()
 	else:
 		move_and_slide()
 

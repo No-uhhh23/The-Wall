@@ -6,6 +6,31 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Signs, worn and readable from afar (Dec 22, `scripts/polish/carving.gd`)
+- Noah: "the sign wood looks perfect and unworn while the letters are impossible to read ... worn, the letters look
+  carved, but be super visible from far away." So: wear goes on the WOOD, never on the letters. No flaked gilding again.
+- `Carving.slab()` cuts every board (shops, stalls, posts, towns): chewed edges, a corner gone, split ends. The damage
+  stays outside `Carving.room_on()`. Stains, scuffs and lichen are the `slab` part of `town_surface.gdshader`. The wood is
+  dark on purpose, so the pale letters stand out.
+- Letters are real cuts with sloping sides and a solid pale bottom (`LOOKS.wood`); by day they shine a little themselves
+  (`glow`), less at night (`night_amount`), so shade does not swallow them.
+- Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
+  A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
+- Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+
+## The Cathedral (Dec 22, was the Chapel)
+- `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
+  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+- `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
+  (a window's number gives its size; + 100 is the same glass from the street, lit at night).
+- Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
+- `old` in a building's spec = its size before it grew. `TownBuilder._outgrow` lets the planting dice see the old plot, so
+  the other trees in town stay put; what would stand inside the new walls goes to a spare mesh.
+- Cost: 278k triangles, 75 draws, 5 lights close by; 58k and 18 draws at 200 m.
+- The four statues are `_saint()` (hood, face, hands; sword or lantern); pillars are four jointed drums each (`_drum`).
+- Stone keys: `minster_*` in `town_mats.gd`. `TownMesh.hewn` adds `_cut` itself: give it the plain key.
+
 ## The town drawn cheaper; fires redrawn (Dec 22)
 - Weigh the town with `tests/town_weight.gd`: triangles, draws and sun-shadow cost per owner from six street corners.
 - Anything spread over the whole town or wood must be cut into squares, or all of it is drawn and casts a shadow from
@@ -764,10 +789,7 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
   checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
 - Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
-- Signs (Noah, Dec 21): one worn slab each, never boards. Material option `slab` (shader uniform) forces one piece with bold
-  grain, grime and scuffs, short splits only. Keys: `signboard` (Carving.board default), `sign_slab` (shop signs in
-  TownBuilding._sign/_sign_post, the old board + frame pair is now one 0.09 m slab), `sign_slab_dark` (plaques, "Closed" boards).
-  Carved letters cut deeper; shop-sign gilding mostly flaked out (Carving LOOKS dark_wood amount 0.55).
+- Signs: see "Signs, worn and readable from afar" near the top. Material option `slab` (shader uniform) forces one piece of wood.
 - Hand-cut letters (Noah: "too clean"): Carving looks in HAND_CUT (wood, dark_wood) get a re-cut letter mesh: every edge
   split every 4 cm (TextMesh meshes are INDEXED, expand by ARRAY_INDEX), each triangle fanned from its middle, every point
   moved by `_wander` (whole letters lift, lean and resize; strokes wobble). Keep the fast wobble slow (freq ~4.5) or the
@@ -3850,6 +3872,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
   - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
   - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
+- **How tall people are** is `CharacterLook.tall` (set by `VrmBody.vary` from build, age and the chosen height). `_follow_smoothly` used to drop it, so the choice only showed in menus. `PoseDriver` measures bones times `_tall()`; anything new that turns a bone in world space must put that size back (`.scaled(Vector3.ONE * _tall())`). `pose_sheet.gd -- --height=1.05 --sex=male` shows it. Long legs go out in front on the date bench (`ScenePlayer.shins`). Low doors: `DoorKeeper` asks tall people to bend (`CharacterLook.duck_under`, `TownDoor.headroom`). `tests/door_heads.gd` measures every doorway against the tallest man (2.17 m with his hair).
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
@@ -3865,3 +3888,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
   under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
 - Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).
+
+## Fall damage (Dec 22)
+- `scripts/combat/fall_damage.gd`, on the player only (`Adventurer.fall`; null for everybody else, who don't look where they walk). SAFE 4.5 m is free,
+  9 m costs about 11%, 13 m 30%, 18 m 65%, DEADLY 22 m kills. Below that the last health point always stays. In the saddle a fall counts half.
+- It measures the air under the feet, not the metres travelled, so hopping down a hill stays cheap (0 to about 20% a hop) and a cliff doesn't.
+- Free: deep water, flight, the first landing after arriving or being moved more than 15 m, the whole intro (`fall.off`). New scenes that throw the
+  player about can set `player.fall.off`, or slow the fall: only the real speed at landing counts.
+- Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
+  ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
+- Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.

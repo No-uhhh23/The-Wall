@@ -200,6 +200,11 @@ func ajar() -> bool:
 	return is_open or _t > 0.0
 
 
+## How high the way through is: the frame, or the arch, hangs a little into it.
+func headroom() -> float:
+	return ((_stop.shape as BoxShape3D).size.y if _stop else 2.62) - 0.11
+
+
 ## Is this point in the way of a door that wants to shut?
 func in_the_way(p: Vector3) -> bool:
 	var q := to_local(p)

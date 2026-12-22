@@ -83,6 +83,8 @@ func _process(delta: float) -> void:
 
 
 func _look() -> void:
+	if not Voices.listed():   # still listing the recordings on a worker: look again next scan
+		return
 	_near.clear()
 	var keep := {}
 	for n in get_tree().get_nodes_in_group("mobs"):
