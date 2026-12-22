@@ -109,6 +109,8 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
   - `bottles.gd`: nine blown-glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders). Noah wants them curved, never
     geometric: each is a few points smoothed into one line (`outline()`), plus flat / box / flutes / ears / thread / crescent. The top shows
     the quality: cork, dripping wax, gold bow, gold star. `_curve`, `_grid`, `_tube` make other round things too (the ladle). ~10k triangles each.
+    While pouring, the empty bottle has bright-edged glass (`Bottles.set_shown`) and a soft dusk (`_make_hush`) dims the shelf behind it. The dusk
+    is drawn after all the room's glass and the bottle after that (`HUSH_ORDER`), or the shelf bottles show through the empty one.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
   - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
@@ -1946,8 +1948,11 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   fluted drums; a snapped one has its fallen piece beside it.
 - **Bare patches in the cobbles** came from the ground mesh, not the stones: its 2 m
   grid skipped a dip and lay over them (`TownGround._fine`, `_buries_paving`).
-- **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
-  `surfaces_relief.webp`; `pictures.py` paints her pictures.
+- **Surfaces**: `textures.py` paints 30 layers into `art/lily/surfaces.webp` +
+  `surfaces_relief.webp`; `pictures.py` paints her pictures. New layers go at the end of `LAYERS`
+  (four to a row; raise `slices/vertical` in both `.webp.import` files when a row is added). The pages of
+  her open recipe books are two of them (`page()`), written in La Belle Aurore (OFL, `tools/lily_house/fonts/`).
+  Plaster gets a second, finer coat in `lily_house.gdshader`, so it stays crisp close up.
 - **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`
   `_set_light()`: lamps, daylight, cauldron, blossom tree. Tune by hour in `HOURS` and
   `CEILING` (the painted sky upstairs is night at night and day by day). Many

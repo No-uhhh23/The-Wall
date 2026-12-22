@@ -10,6 +10,13 @@ void vertex() {
 void fragment() {
 	vec4 rel = texture(relief, vec3(UV, v_layer));
 	vec3 col = lifted(texture(surfaces, vec3(UV, v_layer)).rgb * v_tint);
+	if (abs(v_layer - PLASTER) < 0.5) {      // a second, finer coat, so the walls stay crisp up close
+		vec2 at = UV * 5.3 + 0.37;
+		vec4 grit = textureGrad(relief, vec3(at, v_layer), dFdx(at), dFdy(at));
+		rel.xy += (grit.xy - 0.5) * 0.28;
+		rel.b += (grit.b - 0.5) * 0.35;
+		col *= 0.97 + 0.06 * grit.b;
+	}
 	vec3 n = normalize(NORMAL);
 	bool metal = v_layer > METAL - 0.5 && v_layer < METAL + 0.5;
 	vec3 fine = perturbed(n, VERTEX, UV, (rel.xy * 2.0 - 1.0) * (metal ? 0.45 : 1.0));

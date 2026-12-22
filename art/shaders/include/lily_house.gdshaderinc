@@ -26,7 +26,8 @@ uniform vec3 ceiling_top = vec3(0.4, 0.65, 0.88);
 uniform vec3 ceiling_low = vec3(0.9, 0.93, 0.95);
 
 const float LMAX = 8.0;
-const float METAL = 11.0;
+const float METAL = 11.0;       // as numbered in tools/lily_house/textures.py
+const float PLASTER = 3.0;
 
 varying flat float v_layer;
 varying vec3 v_tint;
