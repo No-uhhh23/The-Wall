@@ -15,6 +15,10 @@ func _run() -> void:
 	SaveGame.mark_intro_done()
 	SaveGame.loaded = true
 	OS.low_processor_usage_mode_sleep_usec = 0
+	var spy: GDScript = load("res://scripts/outpost/spyglass.gd")
+	var off := OS.get_cmdline_user_args().has("--as-shipped")      # as players get it
+	if not off:
+		spy.usable = true
 	var main: Node = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
@@ -43,6 +47,13 @@ func _run() -> void:
 	player.velocity = Vector3.ZERO
 	await _wait(0.8)
 	_check("standing on the ground behind it (%s)" % player.global_position, player.is_on_floor())
+	if not spy.usable:
+		_check("switched off, so no prompt", hosts._current.is_empty() or hosts._current.text.call() != "Look through the spyglass")
+		_press("interact")
+		await _wait(0.9)
+		_check("and E does not open it", not glass.is_open and glass._layer == null)
+		_end()
+		return
 	_check("the prompt offers it (%s)" % hosts._current.get("text", func() -> String: return "none").call(),
 		not hosts._current.is_empty() and hosts._current.text.call() == "Look through the spyglass")
 	var cam := root.get_camera_3d()
