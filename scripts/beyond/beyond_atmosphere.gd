@@ -210,6 +210,10 @@ func _apply() -> void:
 		if not weather.is_empty() or _wrote.has("sky_fog"):   # a thick storm hides the sky too
 			var sf: float = maxf(float(_base("sky_fog", env.fog_sky_affect)), 0.01)
 			env.fog_sky_affect = _put("sky_fog", sf, lerpf(sf, 1.0, clampf(float(weather.get("fog", 0.0)) * 220.0, 0.0, 1.0)) / sf)
+		# After dark the far land melts into the sky behind it, and the moon does not light up the fog.
+		var night := maxf(WorldTime.night_amount(WorldTime.hour()), _cur.dark) if _clock else 0.0
+		env.fog_aerial_perspective = lerpf(0.65, 0.95, night)
+		env.fog_sun_scatter = 0.45 * (1.0 - smoothstep(0.0, 0.45, night))
 		env.ambient_light_energy = _put("ambient", _base("ambient", env.ambient_light_energy), _cur.ambient / NEUTRAL.ambient * maxf(moonlit, _moonlit()) * float(weather.get("ambient", 1.0)))
 		var sky := _sky_mat()
 		if sky:

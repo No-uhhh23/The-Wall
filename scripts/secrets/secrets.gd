@@ -419,6 +419,9 @@ func _build_beyond(s: Node) -> void:
 		await place.setup()
 		if not is_instance_valid(s):
 			return
+		await Pace.rest("secrets beyond: set up " + String(p.id))
+		if not is_instance_valid(s) or not is_instance_valid(place):
+			return
 		if art:
 			art.toonify_tree(place)
 		places.append(place)
@@ -512,6 +515,9 @@ func _clear_trees(under: Node, centre: Vector3, radius: float) -> void:
 	if under == null:
 		return
 	var c2 := Vector2(centre.x, centre.z)
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: before clearing trees")
+	if not is_instance_valid(under):
+		return
 	for mmi: MultiMeshInstance3D in under.find_children("*", "MultiMeshInstance3D", true, false):
 		var mm := mmi.multimesh
 		if mm == null or mm.transform_format != MultiMesh.TRANSFORM_3D:
@@ -528,7 +534,14 @@ func _clear_trees(under: Node, centre: Vector3, radius: float) -> void:
 		await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: clear trees")
 		if not is_instance_valid(under):
 			return
-	for cs: CollisionShape3D in under.find_children("*", "CollisionShape3D", true, false):
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: clear trees")
+	if not is_instance_valid(under):
+		return
+	var shapes := under.find_children("*", "CollisionShape3D", true, false)
+	await preload("res://scripts/ui/loading/load_pace.gd").rest("secrets: find tree trunks")
+	for cs: CollisionShape3D in shapes:
+		if not is_instance_valid(cs):
+			continue
 		if cs.shape is CylinderShape3D:
 			var o := cs.global_position
 			if Vector2(o.x, o.z).distance_to(c2) < radius and absf(o.y - centre.y) < 20.0:
