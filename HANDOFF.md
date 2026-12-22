@@ -47,6 +47,11 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   `town_surface.gdshader` (material keys "goods" and "book_..."), only within
   9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
   stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- `great_rooms.gd`: the Relic Vault, Chapel, Loot Exchange, Warden Lodge and
+  Bathhouse, each with its own shell. Their shaders: `stained_glass` and
+  `stained_light` (DayNight sets `daylight`), `bath_water` (the basin is only in
+  the shader), `bath_steam`, `land_map`. `tests/outpost_tour.gd` takes
+  `house <Name> spot x,y,z to x,y,z` for a view inside.
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
