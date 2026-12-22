@@ -475,7 +475,8 @@ class TownKit(Kit):
 
     def spill(s, p, r, more, h=.10, mat='wax', tint=NEUTRAL, lobes=2.2, inner=.0, skip=None):
         """What ran out over the ground and set there: thick, one skin, a round lip, fingers where it found a way."""
-        n, m = max(24, int(TAU * (r + more) / .22)), 9; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); q = noise3(C * lobes, s.seed(), 1.) * .5 + .5 + .22 * noise3(C * lobes * 3, s.seed(), 1.); R = r + more * np.clip(q, 0, 1.2) ** 1.6
+        n, m = max(54, int(TAU * (r + more) / .22)), 9; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); q = noise3(C * lobes, s.seed(), 1.) * .5 + .5 + .22 * noise3(C * lobes * 3, s.seed(), 1.); R = r + more * np.clip(q, 0, 1.2) ** 1.6
+        for _ in range(3): R = R * .5 + (np.roll(R, 1) + np.roll(R, -1)) * .25          # wax has no corners
         if skip is not None: R = np.where([skip(np.cos(v), np.sin(v)) for v in a], inner, R)
         t = np.r_[0, np.linspace(.25, .85, m - 5), .93, .975, 1., 1.0]; H = h * np.r_[1.25, np.linspace(1.15, .85, m - 5), .66, .36, 0., -.4]; X = inner + (R[:, None] - inner) * t[None]; P = np.stack([C[:, :1] * X, H[None] * (1 + .12 * noise3(np.stack([C[:, :1] * X, 0 * X, C[:, 2:] * X], -1).reshape(-1, 3), s.seed(), 1.4).reshape(X.shape)), C[:, 2:] * X], -1)
         P[:, -2, 1] = .012; P[:, -1, 1] = -.05; i, j = np.meshgrid(np.arange(n), np.arange(m - 1 + (len(t) - m)), indexing='ij'); k = len(t); i, j = i.ravel(), j.ravel(); a_, b_, c_, d_ = i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1; F = np.vstack([np.stack([a_, b_, c_], 1), np.stack([a_, c_, d_], 1)])

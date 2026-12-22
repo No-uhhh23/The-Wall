@@ -294,12 +294,30 @@ static func _make(key: String) -> ArrayMesh:
 				rod.call(ring, rr, ROPE.darkened(0.10 * (j % 2) + rng.randf() * 0.06), 7)
 			for x: float in [-0.19, 0.19]:
 				rod.call([Vector3(x, -0.09, 0.03), Vector3(x * 1.18, 0.02, 0.03), Vector3(x, 0.12, 0.03)], [0.012, 0.012, 0.012], ROPE.lightened(0.15), 5)
-		"shoulder_candlewake", "shoulder_nevertide":   # a sack / a rolled sail
-			var sail := key.ends_with("nevertide")
-			var col := Color(0.62, 0.30, 0.22) if sail else Color(0.46, 0.38, 0.27)
-			var h := 0.95 if sail else 0.42
-			rod.call([Vector3(0, 0.0, -h), Vector3(0, 0.02, -h * 0.85), Vector3(0, 0.0, -h * 0.3), Vector3(0, 0.0, h * 0.4), Vector3(0, -0.02, h * 0.9), Vector3(0, -0.03, h)], [0.03, 0.09, 0.115, 0.11, 0.085, 0.03] if sail else [0.05, 0.15, 0.17, 0.18, 0.13, 0.04], col, 12)
-			for z: float in ([-0.62, -0.2, 0.25, 0.65] if sail else [-0.36]):
+		"shoulder_candlewake":             # a full sack lying over the shoulder, its neck tied
+			var flax := Color(0.50, 0.42, 0.30)
+			var pts := []
+			var rr := []
+			var cols := []
+			for k in 25:
+				var t := k / 24.0
+				var z := lerpf(-0.50, 0.40, t)
+				var body := pow(clampf((1.0 - t) / 0.22, 0.0, 1.0), 0.42) * smoothstep(0.10, 0.36, t)      # round bottom, drawn in to the neck
+				var ruff := smoothstep(0.13, 0.0, t) * 0.060
+				pts.append(Vector3(0.012 * sin(t * 9.0), 0.03 - 0.62 * z * z, z))                          # hangs down before and behind
+				rr.append(maxf(0.030 + ruff + 0.135 * body * (1.0 + 0.05 * sin(t * 21.0)), 0.004) if k < 24 else 0.004)
+				cols.append(flax.darkened(0.30 * (1.0 - smoothstep(0.08, 0.34, t)) + 0.10 * (0.5 + 0.5 * sin(t * 33.0))))
+			parts.append([BeyondShapes.tube(pts, rr, 22, cols, 5, 0.09), Vector3.ZERO, _paint()])
+			var tie := []
+			for k in 13:
+				var a := k * TAU / 12.0
+				tie.append(Vector3(cos(a) * 0.043, -0.075 + sin(a) * 0.043, -0.395))
+			rod.call(tie, tie.map(func(_p: Vector3) -> float: return 0.009), ROPE, 5)
+		"shoulder_nevertide":              # a rolled sail
+			var col := Color(0.62, 0.30, 0.22)
+			var h := 0.95
+			rod.call([Vector3(0, 0.0, -h), Vector3(0, 0.02, -h * 0.85), Vector3(0, 0.0, -h * 0.3), Vector3(0, 0.0, h * 0.4), Vector3(0, -0.02, h * 0.9), Vector3(0, -0.03, h)], [0.03, 0.09, 0.115, 0.11, 0.085, 0.03], col, 18)
+			for z: float in [-0.62, -0.2, 0.25, 0.65]:
 				var ring := []
 				var rr := []
 				for k in 13:
