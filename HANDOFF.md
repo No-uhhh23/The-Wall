@@ -6,6 +6,34 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The Unfallen (Dec 22, the colossal wonder seen from afar)
+
+The flood of light from the broken Beacon ran north and came back as a wave. One heartbeat before it broke, 300 years ago, it stopped. It stands 1.3 km tall over the Hushback Mountains, seen from 84% of the old land and 95% of the new. Inside it is still that afternoon. Code: `scripts/beyond/unfallen/`, shapes and pictures: `tools/unfallen/README.md`.
+- `unfallen.gd` puts it at (-180, 0, -2070) (`Unfallen.AT`; everything else is local to that, y = world height). The far version is two meshes, one shader (`art/shaders/unfallen.gdshader`), about 250k triangles with LODs, and casts no shadow. Within 900 m `build_near()` adds the inside in slices.
+- Shape: a long shoulder rises to a crest that curls to the south-east, so it reads as a wave from the south. After reshaping run `wave.py`, `inside.py`, `place.py` (moves the crest house, the ride and the landing onto the new shape), then `pack.gd`; see `tools/unfallen/README.md`.
+- Ground: `BeyondWorldGen._wave_road`, `_summer_under_the_wave`, `BeyondPlaces.WAVE_*`. The road through it is the Middle Door.
+- `unfallen_hall.gd`: the road between the shadows of those who ran, the hall, the street wound three turns up to a stone palm. `unfallen_crest.gd`: the ride up the light, the house and the table on the crest, the drops on the south side. `unfallen_finds.gd`: what was read or found (`SaveGame.extra.unfallen`).
+- It changes: sun through the lip by day, red at sunset, its own light at night, wet in rain. At 19:00 it slips a hand's width (sound, pulse, slight shake that follows the camera shake setting) and the shadows inside come nearer.
+- Inside, the camera has its own air (`_keep_that_day`), no weather comes in (`Unfallen.covers`), and things are lit by the hall's lights only (layers INSIDE_LAYER, SHELL_LAYER).
+- Nobody falls fast near it: stepping off the crest is a slow way down.
+- Tests: `tests/unfallen_test.gd` (30 s, headless: walks road, street, palm, ride, crest, fall, checks chests). Pictures: `tests/unfallen_shots.gd` (without the land, under a minute), `tests/look.gd --view=door:-176,-1905,1.8,2,12` (in the land).
+
+## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
+
+State of each: `docs/quality/characters_items.md`.
+- **Dark things**: the game's AgX curve turns anything under about 5 % light into flat black.
+  `art/shaders/include/dark_floor.gdshaderinc` (`dark_floor(c, lowest)`) keeps dark hide, cloth and
+  cloaks just above that. Monsters go through `ArtStyle.creature()` / `creature_cloth()`.
+- **Weapons on the body** (`equipment.gd`): hip blades use `hip_carry()` and a scabbard
+  (`weapons/scabbards.gd`, baked as `*_scabbard.res` by `tests/weapons_bake.gd`); axes, hammers and maces lie
+  flat on the back. Over a gown (`CharacterLook.full_skirt()`) the blade lies on the skirt and the cloth isn't pressed in.
+- **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
+- **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
+  bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
+- **Armour icons**: `tests/items_icons.gd -- only=<set>_<slot>,...` lifts dark pieces by itself.
+- **Fast pictures**: `GALLIVM_PERF=no_opt` with `--rendering-driver opengl3`. `tests/look.gd` takes `--mobs=ids` and
+  `--people=N`. `tests/mob_test.gd` headless needs `--fixed-fps 60`.
+
 ## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
 
 State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
@@ -27,6 +55,15 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
   piece alone, `tests/outpost_tour.gd` for the real town by day and night.
   Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Small plain goods get their worn surface from `ware` in
+  `town_surface.gdshader` (material keys "goods" and "book_..."), only within
+  9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
+  stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- Rooms where people are still up get brighter with the dark (`EVENING` in
+  `day_night.gd`); inn and tavern have candlelight over the tables
+  (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
+- Before removing a function here, search `scripts/beyond/` too: the sites
+  there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
   timed on a real graphics card.
 
@@ -40,6 +77,11 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
 - Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
 - Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+- `"shore": true` in the catalog: stands where land runs into water and faces it. `"bare"`: metres kept free of short grass.
+- North of z -2048 a wonder is only built once `beyond.north_ready`; ground of BeyondPlaces, towns and the Unfallen is left alone.
+- `many()` draws one sculpt many times; use `mirrored()` for left and right (a negative scale turns a MultiMesh inside out).
+- Nodes in group `unseen_feet` bend the grass like a person does (plant_motion.gd).
+- Unconfirmed: The Held Breath lights its oak on the test lawn, but its lamps did not show in cloud pictures (opengl3) of the full land at night. Likely the light limits of that renderer; look at it once in the real game.
 
 ## Three towns beyond the Wall (Dec 22, `scripts/beyond/towns/`, `tools/towns/`)
 

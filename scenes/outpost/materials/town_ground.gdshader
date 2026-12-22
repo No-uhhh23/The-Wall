@@ -120,6 +120,26 @@ void fragment() {
 	// Wet stream banks: darker, mossier earth.
 	float wet = frayed(m.a, edge_n);
 	c = mix(c, wet_color.rgb * (0.85 + 0.3 * n2), wet * 0.85);
+	// The stream's bed, under water (TownGround.WATER_Y): washed gravel and
+	// silt, the bigger stones on it are real (TownBuilder._stream_stones).
+	float sunk = smoothstep(0.05, 0.3, m.a) * smoothstep(-0.36, -0.58, v_world_pos.y + (n2 - 0.5) * 0.12);
+	if (sunk > 0.0) {
+		// two sizes of pebble, worn round, lying in the silt they sort out of
+		vec3 silt = vec3(0.225, 0.19, 0.135) * (0.75 + 0.5 * n1) * (0.85 + 0.3 * sn_noise(xz * 23.0));
+		vec2 drift = vec2(sn_noise(xz * 3.1), sn_noise(xz * 3.1 + 40.0)) * 0.12;
+		vec3 g1 = voronoi((xz + drift) / 0.075);
+		vec3 g2 = voronoi((xz - drift) / 0.21 + 7.0);
+		float b1 = 1.0 - smoothstep(0.26, 0.46, g1.x + 0.12 * fract(g1.z * 5.1));
+		float b2 = (1.0 - smoothstep(0.28, 0.42, g2.x + 0.16 * fract(g2.z * 3.7))) * step(0.52, fract(g2.z * 11.3));
+		vec3 t1 = mix(vec3(0.21, 0.185, 0.145), vec3(0.36, 0.33, 0.275), fract(g1.z * 7.7));
+		vec3 t2 = mix(vec3(0.20, 0.19, 0.17), vec3(0.40, 0.36, 0.29), fract(g2.z * 9.1)) * (1.08 - g2.x * 0.5);
+		float bars = smoothstep(0.38, 0.62, sn_fbm(xz * 0.55 + 61.0));      // where the current has laid sand
+		vec3 gravel = mix(silt, t1 * (1.1 - g1.x * 0.7), b1 * (1.0 - bars * 0.85));
+		gravel = mix(gravel, t2, b2 * (1.0 - bars * 0.7));
+		float gh = max(b1 * 0.5, b2);
+		c = mix(c, gravel, sunk);
+		hgt = mix(hgt, gh, sunk);
+	}
 
 	// Near the camera the stones are real and this is only the earth between
 	// them; the painted pattern takes over where they end.

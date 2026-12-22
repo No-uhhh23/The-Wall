@@ -162,6 +162,8 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: near ground")
 	TheWall.attach_back(self, gen)  # the Wall's back face (scripts/wall/)
 	await Pace.rest("beyond: wall back")
+	Unfallen.attach(self)  # the frozen wave over the mountains, seen from everywhere (scripts/beyond/unfallen/)
+	await Pace.rest("beyond: the unfallen")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
 	await Pace.rest("beyond: mobs")
 	GateWardens.attach(self)  # sealed gates and the bands that keep them (gate_locks.gd)

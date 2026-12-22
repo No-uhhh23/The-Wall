@@ -38,6 +38,7 @@ const MAX_REDUCTION := 0.8
 var _items: Dictionary = {}        # slot -> item id
 var _armor_nodes: Dictionary = {}  # slot -> Array[Node3D]
 var _weapon_nodes: Dictionary = {} # "main_hand"/"off_hand" -> Node3D
+var _scabbards: Dictionary = {}    # slot -> Node3D, stays on the hip while the blade is out
 var _drawn := false
 var _look: CharacterLook
 
@@ -433,6 +434,9 @@ func _free_visual(slot: String) -> void:
 	if is_instance_valid(w):
 		w.queue_free()
 	_weapon_nodes.erase(slot)
+	if is_instance_valid(_scabbards.get(slot)):
+		(_scabbards[slot] as Node3D).queue_free()
+	_scabbards.erase(slot)
 
 
 func _build(slot: String) -> void:
@@ -448,10 +452,19 @@ func _build(slot: String) -> void:
 		var model := WeaponBuilder.build(it)
 		model.name = "Weapon_" + slot
 		_weapon_nodes[slot] = model
+		if it.get("weapon_type", "") in HIP_BLADES and _look.get_slot("hip"):
+			var sheath := WeaponBuilder.scabbard(it)
+			sheath.name = "Scabbard_" + slot
+			sheath.transform = hip_carry(slot == "off_hand", _look.full_skirt())
+			_look.get_slot("hip").add_child(sheath)
+			_scabbards[slot] = sheath
 		_place_weapon(slot)
 
 
 func _after_change(slot: String) -> void:
+	if slot in ["chest", "legs"] and not _drawn:
+		for w: String in _weapon_nodes:
+			_place_weapon(w)
 	_update_cloak()
 	_notify_combat(slot)
 	equipment_changed.emit(slot, _items.get(slot, ""))
@@ -468,6 +481,19 @@ func _update_cloak() -> void:
 ## fist (hand -Z, the thumb side), model -Z (the shot) along the forearm
 ## (hand -Y). Melee weapons follow the CombatMoves rule: blade along hand -Z.
 const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0))
+
+const HIP_BLADES := ["dagger", "shortsword", "longsword", "saber", "rapier", "falchion"]
+
+
+## Left hip, hilt forward for a cross draw, blade swept back past the thigh.
+## A second blade hangs the same way on the right.
+## Over a full skirt it lies along the skirt's slope instead of under its edge.
+static func hip_carry(right := false, full_skirt := false) -> Transform3D:
+	var s := -1.0 if right else 1.0
+	if full_skirt:
+		return Transform3D(_aim(Vector3(-0.42 * s, -0.86, 0.3), Vector3(0, 0.33, -0.94)), Vector3(-0.235 * s, 0.0, -0.01))
+	return Transform3D(_aim(Vector3(0.22 * s, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235 * s, 0.02, -0.04))
+
 
 ## Where each weapon type hangs when sheathed and how it sits in the hand.
 func _place_weapon(slot: String) -> void:
@@ -509,20 +535,30 @@ func _place_weapon(slot: String) -> void:
 				xf = Transform3D(_aim(Vector3(0, up, -1.0), Vector3(0, 1, 0)), hp)
 	else:
 		var back := 0.19
+		# Without a cloak in between, a slung weapon lies close to the back, its
+		# head end a little out over the coat's flare.
+		var bare := _items.has("chest")
+		var slung := _aim(Vector3(-0.55, -0.83, 0.1 if bare else 0.0), Vector3(0.83, -0.55, 0.0))
 		match type:
 			"shield":
 				bone_name = "back"
 				xf = Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.04, back + 0.05))
 			"dagger", "shortsword", "longsword", "saber", "rapier", "falchion":
-				# Left hip, hilt forward for a cross draw, blade swept back past the thigh.
 				bone_name = "hip"
-				xf = Transform3D(_aim(Vector3(0.22, -0.82, 0.55), Vector3(0, 0.4, -0.9)), Vector3(-0.235, 0.02, -0.04))
-			"axe", "hammer", "mace", "wand":
+				xf = hip_carry(slot == "off_hand", _look.full_skirt())
+				if is_instance_valid(_scabbards.get(slot)):
+					_scabbards[slot].transform = xf
+			"axe", "hammer", "mace":
+				# Slung flat across the back, haft over the right shoulder: on the
+				# hip the head swung through the leg.
+				bone_name = "back"
+				xf = Transform3D(slung, Vector3(0.17, 0.3, back + (-0.055 if bare else 0.07)))
+			"wand":
 				bone_name = "hip"
 				xf = Transform3D(_aim(Vector3(-0.1, -0.95, 0.2), Vector3(0, 0, -1)), Vector3(0.225, 0.02, 0.03))
 			"greatsword", "greatblade", "greataxe", "maul":
 				bone_name = "back"
-				xf = Transform3D(_aim(Vector3(-0.55, -0.83, 0.0), Vector3(0, 0, -1)), Vector3(0.16, 0.32, back + 0.1))
+				xf = Transform3D(slung, Vector3(0.16, 0.32, back + (-0.03 if bare else 0.1)))
 			"crossbow":
 				bone_name = "back"
 				# Flat on the back: stock up by the shoulder, prod down at the waist.
@@ -533,8 +569,6 @@ func _place_weapon(slot: String) -> void:
 			_:  # spears, halberds, staves
 				bone_name = "back"
 				xf = Transform3D(_aim(Vector3(-0.38, 0.93, 0.0), Vector3(0, 0, -1)), Vector3(0.12, -0.3, back))
-		if slot == "off_hand" and type != "shield":
-			bone_name = "hip"
 	var bone := _look.get_slot(bone_name)
 	if bone == null:
 		return

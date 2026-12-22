@@ -13,6 +13,9 @@ extends SceneTree
 ##   --random=N --seed=S   N spots picked at random, at a player's eye height
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
+##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
+##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
+##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
 
 var args := {"scene": "beyond", "hours": "12", "out": "/tmp/look", "seed": "1", "spawn": "verdant_gate"}
@@ -33,6 +36,7 @@ func _initialize() -> void:
 			"view": views.append(kv[1])
 			"site": sites.append(kv[1])
 			"town": towns.append(kv[1])
+			"away": args["away"] = "1"
 			_:
 				if kv.size() > 1:
 					args[kv[0]] = kv[1]
@@ -79,6 +83,9 @@ func _run() -> void:
 			for s in shots:
 				await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
 		shots.clear()
+	if args.has("mobs"):
+		await _mob_shots()
+		shots.clear()
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -110,6 +117,7 @@ func _ground(x: float, z: float) -> float:
 	if args.scene == "beyond":
 		return maxf(scene.gen.height_at(x, z), 0.0)
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 120, z), Vector3(x, -50, z))
+	q.exclude = get_nodes_in_group("npcs").map(func(n: Node) -> RID: return n.get_rid() if n is CollisionObject3D else RID())
 	var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(q)
 	return hit.position.y if hit else 0.0
 
@@ -154,6 +162,48 @@ func _collect() -> void:
 		shots.append(["r%s_%02d" % [args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
 
 
+## Each monster alone on the first spot, out of its brain's hands.
+func _mob_shots() -> void:
+	var spot: Vector3 = shots[0][2] - Vector3.UP * 1.5
+	for i in 400:   # the nearest level ground
+		var at := spot + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i) * 5.0
+		if args.scene != "beyond" or (scene.gen.normal_at(at.x, at.z).y > 0.985 and scene.gen.height_at(at.x, at.z) > 2.0):
+			shots[0][1] += at - spot
+			spot = at
+			break
+	for id: String in args.mobs.split(","):
+		var m := Mob.create(StringName(id), 1)
+		scene.add_child(m)
+		m.set_physics_process(false)
+		var size := m.collision_size()
+		m.global_position = Vector3(spot.x, _ground(spot.x, spot.z), spot.z)
+		var way: Vector3 = (shots[0][1] - spot) * Vector3(1, 0, 1)
+		var eye := m.global_position + way.normalized() * (2.0 + size.y * 1.3 + size.x * 1.3)
+		eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + maxf(1.7, size.y * 0.5)
+		m.rotation.y = atan2(-way.x, -way.z) + 0.6
+		for hour: String in args.hours.split(","):
+			await _shoot("%s_%sh" % [id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
+		m.queue_free()
+
+
+func _line_up(eye: Vector3, at: Vector3) -> void:
+	var way := ((eye - at) * Vector3(1, 0, 1)).normalized()
+	var i := 0
+	for n: Adventurer in get_nodes_in_group("npcs").slice(0, int(args.people)):
+		var pos := at + way.cross(Vector3.UP) * (i - (int(args.people) - 1) * 0.5) * 1.05
+		n.global_position = Vector3(pos.x, _ground(pos.x, pos.z), pos.z)
+		n.rotation.y = atan2(-way.x, -way.z) + (PI if args.has("away") else 0.0)
+		n.velocity = Vector3.ZERO
+		for c in n.get_children():
+			if c is NpcBrain:
+				c.set_physics_process(false)
+		n.move_intent = Vector3.ZERO
+		n.set_physics_process(false)
+		if args.has("stride"):
+			n.velocity = -n.global_basis.z * n.walk_speed
+		i += 1
+
+
 func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 	cam.global_position = eye
 	cam.look_at(target)
@@ -167,6 +217,8 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 		var gc := scene.get_node_or_null("GroundCover")
 		if gc:
 			await gc.refresh_now()
+	if args.has("people"):
+		_line_up(eye, target)
 	var air := scene.get_node_or_null("Atmosphere")
 	if air:      # the region's mood takes a while to settle: here it is there at once
 		air._target = air._mood_at(eye)

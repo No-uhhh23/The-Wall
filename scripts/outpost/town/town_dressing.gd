@@ -11,6 +11,8 @@ extends RefCounted
 ## The pieces themselves are in TownWares.
 
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
+const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 
 var b                       # the TownBuilding being dressed
 var tm: TownMesh
@@ -308,8 +310,143 @@ func _tavern(inn: bool) -> void:
 		TownFurniture.stool(tm, corner + Vector3(0.45, 0, 0))
 	if not fire.is_empty():
 		_hearth_things()
+	_supper()
 	if inn:
+		_last_hearth()
 		_inn_rooms()
+	else:
+		_the_ledge()
+
+
+## Mugs where people sit, and a plate or two not yet cleared.
+func _supper() -> void:
+	# candlelight over the tables, low enough to leave the corners to the dark
+	for pair in [[0, 1], [b.tables.size() - 1, b.tables.size() - 2]]:
+		if b.tables.size() > 1:
+			b.lights.append([((b.tables[pair[0]] as Vector3) + b.tables[pair[1]]) * 0.5 + Vector3(0, 1.75, 0), Color(1.0, 0.6, 0.27), 0.9, 4.6])
+	var own := J.dice(int(b.spec.get("seed", hash(b.spec.name))) + 91)
+	for at: Vector3 in b.tables:
+		var turn := own.randf() * TAU
+		for k in own.randi_range(2, 3):
+			var a := turn + TAU * k / 3.0
+			var q := at + Vector3(cos(a) * 0.44, 0.8, sin(a) * 0.44)
+			if own.randf() < 0.72:
+				W.tankard(tm, q, own.randf_range(0, 360), ["wood", "wood", "clay", "brass"][own.randi() % 4])
+			else:
+				W.goblet(tm, q, "brass")
+
+
+## The inn: somewhere to get warm. A great rug, a snug of settles, everyone's
+## coats by the door, and over it all the lanterns: one is hung for each climber
+## who went through the Wall and has not come back for theirs.
+func _last_hearth() -> void:
+	var own := J.dice(4471)
+	var mid := Vector3(-1.9, y, 1.3)
+	TownFurniture.rug(tm, mid, Vector2(3.8, 2.7), "rug_blue", 3.0)
+	b.lights.append([mid + Vector3(0, 2.3, 0), Color(1.0, 0.64, 0.32), 1.2, 5.0])
+	for k in 11:
+		var a := k * 2.4
+		var top := mid + Vector3(cos(a) * 0.27 * sqrt(k) * 1.25, float(b.h1) - 0.2, sin(a) * 0.27 * sqrt(k))
+		var drop := own.randf_range(0.25, 0.95)
+		tm.tube([top, top - Vector3(0, drop, 0)], [0.006, 0.006], "rope", 4)
+		TownFurniture.lantern(tm, top - Vector3(0, drop, 0), ["lantern", "lantern", "lantern_rose", "lantern_blue"][own.randi() % 4], own.randf_range(0.5, 0.72))
+	# the snug: two settles round a low table
+	var snug := Vector3(-4.75, y, 2.55)
+	TownFurniture.rug(tm, snug, Vector2(2.3, 2.1), "rug_green", -4.0)
+	TownFurniture.table(tm, snug, 0, Vector2(0.9, 0.9), true)
+	W.open_book(tm, snug + Vector3(-0.1, 0.8, 0.08), 70, 0.8, "book_green")
+	W.candle(tm, snug + Vector3(0.18, 0.8, -0.2), 0.14)
+	W.tankard(tm, snug + Vector3(0.22, 0.8, 0.17), 40, "clay")
+	TownFurniture.pew(tm, Vector3(wx0 + 0.42, y, snug.z), 90, 2.0)
+	W.cloak_on_peg(tm, Vector3(wx0 + 0.02, y + 1.95, snug.z + 1.55), 90, "cloth_green")
+	TownFurniture.chair(tm, snug + Vector3(0.85, 0, 0.45), -115)
+	TownFurniture.chair(tm, snug + Vector3(0.5, 0, -0.95), -30)
+	# coats and packs by the door
+	var dyes := ["cloth_blue", "cloth_red", "cloth_teal", "cloth_purple", "cloth_cream"]
+	var pegs := wall_spots("front", b.door_x + 1.1, room.end.x - 0.6, 0.46, 0.22, 4)
+	for k in pegs.size():
+		var at: Array = wall_at("front", pegs[k], 1.95)
+		if k == 2:
+			W.hat_on_peg(tm, at[0], at[1])
+		else:
+			W.cloak_on_peg(tm, at[0], at[1], dyes[(k * 2) % 5])
+			if k % 2 == 1:
+				W.boots(tm, Vector3(pegs[k], y, wz1 - 0.3), 180 + own.randf_range(-15, 15))
+	var packs := wall_spots("front", room.position.x + 1.6, b.door_x - 1.2, 0.7, 0.2, 3)
+	for k in packs.size():
+		W.backpack(tm, Vector3(packs[k], y, wz1 - 0.28), 180 + own.randf_range(-20, 20), own)
+	# the room keys, behind the bar
+	for u: float in wall_spots("right", room.get_center().y - 2.4, room.get_center().y + 2.6, 0.3, 0.12, 5):
+		var at: Array = wall_at("right", u, 1.5)
+		W.key_ring(tm, at[0], at[1])
+
+
+## The tavern: straw on the floor, one long table everybody shares, the gear of
+## climbers dead and living on the wall, and a log end to throw axes at.
+func _the_ledge() -> void:
+	var own := J.dice(905)
+	var long := Vector3(-2.55, y, 2.4)
+	b.lights.append([long + Vector3(0, 1.6, 0), Color(1.0, 0.58, 0.25), 0.9, 4.0])
+	TownFurniture.table(tm, long, 0, Vector2(2.1, 0.8))
+	for sz: float in [-1.0, 1.0]:
+		TownFurniture.bench(tm, long + Vector3(own.randf_range(-0.06, 0.06), 0, sz * 0.68), sz * 1.5, 1.9)
+	for k in 6:
+		var q := long + Vector3(-0.85 + (k / 2) * 0.8 + own.randf_range(-0.08, 0.08), 0.8, (k % 2) * 0.46 - 0.23)
+		if k in [1, 4]:
+			W.plate(tm, q, ["meat", "bread"][k / 4], own)
+		else:
+			W.tankard(tm, q, own.randf_range(0, 360), ["wood", "clay", "brass"][own.randi() % 3])
+	W.round_loaf(tm, long + Vector3(0.32, 0.8, 0.02), 1.1)
+	W.candle(tm, long + Vector3(-0.42, 0.8, 0.0), 0.16)
+	for k in 4:
+		Trade.litter(tm, Vector3([2.3, 0.9, -1.6, 1.9][k], y + 0.012, [1.9, -1.1, -1.2, -2.6][k]), Vector2(own.randf_range(1.6, 2.4), own.randf_range(1.1, 1.7)), 40 + k, 0.0)
+	# two casks stood on end to lean at
+	for k in 2:
+		var c := Vector3(1.55 + k * 1.0, y, wz0 + 0.55 + k * 0.12)
+		TownFurniture.barrel(tm, c)
+		W.tankard(tm, c + Vector3(0.12, 1.0, 0.1), own.randf_range(0, 360), "wood")
+	# picks crossed over a coil of rope, beside the door
+	for u: float in wall_spots("front", b.door_x + 1.3, room.end.x - 0.8, 1.3, 0.5, 2):
+		var at: Array = wall_at("front", u, 1.75)
+		tm.push_at(at[0], at[1])
+		for sx: float in [-1.0, 1.0]:
+			W.pickaxe(tm, Vector3(-sx * 0.3, -0.35, 0.05 + sx * 0.02), 0, Vector3(0, 0, -sx * 38.0))
+		W.hanging_coil(tm, Vector3(0, 0.02, 0.09), 0.17)
+		tm.pop()
+	for u: float in wall_spots("front", room.position.x + 0.7, b.door_x - 1.2, 1.0, 0.46, 1):
+		_axe_log(wall_at("front", u, 1.6))
+
+
+## A slice of a great trunk with rings painted on it, and the axes left in.
+func _axe_log(at: Array) -> void:
+	tm.push_at(at[0], at[1])
+	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))
+	J.slab(tm, J.disc(0.47, 26, 0.03, 7), 0.0, 0.13, "log", 5, 0.02)
+	tm.pop()
+	for k in 3:
+		var r: float = [0.09, 0.22, 0.36][k]
+		var ring := []
+		var fat := []
+		for i in 25:
+			var a := TAU * i / 24.0
+			ring.append(Vector3(cos(a) * r, sin(a) * r, 0.131))
+			fat.append([0.02, 0.011, 0.013][k] * (0.8 + 0.3 * sin(i * 2.3 + k)))
+		tm.tube(ring, fat, ["cloth_red", "cloth_cream", "cloth_red"][k], 4)
+	# haft towards the room and a little down, the edge in the wood
+	for hit: Vector3 in [Vector3(0.06, 0.05, 12.0), Vector3(-0.2, 0.17, -20.0), Vector3(0.17, -0.27, 30.0)]:
+		tm.push(Transform3D(Basis(Vector3.BACK, deg_to_rad(hit.z)), Vector3(hit.x, hit.y, 0.13)))
+		tm.tube([Vector3(0, 0.03, 0.12), Vector3(0, -0.2, 0.17), Vector3(0, -0.42, 0.2)], [0.016, 0.014, 0.017], "wood", 7)
+		tm.push(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(0, 0, 0.15)))
+		_flat_head()
+		tm.pop()
+		tm.pop()
+	tm.pop()
+
+
+func _flat_head() -> void:
+	tm.push(Transform3D(Basis.from_scale(Vector3(1, 1, 0.25)), Vector3.ZERO))
+	tm.tube([Vector3(-0.03, 0, 0), Vector3(0.05, 0, 0), Vector3(0.12, -0.01, 0), Vector3(0.17, -0.02, 0)], [0.04, 0.04, 0.065, 0.085], "steel", 8)
+	tm.pop()
 
 
 func _notice_board(p: Vector3, yaw: float) -> void:

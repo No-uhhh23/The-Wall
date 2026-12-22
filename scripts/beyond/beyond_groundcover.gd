@@ -194,6 +194,8 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var roll := rng.randf()
 			if not BeyondWorldGen.inside(x, z, 8.0):
 				continue
+			if Unfallen.paved(x, z) and roll > 0.12:
+				continue   # a few tufts between the old stones, no meadow on them
 			var b := gen.biome_at(x, z)
 			var table: Dictionary = DENSITY[b]
 			var y := gen.height_at(x, z)

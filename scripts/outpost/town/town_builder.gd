@@ -948,6 +948,7 @@ func _build_stream() -> void:
 					var fp := spot + n * side * _rng.randf_range(0.5, 1.1)
 					_plants.append(["fern", Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * _rng.randf_range(0.5, 0.95)), Vector3(fp.x, _gy(fp.x, fp.y) - 0.04, fp.y)),
 						Color(0.3, 0.42, 0.18).lerp(Color(0.42, 0.48, 0.2), _rng.randf())])
+	await _stream_stones(across)
 	# bridges where roads cross
 	var done := []
 	for name in roads:
@@ -1001,6 +1002,53 @@ func _build_stream() -> void:
 	add_child(TownFx.motes(sp + Vector3(0, 1.5, 0), 4.0, Color(0.5, 1.0, 0.9), 50))
 	_name_stone(sp, 7.5, "Moonwell\ndrink, and be seen", "The Moonwell")
 	await preload("res://scripts/outpost/town/stream_lip.gd").build(self, stream_pts[stream_pts.size() - 1], y)
+
+
+## Stones on the bed of the stream, more of them where a bend slows the water,
+## some near enough the bank to show their backs.
+func _stream_stones(across: Callable) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5521
+	var shapes: Array[Mesh] = []
+	for k in 3:
+		var bench := TownMesh.new()
+		TownProps.boulder(bench, Vector3.ZERO, Vector3(0.5, 0.27, 0.4), 700 + k * 13, "river_stone")
+		var am := ArrayMesh.new()
+		bench._add_surface(am, "river_stone", bench._surfaces["river_stone"], PackedColorArray())
+		shapes.append(am)
+	const REACH := 12      # stream points to a batch, so far ones are not drawn
+	for from in range(0, stream_pts.size() - 1, REACH):
+		await Pace.rest("town: stream stones")
+		var lay: Array[Array] = [[], [], []]
+		for i in range(from, mini(from + REACH, stream_pts.size() - 1)):
+			var a := stream_pts[i]
+			var b := stream_pts[i + 1]
+			var side: Vector2 = across.call(i)
+			var crowd := 0.5 + 0.5 * sin(i * 0.55) + r.randf() * 0.5
+			for k in int(a.distance_to(b) * 9.0 * crowd + r.randf()):
+				var off := r.randf_range(-1.0, 1.0)
+				var at := a.lerp(b, r.randf()) + side * off * 2.7
+				var s := lerpf(0.13, 0.75, pow(r.randf(), 3.0))
+				var y := _gy(at.x, at.y)
+				if y > TownGround.WATER_Y + 0.05:
+					continue
+				var turn := Basis.from_euler(Vector3(r.randf_range(-0.25, 0.25), r.randf() * TAU, r.randf_range(-0.25, 0.25)))
+				lay[r.randi() % 3].append(Transform3D(turn.scaled(Vector3(s, s * r.randf_range(0.8, 1.25), s)), Vector3(at.x, y + s * 0.06, at.y)))
+		for k in 3:
+			if lay[k].is_empty():
+				continue
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = shapes[k]
+			mm.instance_count = lay[k].size()
+			for i in lay[k].size():
+				mm.set_instance_transform(i, lay[k][i])
+			var node := MultiMeshInstance3D.new()
+			node.name = "StreamStones_%d_%d" % [from, k]
+			node.multimesh = mm
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			node.visibility_range_end = 42.0
+			add_child(node)
 
 
 ## The duel ring's kerb and its two banks of seats: curved tiers of hewn
