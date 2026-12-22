@@ -28,9 +28,9 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Tree in Leaf (moths) | done | 47 draws, 44k triangles | passed |
 | The Last Step (boots into the water) | done | 52 draws, 213k triangles | passed |
 | The Other Sky (star pool) | done | 96 draws, 155k triangles | passed |
-| The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt; second look asked for | |
-| The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles; second look asked for | |
-| The Procession (lanterns) | done | 36 draws, 6k triangles; night only; second look asked for | |
+| The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt | passed |
+| The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles | passed |
+| The Procession (lanterns) | done | 36 draws, 6k triangles; night only | passed |
 
 ## Town 1
 
