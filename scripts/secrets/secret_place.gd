@@ -616,7 +616,6 @@ func _make_puzzle() -> void:
 				SecretShapes.RuinStones.cut(gt, front, SecretShapes.RuinStones.sign_of([9, 8, 5, 10, 0][i % 5], Vector2(0, 1.4), 0.6), 0.06, "ember_dim")
 				var face := _mesh(gt, n, "Rune", false)
 				face.material_override = SecretMats.get_mat("ember_seam" if solved else "ember_dim")
-				n.add_child(face)
 				var cs := CollisionShape3D.new()
 				var bs := BoxShape3D.new()
 				bs.size = Vector3(0.9, 2.4, 0.55)
