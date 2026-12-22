@@ -10,7 +10,7 @@ extends "res://scripts/beyond/place_kit.gd"
 
 const B := BeyondWorldGen.Biome
 const Hewn := preload("res://scripts/beyond/hewn.gd")
-const GREEN := [B.VALE, B.DEEPWOOD, B.MIREFEN, B.HIGHLANDS]
+const GREEN := [B.VALE, B.DEEPWOOD, B.MIREFEN, B.HIGHLANDS, B.EVERFALL, B.SHORE]
 
 var finds: Array = []
 var _pillars: Array = []        # [transform, width, height, seed]
@@ -41,6 +41,7 @@ func shape(kind: String) -> void:
 	match biome:
 		B.FROSTPEAKS: dust_tops("snow_cap", 0.85)
 		B.BADLANDS: dust_tops("sand_plain", 0.35)
+		B.SALTMIRROR: dust_tops("snow_cap", 0.4)   # salt, blown into every ledge
 
 
 func dress(root: Node3D) -> void:

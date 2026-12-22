@@ -15,7 +15,8 @@ const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
 const ROCK_RANGE := 2600.0
 
 enum Kind { PINE, BROADLEAF, DEAD, CRYSTAL, SHRUB, BOULDER, SPIRE, SHARD, OUTCROP, LOG,
-	HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE, POOL }
+	HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE, POOL,
+	FUNGUS, SALT, STACK }   # the last three only north of the mountains (BeyondNorthShapes)
 ## Region pieces built by BeyondShapes (beyond_shapes.gd): banded hoodoos,
 ## cacti and agaves, a giant's bones (Sunscar); basalt columns, lava vents
 ## and obsidian (Ashen); glass-leaved trees (Shimmerglass); murky pools with
@@ -34,6 +35,10 @@ const DENSITY := {
 	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.011, Kind.BASALT: 0.016, Kind.VENT: 0.006},
 	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.022, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
+	BeyondWorldGen.Biome.EVERFALL: {Kind.BROADLEAF: 0.17, Kind.PINE: 0.012, Kind.SHRUB: 0.05, Kind.LOG: 0.009, Kind.BOULDER: 0.005},
+	BeyondWorldGen.Biome.SALTMIRROR: {Kind.SALT: 0.012, Kind.BONES: 0.0007, Kind.BOULDER: 0.0012},
+	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
+	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
 }
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
 ## up long bare slopes and sits rubble at the feet of cliffs.
@@ -71,8 +76,19 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	_cluster.frequency = 1.0 / 180.0
 	await _make_meshes()
 	await Pace.rest("scatter: meshes")
+	await _plant("Plants", 0, int(BeyondWorldGen.HALF * 2.0 / CELL))
+
+
+## The land north of the mountains, once you are out in the world.
+func build_north() -> void:
+	await _make_north_meshes()
+	await _plant("PlantsNorth", -int(BeyondWorldGen.HALF * 2.0 / CELL), 0)
+
+
+## Rows of cells from `first` up to `last` (row 0 starts at z = -HALF).
+func _plant(title: String, first: int, last: int) -> void:
 	plants = PlantField.new()
-	plants.name = "Plants"
+	plants.name = title
 	plants.tree_range = TREE_RANGE
 	plants.ground = gen.height_at
 	add_child(plants)
@@ -84,10 +100,12 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	for kind in Kind.size():
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
-	var plan: Array = await Pace.cached("beyond_scatter",
-			[PLAN_VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
-			func() -> Array: return _plan_all(cells), "scatter: plan")
+	var plan: Array = await Pace.cached("beyond_scatter" + ("_north" if first < 0 else ""),
+			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
+			func() -> Array: return _plan_all(cells, first, last), "scatter: plan")
 	for cell: Dictionary in plan:
+		if not is_inside_tree():      # you left while the far half was still being planted
+			return
 		for key in cell.items:
 			if key / 16 == Kind.POOL:
 				for it: Array in cell.items[key]:
@@ -113,12 +131,12 @@ const PLAN_VERSION := 8
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
 ## [[species, xf, colour]], shapes: [[shape key, scale, position, basis]]}.
 ## Pure data work: runs on the worker threads, one cell per task.
-func _plan_all(cells: int) -> Array:
+func _plan_all(cells: int, first: int, last: int) -> Array:
 	var out: Array = []
-	out.resize(cells * cells)
+	out.resize(cells * (last - first))
 	var job := func(idx: int) -> void:
-		out[idx] = _plan_cell(idx % cells, idx / cells)
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, cells * cells, -1, true, "scatter plan"))
+		out[idx] = _plan_cell(idx % cells, first + idx / cells)
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "scatter plan"))
 	return out
 
 
@@ -144,7 +162,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 			var acc := 0.0
 			for kind in table:
 				var p: float = table[kind]
-				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT]:
+				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
 				acc += p
 				if roll < acc:
@@ -186,7 +204,7 @@ func _build_cell(cell: Dictionary) -> void:
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Cell_%d_%d_%s_%d" % [cx, cz, Kind.keys()[kind], v]
 		mmi.multimesh = mm
-		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN] else TREE_RANGE
+		var far := ROCK_RANGE if kind in [Kind.BOULDER, Kind.SPIRE, Kind.SHARD, Kind.CRYSTAL, Kind.OUTCROP, Kind.HOODOO, Kind.BASALT, Kind.VENT, Kind.OBSIDIAN, Kind.SALT, Kind.STACK] else TREE_RANGE
 		if kind == Kind.SUCCULENT or kind == Kind.POOL:
 			far = 500.0
 		mmi.visibility_range_end = far
@@ -199,6 +217,8 @@ func _build_cell(cell: Dictionary) -> void:
 
 
 func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary) -> void:
+	if BeyondPlaces.WAVE.has_point(Vector2(x, z)):
+		return
 	for c in clearings:
 		if Vector2(x, z).distance_to(c[0]) < c[1]:
 			return
@@ -209,11 +229,14 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 	var nrm := gen.normal_at(x, z)
 	var rock_color := BeyondWorldGen.ROCK_COLORS[b] as Color
 	var is_plant := kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.LOG]
-	if y < 0.6 and kind != Kind.DEAD:
+	if kind == Kind.STACK:
+		if y > 9.0 or y < -14.0:   # out in the surf, or just above it
+			return
+	elif y < 0.6 and kind != Kind.DEAD:
 		return
 	if is_plant and (nrm.y < 0.78 or y > 230.0):
 		return
-	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.BASALT, Kind.VENT, Kind.BONES] and nrm.y < 0.75:
+	if kind in [Kind.CRYSTAL, Kind.GLASSTREE, Kind.BASALT, Kind.VENT, Kind.BONES, Kind.FUNGUS, Kind.SALT] and nrm.y < 0.75:
 		return
 	if kind == Kind.HOODOO and nrm.y < 0.62:
 		return
@@ -255,14 +278,24 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 				color = color.darkened(0.3)
 			elif b == BeyondWorldGen.Biome.MIREFEN:
 				color = Color(0.35, 0.42, 0.2)
+			elif b == BeyondWorldGen.Biome.EVERFALL:
+				# Groves turn together: gold, then orange, then blood red.
+				var turn := clampf(_cluster.get_noise_2d(x * 0.7 + 900.0, z * 0.7) * 1.7 + 0.5 + _rng.randf_range(-0.22, 0.22), 0.0, 1.0)
+				color = Color(0.80, 0.56, 0.13).lerp(Color(0.76, 0.33, 0.08), smoothstep(0.1, 0.5, turn)).lerp(Color(0.52, 0.10, 0.07), smoothstep(0.55, 0.95, turn))
 			shape_key = "trunk"
 		Kind.DEAD:
 			s = _rng.randf_range(0.7, 1.4)
 			color = Color(0.35, 0.3, 0.27) if b != BeyondWorldGen.Biome.ASHEN else Color(0.12, 0.1, 0.1)
+			if b == BeyondWorldGen.Biome.NIGHTFOLD:
+				color = Color(0.13, 0.13, 0.2)
 			shape_key = "trunk"
 		Kind.SHRUB:
 			s = _rng.randf_range(0.6, 1.4)
 			color = (BeyondWorldGen.GROUND_COLORS[b] as Color).darkened(0.25).lerp(Color(0.32, 0.42, 0.2), 0.4)
+			if b == BeyondWorldGen.Biome.EVERFALL:
+				color = Color(0.66, 0.24, 0.08).lerp(Color(0.62, 0.45, 0.12), _rng.randf())
+			elif b == BeyondWorldGen.Biome.NIGHTFOLD:
+				color = Color(0.09, 0.3, 0.34).lerp(Color(0.26, 0.14, 0.4), _rng.randf())
 		Kind.CRYSTAL:
 			s = _rng.randf_range(0.6, 2.4)
 			color = Color.from_hsv(_rng.randf_range(0.5, 0.82), 0.45, 1.0)
@@ -318,6 +351,17 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			shape_key = "trunk"
 		Kind.POOL:
 			s = 1.0   # the level was read off the ground for this very size
+		Kind.FUNGUS:
+			s = _rng.randf_range(0.35, 1.0) * (1.9 if _rng.randf() < 0.12 else 1.0)
+			color = Color.WHITE.lerp(Color(0.8, 0.9, 1.0), _rng.randf())
+			shape_key = "trunk"
+		Kind.SALT:
+			s = _rng.randf_range(0.5, 1.5)
+			shape_key = "salt"
+		Kind.STACK:
+			s = _rng.randf_range(0.6, 1.35)
+			color = rock_color.darkened(_rng.randf_range(0.0, 0.2))
+			shape_key = "stack"
 	var sink := 0.3 * s
 	if kind == Kind.OUTCROP:
 		sink = 0.45 * s
@@ -372,6 +416,16 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 			shape = _shape("basalt_%s" % q, func():
 				var c := CylinderShape3D.new(); c.radius = 3.0 * q; c.height = 5.0 * q; return c)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 2.2 * q, z))
+		"salt":
+			var q := snappedf(s, 0.2)
+			shape = _shape("salt_%s" % q, func():
+				var c := CylinderShape3D.new(); c.radius = 1.5 * q; c.height = 7.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 3.2 * q, z))
+		"stack":
+			var q := snappedf(s, 0.2)
+			shape = _shape("stack_%s" % q, func():
+				var c := CylinderShape3D.new(); c.radius = 5.0 * q; c.height = 34.0 * q; return c)
+			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 10.0 * q, z))
 		"vent":
 			var q := snappedf(s, 0.1)
 			shape = _shape("vent_%s" % q, func():
@@ -407,11 +461,13 @@ func _species(kind: int, b: int, variant: int) -> String:
 				return ["oak", "aspen", "spreading"][variant]
 			if b == BeyondWorldGen.Biome.MIREFEN:
 				return "spreading"
+			if b == BeyondWorldGen.Biome.EVERFALL:
+				return ["oak", "aspen", "spreading"][variant]
 			return ["oak", "elm", "spreading"][variant]
 		Kind.DEAD:
 			return "mossy" if b == BeyondWorldGen.Biome.MIREFEN else "dead"
 		Kind.SHRUB:
-			if b in [BeyondWorldGen.Biome.DEEPWOOD, BeyondWorldGen.Biome.MIREFEN] and variant == 0:
+			if b in [BeyondWorldGen.Biome.DEEPWOOD, BeyondWorldGen.Biome.MIREFEN, BeyondWorldGen.Biome.NIGHTFOLD] and variant == 0:
 				return "fern"
 			return "flower_shrub" if b in [BeyondWorldGen.Biome.VALE, BeyondWorldGen.Biome.HIGHLANDS] and variant == 1 else "shrub"
 	return ""
@@ -628,6 +684,44 @@ func _make_meshes() -> void:
 			logwood: _art.from_standard(logwood),
 			stone: _art.from_standard(stone), columns: _art.from_standard(columns), gloss: _art.from_standard(gloss),
 			painted: _art.from_standard(painted)})
+
+
+## The pieces only the far north has.
+func _make_north_meshes() -> void:
+	var skin: Material
+	var rock: Material
+	var salt: Material
+	if _art:
+		var painted := StandardMaterial3D.new()
+		painted.vertex_color_use_as_albedo = true
+		painted.vertex_color_is_srgb = true
+		painted.roughness = 0.8
+		skin = _art.from_standard(painted)
+		salt = _art.from_standard(painted.duplicate())
+	else:
+		var plain := StandardMaterial3D.new()
+		plain.vertex_color_use_as_albedo = true
+		skin = plain
+		salt = plain
+	rock = BeyondRocks.material("boulder") if NatureMats.available() else skin
+	var fungi := []
+	for k in 6:
+		var glow := StandardMaterial3D.new()
+		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		glow.albedo_color = [Color(0.2, 0.95, 0.9), Color(0.35, 0.6, 1.0), Color(0.75, 0.4, 1.0)][k % 3] * 1.5
+		fungi.append(BeyondNorthShapes.fungus(301 + k, skin, glow))
+		await Pace.rest("scatter: fungi")
+	_meshes[Kind.FUNGUS] = fungi
+	var chimneys := []
+	for k in 5:
+		chimneys.append(BeyondNorthShapes.salt_chimney(330 + k, salt))
+		await Pace.rest("scatter: salt")
+	_meshes[Kind.SALT] = chimneys
+	var stacks := []
+	for k in 5:
+		stacks.append(BeyondNorthShapes.sea_stack(350 + k, rock))
+		await Pace.rest("scatter: sea stacks")
+	_meshes[Kind.STACK] = stacks
 
 
 ## A conifer: `radii` are the tier widths from the bottom up. Each tier is a

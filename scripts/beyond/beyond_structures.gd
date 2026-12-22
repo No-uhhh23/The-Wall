@@ -25,6 +25,10 @@ const KINDS := {
 	B.ASHEN: ["dig_site", "shrine", "fort_ruin", "camp", "watchtower"],
 	B.SHIMMER: ["shrine", "watchtower", "camp", "fort_ruin", "cairns"],
 	B.HIGHLANDS: ["farmstead", "cairns", "watchtower", "dig_site", "camp"],
+	B.EVERFALL: ["shrine", "lumber_camp", "fort_ruin", "camp", "farmstead", "watchtower"],
+	B.SALTMIRROR: ["dig_site", "cairns", "watchtower", "camp", "shrine"],
+	B.NIGHTFOLD: ["shrine", "camp", "fort_ruin", "watchtower", "stilt_hut"],
+	B.SHORE: ["stilt_hut", "cairns", "watchtower", "camp", "fort_ruin"],
 }
 const RADIUS := {"farmstead": 26.0, "watchtower": 16.0, "shrine": 12.0, "camp": 18.0, "fort_ruin": 24.0,
 	"lumber_camp": 20.0, "cairns": 16.0, "dig_site": 20.0, "stilt_hut": 18.0}
@@ -42,7 +46,8 @@ const SECOND := ["", "hollow", "mere", "wick", "fell", "brook", "stead", "moor",
 ## Places per region; rugged regions accept rougher ground.
 const PER_REGION := 6
 const ROUGH := {B.VALE: 3.0, B.DEEPWOOD: 4.5, B.FROSTPEAKS: 7.0, B.BADLANDS: 6.0, B.MIREFEN: 3.0,
-	B.ASHEN: 6.0, B.SHIMMER: 3.6, B.HIGHLANDS: 5.5}
+	B.ASHEN: 6.0, B.SHIMMER: 3.6, B.HIGHLANDS: 5.5,
+	B.EVERFALL: 4.0, B.SALTMIRROR: 3.0, B.NIGHTFOLD: 4.5, B.SHORE: 4.5}
 
 ## Region look: [masonry, rough rock, roof, cloth, glow]
 const LOOK := {
@@ -54,9 +59,17 @@ const LOOK := {
 	B.ASHEN: ["stone_black", "obsidian", "slate", "cloth_crimson", "ember_seam"],
 	B.SHIMMER: ["stone_lilac", "rock_lilac", "shingle_plum", "cloth_purple", "prism"],
 	B.HIGHLANDS: ["stone_big", "stone_dark", "slate", "cloth_blue", "rune"],
+	B.EVERFALL: ["stone_warm", "stone_moss", "shingle_plum", "cloth_orange", "ember_seam"],
+	B.SALTMIRROR: ["stone_frost", "rock_frost", "slate", "cloth_blue", "prism"],
+	B.NIGHTFOLD: ["stone_black", "obsidian", "shingle_plum", "cloth_purple", "spirit"],
+	B.SHORE: ["stone_dark", "stone_mire", "slate", "cloth_crimson", "frost_rune"],
 }
 
 const TARGET := 48           # places to try to make
+## The land north of the mountains has its own list, so the old one never moves.
+const NORTH_TARGET := 52
+const NORTH_PER_REGION := 10
+const NORTH_BUILD := 720.0    # north of the mountains a place goes up when you are this near
 const MIN_APART := 180.0     # between places
 const AVOID_SPAWN := 130.0
 const AVOID_LANDMARK := 190.0
@@ -67,6 +80,7 @@ const SmallPlaces := preload("res://scripts/beyond/small_places.gd")
 var gen: BeyondWorldGen
 var rng := RandomNumberGenerator.new()
 var _names := {}
+var _waiting: Array = []     # north places not built yet: [root, biome, kind, seed]
 
 
 ## `avoid`: [Vector2, radius] areas to stay clear of (spawns, landmarks).
@@ -84,6 +98,46 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 		per_region[b] = n + 1
 		await _build_one(s, b, list[n % list.size()], n)
 		await Pace.rest("structure: %s" % list[n % list.size()])
+	# The far north: only marked out now (the trails, the map and the monsters
+	# need to know), built when you come near.
+	rng.seed = BeyondWorldGen.SEED + 1900
+	spots.clear()
+	await Pace.on_worker(func() -> void: spots.append_array(_choose_spots(avoid, true)), "structures: choose north spots")
+	per_region.clear()
+	for s in spots:
+		var b: int = gen.biome_at(s.x, s.y)
+		var list: Array = KINDS[b]
+		var n: int = per_region.get(b, 0)
+		per_region[b] = n + 1
+		var kind: String = list[n % list.size()]
+		var root := _mark_out(s, kind)
+		root.set_meta("nothing_to_find", true)   # not yet: raise_waiting() lifts it
+		_waiting.append([root, b, kind, rng.randi()])
+	_watch()
+
+
+## Builds the north places the player comes near, one at a time.
+func _watch() -> void:
+	await Pace.lifted()
+	while is_inside_tree() and not _waiting.is_empty():
+		var who: Variant = get_parent().get("player")
+		if who is Node3D and is_instance_valid(who):
+			for w: Array in _waiting:
+				if (w[0] as Node3D).global_position.distance_to((who as Node3D).global_position) < NORTH_BUILD:
+					_waiting.erase(w)
+					await raise_waiting(w)
+					break
+		await get_tree().create_timer(0.7).timeout
+
+
+func raise_waiting(w: Array) -> void:
+	var root: Node3D = w[0]
+	await _raise(root, w[1], w[2], w[3])
+	if not is_instance_valid(root) or not root.is_inside_tree():
+		return
+	await get_tree().physics_frame      # so rays meet what was just built
+	root.remove_meta("nothing_to_find")
+	await PlaceFinds.fill(root)
 
 
 ## Clearing areas for the scatter and ground cover: [Vector2, radius].
@@ -96,7 +150,7 @@ func clearings() -> Array:
 
 # --- Placement ---------------------------------------------------------------
 
-func _choose_spots(avoid: Array) -> Array:
+func _choose_spots(avoid: Array, north := false) -> Array:
 	var count := {}
 	var cands := []
 	var lim := BeyondWorldGen.HALF - 330.0
@@ -107,18 +161,22 @@ func _choose_spots(avoid: Array) -> Array:
 			var q := Vector2(-lim + (i + rng.randf()) * step, -lim + (j + rng.randf()) * step)
 			if q.y > BeyondWorldGen.HALF - 380.0:
 				continue   # keep clear of the Wall's foot
+			if north:
+				q.y -= BeyondWorldGen.HALF * 2.0
+				if q.y > -BeyondWorldGen.HALF - 260.0 or BeyondPlaces.WAVE.has_point(q):
+					continue
 			cands.append([q, rng.randf()])
 	cands.sort_custom(func(a, b): return a[1] < b[1])   # shuffled, deterministic
 	var out := []
 	for c in cands:
-		if out.size() >= TARGET:
+		if out.size() >= (NORTH_TARGET if north else TARGET):
 			break
 		var q: Vector2 = c[0]
 		var h := gen.height_at(q.x, q.y)
 		if h < 2.5 or h > 260.0:
 			continue
 		var region := gen.biome_at(q.x, q.y)
-		if count.get(region, 0) >= PER_REGION:
+		if count.get(region, 0) >= (NORTH_PER_REGION if north else PER_REGION):
 			continue
 		var ok := true
 		for a in avoid:
@@ -150,7 +208,12 @@ func _choose_spots(avoid: Array) -> Array:
 
 # --- Building ----------------------------------------------------------------
 
-func _build_one(xz: Vector2, b: int, kind: String, index: int) -> void:
+func _build_one(xz: Vector2, b: int, kind: String, _index: int) -> void:
+	await _raise(_mark_out(xz, kind), b, kind, rng.randi())
+
+
+## The place itself, still empty: name, kind and where it stands.
+func _mark_out(xz: Vector2, kind: String) -> Node3D:
 	var root := Node3D.new()
 	var title := _name(kind)
 	root.name = title.replace(" ", "")
@@ -161,8 +224,14 @@ func _build_one(xz: Vector2, b: int, kind: String, index: int) -> void:
 	root.position = Vector3(xz.x, _lowest(xz, RADIUS[kind] * 0.5), xz.y)
 	root.rotation.y = rng.randf() * TAU
 	add_child(root)
-	var place := SmallPlaces.plan(gen, root.transform, b, LOOK[b], rng.randi())
+	return root
+
+
+func _raise(root: Node3D, b: int, kind: String, seed_value: int) -> void:
+	var place := SmallPlaces.plan(gen, root.transform, b, LOOK[b], seed_value)
 	await Pace.on_worker(func() -> void: place.shape(kind), "structure: %s" % kind)
+	if not is_instance_valid(root):
+		return
 	root.set_meta("finds", place.finds)
 	await place.dress(root)
 	await place.finish(root)

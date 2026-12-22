@@ -149,13 +149,14 @@ func _material(part: String) -> Material:
 		"glow":
 			return rig.mat_glow
 		"crystal":
-			var g := ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "emission_color": c.get("detail", glow), "emission_energy": 0.32,
+			var g := ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "emission_color": c.get("detail", glow), "emission_energy": 0.32,
 				"specular_strength": 1.3, "specular_glossiness": 90.0, "rim_color": c.get("detail", glow), "rim_strength": 0.8, "rim_sun_bias": 0.2, "paint_strength": 0.05})
 			rig._flash_mats.append(g)
 			g.set_meta("rim", 0.8)
 			return g
 		"wing":
-			var w := ArtStyle.cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.82, 0.82, 0.88)})
+			var w := ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "flutter": 0.0, "trim_width": 0.0, "inner_color": Color(0.9, 0.9, 0.94),
+				"translucency": 0.7, "translucency_color": Color(1.0, 0.72, 0.5)})
 			rig._flash_mats.append(w)
 			w.set_meta("rim", 0.35)
 			return w
@@ -163,6 +164,7 @@ func _material(part: String) -> Material:
 	m.shader = HIDE
 	m.set_shader_parameter("base_color", _tint(c))
 	m.set_shader_parameter("rim_strength", 0.3)
+	m.set_shader_parameter("shadow_fill", 0.55)   # they often come at you with the sun behind them
 	m.set_shader_parameter("specular_strength", 0.5)
 	m.set_shader_parameter("specular_glossiness", 28.0)
 	m.set_shader_parameter("paint_strength", 0.12)

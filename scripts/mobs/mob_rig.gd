@@ -424,13 +424,13 @@ func _make_materials() -> void:
 	var glow: Color = c.get("glow", eye)
 	var boss: bool = def.get("boss", false)
 	var ow := 2.2 if boss else 1.6
-	mat_skin = ArtStyle.toon(skin, {"paint_strength": 0.22, "paint_scale": 1.4, "rim_strength": 0.35})
+	mat_skin = ArtStyle.creature(skin, {"paint_strength": 0.22, "paint_scale": 1.4, "rim_strength": 0.35})
 	mat_skin.next_pass = ArtStyle.outline(ow)
-	mat_belly = ArtStyle.toon(belly, {"paint_strength": 0.15, "rim_strength": 0.3})
+	mat_belly = ArtStyle.creature(belly, {"paint_strength": 0.15, "rim_strength": 0.3})
 	mat_belly.next_pass = ArtStyle.outline(ow)
-	mat_detail = ArtStyle.toon(detail, {"specular_strength": 0.35, "specular_glossiness": 32.0, "rim_strength": 0.4})
+	mat_detail = ArtStyle.creature(detail, {"specular_strength": 0.35, "specular_glossiness": 32.0, "rim_strength": 0.4})
 	mat_detail.next_pass = ArtStyle.outline(ow)
-	mat_dark = ArtStyle.toon(Color(0.16, 0.10, 0.12), {"rim_strength": 0.0})
+	mat_dark = ArtStyle.creature(Color(0.16, 0.10, 0.12), {"rim_strength": 0.0})
 	_eye_energy = 3.0 if boss else 2.4
 	mat_eye = ArtStyle.glow(eye, _eye_energy)
 	mat_glow = ArtStyle.glow(glow, 2.2)
@@ -459,7 +459,7 @@ func _apply_eyes() -> void:
 
 
 func crystal_mat(color: Color) -> ShaderMaterial:
-	return ArtStyle.toon(color.darkened(0.15), {"emission_color": color, "emission_energy": 0.9,
+	return ArtStyle.creature(color.darkened(0.15), {"emission_color": color, "emission_energy": 0.9,
 		"specular_strength": 1.2, "specular_glossiness": 90.0, "rim_color": color, "rim_strength": 0.9,
 		"rim_sun_bias": 0.2})
 
@@ -761,8 +761,8 @@ func _add_antlers(parent: Node3D, at: Vector3, spread: float, length: float, mat
 
 
 func _add_flowers(parent: Node3D, center: Vector3, radii: Vector3, count: int) -> void:
-	var petal := ArtStyle.toon(def.colors.get("detail", Color(0.9, 0.6, 0.7)), {"rim_strength": 0.5, "translucency": 0.6})
-	var middle := ArtStyle.toon(Color(0.95, 0.82, 0.4), {})
+	var petal := ArtStyle.creature(def.colors.get("detail", Color(0.9, 0.6, 0.7)), {"rim_strength": 0.5, "translucency": 0.6})
+	var middle := ArtStyle.creature(Color(0.95, 0.82, 0.4), {})
 	_scatter(parent, center, radii, count, func(par: Node3D, p: Vector3, n: Vector3) -> void:
 		var f := Node3D.new()
 		par.add_child(f)
@@ -806,7 +806,7 @@ func _add_crystals(parent: Node3D, center: Vector3, radii: Vector3, count: int, 
 ## Colour from colors.metal (default dark iron).
 func _add_armor(torso: Node3D, head: Node3D, T: Vector3, hr: float, al: float, ar: float, ll: float, lr: float) -> void:
 	var metal: Color = def.colors.get("metal", Color(0.38, 0.38, 0.42))
-	var m := ArtStyle.toon(metal, {"specular_strength": 0.9, "specular_glossiness": 48.0, "rim_strength": 0.55, "reflectivity": 0.25})
+	var m := ArtStyle.creature(metal, {"specular_strength": 0.9, "specular_glossiness": 48.0, "rim_strength": 0.55, "reflectivity": 0.25})
 	m.next_pass = ArtStyle.outline(2.2 if def.get("boss", false) else 1.6)
 	_flash_mats.append(m)
 	m.set_meta("rim", 0.55)
@@ -830,7 +830,7 @@ func _add_armor(torso: Node3D, head: Node3D, T: Vector3, hr: float, al: float, a
 ## A long blade held forward and down in the hand.
 func _add_blade(hand: Node3D, fist: float, length: float) -> void:
 	var metal: Color = def.colors.get("blade", Color(0.72, 0.74, 0.8))
-	var m := ArtStyle.toon(metal, {"specular_strength": 1.2, "specular_glossiness": 80.0, "rim_strength": 0.6, "reflectivity": 0.4})
+	var m := ArtStyle.creature(metal, {"specular_strength": 1.2, "specular_glossiness": 80.0, "rim_strength": 0.6, "reflectivity": 0.4})
 	m.next_pass = ArtStyle.outline(1.6)
 	var dir := Vector3(0, -0.35, -1).normalized()
 	var base := dir * fist * 0.6
@@ -848,7 +848,7 @@ func _add_blade(hand: Node3D, fist: float, length: float) -> void:
 ## A great forge hammer: long haft, a heavy head with glowing cracks.
 func _add_hammer(hand: Node3D, fist: float, length: float) -> void:
 	var metal: Color = def.colors.get("metal", Color(0.28, 0.26, 0.26))
-	var m := ArtStyle.toon(metal, {"specular_strength": 0.9, "specular_glossiness": 50.0, "rim_strength": 0.5})
+	var m := ArtStyle.creature(metal, {"specular_strength": 0.9, "specular_glossiness": 50.0, "rim_strength": 0.5})
 	m.next_pass = ArtStyle.outline(2.0)
 	var dir := Vector3(0, -0.35, -1).normalized()
 	_seg(hand, -dir * fist * 0.8, dir * length, fist * 0.22, mat_detail)
@@ -860,7 +860,7 @@ func _add_hammer(hand: Node3D, fist: float, length: float) -> void:
 
 
 func _add_crown(head: Node3D, at: Vector3, r: float) -> void:
-	var gold := ArtStyle.toon(Color(0.85, 0.66, 0.3), {"specular_strength": 1.0, "specular_glossiness": 64.0, "rim_strength": 0.6})
+	var gold := ArtStyle.creature(Color(0.85, 0.66, 0.3), {"specular_strength": 1.0, "specular_glossiness": 64.0, "rim_strength": 0.6})
 	gold.next_pass = ArtStyle.outline(1.6)
 	_ell(head, gold, at, Vector3(r, r * 0.18, r))
 	for k in 7:
@@ -871,13 +871,13 @@ func _add_crown(head: Node3D, at: Vector3, r: float) -> void:
 
 ## A broad mushroom cap with pale spots (and the gills under it).
 func _add_cap(head: Node3D, hr: float) -> void:
-	var cap := ArtStyle.toon(def.colors.get("detail", Color(0.7, 0.3, 0.25)), {"rim_strength": 0.4, "paint_strength": 0.2})
+	var cap := ArtStyle.creature(def.colors.get("detail", Color(0.7, 0.3, 0.25)), {"rim_strength": 0.4, "paint_strength": 0.2})
 	cap.next_pass = ArtStyle.outline(1.6)
 	_flash_mats.append(cap)
 	cap.set_meta("rim", 0.4)
 	_ell(head, cap, Vector3(0, hr * 1.35, -hr * 0.1), Vector3(hr * 2.4, hr * 0.9, hr * 2.4))
 	_ell(head, mat_belly, Vector3(0, hr * 1.0, -hr * 0.1), Vector3(hr * 2.2, hr * 0.25, hr * 2.2))
-	var spot := ArtStyle.toon(Color(0.95, 0.9, 0.8), {})
+	var spot := ArtStyle.creature(Color(0.95, 0.9, 0.8), {})
 	_scatter(head, Vector3(0, hr * 1.35, -hr * 0.1), Vector3(hr * 2.4, hr * 0.9, hr * 2.4), 9, func(par: Node3D, p: Vector3, n: Vector3) -> void:
 		var mi := _ell(par, spot, p, Vector3(hr * 0.3, hr * 0.08, hr * 0.3))
 		mi.basis = Basis(Quaternion(Vector3.UP, n)) * Basis.from_scale(mi.scale), 0.25)
@@ -886,7 +886,7 @@ func _add_cap(head: Node3D, hr: float) -> void:
 ## A cloth cape from the shoulders.
 func _add_cape(torso: Node3D, T: Vector3) -> void:
 	var c: Color = def.colors.get("cape", Color(0.45, 0.1, 0.12))
-	var cloth := ArtStyle.cloth(c, Color(0.85, 0.66, 0.3), {"flutter_strength": 0.08})
+	var cloth := ArtStyle.creature_cloth(c, Color(0.85, 0.66, 0.3), {"flutter_strength": 0.08})
 	var pts := []
 	for k in 7:
 		var t := float(k) / 6.0
@@ -953,7 +953,7 @@ func _build_quadruped() -> void:
 	if "spines" in features:
 		var spine_mat: Material = mat_skin
 		if def.colors.has("accent"):
-			spine_mat = ArtStyle.toon(def.colors.accent, {"rim_strength": 0.4})
+			spine_mat = ArtStyle.creature(def.colors.accent, {"rim_strength": 0.4})
 			(spine_mat as ShaderMaterial).next_pass = ArtStyle.outline(1.6)
 		elif "seams" in features:
 			spine_mat = mat_detail
@@ -1021,9 +1021,9 @@ func _build_quadruped() -> void:
 ## A tortoise's domed shell: plates, a rim, moss or crystals on top.
 func _add_shell(body: Node3D, B: Vector3) -> void:
 	var shell_c: Color = def.colors.get("shell", def.colors.get("detail", Color(0.4, 0.34, 0.24)))
-	var sm := ArtStyle.toon(shell_c, {"paint_strength": 0.25, "rim_strength": 0.35, "specular_strength": 0.3})
+	var sm := ArtStyle.creature(shell_c, {"paint_strength": 0.25, "rim_strength": 0.35, "specular_strength": 0.3})
 	sm.next_pass = ArtStyle.outline(2.0 if def.get("boss", false) else 1.6)
-	var plate := ArtStyle.toon(shell_c.lightened(0.18), {"paint_strength": 0.2, "rim_strength": 0.3})
+	var plate := ArtStyle.creature(shell_c.lightened(0.18), {"paint_strength": 0.2, "rim_strength": 0.3})
 	plate.next_pass = ArtStyle.outline(1.4)
 	var R := B * Vector3(1.22, 1.15, 1.12)
 	_ell(body, sm, Vector3(0, B.y * 0.45, 0.05), R)
@@ -1045,8 +1045,9 @@ func _add_shell(body: Node3D, B: Vector3) -> void:
 
 func _build_drake_wings(body: Node3D, B: Vector3) -> void:
 	var span := B.z * 2.4
-	var mem := ArtStyle.cloth(def.colors.get("detail", Color(0.25, 0.2, 0.18)).lerp(def.colors.skin, 0.5),
-		def.colors.get("glow", PALETTE_EMBER()), {"flutter_strength": 0.1})
+	var mem := ArtStyle.creature_cloth(def.colors.get("detail", Color(0.25, 0.2, 0.18)).lerp(def.colors.skin, 0.5),
+		def.colors.get("glow", PALETTE_EMBER()), {"flutter_strength": 0.1, "darkest": 0.3, "shadow_fill": 0.9,
+		"translucency": 1.4, "translucency_color": Color(1.0, 0.55, 0.32)})   # skin the sun shines through
 	for side in [-1.0, 1.0]:
 		var key := "wing_%s" % ("r" if side > 0 else "l")
 		var w := _piv(body, key, Vector3(side * B.x * 0.65, B.y * 0.75, -B.z * 0.3), Vector3(0.15, 0, side * 0.5))
@@ -1215,7 +1216,7 @@ func _build_blob() -> void:
 				return
 			_ell(par, mat_eye, p, Vector3.ONE * R * 0.07), 0.2)
 	if "bubbles" in features:
-		var bm := ArtStyle.toon(def.colors.get("belly", Color(0.5, 0.55, 0.3)).lightened(0.15), {"specular_strength": 1.0, "specular_glossiness": 80.0, "rim_strength": 0.6})
+		var bm := ArtStyle.creature(def.colors.get("belly", Color(0.5, 0.55, 0.3)).lightened(0.15), {"specular_strength": 1.0, "specular_glossiness": 80.0, "rim_strength": 0.6})
 		_scatter(body, Vector3.ZERO, Vector3(R, R * 0.9, R), 8, func(par: Node3D, p: Vector3, _n: Vector3) -> void:
 			_ell(par, bm, p, Vector3.ONE * R * _rng.randf_range(0.06, 0.14)), 0.0)
 	if "reeds" in features:
@@ -1286,7 +1287,7 @@ func _build_flyer() -> void:
 		"orb":
 			var core := ArtStyle.glow(def.colors.get("belly", Color(0.6, 0.85, 1.0)), 2.6)
 			_ell(body, core, Vector3.ZERO, Vector3.ONE * B.x * 0.75)
-			var shell := ArtStyle.toon(def.colors.skin, {"rim_strength": 1.0, "rim_sun_bias": 0.2, "specular_strength": 1.0,
+			var shell := ArtStyle.creature(def.colors.skin, {"rim_strength": 1.0, "rim_sun_bias": 0.2, "specular_strength": 1.0,
 				"specular_glossiness": 80.0, "rim_color": def.colors.get("detail", Color.WHITE)})
 			for k in 4:
 				var a := TAU * k / 4.0 + 0.4
@@ -1315,10 +1316,10 @@ func _build_flyer() -> void:
 			_ell(head, mat_belly, Vector3(0, -hr * 0.25, -hr * 0.75), Vector3(hr * 0.5, hr * 0.4, hr * 0.4))
 			for side in [-1.0, 1.0]:
 				_cone(head, Vector3(side * hr * 0.55, hr * 0.6, 0), Vector3(side * 0.45, 1, 0.15), hr * 0.38, hr * 1.5, mat_skin)
-				_cone(head, Vector3(side * hr * 0.25, -hr * 0.45, -hr * 0.85), Vector3(0, -1, -0.2), hr * 0.07, hr * 0.35, ArtStyle.toon(Color(0.92, 0.9, 0.82)))
+				_cone(head, Vector3(side * hr * 0.25, -hr * 0.45, -hr * 0.85), Vector3(0, -1, -0.2), hr * 0.07, hr * 0.35, ArtStyle.creature(Color(0.92, 0.9, 0.82)))
 			_eyes(head, Vector3(0, hr * 0.2, -hr * 0.85), hr * 0.55, hr * 0.2)
 			_mouth_at(head, Vector3(0, -hr * 0.3, -hr * 1.1))
-			var mem := ArtStyle.cloth(def.colors.get("detail", def.colors.skin.darkened(0.3)), def.colors.get("eye", Color(1, 0.5, 0.4)),
+			var mem := ArtStyle.creature_cloth(def.colors.get("detail", def.colors.skin.darkened(0.3)), def.colors.get("eye", Color(1, 0.5, 0.4)),
 				{"translucency": 0.8, "rim_strength": 0.6, "flutter_strength": 0.05})
 			for side in [-1.0, 1.0]:
 				var sk := "r" if side > 0 else "l"
@@ -1350,7 +1351,7 @@ func _build_flyer() -> void:
 					var tip := Vector3(side * B.x * 1.6, B.x * 2.4, -B.x * 1.6)
 					_seg(head, Vector3(side * B.x * 0.3, B.x * 0.5, -B.x * 0.3), tip, 0.012, mat_detail)
 					_ell(head, mat_eye, tip, Vector3.ONE * 0.04)
-			var wing_mat := ArtStyle.cloth(def.colors.get("detail", Color(0.7, 0.85, 1.0)), def.colors.get("eye", Color(0.6, 0.9, 1.0)),
+			var wing_mat := ArtStyle.creature_cloth(def.colors.get("detail", Color(0.7, 0.85, 1.0)), def.colors.get("eye", Color(0.6, 0.9, 1.0)),
 				{"translucency": 1.0, "rim_strength": 0.8, "flutter_strength": 0.0})
 			for side in [-1.0, 1.0]:
 				var sk := "r" if side > 0 else "l"
@@ -1389,7 +1390,7 @@ func _build_flyer() -> void:
 				_seg(leg, Vector3.ZERO, Vector3(0, -B.y * 0.7, 0), B.x * 0.09, mat_detail)
 				for k in 3:
 					_cone(leg, Vector3(0, -B.y * 0.7, 0), Vector3((k - 1) * 0.5, -0.4, -1), B.x * 0.05, B.x * 0.35, mat_detail)
-			var feather := ArtStyle.cloth(def.colors.skin, def.colors.skin.darkened(0.35), {"flutter_strength": 0.15})
+			var feather := ArtStyle.creature_cloth(def.colors.skin, def.colors.skin.darkened(0.35), {"flutter_strength": 0.15})
 			for side in [-1.0, 1.0]:
 				var sk := "r" if side > 0 else "l"
 				var w := _piv(body, "wing_" + sk, Vector3(side * B.x * 0.8, B.y * 0.35, -B.z * 0.2))
@@ -1549,11 +1550,11 @@ func _build_serpent() -> void:
 	var jaw := _piv(head, "jaw", Vector3(0, -r * 0.35, 0))
 	_ell(jaw, mat_belly, Vector3(0, 0, -r * 0.8), Vector3(r * 0.95, r * 0.3, r * 1.3))
 	_eyes(head, Vector3(0, r * 0.4, -r * 1.0), r * 0.75, r * 0.2)
-	_cone(jaw, Vector3(-r * 0.4, r * 0.15, -r * 1.7), Vector3(0, 1, 0), r * 0.08, r * 0.45, ArtStyle.toon(Color(0.9, 0.88, 0.8)))
-	_cone(jaw, Vector3(r * 0.4, r * 0.15, -r * 1.7), Vector3(0, 1, 0), r * 0.08, r * 0.45, ArtStyle.toon(Color(0.9, 0.88, 0.8)))
+	_cone(jaw, Vector3(-r * 0.4, r * 0.15, -r * 1.7), Vector3(0, 1, 0), r * 0.08, r * 0.45, ArtStyle.creature(Color(0.9, 0.88, 0.8)))
+	_cone(jaw, Vector3(r * 0.4, r * 0.15, -r * 1.7), Vector3(0, 1, 0), r * 0.08, r * 0.45, ArtStyle.creature(Color(0.9, 0.88, 0.8)))
 	_mouth_at(head, Vector3(0, -r * 0.2, -r * 2.0))
 	if "frill" in features:
-		var frill := ArtStyle.cloth(def.colors.get("detail", Color(0.6, 0.3, 0.3)), def.colors.get("eye", Color(1, 0.8, 0.3)), {"flutter_strength": 0.05})
+		var frill := ArtStyle.creature_cloth(def.colors.get("detail", Color(0.6, 0.3, 0.3)), def.colors.get("eye", Color(1, 0.8, 0.3)), {"flutter_strength": 0.05})
 		for side in [-1.0, 1.0]:
 			var f := _piv(head, "frill_" + ("r" if side > 0 else "l"), Vector3(side * r * 0.9, r * 0.2, r * 0.3), Vector3(0, 0, side * 0.3))
 			var pts := []
@@ -1697,7 +1698,7 @@ func _build_arachnid() -> void:
 	else:
 		_ell(abd, mat_skin, Vector3(0, A.y * 0.3, A.z * 0.9), A)
 	if "markings" in features:
-		var mk := ArtStyle.toon(def.colors.belly, {"emission_color": def.colors.eye, "emission_energy": 0.5, "rim_strength": 0.3})
+		var mk := ArtStyle.creature(def.colors.belly, {"emission_color": def.colors.eye, "emission_energy": 0.5, "rim_strength": 0.3})
 		_ell(abd, mk, Vector3(0, A.y * 1.12, A.z * 0.85), Vector3(A.x * 0.35, A.y * 0.18, A.z * 0.55))
 		_ell(abd, mk, Vector3(0, A.y * 0.95, A.z * 1.4), Vector3(A.x * 0.22, A.y * 0.14, A.z * 0.2))
 	if "crystals" in features:

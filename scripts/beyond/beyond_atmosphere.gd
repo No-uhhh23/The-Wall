@@ -35,6 +35,17 @@ const MOODS := {
 		"sun": Color(0.98, 0.94, 1.0), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
+	# North of the Hushback Mountains.
+	B.EVERFALL: {"fog": Color(0.88, 0.70, 0.52), "density": 0.0011, "horizon": Color(0.95, 0.80, 0.62),
+		"sun": Color(1.0, 0.82, 0.56), "sun_energy": 1.25, "ambient": 0.92, "fx": {"leaves": 1.0}},
+	B.SALTMIRROR: {"fog": Color(0.86, 0.84, 0.92), "density": 0.00042, "horizon": Color(0.96, 0.86, 0.90),
+		"sun": Color(1.0, 0.95, 0.92), "sun_energy": 1.4, "ambient": 1.1, "fx": {"dust": 0.2}},
+	# Day never comes here: "dark" 1 turns the sky to midnight (DayNight.gloom),
+	# and the rest is measured against that.
+	B.NIGHTFOLD: {"fog": Color(0.56, 0.72, 1.20), "density": 0.0011, "horizon": Color(0.66, 0.78, 1.25),
+		"sun": Color(0.90, 0.98, 1.0), "sun_energy": 2.1, "ambient": 2.1, "fx": {"spores": 1.0}, "dark": 1.0},
+	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
+		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}},
 }
 
 ## The plain look the moods are measured against (env_beyond_day.tres and
@@ -42,6 +53,7 @@ const MOODS := {
 const NEUTRAL := {"fog": Color(0.66, 0.76, 0.92), "density": 0.00045, "horizon": Color(0.72, 0.84, 0.95),
 	"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.25, "ambient": 1.0}
 
+var _clock: Node            # DayNight, if the scene has one
 var scene: Node3D
 var gen: BeyondWorldGen
 var env: Environment
@@ -77,7 +89,7 @@ func _ready() -> void:
 		sun.directional_shadow_split_2 = 0.15
 		sun.directional_shadow_split_3 = 0.4
 		sun.directional_shadow_blend_splits = true
-	for kind in ["pollen", "fireflies", "snow", "dust", "ash", "embers", "motes"]:
+	for kind in ["pollen", "fireflies", "snow", "dust", "ash", "embers", "motes", "leaves", "spores", "spray"]:
 		var p := _make_fx(kind)
 		p.amount_ratio = 0.0
 		p.emitting = false
@@ -106,7 +118,7 @@ func _process(delta: float) -> void:
 	# Particles ride along with the player.
 	for kind in _fx:
 		var p: GPUParticles3D = _fx[kind]
-		p.global_position = pos + Vector3(0, 10.0 if kind in ["snow", "ash"] else 2.0, 0)
+		p.global_position = pos + Vector3(0, 10.0 if kind in ["snow", "ash", "leaves"] else 2.0, 0)
 
 
 func _viewer_pos() -> Vector3:
@@ -127,7 +139,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 			counts[b] = counts.get(b, 0) + 1
 			n += 1
 	var out := {"fog": Color(0, 0, 0), "density": 0.0, "horizon": Color(0, 0, 0), "sun": Color(0, 0, 0),
-		"sun_energy": 0.0, "ambient": 0.0, "fx": {}}
+		"sun_energy": 0.0, "ambient": 0.0, "dark": 0.0, "fx": {}}
 	for b in counts:
 		var w := float(counts[b]) / n
 		var m: Dictionary = MOODS[b]
@@ -137,6 +149,7 @@ func _mood_at(pos: Vector3) -> Dictionary:
 		out.sun += m.sun * w
 		out.sun_energy += m.sun_energy * w
 		out.ambient += m.ambient * w
+		out.dark += float(m.get("dark", 0.0)) * w
 		for kind in m.fx:
 			out.fx[kind] = out.fx.get(kind, 0.0) + m.fx[kind] * w
 	# High ground: thinner air, a little snow on any summit.
@@ -170,6 +183,10 @@ static func _mul(a: Color, b: Color) -> Color:
 
 
 func _apply() -> void:
+	if _clock == null:
+		_clock = scene.get_node_or_null("DayNight")
+	if _clock:
+		_clock.set("gloom", _cur.dark)
 	_read_env()   # DayNight may have swapped in its own copy
 	var fog_tint := _tint(_cur.fog, NEUTRAL.fog)
 	if not weather.is_empty():
@@ -319,6 +336,43 @@ func _make_fx(kind: String) -> GPUParticles3D:
 			mat.emission_enabled = true
 			mat.emission = Color(1.0, 0.45, 0.12)
 			mat.emission_energy_multiplier = 5.0
+		"leaves":   # the Everfall's leaves, which never stop coming down
+			p.amount = 420; p.lifetime = 9.0
+			pm.emission_box_extents = Vector3(32, 5, 32)
+			var turned := Gradient.new()
+			turned.set_color(0, Color(0.92, 0.66, 0.16))
+			turned.set_color(1, Color(0.56, 0.10, 0.06))
+			turned.add_point(0.5, Color(0.86, 0.36, 0.08))
+			var pick := GradientTexture1D.new()
+			pick.gradient = turned
+			pm.color_initial_ramp = pick
+			pm.direction = Vector3(0.5, -1, 0.2); pm.spread = 30.0
+			pm.initial_velocity_min = 0.9; pm.initial_velocity_max = 1.9
+			pm.turbulence_influence_min = 0.1; pm.turbulence_influence_max = 0.3
+			pm.angle_min = -180.0; pm.angle_max = 180.0
+			pm.angular_velocity_min = -160.0; pm.angular_velocity_max = 160.0
+			pm.scale_min = 0.7; pm.scale_max = 1.5
+			quad.size = Vector2(0.17, 0.1)
+			mat.albedo_texture = _leaf_texture()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+		"spores":   # cold sparks rising off the Nightfold's floor
+			p.amount = 300; p.lifetime = 11.0
+			pm.emission_box_extents = Vector3(30, 4, 30)
+			pm.color = Color(0.45, 0.85, 1.0, 0.9)
+			pm.direction = Vector3(0, 1, 0); pm.spread = 40.0
+			pm.initial_velocity_min = 0.15; pm.initial_velocity_max = 0.5
+			pm.turbulence_influence_min = 0.05; pm.turbulence_influence_max = 0.2
+			pm.scale_min = 0.5; pm.scale_max = 1.6
+			quad.size = Vector2(0.09, 0.09)
+		"spray":   # salt mist blown in off the breakers
+			p.amount = 90; p.lifetime = 7.0
+			pm.emission_box_extents = Vector3(34, 2, 34)
+			pm.color = Color(0.86, 0.9, 0.93, 0.05)
+			pm.direction = Vector3(0.3, 0.05, 1); pm.spread = 20.0
+			pm.initial_velocity_min = 1.5; pm.initial_velocity_max = 3.5
+			pm.turbulence_influence_min = 0.05; pm.turbulence_influence_max = 0.15
+			pm.scale_min = 0.7; pm.scale_max = 1.6
+			quad.size = Vector2(5.0, 2.4)
 		"motes":   # slow, glinting crystal motes in the Shimmerglass Wilds
 			p.amount = 200; p.lifetime = 8.0
 			pm.emission_box_extents = Vector3(26, 5, 26)
@@ -333,6 +387,23 @@ func _make_fx(kind: String) -> GPUParticles3D:
 	p.process_material = pm
 	p.draw_pass_1 = quad
 	return p
+
+
+static var _leaf: Texture2D
+
+## A pointed oval, made once.
+static func _leaf_texture() -> Texture2D:
+	if _leaf == null:
+		var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
+		for y in 16:
+			for x in 32:
+				var u := (x + 0.5) / 16.0 - 1.0
+				var v := absf((y + 0.5) / 8.0 - 1.0)
+				var edge := 0.85 * (1.0 - u * u) * (1.0 - 0.25 * u)
+				var vein := 0.75 if v < 0.12 else 1.0
+				img.set_pixel(x, y, Color(vein, vein, vein, clampf((edge - v) * 6.0, 0.0, 1.0)))
+		_leaf = ImageTexture.create_from_image(img)
+	return _leaf
 
 
 static var _dot: Texture2D

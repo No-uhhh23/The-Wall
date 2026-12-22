@@ -36,6 +36,9 @@ uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float grime : hint_range(0.0, 1.0) = 0.12;
 uniform bool use_vertex_color = false;
 uniform bool hewn = false;
+// Small plain goods (bread, leather, fruit, sacking): a surface that has been
+// handled. Close by only, and no texture is read.
+uniform bool ware = false;
 uniform sampler2D stone_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D stone_paint : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
 uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
@@ -631,6 +634,16 @@ void fragment() {
 	vec3 c = base_color.rgb;
 	if (use_vertex_color) {
 		c *= COLOR.rgb;
+	}
+	if (ware) {
+		float hand = 1.0 - smoothstep(4.0, 9.0, dist);
+		if (hand > 0.0) {
+			float blot = sn_triplanar(v_world_pos * 13.0, v_world_normal);
+			float pore = sn_triplanar(v_world_pos * 95.0, v_world_normal);
+			float mote = smoothstep(0.62, 0.8, sn_triplanar(v_world_pos * 41.0 + 7.0, v_world_normal));
+			c *= 1.0 + hand * ((blot - 0.5) * 0.62 + (pore - 0.5) * 0.3 - mote * 0.16 + v_world_normal.y * 0.1);
+			c = mix(c, c * vec3(1.12, 0.96, 0.78), hand * smoothstep(0.45, 0.8, blot) * 0.6);
+		}
 	}
 	// Per-tile tint: brightness and a warm/cool shift.
 	float t = (id - 0.5) * 2.0 * tint_variation;

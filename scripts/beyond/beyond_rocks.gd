@@ -27,6 +27,10 @@ const CUTS := {
 	B.ASHEN: [Cut.SPLIT],
 	B.SHIMMER: [Cut.SPLIT, Cut.SLAB],
 	B.HIGHLANDS: [Cut.SLAB, Cut.WORN],
+	B.EVERFALL: [Cut.WORN, Cut.SPLIT],
+	B.SALTMIRROR: [Cut.SPLIT, Cut.SLAB],
+	B.NIGHTFOLD: [Cut.SPLIT, Cut.WORN],
+	B.SHORE: [Cut.SLAB, Cut.WORN],
 }
 ## Sculpts of each cut; a mesh list is ordered cut by cut.
 const PER_CUT := 3

@@ -12,7 +12,7 @@ When this page and the code differ, the code is right.
 - The old land (x and z from -2048 to 2048) stays as it is: gates, castles, story places, hidden places
   and trails do not move.
 - The new land lies to the north, behind the old north mountains: x -2048 to 2048, z -2048 to -6144.
-  North is -Z. Open walking ground today: 8.4 km2. Target with the new land: 17 km2 or more.
+  North is -Z. Open walking ground: 20.9 km2 (it was 8.4 before the north).
 - The old north ring becomes a real range, **the Hushback Mountains**, with three ways through.
 - West and east stay mountains. The far north is open sea to the horizon: the end of the world.
 - Same generator, height grid and trail network, but the new scenery is built after the loading screen

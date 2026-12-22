@@ -335,19 +335,19 @@ def pilgrim(o):
     o.head.wrap(o.Hm, lambda a: .74 + 0 * a, lambda a: -.50 + .16 * np.abs(a) / 62, -62, 62, off=lambda a, v: .026 + .012 * ss(.5, -.3, v) + .003 * np.sin(np.radians(a) * 11) * ss(.7, .2, v), nu=24, nv=10, col=I, col2="#b0a898", kind="cloth", back=True, tc=Rr, tw=.004, sway=lambda u, t: .16 * t ** 2); o.head.line(o.Hm, [(0, .42), (0, .02)], off=.037, r=.0025, col="#8e1f2c", kind="cloth")
     with both(o.head): o.tassel(o.head, o.Hm.at(84, .68, .036)[0][0], ln=.12, col="#8e1f2c", cap=Rr)
     o.shirt(D, kind="cloth"); o.sleeves(Gy, puff=.016, cuff=.022, v1=1.6, kind="cloth", tc=I, tw=.005, tm=0)
-    for i, v in enumerate((.24, .34, .44, .54, .64)): o.chest.wrap(o.T, lambda a, v=v, i=i: v + .05 * np.sin(np.radians(a) + i * 1.7), lambda a, v=v, i=i: v + .11 + .05 * np.sin(np.radians(a) + i * 1.7), off=.007 + .0015 * (i % 2), nu=32, nv=2, col=I if i % 2 else "#c4bbaa", kind="cloth")
+    for i, v in enumerate((.24, .34, .44, .54, .64)): o.chest.wrap(o.T, lambda a, v=v, i=i: v + .028 * np.sin(np.radians(a) + i * 1.7), lambda a, v=v, i=i: v + .125 + .028 * np.sin(np.radians(a) + i * 1.7), off=.007 + .0015 * (i % 2), nu=32, nv=2, col="#8f867a" if i % 2 else "#7d756b", kind="cloth")   # near the coat's own grey: pale bands read as a torn picture from behind
     o.chest.wrap(o.c.collar(low=.87, h=.075, lean=.40, r0=.088, rz=.084), -.6, 1.0, off=lambda a, v: .012 + .007 * np.sin(np.radians(a) * 3 + v * 8), nu=32, nv=8, col=Gy, kind="cloth", back=True, tc=I, tw=.005, tm=0, bone={"chest": 1.})
     o.coat(D, length=.86, a0=14, flare=.13, split=False, folds=10, amp=.012, kind="cloth", hem=lambda a: .90 + .10 * peaks(a, 21, 5)); o.coat(Gy, length=.56, a0=34, flare=.12, off=.020, folds=8, amp=.010, kind="cloth", tc=I, tw=.006, tm=0)
     for sg in (1, -1): o.chest.panel(o.T, [(sg * 12, .92, 1), (sg * 26, .93, 1), (sg * 20, .60), (sg * 19, .12, 1), (sg * 6, .10, 1), (sg * 8, .60)], off=.018, col="#8e1f2c", tc=Rr, tw=.004, kind="cloth", pat="brocade")
     S = o.c.skirt(top=.12, length=.52, flare=.10, off=.026)
     with both(o.chest, o.SK): o.chest.panel(S, [(6, 0, 1), (20, 0, 1), (19, .90, 1), (12, 1., 1), (6, .90, 1)], off=.002, col="#8e1f2c", tc=Rr, tw=.004, kind="cloth", pat="brocade", back=True, sway=.18, res=.022)
     o.rope(o.chest, o.T, [(a, .19 + .01 * np.sin(a * .05)) for a in range(-180, 181, 24)], col=Rr, r=.008, off=.026); o.rope(o.chest, o.T, [(a, .155 + .012 * np.sin(a * .04 + 2)) for a in range(-180, 181, 24)], col=Rr, r=.007, off=.028); o.tassel(o.chest, o.T.at(-24, .16, .042)[0][0], ln=.20, col=Rr, cap=Rr, bone=o.SK)
-    o.hands.glove(.0026, col=I, kind="cloth"); 
+    o.hands.glove(.0026, col="#a1988a", kind="cloth"); 
     with both(o.hands):
-        for i in range(7): o.hands.wrap(o.A, lambda a, i=i: 1.24 + .12 * i + .03 * np.sin(np.radians(a) + i), lambda a, i=i: 1.38 + .12 * i + .03 * np.sin(np.radians(a) + i), off=.005 + .0015 * (i % 2), nu=14, nv=2, col=I if i % 2 else "#c4bbaa", kind="cloth")
+        for i in range(7): o.hands.wrap(o.A, lambda a, i=i: 1.24 + .12 * i + .03 * np.sin(np.radians(a) + i), lambda a, i=i: 1.38 + .12 * i + .03 * np.sin(np.radians(a) + i), off=.005 + .0015 * (i % 2), nu=14, nv=2, col="#b5ab9a" if i % 2 else "#a1988a", kind="cloth")
     o.trousers(D, loose=.008, kind="cloth")
     with both(o.feet):
-        for i in range(8): o.feet.wrap(o.G, lambda a, i=i: 1.14 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), lambda a, i=i: 1.26 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), off=.006 + .0015 * (i % 2), nu=16, nv=2, col=I if i % 2 else "#b4ab9a", kind="cloth")
+        for i in range(8): o.feet.wrap(o.G, lambda a, i=i: 1.14 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), lambda a, i=i: 1.26 + .10 * i + .025 * np.sin(np.radians(a) + i * 2), off=.006 + .0015 * (i % 2), nu=16, nv=2, col="#b5ab9a" if i % 2 else "#a1988a", kind="cloth")
         for v in (.30, .48, .66): o.feet.wrap(o.F, v, v + .07, -110, 110, off=.0075, nu=10, nv=2, col="#6b4630", kind="leather", bone="ankle_*")
     o.boots("#a89f90", top=1.80, dip=0, sole="#4a3020", kind="cloth", flare=0.)
 

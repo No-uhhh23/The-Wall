@@ -18,11 +18,16 @@ const LIFE := [
 	[0.2, 0.0, ["raven"], []],
 	[0.4, 1.0, ["chime", "finch"], ["chime"]],
 	[0.9, 0.7, ["lark", "curlew", "hawk"], ["cricket", "owl"]],
+	[0.8, 0.3, ["raven", "thrush", "knock"], ["owl", "cricket"]],
+	[0.2, 0.0, ["hawk"], ["chime"]],
+	[0.0, 0.8, ["owl", "chime", "cricket"], ["owl", "chime", "cricket"]],
+	[0.9, 0.0, ["curlew", "raven", "curlew"], ["curlew"]],
 ]
 const TOWN := [1.0, 0.8, ["finch", "thrush", "finch", "lark"], ["owl", "cricket", "cricket"]]
 ## Back, wing and breast colours by biome, then the town's doves.
 const PLUMAGE := [Color(0.36, 0.27, 0.19), Color(0.2, 0.24, 0.3), Color(0.86, 0.87, 0.9), Color(0.55, 0.4, 0.27),
-	Color(0.3, 0.33, 0.27), Color(0.12, 0.11, 0.12), Color(0.5, 0.45, 0.72), Color(0.4, 0.34, 0.26), Color(0.66, 0.66, 0.7)]
+	Color(0.3, 0.33, 0.27), Color(0.12, 0.11, 0.12), Color(0.5, 0.45, 0.72), Color(0.4, 0.34, 0.26),
+	Color(0.42, 0.2, 0.1), Color(0.9, 0.88, 0.88), Color(0.14, 0.13, 0.22), Color(0.6, 0.63, 0.66), Color(0.66, 0.66, 0.7)]
 const WINGS := [Color(1.0, 0.62, 0.16), Color(0.95, 0.93, 0.85), Color(0.35, 0.55, 0.95), Color(0.98, 0.85, 0.25), Color(0.8, 0.4, 0.75)]
 
 var player: Node3D
@@ -96,7 +101,7 @@ func _process(delta: float) -> void:
 func _biome(at: Vector3) -> int:
 	var gen: Variant = get_parent().get("gen")
 	if gen is BeyondWorldGen and not (gen as BeyondWorldGen).biome.is_empty():
-		return clampi((gen as BeyondWorldGen).biome_at(at.x, at.z), 0, 7)
+		return clampi((gen as BeyondWorldGen).biome_at(at.x, at.z), 0, LIFE.size() - 1)
 	return -1
 
 

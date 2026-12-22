@@ -6,6 +6,22 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Characters, creatures and items checked (Dec 22, thread "Check every character, creature and item")
+
+State of each: `docs/quality/characters_items.md`.
+- **Dark things**: the game's AgX curve turns anything under about 5 % light into flat black.
+  `art/shaders/include/dark_floor.gdshaderinc` (`dark_floor(c, lowest)`) keeps dark hide, cloth and
+  cloaks just above that. Monsters go through `ArtStyle.creature()` / `creature_cloth()`.
+- **Weapons on the body** (`equipment.gd`): hip blades use `hip_carry()` and a scabbard
+  (`weapons/scabbards.gd`, baked as `*_scabbard.res` by `tests/weapons_bake.gd`); axes, hammers and maces lie
+  flat on the back. Over a gown (`CharacterLook.full_skirt()`) the blade lies on the skirt and the cloth isn't pressed in.
+- **Names over heads**: `NameTags` (full to 7 m, gone at 10 m, nearer one wins). `NameTags.unused()` hands out names not in use.
+- **Loot models**: `loot_kit`, `loot_creatures`, `loot_natural`, `loot_smith`, listed in `loot_models.gd`. The 15 ingredients Lily's
+  bench shows are baked by `tests/loot_bake.gd`. After a change: `loot_icons.gd`, `loot_test.gd`.
+- **Armour icons**: `tests/items_icons.gd -- only=<set>_<slot>,...` lifts dark pieces by itself.
+- **Fast pictures**: `GALLIVM_PERF=no_opt` with `--rendering-driver opengl3`. `tests/look.gd` takes `--mobs=ids` and
+  `--people=N`. `tests/mob_test.gd` headless needs `--fixed-fps 60`.
+
 ## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
 
 State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
@@ -27,6 +43,15 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
   piece alone, `tests/outpost_tour.gd` for the real town by day and night.
   Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Small plain goods get their worn surface from `ware` in
+  `town_surface.gdshader` (material keys "goods" and "book_..."), only within
+  9 m. The stream's pebble bed is painted in `town_ground.gdshader`; the bigger
+  stones are `TownBuilder._stream_stones`, the water `TownMats.brook`.
+- Rooms where people are still up get brighter with the dark (`EVENING` in
+  `day_night.gd`); inn and tavern have candlelight over the tables
+  (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
+- Before removing a function here, search `scripts/beyond/` too: the sites
+  there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
   timed on a real graphics card.
 
@@ -40,6 +65,22 @@ Strange sights, small mysteries and night things that fill the empty stretches o
 - Sculpts: `tools/sculpt/wonders.py` and `feast.py`; bake with `GODOT=godot bash tools/sculpt/bake_monuments.sh --wonders [names]`. Sounds: `tools/sfx/wonders/build.py`.
 - Tests: `tests/wonders_test.gd` (45 s, headless). Pictures: `tests/wonder_shots.gd` (30 s on a test lawn, or `--land` for the real place; `--only`, `--views`, `--hours`, `--cost`).
 - Flags: `--no-wonders`, `--wonders-debug` (prints where they stand).
+
+## The bigger land beyond (Dec 22)
+Plan and coordinates: `docs/BIGGER_BEYOND.md`. The map is 4 km wide and 8 km long: the old land (z > -2048) is
+as it was, except the ground under Candlewake and the foot of the northern mountains.
+- **Grid**: `BeyondWorldGen` SIZE x ROWS samples of 4 m, from (-HALF, -NORTH). Use `index_at()` and `inside()`, never `z * SIZE` by hand.
+- **Four regions** (biomes 8 to 11): Everfall, Saltmirror, Nightfold (always night: `DayNight.gloom`), Wreckers' Shore. Tables that
+  are indexed by biome need all twelve; `BeyondWorldGen.KIN` gives an old region to borrow from.
+- **Loading**: the north goes up after the curtain lifts (`beyond.gd _build_north`, signal `north_built`, flag `north_ready`). Its small
+  ruins are only marked out until the player is within 720 m (`BeyondStructures.raise_waiting`).
+- **Hand-made places**: positions in `beyond_places.gd`, each built on approach from `scripts/beyond/places/<key>.gd`
+  (`static func build(root, gen, beyond)`) by `BeyondPlaceKeeper`, which also keeps what was found. A missing script is skipped.
+- **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
+  `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
+- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running.
+- Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
+- Not done yet: the hand-made places themselves, music of its own for the north, frame times on a real graphics card.
 
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**

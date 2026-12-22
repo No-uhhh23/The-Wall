@@ -11,6 +11,7 @@ shader_type spatial;
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://scenes/characters/materials/finery_sway.gdshaderinc"
+#include "res://art/shaders/include/dark_floor.gdshaderinc"
 
 // r height, g inlay; one layer per pattern
 uniform sampler2DArray patterns : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
@@ -56,7 +57,7 @@ float relief(vec2 uv, float d, float tw, int pat) {
 void fragment() {
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
-	vec3 base = pow(max(COLOR.rgb, 0.0), vec3(2.2));
+	vec3 base = dark_floor(pow(max(COLOR.rgb, 0.0), vec3(2.2)), 0.065);
 	vec3 trim = pow(max(v_trim.rgb, 0.0), vec3(2.2));
 	float d = max(UV2.x, 0.0);   // edges sampled outside their triangle can run below zero
 	float tw = v_trim.a * 0.02;
