@@ -97,6 +97,166 @@ vec3 tp_turf(vec2 xz, vec3 grass, vec3 pale, vec3 dark, float wood, out float pa
 	return c;
 }
 
+// Small things lying about, drawn by tools/gen_litter.py: 64 pictures, eight
+// by eight. Rows 0-2 leaves, 3 twigs, 4-5 clover, 6 flowers, 7 pebbles.
+// R light, G accent (ribs, a flower's eye), A shape.
+global uniform sampler2D turf_litter : filter_linear_mipmap, repeat_disable;
+// Where leaves gather: under trees, against stones (scripts/plants/litter_map.gd).
+global uniform sampler2D litter_map : filter_linear, repeat_disable;
+const vec4 TP_LITTER_RECT = vec4(-274.0, -302.0, 548.0, 344.0);
+
+float tp_gather(vec2 xz) {
+	vec2 uv = (xz - TP_LITTER_RECT.xy) / TP_LITTER_RECT.zw;
+	return clamp(uv, 0.0, 1.0) == uv ? textureLod(litter_map, uv, 0.0).r : 0.0;
+}
+
+// One loose layer of them. The plane is cut into squares `cell` metres wide,
+// turned by `turn` so that layers never line up; each square may hold one
+// thing, of its own size, place and turn. mid: the middle of that square on
+// the land, for asking how thick things lie there; h: its random numbers.
+struct Bit {
+	vec2 o;      // from the thing's middle, -0.5..0.5 over the square
+	vec2 mid;
+	vec4 h;
+	mat2 r;      // land to picture
+};
+
+Bit tp_bit(vec2 xz, float cell, float turn, float small, float big) {
+	Bit b;
+	float c = cos(turn);
+	float s = sin(turn);
+	mat2 m = mat2(vec2(c, -s), vec2(s, c));
+	vec2 g = m * xz / cell + turn * 17.0;
+	vec2 id = floor(g);
+	b.h = vec4(sn_hash(id + 1.3), sn_hash(id + 8.9), sn_hash(id + 15.1), sn_hash(id + 27.7));
+	float size = mix(small, big, b.h.x * b.h.x);
+	vec2 room = (vec2(b.h.y, fract(b.h.z * 7.13)) - 0.5) * (1.0 - size);
+	b.mid = (id + 0.5 + room - turn * 17.0) * m * cell;   // v * m = transpose(m) * v
+	float a = b.h.z * 6.2832;
+	float f = b.h.w < 0.5 ? -1.0 : 1.0;
+	mat2 q = mat2(vec2(cos(a) * f, sin(a) * f), vec2(-sin(a), cos(a)));
+	b.r = q * m * (1.0 / (cell * size));
+	b.o = b.r * (xz - b.mid);
+	return b;
+}
+
+vec4 tp_picture(Bit b, float first, float count, vec2 dx, vec2 dy) {
+	if (max(abs(b.o.x), abs(b.o.y)) > 0.49) {
+		return vec4(0.0);
+	}
+	float k = first + floor(fract(b.h.w * 13.7 + b.h.x * 3.1) * count * 0.9999);
+	vec2 at = vec2(mod(k, 8.0), floor(k / 8.0));
+	return textureGrad(turf_litter, (at + 0.5 + b.o) / 8.0, b.r * dx / 8.0, b.r * dy / 8.0);
+}
+
+// Fallen leaves of every tree, from gold to nearly black.
+vec3 tp_leaf_color(vec4 h) {
+	float k = fract(h.w * 5.7 + h.y);
+	vec3 c = mix(vec3(0.50, 0.33, 0.07), vec3(0.42, 0.19, 0.045), smoothstep(0.0, 0.30, k));
+	c = mix(c, vec3(0.30, 0.085, 0.030), smoothstep(0.30, 0.50, k));
+	c = mix(c, vec3(0.19, 0.105, 0.050), smoothstep(0.50, 0.65, k));
+	c = mix(c, vec3(0.10, 0.065, 0.040), smoothstep(0.75, 1.0, k));
+	return mix(c, vec3(0.24, 0.27, 0.06), step(0.93, fract(h.x * 9.1))) * (0.75 + 0.6 * h.y);   // some still green
+}
+
+// Leaves and twigs, more of them the higher `leaves`; in drifts with clean
+// ground between, thickest where tp_gather() says so.
+void tp_fallen(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float leaves, float show) {
+	const vec4 CELLS = vec4(0.31, 0.12, 0.17, 0.23);
+	const vec4 TURNS = vec4(0.42, 1.31, 2.27, 3.46);
+	for (int k = 0; k < 4; k++) {
+		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.34, 0.92);
+		float pile = tp_gather(b.mid);
+		float drift = smoothstep(0.42, 0.80, sn_noise(b.mid * 0.43 + 19.0) * 0.6 + sn_noise(b.mid * 1.9 + 3.0) * 0.4);
+		float many = leaves * (0.03 + 1.5 * drift) + pile * (0.05 + 0.85 * drift);
+		if (fract(b.h.z * 3.7 + b.h.y * 1.9) > many * (k == 0 ? 0.55 : 0.9)) {
+			continue;
+		}
+		bool twig = k == 0 && b.h.y > 0.72;
+		vec4 t = twig ? tp_picture(b, 24.0, 8.0, dx, dy) : tp_picture(b, 0.0, 24.0, dx, dy);
+		if (t.a < 0.01) {
+			continue;
+		}
+		vec3 lc = twig ? mix(vec3(0.30, 0.20, 0.09), vec3(0.17, 0.12, 0.08), t.g) : tp_leaf_color(b.h) * mix(1.0, 0.8, t.g);
+		c = mix(c, lc * t.r * 1.75, t.a * show);
+		hgt = mix(hgt, 0.6 + t.r * 0.5, t.a * show);
+	}
+}
+
+// Clover: thick little colonies that thin out at a torn edge, big plants in
+// the middle, seedlings outside, each colony its own green.
+void tp_clover(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float room, float show) {
+	float here = sn_fbm(xz * 0.22 + 60.0);
+	if (here < 0.46) {
+		return;
+	}
+	const vec4 CELLS = vec4(0.062, 0.088, 0.121, 0.170);
+	const vec4 TURNS = vec4(0.77, 1.94, 2.83, 0.21);
+	for (int k = 0; k < 4; k++) {
+		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.42, 0.98);
+		float thick = sn_fbm(b.mid * 0.22 + 60.0) + (sn_noise(b.mid * 1.35 + 31.0) - 0.5) * 0.42 + (sn_noise(b.mid * 4.7) - 0.5) * 0.16;
+		thick = smoothstep(0.58, 0.76, thick) * room;
+		thick *= mix(0.12, 1.0, smoothstep(0.36, 0.60, sn_noise(b.mid * 2.4 + 77.0)));      // grass breaks through the mat
+		if (fract(b.h.z * 5.3 + b.h.y) > thick * (k == 0 ? 0.55 : 0.8)) {
+			continue;
+		}
+		vec4 t = k == 3 ? tp_picture(b, 40.0, 8.0, dx, dy) : tp_picture(b, 32.0, 8.0, dx, dy);
+		vec3 lc = mix(vec3(0.070, 0.165, 0.045), vec3(0.150, 0.240, 0.055), sn_noise(b.mid * 0.7 + 12.0));
+		lc = mix(lc, vec3(0.23, 0.22, 0.07), step(0.985, b.h.y)) * (0.60 + 0.55 * b.h.x) * (0.8 + 0.1 * float(k));
+		c = mix(c, c * 0.62, thick * 0.35 * show);
+		c = mix(c, lc * t.r * 1.8, t.a * show);
+		hgt = mix(hgt, 0.7 + 0.08 * float(k), t.a * show);
+	}
+}
+
+// Small flowers in loose companies of one kind, a few on their own.
+void tp_flowers(inout vec3 c, vec2 xz, vec2 dx, vec2 dy, float many, float show) {
+	for (int k = 0; k < 2; k++) {
+		Bit b = tp_bit(xz, k == 0 ? 0.19 : 0.27, k == 0 ? 1.1 : 2.6, 0.16, 0.36);
+		float crowd = smoothstep(0.62, 0.86, sn_noise(b.mid * 0.39 + 80.0) * 0.65 + sn_noise(b.mid * 1.6) * 0.35);
+		if (fract(b.h.z * 4.1 + b.h.y) > many * (0.08 + 4.5 * crowd)) {
+			continue;
+		}
+		float kind = floor(fract(sn_noise(b.mid * 0.21 + 7.0) * 3.0 + b.h.x * 0.25) * 4.0);   // neighbours are mostly alike
+		vec4 t = tp_picture(b, 48.0 + kind * 2.0 - step(2.5, kind), 2.0, dx, dy);
+		vec3 fc = kind < 0.5 ? vec3(0.92, 0.89, 0.80) : (kind < 1.5 ? vec3(0.88, 0.80, 0.62) : (kind < 2.5 ? vec3(0.90, 0.66, 0.14) : vec3(0.56, 0.42, 0.80)));
+		c = mix(c, c * 0.7, t.a * show * 0.5);
+		c = mix(c, mix(fc, vec3(0.75, 0.48, 0.08), t.g) * t.r * 1.05, t.a * show);
+	}
+}
+
+// Stones trodden into a path: gravel in streaks, a few big ones alone.
+void tp_pebbles(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float show) {
+	if (show < 0.01) {
+		return;
+	}
+	const vec4 CELLS = vec4(0.050, 0.085, 0.150, 0.340);
+	const vec4 TURNS = vec4(0.33, 1.57, 2.51, 0.95);
+	for (int k = 0; k < 4; k++) {
+		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.20, 0.80);
+		float pick = fract(b.h.z * 6.1 + b.h.y);
+		if (pick > (k == 3 ? 0.135 : 0.58)) {
+			continue;      // empty even in the thickest streak: skip the noise
+		}
+		float streak = smoothstep(0.50, 0.82, sn_noise(b.mid * 0.62 + 44.0) * 0.55 + sn_noise(b.mid * 2.3 + 9.0) * 0.45);
+		if (pick > (k == 3 ? 0.035 : 0.03) + streak * (k == 3 ? 0.10 : 0.55)) {
+			continue;
+		}
+		vec4 t = tp_picture(b, 56.0, 8.0, dx, dy);
+		vec3 pc = mix(vec3(0.27, 0.23, 0.17), vec3(0.33, 0.32, 0.31), fract(b.h.w * 3.3));
+		pc = mix(pc, vec3(0.36, 0.24, 0.16), step(0.82, b.h.y)) * (0.65 + 0.65 * b.h.x);
+		c = mix(c, c * 0.6, t.a * show * 0.8);
+		c = mix(c, pc * t.r * 1.35, smoothstep(0.35, 0.75, t.a) * show);
+		hgt = mix(hgt, 0.45 + t.r * 0.6, t.a * show);
+	}
+}
+
+// Crumbs of earth. The two grains are turned against each other: value noise
+// lies on a square grid, and on bare ground its rows showed as faint lines.
+float tp_crumb(vec2 xz) {
+	return sn_noise(mat2(vec2(0.83, 0.56), vec2(-0.56, 0.83)) * xz * 14.0) * 0.6 + sn_noise(mat2(vec2(0.36, -0.93), vec2(0.93, 0.36)) * xz * 37.0) * 0.4;
+}
+
 // Adds the close-up detail to base colour c. earth: soil colour, worn: 0..1
 // how bare it is here, leaves: 0..1 how many lie about. dist: metres to the eye.
 vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist, out float hgt) {
@@ -112,45 +272,19 @@ vec3 tp_detail(vec3 c, vec2 xz, vec3 earth, float worn, float leaves, float dist
 		vec3 blade = tp_blade_hue(c, sw.b) * mix(0.12, 2.15, sw.r);
 		c = mix(c, blade, seen * (1.0 - worn * 0.6));
 	}
+	vec2 dx = dFdx(xz);
+	vec2 dy = dFdy(xz);
 	if (near > 0.01) {
-		// clover: round leaves in threes, in drifts
-		float drift = smoothstep(0.60, 0.74, sn_fbm(xz * 0.22 + 60.0)) * (1.0 - worn);
-		vec2 g = xz / 0.11;
-		vec2 id = floor(g);
-		float h1 = sn_hash(id + 3.7);
-		vec2 o = fract(g) - 0.5 - (vec2(h1, sn_hash(id + 9.1)) - 0.5) * 0.35;
-		float an = atan(o.y, o.x) + h1 * 6.28;
-		float lobe = 0.20 + 0.15 * abs(cos(an * 1.5));
-		float clo = (1.0 - smoothstep(lobe - 0.04, lobe, length(o))) * step(h1, drift * 0.85);
-		c = mix(c, vec3(0.10, 0.20, 0.05) * (0.75 + 0.7 * h1) * (0.7 + length(o) * 1.4), clo * near * 0.85);
-		hgt = mix(hgt, 0.95, clo * near);
+		tp_clover(c, hgt, xz, dx, dy, 1.0 - worn, near);
 	}
 	// trodden through to the soil, with crumbs and small stones
-	float crumb = sn_noise(xz * 14.0) * 0.6 + sn_noise(xz * 37.0) * 0.4;
+	float crumb = tp_crumb(xz);
 	float w = smoothstep(0.35, 0.75, worn + (tus - 0.5) * 0.5 + (crumb - 0.5) * 0.45 * near);
 	c = mix(c, earth * (0.62 + 0.75 * crumb), w);
 	hgt = mix(hgt, crumb * 0.5, w);
-	if (leaves > 0.01 && mid > 0.01) {
-		for (int k = 0; k < 2; k++) {
-			vec2 g = xz / (k == 0 ? 0.17 : 0.26) + float(k) * 13.7;
-			vec2 id = floor(g);
-			float h1 = sn_hash(id + 1.3);
-			float h2 = sn_hash(id + 8.9);
-			float h3 = sn_hash(id + 15.1);
-			vec2 o = fract(g) - 0.5 - (vec2(h2, h3) - 0.5) * 0.4;
-			float an = h1 * 6.28;
-			o = vec2(o.x * cos(an) + o.y * sin(an), -o.x * sin(an) + o.y * cos(an));
-			o.y += o.x * o.x * 0.7 * (h2 - 0.5);
-			float body = abs(o.y) / max(0.15 * (1.0 - pow(abs(o.x) / 0.31, 2.0)), 0.001);
-			float in_leaf = step(abs(o.x), 0.31) * (1.0 - smoothstep(0.8, 1.0, body)) * step(h3, leaves * 0.75);
-			vec3 lc = mix(vec3(0.30, 0.15, 0.045), vec3(0.22, 0.075, 0.03), step(0.55, h1));
-			lc = mix(lc, vec3(0.105, 0.065, 0.035), step(0.55, h2));
-			lc = mix(lc, vec3(0.42, 0.29, 0.06), step(0.86, h3 + h1 * 0.2));
-			lc *= 0.75 + 0.5 * h2;
-			lc *= 1.0 - 0.35 * (1.0 - smoothstep(0.0, 0.14, body));   // the rib
-			c = mix(c, lc, in_leaf * mid);
-			hgt = mix(hgt, 1.0 - body * 0.2, in_leaf * mid);
-		}
+	float fallen = 1.0 - smoothstep(24.0, 60.0, dist);
+	if (fallen > 0.01) {
+		tp_fallen(c, hgt, xz, dx, dy, leaves, fallen);
 	}
 	return c;
 }

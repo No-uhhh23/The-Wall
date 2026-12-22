@@ -3000,6 +3000,19 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
   more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
   does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
+- **Leaves, clover, flowers, pebbles (Dec 22):** one sheet, `tools/gen_litter.py` -> `litter.png` (8 x 8 pictures: 24 leaves,
+  twigs, clover, flowers, stones; global `turf_litter`). `tp_bit()` lays them in layers, each turned its own way, every bit with
+  its own size, place, turn and mirror; slow noise makes drifts, colonies, gravel streaks and bare gaps. Never lay ground detail
+  on one straight grid: it shows from above.
+- **Leaves gather:** `LitterMap` (`scripts/plants/litter_map.gd`, global `litter_map`) is a small top-down map of the outpost.
+  `PlantField` with `litter = true` marks its trees and `TownProps.rock()` its stones. New trees or stones placed another way call
+  `LitterMap.tree()/stone()` before `commit()`. Beyond the Wall the flowers, ferns and pebbles are meshes; `_drift()` in
+  `beyond_groundcover.gd` gives them patches and bare stretches.
+- **Fireflies** were flat pale squares by day. They are soft glows in the group `night_only`, which `day_night.gd` shows after dark.
+- **Pale, square-edged fir boughs:** the plant cards took the rim light over the whole card and showed cards seen edge-on.
+  `plant_card_toon` defines `TOON_NO_RIM`; edge-on cards thin out.
+- `grass_shots.gd --north` shows the Wallwood's colours. Software renderer, against the version before: lawn -8 to +10%, a trail
+  filling the view roughly +12 to +30% (runs vary). Not measured on a real card.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
