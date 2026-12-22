@@ -1014,6 +1014,14 @@ func _ivy() -> void:
 
 
 func _sign(text: String) -> void:
+	if spec.get("trade_look", "") == "vault":
+		# the pylons hide whatever hangs on the wall beside the door: over the door, under the stone eye
+		var c := Vector3(door_x, 3.45, hd + 0.62)
+		tm.box(c, Vector3(1.5, 0.76, 0.09), "sign_slab", Vector3.ZERO, false)
+		for sx: float in [-0.55, 0.55]:
+			tm.box(c + Vector3(sx, 0.47, 0), Vector3(0.035, 0.22, 0.035), "iron", Vector3.ZERO, false)
+		labels.append([c + Vector3(0, 0, 0.047), 0.0, text])
+		return
 	# Under a low eave or beside a porch there is no room on the wall: the
 	# board would go through the roof. It gets its own post out front instead.
 	if spec.get("porch", false) or (floors == 1 and not spec.get("round", false) and h1 - 1.0 < DH + 1.1):
@@ -1026,18 +1034,28 @@ func _sign(text: String) -> void:
 		x = door_x - (x - door_x)
 	var y := DH + 0.75
 	tm.push_at(Vector3(x, y, hd), 0)
-	tm.box(Vector3(0, 0.25, 0.55), Vector3(0.06, 0.06, 1.15), "iron", Vector3.ZERO, false)
+	# far enough out that awnings, ivy and what hangs on the wall don't cover the words
+	tm.box(Vector3(0, 0.25, 0.8), Vector3(0.06, 0.06, 1.65), "iron", Vector3.ZERO, false)
+	tm.box(Vector3(0, 0.5, 0.36), Vector3(0.035, 0.035, 0.86), "iron", Vector3(35, 0, 0), false)
 	tm.lathe(Vector3(0, 0.25, 0.0), [Vector2(0, 0), Vector2(0.09, 0), Vector2(0.09, 0.05), Vector2(0, 0.05)], 6, "iron")
-	for zz in [0.35, 0.95]:
+	for zz in [0.8, 1.4]:
 		tm.cyl(Vector3(0, 0.0, zz), 0.012, 0.25, "iron", 4, -1.0, false, false)
-	tm.box(Vector3(0, -0.35, 0.65), Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
+	tm.box(Vector3(0, -0.35, 1.1), Vector3(0.09, 0.76, 1.26), "sign_slab", Vector3.ZERO, false)   # one worn slab
 	tm.pop()
-	var pos := Vector3(x, y - 0.35, hd + 0.65)
+	var pos := Vector3(x, y - 0.35, hd + 1.1)
 	labels.append([pos + Vector3(0.047, 0, 0), 90.0, text])
 	labels.append([pos + Vector3(-0.047, 0, 0), -90.0, text])
 
 
 func _sign_post(text: String) -> void:
+	if spec.get("kind", "") == "bunkhouse":
+		# washing lines and hammocks take up both sides: it hangs from a beam between their posts, over the path
+		var c := Vector3(door_x, 2.37, hd + 1.78)
+		tm.box(c + Vector3(0, 0.47, 0), Vector3(4.0, 0.13, 0.13), "timber", Vector3.ZERO, false)
+		tm.box(c, Vector3(1.26, 0.76, 0.09), "sign_slab", Vector3.ZERO, false)
+		labels.append([c + Vector3(0, 0, 0.047), 0.0, text])
+		labels.append([c + Vector3(0, 0, -0.047), 180.0, text])
+		return
 	var porch: bool = spec.get("porch", false)
 	var side := 1.0
 	var off := 2.7 if porch else 1.9

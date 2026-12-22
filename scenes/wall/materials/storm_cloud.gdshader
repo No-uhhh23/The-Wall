@@ -38,6 +38,9 @@ uniform vec3 low_light = vec3(0.12);
 uniform vec3 haze_color = vec3(0.1);
 uniform float haze_density = 0.00035;
 uniform float haze_max = 0.6;
+uniform vec3 air_horizon = vec3(0.0);   // as in wall_rock.gdshader: the sky behind it
+uniform vec3 air_zenith = vec3(0.0);
+uniform float air_share = 0.0;
 
 uniform vec3 flash_a;
 uniform vec3 flash_b;
@@ -175,7 +178,7 @@ void fragment() {
 		} else {
 			jump = max(dt, -e * 190.0);
 			if (rain > 0.0) {
-				float w = veil(p) * rain;
+				float w = veil(p) * rain * (1.0 - smoothstep(flat_half * 0.86, flat_half, abs(p.x)));   // none past the Wall's shoulder, against the open sky
 				if (w > 0.0) {
 					jump = min(jump, dt * 1.6);
 					w *= smoothstep(0.0, 30.0, t_rock - t);
@@ -198,6 +201,7 @@ void fragment() {
 	}
 	float hz = clamp(1.0 - exp(-t_mean / alpha * haze_density), 0.0, haze_max);
 	float fl = clamp(flash_light.r * 0.2, 0.0, 0.5);
-	ALBEDO = mix(col, haze_color * alpha, hz * (1.0 - fl));
+	vec3 air = mix(haze_color, mix(air_horizon, air_zenith, pow(clamp(dir.y, 0.0, 1.0), 0.55)), air_share);
+	ALBEDO = mix(col, air * alpha, hz * (1.0 - fl));
 	ALPHA = alpha;
 }

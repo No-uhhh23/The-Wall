@@ -55,6 +55,8 @@ var want_dodge := false     # pressed this frame
 ## World point that ranged attacks and spells fly at. Vector3.INF = forward.
 var aim_point := Vector3.INF
 var lock_target: Node3D
+## Once dead: how the body lies on the ground (GroundRest). PoseDriver tilts it.
+var rest: GroundRest
 
 # --- state -----------------------------------------------------------------
 var state: int = State.IDLE
@@ -334,7 +336,7 @@ func _physics_process(delta: float) -> void:
 				health.heal(health.max_health)
 				_set_state(State.IDLE)
 		State.DEAD:
-			pass
+			_lie(delta)
 	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE:
 		_start_reload()
 	_write_body_hooks(delta)
@@ -907,11 +909,29 @@ func _on_died(killer: Node) -> void:
 	_set_state(State.DEAD)
 	lock_target = null
 	_set_pose(CombatMoves.pose("fallen"), 9.0)
+	rest = GroundRest.new(body)
 	Combat.on_death(body as Node3D, killer)
+
+
+## The body comes to rest on the slope it fell on.
+func _lie(delta: float) -> void:
+	var look: Node3D = body.get("look")
+	if rest == null or look == null or body.get("swimming") == true or not (body.is_on_floor() or rest.lying > 0.0):
+		return
+	var rig := look.get_node_or_null("Rig") as Node3D
+	var spots := PackedVector3Array()
+	if rig:
+		var inv := rig.global_transform.affine_inverse()
+		for key in ["head", "hips", "hand_l", "hand_r", "ankle_l", "ankle_r"]:
+			var joint: Node3D = look.get_slot(key)
+			if joint:
+				spots.append(PoseDriver.level(rig) * (inv * joint.global_position))
+	rest.tick(delta, smoothstep(0.3, PoseDriver.DEATH_BUCKLE + PoseDriver.DEATH_FALL, _state_time), spots, 0.2)
 
 
 func _on_revived() -> void:
 	begging = false
+	rest = null
 	_set_state(State.IDLE)
 	stamina = max_stamina
 	mana = max_mana

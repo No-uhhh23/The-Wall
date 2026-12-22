@@ -104,6 +104,7 @@ void fragment() {
 """
 
 static var _made := {}    # kind -> [mesh, poses], kept for the next loading screen
+static var _shader: Shader
 
 var tilt := 0.45
 
@@ -118,10 +119,11 @@ var _rings: Array = []    # [first point, how many, spine or chest or wing]
 
 func _init(kind: Dictionary, look_up := 0.45) -> void:
 	tilt = look_up
-	var sh := Shader.new()
-	sh.code = CODE
+	if _shader == null:   # one shader for every flock: compiled once (and warmed on the title)
+		_shader = Shader.new()
+		_shader.code = CODE
 	var m := ShaderMaterial.new()
-	m.shader = sh
+	m.shader = _shader
 	m.set_shader_parameter("tilt", tilt)
 	material = m
 	multimesh = MultiMesh.new()

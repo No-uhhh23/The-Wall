@@ -37,6 +37,9 @@ const SURFACES := {
 	# stones in the stream: washed clean, a brown skin of weed on some
 	"river_stone": [P.PLASTER, Color(0.34, 0.315, 0.265), Color(0.17, 0.155, 0.125), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0,
 		"crack_amount": 0.3, "detail_strength": 0.8, "bump_strength": 1.6, "paint_strength": 0.25, "grime": 0.0}],
+	# earth and chips packed behind the stones of an old wall
+	"ancient_bed": [P.PLASTER, Color(0.25, 0.235, 0.2), Color(0.16, 0.15, 0.13), Vector2(1, 1), {"patch_amount": 0.0, "crack_amount": 0.0, "moss_amount": 0.8, "lichen_amount": 0.0,
+		"detail_strength": 1.0, "bump_strength": 1.8, "paint_strength": 0.25}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
