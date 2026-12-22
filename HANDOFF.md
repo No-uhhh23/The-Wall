@@ -3,6 +3,9 @@
 Notes for whoever (human or AI) picks this project up next. Each part of the
 game keeps its own section; update yours when you change it.
 
+**Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
+been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
+
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
@@ -2510,11 +2513,22 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
   after DayNight (process_priority 100) and multiplies DayNight's values relative
   to `NEUTRAL`, so nights stay dark. It never moves the sun. `_base/_put` stop
   tints from piling up when nothing resets them each frame.
+- **Rocks (Dec 22), `beyond_rocks.gd` (`BeyondRocks`)**: all loose stones, boulders,
+  outcrops, stone stacks (SPIRE) and basalt columns. Stones are spheres cut by random
+  fracture planes in three cuts (WORN, SPLIT, SLAB; `CUTS` picks per region); basalt
+  is a Voronoi packing split into chipped drums, only the visible parts built. All
+  wear `rock_prop_pbr` through `BeyondRocks.material("pebble"|"boulder"|"basalt")`:
+  `ground_match` pulls the stone's brightness to the region's ground, `bury_height`
+  heaps that ground up its foot, UV.x darkens cracks, UV.y varies each piece (all off
+  by default for the shader's other users). Pebbles have a plain far mesh past 26 m,
+  the rest engine LODs: fewer triangles than before in the same views, about 6% more draw calls.
+  Pictures: `tests/rock_gallery.gd` (every mesh, 20 s), `tests/rock_shots.gd` (in the
+  land, by region and kind). `BeyondShapes.basalt` and `stone_stack` are gone.
 - `beyond_groundcover.gd` (`BeyondGroundCover.attach(scene, clearings)`): grass,
   flowers, ferns, reeds on shores, mushrooms and pebbles in 24 m cells within 84 m
   of the player, built one cell per frame. No collision.
 - `beyond_scatter.gd`: `_meshes[kind]` is now an Array of variants (item key =
-  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 3 boulders; new
+  kind*16+variant): 3 conifers, 3 broadleaf, 2 dead, 2 shrubs, 9 boulders (BeyondRocks); new
   OUTCROP (rock slabs on slopes, `OUTCROP_CHANCE`) and LOG (fallen trunks).
 - `art/lighting/env_beyond_day.tres`: aerial perspective 0.65, sun scatter 0.45.
 - Test: `tests/beyond_polish_test.gd` (headless). Not checked visually (headless
@@ -2534,10 +2548,8 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - `BeyondShapes` (static builders, all organic, no primitives): `lathe()` (wobbly revolved
   profile with vertex colours, flutes) and `tube()` (tapering sweep). Pieces: `hoodoo`
   (banded sandstone, cap rock), `succulent` (0 saguaro with arms, 1 barrel cluster,
-  2 agave), `ribcage` (half-buried giant bones), `basalt` (hex-packed columns with
-  cooling joints and tilted tops), `lava_vent` (slag cone, glowing crater pool, lava
-  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays),
-  `stone_stack` (leaning stacked layers; replaces the old tapered SPIRE), `pool` (ragged
+  2 agave), `ribcage` (half-buried giant bones), `lava_vent` (slag cone, glowing crater pool, lava
+  tongue, glowing cracks), `glass_tree` (pale twisting trunk, CrystalCluster sprays), `pool` (ragged
   flat water with lily pads). NOTE lathe winding: front faces are clockwise; it was
   inverted once (looked hollow).
 - `BeyondScatter`: new kinds HOODOO, SUCCULENT, BONES, BASALT, VENT, OBSIDIAN, GLASSTREE,
@@ -3355,3 +3367,16 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Pots stand past the crate or barrel instead of inside it. `CACHE_VERSION` 9: the town rebuilds once.
 - Checks: ground under all 14 stalls level within 1 cm; `town_test` 40/40; `shops_test`; `props_seated_test` lists
   nothing in the market (3 left: two stream lips over the cliff, one terrace stone at (-241.6, -54.2)).
+
+## Weather redrawn (Dec 22, thread "Make the weather effects look natural")
+- Noah disliked the sandstorm: bright yellow bars, some right in front of the camera. `weather.gd` still decides what blows and how
+  hard; the drawing moved to `scripts/polish/weather_fx.gd` + four shaders in `scenes/weather/`.
+- Sandstorm = fine grains + 90 rolling dust sheets + two skins of sand running along the ground, all swept by the same gusts.
+  Rain = thin drops + spray where they land. Snow, ash and glass had the same bars-near-the-camera flaw and use the drop shader too.
+- Rules worth keeping: colour comes from the fog and sun each frame (`Weather._air_light`), never a fixed bright colour; everything
+  fades out within a few metres of the camera; specks thinner than a pixel are drawn a pixel wide and fainter (no sparkle).
+- The ground layers and splashes sit on a 64 m height map that follows you, sampled 4 rows a frame from `gen.height_at`,
+  so castle floors above the land get no running sand or splashes.
+- Pictures: `tests/weather_shots.gd` (real land and light, no plants, ~1 min). Take night and day in separate runs: the sky's
+  light lags behind a jump in the clock and the fog comes out grey. Not yet timed on Noah's graphics card; in the cloud a storm
+  frame costs the same as before.
