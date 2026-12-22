@@ -33,7 +33,7 @@ func _build(it: Dictionary, from: String) -> void:
 	add_child(_root)
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.02, 0.05, 0.62)
+	dim.color = Color(0.03, 0.02, 0.05, 0.78)
 	_root.add_child(dim)
 	_rays = Control.new()
 	_rays.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -53,6 +53,7 @@ func _build(it: Dictionary, from: String) -> void:
 	g.custom_minimum_size = Vector2(230, 230)
 	g.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	g.name = "Glyph"
+	a.add_theme_font_size_override("font_size", 24)
 	var n := UiTheme.label(it.name, "HeadingLarge")
 	n.add_theme_color_override("font_color", col.lightened(0.2))
 	var r := UiTheme.label("%s  -  worth about %d gold" % [String(it.rarity).capitalize(), int(it.value)], "Caption")
@@ -62,6 +63,10 @@ func _build(it: Dictionary, from: String) -> void:
 	for p: Control in parts:
 		if p is Label:
 			p.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			p.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.05, 0.9))
+			p.add_theme_constant_override("outline_size", 6)
+			if p != n:
+				p.add_theme_color_override("font_color", Color(0.97, 0.93, 0.84))
 		v.add_child(p)
 		p.modulate.a = 0.0
 	var tw := create_tween()
