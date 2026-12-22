@@ -18,7 +18,7 @@ def candle(k, p, h=.14, r=.022, lit=True, tint=(.5, .48, .42), dish=None):
         k.lathe([(0, y), (r * 1.06, y), (r * 1.02, y + h * .5), (r, y + h * .93), (r * .9, y + h), (r * .72, y + h * .99), (r * .5, y + h * .955), (0, y + h * .95)], 'wax', 12, tint, wob=.05, emit=np.repeat(np.interp(np.arange(8), [0, 2, 4, 7], [0, .03, .3, .5]) * lit, 13))
         for _ in range(int(g.integers(2, 5))):                                        # drips
             a, l = g.uniform(0, 6.28), h * g.uniform(.2, .7); d = A(np.cos(a), 0, np.sin(a)) * r
-            k.tube([d * .95 + [0, y + h * .985, 0], d * 1.04 + [0, y + h - l * .5, 0], d * 1.05 + [0, y + h - l, 0]], [r * .16, r * .15, r * .24], 'wax', 5, tint=tint, n=4, flip=None)
+            k.tube([d * .84 + [0, y + h * .985, 0], d * .97 + [0, y + h * .975, 0], d * 1.0 + [0, y + h - l * .55, 0], d * 1.0 + [0, y + h - l, 0]], [r * .10, r * .15, r * .14, r * .21], 'wax', 8, tint=tint, n=9, tips=True, emit=.22 * lit, flip=None)
         k.tube([(0, y + h * .95, 0), (r * .08, y + h + r * .45, 0)], r * .07, 'linen', 4, n=2, tint=(.06, .05, .05))
         if lit: k.flame((r * .08, y + h + r * .5, 0), max(.035, r * 2.1))
 
@@ -32,8 +32,8 @@ def stopper(k, y, r, kind, glass, wax):
     if kind < 2:
         cork(k, y, r)
         if kind == 1:
-            k.lathe([(r * 1.34, y - r * .75), (r * 1.42, y - r * .4), (r * 1.34, y + r * .35), (r * 1.18, y + r * 1.15), (r * .7, y + r * 1.55), (0, y + r * 1.62)], 'wax', 14, wax, wob=.05, gloss=.5)
-            for a in (k.u(0, 2), k.u(2.4, 4.4), k.u(4.6, 6)): d = A(np.cos(a), 0, np.sin(a)) * r; l = r * k.u(1.2, 2.6); k.tube([d * 1.32 + [0, y - r * .3, 0], d * 1.36 + [0, y - r * .7 - l * .5, 0], d * 1.34 + [0, y - r * .7 - l, 0]], [r * .22, r * .20, r * .28], 'wax', 6, n=5, tint=wax, flip=None, gloss=.5)
+            k.lathe([(r * 1.02, y - r * 1.0), (r * 1.30, y - r * .86)] + [(r * 1.44 * np.cos(t) ** .88, y - r * .35 + r * 1.95 * np.sin(t) ** .88) for t in np.linspace(0, np.pi / 2, 12)], 'wax', 20, wax, wob=.05, gloss=.5)
+            for a in (k.u(0, 2), k.u(2.4, 4.4), k.u(4.6, 6)): d = A(np.cos(a), 0, np.sin(a)) * r; l = r * k.u(1.2, 2.6); k.tube([d * 1.30 + [0, y - r * .15, 0], d * 1.34 + [0, y - r * .75, 0], d * 1.06 + [0, y - r * 1.25, 0], d * .98 + [0, y - r * .9 - l, 0]], [r * .20, r * .27, r * .20, r * .27], 'wax', 9, n=11, tips=True, tint=wax, flip=None, gloss=.5)
         return
     h = r * (4.4 if kind == 3 else 3.); q = [(0, y - r), (r * .8, y - r), (r * .86, y + r * .5), (r * .5, y + r * .9)]
     q += [(r * .9, y + r * 1.2), (r * 1.5, y + r * 1.9), (r * 1.55, y + r * 2.5), (r * 1.1, y + r * 3.2), (r * .45, y + r * 4.1), (0, y + r * 4.6)] if kind == 3 else [(r * 1.0, y + r * 1.15), (r * 1.55, y + r * 1.8), (r * 1.6, y + r * 2.4), (r * 1.1, y + r * 3.05), (0, y + r * 3.3)]
@@ -132,16 +132,12 @@ def openbook(k, p, yaw=0., s=1., pitch=0.):
         k.block((0, .006, 0), (2 * W + .02, .008, D + .02), 'leather', tint=TEAL, wear=.3, r=.003)
         x = np.linspace(-1, 1, 25); lift = .014 + .030 * np.abs(x) ** .35 * (1 - .75 * np.abs(x) ** 2.2); lift[12] = .013; z = np.linspace(-D / 2, D / 2, 9)
         top = np.stack([np.broadcast_to(x * W, (9, 25)), np.broadcast_to(lift, (9, 25)), np.broadcast_to(z[:, None], (9, 25))], -1)
-        k.add(top.reshape(-1, 3), quads(9, 25), top[..., [0, 2]].reshape(-1, 2), 'parchment', (.54, .52, .48), flip=True)
+        for j, m_ in ((0, 'leftpage'), (12, 'rightpage')):
+            q = top[:, j:j + 13]; k.add(q.reshape(-1, 3), quads(9, 13), np.stack([q[..., 0] / W + (j == 0), q[..., 2] / D + .5], -1).reshape(-1, 2), m_, (.52, .51, .49), flip=True)
+        k.r.random(2)                                                           # keeps the dice of everything after it where they were
         rim = np.r_[top[0], top[1:, -1], top[-1, -2::-1], top[-2:0:-1, 0]]; low = rim.copy(); low[:, 1] = .010; m = len(rim)
         k.add(np.vstack([rim, low]), quads(2, m, True), np.c_[np.tile(np.arange(m) * .02, 2), np.repeat([0, .02], m)], 'parchment', (.46, .42, .35), flip=None)
-        g = np.random.default_rng(k.seed())
-        for sg in (-1, 1):                                                   # lines of ink and a drawing
-            for i in range(11):
-                y0 = -D / 2 + .03 + i * .019; a, b = sg * W * .16, sg * W * (.86 if i % 4 else .6)
-                if sg > 0 and 3 <= i <= 6: a = W * .56
-                xs = np.linspace(a, b, 7); h = np.interp(xs / W, x, lift) + .0012
-                P = np.stack([np.c_[xs, h, np.full(7, y0 - .0022)], np.c_[xs, h, np.full(7, y0 + .0022 * g.uniform(.4, 1))]]); k.add(P.reshape(-1, 3), quads(2, 7), P[..., [0, 2]].reshape(-1, 2), 'leather', (.20, .13, .12), flip=bool(sg > 0))
+        k.seed(); k.r.random(44)                                                # and a pressed leaf on the right
         k.leaves([(W * .32 + d * .4, .046, -.005) for d in (0, 0, 0)], [(.5, 0, .8), (-.5, 0, .8), (0, 0, -1)], [(0, 1, 0)] * 3, .035, .018, FERN, bend=.0, sway=0)
 
 

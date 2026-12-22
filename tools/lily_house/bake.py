@@ -1,14 +1,18 @@
 """Builds both floors, bakes four kinds of light into them with Cycles and
 writes them out for pack.gd.
 
-    python3 tools/lily_house/bake.py [samples] [out dir]      (about 12 minutes)
+    python3 tools/lily_house/bake.py [samples] [out dir]      (about 15 minutes)
+    python3 tools/lily_house/bake.py like <earlier out dir> [out dir]      (3 minutes)
+
+The second is for small changes of shape: every point takes the light of the
+nearest one in the earlier bake.
 
 Light is kept per point, one set for each thing that changes on its own in the
 game: lamps and fire (in colour), the sky at the windows, the cauldron, the
 tree's glow. Each point also gets the way most light comes from, so carved and
 woven surfaces still catch it.
 """
-import json, os, sys, time
+import json, os, shutil, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 import bpy
@@ -110,13 +114,13 @@ def face_the_room(k, f):
     print('turned round', turned, flush=True)
 
 
-def main(spp=96, out='/tmp/lily_bake'):
+def main(spp=96, out='/tmp/lily_bake', like=None):
     os.makedirs(out, exist_ok=True); t0 = time.time(); K = kits(); sc = blend.reset(); blend.sky((0, 0, 0), 0)
     obs = {f: blend.build(k) for f, k in K.items()}; matte(); L = lights(K); F = {f: feelers('both_' + f, k, True) for f, k in K.items()}
     for f, d in obs.items():
         for (g, s), o in d.items():
             if g in ('QuiltTucked',): o.hide_render = True
-            if g in ('ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
+            if g in ('ChestLid', 'RecipeBook', 'BedCushions', 'Quill', 'Quill2') or g.startswith('Door') or s == 'glass': o.visible_shadow = False; o.visible_diffuse = False
     sc.cycles.samples = max(spp // 3, 1); sc.cycles.max_bounces = 5; sc.cycles.diffuse_bounces = 4; sc.cycles.transparent_max_bounces = 16; sc.cycles.sample_clamp_indirect = 3; sc.cycles.use_adaptive_sampling = False
     b = sc.render.bake; b.target = 'VERTEX_COLORS'; b.use_pass_direct = True; b.use_pass_indirect = True; b.use_pass_color = False; sc.world.light_settings.distance = .10
     print('scene %.0f s' % (time.time() - t0), flush=True); res = {}
@@ -126,6 +130,9 @@ def main(spp=96, out='/tmp/lily_bake'):
     for o in L['brew'] + L['magic']: o.hide_render = True
     n = sc.cycles.samples; sc.cycles.samples = 1
     for f in K: bake(f, 'DIFFUSE'); face_the_room(K[f], F[f]); bpy.data.objects.remove(F[f][0]); F[f] = feelers('feel_' + f, K[f])
+    if like:
+        for f, k in K.items(): write(f, k, K, borrow(k, f'{like}/{f}'), None, out)
+        rest(K, out); [shutil.copy(f'{like}/room_{f}.png', out) for f in K]; return
     sc.cycles.samples = n
     open_ = {f: bake(f, 'AO')[:, 0] for f in K}
     for s in SETS:
@@ -134,8 +141,25 @@ def main(spp=96, out='/tmp/lily_bake'):
         for f in K: res[f, s] = np.zeros((F[f][2], 3)) if s == 'brew' and f == 'upper' else bake(f, 'DIFFUSE')
     for o, _, _ in F.values(): o.hide_render = True
     for f, k in K.items(): write(f, k, K, {s: res[f, s] for s in SETS}, open_[f], out)
+    rest(K, out); rooms(K, obs, L, out); print('all %.0f s' % (time.time() - t0))
+
+
+def rest(K, out):
     json.dump({f: dict(lamps=[l for l in k.lamps if not l['kind'].startswith('sky')], flames=k.flames, spots=k.spots, boxes=k.boxes) for f, k in K.items()}, open(f'{out}/house.json', 'w'))
-    rooms(K, obs, L, out); print('all %.0f s' % (time.time() - t0))
+
+
+def borrow(k, path):
+    """The light of an earlier bake, for the points of k: from the nearest ones in the same part that face the same way."""
+    blob = open(path + '.bin', 'rb').read(); o = 0; old = {}
+    for h in json.load(open(path + '.json')):
+        v = h['v']; P, N = (np.frombuffer(blob, '<f4', v * 3, o + a * v).reshape(-1, 3).astype(float) for a in (0, 12)); a, b = (np.frombuffer(blob, np.uint8, v * 4, o + q * v).reshape(-1, 4) for q in (36, 40)); o += v * 48 + h['i'] * 4
+        if h['frame']: M = np.array(h['frame']).reshape(4, 3).T; P = P @ M[:, :3].T + M[:, 3]; N = unit(N @ M[:, :3].T)
+        old.setdefault((h['group'].split('_')[0], h['surf']), []).append((np.c_[P, N * .03], (np.c_[a, b[:, :2]] / 255.) ** 2 * LMAX))
+    R = []
+    for (g, s), ps in k.groups.items():
+        at, lit = (np.vstack(q) for q in zip(*old[g, s])); d, i = cKDTree(at).query(np.c_[np.vstack([p.P for p in ps]), unit(np.vstack([p.N for p in ps])) * .03], k=4); w = np.exp(-d / .004) + 1e-9 / (d + 1e-3); R.append(((w / w.sum(1, keepdims=True))[..., None] * lit[i]).sum(1)); far = (d[:, 0] > .02).sum()
+        if far: print(path, g, s, 'points that moved', far, 'of', len(d))
+    R = np.vstack(R); return dict(lamps=R[:, :3], sky=R[:, 3:4].repeat(3, 1), brew=R[:, 4:5].repeat(3, 1), magic=R[:, 5:6].repeat(3, 1))
 
 
 def calm(P, F, v, n=2):
@@ -146,17 +170,25 @@ def calm(P, F, v, n=2):
     return v
 
 
-def write(floor, k, K, res, free, out):
+def unbury(floor, k, res, free):
     """free: how open each point is; the ones buried in something else borrow the light of the nearest that isn't."""
     allP, allN = (np.vstack([getattr(p, q) for ps in k.groups.values() for p in ps]) for q in 'PN'); good = free > .06; tree = cKDTree(allP[good]); bad = np.flatnonzero(~good); print(floor, 'buried points', len(bad))
     dist, i = tree.query(allP[bad], k=8); g = np.flatnonzero(good)[i]; w = np.exp(-dist / .03) * (np.einsum('ikj,ij->ik', allN[g], allN[bad]).clip(0, 1) + .05) + 1e-9; w /= w.sum(1, keepdims=True)
     for q in SETS: res[q][bad] = (res[q][g] * w[..., None]).sum(1)
-    head = []; blob_ = open(f'{out}/{floor}.bin', 'wb'); done = 0
+
+
+def write(floor, k, K, res, free, out):
+    """free: see unbury(); None when the light was borrowed whole and has had all this done to it."""
+    if free is not None: unbury(floor, k, res, free)
+    head = []; blob_ = open(f'{out}/{floor}.bin', 'wb'); done = 0; leaves = {}
     for (g, s), ps in k.groups.items():
         n = np.cumsum([0] + [len(p.P) for p in ps]); P = np.vstack([p.P for p in ps]); N = np.vstack([p.N for p in ps]); F = np.vstack([p.F + o for p, o in zip(ps, n)])
         V = {q: res[q][done:done + len(P)] for q in SETS}; done += len(P)
-        if g.startswith('DoorBack'): V = {**V, 'sky': np.maximum(V['sky'], .10)}      # they stand out in the garden, where no light is baked
-        W = calm(P, F, n=1, v=np.hstack([V['lamps'], V['sky'][:, :1], V['brew'][:, :1], V['magic'][:, :1]])); en = lambda v: np.sqrt(np.clip(v / LMAX, 0, 1)); D = octa(toward(P, N, K))
+        if g.startswith('Door') and free is not None:
+            I = np.linalg.inv(k.origin[g]); at = np.c_[P @ I[:3, :3].T + I[:3, 3], N @ I[:3, :3].T * .05]; flip = [1, 1, -1, 1, 1, -1]
+            if 'Front' in g: j = cKDTree(at).query(at * flip)[1]; V = {q: np.maximum(v, .85 * v[j]) for q, v in V.items()}; leaves[g[-1], s] = at, V      # a leaf's other face lies against the wall: lit like its brother, for when it is shut
+            else: there, lit = leaves[g[-1], s]; j = cKDTree(there).query(at)[1]; V = {q: v[j] * (.32 if q == 'sky' else .6) for q, v in lit.items()}; V['sky'] = np.maximum(V['sky'], .05)      # these stand out in the garden, where no light is baked
+        W = calm(P, F, n=int(free is not None), v=np.hstack([V['lamps'], V['sky'][:, :1], V['brew'][:, :1], V['magic'][:, :1]])); en = lambda v: np.sqrt(np.clip(v / LMAX, 0, 1)); D = octa(toward(P, N, K))
         lay = np.concatenate([np.full(len(p.P), p.mat) for p in ps]); C = np.c_[np.vstack([p.tint for p in ps]), lay / 255.]
         c0 = en(W[:, :4]); c1 = np.c_[en(W[:, 4:6]), D]; c2 = np.c_[np.concatenate([p.emit for p in ps]), np.concatenate([p.sway for p in ps]), np.clip(np.concatenate([p.gloss for p in ps]) / 2, 0, 1), np.ones(len(P))]
         UV = np.vstack([p.UV for p in ps]); M = k.origin.get(g); 
@@ -184,4 +216,6 @@ def rooms(K, obs, L, out):
 
 
 if __name__ == '__main__':
-    a = sys.argv[1:]; main(int(a[0]) if a else 96, a[1] if len(a) > 1 else '/tmp/lily_bake')
+    a = sys.argv[1:]
+    if a[:1] == ['like']: main(3, a[2] if len(a) > 2 else '/tmp/lily_bake', a[1]); sys.exit()
+    main(int(a[0]) if a else 96, a[1] if len(a) > 1 else '/tmp/lily_bake')

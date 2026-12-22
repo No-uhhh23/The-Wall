@@ -75,12 +75,13 @@ def doors(k):
             k.lamp((0, 1.35, .1), (1, 1, 1), DW * 2.4, kind='sky:%s:%.2f:%.2f' % (side, DW - .1, 2.5))
     leaf = lambda d, px: None
     for sx in (-1, 1):
-        with k.at((sx * (DW / 2 + .02), FLOOR + .018, 3.585), yaw=180 + sx * 4), k.group('DoorFront' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx)
-        with k.at((sx * (DW / 2 + .02), FLOOR + .018, -HD - .07), yaw=180 - sx * 6), k.group('DoorBack' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx)
+        with k.at((sx * (DW / 2 + .02), FLOOR + .018, 3.585), yaw=180 + sx * 4), k.group('DoorFront' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx, lip=sx > 0)
+        with k.at((sx * (DW / 2 + .02), FLOOR + .018, -HD - .07), yaw=180 - sx * 6), k.group('DoorBack' + 'L R'[sx + 1], (0, 0, 0)): door_leaf(k, .966, 2.67, -sx, lip=sx > 0)
 
 
-def door_leaf(k, w, h, sx):
-    """Hinge at the origin, reaching out along sx; half of a round-headed pair, painted on both faces."""
+def door_leaf(k, w, h, sx, lip=False):
+    """Hinge at the origin, reaching out along sx; half of a round-headed pair, painted on both faces.
+    lip: carries the rounded strip that covers the gap between the two."""
     rise = .44; top = lambda x: h - rise * (1 - np.sqrt(np.clip(1 - ((w - x) / w) ** 2, 0, 1))); e = [.02, .10, .22, .40, .59, .78, w]; n = len(e) - 1
     for i in range(n):                                                          # boards that overlap a little, so that no light shows between
         a, b = e[i], e[i + 1]; m = (a + b) / 2; hh = float(top(a) + top(b)) / 2 - .032
@@ -90,6 +91,8 @@ def door_leaf(k, w, h, sx):
     k.sweep(C, A([(-.040, -.041), (-.032, -.047), (.032, -.047), (.040, -.041), (.040, .041), (.032, .047), (-.032, .047), (-.040, .041)]), 'wood', (0, 0, 1), LIVE, crease=50.)
     for a_, y_, t_ in ((.038, h - rise - .06, .076), (w - .038, h - .05, .076)): k.board((sx * a_, 0, 0), (sx * a_, y_, 0), t_, .088, 'wood', up=(0, 0, 1), wear=1.2, tint=LIVE)
     for y, t_ in ((.075, .14), (.96, .09)): k.board((sx * .03, y, 0), (sx * (w - .02), y, 0), t_, .080, 'wood', up=(0, 0, 1), wear=1.2, tint=LIVE)
+    if lip:
+        for f in (1, -1): k.board((sx * (w + .003), .02, .049 * f), (sx * (w + .003), h - .10, .049 * f), .046, .018, 'wood', up=(0, 0, 1), wear=.9, r=.008, tint=A(LIVE) * 1.12, step=.12)
     import textures as tx
     cx = .36; way = lambda u: (cx + .060 * np.sin(u * 5.2 + .6), 1.16 - u * .62)
 
@@ -157,7 +160,7 @@ def cabinet(k, L, D=.78, top=.96, rows=3, cols=4, tint=NEUTRAL, live=1):
             k.lathe([(0, 0), (.007, 0), (.006, .010), (.015, .018), (.012, .028), (0, .031)], 'metal', 9, BRASS) if False else k.ball((x, y - h * .24, D + .004 + o), (.013, .013, .015), 'metal', 1, BRASS)
     for sx in (-1, 1):
         with k.at((sx * (L / 2 - .035), 0, D - .035)): k.lathe([(0, 0), (.035, 0), (.045, .03), (.026, .08), (.034, .13), (.022, .30), (.028, .48), (.020, .62), (.034, .76), (.028, .80), (.038, top - .09)], 'wood', 12, LIVE, wob=.03)
-    k.board((-L / 2 - .05, top - .035, D / 2 + .01), (L / 2 + .05, top - .035, D / 2 + .01), D + .06, .075, 'wood', wear=1.9, step=.09, cross=5, tint=(.53, .49, .44))
+    k.board((-L / 2 - .05, top - .035, D / 2 + .01), (L / 2 + .05, top - .035, D / 2 + .01), D + .06, .075, 'wood', wear=1.9, step=.09, cross=5, tint=(.53, .49, .44), round=(.09, .09))
 
 
 def station(k):
@@ -244,7 +247,7 @@ def station(k):
     for i in range(6): bottle(k, (-4.23 + .02 * (i % 2), top, .22 + i * .135), None, k.u(.16, .22), fill=0)
     with k.at((-4.02, top, .98)):                                                # copper still
         k.lathe(rounder([(0, .10), (.09, .105), (.125, .16), (.12, .22), (.06, .27), (.045, .31), (.06, .34), (.04, .37), (0, .38)]), 'metal', 44, COPPER * 1.25); k.lathe([(0, 0), (.11, 0), (.10, .02), (.085, .10), (.07, .10), (.07, .02), (0, .02)], 'metal', 16, IRON * 1.6); candle(k, (0, .02, 0), .04, .018)
-        k.tube([(0, .36, 0), (.02, .42, -.06), (.03, .40, -.17), (.03, .30, -.21)] + [(.03 + .035 * np.cos(t), .28 - t * .016, -.21 + .035 * np.sin(t)) for t in np.linspace(0, 15, 40)] + [(.05, .03, -.22)], .008, 'metal', 9, n=190, tint=COPPER * 1.25)
+        k.tube([(0, .36, 0), (.02, .42, -.06), (.03, .40, -.17), (.03, .30, -.21)] + [(.03 + .042 * np.cos(t), .275 - t * .0068, -.21 + .042 * np.sin(t)) for t in np.linspace(.3, 32.5, 110)] + [(.095, .046, -.17), (.112, .040, -.145)], .0078, 'metal', 10, n=300, tips=True, tint=COPPER * 1.25)
     k.box((-4.42, 0, -2.93), (-3.58, 1.5, -1.62)); k.box((-4.42, 0, -1.75), (-3.05, 1.5, -.42)); k.box((-4.42, 0, -.50), (-3.58, 1.5, 1.18))
     # --- shelves low on the wall, out of the way of her hands
     shelf(k, 'left', -1.30 + 1.05, 1.05 - .02, 1.58, .20, [('jar', 7)]); shelf(k, 'left', -.18, 1.02, 1.98, .20, [('bottle', 9)])
@@ -460,7 +463,7 @@ def potions(k):
 def nook(k):
     """Where customers wait: a cushioned window seat round the corner, a table for tea."""
     seat = FLOOR + .46; pal = [ROSE, SAGE, LILAC, HONEY, SKY, BLUSH]
-    k.board((-4.13, seat - .03, 1.24), (-4.13, seat - .03, 3.62), .54, .06, 'wood', wear=1.5, cross=3); k.board((-3.86, seat - .03, 3.37), (-2.02, seat - .03, 3.37), .54, .06, 'wood', wear=1.5, cross=3)
+    k.board((-4.13, seat - .03, 1.24), (-4.13, seat - .03, 3.62), .54, .06, 'wood', wear=1.5, cross=3, round=(.13, 0)); k.board((-3.86, seat - .03, 3.37), (-2.02, seat - .03, 3.37), .54, .06, 'wood', wear=1.5, cross=3, round=(0, .13))
     n = 9; [k.board((-3.90, FLOOR, 1.30 + (i + .5) * (1.82 / n)), (-3.90, seat - .06, 1.30 + (i + .5) * (1.82 / n)), 1.82 / n - .005, .028, 'paint', up=(1, 0, 0), tint=A(.355, .405, .345) * k.u(.9, 1.1), step=.3, back=False) for i in range(n)]
     n = 9; [k.board((-3.88 + (i + .5) * (1.84 / n), FLOOR, 3.14), (-3.88 + (i + .5) * (1.84 / n), seat - .06, 3.14), 1.84 / n - .005, .028, 'paint', up=(0, 0, -1), tint=A(.355, .405, .345) * k.u(.9, 1.1), step=.3, back=False) for i in range(n)]
     for p, r_ in (((-4.13, seat, 1.24), 0), ((-2.04, seat, 3.37), 0)): k.block(A(p) - [0, .23, 0], (.54 if r_ == 0 and p[2] < 2 else .05, .46, .05 if p[2] < 2 else .54), 'walnut', along=1, wear=1.4, cross=2)

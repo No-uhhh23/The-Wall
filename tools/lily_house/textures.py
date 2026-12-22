@@ -10,7 +10,7 @@ tile covers (0: the UVs run 0..1 over the piece, like a leaf or a rug).
 import os, sys
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
 
@@ -19,7 +19,8 @@ COLS = 4
 LAYERS = [('wood', 1.0), ('walnut', 1.0), ('bark', 1.2), ('plaster', 2.4), ('paint', 1.0), ('linen', .3), ('quilt', 1.7), ('knit', .36),
           ('leather', .5), ('parchment', .5), ('stone', .8), ('metal', .45), ('leaf', 0), ('petal', 0), ('runner', 0), ('roundrug', 0),
           ('moss', .5), ('glaze', .5), ('wicker', .3), ('wax', .4), ('spines', 0), ('wallpaper', 1.15), ('damask', .5), ('slice', 0),
-          ('fleece', .45), ('tiles', .9), ('embroidery', .6), ('starcloth', .7)]
+          ('fleece', .45), ('tiles', .9), ('embroidery', .6), ('starcloth', .7),
+          ('leftpage', 0), ('rightpage', 0)]
 INDEX = {n: i for i, (n, _) in enumerate(LAYERS)}
 SCALE = {n: s for n, s in LAYERS}
 Y, X = np.mgrid[0:N, 0:N] / N
@@ -159,12 +160,13 @@ def bark():
 def plaster():
     big, mid = noise(41, 2.6, 0, 9), noise(42, 2, 4, 40)
     sw = 6 * noise(47, 2.8, 0, 6); trow = noise(43, 1.9, 4, 90, 3, 1) * np.cos(sw) * .6 + noise(44, 1.9, 4, 90, 1, 3) * np.sin(sw) * .6 + noise(48, 2, 4, 60) * .4
-    tone = .60 + .06 * big + .03 * mid + .022 * trow
+    sand = noise(49, .7, 60, 420); pit = S(1.9, 3.0, noise(50, 1.2, 40, 220))                 # grit and pinholes, so that it stays crisp up close
+    tone = .60 + .06 * big + .03 * mid + .012 * trow + .020 * sand - .06 * pit
     col = ramp(tone, (0, 'c3997f'), (.35, 'dfbfa2'), (.6, 'f1dcc2'), (.85, 'faeedb'), (1, 'fff8ec'))
     f1, f2, k, _ = cells(45, 5, .95)
     crack = (1 - S(.0, .018, warp(f2 - f1, .02 * mid, .02 * big))) * S(.5, 1.5, noise(46, 2.2, 1, 8))
     col = mix(col, 'a77f66', crack * .55)
-    return finish(col, .5 + .07 * trow + .05 * mid - .25 * crack, .12, .7, 5)
+    return finish(col, .5 + .045 * trow + .04 * mid + .006 * sand - .03 * pit - .25 * crack, .12, .7, 1)
 
 
 def paint():
@@ -301,6 +303,51 @@ def parchment():
     return finish(col, .5 + .06 * fib, .12, .4)
 
 
+def page(side):
+    """One page of her recipe book in her own hand, 17 by 25 cm."""
+    W, H = 1224, 1800; mm = W / 170; im = Image.new('L', (W, H), 0); d = ImageDraw.Draw(im); r = np.random.default_rng(301 + side)
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fonts/LaBelleAurore.ttf'); font = lambda h: ImageFont.truetype(path, int(h * mm))
+
+    def write(x, y, text, h, lean=0.):                                          # word by word, never quite on the line
+        for w in text.split(' '):
+            t = Image.new('L', (int(font(h).getlength(w) + 6 * mm), int(h * 2.6 * mm)), 0); ImageDraw.Draw(t).text((2 * mm, h * .4 * mm), w, font=font(h * r.uniform(.96, 1.05)), fill=int(r.uniform(205, 255)), stroke_width=1)
+            t = t.rotate(r.normal(0, .9) + lean, Image.BICUBIC); im.paste(255, (int((x - 2) * mm), int((y - h * .4 + r.normal(0, .35)) * mm)), t); x += font(h).getlength(w) / mm + h * .34
+
+    def line(p, w=.55): d.line([(x * mm, y * mm) for x, y in spline(p)], fill=235, width=max(2, int(w * mm)), joint='curve')
+
+    def spline(p, n=14):
+        p = np.asarray(p, float); q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]]); o = []
+        for i in range(1, len(q) - 2):
+            for t in np.linspace(0, 1, n, endpoint=False): a, b, c, e = q[i - 1:i + 3]; o.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (3 * b - a - 3 * c + e) * t ** 3))
+        return np.array(o + [p[-1]])
+    if side == 0:
+        write(50, 15, 'For every brew', 13); line([(48, 33), (78, 35), (112, 33), (142, 35.5)], .5)   # clear of the clip that holds the page
+        for i, t in enumerate(('Pick the leaves before the dew is', 'gone, and always say thank you.', 'Grind them slow, round and round,', 'until the whole room smells green.', 'Drop them in as the light comes in.', 'Keep the fire gold. If it spits, you', 'have been impatient, so breathe.', 'Pour to the line, then wax, ribbon', 'and a kind word.')): write(17 + r.uniform(-.8, .8), 43 + i * 17, t, 9.6)
+        for x, s in ((112, 1.), (130, .72), (98, .6)):                          # toadstools along the foot
+            y = 234; line([(x - 2 * s, y), (x - 2.6 * s, y - 9 * s), (x - 2 * s, y - 17 * s)]); line([(x + 2.6 * s, y), (x + 2.2 * s, y - 9 * s), (x + 2 * s, y - 17 * s)]); line([(x - 12 * s, y - 16 * s), (x - 9 * s, y - 25 * s), (x, y - 30 * s), (x + 9 * s, y - 25 * s), (x + 12 * s, y - 16 * s), (x, y - 18.5 * s), (x - 12 * s, y - 16 * s)], .7)
+            for a, b in ((-4, -23), (3, -25), (6, -20), (-1, -20.5)): d.ellipse([((x + a * s) - 1.1 * s) * mm, ((y + b * s) - 1.0 * s) * mm, ((x + a * s) + 1.1 * s) * mm, ((y + b * s) + 1.0 * s) * mm], outline=235, width=3)
+        line([(84, 236), (100, 234.5), (120, 236), (142, 234)], .4)
+    else:
+        write(30, 14, 'Threeleaf', 14); line([(28, 34), (60, 32), (98, 34.5)], .5)
+        for i, t in enumerate(('Grows by the stream, in the soft', 'dark earth under the old willow.')): write(18, 43 + i * 17, t, 9.6)
+        for i, t in enumerate(('silver under-', 'neath, and it', 'closes up when', 'it is sleepy')): write(97 + r.uniform(-.6, .6), 80 + i * 16, t, 9.0)
+        for i, t in enumerate(('Good for scrapes, sore feet and', 'sad mornings. Dry it upside down', 'by the window for three nights.')): write(18 + r.uniform(-.8, .8), 154 + i * 17, t, 9.6)
+        write(70, 210, 'not for cats!', 8.5, 5); line([(66, 224), (90, 221.5), (122, 219)], .5)
+        for x, y, s in ((36, 214, 5), (48, 226, 3.4), (142, 24, 4.6), (130, 30, 3)):
+            for a in np.arange(4) * np.pi / 4: line([(x - np.cos(a) * s, y - np.sin(a) * s), (x, y), (x + np.cos(a) * s, y + np.sin(a) * s)], .4)
+    ink = np.asarray(im.resize((N, N), Image.LANCZOS), float) / 255; ink = ink * np.clip(.80 + .12 * noise(311 + side, 1.8, 3, 90), 0, 1)       # drier here, wetter there
+    fib = noise(312 + side, 1.2, 10, 300); old = noise(313 + side, 2.6, 0, 8); edge = np.minimum(np.minimum(X, 1 - X) * 1.0, np.minimum(Y, 1 - Y) * 1.4)
+    col = ramp(.66 + .06 * old + .02 * fib, (0, 'cfa974'), (.4, 'e6cc9c'), (.7, 'f6e8c6'), (1, 'fff8e4')); col = mix(col, 'c79a62', np.exp(-edge / .030) * .45)
+    gutter = X if side else 1 - X; col = col * (1 - .22 * np.exp(-gutter / .05))[..., None]
+    return finish(mix(col, '3a2620', ink), .5 + .008 * fib + .03 * old, .10, .5, 0)
+
+
+def leftpage(): return page(0)
+
+
+def rightpage(): return page(1)
+
+
 def stone():
     big, mid, fin = noise(111, 2.4, 0, 9), noise(112, 1.9, 4, 50), noise(113, 1.1, 20, 400)
     tone = .5 + .11 * big + .07 * mid + .035 * fin
@@ -313,12 +360,12 @@ def stone():
 
 
 def metal():
-    f1, f2, k, _ = cells(121, 13, .75)
-    dent = np.clip(1 - f1 * 1.15, 0, 1) ** 1.2
+    r = np.random.default_rng(121); at = np.stack(np.meshgrid(np.arange(13), np.arange(13)), -1).reshape(-1, 2) + .5 + r.uniform(-.34, .34, (169, 2)); at[:, 0] += .5 * (at[:, 1].astype(int) % 2)
+    dent = np.zeros((N, N), np.float32); np.add.at(dent, tuple((at[:, ::-1] / 13 * N).astype(int).T % N), 1); dent = blur(dent, N * .026); dent = np.clip(dent / np.percentile(dent, 97), 0, 1.15)      # round hammer marks that melt into each other
     pat = noise(122, 2.2, 1, 20)
     col = ramp(.62 - .12 * dent + .06 * pat + .02 * noise(123, 1, 30, 400), (0, '6f6a66'), (.4, 'b8b2ac'), (.7, 'ece7e0'), (1, 'ffffff'))
     col = mix(col, '7a6a58', S(.9, 2.2, noise(124, 1.8, 2, 50)) * (1 - dent) * .7)
-    return finish(col, .7 - .35 * dent + .02 * pat, .85 - .25 * S(.6, 2, noise(125, 1.8, 2, 50)), .8, 1)
+    return finish(col, .7 - .22 * dent + .015 * pat, .85 - .25 * S(.6, 2, noise(125, 1.8, 2, 50)), .8, 1)
 
 
 def leaf():

@@ -228,17 +228,21 @@ class Kit:
                 s.add(np.vstack([ring, c]), tri, uv2, endmat, tt[e, 0], N=np.repeat(nn[None], m + 1, 0), flip=bool(np.cross(b - a, d - a) @ nn < 0))
         return part
 
-    def board(s, a, b, w, t, mat='wood', up=(0, 1, 0), wear=1., tint=None, r=None, step=.11, ends=True, taper=1., bow=0., seed=None, cross=None, back=True, **kw):
-        """A hand-hewn board from a to b: w across, t thick along `up`. Never straight, never even."""
+    def board(s, a, b, w, t, mat='wood', up=(0, 1, 0), wear=1., tint=None, r=None, step=.11, ends=True, taper=1., bow=0., seed=None, cross=None, back=True, round=(0, 0), **kw):
+        """A hand-hewn board from a to b: w across, t thick along `up`. Never straight, never even.
+        round: how far the corners at each end are rounded off, seen from above, for table tops and benches."""
         a, b = A(a), A(b); L = np.linalg.norm(b - a); sd = s.seed() if seed is None else seed; g = np.random.default_rng(sd)
         n = max(3, int(L / step) + 1); q = np.linspace(0, 1, n)
         r = min(w, t) * .22 if r is None else r; r = min(r, w * .49, t * .49)
-        e = min(r * .9, L * .2); d = np.unique(np.r_[0, e * .35 / L, e / L, q[1:-1][(q[1:-1] * L > e * 1.5) & ((1 - q[1:-1]) * L > e * 1.5)], 1 - e / L, 1 - e * .35 / L, 1])
+        e = min(r * .9, L * .2); d = np.unique(np.r_[0, e * .35 / L, e / L, q[1:-1][(q[1:-1] * L > e * 1.5) & ((1 - q[1:-1]) * L > e * 1.5)], 1 - e / L, 1 - e * .35 / L, 1]); arc = (1 - np.cos(np.linspace(.35, np.pi / 2, 7)))
+        d = np.unique(np.r_[d, round[0] * arc / L if round[0] else [], 1 - round[1] * arc / L if round[1] else []])
         shrink = np.interp(d * L, [0, e * .35, e, L - e, L - e * .35, L], [.75, .35, 0, 0, .35, .75]) * r if ends else 0 * d
         C = a + (b - a) * d[:, None]; T = unit(b - a); u = A(up); u = unit(u - T * (u @ T)); right = np.cross(u, T); x = d * L
         k = min(wear, 3.) * min(w, .3)
         C = C + right * (smooth1(x, sd, 2.2) * .016 * k)[:, None] + u * (smooth1(x, sd + 1, 2.) * .010 * min(wear, 3.) * min(t * 2, .3) + bow * 4 * d * (1 - d))[:, None]
         ww = (w / 2 * lerp(1, taper, d) * (1 + .035 * wear * smooth1(x, sd + 2, 3.)) - shrink); tt = (t / 2 * lerp(1, .5 + .5 * taper, d) * (1 + .05 * wear * smooth1(x, sd + 3, 3.5)) - shrink)
+        for R, x_ in ((round[0], x), (round[1], L - x)):
+            if R: ww = ww - (R - np.sqrt(np.clip(R * R - np.clip(R - x_, 0, R) ** 2, 0, None))) * .92
         if cross is None: cross = max(0, int(w / .13))
         ks = []                                                             # corners, each three points, plus points along wide faces
         for sx, sy, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
@@ -286,14 +290,17 @@ class Kit:
         kw.setdefault('crease', 40.); kw.setdefault('flip', None)
         return s.add(P.reshape(-1, 3), quads(len(p), seg + 1), UV.reshape(-1, 2), mat, t, **kw)
 
-    def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., **kw):
-        """A round rod through pts. r: one radius, or one per point."""
+    def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., tips=False, **kw):
+        """A round rod through pts. r: one radius, or one per point. tips: round ends, like a run of wax."""
         P = A(pts); rr = np.broadcast_to(A(r), len(P)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
         n = n or max(3, int(L / max(np.mean(rr) * 2.2, .02)) + 1); m = float(np.max(rr))
         if len(P) > 2 and m >= .002:                                        # bends in steps too small to see
             t = np.diff(spline(P, 160), axis=0); t = t / (np.linalg.norm(t, axis=1, keepdims=True) + 1e-12); n = max(n, min(int(np.degrees(np.arccos(np.clip((t[1:] * t[:-1]).sum(1), -1, 1))).sum() / 13) + 2, int(L / .006) + 2))
         sides = max(sides, 16 if m > .03 else 12 if m > .012 else 10 if m > .007 else 8 if m > .0045 else 6 if m > .0028 else 0)
         Q = spline(np.c_[P, rr], n); a = np.linspace(0, 2 * np.pi, sides, endpoint=False); sd = s.seed()
+        if tips:
+            u = np.array([.15, .60, .90])[:, None]; end = lambda c, o: np.c_[c[None, :3] + unit(c[:3] - o[:3]) * c[3] * np.sqrt(1 - u * u), c[3] * u]
+            Q = np.vstack([end(Q[0], Q[1]), Q, end(Q[-1], Q[-2])[::-1]]); n = len(Q)
         l = np.linspace(0, L, n)[:, None]
         q = Q[:, 3:4] * (1 + rough * (smooth1(np.cos(a) * 2 + l * 6, sd) + smooth1(np.sin(a) * 2 - l * 5, sd + 1)))
         S = np.stack([q * np.cos(a), q * np.sin(a) * flat], -1)

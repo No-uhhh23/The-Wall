@@ -109,6 +109,8 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
   - `bottles.gd`: nine blown-glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders). Noah wants them curved, never
     geometric: each is a few points smoothed into one line (`outline()`), plus flat / box / flutes / ears / thread / crescent. The top shows
     the quality: cork, dripping wax, gold bow, gold star. `_curve`, `_grid`, `_tube` make other round things too (the ladle). ~10k triangles each.
+    While pouring, the empty bottle has bright-edged glass (`Bottles.set_shown`) and a soft dusk (`_make_hush`) dims the shelf behind it. The dusk
+    is drawn after all the room's glass and the bottle after that (`HUSH_ORDER`), or the shelf bottles show through the empty one.
   - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
   - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
     A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
@@ -262,43 +264,9 @@ where it left the published `main`), not with a plain `git merge`.
       clusters, each with a teal/blue/green omni), floor = cave_floor.gdshader, door rocks
       pushed into the wall. Pictures + before/after strips: gates/cave-round9/.
 
-   5f. **HOW THE CAVE FITS TOGETHER (for the rebuild thread, Dec 22).** The mouth and the
-      teeth outside are final (coordinator: keep exactly). The inside look is being rebuilt
-      with modelled rock and baked light by "Rebuild the inside of the cave".
-      - Shape: `WallCavern.sdf(p)` in scripts/wall/wall_cavern.gd is one signed distance field:
-        the crack slot (FACE_Z -300 to CRACK_END -372, height from WallShape.fissure_*),
-        ROOMS (7 halls, [centre, radii]), LINKS tunnels between rooms, SPURS dead ends,
-        COLUMNS, floor noise, the doorway bays (`_pads`, `_door_field`) and door tunnels.
-        `floor_y(x, z)` is the walkable floor (levelled under pads; ramps up from the face).
-        Meshed by surface nets on a worker (`_mesh_grid`), cached with Pace.cached keyed by
-        MESH_VERSION (9): bump it on ANY sdf/mesher change or the old mesh is reused.
-        Floor-facing triangles go to surface 0 (floor material), the rest to surface 1.
-        Collision comes from the same mesh, so a new model must keep a walkable floor.
-      - Gate places: 16 CarvedDoorway nodes in `cave.doors`, placed by `_try_door` (rays from
-        rooms to rock all round, order = EconomyBalance.zone_t; doorway 0 is in the crack
-        side at z about -338). Their triggers, GateLocks/GateSeal hookup and fast travel
-        don't depend on the cave's look. outpost_test checks fissure, seals, 4 shafts reached.
-      - Paths: there are no path meshes inside; the walkable route is the SDF's rooms and
-        LINKS. Outside, the Wallwood trails (scripts/outpost/wallwood/) end at the mouth.
-      - Light: the sun can't reach inside: cave meshes sit on render layer 20
-        (CaveDressing.CAVE_LAYER) which SunKeeper strips from directional lights.
-        WallCavern._lights: 4 roof light shafts (SHAFT_ROOMS 0,2,4,6: SpotLight + additive
-        cave_beam cone) + one warm omni per room. CaveDressing: 2 interior ReflectionProbes
-        (ambient DARK), fungus/crystal/tunnel omnis (`_glow`, `_tunnel_glow`), CaveAir (camera
-        environment inside: dark fog, aerial perspective 0, ramps in from the mouth).
-        Each doorway has its own glow light inside its passage (carved_doorway.gd).
-      - Materials: walls = CaveDressing.wall_material() (the Wall's wall_rock.gdshader,
-        bounce_color used as fill, haze off); floor = floor_material() (cave_floor.gdshader,
-        engine lighting); teeth/stalagmites = CaveDressing.spike_into.
-      - Tried and dropped: ancient_stone style 3 on the rock (per-block tint read as a
-        checkerboard, cover grain as dashes, crack lines as pen scribbles, block cells as
-        squares on the lit floor); sun self-shadow inside (checkerboard); fog aerial
-        perspective inside (sky-blue haze on Forward+, not visible in cloud GL); separate
-        floor/wall rock (seam); pools; roof sky slivers; eyes and bones; name stones (Noah: no
-        words, symbols only); fang lumps stuck on the cliff; tube "fangs" (flat triangles);
-        toon lighting on the floor (banding/blotches). Surface-nets triangles whose facing
-        disagrees with the SDF are emitted both ways (fixes creases/holes). Cloud GL renders
-        look flatter than Noah's PC (Forward+); PC renders need Noah's fresh yes.
+   5f. **The inside of the cave was rebuilt (Dec 22)** as a modelled place with baked light:
+      see "The inside of the cave" below. The mouth, the teeth outside and the
+      gates' places are as before (Noah and the coordinator: keep exactly).
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -581,6 +549,8 @@ Noah: "openable/closable and decorative, each house door slightly different, Lil
 - `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
 - A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
 - Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Lily's: her teal and gold pairs are parts of her house model (`tools/lily_house/ground.py` door_leaf; `DoorFrontL/R`, `DoorBackL/R`, resting open). `ApothecaryHome._doors()` hangs them with `TownDoor.adopt()`, which takes leaves modelled elsewhere and swings them one way only: front pair into the shop, back pair out to the garden. The sign of each turn decides which way round it goes; the wrong one sweeps through the wall and still ends up right, so check a half-open picture (`tests/lily_rooms_shots.gd` views shut, ajar, door, shut3, ajar3, garden). The front pair rings the shop bell. The garden pair is held at 140 degrees, clear of the wall's stone foot (third number in a turn), and `_door_head()` fills the square hole over its round heads.
+- Anything that feels ahead for a walker with a ray must leave out `TownDoor.LAYER`, or shut doors look like walls to it (GuideBrain._free and Adventurer do).
 - Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
 
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
@@ -1903,6 +1873,50 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
 
+## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
+
+Noah: "The cave needs SEVERE work", floor, walls and lighting "underwhelming". Nine
+rounds of shader patches on a 2.5 m mesh didn't do it, so the rock is now modelled
+finely in Python, its light baked with Cycles, and the game only shows it.
+
+- **The plan is still the game's**: `WallCavern` (ROOMS, LINKS, SPURS, `floor_y`, `sdf`,
+  `_try_door`) decides where halls, tunnels, floor and the 16 doorways are.
+  `export_plan.gd` writes that down and the modeller follows it. Change the plan ->
+  rebuild the model, or doorways end up in rock. `WallCavern.COLUMNS` only matters
+  to where doorways go; the columns you see are `layout.COLS`.
+- **Rock** (`field.py`): one signed distance field at 0.5 m: ledges (hard and soft beds),
+  broken blocks, flowstone curtains, columns, hanging teeth, scree against the walls,
+  basins for pools, a hewn niche round every doorway. `ground()` keeps the walked
+  ways (`layout.arrays` routes) and doorsteps level.
+- **What stands where**: `layout.py` (hall heights, columns, pools, roof shafts, lanterns,
+  fungus, crystals; `aside()` moves things off the walked ways by itself).
+  `model.py` makes the pieces. Lanterns light the near halls and stop deeper in; the
+  last ones have gone out. Hall colours: 0 daylight and teal, 1 green, 2 blue lake,
+  3 low teal gallery, 4 violet, 5 red, 6 ice.
+- **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
+  `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
+  cave leave the rock out (render layer 20) and light only people and doorways
+  (`LIT_LAYER`, 19). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+- **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
+  `cave_mushroom` (caps, gills, spots; the mesh is `tools/cave/mushroom.gd`, 1152/288/80 triangles by
+  distance, copies placed from `fungi` in cave.json), `cave_pool` (mirrors a picture of the hall baked from the water).
+- **Mouth**: z -300 to about -315 is still the old mesh (`WallCavern._mesh_grid`), one with
+  the Wall's face; the model takes over inside, its roughness fading in to z -330.
+- **Rebuild** (`pip install bpy numba scipy`):
+  1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`
+  2. `godot --headless --path . --script res://tools/cave/export_plan.gd -- /tmp/cave`
+  3. `python3 tools/cave/build.py 12`; while working, one box: `build.py 6 -50,-440,45,-312 draft`
+     (x0,z0,x1,z1; draft = no pool pictures; about 80 s)
+  4. `godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave`, then `--headless --import`
+- **Pictures**: `tests/cave_shots.gd` (views at its top, about a minute, no outpost needed).
+  Walk to all 16 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
+  (cave only, 2-3 min; `-- 0,7` = those doors). From town: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
+- **Cost** (cloud, Dec 22): 150,000 to 1,020,000 triangles in view (old cave about 1.4 million), draw calls
+  +/-30%. First load 9.9 s instead of 19.8 s (nothing is worked out on arrival any more).
+  `solid.scn` is cut in 20 m squares, as one shape it froze the loading screen for 0.65 s.
+  `cave_rock` branches: 4 to 8 lookups for most pixels, more where layers meet; walls plain, only the
+  floor anisotropic. **Not yet timed on a real graphics card** (no runs on Noah's PC without a yes).
+
 ## Lily's house: the rooms (`tools/lily_house/`, `models/lily/`, Dec 22)
 
 Noah: "redo all of the art to be super super high quality and make sure that the
@@ -1920,11 +1934,15 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `k.lamp` = light for the bake, `k.group(name, origin)` = a part that moves.
 - **Nothing with flat facets** (Noah: "more curved and less geometrical, every
   detail of that house"): `lathe` rounds its corners and picks its sides by size,
-  `tube` by thickness and bend; petals and leaves get rounder as they get larger;
+  `tube` by thickness and bend; `board(round=)` rounds the corners of table tops and
+  benches; petals and leaves get rounder as they get larger;
   `props.BOTTLES` holds the eight shelf bottles.
 - **Her four door leaves** are loose parts, `rooms.parts["DoorFrontL" | "DoorFrontR" |
   "DoorBackL" | "DoorBackR"]`: hinge at the origin, painted on both sides. They
   rest open (rotation.y about 180 degrees); shut is `rotation.y = 0`.
+  In the bake they block no light, so the wall behind them is lit when they shut; the
+  back pair, out in the garden, takes the front pair's light. The right leaf carries
+  the strip that covers the gap.
 - **The storefront** (Noah: "this wall is right in front of the store and sign"):
   `TownBuilder.OPEN_FRONTS` is street that stays clear. Lamps, bunting poles, trees and
   old columns keep off it, and terrace wall inside it is not built. The big round sign
@@ -1933,8 +1951,11 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   fluted drums; a snapped one has its fallen piece beside it.
 - **Bare patches in the cobbles** came from the ground mesh, not the stones: its 2 m
   grid skipped a dip and lay over them (`TownGround._fine`, `_buries_paving`).
-- **Surfaces**: `textures.py` paints 28 layers into `art/lily/surfaces.webp` +
-  `surfaces_relief.webp`; `pictures.py` paints her pictures.
+- **Surfaces**: `textures.py` paints 30 layers into `art/lily/surfaces.webp` +
+  `surfaces_relief.webp`; `pictures.py` paints her pictures. New layers go at the end of `LAYERS`
+  (four to a row; raise `slices/vertical` in both `.webp.import` files when a row is added). The pages of
+  her open recipe books are two of them (`page()`), written in La Belle Aurore (OFL, `tools/lily_house/fonts/`).
+  Plaster gets a second, finer coat in `lily_house.gdshader`, so it stays crisp close up.
 - **Light** is baked per point in four sets, mixed live by `lily_rooms.gd`
   `_set_light()`: lamps, daylight, cauldron, blossom tree. Tune by hour in `HOURS` and
   `CEILING` (the painted sky upstairs is night at night and day by day). Many
@@ -1942,6 +1963,8 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
 - **Rebuild** (needs `pip install bpy numba scipy`):
   1. `python3 tools/lily_house/textures.py` (30 s, only if surfaces changed; it also makes /tmp/lily_tex for the bake)
   2. `cd tools/lily_house && python3 bake.py 24 /tmp/lily_bake` (~8 min on 4 cores)
+     For a small change of shape, `python3 bake.py like /tmp/lily_bake /tmp/lily_bake2` (3 min) gives every
+     point the light of the nearest one in an earlier bake; pack that folder instead.
   3. `godot --headless --path . --script res://tools/lily_house/pack.gd -- /tmp/lily_bake` (10 s), then `--headless --import`
   `python3 look.py ground brew night` is a quick Cycles picture without baking.
 - **Moves by itself**: brew (`lily_brew.gdshader`), fire, flames, steam, petals,
@@ -2129,7 +2152,9 @@ Names and stories are Claude's; Noah hasn't said who they should be, so they can
   `VrmFace.set_mood(body, "joy|fun|soft|sorrow|surprised|angry|")`.
 - Friends tab: whoever she has met is at the top of Companions, with hearts, a line and where to find them.
 - Voices: keys juno, bastian, cass, thess, lily (and a few lines for Dorran, Maren, Hask, Odric), 722 lines, one take per
-  line, checked word for word by a recogniser. Cast and recorder: `tools/voices/lily_shop.py`, lines from `dump_shop.gd`
+  line, checked word for word by a recogniser. The four speak with Qwen3-TTS 1.7B (Apache 2.0) since Dec 22: each voice is
+  the reading in `tools/voices/cast/<key>.flac`, and every line is said in it. Dorran, Maren, Hask and Odric stay on Kokoro
+  like the rest of the town. Cast and recorder: `tools/voices/lily_shop.py`, lines from `dump_shop.gd`
   (it reads `Romance.spoken()`), then `pack.py`. `romance_test` fails if a line has no recording: change a word, record it.
 - Test: `tests/romance_test.gd` (`-- --only=rules` 2 s, `--only=places` 1 min, `--love=<key>` plays all 32 scenes, 3 min).
   Cost: all four beside her measured the same process time as none (within noise).
@@ -3131,20 +3156,24 @@ lie over the legs and stay out of the body, the ground and back weapons.
 
 ## Heart Tree, well and seated props (Dec 19)
 
-- **Heart Tree** (`scripts/outpost/town/heart_roots.gd`): trunk and roots are one
-  sculpted skin, `models/town/heart_tree.res` (81k triangles, LODs), made by
-  `tools/sculpt/heart_tree.py`. Change `ROOTS` there (where, how long, how it
-  dips) or the fork numbers in `roots()`, then `bash
-  tools/sculpt/bake_heart_tree.sh` (a minute). It also writes the collision
-  (low roots have sides of 36 degrees, so people walk over them) and
-  `heart_tree_map.res`, which `cobbles.gdshader` reads (`root_map`) to lift, tip,
-  push aside or leave out the real paving stones. Bark, earth and moss:
-  `art/shaders/heart_bark.gdshader`; it blends the bark of the two nearest limbs
-  (UV and UV2) so nothing has a seam. The crown and branches are still in
-  `town_builder.gd`, `_heart_tree`. The piece expects level paving 7.9 m round it.
-  The people's street graph keeps 7.6 m away (`CLEAR`).
-  Bump the builder's `CACHE_VERSION` only if the mesh moves; the cached town links
-  to the model files, so a new bake shows at once.
+- **Heart Tree** (rebuilt Dec 22: the plaza's centrepiece, 33 m tall, crown about 40 m across):
+  - Wood: `tools/sculpt/heart_tree.py`, then `bash tools/sculpt/bake_heart_tree.sh` (4-5 min). Six
+    strands wind up round a hollow and each becomes one great limb (`LIMBS`: how far, how high), so
+    nothing is stuck on. `ROOTS`, `HEART` (which way the hollow looks) and `boughs()` are there too.
+    Writes `models/town/heart_tree.res` (trunk, roots), `heart_tree_limbs.res` (the rest, plus meta
+    `pads` = leaf clouds and `hangs` = spots to hang things from), `_shape.res` (collision, low
+    roots can be walked over) and `_map.res`, read by `cobbles.gdshader` to lift or drop paving stones.
+  - What grows on it: `scripts/outpost/town/heart_crown.gd` (leaves, bell-flower strands, lanterns
+    that hang clear of the leaves, the heart, petals, 2 lights). Leaves are the PlantMesh species
+    `heart_leaf` and `heart_bloom` (`shine` = own light).
+  - Glow: `heart_bark` (veins), `heart_core`, `heart_bells`, `heart_petal` shaders; all beat together
+    through `include/heart_beat.gdshaderinc`. If `HEART` moves, change `HEART_AT` there. DayNight
+    dims them by day through `emission_energy`.
+  - Needs level paving 10.4 m round it; streets for people stay 10 m away (`CLEAR`).
+  - Pictures: `tests/heart_tree_shots.gd` (`--alone` for true colours with Vulkan; OpenGL shows
+    distant leaves far too pale). A town cache saved by a headless run has empty MultiMeshes:
+    delete `user://cache` or use another XDG_DATA_HOME before taking pictures.
+  - Cost against the old tree (OpenGL count, 3 views): draws +4-6 %, triangles +3-7 %. Not timed on a real card.
 - **Well** (`TownProps.well`): it hung up to 1.6 m over the bank beside the
   Mossbottle because it took the plaza's height. Now on level paving at
   (-13.5, -86), on a footing that goes below the lowest ground under it.

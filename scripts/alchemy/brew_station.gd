@@ -29,6 +29,7 @@ const SIMMER_TIME := 8.0
 const STIR_TIME := 8.5
 const FILL_LINE := 0.82
 const REST := 0.75          # a breath between steps, while the view moves
+const HUSH_ORDER := 40.0    # the dusk behind the bottle is drawn after all the glass in the room, the bottle after that
 
 var home: Node3D
 var player: Node3D
@@ -86,6 +87,7 @@ var _bits: MultiMeshInstance3D
 var _bit_seed: Array = []
 var _paste: MeshInstance3D
 var _bottle: Node3D
+var _hush: MeshInstance3D         # dims the shelf behind the bottle being filled
 var _extra: Array = []
 var _ladle: Node3D
 var _stream: MeshInstance3D
@@ -306,6 +308,12 @@ func _make_props() -> void:
 		b.global_position = home.bottling_spot + global_basis * Vector3(-0.07, 0, 0.17 * (1 if k == 0 else -1))
 		b.global_rotation.y = _bottle.global_rotation.y
 		_extra.append(b)
+	_hush = _make_hush()
+	_props.add_child(_hush)
+	_hush.global_position = home.bottling_spot + global_basis * Vector3(-0.10, Bottles.height(_r.bottle) * 0.5, 0)
+	_hush.global_rotation.y = _bottle.global_rotation.y
+	for b: Node3D in [_bottle] + _extra:
+		(b.get_node("Glass") as MeshInstance3D).sorting_offset = HUSH_ORDER + 1.0
 	_ladle = _make_ladle()
 	_props.add_child(_ladle)
 	_ladle.visible = false
@@ -367,8 +375,34 @@ func _particles(n: int, life: float, r: float, col: Color, bright: bool) -> CPUP
 	p.scale_amount_min = 0.5
 	p.scale_amount_max = 1.2
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.sorting_offset = HUSH_ORDER + 2.0
 	_props.add_child(p)
 	return p
+
+
+## A soft dusk that stands between the bottle and the clutter behind it.
+func _make_hush() -> MeshInstance3D:
+	var fade := Gradient.new()
+	fade.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	fade.colors = PackedColorArray([Color(0.07, 0.045, 0.05, 0.86), Color(0.07, 0.045, 0.05, 0.62), Color(0.07, 0.045, 0.05, 0.0)])
+	var tex := GradientTexture2D.new()
+	tex.gradient = fade
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = tex
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.62, 0.62)
+	quad.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = quad
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.sorting_offset = HUSH_ORDER
+	mi.visible = false
+	return mi
 
 
 func _make_ladle() -> Node3D:
@@ -490,6 +524,11 @@ func _begin(s: String) -> void:
 	_show_mouse()
 	_light_mote.visible = s == "stir"
 	_ladle.visible = s == "pour"
+	if s == "pour":
+		_hush.visible = true
+		create_tween().tween_property((_hush.mesh as QuadMesh).material, "albedo_color:a", 1.0, 0.7).from(0.0)
+	for b: Node3D in [_bottle] + _extra:
+		Bottles.set_shown(b, s == "pour")
 	match s:
 		"add":
 			_bits.visible = false

@@ -240,7 +240,7 @@ def bedroom(k):
     rug(k, (-2.35, F, .15), 1.5, 3.2, 'runner', yaw=0, tint=(.56, .5, .53)); rug(k, (-3.05, F, 2.45), 1.9, 0, 'roundrug', round_=True)
     chest(k)
     # window seat under the front window
-    y = F + .44; k.board((-4.72, y - .03, 3.80), (-2.10, y - .03, 3.80), .56, .06, 'wood', wear=1.5, cross=3); n = 13; [k.board((-4.70 + (i + .5) * 2.58 / n, F, 3.54), (-4.70 + (i + .5) * 2.58 / n, y - .06, 3.54), 2.58 / n - .005, .026, 'paint', up=(0, 0, -1), tint=hexc('efe3cf') * k.u(.94, 1.04), step=.4, back=False) for i in range(n)]
+    y = F + .44; k.board((-4.72, y - .03, 3.80), (-2.10, y - .03, 3.80), .56, .06, 'wood', wear=1.5, cross=3, round=(0, .13)); n = 13; [k.board((-4.70 + (i + .5) * 2.58 / n, F, 3.54), (-4.70 + (i + .5) * 2.58 / n, y - .06, 3.54), 2.58 / n - .005, .026, 'paint', up=(0, 0, -1), tint=hexc('efe3cf') * k.u(.94, 1.04), step=.4, back=False) for i in range(n)]
     k.block((-2.12, y - .23, 3.80), (.05, .44, .54), 'walnut', along=1, cross=2)
     with k.at((-3.42, y, 3.80)): k.cushion(2.48, .52, .11, 'damask', ROSE, 18, piping=GOLD, puff=.2)
     for x, s, t, m, yw in ((-4.45, .44, NEUTRAL, 'quilt', 150), (-4.02, .38, SAGE, 'embroidery', 176), (-2.52, .42, NEUTRAL, 'starcloth', 200), (-2.92, .34, ROSE, 'embroidery', 184)):
@@ -249,7 +249,7 @@ def bedroom(k):
     stack(k, (-3.35, y + .10, 3.78), 2, .22, 30); k.box((-4.85, UP, 3.52), (-2.10, UP + .5, 4.10)); drape(k, [(-2.75, y + .13, 3.86), (-2.74, y + .115, 3.62), (-2.73, y + .02, 3.50), (-2.72, y - .28, 3.48)], .0 + .55, 'knit', SAGE) if False else None
     # dressing table against the screen
     with k.at((WALL - .06, F, 2.00), yaw=-90):
-        W = 1.10; k.board((-W / 2 - .03, .74, .24), (W / 2 + .03, .74, .24), .48, .045, 'wood', wear=1.5, tint=LIVE); 
+        W = 1.10; k.board((-W / 2 - .03, .74, .24), (W / 2 + .03, .74, .24), .48, .045, 'wood', wear=1.5, tint=LIVE, round=(.12, .12)); 
         for sx in (-1, 1):
             for r_ in range(3): k.board((sx * .38 - .13, .62 - r_ * .16, .45), (sx * .38 + .13, .62 - r_ * .16, .45), .145, .028, 'paint', up=(0, 0, 1), tint=hexc('f2d3cc'), wear=1.1, step=.08); k.ball((sx * .38, .62 - r_ * .16, .475), .014, 'metal', 1, BRASS)
             k.block((sx * .38, .46, .22), (.29, .50, .42), 'paint', along=1, wear=.8, tint=hexc('ecc4bd'), cross=1)
@@ -300,7 +300,7 @@ def moonseat(k):
 
 def washstand(k):
     with k.at((-1.62, F, -3.78)):
-        k.board((-.42, .72, .02), (.42, .72, .02), .46, .045, 'wood', wear=1.5, tint=LIVE); k.board((-.40, .22, .02), (.40, .22, .02), .40, .035, 'wood', wear=1.5, tint=LIVE); [k.tube([(sx * .37, .72, sz), (sx * .39, .36, sz * 1.02), (sx * .37, 0, sz)], [.024, .020, .024], 'wood', 8, tint=LIVE, rough=.05) for sx in (-1, 1) for sz in (-.15, .17)]
+        k.board((-.42, .72, .02), (.42, .72, .02), .46, .045, 'wood', wear=1.5, tint=LIVE, round=(.12, .12)); k.board((-.40, .22, .02), (.40, .22, .02), .40, .035, 'wood', wear=1.5, tint=LIVE); [k.tube([(sx * .37, .72, sz), (sx * .39, .36, sz * 1.02), (sx * .37, 0, sz)], [.024, .020, .024], 'wood', 8, tint=LIVE, rough=.05) for sx in (-1, 1) for sz in (-.15, .17)]
         with k.at((-.08, .743, .03)): k.lathe([(0, 0), (.08, 0), (.085, .012), (.17, .075), (.205, .10), (.200, .106), (.16, .078), (.07, .018), (0, .016)], 'glaze', 26, np.vstack([np.tile(CREAM, (3, 1)), [ROSE], np.tile(CREAM, (5, 1))])); k.lathe([(.155, .074), (0, .075)], 'glaze', 18, (.30, .44, .46), flip=None, gloss=1.6)
         with k.at((.25, .743, -.02)): k.lathe([(0, 0), (.05, 0), (.075, .05), (.078, .10), (.045, .18), (.042, .22), (.056, .25), (.050, .25), (.036, .21), (0, .16)], 'glaze', 20, np.vstack([np.tile(CREAM, (3, 1)), [ROSE], np.tile(CREAM, (6, 1))])); k.tube([(.05, .22, 0), (.11, .20, 0), (.11, .11, 0), (.07, .07, 0)], .008, 'glaze', 7, n=12, tint=CREAM)
         [k.lathe([(0, .24), (.07, .24), (.075, .28), (.07, .32), (0, .32)], 'embroidery', 14, t, squash=lambda P: P * [1.3, 1, 1]) if False else None for t in (ROSE,)]; basket(k, (-.17, .24, .02), .14, .14, 'wool', handle=False); pot(k, (.2, .24, .02), .07, .10, SKY, 'trail', size=.6)
@@ -367,13 +367,13 @@ def armchair(k, p, yaw, tint):
 
 def desk(k):
     with k.at((.05, F, 3.72), yaw=180):                                              # she faces the window
-        W = 1.35; k.board((-W / 2 - .04, .745, 0), (W / 2 + .04, .745, 0), .62, .05, 'wood', wear=1.7, tint=LIVE, cross=4)
+        W = 1.35; k.board((-W / 2 - .04, .745, 0), (W / 2 + .04, .745, 0), .62, .05, 'wood', wear=1.7, tint=LIVE, cross=4, round=(.16, .16))
         for sx in (-1, 1): k.block((sx * .48, .40, 0), (.34, .62, .52), 'walnut', along=1, wear=.9, cross=2); [k.board((sx * .48 - .15, .60 - r_ * .19, .265), (sx * .48 + .15, .60 - r_ * .19, .265), .17, .03, 'wood', up=(0, 0, 1), wear=1.3, step=.09) for r_ in range(3)]; [k.ball((sx * .48, .60 - r_ * .19, .29), .015, 'metal', 1, BRASS) for r_ in range(3)]; k.block((sx * .48, .05, 0), (.36, .10, .54), 'wood', wear=1.3, tint=LIVE)
         y = .772; openbook(k, (.02, y, .10), 180 + 180, .9); stack(k, (-.52, y, -.10), 4, .22); jar(k, (.55, y, -.16), .05, .11, TEAL, 'open'); a_ = np.arange(7) * 2.4
         for i in range(6): t = i * 1.05; k.leaves([(.55, y + .10, -.16)], [(np.cos(t) * .35, 1, np.sin(t) * .35)], [(np.cos(t), -.35, np.sin(t))], .24, .045, [CREAM, SKY, ROSE, SAGE, LILAC, HONEY][i], 'petal', bend=.12, rows=4, sway=.05)
         with k.at((.10, y + .045, .12), yaw=20):
             with k.group('Quill2', (0, 0, 0)): quill(k, ROSE)
-        candle(k, (.34, y, -.18), .15, .026, dish=BRASS); mushroom(k, (-.34, y, -.20), .22, .10, tint=hexc('ffdfae'), glow=.9, spots=False); k.lamp((-.34, y + .18, -.12), (1, .74, .45), 7, size=.08)
+        candle(k, (.34, y, -.18), .15, .026, dish=BRASS); mushroom(k, (-.34, y, -.20), .22, .10, tint=hexc('ffdfae'), glow=.55, spots=False); k.lamp((-.34, y + .18, -.12), (1, .74, .45), 4, size=.08)
         for i in range(5): k.board((-.28 + .02 * i, y + .002 + .002 * i, .12 + .01 * i), (-.14 + .02 * i, y + .002 + .002 * i, .14 - .01 * i), .19, .0025, 'parchment', wear=.3, r=.001, step=.05, cross=1)
         k.box((-W / 2, 0, -.30), (W / 2, .78, .32))
     with k.at((.02, F, 2.98), yaw=6):                                                # chair of bent branches

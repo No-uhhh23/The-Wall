@@ -94,7 +94,7 @@ func _physics_process(delta: float) -> void:
 	# street, or the one who leads the tour would be gone for good.
 	if body.is_on_floor():
 		_floor_y = body.global_position.y
-	elif body.global_position.y < _floor_y - 6.0 and _moving:
+	elif _floor_y != INF and body.global_position.y < _floor_y - 6.0 and _moving:      # INF: hasn't stood anywhere yet
 		place(_final if _leading == null else _target)
 		_floor_y = INF
 	if not _moving:
@@ -186,6 +186,7 @@ func _free(space: PhysicsDirectSpaceState3D, from: Vector3, d: Vector3, reach: f
 	for h in [0.45, 1.3]:
 		var q := PhysicsRayQueryParameters3D.create(from + Vector3(0, h, 0), from + Vector3(0, h, 0) + d * (reach + 0.4))
 		q.exclude = exclude
+		q.collision_mask &= ~TownDoor.LAYER      # a shut door opens for them (DoorKeeper)
 		if not space.intersect_ray(q).is_empty():
 			return false
 	return true

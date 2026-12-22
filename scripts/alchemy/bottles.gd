@@ -29,6 +29,7 @@ const SHAPES := {
 }
 const WALL := 0.0026     # how thick the glass is
 const AROUND := 40
+const WAX := Vector3(0.24, -0.2, 1.8)     # the cap: how far past the lip, how high it is widest, how tall above that
 
 static var _meshes := {}
 static var _mats := {}
@@ -118,6 +119,14 @@ static func set_slosh(b: Node3D, amount: float) -> void:
 	((b.get_node("Brew") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("slosh", amount)
 
 
+## Bright-edged glass, for an empty bottle that has to be seen against others.
+static func set_shown(b: Node3D, on: bool) -> void:
+	var glass: MeshInstance3D = b.get_node("Glass")
+	for i in glass.mesh.get_surface_count():
+		if glass.mesh.surface_get_material(i) == _mat("glass"):
+			glass.set_surface_override_material(i, _mat("glass_shown") if on else null)
+
+
 static func set_glow(b: Node3D, amount: float) -> void:
 	((b.get_node("Brew") as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("glow", amount)
 
@@ -142,7 +151,16 @@ static func set_quality(b: Node3D, q: int) -> void:
 	var slim := width_at(shape, float(SHAPES[shape].p[-3][1]) * 0.01 - 0.004) * 100.0
 	if q >= 1:      # dipped in wax: snug over the lip, with runs down the neck
 		var wide := float(SHAPES[shape].p[-2][0])
-		var wax := [_grid(_thin(_curve([[slim + 0.05, throat + 0.35], [wide + 0.14, throat + 0.85], [wide + 0.20, -0.35], [n * 1.02, 0.35], [n * 0.90, 0.85], [n * 0.72, 1.35], [n * 0.36, 1.52], [0, 1.55]], 6), 0.02), 32)]
+		var dome := PackedVector2Array()      # a soft round cap, a little lumpy, as the wax sets
+		for k in 9:
+			var u := PI / 2 * k / 9.0
+			dome.append(Vector2(lerpf(slim + 0.05, wide + WAX.x, sin(u)), lerpf(WAX.y, throat + 0.3, cos(u))))
+		for k in 17:
+			dome.append(_dome(wide + WAX.x, PI / 2 * k / 16.0))
+		var lumps := func(at: Vector3, a: float) -> Vector3: 
+			var k := 1.0 + 0.022 * sin(3.0 * a + 1.0) + 0.012 * sin(5.0 * a)
+			return Vector3(at.x * k, at.y, at.z * k)
+		var wax := [_grid(_thin(dome, 0.01), 36, lumps)]
 		for k in 5:
 			var a := k * 1.31 + 0.5
 			var long: float = [1.7, 0.7, 1.2, 0.5, 2.1][k]
@@ -167,11 +185,19 @@ static func set_quality(b: Node3D, q: int) -> void:
 		var star := MeshInstance3D.new()
 		star.mesh = _star()
 		star.material_override = _mat("gold")
-		var out := Vector3(0, 0.42, 0.91).normalized()      # face forward and a little up, one point on top
-		var tip := Vector3(0, 0.91, -0.42).normalized()
-		star.transform = Transform3D(Basis(tip, out, tip.cross(out)).scaled(Vector3.ONE * neck * 0.62), Vector3(0, 0.0062, neck * 0.90))
+		var wide := float(SHAPES[shape].p[-2][0]) + WAX.x
+		var on := _dome(wide, 0.62)
+		var up := _dome(wide, 0.63) - _dome(wide, 0.61)
+		var tip := Vector3(0, up.y, up.x).normalized()      # flat on the wax, one point on top
+		var out := Vector3(0, -up.x, up.y).normalized()
+		star.transform = Transform3D(Basis(tip, out, tip.cross(out)).scaled(Vector3.ONE * neck * 0.62), Vector3(0, on.y, on.x) * 0.01)
 		star.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		top.add_child(star)
+
+
+## The wax cap over a lip that, with its wax, is `wide`: from its widest (0) to its top (PI / 2).
+static func _dome(wide: float, a: float) -> Vector2:
+	return Vector2(wide * pow(maxf(cos(a), 0.0), 0.88), WAX.y + WAX.z * pow(sin(a), 0.88))
 
 
 static func _mat(key: String) -> Material:
@@ -182,6 +208,10 @@ static func _mat(key: String) -> Material:
 		"glass":
 			m = ShaderMaterial.new()
 			m.shader = GLASS
+		"glass_shown":
+			m = ShaderMaterial.new()
+			m.shader = GLASS
+			m.set_shader_parameter("shown", 1.0)
 		"cork":
 			m = ArtStyle.toon(Color(0.72, 0.54, 0.35), {"paint_scale": 90.0, "paint_strength": 0.3})
 		"gold":
