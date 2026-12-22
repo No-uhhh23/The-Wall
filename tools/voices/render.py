@@ -3,6 +3,7 @@ person's own neural voice (Kokoro-82M, Apache 2.0, runs offline).
 
     python tools/voices/render.py              # render what's missing
     python tools/voices/render.py --voice kes --force   # redo one person
+    python tools/voices/render.py --hums       # redo every "Hm.", "Mm.", "Hrm."
     python tools/voices/render.py --prune      # also delete clips no longer used
 
 Reads tools/voices/lines.tsv (from dump_lines.gd) and the game's
@@ -12,7 +13,7 @@ audio/voices/<voice>.vpack (tools/voices/pack.py: the game reads the packs).
 Change a person's sound in CAST below, then rerun with --voice <them> --force.
 
 Needs the Kokoro model next to the venv (see KOKORO_DIR):
-    python -m venv venv && venv/Scripts/pip install kokoro-onnx soundfile
+    python -m venv venv && venv/Scripts/pip install kokoro-onnx soundfile pyworld "setuptools<81"
     kokoro-v1.0.onnx and voices-v1.0.bin from
     https://github.com/thewh1teagle/kokoro-onnx/releases (model-files-v1.0)
 """
@@ -22,6 +23,8 @@ import os
 import re
 import sys
 from concurrent.futures import ProcessPoolExecutor, as_completed
+
+from hum import is_hum
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BANK = os.path.join(ROOT, "audio", "voices")
@@ -72,8 +75,11 @@ TAIL = int(0.16 * SR)   # and after: the breath between sentences
 def say_as(text):
     """Spellings the voice reads better. The bank key stays the written line."""
     t = text
-    t = re.sub(r"\bHm+\b", "Hmm", t)
-    t = re.sub(r"\bMm+\b", "Mmm", t)
+    # Without a vowel these are read out as letters ("em em"). A sentence that
+    # is nothing but a hum never gets here: see hum.py.
+    t = re.sub(r"\b(Hm+|Mm+|Hrm+)\b", "Hmm", t, flags=re.I)
+    t = re.sub(r"\bgrr+\b", "gurr", t, flags=re.I)
+    t = re.sub(r"\bshh+\b", "shush", t, flags=re.I)
     t = re.sub(r"^\.\.\.\s*", "", t)
     t = t.replace("...", "\u2026")
     return t
@@ -105,11 +111,26 @@ def _style(blend):
     return s / sum(blend.values())
 
 
+_carriers = {}
+
+
+def _hum(voice, text):
+    import hum
+    if voice not in _carriers:
+        blend, speed, lang = CAST[voice]
+        _carriers[voice] = _k.create(hum.CARRIER, voice=_style(blend), speed=speed, lang=lang)
+    speech, sr = _carriers[voice]
+    return hum.hum(text, speech, sr), sr
+
+
 def _render(voice, fname, text):
     import numpy as np
     import soundfile as sf
-    blend, speed, lang = CAST[voice]
-    audio, sr = _k.create(say_as(text), voice=_style(blend), speed=speed, lang=lang)
+    if is_hum(text):
+        audio, sr = _hum(voice, text)
+    else:
+        blend, speed, lang = CAST[voice]
+        audio, sr = _k.create(say_as(text), voice=_style(blend), speed=speed, lang=lang)
     a = np.asarray(audio, dtype=np.float32)
     # Trim the model's own silence, then add our fixed lead and breath.
     loud = np.where(np.abs(a) > 0.01)[0]
@@ -146,6 +167,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--voice", help="only this person (a CAST key)")
     ap.add_argument("--force", action="store_true", help="render again even if the clip exists")
+    ap.add_argument("--hums", action="store_true", help="render every hum again")
     ap.add_argument("--prune", action="store_true", help="delete clips no longer in any list")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--workers", type=int, default=max(1, min(4, (os.cpu_count() or 4) // 4)))
@@ -160,7 +182,7 @@ def main():
     rows.update(read_rows(MISSING))
     todo = [(v, f, t) for (v, f), t in sorted(rows.items())
             if (not args.voice or v == args.voice)
-            and (args.force or not (os.path.exists(os.path.join(BANK, v, f + ".ogg")) or f in packed.get(v, ())))]
+            and (args.force or (args.hums and is_hum(t)) or not (os.path.exists(os.path.join(BANK, v, f + ".ogg")) or f in packed.get(v, ())))]
     if args.limit:
         todo = todo[: args.limit]
     print(f"{len(rows)} sentences known, {len(todo)} to render with {args.workers} workers", flush=True)

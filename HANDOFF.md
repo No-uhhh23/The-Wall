@@ -2113,6 +2113,9 @@ aurel, vesper) has entries too, for voices and opinions.
   2. `python tools/voices/render.py` (renders what's missing, including voice_missing.tsv;
      `--voice kes --force` redoes one person after changing CAST in that file),
   3. `godot --headless --path . --import`.
+  Hums (Dec 22, Noah: "hmmm" was read as the letter m): a sentence that is only "Hm.", "Mm.", "Hrm." is
+  made by tools/voices/hum.py (the person's own closed-mouth m, held; needs pyworld), not by Kokoro.
+  `render.py --hums` redoes them all. Any other word with no vowel is spelled out by Kokoro: respell it in `say_as`.
   Strangers (not on the roster) get one of six stranger voices picked from their name.
   "murmur" =
   synthesized babble per person (formants, pitch, speed, breath, gravel); "off". Every
