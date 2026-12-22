@@ -42,6 +42,7 @@ var is_lily := false
 ## and while `seated` the legs straddle the mount instead of walking.
 var seat_height: float = 0.0
 var seated: bool = false
+var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
 var seat_pitch: float = 0.0
 

@@ -31,6 +31,9 @@ var gallop_speed := 14.0
 ## Read by Mount.
 var seat_y := 1.3
 var half_size := Vector3(0.4, 0.8, 1.0)
+## Half the width of the hindquarters, metres before size, measured off the sculpts;
+## a rider's clothes hang over them.
+const RUMP := {"kirin": 0.27, "wolf": 0.27, "ram": 0.32, "griffin": 0.30, "drake": 0.34, "lizard": 0.56, "ray": 0.6}
 var saddle_point := Vector3.ZERO   # in rig space, before scale
 
 var look: Dictionary
@@ -494,6 +497,8 @@ func _finish(delta: float) -> void:
 
 ## Who holds the reins (their look), or null. Only a ray's reins follow the hands.
 func held_by(look: Node3D) -> void:
+	if look:
+		look.seat_width = float(RUMP.get(kind, 0.3)) * size
 	if _ray:
 		_ray.hands = [look.get_slot("hand_l"), look.get_slot("hand_r")] if look else []
 

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Pictures of a mount from several sides and through its stride.
 ##   -- --out=<dir> --id=courser [--speed=8] [--views=side,front,back,three,head,top]
-##   --rider=1 seats a rider, --fly=1 flies, --far=1.4 stands further back
+##   --rider=1 seats a rider (--wear=garb:metal:male or a set: outrider:metal:female), --fly=1 flies, --far=1.4 stands further back
 
 const Motions := preload("res://tests/cloth_motions.gd")
 
@@ -10,7 +10,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	var o := {"out": "user://", "id": "courser", "views": "side,three,front,back,head", "speeds": "0", "rider": "0", "fly": "0", "far": "1"}
+	var o := {"out": "user://", "id": "courser", "views": "side,three,front,back,head", "speeds": "0", "rider": "0", "wear": "garb:metal:male", "fly": "0", "far": "1"}
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=")
 		if kv.size() == 2:
@@ -38,6 +38,7 @@ func _run() -> void:
 	var VIEWS := {"side": [Vector3(6.2, 1.5, -0.1), Vector3(0, 1.2, -0.1)], "three": [Vector3(3.7, 2.1, -4.6), Vector3(0, 1.15, -0.2)],
 		"front": [Vector3(0.7, 1.7, -6.2), Vector3(0, 1.2, 0)], "back": [Vector3(-3.4, 2.3, 4.8), Vector3(0, 1.1, 0)],
 		"head": [Vector3(1.75, 2.05, -2.3), Vector3(0, 1.98, -1.02)], "top": [Vector3(0.6, 6.5, 0.9), Vector3(0, 1, 0)],
+		"behind": [Vector3(0.9, 3.0, 4.2), Vector3(0, 1.2, 0.2)], "flank": [Vector3(4.2, 2.6, 2.6), Vector3(0, 1.2, 0.2)],
 		"girth": [Vector3(3.2, 0.5, 1.2), Vector3(0, 0.95, 0.0)],
 		"legs": [Vector3(2.6, 0.7, -1.5), Vector3(0, 0.55, 0)]}
 	for id: String in String(o.id).split(","):
@@ -46,7 +47,7 @@ func _run() -> void:
 		rig.setup(load("res://scripts/mounts/mount_catalog.gd").get_mount(id).look)
 		var rider: Adventurer = null
 		if o.rider == "1":
-			rider = Motions.person(Motions.world(w), "garb:metal:male", "ride")
+			rider = Motions.person(Motions.world(w), o.wear, "ride")
 			for f in 40:
 				Motions.drive(rider, "ride", f)
 				rider.look.seat_height = rig.seat_y + 0.05 - float(rider.look._d.hip_y)
@@ -66,6 +67,12 @@ func _run() -> void:
 				cam.look_at(VIEWS[v][1])
 				for k in shots:
 					rig.move_speed = float(sp)
+					if rider:      # the clothes as that speed blows them back
+						var cloth: Node = rider.look.get_node("ClothDriver")
+						cloth.lean = (Vector3.BACK * float(sp) * cloth.DRAG).limit_length(cloth.MOST)
+						cloth.hem = cloth.lean * 1.12
+						cloth._vel = Vector3.FORWARD * float(sp)
+						cloth.apply(2)
 					for i in 120 if k == 0 else 1:
 						rig.set_process(false)
 						rig._process(0.033)
