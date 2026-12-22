@@ -3714,6 +3714,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People who fight with a plain kind of weapon (`WeaponData.make("sword")`) show a real one through `Equipment.carry` (list: `CARRIED`). It
   is only for show: their combat numbers don't change.
 - Swimming: `CharacterLook._pose_swim`. Pictures: `tests/swim_shots.gd`.
+- The dead lie on the ground they fell on: `GroundRest` (`scripts/combat/ground_rest.gd`) fits a plane under the body, tilts it, lets it slide on
+  steep ground and stop at obstacles; made by `Mob._die` and `Combatant._on_died`, and `LootBag.follow` keeps the loot and ring with it. Checks:
+  `tests/rest_test.gd` (every monster, 0-50 degrees), pictures on real slopes: `tests/rest_shots.gd`. Left: the Rootwarden dies propped on its long arms.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
