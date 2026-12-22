@@ -165,12 +165,13 @@ func beacon() -> void:
 	await Pace.rest("monument: beacon")
 	_piece("mound", Transform3D(Basis().scaled(Vector3(25, 22, 25)), Vector3(0, 1, 0)), rock_material())
 	var m := Masonry.new(71)
-	CrystalCluster._grand(m, Transform3D(Basis(), Vector3(0, 0, 0)), 10.5, 268.0, 7)
-	for k in 6:
-		await Pace.rest("monument: beacon")
-		var a := TAU * k / 6.0 + m.rng.randf_range(-0.3, 0.3)
-		var l := m.rng.randf_range(44.0, 112.0)
-		CrystalCluster._grand(m, Transform3D(m._lean(a, m.rng.randf_range(0.10, 0.34)), Vector3(cos(a) * 8.0, -2, sin(a) * 8.0)), l * 0.062, l, m.rng.randi_range(5, 7))
+	await Pace.on_worker(func() -> void:   # pure geometry: off the main thread
+		CrystalCluster._grand(m, Transform3D(Basis(), Vector3(0, 0, 0)), 10.5, 268.0, 7)
+		for k in 6:
+			var a := TAU * k / 6.0 + m.rng.randf_range(-0.3, 0.3)
+			var l := m.rng.randf_range(44.0, 112.0)
+			CrystalCluster._grand(m, Transform3D(m._lean(a, m.rng.randf_range(0.10, 0.34)), Vector3(cos(a) * 8.0, -2, sin(a) * 8.0)), l * 0.062, l, m.rng.randi_range(5, 7)),
+			"monument: beacon crystal", false, root.get_instance_id())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/shaders/crystal.gdshader")
 	mat.set_shader_parameter("glow", 1.5)
@@ -222,9 +223,11 @@ func _beacon_foot() -> void:
 		BeyondRocks._stone(rubble, dice, 3 if s > 0.8 else 2, dice.randi() % 3 as BeyondRocks.Cut, Transform3D(Basis.from_euler(Vector3(dice.randfn(0, 0.3), dice.randf() * TAU, dice.randfn(0, 0.3))).scaled_local(Vector3(s, s * dice.randf_range(0.5, 0.8), s * dice.randf_range(0.7, 1.0))), at))
 		if k % 20 == 0:
 			await Pace.rest("monument: beacon foot")
+	var made: Array = [null]
+	await Pace.on_worker(func() -> void: made[0] = rubble.commit(null, true), "monument: rubble lods", false, root.get_instance_id())
 	var mi := MeshInstance3D.new()
 	mi.name = "Rubble"
-	mi.mesh = rubble.commit(null, true)
+	mi.mesh = made[0]
 	mi.material_override = BeyondRocks.material("boulder")
 	mi.visibility_range_end = 260.0
 	root.add_child(mi)
@@ -241,7 +244,9 @@ func _beacon_foot() -> void:
 		CrystalCluster.grow(young, Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), dice.randf_range(0.0, 0.45)), at), h, dice.randf())
 	var crystals := MeshInstance3D.new()
 	crystals.name = "YoungCrystals"
-	crystals.mesh = CrystalCluster._mesh(young)
+	var lods: Array = [null]
+	await Pace.on_worker(func() -> void: lods[0] = CrystalCluster._mesh(young), "monument: young crystal lods", false, root.get_instance_id())
+	crystals.mesh = lods[0]
 	crystals.material_override = CrystalCluster.material("blue", 1.1)
 	root.add_child(crystals)
 	# pilgrims walk round it
