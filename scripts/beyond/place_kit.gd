@@ -293,7 +293,7 @@ func _sawn(m: TownMesh, p: Vector3, out: Vector3, r: float, sides: int) -> void:
 
 
 ## A pole or beam as it grew: a little crooked, thinner at one end, sawn ends.
-func pole(a: Vector3, b: Vector3, r0: float, r1 := -1.0, mat := "boards_grey", into: TownMesh = null, sides := 8, crook := 0.03) -> void:
+func pole(a: Vector3, b: Vector3, r0: float, r1 := -1.0, mat := "pole_grey", into: TownMesh = null, sides := 8, crook := 0.03) -> void:
 	var m := into if into else tm
 	r1 = r0 * 0.85 if r1 < 0.0 else r1
 	var l := a.distance_to(b)
@@ -438,7 +438,7 @@ func roof(w: float, d: float, eave: float, rise: float, over: float, mat: String
 				tm.quad(spot.call(x0, q / 3.0, side, -0.03), spot.call(x1, q / 3.0, side, -0.03), spot.call(x1, (q + 1) / 3.0, side, -0.03), spot.call(x0, (q + 1) / 3.0, side, -0.03), "wood_dark", [], [-norm, -norm, -norm, -norm])
 		for k in maxi(3, int(w / 1.3)) + 1:
 			var x := lerpf(-hw + 0.12, hw - 0.12, float(k) / maxi(3, int(w / 1.3)))
-			pole(spot.call(x, 0.02, side, -0.13), spot.call(x, 1.0, side, -0.13), 0.075, 0.06, "boards_grey", null, 6, 0.012)
+			pole(spot.call(x, 0.02, side, -0.13), spot.call(x, 1.0, side, -0.13), 0.075, 0.06, "pole_grey", null, 6, 0.012)
 		var hull := ConvexPolygonShape3D.new()
 		hull.points = PackedVector3Array([spot.call(-hw, 0.0, side, 0.1), spot.call(hw, 0.0, side, 0.1), spot.call(-hw, 1.0, side, 0.1), spot.call(hw, 1.0, side, 0.1),
 			spot.call(-hw, 0.0, side, -0.1), spot.call(hw, 0.0, side, -0.1), spot.call(-hw, 1.0, side, -0.1), spot.call(hw, 1.0, side, -0.1)])
@@ -456,7 +456,7 @@ func roof(w: float, d: float, eave: float, rise: float, over: float, mat: String
 		tm.tube(pts, rad, mat if thatch else "timber_old", 8)
 		if thatch:      # hazel rods pinned over it
 			for sx: float in [-0.6, 0.6]:
-				tm.tube(pts.map(func(p: Vector3) -> Vector3: return p + Vector3(0, 0.12, sx * 0.3)), rad.map(func(_r: float) -> float: return 0.022), "boards_grey", 4)
+				tm.tube(pts.map(func(p: Vector3) -> Vector3: return p + Vector3(0, 0.12, sx * 0.3)), rad.map(func(_r: float) -> float: return 0.022), "pole_grey", 4)
 
 
 ## The height of roof()'s underside at (x, z): for gable boards.
@@ -482,11 +482,11 @@ func lashing(p: Vector3, axis: Vector3, r: float) -> void:
 func ladder(a: Vector3, b: Vector3, w := 0.55) -> void:
 	var side := (b - a).cross(Vector3.UP).normalized() * w * 0.5
 	for s: float in [-1.0, 1.0]:
-		pole(a + side * s, b + side * s * 0.85, 0.05, 0.04, "boards_grey", null, 6, 0.01)
+		pole(a + side * s, b + side * s * 0.85, 0.05, 0.04, "pole_grey", null, 6, 0.01)
 	var n := int(a.distance_to(b) / 0.36)
 	for k in range(1, n):
 		var p := a.lerp(b, float(k) / n)
-		pole(p - side * 1.12, p + side * 1.12, 0.028, 0.026, "boards_grey", fine, 5, 0.02)
+		pole(p - side * 1.12, p + side * 1.12, 0.028, 0.026, "pole_grey", fine, 5, 0.02)
 	var s := BoxShape3D.new()
 	s.size = Vector3(w + 0.3, a.distance_to(b), 0.14)
 	var y := (b - a).normalized()
@@ -499,7 +499,7 @@ func fence(points: Array, lost := 0.18) -> void:
 	for k in points.size():
 		var p := _at(points[k].x, points[k].z)
 		var lean := Vector3(rng.randfn(0, 0.07), 0, rng.randfn(0, 0.07))
-		pole(p - Vector3(0, 0.35, 0), p + Vector3(0, rng.randf_range(1.15, 1.4), 0) + lean, 0.1, 0.075, "boards_grey", null, 6)
+		pole(p - Vector3(0, 0.35, 0), p + Vector3(0, rng.randf_range(1.15, 1.4), 0) + lean, 0.1, 0.075, "pole_grey", null, 6)
 		if k == points.size() - 1:
 			break
 		var q := _at(points[k + 1].x, points[k + 1].z)
@@ -507,9 +507,9 @@ func fence(points: Array, lost := 0.18) -> void:
 		for hy: float in [0.45, 0.95]:
 			if rng.randf() < lost:
 				if rng.randf() < 0.6:
-					pole(p + Vector3(0, hy * 0.8, 0) + out, q.lerp(p, 0.15) + out * 3.0 + Vector3(0, 0.07, 0), 0.055, 0.045, "boards_grey", null, 5)
+					pole(p + Vector3(0, hy * 0.8, 0) + out, q.lerp(p, 0.15) + out * 3.0 + Vector3(0, 0.07, 0), 0.055, 0.045, "pole_grey", null, 5)
 				continue
-			pole(p + Vector3(0, hy + rng.randfn(0, 0.04), 0) + out - (q - p).normalized() * 0.2, q + Vector3(0, hy + rng.randfn(0, 0.04), 0) + out + (q - p).normalized() * 0.2, 0.06, 0.05, "boards_grey", null, 6)
+			pole(p + Vector3(0, hy + rng.randfn(0, 0.04), 0) + out - (q - p).normalized() * 0.2, q + Vector3(0, hy + rng.randfn(0, 0.04), 0) + out + (q - p).normalized() * 0.2, 0.06, 0.05, "pole_grey", null, 6)
 		var s := BoxShape3D.new()
 		var d := q - p
 		s.size = Vector3(0.2, 1.2, d.length())
@@ -550,7 +550,7 @@ func campfire(p: Vector3, lit := true) -> void:
 	tm.blob(p + Vector3(0, 0.02, 0), Vector3(0.72, 0.09, 0.72), "coal", 12, 4)
 	for k in 6:
 		var a := TAU * k / 6.0 + rng.randfn(0, 0.2)
-		pole(p + Vector3(cos(a), 0.08, sin(a)) * 0.68, p + Vector3(cos(a + 0.5) * 0.12, 0.42 if lit else 0.2, sin(a + 0.5) * 0.12), 0.07, 0.05, "coal" if k % 2 else "boards_grey", null, 7, 0.06)
+		pole(p + Vector3(cos(a), 0.08, sin(a)) * 0.68, p + Vector3(cos(a + 0.5) * 0.12, 0.42 if lit else 0.2, sin(a + 0.5) * 0.12), 0.07, 0.05, "coal" if k % 2 else "pole_grey", null, 7, 0.06)
 	if lit:
 		tm.flame(p + Vector3(0, 0.12, 0), 1.3, 1.45)
 		lights.append([p + Vector3(0, 1.2, 0), Color(1.0, 0.62, 0.3), 9.0, 2.2])
@@ -584,7 +584,7 @@ func trunk(a: Vector3, b: Vector3, r: float, taper := 0.9, into: TownMesh = null
 func lantern_on(p: Vector3, reach: Vector3, h: float, glow := "lantern", colour := Color(1.0, 0.7, 0.4)) -> void:
 	var top := p + Vector3(rng.randfn(0, 0.05), h, rng.randfn(0, 0.05))
 	pole(p - Vector3(0, 0.4, 0), top, 0.085, 0.06)
-	pole(top + Vector3(0, -0.25, 0) - reach * 0.15, top + reach + Vector3(0, -0.12, 0), 0.05, 0.04, "boards_grey", null, 6)
+	pole(top + Vector3(0, -0.25, 0) - reach * 0.15, top + reach + Vector3(0, -0.12, 0), 0.05, 0.04, "pole_grey", null, 6)
 	lashing(top + Vector3(0, -0.24, 0), Vector3.UP, 0.085)
 	var hang := top + reach * 0.92 + Vector3(0, -0.16, 0)
 	fine.tube([hang + Vector3(0, 0.02, 0), hang + Vector3(0, -0.22, 0)], [0.012, 0.012], "iron", 4)

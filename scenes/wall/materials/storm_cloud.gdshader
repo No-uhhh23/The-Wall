@@ -18,6 +18,7 @@ uniform float crest = 1150.0;
 uniform float overhang = 135.0;
 uniform float flat_half = 330.0;
 uniform float half_extent = 1250.0;
+uniform float end_fade = 0.8;           // where along its length the bank starts to thin out
 
 uniform int steps = 32;
 uniform int full_light = 1;
@@ -61,7 +62,7 @@ float bank(vec3 p) {
 	float dy = p.y - mid;
 	float oy = dy / (dy > 0.0 ? crest * 0.23 : crest * (0.2 + 0.2 * tb.g));
 	float oz = (out_d - 40.0) / (out_d > 40.0 ? 230.0 + 130.0 * tb.b : 260.0);
-	return 1.0 - sqrt(oy * oy + oz * oz) - smoothstep(0.8, 1.0, abs(p.x) / half_extent);
+	return 1.0 - sqrt(oy * oy + oz * oz) - smoothstep(end_fade, 1.0, abs(p.x) / half_extent);
 }
 
 float billows(vec3 p, float e) {

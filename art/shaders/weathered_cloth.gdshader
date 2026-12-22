@@ -17,13 +17,13 @@ void vertex() {
 void fragment() {
 	vec3 a = abs(v_n);
 	// across the cloth and down it, whichever way it hangs
-	vec2 q = a.x > a.z ? vec2(v_p.z, v_p.y * 1.0 + v_p.x * 0.6) : vec2(v_p.x, v_p.y + v_p.z * 0.6);
+	vec2 q = a.x > a.z ? vec2(v_p.z, v_p.y) : vec2(v_p.x, v_p.y);
 	if (a.y > 0.92) {
 		q = v_p.xz;
 	}
 	vec4 big = texture(noise_tex, q * 0.17);
 	vec4 mid = texture(noise_tex, q * vec2(0.9, 0.35) + big.rg * 0.2);
-	float runs = texture(noise_tex, vec2(q.x * 1.3, q.y * 0.08)).b;
+	float runs = texture(noise_tex, vec2(q.x * 0.7, q.y * 0.06)).b;
 	float weave = sin(q.x * 900.0) * sin(q.y * 900.0);
 	weave *= 1.0 - smoothstep(0.0008, 0.0025, fwidth(q.x) + fwidth(q.y));
 	float along = abs(fract(q.x / 0.86 + big.g * 0.06) - 0.5) * 0.86;
@@ -31,7 +31,7 @@ void fragment() {
 	float grey = dot(dye, vec3(0.3, 0.5, 0.2));
 	vec3 c = mix(dye, vec3(grey), 0.22) * 0.72;
 	c = mix(c, mix(c, vec3(0.52, 0.45, 0.36), 0.42), smoothstep(0.45, 0.75, big.r * 0.6 + mid.g * 0.4));       // bleached
-	c *= 1.0 - 0.42 * smoothstep(0.52, 0.74, runs) * (0.4 + big.b);      // rain
+	c *= 1.0 - 0.24 * smoothstep(0.48, 0.80, runs) * (0.4 + big.b);      // rain
 	c *= 0.86 + 0.28 * mid.r;
 	c *= 1.0 + weave * 0.14;
 	c *= 1.0 - seam * 0.38;

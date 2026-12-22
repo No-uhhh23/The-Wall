@@ -431,9 +431,17 @@ vec3 pat_thatch(vec2 uv) {
 }
 
 vec3 pat_rings(vec2 uv) {
-	float r = length(fract(uv / tile_size.x) - 0.5) * tile_size.x;
-	float rings = sin(r * 90.0) * 0.5 + 0.5;
-	return vec3(0.9 + 0.1 * rings, 0.5, rings);
+	// growth rings round the pith (UV 0), uneven like the years were, and a few
+	// drying checks running out from it
+	float r = length(uv);
+	float a = atan(uv.y, uv.x);
+	r += (sn_noise(uv * 7.0) - 0.5) * 0.03 + (sn_noise(vec2(a * 1.6, 3.0)) - 0.5) * r * 0.12;
+	float years = r * 42.0 + sn_noise(vec2(r * 31.0, 1.7)) * 1.6;
+	float fine = 1.0 - smoothstep(0.18, 0.6, fwidth(years));
+	float rings = mix(0.55, smoothstep(0.1, 0.75, fract(years)) * (1.0 - smoothstep(0.86, 1.0, fract(years))), fine);
+	float ray = abs(fract(a * 0.95 + (sn_noise(uv * 11.0) - 0.5) * 0.12) - 0.5) * r;
+	float split = (1.0 - smoothstep(0.0, 0.004 + fwidth(r), ray)) * step(0.55, sn_noise(vec2(floor(a * 0.95) * 5.1, 9.0))) * smoothstep(0.02, 0.08, r);
+	return vec3(0.9 + 0.1 * rings - split * 0.5, 0.5, rings * (1.0 - 0.8 * split));
 }
 
 vec3 eval_pattern(vec2 uv) {

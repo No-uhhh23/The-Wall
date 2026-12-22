@@ -151,9 +151,9 @@ func _corbel(xf: Transform3D) -> void:
 
 func _flag(p: Vector3) -> void:
 	var top := p + Vector3(rng.randfn(0, 0.15), 4.6, rng.randfn(0, 0.15))
-	pole(p, top, 0.07, 0.045, "boards_grey", null, 6)
+	pole(p, top, 0.07, 0.045, "pole_grey", null, 6)
 	var d := Vector3(1, 0, 0).rotated(Vector3.UP, rng.randf() * TAU)
-	pole(top + Vector3(0, -0.15, 0) - d * 0.15, top + Vector3(0, -0.1, 0) + d * 1.5, 0.03, 0.025, "boards_grey", null, 5)
+	pole(top + Vector3(0, -0.15, 0) - d * 0.15, top + Vector3(0, -0.1, 0) + d * 1.5, 0.03, 0.025, "pole_grey", null, 5)
 	rag(top + Vector3(0, -0.16, 0) + d * 0.08, top + Vector3(0, -0.12, 0) + d * 1.4, 2.5, "old_" + String(look[3]), 0.35)
 
 
@@ -347,7 +347,7 @@ func _fort_ruin() -> void:
 	for k in 4:
 		var p := _at(rng.randf_range(-4.0, 7.0), rng.randf_range(-6.5, -2.8))
 		var tip := p + Vector3(rng.randfn(0, 0.5), 1.7, rng.randfn(0, 0.5))
-		pole(p - Vector3(0, 0.2, 0), tip, 0.022, 0.02, "boards_grey", fine, 5, 0.01)
+		pole(p - Vector3(0, 0.2, 0), tip, 0.022, 0.02, "pole_grey", fine, 5, 0.01)
 		if k == 0:
 			TownWares.helmet(fine, tip, rng.randf() * 360.0, "iron")
 	TownWares.round_shield(fine, _at(4.4, -1.9, 0.38), 160.0, look[3], 0.42, 24.0)
@@ -466,7 +466,7 @@ func _camp() -> void:
 	var apex := c + Vector3(0, 1.75, 0)
 	for k in 3:
 		var a := turn + k * TAU / 3.0
-		pole(_at(cos(a) * 1.15, sin(a) * 1.15, -0.05), apex + Vector3(-cos(a) * 0.12, 0.2, -sin(a) * 0.12), 0.04, 0.03, "boards_grey", null, 6)
+		pole(_at(cos(a) * 1.15, sin(a) * 1.15, -0.05), apex + Vector3(-cos(a) * 0.12, 0.2, -sin(a) * 0.12), 0.04, 0.03, "pole_grey", null, 6)
 	lashing(apex, Vector3.UP, 0.09)
 	fine.tube([apex, apex - Vector3(0, 0.62, 0)], [0.012, 0.012], "iron", 4)
 	tm.lathe(apex - Vector3(0, 0.98, 0), [Vector2(0, 0), Vector2(0.14, 0.02), Vector2(0.24, 0.14), Vector2(0.25, 0.26), Vector2(0.2, 0.34), Vector2(0.23, 0.38), Vector2(0.19, 0.36), Vector2(0.0, 0.3)], 14, "iron")
@@ -481,9 +481,9 @@ func _camp() -> void:
 	for e: Vector3 in [e0, e1]:
 		var x := Vector3(e.x, hi, e.z)
 		for sz: float in [-0.45, 0.45]:
-			pole(e + out * sz - Vector3(0, 0.15, 0), x + Vector3(0, 0.18, 0) - out * sz * 0.2, 0.05, 0.04, "boards_grey", null, 6)
+			pole(e + out * sz - Vector3(0, 0.15, 0), x + Vector3(0, 0.18, 0) - out * sz * 0.2, 0.05, 0.04, "pole_grey", null, 6)
 		lashing(x, Vector3.UP, 0.09)
-	pole(Vector3(e0.x, hi, e0.z) - side * 0.3, Vector3(e1.x, hi, e1.z) + side * 0.3, 0.05, 0.045, "boards_grey", null, 6)
+	pole(Vector3(e0.x, hi, e0.z) - side * 0.3, Vector3(e1.x, hi, e1.z) + side * 0.3, 0.05, 0.045, "pole_grey", null, 6)
 	for k in 3:
 		TownWares.pelt(tm, Vector3(mid.x, hi - 0.62, mid.z) + side * (k - 1) * 0.85, rad_to_deg(atan2(-out.x, -out.z)), ["fur", "fur_dark", "fur_pale"][(k + biome) % 3], 1.25, rng)
 	var la := turn + (tents + 0.5) * step
@@ -499,7 +499,7 @@ func _camp() -> void:
 		var l := rng.randf_range(1.6, 2.5)
 		var tip := p + o * l * 0.42 + Vector3(rng.randfn(0, 0.1), l * 0.85, rng.randfn(0, 0.1))
 		var w := rng.randf_range(0.07, 0.115)
-		tm.tube([p - o * 0.2 - Vector3(0, 0.4, 0), p.lerp(tip, 0.5), p.lerp(tip, 0.84), tip], [w, w * 0.95, w * 0.85, 0.008], "boards_grey", 7)
+		tm.tube([p - o * 0.2 - Vector3(0, 0.4, 0), p.lerp(tip, 0.5), p.lerp(tip, 0.84), tip], [w, w * 0.95, w * 0.85, 0.008], "pole_grey", 7)
 		if k % 9 == 2:
 			TownWares.skull(tm, tip - Vector3(0, 0.1, 0), rad_to_deg(atan2(o.x, o.z)), 1.1)
 
@@ -522,22 +522,22 @@ func _lookout(p: Vector3, yaw: float) -> void:
 		var a: Array = legs[e[0]]
 		var b: Array = legs[e[1]]
 		var up := rng.randf() < 0.5
-		pole((a[0] as Vector3).lerp(a[1], 0.12 if up else 0.62), (b[0] as Vector3).lerp(b[1], 0.62 if up else 0.12), 0.055, 0.045, "boards_grey", null, 6)
+		pole((a[0] as Vector3).lerp(a[1], 0.12 if up else 0.62), (b[0] as Vector3).lerp(b[1], 0.62 if up else 0.12), 0.055, 0.045, "pole_grey", null, 6)
 		for y: float in [0.76, 0.93]:
 			if e[0] == 3 and y > 0.9:
 				continue       # where the ladder comes over
 			var q0 := (a[0] as Vector3).lerp(a[1], y)
 			var q1 := (b[0] as Vector3).lerp(b[1], y)
 			var d := (q1 - q0).normalized() * 0.18
-			pole(q0 - d, q1 + d, 0.06, 0.05, "boards_grey", null, 6)
+			pole(q0 - d, q1 + d, 0.06, 0.05, "pole_grey", null, 6)
 			lashing(q0, Vector3.UP, 0.12)
 	_decking(-1.25, 1.25, H + 0.06, -1.3, 1.3)
 	_box_shape(Vector3(0, H, 0), Vector3(2.5, 0.14, 2.6))
 	ladder(Vector3(0.3, -0.3, 2.5), Vector3(0.3, H + 0.9, 1.25))
 	# a scrap of roof
-	pole(Vector3(-1.3, H + 1.95, -0.92), Vector3(1.3, H + 1.85, -0.92), 0.04, 0.035, "boards_grey", null, 6)
+	pole(Vector3(-1.3, H + 1.95, -0.92), Vector3(1.3, H + 1.85, -0.92), 0.04, 0.035, "pole_grey", null, 6)
 	for sx: float in [-1.0, 1.0]:
-		pole(Vector3(sx * 0.98, H + 1.2, -0.95), Vector3(sx * 1.05, H + 2.05, -0.92), 0.05, 0.04, "boards_grey", null, 6)
+		pole(Vector3(sx * 0.98, H + 1.2, -0.95), Vector3(sx * 1.05, H + 2.05, -0.92), 0.05, 0.04, "pole_grey", null, 6)
 	rag(Vector3(-1.2, H + 1.9, -0.9), Vector3(1.2, H + 1.8, -0.9), 1.1, "old_" + String(look[3]), 0.25)
 	TownFurniture.lantern(tm, Vector3(0.9, H + 1.1, 1.1), "lantern", 1.0)
 	fine.pop()
@@ -660,9 +660,9 @@ func _barn(p: Vector3, yaw: float) -> void:
 
 
 func _scarecrow(p: Vector3) -> void:
-	pole(p - Vector3(0, 0.4, 0), p + Vector3(0.08, 2.0, 0.02), 0.055, 0.05, "boards_grey", null, 6)
+	pole(p - Vector3(0, 0.4, 0), p + Vector3(0.08, 2.0, 0.02), 0.055, 0.05, "pole_grey", null, 6)
 	var sh := p + Vector3(0.05, 1.5, 0)
-	pole(sh - Vector3(0.95, 0.12, 0), sh + Vector3(0.95, 0.06, 0), 0.04, 0.03, "boards_grey", null, 6)
+	pole(sh - Vector3(0.95, 0.12, 0), sh + Vector3(0.95, 0.06, 0), 0.04, 0.03, "pole_grey", null, 6)
 	rag(sh + Vector3(-0.85, -0.06, 0.05), sh + Vector3(0.85, 0.08, 0.05), 0.95, "old_" + String(look[3]), 0.1)
 	tm.blob(sh + Vector3(0.0, 0.0, 0.02), Vector3(0.26, 0.36, 0.2), "sackcloth", 10, 6)
 	tm.blob(p + Vector3(0.1, 2.08, 0.02), Vector3(0.17, 0.21, 0.17), "sackcloth", 12, 7)
@@ -696,7 +696,7 @@ func _lumber_camp() -> void:
 		for z: float in [-1.8, 1.8]:      # stakes that hold it
 			for sx: float in [-1.0, 1.0]:
 				var x: float = sx * (rows[0] * r + 0.1)
-				pole(Vector3(x, -0.6, z), Vector3(x + sx * 0.1, 1.5, z), 0.07, 0.055, "boards_grey", null, 6)
+				pole(Vector3(x, -0.6, z), Vector3(x + sx * 0.1, 1.5, z), 0.07, 0.055, "pole_grey", null, 6)
 		_box_shape(Vector3(0, rows.size() * 0.33, 0), Vector3(rows[0] * r * 2.0, rows.size() * 0.66, 6.0))
 		if pile == 1:
 			finds.append([tm.xf * Vector3(0.0, 0.05, -4.0), yaw + 180.0, "hidden"])
@@ -723,13 +723,13 @@ func _lumber_camp() -> void:
 	fine.push(tm.xf)
 	for sx: float in [-1.35, 1.35]:
 		for sz: float in [-1.0, 1.0]:
-			pole(Vector3(sx, -0.25, sz * 0.75), Vector3(sx, 1.35, -sz * 0.22), 0.075, 0.06, "boards_grey", null, 7)
+			pole(Vector3(sx, -0.25, sz * 0.75), Vector3(sx, 1.35, -sz * 0.22), 0.075, 0.06, "pole_grey", null, 7)
 		lashing(Vector3(sx, 1.08, 0), Vector3.UP, 0.13)
 	trunk(Vector3(-2.4, 1.42, 0), Vector3(2.4, 1.42, 0), 0.3, 0.94)
 	pole_shape(Vector3(-2.4, 1.42, 0), Vector3(2.4, 1.42, 0), 0.32)
 	tm.box(Vector3(0.72, 1.55, 0), Vector3(0.17, 2.0, 0.014), "iron", Vector3(0, 0, -2), false)     # the long saw in its kerf
 	for y: float in [0.53, 2.57]:
-		pole(Vector3(0.45, y, 0), Vector3(1.0, y, 0), 0.024, 0.024, "boards_grey", null, 6, 0.0)
+		pole(Vector3(0.45, y, 0), Vector3(1.0, y, 0), 0.024, 0.024, "pole_grey", null, 6, 0.0)
 	for k in 9:       # sawdust, trodden about
 		var a := k * 2.4
 		tm.blob(Vector3(0.65 + cos(a) * 0.09 * k, -0.02, sin(a) * 0.07 * k), Vector3(0.42 - k * 0.025, 0.13 - k * 0.008, 0.34 - k * 0.02), "wood", 10, 4)
@@ -803,7 +803,7 @@ func _cabin(p: Vector3, yaw: float) -> void:
 			tm.push(Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(0, y + (0.0 if front else R * 0.93), 0)))
 			for run: Array in runs:
 				var r := R * rng.randf_range(0.93, 1.07)
-				pole(Vector3(run[0], 0, z), Vector3(run[1], rng.randfn(0, 0.012), z), r, r * rng.randf_range(0.9, 1.0), "great_bark" if j < 2 or (j + s) % 6 == 0 else "boards_grey", null, 9, 0.006)
+				pole(Vector3(run[0], 0, z), Vector3(run[1], rng.randfn(0, 0.012), z), r, r * rng.randf_range(0.9, 1.0), "great_bark" if j < 2 or (j + s) % 6 == 0 else "pole_grey", null, 9, 0.006)
 			tm.pop()
 	var h := 8.0 * R * 1.86 + R
 	# frame for the door, which stands ajar
@@ -1031,7 +1031,7 @@ func _windlass(p: Vector3, rope_from: Vector3) -> void:
 		for sx: float in [-1.0, 1.0]:
 			pole(p + Vector3(sx * 0.6, -0.25, sz * 0.95), p + Vector3(-sx * 0.1, 1.3, sz * 0.85), 0.09, 0.075, "timber_old", null, 7)
 		pole(p + Vector3(0, 1.0, sz * 1.2), p + Vector3(0.35 * sz, 1.3, sz * 1.2), 0.03, 0.03, "iron", null, 6, 0.0)
-		pole(p + Vector3(0.35 * sz, 1.3, sz * 1.2), p + Vector3(0.35 * sz, 1.3, sz * 1.5), 0.03, 0.03, "boards_grey", null, 6, 0.0)
+		pole(p + Vector3(0.35 * sz, 1.3, sz * 1.2), p + Vector3(0.35 * sz, 1.3, sz * 1.5), 0.03, 0.03, "pole_grey", null, 6, 0.0)
 	pole(p + Vector3(0, 1.0, -1.25), p + Vector3(0, 1.0, 1.25), 0.06, 0.06, "iron", null, 7, 0.0)
 	pole(p + Vector3(0, 1.0, -0.75), p + Vector3(0, 1.0, 0.75), 0.17, 0.17, "timber_old", null, 10, 0.0)
 	var coil := []
@@ -1152,13 +1152,13 @@ func _stilt_hut() -> void:
 			var z := -3.7 + j * 2.95
 			var f := _at(x + rng.randfn(0, 0.22), z + rng.randfn(0, 0.22), -0.9)
 			var top := Vector3(x, c.y + (1.05 if j == 0 and i != 1 else 0.0), z)
-			pole(f, top, 0.17, 0.13, "boards_grey", null, 9)
+			pole(f, top, 0.17, 0.13, "pole_grey", null, 9)
 			pole_shape(f, top, 0.17)
 			piles.append([f + Vector3(0, 1.15, 0), top])
 	for e: Array in [[0, 1], [4, 5], [3, 6], [8, 7], [2, 5], [6, 7]]:
-		pole(piles[e[0]][0], (piles[e[1]][0] as Vector3).lerp(piles[e[1]][1], 0.7), 0.065, 0.055, "boards_grey", null, 7)
+		pole(piles[e[0]][0], (piles[e[1]][0] as Vector3).lerp(piles[e[1]][1], 0.7), 0.065, 0.055, "pole_grey", null, 7)
 	for j in 3:
-		pole(Vector3(-3.5, c.y - 0.16, -3.7 + j * 2.95), Vector3(3.5, c.y - 0.14, -3.7 + j * 2.95), 0.12, 0.11, "boards_grey", null, 8, 0.01)
+		pole(Vector3(-3.5, c.y - 0.16, -3.7 + j * 2.95), Vector3(3.5, c.y - 0.14, -3.7 + j * 2.95), 0.12, 0.11, "pole_grey", null, 8, 0.01)
 	_decking(-3.6, 3.6, c.y, -4.0, 2.55, "boards", 0.09)
 	_box_shape(c + Vector3(0, -0.04, -0.72), Vector3(7.2, 0.16, 6.6))
 	# the house stands at the back of the deck
@@ -1168,7 +1168,7 @@ func _stilt_hut() -> void:
 	fine.push(tm.xf)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			pole(Vector3(sx * hw, -0.1, sz * hd), Vector3(sx * hw + rng.randfn(0, 0.04), H + 0.1, sz * hd), 0.12, 0.1, "boards_grey", null, 8)
+			pole(Vector3(sx * hw, -0.1, sz * hd), Vector3(sx * hw + rng.randfn(0, 0.04), H + 0.1, sz * hd), 0.12, 0.1, "pole_grey", null, 8)
 	boarding(-hw, hw, 0.0, H, hd, "boards_grey", [Rect2(-0.5, 1.0, 1.0, 0.85)])
 	boarding(-hw, hw, 0.0, H, -hd, "boards_grey", [Rect2(-0.6, -0.2, 1.2, 2.25), Rect2(1.3, 1.0, 0.8, 0.8)])
 	for sx: float in [-1.0, 1.0]:
@@ -1178,13 +1178,13 @@ func _stilt_hut() -> void:
 	roof(W, D, H, 2.3, 0.8, "thatch", Callable(), 0.3)
 	# a hide drawn half across the door, shutters propped with sticks
 	rag(Vector3(-0.6, 2.1, -hd - 0.06), Vector3(-0.1, 2.12, -hd - 0.06), 1.9, "leather", 0.05)
-	pole(Vector3(-0.75, 2.15, -hd - 0.06), Vector3(0.75, 2.17, -hd - 0.06), 0.035, 0.03, "boards_grey", null, 6)
+	pole(Vector3(-0.75, 2.15, -hd - 0.06), Vector3(0.75, 2.17, -hd - 0.06), 0.035, 0.03, "pole_grey", null, 6)
 	for sh: Array in [[Vector3(1.7, 1.85, -hd - 0.08), -1.0, 0.85], [Vector3(0, 1.9, hd + 0.08), 1.0, 1.05]]:
 		var p: Vector3 = sh[0]
 		for k in 3:
 			var ox: float = (k - 1) * float(sh[2]) / 3.0
 			board(p + Vector3(ox, 0, 0), p + Vector3(ox, -0.45, sh[1] * 0.65), float(sh[2]) / 3.0, 0.035, Vector3(0, 0.6, sh[1]), "boards")
-		pole(p + Vector3(0.3, -0.85, 0), p + Vector3(0.32, -0.42, sh[1] * 0.6), 0.018, 0.018, "boards_grey", fine, 5)
+		pole(p + Vector3(0.3, -0.85, 0), p + Vector3(0.32, -0.42, sh[1] * 0.6), 0.018, 0.018, "pole_grey", fine, 5)
 	TownFurniture.bed(fine, Vector3(-hw + 0.9, 0.02, hd - 1.3), 0.0, "rug_green")
 	TownWares.herb_rack(fine, Vector3(hw - 0.2, 0.0, 0.0), -90.0, rng)
 	TownWares.cooking_pot(fine, Vector3(1.4, 0.02, 0.6))
@@ -1197,12 +1197,12 @@ func _stilt_hut() -> void:
 	tm.pop()
 	# porch rail, a net drying on it, strings of charms
 	for side: float in [-1.0, 1.0]:
-		pole(Vector3(side * 0.95, c.y + 0.95, -3.75), Vector3(side * 3.3, c.y + 0.98, -3.72), 0.05, 0.045, "boards_grey", null, 6)
-		pole(Vector3(side * 0.95, c.y - 0.1, -3.75), Vector3(side * 0.95, c.y + 1.1, -3.75), 0.06, 0.05, "boards_grey", null, 6)
+		pole(Vector3(side * 0.95, c.y + 0.95, -3.75), Vector3(side * 3.3, c.y + 0.98, -3.72), 0.05, 0.045, "pole_grey", null, 6)
+		pole(Vector3(side * 0.95, c.y - 0.1, -3.75), Vector3(side * 0.95, c.y + 1.1, -3.75), 0.06, 0.05, "pole_grey", null, 6)
 		_box_shape(Vector3(side * 2.1, c.y + 0.5, -3.75), Vector3(2.4, 1.0, 0.1))
 		var q := Vector3(side * 3.1, c.y + 2.1, -3.7)
-		pole(q - Vector3(0, 1.2, 0), q + Vector3(0, 0.15, 0), 0.07, 0.055, "boards_grey", null, 7)
-		pole(q, q + Vector3(-side * 0.55, 0.12, -0.15), 0.035, 0.03, "boards_grey", null, 6)
+		pole(q - Vector3(0, 1.2, 0), q + Vector3(0, 0.15, 0), 0.07, 0.055, "pole_grey", null, 7)
+		pole(q, q + Vector3(-side * 0.55, 0.12, -0.15), 0.035, 0.03, "pole_grey", null, 6)
 		TownFurniture.lantern(tm, q + Vector3(-side * 0.5, 0.05, -0.14), "lantern", 1.15)
 		lights.append([q + Vector3(-side * 0.5, -0.35, -0.3), Color(0.95, 0.95, 0.55), 7.0, 1.2])
 	_net(Vector3(1.0, c.y + 1.0, -3.8), Vector3(3.2, c.y + 1.02, -3.78), 1.25)
@@ -1226,8 +1226,8 @@ func _stilt_hut() -> void:
 		p.y = maxf(lerpf(from.y, to.y, t) - sin(t * PI * 3.0) * 0.05, gy + 0.14)
 		if k % 6 == 3:
 			for sx: float in [-0.8, 0.8]:
-				pole(Vector3(p.x + sx, gy - 0.8, p.z), Vector3(p.x + sx + rng.randfn(0, 0.06), p.y + (1.05 if sx > 0.0 and k < 28 else 0.05), p.z), 0.075, 0.06, "boards_grey", null, 6)
-			pole(p + Vector3(-0.95, -0.1, 0), p + Vector3(0.95, -0.1, 0), 0.055, 0.05, "boards_grey", null, 6)
+				pole(Vector3(p.x + sx, gy - 0.8, p.z), Vector3(p.x + sx + rng.randfn(0, 0.06), p.y + (1.05 if sx > 0.0 and k < 28 else 0.05), p.z), 0.075, 0.06, "pole_grey", null, 6)
+			pole(p + Vector3(-0.95, -0.1, 0), p + Vector3(0.95, -0.1, 0), 0.055, 0.05, "pole_grey", null, 6)
 		if rng.randf() > 0.05:
 			var skew := rng.randfn(0, 0.05)
 			board(p + Vector3(-0.82 + rng.randfn(0, 0.07), 0, skew), p + Vector3(0.82 + rng.randfn(0, 0.07), 0, -skew), 12.0 / N * rng.randf_range(0.82, 0.97), 0.06, Vector3.UP, "boards_grey")
@@ -1286,7 +1286,7 @@ func _punt(p: Vector3, yaw: float) -> void:
 	for t: float in [-0.35, 0.4]:
 		var w: float = wide.call(t)
 		board(Vector3(t * L, 0.34, -w * 1.08), Vector3(t * L, 0.34, w * 1.08), 0.24, 0.045, Vector3.UP, "boards")
-	pole(Vector3(-L * 0.9, 0.44, 0.2), Vector3(L * 1.5, 0.52, -0.15), 0.03, 0.025, "boards_grey", null, 6, 0.01)
+	pole(Vector3(-L * 0.9, 0.44, 0.2), Vector3(L * 1.5, 0.52, -0.15), 0.03, 0.025, "pole_grey", null, 6, 0.01)
 	TownWares.rope_coil(fine, Vector3(L * 0.65, 0.12, 0), 0.16, 4)
 	_box_shape(Vector3(0, 0.25, 0), Vector3(L * 2.0, 0.55, 1.3))
 	fine.pop()

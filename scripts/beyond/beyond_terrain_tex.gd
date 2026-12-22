@@ -125,12 +125,36 @@ static func _make_noise() -> ImageTexture:
 		var img := fn.get_seamless_image(N, N, false, false, 0.1, true)
 		img.convert(Image.FORMAT_L8)
 		chans.append(img)
-	var data := PackedByteArray()
+	# Half floats, with the 256 grey steps smoothed out of the first three: the
+	# shaders bend one lookup by another over hundreds of metres, and there each
+	# step showed on the ground as a hard-edged square a few metres wide.
+	var data := PackedFloat32Array()
 	data.resize(N * N * 4)
 	for c in 4:
-		var src := chans[c].get_data()
+		var src := (_smooth(chans[c]) if c < 3 else _as_float(chans[c])).get_data().to_float32_array()
 		for i in N * N:
 			data[i * 4 + c] = src[i]
-	var out := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, data)
+	var out := Image.create_from_data(N, N, false, Image.FORMAT_RGBAF, data.to_byte_array())
+	out.convert(Image.FORMAT_RGBAH)
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)
+
+
+static func _as_float(img: Image) -> Image:
+	img.convert(Image.FORMAT_RF)
+	return img
+
+
+## Down to half size and back up, with a wrapped margin so it still tiles.
+static func _smooth(img: Image) -> Image:
+	const PAD := 16
+	var n := img.get_width()
+	_as_float(img)
+	var big := Image.create_empty(n + PAD * 2, n + PAD * 2, false, Image.FORMAT_RF)
+	for y in 3:
+		for x in 3:
+			big.blit_rect(img, Rect2i(0, 0, n, n), Vector2i(PAD + (x - 1) * n, PAD + (y - 1) * n))
+	@warning_ignore("integer_division")
+	big.resize(n / 2 + PAD, n / 2 + PAD, Image.INTERPOLATE_LANCZOS)
+	big.resize(n + PAD * 2, n + PAD * 2, Image.INTERPOLATE_CUBIC)
+	return big.get_region(Rect2i(PAD, PAD, n, n))

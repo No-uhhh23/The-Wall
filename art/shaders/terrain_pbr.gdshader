@@ -126,8 +126,14 @@ void fragment() {
 		}
 	}
 
+	// Metre-sized noise: tears every border below, so none of the coarse grids
+	// behind them (16 m biomes, 8 m slopes) shows its square cells.
+	vec4 nf = noise4(p.xz + hs, 4.3);
+	vec4 nf2 = noise4(p.zx + hs, 13.7);
+	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
+
 	vec4 wa; vec4 wb;
-	biome_weights(p.xz, (nm.rg - 0.5) * 40.0, wa, wb);
+	biome_weights(p.xz, (nm.rg - 0.5) * 40.0 + tear, wa, wb);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
@@ -135,13 +141,15 @@ void fragment() {
 	float up = wn.y;
 	if (has_land_normal && is_land) {
 		float s = 1.0 / (2.0 * world_half + 4.0);
-		vec3 lb = textureLod(land_normal, (p.xz + world_half) * s, 1.6).rgb * 2.0 - 1.0;
-		float up_blur = normalize(vec3(lb.x, lb.z, -lb.y)).y;
+		// Steepness from the two slope channels only: the third has 8 bits for
+		// a value that hardly leaves 1, so its steps cut the ground into squares.
+		vec2 lb = textureLod(land_normal, (p.xz + tear + world_half) * s, 1.6).rg * 2.0 - 1.0;
+		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
 	}
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
-	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06);
+	float dirtiness = smoothstep(dirt_slope_start, dirt_slope_end, up + jitter * 0.06 + (nf.b - 0.5) * 0.05);
 	float dryness = smoothstep(0.42, 0.68, nb.g) * dry_patches;
 
 	// Ground: blend of the biomes present here.
@@ -175,10 +183,9 @@ void fragment() {
 	float edge = mix(max(blend_sharpness, 0.6), 1.2, smoothstep(40.0, 260.0, dist));
 	// Dirt on moderate slopes, and in worn patches on flat green ground.
 	// (the edge is torn by finer noise, so it never reads as a cut-out)
-	vec4 nf = noise4(p.xz + hs, 4.3);
 	// Kept few and faded with distance: from afar the warped noise draws pale
 	// curls across the grass that read as painted on, not worn into it.
-	float worn = smoothstep(0.62, 0.80, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.16 + (nf.b - 0.5) * 0.08) * 0.5;
+	float worn = smoothstep(0.62, 0.80, nm.r * 0.6 + nm.g * 0.4 + (nf.g - 0.5) * 0.24 + (nf.b - 0.5) * 0.14) * 0.5;
 	worn *= 1.0 - smoothstep(45.0, 140.0, dist);
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {

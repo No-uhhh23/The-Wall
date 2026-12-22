@@ -126,6 +126,7 @@ func build() -> void:
 	if crags:
 		_rock_mat.set_shader_parameter("streak_strength", 0.12)
 		_rock_mat.set_shader_parameter("macro_variation", 0.5)
+		_rock_mat.set_shader_parameter("rim_strength", 0.0)
 	_stone_mat = _rock_mat.duplicate()
 	_stone_mat.set_shader_parameter("base_color", Color(0.42, 0.39, 0.42))
 	# The face mesh is ~100k vertices: build it off the main thread.
@@ -210,7 +211,7 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.name = "WallBack"
 	w.wall_seed = 23
 	w.flat_half = half + 60.0
-	w.half_extent = half + 120.0
+	w.half_extent = half + 1500.0      # runs on past the edges of the land and bends away
 	w.near_step = 7.0
 	w.crags = true
 	w.base_depth = (hi - lo) + 30.0
@@ -322,7 +323,7 @@ func sync_with_scene() -> void:
 	var haze := DAY_HAZE.lerp(fog * 0.6, 0.35) * k
 	if scene_fog:
 		# a shade darker than the air round it, and never quite lost in it: it looms
-		haze = fog * env.fog_light_energy * 0.74
+		haze = fog * env.fog_light_energy * 0.62
 	if not is_instance_valid(_sun):
 		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
 		_sun = suns[0] if suns else null
@@ -347,15 +348,15 @@ func sync_with_scene() -> void:
 			m.set_shader_parameter("bounce_dir", from)
 			m.set_shader_parameter("haze_color", haze)
 			if scene_fog:
-				m.set_shader_parameter("haze_density", env.fog_density)
+				m.set_shader_parameter("haze_density", env.fog_density * 0.6)
 				m.set_shader_parameter("haze_height_boost", 0.0)
-				m.set_shader_parameter("haze_max", 0.80)
+				m.set_shader_parameter("haze_max", 0.78)
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
 		_mist_mat.set_shader_parameter("haze_color", haze)
 	if _storm:
-		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.7 if scene_fog else 0.00035, 0.8 if scene_fog else 0.6)
+		(_storm as WallStorm).set_light(_sun, fog, haze.lerp(fog, 0.4) if scene_fog else haze, env.fog_density * 0.7 if scene_fog else 0.00035, 0.8 if scene_fog else 0.6)
 
 
 func _add_face() -> void:

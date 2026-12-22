@@ -148,7 +148,7 @@ func _crag(x: float, y: float) -> Vector2:
 func crest(x: float) -> float:
 	if crags:
 		var bite := _n_detail.get_noise_1d(x * 0.8 + 700.0)
-		return _crag(x, height).y + _n_cols.get_noise_1d(x * 1.6 + 90.0) * 46.0 + signf(bite) * sqrt(absf(bite)) * 13.0
+		return _crag(x, height).y + _n_cols.get_noise_1d(x * 1.1 + 90.0) * 42.0 + signf(bite) * sqrt(absf(bite)) * 9.0
 	var n := _n_crest.get_noise_1d(x)
 	var r := 1.0 - absf(_n_crest.get_noise_1d(x * 2.7 + 500.0))
 	return height + n * 160.0 + r * r * r * 220.0
@@ -251,17 +251,18 @@ func _sample_crags(x: float, y: float) -> Vector3:
 		var level: float = height * float(b[0]) + _n_big.get_noise_2d(wx * 1.6, float(b[0]) * 9000.0) * 210.0
 		var there := smoothstep(-0.12, 0.25, _n_strata.get_noise_2d(wx * 0.55, float(b[0]) * 5000.0))
 		d -= smoothstep(level - 9.0, level + 26.0, y) * float(b[1]) * there * up
-	# slabs and chimneys, aslant and never the full height of the face
-	var slant := wx + y * 0.32
-	var slab := _n_cols.get_noise_2d(slant * 1.1, y * 0.30)
-	d += (slab * 46.0 + absf(_n_crack.get_noise_2d(slant * 0.9 + 800.0, y * 0.5)) * -40.0 + 14.0) * lerpf(0.06, 1.0, up)
-	var cr := absf(_n_crack.get_noise_2d(wx * 1.1 - y * 0.12, y * 0.22))
-	var crack := (1.0 - smoothstep(0.0, 0.06, cr)) * smoothstep(-0.1, 0.3, _n_strata.get_noise_2d(x * 0.9, y * 0.8))
-	d -= crack * 26.0 * up
-	# blocks: the rock comes away in steps
-	var b0 := _n_detail.get_noise_2d(wx * 0.42 + y * 0.1, y * 0.36) * 5.0
-	d += (floorf(b0) + smoothstep(0.55, 1.0, b0 - floorf(b0))) * 6.5 * lerpf(0.12, 1.0, up)
-	d += _n_detail.get_noise_2d(x * 1.3, y * 1.1) * lerpf(1.2, 7.0, up)
+	# pillars and chimneys: rock splits downward, each split wandering and ending
+	var slant := wx + y * 0.16
+	var pillar := _n_cols.get_noise_2d(slant * 0.75, y * 0.13)
+	d += pillar * 34.0 * lerpf(0.06, 1.0, up)
+	var cr := absf(_n_crack.get_noise_2d(wx * 0.85 - y * 0.1, y * 0.11))
+	var there := smoothstep(-0.15, 0.25, _n_strata.get_noise_2d(x * 0.7, y * 0.6))
+	var crack := (1.0 - smoothstep(0.0, 0.13, cr)) * there
+	d -= crack * 17.0 * up
+	# where slabs have come away: shallow steps with sharp edges
+	var b0 := _n_detail.get_noise_2d(wx * 0.30 + y * 0.05, y * 0.13) * 4.0
+	d += (floorf(b0) + smoothstep(0.35, 1.0, b0 - floorf(b0))) * 4.0 * lerpf(0.12, 1.0, up)
+	d += _n_detail.get_noise_2d(x * 0.9, y * 0.55) * lerpf(1.2, 4.0, up)
 	var low := smoothstep(22.0, 60.0, y)
 	d = lerpf(clampf(d, 0.35, 3.2), maxf(d, 0.35), low)
 	return Vector3(d, crack, 0.0)
@@ -315,6 +316,10 @@ func color(x: float, y: float, s: Vector3) -> Color:
 		var bed := _n_strata.get_noise_2d(x * 0.3 + 900.0, y * 1.5 + x * 0.22)
 		c = c.lerp(Color(0.36, 0.29, 0.26), smoothstep(0.02, 0.4, bed) * 0.7).lerp(WET, smoothstep(0.05, 0.4, -bed) * 0.6)
 		c = c * (1.0 + _n_color.get_noise_2d(x * 0.9, y * 0.8) * 0.3)
+		# the gullies between the crags see little sky: this is what tells the big forms apart in shade
+		var proud := _crag(x, y).x / 105.0
+		var pillar := _n_cols.get_noise_2d((x + _n_warp.get_noise_2d(x * 0.7, y * 0.7) * 70.0 + y * 0.16) * 0.75, y * 0.13)
+		c = c * lerpf(1.0, lerpf(0.34, 1.3, smoothstep(0.0, 1.0, proud)) * clampf(1.0 + pillar * 1.1, 0.5, 1.4), smoothstep(30.0, 240.0, y))
 		c = c.lerp(WET * 0.7, s.y * 0.8)
 		return c.lerp(LICHEN, smoothstep(0.1, 0.4, _n_color.get_noise_2d(x * 0.8 + 900.0, y * 0.8)) * (1.0 - smoothstep(60.0, 260.0, y)) * 0.6)
 	var v := _n_color.get_noise_2d(x * 2.0, y * 0.6)
@@ -536,7 +541,7 @@ func _columns() -> PackedFloat32Array:
 	var x := -half_extent
 	while x < half_extent:
 		raw.append(x)
-		var step := lerpf(near_step, 14.0, smoothstep(flat_half, flat_half + 450.0, absf(x)))
+		var step := lerpf(near_step, 26.0 if crags else 14.0, smoothstep(flat_half, flat_half + 450.0, absf(x)))
 		x += step
 	raw.append(half_extent)
 	var hw := shaft_width * 0.5

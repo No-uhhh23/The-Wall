@@ -145,8 +145,6 @@ static func get_mat(key: String) -> Material:
 		cm.set_shader_parameter("dye", dye)
 		cm.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
 		m = cm
-	elif key == "timber_old":          # beams greyed by rain, not the town's oiled red
-		m = TownMats._surface([TownMats.P.PLANKS, Color(0.37, 0.30, 0.23), Color(0.16, 0.12, 0.09), Vector2(3.0, 0.3), {"gap_width": 0.0}])
 	elif key == "turned_soil":
 		m = TownMats._surface([TownMats.P.PLASTER, Color(0.20, 0.135, 0.085), Color(0.1, 0.07, 0.05), Vector2.ONE, {}])
 	elif key == "flame_teal":
@@ -160,7 +158,7 @@ static func get_mat(key: String) -> Material:
 
 
 static func has_own(key: String) -> bool:
-	return SURFACES.has(key) or GLOWS.has(key) or key.begins_with("old_") or key in ["timber_old", "turned_soil"]
+	return SURFACES.has(key) or GLOWS.has(key) or key.begins_with("old_") or key == "turned_soil"
 
 
 ## Like TownMesh.commit, but materials come from get_mat (ours first, then

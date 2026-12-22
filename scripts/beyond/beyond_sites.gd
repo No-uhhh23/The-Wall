@@ -829,6 +829,25 @@ func _haystack(at: Vector3, r: RandomNumberGenerator) -> void:
 		prof.append(Vector2(1.5 * sqrt(1.0 - t * t * 0.96) * (1.0 + 0.04 * sin(k * 2.3)), 2.6 * t))
 	prof.append(Vector2(0, 2.65))
 	tm.lathe(at, prof, 14, "straw", Vector3(0.05, 0, 0.03), true)
+	# forked up in layers, every one hanging ragged over the last
+	for j in 11:
+		var t := j / 11.0
+		var y := 2.6 * t
+		var rad := 1.5 * sqrt(1.0 - t * t * 0.96)
+		var n := int(maxf(rad * 15.0, 9.0))
+		var hem := []
+		for k in n:
+			hem.append([r.randf_range(-0.16, 0.03), r.randf_range(0.05, 0.13)])
+		for k in n:
+			var q := []
+			for e: Array in [[k, 0], [k + 1, 0], [k + 1, 1], [k, 1]]:
+				var a := (float(e[0]) + (j % 2) * 0.5) * TAU / n
+				var h: Array = hem[int(e[0]) % n]
+				var rr: float = rad + float(h[1]) if e[1] == 0 else 1.5 * sqrt(maxf(1.0 - pow(t + 0.13, 2.0) * 0.96, 0.02)) + 0.02
+				q.append(at + Vector3(cos(a) * rr, y + (float(h[0]) if e[1] == 0 else 0.34), sin(a) * rr) + Vector3(0.05, 0, 0.03) * t)
+			var o: Vector3 = (((q[0] as Vector3) + q[1]) * 0.5 - at) * Vector3(1, 0, 1)
+			var nn: Vector3 = (o.normalized() + Vector3(0, 0.45 + t, 0)).normalized()
+			tm.quad(q[0], q[1], q[2], q[3], "straw", [Vector2(k * 0.4, y), Vector2(k * 0.4 + 0.4, y), Vector2(k * 0.4 + 0.4, y + 0.34), Vector2(k * 0.4, y + 0.34)], [nn, nn, nn, nn])
 	tm.tube([at + Vector3(0.1, 2.3, 0), at + Vector3(0.15, 3.3, 0.05)], [0.05, 0.04], "log", 5)
 	for k in 6:
 		var a := r.randf() * TAU
