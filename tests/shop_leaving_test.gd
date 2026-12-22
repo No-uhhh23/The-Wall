@@ -94,16 +94,19 @@ func _trial(home: Node3D, work: Node3D, i: int) -> void:
 
 ## Juno, Bastian, Cass and Thessaly walk off after a scene at the counter.
 func _loves(home: Node3D, work: Node3D) -> void:
-	var four: Node = current_scene.find_child("RomanceOutpost", true, false)
-	if not await _until(func() -> bool: return four != null and four.bodies.size() == 4, 20.0):
+	var got: Array[Node] = []
+	if not await _until(func() -> bool:
+			got.assign(current_scene.find_children("RomanceOutpost", "", true, false))
+			return not got.is_empty() and got[0].bodies.size() == 4, 40.0):
 		ok(false, "Lily's four are in town")
 		return
-	four.set_process(false)       # or their own day calls them away
+	var four: Node = got[0]
 	var she: CharacterBody3D = work.player
 	var way: Array = home.way_in()
 	var i := 0
 	for key: String in four.bodies:
 		var b: CharacterBody3D = four.bodies[key]
+		four._busy_with = key         # with her, as in a scene: their own day leaves them be
 		four._show(b, true)
 		b.get_node("GuideBrain").stop()
 		b.get_node("GuideBrain").place(home.stand(0))

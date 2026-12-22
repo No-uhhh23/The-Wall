@@ -28,7 +28,8 @@ const ROOM := 0.85          # from the middle of one person to the middle of ano
 const UNSEEN := 25.0        # further from the player than this, a lost visitor may be put where they were going
 
 var _by: PhysicsBody3D      # whom they are slipping past, nothing between them until they are apart
-var _slow_t := 0.0
+var _slow_t := 0.0          # how long she has kept them from getting on
+var _pass := 0.0            # the side they are passing her on
 
 ## Set it and go_to follows the streets (TownBuilder.route) instead of a straight line.
 var town: TownBuilder
@@ -68,6 +69,13 @@ func slip_by(who: PhysicsBody3D) -> void:
 	_by = who
 	body.add_collision_exception_with(who)
 	who.add_collision_exception_with(body)
+
+
+func _past() -> bool:
+	if not is_instance_valid(_by):
+		return true
+	var rel := _flat(_by.global_position - body.global_position)
+	return rel.length() > 2.5 or (rel.length() > ROOM + 0.1 and (not _moving or rel.dot(_target - body.global_position) < 0.0))
 
 
 func _part() -> void:
@@ -121,7 +129,7 @@ func _climb_out(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	_climb_out(delta)
-	if _by != null and (not is_instance_valid(_by) or _flat(_by.global_position - body.global_position).length() > ROOM + 0.1):
+	if _by != null and _past():
 		_part()
 	# Over the cliff edge (the player can be met right beside it): back on the
 	# street, or the one who leads the tour would be gone for good.
@@ -259,13 +267,17 @@ func _round_her(dir: Vector3, delta: float) -> Vector3:
 	var aside := rel.dot(right)
 	if ahead < -0.15 or ahead > 1.9 or absf(aside) > ROOM:
 		_slow_t = 0.0
+		_pass = 0.0
 		return dir
-	_slow_t = _slow_t + delta if _flat(body.get_real_velocity()).length() < body.walk_speed * 0.25 else 0.0
-	if ahead < ROOM + 0.15 and _slow_t > 0.25:
-		slip_by(watch as PhysicsBody3D)
 	if _by != null:
 		return dir
-	var want := -signf(aside) if absf(aside) > 0.12 else _side
+	_slow_t = _slow_t + delta if body.get_real_velocity().dot(dir) < body.walk_speed * 0.25 else 0.0
+	if _slow_t > 0.5:
+		slip_by(watch as PhysicsBody3D)
+		return dir
+	var want := _pass
+	if want == 0.0:
+		want = -signf(aside) if absf(aside) > 0.12 else _side
 	var space := body.get_world_3d().direct_space_state
 	var but := [body.get_rid(), (watch as CollisionObject3D).get_rid()]
 	for sgn: float in [want, -want]:
@@ -273,7 +285,7 @@ func _round_her(dir: Vector3, delta: float) -> Vector3:
 		var beside := body.global_position + right * sgn * need + dir * maxf(ahead, 0.0)
 		var on := _flat(_target - beside)
 		if _free(space, body.global_position, right * sgn, need, but) and _free(space, beside, on.normalized(), minf(on.length(), 1.8), but):
-			_side = sgn
+			_pass = sgn
 			return (dir * clampf(ahead - 0.5, 0.15, 1.0) + right * sgn * clampf(need / 0.5, 0.3, 1.0)).normalized()
 	slip_by(watch as PhysicsBody3D)
 	return dir
