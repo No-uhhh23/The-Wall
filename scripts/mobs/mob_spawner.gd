@@ -80,6 +80,12 @@ static func attach(beyond: Node3D) -> MobSpawner:
 			if l.has_meta("garrison_spots"):
 				s._garrisons.append({"name": l.get_meta("landmark_name", l.name), "pos": l.global_position,
 					"spots": l.get_meta("garrison_spots"), "high": l.get_meta("garrison_high", []), "mobs": [], "until": -1.0})
+	for t: String in BeyondWorldGen.TOWNS:
+		s.clear_points.append([BeyondWorldGen.TOWNS[t][0], 115.0])
+	for k: StringName in BeyondPlaces.PLACES:
+		var place: Dictionary = BeyondPlaces.PLACES[k]
+		if place.kind != "pass":
+			s.clear_points.append([place.xz, float(place.radius) + 8.0])
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
 	return s
@@ -195,7 +201,7 @@ func _populate(c: Vector2i) -> void:
 	var centre := Vector2.INF
 	for attempt in 6:
 		var c2 := _cell_centre(c) + Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.42, 0.42)) * CELL
-		if absf(c2.x) > BeyondWorldGen.HALF - 120.0 or absf(c2.y) > BeyondWorldGen.HALF - 120.0:
+		if not BeyondWorldGen.inside(c2.x, c2.y, 120.0):
 			continue
 		if player and c2.distance_to(Vector2(player.global_position.x, player.global_position.z)) < NOT_IN_VIEW:
 			continue

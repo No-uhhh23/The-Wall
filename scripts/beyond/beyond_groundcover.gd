@@ -38,7 +38,13 @@ const DENSITY := {
 	B.ASHEN: {Item.GRASS: 0.04, Item.PEBBLE: 0.12},
 	B.SHIMMER: {Item.GRASS: 0.6, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.03, Item.PEBBLE: 0.01},
 	B.HIGHLANDS: {Item.GRASS: 0.7, Item.GRASS_TALL: 0.08, Item.FLOWER_Y: 0.02, Item.FLOWER_W: 0.02, Item.PEBBLE: 0.03},
+	B.EVERFALL: {Item.GRASS: 0.32, Item.GRASS_TALL: 0.06, Item.FERN: 0.09, Item.MUSHROOM: 0.03, Item.PEBBLE: 0.012},
+	B.SALTMIRROR: {Item.PEBBLE: 0.018},
+	B.NIGHTFOLD: {Item.GRASS: 0.42, Item.FLOWER_V: 0.05, Item.FLOWER_W: 0.02, Item.MUSHROOM: 0.05, Item.FERN: 0.05, Item.PEBBLE: 0.012},
+	B.SHORE: {Item.GRASS: 0.22, Item.GRASS_TALL: 0.10, Item.PEBBLE: 0.07},
 }
+
+const NO_REEDS := [B.ASHEN, B.FROSTPEAKS, B.SALTMIRROR, B.SHORE]
 
 var scene: Node3D
 var gen: BeyondWorldGen
@@ -163,10 +169,9 @@ func _begin(c: Vector2i) -> Dictionary:
 	root.name = "GC_%d_%d" % [c.x, c.y]
 	add_child(root)
 	_cells[c] = root
-	var lim := BeyondWorldGen.HALF - 8.0
 	var origin := Vector2(c) * CELL
 	var steps := int(CELL / STEP)
-	var outside := absf(origin.x) > lim + CELL or absf(origin.y) > lim + CELL
+	var outside := not BeyondWorldGen.inside(origin.x, origin.y, 8.0 - CELL)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(c.x, c.y, BeyondWorldGen.SEED))
 	# Only the clearings that reach into this cell.
@@ -176,7 +181,6 @@ func _begin(c: Vector2i) -> Dictionary:
 
 ## Places the next rows; true when the cell is complete.
 func _rows(job: Dictionary, count: int) -> bool:
-	var lim := BeyondWorldGen.HALF - 8.0
 	var origin: Vector2 = job.origin
 	var rng: RandomNumberGenerator = job.rng
 	var items: Dictionary = job.items   # Item -> Array of [Transform3D, Color]
@@ -188,13 +192,13 @@ func _rows(job: Dictionary, count: int) -> bool:
 			var x := origin.x + (i + rng.randf()) * STEP
 			var z := origin.y + (j + rng.randf()) * STEP
 			var roll := rng.randf()
-			if absf(x) > lim or absf(z) > lim:
+			if not BeyondWorldGen.inside(x, z, 8.0):
 				continue
 			var b := gen.biome_at(x, z)
 			var table: Dictionary = DENSITY[b]
 			var y := gen.height_at(x, z)
 			# Reeds crowd every shore, whatever the biome (not on snow or ash).
-			var shore := y > -0.9 and y < 1.4 and b != B.ASHEN and b != B.FROSTPEAKS
+			var shore := y > -0.9 and y < 1.4 and not b in NO_REEDS
 			var acc := 0.0
 			var pick := -1
 			if shore and roll < 0.35:
@@ -307,12 +311,22 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
+			elif b == B.EVERFALL:
+				col = g.lerp(Color(0.72, 0.5, 0.2), 0.45)   # gone gold
+			elif b == B.NIGHTFOLD:
+				col = g.lerp(Color(0.13, 0.26, 0.3), 0.6)
+			elif b == B.SHORE:
+				col = g.lerp(Color(0.5, 0.52, 0.4), 0.5)   # grey, salt-bitten
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
 			s = rng.randf_range(0.8, 1.2)
 			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
 		Item.FERN:
 			s = rng.randf_range(0.7, 1.4)
 			col = Color(0.3, 0.42, 0.18).lerp(Color(0.46, 0.46, 0.2), rng.randf())
+			if b == B.EVERFALL:
+				col = Color(0.62, 0.32, 0.1).lerp(Color(0.7, 0.5, 0.16), rng.randf())   # rusting
+			elif b == B.NIGHTFOLD:
+				col = Color(0.1, 0.3, 0.32).lerp(Color(0.22, 0.2, 0.4), rng.randf())
 		Item.REEDS:
 			s = rng.randf_range(0.8, 1.3)
 			col = Color(1, 1, 1).lerp(Color(0.9, 0.95, 0.8), rng.randf())
@@ -339,9 +353,7 @@ func _ground_color(x: float, z: float) -> Color:
 
 
 func _index(x: float, z: float) -> int:
-	var xi := clampi(roundi((x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
-	var zi := clampi(roundi((z + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)
-	return zi * BeyondWorldGen.SIZE + xi
+	return BeyondWorldGen.index_at(x, z)
 
 
 static func _basis_up(up: Vector3) -> Basis:
@@ -415,13 +427,13 @@ func _make_turf(land: ShaderMaterial) -> void:
 	PlantMesh.ground_mat()   # declares the wind globals
 	_turf_mat = ShaderMaterial.new()
 	_turf_mat.shader = load("res://art/shaders/turf.gdshader")
-	for k in ["albedo_height", "noise_tex", "biome_a", "biome_b", "has_biome_map", "world_half", "trail_mask", "trail_strength", "ground_tile"]:
+	for k in ["albedo_height", "noise_tex", "biome_a", "biome_b", "biome_c", "has_biome_map", "world_min", "world_size", "trail_mask", "trail_strength", "ground_tile"]:
 		var v: Variant = land.get_shader_parameter(k)
 		if v != null:
 			_turf_mat.set_shader_parameter(k, v)
 	_turf_mat.set_shader_parameter("flex", 0.2)
 	_turf_mat.set_shader_parameter("land_height", ImageTexture.create_from_image(Image.create_from_data(
-		BeyondWorldGen.SIZE, BeyondWorldGen.SIZE, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
+		BeyondWorldGen.SIZE, BeyondWorldGen.ROWS, false, Image.FORMAT_RF, gen.heights.to_byte_array())))
 	await Pace.rest("ground cover land height")
 	_turf_mat.set_shader_parameter("land_step", BeyondWorldGen.SPACING)
 	_turf_mat.set_shader_parameter("flex_height", 0.3)

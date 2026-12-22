@@ -76,6 +76,8 @@ const BIOME_NAMES := [
 	"The Mirefen", "The Ashen Reach", "The Shimmerglass Wilds", "The Stonehorn Highlands",
 	"The Everfall", "The Saltmirror", "The Nightfold", "The Wreckers' Shore",
 ]
+## For whatever the new regions have none of their own of (loot tables): the old one they are nearest to.
+const KIN := [0, 1, 2, 3, 4, 5, 6, 7, Biome.DEEPWOOD, Biome.SHIMMER, Biome.MIREFEN, Biome.FROSTPEAKS]
 ## Where the first eight sit in (temperature, moisture) space, both -1..1.
 const BIOME_CENTERS := [
 	Vector2(0.05, 0.05), Vector2(-0.05, 0.7), Vector2(-0.85, 0.0), Vector2(0.8, -0.65),
@@ -212,6 +214,7 @@ func generate(passes := true) -> void:
 	if passes:
 		_carve_passes()
 		_level_places()
+		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0)   # leaves room for its roads
 		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 	_find_arrivals()
@@ -659,6 +662,11 @@ func _sample_north(x: float, z: float) -> Array:
 ## The land's own set pieces in the north, and the ground under the towns and
 ## the hand-made places (TOWNS, BeyondPlaces.PLACES).
 func _shape_places() -> void:
+	# The mountains under the Unfallen keep their heads down.
+	var wave := BeyondPlaces.WAVE
+	_reshape(wave.get_center(), wave.size.length() * 0.5, func(p: Vector2, h: float) -> float:
+		var out := minf(wave.size.x * 0.5 - absf(p.x), wave.size.y * 0.5 - absf(p.y))
+		return lerpf(h, minf(h, 250.0) + 80.0 * (1.0 - exp(-maxf(h - 250.0, 0.0) / 120.0)), smoothstep(-90.0, 30.0, out)))
 	var at: Dictionary = BeyondPlaces.PLACES
 	# Listening Bowl: a hollow with broad stone-step sides, open to the south.
 	_reshape(at[&"listening_bowl"].xz, 230.0, func(p: Vector2, h: float) -> float:
@@ -691,21 +699,23 @@ func _shape_places() -> void:
 		if d > 160.0:
 			return ledge
 		return lerpf(6.0, ledge, smoothstep(118.0, 160.0, d)))
+	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 90.0, 200.0)
 	_level_places()
 
 
 ## Levels the ground a town or a hand-made place stands on.
 func _level_places() -> void:
 	for t: String in TOWNS:
-		_level_pad(TOWNS[t][0], TOWNS[t][1], 64.0)
+		BeyondTownGround.shape(self, t.to_lower(), TOWNS[t][0], TOWNS[t][1], TOWNS[t][2])
 	for k: StringName in BeyondPlaces.PLACES:
 		var p: Dictionary = BeyondPlaces.PLACES[k]
 		if p.pad > 0.0:
 			_level_pad(p.xz, p.height, p.pad)
 
 
-func _level_pad(centre: Vector2, y: float, radius: float) -> void:
-	_reshape(centre, radius + 90.0, func(p: Vector2, h: float) -> float:
+## `banks`: how far out its banks may run (enough to reach the land around).
+func _level_pad(centre: Vector2, y: float, radius: float, banks := 90.0) -> void:
+	_reshape(centre, radius + banks, func(p: Vector2, h: float) -> float:
 		var d := maxf(p.length() - radius - SPACING, 0.0)
 		var bank := 0.22 * d + 0.008 * d * d
 		return clampf(h, y - bank, y + bank))

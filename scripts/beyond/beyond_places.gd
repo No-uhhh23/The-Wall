@@ -17,7 +17,7 @@ const BUILD_RANGE := 900.0
 ## no trail leads there)}
 const PLACES := {
 	&"west_stair": {"title": "The West Stair", "kind": "pass", "xz": Vector2(-1560, -2048), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": PI},
-	&"middle_door": {"title": "The Middle Door", "kind": "pass", "xz": Vector2(-180, -2048), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": PI},
+	&"middle_door": {"title": "The Middle Door", "kind": "pass", "xz": Vector2(-180, -1960), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": PI},
 	&"east_sluice": {"title": "The East Sluice", "kind": "pass", "xz": Vector2(760, -2048), "radius": 16.0, "pad": 0.0, "height": 0.0, "yaw": PI},
 
 	&"listening_bowl": {"title": "The Listening Bowl", "kind": "wonder", "xz": Vector2(-1240, -2800), "radius": 50.0, "pad": 45.0, "height": 16.0, "yaw": PI},
@@ -33,6 +33,14 @@ const PLACES := {
 	&"wreck_field": {"title": "The Wreck Field", "kind": "wonder", "xz": Vector2(1380, -5230), "radius": 85.0, "pad": 80.0, "height": 2.6, "yaw": 2.6},
 	&"widows_light": {"title": "Widow's Light", "kind": "wonder", "xz": Vector2(820, -5800), "radius": 40.0, "pad": 35.0, "height": 14.0, "yaw": PI, "trail": false},
 }
+
+
+## The Unfallen, the great frozen wave over the Middle Door (built elsewhere):
+## no trees or structures in this rectangle, mountains capped, and a level door
+## under its curl.
+const WAVE := Rect2(-950.0, -2650.0, 1500.0, 900.0)
+const WAVE_DOOR := Vector2(-180.0, -1960.0)
+const WAVE_DOOR_HEIGHT := 90.0
 
 
 ## Where the trail meets the place: the edge of its clear ground, on the local -Z side.

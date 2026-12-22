@@ -37,7 +37,7 @@ const PLACES := [
 	["cavern", "rock"], ["crag", "rock"], ["boulder", "rock"], ["tunnelrock", "rock"], ["thewall", "rock"], ["wall/", "rock"], ["solid", "rock"], ["ridge", "rock"],
 ]
 ## By BeyondWorldGen.Biome.
-const BIOMES := ["grass", "leaves", "snow", "sand", "mud", "ash", "glass", "straw"]
+const BIOMES := ["grass", "leaves", "snow", "sand", "mud", "ash", "glass", "straw", "leaves", "glass", "grass", "sand"]
 const TRAIL := 1.3          # metres from a trail's middle that are worn bare
 const CLIFF := 0.74         # steeper than this the land is bare rock
 
@@ -124,11 +124,11 @@ static func _land(gen: BeyondWorldGen, p: Vector3) -> String:
 	var up := gen.normal_at(p.x, p.z).y
 	var mire := b == BeyondWorldGen.Biome.MIREFEN
 	if BeyondTrails.near_trail(p.x, p.z, TRAIL):
-		return "mud" if mire else ("snow" if b == BeyondWorldGen.Biome.FROSTPEAKS else ("gravel" if b >= BeyondWorldGen.Biome.ASHEN else "dirt"))
+		return "mud" if mire else ("snow" if b == BeyondWorldGen.Biome.FROSTPEAKS else ("dirt" if b in [BeyondWorldGen.Biome.EVERFALL, BeyondWorldGen.Biome.NIGHTFOLD] else ("gravel" if b >= BeyondWorldGen.Biome.ASHEN else "dirt")))
 	if up < CLIFF:
 		return "rock"
 	if gen.snow_at(p.x, p.z):
 		return "snow"
 	if p.y < BeyondWorldGen.SEA_LEVEL + 2.4:      # the shore, as terrain_pbr draws it
 		return "mud" if mire else "sand"
-	return BIOMES[clampi(b, 0, 7)]
+	return BIOMES[clampi(b, 0, BIOMES.size() - 1)]

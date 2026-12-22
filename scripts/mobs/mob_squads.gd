@@ -33,6 +33,10 @@ const BANDS := {
 	5: [["The Ember Walk", "cinder_wraith", ["cinder_imp"], [3, 4], "#d4602a"], ["Magma Pack", "magma_hound", ["magma_hound", "cinder_imp"], [3, 4], "#8a2a1c"]],
 	6: [["The Glass Procession", "glassblade_mantis", ["shardling"], [3, 4], "#8f7ed0"]],
 	7: [["The Headless Clan", "revenant_shieldbearer", ["revenant", "revenant_archer"], [3, 4], "#5a6a7a"], ["Highland Wolves", "rimefang_wolf", ["rimefang_wolf"], [3, 5], "#8a8478"]],
+	8: [["The Last Harvest", "fen_witch", ["thornkin", "briar_hound"], [4, 5], "#c26a1c"], ["The Leaf Wake", "barkhide_treant", ["hollow_stalker"], [3, 4], "#8a3a1a"]],
+	9: [["The White Caravan", "hoodoo_gargant", ["glassblade_mantis", "shardling"], [3, 5], "#e8dcd4"]],
+	10: [["The Lampless", "revenant_shieldbearer", ["revenant", "revenant_archer", "cinder_wraith"], [4, 5], "#3a4a8a"], ["The Quiet Hunt", "hollow_stalker", ["hollow_stalker", "duskwing_bat"], [4, 6], "#5a3a7a"]],
+	11: [["The Drowned Watch", "revenant_shieldbearer", ["revenant", "revenant_archer"], [4, 5], "#4a6a72"], ["Tide Wolves", "rimefang_wolf", ["rimefang_wolf"], [4, 6], "#8a9aa0"]],
 }
 
 var squads: Array = []
