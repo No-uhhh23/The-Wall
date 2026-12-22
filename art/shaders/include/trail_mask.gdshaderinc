@@ -42,6 +42,34 @@ vec4 trail_cover(vec3 p, vec4 nm) {
 	return vec4(amt, x, cart, smoothstep(0.25, 0.6, nf.b + 0.15));
 }
 
+// One stone of the old paving: x how much of it shows, y the joint round it,
+// z how light it is.
+vec4 trail_stone(vec2 xz) {
+	vec2 q = xz / 0.62 + (textureLod(noise_tex, xz / 1.9, 0.0).rg - 0.5) * 0.55;
+	vec2 c = floor(q);
+	vec4 best = vec4(0.0, 0.0, 1.0, 0.0);
+	float least = 9.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 g = c + vec2(float(i), float(j));
+		vec4 h = fract(sin(vec4(dot(g, vec2(127.1, 311.7)), dot(g, vec2(269.5, 183.3)), dot(g, vec2(74.7, 246.1)), dot(g, vec2(113.5, 271.9)))) * 43.5453);
+		vec2 r = q - g - 0.5 - (h.xy - 0.5) * 0.35;
+		float a = h.z * 6.283;
+		r = vec2(r.x * cos(a) + r.y * sin(a), (r.y * cos(a) - r.x * sin(a)) * (1.05 + h.w * 0.5));
+		float d = length(r) - 0.30 - h.w * 0.16;
+		if (d < least) {
+			least = d;
+			best.z = 0.74 + h.x * 0.36;
+			best.w = h.y;
+		}
+	}
+	// Paving survives in stretches; in between it has gone, or lies buried.
+	float kept = smoothstep(0.50, 0.66, textureLod(noise_tex, xz / 17.0, 0.0).g + (best.w - 0.5) * 0.22);
+	float dirt = (textureLod(noise_tex, xz / 1.1, 0.0).b - 0.5) * 0.13;
+	best.x = smoothstep(0.02, -0.12, least + dirt) * kept;
+	best.y = smoothstep(0.16, 0.0, abs(least)) * kept;
+	return best;
+}
+
 Surf trail_blend(Surf s, Surf d, vec4 trail, vec3 p, float detail, float far) {
 	float ax = abs(trail.y);
 	float cart = trail.z;
@@ -58,11 +86,12 @@ Surf trail_blend(Surf s, Surf d, vec4 trail, vec3 p, float detail, float far) {
 	float hollow = trail_bell(ax, 0.55) * (1.0 - cart);
 	d.albedo *= 1.0 - (rut * 0.34 + hollow * 0.14) * broken + lip * 0.07;
 	d.height = clamp(d.height - rut * 0.3 + lip * 0.15, 0.0, 1.0);
-	// Loose stones pressed into the surface.
-	// (the cells are straight-edged, so they are kept to a hand's breadth and torn by the finer noise)
-	vec2 grit = textureLod(noise_tex, p.xz / 0.9, 0.0).rb;
-	float stone = smoothstep(0.76, 0.86, textureLod(noise_tex, p.xz / 1.37 + (grit - 0.5) * 0.05, 0.0).a - abs(grit.x - 0.5) * 0.2) * (1.0 - rut) * detail;
-	d.albedo = mix(d.albedo, vec3(dot(d.albedo, vec3(0.333))) * 1.35 + 0.03, stone * 0.55);
+	// Old paving: worn, rounded stones, some sunk under the earth, each in a dark joint.
+	vec4 near = detail > 0.0 ? trail_stone(p.xz) : vec4(0.0);
+	float stone = near.x * (1.0 - rut * 0.7) * detail;
+	d.albedo *= 1.0 - near.y * 0.38 * detail;
+	d.albedo = mix(d.albedo, mix(vec3(dot(d.albedo, vec3(0.333))), d.albedo, 0.45) * near.z, stone);
+	d.height = clamp(d.height + stone * 0.25 - near.y * 0.2 * detail, 0.0, 1.0);
 	d.rough = mix(d.rough, 0.95, 0.5);
 	if (detail > 0.0 && cart > 0.0) {
 		// Tilt the rut walls: which way is across comes from the mask itself.

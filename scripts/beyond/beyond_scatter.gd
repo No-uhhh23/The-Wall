@@ -125,7 +125,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 7
+const PLAN_VERSION := 8
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -168,6 +168,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				if roll < acc:
 					_place(rng, kind, b, x, z, cell)
 					break
+	_fallen_rock(origin, cell)
 	return cell
 
 
@@ -214,6 +215,23 @@ func _build_cell(cell: Dictionary) -> void:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		instance_count += list.size()
+
+
+## Rock that has come down lies along the foot of every high steep face.
+func _fallen_rock(origin: Vector2, cell: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(origin.x) * 73856093 ^ int(origin.y) * 19349663
+	for k in int(CELL * CELL / 420.0):
+		var x := origin.x + rng.randf() * CELL
+		var z := origin.y + rng.randf() * CELL
+		var y := gen.height_at(x, z)
+		var nrm := gen.normal_at(x, z)
+		if y < 2.0 or nrm.y < 0.66 or nrm.y > 0.995:
+			continue
+		var up := Vector2(-nrm.x, -nrm.z).normalized() * 22.0
+		if gen.height_at(x + up.x, z + up.y) - y < 19.0:
+			continue
+		_place(rng, Kind.BOULDER, gen.biome_at(x, z), x, z, cell)
 
 
 func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary) -> void:

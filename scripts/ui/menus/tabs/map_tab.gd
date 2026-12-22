@@ -531,6 +531,11 @@ class Overlay extends Control:
 
 	func _text_centered(f: Font, at: Vector2, t: String, fs: int, col: Color, halo: Color) -> void:
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		# Names stay on the paper.
+		var left: float = maxf(view.to_screen(view.world_rect.position).x, 0.0) + 8.0
+		var right: float = minf(view.to_screen(view.world_rect.end).x, size.x) - 8.0
+		if right - left > w:
+			at.x = clampf(at.x, left + w * 0.5, right - w * 0.5)
 		var p := at + Vector2(-w * 0.5, fs * 0.35)
 		# Skip labels that would sit on top of one already drawn.
 		var r := Rect2(p.x - 3, p.y - fs * 0.9, w + 6, fs * 1.15)

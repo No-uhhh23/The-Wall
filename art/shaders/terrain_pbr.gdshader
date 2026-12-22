@@ -48,8 +48,8 @@ group_uniforms look;
 uniform float macro_variation : hint_range(0.0, 1.0) = 0.28;
 uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
 uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
-uniform float strata_strength : hint_range(0.0, 1.0) = 0.5;
-uniform float crag_strength : hint_range(0.0, 1.5) = 0.85;   // ledges and cracks on cliffs
+uniform float strata_strength : hint_range(0.0, 1.0) = 0.22;
+uniform float crag_strength : hint_range(0.0, 1.5) = 1.0;   // ledges and cracks on cliffs
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
@@ -166,8 +166,8 @@ void fragment() {
 	vec4 wa; vec4 wb; vec4 wc;
 	// Where a border runs must not depend on height: on a steep face that drew
 	// the two grounds as stripes along the contours.
-	vec2 bw = noise4(p.xz + (nb.rg - 0.5) * 24.0, 83.0).rg - 0.5;
-	biome_weights(p.xz, bw * 60.0 + (nm.rg - 0.5) * 5.0, wa, wb, wc);
+	vec2 bw = noise4(p.xz, 97.0).rg - 0.5;
+	biome_weights(p.xz, bw * 64.0, wa, wb, wc);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
@@ -230,7 +230,10 @@ void fragment() {
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
 		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
-		vec3 drift = mix(vec3(1.02, 0.74, 0.62), vec3(1.04, 1.06, 0.78), hue);
+		vec3 drift = mix(vec3(1.02, 0.78, 0.68), vec3(1.0, 1.04, 0.82), hue);
+		// Bare brown earth and moss between the drifts.
+		float bare = smoothstep(0.50, 0.66, nm.b * 0.5 + nb.g * 0.5 + (nf.g - 0.5) * 0.3);
+		drift = mix(drift, mix(vec3(0.62, 0.62, 0.62), vec3(0.62, 0.95, 0.62), smoothstep(0.4, 0.6, nm.g)), bare);
 		float speck = texture(noise_tex, p.xz / 2.1).a;
 		drift *= mix(vec3(1.0), mix(vec3(1.35, 0.72, 0.5), vec3(1.25, 1.2, 0.62), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
@@ -244,13 +247,13 @@ void fragment() {
 		float close = 1.0 - smoothstep(60.0, 150.0, dist);
 		if (close > 0.0) {
 			vec3 e = crust_edge((p.xz + (nf.rg - 0.5) * 0.7) / salt_cell);
-			float rim = smoothstep(0.075, 0.0, e.z) * close * wc.y * (1.0 - rockiness);
-			g.albedo *= 1.0 + rim * 0.32;
+			float rim = smoothstep(0.055, 0.0, e.z) * close * wc.y * (1.0 - rockiness);
+			g.albedo *= 1.0 + rim * 0.10;
 			g.albedo = mix(g.albedo, g.albedo * vec3(0.93, 0.88, 0.87), smoothstep(0.1, 0.4, e.z) * close * wc.y);
 			g.n = normalize(g.n - vec3(e.x, 0.0, e.y) * smoothstep(0.0, 0.02, e.z) * rim * 0.9 * detail);
-			wet *= 1.0 - rim;     // the rims stand out of the water
+			wet *= 1.0 - rim * 0.55 * smoothstep(0.95, 0.5, wet);     // the rims stand out where it is shallow
 		}
-		g.albedo *= 1.0 - wet * 0.62;
+		g.albedo = mix(g.albedo, vec3(0.80, 0.84, 0.88), wet);
 		g.n = normalize(mix(g.n, vec3(0.0, 1.0, 0.0), wet));
 	}
 	float lit_vein = 0.0;
@@ -282,13 +285,14 @@ void fragment() {
 		}
 		// Strata: bands that follow height but rise, sag and fade along the
 		// mountain, so no two faces carry the same stripes.
-		float sy = p.y + (nb.r - 0.5) * 18.0 + jitter * 4.0;
-		vec4 st = noise4(vec2(sy, (p.x - p.z) * 0.07 + p.y * 0.382), 67.0);
+		// They lie nearly level: only slow noise over the ground plan bends them.
+		float sy = p.y + (noise4(p.xz, 420.0).r - 0.5) * 14.0 + (nf.r - 0.5) * 0.7;
+		vec4 st = noise4(vec2(sy, (p.x - p.z) * 0.035), 67.0);
 		Surf r;
 		if (far < 1.0) {
 			r = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile, vec2(0.0), detail, normal_strength);
 			// Alternate rock in broad streaks that follow the strata.
-			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + nb.g * 0.65) * rock_variety;
+			float alt = smoothstep(0.46, 0.80, st.r * 0.35 + noise4(p.xz, 283.0).g * 0.65) * rock_variety;
 			if (alt > 0.02) {
 				Surf r2 = rock_tri(ROCK_ALT[b1], p, dpx, dpy, wn, rock_tile * 1.3, vec2(5.3, 2.9), detail, normal_strength);
 				// The streaks lean toward the main rock's colour: veins, not patches.
@@ -320,15 +324,15 @@ void fragment() {
 			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
 		}
 		r.albedo *= rock_tint;
-		// Ledges, gullies and cracks.
-		float cr = crag_strength * smoothstep(0.92, 0.7, wn.y) * (1.0 - smoothstep(500.0, 900.0, dist));
+		// The same photo laid on four times larger: its cracks and ledges are then
+		// metres across and still read as broken rock from the next hill.
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(700.0, 1200.0, dist));
 		if (cr > 0.01) {
-			vec4 k = crags(p, wn, dist);
-			vec3 push = k.xyz - wn * dot(k.xyz, wn);
-			push *= 0.62 / (0.62 + length(push));      // never so steep that a low sun cuts it to black and white
-			r.n = normalize(r.n - push * cr);
-			r.albedo *= mix(1.0, mix(0.6, 1.12, smoothstep(0.2, 0.75, k.w)), cr);
-			r.height *= mix(1.0, k.w * 1.4, cr * 0.5);
+			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
+			vec3 tilt = big.n - wn * dot(big.n, wn);
+			r.n = normalize(r.n + tilt * cr);
+			r.albedo *= mix(1.0, mix(0.52, 1.22, smoothstep(0.15, 0.85, big.height)), cr);
+			r.height *= mix(1.0, 0.5 + big.height, cr * 0.6);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
 		result = hblend(g, r, rockiness, edge);
@@ -366,6 +370,7 @@ void fragment() {
 	wet *= (1.0 - trail.x) * (1.0 - snow);
 	ROUGHNESS = mix(clamp(result.rough, 0.62, 1.0), 0.05, wet);
 	SPECULAR = mix(0.22, 0.6, wet);
+	METALLIC = 0.92 * wet * wc.y;      // the pan under its film of water: the sky, upside down
 	EMISSION = vein_color * max(lit_vein, 0.0) * vein_energy * (1.0 - rockiness) * (1.0 - trail.x);
 	AO = mix(0.55, 1.0, result.height);
 	AO_LIGHT_AFFECT = 0.3;
