@@ -871,6 +871,7 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 				p.blob(Vector3(x, y, 0.06), Vector3(0.05, 0.05, 0.035), "iron", 6, 3)
 				x += 0.6
 			p.pop()
+	_stash_watch(b)
 	# the padlock, chained to the eave above the door
 	var c := Vector3(b.door_x, b.h1 + 0.75, b.hd + 1.0)
 	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), c + Vector3(0, 0, -0.22)))
@@ -890,6 +891,42 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_unzoom(p)
 	W.strongbox(p, Vector3(b.door_x + 1.9, 0, b.hd + 0.7), -8, 2.2)
 	W.strongbox(p, Vector3(b.door_x + 1.95, 0.72, b.hd + 0.66), 6, 1.5)
+
+
+## The night watch's cupola astride the ridge: stone piers, bars, a lamp that is
+## never put out, and a brass key for a weathervane.
+static func _stash_watch(b: TownBuilding) -> void:
+	var tm := b.tm
+	var p := b.trade
+	var top: Vector3 = b.markers.get("_ridge", Vector3(0, b.h1 + 3.0, 0))
+	tm.push_at(top + Vector3(0, -0.55, 0))
+	p.push_at(top + Vector3(0, -0.55, 0))
+	tm.hewn(Vector3(0, 0.3, 0), Vector3(1.9, 0.75, 1.9), "stone_dark", Vector3.ZERO, false)
+	tm.hewn(Vector3(0, 0.74, 0), Vector3(2.1, 0.14, 2.1), "stone", Vector3.ZERO, false)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			tm.hewn(Vector3(sx * 0.74, 1.35, sz * 0.74), Vector3(0.38, 1.1, 0.38), "stone_dark", Vector3.ZERO, false)
+	tm.hewn(Vector3(0, 1.97, 0), Vector3(2.0, 0.2, 2.0), "stone", Vector3.ZERO, false)
+	for f in 4:
+		p.push_at(Vector3.ZERO, f * 90.0)
+		for k in 4:
+			var x := -0.4 + k * 0.267
+			p.tube([Vector3(x, 0.8, 0.78), Vector3(x, 1.9, 0.78)], [0.026, 0.026], "iron", 6)
+		for y: float in [1.08, 1.62]:
+			p.box(Vector3(0, y, 0.78), Vector3(1.1, 0.06, 0.035), "iron", Vector3.ZERO, false)
+		p.pop()
+	TownFurniture.lantern(p, Vector3(0, 1.9, 0), "lantern", 1.7)
+	tm.cone_roof(Vector3(0, 2.1, 0), 1.25, 1.35, "shingle_teal", 8, Vector3.ZERO, 0.22)
+	# the key turns with the wind, bow to it, bit behind
+	p.tube([Vector3(0, 3.3, 0), Vector3(0, 4.05, 0)], [0.035, 0.025], "iron", 6)
+	p.push_at(Vector3(0, 4.05, 0), 35.0)
+	p.tube([Vector3(-0.5, 0, 0), Vector3(0.62, 0, 0)], [0.04, 0.035], "brass", 8)
+	p.tube(_ring(Vector3(-0.68, 0, 0), 0.19, 2, 16), _even(17, 0.04), "brass", 7)
+	for x: float in [0.42, 0.56]:
+		p.box(Vector3(x, -0.12, 0), Vector3(0.09, 0.24, 0.045), "brass", Vector3.ZERO, false)
+	p.pop()
+	p.pop()
+	tm.pop()
 
 
 static func _chain(tm: TownMesh, a: Vector3, b: Vector3, sag: float, n: int, s := 0.09, mat := "iron") -> void:

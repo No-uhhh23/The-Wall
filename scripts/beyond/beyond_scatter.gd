@@ -104,6 +104,8 @@ func _plant(title: String, first: int, last: int) -> void:
 			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
 			func() -> Array: return _plan_all(cells, first, last), "scatter: plan")
 	for cell: Dictionary in plan:
+		if not is_inside_tree():      # you left while the far half was still being planted
+			return
 		for key in cell.items:
 			if key / 16 == Kind.POOL:
 				for it: Array in cell.items[key]:
