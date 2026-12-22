@@ -988,13 +988,53 @@ static func scissors(tm: TownMesh, p: Vector3, yaw: float) -> void:
 
 
 static func folded_cloth(tm: TownMesh, p: Vector3, yaw: float, rng: RandomNumberGenerator, n := 4) -> void:
+	## A stack of folded lengths, none quite the size of the next.
 	var y := 0.0
+	var last := -1
 	for k in n:
-		var m: String = ["cloth_red", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_gold", "cloth_teal", "cloth_rose"][rng.randi() % 8]
-		_at(tm, p + Vector3(0, y, 0), yaw + rng.randf_range(-8, 8))
-		tm.blob(Vector3(0, 0.03, 0), Vector3(0.22, 0.035, 0.16), m, 8, 3)
+		var pick := rng.randi() % 8
+		if pick == last:
+			pick = (pick + 3) % 8
+		last = pick
+		var m: String = ["cloth_red", "cloth_blue", "cloth_green", "cloth_cream", "cloth_purple", "cloth_gold", "cloth_teal", "cloth_rose"][pick]
+		_at(tm, p + Vector3(rng.randf_range(-0.012, 0.012), y, rng.randf_range(-0.01, 0.01)), yaw + rng.randf_range(-7, 7))
+		y += _folded(tm, Vector2(rng.randf_range(0.17, 0.205), rng.randf_range(0.125, 0.15)), rng.randf_range(0.045, 0.062), m, rng) - 0.004
 		tm.pop()
-		y += 0.055
+
+
+## One folded length on the ground plane: soft corners, the folds showing as
+## creases all round, a top that sinks a little. Returns how high it is.
+static func _folded(tm: TownMesh, half: Vector2, h: float, mat: String, rng: RandomNumberGenerator) -> float:
+	const N := 16
+	const LEVELS := [[0.0, -0.012], [0.12, 0.0], [0.34, -0.011], [0.41, 0.0], [0.60, 0.0], [0.66, -0.012], [0.73, 0.0], [1.0, -0.015]]
+	var wob := PackedFloat32Array()
+	for i in N:
+		wob.append(rng.randf_range(-0.004, 0.005))
+	var tilt := rng.randf_range(-0.006, 0.006)
+	var rows := []
+	for l: Array in LEVELS:
+		var row := []
+		for i in N:
+			var a := TAU * (i + 0.5) / N
+			var c := cos(a)
+			var s := sin(a)
+			var out := Vector2(signf(c) * pow(absf(c), 0.32), signf(s) * pow(absf(s), 0.32))
+			var r := Vector2(half.x + float(l[1]) + wob[i], half.y + float(l[1]) + wob[(i + 5) % N])
+			row.append(Vector3(out.x * r.x, h * float(l[0]) + tilt * out.x * float(l[0]), out.y * r.y))
+		rows.append(row)
+	for l in rows.size() - 1:
+		for i in N:
+			var i2 := (i + 1) % N
+			tm.quad(rows[l][i], rows[l + 1][i], rows[l + 1][i2], rows[l][i2], mat)
+	var top: Array = rows[-1]
+	var mid := []
+	for v: Vector3 in top:
+		mid.append(Vector3(v.x * 0.62, v.y + 0.002, v.z * 0.62))
+	for i in N:
+		var i2 := (i + 1) % N
+		tm.quad(top[i], mid[i], mid[i2], top[i2], mat)
+		tm.tri(mid[i], Vector3(0, h - 0.004, 0), mid[i2], mat)
+	return h
 
 
 static func pelt(tm: TownMesh, p: Vector3, yaw: float, mat := "fur", s := 1.0, rng: RandomNumberGenerator = null) -> void:
@@ -1180,11 +1220,43 @@ static func cushion_relic(tm: TownMesh, p: Vector3, relic: String, rng: RandomNu
 # ---------------------------------------------------------------- market stalls
 
 static func cloth_roll(tm: TownMesh, p: Vector3, yaw: float, mat: String, length := 0.7) -> void:
+	## A bolt lying along X, its middle at p: wound unevenly on a wooden core,
+	## the loose end trailing over the front.
 	_at(tm, p, yaw)
-	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(length / 2, 0.07, 0)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.065, 0), Vector2(0.07, 0.01), Vector2(0.07, length - 0.01), Vector2(0.065, length), Vector2(0, length)], 10, mat)
-	tm.cyl(Vector3(0, -0.02, 0), 0.02, length + 0.04, "wood", 5)
+	var seed_at := absf(p.x * 7.3 + p.y * 31.0 + p.z * 17.0)
+	tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(-length / 2, 0.07, 0)))
+	var profile := [Vector2(0, 0.012), Vector2(0.022, 0.012), Vector2(0.028, 0.003), Vector2(0.036, 0.012), Vector2(0.044, 0.002), Vector2(0.052, 0.01), Vector2(0.06, 0.0)]
+	for k in 7:
+		var t := k / 6.0
+		profile.append(Vector2(0.069 + 0.0022 * sin(seed_at + t * 8.0), 0.008 + t * (length - 0.016)))
+	for k in 7:
+		var e: Vector2 = profile[6 - k]
+		profile.append(Vector2(e.x, length - e.y))
+	tm.lathe(Vector3.ZERO, profile, 14, mat)
+	tm.cyl(Vector3(0, -0.03, 0), 0.018, length + 0.06, "wood", 6)
 	tm.pop()
+	var line := [Vector2(0.075, 60.0), Vector2(0.080, 38.0), Vector2(0.081, 15.0), Vector2(0.081, -8.0), Vector2(0.079, -30.0)]
+	var rows := []
+	for q: Vector2 in line:
+		rows.append(Vector2(0.07 + q.x * sin(deg_to_rad(q.y)), q.x * cos(deg_to_rad(q.y))))
+	var cols := 6
+	var grid := []
+	for r in rows.size():
+		var row := []
+		for c in cols + 1:
+			var u := float(c) / cols
+			var sag := 0.004 * sin(seed_at * 3.0 + u * 9.0) * r / 4.0
+			row.append(Vector3((u - 0.5) * length * (0.985 - 0.01 * r), rows[r].x + (sag if r == rows.size() - 1 else 0.0), rows[r].y + sag))
+		grid.append(row)
+	for r in grid.size() - 1:
+		for c in cols:
+			var uvs := []
+			var ns := []
+			for g: Vector2i in [Vector2i(r, c), Vector2i(r + 1, c), Vector2i(r + 1, c + 1), Vector2i(r, c + 1)]:
+				var a := deg_to_rad((line[g.x] as Vector2).y)
+				uvs.append(Vector2(seed_at + grid[g.x][g.y].x, -0.08 * a))
+				ns.append(Vector3(0, sin(a), cos(a)))
+			tm.quad(grid[r][c], grid[r + 1][c], grid[r + 1][c + 1], grid[r][c + 1], mat, uvs, ns)
 	tm.pop()
 
 
@@ -1435,8 +1507,9 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 				_zoom(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15))
 				cloth_roll(tm, Vector3(-w * 0.35, top + (k / 2) * 0.13, cz - 0.15 + (k % 2) * 0.15), 0, ["cloth_red", "cloth_blue", "cloth_green", "cloth_purple"][k], 0.75)
 				tm.pop()
-			_zoom(tm, Vector3(0.35, top, cz))
-			folded_cloth(tm, Vector3(0.35, top, cz), 6, rng, 5)
+			# (low in the middle: the keeper stands there)
+			_zoom(tm, Vector3(-0.58, top, cz + 0.1))
+			folded_cloth(tm, Vector3(-0.58, top, cz + 0.1), 6, rng, 3)
 			tm.pop()
 			_zoom(tm, Vector3(xs[4] - 0.05, top, cz))
 			spools(tm, Vector3(xs[4] - 0.05, top, cz), rng, 5)
@@ -1726,8 +1799,8 @@ static func stall_stock(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			bucket(tm, side + Vector3(-0.1, 0, 0.4), false)
 		"cloth":
 			for k in 6:
-				_zoom(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14))
-				cloth_roll(tm, Vector3(0.1 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14), 0, ["cloth_rose", "cloth_teal", "cloth_gold", "cloth_orange", "cloth_crimson", "cloth_sky"][k], 0.7)
+				_zoom(tm, Vector3(0.84 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14))
+				cloth_roll(tm, Vector3(0.84 + (k % 3) * 0.02, top + (k / 3) * 0.13, b - 0.02 + (k % 3) * 0.14), 0, ["cloth_rose", "cloth_teal", "cloth_gold", "cloth_orange", "cloth_crimson", "cloth_sky"][k], 0.5)
 				tm.pop()
 			for x: float in [-0.85, 0.0, 0.85]:
 				cloak_on_peg(tm, Vector3(x, 2.1, back), 0, ["cloth_crimson", "cloth_green", "cloth_blue"][rng.randi() % 3])

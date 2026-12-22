@@ -294,6 +294,13 @@ static func feuds() -> Array:
 	return out
 
 
+## Somebody not on the roster: merchants sound like the body behind the counter,
+## anyone else is a stable pick from the name.
+static func sounds_female(who: String) -> bool:
+	var sex := ShopCatalog.keeper_sex(who)
+	return sex == "female" if sex != "" else (absi(who.hash()) % 2) == 1
+
+
 ## A voice for anybody, even people not on the roster (merchants, rivals):
 ## a stable pick from the name, so the same stranger always sounds the same.
 static func voice_for(who: String) -> Dictionary:
@@ -303,7 +310,7 @@ static func voice_for(who: String) -> Dictionary:
 		v["sex"] = info(key).get("sex", "male")
 		return v
 	var h := absi(who.hash())
-	var female := (h % 2) == 1
+	var female := sounds_female(who)
 	var r := float((h / 7) % 1000) / 1000.0
 	var r2 := float((h / 7001) % 1000) / 1000.0
 	return {
