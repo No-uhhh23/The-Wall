@@ -10,10 +10,12 @@ var speed := 16.0
 var seconds := 30.0
 var _proc: Array[Node] = []
 var _phys: Array[Node] = []
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 var _known := {}
 var _sum := {}        # name -> [usec, calls, worst usec]
 var _frame := {}      # name -> usec this frame
 var _new: Array[Node] = []
+var _came: Array = []        # what was added this frame
 
 
 class Driver extends Node:
@@ -131,7 +133,10 @@ func _run() -> void:
 			c.set_physics_process(false)
 	await create_timer(12.0).timeout
 	var drawn := DisplayServer.get_name() != "headless"
-	node_added.connect(func(n: Node) -> void: _new.append(n))
+	node_added.connect(func(n: Node) -> void:
+		_new.append(n)
+		if _came.size() < 400:
+			_came.append("%s/%s" % [n.get_parent().name, n.name]))
 	var all: Array[Node] = [root]
 	while not all.is_empty():
 		var n: Node = all.pop_back()
@@ -143,6 +148,7 @@ func _run() -> void:
 	var driver := Driver.new()
 	driver.probe = self
 	root.add_child(driver)
+	Pace.record = true
 	var way := (to - from).normalized()
 	var times: Array = []
 	var long: Array = []
@@ -153,6 +159,8 @@ func _run() -> void:
 	var frames := 0
 	while (last - t0) / 1e6 < seconds:
 		_frame = {}
+		_came = []
+		Pace.log = []
 		var nodes := get_node_count()
 		await process_frame
 		var now := Time.get_ticks_usec()
@@ -169,7 +177,9 @@ func _run() -> void:
 			var top: Array = _frame.keys()
 			var f := _frame
 			top.sort_custom(func(a: String, b: String) -> bool: return f[a] > f[b])
-			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: " % [ms, at.x, at.y, get_node_count() - nodes] + ", ".join(top.slice(0, 4).map(func(k: String) -> String: return "%s %.1f" % [k, f[k] / 1000.0]))])
+			var parts: Array = top.slice(0, 4).map(func(k: String) -> String: return "%s %.1f" % [k, f[k] / 1000.0])
+			var built: Array = Pace.log.slice(0, 6).map(func(e: Array) -> String: return e[1])
+			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: %s   CAME %s   BUILT %s" % [ms, at.x, at.y, get_node_count() - nodes, ", ".join(parts), ", ".join(_came.slice(0, 3)), ", ".join(built)]])
 	times.sort()
 	print("RIDE %d frames, median %.1f, 95%% %.1f, 99%% %.1f, worst %.1f ms; over 25 ms: %d" % [frames, times[frames / 2], times[int(frames * 0.95)], times[int(frames * 0.99)], times[-1], long.size()])
 	if drawn:
