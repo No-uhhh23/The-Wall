@@ -44,4 +44,4 @@ def world(town, v):
 
 if __name__ == '__main__':
     town, parts, views = sys.argv[1:4]; mode = sys.argv[4] if len(sys.argv) > 4 else 'day'; size = tuple(int(v) for v in sys.argv[5].split('x')) if len(sys.argv) > 5 else (960, 540); scene(town, parts, mode)
-    for i, v in enumerate(views.split(';')): t = time.time(); blend.camera(*world(town, v)); blend.shoot(f'/tmp/tl_{i}.jpg', size, 12); print('picture %d in %.0f s' % (i, time.time() - t), flush=True)
+    for i, v in enumerate(views.split(';')): t = time.time(); blend.camera(*world(town, v)); blend.shoot(f'{os.environ.get("TL", "/tmp/tl")}_{i}.jpg', size, 12); print('picture %d in %.0f s' % (i, time.time() - t), flush=True)

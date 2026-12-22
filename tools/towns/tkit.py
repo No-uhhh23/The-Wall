@@ -432,3 +432,33 @@ class TownKit(Kit):
         with s.at(p, yaw):
             for x in (-1, 1): s.line((x * w * .36, h / 2 + hang, 0), (x * w * .36, h / 2 - .02, 0), .014)
             g = s.w((0, 0, .035)); M = s.M; s.stands.append(dict(text=name, p=g.tolist(), yaw=float(np.degrees(np.arctan2(M[0, 2], M[2, 2]))), w=w, h=h))
+
+    # ---- wax
+    def drips(s, f, u, y0, fall, n, w=(.05, .12), metric=1., mat='wax', tint=NEUTRAL, floor=None, skew=2., **kw):
+        """Single runs down the wall f(u, y): each leaves the edge wide, thins, wanders a little and ends in a round drop.
+        y0: height, function of u, or (low, high) to start anywhere between; fall: (shortest, longest); w: half as wide as they are; floor: none goes below."""
+        g = np.random.default_rng(s.seed()); V, F, UV, T, at = [], [], [], [], 0; X = A([-1, -.72, -.28, .28, .72, 1]); Z = np.sqrt(np.clip(1 - X ** 2, 0, 1))
+        order = (np.arange(n) + g.uniform(.05, .95, n)) / n
+        for q in order:
+            c = u[0] + (u[1] - u[0]) * q; b = g.uniform(*w) * g.choice([.7, 1., 1., 1.35]); L = fall[0] + (fall[1] - fall[0]) * g.random() ** skew; L = max(L, b * 5); top = float(y0(np.array([c]))[0]) if callable(y0) else g.uniform(*y0) if np.ndim(y0) else y0
+            if floor is not None: L = min(L, top - (floor(c) if callable(floor) else floor))
+            if L < b * 4: continue
+            e = b / L; t = np.unique(np.r_[0, .03, .08, np.linspace(.14, 1 - 4 * e, max(2, int(L / .38))) if 4 * e < .8 else .4, 1 - A([3.2, 2.4, 1.7, 1.1, .6, .25, 0]) * e]); t = t[(t >= 0) & (t <= 1)]
+            soft = np.ndim(y0) and not callable(y0); wide = b * ((S(-.08, .3, t) if soft else 1 + 1.1 * np.exp(-t * L / (b * 2.2))) - .38 * S(.05, .75, t) + .62 * np.exp(-((t - 1 + 1.35 * e) / (1.05 * e)) ** 2)) * np.sqrt(np.clip((1 - t) / (1.3 * e), 0, 1)); high = wide * (.62 + .45 * np.exp(-((t - 1 + 1.35 * e) / (1.1 * e)) ** 2)) * S(-.01, .05, t)
+            way = b * .9 * np.cumsum(g.normal(0, .35, len(t))) * S(0, .3, t); way -= way[0]; Y = (top - L * t)[:, None] + 0 * X; U = c + (way[:, None] + wide[:, None] * X) / metric
+            P = f(U, Y); h = 2e-2; N = unit(np.cross(f(U + h, Y) - f(U - h, Y), f(U, Y + h) - f(U, Y - h))); mid = f(np.array([u[0] + (u[1] - u[0]) * v for v in (0, .25, .5, .75)]), np.full(4, top)).mean(0) if u[1] - u[0] > 5 else None
+            N = N * (np.sign((N * (P - (mid * [1, 0, 1] + [0, 1, 0] * P))).sum()) if mid is not None else np.sign((N * (P - s.axis * [1, 0, 1]) * [1, 0, 1]).sum()) or 1)
+            P = P + N * (high[:, None] * Z - .010)[..., None]; q_ = quads(len(t), 6); p = P.reshape(-1, 3); a_, b_, c_ = p[q_[:, 0]], p[q_[:, 1]], p[q_[:, 2]]
+            if (np.cross(b_ - a_, c_ - a_) * N.reshape(-1, 3)[q_[:, 0]]).sum() < 0: q_ = q_[:, ::-1]
+            V.append(p); F.append(q_ + at); at += len(p); UV.append(np.stack([U * metric, Y], -1).reshape(-1, 2)); tn = A(tint(P.reshape(-1, 3))) if callable(tint) else A(tint)
+            T.append(np.clip(np.broadcast_to(tn, p.shape) * g.uniform(.93, 1.07) * (1.03 - .10 * np.repeat(t, 6))[:, None], 0, 1))
+        if V: s.add(np.vstack(V), np.vstack(F), np.vstack(UV), mat, np.vstack(T), flip=False, crease=85., **kw)
+
+    def spill(s, p, r, more, h=.10, mat='wax', tint=NEUTRAL, lobes=2.2, inner=.0, skip=None):
+        """What ran out over the ground and set there: thick, one skin, a round lip, fingers where it found a way."""
+        n, m = max(24, int(TAU * (r + more) / .22)), 9; a = np.linspace(0, TAU, n, endpoint=False); C = np.stack([np.cos(a), 0 * a, np.sin(a)], 1); q = noise3(C * lobes, s.seed(), 1.) * .5 + .5 + .22 * noise3(C * lobes * 3, s.seed(), 1.); R = r + more * np.clip(q, 0, 1.2) ** 1.6
+        if skip is not None: R = np.where([skip(np.cos(v), np.sin(v)) for v in a], inner, R)
+        t = np.r_[0, np.linspace(.25, .85, m - 5), .93, .975, 1., 1.0]; H = h * np.r_[1.25, np.linspace(1.15, .85, m - 5), .66, .36, 0., -.4]; X = inner + (R[:, None] - inner) * t[None]; P = np.stack([C[:, :1] * X, H[None] * (1 + .12 * noise3(np.stack([C[:, :1] * X, 0 * X, C[:, 2:] * X], -1).reshape(-1, 3), s.seed(), 1.4).reshape(X.shape)), C[:, 2:] * X], -1)
+        P[:, -2, 1] = .012; P[:, -1, 1] = -.05; i, j = np.meshgrid(np.arange(n), np.arange(m - 1 + (len(t) - m)), indexing='ij'); k = len(t); i, j = i.ravel(), j.ravel(); a_, b_, c_, d_ = i * k + j, ((i + 1) % n) * k + j, ((i + 1) % n) * k + j + 1, i * k + j + 1; F = np.vstack([np.stack([a_, b_, c_], 1), np.stack([a_, c_, d_], 1)])
+        V = P.reshape(-1, 3); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F = np.where((e[:, 1:2] < 0), F[:, ::-1], F); 
+        with s.at(p): return s.add(V, F, V[:, [0, 2]], mat, np.clip(A(tint) * (1 + .07 * noise3(V, s.seed(), .8))[:, None], 0, 1), flip=False, crease=85.)

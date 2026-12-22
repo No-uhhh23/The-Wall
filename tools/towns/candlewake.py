@@ -7,7 +7,7 @@ import numpy as np
 from scipy.interpolate import PchipInterpolator
 from tkit import *          # noqa: F401,F403
 from tkit import TownKit, S, TAU, arch, disc
-import plan
+import plan, yard
 T = 'candlewake'; GROUND = (.045, .04, .04, 1)
 SOLO = set(plan.HOUSES[T]) - {'hives'} | {'long_candle'}
 WAX = [(.50, .49, .47), (.51, .46, .37), (.50, .41, .28), (.52, .51, .50)]
@@ -85,6 +85,8 @@ class Kiln:
         k = s.k
         for i in range(n):
             u = (us[i] if us is not None else k.u(0, TAU)); w = k.u(*wide); t = A(k.pick(tints or WAX))
+            if mat == 'wax':
+                y1 = y0 + k.u(-.15, .15); R = float(s.rad(y1)); k.pour(s.out(off + .008 * i), (u - w / 2, u + w / 2), y1, (.06, .30), thick * .8, mat, tongues=int(k.r.integers(6, 10)), res=.10, metric=R, tint=t); k.drips(s.out(off + .01), (u - w * .47, u + w * .47), y1 - .05, (.3, fall[1]), int(w * R / .13) + 3, (.03, .075), R, tint=t); continue
             k.pour(s.out(off + .012 * i), (u - w / 2, u + w / 2), y0 + k.u(-.15, .15), (fall[0], k.u(.6, 1.) * fall[1]), thick * k.u(.8, 1.2), mat, tongues=int(k.r.integers(*tongues)), res=.13, metric=float(s.rad(y0 - fall[1] * .4)), tone=(lambda P, q, t=t: np.clip(t * (1.04 - .16 * q + .06 * noise3(P, 7, 1.5))[:, None], 0, 1)), gloss=1.6 if mat == 'glaze' else 1.)
 
     def frame(s, u, y, off=0.):
@@ -180,7 +182,7 @@ def dress(k, b, name, wins, door=(1.35, 2.45), bands=None, hoops=(), flame=1.5, 
     if runs: b.runs(H * .74, (.5, H * .30), runs, .11)
     if mouthful:
         b.mouth(flame, power=power, bowl=bool(flame))
-        if flame: u = k.u(0, 6); k.pour(b.out(.21), (u - 2.6, u + 1.9), H + .12, (.15, 1.7), .10, tongues=9, res=.11, metric=float(b.rad(H)), tint=A(WAX[1])); k.pour(b.out(.05), (u + 1, u + 4.), H - .35, (.3, 2.6), .11, tongues=6, res=.12, metric=float(b.rad(H)), tint=A(WAX[2]))
+        if flame: u = k.u(0, 6); R = float(b.rad(H)); k.pour(b.out(.19), (u - 2.6, u + 1.9), H + .12, (.10, .42), .10, tongues=15, res=.09, metric=R, tint=A(WAX[1])); k.drips(b.out(.19), (u - 2.5, u + 1.8), H + .04, (.3, 2.1), int(R * 26), (.030, .075), R, tint=A(WAX[1])); k.drips(b.out(.03), (u - 2.3, u + 4.), H - .3, (.5, 2.9), int(R * 22), (.030, .08), R, tint=A(WAX[2]))
     return b
 
 
@@ -288,7 +290,7 @@ def second_shift(k):
         k.rugged((0, 0, 2.6), 1.5, 1.9, 0, 'quilt', hexc('9a5a2a'))
     candlering(k, 3.6, 1.35, 18, 3.4, 220.); candlering(k, 4.9, .7, 9, 2.6, 60.)
     p, yw = b.frame(-.55, 3.35, .1); k.house_sign = None
-    with k.at(p, yw): bracket(k, 'The Second Shift', 1.9)
+    with k.at(p, yw): bracket(k, 'The Second Shift', 2.5)
     with k.at((0, 0, 0)):
         for x, z in ((-4.4, 6.1), (3.9, 6.6)): k.table((x, 0, z), .95, h=.74, tint=OAK, round_=True); [k.stool((x + np.cos(a) * .8, 0, z + np.sin(a) * .8), tint=OAK) for a in (.5, 2.6, 4.4)]; k.candles((x, .74, z), 4, .11, (.06, .25), (.02, .035), lit=1, light=12.)
         k.barrel((-6.2, 0, 3.2), .36, .9, tint=OAK); k.barrel((-6.7, 0, 2.4), .33, .85, tint=OAK); k.crate((6.1, 0, 3.4), .8, .6, .55, 60, tint=OAK)
@@ -303,10 +305,10 @@ def stewpot(k):
     k.line((0, 2.05, 0), (0, 1.3, 0), .012, mat='iron', n=2, tint=IRON); k.tube([(-.36, 1.0, 0), (-.2, 1.26, 0), (.2, 1.26, 0), (.36, 1.0, 0)], .014, 'iron', tint=IRON); k.tube([(.1, .9, .1), (.3, 1.35, .22)], .018, 'wood', tint=OAK, n=2); k.box((-.6, 0, -.6), (.6, 1, .6))
 
 
-def bracket(k, name, w=1.6):
+def bracket(k, name, w=2.05):
     """An iron arm and the worn slab that hangs under it, read from the street on both sides."""
     k.tube([(0, .0, 0), (0, .12, .8), (0, .02, w + .35)], .035, 'iron', tint=IRON); k.tube([(0, -.6, 0), (0, -.2, .55), (0, .09, .95)], .025, 'iron', tint=IRON); k.tube([(0, .5, 0), (0, .06, w * .9)], .012, 'iron', tint=IRON, n=2)
-    k.sign((0, -.48, w * .5 + .28), 90, w, .52, name, .28); k.candles((0, .07, w * .55), 4, .09, (.06, .2), (.02, .035), lit=1)
+    k.sign((0, -.56, w * .5 + .28), 90, w, .68, name, .28); k.candles((0, .07, w * .55), 4, .09, (.06, .2), (.02, .035), lit=1)
 
 
 @part
@@ -334,7 +336,7 @@ def kiln_tongs(k):
         k.crate((3.2, 0, -1.9), .8, .5, .55, 30, tint=OAK); k.sack((2.3, 0, -2.6)); k.sack((2.75, 0, -2.9))
     candlering(k, 3.5, 1.1, 14, 3.2, 200.)
     p, yw = b.frame(.52, 3.25, .1)
-    with k.at(p, yw): bracket(k, 'Kiln & Tongs', 1.8)
+    with k.at(p, yw): bracket(k, 'Kiln & Tongs', 2.3)
     # the yard: a drying rack of glazed plates, stacked brick, clay
     with k.at((-5.4, 0, 4.4), 40):
         for x in (-1.1, 1.1): k.post((x, 0, 0), (x, 1.9, 0), .06, tint=OAK)
@@ -385,7 +387,7 @@ def chandlery(k):
         for u in (1.3, -1.3): k.crate(around(b, r - .45, u), .8, .5, .5, np.degrees(u) + 90, tint=OAK, lid=False); p = around(b, r - .45, u); [k.tube([(p[0] + k.u(-.25, .25), .3, p[2] + k.u(-.2, .2)), (p[0] + k.u(-.3, .3), .72, p[2] + k.u(-.25, .25))], .03, 'wax', 7, tint=k.pick(WAX), n=2) for _ in range(9)]
     candlering(k, 3.3, 1.0, 14, 3.6, 190.); diprack(k, (0, 3.05, .9), 2.2, 1.)
     p, yw = b.frame(-.55, 3.3, .1)
-    with k.at(p, yw): bracket(k, 'The Chandlery', 1.7)
+    with k.at(p, yw): bracket(k, 'The Chandlery', 2.3)
     for x, z, a in ((-4.6, 4.4, 35), (4.7, 4.2, -38)): diprack(k, (x, 0, z), 2.6, 1.95, a, True)
     vat(k, (-3.0, 0, 6.6), .62, True)
 
@@ -425,7 +427,7 @@ def wakehouse(k):
         for i, u in enumerate((1.5, -1.5)): p = around(b, r - .08, u); [None for _ in ()]; k.at; polearms(k, p, np.degrees(u) + 180)
         drum(k, around(b, r - .8, .75)); stove(k, around(b, r - .6, -.8), np.degrees(-.8) + 180)
     candlering(k, 3.7, 1.0, 12, 3.4, 170.); p, yw = b.frame(.62, 3.3, .1)
-    with k.at(p, yw): bracket(k, 'The Wakehouse', 1.8)
+    with k.at(p, yw): bracket(k, 'The Wakehouse', 2.4)
     drum(k, (3.4, 0, 6.2), 1.25)
 
 
@@ -558,11 +560,10 @@ def long_candle(k):
         tn = lambda P, u, y: np.clip(A(WAX[1]) * (1.03 + .10 * noise3(P, 3, .45) - .16 * (1 - S(0, 2.5, y)) - .06 * np.sin(y * 2.1 + noise3(P, 5, .3) * 2))[:, None] * lerp(A([1, .93, .8]), A([1., 1.04, 1.1]), S(0, 22, y)[:, None]), 0, 1)
         runs = lambda u, y: b.shell(u, y, .10 * np.abs(np.sin(u * 9 + 1.3 * np.sin(y * .5) + .6 * np.sin(u * 4))) ** .6 + .05 * np.abs(np.sin(u * 23 + y * .3)))
         k.wall(turn(runs), (-np.pi, np.pi), (0, 26.2), .27, [d], 'wax', 5.6, tone=tn, uv=lambda u, y: np.stack([u * 5 * 1.1 * 5 / TAU, y], -1), solid=None); k.wall(turn(b.fo), (-np.pi, np.pi), (0, 26.2), 1.1, [d], metric=5.6, skin=False, solid=.9)
-        for y, n, f in ((26.3, 11, (.4, 4.6)), (24.0, 7, (.4, 3.0)), (20.6, 11, (.5, 4.6)), (18.2, 7, (.4, 2.6)), (15.0, 12, (.6, 5.2)), (11.0, 9, (.5, 3.2)), (8.6, 13, (.6, 4.9)), (5.0, 12, (.5, 2.6))):        # year on year, one skirt over the last
-            a = k.u(0, 6); near = lambda P, q, y=y: np.clip(A(k.pick(WAX) if False else (.51, .47, .39)) * lerp(1.1, .93, q)[:, None] * lerp(A([1, .95, .84]), A([1, 1.03, 1.08]), y / 26), 0, 1); w1, w2 = k.u(0, 6), k.u(0, 6); k.pour(turn(b.out(.12)), (a - np.pi, a + np.pi - .02), lambda q, y=y, w1=w1, w2=w2: np.minimum(y + .75 * np.sin(q + w1) * (y < 26) + .4 * np.sin(q * 2 + w2) * (y < 26), 26.3), f, .24, tongues=n, res=.2, metric=float(b.rad(y)), tone=near)
-        k.pour(turn(b.out(.06)), (-np.pi + .27, np.pi - .27), 2.6, (.6, 2.5), .26, tongues=13, res=.2, metric=5.4, tint=WAX[1])
-        for i in range(17):                                                       # it has flooded the paving round its foot
-            u = .5 + i * (TAU - 1.) / 16; r = 6.4 + k.u(-.2, .9); k.lathe([(0, .16), (k.u(.5, 1.1), .13), (k.u(1.2, 1.7), .05), (1.8, -.03)], 'wax', tint=A(WAX[1]) * k.u(.93, 1.05), wob=.13) if False else puddle(k, (np.sin(u + np.pi) * r, 0, np.cos(u + np.pi) * r), k.u(.9, 1.7))
+        over = lambda c: 3.25 if abs((c + np.pi) % TAU - np.pi) < .24 else .12; age = lambda P: A(WAX[1]) * lerp(A([.98, .93, .82]), A([1.03, 1.05, 1.06]), np.clip(P[:, 1:2] / 26, 0, 1)); g = lambda q: (-np.pi, np.pi)        # three hundred years of runs, the young ones pale
+        k.pour(turn(b.out(.05)), (-np.pi, np.pi - .02), 26.35, (.15, .8), .16, tongues=27, res=.16, metric=float(b.rad(26)), tint=(.53, .50, .43))
+        for y, n, f, w in ((26.2, 54, (1.2, 11.), (.09, .19)), ((20., 25.), 36, (2., 8.), (.09, .19)), ((14., 21.), 56, (2., 8.), (.10, .22)), ((8., 15.), 74, (2., 8.), (.10, .24)), ((3., 9.), 84, (1.5, 7.), (.10, .24)), ((1., 4.), 40, (.8, 3.5), (.09, .20))): k.drips(turn(b.out(.115)), (-np.pi, np.pi), y, f, n, w, float(b.rad(np.mean(y))), tint=age, floor=over, skew=1.6)
+        k.spill((0, 0, 0), 6.3, 2.9, .15, tint=WAX[1], lobes=2.6, inner=5., skip=lambda c, q: q < -.93)          # it has flooded the paving round its foot; not before the door
         # the heart: a round room, the wick coming down through its roof
         ri = 3.35; ceil = 4.3; dome = lambda u, y: np.stack([(ri - .55 * S(2.2, 4.3, y) ** 1.5 * ri * .9) * (1 + .035 * np.sin(u * 7 + y)) * np.sin(u), y, (ri - .55 * S(2.2, 4.3, y) ** 1.5 * ri * .9) * (1 + .035 * np.sin(u * 7 + y)) * np.cos(u)], -1)
         k.wall(turn(dome), (-np.pi, np.pi), (0, ceil), .2, [d], 'wax', 5.6, inside=True, tone=lambda P, u, y: np.clip(A([.52, .42, .27]) * (1.02 + .1 * noise3(P, 8, 1.))[:, None], 0, 1), solid=.7, emit=.07); k.rim(d, turn(runs), turn(dome), 5.6, 'wax', WAX[1], n=6)
@@ -657,13 +658,59 @@ def ground(k):
     for x, z, yw in ((-4.6, -11.5, 80), (4.9, -13.2, -80), (11.6, 4.0, -95), (-10.6, .5, 90)): k.bench((x, 0, z), 1.8, yw, 'stone', (.33, .31, .31), .46)
     cart(k, (5.6, 0, -24.5), 25); [k.barrel((x, 0, z), r, h, tint=OAK) for x, z, r, h in ((-6.0, -31.0, .33, .85), (-6.7, -30.5, .3, .8), (12, -11.6, .33, .85))]; [k.crate((x, 0, z), .8, .55, .55, a, tint=OAK) for x, z, a in ((-6.4, -32.2, 10), (13.4, 3.2, 70), (12.6, 4.1, 40))]; stackbrick(k, (-12.5, 0, -16.5), 20)
     diprack(k, (9.8, 0, 7.6), 2.4, 1.95, 60, True); stackbrick(k, (10.8, 0, 21.), 100, 4)
+    yards(k, seg, houses)
+
+
+CLOTHS = [(.52, .49, .42), (.42, .20, .13), (.50, .36, .16), (.30, .27, .28), (.46, .41, .33)]
+
+
+def yards(k, seg, houses):
+    """What a town of brickmakers and candlemakers leaves between its houses."""
+    def way(x, z, r):
+        for a, b, w in seg:
+            d = b - a; t = np.clip(((x - a[0]) * d[0] + (z - a[1]) * d[1]) / (d @ d), 0, 1)
+            if np.hypot(x - a[0] - d[0] * t, z - a[1] - d[1] * t) < w * .55 + r: return True
+        return np.hypot(x - LC[0], z - LC[1]) < 8.6 + r
+    H = plan.HOUSES[T]; doors = [(h[0] + (h[2][0] - h[0]) / np.hypot(h[2][0] - h[0], h[2][1] - h[1]) * 4.6, h[1] + (h[2][1] - h[1]) / np.hypot(h[2][0] - h[0], h[2][1] - h[1]) * 4.6) for h in H.values()]
+    pl = yard.Places(k, [(x, z, r + .55) for x, z, r in houses[:-1] if r > 1], way, 21, doors)
+    for x, z, r in ((-9, 23.8, 5.5), (5.6, -24.5, 2.), (-6.4, -31.4, 1.2), (12.6, 3.4, 1.4), (-12.5, -16.5, 1.2), (9.8, 7.6, 1.5), (10.8, 21, 1.2), (-6.6, 9.4, 2.4), (-8.4, 21.9, 1.6), (3.4, -40.5, 1.2), (4.4, 15.6, .9), (8.6, 12.6, .9), (17.4, -13.5, 0), (-3.7, -45.5, 2.6), (3.7, -45.5, 2.8)): pl.take(x, z, r)
+    COAL, ASH = [(.13, .12, .13), (.17, .15, .16), (.10, .09, .10)], [(.40, .38, .37), (.34, .32, .32), (.47, .44, .42)]; edge = lambda k, l, w: k.bricks([(x, .08, sz * w / 2) for x in np.arange(-l / 2, l / 2 + .01, .27) for sz in (-1, 1)], (1, 0, 0), (0, 1, 0), (0, 0, 1), (.25, .16, .12), 'clinker', BRICKS, .02) or k.bricks([(sx * l / 2, .08, z) for z in np.arange(-w / 2 + .2, w / 2, .27) for sx in (-1, 1)], (0, 0, 1), (0, 1, 0), (1, 0, 0), (.25, .16, .12), 'clinker', BRICKS, .02)
+    put = lambda f, r, n, **kw: [f(*q) for q in (pl.by(r, **kw) for _ in range(n)) if q]
+    def out(x, z, yaw, d): a = np.radians(yaw); return x + np.sin(a) * d, z + np.cos(a) * d
+    put(lambda x, z, y: yard.bed(k, (x, 0, z), y, 2.4, 1.05, edge, 2 if k.u(0, 1) < .4 else 0), 1.35, 8)
+    def coal(x, z, y): yard.heap(k, (x, 0, z), .85, .62, 'clinker', COAL, 60, (.06, .15)); q = out(x, z, y, .75); yard.tool(k, (q[0], .1, q[1]), y, 0)
+    def ash(x, z, y): yard.heap(k, (x, 0, z), .95, .48, 'stone', ASH, 34, (.03, .10)); q = out(x, z, y + 40, .95); yard.tool(k, (q[0], 0, q[1]), y, 1); [k.ball((x + k.u(-.4, .4), .30, z + k.u(-.4, .4)), .05, 'clinker', 1, (.55, .16, .04), emit=.7) for _ in range(4)]
+    put(coal, .95, 6); put(ash, 1., 8); put(lambda x, z, y: stackbrick(k, (x, 0, z), y + 90, int(k.r.integers(3, 7))), 1., 9); put(lambda x, z, y: yard.logs(k, (x, 0, z), y, 1.5, (7, 6, 5, 3)), .85, 9); put(lambda x, z, y: yard.pots(k, (x, 0, z), 5), .5, 13)
+    def butt(x, z, y): k.barrel((x, 0, z), .42, .95, tint=OAK, lid=False); yard.tool(k, (x + .5, 0, z + .1), y, 2); k.barrel((x - .55, 0, z + .35), .26, .6, tint=OAK)
+    put(butt, .7, 8)
+    def seat(x, z, y):                                                     # somebody was sitting here a moment ago
+        k.bench((x, 0, z), 1.6, y, 'oldwood', OAK, .45); q = out(x, z, y, .75); k.crate((q[0], 0, q[1]), .5, .4, .42, y + 12, tint=OAK); k.candles((q[0], .42, q[1]), 3, .09, (.06, .2), (.02, .035), light=9.); k.sack((x + .1, .46, z), .15, .28)
+    put(seat, 1.0, 9)
+    def moulds(x, z, y): k.table((x, 0, z), 1.6, .7, .72, y, 'oldwood', OAK); [k.bricks([(x + np.cos(np.radians(y)) * q, .80, z - np.sin(np.radians(y)) * q)], (np.cos(np.radians(y)), 0, -np.sin(np.radians(y))), (0, 1, 0), (np.sin(np.radians(y)), 0, np.cos(np.radians(y))), (.32, .15, .24), 'wax', WAX, .03) for q in (-.55, -.15, .25)]; yard.pots(k, (x + .2, 0, z + .1), 2, s=.8)
+    put(moulds, 1.0, 6)
+    # wax that ran down the ways and set
+    for a, b, w in seg:
+        for t in (.3, .62, .85):
+            if k.u(0, 1) < .62: d = unit(b - a); c = a + (b - a) * (t + k.u(-.08, .08)); sg = k.pick([-1, 1]); c = c + A([-d[1], d[0]]) * sg * (w * .55 + k.u(0, .4)); all(np.hypot(c[0] - x, c[1] - z) > r + .3 for x, z, r in houses) and (k.spill((c[0], .035, c[1]), k.u(.2, .45), k.u(.3, .8), .05, tint=k.pick(WAX)), k.u(0, 1) < .6 and k.candles((c[0], .06, c[1]), int(k.r.integers(2, 6)), .22, (.06, .5), (.03, .07), lit=.6, puddle=False))
+    # washing between the houses
+    h = [(x, z, r) for x, z, r in houses[:-1] if r > 1]
+    for i in range(len(h)):
+        for j in range(i):
+            a, b = A(h[i][:2]), A(h[j][:2]); L = np.linalg.norm(b - a); d = (b - a) / L; gap = L - h[i][2] - h[j][2]
+            if 2.4 < gap < 8.5: p, q = a + d * (h[i][2] + .15), b - d * (h[j][2] + .15); yard.wash(k, (p[0], 3.3, p[1]), (q[0], 3.5, q[1]), CLOTHS, .25)
+    for _ in range(4):
+        q = pl.open(1.9, lambda g: (g.uniform(-30, 32), g.uniform(-34, 34)))
+        if q and np.hypot(q[0], q[1]) < 41:
+            a = np.radians(q[2]); u, v = (q[0] + np.sin(a) * 1.8, q[1] + np.cos(a) * 1.8), (q[0] - np.sin(a) * 1.8, q[1] - np.cos(a) * 1.8)
+            for e in (u, v): k.post((e[0], -.2, e[1]), (e[0], 2.35, e[1]), .06, tint=OAK)
+            yard.wash(k, (u[0], 2.25, u[1]), (v[0], 2.25, v[1]), CLOTHS, .12)
 
 
 def gatecandle(k, p, h, r, melt):
     with k.at(p, k.u(0, 360) if not melt else 200):
         b = Kiln(k, [(r * 1.35, 0), (r * 1.08, .3), (r, h * .4), (r * .93, h * .8), (r * .92, h)], (.0, .0) if not melt else (-.7, .35), wob=.09); f = b.fo if not melt else (lambda u, y: b.shell(u, y * (1 - .42 * S(-.2, 1., np.cos(u - .6)) * S(.2, 1, y / h))))
         k.wall(f, (-np.pi, np.pi), (0, h), .16, (), 'wax', r, tone=lambda P, u, y: np.clip(A(WAX[1]) * (1.02 + .1 * noise3(P, 3, 1.) - .15 * (1 - S(0, .8, y)))[:, None], 0, 1)); u = np.linspace(-np.pi, np.pi, 31); R_ = f(u, np.full(31, h)); c = R_.mean(0) - [0, .16, 0]; k.add(np.vstack([R_, [c]]), np.stack([np.arange(30), np.arange(1, 31), np.full(30, 31)], 1), np.vstack([R_, [c]])[:, [0, 2]], 'wax', (.54, .46, .32), emit=.35, flip=False)
-        o = lambda q: (lambda uu, y: f(uu, y) + np.stack([np.sin(uu) * q, 0 * uu, np.cos(uu) * q], -1)); k.pour(o(.02), (-np.pi, np.pi - .02), h - .02, (.3, h * .55), .14, tongues=9, res=.1, metric=r, tint=WAX[0]); k.pour(o(.0), (-np.pi, np.pi - .02), h * .55, (.3, h * .5), .16, tongues=8, res=.12, metric=r, tint=WAX[1]); [puddle(k, (np.sin(a) * r * 1.3, 0, np.cos(a) * r * 1.3), k.u(.5, .95)) for a in np.arange(0, 6, 1.1)]
+        o = lambda q: (lambda uu, y: f(uu, y) + np.stack([np.sin(uu) * q, 0 * uu, np.cos(uu) * q], -1)); k.pour(o(.0), (-np.pi, np.pi - .02), h - .01, (.06, .28), .10, tongues=19, res=.08, metric=r, tint=WAX[0]); k.drips(o(.025), (-np.pi, np.pi), h - .06, (.3, h * .95), int(r * 44), (.035, .085), r, tint=A(WAX[0]), floor=.05); k.drips(o(.018), (-np.pi, np.pi), (h * .25, h * .8), (.3, h * .6), int(r * 30), (.035, .09), r, tint=A(WAX[1]), floor=.03); k.spill((0, 0, 0), r * 1.35, .95, .10, tint=WAX[1], inner=r * .9)
         k.tube([(c[0], c[1] - .1, c[2]), (c[0] + .02, c[1] + .22, c[2]), (c[0] + .08, c[1] + .36, c[2])], (.05, .045, .02), 'rope', tint=(.08, .06, .05)); k.flame((c[0] + .04, c[1] + .22, c[2]), .95 if not melt else .6, 'fire'); k.lamp((c[0], c[1] + .8, c[2]), FIRE, 70 if not melt else 40, size=.25); k.solid(ring(10, r * 1.1).tolist() + ring(10, r, h).tolist(), quads(2, 10, True))
 
 
