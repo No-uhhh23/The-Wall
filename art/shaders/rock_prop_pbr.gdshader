@@ -111,7 +111,9 @@ void fragment() {
 	}
 	Surf result = r;
 	if (cap > 0.01) {
-		vec2 uv = (p.xz + off) / 3.0;
+		// Laid flat from above; on a steep side from that side, or it would run in stripes.
+		vec2 lie = abs(wn.y) > 0.5 ? p.xz : (abs(wn.x) > abs(wn.z) ? p.zy : p.xy);
+		vec2 uv = (lie + off) / 3.0;
 		vec4 a = texture(albedo_height, vec3(uv, float(cap_layer)));
 		Surf c;
 		c.albedo = a.rgb * (cap_force >= 0 ? cap_tint : GROUND_TINT[v_biome]);
