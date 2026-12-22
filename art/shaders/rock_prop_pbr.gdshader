@@ -21,6 +21,7 @@ uniform bool one_rock = false;   // pieces of one cliff: never the alternate roc
 uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
 // For BeyondRocks meshes (scripts/beyond/beyond_rocks.gd); off for all others.
 uniform bool piece_uv = false;   // UV.x = depth in a crack, UV.y = random per piece
+uniform float carved : hint_range(0.0, 1.0) = 0.0;   // vertex colour is shade: old dirt sits in what was cut
 uniform bool own_up = false;     // "above the ground" follows the instance's own up axis
 uniform float damp_height = 0.9; // metres of damp stone above the ground line
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
@@ -89,10 +90,13 @@ void fragment() {
 	r.albedo *= tint * mix(vec3(1.0), ic, instance_tint) * v_match;
 	if (piece_uv) r.albedo *= (0.85 + UV.y * 0.3) * (1.0 - 0.6 * clamp(UV.x, 0.0, 1.0));
 
+	float shade = mix(1.0, clamp(dot(COLOR.rgb, vec3(0.3333)), 0.0, 1.0), carved);
+	r.albedo *= shade;
+
 	// Cap of ground on the upward faces, broken up by noise.
 	vec4 nm = noise4(p.xz + v_origin.zx, 9.0);
 	float up = wn.y;
-	float cap = smoothstep(0.45, 0.85, up + (nm.g - 0.5) * 0.5) * cap_amount;
+	float cap = smoothstep(0.45, 0.85, up + (nm.g - 0.5) * 0.5) * cap_amount * shade;
 	int cap_layer = CAP_OF[v_biome];
 	if (v_snow > 0.3) { cap_layer = L_SNOW; cap = max(cap, smoothstep(0.25, 0.6, up) * v_snow); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }

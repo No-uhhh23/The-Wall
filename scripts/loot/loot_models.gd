@@ -54,7 +54,7 @@ static func build_shape(shape: String, c1s: String, c2s: String, glows: String =
 
 
 ## A sculpted part of a treasure chest (loot_chests.gd), in metres, materials on.
-const PARTS := ["chest_satchel", "chest_satchel_flap", "chest_roots", "chest_lid_moss", "chest_moss"]
+const PARTS := ["chest_satchel", "chest_satchel_flap", "chest_roots", "chest_lid_moss", "chest_moss", "chest_hamper", "chest_hamper_lid", "chest_casket", "chest_casket_lid"]
 
 static func part(id: String) -> MeshInstance3D:
 	if not _meshes.has(id):
@@ -71,6 +71,13 @@ static func part(id: String) -> MeshInstance3D:
 ## Chests stand in the world, not in a display case: worn leather and no ink line.
 static func _part_mat(surface: String) -> Material:
 	var key := "part:" + surface
+	if surface == "rock":      # the land's own photographed stone
+		if not _mats.has(key):
+			_mats[key] = NatureMats.rock().duplicate()
+			for e: Array in [["rock_tile", 1.7], ["one_rock", true], ["cap_amount", 0.55], ["damp_height", 0.25], ["instance_tint", 0.0], ["carved", 1.0], ["normal_strength", 0.55]]:
+				(_mats[key] as ShaderMaterial).set_shader_parameter(e[0], e[1])
+		BeyondTerrainTex.apply_to(_mats[key])
+		return _mats[key]
 	if not _mats.has(key):
 		var m := mat(surface).duplicate() as ShaderMaterial
 		m.next_pass = null
