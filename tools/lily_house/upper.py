@@ -440,5 +440,19 @@ def afloat(k):
         with k.group('HoverBook2', (0, 0, 0)): openbook(k, (0, 0, 0), s=1.05)
 
 
+def phases(k):
+    """The moon's month in beaten brass, strung across the gable over the pictures."""
+    at = lambda z: F + 3.06 + .62 * (1 - (z / 2.6) ** 2)
+    for z, t in zip(np.linspace(-2.45, 2.45, 7), (.62, .10, -.45, -1., -.45, .10, .62)):
+        r = .235 if t == -1. else .185 - .012 * abs(z); y = np.linspace(-1, 1, 21) * .999; limb = np.sqrt(1 - y * y); X = lerp((t * limb)[:, None], limb[:, None], np.linspace(0, 1, 9)[None]) * (1 if z >= 0 else -1); Y = np.repeat(y[:, None], 9, 1)
+        V = np.stack([X * r, Y * r, .010 + .045 * r / .2 * np.sqrt(np.clip(1 - (X ** 2 + Y ** 2) * .97, 0, 1))], -1); Q = quads(21, 9); a, b, c = V.reshape(-1, 3)[Q[len(Q) // 2]]
+        with k.at(R.pt('right', z, at(z), .035), yaw=R.yaw('right')):
+            k.add(V.reshape(-1, 3), Q, V[..., :2].reshape(-1, 2), 'metal', BRASS * 1.5, flip=bool(np.cross(b - a, c - a)[2] < 0), emit=.16, crease=85.)
+            k.tube([(0, r + .01, .01), (.004, r + .09, .012)], .004, 'metal', 6, n=3, tint=BRASS, flip=None)
+            for j in range(3): q = A(k.u(-.03, .03), -r - .07 - .075 * j, .02); k.ball(q, (.012 - .002 * j,) * 3, 'metal', 1, BRASS * 1.4, emit=.35)
+    zs = np.linspace(-2.95, 2.95, 40); k.tube([R.pt('right', z, at(z) + .30 + .035 * np.cos(z * 7.7), .045) for z in zs], .0055, 'linen', 6, n=80, tint=(.60, .54, .48))
+    for z in np.linspace(-2.7, 2.7, 13): p = R.pt('right', z, at(z) + .30 + .035 * np.cos(z * 7.7), .055); k.leaves([p, p], [(0, -.5, .8), (0, -.5, -.8)], [(-1, 0, 0)] * 2, .095, .04, SAGE, sway=0, bend=0)
+
+
 def make(k):
-    shell(k); tree(k); bed(k); bedroom(k); sitting(k); dress(k); afloat(k)
+    shell(k); tree(k); phases(k); bed(k); bedroom(k); sitting(k); dress(k); afloat(k)

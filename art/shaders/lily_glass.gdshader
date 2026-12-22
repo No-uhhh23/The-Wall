@@ -18,7 +18,7 @@ void fragment() {
 	vec3 mirror = m.rgb * lamp_light + m.a * sky_light;
 	float hot = pow(max(dot(r, way), 0.0), 70.0);
 	vec3 lit = baked(n, n, way);
-	vec3 col = v_tint * lit * 0.8 + mirror * (0.25 + f) + (lit + 0.05) * hot * 1.6;
+	vec3 col = v_tint * lit * 0.8 + mirror * (0.18 + 0.8 * f) + (lit + 0.05) * hot * 0.9;
 	ALBEDO = col;
-	ALPHA = clamp(body + f * 0.65 + hot * 0.8 + dot(mirror, vec3(0.12)), 0.0, 0.95);
+	ALPHA = clamp(body + f * 0.65 + hot * 0.45 + dot(mirror, vec3(0.12)), 0.0, 0.95);
 }

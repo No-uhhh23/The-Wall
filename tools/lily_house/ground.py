@@ -103,6 +103,7 @@ def ceiling(k):
     """Limewashed boards over joists and three great crooked beams."""
     st = (STAIR['x0'], 4.42, STAIR['top'], STAIR['foot'])
     flat(k, -4.42, 4.42, -3.67, 3.67, CEIL, 'plaster', -1, (.53, .505, .475), hole=st, amp=.02)
+    k.board((4.425, CEIL + .085, STAIR['top'] - .12), (4.425, CEIL + .085, STAIR['foot'] + .12), .30, .07, 'wood', up=(-1, 0, 0), wear=1.6, tint=LIVE)      # where the wider floor above meets this wall
     for i, z in enumerate((-2.45, .02, 2.48)):
         a, b = A(-4.42, CEIL - .17, z), A(4.42 if z > 2.7 else (STAIR['x0'] - .02 if z < 2.75 else 4.4), CEIL - .17, z); beam(k, a, b, .23, .27, 'walnut', (.56, .53, .50), sag=.025)
         for x, sg in ((-4.34, 1),): 
