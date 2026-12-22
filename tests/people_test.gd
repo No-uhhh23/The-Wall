@@ -273,14 +273,14 @@ func _run() -> void:
 	_check(P.ask_to_join("ardan") == "", "Ardan joins for a crossing")
 	BeyondTravel.enter(self, &"verdant_gate")
 	var pb: Node = null
-	t = 0.0
-	while t < 240.0:
+	# Real seconds: the land loads on threads, and with --fixed-fps game time runs far ahead of them.
+	var began := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - began < 240000:
 		await _wait(0.5)
-		t += 0.5
 		if current_scene and current_scene.get_node_or_null("PeopleBeyond") and current_scene.get_node("PeopleBeyond").player != null:
 			pb = current_scene.get_node("PeopleBeyond")
 			break
-	print("  beyond ready after %.0fs" % t)
+	print("  beyond %s after %.0f s" % ["ready" if pb else "NOT ready", (Time.get_ticks_msec() - began) / 1000.0])
 	_check(pb != null and pb.companions.has("ardan"), "Ardan crossed with you")
 	if pb == null or not pb.companions.has("ardan"):
 		_finish()
