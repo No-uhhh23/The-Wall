@@ -62,6 +62,22 @@ func _effects() -> Dictionary:
 		"mob_web": func() -> void: _spit("web", Color.WHITE),
 		"mob_seed": func() -> void: _spit("seed", Color(0.6, 0.9, 0.3)),
 		"mob_bile": func() -> void: _spit("bile", Color(0.55, 0.75, 0.15)),
+		"boss_wave_fire": func() -> void: _boss("kharzul", func(h: Node3D) -> void: h.wave(Vector3(1, 0, 0), 5.0, 8.0, 0.0, 0.0, {})),
+		"boss_wave_ice": func() -> void: _boss("rimecoil", func(h: Node3D) -> void: h.wave(Vector3(1, 0, 0), 5.0, 8.0, 0.0, 0.0, {})),
+		"boss_pool": func() -> void: _boss("kharzul", func(h: Node3D) -> void: h.pool(Vector3(3, 0, 1), 2.4, 2.4, 0.0, &"fire")),
+		"boss_beam": func() -> void: _boss("glasswarden", func(h: Node3D) -> void:
+			h.mob._attack = {"_n": 1}
+			h.beam({"dur": 2.0, "arc": 70.0, "range": 8.0, "_n": 1}, 0.0, {})),
+		"mob_slam": func() -> void: MobFx.shockwave(world, Vector3(2, 0, 1), 3.5, Color(0.9, 0.8, 0.6)),
+		"spikes_stone": func() -> void: MobFx.spikes(world, Vector3(3, 0, 1.5), 1.5, Color(0.6, 0.55, 0.5), "stone"),
+		"spikes_ice": func() -> void: MobFx.spikes(world, Vector3(3, 0, 1.5), 1.5, Color(0.5, 0.85, 1.0), "ice"),
+		"spikes_root": func() -> void: MobFx.spikes(world, Vector3(3, 0, 1.5), 1.5, Color(0.5, 0.8, 0.3), "root"),
+		"die_shatter": func() -> void: _die(&"shatter", {"detail": Color(0.55, 0.8, 0.95), "glow": Color(0.6, 0.9, 1.0)}),
+		"die_embers": func() -> void: _die(&"embers", {}),
+		"die_spirit": func() -> void: _die(&"spirit", {"glow": Color(0.5, 1.0, 0.8)}),
+		"die_petals": func() -> void: _die(&"petals", {}),
+		"die_splash": func() -> void: _die(&"splash", {"belly": Color(0.45, 0.7, 0.3)}),
+		"die_soul": func() -> void: MobFx.soul_release(world, Vector3(2.5, 0.2, 1), Color(1.0, 0.7, 0.3), 2.0),
 		"hit": func() -> void: CombatFX.on_hit(foe, b, 34.0, {"crit": true}),
 		"parry": func() -> void: CombatFX.glint(b, ArtStyle.PALETTE.gold),
 		"slam": func() -> void: CombatFX.shockwave(b, c + f * 2, 4.0),
@@ -82,6 +98,33 @@ func _spit(kind: String, col: Color) -> void:
 	world.add_child(p)
 	p.global_position = Vector3(0.6, 1.5, 1.2)
 	p._build()
+
+
+func _die(kind: StringName, colors: Dictionary) -> void:
+	MobFx.death_burst(world, Vector3(2.5, 0.4, 1), kind, colors, 1.2)
+
+
+## A boss's own hazards, with the boss itself out of the picture.
+func _boss(id: String, act: Callable) -> void:
+	if not MobCatalog.MOBS.has(id):
+		for k: String in MobCatalog.MOBS:
+			if MobCatalog.MOBS[k].get("boss", false) and (id in k or id in String(MobCatalog.MOBS[k].name).to_lower()):
+				id = k
+	print("BOSS ", id)
+	var m := Mob.create(id, 10)
+	world.add_child(m)
+	m.global_position = Vector3(-1, 0, 0)
+	m.rotation.y = -PI * 0.5
+	m.visible = false
+	m.set_physics_process(false)
+	m.process_mode = Node.PROCESS_MODE_DISABLED
+	var h: Node3D = load("res://scripts/bosses/boss_fight_hazards.gd").new()
+	h.mob = m
+	world.add_child(h)
+	act.call(h)
+	create_timer(3.4).timeout.connect(func() -> void:
+		h.queue_free()
+		m.queue_free())
 
 
 func _run() -> void:

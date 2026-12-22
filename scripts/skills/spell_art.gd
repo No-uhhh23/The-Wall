@@ -18,6 +18,7 @@ const RIBBON := preload("res://art/shaders/fx_ribbon.gdshader")
 const SKIN := preload("res://art/shaders/fx_skin.gdshader")
 const WAVE := preload("res://art/shaders/fx_wave.gdshader")
 const SPIKE := preload("res://art/shaders/fx_spike.gdshader")
+const WALL := preload("res://art/shaders/fx_wall.gdshader")
 const SIGIL := preload("res://art/shaders/fx_sigil.gdshader")
 const MAX_GHOSTS := 3
 
@@ -117,6 +118,7 @@ static func puffs(parent: Node3D, at: Vector3, kind: int, o := {}) -> CPUParticl
 	elif o.has("ball"):
 		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		p.emission_sphere_radius = o.ball
+	p.emitting = false      # not before it is in its place, or the first ones start at the origin
 	parent.add_child(p)
 	p.global_position = at
 	p.emitting = true
@@ -215,15 +217,51 @@ static func _disc(near: Node3D, center: Vector3, radius: float) -> ArrayMesh:
 	return m
 
 
+## What a school leaves lying on the ground. Stays until its owner frees it;
+## `front` (0 to 1) is how far out it has come.
+static func floor_mark(parent: Node3D, center: Vector3, radius: float, col: Color, stay := 0.6, ring := 1.0, front := 0.0) -> MeshInstance3D:
+	if parent == null or not parent.is_inside_tree():
+		return null
+	var mat := _mat(GROUND, {"kind": school(col), "tint": col, "size": radius, "front": front, "fade": 1.0, "stay": stay, "ring_on": ring})
+	mat.render_priority = -1
+	var mi := _add(parent, _disc(parent, center, radius), mat, center)
+	mi.sorting_offset = -4.0
+	return mi
+
+
+## A low ring of the school's stuff, radius 1 and height 1: its owner scales it.
+static func wall(parent: Node3D, center: Vector3, col: Color) -> MeshInstance3D:
+	if not _meshes.has("wall"):
+		const N := 64
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in N + 1:
+			var a := TAU * i / N
+			for j in 2:
+				st.set_uv(Vector2(float(i) / N, j))
+				st.add_vertex(Vector3(cos(a), j, sin(a)) * Vector3(1.0 - 0.03 * j, 1.0, 1.0 - 0.03 * j))
+		for i in N:
+			for x: int in [0, 2, 1, 1, 2, 3]:
+				st.add_index(i * 2 + x)
+		_meshes["wall"] = st.commit()
+	return _add(parent, _meshes["wall"], _mat(WALL, {"kind": school(col), "tint": col, "power": 1.0}), center)
+
+
+## Gives a steady emitter (an aura) the look of a school. size in metres.
+static func dress(p: CPUParticles3D, col: Color, size: float) -> void:
+	var k := school(col)
+	p.mesh = _quad()
+	p.material_override = _puff_mat(k if k != METAL else LIGHT, 0.0, col)
+	p.scale_amount_min = size * 0.6
+	p.scale_amount_max = size * 1.3
+
+
 ## A ring runs out to `radius`; what it leaves stays `seconds`.
 static func ground(near: Node3D, center: Vector3, radius: float, col: Color, seconds := 0.55, stay := 0.6, ring := 1.0) -> MeshInstance3D:
-	var parent := SkillFx._parent(near)
-	if parent == null:
+	var mi := floor_mark(SkillFx._parent(near), center, radius, col, stay, ring)
+	if mi == null:
 		return null
-	var mat := _mat(GROUND, {"kind": school(col), "tint": col, "size": radius, "front": 0.0, "fade": 1.0, "stay": stay, "ring_on": ring})
-	mat.render_priority = -1
-	var mi := _add(parent, _disc(near, center, radius), mat, center)
-	mi.sorting_offset = -4.0
+	var mat: ShaderMaterial = mi.material_override
 	var tw := mi.create_tween()
 	tw.tween_method(func(k: float) -> void: mat.set_shader_parameter("front", k), 0.12, 1.0, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_method(func(k: float) -> void: mat.set_shader_parameter("ring_on", k), ring, 0.0, 0.3).set_delay(0.22)
@@ -476,9 +514,39 @@ static func blade() -> ArrayMesh:
 	return _meshes["blade"]
 
 
+## A fang of broken rock, 1 m high, with the slabs that broke off beside it.
+static func rock_fang(i: int) -> ArrayMesh:
+	var key := "fang%d" % (i % 3)
+	if not _meshes.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 131 + i % 3
+		var k := Clay.new()
+		for b in 4:
+			var a := b * 2.1 + rng.randf()
+			var out := Vector3(cos(a), 0, sin(a)) * (0.0 if b == 0 else 1.0)
+			var tall := 1.0 if b == 0 else rng.randf_range(0.25, 0.55)
+			var r := 0.2 if b == 0 else 0.13
+			var top := out * (0.2 + 0.22 * tall) + Vector3(rng.randf_range(-0.16, 0.16), tall, rng.randf_range(-0.16, 0.16))
+			var foot := out * 0.16 + Vector3(0, -0.3, 0)
+			var side := Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05))
+			k.limb([[foot, r], [foot.lerp(top, 0.4) + side, r * 0.9], [foot.lerp(top, 0.72) - side, r * 0.6], [foot.lerp(top, 0.93), r * 0.26], [top, 0.012]], 5,
+				func(t: float, s: int) -> Color:
+					var v := 0.75 + 0.35 * fmod(s * 0.37 + b * 0.21, 1.0)
+					return Color(0.36 * v, 0.32 * v, 0.28 * v, 0.0).lerp(Color(0.24, 0.18, 0.12, 0.0), 1.0 - smoothstep(0.2, 0.5, t)), true)
+		_meshes[key] = k.mesh()
+	return _meshes[key]
+
+
 ## What monsters throw that has a body: a shard of ice or crystal (point first
 ## along -Z), a thorny pod.
 static func missile(kind: String, col: Color) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = missile_mesh(kind)
+	mi.material_override = _mat(SPIKE, {"glow": col, "energy": 0.7, "edge": 0.8})
+	return mi
+
+
+static func missile_mesh(kind: String) -> ArrayMesh:
 	if not _meshes.has(kind):
 		var k := Clay.new()
 		if kind == "pod":
@@ -496,10 +564,7 @@ static func missile(kind: String, col: Color) -> MeshInstance3D:
 				k.limb([[off * 1.6 + Vector3(0, 0, l * 0.7), 0.012], [off + Vector3(0, 0, l * 0.25), 0.085 if b == 0 else 0.05], [off * 0.8 + Vector3(0, 0, -l * 0.3), 0.06 if b == 0 else 0.035], [off * 0.3 + Vector3(0, 0, -l), 0.001]], 6,
 					func(t: float, s: int) -> Color: return Color(0.62, 0.80, 0.90, 0.25 + 0.5 * t * float(s % 2)), true)
 		_meshes[kind] = k.mesh()
-	var mi := MeshInstance3D.new()
-	mi.mesh = _meshes[kind]
-	mi.material_override = _mat(SPIKE, {"glow": col, "energy": 0.7, "edge": 0.8})
-	return mi
+	return _meshes[kind]
 
 
 ## A curling wave, 1 m wide and 1 m high, that rolls along -Z.
