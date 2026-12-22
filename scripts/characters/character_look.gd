@@ -491,6 +491,9 @@ func _anim_interval() -> int:
 		return 1
 	var at := global_position + Vector3(0, 1.0, 0)
 	var d2 := cam.global_position.distance_squared_to(at)
+	var who := get_parent() as Adventurer
+	if who:
+		who.size_name(sqrt(d2))
 	if d2 < 36.0:
 		return 1
 	_offscreen = not cam.is_position_in_frustum(at)
@@ -613,9 +616,10 @@ func _process(delta: float) -> void:
 	if age > 50.0:
 		bear = bear.duplicate()
 		var stoop := smoothstep(50.0, 85.0, age)
-		bear.spine = float(bear.spine) + stoop * 0.14
-		bear.chest = float(bear.chest) + stoop * 0.08
-		bear.head = float(bear.head) - stoop * 0.12
+		# forward is minus: the back bends, the head comes up to look ahead
+		bear.spine = float(bear.spine) - stoop * 0.14
+		bear.chest = float(bear.chest) - stoop * 0.08
+		bear.head = float(bear.head) + stoop * 0.12
 		bear.sway = float(bear.sway) * (1.0 - stoop * 0.5)
 	var breathe := sin(_t * float(bear.breath))
 	var still := 1.0 - clampf(_speed / 1.2, 0.0, 1.0)

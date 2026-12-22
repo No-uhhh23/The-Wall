@@ -50,6 +50,8 @@ var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the w
 ## Unstick (NPCs only): brains may set nav_goal to the point they walk toward;
 ## it is the last-resort teleport spot if the body stays stuck on a rock.
 var nav_goal: Vector3 = Vector3.INF
+## Never hops and is never moved to get unstuck: whoever drives it finds the way (GuideBrain.mannered).
+var composed := false
 var _stuck_check_pos: Vector3
 var _stuck_check_t: float = 0.0
 var _stuck_time: float = 0.0
@@ -73,6 +75,22 @@ func _ready() -> void:
 	_is_npc = not use_player_choice and get_node_or_null("PlayerController") == null \
 		and not get_children().any(func(c): return c is PlayerController)
 	_stuck_check_pos = global_position
+
+
+## Whether the player could be watching this spot (walls between them don't count).
+static func in_view(from: Node3D, p: Vector3, within := 45.0) -> bool:
+	var cam := from.get_viewport().get_camera_3d()
+	return cam != null and cam.global_position.distance_to(p) < within and cam.is_position_in_frustum(p + Vector3(0, 1.2, 0))
+
+
+const NAME_NEAR := 6.0     # nearer than this a name stays the same size on the screen instead of growing
+
+
+## CharacterLook tells how far the camera is.
+func size_name(seen_from: float) -> void:
+	var s := clampf(seen_from / NAME_NEAR, 0.08, 1.0)
+	if absf(_name_label.scale.x - s) > 0.01:
+		_name_label.scale = Vector3.ONE * s
 
 
 ## Swaps the placeholder capsule for the class body (CharacterLook).
@@ -185,7 +203,12 @@ func _unstick(delta: float) -> void:
 	if _detour_t > 0.0:
 		_detour_t -= delta
 		move_intent = _detour
-	var trying := move_intent.length_squared() > 0.09 and move_scale > 0.0 and push_weight <= 0.0
+	if composed or move_intent.length_squared() <= 0.09 or move_scale <= 0.0 or push_weight > 0.0:
+		_stuck_check_t = 0.0      # not walking: the watch starts with the first step, or it calls that step stuck
+		_stuck_check_pos = global_position
+		_stuck_time = 0.0
+		_detour_t = 0.0
+		return
 	_stuck_check_t += delta
 	if _stuck_check_t < 0.5:
 		return
@@ -193,7 +216,7 @@ func _unstick(delta: float) -> void:
 	var expected := walk_speed * move_scale * _stuck_check_t
 	_stuck_check_t = 0.0
 	_stuck_check_pos = global_position
-	if not trying or moved > expected * 0.25:
+	if moved > expected * 0.25:
 		_stuck_time = 0.0
 		return
 	_stuck_time += 0.5

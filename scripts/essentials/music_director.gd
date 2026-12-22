@@ -25,8 +25,8 @@ const HUNT_RANGE := 26.0
 const SETTLE := 5.0           # seconds in a new place before its theme starts
 const PLAYS_BEFORE_REST := 2
 const REST := Vector2(50.0, 95.0)
-const REGIONS := ["vale", "deepwood", "frost", "badlands", "mire", "ashen", "shimmer", "highlands"]
-const GREEN := [0, 1, 4, 7]   # regions with the living lands' fight music
+const REGIONS := ["vale", "deepwood", "frost", "badlands", "mire", "ashen", "shimmer", "highlands", "highlands", "shimmer", "deepwood", "frost"]
+const GREEN := [0, 1, 4, 7, 8, 11]   # regions with the living lands' fight music
 const PLACE_RANGE := {"castle": 95.0, "ruins": 60.0}
 const RUIN_KINDS := ["drowned_temple", "colossus", "hamlet", "ribs", "circle", "arch"]
 const OUTPOST_SCENE := "res://scenes/main.tscn"
@@ -242,7 +242,7 @@ func pick_track(m: String) -> String:
 		"wild":
 			t = _place_theme()
 			if t == "":
-				t = "%s_%s" % [REGIONS[maxi(region(), 0)], "night" if WorldTime.is_night() else "day"]
+				t = "%s_%s" % [REGIONS[maxi(region(), 0)], "night" if WorldTime.is_night() or region() == BeyondWorldGen.Biome.NIGHTFOLD else "day"]
 	return t if _file_for(t) != "" else ""
 
 
