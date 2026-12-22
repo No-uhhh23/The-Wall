@@ -40,6 +40,9 @@ var _cells := {}                  # Vector2i -> Array[Mob]
 var _cleared := {}                # Vector2i -> time when it may refill
 var squads: Node3D                # wandering warbands (mob_squads.gd), null without trails
 var _bosses := {}                 # id -> Mob
+var _waiting: Array = []          # [Mob, Callable] on their way in, one each frame
+var _models := {}                 # path -> the sculpted model, read beforehand
+var _asked := ""                  # the model being read now
 var _boss_dead_until := {}        # id -> time
 var _lairs := {}                  # id -> Vector3
 var _tick := 0.0
@@ -151,7 +154,52 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(_delta: float) -> void:
+	_let_one_in()
 	_update_boss_bar()
+
+
+func _exit_tree() -> void:
+	for w: Array in _waiting:   # not in the tree, so nobody else would free them
+		if is_instance_valid(w[0]) and not w[0].is_inside_tree():
+			w[0].free()
+	_waiting.clear()
+
+
+## Puts a monster into the world, but only one each frame: building a whole
+## pack or garrison at once stops the picture. Its model is read on another
+## thread first. `ready` is called once it stands there. Until then it is not
+## in the tree, so look at is_inside_tree() before asking where it is.
+func let_in(m: Mob, ready := Callable(), to: Node = self) -> void:
+	_waiting.append([m, ready, to])
+
+
+## Nobody is on the way in any more.
+func all_in() -> bool:
+	return _waiting.is_empty()
+
+
+func _let_one_in() -> void:
+	while not _waiting.is_empty():
+		var m = _waiting[0][0]
+		if not is_instance_valid(m) or m.is_queued_for_deletion() or not is_instance_valid(_waiting[0][2]):
+			_waiting.pop_front()
+			continue
+		var path := MobBody.path_of(MobCatalog.get_def(m.mob_id))
+		if not _models.has(path):
+			if _asked != path:
+				_asked = path
+				if ResourceLoader.exists(path) and ResourceLoader.load_threaded_request(path) == OK:
+					return
+			elif ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return
+			_models[path] = ResourceLoader.load_threaded_get(path) if ResourceLoader.exists(path) else null
+			_asked = ""
+		var next: Array = _waiting.pop_front()
+		(next[2] as Node).add_child(m)
+		var ready: Callable = next[1]
+		if ready.is_valid():
+			ready.call()
+		return
 
 
 ## Live monsters.
@@ -169,14 +217,14 @@ func all_mobs() -> Array:
 	var out: Array = []
 	for c in _cells:
 		for m in _cells[c]:
-			if is_instance_valid(m):
+			if is_instance_valid(m) and m.is_inside_tree():
 				out.append(m)
 	for id in _bosses:
-		if is_instance_valid(_bosses[id]):
+		if is_instance_valid(_bosses[id]) and _bosses[id].is_inside_tree():
 			out.append(_bosses[id])
 	for g in _garrisons:
 		for m in g.mobs:
-			if is_instance_valid(m):
+			if is_instance_valid(m) and m.is_inside_tree():
 				out.append(m)
 	if squads:
 		out.append_array(squads.all_mobs())
@@ -259,7 +307,7 @@ func _populate(c: Vector2i) -> void:
 		m.rotation.y = rng.randf() * TAU
 		m.home = home
 		m.elite = "" if start else roll_elite(rng, level, night)
-		add_child(m)
+		let_in(m)
 		list.append(m)
 		m.died.connect(_on_died.bind(c))
 
@@ -327,7 +375,7 @@ func _update_bosses(p: Vector3) -> void:
 				b.ground_height = gen.height_at
 			b.position = lair + Vector3(0, 0.5, 0)
 			b.home = lair
-			add_child(b)
+			let_in(b)
 			_bosses[id] = b
 			b.died.connect(func(_m: Mob) -> void: _boss_dead_until[id] = _time + BOSS_RESPAWN_TIME)
 		elif not near and b != null and Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS and not b.is_dead():
@@ -391,7 +439,7 @@ func _fill_garrison(g: Dictionary) -> void:
 		m.rotation.y = rng.randf() * TAU
 		m.home = spot
 		m.stay_put = true
-		add_child(m)
+		let_in(m)
 		list.append(m)
 	g.mobs = list
 
@@ -498,7 +546,7 @@ func _fill_poi(g: Dictionary) -> void:
 			m.elite = roll_elite(rng, level, night)
 		if String(g.kind) in ["fort_ruin", "watchtower"]:
 			m.stay_put = true
-		add_child(m)
+		let_in(m)
 		list.append(m)
 	g.mobs = list
 
@@ -522,7 +570,7 @@ func _update_boss_bar() -> void:
 		var best := BOSS_BAR_RANGE
 		for id in _bosses:
 			var b: Mob = _bosses[id]
-			if b == null or not is_instance_valid(b) or b.is_dead() or b.fight != null:   # fights draw their own bar
+			if b == null or not is_instance_valid(b) or not b.is_inside_tree() or b.is_dead() or b.fight != null:   # fights draw their own bar
 				continue
 			if b.state in [Mob.State.ALERT, Mob.State.CHASE, Mob.State.ATTACK, Mob.State.STAGGER]:
 				var d := b.global_position.distance_to(player.global_position)

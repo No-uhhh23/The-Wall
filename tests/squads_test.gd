@@ -54,6 +54,8 @@ func _run() -> void:
 	p.global_position = Vector3(at.x, maxf(sp.gen.height_at(at.x, at.y), 0.0) + 1.0, at.y)
 	for i in 90:
 		await physics_frame
+	while not sp.all_in():   # they arrive one each frame
+		await process_frame
 	ok(q.mobs.size() == q.ids.size() and q.mobs.size() >= 3, "%s is here: %d strong" % [q.name, q.mobs.size()])
 	var start: Vector3 = q.mobs[0].global_position
 	q.rest = 0.0
@@ -82,6 +84,8 @@ func _run() -> void:
 	p.global_position = Vector3(at.x, maxf(sp.gen.height_at(at.x, at.y), 0.0) + 1.0, at.y)
 	for i in 60:
 		await physics_frame
+	while not sp.all_in():
+		await process_frame
 	var gold := PlayerData.gold
 	var fired := [0]
 	sq.broken.connect(func(_q: Dictionary) -> void: fired[0] += 1)

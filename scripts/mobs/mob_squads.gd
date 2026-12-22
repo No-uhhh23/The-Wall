@@ -111,7 +111,7 @@ func all_mobs() -> Array:
 	var out: Array = []
 	for q in squads:
 		for m in q.mobs:
-			if is_instance_valid(m):
+			if is_instance_valid(m) and m.is_inside_tree():
 				out.append(m)
 	return out
 
@@ -204,11 +204,12 @@ func _show(q: Dictionary) -> void:
 			m.elite = String(q.elite)
 			m.set_meta("squad_leader", true)
 		m.set_meta("squad", String(q.name))
-		spawner.add_child(m)
+		var first := i == 0
+		spawner.let_in(m, func() -> void:
+			if first and String(m.def.get("plan", "")) == "biped":
+				_banner(m, q.color))
 		(q.mobs as Array).append(m)
 		m.died.connect(_on_died.bind(q))
-		if i == 0 and String(m.def.get("plan", "")) == "biped":
-			_banner(m, q.color)
 
 
 ## While they are out: the point waits for the column, a fight stops the march,
@@ -219,6 +220,9 @@ func _lead(q: Dictionary, dt: float, here: Vector2) -> void:
 	var close := false
 	for m in q.mobs:
 		if not is_instance_valid(m) or m.is_dead():
+			continue
+		if not m.is_inside_tree():   # still on its way in (MobSpawner.let_in)
+			close = true
 			continue
 		if m.state in [Mob.State.ALERT, Mob.State.CHASE, Mob.State.ATTACK, Mob.State.STAGGER] and m._valid_target(m.target):
 			fighting = m.target
@@ -232,7 +236,7 @@ func _lead(q: Dictionary, dt: float, here: Vector2) -> void:
 		_advance(q, dt)
 	for i in (q.mobs as Array).size():
 		var m = q.mobs[i]
-		if not is_instance_valid(m) or m.is_dead():
+		if not is_instance_valid(m) or not m.is_inside_tree() or m.is_dead():
 			continue
 		if fighting:
 			if m.state in [Mob.State.IDLE, Mob.State.WANDER]:

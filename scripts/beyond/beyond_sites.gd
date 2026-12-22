@@ -210,13 +210,17 @@ func _drowned_temple() -> void:
 		var foot := y - 2.0
 		var hi := 4.0 if k > 0 else 3.4
 		for side: Array in [[Vector3(-hw, foot, hw), Vector3(hw, foot, hw)], [Vector3(hw, foot, hw), Vector3(hw, foot, -hw)], [Vector3(-hw, foot, -hw), Vector3(-hw, foot, hw)]]:
+			await Pace.rest("site: drowned_temple")
 			Hewn.wall(faced, side[0], side[1], hi, hi, rng)
 		# the front, open where the stair climbs
+		await Pace.rest("site: drowned_temple")
 		Hewn.wall(faced, Vector3(hw, foot, -hw), Vector3(4.6, foot, -hw), hi, hi, rng)
 		Hewn.wall(faced, Vector3(-4.6, foot, -hw), Vector3(-hw, foot, -hw), hi, hi, rng)
 	var top := base + 2 * 3.0 + 2.0
 	# Broad steps up the front, each a row of worn blocks.
 	for k in 11:
+		if k % 3 == 0:
+			await Pace.rest("site: drowned_temple")
 		var at := Vector3(0, base - 0.6 + k * 0.75, -21.5 + k * 1.15)
 		var x := -4.0 + rng.randf_range(0.0, 0.5)
 		while x < 4.0:
@@ -254,6 +258,7 @@ func _drowned_temple() -> void:
 			faced.append([Transform3D(Basis(Vector3.UP, a + rng.randfn(0.0, 0.05)).scaled_local(Vector3(2.9 / 2.5, 0.7 / 1.12, 2.9 / 1.4)), p + Vector3(0, 10.8, 0)), 0])
 		tm.add_shape(cs, Transform3D(Basis(), p + Vector3(0, 5.25, 0)))
 	# Broken entablature ring on the columns: long lintel stones, gaps where they fell.
+	await Pace.rest("site: drowned_temple")
 	for k in 12:
 		if rng.randf() < 0.35:
 			continue

@@ -14,6 +14,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
 - Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
   on the ground. Pictures: `tests/fire_shots.gd`.
+- Ruins and terrace walls: `TownMesh.part_stones()` before, `commit_stones()` after. Beyond 80 m, and for the shadow, the
+  stones are plain blocks (`Stones.shape(plain = true)`).
+- The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
+  `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
+  counter at noon on day 7 and Holt trades.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
@@ -2910,6 +2915,25 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
 - Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
+**Hidden chests and pieces on slopes (Dec 22, evening).** Noah saw a stump with
+its chest half in the air, and volcanoes that were invisible from below.
+- The 64 hidden chests (`scripts/secrets/hidden_stashes.gd`) are modelled by
+  `scripts/secrets/stash_pieces.gd`, nine kinds, on a worker, drawn to 420 m.
+  `SecretShapes.skin()` skins rings of points, `SecretShapes.stump()` is a small
+  stump. Rings must run anticlockwise seen from outside, or you look through
+  the near side at the far one. Pictures: `beyond_gallery.gd --only=stash:roots`.
+- `LootCache._settle()` checks the four corners: a chest never stays half over an
+  edge or on top of something narrow.
+- `beyond_scatter.gd`: `FEET` says how wide and deep each kind stands; `_place()`
+  lets it down until no side hangs, and leaves it out where that is not enough.
+  Volcanoes shear with the slope (`_fall`), keep upright throats, and their hem
+  (`lava_vent()`) dives 4.5 m under. Raise `PLAN_VERSION` after any change here.
+- Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
+  `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
+  Fine for the gallery, too slow for the whole land.
+- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
+  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
 - First-person aim: V toggles it (action `aim_view`, rebindable, in Controls.ACTIONS), or Settings > Controls > "First-person view when aiming". Saved as GameSettings `aim_first_person`. While aiming, the spring arm collapses and `PlayerController.eye_blend` moves the camera pivot to the eyes (head bone of CharacterLook, smoothed). Head meshes and the shadow class hood switch to shadows-only so they don't block the view; arms and bow stay visible.
@@ -3213,6 +3237,9 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
+  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+  to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.
@@ -3790,6 +3817,11 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
+- **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
+  - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.
+  - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).
+  - `SpellArt.warm()` models spell shapes and shows every spell and loot shader once on arrival; a new spell shape or shader goes in its lists.
+  - `ProjectSettings.get_global_class_list()` builds the whole class list on every call: keep the answer.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
