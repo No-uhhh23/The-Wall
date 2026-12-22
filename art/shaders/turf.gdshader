@@ -12,10 +12,13 @@ shader_type spatial;
 // UV.y    height along the blade         NORMAL   direction of this edge
 // CUSTOM0 blade root x, z, half width, phase
 render_mode cull_disabled, depth_draw_opaque, diffuse_burley, specular_schlick_ggx, world_vertex_coords;
+// Marks its pixels, so the finishing pass draws no ink lines on it.
+stencil_mode write, compare_always, 2;
 
 #include "res://art/shaders/include/terrain_common.gdshaderinc"
 #include "res://art/shaders/include/trail_mask.gdshaderinc"
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
+#include "res://art/shaders/include/turf_life.gdshaderinc"
 
 uniform float ground_tile = 3.5;
 // Height of every 4 m corner of the land, so each blade stands exactly on
@@ -46,6 +49,7 @@ float land_at(vec2 xz) {
 varying vec3 v_col;
 varying vec3 v_out;
 varying float v_t;
+varying float v_s;
 
 void vertex() {
 	float size = length(MODEL_MATRIX[1].xyz);
@@ -88,22 +92,25 @@ void vertex() {
 	float tall = keep * mix(0.7, 1.3, nm.b) * mix(0.7, 1.0, lush);
 
 	v_t = UV.y;
-	float wide = CUSTOM0.z * size * mix(1.0, 2.4, away) * sqrt(keep);
-	VERTEX = root + (VERTEX - root) * tall + NORMAL * wide;
+	v_s = UV2.x;
+	Blade b = tl_blade(root.xz, VERTEX - root, NORMAL, UV.y, dry * (1.0 - away));
+	float wide = CUSTOM0.z * size * b.width * mix(1.1, 2.4, away) * sqrt(keep);
+	VERTEX = root + b.rel * tall + b.side * wide;
 	if (keep <= 0.001) {
 		VERTEX = root;
 	} else {
 		VERTEX = plant_move(VERTEX, root, size, CUSTOM0.w, 0.0, UV.y * 0.6);
 	}
-	vec3 face = normalize(cross(NORMAL, up));
+	vec3 face = normalize(cross(b.side, up));
 	v_out = normalize(up + face * 0.28 * (CUSTOM0.w > 0.5 ? 1.0 : -1.0) * (1.0 - away));
-	v_col = mix(ground, COLOR.rgb, 0.3) * mix(0.86, 1.16, fract(CUSTOM0.w * 3.7));
-	v_col *= mix(vec3(1.0), vec3(1.16, 1.04, 0.74), step(0.86, fract(CUSTOM0.w * 11.3)));   // a dry blade here and there
+	v_col = mix(ground, COLOR.rgb, 0.3) * b.light;
+	v_col *= mix(vec3(0.88, 0.99, 0.95), vec3(1.10, 1.03, 0.88), smoothstep(0.1, 0.75, b.tone));
+	v_col *= mix(vec3(1.0), vec3(1.22, 1.08, 0.82), smoothstep(0.90, 0.93, b.tone));   // straw
 }
 
 void fragment() {
 	// Dark at the root, where the field shades itself; pale and warm at the tip.
-	vec3 c = v_col * mix(0.62, 1.42, v_t);
+	vec3 c = v_col * mix(0.62, 1.42, v_t) * (1.0 + 0.14 * smoothstep(-0.12, 0.12, v_s) - 0.07);
 	c = mix(c, c * vec3(1.1, 1.06, 0.8), v_t * v_t);
 	ALBEDO = clamp(c, 0.0, 1.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_out, 0.0)).xyz);

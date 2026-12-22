@@ -9,6 +9,9 @@ uniform sampler2D cloud_noise : repeat_enable, filter_linear_mipmap;
 uniform float cloud_height = -1050.0;
 uniform float cloud_scale = 9000.0;
 uniform float cloud_coverage = 0.4;
+// What light there is, for the unlit materials (clouds): the sun or moon, and the sky.
+uniform vec3 sun_light = vec3(1.0);
+uniform vec3 sky_light = vec3(1.0);
 uniform vec2 cloud_wind = vec2(0.0016, 0.0007);
 
 // Thicker low down in the valleys, thinner around the peaks, so ranges

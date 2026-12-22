@@ -161,6 +161,7 @@ static func tinted(base_key: String, color: Color) -> Material:
 ## get_mat(). Armour keeps get_mat().
 const GEAR_SHADER := preload("res://art/shaders/toon_gear.gdshader")
 const WOODS := ["oak", "ash", "darkwood", "yew", "bark"]
+## "plain:<key>" gives any of them as a flat painted colour.
 const PLAIN := ["bone", "stone", "wyrmbone", "coral"]
 
 static func weapon_mat(key: String, axis := Vector3.UP) -> Material:
@@ -181,7 +182,11 @@ static func _gear(key: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = GEAR_SHADER
 	var opts := {}
-	if key.begins_with("gleam_"):
+	if key.begins_with("plain:"):
+		# Any colour without grain or wrap: ribbons, petals, painted wood.
+		var k := key.substr(6)
+		opts = MATTE_OPTS.merged({"base_color": ORGANICS.get(k, METALS.get(k, Color.WHITE)), "surface_kind": 3, "paint_strength": 0.08}, true)
+	elif key.begins_with("gleam_"):
 		var g: Color = GLOWS.get(key.substr(6), GLOWS["holy"])
 		opts = METAL_OPTS.merged({"base_color": g.darkened(0.25), "emission_color": g, "emission_energy": 0.9,
 			"rim_color": g, "rim_strength": 1.0, "sky_color": g.lightened(0.5), "horizon_color": g.lightened(0.7),
@@ -225,6 +230,9 @@ static func _gear(key: String) -> ShaderMaterial:
 			"wrap_seam": 0.55 if key.begins_with("leather") else 0.4}, true)
 		if key.begins_with("cloth_"):
 			opts["specular_strength"] = 0.3
+	elif key.begins_with("scale_"):
+		opts = GLOSSY_OPTS.merged({"base_color": ORGANICS[key], "surface_kind": 3, "orn_kind": 3, "orn_scale": 85.0,
+			"orn_wrap": true, "orn_dark": 0.35}, true)
 	elif key in PLAIN:
 		var col: Color = ORGANICS.get(key, METALS.get(key, Color.WHITE))
 		opts = GLOSSY_OPTS.merged({"base_color": col, "surface_kind": 3}, true)

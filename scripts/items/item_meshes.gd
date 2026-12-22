@@ -46,6 +46,8 @@ class Buf:
 		var swap := face.dot(out_dir) > 0.0
 		if not ItemMeshes.FRONT_CW:
 			swap = not swap
+		if xf.basis.determinant() < 0.0:   # a mirrored copy turns every triangle round
+			swap = not swap
 		if swap:
 			var t := b; b = cc; cc = t
 			var tc := cb; cb = ccol; ccol = tc

@@ -99,15 +99,27 @@ Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; f
 - Sign: a slice of trunk, Noah's logo cut in by `art/shaders/carved_logo.gdshader`. Soil: `garden_soil.gdshader`.
 - Test: `tests/apothecary_test.gd` (start, walk door -> shop -> back door -> field -> garden gate). It WRITES THE SAVE SLOT:
   `tests/lily_keeper_test.gd`: any other class meets her. Point APPDATA at a scratch folder first, as for every save test, or Noah's save is lost.
-- **Potion making: DONE (Dec 19)**, all in `scripts/alchemy/`, added by the home (`apothecary_work.gd`):
-  - `alchemy_items.gd`: 8 field herbs, 12 recipes, ranks (0/4/12/25 customers served), quality pay. `PlayerData.item()` reads it.
-  - `brewing.gd`: stores, parts prices, delivery, what each explorer remembers. Saved in `SaveGame.extra["alchemy"]`.
-  - Herbs: E in the field picks up to 3 of a kind into the shop's stores; they grow back the next day.
-  - Monster parts: hunted ones are unpacked from the bag at the bench, or bought there at 1.5x value.
-  - `alchemy_menu.gd` is the bench screen, `brew_game.gd` the minigame (grind, add, simmer, pour). A finished bottle goes in
-    the bag: for a customer, for drinking, or for the town's shops. The bag does not keep quality per bottle, only the last batch.
-  - `explorers.gd`: ten people, their lines for each potion and their return visits. They come 6:30-21:00 while she is near, two at most.
-  - Test and pictures: `tests/alchemy_test.gd` (same APPDATA warning; `-- --shots=<dir>` with a window saves pictures).
+- **Potion making (rebuilt Dec 21, Noah: "a whole little game to live in Lily's apothecary")**, all in `scripts/alchemy/`,
+  added by the home (`apothecary_work.gd`). Saved in `SaveGame.extra["alchemy"]`; older saves are brought up to date in `Brewing.data()`.
+  - **Brewing happens at the station in the room**, no separate screen: `brew_station.gd` glides its own camera from Lily to the bench
+    (grind, add, simmer, stir on the harder recipes, pour, cork) and moves the house's real tools; `brew_hud.gd` only draws gauges.
+    Mouse or gamepad. The button is asked every frame, never remembered. Esc asks before leaving a brew. `autoplay` plays well, for tests.
+    It reads every place from `ApothecaryHome`. The house owns the pot, the brew's surface, fire and light; the station owns bottles,
+    ingredients, ladle, splashes and all sounds.
+  - `bottles.gd`: nine glass shapes with a real liquid level (`potion_glass` / `potion_liquid` shaders); the cork shows the quality.
+  - `alchemy_menu.gd`: the recipe book (`recipe_book.gdshader`), ribbons for Recipes, Stores, Shelf, People (their stories so far), Bench (her craft, tools to buy).
+  - `alchemy_items.gd`: 8 herbs, 16 recipes, 12 craft levels, titles, bench tools, quality pay. **All the numbers to tune are here.**
+    A bottle's item id carries its quality (`venomward@2` = Flawless). Town shops pay 35 %, so customers are the trade.
+  - `brewing.gd`: the books. Craft XP comes from brewing and serving; levels widen the gold (`steadiness`), raise prices and open recipes;
+    stars per recipe (known by heart) do the same for that recipe. A Masterwork needs two stars.
+  - `explorers.gd`: ten customers, each with needs, manners, a five-scene story (one a visit, while the last bottle was good) and a gift
+    weapon at the end (`Brewing.gift_due`). From level 4 one customer a day may pay in goods (`Brewing.offer`).
+    Every string is recorded, so no %s in them; `Explorers.all_lines()` lists them with voices, and the test fails on a line that is not in it.
+  - `apothecary_work.gd`: who comes, 5 to 7 a day, 6:30-21:00. For other stories: `come_in(who, recipe)`, signals `served(name, recipe, quality)` and
+    `left(name)`, `paused`. A guest needs name, cls, sex, thrift, hello, thanks; missing words come from `Explorers.GUEST` and `NEED`.
+  - Sounds: `audio/sfx/alchemy/`, made by `tools/sfx/alchemy.py` (sources in its CREDITS.md).
+  - Tests: `tests/potion_craft_test.gd` (seconds: economy, levels, old saves; prints 30 days of takings) and `tests/alchemy_test.gd`
+    (`-- --part=day` and `-- --part=stories`, run side by side, ~90 s each; same APPDATA warning).
 - She starts in her own clothes; the starter armour is in her bag.
 
 Noah paused all work to switch accounts. Start here. Noah's standing rule for
@@ -983,7 +995,7 @@ shaders, so it sits in the same light as the rest of the game.
   Thornbark, Argent Bastion, Tidescale, Wyrmscale) and Sunforged (legendary).
   Stats come from a per-type baseline scaled by tier and rarity, so tune
   `WEAPON_TYPES` / `ARMOR_BY_TIER` rather than single items.
-- `weapon_builder.gd`: one builder per type. Conventions: grip at the origin,
+- `weapon_builder.gd` + `weapons/`: one design per weapon (see below). Conventions: grip at the origin,
   blade/head along +Y with the edge toward +X; bows/crossbows shoot along -Z;
   shields face -Z. Markers: `Tip` (blade tip, for trails and hit sweeps),
   `Muzzle` (projectile start on staves, wands, bows, crossbows; -Z = shot
@@ -1015,8 +1027,31 @@ contact sheet; re-run after changing a model), `tests/items_lineup.gd`
 (classes in full sets, sheathed and drawn). Icon and lineup tests need a
 renderer, not `--headless`.
 
-Not done yet: scabbards, upgrade/repair at the Emberforge, dyeing, per-item
-hand-made detail beyond the procedural shapes.
+Not done yet: scabbards, dyeing.
+
+### A design for every weapon (Dec 21)
+
+Noah: "really detail all of the weapons. Have a model for each, be creative."
+All 103 (97 weapons, 6 shields, the six hidden castle ones included) have their
+own sculpted design now; nothing shares a shape any more.
+
+- One method per weapon id in `scripts/items/weapons/`: `blades.gd`, `hafted.gd`
+  (axes, hammers, mauls, maces), `polearms.gd`, `casters.gd`, `ranged.gd`,
+  `shields.gd`. All use the tools in `weapon_kit.gd` (blade, bevelled plate with
+  holes, turned work, tubes, lofts, gems, leaves, chains, wyrm heads, grips).
+- `weapon_builder.gd` only finds the design, loads its meshes and dresses rarity
+  and upgrades. The `model` dictionary in the catalog no longer shapes weapons;
+  it still picks accent colours.
+- **After editing a design or adding a weapon:** run `tests/weapons_bake.gd`
+  (~20 s, headless; saves `art/items/weapons/<id>.res` with lower-detail versions
+  for distance), then `tests/items_icons.gd -- only=<id>` (needs a renderer) and
+  an import. `weapons_bake.gd -- check` finds missing or stale bakes. The editor
+  shapes a stale one live, so nothing breaks in between, it just loads slower.
+- New weapon without a design yet: it borrows its type's `STAND_IN`.
+- Ornament on metal (scrolls, knots, scales, hammer marks, glowing cracks, stars)
+  is `orn(key, kind, {...})`, drawn by `toon_gear.gdshader`.
+- Bow strings rest at the limb tips, not inside the limbs.
+- Parts under 14 cm stop drawing past 22 m.
 
 ### Weapon art (Dec 17)
 
@@ -1025,14 +1060,11 @@ hand-made detail beyond the procedural shapes.
   toon light as everything else, plus: a painted sky/horizon/ground sheen on
   metal, brushing, pattern-weld (wallsteel, darksteel), wear (iron, rust),
   wood grain, spiral grip wraps, all in weapon space (no UVs).
-- Blades: new `bevel` section (crisp honed edge facet) is the default;
-  straight swords get a fuller for two thirds of the blade; `single` has an
-  edge bevel. Sections can set per-facet tones with a `face` array.
 - Rarity dressing in `WeaponBuilder._dress_rarity`: rare = dark etched runes,
   epic = faintly lit runes, legendary = bright breathing runes, a glint that
   runs up the blade, and `LegendaryAura` motes (no light: lights on the mesh
   blow pale metals out). Rune colour from `WeaponBuilder.accent_color(item)`.
-  Each builder sets `ctx.rune_spot` (blade strip or haft band). New items get
+  Each design calls `runes(...)` (blade strip or haft band). New items get
   all of this from their rarity, no extra keys needed.
 - `tests/weapons_closeup.gd -- only=a,b` renders big side-on shots.
 
@@ -1803,6 +1835,24 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
 
+## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
+
+Noah: sleep in the bed, use the chest, all new art, "the entire house feels like
+magic". Only for a player who is Lily (`ApothecaryHome.lives_here()`).
+
+- `lily_plan.gd`: where the bed, chest and so on stand, in the shop's own space.
+- `lily_life.gd` (node "LilyLife"): **the bed**. From 18:30 it is "Sleep until
+  morning" (one night slept, 07:00); by day "Lie down" offers a rest until
+  19:00. She lies in the bed, the hours run past with the sky, she sits up and
+  gets out, healed, and the game saves. Poses: `PoseDriver.begin_wake(true)`.
+  **The chest** at its foot is `Stash.LILY`, 30 spaces, free, saved in
+  `SaveGame.extra["lily_chest"]`.
+- For the potion game (`scripts/alchemy/`) `ApothecaryHome` gives `cauldron`,
+  `mortar_spot`, `bottling_spot`, `counter_spot`, `shelf_spots`, `tray_spots`,
+  `book_spot`, `brew_view`, the radii, the loose `tools` (Pestle, Spoon,
+  Bellows/BellowsTop) and `brew_look()` / `brew_flash()`. Keep these names.
+- Test: `tests/lily_life_test.gd` headless (~70 s), `-- --shots=DIR` with a renderer.
+
 ## Storage and land (`scripts/housing/`)
 
 Renting at the Stash House until you can afford land, then a plot of your own
@@ -2557,7 +2607,13 @@ This replaces the MobRig bodies described in the Mounts section above.
 - Movement: `MobMotion` plants feet with IK, picks gaits by speed and stages every attack
   (coil, blow, follow-through). Damage timing still comes from the catalog; balance is unchanged.
 - Sounds listen to `MobRig.sound_beat(kind, strength)`: footfall, wing, swing, jaw_close, ground_hit.
-- Not sculpted yet: humanoids, serpents and oozes (20 kinds). Bosses keep `BossLook` bodies.
+- All 46 roaming kinds are sculpted: four-legged (`beasts_quad`), bugs (`beasts_bug`), flyers
+  (`beasts_fly`), humanoids (`beasts_biped`), serpents, centipedes and oozes (`beasts_soft`).
+  Bosses keep `BossLook` bodies but share the new movement. In `beast.py`, use `Chain` (not `Loft`)
+  for parts that run across the body.
+- Cost: hair and eyes cast no shadow; the shadow comes from a rougher copy (`Shade`). Bodies past
+  28 m / 55 m animate every 2nd / 4th frame (`MobRig._pace`). Time a pack of 24, old bodies against new,
+  with `tests/mob_pack_perf.gd` (needs a real graphics card).
 - Look at it: `tests/mob_strips.gd -- ids look|walk|run|attacks` (OUT=dir), film strips in seconds.
 - `wildlife_test` must run WITHOUT `--fixed-fps` (it waits for real loading).
 
@@ -2664,6 +2720,22 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - Outpost: `town_grass.gdshader` repeats `town_ground`'s grass colours and reads its paint mask.
   `TownBuilder.grass_density` (0 to 1) thins it.
 - Cost: under 1 ms beyond at 1280x720, nothing measurable in town.
+
+### Grass, richer and varied (Dec 21)
+
+- **Under the blades:** `tools/gen_sward.py` paints `art/textures/turf/sward.png` (R light, G height, B random per blade), a
+  shader global (`turf_sward` in project.godot), so no material has to set it. `tp_sward()` in `turf_paint.gdshaderinc` shows it
+  through triangles that each shift, turn and mirror it, and the taller blades win at a join: no repeat to see. It replaced
+  the blurry noise strokes. Used by town ground, forest floor and trails.
+- **Blades:** `turf_life.gdshaderinc` `tl_blade()` works out each blade's turn, lean, height, width, tone and tuft from its
+  place in the world, so the shared mesh patch never looks the same twice. Used by `town_grass` and `turf`. A few are seed stalks.
+- **Black dots along blades** were the finishing pass's ink lines on things two pixels wide. Turf writes stencil 2;
+  `post_painterly.gdshader` skips those pixels and its next pass `post_painterly_turf.gdshader` finishes them without lines.
+  Both share `include/post_painterly.gdshaderinc`: change the look there. Letters use stencil 37; keep the numbers apart.
+- Town blades define `TOON_NO_RIM`: the rim light turned the whole field pale at a low angle.
+- Quick check: `tests/grass_shots.gd` (a small test field, about 40 s in the cloud; `--time` for cost). Pure lawn costs about 14%
+  more than before on the software renderer, measured with the sward uncompressed (lavapipe unpacks BC7 very slowly, a real card
+  does not). Not yet measured on a real card. If it matters there: `BLADES` in `town_builder.gd`, or the 16-42 m fade in `tp_detail()`.
 
 ## Voices and wildlife (Dec 18, `scripts/polish/`)
 
@@ -2945,6 +3017,23 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Measured on his PC at 1080p before the draw-call work: town GPU ~10 ms, 5.6k draws / 19M tris (sun shadow ~3.3k draws), render-cpu ~6 ms.
 - `qa_shots --fx=1` (Noah's PC, 1080p): SSAO 1.4 ms town / 2.6 ms beyond (now a setting `ao_quality`, default Low); glow 0.3, grass 0.3-0.5, lamps 0.2, sun shadows ~0, post ~0. After PR 18 town frame 15.8 ms (was 17.4), GPU ~10 ms is pixel work.
 - Ideas not done: town building materials could share one shader with per-vertex material ids (30-40 surfaces per house); render thread model "Separate" (untested risk); sun shadow max distance/splits tuning in town.
+
+## Spyglasses, and the far land up close (Dec 21)
+
+- `scripts/outpost/spyglass.gd`: the brass spyglass. Places are markers put down by
+  `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
+  `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
+  E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
+  The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
+  and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
+  The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
+- `CliffVista.set_lens(true)` while someone looks: 24k trees, the three things to spot (`vista_sights.gd`: beacon,
+  wyrm, ship), more cloud steps, thinner haze. All off again afterwards, so the walking view doesn't pay for it.
+- Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
+- Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
+  `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
 
 ## Sharp far scenery (2026-12-21, thread "Make distant views sharp and detailed")
 - Why it looked bad: the 1080p render cap was stretched to 4K with FSR 1 and no antialiasing at all, so far edges were
