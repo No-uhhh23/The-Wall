@@ -41,6 +41,10 @@ const PLACES := {
 const WAVE := Rect2(-950.0, -2650.0, 1500.0, 900.0)
 const WAVE_DOOR := Vector2(-180.0, -1960.0)
 const WAVE_DOOR_HEIGHT := 90.0
+const WAVE_HALL := Vector2(-180.0, -2260.0)
+const WAVE_HALL_HEIGHT := 100.0
+const WAVE_ROAD_END := Vector2(-180.0, -2580.0)
+const WAVE_ROAD_END_HEIGHT := 40.0
 
 
 ## Where the trail meets the place: the edge of its clear ground, on the local -Z side.

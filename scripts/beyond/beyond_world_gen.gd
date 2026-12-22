@@ -214,7 +214,8 @@ func generate(passes := true) -> void:
 	if passes:
 		_carve_passes()
 		_level_places()
-		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0)   # leaves room for its roads
+		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
+		_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
 		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 	_find_arrivals()
@@ -512,8 +513,14 @@ func _sample_south(x: float, z: float) -> Array:
 	h += cliff * 38.0 * (1.0 - weights[Biome.MIREFEN] / total)
 
 	# Mountain ring on the west, north and east edges.
-	var e := minf(minf(x + HALF, HALF - x), absf(z + HALF))
+	# The northern crest wanders and dips, so it never reads as a wall.
+	var crest := smoothstep(-1850.0, -1990.0, z)
+	var bend := 0.0
+	if crest > 0.0:
+		bend = _n_cliff.get_noise_2d(x * 1.6 + 1400.0, z * 0.5) * crest
+	var e := minf(minf(x + HALF, HALF - x), absf(z + HALF + bend * 130.0))
 	var ring := (1.0 - clampf(e / 320.0, 0.0, 1.0)) * (1.0 - _pass_gap(x, z))
+	ring *= 1.0 - 0.3 * crest * clampf(_n_mask.get_noise_2d(x * 2.2, z) * 1.6 + 0.4, 0.0, 1.0)
 
 	# Rivers: winding channels through the lowlands, cut below sea level so
 	# the lake water fills them, inside a wider, gentle valley. On higher
@@ -666,7 +673,7 @@ func _shape_places() -> void:
 	var wave := BeyondPlaces.WAVE
 	_reshape(wave.get_center(), wave.size.length() * 0.5, func(p: Vector2, h: float) -> float:
 		var out := minf(wave.size.x * 0.5 - absf(p.x), wave.size.y * 0.5 - absf(p.y))
-		return lerpf(h, minf(h, 250.0) + 80.0 * (1.0 - exp(-maxf(h - 250.0, 0.0) / 120.0)), smoothstep(-90.0, 30.0, out)))
+		return lerpf(h, minf(h, 235.0) + 75.0 * (1.0 - exp(-maxf(h - 235.0, 0.0) / 140.0)) + smoothstep(200.0, 260.0, h) * (_n_cliff.get_noise_2d(p.x * 1.5, p.y * 1.5) * 34.0 + _n_detail.get_noise_2d(p.x, p.y) * 4.0), smoothstep(-90.0, 30.0, out)))
 	var at: Dictionary = BeyondPlaces.PLACES
 	# Listening Bowl: a hollow with broad stone-step sides, open to the south.
 	_reshape(at[&"listening_bowl"].xz, 230.0, func(p: Vector2, h: float) -> float:
@@ -700,7 +707,28 @@ func _shape_places() -> void:
 			return ledge
 		return lerpf(6.0, ledge, smoothstep(118.0, 160.0, d)))
 	_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 90.0, 200.0)
+	_wave_road(15.0, 170.0)
+	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 52.0, 200.0)
 	_level_places()
+
+
+## The straight road through the Unfallen, from its door past its hall and down
+## to the far side: level across for `half` metres each way.
+func _wave_road(half: float, banks: float) -> void:
+	var from := BeyondPlaces.WAVE_DOOR
+	var ends := BeyondPlaces.WAVE_ROAD_END
+	var middle := Vector2(from.x, (from.y + ends.y) * 0.5)
+	_reshape(middle, absf(ends.y - from.y) * 0.5 + 60.0, func(p: Vector2, h: float) -> float:
+		var z := p.y + middle.y
+		if z < ends.y - 40.0:
+			return h
+		var y := lerpf(BeyondPlaces.WAVE_DOOR_HEIGHT, BeyondPlaces.WAVE_HALL_HEIGHT, smoothstep(-2040.0, -2200.0, z))
+		y = lerpf(y, BeyondPlaces.WAVE_ROAD_END_HEIGHT, clampf((-2316.0 - z) / (-2316.0 - ends.y), 0.0, 1.0))
+		var d := maxf(absf(p.x) - half, 0.0)
+		if d > banks:
+			return h
+		var bank := 0.45 * d + 0.012 * d * d
+		return lerpf(h, clampf(h, y - bank, y + bank), smoothstep(ends.y - 40.0, ends.y, z)))
 
 
 ## Levels the ground a town or a hand-made place stands on.
@@ -714,10 +742,12 @@ func _level_places() -> void:
 
 
 ## `banks`: how far out its banks may run (enough to reach the land around).
-func _level_pad(centre: Vector2, y: float, radius: float, banks := 90.0) -> void:
+func _level_pad(centre: Vector2, y: float, radius: float, banks := 90.0, slope := 0.22) -> void:
 	_reshape(centre, radius + banks, func(p: Vector2, h: float) -> float:
 		var d := maxf(p.length() - radius - SPACING, 0.0)
-		var bank := 0.22 * d + 0.008 * d * d
+		if banks > 90.0:      # high banks: gullied, not a bowl
+			d *= 1.0 + 0.5 * _n_cliff.get_noise_2d(p.x * 1.2, p.y * 1.2 + centre.y)
+		var bank := slope * d + 0.008 * d * d
 		return clampf(h, y - bank, y + bank))
 
 
