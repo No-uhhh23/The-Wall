@@ -574,7 +574,8 @@ func _process(delta: float) -> void:
 		if _off_floor < 0.15 and vel.y < 1.0:
 			on_floor = true
 			vel.y = 0.0
-	if p and "swimming" in p and p.swimming:   # paddle: stroke cycle, no fall pose
+	var in_water: bool = p != null and "swimming" in p and p.swimming
+	if in_water:   # _pose_swim does the moving, no fall pose
 		on_floor = true
 		vel.y = 0.0
 	if seated:   # the mount does the walking
@@ -793,6 +794,55 @@ func _process(delta: float) -> void:
 			_pose_bone("shoulder_" + s, Vector3(0.45, 0, 0.12 * side))
 			_pose_bone("elbow_" + s, Vector3(1.05, 0, 0))
 			_pose_bone("hand_" + s, Vector3(-0.2, 0, -0.1 * side))
+
+
+	_swim = move_toward(_swim, 1.0 if in_water and not seated else 0.0, delta * 2.5)
+	if _swim > 0.0:
+		_pose_swim(delta, smoothstep(0.0, 1.0, _swim))
+
+
+var _swim := 0.0         # how much of the pose is swimming
+var _stroke := 0.0       # 0..1 through one breaststroke
+## The breaststroke at four moments: reaching, arms swept wide, hands and heels
+## drawn in, the kick. Arms: shoulder x, shoulder z, elbow. Legs: thigh, splay, knee.
+const STROKE_AT := [0.0, 0.4, 0.68, 0.86, 1.0]
+const STROKE_ARM := [Vector3(2.75, 0.12, 0.1), Vector3(2.1, 1.05, 0.35), Vector3(1.35, 0.25, 1.9), Vector3(2.3, 0.1, 0.8), Vector3(2.75, 0.12, 0.1)]
+const STROKE_LEG := [Vector3(0.0, 0.06, -0.08), Vector3(0.05, 0.08, -0.15), Vector3(0.85, 0.5, -1.7), Vector3(0.35, 0.55, -0.5), Vector3(0.0, 0.06, -0.08)]
+
+## In deep water: upright and treading water in place, stretched out along the
+## surface with the head up while moving.
+func _pose_swim(delta: float, w: float) -> void:
+	var go := smoothstep(0.25, 1.4, _speed)
+	_stroke = fposmod(_stroke + delta * lerpf(0.55, 0.8, go), 1.0)
+	var i := 0
+	while _stroke > STROKE_AT[i + 1]:
+		i += 1
+	var k := smoothstep(0.0, 1.0, inverse_lerp(STROKE_AT[i], STROKE_AT[i + 1], _stroke))
+	var arm: Vector3 = (STROKE_ARM[i] as Vector3).lerp(STROKE_ARM[i + 1], k)
+	var leg: Vector3 = (STROKE_LEG[i] as Vector3).lerp(STROKE_LEG[i + 1], k)
+	var hips: Node3D = _bones["hips"]
+	hips.position = hips.position.lerp(Vector3(0, lerpf(_d.hip_y as float, 1.12, go) + 0.03 * sin(_stroke * TAU), 0), w)
+	_blend_bone("hips", Vector3(lerpf(-0.12, -1.2, go), 0, 0), w)
+	_blend_bone("spine", Vector3(0.12 * go, 0, 0), w)
+	_blend_bone("chest", Vector3(0.12 * go, 0, 0), w)
+	_blend_bone("neck", Vector3(0.35 * go, 0, 0), w)
+	_blend_bone("head", Vector3(0.05 + 0.4 * go, _look_yaw * (1.0 - go), 0), w)
+	for side: float in [-1.0, 1.0]:
+		var s := "l" if side < 0 else "r"
+		var tread := sin(_stroke * TAU + (PI if side < 0 else 0.0))
+		var scull := sin(_stroke * TAU * 2.0)
+		_blend_bone("shoulder_" + s, Vector3(0.8, 0, (0.75 + 0.25 * scull) * side).lerp(Vector3(arm.x, 0, arm.y * side), go), w)
+		_blend_bone("elbow_" + s, Vector3(lerpf(0.55, arm.z, go), 0, 0), w)
+		_blend_bone("hand_" + s, Vector3(-0.15, 0, 0), w)
+		_blend_bone("thigh_" + s, Vector3(0.55 + 0.35 * tread, 0, 0.22 * side).lerp(Vector3(leg.x, 0, leg.y * side), go), w)
+		_blend_bone("knee_" + s, Vector3(lerpf(-0.8 + 0.4 * tread, leg.z, go), 0, 0), w)
+		_blend_bone("ankle_" + s, Vector3(-0.6, 0, 0), w)
+
+
+func _blend_bone(bone: String, rot: Vector3, w: float) -> void:
+	var n: Node3D = _bones.get(bone)
+	if n:
+		n.rotation = n.rotation.lerp(rot, w)
 
 
 static func lead_arm(side: float) -> float:

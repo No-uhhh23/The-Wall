@@ -625,6 +625,8 @@ func weeds(c: Vector3, span: float, count: int, kinds := ["bush", "spikes"]) -> 
 
 func finish(root: Node3D) -> void:
 	await BeyondMats.commit_paced(tm, root, "Mesh")
+	if not is_instance_valid(root):
+		return   # the land was left while still being built
 	if root.has_node("Mesh"):
 		(root.get_node("Mesh") as GeometryInstance3D).visibility_range_end = FAR_RANGE
 	var f := fine.commit(root, "Fine", false)       # all the small goods in one draw
@@ -635,9 +637,13 @@ func finish(root: Node3D) -> void:
 			if BeyondMats.has_own(key):
 				f.mesh.surface_set_material(i, BeyondMats.get_mat(key))
 	await Pace.rest("place: small goods")
+	if not is_instance_valid(root):
+		return   # the land was left while still being built
 	if rocks.verts.size() > 0:
 		var m: Array = []
 		await Pace.on_worker(func() -> void: m.append(rocks.commit(null, true)), "place: rocks")
+		if not is_instance_valid(root):
+			return   # the land was left while still being built
 		var mi := MeshInstance3D.new()
 		mi.name = "Rocks"
 		mi.mesh = m[0]

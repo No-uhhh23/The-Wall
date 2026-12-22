@@ -5,6 +5,8 @@ extends Node3D
 ## thing it touches through Combat.deal_damage.
 
 ## How fast each kind sinks (m/s2); Combatant._aim_dir holds over for it.
+const ARROW_LENGTH := 0.8
+const BOLT_LENGTH := 0.55
 const DROP := {"bolt": 2.0, "arrow": 6.0}
 
 var shooter: Node
@@ -53,59 +55,63 @@ static func fire(from_body: Node3D, origin: Vector3, dir: Vector3, speed: float,
 
 
 func _build_visual() -> void:
-	var mi := MeshInstance3D.new()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	match kind:
 		"bolt", "arrow":
-			var shaft := CylinderMesh.new()
-			shaft.top_radius = 0.018
-			shaft.bottom_radius = 0.018
-			shaft.height = 0.55 if kind == "bolt" else 0.8
-			mi.mesh = shaft
-			mi.rotation.x = -PI * 0.5   # cylinder Y -> -Z (forward)
-			mi.material_override = ArtStyle.toon(ArtStyle.PALETTE.wood_dark)
-			var head := MeshInstance3D.new()
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.0
-			cone.bottom_radius = 0.035
-			cone.height = 0.09
-			head.mesh = cone
-			head.position = Vector3(0, shaft.height * 0.5, 0)
-			head.material_override = ArtStyle.toon(ArtStyle.PALETTE.iron)
-			mi.add_child(head)
-			var fletch := MeshInstance3D.new()
-			var fl := BoxMesh.new()
-			fl.size = Vector3(0.07, 0.12, 0.004)
-			fletch.mesh = fl
-			fletch.position = Vector3(0, -shaft.height * 0.4, 0)
-			fletch.material_override = ArtStyle.toon(ArtStyle.PALETTE.crimson if kind == "bolt" else ArtStyle.PALETTE.ivory)
-			mi.add_child(fletch)
-			add_child(mi)
-			# A faint gold streak so the shot reads at speed.
-			var streak := MeshInstance3D.new()
+			add_child(arrow_model(kind))
+			# A faint streak of torn air so the shot reads at speed.
+			var streak := SpellArt.trail(self, Color(1.0, 0.86, 0.55), 1.7, 0.05)
 			streak.name = "Streak"
-			var sm := BoxMesh.new()
-			sm.size = Vector3(0.012, 0.012, 1.4)
-			streak.mesh = sm
-			streak.position = Vector3(0, 0, 0.8)
-			streak.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 2.0)
-			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(streak)
 		"orb", "lance":
-			var s := SphereMesh.new()
-			s.radius = 0.16 if kind == "orb" else 0.1
-			s.height = s.radius * 2.0
-			mi.mesh = s
-			if kind == "lance":
-				mi.scale = Vector3(1, 1, 7)
-			mi.material_override = ArtStyle.glow(color, 5.0)
-			add_child(mi)
+			SpellArt.bolt(self, color, 0.2 if kind == "orb" else 0.15, 1.1 if kind == "orb" else 2.4)
 			var light := OmniLight3D.new()
 			light.light_color = color
-			light.light_energy = 1.6
+			light.light_energy = 1.0
 			light.omni_range = 4.0
 			light.shadow_enabled = false
 			add_child(light)
+
+
+## An arrow or a bolt, flying along -Z, its middle at the origin.
+static func arrow_model(what: String) -> Node3D:
+	var bolt := what == "bolt"
+	var long := BOLT_LENGTH if bolt else ARROW_LENGTH
+	var root := Node3D.new()
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.011
+	shaft.bottom_radius = 0.013
+	shaft.height = long
+	shaft.radial_segments = 8
+	shaft.rings = 1
+	_add_part(root, shaft, ArtStyle.PALETTE.wood_dark, Vector3.ZERO)
+	var head := CylinderMesh.new()   # a flat, leaf-like point
+	head.top_radius = 0.0
+	head.bottom_radius = 0.03
+	head.height = 0.1
+	head.radial_segments = 4
+	head.rings = 1
+	_add_part(root, head, ArtStyle.PALETTE.iron, Vector3(0, 0, -long * 0.5 - 0.03)).scale.x = 0.45
+	# Three vanes, cut slanting at the front, and a thread that binds them.
+	var feather: Color = ArtStyle.PALETTE.crimson if bolt else ArtStyle.PALETTE.ivory
+	for i in 3:
+		var vane := PrismMesh.new()
+		vane.left_to_right = 1.0
+		vane.size = Vector3(0.13, 0.05, 0.004)
+		var mi := _add_part(root, vane, feather if i > 0 else feather.darkened(0.35), Vector3.ZERO)
+		var out := Vector3.UP.rotated(Vector3.BACK, TAU * i / 3.0)
+		mi.transform = Transform3D(Basis(Vector3.BACK, out, Vector3.BACK.cross(out)), Vector3(0, 0, long * 0.5 - 0.1) + out * 0.034)
+	return root
+
+
+static func _add_part(root: Node3D, mesh: PrimitiveMesh, color: Color, at: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = ArtStyle.toon(color)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = at
+	if mesh is CylinderMesh:
+		mi.rotation.x = -PI * 0.5   # cylinder Y -> -Z (forward)
+	root.add_child(mi)
+	return mi
 
 
 func _orient() -> void:

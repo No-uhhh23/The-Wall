@@ -367,12 +367,20 @@ static func _spore_burst(sc: SkillCaster, boost: float) -> bool:
 ## A glowing pod arcing from `from` to `to`, then `on_land`.
 static func _lob(sc: SkillCaster, from: Vector3, to: Vector3, col: Color, on_land: Callable) -> void:
 	var parent := SkillFx._parent(sc.body)
-	var pod := SkillFx._mesh(parent, SkillFx._sphere(0.22), ArtStyle.glow(col, 2.5), from)
+	var pod := Node3D.new()
+	parent.add_child(pod)
+	pod.global_position = from
+	SpellArt.bolt(pod, col, 0.24, 0.8)
+	var last := [from]
 	var t := 0.45
 	var tw := pod.create_tween()
 	tw.tween_method(func(k: float) -> void:
 		if is_instance_valid(pod):
-			pod.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 2.2, 0), 0.0, 1.0, t)
+			pod.global_position = from.lerp(to, k) + Vector3(0, sin(k * PI) * 2.2, 0)
+			var way: Vector3 = pod.global_position - (last[0] as Vector3)
+			if way.length_squared() > 0.0001 and absf(way.normalized().y) < 0.99:
+				pod.look_at(pod.global_position + way)      # its tail follows
+			last[0] = pod.global_position, 0.0, 1.0, t)
 	tw.tween_callback(pod.queue_free)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(sc) and is_instance_valid(sc.body):
@@ -381,7 +389,7 @@ static func _lob(sc: SkillCaster, from: Vector3, to: Vector3, col: Color, on_lan
 
 static func _worldbloom(sc: SkillCaster, boost: float) -> bool:
 	var at := sc.body.global_position
-	SkillFx.world_tree(sc.body, at, 10.0)
+	SkillFx.world_tree(sc.body, _ground(sc, at - sc.aim_dir() * 1.9 + sc.aim_dir().cross(Vector3.UP) * 1.3), 10.0)      # beside you, not through you
 	SkillFx.burst(sc.body, at + Vector3(0, 1.0, 0), SkillFx.LIFE, 2.2)
 	CombatSounds.play("cast_heavy", at + Vector3(0, 1.0, 0))
 	sc.pose("nova_wind", 0.4)

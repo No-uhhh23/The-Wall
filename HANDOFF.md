@@ -138,6 +138,8 @@ with quests and map: `docs/BEYOND_TOWNS.md`.
   night (`BY_NIGHT`; nobody in Nevertide, the sea is overhead). Besides them walkers who carry things and two apprentices a
   town. There are no child bodies in the game. Pictures: `--town=candlewake:work_dip;work_sit/2`.
   People further off than 22 m cast no shadow (`SHADOWS`): that halved what they cost (about 900 draws for 38 people in a street).
+- **Clothes** (`town_folk.gd`): everyone with a trade wears work clothes (`CharacterLook.set_garb`) in the town's own `DYES`; `GARBS` says which outfit goes with which work. Armour is for the Watch (`GUARDS`), Candlewake's travellers and the few in `LOOKS` with a whole set; others in `LOOKS` keep one piece at most. Nobody in work clothes shows a cloak (`equipment.gd _update_cloak`).
+- **Candlewake's homes** have a limewashed lower wall, a colour and a height for each family (`limewash()` in `candlewake.py`).
 - **Something to find** (`town_finds.gd`, `town_finds.json`): `walks.gd` picks the corners (two a house, a chest in some, one
   on the lookout, five outside), away from people, ways and quest spots; `PlaceFinds` fills them once the town stands. Own
   kinds: `candlebox`, `creel`, `conch`. Pictures: `--town=nevertide:finds`. Test: `tests/place_finds_test.gd`.
@@ -165,6 +167,8 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Test**: `tests/town_quests_test.gd -- town=stillreed end=0` (about 80 s; `end` 0..2; `save=<cfg>` to go on from an old save; `rough` gets every step wrong once first), and `-- paper` (seconds: names, branches, recordings).
   It also checks that every quest object stands free of houses, props and water (`_open_spot`: steps can ask for a height with `"level": [lo, hi]`
   and for a turned ring with `"turn"`). Run it after moving anything in a town. `shots=<dir>` with xvfb takes a picture of every place.
+- **Choices** (a step with `options`, asked by a person) get a close view of the speaker with the rest of the display moved away: `town_beyond.gd _close_up()`, `_step_back()`.
+  `shots=<dir>/choose` in the test takes a picture of only that.
 - **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
@@ -183,7 +187,7 @@ as it was, except the ground under Candlewake and the foot of the northern mount
 - **Nights up there**: `"moonlit"` in `BeyondAtmosphere.MOODS` gives dark ground more moonlight.
 - **After changing terrain formulas**: `python3 tools/bake_beyond_passes.py --mend` ("cut off: none, walled in: 0"), then
   `tests/trails_test.gd -- --bake --no-mobs`, then `open_land_test`, `trails_test`, `secrets_test`, `wonders_test`.
-- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running.
+- **Leaving early**: `LoadingScreen` waits for `Pace.held(node)` before freeing a node whose method a worker is still running (`Pace.cached` jobs count too since Dec 22). A builder that awaits must check `is_inside_tree()` afterwards; test by leaving beyond within seconds, with `user://cache/built` empty.
 - Pictures: `tests/look.gd -- --scene=beyond --view=name:x,z,up,yaw,pitch` (`--north=1 --random=N` for the new land).
 - Not done yet: thresholds at the West Stair and East Sluice, music of its own for the north, frame times on a real graphics card.
 
@@ -3661,3 +3665,53 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   (`tools/voices/dump_lines.gd`, then `render.py`; `tests/voice_test.gd` checks both). The shield seller is now called Jessamy,
   because Rook is also the deserter in Kes's parcel quest. Folded cloth and bolts (`TownWares.folded_cloth`, `cloth_roll`)
   were remade: they looked like stacked discs and hid the keeper.
+
+## What magic is made of (Dec 22, thread "Check every character, creature and item")
+
+- `scripts/skills/spell_art.gd` (SpellArt) draws every spell, shot, boss hazard and death effect. The colour a caller passes picks the
+  school (`SpellArt.school`), the school picks the stuff: flames, water, leaves and thorns, torn shadow, steel, plain light. Callers
+  keep using `SkillFx`, `CombatFX`, `MobFx`; those only arrange SpellArt's parts (puffs, ground, ribbon, trail, wall, skin, ghost).
+- Shaders: `art/shaders/fx_*.gdshader`, shared part `include/fx_common.gdshaderinc`. They are unshaded with premultiplied alpha, so one
+  drawing glows and darkens; keep `fog_disabled` (fog showed the empty corners of every quad). The AgX look washes out bright colours:
+  stay near 1.0, never "energy 4".
+- No opaque ball or flash may hide the enemy. Look at a change with `tests/fx_strips.gd` (every effect as a filmstrip, `--far`, `--night`)
+  and in the real land with `tests/look.gd --mobs=moss_boar --meet=12 --fx=fire,water,life,void,metal`.
+- One-shot CPUParticles3D: set `emitting = false`, add, place, then `emitting = true`. Otherwise the first puffs start at the origin.
+- A tree drawn on its own (`PlantMesh.lod`) needs a MultiMesh with instance colours and a PlantField somewhere in the scene, or only its
+  far shape shows.
+- Night: `SpellArt.cast_light` gives one short light per cast (no shadows, at most 4 alive). Attack warnings: `MobTelegraphs.light_up` puts a
+  glowing line with a dark rim on a ground decal, so it reads on snow, sand, ash and at night; use it for any new "get out" mark.
+- A Decal paints everything inside its box, also beams, packs and see-through cards standing in it. Give such things their own layer and
+  leave it out of the decal's `cull_mask` (LootBag.OWN_LAYER), or use `normal_fade`.
+- Character select (`select_stage.gd`) has a linear tone curve: a light sum over about 1 burns skin white. Look at Lily and Argent after a change.
+- `mob_test.gd` plays in real time unless started with `--fixed-fps 60`.
+- Where a hand, a blade or anything on a bone really is: read it in `RenderingServer.frame_pre_draw` (see WeaponTrail). In `_process`, and even
+  in `skeleton_updated`, bones still hold the raw animation without the combat pose, up to 1.7 m off.
+- Duel ground: `CombatFX.duel_ring` / `duel_ring_end`. HUD layers in the group `DialogueBox.HUD_GROUP` hide while someone speaks.
+- `tests/shops_shots.gd -- --plain` pictures the trade screens without building the town; `tests/fx_strips.gd --only=duel,swing,swing_heavy`.
+- People with a story keep one face everywhere: `PeopleRoster.LOOKS` (hair, beard, skin); a shopkeeper who is on the roster also gets the roster's sex,
+  so body and voice agree. Pictures of all 58: `tests/folk_shots.gd -- --out=<dir> --group=regulars|story|suitors|customers|keepers [--throat]`.
+- Women's gown (`folk_gown`) has no man's cut: `Wardrobe.plain` gives a man the coat. `tools/sculpt/bake_people.sh` also runs on Linux now.
+- Skill signs: `scripts/skills/skill_glyph.gd`. SIGNS gives each skill a picture, never the same one twice in a tree; `tests/skills_test.gd`
+  fails if a new skill has none. All on one sheet: `tests/glyph_shots.gd`.
+
+### Men's clothes, shields, and what this check leaves open (Dec 22)
+- All clothes are cut from `Human(sex)._torso()` in `tools/sculpt/human.py`. A man's torso is straight from ribs to hips with a flat chest.
+  After a change there, rebuild the pieces: `python3 tools/sculpt/people.py out.bin <names> --sex=male --slot=chest`, then
+  `godot --headless --path . --script res://tools/sculpt/bake_people.gd -- out.bin`. Never rebuild `garb_apothecary` (Lily).
+- Shields: `Equipment._face_shield` stands the shield upright, face to the enemy, while blocking.
+- Small polish left (none of it plainly wrong): belts on the pale blue, gold and silver plate end square and a little wider than the
+  waist; the white robe and gold plate still look slightly rounded on the chest, from their shading; the hand sits at the top edge of a
+  shield, above the grip; one stiff loose strand on the "Tied back" hair (`hair_men_tail`); the slag golem's shoulders are two clean-cut
+  boxes; small dark slits at the shoulders of the outrider and listener sets; Dunstan has a woman's body
+  and voice under a man's name.
+- Bows: `BowString` (`scripts/items/weapons/bow_string.gd`) draws the string to the drawing hand and nocks an arrow. In `ranged.gd`, anything
+  that lies on the string must be modelled under a `#line` key (such as `"leather_dark#line"`), so that it is hidden while the string moves; then
+  rerun `tests/weapons_bake.gd`. Arrows in flight: `Projectile.arrow_model`.
+- People who fight with a plain kind of weapon (`WeaponData.make("sword")`) show a real one through `Equipment.carry` (list: `CARRIED`). It
+  is only for show: their combat numbers don't change.
+- Swimming: `CharacterLook._pose_swim`. Pictures: `tests/swim_shots.gd`.
+- Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
+- Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
+  `people_test` ("Ardan crossed with you") and, on a busy machine, `mount_test` ("galloping...") fail in the cloud without these changes too.
+  Sounds were measured, not listened to. Cost on a real graphics card is not measured.

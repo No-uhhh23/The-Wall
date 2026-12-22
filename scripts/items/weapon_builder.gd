@@ -82,6 +82,10 @@ static func build(item: Dictionary) -> Node3D:
 		n.name = mname
 		n.transform = shaped.marks[mname]
 		root.add_child(n)
+	if type == "bow":
+		var string := BowString.new()
+		string.name = "BowString"
+		root.add_child(string)
 	if rarity == "legendary":
 		_add_aura(root, shaped.marks.get("Tip", Transform3D()), item)
 	root.set_meta("item_id", item.get("id", ""))

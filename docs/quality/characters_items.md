@@ -6,83 +6,83 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Class outfits: shadow | todo | | |
-| Class outfits: life | todo | | |
-| Class outfits: metal | todo | | |
-| Class outfits: water | todo | | |
-| Class outfits: dragon | todo | | |
+| Class outfits: shadow | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: life | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: metal | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: water | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: dragon | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
 | Lily | done | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged (PR 137) | |
-| Men: bodies, heads and beards | todo | | good |
-| Women: bodies and heads | todo | | |
-| Hair, men (all styles) | todo | | |
-| Hair, women (all styles) | todo | | |
-| Old people | todo | | |
-| Cloaks and flowing cloth | todo | | |
+| Men: bodies, heads and beards | done | Torso straight from ribs to hips; beards fit the face (PR 147). Seen in 14 sets on a stage and at character select | good |
+| Women: bodies and heads | done | Torn dark patch at the throat gone (PR 174); seen as the named women on a stage | |
+| Hair, men (all styles) | ok | All 11 styles seen from front, side and back on a stage by day. Small polish: one stiff strand on Mane and Tied back | |
+| Hair, women (all styles) | ok | All 5 styles seen from front, side and back on a stage by day | |
+| Old people | ok | Four men and four women, 58 to 86, seen on a stage by day | |
+| Cloaks and flowing cloth | ok | Cloaks of five classes on both sexes, running, seen from behind on a stage by day | |
 | Townspeople as a crowd | done | Names unique, small, never overlapping (PR 137); work clothes and beards (PR 143, 147) | good (clothes and beards) |
-| Adventurers beyond the Wall | todo | | |
+| Adventurers beyond the Wall | done | Carried grey stand-in weapons; real ones now, sheathed inside the outpost. Seen on a stage by day, not met on a trail | |
 
 ## Named people
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ardan | todo | | |
-| Kes | todo | | |
-| Ottoline | todo | | |
-| Dorran | todo | | |
-| Mordecai Thrale | todo | | |
-| Pell | todo | | |
-| Wren | todo | | |
-| Grenn | todo | | |
-| Seraphine | todo | | |
-| Tam | todo | | |
-| Madge | todo | | |
-| Jory | todo | | |
-| Odric | todo | | |
-| Ilsabet | todo | | |
-| Quillon | todo | | |
-| Maren | todo | | |
-| Warden Hask | todo | | |
-| Ilse Vane | todo | | |
-| Aurel | todo | | |
-| Vesper | todo | | |
-| Juno | todo | | |
-| Bastian | todo | | |
-| Cass | todo | | |
-| Thessaly | todo | | |
-| Market merchants (10) | todo | | |
-| Edda Marsh | todo | | |
-| Corin Vask | todo | | |
-| Little Hob | todo | | |
-| Sister Anwen | todo | | |
-| Rusk | todo | | |
-| Marta Quill | todo | | |
-| Old Garrick | todo | | |
-| Isolde Fenn | todo | | |
-| Wim Harrow | todo | | |
-| Brigid Stone | todo | | |
+| Ardan | done | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | good; one stiff loose strand to lay closer |
+| Kes | ok |  front, back and face on a stage by day, not in the town | |
+| Ottoline | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Dorran | done | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Mordecai Thrale | ok |  front, back and face on a stage by day, not in the town | |
+| Pell | done | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Wren | ok |  front, back and face on a stage by day, not in the town | |
+| Grenn | done | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Seraphine | ok |  front, back and face on a stage by day, not in the town | |
+| Tam | done | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Madge | done | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Jory | ok |  front, back and face on a stage by day, not in the town | |
+| Odric | ok |  front, back and face on a stage by day, not in the town | |
+| Ilsabet | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Quillon | done | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Maren | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
+| Warden Hask | ok |  front, back and face on a stage by day, not in the town | |
+| Ilse Vane | ok |  front, back and face on a stage by day, not in the town | |
+| Aurel | done | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Vesper | ok |  front, back and face on a stage by day, not in the town | |
+| Juno | ok |  front, back and face on a stage by day, not in the town | |
+| Bastian | ok |  front, back and face on a stage by day, not in the town | |
+| Cass | ok |  front, back and face on a stage by day, not in the town | |
+| Thessaly | ok |  front, back and face on a stage by day, not in the town | |
+| Market merchants (10) | done | all 24 keepers seen; the brews keeper had no shirt, throats fixed;  front, back and face on a stage by day, not in the town | |
+| Edda Marsh | ok |  front, back and face on a stage by day, not in the town | |
+| Corin Vask | ok |  front, back and face on a stage by day, not in the town | |
+| Little Hob | ok |  front, back and face on a stage by day, not in the town | |
+| Sister Anwen | ok |  front, back and face on a stage by day, not in the town | |
+| Rusk | ok |  front, back and face on a stage by day, not in the town | |
+| Marta Quill | ok |  front, back and face on a stage by day, not in the town | |
+| Old Garrick | ok |  front, back and face on a stage by day, not in the town | |
+| Isolde Fenn | ok |  front, back and face on a stage by day, not in the town | |
+| Wim Harrow | ok |  front, back and face on a stage by day, not in the town | |
+| Brigid Stone | ok |  front, back and face on a stage by day, not in the town | |
 
 ## Motion
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| idle | todo | | |
-| walk, run, turn | todo | | |
-| jump, fall, land | todo | | |
-| roll | todo | | |
-| swim | todo | | |
-| climb | todo | | |
-| sitting and working | todo | | |
-| talking and gestures | todo | | |
-| death and waking at the Moonwell | todo | | |
-| riding | todo | | |
-| sword and dagger | todo | | |
-| great weapons | todo | | |
-| spear and halberd | todo | | |
-| maul and hammer | todo | | |
-| bow and crossbow | todo | | |
-| staff and wand | todo | | |
-| shield | todo | | |
-| hit reactions | todo | | |
+| idle | ok | Filmed on a stage by day | |
+| walk, run, turn | ok | Walk, run, strafe, backpedal and turn filmed on a stage by day | |
+| jump, fall, land | ok | Jump and landing filmed on a stage by day; no long fall | |
+| roll | ok | Roll and backstep filmed on a stage by day | |
+| swim | done | Walked upright through the water; a breaststroke now, treading water in place. Seen on one man on a stage, not in a real lake or in a long robe | |
+| climb | review | There is no climbing movement: the climb is a walk up the cliff trail, and it was not filmed (the picture run timed out) | |
+| sitting and working | ok | Sitting, dipping candles, hammering and mending nets seen in Candlewake and Nevertide at midday | |
+| talking and gestures | ok | Mouths move; there are no hand gestures while talking (possible addition) | |
+| death and waking at the Moonwell | ok | Both deaths and waking filmed, man and woman, on a stage by day, not at the Moonwell itself | |
+| riding | ok | All nine mounts watched with a rider on the test stage | |
+| sword and dagger | ok | Swing trail follows the blade (PR 173); sword and dagger filmed on a stage by day | |
+| great weapons | ok | Greatsword and greataxe filmed on a stage by day; light strikes seen, the heavy greatsword film ended before the strike | |
+| spear and halberd | ok | Filmed on a stage by day | |
+| maul and hammer | ok | Filmed on a stage by day; the heavy maul film ended before the strike | |
+| bow and crossbow | done | The bowstring stayed straight and there was no arrow; both follow the hand now, and arrows in flight have a head and feathers. Three bows and the crossbow seen on a stage by day | |
+| staff and wand | ok | Filmed on a stage by day | |
+| shield | done | While blocking, all six stand upright facing the enemy (the inside used to face it); seen from four sides on a stage by day | good; block turned round to face the enemy, hand sits above the grip |
+| hit reactions | ok | Flinch and stagger filmed on a stage by day | |
 
 ## Monsters and bosses (62)
 
@@ -90,82 +90,82 @@ Body, movement, attack, death and sound of each.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| thornback boar | review | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | 
-| mossling | todo | | |
-| hollow stalker | review | Dark hide readable day and night; attacks and death still to be watched | |
-| gloomweaver | review | Dark hide readable day and night; attacks and death still to be watched | |
-| rimeclaw | todo | | |
-| frostwisp | todo | | |
-| dune stinger | todo | | |
-| sunscar vulture | review | Dark hide readable day and night; attacks and death still to be watched | |
-| bog lurker | todo | | |
-| mire serpent | todo | | |
-| cinder imp | todo | | |
-| slag golem | review | Resculpted as broken blocks, no tearing, cools to ash when dead; seen in the land by day at 4 and 20 m | 
-| shardling | todo | | |
-| prism wisp | todo | | |
-| stonehorn ram | todo | | |
-| crag sentinel | review | Resculpted as broken blocks, no tearing; seen in the land at 4 m day and night, at 20 m by day | 
-| briar hound | todo | | |
-| sporecap | todo | | |
-| glacier wyrm | todo | | |
-| sand basilisk | todo | | |
-| fen strider | review | Dark hide readable day and night; attacks and death still to be watched | |
-| magma hound | todo | | |
-| shardhorn stag | todo | | |
-| crag gryphon | todo | | |
-| mossback tortoise | todo | | |
-| thornkin | review | Dark hide readable day and night; attacks and death still to be watched | |
-| duskwing bat | review | Dark hide readable day and night; attacks and death still to be watched | |
-| rotback centipede | todo | | |
-| cinderback centipede | todo | | |
-| glassback tortoise | todo | | |
-| sandscale raider | todo | | |
-| magma ooze | todo | | |
-| ooze droplet | todo | | |
-| rimefang wolf | todo | | |
-| mudclaw crab | todo | | |
-| bramble bear | review | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | |
+| thornback boar | done | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | 
+| mossling | ok | Attack, run and death watched on the test stage, not in its own land | |
+| hollow stalker | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| gloomweaver | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| rimeclaw | ok | Attack, run and death watched on the test stage, not in its own land | |
+| frostwisp | ok | Attack, run and death watched on the test stage, not in its own land | |
+| dune stinger | ok | Attack, run and death watched on the test stage, not in its own land | |
+| sunscar vulture | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| bog lurker | ok | Attack, run and death watched on the test stage, not in its own land | |
+| mire serpent | ok | Attack, run and death watched on the test stage, not in its own land | |
+| cinder imp | ok | Attack, run and death watched on the test stage, not in its own land | |
+| slag golem | done | Resculpted as broken blocks, no tearing, cools to ash when dead; seen in the land by day at 4 and 20 m | 
+| shardling | ok | Attack, run and death watched on the test stage, not in its own land | |
+| prism wisp | ok | Attack, run and death watched on the test stage, not in its own land | |
+| stonehorn ram | ok | Attack, run and death watched on the test stage, not in its own land | |
+| crag sentinel | done | Resculpted as broken blocks, no tearing; seen in the land at 4 m day and night, at 20 m by day | 
+| briar hound | ok | Attack, run and death watched on the test stage, not in its own land | |
+| sporecap | ok | Attack, run and death watched on the test stage, not in its own land | |
+| glacier wyrm | ok | Attack, run and death watched on the test stage, not in its own land | |
+| sand basilisk | ok | Attack, run and death watched on the test stage, not in its own land | |
+| fen strider | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| magma hound | ok | Attack, run and death watched on the test stage, not in its own land | |
+| shardhorn stag | ok | Attack, run and death watched on the test stage, not in its own land | |
+| crag gryphon | ok | Attack, run and death watched on the test stage, not in its own land | |
+| mossback tortoise | ok | Attack, run and death watched on the test stage, not in its own land | |
+| thornkin | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| duskwing bat | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| rotback centipede | ok | Attack, run and death watched on the test stage, not in its own land | |
+| cinderback centipede | ok | Attack, run and death watched on the test stage, not in its own land | |
+| glassback tortoise | ok | Attack, run and death watched on the test stage, not in its own land | |
+| sandscale raider | ok | Attack, run and death watched on the test stage, not in its own land | |
+| magma ooze | ok | Attack, run and death watched on the test stage, not in its own land | |
+| ooze droplet | ok | Attack, run and death watched on the test stage, not in its own land | |
+| rimefang wolf | ok | Attack, run and death watched on the test stage, not in its own land | |
+| mudclaw crab | ok | Attack, run and death watched on the test stage, not in its own land | |
+| bramble bear | done | Eyes show now; seen in the land at 4 m by day, attack, run and death on the test stage | |
 | barkhide treant | done | No longer tears at the hips with arms raised (PR 159); seen in the land at 4 m by day | 
-| rimehide troll | todo | | |
-| dunecarver | todo | | |
-| fen witch | todo | | |
-| cinder wraith | todo | | |
-| glassblade mantis | todo | | |
-| stormhorn aurochs | review | Dark hide readable day and night; attacks and death still to be watched | |
-| hoodoo gargant | review | Resculpted as layered sandstone, no tearing; seen in the land by day and night at 4 m; at 20 m only before its stripes were softened | 
-| ember salamander | review | Cools to ash when dead, frill goes out; attack, run and death watched on the test stage, not in its place | 
-| lantern toad | todo | | |
-| glassmoth | todo | | |
-| revenant | todo | | |
-| revenant shieldbearer | todo | | |
-| revenant archer | todo | | |
-| rootwarden | review | Dark hide readable day and night; attacks and death still to be watched | |
-| ashmaw | review | Dark hide readable day and night; attacks and death still to be watched | |
-| hrimgar | todo | | |
-| hollow king | todo | | |
-| varkhul | todo | | |
-| glasswarden | todo | | |
-| old gnasher | review | Dark hide readable day and night, eyes show; attacks and death watched on the test stage | |
-| sandmaw | todo | | |
-| bog mother | todo | | |
-| kharzul | review | Dark hide readable day and night; attacks and death still to be watched | |
-| rimecoil | todo | | |
-| sun scorned | todo | | |
+| rimehide troll | ok | Attack, run and death watched on the test stage, not in its own land | |
+| dunecarver | ok | Attack, run and death watched on the test stage, not in its own land | |
+| fen witch | ok | Attack, run and death watched on the test stage, not in its own land | |
+| cinder wraith | ok | Attack, run and death watched on the test stage, not in its own land | |
+| glassblade mantis | ok | Attack, run and death watched on the test stage, not in its own land | |
+| stormhorn aurochs | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| hoodoo gargant | done | Resculpted as layered sandstone, no tearing; seen in the land by day and night at 4 m; at 20 m only before its stripes were softened | 
+| ember salamander | done | Cools to ash when dead, frill goes out; attack, run and death watched on the test stage, not in its place | 
+| lantern toad | ok | Attack, run and death watched on the test stage, not in its own land | |
+| glassmoth | ok | Attack, run and death watched on the test stage, not in its own land | |
+| revenant | ok | Attack, run and death watched on the test stage, not in its own land | |
+| revenant shieldbearer | ok | Attack, run and death watched on the test stage, not in its own land | |
+| revenant archer | ok | Attack, run and death watched on the test stage, not in its own land | |
+| rootwarden | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| ashmaw | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| hrimgar | ok | Attack, run and death watched on the test stage, not in its own land | |
+| hollow king | ok | Attack, run and death watched on the test stage, not in its own land | |
+| varkhul | ok | Attack, run and death watched on the test stage, not in its own land | |
+| glasswarden | ok | Attack, run and death watched on the test stage, not in its own land | |
+| old gnasher | done | Dark hide readable day and night, eyes show; attacks and death watched on the test stage | |
+| sandmaw | ok | Attack, run and death watched on the test stage, not in its own land | |
+| bog mother | ok | Attack, run and death watched on the test stage, not in its own land | |
+| kharzul | done | Dark hide readable day and night; attacks and death watched on the test stage | |
+| rimecoil | ok | Attack, run and death watched on the test stage, not in its own land | |
+| sun scorned | ok | Attack, run and death watched on the test stage, not in its own land | |
 
 ## Mounts
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| pony | todo | | |
-| courser | todo | | |
-| ram | todo | | |
-| destrier | todo | | |
-| swiftfang | todo | | |
-| cragback | todo | | |
-| starfire | todo | | |
-| griffin | todo | | |
-| drake | todo | | |
+| pony | ok | Watched with a rider on the test stage, not in the land | |
+| courser | ok | Watched with a rider on the test stage, not in the land | |
+| ram | ok | Watched with a rider on the test stage, not in the land | |
+| destrier | ok | Watched with a rider on the test stage, not in the land | |
+| swiftfang | ok | Watched with a rider on the test stage, not in the land | |
+| cragback | ok | Watched with a rider on the test stage, not in the land | |
+| starfire | ok | Watched with a rider on the test stage, not in the land | |
+| griffin | ok | Watched with a rider on the test stage, not in the land | |
+| drake | ok | Watched with a rider on the test stage, not in the land | |
 
 ## Weapons (103)
 
@@ -281,7 +281,7 @@ In the hand, sheathed, and as an icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| every shield, front and back | todo | | |
+| every shield, front and back | done | All six seen on the back and while blocking, on a stage by day | |
 
 ## Armour sets (17, on men and women)
 
@@ -309,21 +309,21 @@ In the hand, sheathed, and as an icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| satchel | review | Sculpted anew; seen closed and open on the test floor by day, not yet beyond the Wall | 
+| satchel | done | Sculpted anew; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | hamper | done | Woven from willow rods, cloth over the rim (PR 159); seen on the test floor by day, not yet in its place | 
-| crate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| footlocker | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| trunk | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| traveller | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| crate | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| footlocker | ok | Two seen well in their place (hut, mossy hollow) | 
+| trunk | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| traveller | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | rootbound | done | Roots, moss, vines sculpted (PR 153), bands rusty (PR 159); seen on the test floor by day, not yet in its place | 
-| ornate | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| bonebound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| frostbound | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| royal | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| reliquary | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| ornate | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| bonebound | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| frostbound | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| royal | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
+| reliquary | ok | Nothing wrong found; one seen where it stands beyond the Wall by day, closed and open on the test floor | 
 | casket | done | The land's own rock, chipped, worn carving (PR 159); seen on the test floor by day, not yet in its place | 
-| vault | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
-| hoard | todo | Seen on the test floor by day only, nothing wrong found; not yet in its place | 
+| vault | review | None of the 145 chests beyond is of this kind, so it can't be seen in place; fine on the test floor by day | 
+| hoard | review | None of the 145 chests beyond is of this kind, so it can't be seen in place; fine on the test floor by day | 
 
 ## Loot (220)
 
@@ -556,7 +556,7 @@ The model on the ground and the icon.
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| bottle shapes (9) | todo | | |
-| ingredients | todo | | |
-| brewing station and tools | todo | | |
-| recipe book | todo | | |
+| bottle shapes (9) | ok | All nine seen up close on a stage by day | |
+| ingredients | ok | All herbs and monster parts used in recipes seen up close on a dim stage, not in the shop | |
+| brewing station and tools | ok | Seen in Lily's shop at midday, still pictures; brewing itself not watched | |
+| recipe book | ok | Seen open at the station in Lily's shop at midday; its pages were not read | |

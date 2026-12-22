@@ -11,15 +11,16 @@ func _both_limbs(f: Callable) -> void:
 	at(Vector3.ZERO, Basis(X, -Y, Z), f)
 
 
-## String and markers. `rest` is where a recurve's string lifts off its limb.
+## String and markers. The string is a part of its own ("#line"), because it is
+## swapped for a moving one while the bow is drawn (BowString). `rest` is where a recurve's string lifts off its limb.
 func _strung(half: float, tip: Vector3, rest: Vector3, key := "string", r := 0.0024) -> float:
 	var flip := Vector3(1, -1, 1)
 	var pts := PackedVector3Array([tip * flip, rest * flip, rest, tip])
 	if rest == tip:
 		pts = PackedVector3Array([tip * flip, tip])
-	M.tube(b(key), pts, M.radii_taper(pts.size(), r, r), 5, true, true)
+	M.tube(b(key + "#line"), pts, M.radii_taper(pts.size(), r, r), 5, true, true)
 	at(Vector3(0, 0, rest.z), Basis(), func():
-		coil("leather_dark", -0.045, 0.045, r * 1.1, 14.0, r * 0.5, {"sides": 4, "res": 6}))
+		coil("leather_dark#line", -0.045, 0.045, r * 1.1, 14.0, r * 0.5, {"sides": 4, "res": 6}))
 	mark("Tip", tip)
 	mark("Muzzle", Vector3(0, 0.03, -0.03))
 	mark("String", Vector3(0, 0, rest.z))
@@ -198,7 +199,7 @@ func stormstring() -> float:
 			var t := i / 23.0
 			var w := 0.008 * sin(t * PI)
 			pts.append(Vector3(rng.randf_range(-w, w), lerpf(-0.52, 0.52, t), 0.138 + rng.randf_range(-w, w)))
-		tb("glow_storm", pts, 0.0011, {"sides": 4, "steps": 1})
+		tb("glow_storm#line", pts, 0.0011, {"sides": 4, "steps": 1})
 	grip("wire", -0.06, 0.06, 0.0205, "cloth_midnight", "gold", Vector2(0.95, 1.1))
 	for y: float in [-0.066, 0.066]:
 		turn("gold", y, [[0.0175, -0.009], [0.0235, -0.004], [0.0235, 0.004], [0.0175, 0.009]], 8, Vector2(0.95, 1.05), true)
@@ -280,7 +281,7 @@ func briar_vigil() -> float:
 	_limb_runes("bark", half)
 	_strung(half, tip, rest, "plain:leaf", 0.0026)
 	at(Vector3(0, 0, rest.z), Basis(), func():
-		coil("glow_life", -0.5, 0.5, 0.0034, 14.0, 0.0008, {"sides": 3, "res": 8}))
+		coil("glow_life#line", -0.5, 0.5, 0.0034, 14.0, 0.0008, {"sides": 3, "res": 8}))
 	return half
 
 

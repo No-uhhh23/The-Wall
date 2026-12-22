@@ -40,6 +40,7 @@ var _target_known: Label
 
 func _ready() -> void:
 	layer = 5
+	add_to_group(DialogueBox.HUD_GROUP)
 	_combatant = player.get_node("Combatant")
 	_health = Combat.health_of(player)
 	_build()

@@ -14,8 +14,10 @@ extends SceneTree
 ##   --region=SHIMMER   the random spots only there (BeyondWorldGen.Biome names)
 ##                 (--north=1: in the land north of the mountains)
 ##   --hours=12,23   every view once per hour given
-##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
+##   --mobs=id,id  one picture per monster, standing on every --at spot at a fitting distance
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
+##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
+##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -88,6 +90,8 @@ func _run() -> void:
 	if args.has("mobs"):
 		await _mob_shots()
 		shots.clear()
+	if args.has("chests"):
+		_chests()
 	for hour: String in args.hours.split(","):
 		for s in shots:
 			await _shoot(s[0] + "_%sh" % hour, s[1], s[2], float(hour))
@@ -182,13 +186,35 @@ func _collect() -> void:
 		shots.append(["%s%s_%02d" % [args.get("region", "r"), args.seed, i], eye, eye + way * 10.0 + Vector3.DOWN * 0.6])
 
 
-## Each monster alone on the first spot, out of its brain's hands.
+## One real chest of every kind, where the game put it, as you walk up to it.
+func _chests() -> void:
+	var seen := {}
+	var all := scene.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is LootCache)
+	print("LOOK %d chests stand beyond" % all.size())
+	for c: LootCache in all:
+		var kind := c.kind if c.kind != "" else ChestModels.pick(c.tier, c.theme, ChestModels.seed_at(c.global_position))
+		if seen.get(kind, 0) >= int(args.chests) or (args.has("kinds") and not kind in args.kinds.split(",")):
+			continue
+		seen[kind] = int(seen.get(kind, 0)) + 1
+		var at := c.global_position
+		var front := c.global_basis.z.normalized()
+		var hit: Dictionary = root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.UP + front * 3.2, 1))
+		var eye := at + front * (maxf(at.distance_to(hit.position) - 1.0, 1.2) if hit else 2.6) + c.global_basis.x * 0.8 + Vector3.UP * 1.55
+		shots.append(["chest_%s_%d" % [kind, seen[kind]], eye, at + Vector3.UP * 0.35])
+
+
+## Each monster alone on every --at spot, out of its brain's hands.
 func _mob_shots() -> void:
-	var spot: Vector3 = shots[0][2] - Vector3.UP * 1.5
+	for s: Array in shots:
+		await _mobs_at(s, "" if shots.size() == 1 else String(s[0]) + "_")
+
+
+func _mobs_at(shot: Array, pre: String) -> void:
+	var spot: Vector3 = shot[2] - Vector3.UP * 1.5
 	for i in 400:   # the nearest level ground
 		var at := spot + Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * sqrt(i) * 5.0
 		if args.scene != "beyond" or (scene.gen.normal_at(at.x, at.z).y > 0.985 and scene.gen.height_at(at.x, at.z) > 2.0):
-			shots[0][1] += at - spot
+			shot[1] += at - spot
 			spot = at
 			break
 	for id: String in args.mobs.split(","):
@@ -197,7 +223,7 @@ func _mob_shots() -> void:
 		m.set_physics_process(false)
 		var size := m.collision_size()
 		m.global_position = Vector3(spot.x, _ground(spot.x, spot.z), spot.z)
-		var way: Vector3 = (shots[0][1] - spot) * Vector3(1, 0, 1)
+		var way: Vector3 = (shot[1] - spot) * Vector3(1, 0, 1)
 		var eye := m.global_position + way.normalized() * (2.0 + size.y * 1.3 + size.x * 1.3)
 		eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + maxf(1.7, size.y * 0.5)
 		m.rotation.y = atan2(-way.x, -way.z) + (0.0 if args.has("meet") else 0.6)
@@ -205,8 +231,35 @@ func _mob_shots() -> void:
 			eye = m.global_position + way.normalized() * (maxf(float(args.meet), 4.0) + size.x * 0.5)
 			eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + 1.65
 		for hour: String in args.hours.split(","):
-			await _shoot("%s_%sh" % [id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
+			if args.has("fx"):
+				for f: String in args.fx.split(","):
+					await _shoot("%s%s_%s_%sh" % [pre, id, f, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour), _spell.bind(f, m, -way.normalized()))
+				continue
+			await _shoot("%s%s_%sh" % [pre, id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
 		m.queue_free()
+
+
+## What the player would see a third of a second after casting at it.
+func _spell(school: String, m: Node3D, dir: Vector3) -> void:
+	if school == "warn":      # the disc that says "get out", most of the way to the blow
+		var h: Node3D = load("res://scripts/bosses/boss_fight_hazards.gd").new()
+		h.mob = m
+		scene.add_child(h)
+		h.rain(null, m.global_position, {"count": 1, "delay": 0.5, "drop_radius": 3.0}, 0.0, {"type": &"fire"})
+		create_timer(0.45).timeout.connect(h.queue_free)
+		return
+	if school == "shards":
+		SkillFx.shards(m, dir.rotated(Vector3.UP, 1.2), 5.0, 60.0, SkillFx.METAL, 14)
+		return
+	var col: Color = {"fire": SkillFx.FIRE, "water": SkillFx.WATER, "life": SkillFx.LIFE, "void": SkillFx.VOID, "metal": SkillFx.METAL}[school]
+	var at := m.global_position
+	SkillFx.ring(m, at, 3.5, col)
+	SkillFx.burst(m, at + Vector3(0, 0.6, 0), col, 1.4)
+	match school:
+		"water":
+			SkillFx.streak(m, at - dir * 5.0 + Vector3(-1.5, 1.4, 0), at + Vector3(0, 1.0, 0), col, 0.22, 0.6)
+		"life", "void":
+			SkillFx.spikes(m, SkillFx.ring_points(at, 3.2, 12), col, 1.3)
 
 
 func _line_up(eye: Vector3, at: Vector3) -> void:
@@ -227,7 +280,7 @@ func _line_up(eye: Vector3, at: Vector3) -> void:
 		i += 1
 
 
-func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
+func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Callable()) -> void:
 	cam.global_position = eye
 	cam.look_at(target)
 	cam.make_current()
@@ -252,6 +305,11 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 			break
 		WorldTime.set_time(2, hour)
 		await process_frame
+	if act.is_valid():
+		act.call()
+		t0 = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 330:
+			await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	cam.make_current()

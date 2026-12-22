@@ -80,7 +80,7 @@ Checked by: **Check every asset in the outpost**. How to fill this in: [README](
 |---|---|---|---|
 | Heart Tree and plaza | ok | day and night; benches new | |
 | Moonwell and stream | review | darker clear water, pebble bed and real stones under it | good |
-| Duel ring | ok | day | |
+| Duel ring | ok | day | stakes and pennants good, seen on a stage only |
 | The Lookout and cliff edge | ok | day and night | |
 | Cliff rail, climb and arrival | review | drystone wall good; welcome sign now stands on two hewn legs | good |
 | Shrine of Accord | ok | day and night | |

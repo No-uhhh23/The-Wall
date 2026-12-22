@@ -226,7 +226,7 @@ func _ready() -> void:
 			art_material.shader = ash
 			_art.material = art_material
 		_stage.add_child(_art)
-		_bg.visible = false
+		# _bg stays behind it, plain dark: without it a slow disk showed an empty grey screen until the picture came
 		art_mode = true
 	_fx_mix = _layer(false)
 	_fx_add = _layer(true)

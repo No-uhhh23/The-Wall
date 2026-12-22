@@ -38,6 +38,11 @@ var held := false:
 		held = on
 		if not on and is_open:
 			_close()
+## The bars, compass and clock (group HUD_GROUP) step aside while someone speaks.
+const HUD_GROUP := &"hud_layers"
+static var speaking := 0        # boxes open right now
+var _hushed: Array[CanvasLayer] = []
+var _hush := false
 var _prev_mouse := Input.MOUSE_MODE_CAPTURED
 
 
@@ -126,6 +131,7 @@ func _open() -> void:
 		_root.visible = true
 		return
 	is_open = true
+	_hush_hud(true)
 	_root.visible = true
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.18)
@@ -136,9 +142,31 @@ func _close() -> void:
 	if held:
 		return
 	is_open = false
+	_hush_hud(false)
 	box_closed.emit()
 	_root.visible = false
 	_set_player_frozen(false)
+
+
+func _hush_hud(on: bool) -> void:
+	if on == _hush:
+		return
+	_hush = on
+	speaking += 1 if on else -1
+	if on:
+		for l: CanvasLayer in get_tree().get_nodes_in_group(HUD_GROUP):
+			if l.visible:
+				l.visible = false
+				_hushed.append(l)
+	else:
+		for l in _hushed:
+			if is_instance_valid(l):
+				l.visible = true
+		_hushed.clear()
+
+
+func _exit_tree() -> void:
+	_hush_hud(false)
 
 
 func _set_player_frozen(frozen: bool) -> void:
