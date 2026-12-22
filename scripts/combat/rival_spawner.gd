@@ -6,6 +6,7 @@ extends Node
 ## pack is yours; let one kill you and it walks off with yours.
 ## PlayerCombatInput adds this to the beyond scene.
 
+const NameTags := preload("res://scripts/characters/name_tags.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const NPC_SCENE := "res://scenes/characters/npc.tscn"
 const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear", "dagger", "crossbow", "bow", "staff", "wand"]
@@ -44,7 +45,7 @@ func spawn_one() -> Node3D:
 	if pos == Vector3.INF:
 		return null
 	var npc: CharacterBody3D = load(NPC_SCENE).instantiate()
-	npc.display_name = NpcBrain.NAMES.pick_random()
+	npc.display_name = NameTags.unused(NpcBrain.NAMES)
 	get_parent().add_child(npc)
 	npc.global_position = pos + Vector3(0, 0.6, 0)
 	var brain := npc.get_node_or_null("NpcBrain")

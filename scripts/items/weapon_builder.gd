@@ -45,6 +45,7 @@ const STAND_IN := {
 static var _shapes: Dictionary = {}     # design id -> BakedWeapon
 static var _mats: Dictionary = {}       # item id -> {material key: Material}
 static var _source := ""
+static var _scabbard_source := ""
 
 
 ## What the dressing works on: the keys in use and their shader parameters.
@@ -133,6 +134,54 @@ static func shape(id: String, type: String) -> Baked:
 	out.params = kit.params
 	out.grain = kit.grain
 	return out
+
+
+## An empty scabbard cut to a hip blade, in the weapon's own space.
+static func scabbard(item: Dictionary) -> Node3D:
+	var root := Node3D.new()
+	var type := str(item.get("weapon_type", "longsword"))
+	var shaped := scabbard_design(design_id(str(item.get("base_id", item.get("id", ""))), type), type)
+	for key: String in shaped.meshes:
+		var mi := MeshInstance3D.new()
+		mi.mesh = shaped.meshes[key]
+		mi.material_override = ItemMaterials.weapon_mat(key.get_slice("#", 0))
+		root.add_child(mi)
+	return root
+
+
+static func scabbard_design(id: String, type: String) -> Baked:
+	var key := id + "_scabbard"
+	if _shapes.has(key):
+		return _shapes[key]
+	var path := BAKED + key + ".res"
+	var out: Baked = null
+	if ResourceLoader.exists(path):
+		out = load(path) as Baked
+		if out and OS.has_feature("editor") and out.source != scabbard_stamp():
+			out = null
+	if out == null:
+		out = shape_scabbard(id, type)
+	_shapes[key] = out
+	return out
+
+
+static func shape_scabbard(id: String, type: String) -> Baked:
+	var kit: RefCounted = (load(DIR + "scabbards.gd") as GDScript).new()
+	var blade := shape(id, type)
+	var out := Baked.new()
+	# The straps end at the belt, a hand's width in from where the blade hangs.
+	out.length = float(kit.call("make", id, blade.meshes, blade.length, Equipment.hip_carry().affine_inverse() * Vector3(-0.16, 0.07, -0.01)))
+	out.source = scabbard_stamp()
+	for k: String in kit.bufs:
+		if not kit.bufs[k].is_empty():
+			out.meshes[k] = kit.bufs[k].commit()
+	return out
+
+
+static func scabbard_stamp() -> String:
+	if _scabbard_source == "":
+		_scabbard_source = (source_stamp() + FileAccess.get_file_as_string(DIR + "scabbards.gd").replace("\r", "")).md5_text()
+	return _scabbard_source
 
 
 ## Changes whenever the modelling code does, whatever the line endings.

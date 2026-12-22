@@ -286,6 +286,8 @@ func _find_strap() -> void:
 				if found == null and m and m.get_parent() == bone:
 					found = m
 					at_hip = bone == hips
+	if at_hip and look.full_skirt():
+		found = null       # it lies on top: nothing to press in
 	var id := found.get_instance_id() if found else 0
 	if id == _strap_for:
 		return
