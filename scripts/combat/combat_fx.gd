@@ -125,98 +125,42 @@ static func number(parent: Node3D, at: Vector3, words: String, col: Color, big: 
 	tw.tween_callback(l.queue_free)
 
 
-## A burst of sharp flecks (gold sparks, crimson ink).
+## A hit: blood for crimson, else sparks, with a short star of light.
 static func spark(parent: Node3D, at: Vector3, col: Color, size: float = 1.0) -> void:
-	if parent == null:
+	if parent == null or not parent.is_inside_tree():
 		return
-	var root := Node3D.new()
-	parent.add_child(root)
-	root.global_position = at
-	var mat := ArtStyle.glow(col, 4.0)
-	var count := int(6 * size) + 3
-	for i in count:
-		var mi := MeshInstance3D.new()
-		var b := BoxMesh.new()
-		b.size = Vector3(0.025, 0.025, randf_range(0.18, 0.4) * size)
-		mi.mesh = b
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(mi)
-		var dir := Vector3(randf_range(-1, 1), randf_range(-0.4, 1), randf_range(-1, 1)).normalized()
-		mi.look_at_from_position(Vector3.ZERO, dir, Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT)
-		var tw := mi.create_tween()
-		tw.tween_property(mi, "position", dir * randf_range(0.4, 0.9) * size, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(mi, "scale", Vector3(1, 1, 0.05), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	var flash := OmniLight3D.new()
-	flash.light_color = col
-	flash.light_energy = 2.5 * size
-	flash.omni_range = 3.0
-	root.add_child(flash)
-	var t2 := root.create_tween()
-	t2.tween_property(flash, "light_energy", 0.0, 0.18)
-	t2.tween_interval(0.12)
-	t2.tween_callback(root.queue_free)
+	if col.is_equal_approx(ArtStyle.PALETTE.crimson):
+		SpellArt.puffs(parent, at, SpellArt.BLOOD, {"amount": int(9 * size) + 5, "life": 0.5, "speed": 3.6 * size, "slow": 0.8, "spread": 95.0, "gravity": Vector3(0, -9.0, 0),
+			"size": 0.085 * size, "stretch": 1.7, "damping": 0.5})
+		SpellArt.flash(parent, at, Color(1.0, 0.82, 0.62), 0.55 * size, false)
+		return
+	SpellArt.puffs(parent, at, SpellArt.LIGHT, {"amount": int(9 * size) + 5, "life": 0.36, "speed": 6.5 * size, "slow": 2.0, "gravity": Vector3(0, -7.0, 0), "damping": 4.0,
+		"size": 0.045 + 0.02 * size, "stretch": 5.0, "tint": col})
+	SpellArt.flash(parent, at, col, 0.75 * size)
 
 
 ## Gold glint on a defender: the "you timed that right" signal.
 static func glint(body: Node3D, col: Color) -> void:
 	var parent := body.get_parent() as Node3D
-	spark(parent, body.global_position + Vector3(0, 1.4, 0), col, 1.6)
-	# A ring of light around the defender, quick in and out.
-	var ring := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.55
-	t.outer_radius = 0.6
-	ring.mesh = t
-	ring.material_override = ArtStyle.glow(col, 5.0)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	body.add_child(ring)
-	ring.position = Vector3(0, 1.0, 0)
-	ring.scale = Vector3(0.5, 1, 0.5)
-	var tw := ring.create_tween()
-	tw.tween_property(ring, "scale", Vector3(1.6, 1, 1.6), 0.2).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(ring, "transparency", 1.0, 0.25)
-	tw.tween_callback(ring.queue_free)
+	spark(parent, body.global_position + Vector3(0, 1.4, 0), col, 1.5)
+	SpellArt.skin(body, col, 0.55)
+	SpellArt.ground(body, body.global_position, 1.3, col, 0.35, 0.3)
 
 
-## Expanding ring on the ground (hammer slams, staff nova).
+## Ring running out over the ground (hammer slams, staff nova).
 static func shockwave(body: Node3D, center: Vector3, radius: float, col: Color = ArtStyle.PALETTE.gold) -> void:
-	var parent := body.get_parent() as Node3D
-	var ring := MeshInstance3D.new()
-	var t := TorusMesh.new()
-	t.inner_radius = 0.92
-	t.outer_radius = 1.0
-	t.rings = 48
-	ring.mesh = t
-	ring.material_override = ArtStyle.glow(col, 3.0)
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(ring)
-	ring.global_position = center + Vector3(0, 0.08, 0)
-	ring.scale = Vector3(0.2, 0.3, 0.2)
-	var tw := ring.create_tween()
-	tw.tween_property(ring, "scale", Vector3(radius, 0.3, radius), 0.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(ring, "transparency", 1.0, 0.45)
-	tw.tween_callback(ring.queue_free)
-	spark(parent, center + Vector3(0, 0.2, 0), col, 1.5)
+	SpellArt.ground(body, center, radius, col, 0.7)
+	if col.is_equal_approx(ArtStyle.PALETTE.gold):      # a hammer, not a spell: earth flies
+		SpellArt.ground(body, center, radius * 0.75, Color(0.8, 0.8, 0.82), 1.1, 0.8, 0.0)
+		MobFx.dust(body.get_parent() as Node3D, center + Vector3(0, 0.15, 0), Color(0.5, 0.43, 0.33), radius * 0.45, 16)
 
 
 static func nova(body: Node3D, center: Vector3, radius: float, col: Color) -> void:
-	shockwave(body, center, radius, col)
 	var parent := body.get_parent() as Node3D
-	var orb := MeshInstance3D.new()
-	var s := SphereMesh.new()
-	s.radius = 1.0
-	s.height = 2.0
-	orb.mesh = s
-	orb.material_override = ArtStyle.glow(col, 2.5)
-	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(orb)
-	orb.global_position = center + Vector3(0, 0.8, 0)
-	orb.scale = Vector3.ONE * 0.2
-	var tw := orb.create_tween()
-	tw.tween_property(orb, "scale", Vector3.ONE * radius * 0.7, 0.25).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(orb, "transparency", 1.0, 0.35)
-	tw.tween_callback(orb.queue_free)
+	SpellArt.ground(body, center, radius, col, 0.9)
+	SpellArt.flash(parent, center + Vector3(0, 1.2, 0), col, 1.2)
+	for k in 2:       # the school's stuff races outward, low over the ground
+		SpellArt.splash(parent, center + Vector3(0, 0.45 + 0.5 * k, 0), col, 34, 0.5, radius * 2.6, 88.0 if k == 0 else 80.0, Vector3.UP, Vector3(0, -6.0, 0), Vector3(0.4, 0.1, 0.4), 1.1)
 
 
 ## A ring of gold on the ground marking a duel. Free it when the duel ends.

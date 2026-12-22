@@ -1,6 +1,6 @@
 # Screens, sound, effects and speed
 
-Checked by: **nobody yet; the critic samples these**. How to fill this in: [README](README.md). 
+Checked by: thread "Check every character, creature and item"; the critic samples these. How to fill this in: [README](README.md). 
 
 ## Screens
 
@@ -19,7 +19,7 @@ Checked by: **nobody yet; the critic samples these**. How to fill this in: [READ
 | creatures log | todo | | good |
 | settings | todo | | good |
 | songbook | todo | | good |
-| dialogue box | todo | | |
+| dialogue box | todo | | good; hide the HUD behind it |
 | brewing gauges | todo | | |
 
 ## Loading scenes
@@ -50,9 +50,9 @@ Checked by: **nobody yet; the critic samples these**. How to fill this in: [READ
 | ash | todo | | |
 | fog and haze | todo | | |
 | weapon trails | todo | | |
-| spells and abilities | todo | | |
-| hits and blood | todo | | |
-| boss hazards | todo | | |
+| spells and abilities | fixing | all rebuilt, each school its own stuff; filmed near, 15 m, night, and on a boar in the Vale; steel still weak on grass (PR 170) | good; steel needs more punch |
+| hits and blood | review | blood drops, sparks as needles and a short star; filmed on the stage by day and night (PR 170) | |
+| boss hazards | fixing | shock ring, burning ground, beam, stone/ice/root eruptions rebuilt; warning discs still to be seen on snow, sand and at night (PR 170) | |
 | fire, smoke and embers | todo | | |
 | loot lights | todo | | |
 | gate glow and seals | todo | | |

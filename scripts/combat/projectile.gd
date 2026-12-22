@@ -81,28 +81,15 @@ func _build_visual() -> void:
 			fletch.material_override = ArtStyle.toon(ArtStyle.PALETTE.crimson if kind == "bolt" else ArtStyle.PALETTE.ivory)
 			mi.add_child(fletch)
 			add_child(mi)
-			# A faint gold streak so the shot reads at speed.
-			var streak := MeshInstance3D.new()
+			# A faint streak of torn air so the shot reads at speed.
+			var streak := SpellArt.trail(self, Color(1.0, 0.86, 0.55), 1.7, 0.05)
 			streak.name = "Streak"
-			var sm := BoxMesh.new()
-			sm.size = Vector3(0.012, 0.012, 1.4)
-			streak.mesh = sm
-			streak.position = Vector3(0, 0, 0.8)
-			streak.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 2.0)
-			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(streak)
 		"orb", "lance":
-			var s := SphereMesh.new()
-			s.radius = 0.16 if kind == "orb" else 0.1
-			s.height = s.radius * 2.0
-			mi.mesh = s
-			if kind == "lance":
-				mi.scale = Vector3(1, 1, 7)
-			mi.material_override = ArtStyle.glow(color, 5.0)
-			add_child(mi)
+			mi.free()
+			SpellArt.bolt(self, color, 0.2 if kind == "orb" else 0.15, 1.1 if kind == "orb" else 2.4)
 			var light := OmniLight3D.new()
 			light.light_color = color
-			light.light_energy = 1.6
+			light.light_energy = 1.0
 			light.omni_range = 4.0
 			light.shadow_enabled = false
 			add_child(light)

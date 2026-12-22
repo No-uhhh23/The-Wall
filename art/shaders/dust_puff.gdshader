@@ -6,6 +6,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 uniform vec4 tint : source_color = vec4(0.7, 0.66, 0.58, 1.0);
 uniform float thickness : hint_range(0.0, 1.0) = 0.7;
+uniform float floor_y = -100000.0;      // thins out where it meets the ground
 uniform vec4 glow : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 varying flat vec2 v_side;     // where the sprite's own right and up point on screen
 varying flat vec2 v_up;
@@ -34,7 +35,8 @@ void fragment() {
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;
 	float near = smoothstep(0.4, 2.2, length(VERTEX));
-	ALPHA = smoothstep(0.98, 0.25 + 0.35 * age, d) * thickness * near * smoothstep(0.0, 0.08, age) * pow(1.0 - age, 1.3);
+	float low = smoothstep(floor_y - 0.05, floor_y + 0.4, (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y);
+	ALPHA = low * (1.0 - smoothstep(0.25 + 0.35 * age, 0.98, d)) * thickness * near * smoothstep(0.0, 0.08, age) * pow(1.0 - age, 1.3);
 }
 
 void light() {
