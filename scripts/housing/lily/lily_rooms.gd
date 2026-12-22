@@ -102,8 +102,8 @@ func setup(p_home: Node3D) -> void:
 	tuck_in(false)
 	if home:
 		home.brew_flashed.connect(func(c: Color) -> void:
-			_color = c
-			_flash = 1.0)
+			_color = Color(c, 1.0)
+			_flash = maxf(_flash, c.a))
 	_set_light()
 	_see()
 
