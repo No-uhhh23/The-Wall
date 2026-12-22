@@ -35,7 +35,7 @@ func build() -> void:
 		var size := lerpf(3.0, 0.75, pow(f, 1.4))
 		if i > 0 and not (i == 17):
 			_piece("vertebra", bone, Transform3D(turn * Basis(Vector3.BACK, rng.randf_range(-0.08, 0.08)) * Basis.from_scale(Vector3.ONE * size), c), size > 1.3)
-		if i > 1 and f < 0.60:
+		if f > 0.10 and f < 0.60:      # none on the neck
 			var tall := lerpf(8.0, 4.2, f / 0.6) * (1.0 + 0.25 * sin(f * 5.0))
 			for sd: float in [-1.0, 1.0]:
 				var broken := rng.randf() < 0.13
@@ -71,7 +71,7 @@ func build() -> void:
 func _spine(f: float) -> Vector3:
 	var z := lerpf(-28.0, 62.0, f)
 	var x := 9.0 * pow(maxf(f - 0.45, 0.0) / 0.55, 2.0) + sin(f * 5.0) * 0.7
-	var h := lerpf(9.0, 0.35, smoothstep(0.30, 0.86, f)) + 2.8 * sin(clampf(f / 0.55, 0.0, 1.0) * PI) - 4.0 * smoothstep(0.14, 0.0, f)      # down to the joint of the skull
+	var h := lerpf(9.0, 0.35, smoothstep(0.30, 0.86, f)) + 2.8 * sin(clampf(f / 0.55, 0.0, 1.0) * PI) - 7.4 * smoothstep(0.20, 0.0, f)      # down to the joint of the skull
 	return Vector3(x, g(x, z) + h, z)
 
 

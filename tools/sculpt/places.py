@@ -27,7 +27,7 @@ def path(add, pts, k, n=5):
 def mother_head():
     a = Animal("head"); add = lambda s, k=.06, cut=False: a.add("b", s, k, cut=cut)
     add(Ball((0, .34, -.12), (.70, .80, .82)), .1); add(Ball((0, -.22, .16), (.545, .66, .60)), .2); add(Ball((0, -.70, .44), (.165, .15, .16)), .16)   # skull, face, chin
-    add(L([(0, -.42, -.16, .34, .34, .34), (0, -1.05, -.22, .32, .33, .33), (0, -1.7, -.24, .42, .42, .42)]), .14)                     # neck
+    add(L([(0, -.42, -.16, .34, .34, .34), (0, -1.05, -.22, .30, .33, .31), (0, -1.6, -.24, .26, .30, .28)]), .14)                     # neck
     add(Ball((.335, -.06, .50), (.20, .15, .19)), .14)                                                                                # cheekbone
     add(L([(.05, .375, .775, .05, .045, .05), (.22, .390, .74, .07, .05, .055), (.41, .315, .61, .06, .045, .05), (.55, .19, .43, .03, .03, .03)]), .07)   # brow
     add(Ball((.27, .13, .80), (.19, .125, .16)), .05, True); add(Ball((.265, .12, .600), (.150, .118, .125)), .015)                      # the eye, closed
@@ -70,11 +70,17 @@ def mother_body():
     for k in range(9):                                                                                                               # and hair-roots down her back and over the shoulder
         th = np.radians(70 + k * 13.5); s, c = np.sin(th), np.cos(th)
         path(add, [(s * .20, 3.05, c * .2 - .26, .05), (s * .36, 2.62, c * .28 - .26, .065), (s * .60, 2.10, c * .40 - .24, .06), (s * .58, 1.55, c * .46 - .24, .055), (s * .74, .95 - .1 * (k % 3), c * .62 - .24, .03)], .04)
+    for k in range(15):                                                                                                              # her hair goes on down as roots: round the neck, over shoulder and breast
+        th = np.radians(3 + k * 12.4 + rng.uniform(-3, 3)); s, c = np.sin(th), np.cos(th); w = rng.uniform(-.07, .07); r = rng.uniform(.046, .078); end = rng.uniform(.0, .55)
+        path(add, [(s * .175, 3.50, c * .175 + .16, r * .8), (s * .20, 3.24, c * .20 + .05, r * 1.1), (s * .235, 2.98, c * .215 - .10, r * 1.2), (s * .43 + w * .4, 2.70, c * .27 - .22, r * 1.15), (s * .565 + w, 2.24, c * .385 - .22, r), (s * .47 + w * 1.6, 1.74 - end * .3, c * .37 - .20, r * .8), (s * .56 + w * 2, 1.30 - end, c * (.45 + end * .3) - .21, r * .4)], .014)
+    for k in range(4):                                                                                                                # and some wind on down the arms
+        t = k * 1.57
+        path(add, [(.40 + .02 * k, 2.80 - .03 * k, -.24 + .10 * np.cos(t), .060)] + [(x + q * 1.02 * np.cos(t + j * .75) * .7, y + q * 1.02 * np.cos(t + j * .75) * .45, f + q * 1.04 * np.sin(t + j * .75), .058 - .005 * j) for j, (x, y, f, q) in enumerate([(.66, 2.50, -.20, .175), (.86, 2.10, -.10, .145), (1.00, 1.62, .10, .125), (1.02, 1.32, .30, .135), (.92, 1.02, .62, .115), (.74, .72, .95, .095)])], .014)
     def relief(ax, F):
         X, Y, Z = grid(ax); th = np.arctan2(X, Z + .22); n = noise(ax, 1.5, 95, 3)
-        bark = (np.abs(np.sin(th * 15 + n * 4 + Y * 1.2)) ** .6 - .62) * .055 * ss(2.4, 1.1, Y)
+        bark = (np.abs(np.sin(th * 15 + n * 4 + Y * 1.2)) ** .6 - .62) * .055 * (.42 + .58 * ss(2.4, 1.1, Y))
         return bark + np.sin((Y * 5 + n * 3) * 6) * .008 + cracks(ax, 1.5, 96, .035) * .6 + noise(ax, 6, 97, 2) * .012
-    return mesh(a, .030, (-.03, -.22, -2.5), (2.5, 3.15, 2.2), relief, True, soft=.6)
+    return mesh(a, .025, (-.03, -.22, -2.5), (2.5, 3.72, 2.2), relief, True, soft=.6)
 
 
 def mother_hand():
@@ -244,7 +250,7 @@ def sleeper():
     return mesh(a, .032, (-3.3, -.30, -1.15), (2.75, 1.45, 2.05), relief, soft=.65)
 
 
-ALL = {"leviathan_skull": (leviathan_skull, 52000, 2600), "mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 60000, 3200), "mother_hand": (mother_hand, 22000, 1200),
+ALL = {"leviathan_skull": (leviathan_skull, 52000, 2600), "mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 84000, 3200), "mother_hand": (mother_hand, 22000, 1200),
        "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "mask0": (lambda: mask("laugh"), 9000, 260), "mask1": (lambda: mask("weep"), 9000, 260), "mask2": (lambda: mask("blank"), 8000, 260),
        "door_frame": (door_frame, 34000, 1600), "sleeper": (sleeper, 60000, 3200),
        "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400)}

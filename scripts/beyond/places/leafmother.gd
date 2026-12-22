@@ -17,7 +17,7 @@ var _t := 0.0
 
 func build() -> void:
 	wake = 180.0
-	var wood := stone("leafmother", Color(0.43, 0.30, 0.19), Color(0.30, 0.20, 0.125), Color(0.36, 0.30, 0.09), 0.42, 2.5)
+	var wood := stone("leafmother", Color(0.43, 0.30, 0.19), Color(0.30, 0.20, 0.125), Color(0.27, 0.29, 0.09), 0.62, 2.5)
 	wood.set_shader_parameter("cracked", 0.0)
 	wood.set_shader_parameter("lichen", 0.08)
 	figure("mother_body", wood, Transform3D(Basis.from_scale(Vector3.ONE * S), Vector3(0, 0.6, 0)))
@@ -25,7 +25,9 @@ func build() -> void:
 	add_child(_head)
 	_head.position = NECK
 	_head.rotation.x = -0.30                 # bowed over whoever comes
-	figure("mother_head", wood, Transform3D(Basis.from_scale(Vector3.ONE * HEAD), Vector3.ZERO), false, _head)
+	var high := wood.duplicate() as ShaderMaterial      # the same wood, far from the ground
+	high.set_shader_parameter("buried", 0.0)
+	figure("mother_head", high, Transform3D(Basis.from_scale(Vector3.ONE * HEAD), Vector3.ZERO), false, _head)
 	await breathe()
 	for sd: float in [-1.0, 1.0]:            # hands side by side, palms up
 		var turn := Basis(Vector3.UP, sd * -0.10) * Basis(Vector3.BACK, sd * -0.20) * Basis(Vector3.RIGHT, 0.10)
@@ -55,7 +57,7 @@ func build() -> void:
 	await TownProps.grow(self, field)
 	for q: Vector3 in [Vector3(0, 30, 2), Vector3(0, 26, -10)]:
 		_leaves.append(_fall(q, 90 if q.z > 0.0 else 150, q.z > 0.0))
-	lamp(NECK + Vector3(-3.5, -4.5, -9.5), Color(1.0, 0.80, 0.55), 5.5, 15.0)       # the day coming back up off the leaves
+	lamp(NECK + Vector3(-3.5, -4.5, -9.5), Color(1.0, 0.90, 0.78), 3.4, 17.0)       # the day coming back up off the leaves
 	_hold = lamp(Vector3(0, 3.9, -13.6), Color(1.0, 0.78, 0.42), 0.9, 9.0)
 	_offerings()
 	put("Offerings", 160.0)
