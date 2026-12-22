@@ -172,6 +172,29 @@ func equip(item_id: String) -> bool:
 	return true
 
 
+## What somebody with only a kind of weapon (WeaponData.make) has in hand. Each
+## person keeps to one of them. Their numbers in a fight stay those of the kind.
+const CARRIED := {
+	"dagger": ["rondel_dagger", "parrying_dagger", "skinning_knife"],
+	"sword": ["arming_sword", "wardens_shortsword", "climbers_bastard_sword", "cavalry_saber", "butchers_falchion"],
+	"greatsword": ["iron_greatsword", "highland_claymore"], "axe": ["woodsmans_hatchet", "bearded_axe", "twinbit_axe"],
+	"hammer": ["stone_maul", "iron_maul"], "mace": ["knotted_cudgel", "flanged_mace", "morning_star"],
+	"spear": ["hunting_spear", "boar_spear"], "staff": ["apprentice_staff", "gnarled_oak_staff"],
+	"wand": ["birch_wand", "bone_wand"], "bow": ["hunters_shortbow", "yew_longbow"], "crossbow": ["light_crossbow"],
+	"shield": ["buckler", "painted_roundshield", "heater_shield"],
+}
+var _show_only := false
+
+func carry(kind: String) -> void:
+	var some: Array = CARRIED.get(kind, [])
+	if some.is_empty():
+		return
+	var who := str(get_parent().get("display_name")) if get_parent() else ""
+	_show_only = true
+	equip(some[posmod((who + kind).hash(), some.size())])
+	_show_only = false
+
+
 func unequip(slot: String) -> void:
 	if not _items.has(slot):
 		return
@@ -212,6 +235,7 @@ func _process(delta: float) -> void:
 		_set_drawn(want)
 	_aim_weapon(c, delta)
 	_face_shield(c, delta)
+	_draw_string(c)
 
 
 ## Two layers on top of whatever the arm pose did, grip always in the hand:
@@ -290,6 +314,18 @@ func _aim_weapon(c: Node, delta: float) -> void:
 				aim = upright.slerp(aim, 0.6)
 			b = b.slerp(aim, k)
 	model.global_basis = b.scaled(scale)
+
+
+## Hands the bow's string to the drawing hand while an arrow is drawn.
+func _draw_string(c: Node) -> void:
+	if c == null or int(c.get("state")) != 3 or not _drawn or _look == null:   # Combatant.State.DRAW
+		return
+	var model: Node3D = _weapon_nodes.get("main_hand")
+	if model == null or not is_instance_valid(model) or not model.is_inside_tree():
+		return
+	var string := model.get_node_or_null("BowString") as BowString
+	if string:
+		string.draw_with(c, _look.get_slot("hand_r"))
 
 
 ## While blocking, the shield stands upright in front of the arm with its face
@@ -639,7 +675,7 @@ static func _aim(y_dir: Vector3, hint: Vector3, z_hint := false) -> Basis:
 
 func _notify_combat(slot: String) -> void:
 	var p := get_parent()
-	if p == null:
+	if p == null or _show_only:
 		return
 	if slot in ["main_hand", "off_hand"]:
 		var combatant := p.get_node_or_null("Combatant")

@@ -17,7 +17,7 @@ extends SceneTree
 ##   --mobs=id,id  one picture per monster, standing on every --at spot at a fitting distance
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
 ##   --fx=fire,water,life,void,metal,shards,warn   with --mobs: each school's spell landing on the monster instead
-##   --chests=N    N real chests of every kind, where they stand beyond
+##   --chests=N    N real chests of every kind, where they stand beyond (--kinds=crate,vault: only these)
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -193,7 +193,7 @@ func _chests() -> void:
 	print("LOOK %d chests stand beyond" % all.size())
 	for c: LootCache in all:
 		var kind := c.kind if c.kind != "" else ChestModels.pick(c.tier, c.theme, ChestModels.seed_at(c.global_position))
-		if seen.get(kind, 0) >= int(args.chests):
+		if seen.get(kind, 0) >= int(args.chests) or (args.has("kinds") and not kind in args.kinds.split(",")):
 			continue
 		seen[kind] = int(seen.get(kind, 0)) + 1
 		var at := c.global_position

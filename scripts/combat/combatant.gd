@@ -212,8 +212,8 @@ func _mount(w: WeaponData, side: String) -> void:
 	var visual: Node3D = null
 	if w.scene:
 		visual = w.scene.instantiate() as Node3D
-	elif not body.has_node("Equipment") and w.kind != "fists":
-		visual = CombatFX.placeholder_weapon(w)
+	elif w.generic and w.kind != "fists" and not Combat.is_local_player(body):
+		Equipment.of(body).carry(w.kind)
 	if visual == null:
 		return
 	var mount := Node3D.new()
