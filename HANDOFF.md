@@ -260,43 +260,9 @@ where it left the published `main`), not with a plain `git merge`.
       clusters, each with a teal/blue/green omni), floor = cave_floor.gdshader, door rocks
       pushed into the wall. Pictures + before/after strips: gates/cave-round9/.
 
-   5f. **HOW THE CAVE FITS TOGETHER (for the rebuild thread, Dec 22).** The mouth and the
-      teeth outside are final (coordinator: keep exactly). The inside look is being rebuilt
-      with modelled rock and baked light by "Rebuild the inside of the cave".
-      - Shape: `WallCavern.sdf(p)` in scripts/wall/wall_cavern.gd is one signed distance field:
-        the crack slot (FACE_Z -300 to CRACK_END -372, height from WallShape.fissure_*),
-        ROOMS (7 halls, [centre, radii]), LINKS tunnels between rooms, SPURS dead ends,
-        COLUMNS, floor noise, the doorway bays (`_pads`, `_door_field`) and door tunnels.
-        `floor_y(x, z)` is the walkable floor (levelled under pads; ramps up from the face).
-        Meshed by surface nets on a worker (`_mesh_grid`), cached with Pace.cached keyed by
-        MESH_VERSION (9): bump it on ANY sdf/mesher change or the old mesh is reused.
-        Floor-facing triangles go to surface 0 (floor material), the rest to surface 1.
-        Collision comes from the same mesh, so a new model must keep a walkable floor.
-      - Gate places: 16 CarvedDoorway nodes in `cave.doors`, placed by `_try_door` (rays from
-        rooms to rock all round, order = EconomyBalance.zone_t; doorway 0 is in the crack
-        side at z about -338). Their triggers, GateLocks/GateSeal hookup and fast travel
-        don't depend on the cave's look. outpost_test checks fissure, seals, 4 shafts reached.
-      - Paths: there are no path meshes inside; the walkable route is the SDF's rooms and
-        LINKS. Outside, the Wallwood trails (scripts/outpost/wallwood/) end at the mouth.
-      - Light: the sun can't reach inside: cave meshes sit on render layer 20
-        (CaveDressing.CAVE_LAYER) which SunKeeper strips from directional lights.
-        WallCavern._lights: 4 roof light shafts (SHAFT_ROOMS 0,2,4,6: SpotLight + additive
-        cave_beam cone) + one warm omni per room. CaveDressing: 2 interior ReflectionProbes
-        (ambient DARK), fungus/crystal/tunnel omnis (`_glow`, `_tunnel_glow`), CaveAir (camera
-        environment inside: dark fog, aerial perspective 0, ramps in from the mouth).
-        Each doorway has its own glow light inside its passage (carved_doorway.gd).
-      - Materials: walls = CaveDressing.wall_material() (the Wall's wall_rock.gdshader,
-        bounce_color used as fill, haze off); floor = floor_material() (cave_floor.gdshader,
-        engine lighting); teeth/stalagmites = CaveDressing.spike_into.
-      - Tried and dropped: ancient_stone style 3 on the rock (per-block tint read as a
-        checkerboard, cover grain as dashes, crack lines as pen scribbles, block cells as
-        squares on the lit floor); sun self-shadow inside (checkerboard); fog aerial
-        perspective inside (sky-blue haze on Forward+, not visible in cloud GL); separate
-        floor/wall rock (seam); pools; roof sky slivers; eyes and bones; name stones (Noah: no
-        words, symbols only); fang lumps stuck on the cliff; tube "fangs" (flat triangles);
-        toon lighting on the floor (banding/blotches). Surface-nets triangles whose facing
-        disagrees with the SDF are emitted both ways (fixes creases/holes). Cloud GL renders
-        look flatter than Noah's PC (Forward+); PC renders need Noah's fresh yes.
+   5f. **The inside of the cave was rebuilt (Dec 22)** as a modelled place with baked light:
+      see "The inside of the cave" below. The mouth, the teeth outside and the
+      gates' places are as before (Noah and the coordinator: keep exactly).
       Old note follows. **(was) the land rises toward the Wall** (Noah, Dec 19: "The land going
       towards the wall should slope up a bit, so from the outpost you get a good view of the
       wall, the reason the town exists"). Nothing of it is in the code yet: the Wall's foot
@@ -1902,6 +1868,49 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - `Pace.record` (tests) prints `LOAD PHASE` lines per hop and every worker job's time. Remaining big pieces beyond: landmarks ~3 s, scatter ~2.4 s, apothecary yard 0.3 s stall in the outpost.
   - Second pass (same thread): beyond scatter is planned per cell on all cores and cached (`beyond_scatter`, `BeyondScatter.PLAN_VERSION`; per-cell RNG, so the layout changed once), landmark site search is one cached job (`beyond_sites`, `SITES_VERSION`). Bump the version consts when that code changes. `SecretBuilder._g` no longer errors when the place is left mid-build. Cloud: beyond hop ~7.5-8.5 s cold cache of the session, ~5-6.5 s built phase on repeat trips.
   - PROPOSAL for Noah (not built, decision card open in that thread): "keep places loaded". Keep the outpost scene alive (detached, paused) while beyond, so the trip back is near instant, and optionally keep beyond alive too. Risks: ~30 scripts disconnect global signals in `_exit_tree` and reconnect in `_ready`/`_enter_tree` (would need checking one by one), autoloads attach per visit via `node_added` and one-shot `ready`/`built` signals, player state and group membership (e.g. `shafts`, mobs) would see both worlds, memory doubles. Safer variant: a settings toggle, default off, tested on Noah's PC first.
+
+## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
+
+Noah: "The cave needs SEVERE work", floor, walls and lighting "underwhelming". Nine
+rounds of shader patches on a 2.5 m mesh didn't do it, so the rock is now modelled
+finely in Python, its light baked with Cycles, and the game only shows it.
+
+- **The plan is still the game's**: `WallCavern` (ROOMS, LINKS, SPURS, `floor_y`, `sdf`,
+  `_try_door`) decides where halls, tunnels, floor and the 16 doorways are.
+  `export_plan.gd` writes that down and the modeller follows it. Change the plan ->
+  rebuild the model, or doorways end up in rock. `WallCavern.COLUMNS` only matters
+  to where doorways go; the columns you see are `layout.COLS`.
+- **Rock** (`field.py`): one signed distance field at 0.5 m: ledges (hard and soft beds),
+  broken blocks, flowstone curtains, columns, hanging teeth, scree against the walls,
+  basins for pools, a hewn niche round every doorway. `ground()` keeps the walked
+  ways (`layout.arrays` routes) and doorsteps level.
+- **What stands where**: `layout.py` (hall heights, columns, pools, roof shafts, lanterns,
+  fungus, crystals; `aside()` moves things off the walked ways by itself).
+  `model.py` makes the pieces. Lanterns light the near halls and stop deeper in; the
+  last ones have gone out. Hall colours: 0 daylight and teal, 1 green, 2 blue lake,
+  3 low teal gallery, 4 violet, 5 red, 6 ice.
+- **Light** is baked per point in three sets (daylight, lanterns, glow) and mixed by
+  `CaveModel._set_light` (flicker, breathing, day and night). Real lights in the
+  cave leave the rock out (render layer 20) and light only people and doorways
+  (`LIT_LAYER`, 19). `dark` in `cave_light.gdshaderinc` = how black the shadows may get.
+- **Shaders**: `cave_rock` (two or three texture layers by point weights), `cave_things`,
+  `cave_pool` (mirrors a picture of the hall baked from the water).
+- **Mouth**: z -300 to about -315 is still the old mesh (`WallCavern._mesh_grid`), one with
+  the Wall's face; the model takes over inside, its roughness fading in to z -330.
+- **Rebuild** (`pip install bpy numba scipy`):
+  1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`
+  2. `godot --headless --path . --script res://tools/cave/export_plan.gd -- /tmp/cave`
+  3. `python3 tools/cave/build.py 12`; while working, one box: `build.py 6 -50,-440,45,-312 draft`
+     (x0,z0,x1,z1; draft = no pool pictures; about 80 s)
+  4. `godot --headless --path . --script res://tools/cave/pack.gd -- /tmp/cave`, then `--headless --import`
+- **Pictures**: `tests/cave_shots.gd` (views at its top, about a minute, no outpost needed).
+  Walk to all 16 doors: `godot --headless --fixed-fps 60 --path . --script res://tests/cave_walk_test.gd`
+  (cave only, 2-3 min; `-- 0,7` = those doors). From town: `tests/outpost_test.gd`; gates: `tests/gate_locks_test.gd`.
+- **Cost** (cloud, Dec 22): 150,000 to 1,020,000 triangles in view (old cave about 1.4 million), draw calls
+  +/-30%. First load 9.9 s instead of 19.8 s (nothing is worked out on arrival any more).
+  `solid.scn` is cut in 20 m squares, as one shape it froze the loading screen for 0.65 s.
+  `cave_rock` branches: 4 to 8 lookups for most pixels, more where layers meet; walls plain, only the
+  floor anisotropic. **Not yet timed on a real graphics card** (no runs on Noah's PC without a yes).
 
 ## Lily's house: the rooms (`tools/lily_house/`, `models/lily/`, Dec 22)
 
