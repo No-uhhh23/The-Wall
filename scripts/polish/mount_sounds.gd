@@ -107,7 +107,7 @@ func _steps(rig: MountRig, delta: float) -> void:
 			_ground = feet.surface_under(_mount.rider if _ridden else _mount) if feet else "dirt"
 		if _ground == "water":      # WaterWorld splashes for it
 			continue
-		_land(rig, _ground, lerpf(-11.0, -5.0, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
+		_land(rig, _ground, lerpf(-9.0, -5.0, rig._gallop) + randf_range(-1.5, 0.5), leg < 2)
 
 
 func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
@@ -154,7 +154,7 @@ func _say(kind: String, act: String, db: float) -> void:
 	if s == null:
 		return
 	_mouth.stream = s
-	_mouth.volume_db = db
+	_mouth.volume_db = db - 4.0          # heard often: under a monster's call
 	_mouth.pitch_scale = randf_range(0.94, 1.06) / maxf(sqrt(_mount.rig.size), 0.7) * (0.62 if _mount.rig.kind == "drake" else 1.0)
 	_mouth.global_position = _mount.rig.global_position + Vector3(0, 1.6, 0)
 	_mouth.play()
