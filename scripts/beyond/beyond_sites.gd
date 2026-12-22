@@ -85,7 +85,7 @@ func _crystal(at: Vector3, dir: Vector3, radius: float, length: float, mat: Stri
 
 
 func _obsidian(at: Vector3, dir: Vector3, radius: float, length: float) -> void:
-	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, "obsidian", int(at.x * 131.0 + at.z * 17.0 + length * 7.0), "obsidian")
+	CrystalCluster.into_town_mesh(tm, at, dir, radius, length, "obsidian", int(at.x * 131.0 + at.z * 17.0 + length * 7.0))
 	if radius > 0.8:
 		var c := CylinderShape3D.new()
 		c.radius = radius * 0.85
