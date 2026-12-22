@@ -2,7 +2,8 @@ extends SceneTree
 ## Watches customers leave Lily's shop, every physics tick: nobody may hop, and
 ## nobody may be moved to another spot. They finish talking, turn, go out by the
 ## door and down the street, wherever she stands and however long they waited.
-##   godot --headless --audio-driver Dummy --path . --script res://tests/shop_leaving_test.gd
+## They walk, they don't run, and they are gone only when she can't see them.
+##   godot --headless --audio-driver Dummy --fixed-fps 60 --path . --script res://tests/shop_leaving_test.gd
 ## Writes the save slot: run it with APPDATA pointed at a scratch folder.
 ## "-- --part=0" to "--part=2" are the thirds of the customers and "--part=3" is
 ## Lily's four, about a minute each, to run side by side.
