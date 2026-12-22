@@ -100,6 +100,7 @@ const SURFACES := {
 		"bump_strength": 0.0, "grime": 0.0, "streak_amount": 0.0, "detail_strength": 0.0, "paint_strength": 0.04}],
 	# smooth bits
 	"iron": [P.PLAIN, Color(0.3, 0.31, 0.34), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.6, "roughness": 0.45, "specular_strength": 0.6, "reflectivity": 0.3, "grime": 0.0}],
+	"iron_rust": [P.PLAIN, Color(0.33, 0.21, 0.145), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.25, "roughness": 0.8, "specular_strength": 0.2, "reflectivity": 0.05, "grime": 0.5}],
 	"brass": [P.PLAIN, Color(0.78, 0.6, 0.3), Color(0, 0, 0), Vector2.ONE, {"metallic": 0.7, "roughness": 0.35, "specular_strength": 0.9, "reflectivity": 0.4, "grime": 0.0}],
 	"cloth_bed": [P.PLAIN, Color(0.88, 0.84, 0.74), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"straw": [P.THATCH, Color(0.82, 0.7, 0.42), Color(0.5, 0.4, 0.2), Vector2(0.6, 0.15), {"grime": 0.0, "indoor": true}],

@@ -378,38 +378,11 @@ static func _satchel(_b: TownMesh, l: TownMesh, _rng: RandomNumberGenerator, inf
 
 
 ## A wicker basket with a lid, a striped cloth peeking out.
-static func _hamper(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: Dictionary) -> void:
-	var w := 0.7
-	var h := 0.45
-	var d := 0.45
-	for sx in [-1.0, 1.0]:
-		b.box(Vector3(0, h * 0.5, sx * d * 0.5), Vector3(w, h, 0.03), "wicker", Vector3(sx * 4.0, 0, 0), false)
-		b.box(Vector3(sx * w * 0.5, h * 0.5, 0), Vector3(0.03, h, d), "wicker", Vector3(0, 0, -sx * 4.0), false)
-	b.box(Vector3(0, 0.02, 0), Vector3(w - 0.04, 0.03, d - 0.04), "wicker", Vector3.ZERO, false)
-	# woven rims and upright staves
-	for y in [0.03, h]:
-		var r := [Vector3(-w * 0.52, y, -d * 0.52), Vector3(w * 0.52, y, -d * 0.52), Vector3(w * 0.52, y, d * 0.52), Vector3(-w * 0.52, y, d * 0.52), Vector3(-w * 0.52, y, -d * 0.52)]
-		_tb(b, r, [0.02], "wicker", 5)
-	for k in 7:
-		var x := -w * 0.45 + k * w * 0.15
-		for sz in [-1.0, 1.0]:
-			b.box(Vector3(x, h * 0.5, sz * (d * 0.5 + 0.018)), Vector3(0.014, h, 0.01), "rope", Vector3(sz * 4.0, 0, 0), false)
-	# cloth spilling over the front rim
-	b.box(Vector3(rng.randf_range(-0.1, 0.1), h - 0.02, d * 0.5 + 0.02), Vector3(0.22, 0.1, 0.02), "cloth_stripe", Vector3(10, 0, 0), false)
-	b.blob(Vector3(0, h - 0.06, 0), Vector3(w * 0.4, 0.06, d * 0.36), "cloth_cream", 8, 3)
-	# strap and toggle
-	b.box(Vector3(0, h - 0.08, d * 0.5 + 0.028), Vector3(0.04, 0.12, 0.01), "leather_dark", Vector3.ZERO, false)
-	b.cyl(Vector3(0, h - 0.13, d * 0.5 + 0.03), 0.012, 0.03, "wood_dark", 6)
-	_lid_begin(l, info, Vector3(0, h, -d * 0.5), Vector3(w, h + 0.05, d))
-	l.box(Vector3(0, 0.025, d * 0.5), Vector3(w + 0.04, 0.035, d + 0.04), "wicker", Vector3.ZERO, false)
-	_tb(l, [Vector3(-w * 0.53, 0.03, -0.02), Vector3(w * 0.53, 0.03, -0.02), Vector3(w * 0.53, 0.03, d + 0.02), Vector3(-w * 0.53, 0.03, d + 0.02), Vector3(-w * 0.53, 0.03, -0.02)], [0.02], "wicker", 5)
-	var hp: Array = []
-	for k in 9:
-		var a := PI * k / 8.0
-		hp.append(Vector3(-cos(a) * 0.16, 0.04 + sin(a) * 0.1, d * 0.5))
-	_tb(l, hp, [0.014], "wicker", 5)
-	l.box(Vector3(0, -0.03, d + 0.03), Vector3(0.04, 0.08, 0.01), "leather_dark", Vector3.ZERO, false)
+static func _hamper(_b: TownMesh, l: TownMesh, _rng: RandomNumberGenerator, info: Dictionary) -> void:
+	_lid_begin(l, info, Vector3(0, 0.45, -0.225), Vector3(0.7, 0.5, 0.45))
 	l.pop()
+	info.grown = [["chest_hamper", Transform3D()]]      # woven in loot_chests.gd
+	info.grown_lid = [["chest_hamper_lid", Transform3D()]]
 	info.open = -1.6
 
 
@@ -568,16 +541,16 @@ static func _rootbound(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, inf
 	var d := 0.6
 	_planked(b, w, h, d, 0.04, "boards_grey", rng, 3, 0.0, "wood_dark")
 	for x in [-0.32, 0.32]:
-		b.box(Vector3(x * w, h * 0.5, d * 0.5 + 0.008), Vector3(0.07, h, 0.014), "iron", Vector3.ZERO, false)
-	_corners(b, w, h, d, "iron", 0.0, 0.06, false)
-	_lock_plate(b, h - 0.12, d * 0.5, "iron", Vector2(0.13, 0.16))
+		b.box(Vector3(x * w, h * 0.5, d * 0.5 + 0.008), Vector3(0.07, h, 0.014), "iron_rust", Vector3.ZERO, false)
+	_corners(b, w, h, d, "iron_rust", 0.0, 0.06, false)
+	_lock_plate(b, h - 0.12, d * 0.5, "iron_rust", Vector2(0.13, 0.16))
 	info.grown = [["chest_roots", Transform3D()]]      # roots, moss and mushrooms (loot_chests.gd, made to this size)
 	info.grown_lid = [["chest_lid_moss", Transform3D()]]
 	_lid_begin(l, info, Vector3(0, h, -d * 0.5), Vector3(w + 0.1, h + 0.28, d + 0.1))
 	var arc := _dome(l, w, d, 0.2, 0.0, 7, "boards_grey", rng)
 	for x in [-0.32, 0.32]:
-		_dome_band(l, arc, x * w, 0.07, "iron", 0.012, 2)
-	_hasp(l, d, 0.0, 0.12, "iron")
+		_dome_band(l, arc, x * w, 0.07, "iron_rust", 0.012, 2)
+	_hasp(l, d, 0.0, 0.12, "iron_rust")
 	l.pop()
 	info.open = -1.7
 	info.light = Color(0.75, 1.0, 0.65)
@@ -881,36 +854,12 @@ static func _casket(b: TownMesh, l: TownMesh, rng: RandomNumberGenerator, info: 
 	var w := 1.3
 	var h := 0.6
 	var d := 0.72
-	var stone := "ancient"
-	b.hewn(Vector3(0, 0.06, 0), Vector3(w + 0.16, 0.12, d + 0.16), stone, Vector3.ZERO, false)
-	# walls as four hewn slabs so the inside is hollow
-	var t := 0.1
-	b.hewn(Vector3(0, 0.12 + h * 0.5, d * 0.5 - t * 0.5), Vector3(w, h, t), stone, Vector3.ZERO, false)
-	b.hewn(Vector3(0, 0.12 + h * 0.5, -d * 0.5 + t * 0.5), Vector3(w, h, t), stone, Vector3.ZERO, false)
-	for sx in [-1.0, 1.0]:
-		b.hewn(Vector3(sx * (w * 0.5 - t * 0.5), 0.12 + h * 0.5, 0), Vector3(t, h, d - t * 2.0), stone, Vector3.ZERO, false)
-	b.box(Vector3(0, 0.15, 0), Vector3(w - t * 2.0, 0.04, d - t * 2.0), "ancient_dark", Vector3.ZERO, false)
-	# carved relief: a band of rune tablets and pilasters on the front
-	var fz := d * 0.5 + 0.01
-	for i in 5:
-		var x := (-0.4 + 0.2 * i) * w
-		b.box(Vector3(x, 0.12 + h * 0.5, fz), Vector3(0.05, h * 0.8, 0.03), "ancient_statue", Vector3.ZERO, false)
-		b.blob(Vector3(x, 0.12 + h * 0.9, fz + 0.01), Vector3(0.04, 0.03, 0.02), "ancient_statue", 6, 3)
-	for i in 4:
-		var x := (-0.3 + 0.2 * i) * w
-		b.box(Vector3(x, 0.12 + h * 0.5, fz - 0.005), Vector3(0.12, 0.14, 0.02), "ancient_statue", Vector3(0, 0, 45), false)
-		b.box(Vector3(x, 0.12 + h * 0.5, fz + 0.007), Vector3(0.035, 0.035, 0.004), "rune_old", Vector3(0, 0, 45), false)
-	info.grown = [["chest_moss", Transform3D(Basis(), Vector3(-w * 0.3, 0.02, d * 0.5 + 0.12))],
+	b.box(Vector3(0, 0.15, 0), Vector3(w - 0.2, 0.04, d - 0.2), "ancient_dark", Vector3.ZERO, false)
+	# blocks of the land's own rock, carved and worn (loot_chests.gd, made to this size)
+	info.grown = [["chest_casket", Transform3D()], ["chest_moss", Transform3D(Basis(), Vector3(-w * 0.3, 0.02, d * 0.5 + 0.12))],
 		["chest_moss", Transform3D(Basis(Vector3.UP, PI * 0.55), Vector3(w * 0.5 + 0.1, 0.02, d * 0.2))]]
-	info.grown_lid = [["chest_moss", Transform3D(Basis(Vector3.UP, rng.randf_range(2.6, 3.6)).scaled(Vector3(0.9, 0.5, 0.9)), Vector3(w * 0.3, 0.135, d * 0.72))]]
+	info.grown_lid = [["chest_casket_lid", Transform3D()], ["chest_moss", Transform3D(Basis(Vector3.UP, rng.randf_range(2.6, 3.6)).scaled(Vector3(0.9, 0.5, 0.9)), Vector3(w * 0.3, 0.135, d * 0.72))]]
 	_lid_begin(l, info, Vector3(0, 0.12 + h, -d * 0.5), Vector3(w + 0.16, 0.12 + h + 0.24, d + 0.16))
-	l.hewn(Vector3(0, 0.07, d * 0.5), Vector3(w + 0.1, 0.14, d + 0.1), stone, Vector3.ZERO, false)
-	l.hewn(Vector3(0, 0.17, d * 0.5), Vector3(w * 0.8, 0.07, d * 0.6), stone, Vector3.ZERO, false)
-	# a sleeping-warden effigy: carved sword in relief
-	l.box(Vector3(0, 0.215, d * 0.5), Vector3(w * 0.5, 0.02, 0.04), "ancient_statue", Vector3.ZERO, false)
-	l.box(Vector3(-w * 0.22, 0.215, d * 0.5), Vector3(0.03, 0.02, 0.18), "ancient_statue", Vector3.ZERO, false)
-	l.blob(Vector3(-w * 0.28, 0.215, d * 0.5), Vector3(0.03, 0.02, 0.03), "ancient_statue", 6, 3)
-	l.box(Vector3(w * 0.05, 0.228, d * 0.5), Vector3(w * 0.36, 0.004, 0.008), "rune_old", Vector3.ZERO, false)
 	# the glowing seam
 	_seam(l, w + 0.06, d + 0.06, d * 0.5, 0.003, "rune")
 	l.pop()
