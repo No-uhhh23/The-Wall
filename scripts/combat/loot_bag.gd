@@ -17,6 +17,7 @@ extends Node3D
 
 const PICKUP_RANGE := 2.6
 
+const OWN_LAYER := 1 << 18   ## its lights and the pack; the ground halo skips this layer
 const BEAM_SHADER := preload("res://art/shaders/loot_beam.gdshader")
 const SPARK_SHADER := preload("res://art/shaders/loot_spark.gdshader")
 
@@ -209,22 +210,12 @@ func _tint_for_contents() -> Color:
 static func _shared() -> Dictionary:
 	if not _res.is_empty():
 		return _res
-	var beam := CylinderMesh.new()
-	beam.top_radius = 0.3
-	beam.bottom_radius = 0.42
-	beam.height = 3.4
-	beam.radial_segments = 14
-	beam.rings = 6
-	beam.cap_top = false
-	beam.cap_bottom = false
-	var beacon := CylinderMesh.new()
-	beacon.top_radius = 0.32
-	beacon.bottom_radius = 0.5
-	beacon.height = 34.0
-	beacon.radial_segments = 12
-	beacon.rings = 8
-	beacon.cap_top = false
-	beacon.cap_bottom = false
+	var beam := QuadMesh.new()
+	beam.size = Vector2(1.0, 3.4)
+	var beacon := QuadMesh.new()
+	beacon.size = Vector2(1.2, 34.0)
+	for m: QuadMesh in [beam, beacon]:   # the card turns to the eye: never cull it by its edge
+		m.custom_aabb = AABB(Vector3(-m.size.x, -m.size.y * 0.5, -m.size.x), Vector3(m.size.x * 2.0, m.size.y, m.size.x * 2.0))
 	var quad := QuadMesh.new()
 	quad.size = Vector2(1.2, 1.2)
 	var mote := QuadMesh.new()
@@ -233,7 +224,7 @@ static func _shared() -> Dictionary:
 	beam_mat.shader = BEAM_SHADER
 	var haze_mat := ShaderMaterial.new()
 	haze_mat.shader = BEAM_SHADER
-	haze_mat.set_shader_parameter("energy", 0.55)
+	haze_mat.set_shader_parameter("energy", 0.4)
 	haze_mat.set_shader_parameter("streak_speed", 0.3)
 	var beacon_mat := ShaderMaterial.new()
 	beacon_mat.shader = BEAM_SHADER
@@ -243,6 +234,7 @@ static func _shared() -> Dictionary:
 	var core_mat := ShaderMaterial.new()
 	core_mat.shader = SPARK_SHADER
 	core_mat.set_shader_parameter("rays", 1.0)
+	core_mat.set_shader_parameter("energy", 1.5)
 	core_mat.set_shader_parameter("bob", 0.06)
 	core_mat.render_priority = 1
 	var mote_mat := ShaderMaterial.new()
@@ -281,6 +273,7 @@ static func _shared() -> Dictionary:
 func _fx(mesh: Mesh, mat: Material, pos: Vector3, far := VIEW_RANGE) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
+	mi.layers = OWN_LAYER
 	mi.material_override = mat
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -300,6 +293,8 @@ func _add_halo(width: float) -> void:
 	_halo_size = width
 	_halo = Decal.new()
 	_halo.name = "Halo"
+	_halo.cull_mask = 0xFFFFF & ~OWN_LAYER   # the ground only: it used to paint itself on the beam and the pack
+	_halo.normal_fade = 0.45
 	_halo.texture_albedo = _shared().halo_tex
 	_halo.texture_emission = _shared().halo_glow
 	_halo.emission_energy = 1.6
@@ -347,6 +342,7 @@ func _add_motes(at: Vector3, amount: int, far: float) -> void:
 	_motes.process_material = r.pm
 	_motes.draw_pass_1 = r.mote
 	_motes.position = at
+	_motes.layers = OWN_LAYER
 	_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_motes.visibility_aabb = AABB(Vector3(-1.5, -0.5, -1.5), Vector3(3, 5, 3))
 	_motes.visibility_range_end = far
@@ -376,7 +372,7 @@ func _build_light() -> void:
 	_add_halo(2.4)
 	var beam := _fx(r.beam, r.beam_mat, Vector3(0, core_height + 1.45, 0))
 	var haze := _fx(r.beam, r.haze_mat, Vector3(0, core_height + 0.9, 0))
-	haze.scale = Vector3(2.3, 0.7, 2.3)   # a wide soft glow around the column
+	haze.scale = Vector3(1.9, 0.62, 1.9)   # a wide soft glow around the column
 	if rare:
 		beam.scale = Vector3(1.1, 1.25, 1.1)
 		beam.position.y += 0.4
@@ -388,41 +384,45 @@ func _build_light() -> void:
 
 func _build_fallen() -> void:
 	var r := _shared()
-	# The pack itself: a leather pack with your crimson cloak thrown over it and
-	# a bedroll strapped on, a walking staff planted beside it with a lantern of
-	# soul-light hung from the top. Toon materials with a soul-blue rim so it
-	# glows when you look at it.
-	var rim := {"outline": true, "rim_color": FallenPack.SOUL, "rim_strength": 0.45, "rim_sun_bias": 0.0, "specular_strength": 0.15}
+	# The pack itself: your satchel, the crimson cloak rolled on top of it, and
+	# your staff planted beside it with a lantern of soul-light hung from the top.
+	var rim := {"outline": true, "rim_color": FallenPack.SOUL, "rim_strength": 0.25, "rim_sun_bias": 0.0, "specular_strength": 0.1}
 	var pack := Node3D.new()
 	pack.rotation.y = randf() * TAU
 	pack.scale = Vector3.ONE * 1.2
 	add_child(pack)
+	ChestModels.make(pack, "satchel", 7)
+	var wood := ArtStyle.toon(Color(0.3, 0.2, 0.13), {"outline": true})
+	var iron := ArtStyle.toon(Color(0.2, 0.19, 0.2), {"outline": true})
+	var cloth := ArtStyle.toon(ArtStyle.PALETTE.crimson.darkened(0.35), rim)
+	var strap := ArtStyle.toon(Color(0.24, 0.15, 0.09), {"outline": true})
+	const HOOK := Vector3(0.5, 1.6, 0.0)
 	var parts := [
-		# mesh, size/params, position, rotation, scale, colour
-		[_capsule(0.32, 0.82), Vector3(0, 0.37, 0), Vector3.ZERO, Vector3(1.1, 0.82, 0.75), Color(0.42, 0.28, 0.17)],
-		[_sphere(0.36), Vector3(0, 0.58, 0.03), Vector3(0.3, 0, 0), Vector3(1.08, 0.36, 0.9), ArtStyle.PALETTE.crimson.darkened(0.35)],
-		[_cyl(0.1, 0.6), Vector3(0, 0.72, -0.13), Vector3(0, 0, PI * 0.5), Vector3.ONE, Color(0.46, 0.38, 0.28)],
-		[_box(Vector3(0.62, 0.05, 0.05)), Vector3(0, 0.3, 0.21), Vector3.ZERO, Vector3.ONE, Color(0.22, 0.14, 0.1)],
-		[_cyl(0.025, 1.75), Vector3(0.5, 0.86, -0.08), Vector3(0, 0, -0.12), Vector3.ONE, Color(0.3, 0.2, 0.13)],
+		# mesh, position, rotation, scale, material
+		[_capsule(0.115, 0.72), Vector3(0.0, 0.1, 0.36), Vector3(0, 0.15, PI * 0.5), Vector3.ONE, cloth],
+		[_cyl(0.122, 0.035), Vector3(-0.17, 0.1, 0.385), Vector3(0, 0.15, PI * 0.5), Vector3.ONE, strap],
+		[_cyl(0.122, 0.035), Vector3(0.17, 0.1, 0.335), Vector3(0, 0.15, PI * 0.5), Vector3.ONE, strap],
+		[_cyl(0.022, 1.95), Vector3(0.62, 0.85, 0.0), Vector3(0.03, 0, 0.05), Vector3.ONE, wood],
+		[_cyl(0.034, 0.12), Vector3(0.6, 1.3, 0.01), Vector3(0.03, 0, 0.05), Vector3.ONE, strap],
+		[_cyl(0.011, 0.16), Vector3(0.52, 1.7, 0.01), Vector3(0, 0, PI * 0.5), Vector3.ONE, iron],
+		[_cyl(0.075, 0.02), HOOK - Vector3(0, 0.12, 0), Vector3.ZERO, Vector3.ONE, iron],
+		[_cyl(0.055, 0.035), HOOK + Vector3(0, 0.03, 0), Vector3.ZERO, Vector3.ONE, iron],
+		[_cyl(0.008, 0.08), HOOK + Vector3(0, 0.075, 0), Vector3.ZERO, Vector3.ONE, iron],
+		[_sphere(0.05), HOOK - Vector3(0, 0.05, 0), Vector3.ZERO, Vector3(1, 1.2, 1), ArtStyle.glow(FallenPack.SOUL, 2.0)],
 	]
+	for k in 4:
+		var bar := Vector3(0.062, 0, 0).rotated(Vector3.UP, TAU * k / 4.0 + 0.4)
+		parts.append([_cyl(0.007, 0.15), HOOK + bar - Vector3(0, 0.045, 0), Vector3.ZERO, Vector3.ONE, iron])
 	for e in parts:
 		var mi := MeshInstance3D.new()
 		mi.mesh = e[0]
 		mi.position = e[1]
 		mi.rotation = e[2]
 		mi.scale = e[3]
-		mi.material_override = ArtStyle.toon(e[4], rim if e != parts[-1] else {"outline": true})
+		mi.material_override = e[4]
 		pack.add_child(mi)
-	var buckle := MeshInstance3D.new()
-	buckle.mesh = _box(Vector3(0.1, 0.1, 0.04))
-	buckle.position = Vector3(0, 0.3, 0.24)
-	buckle.material_override = ArtStyle.glow(ArtStyle.PALETTE.gold, 1.2)
-	pack.add_child(buckle)
-	var lantern := MeshInstance3D.new()
-	lantern.mesh = _box(Vector3(0.13, 0.17, 0.13))
-	lantern.position = Vector3(0.6, 1.62, -0.08)
-	lantern.material_override = ArtStyle.glow(FallenPack.SOUL, 3.0)
-	pack.add_child(lantern)
+	for vi: VisualInstance3D in pack.find_children("*", "VisualInstance3D", true, false):
+		vi.layers = OWN_LAYER
 	# Three rune shards turning slowly around it.
 	_spin = Node3D.new()
 	_spin.position.y = 0.55
@@ -433,6 +433,7 @@ func _build_fallen() -> void:
 	for i in 3:
 		var sh := MeshInstance3D.new()
 		sh.mesh = shard_mesh
+		sh.layers = OWN_LAYER
 		sh.material_override = shard_mat
 		var a := TAU * i / 3.0
 		sh.position = Vector3(cos(a) * 0.75, 0.12 * sin(a * 2.0), sin(a) * 0.75)
@@ -443,7 +444,7 @@ func _build_fallen() -> void:
 	# beacon that stays visible from anywhere nearby.
 	_add_halo(3.6)
 	# The soul flame sits in the lantern.
-	var lamp := pack.transform * Vector3(0.6, 1.62, -0.08)
+	var lamp := pack.transform * (HOOK - Vector3(0, 0.05, 0))
 	core_height = lamp.y
 	_core = _fx(r.quad, r.core_mat, lamp, 0.0)
 	_core.sorting_offset = 0.5

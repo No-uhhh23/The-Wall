@@ -44,11 +44,12 @@ void fragment() {
 	} else if (kind == 4) {
 		// a sky and a ground in the polish
 		float h = dot(reflect(-VIEW, NORMAL), up);
-		vec3 sky = mix(vec3(0.16, 0.18, 0.21), vec3(0.95, 1.0, 1.05), smoothstep(-0.05, 0.35, h));
-		sky = mix(sky, vec3(0.42, 0.52, 0.66), smoothstep(0.45, 0.95, h));
+		vec3 sky = mix(vec3(0.15, 0.17, 0.20), vec3(0.46, 0.50, 0.56), smoothstep(-0.35, 0.25, h));
+		sky = mix(sky, vec3(1.0, 1.05, 1.1), fx_line(h - 0.45, 0.16));                  // one hard glint
+		sky *= 0.86 + 0.28 * sn_noise(q * vec2(9.0, 5.0));
 		float sweep = fx_line(fract(v_world.y * 0.45 - TIME * 0.55) - 0.5, 0.08);
 		a = max(cover, rim * 0.6);
-		c = fx_lit(sky) * a + vec3(0.6, 0.8, 1.05) * (rim * 0.35 + sweep * 0.45);
+		c = fx_lit(sky) * a + vec3(0.65, 0.82, 1.05) * (rim * rim * 1.1 + sweep * 0.5);
 	} else {
 		a = rim * 0.4;
 		c = tint.rgb * rim * 0.9;

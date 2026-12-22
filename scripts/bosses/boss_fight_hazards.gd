@@ -152,7 +152,8 @@ func _tick_blast(it: Dictionary, foes: Array) -> bool:
 			it.at = it.follow.global_position
 		it.at = _ground(it.at)
 		it["node"] = _disc(it.at, it.radius, Color(PERIL, 0.35))
-	(it.node as Decal).modulate.a = 0.3 + 0.6 * clampf(it.t / it.delay, 0.0, 1.0)
+	(it.node as Decal).modulate.a = 0.45 + 0.55 * clampf(it.t / it.delay, 0.0, 1.0)
+	MobTelegraphs.glow(it.node)
 	if it.t < it.delay:
 		return true
 	MobFx.shockwave(mob.get_parent_node_3d(), it.at, it.radius, _col())
@@ -251,8 +252,7 @@ func _disc(at: Vector3, radius: float, col: Color) -> Decal:
 	d.texture_albedo = MobTelegraphs._disc_tex()
 	d.modulate = col
 	d.size = Vector3(radius * 2.0, 2.0, radius * 2.0)
-	d.upper_fade = 0.4
-	d.lower_fade = 0.4
+	MobTelegraphs.light_up(d)
 	add_child(d)
 	d.global_position = at
 	return d

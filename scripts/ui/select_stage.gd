@@ -55,7 +55,7 @@ func _ready() -> void:
 	_env.background_mode = Environment.BG_COLOR
 	_env.background_color = Color(0.03, 0.03, 0.05)
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_energy = 0.55
+	_env.ambient_light_energy = 0.3
 	_env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = _env
 	add_child(we)
@@ -74,7 +74,7 @@ func _ready() -> void:
 
 	_sun = DirectionalLight3D.new()
 	_sun.rotation_degrees = Vector3(-32, 158, 0)
-	_sun.light_energy = 0.72
+	_sun.light_energy = 0.26   # more burns skin and white cloth out (linear tones)
 	_sun.shadow_enabled = true
 	_sun.directional_shadow_max_distance = 12.0
 	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
@@ -82,7 +82,7 @@ func _ready() -> void:
 	_rim = OmniLight3D.new()
 	_rim.position = Vector3(0.8, 2.0, 1.5)
 	_rim.omni_range = 5.0
-	_rim.light_energy = 1.3
+	_rim.light_energy = 0.4
 	add_child(_rim)
 
 	_rock = ShaderMaterial.new()

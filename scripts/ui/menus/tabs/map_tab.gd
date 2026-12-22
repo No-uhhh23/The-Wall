@@ -217,6 +217,7 @@ func _legend_note(text: String) -> void:
 	var l := UiTheme.label(text, "Italic", true)
 	l.add_theme_font_size_override("font_size", 14)
 	_legend.add_child(l)
+	_legend.add_child(UiTheme.spacer(6))
 
 
 func _travel(spawn: StringName) -> void:

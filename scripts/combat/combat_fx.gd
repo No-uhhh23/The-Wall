@@ -136,7 +136,7 @@ static func spark(parent: Node3D, at: Vector3, col: Color, size: float = 1.0) ->
 		return
 	SpellArt.puffs(parent, at, SpellArt.LIGHT, {"amount": int(9 * size) + 5, "life": 0.36, "speed": 6.5 * size, "slow": 2.0, "gravity": Vector3(0, -7.0, 0), "damping": 4.0,
 		"size": 0.045 + 0.02 * size, "stretch": 5.0, "tint": col})
-	SpellArt.flash(parent, at, col, 0.75 * size)
+	SpellArt.flash(parent, at, col, 0.75 * size, size >= 1.0)
 
 
 ## Gold glint on a defender: the "you timed that right" signal.

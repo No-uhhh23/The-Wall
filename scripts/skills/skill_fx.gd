@@ -93,6 +93,37 @@ static func burst(near: Node, at: Vector3, col: Color, size: float = 1.0) -> voi
 static func ring(near: Node3D, center: Vector3, radius: float, col: Color) -> void:
 	if near and near.is_inside_tree():
 		SpellArt.ground(near, center, radius, col, 0.9)
+		if SpellArt.school(col) == SpellArt.METAL:
+			_crown(near, center, radius)
+
+
+## Blades thrust up out of the ground along the rim of a steel ring, points out.
+static func _crown(near: Node3D, center: Vector3, radius: float) -> void:
+	var parent := _parent(near)
+	if parent == null:
+		return
+	var space := near.get_world_3d().direct_space_state
+	var n := clampi(int(radius * 3.2), 8, 16)
+	for i in n:
+		var a := TAU * (i + randf_range(-0.25, 0.25)) / n
+		var out := Vector3(cos(a), 0, sin(a))
+		var at := center + out * radius * randf_range(0.82, 0.98)
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 2.0, 0), at - Vector3(0, 4.0, 0), 1)
+		var hit := space.intersect_ray(q)
+		if hit and not hit.collider is CharacterBody3D:
+			at.y = hit.position.y
+		var big := randf_range(1.5, 2.1)
+		var mi := _mesh(parent, SpellArt.blade(), SpellArt.blade_mat(), at - Vector3(0, big, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.basis = (Basis.looking_at(Vector3.UP + out * randf_range(0.25, 0.6), out) * Basis(Vector3.BACK, randf_range(-0.5, 0.5))).scaled(Vector3.ONE * big)
+		var tw := mi.create_tween()
+		tw.tween_interval(randf() * 0.07)
+		tw.tween_property(mi, "global_position", at + Vector3(0, 0.22 * big, 0), 0.13).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.75 + randf() * 0.25)
+		tw.tween_property(mi, "global_position", at - Vector3(0, big, 0), 0.35).set_ease(Tween.EASE_IN)
+		tw.tween_callback(mi.queue_free)
+		if i % 4 == 0:
+			CombatFX.spark(parent, at + Vector3(0, 0.15, 0), Color(1.0, 0.86, 0.6), 0.5)
 
 
 ## Where you were a moment ago: your own shape, made of the school's stuff.
@@ -168,27 +199,40 @@ static func cone(body: Node3D, dir: Vector3, length: float, angle_deg: float, co
 	SpellArt.flash(parent, from + dir * length * 0.35, col, 0.6)
 
 
-## Thin blades of steel flying out in a fan.
+## Blades of steel flying out in a fan. They ring on the ground and stand in it a moment.
 static func shards(body: Node3D, dir: Vector3, length: float, angle_deg: float, col: Color, count: int = 14) -> void:
 	var parent := _parent(body)
 	if parent == null:
 		return
 	var from := body.global_position + Vector3(0, 1.2, 0) + dir * 0.4
-	SpellArt.flash(parent, from, col, 0.7)
+	SpellArt.flash(parent, from, col, 0.9)
+	var space := body.get_world_3d().direct_space_state
 	for i in count:
 		var a := deg_to_rad(lerpf(-angle_deg * 0.5, angle_deg * 0.5, float(i) / maxf(count - 1, 1)) + randf_range(-4, 4))
-		var d := dir.rotated(Vector3.UP, a)
-		var to := from + d * length * randf_range(0.8, 1.05) + Vector3(0, randf_range(-0.6, 0.35), 0)
-		var mi := _mesh(parent, SpellArt.blade(), SpellArt.spike_mat(col), from)
+		var to := from + dir.rotated(Vector3.UP, a) * length * randf_range(0.6, 1.0)
+		var q := PhysicsRayQueryParameters3D.create(to + Vector3(0, 1.0, 0), to - Vector3(0, 6.0, 0), 1)
+		if body is CollisionObject3D:
+			q.exclude = [(body as CollisionObject3D).get_rid()]
+		var hit := space.intersect_ray(q)
+		to.y = float(hit.position.y) + 0.3 if hit and not hit.collider is CharacterBody3D else body.global_position.y + 0.3
+		var mi := _mesh(parent, SpellArt.blade(), SpellArt.blade_mat(), from)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.look_at(to, Vector3.UP)
-		mi.rotate_object_local(Vector3.BACK, randf() * TAU)
-		mi.scale = Vector3(1.0, 1.0, 0.6) * randf_range(0.8, 1.15)
+		var roll := randf_range(0.5, 1.2) * (1.0 if i % 2 else -1.0)
+		mi.rotate_object_local(Vector3.BACK, roll)
+		mi.scale = Vector3.ONE * randf_range(0.8, 1.1)
+		var stuck := Basis.looking_at((to - from).normalized() * 0.75 + Vector3.DOWN * randf_range(0.7, 1.1), Vector3.UP).rotated(Vector3.UP, randf_range(-0.3, 0.3))
 		var tw := mi.create_tween()
-		tw.tween_property(mi, "global_position", to, 0.28).set_ease(Tween.EASE_OUT)
-		tw.tween_property(mi, "scale", Vector3(0.05, 0.05, 0.6), 0.1)
+		tw.tween_property(mi, "global_position", to, 0.2 + 0.012 * length)
+		tw.tween_callback(func() -> void:      # it digs in, point first
+			mi.global_basis = stuck.rotated(stuck.z, roll).scaled(Vector3.ONE * mi.scale.x)
+			if i % 3 == 0 and is_instance_valid(parent):
+				CombatFX.spark(parent, to - Vector3(0, 0.15, 0), Color(1.0, 0.86, 0.6), 0.5))
+		tw.tween_interval(0.9 + randf() * 0.3)
+		tw.tween_property(mi, "global_position", to - Vector3(0, 0.9, 0), 0.35).set_ease(Tween.EASE_IN)
 		tw.tween_callback(mi.queue_free)
 		if i % 2 == 0:
-			SpellArt.ribbon(body, from, to, col, 0.09, 0.3)
+			SpellArt.ribbon(body, from, to, col, 0.16, 0.35)
 
 
 ## Magic that clings to a body for a while (buffs): over its skin and clothes,
