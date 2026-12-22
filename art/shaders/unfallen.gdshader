@@ -38,9 +38,6 @@ uniform float haze_density = 0.00016;
 uniform float haze_max = 0.62;
 uniform vec3 sun_dir = vec3(0.0, 0.7, -0.7);        // toward the sun or the moon
 uniform vec3 sun_light = vec3(1.0);                 // its colour times strength
-// The road's mouths: no wave there (world x, y, z, radius).
-uniform vec4 mouth_a = vec4(0.0, -999.0, 0.0, 0.0);
-uniform vec4 mouth_b = vec4(0.0, -999.0, 0.0, 0.0);
 
 varying vec3 v_world;
 varying vec3 v_normal;
@@ -78,9 +75,6 @@ float motes(vec2 m, float cell, float px, float seed) {
 }
 
 void fragment() {
-	if (distance(v_world, mouth_a.xyz) < mouth_a.w || distance(v_world, mouth_b.xyz) < mouth_b.w) {
-		discard;
-	}
 	vec3 n = normalize(v_normal);
 	float n_front = smoothstep(0.05, 0.45, n.z);   // the face looks south
 	vec3 to_eye = CAMERA_POSITION_WORLD - v_world;
@@ -105,14 +99,16 @@ void fragment() {
 	float mx = nz((uv + vec2(e * 0.4, 0.0)) * vec2(19.0, 1.7)).g - m0;
 	vec3 along = normalize(cross(n, vec3(0.0, 0.05, 1.0)) + vec3(1e-4, 0.0, 0.0));   // roughly east
 	along = along.x < 0.0 ? -along : along;
-	vec3 bent = n - along * (sx * 3.6 * near_mid + mx * 2.2 * near_mid);
+	// What one can stand on lies calmer than the face, and shows its colour.
+	float calm = smoothstep(0.35, 0.85, n.y) * (1.0 - smoothstep(0.15, 1.2, px));
+	vec3 bent = n - along * (sx * 3.6 + mx * 2.2) * near_mid * (1.0 - 0.75 * calm);
 	if (near_fine > 0.0) {
 		vec2 q = uv * 100.0 / 2.6;
 		float f0 = nz(q).b;
 		float fx = nz(q + vec2(0.02, 0.0)).b - f0;
 		float fy = nz(q + vec2(0.0, 0.02)).b - f0;
 		vec3 down = cross(along, n);
-		bent -= (along * fx + down * fy) * 1.6 * near_fine;
+		bent -= (along * fx + down * fy) * 1.6 * near_fine * (1.0 - 0.80 * calm);
 	}
 	n = normalize(bent);
 	float facing = clamp(dot(n, v), 0.0, 1.0);
@@ -120,6 +116,7 @@ void fragment() {
 	// --- the body: dark and deep where the wave is thick, clear where thin.
 	float veil = clamp(thin * (0.62 + 0.76 * t0) + (t0 - 0.5) * 0.10 + (m0 - 0.5) * 0.05, 0.0, 1.0);
 	vec3 col = mix(deep_color, body_color, smoothstep(0.02, 0.30, veil));
+	col = mix(col, mix(body_color, thin_color, 0.22 + 0.30 * t0) * 0.85, calm * 0.8);
 	float bright = clamp(dot(sun_light, vec3(0.33)), 0.0, 2.0);
 
 	// Skylight on it, soft and from above.
@@ -135,7 +132,7 @@ void fragment() {
 	lit += glow * through * sun_light * (0.16 + 0.62 * toward);
 	lit += glow * through * sky_fill * 0.5;
 	// It was light once, and has not quite stopped: by night it shows its own edge.
-	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.085);
+	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
 
 	// --- what is inside. Looked at through the surface, so it slides past
 	// behind it as you walk.
@@ -153,7 +150,7 @@ void fragment() {
 		vec3 deep_at = v_world - v * held_deep / max(facing, 0.35);
 		vec2 h_uv = vec2((deep_at.x - held_rect.x) / (held_rect.z - held_rect.x), 1.0 - (deep_at.y - held_rect.y) / (held_rect.w - held_rect.y));
 		// The surface bends what is behind it.
-		h_uv += vec2(sx * 0.045, (m0 - 0.5) * 0.004) * near_mid;
+		h_uv += vec2(sx * 0.045 * smoothstep(0.4, 2.2, px), (m0 - 0.5) * 0.004) * near_mid;
 		h_uv += (nz(uv * 0.9 + flow_time * 0.0009).rg - 0.5) * 0.010;
 		vec3 held = texture(held_tex, h_uv).rgb;
 		vec2 rim = smoothstep(vec2(0.0), vec2(0.16, 0.12), h_uv) * smoothstep(vec2(1.0), vec2(0.84, 0.80), h_uv);
@@ -172,13 +169,13 @@ void fragment() {
 	float torn = threads(uv + 0.5, 11.0, 5.0) * 0.6 + nz(uv * vec2(23.0, 9.0) + 0.21).r * 0.4;
 	float fo = smoothstep(0.98 - foam, 1.20 - foam * 0.72, torn + 0.28);
 	vec3 foam_lit = foam_color * (sky_fill * 1.15 + sun_light * (max(dot(n, sun_dir), 0.0) * 0.55 + 0.30 * toward * smoothstep(0.2, 0.8, thin) + 0.05));
-	lit = mix(lit, foam_lit, fo * 0.85);
+	lit = mix(lit, foam_lit, fo * mix(0.85, 0.5, calm));
 
 	// --- sheen: sky mirrored in the glassy skin, and the sun's track.
 	float fres = 0.02 + 0.98 * pow(1.0 - facing, 5.0);
 	vec3 r = reflect(-v, n);
 	vec3 mirror = mix(haze_color, sky_top, smoothstep(-0.05, 0.7, r.y)) * mix(0.25, 1.0, open);
-	lit = mix(lit, mirror, clamp(fres, 0.0, 0.8) * (1.0 - fo * 0.8));
+	lit = mix(lit, mirror, clamp(fres, 0.0, 0.8) * (1.0 - fo * 0.8) * (1.0 - 0.45 * calm));
 	float spark = pow(max(dot(r, sun_dir), 0.0), 90.0);
 	lit += sun_light * spark * 0.55 * open * (1.0 - fo * 0.7);
 	// Rain: rings of light where drops strike.

@@ -109,6 +109,86 @@ def tongue(x):
     return (120 * r ** 3 + 52 * r2 ** 2.5 + 16 * r3 ** 2) * (0.75 + 0.5 * r0) - 70
 
 
+CREST = (40.0, 26.0, 44.0)   # x, level radius, radius where the wave is itself again
+
+
+def hollow(w):
+    """A shallow bowl in the very top, level enough to stand on (Unfallen's highest house)."""
+    outer = w["T"] < TIP - 1.5
+    col = int(np.argmin(np.abs(w["X"][0] - CREST[0])))
+    k = int(np.argmax(np.where(outer[:, col], w["Y"][:, col], -1e9)))
+    cx, cz = CREST[0], float(w["Z"][k, col]) - 6.0
+    r = np.hypot(w["X"] - cx, w["Z"] - cz)
+    m = outer & (w["Y"] > 700)
+    y0 = float(np.median(w["Y"][m & (r < 16)])) - 2.0
+    ease = 1 - smooth(CREST[1], CREST[2], r)
+    bowl = y0 + 2.6 * smooth(12, CREST[1], r) ** 2 + 0.25 * fbm(w["X"] / 9, w["Z"] / 9, 91, 3)
+    w["Y"] = np.where(m, w["Y"] * (1 - ease) + bowl * ease, w["Y"])
+    P = np.stack([w["X"], w["Y"], w["Z"]], -1)
+    n = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+    n *= np.sign((n * w["N"]).sum(-1, keepdims=True))
+    w["N"] = np.where((m & (r < CREST[2] + 10))[..., None], n, w["N"])
+    w["foam"] = np.where(m, np.maximum(w["foam"] * (1 - 0.6 * ease), 0.35 * ease * (r > 18)), w["foam"])
+    return [cx, y0, cz]
+
+
+# --- the road's way through ----------------------------------------------------
+# An arch along the road (x = 0). inside.py lines it; here it is cut out of the
+# wave's skin, and a rolled lip of water is laid round each mouth.
+ARCH = (13.0, 17.0)         # half width, height over the road
+ROAD = ((-900.0, 40.0), (-510.0, 40.0), (-242.0, 100.0), (-138.0, 100.0), (-90.0, 98.0), (30.0, 90.0), (400.0, 90.0))   # z, height: BeyondPlaces.WAVE_*
+
+
+def road_y(z):
+    k = np.array(ROAD)
+    return sum(np.interp(z + o, k[:, 0], k[:, 1]) for o in (-8, -4, 0, 4, 8)) / 5
+
+
+def in_arch(v, grow=1.0):
+    return (v[:, 0] / (ARCH[0] * grow)) ** 2 + ((v[:, 1] - road_y(v[:, 2]) + 1.0) / (ARCH[1] * grow)) ** 2 - 1
+
+
+def cut_mouths(v, n, f, col, uv):
+    """Finer triangles round the two mouths, then those inside the arch go."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    tree = BVHTree.FromPolygons([tuple(a) for a in v], [tuple(a) for a in f])
+    A5 = np.concatenate([v, n, col, uv], 1)
+    c = v[f].mean(1)
+    near = in_arch(c, 2.0) < 0
+    keep, sub = f[~near], f[near]
+    for _ in range(3):
+        a, b, d = A5[sub[:, 0]], A5[sub[:, 1]], A5[sub[:, 2]]
+        k = len(A5); m = len(sub); i = np.arange(m)
+        A5 = np.concatenate([A5, (a + b) / 2, (b + d) / 2, (d + a) / 2])
+        ab, bd, da = k + i, k + m + i, k + 2 * m + i
+        sub = np.concatenate([np.stack(q, 1) for q in ([sub[:, 0], ab, da], [sub[:, 1], bd, ab], [sub[:, 2], da, bd], [ab, bd, da])])
+    sub = sub[in_arch(A5[sub][:, :, :3].mean(1)) > 0]
+    f = np.concatenate([keep, sub])
+    used, inv = np.unique(f, return_inverse=True)
+    A5 = A5[used]; f = inv.reshape(-1, 3)
+    rims = []
+    for start, way in ((330.0, -1.0), (-800.0, 1.0)):
+        ang = np.radians(np.linspace(-14, 194, 90)); path = []
+        z = start
+        for _ in range(3):
+            q = []
+            for a in ang:
+                y0 = 95.0 if not len(path) else float(road_y(np.array([path[len(q)][2]]))[0])
+                h = tree.ray_cast(Vector((np.cos(a) * ARCH[0], y0 - 1 + np.sin(a) * ARCH[1], start)), Vector((0, 0, way)), 900)
+                q.append(list(h[0]) if h[0] else (q[-1] if q else [0, 95, 0]))
+            path = q
+        path = np.array(path)
+        for i in (2,):
+            g = np.pad(path[:, i], 3, mode="edge"); path[:, i] = np.convolve(g, np.ones(7) / 7, "valid")
+        s = np.arange(len(ang)) / 5.0
+        rad = 1.9 + 0.55 * noise2(s * 1.3, s * 0, 77) + 0.35 * noise2(s * 3.7, s * 0, 78)
+        tv, tn, tf = tube(path, rad, 9)
+        rims.append((tv, tn, tf, path))
+    return A5[:, :3], A5[:, 3:6], f, A5[:, 6:10], A5[:, 10:12], rims
+
+
 def arclen_table(knots, m=1200):
     t = np.linspace(0, len(knots) - 1, m)
     p = spline(knots, t)
@@ -361,6 +441,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     quick = "--quick" in sys.argv
     w = build(*((12, 12) if quick else (8.0, 8.0)))
+    spot = hollow(w)
     v, n = flat(w)
     f = grid_faces(*w["X"].shape)
     # Faces wound so their normal agrees with the vertex normal.
@@ -379,6 +460,24 @@ def main():
     thin, sky = up(thin), up(sky)
     col = np.stack([thin, w["foam"].ravel(), sky, np.ones(len(v))], 1)
     uv = np.stack([w["Xw"].ravel() / 100, w["V"].ravel() / 100], 1)
+    v, n, f, col, uv, rims = cut_mouths(v, n, f, col, uv)
+    k = 0; rv, rn, rf = [], [], []
+    for tv, tn, tf, _ in rims:
+        rv.append(tv); rn.append(tn); rf.append(tf + k); k += len(tv)
+    rv, rn, rf = np.concatenate(rv), np.concatenate(rn), np.concatenate(rf)
+    write_glb(os.path.join(OUT, "mouths.glb"), [("Mouths", rv, rn, rf, np.tile([0.40, 0.16, 0.6, 1.0], (len(rv), 1)), rv[:, [0, 1]] / 100)])
+    # What one can stand on or walk into: coarse all over, fine at the crest and the mouths.
+    c = v[f].mean(1)
+    fine = (np.hypot(c[:, 0] - spot[0], c[:, 2] - spot[2]) < 62) & (c[:, 1] > spot[1] - 60)
+    fine |= (np.abs(c[:, 0]) < 44) & (c[:, 1] < 160)
+    co = build(28, 28); hollow(co); hv, hn = flat(co); hf = grid_faces(*co["X"].shape); hc = hv[hf].mean(1)
+    rough = ~((np.hypot(hc[:, 0] - spot[0], hc[:, 2] - spot[2]) < 48) & (hc[:, 1] > spot[1] - 60)) & ~((np.abs(hc[:, 0]) < 30) & (hc[:, 1] < 140)) & (hc[:, 1] > 0)
+    hvv = np.concatenate([hv, v]); hff = np.concatenate([hf[rough], f[fine] + len(hv)])
+    write_glb(os.path.join(OUT, "wave_hull.glb"), [("WaveHull", hvv, np.concatenate([hn, n]), hff, None, None)])
+    print("wave hull", len(hff))
+    np.savez(os.path.join(OUT, "wave.npz"), v=v, f=f, spot=spot, south=rims[0][3], north=rims[1][3])
+    json.dump({"crest": spot, "south": float(rims[0][3][:, 2].mean()), "north": float(rims[1][3][:, 2].mean())}, open(os.path.join(OUT, "spots.json"), "w"))
+    print(open(os.path.join(OUT, "spots.json")).read())
     write_glb(os.path.join(OUT, "wave.glb"), [("Wave", v, n, f, col, uv)])
     cr = crown(w)
     write_glb(os.path.join(OUT, "crown.glb"), [("Crown", cr[0], cr[1], cr[2], cr[3], cr[4])])
