@@ -256,7 +256,7 @@ static func _sign(tm: TownMesh, rng: RandomNumberGenerator) -> void:
 			Stall.lash(tm, hook, Vector3.BACK, 0.04, rng, 3, 0.010)
 			var hole := SIGN * Vector3(sx * 1.04, y, 0.045)
 			tm.tube([hook, hole + Vector3(0, 0.05, 0.004), hole, SIGN * Vector3(sx * 1.04, y, -0.05), hook], [0.011, 0.011, 0.011, 0.011, 0.011], "rope", 4)
-	Stall.slab(tm, SIGN, Vector2(1.20, 0.20), rng)
+	Stall.slab(tm, SIGN, Vector2(1.20, 0.25), rng)
 
 
 static func _drum(tm: TownMesh, at: Vector3, rad: float, h: float, mat: String, rng: RandomNumberGenerator) -> void:
