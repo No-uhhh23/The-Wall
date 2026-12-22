@@ -33,6 +33,9 @@ func _opt(name: String, def: String) -> String:
 	return def
 
 
+var totals := {}
+
+
 func _tick() -> void:
 	var now := Time.get_ticks_usec()
 	if _watch:
@@ -47,6 +50,10 @@ func _tick() -> void:
 			prev = said
 			t = e[0]
 		parts.append([(now - t) / 1000.0, "(rest of the frame)"])
+		for p in parts:   # --totals: main-thread time per kind of piece over the whole hop
+			var kind: String = String(p[1]).get_slice("] ", 1) if String(p[1]).begins_with("[") else String(p[1])
+			kind = kind.get_slice(" ", 0) + " " + kind.get_slice(" ", 1) if kind.contains(":") else kind
+			totals[kind] = float(totals.get(kind, 0.0)) + float(p[0])
 		if not "--in-order" in OS.get_cmdline_user_args():   # --in-order: the pieces as they came, not longest first
 			parts.sort_custom(func(a, b) -> bool: return a[0] > b[0])
 		var what := ""
@@ -103,6 +110,12 @@ func _hop(name: String, go: Callable, want: String, after := 2.0) -> void:
 	while Time.get_ticks_msec() - t1 < after * 1000.0:
 		await process_frame
 	_watch = false
+	if "--totals" in OS.get_cmdline_user_args():
+		var ks := totals.keys()
+		ks.sort_custom(func(a, b) -> bool: return totals[a] > totals[b])
+		for k in ks.slice(0, 30):
+			print("    TOTAL %8.0f ms  %s" % [totals[k], k])
+	totals.clear()
 	var worst := _report("%s: %.1f s%s" % [name, total / 1000.0, "" if ok else "  DID NOT ARRIVE"], during, _top)
 	_report("  first %.0f s in play" % after, gaps, 3)
 	if not ok or (_limit > 0.0 and worst > _limit):
