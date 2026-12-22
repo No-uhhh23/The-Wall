@@ -21,6 +21,9 @@ uniform vec4 ground_color : source_color = vec4(0.46, 0.44, 0.58, 1.0);
 uniform vec4 shadow_tint : source_color = vec4(0.30, 0.32, 0.52, 1.0);
 uniform vec4 rim_color : source_color = vec4(1.0, 0.95, 0.82, 1.0);
 uniform float glow_energy = 3.0;
+// Plain wool (armory.py WOOL, known by its hue) dyed per person; alpha 0 = as sculpted.
+instance uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);
+const vec3 WOOL = vec3(1.0, 0.607, 0.443);
 
 varying flat float v_pat;
 varying flat float v_kind;
@@ -58,6 +61,12 @@ void fragment() {
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
 	vec3 base = dark_floor(pow(max(COLOR.rgb, 0.0), vec3(2.2)), 0.065);
+	if (dye.a > 0.0 && kind == 1) {
+		float top = max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));
+		float wool = 1.0 - smoothstep(0.02, 0.05, distance(COLOR.rgb / top, WOOL));
+		float shade = pow(top / 0.478, 2.2);
+		base = mix(base, dark_floor(dye.rgb * shade, 0.065), wool * dye.a);
+	}
 	vec3 trim = pow(max(v_trim.rgb, 0.0), vec3(2.2));
 	float d = max(UV2.x, 0.0);   // edges sampled outside their triangle can run below zero
 	float tw = v_trim.a * 0.02;

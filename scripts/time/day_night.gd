@@ -110,6 +110,7 @@ var gloom := 0.0
 var _light_energy := 1.25
 var _light_day_color := Color(1, 0.95, 0.86)
 var _lamps: Array = []     # [Light3D, base energy]
+var _stained: Array[ShaderMaterial] = []
 var _rooms: Array = []     # [light inside a town house, base energy, its bedtime]
 var _glows: Array = []     # [ShaderMaterial, base energy, day mult, night mult, is window glass]
 var _seen := {}
@@ -301,6 +302,7 @@ func update_now() -> void:
 	sky_mat.set_shader_parameter("star_amount", float(k.get("stars", 0.0)))
 	sky_mat.set_shader_parameter("star_rotation", h / 24.0 * TAU)
 	var night := maxf(WorldTime.night_amount(h), gloom)
+	RenderingServer.global_shader_parameter_set(&"night_amount", night)   # dark_floor.gdshaderinc: moon_fill
 	sky_mat.set_shader_parameter("moon_amount", maxf(smoothstep(0.15, 0.7, night), smoothstep(0.5, 0.9, gloom)) * smoothstep(-0.08, 0.05, moon.y))
 	sky_mat.set_shader_parameter("cloud_coverage", float(_base.get("cloud_coverage", 0.45)))
 	sky_mat.set_shader_parameter("ground_color", (k["horizon"] as Color).lerp(Color(0.42, 0.5, 0.6), 0.5) * lerpf(1.0, 0.35, night))
@@ -412,6 +414,9 @@ func _collect_glows(g: GeometryInstance3D, windows_only := false) -> void:
 			continue
 		_seen[m] = true
 		var sm := m as ShaderMaterial
+		if sm.shader and sm.shader.resource_path.get_file().begins_with("stained_"):
+			_stained.append(sm)      # the chapel's windows: bright by day only
+			continue
 		var e = sm.get_shader_parameter("emission_energy")
 		var c = sm.get_shader_parameter("emission_color")
 		if not (e is float) or e <= 0.0 or not (c is Color):
@@ -449,6 +454,8 @@ func _update_lamps() -> void:
 			continue
 		var asleep := t > TownHours.scale_of(e[2][0]) and t < TownHours.scale_of(e[2][1])
 		(e[0] as Light3D).light_energy = float(e[1]) * (ASLEEP if asleep else lerpf(1.0, EVENING, night))
+	for sm: ShaderMaterial in _stained:
+		sm.set_shader_parameter("daylight", 1.0 - night)
 	for g in _glows:
 		if g[4]:
 			(g[0] as ShaderMaterial).set_shader_parameter("glass_time", t)

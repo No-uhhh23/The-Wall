@@ -18,7 +18,7 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | Hair, women (all styles) | todo | | |
 | Old people | todo | | |
 | Cloaks and flowing cloth | todo | | |
-| Townspeople as a crowd | fixing | Names unique, small, never overlapping; plain work clothes still to come | |
+| Townspeople as a crowd | fixing | Names unique, small, never overlapping; plain work clothes still to come | good (clothes and beards) |
 | Adventurers beyond the Wall | todo | | |
 
 ## Named people

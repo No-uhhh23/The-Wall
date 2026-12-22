@@ -639,7 +639,9 @@ const CLASS_SKIN := {"shadow": Color(0.95, 0.94, 1.0), "life": Color(0.93, 1.0, 
 
 var _grey := 0.0
 var _lines := 0.0
+const BEARD_SHADE := "res://models/people/beard_shade.res"
 var _stubble := 0.0
+var _cheeks := false      # the beard runs up the cheeks: the skin under it is shaded too
 var _bald := false
 var _bald_mats: Array = []
 var _head_i := -1
@@ -675,6 +677,7 @@ func vary(seed: int, class_id: String) -> void:
 	_grey = smoothstep(42.0, 74.0, years) * rng.randf_range(0.85, 1.0)
 	_lines = smoothstep(38.0, 78.0, years)
 	_stubble = 0.0
+	_cheeks = false
 	if look.sex == "male" and (rng.randf() < 0.45 or years >= 50.0):
 		_stubble = rng.randf_range(0.5, 0.9)
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.85
@@ -713,6 +716,7 @@ func vary(seed: int, class_id: String) -> void:
 			other._grey = _grey
 			other._tint(hair, eyes, skin, class_id)
 	if beard > 0 and ResourceLoader.exists(BEARDS[beard]):
+		_cheeks = beard < 4      # a goatee leaves them bare
 		_stubble = maxf(_stubble, 0.85)   # the skin shows dark between the locks
 		_stubble_col = hair.lerp(Color(0.85, 0.85, 0.86), _grey) * 0.8
 		_wear_hair("Beard", BEARDS[beard], Color(hair.r * 0.86, hair.g * 0.84, hair.b * 0.84))
@@ -758,10 +762,32 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	g.material_override = mat
 	if what == "Beard":
 		g.visibility_range_end = 45.0   # stubble alone from further off
-	(look._bones["head"] as Node3D).add_child(g)
 	if what == "Hair":
 		_grown = g
-	g.transform = _hair_fit(1.045 if what == "Beard" else 1.0)   # a beard stands a little off the jaw
+	_on_skull(g, what == "Beard")
+
+
+## Hangs grown hair or a beard on the model's own head bone. The look's head pivot
+## lies a little off that bone: worn there, they would sit back in the face and
+## slide over it whenever the head turns.
+func _on_skull(g: MeshInstance3D, beard: bool) -> void:
+	if head_box.size.y < 0.05 or _head_i < 0:
+		(look._bones["head"] as Node3D).add_child(g)
+		g.transform = _hair_fit(1.0)
+		return
+	if _skull == null:
+		_skull = BoneAttachment3D.new()
+		_skull.name = "Skull"
+		add_child(_skull)
+		_skull.set_use_external_skeleton(true)
+		_skull.set_external_skeleton(_skull.get_path_to(skel))
+		_skull.bone_name = skel.get_bone_name(_head_i)
+	_skull.add_child(g)
+	var bone := skel.get_bone_global_rest(_head_i)
+	var box := AABB(head_box.position / _scale, head_box.size / _scale)
+	var grow := box.size / HAIR_HEAD.size
+	var fit := Transform3D(Basis.from_scale(grow), box.get_center() - HAIR_HEAD.get_center() * grow)
+	g.transform = bone.affine_inverse() * Transform3D(Basis.IDENTITY, bone.origin + (BEARD_ROOT if beard else HAIR_ROOT)) * fit
 
 
 ## Hair grown for HAIR_HEAD, stretched to the head of the model it is worn on.
@@ -799,6 +825,11 @@ const HOOD_HAIR := "res://models/people/hair_men_undercut.res"
 
 ## The skull tools/sculpt/men_hair.gd grew its hair and beards on (base_male.vrm, model units).
 const HAIR_HEAD := AABB(Vector3(-0.0958, -0.05565, -0.10598), Vector3(0.1916, 0.25117, 0.21847))
+## From the head bone to the point each was grown from. The beard grew off this very
+## face; the hairstyles were judged by eye a little further back and lower.
+const BEARD_ROOT := Vector3(0, 0.0091, 0.0290)
+const HAIR_ROOT := Vector3(0, 0.0010, 0.0211)
+var _skull: BoneAttachment3D
 var _grown: MeshInstance3D
 var _dyed := false   # vary() has given this body its own copies of the hair materials
 
@@ -879,6 +910,8 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 					c.set_shader_parameter("age_lines", _lines)
 					c.set_shader_parameter("stubble", _stubble)
 					c.set_shader_parameter("stubble_color", _stubble_col)
+					if _cheeks:
+						c.set_shader_parameter("beard_shade", load(BEARD_SHADE))
 				if m.resource_name.contains("Body_00_SKIN"):
 					c.set_shader_parameter("suit", 1.0)
 					c.set_shader_parameter("suit_color", SUIT.get(class_id, SUIT["shadow"]))

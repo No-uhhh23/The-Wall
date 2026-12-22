@@ -26,6 +26,7 @@ const LEAF := Color(0.52, 0.60, 0.22)
 const LANTERN := Color(1.0, 0.74, 0.42)
 
 var wave: Unfallen
+var runners: UnfallenRunners
 var rng := RandomNumberGenerator.new()
 var _heights := PackedFloat32Array()
 var _sleepers: Array[Adventurer] = []
@@ -40,6 +41,11 @@ func build() -> void:
 	_light()
 	await _road()
 	await Pace.rest("unfallen: road")
+	runners = UnfallenRunners.new()
+	runners.name = "Runners"
+	runners.wave = wave
+	add_child(runners)
+	await runners.build()
 	await _street()
 	await _houses()
 	await _street_life()
@@ -60,22 +66,18 @@ func _process(delta: float) -> void:
 		_drifting.rotate_y(delta * 0.012)
 
 
-## Torn earth for the underside of the street, with the look of worn ground
-## (the monuments' stone shader, in brown).
+## Torn earth for the underside of the street, and the stones that hang with it.
 func _earth() -> void:
 	if TownMats._cache.has(SOIL):
 		return
 	var m := ShaderMaterial.new()
+	m.shader = load("res://art/shaders/unfallen_soil.gdshader")
+	m.set_shader_parameter("noise_tex", BeyondTerrainTex.noise_texture())
+	TownMats._cache[SOIL] = m
+	m = ShaderMaterial.new()
 	m.shader = load("res://art/shaders/monument.gdshader")
-	m.set_shader_parameter("base", Color(0.40, 0.29, 0.20))
-	m.set_shader_parameter("band", Color(0.29, 0.20, 0.14))
-	m.set_shader_parameter("deep", Color(0.12, 0.08, 0.06))
-	m.set_shader_parameter("dust", Color(0.34, 0.38, 0.20))    # grass where it lies level
-	m.set_shader_parameter("dust_amount", 0.8)
 	m.set_shader_parameter("buried", 0.0)
 	m.set_shader_parameter("bed_size", 0.9)
-	TownMats._cache[SOIL] = m
-	m = m.duplicate()
 	m.set_shader_parameter("base", Color(0.66, 0.57, 0.46))
 	m.set_shader_parameter("band", Color(0.50, 0.42, 0.35))
 	m.set_shader_parameter("deep", Color(0.18, 0.14, 0.12))
@@ -269,48 +271,43 @@ func _street() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 21
 	noise.frequency = 0.09
+	var lump := FastNoiseLite.new()
+	lump.seed = 22
+	lump.frequency = 0.21
+	lump.fractal_octaves = 3
 	var parts := 6      # one mesh for each half turn, so what is out of sight is not drawn
 	var steps := int(R * (A1 - A0) / 0.9)
 	for part in parts:
 		var tm := TownMesh.new()
 		var faces := PackedVector3Array()
 		var last: Array = []
+		var hang: Array = []         # the torn side: places and which way they look
 		for i in range(steps * part / parts, steps * (part + 1) / parts + 1):
 			var a := lerpf(A0, A1, float(i) / steps)
 			var arc := a * R
-			var ends := minf(smoothstep(0.0, 5.0, arc - A0 * R), 1.0)
+			var ends := clampf(smoothstep(0.0, 5.0, arc - A0 * R), 0.0, 1.0)
 			var inn := -HALF + noise.get_noise_2d(arc, 0.0) * 0.8
 			var out := HALF + 0.3 + noise.get_noise_2d(arc, 50.0) * 0.9
-			var deep := (1.3 + 1.6 * absf(noise.get_noise_2d(arc * 0.6, 120.0)) + 0.9 * noise.get_noise_2d(arc * 3.0, 160.0)) * ends + 0.35
-			var ring := [spot(a, inn, -0.12), spot(a, -2.6, 0.0), spot(a, 0.0, 0.07), spot(a, 2.6, 0.0), spot(a, out, -0.10),
-				spot(a, out - 0.5, -deep * 0.55), spot(a, 1.7 + noise.get_noise_2d(arc, 200.0), -deep), spot(a, -1.4 + noise.get_noise_2d(arc, 240.0), -deep * 0.92), spot(a, inn + 0.45, -deep * 0.5)]
+			var ring := [spot(a, inn, -0.12), spot(a, -2.6, 0.0), spot(a, 0.0, 0.07), spot(a, 2.6, 0.0), spot(a, out, -0.10)]
+			var under := _torn(a, inn, out, ends, lump)
 			if not last.is_empty():
-				for k in ring.size():
-					var j := (k + 1) % ring.size()
-					var q := [last[k], last[j], ring[j], ring[k]]
-					var top := k < 4
-					var mat := "cobble" if k in [1, 2] else ("flagstone" if top else "clod")
-					var mid: Vector3 = (q[0] + q[1] + q[2] + q[3]) * 0.25
-					var n: Vector3 = (q[1] - q[0]).cross(q[3] - q[0]).normalized()
-					if n.dot(mid - spot(a, 0.0, -0.7)) < 0.0:
-						n = -n
-					var along := arc - R * (A1 - A0) / steps
+				var along := arc - R * (A1 - A0) / steps
+				for k in 4:
+					var q := [last[k], last[k + 1], ring[k + 1], ring[k]]
 					var uvs := [Vector2(k * 2.0, along), Vector2(k * 2.0 + 2.0, along), Vector2(k * 2.0 + 2.0, arc), Vector2(k * 2.0, arc)]
-					_quad(tm, q, n, mat, uvs, top)
+					tm.quad(q[0], q[1], q[2], q[3], "cobble" if k in [1, 2] else "flagstone", uvs, [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 					for v: int in [0, 1, 2, 0, 2, 3]:
 						faces.append(q[v])
+				# Underneath a head only has to stop somewhere: every third point will do.
+				for k in range(0, UNDER - 1, 3):
+					for v: Vector3 in [hang[-1][k], hang[-1][k + 3], under[k + 3], hang[-1][k], under[k + 3], under[k]]:
+						faces.append(v)
+			hang.append(under)
 			last = ring
 			await Pace.rest("unfallen: street earth")
-		# Stones and roots hang where it tore.
-		for i in 15:
-			var a := lerpf(A0, A1, (part + rng.randf()) / parts)
-			if a < A0 + 0.35:
-				continue
-			TownProps.boulder(tm, spot(a, rng.randf_range(-3.0, 3.4), rng.randf_range(-2.0, -1.0)), Vector3(1, 0.7, 1.3) * (0.3 + 1.5 * pow(rng.randf(), 2.5)), rng.randi(), "stone_warm" if rng.randf() < 0.6 else ROCK)
-			var from := spot(a + 0.05, rng.randf_range(-3.0, 3.0), -1.0)
-			var sway := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1))
-			tm.tube([from, from + sway * 0.4 + Vector3(0, -1.3, 0), from + sway * 1.3 + Vector3(0, -2.2 - rng.randf() * 1.6, 0)], [0.09, 0.055, 0.012], "bark", 5)
-			await Pace.rest("unfallen: street stone")
+		_skin(tm, hang)
+		await Pace.rest("unfallen: street skin")
+		await _hanging(tm, part, parts, steps)
 		var shape := ConcavePolygonShape3D.new()
 		shape.backface_collision = true
 		shape.set_faces(faces)
@@ -319,11 +316,101 @@ func _street() -> void:
 		await Pace.rest("unfallen: street")
 
 
-func _quad(tm: TownMesh, q: Array, n: Vector3, mat: String, uvs: Array, smooth: bool) -> void:
-	if mat == "clod":
-		tm.quad(q[0], q[1], q[2], q[3], SOIL, uvs, [n, n, n, n])
-	else:
-		tm.quad(q[0], q[1], q[2], q[3], mat, uvs, [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP] if smooth else [n, n, n, n])
+## One slice through the earth under the paving, from the outer edge round to
+## the inner: cut back under the stones, then in lumps and hollows.
+const UNDER := 13
+
+func _torn(a: float, inn: float, out: float, ends: float, lump: FastNoiseLite) -> Array:
+	var pts: Array = []
+	var arc := a * R
+	var deep := (1.7 + 1.5 * absf(lump.get_noise_2d(arc * 0.25, 120.0))) * ends + 0.3
+	for k in UNDER:
+		var u := float(k) / (UNDER - 1)
+		var side := lerpf(out, inn, u)
+		var down := pow(sin(PI * u), 0.55) * deep
+		if k == 0 or k == UNDER - 1:
+			pts.append(spot(a, side - signf(side) * 0.10, -0.13))
+			continue
+		if k == 1 or k == UNDER - 2:
+			side = (out if k == 1 else inn) - signf(side) * 0.55      # the paving stands out over it
+			down = 0.42
+		var n := lump.get_noise_3d(arc, side * 1.3, 0.0)
+		var clods := absf(lump.get_noise_3d(arc * 2.7, side * 2.7, 40.0))
+		down += (n * 1.9 + clods * 1.3 - 0.35) * smoothstep(0.0, 0.25, minf(u, 1.0 - u)) * ends
+		pts.append(spot(a, side + lump.get_noise_3d(arc * 1.9, side, 80.0) * 0.5, -maxf(down, 0.30)))
+	return pts
+
+
+func _skin(tm: TownMesh, rows: Array) -> void:
+	var nrm: Array = []
+	for i in rows.size():
+		var line: Array = []
+		for k in UNDER:
+			var du: Vector3 = rows[mini(i + 1, rows.size() - 1)][k] - rows[maxi(i - 1, 0)][k]
+			var dv: Vector3 = rows[i][mini(k + 1, UNDER - 1)] - rows[i][maxi(k - 1, 0)]
+			line.append(dv.cross(du).normalized())
+		nrm.append(line)
+	if (nrm[rows.size() / 2][UNDER / 2] as Vector3).y > 0.0:
+		for line: Array in nrm:
+			for k in UNDER:
+				line[k] = -line[k]
+	for i in rows.size() - 1:
+		for k in UNDER - 1:
+			tm.quad(rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k], SOIL, [Vector2.ZERO, Vector2.RIGHT, Vector2.ONE, Vector2.DOWN],
+				[nrm[i][k], nrm[i][k + 1], nrm[i + 1][k + 1], nrm[i + 1][k]])
+
+
+## What sticks out of the torn side: paving broken off along the edges, stones, roots.
+func _hanging(tm: TownMesh, part: int, parts: int, steps: int) -> void:
+	var edge := FastNoiseLite.new()     # the same edges as in _street()
+	edge.seed = 21
+	edge.frequency = 0.09
+	var i := steps * part / parts
+	while i < steps * (part + 1) / parts:
+		var a := lerpf(A0, A1, float(i) / steps)
+		var level := 1.0 if absf(height(a + 0.03) - height(a - 0.03)) < 0.01 else 0.0
+		for side: float in [-1.0, 1.0]:
+			if rng.randf() < (0.30 if side > 0.0 and level > 0.0 else 0.62):
+				var brink := (-HALF + edge.get_noise_2d(a * R, 0.0) * 0.8) if side < 0.0 else (HALF + 0.3 + edge.get_noise_2d(a * R, 50.0) * 0.9)
+				var wide := rng.randf_range(0.5, 1.0)
+				tm.box(spot(a, brink + side * rng.randf_range(-0.28, 0.10), -0.17 - rng.randf() * 0.05), Vector3(wide, rng.randf_range(0.10, 0.17), rng.randf_range(0.55, 1.0)), "flagstone",
+					Vector3(rng.randf_range(-3, 3), -rad_to_deg(a) + rng.randf_range(-20, 20), -side * rng.randf_range(1.0, 13.0)), false)
+		i += 1
+		await Pace.rest("unfallen: street edge")
+	for n in 22:
+		var a := lerpf(A0, A1, (part + rng.randf()) / parts)
+		if a < A0 + 0.35:
+			continue
+		var big := pow(rng.randf(), 2.5)
+		TownProps.boulder(tm, spot(a, rng.randf_range(-3.0, 3.4), rng.randf_range(-2.3, -1.2) - big * 0.7), Vector3(1, 0.7, 1.2) * (0.22 + 1.1 * big), rng.randi(), "stone_warm" if rng.randf() < 0.6 else ROCK)
+		await Pace.rest("unfallen: street stone")
+	for n in 20:
+		var a := lerpf(A0, A1, (part + rng.randf()) / parts)
+		if a >= A0 + 0.35:
+			_roots(tm, spot(a, rng.randf_range(-3.2, 3.4), -0.9), rng.randf_range(0.5, 1.25))
+		await Pace.rest("unfallen: street root")
+
+
+## A bundle of torn roots: a stout one that forks, and thin ones round it.
+func _roots(tm: TownMesh, from: Vector3, size: float) -> void:
+	var lean := Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * 0.9
+	for k in rng.randi_range(3, 6):
+		var stout := k == 0
+		var long := (rng.randf_range(2.8, 4.6) if stout else rng.randf_range(1.4, 3.6)) * size
+		var way := lean + Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * 0.8
+		var at := from + Vector3(rng.randf_range(-0.4, 0.4), 0, rng.randf_range(-0.4, 0.4)) * size
+		var pts: Array = [at]
+		var radii: Array = [(0.13 if stout else 0.05) * size]
+		var bends := 5
+		for b in bends:
+			way += Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)) * 0.55
+			at += (Vector3(0, -1, 0) + way * 0.38) * long / bends
+			pts.append(at)
+			radii.append(maxf(float(radii[0]) * (1.0 - float(b + 1) / bends), 0.006))
+			if stout and b in [1, 2, 3]:
+				var off := Vector3(rng.randf_range(-1, 1), -0.9, rng.randf_range(-1, 1)) * long * 0.22
+				tm.tube([at, at + off * 0.6, at + off * 1.3 + Vector3(0, -0.2, 0)], [float(radii[-1]) * 0.7, float(radii[-1]) * 0.4, 0.005], "bark", 4)
+		tm.tube(pts, radii, "bark", 6 if stout else 4)
 
 
 ## [level place, name, spec]. Every one can be entered, and every one has something in it.
@@ -359,7 +446,8 @@ func _houses() -> void:
 		await Pace.rest("unfallen: clump")
 		for k in 7:
 			var from := spot(a, out, -5.0) + Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-3, 3))
-			tm.tube([from, from + Vector3(rng.randf_range(-1, 1), -2.5, rng.randf_range(-1, 1)), from + Vector3(rng.randf_range(-2, 2), -5.0 - rng.randf() * 2.0, rng.randf_range(-2, 2))], [0.13, 0.07, 0.015], "bark", 5)
+			_roots(tm, from, rng.randf_range(1.1, 1.7))
+			await Pace.rest("unfallen: clump root")
 		tm.commit(self, String(s[1]) + "Ground")
 		await Pace.rest("unfallen: clump commit")
 		if s[1] == "Tipped":

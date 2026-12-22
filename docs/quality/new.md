@@ -31,54 +31,62 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The Held Breath (standing lightning) | done | 44 draws, 75k triangles before the finer bolt | good |
 | The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles | good |
 | The Procession (lanterns) | done | 36 draws, 6k triangles; night only | good |
+| The Swing | done | 58 draws, 52k triangles | good, after a second look |
+| The Unfalling (leaves that rise) | done | 83 draws, 94k triangles before roots and grass on the stones | good |
+| The Company (only in the reflection) | done | 47 draws, 141k triangles | good |
+| The Shadow of the House | done | 52 draws, 11k triangles | good |
+| The Last of the Daylight | done | 84 draws, 95k triangles | good |
+| The Fire Somebody Left (eyes) | done | 87 draws, 56k triangles | good |
+| The Audience (chairs facing the sea) | done | 49 draws, 79k triangles | good |
+| The Same Letter (bottles) | done | 18 draws, 49k triangles | good |
 
 ## The Unfallen
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; next: white lip, spray, rounder drops, left end |
-| the road and the ones who ran | done | shadows step nearer once a day | next: real bodies for the nearest |
-| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | next: torn earth under the street |
+| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; wriggling lines on its back fixed |
+| the road and the ones who ran | done | shadows step nearer once a day | good; the nearest are real bodies |
+| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | good |
 | the stone palm and the sleepers | done | sleepers only drawn within 70 m | |
 | the ride up and the crest | done | 450 draws on top | |
 | the drops at the south door | done | nine, each holds something else | |
 | seven keepsakes with icons | done | | |
 
-## Town 1
+## Town 1: Candlewake
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
+| outline and setting | done | kilns round the Long Candle, in the Ashen Reach | good |
+| houses outside | done | 8 homes and 6 public houses, two walled up | good; left: vary the paving stones |
+| houses inside | done | tavern, Wakehouse, chapel, chandlery, Kiln & Tongs, heart of the candle | |
+| people | done | 8 by name, 13 about by day, 9 by night; tested in tests/town_life_test.gd | good; more of them, busy |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 245 draws, 1.8M triangles for the town at its worst view | good |
 
-## Town 2
-
-| Asset | State | Checker's note | Critic |
-|---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
-
-## Town 3
+## Town 2: Stillreed
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| outline and setting | todo | | |
-| houses outside | todo | | |
-| houses inside | todo | | |
-| people | todo | | |
-| questline | todo | | |
-| armour and rewards | todo | | |
-| night | todo | | |
+| outline and setting | done | woven houses round the Bell Pool, in the Mirefen | good |
+| houses outside | done | 5 homes, Loom Hall, Eel House, inn, two shops, belfry | good; left: lamp jars burn out white up close |
+| houses inside | done | Loom Hall, Eel House, inn, two shops | |
+| people | done | 8 by name, 12 about by day, 3 by night | good; more of them, busy |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 285 draws, 2.4M triangles at its worst view | good |
+
+## Town 3: Nevertide
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outline and setting | done | ten hulls round the Sand Ring, in the northern desert | good |
+| houses outside | done | flagship, inn, three shops, slip, lighthouse, crew ships | good; left: sand still bare in the middle |
+| houses inside | done | cabin, inn, three shops, lighthouse stair | |
+| people | done | 8 by name, 8 about by day, none on the sand by night | good; more of them, busy |
+| questline | todo | quests thread | |
+| armour and rewards | todo | quests thread | good; small fixes sent |
+| night | done | about 270 draws, 1.4M triangles at its worst view | good |
 
 ## Fixes already running
 

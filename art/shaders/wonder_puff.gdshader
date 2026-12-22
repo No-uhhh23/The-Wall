@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 uniform float day = 1.0;
+uniform vec3 tint = vec3(1.0);
 varying vec3 v_c;
 
 void vertex() {
@@ -18,6 +19,6 @@ void fragment() {
 	float near = smoothstep(1.0, 7.0, length(VERTEX));            // it thins as you put your head in it
 	float top = clamp(0.5 - p.y * 0.9 + (v_c.z - 0.5) * 0.7 + (n - 0.5) * 0.6, 0.0, 1.0);
 	vec3 lit = mix(vec3(0.27, 0.285, 0.33), vec3(0.86, 0.87, 0.90), top * top);
-	ALBEDO = lit * mix(vec3(0.060, 0.075, 0.12), vec3(1.0), day);
+	ALBEDO = lit * tint * mix(vec3(0.060, 0.075, 0.12), vec3(1.0), day);
 	ALPHA = smoothstep(0.95, 0.25, d) * 0.62 * near;
 }
