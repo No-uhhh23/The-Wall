@@ -196,6 +196,7 @@ void tp_clover(inout vec3 c, inout float hgt, vec2 xz, vec2 dx, vec2 dy, float r
 		Bit b = tp_bit(xz, CELLS[k], TURNS[k], 0.42, 0.98);
 		float thick = sn_fbm(b.mid * 0.22 + 60.0) + (sn_noise(b.mid * 1.35 + 31.0) - 0.5) * 0.42 + (sn_noise(b.mid * 4.7) - 0.5) * 0.16;
 		thick = smoothstep(0.58, 0.76, thick) * room;
+		thick *= mix(0.12, 1.0, smoothstep(0.36, 0.60, sn_noise(b.mid * 2.4 + 77.0)));      // grass breaks through the mat
 		if (fract(b.h.z * 5.3 + b.h.y) > thick * (k == 0 ? 0.55 : 0.8)) {
 			continue;
 		}
