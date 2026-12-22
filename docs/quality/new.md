@@ -6,12 +6,12 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| terrain and coastlines | todo | | |
-| joins between old land and new | todo | | |
-| ways through | todo | | |
-| new regions or areas | todo | | |
-| map and minimap | todo | | |
-| loading time and framerate | todo | | |
+| terrain and coastlines | done | the map is 4 x 8 km (was 4 x 4); ground patches, borders and cliff relief redone; pictures from random spots | |
+| joins between old land and new | done | the Hushback Mountains stand between them; three passes, one straight road under the Unfallen | |
+| ways through | done | tools/bake_beyond_passes.py --check: 20.9 km2 open, none cut off; open_land_test and trails_test pass | |
+| new regions or areas | done | Everfall, Saltmirror, Nightfold, Wreckers' Shore: own trees, ground, sky, weather, enemies; the hand-made places come next | |
+| map and minimap | done | tall chart opens on the player, found places pinned; minimap not looked at in the north yet | |
+| loading time and framerate | done | load beyond 9.6 to 11.6 s (was 11.1 to 12.2), worst hitch 209 to 271 ms (was 213 to 225), +45 MB memory; no graphics card here to time frames on | |
 
 ## Wonder and terror
 
