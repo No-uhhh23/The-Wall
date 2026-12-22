@@ -36,7 +36,7 @@ const DENSITY := {
 	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.022, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
 	BeyondWorldGen.Biome.EVERFALL: {Kind.BROADLEAF: 0.17, Kind.PINE: 0.012, Kind.SHRUB: 0.05, Kind.LOG: 0.009, Kind.BOULDER: 0.005},
-	BeyondWorldGen.Biome.SALTMIRROR: {Kind.SALT: 0.012, Kind.BONES: 0.0007, Kind.BOULDER: 0.0012},
+	BeyondWorldGen.Biome.SALTMIRROR: {Kind.SALT: 0.021, Kind.BONES: 0.0007, Kind.BOULDER: 0.0012},
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
 	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
 }
@@ -125,7 +125,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 9
+const PLAN_VERSION := 10
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -175,6 +175,7 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 							if gen.biome_at(at.x, at.y) == b:
 								_place(rng, kind, b, at.x, at.y, cell, rng.randf_range(0.18, 0.5))
 					break
+	_fallen_rock(origin, cell)
 	return cell
 
 
@@ -221,6 +222,23 @@ func _build_cell(cell: Dictionary) -> void:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 		instance_count += list.size()
+
+
+## Rock that has come down lies along the foot of every high steep face.
+func _fallen_rock(origin: Vector2, cell: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(origin.x) * 73856093 ^ int(origin.y) * 19349663
+	for k in int(CELL * CELL / 420.0):
+		var x := origin.x + rng.randf() * CELL
+		var z := origin.y + rng.randf() * CELL
+		var y := gen.height_at(x, z)
+		var nrm := gen.normal_at(x, z)
+		if y < 2.0 or nrm.y < 0.66 or nrm.y > 0.995:
+			continue
+		var up := Vector2(-nrm.x, -nrm.z).normalized() * 22.0
+		if gen.height_at(x + up.x, z + up.y) - y < 19.0:
+			continue
+		_place(rng, Kind.BOULDER, gen.biome_at(x, z), x, z, cell)
 
 
 ## Would something this wide lie across a trail? The mask itself only knows the
@@ -734,6 +752,7 @@ func _make_north_meshes() -> void:
 	var chimneys := []
 	for k in 5:
 		chimneys.append(BeyondNorthShapes.salt_chimney(330 + k, salt))
+		chimneys.append(BeyondNorthShapes.salt_plates(360 + k, salt))
 		await Pace.rest("scatter: salt")
 	_meshes[Kind.SALT] = chimneys
 	var stacks := []
