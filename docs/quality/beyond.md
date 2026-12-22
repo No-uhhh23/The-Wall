@@ -6,31 +6,31 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ruins of Caer Vel | todo | | |
-| Hollowmere Keep | todo | | |
-| Duskhold | todo | | |
-| Thornwatch | todo | | |
-| Frostfang Citadel | todo | | |
-| Sunscar Bastion | todo | | |
+| Ruins of Caer Vel | todo | | good by day; dark windows and gate at night |
+| Hollowmere Keep | todo | | good by day; dark windows and gate at night; stones too contrasty |
+| Duskhold | todo | | good, day and night |
+| Thornwatch | todo | | good by day; dark windows and gate at night; stones too contrasty |
+| Frostfang Citadel | todo | | good by day; dark windows and gate at night |
+| Sunscar Bastion | todo | | good by day; dark windows and gate at night |
 | Castle rooms, chapel and crypts | todo | | |
 
 ## Landmarks
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Beacon of Aster | todo | | |
-| The Elder Tree | todo | | |
-| The Drowned Temple | todo | | |
-| The Geode Crown | todo | | |
-| The Ember Forge | todo | | |
-| The Sunken Colossus | todo | | |
-| The Frozen Falls | todo | | |
+| Beacon of Aster | todo | | fix: flat panes close up, cut into the grass |
+| The Elder Tree | todo | | good |
+| The Drowned Temple | todo | | good |
+| The Geode Crown | todo | | good; floor edge cut off |
+| The Ember Forge | todo | | good |
+| The Sunken Colossus | todo | | good |
+| The Frozen Falls | todo | | good |
 | The Giant's Stair | todo | | |
-| Millbrook | todo | | |
-| The Sunscar Arch | todo | | |
-| Titan's Ribs | todo | | |
-| The Old Circle | todo | | |
-| The Watchers | todo | | |
+| Millbrook | todo | | houses good; fix: bare lawn, no paths |
+| The Sunscar Arch | todo | | good from afar |
+| Titan's Ribs | todo | | good; bare lawn |
+| The Old Circle | todo | | stones good; fix: bare lawn |
+| The Watchers | todo | | good |
 | The Wall seen from beyond | review | broken crags, storm, dark at night | good; storm band too flat by day |
 
 ## Small places
@@ -47,7 +47,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | dig site | review | modelled anew, every one different, holds finds | good |
 | stilt hut | review | modelled anew, every one different, holds finds | good |
 | way-back gates and courts | todo | | |
-| trails, signs and trail props | todo | | |
+| trails, signs and trail props | todo | | good |
 | monuments and fallen giants | todo | | |
 | floating islands | todo | | |
 | loot satchels and caches | review | 15 kinds of small finds; no place empty | |
@@ -128,24 +128,24 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
 | hedge king barrow | todo | | |
-| shepherds tithe | todo | | |
+| shepherds tithe | todo | | good |
 | lantern hollow | todo | | |
 | hermit root cellar | todo | | |
 | whispering icefall | todo | | |
 | sleeping thane | todo | | |
 | sundial of kesh | todo | | |
-| vulture spire | todo | | |
+| vulture spire | todo | | good |
 | bellwater chapel | todo | | |
 | bog witch stash | todo | | |
 | cinder runes | todo | | |
 | obsidian mirror | todo | | |
 | prism choir | todo | | |
 | glasswind perch | todo | | |
-| cairn nine horns | todo | | |
+| cairn nine horns | todo | | good; horns flat white |
 | stonehorn delve | todo | | |
 | wardens vault | todo | | |
 | weir hollow | todo | | |
-| foxglove den | todo | | |
+| foxglove den | todo | | good |
 | weavers larder | todo | | |
 | rootbound shrine | todo | | |
 | frostbitten den | todo | | |
@@ -153,7 +153,7 @@ Checked by: **Update every outdated structure beyond**. How to fill this in: [RE
 | tomb robbers hole | todo | | |
 | basilisk burrow | todo | | |
 | drowned crypt | todo | | |
-| lurkers gullet | todo | | |
+| lurkers gullet | todo | | good |
 | smothered forge | todo | | |
 | ember hermitage | todo | | |
 | geode heart | todo | | |
