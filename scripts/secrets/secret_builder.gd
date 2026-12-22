@@ -1388,8 +1388,8 @@ func _moonstone() -> void:
 	tm.push(Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12)), Vector3(0, 0, 0)))
 	tm.box(Vector3(0, 0.5, 0), Vector3(1.8, 1.1, 0.5), "stone_big")
 	tm.pop()
-	tm.blob(Vector3(0.9, 0.2, 0.3), Vector3(0.5, 0.3, 0.4), "stone_big", 6, 3)
-	tm.blob(Vector3(-0.7, 0.15, 0.5), Vector3(0.3, 0.2, 0.3), "ivy", 6, 3)
+	SecretShapes.stones(root, [[Vector3(1.0, 0.1, 0.35), Vector3(0.5, 0.34, 0.42), BeyondRocks.Cut.WORN], [Vector3(-1.05, 0.05, 0.1), Vector3(0.34, 0.22, 0.3), BeyondRocks.Cut.WORN]], rng)
+	tm.herb("bush", Vector3(-0.8, 0, 0.5), 0.5, 0.7)
 	anchors["face"] = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-12)), Vector3(0, 0.55, 0.26))
 	anchors["inner"] = Vector3.ZERO
 	anchors["approach"] = Vector3(0, 0, 4.0)

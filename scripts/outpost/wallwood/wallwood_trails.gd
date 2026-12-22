@@ -352,14 +352,11 @@ func _island(tm: TownMesh, c: Vector2, ti: int) -> void:
 			tm.add_shape(_cyl(1.5, 2.4), Transform3D(Basis(), p + Vector3(0, 1.2, 0)))
 		1:
 			# an old hollow stump crowned with glowing mushrooms
-			tm.lathe(p, [Vector2(1.25, 0), Vector2(1.0, 0.4), Vector2(0.9, 1.4), Vector2(0.95, 1.6), Vector2(0.7, 1.5), Vector2(0.6, 0.6)], 10, "bark")
+			SecretShapes.stump(tm, p, 1.0, 1.55, _rng, func(_x: float, _z: float) -> float: return p.y)
 			for k in 7:
 				var a := TAU * k / 7.0 + ti
 				var q := p + Vector3(cos(a) * 0.85, 1.45 + sin(a * 3.0) * 0.08, sin(a) * 0.85)
 				TownProps.mushroom(tm, q, 0.2 + 0.12 * absf(sin(a * 2.3)), _rng, true)
-			for k in 4:
-				var a := TAU * k / 4.0 + 0.4
-				tm.tube([p + Vector3(cos(a) * 0.9, 0.3, sin(a) * 0.9), p + Vector3(cos(a) * 1.7, 0.05, sin(a) * 1.7)], [0.25, 0.08], "bark", 6)
 			tm.add_shape(_cyl(1.2, 1.6), Transform3D(Basis(), p + Vector3(0, 0.8, 0)))
 		2:
 			# a tiny shrine: stacked stones, a little roof, a candle that never goes out

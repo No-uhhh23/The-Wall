@@ -470,6 +470,7 @@ static func lava_vent(seed_value: int, mat: Material) -> ArrayMesh:
 					y = lerpf(y, minf(y, rim - 0.75), run)       # the breach in the lip
 				heat = maxf(heat, run * lerpf(1.0, 0.55, smoothstep(5.0, 9.6, q)))
 				flow = maxf(flow, run)
+			y -= 4.5 * pow(clampf((q / 10.25 - 0.88) / 0.12, 0.0, 1.0), 1.5)      # the hem dives under, whatever the ground does
 			pts.append(Vector3(d.x * rho, y, d.y * rho))
 			cols.append(Color(heat, clampf(q / 10.2, 0, 1), flow, 1.0))
 	var idx := PackedInt32Array()
