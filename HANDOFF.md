@@ -3213,6 +3213,9 @@ seen once in `playthrough_test` right after 30 s in the outpost; 23 crossings an
   each collision shape was built with (`TownMesh.add_shape(shape, xf, mat)`, `OutpostKit`: pass the
   material key, or "=bridge" to name a sound outright), then the painted ground. A new material key
   needs a word in `WORDS` only if its name does not say it. Check: `tests/footsteps_test.gd` (~50 s).
+- Loudness as heard from the camera (A-weighted, loudest 0.1 s, Dec 22, Noah: water too loud): steps
+  -37 to -32, water steps -34 to -30, wading and strokes -32 to -28, hooves -33 to -29, jumping in -27
+  to -21, monsters' calls -21, music -30 to -25, blows -20 to -11. `WaterSfx.EVEN` makes water sounds comparable.
 - In water `WaterWorld` plays the steps (`audio/water/step_*`, `wade_*`), `footsteps.gd` stays silent.
 - `footsteps.gd`: in time with `CharacterLook._phase`; you plus the four nearest people.
   `surface_under()` picks the ground from the biome or the collider's path.

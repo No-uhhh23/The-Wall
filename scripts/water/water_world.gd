@@ -378,7 +378,7 @@ func _step(w: Wader, dt: float) -> void:
 		w.under = false
 		_ring(pos, 0.5)
 		_spray(pos, level, w.radius, 0.45)
-		_say("surface", w, 0.0)
+		_say("surface", w, -3.0)
 		event.emit(&"surface", w.body, _on(pos, level), 0.5)
 	if w.under:
 		return
@@ -401,7 +401,7 @@ func _step(w: Wader, dt: float) -> void:
 			var hand := pos + ahead * 0.45 + side * 0.35
 			_ring(hand, 0.24 + power * 0.25)
 			_spray(hand, level, 0.15, 0.14 + power * 0.3)
-			_say("stroke", w, -5.0 + power * 5.0)
+			_say("stroke", w, -10.0 + power * 5.5)
 			event.emit(&"stroke", w.body, _on(hand, level), power)
 		return
 	var stride := (1.2 + hs * 0.14) if big else (0.75 + hs * 0.1)
@@ -413,13 +413,13 @@ func _step(w: Wader, dt: float) -> void:
 	if depth < minf(w.height * 0.22, 0.6):
 		_ring(at, 0.12 + power * 0.3 + (0.08 if big else 0.0))
 		_spray(at, level, 0.1 + w.radius * 0.3, 0.12 + power * 0.5)
-		_say("step", w, -9.0 + power * 8.0)
+		_say("step", w, -15.5 + power * 9.0 + (3.0 if big else 0.0))
 		event.emit(&"step", w.body, _on(at, level), power)
 	else:
 		_ring(at, 0.2 + power * 0.35)
 		if hs > 2.5:
 			_spray(pos + ahead * w.radius, level, w.radius, 0.15 + power * 0.5)
-		_say("wade", w, -7.0 + power * 7.0)
+		_say("wade", w, -13.5 + power * 9.0 + (2.0 if big else 0.0))
 		event.emit(&"wade", w.body, _on(at, level), power)
 
 
@@ -433,12 +433,12 @@ func _enter(w: Wader, fall: float) -> void:
 	var s := 0.0
 	if fall < 2.2:
 		_ring(w.cur, 0.2)
-		_say("step", w, -8.0)
+		_say("step", w, -12.0)
 	else:
 		s = clampf((fall - 1.2) / 10.0, 0.0, 1.0)
 		_ring(w.cur, (0.35 + s * 0.65) * clampf(w.radius / 0.3, 0.8, 1.4))
 		_spray(w.cur, w.level, w.radius * (1.0 + s), 0.35 + s * 0.65, s > 0.25)
-		_say("plunge" if s > 0.3 else "splash", w, -6.0 + s * 8.0)
+		_say("plunge" if s > 0.3 else "splash", w, -4.5 + s * 6.5)
 	event.emit(&"enter", w.body, _on(w.cur, w.level), s)
 
 
@@ -451,7 +451,7 @@ func _leave(w: Wader, rise: float) -> void:
 		_ring(w.cur, 0.2 + s * 0.4)
 		if rise > 1.5:
 			_spray(w.cur, w.level, w.radius, 0.2 + s * 0.4)
-		_say("surface", w, -8.0 + s * 6.0)
+		_say("surface", w, -8.0 + s * 3.0)
 		w.pause = 0.0
 		_start_drip(w)
 	event.emit(&"exit", w.body, _on(w.cur, w.level), w.soak)
@@ -490,7 +490,7 @@ func _shot(from: Vector3, to: Vector3, kind: String) -> void:
 	var s := 0.75 if magic else 0.32
 	_ring(at, s)
 	_spray(at, level, 0.12, s, magic)
-	_voice("splash" if magic else "plop", at, 0.0 if magic else -3.0)
+	_voice("splash" if magic else "plop", at, 3.0 if magic else -4.5)
 	event.emit(&"impact", null, at, s)
 
 
@@ -506,7 +506,7 @@ func surge(at: Vector3, strength: float) -> void:
 		return
 	_ring(at, strength)
 	_spray(at, level, 0.5, strength, true)
-	_voice("splash", _on(at, level), -10.0)
+	_voice("splash", _on(at, level), -7.5)
 
 
 # ----------------------------------------------------------------- the surface
@@ -815,7 +815,7 @@ func _dripping(w: Wader, dt: float) -> void:
 	if beat:
 		w.pause = randf_range(0.18, 0.5)
 		if w.kind == PLAYER or randf() < 0.3:
-			_voice("drip", w.cur, -16.0)
+			_voice("drip", w.cur, -14.0)
 	if w.drip_fx >= 0:
 		var c := _drips[w.drip_fx]
 		var h := w.height * (0.35 + 0.3 * w.soak)
@@ -833,6 +833,8 @@ func _stop_drip(w: Wader) -> void:
 		w.drip_fx = -1
 
 
+## db: as for a footstep (Sfx.EVEN). A jog on grass is about -10 in these terms, a
+## sword hit about +13: a splash belongs between them, nearer the feet.
 func _say(sound: String, w: Wader, db: float) -> void:
 	if w.kind != PLAYER:
 		if w.cur.distance_squared_to(_eye) > 30.0 * 30.0:
@@ -853,6 +855,6 @@ func _voice(sound: String, at: Vector3, db: float, pitch := 1.0) -> void:
 			break
 	p.stream = s
 	p.global_position = at
-	p.volume_db = db
+	p.volume_db = db + float(Sfx.EVEN.get(sound, 0.0))
 	p.pitch_scale = pitch * randf_range(0.92, 1.08)
 	p.play()
