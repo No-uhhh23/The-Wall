@@ -665,6 +665,96 @@ class Builder:
 			var p := cen + Vector3(cos(a) * 0.38, sin(a) * 0.42, 0)
 			put(cyl(0.0, 0.05, 0.22, 10), m1("gloss"), p + Vector3(0, -0.12, 0), Vector3(PI, 0, (i - 2) * 0.2))
 
+	## A light that keeps its colour in a picture (mg() burns out to white).
+	func soft() -> Material:
+		return LootModels.mat(g, "gem")
+
+	## A cord of plaited reed and a bead of blown glass with a light asleep in it.
+	func s_keptglow() -> void:
+		for i in 34:
+			var a := -PI * 0.42 + PI * 1.84 * i / 33.0
+			var out := 0.018 * (1.0 if i % 2 == 0 else -1.0)
+			put(sph(0.030, 10), m1("matte") if i % 2 == 0 else m2("matte"), Vector3(cos(a) * (0.36 + out), 0.42 + sin(a) * (0.40 + out), 0), Vector3(0, 0, a), Vector3(0.8, 1.4, 0.8))
+		var c := Vector3(0, -0.20, 0)
+		put(sph(0.25, 28), LootModels.mat(Color("#2f5a48"), "gem"), c, Vector3.ZERO, Vector3(1.0, 1.12, 0.8))
+		# The light: a small curled thing with frills, not quite asleep.
+		for i in 9:
+			var a := 0.5 + i * 0.55
+			put(sph(0.052 - i * 0.0035, 10), soft(), c + Vector3(cos(a) * 0.105, sin(a) * 0.105 - 0.01, 0.185))
+		for k: float in [-0.5, 0.0, 0.5]:
+			put(sph(0.016, 8), soft(), c + Vector3(0.115 + 0.03 * cos(k), 0.075 + 0.05 * sin(k) + 0.02, 0.19), Vector3(0, 0, k), Vector3(3.0, 0.7, 0.7))
+		put(sph(0.035, 10), LootModels.mat(Color("#e8fff0"), "gem"), c + Vector3(-0.12, 0.14, 0.15), Vector3(0, 0, 0.7), Vector3(1.6, 0.6, 0.4))
+		# Reeds bound over its shoulders, a knot on top, two blades hanging.
+		put(cyl(0.075, 0.14, 0.10, 16), m1("matte"), c + Vector3(0, 0.28, 0))
+		for i in 4:
+			put(torus(0.070 + i * 0.014, 0.100 + i * 0.014, 20), m2("matte") if i % 2 == 1 else m1("matte"), c + Vector3(0, 0.325 - i * 0.026, 0))
+		for i in 8:
+			var a := TAU * i / 8.0
+			put(cyl(0.010, 0.016, 0.22, 6), m1("matte"), c + Vector3(cos(a) * 0.185, 0.16, sin(a) * 0.15), Vector3(-sin(a) * 0.45, 0, cos(a) * 0.62))
+		for s: float in [-1.0, 1.0]:
+			put(cyl(0.0, 0.022, 0.32, 5), m2("matte"), c + Vector3(s * 0.19, 0.12, 0.13), Vector3(0.1, 0, PI + s * 0.28), Vector3(1, 1, 0.3))
+
+	## The last inch of a very old candle in a cage of black iron, on a chain.
+	func s_candleend() -> void:
+		var iron := m2("metal")
+		for i in 24:
+			var a := -PI * 0.38 + PI * 1.76 * i / 23.0
+			put(torus(0.018, 0.034, 12), iron, Vector3(cos(a) * 0.36, 0.46 + sin(a) * 0.40, 0), Vector3(PI / 2 if i % 2 == 0 else 0.0, 0, a))
+		var c := Vector3(0, -0.36, 0)
+		put(cyl(0.26, 0.20, 0.05, 24), iron, c)
+		put(torus(0.24, 0.285), LootModels.mat(Color("#b08a3e"), "metal"), c + Vector3(0, 0.03, 0))
+		put(cyl(0.05, 0.0, 0.10, 8), iron, c + Vector3(0, -0.07, 0), Vector3.ZERO)
+		put(cyl(0.135, 0.165, 0.22, 20), m1("gloss"), c + Vector3(0, 0.13, 0))
+		put(torus(0.085, 0.145, 20), m1("gloss"), c + Vector3(0, 0.235, 0))
+		for i in 7:
+			var a := i * 0.93
+			var l: float = [0.16, 0.09, 0.19, 0.12, 0.17, 0.07, 0.14][i]
+			put(cyl(0.020, 0.026, l, 8), m1("gloss"), c + Vector3(cos(a) * 0.150, 0.235 - l * 0.5, sin(a) * 0.150))
+			put(sph(0.032, 10), m1("gloss"), c + Vector3(cos(a) * 0.153, 0.235 - l, sin(a) * 0.153))
+		put(cyl(0.012, 0.014, 0.07, 6), LootModels.mat(Color("#1a1418"), "matte"), c + Vector3(0, 0.27, 0))
+		put(sph(0.055, 14), soft(), c + Vector3(0, 0.335, 0), Vector3.ZERO, Vector3(0.85, 1.25, 0.85))
+		put(cyl(0.0, 0.045, 0.13, 14), soft(), c + Vector3(0, 0.425, 0))
+		# The cage closes over it like the snuffers of the town.
+		for i in 6:
+			var a := TAU * i / 6.0 + 0.26
+			var p := Vector3(cos(a), 0, sin(a))
+			for k in 6:
+				var t0 := k / 6.0
+				var t1 := (k + 1) / 6.0
+				var q0 := c + p * (0.262 * cos(t0 * PI * 0.44)) + Vector3(0, 0.04 + 0.56 * t0, 0)
+				var q1 := c + p * (0.262 * cos(t1 * PI * 0.44)) + Vector3(0, 0.04 + 0.56 * t1, 0)
+				var bar := put(cyl(0.012, 0.012, q0.distance_to(q1) * 1.08, 6), iron)
+				bar.transform = Transform3D(Basis(Quaternion(Vector3.UP, (q1 - q0).normalized())), (q0 + q1) * 0.5)
+		put(cyl(0.02, 0.085, 0.10, 12), LootModels.mat(Color("#b08a3e"), "metal"), c + Vector3(0, 0.63, 0))
+		put(torus(0.025, 0.048, 14), iron, c + Vector3(0, 0.71, 0), Vector3(PI / 2, 0, 0))
+
+	## A ship's-brass ring whose stone is a porthole with the sea behind it.
+	func s_tideglass() -> void:
+		var brass := m1("metal")
+		put(torus(0.27, 0.345, 40), brass, Vector3(0, -0.12, 0), Vector3(PI / 2, 0, 0), Vector3(1, 1.5, 1))
+		for i in 26:
+			var a := TAU * i / 26.0
+			put(sph(0.021, 8), LootModels.mat(Color("#e8dcc0"), "matte"), Vector3(cos(a) * 0.345, -0.12 + sin(a) * 0.345, 0.0), Vector3(0, 0, a), Vector3(0.7, 1.6, 2.4))
+		var c := Vector3(0, 0.34, 0.03)
+		put(cyl(0.245, 0.20, 0.13, 32), brass, c + Vector3(0, 0, -0.02), Vector3(PI / 2, 0, 0))
+		put(torus(0.185, 0.255, 36), brass, c + Vector3(0, 0, 0.05), Vector3(PI / 2, 0, 0))
+		for i in 8:
+			var a := TAU * (i + 0.5) / 8.0
+			put(sph(0.024, 10), LootModels.mat(Color("#7a5a28"), "metal"), c + Vector3(cos(a) * 0.222, sin(a) * 0.222, 0.088))
+		# Night above, water below, and a wave with a light on it between.
+		put(cyl(0.19, 0.19, 0.03, 32), LootModels.mat(Color("#16283f"), "gem"), c + Vector3(0, 0, 0.055), Vector3(PI / 2, 0, 0))
+		for row in 3:
+			for i in 9:
+				var x := (i - 4) * 0.038
+				var y := -0.015 - row * 0.05 + sin(i * 1.5 + row * 1.3) * 0.016
+				if Vector2(x, y).length() < 0.165:
+					put(sph(0.032, 10), LootModels.mat(c2.lerp(Color("#d8f4f8"), 0.55 - row * 0.25), "gem"), c + Vector3(x, y - 0.012, 0.066 + row * 0.004), Vector3.ZERO, Vector3(1.1, 0.75, 0.35))
+		put(sph(0.034, 12), soft(), c + Vector3(0.055, 0.085, 0.075), Vector3.ZERO, Vector3(1, 1, 0.4))
+		for i in 3:
+			put(sph(0.009, 6), soft(), c + Vector3(-0.03 - i * 0.035, 0.05 + (i % 2) * 0.05, 0.075))
+		for s: float in [-1.0, 1.0]:
+			put(sph(0.05, 12), LootModels.mat(Color("#d8846a"), "gloss"), Vector3(s * 0.255, 0.17, 0.02), Vector3(0, 0, s * 0.6), Vector3(0.8, 1.5, 0.9))
+
 	func s_locket() -> void:
 		var m := m1("metal")
 		put(sph(0.28), m, Vector3(0, 0, 0), Vector3.ZERO, Vector3(0.9, 1.1, 0.35))

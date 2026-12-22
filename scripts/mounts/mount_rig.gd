@@ -6,7 +6,8 @@ extends Node3D
 ## pivots; mount_gait.gd walks it (feet stay where they are planted). Tack and
 ## wings are swept shapes (MountMesh.tube).
 ##
-## Kinds: kirin, wolf, lizard, ram, griffin, drake. MountCatalog's "look"
+## Kinds: kirin, wolf, lizard, ram, griffin, drake, and ray, which has no legs
+## and swims instead (mount_ray.gd). MountCatalog's "look"
 ## picks the kind and overrides its proportions, colours, coat pattern and
 ## features (armour, glowing mane, wings...).
 ##
@@ -45,6 +46,7 @@ var _bones: Array = []      # the pivot each bone follows
 var _hair_mat: ShaderMaterial
 var _rest := {}      # pivot name -> Vector3 rest rotation
 var _wings: Array = []       # MountWing, flyers only
+var _ray: Node3D             # kind "ray": the whole body
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
 var _t := 0.0
@@ -99,6 +101,15 @@ func setup(p_look: Dictionary) -> void:
 		P[k] = look.plan[k]
 	size = float(look.get("size", 1.0))
 	_rng.seed = hash(String(look.get("id", kind)))
+	if kind == "ray":
+		_ray = preload("res://scripts/mounts/mount_ray.gd").new()
+		add_child(_ray)
+		_ray.setup()
+		saddle_point = Vector3(0, _ray.HOVER + 0.44, 0)
+		seat_y = (saddle_point.y + 0.06) * size
+		half_size = Vector3(0.75, 0.68, 1.2) * size
+		scale = Vector3.ONE * size
+		return
 	_make_materials()
 	_build()
 	MeshMerge.merge_children(self)   # tack and 185 feathers -> a few meshes per pivot
@@ -369,6 +380,12 @@ func _process(delta: float) -> void:
 		_spawn = minf(_spawn + delta * 1.8, 1.0)
 		var e := 1.0 + 2.70158 * pow(_spawn - 1.0, 3.0) + 1.70158 * pow(_spawn - 1.0, 2.0)
 		scale = Vector3.ONE * size * maxf(e, 0.01)
+	if _ray:
+		_speed = lerpf(_speed, move_speed, 1.0 - exp(-4.0 * delta))
+		_ray.swim(_speed, vert_speed if fly > 0.1 else 0.0, turn_rate, clampf(fly, 0.0, 1.0), delta)
+		_phase = fmod(_phase + delta * _speed / 5.0, 1000.0)
+		_pitch = _ray.rotation.x
+		return
 	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
 	var g_goal := clampf((_speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
 	_gallop = lerpf(_gallop, g_goal, 1.0 - exp(-4.0 * delta))

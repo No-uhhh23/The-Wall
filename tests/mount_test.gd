@@ -32,7 +32,9 @@ func _initialize() -> void:
 	for m in MountCatalog.MOUNTS:
 		if not MountCatalog.owns(m.id):
 			MountCatalog.buy(m.id)
-	_check(MountCatalog.owned().size() == MountCatalog.MOUNTS.size(), "all %d mounts can be bought" % MountCatalog.MOUNTS.size())
+	_check(not MountCatalog.owns("tideray") and MountCatalog.on_show().size() == MountCatalog.MOUNTS.size() - 1, "the tide ray is not for sale")
+	_check(MountCatalog.give("tideray") and MountCatalog.active_id() == "tideray", "the tide ray can be given")
+	_check(MountCatalog.owned().size() == MountCatalog.MOUNTS.size(), "all %d mounts can be had" % MountCatalog.MOUNTS.size())
 	var kinds := {}
 	var abilities := {}
 	for m in MountCatalog.MOUNTS:

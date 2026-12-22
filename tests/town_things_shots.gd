@@ -26,7 +26,7 @@ func _run() -> void:
 	cam.make_current()
 	for name: String in args.slice(1):
 		var both: Array = []
-		var living := name in ["hark", "tideshark", "copier"]
+		var living := name in ["hark", "tideshark", "copier", "tideray"]
 		var box: AABB
 		for k in 2:
 			var n: Node3D = creature.create(name) if living else props.make(name, 3)

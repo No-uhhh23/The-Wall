@@ -463,6 +463,62 @@ def tideshark():
     s.rope([V3(np.cos(a) * .43, np.sin(a) * .375 + .02, .22 + .05 * np.sin(a * 2)) for a in np.linspace(0, 6.4, 20)], .018, bone="body"); s.rope([(.30, -.24, .2), (.40, -.5, .0), (.34, -.62, -.5), (.44, -.55, -.95)], .015, bone="body"); return s
 
 
+class Vane:
+    """A wing reaching out along x: rows of x, y, f, half chord, up, down. Broad and thin, which a Loft can't be."""
+    def __init__(s, rows, x0, x1): R = spline(rows, 60); s.R, s.x0, s.x1 = R, x0, x1; s.lo, s.hi = V3(x0 - .1, -.4, -1.5), V3(x1 + .1, .5, 1.3)
+
+    def __call__(s, p):
+        x = np.clip(p[:, 0], s.x0, s.x1); y, f, w, u, d = [np.interp(x, s.R[:, 0], s.R[:, k]) for k in range(1, 6)]; a, b = (p[:, 2] - f) / w, p[:, 1] - y; t = np.where(b > 0, u, d); b = b / t
+        r = np.sqrt(a * a + b * b) + 1e-6; e = (r - 1) * r / (np.sqrt((a / w) ** 2 + (b / t) ** 2) + 1e-6); o = np.abs(p[:, 0] - x); return np.where(o > 0, np.sqrt(np.maximum(e, 0) ** 2 + o * o), e)
+
+
+@recipe
+def tideray():
+    """The ray that swims through dry air, and lets you up. A high smooth back to sit astride, lamps down its wings, a saddle knotted out of ship's rope and sailcloth."""
+    c, b, g = V3(.13, .24, .40), V3(.86, .88, .84), V3(.95, .66, .30); s = Living("tideray", SEA, c); s.soft = .16; s.fine = (); r = s.rng
+    s.pivot("body", "", (0, 0, 0)); s.pivot("head", "body", (0, .02, .85)); 
+    for e, m in ("r", 1), ("l", -1): s.pivot("w%s0" % e, "body", (.34 * m, -.06, .05)); s.pivot("w%s1" % e, "w%s0" % e, (1.05 * m, -.03, -.08)); s.pivot("w%s2" % e, "w%s1" % e, (1.85 * m, .0, -.42))
+    s.pivot("tail0", "body", (0, .02, -1.15)); s.pivot("tail1", "tail0", (0, .03, -1.75)); s.pivot("tail2", "tail1", (0, .04, -2.45)); s.pivot("tail3", "tail2", (0, .05, -3.2))
+    s.use(c, SKIN); s.add("body", L_([(0, -.02, 1.10, .26, .07, .07), (0, -.02, .85, .36, .16, .14), (0, -.01, .50, .38, .29, .20), (0, .0, .10, .36, .40, .22), (0, .0, -.35, .32, .37, .20), (0, .01, -.80, .24, .22, .14), (0, .02, -1.20, .11, .10, .08)]), .14)
+    s.add("body", Chain([(0, .03, .82, .13), (0, .09, .48, .25), (0, .11, .10, .28), (0, .10, -.35, .26), (0, .07, -.85, .15), (0, .05, -1.15, .07)]), .10)
+    W = [(.0, -.05, .09, .95, .17, .14), (.55, -.07, .06, .82, .110, .100), (1.10, -.04, -.06, .62, .072, .066), (1.50, -.01, -.24, .47, .050, .046), (1.92, .02, -.47, .32, .036, .033), (2.28, .06, -.76, .19, .026, .024), (2.60, .11, -1.06, .07, .014, .014)]
+    s.add("w*0", Vane(W, .0, 1.10), .16); s.add("w*1", Vane(W, 1.00, 1.92), .04); s.add("w*2", Vane(W, 1.82, 2.60), .04)
+    s.add("head", L_([(.20, -.02, .98, .075, .085, .085), (.31, -.05, 1.24, .060, .075, .075), (.30, -.09, 1.50, .036, .055, .055), (.24, -.12, 1.66, .012, .02, .02)]), .06)       # the two horns it steers food in with
+    s.add("tail0", L_([(0, .02, -1.10, .125, .11, .09), (0, .03, -1.45, .068, .062, .058), (0, .03, -1.80, .046, .042, .042)]), .06); s.add("tail1", L_([(0, .03, -1.72, .048, .044, .044), (0, .04, -2.50, .030, .028, .028)]), .03)
+    s.add("tail2", L_([(0, .04, -2.42, .031, .029, .029), (0, .05, -3.25, .021, .020, .020)]), .02); s.add("tail3", L_([(0, .05, -3.15, .022, .021, .021), (0, .07, -4.10, .011, .010, .010)]), .02)
+    s.add("tail0", L_([(0, .10, -1.22, .020, .10, .12), (0, .27, -1.40, .011, .06, .08), (0, .37, -1.54, .005, .02, .02)]), .04)
+    s.use((.10, .08, .12)); s.add("body", L_([(0, -.055, .92, .24, .030, .030), (0, -.055, 1.10, .22, .032, .032), (0, -.055, 1.30, .20, .035, .035)]), .025, cut=True)                          # a wide mild mouth
+    s.finish(.020, (2.75, -.34, .52, -4.2, 1.78), 11000); P, N = s.P, s.N; up = ss(-.12, .25, N[:, 1]); ax = np.abs(P[:, 0])
+    n = lambda f: sum(np.sin(P @ d * w + o) for d, w, o in [(unit(r.normal(size=3)), f * r.uniform(.7, 1.5), r.uniform(0, 6)) for _ in range(6)]) / 6
+    s.shade(b, (1 - up) * .95 * ~s.isin("tail1", "tail2", "tail3")); s.shade(c * .45, up * ss(.0, .45, n(5.)) * .55); s.shade((.10, .48, .52), up * ss(.9, 2.3, ax + n(4.) * .25) * .75)
+    sh = np.abs(ax * .55 - (P[:, 2] - .35) - .12 + n(6.) * .06); s.shade(b, up * ss(.12, .03, sh) * ss(.30, .42, ax) * ss(1.35, 1.05, ax) * .9)                                                   # the pale chevron mantas wear on their shoulders
+    s.shade(b, up * ss(.42, .6, n(9.)) * ss(.6, 1., ax) * .55); s.shade(g, ss(2.2, 2.6, ax) * .8); s.shade(g * .9, s.isin("tail3") * ss(-3.6, -4.1, P[:, 2]))
+    q = lambda x, z, y=1: P[np.argmin((P[:, 0] - x) ** 2 + (P[:, 2] - z) ** 2 + (N[:, 1] * y < .1) * 9)]
+    bone = lambda x: "w*2" if x > 1.85 else "w*1" if x > 1.05 else "w*0"
+    for i in range(20):                                                         # lamps: one line follows the wing's front edge, one its middle
+        x = .55 + i * .103; f = np.interp(x, [.1, .55, 1.10, 1.45, 1.92, 2.25, 2.62], [1.0, .88, .56, .25, -.15, -.53, -1.02]); w = np.interp(x, [.1, .55, 1.1, 1.92, 2.62], [.92, .82, .62, .31, .06])
+        s.ball(q(x, f - .12 * w - .05), A([1.2, .45, 1]) * (.022 - .0006 * i), bone(x), (1, 1, 1), surf="glow", seg=8, rings=5, mirror=True)
+        if i % 2 == 0 and x < 2.3: s.ball(q(x, f - w * 1.15), A([1, .4, 1]) * .017, bone(x), (1, 1, 1), surf="glow", seg=7, rings=5, mirror=True)
+    for i in range(5): z = .42 - .09 * i; p = q(.30, z, -1); s.tube([(.20, p[1] - .002, z + .02, .008), (.29, p[1] - .010, z, .011), (.40, p[1] + .004, z - .03, .006)], "body", (.35, .38, .42), kind=SKIN, sides=5, n=6, mirror=True)
+    e, o = V3(.375, .03, .93), unit((.9, .25, .25)); s.ball(e, .050, "head", (.02, .03, .05), HORN, seg=14, rings=10, mirror=True); s.ball(e - o * .012, A([.060, .056, .060]), "head", (.80, .62, .30), HORN, seg=14, rings=10, mirror=True); s.ball(e + o * .045 + V3(0, .018, .01), .010, "head", (1, 1, 1), surf="glow", seg=7, rings=5, mirror=True)
+    for i in range(7): t = i / 6; z = -.98 - .5 * t; s.spike((0, float(q(0, z)[1]) + .01, z), (0, 1, -.7), .016, .07 - .03 * t, "tail0", b, g)
+    # The saddle: sailcloth over the back, a seat bound in leather, ship's rope round it all.
+    def skin(a, z, lift):                                                         # the point of the back at angle a from straight up, and a little off it
+        m = np.abs(P[:, 2] - z) < .05; t = np.arctan2(P[m, 0], P[m, 1]); u = np.hypot(P[m, 0], P[m, 1]); k = np.exp(-((t - a) / .07) ** 2) * (np.abs(t - a) < .3) + 1e-9
+        l = (k * u).sum() / k.sum() + lift; return (np.sin(a) * l, np.cos(a) * l, z)
+    rows = lambda z0, z1, a1, l, n_=9, m_=17: [[skin(a, z, l) for a in np.linspace(-a1, a1, m_)] for z in np.linspace(z0, z1, n_)]
+    s.shell(rows(-.42, .34, 1.25, .016), "body", (.80, .74, .60), FUR, edge=(.72, .20, .17), thick=.014, inner=.6)
+    s.shell(rows(-.30, .20, .66, .044, 9, 11), "body", (.36, .20, .12), SKIN, edge=(.55, .34, .18), thick=.034, inner=.5)
+    for z, h in ((.22, .07), (-.33, .10)): y = skin(0, z, .03)[1]; s.tube([(-.16, y - .09, z, .022), (-.10, y + h * .55, z, .030), (0, y + h, z, .034), (.10, y + h * .55, z, .030), (.16, y - .09, z, .022)], "body", (.40, .23, .13), kind=SKIN, sides=8, n=16)
+    for z in (.30, -.38): s.rope([skin(a, z, .032) for a in np.linspace(-1.12, 1.12, 17)], .015, bone="body")
+    for sg in (1, -1):
+        s.rope([skin(sg * .55, -.02, .06), skin(sg * .95, .0, .05), skin(sg * 1.25, .02, .06), (sg * .47, .04, .10), (sg * .43, .11, .05)], .013, bone="body")
+        s.rope([skin(sg * .3, .22, .06), skin(sg * .7, .45, .05), skin(sg * 1.05, .75, .04), (sg * .31, .075, 1.02), (sg * .335, .02, 1.22), (sg * .26, .04, 1.24)], .010, bone="body")
+    for sg in (1, -1):
+        for z, col in ((.24, (.90, .52, .40)), (-.34, (.86, .82, .70))): s.ball(skin(sg * .98, z, .025), (.030, .042, .042), "body", col, HORN, seg=10, rings=6)
+    return s
+
+
 @recipe
 def copier():
     """Somebody standing just where the light stops. No face."""
