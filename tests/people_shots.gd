@@ -1,12 +1,12 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
-##   OUT=<dir> bash tests/people_shots.sh name[:class:sex] ... [--views=front,three,side,back,face,bust] [--run]
+##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon]] ... [--views=front,three,side,back,face,bust] [--run]
 ## name is an armour set, "garb" (the class's own clothes) or "bare".
 ## All names stand in one row per picture; --run poses them mid-stride.
 
 const VIEWS := {"front": [PI, 0.95, 2.05], "three": [PI * 0.82, 0.95, 2.05], "side": [PI * 0.5, 0.95, 2.05], "back": [0.15, 0.95, 2.05],
 	"front_bust": [PI, 1.42, 0.85], "front_face": [PI, 1.60, 0.42],
-	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45]}
+	"face": [PI * 0.86, 1.62, 0.5], "bust": [PI * 0.86, 1.38, 0.95], "legs": [PI * 0.84, 0.45, 1.1], "feet": [PI * 0.7, 0.14, 0.45], "heels": [PI * 0.25, 0.14, 0.45], "toes": [PI * 0.95, 0.1, 0.4]}
 
 
 func _initialize() -> void:
@@ -79,6 +79,9 @@ func _go() -> void:
 		elif who[i][0] != "garb":
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
+		if who[i].size() > 3:
+			Equipment.of(bodies[i][0]).equip(who[i][3])   # sheathed
+			Equipment.of(bodies[i][0]).set_drawn("--drawn" in OS.get_cmdline_user_args())
 		if run:
 			for p in [["thigh_l", Vector3(0.75, 0, 0)], ["knee_l", Vector3(-0.9, 0, 0)], ["thigh_r", Vector3(-0.5, 0, 0)], ["knee_r", Vector3(-0.6, 0, 0)],
 					["shoulder_r", Vector3(0.8, 0, 0.25)], ["elbow_r", Vector3(1.4, 0, 0)], ["shoulder_l", Vector3(-0.7, 0, -0.3)], ["elbow_l", Vector3(1.1, 0, 0)],
