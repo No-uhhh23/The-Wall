@@ -16,10 +16,14 @@ const Herbs := preload("res://scripts/plants/herbs.gd")
 const Pottery := preload("res://scripts/outpost/town/pottery.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 
+const Underfoot := preload("res://scripts/polish/underfoot_tag.gd")
+
 const SOFT := ["bark", "bark_pale", "glowcap", "mushroom_cap", "lantern", "lantern_blue", "lantern_rose", "iron_soft"]
 
 var _surfaces := {}       # mat key -> {v: PackedVector3Array, n: PackedVector3Array, uv: PackedVector2Array}
-var _shapes: Array = []   # [Shape3D, Transform3D]
+var _shapes: Array = []   # [Shape3D, Transform3D, material key: how it sounds to walk on]
+var _last_key := ""       # the material drawn last
+var rugs: Array = []      # [Transform3D, half size]: softer to walk on than the floor below
 var pottery := Pottery.new()
 var blocks_laid := 0      # so no two hewn blocks in a row look alike
 var _stack: Array[Transform3D] = []
@@ -49,6 +53,7 @@ var glass := Color.WHITE
 
 
 func _surf(mat: String) -> Dictionary:
+	_last_key = mat
 	if not _surfaces.has(mat):
 		_surfaces[mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array()}
 	return _surfaces[mat]
@@ -156,7 +161,7 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 	if collide:
 		var s := BoxShape3D.new()
 		s.size = size
-		_shapes.append([s, xf * Transform3D(b, c)])
+		_shapes.append([s, xf * Transform3D(b, c), mat])
 
 
 ## Surface of revolution around local Y, starting at base.
@@ -224,7 +229,7 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 		var s := CylinderShape3D.new()
 		s.radius = max_r
 		s.height = span
-		_shapes.append([s, xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0))])
+		_shapes.append([s, xf * Transform3D(Basis(), base + Vector3(0, bottom_h + span / 2, 0)), mat])
 
 
 func cyl(base: Vector3, radius: float, height: float, mat: String, sides: int = 10, top_radius: float = -1.0, collide: bool = false, caps: bool = true) -> void:
@@ -336,7 +341,7 @@ func gable_roof(c: Vector3, w: float, d: float, y0: float, pitch: float, mat: St
 	if collide:
 		var s := ConvexPolygonShape3D.new()
 		s.points = hull_pts
-		_shapes.append([s, Transform3D.IDENTITY])
+		_shapes.append([s, Transform3D.IDENTITY, mat])
 	return y0 + rise
 
 
@@ -440,8 +445,17 @@ func hewn(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZER
 	Stones.solid(self, c, size, mat, rot_deg, collide, crumble)
 
 
-func add_shape(shape: Shape3D, local: Transform3D) -> void:
-	_shapes.append([shape, xf * local])
+## mat: what it is made of, for footsteps (ground_underfoot.gd). Left out, it is
+## what was drawn last. "=bridge" names the sound itself.
+func add_shape(shape: Shape3D, local: Transform3D, mat := "") -> void:
+	_shapes.append([shape, xf * local, mat if mat != "" else _last_key])
+
+
+## Every commit of these meshes ends its rugs here.
+func commit_rugs(parent: Node) -> void:
+	for r: Array in rugs:
+		Underfoot.patch(parent, r[0], r[1], "carpet")
+	rugs.clear()
 
 
 func is_empty() -> bool:
@@ -518,8 +532,10 @@ func commit(parent: Node, node_name: String, cast_shadows: bool = true, goods_ra
 			var cs := CollisionShape3D.new()
 			cs.shape = sh[0]
 			cs.transform = sh[1]
+			Underfoot.tag(cs, sh[2])
 			body.add_child(cs)
 		parent.add_child(body)
+	commit_rugs(parent)
 	herbs.commit(parent)
 	pottery.commit(parent, node_name)
 	_surfaces.clear()

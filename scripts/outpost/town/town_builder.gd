@@ -1252,7 +1252,7 @@ func _build_cliff_edge() -> void:
 	tm.box(lc + Vector3(0, -0.32, 1.5), Vector3(16, 0.4, 7), "stone_dark", Vector3.ZERO, false)
 	var deck := BoxShape3D.new()
 	deck.size = Vector3(16, 0.5, 7)
-	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
+	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)), "cobble")
 	TownDetails.spyglass_spot(self, Transform3D(Basis(), lc + Vector3(3, 0, 2.75)), "lookout")
 	var stand := CylinderShape3D.new()
 	stand.radius = 0.3

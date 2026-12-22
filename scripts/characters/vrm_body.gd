@@ -401,6 +401,37 @@ static func wear(the_look: CharacterLook, path: String, own := true, hair_only :
 	return b
 
 
+## The skull (face skin and painted scalp, no hair) round the head pivot at rest,
+## in metres before the head's own scale; the model's face looks along +Z.
+var head_box := AABB()
+static var _head_boxes := {}   # mesh -> AABB
+
+
+static func _measure_head(model: Node3D, sk: Skeleton3D, head_i: int) -> AABB:
+	var at := sk.get_bone_global_rest(head_i).origin
+	var box := AABB()
+	var first := true
+	for mi: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null:
+			continue
+		if not _head_boxes.has(mi.mesh):
+			var b := AABB()
+			var found := false
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				if m == null or not (m.resource_name.contains("Face_00_SKIN") or m.resource_name.contains("HairBack")):
+					continue
+				for v: Vector3 in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					b = b.expand(v - at) if found else AABB(v - at, Vector3.ZERO)
+					found = true
+			_head_boxes[mi.mesh] = b
+		var got: AABB = _head_boxes[mi.mesh]
+		if got.size != Vector3.ZERO:
+			box = got if first else box.merge(got)
+			first = false
+	return box
+
+
 func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders: Array) -> void:
 	process_priority = 80   # after PeopleSkeleton (70) has copied this frame's pivots
 	skel = model.find_children("*", "Skeleton3D", true, false)[0] if not model.find_children("*", "Skeleton3D", true, false).is_empty() else null
@@ -420,7 +451,12 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		var theirs := skel.get_bone_global_rest(head_i).origin
 		_scale = ours.y / maxf(theirs.y, 0.01)
 		scale = Vector3.ONE * _scale
-		if not own:
+		if not hair_only:
+			head_box = _measure_head(model, skel, head_i)
+			head_box = AABB(head_box.position * _scale, head_box.size * _scale)
+			if look._d.has("head_tall") and head_box.size.y > 0.05:
+				(bones["head"] as Node3D).scale = Vector3.ONE * float(look._d.head_tall) / head_box.size.y
+		if not own or look._d.has("head_tall"):
 			skel.set_bone_pose_scale(head_i, (bones["head"] as Node3D).scale)
 	for piv: String in MAP:
 		var bi := skel.find_bone(String(names.get(MAP[piv], "")))
@@ -724,9 +760,44 @@ func _wear_hair(what: String, path: String, dye: Color) -> void:
 	(look._bones["head"] as Node3D).add_child(g)
 	if what == "Hair":
 		_grown = g
-	g.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
+	g.transform = _hair_fit(1.045 if what == "Beard" else 1.0)   # a beard stands a little off the jaw
 
 
+## Hair grown for HAIR_HEAD, stretched to the head of the model it is worn on.
+func _hair_fit(room: float) -> Transform3D:
+	if head_box.size.y < 0.05:
+		return Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * _scale), Vector3.ZERO)
+	var grow := head_box.size / HAIR_HEAD.size * room
+	return Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO) * Transform3D(Basis.from_scale(grow), head_box.get_center() - HAIR_HEAD.get_center() * grow)
+
+
+## The hair that shows at the front of an open hood: a close cut in the person's
+## own colour, hung on the hood (so it goes when the hood does).
+func hairline(hood: Node3D) -> void:
+	if _bald:
+		return
+	for mi: MeshInstance3D in model_meshes():
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m and m.resource_name.contains("Hair_00_HAIR"):
+				var g := MeshInstance3D.new()
+				g.name = "Hairline"
+				g.mesh = load(HOOD_HAIR)
+				g.material_override = m.duplicate()
+				(g.material_override as ShaderMaterial).set_shader_parameter("puff", 0.0)
+				(g.material_override as ShaderMaterial).next_pass = null
+				hood.add_child(g)
+				# pressed forward, so its back stays inside the hood
+				var front := Transform3D(Basis.from_scale(Vector3(1, 1, 0.84)), Vector3(0, 0, -0.016))
+				g.transform = hood.transform.affine_inverse() * front * _hair_fit(0.97)
+				return
+
+
+const HOOD_HAIR := "res://models/people/hair_men_undercut.res"
+
+
+## The skull tools/sculpt/men_hair.gd grew its hair and beards on (base_male.vrm, model units).
+const HAIR_HEAD := AABB(Vector3(-0.0958, -0.05565, -0.10598), Vector3(0.1916, 0.25117, 0.21847))
 var _grown: MeshInstance3D
 var _dyed := false   # vary() has given this body its own copies of the hair materials
 

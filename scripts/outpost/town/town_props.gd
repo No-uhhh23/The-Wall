@@ -396,7 +396,7 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 	var step := CylinderShape3D.new()      # sides low enough to walk onto
 	step.radius = FOOT
 	step.height = deep
-	tm.add_shape(step, Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)))
+	tm.add_shape(step, Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)), "cobble")
 	# posts let into the coping, braced to the roof
 	for sx: float in [-1.0, 1.0]:
 		tm.box(Vector3(sx * 1.02, y + 0.78, 0), Vector3(0.16, 1.72, 0.16), "timber", Vector3(0, 0, sx * 1.2), false)
@@ -514,6 +514,8 @@ static func bridge(tm: TownMesh, a: Vector3, b: Vector3, width: float, stone: bo
 			var seg := p - prev
 			var pitch := atan2(seg.y, seg.z)
 			tm.box(mid + Vector3(0, -0.1, 0), Vector3(width, 0.24, seg.length() + 0.05), "cobble" if stone else "boards", Vector3(-rad_to_deg(pitch), 0, 0), true)
+			if not stone:
+				tm._shapes[-1][2] = "=bridge"      # boards over a gap ring hollow
 			for sx in [-1, 1]:
 				if stone:
 					tm.box(mid + Vector3(sx * (width / 2 + 0.15), 0.35, 0), Vector3(0.3, 0.7, seg.length() + 0.05), "stone", Vector3(-rad_to_deg(pitch), 0, 0), true)
