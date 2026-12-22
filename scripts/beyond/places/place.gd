@@ -4,6 +4,7 @@ extends Wonder
 ## BeyondPlaceKeeper raises, and that looks after its own frames.
 ## Memory in the save: Wonders.memory("place_<key>").
 
+const BONES := "res://models/beyond/%s.res"      # the carcasses' own sculpts
 const PLACE_SOUNDS := "res://audio/places/%s.ogg"
 const ITEMS := {
 	&"place_bell_tongue": {"name": "Tongue of the Drowned Bell", "kind": "relic", "slot": "amulet", "rarity": "epic",
@@ -21,6 +22,21 @@ const ITEMS := {
 	&"place_widow_ring": {"name": "The Widow's Ring", "kind": "relic", "slot": "ring", "rarity": "epic",
 		"stats": {"armor": 8, "health": 22}, "value": 450, "weight": 0.1,
 		"description": "Worn thin on one side, by a thumb, by waiting."},
+	&"place_blank_mask": {"name": "The Mask With No Face", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"armor": 7, "magic": 15}, "value": 440, "weight": 0.5,
+		"description": "Carved for somebody who had not decided yet. It fits."},
+	&"place_mirror_salt": {"name": "Shard of the Other Side", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"magic": 24}, "value": 430, "weight": 0.2,
+		"description": "Look into it at noon and there are stars."},
+	&"place_salt_heart": {"name": "Heart of the Leviathan", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"health": 30, "armor": 6}, "value": 460, "weight": 1.4,
+		"description": "Salt all the way through. It swims a little in your hand."},
+	&"place_sleep_moss": {"name": "Sleeper's Moss", "kind": "relic", "slot": "ring", "rarity": "epic",
+		"stats": {"health": 18, "stamina": 18}, "value": 420, "weight": 0.1,
+		"description": "Soft, and warm, and it rises and falls."},
+	&"place_black_apple": {"name": "The Third Apple", "kind": "relic", "slot": "amulet", "rarity": "epic",
+		"stats": {"magic": 18, "stamina": 16}, "value": 440, "weight": 0.3,
+		"description": "One bite has been taken out of it. Not by you."},
 	&"place_moonshell": {"name": "Splinter of Moonshell", "kind": "relic", "slot": "amulet", "rarity": "epic",
 		"stats": {"magic": 22, "health": 12}, "value": 430, "weight": 0.4,
 		"description": "Smooth on the inside, and warm there. It was never a stone."},

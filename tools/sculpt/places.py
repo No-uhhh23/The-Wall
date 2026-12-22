@@ -140,8 +140,91 @@ def stack(seed):
     return mesh(a, .026, (-1.05, -.28, -1.05), (1.05, 3.1, 1.05), relief, soft=.6)
 
 
+# --- the Mill of Masks. One unit = half a mask's height ---------------------------------
+
+def mask(kind):
+    """Carved from one board, hollow behind; laughing, weeping, or nothing at all."""
+    a = Animal("mask"); add = lambda s, k=.05, cut=False: a.add("b", s, k, cut=cut)
+    long = {"laugh": 0., "weep": .22, "blank": .06}[kind]
+    add(Ball((0, .10, -.10), (.70, .88, .52)), .08); add(Ball((0, -.45 - long, -.02), (.46, .52, .40)), .20)
+    add(Ball((0, .05, -.36), (.62, .86, .54)), .05, True); add(Ball((0, -.45 - long, -.26), (.38, .46, .38)), .1, True)
+    if kind == "laugh":
+        add(L([(.06, .42, .36, .07, .07, .07), (.26, .56, .30, .09, .07, .07), (.50, .44, .16, .06, .05, .05)]), .06)
+        add(L([(.12, .22, .40, .03, .04, .04), (.28, .33, .36, .05, .055, .055), (.46, .22, .24, .03, .035, .035)]), .03, True); add(Rod((.28, .30, -.3), (.28, .30, .5), .055), .03, True)
+        add(L([(0, .30, .40, .08, .07, .08), (0, .0, .52, .11, .09, .11), (0, -.12, .50, .14, .08, .10)]), .06)
+        add(Ball((.40, -.10, .27), (.20, .17, .13)), .10)
+        add(L([(0, -.58, .40, .12, .10, .16), (.20, -.48, .36, .12, .10, .14), (.42, -.22, .20, .05, .04, .05)]), .04, True)
+        for x in (.07, .20, .32): add(Ball((x, -.40 + x * .35, .30 - x * .25), (.055, .06, .04)), .012)
+    elif kind == "weep":
+        add(L([(.06, .58, .32, .07, .06, .06), (.26, .46, .32, .09, .07, .07), (.50, .26, .18, .06, .05, .05)]), .06)
+        add(L([(.12, .30, .40, .04, .05, .05), (.28, .22, .38, .06, .075, .075), (.46, .06, .24, .03, .04, .04)]), .03, True); add(Rod((.28, .2, -.3), (.28, .2, .5), .07), .03, True)
+        add(L([(0, .34, .40, .07, .06, .07), (0, -.08, .50, .08, .08, .09), (0, -.22, .46, .11, .06, .08)]), .06)
+        for x, y in ((.25, -.45), (.33, -.70)): add(L([(x, .10, .40, .018, .02, .02), (x * 1.05, (y + .1) / 2, .36, .022, .02, .02), (x * 1.02, y, .26, .035, .04, .04)]), .02, True)       # worn by something running down
+        add(Ball((0, -.68, .36), (.13, .20, .22)), .05, True)
+    else:
+        add(L([(.05, .36, .38, .09, .06, .06), (.30, .36, .30, .10, .06, .06), (.54, .26, .12, .06, .05, .05)]), .08)
+        add(Rod((.26, .16, -.3), (.26, .16, .6), .042), .02, True)
+        add(L([(0, .32, .40, .05, .05, .05), (0, -.12, .47, .06, .06, .07), (0, -.18, .44, .08, .05, .06)]), .08)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 1.4, 70 + len(kind), 3)
+        gouge = np.abs(np.sin((X * 7 + Y * 1.2 + n * 1.6) * 5)) * .010                                                      # the knife's long strokes
+        split = np.clip(.035 - np.abs(X - .30 - n * .08), 0, .035) * .9 * ss(.25, .6, Y)
+        return gouge + split + cracks(ax, 1.6, 71, .03) * .35 + noise(ax, 8, 72, 2) * .006
+    return mesh(a, .0165, (-.02, -1.35, -.72), (.80, 1.06, .75), relief, True, soft=.55)
+
+
+# --- the Mirror Door: a frame of salt, two figures who lean their foreheads together over it. One unit = a metre ---
+
+def door_frame():
+    a = Animal("frame"); add = lambda s, k=.08, cut=False: a.add("b", s, k, cut=cut)
+    add(L([(1.60, -.5, 0, .75, .60, .60), (1.58, .0, 0, .55, .46, .46), (1.62, .6, 0, .44, .36, .36), (1.70, 1.5, 0, .36, .31, .31), (1.70, 2.4, 0, .42, .33, .33), (1.62, 3.1, 0, .47, .34, .34), (1.45, 3.6, 0, .36, .28, .28)]), .1)     # a robed body for each post
+    add(Ball((1.10, 4.10, .02), (.32, .42, .34)), .12); add(Ball((1.28, 4.22, -.10), (.36, .44, .36)), .1); add(Rod((1.44, 3.55, 0), (1.18, 3.95, 0), .19), .1)    # her head, bent in
+    add(Ball((.60, 4.36, 0), (.36, .20, .20)), .10); add(L([(1.02, 4.42, 0, .18, .17, .17), (.5, 4.55, 0, .22, .17, .17), (0, 4.62, 0, .24, .20, .20)]), .1)      # foreheads and hair meet: the lintel
+    path(add, [(1.70, 3.15, .25, .17), (1.48, 2.70, .46, .14), (1.24, 2.86, .40, .115), (1.10, 3.22, .26, .10), (1.08, 3.44, .16, .11)], .05)                   # a hand held to the edge
+    path(add, [(1.66, 3.15, -.25, .17), (1.44, 2.50, -.46, .14), (1.22, 2.36, -.40, .115), (1.10, 2.60, -.24, .11)], .05)
+    for k in range(6): t = k / 5.; path(add, [(1.86 - .1 * k, 3.4, .20 - .08 * k, .05), (2.02 - .14 * k, 2.2, .30 - .12 * k, .065), (1.98 - .16 * k, 1.0, .36 - .14 * k, .06), (2.14 - .18 * k, .02, .52 - .20 * k, .05)], .06)
+    add(Ball((0, 1.95, 0), (1.19, 2.42, 2.0)), .03, True)                                                                                                       # the opening
+    add(Ball((0, -.24, 0), (1.9, .27, .85)), .1); add(Ball((1.75, -.18, 0), (.95, .34, .90)), .15)
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 1.1, 74, 3); th = np.arctan2(X - 1.65, Z)
+        folds = (np.abs(np.sin(th * 5 + n * 1.6 + Y * .5)) ** .7 - .62) * .060 * ss(3.2, 1.6, Y)
+        crust = np.clip(noise(ax, 3.4, 75, 2) - .15, 0, 1) * .055 * ss(1.4, .0, Y)                                                                             # salt has climbed up them
+        return -folds - crust + noise(ax, 6, 76, 3) * .010 + cracks(ax, 1.0, 77, .04) * .5
+    return mesh(a, .035, (-.03, -.5, -.95), (2.75, 4.95, .95), relief, True, soft=.6)
+
+
+# --- the Sleeper: a giant on its side under the turf. One unit = 8 m -----------------------
+
+def sleeper():
+    """Lies along x with its back to the west, head at -x on its folded arm; knees drawn up toward f."""
+    a = Animal("sleeper"); add = lambda s, k=.14, cut=False: a.add("b", s, k, mirror=False, cut=cut)
+    row = lambda pts, k=.12: path(add, pts, k)
+    add(Ball((-2.25, .52, .10), (.46, .44, .50)), .1); add(Ball((-2.12, .40, .42), (.30, .32, .28)), .12)                                         # head, and the face pressed toward the arm
+    row([(-2.02, .50, .62, .085), (-2.16, .52, .74, .075), (-2.24, .48, .70, .06)], .06); add(Ball((-2.42, .55, .56), (.10, .07, .10)), .08)            # nose, brow
+    add(Ball((-2.28, .92, .04), (.13, .10, .19)), .05); add(Ball((-2.26, .97, .06), (.07, .06, .11)), .03, True)                                    # one ear up
+    row([(-1.95, .50, .0, .30), (-1.55, .62, -.10, .36)], .16)                                                                                # neck
+    row([(-1.50, .55, -.12, .62), (-.95, .60, -.22, .66), (-.35, .52, -.28, .54), (.25, .55, -.20, .58), (.65, .60, -.02, .62)], .2)                       # shoulder, ribs, waist, hip
+    add(Ball((-1.35, 1.08, .02), (.36, .30, .34)), .16)                                                                                         # the upper shoulder
+    row([(-1.30, 1.05, .10, .24), (-1.05, .78, .62, .21), (-.95, .46, 1.02, .19), (-1.35, .34, 1.30, .16), (-1.75, .26, 1.32, .13)], .09)                      # upper arm, its hand by the chin
+    for i in range(4): row([(-1.80, .24, 1.22 + i * .085, .062), (-2.02, .27, 1.18 + i * .095, .055), (-2.12, .14, 1.16 + i * .095, .040)], .035)
+    row([(-1.35, .20, .10, .22), (-1.85, .14, .62, .20), (-2.45, .12, .80, .18), (-2.75, .10, .55, .14)], .09)                                        # the lower arm, a pillow
+    row([(.60, .78, .0, .44), (.80, .84, .62, .37), (.72, .74, 1.24, .30)], .12); row([(.72, .74, 1.24, .28), (1.10, .56, .86, .23), (1.62, .40, .52, .18), (1.92, .30, .34, .14)], .10)     # the upper leg
+    row([(.55, .26, .05, .40), (.50, .22, .80, .34), (.42, .18, 1.52, .28)], .12); row([(.42, .18, 1.52, .26), (.98, .14, 1.22, .22), (1.62, .12, .90, .18), (1.95, .12, .72, .14)], .10)      # and the one below
+    row([(1.94, .30, .30, .15), (2.10, .24, .52, .13), (2.18, .18, .72, .08)], .06); row([(1.96, .12, .70, .14), (2.14, .10, .92, .12), (2.24, .08, 1.12, .07)], .06)                    # feet
+    add(Ball((.20, .38, .30), (1.02, .74, 1.05)), .18); add(Ball((.95, .30, .85), (1.15, .56, .85)), .22); add(Ball((1.6, .12, .6), (.95, .34, .75)), .2)      # a blanket of turf from the waist down
+    add(Ball((-1.3, -.24, .10), (1.75, .30, 1.2)), .22); add(Ball((1.0, -.22, .5), (1.75, .30, 1.45)), .22)                 # the ground has come up round it
+    def relief(ax, F):
+        X, Y, Z = grid(ax); n = noise(ax, 1.3, 78, 3)
+        hair = (np.abs(np.sin((Z * 5 + n * 1.3) * 5)) ** .6 - .6) * .05 * ss(-2.15, -2.45, X) * ss(.25, .5, Y) * ss(.42, .20, Z)
+        turf = np.clip(noise(ax, 2.6, 79, 2) - .05, 0, 1) * .055 * ss(.35, .9, Y + n * .2)                                                      # sods lie on whatever looks up
+        return hair - turf + n * .022 + cracks(ax, 1.3, 80, .04) * .6 + noise(ax, 6, 81, 3) * .010
+    return mesh(a, .032, (-3.3, -.30, -1.15), (2.75, 1.45, 2.05), relief, soft=.65)
+
+
 ALL = {"mother_head": (mother_head, 60000, 1800), "mother_body": (mother_body, 60000, 3200), "mother_hand": (mother_hand, 22000, 1200),
-       "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400)}
+       "ear0": (lambda: ear(31), 24000, 900), "ear1": (lambda: ear(47), 24000, 900), "mask0": (lambda: mask("laugh"), 9000, 260), "mask1": (lambda: mask("weep"), 9000, 260), "mask2": (lambda: mask("blank"), 8000, 260),
+       "door_frame": (door_frame, 34000, 1600), "sleeper": (sleeper, 60000, 3200),
+       "stack0": (lambda: stack(4), 22000, 1400), "stack1": (lambda: stack(8), 22000, 1400), "stack2": (lambda: stack(15), 22000, 1400)}
 
 if __name__ == "__main__":
     want = [w for w in sys.argv[2:]] or list(ALL)
