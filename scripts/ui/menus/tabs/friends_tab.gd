@@ -288,6 +288,12 @@ func _show_detail(p: Dictionary) -> void:
 	names.add_child(UiTheme.label(p.name, "HeadingLarge"))
 	var cls := UiTheme.label("%s%s" % [info.get("name", ""), ("  ·  Level %d" % p.level) if p.level > 0 else ""], "Caption")
 	cls.add_theme_color_override("font_color", info.get("accent", UiTheme.C.dim).lerp(UiTheme.C.ivory, 0.4))
+	for key: String in Romance.Suitors.KEYS:
+		if Romance.Suitors.ROSTER[key].name == p.name:
+			var role: String = Romance.Suitors.ROSTER[key].role
+			cls.text = role.left(1).to_upper() + role.substr(1)
+			cls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			cls.custom_minimum_size.x = 230.0
 	names.add_child(cls)
 	head.add_child(names)
 	_detail.add_child(head)
@@ -505,7 +511,6 @@ func _heart_detail(key: String) -> void:
 	var st := UiTheme.label(Romance.standing(key), "")
 	st.add_theme_color_override("font_color", UiTheme.C.gold_bright if Romance.partner() == key else UiTheme.C.ivory)
 	_detail.add_child(st)
-	_detail.add_child(UiTheme.label("They are %s." % Romance.Suitors.ROSTER[key].role, "Caption", true))
 	if Romance.met(key):
 		_detail.add_child(UiTheme.label("\"%s\"" % Romance.opinion(key), "Italic", true))
 		_detail.add_child(UiTheme.spacer(4))

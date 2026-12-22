@@ -155,6 +155,7 @@ func _town() -> void:
 	box = ro.hosts.dialogue
 	box.line_shown.connect(func(who: String, _t: String) -> void: said[who] = int(said.get(who, 0)) + 1)
 	_places(main)
+	await _shop()
 	if OS.get_cmdline_user_args().has("--only=places"):
 		return
 	_answer_for_her()
@@ -225,6 +226,27 @@ func _places(main: Node) -> void:
 				free = false
 				why += "%s has no floor; " % who
 		ok(free, "%s %s has room for two %s" % [at, p.them.snapped(Vector3.ONE * 0.1), why])
+
+
+## Bastian comes in for a potion like anybody else, with his own words and face.
+func _shop() -> void:
+	var work: Node = ro.home.get_node_or_null("ApothecaryWork")
+	ok(work != null, "the shop is open")
+	var kept: Dictionary = SaveGame.extra.get("romance", {}).duplicate(true)
+	Romance.see("bastian", "bastian_1")
+	ro._shop_for_something(10.0)
+	ok(work.customers.size() == 1 and work.customers[0].who.name == "Bastian Ashby", "Bastian walks in as a customer")
+	if work.customers.size() == 1:
+		var c: Dictionary = work.customers[0]
+		var need: String = work._need(c.who, c.recipe)
+		ok(Romance.LINES.bastian.ORDER.values().has(need), "and asks in his own words: %s" % need)
+		ok(c.body.look.features == Suitors.WHO.bastian.features and not ro.bodies.bastian.visible, "it is him, and there is one of him")
+		work.leave(c)
+		c.body.queue_free()
+		work.customers.clear()
+		await process_frame
+	ro._busy_with = ""
+	SaveGame.extra["romance"] = kept if not kept.is_empty() else {"people": {}, "flags": {}, "partner": "", "last": -1, "read": {}}
 
 
 ## Presses the keys: flirts with one, is kind to the rest.
