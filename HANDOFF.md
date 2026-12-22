@@ -2926,8 +2926,10 @@ its chest half in the air, and volcanoes that were invisible from below.
 - Vulkan works in the cloud too: `apt install mesa-vulkan-drivers`, then
   `VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json ... --rendering-driver vulkan`.
   Fine for the gallery, too slow for the whole land.
-- OPEN: a flat brown oval Noah saw at 19:11 in rain on the west side of the
-  Basilisk Burrow (647, -340). Not the hill, cave, rocks, plants or wonders.
+- SOLVED: the flat brown oval on the Basilisk Burrow's hill was a "sand drift"
+  piece (`_crag` in plain `sand_plain`) that stuck out where the hill is steep.
+  PR 181 replaced it with stones. To chase a screenshot, look at the version
+  that was being played, not only at main.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).
