@@ -118,7 +118,7 @@ func _setup_look() -> void:
 	look.class_id = class_id
 	look.sex = sex
 	if use_player_choice:
-		look.features = PlayerChoice.features
+		PlayerChoice.dress(look)
 	elif has_meta("features"):   # somebody with a face of their own (scripts/romance/suitors.gd)
 		look.features = get_meta("features")
 	else:                        # a regular or somebody from the story, wherever they are met

@@ -3749,3 +3749,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
   Sounds were measured, not listened to. Cost on a real graphics card is not measured.
+
+## The menu's figure and the darkest skin (Dec 22)
+- `PlayerChoice.dress(look)` is the one way to make a body the player's own; use it for anything that shows the player. Saves from
+  before Dec 21 hold no looks (`features = {}`): they were drawn from the holder node's name, so world and menu showed two people.
+- `VrmBody.DEEPEST_SKIN` / `limit_skin()`: nobody (players, townsfolk) is drawn darker than this deep tan (Noah). Lists and saves
+  keep their darker values; change the one constant to undo. Character select offers only tones that differ after the limit.
+- The inventory's figure is drawn at screen pixels (`InventoryTab._fit_preview`; the menu is laid out small and scaled up, so 4K showed
+  a 176 px picture), only while the page is in sight, and in the town's midday light so skin and cloth match the world.
+- OPEN: `CharacterLook._follow_smoothly` replaces the whole transform, so chosen height and men's `size` 1.07 are lost on everyone
+  under a CharacterBody3D. Keeping the scale would resize the whole town: check seats, beds and doors with it.
+- Test and pictures: tests/menu_figure_shots.gd (vulkan on lavapipe ~4 min at 4K, opengl3 ~1 min but its light differs from the game's).
