@@ -74,8 +74,11 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
-- OPEN: `night_town_test` fails now and then on "nobody hops on the spot" (1 or 2 of
-  36 people, another place each time). Plain main does it too (2 of 3 runs, Dec 22).
+- Townspeople hopping on the spot at night (fixed Dec 22): `Adventurer._unstick` made
+  everyone jump whenever something blocked them. Now `hop_up(dir)` jumps only at a ledge
+  0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
+  corner only out of view and onto free ground (`_free_ground`); before, two of them could land
+  inside each other. Fights and companions still jump at walls in their own code.
 - Before removing a function here, search `scripts/beyond/` too: the sites
   there use these files (PR 131 broke the Drowned Temple that way).
 - Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
