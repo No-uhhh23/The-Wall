@@ -120,20 +120,20 @@ void fragment() {
 		small = mix(vec3(1.0), rock_look(world_pos + 31.0, n, layer, 97.0, 0.9 * see, tip), see);
 	}
 	float grit = dot(big * small, vec3(0.333));
-	float rockiness = smoothstep(0.27, 0.40, slope + (detail - 0.5) * 0.30 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.16 + v_params.y);
+	float rockiness = smoothstep(0.19, 0.50, slope + (detail - 0.5) * 0.62 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.22 + v_params.y);
 	vec3 meadow = texture(ground_tex, vec3(p / 190.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01));
 	meadow *= mix(vec3(1.0), texture(ground_tex, vec3(p.yx / 43.0, L_MEADOW)).rgb / max(textureLod(ground_tex, vec3(0.5, 0.5, L_MEADOW), 10.0).rgb, vec3(0.01)), see);
 	g *= mix(vec3(1.0), meadow, 0.7);
 	// Sun-dried crowns, lusher hollows.
 	g = mix(g, g * vec3(1.45, 1.12, 0.75), smoothstep(0.50, 0.75, d1) * v_ground.a * (1.0 - forest));
-	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(1.5)), 0.9) * (0.56 + 0.3 * d2);
+	vec3 r = v_rock.rgb * mix(vec3(1.0), pow(big * small, vec3(1.9)), 0.9) * (0.56 + 0.3 * d2);
 	// Rock strata, strongest on the warm dry ranges.
 	float strata = mix(0.04, 0.16, smoothstep(0.1, 0.4, v_rock.r - v_rock.b));
 	r *= 1.0 - strata + strata * 2.0 * (0.5 + 0.5 * sin(world_pos.y * 0.07 + d2 * 6.0));
 	vec3 col = mix(g, r, rockiness);
 
 	float snow = smoothstep(v_params.x - 70.0, v_params.x + 70.0, world_pos.y + (detail - 0.5) * 300.0)
-		* (1.0 - smoothstep(0.24, 0.42, slope + (detail - 0.5) * 0.35 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.15));
+		* (1.0 - smoothstep(0.17, 0.52, slope + (detail - 0.5) * 0.65 + (1.0 - clamp(grit, 0.4, 1.6)) * 0.25));
 	col = mix(col, snow_color, snow);
 
 	// Thin glowing seams in exposed rock (Glimmerreach only, via v_rock.a).
@@ -144,6 +144,8 @@ void fragment() {
 	n = normalize(n + tip * mix(0.25, 1.0, rockiness) * (1.0 - 0.6 * snow) * mix(1.0, 0.4, smoothstep(9000.0, 20000.0, away)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
+	// Whole mountainsides turn from or to the sun, so ridges stand apart.
+	col *= mix(0.48, 1.08, smoothstep(-0.15, 0.7, dot(normalize(world_normal), normalize(sun_dir))));
 	float cloud = vista_cloud_shadow(world_pos, TIME);
 	v_paint = d2;
 	float h = vista_haze(world_pos, CAMERA_POSITION_WORLD);
