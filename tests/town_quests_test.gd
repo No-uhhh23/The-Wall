@@ -26,6 +26,7 @@ var finished := false
 var rough := false
 var spoilt := {}         # steps already got wrong once
 var shots := ""
+var _held := 0
 var looked := {}         # steps whose places were looked at
 var highest := 0.0       # how far up the tide has carried you by swimming
 
@@ -287,6 +288,13 @@ func _mind_the_box(s: Node, st: Dictionary) -> void:
 				pick = a[2]
 	elif st.get("id", "") == "choose":
 		pick = end
+		if shots != "" and _held < 500:                          # as the player sees it, once other messages have gone
+			_held += 1
+			return
+		if shots != "":
+			for i in 3:
+				RenderingServer.force_draw(false)
+			root.get_texture().get_image().save_jpg(shots + "/choose.jpg")
 	elif st.get("kind", "") == "round":
 		for x in st.people:
 			if x.get("ask", "") == asked and x.options.any(func(y): return y.has("ok")):
@@ -478,7 +486,7 @@ func _look_at_places(p: Node3D, st: Dictionary, l: Dictionary) -> void:
 			near.collision_mask = 1
 			near.transform.origin = at + Vector3(0, 1.0, 0)
 			bad_ones.append("%s at %s, %d free sides, near %s" % [u.text, at, free, space.intersect_shape(near, 6).map(func(h): return h.collider.get_path())])
-		if shots != "":
+		if shots != "" and not shots.ends_with("choose"):   # (shots=<dir>/choose: only the last choice)
 			_picture(p, "%s_%d" % [st.id, l.uses.find(u)], at)
 	ok(bad_ones.is_empty(), "%s: its things stand free %s" % [st.id, bad_ones])
 
