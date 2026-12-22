@@ -26,16 +26,16 @@ const SURFACES := {
 	"ancient_slab": [P.FLAGSTONE, Color(0.55, 0.52, 0.46), Color(0.22, 0.21, 0.18), Vector2(1.5, 1.5), {"moss_amount": 0.7, "lichen_amount": 0.4, "crack_amount": 0.8, "streak_amount": 0.4, "bump_strength": 1.4}],
 	"ancient_drum": [P.MASONRY, Color(0.58, 0.545, 0.47), Color(0.27, 0.25, 0.22), Vector2(30.0, 1.15), {"alt_color": Color(0.4, 0.44, 0.3), "alt_amount": 0.4, "gap_width": 0.03,
 		"moss_amount": 0.5, "lichen_amount": 0.45, "streak_amount": 0.9, "crack_amount": 0.8, "edge_wear": 0.8, "bump_strength": 1.3}],
-	"ancient_smooth": [P.PLASTER, Color(0.52, 0.495, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.55, "lichen_amount": 0.5, "streak_amount": 0.9,
+	"ancient_smooth": [P.BLOCK, Color(0.52, 0.495, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1.2), {"patch_amount": 0.0, "moss_amount": 0.55, "lichen_amount": 0.5, "streak_amount": 0.9,
 		"crack_amount": 1.0, "detail_strength": 0.9, "bump_strength": 2.0, "paint_strength": 0.16}],
-	"ancient_statue": [P.PLASTER, Color(0.5, 0.49, 0.45), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.55, "streak_amount": 1.0,
+	"ancient_statue": [P.BLOCK, Color(0.5, 0.49, 0.45), Color(0.24, 0.23, 0.2), Vector2(1, 1.2), {"patch_amount": 0.0, "moss_amount": 0.45, "lichen_amount": 0.55, "streak_amount": 1.0,
 		"crack_amount": 1.0, "detail_strength": 0.8, "bump_strength": 2.2, "paint_strength": 0.2, "grime": 0.35}],
 	# stone dressed smooth: counter tops, pedestals, a grindstone
-	"slab_stone": [P.PLASTER, Color(0.5, 0.485, 0.45), Color(0.32, 0.305, 0.285), Vector2(1, 1), {"indoor": true, "crack_amount": 0.3, "detail_strength": 0.7, "bump_strength": 0.9, "paint_strength": 0.08, "grime": 0.1}],
-	"boulder": [P.PLASTER, Color(0.5, 0.48, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.7, "lichen_amount": 0.6, "streak_amount": 0.4,
+	"slab_stone": [P.BLOCK, Color(0.5, 0.485, 0.45), Color(0.32, 0.305, 0.285), Vector2(1, 1.2), {"indoor": true, "crack_amount": 0.3, "detail_strength": 0.7, "bump_strength": 0.9, "paint_strength": 0.08, "grime": 0.1}],
+	"boulder": [P.BLOCK, Color(0.5, 0.48, 0.44), Color(0.24, 0.23, 0.2), Vector2(1, 1.2), {"patch_amount": 0.0, "moss_amount": 0.7, "lichen_amount": 0.6, "streak_amount": 0.4,
 		"crack_amount": 0.8, "detail_strength": 1.0, "bump_strength": 2.4, "paint_strength": 0.22}],
 	# stones in the stream: washed clean, a brown skin of weed on some
-	"river_stone": [P.PLASTER, Color(0.34, 0.315, 0.265), Color(0.17, 0.155, 0.125), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0,
+	"river_stone": [P.BLOCK, Color(0.34, 0.315, 0.265), Color(0.17, 0.155, 0.125), Vector2(1, 1.2), {"patch_amount": 0.0, "moss_amount": 0.0, "lichen_amount": 0.0, "streak_amount": 0.0,
 		"crack_amount": 0.3, "detail_strength": 0.8, "bump_strength": 1.6, "paint_strength": 0.25, "grime": 0.0}],
 	# earth and chips packed behind the stones of an old wall
 	"ancient_bed": [P.PLASTER, Color(0.25, 0.235, 0.2), Color(0.16, 0.15, 0.13), Vector2(1, 1), {"patch_amount": 0.0, "crack_amount": 0.0, "moss_amount": 0.8, "lichen_amount": 0.0,
@@ -45,12 +45,12 @@ const SURFACES := {
 		"moss_amount": 0.5, "lichen_amount": 0.4, "streak_amount": 0.75, "edge_wear": 0.85, "crack_amount": 0.45, "tint_variation": 0.2, "bump_strength": 1.5, "grime": 0.3}],
 	"minster_in": [P.MASONRY, Color(0.415, 0.375, 0.30), Color(0.30, 0.27, 0.215), Vector2(0.95, 0.46), {"indoor": true, "gap_width": 0.05, "crack_amount": 0.4, "tint_variation": 0.16, "edge_wear": 0.7, "streak_amount": 0.25, "grime": 0.3}],
 	"minster_vault": [P.MASONRY, Color(0.415, 0.375, 0.30), Color(0.30, 0.27, 0.215), Vector2(0.66, 0.3), {"indoor": true, "gap_width": 0.05, "crack_amount": 0.35, "tint_variation": 0.18, "edge_wear": 0.6, "streak_amount": 0.2, "grime": 0.15}],
-	"minster_rib": [P.PLASTER, Color(0.43, 0.385, 0.305), Color(0.20, 0.175, 0.14), Vector2(1, 1), {"indoor": true, "crack_amount": 0.5, "streak_amount": 0.2, "detail_strength": 0.5, "bump_strength": 0.9, "paint_strength": 0.14, "grime": 0.15}],
-	"minster_statue": [P.PLASTER, Color(0.37, 0.335, 0.27), Color(0.15, 0.13, 0.105), Vector2(1, 1), {"indoor": true, "crack_amount": 0.8, "streak_amount": 0.4, "detail_strength": 0.8, "bump_strength": 1.9, "paint_strength": 0.18, "grime": 0.3}],
-	"minster_statue_old": [P.PLASTER, Color(0.37, 0.335, 0.27), Color(0.15, 0.13, 0.105), Vector2(1, 1), {"moss_amount": 0.3, "lichen_amount": 0.35, "edge_wear": 0.8, "crack_amount": 0.8, "streak_amount": 0.9, "detail_strength": 0.8, "bump_strength": 1.9, "paint_strength": 0.18, "grime": 0.3}],
-	"minster_step": [P.PLASTER, Color(0.45, 0.42, 0.36), Color(0.2, 0.185, 0.15), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.22, "lichen_amount": 0.3, "crack_amount": 0.7, "bump_strength": 1.2}],
+	"minster_rib": [P.BLOCK, Color(0.43, 0.385, 0.305), Color(0.20, 0.175, 0.14), Vector2(1, 1), {"indoor": true, "crack_amount": 0.5, "streak_amount": 0.2, "detail_strength": 0.5, "bump_strength": 0.9, "paint_strength": 0.14, "grime": 0.15}],
+	"minster_statue": [P.BLOCK, Color(0.37, 0.335, 0.27), Color(0.15, 0.13, 0.105), Vector2(1, 1), {"indoor": true, "crack_amount": 0.8, "streak_amount": 0.4, "detail_strength": 0.8, "bump_strength": 1.9, "paint_strength": 0.18, "grime": 0.3}],
+	"minster_statue_old": [P.BLOCK, Color(0.37, 0.335, 0.27), Color(0.15, 0.13, 0.105), Vector2(1, 1), {"moss_amount": 0.3, "lichen_amount": 0.35, "edge_wear": 0.8, "crack_amount": 0.8, "streak_amount": 0.9, "detail_strength": 0.8, "bump_strength": 1.9, "paint_strength": 0.18, "grime": 0.3}],
+	"minster_step": [P.BLOCK, Color(0.45, 0.42, 0.36), Color(0.2, 0.185, 0.15), Vector2(1, 1), {"patch_amount": 0.0, "moss_amount": 0.22, "lichen_amount": 0.3, "crack_amount": 0.7, "bump_strength": 1.2}],
 	"minster_oak": [P.PLANKS, Color(0.31, 0.225, 0.155), Color(0.13, 0.09, 0.06), Vector2(1.6, 0.18), {"gap_width": 0.05, "indoor": true, "edge_wear": 0.8}],
-	"floor_stone_minster": [P.FLAGSTONE, Color(0.41, 0.375, 0.315), Color(0.24, 0.22, 0.195), Vector2(1.15, 1.15), {"indoor": true, "crack_amount": 0.7, "moss_amount": 0.12, "bump_strength": 0.8, "detail_strength": 0.4, "grime": 0.1}],
+	"floor_stone_minster": [P.FLAGSTONE, Color(0.41, 0.375, 0.315), Color(0.36, 0.33, 0.28), Vector2(1.15, 1.15), {"indoor": true, "crack_amount": 0.7, "moss_amount": 0.12, "bump_strength": 0.8, "detail_strength": 0.4, "grime": 0.1}],
 	"ancient_dark": [P.PLAIN, Color(0.14, 0.14, 0.13), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"brick": [P.BRICK, Color(0.66, 0.36, 0.26), Color(0.62, 0.57, 0.5), Vector2(0.24, 0.085), {"tint_variation": 0.2, "gap_width": 0.18}],
 	"plaster": [P.PLASTER, Color(0.88, 0.82, 0.69), Color(0.5, 0.45, 0.4), Vector2(1, 1), {}],
@@ -428,16 +428,22 @@ static func _surface(d: Array) -> ShaderMaterial:
 
 
 const STONE := {"stone_relief": "wall_relief", "stone_paint": "wall_paint", "face_relief": "face_relief", "face_paint": "face_paint"}
+## Floors read a sheet of their own: [name, how many tiles it is wide].
+const PAVED := {P.FLAGSTONE: ["pave", 8.0], P.COBBLES: ["cobble", 12.0]}
 
 
 ## Gives stone its hand-carved sheets (tools/sculpt/stonework.py). Also used by
-## BeyondMats and SecretMats. Courses of 30 m (column drums) keep the drawn pattern.
+## BeyondMats and SecretMats. Courses of 30 m (column drums) keep their drawn joints and take only the face.
 static func carve(m: ShaderMaterial, d: Array) -> void:
-	if d[0] != P.BLOCK and (d[0] != P.MASONRY or d[3].x > 10.0):
+	if not d[0] in [P.BLOCK, P.FLAGSTONE, P.COBBLES, P.MASONRY]:
 		return
-	m.set_shader_parameter("hewn", true)
+	m.set_shader_parameter("hewn", d[3].x <= 10.0)
 	for k in STONE:
 		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % STONE[k]))
+	if PAVED.has(d[0]):
+		m.set_shader_parameter("sheet", PAVED[d[0]][1])
+		m.set_shader_parameter("stone_relief", load("res://art/textures/stone/%s_relief.png" % PAVED[d[0]][0]))
+		m.set_shader_parameter("stone_paint", load("res://art/textures/stone/%s_paint.png" % PAVED[d[0]][0]))
 
 
 ## Wooden surfaces whose grain should follow a beam or post (see TownMesh.box).

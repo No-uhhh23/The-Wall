@@ -8,6 +8,9 @@ uniform vec4 stone_a : source_color = vec4(0.66, 0.63, 0.57, 1.0);
 uniform vec4 stone_b : source_color = vec4(0.52, 0.53, 0.55, 1.0);
 uniform vec4 moss_color : source_color = vec4(0.36, 0.45, 0.24, 1.0);
 uniform float moss = 0.35;
+// the dressed face every cut stone in the game shares (tools/sculpt/stonework.py)
+uniform sampler2D face_relief : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;
+uniform sampler2D face_paint : filter_linear_mipmap, repeat_enable, hint_default_black;
 uniform float wet_y = -100.0;     // local height of the water: dark and green below it
 uniform float wet_r = 5.8;        // ... as far out as the basin reaches
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -31,10 +34,11 @@ void fragment() {
 	vec3 c = mix(stone_a.rgb, stone_b.rgb, smoothstep(0.35, 0.75, v_h.x));
 	c = mix(c, c * vec3(1.1, 0.97, 0.82), step(0.75, v_h.y));
 	c *= (0.74 + 0.34 * v_h.z) * (0.8 + 0.22 * n1 + 0.16 * n2 + 0.1 * n3);
-	// tooling: faint slanting chisel strokes, different on every block
-	float dir = mix(-0.8, 0.8, v_h.y);
-	float strokes = sn_noise(vec2((q.x + q.y * dir) * 34.0, (q.y - q.x * dir) * 4.0) + v_h.zx * 20.0);
-	c *= 0.93 + 0.12 * strokes;
+	// dents, pores and flakes, another piece of the sheet on every block
+	vec2 sheet_at = q + v_h.xy * 9.0;
+	vec4 cut = texture(face_relief, sheet_at);
+	vec4 mark = texture(face_paint, sheet_at);
+	c *= (0.80 + 0.40 * mark.b) * (1.0 + (mark.g - 0.5) * 0.7) * (0.4 + 0.6 * cut.a);
 	// veins and a chip here and there
 	float vein = abs(sn_noise(q * 2.2 + v_h.zx * 30.0) - 0.5);
 	c *= 1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.025, vein)) * step(0.5, v_h.y);
@@ -53,7 +57,7 @@ void fragment() {
 	c = mix(c, vec3(0.16, 0.24, 0.12) * (0.6 + 0.7 * n2), under * 0.35 * smoothstep(0.4, 0.7, big));
 	v_paint = n1;
 	ALBEDO = c;
-	float hgt = strokes * 0.35 + n2 * 0.45 + n3 * 0.25;
+	float hgt = cut.b * 1.6 + n2 * 0.3;
 	vec3 dpdx = dFdx(VERTEX);
 	vec3 dpdy = dFdy(VERTEX);
 	vec3 r1 = cross(dpdy, NORMAL);

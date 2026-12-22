@@ -488,8 +488,7 @@ func _forecourt(hw: float) -> void:
 func _kerb(c: Vector3) -> void:
 	var m := Masonry.new(gate_seed * 13 + 5)
 	m.ring(0.0, 0.185, 2.4, 2.86, 21, 0.03, 0.0, 0.035, 0.02, 0.012)
-	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://art/shaders/masonry.gdshader")
+	var mat := Masonry.stone()
 	mat.set_shader_parameter("stone_a", _st.stone)
 	mat.set_shader_parameter("stone_b", (_st.stone as Color).lerp(_st.groove, 0.35))
 	mat.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))
@@ -510,6 +509,8 @@ func _lay_stones(rx: float, rz: float, cz: float) -> void:
 	mi.mesh = Cobbles.court.callv(_court_args())
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://art/shaders/court_stones.gdshader")
+	for k: String in ["face_relief", "face_paint"]:
+		m.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
 	m.set_shader_parameter("stone", _st.stone)
 	m.set_shader_parameter("joint", _st.groove)
 	m.set_shader_parameter("moss_color", _st.get("moss_color", Color(0.33, 0.44, 0.2)))

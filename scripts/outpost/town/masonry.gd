@@ -17,6 +17,15 @@ var _noise := FastNoiseLite.new()
 var _id := 0.0
 
 
+## The material these blocks are made for.
+static func stone() -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://art/shaders/masonry.gdshader")
+	for k: String in ["face_relief", "face_paint"]:
+		mat.set_shader_parameter(k, load("res://art/textures/stone/%s.png" % k))
+	return mat
+
+
 func _init(seed_value := 5) -> void:
 	rng.seed = seed_value
 	_noise.frequency = 1.7

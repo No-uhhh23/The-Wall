@@ -25,6 +25,7 @@ const BUILD_RANGE := 900.0
 const HIDE_RANGE := 1500.0
 ## What its houses are drawn with (TownMats loads these on first use).
 const PICTURES := ["stone/wall_relief.png", "stone/wall_paint.png", "stone/face_relief.png", "stone/face_paint.png",
+	"stone/pave_relief.png", "stone/pave_paint.png", "stone/cobble_relief.png", "stone/cobble_paint.png",
 	"stone/pottery_motifs.png", "doors/motifs.png", "doors/bands.png", "nature/nature_albedo_height.webp", "nature/nature_normal_rough.webp"]
 const SLIP_HOUR := 19.0
 const SLIP_SECONDS := 13.0

@@ -11,8 +11,9 @@ shader_type spatial;
 //          11 leaded glass (diamond lattice; sky reflection by day, emission glows behind)
 //          12 one dressed block: no joints, the real edges are in the mesh
 //          (TownMesh.hewn; UV.x / 100, rounded down, is the block's number)
-// Masonry with `hewn` on (every stone key but the column drums) reads hand
-// carved stones from art/textures/stone, made by tools/sculpt/stonework.py.
+// Stone with `hewn` on (walls, cobbles, flagstones, single blocks; all but the
+// column drums) reads hand carved stones from art/textures/stone, made by
+// tools/sculpt/stonework.py. TownMats.carve picks the sheet.
 render_mode cull_back, depth_draw_opaque;
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
@@ -36,6 +37,8 @@ uniform float bump_strength : hint_range(0.0, 4.0) = 1.0;
 uniform float grime : hint_range(0.0, 1.0) = 0.12;
 uniform bool use_vertex_color = false;
 uniform bool hewn = false;
+// How many tiles the carved sheet is wide and high.
+uniform float sheet = 12.0;
 // Castle walls, seen whole from afar: calmer from stone to stone, with stains
 // that lie over many of them (damp and moss at the foot, soot and rain above).
 uniform float grand : hint_range(0.0, 1.0) = 0.0;
@@ -67,7 +70,9 @@ uniform vec4 under_color : source_color = vec4(0.62, 0.36, 0.27, 1.0);
 float relief_depth() {
 	if (pattern == 1) return hewn ? 0.034 + 0.050 * tile_size.y : 0.030 + 0.030 * tile_size.y;
 	if (pattern == 3) return 0.030;
+	if (pattern == 4) return 0.10 * tile_size.y;
 	if (pattern == 7) return 0.012;
+	if (pattern == 8) return 0.032 * tile_size.y;
 	if (pattern == 9) return 0.018;
 	return 0.0;
 }
@@ -423,15 +428,6 @@ vec3 voronoi(vec2 p, float jitter) {
 	return vec3(sqrt(f1), sqrt(f2), h2(id).x);
 }
 
-vec3 pat_cobbles(vec2 uv, float flat_top) {
-	vec3 v = voronoi(uv / tile_size.x, 0.85);
-	float edge = v.y - v.x;
-	float hgt = smoothstep(0.0, gap_width * 2.0, edge);
-	// Domed stones (less so for flagstones).
-	hgt *= mix(1.0 - v.x * v.x * 0.6, 1.0, flat_top);
-	return vec3(hgt, v.z, edge);
-}
-
 vec3 pat_thatch(vec2 uv) {
 	vec2 ts = tile_size;
 	float row = floor(uv.y / ts.y);
@@ -460,11 +456,9 @@ vec3 eval_pattern(vec2 uv) {
 	if (pattern == 1) return pat_masonry(uv);
 	if (pattern == 2) return pat_planks(uv);
 	if (pattern == 3) return pat_shingles(uv);
-	if (pattern == 4) return pat_cobbles(uv, 0.0);
 	if (pattern == 5) return pat_thatch(uv);
 	if (pattern == 6) return vec3(0.92 + 0.08 * sn_fbm(uv * 1.7), 0.5, sn_fbm(uv * 0.35));
 	if (pattern == 7) return pat_brick(uv);
-	if (pattern == 8) return pat_cobbles(uv, 0.85);
 	if (pattern == 9) return pat_slate(uv);
 	if (pattern == 10) return pat_rings(uv);
 	if (pattern == 11) {
@@ -490,12 +484,14 @@ float nails(vec2 uv) {
 	return 1.0 - smoothstep(0.008, 0.016, length(q));
 }
 
-// Thin crack lines: edges of a coarse voronoi, only inside a noisy region.
+// Hairline cracks: they wander, fork and run out, only where the stone is weak.
 float cracks(vec2 uv) {
-	vec3 v = voronoi(uv * 2.2 + sn_noise(uv * 3.0) * 0.6, 1.0);
-	float line = 1.0 - smoothstep(0.0, 0.035, v.y - v.x);
-	float region = smoothstep(0.62, 0.75, sn_fbm(uv * 0.45 + 7.3));
-	return line * region;
+	float weak = smoothstep(0.56, 0.70, sn_fbm(uv * 0.45 + 7.3));
+	if (weak <= 0.0) return 0.0;
+	// about one in every metre and a half, leaning its own way (never a net or a ring)
+	float t = uv.x * 0.7 + uv.y * 0.18 + (sn_noise(uv * 1.3 + 3.0) - 0.5) * 0.45 + (sn_noise(uv * 7.0) - 0.5) * 0.07 + (sn_noise(uv * 23.0) - 0.5) * 0.018;
+	float line = 1.0 - smoothstep(0.0, 0.0045, abs(fract(t) - 0.5));
+	return line * weak * smoothstep(0.35, 0.6, sn_noise(uv * vec2(1.1, 2.3) + 50.0));
 }
 
 void vertex() {
@@ -529,15 +525,16 @@ void fragment() {
 	float deep = relief_depth();
 	vec3 tang = vec3(0.0);
 	vec3 bita = vec3(0.0);
-	// carved stone: the sheet is 12 tiles wide
-	bool carved = pattern == 1 && hewn;
+	bool paved = pattern == 4 || pattern == 8;
+	bool carved = hewn && (pattern == 1 || paved);
 	bool block = pattern == 12;
+	bool drum = pattern == 1 && !hewn;   // column drums: a drawn joint, the carved face
 	float bid = 0.0;
 	if (block) {
 		bid = floor(UV.x / 100.0);
 		uv.x -= bid * 100.0;
 	}
-	vec2 sc = 1.0 / (tile_size * 12.0);
+	vec2 sc = 1.0 / (tile_size * sheet);
 	vec2 sdx = dFdx(UV) * sc;
 	vec2 sdy = dFdy(UV) * sc;
 	if (deep > 0.0 || block) {
@@ -561,14 +558,15 @@ void fragment() {
 			// seen along the wall the walk would smear: it gets shorter there
 			float facing = dot(VIEW, NORMAL);
 			vec2 slope = -vec2(dot(VIEW, tang), dot(VIEW, bita)) / max(facing, 0.42) * deep * walk * smoothstep(0.04, 0.4, facing);
-			float lod = max(log2(max(min(length(sdx), length(sdy)) * 2048.0, 1.0)), 0.0);
+			float lod = max(log2(max(min(length(sdx), length(sdy)) * float(textureSize(stone_relief, 0).x), 1.0)), 0.0);
 			float was = 0.0;
 			float hit = 1.0;
-			for (int i = 1; i <= 10; i++) {
-				float z = float(i) / 10.0;
+			float steps = paved ? 6.0 : 10.0;
+			for (float i = 1.0; i <= steps; i += 1.0) {
+				float z = i / steps;
 				float over = z - (1.0 - textureLod(stone_relief, (UV + slope * z) * sc, lod).b);
 				if (over >= 0.0) {
-					hit = z - over / max(over - was, 1e-4) / 10.0;
+					hit = z - over / max(over - was, 1e-4) / steps;
 					break;
 				}
 				was = over;
@@ -597,7 +595,7 @@ void fragment() {
 	vec2 fine_cut = vec2(0.0);
 	vec3 p = vec3(1.0, 0.5, 0.5);
 	if (carved || block) {
-		float fs = 1.0 / (carved ? tile_size.y * 1.5 : tile_size.y);
+		float fs = 1.0 / (carved ? clamp(tile_size.y * 1.5, 0.5, 1.2) : tile_size.y);
 		vec2 fuv = uv * fs;
 		if (block) {
 			// every block was cut by another hand: turned, shifted, mirrored
@@ -618,8 +616,15 @@ void fragment() {
 		} else {
 			cut = textureGrad(stone_relief, uv * sc, sdx, sdy);
 			mark = textureGrad(stone_paint, uv * sc, sdx, sdy);
-			vec4 fc = textureGrad(face_relief, fuv, dFdx(UV) * fs, dFdy(UV) * fs);
-			fine_cut = (vec2(fc.r, 1.0 - fc.g) * 2.0 - 1.0) * 0.30 * (1.0 - mark.a) * (1.0 - smoothstep(4.0, 12.0, dist));
+			// up close every stone shows the grain, dents and pores of the big sheet
+			float touch = 1.0 - smoothstep(5.0, 14.0, dist);
+			if (touch > 0.0) {
+				vec4 fc = textureGrad(face_relief, fuv, dFdx(UV) * fs, dFdy(UV) * fs);
+				float bare = touch * (1.0 - mark.a);
+				fine_cut = (vec2(fc.r, 1.0 - fc.g) * 2.0 - 1.0) * 0.7 * bare;
+				cut.a *= mix(1.0, fc.a, 0.6 * bare);
+				mark.g += (textureGrad(face_paint, fuv, dFdx(UV) * fs, dFdy(UV) * fs).g - 0.5) * 0.6 * bare;
+			}
 			p = vec3((1.0 - mark.a) * (0.35 + 0.65 * cut.b), mark.r, 0.5);
 		}
 	} else if (pattern == 2 && rustic) {
@@ -628,6 +633,14 @@ void fragment() {
 		rust = rw.w;
 	} else {
 		p = eval_pattern(uv);
+		if (drum) {
+			vec2 at = uv * 0.85 + vec2(h1(p.y * 3.1), h1(p.y * 5.3)) * 7.0;
+			vec2 fdx = dFdx(UV) * 0.85;
+			vec2 fdy = dFdy(UV) * 0.85;
+			cut = textureGrad(face_relief, at, fdx, fdy);
+			mark = textureGrad(face_paint, at, fdx, fdy);
+			fine_cut = (vec2(cut.r, 1.0 - cut.g) * 2.0 - 1.0) * 0.5 * (1.0 - smoothstep(18.0, 50.0, dist));
+		}
 	}
 	float hgt = p.x;
 	float id = p.y;
@@ -654,29 +667,21 @@ void fragment() {
 	c = mix(c, c * vec3(1.05, 0.98, 0.9), clamp(t * 2.0, -1.0, 1.0));
 	// (one hewn piece drifts to the other colour and back, a pile of them each takes its own)
 	float other = solid_wood ? 1.0 - abs(fract(id * 3.65) * 2.0 - 1.0) : fract(id * 7.31);
-	c = mix(c, alt_color.rgb, alt_amount * (1.0 - grand * 0.62) * smoothstep(0.55, 0.9, other) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
+	c = mix(c, alt_color.rgb, alt_amount * (1.0 - grand * 0.62) * smoothstep(0.55, 0.9, other) * (block ? 0.55 + 0.4 * mark.b : 0.5 + 0.5 * sn_noise(uv * 0.8)));
 
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
-	if (carved || block) {
-		// what the chisel left: pale ridges, dark hollows, stains that soaked in
+	if (carved || block || drum) {
+		// pale ridges, dark hollows, stains that soaked in
 		fine = 0.5;
 		c *= 1.0 + (mark.g - 0.5) * mix(0.35, 0.75, near) * (0.4 + detail_strength);
-		c *= mix(0.80 + 0.40 * mark.b, 1.0, grand * 0.5);
-		c = mix(c, c * vec3(1.10, 0.99, 0.84), smoothstep(0.5, 0.85, sn_noise(uv * 0.9 + id * 23.0)) * 0.7);
+		c *= mix(0.84 + 0.32 * mark.b, 1.0, grand * 0.5);
+		c = mix(c, c * vec3(1.12, 0.98, 0.80), smoothstep(0.52, 0.72, sn_noise(uv * 0.9 + id * 23.0) * 0.35 + mark.b * 0.75) * (block || drum ? 0.28 : 0.45));
 		c = mix(c, c * vec3(0.90, 0.97, 1.06), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.8 * (1.0 - grand * 0.7));
 		c *= mix(1.0, cut.a * 0.75 + 0.25, 0.85);
-	} else if (pattern == 1 || pattern == 4 || pattern == 8 || pattern == 9) {
+	} else if (pattern == 9) {
 		// stone: chisel pits and grain, different on every stone
 		fine = sn_fbm(uv * 7.0 + id * 53.0) * 0.7 + sn_noise(uv * 23.0 + id * 11.0) * 0.3;
-		if (pattern == 1) {
-			// beds in the stone, stains, dark flecks: no two blocks alike
-			float bed = sn_noise(vec2(uv.x * 2.2 + id * 91.0, (uv.y + (fract(id * 5.1) - 0.5) * uv.x * 0.35) * 19.0));
-			float blot = sn_noise(uv * 4.3 + id * 71.0);
-			float fleck = smoothstep(0.70, 0.82, sn_noise(uv * 47.0 + id * 13.0)) * (1.0 - smoothstep(0.006, 0.014, px));
-			c *= (0.84 + 0.32 * blot) * (0.93 + 0.14 * bed * detail_strength) * (1.0 - fleck * 0.22 * detail_strength);
-			c = mix(c, c * vec3(1.09, 1.0, 0.88), smoothstep(0.55, 0.85, sn_noise(uv * 1.9 + id * 23.0)) * 0.7);
-		}
 	} else if (pattern == 2 && rustic) {
 		fine = 0.5;
 	} else if (pattern == 2 || pattern == 10) {
@@ -805,7 +810,7 @@ void fragment() {
 		c += streak * 0.12;
 	}
 	// Chipped, paler edges just inside each joint.
-	if (!carved && (pattern == 1 || pattern == 3 || pattern == 4 || pattern == 7 || pattern == 8 || pattern == 9)) {
+	if (!carved && (pattern == 1 || pattern == 3 || pattern == 7 || pattern == 9)) {
 		float edge = smoothstep(0.35, 0.6, hgt) * (1.0 - smoothstep(0.6, 0.85, hgt));
 		float chip = step(0.55, sn_noise(uv * 18.0 + id * 31.0));
 		c = mix(c, c * 1.18 + 0.03, edge * chip * edge_wear * near);
@@ -823,14 +828,20 @@ void fragment() {
 	float low = 1.0 - smoothstep(0.0, 1.6, v_local_y);
 	if (moss_amount > 0.0) {
 		float mn = sn_fbm(v_world_pos.xz * 0.35 + v_world_pos.y * 0.5 + uv * 0.7);
-		float ground_pave = (pattern == 4 || pattern == 8) ? 1.0 : 0.0;
+		float ground_pave = paved ? 1.0 : 0.0;
 		float spread = clamp(moss_amount * (0.55 + low * 0.6 * (1.0 - ground_pave) + up * 0.5 * (1.0 - ground_pave)) + (mn - 0.5) * 0.9, 0.0, 1.0);
 		vec3 moss = moss_color.rgb * (0.8 + 0.4 * sn_noise(uv * 14.0));
 		gap = mix(gap, moss, smoothstep(0.25, 0.6, spread));
 		// moss also climbs onto the stones near the joints and over ledges
 		// (ground paving keeps its moss in the joints)
-		float ledge = (pattern == 4 || pattern == 8) ? 0.0 : up;
+		float ledge = paved ? 0.0 : up;
 		float creep = smoothstep(0.55, 0.95, spread) * (1.0 - smoothstep(0.2, 0.9, hgt) * (1.0 - ledge));
+		if (block) {
+			// on a cut stone it sits in tufts, first in the hollows, and leaves the crowns bare
+			float tuft = sn_fbm(uv * 5.0 + id * 17.0) + (0.5 - mark.g) * 0.7 + (sn_noise(uv * 38.0) - 0.5) * 0.25;
+			creep *= smoothstep(0.50, 0.62, tuft);
+			moss *= 0.62 + 0.6 * sn_noise(uv * 61.0);
+		}
 		c = mix(c, moss, creep * 0.75);
 		if (pattern == 3 || pattern == 9) {
 			// cushions of moss sit on the lower lip of old tiles, thickest where the roof stays shady and wet
@@ -845,7 +856,11 @@ void fragment() {
 		// mortar is rough, set back, and gets little sky
 		gap *= (0.72 + 0.56 * sn_noise(uv * 41.0)) * 0.85;
 		if (!carved) c *= mix(0.62, 1.0, smoothstep(0.15, 0.75, hgt));
-		else gap *= cut.a * 0.7 + 0.45;
+		else {
+			// lime and sand, crumbled out here and there
+			if (!paved) gap = mix(gap, base_color.rgb * vec3(0.80, 0.72, 0.60), 0.55 * smoothstep(0.25, 0.6, mark.b + (mark.g - 0.5) * 0.5));
+			gap *= cut.a * 0.55 + 0.6;
+		}
 	}
 	c = mix(gap, c, smoothstep(0.0, 0.35, hgt));
 	// Lichen spots on tiles and old stone.
@@ -879,7 +894,7 @@ void fragment() {
 		float fade = 1.0 - smoothstep(26.0, 70.0, dist) * 0.8;
 		vec3 nt = vec3(cut.r * 2.0 - 1.0, 1.0 - cut.g * 2.0, 0.0);
 		nt.z = sqrt(max(1.0 - dot(nt.xy, nt.xy), 0.1));
-		if (block) nt.xy *= 0.6;
+		if (block) nt.xy *= 0.5;
 		vec2 tilt = (nt.xy / nt.z + fine_cut) * min(bump_strength, 1.5) * fade;
 		tilt *= min(1.0, 1.4 / max(length(tilt), 1e-4));
 		NORMAL = normalize(NORMAL + tang * tilt.x + bita * tilt.y);
@@ -887,7 +902,7 @@ void fragment() {
 		// Slope of the real relief, measured on the wall and not on the screen.
 		float fade = 1.0 - smoothstep(18.0, 50.0, dist);
 		float e = max(0.004, px * 0.75);
-		float grain = detail_strength * (1.0 - smoothstep(0.008, 0.022, px));
+		float grain = drum ? 0.0 : detail_strength * (1.0 - smoothstep(0.008, 0.022, px));
 		vec3 pu = eval_pattern(uv + vec2(e, 0.0));
 		vec3 pv = eval_pattern(uv + vec2(0.0, e));
 		pu.y = id;
@@ -895,7 +910,7 @@ void fragment() {
 		float h0 = grained(uv, p, grain);
 		vec2 g = vec2(grained(uv + vec2(e, 0.0), pu, grain) - h0, grained(uv + vec2(0.0, e), pv, grain) - h0) / e * deep * min(bump_strength, 1.5);
 		g *= min(1.0, 1.1 / max(length(g), 1e-5));
-		NORMAL = normalize(NORMAL - (tang * g.x + bita * g.y) * fade);
+		NORMAL = normalize(NORMAL - (tang * g.x + bita * g.y) * fade + tang * fine_cut.x + bita * fine_cut.y);
 	} else if (bump_strength > 0.0 && (pattern != 0 || crack_amount > 0.0)) {
 		vec3 dpdx = dFdx(VERTEX);
 		vec3 dpdy = dFdy(VERTEX);
