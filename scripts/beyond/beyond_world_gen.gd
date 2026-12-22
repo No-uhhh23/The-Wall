@@ -2,10 +2,15 @@ class_name BeyondWorldGen
 extends RefCounted
 ## Builds the height, colour and biome data for the land beyond the wall.
 ##
-## The land is a square grid of SIZE x SIZE height samples, SPACING metres
-## apart, centred on the origin (about 4 km across). North is -Z. The back of
-## the Wall runs along the south edge (+Z); the other three edges are a ring
-## of impassable mountains.
+## The land is a grid of SIZE x ROWS height samples, SPACING metres apart: about
+## 4 km from west to east and 8 km from south to north. North is -Z. The back of
+## the Wall runs along the south edge (+Z = HALF), mountains along west and east,
+## open sea along the north edge (-Z = NORTH).
+##
+## It comes in two halves (docs/BIGGER_BEYOND.md). South of -HALF lies the old
+## land, unchanged since the game's first version. North of it, past the
+## Hushback Mountains and their three passes, lies the land added in Dec 2026:
+## its regions are laid out by hand (NORTH_SITES), not by climate.
 ##
 ## Biomes come from two smooth noise fields, "temperature" and "moisture".
 ## Every sample blends the heights and colours of the nearby biomes, so
@@ -15,11 +20,13 @@ extends RefCounted
 ## Everything is deterministic from SEED: change SEED for a new world.
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
-const VERSION := 12
+const VERSION := 13
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
-const HALF := (SIZE - 1) * SPACING * 0.5 # 2048 m from centre to edge
+const HALF := (SIZE - 1) * SPACING * 0.5 # 2048 m from the origin to the west, east and south edges
+const ROWS := 2049                       # samples from north to south
+const NORTH := (ROWS - 1) * SPACING - HALF # 6144 m from the origin to the north edge
 const SEA_LEVEL := 0.0
 const WALL_HEIGHT := 760.0
 
@@ -60,13 +67,16 @@ const CASTLE_ROUND := 24.0
 const CASTLE_SINK := 0.3                 # the ground lies this far under the paving
 const CASTLE_ROAD := 150.0               # how far out the road is graded (m)
 
-enum Biome { VALE, DEEPWOOD, FROSTPEAKS, BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS }
+enum Biome { VALE, DEEPWOOD, FROSTPEAKS, BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS,
+	EVERFALL, SALTMIRROR, NIGHTFOLD, SHORE }
+const BIOMES := 12
 
 const BIOME_NAMES := [
 	"The Verdant Vale", "The Deepwood", "The Frostpeaks", "The Sunscar Badlands",
 	"The Mirefen", "The Ashen Reach", "The Shimmerglass Wilds", "The Stonehorn Highlands",
+	"The Everfall", "The Saltmirror", "The Nightfold", "The Wreckers' Shore",
 ]
-## Where each biome sits in (temperature, moisture) space, both -1..1.
+## Where the first eight sit in (temperature, moisture) space, both -1..1.
 const BIOME_CENTERS := [
 	Vector2(0.05, 0.05), Vector2(-0.05, 0.7), Vector2(-0.85, 0.0), Vector2(0.8, -0.65),
 	Vector2(0.5, 0.75), Vector2(0.85, 0.2), Vector2(-0.4, -0.85), Vector2(-0.5, 0.45),
@@ -74,13 +84,44 @@ const BIOME_CENTERS := [
 const GROUND_COLORS := [
 	Color(0.45, 0.62, 0.27), Color(0.20, 0.38, 0.18), Color(0.55, 0.60, 0.60), Color(0.82, 0.54, 0.30),
 	Color(0.30, 0.36, 0.20), Color(0.21, 0.19, 0.19), Color(0.50, 0.57, 0.60), Color(0.50, 0.56, 0.37),
+	Color(0.58, 0.38, 0.16), Color(0.64, 0.61, 0.58), Color(0.13, 0.15, 0.24), Color(0.25, 0.25, 0.26),
 ]
 const ROCK_COLORS := [
 	Color(0.53, 0.50, 0.45), Color(0.34, 0.35, 0.31), Color(0.44, 0.47, 0.53), Color(0.72, 0.38, 0.22),
 	Color(0.30, 0.30, 0.24), Color(0.13, 0.11, 0.11), Color(0.50, 0.48, 0.62), Color(0.50, 0.47, 0.43),
+	Color(0.47, 0.40, 0.34), Color(0.74, 0.70, 0.68), Color(0.17, 0.18, 0.27), Color(0.19, 0.19, 0.21),
 ]
 const SNOW := Color(0.93, 0.95, 1.0)
 const SAND := Color(0.76, 0.70, 0.52)
+
+# --- The new land in the north ------------------------------------------------
+
+## The passes through the Hushback Mountains: where each crosses z = -HALF, and
+## the half width of its floor (m). The walls climb over the next PASS_WALL m.
+const PASSES_NORTH := [[-1560.0, 30.0], [-180.0, 24.0], [760.0, 44.0]]
+const PASS_WALL := 130.0
+## Region cores: [biome, centre, radius]. The nearest core (measured from its
+## rim, along bent lines) wins; borders blend over NORTH_BLEND metres.
+const NORTH_SITES := [
+	[Biome.EVERFALL, Vector2(-1350, -2700), 480.0], [Biome.EVERFALL, Vector2(-700, -2900), 520.0],
+	[Biome.EVERFALL, Vector2(-50, -2900), 480.0], [Biome.EVERFALL, Vector2(430, -3000), 330.0],
+	[Biome.MIREFEN, Vector2(780, -2560), 300.0],
+	[Biome.SALTMIRROR, Vector2(1480, -2800), 330.0], [Biome.SALTMIRROR, Vector2(1150, -3500), 620.0],
+	[Biome.SALTMIRROR, Vector2(760, -4150), 420.0],
+	[Biome.BADLANDS, Vector2(1530, -4420), 360.0],
+	[Biome.NIGHTFOLD, Vector2(-1400, -3850), 480.0], [Biome.NIGHTFOLD, Vector2(-850, -4250), 540.0],
+	[Biome.NIGHTFOLD, Vector2(-150, -4150), 420.0],
+]
+const NORTH_BLEND := 42.0
+const SHORE_LINE := -4860.0              # the Wreckers' Shore begins about here
+const COAST := -5450.0                   # and the sea here
+## Islands off the coast: [centre, radius at the waterline, height].
+const ISLES := [
+	[Vector2(820, -5800), 95.0, 14.0], [Vector2(-300, -5900), 58.0, 21.0], [Vector2(-1020, -5800), 74.0, 11.0],
+	[Vector2(1560, -5890), 82.0, 27.0], [Vector2(240, -5830), 40.0, 9.0], [Vector2(-1640, -5830), 60.0, 32.0],
+]
+## The sandbar out to Widow's Light: wading depth, from the beach to the island.
+const SANDBAR_X := 820.0
 
 var heights := PackedFloat32Array()
 var ground := PackedByteArray()   # RGB per sample
@@ -148,26 +189,18 @@ func _noise(offset: int, freq: float, octaves: int) -> FastNoiseLite:
 ## short stall (about a second or two on a desktop).
 ## `passes` false leaves out the carved ways through (only for baking them).
 func generate(passes := true) -> void:
-	_rows.resize(SIZE)
-	var task := WorkerThreadPool.add_group_task(_generate_row, SIZE, -1, true, "beyond terrain")
+	_rows.resize(ROWS)
+	var task := WorkerThreadPool.add_group_task(_generate_row, ROWS, -1, true, "beyond terrain")
 	WorkerThreadPool.wait_for_group_task_completion(task)
-	heights.resize(SIZE * SIZE)
-	ground.resize(SIZE * SIZE * 3)
-	rock.resize(SIZE * SIZE * 3)
-	biome.resize(SIZE * SIZE)
-	for zi in SIZE:
-		var row: Array = _rows[zi]
-		var h: PackedFloat32Array = row[0]
-		var g: PackedByteArray = row[1]
-		var r: PackedByteArray = row[2]
-		var b: PackedByteArray = row[3]
-		for xi in SIZE:
-			var i := zi * SIZE + xi
-			heights[i] = h[xi]
-			biome[i] = b[xi]
-			for c in 3:
-				ground[i * 3 + c] = g[xi * 3 + c]
-				rock[i * 3 + c] = r[xi * 3 + c]
+	heights = PackedFloat32Array()
+	ground = PackedByteArray()
+	rock = PackedByteArray()
+	biome = PackedByteArray()
+	for row: Array in _rows:
+		heights.append_array(row[0])
+		ground.append_array(row[1])
+		rock.append_array(row[2])
+		biome.append_array(row[3])
 	_rows.clear()
 	_soften_terraces()
 	# Two relax passes take the 4 m "sawtooth" off ridges and cliff lips.
@@ -175,8 +208,10 @@ func generate(passes := true) -> void:
 	_relax()
 	for c: String in CASTLES:
 		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2])
+	_shape_places()
 	if passes:
 		_carve_passes()
+		_level_places()
 		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
 	_find_arrivals()
@@ -202,11 +237,11 @@ func _level_gate(pos: Vector3, yaw: float) -> void:
 	var y := pos.y - GATE_SINK
 	const REACH := 72
 	var cx := roundi((gate.x + HALF) / SPACING)
-	var cz := roundi((gate.z + HALF) / SPACING)
+	var cz := roundi((gate.z + NORTH) / SPACING)
 	var n := int(REACH / SPACING)
-	for zi in range(maxi(cz - n, 0), mini(cz + n, SIZE - 1) + 1):
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
 		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
-			var w := Vector3(xi * SPACING - HALF - gate.x, 0, zi * SPACING - HALF - gate.z)
+			var w := Vector3(xi * SPACING - HALF - gate.x, 0, zi * SPACING - NORTH - gate.z)
 			var p := Vector2(-w.dot(out.x), -w.dot(out.z))   # the gate looks back at the spawn
 			var off := (p - p.clamp(GATE_PAD.position, GATE_PAD.end)).length()
 			# One cell more: the ground between samples has to be level too.
@@ -233,10 +268,10 @@ func _raise_castle_hill(centre: Vector2, height: float, yaw: float, only_top := 
 	var src := heights.duplicate()
 	var n := int((130.0 if only_top else 210.0) / SPACING)
 	var cx := roundi((centre.x + HALF) / SPACING)
-	var cz := roundi((centre.y + HALF) / SPACING)
-	for zi in range(maxi(cz - n, 0), mini(cz + n, SIZE - 1) + 1):
+	var cz := roundi((centre.y + NORTH) / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
 		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
-			var w := Vector3(xi * SPACING - HALF - centre.x, 0, zi * SPACING - HALF - centre.y)
+			var w := Vector3(xi * SPACING - HALF - centre.x, 0, zi * SPACING - NORTH - centre.y)
 			var p := Vector2(w.dot(basis.x), w.dot(basis.z))
 			var d := maxf((p - p.clamp(CASTLE_PAD.position, CASTLE_PAD.end)).length() - CASTLE_ROUND - SPACING, 0.0)
 			var i := zi * SIZE + xi
@@ -269,19 +304,19 @@ func _carve_passes() -> void:
 	# Points bucketed by the rows they touch, so rows can run in parallel.
 	var reach := int(PASS_REACH / SPACING)
 	var near: Array[PackedVector3Array] = []
-	near.resize(SIZE)
+	near.resize(ROWS)
 	for line: Array in lines:
 		for p: Array in line:
 			var v := Vector3(p[0], p[2], p[1])
-			var row := roundi((v.z + HALF) / SPACING)
-			for zi in range(maxi(row - reach, 0), mini(row + reach, SIZE - 1) + 1):
+			var row := roundi((v.z + NORTH) / SPACING)
+			for zi in range(maxi(row - reach, 0), mini(row + reach, ROWS - 1) + 1):
 				near[zi].append(v)
 	var src := heights
-	_rows.resize(SIZE)
-	var task := WorkerThreadPool.add_group_task(_carve_row.bind(src, near), SIZE, -1, true, "beyond passes")
+	_rows.resize(ROWS)
+	var task := WorkerThreadPool.add_group_task(_carve_row.bind(src, near), ROWS, -1, true, "beyond passes")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var out := PackedFloat32Array()
-	for zi in SIZE:
+	for zi in ROWS:
 		out.append_array(_rows[zi])
 	_rows.clear()
 	heights = out
@@ -291,7 +326,7 @@ func _carve_row(zi: int, src: PackedFloat32Array, near: Array[PackedVector3Array
 	var row := src.slice(zi * SIZE, (zi + 1) * SIZE)
 	var pts := near[zi]
 	if not pts.is_empty():
-		var z := zi * SPACING - HALF
+		var z := zi * SPACING - NORTH
 		var closest := PackedFloat32Array()
 		var sum := PackedFloat32Array()
 		var level := PackedFloat32Array()
@@ -328,44 +363,51 @@ func _carve_row(zi: int, src: PackedFloat32Array, near: Array[PackedVector3Array
 ## risers cross the 4 m grid at every angle; unblurred, the triangulation
 ## turns each riser into a row of teeth.
 func _soften_terraces() -> void:
-	var src := heights.duplicate()
-	for zi in range(1, SIZE - 1):
+	_by_rows(_soften_row, "beyond terraces")
+
+
+func _soften_row(zi: int, src: PackedFloat32Array) -> void:
+	var row := src.slice(zi * SIZE, (zi + 1) * SIZE)
+	if zi > 0 and zi < ROWS - 1:
 		for xi in range(1, SIZE - 1):
 			var i := zi * SIZE + xi
 			var b := biome[i]
-			if b != Biome.BADLANDS and b != Biome.HIGHLANDS:
+			if b != Biome.BADLANDS and b != Biome.HIGHLANDS and b != Biome.NIGHTFOLD:
 				continue
 			var acc := src[i] * 4.0
 			acc += (src[i - 1] + src[i + 1] + src[i - SIZE] + src[i + SIZE]) * 2.0
 			acc += src[i - SIZE - 1] + src[i - SIZE + 1] + src[i + SIZE - 1] + src[i + SIZE + 1]
-			heights[i] = acc / 16.0
+			row[xi] = acc / 16.0
+	_rows_lock.lock()
+	_rows[zi] = row
+	_rows_lock.unlock()
+
+
+## Runs `job`(row number, heights as they are) for every row on the worker
+## threads and puts the new rows together again.
+func _by_rows(job: Callable, what: String) -> void:
+	var src := heights
+	_rows.resize(ROWS)
+	var task := WorkerThreadPool.add_group_task(job.bind(src), ROWS, -1, true, what)
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	var out := PackedFloat32Array()
+	for row: PackedFloat32Array in _rows:
+		out.append_array(row)
+	_rows.clear()
+	heights = out
 
 
 ## Selective smoothing: a sample that sticks out from its eight neighbours
 ## (a spike, a crease, a one-cell step) is pulled toward their average, while
 ## broad slopes and flat ground are left alone. Rows run in parallel.
 func _relax() -> void:
-	var src := heights
-	_rows.resize(SIZE)
-	var task := WorkerThreadPool.add_group_task(_relax_row.bind(src), SIZE, -1, true, "beyond relax")
-	WorkerThreadPool.wait_for_group_task_completion(task)
-	var out := PackedFloat32Array()
-	out.resize(SIZE * SIZE)
-	for zi in SIZE:
-		var row: PackedFloat32Array = _rows[zi]
-		for xi in SIZE:
-			out[zi * SIZE + xi] = row[xi]
-	_rows.clear()
-	heights = out
+	_by_rows(_relax_row, "beyond relax")
 
 
 func _relax_row(zi: int, src: PackedFloat32Array) -> void:
-	var row := PackedFloat32Array()
-	row.resize(SIZE)
 	var o := zi * SIZE
-	for xi in SIZE:
-		row[xi] = src[o + xi]
-	if zi > 0 and zi < SIZE - 1:
+	var row := src.slice(o, o + SIZE)
+	if zi > 0 and zi < ROWS - 1:
 		for xi in range(1, SIZE - 1):
 			var i := o + xi
 			var avg := (src[i - 1] + src[i + 1] + src[i - SIZE] + src[i + SIZE]) * 0.17 \
@@ -387,7 +429,7 @@ func _generate_row(zi: int) -> void:
 	g.resize(SIZE * 3)
 	r.resize(SIZE * 3)
 	b.resize(SIZE)
-	var z := zi * SPACING - HALF
+	var z := zi * SPACING - NORTH
 	for xi in SIZE:
 		var x := xi * SPACING - HALF
 		var s := sample(x, z)
@@ -412,6 +454,18 @@ func climate(x: float, z: float) -> Vector2:
 
 ## [height, dominant biome, ground colour, rock colour] at a world position.
 func sample(x: float, z: float) -> Array:
+	if z >= -HALF:
+		return _sample_south(x, z)
+	var t := smoothstep(-HALF - 20.0, -HALF - 330.0, z)
+	if t >= 1.0:
+		return _sample_north(x, z)
+	# Across the mountains the old land's formulas fade into the new ones.
+	var a := _sample_south(x, z)
+	var b := _sample_north(x, z)
+	return [lerpf(a[0], b[0], t), b[1] if t > 0.5 else a[1], (a[2] as Color).lerp(b[2], t), (a[3] as Color).lerp(b[3], t)]
+
+
+func _sample_south(x: float, z: float) -> Array:
 	var cl := climate(x, z)
 	var weights := PackedFloat32Array()
 	weights.resize(8)
@@ -455,8 +509,8 @@ func sample(x: float, z: float) -> Array:
 	h += cliff * 38.0 * (1.0 - weights[Biome.MIREFEN] / total)
 
 	# Mountain ring on the west, north and east edges.
-	var e := minf(minf(x + HALF, HALF - x), z + HALF)
-	var ring := 1.0 - clampf(e / 320.0, 0.0, 1.0)
+	var e := minf(minf(x + HALF, HALF - x), absf(z + HALF))
+	var ring := (1.0 - clampf(e / 320.0, 0.0, 1.0)) * (1.0 - _pass_gap(x, z))
 
 	# Rivers: winding channels through the lowlands, cut below sea level so
 	# the lake water fills them, inside a wider, gentle valley. On higher
@@ -487,6 +541,188 @@ func sample(x: float, z: float) -> Array:
 	return [h, best, gc, rc]
 
 
+## 1 on the floor of a pass through the Hushback Mountains, 0 outside its walls.
+func _pass_gap(x: float, z: float) -> float:
+	var d := z + HALF
+	if d > 330.0 or d < -640.0 or absf(x) > HALF - 330.0:
+		return 0.0
+	var gap := 0.0
+	for p: Array in PASSES_NORTH:
+		# They wind, so nobody sees right through.
+		var mid: float = p[0] + sin(d / 74.0) * 34.0 + _n_detail.get_noise_2d(d, p[0]) * 9.0
+		var side := absf(x - mid) - float(p[1]) - _n_detail.get_noise_2d(x * 1.5, z * 1.5) * 10.0
+		gap = maxf(gap, 1.0 - smoothstep(0.0, PASS_WALL, side))
+	return gap
+
+
+## [height, dominant biome, ground colour, rock colour] in the new land.
+func _sample_north(x: float, z: float) -> Array:
+	# Region weights: nearest core along bent lines, so no border is a circle.
+	var bx := x + _n_warp.get_noise_2d(x * 1.7, z * 1.7) * 210.0
+	var bz := z + _n_warp.get_noise_2d(x * 1.7 - 2900.0, z * 1.7 + 700.0) * 210.0
+	var near := PackedFloat32Array()
+	near.resize(BIOMES)
+	near.fill(INF)
+	for c: Array in NORTH_SITES:
+		var k: int = c[0]
+		near[k] = minf(near[k], Vector2(bx, bz).distance_to(c[1]) - float(c[2]))
+	near[Biome.SHORE] = bz - SHORE_LINE
+	var first := INF
+	var best := 0
+	for i in BIOMES:
+		if near[i] < first:
+			first = near[i]
+			best = i
+	var weights := PackedFloat32Array()
+	weights.resize(BIOMES)
+	var total := 0.0
+	for i in BIOMES:
+		var w := exp((first - near[i]) / NORTH_BLEND) if near[i] < INF else 0.0
+		weights[i] = w if w > 0.02 else 0.0
+		total += weights[i]
+
+	var wx := x + _n_warp.get_noise_2d(x, z) * 160.0
+	var wz := z + _n_warp.get_noise_2d(x + 5200.0, z - 3100.0) * 160.0
+	var base := _n_base.get_noise_2d(wx, wz) * 1.4
+	var ridge := clampf((_n_ridge.get_noise_2d(wx, wz) + 1.0) * 0.5, 0.0, 1.0)
+	var mask := clampf(_n_mask.get_noise_2d(wx, wz) * 1.6 + 0.5, 0.0, 1.0)
+	var detail := _n_detail.get_noise_2d(x, z)
+	var hills := _n_hills.get_noise_2d(wx, wz)
+	var h := 0.0
+	var gc := Color(0, 0, 0)
+	var rc := Color(0, 0, 0)
+	for i in BIOMES:
+		if weights[i] == 0.0:
+			continue
+		weights[i] /= total
+		h += weights[i] * _biome_height(i, x, z, base, ridge, mask, detail, hills)
+		gc += GROUND_COLORS[i] * weights[i]
+		rc += ROCK_COLORS[i] * weights[i]
+
+	if weights[Biome.MIREFEN] > 0.0:      # shallower than the old fen: more bank than water
+		h += 2.4 * weights[Biome.MIREFEN]
+	if weights[Biome.BADLANDS] > 0.0:     # and these canyons are dry
+		h = lerpf(h, maxf(h, 15.0 + detail * 2.5), weights[Biome.BADLANDS])
+	# Escarpments, as in the old land; none on the salt or in the marsh.
+	var ease_out := smoothstep(-0.05, 0.25, _n_gentle.get_noise_2d(x, z))
+	var scarp := smoothstep(0.12 - 0.05 * ease_out, 0.165 + 0.11 * ease_out, _n_cliff.get_noise_2d(x * 1.3, z * 1.3))
+	h += scarp * (24.0 * weights[Biome.EVERFALL] + 34.0 * weights[Biome.NIGHTFOLD] + 16.0 * weights[Biome.SHORE])
+
+	# The mountains: along west and east with spurs and bays, and the far side
+	# of the Hushback range, whose crest wanders north of the old land's edge.
+	var bend := _n_cliff.get_noise_2d(x * 1.9 + 3000.0, z * 1.9)
+	var side := 1.0 - clampf((minf(x + HALF, HALF - x) + bend * 150.0) / 320.0, 0.0, 1.0)
+	var back := -HALF - z
+	var crest := 120.0 + 260.0 * bend
+	var range_h := 0.0
+	if back < 620.0:
+		var spine := 1.0 + 0.34 * smoothstep(0.0, 1.0, back / maxf(crest, 30.0)) * ridge
+		range_h = spine if back < crest else spine * (1.0 - clampf((back - maxf(crest, 0.0)) / (300.0 + 120.0 * ridge), 0.0, 1.0))
+		range_h *= 1.0 - _pass_gap(x, z)
+	var ring := maxf(side, range_h)
+	# Streams wind through the Everfall down to its lakes.
+	var rv := absf(_n_river.get_noise_2d(wx * 0.9 + 400.0, wz))
+	var low := smoothstep(48.0, 18.0, h) * (1.0 - minf(ring, 1.0)) * weights[Biome.EVERFALL]
+	h = lerpf(h, minf(h, h * 0.35 + 1.5), smoothstep(0.085, 0.022, rv) * low)
+	h = lerpf(h, -2.4 + detail * 0.4, smoothstep(0.03, 0.013, rv) * low)
+
+	# The coast: beaches between dark headlands, then the sea bed.
+	var inland := z - COAST - _n_cliff.get_noise_2d(x * 0.9 + 1500.0, z * 0.9) * 560.0 - hills * 46.0 - detail * 7.0
+	if inland < 420.0:
+		var head := smoothstep(0.02, 0.24, _n_cliff.get_noise_2d(x * 1.8, z * 1.8 + 4000.0))
+		var beach := lerpf(minf(h, 0.4 + inland * 0.032), h, smoothstep(90.0, 400.0, inland))
+		var cliff := lerpf(-1.0, h + 24.0 * smoothstep(420.0, 60.0, inland), smoothstep(-6.0, 34.0, inland + ridge * 26.0))
+		h = lerpf(beach, cliff, head)
+		if inland < 0.0:
+			h = minf(h, lerpf(0.4, -1.0, head)) if inland > -6.0 else maxf(-26.0, -0.4 + inland * 0.075) + detail * 0.8
+		for isle: Array in ISLES:
+			var d := Vector2(x, z).distance_to(isle[0]) + detail * 12.0 + hills * 34.0
+			var r: float = isle[1]
+			if d < r + 60.0:
+				var top := float(isle[2]) * (0.8 + 0.4 * smoothstep(-0.6, 0.6, hills))
+				h = maxf(h, lerpf(-26.0, 0.0, smoothstep(r + 60.0, r, d)) + (top * smoothstep(r, r * 0.55, d)))
+		if inland < 20.0 and z > ISLES[0][0].y:
+			var bar := absf(x - SANDBAR_X - sin(z / 46.0) * 14.0)
+			h = maxf(h, -0.35 + detail * 0.25 - maxf(bar - 5.0, 0.0) * 0.12)
+	h += ring * ring * (380.0 + 240.0 * ridge) * smoothstep(-330.0, 40.0, inland)
+
+	var snow := smoothstep(200.0, 250.0, h + detail * 12.0)
+	gc = gc.lerp(SNOW, snow)
+	rc = rc.lerp(SNOW, snow * 0.35)
+	var shore := smoothstep(3.0, 0.5, h) * (1.0 - snow) * (1.0 - weights[Biome.SHORE])
+	gc = gc.lerp(SAND, shore * 0.6)
+	return [h, best, gc, rc]
+
+
+# --- Ground shaped for places ----------------------------------------------------
+
+## The land's own set pieces in the north, and the ground under the towns and
+## the hand-made places (TOWNS, BeyondPlaces.PLACES).
+func _shape_places() -> void:
+	var at: Dictionary = BeyondPlaces.PLACES
+	# Listening Bowl: a hollow with broad stone-step sides, open to the south.
+	_reshape(at[&"listening_bowl"].xz, 230.0, func(p: Vector2, h: float) -> float:
+		var d := p.length()
+		var bowl := 16.0 + _terrace(maxf(d - 48.0, 0.0) * 0.2, 4.0, 0.45)
+		var side := absf(p.x) - 24.0 - maxf(p.y, 0.0) * 0.12
+		if p.y > 0.0:      # the way in
+			bowl = lerpf(16.0 + p.y * 0.02, bowl, smoothstep(0.0, 46.0, side))
+		return lerpf(bowl, h, smoothstep(165.0, 230.0, d)))
+	# Leafmother: a lone round hill.
+	_reshape(at[&"leafmother"].xz, 260.0, func(p: Vector2, h: float) -> float:
+		var d := p.length() + _n_detail.get_noise_2d(p.x, p.y) * 10.0
+		return maxf(h, lerpf(h, 52.0, smoothstep(255.0, 46.0, d))))
+	# Moonfall: a crater with a raised rim, its floor far below the pan.
+	_reshape(at[&"moonfall"].xz, 430.0, func(p: Vector2, h: float) -> float:
+		var d := p.length() + _n_detail.get_noise_2d(p.x, p.y) * 16.0
+		var rim := 22.0 * exp(-pow((d - 268.0) / (30.0 if d < 268.0 else 62.0), 2.0))
+		var inside := 6.0 + 28.0 * pow(clampf((d - 70.0) / 185.0, 0.0, 1.0), 2.2)
+		return (inside if d < 255.0 else h) + rim)
+	# The Throat: a sinkhole with one ledge winding down its wall.
+	_reshape(at[&"the_throat"].xz, 330.0, func(p: Vector2, h: float) -> float:
+		var d := p.length() + _n_detail.get_noise_2d(p.x * 0.7, p.y * 0.7) * 9.0
+		var down := fposmod(atan2(p.x, p.y), TAU) / TAU          # starts and ends due south
+		var lip := lerpf(66.0, h, smoothstep(215.0, 330.0, d))
+		if d > 212.0:
+			return lip
+		var ledge := lerpf(66.0, 6.0, clampf(down * 1.06 - 0.03, 0.0, 1.0))
+		if d > 196.0:
+			return lerpf(ledge, lip, smoothstep(196.0, 212.0, d))
+		if d > 160.0:
+			return ledge
+		return lerpf(6.0, ledge, smoothstep(118.0, 160.0, d)))
+	_level_places()
+
+
+## Levels the ground a town or a hand-made place stands on.
+func _level_places() -> void:
+	for t: String in TOWNS:
+		_level_pad(TOWNS[t][0], TOWNS[t][1], 64.0)
+	for k: StringName in BeyondPlaces.PLACES:
+		var p: Dictionary = BeyondPlaces.PLACES[k]
+		if p.pad > 0.0:
+			_level_pad(p.xz, p.height, p.pad)
+
+
+func _level_pad(centre: Vector2, y: float, radius: float) -> void:
+	_reshape(centre, radius + 90.0, func(p: Vector2, h: float) -> float:
+		var d := maxf(p.length() - radius - SPACING, 0.0)
+		var bank := 0.22 * d + 0.008 * d * d
+		return clampf(h, y - bank, y + bank))
+
+
+## Every sample within `reach` of `centre` becomes shape(offset, height).
+func _reshape(centre: Vector2, reach: float, shape: Callable) -> void:
+	var n := int(reach / SPACING)
+	var cx := roundi((centre.x + HALF) / SPACING)
+	var cz := roundi((centre.y + NORTH) / SPACING)
+	for zi in range(maxi(cz - n, 0), mini(cz + n, ROWS - 1) + 1):
+		for xi in range(maxi(cx - n, 0), mini(cx + n, SIZE - 1) + 1):
+			var p := Vector2(xi * SPACING - HALF, zi * SPACING - NORTH) - centre
+			if p.length_squared() < reach * reach:
+				heights[zi * SIZE + xi] = shape.call(p, heights[zi * SIZE + xi])
+
+
 func _biome_height(i: int, x: float, z: float, base: float, ridge: float, mask: float, detail: float, hills: float) -> float:
 	match i:
 		Biome.VALE:
@@ -512,6 +748,16 @@ func _biome_height(i: int, x: float, z: float, base: float, ridge: float, mask: 
 			return 14.0 + base * 22.0 + hills * 8.0 + detail * 1.5
 		Biome.HIGHLANDS:
 			return _terrace(48.0 + base * 55.0 + ridge * 80.0 * mask, 22.0, 0.45) + detail * 2.0
+		Biome.EVERFALL:
+			return 20.0 + base * 30.0 + hills * 13.0 + detail * 1.8
+		Biome.SALTMIRROR:
+			# Dead flat, with a few white buttes standing on it.
+			return 34.0 + base * 1.2 + smoothstep(0.42, 0.56, _n_mesa.get_noise_2d(x * 0.8, z * 0.8)) * (26.0 + hills * 8.0)
+		Biome.NIGHTFOLD:
+			# Broad steps between knotted ridges.
+			return _terrace(46.0 + base * 38.0 + hills * 6.0, 15.0, 0.5) + pow(ridge, 4.0) * 70.0 * mask + detail * 1.8
+		Biome.SHORE:
+			return 12.0 + base * 16.0 + hills * 8.0 + detail * 1.4
 	return 0.0
 
 
@@ -530,7 +776,7 @@ static func _terrace(h: float, step: float, steep: float) -> float:
 ## Terrain height at a world position (bilinear).
 func height_at(x: float, z: float) -> float:
 	var fx := clampf((x + HALF) / SPACING, 0.0, SIZE - 1.001)
-	var fz := clampf((z + HALF) / SPACING, 0.0, SIZE - 1.001)
+	var fz := clampf((z + NORTH) / SPACING, 0.0, ROWS - 1.001)
 	var xi := int(fx)
 	var zi := int(fz)
 	var tx := fx - xi
@@ -541,15 +787,25 @@ func height_at(x: float, z: float) -> float:
 	return lerpf(a, b, tz)
 
 
+## Index of the sample nearest to a world position (heights, biome; x 3 for ground, rock).
+static func index_at(x: float, z: float) -> int:
+	return clampi(roundi((z + NORTH) / SPACING), 0, ROWS - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)
+
+
+## Whether a spot lies `margin` metres or more inside the edges of the land.
+static func inside(x: float, z: float, margin := 0.0) -> bool:
+	return absf(x) < HALF - margin and z < HALF - margin and z > -NORTH + margin
+
+
 func biome_at(x: float, z: float) -> int:
 	var xi := clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)
-	var zi := clampi(roundi((z + HALF) / SPACING), 0, SIZE - 1)
+	var zi := clampi(roundi((z + NORTH) / SPACING), 0, ROWS - 1)
 	return biome[zi * SIZE + xi]
 
 
 ## Whether the ground lies white here (the snow line, Frostpeaks).
 func snow_at(x: float, z: float) -> bool:
-	var i := (clampi(roundi((z + HALF) / SPACING), 0, SIZE - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)) * 3
+	var i := (clampi(roundi((z + NORTH) / SPACING), 0, ROWS - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)) * 3
 	return i + 2 < ground.size() and mini(ground[i], mini(ground[i + 1], ground[i + 2])) > 196
 
 
@@ -596,7 +852,7 @@ func load_cache() -> bool:
 	rock = f.get_var()
 	biome = f.get_var()
 	arrivals = f.get_var()
-	return heights.size() == SIZE * SIZE and biome.size() == SIZE * SIZE and arrivals.size() == BeyondTravel.SPAWNS.size()
+	return heights.size() == SIZE * ROWS and biome.size() == SIZE * ROWS and arrivals.size() == BeyondTravel.SPAWNS.size()
 
 
 ## Loads from cache or generates (and caches). Returns true if generated.

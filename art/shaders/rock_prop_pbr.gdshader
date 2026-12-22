@@ -27,7 +27,8 @@ uniform float bury_height = 0.0; // metres of the region's ground heaped up the 
 uniform float ground_match : hint_range(0.0, 1.0) = 0.0;   // pull toward the ground's colour
 
 // Ground on top of rocks per biome (moss on the grass ones).
-const int CAP_OF[8] = int[8](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND);
+const int CAP_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND,
+	L_FOREST, L_SNOW, L_MUD, L_SAND);
 
 varying vec3 v_world_pos;
 varying vec3 v_world_normal;
@@ -49,11 +50,11 @@ void vertex() {
 	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_world_normal = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_origin = MODEL_MATRIX[3].xyz;
-	vec4 wa; vec4 wb;
-	biome_weights(v_origin.xz, vec2(0.0), wa, wb);
+	vec4 wa; vec4 wb; vec4 wc;
+	biome_weights(v_origin.xz, vec2(0.0), wa, wb, wc);
 	int best = 0; float bwt = -1.0;
-	for (int i = 0; i < 8; i++) {
-		float w = bw_at(wa, wb, i);
+	for (int i = 0; i < BIOMES; i++) {
+		float w = bw_at(wa, wb, wc, i);
 		if (w > bwt) { bwt = w; best = i; }
 	}
 	v_biome = best;
@@ -70,7 +71,7 @@ void vertex() {
 		vec3 want = mix(vec3(lum), ga / max(ra, vec3(0.02)), 0.3);
 		v_match = mix(vec3(1.0), clamp(want, 0.5, 1.8), ground_match);
 	}
-	v_snow = max(bw_at(wa, wb, 2), smoothstep(185.0, 235.0, v_origin.y));
+	v_snow = max(bw_at(wa, wb, wc, 2), smoothstep(185.0, 235.0, v_origin.y));
 }
 
 void fragment() {

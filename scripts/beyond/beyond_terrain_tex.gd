@@ -3,8 +3,8 @@ extends RefCounted
 ## Feeds the photo-textured land shaders (terrain_pbr, rock_prop_pbr,
 ## tree_pbr; shared code in art/shaders/include/terrain_common.gdshaderinc).
 ##
-## - Biome map: the generator's biome grid baked into two small RGBA textures
-##   (8 biome weights, one texel per 16 m). Bilinear filtering plus a noise
+## - Biome map: the generator's biome grid baked into three small RGBA textures
+##   (12 biome weights, one texel per 16 m). Bilinear filtering plus a noise
 ##   warp in the shader turn the blocky grid into soft, wandering borders.
 ## - Noise: one 256 px seamless RGBA texture (4 kinds of noise) that replaces
 ##   per-pixel noise maths in the shaders (a texture fetch is far cheaper).
@@ -12,10 +12,12 @@ extends RefCounted
 ## Bake once with bake(gen), then apply_to(material) on every material that
 ## uses these shaders. apply(material, gen) does both.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const STEP := 4   # world samples per biome texel (4 x 4 m = 16 m)
 
 static var biome_a: ImageTexture
 static var biome_b: ImageTexture
+static var biome_c: ImageTexture
 static var noise: ImageTexture
 static var land_normal: ImageTexture
 static var _baked_for: BeyondWorldGen
@@ -42,20 +44,24 @@ static func bake(gen: BeyondWorldGen) -> void:
 		return
 	_baked_for = gen
 	var size := BeyondWorldGen.SIZE
+	var last := BeyondWorldGen.ROWS - 1
 	var n := (size - 1) / STEP + 1
+	var rows := last / STEP + 1
 	var a := PackedByteArray()
 	var b := PackedByteArray()
-	a.resize(n * n * 4)
-	b.resize(n * n * 4)
+	var c3 := PackedByteArray()
+	a.resize(n * rows * 4)
+	b.resize(n * rows * 4)
+	c3.resize(n * rows * 4)
 	var counts := PackedInt32Array()
-	counts.resize(8)
-	for tz in n:
+	counts.resize(BeyondWorldGen.BIOMES)
+	for tz in rows:
 		for tx in n:
 			counts.fill(0)
 			var taps := 0
 			# Sample a 3 x 3 spread around the texel centre.
 			for oz in [-STEP / 2, 0, STEP / 2]:
-				var zi := clampi(tz * STEP + oz, 0, size - 1)
+				var zi := clampi(tz * STEP + oz, 0, last)
 				for ox in [-STEP / 2, 0, STEP / 2]:
 					var xi := clampi(tx * STEP + ox, 0, size - 1)
 					counts[gen.biome[zi * size + xi]] += 1
@@ -64,8 +70,10 @@ static func bake(gen: BeyondWorldGen) -> void:
 			for c in 4:
 				a[o + c] = int(round(255.0 * counts[c] / taps))
 				b[o + c] = int(round(255.0 * counts[c + 4] / taps))
-	biome_a = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, a))
-	biome_b = ImageTexture.create_from_image(Image.create_from_data(n, n, false, Image.FORMAT_RGBA8, b))
+				c3[o + c] = int(round(255.0 * counts[c + 8] / taps))
+	biome_a = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, a))
+	biome_b = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, b))
+	biome_c = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, c3))
 
 
 ## Sets the baked textures on a material whose shader uses terrain_common.
@@ -79,12 +87,19 @@ static func apply_to(mat: Material) -> void:
 	if biome_a != null:
 		sm.set_shader_parameter("biome_a", biome_a)
 		sm.set_shader_parameter("biome_b", biome_b)
-		sm.set_shader_parameter("world_half", BeyondWorldGen.HALF)
+		sm.set_shader_parameter("biome_c", biome_c)
+		set_extent(sm)
 		sm.set_shader_parameter("has_biome_map", true)
 
 
-## Normals of the whole height grid (one texel per sample, about 20 ms, native
-## code), so far hills are lit by the real 4 m slopes and not by their coarse
+## Where the land lies: its north-west corner and its size (terrain_common).
+static func set_extent(sm: ShaderMaterial) -> void:
+	sm.set_shader_parameter("world_min", Vector2(-BeyondWorldGen.HALF, -BeyondWorldGen.NORTH))
+	sm.set_shader_parameter("world_size", Vector2(BeyondWorldGen.HALF * 2.0, BeyondWorldGen.HALF + BeyondWorldGen.NORTH))
+
+
+## Normals of the whole height grid (one texel per sample, native code on a
+## worker), so far hills are lit by the real 4 m slopes and not by their coarse
 ## LOD triangles. Stored as Image.bump_map_to_normal_map writes it: r = -dh/dx,
 ## g = +dh/dz, b = up, each from a sample to the next one. Terrain only.
 static func apply_land_normal(mat: Material, gen: BeyondWorldGen) -> void:
@@ -93,13 +108,16 @@ static func apply_land_normal(mat: Material, gen: BeyondWorldGen) -> void:
 		return
 	if land_normal == null or _normal_for != gen:
 		_normal_for = gen
-		var size := BeyondWorldGen.SIZE
-		var img := Image.create_from_data(size, size, false, Image.FORMAT_RF, gen.heights.to_byte_array())
-		img.bump_map_to_normal_map(1.0 / BeyondWorldGen.SPACING)
-		img.generate_mipmaps()
-		land_normal = ImageTexture.create_from_image(img)
+		var heights := gen.heights
+		var made: Array = []
+		await Pace.on_worker(func() -> void:
+			var img := Image.create_from_data(BeyondWorldGen.SIZE, BeyondWorldGen.ROWS, false, Image.FORMAT_RF, heights.to_byte_array())
+			img.bump_map_to_normal_map(1.0 / BeyondWorldGen.SPACING)
+			img.generate_mipmaps()
+			made.append(img), "terrain: slopes")
+		land_normal = ImageTexture.create_from_image(made[0])
 	sm.set_shader_parameter("land_normal", land_normal)
-	sm.set_shader_parameter("world_half", BeyondWorldGen.HALF)
+	set_extent(sm)
 	sm.set_shader_parameter("has_land_normal", true)
 
 

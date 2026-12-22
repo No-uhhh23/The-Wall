@@ -1,5 +1,5 @@
 // Worn trails over the land beyond (scripts/beyond/beyond_trails.gd).
-// Include after terrain_common (needs Surf, hblend, noise4, world_half). Off,
+// Include after terrain_common (needs Surf, hblend, noise4, world_size). Off,
 // for the price of one uniform test, until BeyondTrails sets trail_strength.
 //
 //   vec4 trail = trail_cover(p, nm);         // x: how much earth shows
@@ -25,7 +25,7 @@ float trail_bell(float d, float w) {
 // z: how much of a cart track it is, w: how broken its ruts are.
 vec4 trail_cover(vec3 p, vec4 nm) {
 	if (trail_strength <= 0.0) return vec4(0.0);
-	vec4 t = texture(trail_mask, (p.xz + world_half) / (2.0 * world_half));
+	vec4 t = texture(trail_mask, (p.xz - world_min) / world_size);
 	float wear = clamp(t.g * 2.0 - 1.004, 0.0, 1.0) * trail_strength;
 	if (wear < 0.02) return vec4(0.0);
 	vec4 nf = textureLod(noise_tex, p.xz / 11.0, 1.0);
@@ -64,11 +64,11 @@ Surf trail_blend(Surf s, Surf d, vec4 trail, vec3 p, float detail, float far) {
 	d.rough = mix(d.rough, 0.95, 0.5);
 	if (detail > 0.0 && cart > 0.0) {
 		// Tilt the rut walls: which way is across comes from the mask itself.
-		vec2 uv = (p.xz + world_half) / (2.0 * world_half);
-		float px = 1.0 / world_half;   // one texel (2 m)
+		vec2 uv = (p.xz - world_min) / world_size;
+		vec2 px = 2.0 / world_size;   // one texel (2 m)
 		vec2 across = vec2(
-			textureLod(trail_mask, uv + vec2(px, 0.0), 0.0).r - textureLod(trail_mask, uv - vec2(px, 0.0), 0.0).r,
-			textureLod(trail_mask, uv + vec2(0.0, px), 0.0).r - textureLod(trail_mask, uv - vec2(0.0, px), 0.0).r);
+			textureLod(trail_mask, uv + vec2(px.x, 0.0), 0.0).r - textureLod(trail_mask, uv - vec2(px.x, 0.0), 0.0).r,
+			textureLod(trail_mask, uv + vec2(0.0, px.y), 0.0).r - textureLod(trail_mask, uv - vec2(0.0, px.y), 0.0).r);
 		float len = length(across);
 		if (len > 0.02) {
 			across *= sign(trail.y) / len;

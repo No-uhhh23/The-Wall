@@ -7,10 +7,13 @@ uniform sampler2DArray albedo_height : source_color, filter_linear_mipmap_anisot
 uniform sampler2DArray normal_rough : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D biome_a : filter_linear, repeat_disable;
 uniform sampler2D biome_b : filter_linear, repeat_disable;
+uniform sampler2D biome_c : filter_linear, repeat_disable;
 // R: broad patches (1 tile = 256 m at noise_scale 1), G: medium, B: fine, A: cells.
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform bool has_biome_map = false;
-uniform float world_half = 2048.0;
+// North-west corner and size of the land (BeyondTerrainTex.set_extent).
+uniform vec2 world_min = vec2(-2048.0, -6144.0);
+uniform vec2 world_size = vec2(4096.0, 8192.0);
 
 const int L_GRASS = 0;
 const int L_FOREST = 1;
@@ -29,21 +32,30 @@ const int L_BASALT = 13;
 const int L_PALEROCK = 14;
 
 // Per biome (BeyondWorldGen.Biome order: VALE, DEEPWOOD, FROSTPEAKS,
-// BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS). Ground layer = biome index.
-const int ROCK_OF[8] = int[8](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSSROCK, L_BASALT, L_PALEROCK, L_ROCK);
+// BADLANDS, MIREFEN, ASHEN, SHIMMER, HIGHLANDS, EVERFALL, SALTMIRROR,
+// NIGHTFOLD, SHORE).
+const int BIOMES = 12;
+const int GROUND_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND,
+	L_FOREST, L_SNOW, L_MUD, L_SAND);
+const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSSROCK, L_BASALT, L_PALEROCK, L_ROCK,
+	L_ROCK, L_PALEROCK, L_BASALT, L_BASALT);
 // A second rock that streaks through the first in big patches (variety on
 // long mountain faces).
-const int ROCK_ALT[8] = int[8](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK);
-const vec3 GROUND_TINT[8] = vec3[8](
+const int ROCK_ALT[12] = int[12](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK,
+	L_MOSSROCK, L_STRATA, L_ROCK, L_ROCK);
+const vec3 GROUND_TINT[12] = vec3[12](
 	vec3(0.92, 0.97, 0.80), vec3(0.78, 0.86, 0.70), vec3(1.0, 1.0, 1.0), vec3(1.12, 0.86, 0.66),
-	vec3(0.86, 0.90, 0.78), vec3(0.85, 0.82, 0.84), vec3(0.98, 0.88, 1.18), vec3(0.98, 1.02, 0.92));
+	vec3(0.86, 0.90, 0.78), vec3(0.85, 0.82, 0.84), vec3(0.98, 0.88, 1.18), vec3(0.98, 1.02, 0.92),
+	vec3(1.55, 0.98, 0.44), vec3(0.90, 0.87, 0.85), vec3(0.42, 0.50, 0.86), vec3(0.30, 0.31, 0.34));
 // A drier / sun-bleached version of each ground, blended in broad patches.
-const vec3 GROUND_DRY[8] = vec3[8](
+const vec3 GROUND_DRY[12] = vec3[12](
 	vec3(1.10, 1.00, 0.66), vec3(0.95, 0.85, 0.62), vec3(0.96, 0.98, 1.04), vec3(1.18, 0.95, 0.75),
-	vec3(0.95, 0.92, 0.70), vec3(0.95, 0.92, 0.92), vec3(1.05, 0.95, 1.20), vec3(1.08, 1.0, 0.74));
-const vec3 ROCK_TINT[8] = vec3[8](
+	vec3(0.95, 0.92, 0.70), vec3(0.95, 0.92, 0.92), vec3(1.05, 0.95, 1.20), vec3(1.08, 1.0, 0.74),
+	vec3(1.12, 0.80, 0.60), vec3(1.04, 0.95, 0.93), vec3(1.05, 0.85, 1.15), vec3(1.35, 1.28, 1.18));
+const vec3 ROCK_TINT[12] = vec3[12](
 	vec3(0.98, 0.97, 0.96), vec3(0.88, 0.94, 0.88), vec3(0.86, 0.92, 1.02), vec3(1.0, 0.95, 0.92),
-	vec3(0.82, 0.88, 0.80), vec3(1.35, 1.28, 1.30), vec3(0.96, 0.86, 1.16), vec3(0.95, 0.95, 0.93));
+	vec3(0.82, 0.88, 0.80), vec3(1.35, 1.28, 1.30), vec3(0.96, 0.86, 1.16), vec3(0.95, 0.95, 0.93),
+	vec3(1.06, 0.92, 0.80), vec3(1.30, 1.22, 1.18), vec3(0.95, 1.05, 1.65), vec3(1.05, 1.08, 1.15));
 
 struct Surf { vec3 albedo; float height; vec3 n; float rough; };
 
@@ -59,28 +71,31 @@ vec4 noise_wide(vec2 xz) {
 	return clamp((a + b - 1.0) * 0.8 + 0.5, 0.0, 1.0);
 }
 
-// 8 biome weights at a world position (sharpened, normalised): wa holds
-// biomes 0-3, wb biomes 4-7.
-void biome_weights(vec2 xz, vec2 warp, out vec4 wa, out vec4 wb) {
+// 12 biome weights at a world position (sharpened, normalised): wa holds
+// biomes 0-3, wb biomes 4-7, wc biomes 8-11.
+void biome_weights(vec2 xz, vec2 warp, out vec4 wa, out vec4 wb, out vec4 wc) {
 	if (!has_biome_map) {
 		wa = vec4(1.0, 0.0, 0.0, 0.0);
 		wb = vec4(0.0);
+		wc = vec4(0.0);
 		return;
 	}
-	vec2 uv = (xz + warp + world_half) / (2.0 * world_half);
+	vec2 uv = (xz + warp - world_min) / world_size;
 	wa = textureLod(biome_a, uv, 0.0);
 	wb = textureLod(biome_b, uv, 0.0);
+	wc = textureLod(biome_c, uv, 0.0);
 	wa *= wa;
 	wb *= wb;
-	float t = max(dot(wa, vec4(1.0)) + dot(wb, vec4(1.0)), 1e-4);
+	wc *= wc;
+	float t = max(dot(wa, vec4(1.0)) + dot(wb, vec4(1.0)) + dot(wc, vec4(1.0)), 1e-4);
 	wa /= t;
 	wb /= t;
+	wc /= t;
 }
 
-float bw_at(vec4 wa, vec4 wb, int i) {
-	float k = float(i < 4 ? i : i - 4);
-	vec4 sel = vec4(1.0) - min(abs(vec4(k) - vec4(0.0, 1.0, 2.0, 3.0)), vec4(1.0));
-	return i < 4 ? dot(wa, sel) : dot(wb, sel);
+float bw_at(vec4 wa, vec4 wb, vec4 wc, int i) {
+	int k = i % 4;
+	return i < 4 ? wa[k] : (i < 8 ? wb[k] : wc[k]);
 }
 
 vec3 unpack_n(vec4 t, float strength) {
