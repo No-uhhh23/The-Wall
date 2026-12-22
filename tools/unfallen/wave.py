@@ -84,7 +84,7 @@ def height(x):
     """How tall the wave stands along the crest (1 = full). It peaks over the
     road and falls off steeply east of it; westward it runs down in one long
     open shoulder, so that from the south too it is a wave and no hill."""
-    k = np.array([[-1760, .05], [-1450, .15], [-1100, .30], [-800, .42], [-520, .58], [-300, .76], [-120, .92], [40, 1.0], [170, .99],
+    k = np.array([[-1760, .10], [-1560, .24], [-1280, .39], [-960, .54], [-640, .69], [-340, .84], [-120, .95], [40, 1.0], [170, .99],
                   [270, .93], [350, .72], [430, .40], [520, .16], [640, .06], [900, .02]])
     h = sum(np.interp(x + o, k[:, 0], k[:, 1]) for o in np.linspace(-45, 45, 9)) / 9
     return h * (1 + 0.035 * noise2(x / 190, x * 0, 5) + 0.012 * noise2(x / 60, x * 0, 6))
@@ -92,13 +92,13 @@ def height(x):
 
 def breaking(x):
     """0 = still a swell, 1 = thrown right over."""
-    b = smooth(-1080, -200, x) ** 1.2 * (1 - smooth(440, 640, x))
+    b = smooth(-1500, -260, x) ** 1.3 * (1 - smooth(440, 640, x))
     return np.clip(b * 1.04 + 0.10 * noise2(x / 210, x * 0, 8) * b, 0, 1.12)
 
 
 TWIST = 0.80      # radians: the top is thrown south-east, not straight ahead
 
-LEAN = 430.0      # metres the crest has run out east of its own foot (by height alone, so it never cuts itself)
+LEAN = 330.0      # metres the crest has run out east of its own foot (by height alone, so it never cuts itself)
 
 
 def lean(y):
@@ -106,7 +106,7 @@ def lean(y):
 
 
 def droop(x, y):
-    return np.minimum(0.0030 * np.maximum(x - 560, 0) ** 2, 260) * smooth(350, 750, y)
+    return np.minimum(0.0030 * np.maximum(x - 470, 0) ** 2, 260) * smooth(350, 750, y)
 
 
 def crest_line(x):

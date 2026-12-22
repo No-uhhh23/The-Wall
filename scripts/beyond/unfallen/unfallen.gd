@@ -29,7 +29,7 @@ const INSIDE_LAYER := 1 << 16            # what only the lights in the hall touc
 const SHELL_LAYER := 1 << 17             # the walls of the road and the hall
 const STRIDE := 0.72                       # metres the shadows come nearer with each slip
 ## Local places (tools/unfallen/wave.py: CREST, ROAD; inside.py: HALL).
-const CREST := Vector3(492.8, 1264.6, 65.3)
+const CREST := Vector3(409.6, 1280.9, 74.1)
 const HALL := Vector3(0, 100, -190)
 const HALL_RADIUS := 46.0
 const SOUTH := 28.0

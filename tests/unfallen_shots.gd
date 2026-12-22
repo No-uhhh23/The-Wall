@@ -16,8 +16,8 @@ const VIEWS := {     # eye, target (in the wave's own frame), field of view
 	"over": [Vector3(-30, 232, -160), Vector3(4, 196, -194), 80.0],
 	"palm": [Vector3(9, 213.5, -186), Vector3(-9, 209, -192), 75.0],
 	"ride": [Vector3(39, 480, -183), Vector3(96, 625, -136), 90.0],
-	"crest": [Vector3(509.8, 1268.9, 82.7), Vector3(484.8, 1266.5, 62.7), 75.0],
-	"table": [Vector3(496.8, 1267.1, 66.7), Vector3(504.8, 1264, 101.7), 75.0],
+	"crest": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
+	"table": [Vector3(0, 0, 0), Vector3(0, 0, 0), 75.0],
 	"drop": [Vector3(-7, 92, 96), Vector3(-9.3, 91.8, 91), 70.0],
 	"north": [Vector3(3, 48, -575), Vector3(0, 62, -500), 80.0],
 }
@@ -62,6 +62,9 @@ func _run() -> void:
 	print("built ", Time.get_ticks_msec())
 	var h: Node3D = u.hall
 	var v := VIEWS.duplicate(true)
+	var top: Vector3 = u.CREST
+	v["crest"] = [top + Vector3(17, 4.3, 17.4), top + Vector3(-8, 1.9, -2.6), 75.0]
+	v["table"] = [top + Vector3(4, 2.5, 1.4), top + Vector3(12, -0.6, 36.4), 75.0]
 	v["street"] = [h.spot(4.05, 0.5, 1.7), h.spot(4.75, 1.5, 1.4), 80.0]
 	v["tipped"] = [h.spot(6.75, -1.0, 1.7), h.spot(7.4, 3.0, 2.4), 80.0]
 	v["square"] = [h.spot(13.6, -1.5, 1.7), h.spot(14.25, 3.5, 1.3), 80.0]

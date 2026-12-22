@@ -5,6 +5,7 @@ Order (about 40 s in all; needs numpy, scipy and `pip install bpy`):
 
     python3 tools/unfallen/wave.py        # the wave, its crown of drops, the mouths of the road, what one can stand on
     python3 tools/unfallen/inside.py      # lining of road and hall, the stone arm, the way up   (or one: lining | arm | shaft)
+    python3 tools/unfallen/place.py       # writes the crest and the way up into the scripts
     godot --headless --path . --script res://tools/unfallen/pack.gd       # /tmp/unfallen/*.glb -> models/beyond/unfallen/*.res
 
 Pictures (each about 20 s, with `LOAD_PACE=0 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . --script ...`):

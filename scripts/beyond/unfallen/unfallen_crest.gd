@@ -13,15 +13,15 @@ const RIDE_SECONDS := 17.0
 const TOP := Unfallen.CREST
 ## Middle of the way up (tools/unfallen/inside.py shaft_path).
 const WAY: Array[Vector3] = [
-	Vector3(0.0, 262.0, -190.0), Vector3(0.1, 286.5, -190.4), Vector3(5.9, 333.7, -208.8), Vector3(12.9, 375.2, -205.1),
-	Vector3(21.9, 417.0, -199.0), Vector3(32.8, 458.7, -189.2), Vector3(45.8, 500.4, -177.3), Vector3(60.8, 542.2, -163.0),
-	Vector3(77.6, 583.9, -149.1), Vector3(96.3, 625.7, -136.3), Vector3(116.6, 667.4, -124.3), Vector3(138.6, 709.1, -112.0),
-	Vector3(162.1, 750.9, -99.7), Vector3(186.7, 792.6, -89.6), Vector3(212.3, 834.3, -81.9), Vector3(238.3, 876.1, -75.6),
-	Vector3(264.7, 917.8, -68.0), Vector3(292.6, 959.6, -57.5), Vector3(322.1, 1001.3, -45.8), Vector3(352.5, 1043.0, -10.1),
-	Vector3(383.1, 1084.8, 24.2), Vector3(411.4, 1125.3, 52.9), Vector3(490.9, 1201.7, 65.1), Vector3(492.8, 1263.6, 65.3)]
+	Vector3(0.0, 262.0, -190.0), Vector3(0.3, 288.1, -191.0), Vector3(6.5, 337.3, -210.0), Vector3(14.2, 380.4, -205.3),
+	Vector3(24.0, 423.9, -198.0), Vector3(35.8, 467.4, -186.9), Vector3(49.3, 510.9, -173.1), Vector3(64.4, 554.3, -158.3),
+	Vector3(80.9, 597.8, -144.0), Vector3(98.6, 641.3, -131.5), Vector3(117.4, 684.8, -118.2), Vector3(137.0, 728.3, -105.2),
+	Vector3(157.4, 771.7, -92.9), Vector3(178.2, 815.2, -83.5), Vector3(199.1, 858.7, -75.1), Vector3(219.7, 902.2, -66.9),
+	Vector3(241.0, 945.7, -57.3), Vector3(264.0, 989.1, -45.5), Vector3(288.3, 1032.6, -29.6), Vector3(313.3, 1076.1, 3.9),
+	Vector3(338.1, 1119.6, 41.1), Vector3(360.7, 1162.4, 67.4), Vector3(407.3, 1216.1, 73.9), Vector3(409.6, 1279.9, 74.1)]
 ## Where the current starts, in the palm, and where it lets go on the crest.
 const FOOT := Vector3(-2.0, 209.6, -190.0)
-const LANDING := Vector3(492.8, 1266.0, 72.2)
+const LANDING := Vector3(409.6, 1282.3, 81.0)
 ## The drops that hang over the way in: [local place, size, what is in it, theme, tier]
 const DROPS := [
 	[Vector3(-9.0, 1.9, 92.0), 1.5, "lantern", "vale", 1], [Vector3(14.0, 2.1, 104.0), 1.7, "book", "highlands", 2],
