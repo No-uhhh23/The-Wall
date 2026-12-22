@@ -40,7 +40,7 @@ func _ready() -> void:
 	_mat.shader = SH_STORM
 	_mat.render_priority = -10   # everything else see-through is in front of it
 	var params := {"noise_tex": NOISE, "table": _table(), "box_min": lo, "box_max": hi, "crest": h,
-		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent}
+		"overhang": shape.overhang, "flat_half": shape.flat_half, "half_extent": shape.half_extent, "end_fade": 0.45 if shape.crags else 0.8}
 	for k: String in params:
 		_mat.set_shader_parameter(k, params[k])
 	var box := BoxMesh.new()

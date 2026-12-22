@@ -28,10 +28,10 @@ const POOL_RADII := [6.0, 9.0, 13.0]
 const DENSITY := {
 	BeyondWorldGen.Biome.VALE: {Kind.BROADLEAF: 0.024, Kind.SHRUB: 0.035, Kind.BOULDER: 0.004, Kind.LOG: 0.0015},
 	BeyondWorldGen.Biome.DEEPWOOD: {Kind.BROADLEAF: 0.16, Kind.PINE: 0.13, Kind.SHRUB: 0.06, Kind.BOULDER: 0.006, Kind.LOG: 0.008},
-	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.045, Kind.BOULDER: 0.009, Kind.SHARD: 0.0035, Kind.POOL: 0.0008},
+	BeyondWorldGen.Biome.FROSTPEAKS: {Kind.PINE: 0.045, Kind.BOULDER: 0.009, Kind.SHARD: 0.0035, Kind.POOL: 0.03},
 	BeyondWorldGen.Biome.BADLANDS: {Kind.DEAD: 0.004, Kind.SHRUB: 0.012, Kind.BOULDER: 0.006, Kind.HOODOO: 0.022,
 		Kind.SUCCULENT: 0.08, Kind.BONES: 0.0012},
-	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.035},
+	BeyondWorldGen.Biome.MIREFEN: {Kind.DEAD: 0.04, Kind.SHRUB: 0.06, Kind.BROADLEAF: 0.02, Kind.LOG: 0.006, Kind.POOL: 0.4},
 	BeyondWorldGen.Biome.ASHEN: {Kind.DEAD: 0.012, Kind.BOULDER: 0.006, Kind.OBSIDIAN: 0.011, Kind.BASALT: 0.016, Kind.VENT: 0.006},
 	BeyondWorldGen.Biome.SHIMMER: {Kind.CRYSTAL: 0.02, Kind.GLASSTREE: 0.022, Kind.SHRUB: 0.01, Kind.BOULDER: 0.003},
 	BeyondWorldGen.Biome.HIGHLANDS: {Kind.PINE: 0.045, Kind.SHRUB: 0.03, Kind.BOULDER: 0.012, Kind.SPIRE: 0.0015, Kind.LOG: 0.002},
@@ -110,7 +110,7 @@ func _plant(title: String, first: int, last: int) -> void:
 			if key / 16 == Kind.POOL:
 				for it: Array in cell.items[key]:
 					var o: Vector3 = (it[0] as Transform3D).origin
-					pool_clearings.append([Vector2(o.x, o.z), POOL_RADII[key % 8] * (it[0] as Transform3D).basis.get_scale().x * 1.25])
+					pool_clearings.append([Vector2(o.x, o.z), POOL_RADII[key % 8] * 0.85])
 		await _build_cell(cell)
 		await Pace.rest("scatter: cell")
 	await plants.finish()
@@ -125,7 +125,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 7
+const PLAN_VERSION := 8
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -223,7 +223,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		if Vector2(x, z).distance_to(c[0]) < c[1]:
 			return
 	# Rough trails stay open: big rocks keep further off than trunks and shrubs.
-	if TRAILS.near_trail(x, z, 5.8 if kind in [Kind.BOULDER, Kind.SPIRE, Kind.OUTCROP, Kind.LOG, Kind.CRYSTAL] else 3.0):
+	if TRAILS.near_trail(x, z, 11.5 if kind == Kind.VENT else 5.8 if kind in [Kind.BOULDER, Kind.SPIRE, Kind.OUTCROP, Kind.LOG, Kind.CRYSTAL, Kind.OBSIDIAN, Kind.HOODOO, Kind.BASALT] else 3.0):
 		return
 	var y := gen.height_at(x, z)
 	var nrm := gen.normal_at(x, z)
@@ -244,21 +244,21 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 		return
 	var pool_variant := -1
 	if kind == Kind.POOL:
-		# Only on level ground: the rim may sit a little below the water, where
-		# the pool's muddy bank skirt (BeyondShapes.pool) hides the edge.
-		if nrm.y < 0.96:
+		# Only in a real hollow: the biggest pool that has a rim to hold it.
+		var level := NAN
+		pool_variant = POOL_RADII.size()
+		while is_nan(level) and pool_variant > 0:
+			pool_variant -= 1
+			level = BeyondFeatures.pool_level(gen, Vector2(x, z), POOL_RADII[pool_variant])
+		if is_nan(level):
 			return
-		pool_variant = _rng.randi() % POOL_RADII.size()
-		var pr: float = POOL_RADII[pool_variant]
-		var low := y
-		for k in 8:
-			var a := k * TAU / 8.0
-			low = minf(low, gen.height_at(x + cos(a) * pr * 0.5, z + sin(a) * pr * 0.5))
-		for k in 10:
-			var a := k * TAU / 10.0
-			if gen.height_at(x + cos(a) * pr * 1.3, z + sin(a) * pr * 1.3) < low - 0.3:
-				return
-		y = low + 0.06
+		for other: int in cell.items:       # one sheet of water to a hollow
+			if other / 16 == Kind.POOL:
+				for it: Array in cell.items[other]:
+					var o: Vector3 = (it[0] as Transform3D).origin
+					if Vector2(o.x - x, o.z - z).length() < (POOL_RADII[other % 8] + POOL_RADII[pool_variant]) * 1.3:
+						return
+		y = level
 		if b == BeyondWorldGen.Biome.FROSTPEAKS:
 			pool_variant += 8   # frozen over (BeyondScatter._frozen_pools)
 	var yaw := _rng.randf() * TAU
@@ -350,7 +350,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			color = Color.from_hsv(_rng.randf_range(0.55, 0.72), 0.12, 1.0)
 			shape_key = "trunk"
 		Kind.POOL:
-			s = _rng.randf_range(0.85, 1.1)
+			s = 1.0   # the level was read off the ground for this very size
 		Kind.FUNGUS:
 			s = _rng.randf_range(0.35, 1.0) * (1.9 if _rng.randf() < 0.12 else 1.0)
 			color = Color.WHITE.lerp(Color(0.8, 0.9, 1.0), _rng.randf())
@@ -427,11 +427,12 @@ func _add_shape(body: RID, shape_key: String, s: float, at: Vector3, basis: Basi
 				var c := CylinderShape3D.new(); c.radius = 5.0 * q; c.height = 34.0 * q; return c)
 			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y + 10.0 * q, z))
 		"vent":
-			# A wide sunk sphere: a mound you can walk up, not a wall.
-			var q := snappedf(s, 0.2)
+			var q := snappedf(s, 0.1)
 			shape = _shape("vent_%s" % q, func():
-				var c := SphereShape3D.new(); c.radius = 8.0 * q; return c)
-			shape_xf = Transform3D(Basis.IDENTITY, Vector3(x, y - 6.5 * q, z))
+				var c := ConcavePolygonShape3D.new()
+				c.set_faces(Transform3D(Basis.from_scale(Vector3.ONE * q), Vector3.ZERO) * BeyondFeatures.vent_faces())
+				return c)
+			shape_xf = Transform3D(Basis(Vector3.UP, 0.0), Vector3(x, y - 0.3 * s, z))
 		"outcrop":
 			var q := snappedf(s, 0.5)
 			shape = _shape("outcrop_%s" % q, func():
@@ -567,8 +568,20 @@ func _make_meshes() -> void:
 	# teal and blue, each with its own count, tilts, tips and fallen shards.
 	var crystal_meshes := []
 	var palettes := ["violet", "teal", "blue"]
+	# grown on a worker, all of them: [seed, spread]
+	var druses := []
 	for k in 9:
-		var cm := CrystalCluster.build(7301 + k * 17, 9.0, [0.15, 0.55, 0.95][k % 3])
+		druses.append([7301 + k * 17, [0.15, 0.55, 0.95][k % 3]])
+	for k in 3:
+		druses.append([5101 + k * 23, [0.35, 0.7, 1.0][k]])
+	for k in 3:
+		druses.append([5203 + k * 29, [0.5, 0.8, 1.0][k]])
+	var grown := []
+	await Pace.on_worker(func() -> void:
+		for d: Array in druses:
+			grown.append(CrystalCluster.build(d[0], 9.0, d[1])), "scatter: crystals")
+	for k in 9:
+		var cm: ArrayMesh = grown[k]
 		cm.surface_set_material(0, CrystalCluster.material(palettes[(k / 3 + k) % 3]))
 		crystal_meshes.append(cm)
 		await Pace.rest("scatter: crystals")
@@ -602,29 +615,32 @@ func _make_meshes() -> void:
 	var ice := []
 	var obsidian := []
 	for k in 3:
-		var im := CrystalCluster.build(5101 + k * 23, 9.0, [0.35, 0.7, 1.0][k])
+		var im: ArrayMesh = grown[9 + k]
 		im.surface_set_material(0, CrystalCluster.material("ice", 0.6))
 		ice.append(im)
-		var om := CrystalCluster.build(5203 + k * 29, 9.0, [0.5, 0.8, 1.0][k])
+		var om: ArrayMesh = grown[12 + k]
 		om.surface_set_material(0, CrystalCluster.material("obsidian", 0.35))
 		obsidian.append(om)
 		await Pace.rest("scatter: crystals")
 	_meshes[Kind.SHARD] = ice
 	_meshes[Kind.OBSIDIAN] = obsidian
 	# Region pieces (BeyondShapes): vertex-coloured, so one material each.
-	var sandstone := stone.duplicate() as StandardMaterial3D   # banded rock
 	var painted := StandardMaterial3D.new()                     # bone, cactus, glass bark
 	painted.vertex_color_use_as_albedo = true
 	painted.vertex_color_is_srgb = true
 	painted.roughness = 0.9
 	var columns := stone.duplicate() as StandardMaterial3D      # basalt
-	var magma: Material = _magma()   # flat molten orange: toon glow washed out to peach
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.HOODOO] = [BeyondShapes.hoodoo(61, sandstone), BeyondShapes.hoodoo(62, sandstone), BeyondShapes.hoodoo(63, sandstone)]
-	await Pace.rest("scatter: meshes")
-	_meshes[Kind.SUCCULENT] = [BeyondShapes.succulent(0, 64, painted), BeyondShapes.succulent(0, 65, painted),
-		BeyondShapes.succulent(1, 66, painted), BeyondShapes.succulent(2, 67, painted), BeyondShapes.succulent(2, 68, painted)]
-	await Pace.rest("scatter: meshes")
+	var hoodoos := []
+	for k in 5:
+		hoodoos.append(BeyondFeatures.hoodoo(61 + k, BeyondFeatures.material("hoodoo")))
+		await Pace.rest("scatter: rocks")
+	_meshes[Kind.HOODOO] = hoodoos
+	var fleshy := []
+	for k in 8:
+		fleshy.append(BeyondFeatures.succulent([0, 0, 0, 1, 1, 2, 2, 3][k], 64 + k, BeyondFeatures.material("flesh")))
+		await Pace.rest("scatter: meshes")
+	_meshes[Kind.SUCCULENT] = fleshy
 	_meshes[Kind.BONES] = REMAINS.giants(BeyondWorldGen.Biome.BADLANDS)
 	await Pace.rest("scatter: meshes")
 	var basalts := []
@@ -633,27 +649,23 @@ func _make_meshes() -> void:
 		await Pace.rest("scatter: rocks")
 	_meshes[Kind.BASALT] = basalts
 	await Pace.rest("scatter: meshes")
-	_meshes[Kind.VENT] = [BeyondShapes.lava_vent(74, painted, magma), BeyondShapes.lava_vent(75, painted, magma)]
-	await Pace.rest("scatter: meshes")
+	var vents := []
+	for k in 4:
+		vents.append(BeyondFeatures.lava_vent(74 + k, BeyondFeatures.material("vent")))
+		await Pace.rest("scatter: rocks")
+	_meshes[Kind.VENT] = vents
 	var glass_trees := []
 	for k in 4:
-		glass_trees.append(BeyondShapes.glass_tree(76 + k, painted, CrystalCluster.material(["teal", "violet", "blue", "rose"][k], 0.8)))
+		glass_trees.append(BeyondFeatures.glass_tree(76 + k, BeyondFeatures.material("glass_bark"), CrystalCluster.material(["teal", "violet", "blue", "rose"][k], 0.8)))
 		await Pace.rest("scatter: crystals")
 	_meshes[Kind.GLASSTREE] = glass_trees
 	await Pace.rest("scatter: meshes")
-	# Murky and still: dark from a hand's depth, no shore foam (pools are shallow everywhere).
-	var murk: Material = _art.water({"shallow_color": Color(0.2, 0.26, 0.15), "deep_color": Color(0.06, 0.1, 0.07),
-		"depth_range": 0.4, "min_alpha": 0.9, "max_alpha": 0.98, "foam_width": 0.04,
-		"foam_color": Color(0.3, 0.36, 0.22, 1.0), "ripple_band_strength": 0.04}) if _art else painted
-	var frozen: Material = _art.toon(Color(0.74, 0.87, 0.97), {"specular_strength": 0.9, "specular_glossiness": 48.0}) if _art else painted
-	# Mire pools (with lily pads) are variants 0-2, frozen ponds would need their own
-	# kind, so the Frostpeaks reuse them with an icy surface swapped in per biome.
+	# Bog pools (lily pads, reeds) and frozen ponds: POOL_RADII each.
 	_meshes[Kind.POOL] = []
-	for k in POOL_RADII.size():
-		_meshes[Kind.POOL].append(BeyondShapes.pool(80 + k, POOL_RADII[k], murk, painted, 3 + k * 4, Color(0.2, 0.17, 0.12)))
 	_frozen_pools = []
 	for k in POOL_RADII.size():
-		_frozen_pools.append(BeyondShapes.pool(90 + k, POOL_RADII[k], frozen, painted, 0, Color(0.62, 0.66, 0.72)))
+		_meshes[Kind.POOL].append(BeyondFeatures.pool(80 + k, POOL_RADII[k] * 1.35, BeyondFeatures.material("murk"), BeyondFeatures.material("flesh")))
+		_frozen_pools.append(BeyondFeatures.pool(90 + k, POOL_RADII[k] * 1.35, BeyondFeatures.material("ice")))
 	await Pace.rest("scatter: meshes")
 	if NatureMats.available():
 		# Photo-textured bark, leaves and rock (art/nature_mats.gd).
@@ -662,7 +674,7 @@ func _make_meshes() -> void:
 			needle: NatureMats.leaves("needles"), shrub: NatureMats.leaves("shrub"),
 			deadwood: NatureMats.bark("dead"), logwood: NatureMats.bark("dead"),
 			stone: BeyondRocks.material("boulder"), columns: BeyondRocks.material("basalt"), gloss: _art.from_standard(gloss) if _art else gloss,
-			sandstone: _banded(rock), painted: _art.from_standard(painted) if _art else painted})
+			painted: _art.from_standard(painted) if _art else painted})
 	elif _art:
 		_restyle({bark: _art.toon(_art.PALETTE.wood_dark), pinebark: _art.toon(_art.PALETTE.wood_dark),
 			leaf: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
@@ -671,7 +683,7 @@ func _make_meshes() -> void:
 			deadwood: _art.foliage(Color.WHITE, Color(1.12, 1.12, 1.0), {"use_vertex_color": true, "tip_height": 9.0}),
 			logwood: _art.from_standard(logwood),
 			stone: _art.from_standard(stone), columns: _art.from_standard(columns), gloss: _art.from_standard(gloss),
-			sandstone: _art.from_standard(sandstone), painted: _art.from_standard(painted)})
+			painted: _art.from_standard(painted)})
 
 
 ## The pieces only the far north has.
@@ -724,22 +736,6 @@ func _conifer(radii: Array, step: float, trunk_h: float, bark: Material, leaf: M
 		parts.append([cone, Transform3D(Basis(Vector3.UP, t * 0.7), Vector3(0, y + h * 0.5, 0)), leaf])
 		y += step
 	return _compose(parts)
-
-
-## The photo rock, letting a mesh's own colour bands show through (hoodoos).
-static func _banded(rock: ShaderMaterial) -> ShaderMaterial:
-	var m := rock.duplicate() as ShaderMaterial
-	m.set_shader_parameter("instance_tint", 0.8)
-	m.set_shader_parameter("cap_amount", 0.35)
-	return m
-
-
-static func _magma() -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(1.0, 0.4, 0.07)
-	m.vertex_color_use_as_albedo = false
-	return m
 
 
 ## Swaps placeholder materials for the shared toon ones on every scatter mesh.

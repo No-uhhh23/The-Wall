@@ -32,6 +32,18 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | The One Who Walked Ahead (footprints) | done | 101 draws, 90k triangles | good |
 | The Procession (lanterns) | done | 36 draws, 6k triangles; night only | good |
 
+## The Unfallen
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| the wave from afar (day, sunset, night, rain) | done | 2 meshes, 330k triangles before LODs, no shadow | good; next: white lip, spray, rounder drops, left end |
+| the road and the ones who ran | done | shadows step nearer once a day | next: real bodies for the nearest |
+| the hall and the hanging street | done | six houses, each its own kind and find; up to about 1850 draws, 2.2M triangles looking straight up | next: torn earth under the street |
+| the stone palm and the sleepers | done | sleepers only drawn within 70 m | |
+| the ride up and the crest | done | 450 draws on top | |
+| the drops at the south door | done | nine, each holds something else | |
+| seven keepsakes with icons | done | | |
+
 ## Town 1
 
 | Asset | State | Checker's note | Critic |
