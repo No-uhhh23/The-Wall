@@ -699,7 +699,10 @@ class Builder:
 		var iron := m2("metal")
 		for i in 24:
 			var a := -PI * 0.38 + PI * 1.76 * i / 23.0
-			put(torus(0.018, 0.034, 12), iron, Vector3(cos(a) * 0.36, 0.46 + sin(a) * 0.40, 0), Vector3(PI / 2 if i % 2 == 0 else 0.0, 0, a))
+			var along := Vector3(-sin(a) * 0.36, cos(a) * 0.40, 0).normalized()
+			var flat := Vector3.BACK if i % 2 == 0 else along.cross(Vector3.BACK)      # every other link on its edge
+			var link := put(torus(0.018, 0.036, 14), iron)
+			link.transform = Transform3D(Basis(along * 1.8, flat, along.cross(flat)), Vector3(cos(a) * 0.36, 0.46 + sin(a) * 0.40, 0))
 		var c := Vector3(0, -0.36, 0)
 		put(cyl(0.26, 0.20, 0.05, 24), iron, c)
 		put(torus(0.24, 0.285), LootModels.mat(Color("#b08a3e"), "metal"), c + Vector3(0, 0.03, 0))

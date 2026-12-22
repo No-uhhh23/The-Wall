@@ -492,6 +492,12 @@ func _finish(delta: float) -> void:
 	_follow_bones()
 
 
+## Who holds the reins (their look), or null. Only a ray's reins follow the hands.
+func held_by(look: Node3D) -> void:
+	if _ray:
+		_ray.hands = [look.get_slot("hand_l"), look.get_slot("hand_r")] if look else []
+
+
 func _pose(key: String, rot: Vector3) -> void:
 	var n: Node3D = _p.get(key)
 	if n:

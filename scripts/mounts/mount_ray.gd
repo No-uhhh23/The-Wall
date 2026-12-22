@@ -5,6 +5,12 @@ extends "res://scripts/quests/towns/town_creature.gd"
 
 const HOVER := 0.92         # its belly line above the ground, at rest
 
+const LINKS := 7            # pieces in each rein
+const HORN := Vector3(0.30, 0.0, -1.24)     # where a rein is made fast, at rest
+
+var hands: Array = []       # the rider's two, left and right; empty when nobody is up
+var _reins := {}            # side -> MeshInstance3Ds, horn to hand
+var _hold := {}             # side -> where that rein ends now, in our space
 var _beat := 0.0
 var _amp := 0.1
 var _roll := 0.0
@@ -16,6 +22,20 @@ func setup() -> void:
 	glow = Color(0.45, 0.85, 1.0)
 	_make(load(DIR + "tideray.res"))
 	position.y = HOVER
+	var rope := CylinderMesh.new()
+	rope.top_radius = 0.0125
+	rope.bottom_radius = 0.0125
+	rope.height = 1.0
+	rope.radial_segments = 6
+	rope.rings = 1
+	for s: String in ["l", "r"]:
+		_reins[s] = []
+		for i in LINKS:
+			var m := MeshInstance3D.new()
+			m.mesh = rope
+			m.material_override = ArtStyle.toon(Color(0.40, 0.29, 0.16))
+			add_child(m)
+			_reins[s].append(m)
 	# Motes come off the wing tips when it is up and moving.
 	for s: String in ["l", "r"]:
 		var hold := BoneAttachment3D.new()
@@ -73,3 +93,27 @@ func swim(speed: float, rise: float, turn: float, up: float, delta: float) -> vo
 		bend("tail%d" % i, Vector3(sin(_beat - 1.4 - i * 0.6) * _amp * 0.22 - _nose * 0.15,
 			sin(_t * 0.9 - i * 0.7) * lerpf(0.13, 0.05, going) + follow, 0))
 	bend("head", Vector3(sin(_t * 0.7) * 0.03 - _nose * 0.2, clampf(turn * 0.08, -0.2, 0.2) + sin(_t * 0.37) * 0.07 * (1.0 - going), 0))
+	_rein()
+
+
+## The reins hang from its horns to the rider's hands, or lie on the saddle.
+func _rein() -> void:
+	var at := _skel.get_bone_global_pose(_at["head"])
+	for s: String in _reins:
+		var m := 1.0 if s == "r" else -1.0
+		var a := at * (Vector3(HORN.x * m, HORN.y, HORN.z) - Vector3(rest["head"]))
+		var b := Vector3(0.10 * m, 0.42, -0.24)
+		var held := hands.size() == 2 and is_instance_valid(hands[0]) and is_instance_valid(hands[1])
+		if held:
+			b = to_local((hands[1 if s == "r" else 0] as Node3D).global_transform * Vector3(0, -0.07, 0))
+		b = b if not _hold.has(s) else (_hold[s] as Vector3).lerp(b, 0.5)
+		_hold[s] = b
+		var low := (a + b) * 0.5 - Vector3(0, 0.05 if held else -0.02, 0)
+		var from := a
+		for i in LINKS:
+			var t := (i + 1.0) / LINKS
+			var to := a.lerp(low, t).lerp(low.lerp(b, t), t)
+			var along := to - from
+			var side := along.cross(Vector3.UP).normalized()
+			(_reins[s][i] as MeshInstance3D).transform = Transform3D(Basis(side, along * 1.04, side.cross(along).normalized()), (from + to) * 0.5)
+			from = to

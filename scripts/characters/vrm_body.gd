@@ -856,6 +856,7 @@ func _brim(of: Node3D, meshes: Array, brim: float) -> void:
 			for part: ShaderMaterial in [m, m.next_pass]:
 				if part and (brim > 0.0 or part.get_shader_parameter("hat_y") != null):
 					part.set_shader_parameter("hat_y", y)
+					part.set_shader_parameter("hat_z", skel.get_bone_global_rest(_head_i).origin.z)
 					if brim > 0.0:
 						_hat_mats.append(part)
 

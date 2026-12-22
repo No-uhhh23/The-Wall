@@ -1,6 +1,6 @@
 extends SceneTree
 ## Pictures of bodies, starter clothes and armour sets, off screen and muted:
-##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon]] ... [--views=front,three,side,back,face,bust] [--run]
+##   OUT=<dir> bash tests/people_shots.sh name[:class:sex[:weapon[:hair]]] ... [--views=front,three,side,back,face,bust] [--run]
 ## name is an armour set, "garb" (the class's own clothes) or "bare".
 ## All names stand in one row per picture; --run poses them mid-stride.
 
@@ -57,6 +57,8 @@ func _go() -> void:
 		look.class_id = who[i][1] if who[i].size() > 1 else "metal"
 		look.sex = who[i][2] if who[i].size() > 2 else "male"
 		look.animate = not run
+		if who[i].size() > 4:                       # and a hairstyle, by number
+			look.features = {"hair_style": int(who[i][4])}
 		b.add_child(look)
 		var feet := CollisionShape3D.new()
 		feet.shape = CapsuleShape3D.new()
@@ -79,7 +81,7 @@ func _go() -> void:
 		elif who[i][0] != "garb":
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
-		if who[i].size() > 3:                       # name:class:sex:weapon
+		if who[i].size() > 3 and who[i][3] != "":                       # name:class:sex:weapon
 			Equipment.of(bodies[i][0]).equip(who[i][3])
 		if run:
 			for p in [["thigh_l", Vector3(0.75, 0, 0)], ["knee_l", Vector3(-0.9, 0, 0)], ["thigh_r", Vector3(-0.5, 0, 0)], ["knee_r", Vector3(-0.6, 0, 0)],

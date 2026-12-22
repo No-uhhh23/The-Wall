@@ -506,16 +506,19 @@ def tideray():
     def skin(a, z, lift):                                                         # the point of the back at angle a from straight up, and a little off it
         m = np.abs(P[:, 2] - z) < .05; t = np.arctan2(P[m, 0], P[m, 1]); u = np.hypot(P[m, 0], P[m, 1]); k = np.exp(-((t - a) / .07) ** 2) * (np.abs(t - a) < .3) + 1e-9
         l = (k * u).sum() / k.sum() + lift; return (np.sin(a) * l, np.cos(a) * l, z)
-    rows = lambda z0, z1, a1, l, n_=9, m_=17: [[skin(a, z, l) for a in np.linspace(-a1, a1, m_)] for z in np.linspace(z0, z1, n_)]
-    s.shell(rows(-.42, .34, 1.25, .016), "body", (.80, .74, .60), FUR, edge=(.72, .20, .17), thick=.014, inner=.6)
-    s.shell(rows(-.30, .20, .66, .044, 9, 11), "body", (.36, .20, .12), SKIN, edge=(.55, .34, .18), thick=.034, inner=.5)
-    for z, h in ((.22, .07), (-.33, .10)): y = skin(0, z, .03)[1]; s.tube([(-.16, y - .09, z, .022), (-.10, y + h * .55, z, .030), (0, y + h, z, .034), (.10, y + h * .55, z, .030), (.16, y - .09, z, .022)], "body", (.40, .23, .13), kind=SKIN, sides=8, n=16)
-    for z in (.30, -.38): s.rope([skin(a, z, .032) for a in np.linspace(-1.12, 1.12, 17)], .015, bone="body")
-    for sg in (1, -1):
-        s.rope([skin(sg * .55, -.02, .06), skin(sg * .95, .0, .05), skin(sg * 1.25, .02, .06), (sg * .47, .04, .10), (sg * .43, .11, .05)], .013, bone="body")
-        s.rope([skin(sg * .3, .22, .06), skin(sg * .7, .45, .05), skin(sg * 1.05, .75, .04), (sg * .31, .075, 1.02), (sg * .335, .02, 1.22), (sg * .26, .04, 1.24)], .010, bone="body")
-    for sg in (1, -1):
-        for z, col in ((.24, (.90, .52, .40)), (-.34, (.86, .82, .70))): s.ball(skin(sg * .98, z, .025), (.030, .042, .042), "body", col, HORN, seg=10, rings=6)
+    topk = lambda x, z, w: np.exp(-(((P[:, 0] - x) ** 2 + (P[:, 2] - z) ** 2) / w ** 2)) * (N[:, 1] > .15)
+    def lay(x, z, l, w=.035): k = topk(x, z, w) + 1e-12; return (x, float((k * P[:, 1]).sum() / k.sum()) + l, z)      # a point lying on its back and wings, seen from above
+    def cloth(x1, z0, z1, l, nz, nx, round_, scal=0.):                            # narrower at the corners, its hem in scallops
+        return [[lay(x1 * u * (1 - round_ * .5 * abs(v) ** 4), (z0 + z1) / 2 + (z1 - z0) / 2 * v * (1 - round_ * abs(u) ** 3) + scal * np.sin(u * 16) * abs(v) ** 6, l) for u in np.linspace(-1, 1, nx)] for v in np.linspace(-1, 1, nz)]
+    s.shell(cloth(.56, -.62, .44, .014, 13, 41, .34, .016), "body", (.80, .74, .60), FUR, edge=(.72, .20, .17), thick=.012, inner=.6)
+    s.shell(cloth(.42, -.50, .35, .024, 11, 31, .34), "body", (.20, .42, .46), FUR, edge=(.88, .72, .36), thick=.010, inner=.6)
+    s.shell(cloth(.22, -.38, .24, .046, 11, 17, .30), "body", (.36, .20, .12), SKIN, edge=(.55, .34, .18), thick=.030, inner=.5)
+    for z, h in ((.24, .055), (-.38, .085)): L = [lay(x, z, .03) for x in (-.21, -.13, 0, .13, .21)]; s.tube([(x, y + h * t, zz, r_) for (x, y, zz), t, r_ in zip(L, (0, .7, 1, .7, 0), (.016, .026, .032, .026, .016))], "body", (.40, .23, .13), kind=SKIN, sides=8, n=20)
+    for z in (.33, -.47): s.rope([lay(x, z - .10 * (abs(x) / .6) ** 2 * np.sign(z), .030) for x in np.linspace(-.60, .60, 21)], .014, bone="body", n=70)
+    for sg in (1, -1):                                                            # a loop for the foot, and where the ropes are made fast
+        s.rope([lay(sg * .20, .02, .055), lay(sg * .32, .05, .045), lay(sg * .44, .10, .055), lay(sg * .47, -.01, .085), lay(sg * .40, -.06, .055), lay(sg * .31, .02, .050)], .012, bone="body")
+        for z, col in ((.23, (.90, .52, .40)), (-.37, (.86, .82, .70))): s.ball(lay(sg * .60, z, .022), (.044, .030, .044), "body", col, HORN, seg=10, rings=6)
+        s.rope([(sg * .30 + .052 * np.cos(t) * sg, .0 - .030 + .056 * np.sin(t), 1.24 + .012 * np.sin(t)) for t in np.linspace(0, 7.2, 16)], .011, bone="head", n=40)     # made fast to its horns; the reins start here (mount_ray.gd)
     return s
 
 

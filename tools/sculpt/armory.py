@@ -534,7 +534,8 @@ def hushweave(o):
 def wakeglass(o):
     """Candlewake: black plates out of the kiln, amber glaze run over every shoulder and set in drips, a tall
     bottle-necked collar with the fire showing in its throat, and a crown of nine candles that never burn down."""
-    K, K2, Am, Hot, Wx, I = "#756668", "#8a7468", "#e8932a", "#ffc45a", "#f0dfb4", "#6a5446"
+    K, K2, Am, Hot, Wx, I = "#8c6456", "#947a68", "#e8932a", "#ffc45a", "#f0dfb4", "#6a5446"
+    Gl = dict(kind="metal", col2="#96482a", gp=2.6, glow=.030)      # smoked glass: dark, glossy, a warm light somewhere behind it
     # crown: an iron band, wax run down over it, nine candles, the middle one tall
     o.head.wrap(o.Hm, lambda a: .62 - .10 * ss(30, 120, np.abs((a + 180) % 360 - 180)), lambda a: .74 - .08 * ss(30, 120, np.abs((a + 180) % 360 - 180)), off=.020, nu=44, nv=3, col=K2, tc=Am, tw=.004, kind="metal", pat="hammer", back=True)
     r = np.random.default_rng(5)
@@ -546,8 +547,8 @@ def wakeglass(o):
     def run(p, surf, a, v0, v1, w, off, bone=None, top=.7):
         """One tongue of amber glaze: thick, bright and round at the end."""
         t = np.linspace(0, 1, 6); P, N = surf.at(a + 3 * np.sin(t * 5 + a), v0 + (v1 - v0) * t, off); kw = {} if bone is None else {"bone": bone}; p.blade([tuple(q) + (w * f, .0045 * g) for q, f, g in zip(P, (1.3, 1.1, .8, .7, .95, .10), (.7, .8, .9, 1.1, 1.8, .5))], N[2], n=13, col=Hot, col2=Am, kind="gem", glow=.10, glow2=.42, gp=.9, **kw)
-    o.shirt("#4b3a38", kind="leather", pat="quilt"); o.sleeves("#4b3a38", kind="leather", pat="quilt")
-    o.breast(K, Am, pat="hammer", ridge=.006, bulge=.010, low=.10, high=.88, waist=.32, tw=.004)
+    o.shirt("#7a5648", kind="leather", pat="quilt"); o.sleeves("#7a5648", kind="leather", pat="quilt")
+    o.breast(K, Am, pat="hammer", ridge=.006, bulge=.010, low=.10, high=.88, waist=.32, tw=.004, **Gl)
     with both(o.chest):
         for a, v1, w in ((8, .52, .010), (17, .40, .012), (27, .56, .009), (37, .46, .012), (48, .60, .009)): run(o.chest, o.T, a, .86 - .001 * abs(a - 25), v1, w, .020)
         # the bottle neck
@@ -557,20 +558,20 @@ def wakeglass(o):
     # shoulders: domes like kiln tops, glaze running off them
     def kiln():
         H = o.H; D = o.c.cap(H.sh + A([.004, .000, 0]), (.50, .87, 0), (.87, -.50, 0), (.096, .092, .084))
-        for i, v in ((2, .40), (1, .24), (0, .08)): o.chest.wrap(o.A, v, lambda a, v=v: v + .20 + .02 * np.sin(np.radians(a) * 3), -124, 124, off=lambda a, vv, i=i, v=v: .014 + .005 * (2 - i) + .012 * ss(v, v + .24, vv), nu=22, nv=4, col=K if i % 2 == 0 else K2, tc=Am, tw=.0035, kind="metal", pat="hammer", bone=SH, back=True)
-        o.chest.wrap(D, .03, 1.02, off=0, nu=30, nv=8, col=K, tc=Am, tw=.005, kind="metal", pat="hammer", bone=SH, back=True)
+        for i, v in ((2, .40), (1, .24), (0, .08)): o.chest.wrap(o.A, v, lambda a, v=v: v + .20 + .02 * np.sin(np.radians(a) * 3), -124, 124, off=lambda a, vv, i=i, v=v: .014 + .005 * (2 - i) + .012 * ss(v, v + .24, vv), nu=22, nv=4, col=K if i % 2 == 0 else K2, tc=Am, tw=.0035, pat="hammer", bone=SH, back=True, **Gl)
+        o.chest.wrap(D, .03, 1.02, off=0, nu=30, nv=8, col=K, tc=Am, tw=.005, pat="hammer", bone=SH, back=True, **Gl)
         q, n = D.at(0, .02, .0); q, n = q[0], n[0]; o.chest.tube([tuple(q - n * .010) + (.030,), tuple(q + n * .014) + (.021,), tuple(q + n * .034) + (.018,), tuple(q + n * .040) + (.022,), tuple(q + n * .038) + (.013,)], 14, 14, up=(0, 0, 1), col=K2, kind="metal", bone=SH); o.chest.gem(q + n * .036, n, r=.014, h=.004, col=Hot, setting=None, glow=1.8, sides=12, bone=SH)
         for a, v1, w in ((-150, .80, .011), (-104, 1.0, .013), (-62, .84, .010), (-20, 1.06, .014), (24, .88, .011), (66, 1.04, .013), (112, .82, .010), (158, .96, .012)): run(o.chest, D, a, .22, v1, w, .0035, bone=SH)
     with both(o.chest, SH): kiln()
-    o.coat("#4a3430", length=.72, a0=34, flare=.13, tc=Am, tw=.006, kind="leather", col2="#a04c22", gp=2.4, hem=lambda a: .80 + .20 * peaks(a, 24, 6)); o.tassets(K, Am, [(20, .24), (56, .29), (94, .30), (134, .26)], pat="hammer")
+    o.coat("#6e4a3c", length=.72, a0=34, flare=.13, tc=Am, tw=.006, kind="leather", col2="#a04c22", gp=2.4, hem=lambda a: .80 + .20 * peaks(a, 24, 6)); o.tassets(K, Am, [(20, .24), (56, .29), (94, .30), (134, .26)], pat="hammer")
     SKT = o.c.skirt(top=.15, length=.29, flare=.055, off=.030)
     with both(o.chest, o.SK):
         for a in (16, 25, 52, 62, 90, 99, 130): run(o.chest, SKT, a, .02, .40 + .04 * (a % 7), .008, .004, bone=o.SK)
     o.belt(I, v=.20, w=.036, tc=Am, buckle=None, off=.024); o.chest.gem_on(o.T, 0, .20, off=.034, r=.017, col=Hot, setting=K2, glow=1.5, sides=12)
-    o.gloves("#4b3a38", cuff=K, tc=Am, v0=1.24, pat="hammer", plates=K, knuckle=Hot, flare=.020); o.elbow(K, Am, pat="hammer")
+    o.gloves("#7a5648", cuff=K, tc=Am, v0=1.24, pat="hammer", plates=K, knuckle=Hot, flare=.020); o.elbow(K, Am, pat="hammer")
     with both(o.hands, {"elbow_*": 1.}):
         for a, v1 in ((-70, 1.56), (-24, 1.68), (22, 1.52), (70, 1.64)): run(o.hands, o.A, a, 1.27, v1, .0075, .023, bone={"elbow_*": 1.})
-    o.trousers("#4b3a38", kind="leather"); o.cuisse(K, Am, pat="hammer"); o.knee(K, Am, gem=Hot, r=.056)
+    o.trousers("#7a5648", kind="leather"); o.cuisse(K, Am, pat="hammer", **Gl); o.knee(K, Am, gem=Hot, r=.056)
     with both(o.legs):
         for a, v1 in ((-14, .52), (10, .62), (34, .50), (56, .58)): run(o.legs, o.G, a, .27, v1, .010, .017)
     o.boots("#3c3030", top=1.08, tc=Am, plate=K, ptc=Am, pat="hammer", sole="#120e10", toe=K2)
