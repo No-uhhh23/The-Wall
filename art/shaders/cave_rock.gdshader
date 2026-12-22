@@ -10,6 +10,7 @@ uniform sampler2DArray surfaces : source_color, filter_linear_mipmap, repeat_ena
 uniform sampler2DArray relief : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray ground : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // (surfaces again, sharp at a slant)
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 fog = vec4(0.6, 0.53, 0.45, 0.0005);      // linear colour, density
 #include "res://art/shaders/include/cave_light.gdshaderinc"
 
 varying vec3 v_p;
@@ -118,8 +119,8 @@ void fragment() {
 	vec3 col = s.c.rgb * (0.72 + 0.56 * big.r) * mix(vec3(0.94, 0.98, 1.06), vec3(1.10, 0.99, 0.86), mid.b);
 #ifdef MOUTH
 	// Where it comes round the edge it takes on the cold, sooty look of the Wall's face.
-	float face = smoothstep(-301.6, -298.8, v_p.z + (mid.b - 0.5) * 2.5) * (1.0 - fl) * smoothstep(1.0, 6.0, v_p.y + (mid.r - 0.5) * 6.0);
-	col = mix(col, (dot(col, vec3(0.33)) * 0.6 + col * 0.4) * vec3(0.66, 0.62, 0.74), face * 0.85);
+	float face = smoothstep(-305.0, -299.0, v_p.z + (mid.b - 0.5) * 3.0) * (1.0 - fl) * smoothstep(-6.0, 18.0, v_p.y + (mid.r - 0.5) * 14.0);
+	col = mix(col, (dot(col, vec3(0.33)) * 0.8 + col * 0.2) * vec3(0.50, 0.47, 0.60), face * 0.9);
 #endif
 	float wet = smoothstep(0.42, 0.80, v_w.a + (mid.g - 0.5) * 0.5) * (1.0 - v_w.b * fl * 0.7);
 	col *= 1.0 - 0.38 * wet;
@@ -135,7 +136,9 @@ void fragment() {
 	ROUGHNESS = mix(0.95, 0.35, wet);
 	SPECULAR = 0.3;
 	EMISSION = col * lit + lit * (hot * 0.32 + rim * 0.2);
-	EMISSION *= 1.0 - 0.58 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
+	// Its own fog (CaveModel): the scene's, but thin seen from outside, like the Wall's (wall_rock).
+	FOG = vec4(fog.rgb, 1.0 - exp(-length(VERTEX) * fog.a));
+	EMISSION *= 1.0 - 0.45 * smoothstep(-330.0, -300.0, v_p.z);      // no brighter at the mouth than the shade outside
 }
 
 #ifdef MOUTH

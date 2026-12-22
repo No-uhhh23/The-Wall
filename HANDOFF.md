@@ -1929,6 +1929,8 @@ finely in Python, its light baked with Cycles, and the game only shows it.
   Outside, `CaveDressing._threshold` lays gravel (`cave_scree.gdshader`, `APRON`) over the forest floor,
   thinning out stone by stone, and it carries the cave's daylight on a few metres so the floor has no line.
   The last slab in `CaveModel._shade` stops a sun behind the Wall from lighting the floor through the rock.
+  `cave_rock` writes its own fog (`CaveModel._fog`): full inside, a quarter of the scene's from outside; the
+  Wall leaves the scene's fog out, and next to it fogged rock stood there pale as a ghost.
   Pictures: `tests/mouth_shots.gd` (real outpost, `--views=noah,front --hours=12,20`, two or three at a time).
 - **Rebuild** (`pip install bpy numba scipy`):
   1. `python3 tools/cave/textures.py` (30 s, only if surfaces changed), then `--headless --import`

@@ -97,10 +97,25 @@ static func with_define(s: Shader, what: String) -> Shader:
 
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
-	if cam == null or cam.global_position.z > WallCavern.FACE_Z + 30.0:
+	if cam == null:
+		return
+	_fog(cam)
+	if cam.global_position.z > WallCavern.FACE_Z + 30.0:
 		return
 	_t += delta
 	_set_light(_t, delta)
+
+
+## The rock fogs itself: as the scene does for someone inside, a quarter of it from outside.
+func _fog(cam: Camera3D) -> void:
+	var env := cam.environment if cam.environment else get_viewport().world_3d.environment
+	if env == null:
+		return
+	var within := clampf((WallCavern.FACE_Z + 8.0 - cam.global_position.z) / 22.0, 0.0, 1.0)
+	var c := env.fog_light_color.srgb_to_linear() * env.fog_light_energy
+	var f := Vector4(c.r, c.g, c.b, env.fog_density * lerpf(0.25, 1.0, within) if env.fog_enabled else 0.0)
+	for i in 2:
+		_mats[i].set_shader_parameter("fog", f)
 
 
 ## Mixes the baked light for this moment.

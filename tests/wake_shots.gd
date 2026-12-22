@@ -5,7 +5,7 @@ extends SceneTree
 ## Only the pictures are drawn, not the frames between them (about 20 s).
 
 const SPEED := 5.5
-const SHOTS := [100, 135, 170, 210, 240]      # frames
+const SHOTS := [40, 85, 125, 150, 180, 215]      # frames: standing, straight, three in the turn, and back
 
 
 func _initialize() -> void:
@@ -28,7 +28,7 @@ func _run() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, 28, 0)
 	world.add_child(sun)
-	for y: float in [0.0, -0.6]:
+	for y: float in [0.0, -1.1]:
 		var mi := MeshInstance3D.new()
 		var pm := PlaneMesh.new()
 		pm.size = Vector2(60, 60)
@@ -49,7 +49,7 @@ func _run() -> void:
 	pc.name = "PlayerController"
 	who.add_child(pc)
 	who.add_to_group("players")
-	who.position = Vector3(-7, -0.55, 3)
+	who.position = Vector3(-7, -0.7, 3)
 	world.add_child(who)
 	var cam := Camera3D.new()
 	cam.fov = 60.0
@@ -60,9 +60,10 @@ func _run() -> void:
 	for f in 260:
 		await physics_frame
 		# straight, a hard left, then round to the right
-		yaw = 0.0 if f < 80 else (minf((f - 80) * 0.075, 1.75) if f < 150 else maxf(1.75 - (f - 150) * 0.05, -1.9))
+		yaw = 0.0 if f < 105 else (minf((f - 105) * 0.06, 1.75) if f < 165 else maxf(1.75 - (f - 165) * 0.05, -1.9))
 		var way := Vector3(cos(yaw), 0, -sin(yaw))
-		who.position += way * SPEED / 60.0
+		if f > 45:
+			who.position += way * SPEED / 60.0
 		var i := SHOTS.find(f)
 		if i < 0:
 			continue
