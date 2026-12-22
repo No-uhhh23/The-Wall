@@ -16,6 +16,7 @@ extends SceneTree
 ##   --hours=12,23   every view once per hour given
 ##   --mobs=id,id  one picture per monster, standing on the first --at spot at a fitting distance
 ##                 --meet=1: 4 m in front (--meet=20: that many metres) of it at a standing player's eye height, as it comes at you
+##   --fx=fire,water,life,void,metal   with --mobs: each school's spell landing on the monster instead
 ##   --people=N    N townspeople side by side on every --at spot (names showing), facing the camera;
 ##                 --away turns their backs, --stride=1 puts them in mid walk
 ## Clears the screen of menus. Save folder: set XDG_DATA_HOME to a scratch folder first.
@@ -205,8 +206,25 @@ func _mob_shots() -> void:
 			eye = m.global_position + way.normalized() * (maxf(float(args.meet), 4.0) + size.x * 0.5)
 			eye.y = maxf(_ground(eye.x, eye.z), m.global_position.y) + 1.65
 		for hour: String in args.hours.split(","):
+			if args.has("fx"):
+				for f: String in args.fx.split(","):
+					await _shoot("%s_%s_%sh" % [id, f, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour), _spell.bind(f, m, -way.normalized()))
+				continue
 			await _shoot("%s_%sh" % [id, hour], eye, m.global_position + Vector3.UP * size.y * 0.5, float(hour))
 		m.queue_free()
+
+
+## What the player would see a third of a second after casting at it.
+func _spell(school: String, m: Node3D, dir: Vector3) -> void:
+	var col: Color = {"fire": SkillFx.FIRE, "water": SkillFx.WATER, "life": SkillFx.LIFE, "void": SkillFx.VOID, "metal": SkillFx.METAL}[school]
+	var at := m.global_position
+	SkillFx.ring(m, at, 3.5, col)
+	SkillFx.burst(m, at + Vector3(0, 0.6, 0), col, 1.4)
+	match school:
+		"water":
+			SkillFx.streak(m, at - dir * 5.0 + Vector3(-1.5, 1.4, 0), at + Vector3(0, 1.0, 0), col, 0.22, 0.6)
+		"life", "void":
+			SkillFx.spikes(m, SkillFx.ring_points(at, 3.2, 12), col, 1.3)
 
 
 func _line_up(eye: Vector3, at: Vector3) -> void:
@@ -227,7 +245,7 @@ func _line_up(eye: Vector3, at: Vector3) -> void:
 		i += 1
 
 
-func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
+func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Callable()) -> void:
 	cam.global_position = eye
 	cam.look_at(target)
 	cam.make_current()
@@ -252,6 +270,11 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float) -> void:
 			break
 		WorldTime.set_time(2, hour)
 		await process_frame
+	if act.is_valid():
+		act.call()
+		t0 = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 330:
+			await process_frame
 	for c in root.find_children("*", "CanvasLayer", true, false):
 		c.visible = false
 	cam.make_current()

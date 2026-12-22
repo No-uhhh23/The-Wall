@@ -1,9 +1,8 @@
 class_name SkillFx
 extends RefCounted
 ## Looks for the class abilities: bursts, cones of fire, roots, water ropes,
-## mirrors, statues, smoke and the Worldbloom tree. Built from glowing meshes
-## and CPU particles (they work on every renderer), in the game's palette:
-## soft glow, ink outlines are left to the characters.
+## mirrors, statues, smoke and the Worldbloom tree. What they are made of
+## follows from the colour: see SpellArt. Works on every renderer.
 
 const VOID := Color(0.62, 0.42, 1.0)
 const LIFE := Color(0.5, 0.95, 0.4)
@@ -28,6 +27,11 @@ static func _free_ref(ref: WeakRef) -> void:
 	var n = ref.get_ref()
 	if n is Node and is_instance_valid(n):
 		(n as Node).queue_free()
+
+
+static func _stop_after(n: Node, seconds: float) -> void:
+	if n.is_inside_tree():
+		n.get_tree().create_timer(seconds, false).timeout.connect(_stop_ref.bind(weakref(n)))
 
 
 static func _stop_ref(ref: WeakRef) -> void:
@@ -68,119 +72,65 @@ static func _sphere(r: float) -> SphereMesh:
 	return s
 
 
-## A one-shot puff of glowing motes.
+## Flames, drops, leaves, rags of shadow or sparks, thrown from a point.
 static func particles(parent: Node3D, at: Vector3, col: Color, amount: int = 24, life: float = 0.8,
-		speed: float = 4.0, spread_deg: float = 180.0, dir := Vector3.UP, gravity := Vector3(0, -2.0, 0),
+		speed: float = 4.0, spread_deg: float = 180.0, dir := Vector3.UP, gravity := Vector3.INF,
 		size: float = 0.07, box := Vector3.ZERO) -> CPUParticles3D:
 	if parent == null:
 		return null
-	var p := CPUParticles3D.new()
-	p.one_shot = true
-	p.explosiveness = 0.85
-	p.amount = amount
-	p.lifetime = life
-	p.mesh = _sphere(size)
-	p.material_override = _soft(col, 1.0, 3.0)
-	p.direction = dir
-	p.spread = spread_deg
-	p.initial_velocity_min = speed * 0.5
-	p.initial_velocity_max = speed
-	p.gravity = gravity
-	p.damping_min = 1.0
-	p.damping_max = 3.0
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.4
-	if box != Vector3.ZERO:
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-		p.emission_box_extents = box
-	var g := Gradient.new()
-	g.set_color(0, Color(col.lightened(0.3), 1.0))
-	g.set_color(1, Color(col, 0.0))
-	p.color_ramp = g
-	parent.add_child(p)
-	p.global_position = at
-	p.emitting = true
-	_free_after(p, life + 0.3)
-	return p
+	return SpellArt.splash(parent, at, col, amount, life, speed, spread_deg, dir, gravity, box, size / 0.07)
 
 
-## A flash of light that swells and fades.
+## A blast of a school: a short flash and its stuff flying, never a ball of white.
 static func burst(near: Node, at: Vector3, col: Color, size: float = 1.0) -> void:
 	var parent := _parent(near)
 	if parent == null:
 		return
-	var orb := _mesh(parent, _sphere(1.0), ArtStyle.glow(col, 2.5), at)
-	orb.scale = Vector3.ONE * 0.15 * size
-	var tw := orb.create_tween()
-	tw.tween_property(orb, "scale", Vector3.ONE * 0.9 * size, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(orb, "transparency", 1.0, 0.3)
-	tw.tween_callback(orb.queue_free)
-	particles(parent, at, col, int(18 * size), 0.7, 4.5 * size)
+	SpellArt.flash(parent, at, col, 0.9 + 0.7 * size)
+	SpellArt.splash(parent, at, col, int(16 + 12 * size), 0.65, 3.2 + 2.2 * size, 180.0, Vector3.UP, Vector3.INF, Vector3.ONE * 0.18 * size, 0.8 + 0.3 * size)
 
 
 static func ring(near: Node3D, center: Vector3, radius: float, col: Color) -> void:
 	if near and near.is_inside_tree():
-		CombatFX.shockwave(near, center, radius, col)
+		SpellArt.ground(near, center, radius, col, 0.9)
 
 
-## Where you were a moment ago: a fading glowing silhouette.
+## Where you were a moment ago: your own shape, made of the school's stuff.
 static func afterimage(body: Node3D, col: Color) -> void:
-	var parent := _parent(body)
-	if parent == null:
-		return
-	var cap := CapsuleMesh.new()
-	cap.radius = 0.32
-	cap.height = 1.8
-	var mi := _mesh(parent, cap, _soft(col, 0.45, 2.5), body.global_position + Vector3(0, 0.9, 0))
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3(1.4, 1.05, 1.4), 0.4)
-	tw.parallel().tween_property(mi, "transparency", 1.0, 0.45)
-	tw.tween_callback(mi.queue_free)
+	SpellArt.ghost(body, col, 0.55)
 
 
-## A streak of light from a to b (dashes, lances, ropes).
+## A stroke from a to b (dashes, lances, ropes).
 static func streak(near: Node, a: Vector3, b: Vector3, col: Color, width: float = 0.25, life: float = 0.35) -> MeshInstance3D:
-	var parent := _parent(near)
-	if parent == null or a.distance_to(b) < 0.05:
-		return null
-	var len_ := a.distance_to(b)
-	var box := BoxMesh.new()
-	box.size = Vector3(width, width, len_)
-	var mi := _mesh(parent, box, _soft(col, 0.75, 3.5), (a + b) * 0.5)
-	mi.look_at((a + b) * 0.5 + (b - a).normalized(), Vector3.UP if absf((b - a).normalized().y) < 0.95 else Vector3.RIGHT)
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3(0.1, 0.1, 1.0), life).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(mi, "transparency", 1.0, life)
-	tw.tween_callback(mi.queue_free)
-	return mi
+	return SpellArt.ribbon(near, a, b, col, width, life)
 
 
-## Ground spikes rising in a ring or along a line, then sinking.
-static func spikes(near: Node, points: Array, col: Color, height: float = 1.4, base_col := Color(0.12, 0.08, 0.16), stagger: float = 0.0) -> void:
+## Brambles or splinters of shadow breaking out of the ground, then sinking.
+static func spikes(near: Node, points: Array, col: Color, height: float = 1.4, _base_col := Color(0.12, 0.08, 0.16), stagger: float = 0.0) -> void:
 	var parent := _parent(near)
 	if parent == null:
 		return
-	var mat := ArtStyle.toon(base_col)
-	var glow := ArtStyle.glow(col, 2.2)
+	var life := SpellArt.school(col) == SpellArt.LIFE
+	var mat := SpellArt.spike_mat(col)
 	for i in points.size():
 		var p: Vector3 = points[i]
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = randf_range(0.12, 0.22)
 		var h := height * randf_range(0.7, 1.25)
-		cone.height = h
-		cone.radial_segments = 6
-		var mi := _mesh(parent, cone, mat if i % 3 else glow, p + Vector3(0, -h * 0.5, 0))
-		mi.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
-		var delay := stagger * i
+		var mi := _mesh(parent, SpellArt.thorn(randi()) if life else SpellArt.splinter(randi()), mat, p + Vector3(0, -h, 0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.rotation = Vector3(randf_range(-0.2, 0.2), randf() * TAU, randf_range(-0.2, 0.2))
+		var full := Vector3(h * 1.15, h, h * 1.15)
+		mi.scale = full * Vector3(0.6, 1, 0.6)
 		var tw := mi.create_tween()
-		tw.tween_interval(delay)
-		tw.tween_property(mi, "global_position:y", p.y + h * 0.42, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_interval(0.9)
-		tw.tween_property(mi, "global_position:y", p.y - h * 0.6, 0.5).set_ease(Tween.EASE_IN)
+		tw.tween_interval(stagger * i)
+		if i % 3 == 0:
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(parent):
+					MobFx.dust(parent, p + Vector3(0, 0.1, 0), Color(0.42, 0.34, 0.24) if life else Color(0.2, 0.15, 0.27), 0.7, 5))
+		tw.tween_property(mi, "global_position:y", p.y, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(mi, "scale", full, 0.22).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.85)
+		tw.tween_property(mi, "global_position:y", p.y - h * 1.1, 0.5).set_ease(Tween.EASE_IN)
 		tw.tween_callback(mi.queue_free)
-	if not points.is_empty():
-		particles(parent, points[points.size() / 2], col, 20, 0.8, 3.0)
 
 
 static func ring_points(center: Vector3, radius: float, count: int) -> Array:
@@ -201,135 +151,110 @@ static func line_points(from: Vector3, dir: Vector3, length: float, count: int, 
 	return out
 
 
-## A cone of fire, spray or shards in front of `body`.
-static func cone(body: Node3D, dir: Vector3, length: float, angle_deg: float, col: Color, amount: int = 80, size: float = 0.12, gravity := Vector3(0, 1.5, 0)) -> void:
+## A breath of fire, or any school's stuff, in front of `body`.
+static func cone(body: Node3D, dir: Vector3, length: float, angle_deg: float, col: Color, amount: int = 80, _size: float = 0.12, _gravity := Vector3.ZERO) -> void:
 	var parent := _parent(body)
 	if parent == null:
 		return
-	var from := body.global_position + Vector3(0, 1.4, 0) + dir * 0.4
-	var p := particles(parent, from, col, amount, clampf(length / 14.0, 0.35, 0.7), length * 1.7,
-			angle_deg * 0.5, dir, gravity, size)
-	if p:
-		p.explosiveness = 0.55
-		p.scale_amount_curve = _grow_curve()
+	var from := body.global_position + Vector3(0, 1.35, 0) + dir * 0.45
+	var k := SpellArt.school(col)
+	var life := 0.62
+	SpellArt.puffs(parent, from, k, {"amount": amount * 2 / 3, "life": life, "speed": length * 2.3, "slow": length * 0.9, "spread": angle_deg * 0.42, "dir": dir,
+		"gravity": Vector3(0, 1.6, 0), "damping": length * 1.5, "size": length * 0.17, "burst": 0.35, "tint": col,
+		"grow": [Vector2(0, 0.18), Vector2(0.45, 0.85), Vector2(1, 1.5)]})
+	if k == SpellArt.FIRE:
+		SpellArt.puffs(parent, from, SpellArt.LIGHT, {"amount": 26, "life": 0.9, "speed": length * 1.9, "spread": angle_deg * 0.5, "dir": dir, "gravity": Vector3(0, 1.2, 0),
+			"damping": length * 0.8, "size": 0.07, "burst": 0.4, "tint": Color(1.0, 0.45, 0.1)})
+	SpellArt.flash(parent, from + dir * length * 0.35, col, 0.6)
 
 
-static func _grow_curve() -> Curve:
-	var c := Curve.new()
-	c.add_point(Vector2(0, 0.4))
-	c.add_point(Vector2(0.5, 1.6))
-	c.add_point(Vector2(1, 2.2))
-	return c
-
-
-## Thin silver shards flying out in a fan.
+## Thin blades of steel flying out in a fan.
 static func shards(body: Node3D, dir: Vector3, length: float, angle_deg: float, col: Color, count: int = 14) -> void:
 	var parent := _parent(body)
 	if parent == null:
 		return
 	var from := body.global_position + Vector3(0, 1.2, 0) + dir * 0.4
+	SpellArt.flash(parent, from, col, 0.7)
 	for i in count:
 		var a := deg_to_rad(lerpf(-angle_deg * 0.5, angle_deg * 0.5, float(i) / maxf(count - 1, 1)) + randf_range(-4, 4))
 		var d := dir.rotated(Vector3.UP, a)
-		var box := BoxMesh.new()
-		box.size = Vector3(0.05, 0.05, 0.55)
-		var mi := _mesh(parent, box, ArtStyle.glow(col, 3.0), from)
-		mi.look_at(from + d, Vector3.UP)
+		var to := from + d * length * randf_range(0.8, 1.05) + Vector3(0, randf_range(-0.6, 0.35), 0)
+		var mi := _mesh(parent, SpellArt.blade(), SpellArt.spike_mat(col), from)
+		mi.look_at(to, Vector3.UP)
+		mi.rotate_object_local(Vector3.BACK, randf() * TAU)
+		mi.scale = Vector3(1.0, 1.0, 0.6) * randf_range(0.8, 1.15)
 		var tw := mi.create_tween()
-		var to := from + d * length * randf_range(0.8, 1.05) + Vector3(0, randf_range(-0.4, 0.3), 0)
 		tw.tween_property(mi, "global_position", to, 0.28).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(mi, "transparency", 1.0, 0.32).set_delay(0.12)
+		tw.tween_property(mi, "scale", Vector3(0.05, 0.05, 0.6), 0.1)
 		tw.tween_callback(mi.queue_free)
+		if i % 2 == 0:
+			SpellArt.ribbon(body, from, to, col, 0.09, 0.3)
 
 
-## A shell of light that clings to a body for a while (buffs).
-static func aura(body: Node3D, col: Color, seconds: float, radius: float = 0.9, motes: bool = true) -> Node3D:
+## Magic that clings to a body for a while (buffs): over its skin and clothes,
+## with a little of the school's stuff rising from it.
+static func aura(body: Node3D, col: Color, seconds: float, radius: float = 0.9, motes: bool = true, cover := 0.0) -> Node3D:
 	if body == null or not body.is_inside_tree():
 		return null
+	SpellArt.skin(body, col, seconds, cover)
 	var root := Node3D.new()
 	root.name = "SkillAura"
 	body.add_child(root)
-	root.position = Vector3(0, 1.0, 0)
-	var shell := MeshInstance3D.new()
-	shell.mesh = _sphere(radius)
-	shell.material_override = _soft(col, 0.16, 1.6)
-	shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shell.scale = Vector3(0.9, 1.25, 0.9)
-	root.add_child(shell)
-	var tw := shell.create_tween().set_loops(int(ceil(seconds / 1.2)))
-	tw.tween_property(shell, "scale", Vector3(1.0, 1.35, 1.0), 0.6).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(shell, "scale", Vector3(0.9, 1.25, 0.9), 0.6).set_trans(Tween.TRANS_SINE)
+	root.position = Vector3(0, 0.9, 0)
 	if motes:
-		var p := CPUParticles3D.new()
-		p.amount = 28
-		p.lifetime = 1.1
-		p.mesh = _sphere(0.045)
-		p.material_override = _soft(col, 1.0, 3.0)
-		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-		p.emission_sphere_radius = radius
-		p.direction = Vector3.UP
-		p.spread = 25.0
-		p.initial_velocity_min = 0.4
-		p.initial_velocity_max = 1.4
-		p.gravity = Vector3(0, 0.6, 0)
-		var g := Gradient.new()
-		g.set_color(0, Color(col.lightened(0.4), 1.0))
-		g.set_color(1, Color(col, 0.0))
-		p.color_ramp = g
-		root.add_child(p)
-		p.emitting = true
+		var k := SpellArt.school(col)
+		var o := {"amount": 12, "life": 1.0, "seconds": seconds - 0.9, "speed": 1.0, "spread": 25.0, "gravity": Vector3(0, 0.8, 0), "size": 0.13, "tint": col,
+			"box": Vector3(radius * 0.45, 0.7, radius * 0.45)}
+		if k == SpellArt.FIRE:
+			o.merge({"size": 0.24, "life": 0.6, "amount": 10, "gravity": Vector3(0, 2.2, 0)}, true)
+		elif k == SpellArt.VOID:
+			o.merge({"size": 0.36, "amount": 9}, true)
+		elif k == SpellArt.METAL:
+			o.merge({"size": 0.05, "stretch": 4.0}, true)
+		SpellArt.puffs(root, root.global_position, k, o)
 	_free_after(root, seconds)
 	return root
 
 
-## A rune that hovers over a marked enemy.
+## The mark that hovers over a marked enemy.
 static func sigil(target: Node3D, col: Color, seconds: float) -> void:
 	if target == null or not target.is_inside_tree():
 		return
 	var old := target.get_node_or_null("SkillSigil")
 	if old:
 		old.free()
-	var root := Node3D.new()
-	root.name = "SkillSigil"
-	target.add_child(root)
-	var top := Combat.hit_span_of(target).y
-	root.position = Vector3(0, top + 0.6, 0)
-	for i in 2:
-		var t := TorusMesh.new()
-		t.inner_radius = 0.32 + 0.12 * i
-		t.outer_radius = 0.36 + 0.12 * i
-		var mi := MeshInstance3D.new()
-		mi.mesh = t
-		mi.material_override = ArtStyle.glow(col, 3.0)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.rotation.x = PI * 0.5 if i == 1 else 0.0
-		root.add_child(mi)
-	var tw := root.create_tween().set_loops(int(ceil(seconds / 1.5)))
-	tw.tween_property(root, "rotation:y", TAU, 1.5).from(0.0)
-	_free_after(root, seconds)
+	var mat := SpellArt._mat(SpellArt.SIGIL, {"tint": col, "power": 0.0})
+	var mi := _mesh(target, SpellArt._quad(), mat, target.global_position + Vector3(0, Combat.hit_span_of(target).y + 0.55, 0))
+	mi.name = "SkillSigil"
+	mi.scale = Vector3.ONE * 1.6
+	var tw := mi.create_tween()
+	tw.tween_method(func(k: float) -> void: mat.set_shader_parameter("power", k), 0.0, 1.0, 0.25)
+	tw.parallel().tween_property(mi, "scale", Vector3.ONE * 0.75, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(maxf(seconds - 0.7, 0.1))
+	tw.tween_method(func(k: float) -> void: mat.set_shader_parameter("power", k), 1.0, 0.0, 0.35)
+	tw.tween_callback(mi.queue_free)
 
 
 ## Mirror Plate: a silver sheen around the body.
 static func mirror(body: Node3D, seconds: float) -> void:
-	aura(body, METAL, seconds, 0.85, false)
 	CombatFX.glint(body, METAL)
+	aura(body, METAL, seconds, 0.85, false, 0.45)      # after the glint: the last one laid on a body stays
 
 
-## Argent Bastion: a silver statue shell.
+## Argent Bastion: the body turns to polished silver.
 static func statue(body: Node3D, seconds: float) -> void:
 	if body == null:
 		return
-	var a := aura(body, METAL, seconds, 0.8, true)
-	if a:
-		(a.get_child(0) as MeshInstance3D).material_override = _soft(METAL, 0.55, 1.2)
+	aura(body, METAL, seconds, 0.8, true, 1.0)
 	burst(body, body.global_position + Vector3(0, 1.0, 0), METAL, 1.4)
 
 
 static func waterform(body: Node3D) -> void:
 	if body == null:
 		return
-	aura(body, WATER, 2.0, 0.9, true)
+	aura(body, WATER, 2.0, 0.9, true, 1.0)
 	burst(body, body.global_position + Vector3(0, 1.0, 0), WATER, 1.6)
+	SpellArt.ground(body, body.global_position, 1.8, WATER, 1.6)
 
 
 static func grove_burst(body: Node3D) -> void:
@@ -340,12 +265,17 @@ static func grove_burst(body: Node3D) -> void:
 	spikes(body, ring_points(body.global_position, 2.5, 10), LIFE, 1.2, Color(0.32, 0.22, 0.12))
 
 
-## Healing petals drifting up around a body.
+## Healing leaves and blossom drifting up around a body.
 static func petals(body: Node3D, col: Color = LIFE, amount: int = 40) -> void:
 	var parent := _parent(body)
-	if parent:
-		particles(parent, body.global_position + Vector3(0, 0.4, 0), col, amount, 1.6, 1.6, 40.0, Vector3.UP,
-				Vector3(0, 0.8, 0), 0.06, Vector3(0.7, 0.2, 0.7))
+	if parent == null:
+		return
+	var at := body.global_position + Vector3(0, 0.3, 0)
+	SpellArt.puffs(parent, at, SpellArt.school(col), {"amount": amount, "life": 1.8, "speed": 2.2, "spread": 35.0, "gravity": Vector3(0, 0.3, 0), "size": 0.2,
+		"box": Vector3(0.6, 0.2, 0.6), "burst": 0.5, "damping": 0.8})
+	SpellArt.puffs(parent, at, SpellArt.LIGHT, {"amount": amount / 3, "life": 1.4, "speed": 1.6, "spread": 25.0, "gravity": Vector3(0, 0.8, 0), "size": 0.12, "tint": Color(0.62, 0.95, 0.35),
+		"box": Vector3(0.5, 0.2, 0.5), "burst": 0.4})
+	SpellArt.ground(body, body.global_position, 1.4, col, 1.5, 0.8, 0.5)
 
 
 ## A brief rain over an area.
@@ -353,91 +283,72 @@ static func rain(near: Node3D, center: Vector3, radius: float, seconds: float = 
 	var parent := _parent(near)
 	if parent == null:
 		return
-	var p := CPUParticles3D.new()
-	p.amount = 160
-	p.lifetime = 0.6
-	var box := BoxMesh.new()
-	box.size = Vector3(0.025, 0.4, 0.025)
-	p.mesh = box
-	p.material_override = _soft(WATER, 0.7, 2.0)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	p.emission_box_extents = Vector3(radius, 0.2, radius)
-	p.direction = Vector3.DOWN
-	p.spread = 3.0
-	p.initial_velocity_min = 10.0
-	p.initial_velocity_max = 13.0
-	p.gravity = Vector3(0, -9.8, 0)
-	parent.add_child(p)
-	p.global_position = center + Vector3(0, 6.0, 0)
-	p.emitting = true
-	p.get_tree().create_timer(seconds, false).timeout.connect(_stop_ref.bind(weakref(p)))
-	_free_after(p, seconds + 1.0)
-	ring(near, center, radius, WATER)
+	SpellArt.puffs(parent, center + Vector3(0, 5.0, 0), SpellArt.WATER, {"amount": int(26 * radius), "life": 0.42, "seconds": seconds, "speed": 13.0, "slow": 11.0, "spread": 3.0,
+		"dir": Vector3.DOWN, "size": 0.07, "stretch": 7.0, "box": Vector3(radius * 0.8, 0.3, radius * 0.8), "damping": 0.0})
+	SpellArt.puffs(parent, center + Vector3(0, 0.1, 0), SpellArt.WATER, {"amount": int(14 * radius), "life": 0.35, "seconds": seconds + 0.2, "speed": 2.2, "spread": 50.0,
+		"gravity": Vector3(0, -9.0, 0), "size": 0.06, "stretch": 1.4, "box": Vector3(radius * 0.8, 0.02, radius * 0.8)})
+	SpellArt.ground(near, center, radius, WATER, seconds + 0.6, 0.7)
 
 
-## A flat disc on the ground (smoke, slick water). Returns it; frees itself.
+## Something lying on the ground (smoke's shade, slick water). Returns it; frees itself.
 static func disc(near: Node3D, center: Vector3, radius: float, col: Color, seconds: float, alpha: float = 0.35) -> MeshInstance3D:
-	var parent := _parent(near)
-	if parent == null:
-		return null
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius
-	cyl.bottom_radius = radius
-	cyl.height = 0.04
-	cyl.radial_segments = 32
-	var mi := _mesh(parent, cyl, _soft(col, alpha, 1.4), center + Vector3(0, 0.06, 0))
-	mi.scale = Vector3(0.2, 1, 0.2)
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3.ONE, 0.25).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(maxf(seconds - 0.8, 0.1))
-	tw.tween_property(mi, "transparency", 1.0, 0.55)
-	tw.tween_callback(mi.queue_free)
-	return mi
+	return SpellArt.ground(near, center, radius, col, seconds, clampf(alpha * 2.4, 0.3, 1.0), 0.6)
 
 
-## Smoke: soft violet-grey balls that swell and drift.
+## Smoke: soft and lit by the sun, thin enough to see who stands in it.
 static func smoke(near: Node3D, center: Vector3, radius: float, seconds: float, col := Color(0.32, 0.26, 0.42)) -> void:
 	var parent := _parent(near)
 	if parent == null:
 		return
-	for i in 9:
-		var a := TAU * i / 9.0
-		var p := center + Vector3(cos(a), 0, sin(a)) * radius * randf_range(0.1, 0.75) + Vector3(0, randf_range(0.4, 1.3), 0)
-		var mi := _mesh(parent, _sphere(randf_range(0.6, 1.0)), _soft(col, 0.55, 0.3), p)
-		mi.scale = Vector3.ONE * 0.3
-		var tw := mi.create_tween()
-		tw.tween_property(mi, "scale", Vector3.ONE * randf_range(1.1, 1.6), 0.5).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(mi, "global_position:y", p.y + 0.5, seconds)
-		tw.tween_property(mi, "transparency", 1.0, maxf(seconds - 0.5, 0.3))
-		tw.tween_callback(mi.queue_free)
+	var p := SpellArt.puffs(parent, center + Vector3(0, 0.75, 0), SpellArt.VOID, {"amount": int(9 + radius * 5.0), "life": seconds + 0.6, "burst": 0.92, "speed": radius * 1.5, "slow": radius * 0.2,
+		"spread": 85.0, "gravity": Vector3(0, 0.12, 0), "damping": radius * 1.6, "size": radius * 0.62, "box": Vector3(radius * 0.4, 0.3, radius * 0.4),
+		"grow": [Vector2(0, 0.25), Vector2(0.12, 0.85), Vector2(1, 1.35)]})
+	if p:
+		var mat: ShaderMaterial = MobFx.puff_mat(col, 0.42).duplicate()
+		mat.set_shader_parameter("floor_y", center.y)
+		p.material_override = mat
+	if SpellArt.school(col) == SpellArt.VOID:
+		SpellArt.puffs(parent, center + Vector3(0, 0.5, 0), SpellArt.VOID, {"amount": 12, "life": 0.9, "seconds": maxf(seconds - 0.9, 0.2), "speed": 0.9, "size": 0.45,
+			"gravity": Vector3(0, 0.5, 0), "box": Vector3(radius * 0.6, 0.25, radius * 0.6)})
 
 
 ## A coloured cloud (spores) that lingers a few seconds.
 static func smoke_tinted(near: Node3D, center: Vector3, radius: float, col: Color) -> void:
 	smoke(near, center, radius, 3.0, col)
-	disc(near, center, radius, col, 3.0, 0.25)
+	SpellArt.ground(near, center, radius, col, 3.0, 0.8)
+	SpellArt.puffs(_parent(near), center + Vector3(0, 0.6, 0), SpellArt.LIGHT, {"amount": 26, "life": 1.6, "seconds": 2.0, "speed": 0.6, "size": 0.09, "tint": Color(0.75, 0.95, 0.25),
+		"gravity": Vector3(0, 0.25, 0), "box": Vector3(radius * 0.7, 0.4, radius * 0.7)})
 
 
-## A wave of sea sweeping forward.
+## A wave of sea that curls, breaks and runs out.
 static func wave(body: Node3D, dir: Vector3, length: float, width: float) -> void:
 	var parent := _parent(body)
 	if parent == null:
 		return
-	var from := body.global_position + dir * 1.0
-	var box := BoxMesh.new()
-	box.size = Vector3(width * 0.5, 2.6, 0.8)
-	var mi := _mesh(parent, box, _soft(WATER, 0.6, 1.6), from + Vector3(0, 1.0, 0))
-	mi.look_at(mi.global_position + dir, Vector3.UP)
+	var from := body.global_position + dir * 1.2
+	var to := from + dir * (length - 1.5)
+	var mat := SpellArt._mat(SpellArt.WAVE, {"fade": 1.0})
+	var mi := _mesh(parent, SpellArt.wave_mesh(), mat, from)
+	mi.look_at(from + dir, Vector3.UP)
+	mi.scale = Vector3(width * 0.35, 0.5, 1.0)
 	var tw := mi.create_tween()
-	tw.tween_property(mi, "global_position", from + dir * length + Vector3(0, 0.4, 0), 0.55).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(mi, "scale", Vector3(2.0, 0.6, 1.0), 0.55)
-	tw.parallel().tween_property(mi, "transparency", 1.0, 0.6).set_delay(0.2)
+	tw.tween_property(mi, "global_position", to, 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mi, "scale", Vector3(width, 1.9, 1.25), 0.24).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(mi, "scale", Vector3(width * 1.08, 0.45, 1.5), 0.36).set_delay(0.3).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_method(func(k: float) -> void: mat.set_shader_parameter("fade", k), 1.0, 0.0, 0.28).set_delay(0.42)
 	tw.tween_callback(mi.queue_free)
-	particles(parent, from + dir * length * 0.5 + Vector3(0, 0.6, 0), Color(0.85, 0.95, 1.0), 70, 0.9, 6.0,
-			60.0, dir + Vector3.UP * 0.5, Vector3(0, -6, 0), 0.08, Vector3(width * 0.3, 0.3, length * 0.3))
+	var spray := SpellArt.puffs(parent, from, SpellArt.WATER, {"amount": 70, "life": 0.55, "seconds": 0.5, "speed": 5.0, "spread": 40.0, "dir": dir + Vector3.UP * 1.1,
+		"gravity": Vector3(0, -9, 0), "size": 0.12, "stretch": 1.5, "box": Vector3(width * 0.35 * absf(dir.z) + 0.3, 0.5, width * 0.35 * absf(dir.x) + 0.3)})
+	if spray:
+		var ts := spray.create_tween()
+		ts.tween_property(spray, "global_position", to + Vector3(0, 0.8, 0), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	var side := dir.cross(Vector3.UP)
+	for k in 3:       # the wet it leaves behind
+		SpellArt.ground(body, from + dir * length * (0.15 + 0.27 * k) + side * randf_range(-0.5, 0.5), width * (0.24 + 0.05 * k), WATER, 1.3 + 0.2 * k, 0.6, 0.0)
 
 
-## The Worldbloom tree: grows, glows, and sinks back after `seconds`.
+## The Worldbloom: a grown tree in a breath, shining, its leaves coming down;
+## it goes back into the ground after `seconds`.
 static func world_tree(near: Node3D, at: Vector3, seconds: float) -> Node3D:
 	var parent := _parent(near)
 	if parent == null:
@@ -446,49 +357,38 @@ static func world_tree(near: Node3D, at: Vector3, seconds: float) -> Node3D:
 	root.name = "Worldbloom"
 	parent.add_child(root)
 	root.global_position = at
-	var bark := ArtStyle.toon(Color(0.36, 0.25, 0.16))
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.35
-	trunk.bottom_radius = 0.7
-	trunk.height = 4.5
-	var t := MeshInstance3D.new()
-	t.mesh = trunk
-	t.material_override = bark
-	t.position = Vector3(0, 2.25, 0)
-	root.add_child(t)
-	for i in 6:
-		var a := TAU * i / 6.0
-		var leaf := MeshInstance3D.new()
-		leaf.mesh = _sphere(randf_range(1.1, 1.6))
-		leaf.material_override = ArtStyle.toon(Color(0.36, 0.62, 0.28).lerp(Color(0.6, 0.85, 0.4), randf()))
-		leaf.position = Vector3(cos(a) * 1.3, 4.6 + randf_range(-0.3, 0.6), sin(a) * 1.3)
-		root.add_child(leaf)
-	var crown := MeshInstance3D.new()
-	crown.mesh = _sphere(1.7)
-	crown.material_override = ArtStyle.toon(Color(0.42, 0.7, 0.32))
-	crown.position = Vector3(0, 5.6, 0)
-	root.add_child(crown)
-	var glow := MeshInstance3D.new()
-	glow.mesh = _sphere(0.5)
-	glow.material_override = ArtStyle.glow(LIFE, 3.0)
-	glow.position = Vector3(0, 3.0, 0)
-	root.add_child(glow)
-	disc(root, at, 7.0, LIFE, seconds, 0.18)
-	root.scale = Vector3(0.05, 0.05, 0.05)
+	root.rotation.y = randf() * TAU
+	preload("res://scripts/plants/plant_motion.gd").ensure(root)
+	const Plants := preload("res://scripts/plants/plant_mesh.gd")
+	for level in 3:      # they trade places with distance by themselves
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true      # the species gets its green from here
+		mm.use_custom_data = true      # the slope under its roots: flat
+		mm.mesh = Plants.lod("oak", 1, level, false)
+		mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		mm.set_instance_color(0, Color(0.52, 0.80, 0.24).srgb_to_linear())
+		mm.set_instance_custom_data(0, Color(0, 0, 0, 0))
+		var t := MultiMeshInstance3D.new()
+		t.multimesh = mm
+		t.custom_aabb = AABB(Vector3(-7, -1, -7), Vector3(14, 13, 14))
+		root.add_child(t)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(0.7, 1.0, 0.45)
+	lamp.light_energy = 1.6
+	lamp.omni_range = 9.0
+	lamp.position = Vector3(0, 4.2, 0)
+	root.add_child(lamp)
+	SpellArt.ground(near, at, 7.0, LIFE, seconds, 0.75)
+	SpellArt.puffs(parent, at + Vector3(0, 6.0, 0), SpellArt.LIFE, {"amount": 60, "life": 3.2, "seconds": maxf(seconds - 1.5, 0.5), "speed": 0.8, "spread": 180.0, "gravity": Vector3(0, -1.1, 0),
+		"size": 0.17, "ball": 3.0, "damping": 0.3})
+	SpellArt.puffs(parent, at + Vector3(0, 0.4, 0), SpellArt.LIGHT, {"amount": 40, "life": 2.0, "seconds": maxf(seconds - 1.0, 0.5), "speed": 1.3, "spread": 15.0, "gravity": Vector3(0, 0.4, 0),
+		"size": 0.14, "tint": Color(0.62, 0.95, 0.35), "box": Vector3(4.5, 0.2, 4.5)})
+	root.scale = Vector3(0.05, 0.02, 0.05)
 	var tw := root.create_tween()
-	tw.tween_property(root, "scale", Vector3.ONE, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_interval(maxf(seconds - 1.2, 0.2))
-	tw.tween_property(root, "scale", Vector3(0.05, 0.05, 0.05), 0.6).set_ease(Tween.EASE_IN)
+	tw.tween_property(root, "scale", Vector3.ONE * 0.95, 0.7).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(maxf(seconds - 1.4, 0.2))
+	tw.tween_property(root, "scale", Vector3(0.1, 0.02, 0.1), 0.7).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(root.queue_free)
-	var leaves := CPUParticles3D.new()
-	leaves.amount = 40
-	leaves.lifetime = 2.5
-	leaves.mesh = _sphere(0.07)
-	leaves.material_override = _soft(LIFE, 1.0, 2.0)
-	leaves.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	leaves.emission_sphere_radius = 2.2
-	leaves.gravity = Vector3(0, -0.6, 0)
-	leaves.position = Vector3(0, 5.0, 0)
-	root.add_child(leaves)
-	leaves.emitting = true
 	return root

@@ -11,8 +11,6 @@ const PERIL := Color(0.95, 0.12, 0.16)
 
 var mob: Mob
 var _items: Array[Dictionary] = []
-static var _ring: Mesh
-static var _rod: Mesh
 
 
 func _ready() -> void:
@@ -38,8 +36,9 @@ func _add(it: Dictionary) -> void:
 
 
 func _free(it: Dictionary) -> void:
-	if it.has("node") and is_instance_valid(it.node):
-		it.node.queue_free()
+	for k: String in ["node", "mark"]:
+		if it.has(k) and is_instance_valid(it[k]):
+			it[k].queue_free()
 
 
 ## A ring running out along the ground from `at`. Hits once as it passes.
@@ -125,8 +124,15 @@ func _tick_wave(it: Dictionary, foes: Array) -> bool:
 	if r > it.reach:
 		return false
 	if not it.has("node"):
-		it["node"] = _mesh(_ring_mesh(), it.at + Vector3(0, 0.25, 0), 3.0)
-	(it.node as Node3D).scale = Vector3(maxf(r, 0.1), 3.0 - 1.8 * r / float(it.reach), maxf(r, 0.1))
+		it["node"] = SpellArt.wall(self, it.at - Vector3(0, 0.1, 0), _col())
+		it["mark"] = SpellArt.floor_mark(self, it.at, it.reach, _col(), 0.45)
+	var far := r / float(it.reach)
+	(it.node as Node3D).scale = Vector3(maxf(r, 0.1), 1.35 - 0.45 * far, maxf(r, 0.1))
+	((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("power", 1.0 - smoothstep(0.88, 1.0, far))
+	if it.mark:
+		var m: ShaderMaterial = it.mark.material_override
+		m.set_shader_parameter("front", far)
+		m.set_shader_parameter("fade", 1.0 - smoothstep(0.7, 1.0, far))
 	for t in foes:
 		var up: float = t.global_position.y - it.at.y
 		if it.hit.has(t) or up > WAVE_JUMP or up < -3.0:
@@ -160,9 +166,14 @@ func _tick_blast(it: Dictionary, foes: Array) -> bool:
 
 func _tick_pool(it: Dictionary, foes: Array, delta: float) -> bool:
 	if not it.has("node"):
-		it["node"] = _disc(it.at, it.radius, Color(_col(), 0.6))
+		it["node"] = SpellArt.floor_mark(self, it.at, it.radius, _col(), 1.0, 0.7, 1.0)
+		var k := SpellArt.school(_col())
+		SpellArt.puffs(self, it.at + Vector3(0, 0.15, 0), k, {"amount": int(6 + it.radius * 5), "life": 0.9, "seconds": maxf(it.life - 0.9, 0.2), "speed": 0.7,
+			"spread": 20.0, "gravity": Vector3(0, 1.2, 0), "size": {SpellArt.FIRE: 0.6, SpellArt.VOID: 0.6, SpellArt.METAL: 0.06}.get(k, 0.18), "tint": _col(),
+			"box": Vector3(it.radius * 0.6, 0.05, it.radius * 0.6)})
 	var left: float = it.life - it.t
-	(it.node as Decal).modulate.a = 0.55 * clampf(left, 0.0, 1.0) + 0.12 * sin(it.t * 5.0)
+	if it.node:
+		((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("fade", clampf(left * 1.5, 0.0, 1.0))
 	it.tick -= delta
 	if it.tick <= 0.0:
 		it.tick = 0.5
@@ -181,9 +192,11 @@ func _tick_beam(it: Dictionary, foes: Array) -> bool:
 	var dir := Vector3(-sin(yaw), 0, -cos(yaw))
 	var from := mob.collision_size().x * 0.6
 	if not it.has("node"):
-		it["node"] = _mesh(_rod_mesh(), at, 4.0)
+		it["node"] = SpellArt.trail(self, _col(), it.len, 1.5)
+		((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("thin", 0.0)
+		((it.node as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("kind", SpellArt.LIGHT)      # a beam burns, whatever its colour
 	var n: Node3D = it.node
-	n.global_transform = Transform3D(Basis(Vector3.UP, yaw).scaled_local(Vector3(1, 1, it.len)),
+	n.global_transform = Transform3D(Basis(dir.cross(Vector3.UP), dir * float(it.len), Vector3.UP),
 		at + Vector3(0, 0.9, 0) + dir * (from + it.len * 0.5))
 	for t in foes:
 		var to: Vector3 = t.global_position - at
@@ -233,16 +246,6 @@ func _ground(p: Vector3) -> Vector3:
 	return hit.position if hit else Vector3(p.x, y, p.z)
 
 
-func _mesh(mesh: Mesh, at: Vector3, energy: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = mesh
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.material_override = ArtStyle.glow(_col(), energy)
-	add_child(m)
-	m.global_position = at
-	return m
-
-
 func _disc(at: Vector3, radius: float, col: Color) -> Decal:
 	var d := Decal.new()
 	d.texture_albedo = MobTelegraphs._disc_tex()
@@ -253,22 +256,3 @@ func _disc(at: Vector3, radius: float, col: Color) -> Decal:
 	add_child(d)
 	d.global_position = at
 	return d
-
-
-static func _ring_mesh() -> Mesh:
-	if _ring == null:
-		var t := TorusMesh.new()
-		t.inner_radius = 0.94
-		t.outer_radius = 1.0
-		t.rings = 48
-		t.ring_segments = 6
-		_ring = t
-	return _ring
-
-
-static func _rod_mesh() -> Mesh:
-	if _rod == null:
-		var b := BoxMesh.new()
-		b.size = Vector3(0.5, 0.5, 1.0)
-		_rod = b
-	return _rod

@@ -1005,28 +1005,14 @@ func _build_elite_look() -> void:
 	curve.add_point(Vector2(0.3, 1.0))
 	curve.add_point(Vector2(1, 0.0))
 	_aura.scale_amount_curve = curve
-	var mote := SphereMesh.new()
-	mote.radius = 0.07
-	mote.height = 0.14
-	mote.radial_segments = 6
-	mote.rings = 3
-	_aura.mesh = mote
-	_aura.material_override = ArtStyle.glow(col, 3.0)
+	SpellArt.dress(_aura, col, 0.4 if SpellArt.school(col) in [SpellArt.FIRE, SpellArt.VOID] else 0.2)
 	_aura.position.y = -cs.y * 0.5 if flying else 0.05
 	add_child(_aura)
 	if elite == "warded":
 		_ward_mesh = MeshInstance3D.new()
 		_ward_mesh.name = "Ward"
 		_ward_mesh.mesh = MobRig.sphere_mesh()
-		var m := StandardMaterial3D.new()
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_color = Color(col, 0.16)
-		m.emission_enabled = true
-		m.emission = col
-		m.emission_energy_multiplier = 0.6
-		m.rim_enabled = true
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := SpellArt._mat(SpellArt.SKIN, {"kind": SpellArt.LIGHT, "tint": col, "grow": 0.0, "power": 1.0})      # a skin of light, clear in the middle
 		_ward_mesh.material_override = m
 		_ward_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_ward_mesh.scale = Vector3(cs.x * 1.5, cs.y * 0.75, cs.x * 1.5)
@@ -1086,13 +1072,7 @@ func _enrage() -> void:
 		_aura.gravity = Vector3(0, 3.0, 0)
 		_aura.initial_velocity_min = 0.2
 		_aura.initial_velocity_max = 0.8
-		var mote := SphereMesh.new()
-		mote.radius = 0.09
-		mote.height = 0.18
-		mote.radial_segments = 6
-		mote.rings = 3
-		_aura.mesh = mote
-		_aura.material_override = ArtStyle.glow(col, 3.5)
+		SpellArt.dress(_aura, col, 0.55 if SpellArt.school(col) in [SpellArt.FIRE, SpellArt.VOID] else 0.24)
 		_aura.position.y = 0.0 if flying else collision_size().y * 0.5
 		add_child(_aura)
 	if state != State.ATTACK:
@@ -1364,13 +1344,16 @@ func _surface() -> void:
 func _queue_death_blast() -> void:
 	var col: Color = ELITES["volatile"].color
 	var cs := collision_size()
-	var warn := MeshInstance3D.new()
-	warn.mesh = MobRig.sphere_mesh()
-	warn.material_override = ArtStyle.glow(col, 2.5)
+	# it smoulders, brighter and brighter, until it goes
+	var mid := global_position + Vector3(0, cs.y * 0.35, 0)
+	SpellArt.puffs(_fx_root(), mid, SpellArt.FIRE, {"amount": 22, "life": 0.55, "seconds": 1.1, "speed": 1.4, "size": 0.3 + cs.x * 0.35, "ball": cs.x * 0.5, "gravity": Vector3(0, 2.4, 0)})
+	var warn := OmniLight3D.new()
+	warn.light_color = col
+	warn.light_energy = 0.3
+	warn.omni_range = 4.0 + cs.x * 2.0
 	warn.position.y = cs.y * 0.5
-	warn.scale = Vector3.ONE * cs.x * 0.4
 	add_child(warn)
-	warn.create_tween().tween_property(warn, "scale", Vector3.ONE * cs.x * 1.6, 1.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	warn.create_tween().tween_property(warn, "light_energy", 5.0, 1.3).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
 	_hazards.append({"at": global_position, "t": 1.35, "radius": 4.0 + cs.x, "dmg": float(def.get("health", 60.0)) * 0.2 * _damage_mult,
 		"knock": 10.0, "info": {"type": &"fire", "stagger": true}, "hit": {}, "fx": "blast", "color": col})
 	get_tree().create_timer(1.36, false).timeout.connect(func() -> void:
