@@ -72,6 +72,9 @@ const SURFACES := {
 	"floor": [P.PLANKS, Color(0.6, 0.44, 0.28), Color(0.22, 0.15, 0.1), Vector2(2.2, 0.2), {"grime": 0.0, "indoor": true}],
 	"floor_dark": [P.PLANKS, Color(0.42, 0.3, 0.2), Color(0.16, 0.1, 0.07), Vector2(2.2, 0.2), {"grime": 0.0, "indoor": true}],
 	"floor_stone": [P.FLAGSTONE, Color(0.62, 0.58, 0.52), Color(0.34, 0.32, 0.29), Vector2(0.9, 0.9), {"grime": 0.0, "indoor": true}],
+	"vault_stone": [P.MASONRY, Color(0.25, 0.235, 0.24), Color(0.1, 0.095, 0.105), Vector2(0.95, 0.52), {"grime": 0.2, "indoor": true}],
+	"vault_floor": [P.FLAGSTONE, Color(0.3, 0.285, 0.285), Color(0.12, 0.115, 0.125), Vector2(1.1, 1.1), {"grime": 0.1, "indoor": true}],
+	"bath_tile": [P.BRICK, Color(0.3, 0.52, 0.52), Color(0.72, 0.7, 0.62), Vector2(0.24, 0.12), {"tint_variation": 0.22, "gap_width": 0.08, "grime": 0.0, "indoor": true}],
 	"log": [P.RINGS, Color(0.6, 0.45, 0.3), Color(0.3, 0.2, 0.12), Vector2(0.5, 0.5), {}],
 	# roofs (V runs up the slope)
 	"shingle_red": [P.SHINGLES, Color(0.68, 0.27, 0.2), Color(0.25, 0.1, 0.09), Vector2(0.32, 0.22), {"alt_color": Color(0.5, 0.52, 0.3), "alt_amount": 0.3}],
@@ -308,6 +311,10 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		brook(m)
+	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map"]:
+		var gm := ShaderMaterial.new()
+		gm.shader = load("res://art/shaders/%s.gdshader" % key)
+		m = gm
 	elif key == "still_water":
 		# a bath or a trough: knee deep, green-blue, hardly a ripple
 		m = (load("res://art/materials/water_lake.tres") as ShaderMaterial).duplicate()

@@ -533,7 +533,7 @@ func _building_specs() -> Array:
 	B.append({"name": "Fletcher", "title": "Grey Goose\nbows & crossbows", "at": Vector2(26, -44), "w": 8, "d": 7, "floors": 1, "kind": "shop", "goods": "goods", "trade": "fletcher",
 		"wall": "boards", "roof": "shingle_wood", "porch": true, "trade_look": "fletcher", "gable_front": true, "pitch": 1.35, "yard": 2.6, "green": false, "flowers": false})
 	# --- around the plaza
-	B.append({"name": "LootExchange", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
+	B.append({"name": "LootExchange", "floor_mat": "floor_dark", "title": "The Loot Exchange\nwe buy what you bring back", "at": Vector2(44, -100), "w": 17, "d": 11, "floors": 1, "h1": 5.6,
 		"kind": "exchange", "wall": "stone_big", "roof": "slate", "turret": 1, "arched_windows": true, "chimney": false, "skip_roads": ["duel_path", "hearth_lane", "lantern_north"], "yaw": -90.0, "fixed": Vector2(46, -100), "trade_look": "exchange", "hood": false, "green": false, "flowers": false})
 	B.append({"name": "LastHearthInn", "title": "The Last Hearth\ninn & lodging", "at": Vector2(34, -122), "w": 14, "d": 11, "floors": 3, "kind": "inn", "stairs": true,
 		"wall": "stone", "upper": "plaster", "roof": "shingle_red", "turret": -1, "porch": true, "ivy": true, "skip_roads": ["duel_path", "north_east", "hearth_lane"], "yaw": -125.0, "fixed": Vector2(34, -124), "trade_look": "inn", "stack": 1.7, "vane": true, "banners": false, "pitch": 1.15})
@@ -555,14 +555,14 @@ func _building_specs() -> Array:
 		"wall": "boards_grey", "roof": "sod", "trade_look": "bunk_sod", "green": false, "hood": false, "pitch": 0.85})
 	B.append({"name": "LedgeTavern", "title": "The Ledge\ntavern", "at": Vector2(50, 14), "w": 12, "d": 9, "floors": 2, "kind": "tavern",
 		"wall": "stone_warm", "upper": "plaster", "roof": "shingle_ochre", "porch": true, "skip_roads": ["east_link", "lantern_way"], "trade_look": "tavern", "yard": 3.4, "banners": false})
-	B.append({"name": "Bathhouse", "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
+	B.append({"name": "Bathhouse", "stone_floor": true, "title": "Steamhollow\nbaths", "at": Vector2(98, 10), "w": 12, "d": 10, "floors": 1, "h1": 4.4, "kind": "bath",
 		"wall": "stone_blue", "roof": "shingle_teal", "arched_windows": true, "trade_look": "baths", "yard": 3.6, "roof_form": "terrace", "chimney": false, "flowers": false, "hood": false})
 	# --- north quarter
 	B.append({"name": "CartographerTower", "title": "Cartographer\nmap data bought & sold", "at": Vector2(-52, -160), "w": 5.5, "round": true, "floors": 4, "h1": 4.0, "hu": 3.4,
 		"kind": "cartographer", "wall": "stone", "roof": "shingle_blue", "trade_look": "cartographer", "roof_form": "open"})
-	B.append({"name": "RelicVault", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
+	B.append({"name": "RelicVault", "floor_mat": "vault_floor", "title": "The Relic Vault", "at": Vector2(52, -124), "w": 11, "d": 9, "floors": 1, "h1": 5.0, "kind": "vault",
 		"wall": "stone_dark", "roof": "slate", "chimney": false, "arched_windows": true, "skip_roads": ["duel_path", "lantern_north", "hearth_lane"], "trade_look": "vault", "roof_form": "steps", "flowers": false, "green": false, "hood": false, "banners": false})
-	B.append({"name": "Chapel", "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
+	B.append({"name": "Chapel", "stone_floor": true, "window_h": 2.5, "title": "Chapel of the\nLong Way Home", "at": Vector2(-96, -166), "w": 9, "d": 13, "floors": 1, "h1": 6.0, "kind": "chapel",
 		"wall": "stone", "roof": "slate", "turret": 1, "chimney": false, "arched_windows": true, "pitch": 1.5, "trade_look": "chapel", "yard": 1.4, "hood": false, "banners": false})
 	B.append({"name": "Stables", "title": "Stables", "at": Vector2(118, -166), "w": 14, "d": 8, "floors": 1, "kind": "stable",
 		"wall": "boards", "roof": "thatch", "chimney": false, "trade_look": "stables", "yard": 3.4, "flowers": false, "hood": false, "green": false})
