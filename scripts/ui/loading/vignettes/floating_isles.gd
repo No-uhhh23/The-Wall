@@ -1,8 +1,12 @@
 extends LoadingVignette
 ## Floating isles above a sea of cloud: grassy tops, hanging roots and a
 ## waterfall pouring into nothing. The view tilts with the cursor. Click to
-## send a flock of birds across.
+## send a flock of cranes across.
 
+const Birds := preload("res://scripts/ui/loading/bird_shadows.gd")
+const MAX_FLOCKS := 7
+
+var _ink: Birds
 var _flocks: Array = []
 var _par := Vector2.ZERO
 var _auto := 3.0
@@ -91,6 +95,11 @@ void fragment() {
 """
 
 
+func _setup() -> void:
+	_ink = Birds.new(Birds.CRANE)
+	_fx_mix.add_child(_ink)
+
+
 func _tick(delta: float) -> void:
 	var target := (uv_of(mouse) - Vector2(0.5, 0.5)) * Vector2(-1.0, -1.0)
 	_par = _par.lerp(target, 1.0 - exp(-delta * 2.0))
@@ -98,36 +107,65 @@ func _tick(delta: float) -> void:
 	_auto -= delta
 	if _auto <= 0.0:
 		_auto = rng.randf_range(4.0, 8.0)
-		_flock(Vector2(-40, size.y * rng.randf_range(0.2, 0.5)))
+		_flock(art(-0.04, rng.randf_range(0.14, 0.46)))
 	for f in _flocks:
 		f.age += delta
+		f.pos += f.vel * delta
+		# a stretch of wingbeats, then the whole line glides, front bird first
 		for b in f.birds:
-			b.pos += (f.vel + Vector2(0, sin(f.age * 1.5 + b.phase) * 8.0)) * delta
-	_flocks = _flocks.filter(func(f): return f.age < 30.0)
+			var want := smoothstep(-0.55, -0.1, sin((f.age - b.lag) * 0.75 + f.mood))
+			b.power = move_toward(b.power, want, delta * 0.9)
+			b.beat += delta * b.rate * lerpf(0.75, 1.0, b.power)
+	var gone := art_rect.grow(art_rect.size.y * 0.35)
+	_flocks = _flocks.filter(func(f): return f.age < 60.0 and gone.has_point(f.pos))
 
 
+## A loose, uneven V. The birds keep their places in level flight and the whole
+## V is seen from below, so it lies back in the sky like a real one.
 func _flock(at: Vector2) -> void:
-	var dir := 1.0 if at.x < size.x * 0.5 else -1.0
+	if _flocks.size() >= MAX_FLOCKS:
+		_flocks.pop_front()
+	var sc := art_rect.size.y / 1080.0
+	var right := at.x < size.x * 0.5
+	var veer := rng.randf_range(-0.55, 0.55)       # toward us or away from us
+	var yaw := veer if right else PI - veer
+	var span := rng.randf_range(20.0, 36.0) * sc   # near and far flocks
+	var fwd := Vector3(cos(yaw), 0.0, sin(yaw))
+	var side := Vector3(-sin(yaw), 0.0, cos(yaw))
 	var birds: Array = []
-	var n := rng.randi_range(5, 11)
-	for i in n:
-		var row := (i + 1) / 2
-		var side := 1.0 if i % 2 == 0 else -1.0
-		birds.append({"pos": at + Vector2(-dir * row * 22.0, side * row * 14.0) + Vector2(rng.randf_range(-5, 5), rng.randf_range(-5, 5)),
-				"phase": rng.randf() * TAU, "s": rng.randf_range(0.8, 1.2)})
-	_flocks.append({"birds": birds, "vel": Vector2(dir * rng.randf_range(90, 140), rng.randf_range(-15, 10)), "age": 0.0})
+	var arms := [0, 0]
+	for i in rng.randi_range(5, 11):
+		var arm := 0 if rng.randf() < 0.6 else 1
+		var row := 0
+		if i > 0:
+			arms[arm] += 1
+			row = arms[arm]
+		var slot := (-fwd * 2.1 + side * (1.7 if arm == 0 else -1.7)) * row
+		slot += Vector3(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.22, 0.22), rng.randf_range(-0.3, 0.3))
+		birds.append({"slot": slot * span, "beat": -row * 0.8 + rng.randf_range(-0.5, 0.5), "lag": row * 0.22,
+				"rate": rng.randf_range(8.6, 9.8), "power": 1.0, "phase": rng.randf() * TAU, "s": rng.randf_range(0.92, 1.08)})
+	# the far arm first, so nearer birds pass in front
+	birds.sort_custom(func(a, b): return a.slot.z > b.slot.z)
+	var rise := rng.randf_range(-0.02, 0.10)
+	var vel := _ink.flat(fwd + Vector3(0.0, rise, 0.0)) * span * rng.randf_range(3.2, 4.0)
+	vel.y *= 0.35
+	_flocks.append({"birds": birds, "pos": at, "vel": vel, "age": 0.0, "yaw": yaw, "rise": rise,
+			"span": span, "mood": rng.randf_range(0.0, 1.5), "far": inverse_lerp(36.0, 20.0, span / sc)})
 
 
-func _draw_fx(ci: CanvasItem, additive: bool) -> void:
+func _draw_fx(_ci: CanvasItem, additive: bool) -> void:
 	if additive:
 		return
+	_ink.begin(Color(0.09, 0.09, 0.14), Color(0.60, 0.62, 0.70))
+	var seen := Rect2(Vector2.ZERO, size).grow(size.y * 0.06)
 	for f in _flocks:
 		for b in f.birds:
-			var flap: float = sin(t * 9.0 + b.phase) * 6.0 * b.s
-			var w: float = 12.0 * b.s
-			var p: Vector2 = b.pos
-			ci.draw_polyline(PackedVector2Array([p + Vector2(-w, -flap), p + Vector2(-w * 0.4, -flap * 0.2), p,
-					p + Vector2(w * 0.4, -flap * 0.2), p + Vector2(w, -flap)]), Color(0.2, 0.22, 0.32, 0.9), 2.2, true)
+			var drift: Vector3 = Vector3(sin(f.age * 0.7 + b.phase) * 0.16, sin(f.age * 0.9 + b.phase * 2.0) * 0.14, 0.0) * f.span
+			var p: Vector2 = f.pos + _ink.flat(b.slot + drift)
+			if seen.has_point(p):
+				_ink.add(p, f.span * b.s, f.yaw + sin(f.age * 0.5 + b.phase) * 0.05, f.rise,
+						sin(f.age * 0.6 + b.phase) * 0.08, b.beat, b.power, 0.04 + 0.16 * f.far, smoothstep(0.0, 0.6, f.age))
+	_ink.flush()
 
 
 func _on_press(pos: Vector2) -> void:

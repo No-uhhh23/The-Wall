@@ -194,6 +194,19 @@ func stamp_paint(x: float, z: float, r: float, channel: int, strength: float = 1
 				paint[k] = v
 
 
+## What the paint at a spot sounds like to walk on (ground_underfoot.gd).
+func surface_at(x: float, z: float) -> String:
+	var i := roundi(x - X0)
+	var j := roundi(z - Z0)
+	if i < 0 or j < 0 or i >= SX or j >= SZ:
+		return "grass"
+	var k := (j * SX + i) * 4
+	for c: Array in [[2, "stone"], [1, "cobble"], [3, "mud"], [0, "dirt"]]:
+		if paint[k + int(c[0])] > 127:
+			return c[1]
+	return "grass"
+
+
 func stamp_carve(x: float, z: float, r: float) -> void:
 	var rr := r + 2.5
 	var i0 := maxi(0, int(floor(x - rr - X0)))
