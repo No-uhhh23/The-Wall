@@ -172,8 +172,14 @@ void fragment() {
 
 	// Metre-sized noise: tears every border below, so none of the coarse grids
 	// behind them (16 m biomes, 8 m slopes) shows its square cells.
-	vec4 nf = noise4(p.xz + hs, 4.3);
-	vec4 nf2 = noise4(p.zx + hs, 13.7);
+	// From afar it is smaller than a pixel and averages out: not looked up.
+	vec4 nf = vec4(0.5);
+	vec4 nf2 = vec4(0.5);
+	float fine = 1.0 - smoothstep(420.0, 700.0, dist);
+	if (fine > 0.0) {
+		nf = mix(nf, noise4(p.xz + hs, 4.3), fine);
+		nf2 = mix(nf2, noise4(p.zx + hs, 13.7), fine);
+	}
 	vec2 tear = (nf.gr - 0.5) * 2.5 + (nf2.gr - 0.5) * 9.0;
 
 	vec4 wa; vec4 wb; vec4 wc;
@@ -189,7 +195,6 @@ void fragment() {
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
 	// along the landform instead of breaking into triangle-shaped smudges.
 	float up = wn.y;
-	vec3 soft_n = wn;      // the lie of the land without its ledges, for snow
 	if (has_land_normal && is_land) {
 		vec2 s = 1.0 / (world_size + 4.0);
 		// Steepness from the two slope channels only: the third has 8 bits for
@@ -197,8 +202,6 @@ void fragment() {
 		vec2 lb = textureLod(land_normal, (p.xz + tear - world_min) * s, 1.6 + 2.4 * smoothstep(160.0, 900.0, dist)).rg * 2.0 - 1.0;
 		float up_blur = sqrt(max(1.0 - dot(lb, lb), 0.0));
 		up = mix(up, up_blur, 0.75);
-		vec2 ls = textureLod(land_normal, (p.xz - world_min) * s, 2.6).rg * 2.0 - 1.0;
-		soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
 	}
 	float jitter = (nm.g - 0.5);
 	float rockiness = smoothstep(rock_slope_start, rock_slope_end, up + jitter * 0.08);
@@ -264,7 +267,7 @@ void fragment() {
 	if (wc.y > 0.02) {
 		float flat_salt = wc.y * (1.0 - rockiness) * smoothstep(0.97, 0.995, up);
 		wet = flat_salt * salt_mirror * smoothstep(0.44, 0.56, nb.r * 0.7 + nm.g * 0.3);
-		float close = 1.0 - smoothstep(60.0, 150.0, dist);
+		float close = 1.0 - smoothstep(60.0, 120.0, dist);
 		if (close > 0.0) {
 			vec3 e = crust_edge((p.xz + (nf.rg - 0.5) * 0.7) / salt_cell);
 			float rim = smoothstep(0.055, 0.0, e.z) * close * wc.y * (1.0 - rockiness);
@@ -359,7 +362,7 @@ void fragment() {
 		r.albedo *= rock_tint;
 		// The same photo laid on four times larger: its cracks and ledges are then
 		// metres across and still read as broken rock from the next hill.
-		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(700.0, 1200.0, dist)) * sure;
+		float cr = crag_strength * smoothstep(0.92, 0.72, wn.y) * (1.0 - smoothstep(550.0, 900.0, dist)) * sure;
 		if (cr > 0.01) {
 			Surf big = rock_tri(ROCK_OF[b1], p, dpx, dpy, wn, rock_tile * 4.3, vec2(3.7, 1.3), 1.0, 1.7);
 			vec3 tilt = big.n - wn * dot(big.n, wn);
@@ -381,6 +384,11 @@ void fragment() {
 	float snow = smoothstep(0.66, 0.88, snow_src + (jitter + nb.b - 0.5) * 0.12);
 	snow *= smoothstep(0.45, 0.72, up + jitter * 0.25);
 	if (snow > 0.001) {
+		vec3 soft_n = wn;      // the lie of the land without its ledges
+		if (has_land_normal && is_land) {
+			vec2 ls = textureLod(land_normal, (p.xz - world_min) / (world_size + 4.0), 2.6).rg * 2.0 - 1.0;
+			soft_n = normalize(mix(wn, vec3(ls.x, sqrt(max(1.0 - dot(ls, ls), 0.0)), -ls.y), mix(0.25, 0.8, smoothstep(60.0, 260.0, dist))));
+		}
 		Surf sn = ground_layer(L_SNOW, p.xz, dpx.xz, dpy.xz, soft_n, kg, kf, detail, far);
 		sn.albedo = swept(sn.albedo, smoothstep(0.40, 0.70, up));
 		sn.height = 1.0 - sn.height * 0.5;   // fills the hollows first
