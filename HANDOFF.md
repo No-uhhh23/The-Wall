@@ -2149,7 +2149,9 @@ Names and stories are Claude's; Noah hasn't said who they should be, so they can
   `VrmFace.set_mood(body, "joy|fun|soft|sorrow|surprised|angry|")`.
 - Friends tab: whoever she has met is at the top of Companions, with hearts, a line and where to find them.
 - Voices: keys juno, bastian, cass, thess, lily (and a few lines for Dorran, Maren, Hask, Odric), 722 lines, one take per
-  line, checked word for word by a recogniser. Cast and recorder: `tools/voices/lily_shop.py`, lines from `dump_shop.gd`
+  line, checked word for word by a recogniser. The four speak with Qwen3-TTS 1.7B (Apache 2.0) since Dec 22: each voice is
+  the reading in `tools/voices/cast/<key>.flac`, and every line is said in it. Dorran, Maren, Hask and Odric stay on Kokoro
+  like the rest of the town. Cast and recorder: `tools/voices/lily_shop.py`, lines from `dump_shop.gd`
   (it reads `Romance.spoken()`), then `pack.py`. `romance_test` fails if a line has no recording: change a word, record it.
 - Test: `tests/romance_test.gd` (`-- --only=rules` 2 s, `--only=places` 1 min, `--love=<key>` plays all 32 scenes, 3 min).
   Cost: all four beside her measured the same process time as none (within noise).
