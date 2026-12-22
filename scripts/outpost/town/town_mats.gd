@@ -243,6 +243,14 @@ static func get_mat(key: String) -> Material:
 		pm.shader = load("res://art/shaders/pottery.gdshader")
 		pm.set_shader_parameter("motifs", load("res://art/textures/stone/pottery_motifs.png"))
 		m = pm
+	elif key == "door":
+		var om := ShaderMaterial.new()
+		om.shader = load("res://art/shaders/door.gdshader")
+		om.set_shader_parameter("specular_strength", 0.7)
+		om.set_shader_parameter("specular_glossiness", 34.0)
+		for k in ["motifs", "bands"]:
+			om.set_shader_parameter(k, load("res://art/textures/doors/%s.png" % k))
+		m = om
 	elif key == "drystone":
 		var dm := ShaderMaterial.new()
 		dm.shader = load("res://art/shaders/drystone.gdshader")

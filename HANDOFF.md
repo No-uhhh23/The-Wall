@@ -569,6 +569,16 @@ against 3897/16.3, east side 5118/16.5 against 5134/17.4. town_test 40/40 and th
 walk pass. apothecary_test "no second Lily" depends on timing (merchants appear on a 0.5 s
 timer) and fails on main as well now and then.
 
+## Doors (Dec 22, `scripts/outpost/town/doors/`)
+
+Noah: "openable/closable and decorative, each house door slightly different, Lily's completely unique."
+- `door_designs.gd`: `LOOKS`, one design per `trade_look` (arch shape, how the boards are laid, paint, carved picture, border, hinges, handle, extras such as the cats' flap). A house with no entry is rolled from its name. `door_mesh.gd` cuts the pieces. Backs are bare wood with ledges and braces.
+- `town_door.gd` (`TownDoor`): frame + one or two leaves on hinge nodes, saved in the town cache. `TownBuilding._hang_doors()` makes them after the furniture, so each knows how far it can swing. Leaves swing away from whoever opens them.
+- `door_keeper.gd`: one node on the root, made by the first door. E prompt through OutpostHosts (priority -1: people come first) and QuestBeyond; walking into a shut door for 0.2 s opens it; townspeople open doors they walk up to; doors shut when nobody is near.
+- A shut door is on physics layer 20 (`TownDoor.LAYER`); only the player's mask has it, so NPCs and old walking tests are never blocked.
+- Look: one material (`art/shaders/door.gdshader`), one draw a leaf, a plain stand-in past 34 m. Carvings: `tools/sculpt/door_motifs.py` -> `art/textures/doors/` (icons from game-icons.net, CC BY 3.0: keep the credit). Sounds: `tools/sfx/doors.py`.
+- Tests: `tests/doors_test.gd` (headless, 40 s), pictures of every design: `tests/door_gallery.gd` (15 s).
+
 ## Lit windows and bedtimes (Dec 21, `scripts/outpost/town/town_hours.gd`)
 
 Noah: windows were too bright, and at night some people should be asleep. `HOURS` gives every
