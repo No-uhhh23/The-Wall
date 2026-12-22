@@ -27,11 +27,11 @@ func build() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_normal(Vector3.UP)
-	const N := 72
+	const N := 72                                # the water runs on under the bank, so that no gap can show
 	for i in N:
 		var a := TAU * i / N
 		var b := TAU * (i + 1) / N
-		for p: Vector3 in [Vector3.ZERO, Vector3(cos(a) * wob.call(a), 0, sin(a) * wob.call(a)), Vector3(cos(b) * wob.call(b), 0, sin(b) * wob.call(b))]:
+		for p: Vector3 in [Vector3.ZERO, Vector3(cos(a), 0, sin(a)) * (float(wob.call(a)) + 0.42), Vector3(cos(b), 0, sin(b)) * (float(wob.call(b)) + 0.42)]:
 			st.set_normal(Vector3.UP)
 			st.add_vertex(p)
 	var mi := MeshInstance3D.new()
@@ -51,7 +51,7 @@ func build() -> void:
 			var out: float = wob.call(a) + [-0.45, 0.0, 0.30, 0.75, 1.6, 2.9][j]
 			var p := Vector3(cos(a) * out, 0, sin(a) * out)
 			var bump := 0.05 * sin(a * 11.0 + j) + 0.03 * sin(a * 23.0)
-			p.y = [_y - 0.5, _y - 0.03, _y + 0.10 + bump, _y + 0.11 + bump, 0.0, 0.0][j]
+			p.y = [_y - 0.5, _y - 0.03, _y + 0.13 + bump, _y + 0.14 + bump, 0.0, 0.0][j]
 			if j >= 4:
 				var land := g(p.x, p.z)
 				p.y = lerpf(_y + 0.06, land, 0.72) if j == 4 else land - 0.35

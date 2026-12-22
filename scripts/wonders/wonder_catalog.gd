@@ -40,7 +40,7 @@ const ALL: Array = [
 	{"id": "empty_boots", "script": "empty_boots", "name": "The Last Step", "lore": "Twenty-seven pairs, and none of them hurried.",
 		"regions": [B.MIREFEN, B.DEEPWOOD, B.VALE, B.HIGHLANDS], "off": [9, 90], "room": 7.0, "rough": 6.0, "find": 9.0, "wake": 90.0, "shore": true, "models": ["boot_tall", "boot_low"]},
 	{"id": "star_pool", "script": "star_pool", "name": "The Other Sky", "lore": "Shepherds use the stars in it to find their way. They do not get home.",
-		"regions": [B.HIGHLANDS, B.SHIMMER, B.FROSTPEAKS, B.MIREFEN], "off": [20, 55], "room": 9.0, "rough": 1.7, "find": 9.0, "wake": 70.0},
+		"regions": [B.HIGHLANDS, B.SHIMMER, B.FROSTPEAKS, B.MIREFEN], "off": [20, 55], "room": 9.0, "rough": 0.7, "find": 9.0, "wake": 70.0},
 	{"id": "walked_ahead", "script": "walked_ahead", "name": "The One Who Walked Ahead", "lore": "Bare feet. This high up. And always just in front.",
 		"regions": [B.FROSTPEAKS], "off": [36, 60], "room": 8.0, "rough": 4.0, "find": 7.0, "wake": 85.0, "models": ["boot_tall", "pack", "bedroll"]},
 	{"id": "procession", "script": "procession", "name": "The Procession", "lore": "Eleven lights. The dogs will not look at them.",
