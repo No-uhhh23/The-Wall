@@ -81,6 +81,7 @@ void fragment() {
 		// the sky's share stays cool, whatever the horizon's haze is
 		vec3 sky = mix(vec3(dot(sky_light, vec3(0.3, 0.6, 0.1))), sky_light, 0.35);
 		bool inside = false;
+		int skins = 0;      // looked for at most twice a ray: it is the dear part
 		for (int i = 0; i < steps; i++) {
 			vec3 p = cam + dir * (t0 + (float(i) + jitter) * len);
 			float y = (p.y - layer_height) / thickness;
@@ -91,7 +92,8 @@ void fragment() {
 			}
 			float d = cloud(p, y, cov, lod3);
 			if (d > 0.01) {
-				if (!inside) {
+				if (!inside && skins < 2) {
+					skins++;
 					// Find the skin of the cloud between this step and the last, so
 					// neighbouring pixels agree on it instead of showing the steps.
 					float lo = t0 + max(float(i) - 1.0 + jitter, 0.0) * len;
