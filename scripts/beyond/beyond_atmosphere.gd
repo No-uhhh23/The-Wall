@@ -43,7 +43,7 @@ const MOODS := {
 	# Day never comes here: "dark" 1 turns the sky to midnight (DayNight.gloom),
 	# and the rest is measured against that.
 	B.NIGHTFOLD: {"fog": Color(0.56, 0.72, 1.20), "density": 0.0011, "horizon": Color(0.66, 0.78, 1.25),
-		"sun": Color(0.90, 0.98, 1.0), "sun_energy": 1.7, "ambient": 1.2, "fx": {"spores": 1.0}, "dark": 1.0},
+		"sun": Color(0.90, 0.98, 1.0), "sun_energy": 2.1, "ambient": 2.1, "fx": {"spores": 1.0}, "dark": 1.0},
 	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
 		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}},
 }

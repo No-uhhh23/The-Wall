@@ -71,9 +71,15 @@ static func bake(gen: BeyondWorldGen) -> void:
 				a[o + c] = int(round(255.0 * counts[c] / taps))
 				b[o + c] = int(round(255.0 * counts[c + 4] / taps))
 				c3[o + c] = int(round(255.0 * counts[c + 8] / taps))
-	biome_a = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, a))
-	biome_b = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, b))
-	biome_c = ImageTexture.create_from_image(Image.create_from_data(n, rows, false, Image.FORMAT_RGBA8, c3))
+	biome_a = _smooth_map(n, rows, a)
+	biome_b = _smooth_map(n, rows, b)
+	biome_c = _smooth_map(n, rows, c3)
+
+
+static func _smooth_map(w: int, h: int, data: PackedByteArray) -> ImageTexture:
+	var img := Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, data)
+	img.convert(Image.FORMAT_RGBAH)
+	return ImageTexture.create_from_image(img)
 
 
 ## Sets the baked textures on a material whose shader uses terrain_common.
@@ -150,5 +156,8 @@ static func _make_noise() -> ImageTexture:
 		for i in N * N:
 			data[i * 4 + c] = src[i]
 	var out := Image.create_from_data(N, N, false, Image.FORMAT_RGBA8, data)
+	# Half floats: read between texels in 256 steps, borders bent by this noise
+	# came out as metre-wide stairs.
+	out.convert(Image.FORMAT_RGBAH)
 	out.generate_mipmaps()
 	return ImageTexture.create_from_image(out)

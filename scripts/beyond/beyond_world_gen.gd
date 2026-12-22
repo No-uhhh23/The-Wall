@@ -86,7 +86,7 @@ const BIOME_CENTERS := [
 const GROUND_COLORS := [
 	Color(0.45, 0.62, 0.27), Color(0.20, 0.38, 0.18), Color(0.55, 0.60, 0.60), Color(0.82, 0.54, 0.30),
 	Color(0.30, 0.36, 0.20), Color(0.21, 0.19, 0.19), Color(0.50, 0.57, 0.60), Color(0.50, 0.56, 0.37),
-	Color(0.58, 0.38, 0.16), Color(0.64, 0.61, 0.58), Color(0.13, 0.15, 0.24), Color(0.25, 0.25, 0.26),
+	Color(0.58, 0.38, 0.16), Color(0.64, 0.61, 0.58), Color(0.13, 0.15, 0.24), Color(0.36, 0.40, 0.33),
 ]
 const ROCK_COLORS := [
 	Color(0.53, 0.50, 0.45), Color(0.34, 0.35, 0.31), Color(0.44, 0.47, 0.53), Color(0.72, 0.38, 0.22),
@@ -211,10 +211,12 @@ func generate(passes := true) -> void:
 	for c: String in CASTLES:
 		_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2])
 	_shape_places()
+	_summer_under_the_wave()
 	if passes:
 		_carve_passes()
 		_level_places()
 		_level_pad(BeyondPlaces.WAVE_DOOR, BeyondPlaces.WAVE_DOOR_HEIGHT, 50.0, 60.0, 0.3)   # leaves room for its roads
+		_wave_road(13.0, 0.0)
 		_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 50.0, 40.0, 0.6)
 		for c: String in CASTLES:   # no way through may nibble at a castle's own ground
 			_raise_castle_hill(CASTLES[c][0], CASTLES[c][1], CASTLES[c][2], true)
@@ -710,6 +712,20 @@ func _shape_places() -> void:
 	_wave_road(15.0, 170.0)
 	_level_pad(BeyondPlaces.WAVE_HALL, BeyondPlaces.WAVE_HALL_HEIGHT, 52.0, 200.0)
 	_level_places()
+
+
+## Inside the Unfallen the snow never came: green along its road and its hall.
+func _summer_under_the_wave() -> void:
+	var c := GROUND_COLORS[Biome.VALE] as Color
+	for zi in range(int((-2600.0 + NORTH) / SPACING), int((-2010.0 + NORTH) / SPACING) + 1):
+		var z := zi * SPACING - NORTH
+		var wide := 34.0 + 50.0 * smoothstep(66.0, 40.0, absf(z - BeyondPlaces.WAVE_HALL.y)) + _n_detail.get_noise_2d(z, 40.0) * 8.0
+		for xi in range(int((BeyondPlaces.WAVE_HALL.x - wide + HALF) / SPACING), int((BeyondPlaces.WAVE_HALL.x + wide + HALF) / SPACING) + 1):
+			var i := zi * SIZE + xi
+			biome[i] = Biome.VALE
+			ground[i * 3] = c.r8
+			ground[i * 3 + 1] = c.g8
+			ground[i * 3 + 2] = c.b8
 
 
 ## The straight road through the Unfallen, from its door past its hall and down

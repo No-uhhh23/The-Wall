@@ -36,22 +36,22 @@ const int L_PALEROCK = 14;
 // NIGHTFOLD, SHORE).
 const int BIOMES = 12;
 const int GROUND_OF[12] = int[12](L_GRASS, L_FOREST, L_SNOW, L_BADLAND, L_MUD, L_ASH, L_SHIMMER, L_HIGHLAND,
-	L_FOREST, L_SNOW, L_MUD, L_SAND);
+	L_FOREST, L_SNOW, L_MUD, L_HIGHLAND);
 const int ROCK_OF[12] = int[12](L_ROCK, L_MOSSROCK, L_PALEROCK, L_STRATA, L_MOSSROCK, L_BASALT, L_PALEROCK, L_ROCK,
 	L_ROCK, L_PALEROCK, L_BASALT, L_BASALT);
 // A second rock that streaks through the first in big patches (variety on
 // long mountain faces).
 const int ROCK_ALT[12] = int[12](L_PALEROCK, L_ROCK, L_ROCK, L_ROCK, L_ROCK, L_STRATA, L_ROCK, L_MOSSROCK,
-	L_MOSSROCK, L_STRATA, L_ROCK, L_ROCK);
+	L_MOSSROCK, L_PALEROCK, L_ROCK, L_ROCK);
 const vec3 GROUND_TINT[12] = vec3[12](
 	vec3(0.92, 0.97, 0.80), vec3(0.78, 0.86, 0.70), vec3(1.0, 1.0, 1.0), vec3(1.12, 0.86, 0.66),
 	vec3(0.86, 0.90, 0.78), vec3(0.85, 0.82, 0.84), vec3(0.98, 0.88, 1.18), vec3(0.98, 1.02, 0.92),
-	vec3(1.55, 0.98, 0.44), vec3(0.90, 0.87, 0.85), vec3(0.42, 0.50, 0.86), vec3(0.30, 0.31, 0.34));
+	vec3(1.55, 0.98, 0.44), vec3(0.90, 0.87, 0.85), vec3(0.42, 0.50, 0.86), vec3(0.62, 0.74, 0.70));
 // A drier / sun-bleached version of each ground, blended in broad patches.
 const vec3 GROUND_DRY[12] = vec3[12](
 	vec3(1.10, 1.00, 0.66), vec3(0.95, 0.85, 0.62), vec3(0.96, 0.98, 1.04), vec3(1.18, 0.95, 0.75),
 	vec3(0.95, 0.92, 0.70), vec3(0.95, 0.92, 0.92), vec3(1.05, 0.95, 1.20), vec3(1.08, 1.0, 0.74),
-	vec3(1.12, 0.80, 0.60), vec3(1.04, 0.95, 0.93), vec3(1.05, 0.85, 1.15), vec3(1.35, 1.28, 1.18));
+	vec3(1.12, 0.80, 0.60), vec3(1.04, 0.95, 0.93), vec3(1.05, 0.85, 1.15), vec3(1.12, 0.92, 0.72));
 const vec3 ROCK_TINT[12] = vec3[12](
 	vec3(0.98, 0.97, 0.96), vec3(0.88, 0.94, 0.88), vec3(0.86, 0.92, 1.02), vec3(1.0, 0.95, 0.92),
 	vec3(0.82, 0.88, 0.80), vec3(1.35, 1.28, 1.30), vec3(0.96, 0.86, 1.16), vec3(0.95, 0.95, 0.93),
@@ -170,6 +170,45 @@ vec4 tex_free(float layer, vec2 uv, vec2 dx, vec2 dy, float k, float spread, boo
 		nr.rg = vec2(g.x, -g.y) + 0.5;
 	}
 	return mix(ca, cb, m);
+}
+
+// How far a cliff stands out here, in metres: uv = (along the face, up).
+// Tall buttresses with gullies between them, a few long ledges that come and
+// go, and cracks that run mostly downhill. bend: how the whole face wanders.
+float crag_height(vec2 uv, vec3 bend, float lod) {
+	uv += (bend.xy - 0.5) * vec2(46.0, 30.0);
+	float butt = textureLod(noise_tex, uv / vec2(118.0, 290.0) + 0.21, lod).r;
+	vec4 c = textureLod(noise_tex, uv / vec2(64.0, 170.0) + 0.63, lod);
+	float ledge = textureLod(noise_tex, uv / vec2(330.0, 86.0) + 0.4, lod).g;
+	float h = (1.0 - abs(butt * 2.0 - 1.0)) * 9.0;
+	h += smoothstep(0.47, 0.53, ledge) * 3.2 * smoothstep(0.35, 0.65, bend.z);
+	h += c.g * 2.6 - smoothstep(0.10, 0.0, abs(c.r - 0.46)) * 1.3;
+	return h;
+}
+
+// The slope of that relief as a push on the normal, and its hollows (w).
+// Holds up at a few hundred metres, where the photos' own relief is gone.
+vec4 crags(vec3 p, vec3 wn, float dist) {
+	float lod = max(log2(dist * 0.0068), 0.0);
+	float e = 0.45 + dist * 0.004;
+	vec2 w = wn.xz * wn.xz;
+	w /= max(w.x + w.y, 1e-4);
+	vec3 push = vec3(0.0);
+	float deep = 0.0;
+	vec3 bend = textureLod(noise_tex, (p.xz + p.y * vec2(0.6, -0.5)) / 307.0, 0.0).rgb;
+	if (w.x > 0.05) {
+		vec2 uv = vec2(p.z, p.y);
+		float h = crag_height(uv, bend, lod);
+		push += vec3(0.0, crag_height(uv + vec2(0.0, e), bend, lod) - h, crag_height(uv + vec2(e, 0.0), bend, lod) - h) * w.x / e;
+		deep += h * w.x;
+	}
+	if (w.y > 0.05) {
+		vec2 uv = vec2(p.x + 17.0, p.y);
+		float h = crag_height(uv, bend, lod);
+		push += vec3(crag_height(uv + vec2(e, 0.0), bend, lod) - h, crag_height(uv + vec2(0.0, e), bend, lod) - h, 0.0) * w.y / e;
+		deep += h * w.y;
+	}
+	return vec4(push, clamp(deep / 11.0, 0.0, 1.0));
 }
 
 // Triplanar rock with image "up" kept vertical so strata lie flat. Only

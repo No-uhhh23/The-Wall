@@ -37,7 +37,7 @@ const DENSITY := {
 	BeyondWorldGen.Biome.EVERFALL: {Kind.BROADLEAF: 0.17, Kind.PINE: 0.012, Kind.SHRUB: 0.05, Kind.LOG: 0.009, Kind.BOULDER: 0.005},
 	BeyondWorldGen.Biome.SALTMIRROR: {Kind.SALT: 0.012, Kind.BONES: 0.0007, Kind.BOULDER: 0.0012},
 	BeyondWorldGen.Biome.NIGHTFOLD: {Kind.FUNGUS: 0.055, Kind.DEAD: 0.035, Kind.GLASSTREE: 0.003, Kind.SHRUB: 0.045, Kind.OBSIDIAN: 0.002, Kind.BOULDER: 0.004},
-	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.004, Kind.BOULDER: 0.014, Kind.LOG: 0.01, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
+	BeyondWorldGen.Biome.SHORE: {Kind.STACK: 0.006, Kind.BOULDER: 0.018, Kind.LOG: 0.018, Kind.DEAD: 0.006, Kind.SHRUB: 0.014, Kind.BONES: 0.0008, Kind.BASALT: 0.005},
 }
 ## Chance per GRID cell of a rock outcrop where the ground is steep: breaks
 ## up long bare slopes and sits rubble at the feet of cliffs.

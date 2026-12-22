@@ -49,12 +49,13 @@ uniform float macro_variation : hint_range(0.0, 1.0) = 0.28;
 uniform float dry_patches : hint_range(0.0, 1.0) = 0.55;
 uniform float rock_variety : hint_range(0.0, 1.0) = 0.6;
 uniform float strata_strength : hint_range(0.0, 1.0) = 0.5;
+uniform float crag_strength : hint_range(0.0, 1.5) = 0.85;   // ledges and cracks on cliffs
 uniform float saturation : hint_range(0.0, 2.0) = 1.0;
 uniform float brightness : hint_range(0.0, 2.0) = 1.0;
 group_uniforms;
 
 // Biomes for which moderate slopes turn to dirt before rock.
-const float DIRT_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.0);
+const float DIRT_OF[12] = float[12](1.0, 0.8, 0.0, 0.0, 0.7, 0.0, 0.0, 1.0, 0.9, 0.0, 0.5, 0.75);
 
 group_uniforms north;                       // the regions past the mountains
 uniform float salt_cell = 2.6;              // metres across a salt polygon
@@ -163,7 +164,10 @@ void fragment() {
 	}
 
 	vec4 wa; vec4 wb; vec4 wc;
-	biome_weights(p.xz, (nm.rg - 0.5) * 40.0, wa, wb, wc);
+	// Where a border runs must not depend on height: on a steep face that drew
+	// the two grounds as stripes along the contours.
+	vec2 bw = noise4(p.xz + (nb.rg - 0.5) * 24.0, 83.0).rg - 0.5;
+	biome_weights(p.xz, bw * 60.0 + (nm.rg - 0.5) * 5.0, wa, wb, wc);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
@@ -219,6 +223,7 @@ void fragment() {
 	float dirt_t = max(dirtiness, worn) * dirt_amt * (1.0 - far);
 	if (dirt_t > 0.01 && rockiness < 0.999 && far < 1.0) {
 		Surf d = ground_layer(L_DIRT, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
+		d.albedo *= mix(vec3(1.0), vec3(0.95, 0.68, 0.48), wc.x) * mix(vec3(1.0), vec3(0.34, 0.38, 0.62), wc.z);
 		g = hblend(g, d, dirt_t, edge);
 	}
 
@@ -257,10 +262,12 @@ void fragment() {
 	}
 
 	// Shore sand.
-	float shore = smoothstep(shore_height + 0.8, shore_height - 0.6, p.y + jitter * 1.2);
+	// (under trees that never stop shedding, and in the dark, only at the very edge)
+	float beach = shore_height - 2.2 * clamp(wc.x + wc.z, 0.0, 1.0) + 5.5 * wc.w;
+	float shore = smoothstep(beach + 0.8, beach - 0.6, p.y + jitter * 1.2);
 	if (shore > 0.0) {
 		Surf sand = ground_layer(L_SAND, p.xz, dpx.xz, dpy.xz, wn, kg, kf, detail, far);
-		sand.albedo *= mix(vec3(1.0), GROUND_TINT[11], wc.w);      // black on the Wreckers' Shore
+		sand.albedo *= mix(vec3(1.0), vec3(0.27, 0.28, 0.32), wc.w);      // black on the Wreckers' Shore
 		g = hblend(g, sand, shore * (1.0 - rockiness), blend_sharpness);
 		wet = max(wet, wc.w * (1.0 - rockiness) * smoothstep(1.5, 0.5, p.y + jitter * 0.8) * 0.8);
 	}
@@ -313,6 +320,16 @@ void fragment() {
 			r = hblend(r, rb, clamp(w2 / max(w1 + w2, 1e-3), 0.0, 1.0), edge);
 		}
 		r.albedo *= rock_tint;
+		// Ledges, gullies and cracks.
+		float cr = crag_strength * smoothstep(0.92, 0.7, wn.y) * (1.0 - smoothstep(500.0, 900.0, dist));
+		if (cr > 0.01) {
+			vec4 k = crags(p, wn, dist);
+			vec3 push = k.xyz - wn * dot(k.xyz, wn);
+			push *= min(1.0, 1.6 / max(length(push), 1e-3));
+			r.n = normalize(r.n - push * cr);
+			r.albedo *= mix(1.0, mix(0.5, 1.18, smoothstep(0.18, 0.72, k.w)), cr);
+			r.height *= mix(1.0, k.w * 1.4, cr * 0.5);
+		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
 		result = hblend(g, r, rockiness, edge);
 	}

@@ -59,7 +59,9 @@ Surf trail_blend(Surf s, Surf d, vec4 trail, vec3 p, float detail, float far) {
 	d.albedo *= 1.0 - (rut * 0.34 + hollow * 0.14) * broken + lip * 0.07;
 	d.height = clamp(d.height - rut * 0.3 + lip * 0.15, 0.0, 1.0);
 	// Loose stones pressed into the surface.
-	float stone = smoothstep(0.80, 0.86, textureLod(noise_tex, p.xz / 5.3, 0.0).a) * (1.0 - rut) * detail;
+	// (the cells are straight-edged, so they are kept to a hand's breadth and torn by the finer noise)
+	vec2 grit = textureLod(noise_tex, p.xz / 0.9, 0.0).rb;
+	float stone = smoothstep(0.76, 0.86, textureLod(noise_tex, p.xz / 1.37 + (grit - 0.5) * 0.05, 0.0).a - abs(grit.x - 0.5) * 0.2) * (1.0 - rut) * detail;
 	d.albedo = mix(d.albedo, vec3(dot(d.albedo, vec3(0.333))) * 1.35 + 0.03, stone * 0.55);
 	d.rough = mix(d.rough, 0.95, 0.5);
 	if (detail > 0.0 && cart > 0.0) {
