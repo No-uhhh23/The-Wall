@@ -75,7 +75,10 @@ func _initialize() -> void:
 		var tm := TownMesh.new()
 		TownProps.stall(tm, at, 0.0, st[0], rng)
 		town.stall_sign(street, at, 0.0, st[1], st[0])
-		tm.commit(street, "Stall_" + st[0], true, 60.0)
+		tm.commit(street, "Stall_" + st[0], false, 60.0)
+		var shade := TownMesh.new()
+		TownProps.MarketStall.shade(shade, at, 0.0, st[0])
+		shade.commit(street, "Shade_" + st[0]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		var tris := 0
 		var surfaces := 0
 		for m: MeshInstance3D in street.find_children("Stall_%s*" % st[0], "MeshInstance3D", true, false):
@@ -97,7 +100,10 @@ func _initialize() -> void:
 		var tm := TownMesh.new()
 		var t0 := Time.get_ticks_msec()
 		stage.build(tm, at)
-		tm.commit(street, "Stage", true, 60.0)
+		tm.commit(street, "Stage", false, 60.0)
+		var shade := TownMesh.new()
+		stage.shade(shade, at)
+		shade.commit(street, "StageShade").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		print("STAND %d ms" % (Time.get_ticks_msec() - t0))
 		var stand := Node3D.new()
 		stand.set_script(preload("res://scripts/essentials/players_stand.gd"))

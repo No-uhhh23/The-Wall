@@ -47,6 +47,14 @@ const CASTLES := {
 	"Frostfang Citadel": [Vector2(-1064, -156), 139.0, -0.43],
 	"Sunscar Bastion": [Vector2(464, -416), 32.0, -1.22],
 }
+## The three towns (scripts/beyond/towns/, docs/BEYOND_TOWNS.md): name ->
+## [centre xz, height, yaw], local -Z is the way in. Candlewake is the early one,
+## the other two stand in the new land north of the mountains (docs/BIGGER_BEYOND.md).
+const TOWNS := {
+	"Candlewake": [Vector2(270, 410), 23.0, 0.85],
+	"Stillreed": [Vector2(760, -2620), 3.6, PI],
+	"Nevertide": [Vector2(1480, -4400), 31.0, 2.4],
+}
 const CASTLE_PAD := Rect2(-34.0, -40.0, 68.0, 74.0)   # grown by CASTLE_ROUND, round at the corners
 const CASTLE_ROUND := 24.0
 const CASTLE_SINK := 0.3                 # the ground lies this far under the paving
@@ -537,6 +545,12 @@ func biome_at(x: float, z: float) -> int:
 	var xi := clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)
 	var zi := clampi(roundi((z + HALF) / SPACING), 0, SIZE - 1)
 	return biome[zi * SIZE + xi]
+
+
+## Whether the ground lies white here (the snow line, Frostpeaks).
+func snow_at(x: float, z: float) -> bool:
+	var i := (clampi(roundi((z + HALF) / SPACING), 0, SIZE - 1) * SIZE + clampi(roundi((x + HALF) / SPACING), 0, SIZE - 1)) * 3
+	return i + 2 < ground.size() and mini(ground[i], mini(ground[i + 1], ground[i + 2])) > 196
 
 
 ## Surface normal at a world position.

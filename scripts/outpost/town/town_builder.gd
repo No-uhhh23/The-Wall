@@ -757,7 +757,10 @@ func _build_plaza() -> void:
 	var sp := PlayersStage.AT
 	var stage_at := Vector3(sp.x, _gy(sp.x, sp.y), sp.y)
 	await Pace.on_worker(func() -> void: PlayersStage.build(stage, stage_at), "town: players' stage")
-	stage.commit(self, "PlayersStage", true, 60.0)
+	stage.commit(self, "PlayersStage", false, 60.0)
+	var shade := TownMesh.new()
+	PlayersStage.shade(shade, stage_at)
+	shade.commit(self, "PlayersStageShade").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	await Pace.rest("town: plaza commit")
 	_name_stone(fc, 9.5, "Shrine\nof Accord", "Shrine of Accord")
 	marker_nodes["TourShrine"] = fc + Vector3(0, 0, 8.5)
@@ -813,12 +816,14 @@ func _plan_stalls() -> void:
 func _build_market() -> void:
 	# three stretches of street, so what is behind you or far off isn't drawn
 	var parts: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
+	var shades: Array[TownMesh] = [TownMesh.new(), TownMesh.new(), TownMesh.new()]
 	var zs := _stalls.map(func(st: Dictionary) -> float: return st.at.y)
 	zs.sort()
 	var tm: TownMesh
 	for i in _stalls.size():
 		var st: Dictionary = _stalls[i]
-		tm = parts[mini(zs.find(st.at.y) * parts.size() / zs.size(), parts.size() - 1)]
+		var part := mini(zs.find(st.at.y) * parts.size() / zs.size(), parts.size() - 1)
+		tm = parts[part]
 		var p: Vector2 = st.at
 		var n: Vector2 = st.n
 		var yaw: float = st.yaw
@@ -827,6 +832,7 @@ func _build_market() -> void:
 		var dice := RandomNumberGenerator.new()
 		dice.seed = hash(st.wares)
 		await Pace.on_worker(func() -> void: TownProps.stall(tm, Vector3(p.x, sy, p.y), yaw, st.wares, dice), "town: stall")
+		TownProps.MarketStall.shade(shades[part], Vector3(p.x, sy, p.y), yaw, st.wares)
 		# stores and wares in clay past the crate or barrel at one end of every stall
 		var pot_dice := RandomNumberGenerator.new()
 		pot_dice.seed = 900 + i
@@ -839,7 +845,8 @@ func _build_market() -> void:
 	for i in parts.size():
 		await parts[i].pottery.flush(self, "Market%d" % i)
 		# the small wares: gone by 65 m from the middle of their stretch
-		parts[i].commit(self, "Market%d" % i, true, 65.0)
+		parts[i].commit(self, "Market%d" % i, false, 65.0)
+		shades[i].commit(self, "MarketShade%d" % i).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		await Pace.rest("town: market stretch")
 	tm = TownMesh.new()
 	# bunting zig-zagging across the street between stalls and shops
@@ -1273,7 +1280,7 @@ func _build_cliff_edge() -> void:
 	tm.box(lc + Vector3(0, -0.32, 1.5), Vector3(16, 0.4, 7), "stone_dark", Vector3.ZERO, false)
 	var deck := BoxShape3D.new()
 	deck.size = Vector3(16, 0.5, 7)
-	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)))
+	tm.add_shape(deck, Transform3D(Basis(), lc + Vector3(0, -0.25, 1.5)), "cobble")
 	TownDetails.spyglass_spot(self, Transform3D(Basis(), lc + Vector3(3, 0, 2.75)), "lookout")
 	var stand := CylinderShape3D.new()
 	stand.radius = 0.3

@@ -84,6 +84,44 @@ static func build(tm: TownMesh, pos: Vector3, yaw: float, wares: String, rng: Ra
 	return w
 
 
+## What throws the stall's shadow: its roof, posts, counter and board with none
+## of the detail, so the sun doesn't have to draw every knot and stitch again.
+static func shade(tm: TownMesh, pos: Vector3, yaw: float, wares: String) -> void:
+	var plan: Dictionary = PLANS[wares]
+	var px := _posts(plan.w)
+	var line2: Array = ROOFS[plan.roof]
+	var rear: Vector2 = line2[0]
+	tm.push_at(pos, yaw)
+	var sheet := Sheet.new()
+	sheet.plan = plan
+	sheet.half = px + 0.18
+	sheet.px = px
+	sheet.drop = 0.27
+	var under := Vector3(0, -0.07, 0)       # under the cloth, or it would shade itself
+	const NX := 8
+	const NT := 6
+	for i in NX:
+		var hang := [sheet.at(float(i) / NX, 1.0) + under, sheet.at(float(i + 1) / NX, 1.0) + under]
+		sheet_quad(tm, hang[0], hang[1], hang[1] - Vector3(0, 0.18, 0), hang[0] - Vector3(0, 0.18, 0))
+		for j in NT:
+			sheet_quad(tm, sheet.at(float(i) / NX, float(j) / NT) + under, sheet.at(float(i + 1) / NX, float(j) / NT) + under,
+				sheet.at(float(i + 1) / NX, float(j + 1) / NT) + under, sheet.at(float(i) / NX, float(j + 1) / NT) + under)
+	for sx: float in [-1.0, 1.0]:
+		tm.tube([Vector3(sx * px, -0.1, BEAM_Z - 0.13), Vector3(sx * px, BEAM_Y + 0.12, BEAM_Z - 0.12)], [0.066, 0.05], "timber", 4)
+		tm.tube([Vector3(sx * px, -0.1, minf(-1.12, rear.x + 0.2)), Vector3(sx * px, rear.y, rear.x + 0.14)], [0.06, 0.045], "timber", 4)
+	tm.box(Vector3(0, 0.5, 0.92), Vector3(plan.w - 0.16, 1.0, 0.6), "timber", Vector3.ZERO, false)
+	tm.box(Vector3(0, 1.04, 0.96), Vector3(plan.w - 0.04, 0.04, 0.9), "timber", Vector3.ZERO, false)
+	tm.box(Vector3(0, 1.0, -1.26), Vector3(plan.w - 0.1, 2.0, 0.03), "timber", Vector3.ZERO, false)
+	tm.box(SIGN, Vector3(2.3, 0.38, 0.03), "timber", Vector3.ZERO, false)
+	tm.pop()
+
+
+## A quad seen from both sides.
+static func sheet_quad(tm: TownMesh, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	tm.quad(a, b, c, d, "timber")
+	tm.quad(d, c, b, a, "timber")
+
+
 ## The lamp a keeper is seen by: hung from the front beam, a little to the side.
 ## Without shadows, and only near you.
 static func light(parent: Node, at: Vector3, yaw: float) -> void:

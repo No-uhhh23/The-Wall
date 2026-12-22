@@ -41,6 +41,25 @@ static func build(tm: TownMesh, pos: Vector3) -> void:
 	tm.mottle_goods()
 
 
+## What throws the stage's shadow (see MarketStall.shade).
+static func shade(tm: TownMesh, pos: Vector3) -> void:
+	tm.push_at(pos, YAW)
+	var noise := FastNoiseLite.new()
+	noise.seed = 81
+	noise.frequency = 1.0
+	var under := Vector3(0, -0.07, 0)
+	for i in 24:
+		var a := TAU * i / 24.0
+		var b := TAU * (i + 1) / 24.0
+		for j in 5:
+			Stall.sheet_quad(tm, _cloth_at(noise, a, j / 5.0) + under, _cloth_at(noise, b, j / 5.0) + under, _cloth_at(noise, b, (j + 1) / 5.0) + under, _cloth_at(noise, a, (j + 1) / 5.0) + under)
+	for i in 6:
+		tm.tube([_ring(i, POSTS, 0.0), _ring(i, POSTS - 0.05, EAVE)], [0.066, 0.05], "timber", 4)
+	tm.cyl(Vector3(0, -0.2, 0), R - 0.14, FLOOR + 0.12, "timber", 16)
+	tm.box(SIGN.origin, Vector3(2.3, 0.36, 0.03), "timber", Vector3.ZERO, false)
+	tm.pop()
+
+
 static func _ring(i: float, r: float, y: float) -> Vector3:
 	var a := TAU * (i + 0.5) / 6.0 - PI / 2.0       # posts either side of the open front
 	return Vector3(cos(a) * r, y, sin(a) * r)

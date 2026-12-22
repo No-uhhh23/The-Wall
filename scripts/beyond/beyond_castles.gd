@@ -174,8 +174,8 @@ static func _box_shape(size: Vector3) -> BoxShape3D:
 	return s
 
 
-func _solid(c: Vector3, size: Vector3) -> void:
-	tm.add_shape(_box_shape(size), Transform3D(Basis(), c))
+func _solid(c: Vector3, size: Vector3, mat := "") -> void:
+	tm.add_shape(_box_shape(size), Transform3D(Basis(), c), mat)
 
 
 func _solid_round(p: Vector3, r: float, y0: float, y1: float) -> void:
@@ -186,14 +186,14 @@ func _solid_round(p: Vector3, r: float, y0: float, y1: float) -> void:
 
 
 ## A convex slab over the outline `pts` (xz), from y0 up to y1.
-func _solid_slab(pts: Array, y0: float, y1: float) -> void:
+func _solid_slab(pts: Array, y0: float, y1: float, mat := "") -> void:
 	var v := PackedVector3Array()
 	for p: Vector2 in pts:
 		v.append(Vector3(p.x, y0, p.y))
 		v.append(Vector3(p.x, y1, p.y))
 	var s := ConvexPolygonShape3D.new()
 	s.points = v
-	tm.add_shape(s, Transform3D.IDENTITY)
+	tm.add_shape(s, Transform3D.IDENTITY, mat)
 
 
 ## Paving over a convex outline.
@@ -621,7 +621,7 @@ func _briar_rose(at: Vector3, out: Vector3) -> void:
 
 ## A paved floor on solid stone, with a skirt that runs into the hill.
 func _ground_works() -> void:
-	_solid_slab(RING, -6.0, 0.0)
+	_solid_slab(RING, -6.0, 0.0, String(th.floor))
 	_pave(tm, RING, 0.0, String(th.floor))
 	# the way in: a flagged apron that eases down to the road
 	var v := PackedVector3Array()
@@ -630,7 +630,7 @@ func _ground_works() -> void:
 			v.append(Vector3(x, q.y, q.x))
 	var s := ConvexPolygonShape3D.new()
 	s.points = v
-	tm.add_shape(s, Transform3D.IDENTITY)
+	tm.add_shape(s, Transform3D.IDENTITY, String(th.floor))
 	var up := Vector3.UP
 	tm.quad(Vector3(-7, 0.01, -49), Vector3(7, 0.01, -49), Vector3(7, 0.01, -57), Vector3(-7, 0.01, -57), String(th.floor), [], [up, up, up, up])
 	tm.quad(Vector3(-7, 0.01, -57), Vector3(7, 0.01, -57), Vector3(7, -0.75, -64), Vector3(-7, -0.75, -64), String(th.floor), [], [up, up, up, up])
@@ -800,7 +800,7 @@ func _gatehouse() -> void:
 func _terrace() -> void:
 	var z := TERRACE_Z
 	var inner := [Vector2(-48.2, z), Vector2(48.2, z), Vector2(48.2, 12), Vector2(40.4, 46.2), Vector2(-40.4, 46.2), Vector2(-48.2, 12)]
-	_solid_slab(inner, U - 1.1, U)
+	_solid_slab(inner, U - 1.1, U, String(th.floor))
 	_pave(tm, inner, U, String(th.floor))
 	# the retaining wall, with the crypt's door in it
 	var dx := CRYPT_DOOR.x

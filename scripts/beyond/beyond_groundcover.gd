@@ -22,6 +22,9 @@ const TURF_BLADES := 108
 const TURF_FAR_BLADES := 20    # the far mesh has the first of them, as plain triangles
 const TURF_NEAR := 42.0        # cells nearer than this get the full mesh
 
+const PEBBLE_NEAR := 26.0      # stones in cells nearer than this get the full sculpt
+const VARIANT := 16            # an item key is Item + VARIANT * which sculpt
+
 enum Item { GRASS, GRASS_TALL, FLOWER_Y, FLOWER_W, FLOWER_V, FERN, REEDS, MUSHROOM, PEBBLE }
 
 const B := BeyondWorldGen.Biome
@@ -49,6 +52,7 @@ var _recheck := 0.0
 var _job := {}                # the cell being built: its key and state
 var _refreshing := 0          # refresh_now() still going over several frames
 var _turf_far: Mesh
+var _pebbles_far := {}         # item key -> the plain mesh for a distance
 var _turf_mat: ShaderMaterial
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 
@@ -233,6 +237,24 @@ func _finish(job: Dictionary) -> void:
 		mmi.visibility_range_end_margin = 14.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		root.add_child(mmi)
+		if _pebbles_far.has(item):
+			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+			mmi.visibility_range_end = PEBBLE_NEAR
+			mmi.visibility_range_end_margin = 0.0
+			var few := MultiMesh.new()
+			few.transform_format = MultiMesh.TRANSFORM_3D
+			few.use_colors = true
+			few.mesh = _pebbles_far[item]
+			few.instance_count = mm.instance_count
+			for n in list.size():
+				few.set_instance_transform(n, list[n][0])
+				few.set_instance_color(n, list[n][1])
+			var away := MultiMeshInstance3D.new()
+			away.multimesh = few
+			away.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			away.visibility_range_begin = PEBBLE_NEAR
+			away.visibility_range_end = RADIUS - 6.0
+			root.add_child(away)
 		if item == Item.GRASS and _turf_far:
 			# The turf shader thins and sinks it, so no fades here.
 			mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
@@ -297,26 +319,23 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 		Item.MUSHROOM:
 			s = rng.randf_range(0.6, 1.4)
 		Item.PEBBLE:
-			s = rng.randf_range(0.5, 1.6)
-			col = Color8(_rock_byte(x, z, 0), _rock_byte(x, z, 1), _rock_byte(x, z, 2)).lightened(rng.randf_range(-0.1, 0.1))
-			if b == B.ASHEN:
-				col = Color(0.5, 0.47, 0.45).lightened(rng.randf_range(-0.08, 0.08))   # grey cinders, not black holes
-			elif b == B.BADLANDS:
-				col = col.lerp(Color(0.56, 0.44, 0.34), 0.6)   # weathered brown stones
-			basis = Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU))
-	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - (0.0 if item == Item.GRASS else 0.05), z))
-	if not items.has(item):
-		items[item] = []
-	items[item].append([xf, col])
+			# Mostly small, now and then a big one; the shader colours them.
+			s = 0.35 + 1.5 * pow(rng.randf(), 3.0)
+			basis = _basis_up(nrm) * Basis.from_euler(Vector3(rng.randf_range(-0.15, 0.15), rng.randf() * TAU, rng.randf_range(-0.15, 0.15)))
+			basis = basis * Basis.from_scale(Vector3(rng.randf_range(0.8, 1.25), rng.randf_range(0.75, 1.2), rng.randf_range(0.8, 1.25)))
+	var xf := Transform3D(basis.scaled(Vector3.ONE * s), Vector3(x, y - (0.0 if item in [Item.GRASS, Item.PEBBLE] else 0.05), z))
+	# Two sculpts a cell keep it to a couple of draws; neighbours use others.
+	var key := item
+	if item == Item.PEBBLE:
+		key += VARIANT * BeyondRocks.variant_for(b, posmod(floori(x / CELL) * 7 + floori(z / CELL) * 3, 1000) + rng.randi() % 2)
+	if not items.has(key):
+		items[key] = []
+	items[key].append([xf, col])
 
 
 func _ground_color(x: float, z: float) -> Color:
 	var i := _index(x, z) * 3
 	return Color8(gen.ground[i], gen.ground[i + 1], gen.ground[i + 2])
-
-
-func _rock_byte(x: float, z: float, c: int) -> int:
-	return gen.rock[_index(x, z) * 3 + c]
 
 
 func _index(x: float, z: float) -> int:
@@ -369,7 +388,14 @@ func _make_meshes() -> void:
 	_meshes[Item.FERN] = _fern(rng, plant)
 	_meshes[Item.REEDS] = _reeds(rng, plant)
 	_meshes[Item.MUSHROOM] = _mushrooms(rng, plant)
-	_meshes[Item.PEBBLE] = _pebble(stone)
+	if NatureMats.available():
+		stone = BeyondRocks.material("pebble")
+	for cut in BeyondRocks.Cut.size():
+		for k in BeyondRocks.PER_CUT:
+			var key: int = Item.PEBBLE + VARIANT * (cut * BeyondRocks.PER_CUT + k)
+			_meshes[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone)
+			_pebbles_far[key] = BeyondRocks.pebble(500 + cut * 10 + k, cut, stone, true)
+		await Pace.rest("ground cover meshes")
 	await Pace.rest("ground cover meshes")
 	if _art:
 		_meshes[Item.GRASS_TALL] = PlantMesh.ground_from(_meshes[Item.GRASS_TALL], false)
@@ -561,37 +587,5 @@ static func _mushrooms(rng: RandomNumberGenerator, mat: Material) -> ArrayMesh:
 				st.set_color(part[4]); st.set_normal(norms[i])
 				st.add_vertex(verts[i] + p + part[3])
 	var m := st.commit()
-	m.surface_set_material(0, mat)
-	return m
-
-
-static func _pebble(mat: Material) -> ArrayMesh:
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.22
-	sphere.height = 0.3
-	sphere.radial_segments = 7
-	sphere.rings = 4
-	var n := FastNoiseLite.new()
-	n.seed = BeyondWorldGen.SEED + 502
-	n.frequency = 3.0
-	var st := SurfaceTool.new()
-	st.create_from(sphere, 0)
-	st.deindex()
-	var arrays := st.commit_to_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var cols := PackedColorArray()
-	cols.resize(verts.size())
-	for i in verts.size():
-		var v := verts[i]
-		verts[i] = v * (1.0 + n.get_noise_3dv(v) * 0.35)
-		cols[i] = Color.WHITE
-	arrays[Mesh.ARRAY_VERTEX] = verts
-	arrays[Mesh.ARRAY_COLOR] = cols
-	arrays[Mesh.ARRAY_NORMAL] = null
-	arrays[Mesh.ARRAY_TANGENT] = null
-	var st2 := SurfaceTool.new()
-	st2.create_from_arrays(arrays)
-	st2.generate_normals()
-	var m := st2.commit()
 	m.surface_set_material(0, mat)
 	return m
