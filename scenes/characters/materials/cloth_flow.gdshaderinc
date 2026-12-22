@@ -9,7 +9,7 @@
 //   cloth_hem   xyz how the hem leans (it lags the upper part); w opening out
 //   cloth_body  xyz which way is up along the hips; w height of the floor
 //   cloth_hip/knee/ankle_l/r  leg joints. hip_l.w 1 = keep clear of the body,
-//               hip_r.w > 0 = astride something this thick (metres)
+//               hip_r.w > 0 = astride a mount with flanks this far out (metres)
 //   cloth_strap_a/b  a weapon on the back, from a to b: a.w half its width,
 //               b.w gap to keep. Cloaks pass under it. b.w < 0: the weapon is
 //               at the hip; cloth passes between it and the body.
@@ -60,6 +60,39 @@ vec3 cloth_leg(vec3 hip, vec3 knee, vec3 ankle, vec3 up, float d, out vec3 dir) 
 	b /= max(length(b), 1e-3);
 	dir = mix(a, b, smoothstep(la - 0.08, la + 0.08, d));
 	return a * min(d, la) + b * max(d - la, 0.0) + up * d;
+}
+
+// Where cloth `len` metres below the hips lies on a mount: over the back of the
+// saddle and the rump, or sliding off to one side and hanging down the flank. It
+// keeps its length, so it falls in folds instead of spreading out flat.
+//   ring  the cloth's place round the hips, level; to its direction, out
+//   wide  the mount's half width. N, T: out of the cloth and along it, there
+const float SADDLE_BACK = 0.24;   // the cantle, behind the hips
+vec3 cloth_ride(vec3 ring, vec3 to, vec3 right, vec3 back, vec3 up, float len, float wide, float t, out vec3 N, out vec3 T, out float fold) {
+	float sd = dot(to, right);
+	float hand = sd < 0.0 ? -1.0 : 1.0;
+	float off = abs(sd);
+	float on = max(dot(to, back), 0.0);
+	float shut = mix(1.0, min(0.20 / max(length(ring), 0.05), 1.0), smoothstep(0.0, 0.3, len));
+	ring *= shut;                                         // the flare goes into the folds
+	float aft = 0.34 * (1.0 - exp(-len * on / 0.34));     // bunched up behind the saddle
+	float down = len * off * 0.92;
+	float z = dot(ring, back) + aft;
+	float c = abs(dot(ring, right)) + down;
+	float a = min(c / wide, 1.42);
+	float tail = max(c - 1.42 * wide, 0.0);
+	float high = z - SADDLE_BACK;
+	float top = -0.095 + 0.150 * exp(-high * high * 34.0) * (1.0 - smoothstep(0.13, 0.30, c));
+	float y = top - wide * (1.0 - cos(a)) - tail * 0.98;
+	float lies = smoothstep(-0.02, 0.05, y + len);        // 0 = still falling from the hips
+	y = max(y, -len);
+	N = normalize(mix(to, right * hand * sin(a) + up * cos(a), lies));
+	T = normalize(mix(-up, back * on * exp(-len * on / 0.34) * 0.7 + (right * hand * cos(a) - up * sin(a)) * (off + 0.02), lies));
+	float turn = atan(sd, dot(to, back));
+	float deep = 0.034 * smoothstep(0.06, 0.55, len) * (0.12 + 0.88 * smoothstep(0.35, 0.9, off));
+	float wave = turn * 12.0 + sin(turn * 5.0 + 1.0) * 0.9 + sin(t * 1.7 + turn * 3.0) * 0.25;
+	fold = deep * 12.0 * cos(wave) / max(length(ring) + len * 0.45, 0.12);
+	return right * hand * (wide * sin(a) + tail * 0.15) + back * z + up * y + N * deep * (1.0 + sin(wave));
 }
 
 // kind: 0 loose (hair, tassels), 1 skirts and coats, 2 capes.
@@ -121,13 +154,6 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 		fr *= wr / sum;
 		vec3 lay = ml * fl + mr * fr;
 		ds += (dl + up) * fl + (dr + up) * fr;
-		if (cloth_hip_r.w > 0.0) {
-			// Astride: what hangs behind lies back along the mount.
-			float b = smoothstep(0.1, 0.8, dot(to, back));
-			lay += (back * 0.98 + up * 0.86) * max(dd - 0.06, 0.0) * b;
-			fl = max(fl, b);
-		}
-
 		// Blown inward it meets the body.
 		float inward = -dot(s, to);
 		if (inward > 0.0) {
@@ -137,23 +163,45 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 			ds += to * max(-dot(ds, to), 0.0) * (1.0 - keep / inward);
 		}
 		v += s * (1.0 - 0.6 * clamp(fl + fr, 0.0, 1.0)) + lay;
+		float gap = 0.006 + 0.10 * min(rest, 0.25) - (dot(n, to) < 0.0 ? 0.003 : 0.0);   // the lining stays inside
+		gap += kind > 1.5 ? 0.03 : 0.0;
+
+		// Astride: what hangs beside and behind lies over the mount.
+		float ride = 0.0;
+		vec3 ride_n = n;
+		vec3 outward = to;
+		if (cloth_hip_r.w > 0.0) {
+			ride = smoothstep(-0.30, 0.20, dot(to, back)) * smoothstep(-0.04, 0.10, d);
+			vec3 flat_to = to - up * dot(to, up);
+			flat_to /= max(length(flat_to), 1e-3);
+			vec3 N;
+			vec3 T;
+			float fold;
+			vec3 at = pc + cloth_ride(rel, flat_to, right, back, up, dd, cloth_hip_r.w, t, N, T, fold) + up * max(-d, 0.0);
+			vec3 lift = s * 0.55;
+			lift -= N * min(dot(lift, N), 0.0);           // wind and speed lift it, never press it in
+			at += lift * smoothstep(0.1, 0.6, dd) + N * (gap + 0.25 * min(rest, 0.35) * smoothstep(0.0, 0.2, dd) - (dot(n, to) < 0.0 ? 0.006 : 0.0));   // coat over skirt
+			v = mix(v, at, ride);
+			vec3 side_to = cross(up, flat_to);
+			vec3 side_n = cross(N, T);
+			ride_n = N * dot(n, flat_to) - T * dot(n, up) + side_n * dot(n, side_to) - side_n * fold * dot(n, flat_to);
+			outward = normalize(mix(to, N, ride));
+		}
 
 		// The belt stays put, unless a knee is drawn up against it (a roll).
 		float on = smoothstep(-0.07, 0.02, d);
 		float tuck = max(dot(cloth_knee_l.xyz - cloth_hip_l.xyz, up), dot(cloth_knee_r.xyz - cloth_hip_r.xyz, up));
 		on = max(on, smoothstep(-0.05, 0.1, tuck) * smoothstep(0.0, 0.004, free));
-		float gap = 0.006 + 0.10 * min(rest, 0.25) - (dot(n, to) < 0.0 ? 0.003 : 0.0);   // the lining stays inside
-		gap += kind > 1.5 ? 0.03 : 0.0;
 		if (kind > 1.5) {
-			v += cloth_clear(v, to, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false);
+			v += cloth_clear(v, outward, up, cloth_hip_l.xyz, cloth_hip_r.xyz, 0.125, 0.125, gap, false);
 		}
 
 		// Twice: a folded leg pushes cloth off the shin into the thigh.
 		for (int i = 0; i < 2; i++) {
-			v += cloth_clear(v, to, up, cloth_knee_l.xyz, cloth_ankle_l.xyz, 0.074, 0.062, gap, true) * on;
-			v += cloth_clear(v, to, up, cloth_knee_r.xyz, cloth_ankle_r.xyz, 0.074, 0.062, gap, true) * on;
-			v += cloth_clear(v, to, up, cloth_hip_l.xyz, cloth_knee_l.xyz, 0.098, 0.074, gap, false) * on;
-			v += cloth_clear(v, to, up, cloth_hip_r.xyz, cloth_knee_r.xyz, 0.098, 0.074, gap, false) * on;
+			v += cloth_clear(v, outward, up, cloth_knee_l.xyz, cloth_ankle_l.xyz, 0.074, 0.062, gap, true) * on;
+			v += cloth_clear(v, outward, up, cloth_knee_r.xyz, cloth_ankle_r.xyz, 0.074, 0.062, gap, true) * on;
+			v += cloth_clear(v, outward, up, cloth_hip_l.xyz, cloth_knee_l.xyz, 0.098, 0.074, gap, false) * on;
+			v += cloth_clear(v, outward, up, cloth_hip_r.xyz, cloth_knee_r.xyz, 0.098, 0.074, gap, false) * on;
 		}
 
 		// Astride: over the back and flanks of the mount.
@@ -163,7 +211,7 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 			q -= back * dot(q, back);
 			float l = length(q);
 			vec3 o = q - up * min(dot(q, up), 0.0);
-			v += o / max(length(o), 1e-3) * max(R - l, 0.0);
+			v += o / max(length(o), 1e-3) * max(R - l, 0.0) * (1.0 - ride);
 		}
 		// Under the weapon on the back.
 		if (cloth_strap_a.w > 0.0) {
@@ -188,6 +236,11 @@ void cloth_flow(inout vec3 v, inout vec3 n, float kind, float free, mat4 model, 
 		float high = (model * vec4(v, 1.0)).y - cloth_body.w - 0.015 - gap * 0.3;
 		if (high < 0.0) {
 			v -= vec3(model[0].y, model[1].y, model[2].y) * high;
+		}
+		if (ride > 0.0) {
+			vec3 bent = n + up * dot(ds, n) / max(1.0 - dot(ds, up), 0.35);
+			n = normalize(mix(normalize(bent), normalize(ride_n), ride));
+			return;
 		}
 	} else {
 		v += s;

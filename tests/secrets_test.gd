@@ -129,10 +129,10 @@ func _puzzles(secrets: Node, places: Array, scene: Node) -> void:
 					p._touch_rune(i)
 				ok(p.st.get("solved", false), "%s solved by touching every rune" % p.def.id)
 		if p._chest and p.def.form != "buried":
-			var before: int = scene.get_tree().get_nodes_in_group("loot_bags").size()
+			var before: int = _bags_near(p).size()
 			p._open_chest()
 			await process_frame
-			var bags := scene.get_tree().get_nodes_in_group("loot_bags")
+			var bags := _bags_near(p)
 			ok(bags.size() == before + 1, "%s cache drops a pack" % p.def.id)
 			if bags.size() > before:
 				var bag: LootBag = bags[bags.size() - 1]
@@ -141,5 +141,12 @@ func _puzzles(secrets: Node, places: Array, scene: Node) -> void:
 					ok(bag.items.any(func(e): return e.id == StringName(p.def.relic)), "%s gives its relic" % p.def.id)
 			p._open_chest()
 			await process_frame
-			ok(scene.get_tree().get_nodes_in_group("loot_bags").size() == bags.size(), "%s cache stays empty until restock" % p.def.id)
+			ok(_bags_near(p).size() == bags.size(), "%s cache stays empty until restock" % p.def.id)
 	ok(secrets.carried_sigils().size() == 6, "six sigils from the puzzles (%d)" % secrets.carried_sigils().size())
+
+
+## Loot bags round this place only: finds elsewhere in the land may still be
+## arriving a frame at a time while the test runs.
+func _bags_near(p: Node3D) -> Array:
+	return p.get_tree().get_nodes_in_group("loot_bags").filter(func(b: Node) -> bool:
+		return b is Node3D and b.is_inside_tree() and (b as Node3D).global_position.distance_to(p.global_position) < 40.0)

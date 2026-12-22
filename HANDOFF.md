@@ -3269,8 +3269,13 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   aloud). The throat strains 0.22 s before the blow, the blow sounds on the strike. `CHORUS` keeps packs from
   shouting in unison. Sounds follow the body, pan, dull and fade (small: gone by ~45 m; bosses carry 120 m).
   Test: `tests/mob_sounds_test.gd` (every monster and attack has a recording; levels per ear by distance).
-- `mount_sounds.gd`: footfalls from MountRig's leg phase on the ground `Footsteps` reports,
-  hooves for horses and rams, wingbeats, snorts and calls.
+- `mount_sounds.gd`: footfalls from MountRig's legs (`mount_gait.gd` `offset()` says when each lands) on
+  the ground `Footsteps` reports. Dec 22, Noah: no "bones hit by a stick". The computer-made hoof tick is
+  gone; `audio/foley/hooves/` holds recorded `hoof`, `hoof_hard` (stone; highs cut or it knocks), `paw`
+  and `claw`, built by `tools/sfx/steps/build.py`, with the ground's own step quietly under the forefeet
+  (none on stone). Snorts and neighs are recordings too (`audio/mobs/snort_idle_*`, `horse_call_*`).
+  Sculpted mounts now trot between walk and gallop (`_trot`), with strides that grow with speed: before,
+  15 footfalls a second at riding pace. Check: `tests/mount_sounds_test.gd` (15 s; `--log=` writes a ride down).
 - `wildlife.gd`: ground flocks that startle, soaring birds, butterflies, songs per region and
   time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
 - Nobody has listened to these (or the recorded monster sounds) by ear yet; they were only measured (pitch, level, brightness).
@@ -3733,6 +3738,13 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - The dead lie on the ground they fell on: `GroundRest` (`scripts/combat/ground_rest.gd`) fits a plane under the body, tilts it, lets it slide on
   steep ground and stop at obstacles; made by `Mob._die` and `Combatant._on_died`, and `LootBag.follow` keeps the loot and ring with it. Checks:
   `tests/rest_test.gd` (every monster, 0-50 degrees), pictures on real slopes: `tests/rest_shots.gd`. Left: the Rootwarden dies propped on its long arms.
+- People at a distance (Dec 22): `VrmBody._parse` gives every .vrm levels of detail while it loads, `_mark_suit` keeps them (`_lods_of`); past `INK_FAR` the
+  thin ink goes, past `FACE_FAR` a four-surface face without shapes takes over, and one skin surface (`FaceShade`) throws the face's shadow. A townsperson at
+  20 m went from 135,000-265,000 triangles (shadows counted) to 43,000-83,000, at 50 m from 114,000-248,000 to 16,000-31,000. After running men_hair.gd run
+  `tools/sculpt/people_lods.gd`. Weights of everything: `tests/cost_list.gd`; near-to-far pictures and counts: `tests/people_far_shots.gd`.
+- Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
+  keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
+  `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.

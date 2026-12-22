@@ -1,7 +1,7 @@
 extends RefCounted
 ## Footsteps: step(surface), real recordings for every kind of ground.
 ## And small sounds made in code, once, on a worker thread: a heartbeat, rain,
-## wind, thunder, hooves, wings.
+## wind, thunder, wings.
 ## Real recordings win: res://audio/foley/<name>.ogg or .wav.
 ## Preload it: const Foley := preload("res://scripts/polish/foley.gd")
 
@@ -17,6 +17,9 @@ const GROUND := {
 	"bone": -2.5, "metal": -2.0, "water": -2.0,
 }
 
+## What a mount adds to any ground (audio/foley/hooves), as loud as the steps.
+const FEET := ["hoof", "hoof_hard", "paw", "claw"]
+
 static var _cache: Dictionary = {}
 static var _mutex := Mutex.new()
 static var _task := -1
@@ -30,8 +33,10 @@ static func warm() -> void:
 	_task = WorkerThreadPool.add_task(func() -> void:
 		for g: String in GROUND:
 			_steps(g)
-		for n: String in ["heart", "rain", "wind", "thunder_0", "thunder_1", "bell", "hoof", "wing"]:
-			stream(n))
+		for n: String in ["heart", "rain", "wind", "thunder_0", "thunder_1", "bell", "wing"]:
+			stream(n)
+		for f: String in FEET:
+			_steps(f))
 
 
 static func finish() -> void:
@@ -48,7 +53,7 @@ static func finish() -> void:
 ## The next footfall on a surface. Goes through all its takes in a new order
 ## each round, so none is heard twice in a row.
 static func step(surface: String) -> AudioStream:
-	var takes := _steps(surface if GROUND.has(surface) else "dirt")
+	var takes := _steps(surface if GROUND.has(surface) or surface in FEET else "dirt")
 	if takes.is_empty():
 		return null
 	var left: Array = _left.get(surface, [])
@@ -71,7 +76,7 @@ static func _steps(surface: String) -> Array:
 	if got != null:
 		return got
 	var list := []
-	var path := WATER if surface == "water" else "res://audio/foley/steps/" + surface + "_%d.ogg"
+	var path := WATER if surface == "water" else "res://audio/foley/%s/" % ("hooves" if surface in FEET else "steps") + surface + "_%d.ogg"
 	while ResourceLoader.exists(path % list.size()):
 		list.append(load(path % list.size()))
 	_mutex.lock()
@@ -111,7 +116,6 @@ static func _make(name: String) -> AudioStreamWAV:
 	match name:
 		"heart": return _heart()
 		"bell": return _bell()
-		"hoof": return _hoof(rng)
 		"wing": return _wing(rng)
 		"rain": return _loop(rng, 5.0, 900.0, 7500.0, 0.0, 420)
 		"wind": return _loop(rng, 9.0, 130.0, 620.0, 0.75, 0)
@@ -126,20 +130,6 @@ static func _heart() -> AudioStreamWAV:
 			var t := float(i) / RATE - float(beat[0])
 			out[i] += sin(TAU * float(beat[2]) * t * (1.0 + 0.4 * exp(-t * 30.0))) * exp(-t * 18.0) * minf(t * 200.0, 1.0) * float(beat[1])
 	return _wav(out, 0.9, false)
-
-
-## A hollow knock: the shoe, then the hoof behind it.
-static func _hoof(rng: RandomNumberGenerator) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	out.resize(int(0.12 * RATE))
-	for part: Array in [[1180.0, 0.8, 75.0, 0.0], [760.0, 1.0, 55.0, 0.003], [2350.0, 0.3, 130.0, 0.0], [310.0, 0.6, 40.0, 0.004]]:
-		for i in out.size():
-			var t := float(i) / RATE - float(part[3])
-			if t > 0.0:
-				out[i] += sin(TAU * float(part[0]) * t) * exp(-t * float(part[2])) * float(part[1])
-	for i in 90:
-		out[i] += rng.randf_range(-0.6, 0.6) * (1.0 - i / 90.0)
-	return _wav(out, 0.7, false)
 
 
 ## One beat of a big wing: air pushed down, then let go.

@@ -219,6 +219,7 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.rockfall = false
 	w.ambience = false
 	w.scene_fog = true
+	w.process_priority = 110           # reads the air after BeyondAtmosphere (100) has given it the region's colour
 	# Face toward -Z (north, into the land).
 	w.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, lo, z0))
 	beyond.add_child(w)
@@ -320,13 +321,14 @@ func sync_with_scene() -> void:
 	var fog := env.fog_light_color
 	var lum := fog.r * 0.3 + fog.g * 0.59 + fog.b * 0.11
 	var k := clampf(lum / 0.75, 0.06, 1.3)
+	var air := [Color.BLACK, Color.BLACK, 0.0]
 	var haze := DAY_HAZE.lerp(fog * 0.6, 0.35) * k
 	if scene_fog:
-		# a shade darker than the air round it, and never quite lost in it: it looms
-		haze = fog * env.fog_light_energy * 0.62
-		# whatever tints the air, by night the Wall stays darker than the sky
-		var top := lerpf(1.0, 0.11, WorldTime.night_amount())
-		haze *= minf(1.0, top / maxf(haze.get_luminance(), 0.001))
+		# The same air as on the mountains before it, only a little thinner: it looms.
+		haze = fog * env.fog_light_energy
+		var sky := env.sky.sky_material as ShaderMaterial if env.sky else null
+		if sky and sky.get_shader_parameter("horizon_color") is Color and sky.get_shader_parameter("zenith_color") is Color:
+			air = [sky.get_shader_parameter("horizon_color"), sky.get_shader_parameter("zenith_color"), env.fog_aerial_perspective]
 	if not is_instance_valid(_sun):
 		var suns := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
 		_sun = suns[0] if suns else null
@@ -353,13 +355,16 @@ func sync_with_scene() -> void:
 			if scene_fog:
 				m.set_shader_parameter("haze_density", env.fog_density * 0.6)
 				m.set_shader_parameter("haze_height_boost", 0.0)
-				m.set_shader_parameter("haze_max", 0.78)
+				m.set_shader_parameter("haze_max", 0.8)
+				m.set_shader_parameter("air_horizon", air[0])
+				m.set_shader_parameter("air_zenith", air[1])
+				m.set_shader_parameter("air_share", air[2])
 	if _mist_mat:
 		_mist_mat.set_shader_parameter("cloud_color", Color(0.55, 0.57, 0.62) * k)
 		_mist_mat.set_shader_parameter("lit_color", Color(0.75, 0.76, 0.8) * k)
 		_mist_mat.set_shader_parameter("haze_color", haze)
 	if _storm:
-		(_storm as WallStorm).set_light(_sun, fog, haze.lerp(fog, 0.4) if scene_fog else haze, env.fog_density * 0.7 if scene_fog else 0.00035, 0.8 if scene_fog else 0.6)
+		(_storm as WallStorm).set_light(_sun, fog, haze, env.fog_density * 0.75 if scene_fog else 0.00035, 0.9 if scene_fog else 0.6, air)
 
 
 func _add_face() -> void:

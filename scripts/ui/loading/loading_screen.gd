@@ -140,23 +140,23 @@ func _ready() -> void:
 	_start_warm()
 	_prepare_next()
 	_warm_curtain()
+	_warm_shaders()
 
 
 func _start_warm() -> void:
-	if _warm != null or not _kept.is_empty():
+	if _warm != null or _scripts_ready:
 		return
 	_warm = Thread.new()
 	_warm.start(func() -> Array:
 		var out := _compile_scripts()
-		_scripts_ready = true
-		# Then every shader: loading one sets the GPU compiling it in the
-		# background (on a fresh shader cache that is most of a first trip's
-		# stutter). Trips don't wait for this part.
-		out.append_array(_shaders())
 		(load("res://scripts/vista/cliff_vista.gd") as GDScript).call("warm")
+		_scripts_ready = true
 		for f in ResourceLoader.list_directory("res://models/people/"):   # bodies, clothes, armour
 			if f.ends_with(".res"):
 				out.append(load("res://models/people/" + f))
+		for f in ResourceLoader.list_directory("res://art/items/weapons/"):   # baked weapon shapes (loot beyond)
+			if f.ends_with(".res"):
+				out.append(load("res://art/items/weapons/" + f))
 		return out, Thread.PRIORITY_LOW)
 
 
@@ -170,15 +170,32 @@ func _exit_tree() -> void:
 		_prep_job = -1
 
 
-static func _shaders(dir := "res://") -> Array:
+static func _shader_paths(dir := "res://") -> Array:
 	var out: Array = []
 	for f in ResourceLoader.list_directory(dir):
 		if f.ends_with("/"):
 			if not (f.begins_with(".") or (dir == "res://" and f in ["addons/", "tests/", "tools/"])):
-				out.append_array(_shaders(dir + f))
+				out.append_array(_shader_paths(dir + f))
 		elif f.ends_with(".gdshader"):
-			out.append(load(dir + f))
+			out.append(dir + f)
 	return out
+
+
+## Every shader in the game, a few a frame on the title (and after): loading
+## one sets the GPU compiling it in the background, so a place that uses it
+## later doesn't stop to compile (on a fresh shader cache that was most of a
+## first trip's stutter). Loading is quick; the compiling happens elsewhere.
+## On the main thread on purpose: a thread doing this held up quitting.
+func _warm_shaders() -> void:
+	var tree := get_tree()
+	var todo := _shader_paths()
+	while not todo.is_empty():
+		await tree.process_frame
+		var t := Time.get_ticks_usec()
+		while not todo.is_empty() and Time.get_ticks_usec() - t < 2000:
+			var sh: Resource = load(todo.pop_back())
+			if sh:
+				_kept.append(sh)
 
 
 ## Picks the next trip's vignette now and reads its painting in the background,
@@ -318,7 +335,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 
 	# Scripts that scenes only ask for once they are running: compiled here, on a
 	# thread, and kept, so nothing has to compile in the middle of a frame.
-	if _kept.is_empty():
+	if not _scripts_ready:
 		_start_warm()
 		while _warm and _warm.is_alive() and not _scripts_ready:
 			await tree.process_frame
@@ -474,7 +491,7 @@ static func _small(n: Node) -> bool:
 
 func _process(delta: float) -> void:
 	if _warm and not _warm.is_alive():
-		_kept = _warm.wait_to_finish()
+		_kept.append_array(_warm.wait_to_finish())
 		_warm = null
 	if _curtain == null:
 		return
