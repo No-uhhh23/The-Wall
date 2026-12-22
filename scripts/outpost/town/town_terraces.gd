@@ -17,6 +17,8 @@ const STAIR_W := 3.4
 const STAIR_SLOPE := 0.55   # ~29 degrees: everyone can walk it
 const VIEW := 260.0
 const CLEAR := 1.5          # from the middle of a wall to the edge of a street
+const NEAR := 42.0
+const NEAR_CHUNK := 20.0
 const SCRAP := 4            # fewer corners than this between two openings: no wall
 const JOINT := 0.07         # how deep the joints between the facing stones are
 
@@ -29,6 +31,7 @@ var in_street: Callable      # (Vector2, float) -> bool: on a street or a house'
 var in_house: Callable       # (Vector2, float) -> bool: inside the walls of a house
 var stairs: Array = []       # {top: Vector3, foot: Vector3}
 var _tms := {}
+var _close := {}
 var _faces := {}
 var _left_out := false       # what is being built is not wanted: see _wall_line
 var _waste := TownMesh.new()
@@ -63,6 +66,12 @@ func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
 		if mi:
 			mi.visibility_range_end = VIEW
 		await Pace.rest("terraces: commit")
+	for key in _close:
+		var mi: MeshInstance3D = (_close[key] as TownMesh).commit(root, "Stones_%d_%d" % [key.x, key.y])
+		if mi:
+			mi.visibility_range_end = NEAR
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		await Pace.rest("terraces: stones")
 	return stairs
 
 
@@ -73,6 +82,17 @@ func _tm(p: Vector3) -> TownMesh:
 	if not _tms.has(key):
 		_tms[key] = TownMesh.new()
 	return _tms[key]
+
+
+## The single stones: drawn only up close, in small chunks, and without shadows of
+## their own. From further off the wall behind them, with its painted joints, is enough.
+func _near(p: Vector3) -> TownMesh:
+	if _left_out:
+		return _waste
+	var key := Vector2i(floori(p.x / NEAR_CHUNK), floori(p.z / NEAR_CHUNK))
+	if not _close.has(key):
+		_close[key] = TownMesh.new()
+	return _close[key]
 
 
 func _solid(p: Vector3, quad: Array) -> void:
@@ -210,6 +230,7 @@ func _out3(A: Dictionary) -> Vector3:
 
 func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var tm := _tm(_v3(A.p, 0))
+	var close := _near(_v3(A.p, 0))
 	var oa := _out3(A)
 	var ob := _out3(B)
 	var a := _v3(A.p, 0)
@@ -226,8 +247,8 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var uv := [Vector2(run, ba), Vector2(run + len2, bb), Vector2(run + len2, tb - 0.3), Vector2(run, ta - 0.3)]
 	# earth and small stuff between the stones, set back; then the stones
 	var back := [-oa * JOINT, -ob * JOINT]
-	tm.quad(f0 + back[0], f1 + back[1], f2 + back[1], f3 + back[0], "ancient_bed", uv, [oa, ob, ob, oa])
-	_facing(tm, f0 + Vector3(0, 0.55, 0), f1 + Vector3(0, 0.55, 0), f2, f3, (oa + ob).normalized())
+	tm.quad(f0 + back[0], f1 + back[1], f2 + back[1], f3 + back[0], "ancient", uv, [oa, ob, ob, oa])
+	_facing(close, f0 + Vector3(0, 0.55, 0), f1 + Vector3(0, 0.55, 0), f2, f3, (oa + ob).normalized())
 	# coping course: a lip over the face and the walkable top
 	var lip := 0.04
 	# the lip itself is real coping stones, each a little out of line
@@ -235,8 +256,8 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var cut := rng.randf_range(0.38, 0.62) if len2 > 1.5 else 1.0
 	for part in ([[0.0, cut], [cut, 1.0]] if cut < 1.0 else [[0.0, 1.0]]):
 		var at := f3.lerp(f2, (part[0] + part[1]) * 0.5) + (oa + ob).normalized() * (-0.13 + rng.randf_range(-0.03, 0.04)) + Vector3(0, 0.16 + rng.randf_range(-0.015, 0.02), 0)
-		Stones.block(tm, at, Vector3(along.length() * (part[1] - part[0]) - 0.015, 0.32, 0.55), "ancient_cut",
-			Vector3(0, rad_to_deg(atan2(-along.z, along.x)), rad_to_deg(atan2(along.y, Vector2(along.x, along.z).length()))), 4)
+		Stones.block(close, at, Vector3(along.length() * (part[1] - part[0]) - 0.015, 0.32, 0.55), "ancient_cut",
+			Vector3(0, rad_to_deg(atan2(-along.z, along.x)), rad_to_deg(atan2(along.y, Vector2(along.x, along.z).length()))), 3)
 	var c0 := a + oa * (HALF_T + lip) + Vector3(0, ta - 0.3, 0)
 	var c1 := b + ob * (HALF_T + lip) + Vector3(0, tb - 0.3, 0)
 	var c2 := c1 + Vector3(0, 0.3, 0)
