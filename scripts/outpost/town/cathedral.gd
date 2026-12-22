@@ -15,7 +15,6 @@ const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
 const Great := preload("res://scripts/outpost/town/great_rooms.gd")
-const Figures := preload("res://scripts/secrets/secret_shapes.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 const OUT := 7.9            # outer face of the aisle walls
@@ -111,7 +110,7 @@ static func _face(tm: TownMesh, x0: float, x1: float, y0: float, y1: float, hole
 
 
 ## The stone between two outlines at two depths: a splay, a step, a soffit.
-static func _band(tm: TownMesh, a: PackedVector2Array, za: float, b: PackedVector2Array, zb: float, mat: String, sill := true) -> void:
+static func _band(tm: TownMesh, a: PackedVector2Array, za: float, b: PackedVector2Array, zb: float, mat: String, sill := true, arched := false) -> void:
 	var mid := Vector2.ZERO
 	for p in a:
 		mid += p
@@ -134,7 +133,7 @@ static func _band(tm: TownMesh, a: PackedVector2Array, za: float, b: PackedVecto
 			n = -n
 		var step := p0.distance_to(p1)
 		var deep := p0.distance_to(q0)
-		tm.quad(p0, p1, q1, q0, mat, [Vector2(dist, 0), Vector2(dist + step, 0), Vector2(dist + step, deep), Vector2(dist, deep)], [n, n, n, n])
+		tm.quad(p0, p1, q1, q0, mat, [Vector2(0, dist), Vector2(0, dist + step), Vector2(deep, dist + step), Vector2(deep, dist)] if arched else [Vector2(dist, 0), Vector2(dist + step, 0), Vector2(dist + step, deep), Vector2(dist, deep)], [n, n, n, n])
 		dist += step
 
 
@@ -519,7 +518,7 @@ static func _tower(b, s: float) -> void:
 			_roll(tm, _outline(niche, 0.09), 0.02, 0.09, TRIM, 6)
 			_zigzag(fine, niche, 0.28, 0.03, TRIM, 13)
 			fine.push(Transform3D(Basis(Vector3.UP, 0.12 * s), Vector3(0, 7.72, -0.28)))
-			Figures.watcher(fine, 2.55, "ancient_statue", "ancient_dark", s < 0.0, 11 + int(s))
+			_saint(fine, 2.55, "minster_statue_old", s < 0.0)
 			fine.pop()
 		else:
 			for sx: float in [-1.0, 1.0]:
@@ -675,13 +674,31 @@ static func _west_front(b) -> void:
 			_zigzag(tm, g, -0.09, z1 + 0.09, TRIM, 15, 0.07, 0.05)
 	# the stone over the door, and the sun that has shone on it longest
 	tm.box(Vector3(0, 3.9, 11.92), Vector3(2.9, 0.86, 0.3), TRIM, Vector3.ZERO, false)
-	sun(fine, Vector3(0, 3.78, 12.09), 0.2, TRIM)
+	var head := [0.0, 1.27, 2.35, 2.44, 0.93]
+	_face(tm, -1.36, 1.36, 2.4, 4.3, head, 12.15, 1.0, TRIM)
+	_band(tm, _outline(head), 12.15, _outline(head), 12.05, TRIM, false)
+	_roll(tm, _outline(head, 0.03), 12.15, 0.035, TRIM, 6, false)
+	sun(fine, Vector3(0, 3.74, 12.16), 0.15, TRIM)
+	for s: float in [-1.0, 1.0]:      # the road to it, winding up from either side
+		fine.tube(range(12).map(func(k: int) -> Vector3:
+			var t := k / 11.0
+			return Vector3(s * lerpf(1.02, 0.3, t), lerpf(3.1, 3.66, t) + 0.05 * sin(t * 12.0), 12.155)), range(12).map(func(k: int) -> float: return lerpf(0.032, 0.014, k / 11.0)), TRIM, 5)
 	_roll(tm, _outline(PORTAL_OUT, 0.1), lead + 0.03, 0.09, TRIM, 7)
 	_zigzag(fine, PORTAL_OUT, 0.21, lead + 0.03, TRIM, 21, 0.065, 0.05)
 	sun(fine, Vector3(0, 6.35, lead + 0.05), 0.42, TRIM)
 	# steps worn down in the middle
-	J.beam(tm, Vector3(-2.3, 0.0, lead + 0.24), Vector3(2.3, 0.0, lead + 0.24), 0.75, 0.14, "ancient_smooth", 3, {"arris": 0.04, "rough": 0.02, "bow": Vector3(0, -0.03, 0)})
-	tm.box(Vector3(0, -0.06, 12.7), Vector3(4.4, 0.22, 1.2), "ancient_smooth", Vector3.ZERO, false)
+	var laid := J.dice(51)
+	for row in 3:
+		var edge: float = [2.45, 1.9, 1.5][row]
+		var x0 := -edge
+		for q in 3:
+			var wide: float = edge * 2.0 * [0.3, 0.42, 0.28][(q + row) % 3]
+			var z: float = [lead + 0.27, lead - 0.18, lead - 0.62][row]
+			var deep: float = [0.3, 0.215, 0.225][row]
+			var out: float = laid.randf_range(-0.05, 0.05) if row == 0 else 0.0
+			J.slab(tm, PackedVector2Array([Vector2(x0 + 0.01, z - deep), Vector2(x0 + wide - 0.01, z - deep), Vector2(x0 + wide - 0.012, z + deep + out), Vector2(x0 + wide * 0.5, z + deep + out + 0.03), Vector2(x0 + 0.012, z + deep + out)]),
+				-0.35, [0.075, 0.07, 0.066][row] + laid.randf_range(-0.008, 0.006), "minster_step", 30 + row * 3 + q, 0.03)
+			x0 += wide
 	_solid(tm, Vector3(0, -0.05, 12.75), Vector3(4.6, 0.2, 1.7), "ancient_smooth")
 	# the wall between the towers and the great round window
 	_face(tm, -x, x, 5.2, 7.9, [], FRONT, 1.0, STONE)
@@ -825,7 +842,7 @@ static func _walls_within(b) -> void:
 			var w: Array = win.duplicate()
 			w[0] = -shift
 			_face(tm, -2, 2, 0.0, SPRING + AISLE_RISE + 0.1, w, -0.6, -1.0, WITHIN, 0.26)
-			_band(tm, _outline(w), -0.32, _outline(w, 0.26), -0.6, RIB)
+			_band(tm, _outline(w), -0.32, _outline(w, 0.26), -0.6, WITHIN, true, true)
 			_glass(tm, w, -0.34, -1.0, glass)
 			_tracery(tm, w, -0.38, RIB, 0.045)
 			_roll(tm, _outline(w, 0.31), -0.62, 0.05, RIB, 5)
@@ -838,7 +855,7 @@ static func _walls_within(b) -> void:
 			tm.push_at(Vector3(s * NAVE, 0, zc), -s * 90.0)
 			_face(tm, -2, 2, SPRING, 6.55, arch, 0.0, 1.0, WITHIN)
 			_face(tm, -2, 2, SPRING, 6.3, arch, -0.8, -1.0, WITHIN)
-			_band(tm, _outline(arch), 0.0, _outline(arch), -0.8, RIB, false)
+			_band(tm, _outline(arch), 0.0, _outline(arch), -0.8, WITHIN, false, true)
 			_roll(tm, _outline(arch, 0.07), 0.03, 0.08, RIB, 6, false)
 			_zigzag(tm, arch, 0.27, 0.03, RIB, 13, 0.08, 0.05)
 			_roll(tm, _outline(arch, 0.07), -0.83, 0.07, RIB, 5, false)
@@ -919,18 +936,22 @@ static func _drum(tm: TownMesh, p: Vector3, cut: int, solid: bool) -> void:
 		J.turned(t, Vector3.ZERO, [Vector2(0.74, 0), Vector2(0.74, 0.16), Vector2(0.68, 0.2), Vector2(0.62, 0.22), Vector2(0.64, 0.29), Vector2(0.58, 0.35), Vector2(0.5, 0.37), Vector2(0.52, 0.42), Vector2(r, 0.46)], 20, RIB)
 		var high := 2.92
 		var at := func(turn: float, up: float, out := 0.0) -> Vector3:
-			return Vector3(cos(turn * TAU) * (r + out), 0.46 + up * high, sin(turn * TAU) * (r + out))
+			return Vector3(cos(turn * TAU) * (r + out - 0.024), 0.46 + up * high, sin(turn * TAU) * (r + out - 0.024))      # (sunk, so it grows out of the drum)
 		var cord := func(path: Array, thick: float) -> void:
 			# rubbed down where shoulders pass
-			t.tube(path, path.map(func(q: Vector3) -> float: return thick * (0.72 + 0.28 * smoothstep(0.9, 1.7, q.y))), RIB, 4)
-		J.turned(t, Vector3(0, 0.46, 0), [Vector2(r, 0), Vector2(r * 0.985, high * 0.5), Vector2(r, high)], 24, RIB)
+			t.tube(path, path.map(func(q: Vector3) -> float: return thick * (0.72 + 0.28 * smoothstep(0.9, 1.7, q.y))), WITHIN + "_cut", 5)
+		var y := 0.46
+		for q in 4:      # four stones high, their joints a finger wide
+			var tall: float = high * [0.27, 0.22, 0.28, 0.23][(q + cut) % 4]
+			J.turned(t, Vector3(0, y, 0), [Vector2(r - 0.03, 0), Vector2(r, 0.022), Vector2(r, tall - 0.022), Vector2(r - 0.03, tall)], 24, WITHIN + "_cut", 50.0 + 100.0 * (q + cut * 5))
+			y += tall
 		match cut:
 			0:      # cords winding up it
 				for q in 6:
 					cord.call(range(12).map(func(k: int) -> Vector3: return at.call(q / 6.0 + k / 11.0 * 0.62, k / 11.0)), 0.062)
 			1:      # chevrons
 				for q in 7:
-					cord.call(range(25).map(func(k: int) -> Vector3: return at.call(k / 24.0, (q + 0.35 + (0.42 if k % 2 else 0.0)) / 7.4, 0.01)), 0.05)
+					cord.call(range(25).map(func(k: int) -> Vector3: return at.call(k / 24.0, (q + 0.35 + (0.42 if k % 2 else 0.0)) / 7.4, 0.002)), 0.05)
 			2:      # lozenges
 				for way: float in [-1.0, 1.0]:
 					for q in 5:
@@ -940,7 +961,7 @@ static func _drum(tm: TownMesh, p: Vector3, cut: int, solid: bool) -> void:
 					cord.call([at.call(q / 16.0, 0.0), at.call(q / 16.0, 0.35, -0.004), at.call(q / 16.0, 1.0)], 0.074)
 		# a cushion of stone from round to square
 		J.turned(t, Vector3(0, 0.46 + high, 0), [Vector2(r, 0), Vector2(r + 0.05, 0.03), Vector2(r + 0.05, 0.07), Vector2(r, 0.1)], 20, RIB)
-		J.sheet(t, 24, 5, RIB, Vector3.LEFT, Vector2(3.4, 0.5), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 24, 5, WITHIN + "_cut", Vector3.LEFT, Vector2(3.4, 0.5), func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var k := pow(v, 0.7)
 			var c := cos(a)
@@ -948,7 +969,7 @@ static func _drum(tm: TownMesh, p: Vector3, cut: int, solid: bool) -> void:
 			var square := 0.56 / maxf(absf(c), absf(s))
 			var q := lerpf(r, minf(square, 0.74), k)
 			return Vector3(c * q, 0.46 + high + 0.1 + v * 0.44, s * q))
-		J.beam(t, Vector3(-0.62, 4.03, 0), Vector3(0.62, 4.03, 0), 1.24, 0.2, RIB, 5 + cut, {"arris": 0.03}))
+		J.beam(t, Vector3(-0.62, 4.03, 0), Vector3(0.62, 4.03, 0), 1.24, 0.2, WITHIN + "_cut", 5 + cut, {"arris": 0.03}))
 	if solid:
 		var s := CylinderShape3D.new()
 		s.radius = 0.55
@@ -1157,7 +1178,7 @@ static func _choir(b) -> void:
 		tm.push(Transform3D(Basis(Vector3.UP, -sx * 0.7), at))
 		J.turned(tm, Vector3.ZERO, [Vector2(0.62, 0), Vector2(0.62, 0.16), Vector2(0.52, 0.22), Vector2(0.48, 0.5), Vector2(0.58, 0.58), Vector2(0.58, 0.68), Vector2(0, 0.68)], 8, RIB)
 		tm.push(Transform3D(Basis(), Vector3(0, 0.68, 0)))
-		Figures.watcher(tm, 2.5, "minster_statue", "ancient_dark", sx > 0.0, 31 + int(sx))
+		_saint(tm, 2.5, "minster_statue", sx > 0.0)
 		tm.pop()
 		tm.pop()
 		_solid(tm, at + Vector3(0, 1.3, 0), Vector3(1.0, 2.6, 1.0), RIB)
@@ -1210,6 +1231,55 @@ static func _furnish(b) -> void:
 	for k in [1, 4]:
 		for s: float in [-1.0, 1.0]:
 			_banner(tm, Vector3(s * (NAVE - 0.2), 8.55, Z0 - BAY * k), s, k + int(s))
+
+
+## One who walked the road, in a hooded cloak that falls in deep folds. h high, feet at the
+## origin, looks along +Z; holds a sword point down, or a lantern before the breast.
+static func _saint(tm: TownMesh, h: float, mat: String, sword: bool) -> void:
+	var k := h / 2.5
+	tm.push(Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO))
+	# robe and cloak in one: narrow at the shoulders, folds opening toward the hem
+	J.sheet(tm, 54, 11, mat, Vector3.LEFT, Vector2(2.6, 1.9), func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var fold := (0.6 * sin(a * 9.0 + 0.8 * sin(v * 3.0)) + 0.4 * sin(a * 14.0 + 1.0)) * 0.11 * smoothstep(0.95, 0.3, v)
+		var r := lerpf(0.43, 0.27, smoothstep(0.0, 0.6, v)) + 0.09 * smoothstep(0.55, 0.88, v) - 0.24 * smoothstep(0.88, 1.0, v) + fold
+		return Vector3(cos(a) * r * 1.08, v * 1.98, sin(a) * r * 0.78))
+	# the hood, open in front, its edge standing clear of the face
+	J.sheet(tm, 18, 8, mat, Vector3.BACK, Vector2(0.9, 0.6), func(u: float, v: float) -> Vector3:
+		var a := lerpf(-1.15, PI + 1.15, u)
+		var w := v * PI * 0.5
+		var low := minf(sin(a), 0.0)      # its sides run down onto the shoulders
+		var x := signf(cos(a)) * (absf(cos(a)) if low == 0.0 else 1.0 - low * 0.28) * 0.21
+		return Vector3(x * cos(w), 2.12 + maxf(sin(a), 0.0) * 0.3 * cos(w) + low * 0.3, 0.17 + low * 0.03 - sin(w) * 0.36), true)
+	# a worn face: brow, nose, cheeks, mouth, a beard on the one with the sword
+	var f := Vector3(0, 2.15, 0.035)
+	tm.blob(f, Vector3(0.125, 0.17, 0.12), mat, 12, 9)
+	tm.tube([f + Vector3(-0.085, 0.035, 0.085), f + Vector3(-0.035, 0.055, 0.118), f + Vector3(0.035, 0.055, 0.118), f + Vector3(0.085, 0.035, 0.085)], [0.014, 0.021, 0.021, 0.014], mat, 5)
+	tm.tube([f + Vector3(0, 0.05, 0.115), f + Vector3(0, 0.0, 0.142), f + Vector3(0, -0.035, 0.15), f + Vector3(0, -0.045, 0.11)], [0.013, 0.018, 0.024, 0.012], mat, 6)
+	for s: float in [-1.0, 1.0]:
+		tm.blob(f + Vector3(s * 0.046, 0.017, 0.104), Vector3(0.02, 0.009, 0.01), "ancient_dark", 7, 4)
+		tm.blob(f + Vector3(s * 0.055, -0.04, 0.085), Vector3(0.035, 0.032, 0.03), mat, 7, 5)
+	tm.tube([f + Vector3(-0.036, -0.082, 0.1), f + Vector3(0, -0.078, 0.112), f + Vector3(0.036, -0.082, 0.1)], [0.008, 0.013, 0.008], mat, 5)
+	if sword:
+		for q in 7:
+			var x := (q - 3) * 0.028
+			tm.tube([f + Vector3(x, -0.1, 0.085), f + Vector3(x * 1.1, -0.2, 0.12), f + Vector3(x * 0.5, -0.32 + absf(x), 0.13)], [0.024, 0.026, 0.008], mat, 5)
+	# sleeves hang from the wrists; hands meet on the hilt or under the lantern
+	var grip := Vector3(0, 1.36, 0.42) if sword else Vector3(0, 1.45, 0.4)
+	for s: float in [-1.0, 1.0]:
+		tm.tube([Vector3(s * 0.31, 1.78, 0.0), Vector3(s * 0.4, 1.42, 0.08), Vector3(s * 0.23, 1.34, 0.28), grip + Vector3(s * 0.1, 0.0, -0.03)], [0.12, 0.125, 0.115, 0.095], mat, 9)
+		tm.tube([Vector3(s * 0.33, 1.36, 0.14), Vector3(s * 0.27, 1.1, 0.24), Vector3(s * 0.22, 0.86, 0.28)], [0.1, 0.075, 0.012], mat, 6)
+		tm.blob(grip + Vector3(s * 0.05, 0.0, 0.0), Vector3(0.06, 0.045, 0.05), mat, 8, 5)
+		for q in 4:
+			tm.tube([grip + Vector3(s * 0.075, 0.03 - q * 0.022, 0.035), grip + Vector3(s * 0.03, 0.03 - q * 0.022, 0.06), grip + Vector3(-s * 0.012, 0.03 - q * 0.022, 0.05)], [0.013, 0.013, 0.009], mat, 4)
+	if sword:
+		tm.tube([grip + Vector3(-0.21, -0.13, 0), grip + Vector3(0.21, -0.13, 0)], [0.03, 0.03], mat, 6)
+		tm.tube([grip + Vector3(0, 0.2, 0), grip + Vector3(0, -0.13, 0)], [0.026, 0.024], mat, 6)
+		tm.blob(grip + Vector3(0, 0.23, 0), Vector3(0.05, 0.05, 0.045), mat, 8, 5)
+		tm.lathe(Vector3(0, 0.02, 0.42), [Vector2(0.008, 0), Vector2(0.06, 0.12), Vector2(0.07, 1.21), Vector2(0, 1.22)], 4, mat)
+	else:
+		tm.lathe(grip + Vector3(0, 0.02, 0.05), [Vector2(0.075, 0), Vector2(0.085, 0.03), Vector2(0.06, 0.05), Vector2(0.06, 0.2), Vector2(0.09, 0.22), Vector2(0.02, 0.31), Vector2(0, 0.31)], 6, mat)
+	tm.pop()
 
 
 ## Somebody asleep in stone, head to the west on a cushion, hands folded, a dog at the feet:
