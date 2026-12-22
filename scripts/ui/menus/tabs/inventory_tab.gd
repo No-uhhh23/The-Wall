@@ -361,6 +361,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	if it.description != "":
 		var d := UiTheme.label(it.description, "Italic", true)
 		_detail.add_child(d)
+	if TreasureMaps.is_map(it.id):
+		var x := UiTheme.label(TreasureMaps.promise(it.id), "Caption", true)
+		x.add_theme_color_override("font_color", UiTheme.C.gold_bright)
+		_detail.add_child(x)
 	var wanted: String = preload("res://scripts/items/weapon_upgrade.gd").wanted_for(it.id) if it.kind in ["loot", "relic"] else ""
 	if wanted != "":
 		_detail.add_child(UiTheme.label("Holt at the Emberforge needs this to upgrade: %s." % wanted, "Caption", true))
@@ -384,6 +388,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 	elif it.kind == "consumable":
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _use_selected())
+		actions.add_child(b)
+	elif TreasureMaps.is_map(it.id):
+		var b := UiTheme.button("USE", "PrimaryButton")
+		b.pressed.connect(func(): _read_selected())
 		actions.add_child(b)
 	if not equipped:
 		# Two presses: the first asks, the second leaves it on the ground in a
@@ -443,7 +451,7 @@ func refresh() -> void:
 	for i in PlayerData.bag.size():
 		var e: Dictionary = PlayerData.bag[i]
 		var it := PlayerData.item(e.id)
-		if _filter != "all" and it.kind != _filter:
+		if _filter != "all" and it.kind != _filter and not (_filter == "loot" and it.kind == "map"):
 			continue
 		wanted.append([i, it, e.count])
 	if _filter == "all":
@@ -552,6 +560,8 @@ func _on_slot_activated(s: ItemSlot) -> void:
 		_equip_selected()
 	elif s.item.kind == "consumable":
 		_use_selected()
+	elif TreasureMaps.is_map(s.item.id):
+		_read_selected()
 
 
 func _on_dropped(target: ItemSlot, data: Dictionary) -> void:
@@ -582,6 +592,21 @@ func _use_selected() -> void:
 		_flash("Eaten. You were already whole.")
 	if _selected_key >= PlayerData.bag.size() or PlayerData.bag[_selected_key].id != it.id:
 		_selected_role = ""
+
+
+## A map fragment: marks its X, then turns to the map to show it being drawn.
+func _read_selected() -> void:
+	if _selected_role != "bag":
+		return
+	var got := TreasureMaps.use(_selected_key)
+	if got.mark.is_empty():
+		UiSfx.play("deny")
+		_flash(got.text)
+		return
+	_selected_role = ""
+	if menu:
+		menu.show_tab("map")
+		menu._get_tab("map").show_mark(got.mark, got.text)
 
 
 ## Leaves the selected bag item on the ground as a pack (the combat thread's

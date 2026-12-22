@@ -82,11 +82,11 @@ const SHOPS := [
 		"buys": ["consumable"], "buy_rate": 0.5},
 	{"id": "scribe", "keeper": "Oswin", "title": "Inkwell & Quill  ·  books, maps, letters", "building": "Scribe",
 		"greeting": "A map is a promise someone made. Most of them were lying.",
-		"sells": [{"kind": "map"}], "stock_size": 2,
+		"sells": [{"ids": TreasureMaps.SOLD}], "stock_size": 2,
 		"buys": ["map"], "buy_rate": 1.0},
 	{"id": "cartographer", "keeper": "Ilse Vane", "title": "The Cartographer  ·  map data bought & sold", "building": "CartographerTower",
 		"greeting": "Where did you cross? Tell me everything. I pay for everything.",
-		"sells": [{"kind": "map"}], "stock_size": 2,
+		"sells": [{"ids": TreasureMaps.SOLD}], "stock_size": 2,
 		"buys": ["map"], "buy_rate": 1.0},
 	{"id": "relic_vault", "keeper": "Custodian Aurel", "title": "The Relic Vault", "building": "RelicVault",
 		"greeting": "Relics are bought at their worth. Nothing more. Nothing less.",
@@ -115,7 +115,7 @@ const SHOPS := [
 		"buys": ["relic"], "buy_rate": 0.7},
 	{"id": "stall_maps", "keeper": "Corwin", "title": "Map Data", "stall": "Map Data",
 		"greeting": "Every shaft opens somewhere. I know a few of the somewheres.",
-		"sells": [{"kind": "map"}], "stock_size": 2,
+		"sells": [{"ids": TreasureMaps.SOLD}], "stock_size": 2,
 		"buys": ["map"], "buy_rate": 0.9},
 	{"id": "stall_brews", "keeper": "Linnet", "title": "Brews & Tonics", "stall": "Brews & Tonics",
 		"greeting": "Two for the road, one for the way back.",
@@ -319,8 +319,7 @@ static func stock_for(shop: Dictionary, day: int) -> Array:
 		picked.append(id)
 	picked.sort_custom(func(a, b): return buy_price(PlayerData.item(a)) < buy_price(PlayerData.item(b)))
 	for id in picked:
-		var it := PlayerData.item(id)
-		out.append({"id": id, "count": 3 if it.kind == "map" else 1})
+		out.append({"id": id, "count": 1})
 	return out
 
 

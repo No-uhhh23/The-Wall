@@ -17,7 +17,7 @@ const RADIUS_TOWN := 65.0
 const RADIUS_CAVE := 48.0
 const RADIUS_BEYOND := 150.0
 ## Markers that wait on the rim when they are too far away to fit.
-const RIM_KINDS := ["quest", "pin", "fallen", "home"]
+const RIM_KINDS := ["quest", "pin", "fallen", "home", "treasure"]
 
 var hud: EssentialsHud
 var beyond := false
@@ -234,5 +234,8 @@ func _mark(c: Vector2, offset: Vector2, turn: float, kind: String) -> void:
 			return
 		at = at.normalized() * rim
 		s = 4.0
+	if kind == "treasure":
+		TreasureMaps.draw_x(_over, c + at, s + 1.0, col, Color(0.05, 0.04, 0.07, 0.9))
+		return
 	UiTheme.draw_diamond(_over, c + at, s + 2.0, Color(0.05, 0.04, 0.07, 0.9))
 	UiTheme.draw_diamond(_over, c + at, s, col)
