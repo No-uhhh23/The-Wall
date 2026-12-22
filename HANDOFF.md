@@ -995,7 +995,7 @@ shaders, so it sits in the same light as the rest of the game.
   Thornbark, Argent Bastion, Tidescale, Wyrmscale) and Sunforged (legendary).
   Stats come from a per-type baseline scaled by tier and rarity, so tune
   `WEAPON_TYPES` / `ARMOR_BY_TIER` rather than single items.
-- `weapon_builder.gd`: one builder per type. Conventions: grip at the origin,
+- `weapon_builder.gd` + `weapons/`: one design per weapon (see below). Conventions: grip at the origin,
   blade/head along +Y with the edge toward +X; bows/crossbows shoot along -Z;
   shields face -Z. Markers: `Tip` (blade tip, for trails and hit sweeps),
   `Muzzle` (projectile start on staves, wands, bows, crossbows; -Z = shot
@@ -1027,8 +1027,31 @@ contact sheet; re-run after changing a model), `tests/items_lineup.gd`
 (classes in full sets, sheathed and drawn). Icon and lineup tests need a
 renderer, not `--headless`.
 
-Not done yet: scabbards, upgrade/repair at the Emberforge, dyeing, per-item
-hand-made detail beyond the procedural shapes.
+Not done yet: scabbards, dyeing.
+
+### A design for every weapon (Dec 21)
+
+Noah: "really detail all of the weapons. Have a model for each, be creative."
+All 103 (97 weapons, 6 shields, the six hidden castle ones included) have their
+own sculpted design now; nothing shares a shape any more.
+
+- One method per weapon id in `scripts/items/weapons/`: `blades.gd`, `hafted.gd`
+  (axes, hammers, mauls, maces), `polearms.gd`, `casters.gd`, `ranged.gd`,
+  `shields.gd`. All use the tools in `weapon_kit.gd` (blade, bevelled plate with
+  holes, turned work, tubes, lofts, gems, leaves, chains, wyrm heads, grips).
+- `weapon_builder.gd` only finds the design, loads its meshes and dresses rarity
+  and upgrades. The `model` dictionary in the catalog no longer shapes weapons;
+  it still picks accent colours.
+- **After editing a design or adding a weapon:** run `tests/weapons_bake.gd`
+  (~20 s, headless; saves `art/items/weapons/<id>.res` with lower-detail versions
+  for distance), then `tests/items_icons.gd -- only=<id>` (needs a renderer) and
+  an import. `weapons_bake.gd -- check` finds missing or stale bakes. The editor
+  shapes a stale one live, so nothing breaks in between, it just loads slower.
+- New weapon without a design yet: it borrows its type's `STAND_IN`.
+- Ornament on metal (scrolls, knots, scales, hammer marks, glowing cracks, stars)
+  is `orn(key, kind, {...})`, drawn by `toon_gear.gdshader`.
+- Bow strings rest at the limb tips, not inside the limbs.
+- Parts under 14 cm stop drawing past 22 m.
 
 ### Weapon art (Dec 17)
 
@@ -1037,14 +1060,11 @@ hand-made detail beyond the procedural shapes.
   toon light as everything else, plus: a painted sky/horizon/ground sheen on
   metal, brushing, pattern-weld (wallsteel, darksteel), wear (iron, rust),
   wood grain, spiral grip wraps, all in weapon space (no UVs).
-- Blades: new `bevel` section (crisp honed edge facet) is the default;
-  straight swords get a fuller for two thirds of the blade; `single` has an
-  edge bevel. Sections can set per-facet tones with a `face` array.
 - Rarity dressing in `WeaponBuilder._dress_rarity`: rare = dark etched runes,
   epic = faintly lit runes, legendary = bright breathing runes, a glint that
   runs up the blade, and `LegendaryAura` motes (no light: lights on the mesh
   blow pale metals out). Rune colour from `WeaponBuilder.accent_color(item)`.
-  Each builder sets `ctx.rune_spot` (blade strip or haft band). New items get
+  Each design calls `runes(...)` (blade strip or haft band). New items get
   all of this from their rarity, no extra keys needed.
 - `tests/weapons_closeup.gd -- only=a,b` renders big side-on shots.
 
