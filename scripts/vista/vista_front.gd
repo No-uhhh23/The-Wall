@@ -12,8 +12,8 @@ extends Node3D
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 7
-const COLS := 512                    # along the bearing
+const VERSION := 9
+const COLS := 640                    # along the bearing
 const HALF_ANGLE := 82.0             # degrees to each side of straight out
 const SECTORS := 8
 const NEAR := 2300.0
@@ -59,7 +59,7 @@ func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	_gully.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_gully.frequency = 1.0 / 1500.0
 	_gully.fractal_type = FastNoiseLite.FRACTAL_RIDGED
-	_gully.fractal_octaves = 5
+	_gully.fractal_octaves = 4
 	_gully.domain_warp_enabled = true
 	_gully.domain_warp_amplitude = 260.0
 	_gully.domain_warp_frequency = 1.0 / 1900.0
@@ -68,8 +68,8 @@ func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 	_bend.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_bend.frequency = 1.0 / 900.0
 	_bend.fractal_type = FastNoiseLite.FRACTAL_FBM
-	_bend.fractal_octaves = 4
-	_bend.fractal_gain = 0.6
+	_bend.fractal_octaves = 3      # nothing finer than the mesh can carry: that made paper triangles
+	_bend.fractal_gain = 0.58
 	_task = WorkerThreadPool.add_task(_work, false, "Vista front")
 
 
@@ -206,7 +206,7 @@ func _row(i: int) -> Array:
 			# Broken ledges, wandering up and down along the face.
 			var f := (y + _bend.get_noise_2d(x - 3000.0, z) * 260.0) / 135.0
 			var part := f - floorf(f)
-			y += (smoothstep(0.3, 0.8, part) - part) * 135.0 * 0.6 * minf(amp / 160.0, 1.0)
+			y += (smoothstep(0.3, 0.8, part) - part) * 135.0 * 0.4 * minf(amp / 160.0, 1.0)
 			# Hollows lie in shade.
 			var shade := lerpf(1.0, clampf(0.80 + cut * 0.65, 0.38, 1.15), minf(amp / 120.0, 1.0))
 			for k in [1, 2, 3, 5, 6, 7]:
@@ -239,8 +239,11 @@ func _sector(s: int) -> Array:
 		var u: PackedVector2Array = _cols[i][3]
 		for j in range(j0, j0 + n + 1):
 			v.append(_point(i, j))
-			var out := _point(mini(i + 1, _rows - 1), j) - _point(maxi(i - 1, 0), j)
-			var side := _point(i, mini(j + 1, COLS)) - _point(i, maxi(j - 1, 0))
+			# Read wide, so no single triangle shows in the light or the snow.
+			var out := _point(mini(i + 1, _rows - 1), j) - _point(maxi(i - 1, 0), j) \
+				+ _point(mini(i + 2, _rows - 1), j) - _point(maxi(i - 2, 0), j)
+			var side := _point(i, mini(j + 1, COLS)) - _point(i, maxi(j - 1, 0)) \
+				+ _point(i, mini(j + 2, COLS)) - _point(i, maxi(j - 2, 0))
 			nr.append(out.cross(side).normalized())
 			col.append(c[j])
 			uv.append(u[j])

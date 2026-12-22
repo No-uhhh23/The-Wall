@@ -20,7 +20,7 @@ float vista_haze(vec3 wp, vec3 cam) {
 	float d = length(wp - cam);
 	float thick = mix(1.2, 0.8, smoothstep(cloud_height - 1500.0, cloud_height, wp.y));
 	// Power curve: clear for the first few km, then layers fade fast.
-	return min(1.0 - exp(-pow(d * haze_density * thick, 1.5)), haze_max);
+	return min(1.0 - exp(-pow(d * haze_density * thick, 2.2)), haze_max);
 }
 
 float vista_cloud_density(vec2 p, float coverage, float scale, float t) {
