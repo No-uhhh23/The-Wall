@@ -2,11 +2,16 @@ shader_type spatial;
 // The Wall: the Heart Tree's trunk and roots (tools/sculpt/heart_tree.py), bark
 // like great_bark's but on one skin. UV and UV2 are where the spot sits on its
 // two nearest limbs (x round it, y along it, metres); COLOR: r open (1) or in a
-// crease (0), g share of the first limb, b earth instead of bark.
+// crease (0), g share of the first limb, b earth instead of bark, a how much the
+// heart in the hollow shines on it. Light runs up the furrows with every beat.
 render_mode cull_back;
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #define TOON_NO_RIM
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
+#include "res://art/shaders/include/heart_beat.gdshaderinc"
+uniform float emission_energy = 1.0;
+uniform vec4 emission_color : source_color = vec4(1.0, 0.72, 0.5, 1.0);
+varying float v_d;      // from the heart
 varying vec3 v_w;
 varying vec3 v_wn;
 varying float v_y;      // above the paving
@@ -15,6 +20,7 @@ void vertex() {
 	v_w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 	v_y = VERTEX.y;
+	v_d = distance(VERTEX, HEART_AT);
 }
 
 // x: height of the bark, y: its slow colour noise
@@ -24,6 +30,23 @@ vec2 bark(vec2 q, float near) {
 	float big = abs(sn_noise(vec2(q.x * 0.8, (q.y + bend * 0.45) * 6.5)) - 0.5) * 2.0;
 	float small = abs(sn_noise(vec2(q.x * 2.4 + 5.0, (q.y + bend * 0.35) * 17.0)) - 0.5) * 2.0;
 	return vec2(smoothstep(0.0, 0.30, big) * mix(0.8, smoothstep(0.0, 0.45, small) * 0.45 + 0.55, near), n);
+}
+
+// How far q is from a winding line, in line widths. The field's own steepness is
+// divided out, so a thread keeps its width instead of pooling where the noise is flat.
+float thread(float n, float per_metre, float width) {
+	float steep = fwidth(n) / max(per_metre, 1e-5);
+	return smoothstep(0.02, 0.16, steep) * (1.0 - smoothstep(0.15, 1.0, abs(n - 0.5) / (max(steep, 0.05) * width + fwidth(n) * 0.7)));
+}
+
+// Veins of light: long winding threads that split and meet again.
+float vein(vec2 q) {
+	float px = length(fwidth(q));
+	float bend = (sn_noise(q * vec2(1.3, 0.55) + 3.0) - 0.5) * 0.7;
+	float n = sn_noise(vec2(q.x * 1.15 + bend, q.y * 0.19 + 9.0));
+	float m = sn_noise(vec2(q.x * 2.3 - bend, q.y * 0.34 + 31.0));
+	float swell = 0.6 + 0.8 * sn_noise(q * vec2(0.7, 1.1) + 50.0);
+	return clamp(thread(n, px, 0.050 * swell) + thread(m, px, 0.028 * swell) * 0.6 * smoothstep(0.42, 0.6, sn_noise(q * 0.4)), 0.0, 1.0);
 }
 
 void fragment() {
@@ -70,6 +93,14 @@ void fragment() {
 	vec3 r2 = cross(NORMAL, dpdx);
 	float det = dot(dpdx, r1);
 	vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
+	// light in the wood
+	float lit = vein(UV) * smoothstep(0.55, 0.9, COLOR.g) * (1.0 - earth);
+	float glow = sn_noise(UV * vec2(0.5, 0.35) + 20.0);
+	lit *= smoothstep(0.30, 0.62, glow + 0.45 * exp(-v_d * 0.22)) * (1.0 - smoothstep(16.0, 24.0, v_d));
+	float beat = heart_beat(TIME - v_d / 7.0);
+	vec3 hue = mix(vec3(1.0, 0.56, 0.17), vec3(1.0, 0.30, 0.42), smoothstep(3.0, 15.0, v_d));
+	float hollow = COLOR.a * COLOR.a * (0.35 + 0.65 * h);
+	EMISSION = (hue * lit * (0.38 + 1.15 * beat) + vec3(1.0, 0.45, 0.13) * hollow * (0.55 + 0.4 * heart_beat(TIME))) * emission_energy;
 	NORMAL = normalize(abs(det) * NORMAL - sn_tilt(grad * mix(0.07, 0.03, earth) * (1.0 - smoothstep(8.0, 30.0, dist)), det));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

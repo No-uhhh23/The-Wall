@@ -37,7 +37,7 @@ func _run() -> void:
 	b.floor_max_angle = deg_to_rad(52.0)
 	b.floor_snap_length = 0.4
 	scene.add_child(b)
-	for r: float in [4.4, 5.4, 6.6]:
+	for r: float in [6.4, 7.6, 9.2]:
 		b.global_position = mid + Vector3(r, 0.8, 0)
 		var slow := 0
 		var worst := 0.0
@@ -64,13 +64,13 @@ func _run() -> void:
 	var in_tree := 0
 	for k in 16:
 		var d := Vector3(cos(TAU * k / 16.0), 0, sin(TAU * k / 16.0))
-		b.global_position = mid + d * 8.5 + Vector3(0, 0.3, 0)
-		for i in 180:
+		b.global_position = mid + d * 11.2 + Vector3(0, 0.3, 0)
+		for i in 210:
 			await physics_frame
 			b.velocity = -d * 4.0 + Vector3(0, b.velocity.y - 0.4 if not b.is_on_floor() else -0.1, 0)
 			b.move_and_slide()
 		var off := b.global_position - mid
-		if Vector2(off.x, off.z).length() < 1.8 or off.y < -0.06:
+		if Vector2(off.x, off.z).length() < 2.6 or off.y < -0.06:
 			in_tree += 1
 	check("walking straight at it stops at the trunk", in_tree == 0, "%d of 16 went in" % in_tree)
 	# streets
@@ -82,7 +82,7 @@ func _run() -> void:
 		for j in nav.get_point_connections(i):
 			var p := nav.get_point_position(i)
 			var q := nav.get_point_position(j)
-			if Geometry2D.get_closest_point_to_segment(Roots.AT, Vector2(p.x, p.z), Vector2(q.x, q.z)).distance_to(Roots.AT) < 7.2:
+			if Geometry2D.get_closest_point_to_segment(Roots.AT, Vector2(p.x, p.z), Vector2(q.x, q.z)).distance_to(Roots.AT) < 9.6:
 				near += 1
 	check("no street for people crosses the roots", near == 0, "%d" % near)
 	var lost := 0
@@ -95,7 +95,7 @@ func _run() -> void:
 	var crowd := 0
 	for g in ["npc_spots", "tour_stops", "building_doors"]:
 		for m: Node3D in get_nodes_in_group(g):
-			if Vector2(m.global_position.x, m.global_position.z).distance_to(Roots.AT) < 7.2:
+			if Vector2(m.global_position.x, m.global_position.z).distance_to(Roots.AT) < 9.6:
 				crowd += 1
 	check("nobody's spot lies in the roots", crowd == 0, "%d" % crowd)
 	print("heart_tree_test: %s" % ("PASSED" if fails == 0 else "%d FAILED" % fails))
