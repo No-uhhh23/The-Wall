@@ -3260,8 +3260,13 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
   aloud). The throat strains 0.22 s before the blow, the blow sounds on the strike. `CHORUS` keeps packs from
   shouting in unison. Sounds follow the body, pan, dull and fade (small: gone by ~45 m; bosses carry 120 m).
   Test: `tests/mob_sounds_test.gd` (every monster and attack has a recording; levels per ear by distance).
-- `mount_sounds.gd`: footfalls from MountRig's leg phase on the ground `Footsteps` reports,
-  hooves for horses and rams, wingbeats, snorts and calls.
+- `mount_sounds.gd`: footfalls from MountRig's legs (`mount_gait.gd` `offset()` says when each lands) on
+  the ground `Footsteps` reports. Dec 22, Noah: no "bones hit by a stick". The computer-made hoof tick is
+  gone; `audio/foley/hooves/` holds recorded `hoof`, `hoof_hard` (stone; highs cut or it knocks), `paw`
+  and `claw`, built by `tools/sfx/steps/build.py`, with the ground's own step quietly under the forefeet
+  (none on stone). Snorts and neighs are recordings too (`audio/mobs/snort_idle_*`, `horse_call_*`).
+  Sculpted mounts now trot between walk and gallop (`_trot`), with strides that grow with speed: before,
+  15 footfalls a second at riding pace. Check: `tests/mount_sounds_test.gd` (15 s; `--log=` writes a ride down).
 - `wildlife.gd`: ground flocks that startle, soaring birds, butterflies, songs per region and
   time of day (`LIFE`, `TOWN`). Shader `art/shaders/small_wings.gdshader`.
 - Nobody has listened to these (or the recorded monster sounds) by ear yet; they were only measured (pitch, level, brightness).

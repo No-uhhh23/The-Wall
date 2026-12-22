@@ -33,6 +33,17 @@ its own licence. The `water` steps are `audio/water/step_*.ogg`, and `wade_*.ogg
 | water | Footstep_Water_00 (270423) | LittleRobotSoundFactory | CC BY 3.0 |
 | water | footsteps in a water puddle (249911) | hintringer | CC0 |
 | wade | Splashing bath (256316) | lostphosphene | CC0 |
+| hoof (`../hooves/`) | Cabalgando (237309) | nmarciniegasm | CC0 |
+| hoof | 20070918.galloping.horse (41180) | dobroide | CC BY 3.0 |
+| hoof_hard | Paardengetrappel.001 (23500) | kupper | CC0 |
+| hoof_hard | Paso Fino Horse (173159) | AlecCorday | CC0 |
+| paw | Wolf run (414350) | sabotovat | CC BY 3.0 |
+| paw | dog walking across the mic (231419) | DC2014 | CC BY 3.0 |
+| claw | dog - walking - towards (398731) | Anthousai | CC0 |
+| snort (`../../mobs/snort_idle_*`) | Hevonen hörähtelee (319330) | YleArkisto | CC BY 3.0 |
+| neigh (`../../mobs/horse_call_*`) | Horse_Whinny (149024) | foxen10 | CC0 |
+| neigh | horse's whinny (347036) | Kubuzz | CC0 |
+| neigh | Horse Whinny, Close, A (419231) | InspectorJ | CC BY 3.0 |
 
 CC BY 3.0: https://creativecommons.org/licenses/by/3.0/ - CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 CC0: https://creativecommons.org/publicdomain/zero/1.0/
