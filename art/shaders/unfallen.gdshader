@@ -116,7 +116,7 @@ void fragment() {
 	// --- the body: dark and deep where the wave is thick, clear where thin.
 	float veil = clamp(thin * (0.62 + 0.76 * t0) + (t0 - 0.5) * 0.10 + (m0 - 0.5) * 0.05, 0.0, 1.0);
 	vec3 col = mix(deep_color, body_color, smoothstep(0.02, 0.30, veil));
-	col = mix(col, mix(body_color, thin_color, 0.22 + 0.30 * t0) * 0.85, calm * 0.8);
+	col = mix(col, mix(body_color, thin_color, 0.40 + 0.35 * t0) * 0.72, calm * 0.85);
 	float bright = clamp(dot(sun_light, vec3(0.33)), 0.0, 2.0);
 
 	// Skylight on it, soft and from above.
@@ -133,6 +133,8 @@ void fragment() {
 	lit += glow * through * sky_fill * 0.5;
 	// It was light once, and has not quite stopped: by night it shows its own edge.
 	lit += night * (glow * through * 0.20 + mix(body_color, thin_color, 0.25) * (0.05 + 0.12 * t0 * t0) + foam_color * foam * 0.16 + mix(thin_color, edge_color, 0.35) * pow(1.0 - facing, 3.0) * 0.22 * (0.4 + thin));
+	// Underfoot that day's gold shows through, in drifts.
+	lit += calm * old_day * (0.05 + 0.42 * smoothstep(0.42, 0.72, nz(uv * 100.0 / 21.0 + 0.3).r) * (0.5 + 0.5 * t0)) * mix(1.0, 0.45, night) * 0.8;
 	// From far off that light is all one sees of it: a pale fire standing over the mountains.
 	float afar = night * smoothstep(800.0, 2100.0, dist);
 	float high = smoothstep(380.0, 1270.0, v_world.y);
