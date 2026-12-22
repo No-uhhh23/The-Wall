@@ -39,6 +39,14 @@ func _initialize() -> void:
 		if not voice.bank_clips("Kestrel Marrow", "Darling, " + g).is_empty():
 			hits += 1   # quirk prefix splits at the comma
 		print("story/intro lines in the bank: %d / %d" % [hits, total])
+		# merchants rung for at night: recorded, and in a voice that fits the body
+		for shop: Dictionary in ShopCatalog.SHOPS:
+			var v := PeopleVoice.bank_voice(shop.keeper)
+			if shop.id in OutpostMerchants.NIGHT_OWLS or ShopCatalog.away(shop) or not v.begins_with("stranger_"):
+				continue
+			_eq(v.begins_with("stranger_f"), ShopCatalog.keeper_sex(shop.keeper) == "female", "%s's voice fits" % shop.keeper)
+			for l: String in shop.get("woken", OutpostMerchants.WOKEN):
+				_eq(voice.bank_clips(shop.keeper, l).is_empty(), false, "%s: %s" % [shop.keeper, l])
 		var old := voice.mode
 		voice.mode = "spoken"
 		voice.speak("Odric", IntroLines.GREETING[0][1])
