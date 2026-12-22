@@ -19,9 +19,7 @@ func build() -> void:
 	_box.add_child(_hinge)
 	_hinge.position = Vector3(0, 0.475, 0.30)
 	sculpt("trunk_lid", hide, Transform3D(), _hinge, 200.0)
-	var c := BoxShape3D.new()
-	c.size = Vector3(1.0, 0.62, 0.62)
-	body_of(c, Transform3D(Basis(), Vector3(0, 0.31, 0)), _box)
+	solid("trunk", Transform3D(), _box)                     # hollow, so that what is in it lies on its boards
 	use_spot(Vector3(0, y + 0.6, 0), 2.0, func() -> String: return "Open it" if _open < 0.0 and not today("opened") else "", func() -> void:
 		_open = 0.0
 		done_today("opened")
@@ -30,11 +28,11 @@ func build() -> void:
 		sound("trunk_open", on(0, 0, 0.5), 2.0, 1.0, 45.0))
 	if today("opened"):
 		_hinge.rotation.x = 1.9
-		_inside()
+		open_up()
 
 
 ## What they left you, on the bottom boards.
-func _inside() -> void:
+func open_up() -> void:
 	find(mine(["book", "purse", "boots", "bottles"]), _box.transform * Vector3(0.12, 0.10, 0.02), 0.5)
 
 
@@ -60,7 +58,7 @@ func tick(delta: float, d: float) -> void:
 			var q := _run * (1.2 + k * 0.95)
 			sound("small_step", on(q.x, q.y, 0.1), -3.0 - k * 1.2, rng.randf_range(0.95, 1.1), 35.0)
 	if was < 0.1 and _open >= 0.1:
-		_inside()
+		open_up()
 	if was < 1.2 and _open >= 1.2:
 		say(mine(["There is nobody in it.", "Nobody in it. The boards are still warm.", "Scratches, all over the inside. They are tallies.", "Whoever it was has left you something for the trouble."]), 3.5)
 	if was < 5.5 and _open >= 5.5:

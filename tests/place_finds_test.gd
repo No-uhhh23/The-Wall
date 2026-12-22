@@ -32,6 +32,8 @@ func _initialize() -> void:
 				continue
 			total += 1
 			var name := String(place.get_meta("poi_name", place.name))
+			if place.has_method("open_up"):           # it lies in something shut (a trunk, a grave)
+				place.call("open_up")
 			var here := PlaceFinds.at_place(place)
 			var chests := here.filter(func(n: Node) -> bool: return n is LootCache)
 			var small := here.filter(func(n: Node) -> bool: return n is PlaceFind)

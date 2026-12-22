@@ -22,7 +22,7 @@ const ALL: Array = [
 	{"script": "chimes", "regions": [], "off": [13, 24], "room": 3.5, "rough": 1.8, "wake": 90.0, "most": 7, "models": ["chime_tree"]},
 	{"script": "restack", "regions": [], "off": [8, 13], "room": 2.5, "rough": 1.2, "bare": 1.3, "wake": 60.0, "most": 7},
 	{"script": "caged_bird", "regions": SOFT + [B.MIREFEN], "off": [9, 17], "room": 2.5, "rough": 1.4, "wake": 80.0, "most": 6, "models": ["cage", "crow_sit", "crook"]},
-	{"script": "knocking_trunk", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.0, "wake": 80.0, "most": 6, "models": ["trunk", "trunk_lid"]},
+	{"script": "knocking_trunk", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.0, "wake": 80.0, "most": 6, "models": ["trunk", "trunk_shape", "trunk_lid"]},
 	{"script": "kite", "regions": [B.VALE, B.HIGHLANDS, B.BADLANDS, B.SALTMIRROR, B.SHORE, B.FROSTPEAKS, B.EVERFALL], "off": [12, 22], "room": 3.0, "rough": 1.8, "wake": 170.0, "far": 260.0, "most": 5},
 	{"script": "whisper_stones", "regions": [B.VALE, B.DEEPWOOD, B.HIGHLANDS, B.EVERFALL, B.NIGHTFOLD, B.ASHEN, B.FROSTPEAKS], "off": [12, 22], "room": 4.5, "rough": 1.6, "wake": 70.0, "most": 5},
 	{"script": "sat_down", "regions": [], "off": [8, 14], "room": 3.0, "rough": 1.4, "wake": 60.0, "most": 8, "models": ["sitter"]},

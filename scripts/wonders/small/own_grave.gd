@@ -37,7 +37,7 @@ func build() -> void:
 	_spade = sculpt("spade", ware("spade", PINE.merged({"base": Color(0.33, 0.26, 0.19), "gloss": 0.3}, true)), Transform3D(tilt * Basis(Vector3.BACK, 0.14) * Basis(Vector3.RIGHT, 0.10), on(0, 0, 0.0) + tilt * Vector3(0.36, 0.02, -0.35)), null, 120.0)
 	use_spot(on(0, 0, 0.6) + tilt * Vector3(0, 0, 0.55), 2.1, func() -> String: return "Read the board" if not _read else ("Dig" if _dig < 0.0 and not today("dug") else ""), _use)
 	if today("dug"):
-		_gift()
+		open_up()
 
 
 func _use() -> void:
@@ -50,7 +50,7 @@ func _use() -> void:
 	done_today("dug")
 
 
-func _gift() -> void:
+func open_up() -> void:
 	find(mine(["strongbox", "purse", "skull", "boots"]), on(1.05, -0.5), 0.6)
 
 
@@ -65,7 +65,7 @@ func tick(delta: float, d: float) -> void:
 		_spade.rotation.x += delta * sin(_dig * 7.4) * (0.9 if _dig < 3.4 else 0.0)
 		if was < 3.8 and _dig >= 3.8:
 			sound("door_knock", on(0, 0), -6.0, 0.62, 25.0)
-			_gift()
+			open_up()
 			say(mine(["Empty. Somebody has left you something for your trouble.", "A box, too short for you. You check, to be sure.", "Nothing but this. And the marks of nails, on the inside.", "It is exactly your size."]), 5.0)
 	if d > 22.0 and _read and _dig > 5.0 and _knock < 0.0:          # going away from it
 		_knock = 0.0
