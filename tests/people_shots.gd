@@ -82,6 +82,9 @@ func _go() -> void:
 			look.set_cloak_visible(false)
 			for s in look.GARB_SLOTS:
 				look.set_covered(s, true)
+		elif who[i][0].begins_with("folk"):
+			look.set_cloak_visible(false)
+			look.set_garb(who[i][0], Color.from_hsv(fposmod(0.08 + i * 0.29, 1.0), 0.45, 0.42))
 		elif not who[i][0] in ["garb", "lily"]:
 			for s in look.GARB_SLOTS:
 				Equipment.of(bodies[i][0]).equip("%s_%s" % [who[i][0], s])
