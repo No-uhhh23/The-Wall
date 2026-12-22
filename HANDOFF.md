@@ -2634,7 +2634,8 @@ roaming monsters (`bash tools/sculpt/bake_mobs.sh kharzul`), and their `boss_loo
 what breaks off and what glows. Do not add flesh there again. Rimecoil, Glasswarden and Varkhul keep fully built bodies.
 Two-legged ones use `Lord`: sculpted upright with the arms spread so they never fuse with the flanks; meta `spread` and
 `bend` tell `MobBody` how to put the hunch and hanging arms back. `mob_hide.gdshader` has `fineness` (relief scale) and
-`flare` (windup glow) for them. Attack timing and numbers are untouched.
+`flare` (windup glow) for them. One-sided parts (a fist and an open hand) must be laid on as tubes, the sculpt itself is mirrored
+left to right. Cost per sculpted boss: 11-38 draws, 20-54k triangles before LOD (not timed on a real card yet). Attack timing and numbers are untouched.
 Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws had it backwards.
 `toon_cloth` no longer flips NORMAL on back faces (Godot already does), so capes are not pale from behind.
 
