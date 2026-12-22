@@ -58,10 +58,12 @@ void fragment() {
 	vec4 mid = tri(v_w * 0.23, w);
 	vec4 fine = tri(v_w * 1.1, w);
 
-	vec3 p = v_w + (mid.rgb - 0.5) * 0.9;
+	vec3 p = v_w + (mid.rgb - 0.5) * 0.28 + (fine.rgb - 0.5) * 0.10;
 	vec3 big = lumps(p * 1.15);
 	float seam = smoothstep(0.02, 0.24, big.y - big.x);        // dark where clods part
 	float clod = (1.0 - big.x) * seam;
+	seam = mix(1.0, seam, 0.15 + 0.75 * smoothstep(0.42, 0.62, broad.g * 0.5 + mid.r * 0.5));    // most of it holds together
+	float mass = smoothstep(0.30, 0.70, mid.g * 0.6 + broad.b * 0.4);
 	float crumb = 0.5;
 	float pebble = 0.0;
 	float grain = 0.0;
@@ -77,8 +79,8 @@ void fragment() {
 	float bed = smoothstep(0.35, 0.65, broad.r * 0.7 + mid.g * 0.4);
 	vec3 c = mix(mould, clay, bed);
 	c = mix(c, dry, smoothstep(0.55, 0.85, clod + (fine.g - 0.5) * 0.5) * 0.55);
-	c *= 0.72 + 0.35 * big.z + (fine.r - 0.5) * 0.35;
-	c *= mix(0.50, 1.0, seam) * mix(0.76, 1.08, smoothstep(0.05, 0.6, crumb));
+	c *= 0.70 + 0.12 * big.z + 0.36 * mass + (fine.r - 0.5) * 0.35;
+	c *= mix(0.55, 1.0, seam) * mix(0.66, 1.12, smoothstep(0.05, 0.6, crumb));
 	// Hair roots: thin pale lines, running mostly downward.
 	float hair = abs(tri(v_w * vec3(0.62, 0.17, 0.62) + 3.0, w).b - 0.5);
 	float roots = (1.0 - smoothstep(0.004, 0.020, hair)) * smoothstep(0.42, 0.60, mid.r) * near;

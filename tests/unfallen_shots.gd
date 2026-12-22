@@ -12,6 +12,7 @@ const VIEWS := {     # eye, target (in the wave's own frame), field of view
 	"enter": [Vector3(-1, 101.8, -141), Vector3(3, 122, -190), 85.0],
 	"hall": [Vector3(-36, 103, -166), Vector3(6, 150, -196), 85.0],
 	"up": [Vector3(-14, 101.7, -176), Vector3(0, 220, -192), 90.0],
+	"under": [Vector3(-20, 101.7, -155), Vector3(-26, 118, -185), 80.0],
 	"street": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
 	"tipped": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
 	"square": [Vector3(0, 0, 0), Vector3(0, 0, 0), 80.0],
