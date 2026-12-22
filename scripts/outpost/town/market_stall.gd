@@ -1167,6 +1167,34 @@ static func helm(tm: TownMesh, p: Vector3, yaw: float, metal: String, kind: int)
 	tm.pop()
 
 
+## A smoked ham in its net, hung by the hock.
+static func ham(tm: TownMesh, top: Vector3, s: float, rng: RandomNumberGenerator) -> void:
+	const SHAPE := [Vector2(0, 0), Vector2(0.066, 0.012), Vector2(0.118, 0.07), Vector2(0.140, 0.16), Vector2(0.128, 0.26), Vector2(0.088, 0.36), Vector2(0.050, 0.44), Vector2(0.036, 0.52), Vector2(0.040, 0.555), Vector2(0, 0.56)]
+	var hock := top - Vector3(0, 0.16, 0)
+	line(tm, top + Vector3(0, 0.03, 0), hock, 0.0, 0.007)
+	tm.push(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.05, 0.05), rng.randf() * TAU, rng.randf_range(0.05, 0.12))) * Basis.from_scale(Vector3(s, s, s * 0.74)), hock - Vector3(0, 0.55 * s, 0)))
+	tm.lathe(Vector3.ZERO, SHAPE, 9, "leather", Vector3(0.05, 0, 0))
+	tm.blob(Vector3(0.05, 0.57, 0), Vector3(0.026, 0.03, 0.03), "bone", 6, 3)
+	lash(tm, Vector3(0.046, 0.50, 0), Vector3.UP, 0.036, rng, 2, 0.007)
+	for k in 6:
+		var pts := []
+		var rad := []
+		for i in range(1, 8):
+			var a := TAU * k / 6.0 + i * 0.16
+			pts.append(Vector3(0.05 * pow(SHAPE[i].y / 0.56, 2.0) + cos(a) * (SHAPE[i].x + 0.003), SHAPE[i].y, sin(a) * (SHAPE[i].x + 0.003)))
+			rad.append(0.0045)
+		tm.tube(pts, rad, "rope", 2)
+	for i in [2, 4]:
+		var pts := []
+		var rad := []
+		for k in 13:
+			var a := TAU * k / 12.0
+			pts.append(Vector3(0.05 * pow(SHAPE[i].y / 0.56, 2.0) + cos(a) * (SHAPE[i].x + 0.003), SHAPE[i].y + 0.006 * sin(a * 3.0), sin(a) * (SHAPE[i].x + 0.003)))
+			rad.append(0.0045)
+		tm.tube(pts, rad, "rope", 2)
+	tm.pop()
+
+
 static func skull(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:
 	tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled(Vector3.ONE * s), p))
 	tm.blob(Vector3(0, 0.105, -0.018), Vector3(0.070, 0.066, 0.088), "bone", 8, 5)

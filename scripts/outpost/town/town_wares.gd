@@ -1399,7 +1399,7 @@ static func stall_wares(tm: TownMesh, kind: String, w: float, rng: RandomNumberG
 			sack(tm, Vector3(xs[4], top, cz), 0, "sackcloth", 0.7)
 			tm.pop()
 			for x: float in [-1.45, -0.98]:
-				hanging_ham(tm, Vector3(x, 2.6, 0.2), 0.75 + 0.1 * absf(x))
+				_market().ham(tm, Vector3(x, 2.6, 0.2), 0.75 + 0.1 * absf(x), rng)
 			sausages(tm, Vector3(0.75, 2.58, 0.22), Vector3(1.2, 2.58, 0.22), 6)
 			sausages(tm, Vector3(1.2, 2.58, 0.22), Vector3(1.62, 2.58, 0.22), 5)
 			# the pole they hang from, tied up under the awning

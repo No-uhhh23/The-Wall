@@ -853,7 +853,7 @@ func _build_market() -> void:
 		var ya := 4.6
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
-		tm.cyl(Vector3(pa.x, ga, pa.y), 0.08, ya + 0.3, "wood_dark", 5)
+		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")

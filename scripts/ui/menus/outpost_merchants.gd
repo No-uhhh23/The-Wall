@@ -213,8 +213,10 @@ func _make_sign(st: Dictionary) -> Node3D:
 		if hit and (hit.normal as Vector3).dot(fwd) > 0.7:
 			at = hit.position + fwd * 0.03
 			break
+	if st.shop.has("stall"):      # hung from the edge of the counter, over its cloth
+		at = st.pos + fwd * (STALL_STEP + 0.34) + Vector3(0, 0.86, 0)
 	root.global_position = at
-	root.rotation.y = float(st.yaw)
+	root.rotation.y = float(st.yaw) + PI      # (a yaw is for people, who face -Z)
 	var wood := StandardMaterial3D.new()
 	wood.albedo_color = Color(0.24, 0.15, 0.09)
 	wood.roughness = 0.9
@@ -223,20 +225,28 @@ func _make_sign(st: Dictionary) -> Node3D:
 	brass.metallic = 0.7
 	brass.roughness = 0.35
 	Carving.board(root, Transform3D(Basis(), Vector3.ZERO), Vector3(0.62, 0.3, 0.03), "Closed\nring the bell", false, "dark_wood", "sign_slab_dark", 25.0)
+	if st.shop.has("stall"):
+		var cord := CylinderMesh.new()
+		cord.top_radius = 0.007
+		cord.bottom_radius = 0.007
+		cord.height = 0.12
+		cord.radial_segments = 5
+		for x: float in [-0.24, 0.24]:
+			_bit(root, cord, wood, Vector3(x, 0.19, -0.03))
 	var dome := SphereMesh.new()
 	dome.radius = 0.05
 	dome.height = 0.05
 	dome.is_hemisphere = true
-	_bit(root, dome, brass, Vector3(0.36, 0.02, -0.06))
+	_bit(root, dome, brass, Vector3(0.36, 0.02, 0.06))
 	var foot := CylinderMesh.new()
 	foot.top_radius = 0.055
 	foot.bottom_radius = 0.06
 	foot.height = 0.02
-	_bit(root, foot, wood, Vector3(0.36, 0.01, -0.06))
+	_bit(root, foot, wood, Vector3(0.36, 0.01, 0.06))
 	var knob := SphereMesh.new()
 	knob.radius = 0.01
 	knob.height = 0.02
-	_bit(root, knob, brass, Vector3(0.36, 0.075, -0.06))
+	_bit(root, knob, brass, Vector3(0.36, 0.075, 0.06))
 	return root
 
 
