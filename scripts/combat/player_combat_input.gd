@@ -548,7 +548,15 @@ func _on_grudge_settled(g: Dictionary, won: bool) -> void:
 func _on_died(killer: Node) -> void:
 	_dead_t = 0.0
 	combatant.lock_target = null
-	hud.death(Combat.display_name_of(killer) if killer else "")
+	if killer == null and body.fall and body.fall.killed_by_fall:
+		hud.death("", "The fall was too far." + ("\nYour pack is safe." if body.fall.keeps_pack() else ""))
+	else:
+		hud.death(Combat.display_name_of(killer) if killer else "")
+
+
+## Shakes the camera (a hard landing).
+func jolt(strength: float) -> void:
+	_shake = maxf(_shake, strength)
 
 
 func _respawn() -> void:
