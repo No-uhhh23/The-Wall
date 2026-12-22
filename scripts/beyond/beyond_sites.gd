@@ -861,24 +861,12 @@ func _haystack(at: Vector3, r: RandomNumberGenerator) -> void:
 
 ## A two-wheeled farm cart, shafts down on the grass.
 func _cart(at: Vector3, yaw: float) -> void:
-	tm.push_at(at, yaw, Vector3(-9, 0, 0))
-	tm.box(Vector3(0, 0.95, 0), Vector3(1.5, 0.08, 2.4), "boards_grey", Vector3.ZERO, true)
-	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * 0.74, 1.2, 0), Vector3(0.06, 0.45, 2.4), "boards_grey", Vector3(0, 0, sx * -6.0), false)
-		tm.tube([Vector3(sx * 0.45, 0.92, -1.1), Vector3(sx * 0.42, 0.55, -2.4), Vector3(sx * 0.4, 0.12, -3.4)], [0.06, 0.055, 0.05], "log", 5)
-		for i in 4:
-			tm.box(Vector3(sx * 0.76, 1.2, -1.0 + i * 0.66), Vector3(0.07, 0.5, 0.07), "timber", Vector3.ZERO, false)
-		tm.push(Transform3D(Basis(Vector3.FORWARD, PI / 2), Vector3(sx * 0.86, 0.62, 0.2)))
-		tm.lathe(Vector3(0, -0.05, 0), [Vector2(0.52, 0), Vector2(0.62, 0), Vector2(0.62, 0.1), Vector2(0.52, 0.1)], 16, "wood_dark")
-		tm.cyl(Vector3(0, -0.1, 0), 0.11, 0.2, "wood", 8)
-		tm.pop()
-		for k in 8:
-			tm.push(Transform3D(Basis(Vector3.RIGHT, k * PI / 8.0), Vector3(sx * 0.86, 0.62, 0.2)))
-			tm.box(Vector3.ZERO, Vector3(0.05, 0.04, 1.1), "wood", Vector3.ZERO, false)
-			tm.pop()
-	tm.tube([Vector3(-0.95, 0.62, 0.2), Vector3(0.95, 0.62, 0.2)], [0.06, 0.06], "log", 6)
-	TownDetails.sacks(tm, Vector3(0, 1.0, 0.4), rng)
-	tm.pop()
+	var maker = load("res://scripts/beyond/trail_pieces.gd").new()
+	maker.tm = tm
+	maker.fine = tm
+	maker.rng = rng
+	maker.cart(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, -0.16), at))      # tipped forward on its shafts
+	TownDetails.sacks(tm, at + Vector3(0, 0.78, 0) + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0.05, 0.4), rng)
 
 
 ## Split-rail fencing round the hamlet: crooked posts, sagging rails, some

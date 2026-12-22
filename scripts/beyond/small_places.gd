@@ -881,17 +881,7 @@ func _cairns() -> void:
 		var p := _at(cos(a) * r, sin(a) * r)
 		var count := rng.randi_range(4, 8)
 		var size := rng.randf_range(0.6, 1.05) * (1.4 if k == 0 else 1.0)
-		var y := -0.1
-		for s in count:
-			var w := size * lerpf(1.0, 0.24, pow(float(s) / count, 0.8)) * rng.randf_range(0.82, 1.18)
-			var h := w * rng.randf_range(0.34, 0.55)
-			var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.05), rng.randf() * TAU, rng.randfn(0, 0.05)))
-			BeyondRocks._stone(rocks, rng, 2, BeyondRocks.Cut.WORN if s % 3 else BeyondRocks.Cut.SLAB, Transform3D(turn * Basis.from_scale(Vector3(w, h * 1.12, w * 0.85)), p + Vector3(rng.randfn(0, 0.05) * w, y + h * 0.8, rng.randfn(0, 0.05) * w)))
-			y += h * 1.5
-		var sh := CylinderShape3D.new()
-		sh.radius = size * 0.85
-		sh.height = maxf(y, 0.5)
-		tm.add_shape(sh, Transform3D(Basis(), p + Vector3(0, y * 0.5, 0)), "stone")
+		stack(p, size, count)
 		for q in 5:
 			var b := rng.randf() * TAU
 			loose(_at(p.x + cos(b) * size * 1.3, p.z + sin(b) * size * 1.3, 0.02), Vector3.ONE * rng.randf_range(0.1, 0.26), 1, BeyondRocks.Cut.WORN)

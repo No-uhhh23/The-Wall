@@ -251,6 +251,26 @@ func loose(p: Vector3, s: Vector3, detail := 1, cut := BeyondRocks.Cut.SPLIT, so
 		tm.add_shape(sh, Transform3D(Basis(), p), "stone")
 
 
+## Flat stones balanced one on another. Returns the height of the top.
+func stack(p: Vector3, size: float, count: int) -> float:
+	var y := -0.1
+	for s in count:
+		var w := size * lerpf(1.0, 0.24, pow(float(s) / count, 0.8)) * rng.randf_range(0.82, 1.18)
+		var h := w * rng.randf_range(0.34, 0.55)
+		var cut := BeyondRocks.Cut.WORN if s % 3 else BeyondRocks.Cut.SLAB
+		if s > 0 and cut == BeyondRocks.Cut.SLAB:
+			y -= h * 0.35      # thin ones lie closer
+		var turn := Basis.from_euler(Vector3(rng.randfn(0, 0.05), rng.randf() * TAU, rng.randfn(0, 0.05)))
+		BeyondRocks._stone(rocks, rng, 2, cut,
+			Transform3D(turn * Basis.from_scale(Vector3(w, h * 1.12, w * 0.85)), p + Vector3(rng.randfn(0, 0.05) * w, y + h * 0.8, rng.randfn(0, 0.05) * w)))
+		y += h * (1.28 if cut == BeyondRocks.Cut.WORN else 0.8)
+	var sh := CylinderShape3D.new()
+	sh.radius = size * 0.85
+	sh.height = maxf(y, 0.5)
+	tm.add_shape(sh, Transform3D(Basis(), p + Vector3(0, y * 0.5, 0)), "stone")
+	return y
+
+
 ## A tall rough stone set on end, leaning a little.
 func menhir(p: Vector3, h: float, w: float, yaw: float, lean := Vector2.ZERO) -> void:
 	var turn := Basis(Vector3.UP, yaw) * Basis.from_euler(Vector3(lean.x, 0, lean.y))
@@ -605,7 +625,8 @@ func weeds(c: Vector3, span: float, count: int, kinds := ["bush", "spikes"]) -> 
 
 func finish(root: Node3D) -> void:
 	await BeyondMats.commit_paced(tm, root, "Mesh")
-	(root.get_node("Mesh") as GeometryInstance3D).visibility_range_end = FAR_RANGE
+	if root.has_node("Mesh"):
+		(root.get_node("Mesh") as GeometryInstance3D).visibility_range_end = FAR_RANGE
 	var f := fine.commit(root, "Fine", false)       # all the small goods in one draw
 	if f:
 		f.visibility_range_end = FINE_RANGE
