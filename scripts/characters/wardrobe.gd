@@ -135,6 +135,11 @@ static func dress(a: Node, ids: Array) -> void:
 
 
 static func fighter(a: Node, tier: int, rng: RandomNumberGenerator = null) -> void:
+	_put_on(a, fighter_kit(tier, rng))
+
+
+## What fighter() would put on, to read it beforehand (then dress() them in it).
+static func fighter_kit(tier: int, rng: RandomNumberGenerator = null) -> PackedStringArray:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.randomize()
@@ -142,7 +147,7 @@ static func fighter(a: Node, tier: int, rng: RandomNumberGenerator = null) -> vo
 	for s in ItemCatalog.ARMOR_SETS:
 		if int(s.tier) <= tier and not s.get("hidden", false):
 			pool.append(s.id)
-	_put_on(a, outfit({"sets": pool, "bare": 0.25, "mix": rng.randf() < 0.5}, rng))
+	return outfit({"sets": pool, "bare": 0.25, "mix": rng.randf() < 0.5}, rng)
 
 
 static func outfit(kind: Dictionary, rng: RandomNumberGenerator) -> PackedStringArray:

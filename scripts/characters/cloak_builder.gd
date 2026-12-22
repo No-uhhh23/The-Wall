@@ -27,17 +27,11 @@ const DRAGON_RIBS := 7
 static var _mesh_cache: Dictionary = {}
 
 
-static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
-	var chest := look.get_slot("chest")
-	var d: Dictionary = CharacterLook.DIMS[sex]
-	var sh: Vector3 = d.shoulder
-	var top_y := sh.y + 0.02
-	var cloak := Node3D.new()
-	cloak.name = "Cloak"
-	chest.add_child(cloak)
-
+## How the sheet of this class is cut for this sex (CharacterMeshes.cloak_sheet).
+static func _cut(class_id: String, sex: String) -> Dictionary:
+	var sh: Vector3 = CharacterLook.DIMS[sex].shoulder
 	var p: Dictionary = SHEETS[class_id].duplicate()
-	p["top_y"] = top_y
+	p["top_y"] = sh.y + 0.02
 	p["top_rx"] = sh.x + 0.005
 	p["top_rz"] = 0.125
 	if class_id == "dragon":
@@ -45,6 +39,32 @@ static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
 		p["folds"] = PI * (DRAGON_RIBS - 1) / (2.0 * span)
 		p["fold_phase"] = span * p["folds"]
 		p["fold_abs"] = true
+	return p
+
+
+## Cuts the sheet on another thread, so the first one to wear it doesn't stop
+## the picture. Returns when it is there.
+static func warm(class_id: String, sex: String) -> void:
+	var key := "%s/%s" % [sex, class_id]
+	if _mesh_cache.has(key):
+		return
+	var p := _cut(class_id, sex)
+	var got := [null]
+	var id := WorkerThreadPool.add_task(func() -> void: got[0] = CharacterMeshes.cloak_sheet(p), false, "cloak " + key)
+	while not WorkerThreadPool.is_task_completed(id):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+	WorkerThreadPool.wait_for_task_completion(id)
+	if not _mesh_cache.has(key):
+		_mesh_cache[key] = got[0]
+
+
+static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
+	var chest := look.get_slot("chest")
+	var cloak := Node3D.new()
+	cloak.name = "Cloak"
+	chest.add_child(cloak)
+
+	var p := _cut(class_id, sex)
 	var key := "%s/%s" % [sex, class_id]
 	if not _mesh_cache.has(key):
 		_mesh_cache[key] = CharacterMeshes.cloak_sheet(p)
@@ -60,7 +80,7 @@ static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
 	var mat := CharacterMaterials.cloak(class_id, sheet_params)
 	_mesh(cloak, "Sheet", _mesh_cache[key], mat).extra_cull_margin = 0.6
 
-	var hem_y: float = top_y - p.length
+	var hem_y: float = p.top_y - p.length
 	match class_id:
 		"shadow":
 			_particles(cloak, "VoidEmbers", Color(0.7, 0.45, 1.0), 3.0, hem_y + 0.25, 0.24, 0.2,

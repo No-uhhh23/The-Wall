@@ -8,6 +8,7 @@ extends Node
 
 const NameTags := preload("res://scripts/characters/name_tags.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
+const VrmBody := preload("res://scripts/characters/vrm_body.gd")
 const NPC_SCENE := "res://scenes/characters/npc.tscn"
 const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear", "dagger", "crossbow", "bow", "staff", "wand"]
 
@@ -19,6 +20,9 @@ const KITS := ["sword", "sword", "greatsword", "axe", "hammer", "mace", "spear",
 var player: Node3D
 var rivals: Array = []
 var _t := 6.0
+var _next := {}          # who comes next: {class_id, sex, kit, wears}
+var _read := false       # everything they need has been read
+var _files := {}         # path -> Resource, kept so the next one finds it there
 
 
 func _physics_process(delta: float) -> void:
@@ -33,18 +37,62 @@ func _physics_process(delta: float) -> void:
 		elif (r as Node3D).global_position.distance_to(player.global_position) > despawn_distance and not Combat.is_dead(r):
 			rivals.erase(r)
 			r.queue_free()
+	if _next.is_empty():
+		_get_ready()
 	_t -= delta
-	if _t <= 0.0:
+	if _t <= 0.0 and _read:
 		_t = spawn_every * randf_range(0.7, 1.3)
 		if rivals.size() < (1 if EconomyBalance.is_green() else max_rivals):
 			spawn_one()
+
+
+## Decides who comes next and reads what they wear, one file after another on a
+## worker thread. Read on the spot it stopped the game for 50 to 240 ms.
+func _get_ready() -> void:
+	_read = false
+	_next = _choose()
+	var sex: String = _next.sex
+	var people := CharacterLook.PEOPLE
+	var need := [NPC_SCENE, people + "body_%s.res" % sex, people + "head_%s.res" % sex]
+	for slot: String in CharacterLook.GARB_SLOTS:
+		need.append(people + "garb_%s_%s_%s.res" % [_next.class_id, slot, sex])
+	for piece: String in _next.wears:
+		need.append(people + "%s_%s.res" % [piece, sex])
+	need.append(VrmBody.HOOD_HAIR)
+	if sex == "male":   # which hair and beard they draw shows only once they stand there
+		need.append_array(VrmBody.HAIR_STYLES.male.filter(func(p: String) -> bool: return p.ends_with(".res")))
+		need.append_array(VrmBody.BEARDS.slice(1))
+		need.append(VrmBody.BEARD_SHADE)
+	for path: String in need:
+		if _files.has(path) or not ResourceLoader.exists(path):
+			continue
+		if ResourceLoader.load_threaded_request(path) != OK:
+			continue
+		while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return
+		_files[path] = ResourceLoader.load_threaded_get(path)
+	await CloakBuilder.warm(_next.class_id, sex)
+	_read = true
+
+
+func _choose() -> Dictionary:
+	return {"class_id": ClassCatalog.random_id(), "sex": ClassCatalog.random_sex(),
+		"kit": KITS.pick_random(), "wears": Wardrobe.fighter_kit(3)}
 
 
 func spawn_one() -> Node3D:
 	var pos := _find_ground()
 	if pos == Vector3.INF:
 		return null
+	var who := _next if _read else _choose()
+	if _read:
+		_next = {}
+		_read = false
 	var npc: CharacterBody3D = load(NPC_SCENE).instantiate()
+	npc.class_id = who.class_id
+	npc.sex = who.sex
 	npc.display_name = NameTags.unused(NpcBrain.NAMES)
 	get_parent().add_child(npc)
 	npc.global_position = pos + Vector3(0, 0.6, 0)
@@ -55,14 +103,14 @@ func spawn_one() -> Node3D:
 		brain.shaft_point = pos
 	var c := Combat.combatant_of(npc)
 	if c:
-		var kit: String = KITS.pick_random()
+		var kit: String = who.kit
 		c.equip(WeaponData.make(kit))
 		if kit in ["sword", "mace", "axe", "dagger"] and randf() < 0.4:
 			c.equip(WeaponData.make("shield"))
 		for i in randi_range(1, 3):
 			c.pack.items.append(Combat.random_loot())
 		c.pack.gold = EconomyBalance.rival_gold()
-	Wardrobe.fighter(npc, 3)
+	Wardrobe.dress(npc, who.wears)
 	var cb := npc.get_node_or_null("NpcCombatBrain")
 	if cb:
 		# Nobody hunts a green player: they defend themselves, no more.
