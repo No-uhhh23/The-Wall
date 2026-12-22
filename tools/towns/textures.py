@@ -29,8 +29,16 @@ LAYERS = [('wood', 1.0), ('walnut', 1.0), ('bark', 1.2), ('paint', 1.4),
           ('leather', .6), ('parchment', .5), ('leaf', 0), ('petal', 0),
           ('slice', 0), ('spines', 0), ('coral', .5), ('pane', .55),
           ('fleece', .45), ('quilt', 1.7), ('oldwood', 1.3), ('iron', 1.1)]
-INDEX = {n: i for i, (n, _) in enumerate(LAYERS)}
-SCALE = {n: s for n, s in LAYERS}
+
+
+class _Names(dict):
+    """Lily's props ask for some surfaces that only her house has: they get the nearest one here."""
+    ALIAS = {'embroidery': 'linen', 'damask': 'linen', 'velvet': 'linen', 'silk': 'linen', 'runner': 'quilt', 'plaster': 'stone', 'tiles': 'glaze', 'gilt': 'metal', 'crystal': 'glaze'}
+    def __missing__(s, k): return s[_Names.ALIAS.get(k, 'parchment' if 'page' in k else 'linen')]
+
+
+INDEX = _Names({n: i for i, (n, _) in enumerate(LAYERS)})
+SCALE = _Names({n: s for n, s in LAYERS})
 
 
 def paint():
@@ -145,12 +153,11 @@ def clinker():
 
 def wax():
     """Old beeswax, run and set: soft tiers one over another, dust in the folds, warm where it is thin."""
-    a = noise(621, 2.3, 1, 18, 1, 5.); b = noise(622, 2.0, 3, 50, 1, 6.); fold = np.abs(np.sin(np.pi * (X * 5 + .5 * a + .10 * b)))
-    h = .30 + .42 * fold ** .7 + .09 * b
-    t = .30 + .42 * h + .05 * noise(623, 2.2, 1, 12)
-    col = ramp(t, (0, 'a9702c'), (.35, 'd69f4c'), (.6, 'edc67c'), (.8, 'f8e2ac'), (1, 'fff4d4'))
-    col = mix(col, '6d5a45', S(1.0, 2.2, noise(624, 1.8, 3, 60)) * .35 * (1 - fold)); soot = S(1.7, 2.6, noise(625, 1.4, 10, 200)); col = mix(col, '3a2c20', soot * .5)
-    return finish(col, h, .55 - .3 * soot, .8, 3)
+    a = noise(621, 2.3, 1, 12, 1, 4.); b = noise(622, 2.0, 2, 30, 1, 3.); fold = np.abs(np.sin(np.pi * (X * 3 + .8 * a + .16 * b)))
+    h = .42 + .22 * fold ** .8 + .07 * b; t = .50 + .22 * h + .07 * noise(623, 2.4, 1, 10) + .02 * noise(626, 1.2, 20, 300)
+    col = ramp(t, (0, 'b98f58'), (.35, 'dcbb84'), (.6, 'f2dcb0'), (.8, 'fcefd0'), (1, 'fffaea'))
+    col = mix(col, '7d6a55', S(1.2, 2.4, noise(624, 1.8, 3, 60)) * .28 * (1 - fold)); soot = S(1.9, 2.8, noise(625, 1.4, 10, 200)); col = mix(col, '3a2c20', soot * .4)
+    return finish(col, h, .55 - .3 * soot, .5, 3)
 
 
 def coral():

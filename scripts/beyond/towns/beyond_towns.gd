@@ -73,6 +73,14 @@ static func town_at(at: Vector3, reach := 62.0) -> String:
 	return ""
 
 
+const BODIES := {"candlewake": "res://scripts/beyond/towns/candlewake_body.gd", "stillreed": "res://scripts/beyond/towns/stillreed_body.gd", "nevertide": "res://scripts/beyond/towns/nevertide_body.gd"}
+
+
+## A town, not yet built: add it to the tree, place it and `await build()`.
+static func make(id: String) -> Node3D:
+	return (load(BODIES[id]) as GDScript).new(id)
+
+
 # ---- who
 
 ## The living person, or null while their town is not built.
@@ -119,3 +127,17 @@ static func set_state(id: String, to: String) -> void:
 	all[id] = to
 	SaveGame.extra["town_states"] = all
 	events.state_changed.emit(id, to)
+
+
+## Candlewake's bricked-up house, once a finished questline has given it to the player.
+static func is_house_given(id: String) -> bool:
+	return id in SaveGame.extra.get("town_houses", [])
+
+
+static func give_house(id: String) -> void:
+	if is_house_given(id):
+		return
+	var all: Array = SaveGame.extra.get("town_houses", []).duplicate()
+	all.append(id)
+	SaveGame.extra["town_houses"] = all
+	events.state_changed.emit(id, state(id))

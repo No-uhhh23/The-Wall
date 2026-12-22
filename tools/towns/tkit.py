@@ -3,10 +3,11 @@ curved walls with real openings, things to walk on, doors, paving, furniture.
 
 Town space: metres, x right, y up, the way in at -Z, the levelled ground at y 0.
 """
-import os, sys
+import contextlib, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.append(os.path.join(HERE, '../lily_house'))
 import numpy as np
+from textures import SCALE
 from kit import Kit, A, unit, lerp, hexc, smooth1, noise3, spline, frames, quads, ring, ico, NEUTRAL  # noqa: F401
 import props  # noqa: F401
 TAU = 2 * np.pi
@@ -34,9 +35,43 @@ def disc(c, y, r, foot=None):
     return f
 
 
+_W = []
+
+
+def _worn():
+    """A block with its edges and corners worn off: 24 points, 44 triangles."""
+    if not _W:
+        P, ix = [], {}
+        for c in [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]:
+            for ax in range(3): ix[c, ax] = len(P); P.append([v if i == ax else v * .9 for i, v in enumerate(c)])
+        P = A(P); F = []
+        quad = lambda a, b, c, d: F.extend([[a, b, c], [a, c, d]])
+        for ax in range(3):
+            o = [i for i in range(3) if i != ax]
+            for sg in (-1, 1):
+                q = []
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)): c = [0, 0, 0]; c[ax] = sg; c[o[0]] = u; c[o[1]] = v; q.append(ix[tuple(c), ax])
+                quad(*q)
+            for u in (-1, 1):
+                for v in (-1, 1):                 # the edge along ax between the faces of the other two axes
+                    a, b = [0, 0, 0], [0, 0, 0]; a[ax], b[ax] = -1, 1; a[o[0]] = b[o[0]] = u; a[o[1]] = b[o[1]] = v; a, b = tuple(a), tuple(b); quad(ix[a, o[0]], ix[b, o[0]], ix[b, o[1]], ix[a, o[1]])
+        for c in [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]: F.append([ix[c, 0], ix[c, 1], ix[c, 2]])
+        F = np.array(F); a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]; bad = (np.cross(b - a, c - a) * (a + b + c)).sum(1) < 0; F[bad] = F[bad][:, ::-1]; _W.extend([P, F])
+    return _W
+
+
+def _merge(a, b):
+    """Lines a with lines b put in; those of a that lie too near one of b give way (never the first or last)."""
+    gap = np.diff(b).min() * .6; keep = np.abs(a[:, None] - b[None]).min(1) > gap; keep[[0, -1]] = True; b = b[(b > a[0] + gap * .5) & (b < a[-1] - gap * .5)]
+    return np.sort(np.r_[a[keep], b])
+
+
 class TownKit(Kit):
     def __init__(s, seed=1):
-        super().__init__(seed); s.soup = []; s.doors = []; s.marks = {}; s.stands = []; s.house = 'out'; s.steps = []
+        super().__init__(seed); s.soup = []; s.doors = []; s.marks = {}; s.stands = []; s.house = 'out'; s.shells = {}
+
+    def add(s, *a, **kw):
+        p = super().add(*a, **kw); p.house = s.house; return p
 
     # ---- things to stand on and bump into
     def solid(s, P, F, kind='stone'):
@@ -58,24 +93,27 @@ class TownKit(Kit):
         f = s.M[:3, :3] @ A([-np.sin(np.radians(yaw)), 0, -np.cos(np.radians(yaw))]); s.marks[name] = dict(p=s.w(p).round(3).tolist(), yaw=float(np.degrees(np.arctan2(-f[0], -f[2]))))
 
     # ---- curved walls
-    def wall(s, f, u, v, res, holes=(), mat='clinker', metric=1., inside=False, tint=None, tone=None, skin=True, solid=None, kind='stone', uv=None, wrap=False, **kw):
+    def wall(s, f, u, v, res, holes=(), mat='clinker', metric=1., inside=False, tint=None, tone=None, skin=True, solid=None, kind='stone', uv=None, lines=None, **kw):
         """A wall given as f(u, y) -> points, with holes in it. metric: metres of s per unit of u at which holes are drawn."""
-        def grid(res):
+        def grid(res, lines=None):
             nu = max(4, int(np.ceil((u[1] - u[0]) * metric / res))) + 1; nv = max(3, int(np.ceil((v[1] - v[0]) / res))) + 1
-            q, y = np.meshgrid(np.linspace(*u, nu), np.linspace(*v, nv)); q, y = q.astype(float), y.astype(float); F = quads(nv, nu); m = q * metric
+            ql, yl = (np.linspace(*u, nu) * metric, np.linspace(*v, nv)) if lines is None else (lines[0] * metric, lines[1])
+            for h in holes:                                                    # finer lines where something is cut out
+                c = max(3, int(np.ceil(h.w / min(res, h.w / 5)))); d = max(3, int(np.ceil(h.h / min(res, h.w / 4)))); ql = _merge(ql, np.linspace(h.at - h.w / 2, h.at + h.w / 2, c + 1)); yl = _merge(yl, np.linspace(h.y0, h.y0 + h.h, d + 1))
+            yl = yl[(yl >= v[0] - 1e-9) & (yl <= v[1] + 1e-9)]; q, y = np.meshgrid(ql / metric, yl); nv, nu = q.shape; F = quads(nv, nu); m = q * metric; cell = np.minimum.outer(np.gradient(yl), np.gradient(ql))
             alive = np.ones(len(F), bool)
             for h in holes:
-                d = h(m, y); near = d < res * 1.2
+                d = h(m, y); near = (d < res * 1.2) & (np.abs(m - h.at) < h.w) if h.w < 50 else d < res * 1.2; R_ = np.minimum(cell, res)
                 if not near.any(): continue
                 inside_ = d.ravel() < 0; dead = inside_[F].all(1); edge = np.zeros(q.size, bool); edge[F[~dead]] = True
-                mv = (edge & (d.ravel() < res * .45) & (d.ravel() > -res * 1.6)).reshape(q.shape)            # points beside the rim go onto it
+                mv = (edge & (d.ravel() < R_.ravel() * .5) & (d.ravel() > -R_.ravel() * 1.7)).reshape(q.shape)            # points beside the rim go onto it
                 for _ in range(4):
                     e = 1e-3; gx = (h(m + e, y) - h(m - e, y)) / (2 * e); gy = (h(m, y + e) - h(m, y - e)) / (2 * e); d = h(m, y); g2 = gx * gx + gy * gy + 1e-9
                     m = np.where(mv, m - gx * d / g2, m); y = np.where(mv, np.clip(y - gy * d / g2, v[0], v[1]), y)
                 d = h(m, y).ravel(); alive &= ~(d[F].mean(1) < -1e-3)
             return m / metric, y, F[alive]
         if skin:
-            q, y, F = grid(res); P = f(q, y).reshape(-1, 3); UV = np.stack([q.ravel() * metric, y.ravel()], 1) if uv is None else uv(q, y).reshape(-1, 2)
+            q, y, F = grid(res, lines); P = f(q, y).reshape(-1, 3); UV = np.stack([q.ravel() * metric, y.ravel()], 1) if uv is None else uv(q, y).reshape(-1, 2)
             t = NEUTRAL if tint is None else tint
             if tone is not None: t = tone(P, q.ravel(), y.ravel())
             a, b, c = (P[F[:, i]] for i in range(3)); mid = P.mean(0); n = np.cross(b - a, c - a); out = a - mid; out[:, 1] *= .2; flip = (n * out).sum() < 0
@@ -93,12 +131,99 @@ class TownKit(Kit):
     def voussoirs(s, hole, fo, metric=1., d=.26, t=.12, n=None, mat='clinker', tints=None, gap=.012, grow=0.):
         """Cut stones or bricks standing round an opening, proud of the wall."""
         L = spline(np.c_[A(hole.line), np.zeros(len(hole.line))], 200)[:, :2]; l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; n = n or max(5, int(l[-1] / .17)); q = np.linspace(0, l[-1], n + 1)
+        B, X_, Y_, Z_, Sz = [], [], [], [], []
         for i in range(n):
             a = A([np.interp((q[i], (q[i] + q[i + 1]) / 2, q[i + 1]), l, L[:, k]) for k in (0, 1)]).T; T = unit(a[2] - a[0]); N = A([T[1], -T[0]]); c = a[1] + N * (d / 2 + grow); e = .05
-            p = [fo(A([x[0] / metric]), A([x[1]]))[0] for x in (c, c + T * e, c + N * e)]; tx, nx = unit(p[1] - p[0]), unit(p[2] - p[0]); o = unit(np.cross(tx, nx)); o = o if o @ (p[0] - fo(A([c[0] / metric]), A([c[1]]))[0] + (p[0] * [1, 0, 1] - s.axis)) > 0 else -o
-            w = q[i + 1] - q[i] - gap; tn = NEUTRAL if tints is None else s.pick(tints)
-            s.board(p[0] - nx * d / 2 + o * t * .1, p[0] + nx * d / 2 * s.u(.9, 1.12) + o * t * .1, w, t * s.u(.85, 1.2), mat, up=o, wear=.8, tint=A(tn) * s.u(.85, 1.1), r=.018, cross=0, step=.5)
+            p = [fo(A([x[0] / metric]), A([x[1]]))[0] for x in (c, c + T * e, c + N * e)]; nx = unit(p[2] - p[0]); o = unit(np.cross(unit(p[1] - p[0]), nx)); o = o if o @ (p[0] - fo(A([c[0] / metric]), A([c[1]]))[0] + (p[0] * [1, 0, 1] - s.axis)) > 0 else -o
+            tk = t * s.u(.85, 1.2); B.append(p[0] + o * (t * .6 - tk / 2 + .0) + nx * d * s.u(-.04, .06)); X_.append(np.cross(nx, o)); Y_.append(nx); Z_.append(o); Sz.append((q[i + 1] - q[i] - gap, d * s.u(.94, 1.1), tk))
+        s.bricks(B, X_, Y_, Z_, A(Sz), mat, NEUTRAL if tints is None else tints, back=False)
     axis = np.zeros(3)
+
+    # ---- the kit's rods and turned things pick their own fineness for a small house: `coarse` loosens it out of doors
+    coarse = 1.
+
+    def tube(s, pts, r, mat, sides=8, n=None, tint=NEUTRAL, rough=0., up=(0, 0, 1), flat=1., tips=False, **kw):
+        if s.coarse >= 1: return super().tube(pts, r, mat, sides, n, tint, rough, up, flat, tips, **kw)
+        P = A(pts); rr = np.broadcast_to(A(r), len(P)); m = float(np.max(rr)); L = np.linalg.norm(np.diff(P, axis=0), axis=1).sum()
+        n = n or max(2, int(L / max(m * 5, .10)) + 1) if len(P) > 2 else n or 2; sides = min(sides, 4 if m < .02 else 5 if m < .035 else 7 if m < .09 else 10); a = np.linspace(0, TAU, sides, endpoint=False); Q = spline(np.c_[P, rr], n); q = Q[:, 3:4]
+        if tips: q = q.copy(); q[0] *= .4; q[-1] *= .4
+        return s.sweep(Q[:, :3], np.stack([q * np.cos(a), q * np.sin(a) * flat], -1), mat, up, tint, **{'crease': 75., **kw})
+
+    def lathe(s, prof, mat, seg=20, tint=NEUTRAL, wob=.0, uvround=None, squash=None, spiral=0., **kw):
+        if s.coarse >= 1: return super().lathe(prof, mat, seg, tint, wob, uvround, squash, spiral, **kw)
+        p, t = A(prof), A(tint); m = float(p[:, 0].max()); seg0 = seg; seg = 7 if m < .06 else 9 if m < .16 else 13 if m < .5 else 20 if m < 1.2 else 30; n = len(p); u = np.linspace(0, 1, seg0 + 1)
+        for q in ('emit', 'gloss'):
+            if np.ndim(kw.get(q, 0)): kw[q] = np.repeat(A(kw[q]).reshape(n, -1)[:, 0], seg + 1)
+        sd = s.seed(); a = np.linspace(0, TAU, seg + 1); a[-1] = 0; y = p[:, 1][:, None]; rad = p[:, 0][:, None] * (1 + wob * smooth1(np.cos(a) * 1.3 + y * 3, sd) + wob * smooth1(np.sin(a) * 1.3 - y * 2, sd + 1)); aa = a + spiral * y
+        P = np.stack([rad * np.cos(aa), np.broadcast_to(y, rad.shape), -rad * np.sin(aa)], -1); P = squash(P) if squash else P; rm = m if uvround is None else uvround; rm = max(1, round(TAU * rm / SCALE[mat])) * SCALE[mat] / TAU if SCALE[mat] else rm
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays(np.linspace(0, TAU * rm, seg + 1)[None], L[:, None]), -1); t = np.repeat(t[:, None], seg + 1, 1).reshape(-1, 3) if t.ndim == 2 else t
+        return s.add(P.reshape(-1, 3), quads(n, seg + 1), UV.reshape(-1, 2), mat, t, **{'crease': 50., 'flip': None, **kw})
+
+    def ball(s, c, r, mat, sub=2, tint=NEUTRAL, lump=0., f=3., power=2., cut=0., **kw):
+        if s.coarse >= 1 or cut: return super().ball(c, r, mat, sub, tint, lump, f, power, cut, **kw)
+        m = float(np.max(r)); sub = min(sub, 0 if m < .02 else 1 if m < .09 else 2); P, F = ico(sub); r = np.broadcast_to(A(r), 3); P = P / (np.abs(P) ** power).sum(1, keepdims=True) ** (1 / power); P = P * (1 + lump * noise3(P, s.seed(), f))[:, None] if lump else P
+        with s.at(c): return s.add(P * r, F, np.stack([P[:, 0] + P[:, 2] * .6, P[:, 1] + P[:, 2] * .4], 1) * m, mat, tint, **{'crease': 80., **kw})
+
+    @contextlib.contextmanager
+    def rough(s, q=.5):
+        old = s.coarse; s.coarse = q
+        try: yield s
+        finally: s.coarse = old
+
+    # ---- masonry that stands proud, and things that ran and set
+    def bricks(s, C, X, Y, Z, size, mat='clinker', tint=NEUTRAL, worn=.02, back=True, **kw):
+        """Many worn blocks at once. C centres, X/Y/Z their axes (Z looks out), size (n,3) or 3 full lengths. tint: one, or a list to pick from."""
+        C = A(C).reshape(-1, 3); n = len(C)
+        if not n: return
+        size = np.broadcast_to(A(size), (n, 3)) * .5; X, Y, Z = (np.broadcast_to(A(v), (n, 3)) for v in (X, Y, Z)); r = np.random.default_rng(s.seed()); V, F = _worn(); F = F if back else F[V[F][:, :, 2].max(1) > -.89]; m = len(V); sg = np.sign(V); ax = np.abs(V) > .99
+        b = np.minimum(worn, size.min(1) * .45)[:, None, None] * r.uniform(.6, 1.5, (n, m, 1)); q = sg[None] * size[:, None] - np.where(ax[None], 0, sg[None] * b) ; q = q + r.normal(0, worn * .22, q.shape) * (size[:, None] > .03)
+        P = C[:, None] + q[..., :1] * X[:, None] + q[..., 1:2] * Y[:, None] + q[..., 2:] * Z[:, None]
+        uv = np.where(ax[None, :, 2:], q[..., :2], np.where(ax[None, :, :1], q[..., [2, 1]], q[..., [0, 2]])) + r.uniform(0, 9, (n, 1, 2))
+        t = A(tint); t = t[r.integers(len(t), size=n)] if t.ndim == 2 else np.broadcast_to(t, (n, 3)); t = np.clip(t * r.uniform(.78, 1.2, (n, 1)), 0, 1)
+        G = (np.arange(n)[:, None, None] * m + F[None]).reshape(-1, 3)
+        s.add(P.reshape(-1, 3), G, uv.reshape(-1, 2), mat, np.repeat(t, m, 0), **{'crease': 89., 'flip': bool(np.linalg.det(np.stack([X[0], Y[0], Z[0]])) < 0), **kw})
+
+    def course(s, f, y, r_metric, d=.12, h=.11, w=.27, out=.05, mat='clinker', tint=NEUTRAL, skip=None, tilt=0., u=(-np.pi, np.pi), gap=.014, inward=False, **kw):
+        """A ring of real bricks standing proud of the wall f at height y (a number or a function of the angle)."""
+        q = np.linspace(*u, 400); yy = np.broadcast_to(y(q) if callable(y) else y, q.shape).astype(float); P = f(q, yy); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; n = max(3, int(l[-1] / w)); at = np.interp((np.arange(n) + .5) / n * l[-1], l, q)
+        if skip is not None: at = at[~np.array([bool(skip(a)) for a in at], bool)]
+        if not len(at): return
+        ya = np.interp(at, q, yy); e = 1e-2; p = f(at, ya); X = unit(f(at + e, ya) - f(at - e, ya)); up = np.broadcast_to(A([0., 1, 0]), X.shape); Z = unit(np.cross(X, up)); Z = np.where((((p - s.local_axis(ya)) * Z).sum(1, keepdims=True) > 0) != inward, Z, -Z); X = np.cross(up, Z)
+        c, k = np.cos(tilt), np.sin(tilt); Y, Z2 = up * c + Z * k, Z * c - up * k
+        s.bricks(p + Z2 * (out - d / 2), X, Y, Z2, np.stack([np.full(len(at), l[-1] / n - gap), np.full(len(at), h), np.full(len(at), d)], 1), mat, tint, back=False, **kw)
+
+    def local_axis(s, y): return np.stack([np.zeros_like(y), y, np.zeros_like(y)], 1) + s.axis * [1, 0, 1]
+
+    def pour(s, f, u, y0, fall, thick=.07, mat='wax', tint=NEUTRAL, tongues=5, res=.12, tone=None, metric=1., lip=.0, seed=None, **kw):
+        """Something that ran down the wall f(u, y) from y0 and set there in tongues: wax, glaze. y0: height or function of u; fall: (shortest, longest) run."""
+        g = np.random.default_rng(s.seed() if seed is None else seed); w = abs(u[1] - u[0]) * metric; nu = max(int(w / res), tongues * 6) + 1; q = np.linspace(u[0], u[1], nu); z = np.linspace(0, 1, nu); D = np.full(nu, fall[0]); rid = np.zeros(nu)
+        for i in range(tongues):
+            c, l, wd = (i + g.uniform(.2, .8)) / tongues, g.uniform(*fall), g.uniform(.32, .55) / tongues; b = np.clip(1 - ((z - c) / wd) ** 2, 0, 1) ** .5; D = np.maximum(D, fall[0] + (l - fall[0]) * b); rid = np.maximum(rid, b)
+        side = np.clip(np.minimum(z, 1 - z) / .04, 0, 1) ** .5 if w < TAU * metric * .97 else np.ones(nu); D = D * (.35 + .65 * side); nv = max(5, int(D.max() / (res * 1.5)) + 1); t = np.linspace(0, 1, nv) ** .85; Y0 = np.broadcast_to(y0(q) if callable(y0) else y0, q.shape)
+        T, Q = np.meshgrid(t, q, indexing='ij'); Y = Y0[None] - D[None] * T; P = f(Q, Y); e = 2e-2
+        N = unit(np.cross(f(Q + e, Y) - f(Q - e, Y), f(Q, Y + e) - f(Q, Y - e))); s_ = np.sign((N * (P - (P.reshape(-1, 3).mean(0) * [0, 1, 0]) - s.axis * [1, 0, 1])).sum()); N = N * s_
+        k = (.45 + .55 * rid[None] * np.clip(T * 2.2, 0, 1) + .35 * np.exp(-((T - .90) / .07) ** 2) * rid[None]) * np.sqrt(np.clip((1 - T) / .07, 0, 1)) * side[None]; k = k + .10 * smooth1(Q * metric * 2.4, g.integers(1e6)) * (1 - T) * side[None]
+        P = P + N * (thick * k - .012)[..., None] * np.where(T < 1e-6, 1. if lip else .3, 1.)[..., None]
+        d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[nv // 2], axis=0), axis=1))]; UV = np.stack(np.broadcast_arrays(d[None], Y), -1); tn = A(tint) if tone is None else tone(P.reshape(-1, 3), T.ravel())
+        F = quads(nv, nu); V = P.reshape(-1, 3); a, b, c = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]; fl = (np.cross(b - a, c - a) * N.reshape(-1, 3)[F[:, 0]]).sum() < 0
+        s.add(V, F, UV.reshape(-1, 2), mat, tn, flip=bool(fl), crease=88., **kw)
+
+    def candles(s, p, n=5, spread=.25, h=(.08, .4), r=(.025, .06), tints=((.5, .45, .33), (.5, .38, .2), (.45, .33, .18)), lit=.7, light=0., puddle=True, flame=1.):
+        """Candles burnt down together in their own run wax, standing on p."""
+        with s.at(p, s.u(0, 360)):
+            if puddle: s.lathe([(0, .02), (spread * .7, .022), (spread * 1.15, .012), (spread * 1.25, -.02)], 'wax', tint=A(s.pick(tints)) * .95, wob=.12)
+            top = 0.
+            for i in range(n):
+                a = i * 2.4 + s.u(-.3, .3); q = spread * (i / max(n, 1)) ** .6 * .9; hh = lerp(h[1], h[0], (i / max(n - 1, 1)) ** .8) * s.u(.8, 1.15); rr = s.u(*r); t = A(s.pick(tints)); x = (np.cos(a) * q, 0, np.sin(a) * q); on = s.u(0, 1) < lit
+                s._stick(x, rr, hh, t, on, flame)
+                top = max(top, hh)
+            if light: s.lamp((0, top + .15, 0), (1, .58, .24), light, size=.08)
+
+    def _stick(s, x, r, h, t, lit, flame):
+        with s.at(x, s.u(0, 360)):
+            n = 9 if s.coarse >= 1 else 7; a = np.linspace(0, TAU, n + 1); rows = [(1.5, 0), (1.1, .14), (1.0, .55), (1.0, .95), (.82, 1.), (.45, .965), (0, .96)]; w = 1 + .08 * np.sin(a * 2 + s.u(0, 6)); P = np.stack([np.stack([r * q * w * np.cos(a), np.full(n + 1, h * y), r * q * w * np.sin(a)], 1) for q, y in rows])
+            s.add(P.reshape(-1, 3), quads(len(rows), n + 1), np.stack(np.broadcast_arrays(a[None] * r, A([[0, .1, .3, .5, .55, .6, .65]]).T * h * 2), -1).reshape(-1, 2), 'wax', t, emit=np.repeat(A([0, 0, .02, .22, .34, .4, .4]) * lit, n + 1), flip=None, crease=70.)
+            if lit: s.flame((0, h + r * .25, 0), max(.05, r * 2.6) * flame)
 
     # ---- wood, rope, stone
     def post(s, a, b, r, mat='oldwood', tint=NEUTRAL, taper=.85, solid=True, sides=11, **kw):
@@ -135,7 +260,7 @@ class TownKit(Kit):
                 e = m - d * off; P.append(np.c_[e[:, 0], y + lift + dy + (e - c) @ tilt, e[:, 1]]); UV.append(e)
             P.append([[c[0], y + lift + .004, c[1]]]); UV.append(c[None]); i0 = k; F.append(quads(3, n, True) + i0); j = np.arange(n); F.append(np.stack([i0 + 2 * n + j, i0 + 2 * n + (j + 1) % n, np.full(n, i0 + 3 * n)], 1)); k += 3 * n + 1
             T.append(np.broadcast_to(np.clip(A(s.pick(tints)) * g.uniform(.82, 1.16), 0, 1), (3 * n + 1, 3)))
-        if P: s.add(np.vstack(P), np.vstack(F)[:, ::-1], np.vstack(UV), mat, np.vstack(T), crease=38., flip=False)
+        if P: s.add(np.vstack(P), np.vstack(F)[:, ::-1], np.vstack(UV), mat, np.vstack(T), crease=80., flip=False)
 
     def flagfloor(s, r, y=0., mat='stone', tints=(NEUTRAL,), size=.5, cut=None, kind='stone'):
         """A round floor with something to stand on."""
@@ -179,10 +304,10 @@ class TownKit(Kit):
             M = s.M; s.doors.append(dict(name=name, p=s.w((0, 0, 0)).tolist(), yaw=float(np.degrees(np.arctan2(M[0, 2], M[2, 2]))), half=w / 2, h=h, side=side, swing=swing, house=s.house))
             s.spot('door_' + name, (0, 0, 1.2))
 
-    def glazing(s, hole, fo, fi, metric=1., mid=.5, mat='pane', tint=(.5, .5, .5), emit=.5, bars='iron', kindle=True):
+    def glazing(s, hole, fo, fi, metric=1., mid=.5, mat='pane', tint=(.5, .5, .5), emit=.5, bars='iron', kind='solid'):
         """Old glass filling an opening, seen and lit from both sides."""
         L = A(hole.line); L = L if np.allclose(L[0], L[-1]) else np.vstack([L, L[:1]]); c = L[:-1].mean(0); rr = np.linspace(0, 1, 4)[:, None, None]; Q = c + (L - c) * rr; at = lambda f: f(Q[..., 0] / metric, Q[..., 1]); P = lerp(at(fo), at(fi), mid)
-        with s.surface('glass'):
+        with s.surface(kind):
             for fl in (False, True): s.add(P.reshape(-1, 3), quads(4, len(L)), Q.reshape(-1, 2), mat, tint, emit=emit, flip=fl, crease=80., shift=False)
         s.solid(P.reshape(-1, 3), quads(4, len(L)))
         if bars:
@@ -243,13 +368,15 @@ class TownKit(Kit):
         """A row of things on a shelf."""
         T = tints or [hexc(c) for c in ('b07a45', '7c8f6a', 'a3563f', 'd8c08a', '6b7c86')]
         with s.at(p):
-            if what == 'books': props.books(s, (-w / 2, 0, -.02), w * s.u(.6, .95), h=(min(.16, h * .7), min(.25, h * .92)), d=(.12, .17)); return
+            if what == 'books':
+                m = int(w * s.u(.6, .95) / .042); th = s.r.uniform(.022, .055, m); x = np.cumsum(th + .002) - th / 2 - w / 2; hh = s.r.uniform(min(.15, h * .65), min(.25, h * .92), m); dd = s.r.uniform(.12, .17, m); t = s.r.choice([0, 0, 0, 0, 1], m) * s.u(-.15, .15)
+                s.bricks(np.stack([x, hh / 2, dd * 0], 1), np.stack([np.cos(t), np.sin(t), 0 * t], 1), np.stack([-np.sin(t), np.cos(t), 0 * t], 1), (0, 0, 1), np.stack([th, hh, dd], 1), 'leather', [hexc(c) for c in ('6e3424', '31443c', '4a3a58', '7a5c2c', '2e3440', '8a6a4a')], .006); return
             x = -w / 2 + .05
             while x < w / 2 - .05:
                 r = s.u(.035, .075); hh = min(h * .85, r * s.u(2., 3.2)); c = (x + r, 0, s.u(-.05, .04))
                 if what == 'jars': props.jar(s, c, r, hh, s.pick(T), s.pick(('cloth', 'cork', 'cloth')))
                 elif what == 'bottles': props.bottle(s, c, h=min(.28, h * .8), glow=0.)
-                elif what == 'candles': [props.candle(s, (c[0] + s.u(-.04, .04), 0, c[2] + s.u(-.07, .07)), s.u(.08, min(.26, h * .8)), s.u(.016, .032), lit=False, tint=s.pick(((.5, .45, .33), (.5, .38, .2), (.42, .3, .16)))) for _ in range(3)]
+                elif what == 'candles': [s._stick((c[0] + s.u(-.04, .04), 0, z), s.u(.016, .032), s.u(.08, min(.26, h * .8)), A(s.pick(((.5, .48, .42), (.5, .42, .3), (.46, .35, .22)))), False, 1.) for z in (-.06, .05)]
                 elif what == 'cloth':
                     r = .13; n = int(min(h * .8, .3) / .05)
                     for i in range(max(2, n)):
