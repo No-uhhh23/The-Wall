@@ -14,6 +14,11 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Low plants (`Herbs`) cast a shadow only within ~22 m, through a shadows-only twin; the town's ground casts none.
 - Fires: one shader (`art/shaders/flame.gdshader`) for all; `TownProps.fire_bowl()` is the standing bowl and sets each foot
   on the ground. Pictures: `tests/fire_shots.gd`.
+- Ruins and terrace walls: `TownMesh.part_stones()` before, `commit_stones()` after. Beyond 80 m, and for the shadow, the
+  stones are plain blocks (`Stones.shape(plain = true)`).
+- The outpost map takes its names from the carved signs: first line the name, other lines the trade (`map_tab.gd`, `TRADES`).
+  `tests/outpost_map_test.gd` checks every titled building is there; `tests/smith_test.gd` that every keeper stands at the
+  counter at noon on day 7 and Holt trades.
 
 ## The Unfallen (Dec 22, the colossal wonder seen from afar)
 
