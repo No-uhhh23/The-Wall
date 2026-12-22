@@ -25,6 +25,7 @@ extends Node3D
 ## group "tour_stops" (TourMarket, TourShrine, TourDuelRing, TourExchange,
 ## TourWallGate, TourInn).
 
+const Joinery := preload("res://scripts/outpost/town/joinery.gd")
 const Carving := preload("res://scripts/polish/carving.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
@@ -379,7 +380,7 @@ func _relink_materials(n: Node) -> void:
 
 func _is_town_mat(k: String) -> bool:
 	return TownMats.SURFACES.has(k) or TownMats.GLOWS.has(k) or TownMats.CLOTHS.has(k) or TownMats.FOLIAGE.has(k) \
-		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "void", "gold", "drystone", "pottery", "door", "canvas"]
+		or TownMats.is_cut(k) or k in ["bark", "bark_pale", "water", "still_water", "void", "gold", "drystone", "pottery", "door", "canvas"]
 
 
 # ---------------------------------------------------------------- roads
@@ -739,11 +740,7 @@ func _build_plaza() -> void:
 	# notice board for bounties and duel challenges
 	var nb := c + Vector3(18, 0, 14)
 	tm.push_at(nb, -30)
-	for sx in [-1.6, 1.6]:
-		tm.box(Vector3(sx, 1.4, 0), Vector3(0.22, 2.8, 0.22), "timber")
-	tm.box(Vector3(0, 1.8, 0), Vector3(3.2, 1.6, 0.12), "boards", Vector3.ZERO, false)
-	for i in 6:
-		tm.box(Vector3(-1.2 + i * 0.48, 1.8 + (0.3 if i % 2 else -0.2), 0.08), Vector3(0.4, 0.5, 0.02), "parchment", Vector3(0, 0, (i - 2) * 6.0), false)
+	TownProps.Street.notice_board(tm)
 	tm.gable_roof(Vector3.ZERO, 3.6, 1.0, 2.75, 0.9, "shingle_red", 0.25, 0.05, 0.1, 0.1, "", false)
 	tm.pop()
 	var nbb := Basis(Vector3.UP, deg_to_rad(-30.0))
@@ -1132,6 +1129,11 @@ func _banner_pole(tm: TownMesh, p: Vector3, seed_value: int) -> void:
 		tm.box(p + Vector3(x, 6.68, 0), Vector3(0.06, 0.1, 0.1), "iron", Vector3.ZERO, false)
 
 
+## One stave of a watchtower's breastwork, a metre wide so it can be drawn in.
+func _draw_stave(t: TownMesh, v: int) -> void:
+	Joinery.beam(t, Vector3(0, -0.14, 0), Vector3(0, 1.02 + 0.07 * v, 0), 1.0, 0.07, "timber" if v % 2 else "wood", v, {"up": Vector3.BACK, "arris": 0.012, "rough": 0.01, "parts": 2})
+
+
 func _build_districts() -> void:
 	var tm := TownMesh.new()
 	# Duel ring: a sunken sand circle with stepped stone seats on two sides.
@@ -1171,19 +1173,10 @@ func _build_districts() -> void:
 		TownProps.fence(tm, seg, ground, _rng)
 	for i in 4:
 		var p := ty + Vector3(-6 + i * 3.6, 0, -3)
-		tm.cyl(p, 0.08, 1.8, "wood_dark", 6, -1.0, true)
-		tm.lathe(p + Vector3(0, 0.9, 0), [Vector2(0, 0), Vector2(0.35, 0.05), Vector2(0.4, 0.5), Vector2(0.3, 0.9), Vector2(0, 0.95)], 8, "straw")
-		tm.blob(p + Vector3(0, 2.1, 0), Vector3(0.28, 0.3, 0.28), "straw", 7, 4)
-		tm.box(p + Vector3(0, 1.6, 0), Vector3(1.4, 0.1, 0.1), "wood_dark", Vector3.ZERO, false)
+		TownProps.Street.straw_man(tm, p, [4.0, -9.0, 7.0, -5.0][i], i)
 	for i in 3:
 		var p := ty + Vector3(-5 + i * 5, 0, 5)
-		tm.push_at(p, 180, Vector3(-12, 0, 0))
-		tm.box(Vector3(0, 0.9, -0.3), Vector3(0.1, 1.8, 0.1), "wood_dark", Vector3(20, 0, 0), false)
-		tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 1.4, 0)))
-		for k in 4:
-			tm.cyl(Vector3(0, -0.05 - k * 0.01, 0), 0.75 - k * 0.18, 0.1 + k * 0.01, ["straw", "cloth_red", "cloth_cream", "cloth_red"][k], 14)
-		tm.pop()
-		tm.pop()
+		TownProps.Street.archery_butt(tm, p, 180.0 + [5.0, -3.0, -8.0][i], i)
 	_name_post(ty, 11.0, "Training Yard")
 	await Pace.rest("town: training yard")
 	# Wanderers' camps: tents round a fire.
@@ -1207,7 +1200,11 @@ func _build_districts() -> void:
 		for x in [-2.0, 2.0]:
 			for z in [-2.0, 2.0]:
 				# legs lean in, stand in the ground and carry the roof
-				tm.box(base + Vector3(x, 6, z), Vector3(0.45, 14.2, 0.45), "timber", Vector3(-z * 1.5, 0, x * 1.5))
+				var tilt := Basis.from_euler(Vector3(deg_to_rad(-z * 1.5), 0, deg_to_rad(x * 1.5)))
+				Joinery.beam(tm, base + Vector3(x, 6, z) + tilt * Vector3(0, -7.1, 0), base + Vector3(x, 6, z) + tilt * Vector3(0, 7.1, 0), 0.46, 0.44, "timber", int(x * 3.0 + z * 5.0 + p.x), {"up": Vector3.BACK, "taper": 0.8, "arris": 0.05, "rough": 0.02, "parts": 9})
+				var post := BoxShape3D.new()
+				post.size = Vector3(0.45, 14.2, 0.45)
+				tm.add_shape(post, Transform3D(tilt, base + Vector3(x, 6, z)), "timber")
 		# rails and crossed braces on all four sides, from leg to leg
 		var leg := func(y: float) -> float: return 2.0 - (y - 6.0) * 0.0524
 		for k in 4:
@@ -1218,14 +1215,24 @@ func _build_districts() -> void:
 				var d := (b - a).normalized()
 				var out := turn * Vector3(0, 0, 0.24 if e[0] <= e[1] else 0.12)     # they pass, not cut, each other
 				tm.push(Transform3D(Basis(d, (turn * Vector3.BACK).cross(d), turn * Vector3.BACK), base + (a + b) * 0.5 + out))
-				tm.box(Vector3.ZERO, Vector3(a.distance_to(b) + 0.3, 0.16, 0.1), "timber", Vector3.ZERO, false)
+				Joinery.plank(tm, Vector3.ZERO, Vector3(a.distance_to(b) + 0.4, 0.17, 0.1), "timber", k * 11 + int(e[0] * 7.0 + p.x), {"rough": 0.012, "arris": 0.02, "taper": 0.85})
 				tm.pop()
 		for k in 2:      # what the roof and the lantern hang on
 			tm.box(base + Vector3(0, 12.75 + k * 0.1, 0), Vector3(4.9, 0.16, 0.16), "timber", Vector3(0, 45 + k * 90, 0), false)
 		tm.box(base + Vector3(0, 10.2, 0), Vector3(5.6, 0.3, 5.6), "boards", Vector3.ZERO, false)
 		tm.cone_roof(base + Vector3(0, 13, 0), 3.4, 3.2, "shingle_red", 8, Vector3(_rng.randf_range(-0.5, 0.5), 0, 0), 0.3)
 		for k in 4:
-			tm.box(base + Vector3(0, 10.9, 0) + Vector3(0, 0, 2.7).rotated(Vector3.UP, k * PI / 2), Vector3(5.4, 1.1, 0.12), "boards", Vector3(0, k * 90, 0), false)
+			# a breastwork of uneven staves under a rail
+			tm.push(Transform3D(Basis(Vector3.UP, k * PI / 2), base + Vector3(0, 10.35, 0)))
+			var x := -2.72
+			var stave := 0
+			while x < 2.7:
+				var w := 0.24 + 0.1 * fposmod(sin(x * 57.0 + k) * 43.0, 1.0)
+				Joinery.stamp(tm, "stave/%d" % ((stave * 3 + k) % 5), Transform3D(Basis.from_scale(Vector3(w - 0.02, 1, 1)), Vector3(x + w * 0.5, 0, 2.7)), stave * 7 + k, _draw_stave.bind((stave * 3 + k) % 5))
+				x += w
+				stave += 1
+			Joinery.plank(tm, Vector3(0, 0.98, 2.62), Vector3(5.6, 0.12, 0.16), "timber", 3 + k, {"rough": 0.01, "arris": 0.02})
+			tm.pop()
 		TownFurniture.lantern(tm, base + Vector3(0, 12.72, 0), "lantern", 1.8)
 		await Pace.rest("town: watchtower")
 	# Windmill sails (the mill itself is a round building)
@@ -1242,10 +1249,21 @@ func _build_districts() -> void:
 			stm.pop()
 			for k in 4:
 				stm.push(Transform3D(Basis(Vector3.BACK, k * PI / 2), Vector3(0, 0, 0.3)))
-				stm.box(Vector3(0, 3.6, 0), Vector3(0.22, 7.2, 0.18), "timber", Vector3.ZERO, false)
-				stm.box(Vector3(0.6, 4.2, -0.05), Vector3(1.1, 5.4, 0.04), "cloth_cream", Vector3.ZERO, false)
-				for j in 5:
-					stm.box(Vector3(0.6, 1.8 + j * 1.2, 0.0), Vector3(1.2, 0.06, 0.06), "wood", Vector3.ZERO, false)
+				Joinery.beam(stm, Vector3(0, -0.2, 0), Vector3(0, 7.2, 0), 0.24, 0.2, "timber", k + 3, {"up": Vector3.BACK, "taper": 0.55, "rough": 0.008, "arris": 0.03})
+				for j in 9:      # the lattice the cloth is laced to
+					var y := 1.35 + j * 0.7
+					Joinery.beam(stm, Vector3(-0.16, y, 0.06), Vector3(1.32, y, -0.05), 0.07, 0.045, "timber", j + k * 9, {"up": Vector3.BACK, "arris": 0.01})
+				for x: float in [0.66, 1.27]:
+					Joinery.beam(stm, Vector3(x, 1.2, 0.0), Vector3(x, 7.05, 0.0), 0.05, 0.04, "timber", k + int(x * 10.0), {"up": Vector3.BACK, "arris": 0.008})
+				# sailcloth, bellied by the wind between the bars; one arm is half furled
+				var foot := 3.4 if k == 2 else 1.3
+				Joinery.sheet(stm, 8, 28, "cloth_cream", Vector3.BACK, Vector2(1.2, 5.6), func(u: float, v: float) -> Vector3:
+					var y := lerpf(foot, 6.95, v)
+					return Vector3(lerpf(0.09, 1.3, u) - 0.05 * absf(sin((y - 1.35) / 0.7 * PI)) * u, y + 0.05 * sin(u * 4.0 + k), 0.1 + 0.1 * sin(u * PI) * (0.55 + 0.45 * absf(sin((y - 1.35) / 0.7 * PI)))), true)
+				if k == 2:
+					stm.tube([Vector3(0.08, 3.3, 0.14), Vector3(0.6, 3.22, 0.17), Vector3(1.32, 3.32, 0.12)], [0.09, 0.13, 0.07], "cloth_cream", 9)
+				for j in 8:
+					stm.tube([Vector3(0.1, 1.75 + j * 0.7, 0.11), Vector3(-0.13, 1.68 + j * 0.7, 0.05)], [0.012, 0.012], "rope", 4)
 				stm.pop()
 			stm.commit(sails, "Sails")
 			anim.spin(sails, Vector3(0, 0, 0.45))
@@ -1289,7 +1307,15 @@ func _build_cliff_edge() -> void:
 	Carving.place(Carving.post(self, lc + Vector3(-6.4, 0, -2.4), 180.0, "The Lookout"), "The Lookout", lc)
 	# Arrival trailhead: the post.
 	var ap := Vector3(arrival_x, 0, 38.0)
-	tm.cyl(ap + Vector3(2.8, 0, -2.0), 0.12, 2.6, "wood_dark", 6, -1.0, true)
+	for sx: float in [-1.14, 1.14]:      # two legs, stones packed round their feet, the board held between them: both faces read
+		var leg := ap + Vector3(2.8 + sx, 0, -1.86)
+		Joinery.beam(tm, leg + Vector3(0, -0.4, 0), leg + Vector3(sx * 0.03, 2.72 + sx * 0.1, 0), 0.18, 0.16, "timber", 5 + int(signf(sx)), {"up": Vector3.BACK, "rough": 0.008, "arris": 0.022, "taper": 0.88})
+		for k in 4:
+			var a := TAU * k / 4.0 + sx
+			tm.hewn(leg + Vector3(cos(a) * 0.2, 0.02, sin(a) * 0.2), Vector3(0.24, 0.26, 0.2), "stone_dark", Vector3(8.0 * sx, rad_to_deg(-a), 0), false, 0.2)
+	var legs := BoxShape3D.new()
+	legs.size = Vector3(2.5, 2.6, 0.18)
+	tm.add_shape(legs, Transform3D(Basis(), ap + Vector3(2.8, 1.3, -1.86)), "timber")
 	Carving.board(self, Transform3D(Basis(Vector3.BACK, deg_to_rad(-4.0)), ap + Vector3(2.8, 2.15, -1.86)), Vector3(2.1, 0.66, 0.09), "The Outpost\nwelcome, climber")
 	marker_nodes["OutpostArrival"] = [ap + Vector3(0, 0, -1.0), 180.0]
 	tm.commit(self, "CliffEdge")

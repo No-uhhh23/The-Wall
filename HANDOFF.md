@@ -6,6 +6,30 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Every outpost asset checked (Dec 22, thread "Check every asset in the outpost")
+
+State of each asset: `docs/quality/outpost.md`. Boxes and bare cylinders in the
+rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
+
+- `joinery.gd` (`Joinery`): hewn beams, turned legs, cushions, sheets.
+  `arris` and `rough` are in **metres** (0.01-0.025), not a share of the size.
+  `J.sheet`'s `face` must match the outward normal at the middle of the sheet,
+  or the shape is inside out. `J.stamp` draws a piece once and lays it again.
+- `room_fittings.gd`, `trade_furniture.gd`: windows, hearths, wainscot, ovens,
+  forges, looms, armour stands. `town_furniture.gd` hands over to them.
+- `street_props.gd` (`TownProps.Street`): lamps, fences, bridges, notice board,
+  straw men, archery butts, bunting.
+- `ruin_stones.gd` (`Carved` in `town_ruins.gd`): steles, menhirs, stone legs
+  and faces. The open hand stands near (78, -83); its first spot was taken, so
+  it had never been built.
+- The building's shared `_rng` draws must stay the same in number. New variety
+  uses its own dice (`J.dice`, `J.seed_at`), or every later prop moves.
+- Pictures: `tests/room_shots.gd` (`--pieces`, `--street`, `--goods`) for a
+  piece alone, `tests/outpost_tour.gd` for the real town by day and night.
+  Black herbs, ivy and window flowers there are the OpenGL renderer's doing.
+- Cost against main: draws flat (at most 4 % up), triangles 6-12 % up. Not
+  timed on a real graphics card.
+
 ## Wonders beyond the Wall (Dec 22)
 
 Strange sights, small mysteries and night things that fill the empty stretches of the trails. Code: `scripts/wonders/`.
