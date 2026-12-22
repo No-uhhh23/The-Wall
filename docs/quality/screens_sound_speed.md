@@ -6,19 +6,19 @@ Checked by: **nobody yet; the critic samples these**. How to fill this in: [READ
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| title screen | todo | | |
+| title screen | todo | | good; line under New Journey made readable |
 | character select | todo | | |
 | save files | todo | | |
 | HUD: health, stamina, minimap, compass | todo | | |
-| inventory | todo | | |
-| map and fast travel | todo | | |
-| skill tree | todo | | |
-| quests | todo | | |
+| inventory | todo | | good; Equip and Drop now always in view |
+| map and fast travel | todo | | land beyond good; opens on the southern half, nothing says more lies north |
+| skill tree | todo | | good |
+| quests | todo | | good |
 | shops and forge | todo | | |
-| friends and people | todo | | |
-| creatures log | todo | | |
-| settings | todo | | |
-| songbook | todo | | |
+| friends and people | todo | | good |
+| creatures log | todo | | good |
+| settings | todo | | good |
+| songbook | todo | | good |
 | dialogue box | todo | | |
 | brewing gauges | todo | | |
 

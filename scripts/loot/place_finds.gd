@@ -52,6 +52,8 @@ static func attach(beyond: Node) -> void:
 static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 	if place.has_meta("finds_made") or place.has_meta("nothing_to_find") or "--no-loot" in OS.get_cmdline_user_args():
 		return
+	if not place.is_inside_tree():             # left while it was still being built
+		return
 	place.set_meta("finds_made", true)
 	var kind := String(opts.get("kind", place.get_meta("poi_kind", "")))
 	var here := place.global_position
