@@ -71,7 +71,7 @@ func build(p_fx: float, p_shape: WallShape, spawns: Array, names: Array) -> void
 	# read back from user://cache while nothing that shapes it changes.
 	# Only the mouth is built here, so it stays one with the Wall's face; from
 	# MOUTH_END inward the caves are modelled (CaveModel, tools/cave).
-	var grids := [[Vector3(-22.5, -5, MOUTH_END - 4.0), Vector3i(18, 42, 11)]]
+	var grids := [[Vector3(-22.5, -5, MOUTH_END - 4.5), Vector3i(18, 42, 8)]]
 	var parts: Array = await Pace.cached("cavern_rock", _fingerprint(grids), func() -> Array:
 		return grids.map(func(g: Array) -> Array: return _mesh_grid(g[0], g[1])), "cavern: rock")
 	# Dark, wet cave rock (the Wall's pale veins made the way in look friendly).

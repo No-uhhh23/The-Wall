@@ -257,18 +257,13 @@ def sample(o, n, vox, *A):
         for jb in range((n[1] + B - 1) // B):
             for ib in range((n[0] + B - 1) // B):
                 c = hollow(o[0] + (ib * B + B / 2) * vox, o[1] + (jb * B + B / 2) * vox, o[2] + (kb * B + B / 2) * vox, A[1], A[2], A[11])
-                far = c > 9.5 + B * vox and True
+                far = c > 9.5 + B * vox; near_door = False      # (a doorway's passage runs on through deep rock)
+                for q in A[3]: near_door = near_door or (abs(o[0] + (ib + .5) * B * vox - q[0]) < 19 and abs(o[2] + (kb + .5) * B * vox - q[2]) < 19 and o[1] + jb * B * vox < q[1] + 12)
+                far = far and not near_door
                 for k in range(kb * B, min(kb * B + B, n[2])):
                     for j in range(jb * B, min(jb * B + B, n[1])):
                         for i in range(ib * B, min(ib * B + B, n[0])):
-                            f[k, j, i] = 5.0 if far else field(o[0] + i * vox, o[1] + j * vox, o[2] + k * vox, *A, False)
-                if far:           # a doorway's passage may still run through here
-                    for q in A[3]:
-                        if abs(o[0] + (ib + .5) * B * vox - q[0]) < 16 and abs(o[2] + (kb + .5) * B * vox - q[2]) < 16 and o[1] + jb * B * vox < q[1] + 12:
-                            for k in range(kb * B, min(kb * B + B, n[2])):
-                                for j in range(jb * B, min(jb * B + B, n[1])):
-                                    for i in range(ib * B, min(ib * B + B, n[0])): f[k, j, i] = field(o[0] + i * vox, o[1] + j * vox, o[2] + k * vox, *A, True)
-                            break
+                            f[k, j, i] = 5.0 if far else field(o[0] + i * vox, o[1] + j * vox, o[2] + k * vox, *A, near_door)
     return f
 
 

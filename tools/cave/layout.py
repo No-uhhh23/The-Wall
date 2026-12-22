@@ -82,6 +82,7 @@ def arrays(p, fl, ns, scale=1.):
         way(q, q + o * 6, 2.0)
         s = [np.array([r[0] + (r[2] - r[0]) * t, 0, r[1] + (r[3] - r[1]) * t]) for r in R[:2 + sum(len(q[2]) - 1 for q in p['tunnels'])] for t in np.linspace(0, 1, 9)]
         e = q + o * 6; n = min(s, key=lambda v: math.hypot(v[0] - e[0], v[2] - e[2])); way(e, n, 1.5)
+        if i: way(e, c, 1.3)                                  # and straight across its hall: doorways are found along that line
     routes = np.array(R)
     top = lambda x, z: roof(x, z, rooms, caps, crack)
     shove = lambda x, z, r: aside(x, z, r, routes, rooms)

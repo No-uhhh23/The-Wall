@@ -35,7 +35,7 @@ void fragment() {
 	vec2 uv = vec2(0.5 + atan(at.x, -at.z) / TAU, acos(clamp(at.y, -1.0, 1.0)) / PI);
 	vec4 c = textureLod(room, uv, 0.6);
 	c *= c * 4.0;
-	c = pow(c, vec4(1.05)) * 2.4;
+	c = pow(c, vec4(0.60)) * 1.3;                  // (toned like the rock around it)
 	c /= 1.0 + 1.6 * max(c.r, max(c.g, c.b));      // (never glaring)
 	float f = 0.07 + 0.80 * pow(1.0 - max(dot(-d, n), 0.0), 4.0);
 	ALBEDO = (c.rgb + c.a * sky_light) * f * 1.25 / max(mix(0.80, 1.0, f), 0.01) + vec3(0.001, 0.012, 0.016);

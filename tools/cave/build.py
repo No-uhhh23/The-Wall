@@ -144,22 +144,25 @@ def chart(A):
     d = np.min([F.ask(np.c_[X.ravel(), y + up, Z.ravel()], *A) for up in (1.6, 3.5, 6.)], 0); (np.clip(.5 - d / 6, 0, 1) * 255).astype(np.uint8).tofile(OUT + '/plan.bin')
 
 
-def spot(q, A):
-    for t in np.arange(0, 6.3, .3):      # (a column may stand in the middle)
-        P = np.array([q[0] + math.cos(t) * q[2] * .5 * (t > 0), q[4] + 1.2, q[1] + math.sin(t) * q[3] * .5 * (t > 0)])
-        if F.ask(P[None], *A)[0] < -.7: break
-    return P
+def spots(q, A):
+    """Free places to look from, just over the water: the middle first (a column may stand there)."""
+    P = [np.array([q[0] + math.cos(t) * q[2] * r, q[4] + 1.2, q[1] + math.sin(t) * q[3] * r]) for r, n in ((0., 1), (.5, 9), (.8, 12)) for t in np.arange(n) * math.tau / n]
+    return [x for x in P if F.ask(x[None], *A)[0] < -.7] or P[:1]
 
 
 def pano(q, A, obs, path):
     """What the pool mirrors: the hall seen from its water."""
     from PIL import Image
-    sc = bpy.context.scene; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('pano', c); sc.collection.objects.link(o); sc.camera = o; o.rotation_euler = (math.pi / 2, 0, 0); o.location = B(spot(q, A)).tolist()
-    sc.render.resolution_x, sc.render.resolution_y = 768, 384; sc.cycles.samples = 16; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.view_settings.view_transform = 'Standard'; r = []
-    for ks in (('lamp', 'glow'), ('sky',)):
+    sc = bpy.context.scene; c = bpy.data.cameras.new('pano'); c.type = 'PANO'; c.panorama_type = 'EQUIRECTANGULAR'; o = bpy.data.objects.new('pano', c); sc.collection.objects.link(o); sc.camera = o; o.rotation_euler = (math.pi / 2, 0, 0)
+    sc.render.resolution_x, sc.render.resolution_y = 768, 384; sc.cycles.samples = 16; sc.cycles.use_denoising = True; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.view_settings.view_transform = 'Standard'
+    def shoot(ks):
         for k in SETS:
             for l in obs[k]: l.hide_render = k not in ks; l.data.color = l.data.color if k != 'lamp' else (1., .56, .24)
-        sc.render.filepath = OUT + '/pano.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(OUT + '/pano.exr', check_existing=False); r.append(np.array(im.pixels[:]).reshape(384, 768, 4)[::-1, :, :3]); bpy.data.images.remove(im)
+        sc.render.filepath = OUT + '/pano.exr'; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(OUT + '/pano.exr', check_existing=False); a = np.array(im.pixels[:]).reshape(384, 768, 4)[::-1, :, :3]; bpy.data.images.remove(im); return a
+    for at in spots(q, A):
+        o.location = B(at).tolist(); r = [shoot(('lamp', 'glow'))]
+        if r[0].mean() > .002: break              # (else inside a stone)
+    r.append(shoot(('sky',)))
     Image.fromarray((np.dstack([np.sqrt(np.clip(r[0] / 4, 0, 1)), np.sqrt(np.clip(r[1].mean(-1) / 4, 0, 1))]) * 255 + .5).astype(np.uint8), 'RGBA').save(path)
 
 
