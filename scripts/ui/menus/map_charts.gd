@@ -8,7 +8,7 @@ extends RefCounted
 ## The Outpost: a straight-down photograph of the live outpost, taken once
 ## with an orthographic camera, then inked by the map shader.
 
-const BEYOND_RES := 512
+const BEYOND_RES := 512              # pixels from west to east; as many again for every 4 km north
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 const TRAIL_SCALE := 2              # the trails need finer pixels than the survey
 const OUTPOST_RECT := Rect2(-300, -330, 600, 410)   # world x, z, width, depth
@@ -23,11 +23,11 @@ static var _beyond_regions_new: Array = []   # written by the worker, swapped in
 
 static func beyond_rect() -> Rect2:
 	var h := BeyondWorldGen.HALF
-	return Rect2(-h, -h, h * 2.0, h * 2.0)
+	return Rect2(-h, -BeyondWorldGen.NORTH, h * 2.0, BeyondWorldGen.NORTH + h)
 
 
 static func _cache_path() -> String:
-	return "user://map_beyond_v%d_%d_%s_r3.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
+	return "user://map_beyond_v%d_%d_%s_r5.png" % [BeyondWorldGen.VERSION, BeyondWorldGen.SEED, BeyondWorldGen.passes_key()]
 
 
 ## Returns the Beyond chart, or null while it is still being drawn (call
@@ -72,7 +72,7 @@ static func _ink_trails(img: Image) -> Image:
 	var lines: Array = TRAILS.map_lines()
 	if lines.is_empty():
 		return img
-	img.resize(BEYOND_RES * TRAIL_SCALE, BEYOND_RES * TRAIL_SCALE, Image.INTERPOLATE_CUBIC)
+	img.resize(img.get_width() * TRAIL_SCALE, img.get_height() * TRAIL_SCALE, Image.INTERPOLATE_CUBIC)
 	var n := img.get_width()
 	var px := n / (BeyondWorldGen.HALF * 2.0)
 	var ink := Color(0.27, 0.14, 0.08)
@@ -90,7 +90,7 @@ static func _ink_trails(img: Image) -> Image:
 					var on := fmod(s + len * t, 30.0 if road else 26.0) < (19.0 if road else 7.0)
 					if not on:
 						continue
-					var p := (pts[k].lerp(pts[k + 1], t) + Vector2(BeyondWorldGen.HALF, BeyondWorldGen.HALF)) * px
+					var p := (pts[k].lerp(pts[k + 1], t) + Vector2(BeyondWorldGen.HALF, BeyondWorldGen.NORTH)) * px
 					if pass_i == 0:
 						_dab(img, p, 2.1, halo, 0.12)
 					else:
@@ -114,17 +114,20 @@ static func _draw_beyond() -> void:
 	var n := BEYOND_RES
 	var half := BeyondWorldGen.HALF
 	var step := half * 2.0 / n
+	var north := BeyondWorldGen.NORTH
+	var rows := int((north + half) / step)
 	var heights := PackedFloat32Array()
-	heights.resize(n * n)
+	heights.resize(rows * n)
 	var colors := PackedColorArray()
-	colors.resize(n * n)
-	# Coarse 32x32 count of each biome, to put each region's name where that
+	colors.resize(rows * n)
+	# Coarse count of each biome (a cell is an eighth of a kilometre), to put each region's name where that
 	# region is thickest rather than at a centroid that may fall elsewhere.
 	const G := 32
 	var counts := PackedInt32Array()
-	counts.resize(G * G * 8)
-	for zi in n:
-		var z := -half + (zi + 0.5) * step
+	var gz := G * rows / n
+	counts.resize(gz * G * BeyondWorldGen.BIOMES)
+	for zi in rows:
+		var z := -north + (zi + 0.5) * step
 		for xi in n:
 			var x := -half + (xi + 0.5) * step
 			var h: float
@@ -133,8 +136,7 @@ static func _draw_beyond() -> void:
 			if use_cache:
 				h = gen.height_at(x, z)
 				b = gen.biome_at(x, z)
-				var gi := (clampi(roundi((z + half) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1) * BeyondWorldGen.SIZE
-						+ clampi(roundi((x + half) / BeyondWorldGen.SPACING), 0, BeyondWorldGen.SIZE - 1)) * 3
+				var gi := BeyondWorldGen.index_at(x, z) * 3
 				gc = Color8(gen.ground[gi], gen.ground[gi + 1], gen.ground[gi + 2])
 			else:
 				var s := gen.sample(x, z)
@@ -144,19 +146,19 @@ static func _draw_beyond() -> void:
 			heights[zi * n + xi] = h
 			colors[zi * n + xi] = gc
 			if h > 2.0 and h < 300.0:
-				counts[((zi * G / n) * G + (xi * G / n)) * 8 + b] += 1
-	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+				counts[((zi * G / n) * G + (xi * G / n)) * BeyondWorldGen.BIOMES + b] += 1
+	var img := Image.create(n, rows, false, Image.FORMAT_RGB8)
 	var light := Vector3(-0.6, 0.75, -0.5).normalized()
 	var paper := Color(0.86, 0.78, 0.62)
 	var ink := Color(0.25, 0.17, 0.12)
-	for zi in n:
+	for zi in rows:
 		for xi in n:
 			var i := zi * n + xi
 			var h := heights[i]
 			var hl := heights[zi * n + maxi(xi - 1, 0)]
 			var hr := heights[zi * n + mini(xi + 1, n - 1)]
 			var hu := heights[maxi(zi - 1, 0) * n + xi]
-			var hd := heights[mini(zi + 1, n - 1) * n + xi]
+			var hd := heights[mini(zi + 1, rows - 1) * n + xi]
 			var nrm := Vector3(hl - hr, 2.0 * step, hu - hd).normalized()
 			var shade := clampf(nrm.dot(light), 0.0, 1.0)
 			var c: Color = colors[i]
@@ -182,21 +184,21 @@ static func _draw_beyond() -> void:
 			img.set_pixel(xi, zi, Color(clampf(c.r, 0, 1), clampf(c.g, 0, 1), clampf(c.b, 0, 1)))
 	var regions: Array = []
 	var cell := half * 2.0 / G
-	for b in 8:
+	for b in BeyondWorldGen.BIOMES:
 		var best := -1
 		var best_at := Vector2i.ZERO
-		for cz in range(3, G - 3):
-			for cx in range(3, G - 3):
+		for cz in range(4, gz - 4):
+			for cx in range(4, G - 4):
 				var sum := 0
-				for dz in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
-						sum += counts[((cz + dz) * G + cx + dx) * 8 + b]
+				for dz in range(-3, 4):      # wide, so a big region is named in its middle
+					for dx in range(-3, 4):
+						sum += (4 - maxi(absi(dz), absi(dx))) * counts[((cz + dz) * G + cx + dx) * BeyondWorldGen.BIOMES + b]
 				if sum > best:
 					best = sum
 					best_at = Vector2i(cx, cz)
 		if best > 40:
 			regions.append({"name": BeyondWorldGen.BIOME_NAMES[b],
-					"xz": Vector2(-half + (best_at.x + 0.5) * cell, -half + (best_at.y + 0.5) * cell)})
+					"xz": Vector2(-half + (best_at.x + 0.5) * cell, -north + (best_at.y + 0.5) * cell)})
 	# The map tab reads beyond_regions every frame: replacing it from this
 	# worker could free the array under it. beyond() swaps it in instead.
 	_beyond_regions_new = regions

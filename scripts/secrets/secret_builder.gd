@@ -483,10 +483,7 @@ func _kh(x: float, z: float) -> float:
 func _land_colour(gen, w: Vector3) -> Color:
 	if gen == null:
 		return Color(0, 0, 0, 1)
-	var sz := BeyondWorldGen.SIZE
-	var xi := clampi(int(round((w.x + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING)), 0, sz - 1)
-	var zi := clampi(int(round((w.z + BeyondWorldGen.HALF) / BeyondWorldGen.SPACING)), 0, sz - 1)
-	var s := (zi * sz + xi) * 3
+	var s := BeyondWorldGen.index_at(w.x, w.z) * 3
 	var g: PackedByteArray = gen.ground
 	if s + 2 >= g.size():
 		return Color(0, 0, 0, 1)

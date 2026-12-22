@@ -291,8 +291,10 @@ func come_in(who: Dictionary = {}, recipe := "") -> Dictionary:
 	brain.name = "GuideBrain"
 	a.add_child(brain)
 	home.get_parent().add_child(a)
-	a.global_position = home.lane(1.0 if randf() < 0.5 else -1.0)
+	a.global_position = home.lane(home.quiet_lane())
 	brain.watch = player
+	brain.mannered = true
+	brain.stroll = clampf(2.3 - maxf(float(who.get("age", 30)) - 40.0, 0.0) * 0.02, 1.5, 2.2)
 	Wardrobe.regular(a, who.name, String(who.get("wear", "")))
 	var c := {"who": who, "body": a, "brain": brain, "state": "coming", "recipe": recipe, "slot": slot, "left": PATIENCE,
 		"asked": false, "met": false, "told": false, "price": roundi(Brewing.price_for(recipe) * randf_range(0.94, 1.08))}
@@ -324,12 +326,20 @@ func leave(c: Dictionary) -> void:
 	c.state = "leaving"
 	_update_wanted()
 	left.emit(c.who.name)
+	await create_tween().tween_interval(randf_range(0.3, 0.6)).finished      # the last word hangs a moment
+	var side := 1.0 if randf() < 0.5 else -1.0
 	var out: Array = home.way_in()
 	out.reverse()
-	out.append(home.lane(1.0 if randf() < 0.5 else -1.0))
+	out.append(home.lane(side))
 	for p: Vector3 in out:
+		if not is_instance_valid(c.body):      # a night went by meanwhile
+			return
 		await c.brain.go_to(p)
-	customers.erase(c)
+		if p == out[-2]:
+			customers.erase(c)
+	c.brain.town = hosts.town() if hosts and hosts.has_method("town") else null
+	c.brain.go_to(home.far_lane(side))
+	await c.brain.out_of_sight()
 	c.body.queue_free()
 
 

@@ -47,9 +47,9 @@ shader = ExtResource("6_wshader")
 
 [sub_resource type="PlaneMesh" id="Water_mesh"]
 material = SubResource("Water_mat")
-size = Vector2(4096, 4096)
-subdivide_width = 8
-subdivide_depth = 8
+size = Vector2(12288, 12288)
+subdivide_width = 24
+subdivide_depth = 24
 
 [sub_resource type="StyleBoxFlat" id="Loading_bg"]
 bg_color = Color(0.05, 0.06, 0.08, 1)
@@ -72,6 +72,7 @@ script = ExtResource("2_terrain")
 material = SubResource("Terrain_mat")
 
 [node name="Water" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -4096)
 mesh = SubResource("Water_mesh")
 cast_shadow = 0
 

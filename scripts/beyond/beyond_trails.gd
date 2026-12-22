@@ -11,7 +11,7 @@ extends Node3D
 ## key is a hash of where every place stands, so when the world changes the
 ## network is solved again once (about a second) and kept in user://.
 ##
-## Drawing: a 2048 x 2048 two-channel mask (R signed metres from the trail's
+## Drawing: a 2048 x 4096 two-channel mask (R signed metres from the trail's
 ## middle, G wear) read by terrain_pbr through trail_mask.gdshaderinc.
 ## Props (bridges, cairns, signposts, camps): beyond_trail_props.gd.
 ##
@@ -24,17 +24,20 @@ extends Node3D
 ## Re-bake the shipped file after moving places or changing the generator:
 ##   godot --headless --path . --script res://tests/trails_test.gd -- --bake
 
-const VERSION := 3
+const VERSION := 4
 const BAKED := "res://scripts/beyond/beyond_trails_baked.json"
 const USER_FILE := "user://beyond_trails_v%d.json"
 const USER_MASK := "user://beyond_trails_v%d.mask"
 const PROPS := preload("res://scripts/beyond/beyond_trail_props.gd")
 
 const CELL := 8.0                         # pathfinding grid (m)
-const N := 512
+const N := 512                            # cells from west to east
+const NZ := 1024                          # and from north to south
 const HALF := BeyondWorldGen.HALF
+const NORTH := BeyondWorldGen.NORTH
 const POINT_STEP := 4.0                   # metres between trail points
-const MASK_N := 2048                      # texels per side (2 m each)
+const MASK_N := 2048                      # texels from west to east (2 m each)
+const MASK_NZ := 4096                     # and from north to south
 const MASK_M := HALF * 2.0 / MASK_N
 const BAND := 6.0                         # metres either side kept in the mask
 const DEEP := -0.7                        # below this a crossing needs a bridge
@@ -150,8 +153,8 @@ static func _stored_mask(d: Dictionary) -> PackedByteArray:
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 		if f and f.get_length() > 8 and f.get_64() == int(d.key):
-			var bytes := f.get_buffer(MASK_N * MASK_N * 2)
-			if bytes.size() == MASK_N * MASK_N * 2:
+			var bytes := f.get_buffer(MASK_N * MASK_NZ * 2)
+			if bytes.size() == MASK_N * MASK_NZ * 2:
 				return bytes
 	var mask := draw_mask(d.edges)
 	var out := FileAccess.open_compressed(path, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
@@ -191,9 +194,13 @@ func build(beyond: Node3D) -> void:
 	_map_edges = []
 	for e in edges:
 		_map_edges.append([e.pts, e.wear])
-	var img := Image.create_from_data(MASK_N, MASK_N, false, Image.FORMAT_RG8, _mask)
-	img.generate_mipmaps()
-	mask_texture = ImageTexture.create_from_image(img)
+	var bytes := _mask
+	var img: Array = []
+	await preload("res://scripts/ui/loading/load_pace.gd").on_worker(func() -> void:
+		var i := Image.create_from_data(MASK_N, MASK_NZ, false, Image.FORMAT_RG8, bytes)
+		i.generate_mipmaps()
+		img.append(i), "trails: mask picture")
+	mask_texture = ImageTexture.create_from_image(img[0])
 	if "terrain" in beyond and beyond.terrain:
 		material = beyond.terrain.material as ShaderMaterial
 	if material:
@@ -275,8 +282,8 @@ static func near_trail(x: float, z: float, margin: float) -> bool:
 	if _mask.is_empty():
 		return false
 	var xi := int((x + HALF) / MASK_M)
-	var zi := int((z + HALF) / MASK_M)
-	if xi < 0 or zi < 0 or xi >= MASK_N or zi >= MASK_N:
+	var zi := int((z + NORTH) / MASK_M)
+	if xi < 0 or zi < 0 or xi >= MASK_N or zi >= MASK_NZ:
 		return false
 	var o := (zi * MASK_N + xi) * 2
 	return (_mask[o] != 128 or _mask[o + 1] != 128) and absf(_mask[o] - 128.0) * BAND / 127.0 < margin
@@ -346,6 +353,8 @@ static func gather_places(beyond: Node3D) -> Array:
 		if not l.has_meta("landmark_name") or String(l.name).begins_with("FloatingIsland"):
 			continue
 		var kind := String(l.get_meta("landmark_kind", "site"))
+		if kind == "town":
+			continue   # they come from BeyondWorldGen.TOWNS, below
 		var r := 24.0
 		match kind:
 			"castle": r = 70.0
@@ -363,7 +372,19 @@ static func gather_places(beyond: Node3D) -> Array:
 		for p in structures.get_children():
 			if p.has_meta("poi_name"):
 				out.append({"xz": _flat(p.position), "centre": _flat(p.position), "r": float(p.get_meta("poi_radius", 18.0)) * 0.8,
-					"name": String(p.get_meta("poi_name")), "kind": String(p.get_meta("poi_kind", "camp")), "major": false})
+					"name": String(p.get_meta("poi_name")), "kind": String(p.get_meta("poi_kind", "camp")), "major": false,
+					"late": p.position.z < -HALF})
+	for t: String in BeyondWorldGen.TOWNS:
+		var info: Array = BeyondWorldGen.TOWNS[t]
+		var way_in := (info[0] as Vector2) + _flat(Basis(Vector3.UP, info[2]) * Vector3(0, 0, -70.0))
+		out.append({"xz": way_in, "centre": info[0], "r": 66.0, "name": t, "kind": "town", "major": true, "late": true})
+	for k: StringName in BeyondPlaces.PLACES:
+		var place: Dictionary = BeyondPlaces.PLACES[k]
+		if not place.get("trail", true):
+			continue
+		var road := BeyondPlaces.way_in(k)
+		out.append({"xz": road, "centre": place.xz, "r": float(place.radius) * 0.7 if place.kind != "pass" else 0.0,
+			"name": String(place.title), "kind": String(place.kind), "major": true, "late": true})
 	return out
 
 
@@ -381,23 +402,23 @@ static func _flat(v: Vector3) -> Vector2:
 # --- Solving the network --------------------------------------------------------
 
 static func _cell_of(p: Vector2) -> Vector2i:
-	return Vector2i(clampi(int((p.x + HALF) / CELL), 2, N - 3), clampi(int((p.y + HALF) / CELL), 2, N - 3))
+	return Vector2i(clampi(int((p.x + HALF) / CELL), 2, N - 3), clampi(int((p.y + NORTH) / CELL), 2, NZ - 3))
 
 
 static func _cell_xz(c: Vector2i) -> Vector2:
-	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL - Vector2(HALF, HALF)
+	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL - Vector2(HALF, NORTH)
 
 
 static func solve(world: BeyondWorldGen, places: Array, avoid: Array) -> Dictionary:
 	var weights := _cell_weights(world, places, avoid)
 	var star := AStarGrid2D.new()
-	star.region = Rect2i(0, 0, N, N)
+	star.region = Rect2i(0, 0, N, NZ)
 	star.cell_size = Vector2(CELL, CELL)
 	star.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ALWAYS
 	star.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	star.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
 	star.update()
-	for z in N:
+	for z in NZ:
 		for x in N:
 			star.set_point_weight_scale(Vector2i(x, z), weights[z * N + x])
 
@@ -419,11 +440,21 @@ static func solve(world: BeyondWorldGen, places: Array, avoid: Array) -> Diction
 
 	# The main roads: a minimum spanning tree over arches and landmarks, plus a
 	# few more links wherever the tree makes neighbours a very long way round.
+	# The places added in Dec 2026 ("late") come after the others, so that the
+	# older trails run where they always have.
 	var majors := []
+	var late := []
 	for i in places.size():
 		if places[i].major:
-			majors.append(i)
-	for pair in _links_between(places, majors):
+			(late if places[i].get("late", false) else majors).append(i)
+	var pairs := _links_between(places, majors)
+	if not late.is_empty():
+		var near := majors.filter(func(i: int) -> bool:
+			return late.any(func(j: int) -> bool: return places[i].xz.distance_to(places[j].xz) < 1000.0))
+		for pair in _links_between(places, late + near):
+			if places[pair[0]].get("late", false) or places[pair[1]].get("late", false):
+				pairs.append(pair)
+	for pair in pairs:
 		var a := _cell_of(places[pair[0]].xz)
 		var b := _cell_of(places[pair[1]].xz)
 		goals[a] = pair[0]
@@ -433,7 +464,10 @@ static func solve(world: BeyondWorldGen, places: Array, avoid: Array) -> Diction
 	var rng := RandomNumberGenerator.new()
 	rng.seed = BeyondWorldGen.SEED + 4100
 	var minor_cells := []
-	for i in places.size():
+	var order := range(places.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return [int(places[a].get("late", false)), a] < [int(places[b].get("late", false)), b])
+	for i: int in order:
 		var p: Dictionary = places[i]
 		if p.major:
 			continue
@@ -468,10 +502,10 @@ static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) ->
 	wander.frequency = 1.0 / 110.0
 	wander.fractal_octaves = 2
 	var w := PackedFloat32Array()
-	w.resize(N * N)
+	w.resize(N * NZ)
 	var h := world.heights
 	var size := BeyondWorldGen.SIZE
-	for z in N:
+	for z in NZ:
 		for x in N:
 			var i := (z * 2 + 1) * size + x * 2 + 1
 			var here := h[i]
@@ -494,8 +528,8 @@ static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) ->
 					c += 60.0    # open water
 			if here > 170.0:
 				c += (here - 170.0) * 0.08
-			c *= 1.0 + 0.55 * wander.get_noise_2d(x * CELL, z * CELL)
-			if z > N - 14 or x < 8 or z < 8 or x > N - 9:
+			c *= 1.0 + 0.55 * wander.get_noise_2d(x * CELL, (z - (NZ - N)) * CELL)
+			if z > NZ - 14 or x < 8 or z < 8 or x > N - 9:
 				c += 200.0       # the Wall's foot and the edge mountains
 			w[z * N + x] = c
 	# Go round the places themselves, not through them, and round the hidden
@@ -510,7 +544,7 @@ static func _cell_weights(world: BeyondWorldGen, places: Array, avoid: Array) ->
 		for dz in range(-rc, rc + 1):
 			for dx in range(-rc, rc + 1):
 				var q := c + Vector2i(dx, dz)
-				if q.x < 0 or q.y < 0 or q.x >= N or q.y >= N:
+				if q.x < 0 or q.y < 0 or q.x >= N or q.y >= NZ:
 					continue
 				if _cell_xz(q).distance_to(p.centre) < r:
 					w[q.y * N + q.x] += 120.0 if p.kind == "castle" else 900.0
@@ -716,7 +750,7 @@ static func draw_mask(es: Array) -> PackedByteArray:
 	fade.frequency = 1.0 / 70.0
 	fade.fractal_octaves = 2
 	var out := PackedByteArray()
-	out.resize(MASK_N * MASK_N * 2)
+	out.resize(MASK_N * MASK_NZ * 2)
 	out.fill(128)
 	var order := es.duplicate()
 	order.sort_custom(func(a, b) -> bool: return a.wear > b.wear)
@@ -725,8 +759,8 @@ static func draw_mask(es: Array) -> PackedByteArray:
 		var wear: float = e.wear
 		for k in pts.size() - 1:
 			# In texels, so the inner loop stays short.
-			var p := (pts[k] + Vector2(HALF, HALF)) / MASK_M - Vector2(0.5, 0.5)
-			var q := (pts[k + 1] + Vector2(HALF, HALF)) / MASK_M - Vector2(0.5, 0.5)
+			var p := (pts[k] + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
+			var q := (pts[k + 1] + Vector2(HALF, NORTH)) / MASK_M - Vector2(0.5, 0.5)
 			var pq := q - p
 			var len2 := maxf(pq.length_squared(), 1e-4)
 			var inv_len := 1.0 / sqrt(len2)
@@ -736,7 +770,7 @@ static func draw_mask(es: Array) -> PackedByteArray:
 			var x0 := maxi(0, int(floorf(minf(p.x, q.x) - r)))
 			var x1 := mini(MASK_N - 1, int(ceilf(maxf(p.x, q.x) + r)))
 			var z0 := maxi(0, int(floorf(minf(p.y, q.y) - r)))
-			var z1 := mini(MASK_N - 1, int(ceilf(maxf(p.y, q.y) + r)))
+			var z1 := mini(MASK_NZ - 1, int(ceilf(maxf(p.y, q.y) + r)))
 			for z in range(z0, z1 + 1):
 				for x in range(x0, x1 + 1):
 					var vx := x - p.x

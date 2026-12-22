@@ -104,10 +104,11 @@ func _set_mode(m: String) -> void:
 	_mode_buttons[m].button_pressed = true
 	_view.pins.clear()
 	_view.texture = null
+	_view.player = _find_player() if (m == "beyond") == _in_beyond() else null
 	_status.text = ""
 	if m == "beyond":
 		_title.text = "The Beyond"
-		_subtitle.text = "Surveyed by those who came back. Sixteen shafts, sixteen ways in."
+		_subtitle.text = "Surveyed by those who came back: sixteen shafts, sixteen ways in, and the long land north of the mountains."
 		var t := MapCharts.beyond()
 		if t:
 			_view.set_chart(t, MapCharts.beyond_rect(), false)
@@ -234,6 +235,12 @@ func _travel(spawn: StringName) -> void:
 ## Hidden places you've found, or that a chart marked (scripts/secrets/).
 func _secret_pins() -> void:
 	if _mode == "beyond":
+		var places: Array = BeyondPlaceKeeper.known()
+		if not places.is_empty():
+			_legend_header("Places")
+			for e in places:
+				_view.pins.append({"name": e.name, "xz": e.xz, "kind": "place"})
+				_legend_row(e.name, "", e.xz, "place")
 		var seen := Wonders.known()
 		if not seen.is_empty():
 			_legend_header("Wonders")
@@ -376,9 +383,17 @@ class MapView extends Control:
 		if texture == null or size.x <= 0:
 			return
 		_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
-		_zoom = _min_zoom
+		_zoom = _min_zoom * tall()
 		_center = world_rect.get_center()
+		if tall() > 1.0:      # a long land: open on you, or on the ground nearest the Wall
+			_center.y = world_rect.end.y
+			if player and is_instance_valid(player):
+				_center = Vector2(player.global_position.x, player.global_position.z)
 		_apply()
+
+	## How many times longer than wide the chart is (1 when it is square or wide).
+	func tall() -> float:
+		return maxf(world_rect.size.y / maxf(world_rect.size.x, 1.0), 1.0)
 
 	## Pixels per world metre is _zoom.
 	func to_screen(xz: Vector2) -> Vector2:
@@ -397,7 +412,7 @@ class MapView extends Control:
 			_min_zoom = minf(size.x / world_rect.size.x, size.y / world_rect.size.y)
 			if _zoom <= old_min + 0.0001:
 				_zoom = _min_zoom
-		_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0)
+		_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0 * tall())
 		# Keep the chart on screen.
 		var half_view := size * 0.5 / _zoom
 		var lo := world_rect.position + half_view
@@ -415,7 +430,7 @@ class MapView extends Control:
 			_tw.kill()
 		_tw = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		_tw.tween_method(func(v): _center = v; _apply(), _center, xz, 0.35)
-		_tw.tween_method(func(v): _zoom = v; _apply(), _zoom, maxf(_zoom, _min_zoom * 2.5), 0.35)
+		_tw.tween_method(func(v): _zoom = v; _apply(), _zoom, maxf(_zoom, _min_zoom * 2.5 * tall()), 0.35)
 
 	func center_on_player() -> void:
 		if player and is_instance_valid(player):
@@ -431,7 +446,7 @@ class MapView extends Control:
 			elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 				var before := to_world(event.position)
 				_zoom *= 1.18 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.18
-				_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0)
+				_zoom = clampf(_zoom, _min_zoom, _min_zoom * 8.0 * tall())
 				_center += before - to_world(event.position)
 				_apply()
 				accept_event()
@@ -457,7 +472,7 @@ class Overlay extends Control:
 		var C := UiTheme.C
 		var hf := UiTheme.font("heading_bold")
 		var bf := UiTheme.font("body_bold")
-		var z: float = view._zoom / view._min_zoom
+		var z: float = view._zoom / (view._min_zoom * view.tall())
 		_taken.clear()
 		# Highlighted pin first so its label always wins.
 		var ordered: Array = view.pins.filter(func(p): return p.name == view.highlight)
