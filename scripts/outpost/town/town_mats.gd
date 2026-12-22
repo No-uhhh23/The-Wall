@@ -289,7 +289,14 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("depth_range", 2.5)
 	elif key == "flame":
 		m = flame_material(Color(1.0, 0.42, 0.1))
-	elif key in ["great_bark", "heart_bark", "glowcap"]:
+	elif key in ["heart_bells", "heart_core", "heart_petal", "heart_bark"]:
+		var hm := ShaderMaterial.new()
+		hm.shader = load("res://art/shaders/%s.gdshader" % key)
+		# read by DayNight, which dims these by day
+		hm.set_shader_parameter("emission_color", Color(1.0, 0.72, 0.5))
+		hm.set_shader_parameter("emission_energy", 1.0)
+		m = hm
+	elif key in ["great_bark", "glowcap"]:
 		var sm := ShaderMaterial.new()
 		sm.shader = load("res://art/shaders/%s.gdshader" % key)
 		m = sm

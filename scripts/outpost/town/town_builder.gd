@@ -44,15 +44,17 @@ const Ruins := preload("res://scripts/outpost/town/town_ruins.gd")
 
 ## Bump to throw away every cached town (e.g. after changing a shader-free
 ## build step outside the hashed scripts).
-const CACHE_VERSION := 10
+const CACHE_VERSION := 11
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const Cobbles := preload("res://scripts/outpost/town/cobbles.gd")
 const CACHE_DIR := "user://cache"
 const CliffWall := preload("res://scripts/outpost/town/cliff_wall.gd")
 const HeartRoots := preload("res://scripts/outpost/town/heart_roots.gd")
+const HeartCrown := preload("res://scripts/outpost/town/heart_crown.gd")
 const Shrine := preload("res://scripts/outpost/town/shrine.gd")
-const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd"]
+const CACHE_HASHED := ["res://scripts/outpost/town/", "res://scripts/outpost/town/doors/", "res://scripts/plants/herbs.gd", "res://scripts/outpost/outpost_kit.gd", "res://art/art_style.gd", "res://scripts/polish/carving.gd", "res://scripts/loot/chest_models.gd",
+	"res://models/town/heart_tree_limbs.res"]
 ## Ground that stays open so a shop front can be seen from the street (world XZ).
 ## The old city leaves its walls and columns out here, and lamps, trees and
 ## bunting poles keep off it too. Lily's shop: between its corners and the paving.
@@ -353,14 +355,14 @@ func _clear_owner(n: Node) -> void:
 ## Cached meshes carry copies of the town materials; point them back at the
 ## shared ones in TownMats so a change there (or at runtime) reaches every building.
 func _relink_materials(n: Node) -> void:
-	if n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
+	if n.has_meta("town_mat"):
+		(n as GeometryInstance3D).material_override = TownMats.get_mat(n.get_meta("town_mat"))
+	elif n is MeshInstance3D and (n as MeshInstance3D).mesh is ArrayMesh:
 		var am := (n as MeshInstance3D).mesh as ArrayMesh
 		for i in am.get_surface_count():
 			var k := String(am.surface_get_name(i))
 			if k != "" and _is_town_mat(k):
 				am.surface_set_material(i, TownMats.get_mat(k))
-	elif n.has_meta("town_mat"):
-		(n as GeometryInstance3D).material_override = TownMats.get_mat(n.get_meta("town_mat"))
 	for c in n.get_children():
 		_relink_materials(c)
 
@@ -748,42 +750,9 @@ func _build_plaza() -> void:
 
 
 func _heart_tree(tm: TownMesh, base: Vector3) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 99
-	HeartRoots.build(self, base)      # trunk, roots and what they did to the paving
+	var tree := HeartRoots.build(self, base)      # wood, and what the roots did to the paving
 	await Pace.rest("heart tree: trunk")
-	for k in 7:
-		rng.randf()      # the crown as it has always been
-	# great branches with lanterns, and a canopy of gold and green
-	var top := base + Vector3(0, 8.6, 0)
-	for k in 6:
-		var a := TAU * k / 6.0 + rng.randf()
-		var d := Vector3(cos(a), 0, sin(a))
-		var tip := top + d * rng.randf_range(5.5, 7.5) + Vector3(0, rng.randf_range(1.0, 3.0), 0)
-		var mid := top + d * 3.0 + Vector3(0, 1.8, 0)
-		tm.tube([top - Vector3(0, 1.5, 0), mid, tip], [0.6, 0.38, 0.15], "great_bark", 10)
-		await Pace.rest("heart tree: branch")
-		for j in 4:
-			var off := Vector3(rng.randf_range(-2, 2), rng.randf_range(-0.5, 1.5), rng.randf_range(-2, 2))
-			var rr := rng.randf_range(2.0, 3.0)
-			_plants.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rr * 0.42), tip + off + Vector3(0, 0.8, 0)),
-				Color(0.66, 0.54, 0.22) if (j + k) % 3 == 0 else Color(0.36, 0.45, 0.2)])
-		# lanterns hang from the branch
-		for j in 3:
-			var hp := mid.lerp(tip, 0.3 + j * 0.25) + Vector3(0, -0.2, 0)
-			var drop := rng.randf_range(0.8, 2.2)
-			tm.cyl(hp - Vector3(0, drop, 0), 0.01, drop, "iron", 3, -1.0, false, false)
-			TownFurniture.lantern(tm, hp - Vector3(0, drop - 0.05, 0), ["lantern", "lantern_blue", "lantern_rose"][(j + k) % 3], 1.6)
-	# the heart of the crown: sprays of leaves in a dome, open underneath
-	for k in 26:
-		var y := 1.0 - 1.25 * (k + 0.5) / 26.0
-		var a := k * 2.39996
-		var r := sqrt(1.0 - y * y)
-		var at := top + Vector3(cos(a) * r * 4.6, 2.6 + y * 3.2, sin(a) * r * 4.6)
-		_plants.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.95, 1.3)), at),
-			Color(0.64, 0.54, 0.22) if k % 4 == 0 else Color(0.36, 0.45, 0.2).lerp(Color(0.48, 0.5, 0.22), rng.randf())])
-	TownFx.light(self, top + Vector3(0, -3.0, 0), Color(1.0, 0.75, 0.45), 1.5, 14.0)
-	add_child(TownFx.motes(top + Vector3(0, -2, 0), 6.0, Color(1.0, 0.85, 0.45), 30))
+	await HeartCrown.build(tree, tm, _plants)     # all that grows and hangs on it
 
 
 ## Where every market stall stands. Planned before the ground is shaped, which
@@ -1633,17 +1602,20 @@ func _build_nav() -> AStar3D:
 		var k := 0
 		while k < pts.size():
 			var p := pts[k]
-			nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
-			all.append([id, p, rname])
-			if prev >= 0:
-				nav.connect_points(prev, id)
-			prev = id
-			id += 1
+			if p.distance_to(HeartRoots.AT) > HeartRoots.CLEAR:      # one street ends among the Heart Tree's roots
+				nav.add_point(id, Vector3(p.x, _gy(p.x, p.y), p.y))
+				all.append([id, p, rname])
+				if prev >= 0:
+					nav.connect_points(prev, id)
+				prev = id
+				id += 1
+			else:
+				prev = -1
 			if k == pts.size() - 1:
 				break
 			k = mini(k + 5, pts.size() - 1)
 	# the plaza is open ground: spokes between the streets that meet it
-	for q in [Vector2(0, -84), Vector2(-16, -90), Vector2(-21, -97), Vector2(-2, -104), Vector2(20, -100), Vector2(20, -90)]:
+	for q in [Vector2(0, -84), Vector2(-15, -82.6), Vector2(-23.5, -89), Vector2(-24.5, -98), Vector2(-1, -104), Vector2(20, -100), Vector2(20, -90)]:
 		nav.add_point(id, Vector3(q.x, _gy(q.x, q.y), q.y))
 		all.append([id, q, "plaza"])
 		id += 1

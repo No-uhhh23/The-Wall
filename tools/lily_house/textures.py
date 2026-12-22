@@ -313,12 +313,12 @@ def stone():
 
 
 def metal():
-    f1, f2, k, _ = cells(121, 13, .75)
-    dent = np.clip(1 - f1 * 1.15, 0, 1) ** 1.2
+    r = np.random.default_rng(121); at = np.stack(np.meshgrid(np.arange(13), np.arange(13)), -1).reshape(-1, 2) + .5 + r.uniform(-.34, .34, (169, 2)); at[:, 0] += .5 * (at[:, 1].astype(int) % 2)
+    dent = np.zeros((N, N), np.float32); np.add.at(dent, tuple((at[:, ::-1] / 13 * N).astype(int).T % N), 1); dent = blur(dent, N * .026); dent = np.clip(dent / np.percentile(dent, 97), 0, 1.15)      # round hammer marks that melt into each other
     pat = noise(122, 2.2, 1, 20)
     col = ramp(.62 - .12 * dent + .06 * pat + .02 * noise(123, 1, 30, 400), (0, '6f6a66'), (.4, 'b8b2ac'), (.7, 'ece7e0'), (1, 'ffffff'))
     col = mix(col, '7a6a58', S(.9, 2.2, noise(124, 1.8, 2, 50)) * (1 - dent) * .7)
-    return finish(col, .7 - .35 * dent + .02 * pat, .85 - .25 * S(.6, 2, noise(125, 1.8, 2, 50)), .8, 1)
+    return finish(col, .7 - .22 * dent + .015 * pat, .85 - .25 * S(.6, 2, noise(125, 1.8, 2, 50)), .8, 1)
 
 
 def leaf():
