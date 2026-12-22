@@ -6,8 +6,9 @@ extends Node
 ##   [frames] once at start: screen, refresh rate, V-Sync, window and graphics card
 ##   [frames] every minute: where you are, frames per second, the slowest 1 %,
 ##            the worst frame, graphics-card time, draws, memory
-##   [stall]  at once for any frame over 200 ms: how long, where, and what the
-##            main thread was doing (scripts, physics), whether a loading screen was up
+##   [stall]  at once for any frame over 200 ms: how long, where, how much of it
+##            was scripts, physics, and the rest (drawing, the graphics card, loading
+##            on the main thread), whether a loading screen was up and the window had focus
 ## Costs one timer read a frame. Essentials adds it; not in headless runs.
 
 const EVERY := 60.0
@@ -18,15 +19,35 @@ var _ms: PackedFloat32Array = []
 var _gpu := 0.0
 var _gpu_n := 0
 var _t := 0.0
+var _phys_from := 0      # usec, when this frame's physics tick began
+var _phys_us := 0        # usec of physics ticks in this frame
+var _proc_from := 0      # usec, when this frame's _process calls began
+
+
+## Runs before every other node and notes the time; FrameLog runs after all of them.
+class Start extends Node:
+	var log: Node
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = -100000
+		process_physics_priority = -100000
+	func _process(_d: float) -> void:
+		log._proc_from = Time.get_ticks_usec()
+	func _physics_process(_d: float) -> void:
+		log._phys_from = Time.get_ticks_usec()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100000   # last, so the time between two calls is one whole frame
+	process_physics_priority = 100000
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var start := Start.new()
+	start.log = self
+	add_child(start)
 	_start_line.call_deferred()
 
 
@@ -39,8 +60,16 @@ func _start_line() -> void:
 		RenderingServer.get_current_rendering_driver_name()])
 
 
+func _physics_process(_d: float) -> void:
+	if _phys_from > 0:
+		_phys_us += Time.get_ticks_usec() - _phys_from
+
+
 func _process(delta: float) -> void:
 	var now := Time.get_ticks_usec()
+	var proc_ms := (now - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
+	var phys_ms := _phys_us / 1000.0
+	_phys_us = 0
 	if _last == 0:
 		_last = now
 		return
@@ -52,10 +81,10 @@ func _process(delta: float) -> void:
 		_gpu += g
 		_gpu_n += 1
 	if ms > STALL_MS:
-		print("[stall] %.0f ms in %s%s | scripts %.1f physics %.1f ms, objects %d, memory %d MB" % [
+		print("[stall] %.0f ms in %s%s%s | scripts %.1f, physics %.1f, rest (drawing, graphics card, loading) %.1f ms, objects %d, memory %d MB" % [
 			ms, _where(), " (loading screen up)" if _loading() else "",
-			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			"" if get_window().has_focus() else " (window not focused)",
+			proc_ms, phys_ms, maxf(ms - proc_ms - phys_ms, 0.0),
 			Performance.get_monitor(Performance.OBJECT_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
 	_t += delta
