@@ -3764,6 +3764,9 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Clothes on a mount (Dec 22): `cloth_ride` in cloth_flow.gdshaderinc lays coats, robes and capes over the saddle's back and the rump and down the flanks,
   keeping their length. The mount's width comes from `MountRig.RUMP` (measured off the sculpts; add a line for a new kind). Pictures:
   `tests/mount_shots.gd --rider=1 --wear=pilgrim:water:male --speeds=0,14 --views=behind,flank`.
+- People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
+  idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
+  ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
 - Movement polish left: no hand gestures while talking; no climbing movement; the limbs of a bow don't bend; the stiff strand is on "Mane" too.
 - Not checked: swimming in a long robe or a real lake; the cliff climb; the vault and hoard chests in place (none stands beyond the Wall).
   On a busy cloud machine `mount_test` ("galloping...") fails without these changes too.
