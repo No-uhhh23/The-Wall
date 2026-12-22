@@ -57,7 +57,7 @@ func _words() -> void:
 			bad.append(l[1])
 	ok(bad.is_empty(), "every line has a speaker and plain words %s" % [bad])
 	var say: Script = load("res://scripts/romance/scene_player.gd")
-	var voice: Node = root.get_node("PeopleVoice")
+	var voice: PeopleVoice = root.get_node("People").voice
 	var silent := []
 	for l: Array in Romance.spoken():
 		if voice.bank_clips(say.name_of(l[0]), l[1]).is_empty():
