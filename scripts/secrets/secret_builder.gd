@@ -219,13 +219,14 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		lift = maxf(lift, _g(C.x + sin(a) * (R + 0.5), C.z + cos(a) * (R + 0.5)))
 	lift = maxf(lift, _g(0, mouth_z - 1.0))
 	root.position.y += maxf(lift - 0.15, 0.0)
-	# floor with a skirt down into the hill
-	tm.cyl(C + Vector3(0, -4.0, 0), R + 0.9, 3.8, "earth", 20)
+	# floor with a skirt down into the hill, in the land's own rock: on a steep
+	# slope it shows beside the steps
+	tm.cyl(C + Vector3(0, -4.0, 0), R + 0.9, 3.8, _outcrop_mat(), 20)
 	var under := CylinderShape3D.new()
 	under.radius = R + 0.9
 	under.height = 4.0
 	tm.add_shape(under, Transform3D(Basis(), C + Vector3(0, -1.9, 0)))
-	tm.box(Vector3(0, -2.2, (C.z + R + mouth_z) * 0.5), Vector3(hw * 2.0 + 1.2, 4.0, mouth_z - C.z - R + 1.0), "earth", Vector3.ZERO, false)
+	tm.box(Vector3(0, -2.2, (C.z + R + mouth_z) * 0.5), Vector3(hw * 2.0 + 1.2, 4.0, mouth_z - C.z - R + 1.0), _outcrop_mat(), Vector3.ZERO, false)
 	_shape_box(Vector3(0, -1.9, (C.z + R + mouth_z) * 0.5), Vector3(hw * 2.0 + 1.2, 4.0, mouth_z - C.z - R + 1.0))
 	# the rock inside: one skin round chamber and passage, and a floor of earth
 	await SecretShapes.cave(root, C, R, top, hw, mouth_z, _noise.seed, String(def.get("theme", "vale")), _g)
@@ -769,7 +770,8 @@ func _mound_dressing(C: Vector3, R: float, top: float) -> void:
 				var a := rng.randf() * TAU
 				var p := C + Vector3(sin(a), 0, cos(a)) * rng.randf_range(R + 4.0, R + 7.0)
 				p.y = _kh(p.x, p.z)
-				_crag(p - Vector3(0, 0.3, 0), Vector3(2.8, 0.8, 2.1), "sand_plain", 0.1, 22, 10)      # a drift against it
+				var sz := rng.randf_range(0.5, 1.1)      # wind-worn stones; the ground brings its own sand
+				loose.append([p, Vector3(sz * 1.3, sz * 0.7, sz), BeyondRocks.Cut.WORN])
 		"embers":
 			for k in 8:
 				var a := rng.randf() * TAU
@@ -920,9 +922,10 @@ func _ring_dressing() -> void:
 			for k in 10:
 				var a := rng.randf() * TAU
 				var p := Vector3(sin(a), 0, cos(a)) * rng.randf_range(9.0, 15.0)
-				p.y = _g(p.x, p.z) - 0.25
+				p.y = _g(p.x, p.z)
 				if p.length() > 10.8:
-					_crag(p, Vector3(rng.randf_range(1.5, 2.6), 0.6, rng.randf_range(1.2, 2.2)), "sand_plain", 0.2, 8, 4)
+					var sz := rng.randf_range(0.3, 0.8)
+					loose.append([p, Vector3(sz * 1.3, sz * 0.7, sz), BeyondRocks.Cut.WORN])
 			tm.cyl(Vector3(0, 0.95, 0), 0.12, 0.05, "brass", 8)
 		"mire":
 			for k in 4:
@@ -1165,9 +1168,9 @@ func _vault() -> void:
 	for k in fan:
 		var a0 := lerpf(-PI * 0.5, PI * 0.5, float(k) / fan)
 		var a1 := lerpf(-PI * 0.5, PI * 0.5, float(k + 1) / fan)
-		tm.tri(Vector3(0, cy, -0.15), Vector3(sin(a0) * (ax - 0.3), cy + cos(a0) * (ay - 0.3), -0.15), Vector3(sin(a1) * (ax - 0.3), cy + cos(a1) * (ay - 0.3), -0.15), "carved_dark", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
-	tm.blob(Vector3(0, cy + 0.75, -0.1), Vector3(0.62, 0.34, 0.08), "stone_dark", 10, 3)
-	_glyph(Vector3(0, cy + 0.75, -0.0), 0.2, String(th.glow))
+		tm.tri(Vector3(0, cy, 0.3), Vector3(sin(a0) * (ax - 0.3), cy + cos(a0) * (ay - 0.3), 0.3), Vector3(sin(a1) * (ax - 0.3), cy + cos(a1) * (ay - 0.3), 0.3), "carved_dark", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
+	tm.blob(Vector3(0, cy + 0.75, 0.34), Vector3(0.62, 0.34, 0.08), "stone_dark", 10, 3)
+	_glyph(Vector3(0, cy + 0.75, 0.46), 0.2, String(th.glow))
 	# the seven sockets on the arch stones
 	var sockets := []
 	for k in SecretCatalog.SIGIL_COUNT:
@@ -1180,8 +1183,8 @@ func _vault() -> void:
 	# cornice and a frieze of carved panels: the Wardens' march
 	await Pace.rest("secret: vault")
 	var top := cy + ay + 1.0
-	tm.hewn(Vector3(0, top, 0.05), Vector3(hw * 2.0 + 8.2, 0.7, 1.3), "ancient", Vector3(0, 0, 0.7), true, 0.15)
-	for k in 7:
+	tm.hewn(Vector3(0, top, 0.05), Vector3(hw * 2.0 + 4.4, 0.7, 1.3), "ancient", Vector3(0, 0, 0.7), true, 0.15)
+	for k in range(1, 6):      # no wider than the rock behind
 		var x := (k - 3) * 1.55
 		if absf(x) < 1.0:
 			continue
@@ -1190,7 +1193,7 @@ func _vault() -> void:
 		tm.box(Vector3(x - 0.18, py - 0.08, 0.27), Vector3(0.16, 0.5, 0.05), "ancient_cut", Vector3.ZERO, false)
 		tm.blob(Vector3(x - 0.18, py + 0.26, 0.27), Vector3(0.09, 0.1, 0.05), "ancient_cut", 6, 3)
 		tm.box(Vector3(x + 0.18, py - 0.02, 0.27), Vector3(0.06, 0.66, 0.05), "ancient_cut", Vector3(0, 0, -8), false)
-	tm.hewn(Vector3(0, top + 1.45, -0.25), Vector3(hw * 2.0 + 5.0, 0.6, 1.1), "ancient", Vector3(0, 0, -1.0), false, 0.3)
+	tm.hewn(Vector3(0, top + 1.45, -0.25), Vector3(hw * 2.0 + 2.4, 0.6, 1.1), "ancient", Vector3(0, 0, -1.0), false, 0.3)
 	# time: fallen stones, ivy down the face, moss in the joints
 	for k in 4:
 		var q := Vector3(rng.randf_range(-6.5, 6.5), 0, rng.randf_range(2.0, 4.5))
