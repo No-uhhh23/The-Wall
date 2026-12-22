@@ -3111,20 +3111,24 @@ lie over the legs and stay out of the body, the ground and back weapons.
 
 ## Heart Tree, well and seated props (Dec 19)
 
-- **Heart Tree** (`scripts/outpost/town/heart_roots.gd`): trunk and roots are one
-  sculpted skin, `models/town/heart_tree.res` (81k triangles, LODs), made by
-  `tools/sculpt/heart_tree.py`. Change `ROOTS` there (where, how long, how it
-  dips) or the fork numbers in `roots()`, then `bash
-  tools/sculpt/bake_heart_tree.sh` (a minute). It also writes the collision
-  (low roots have sides of 36 degrees, so people walk over them) and
-  `heart_tree_map.res`, which `cobbles.gdshader` reads (`root_map`) to lift, tip,
-  push aside or leave out the real paving stones. Bark, earth and moss:
-  `art/shaders/heart_bark.gdshader`; it blends the bark of the two nearest limbs
-  (UV and UV2) so nothing has a seam. The crown and branches are still in
-  `town_builder.gd`, `_heart_tree`. The piece expects level paving 7.9 m round it.
-  The people's street graph keeps 7.6 m away (`CLEAR`).
-  Bump the builder's `CACHE_VERSION` only if the mesh moves; the cached town links
-  to the model files, so a new bake shows at once.
+- **Heart Tree** (rebuilt Dec 22: the plaza's centrepiece, 33 m tall, crown about 40 m across):
+  - Wood: `tools/sculpt/heart_tree.py`, then `bash tools/sculpt/bake_heart_tree.sh` (4-5 min). Six
+    strands wind up round a hollow and each becomes one great limb (`LIMBS`: how far, how high), so
+    nothing is stuck on. `ROOTS`, `HEART` (which way the hollow looks) and `boughs()` are there too.
+    Writes `models/town/heart_tree.res` (trunk, roots), `heart_tree_limbs.res` (the rest, plus meta
+    `pads` = leaf clouds and `hangs` = spots to hang things from), `_shape.res` (collision, low
+    roots can be walked over) and `_map.res`, read by `cobbles.gdshader` to lift or drop paving stones.
+  - What grows on it: `scripts/outpost/town/heart_crown.gd` (leaves, bell-flower strands, lanterns
+    that hang clear of the leaves, the heart, petals, 2 lights). Leaves are the PlantMesh species
+    `heart_leaf` and `heart_bloom` (`shine` = own light).
+  - Glow: `heart_bark` (veins), `heart_core`, `heart_bells`, `heart_petal` shaders; all beat together
+    through `include/heart_beat.gdshaderinc`. If `HEART` moves, change `HEART_AT` there. DayNight
+    dims them by day through `emission_energy`.
+  - Needs level paving 10.4 m round it; streets for people stay 10 m away (`CLEAR`).
+  - Pictures: `tests/heart_tree_shots.gd` (`--alone` for true colours with Vulkan; OpenGL shows
+    distant leaves far too pale). A town cache saved by a headless run has empty MultiMeshes:
+    delete `user://cache` or use another XDG_DATA_HOME before taking pictures.
+  - Cost against the old tree (OpenGL count, 3 views): draws +4-6 %, triangles +3-7 %. Not timed on a real card.
 - **Well** (`TownProps.well`): it hung up to 1.6 m over the bank beside the
   Mossbottle because it took the plaza's height. Now on level paving at
   (-13.5, -86), on a footing that goes below the lowest ground under it.
