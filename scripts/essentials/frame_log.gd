@@ -6,8 +6,12 @@ extends Node
 ##   [frames] once at start: screen, refresh rate, V-Sync, window and graphics card
 ##   [frames] every minute: where you are, frames per second, the slowest 1 %,
 ##            the worst frame, graphics-card time, draws, memory
-##   [stall]  at once for any frame over 200 ms: how long, where, and what the
-##            main thread was doing (scripts, physics), whether a loading screen was up
+##   [stall]  at once for any frame over 200 ms: how long, where, and its parts:
+##            builders (code resumed after `await process_frame`, deferred calls),
+##            scripts (_process), physics, late (timers, tweens, late deferred calls),
+##            and the rest (drawing, the graphics card, the OS); the last loading piece
+##            named (LoadPace), whether a loading screen was up and the window had focus.
+## The frame is cut at RenderingServer.frame_pre_draw, just before drawing.
 ## Costs one timer read a frame. Essentials adds it; not in headless runs.
 
 const EVERY := 60.0
@@ -18,15 +22,42 @@ var _ms: PackedFloat32Array = []
 var _gpu := 0.0
 var _gpu_n := 0
 var _t := 0.0
+var _phys_from := 0      # usec, when this frame's physics tick began
+var _phys_us := 0        # usec of physics ticks in this frame
+var _proc_from := 0      # usec, when this frame's _process calls began
+var _pf := 0             # usec, when SceneTree.process_frame was emitted
+var _proc_end := 0       # usec, when the last _process (ours) ran
+var _last_piece := ""
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+
+
+## Runs before every other node and notes the time; FrameLog runs after all of them.
+class Start extends Node:
+	var log: Node
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		process_priority = -100000
+		process_physics_priority = -100000
+	func _process(_d: float) -> void:
+		log._proc_from = Time.get_ticks_usec()
+	func _physics_process(_d: float) -> void:
+		log._phys_from = Time.get_ticks_usec()
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_priority = 100000   # last, so the time between two calls is one whole frame
+	process_physics_priority = 100000
 	if DisplayServer.get_name() == "headless":
 		set_process(false)
 		return
 	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	var start := Start.new()
+	start.log = self
+	add_child(start)
+	# Connected now, at start, so it runs before any builder that awaits this signal later.
+	get_tree().process_frame.connect(func() -> void: _pf = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(_on_pre_draw)
 	_start_line.call_deferred()
 
 
@@ -39,9 +70,21 @@ func _start_line() -> void:
 		RenderingServer.get_current_rendering_driver_name()])
 
 
-func _process(delta: float) -> void:
+func _physics_process(_d: float) -> void:
+	if _phys_from > 0:
+		_phys_us += Time.get_ticks_usec() - _phys_from
+
+
+func _process(_delta: float) -> void:
+	_proc_end = Time.get_ticks_usec()
+
+
+## Just before drawing: the frame from the last cut to this one, in its parts.
+func _on_pre_draw() -> void:
 	var now := Time.get_ticks_usec()
-	if _last == 0:
+	var phys_ms := _phys_us / 1000.0
+	_phys_us = 0
+	if _last == 0 or _proc_end < _last:
 		_last = now
 		return
 	var ms := (now - _last) / 1000.0
@@ -51,14 +94,20 @@ func _process(delta: float) -> void:
 	if g > 0.0:
 		_gpu += g
 		_gpu_n += 1
+	var piece := Pace.last
 	if ms > STALL_MS:
-		print("[stall] %.0f ms in %s%s | scripts %.1f physics %.1f ms, objects %d, memory %d MB" % [
+		var build := (_proc_from - _pf) / 1000.0 if _pf > 0 and _proc_from >= _pf else 0.0
+		var scripts := (_proc_end - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
+		var late := (now - _proc_end) / 1000.0
+		print("[stall] %.0f ms in %s%s%s | builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest (drawing, graphics card, OS) %.1f ms%s, objects %d, memory %d MB" % [
 			ms, _where(), " (loading screen up)" if _loading() else "",
-			Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
-			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+			"" if get_window().has_focus() else " (window not focused)",
+			build, scripts, phys_ms, late, maxf(ms - build - scripts - phys_ms - late, 0.0),
+			", last piece \"%s\"" % piece if piece != _last_piece and piece != "" else "",
 			Performance.get_monitor(Performance.OBJECT_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])
-	_t += delta
+	_last_piece = piece
+	_t += ms / 1000.0
 	if _t >= EVERY and _ms.size() > 30:
 		_summary()
 
