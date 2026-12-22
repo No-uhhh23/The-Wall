@@ -22,6 +22,8 @@ uniform float instance_tint : hint_range(0.0, 1.0) = 0.25;
 // For BeyondRocks meshes (scripts/beyond/beyond_rocks.gd); off for all others.
 uniform bool piece_uv = false;   // UV.x = depth in a crack, UV.y = random per piece
 uniform bool own_up = false;     // "above the ground" follows the instance's own up axis
+uniform int cap_force = -1;      // this ground on top, whatever the region (L_ numbers)
+uniform vec3 cap_tint : source_color = vec3(1.0);
 uniform float lift = 1.0;         // brighter than the photo
 uniform float damp_height = 0.9; // metres of damp stone above the ground line
 uniform float bury_height = 0.0; // metres of the region's ground heaped up the sides
@@ -97,6 +99,7 @@ void fragment() {
 	int cap_layer = CAP_OF[v_biome];
 	if (v_snow > 0.3) { cap_layer = L_SNOW; cap = max(cap, smoothstep(0.25, 0.6, up) * v_snow); }
 	else if (v_origin.y < 3.0) { cap_layer = L_SAND; }
+	if (cap_force >= 0) { cap_layer = cap_force; }
 	float above = dot(p - v_origin, v_up);
 	vec3 cap_n = wn;
 	if (bury_height > 0.0) {
@@ -111,7 +114,7 @@ void fragment() {
 		vec2 uv = (p.xz + off) / 3.0;
 		vec4 a = texture(albedo_height, vec3(uv, float(cap_layer)));
 		Surf c;
-		c.albedo = a.rgb * GROUND_TINT[v_biome];
+		c.albedo = a.rgb * (cap_force >= 0 ? cap_tint : GROUND_TINT[v_biome]);
 		c.height = a.a;
 		c.n = cap_n;
 		c.rough = 0.9;
