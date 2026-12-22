@@ -50,7 +50,7 @@ func build() -> void:
 	# The lowest link runs through a staple as thick as a man, driven into the
 	# bedrock, which split.
 	var rock := BeyondRocks.material("boulder")
-	var cut: int = BeyondRocks.CUTS[mini(biome, 7)][0]
+	var cut: int = BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0]
 	for half: Array in [[-2.05, 0.25, 8, 0.09], [2.10, -0.2, 31, -0.10]]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = BeyondRocks.boulder(half[2], cut, rock)
