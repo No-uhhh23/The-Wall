@@ -21,9 +21,10 @@ func _initialize() -> void:
 		for id: String in world.wonders.spots:
 			if not world.wonders.made.has(id):
 				await world.wonders._make(id)
-	for w: Array in world.structures._waiting.duplicate():   # nor do the small places of the far north
-		world.structures._waiting.erase(w)
-		await world.structures.raise_waiting(w)
+	var small_places: BeyondStructures = world.get_node("Structures")
+	for w: Array in small_places._waiting.duplicate():   # nor do those of the far north
+		small_places._waiting.erase(w)
+		await small_places.raise_waiting(w)
 	for group: String in PlaceFinds.GROUPS:
 		for place: Node3D in get_nodes_in_group(group):
 			if place.has_meta("nothing_to_find"):      # a wonder that roams, say
