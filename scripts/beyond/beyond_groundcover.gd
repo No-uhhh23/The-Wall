@@ -197,7 +197,7 @@ func _rows(job: Dictionary, count: int) -> bool:
 				pick = Item.REEDS
 			else:
 				for item in table:
-					acc += table[item]
+					acc += table[item] * (1.0 if item == Item.GRASS else _drift(item, x, z))
 					if roll < acc:
 						pick = item
 						break
@@ -207,6 +207,19 @@ func _rows(job: Dictionary, count: int) -> bool:
 			if pick >= 0 and pick != Item.GRASS:
 				_place(pick, b, x, y, z, rng, items, job.near)
 	return job.row >= steps
+
+
+## Flowers, ferns and pebbles keep company: 0 on bare stretches, about 3 in
+## the thick of a patch, 1 on average. Every kind has its own patches.
+static var _drifts: FastNoiseLite
+
+static func _drift(item: int, x: float, z: float) -> float:
+	if _drifts == null:
+		_drifts = FastNoiseLite.new()
+		_drifts.seed = BeyondWorldGen.SEED
+		_drifts.frequency = 0.075
+		_drifts.fractal_octaves = 2
+	return smoothstep(-0.12, 0.42, _drifts.get_noise_2d(x + item * 911.0, z - item * 577.0)) * 3.0
 
 
 func _finish(job: Dictionary) -> void:
@@ -286,7 +299,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
 		Item.FLOWER_Y, Item.FLOWER_W, Item.FLOWER_V:
-			s = rng.randf_range(0.8, 1.2)
+			s = rng.randf_range(0.6, 1.4)
 			col = Color(1, 1, 1).lerp(Color(1.0, 0.9, 0.9), rng.randf())
 		Item.FERN:
 			s = rng.randf_range(0.7, 1.4)
