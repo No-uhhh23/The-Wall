@@ -11,6 +11,11 @@ extends Node3D
 ## the front glass; a round lens is drawn over it. Over the cliff the vista puts
 ## out its trees and far sights while someone looks (CliffVista.set_lens).
 
+## OFF until proven on a real graphics card: tests/cliff_edge_shots.gd hung on
+## one about where the lens opens (Dec 22, cause unknown). Off = the spyglasses
+## stand there, but nobody is offered a look. The tests switch it on themselves.
+static var usable := false
+
 const GROUP := "spyglass_spots"
 const PIVOT := 1.46                  # height of the joint
 const ZOOM := Vector2(2.5, 12.0)     # times the bare eye (70 degrees)
@@ -66,7 +71,7 @@ func _ready() -> void:
 	_aim()
 	set_process(false)
 	set_process_input(false)
-	if _hosts:
+	if _hosts and usable:
 		var ref: WeakRef = weakref(self)
 		_hosts.add_interaction(func() -> Vector3: return OutpostHosts.place_of(ref), 2.2,
 			func() -> String: return "Look through the spyglass",

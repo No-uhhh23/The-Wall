@@ -516,7 +516,7 @@ func _score(v: float) -> void:
 	if v >= 0.6:
 		Sfx.play(self, "chime", 0.85 + v * 0.35, -15.0)
 	if v >= 0.8:
-		home.brew_flash((_r.color as Color).lightened(0.2))
+		home.brew_flash((_r.color as Color).lightened(0.2), 0.3)
 	_rest = REST
 
 
@@ -717,7 +717,7 @@ func _fly(delta: float) -> void:
 			var k2 := float(added) / things.size()
 			home.brew_look(_water().lerp(_r.color, 0.25 + 0.75 * k2), 0.3 + 0.25 * k2, 0.2 + 0.25 * k2)
 			if f[4] >= 0.93:
-				home.brew_flash(Ingredients.color_of(f[3]))
+				home.brew_flash(Ingredients.color_of(f[3]), 0.22)
 	_flying = _flying.filter(func(f: Array) -> bool: return f[2] < 1.0)
 
 

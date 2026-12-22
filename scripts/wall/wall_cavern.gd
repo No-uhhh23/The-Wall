@@ -494,7 +494,7 @@ func _lights() -> void:
 		var l := OmniLight3D.new()
 		l.position = (r[0] as Vector3) + Vector3(0, 3, 0)
 		l.light_color = Color(1.0, 0.72, 0.48)
-		l.light_energy = 1.8
+		l.light_energy = 3.2
 		l.omni_range = 30.0
 		l.omni_attenuation = 0.9
 		l.distance_fade_enabled = true

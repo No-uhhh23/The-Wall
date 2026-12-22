@@ -193,6 +193,7 @@ func _say(text: String, good: bool) -> void:
 
 
 func _hold(hold: bool) -> void:
+	_hush(hold)
 	if not is_instance_valid(_controller):
 		var scene := get_tree().current_scene
 		_controller = scene.find_child("PlayerController", true, false) if scene else null
@@ -203,6 +204,25 @@ func _hold(hold: bool) -> void:
 	if hold and "move_intent" in body:
 		body.move_intent = Vector3.ZERO
 		body.wants_sprint = false
+
+
+## The bars, clock and compass of the open world step aside while she works.
+func _hush(on: bool) -> void:
+	for n: Node in _hid:
+		if is_instance_valid(n):
+			n.set("visible", true)
+	_hid.clear()
+	var scene := get_tree().current_scene
+	if not on or scene == null:
+		return
+	for l: CanvasLayer in scene.find_children("*", "CanvasLayer", true, false):
+		if l.visible and l.layer > 0 and l.layer < 20:
+			_hid.append(l)
+	var zone := scene.get_node_or_null("HUD/ZoneLabel") as CanvasItem     # the clock goes by this one
+	if zone and zone.visible:
+		_hid.append(zone)
+	for n: Node in _hid:
+		n.set("visible", false)
 
 
 # ------------------------------------------------------------------ little things

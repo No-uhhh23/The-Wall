@@ -173,9 +173,10 @@ func brew_look(color: Color, bubbling := 0.35, glow := 0.5) -> void:
 	brew_changed.emit(brew_color, brew_bubbling, brew_glow)
 
 
-## A finished potion: one burst of light and sparks in its colour.
-func brew_flash(color: Color) -> void:
-	brew_flashed.emit(color)
+## One burst of light and sparks in this colour: a finished potion, or, much
+## smaller (`strength`, passed on as the colour's alpha), something dropped in.
+func brew_flash(color: Color, strength := 1.0) -> void:
+	brew_flashed.emit(Color(color, strength))
 
 
 func in_field(p: Vector3) -> bool:
