@@ -64,16 +64,6 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 	var belly := Color(0.46, 0.24, 0.14)
 	var horn := Color(0.22, 0.19, 0.18)
 	var hot := Color(1, 0.85, 0.6)
-	f.crack = 0.9
-	_quad_legs(f, s, hide, horn, 0.08)
-	f.use("body")
-	f.tube([_v(B, 0, 0.1, 1.05), _v(B, 0, 0.1, 0.6), _v(B, 0, -0.05, 0.0), _v(B, 0, 0.05, -0.55), _v(B, 0, 0.35, -0.98)],
-		[B.x * 0.42, B.x * 0.88, B.x * 0.9, B.x * 1.12, B.x * 0.55], hide, {"sides": 16, "smooth": 4, "rough": 0.04, "flatten": Vector2(1, B.y / B.x * 1.02)})
-	f.crack = 0.0
-	# Belly bands, glowing between them.
-	for k in 9:
-		var z := -0.78 + k * 0.19
-		f.tube([_v(B, -0.62, -0.5, z), _v(B, -0.3, -0.92, z), _v(B, 0.3, -0.92, z), _v(B, 0.62, -0.5, z)], [B.z * 0.05, B.z * 0.075, B.z * 0.075, B.z * 0.05], belly.darkened(0.06 * (k % 2)), {"sides": 6, "smooth": 3})
 	f.use("body", "glow")
 	f.blob(_v(B, 0, -0.35, -0.1), B * Vector3(0.66, 0.52, 0.72), hot, {"rough": 0.05})
 	# Side plates: the first coat falls at stage 2, the second at 3.
@@ -90,81 +80,6 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 	f.use("body", "glow", "+3")
 	for e: Array in P.SIDES:
 		f.blob(_v(B, e[0] * 0.62, 0.0, 0.1), B * Vector3(0.42, 0.55, 0.45), hot, {"rough": 0.14})
-	# Spine of slag chimneys.
-	f.use("body")
-	for k in 9:
-		var v := -0.75 + k * 0.2
-		var h: float = B.y * (0.62 + 0.5 * sin((k + 1) * 0.35)) * (1.15 if k % 2 == 0 else 0.75)
-		f.spike(_v(B, 0, 0.92 - 0.25 * absf(v), v), Vector3(0, 1, 0.45), 0.05, h, plate.lightened(0.05), {"bend": Vector3(0, 0, h * 0.35), "tip": Color(0.8, 0.35, 0.12), "sides": 5})
-	for e: Array in P.SIDES:
-		for k in 6:
-			f.spike(_v(B, e[0] * 0.42, 0.85 - 0.2 * absf(k - 2) * 0.2, -0.6 + k * 0.26), Vector3(e[0] * 0.7, 1, 0.6), 0.032, B.y * 0.42, plate.lightened(0.04), {"tip": Color(0.7, 0.3, 0.1), "sides": 5})
-	# Neck: ringed, with a furnace throat.
-	var ne: Vector3 = s.neck
-	f.use("neck")
-	f.crack = 0.8
-	f.tube([Vector3(0, -B.y * 0.15, B.z * 0.2), ne * 0.35, ne * 0.75, ne * 1.02], [B.x * 0.62, B.x * 0.47, B.x * 0.38, B.x * 0.4], hide, {"sides": 12, "smooth": 4, "rough": 0.05})
-	f.crack = 0.3
-	for k in 5:
-		var at := ne * (0.08 + k * 0.2)
-		for j in 5:
-			var a := (j - 2) * 0.55
-			var r: float = B.x * (0.56 - 0.045 * k)
-			f.plate(Transform3D(f.face(Vector3(sin(a), cos(a), -0.1), Vector3(0, 0.5, -1)), at + Vector3(sin(a) * r, cos(a) * r * 0.9 + 0.01, -0.06)), 0.07, 0.15, 0.022, plate.lightened(0.03 * (j % 2)), {"cols": 2, "rows": 2, "point": 0.05, "ridge": 0.015, "taper": 0.75})
-	f.crack = 0.0
-	f.use("neck", "glow")
-	for k in 4:
-		f.tube([ne * (0.2 + k * 0.2) + Vector3(-B.x * 0.2, -B.x * 0.36, 0), ne * (0.2 + k * 0.2) + Vector3(0, -B.x * 0.46, 0), ne * (0.2 + k * 0.2) + Vector3(B.x * 0.2, -B.x * 0.36, 0)], [0.0, 0.022, 0.0], hot, {"sides": 5})
-	# Head.
-	var H: Vector3 = s.H
-	var sn: float = s.snout
-	f.use("head")
-	f.crack = 0.5
-	f.tube([Vector3(0, H.y * 0.2, H.z * 0.9), Vector3(0, H.y * 0.25, H.z * 0.1), Vector3(0, H.y * 0.02, -H.z * 0.8), Vector3(0, -H.y * 0.12, -H.z - sn * 0.7), Vector3(0, -H.y * 0.2, -H.z - sn * 1.1)], [H.x * 0.75, H.x * 1.02, H.x * 0.66, H.x * 0.5, H.x * 0.3], hide, {"sides": 12, "smooth": 4, "rough": 0.04, "flatten": Vector2(1, 0.72)})
-	f.crack = 0.0
-	for e: Array in P.SIDES:
-		var sx: float = e[0]
-		f.tube([Vector3(sx * H.x * 0.45, H.y * 0.35, -H.z * 1.1), Vector3(sx * H.x * 0.75, H.y * 0.72, -H.z * 0.5), Vector3(sx * H.x * 0.85, H.y * 0.75, H.z * 0.15)], [0.025, 0.05, 0.03], plate.lightened(0.04), {"sides": 6})
-		f.blob(Vector3(sx * H.x * 0.25, H.y * 0.08, -H.z - sn * 0.95), Vector3(0.035, 0.03, 0.04), hide.darkened(0.2), {"seg": 8, "rings": 5})
-		# A crown of five horns a side, the first two long.
-		f.horn(Vector3(sx * H.x * 0.5, H.y * 0.75, H.z * 0.3), Vector3(sx * 0.4, 0.55, 1), 0.62, 0.055, Vector3(1, 0, 0), -0.75, horn, {"tip": Color(0.85, 0.4, 0.15)})
-		f.horn(Vector3(sx * H.x * 0.8, H.y * 0.35, H.z * 0.4), Vector3(sx * 0.8, 0.2, 1), 0.42, 0.045, Vector3(0, sx, 0), 0.8, horn, {"tip": Color(0.85, 0.4, 0.15)})
-		for k in 3:
-			f.spike(Vector3(sx * H.x * 0.85, -H.y * (0.1 + k * 0.28), H.z * (0.35 - k * 0.2)), Vector3(sx, -0.2 * k, 0.9), 0.026, 0.19 - k * 0.03, horn, {"bend": Vector3(0, 0.03, 0.02)})
-		for k in 6:
-			f.spike(Vector3(sx * H.x * (0.58 - k * 0.055), -H.y * 0.3, -H.z * 0.45 - k * 0.075), Vector3(sx * 0.12, -1, -0.15), 0.016, 0.06 + 0.045 * float(k % 3 == 1) + 0.04 * float(k == 5), Color(0.88, 0.8, 0.66), {"sides": 5})
-	f.spike(Vector3(0, H.y * 0.12, -H.z - sn * 0.8), Vector3(0, 1, 0.25), 0.035, 0.13, horn)
-	f.use("head", "eye")
-	for e: Array in P.SIDES:
-		f.blob(Vector3(e[0] * H.x * 0.72, H.y * 0.45, -H.z * 0.62), Vector3(0.022, 0.028, 0.045), Color.WHITE, {"seg": 8, "rings": 5})
-	f.use("jaw")
-	var jl := H.z * 0.75 + sn * 0.95
-	f.tube([Vector3(0, 0.02, 0.05), Vector3(0, -H.y * 0.12, -jl * 0.5), Vector3(0, 0.0, -jl)], [H.x * 0.62, H.x * 0.5, H.x * 0.26], hide.darkened(0.08), {"sides": 10, "smooth": 4, "flatten": Vector2(1, 0.42)})
-	for e: Array in P.SIDES:
-		for k in 6:
-			f.spike(Vector3(e[0] * H.x * (0.5 - k * 0.05), H.y * 0.05, -jl * (0.35 + k * 0.12)), Vector3(e[0] * 0.15, 1, -0.1), 0.014, 0.06 + 0.04 * float(k % 2), Color(0.88, 0.8, 0.66), {"sides": 5})
-		for k in 4:
-			f.spike(Vector3(e[0] * H.x * 0.3, -H.y * 0.2, -jl * (0.25 + k * 0.2)), Vector3(e[0] * 0.5, -1, 0.5), 0.02, 0.1, horn)
-	f.use("jaw", "glow")
-	f.blob(Vector3(0, H.y * 0.06, -jl * 0.45), Vector3(H.x * 0.36, 0.02, jl * 0.36), hot, {"seg": 10, "rings": 5})
-	# Tail, ending in a split ember mace.
-	for i in int(s.tn):
-		var r: float = B.x * 0.45 * (1.0 - float(i) / int(s.tn) * 0.7)
-		var r1: float = B.x * 0.45 * (1.0 - float(i + 1) / int(s.tn) * 0.7)
-		f.use("tail%d" % i)
-		f.crack = 0.7
-		f.tube([Vector3(0, 0, -s.ts * 0.1), Vector3(0, 0, s.ts * 0.5), Vector3(0, 0, s.ts * 1.05)], [r, (r + r1) * 0.5, r1], hide, {"sides": 10, "smooth": 3, "rough": 0.05})
-		f.crack = 0.0
-		for k in 3:
-			f.spike(Vector3(0, r * 0.8, s.ts * (0.15 + k * 0.3)), Vector3(0, 1, 0.8), r * 0.25, r * 1.0, plate.lightened(0.05), {"sides": 5, "tip": Color(0.75, 0.32, 0.1)})
-			for e: Array in P.SIDES:
-				f.plate(Transform3D(f.face(Vector3(e[0], 0.7, -0.2), Vector3(0, 0, -1)), Vector3(e[0] * r * 0.72, r * 0.62, s.ts * (0.05 + k * 0.3))), r * 0.5, s.ts * 0.32, r * 0.14, plate, {"cols": 2, "rows": 2, "point": 0.03, "ridge": 0.01})
-	f.use("tail%d" % (int(s.tn) - 1))
-	for k in 7:
-		var a := TAU * k / 7.0
-		f.spike(Vector3(0, 0, s.ts), Vector3(cos(a), sin(a), 1.0), 0.04, 0.24, plate.lightened(0.06), {"tip": Color(0.9, 0.4, 0.12)})
-	f.use("tail%d" % (int(s.tn) - 1), "glow")
-	f.blob(Vector3(0, 0, s.ts * 1.05), Vector3.ONE * 0.055, hot, {"seg": 8, "rings": 5})
 	# Wings: burnt membranes on long fingers.
 	var span := B.z * 2.4
 	for e: Array in P.SIDES:

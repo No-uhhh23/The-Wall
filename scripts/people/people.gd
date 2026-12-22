@@ -803,6 +803,11 @@ func _on_main_ready(main: Node) -> void:
 	await preload("res://scripts/ui/loading/load_pace.gd").rest("plug-in: people")
 	if not is_instance_valid(main):
 		return
+	if preload("res://scripts/housing/apothecary_home.gd").lives_here():   # Lily's own story
+		var ro := preload("res://scripts/romance/romance_outpost.gd").new()
+		ro.people = self
+		ro.came_back = not _last_raid.is_empty()
+		main.add_child(ro)
 	var po := PeopleOutpost.new()
 	po.name = "PeopleOutpost"
 	po.people = self

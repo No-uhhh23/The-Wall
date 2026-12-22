@@ -31,6 +31,13 @@ var _hint: Label
 var _choices: VBoxContainer
 var _typing: Tween
 var _waiting_choice := false
+## Held open: the panel and the player stay put between calls, for a scene that
+## runs over many of them. show_panel() hides it for a moment; let go to close.
+var held := false:
+	set(on):
+		held = on
+		if not on and is_open:
+			_close()
 var _prev_mouse := Input.MOUSE_MODE_CAPTURED
 
 
@@ -52,8 +59,9 @@ func say(lines: Array) -> void:
 	_close()
 
 
-## Shows one line with choices; returns the index picked.
-func ask(who: String, text: String, options: Array) -> int:
+## Shows one line with choices; returns the index picked. `icons`: a small
+## picture before some of the choices (index -> Texture2D).
+func ask(who: String, text: String, options: Array, icons := {}) -> int:
 	_open()
 	_show_line(who, text)
 	_finish_typing()
@@ -67,6 +75,8 @@ func ask(who: String, text: String, options: Array) -> int:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_ALL
 		_style_choice(b)
+		if icons.has(i):
+			b.icon = icons[i]
 		b.pressed.connect(func() -> void: _picked.emit(i))
 		_choices.add_child(b)
 	_choices.visible = true
@@ -107,8 +117,13 @@ func _input(event: InputEvent) -> void:
 		_advanced.emit()
 
 
+func show_panel(on: bool) -> void:
+	_root.visible = on and is_open
+
+
 func _open() -> void:
 	if is_open:
+		_root.visible = true
 		return
 	is_open = true
 	_root.visible = true
@@ -118,6 +133,8 @@ func _open() -> void:
 
 
 func _close() -> void:
+	if held:
+		return
 	is_open = false
 	box_closed.emit()
 	_root.visible = false

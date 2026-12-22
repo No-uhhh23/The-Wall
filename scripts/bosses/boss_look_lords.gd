@@ -179,25 +179,14 @@ static func _hollow_king(f: RefCounted, s: Dictionary) -> void:
 	var bone := Color(0.62, 0.60, 0.50)
 	var green := Color(0.14, 0.22, 0.17)
 	# Bones only; light where the flesh was.
-	P.ribcage(f, s, bone, 7)
 	P.heart(f, "torso", _v(T, 0, 1.15, 0.0), T.x * 0.28, Color(0.8, 1.0, 0.95), 9)
-	f.use("hips")
-	f.blob(Vector3.ZERO, T * Vector3(0.6, 0.32, 0.6), bone.darkened(0.2), {"rough": 0.1})
 	f.use("torso", "glow")
 	for k in 4:
 		f.tube([_v(T, 0.12 * (k - 1.5), 0.1, 0.15), _v(T, 0.3 * (k - 1.5), 0.5, -0.1), _v(T, 0.1 * (k - 1.5), 0.95, 0.0)], [0.0, T.x * 0.05, 0.0], Color(0.6, 1, 0.85), {"sides": 4})
 	for e: Array in P.SIDES:
 		for q: Array in [["arm_", s.al * 0.5, s.ar * 0.42], ["elbow_", s.al * 0.5, s.ar * 0.36], ["thigh_", s.ll * 0.5, s.lr * 0.5], ["knee_", s.ll * 0.5, s.lr * 0.42]]:
-			f.use(q[0] + e[1])
-			f.tube([Vector3.ZERO, Vector3(0, -q[1] * 0.15, 0), Vector3(0, -q[1] * 0.85, 0), Vector3(0, -q[1], 0)], [q[2] * 1.4, q[2] * 0.75, q[2] * 0.7, q[2] * 1.3], bone, {"sides": 7})
 			f.use(q[0] + e[1], "glow")
 			f.tube([Vector3(0, -q[1] * 0.1, q[2] * 0.4), Vector3(q[2] * 0.9, -q[1] * 0.5, 0), Vector3(0, -q[1] * 0.9, q[2] * 0.4)], [0.0, q[2] * 0.2, 0.0], Color(0.6, 1, 0.85), {"sides": 4})
-		f.use("knee_" + e[1], "metal")
-		for k in 4:
-			f.plate(Transform3D(f.face(Vector3(0, 1.0 - k * 0.1, -0.9)), Vector3(0, -s.ll * 0.5 + s.lr * (0.35 - k * 0.12), -s.lr * (0.1 + k * 0.55))), s.lr * (1.0 - k * 0.12), s.lr * 0.85, s.lr * 0.35, steel.darkened(0.04 * k), {"cols": 4, "rows": 2, "trim": gold})
-		P.hand(f, e[1], e[0], s.fist, bone, bone.darkened(0.3), "fist" if e[0] > 0 else "claw")
-		f.use("hand_" + e[1], "metal")
-		f.plate(Transform3D(f.face(Vector3(e[0], 0.4, 0)), Vector3(e[0] * s.fist * 0.45, s.fist * 1.05, 0)), s.fist * 0.8, s.fist * 1.1, s.fist * 0.3, steel, {"trim": gold, "point": s.fist * 0.3})
 		P.pauldron(f, e, s.ar * 2.5, 4, steel, gold, "metal", "-3" if e[0] < 0 else "", {"nick": 0.3})
 	# A lion's mouth on the standing shoulder.
 	f.use("arm_r", "metal")
@@ -208,10 +197,8 @@ static func _hollow_king(f: RefCounted, s: Dictionary) -> void:
 		var a := TAU * k / 11.0
 		f.spike(Vector3(cos(a) * 0.7, sin(a) * 0.65, -0.1), Vector3(cos(a), sin(a), 0.25), 0.22, 0.7, gold.darkened(0.15), {"bend": Vector3(0, -0.12, 0)})
 	f.pop()
-	P.limb_plates(f, s, steel, gold)
 	P.breastplate(f, s, steel, gold, "-2", {"nick": 0.5})
 	P.backplate(f, s, steel.darkened(0.1), gold)
-	P.gorget(f, s, steel, gold)
 	P.tassets(f, s, tarnish.darkened(0.25), gold, 8, 0.8)
 	f.use("hips", "metal")
 	f.ring(Transform3D(Basis.IDENTITY, Vector3(0, T.y * 0.18, 0)).scaled_local(Vector3(T.x * 0.82, 1, T.z * 0.9)), 1.0, 0.028, gold, {"seg": 18})
@@ -226,15 +213,6 @@ static func _hollow_king(f: RefCounted, s: Dictionary) -> void:
 	f.blob(Vector3(0, 0.5, -0.1), Vector3(0.48, 0.6, 0.5), Color(0.7, 1, 0.9), {"rough": 0.15})
 	for k in 5:
 		f.tube([Vector3((k - 2) * 0.18, 0.9, 0.1), Vector3((k - 2) * 0.3, 1.5, 0.3), Vector3((k - 2) * 0.22, 2.1 + 0.3 * (k % 2), 0.6)], [0.16, 0.1, 0.0], Color(0.6, 1, 0.85), {"sides": 5})
-	f.use("head", "metal")
-	for k in 9:
-		# Vertical staves leave a T-shaped gap at the front.
-		var a := PI + (k - 4) * 0.62
-		var d := Vector3(sin(a), 0, -cos(a))
-		f.plate(Transform3D(f.face(d), Vector3(0, 1.15, -0.05) + d * 0.72), 0.32, 1.35, 0.12, steel, {"cols": 3, "rows": 3, "taper": 0.9, "trim": gold})
-	for e: Array in P.SIDES:
-		f.plate(Transform3D(f.face(Vector3(e[0] * 0.6, -0.05, -1)), Vector3(e[0] * 0.43, 0.42, -0.82)), 0.28, 0.75, 0.1, steel.lightened(0.04), {"cols": 3, "rows": 3, "taper": 0.5, "trim": gold, "point": 0.2})
-	f.plate(Transform3D(f.face(Vector3(0, 0.2, -1)), Vector3(0, 1.2, -0.75)), 0.7, 0.5, 0.2, steel, {"cols": 6, "trim": gold, "point": 0.35, "ridge": 0.12})
 	f.use("head", "eye")
 	for e: Array in P.SIDES:
 		f.blob(Vector3(e[0] * 0.27, 0.58, -0.78), Vector3(0.13, 0.06, 0.06), Color.WHITE, {"seg": 8, "rings": 5})
@@ -628,27 +606,6 @@ static func _sun_scorned(f: RefCounted, s: Dictionary) -> void:
 	var bronze := Color(0.56, 0.38, 0.18)
 	var gold := Color(0.86, 0.65, 0.28)
 	var cloth_c := Color(0.66, 0.30, 0.12)
-	P.legs(f, s, wrap.darkened(0.15), bronze, {"rough": 0.04})
-	P.trunk(f, s, wrap, wrap.darkened(0.15), {"slim": 0.85})
-	# Bandage turns on the living side, bare char with fire under it on the other.
-	for e: Array in P.SIDES:
-		var burnt: bool = e[0] < 0
-		f.crack = 1.0 if burnt else 0.0
-		var c := ash if burnt else wrap
-		f.use("arm_" + e[1])
-		f.blob(Vector3(0, -s.ar * 0.1, 0), Vector3(1.4, 1.5, 1.35) * s.ar, c, {"rough": 0.06})
-		f.tube([Vector3.ZERO, Vector3(0, -s.al * 0.22, -s.ar * 0.2), Vector3(0, -s.al * 0.5, 0)], [s.ar * 1.2, s.ar * 1.25, s.ar * 0.8], c, {"rough": 0.06, "sides": 9, "smooth": 3})
-		f.use("elbow_" + e[1])
-		f.tube([Vector3.ZERO, Vector3(0, -s.al * 0.16, 0), Vector3(0, -s.al * 0.5, 0)], [s.ar * 0.85, s.ar * 1.15, s.ar * 0.68], c, {"rough": 0.06, "sides": 9, "smooth": 3})
-		if not burnt:
-			for k in 8:
-				f.ring(Transform3D(Basis(Vector3.BACK, f.rng.randf_range(-0.35, 0.35)), Vector3(0, -s.al * (0.04 + k * 0.055), 0)), s.ar * (1.12 - 0.05 * k), s.ar * 0.12, wrap.darkened(0.12 * (k % 2)), {"seg": 11, "sides": 4, "flatten": Vector2(0.6, 1.9)})
-		P.hand(f, e[1], e[0], s.fist, c, ash if burnt else bronze, "fist" if e[0] > 0 else "claw")
-		f.use("thigh_" + e[1])
-		for k in 5:
-			f.ring(Transform3D(Basis(Vector3.BACK, f.rng.randf_range(-0.25, 0.25)), Vector3(0, -s.ll * (0.12 + k * 0.08), -s.lr * 0.1)), s.lr * (1.42 - 0.07 * k), s.lr * 0.1, wrap.darkened(0.2 + 0.1 * (k % 2)), {"seg": 11, "sides": 4, "flatten": Vector2(0.6, 1.9)})
-	f.crack = 0.0
-	P.limb_plates(f, s, bronze, gold)
 	f.crack = 0.3
 	P.breastplate(f, s, bronze, gold, "-3", {"nick": 0.15})
 	f.crack = 0.0
@@ -680,7 +637,6 @@ static func _sun_scorned(f: RefCounted, s: Dictionary) -> void:
 		var a := 0.2 + k * 0.32
 		f.spike(Vector3(sin(a) * s.ar * 2.3, cos(a) * s.ar * 2.3 + s.ar * 0.2, 0), Vector3(sin(a), cos(a), 0), s.ar * 0.3, s.ar * 1.5, gold, {"sides": 4})
 	# The half mask: gold on one side, burnt skull on the other.
-	P.skull(f, s, ash.lightened(0.1), {"tooth": Color(0.8, 0.74, 0.6)})
 	var hr: float = s.hr
 	f.push(P.unit(hr))
 	f.use("head", "metal", "-2")
