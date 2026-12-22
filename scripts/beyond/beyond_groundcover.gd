@@ -65,7 +65,8 @@ var gen: BeyondWorldGen
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const TRAILS := preload("res://scripts/beyond/beyond_trails.gd")
 
-var clearings: Array = []     # [Vector2 centre, radius]
+var clearings: Array = []     # [Vector2 centre, radius, short grass' own radius (optional), landmark that keeps only its own footprint bare (optional)]
+var _built := {}              # Vector2i, whole metres -> does something stand there (asked only around landmarks)
 var _meshes := {}             # Item -> Mesh
 var _cells := {}              # Vector2i -> Node3D
 var _recheck := 0.0
@@ -233,6 +234,27 @@ func _rows(job: Dictionary, count: int) -> bool:
 	return job.row >= steps
 
 
+## Does a wall, floor or stone of a landmark cover this square metre? Asked of
+## the solid shapes, once a square, as the cells near you are planted.
+func _is_built(place: Node3D, p: Vector2, y: float) -> bool:
+	var key := Vector2i(p.floor())
+	if _built.has(key):
+		return _built[key]
+	var hit := false
+	for b: Array in place.get_meta("bare", []):   # what has no solid shape of its own: [local x and z, radius]
+		var at: Vector3 = place.global_transform * Vector3(b[0].x, 0, b[0].y)
+		if Vector2(at.x, at.z).distance_to(p) < b[1]:
+			hit = true
+	if not hit:
+		var c := Vector2(key) + Vector2(0.5, 0.5)
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(c.x, y + 2.2, c.y), Vector3(c.x, y - 0.4, c.y))
+		ray.hit_from_inside = true
+		var found := get_world_3d().direct_space_state.intersect_ray(ray)
+		hit = not found.is_empty() and found.collider != null and place.is_ancestor_of(found.collider)
+	_built[key] = hit
+	return hit
+
+
 ## Flowers, ferns and pebbles keep company: 0 on bare stretches, about 3 in
 ## the thick of a patch, 1 on average. Every kind has its own patches.
 static var _drifts: FastNoiseLite
@@ -311,6 +333,10 @@ func _finish(job: Dictionary) -> void:
 func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGenerator, items: Dictionary, near: Array) -> void:
 	var p := Vector2(x, z)
 	for cl in near:
+		if cl.size() > 3:
+			if p.distance_to(cl[0]) < cl[1] and (_is_built(cl[3], p, y) or (item == Item.GRASS and TRAILS.near_trail(x, z, 0.8 + rng.randf() * 0.6))):
+				return   # the paths people wore here show their earth
+			continue
 		# Short turf grows right up to the gate you arrive by.
 		if p.distance_to(cl[0]) < (cl[2] if item == Item.GRASS and cl.size() > 2 else cl[1] * 0.85):
 			return

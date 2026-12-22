@@ -27,6 +27,10 @@ uniform float gloss : hint_range(0.0, 1.0) = 0.0;
 uniform float metallic : hint_range(0.0, 1.0) = 0.0;
 uniform float weather : hint_range(0.0, 1.0) = 0.35;
 uniform float emission : hint_range(0.0, 8.0) = 0.0;
+// A room behind the glass where somebody keeps a light after dark.
+uniform vec3 lamp : source_color = vec3(0.0);
+uniform float lamp_power = 4.0;
+global uniform float night_amount;
 uniform float relief : hint_range(0.0, 2.0) = 1.0;
 
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -224,6 +228,13 @@ void fragment() {
 	ROUGHNESS = mix(1.0, 0.28, max(gloss, metallic * 0.8));
 	SPECULAR = 0.5 * gloss;
 	if (emission > 0.0) {
-		EMISSION = c * emission * mix(glow, 0.7, far);
+		float dusk = smoothstep(0.25, 0.8, night_amount);
+		bool lit = lamp.r + lamp.g + lamp.b > 0.0;
+		// after dark the panes of an empty room go out
+		EMISSION = c * emission * mix(glow, 0.7, far) * mix(1.0, 0.05, dusk);
+		if (lit) {
+			float breathe = 0.92 + 0.08 * sin(TIME * 2.3 + v_world_pos.x * 0.7 + v_world_pos.y) * sin(TIME * 3.7);
+			EMISSION += mix(c * 1.8, vec3(0.9), 0.4) * lamp * lamp * lamp_power * dusk * breathe * mix(glow, 0.75, far);
+		}
 	}
 }

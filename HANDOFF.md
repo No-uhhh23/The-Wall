@@ -2827,6 +2827,13 @@ Goal: no sound waits on disk, synthesis or a free slot, and no audio work on the
 - **Night behind hills**: `BeyondAtmosphere._moonlit` raises the skylight after dark, so shaded ground is dark, not black. The Nightfold has its own.
 - Hidden places wear darker, dirtier copies of the castles' stone (`SecretMats._underground`).
 - **Leaves and ferns look near black in the cloud** (OpenGL renderer); do not brighten them for that.
+- Castles: `BeyondMats` keys `lamp_<theme>` (window panes, `castle_ornament.gdshader`: `lamp_power`, dark by day), `flame_<theme>` (gate fires)
+  and `<stone>_grand` (calmer stones, stains, damp foot, soot: the `grand` uniform of `town_surface.gdshader`).
+- Ground cover at landmarks: the entry in `beyond.gd`'s `clear` list has a fourth value, the landmark. Trees keep the wide ring;
+  grass and flowers ask the landmark's solid shapes, one ray a square metre, as cells near you are planted (`_is_built`).
+  Meta `bare` = [[local x and z, radius]] for things without collision.
+- Meta `paths` on a landmark = [[local points, wear]]: worn earth stamped into the trail mask at load (`_wear_paths`). No VERSION bump needed.
+- Colossal crystals: `CrystalCluster._grand` with the shader's `tall` set (metres), so foot, edges and veils keep a walker's scale.
 
 ## Bow aiming: zoom and optional first-person aim (2026-12-17)
 - Right mouse with a bow, crossbow, staff or wand now zooms in (Settings > Controls > "Aim zoom", default 1.6x, range 1-2.5) and pulls the camera to the shoulder. Drawing a bow without aiming zooms a little, and a full draw tightens a further 12%. The mouse slows by the zoom factor so the crosshair stays steady, and you can pitch up to 60 deg while aiming (eases back to 35 after).

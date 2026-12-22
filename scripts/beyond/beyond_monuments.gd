@@ -4,6 +4,7 @@ extends RefCounted
 ## Titan's Ribs and the rings of standing stones. BeyondLandmarks calls these.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const SH_MONUMENT := preload("res://art/shaders/monument.gdshader")
 const SH_ICE := preload("res://art/shaders/ice_fall.gdshader")
@@ -164,24 +165,20 @@ func beacon() -> void:
 	await Pace.rest("monument: beacon")
 	_piece("mound", Transform3D(Basis().scaled(Vector3(25, 22, 25)), Vector3(0, 1, 0)), rock_material())
 	var m := Masonry.new(71)
-	m.crystal(Transform3D(Basis(), Vector3(0, 0, 0)), 10.5, 268.0, 7)
+	CrystalCluster._grand(m, Transform3D(Basis(), Vector3(0, 0, 0)), 10.5, 268.0, 7)
 	for k in 6:
 		await Pace.rest("monument: beacon")
 		var a := TAU * k / 6.0 + m.rng.randf_range(-0.3, 0.3)
 		var l := m.rng.randf_range(44.0, 112.0)
-		m.crystal(Transform3D(m._lean(a, m.rng.randf_range(0.10, 0.34)), Vector3(cos(a) * 8.0, -2, sin(a) * 8.0)), l * 0.062, l)
-	for k in 26:
-		await Pace.rest("monument: beacon")
-		var a := m.rng.randf() * TAU
-		var r := m.rng.randf_range(10.0, 24.0)
-		var l := m.rng.randf_range(4.0, 20.0) * (1.25 - r / 40.0)
-		m.crystal(Transform3D(m._lean(a, m.rng.randf_range(0.15, 0.75)), Vector3(cos(a) * r, 3.0 if r < 18.0 else -0.5, sin(a) * r)), l * 0.13, l)
+		CrystalCluster._grand(m, Transform3D(m._lean(a, m.rng.randf_range(0.10, 0.34)), Vector3(cos(a) * 8.0, -2, sin(a) * 8.0)), l * 0.062, l, m.rng.randi_range(5, 7))
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/shaders/crystal.gdshader")
 	mat.set_shader_parameter("glow", 1.5)
 	mat.set_shader_parameter("inner_scale", 0.11)
+	mat.set_shader_parameter("tall", 90.0)
 	await Pace.rest("monument: beacon")
 	m.commit(root, "Crystal", mat)
+	await _beacon_foot()
 	var core := CylinderShape3D.new()
 	core.radius = 10.0
 	core.height = 120.0
@@ -197,6 +194,61 @@ func beacon() -> void:
 	light.light_energy = 4.0
 	light.omni_range = 120.0
 	root.add_child(light)
+
+
+## Where it came up it broke the ground: slabs heaved out all round, rubble run
+## down between them, and young crystals pushing up through the cracks.
+func _beacon_foot() -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 2207
+	for k in 19:
+		await Pace.rest("monument: beacon foot")
+		var a := TAU * (k + dice.randf_range(-0.3, 0.3)) / 19.0
+		var r := dice.randf_range(19.5, 25.0)
+		var at := Vector3(cos(a) * r, 0, sin(a) * r)
+		at.y = _ground(at.x, at.z) - dice.randf_range(0.5, 1.2)
+		var l := dice.randf_range(2.6, 6.0)
+		var out := Basis(Vector3.UP, -a) * Basis.from_euler(Vector3(dice.randf_range(-0.3, 0.3), 0, -dice.randf_range(0.2, 0.75)))
+		_piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(out.scaled_local(Vector3(l * 2.4, l, l * dice.randf_range(2.2, 3.4))), at), cliff_material())
+	# rubble: big pieces against the slabs, small ones rolled furthest
+	var rubble := BeyondRocks.Shell.new()
+	for k in 120:
+		var t := pow(dice.randf(), 1.5)
+		var a := dice.randf() * TAU
+		var r := lerpf(20.0, 40.0, t)
+		var s := lerpf(1.3, 0.22, sqrt(t)) * dice.randf_range(0.5, 1.2)
+		var at := Vector3(cos(a) * r, 0, sin(a) * r)
+		at.y = _ground(at.x, at.z) + s * 0.1
+		BeyondRocks._stone(rubble, dice, 3 if s > 0.8 else 2, dice.randi() % 3 as BeyondRocks.Cut, Transform3D(Basis.from_euler(Vector3(dice.randfn(0, 0.3), dice.randf() * TAU, dice.randfn(0, 0.3))).scaled_local(Vector3(s, s * dice.randf_range(0.5, 0.8), s * dice.randf_range(0.7, 1.0))), at))
+		if k % 20 == 0:
+			await Pace.rest("monument: beacon foot")
+	var mi := MeshInstance3D.new()
+	mi.name = "Rubble"
+	mi.mesh = rubble.commit(null, true)
+	mi.material_override = BeyondRocks.material("boulder")
+	mi.visibility_range_end = 260.0
+	root.add_child(mi)
+	# young crystals: a few taller than a house against the big one, shoots further out
+	var young := Masonry.new(2208)
+	for k in 30:
+		await Pace.rest("monument: beacon foot")
+		var a := dice.randf() * TAU
+		var t := pow(dice.randf(), 1.3)
+		var r := lerpf(12.0, 33.0, t)
+		var at := Vector3(cos(a) * r, 0, sin(a) * r)
+		at.y = _ground(at.x, at.z) + (5.0 * smoothstep(20.0, 12.0, r) - 0.1)
+		var h := lerpf(15.0, 1.1, sqrt(t)) * dice.randf_range(0.6, 1.2)
+		CrystalCluster.grow(young, Transform3D(Basis(Vector3(sin(a), 0, -cos(a)), dice.randf_range(0.0, 0.45)), at), h, dice.randf())
+	var crystals := MeshInstance3D.new()
+	crystals.name = "YoungCrystals"
+	crystals.mesh = CrystalCluster._mesh(young)
+	crystals.material_override = CrystalCluster.material("blue", 1.1)
+	root.add_child(crystals)
+	# pilgrims walk round it
+	var ring := PackedVector2Array()
+	for k in 25:
+		ring.append(Vector2.from_angle(TAU * k / 24.0) * (35.0 + 1.6 * sin(k * TAU / 8.0)))
+	root.set_meta("paths", [[ring, 0.5]])
 
 
 func arch() -> void:
@@ -231,6 +283,7 @@ func ribs() -> void:
 			await Pace.rest("monument: ribs")
 			_piece("rib_broken" if rng.randf() < 0.22 else "rib", Transform3D(b, Vector3(side * s * 0.75, y - r * 0.04, z)), bone)
 	await Pace.rest("monument: ribs")
+	root.set_meta("paths", [[PackedVector2Array([Vector2(0, -37), Vector2(6.5, -30), Vector2(8.0, -14), Vector2(6.0, 4), Vector2(8.5, 22), Vector2(5.0, 42), Vector2(8.0, 58)]), 0.42]])
 	_piece("skull", Transform3D(Basis.from_euler(Vector3(-0.05, 0.22, 0.10)).scaled(Vector3(13.5, 13.5, 13.5)), Vector3(0, _ground(0, -70) - 0.6, -70)), bone)
 	await Pace.rest("monument: ribs")
 	_finish()
@@ -258,6 +311,12 @@ func circle(dice: RandomNumberGenerator) -> void:
 		var tilt := Basis.from_euler(Vector3(dice.randf_range(-0.08, 0.08), 0, dice.randf_range(-0.08, 0.08)))
 		await Pace.rest("monument: circle")
 		_piece(kind, Transform3D((tilt * inward).scaled(Vector3(h * 1.15, h, h * 1.15)), at + Vector3(0, _ground(at.x, at.z), 0)), rock)
+	# a ring trodden inside the stones, a way out to the trail, a bare patch by the table
+	var ring := PackedVector2Array()
+	for k in 17:
+		ring.append(Vector2.from_angle(TAU * k / 16.0) * r * 0.66)
+	root.set_meta("paths", [[ring, 0.62], [PackedVector2Array([Vector2(0, -r * 0.66), Vector2(0.8, -r - 1.0), Vector2(0, -22.0)]), 0.55],
+		[PackedVector2Array([Vector2(-r * 0.6, 1.0), Vector2(-2.6, 1.6), Vector2(2.4, 2.2)]), 0.5]])
 	# the table in the middle, on two low stones
 	var g := _ground(0, 0)
 	await Pace.rest("monument: circle")

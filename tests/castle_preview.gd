@@ -2,7 +2,7 @@ extends SceneTree
 ## Quick pictures of one castle on its own hill, without the rest of the land
 ## (about a minute a castle). Needs a renderer:
 ##   xvfb-run -a godot --audio-driver Dummy --rendering-driver opengl3 --path . \
-##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit]
+##     --script res://tests/castle_preview.gd -- "--castle=Duskhold,Thornwatch" (or all) [--views=far,front] [--out=DIR] [--lit] [--night]
 ## --lit lights the wardflames and opens the crypt.
 
 const VIEWS := {
@@ -60,12 +60,23 @@ func _shoot(gen: BeyondWorldGen, castle: String, out: String, only: PackedString
 	env.environment = ArtStyle.environment("outpost_day").duplicate()
 	env.environment.volumetric_fog_enabled = false
 	world.add_child(env)
+	var night := "--night" in OS.get_cmdline_user_args()
+	RenderingServer.global_shader_parameter_set(&"night_amount", 1.0 if night else 0.0)
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.7, -info[2] + PI + 0.9, 0)
 	sun.light_energy = 1.0
 	sun.light_color = Color(1.0, 0.94, 0.84)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 260.0
+	if night:
+		sun.light_energy = 0.3
+		sun.light_color = Color(0.5, 0.62, 1.0)
+		env.environment.background_mode = Environment.BG_COLOR
+		env.environment.background_color = Color(0.02, 0.03, 0.07)
+		env.environment.fog_enabled = false
+		env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.environment.ambient_light_color = Color(0.34, 0.42, 0.66)
+		env.environment.ambient_light_energy = 0.4
 	world.add_child(sun)
 	# the hill
 	var st := SurfaceTool.new()
