@@ -6,11 +6,11 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Class outfits: shadow | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | |
-| Class outfits: life | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | |
-| Class outfits: metal | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | |
-| Class outfits: water | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | |
-| Class outfits: dragon | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | |
+| Class outfits: shadow | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: life | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: metal | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: water | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
+| Class outfits: dragon | done | Men: flat chest, straight waist (28 chest pieces rebuilt). Seen on a man from three sides on a stage by day; earlier watched in motion on the test stage | good on men after the chest fix; women seen in two sets only |
 | Lily | done | Blade lies on the skirt (white patches gone), hands clear of it; look unchanged (PR 137) | |
 | Men: bodies, heads and beards | done | Torso straight from ribs to hips; beards fit the face (PR 147). Seen in 14 sets on a stage and at character select | good |
 | Women: bodies and heads | done | Torn dark patch at the throat gone (PR 174); seen as the named women on a stage | |
@@ -25,25 +25,25 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 
 | Asset | State | Checker's note | Critic |
 |---|---|---|---|
-| Ardan | done | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | |
+| Ardan | done | had the same bald head as Odric; own hair and beard now;  front, back and face on a stage by day, not in the town | good; one stiff loose strand to lay closer |
 | Kes | ok |  front, back and face on a stage by day, not in the town | |
 | Ottoline | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
-| Dorran | done | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | |
+| Dorran | done | a captain with a mohawk; swept grey hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Mordecai Thrale | ok |  front, back and face on a stage by day, not in the town | |
-| Pell | done | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | |
+| Pell | done | the baker had a woman's body with his voice; fixed;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Wren | ok |  front, back and face on a stage by day, not in the town | |
-| Grenn | done | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | |
+| Grenn | done | bright green beard; red mane now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Seraphine | ok |  front, back and face on a stage by day, not in the town | |
-| Tam | done | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | |
-| Madge | done | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | |
+| Tam | done | 17 with a full beard; clean shaven now;  front, back and face on a stage by day, not in the town | good from stage pictures |
+| Madge | done | pink hair at 51; brown turning grey now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Jory | ok |  front, back and face on a stage by day, not in the town | |
 | Odric | ok |  front, back and face on a stage by day, not in the town | |
 | Ilsabet | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
-| Quillon | done | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | |
+| Quillon | done | turquoise fringe over the eyes; neat black hair now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Maren | done | black torn patch at the throat gone, neckband on the gown;  front, back and face on a stage by day, not in the town | |
 | Warden Hask | ok |  front, back and face on a stage by day, not in the town | |
 | Ilse Vane | ok |  front, back and face on a stage by day, not in the town | |
-| Aurel | done | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | |
+| Aurel | done | was a woman with a man's voice at the vault; a white-bearded man now;  front, back and face on a stage by day, not in the town | good from stage pictures |
 | Vesper | ok |  front, back and face on a stage by day, not in the town | |
 | Juno | ok |  front, back and face on a stage by day, not in the town | |
 | Bastian | ok |  front, back and face on a stage by day, not in the town | |
@@ -81,7 +81,7 @@ Checked by: **Check every character, creature and item**. How to fill this in: [
 | maul and hammer | todo | | |
 | bow and crossbow | todo | | |
 | staff and wand | todo | | |
-| shield | done | While blocking, all six stand upright facing the enemy (the inside used to face it); seen from four sides on a stage by day | |
+| shield | done | While blocking, all six stand upright facing the enemy (the inside used to face it); seen from four sides on a stage by day | good; block turned round to face the enemy, hand sits above the grip |
 | hit reactions | todo | | |
 
 ## Monsters and bosses (62)

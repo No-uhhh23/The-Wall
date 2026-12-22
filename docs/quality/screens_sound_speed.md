@@ -12,9 +12,9 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | HUD: health, stamina, minimap, compass | todo | | |
 | inventory | review | text easier to read, Equip and Drop in view, seen at 1280x720 | good; Equip and Drop now always in view |
 | map and fast travel | todo | | land beyond good; opens on the southern half, nothing says more lies north |
-| skill tree | review | each of the 152 skills has its own picture (were random strokes); names readable over the lines; all nine pages looked at at 1280x720 | good |
+| skill tree | review | each of the 152 skills has its own picture (were random strokes); names readable over the lines; all nine pages looked at at 1280x720 | good; three signs redrawn later, not seen by me |
 | quests | todo | | good |
-| shops and forge | review | forge page was wider than the screen, upgrade numbers wrapped letter by letter, stamina cost shown as better when higher: fixed; stall and forge looked at, not in the town itself | |
+| shops and forge | review | forge page was wider than the screen, upgrade numbers wrapped letter by letter, stamina cost shown as better when higher: fixed; stall and forge looked at, not in the town itself | good |
 | friends and people | review | names and notes easier to read, seen at 1280x720 | good |
 | creatures log | todo | | good |
 | settings | review | labels easier to read, seen at 1280x720 | good |
@@ -52,8 +52,8 @@ Checked by: thread "Check every character, creature and item"; the critic sample
 | weapon trails | review | were drawn up to 1.7 m beside the blade; now one arc from the blade, painted crescent gone; seen with a sword, light and heavy | |
 | spells and abilities | review | all rebuilt, each school its own stuff (PR 170); steel blades burst out of the ground in a ring and thrown ones stick in it, seen on grass in the Vale; casts light the ground at night | good; steel needs more punch |
 | hits and blood | review | blood drops, sparks as needles and a short star; filmed on the stage by day and night (PR 170) | |
-| boss hazards | review | rebuilt (PR 170); warnings glow with a dark rim and a pale inner edge; red sand looked at again by day and at 23 h | |
-| fire, smoke and embers | review | chimney smoke was round dots that glowed at night, now one curling column that leans with the wind; town fire looked at by day and night on a stage | |
+| boss hazards | review | rebuilt (PR 170); warnings glow with a dark rim and a pale inner edge; red sand looked at again by day and at 23 h | good on five grounds; pale inner edge added later, not seen by me |
+| fire, smoke and embers | review | chimney smoke was round dots that glowed at night, now one curling column that leans with the wind; town fire looked at by day and night on a stage | smoke good; made denser by day later, not seen by me |
 | loot lights | review | hard glass box gone (the ground halo painted itself on the beam); all four rarities near and far, by day only; the fallen pack is a real satchel, cloak and lantern | |
 | gate glow and seals | todo | | |
 | fireflies, butterflies, birds | todo | | |
