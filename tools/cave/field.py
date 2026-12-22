@@ -103,6 +103,15 @@ def floor_at(fl, x, z):
 
 
 @njit(fastmath=True)
+def lip(x, y, e):
+    """How far out the cave's rock comes round the edge of the crack (z), e metres from it:
+    it wells up over the edge of the Wall's face and sinks back into it, here near, there far."""
+    reach = 4.2 + 3.4 * vn(x * .16, y * .11, 0.0, 61)
+    out = 1.9 + 1.3 * vn(x * .23, y * .19, 3.0, 62) - 2.6 * (max(e, 0.0) / reach) ** 1.5 + 1.0 * ss(3.2, .8, e)      # (well clear of the jagged edge of the face's own mesh)
+    return -299.75 + max(out, -1.6)
+
+
+@njit(fastmath=True)
 def hollow(x, y, z, rooms, caps, crack):
     """The bare shape of the air: halls, tunnels and the crack, melted together."""
     d = 60.0
@@ -123,10 +132,11 @@ def hollow(x, y, z, rooms, caps, crack):
         t = min(max((-300.0 - z) / 72.0, 0.0), 1.0); top = 95.0 + (26.0 - 95.0) * t ** .8
         yf = min(max(y, 0.0), top) * 95.0 / top
         yf = min(yf, 94.99)
-        half = 11.0 * (1 - yf / 95.0) ** .75 * (1 + .12 * math.sin(yf * .31)) + 1.0
+        half = 11.0 * (1 - yf / 95.0) ** .75 * (1 + .12 * math.sin(yf * .31)) + 1.0 - 2.3 * ss(-307.0, -300.5, z)
         cx = crack + math.sin(yf * .045) * 3.2 + math.sin(yf * .13 + 1.7) * 1.1
-        e = max(abs(x - cx) - half, y - top); e = max(e, z + 297.0); e = max(e, -378.0 - z)
-        d = smin(d, e, 1e-3 if z > -330 else 3.0)
+        e = max(max(abs(x - cx) - half, y - top), -378.0 - z)
+        d = smin(d, e, 3.0)
+        if z > -308.0: d = smin(d, lip(x, y, max(abs(x - cx) - half, y - top)) - z, 2.4)
     return d
 
 
@@ -143,11 +153,12 @@ def ground(x, z, b, fl, routes, pools, doors):
     """Height of the floor. b: the bare shape's distance here (-: how far from the walls)."""
     y = floor_at(fl, x, z); off = path_near(x, z, routes); dd = 1e9
     for q in doors: dd = min(dd, seg2(x, z, q[0], q[2], q[0] - q[3] * 16, q[2] - q[4] * 16))      # (the passage behind it too)
-    calm = ss(4.5, 9.0, dd); inn = ss(-306.0, -318.0, z)
+    calm = ss(4.5, 9.0, dd); inn = ss(-299.0, -306.0, z)
     # scree against the walls, never on the way or before a doorway
     t = ss(-6.0, 0.5, b) * calm * ss(0.3, 4.0, off) * inn
     y += t * (1.3 + 1.2 * vn(x * .17, 3.3, z * .17, 71)) + t * .5 * vn(x * .7, 0.0, z * .7, 72)
     y += (.11 * vn(x * .33, 0.0, z * .33, 73) + .05 * vn(x * 1.1, 0.0, z * 1.1, 74)) * calm * inn * (.35 + .65 * ss(0.0, 2.5, off))
+    y -= 2.5 * ss(-299.0, -295.5, z)      # under the ground outside
     for q in pools:
         c = math.cos(q[6]); s = math.sin(q[6]); a = (x - q[0]) * c + (z - q[1]) * s; e = -(x - q[0]) * s + (z - q[1]) * c
         wob = 1 + .16 * vn(x * .35, 7.0, z * .35, 75) + .05 * vn(x * 1.2, 7.0, z * 1.2, 76)
@@ -180,7 +191,7 @@ def carve(x, y, z, b, cream):
         s = 1.35 * max(a, -.4) + .42 * max(c, -.5) + .7 * (1 - tier) ** 2 * ss(0., .2, tier) + .05 * math.sin(y * 7 + 5 * vn(x, y * .3, z, 45)) - .55
         r = r * (1 - m) + s * m
     if y > 9:                         # the roof hangs in lobes
-        p = vn(x * .2, y * .04, z * .2, 46); r += ss(9., 16., y) * (2.6 * ss(.1, .8, p) + .8 * ss(.1, .8, vn(x * .55, y * .08, z * .55, 47)))
+        p = vn(x * .2, y * .04, z * .2, 46); r += ss(9., 16., y) * ss(-322.0, -345.0, z) * (2.6 * ss(.1, .8, p) + .8 * ss(.1, .8, vn(x * .55, y * .08, z * .55, 47)))
     return big + r, m
 
 
@@ -195,24 +206,19 @@ def cone(x, y, z, x0, ytop, z0, ln, r0, up):
 
 
 @njit(fastmath=True)
-def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cream, ns, crack, full):
+def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cream, roots, crack, full):
     """Signed distance to the rock. full False: a quick answer far from any surface."""
     b = hollow(x, y, z, rooms, caps, crack)
     if not full and b > 7.0: return b - 4
-    near_face = ss(-330.0, -312.0, z)      # 1 at the mouth, where the old rock takes over
     d = b
     if not full and b < -9.0 and y > 9.0 and b < -y * .0 - 9.0: d = b + 6
-    elif near_face < 1:
+    else:
         c = cream
         for r in rooms:
             if r[7] != 0: c += r[7] * ss(1.6, .8, math.hypot((x - r[0]) / r[3], (z - r[2]) / r[5]))
-        d = b + (1 - near_face) * (carve(x, y, z, b, c)[0] + .25)
-    if near_face > 0:
-        i = min(max(x + 22.0, 0.0), 43.99); j = min(max(y + 4.0, 0.0), 103.99); k = min(max(z + 340.0, 0.0), 43.99); a = int(i); e = int(j); g = int(k); i -= a; j -= e; k -= g; n = 0.0
-        for u in range(2):
-            for v in range(2):
-                for w in range(2): n += (i if u else 1 - i) * (j if v else 1 - j) * (k if w else 1 - k) * ns[g + w, e + v, a + u]
-        d += near_face * 1.6 * n
+        d = b + (1 - .55 * ss(-314.0, -301.0, z)) * (carve(x, y, z, b, c)[0] + .25)      # calmer at the mouth, to meet the Wall's face
+    for q in roots:                   # where the fangs grow out of the rock
+        if abs(x - q[0]) < 6 and abs(y - q[1]) < 6 and abs(z - q[2]) < 6: d = smax(d, q[3] * (1 + .5 * vn(x * .7, y * .5, z * .7, 66)) + .25 * vn(x * 1.9, y * 1.5, z * 1.9, 67) - math.sqrt((x - q[0]) ** 2 + ((y - q[1]) * .75) ** 2 + (z - q[2]) ** 2), 2.4)
     # doorways: a niche hewn into standing rock, tight round the carved surround
     hall = 1e9; dk = 1.0
     for q in doors:
@@ -239,7 +245,7 @@ def field(x, y, z, fl, rooms, caps, doors, cols, hang, stand, pools, routes, cre
     for h in stand:
         if abs(x - h[0]) < 6 and abs(z - h[2]) < 6: d = smax(d, -cone(x, y, z, h[0], h[1], h[2], h[3], h[4], True), .7)
     g = ground(x, z, b, fl, routes, pools, doors) if y < 9.0 else -9.0
-    if y < 9.0 and z < -322.0:         # nothing ever stands across the way
+    if y < 9.0:         # nothing ever stands across the way
         s = 1e9
         for r in routes: s = min(s, seg2(x, z, r[0], r[1], r[2], r[3]) - r[4])
         if s < 3.0: d = smin(d, max(s - .2, y - g - 3.8 + .35 * max(s + 1.0, 0.0)), .9)
@@ -372,5 +378,4 @@ def mesh(o, hi, A, vox=VOX):
 
 def load(path):
     p = json.load(open(path + '/plan.json')); x0, z0, st, nx, nz = p['floor']
-    fl = np.fromfile(path + '/floor.f32', F32).reshape(nz, nx).astype(float); q = p['noise']
-    return p, fl, np.fromfile(path + '/noise.f32', F32).reshape(q[6], q[5], q[4]).astype(float)
+    return p, np.fromfile(path + '/floor.f32', F32).reshape(nz, nx).astype(float)

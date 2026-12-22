@@ -622,7 +622,9 @@ void fragment() {
 	float t = (id - 0.5) * 2.0 * tint_variation;
 	c *= 1.0 + t;
 	c = mix(c, c * vec3(1.05, 0.98, 0.9), clamp(t * 2.0, -1.0, 1.0));
-	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, fract(id * 7.31)) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
+	// (one hewn piece drifts to the other colour and back, a pile of them each takes its own)
+	float other = solid_wood ? 1.0 - abs(fract(id * 3.65) * 2.0 - 1.0) : fract(id * 7.31);
+	c = mix(c, alt_color.rgb, alt_amount * smoothstep(0.55, 0.9, other) * (0.5 + 0.5 * sn_noise(uv * 0.8)));
 
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
@@ -666,10 +668,10 @@ void fragment() {
 
 	if (pattern == 2 && rustic) {
 		// no two boards from the same tree: honey, red-brown, dull grey-brown
-		float tone = fract(id * 3.71);
+		float tone = solid_wood ? 1.0 - abs(fract(id * 1.85) * 2.0 - 1.0) : fract(id * 3.71);
 		c = mix(c, c * vec3(1.1, 0.9, 0.78), smoothstep(0.62, 0.8, tone) * 0.7);
 		c = mix(c, c * vec3(0.9, 0.92, 0.95), (1.0 - smoothstep(0.15, 0.3, tone)) * 0.7);
-		c *= 0.86 + 0.28 * fract(id * 9.13);
+		c *= 0.86 + 0.28 * (solid_wood ? 1.0 - abs(fract(id * 4.56) * 2.0 - 1.0) : fract(id * 9.13));
 		c *= p.z;
 		// knots: dark, a little red
 		c = mix(c, c * vec3(0.42, 0.3, 0.22), wm.y * near);
