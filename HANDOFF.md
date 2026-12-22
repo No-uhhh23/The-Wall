@@ -6,6 +6,19 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Signs, worn and readable from afar (Dec 22, `scripts/polish/carving.gd`)
+- Noah: "the sign wood looks perfect and unworn while the letters are impossible to read ... worn, the letters look
+  carved, but be super visible from far away." So: wear goes on the WOOD, never on the letters. No flaked gilding again.
+- `Carving.slab()` cuts every board (shops, stalls, posts, towns): chewed edges, a corner gone, split ends. The damage
+  stays outside `Carving.room_on()`. Stains, scuffs and lichen are the `slab` part of `town_surface.gdshader`. The wood is
+  dark on purpose, so the pale letters stand out.
+- Letters are real cuts with sloping sides and a solid pale bottom (`LOOKS.wood`); by day they shine a little themselves
+  (`glow`), less at night (`night_amount`), so shade does not swallow them.
+- Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
+  A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
+- Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
   `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
@@ -760,10 +773,7 @@ Noah: wood looked like a modern hardwood floor; wanted trees cut down and forced
   lathes (circumference < 1.6 m) and grain tubes; the shader takes U > 4000 as "one piece": no boards, adze facets in patches,
   checks every ~23 cm, a timber's id drifts along it (never feed it to hashes). Kept small so UVs stay sub-millimetre precise.
 - Every object gets its own trees: UV offset hashed from NODE_POSITION_WORLD.
-- Signs (Noah, Dec 21): one worn slab each, never boards. Material option `slab` (shader uniform) forces one piece with bold
-  grain, grime and scuffs, short splits only. Keys: `signboard` (Carving.board default), `sign_slab` (shop signs in
-  TownBuilding._sign/_sign_post, the old board + frame pair is now one 0.09 m slab), `sign_slab_dark` (plaques, "Closed" boards).
-  Carved letters cut deeper; shop-sign gilding mostly flaked out (Carving LOOKS dark_wood amount 0.55).
+- Signs: see "Signs, worn and readable from afar" near the top. Material option `slab` (shader uniform) forces one piece of wood.
 - Hand-cut letters (Noah: "too clean"): Carving looks in HAND_CUT (wood, dark_wood) get a re-cut letter mesh: every edge
   split every 4 cm (TextMesh meshes are INDEXED, expand by ARRAY_INDEX), each triangle fanned from its middle, every point
   moved by `_wander` (whole letters lift, lean and resize; strokes wobble). Keep the fast wobble slow (freq ~4.5) or the
