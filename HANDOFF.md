@@ -285,6 +285,11 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **`BeyondMats.commit_paced`** puts materials that cover under 2 % of a building in `<name>Small`, not drawn past ~330 m.
 - **Building in play**: put `Pace.build_in_play()` / `built_in_play()` round it (every way out), or `Pace.rest()` never waits and it all lands in one frame.
   Reading a mesh back (`get_faces`) or cutting letters goes on a worker.
+- **`tests/wonder_cost.gd`** builds every wonder, small thing and northern place as a ride would and prints the longest frame of each (`--places`: the north only).
+  In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
+  `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
+- **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
+  a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
