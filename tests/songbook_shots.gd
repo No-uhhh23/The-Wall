@@ -88,12 +88,15 @@ func _list() -> void:
 
 func _wild() -> void:
 	var here := Node3D.new()
+	here.scene_file_path = "res://scenes/beyond/nowhere.tscn"
 	root.add_child(here)
 	current_scene = here
 	var menu := SongbookMenu.new()
 	menu.music = root.get_node("Essentials").music
 	menu.wild = true
 	here.add_child(menu)
+	menu.music.mood = "wild"       # what it would be out there; this scene has no land
+	menu.music.set_process(false)
 	await create_timer(1.0).timeout
 	menu.open()
 	(menu._rows["here_be_teeth"].heart as Button).pressed.emit()

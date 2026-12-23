@@ -142,7 +142,7 @@ func _build_book() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(card)
-	var v := UiTheme.vbox(8)
+	var v := UiTheme.vbox(3 if wild else 8)      # two songs and two headings more
 	card.add_child(v)
 	var t := UiTheme.label("Songs from Beyond the Wall" if wild else "The Town Songbook", "HeadingLarge")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -199,6 +199,8 @@ func _add_songs(v: Control, songs: Array) -> void:
 	list.columns = 2
 	v.add_child(list)
 	list.add_theme_constant_override("h_separation", 18)
+	if wild:
+		list.add_theme_constant_override("v_separation", 0)
 	for s: Dictionary in songs:
 		list.add_child(_song_row(s))
 
@@ -210,7 +212,7 @@ func _song_row(s: Dictionary) -> Control:
 	var b := UiTheme.button("", "ListButton")
 	b.toggle_mode = true
 	b.tooltip_text = "Hear this one" if s.has("dire") else "Play this one now"
-	b.custom_minimum_size.y = 56
+	b.custom_minimum_size.y = 50 if wild else 56
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.clip_contents = true
 	b.pressed.connect(func() -> void:
