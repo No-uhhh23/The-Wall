@@ -6,6 +6,20 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Fighting made real (Dec 23, thread "Make fighting feel exciting and real")
+- **Hands hold things.** The base bodies always had finger bones; `HandGrip` (`scripts/characters/anim/hand_grip.gd`, made by
+  `VrmBody`) bends them round whatever is held, from the haft's thickness (`scripts/items/weapons/grip_table.gd`, written by
+  `tests/grip_table.gd`: run it after adding or reshaping weapons). `hold(side, radius)`: radius, 0 = fist, -1 = relaxed.
+- **Weapon in the palm:** `Equipment._place_weapon` seats the haft in the palm, edge toward the knuckles (`HAFT`,
+  `HAFT_POINT`, `STOCK_LINE`). The weapon never turns inside the fist: `Equipment` only says how it should point
+  (`resting_basis`, `carry_weight`, `aim_weight`), `PoseDriver._place_hand` brings hand, wrist and elbow there with
+  human limits (`WRIST_BEND`, `WRIST_TURN`). Second hand: `_second_hand` at the weapon's `OffGrip`.
+- **Carrying:** great weapons on the shoulder, poles upright, blades low, crossbow in both hands (`_carry_basis`, `CARRY_AT`).
+- **Gloves** are painted on the real fingers (`VrmBody.gloved`, UV2 of the body skin, `glove` / `finger_plates` in
+  vrm_toon.gdshaderinc). The `*_hands_*.res` meshes keep only cuffs and hand plates plus metas "glove"/"plates":
+  `tools/sculpt/trim_gloves.gd`, run by `bake_people.sh`. A new base body file needs the standard VRM finger bones, nothing else.
+- Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
+
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
 
 Noah disliked the flat polygon paving ("fake cobblestone") and the painted hatch lines on stone. Never bring either back:
@@ -269,6 +283,7 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
   (headless leaves out MultiMeshes; with opengl3 set `LOAD_PACE=0`); `tests/look.gd` prints the engine's draws with each picture.
+- **Shaders** must be compiled by the real renderer before a PC update: `tests/shader_compile_test.gd` (Forward+ on lavapipe; its header says how). Headless and opengl3 miss a local variable in an include named like a uniform of the shader that includes it; that crashed the game on Dec 22 (`deep` in `cloth_flow.gdshaderinc`). lavapipe itself crashes on `carved_logo` and `mirror_door`.
 - **Haze** is only right in Vulkan: `tests/air_shots.gd` with `--rendering-driver vulkan` (apt `mesa-vulkan-drivers`). opengl3 treats `FOG` colours differently.
 - **A crash not explained**: once, on a fresh save, signal 11 on a worker in `beyond_scatter.gd` `_place` (`_plan_all`, only runs when the plan is not in
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),

@@ -208,6 +208,12 @@ func get_slot(slot_name: String) -> Node3D:
 	return _bones.get(slot_name)
 
 
+## The fingers of the ready-made body (HandGrip), or null on the sculpted one.
+func hand_grip() -> RefCounted:
+	var b := get_node_or_null("VrmBody")
+	return b.grip if b else null
+
+
 func set_cloak_visible(value: bool) -> void:
 	show_cloak = value
 
@@ -379,6 +385,20 @@ func _build_garb() -> void:
 			add_hanging(mi)
 		_garb[slot] = holder
 		holder.visible = not _covered.has(slot)
+	if has_node("VrmBody"):
+		get_node("VrmBody").gloved()
+
+
+## What is worn on the hands right now (its metas "glove" and "plates" colour the
+## fingers, VrmBody.gloved); null = bare hands.
+func glove_mesh() -> Mesh:
+	if _covered.has("hands"):
+		return _armor_gloves
+	var g: Node3D = _garb.get("hands")
+	return (g.get_child(0) as MeshInstance3D).mesh if g and g.get_child_count() > 0 else null
+
+
+var _armor_gloves: Mesh      # set by ArmorBuilder
 
 
 var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
@@ -395,6 +415,8 @@ func set_covered(slot: String, on: bool) -> void:
 		(_garb[slot] as Node3D).visible = not on
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
+	elif slot == "hands" and has_node("VrmBody"):
+		get_node("VrmBody").gloved()
 
 
 ## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,
