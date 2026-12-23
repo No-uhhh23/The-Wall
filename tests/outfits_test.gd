@@ -192,7 +192,7 @@ func _full_pack() -> void:
 	PlayerData.fit_outfits()
 	_put(&"boar_spear", 1)
 	Combat.take_all_loot(me)
-	ok(PlayerData.bag.is_empty() and PlayerData.owns(&"boar_spear") and PlayerData.weapon_sets.size() == 2, "dying takes the pack, not the weapon slots")
+	ok(PlayerData.bag.all(func(e): return e.id == PlayerData.ARROW) and PlayerData.owns(&"boar_spear") and PlayerData.weapon_sets.size() == 2, "dying takes the pack, not the weapon slots")
 	var own := LootBag.new()
 	own.dropped_by_local_player = true
 	for i in 30:

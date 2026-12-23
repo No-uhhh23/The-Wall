@@ -4116,3 +4116,14 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
   poles are tied as before; `lash(..., snug = false)` leaves a rope where it is asked for.
 - `Joinery.cloth()` with one column (`nu` = 1) and torn sides ("l" and "r" in `free`) is torn away entirely: pass "b".
 - Pictures: `tests/room_shots.gd -- --street=lamp_dress,lamp_rope,lamp_rope_behind,lamp_ribbons,lamp_heads`.
+
+## Arrows (Dec 23, thread "Make bows and crossbows use arrows")
+- Noah: arrows have to be bought, about 1 gold each, and count as bolts too for now. The rest here is Claude's choice.
+- Item `PlayerData.ARROW`, kind "ammo" (stacks: `PlayerData.STACKING`). `Combatant.has_arrows()` / `_use_arrow()` spend one per shot, for the
+  local player only; rivals, companions and duel partners never run out. Staves and wands use none.
+- Sold by the Grey Goose, Bolts & Strings, Rush & Sole, Kiln & Tongs and the Good Measure. Shift buys 20. No shop buys them back: at 1 gold
+  each way they would count as gold earned and open the smiths' racks.
+- The first bow or crossbow a character owns brings 30, once (`arrows_given` in the save); older saves with one get them on loading.
+- They stay on you when you die, and don't count as loot in the homecoming tally.
+- Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
+- Test: `tests/arrows_test.gd` (headless, 20 s).

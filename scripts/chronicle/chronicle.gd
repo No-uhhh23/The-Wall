@@ -309,6 +309,8 @@ static func end_trip_home() -> void:
 		if gained <= 0:
 			continue
 		var it := PlayerData.item(id)
+		if it.kind == "ammo":      # bought on the way, not a find
+			continue
 		var v := int(it.get("value", 0))
 		found.append({"id": id, "name": String(it.get("name", String(id))), "count": gained,
 				"value": v * gained, "rarity": String(it.get("rarity", "common"))})

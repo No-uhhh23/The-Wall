@@ -73,6 +73,7 @@ func _initialize() -> void:
 	p = load("res://scenes/characters/player.tscn").instantiate()
 	world.add_child(p)
 	await frames(60)
+	PlayerData.add_item(PlayerData.ARROW, 500)      # bows and crossbows use them up
 	var clear := 0       # the loading curtain swallows presses while it warms up
 	while clear < 20:
 		await process_frame

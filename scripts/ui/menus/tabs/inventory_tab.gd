@@ -298,7 +298,7 @@ func _set_slot(index: int, hand: String, px: int) -> ItemSlot:
 
 
 func _sort_bag() -> void:
-	var kinds := ["weapon", "armor", "relic", "map", "consumable", "loot"]
+	var kinds := ["weapon", "armor", "relic", "map", "ammo", "consumable", "loot"]
 	var rar := ["legendary", "epic", "rare", "uncommon", "common"]
 	PlayerData.bag.sort_custom(func(a, b):
 		var ia := PlayerData.item(a.id)
