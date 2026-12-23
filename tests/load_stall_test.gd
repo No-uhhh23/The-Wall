@@ -237,6 +237,13 @@ func _run() -> void:
 				GateLocks.mark(&"verdant_gate", "open")
 				var moved: bool = await current_scene.fast_travel(&"verdant_gate")
 				print("KEEP fast travel to verdant_gate: %s" % moved)
+				var st: Node = current_scene.get("structures")
+				var waiting: Array = st.get("_waiting") if st else []
+				if not waiting.is_empty():   # a small place of the north must still go up as you come near
+					var spot: Node3D = waiting[0][0]
+					current_scene.player.global_position = spot.global_position + Vector3(20, 3, 0)
+					await create_timer(15.0).timeout
+					print("KEEP north place after 15 s nearby: %d children, still waiting %s" % [spot.get_child_count(), waiting.has(waiting[0]) and waiting[0][0] == spot])
 			await _wait_settled()
 			await create_timer(8.0).timeout   # the plug-ins and hidden places that come after the curtain
 			_census("beyond, trip %d, settled" % (trip + 1))

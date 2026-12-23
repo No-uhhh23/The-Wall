@@ -142,7 +142,7 @@ static func _room_to_keep() -> bool:
 
 static func _drop_kept_land() -> void:
 	if is_instance_valid(_kept_land):
-		_kept_land.queue_free()
+		_kept_land.call("let_go")   # with the pieces it took out of the tree
 	_kept_land = null
 
 
@@ -386,6 +386,10 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		var keep := _keeping()
 		var from_land := old_scene != null and old_scene.scene_file_path == BeyondTravel.BEYOND_SCENE
 		var from_town := old_scene != null and old_scene.scene_file_path == MAIN_SCENE   # read before it goes
+		if keep and from_land and path == MAIN_SCENE:   # a place still going up may finish behind the curtain
+			var t0 := Time.get_ticks_msec()
+			while is_instance_valid(old_scene) and not bool(old_scene.call("settled")) and Time.get_ticks_msec() - t0 < 3000:
+				await tree.process_frame
 		if keep and from_land and path == MAIN_SCENE and bool(old_scene.call("settled")) and _room_to_keep():
 			old_scene.call("put_aside")
 			old_scene.get_parent().remove_child(old_scene)   # kept for the next trip

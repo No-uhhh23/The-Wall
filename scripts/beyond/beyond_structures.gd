@@ -141,6 +141,9 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 
 ## Builds the north places the player comes near, one at a time.
 func _watch() -> void:
+	if _watching:
+		return
+	_watching = true
 	await Pace.lifted()
 	while is_inside_tree() and not _waiting.is_empty():
 		var who: Variant = get_parent().get("player")
@@ -151,6 +154,17 @@ func _watch() -> void:
 					await raise_waiting(w)
 					break
 		await get_tree().create_timer(0.7).timeout
+	_watching = false
+
+
+## The land beyond kept between trips (Beyond.re_enter): out of the tree the
+## watch above ends, so it is started again when the land comes back.
+func watch_again() -> void:
+	if not _waiting.is_empty():
+		_watch()
+
+
+var _watching := false
 
 
 func raise_waiting(w: Array) -> void:

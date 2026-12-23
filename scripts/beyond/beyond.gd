@@ -46,6 +46,7 @@ var _static_kids := {}           # children that are the land, not the trip (kee
 var _gates_done := false         # all sixteen gates stand
 var _kept_day := -1              # game day the land was put aside (keeping the land)
 var _kept_slot := -1
+var _aside: Array = []           # [parent, child] taken out by put_aside, put back by re_enter
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 
 
@@ -362,7 +363,7 @@ func gate_at_player() -> StringName:
 ## LoadingScreen). True once nothing is still going up, so the land can be
 ## put aside whole: a builder that finds itself out of the tree stops.
 func settled() -> bool:
-	return ready_to_play and north_ready and _gates_done
+	return ready_to_play and north_ready and _gates_done and Pace.in_play == 0 and Pace._held.is_empty()
 
 
 ## Leaving: take away what belongs to this trip and keep the land. Monsters,
@@ -389,8 +390,25 @@ func put_aside() -> void:
 			else:
 				stack.push_back(c)
 	player = null
+	# Out of the tree in pieces, so re_enter can put them back a slice at a time:
+	# twenty thousand nodes entering the tree at once held one frame ~0.2 s.
+	_aside.clear()
+	for c in get_children():
+		if c is Node3D and c.get_child_count() > 0:
+			for g in c.get_children():
+				c.remove_child(g)
+				_aside.append([c, g])
 	_kept_day = WorldTime.day()
 	_kept_slot = SaveGame.slot
+
+
+## The kept land is not wanted any more: free it with the pieces put_aside took out.
+func let_go() -> void:
+	for pair: Array in _aside:
+		if is_instance_valid(pair[1]) and not (pair[1] as Node).is_inside_tree() and (pair[1] as Node).get_parent() == null:
+			(pair[1] as Node).queue_free()
+	_aside.clear()
+	queue_free()
 
 
 ## Whether the land put aside still fits: same save, same game day.
@@ -400,6 +418,11 @@ func fits_again() -> bool:
 
 ## Back on the tree after put_aside(): the trip is made again around the land.
 func re_enter() -> void:
+	for pair: Array in _aside:   # the land back, a slice per frame
+		if is_instance_valid(pair[0]) and is_instance_valid(pair[1]):
+			(pair[0] as Node).add_child(pair[1])
+		await Pace.rest("keep: land back")
+	_aside.clear()
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	spawn_name = BeyondTravel.take_spawn()
 	var m := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
@@ -409,6 +432,7 @@ func re_enter() -> void:
 	await _dress()
 	for w in wonders.made.values():
 		w.player = player
+	structures.watch_again()   # the small places of the north, built as you come near
 	for c in get_tree().get_nodes_in_group("loot_caches"):
 		if not c.opened and is_ancestor_of(c):
 			c.call("_watch")   # a chest stops looking for the player while the land is put aside
