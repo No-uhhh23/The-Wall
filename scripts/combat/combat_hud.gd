@@ -185,7 +185,8 @@ func _build() -> void:
 	root.add_child(_hint)
 	var tw := _hint.create_tween()
 	tw.tween_interval(14.0)
-	tw.tween_property(_hint, "modulate:a", 0.0, 2.0)
+	tw.tween_property(_hint, "self_modulate:a", 0.0, 2.0)    # `modulate` is for Minimap.veil
+	_hint.add_to_group(Minimap.VEILED)
 
 	_death = ColorRect.new()
 	_death.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -213,7 +214,12 @@ func _process(_delta: float) -> void:
 	var w := _combatant.weapon
 	var wt := w.display_name if w else ""
 	if w and w.kind == "crossbow":
-		wt += "  -  " + ("loaded" if _combatant.loaded else "reloading")
+		wt += "  -  " + ("loaded" if _combatant.loaded else "reloading" if _combatant.has_arrows() else "empty")
+	var shoots := w != null and w.kind in WeaponData.RANGED_KINDS
+	var arrows := PlayerData.count_of(PlayerData.ARROW) if shoots else 0
+	if shoots:
+		wt += "  -  " + ("no arrows" if arrows == 0 else "1 arrow" if arrows == 1 else "%d arrows" % arrows)
+	_weapon_label.modulate = Color(1.0, 0.45, 0.38) if shoots and arrows == 0 else Color.WHITE
 	if _combatant.offhand:
 		wt += "  +  " + _combatant.offhand.display_name
 	_weapon_label.text = wt

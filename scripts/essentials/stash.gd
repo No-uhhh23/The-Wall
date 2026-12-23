@@ -182,7 +182,9 @@ static func move_all(from: String, to: String) -> int:
 static func at_risk_value() -> int:
 	var v := PlayerData.gold
 	for e in PlayerData.bag:
-		v += int(PlayerData.item(e.id).get("value", 0)) * int(e.count)
+		var it := PlayerData.item(e.id)
+		if it.kind != "ammo":      # arrows stay on you
+			v += int(it.get("value", 0)) * int(e.count)
 	return v
 
 
@@ -197,7 +199,7 @@ static func relics(where := STASH) -> Array:
 
 
 static func _stacks(id: StringName) -> bool:
-	return PlayerData.item(id).kind in ["loot", "consumable"]
+	return PlayerData.item(id).kind in PlayerData.STACKING
 
 
 static func _can_take(id: StringName, where := STASH) -> bool:

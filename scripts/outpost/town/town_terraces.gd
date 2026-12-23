@@ -21,6 +21,10 @@ const NEAR := 42.0
 const NEAR_CHUNK := 20.0
 const SCRAP := 4            # fewer corners than this between two openings: no wall
 const BED := 0.06           # the paving on a wall is this much thicker than the wall behind it shows from afar
+## Stairs taken out (where they met the wall, world XZ): the wall runs on there.
+const GONE_STAIRS: Array[Vector2] = [Vector2(172.0, -28.1)]     # led nowhere (Noah, Dec 23)
+## Corners where a wall runs out in a bank: it ends in level, broken steps before them, not in a slanting piece.
+const STEPPED_ENDS: Array[Vector2] = [Vector2(177.1, -24.9)]
 const JOINT := 0.07         # how deep the joints between the facing stones are
 
 var ground: TownGround
@@ -36,6 +40,7 @@ var _close := {}
 var _faces := {}
 var _left_out := false       # what is being built is not wanted: see _wall_line
 var _waste := TownMesh.new()
+var _kerb := 0.0            # a second row of slabs behind the wall, this wide, over the seam in the turf
 
 
 func build(town: Node3D, p_ground: TownGround, p_blocked: Callable) -> Array:
@@ -123,11 +128,13 @@ func _edge(i: int, offset: float, _unused: bool) -> void:
 ## Round sunken place: the wall faces inward, two stairs lead down.
 func _pit(p: Dictionary) -> void:
 	var pts: Array = []
-	var n := int(TAU * float(p.r) / 1.6)
+	var n := Levels.pit_pieces(p)
 	for k in n:
 		var a := TAU * k / n
 		pts.append(p.c + Vector2(cos(a), sin(a)) * float(p.r))
-	await _wall_line(pts, -1.0, [int(n * 0.16), int(n * 0.66)])
+	_kerb = 0.95
+	await _wall_line(pts, -1.0, p.stairs.map(func(turn: float) -> int: return int(n * turn)))
+	_kerb = 0.0
 
 
 ## A closed line of wall. side = +1: low ground is on the outside of the loop.
@@ -151,6 +158,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		var B: Dictionary = info[(k + 1) % n]
 		# no scrap of old wall before a shop front, through a market stall or across a street (still made, but thrown away, so the dice fall the same for all the rest)
 		_left_out = TownBuilder.in_open_front(A.p) or TownBuilder.in_open_front(B.p) or A.open or B.open
+		var stepped := _listed(STEPPED_ENDS, A.p)
+		_left_out = _left_out or stepped
 		var ha: float = A.hi - A.lo
 		var hb: float = B.hi - B.lo
 		if ha < MIN_WALL and hb < MIN_WALL:
@@ -165,6 +174,8 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 			if info[(k + 2) % n].open:
 				_end_pier(B)
 			rng.state = dice
+		if stepped:
+			_step_down(B, A)
 		run += len2
 		# loose dressing
 		if k % 9 == 0:
@@ -185,11 +196,17 @@ func _wall_line(pts: Array, side: float, forced_stairs: Array = []) -> void:
 		if ha >= MIN_WALL and (hb < MIN_WALL or info[(k - 1 + n) % n].hi - info[(k - 1 + n) % n].lo < MIN_WALL):
 			_end_pier(A)
 	_left_out = false
-	_waste = TownMesh.new()
 	for k in n:
 		if info[k].stair and not info[k].open:
+			_left_out = _listed(GONE_STAIRS, info[k].p)      # (made, but thrown away: the dice again)
 			_stair(info[k])
+			_left_out = false
 			await Pace.rest("terraces: stair")
+	_waste = TownMesh.new()
+
+
+static func _listed(spots: Array[Vector2], p: Vector2) -> bool:
+	return spots.any(func(q: Vector2) -> bool: return q.distance_to(p) < 0.5)
 
 
 ## No wall here: a stall or a house stands here, or people walk here.
@@ -270,6 +287,15 @@ func _segment(A: Dictionary, B: Dictionary, run: float, len2: float) -> void:
 	var i1 := b - ob * HALF_T + Vector3(0, tb - BED, 0)
 	_paving(close, i0, i1, c2 - ob * 0.43, c3 - oa * 0.43)
 	tm.quad(c3, c2, i1, i0, "ancient_slab", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+	if _kerb > 0.0:
+		# let into the ground, falling a little outward
+		var k0 := i0 - oa * _kerb - Vector3(0, 0.03, 0)
+		var k1 := i1 - ob * _kerb - Vector3(0, 0.03, 0)
+		_paving(close, k0, k1, i1, i0)
+		tm.quad(i0, i1, k1, k0, "ancient_slab", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		_solid(a, [i0, i1, k1, k0])
+		i0 = k0
+		i1 = k1
 	# little back face down into the turf
 	tm.quad(i0, i1, i1 - Vector3(0, 0.5, 0), i0 - Vector3(0, 0.5, 0), "ancient", [], [-oa, -ob, -ob, -oa])
 	var top := Vector3(0, BED, 0)
@@ -359,6 +385,20 @@ func _end_pier(A: Dictionary) -> void:
 	tm.pop()
 
 
+## The last stretch of a wall, from A down to B: three broken piers, each lower than the one before, all level.
+func _step_down(A: Dictionary, B: Dictionary) -> void:
+	var dice := rng.state
+	var stones := _stones.state
+	var out := _left_out
+	_left_out = false
+	for t: float in [0.0, 0.5, 1.0]:
+		_end_pier({"p": (A.p as Vector2).lerp(B.p, t), "out": (A.out as Vector2).slerp(B.out, t),
+			"hi": lerpf(A.hi, B.hi, t), "lo": lerpf(A.lo, B.lo, t)})
+	_left_out = out
+	rng.state = dice
+	_stones.state = stones
+
+
 func _rubble(at: Vector3, count: int) -> void:
 	var tm := _tm(at)
 	for q in count:
@@ -399,6 +439,16 @@ func _pick_stairs(info: Array, forced: Array) -> void:
 			continue
 		A.stair = true
 		last = k
+
+
+## The lowest ground under a strip of a stair's side (x +- half, z0..z1 in the stair's frame), in that frame.
+func _lowest(frame: Transform3D, x: float, half: float, z0: float, z1: float) -> float:
+	var y := INF
+	for side: float in [-half, half]:
+		for k in 5:
+			var p := frame * Vector3(x + side, 0, lerpf(z0, z1, k / 4.0))
+			y = minf(y, ground.height(p.x, p.z) - frame.origin.y)
+	return y
 
 
 func _stair(A: Dictionary) -> void:
@@ -442,10 +492,12 @@ func _stair(A: Dictionary) -> void:
 		for s in m:
 			var z0: float = start + dist * s / m
 			var y0 := -dist * STAIR_SLOPE * s / m
-			tm.hewn(Vector3(sx * (hw + 0.28), y0 - 0.55, z0 + dist / m * 0.5), Vector3(0.5, 2.1, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
+			var foot := minf(y0 - 1.6, _lowest(tm.xf, sx * (hw + 0.28), 0.25, z0, z0 + dist / m) - 0.3)
+			tm.hewn(Vector3(sx * (hw + 0.28), (y0 + 0.5 + foot) * 0.5, z0 + dist / m * 0.5), Vector3(0.5, y0 + 0.5 - foot, dist / m + 0.04), "ancient", Vector3(0, 0, rng.randf_range(-1.5, 1.5)), true)
 		var post := Vector3(sx * (hw + 0.28), low, start + dist + 0.3)
-		tm.hewn(post + Vector3(0, 0.45, 0), Vector3(0.85, 1.7, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
+		var under := minf(-0.4, _lowest(tm.xf, post.x, 0.43, post.z - 0.43, post.z + 0.43) - low - 0.2)
+		tm.hewn(post + Vector3(0, (1.3 + under) * 0.5, 0), Vector3(0.85, 1.3 - under, 0.85), "ancient", Vector3(0, rng.randf_range(-5, 5), rng.randf_range(-4, 4)), true)
 		if rng.randf() < 0.65:
 			tm.blob(post + Vector3(0, 1.62, 0), Vector3(0.36, 0.36, 0.36), "ancient_smooth", 10, 6)
 	tm.pop()
-	stairs.append({"top": _v3(A.p - A.out * 1.5, top_y), "foot": _v3(A.p, low + top_y) + o * (start + dist + 1.2)})
+	stairs.append({"top": _v3(A.p - A.out * 1.5, top_y), "foot": _v3(A.p, low + top_y) + o * (start + dist + 1.2), "gone": _left_out})

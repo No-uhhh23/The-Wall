@@ -29,6 +29,8 @@ const TIPS := {
 		"Press {mark_spot} to mark where you are looking. The mark shows on your compass. Press it again close by to clear it."],
 	"map": ["A map fragment",
 		"Open your bag ({menu_inventory}) and use it: it marks an X on your map, over something you haven't found. The rarer the fragment, the greater the find."],
+	"arrows": ["Arrows",
+		"Bows and crossbows use up an arrow with every shot. The count stands by your health. The Grey Goose and Bolts & Strings in the outpost sell them for 1 gold each, and so does one shop in each town beyond the Wall."],
 	"weapon_slots": ["A second weapon",
 		"You hold one weapon at a time and the rest wait in your pack. Gideon, at Rope & Climbing Gear in the outpost, sews harnesses that keep more of them ready to switch to in a fight."],
 	"swap": ["Another weapon slot",

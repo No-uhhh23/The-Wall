@@ -22,6 +22,7 @@ const DEFAULTS := {
 	"tips": true,                # first-time tips
 	"compass": true,
 	"minimap": true,
+	"quests_hidden": false,      # quest text and every quest marker put away (QuestCorner)
 	"autosave_minutes": 3,       # 0 = off
 	"dynamic_music": true,
 	"songs_favorite": [],        # the outpost playlist, see Songbook

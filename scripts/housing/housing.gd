@@ -281,7 +281,7 @@ func _about_land() -> void:
 		lines = ["You've land already: %s. Want me to cart your things over there? Ask me any time." % Homestead.plot_info().name]
 	await _say(lines)
 	if not Homestead.owns() and hosts.has_method("set_waypoint"):
-		hosts.call("set_waypoint", _nearest_plot_gate(), "Cliffside Row")
+		hosts.call("set_waypoint", _nearest_plot_gate(), "Cliffside Row", true)
 
 
 func _nearest_plot_gate() -> Vector3:

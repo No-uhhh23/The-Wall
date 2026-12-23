@@ -38,6 +38,7 @@ func _ready() -> void:
 	if hosts == null:
 		return
 	hud = Hud.new()
+	hud.scene = main
 	add_child(hud)
 	add_child(hud.marker)
 	_find_board()
@@ -422,5 +423,5 @@ func _put_signs() -> void:
 			add_child(l)
 			_signs[key] = l
 		_signs[key].text = want[key]
-		_signs[key].visible = present(key) and not hosts.intro_active
+		_signs[key].visible = present(key) and not hosts.intro_active and not QuestCorner.hidden()
 		_signs[key].global_position = where(key) + Vector3(0, 2.55, 0)

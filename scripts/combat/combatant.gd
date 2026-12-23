@@ -59,11 +59,15 @@ var lock_target: Node3D
 ## Once dead: how the body lies on the ground (GroundRest). PoseDriver tilts it.
 var rest: GroundRest
 
+## You are told once when this many arrows are left.
+const FEW_ARROWS := 10
+
 # --- state -----------------------------------------------------------------
 var state: int = State.IDLE
 var draw_amount := 0.0      # bow draw 0..1
 var reload_left := 0.0      # crossbow
 var loaded := true
+var _dry_until_msec := 0    # last told there are no arrows
 var _t := 0.0
 var _move: Dictionary = {}
 var _phase := 0             # 0 windup, 1 strike, 2 hold, 3 recover
@@ -378,7 +382,7 @@ func _physics_process(delta: float) -> void:
 				_set_state(State.IDLE)
 		State.DEAD:
 			_lie(delta)
-	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and not arms_away():
+	if weapon and weapon.kind == "crossbow" and not loaded and state == State.IDLE and has_arrows() and not arms_away():
 		_start_reload()
 	_write_body_hooks(delta)
 
@@ -452,7 +456,9 @@ func _idle_or_block(_delta: float) -> void:
 		if weapon.is_magic():
 			_start_cast(heavy_)
 		elif weapon.kind == "crossbow":
-			if loaded:
+			if not has_arrows():
+				_out_of_arrows()
+			elif loaded:
 				_fire_crossbow()
 		elif weapon.kind == "bow":
 			_buffer = ""
@@ -805,8 +811,34 @@ func _aim_dir(from: Vector3, speed := 0.0, drop := 0.0) -> Vector3:
 	return d.normalized()
 
 
+## Only the player counts arrows; everybody else's quiver never runs dry.
+func has_arrows() -> bool:
+	return not Combat.is_local_player(body) or PlayerData.count_of(PlayerData.ARROW) > 0
+
+
+func _use_arrow() -> void:
+	if not Combat.is_local_player(body) or not PlayerData.remove_item(PlayerData.ARROW):
+		return
+	var left := PlayerData.count_of(PlayerData.ARROW)
+	if left == FEW_ARROWS:
+		Combat.events.notice.emit("%d arrows left." % left)
+	elif left == 0:
+		Combat.events.notice.emit("That was your last arrow.")
+
+
+## The trigger pulled with nothing to shoot: say so, but not on every tick.
+func _out_of_arrows() -> void:
+	_buffer = ""
+	if Combat.now_msec() < _dry_until_msec:
+		return
+	_dry_until_msec = Combat.now_msec() + 2500
+	UiSfx.play("deny")
+	Combat.events.notice.emit("Out of arrows. The Grey Goose and Bolts & Strings sell them for 1 gold each.")
+
+
 func _fire_crossbow() -> void:
 	_buffer = ""
+	_use_arrow()
 	_face_target_now()
 	_spend(weapon.stamina_cost)
 	var from := muzzle_position()
@@ -835,6 +867,9 @@ func _start_reload() -> void:
 
 
 func _start_draw() -> void:
+	if not has_arrows():
+		_out_of_arrows()
+		return
 	draw_amount = 0.0
 	_face_target_now()
 	_set_state(State.DRAW)
@@ -856,6 +891,7 @@ func _tick_draw(delta: float) -> void:
 		return
 	var from := muzzle_position()
 	var power := 0.35 + 0.65 * draw_amount
+	_use_arrow()
 	_spend(weapon.stamina_cost)
 	var ainfo := {
 		"type": weapon.damage_type, "poise": weapon.poise * power, "projectile": true,

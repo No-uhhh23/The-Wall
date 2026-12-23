@@ -9,6 +9,7 @@ var _selected: StringName = &""
 var _list: VBoxContainer
 var _detail: VBoxContainer
 var _show_done := false
+var _away: Button        # quests off the screen while you explore
 
 
 func _ready() -> void:
@@ -23,6 +24,13 @@ func _ready() -> void:
 	var s := section("Journal")
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(s)
+	_away = UiTheme.button("", "ChipButton")
+	_away.focus_mode = Control.FOCUS_NONE
+	_away.pressed.connect(func(): QuestCorner.put_away(not QuestCorner.hidden()))
+	head.add_child(_away)
+	EssentialsSettings.changed().connect(func(k: String, _v: Variant):
+		if k == "quests_hidden":
+			refresh())
 	var done := UiTheme.button("COMPLETED", "ChipButton")
 	done.toggle_mode = true
 	done.focus_mode = Control.FOCUS_NONE
@@ -59,19 +67,31 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Click", "Read"], ["T", "Track"]]
+	return [["Click", "Read"], ["T", "Track"], [Controls.binding_text(QuestCorner.ACTION).split(" / ")[0], "Hide / show on screen"]]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if is_visible_in_tree() and event.pressed and not event.echo and event.physical_keycode == KEY_T and _selected != &"":
-		PlayerData.tracked_quest = &"" if PlayerData.tracked_quest == _selected else _selected
-		PlayerData.notifier.changed.emit("quests")
+	if is_visible_in_tree() and event.is_action_pressed(QuestCorner.ACTION) and not event.is_echo():
+		QuestCorner.put_away(not QuestCorner.hidden())
 		get_viewport().set_input_as_handled()
+		return
+	if is_visible_in_tree() and event.pressed and not event.echo and event.physical_keycode == KEY_T and _selected != &"":
+		_track(_selected)
+		get_viewport().set_input_as_handled()
+
+
+## Tracking one means you want to see it again, so quests come back on screen.
+func _track(id: StringName) -> void:
+	PlayerData.tracked_quest = &"" if PlayerData.tracked_quest == id else id
+	if PlayerData.tracked_quest != &"":
+		QuestCorner.put_away(false)
+	PlayerData.notifier.changed.emit("quests")
 
 
 func refresh() -> void:
 	if _list == null:
 		return
+	_away.text = "SHOW ON SCREEN" if QuestCorner.hidden() else "HIDE FROM SCREEN"
 	for c in _list.get_children():
 		c.queue_free()
 	var visible_quests: Array = PlayerData.quests.filter(func(q): return (q.state == "done") == _show_done)
@@ -215,9 +235,7 @@ func _show_detail(q: Dictionary) -> void:
 		var actions := UiTheme.hbox(10)
 		var tracked: bool = PlayerData.tracked_quest == q.id
 		var track := UiTheme.button("TRACKED" if tracked else "TRACK", "PrimaryButton" if not tracked else "GhostButton")
-		track.pressed.connect(func():
-			PlayerData.tracked_quest = &"" if tracked else q.id
-			PlayerData.notifier.changed.emit("quests"))
+		track.pressed.connect(_track.bind(q.id))
 		actions.add_child(track)
 		if SideQuests.is_side(q.id):
 			var tip := UiTheme.button("HINT", "GhostButton")

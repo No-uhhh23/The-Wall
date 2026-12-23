@@ -301,6 +301,7 @@ const ART := {
 	&"map_fragment_deepwood": ["map", "#e8dcc0", "#2c4a1f", ""], &"beacon_shard": ["crystal", "#e8fff8", "#7affd8", "#7affd8"],
 	&"band_of_accord": ["ring", "#c8ccd8", "#7affd8", ""], &"hearthbread": ["bread", "#a0703a", "#d8b080", ""],
 	&"minor_tonic": ["potion", "#c84a50", "#e8dcc0", "#ff6a6a"], &"greater_tonic": ["potion", "#b01f2e", "#e0b04e", "#ff4a5a"],
+	&"arrow": ["arrows", "#a07a4a", "#efe4c8", ""],
 	&"trail_rations": ["bundle", "#6a4a2e", "#e8dcc0", ""],
 	# Hidden places (scripts/secrets/, SecretCatalog): art only.
 	&"secret_hedge_crown": ["crown", "#5a8a2a", "#c8a050", "#a0ff7a"], &"secret_hermit_lamp": ["lantern", "#6a5a50", "#ffd27a", "#ffd27a"],

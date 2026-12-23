@@ -11,7 +11,7 @@ const CELL := 0.14
 const AIR := 0.06       # metres a foot may hang over the land
 const GAP := 0.30       # the same for the far side of a flat foot on a slope
 ## these float on purpose, or are no props
-const MAGIC := ["crystal", "rune", "relic", "portal", "spring", "flame", "window", "candle", "void", "water", "stream"]
+const MAGIC := ["crystal", "rune", "relic", "portal", "spring", "flame", "window", "candle", "void", "water", "spill", "splash", "stream"]
 const AROUND: Array[Vector3i] = [Vector3i.ZERO, Vector3i.RIGHT, Vector3i.LEFT, Vector3i.UP, Vector3i.DOWN, Vector3i.FORWARD, Vector3i.BACK]
 const SKIP := ["SkyLanterns", "ShrineCrystal", "RuneRing0", "RuneRing1", "RuneRing2", "Ground", "Cobbles", "Anim", "Grass", "PlantList", "Markers", "StreamWater"]
 

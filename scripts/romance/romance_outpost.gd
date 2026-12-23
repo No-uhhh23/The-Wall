@@ -230,7 +230,7 @@ func _near_home() -> bool:
 ## A pin on the compass while somebody waits for her.
 func _mark(key: String, h: float) -> void:
 	var s := Romance.ready_scene(key)
-	var want: bool = not s.is_empty() and s.has("note") and _asked(s) and Romance.in_hours(s, h) and _whose(s.at, h) == key
+	var want: bool = not QuestCorner.hidden() and not s.is_empty() and s.has("note") and _asked(s) and Romance.in_hours(s, h) and _whose(s.at, h) == key
 	if want == _marks.has(key):
 		return
 	if not want:
