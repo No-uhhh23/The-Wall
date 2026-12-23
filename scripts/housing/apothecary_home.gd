@@ -480,6 +480,7 @@ func _row_wave(x: float) -> float:
 func _plant(rng: RandomNumberGenerator) -> void:
 	flora = Flora.new()
 	flora.name = "Flowers"
+	flora.beds = [YARD, Rect2(FountainCourt.MIDDLE - Vector2(9, 9), Vector2(18, 18))]
 	add_child(flora)
 	var dug: Array = []
 	var inside := FIELD.grow(-0.35)

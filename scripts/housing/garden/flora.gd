@@ -32,7 +32,9 @@ static var _mats := {}
 var _list := {}                 # square -> [[Transform3D, Color], ...]
 var _meshes := {}               # square -> MultiMeshes of its three grades
 var _rest := {}                 # where -> its own Transform3D
-var _shade_of := {}             # where -> [MultiMesh of shadows, number in it, Transform3D]
+var _last := {}                 # square -> its farthest grade's node
+var _also := {}                 # where -> [[MultiMesh, number in it, Transform3D], ...]: the bed seen from afar, the shadows
+var beds: Array[Rect2] = []     # (home space, x z): see _from_afar
 var count := 0
 var tops: Array[Vector3] = []    # of flowers a butterfly would sit on
 var _soft := {}                 # half metres of ground -> [height, colour, foot] of the tallest plant there
@@ -88,6 +90,8 @@ func commit() -> void:
 		n += 1
 		if n % 6 == 0:
 			await Pace.rest("garden: flowers")
+	if not beds.is_empty():
+		_from_afar()
 	_shadows()
 	_list.clear()
 
@@ -125,7 +129,72 @@ func _square(key: String, plants: Array) -> void:
 		mi.visibility_range_end = [NEAR, MID, FAR][g]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
+		if g == Book.GRADES - 1:
+			_last[key] = mi
 	_meshes[key] = [grades, mid]
+
+
+## Seen from outside the garden every kind is drawn in one go per bed, not once per
+## square. A bed's piece hides its squares while it shows (visibility_parent).
+## beds: rectangles (home space, x z); a square belongs to the first it lies in, or the last.
+func _from_afar() -> void:
+	var of := {}                        # "kind bed" -> [square, ...]
+	for key: String in _list:
+		var mid: Vector3 = _meshes[key][1]
+		var b := beds.size() - 1
+		for i in beds.size():
+			if beds[i].has_point(Vector2(mid.x, mid.z)):
+				b = i
+				break
+		var k := "%s %d" % [key.get_slice(" ", 0), b]
+		if not of.has(k):
+			of[k] = []
+		of[k].append(key)
+	for k: String in of:
+		if of[k].size() < 2:
+			continue
+		var kind := k.get_slice(" ", 0)
+		var all: Array = []              # [[square, number, Transform3D, Color], ...]
+		for key: String in of[k]:
+			for i in _list[key].size():
+				all.append([key, i, _list[key][i][0], _list[key][i][1]])
+		var bed: Rect2 = beds[int(k.get_slice(" ", 1))]
+		var mid := Vector3(bed.get_center().x, (all[0][2] as Transform3D).origin.y, bed.get_center().y)
+		var wide := 0.0                  # so that none of them is near enough to be drawn better
+		for e: Array in all:
+			wide = maxf(wide, Vector2(e[2].origin.x - mid.x, e[2].origin.z - mid.z).length())
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = _spread((load("res://models/garden/flora/%s.res" % kind) as Book).body(0, Book.GRADES - 1), all, mid)
+		mi.position = mid
+		mi.custom_aabb = AABB(Vector3(-bed.size.x * 0.5, -2.0, -bed.size.y * 0.5), Vector3(bed.size.x, 5.0, bed.size.y))
+		mi.material_override = material(kind)
+		mi.visibility_range_begin = wide + MID
+		mi.visibility_range_end = FAR
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		for key: String in of[k]:
+			var one: MultiMeshInstance3D = _last[key]
+			one.visibility_range_end = 0.0
+			one.visibility_parent = one.get_path_to(mi)
+
+
+## One MultiMesh of plants [[square, number, Transform3D, Color], ...] round `mid`, which resize() then finds too.
+func _spread(mesh: Mesh, plants: Array, mid: Vector3) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.use_colors = true
+	mm.mesh = mesh
+	mm.instance_count = plants.size()
+	for i in plants.size():
+		var e: Array = plants[i]
+		var xf := Transform3D((e[2] as Transform3D).basis, (e[2] as Transform3D).origin - mid)
+		mm.set_instance_transform(i, xf)
+		mm.set_instance_color(i, Color.WHITE)
+		mm.set_instance_custom_data(i, e[3])
+		var also: Array = _also.get_or_add([e[0], e[1]], [])
+		also.append([mm, i, xf])
+	return mm
 
 
 ## The shadows of the taller kinds, in bigger squares: drawn once more for every
@@ -144,20 +213,8 @@ func _shadows() -> void:
 			big[sq].append([key, i, xf, _list[key][i][1]])
 	for sq: String in big:
 		var kind := sq.get_slice(" ", 0)
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_custom_data = true
-		mm.use_colors = true
-		mm.mesh = (load("res://models/garden/flora/%s.res" % kind) as Book).body(0, 2)
-		mm.instance_count = big[sq].size()
-		for i in big[sq].size():
-			var e: Array = big[sq][i]
-			mm.set_instance_transform(i, e[2])
-			mm.set_instance_color(i, Color.WHITE)
-			mm.set_instance_custom_data(i, e[3])
-			_shade_of[[e[0], e[1]]] = [mm, i, e[2]]
 		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
+		mi.multimesh = _spread((load("res://models/garden/flora/%s.res" % kind) as Book).body(0, 2), big[sq], Vector3.ZERO)
 		mi.material_override = material(kind)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		mi.visibility_range_end = SHADE
@@ -182,10 +239,8 @@ func resize(where: Array, size: float) -> void:
 	var xf: Transform3D = _rest[where]
 	for mm: MultiMesh in grades:
 		mm.set_instance_transform(where[1], Transform3D(xf.basis.scaled(Vector3.ONE * maxf(size, 0.001)), xf.origin))
-	if _shade_of.has(where):
-		var s: Array = _shade_of[where]
-		var own: Transform3D = s[2]
-		(s[0] as MultiMesh).set_instance_transform(s[1], Transform3D(own.basis.scaled(Vector3.ONE * maxf(size, 0.001)), own.origin))
+	for e: Array in _also.get(where, []):
+		(e[0] as MultiMesh).set_instance_transform(e[1], Transform3D((e[2] as Transform3D).basis.scaled(Vector3.ONE * maxf(size, 0.001)), (e[2] as Transform3D).origin))
 
 
 # ------------------------------------------------------------------ planting
