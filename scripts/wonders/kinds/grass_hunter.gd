@@ -50,7 +50,7 @@ func build() -> void:
 	for i in STONES.size():
 		var s: Array = STONES[i]
 		var mi := MeshInstance3D.new()
-		mi.mesh = BeyondRocks.boulder(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
+		mi.mesh = await cut_rock(rng.randi() % 5000, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], rock)
 		var box := mi.mesh.get_aabb()
 		var tall := 1.15 if i != 4 else 1.35
 		mi.basis = Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s[2], tall / box.size.y * 1.35, s[2]))

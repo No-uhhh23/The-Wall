@@ -41,10 +41,7 @@ var dialogue: DialogueBox
 var hud: CanvasLayer
 var _corner: QuestCorner
 var _tracker: QuestCorner.Part
-var _prompt: Label
-var _toast: Label
 var _center: Label
-var _subtitle: Label
 var _fade: ColorRect
 var _waypoint: Label3D
 var _waypoint_target: Variant = null   # Node3D or Vector3
@@ -192,7 +189,7 @@ func _process(_delta: float) -> void:
 func _update_prompt() -> void:
 	_current = {}
 	if not is_instance_valid(player) or dialogue.is_open or _busy:
-		_prompt.visible = false
+		Notices.ask(self, "", "")
 		return
 	var best := INF
 	var best_pri := -1
@@ -205,9 +202,7 @@ func _update_prompt() -> void:
 			best = d
 			best_pri = pri
 			_current = it
-	_prompt.visible = not _current.is_empty()
-	if _prompt.visible:
-		_prompt.text = "E   %s" % _current["text"].call()
+	Notices.ask(self, "interact", "" if _current.is_empty() else String(_current["text"].call()), 2)
 
 
 func _talk_guide() -> void:
@@ -284,43 +279,6 @@ func _build_hud() -> void:
 	_center.modulate.a = 0.0
 	hud.add_child(_center)
 
-	_subtitle = _label(24, Color(0.92, 0.9, 0.86))
-	_subtitle.anchor_left = 0.15
-	_subtitle.anchor_right = 0.85
-	_subtitle.anchor_top = 1.0
-	_subtitle.anchor_bottom = 1.0
-	_subtitle.offset_top = -150
-	_subtitle.offset_bottom = -90
-	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_subtitle.add_theme_constant_override("outline_size", 8)
-	_subtitle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_subtitle.modulate.a = 0.0
-	hud.add_child(_subtitle)
-
-	_prompt = _label(22, Color(1, 0.93, 0.78))
-	_prompt.anchor_left = 0.5
-	_prompt.anchor_right = 0.5
-	_prompt.anchor_top = 1.0
-	_prompt.anchor_bottom = 1.0
-	_prompt.offset_left = -300
-	_prompt.offset_right = 300
-	_prompt.offset_top = -270
-	_prompt.offset_bottom = -236
-	_prompt.add_theme_constant_override("outline_size", 8)
-	_prompt.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03, 0.85))
-	_prompt.visible = false
-	hud.add_child(_prompt)
-
-	_toast = _label(22, Color(1, 0.86, 0.5))
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.offset_left = -400
-	_toast.offset_right = 400
-	_toast.offset_top = 90
-	_toast.offset_bottom = 130
-	_toast.add_theme_constant_override("outline_size", 8)
-	_toast.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03, 0.85))
-	_toast.modulate.a = 0.0
-	hud.add_child(_toast)
 
 	# Quest tracker, under the minimap.
 	_corner = QuestCorner.of(main)
@@ -373,22 +331,13 @@ func show_center(text: String, hold: float, size := 46) -> void:
 ## Thought lines at the bottom of the screen that do not stop the player.
 func subtitle(lines: Array, per_line := 3.6) -> void:
 	for line in lines:
-		var who: String = line[0]
-		_subtitle.text = line[1] if who == "" else "%s:  %s" % [who, line[1]]
-		var tw := create_tween()
-		tw.tween_property(_subtitle, "modulate:a", 1.0, 0.5)
-		tw.tween_interval(per_line)
-		tw.tween_property(_subtitle, "modulate:a", 0.0, 0.6)
-		await tw.finished
+		Notices.say(line[0], line[1], per_line)
+		await create_tween().tween_interval(per_line + 0.5).finished
 
 
 func toast(text: String) -> void:
-	_toast.text = text
-	var tw := create_tween()
-	tw.tween_property(_toast, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(2.6)
-	tw.tween_property(_toast, "modulate:a", 0.0, 0.6)
-	await tw.finished
+	Notices.tell(text)
+	await create_tween().tween_interval(3.4).finished
 
 
 ## Point the waypoint at a node or a position; null hides it. `asked` is for

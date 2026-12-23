@@ -43,6 +43,12 @@ func _ready() -> void:
 	panel = EssentialsPanel.new()
 	panel.name = "KeysAndAccessibility"
 	add_child(panel)
+	var notices := Notices.new()   # everything said in passing, one at a time
+	notices.name = "Notices"
+	add_child(notices)
+	var feed := LootFeed.new()   # what you pick up, at the side
+	feed.name = "LootFeed"
+	add_child(feed)
 	var frames := FrameLog.new()   # real frame times and stalls into the game's log
 	frames.name = "FrameLog"
 	add_child(frames)
@@ -55,6 +61,12 @@ func _ready() -> void:
 		_on_setting(k, EssentialsSettings.get_value(k))
 	get_tree().node_added.connect(_on_node_added)
 	Controls.apply.call_deferred()
+
+
+## Prompts show the controller's buttons or the keyboard's, whichever is in use.
+func _input(event: InputEvent) -> void:
+	if Controls.heard(event):
+		Controls.refresh(get_tree())
 
 
 func _exit_tree() -> void:
@@ -189,7 +201,9 @@ func _outpost_tips(scene: Node) -> void:
 		if scene.get_node_or_null("IntroDirector") == null and SaveGame.intro_done or not SaveGame.loaded:
 			break
 	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(hud):
+	while is_instance_valid(scene) and Combat.accord_failing:      # "nobody can hurt you here", on the one night it is not so
+		await get_tree().create_timer(5.0).timeout
+	if is_instance_valid(hud) and is_instance_valid(scene):
 		hud.tip("outpost", Tips.title("outpost"), Tips.text("outpost"))
 		hud.tip("music", Tips.title("music"), Tips.text("music"))
 

@@ -7,7 +7,12 @@ extends Node3D
 ## marker (where you arrive, facing into the land; the arch stands behind
 ## you), not from the arch's own geometry, so the arch can change shape
 ## freely. Walk up and press E to ride, E again to get down. Shift gallops.
-## H whistles it over when you have wandered off on foot.
+## H whistles it over when you have wandered off on foot; beside it, H strokes
+## its neck.
+##
+## Any animal smells a hidden chest you have not found (HiddenStashes) from
+## SCENT_RANGE: it pricks its ears, turns its head to it and gives a low call
+## (MountSounds, on `sensed`). No marker and no words, only the once.
 ##
 ## Abilities (MountCatalog "ability"):
 ##   surefoot  walks up slopes to ~68 degrees (a horse stops at 45)
@@ -35,6 +40,12 @@ const WAIT_SPOTS := [Vector3(3.6, 0, 1.2), Vector3(-3.6, 0, 1.2), Vector3(3.8, 0
 	Vector3(-3.8, 0, -1.8), Vector3(2.8, 0, -4.8), Vector3(-2.8, 0, -4.8), Vector3(6.0, 0, -3.0)]
 const WAIT_TURN := 0.5   # turned a little toward you
 const CALL_DISTANCE := 7.0
+const SCENT_RANGE := 60.0
+const SCENT_CLOSE := 5.0     # you are standing on it: enough said
+const PAT_TIME := 2.6
+
+signal sensed
+signal stroked
 const SUREFOOT_ANGLE := 68.0
 ## Highest a flyer goes above the ground under it.
 const FLY_CEILING := 320.0
@@ -62,10 +73,9 @@ var _takeoff_hold := 0.0
 var _land_t := 0.0
 var _off_floor := 0.0
 var _hud: CanvasLayer
-var _prompt: Label
-var _toast: Label
-var _toast_t := 0.0
 var _hint: Label
+var _scent_t := 0.0
+var _pat_until := 0
 
 
 ## Called by the beyond scene once the world and the player exist.
@@ -87,7 +97,7 @@ static func attach(beyond: Node) -> Mount:
 		m.wait_at_arch(marker)
 	elif m.player:
 		m.call_to(m.player.global_position)
-	m.toast("%s is waiting by the arch.   E  ride   ·   H  whistle" % MountCatalog.called(m.info), 6.0)
+	m.toast(Controls.fill("%s is waiting by the arch.   {interact}  ride   ·   {call_mount}  whistle") % MountCatalog.called(m.info), 6.0)
 	return m
 
 
@@ -116,7 +126,7 @@ static func tamed(beyond: Node, id: String, where: Transform3D) -> Mount:
 
 func get_up() -> void:
 	rig.lie(0.0)
-	toast("E  ride   ·   H  whistle it over, wherever you are", 7.0)
+	toast(Controls.fill("{interact}  ride   ·   {call_mount}  whistle it over, wherever you are"), 7.0)
 
 
 func _ready() -> void:
@@ -248,7 +258,7 @@ func ride(who: Adventurer = player) -> void:
 	_yaw_prev = rotation.y
 	flying = false
 	climbing = false
-	_prompt.visible = false
+	Notices.ask(self, "", "")
 	_show_hint()
 
 
@@ -452,12 +462,52 @@ func _process(delta: float) -> void:
 		rig.move_speed = 0.0
 		rig.turn_rate = 0.0
 		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
-		_prompt.visible = can_ride()
-		if _prompt.visible:
-			_prompt.text = "E   Ride %s" % info.name
-	if _toast_t > 0.0:
-		_toast_t -= delta
-		_toast.modulate.a = clampf(_toast_t / 0.8, 0.0, 1.0)
+		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
+	_scent_t -= delta
+	if _scent_t <= 0.0:
+		_scent_t = 0.5
+		_sense()
+
+
+## Twice a second: the nearest hidden chest still to be found.
+func _sense() -> void:
+	var secrets := get_node_or_null("/root/Secrets")
+	var hidden: Variant = secrets.get("stashes") if secrets else null
+	var best := Vector3.INF
+	if hidden is HiddenStashes and is_instance_valid(hidden) and not flying:
+		best = (hidden as HiddenStashes).nearest_hidden(global_position, SCENT_RANGE)
+	var on := best != Vector3.INF and Vector2(best.x - global_position.x, best.z - global_position.z).length() > SCENT_CLOSE
+	if on:
+		var to := global_basis.orthonormalized().inverse() * (best - global_position)
+		rig.scent_yaw = atan2(-to.x, -to.z)
+		if not rig.scent:
+			sensed.emit()
+			var ess := get_node_or_null("/root/Essentials")
+			if ess and is_instance_valid(ess.get("hud")):
+				ess.hud.tip("mount_scent", Tips.title("mount_scent"), Tips.text("mount_scent"))
+	rig.scent = on
+
+
+## A hand along its neck. The animal leans into it.
+func stroke() -> void:
+	if Time.get_ticks_msec() < _pat_until or player.is_dead() or rig.lying() > 0.1:
+		return
+	_pat_until = Time.get_ticks_msec() + int(PAT_TIME * 1000.0)
+	rig.pat(PAT_TIME)
+	stroked.emit()
+	var at := global_transform * Vector3(0, 0, rig.middle - _half.z * 0.9)
+	var to := at - player.global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		var yaw := player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+		create_tween().tween_property(player, "rotation:y", yaw, 0.35).set_trans(Tween.TRANS_SINE)
+	var cb := player.get_node_or_null("Combatant") as Combatant
+	for i in 4:
+		if cb == null or not is_instance_valid(cb) or player.is_dead():
+			return
+		cb.gesture(PoseLibrary.pose("stroke_up" if i % 2 == 0 else "stroke_down"), PAT_TIME / 4.0 + 0.1)
+		await get_tree().create_timer(PAT_TIME / 4.0, false).timeout
+		if not is_inside_tree() or rider:
+			return
 
 
 func _follow_rider(delta: float) -> void:
@@ -493,7 +543,7 @@ func _follow_rider(delta: float) -> void:
 	rig.position = s - R * s
 	if look and is_instance_valid(look):
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
-		if rig.kind == "beast":          # a big back moves: the rider goes with the saddle
+		if rig.carries():          # a big back moves: the rider goes with the saddle
 			var on := rig.seat_now()
 			var lean := on.basis.get_euler()
 			look.seat_height = _seat_height_for(rider) + on.origin.y
@@ -520,11 +570,10 @@ func _look_for_loot() -> void:
 	var bag := _bag_in_reach()
 	var secrets := get_node_or_null("/root/Secrets")
 	if bag and not bag.is_queued_for_deletion():
-		_within_reach = "E   Take %s" % (bag.title.to_lower() if bag.title == "A pack" else bag.title)
+		_within_reach = "Take %s" % (bag.title.to_lower() if bag.title == "A pack" else bag.title)
 	elif secrets and is_instance_valid(secrets.get("_spot")):
 		_within_reach = " "          # Secrets shows its own words
-	_prompt.text = _within_reach
-	_prompt.visible = _within_reach.length() > 1
+	Notices.ask(self, "loot_pickup", _within_reach.strip_edges())
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -551,7 +600,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			call_to(player.global_position)
 			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
 		else:
-			toast("%s is right here." % MountCatalog.called(info))
+			stroke()
 		get_viewport().set_input_as_handled()
 
 
@@ -580,14 +629,6 @@ func _build_hud() -> void:
 	_hud = CanvasLayer.new()
 	_hud.layer = 5
 	add_child(_hud)
-	_prompt = _label(24)
-	_prompt.anchor_top = 0.7
-	_prompt.anchor_bottom = 0.7
-	_prompt.visible = false
-	_toast = _label(22)
-	_toast.anchor_top = 0.26   # under the region's name
-	_toast.anchor_bottom = 0.26
-	_toast.modulate.a = 0.0
 	_hint = _label(17)
 	_hint.anchor_top = 1.0      # over the skill slots, their XP bar and "Carrying ..."
 	_hint.anchor_bottom = 1.0
@@ -598,15 +639,15 @@ func _build_hud() -> void:
 
 
 func _show_hint() -> void:
-	var t := "E  get down    ·    Shift  gallop"
+	var t := "{interact}  get down    ·    {sprint}  gallop"
 	match ability():
 		"fly":
-			t = "E  get down    ·    Shift  gallop    ·    hold Space in the air  fly    ·    Space up  ·  Ctrl down  ·  the camera steers"
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    hold {jump} in the air  fly    ·    {jump} up  ·  {dodge} down  ·  the camera steers"
 		"climb":
-			t = "E  get down    ·    Shift  gallop    ·    run into a cliff to climb it, let go to drop"
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    run into a cliff to climb it, let go to drop"
 		"surefoot":
-			t = "E  get down    ·    Shift  gallop    ·    sure-footed: takes steep slopes"
-	_hint.text = t
+			t = "{interact}  get down    ·    {sprint}  gallop    ·    sure-footed: takes steep slopes"
+	Controls.say(_hint, t)
 	_hint.visible = true
 
 
@@ -625,9 +666,7 @@ func _label(size: int) -> Label:
 
 
 func toast(text: String, hold := 3.5) -> void:
-	_toast.text = text
-	_toast_t = hold
-	_toast.modulate.a = 1.0
+	Notices.tell(text, hold)
 
 
 ## H whistles the mount over (rebindable like the rest in Controls).

@@ -19,8 +19,12 @@ MIR = A([-1, 1, 1])
 
 
 def catalog():
-    """MobCatalog.MOBS as Python (it is plain data)."""
-    t = (ROOT / "scripts/mobs/mob_catalog.gd").read_text()
+    """MobCatalog.MOBS as Python (it is plain data), and the stable's own bodies."""
+    return {**table("scripts/mobs/mob_catalog.gd"), **table("scripts/mounts/mount_bodies.gd")}
+
+
+def table(path):
+    t = (ROOT / path).read_text()
     t = t[t.index("const MOBS := {") + 14:]
     t = re.sub(r"#[^\n\"]*\n", "\n", t)
     d = 0

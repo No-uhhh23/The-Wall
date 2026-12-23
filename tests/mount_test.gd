@@ -64,7 +64,7 @@ func _initialize() -> void:
 		r.setup(m.look)
 		var meshes := r.find_children("*", "MeshInstance3D", true, false).size()
 		var beast: bool = m.look.kind == "beast"      # one body and a saddle; its wings are part of it
-		var wings: bool = "wings" in MobCatalog.get_def(StringName(m.look.beast)).features if beast else r.find_child("wing_r", true, false) != null
+		var wings: bool = "wings" in load("res://scripts/mounts/mount_bodies.gd").get_def(StringName(m.look.beast)).features if beast else r.find_child("wing_r", true, false) != null
 		var flyer: bool = m.get("ability", "") == "fly"
 		_check(meshes > (1 if beast else 0 if m.look.has("model") else 5) and r.seat_y > 0.7 and r.seat_y < (3.4 if beast else 2.6) and wings == flyer,
 			"%-20s builds: %d parts, saddle %.2f m%s" % [m.name, meshes, r.seat_y, ", wings" if wings else ""])
@@ -149,6 +149,33 @@ func _initialize() -> void:
 	mount._unhandled_input(ev)
 	await _frames(5)
 	_check(p.global_position.distance_to(mount.global_position) < 4.5, "whistling brings it over")
+
+	# --- its nose, and a hand on its neck ----------------------------------------------
+	mount.rig._scent = 0.0
+	var nose := HiddenStashes.new()
+	nose.name = "Nose"
+	scene.add_child(nose)
+	var secrets := root.get_node("Secrets")
+	var kept: Variant = secrets.stashes
+	secrets.stashes = nose
+	nose.stashes = [{"key": "test_nose", "pos": mount.global_transform * Vector3(-20, 0, -6)}]
+	var calls := [0]
+	mount.sensed.connect(func(): calls[0] += 1)
+	await create_timer(2.0).timeout
+	_check(mount.rig.scent and mount.rig.scent_yaw > 0.5 and calls[0] == 1, "smells a hidden chest to its left (%.2f), and calls once" % mount.rig.scent_yaw)
+	_check(mount.rig._look_yaw > 0.4, "and turns its head to it (%.2f)" % mount.rig._look_yaw)
+	HiddenStashes.found_map()["test_nose"] = true
+	await create_timer(0.8).timeout
+	_check(not mount.rig.scent, "found: it thinks no more of it")
+	HiddenStashes.found_map().erase("test_nose")
+	secrets.stashes = kept
+	nose.queue_free()
+	var arm: Node3D = p.look.get_slot("shoulder_r")
+	mount._unhandled_input(ev)
+	await create_timer(1.2).timeout
+	_check(mount.rig._pat > 0.0 and mount.rig._pat_w > 0.9 and arm.rotation.x > 0.8, "beside it, the same key strokes its neck (arm %.2f)" % arm.rotation.x)
+	await create_timer(3.0).timeout
+	_check(mount.rig._pat_w < 0.1 and arm.rotation.x < 0.7, "and the arm comes down again (%.2f)" % arm.rotation.x)
 
 	# --- flying ---------------------------------------------------------------------------
 	mount = await _swap_mount(scene, mount, "griffin")

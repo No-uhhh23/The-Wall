@@ -11,10 +11,8 @@ extends Node3D
 ## the front glass; a round lens is drawn over it. Over the cliff the vista puts
 ## out its trees and far sights while someone looks (CliffVista.set_lens).
 
-## OFF until proven on a real graphics card: tests/cliff_edge_shots.gd hung on
-## one about where the lens opens (Dec 22, cause unknown). Off = the spyglasses
-## stand there, but nobody is offered a look. The tests switch it on themselves.
-static var usable := false
+## false = the spyglasses stand there, but nobody is offered a look.
+static var usable := true
 
 const GROUP := "spyglass_spots"
 const PIVOT := 1.46                  # height of the joint
@@ -45,11 +43,14 @@ var _yaw := 0.0                      # degrees, + = right
 var _pitch := 0.0
 var _zoom := START_ZOOM
 var _zoom_want := START_ZOOM
+var _lead := Vector2.ZERO           # degrees still to turn: brass has some weight
+var _clicked := 0                    # the last ring the tubes slid past
 var _back_to: Camera3D
 var _held: Array = []                # [node, process_mode]
 var _hidden: Array = []              # canvas layers
 var _vista: CliffVista
 var _found := {}
+var _faced := false                   # has turned to the open side of its yard
 
 
 static func register(hosts: Node, tree: SceneTree) -> void:
@@ -174,23 +175,36 @@ func look() -> void:
 	add_child(_cam)
 	ArtStyle.add_post(_cam)
 	_hold(true)
+	if not _view.has("still") and not _faced:
+		_faced = true
+		_yaw = _open_way()
 	_place(0.0)
 	_cam.make_current()
 	if _vista:
 		_vista.set_lens(true)
 	_lens.visible = true
+	_iris(0.0)
 	set_process(true)
 	set_process_input(true)
 	UiSfx.play("open")
-	await get_tree().process_frame
-	await _fade(0.0)
+	# The card may need a moment for what it has never drawn: stay dark till the
+	# picture is there, then open the eye.
+	for i in 4:
+		await get_tree().process_frame
+	if not is_inside_tree():
+		return
+	_shade.color.a = 0.0
+	create_tween().tween_method(_iris, 0.0, 1.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	while is_open and is_inside_tree():
 		await get_tree().process_frame
 	if not is_inside_tree():
 		return
 	set_process(false)
 	UiSfx.play("close")
-	await _fade(1.0)
+	var shut := create_tween()
+	shut.tween_method(_iris, 1.0, 0.0, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	await shut.finished
+	_shade.color.a = 1.0
 	_put_back()
 	await _fade(0.0)
 	if is_instance_valid(_layer):
@@ -273,11 +287,22 @@ func _draw_out(by: float) -> void:
 	_zoom_want = clampf(_zoom_want * by, ZOOM.x, ZOOM.y)
 
 
+## The eye opens (0 shut, 1 open).
+func _iris(k: float) -> void:
+	if is_instance_valid(_lens):
+		(_lens.material as ShaderMaterial).set_shader_parameter("iris", k)
+
+
 func _turn(d: Vector2) -> void:
-	var inv := -1.0 if GameSettings.get_value("invert_y") else 1.0
+	_lead += Vector2(d.x, d.y * (-1.0 if GameSettings.get_value("invert_y") else 1.0))
+
+
+func _follow(delta: float) -> void:
+	var d := _lead * (1.0 - exp(-22.0 * delta))
+	_lead -= d
 	_yaw += d.x
 	_yaw = wrapf(_yaw, -180.0, 180.0) if _view.side >= 180.0 else clampf(_yaw, -_view.side, _view.side)
-	_pitch = clampf(_pitch - d.y * inv, _view.down, _view.up)
+	_pitch = clampf(_pitch - d.y, _view.down, _view.up)
 
 
 func _process(delta: float) -> void:
@@ -286,7 +311,16 @@ func _process(delta: float) -> void:
 		_turn(stick * delta * _cam.fov * 1.1)
 	if InputMap.has_action("move_forward"):
 		_draw_out(exp((Input.get_action_strength("move_forward") - Input.get_action_strength("move_back")) * delta * 1.2))
+	_follow(delta)
 	_place(delta)
+	# Out of focus while the tubes slide, sharp again as they settle; a soft
+	# click at every ring they pass.
+	var slide := absf(log(_zoom_want / _zoom))
+	(_lens.material as ShaderMaterial).set_shader_parameter("blur", clampf(slide * 2.2 - 0.05, 0.0, 1.0))
+	var ring := roundi(log(_zoom / ZOOM.x) / log(1.18))
+	if ring != _clicked:
+		_clicked = ring
+		UiSfx.play("hover", 0.55 + 0.035 * ring)
 	_name_what_shows()
 
 
@@ -303,6 +337,39 @@ func _place(delta: float) -> void:
 	# over the edge the eye stays put, so the cliff's own lip never swings into view
 	var out := Vector3.BACK if _view.has("still") else Basis(Vector3.UP, -deg_to_rad(_yaw)) * Vector3.BACK
 	_cam.transform = Transform3D(look_at, Vector3(0, PIVOT + 0.1, 0) + out * float(_view.ahead))
+	if not _view.has("still"):
+		# Grass and leaves right before the glass would fill the picture: leave
+		# out what is nearer than half the way to the first solid thing.
+		var free := 14.0
+		for c: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var side := c * tan(deg_to_rad(_cam.fov * 0.5)) * Vector2(1.6, 1.0)
+			free = minf(free, _reach(_cam.global_position, _cam.global_basis * Vector3(side.x, side.y, -1.0), 14.0))
+		_cam.near = clampf(free * 0.5, 0.1, 7.0)
+
+
+## How far one sees from a point before something solid stands in the way.
+func _reach(from: Vector3, dir: Vector3, most: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir.normalized() * most)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return from.distance_to(hit.position) if hit else most
+
+
+## The side with the longest view, so a glass in a yard does not open on a wall.
+## The way it was set down wins when that is nearly as good.
+func _open_way() -> float:
+	var best := float(_view.start.x)
+	var most := -1.0
+	for k in 24:
+		var yaw := wrapf(float(_view.start.x) + k * 15.0, -180.0, 180.0)
+		var sum := 0.0
+		for off: Vector2 in [Vector2(0, 0), Vector2(-9, 0), Vector2(9, 0), Vector2(0, -5), Vector2(0, 7)]:
+			var out := Basis(Vector3.UP, -deg_to_rad(yaw + off.x)) * Basis(Vector3.RIGHT, -deg_to_rad(_pitch + off.y)) * Vector3.BACK
+			sum += _reach(global_transform * (Vector3(0, PIVOT + 0.1, 0) + Basis(Vector3.UP, -deg_to_rad(yaw)) * Vector3.BACK * float(_view.ahead)), global_basis * out, 160.0)
+		sum -= absf(wrapf(yaw - float(_view.start.x), -180.0, 180.0)) * 0.5
+		if sum > most:
+			most = sum
+			best = yaw
+	return best
 
 
 ## The land's name, or what the glass has found.
@@ -323,7 +390,9 @@ func _name_what_shows() -> void:
 					seen = true
 	if seen and not _found.has(text):
 		_found[text] = true
-		UiSfx.play("open")
+		UiSfx.play("equip", 0.8)
+		if Input.get_connected_joypads().size() > 0:
+			Input.start_joy_vibration(Input.get_connected_joypads()[0], 0.15, 0.3, 0.18)
 	_caption.text = text
 	_caption.modulate = Color(1.0, 0.88, 0.6) if seen else Color(0.93, 0.89, 0.8)
 	(_lens.material as ShaderMaterial).set_shader_parameter("zoom", inverse_lerp(ZOOM.x, ZOOM.y, _zoom))
@@ -346,7 +415,7 @@ func _open_layer() -> void:
 	_layer.add_child(_lens)
 	_caption = _label(30, -92.0)
 	_hint = _label(18, -44.0)
-	_hint.text = "Mouse  look around      Wheel or W / S  zoom      E  step away"
+	Controls.say(_hint, "{look}  look around      {zoom}  zoom      {interact}  step away")
 	_hint.modulate = Color(0.85, 0.8, 0.7, 0.75)
 	_shade = ColorRect.new()
 	_shade.color = Color(0, 0, 0, 0)

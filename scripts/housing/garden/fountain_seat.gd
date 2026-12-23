@@ -148,7 +148,7 @@ func sit(a: float) -> void:
 func _stand() -> void:
 	seated = false
 	set_process_input(false)
-	_hint.text = ""
+	Controls.say(_hint, "")
 	_clock.text = ""
 	VrmFace.set_mood(player, "")
 	var ctl := player.get_node_or_null("PlayerController")
@@ -394,7 +394,7 @@ func _open_display() -> void:
 
 
 func _say_keys() -> void:
-	_hint.text = "Mouse  look around      Hold jump  let the hours pass      E  stand up"
+	Controls.say(_hint, "{look}  look around      Hold {jump}  let the hours pass      {interact}  stand up")
 	_hint.modulate = Color(0.95, 0.91, 0.82, 0.0)
 	var tw := _hint.create_tween()
 	tw.tween_property(_hint, "modulate:a", 0.85, 1.2)

@@ -18,6 +18,7 @@ render_mode cull_back, depth_draw_opaque;
 
 group_uniforms surface;
 // Drift from monster to monster; the paint itself is in the mesh.
+uniform vec4 sheen : source_color = vec4(0.0);      // a black coat (a = 1): deeper than any other, and this colour where it turns away
 uniform vec4 base_color : source_color = vec4(1.0);
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
@@ -188,7 +189,9 @@ void fragment() {
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 
-	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.085);
+	// Paint as black as this is a pupil or the inside of a mouth: it stays black.
+	float pupil = 1.0 - smoothstep(0.0013, 0.0022, max(COLOR.r, max(COLOR.g, COLOR.b)));
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, mix(mix(0.085, 0.030, sheen.a), 0.006, pupil));
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
 	c *= mix(0.42, 1.0, v_face.x);
@@ -246,6 +249,7 @@ void fragment() {
 	// A breath of light along the edge of dark hides. Lost in daylight; at night
 	// it is what tells a black hound from black grass.
 	emit += vec3(0.62, 0.78, 1.0) * mix(0.05, 0.14, night_amount) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * exp(-9.0 * max(dot(COLOR.rgb * base_color.rgb, vec3(0.3, 0.6, 0.1)), 0.0));
+	emit += sheen.rgb * sheen.a * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.8) * (0.55 + 0.45 * s.x);
 	emit += moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
 	emit += flare_color.rgb * flare * 0.45 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	ALBEDO = clamp(c, 0.0, 1.0);

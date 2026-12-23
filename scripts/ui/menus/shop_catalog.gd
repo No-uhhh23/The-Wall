@@ -417,6 +417,8 @@ static func note_bought(shop: Dictionary, id: StringName, n: int) -> void:
 	t.bought[shop.id] = b
 
 
+const BUYBACK_KINDS := 40      # a whole pack sold at one press can all come back
+
 static func note_sold(shop: Dictionary, id: StringName, n: int, price: int) -> void:
 	var t := _today()
 	var list: Array = t.sold.get(shop.id, [])
@@ -426,7 +428,7 @@ static func note_sold(shop: Dictionary, id: StringName, n: int, price: int) -> v
 			t.sold[shop.id] = list
 			return
 	list.push_front({"id": String(id), "count": n, "price": price})
-	t.sold[shop.id] = list.slice(0, 12)
+	t.sold[shop.id] = list.slice(0, BUYBACK_KINDS)
 
 
 static func take_buyback(shop: Dictionary, index: int, n: int) -> void:
@@ -487,6 +489,8 @@ static func sell(shop: Dictionary, bag_index: int, n := 1) -> String:
 		return "Nothing to sell."
 	var id: StringName = PlayerData.bag[bag_index].id
 	var it := PlayerData.item(id)
+	if PlayerData.is_favorite(id):
+		return PlayerData.favorite_error(id)
 	var price := sell_price(shop, it)
 	if price <= 0:
 		return "%s doesn't deal in that." % shop.keeper
@@ -505,6 +509,31 @@ static func sell(shop: Dictionary, bag_index: int, n := 1) -> String:
 		_journey_event(&"sold_loot")
 	_after_trade()
 	return ""
+
+
+## The loot this merchant would take off your hands, as [{id, count, gold}]. Leaves
+## what Journey.sellable() leaves: maps, and parts your smith and tailor need.
+static func loot_for(shop: Dictionary) -> Array:
+	var j := _journey()
+	var out := []
+	for e: Dictionary in j.sellable() if j else []:
+		var price := sell_price(shop, PlayerData.item(StringName(str(e.id))))
+		if price > 0:
+			out.append({"id": StringName(str(e.id)), "count": int(e.count), "gold": price * int(e.count)})
+	return out
+
+
+## Sells all of that. Returns [things sold, gold earned].
+static func sell_loot(shop: Dictionary) -> Array:
+	var n := 0
+	var before := PlayerData.gold
+	for e in loot_for(shop):
+		for i in PlayerData.bag.size():
+			if PlayerData.bag[i].id == e.id:
+				if sell(shop, i, e.count) == "":
+					n += e.count
+				break
+	return [n, PlayerData.gold - before]
 
 
 static func _remove_at(bag_index: int, n: int) -> bool:

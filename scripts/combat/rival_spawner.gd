@@ -196,6 +196,8 @@ func _find_ground() -> Vector3:
 		var xz := player.global_position + Vector3(cos(a) * d, 0, sin(a) * d)
 		var q := PhysicsRayQueryParameters3D.create(xz + Vector3(0, 400, 0), xz + Vector3(0, -400, 0))
 		var hit := space.intersect_ray(q)
+		if not hit.is_empty() and Adventurer.Ways.has_land() and absf(hit.position.y - float(Adventurer.Ways.height.call(xz.x, xz.z))) > 1.0:
+			continue      # a roof, a tower top, a tree
 		if not hit.is_empty() and hit.normal.y > 0.75 and absf(hit.position.y - player.global_position.y) < 40.0:
 			return hit.position
 	return Vector3.INF

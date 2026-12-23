@@ -25,7 +25,7 @@ func build() -> void:
 	disc.visibility_range_end = 120.0
 	add_child(disc)
 	_stone = MeshInstance3D.new()
-	_stone.mesh = BeyondRocks.boulder(11 + turn_of, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], BeyondRocks.material("boulder"))
+	_stone.mesh = await cut_rock(11 + turn_of, BeyondRocks.CUTS[int(BeyondWorldGen.KIN[biome])][0], BeyondRocks.material("boulder"))
 	_stone.scale = Vector3.ONE * 0.085
 	_stone.visible = false
 	add_child(_stone)

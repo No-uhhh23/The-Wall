@@ -240,6 +240,45 @@ const MOBS := {
 		],
 		"loot": [["ember_shard", 0.8], ["imp_horn", 0.3]],
 	},
+	# Carries what it stole from everybody else, and runs (filch.gd steers it,
+	# filch_visits.gd brings it now and then). Never fights.
+	&"filch": {
+		"name": "Filch", "plan": "biped", "biomes": [], "size": 0.72, "model": "cinder_imp",
+		"tint": Color(1.35, 2.1, 1.45), "doused": true,
+		"death_fx": "dust",
+		"health": 60.0, "walk": 2.6, "run": 8.3, "aggro": 0.0, "leash": 400.0,
+		"temperament": "passive", "poise": 30.0, "pack": [1, 1], "weight": 0.0,
+		"colors": {"skin": Color(0.26, 0.2, 0.15), "belly": Color(0.42, 0.33, 0.24),
+			"detail": Color(0.5, 0.4, 0.24), "eye": Color(1.0, 0.8, 0.3)},
+		"shape": {"torso": Vector3(0.26, 0.26, 0.22), "leg_len": 0.42, "leg_r": 0.07,
+			"arm_len": 0.55, "arm_r": 0.06, "fist": 0.08, "head": 0.24, "hunch": 0.1},
+		"features": ["horns_small", "tail"],
+		"attacks": [
+			{"id": "scrabble", "anim": "swipe", "damage": 0.0, "range": 0.1, "cooldown": 9.0},
+		],
+		"loot": [],
+	},
+	# Now and then a chest beyond the Wall is one of these (loot_cache.gd wakes it).
+	# Its body: mimic_body.gd. No biome: none ever roams.
+	&"mimic": {
+		"name": "Mimic", "plan": "blob", "own_body": "res://scripts/mobs/mimic_body.gd", "biomes": [], "size": 1.0,
+		"death_fx": "dust", "deaths": ["burst"],
+		"health": 95.0, "walk": 2.0, "run": 5.2, "aggro": 3.4, "leash": 26.0,
+		"temperament": "aggressive", "poise": 24.0, "pack": [1, 1], "weight": 0.0,
+		"colors": {"skin": Color(0.24, 0.115, 0.12), "belly": Color(0.42, 0.10, 0.13),
+			"detail": Color(0.86, 0.78, 0.60), "eye": Color(1.0, 0.66, 0.18)},
+		"shape": {"radius": 0.52},
+		"features": [],
+		"attacks": [
+			{"id": "bite", "anim": "bite", "damage": 15.0, "range": 1.9, "lunge": 1.0, "windup": 0.55,
+				"strike": 0.14, "hold": 0.3, "recover": 0.5, "cooldown": 1.7, "type": &"pierce", "knockback": 3.0},
+			{"id": "lash", "anim": "lash", "damage": 9.0, "range": 3.8, "min_range": 2.2, "arc": 40.0, "windup": 0.6,
+				"strike": 0.12, "hold": 0.14, "recover": 0.5, "cooldown": 3.4, "type": &"blunt", "knockback": 5.0},
+			{"id": "slam", "anim": "slam", "kind": "slam", "damage": 14.0, "radius": 2.3, "offset": 0.8, "windup": 0.7,
+				"strike": 0.45, "lunge": 1.6, "cooldown": 6.0, "type": &"blunt", "knockback": 6.0, "weight": 0.6},
+		],
+		"loot": [],
+	},
 	# Only in Candlewake's last night (scripts/quests/towns/candlewake_tale.gd):
 	# no biome, so none ever roams.
 	&"snuffling": {
@@ -1327,9 +1366,9 @@ const MOBS := {
 		"health": 2500.0, "walk": 2.0, "run": 9.0, "aggro": 28.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 340.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.55, 0.30, 0.17), "belly": Color(0.78, 0.60, 0.40),
-			"detail": Color(0.20, 0.13, 0.11), "eye": Color(0.85, 0.52, 0.10), "glow": Color(0.75, 0.90, 0.25)},
-		"shape": {"body": Vector3(0.30, 0.33, 0.72), "leg_len": 0.62, "leg_r": 0.088,
-			"neck": 0.36, "head": Vector3(0.19, 0.185, 0.21), "snout": 0.15, "tail": 1.45},
+			"detail": Color(0.20, 0.13, 0.11), "eye": Color(0.85, 0.52, 0.10), "glow": Color(0.75, 0.90, 0.25), "sheen": Color(0.30, 0.05, 0.02, 0.7)},
+		"shape": {"body": Vector3(0.255, 0.295, 0.76), "leg_len": 0.74, "leg_r": 0.076,
+			"neck": 0.38, "head": Vector3(0.18, 0.172, 0.20), "snout": 0.125, "tail": 1.65},
 		"features": ["wings"],
 		"attacks": [
 			{"id": "swipe", "combo": "bite", "combo_chance": 0.45, "anim": "bite", "damage": 26.0, "range": 4.4, "lunge": 2.2,
@@ -1351,7 +1390,7 @@ const MOBS := {
 		"health": 2300.0, "walk": 2.0, "run": 9.5, "aggro": 20.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 360.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.60, 0.58, 0.56), "belly": Color(0.84, 0.85, 0.87),
-			"detail": Color(0.33, 0.28, 0.25), "eye": Color(0.16, 0.50, 0.78), "glow": Color(0.55, 0.85, 1.0)},
+			"detail": Color(0.33, 0.28, 0.25), "eye": Color(0.45, 0.80, 1.0), "glow": Color(0.55, 0.85, 1.0), "sheen": Color(0.14, 0.20, 0.28, 0.6)},
 		"shape": {"body": Vector3(0.31, 0.36, 0.74), "leg_len": 0.88, "leg_r": 0.070,
 			"neck": 0.62, "head": Vector3(0.115, 0.135, 0.20), "snout": 0.27, "tail": 0.22},
 		"features": [],
@@ -1373,9 +1412,9 @@ const MOBS := {
 		"health": 2200.0, "walk": 1.9, "run": 10.5, "aggro": 24.0, "leash": 80.0,
 		"temperament": "territorial", "poise": 300.0, "pack": [1, 1], "weight": 0.0,
 		"colors": {"skin": Color(0.105, 0.10, 0.135), "belly": Color(0.17, 0.16, 0.21),
-			"detail": Color(0.60, 0.62, 0.72), "eye": Color(0.62, 0.72, 0.10), "glow": Color(0.62, 0.72, 0.95)},
-		"shape": {"body": Vector3(0.25, 0.28, 0.76), "leg_len": 0.60, "leg_r": 0.074,
-			"neck": 0.36, "head": Vector3(0.155, 0.150, 0.175), "snout": 0.115, "tail": 1.35},
+			"detail": Color(0.60, 0.62, 0.72), "eye": Color(0.95, 0.80, 0.42), "glow": Color(0.72, 0.78, 1.0), "sheen": Color(0.20, 0.13, 0.42)},
+		"shape": {"body": Vector3(0.205, 0.245, 0.80), "leg_len": 0.74, "leg_r": 0.060,
+			"neck": 0.42, "head": Vector3(0.150, 0.138, 0.165), "snout": 0.088, "tail": 1.75},
 		"features": [],
 		"attacks": [
 			{"id": "swipe", "combo": "bite", "combo_chance": 0.5, "anim": "bite", "damage": 24.0, "range": 3.8, "lunge": 2.6,

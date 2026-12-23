@@ -15,7 +15,6 @@ const FINDS := [
 
 var _satchels: Array = []
 var _player: Node3D
-var _msg: Label
 
 
 func _ready() -> void:
@@ -51,20 +50,6 @@ func _spawn() -> void:
 		if hit.is_empty():
 			continue
 		_make_satchel(hit["position"], finds[k])
-	_msg = Label.new()
-	_msg.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_msg.offset_left = -400
-	_msg.offset_right = 400
-	_msg.offset_top = 130
-	_msg.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_msg.add_theme_font_size_override("font_size", 22)
-	_msg.add_theme_color_override("font_color", Color(1, 0.86, 0.5))
-	_msg.add_theme_constant_override("outline_size", 8)
-	_msg.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03, 0.85))
-	var layer := CanvasLayer.new()
-	layer.layer = 15
-	add_child(layer)
-	layer.add_child(_msg)
 	_flash("Lost satchels glint nearby. Someone didn't make it home.")
 
 
@@ -109,8 +94,7 @@ func _process(_delta: float) -> void:
 		n.rotation.y += _delta * 0.8
 		if n.global_position.distance_to(_player.global_position) < 2.0:
 			Journey.add_loot(it["id"], it["count"])
-			var info := PlayerData.item(it["id"])
-			_flash("Found: %s%s  (worth about %d gold)" % [info.name, "" if it["count"] == 1 else " x%d" % it["count"], info.value * it["count"]])
+			LootFeed.took([it])
 			n.queue_free()
 			_satchels.remove_at(i)
 			if _satchels.is_empty():
@@ -119,9 +103,4 @@ func _process(_delta: float) -> void:
 
 
 func _flash(text: String) -> void:
-	if _msg == null:
-		return
-	_msg.text = text
-	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(_msg) and _msg.text == text:
-		_msg.text = ""
+	Notices.tell(text)

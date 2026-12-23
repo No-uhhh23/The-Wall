@@ -67,7 +67,7 @@ static func surface(b: Node3D, patches: Variant = null) -> String:
 		q.exclude = [(b as CollisionObject3D).get_rid()]
 	var hit := b.get_world_3d().direct_space_state.intersect_ray(q)
 	var p: Vector3 = hit.get("position", at)
-	for n: Node3D in (b.get_tree().get_nodes_in_group(PATCHES) if patches == null else patches):
+	for n: Variant in (b.get_tree().get_nodes_in_group(PATCHES) if patches == null else patches):      # one may be gone since they were gathered
 		if is_instance_valid(n) and n.is_inside_tree() and _lies_on(n, p):
 			return String(n.get_meta(META))
 	var scene := b.get_tree().current_scene

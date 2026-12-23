@@ -31,6 +31,17 @@ var settle_from := 2.5
 ## Its save key, for a chest that rides on something that moves (its place would not do).
 var saved_as := ""
 
+## It may turn out to have teeth (mimic_body.gd). Never the reward of a puzzle or a
+## hidden place, never near the first gate.
+var may_bite := false
+const BITES := 13                  # one in so many, others tomorrow
+const WAKES := 2.9                 # metres
+const TELL := 4.0                  # s: how often it can't quite keep its lid still
+const Mimic := preload("res://scripts/mobs/mimic_body.gd")
+var teeth: RefCounted              # it has: what will grow out of it
+var _tell_t := 1.5
+var _measures := {}
+
 var opened := false
 var _lid: Node3D
 var _glow: OmniLight3D
@@ -81,7 +92,7 @@ static func attach(beyond: Node) -> void:
 			var at := bs + off
 			if gen:
 				at.y = float(gen.height_at(at.x, at.z)) if absf(at.y - float(gen.height_at(at.x, at.z))) < 3.0 else at.y
-			spawn(beyond, at, th, 3, (root as Node3D).rotation.y + PI)
+			spawn(beyond, at, th, 3, (root as Node3D).rotation.y + PI).may_bite = true
 			if not await _one_at_a_time(beyond):
 				return
 	await populate(beyond)
@@ -114,7 +125,7 @@ static func populate(scene: Node) -> void:
 			th = LootTables.theme_of_region(LootTables.region_at(spot))
 		spawn(spot.get_parent() if spot.get_parent() else scene, p, th, int(spot.get_meta("loot_tier", 2)),
 				float(spot.get_meta("loot_yaw", (spot as Node3D).global_rotation.y)), bool(spot.get_meta("loot_hidden_model", false)),
-				str(spot.get_meta("loot_kind", "")))
+				str(spot.get_meta("loot_kind", ""))).may_bite = true
 		if not await _one_at_a_time(scene):
 			return
 
@@ -142,6 +153,10 @@ func _watch() -> void:
 		return
 	await get_tree().create_timer(randf() * 0.25, false).timeout   # spread the chests over the quarter second
 	while is_inside_tree() and not opened:
+		if may_bite and not _measures.is_empty():
+			await _teethe()
+			if not is_inside_tree():
+				return
 		_check()
 		await get_tree().create_timer(0.25, false).timeout
 
@@ -225,9 +240,87 @@ func _hang(space: PhysicsDirectSpaceState3D, y: float) -> Vector3:
 
 func _check() -> void:
 	for p in get_tree().get_nodes_in_group("players"):
-		if p is Node3D and (p as Node3D).global_position.distance_to(global_position) < OPEN_RANGE and Combat.is_local_player(p):
+		if not p is Node3D or not Combat.is_local_player(p):
+			continue
+		var d := (p as Node3D).global_position.distance_to(global_position)
+		if teeth:
+			_tell_t -= 0.25
+			if d < WAKES:
+				wake(p)
+			elif d < 16.0 and _tell_t <= 0.0:
+				_tell_t = TELL * randf_range(0.8, 1.5)
+				_stir()
+			return
+		if d < OPEN_RANGE:
 			open()
 			return
+
+
+# --- one that bites ---------------------------------------------------------------
+
+## Is this one of today's? The same answer all day.
+func _has_teeth() -> bool:
+	if not may_bite or opened or hidden_model or not kind in Mimic.KINDS or not tier in [2, 3]:
+		return false
+	return EconomyBalance.zone_t(Vector2(global_position.x, global_position.z)) > 0.1 and absi(hash([save_key(), _today()])) % BITES == 0
+
+
+## Once, soon after it was put there: if it is one of them, its insides are made
+## ready on a worker, so that waking it costs nothing.
+func _teethe() -> void:
+	var yes := _has_teeth()
+	may_bite = false
+	if not yes:
+		return
+	var inside: RefCounted = Mimic.new()
+	var shape := _measures
+	Pace.build_in_play()
+	await Pace.on_worker(func() -> void: inside.prepare(shape), "chest: teeth")
+	Pace.built_in_play()
+	if is_inside_tree() and not opened:
+		teeth = inside
+
+
+## The lid lifts a finger's width and settles again. Look closely and you know.
+func _stir() -> void:
+	var tw := create_tween()
+	tw.tween_property(_lid, "rotation:x", -0.075, 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_lid, "rotation:x", -0.055, 0.45)
+	tw.tween_property(_lid, "rotation:x", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+
+
+## Up it gets, box and all, with better things in it than a chest would have.
+func wake(who: Node3D) -> Mob:
+	if opened or teeth == null:
+		return null
+	opened = true
+	_mark_opened()
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var m := Mob.create(&"mimic", EconomyBalance.mob_level(EconomyBalance.zone_t(Vector2(global_position.x, global_position.z)), -1))
+	for e in LootTables.roll_cache(theme, tier + 1, rng):
+		m.holds.append({"id": String(e.id), "count": int(e.count)})
+	m.holds_gold = LootTables.cache_gold(tier + 1, rng)
+	m.stay_put = true
+	_lid.rotation.x = 0.0
+	teeth.wear(self, _lid)
+	m.wears = teeth
+	teeth = null
+	_lid = null
+	m.position = position
+	m.rotation.y = rotation.y + PI       # a chest looks along +Z, a monster along -Z
+	m.home = global_position
+	get_parent().add_child(m)
+	var creak := AudioStreamPlayer3D.new()
+	creak.stream = load("res://audio/foley/coins/lid_0.ogg")
+	creak.bus = preload("res://scripts/polish/foley.gd").bus()
+	creak.unit_size = 5.0
+	creak.max_distance = 40.0
+	creak.finished.connect(creak.queue_free)
+	m.add_child(creak)
+	creak.play()
+	m.startle_at(who, 0.85)
+	return m
 
 
 ## Opens the lid and drops the contents as a LootBag. Returns the bag.
@@ -299,6 +392,7 @@ func _build() -> void:
 	_lid_rest = _lid.position
 	_open_rot = float(info.open)
 	_slide = info.slide
+	_measures = {"hinge": info.hinge, "size": info.size}
 	if opened:          # emptied earlier today, or opened while the chest was still being made
 		_lid.rotation.x = _open_rot
 		_lid.position = _lid_rest + _slide

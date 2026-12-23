@@ -65,8 +65,8 @@ const TIPS := [
 	"Killed and looted beyond the Wall? Challenge your killer to a duel. Win, and your things come home.",
 	"The arch you arrive by always leads straight back to the outpost. Other arches stay sealed until you beat their wardens.",
 	"Loot only counts once you carry it home alive.",
-	"Press R for a quick heal. A full pack of tonics is worth more than a sharper sword.",
-	"Press T to mark a spot on your compass, so you can find your way back to it.",
+	"Press {quick_heal} for a quick heal. A full pack of tonics is worth more than a sharper sword.",
+	"Press {mark_spot} to mark a spot on your compass, so you can find your way back to it.",
 	"Leave what you can't afford to lose in the Stash House before you head through the Wall.",
 	"A bed at the inn costs a little gold, and sleeping carries you through to morning.",
 	"Merchants restock every morning. Come back tomorrow if the shelf is bare.",
@@ -662,7 +662,7 @@ func _build(path: String, info: Dictionary) -> void:
 	_lore_label.custom_minimum_size.x = 900 * s
 	left.add_child(_lore_label)
 
-	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, TIPS[randi() % TIPS.size()])
+	_tip_label = _label("body", 19 * s, TitleTheme.IVORY_DIM, Controls.fill(TIPS[randi() % TIPS.size()]))
 	_tip_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tip_label.anchor_left = 1

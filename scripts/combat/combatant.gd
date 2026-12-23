@@ -511,7 +511,7 @@ func _start_cast(heavy_: bool) -> void:
 	_buffer = ""
 	if mana < cost:
 		if Combat.is_local_player(body):
-			Combat.events.notice.emit("Not enough mana.")
+			Notices.quick("Not enough mana.")
 		return
 	mana -= cost
 	_begin_move(move, State.CAST)
@@ -1248,6 +1248,15 @@ func _set_pose(p: Dictionary, rate: float) -> void:
 	var d := _driver()
 	if d:
 		d.set_pose(p, rate)
+
+
+## Something the hands do outside a fight (stroking an animal). A fight, a
+## guard or another pose takes over at once.
+func gesture(p: Dictionary, seconds: float, rate := 7.0) -> void:
+	if state != State.IDLE:
+		return
+	_set_pose(p, rate)
+	_pulling_until = Combat.now_msec() + int(seconds * 1000.0)
 
 
 func _driver() -> PoseDriver:

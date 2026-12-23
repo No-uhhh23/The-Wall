@@ -219,6 +219,8 @@ func sellable() -> Array:
 		for id in sewing:
 			keep[id] = int(keep.get(id, 0)) + int(sewing[id])
 	for e in PlayerData.bag:
+		if PlayerData.is_favorite(StringName(str(e.id))):
+			continue
 		var it := PlayerData.item(e.id)
 		if SaveGame.intro_done and TreasureMaps.is_map(StringName(str(e.id))):
 			continue      # an X on the map is worth more than its price; sell those by hand

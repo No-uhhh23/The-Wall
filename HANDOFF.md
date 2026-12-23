@@ -305,7 +305,10 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
   Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
   moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
-  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`, `--castles`, `--towns`).
+  Inside castles and the three towns beyond they follow a baked map of every floor, door and stair (`scripts/world/castle_ways.res`,
+  about 8-12,000 spots each, unpacked on a worker when first needed). AFTER CHANGING A CASTLE OR SUCH A TOWN run `tests/bake_castle_ways.gd -- --no-mobs` (headless, 1-2 min) or they walk by the old
+  one. A companion drops a foe there is no way to (behind a wall) for 20 s and comes back.
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -411,6 +414,22 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Hats and hair**: below a hat's brim long hair is drawn in to the head by the vertex shader (`under_hat()` in `vrm_bald.gdshaderinc`, height set by `VrmBody`).
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
+
+## Made ahead, not on the spot (Dec 23)
+- Attack markers (`mob_telegraphs.gd`): all shapes and colours are painted on a worker when the player arrives. Never call
+  `get_image()` on a texture in play, it waits for the graphics card; the picture is in the texture's "img" meta.
+- Trees and low plants near you (`plant_mesh.gd` `prepare`): modelled one after the other on a worker once a field stands.
+- Wonders: use `await cut_rock(...)`, `await shell_of(mesh)` and `solid(...)`; collision goes in parts of 3,000 triangles.
+- `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
+  card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
+
+## One of every kind of material stays alive (Dec 23)
+Godot throws the shader of a StandardMaterial3D or ParticleProcessMaterial away with the last material that uses it, so an effect
+that comes and goes was compiled again each time (cloud: spark 38 ms, puff 450 ms; 3 to 6 ms with one kept).
+`scripts/essentials/kept_looks.gd` keeps one of each kind; FirstLook shows it everything new. It also makes the five kinds of world
+text ready behind a loading screen: a Label3D with a new mix of shaded / double sided / no depth test / fixed size / billboard
+belongs in its TEXTS list. `--kept-looks-debug` prints every kind that comes, and whether the last one had gone.
+Measure with a renderer: tests/kept_looks_test.gd.
 
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
@@ -2311,6 +2330,28 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## One place for passing words, real keys, loot at the side (Dec 23)
+
+- **`Notices`** (`scripts/ui/notices.gd`, made by Essentials) is the only thing that shows passing words. Three rows low in the middle: short notices, spoken lines, the key prompt. Don't add a label of your own; call
+  - `Notices.tell(text, seconds, title, sound)`: news, one at a time, in turn (deeds and companions' news come here too),
+  - `Notices.quick(text)`: the answer to a key press ("Not enough mana."), now or never,
+  - `Notices.say(who, text)`: story lines, never dropped; `Notices.shout(who, text)`: what people call out, waits for the story, forgotten after 5 s,
+  - `Notices.ask(self, "interact", "Sit with Tam", rank)`: the prompt; `""` takes it back. The highest rank shows.
+  - The old doors still work and lead there: `Combat.events.notice`, `CombatHud.notice/prompt`, `hosts.toast/subtitle`, `StoryBeyond.toast/thought`, `Secrets.notice`, `PeopleHud.notice/bubble`, `QuestHud.note`, `Mount.toast`.
+  - They wait behind menus, shops and the loading screen. Big titles (`show_center`, banners) are still their own. Tip cards wait until nothing is being said; "The outpost is safe" also waits until the Accord holds.
+- **Keys in text**: never write "E". `Controls.key("interact")` is the key the player bound, or the controller's button while they use one. `Controls.fill("Press {quick_heal}")` for sentences, `Controls.say(label, "{interact}  continue")` for a label that stays up. `call_mount` (H) can be rebound now.
+- **`LootFeed.took(items, gold)`** (`scripts/ui/loot_feed.gd`): icons and names slide in at the right, best first. Used by packs and satchels.
+- **New dot**: `PlayerData.is_new(id)` until `look_at(id)`. By kind of thing, so a second Wraith Ash is no news. Saved as `looked`.
+- **Sell all loot** in shops: `ShopCatalog.loot_for/sell_loot`. Uses `Journey.sellable()`, so maps and the parts of your next upgrade stay. Says so when Quillon pays more. Buy back holds 40 kinds.
+- Tests: `notices_test`, `key_words_test`, `bag_news_test` (headless, seconds), `raid_zone_test` (window).
+
+## Favourites, the green arrow, bars that may fade (Dec 23)
+
+- **Favourites**: F (Y on a controller) in the bag, a shop's "yours" list or the storehouse puts a star on a thing. `PlayerData.is_favorite/toggle_favorite`, by kind of thing, an upgraded weapon stays one, saved as `favorites`. Shops, "Sell all loot", the storehouse, "Store all loot" and DROP leave favourites alone. New ways to sell or store must ask `PlayerData.favorite_error(id)`. Dying, quests, crafting costs and gifts you pick yourself still take them.
+- **Green arrow**: `GearCompare.beats_worn(id)`. Weapons against the best of the same family in any weapon slot (`WeaponBalance` power, 5% better or more), armour by its armour value, anything for an empty place. `ItemGlyph.mark(id)` draws both marks: bag, shop rows, storehouse, picked-up loot.
+- **Fading bars**: setting "Fade health and ability bars when nothing is happening" (`bars_fade`, off at first). `CalmFade`: gone 4 s after you are whole, rested and out of a fight, back at once.
+- Test: `bag_care_test` (headless, seconds).
+
 ## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
 
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
@@ -3346,8 +3387,7 @@ its chest half in the air, and volcanoes that were invisible from below.
 
 This replaces the MobRig bodies described in the Mounts section above.
 - `mount_mesh.gd` (`MountMesh`): swept tubes for the tack and wing bones, feathers, wing membranes, curved horns.
-- Bodies (redone Dec 21, Noah: the mounts "look eggbound"): every mount is now ONE sculpted, skinned mesh in `models/mounts/*.res`. No more capsule trunk with legs stuck on. `tools/sculpt/kirin.py` makes the kirins; `tools/sculpt/beasts.py <wolf|ram|griffin|drake|lizard>` makes the rest from shared limb muscles (`fore`, `hind`, `foot`) on each animal's own joints and trunk rows. Change a shape there, then `bash tools/sculpt/bake.sh wolf 16000` (python with numpy + scipy). Never edit the .res by hand.
-- `mount_rig.gd` (`MountRig`): puts the mesh on a skeleton that follows pivots, adds eyes, halter, saddle, girth, stirrups and wings, and animates. Height, width and saddle fit come from the mesh's `shape.plan` meta. `mount_gait.gd` plants the feet of all upright animals; the lizard walks with `_sprawl()`. Coats: `hide.gdshader` (`marking` = dark back, `striped` = bands, `scaled` = scales); the toon light brightens colours a lot, so pick them dark.
+- Bodies: see "Mounts, third pass" below (Dec 23). The older tube, hide and wing code is gone.
 - Pictures: `tests/mount_shots.gd -- --out=DIR --id=swiftfang,ram --views=side,back,three,front --speeds=0,16 [--rider=1] [--fly=1] [--far=1.4]` (~15 s in the cloud with opengl3).
 - `mount_catalog.gd`: 9 mounts. Hill Pony 120, Wallrunner Courser 380, Stonehorn Ram 900 (surefoot), Ironhoof Destrier 1200 (armoured), Swiftfang wolf 1600 (gallop 25), Cragback Climber 2200 (climb), Starfire Courser 3800 (gallop 30, glowing), Skyreaver Griffin 6000 (fly), Emberwing Drake 9500 (fly, 42 m/s). The old ids pony / courser / ram are kept, so existing saves still work.
 - `mount.gd` abilities, run in `_physics_process` at priority -5 (after PlayerController -10, before the body 0):
@@ -3361,8 +3401,6 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `mount_shop.gd` (`MountShop`): the Stables screen (UiTheme). It has the list of mounts, a SubViewport stage with the selected mount on a turntable, stat bars and Buy / "Take this one". It is in the modal_ui group and holds the player still while open. `MountStable.talk()` opens it. The Stables also has a griffin showpiece by the door when there is room.
 - Test: `tests/mount_test.gd`, 50 checks. They cover every body building, riding, the whistle, flying (take off, +10 m climb, 30 m/s, dive, land), climbing a 40 m test wall, surefoot, the shop screen and the outpost stable.
 - Speeds while riding belong to the mount. Anything that changes the player's own speeds goes through `Adventurer.set_foot_speeds()`, never `walk_speed` / `sprint_speed` directly: in the saddle it waits until they get down. (`SkillRuntime.apply_stats` used to overwrite the gallop on every XP gain, so mounts could not sprint until you remounted.) Test: `tests/mount_sprint_test.gd`, every mount.
-- Wings (`mount_wing.gd`, Dec 21): one skinned mesh per material and wing, every feather and finger its own bone. `pose()` closes them flat on the flank on the ground and spreads them by `fly`. Known leftover: a seated rider's foot pokes a little through the folded wing.
-- Girth: `bake_mount.gd` measures each trunk's outline into the mesh's `girth` meta; re-measure with `bake_mount.gd -- --girth res://models/mounts/x.res`.
 
 ## Menus: less clunky (2026-12-18)
 - **No first-open hitch.** `GameMenu._prewarm()` builds and fills every page, one per frame, right after the scene loads (under the loading curtain). First open of a page went from 90-200 ms to ~10 ms headless. Gear preview models, icons and fonts load then too.
@@ -3752,13 +3790,16 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Night**: merchants close 22:00 to 6:00 (bell on the counter), a watchman walks (`scripts/polish/night_watch.gd`).
 - **Publishing**: `bash tools/publish.sh "what changed"` after a commit.
 
-## Sculpted mounts (Dec 18)
+## Mounts, third pass (Dec 23, the 150)
 
-- The four horses are kirin now (same ids and prices). `tools/sculpt/kirin.py` describes bones, muscles and tendons as soft volumes; `bash tools/sculpt/bake.sh kirin` melts them into one skin with bone weights and LODs (`models/mounts/kirin.res`). Change the animal there, never in the .res. Needs python with numpy and scipy.
-- `MountRig._build_sculpted()` hangs it on a skeleton whose bones follow the same named pivots as the other mounts. `mount_gait.gd` plants each foot and bends the leg to reach it.
-- Coats are colours on masks: `hide.gdshader` (scales, belly, legs, hooves), `mane.gdshader` (hair, antlers).
-- Look at one: `tests/mount_shots.gd -- --out=<dir> --id=courser --views=side,three --speeds=0,5,16`.
-- Ram, wolf, lizard, griffin and drake still use the older tube bodies; they can move to the sculptor one by one.
+- **Steeds** (pony, courser, destrier, starfire, ram, swiftfang, cragback): `tools/sculpt/steeds.py` (class `Steed`; `beasts.py build()` gives the bodies of ram, wolf and lizard). Coat, eyes, hair, saddle, bridle and packs are all in the mesh. `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` -> `models/mounts/<id>.res`. Never change a .res.
+- **Griffin, drake and the four hidden mounts** are monsters' bodies: `tools/sculpt/beasts_mount.py` -> `models/mobs/<id>.res` (as `bake_mobs.sh`), then their saddle and neck rope: `godot --headless --path . --script res://tools/bake_tack.gd -- <ids>` (FIT table: `lift`, `long`, `rope`). Re-bake the saddle after every change to the body.
+- **Reins** (`mount_reins.gd`, `rein.gdshader`): both in one draw, from the bit along the neck's own pivots to the rider's closed fists (`CharacterLook.holds_reins`, `fist(side)`). Where they run is mesh meta `reins`.
+- `mount_gait.gd` walks upright animals, `mount_sprawl.gd` the cragback (a waddle, then a crocodile's bound); the rider goes with its back (`MountRig.carries`, `seat_now`).
+- **Hair** that lies on the body needs a constant `along` (UV2.y) or the wind carries long braids away from the neck: `plait(..., lies=)`.
+- **Paint**: coats darker than about sRGB .05 fall under `mob_hide.gdshader`'s threshold for pupils and mouths and turn pure black in blotches. For a black animal use the catalog colour `sheen` instead (rim colour, alpha = how deep the black).
+- **Cost**: `MountRig._lighten()` sets `lod_bias` 0.5. One mount draws 75,000-165,000 triangles at 5 m and 8,000-70,000 at 40 m, in 3-15 draws. The Hoarking and Aldervane keep their full weight until about 20 m: there is only ever one of each.
+- Look at one: `tests/mount_shots.gd -- --out=<dir> --id=courser --views=side,three --speeds=0,5,16 --rider=1`.
 - Riding: E takes a pack beside you (`Mount._look_for_loot`), and only gets you down when there is nothing to take.
 - Arch courts and tunnels have solid floors (`ShaftGate._mound`, `_tunnel`); `tests/arch_floor_test.gd` drops the player at all 16.
 - The camera rides 0.62 m right of the back (`PlayerController.SIDE`), less beside a wall.
@@ -4019,9 +4060,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
   `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
   `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
   E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
-  SWITCHED OFF (Dec 22): `Spyglass.usable` is false, so there is no E prompt. cliff_edge_shots.gd hung on Noah's RTX 3060 Ti
-  about where the lens opens (4K, FSR 2; not reproduced in the cloud). Turn it on once that test runs through there.
+  `Spyglass.usable = false` switches them off. They were off Dec 22-23: a test stopped for good on Noah's PC as the lens opened. The
+  lens needs new pipelines, and the town's reading then filled the lane they are made in ("The game must never wait for itself").
+  It stays dark until the first pictures are drawn, then opens like an eye; turning has weight (`_lead`), sliding tubes blur and click.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `CliffVista.fine = false` (cliff_vista.gd) brings back the far scenery from before Dec 21 (old shaders kept in
+  `scenes/vista/materials/plain/`, no VistaFront). Look at it with `vista_zoom_shots.gd -- --plain`.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
   The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
@@ -4030,9 +4074,14 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
-  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360.
+  Noah's PC, Dec 23 (3060 Ti, Vulkan, 4K, FSR 2 from half scale): 101 fps bare-eyed over the edge (old land 108, +2.6 ms GPU),
+  90-105 through the lens, 78-80 at the two in town; the lens opens in 0.3 s (2.4 s on a first start).
 - `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
   It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- The two in town turn to the longest open view at the first look (`_open_way`) and leave out what is nearer than half the way
+  to the first solid thing (`near` in `_place`), so grass at the lens never fills the picture.
+- `vista_front` folds each square along its ridge (`_bump`) and evens heights a little (`_soften`): one fixed diagonal made saw teeth.
 - Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
   out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
   power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.
@@ -4367,3 +4416,23 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
   but the engine turns them round by itself (not in a MultiMesh).
 - Found inside out that way and now visible for the first time: the pointed shaft gates' arches (their curve ran past its tip), the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
 - Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.
+
+## Five small things to find (Dec 23, thread "Make the game more fun")
+Picked from what players praise and miss in games like this one: things that surprise you, an animal that is good for something, and proof at home of
+what you did. None costs a frame: a timer while nothing happens, shapes made on a worker, one of each at a time.
+- **Mounts smell hidden chests.** `Mount._sense()` looks every half second for a hidden chest within `SCENT_RANGE` (`HiddenStashes.nearest_hidden`); `MountRig.scent`
+  brings the head and ears round to it. Beside your mount, H strokes its neck (`Mount.stroke`, `Combatant.gesture`) instead of calling it; H can be rebound now.
+- **A coin in the Moonwell.** `scripts/polish/well_wish.gd` (prompt, throw, splash), `well_gifts.gd` (what it does): one coin a day, one small gift for your next
+  crossing (health, breath, feet, purse, eye for loot), now and then the coin comes back. The gift is read in `SkillRuntime._recompute` and starts on arrival beyond.
+- **The Filch.** `scripts/mobs/filch_visits.gd` brings one after 2.5-5 quiet minutes beyond, then every 7-12; never in a fight, near a gate, town or lair, or while flying.
+  `filch.gd` is its brain (`Mob.brain`: `steer()`, `bonus_loot()`, `gold()`): creeps up, runs when seen, loses coins (`filch_coins.gd`), pants, digs in. Caught, its sack is worth
+  a chest. Body: the cinder imp with `"tint"` and `"doused"` in the catalogue, plus hood, scarf and a sack that swings (`_swing`). `-- --no-filch` turns it off.
+- **The mimic.** One in `LootCache.BITES` (13) of the ordinary chests beyond, others each day, never near the first gate, never the reward of a puzzle, a wonder or a hidden place
+  (`may_bite` is set only by `LootCache.attach/populate` and `PlaceFinds`). Its lid stirs every few seconds when you are within 16 m: that is the tell. It holds what a chest one
+  tier better would. `scripts/mobs/mimic_body.gd` is a `MobRig.guest`: a body with shapes and poses of its own, handed over with `Mob.wears`; it takes the chest's own
+  nodes, so waking costs about 3 ms. Left alone it folds up again.
+- **Trophies.** `scripts/housing/trophies.gd` hangs the heads of beaten bosses (`PlayerData.bosses_slain`) round the door inside your own shed (the six latest) or storehouse (all 12), the latest two at half as large again.
+  The four mounts that yield are not among them. Heads are cut from the bodies: **after remaking a boss run** `godot --headless --path . --script res://tests/bake_trophies.gd`.
+- `Mob.holds` / `holds_gold`: what a monster has swallowed or stolen, left with its own loot. `Mob.startle_at(who, s)`: awake and after them at once.
+- Tests: `mimic_test`, `filch_test` (`-- --land` for its visits), `well_wish_test`, `mount_test`, `housing_test`. `mob_test` and `rest_test` finish in 2 minutes with `--fixed-fps 60`.
+- Bigger ideas, written down for Noah and not built: `docs/IDEAS_FUN.md`.

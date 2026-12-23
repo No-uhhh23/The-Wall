@@ -36,13 +36,9 @@ var _pickup_site := ""
 var _busy := false
 var _tick := 0.0
 var _greeted := false
-var _thoughts: Array = []
-var _thinking := false
 
 var _hud: CanvasLayer
 var _tracker: QuestCorner.Part
-var _thought: Label
-var _toast: Label
 var _vision: ColorRect
 var _vision_text: Label
 var _waypoint: Label3D
@@ -553,30 +549,6 @@ func _build_hud() -> void:
 	_vision_text.modulate.a = 0.0
 	_vision.add_child(_vision_text)
 
-	_thought = _label(24, Color(0.92, 0.9, 0.86))
-	_thought.anchor_left = 0.15
-	_thought.anchor_right = 0.85
-	_thought.anchor_top = 1.0
-	_thought.anchor_bottom = 1.0
-	_thought.offset_top = -190
-	_thought.offset_bottom = -130
-	_thought.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_thought.add_theme_constant_override("outline_size", 8)
-	_thought.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	_thought.modulate.a = 0.0
-	_hud.add_child(_thought)
-
-	_toast = _label(22, Color(1, 0.86, 0.5))
-	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.offset_left = -420
-	_toast.offset_right = 420
-	_toast.offset_top = 170
-	_toast.offset_bottom = 210
-	_toast.add_theme_constant_override("outline_size", 8)
-	_toast.add_theme_color_override("font_outline_color", Color(0.1, 0.06, 0.03, 0.85))
-	_toast.modulate.a = 0.0
-	_hud.add_child(_toast)
-
 	_tracker = QuestCorner.of(get_parent()).part(Color(0.95, 0.76, 0.42), true)
 
 	_waypoint = Label3D.new()
@@ -684,29 +656,12 @@ func _nearest_way_back() -> Vector3:
 ## Thought lines at the bottom of the screen (do not stop the player).
 ## Queued, so lines from back-to-back events never overlap.
 func thought(lines: Array) -> void:
-	_thoughts.append_array(lines)
-	if _thinking:
-		return
-	_thinking = true
-	while not _thoughts.is_empty():
-		var line: Array = _thoughts.pop_front()
-		var per_line := 2.4 + String(line[1]).length() * 0.035
-		var who: String = line[0]
-		_thought.text = MainQuest.fmt(line[1]) if who == "" else "%s:  %s" % [who, MainQuest.fmt(line[1])]
-		var tw := create_tween()
-		tw.tween_property(_thought, "modulate:a", 1.0, 0.5)
-		tw.tween_interval(per_line)
-		tw.tween_property(_thought, "modulate:a", 0.0, 0.6)
-		await tw.finished
-	_thinking = false
+	for line: Array in lines:
+		Notices.say(line[0], MainQuest.fmt(line[1]), 2.4 + String(line[1]).length() * 0.035)
 
 
 func toast(text: String) -> void:
-	_toast.text = MainQuest.fmt(text)
-	var tw := create_tween()
-	tw.tween_property(_toast, "modulate:a", 1.0, 0.25)
-	tw.tween_interval(2.8)
-	tw.tween_property(_toast, "modulate:a", 0.0, 0.6)
+	Notices.tell(MainQuest.fmt(text))
 
 
 # =====================================================================

@@ -637,7 +637,7 @@ func try_theft(force_key := "") -> String:
 	var what: String = took.items[0].get("name", "something") if not took.items.is_empty() else "%d gold" % took.gold
 	var line: String = PeopleLines.THEFT.pick_random()
 	var fmt := {"thief": PeopleRoster.short(thief), "what": what, "What": what.substr(0, 1).to_upper() + what.substr(1)}
-	return line.format(fmt) + "\n" + PeopleLines.THEFT_HINT.format({"thief": PeopleRoster.short(thief)})
+	return line.format(fmt) + "\n" + Controls.fill(PeopleLines.THEFT_HINT.format({"thief": PeopleRoster.short(thief)}))
 
 
 ## Takes the most valuable thing a thief could reach: from the stash first
