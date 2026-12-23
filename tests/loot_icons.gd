@@ -7,6 +7,8 @@ extends SceneTree
 ##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- sheet         (sheet only)
 ##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- only=fire_opal,clan_torc
 ##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- extra=secret_x,warden_sigil_y
+##   godot --audio-driver Dummy --path . --script res://tests/loot_icons.gd -- outfits       (harnesses and
+##     packs, scripts/items/outfitting.gd, into icons/outfits/)
 ##     (extra: ids registered by other systems; art is guessed from kind/slot/name)
 
 const SIZE := 256
@@ -33,6 +35,13 @@ func _initialize() -> void:
 		if a.begins_with("part="):
 			var part := a.substr(5).split("/")
 			ids = ids.slice(int(part[0]) * ids.size() / int(part[1]), (int(part[0]) + 1) * ids.size() / int(part[1]))
+
+	var bench: Script = null
+	var out_dir := LootCatalog.ICON_DIR
+	if args.has("outfits"):
+		bench = load("res://scripts/loot/loot_outfits.gd")
+		ids = bench.LOOK.keys()
+		out_dir = "res://art/items/icons/outfits/"
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(SIZE, SIZE)
@@ -69,7 +78,7 @@ func _initialize() -> void:
 	cam.current = true
 
 	if write_icons:
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(LootCatalog.ICON_DIR))
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(out_dir))
 	DirAccess.make_dir_recursive_absolute("user://shots")
 	var rows := int(ceil(ids.size() / float(SHEET_COLS)))
 	var sheet := Image.create(SHEET_TILE * SHEET_COLS, SHEET_TILE * rows, false, Image.FORMAT_RGBA8)
@@ -80,7 +89,7 @@ func _initialize() -> void:
 		var it := PlayerData.item(sid)
 		var holder := Node3D.new()
 		world.add_child(holder)
-		var model := LootModels.build(sid)
+		var model := LootModels.build(sid) if bench == null else LootModels.build_on(bench, String(sid))
 		holder.add_child(model)
 		var box := _bounds(holder)
 		var c := box.get_center()
@@ -93,7 +102,7 @@ func _initialize() -> void:
 		img.convert(Image.FORMAT_RGBA8)
 		_lift(img)
 		if write_icons:
-			img.save_png(ProjectSettings.globalize_path(LootCatalog.icon_path(sid)))
+			img.save_png(ProjectSettings.globalize_path(LootCatalog.icon_path(sid) if bench == null else out_dir + String(sid) + ".png"))
 		var tile := img.duplicate() as Image
 		tile.resize(SHEET_TILE, SHEET_TILE, Image.INTERPOLATE_LANCZOS)
 		var bg := Image.create(SHEET_TILE, SHEET_TILE, false, Image.FORMAT_RGBA8)

@@ -8,9 +8,9 @@ signal selected(slot: ItemSlot)
 signal activated(slot: ItemSlot)
 signal dropped_on(slot: ItemSlot, data: Dictionary)
 
-## "bag" or "equip"
+## "bag", "equip" or "set" (a weapon slot)
 var role := "bag"
-## Bag index, or equipment slot name.
+## Bag index, equipment slot name, or [weapon slot, "main_hand" / "off_hand"].
 var key: Variant = -1
 var item: Dictionary = {}
 var count := 1
@@ -20,6 +20,13 @@ var is_selected := false:
 		queue_redraw()
 ## For empty equipment slots: what belongs here.
 var slot_name := ""
+## Closed until a harness or a bigger pack opens it: shows a lock.
+var locked := false:
+	set(v):
+		if v != locked:
+			locked = v
+			_glyph.visible = not v
+			queue_redraw()
 
 var _glyph: ItemGlyph
 var _hover := false
@@ -38,7 +45,7 @@ func _init() -> void:
 	_glyph.offset_bottom = -8
 	add_child(_glyph)
 	mouse_entered.connect(func():
-		_hover = not item.is_empty()
+		_hover = not item.is_empty() or locked
 		if _hover:
 			UiSfx.play("hover")
 		queue_redraw())
@@ -65,7 +72,11 @@ func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	var C := UiTheme.C
 	var base := Color(0.03, 0.025, 0.05, 0.78)
+	if locked:
+		base.a = 0.34
 	draw_style_box(UiTheme.box(base, Color(1, 1, 1, 0.06), 1, 3), r)
+	if locked:
+		_draw_lock(size * 0.5, minf(size.x, size.y) * 0.17, Color(C.gold, 0.85 if _hover or is_selected else 0.32))
 	if not item.is_empty():
 		var rc := UiTheme.rarity_color(item.rarity)
 		# Soft rarity light pooling at the bottom of the slot.
@@ -92,6 +103,12 @@ func _draw() -> void:
 		var w := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		draw_string_outline(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 3, Color(0, 0, 0, 0.8))
 		draw_string(f, Vector2(size.x - w - 5, size.y - 5), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, C.ivory)
+
+
+func _draw_lock(at: Vector2, s: float, col: Color) -> void:
+	draw_arc(at + Vector2(0, -s * 0.25), s * 0.62, PI, TAU, 16, col, maxf(1.4, s * 0.24), true)
+	draw_style_box(UiTheme.box(col, Color(0, 0, 0, 0), 0, 2), Rect2(at.x - s, at.y - s * 0.2, s * 2.0, s * 1.5))
+	draw_circle(at + Vector2(0, s * 0.45), s * 0.24, Color(0.03, 0.025, 0.05, col.a), true, -1.0, true)
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -128,10 +145,14 @@ func _can_drop_data(_at: Vector2, data: Variant) -> bool:
 	if not data is Dictionary or not data.has("item"):
 		return false
 	var ok := false
-	if role == "equip":
+	if locked:
+		ok = false
+	elif role == "equip":
 		ok = data.item.get("slot", "") == key
+	elif role == "set":
+		ok = data.from_role == "set" or data.item.get("slot", "") == key[1]
 	else:
-		ok = data.from_role == "equip"
+		ok = data.from_role != "bag"
 	if ok != _drop_ok:
 		_drop_ok = ok
 		queue_redraw()

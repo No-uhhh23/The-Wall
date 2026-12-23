@@ -18,6 +18,12 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - **Gloves** are painted on the real fingers (`VrmBody.gloved`, UV2 of the body skin, `glove` / `finger_plates` in
   vrm_toon.gdshaderinc). The `*_hands_*.res` meshes keep only cuffs and hand plates plus metas "glove"/"plates":
   `tools/sculpt/trim_gloves.gd`, run by `bake_people.sh`. A new base body file needs the standard VRM finger bones, nothing else.
+- **Swings are paths, not poses.** `scripts/characters/anim/swings.gd` holds every blow: `CUTS` (a plane: 0 = level from the right,
+  90 = down, 180 = level from the left, -90 = up; fist angle from/to, body turn, step, hop, spin) and `LINES` (thrusts, punches).
+  `CombatMoves._s()` puts them in the move tables; `PoseDriver.swing()` plays them ("blows" section: planted feet that step, hips that
+  sink, elbows and wrists searched for the wanted blade). A blow HURTS at `contact`, when the blade arrives (`Combatant._land_blow`), not
+  when it sets off; `time_to_strike()` counts to that moment. `Swings.push_of()` = the way a blow shoves.
+- `Combatant.on_weapon_swap()`: pulls the new weapon from the hip or over the shoulder.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
@@ -3940,3 +3946,20 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
   ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
 - Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
+
+## Weapon slots and backpacks (Dec 23, thread "Unlock weapon slots and backpack space")
+- Noah: "You should be able to unlock extra weapon slots, extra backpack space." How they unlock is Claude's choice.
+- `scripts/items/outfitting.gd` holds every step, price and keeper. Harnesses (slots II to IV) are sewn by Gideon at Rope &
+  Climbing Gear, packs (42 to 84 spaces, plus carry weight) by Bram at Furs & Hides. Gold, hides, and for the later
+  harnesses beaten bosses. Never lost on death.
+- `PlayerData.weapon_sets` / `active_set`: the worn set lives in `equipment`, its own entry stays `{}`; use `hands_of()`,
+  `switch_set()`, `owns()` and `has_room()` instead of reading the arrays. Old saves get one set and the 42 spaces; a bag
+  that is already over-full keeps everything.
+- `WeaponSwap` (on the player, X or 5 to 8, d-pad right) waits for a swing, roll or stagger to end. It calls
+  `Combatant.on_weapon_swap()` if that exists. `WeaponStrip` is the row over the health bar, hidden with one slot.
+- Waiting weapons hang on the body: `Equipment.set_ready_weapons()`, one on the back and one at the hip where free.
+- A full pack is really full: loot that does not fit stays lying in the light (`loot_bag.gd`). Your own fallen pack always
+  comes back whole.
+- The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
+- Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
+  the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.
