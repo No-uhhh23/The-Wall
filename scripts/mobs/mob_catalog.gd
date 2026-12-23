@@ -997,13 +997,13 @@ const MOBS := {
 	},
 	# --- Bosses ----------------------------------------------------------
 	&"rootwarden": {
-		"name": "The Rootwarden", "plan": "biped", "biomes": [1], "size": 4.2, "boss": true,
+		"name": "The Rootwarden", "plan": "biped", "biomes": [1], "size": 4.0, "boss": true,
 		"health": 2200.0, "walk": 1.4, "run": 3.6, "aggro": 34.0, "leash": 70.0,
 		"temperament": "territorial", "poise": 400.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"near": &"old_root_grove", "offset": Vector2(160, 140)},
 		"colors": {"skin": Color(0.36, 0.27, 0.20), "belly": Color(0.38, 0.52, 0.25),
 			"detail": Color(0.44, 0.34, 0.24), "eye": Color(0.55, 1.0, 0.5), "glow": Color(0.5, 1.0, 0.45)},
-		"shape": {"torso": Vector3(0.55, 0.55, 0.42), "leg_len": 0.6, "leg_r": 0.17,
+		"shape": {"torso": Vector3(0.55, 0.55, 0.42), "leg_len": 0.74, "leg_r": 0.17,
 			"arm_len": 1.15, "arm_r": 0.15, "fist": 0.24, "head": 0.24, "hunch": 0.22},
 		"features": ["antlers", "moss", "flowers", "roots", "runes"],
 		"attacks": [
@@ -1031,8 +1031,8 @@ const MOBS := {
 		"lair": {"near": &"cinder_hollow", "offset": Vector2(-150, -170)},
 		"colors": {"skin": Color(0.36, 0.15, 0.13), "belly": Color(0.76, 0.46, 0.26),
 			"detail": Color(0.24, 0.20, 0.18), "eye": Color(1.0, 0.65, 0.15), "glow": Color(1.0, 0.45, 0.12)},
-		"shape": {"body": Vector3(0.42, 0.38, 0.85), "leg_len": 0.45, "leg_r": 0.1,
-			"neck": 0.55, "head": Vector3(0.2, 0.18, 0.3), "snout": 0.25, "tail": 1.5},
+		"shape": {"body": Vector3(0.36, 0.35, 0.90), "leg_len": 0.62, "leg_r": 0.1,
+			"neck": 0.62, "head": Vector3(0.2, 0.18, 0.3), "snout": 0.25, "tail": 1.5},
 		"features": ["wings", "horns_straight", "spines", "seams"],
 		"attacks": [
 			{"id": "bite", "combo": "tail", "combo_chance": 0.35, "anim": "bite", "damage": 34.0, "range": 5.5, "lunge": 2.0,
@@ -1054,7 +1054,7 @@ const MOBS := {
 	# lair.landmark: the landmark's display name; the boss waits at its
 	# boss_spot (castle courtyard, site arena).
 	&"hrimgar": {
-		"name": "Hrimgar, the Frost Tyrant", "plan": "biped", "biomes": [2], "size": 3.8, "boss": true,
+		"name": "Hrimgar, the Frost Tyrant", "plan": "biped", "biomes": [2], "size": 3.5, "boss": true,
 		"death_fx": "frost",
 		"health": 2400.0, "walk": 1.5, "run": 4.0, "aggro": 34.0, "leash": 60.0,
 		"temperament": "territorial", "poise": 420.0, "pack": [1, 1], "weight": 0.0,
@@ -1062,8 +1062,8 @@ const MOBS := {
 		"colors": {"skin": Color(0.86, 0.89, 0.94), "belly": Color(0.5, 0.58, 0.74),
 			"detail": Color(0.55, 0.8, 0.95), "eye": Color(0.5, 0.9, 1.0), "glow": Color(0.5, 0.9, 1.0),
 			"breath": Color(0.6, 0.85, 1.0)},
-		"shape": {"torso": Vector3(0.52, 0.44, 0.4), "leg_len": 0.6, "leg_r": 0.17,
-			"arm_len": 1.0, "arm_r": 0.16, "fist": 0.24, "head": 0.24, "hunch": 0.2},
+		"shape": {"torso": Vector3(0.52, 0.44, 0.4), "leg_len": 0.8, "leg_r": 0.17,
+			"arm_len": 1.0, "arm_r": 0.16, "fist": 0.2, "head": 0.24, "hunch": 0.2},
 		"features": ["horns_straight", "fur", "claws_hand", "crown", "crystals"],
 		"attacks": [
 			{"id": "smash", "anim": "smash", "kind": "slam", "damage": 42.0, "radius": 6.0, "offset": 4.0,
@@ -1082,15 +1082,15 @@ const MOBS := {
 		"loot": [["tyrant_crown_shard", 1.0], ["glacial_heart", 0.8], ["relic_frostfang", 0.15]],
 	},
 	&"hollow_king": {
-		"name": "The Hollow King", "plan": "biped", "biomes": [7], "size": 2.6, "boss": true,
+		"name": "The Hollow King", "plan": "biped", "biomes": [7], "size": 2.3, "boss": true,
 		"health": 2000.0, "walk": 1.6, "run": 5.0, "aggro": 30.0, "leash": 55.0,
 		"temperament": "aggressive", "poise": 320.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"landmark": "Hollowmere Keep"},
 		"colors": {"skin": Color(0.6, 0.6, 0.56), "belly": Color(0.45, 0.46, 0.44),
 			"detail": Color(0.25, 0.24, 0.26), "eye": Color(0.45, 1.0, 0.8), "glow": Color(0.45, 1.0, 0.8),
 			"metal": Color(0.3, 0.32, 0.36), "cape": Color(0.22, 0.3, 0.2)},
-		"shape": {"torso": Vector3(0.32, 0.36, 0.26), "leg_len": 0.62, "leg_r": 0.1,
-			"arm_len": 0.72, "arm_r": 0.09, "fist": 0.12, "head": 0.17, "hunch": 0.05},
+		"shape": {"torso": Vector3(0.30, 0.42, 0.24), "leg_len": 0.94, "leg_r": 0.092,
+			"arm_len": 0.9, "arm_r": 0.082, "fist": 0.098, "head": 0.152, "hunch": 0.05},
 		"features": ["armor", "blade", "crown", "cape"],
 		"attacks": [
 			{"id": "slash", "combo": "slash", "combo_chance": 0.45, "anim": "swipe", "damage": 30.0, "range": 5.0, "arc": 150.0, "windup": 0.6,
@@ -1108,15 +1108,15 @@ const MOBS := {
 		"loot": [["hollow_crown", 1.0], ["revenant_steel", 1.0], ["relic_hollow_seal", 0.15]],
 	},
 	&"varkhul": {
-		"name": "Varkhul, the Ember Knight", "plan": "biped", "biomes": [5], "size": 2.8, "boss": true,
+		"name": "Varkhul, the Ember Knight", "plan": "biped", "biomes": [5], "size": 2.5, "boss": true,
 		"health": 2300.0, "walk": 1.6, "run": 5.2, "aggro": 32.0, "leash": 55.0,
 		"temperament": "aggressive", "poise": 380.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"landmark": "Duskhold"},
 		"colors": {"skin": Color(0.22, 0.18, 0.17), "belly": Color(0.36, 0.2, 0.16),
 			"detail": Color(0.16, 0.13, 0.13), "eye": Color(1.0, 0.55, 0.15), "glow": Color(1.0, 0.45, 0.12),
 			"metal": Color(0.2, 0.18, 0.18), "blade": Color(0.45, 0.3, 0.26), "cape": Color(0.5, 0.08, 0.1)},
-		"shape": {"torso": Vector3(0.36, 0.38, 0.28), "leg_len": 0.6, "leg_r": 0.11,
-			"arm_len": 0.74, "arm_r": 0.1, "fist": 0.13, "head": 0.17, "hunch": 0.06},
+		"shape": {"torso": Vector3(0.37, 0.42, 0.27), "leg_len": 0.9, "leg_r": 0.108,
+			"arm_len": 0.88, "arm_r": 0.1, "fist": 0.112, "head": 0.155, "hunch": 0.06},
 		"features": ["armor", "blade", "seams", "cape", "horns_small"],
 		"attacks": [
 			{"id": "slash", "combo": "slash", "combo_chance": 0.5, "anim": "swipe", "damage": 32.0, "range": 5.4, "arc": 150.0, "windup": 0.55,
@@ -1140,7 +1140,7 @@ const MOBS := {
 		"colors": {"skin": Color(0.6, 0.56, 0.7), "belly": Color(0.5, 0.48, 0.62),
 			"detail": Color(0.7, 0.55, 1.0), "eye": Color(0.85, 0.7, 1.0), "glow": Color(0.75, 0.55, 1.0)},
 		"shape": {"torso": Vector3(0.56, 0.48, 0.42), "leg_len": 0.58, "leg_r": 0.2,
-			"arm_len": 0.98, "arm_r": 0.19, "fist": 0.3, "head": 0.18, "hunch": 0.12, "rocky": true},
+			"arm_len": 0.98, "arm_r": 0.19, "fist": 0.3, "head": 0.215, "hunch": 0.12, "rocky": true},
 		"features": ["crystals", "runes", "rocks"],
 		"attacks": [
 			{"id": "smash", "anim": "smash", "kind": "slam", "damage": 44.0, "radius": 6.5, "offset": 4.0,
@@ -1165,7 +1165,7 @@ const MOBS := {
 		"lair": {"landmark": "Ruins of Caer Vel"},
 		"colors": {"skin": Color(0.36, 0.28, 0.24), "belly": Color(0.55, 0.45, 0.36),
 			"detail": Color(0.9, 0.85, 0.72), "eye": Color(1.0, 0.45, 0.2), "accent": Color(0.4, 0.4, 0.42)},
-		"shape": {"body": Vector3(0.46, 0.44, 0.78), "leg_len": 0.38, "leg_r": 0.12,
+		"shape": {"body": Vector3(0.46, 0.44, 0.78), "leg_len": 0.5, "leg_r": 0.12,
 			"neck": 0.15, "head": Vector3(0.3, 0.29, 0.34), "snout": 0.24, "tail": 0.35},
 		"features": ["tusks", "spines", "mane"],
 		"attacks": [
@@ -1207,7 +1207,7 @@ const MOBS := {
 		"temperament": "territorial", "poise": 520.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"landmark": "The Drowned Temple"},
 		"colors": {"skin": Color(0.26, 0.34, 0.2), "belly": Color(0.42, 0.5, 0.28),
-			"detail": Color(0.55, 0.62, 0.3), "eye": Color(0.85, 1.0, 0.3)},
+			"detail": Color(0.55, 0.62, 0.3), "eye": Color(0.92, 0.78, 0.34)},
 		"shape": {"radius": 0.8},
 		"features": ["eyes_many", "bubbles", "reeds", "flowers"],
 		"attacks": [
@@ -1232,8 +1232,8 @@ const MOBS := {
 		"colors": {"skin": Color(0.24, 0.2, 0.19), "belly": Color(0.32, 0.24, 0.2),
 			"detail": Color(0.18, 0.14, 0.13), "eye": Color(1.0, 0.6, 0.15), "glow": Color(1.0, 0.5, 0.12),
 			"metal": Color(0.3, 0.27, 0.26)},
-		"shape": {"torso": Vector3(0.56, 0.48, 0.42), "leg_len": 0.56, "leg_r": 0.2,
-			"arm_len": 0.98, "arm_r": 0.19, "fist": 0.28, "head": 0.18, "hunch": 0.16, "rocky": true},
+		"shape": {"torso": Vector3(0.56, 0.48, 0.42), "leg_len": 0.66, "leg_r": 0.2,
+			"arm_len": 0.98, "arm_r": 0.19, "fist": 0.25, "head": 0.18, "hunch": 0.16, "rocky": true},
 		"features": ["hammer", "seams", "rocks", "horns_straight"],
 		"attacks": [
 			{"id": "forgefall", "anim": "smash", "kind": "slam", "damage": 48.0, "radius": 6.5, "offset": 4.2,
@@ -1272,7 +1272,7 @@ const MOBS := {
 		"loot": [["wyrm_fang", 1.0], ["glacial_heart", 0.8], ["relic_frozen_tear", 0.15]],
 	},
 	&"sun_scorned": {
-		"name": "The Sun-Scorned Warlord", "plan": "biped", "biomes": [3], "size": 2.7, "boss": true,
+		"name": "The Sun-Scorned Warlord", "plan": "biped", "biomes": [3], "size": 2.4, "boss": true,
 		"health": 2100.0, "walk": 1.6, "run": 5.2, "aggro": 30.0, "leash": 55.0,
 		"temperament": "aggressive", "poise": 360.0, "pack": [1, 1], "weight": 0.0,
 		"lair": {"landmark": "Sunscar Bastion"}, "death_fx": "spirit",
@@ -1280,8 +1280,8 @@ const MOBS := {
 			"detail": Color(0.3, 0.24, 0.2), "eye": Color(1.0, 0.8, 0.3), "glow": Color(1.0, 0.75, 0.3),
 			"metal": Color(0.55, 0.42, 0.24), "blade": Color(0.8, 0.66, 0.4), "cape": Color(0.72, 0.4, 0.16),
 			"breath": Color(0.9, 0.75, 0.45)},
-		"shape": {"torso": Vector3(0.34, 0.37, 0.27), "leg_len": 0.62, "leg_r": 0.1,
-			"arm_len": 0.74, "arm_r": 0.095, "fist": 0.13, "head": 0.17, "hunch": 0.05},
+		"shape": {"torso": Vector3(0.31, 0.41, 0.245), "leg_len": 0.96, "leg_r": 0.092,
+			"arm_len": 0.92, "arm_r": 0.085, "fist": 0.105, "head": 0.155, "hunch": 0.05},
 		"features": ["armor", "blade", "crown", "cape"],
 		"attacks": [
 			{"id": "slash", "combo": "slash", "combo_chance": 0.5, "anim": "swipe", "damage": 30.0, "range": 5.2, "arc": 150.0, "windup": 0.55,

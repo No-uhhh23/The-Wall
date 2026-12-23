@@ -257,11 +257,11 @@ func _cone(st: SurfaceTool, a: Vector3, b: Vector3, ra: float, rb: float, sides:
 		var d0 := u * cos(a0) + v * sin(a0)
 		var d1 := u * cos(a1) + v * sin(a1)
 		st.add_vertex(a + d0 * ra)
-		st.add_vertex(b + d1 * rb)
 		st.add_vertex(b + d0 * rb)
-		st.add_vertex(a + d0 * ra)
-		st.add_vertex(a + d1 * ra)
 		st.add_vertex(b + d1 * rb)
+		st.add_vertex(a + d0 * ra)
+		st.add_vertex(b + d1 * rb)
+		st.add_vertex(a + d1 * ra)
 
 
 func _cliff_plants() -> void:
@@ -348,9 +348,10 @@ func _flower_mesh() -> Mesh:
 		var a := TAU * k / 5.0
 		var a1 := a + 0.5
 		var a2 := a - 0.5
-		st.add_vertex(c)
-		st.add_vertex(c + Vector3(cos(a2), 0.25, sin(a2)) * 0.09)
-		st.add_vertex(c + Vector3(cos(a1), 0.25, sin(a1)) * 0.09)
+		for side: Array in [[a2, a1], [a1, a2]]:      # from above, and from the road below
+			st.add_vertex(c)
+			for e: float in side:
+				st.add_vertex(c + Vector3(cos(e), 0.25, sin(e)) * 0.09)
 	st.set_color(Color(1.0, 0.85, 0.3))
 	_cone(st, c + Vector3(0, -0.01, 0), c + Vector3(0, 0.03, 0), 0.025, 0.015, 5)
 	st.generate_normals()
@@ -515,7 +516,9 @@ func _warden() -> void:
 		var bst := SurfaceTool.new()
 		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_cone(bst, bp, bp + Vector3(0, 1.4, 0), 0.35, 0.25, 8)
+		_cone(bst, bp + Vector3(0, 1.36, 0), bp + Vector3(0, 1.4, 0), 0.2, 0.5, 10)
 		_cone(bst, bp + Vector3(0, 1.4, 0), bp + Vector3(0, 2.1, 0), 0.5, 1.0, 10)
+		_cone(bst, bp + Vector3(0, 2.1, 0), bp + Vector3(0, 2.0, 0), 1.0, 0.0, 10)
 		_commit(bst, ArtStyle.toon(Color(0.22, 0.2, 0.2), {"specular_strength": 0.5}), "Brazier").reparent(at, false)
 		var fire := SurfaceTool.new()
 		fire.begin(Mesh.PRIMITIVE_TRIANGLES)

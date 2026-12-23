@@ -365,6 +365,8 @@ func _mobs() -> void:
 	scene = Node3D.new()
 	root.add_child(scene)
 	var bosses := MobCatalog.bosses()
+	# A boss's armour is built on a worker thread. Without this only its bare body is counted.
+	(load("res://scripts/bosses/boss_look.gd") as GDScript).set("build_now", true)
 	for id: StringName in MobCatalog.ids():
 		var m := Mob.create(id, 1)
 		scene.add_child(m)

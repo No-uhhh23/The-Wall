@@ -133,7 +133,7 @@ func _elder_tree() -> void:
 		var far := rng.randf_range(14.0, 22.0)
 		var end := d * far
 		end.y = _ground(end.x, end.z) - 1.0
-		var mid := d * far * 0.5 + Vector3(0, rng.randf_range(2.5, 4.5), 0)
+		var mid := d * maxf(far * 0.5, r * 1.1 + 2.0) + Vector3(0, rng.randf_range(2.5, 4.5), 0)   # always further out than the shoulder
 		tm.tube([d * r * 0.6 + Vector3(0, 6.0, 0), d * r * 1.1 + Vector3(0, 3.5, 0), mid, end], [2.2, 1.8, 1.1, 0.5], "bark", 8)
 	# The trunk is many trunks grown into one: sinews that climb out of the roots,
 	# wind a quarter round and sink into the wood again, burls where a limb was lost.
@@ -251,7 +251,7 @@ func _drowned_temple() -> void:
 	var base := g - 1.2
 	# A black-green mere round the temple: the marsh has taken the lower tiers.
 	tm.cyl(Vector3(0, g + 0.3, 0), 38.0, 0.05, "water", 32)
-	tm.cyl(Vector3(0, g - 1.5, 0), 38.5, 1.9, "stone_mire", 32, -1.0, false, false)
+	tm.lathe(Vector3(0, g - 1.5, 0), [Vector2(38.5, 0), Vector2(38.5, 1.9), Vector2(37.9, 1.9), Vector2(37.9, 0)], 32, "stone_mire")
 	# where the land falls away, a bank of silt and roots holds the water in
 	var bank := []
 	for k in 30:

@@ -467,6 +467,7 @@ static func watcher(tm: TownMesh, h: float, key: String, glow: String, sword: bo
 	var n := FastNoiseLite.new()
 	n.seed = seed_value
 	n.frequency = 0.9
+	# (the middle of each sheet is at the back, so that is the side that counts)
 	# the robe: folds that deepen toward the hem, drawn in at the waist
 	var body := [[0.0, 0.60], [0.06, 0.58], [0.4, 0.49], [0.9, 0.41], [1.25, 0.37], [1.5, 0.41], [1.72, 0.45], [1.86, 0.38], [1.98, 0.22]]
 	var wide := func(y: float) -> float:
@@ -474,14 +475,14 @@ static func watcher(tm: TownMesh, h: float, key: String, glow: String, sword: bo
 			if y <= body[k + 1][0]:
 				return lerpf(body[k][1], body[k + 1][1], (y - body[k][0]) / (body[k + 1][0] - body[k][0]))
 		return 0.22
-	J.sheet(tm, 60, 26, key, Vector3.BACK, Vector2(3.0, 2.0) * s, func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 60, 26, key, Vector3.FORWARD, Vector2(3.0, 2.0) * s, func(u: float, v: float) -> Vector3:
 		var y := v * 1.98
 		var a := u * TAU
 		var fold := (sin(a * 9.0 + n.get_noise_1d(y * 2.0) * 3.0 + n.get_noise_1d(a * 3.0) * 4.0) * 0.5 + 0.5) * lerpf(0.075, 0.012, smoothstep(0.0, 1.5, y))
 		var r: float = float(wide.call(y)) - fold + n.get_noise_2d(a * 2.0, y * 3.0) * 0.02
 		return Vector3(sin(a) * r, y, cos(a) * r * (0.78 if y > 1.2 else 0.9)) * s)
 	# the hood: a peak at the back, open at the front over nothing but dark
-	J.sheet(tm, 34, 16, key, Vector3.BACK, Vector2(1.4, 0.8) * s, func(u: float, v: float) -> Vector3:
+	J.sheet(tm, 34, 16, key, Vector3.FORWARD, Vector2(1.4, 0.8) * s, func(u: float, v: float) -> Vector3:
 		var a := u * TAU
 		var y := v * 0.72
 		var r := 0.33 * pow(maxf(1.0 - pow(v, 2.6), 0.0), 0.5) * (1.0 + 0.12 * (1.0 - v))
