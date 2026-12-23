@@ -261,6 +261,83 @@ func _cache_path(key: String) -> String:
 	return "%s/town_%s" % [CACHE_DIR, key]
 
 
+## Reads the parts in order on a few workers of the fast lane. Not with
+## load_threaded_request(): that queues in the workers' slow lane (3 places on a
+## 12-thread processor), some parts stop there until the main thread draws or
+## ends its frame, and Godot prepares pipelines in the same lane. When something
+## new came into view meanwhile, the main thread waited for its pipeline, the
+## pipeline for a place, the places for the main thread: hung for good
+## (tests/town_read_test.gd).
+class StoredParts extends RefCounted:
+	var _paths: PackedStringArray
+	var _next := 0
+	var _got := {}
+	var _lock := Mutex.new()
+	var _readers := 0
+	var _stopped := false
+
+	func _init(paths: PackedStringArray) -> void:
+		_paths = paths
+		_readers = clampi(OS.get_processor_count() / 4, 1, 3)
+		for i in _readers:
+			Pace.on_worker(_read, "town cache: read")
+
+	## The town goes away before it is whole (the game is closed): the part being
+	## read is finished first, or the game ends under a working thread and crashes.
+	func stop() -> void:
+		_stopped = true
+		var t := Time.get_ticks_msec()
+		while _busy() and Time.get_ticks_msec() - t < 500:
+			RenderingServer.force_sync()       # what the part may be waiting for
+			OS.delay_usec(500)
+
+	func _busy() -> bool:
+		_lock.lock()
+		var yes := _readers > 0
+		_lock.unlock()
+		return yes
+
+	func _read() -> void:
+		_read_all()
+		_lock.lock()
+		_readers -= 1
+		_lock.unlock()
+
+	func _read_all() -> void:
+		while not _stopped:
+			_lock.lock()
+			var i := _next
+			_next += 1
+			_lock.unlock()
+			if i >= _paths.size():
+				return
+			var part := ResourceLoader.load(_paths[i], "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
+			_lock.lock()
+			_got[_paths[i]] = part
+			_lock.unlock()
+
+	func has(path: String) -> bool:
+		_lock.lock()
+		var yes := _got.has(path)
+		_lock.unlock()
+		return yes
+
+	func take(path: String) -> PackedScene:
+		_lock.lock()
+		var part: PackedScene = _got[path]
+		_got.erase(path)
+		_lock.unlock()
+		return part
+
+
+var _stored: StoredParts
+
+
+func _exit_tree() -> void:
+	if _stored:
+		_stored.stop()
+
+
 func _load_cache(key: String, specs: Array) -> bool:
 	var dir := _cache_path(key)
 	if not FileAccess.file_exists(dir + "/done"):
@@ -271,15 +348,16 @@ func _load_cache(key: String, specs: Array) -> bool:
 		paths.append("%s/%03d.scn" % [dir, i])
 	var ok := count > 0
 	var threaded: bool = Pace.active   # the screen may lift while we read
+	var stored: StoredParts
 	if threaded:
-		for p in paths:
-			ResourceLoader.load_threaded_request(p, "PackedScene", false, ResourceLoader.CACHE_MODE_IGNORE)
+		stored = StoredParts.new(paths)
+		_stored = stored
 	for p in paths:
 		var ps: PackedScene
 		if threaded:
-			while ResourceLoader.load_threaded_get_status(p) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			while not stored.has(p):
 				await get_tree().process_frame
-			ps = ResourceLoader.load_threaded_get(p) as PackedScene   # all of them, or they stay queued
+			ps = stored.take(p)
 		elif ok:
 			ps = ResourceLoader.load(p, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene
 		var c := ps.instantiate() if ps and ok else null
@@ -299,6 +377,7 @@ func _load_cache(key: String, specs: Array) -> bool:
 			c.add_child(k)
 			await Pace.rest("town cache: part")
 		await Pace.rest("town cache: " + String(c.name))
+	_stored = null
 	if not ok:
 		_drop_children()
 		return false
