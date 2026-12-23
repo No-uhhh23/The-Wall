@@ -109,6 +109,14 @@ func _run() -> void:
 		var mq: GDScript = load("res://scripts/story/main_quest.gd")
 		journey.start_quest(mq.ORDER[0])
 	await _wait(5.0)
+	var loading := root.get_node("Loading")      # "press any key" would eat the first one
+	for i in 60:
+		if loading._curtain == null:
+			break
+		var any := InputEventKey.new()
+		any.physical_keycode = KEY_ENTER
+		await _press(any)
+	ok(loading._curtain == null, "the loading screen has gone")
 	var corner: CanvasLayer = current_scene.get_meta("quest_corner")
 	var before := _seen(hud)
 	print("shown: ", before)
