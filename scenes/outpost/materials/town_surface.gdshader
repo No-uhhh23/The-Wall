@@ -20,6 +20,8 @@ render_mode cull_back, depth_draw_opaque;
 
 group_uniforms surface;
 uniform vec4 base_color : source_color = vec4(0.8, 0.78, 0.72, 1.0);
+// Stands in a room: trodden, smoked and handled instead of rained on.
+uniform bool lived_in = false;
 // Colour of the joints: mortar, gaps between boards, shadow under tiles.
 uniform vec4 gap_color : source_color = vec4(0.35, 0.31, 0.28, 1.0);
 uniform int pattern = 0;
@@ -261,7 +263,7 @@ vec4 pat_rustic(vec2 uv, float px, bool solid, out vec4 m) {
 	float kc = floor(a / S);
 	float kh = h1(kc * 3.1 + seed * 0.28 + 0.5);
 	vec2 kp = vec2((kc + 0.2 + 0.6 * fract(kh * 7.3)) * S, (fract(kh * 13.7) - 0.5) * w * 0.8);
-	float has = step(0.42, fract(kh * 5.9));
+	float has = step(0.66, fract(kh * 5.9));
 	float kr = (0.007 + 0.017 * fract(kh * 19.1)) * (solid ? 1.6 : 1.0);
 	vec2 kd = vec2(a, b) - kp;
 	float kdist = length(kd * vec2(0.5, 1.0));
@@ -669,6 +671,10 @@ void fragment() {
 	float other = solid_wood ? 1.0 - abs(fract(id * 3.65) * 2.0 - 1.0) : fract(id * 7.31);
 	c = mix(c, alt_color.rgb, alt_amount * (1.0 - grand * 0.62) * smoothstep(0.55, 0.9, other) * (block ? 0.55 + 0.4 * mark.b : 0.5 + 0.5 * sn_noise(uv * 0.8)));
 
+	if (pattern == 1 || pattern == 4) {
+		// a wall of one quarry's stone, not of every colour in the box
+		c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * vec3(1.06, 1.0, 0.91), 0.42);
+	}
 	// Fine detail inside each unit; also feeds the bump.
 	float fine = 0.5;
 	if (carved || block || drum) {
@@ -677,7 +683,7 @@ void fragment() {
 		c *= 1.0 + (mark.g - 0.5) * mix(0.35, 0.75, near) * (0.4 + detail_strength);
 		c *= mix(0.84 + 0.32 * mark.b, 1.0, grand * 0.5);
 		c = mix(c, c * vec3(1.12, 0.98, 0.80), smoothstep(0.52, 0.72, sn_noise(uv * 0.9 + id * 23.0) * 0.35 + mark.b * 0.75) * (block || drum ? 0.28 : 0.45));
-		c = mix(c, c * vec3(0.90, 0.97, 1.06), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.8 * (1.0 - grand * 0.7));
+		c = mix(c, c * vec3(0.92, 0.96, 1.0), smoothstep(0.55, 0.9, fract(id * 17.3)) * 0.6 * (1.0 - grand * 0.7));
 		c *= mix(1.0, cut.a * 0.75 + 0.25, 0.85);
 	} else if (pattern == 9) {
 		// stone: chisel pits and grain, different on every stone
@@ -717,15 +723,27 @@ void fragment() {
 	if (pattern == 2 && rustic) {
 		// no two boards from the same tree: honey, red-brown, dull grey-brown
 		float tone = solid_wood ? 1.0 - abs(fract(id * 1.85) * 2.0 - 1.0) : fract(id * 3.71);
-		c = mix(c, c * vec3(1.1, 0.9, 0.78), smoothstep(0.62, 0.8, tone) * 0.7);
+		c = mix(c, c * vec3(1.05, 0.94, 0.84), smoothstep(0.62, 0.8, tone) * 0.7);
 		c = mix(c, c * vec3(0.9, 0.92, 0.95), (1.0 - smoothstep(0.15, 0.3, tone)) * 0.7);
 		c *= 0.86 + 0.28 * (solid_wood ? 1.0 - abs(fract(id * 4.56) * 2.0 - 1.0) : fract(id * 9.13));
 		c *= p.z;
 		// knots: dark, a little red
-		c = mix(c, c * vec3(0.42, 0.3, 0.22), wm.y * near);
+		c = mix(c, c * vec3(0.55, 0.43, 0.34), wm.y * near);
 		// weathered silver-grey outdoors, more on tops and where the sun sits
 		float lum = dot(c, vec3(0.3, 0.59, 0.11));
 		vec3 grey = vec3(lum * 1.0, lum * 0.98, lum * 0.95) * 1.08 + 0.035;
+		// old timber is brown, not orange, whatever light falls on it
+		c = mix(vec3(lum * 1.05, lum, lum * 0.90), c, 0.62);
+		if (lived_in) {
+			// where people walk and lean it is scrubbed pale; the rest keeps its dirt
+			float trod = sn_fbm(v_world_pos.xz * 0.55 + 17.0) + (sn_noise(uv * vec2(2.0, 19.0)) - 0.5) * 0.16;
+			float flat_up = smoothstep(0.8, 0.98, wn.y);
+			c = mix(c, mix(grey * 1.12, c * 1.2, 0.45), flat_up * smoothstep(0.42, 0.66, trod) * 0.75);
+			c *= 1.0 - flat_up * smoothstep(0.52, 0.30, trod) * 0.34;
+			// spilt ale, wax and lamp oil
+			float spill = sn_fbm(v_world_pos.xz * 1.9 + 41.0);
+			c *= 1.0 - flat_up * smoothstep(0.66, 0.90, spill + (sn_noise(v_world_pos.xz * 9.0) - 0.5) * 0.12) * 0.22 * near;
+		}
 		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4 + (slab ? 0.45 : 0.0)), 0.0, 1.0));
 		c = mix(c, c * vec3(1.08, 1.06, 1.03) + 0.02, up * 0.25);
 		if (slab) {
@@ -765,6 +783,26 @@ void fragment() {
 		float wash = sn_fbm(uv * 0.55 + vec2(11.0, 4.0));
 		c = mix(c, c * vec3(1.03, 1.0, 0.95), smoothstep(0.45, 0.7, wash) * 0.8);
 		c = mix(c, c * vec3(0.96, 0.98, 1.02), (1.0 - smoothstep(0.3, 0.5, wash)) * 0.6);
+		if (lived_in) {
+			// lamp smoke gathers under the ceiling and in the corners, brushes left
+			// broad strokes, hands and chair backs polished a band at hip height
+			float height = v_local_y;
+			float smoke = sn_fbm(vec2((v_world_pos.x + v_world_pos.z) * 0.8, v_world_pos.y * 0.7 + 3.0));
+			c = mix(c, c * vec3(0.70, 0.60, 0.48), smoothstep(0.42, 0.78, smoke) * 0.55);
+			float strokes = sn_noise(vec2(uv.x * 5.0 + uv.y * 3.5, uv.y * 26.0 - uv.x * 20.0));
+			float strokes2 = sn_noise(vec2(uv.x * 7.0 - uv.y * 4.0, uv.y * 24.0 + uv.x * 23.0));
+			c *= 0.93 + 0.13 * mix(strokes, strokes2, smoothstep(0.4, 0.6, sn_noise(uv * 1.7)));
+			fine = mix(fine, strokes, 0.6);
+			c = mix(c, c * vec3(0.84, 0.76, 0.64), (1.0 - smoothstep(0.0, 0.5, abs(height - 1.0))) * smoothstep(0.4, 0.7, sn_noise(uv * vec2(1.1, 3.0) + 9.0)) * 0.5);
+			// thin places where the straw and clay under the wash look through
+			float thin = sn_fbm(uv * 1.25 + 31.0) + (sn_noise(uv * 23.0) - 0.5) * 0.12;
+			float bare = smoothstep(0.765, 0.785, thin);
+			vec3 cob = vec3(0.36, 0.265, 0.17) * (0.75 + 0.5 * sn_noise(uv * vec2(30.0, 34.0)));
+			cob = mix(cob, vec3(0.56, 0.45, 0.26), smoothstep(0.72, 0.8, sn_noise(vec2(uv.x * 70.0 + uv.y * 30.0, uv.y * 14.0 - uv.x * 9.0))) * 0.8);
+			c = mix(c, cob, bare * 0.85);
+			c *= 1.0 - smoothstep(0.74, 0.765, thin) * (1.0 - bare) * 0.12;
+			hgt -= bare * 0.35;
+		}
 		// Where the render has fallen away: a ragged hole, the broken edge of the
 		// coat standing proud with its shadow, rubble stone and lime inside.
 		// Mostly low on the wall, where knocks and damp do their work.
@@ -858,8 +896,15 @@ void fragment() {
 		if (!carved) c *= mix(0.62, 1.0, smoothstep(0.15, 0.75, hgt));
 		else {
 			// lime and sand, crumbled out here and there
-			if (!paved) gap = mix(gap, base_color.rgb * vec3(0.80, 0.72, 0.60), 0.55 * smoothstep(0.25, 0.6, mark.b + (mark.g - 0.5) * 0.5));
-			gap *= cut.a * 0.55 + 0.6;
+			if (!paved) {
+				// sandy lime smeared nearly flush: joints are a soft line, never ink
+				gap = mix(gap, base_color.rgb * vec3(0.86, 0.79, 0.68), 0.6 + 0.35 * smoothstep(0.25, 0.6, mark.b + (mark.g - 0.5) * 0.5));
+				gap *= cut.a * 0.3 + 0.82;
+			} else {
+				// swept full of sand and trodden earth: a soft line, not a ditch
+				gap = mix(gap, base_color.rgb * vec3(0.74, 0.65, 0.52), lived_in ? 0.75 : 0.42);
+				gap *= cut.a * 0.35 + 0.72;
+			}
 		}
 	}
 	c = mix(gap, c, smoothstep(0.0, 0.35, hgt));

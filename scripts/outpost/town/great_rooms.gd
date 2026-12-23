@@ -100,7 +100,7 @@ static func vault(b, room: Rect2) -> void:
 		tm.push_at(rp + Vector3(cos(a) * 0.68, 0.352, sin(a) * 0.68), -rad_to_deg(a))
 		tm.box(Vector3.ZERO, Vector3(0.05, 0.012, 0.2), "relic", Vector3.ZERO, false)
 		tm.pop()
-	b.lights.append([heart + Vector3(0, 0.1, 0.9), Color(0.68, 0.4, 1.0), 2.3, 7.5])
+	b.lights.append([heart + Vector3(0, 0.1, 0.9), Color(0.78, 0.72, 0.95), 1.5, 7.0])
 	# lamps on the front piers for whoever keeps the book
 	for sx: float in [-1.0, 1.0]:
 		var at := Vector3(sx * (hw - 0.62), y + 2.7, 0)
@@ -489,7 +489,9 @@ static func warden(b, _room: Rect2) -> void:
 			var foot := c + Vector3(x, 0.02, 0.3)
 			var tip := c + Vector3(x + 0.03 * sin(k * 2.0), 2.1 + 0.12 * sin(k * 3.1), 0.02)
 			tm.tube([foot, foot.lerp(tip, 0.5) + Vector3(0.006, 0, 0), tip], [0.017, 0.019, 0.015], "wood", 7)
-			W._spearhead(tm, tip, (tip - foot).normalized())
+			tm.push(W._along(tip, (tip - foot).normalized()))
+			W._spearhead(tm, k % 3)
+			tm.pop()
 			tm.tube([foot.lerp(tip, 0.93), foot.lerp(tip, 0.985)], [0.024, 0.022], "leather_dark", 7)
 		for k in 2:
 			W.round_shield(tm, c + Vector3(-0.42 + k * 0.84, 0.42, 0.36), 0, ["boards_grey", "boards_blue"][k], 0.36, -12)

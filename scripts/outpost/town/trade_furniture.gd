@@ -274,9 +274,9 @@ static func oven(tm: TownMesh, p: Vector3) -> void:
 static func bale(tm: TownMesh, p: Vector3, yaw: float, size := Vector3(1.0, 0.55, 0.62)) -> void:
 	tm.push_at(p, yaw)
 	J.stamp(tm, "bale/%.2f/%.2f" % [size.x, size.z], Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), func(t: TownMesh) -> void:
-		J.cushion(t, Vector3(0, size.y * 0.5, 0), size, "straw", 5, 0.13, 20, 8)
+		J.cushion(t, Vector3(0, size.y * 0.5, 0), size, "straw", 5, 0.17, 34, 14)
 		var r := J.dice(6)
-		for k in 60:
+		for k in 230:
 			var u := r.randf_range(-0.5, 0.5)
 			var q: Vector3
 			var out: Vector3
@@ -305,20 +305,26 @@ static func bale(tm: TownMesh, p: Vector3, yaw: float, size := Vector3(1.0, 0.55
 static func litter(tm: TownMesh, p: Vector3, size: Vector2, seed_value: int, heap := 0.12) -> void:
 	tm.push_at(p)
 	var r := J.dice(seed_value)
-	if heap > 0.0:
-		J.sheet(tm, 16, 12, "straw", Vector3.UP, size, func(u: float, v: float) -> Vector3:
-			var sq := Vector2(u * 2.0 - 1.0, v * 2.0 - 1.0)
-			# the square net drawn in to a rounded patch with a ragged edge
-			var q := Vector2(sq.x * sqrt(1.0 - sq.y * sq.y * 0.42), sq.y * sqrt(1.0 - sq.x * sq.x * 0.42))
-			q *= 1.0 + maxf(absf(sq.x), absf(sq.y)) * 0.1 * sin(atan2(q.y, q.x) * 9.0 + seed_value)
-			var edge := 1.0 - pow(maxf(absf(sq.x), absf(sq.y)), 2.0)
-			return Vector3(q.x * size.x * 0.5, heap * clampf(edge * 1.6, -0.08, 1.0) * (0.8 + 0.3 * sin(q.x * 6.0 + seed_value) * cos(q.y * 5.0)), q.y * size.y * 0.5))
-	for k in 70 if heap > 0.0 else 190:
+	# armfuls thrown down one over the other, none of them round
+	var armfuls := 0 if heap <= 0.0 else (5 if heap > 0.1 else 8)
+	for n in armfuls:
+		var at := Vector2(r.randf_range(-0.31, 0.31) * size.x, r.randf_range(-0.27, 0.27) * size.y)
+		var spread := Vector2(size.x * r.randf_range(0.20, 0.32), size.y * r.randf_range(0.24, 0.36))
+		var tall := heap * r.randf_range(0.7, 1.15)
+		var turn := r.randf() * TAU
+		J.sheet(tm, 16, 5, "straw", Vector3.UP, size * 0.6, func(u: float, v: float) -> Vector3:
+			var a := u * TAU + turn
+			var ragged := 1.0 + 0.20 * sin(a * 3.0 + n) + 0.13 * sin(a * 7.0 + n * 2.0)
+			var d := (1.0 - v) * ragged
+			return Vector3(at.x + cos(a) * d * spread.x, tall * (1.0 - pow(1.0 - v, 1.6)) - 0.006 + 0.012 * sin(a * 5.0 + v * 7.0) * v * (1.0 - v) * 4.0, at.y - sin(a) * d * spread.y))
+	for k in 260 if heap > 0.0 else 170:
 		var a := r.randf() * TAU
-		var d := sqrt(r.randf()) * 1.08
-		var q := Vector3(cos(a) * d * size.x * 0.5, 0.012 + heap * maxf(1.0 - d * d, 0.0) * 1.05, sin(a) * d * size.y * 0.5)
-		var dir := Vector3(r.randf_range(-1, 1), r.randf_range(0.0, 0.25) * heap * 6.0, r.randf_range(-1, 1)).normalized()
-		tm.tube([q, q + dir * r.randf_range(0.1, 0.24)], [0.004, 0.003], "straw", 3)
+		var d := pow(r.randf(), 0.62) * 1.12
+		var q := Vector3(cos(a) * d * size.x * 0.5, 0.010 + heap * maxf(1.0 - d * d, 0.0) * 0.9, sin(a) * d * size.y * 0.5)
+		var dir := Vector3(r.randf_range(-1, 1), r.randf_range(-0.05, 0.3) * minf(heap * 6.0, 1.0), r.randf_range(-1, 1)).normalized()
+		var l := r.randf_range(0.10, 0.28)
+		var bend := Vector3(r.randf_range(-1, 1), 0.4, r.randf_range(-1, 1)) * l * 0.10
+		tm.tube([q, q + dir * l * 0.5 + bend, q + dir * l], [0.0045, 0.004, 0.002], "straw", 3)
 	tm.pop()
 
 
@@ -385,7 +391,7 @@ static func globe(tm: TownMesh, p: Vector3) -> void:
 		var c := Vector3(0, 1.17, 0)
 		var tilt := Basis(Vector3.BACK, 0.4)
 		t.push(Transform3D(tilt, c))
-		J.sheet(t, 28, 16, "book_blue", Vector3.LEFT, Vector2(2, 1), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 28, 16, "paint_blue", Vector3.LEFT, Vector2(2, 1), func(u: float, v: float) -> Vector3:
 			var e := (v - 0.5) * PI
 			return Vector3(cos(e) * cos(u * TAU), sin(e), cos(e) * sin(u * TAU)) * 0.3)
 		for land: Array in [[0.4, 0.3, 0.55, 5.0], [2.3, -0.2, 0.62, 4.0], [4.0, 0.45, 0.5, 6.0], [5.3, -0.5, 0.42, 3.0], [3.3, 0.95, 0.35, 5.0]]:
@@ -433,9 +439,9 @@ static func crystal_post(tm: TownMesh, p: Vector3, yaw: float) -> void:
 		for k in 4:
 			var d := Vector3.RIGHT.rotated(Vector3.UP, TAU * k / 4.0)
 			t.tube([d * 0.06 + Vector3(0, 0.77, 0), d * 0.13 + Vector3(0, 0.85, 0), d * 0.12 + Vector3(0, 0.95, 0), d * 0.08 + Vector3(0, 1.0, 0)], [0.018, 0.016, 0.012, 0.005], "iron", 6)
-		t.lathe(Vector3(0, 0.79, 0), [Vector2(0, 0), Vector2(0.085, 0.13), Vector2(0.075, 0.27), Vector2(0, 0.45)], 6, "crystal")
+		t.lathe(Vector3(0, 0.79, 0), [Vector2(0, 0), Vector2(0.085, 0.10), Vector2(0.074, 0.33), Vector2(0.02, 0.46), Vector2(0, 0.465)], 6, "gem_blue")
 		t.push_at(Vector3(0.05, 0.78, 0.04), 0.0, Vector3(20, 0, -26))
-		t.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.04, 0.05), Vector2(0.035, 0.13), Vector2(0, 0.2)], 5, "crystal")
+		t.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.04, 0.05), Vector2(0.035, 0.13), Vector2(0, 0.2)], 5, "gem_clear")
 		t.pop())
 
 
