@@ -274,13 +274,20 @@ class StoredParts extends RefCounted:
 	var _got := {}
 	var _lock := Mutex.new()
 	var _readers := 0
+	var _threads: Array[Thread] = []
 	var _stopped := false
 
 	func _init(paths: PackedStringArray) -> void:
 		_paths = paths
 		_readers = clampi(OS.get_processor_count() / 4, 1, 3)
+		Pace.jobs += 1       # the screen stays until the reading is over
+		# Threads of our own, not Pace.on_worker(): the parts share materials, and
+		# worker jobs that load such files side by side can wait for each other for
+		# good in Godot 4.8 (tests/lost_job_test.gd).
 		for i in _readers:
-			Pace.on_worker(_read, "town cache: read")
+			var t := Thread.new()
+			_threads.append(t)
+			t.start(func() -> void: _read())      # a lambda: it keeps this object alive
 
 	## The town goes away before it is whole (the game is closed): the part being
 	## read is finished first, or the game ends under a working thread and crashes.
@@ -290,6 +297,17 @@ class StoredParts extends RefCounted:
 		while _busy() and Time.get_ticks_msec() - t < 500:
 			RenderingServer.force_sync()       # what the part may be waiting for
 			OS.delay_usec(500)
+		if not _busy():
+			finish()
+
+	## Everything is read (or stop() saw the last reader out).
+	func finish() -> void:
+		if _threads.is_empty():
+			return
+		for t in _threads:
+			t.wait_to_finish()
+		_threads.clear()
+		Pace.jobs -= 1
 
 	func _busy() -> bool:
 		_lock.lock()
@@ -377,6 +395,8 @@ func _load_cache(key: String, specs: Array) -> bool:
 			c.add_child(k)
 			await Pace.rest("town cache: part")
 		await Pace.rest("town cache: " + String(c.name))
+	if stored:
+		stored.finish()
 	_stored = null
 	if not ok:
 		_drop_children()

@@ -32,8 +32,12 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   330 `load_threaded_request()` at once. Those queue in the workers' SLOW lane (30 % of the threads, 3 on Noah's PC). Some parts stop there until the
   main thread draws or ends its frame, and Godot prepares graphics pipelines in the same lane. Something new comes into view: the main thread waits
   for its pipeline, the pipeline for a place in the lane, the lane for the main thread.
-- Now `TownBuilder.StoredParts` reads them one after another on up to 3 workers of the fast lane (`Pace.on_worker`). Load time is the same
-  (9.2 to 10.1 s before and after, headless).
+- Now `TownBuilder.StoredParts` reads them one after another on up to 3 threads of its own. For a few hours on Dec 23 those were worker jobs
+  (`Pace.on_worker`), which was wrong too: see the next point.
+- Worker jobs that load, side by side, files which share other files (materials) are not safe in Godot 4.8. It writes the job down as the loader of the
+  shared file, and another thread letting go of that file makes the pool forget the job: `is_task_completed()` says "Invalid Task ID" and false for ever
+  (seen in 5 of 10 loads on the PC). Now and then two such jobs wait for each other for good. `Pace.on_worker` no longer asks the pool, the job says
+  itself that it is done; but use a `Thread` for such loads. `tests/lost_job_test.gd` (`-- --pool` shows both faults, `-- --threads` neither).
 - Rules for new code: never queue many scenes with `load_threaded_request()` at once (one or two in flight are fine, sounds are fine). On the main
   thread never stand still for a job (`wait_for_task_completion()`, a plain `load()` of a file a worker is reading) that may still need the renderer
   or the end of a frame: poll it frame by frame, as `Pace.on_worker` does. `load_threaded_get()` is safe, it keeps answering the renderer.
