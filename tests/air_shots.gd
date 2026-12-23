@@ -8,6 +8,8 @@ class Land extends Node3D:
 func _initialize(): go.call_deferred()
 func go():
 	root.size = Vector2i(800,450)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--size="): root.size = Vector2i(int(a.substr(7).split("x")[0]), int(a.substr(7).split("x")[1]))
 	root.disable_3d = true
 	var land := Land.new(); land.name = "Beyond"; land.gen = BeyondWorldGen.new(); land.gen.load_or_generate()
 	var we := WorldEnvironment.new(); we.name = "WorldEnvironment"; we.environment = load("res://art/lighting/env_beyond_day.tres"); we.environment.ssao_enabled = false; land.add_child(we)
