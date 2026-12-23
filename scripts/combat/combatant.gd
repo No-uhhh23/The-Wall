@@ -636,11 +636,14 @@ func _land_blow(m: Dictionary) -> void:
 		if dy + span.y < -1.2 or dy + span.x > 2.4 + float(m.reach) * 0.5:
 			continue
 		var d := to.length()
-		if d > reach + r + 0.15:
+		if Combat.gap_to(n, body.global_position) > reach + 0.15:
 			continue
-		if d > 0.35:
-			var ang := rad_to_deg(forward().angle_to(to / d))
-			if ang > float(m.arc) * 0.5 + rad_to_deg(atan2(r, d)):
+		if d > 0.35 and not _in_arc(to / d, float(m.arc), atan2(r, d)):
+			# Its middle is out of the way of this blow; the head it bites with may not be.
+			if not n.has_method("nearest_part"):
+				continue
+			var part: Vector2 = n.call("nearest_part", body.global_position)
+			if part.x > reach + 0.15 or not _in_arc(Vector3(sin(part.y), 0, cos(part.y)), float(m.arc), 0.2):
 				continue
 		if not _clear_line(n as Node3D):
 			continue
@@ -658,6 +661,10 @@ func _land_blow(m: Dictionary) -> void:
 			if flat2 < float(m.shockwave) and to2.y + sp2.x < 1.5 and to2.y + sp2.y > -1.0 and _clear_line(n as Node3D):
 				hit_set[n] = true
 				_hit(n, base * 0.55, m, Vector3(to2.x, 0, to2.z).normalized())
+
+
+func _in_arc(dir: Vector3, arc: float, wide: float) -> bool:
+	return forward().angle_to(dir) <= deg_to_rad(arc) * 0.5 + wide
 
 
 ## False when a wall, rock or the Wall itself stands between us and the target
@@ -1084,10 +1091,13 @@ var _foe: Node3D      # who this blow is meant for
 func _room() -> float:
 	if _foe == null or not is_instance_valid(_foe) or not weapon.is_melee():
 		return 10.0
-	var to := _foe.global_position - body.global_position
-	to.y = 0.0
-	var best := maxf(weapon.reach * 0.6, 0.95) + maxf(Combat.hit_radius_of(_foe) - 0.45, 0.0)
-	return to.length() - best
+	return Combat.gap_to(_foe, body.global_position) + 0.45 - fighting_distance()
+
+
+## From the middle of one fighter to the middle of the other: a body and most
+## of the weapon.
+func fighting_distance() -> float:
+	return maxf(weapon.reach * 0.7 + 0.25, 1.05)
 
 
 ## The one being fought: the locked target, or whoever stands nearest ahead.
@@ -1101,7 +1111,7 @@ func _find_foe() -> Node3D:
 			continue
 		var to: Vector3 = (n as Node3D).global_position - body.global_position
 		to.y = 0.0
-		var d := to.length() - Combat.hit_radius_of(n)
+		var d := Combat.gap_to(n, body.global_position)
 		if d < near and to.normalized().dot(forward()) > 0.5:
 			near = d
 			best = n

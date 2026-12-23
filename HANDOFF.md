@@ -47,7 +47,15 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
   `info.met` (flesh, stone, ice, crystal, wood, bone, slime, plate, spirit). `CombatFX.on_hit` throws blood, splinters or sparks along `push`,
   `PoseDriver` and `MobRig.shove` throw the body that way, `PoseDriver.meet()` lets the weapon bite or bounce off a guard,
   `PlayerCombatInput._punch_camera` moves the camera with it (setting "Camera shake on hits"). New monster kinds: check `Impact._made_of`.
-- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up.
+- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up. Best is `fighting_distance()`:
+  a body and most of the weapon.
+- **Monsters keep their distance too** (`mob.gd`: `_ahead`, `_stand_range`, `_blow_step`, `_shoulder_out`). `MobReach.AHEAD` holds how far ahead
+  of its middle each body reaches, at rest and in each blow. **After a new monster, blow, body or size run**
+  `tests/mob_distance.gd --bake` (25 s, headless), then the same without `--bake` (2 min): it prints which blows end inside the other's body.
+  Measured before: 32 of 73, now 15 of 88 (left: bosses, mostly Sandmaw and Rimecoil when they surface close by, a few boss swords, which swing through).
+  They draw back in the wind-up, stop where the teeth meet the skin, and push out whoever stands inside their head.
+- `Combat.gap_to()` / `Mob.nearest_part()`: distance to the nearest part, so the head of a long monster can be hit.
+- The blade's trail covers only its outer third and lasts 0.09 s: wider, it hid the pose at the hit.
 - **Sounds in layers:** `CombatSounds.met_event` (what was hit) over `hit_event`; `swing_great`, `swing_thrust`, `stomp`, `breath()`. Built by
   `tools/sfx/impacts.py`. Nobody has listened to them yet: only levels and pitch were measured.
 - **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),
@@ -2277,6 +2285,13 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - `DayNight._scan_lamps` walks the town a couple of ms per frame (was 40-100 ms on arrival and every 20 s in play).
   - Finding stalls: `tests/load_stall_test.gd -- --only=continue,beyond --top=N --limit=0` plus `--deferred` (names the parent), `--in-order` (pieces in time order, each with the mark before it: an unlabeled gap is whatever ran after that mark), `--probes [--probes_in=beyond.tscn]` (splits the nodes' own _process), `--trace=NamePrefix` (stack of who adds it), `--physics`. Labels drift between runs on the 4-core cloud box: trust repeats.
   - Left (each ~80-130 ms headless): secret places (grotto, shaped, spire), "secrets: place" in the outpost, site hamlet/drowned temple, castle great hall, person body, weapon model, menu pages on arrival.
+- **Shorter loads, Dec 23** (Noah: "loading screens take forever and glitch"; a critic thread checks every change, rules in the shared critic/smooth folder):
+  - The headless trip beyond is ~24 s, but only ~10 s of that is main-thread work; the rest is ~2,300 loading-screen frames. The win is fewer near-empty frames: anything that waits on worker jobs one after another. `load_stall_test --totals` prints FRAMES and LIGHT (frames, and nearly empty frames, by the mark they ended after) to find them.
+  - `Pace.cached` fingerprints must not hold nodes or other Objects: `var_to_bytes` writes object ids, new on every trip, so the scatter plan missed every time (PR 245).
+  - Settle (PR 233, 241): no waiting on worker jobs; a frame where a builder marked a piece doesn't count as calm, at the full budget, within SETTLE_MAX.
+  - PR 249 small places shaped one ahead; PR 251 gate blocks carved as one group task; PR 254 way-back crag arrays on a worker; PR 256 rests in hidden places (buried had none); PR 243 trail props within 80 m and fallen notes in sight are built before the lift; PR 241 shader wait + on_worker spins within the budget + chests at once behind the curtain.
+  - Not fixed: the 30+ s first-start freeze is the driver building pipelines at the first draw (the queue probe doesn't see it); the first-sight warm-up on the title is another thread's work. Castles (biggest builder on the PC, 30-36 s "built" beyond) still shape on the main thread; moving that to a worker means deferring Shape3D/node creation out of the steps.
+
 
 ## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
 
@@ -3970,7 +3985,7 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - People and monsters far off, scripts (Dec 22): `VrmBody._dress_for` takes off faded ink lines, hair jewels and needless shadows in STAGES (metres at fov 70);
   idle townspeople's Combatant looks ten times a second; Equipment and Combatant poses follow `CharacterLook.anim_frame`; idle monsters past 60 m take 3 to 5
   ticks in one (`Mob._far_steps`) and unseen ones move every 4th frame. Outpost scripts in tests/perf_breakdown.gd: 5.3 ms before, 2.8 ms after (cloud machine).
-- **Rivals beyond the Wall appear without a stop** (`tests/rival_cost.gd`; `-- --steps` shows the parts): `RivalSpawner` decides who comes next right after the last one and reads their clothes, hair and armour on a worker thread (`_get_ready`), cuts their cloak there too (`CloakBuilder.warm`), and only lets them in once all is read. It keeps what it has read. In the cloud 50-240 ms became about 15, 34 at worst. What is left is building the person itself.
+- **Rivals beyond the Wall appear without a stop** (`tests/rival_cost.gd`; `-- --steps` shows the parts): right after the last one `RivalSpawner._get_ready` decides who comes next, reads their clothes, hair, armour and weapon on a worker thread, cuts the cloak there too (`CloakBuilder.warm`), then puts the person together out of sight, one piece a frame (`Adventurer.built_in_steps`, `CharacterLook.build_in_steps`), switched off and in no group. `spawn_one` only places them. Anybody else who has to appear during play can use the same two. In the cloud the longest frame went from 13-34 ms to 2-16, mostly about 5.
 - **No stops when something first appears** (`tests/hitch_list.gd`: longest frame when monsters, weapons, people and spells show up, first and second time):
   - `MobSpawner.let_in(mob, ready, to)` is the way to put monsters into the land beyond: they come in one each frame and their models are read on another thread first. Until then a mob is NOT in the tree: check `is_inside_tree()` before its position; tests wait for `all_in()`. 20 castle guards: 93 -> 21 ms.
   - `WeaponBuilder.has_design` no longer loads a whole family's modelling script when the baked model is there (up to 689 ms for the first weapon of a kind -> about 20).

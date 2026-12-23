@@ -133,6 +133,13 @@ static func hit_radius_of(node: Node, fallback: float = 0.45) -> float:
 	return fallback
 
 
+## Metres on the ground from `from` to the nearest part of something's body.
+static func gap_to(node: Node3D, from: Vector3) -> float:
+	if node.has_method("nearest_part"):
+		return (node.call("nearest_part", from) as Vector2).x
+	return Vector2(node.global_position.x - from.x, node.global_position.z - from.z).length() - hit_radius_of(node)
+
+
 ## Vertical extent of something's body, relative to its origin: (bottom, top).
 ## Monsters use their collision capsule (flyers are centred on their origin).
 static func hit_span_of(node: Node) -> Vector2:
