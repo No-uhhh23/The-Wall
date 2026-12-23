@@ -230,6 +230,7 @@ func _access_page(parent: Control) -> Control:
 	_heading(list, "Help")
 	_check(list, "compass", "Compass and markers")
 	_check(list, "minimap", "Round minimap")
+	_check(list, CalmFade.KEY, "Fade health and ability bars when nothing is happening")
 	_check(list, "quests_hidden", "Hide quests and their markers")
 	_check(list, "tips", "First-time tips")
 	var again := UiTheme.button("Show all tips again", "GhostButton")
