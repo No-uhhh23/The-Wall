@@ -42,7 +42,12 @@ uniform float bald_z = 0.0;
 uniform float hat_y = 0.0;
 uniform float hat_z = -100.0;   // middle of the head: behind it the brim dips, so a tail of hair comes out below it
 uniform mat4 bald_xf = mat4(1.0);   // posed -> rest, so the line stays put as the head moves
+// Gloves painted on the hands of a base body (UV2, VrmBody._mark_hands): colour, alpha 0 = bare.
+// finger_plates: a gauntlet's plates over the backs of the fingers.
+uniform vec4 glove : source_color = vec4(0.0);
+uniform vec4 finger_plates : source_color = vec4(0.0);
 varying float v_suit;
+varying vec2 v_hand;
 varying vec3 v_model;
 #define TOON_SELF_SHADE
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
@@ -51,6 +56,8 @@ varying vec3 v_model;
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
+	v_hand = UV2;
+	VERTEX += NORMAL * 0.0011 * step(0.5, UV2.x) * step(0.5, glove.a);
 	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b + helm_tuck * (1.0 - COLOR.a));
 	v_model = (bald_xf * vec4(VERTEX, 1.0)).xyz;
 	if (hat_y > 0.0 && hat_z - v_model.z > 0.10) {
@@ -139,6 +146,15 @@ void fragment() {
 	if (v_suit > 0.5) {
 		float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
 		ALBEDO = suit_color.rgb * (0.75 + 0.35 * lum);
+	}
+	if (glove.a > 0.5 && v_hand.x > 0.5) {
+		float lum = dot(c.rgb, vec3(0.3, 0.55, 0.15));
+		ALBEDO = glove.rgb * (0.62 + 0.5 * lum);
+		if (finger_plates.a > 0.5 && v_hand.y > 0.9) {
+			// three plates along each finger, dark where one slides under the next, light along its edge
+			float at = fract(v_hand.y);
+			ALBEDO = finger_plates.rgb * mix(0.45, 1.0, smoothstep(0.02, 0.14, at)) * (1.0 + 0.25 * smoothstep(0.75, 0.9, at));
+		}
 	}
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.0;

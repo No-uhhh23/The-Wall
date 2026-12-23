@@ -74,6 +74,7 @@ static var _shaders := {} # render_mode + defines -> Shader
 var look: CharacterLook
 var own := true
 var face: RefCounted         # VrmFace: blinking, lips, moods (null on a hair-only model)
+var grip: RefCounted         # HandGrip: closes the fingers (null on a hair-only model)
 var hair_only := false
 var skel: Skeleton3D
 var _pairs: Array = []      # [pivot Node3D, bone index, rest global Basis (arms down) in skeleton space]
@@ -182,6 +183,15 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 	var neck_y := skel.get_bone_global_rest(neck).origin.y + 0.015
 	var head_o := skel.get_bone_global_rest(maxi(skel.find_bone(String(names.get("head", ""))), 0)).origin
 	var wrist_x := absf(skel.get_bone_global_rest(hand).origin.x) - 0.01
+	# where each finger bone starts and how long it is, for the plates of a gauntlet
+	var joints := {}
+	for vrm_bone: String in names:
+		for k in 3:
+			if vrm_bone.ends_with(["Proximal", "Intermediate", "Distal"][k]) and not vrm_bone.contains("Thumb"):
+				var b := skel.find_bone(String(names[vrm_bone]))
+				var kids := skel.get_bone_children(b)
+				var long := absf(skel.get_bone_rest(kids[0]).origin.x) if not kids.is_empty() else 0.02
+				joints[b] = [k, absf(skel.get_bone_global_rest(b).origin.x), maxf(long, 0.012)]
 	for mi: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		var am := mi.mesh as ArrayMesh
 		if am == null or am.get_blend_shape_count() > 0:
@@ -213,6 +223,7 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					var throat := v[k].y > neck_y - THROAT and absf(v[k].x) < 0.085
 					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape, 1.0 - jaw)
 				arr[Mesh.ARRAY_COLOR] = col
+				arr[Mesh.ARRAY_TEX_UV2] = _mark_hands(arr, wrist_x, joints, skel, mi.skin)
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], _lods_of(am, i), am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
 		var overrides := []
@@ -221,6 +232,33 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 		mi.mesh = out
 		for i in overrides.size():
 			mi.set_surface_override_material(i, overrides[i])
+
+
+## UV2 of the body skin, for painted gloves (gloved): x = 1 on the hands, y = 1 to 4
+## along the backs of the three finger bones (0 = palm side, thumb, back of the hand).
+static func _mark_hands(arr: Array, wrist_x: float, joints: Dictionary, sk: Skeleton3D, skin: Skin) -> PackedVector2Array:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nor: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var per := bones.size() / maxi(v.size(), 1)
+	var out := PackedVector2Array()
+	out.resize(v.size())
+	for i in v.size():
+		if absf(v[i].x) < wrist_x or absf(v[i].x) < 0.3:
+			continue
+		out[i].x = 1.0
+		var top := i * per
+		for k in per:
+			if weights[i * per + k] > weights[top]:
+				top = i * per + k
+		var b := bones[top]
+		if skin:
+			b = skin.get_bind_bone(b) if skin.get_bind_name(b) == &"" else sk.find_bone(skin.get_bind_name(b))
+		if joints.has(b) and nor[i].y > 0.05:
+			var j: Array = joints[b]
+			out[i].y = 1.0 + float(j[0]) + clampf((absf(v[i].x) - float(j[1])) / float(j[2]), 0.0, 0.98)
+	return out
 
 
 ## A surface's levels of detail, in the shape add_surface_from_arrays takes them.
@@ -518,6 +556,8 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 		if look.sex == "male":
 			for h: String in ["leftHand", "rightHand"]:
 				skel.set_bone_pose_scale(skel.find_bone(String(names.get(h, ""))), Vector3.ONE * MEN_HANDS)
+	if not hair_only:
+		grip = preload("res://scripts/characters/anim/hand_grip.gd").new(skel, names, _scale)
 	if hips_i >= 0:
 		_hips_rest = skel.get_bone_rest(hips_i).origin
 	_hips_pivot = bones.get("hips")
@@ -1019,6 +1059,23 @@ func _tint(hair: Color, eyes: Color, skin: Color, class_id: String) -> void:
 						(c.next_pass as ShaderMaterial).set_shader_parameter("skull_tuck", 0.0 if _bald else TUCK / _scale)
 				copies[m] = c
 			mi.set_surface_override_material(i, copies[m])
+	gloved()
+
+
+## The hands take the colour of the gloves worn on them (CharacterLook.glove_mesh; the
+## sculpted part is only the cuff and the plate on the back, tools/sculpt/trim_gloves.gd).
+func gloved() -> void:
+	if own or hair_only or skel == null:
+		return
+	var mesh: Mesh = look.glove_mesh()
+	var glove: Color = mesh.get_meta(&"glove", Color(0, 0, 0, 0)) if mesh else Color(0, 0, 0, 0)
+	var plates: Color = mesh.get_meta(&"plates", Color(0, 0, 0, 0)) if mesh else Color(0, 0, 0, 0)
+	for mi: MeshInstance3D in model_meshes():
+		for i in mi.get_surface_override_material_count():
+			var m := mi.get_surface_override_material(i) as ShaderMaterial
+			if m and m.resource_name.contains("Body_00_SKIN"):
+				m.set_shader_parameter("glove", glove)
+				m.set_shader_parameter("finger_plates", plates)
 
 
 func _process(delta: float) -> void:

@@ -61,6 +61,8 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	node.set_meta("item_id", item.get("id", ""))
 	var mi := look.wear(load(path), node)
 	mi.name = "Plates"
+	if slot == "hands":
+		look._armor_gloves = mi.mesh
 	mi.material_override = CharacterMaterials.finery()
 	if slot in ["chest", "head"]:
 		look.add_hanging(mi)

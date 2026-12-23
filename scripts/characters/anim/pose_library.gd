@@ -186,6 +186,11 @@ const HANDS := {
 	"cast_strike": {"rh": Vector3(-0.15, 1.35, 0.58)},
 	"nova_wind": {"rh": Vector3(-0.1, 2.05, 0.1)},
 	"nova_strike": {"rh": Vector3(-0.35, 0.95, 0.42)},
+	# The stock's butt in the hollow of the right shoulder, the cheek down to it.
+	"guard_xbow": {"rh": Vector3(-0.42, 1.27, 0.4)},
+	"aim_xbow": {"rh": Vector3(-0.38, 1.35, 0.39)},
+	"fire_xbow": {"rh": Vector3(-0.4, 1.4, 0.33)},
+	"reload_xbow": {"rh": Vector3(-0.35, 1.0, 0.34)},
 	"block": {"rh": Vector3(0.05, 1.5, 0.42), "rb": Vector3(-0.95, 0.3, -0.05)},
 	"parry": {"rh": Vector3(-0.35, 1.6, 0.48), "rb": Vector3(-0.45, 0.85, -0.25)},
 	"block_shield": {"rh": Vector3(-0.55, 1.05, 0.32), "rb": Vector3(-0.1, 0.8, -0.55)},
