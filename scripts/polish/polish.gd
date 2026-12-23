@@ -14,6 +14,10 @@ static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 		w.name = "NightWatch"
 		w.set("player", player)
 		scene.add_child(w)
+		var well: Node = load("res://scripts/polish/well_wish.gd").new()
+		well.name = "WellWish"
+		well.set("player", player)
+		scene.add_child(well)
 		var people: Node = load("res://scripts/outpost/householders.gd").new()
 		people.name = "Householders"
 		people.set("player", player)

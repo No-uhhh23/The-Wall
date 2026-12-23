@@ -240,6 +240,24 @@ const MOBS := {
 		],
 		"loot": [["ember_shard", 0.8], ["imp_horn", 0.3]],
 	},
+	# Carries what it stole from everybody else, and runs (filch.gd steers it,
+	# filch_visits.gd brings it now and then). Never fights.
+	&"filch": {
+		"name": "Filch", "plan": "biped", "biomes": [], "size": 0.72, "model": "cinder_imp",
+		"tint": Color(2.3, 4.6, 3.0), "doused": true,
+		"death_fx": "dust",
+		"health": 60.0, "walk": 2.6, "run": 8.3, "aggro": 0.0, "leash": 400.0,
+		"temperament": "passive", "poise": 30.0, "pack": [1, 1], "weight": 0.0,
+		"colors": {"skin": Color(0.26, 0.2, 0.15), "belly": Color(0.42, 0.33, 0.24),
+			"detail": Color(0.5, 0.4, 0.24), "eye": Color(1.0, 0.8, 0.3)},
+		"shape": {"torso": Vector3(0.26, 0.26, 0.22), "leg_len": 0.42, "leg_r": 0.07,
+			"arm_len": 0.55, "arm_r": 0.06, "fist": 0.08, "head": 0.24, "hunch": 0.1},
+		"features": ["horns_small", "tail"],
+		"attacks": [
+			{"id": "scrabble", "anim": "swipe", "damage": 0.0, "range": 0.1, "cooldown": 9.0},
+		],
+		"loot": [],
+	},
 	# Only in Candlewake's last night (scripts/quests/towns/candlewake_tale.gd):
 	# no biome, so none ever roams.
 	&"snuffling": {

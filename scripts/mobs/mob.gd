@@ -104,6 +104,8 @@ var _summons: Array = []   # weakrefs to monsters this one called up
 var _hurt_t := 99.0        # seconds since something last hurt it
 ## Bosses: the fight controller (scripts/bosses/boss_fight.gd). Null for the rest.
 var fight: Node
+## Somebody else decides where it goes (filch.gd): steer(delta) -> Vector3, bonus_loot(rng) -> Array.
+var brain: Node
 ## Hidden mounts only: how it lies, wakes and flies (MobPoses).
 var poses: MobPoses
 
@@ -486,8 +488,9 @@ func roll_loot() -> Array:
 			if _rng.randf() < EconomyBalance.loot_chance(self, String(entry[0]), float(entry[1])):
 				out.append({"id": String(entry[0]), "count": 1 + (1 if _rng.randf() < EconomyBalance.extra_part_chance(level) else 0)})
 		out.append_array(LootTables.monster_bonus(self, _rng))  # region loot (scripts/loot/)
-	if fight:
-		out.append_array(fight.bonus_loot(_rng))
+	for more: Node in [fight, brain]:
+		if more:
+			out.append_array(more.bonus_loot(_rng))
 	return out
 
 
@@ -552,7 +555,7 @@ func _physics_step(delta: float) -> void:
 	var speed_walk: float = def.get("walk", 2.0)
 	var speed_run: float = def.get("run", 6.0)
 	var face: Variant = null
-	match state:
+	match state if brain == null else State.DEAD:      # none of these: its brain steers it
 		State.IDLE:
 			if march != Vector3.INF and ai_enabled:
 				if _flat(march - global_position).length() > 1.8:
@@ -643,6 +646,8 @@ func _physics_step(delta: float) -> void:
 			else:
 				desired = to.normalized() * speed_run * 0.8
 
+	if brain:
+		desired = brain.steer(delta)
 	_move(desired, face, delta)
 	if state in [State.CHASE, State.ATTACK, State.STAGGER] and not flying:
 		_shoulder_out(delta)

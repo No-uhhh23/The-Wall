@@ -95,6 +95,7 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	beyond.add_child(s)
 	s.squads = load("res://scripts/mobs/mob_squads.gd").attach(beyond, s)   # warbands on the trails
+	load("res://scripts/mobs/filch_visits.gd").attach(beyond, s)   # the thief with the sack
 	return s
 
 
