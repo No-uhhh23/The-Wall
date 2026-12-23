@@ -591,7 +591,7 @@ def ram():
     for rows, bones, shade, kw in s.horns:
         big = len(rows) > 10
         if big:                                                              # ringed like a tree, darker in every groove
-            R_ = spline(rows, 64); P, N, I, Lw = tube([tuple(q) for q in R_], sides=12, n=64); ring = np.repeat(np.arange(64), 12); g = .5 + .5 * np.cos(ring * 2 * np.pi / 3.2); Ctr = R_[ring, :3]; P = Ctr + (P - Ctr) * (1 + .10 * g - .03)[:, None]; C = mix(hc, ht_, 0)[None] * (1 - Lw[:, None]) + ht_[None] * Lw[:, None]; s.mesh(P, N, I, bones, hc, HORN, along=Lw * 1.2, cols=C * (.62 + .45 * g)[:, None])
+            R_ = spline(rows, 64); P, N, I, Lw = tube([tuple(q) for q in R_], sides=12, n=64); ring = np.repeat(np.arange(64), 12); g = .5 + .5 * np.cos(ring * 2 * np.pi / 2.67); Ctr = R_[ring, :3]; P = Ctr + (P - Ctr) * (1 + .17 * g - .07)[:, None]; C = mix(hc, ht_, 0)[None] * (1 - Lw[:, None]) + ht_[None] * Lw[:, None]; s.mesh(P, N, I, bones, hc, HORN, along=Lw * 1.2, cols=C * (.62 + .45 * g)[:, None])
         else: hard(s, rows, bones, kw, face, light(face, .2))
     for rows, bones, shade, kw in s.hairs: s.lock(rows, bones, pale * shade * .9, light(pale, .2), n=6)
     s.tufts(260, lambda P, N, b_: s.isin("neck") * ss(.3, -.6, s.lat) + s.isin("body") * ss(-.2, -.8, s.lat) * .8, .11, .016, dark(c, .1), light(c, .18), lift=.2, flow=lambda p, n: (0, -1, -.2), curl=.4); s.tufts(60, lambda P, N, b_: s.isin("head") * ss(.05, -.03, s.ht) * ss(.2, .8, N[:, 1]), .06, .016, c, pale, lift=.7, curl=.6)
@@ -611,8 +611,11 @@ def swiftfang():
     """An outrider's wolf: brindled, long in the leg, one torn ear, and the red scarf it was given as a pup."""
     c, pale, black = V3(.215, .185, .155), V3(.50, .445, .37), V3(.050, .044, .042); s = Steed("swiftfang", c, 1.05); other(s, "wolf"); r = s.rng; P, N = s.P, s.N
     st = np.sin(s.f * 26 + s.noise(5., 1) * 7 + np.abs(P[:, 0]) * 6) * .5 + .5; s.shade(black, (s.isin("body", "hl0", "hr0", "fl0", "fr0", "neck") * ss(.55, .85, st) * ss(-.5, .1, s.lat) * .60)); s.shade(black, np.where(s.isin("body", "tail", "neck"), ss(.55, .95, s.lat), 0) * .75); s.shade(pale, s.m_belly * .85); s.shade(pale, s.m_low * .55)
-    head_ = s.isin("head", "jaw"); s.shade(pale, np.where(head_, np.maximum(ss(-.005, -.045, s.hu), ss(.20, .30, s.ht) * ss(.012, -.012, s.hu)), 0)); s.shade(black, np.where(s.isin("head"), ss(.03, .06, s.hu) * ss(.30, .10, s.ht) * .55, 0)); s.shade(pale, np.where(s.isin("head"), ss(.045, .030, np.linalg.norm(np.stack([np.abs(P[:, 0]) - .045 * s.H.k, (s.ht - .185) * s.H.k, (s.hu - .056) * s.H.k], 1), axis=1)), 0) * .8)
-    s.shade(black * .4, np.maximum(np.where(s.isin("head"), ss(.434, .444, s.ht) * ss(-.050, -.040, s.hu), 0), s.m_rim * .9)); s.shade(black, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
+    head_ = s.isin("head", "jaw"); x_ = np.abs(P[:, 0]) / s.H.k; on = lambda m: np.where(head_, m, 0)      # a wolf's mask: black down the bridge and round the eyes, white cheeks, chin and brow spots
+    s.shade(c * 1.25, on(.8)); s.shade(pale * 1.55, on(np.maximum(ss(-.018, -.040, s.hu), ss(.17, .24, s.ht) * ss(.018, .034, x_) * ss(.012, -.010, s.hu)))); s.shade(black, on(ss(.056, .030, x_ - .03 * ss(.12, .0, s.ht)) * ss(-.012, .006, s.hu) * .82))
+    s.shade(black, on(ss(.034, .022, np.hypot(s.ht - .170, (s.hu - .014) * 1.5)) * (x_ > .03) * .9)); s.shade(black, on(ss(.014, .006, np.abs(s.hu + .012 + (.17 - s.ht) * .35)) * ss(.15, .11, s.ht) * (x_ > .05) * .75)); s.shade(pale * 1.6, on(ss(.019, .010, np.hypot(s.ht - .128, s.hu - .066)) * (x_ > .035)))
+    s.shade(black, np.where(s.isin("ear"), .75, 0)); s.shade(V3(.30, .20, .165), np.where(s.isin("ear") & (N[:, 2] > .35), .8, 0))
+    s.shade(black * .4, np.maximum(np.where(s.isin("head"), ss(.374, .386, s.ht) * ss(-.050, -.040, s.hu), 0), s.m_rim * .9)); s.shade(black, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
     sc = np.where(P[:, 0] > .02, 1., 0) * s.isin("head"); q = np.abs((s.ht - .16) * .9 + (s.hu - .02) * .35); s.shade(V3(.38, .24, .21), ss(.008, .003, q) * sc * ss(.10, .06, np.abs(s.hu - .02)))                       # the scar over its right eye
     for rows, bones, shade, kw in s.horns: hard(s, rows, bones, kw, V3(.10, .09, .085), V3(.24, .22, .20))
     ruffc = [V3(.155, .13, .11), V3(.27, .225, .18), black, V3(.36, .31, .25)]; tips = [V3(.33, .285, .235), V3(.47, .41, .33), V3(.15, .13, .115), V3(.60, .54, .45)]
@@ -622,7 +625,7 @@ def swiftfang():
     s.tufts(300, lambda P, N, b: s.isin("body") * ss(-.6, .4, s.lat), .085, .013, None, None, lift=.22, flow=lambda p, n: (0, -.35, -1)); s.tufts(130, lambda P, N, b: s.isin("hl0", "hr0") * ss(.2, -.7, N[:, 2]) + s.isin("fl1", "fr1") * ss(0, -.8, N[:, 2]) * .7, .13, .015, None, pale, lift=.2, flow=lambda p, n: (0, -1, -.5)); s.tufts(70, lambda P, N, b: s.isin("head", "jaw") * ss(.06, -.02, s.ht) * ss(.3, -.4, s.hu), .10, .014, None, pale, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .4, -.6, -1))
     pine, fur = V3(.095, .125, .085), V3(.42, .35, .27)
     s.tack(.0, pine, V3(.155, .092, .055), long=.86, skirt=.36, point=.14, high=.80, seam=V3(.30, .23, .12), pad=fur, lift=.016, horn=False, trim=BRASS); red = V3(.36, .055, .045); scarf(s, .60, .2, .034, (red, red * .85, red * 1.1))
-    e = s.bridle(V3(.13, .08, .05), nose=.285, brow=.02, bit=(.36, -.062, .042), w=.011); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
+    e = s.bridle(V3(.13, .08, .05), nose=.245, brow=.02, bit=(.305, -.062, .049), w=.011); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
 
 
 def cragback():
