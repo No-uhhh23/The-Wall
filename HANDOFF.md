@@ -48,6 +48,11 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - Closing the game: a worker job of ours that is still in a `load()` when the game closes crashes it (the next loading picture did, every time the
   game was closed right after a loading screen). Ask the engine with `load_threaded_request()` and look once a frame, it clears up its own loads.
+- Windows draws with Vulkan instead of Direct3D 12 (`rendering_device/driver.windows`): Godot 4.8 keeps the graphics pipelines it has made on disk
+  only with Vulkan. On Noah's PC, second starts: town 9.4 ms of graphics work against 12.3, 1.2 to 2.2 GB less video memory. First starts, one run
+  each: 7.5 s of stops in play against 12.7; one frame of 21 s on the first trip beyond did not come back in a second run. Under a renamed exe D3D12
+  starts from nothing again (frames of 42 and 30 s), Vulkan doesn't. Video memory stays level over trips on both. The pictures match. To go back,
+  set it to "d3d12", or add `--rendering-driver d3d12` for one start. Not measured: input lag, other graphics cards.
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was
   drawn for the first time.
 
