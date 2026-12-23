@@ -5,15 +5,16 @@ shader_type spatial;
 // through petals and feathers). The veins are worked out here, so they run on
 // through the whole block and stay sharp however close you stand.
 // COLOR.r = how much water runs over it.
-render_mode world_vertex_coords;
+render_mode world_vertex_coords, cull_disabled;      // (deep relief folds over here and there: no holes there)
 
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 
 global uniform vec4 plant_wind;     // w = time (the garden's one clock)
+global uniform float night_amount;
 
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mask_tex : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 stone : source_color = vec4(0.815, 0.795, 0.755, 1.0);
+uniform vec4 stone : source_color = vec4(0.815, 0.798, 0.762, 1.0);
 uniform vec4 cloud : source_color = vec4(0.70, 0.70, 0.715, 1.0);
 uniform vec4 vein : source_color = vec4(0.50, 0.49, 0.50, 1.0);
 uniform vec4 vein_gold : source_color = vec4(0.78, 0.60, 0.34, 1.0);
@@ -33,6 +34,7 @@ varying vec3 v_obj;
 varying float v_thin;
 varying float v_gloss;
 varying float v_open;
+varying vec3 v_shut;                // the basin's outer wall: which way the pool is, whose lamp can't reach it
 
 float n3(vec3 p) {
 	// value noise in three dimensions out of two slices of the shared one
@@ -72,10 +74,25 @@ void fragment() {
 	// years of weather: dust in the cuts, moss low down where it never dries
 	float cut = 1.0 - smoothstep(0.15, 0.62, m.r);
 	float grain = sn_noise(p.xz * 31.0 + p.y * 23.0);
-	c = mix(c, c * soot.rgb * 1.6, cut * (0.55 + 0.3 * grain));
-	float low = 1.0 - smoothstep(0.0, 0.38, p.y - ground_y);
-	float green = low * smoothstep(0.42, 0.75, n3(p * 4.3 + 5.0) + (1.0 - m.r) * 0.55 - 0.1 + (grain - 0.5) * 0.3) * step(ground_y, p.y);
-	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.5);
+	c = mix(c, c * soot.rgb * 1.45, cut * (0.38 + 0.3 * grain));
+	float patchy = n3(p * 4.3 + 5.0);
+	float side = 1.0 - smoothstep(0.35, 0.75, abs(wn.y));          // rain runs down what stands upright
+	float streak = side * smoothstep(0.52, 0.78, n3(vec3(p.x * 8.0, p.y * 0.7, p.z * 8.0) + 33.0) * 0.8 + patchy * 0.28);
+	c = mix(c, c * vec3(0.80, 0.79, 0.71), streak * 0.55);
+	float low = 1.0 - smoothstep(0.0, 0.34, p.y - ground_y);
+	float green = low * smoothstep(0.40, 0.72, patchy + (1.0 - m.r) * 0.62 - 0.12 + low * 0.12 + (grain - 0.5) * 0.3) * step(ground_y, p.y);
+	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.68);
+	// green where the pool laps, and the cranes' rocks are rocks with moss on them
+	float above = p.y - water_y;
+	float r = length(p.xz - glow_at.xz);
+	float outer = smoothstep(2.54, 2.62, r) * (1.0 - smoothstep(0.10, 0.15, above)) * step(-3.0, above);
+	v_shut = (VIEW_MATRIX * vec4((glow_at.x - p.x) / max(r, 0.1), 0.0, (glow_at.z - p.z) / max(r, 0.1), 0.0)).xyz * outer;
+	float lap = smoothstep(-0.12, -0.01, above) * (1.0 - smoothstep(0.010, 0.050 + 0.05 * a, above));
+	c = mix(c, moss.rgb * 1.25 + 0.04, lap * (0.30 + 0.45 * smoothstep(0.35, 0.65, patchy)));
+	float rocky = smoothstep(0.80, 0.95, r) * (1.0 - smoothstep(1.98, 2.12, r)) * (1.0 - smoothstep(0.09, 0.15, above + (grain - 0.5) * 0.03)) * step(-0.4, above);
+	c = mix(c, vec3(0.36, 0.35, 0.32) * (0.75 + 0.5 * n3(p * 14.0)), rocky * 0.85);
+	float tuft = rocky * smoothstep(0.38, 0.62, wn.y * 0.30 + n3(p * 11.0 + 3.0) * 0.62);
+	c = mix(c, moss.rgb * (0.65 + 0.9 * sn_noise(p.xz * 60.0 + p.y * 40.0)), tuft * 0.9);
 
 	// what people walk on is never quite white
 	float trodden = (1.0 - smoothstep(0.03, 0.13, p.y - ground_y)) * step(ground_y, p.y) * smoothstep(0.6, 0.95, wn.y);
@@ -95,15 +112,21 @@ void fragment() {
 	AO = mix(m.r, 1.0, 0.35);
 	AO_LIGHT_AFFECT = 0.35;
 	METALLIC = gild * 0.55;
-	v_gloss = mix(mix(0.38, 1.0, wet), 1.4, gild);
-	ROUGHNESS = mix(mix(0.42, 0.14, wet), 0.30, gild);
+	v_gloss = mix(mix(mix(0.38, 1.0, wet), 1.4, gild), 0.12, rocky * 0.9);
+	ROUGHNESS = mix(mix(mix(0.42, 0.14, wet), 0.30, gild), 0.7, rocky * 0.9);
 	SPECULAR = 0.45;
 	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	// Light wanders about inside marble, so its shady side is never dark. (Forward+ skips light()
+	// in full shadow; the Compatibility renderer doesn't, and gets this there.)
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+	EMISSION = ALBEDO * mix(vec3(0.385, 0.370, 0.365), vec3(0.022, 0.028, 0.048), night_amount) * (0.45 + 0.55 * m.r);
+#endif
 	// The light under the water, coming up on what hangs over it.
 	if (glow > 0.0) {
 		vec3 d = p - glow_at;
 		float up = clamp(0.55 - wn.y * 0.6, 0.0, 1.0);
-		EMISSION = ALBEDO * vec3(0.42, 0.86, 0.92) * glow * up * exp(-max(d.y, 0.0) * 0.75) * exp(-length(d.xz) * 0.16) * (0.35 + 0.65 * m.r);
+		up *= 1.0 - outer;
+		EMISSION += ALBEDO * vec3(0.42, 0.86, 0.92) * glow * up * exp(-max(d.y, 0.0) * 0.75) * exp(-length(d.xz) * 0.16) * (0.35 + 0.65 * m.r);
 	}
 }
 
@@ -113,13 +136,22 @@ void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float lit = smoothstep(-0.10, 0.16, ndl + 0.06);
 	float half_lit = smoothstep(-0.70, -0.30, ndl) * 0.50;
+	float facing = 1.0;                  // a lamp has no shadow here: it must not reach round the stone
+	if (!LIGHT_IS_DIRECTIONAL) {
+		facing = smoothstep(-0.55, 0.10, ndl);
+		half_lit *= facing;
+		float shut = 1.0 - smoothstep(0.25, 0.6, dot(LIGHT, v_shut));
+		facing *= shut;
+		half_lit *= shut;
+		lit *= shut;
+	}
 	float ramp = max(lit * mix(0.60, 1.0, smoothstep(0.0, 0.85, ndl)), half_lit);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.25, 0.75, ATTENUATION) : ATTENUATION;
 	float amount = ramp * shadow;
 	vec3 lc = LIGHT_COLOR / PI;
 	float bleed = lit * (1.0 - lit) * 4.0;
-	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.47, 0.46, 0.51) * 0.62 * fade * (1.0 - amount) * (0.25 + 0.75 * v_open)
+	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.47, 0.46, 0.51) * 0.62 * fade * facing * (1.0 - amount) * (0.25 + 0.75 * v_open)
 			+ vec3(0.55, 0.26, 0.10) * bleed * 0.22 * shadow);
 	float through = clamp(-ndl, 0.0, 1.0) * v_thin;
 	DIFFUSE_LIGHT += lc * vec3(1.0, 0.80, 0.55) * through * 0.55 * mix(shadow, fade, 0.35);

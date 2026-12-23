@@ -2597,8 +2597,15 @@ world z = -66 - x. In every game, not only hers.
   held jump lets the hours pass (`WorldTime.advance`), walking or E stands up. Test: `tests/fountain_seat_test.gd`.
 - **Life**: `garden_life.gd`: butterflies, fireflies, koi, blossom are one MultiMesh each, moved in their shaders. Only the
   rustling (`audio/garden/rustle_*`, cut by `tools/garden/rustle.py`) is a script, eleven times a second, near you.
+- **Seen from afar**: from outside a bed (`flora.beds`) each kind is one draw, which hides its squares through
+  `visibility_parent` (`Flora._from_afar`). `resize` finds every copy of a plant by itself. The garden wall is drawn in four parts.
+- **Marble in shade**: Forward+ skips `light()` where the sun's shadow is full, so anything a shader adds there for the shady
+  side is lost; `garden_marble` adds a little EMISSION by `night_amount` instead. Judge it with `--rendering-driver vulkan`.
+- **Sitting in a cloak**: `ClothDriver.seat_back` (metres behind the hips) and `seat_y` (world) keep tails and cloaks on a
+  bench; set them for any other seat too, and seat_back = 0 when they get up.
 - **Pictures**: `tests/garden_studio.gd` builds the garden without the town in about 40 s (views, `--hours`, `--cost=1`,
-  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces.
+  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces;
+  `tests/garden_film.gd` films Lily walking through and sitting down (24 s, about 12 minutes in the cloud).
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 
@@ -3544,6 +3551,32 @@ Signs: a pivot that points along -Z lifts with +x. Serpents and two-legged jaws 
 
 `MusicDirector.pick_mood()` decides calm / wild / danger / fight / boss and `pick_track()` which file in
 `audio/music/` that is. Wild themes resume where they stopped and rest after two plays. Test: `tests/music_test.gd`.
+
+**Beyond the Wall has its own two playlists** (Dec 23, `scripts/essentials/beyond_songs.gd`): ROAD, six pieces that take
+turns with each region's own theme (theme, 10-24 s of quiet, a road piece, 50-95 s of quiet, theme again; castles, ruins,
+caves and vaults keep only their own), and FIGHTS, six pieces for battle. Bosses have one piece in three stages. **B**
+beyond the Wall opens that book (hearts and switches as in town, kept in the same settings; a click on a fight lets you
+hear it at full heat until you close the book). Picture: `tests/songbook_shots.gd -- --wild`.
+How a fight sounds (`music_director.gd`, "Fights"):
+- *Read ahead*: the next ordinary and the next dire fight are always chosen and read on worker threads, so nothing loads at
+  a blow. Dire (`dire_straits()`): a human after your pack, an elite, four hunters, under 40% health, or a pack worth 1500.
+- *Hunted*: mood danger plays `<id>_hunt.ogg`, the coming fight's pulse in its own tempo and key. The first blow waits for
+  that pulse's next beat (at most 0.57 s) and the fight comes in on a bar that opens with a hit (`enter`). `<id>_blow.ogg`,
+  one hit in its key, is laid over every entrance but the strong first bars. If the first blow makes it dire (a human steps
+  in while wolves hunt you), the dire piece takes over there and then.
+- *Heat* (`heat()`, 0 to 1 and more: health lost, how many hunt you, elite or human, a rich pack, how long it has gone on):
+  over 0.5 the second layer (`<id>_2.ogg`: more drums, trumpets, and guitars only in the two dire pieces) joins on the next
+  barline; it leaves under 0.3 or after 8 s below 0.5. Boss stages change on barlines too.
+- *Over*: at the next barline a closing chord (`<id>_end.ogg`, shifted to the key the piece had reached: `up`), then 12-22 s
+  of nothing. Only when the last foe is down (`_foe_down`) or a duel is won: none if you ran, died, or it took under 14 s.
+  People count as hunters too (`_hunters`: the brain's target), so a rival who circles keeps the music going. A fight that flares up within 45 s goes on where it stopped; after that
+  the next one is never the same piece.
+- Rows in BeyondSongs hold the count of bars and beats, entrances and key changes: **re-check them if a score changes length.**
+Scores: `tools/music/beyond.py`, band and mixing desk `band.py`, `render_beyond.py [--draft | --both] names`. Extra samples: the
+karoryfer.* libraries from github.com/sfzinstruments beside the other two (see the top of band.py). Their .gitattributes
+turns line endings inside audio files and **breaks the guitars**: put `* -text` in `.git/info/attributes` and check out again.
+Quality: `docs/MUSIC_BAR.md`, `critic.py` (loudness, colour, harmony), `critic_tune.py stand NAME FILE` (can the tune be heard).
+Claude can't hear: all of this was measured and read, Noah's ears decide. Test: `tests/beyond_music_test.gd`.
 
 **The outpost plays a ten-song playlist the player shapes** (`scripts/essentials/songbook.gd`). It moves on by
 itself at the end of a time through, after about two minutes (`MusicDirector._next_song`, SONG_TIME). Per song: click to
