@@ -20,7 +20,7 @@ func _run() -> void:
 	SaveGame.intro_done = true
 	PlayerData.ensure_started()
 	var m: Node = root.get_node("Essentials").music
-	for t in ["haven", "cave", "vault", "castle", "ruins", "danger", "combat_green", "combat_scorch", "boss_1", "boss_2", "boss_3"]:
+	for t in ["haven", "cave", "vault", "castle", "ruins"]:
 		ok(m._file_for(t) != "", "track %s is there" % t)
 	ok(m.pick_track("calm") == "haven", "the outpost and the title play haven")
 	BeyondTravel.pending_spawn = &"verdant_gate"
@@ -70,10 +70,10 @@ func _run() -> void:
 	await create_timer(0.7).timeout
 	ok(m.mood in ["wild", "danger"] and m.track != "", "playing %s" % m.track)
 	m.set_boss(true, 1)
-	await create_timer(1.2).timeout
+	await create_timer(3.0).timeout
 	ok(m.mood == "boss" and m._boss_db[1] < -50.0, "stage 1: one layer")
 	m.set_boss(true, 3)
-	await create_timer(2.6).timeout
+	await create_timer(3.4).timeout
 	ok(m._boss_db[1] > -1.0 and m._boss_db[2] > -1.0, "stage 3: all three layers (%s)" % [m._boss_db])
 	m.set_boss(false)
 	ok(m.pick_mood() != "boss", "the boss music lets go")

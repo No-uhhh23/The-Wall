@@ -6,12 +6,22 @@ extends CanvasLayer
 ##   * the songbook itself: every song, one click (or Enter) to hear it now, a
 ##     heart for favorites, a switch to leave it out, repeat, next and volume.
 ## Opened with "songbook" (B) or at the Players' Stand (PlayersStand).
+##
+## Beyond the Wall (`wild`) it is another book, with the two playlists of BeyondSongs:
+## pieces for the road, and pieces for a fight (a click lets you hear one, at full
+## heat, until you close the book). There the plate only shows for a few seconds when
+## a road piece begins.
 
 signal closed
 
 const HINT := "Songs change every couple of minutes. Click one to hear it now, heart your favorites, switch off any you don't like."
 
+const WILD_HINT := "These come round while you walk. Fight music picks its own moment; click one here to hear it."
+const PLATE_TIME := 9.0
+
 var is_open := false
+var wild := false              # set before it joins the scene
+var _plate_t := 0.0
 var music: MusicDirector
 var hosts: Node
 
@@ -79,11 +89,16 @@ func _process(delta: float) -> void:
 	_t = 0.25
 	_plate.visible = _plate_wanted()
 	_bars.playing = _plate.visible or is_open
-	var s := music.track if music and music.mood == "calm" else ""
+	_plate_t -= 0.25
+	var s := music.track if music and music.mood == ("wild" if wild else "calm") else ""
+	if wild and BeyondSongs.info(s).is_empty():
+		_shown_song = ""       # the land's own theme has no name to show
+		return
 	if s == "" or s == _shown_song:
 		return
 	_shown_song = s
-	_plate_title.text = Songbook.title(s)
+	_plate_t = PLATE_TIME
+	_plate_title.text = BeyondSongs.title(s) if wild else Songbook.title(s)
 	_plate_key.text = Controls.binding_text("songbook").split(" / ")[0]
 	if _glow:
 		_glow.kill()
@@ -95,11 +110,11 @@ func _process(delta: float) -> void:
 
 ## Only while you are walking about, and nothing more urgent is on.
 func _plate_wanted() -> bool:
-	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_open() and music.track != ""
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and can_open() and music.track != "" and (not wild or _plate_t > 0.0)
 
 
 func can_open(from_prompt := false) -> bool:
-	if is_open or music == null or music.mood != "calm":
+	if is_open or music == null or music.mood not in (["wild", "hush"] if wild else ["calm"]):
 		return false
 	# OutpostHosts counts as busy while it runs its own prompt.
 	if hosts and is_instance_valid(hosts) and (hosts.get("intro_active") or (hosts.get("_busy") and not from_prompt)):
@@ -127,21 +142,22 @@ func _build_book() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_root.add_child(card)
-	var v := UiTheme.vbox(8)
+	var v := UiTheme.vbox(3 if wild else 8)      # two songs and two headings more
 	card.add_child(v)
-	var t := UiTheme.label("The Town Songbook", "HeadingLarge")
+	var t := UiTheme.label("Songs from Beyond the Wall" if wild else "The Town Songbook", "HeadingLarge")
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	_now = UiTheme.label("", "Italic")
 	_now.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_now)
 	v.add_child(UiTheme.divider())
-	var list := GridContainer.new()      # two columns: every song in sight at once
-	list.columns = 2
-	v.add_child(list)
-	list.add_theme_constant_override("h_separation", 18)
-	for s in Songbook.SONGS:
-		list.add_child(_song_row(s))
+	if wild:
+		v.add_child(UiTheme.label("For the road", "Heading"))
+		_add_songs(v, BeyondSongs.ROAD)
+		v.add_child(UiTheme.label("For when somebody wants your pack", "Heading"))
+		_add_songs(v, BeyondSongs.FIGHTS)
+	else:
+		_add_songs(v, Songbook.SONGS)
 	_note = UiTheme.label("", "Caption")
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_note)
@@ -163,14 +179,30 @@ func _build_book() -> void:
 		Songbook.set_repeat(on)
 		_changed())
 	foot.add_child(_repeat)
+	_repeat.visible = not wild
 	var skip := UiTheme.button("Next song")
 	skip.pressed.connect(func() -> void:
-		Songbook.skip()
+		if wild:
+			music.preview = ""
+			music.play_road(BeyondSongs.next_road(music._dark()))
+		else:
+			Songbook.skip()
 		_changed())
 	foot.add_child(skip)
 	var done := UiTheme.button("Done", "PrimaryButton")
 	done.pressed.connect(close)
 	foot.add_child(done)
+
+
+func _add_songs(v: Control, songs: Array) -> void:
+	var list := GridContainer.new()      # two columns: every song in sight at once
+	list.columns = 2
+	v.add_child(list)
+	list.add_theme_constant_override("h_separation", 18)
+	if wild:
+		list.add_theme_constant_override("v_separation", 0)
+	for s: Dictionary in songs:
+		list.add_child(_song_row(s))
 
 
 func _song_row(s: Dictionary) -> Control:
@@ -179,12 +211,18 @@ func _song_row(s: Dictionary) -> Control:
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var b := UiTheme.button("", "ListButton")
 	b.toggle_mode = true
-	b.tooltip_text = "Play this one now"
-	b.custom_minimum_size.y = 56
+	b.tooltip_text = "Hear this one" if s.has("dire") else "Play this one now"
+	b.custom_minimum_size.y = 50 if wild else 56
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.clip_contents = true
 	b.pressed.connect(func() -> void:
-		Songbook.play(id)
+		if not wild:
+			Songbook.play(id)
+		elif s.has("dire"):
+			music.preview = id
+		else:
+			music.preview = ""
+			music.play_road(id)
 		_changed())
 	row.add_child(b)
 	var h := UiTheme.hbox(12)
@@ -205,12 +243,15 @@ func _song_row(s: Dictionary) -> Control:
 	v.add_child(UiTheme.label(s.about, "Caption"))
 	var heart := Mark.new("heart")
 	heart.pressed.connect(func() -> void:
-		Songbook.set_favorite(id, not Songbook.is_favorite(id))
+		if wild:
+			BeyondSongs.set_favorite(id, not Songbook.is_favorite(id))
+		else:
+			Songbook.set_favorite(id, not Songbook.is_favorite(id))
 		_changed("A favorite now: it plays more often." if Songbook.is_favorite(id) else ""))
 	row.add_child(heart)
 	var switch := Mark.new("switch")
 	switch.pressed.connect(func() -> void:
-		var done := Songbook.set_on(id, not Songbook.is_on(id))
+		var done := BeyondSongs.set_on(id, not Songbook.is_on(id)) if wild else Songbook.set_on(id, not Songbook.is_on(id))
 		_changed("" if done else "Leave at least one song on. For quiet, turn the music volume down."))
 	row.add_child(switch)
 	_rows[id] = {"play": b, "bars": bars, "text": v, "heart": heart, "switch": switch}
@@ -220,14 +261,14 @@ func _song_row(s: Dictionary) -> Control:
 func _changed(note := "") -> void:
 	if music:
 		music.recheck()
-	_note.text = note if note != "" else HINT
+	_note.text = note if note != "" else (WILD_HINT if wild else HINT)
 	_refresh()
 
 
 func _refresh() -> void:
 	if not is_open:
 		return
-	var now := Songbook.song()
+	var now := _now_playing()
 	for id in _rows:
 		var r: Dictionary = _rows[id]
 		var on := Songbook.is_on(id)
@@ -238,7 +279,17 @@ func _refresh() -> void:
 		(r.heart as Mark).show_state(Songbook.is_favorite(id), "Favorite: plays more often" if Songbook.is_favorite(id) else "Make it a favorite")
 		(r.switch as Mark).show_state(on, "On: in the playlist" if on else "Off: skipped")
 	_repeat.set_pressed_no_signal(Songbook.repeating() != "")
+	if wild:
+		_now.text = "Playing: %s" % BeyondSongs.title(now) if now != "" else "Just now: the land's own theme"
+		return
 	_now.text = "Playing: %s%s" % [Songbook.title(now), "  (on repeat)" if Songbook.repeating() != "" else ""]
+
+
+## Beyond the Wall: what was just clicked, or else the road piece whose turn it is.
+func _now_playing() -> String:
+	if not wild:
+		return Songbook.song()
+	return music.preview if music.preview != "" else music._road
 
 
 func open(from_prompt := false) -> void:
@@ -250,19 +301,21 @@ func open(from_prompt := false) -> void:
 	_hold_player(true)
 	_plate.visible = false
 	_slider.set_value_no_signal(float(GameSettings.get_value("music_volume")))
-	_note.text = HINT
+	_note.text = WILD_HINT if wild else HINT
 	_refresh()
 	_root.visible = true
 	_root.modulate.a = 0.0
 	create_tween().tween_property(_root, "modulate:a", 1.0, 0.2)
 	UiSfx.play("open")
-	(_rows[Songbook.song()].play as Button).grab_focus()
+	var at := _now_playing()
+	(_rows[at if _rows.has(at) else _rows.keys()[0]].play as Button).grab_focus()
 
 
 func close() -> void:
 	if not is_open:
 		return
 	is_open = false
+	_stop_trying()
 	GameSettings.save()
 	Input.mouse_mode = _saved_mouse
 	_hold_player(false)
@@ -285,7 +338,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+func _stop_trying() -> void:
+	if wild and music and music.preview != "":
+		music.preview = ""
+		music.recheck()
+
+
 func _exit_tree() -> void:
+	_stop_trying()
 	if is_open:
 		_hold_player(false)
 

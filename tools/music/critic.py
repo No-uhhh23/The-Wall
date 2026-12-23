@@ -43,9 +43,10 @@ def read(score):
         return real_hits(s, *a, **k)
     engine.Stem.at, engine.Stem.mel, engine.Stem.hits = at, mel, hits
     engine.Track.bed = lambda t, n, lvl, *a, **k: t.stem(n, None, lvl)
-    import scores
-    if score not in scores.SCORES: raise SystemExit("no score named %s; there are: %s" % (score, " ".join(scores.SCORES)))
-    got = scores.SCORES[score]()
+    import scores, beyond
+    known = {**scores.SCORES, **{"hook:" + h: (lambda h=h: beyond.sketch(h)) for h in beyond.HOOKS}, **beyond.BEYOND}
+    if score not in known: raise SystemExit("no score named %s; there are: %s" % (score, " ".join(known)))
+    got = known[score]()
     out = []
     for t in got if isinstance(got, list) else [got]:
         st = {}
