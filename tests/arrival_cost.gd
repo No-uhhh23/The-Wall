@@ -20,7 +20,7 @@ func go():
 	on = true
 	var from := Time.get_ticks_msec()
 	var quiet := 0
-	while (quiet < 120 or Time.get_ticks_msec() < from + 8000) and Time.get_ticks_msec() < from + 70000:
+	while (quiet < 300 or Time.get_ticks_msec() < from + 8000) and Time.get_ticks_msec() < from + 70000:
 		quiet = quiet + 1 if Pace.waiting == 0 and Pace.jobs == 0 else 0
 		await process_frame
 	on = false
