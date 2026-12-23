@@ -15,6 +15,7 @@ const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
 const LOGO := preload("res://textures/apothecary/moss_wildflower_logo.png")
 const GardenWall := preload("res://scripts/housing/garden_wall.gd")
 const Garden := preload("res://scripts/housing/apothecary_garden.gd")
+const FountainCourt := preload("res://scripts/housing/garden/fountain_court.gd")
 const LilyRooms := preload("res://scripts/housing/lily/lily_rooms.gd")
 const Sfx := preload("res://scripts/alchemy/alchemy_sfx.gd")
 const DoorMesh := preload("res://scripts/outpost/town/doors/door_mesh.gd")
@@ -45,6 +46,7 @@ const MORTAR_RADIUS := 0.075
 var cauldron_radius := CAULDRON_RADIUS
 var mortar_radius := MORTAR_RADIUS
 var tools: Node3D                 # holds Pestle, Spoon and Bellows (with BellowsTop), free to move
+var court: FountainCourt          # the fountain at the garden's end
 var rooms: Node3D                 # LilyRooms: everything indoors
 var brew_color := Color(0.35, 0.95, 0.6)
 var brew_bubbling := 0.35
@@ -82,17 +84,21 @@ func build(town: Node3D) -> void:
 	var x1 := YARD.end.x
 	var z0 := YARD.position.y
 	var z1 := YARD.end.y
-	wall.run(tm, Vector2(x1, z1 - 0.1), Vector2(x1, z0))
-	wall.run(tm, Vector2(x1, z0), Vector2(x0, z0))
+	court = FountainCourt.new()
+	court.setup(self, town)
+	add_child(court)
+	var runs := [[Vector2(x1, z1 - 0.1), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(FountainCourt.GATE.x + FountainCourt.GATE_HALF, z0)],
+		[Vector2(FountainCourt.GATE.x - FountainCourt.GATE_HALF, z0), Vector2(x0, z0)], [Vector2(x0, z0), Vector2(x0, z1)],
+		[Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1)], [Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1)]]
+	for r: Array in runs:
+		wall.run(tm, r[0], r[1])
+		await Pace.rest("apothecary: wall")
+	court.walls(tm, wall)
 	await Pace.rest("apothecary: wall")
-	wall.run(tm, Vector2(x0, z0), Vector2(x0, z1))
-	wall.run(tm, Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1))
-	wall.run(tm, Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1))
 	wall.gate(tm, GATE, GATE_HALF)
 	var drng := RandomNumberGenerator.new()
 	drng.seed = 4410
-	for run: Array in [[Vector2(x1, z1 - 0.1), Vector2(x1, z0)], [Vector2(x1, z0), Vector2(x0, z0)], [Vector2(x0, z0), Vector2(x0, z1)],
-			[Vector2(x0, z1), Vector2(GATE.x - GATE_HALF - 0.4, z1)], [Vector2(GATE.x + GATE_HALF + 0.4, z1), Vector2(-SHOP.w * 0.5, z1)]]:
+	for run: Array in runs:
 		var a: Vector2 = run[0]
 		var b: Vector2 = run[1]
 		var across := Vector2(-(b - a).y, (b - a).x)
@@ -124,6 +130,7 @@ func build(town: Node3D) -> void:
 	for p: Vector2 in [Vector2(2, -50), Vector2(0, -82)]:
 		_lanes.append(Vector3(p.x, _g.height(p.x, p.y) + 0.3, p.y))
 	await Pace.rest("apothecary: flowers")
+	await court.build()
 	if not lives_here():
 		return
 	var mk := Marker3D.new()
@@ -435,7 +442,7 @@ func _soil() -> void:
 		for ix in nx + 1:
 			var x := FIELD.position.x + FIELD.size.x * ix / nx
 			var z := FIELD.position.y + (FIELD.size.y + 1.2) * iz / nz
-			var off := absf(x - Garden.path_x(z))
+			var off := Garden.path_off(x, z)
 			var bed := smoothstep(PATH_HALF - 0.15, PATH_HALF + 0.35, off) * smoothstep(FIELD.end.y + 0.3, FIELD.end.y - 0.4, z)
 			var rim := minf(minf(x - FIELD.position.x, FIELD.end.x - x), z - FIELD.position.y)
 			if off > PATH_HALF:
@@ -478,7 +485,7 @@ func _plant(rng: RandomNumberGenerator) -> void:
 		while x < FIELD.end.x - 0.5:
 			x += rng.randf_range(0.13, 0.22)
 			var pz := z + _row_wave(x) + rng.randf_range(-0.12, 0.12)
-			if absf(x - Garden.path_x(pz)) < PATH_HALF + 0.3 or rng.randf() < 0.06:
+			if Garden.path_off(x, pz) < PATH_HALF + 0.3 or rng.randf() < 0.06:
 				continue
 			var v := drift.get_noise_2d(x, pz * 1.6) + rng.randf_range(-0.07, 0.07)
 			var kind := "spikes" if v > 0.14 else ("bush" if v < -0.36 else "flowers")

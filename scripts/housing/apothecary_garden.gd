@@ -11,9 +11,32 @@ const TOP := GardenWall.HIGH + 0.12     # the copes' top, above the ground
 const SOIL_UP := 0.035                  # the dug ground and path lie this far over the terrain (ApothecaryHome._soil)
 
 
-## Where the middle of the path is at depth z: a lazy S through the beds.
+## Where the middle of the path is at depth z: from the back door in a lazy S
+## through the beds to the round gate in the end wall (GATE_X, GATE_Z), and on
+## in a straight line toward the fountain (scripts/housing/garden/fountain_court.gd).
+const GATE_X := -8.6
+const GATE_Z := -22.0
+const DOOR_Z := -4.0
+const AIM := 0.48                       # how far it goes aside for every metre on, at the gate
+
+
 static func path_x(z: float) -> float:
-	return 0.38 * sin(z * 0.42 + 0.6) + 0.16 * sin(z * 1.07 + 2.0)
+	if z < GATE_Z:
+		return GATE_X + (z - GATE_Z) * AIM
+	var t := clampf((DOOR_Z - z) / (DOOR_Z - GATE_Z), 0.0, 1.0)
+	return bezier_interpolate(0.0, 0.9, GATE_X + 6.0 * AIM, GATE_X, t)
+
+
+## How far off the middle of the path a spot lies, measured across it.
+static func path_off(x: float, z: float) -> float:
+	var lean := (path_x(z + 0.1) - path_x(z - 0.1)) * 5.0
+	return absf(x - path_x(z)) / sqrt(1.0 + lean * lean)
+
+
+## A point `off` to the side of the path's middle at depth z (x, z).
+static func beside_path(z: float, off: float) -> Vector2:
+	var lean := (path_x(z + 0.1) - path_x(z - 0.1)) * 5.0
+	return Vector2(path_x(z), z) + Vector2(1.0, -lean).normalized() * off
 
 
 ## The path: sculpted stepping stones down its middle (the wall's own stones,
@@ -25,7 +48,7 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 	var z_end := field.end.y + 1.0
 	# stepping stones, a stride apart, rocking a little off the line
 	var z := z_end - 0.4
-	while z > field.position.y + 0.4:
+	while z > field.position.y - 1.6:
 		var x := path_x(z) + rng.randf_range(-0.12, 0.12)
 		var s := Vector3(rng.randf_range(0.5, 0.66), rng.randf_range(0.1, 0.13), rng.randf_range(0.4, 0.5))
 		wall.lay("flat", Vector3(x, gy.call(x, z) + SOIL_UP + 0.005, z), s, rng.randf() * TAU, rng.randf_range(0.0, 0.25),
@@ -35,9 +58,9 @@ static func pebbles(wall: GardenWall, gy: Callable, field: Rect2, half: float) -
 	for side: float in [-1.0, 1.0]:
 		z = field.position.y + 0.2
 		while z < z_end:
-			var x := path_x(z) + side * (half - 0.04) + rng.randf_range(-0.04, 0.04)
+			var p := beside_path(z, side * (half - 0.04) + rng.randf_range(-0.04, 0.04))
 			var r := rng.randf_range(0.09, 0.15)
-			wall.lay("round", Vector3(x, gy.call(x, z) + SOIL_UP - r * 0.15, z), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.0, 0.15))
+			wall.lay("round", Vector3(p.x, gy.call(p.x, p.y) + SOIL_UP - r * 0.15, p.y), Vector3(r * 1.25, r * 0.8, r), rng.randf() * TAU, rng.randf_range(0.0, 0.15))
 			z += r * 1.45
 	# pebbles in the packed earth between
 	z = field.position.y + 0.2
@@ -211,7 +234,7 @@ static func grass(home: Node3D, town: Node3D, gy: Callable, yard: Rect2, field: 
 			x += step
 			if field.grow(0.1).has_point(Vector2(px, pz)):
 				continue
-			if pz > field.end.y - 0.5 and absf(px - path_x(pz)) < half + 0.05:
+			if pz > field.end.y - 0.5 and path_off(px, pz) < half + 0.05:
 				continue                                          # the path on to the back door
 			if pz > door_z - 0.3:
 				continue                                          # under the house

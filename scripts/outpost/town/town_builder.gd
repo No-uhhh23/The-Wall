@@ -59,6 +59,12 @@ const STALLS := [
 ## nothing else moves, and is planted instead (_plant_plot). To bring a house back, take its name out.
 const GONE: Array[String] = ["Tailor"]
 const PLOT_NAMES := {"Tailor": "LanternGarden"}
+## The fountain court at the end of Lily's garden (scripts/housing/garden/fountain_court.gd): the round of it and
+## the neck to the garden's end wall. It came after the trees, so it only takes away what stood on it.
+const COURT_AT := Vector2(-45.5, -53.0)
+const COURT_R := 8.6
+const COURT_NECK := Rect2(-41.0, -62.0, 4.6, 8.0)
+const COURT_LEVEL := 3.52
 const STALL_PAD := Vector2(3.4, 2.7)   # half size of the level ground under a market stall
 const STALL_ROOM := Vector2(2.9, 2.7)   # half size of what a stall and its customers take up
 const PlayersStage := preload("res://scripts/outpost/town/players_stage.gd")
@@ -785,6 +791,7 @@ func _stamp_all(specs: Array) -> void:
 			for k in 10:
 				var on := c2 + Vector2(0, float(s.d) / 2 + 2.0 - k * 0.7).rotated(-deg_to_rad(s.yaw))
 				ground.stamp_paint(on.x, on.y, 0.9 if k < 7 else 1.5, 0, 0.8)
+	ground.stamp_pad(COURT_AT, Vector2(COURT_R, COURT_R) - Vector2(0.8, 0.8), 0.0, COURT_LEVEL, 4.0)
 	# level ground under every stall, up to the pads of the houses beside it
 	for st: Dictionary in _stalls:
 		ground.stamp_pad(st.at, STALL_PAD, deg_to_rad(st.yaw), st.level, 4.0, true)
@@ -1667,9 +1674,14 @@ static func _off_plot(p: Vector2, c: Vector2, half: Vector2, yaw: float) -> floa
 	return Vector2(maxf(d.x, 0.0), maxf(d.y, 0.0)).length()
 
 
+## Is this Lily's fountain court, or within r of it?
+static func in_court(p: Vector2, r := 0.0) -> bool:
+	return p.distance_to(COURT_AT) < COURT_R + r or COURT_NECK.grow(r).has_point(p)
+
+
 ## Is there a grown house, or its yard, within r of p?
 func _built_over(p: Vector2, r: float) -> bool:
-	return _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
+	return in_court(p, r) or _outgrown.any(func(o: Array) -> bool: return _off_plot(p, o[0][0][0], o[0][0][1], o[0][0][2]) < r)
 
 
 ## Is this spot kept flat (more than `most`) or uneven, as far as planting goes?
@@ -1680,7 +1692,7 @@ func _no_planting(x: float, z: float, most: float) -> bool:
 	# beside a grown house: as flat as its old plot and the street would make it
 	var x0 := floorf(x)
 	var z0 := floorf(z)
-	return lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
+	return in_court(p, 11.0) and ground.relief(x, z) > 1.1 or lerpf(lerpf(_flat_before(x0, z0), _flat_before(x0 + 1.0, z0), x - x0), lerpf(_flat_before(x0, z0 + 1.0), _flat_before(x0 + 1.0, z0 + 1.0), x - x0), z - z0) > most
 
 
 func _flat_before(x: float, z: float) -> float:
@@ -1859,6 +1871,8 @@ func _build_grass() -> void:
 				# Level ground is a street (the mask keeps blades off it) or the land
 				# round a house, which wants grass right up to the wall.
 				if ground._cell(ground.flat, x, z) > 0.8 and (_hits_footprint(Vector2(x, z), 0.75) or _in_homestead(Vector2(x, z))):
+					continue
+				if in_court(Vector2(x, z), -0.5):
 					continue
 				var up := Vector3(_gy(x - 0.7, z) - _gy(x + 0.7, z), 1.4, _gy(x, z - 0.7) - _gy(x, z + 0.7)).normalized()
 				if up.y < 0.86:
