@@ -12,10 +12,10 @@ extends SceneTree
 ## Where the saddle sits (rig z), the size it is ridden at (MountCatalog), and how
 ## far the coat stands off the skin there (metres).
 const FIT := {
-	"aldervane": {"z": -0.55, "size": 2.3, "long": 0.86},
-	"azkar": {"z": -0.38, "size": 1.65, "long": 0.86, "lift": 0.03},
+	"aldervane": {"z": -0.55, "size": 2.3, "long": 0.86, "lift": 0.055},
+	"azkar": {"z": -0.38, "size": 1.65, "long": 0.86, "lift": 0.03, "rope": 0.12, "rope_color": [0.20, 0.12, 0.08]},
 	"hoarking": {"z": -0.02, "size": 1.45, "lift": 0.022},
-	"umbrel": {"z": -0.08, "size": 1.7},
+	"umbrel": {"z": -0.08, "size": 1.7, "rope_color": [0.30, 0.28, 0.42]},
 	"griffin": {"z": -0.30, "size": 1.55, "long": 0.86, "lift": 0.012},
 	"drake": {"z": -0.36, "size": 1.6, "long": 0.86, "lift": 0.012},
 }
