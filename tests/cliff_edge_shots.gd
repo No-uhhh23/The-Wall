@@ -30,7 +30,7 @@ var _dog := Thread.new()
 func _watch() -> void:
 	while true:
 		OS.delay_msec(500)
-		if Time.get_ticks_msec() - _since > _allowed * (5 if args.has("slow") else 1) or Time.get_ticks_msec() > (2400000 if args.has("slow") else 480000):
+		if Time.get_ticks_msec() - _since > _allowed * (5 if args.has("slow") else 1) or Time.get_ticks_msec() > (2400000 if args.has("slow") else 600000):
 			print("STUCK at: %s (%d ms). Ending." % [_stage, Time.get_ticks_msec() - _since])
 			OS.kill(OS.get_process_id())
 			return
@@ -39,7 +39,7 @@ func _watch() -> void:
 func _at(stage: String) -> void:
 	_stage = stage
 	_since = Time.get_ticks_msec()
-	_allowed = 30000
+	_allowed = 90000      # a first start prepares graphics for a long while
 	print("AT ", stage)
 
 
@@ -98,7 +98,7 @@ func _run() -> void:
 		var asked := Time.get_ticks_msec()
 		while glass._lens == null or not glass._lens.visible:
 			await process_frame
-			if Time.get_ticks_msec() - asked > 15000 * (8 if args.has("slow") else 1):      # never sit on somebody's screen
+			if Time.get_ticks_msec() - asked > 85000:      # never sit on somebody's screen
 				print("STUCK opening the spyglass: is_open %s, layer %s, lens %s, shade %s, paused %s" % [glass.is_open, glass._layer, glass._lens, glass._shade.color.a if glass._shade else -1.0, paused])
 				OS.kill(OS.get_process_id())
 				return
