@@ -46,39 +46,42 @@ func _run() -> void:
 	scene.player.process_mode = Node.PROCESS_MODE_DISABLED
 	for n in scene.find_children("*", "RivalSpawner", true, false):
 		n.process_mode = Node.PROCESS_MODE_DISABLED
-	var each := int(_arg("each", 24))
-	for i in each:
-		var steep := i % 2 == 1
-		var at := _spot(steep)
-		var a := _person(at, true)
-		var b: NpcBrain = a.get_node("NpcBrain")
-		b.area_min = Vector2(at.x - 40, at.z - 40)
-		b.area_max = Vector2(at.x + 40, at.z + 40)
-		b.shaft_point = at
-		b._pick_target()
-		_watch(a, "wanderer in a steep place" if steep else "wanderer", at, Vector3.INF)
-	for i in each / 2:
-		var pair := _across()
-		var a := _person(pair[0], false)
-		var lead := Node3D.new()
-		scene.add_child(lead)
-		lead.global_position = pair[1]
-		var c := CompanionBrain.new()
-		c.leader = lead
-		a.add_child(c)
-		_watch(a, "companion", pair[0], pair[1])
-		pair = _across()
-		var m := Mob.create(MobCatalog.MOBS.keys()[(i * 5) % 30], 3)
-		if m.flying or float(m.def.get("run", 5.0)) < 2.5:
-			m.free()
-			m = Mob.create(MobCatalog.MOBS.keys()[0], 3)
-		m.ground_height = gen.height_at
-		m.position = pair[0] + Vector3(0, 0.5, 0)
-		scene.add_child(m)
-		m.home = pair[1]
-		m.ai_enabled = false
-		m._set_state(Mob.State.RETURN)
-		_watch(m, "monster going home", pair[0], pair[1])
+	if "--castles" in OS.get_cmdline_user_args() or "--towns" in OS.get_cmdline_user_args():
+		await _set_down_in_places()
+	else:
+		var each := int(_arg("each", 24))
+		for i in each:
+			var steep := i % 2 == 1
+			var at := _spot(steep)
+			var a := _person(at, true)
+			var b: NpcBrain = a.get_node("NpcBrain")
+			b.area_min = Vector2(at.x - 40, at.z - 40)
+			b.area_max = Vector2(at.x + 40, at.z + 40)
+			b.shaft_point = at
+			b._pick_target()
+			_watch(a, "wanderer in a steep place" if steep else "wanderer", at, Vector3.INF)
+		for i in each / 2:
+			var pair := _across()
+			var a := _person(pair[0], false)
+			var lead := Node3D.new()
+			scene.add_child(lead)
+			lead.global_position = pair[1]
+			var c := CompanionBrain.new()
+			c.leader = lead
+			a.add_child(c)
+			_watch(a, "companion", pair[0], pair[1])
+			pair = _across()
+			var m := Mob.create(MobCatalog.MOBS.keys()[(i * 5) % 30], 3)
+			if m.flying or float(m.def.get("run", 5.0)) < 2.5:
+				m.free()
+				m = Mob.create(MobCatalog.MOBS.keys()[0], 3)
+			m.ground_height = gen.height_at
+			m.position = pair[0] + Vector3(0, 0.5, 0)
+			scene.add_child(m)
+			m.home = pair[1]
+			m.ai_enabled = false
+			m._set_state(Mob.State.RETURN)
+			_watch(m, "monster going home", pair[0], pair[1])
 	var secs := int(_arg("secs", 90))
 	var cost := 0
 	for s in secs:
@@ -93,7 +96,7 @@ func _run() -> void:
 				if Vector2(p.x - w.was.x, p.z - w.was.z).length() > 1.2:
 					w.moved += 1
 				w.was = p
-				if w.goal != Vector3.INF and Vector2(p.x - w.goal.x, p.z - w.goal.z).length() < 6.0 and w.got < 0:
+				if w.goal != Vector3.INF and Vector2(p.x - w.goal.x, p.z - w.goal.z).length() < 6.0 and absf(p.y - w.goal.y) < (3.0 if w.kind.contains(":") else INF) and w.got < 0:
 					w.got = s
 		for w: Dictionary in _all:
 			if is_instance_valid(w.who):
@@ -194,6 +197,76 @@ func _across() -> Array:
 			if gen.normal_at(p.x, p.z).y < 0.55:
 				return [a, b] if rng.randf() < 0.5 else [b, a]
 	return []
+
+
+const Castles := preload("res://tests/castle_walk_test.gd")
+
+## Inside every castle and town: friends left behind, wanderers, and (castles) monsters away from their post.
+func _set_down_in_places() -> void:
+	while not scene.north_ready:
+		await process_frame
+	var spots := {}       # place: floors one gets to on foot
+	if "--castles" in OS.get_cmdline_user_args():
+		for l: Node3D in scene.landmarks.get_children():
+			if l.has_meta("garrison_spots"):
+				var some := []
+				for i in l.get_meta("garrison_spots").size():
+					if not l.get_meta("garrison_high")[i]:
+						some.append(l.get_meta("garrison_spots")[i])
+				for r: String in Castles.ROUTES:
+					if r != "keep's roof":
+						for p: Vector3 in Castles.ROUTES[r]:
+							some.append(l.global_transform * p)
+				spots[l.get_meta("landmark_name")] = some
+	else:
+		for t: String in ["candlewake", "stillreed", "nevertide"]:
+			var walks: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://scripts/beyond/towns/town_walks.json"))[t]
+			var some := []
+			for k: String in walks:
+				var w: Array = walks[k]
+				for i in range(0, w.size(), 12):
+					some.append(BeyondTowns.frame(t) * Vector3(w[i], w[i + 1], w[i + 2]))
+			spots[t] = some
+	var each := int(_arg("each", 8))
+	for place: String in spots:
+		for i in each:
+			var from: Vector3 = _floor_at(spots[place][rng.randi() % spots[place].size()])
+			var to := from
+			while to.distance_to(from) < 14.0 or to.distance_to(from) > 45.0:
+				to = _floor_at(spots[place][rng.randi() % spots[place].size()])
+			match i % 4 if "--castles" in OS.get_cmdline_user_args() else [0, 1, 3, 3][i % 4]:      # no monsters in the towns
+				0, 1:
+					var a := _person(from - Vector3(0, 0.5, 0), false)
+					var lead := Node3D.new()
+					scene.add_child(lead)
+					lead.global_position = to
+					var c := CompanionBrain.new()
+					c.leader = lead
+					a.add_child(c)
+					_watch(a, place + ": companion", from, to)
+				2:
+					var m := Mob.create(&"revenant", 3)
+					m.ground_height = gen.height_at
+					m.position = from
+					scene.add_child(m)
+					m.home = to
+					m.ai_enabled = false
+					m._set_state(Mob.State.RETURN)
+					_watch(m, place + ": monster", from, to)
+				3:
+					var a := _person(from - Vector3(0, 0.5, 0), true)
+					var b: NpcBrain = a.get_node("NpcBrain")
+					b.area_min = Vector2(from.x - 40, from.z - 40)
+					b.area_max = Vector2(from.x + 40, from.z + 40)
+					b.shaft_point = from
+					b._pick_target()
+					_watch(a, place + ": wanderer", from, Vector3.INF)
+	await physics_frame
+
+
+func _floor_at(p: Vector3) -> Vector3:
+	var hit := scene.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 1.2, p + Vector3.DOWN * 4.0))
+	return (hit.position if hit else p) + Vector3(0, 0.1, 0)
 
 
 ## In the outpost: thirty people set down off the streets, at the foot of terrace walls, on banks

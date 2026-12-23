@@ -7,6 +7,8 @@ extends RefCounted
 ## window round the walker). Steep ground costs more instead of being shut, so there is a
 ## way out of nearly every hole: gentle ground first, a short scramble where there is none.
 ## Things standing on the land are found by feeling along the way and remembered for all.
+## On the floors and stairs of a castle that map is no use: there they follow one baked for it
+## (castle_ways.res, tests/bake_castle_ways.gd: every metre one can stand on, and which join).
 ## Everybody together gets BUDGET a tick; a search takes some ticks and nobody waits for it.
 
 const BUDGET := 350             # microseconds a physics tick, for all searches together
@@ -59,6 +61,7 @@ static func set_land(height_at: Callable, spacing: float, body: RID) -> void:
 	cell = spacing
 	ground = body
 	_shut.clear()
+	_places.clear()
 
 
 ## Only by whoever set it: the next land may be up before the last one goes.
@@ -68,6 +71,14 @@ static func clear_land(body: RID) -> void:
 	height = Callable()
 	ground = RID()
 	_shut.clear()
+
+
+## `go` from there, at the height of the land when they are on it and not on a floor above.
+static func on_land(from: Vector3, go: Vector3) -> Vector3:
+	var p := from + go
+	if absf(from.y - float(height.call(from.x, from.z))) < 1.5:
+		p.y = height.call(p.x, p.z)
+	return p
 
 
 static func has_land() -> bool:
@@ -98,6 +109,14 @@ static func clear_walk(a: Vector3, b: Vector3) -> bool:
 
 ## A spot to stroll to: dry, level enough to stand on, reached without a climb if there is one such.
 static func somewhere(from: Vector3, pick: Callable) -> Vector3:
+	var place := _place_at(from)
+	if not place.is_empty() and place.map.get_point_count() > 0:
+		var ids: PackedInt64Array = place.map.get_point_ids()
+		for i in 12:
+			var p: Vector3 = place.map.get_point_position(ids[randi() % ids.size()])
+			if p.distance_to(from) < 35.0:
+				return p
+		return from
 	var good := Vector3.INF
 	var level := 0.0
 	for i in 8:
@@ -116,6 +135,11 @@ static func somewhere(from: Vector3, pick: Callable) -> Vector3:
 
 func is_walking() -> bool:
 	return state == WALKING
+
+
+## On a way over floors and stairs, by a castle's map.
+func is_indoors() -> bool:
+	return state == WALKING and _inside
 
 
 ## Whether they are on, or looking for, a way of their own just now.
@@ -138,6 +162,8 @@ func steer(goal: Vector3, wish: Vector3, pace: float, delta: float) -> Vector3:
 			wish *= minf(SCRAMBLE_PACE / maxf(pace, 0.1), 1.0)
 	if state == IDLE:
 		var d := Vector2(goal.x - here.x, goal.z - here.z).length()
+		if absf(goal.y - here.y) > 2.5 and not _place_at(here).is_empty():
+			d += absf(goal.y - here.y)      # on the floor above or below them
 		_rest_t -= delta
 		if d < _best - clampf(pace * 0.15, 0.1, 0.5) or d > _best + 6.0:
 			_best = d
@@ -175,8 +201,14 @@ static func _cell_of(p: Vector3) -> Vector2i:
 
 
 func _begin(goal: Vector3) -> void:
-	var from := _cell_of(_body.global_position)
-	if absf(_body.global_position.y - float(height.call(_body.global_position.x, _body.global_position.z))) > 2.5:
+	var here := _body.global_position
+	var from := _cell_of(here)
+	_inside = false
+	var place := _place_at(here)
+	if not place.is_empty():
+		_ask_map(place, goal)
+		return
+	if absf(here.y - float(height.call(here.x, here.z))) > 2.5:
 		_rest_t = 2.0        # up on a bridge, a wall, an island: this map is not of there
 		return
 	var off := Vector2(goal.x - _body.global_position.x, goal.z - _body.global_position.z)
@@ -228,7 +260,11 @@ func _fill(since: int) -> void:
 		if Time.get_ticks_usec() - since + _spent > BUDGET:
 			return
 	# where they stand is never shut
-	_grid.set_point_solid(_cell_of(_body.global_position), false)
+	var from := _cell_of(_body.global_position)
+	if not r.has_point(from):      # carried off, or put down elsewhere, while this was being looked at
+		_fail()
+		return
+	_grid.set_point_solid(from, false)
 	state = FEELING
 	_path.clear()
 
@@ -236,7 +272,11 @@ func _fill(since: int) -> void:
 ## Along the way found, a ball the size of a body: what it meets is gone round.
 func _feel(since: int) -> void:
 	if _path.is_empty():
-		_path = _grid.get_id_path(_cell_of(_body.global_position), _cell_of(_goal), true)
+		var from := _cell_of(_body.global_position)
+		if not _grid.region.has_point(from):
+			_fail()
+			return
+		_path = _grid.get_id_path(from, _cell_of(_goal), true)
 		_felt = 1
 		if _path.size() < 2:
 			_fail()
@@ -277,13 +317,13 @@ func _stand(c: Vector2i) -> Vector3:
 
 static var _ball: SphereShape3D
 
-func _meets(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+func _meets(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, high := 1.05) -> bool:
 	if _ball == null:
 		_ball = SphereShape3D.new()
 		_ball.radius = 0.42
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _ball
-	q.transform.origin = a + Vector3.UP * 1.05
+	q.transform.origin = a + Vector3.UP * high
 	q.motion = b - a
 	q.collision_mask = _body.collision_mask & ~TownDoor.LAYER      # shut doors open for whoever walks up
 	q.exclude = [_body.get_rid(), ground]
@@ -313,14 +353,17 @@ func _follow(goal: Vector3, wish: Vector3, pace: float, delta: float) -> Vector3
 	var here := _body.global_position
 	_look_t -= delta
 	if _look_t <= 0.0:
-		_look_t = 0.5
+		_look_t = 0.35
 		# Whom they follow has moved on to where one can simply walk.
-		if Vector2(goal.x - _asked.x, goal.z - _asked.z).length() > 5.0 and not is_scrambling() and clear_walk(here, goal):
+		if _inside:
+			if _lost == 0:      # after a way that failed: step by step, as the map says
+				_cut_corners()
+		elif Vector2(goal.x - _asked.x, goal.z - _asked.z).length() > 5.0 and not is_scrambling() and clear_walk(here, goal):
 			forget()
 			return wish
 	while not _points.is_empty():
 		var to := _points[0] - here
-		if Vector2(to.x, to.z).length() > 1.3:
+		if Vector2(to.x, to.z).length() > (0.55 if _inside else 1.3):
 			break
 		_points.remove_at(0)
 		_best = INF
@@ -338,9 +381,18 @@ func _follow(goal: Vector3, wish: Vector3, pace: float, delta: float) -> Vector3
 	else:
 		_best_t += delta
 		if _best_t > 1.8:          # something the ball did not feel
-			_shut[_cell_of(_points[0])] = true
+			if _inside:
+				var place := _place_at(here)
+				if not place.is_empty():
+					for p: Vector3 in [here, _points[0]]:
+						var i: int = place.map.get_closest_point(p)
+						place.map.set_point_weight_scale(i, place.map.get_point_weight_scale(i) + 6.0)
+			else:
+				_shut[_cell_of(_points[0])] = true
 			_fail()
 			return wish
+	if _inside:
+		return way / d * clampf(wish.length(), 0.5, 1.0)
 	# On hands and feet where it is steep, slowly.
 	_body.floor_max_angle = SCRAMBLE
 	_body.floor_constant_speed = true
@@ -354,6 +406,142 @@ func _follow(goal: Vector3, wish: Vector3, pace: float, delta: float) -> Vector3
 ## Several ways in a row led nowhere.
 func is_hopeless() -> bool:
 	return _lost >= 3
+
+
+# --- on floors, stairs and bridges
+
+const STEP := 1.0
+const MAPS := "res://scripts/world/castle_ways.res"
+const DIRS := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(-1, 1)]
+static var _places := {}        # castle: {at, reach, map (AStar3D, on its way until ready), task}
+var _inside := false
+
+
+## A castle with a map of its own. `reach`: metres round `at` it covers.
+static func add_place(name: String, at: Vector2, reach: float) -> void:
+	_places[name] = {"at": at, "reach": reach, "map": null, "task": -1}
+
+
+## The castle that spot is in, once its map is ready ({} otherwise). The first to ask has it unpacked on a worker.
+static func _place_at(p: Vector3) -> Dictionary:
+	for name: String in _places:
+		var place: Dictionary = _places[name]
+		if place.at.distance_squared_to(Vector2(p.x, p.z)) > place.reach * place.reach:
+			continue
+		if place.map != null:
+			return place
+		if place.task < 0:
+			place.task = WorkerThreadPool.add_task(_unpack.bind(name, place), false, "castle ways")
+		elif WorkerThreadPool.is_task_completed(place.task):
+			WorkerThreadPool.wait_for_task_completion(place.task)
+			place.map = place.get("made")
+			if place.map != null:
+				return place
+		return {}
+	return {}
+
+
+static func _unpack(name: String, place: Dictionary) -> void:
+	var map := AStar3D.new()
+	var cells: PackedInt32Array = (load(MAPS) as Resource).get_meta(name.to_snake_case(), PackedInt32Array())
+	var columns := {}
+	map.reserve_space(maxi(cells.size() / 5, 1))
+	for i in range(0, cells.size(), 5):      # x, y (cm), z, then the cells it leads to: two in each number
+		map.add_point(i / 5, Vector3(cells[i] * STEP, cells[i + 1] / 100.0, cells[i + 2] * STEP))
+		var column := Vector2i(cells[i], cells[i + 2])
+		if not columns.has(column):
+			columns[column] = PackedInt32Array()
+		columns[column].append(i / 5)
+	for i in range(0, cells.size(), 5):
+		for k in [cells[i + 3] & 0xffff, (cells[i + 3] >> 16) & 0xffff, cells[i + 4] & 0xffff, (cells[i + 4] >> 16) & 0xffff]:
+			if k != 0xffff:
+				map.connect_points(i / 5, k)
+	place["columns"] = columns
+	place["made"] = map
+
+
+## The spot of the map one would step on from p: the nearest with no wall between.
+func _spot_by(place: Dictionary, p: Vector3) -> int:
+	var map: AStar3D = place.map
+	var c := Vector2i(roundi(p.x / STEP), roundi(p.z / STEP))
+	var near: Array[Vector2] = []      # distance, spot
+	for x in range(-2, 3):
+		for z in range(-2, 3):
+			for i: int in place.columns.get(c + Vector2i(x, z), PackedInt32Array()):
+				var at := map.get_point_position(i)
+				if absf(at.y - p.y) < 1.3:
+					near.append(Vector2(at.distance_squared_to(p), i))
+	near.sort()
+	var space := _body.get_world_3d().direct_space_state
+	for n in near:
+		if not _meets(space, p, map.get_point_position(int(n.y))):
+			return int(n.y)
+	if not near.is_empty():
+		return int(near[0].y)
+	return map.get_closest_point(p)
+
+
+func _ask_map(place: Dictionary, goal: Vector3) -> void:
+	var map: AStar3D = place.map
+	_asked = goal
+	_goal = goal
+	if map.get_point_count() == 0:
+		_rest_t = 5.0
+		return
+	var to := goal
+	if place.at.distance_to(Vector2(goal.x, goal.z)) > place.reach:      # out by the side they are headed for
+		var rim: Vector2 = place.at + (Vector2(goal.x, goal.z) - place.at).normalized() * (place.reach - 2.0)
+		to = Vector3(rim.x, height.call(rim.x, rim.y), rim.y)
+	var last := _spot_by(place, to)
+	var end := map.get_point_position(last)
+	_points = map.get_point_path(_spot_by(place, _body.global_position), last)
+	_short = _points.is_empty() or end.distance_to(goal) > 4.0 or _meets(_body.get_world_3d().direct_space_state, end, goal)
+	if _points.size() < 2:
+		_fail()
+		return
+	_inside = true
+	state = WALKING
+	_best = INF
+	_best_t = 0.0
+
+
+## The floor at `to`, a step from p: NAN when a wall, a drop or a ledge is between.
+func _feel_step(space: PhysicsDirectSpaceState3D, p: Vector3, to: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 1.3, to + Vector3.DOWN * 1.7, _body.collision_mask & ~TownDoor.LAYER, [_body.get_rid()])
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty() and hit.collider is CharacterBody3D:
+		q.exclude = [_body.get_rid(), hit.rid]
+		hit = space.intersect_ray(q)
+	if hit.is_empty() or hit.normal.y < 0.6 or hit.position.y - p.y > 1.0:
+		return NAN
+	to.y = hit.position.y
+	return NAN if _meets(space, p, to) or _meets(space, p, to, 1.4) else to.y      # and room for the head, under stairs
+
+
+## Straight on to a later point of the way when nothing is between.
+func _cut_corners() -> void:
+	var space := _body.get_world_3d().direct_space_state
+	for ahead in [5, 3, 1]:
+		if _points.size() <= ahead:
+			continue
+		var from := _body.global_position
+		var to := _points[ahead] - from
+		var n := ceili(Vector2(to.x, to.z).length() / STEP)
+		var open := n > 0
+		var p := from
+		for i in range(1, n + 1):
+			var next := from + to * (float(i) / n)
+			next.y = p.y
+			var y := _feel_step(space, p, next)
+			if is_nan(y) or p.y - y > 0.7:
+				open = false
+				break
+			next.y = y
+			p = next
+		if open and absf(p.y - _points[ahead].y) < 0.6:
+			_points = _points.slice(ahead)
+			_best = INF
+			return
 
 
 func is_scrambling() -> bool:
