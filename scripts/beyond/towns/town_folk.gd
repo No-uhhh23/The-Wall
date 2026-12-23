@@ -135,7 +135,7 @@ static func walker(town: String, i: int) -> Adventurer:
 	var sex: String = ["female", "male"][i % 2]
 	var hair: Color = [Color(0.10, 0.08, 0.07), Color(0.30, 0.19, 0.11), Color(0.52, 0.34, 0.17), Color(0.44, 0.17, 0.08), Color(0.68, 0.56, 0.36)][rng.randi() % 5]
 	var a := _body(town, w.names[sex][rng.randi() % 3], sex, ["life", "metal", "water", "dragon", "shadow"][rng.randi() % 5], rng.randf_range(20.0, 66.0),
-		{"hair_style": rng.randi() % 5 if sex == "female" else [0, 2, 3, 4, 5, 7, 9, 10][rng.randi() % 8], "hair_color": hair, "skin": rng.randi() % 5, "height": rng.randf_range(0.94, 1.06)})
+		{"hair_style": rng.randi() % 5 if sex == "female" else [0, 2, 3, 5, 7, 9, 11, 12, 13, 14, 15][rng.randi() % 11], "hair_color": hair, "skin": rng.randi() % 5, "height": rng.randf_range(0.94, 1.06)})
 	a.name = "Townsfolk_%d" % i
 	if a.display_name in GUARDS:
 		var wear := []
