@@ -542,7 +542,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 					tm.lathe(Vector3(0, tall * 0.13 + 0.8, 0.4), [Vector2(0, 0), Vector2(1.05, 0), Vector2(0, 1.7)], 4, tile, Vector3.ZERO, false, 1.0, PI * 0.25)
 					_pop()
 			if th.get("snow", false):
-				tm.lathe(p, [Vector2(eave + 0.08, 0.02), Vector2(r * 0.93, 0.16 + tall * 0.05), Vector2(r * 0.76, tall * 0.17)], sides, "snow_cap", Vector3.ZERO, false, 1.0, ph)
+				tm.lathe(p, [Vector2(eave - 0.3, 0.02), Vector2(eave + 0.08, 0.02), Vector2(r * 0.93, 0.16 + tall * 0.05), Vector2(r * 0.76, tall * 0.17)], sides, "snow_cap", Vector3.ZERO, false, 1.0, ph)
 				for k in 10:
 					var a := TAU * k / 10 + rng.randf() * 0.4
 					fd.lathe(p + Vector3(cos(a) * eave, -0.2, sin(a) * eave), [Vector2(0, -rng.randf_range(0.6, 1.9)), Vector2(0.11, 0)], 5, "ice_block")
@@ -568,7 +568,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			_pop()
 		"horns":
 			# a crown of black claws round a burning heart
-			tm.lathe(p, [Vector2(r + 0.4, -0.25), Vector2(r + 0.5, 0.5), Vector2(r * 0.9, 0.9), Vector2(0, r * 0.9)], 8, "obsidian", Vector3.ZERO, false, 1.0, PI / 8.0)
+			tm.lathe(p, [Vector2(r * 0.8, -0.25), Vector2(r + 0.4, -0.25), Vector2(r + 0.5, 0.5), Vector2(r * 0.9, 0.9), Vector2(0, r * 0.9)], 8, "obsidian", Vector3.ZERO, false, 1.0, PI / 8.0)
 			var tall := r * 3.6
 			tm.lathe(p, [Vector2(r * 0.42, r * 0.4), Vector2(r * 0.5, tall * 0.35), Vector2(r * 0.2, tall * 0.7), Vector2(0, tall)], 6, "roofs_ashen")
 			# the heart: cooled crust, the fire showing only in the cracks between
@@ -601,7 +601,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 func _finial(p: Vector3, r: float) -> void:
 	var metal := "metal_" + theme
 	var s := clampf(r / 3.0, 0.5, 1.8)
-	tm.lathe(p + Vector3(0, -0.5 * s, 0), [Vector2(0.24, 0), Vector2(0.1, 0.5), Vector2(0.32, 0.8), Vector2(0.32, 1.0), Vector2(0.08, 1.3), Vector2(0.05, 2.6), Vector2(0, 3.4)].map(func(q: Vector2) -> Vector2: return q * s), 8, metal)
+	tm.lathe(p + Vector3(0, -0.5 * s, 0), [Vector2(0, 0), Vector2(0.24, 0), Vector2(0.1, 0.5), Vector2(0.32, 0.8), Vector2(0.32, 1.0), Vector2(0.08, 1.3), Vector2(0.05, 2.6), Vector2(0, 3.4)].map(func(q: Vector2) -> Vector2: return q * s), 8, metal)
 	var cloth := String(th.banner)
 	var a := p + Vector3(0, 1.9 * s, 0)
 	var long := 2.6 * s
@@ -852,8 +852,8 @@ func _terrace() -> void:
 		var n := 20
 		for k in n:
 			var x := sx * (7.2 + k * 2.05)
-			fd.lathe(Vector3(x, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92)], 8, trim)
-			fd.lathe(Vector3(x + 1.02, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92)], 8, trim)
+			fd.lathe(Vector3(x, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92), Vector2(0, 0.92)], 8, trim)
+			fd.lathe(Vector3(x + 1.02, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92), Vector2(0, 0.92)], 8, trim)
 		tm.box(Vector3(sx * 27.4, U + 1.02, z + 0.4), Vector3(41.6, 0.22, 0.5), trim, Vector3.ZERO, false)
 		_solid(Vector3(sx * 27.4, U + 0.6, z + 0.4), Vector3(41.6, 1.2, 0.4))
 	_band(tm, -48.0, -6.2, U - 1.0, 0.9, z - 0.06, "frieze_" + theme)
