@@ -1110,6 +1110,10 @@ the ring road. The header comment in `town_builder.gd` has the map.
   `nearest_road(p)` and `road_point(name, s)` are handy for placing things.
 - The stream runs from the Moonwell spring (68, -178) south-east and falls
   off the cliff at x = 140. Bridges are placed automatically where roads cross it.
+  `TownBuilder._plan_bridges()` centres each on the crossing before the ground is
+  stamped, and `TownGround.stamp_abutments()` fills the bank in again under both
+  ends, so a road may cross at a slant without a corner hanging over the water
+  (`tests/bridge_test.gd`, 7 s). Ground with stream in it uses the 1 m grid.
 - Buildings: `TownBuilding.build(parent, spec)` makes one enterable building
   from a spec (see the header of `town_building.gd` for keys). Real doorway
   on local +Z (no collider in it), furnished interior per `kind` (home, shop,
@@ -4155,3 +4159,18 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - They stay on you when you die, and don't count as loot in the homecoming tally.
 - Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
 - Test: `tests/arrows_test.gd` (headless, 20 s).
+
+## Posts keep clear of porches (Dec 23)
+- Footprints stop at the house wall and doorstep, so a lamp post stood through a bunkhouse hammock. `TownBuilder.FRONT_DEEP`
+  says how far porches, washing lines and awnings reach out; lamps and string poles ask `_on_porch()`. A new house look with
+  something out in front needs its line there.
+- `tests/posts_clear_test.gd` (headless, 1 min) builds the town and checks lamps, strings, stall posts and trees against every mesh.
+
+## Cloth on tables (Dec 23, thread "Fix cloth sinking through stall tables")
+- The boards of a stall's counter bowed up to 1.5 cm, the cloth lay less than 1 cm over them: wood showed through it.
+- `MarketStall.plank()` takes `max_bow`; counter tops use 1 mm. The cloth lies at `MarketStall.CLOTH_Y`. Goods are written at the height
+  of the bare boards; `TownWares._zoom()` and `on_cloth()` raise what stands on the cloth. New goods on a counter: go through one of them.
+- Runners on tables indoors (`RoomPieces.runner`) had the same fault, and cut through the ends of the boards: they now fold just past them.
+- The wind in `market_cloth.gdshader` pushed free edges up to 2.7 cm along their normal, so into the table. Cloth laid on something has
+  weave + 8 (`MarketStall.LAID`): only the part hanging straight down stirs. Any other cloth lying level is left still too.
+- Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.
