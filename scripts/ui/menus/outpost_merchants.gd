@@ -45,6 +45,7 @@ var hosts: Node
 var _main: Node
 var _player: Node3D
 var _t := 0.0
+var _making := false      # somebody is being built out of sight; one at a time
 
 
 func _ready() -> void:
@@ -274,6 +275,7 @@ func _process(delta: float) -> void:
 		_player = _main.get_node_or_null("Player") as Node3D
 		if _player == null:
 			return
+	var next := {}      # the nearest one who should be there and isn't
 	for st in stands:
 		var d: float = _player.global_position.distance_to(st.pos)
 		if not is_instance_valid(st.body):
@@ -296,7 +298,10 @@ func _process(delta: float) -> void:
 				continue   # opening up once you look away
 			_show_sign(st, false)
 		if body == null and d < SPAWN_RANGE:
-			st.body = _spawn(st)
+			if _behind_curtain():
+				st.body = _spawn(st)
+			elif next.is_empty() or d < _player.global_position.distance_to(next.pos):
+				next = st
 		elif body != null and d > DESPAWN_RANGE:
 			if is_instance_valid(body):
 				body.queue_free()
@@ -304,11 +309,61 @@ func _process(delta: float) -> void:
 		elif body != null and is_instance_valid(body) and (body as Node3D).global_position.distance_to(st.pos) > 1.5:
 			# Shoved off their spot (a duel knockback, a crowd): step back.
 			(body as Node3D).global_position = st.pos + Vector3(0, 0.15, 0)
+	if not next.is_empty() and not _making:
+		_put_up(next)
 
 
+func _behind_curtain() -> bool:
+	var loading := get_node_or_null(^"/root/Loading")
+	return loading != null and loading.busy
+
+
+## Somebody the player walks up to: built out of sight, one piece a frame. All at
+## once held the picture for 60 to 430 ms, at nearly every shop (tests/merchant_cost.gd).
+func _put_up(st: Dictionary) -> void:
+	_making = true
+	var a := _person(st)
+	a.built_in_steps = true
+	a.visible = false
+	a.process_mode = Node.PROCESS_MODE_DISABLED
+	a.position = Vector3(0, -2000, 0)
+	_main.add_child(a)
+	a.remove_from_group("merchants")      # nobody looks for them yet
+	await get_tree().process_frame
+	if is_instance_valid(a) and a.is_inside_tree():
+		await a.look.build_in_steps()
+	if is_instance_valid(a) and a.is_inside_tree():
+		_dress(a, st.shop)
+		for i in 6:      # one piece each frame
+			if is_inside_tree():
+				await get_tree().process_frame
+	_making = false
+	_t = 0.0      # the next one right away
+	if not is_instance_valid(a) or not a.is_inside_tree():
+		return
+	# Gone again meanwhile, or the bell was rung and they came at once?
+	if is_instance_valid(st.body) or _player == null or not is_instance_valid(_player) or _player.global_position.distance_to(st.pos) > DESPAWN_RANGE:
+		a.queue_free()
+		return
+	a.add_to_group("merchants")
+	_place(a, st)
+	a.process_mode = Node.PROCESS_MODE_INHERIT
+	a.visible = true
+	st.body = a
+
+
+## All at once: behind the loading screen, or while the picture is dark.
 func _spawn(st: Dictionary) -> Node3D:
+	var a := _person(st)
+	_main.add_child(a)
+	_place(a, st)
+	_dress(a, st.shop)
+	return a
+
+
+func _person(st: Dictionary) -> Adventurer:
 	var shop: Dictionary = st.shop
-	var a = ADVENTURER.instantiate()
+	var a: Adventurer = ADVENTURER.instantiate()
 	a.name = "Merchant_%s" % shop.id
 	a.display_name = shop.keeper
 	a.class_id = shop.get("class", CLASSES[absi(String(shop.id).hash()) % CLASSES.size()])
@@ -316,11 +371,17 @@ func _spawn(st: Dictionary) -> Node3D:
 	if shop.has("features"):
 		a.set_meta("features", shop.features)
 	a.add_to_group("merchants")
-	_main.add_child(a)
+	return a
+
+
+func _place(a: Adventurer, st: Dictionary) -> void:
 	a.global_position = st.pos + Vector3(0, 0.15, 0)
 	a.rotation.y = st.yaw
+	a.reset_physics_interpolation()
+
+
+func _dress(a: Adventurer, shop: Dictionary) -> void:
 	if shop.has("wear"):
 		preload("res://scripts/characters/wardrobe.gd").dress(a, shop.wear)
 	else:
 		preload("res://scripts/characters/wardrobe.gd").keeper(a, String(shop.id))
-	return a
