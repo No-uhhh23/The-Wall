@@ -47,17 +47,22 @@ func _follow() -> void:
 	var d := to.length()
 	if d > 70.0:
 		# Lost: catch up (a real player would run; we spare everyone the wait).
-		body.global_position = want + Vector3(0, 1.0, 0)
-		body.velocity = Vector3.ZERO
-		return
+		# Not under your eyes, unless they are hopelessly far.
+		var spot := lp + back * 14.0
+		if d > 110.0 or not (Adventurer.in_view(body, spot) or Adventurer.in_view(body, body.global_position)):
+			spot = body._free_ground(spot)
+			body.global_position = spot if spot.is_finite() else want + Vector3(0, 1.0, 0)
+			body.velocity = Vector3.ZERO
+			return
 	if d < 1.2:
 		body.move_intent = Vector3.ZERO
 		body.wants_sprint = false
 		return
 	body.move_intent = (to / d) * clampf(d / 3.0, 0.35, 1.0)
 	body.wants_sprint = d > 7.0
+	body.nav_goal = want
 	if body.is_on_wall() and body.is_on_floor():
-		body.wants_jump = true
+		body.step_up(to / d, 1.4)
 
 
 ## Whatever is closest to hurting the leader.

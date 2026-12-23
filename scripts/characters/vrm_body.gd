@@ -37,8 +37,8 @@ const GIRTH := {
 		"Foot": Vector3(0.8, 0.85, 0.62), "Toes": Vector3(0.75, 0.6, 0.5),   # its own heeled shoe, kept inside the boot
 	},
 	"female": {
-		"spine": Vector3(0.96, 1, 0.72), "chest": Vector3(0.98, 1, 0.76), "upperChest": Vector3(1.0, 1, 0.84), "Shoulder": Vector3(1, 0.85, 0.85),
-		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78), "Bust": Vector3(0.9, 0.9, 0.5),
+		"spine": Vector3(0.96, 1, 0.68), "chest": Vector3(0.98, 1, 0.71), "upperChest": Vector3(1.0, 1, 0.84), "Shoulder": Vector3(1, 0.85, 0.85),
+		"UpperLeg": Vector3(1.0, 1, 0.95), "LowerLeg": Vector3(0.92, 1, 0.78), "Bust": Vector3(0.9, 0.9, 0.4),
 	},
 }
 const MEN_HANDS := 1.0
@@ -62,7 +62,13 @@ const LEFT_OFF := ["RabbitTail"]
 ## from the chest) and a little narrower, and their sway chains are dropped, so
 ## the clothes over them keep a soft, modest shape.
 const BUST_BONES := ["J_Sec_L_Bust1", "J_Sec_R_Bust1"]
-const BUST_FLAT := Vector3(0.85, 1.0, 0.4)
+const BUST_FLAT := Vector3(0.85, 1.0, 0.2)
+## Lily's own model, dress and all, the same way (Noah: smaller on every woman).
+const BUST_OWN := Vector3(0.92, 0.95, 0.25)
+## The bones' roots go this far back into the chest too, in the model's metres
+## (further under the clothes, or the underside shows through a gown).
+const BUST_BACK := 0.024
+const BUST_BACK_OWN := 0.012
 const SELF := "res://scripts/characters/vrm_body.gd"
 const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 
@@ -582,11 +588,12 @@ func _setup(model: Node3D, names: Dictionary, got_springs: Array, got_colliders:
 	if hips_i >= 0:
 		_hips_rest = skel.get_bone_rest(hips_i).origin
 	_hips_pivot = bones.get("hips")
-	if not own and not hair_only:
+	if not hair_only:
 		for bn: String in BUST_BONES:
 			var bb := skel.find_bone(bn)
 			if bb >= 0:
-				skel.set_bone_pose_scale(bb, BUST_FLAT)
+				skel.set_bone_pose_scale(bb, BUST_OWN if own else BUST_FLAT)
+				skel.set_bone_pose_position(bb, skel.get_bone_rest(bb).origin - Vector3(0, 0, BUST_BACK_OWN if own else BUST_BACK))
 		got_springs = got_springs.filter(func(sp: Dictionary) -> bool: return not String(sp.chain[0]).contains("Bust"))
 	if not got_springs.is_empty():
 		_add_springs(got_springs, got_colliders)
