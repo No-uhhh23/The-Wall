@@ -23,7 +23,11 @@ func _initialize() -> void:
 		var scene: Node = load("res://scenes/beyond/beyond.tscn").instantiate()
 		root.add_child(scene)
 		await scene.world_ready
-		for i in 4:
+		# the places go up in slices during play: wait until nobody builds any more
+		var pace: GDScript = load("res://scripts/ui/loading/load_pace.gd")
+		for i in 9000:
+			if i > 60 and not pace.active:
+				break
 			await process_frame
 		var places: Array = secrets.places
 		ok(places.size() == SecretCatalog.places_in("beyond").size(), "all beyond places built (%d)" % places.size())
@@ -48,7 +52,9 @@ func _initialize() -> void:
 	if not "--beyond-only" in args:
 		var main: Node = load("res://scenes/main.tscn").instantiate()
 		root.add_child(main)
-		for i in 12:
+		for i in 1200:
+			if i > 60 and secrets.places.size() >= 3:
+				break
 			await physics_frame
 		var op: Array = secrets.places
 		ok(op.size() == 3, "3 outpost places (%d)" % op.size())
