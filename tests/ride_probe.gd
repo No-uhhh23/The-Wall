@@ -124,6 +124,16 @@ func _note(what: String, usec: int) -> void:
 	_frame[what] = _frame.get(what, 0) + usec
 
 
+## What the graphics side did up to now: pipelines begun (surface, draw, special; the first kind in the
+## background, "draw" while the frame waits), MB of textures and buffers, and what FirstLook holds back.
+func _card() -> Array:
+	var i := RenderingServer
+	var look := root.find_child("FirstLook", true, false)
+	return [i.get_rendering_info(i.RENDERING_INFO_PIPELINE_COMPILATIONS_SURFACE), i.get_rendering_info(i.RENDERING_INFO_PIPELINE_COMPILATIONS_DRAW),
+		i.get_rendering_info(i.RENDERING_INFO_PIPELINE_COMPILATIONS_SPECIALIZATION), i.get_rendering_info(i.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576.0,
+		i.get_rendering_info(i.RENDERING_INFO_BUFFER_MEM_USED) / 1048576.0, look.holding() if look else 0]
+
+
 func _run() -> void:
 	OS.low_processor_usage_mode_sleep_usec = 0
 	Engine.max_fps = 60
@@ -177,6 +187,8 @@ func _run() -> void:
 	var draws := 0
 	var tris := 0
 	var frames := 0
+	var card := _card()
+	var before := card           # the frame before counts too: work begun there can hold up this one
 	while (last - t0) / 1e6 < seconds:
 		_frame = {}
 		_came = []
@@ -193,13 +205,20 @@ func _run() -> void:
 		if drawn:
 			draws += int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 			tris += int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		var now_card := _card()
+		var made := []
+		for i in 3:
+			made.append("%d+%d" % [card[i] - before[i], now_card[i] - card[i]])
+		var graphics := "pipelines %s, textures %+.1f MB, buffers %+.1f MB, held back %d>%d" % ["/".join(made), now_card[3] - before[3], now_card[4] - before[4], before[5], now_card[5]]
+		before = card
+		card = now_card
 		if ms > 25.0:
 			var top: Array = _frame.keys()
 			var f := _frame
 			top.sort_custom(func(a: String, b: String) -> bool: return f[a] > f[b])
 			var parts: Array = top.slice(0, 4).map(func(k: String) -> String: return "%s %.1f" % [k, f[k] / 1000.0])
 			var built: Array = Pace.log.slice(0, 6).map(func(e: Array) -> String: return e[1])
-			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: %s   CAME %s   BUILT %s" % [ms, at.x, at.y, get_node_count() - nodes, ", ".join(parts), ", ".join(_came.slice(0, 3)), ", ".join(built)]])
+			long.append([ms, "%.1f ms at %.0f,%.0f nodes +%d: %s   CARD %s   CAME %s   BUILT %s" % [ms, at.x, at.y, get_node_count() - nodes, ", ".join(parts), graphics, ", ".join(_came.slice(0, 3)), ", ".join(built)]])
 	times.sort()
 	print("RIDE %d frames, median %.1f, 95%% %.1f, 99%% %.1f, worst %.1f ms; over 25 ms: %d" % [frames, times[frames / 2], times[int(frames * 0.95)], times[int(frames * 0.99)], times[-1], long.size()])
 	if drawn:
@@ -209,6 +228,6 @@ func _run() -> void:
 	for k: String in names.slice(0, 22):
 		print("RIDE  %-38s %.3f ms a frame, %d calls a frame, worst %.1f ms" % [k, _sum[k][0] / 1000.0 / frames, _sum[k][1] / frames, _sum[k][2] / 1000.0])
 	long.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	for l: Array in long.slice(0, 14):
+	for l: Array in long.slice(0, 20):
 		print("RIDE LONG ", l[1])
 	OS.kill(OS.get_process_id())
