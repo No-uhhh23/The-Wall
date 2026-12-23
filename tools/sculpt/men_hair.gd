@@ -193,8 +193,8 @@ func under(az0: float, az1: float, el0: float, el1: float, go: Callable, o: Dict
 func hairline(az: float) -> float:
 	var a := absf(az)
 	if a < 44.0:
-		return 24.0 + sin(deg_to_rad(a * 4.0)) * 4.0   # a slight peak in the middle
-	return lerpf(24.0, -8.0, smoothstep(44.0, 86.0, a))
+		return 18.0 + sin(deg_to_rad(a * 4.0)) * 4.0   # a slight peak in the middle
+	return lerpf(18.0, -8.0, smoothstep(44.0, 86.0, a))
 
 
 func d_x(az: float) -> float:

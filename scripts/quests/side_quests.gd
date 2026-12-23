@@ -407,7 +407,13 @@ func settle_rogue(key: String, fate: String) -> void:
 # ------------------------------------------------------------------- journal
 
 func hint(id: StringName) -> String:
-	return String(step(id).get("hint", ""))
+	var st := step(id)
+	var text := String(st.get("hint", ""))
+	var spawn := StringName(st.get("site", {}).get("spawn", &""))
+	if text != "" and spawn != &"" and not GateLocks.is_open(spawn):
+		var near: StringName = MainQuest.nearest_open_spawn(BeyondTravel.SPAWNS[spawn].xz)
+		text += " The gate at %s is still sealed, so go in by %s and walk from there." % [GateLocks.title(spawn), GateLocks.title(near)]
+	return text
 
 
 func ask_hint(id: StringName) -> void:

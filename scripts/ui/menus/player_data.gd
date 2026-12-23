@@ -948,7 +948,7 @@ static func _seed_quests() -> void:
 		"description": "The Outpost gives every newcomer one night's grace. After that, a bed at The Last Hearth costs %d gold. Cross the Wall, bring back something worth selling, and pay your way.\n\nThe Outpost is safe. The other side is not." % lodging_cost(),
 		"objectives": [
 			{"text": "Rest your first night at The Last Hearth", "progress": 1, "goal": 1},
-			{"text": "Cross the Wall through any shaft", "progress": 0, "goal": 1},
+			{"text": "Cross the Wall by the open door in the cave", "progress": 0, "goal": 1},
 			{"text": "Bring back loot from the land beyond", "progress": 0, "goal": 3},
 			{"text": "Sell it at the Loot Exchange", "progress": 0, "goal": 1},
 			{"text": "Pay for a second night (%d gold)" % lodging_cost(), "progress": 0, "goal": 1},

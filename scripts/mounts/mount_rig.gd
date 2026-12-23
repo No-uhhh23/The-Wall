@@ -7,7 +7,8 @@ extends Node3D
 ## wings are swept shapes (MountMesh.tube).
 ##
 ## Kinds: kirin, wolf, lizard, ram, griffin, drake, and ray, which has no legs
-## and swims instead (mount_ray.gd). MountCatalog's "look"
+## and swims instead (mount_ray.gd). Kind "beast" is one of the hidden mounts:
+## the monster you beat, with a saddle on (mount_beast.gd). MountCatalog's "look"
 ## picks the kind and overrides its proportions, colours, coat pattern and
 ## features (armour, glowing mane, wings...).
 ##
@@ -34,6 +35,7 @@ var half_size := Vector3(0.4, 0.8, 1.0)
 ## Half the width of the hindquarters, metres before size, measured off the sculpts;
 ## a rider's clothes hang over them.
 const RUMP := {"kirin": 0.27, "wolf": 0.27, "ram": 0.32, "griffin": 0.30, "drake": 0.34, "lizard": 0.56, "ray": 0.6}
+var middle := 0.0                  # how far behind the saddle the trunk's middle is, metres
 var saddle_point := Vector3.ZERO   # in rig space, before scale
 
 var look: Dictionary
@@ -52,6 +54,8 @@ var _hair_mat: ShaderMaterial
 var _rest := {}      # pivot name -> Vector3 rest rotation
 var _wings: Array = []       # MountWing, flyers only
 var _ray: Node3D             # kind "ray": the whole body
+var _beast: Node3D           # kind "beast": the same
+var hooved := false
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
 var _phase := 0.0
 var _t := 0.0
@@ -117,6 +121,18 @@ func setup(p_look: Dictionary) -> void:
 		scale = Vector3.ONE * size
 		return
 	_make_materials()
+	hooved = kind in HOOVED or look.get("hooved", false)
+	if kind == "beast":
+		_beast = preload("res://scripts/mounts/mount_beast.gd").new()
+		add_child(_beast)
+		_beast.setup(look, {"cloth": m_cloth, "leather": m_leather, "metal": m_metal, "trim": m_gold})
+		saddle_point = Vector3(0, _beast.seat_at.y, 0)
+		middle = _beast.position.z * size
+		seat_y = saddle_point.y * size
+		var trunk: Vector3 = _beast.rig.shape.body
+		half_size = Vector3(trunk.x * 1.15, saddle_point.y * 0.5, trunk.z * 1.05) * size
+		scale = Vector3.ONE * size
+		return
 	_build()
 	MeshMerge.merge_children(self)   # tack and 185 feathers -> a few meshes per pivot
 	scale = Vector3.ONE * size
@@ -392,6 +408,9 @@ func _process(delta: float) -> void:
 		_phase = fmod(_phase + delta * _speed / 5.0, 1000.0)
 		_pitch = _ray.rotation.x
 		return
+	if _beast:
+		_drive_beast(delta)
+		return
 	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
 	var g_goal := clampf((_speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
 	_gallop = lerpf(_gallop, g_goal, 1.0 - exp(-4.0 * delta))
@@ -477,6 +496,41 @@ func _process(delta: float) -> void:
 	_finish(delta)
 
 
+func _drive_beast(delta: float) -> void:
+	var rig: MobRig = _beast.rig
+	var poses: MobPoses = _beast.poses
+	rig.move_speed = move_speed
+	rig.turn_rate = turn_rate
+	poses.fly = smoothstep(0.0, 1.0, clampf(fly, 0.0, 1.0))
+	poses.rise = vert_speed if fly > 0.1 or airborne else 0.0
+	poses.leap = airborne and fly < 0.1
+	_beast.drive(delta)
+	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
+	_gallop = rig.motion._gallop
+	_trot = rig.motion._trot
+	_phase = fmod(_phase + fposmod(rig.motion.beat - fposmod(_phase, 1.0), 1.0), 1000.0)
+	_flap = poses._beat
+	_flap_amp = poses._amp
+
+
+## Where the saddle is now against where it is at rest: metres, and its tilt.
+## Only a beast's back moves enough for its rider to notice.
+func seat_now() -> Transform3D:
+	return _beast.seat_now() if _beast else Transform3D(Basis(Vector3.RIGHT, _pitch))
+
+
+## Lying down (1) or on its feet (0). `at_once` skips the way there.
+func lie(goal: float, at_once := false) -> void:
+	if _beast:
+		_beast.poses.lie_goal = goal
+		if at_once:
+			_beast.poses.lie = goal
+
+
+func lying() -> float:
+	return _beast.poses.lie if _beast else 0.0
+
+
 ## A lizard's walk: diagonal pairs swing forward and back from the shoulder,
 ## each foot lifting as it comes forward, while the spine bends along.
 func _sprawl() -> void:
@@ -503,7 +557,7 @@ func _finish(delta: float) -> void:
 ## Who holds the reins (their look), or null. Only a ray's reins follow the hands.
 func held_by(look: Node3D) -> void:
 	if look:
-		look.seat_width = float(RUMP.get(kind, 0.3)) * size
+		look.seat_width = minf(_beast.rump * size, 0.6) if _beast else float(RUMP.get(kind, 0.3)) * size
 	if _ray:
 		_ray.hands = [look.get_slot("hand_l"), look.get_slot("hand_r")] if look else []
 

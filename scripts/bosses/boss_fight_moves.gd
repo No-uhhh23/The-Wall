@@ -308,6 +308,80 @@ const FIGHTS := {
 				"hold": 0.4, "recover": 1.3, "cooldown": 9.0, "type": &"fire", "knockback": 13.0, "stagger": true, "unblockable": true, "pool": 4.0, "stage": 2},
 		],
 	},
+	# --- The hidden mounts (hidden_mounts.gd): beaten, they yield ---
+	# The wyrm: jaws and tail on the ground, then wind and burning leaves, then the leap that shakes the hollow.
+	&"aldervane": {
+		"stages": [
+			{"at": 1.0, "rest": [0.9, 1.5]},
+			{"at": 0.68, "name": "The leaves catch fire", "open": "leaffall", "tempo": 0.92, "speed": 1.1, "rest": [0.6, 1.1]},
+			{"at": 0.34, "name": "Last light of the year", "open": "sweep_of_fire", "tempo": 0.82, "speed": 1.25, "rest": [0.4, 0.85],
+				"ambient": {"every": 6.5, "count": 3, "area": 9.0, "gap": 0.35, "delay": 1.2, "drop_radius": 2.4, "damage": 17.0, "type": &"fire"}},
+		],
+		"moves": [
+			{"id": "bite", "combo": "snap", "combo_chance": 0.55, "delay": [0.25, 0.4]},
+			{"id": "snap", "anim": "bite", "damage": 30.0, "range": 6.5, "lunge": 3.5, "windup": 0.75, "strike": 0.1, "hold": 0.25, "recover": 0.8,
+				"cooldown": 2.0, "type": &"pierce", "knockback": 8.0, "follow_only": true, "combo": "tail", "combo_stage": 2, "combo_chance": 0.6},
+			{"id": "tail", "recover": 1.1, "s3": {"wave": {"damage": 20.0, "speed": 10.0, "reach": 16.0}}},
+			{"id": "pounce", "recover": 1.4, "s2": {"wave": {"damage": 20.0, "speed": 9.5, "reach": 16.0}}, "s3": {"pool": 4.0}},
+			{"id": "leaffall", "anim": "alert", "kind": "rain", "count": 8, "area": 9.0, "gap": 0.14, "delay": 1.1, "drop_radius": 2.3,
+				"damage": 19.0, "range": 38.0, "windup": 1.0, "recover": 0.9, "cooldown": 12.0, "type": &"fire", "stage": 2},
+			{"id": "sweep_of_fire", "anim": "breath", "kind": "beam", "arc": 160.0, "dur": 1.8, "range": 17.0, "damage": 34.0, "windup": 1.1, "strike": 0.1,
+				"recover": 1.4, "cooldown": 11.0, "type": &"fire", "unblockable": true, "stage": 3},
+		],
+	},
+	# The manticore: quick paws, a sting that leaves the ground foul, spines at whoever keeps away.
+	&"azkar": {
+		"stages": [
+			{"at": 1.0, "rest": [0.8, 1.4]},
+			{"at": 0.66, "name": "The sting is raised", "open": "spines", "tempo": 0.92, "speed": 1.12, "rest": [0.6, 1.0]},
+			{"at": 0.33, "name": "The mane stands", "open": "pounce", "tempo": 0.82, "speed": 1.25, "rest": [0.35, 0.8]},
+		],
+		"moves": [
+			{"id": "swipe", "combo": "bite", "combo_chance": 0.6},
+			{"id": "bite", "delay": [0.25, 0.35], "combo": "tail", "combo_stage": 2, "combo_chance": 0.5},
+			{"id": "tail", "recover": 1.0, "s2": {"pool": 4.0}},
+			{"id": "pounce", "recover": 1.2, "combo": "swipe", "combo_stage": 3, "combo_chance": 0.7},
+			{"id": "spines", "anim": "tail", "kind": "volley", "count": 4, "gap": 0.3, "damage": 15.0, "range": 34.0, "min_range": 7.0, "speed": 24.0,
+				"windup": 0.9, "recover": 0.9, "cooldown": 8.0, "type": &"poison", "projectile": "bile", "stage": 2, "s3": {"count": 6, "gap": 0.24}},
+		],
+	},
+	# The stag: straight lines and a long reach. Step aside, never back.
+	&"hoarking": {
+		"stages": [
+			{"at": 1.0, "rest": [1.0, 1.6]},
+			{"at": 0.66, "name": "Frost under his feet", "open": "frost_lines", "tempo": 0.92, "speed": 1.12, "rest": [0.7, 1.2]},
+			{"at": 0.33, "name": "The first snow falls", "open": "hail", "tempo": 0.84, "speed": 1.22, "rest": [0.45, 0.9],
+				"ambient": {"every": 7.0, "count": 3, "area": 7.0, "gap": 0.35, "delay": 1.2, "drop_radius": 2.1, "damage": 16.0, "type": &"frost"}},
+		],
+		"moves": [
+			{"id": "gore", "delay": [0.3, 0.4], "combo": "stomp", "combo_stage": 2, "combo_chance": 0.5},
+			{"id": "charge", "recover": 1.3, "combo": "charge_back", "combo_stage": 3, "combo_chance": 0.7},
+			{"id": "charge_back", "anim": "gore", "damage": 34.0, "range": 15.0, "arc": 55.0, "lunge": 12.0, "windup": 0.8, "strike": 0.34, "hold": 0.3,
+				"recover": 1.4, "cooldown": 5.0, "type": &"blunt", "knockback": 13.0, "stagger": true, "follow_only": true},
+			{"id": "stomp", "recover": 1.1, "s2": {"wave": {"damage": 18.0, "speed": 9.5, "reach": 14.0}}},
+			{"id": "frost_lines", "anim": "gore", "kind": "spokes", "spokes": 5, "spike": "ice", "damage": 26.0, "range": 16.0, "radius": 1.4, "windup": 1.1,
+				"strike": 0.1, "hold": 0.5, "recover": 1.1, "cooldown": 10.0, "type": &"frost", "knockback": 8.0, "stagger": true, "stage": 2},
+			{"id": "hail", "anim": "alert", "kind": "rain", "count": 7, "area": 8.0, "gap": 0.18, "delay": 1.1, "drop_radius": 2.1, "damage": 17.0,
+				"range": 34.0, "windup": 1.0, "recover": 0.8, "cooldown": 11.0, "type": &"frost", "stage": 3},
+		],
+	},
+	# The night cat: almost no warning, almost no weight. It never stays where it struck.
+	&"umbrel": {
+		"stages": [
+			{"at": 1.0, "rest": [0.8, 1.4]},
+			{"at": 0.66, "name": "The stars go out", "open": "starfall", "tempo": 0.92, "speed": 1.15, "rest": [0.55, 1.0]},
+			{"at": 0.33, "name": "Only the eyes", "open": "pounce", "tempo": 0.84, "speed": 1.3, "rest": [0.35, 0.75]},
+		],
+		"moves": [
+			{"id": "swipe", "combo": "bite", "combo_chance": 0.6},
+			{"id": "bite", "delay": [0.3, 0.45]},
+			{"id": "pounce", "recover": 1.0, "combo": "second_pounce", "combo_stage": 2, "combo_chance": 0.6},
+			{"id": "second_pounce", "anim": "gore", "kind": "leap", "damage": 30.0, "range": 20.0, "radius": 3.4, "windup": 0.65, "strike": 0.5, "hold": 0.25,
+				"recover": 1.1, "cooldown": 4.0, "type": &"slash", "knockback": 9.0, "stagger": true, "follow_only": true},
+			{"id": "starfall", "anim": "alert", "kind": "rain", "count": 9, "area": 9.0, "gap": 0.11, "delay": 1.0, "drop_radius": 1.8, "damage": 16.0,
+				"range": 34.0, "windup": 0.9, "recover": 0.8, "cooldown": 10.0, "type": &"shadow", "stage": 2},
+		],
+	},
 }
 
 
