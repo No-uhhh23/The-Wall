@@ -419,14 +419,26 @@ void fragment() {
 	c = mix(vec3(l), c, saturation) * brightness;
 
 	if (rim_beds > 0.0) {
+		c *= mix(vec3(1.0), vec3(1.10, 0.66, 0.47), smoothstep(950.0, 600.0, distance(p.xz, vec2(3000.0, -4450.0))) * (1.0 - snow));
 		float cliff = rim_beds * smoothstep(0.80, 0.55, normalize(v_world_normal).y) * smoothstep(4050.0, 4550.0, length(p.xz + vec2(0.0, 2048.0)));
 		if (cliff > 0.01) {
 			float bed = (p.y + (nb.r - 0.5) * 34.0 + (nm.r - 0.5) * 7.0) / 27.0;
 			float f = fract(bed);
 			vec3 r = fract(sin(vec3(floor(bed)) * vec3(12.99, 78.23, 37.72)) * 4375.85);
 			float tone = mix(0.34, 0.92, r.x * r.x) * mix(0.55, 1.0, smoothstep(0.0, 0.16, f)) * mix(1.0, 1.16, smoothstep(0.78, 0.97, f));
-			vec3 stone = mix(vec3(dot(c, vec3(0.333))), c, 0.6) * mix(vec3(1.05, 0.96, 0.88), vec3(0.88, 0.95, 1.06), r.y);
+			// One mountain under every region: dark earthy rock turns to its grey stone.
+			float grey = dot(c, vec3(0.333));
+			vec3 stone = mix(vec3(0.46, 0.43, 0.40) * (0.65 + 0.35 * clamp(grey / 0.22, 0.0, 2.0)), c, 0.35) * mix(vec3(1.05, 0.96, 0.88), vec3(0.88, 0.95, 1.06), r.y);
+			// Joints break every bed upright, each at its own places.
+			float along = dot(p.xz, normalize(vec2(-v_world_normal.z, v_world_normal.x) + 1e-4)) + (nm.g - 0.5) * 9.0;
+			float jv = along / mix(11.0, 26.0, r.z) + r.y * 17.0;
+			float joint = smoothstep(0.10, 0.02, abs(fract(jv) - 0.5)) * smoothstep(0.35, 0.6, fract(floor(jv) * 0.618 + r.x));
+			float block = fract(sin(floor(jv + 0.5) * 12.7 + floor(bed) * 4.1) * 437.5);
+			tone *= mix(1.0, 0.45, joint) * mix(0.84, 1.10, block);
 			c = mix(c, stone * tone, cliff);
+			// The top of a bed looks up, its foot hides under the one above.
+			vec3 lean = vec3(0.0, smoothstep(0.80, 0.97, f) * 1.3 - smoothstep(0.14, 0.0, f) * 0.9, 0.0) + normalize(vec3(-v_world_normal.z, 0.0, v_world_normal.x) + 1e-4) * (block - 0.5) * 0.7;
+			result.n = normalize(result.n + lean * cliff);
 		}
 	}
 

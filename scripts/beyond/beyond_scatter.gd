@@ -166,7 +166,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 13
+const PLAN_VERSION := 14
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -209,6 +209,8 @@ func _plan_cell(cx: int, cz: int) -> Dictionary:
 				var p: float = table[kind]
 				if kind in [Kind.PINE, Kind.BROADLEAF, Kind.DEAD, Kind.SHRUB, Kind.CRYSTAL, Kind.SUCCULENT, Kind.GLASSTREE, Kind.POOL, Kind.HOODOO, Kind.BASALT, Kind.FUNGUS, Kind.SALT]:
 					p *= cluster
+				if kind == Kind.HOODOO and not BeyondWorldGen.inside(x, z):      # the Red Dunes: groups with open sand between
+					p *= 3.2 * smoothstep(0.25, 0.7, _cluster.get_noise_2d(x * 1.5 + 4000.0, z * 1.5))
 				acc += p
 				if roll < acc:
 					_place(rng, kind, b, x, z, cell)

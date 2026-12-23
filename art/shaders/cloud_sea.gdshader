@@ -1,42 +1,68 @@
 shader_type spatial;
-// The cloud the world's mountain stands in (BeyondRimLand). A broad sheet with
-// slow billows; it thins where rock comes near its top, so spurs wade into it.
+// The cloud the world's mountain stands in (BeyondRimLand): heaped domes with
+// dark creases between them, slowly drifting. It thins where rock comes near its top.
 render_mode blend_mix, depth_draw_never, cull_disabled, shadows_disabled, diffuse_lambert_wrap, specular_disabled;
 
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
-uniform vec3 white : source_color = vec3(0.90, 0.92, 0.95);
-uniform vec3 hollow : source_color = vec3(0.46, 0.54, 0.68);
-uniform float soft = 60.0;           // metres over which rock fades into it
+uniform vec3 white : source_color = vec3(0.95, 0.95, 0.96);
+uniform vec3 hollow : source_color = vec3(0.40, 0.48, 0.63);
+uniform float soft = 70.0;           // metres over which rock fades into it
 
 varying vec3 v_p;
+varying vec3 v_up;
+varying float v_h;
 
-float billow(vec2 p) {
-	float a = textureLod(noise_tex, p / 2900.0 + TIME * 0.00022, 0.0).r;
-	float b = textureLod(noise_tex, p.yx / 1130.0 - TIME * 0.0004, 0.0).g;
-	float c = textureLod(noise_tex, p / 470.0 + TIME * 0.0007, 1.0).r;
-	return a * 0.52 + b * 0.32 + c * 0.16;
+vec2 hash2(vec2 c) {
+	return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453);
+}
+
+// Round heads of uneven size: 1 on top of one, 0 deep between them.
+float heads(vec2 p) {
+	vec2 cell = floor(p);
+	float best = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 c = cell + vec2(float(i), float(j));
+			vec2 r = hash2(c);
+			vec2 d = c + 0.2 + 0.6 * r - p;
+			float size = 0.55 + 0.55 * fract(r.x * 7.3 + r.y * 3.1);
+			best = max(best, size * sqrt(max(1.0 - dot(d, d) / (size * size), 0.0)));
+		}
+	}
+	return best;
+}
+
+float heap(vec2 w) {
+	float far = length(w + vec2(0.0, 2048.0));
+	float t = TIME * 1.6;
+	vec2 bend = (textureLod(noise_tex, w / 1700.0, 1.0).rg - 0.5) * 260.0;
+	w += bend;
+	float wide = textureLod(noise_tex, w / 5200.0, 1.0).g;
+	return (wide - 0.5) * 190.0
+			+ heads((w + vec2(t, 0.0)) / 620.0) * 135.0 * (1.0 - smoothstep(8500.0, 11000.0, far))
+			+ heads((w + vec2(t * 1.5, t * 0.4)) / 235.0) * 58.0 * (1.0 - smoothstep(6400.0, 7600.0, far));
 }
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	VERTEX.y += (billow(w.xz) - 0.5) * 230.0;
+	float h = heap(w.xz);
+	const float STEP = 34.0;
+	v_up = normalize(vec3(h - heap(w.xz + vec2(STEP, 0.0)), STEP, h - heap(w.xz + vec2(0.0, STEP))));
+	v_h = h;
+	VERTEX.y += h - 110.0;
 	v_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
 	vec2 p = v_p.xz;
 	float t = TIME * 0.0011;
-	float far = length(VERTEX);
-	vec2 bend = (texture(noise_tex, p / 610.0 + t * 0.4).rg - 0.5) * 0.35;
-	float n = texture(noise_tex, p / 820.0 + bend + t).r * 0.55 + texture(noise_tex, p / 310.0 + bend * 1.7 - t).g * 0.30
-			+ texture(noise_tex, p / 118.0 + bend * 3.0 + t * 2.0).r * 0.15;
-	float big = billow(p);
-	float e = 26.0;
-	vec3 up = normalize(vec3(billow(p - vec2(e, 0.0)) - billow(p + vec2(e, 0.0)), 0.075, billow(p - vec2(0.0, e)) - billow(p + vec2(0.0, e))));
-	up = normalize(up + vec3(bend.x, 0.0, bend.y) * 1.2);
+	vec2 bend = (texture(noise_tex, p / 330.0 + t).rg - 0.5);
+	float n = texture(noise_tex, p / 260.0 + bend * 0.25 + t).r * 0.6 + texture(noise_tex, p / 90.0 + bend * 0.4 - t).g * 0.4;
+	vec3 up = normalize(v_up + vec3(bend.x, 0.0, bend.y) * 0.9 + vec3(n - 0.5, 0.0, 0.5 - n) * 0.5);
 	NORMAL = normalize((VIEW_MATRIX * vec4(up, 0.0)).xyz);
-	ALBEDO = mix(hollow, white, smoothstep(0.38, 0.60, n * 0.45 + big * 0.55));
+	float high = smoothstep(-30.0, 190.0, v_h + (n - 0.5) * 80.0);
+	ALBEDO = mix(hollow, white, high * smoothstep(0.1, 0.75, up.y));
 	ROUGHNESS = 1.0;
 	float raw = texture(depth_tex, SCREEN_UV).r;
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
@@ -44,5 +70,5 @@ void fragment() {
 #endif
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw, 1.0);
 	float behind = -v.z / v.w + VERTEX.z;
-	ALPHA = clamp(behind / soft - 0.25 + (n - 0.5) * 1.5, 0.0, 1.0);
+	ALPHA = clamp(behind / soft - 0.25 + (n - 0.5) * 2.4, 0.0, 1.0);
 }
