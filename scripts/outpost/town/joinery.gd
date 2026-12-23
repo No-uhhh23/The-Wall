@@ -10,20 +10,23 @@ extends RefCounted
 const SOLID := TownMesh.SOLID_WOOD
 
 static var _pieces := {}      # key -> {material: {v, n, uv}}
+static var _lock := Mutex.new()   # a castle may be drawn on a worker
 
 
 ## Draws a piece once per `key` with `draw` (a function taking a TownMesh, in
 ## its own frame) and lays it into tm at `at`. `turn` picks which part of the
 ## tree this one was cut from, so twins do not share their grain.
 static func stamp(tm: TownMesh, key: String, at: Transform3D, turn: int, draw: Callable) -> void:
+	_lock.lock()
 	if not _pieces.has(key):
 		var bench := TownMesh.new()
 		draw.call(bench)
 		_pieces[key] = bench._surfaces
+	var piece: Dictionary = _pieces[key]
+	_lock.unlock()
 	var x := tm.xf * at
 	var nx := Transform3D(x.basis.orthonormalized(), Vector3.ZERO)
 	var shift := Transform2D(0.0, Vector2((turn % 23) * 2.0, ((turn / 23) % 11) * 0.45))
-	var piece: Dictionary = _pieces[key]
 	for mat: String in piece:
 		var from: Dictionary = piece[mat]
 		var to := tm._surf(mat)

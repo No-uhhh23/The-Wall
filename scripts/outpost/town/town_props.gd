@@ -74,10 +74,7 @@ static func tree(tm: TownMesh, base: Vector3, rng: RandomNumberGenerator, kind: 
 
 
 static func _trunk_shape(tm: TownMesh, base: Vector3, r: float) -> void:
-	var cs := CylinderShape3D.new()
-	cs.radius = r
-	cs.height = 3.0
-	tm.add_shape(cs, Transform3D(Basis(), base + Vector3(0, 1.5, 0)))
+	tm.add_shape(TownMesh.cyl_shape(r, 3.0), Transform3D(Basis(), base + Vector3(0, 1.5, 0)))
 
 
 ## Turns the plants a TownMesh listed into a PlantField under `parent`.
@@ -283,14 +280,9 @@ static func well(tm: TownMesh, base: Vector3, height: Callable) -> void:
 		y += c[0]
 	tm.lathe(Vector3(0, 0, 0), [Vector2(0.80, y - 0.06), Vector2(0.84, 0.0), Vector2(0.84, -deep)], 18, "stone", Vector3.ZERO, false)   # the shaft's lining
 	tm.cyl(Vector3(0, 0.22, 0), 0.86, 0.02, "water", 18)
-	var cs := CylinderShape3D.new()
-	cs.radius = 1.22
-	cs.height = y + deep
-	tm.add_shape(cs, Transform3D(Basis(), Vector3(0, (y - deep) * 0.5, 0)))
-	var step := CylinderShape3D.new()      # sides low enough to walk onto
-	step.radius = FOOT
-	step.height = deep
-	tm.add_shape(step, Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)), "cobble")
+	tm.add_shape(TownMesh.cyl_shape(1.22, y + deep), Transform3D(Basis(), Vector3(0, (y - deep) * 0.5, 0)))
+	# sides low enough to walk onto
+	tm.add_shape(TownMesh.cyl_shape(FOOT, deep), Transform3D(Basis(), Vector3(0, -deep * 0.5, 0)), "cobble")
 	# posts let into the coping, braced to the roof
 	for sx: float in [-1.0, 1.0]:
 		tm.box(Vector3(sx * 1.02, y + 0.78, 0), Vector3(0.16, 1.72, 0.16), "timber", Vector3(0, 0, sx * 1.2), false)

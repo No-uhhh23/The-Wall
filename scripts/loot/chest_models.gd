@@ -110,9 +110,7 @@ static func make(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
 static func draw_closed(tm: TownMesh, kind: String, seed_value: int, pos: Vector3, yaw_deg: float) -> Dictionary:
 	tm.push_at(pos, yaw_deg)
 	var info := build(kind, seed_value, tm, tm)
-	var bs := BoxShape3D.new()
-	bs.size = info.size
-	tm.add_shape(bs, Transform3D(Basis(), Vector3(0, bs.size.y * 0.5, 0)))
+	tm.add_shape(TownMesh.box_shape(info.size), Transform3D(Basis(), Vector3(0, info.size.y * 0.5, 0)))
 	tm.pop()
 	return info
 
