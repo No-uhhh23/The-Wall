@@ -116,6 +116,8 @@ var variant := -1
 var features: Dictionary = {}
 var garb := ""                       # see set_garb()
 var garb_dye := Color(1, 1, 1, 0)
+var own := ""         # whose own things they carry (set_garb)
+var _own := {}        # slot -> Node3D
 const GARB_SLOTS := ["head", "chest", "hands", "legs", "feet"]
 
 static var _mesh_cache: Dictionary = {}
@@ -195,6 +197,7 @@ func _plan() -> void:
 		_cloak.visible = show_cloak
 		tall = 1.0)
 	_pieces.append(_plan_model)
+	_pieces.append(_build_own)
 	_pieces.append(func() -> void:
 		_built = true
 		Pace.mark("person: body")
@@ -212,6 +215,7 @@ func _clear_away() -> void:
 	_xf.clear()
 	_cloak = null
 	_garb.clear()
+	_own.clear()
 	_hanging.clear()
 	if not ClassCatalog.is_valid(class_id):
 		class_id = "shadow"
@@ -413,11 +417,14 @@ func add_hanging(g: GeometryInstance3D) -> void:
 	g.extra_cull_margin = 0.6
 
 
-## Other clothes in place of the class's own: "folk_smith", "folk_vest",
-## "folk_gown", "folk_coat" (armory.py), the wool in them dyed. "" = the class's.
-func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
+## Other clothes in place of the class's own: "folk_smith", "folk_coat" and so on
+## (tools/sculpt/folk.py), the wool in them dyed. "" = the class's. whose: the
+## person whose own few things go on top ("jory": his hat, his snares).
+func set_garb(outfit: String, wool := Color(1, 1, 1, 0), whose := "") -> void:
 	garb = outfit
-	garb_dye = wool
+	var grey := wool.get_luminance()      # plant dyes on wool, washed: never as loud as paint
+	garb_dye = Color(wool.lerp(Color(grey, grey, grey), 0.3).darkened(0.12), wool.a)
+	own = whose
 	if not _built:
 		return
 	for slot: String in _garb:
@@ -428,8 +435,38 @@ func set_garb(outfit: String, wool := Color(1, 1, 1, 0)) -> void:
 	_garb.clear()
 	for slot: String in GARB_SLOTS:
 		_build_garb(slot)
+	_build_own()
 	if has_node("VrmBody"):
 		get_node("VrmBody").gloved()
+
+
+## What only this person owns (folk.py, who_*): a satchel, a chain of office, a hat.
+func _build_own() -> void:
+	for g: Node3D in _own.values():
+		for c in g.get_children():
+			_hanging.erase(c)
+		g.queue_free()
+	_own.clear()
+	if own == "" or not has_node("VrmBody"):
+		return
+	for slot: String in ["chest", "hands", "head"]:
+		var path := PEOPLE + "who_%s_%s_%s.res" % [own, slot, sex]
+		if not ResourceLoader.exists(path):
+			continue
+		var holder := slot_holder(slot)
+		holder.name = "Own_" + slot
+		var mi := wear(load(path), holder)
+		mi.name = "Own"
+		mi.material_override = CharacterMaterials.finery()
+		if slot == "chest":
+			add_hanging(mi)
+		_own[slot] = holder
+		holder.visible = not _covered.has(slot)
+		if slot == "head":
+			ArmorBuilder.fit_head(holder, self, "who_" + own)
+			if not _covered.has("head"):
+				hat_brim = float(ArmorBuilder.HATS.get("who_" + own, 0.0))
+				get_node("VrmBody").hatted(not ("who_" + own) in ArmorBuilder.OPEN_HEADS)
 
 
 ## What each class wears before it owns anything (tools/sculpt/armory.py, garb_*).
@@ -478,6 +515,11 @@ func set_covered(slot: String, on: bool) -> void:
 		_covered.erase(slot)
 	if _garb.has(slot):
 		(_garb[slot] as Node3D).visible = not on
+	if _own.has(slot):
+		(_own[slot] as Node3D).visible = not on
+		if slot == "head" and not on:      # their own hat again
+			hat_brim = float(ArmorBuilder.HATS.get("who_" + own, 0.0))
+			on = not ("who_" + own) in ArmorBuilder.OPEN_HEADS
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
 	elif slot == "hands" and has_node("VrmBody"):

@@ -21,7 +21,7 @@ from scipy.spatial import Delaunay, cKDTree
 from human import *
 
 KIND = dict(metal=0, cloth=1, leather=2, glow=3, hair=4, gem=5, bone=6, satin=7)
-PAT = dict(none=0, filigree=1, scale=2, mail=3, brocade=4, quilt=5, feather=6, bark=7, hammer=8, wave=9, knot=13, ivy=14, stars=15)   # 10-12: the shader's own wear, weave and grain
+PAT = dict(none=0, filigree=1, scale=2, mail=3, brocade=4, quilt=5, feather=6, bark=7, hammer=8, wave=9, twill=11, knot=13, ivy=14, stars=15)   # 10, 12: the shader's own wear and grain (11 is also its plain weave)
 
 
 def kept(name, fn):
@@ -250,7 +250,9 @@ class Piece:
         C = np.concatenate([arr(rgb(col) if isinstance(col, str) else col, 3), arr(KIND[kind] / 8.)[:, None]], 1)
         w = (s.worn if worn is None else worn) * (.35 if kind in ("glow", "gem", "hair") else 1.); mu = 0. if not s.mud or s.rigid else s.mud * ss(.44, .06, P[:, 1] + .035 * np.sin(P[:, 0] * 31 + P[:, 2] * 23) + .02 * np.sin(P[:, 0] * 77)) * (kind not in ("glow", "gem"))
         if s.tone and kind not in ("glow", "gem"): lum = C[:, :3] @ A([.3, .6, .1]); C[:, :3] = (lum[:, None] + (C[:, :3] - lum[:, None]) * (1 - .26 * s.tone)) * (1 - .16 * s.tone)     # dyes that have seen weather
-        if s.mud and not s.rigid: C[:, :3] += (C[:, :3] * .42 + rgb("#6e5c48") * .30 - C[:, :3]) * mu[:, None]
+        if s.mud and not s.rigid:
+            wool = np.linalg.norm(C[:, :3] / (C[:, :3].max(1)[:, None] + 1e-6) - [1., .607, .443], axis=1) < .05      # cloth that is dyed per person keeps its hue, or the dye would miss it
+            C[:, :3] += (np.where(wool[:, None], C[:, :3] * .62, C[:, :3] * .42 + rgb("#6e5c48") * .30) - C[:, :3]) * mu[:, None]
         T = np.concatenate([arr(rgb(tc) if tc is not None else [0, 0, 0], 3), arr(min(tw / .02, 1))[:, None]], 1)
         X = np.stack([arr(sway), np.where(arr(tm) > .5, 1 - .39 * w, .39 * w), arr(glow), np.ones(n)], 1)
         U = arr(0, 2) if uv is None else A(uv); U2 = np.stack([arr(1. if d is None else d), arr(PAT[pat] + 16 * drape)], 1)

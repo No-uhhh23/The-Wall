@@ -185,10 +185,12 @@ def tube(rows, sides=6, n=12, up=(0, 1, 0), flat=1.0):
     if np.linalg.norm(U) < .05: U = np.cross(T[0], [1, 0, 0])
     U /= np.linalg.norm(U); P, N, L = [], [], []
     for i in range(n):
-        U = U - T[i] * (U @ T[i]); U /= np.linalg.norm(U) + 1e-9; S = np.cross(T[i], U)
+        U = U - T[i] * (U @ T[i])
+        if np.linalg.norm(U) < .02: U = np.cross(T[i], [1, .1, 0])
+        U /= np.linalg.norm(U) + 1e-9; S = np.cross(T[i], U)
         for j in range(sides):
             a = 2 * np.pi * j / sides; d = S * np.cos(a) + U * np.sin(a) * flat
-            P.append(C[i] + d * r[i]); m = S * np.cos(a) * flat + U * np.sin(a); N.append(m / np.linalg.norm(m)); L.append(i / (n - 1))
+            P.append(C[i] + d * r[i]); m = S * np.cos(a) * flat + U * np.sin(a); N.append(m / (np.linalg.norm(m) + 1e-9)); L.append(i / (n - 1))
     I = []
     for i in range(n - 1):
         for j in range(sides):

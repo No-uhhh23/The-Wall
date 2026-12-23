@@ -7,7 +7,7 @@ extends SceneTree
 const Motions := preload("res://tests/cloth_motions.gd")
 const CLASSES := ["shadow", "life", "metal", "water", "dragon"]
 const SETS := ["wallwarden", "voidweave", "argent_bastion", "tidescale", "wyrmscale", "sunforged", "thornbark", "pilgrim",
-	"gravewatch", "listener", "tollkeeper", "stormcrag", "hollow_choir", "outrider", "traveler", "crowfoot", "bogiron"]
+	"gravewatch", "listener", "tollkeeper", "stormcrag", "hollow_choir", "outrider", "traveler", "crowfoot", "bogiron", "hushweave", "wakeglass", "reefbound"]
 const DEEP := 0.012        # metres of limb through cloth that would show
 const MOST_BAD := 0.004    # share of samples allowed that deep
 

@@ -37,7 +37,7 @@ def main():
     book = Book(); t = time.time()
     for sex in sexes:
         if not args or "body" in args: body(book, sex)
-        names = [n for n in armory.SETS if not args or n in args] if armory else []
+        names = [n for n in armory.SETS if (not args or n in args) and armory.ONLY.get(n, sex) == sex] if armory else []
         if not names: continue
         cut = Cut(sex)
         for n in names:

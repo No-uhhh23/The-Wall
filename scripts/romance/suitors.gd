@@ -38,7 +38,7 @@ const ROSTER := {
 }
 
 ## features: CharacterLook.features (HAIR_STYLES and SKIN are indexes in VrmBody).
-## wear: armour pieces, faces always bare.
+## What they wear: Wardrobe.PERSONS.
 ## haunts: [from hour, to hour, spot]; no entry for the hour = not about.
 ## herb: the flower from Lily's own field they like best. likes / dislikes: item kinds.
 ## orders: what they come into the shop for.
@@ -47,7 +47,6 @@ const ROSTER := {
 const WHO := {
 	"juno": {
 		"features": {"hair_style": 1, "hair_color": Color(0.44, 0.18, 0.08), "eye_color": Color(0.45, 0.8, 0.5), "skin": 1, "height": 0.98},
-		"wear": ["bogiron_chest", "traveler_legs", "traveler_feet", "traveler_hands"],
 		"haunts": [[7.0, 12.0, "forge"], [12.0, 13.5, "bakery"], [13.5, 19.0, "forge"], [19.0, 22.5, "tavern"]],
 		"where": "By day at the Emberforge, evenings at the Last Hearth.",
 		"walk": 4.2, "herb": "poppy", "colour": Color(1.0, 0.66, 0.36),
@@ -56,7 +55,6 @@ const WHO := {
 	},
 	"bastian": {
 		"features": {"hair_style": 12, "hair_color": Color(0.2, 0.13, 0.09), "eye_color": Color(0.62, 0.42, 0.27), "skin": 2, "beard": 2, "height": 1.05},
-		"wear": ["outrider_chest", "traveler_legs", "outrider_feet", "traveler_hands"],
 		"haunts": [[6.5, 10.0, "wallgate"], [10.0, 15.0, "chapel"], [15.0, 19.0, "lodge"], [19.0, 22.0, "lookout"]],
 		"where": "Mornings at the Wall gate, then the Cathedral, the lodge, and the lookout at dusk.",
 		"walk": 3.2, "herb": "lavender", "colour": Color(0.62, 0.76, 0.95),
@@ -65,7 +63,6 @@ const WHO := {
 	},
 	"cass": {
 		"features": {"hair_style": 2, "hair_color": Color(0.68, 0.75, 0.84), "eye_color": Color(0.68, 0.72, 0.78), "skin": 0, "beard": 0, "height": 1.0},
-		"wear": ["crowfoot_chest", "crowfoot_legs", "crowfoot_feet"],
 		"haunts": [[20.0, 24.0, "garden"], [0.0, 1.5, "garden"]],
 		"haunts_day": [[9.0, 13.0, "shrine"], [13.0, 17.0, "scribe"], [17.0, 24.0, "garden"]],   # once the lantern is out
 		"where": "In your garden, once it is dark.",
@@ -76,7 +73,6 @@ const WHO := {
 	},
 	"thess": {
 		"features": {"hair_style": 3, "hair_color": Color(0.16, 0.1, 0.16), "eye_color": Color(0.95, 0.7, 0.3), "skin": 4, "height": 1.02},
-		"wear": ["listener_chest", "listener_legs", "listener_feet"],
 		"haunts": [[10.0, 13.0, "bath"], [13.0, 17.0, "plot"], [17.0, 23.0, "stand"]],
 		"where": "Mornings by the bathhouse, then the little garden on Lantern Way, and the Players' Stand from late afternoon.",
 		"walk": 3.4, "herb": "violet", "colour": Color(0.95, 0.62, 0.9),
@@ -130,4 +126,4 @@ static func body(key: String) -> Adventurer:
 
 
 static func dress(a: Adventurer, key: String) -> void:
-	preload("res://scripts/characters/wardrobe.gd").dress(a, WHO[key].wear)
+	preload("res://scripts/characters/wardrobe.gd").person(a, key)
