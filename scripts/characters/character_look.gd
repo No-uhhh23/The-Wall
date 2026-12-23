@@ -379,8 +379,6 @@ func _build_garb() -> void:
 			add_hanging(mi)
 		_garb[slot] = holder
 		holder.visible = not _covered.has(slot)
-	if has_node("VrmBody"):
-		get_node("VrmBody").gloved(wears_gloves())
 
 
 var hat_brim := 0.0   # worn hat: how far up the skull its brim sits (ArmorBuilder.HATS); 0 = no hat
@@ -397,12 +395,6 @@ func set_covered(slot: String, on: bool) -> void:
 		(_garb[slot] as Node3D).visible = not on
 	if slot == "head" and has_node("VrmBody"):
 		get_node("VrmBody").hatted(on)
-	if slot == "hands" and has_node("VrmBody"):
-		get_node("VrmBody").gloved(wears_gloves())
-
-
-func wears_gloves() -> bool:
-	return _covered.has("hands") or (_garb.has("hands") and not OWN_HEADS.has(class_id))
 
 
 ## Wearing a gown as wide as a bell (Lily's): what hangs at the hip lies on it,

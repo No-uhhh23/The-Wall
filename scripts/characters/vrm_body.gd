@@ -168,7 +168,7 @@ static func _load(path: String) -> Array:
 ## surface's texture, cut-out or see-through mode and draw order), with an ink
 ## line where the VRoid file asks for one.
 ## Writes vertex colour red = 1 (and green, see below) on the body skin from the neck down, except the
-## hands (.25, see gloved), using the rest pose (T-pose: hands lie far out along x).
+## hands, using the rest pose (T-pose: hands lie far out along x).
 static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 	scene.set_meta("suit_marked", true)
 	var sk := scene.find_children("*", "Skeleton3D", true, false)
@@ -211,7 +211,7 @@ static func _mark_suit(scene: Node3D, names: Dictionary) -> void:
 					var jaw := smoothstep(head_o.y - 0.04, head_o.y, v[k].y) * smoothstep(head_o.z + 0.045, head_o.z + 0.015, v[k].z) * (1.0 - nape)
 					# the throat stays skin down to the collarbones: suit colour in an open collar read as a torn black rag
 					var throat := v[k].y > neck_y - THROAT and absf(v[k].x) < 0.085
-					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0.25 if absf(v[k].x) >= wrist_x else 0.0, 0, nape, 1.0 - jaw)
+					col[k] = Color(0.0 if throat else 1.0, 1.0 - maxf(far, low) * 0.7, 0) if on else Color(0, 0, nape, 1.0 - jaw)
 				arr[Mesh.ARRAY_COLOR] = col
 			out.add_surface_from_arrays(am.surface_get_primitive_type(i), arr, [], _lods_of(am, i), am.surface_get_format(i) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
 			out.surface_set_material(i, am.surface_get_material(i))
@@ -783,7 +783,6 @@ func vary(seed: int, class_id: String) -> void:
 					m.set_shader_parameter("recolor", Color(c.r, c.g, c.b, 0.97))
 	_dyed = true
 	hatted(look._covered.has("head"))
-	gloved(look.wears_gloves())
 
 
 ## Puts a grown hairstyle or beard (a plain mesh, in the model's space less its
@@ -888,17 +887,6 @@ const HAIR_ROOT := Vector3(0, 0.0010, 0.0211)
 var _skull: BoneAttachment3D
 var _grown: MeshInstance3D
 var _dyed := false   # vary() has given this body its own copies of the hair materials
-
-
-## Gloves are modelled as whole hands, so the bare ones under them are left out.
-func gloved(on: bool) -> void:
-	for mi: MeshInstance3D in model_meshes():
-		for i in mi.get_surface_override_material_count():
-			var m := mi.get_surface_override_material(i) as ShaderMaterial
-			if m and _dyed and m.resource_name.contains("Body_00_SKIN"):
-				for part: ShaderMaterial in [m, m.next_pass]:
-					if part:
-						part.set_shader_parameter("gloved", on)
 
 
 ## Under a helm or hood every kind of hair is put away: helms are cut close to the
