@@ -71,6 +71,9 @@ func _run() -> void:
 	var spots := {"start": [player.global_position, ctl._yaw]}
 	if not beyond:
 		spots = {"plaza": [Vector3(0, 2, -60), 0.0], "plaza_turned": [Vector3(0, 2, -60), 0.9], "cave": [Vector3(0, 11, -392), 0.4]}
+	else:      # round the squares: the rim, and the seam between the two grounds
+		for at2: Array in [["rim", Vector2(-4250, -2300), 1.4], ["seam", Vector2(-2060, -200), 0.0], ["horn", Vector2(3100, 420), 0.4]]:
+			spots[at2[0]] = [Vector3(at2[1].x, current_scene.gen.height_at(at2[1].x, at2[1].y), at2[1].y), at2[2]]
 	for s in spots:
 		player.global_position = spots[s][0]
 		ctl._yaw = spots[s][1]

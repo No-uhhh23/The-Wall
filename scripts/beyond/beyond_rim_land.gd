@@ -3,14 +3,15 @@ extends Node3D
 ## Draws and collides the land round the two squares (BeyondRim): lakes, capes,
 ## the rim, the cloud below it, the rivers that go over it, the Cinder Horn's fire.
 ##
-## The ground comes in blocks of 512 m: every 16 m a corner from afar, every 8 m
-## when somebody is near. Its collision joins the land's own body, so everything
+## The ground comes in blocks of 512 m with a corner every 32 m from afar, every
+## 16 m closer by and every 8 m when somebody is near. Its collision joins the land's own body, so everything
 ## that asks "is this the ground" keeps working.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CELLS := 64                     # of 8 m along a block
 const BLOCK := CELLS * BeyondRim.SPACING
-const NEAR := 420.0                   # metres from a block at which it is drawn in full
+const REACH := [420.0, 1700.0]        # metres from a block within which it has every sample, every second one
+const STEPS := [1, 2, 4]
 const LAVA := Vector2(3250.0, 230.0)  # the crater of the Cinder Horn
 const FALL_WIDTH := 104.0
 
@@ -22,7 +23,7 @@ var solid := false
 
 var _blocks := {}                     # block number -> MeshInstance3D
 var _coarse := {}                     # block number -> its mesh from afar
-var _is_fine := {}
+var _level := {}                      # block number -> index in STEPS
 var _recheck := 0.0
 var _making := false
 
@@ -44,7 +45,7 @@ func setup(terrain: BeyondTerrain) -> void:
 	await Pace.on_worker(func() -> void:
 		var lock := Mutex.new()
 		var job := func(k: int) -> void:
-			var a := arrays(wanted[k] % cols, wanted[k] / cols, 2)
+			var a := arrays(wanted[k] % cols, wanted[k] / cols, STEPS[-1])
 			lock.lock()
 			made[k] = a
 			lock.unlock()
@@ -60,6 +61,7 @@ func setup(terrain: BeyondTerrain) -> void:
 		add_child(mi)
 		_blocks[wanted[k]] = mi
 		_coarse[wanted[k]] = mi.mesh
+		_level[wanted[k]] = STEPS.size() - 1
 		await Pace.rest("rim: block")
 	await _make_clouds()
 	_make_falls()
@@ -151,25 +153,37 @@ func _process(delta: float) -> void:
 	_recheck = 0.3
 	var cols := (rim.width - 1) / CELLS
 	var here := Vector2(viewer.global_position.x, viewer.global_position.z)
+	var next := -1
+	var next_level := 0
+	var best := INF
 	for b: int in _blocks:
 		var o := rim.origin + Vector2(b % cols, b / cols) * BLOCK
 		var d := here.distance_to(here.clamp(o, o + Vector2.ONE * BLOCK))
-		if d < NEAR and not _is_fine.has(b):
-			_refine(b, cols)
-			return
-		if d > NEAR + 120.0 and _is_fine.has(b):
-			_is_fine.erase(b)
+		var level := 0
+		while level < REACH.size() and d > REACH[level] + (120.0 if _level[b] <= level else 0.0):
+			level += 1
+		if level == _level[b]:
+			continue
+		if level == STEPS.size() - 1:
+			_level[b] = level
 			_blocks[b].mesh = _coarse[b]
+		elif d < best:
+			best = d
+			next = b
+			next_level = level
+	if next >= 0:
+		_remake(next, next_level, cols)
 
 
-func _refine(b: int, cols: int) -> void:
+func _remake(b: int, level: int, cols: int) -> void:
 	_making = true
 	var out: Array = []
-	await Pace.on_worker(func() -> void: out.append(arrays(b % cols, b / cols, 1)), "rim: near block")
+	await Pace.on_worker(func() -> void: out.append(arrays(b % cols, b / cols, STEPS[level])), "rim: closer block")
 	_making = false
+	_recheck = 0.0
 	if is_inside_tree():
 		_blocks[b].mesh = BeyondTerrain._mesh(out[0])
-		_is_fine[b] = true
+		_level[b] = level
 
 
 ## A block's surface, a corner every `s` samples, with skirts like BeyondTerrain's.

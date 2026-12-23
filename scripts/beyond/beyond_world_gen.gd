@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 16
+const VERSION := 17
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -230,8 +230,19 @@ func generate(passes := true) -> void:
 	if passes:
 		for s: StringName in arrivals:
 			_level_gate(arrivals[s][0], arrivals[s][1])
+	_even_seams()
 	rim.build(self, passes)
 	rim.fold()
+
+
+## The ground outside has a height every 8 m: along its seam ours runs straight between those.
+func _even_seams() -> void:
+	for zi in range(1, ROWS - 1, 2):
+		for xi: int in [0, SIZE - 1]:
+			var i := zi * SIZE + xi
+			heights[i] = (heights[i - SIZE] + heights[i + SIZE]) * 0.5
+	for xi in range(1, SIZE - 1, 2):
+		heights[xi] = (heights[xi - 1] + heights[xi + 1]) * 0.5
 
 
 func _find_arrivals() -> void:
