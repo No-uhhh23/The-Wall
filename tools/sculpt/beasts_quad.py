@@ -64,6 +64,7 @@ class Quad(Beast):
             s.add("h*_l", Ball(K[2] + V3(0, .45 * r, -.65 * r), (.42 * r, .7 * r, .45 * r)), .025)                      # point of the hock
             s.add("h*_f", L([T(K[2], .72, .82, .84), T(M(K[2], K[3], .5), .62, .68, .72), T(M(K[2], K[3], .86), .74, .8, .8)]), .02)
         for t, J in (("f", F), ("h", K)):
+            if t in s.o.get("own_feet", ""): continue
             foot = t + "*_f"; g = V3(J[3][0], 0, J[3][2]); s.use(low, s.surf, s.cr * .4, 1)
             if s.hoof:
                 s.add(foot, L([T(J[2], .82, .86, .9), T(g + V3(0, 1.0 * r, .30 * r), .92, .95, 1.0)]), .02)

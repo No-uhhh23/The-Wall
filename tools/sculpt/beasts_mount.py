@@ -273,4 +273,180 @@ def umbrel(d):
     return s
 
 
-RECIPES = {f.__name__: f for f in (aldervane, azkar, hoarking, umbrel)}
+# --------------------------------------------------------------- the stable's two
+def plume(s, p, n, f, ln, w, bone, c, lift=.10, e=None, bars=0):
+    """A small feather or a scale: a rib down the middle, a round end, laid on the skin."""
+    n = unit(n); f = unit(f - n * (f @ n)); x = np.cross(n, f); vs = (0, .25, .55, .82, 1.); wd = (.50, .92, 1., .74, .12); P_, N_, C_, I_ = [], [], [], []; e = light(c, .25) if e is None else e
+    for i, v in enumerate(vs):
+        for u in (-1, 0, 1):
+            P_.append(p + f * ln * (v - .22 - .06 * abs(u) * v) + x * u * w * wd[i] + n * (.006 + .22 * w * (1 - abs(u)) * (1 - v * .5) + lift * ln * v)); N_.append(unit(n + x * u * .45 - f * lift)); C_.append(mix(c * (.60 + .45 * v) * (1.2 if u == 0 else 1.), e, ss(.70, 1., v) * .8 if not bars else float(i % 2) * .7))
+    for i in range(4):
+        for j in range(2): k = i * 3 + j; I_ += [[k, k + 1, k + 3], [k + 1, k + 4, k + 3]]
+    s.mesh(P_, N_, I_, bone, c, SKIN, cols=np.clip(C_, 0, 1), open_=.95)
+
+
+def clothe(s, n_, where, dm, flow, tint, ln=2.0, wd=.80, size=None, lift=.10, edge=None, bars=0):
+    """Feathers or scales over a part of the skin, none on top of the next."""
+    r = s.rng; P, N = s.P, s.N; idx = r.permutation(np.where(where(P, N))[0]); got = []
+    for i in idx:
+        if len(got) >= n_: break
+        q = 1. if size is None else size(P[i])
+        if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < dm * q: continue
+        got.append(P[i]); c = tint(P[i]); plume(s, P[i], N[i], flow(P[i], N[i]), dm * ln * q * r.uniform(.9, 1.15), dm * wd * q, s.dom[i], c, lift, edge if edge is None else edge(c), bars)
+
+
+class Plumed(Wing):
+    """The same arm and the same folding, but with feathers for the skin."""
+
+    def vane(s, path, wide, bones, col, off=0., slot=0., n=8, under=True):
+        """One flight feather along path(v). col(v) paints it; slot narrows its outer half."""
+        b = s.b; vs = np.linspace(0, 1, n); C0 = A([path(v) for v in vs]); Tn = np.gradient(C0, axis=0); P, N, C, B = [], [], [], []
+        for i, v in enumerate(vs):
+            t = unit(Tn[i]); x = unit(np.cross(V3(0, 1, 0), t)); up = np.cross(t, x); w = wide * min(1., .45 + v * 3) * (1 - slot * ss(.50, .66, v)) * (1 - ss(.86, 1.06, v) ** 1.5); c = col(v)
+            for u in (-1, 0, 1): P.append(C0[i] + x * u * w + up * (off + .10 * wide * (1 - abs(u)))); N.append(unit(up + x * u * .35)); C.append(c * (1.18 if u == 0 else 1. if u > 0 else .88)); B.append(bones(v))
+        I = [t for i in range(n - 1) for j in range(2) for t in ([i * 3 + j, i * 3 + j + 1, i * 3 + j + 3], [i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3])]; P, N = A(P), A(N)
+        fl = np.cross(P[I[0][1]] - P[I[0][0]], P[I[0][2]] - P[I[0][0]]) @ N[0] < 0; I = [t[::-1] for t in I] if fl else I; f = lambda k: {q: w for q, w in B[k % len(B)].items() if w > .004} or {"body": 1}
+        b.mesh(P, N, I, f, C[0], SKIN, cols=np.clip(C, 0, 1), mirror=True, open_=1.)
+        if under: b.mesh(P - N * .003, -N, [t[::-1] for t in I], f, C[0], SKIN, cols=np.clip(A(C) * .9 + .06, 0, 1), mirror=True, open_=1.)
+
+    def plumes(s, r, long, mid, small):
+        """long(k, v), mid(k, v), small(k, v): the paint of flight feathers, coverts and the little ones on the arm."""
+        W = s.W; tip = [W + d * l for d, l in zip(s.d, s.ln)]
+        curve = lambda i, t: lerp(W, tip[i], t) + V3(0, 1, 0) * s.ln[i] * (.10 * np.sin(np.pi * t) - .03 * t) + V3(0, 0, -1) * s.ln[i] * .10 * t * t * (1 - i / 4)
+        def hand(q): i = min(int(q), 2); f = q - i; return (lambda v: lerp(curve(i, v), curve(i + 1, v), f)), (lambda v: {"wing_*_f%d" % i: 1 - f, "wing_*_f%d" % (i + 1): f})
+        def armline(u): return lerp(W, s.E, u / .5) if u < .5 else lerp(s.E, s.S, (u - .5) / .5)
+        def arm(u):
+            a, e = armline(u), lerp(tip[3], s.back, u); e = e + (lerp(W, s.S, u) - e) * .16 * np.sin(np.pi * u)
+            def path(v):
+                p = lerp(a, e, v) + V3(0, 1, 0) * .05 * np.sin(np.pi * v) * s.ln[3]
+                return lerp(curve(3, v), p, min(u / .12, 1))
+            def wf(v):
+                k = (1 - v) * ss(0, .14, u); m = "wing_*_arm" if u < .5 else "wing_*"; o = {"wing_*_f3": (1 - k) * (1 - u), "body": (1 - k) * u}
+                if .4 < u < .6: t = (u - .4) / .2; o["wing_*_arm"] = k * (1 - t); o["wing_*"] = k * t
+                else: o[m] = o.get(m, 0) + k
+                return o
+            return path, wf
+        cut = lambda path, a, b_: (lambda v: path(a + (b_ - a) * v))
+        for k, u in enumerate(np.linspace(.04, .97, 15)): p, w = arm(u); s.vane(p, .070 * s.ln[3], w, lambda v, k=k: long(k + 11, v), off=-.004)
+        for k in range(11): q = (10 - k) / 10 * 3; p, w = hand(q); s.vane(p, .062 * s.ln[0], w, lambda v, k=k: long(k, v), off=.0016 * k, slot=.45, n=10)
+        for row, (n_, reach, wide, hue) in enumerate(((26, .50, .058, mid), (28, .27, .052, mid), (30, .13, .046, small))):
+            for k in range(n_):
+                q = k / (n_ - 1) * 2 - .02; h = .012 + .010 * row
+                if q < .85: p, w = hand((.85 - q) / .85 * 3) if False else hand(3 * (q / .85)); a_ = .02
+                else: p, w = arm((q - .85) / 1.15 * .98); a_ = -.02
+                s.vane(cut(p, a_, reach * (1 + .10 * np.sin(k * 2.4))), wide * s.ln[3], (lambda v, w=w, a_=a_, reach=reach: w(max(a_ + (reach - a_) * v, 0))), lambda v, k=k, row=row, hue=hue: hue(k + row * 7, v), off=h, n=5, under=False)
+
+
+def griffin(d):
+    """A harpy eagle in front, a lion behind: slate crest, barred wings, a coat like dry grass."""
+    s = Quad("griffin", d, nod=-.10, neck_y=.42, neck_up=.86, neck_out=.50, stance=.66, claws=1.2, lean=True, own_feet="f"); r = s.rng; bx, by, bz, y = s.bx, s.by, s.bz, s.y0; hx, hy, hz, sn, R, H = s.hx, s.hy, s.hz, s.sn, s.R, s.H
+    c, b = V3(.42, .285, .135), V3(.62, .50, .34); slate, ash, white, ink = V3(.135, .135, .150), V3(.40, .40, .41), V3(.74, .71, .65), V3(.050, .050, .058); horn = V3(.075, .072, .078); foot_ = V3(.46, .36, .15)
+    s.c.update(skin=c, belly=b); s.trunk(hump=.08, tuck=.34, rump=.96, chest=1.10); s.neckline(1.05, 1.2, 1.25); s.limbs(1.12, low=dark(c, .10), claw=(.10, .09, .08), paw=1.15)
+    # talons: scaled like old brass, knuckled, and made for one thing
+    ankle = s.F[2][1]; q = s.lr; g = V3(s.F[3][0], 0, s.F[3][2]); T_ = lambda p, w, u=None: tuple(p) + (w * q, (u or w) * q, (u or w) * q); s.use(foot_, SCALE, 0, 0)
+    s.add("f*_f", L([T_(s.F[2] + V3(0, .3 * q, 0), .80), T_(g + V3(0, 1.0 * q, -.1 * q), .74), T_(g + V3(0, .75 * q, .25 * q), .95, .70)]), .015, floor=True)
+    for a_, l in ((-.55, 2.1), (.0, 2.5), (.55, 2.1), (3.05, 1.35)):
+        f = V3(np.sin(a_), 0, np.cos(a_)); o = g + V3(0, .62 * q, .2 * q)
+        s.add("f*_f", L([T_(o, .50), T_(o + f * l * .35 * q + V3(0, .16 * q, 0), .46, .50), T_(o + f * l * .55 * q - V3(0, .10 * q, 0), .36), T_(o + f * l * .78 * q + V3(0, .02 * q, 0), .40, .44), T_(o + f * l * q - V3(0, .20 * q, 0), .34)]), .010, floor=True)
+        s.spike(o + f * (l + .10) * q - V3(0, .12 * q, 0), f + V3(0, .25, 0), .24 * q, 1.45 * q, "f*_f", horn, dark(horn, .4), bend=(0, -.95 * q, 0), mirror=True, sides=7, n=7)
+    # the head: a hook, a shelf of brow, and eyes that face forward
+    s.use(ash, FUR, 0, 0); a = .58 * hz
+    s.add("head", L([R(-.85 * hz, -.04 * hy, .74 * hx, .74 * hy, .80 * hy), R(-.15 * hz, .06 * hy, 1.00 * hx, .92 * hy, .86 * hy), R(.38 * hz, .02 * hy, .80 * hx, .72 * hy, .66 * hy), R(a + .10 * sn, -.04 * hy, .50 * hx, .50 * hy, .46 * hy)]), .03)
+    s.add("head", L([R(-.10 * hz, .52 * hy, .16 * hx, .14 * hy, .2 * hy, .66 * hx), R(.36 * hz, .50 * hy, .17 * hx, .13 * hy, .2 * hy, .60 * hx), R(.74 * hz, .30 * hy, .11 * hx, .09 * hy, .14 * hy, .36 * hx)]), .014)
+    s.use(foot_ * 1.1, SKIN); s.add("head", L([R(a - .02 * sn, .06 * hy, .44 * hx, .38 * hy, .36 * hy), R(a + .26 * sn, .06 * hy, .38 * hx, .36 * hy, .32 * hy)]), .008)                       # the cere
+    s.use(horn, HORN); s.add("head", L([R(a + .24 * sn, .05 * hy, .36 * hx, .37 * hy, .34 * hy), R(a + .62 * sn, .02 * hy, .30 * hx, .34 * hy, .34 * hy), R(a + .95 * sn, -.18 * hy, .21 * hx, .26 * hy, .34 * hy), R(a + 1.12 * sn, -.52 * hy, .12 * hx, .18 * hy, .24 * hy), R(a + 1.13 * sn, -.86 * hy, .045 * hx, .10 * hy, .16 * hy)]), .006)
+    s.use(mix(horn, foot_, .3), HORN); s.add("jaw", L([R(.12 * hz, -.60 * hy, .52 * hx, .20 * hy, .20 * hy), R(a + .15 * sn, -.56 * hy, .34 * hx, .14 * hy, .18 * hy), R(a + .72 * sn, -.56 * hy, .20 * hx, .10 * hy, .14 * hy)]), .012)
+    s.mouth(.22 * hz, a + .92 * sn, -.40 * hy, 1.2 * hx, .006, -.10 * hy); s.use(dark(horn, .6), SKIN); s.add("head", Ball(H(a + .16 * sn, .14 * hy, .40 * hx), (.09 * hx, .06 * hy, .12 * hx), s.ang), .004, cut=True)
+    s.lid_col = ash * .55; s.eye_at(.34 * hz, .20 * hy, .64 * hx, .165 * hx, (.70, .12, .70), 1.5, "round"); s.at_mouth = H(a + sn, -.4 * hy); s.use(c, FUR, 0, 0)
+    s.add("body", L([(bx * .45, y + .62 * by, .58 * bz, .08, .10, .11), (bx * .74, y + .54 * by, .34 * bz, .09, .12, .12), (bx * .60, y + .52 * by, -.10 * bz, .05, .06, .06)]), .06)
+    S = V3(bx * .66, y + by * .70, bz * .40); E = S + V3(.36, .12, -.24); W_ = E + V3(.54, .10, .36); wing = Plumed(s, S, E, W_, (1.62, 1.55, 1.25, .95), (bx * .62, y + by * .50, -bz * .55)); s.use(slate, FUR, 0, 0); wing.arm(.050); s.use(c, FUR, 0, 0)
+    tail_of(s, .046, .026, 6, (-.55, -.62, -.40, -.05, .35, .60)); s.go(.0110, 15000); P, N = s.P, s.N
+    # paint of the flight feathers: barred like the harpy's, white where the bars part
+    def long(k, v): bar = .5 + .5 * np.cos((v * (5.5 if k < 11 else 4.) + .05 * k) * 6.283); return mix(mix(white * .92, slate * 1.1, ss(.35, .60, bar)), ink, ss(.88, .97, v))
+    def mid(k, v): return mix(mix(slate * (.9 + .25 * ((k * 37) % 7) / 7), ash, .15), white, ss(.86, .95, v) * .75)
+    def small(k, v): return mix(slate * .8, ash * .8, ss(.5, 1., v) * .5 + .2 * ((k * 29) % 5) / 5)
+    wing.plumes(.050, long, mid, small)
+    # lion: darker along the spine, pale below, a brindle one has to look for
+    s.shade(V3(.27, .165, .075), s.isin("body") * ss(.55, .98, N[:, 1]) * .55); s.stripes(V3(.30, .19, .09), 21., .35); s.shade(ash, s.isin("head", "jaw") * ss(a + .02 * sn, a - .10 * sn, (P - s.P0) @ s.fd) * 1.); s.shade(slate, s.isin("neck") * 1.); s.shade(foot_ * .62, s.isin("fl_f", "fr_f") * ss(.3, -.6, N[:, 1]) * .5)
+    # eagle: white breast, black collar, grey head; the feathers thin out into the lion's coat behind the shoulder
+    front = lambda P: P[:, 2] / bz; z0 = lambda P: .18 + .14 * np.sin(P[:, 1] * 23 + P[:, 0] * 11)
+    def tint(p):
+        up = ((p - s.NB) @ unit(s.P0 - s.NB)) / np.linalg.norm(s.P0 - s.NB); fr = p[2] - lerp(s.NB, s.P0, np.clip(up, 0, 1))[2]
+        t = white if fr > .02 or p[1] < y else slate
+        if .34 < up < .78: t = ink * 1.3 if up < .70 else slate
+        if up > .78: t = ash
+        return t * r.uniform(.82, 1.08)
+    down = lambda p, n: V3(p[0] * .5, -1.0, -.30 if n[2] > 0 else -.75)
+    clothe(s, 330, lambda P, N: s.isin("neck") & ((P - s.P0) @ s.fd < .02), .042, down, tint, ln=2.4, wd=.72)
+    clothe(s, 240, lambda P, N: s.isin("body") & (front(P) > z0(P)), .056, down, tint, ln=2.3, wd=.74); clothe(s, 110, lambda P, N: s.isin("body") & (front(P) > z0(P) - .28) & (front(P) < z0(P) + .04), .060, lambda p, n: V3(p[0] * .3, -.7, -1.), lambda p: mix(c, white if p[1] < y else slate, r.uniform(.2, .7)), ln=2.0, wd=.60)
+    clothe(s, 150, lambda P, N: s.isin("fl_u", "fr_u", "fl_l", "fr_l") & (P[:, 1] > ankle * 1.05), .048, lambda p, n: V3(p[0] * .1, -1, -.35), lambda p: mix(white, ash, r.uniform(0, .45)) * .95, ln=2.6, wd=.70, lift=.16, bars=1, edge=lambda c_: slate * 1.4)            # barred trousers down to the brass
+    clothe(s, 150, lambda P, N: s.isin("head") & ((P - s.P0) @ s.fd < .30 * hz), .026, lambda p, n: V3(p[0] * .8, -.35, -1.), lambda p: ash * r.uniform(.85, 1.15), ln=2.2, wd=.72, lift=.06)
+    # the double crest, raised when it hears something
+    for k in range(15):
+        u = (k - 7) / 7; sg = np.sign(u) if u else 1; root = H((-.30 - .16 * abs(u)) * hz, (.86 - .20 * abs(u)) * hy, u * .58 * hx); lnk = hy * (1.55 + .95 * np.exp(-((abs(u) - .62) / .22) ** 2)) * r.uniform(.92, 1.05); dr = unit(-s.fd * .95 + s.up * (.72 + .25 * abs(u)) + V3(u * .55, 0, 0)); x = unit(np.cross(dr, V3(1.0 - .55 * abs(u), .25, .55 * (1 if u >= 0 else -1)))); nn = unit(np.cross(x, dr)); G = []; C = []
+        vs = np.linspace(0, 1, 7)
+        for v in vs:
+            for w_ in (-1, 0, 1): G.append(root + dr * lnk * v - s.fd * .16 * lnk * v * v + x * w_ * hx * .20 * (.5 + 1.2 * v) * (1 - ss(.70, 1.08, v) ** 1.4) + nn * .008 * (1 - abs(w_))); C.append(mix(mix(slate, ink, ss(.1, .5, v)), ash * 1.2, ss(.90, 1., v) * .8) * (1.3 if w_ == 0 else 1))
+        s.shell(A(G).reshape(7, 3, 3), "head", ink, SKIN, thick=.003, C=np.clip(C, 0, 1), inner=.9)
+    s.tufts(150, lambda P, N, b_: s.isin("tail5") * 1., .20, .011, dark(c, .45), ink, lift=.35, flow=lambda p, n: (0, .1, -1), seg=4); s.tufts(260, lambda P, N, b_: s.isin("body") * ss(.05, -.4, front(P)) + s.isin("hl_u", "hr_u") * .6, .060, .010, None, light(c, .25), lift=.22, flow=lambda p, n: (0, -.4, -1))
+    s.tufts(90, lambda P, N, b_: s.isin("hl_u", "hr_u", "hl_l", "hr_l") * ss(-.2, -.8, N[:, 2]), .11, .013, dark(c, .25), light(c, .1)); return s
+
+
+def drake(d):
+    """A bronze bull of a drake, gone green in the seams, with plates of horn on its chest and fire behind its wings."""
+    s = Quad("drake", d, surf=SCALE, nod=-.22, neck_y=.34, neck_up=.70, neck_out=.72, stance=.76, cracks=.10, claws=1.35); r = s.rng; bx, by, bz, y, nk = s.bx, s.by, s.bz, s.y0, s.nk; hx, hy, hz, sn, R, H = s.hx, s.hy, s.hz, s.sn, s.R, s.H
+    hide, bel, green, gold, horn = V3(.225, .150, .072), V3(.46, .315, .165), V3(.095, .185, .150), V3(.52, .345, .135), V3(.145, .115, .092); pale = V3(.46, .40, .31); s.c.update(skin=hide, belly=bel)
+    s.trunk(hump=.12, tuck=.24, rump=.96, chest=1.16); s.neckline(1.30, 1.45, 1.40); s.limbs(1.18, low=dark(hide, .25), claw=(.075, .062, .055), paw=1.22); s.use(hide, SCALE, .10, 0)
+    s.add("body", L([(bx * .45, y + .64 * by, .62 * bz, .10, .11, .12), (bx * .76, y + .55 * by, .36 * bz, .12, .14, .15), (bx * .60, y + .55 * by, -.10 * bz, .06, .08, .08)]), .07)
+    # a blunt, heavy head: more ram than snake
+    s.use(hide, SCALE, .04); a = .66 * hz
+    s.add("head", L([R(-.90 * hz, .02 * hy, .80 * hx, .80 * hy, .84 * hy), R(-.20 * hz, .14 * hy, 1.04 * hx, .90 * hy, .82 * hy), R(.36 * hz, .08 * hy, .84 * hx, .74 * hy, .60 * hy), R(a + .30 * sn, -.04 * hy, .62 * hx, .52 * hy, .46 * hy), R(a + .78 * sn, -.06 * hy, .56 * hx, .48 * hy, .42 * hy), R(a + 1.14 * sn, -.18 * hy, .38 * hx, .36 * hy, .32 * hy)]), .02)
+    s.add("head", L([R(-.15 * hz, .78 * hy, .15 * hx, .15 * hy, .2 * hy, .68 * hx), R(.28 * hz, .68 * hy, .20 * hx, .18 * hy, .24 * hy, .68 * hx), R(.72 * hz, .36 * hy, .11 * hx, .10 * hy, .14 * hy, .44 * hx)]), .016); s.add("head", Ball(H(-.08 * hz, -.26 * hy, .76 * hx), (.36 * hx, .52 * hy, .48 * hz), s.ang), .025)
+    for i in range(4): t = a + (.10 + .24 * i) * sn; s.use(dark(hide, .35), SKIN); s.add("head", Chain([tuple(H(t - abs(x) * .16 * sn, (.40 - .05 * i) * hy - .10 * hy * x * x, x * .46 * hx)) + (.006,) for x in np.linspace(-1, 1, 7)]), .008, cut=True)
+    s.use(hide, SCALE, .04); s.add("head", Ball(H(a + 1.00 * sn, .22 * hy, .30 * hx), (.17 * hx, .15 * hy, .20 * hx), s.ang), .012); s.add("head", L([R(.05 * hz, -.34 * hy, .10 * hx, .10 * hy, .11 * hy, .88 * hx), R(a, -.30 * hy, .10 * hx, .09 * hy, .11 * hy, .62 * hx), R(a + .85 * sn, -.34 * hy, .08 * hx, .08 * hy, .09 * hy, .48 * hx)]), .012)
+    s.add("jaw", L([R(-.20 * hz, -.68 * hy, .76 * hx, .30 * hy, .32 * hy), R(.35 * hz, -.78 * hy, .60 * hx, .20 * hy, .26 * hy), R(a + .55 * sn, -.74 * hy, .46 * hx, .16 * hy, .22 * hy), R(a + 1.02 * sn, -.70 * hy, .36 * hx, .15 * hy, .24 * hy)]), .014)
+    s.mouth(.0, a + 1.6 * sn, -.50 * hy, 1.4 * hx, .013, .05 * hy); s.use(dark(hide, .7), SKIN); s.add("head", Ball(H(a + 1.08 * sn, .24 * hy, .35 * hx), (.06 * hx, .07 * hy, .09 * hx)), .005, cut=True); s.use(hide, SCALE)
+    s.eye_at(.32 * hz, .38 * hy, .72 * hx, .135 * hx, (.74, .18, .66), 1.45); s.fangs(a + 1.00 * sn, -.42 * hy, -.58 * hy, .38 * hx, .28 * hy, 9, .85, .1 * hz); s.tongue(.1 * hz, a + .90 * sn, -.56 * hy, .22 * hx); s.at_mouth = H(a + sn, -.4 * hy)
+    S = V3(bx * .68, y + by * .72, bz * .42); E = S + V3(.40, .13, -.28); W_ = E + V3(.60, .10, .40); wing = Wing(s, S, E, W_, (1.62, 1.60, 1.38, 1.10), (bx * .58, y + by * .50, -bz * .60)); s.use(hide, SCALE, .05, 0); wing.arm(.062)
+    s.tail(6, bx * .52, .16, .22); s.go(.0118, 17000); P, N = s.P, s.N
+    s.shade(green, ss(.42, .66, s.noise(5., 2)) * (N[:, 1] > -.6) * .75); s.shade(green * .8, ss(.45, .10, s.open) * .8 * ~s.isin("jaw")); s.shade(gold, ss(.55, .98, N[:, 1]) * ss(.6, .4, s.noise(4., 7)) * .55); s.shade(gold * .9, s.isin("head") * ss(.2, .9, (P - s.P0) @ s.fd / hz) * ss(.0, .7, N[:, 1]) * .45)
+    ht_ = ((P - s.P0) @ s.fd); hu_ = ((P - s.P0) @ s.up); on = s.isin("head") & (P[:, 0] > -.25 * hx)                    # three claws went across its nose once
+    for k in range(3): s.shade(V3(.50, .36, .30), on * ss(.0075, .003, np.abs(ht_ - (a + (.10 + .21 * k) * sn) + P[:, 0] * .45 - .01 * np.sin(hu_ * 60))) * ss(-.35 * hy, -.1 * hy, hu_))
+    wing.skin(.062, V3(.20, .135, .070), V3(.170, .042, .024), V3(.78, .345, .070), V3(.90, .52, .15), ragged=.07)
+    # scales: big and few on the back and shoulders, bronze with green in the roots
+    fall = (hide * 1.25, hide, gold * .75, mix(hide, green, .6), V3(.30, .19, .085)); tint = lambda p: mix(fall[r.integers(5)], fall[r.integers(5)], r.uniform(0, .5)) * r.uniform(.85, 1.1); ed = lambda c_: light(mix(c_, gold, .6), .10)
+    clothe(s, 170, lambda P, N: s.isin("body") & (N[:, 1] > .10), .088, lambda p, n: V3(p[0] * .4, -.1, -1), tint, ln=1.7, wd=.66, edge=ed); clothe(s, 110, lambda P, N: s.isin("neck") & (N[:, 1] - N[:, 2] * .8 > -.05), .064, lambda p, n: V3(0, -.6, -.8), tint, ln=1.7, wd=.66, edge=ed)
+    clothe(s, 120, lambda P, N: s.isin("tail") & (N[:, 1] > -.1), .070, lambda p, n: V3(p[0] * .4, -.1, -1), tint, ln=1.7, wd=.66, edge=ed, size=lambda p: float(np.interp(p[2], [s.T[-1][2], s.T[0][2]], [.42, 1.])))
+    for q in ("fl_u", "fr_u", "hl_u", "hr_u"): clothe(s, 18, lambda P, N, q=q: s.isin(q) & (P[:, 0] * N[:, 0] > 0), .078, lambda p, n: V3(0, -1, -.35), tint, ln=1.7, wd=.66, edge=ed)
+    # the chest: seven lames of horn, chipped where it has met other drakes
+    top, low = s.P0 + V3(0, -.10, -.02), V3(0, y - by * .80, bz * .55); arc = [s.P0 + V3(0, -hy * 1.1, -.03), s.NB + V3(0, -by * .30, .16), V3(0, y - by * .20, bz * 1.02), V3(0, y - by * .98, bz * .52)]; C_ = spline(arc, 60); mm = s.isin("body", "neck")
+    for k in range(9):
+        t = .07 + k * .108; ctr = C_[int(t * 59)]; dn = unit(C_[min(int(t * 59) + 4, 59)] - C_[max(int(t * 59) - 4, 0)]); out = unit(V3(0, dn[2], -dn[1])); hw = np.interp(t, [0, .35, .75, 1], [.095, .150, .215, .150]); G, C = [], []
+        for v in (0, .4, .8, 1.0):
+            for u in np.linspace(-1, 1, 11):
+                x_ = u * hw * (1 - .05 * v); p = ctr + dn * (v * .135 - .03 - .035 * u * u + (.018 * r.random() if v == 1. else 0)) + V3(x_, 0, 0); far_ = (P - p) @ out; side_ = np.linalg.norm(P - p - far_[:, None] * out, axis=1); near_ = np.where(mm & (N @ out > .1) & (np.abs(far_) < .22))[0]; d_ = far_[near_[np.argmin(side_[near_])]]
+                G.append(p + out * (d_ + .010 + .022 * v)); C.append(mix(horn, pale, ss(.35, 1., v) * .75 + .10 * r.random()) * (1 - .25 * abs(u)))
+        G = nd.gaussian_filter(A(G).reshape(4, 11, 3), (.6, 1.2, 0), mode="nearest"); s.shell(G, "neck" if t < .40 else "body", horn, HORN, C=np.clip(C, 0, 1), thick=.012)
+    # horns: two great ones swept back and out, one with its tip gone; smaller ones down the jaw
+    def hn(rows, n=20, tip_=pale, m=True, ridge=.07): s.tube([tuple(H(*q[:3])) + (q[3],) for q in rows], "head", dark(horn, .35), tip_, HORN, sides=9, n=n, ridge=ridge, mirror=m)
+    hn([(-.35 * hz, .62 * hy, .52 * hx, .058), (-1.00 * hz, 1.20 * hy, .95 * hx, .052), (-1.95 * hz, 1.35 * hy, 1.40 * hx, .040)]); s.tube([tuple(H(-1.92 * hz, 1.35 * hy, 1.38 * hx)) + (.041,), tuple(H(-2.70 * hz, 1.65 * hy, 1.45 * hx)) + (.024,), tuple(H(-3.15 * hz, 2.35 * hy, 1.15 * hx)) + (.002,)], "head", mix(horn, pale, .6), pale, HORN, sides=9, n=14, ridge=.07)
+    p = H(-1.92 * hz, 1.35 * hy, 1.38 * hx) * MIR; s.tube([tuple(p) + (.041,), tuple(p - s.fd * .07 + V3(-.01, .01, 0)) + (.036,), tuple(p - s.fd * .085 + V3(-.01, .012, 0)) + (.012,)], "head", mix(horn, pale, .6), pale * 1.1, HORN, sides=7, n=5)
+    hn([(-.45 * hz, .10 * hy, .88 * hx, .034), (-.95 * hz, .18 * hy, 1.35 * hx, .025), (-1.45 * hz, .55 * hy, 1.50 * hx, .002)], 12); hn([(-.35 * hz, -.40 * hy, .90 * hx, .026), (-.75 * hz, -.55 * hy, 1.20 * hx, .018), (-1.10 * hz, -.45 * hy, 1.32 * hx, .002)], 10)
+    for k in range(5): s.spike(H((.75 - .26 * k) * hz, -.98 * hy, (.36 + .07 * k) * hx), (.35, -1, -.7), .016, .050 + .014 * k, "jaw", horn, pale, mirror=True)
+    s.spike(H(a + .74 * sn, .34 * hy), s.up - s.fd * .15, .034, .115, "head", horn, pale, bend=tuple(-s.fd * .04), sides=8, kind=HORN)
+    # the spine: broken-topped plates, none where a rider sits
+    m_ = np.where((np.abs(P[:, 0]) < .03) & (N[:, 1] - N[:, 2] * .4 > .3) & s.isin("neck", "body"))[0]
+    def fin(p, h, bone):
+        G = [[p + V3(0, h * v - h * .12, -h * (.55 * v * v) + u * h * .34 * (1 - v) ** .7) for u in (-1, -.3, .3, 1)] for v in (0, .35, .7, 1.)]; C = [mix(horn, pale, ss(.3, 1., v) * .8) for v in (0, .35, .7, 1.) for _ in range(4)]
+        for sg in (1, -1): s.shell([[q + V3(sg * .010 * (1 - v_ / 3), 0, 0) for q in row][::sg] for v_, row in enumerate(G)], bone, horn, HORN, thick=.003, C=A(C), inner=.9)
+    for z in np.linspace(1.35, .52, 8): i = m_[np.argmin(np.abs(P[m_, 2] - z * bz))]; fin(P[i], .115 * r.uniform(.8, 1.2), s.dom[i])
+    for z in np.linspace(-.42, -.98, 5): i = m_[np.argmin(np.abs(P[m_, 2] - z * bz))]; fin(P[i], .125 * r.uniform(.8, 1.2), s.dom[i])
+    for i in range(s.tn):
+        for j in range(3): t = i + j / 3; p = lerp(s.T[i], s.T[i + 1], j / 3); fin(p + V3(0, bx * .52 * (1 - .84 * t / s.tn) * .85, 0), .125 * (1 - t / (s.tn * 1.4)) * r.uniform(.85, 1.15), "tail%d" % i)
+    e = s.T[-1]; dt = unit(s.T[-1] - s.T[-2])                                                       # a club of horn at the end of it
+    s.ball(e + dt * .03, (.062, .050, .095), "tail5", horn, HORN, seg=10, rings=7)
+    for k, (u, v) in enumerate(((1, .1), (.8, .8), (.0, 1.))): s.spike(e + dt * .02 + V3(u * .04, v * .03, 0), V3(u, v, 0) + dt * .8, .024, .13, "tail5", horn, pale, mirror=u > 0, sides=6)
+    return s
+
+
+RECIPES = {f.__name__: f for f in (aldervane, azkar, hoarking, umbrel, griffin, drake)}

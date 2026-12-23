@@ -112,7 +112,7 @@ func _steps(rig: MountRig, delta: float) -> void:
 func _land(rig: MountRig, ground: String, db: float, fore: bool) -> void:
 	var hard := ground in HARD
 	var own := db + float(Foley.GROUND.get(ground, 0.0))
-	var pitch: float = randf_range(0.94, 1.06) * float(DEEP.get(rig.kind, 1.0)) / maxf(sqrt(rig.size), 0.7)
+	var pitch: float = randf_range(0.94, 1.06) * float(DEEP.get(rig.look.get("id", ""), DEEP.get(rig.kind, 1.0))) / maxf(sqrt(rig.size), 0.7)
 	if not fore:
 		db -= 1.5
 	if rig.hooved:
@@ -154,6 +154,6 @@ func _say(kind: String, act: String, db: float) -> void:
 		return
 	_mouth.stream = s
 	_mouth.volume_db = db - 4.0          # heard often: under a monster's call
-	_mouth.pitch_scale = randf_range(0.94, 1.06) / maxf(sqrt(_mount.rig.size), 0.7) * (0.62 if _mount.rig.kind == "drake" else 1.0)
+	_mouth.pitch_scale = randf_range(0.94, 1.06) / maxf(sqrt(_mount.rig.size), 0.7) * (0.62 if _mount.rig.look.get("id", "") == "drake" else 1.0)
 	_mouth.global_position = _mount.rig.global_position + Vector3(0, 1.6, 0)
 	_mouth.play()

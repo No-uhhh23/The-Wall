@@ -16,6 +16,8 @@ const FIT := {
 	"azkar": {"z": -0.38, "size": 1.65, "long": 0.86, "lift": 0.03},
 	"hoarking": {"z": -0.02, "size": 1.45, "lift": 0.022},
 	"umbrel": {"z": -0.08, "size": 1.7},
+	"griffin": {"z": -0.30, "size": 1.55, "long": 0.86, "lift": 0.012},
+	"drake": {"z": -0.36, "size": 1.6, "long": 0.86, "lift": 0.012},
 }
 const ANG := 72              # samples around the body
 const HALF := 0.42           # metres of back measured before and behind the saddle's middle

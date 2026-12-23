@@ -1,7 +1,8 @@
 extends Node3D
 ## The body of a hidden mount (MountRig, kind "beast"): the very animal you
 ## fought (MobRig, its sculpt and its movement), now with a saddle cut to its
-## back (tools/bake_tack.gd). MountRig drives it once a frame and asks where the
+## back (tools/bake_tack.gd). The griffin and the drake of the stable have their
+## bodies in mount_bodies.gd. MountRig drives it once a frame and asks where the
 ## saddle has gone, so the rider goes with it.
 
 const TACK := "res://models/mounts/tack_%s.res"
@@ -17,7 +18,7 @@ var _seat: Node3D
 func setup(look: Dictionary, mats: Dictionary) -> void:
 	name = "Beast"
 	_size = float(look.size)
-	var def := MobCatalog.get_def(StringName(look.beast))
+	var def := preload("res://scripts/mounts/mount_bodies.gd").get_def(StringName(look.beast))
 	def["size"] = _size
 	scale = Vector3.ONE / _size          # MobRig and MountRig both bring the size
 	rig = MobRig.new()
