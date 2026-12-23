@@ -1505,7 +1505,7 @@ func _build_districts() -> void:
 			var mill: Node3D = b.node
 			var sails := Node3D.new()
 			sails.name = "Sails"
-			sails.position = Vector3(0, 9.6, float(b.hw) + 1.1)      # clear of the gallery
+			sails.position = Vector3(0, 9.6, 4.3)      # clear of the gallery
 			mill.add_child(sails)
 			var stm := TownMesh.new()
 			stm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3.ZERO))

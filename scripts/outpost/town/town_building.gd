@@ -182,6 +182,8 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# kept on the node so a town loaded from the build cache can rebuild this result
 	node.set_meta("town_door", door)
 	node.set_meta("town_markers", gm)
+	if not flights.is_empty():
+		node.set_meta("house", _house_facts())
 	var ws := []
 	for e: Array in window_spots:
 		ws.append([node.to_global(e[0]), node.global_basis * (e[1] as Vector3)])
@@ -192,6 +194,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	return {"node": node, "door": door, "markers": gm}
 
 
+var private_rooms: Array = []     # [floor, Rect2] of rooms let or lived in, in houses where the rest is open to all
 var _inner_doors: Array = []     # [name, local spot, yaw, design] of doors between rooms
 
 
@@ -506,6 +509,17 @@ func _hidden_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: boo
 
 
 ## Which way up fits this house (needs to know where the chimney is).
+## What householders.gd needs to know: floors, how wide they are, the way up each stair, private rooms.
+func _house_facts() -> Dictionary:
+	var ys := []
+	var half := []
+	for f in floors:
+		ys.append(floor_y(f))
+		half.append(Vector2(hw + jetty * f - T, hd + jetty * f - T))
+	return {"floors": ys, "half": half, "top": top_y, "round": spec.get("round", false), "rooms": private_rooms,
+		"ways": flights.slice(0, floors - 1).map(func(fl: Dictionary) -> Array: return Stairs.path(self, fl))}
+
+
 func _plan_stairs() -> void:
 	if spec.get("stairs", false) and not _open:
 		flights = Stairs.plan(self)
@@ -1617,6 +1631,8 @@ func _inn_upstairs() -> void:
 		J.stamp(tm, "table/0.60/0.50/%d" % (i % 3), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x0 + 0.38, y - 0.07, rz1 - 1.6)), i * 7, TownFurniture._draw_table.bind(Vector2(0.6, 0.5), i % 3))
 		TownWares.candle(tm, Vector3(x0 + 0.35, y + 0.73, rz1 - 1.6), 0.14)
 		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5, 5.5])
+		if not first:
+			private_rooms.append([1, Rect2(x0 + 0.1, wall_z + 0.15, room_w - 0.2, ohd - T - wall_z)])
 		if first:
 			markers["FirstNightRoomDoor"] = Vector3(dxc, y, wall_z - 0.6)
 			markers["FirstNightBed"] = bed_pos + Vector3(-0.9, 0, 0)
@@ -2015,6 +2031,7 @@ func _mill(room: Rect2) -> void:
 
 func _stable(room: Rect2) -> void:
 	if spec.get("name", "") == "Windmill":
+		markers["OwnerDown"] = Vector3(-1.9, FLOOR_TOP, 1.1)
 		await _mill(room)
 		return
 	var y := FLOOR_TOP

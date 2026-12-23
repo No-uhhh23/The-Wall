@@ -107,6 +107,20 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
   its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
+## Upper floors and whose house it is (Dec 23, thread "Build real upper floors in outpost")
+Noah: buildings of two or three stories must have those stories inside, all of it walkable, and owners get upset in private rooms, above all at night.
+- **Stairs:** `town/town_stairs.gd` `plan()` gives one flight per upper floor: straight (inn, tavern, armoury), corner (three steps, a landing, then
+  along the back wall; stands in the corner away from the chimney) or spiral (round towers, needs `w` of 6.4 or more: a body is 0.8 wide).
+  Every building with `floors` > 1 gets them; spec `"stairs": false` leaves the upper floors shut. `path()` is the way up, for tests and people.
+- **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
+  `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
+  Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
+- **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
+  upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
+  until 6 (`TownDoor.bar()`). Shops: only private rooms; the night bell still works. They read the building node's meta `house`.
+- **Checks:** `tests/stairs_walk_test.gd` (every stair up and down, every floor reachable, 20 s; `--map` prints a floor),
+  `tests/householders_test.gd` (all 21 households, takes names), `tests/upper_floors_shots.gd` (pictures and cost of every floor).
+
 ## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
 Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
 - **Gates:** sixteen doors in one cave behind the crack in the Wall; only Glasswind Steppe's, the first, is open at first. Never "any shaft".

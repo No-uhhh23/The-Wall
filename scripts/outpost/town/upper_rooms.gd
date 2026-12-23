@@ -335,6 +335,7 @@ func bed(blanket: String, wide := false, o := {}) -> bool:
 	tm.pop()
 	if not b.markers.has("OwnerBed"):
 		b.markers["OwnerBed"] = (at as Transform3D) * Vector3(0, 0, 1.1)
+		b.markers["OwnerBedHead"] = (at as Transform3D) * Vector3(0, 0, 0.1)
 		var beside: Vector3 = (at as Transform3D) * Vector3(half + 0.55, 0, 1.3)
 		var other: Vector3 = (at as Transform3D) * Vector3(-half - 0.55, 0, 1.3)
 		var c := area.get_center()
@@ -604,6 +605,7 @@ func _up_tavern() -> void:
 				W.round_shield(tm, Vector3(0, -0.1, 0.05), 0, ["boards_green", "boards_red"][k / 2], 0.36))
 	# his own room
 	area = Rect2(Vector2(px + 0.09, whole.position.y), Vector2(whole.end.x - px - 0.09, whole.size.y))
+	b.private_rooms.append([f, area])
 	soft.append(Rect2(px, door_z - 0.7, 1.2, 1.4))
 	bed("rug_green", true, {"sides": ["front", "right"]})
 	desk(func() -> void:
@@ -954,6 +956,7 @@ func _inn_top() -> void:
 		if i > 0:
 			tm.box(Vector3(x0, y + high * 0.5, (wall_z + whole.end.y) * 0.5), Vector3(0.16, high, whole.end.y - wall_z), wash)
 		area = Rect2(x0 + 0.09, wall_z + 0.09, room_w - 0.18, whole.end.y - wall_z - 0.09)
+		b.private_rooms.append([f, area])
 		soft.append(Rect2(dx - 0.7, wall_z, 1.4, 1.3))
 		bed(["rug_red", "rug_green", "rug_blue"][i], own, {"sides": ["front", "right"], "at": "end"})
 		match i:
@@ -1034,6 +1037,7 @@ func _kitchen(room: Rect2) -> void:
 		F.chair(tm, t + Vector3(-0.1, 0, -0.78), 0)
 		F.chair(tm, t + Vector3(0.12, 0, 0.8), 180)
 	if t != null:
+		b.markers["OwnerDown"] = t + Vector3(1.22 if b._stack_at.x > 0.0 else -1.22, 0, 0.1)      # between the table and the fire
 		W.plate(tm, t + Vector3(-0.35, 0.79, 0.2), ["bread", "cheese", "stew", "apple"][rng.randi() % 4], rng)
 		W.tankard(tm, t + Vector3(-0.05, 0.79, 0.25), 60)
 		F.candle_ring(tm, Vector3(t.x, b.h1 - 0.9, t.z), 0.45)
@@ -1173,7 +1177,8 @@ func _tower_bed(deg: float, blanket: String) -> void:
 	ring(deg, 0.78, func() -> void: F.bed(tm, Vector3.ZERO, 90, blanket))
 	var d := Stairs._dir(deg)
 	b.markers["OwnerBed"] = d * (b.hw - b.T - 0.78) + Vector3(0, y, 0)
-	b.markers["OwnerSpot"] = d * 0.45 + Vector3(0, y, 0)
+	b.markers["OwnerBedHead"] = b.markers["OwnerBed"] + Basis(Vector3.UP, deg_to_rad(deg) + PI) * Vector3(-1, 0, 0)
+	b.markers["OwnerSpot"] = d * (0.45 if b.spec.get("trade_look", "") != "miller" else 0.8) + Vector3(0, y, 0)
 
 
 ## Sacks up here so that gravity does the carrying.
