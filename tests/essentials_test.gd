@@ -35,10 +35,10 @@ func _run() -> void:
 	ok(InputMap.has_action("look_left") and _has_pad_axis("look_left", JOY_AXIS_RIGHT_X), "right stick look action")
 	ok(Controls.binding_text("quick_heal") == "R", "quick heal shows R (got %s)" % Controls.binding_text("quick_heal"))
 	var ev := InputEventKey.new()
-	ev.physical_keycode = KEY_H
-	ok(Controls.conflicts("quick_heal", ev).is_empty(), "H is free")
+	ev.physical_keycode = KEY_F
+	ok(Controls.conflicts("quick_heal", ev).is_empty(), "F is free")
 	Controls.rebind("quick_heal", ev)
-	ok(Controls.binding_text("quick_heal") == "H", "rebound quick heal to H (got %s)" % Controls.binding_text("quick_heal"))
+	ok(Controls.binding_text("quick_heal") == "F", "rebound quick heal to F (got %s)" % Controls.binding_text("quick_heal"))
 	ok(_has_pad_button("quick_heal", JOY_BUTTON_DPAD_UP), "rebinding keeps the gamepad button")
 	var g := InputEventKey.new()
 	g.physical_keycode = KEY_G

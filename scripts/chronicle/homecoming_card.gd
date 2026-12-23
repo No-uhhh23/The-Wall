@@ -96,7 +96,7 @@ func _build() -> VBoxContainer:
 		var d := UiTheme.label("Deeds: " + ", ".join(names), "", true)
 		d.add_theme_color_override("font_color", UiTheme.C.gold)
 		v.add_child(d)
-	var hint := UiTheme.label("Your whole story is in the Chronicle (U).", "Muted")
+	var hint := UiTheme.label("Your whole story is in the Chronicle (%s)." % Controls.key("menu_chronicle"), "Muted")
 	v.add_child(hint)
 	for l in v.find_children("*", "Label", true, false):
 		var lab := l as Label

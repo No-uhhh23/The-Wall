@@ -415,19 +415,13 @@ func _open_layer() -> void:
 	_layer.add_child(_lens)
 	_caption = _label(30, -92.0)
 	_hint = _label(18, -44.0)
-	_hint.text = "Mouse  look around      Wheel or %s / %s  zoom      %s  step away" % [_key("move_forward"), _key("move_back"), _key("interact")] if Input.get_connected_joypads().is_empty() \
-		else "Right stick  look around      Left stick  zoom      %s  step away" % Controls.pad_text("dodge").split(" / ")[0]
+	Controls.say(_hint, "{look}  look around      {zoom}  zoom      {interact}  step away")
 	_hint.modulate = Color(0.85, 0.8, 0.7, 0.75)
 	_shade = ColorRect.new()
 	_shade.color = Color(0, 0, 0, 0)
 	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_layer.add_child(_shade)
-
-
-## The key as this player has bound it.
-func _key(action: String) -> String:
-	return Controls.binding_text(action).split(" / ")[0]
 
 
 func _label(size: int, y: float) -> Label:

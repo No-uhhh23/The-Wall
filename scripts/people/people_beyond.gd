@@ -218,7 +218,7 @@ func _handle_fallen_pack() -> void:
 		bag.take(c)
 		people.leave_party(key)
 		people.change(key, -(people.affinity(key) + 45.0), "betrayed", false)
-		hud.notice("%s took your pack while you lay there. Duel them in the outpost (G) to win it back." % PeopleRoster.short(key), 7.0)
+		hud.notice("%s took your pack while you lay there. Duel them in the outpost (%s) to win it back." % [PeopleRoster.short(key), Controls.key("duel_challenge")], 7.0)
 		_send_away(key)
 		return
 	# Loyal: carries it home for you.

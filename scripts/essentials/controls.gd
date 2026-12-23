@@ -23,6 +23,7 @@ const ACTIONS := [
 	["move_right", "Move right", "Moving", [["key", KEY_D], ["key", KEY_RIGHT]], ["+lx"]],
 	["jump", "Jump", "Moving", [["key", KEY_SPACE]], [JOY_BUTTON_A]],
 	["sprint", "Sprint", "Moving", [["key", KEY_SHIFT]], [JOY_BUTTON_LEFT_STICK]],
+	["call_mount", "Whistle for your mount", "Moving", [["key", KEY_H]], []],
 	["interact", "Talk / use", "Moving", [["key", KEY_E]], [JOY_BUTTON_Y]],
 	["attack", "Attack (hold: heavy)", "Fighting", [["mouse", MOUSE_BUTTON_LEFT]], [JOY_BUTTON_RIGHT_SHOULDER, "+rt"]],
 	["block", "Block / parry / aim", "Fighting", [["mouse", MOUSE_BUTTON_RIGHT]], [JOY_BUTTON_LEFT_SHOULDER, "+lt"]],
@@ -120,6 +121,70 @@ static func pad_text(action: String) -> String:
 	return " / ".join(names) if not names.is_empty() else ""
 
 
+## True while the last thing the player touched was a controller. Essentials
+## tells it about every input (heard).
+static var on_pad := false
+const FIXED := {"{look}": ["Mouse", "Right stick"], "{menu}": ["Esc", "Menu"], "{zoom}": ["Wheel", "Left stick"], "{close}": ["Esc", "B"],
+		"{pages}": ["Q / E", "LB / RB"], "{page_back}": ["Q", "LB"], "{page_on}": ["E", "RB"]}
+const FOLLOWS := &"key_words"      # labels that rewrite themselves (say)
+
+
+## Notes which device the player is using. True when that just changed.
+static func heard(ev: InputEvent) -> bool:
+	var was := on_pad
+	if ev is InputEventJoypadButton:
+		on_pad = true
+	elif ev is InputEventJoypadMotion:
+		if absf(ev.axis_value) > 0.5:
+			on_pad = true
+	elif ev is InputEventKey or ev is InputEventMouseButton:
+		on_pad = false
+	elif ev is InputEventMouseMotion:
+		if ev.relative.length_squared() > 9.0:     # a nudged desk doesn't count
+			on_pad = false
+	return on_pad != was
+
+
+## The one key or button to show for an action right now: the controller's while
+## the player is on one (and it has a button for that), else the key they bound.
+static func key(action: String) -> String:
+	if on_pad:
+		var b := pad_text(action).get_slice(" / ", 0)
+		if b != "":
+			return b
+	return binding_text(action).get_slice(" / ", 0)
+
+
+## Fills every {action} in a text with its key. {move} and the FIXED ones work too.
+static func fill(text: String) -> String:
+	if not text.contains("{"):
+		return text
+	for a in ACTIONS:
+		var k := "{%s}" % a[0]
+		if text.contains(k):
+			text = text.replace(k, key(a[0]))
+	if text.contains("{move}"):
+		var ways: Array = ["move_forward", "move_left", "move_back", "move_right"].map(key)
+		var short := ways.all(func(w: String) -> bool: return w.length() == 1)
+		text = text.replace("{move}", ways[0] if on_pad else ("" if short else ", ").join(ways))
+	for w: String in FIXED:
+		text = text.replace(w, FIXED[w][int(on_pad)])
+	return text
+
+
+## Puts a text with {action} keys on a label that stays up, and keeps it right when
+## the player rebinds a key or picks up a controller.
+static func say(label: Label, text: String) -> void:
+	label.set_meta(FOLLOWS, text)
+	label.add_to_group(FOLLOWS)
+	label.text = fill(text)
+
+
+static func refresh(tree: SceneTree) -> void:
+	for l in tree.get_nodes_in_group(FOLLOWS):
+		l.text = fill(l.get_meta(FOLLOWS))
+
+
 static func event_text(ev: InputEvent) -> String:
 	if ev is InputEventKey:
 		var code: int = ev.physical_keycode if ev.physical_keycode != 0 else ev.keycode
@@ -148,6 +213,7 @@ static func rebind(action: String, ev: InputEvent) -> void:
 	b[action] = [d]
 	EssentialsSettings.set_bindings(b)
 	apply()
+	refresh(Engine.get_main_loop() as SceneTree)
 	EssentialsSettings.save()
 
 
@@ -160,6 +226,7 @@ static func reset_all() -> void:
 			defaults.append({"type": d[0], "code": d[1], "button": d[1]})
 		if InputMap.has_action(a[0]):
 			_replace_desktop_events(a[0], defaults)
+	refresh(Engine.get_main_loop() as SceneTree)
 	EssentialsSettings.save()
 
 

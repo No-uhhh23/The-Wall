@@ -523,7 +523,7 @@ func _open(u: Dictionary) -> bool:
 func _prompts() -> void:
 	_near = {}
 	if _busy or dialogue.is_open or Combat.is_dead(player):
-		hud.prompt.visible = false
+		Notices.ask(hud, "", "")
 		return
 	var best := INF
 	for id in _live:
@@ -547,9 +547,7 @@ func _prompts() -> void:
 			_near = u
 	if _near.is_empty() and DoorKeeper.at_hand():      # the hamlet's houses
 		_near = {"text": DoorKeeper.words(), "run": DoorKeeper.use}
-	hud.prompt.visible = not _near.is_empty()
-	if hud.prompt.visible:
-		hud.prompt.text = "E   %s" % _near.text
+	Notices.ask(hud, "interact", _near.get("text", ""), 2)
 
 
 func _unhandled_input(event: InputEvent) -> void:

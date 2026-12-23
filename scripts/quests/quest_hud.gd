@@ -8,22 +8,12 @@ const COLOR := Color(0.55, 0.95, 0.82)
 
 var scene: Node           # the outpost or the land beyond, set before adding this
 var marker: Label3D
-var prompt: Label
 var _part: QuestCorner.Part
-var _note: Label
-var _notes: Array = []
-var _showing := false
 
 
 func _ready() -> void:
 	layer = 9
 	_part = QuestCorner.of(scene).part(COLOR)
-	_note = _label(21, Color(0.85, 1.0, 0.94), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(_note, 0.0, 215)
-	_note.modulate.a = 0.0
-	prompt = _label(22, Color(1, 0.93, 0.78), HORIZONTAL_ALIGNMENT_CENTER)
-	_place(prompt, 1.0, -190)
-	prompt.visible = false
 	marker = Label3D.new()
 	marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	marker.no_depth_test = true
@@ -38,42 +28,8 @@ func _ready() -> void:
 	SideQuests.said.connect(note)
 
 
-func _label(size: int, color: Color, align: int) -> Label:
-	var l := Label.new()
-	l.horizontal_alignment = align
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.05, 0.75))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-
-func _place(l: Label, anchor_y: float, y: float) -> void:
-	l.anchor_left = 0.5
-	l.anchor_right = 0.5
-	l.anchor_top = anchor_y
-	l.anchor_bottom = anchor_y
-	l.offset_left = -420
-	l.offset_right = 420
-	l.offset_top = y
-	l.offset_bottom = y + 34
-	add_child(l)
-
-
 func note(text: String) -> void:
-	_notes.append(text)
-	if _showing:
-		return
-	_showing = true
-	while not _notes.is_empty():
-		_note.text = _notes.pop_front()
-		var tw := create_tween()
-		tw.tween_property(_note, "modulate:a", 1.0, 0.25)
-		tw.tween_interval(3.2)
-		tw.tween_property(_note, "modulate:a", 0.0, 0.5)
-		await tw.finished
-	_showing = false
+	Notices.tell(text)
 
 
 ## Puts the marker over `at` (INF hides it) and fills in the tracker.

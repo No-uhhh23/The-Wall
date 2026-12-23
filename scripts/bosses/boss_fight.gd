@@ -669,5 +669,4 @@ func _hint() -> void:
 	if _hinted or not mob._valid_target(mob.target) or not Combat.is_local_player(mob.target):
 		return
 	_hinted = true
-	Combat.events.notice.emit("Crimson blows can't be blocked or parried. Roll through them (%s, or %s on a gamepad)." % [
-		Controls.binding_text("dodge"), Controls.pad_text("dodge")])
+	Combat.events.notice.emit("Crimson blows can't be blocked or parried. Roll through them (%s)." % Controls.key("dodge"))
