@@ -405,7 +405,7 @@ def ride(x, lo, hi):
     return 10 ** (want / 20)
 
 
-def desk(layers, target, glue=.35, bright=0.0):
+def desk(layers, target, glue=.35, bright=0.0, ceil=.77):
     """Mastering: one glue curve and one limiter, read from everything at once, so the
     layers still add up. target is the loudness with every layer playing."""
     layers = [subsonic(x) for x in layers]
@@ -418,7 +418,7 @@ def desk(layers, target, glue=.35, bright=0.0):
     for _ in range(2):   # the limiter costs a little loudness: aim twice
         g = 10 ** ((target - loudness(sum(layers))) / 20)
         pk = np.maximum.reduce([np.abs(sum(layers[:k + 1])).max(1) for k in range(len(layers))]) * g
-        c = limit_gain(pk, .77) * g
+        c = limit_gain(pk, ceil) * g
         layers = [x * c[:, None] for x in layers]
     return layers
 

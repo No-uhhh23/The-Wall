@@ -534,7 +534,7 @@ def steel_before_breakfast():
     cT = "Am F Bb Eb Gm/Bb Cm D D7"
     band(62, cT, .9); t.tune(vi, 62 * B, "E5:1.5 C5:.5 A4:1 E5 | F5:3 E5:1 | D5:1.5 F5:.5 Bb5:1 F5 | G5:3 F5:1 | D5:1.5 Bb4:.5 G4:1 D5 | Eb5:3 D5:1 | C5:1.5 A4:.5 F#4:1 A4 | C5:2 A4:1 F#4", vel=.85)
     t.tune(hn, 62 * B, "A3:4 C4 D4 Bb3 | G3:4 Eb4 D4 D4:3 -:1", vel=.8); stab(h2, 62, cT, 62, [[0], [2, 2.75, 3.5]], .8, 3)
-    t.room(55, 62, "trumpet", 5, 3.5); t.room(11, 18, "trumpet fiddle", 3, 3); t.room(27, 34, "strings horns fiddle", 1, 2)
+    t.room(55, 62, "trumpet", 8, 4.5); t.room(11, 18, "trumpet fiddle", 3, 3); t.room(27, 34, "strings horns fiddle", 1, 2)
     t.arc = [(1, 1), (2.9, 1), (3, -1.5), (11, -1), (19, -1), (27, .5), (34.9, .5), (35, -2.5), (42, -2), (43, -2.5), (46.9, 0), (47, 2), (62.9, 2), (63, 0), (71, -.5)]
     return t.finish()
 
@@ -713,7 +713,7 @@ def big_ugly_things():
     # and settles its weight
     cT = "Dm Dm Bb Bb C C A  Bm Bm G G C C F#7"
     under(25, cT, .9); t.tune(bo, 25 * B, "D3:2 D3:1 A3:3 Bb3:2 A3:1 F3:3 G3:2 E3:1 G3:3 E3 | B2:2 B2:1 F#3:3 G3:2 F#3:1 D3:3 E3:2 C3:1 G3:3 F#3", tr=12, vel=.95); t.tune(tu, 25 * B, "D2:6 Bb1:2 -:4 C2:6 A1:3 | B1:6 G2:2 -:4 C2:6 F#2:3", vel=.95); hits(tp, 25, cT, 62, .85, 2)
-    ti.hits(27 * B, "X..x..X..x.......X..X", 1, .85, 47); bd.hits(27 * B, "X..x..X..x..X..X..XXX", 1, .9); br.hits(27 * B, "...X.....X.....X.....", 1, .8); t.tune(bs, 27 * B, "-:3 B2:1 C3 D3 -:3 F3:1 E3 C3 D3:3 C3 A#2", vel=.85)
+    ti.hits(27 * B, "X..x..X..x...........", 1, .85, 47); ti.hits(27 * B, ".................X..X", 1, .85, 42); bd.hits(27 * B, "X..x..X..x..X..X..XXX", 1, .9); br.hits(27 * B, "...X.....X.....X.....", 1, .8); t.tune(bs, 27 * B, "-:3 B2:1 C3 D3 -:3 F3:1 E3 C3 D3:3 C3 A#2", vel=.85)
     t.room(6, 9, "strings horns", 1.5, 2.5); t.room(12, 15, "clarinet xylo", 2, 1); t.room(22, 25, "strings horns trumpets", 1, 2)
     t.arc = [(1, .5), (1.95, .5), (2, -1), (4, -.5), (6, 0), (9.9, 0), (10, .5), (11.9, .5), (12, -3), (15.9, -2), (16, -2.5), (17.9, 0), (18, 2), (25.9, 2), (26, .5), (28, -.5), (29, -1)]
     return t.finish()
@@ -807,7 +807,7 @@ def not_today():
     cT = "Gm Eb Cm Ab Db C7"
     low(59, cT, [G1], .9); guitars(59, cT, [PUSH, G1], .85, "-"); kit(59, 6, .93); hold(ch, 59, cT, 58, .6, 3); roots(ti, 59, cT, T5, .85); t.tune(st, 59 * B, "D5:3 Bb4:1 D5 G5:3 F5:1 Eb5 | Eb5:3 C5:1 Eb5 C5:3 Bb4:1 Ab4 | F5:3 Db5:1 F5 E5:2.5 Bb4", vel=.9); t.tune(hn, 59 * B, "G4:5 Eb4 | G4:5 Eb4 | F4:5 E4:4 -:1", vel=.8)
     t.room(2, 9, "horns bones", 1.5, 2); t.room(10, 17, "strings", 5, 4); t.room(18, 25, "trumpets strings", 5, 4); t.room(32, 39, "trumpet", 4, 4); t.room(44, 51, "strings trumpets horns", 2.5, 3); t.room(52, 59, "strings trumpets", 5, 4)
-    t.arc = [(1, 1), (1.9, 1), (2, -5.5), (9.9, -4), (10, -3), (18, -1.8), (26, -1.2), (32, -.6), (39.9, -.2), (40, -2), (43.9, .5), (44, 2.2), (59.9, 2.2), (60, 0), (65, -1)]
+    t.arc = [(1, 1), (1.9, 1), (2, -2), (9.9, -2), (10, -2.2), (18, -1.8), (26, -1.2), (32, -.6), (39.9, -.2), (40, -2), (43.9, .5), (44, 2.2), (59.9, 2.2), (60, 0), (65, -1)]
     return t.finish()
 
 
@@ -844,9 +844,9 @@ def what_the_wall_was_for():
     up = t.stem("runs", real.SPICC, -10.5, .22, 0, 280, pan=.3, heat=3)
     k2 = t.stem("kick2", KICK, -17.5, .04, 0, 38, heat=3)
     cn = t.stem("china", CHINA, -14.5, .16, 0, 800, pan=.3, heat=3)
-    d3 = t.stem("wardrum", BIGDRUM, -10, .2, 0, 34, heat=3)
-    f3 = t.stem("warfield", FIELD, -12, .2, 0, 150, pan=.1, heat=3)
-    c3 = t.stem("chant", CHOIR_A, -9, .5, 0, 120, heat=3)
+    d3 = t.stem("wardrum", BIGDRUM, -5.5, .2, 0, 34, heat=3)
+    f3 = t.stem("warfield", FIELD, -7.5, .2, 0, 150, pan=.1, heat=3)
+    c3 = t.stem("chant", CHOIR_A, -4.5, .5, 0, 120, heat=3)
     H = HOOKS["what_the_wall_was_for"][4]
     cA = "Dm A7 C G7 Bb A7 Bb A"
     D = "F5:4 E5:3 D5:1 | E5:4 D5:3 F5:1 | D5:2 F5 G5:3 Bb5:1 | Bb5:2 A5:1 G5 A5:4"          # what only the last stage knows
@@ -1346,6 +1346,17 @@ def ending(name):
     cy.at(2 * u, 60, 1, .8)
     r = above(52, tonic % 12); hn.at(0, r + 3, .8 * u, .8); hn.at(u, r + 5, .8 * u, .85); hn.at(2 * u, r + 7, long, .95)
     ti.hits(2 * u + long * .25, "ooooxxxx", long / 16, .5, above(40, tonic % 12))
+    return t.finish()
+
+
+def blow(name):
+    """One hit in the fight's key, for coming in half way through a piece: played over the entrance."""
+    bpm, bpb, tonic, _, _ = HOOKS[name]
+    t = Song(bpm, bpb, int(np.ceil(4 / (bpb * 60 / bpm))), tonic, "aeolian", 91, rev=2.0, dly=0); d = .45 * bpm / 60
+    for nm, inst, lvl, lo, notes in (("low", LOWBRASS, -5, 45, (33, 45, 52)), ("horns", HORNS, -6, 90, (57, 60, 64)), ("basses", BASSES, -9, 36, (33,)), ("shorts", STRSHORT, -9, 60, (45, 57, 69)), ("timpani", TIMP, -7, 45, (45,))):
+        s = t.stem(nm, inst, lvl, .3, 0, lo)
+        for m in notes: s.at(0, m + (tonic - 9) % 12 - (12 if (tonic - 9) % 12 > 6 else 0), d, 1)
+    for nm, inst, lvl, lo in (("bigdrum", BIGDRUM, -5, 34), ("floor", FLOOR, -8, 50), ("clash", CLASH, -10, 400)): t.stem(nm, inst, lvl, .3, 0, lo).at(0, 60, 1, 1)
     return t.finish()
 
 

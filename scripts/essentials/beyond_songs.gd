@@ -10,9 +10,11 @@ extends RefCounted
 ## Files in res://audio/music/: <id>.ogg for the road. A fight has <id>_1.ogg and
 ## <id>_2.ogg, the same length and played together (the second only when it turns
 ## against you), <id>_hunt.ogg for before the first blow and <id>_end.ogg for after
-## the last. The boss piece has three layers and no hunt.
+## the last. <id>_blow.ogg is a single hit laid over an entrance. The boss piece has three layers and no hunt.
 ##
 ## bars: how many the piece has. beats: how many times a foot taps in one.
+## soft: its first bar needs that hit too. split: a second place in a long bar where the
+## next layer may join.
 ## enter: bars a fight may start from. up: [from bar, to bar, semitones] where the
 ## piece stands higher than it started, so that the ending can follow.
 
@@ -29,13 +31,13 @@ const FIGHTS := [
 	{"id": "steel_before_breakfast", "title": "Steel Before Breakfast", "about": "Fiddle and trumpet cross swords.", "dire": false,
 		"bars": 70, "beats": 4, "enter": [0, 10, 26], "up": [[46, 63, 2]]},
 	{"id": "teeth_and_torchlight", "title": "Teeth and Torchlight", "about": "Fiddles and hand drums, in seven.", "dire": false,
-		"bars": 84, "beats": 3.5, "enter": [0, 12, 44], "up": [[60, 77, 2]]},
+		"bars": 84, "beats": 3.5, "soft": true, "enter": [0, 12, 44], "up": [[60, 77, 2]]},
 	{"id": "blood_on_the_map", "title": "Blood on the Map", "about": "A tarantella, lit from underneath.", "dire": false,
 		"bars": 116, "beats": 3, "enter": [0, 12, 36], "up": [[52, 60, 5], [60, 68, -4], [76, 109, 3]]},
 	{"id": "big_ugly_things", "title": "Big Ugly Things", "about": "Tubas and iron. It has all day.", "dire": false,
-		"bars": 28, "beats": 7, "enter": [0, 3, 9], "up": [[17, 26, 3]]},
+		"bars": 28, "beats": 7, "split": 4.0 / 7.0, "enter": [0, 3, 9], "up": [[17, 26, 3]]},
 	{"id": "everything_you_carry", "title": "Everything You Carry", "about": "When the whole pack is at stake.", "dire": true,
-		"bars": 92, "beats": 4, "enter": [0, 12, 28], "up": [[64, 85, 3]]},
+		"bars": 92, "beats": 4, "soft": true, "enter": [0, 12, 28], "up": [[64, 85, 3]]},
 	{"id": "not_today", "title": "Not Today", "about": "Your back to a cliff, and a decision.", "dire": true,
 		"bars": 65, "beats": 5, "enter": [0, 9, 17], "up": [[31, 39, 5], [43, 60, 2]]},
 ]

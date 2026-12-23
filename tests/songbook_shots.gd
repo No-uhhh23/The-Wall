@@ -3,6 +3,7 @@ extends SceneTree
 ## checks that sound really comes out of the Music bus when a song is picked.
 ##   godot --audio-driver Dummy --path . --script res://tests/songbook_shots.gd
 ## Add  -- --list-only  to skip the town (seconds instead of minutes).
+## Add  -- --wild  for the book of songs from beyond the Wall, on its own.
 ## Saves user://shots/songbook_*.png
 
 func _init() -> void:
@@ -28,6 +29,10 @@ func _run() -> void:
 	PlayerData.ensure_started()
 	root.get_node("Journey").set("intro_pending", false)
 	EssentialsSettings.set_value("tips", false)
+	if "--wild" in OS.get_cmdline_user_args():
+		await _wild()
+		_done()
+		return
 	Songbook.play("lantern_way")
 	await _list()
 	if "--list-only" in OS.get_cmdline_user_args():
@@ -79,6 +84,22 @@ func _list() -> void:
 	await _shot("list")
 	menu.close()
 	Songbook.play("lantern_way")
+
+
+func _wild() -> void:
+	var here := Node3D.new()
+	root.add_child(here)
+	current_scene = here
+	var menu := SongbookMenu.new()
+	menu.music = root.get_node("Essentials").music
+	menu.wild = true
+	here.add_child(menu)
+	await create_timer(1.0).timeout
+	menu.open()
+	(menu._rows["here_be_teeth"].heart as Button).pressed.emit()
+	(menu._rows["blood_on_the_map"].switch as Button).pressed.emit()
+	await create_timer(0.6).timeout
+	await _shot("wild")
 
 
 func _done() -> void:

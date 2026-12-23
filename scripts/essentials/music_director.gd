@@ -36,6 +36,7 @@ const HEAT_OFF := 0.3
 const BOSS_LOAD := 170.0      # read the boss music from this far away
 const RICH := 1500            # a pack worth this much in gold is worth dying for
 const HUNT_RANGE := 26.0
+const RIVAL_RANGE := 45.0     # people have bows
 const SETTLE := 5.0           # seconds in a new place before its theme starts
 const PLAYS_BEFORE_REST := 2
 const REST := Vector2(50.0, 95.0)
@@ -75,12 +76,14 @@ var _fight_id := ""               # the fight that is on, or was last
 var _fight_from := 0              # msec
 var _fight_ended := -1000000
 var _hush_t := 0.0
+var _duel_won := false            # a yielded duel ends with everybody alive
 var _foe: Node                    # who last traded blows with the player
 var _hot := false
 var _hot_msec := 0
 var _bar_now := -1
 var _mixes: Dictionary = {}       # fight id -> its layers
-var _sting: AudioStreamPlayer
+var _sting: AudioStreamPlayer      # closing chords
+var _blow: AudioStreamPlayer       # the hit over an entrance
 var _check_t := 0.0
 var _mutex := Mutex.new()
 var _rendered: Dictionary = {}
@@ -96,13 +99,16 @@ func _ready() -> void:
 		add_child(p)
 		_players.append(p)
 	_sting = AudioStreamPlayer.new()
-	_sting.bus = _players[0].bus
-	add_child(_sting)
+	_blow = AudioStreamPlayer.new()
+	for p in [_sting, _blow]:
+		p.bus = _players[0].bus
+		add_child(p)
 	Combat.events.hit_landed.connect(_on_hit)
 	Combat.events.duel_started.connect(func(d: Dictionary) -> void:
 		if _involves_player(d.get("a")) or _involves_player(d.get("b")):
 			_last_fight_msec = Time.get_ticks_msec() + 60000)
-	Combat.events.duel_ended.connect(func(_w, _l, _d) -> void:
+	Combat.events.duel_ended.connect(func(w: Node, _l: Node, _d: Dictionary) -> void:
+		_duel_won = _involves_player(w)
 		_last_fight_msec = Time.get_ticks_msec() - int(FIGHT_HOLD * 1000) + 2500)
 	if DisplayServer.get_name() == "headless":
 		return   # tests: no audio work
@@ -250,15 +256,20 @@ func _rest(m: String) -> void:
 				return
 			p.play()
 			p.volume_db = -40.0
-			create_tween().tween_property(p, "volume_db", _db(m), 4.0)
+			_fade = create_tween()
+			_fade.tween_property(p, "volume_db", _db(m), 4.0)
 		return
 	_played += 0.5
 	var plays := PLAYS_BEFORE_REST if p.stream and p.stream.get_length() < 60.0 else 1
 	if p.playing and p.stream and _played > p.stream.get_length() * plays - 5.0:
 		_rest_t = randf_range(ROAD_REST.x, ROAD_REST.y) if track != _road and _place_theme() == "" else randf_range(REST.x, REST.y)
-		var tw := create_tween()
-		tw.tween_property(p, "volume_db", -60.0, 4.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw.tween_callback(p.stop)
+		# Kept in _fade, so that a fight starting under it takes it over: left to itself it
+		# would stop this player seconds later, whatever was on it by then.
+		if _fade:
+			_fade.kill()
+		_fade = create_tween()
+		_fade.tween_property(p, "volume_db", -60.0, 4.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		_fade.tween_callback(p.stop)
 
 
 func _dark() -> bool:
@@ -289,7 +300,12 @@ func _read_ahead(want: String) -> void:
 		var id: String = _fight[dire]
 		if id == "" or (not Songbook.is_on(id) and id != _fight_id):
 			_fight[dire] = BeyondSongs.next_fight(dire, _fight[not dire] if id == "" else "")
-		_loaded([_fight[dire] + "_1", _fight[dire] + "_2", _fight[dire] + "_hunt", _fight[dire] + "_end"])
+		id = _fight[dire]
+		if _loaded([id + "_1", id + "_2", id + "_hunt", id + "_end", id + "_blow"]) and not _mixes.has(id):
+			_mixes[id] = _layered(id, 2)
+			break      # one a look: nothing here is worth a slow frame
+	if mood in ["wild", "hush"]:
+		_pack_worth()  # so that it is known when it counts
 	if want != "boss" and _boss_mix == null:
 		var p := _local_player()
 		for b in get_tree().get_nodes_in_group("bosses"):
@@ -303,8 +319,9 @@ func _read_ahead(want: String) -> void:
 func _fight_track() -> String:
 	if preview != "":
 		return preview
-	if _fight_id == "" or _fight_id == BeyondSongs.BOSS.id:
-		var dire := dire_straits()
+	var dire := mood != "fight" and dire_straits()
+	# Wolves' music won't do when a man steps in, or when it has turned into that kind of fight.
+	if _fight_id == "" or _fight_id == BeyondSongs.BOSS.id or (dire and not BeyondSongs.info(_fight_id).dire):
 		if _fight[dire] == "":
 			_read_ahead("fight")
 		_fight_id = _fight[dire]
@@ -336,6 +353,11 @@ func _foe_down() -> bool:
 
 func _hunters(p: Node3D) -> int:
 	var n := 0
+	for b in get_tree().get_nodes_in_group("players"):      # people out for your pack
+		var brain := b.get_node_or_null("NpcCombatBrain") if b != p else null
+		if brain and brain.get("target") == p and not Combat.is_dead(b) \
+				and (b as Node3D).global_position.distance_squared_to(p.global_position) < RIVAL_RANGE * RIVAL_RANGE:
+			n += 1
 	for m in get_tree().get_nodes_in_group("mobs"):
 		if m is Node3D and m.get("target") == p and not Combat.is_dead(m) \
 				and (m as Node3D).global_position.distance_squared_to(p.global_position) < HUNT_RANGE * HUNT_RANGE:
@@ -349,7 +371,7 @@ var _worth_msec := -100000
 
 ## What the bag and purse would fetch. Looked up every half minute, it hardly changes faster.
 func _pack_worth() -> int:
-	if Time.get_ticks_msec() - _worth_msec > 30000:
+	if Time.get_ticks_msec() - _worth_msec > (30000 if mood in ["wild", "hush"] or _worth_msec < 0 else 600000):
 		_worth_msec = Time.get_ticks_msec()
 		_worth = PlayerData.gold
 		for e: Variant in PlayerData.bag:
@@ -367,7 +389,7 @@ func heat() -> float:
 	var hurt := 1.0 - h.health / maxf(h.max_health, 1.0) if h else 0.0
 	var long := (Time.get_ticks_msec() - _fight_from) / 1000.0
 	return clampf((hurt - 0.25) / 0.45, 0.0, 1.0) * 0.7 + minf(maxi(_hunters(p) - 1, 0) * 0.18, 0.54) \
-			+ (0.35 if _grim_foe() else 0.0) + (0.15 if _pack_worth() >= RICH else 0.0) + clampf((long - 25.0) / 100.0, 0.0, 0.25)
+			+ (0.4 if _grim_foe() else 0.0) + (0.2 if _pack_worth() >= RICH else 0.0) + clampf((long - 25.0) / 100.0, 0.0, 0.25)
 
 
 ## Every frame of a fight, and cheap: a look at the clock. Layers come and go on barlines.
@@ -376,7 +398,8 @@ func _on_the_bar(delta: float) -> void:
 	var p := _players[_active]
 	if s.is_empty() or not p.playing:
 		return
-	var bar := int(p.get_playback_position() / _bar_of(track))
+	var at := p.get_playback_position() / _bar_of(track)
+	var bar := int(at) * 2 + int(fposmod(at, 1.0) >= float(s.get("split", 1.0)))
 	if bar != _bar_now:
 		_bar_now = bar
 		_boss_heard = boss_stage
@@ -418,7 +441,9 @@ func _end_fight(want: String) -> void:
 	var p := _players[_active]
 	var pos := p.get_playback_position()
 	var me := _local_player()
-	var won := me != null and not Combat.is_dead(me) and not _tried
+	# Only for a win: running away, or waiting until they lose interest, just fades.
+	var won := me != null and not Combat.is_dead(me) and not _tried and (_foe_down() or _duel_won)
+	_duel_won = false
 	var s := BeyondSongs.info(id)
 	var end: AudioStream = null
 	if won and not s.is_empty() and Time.get_ticks_msec() - _fight_from > MIN_ENDING * 1000 and _loaded([id + "_end"]):
@@ -658,10 +683,16 @@ func _stream(m: String) -> AudioStream:
 	return r
 
 
+var _found := {}      # name -> file: asked for several times a look, it never moves
+
+
 func _file_for(m: String) -> String:
+	if _found.has(m):
+		return _found[m]
 	for ext in ["ogg", "mp3", "wav"]:
 		var p := "%s%s.%s" % [FILE_DIR, m, ext]
 		if ResourceLoader.exists(p) or (ext == "ogg" and FileAccess.file_exists(p)):
+			_found[m] = p
 			return p
 	return ""
 
@@ -670,6 +701,8 @@ func _play(m: String, s: AudioStream) -> void:
 	var fade := SONG_FADE if m == "calm" and mood == "calm" else FADE
 	var back := m == "wild" or (m == "calm" and mood != "calm")   # pick up where it stopped
 	var from_mood := mood
+	if from_mood == "fight" and m == "danger":
+		_fight_ended = Time.get_ticks_msec()     # it may flare up again: then it goes on
 	mood = m
 	var old := _players[_active]
 	if old.playing and old.has_meta("track"):
@@ -685,7 +718,17 @@ func _play(m: String, s: AudioStream) -> void:
 	if m in ["fight", "boss"]:
 		from = _entrance(m)
 		_fight_from = Time.get_ticks_msec()
+		_duel_won = false
 		_bar_now = -1
+		if _sting.playing:
+			_sting.stop()          # it may be in another key
+		if (from > 0.0 or BeyondSongs.info(track).get("soft", false)) and _streams.has(track + "_blow"):
+			_blow.stream = _streams[track + "_blow"]
+			if "loop" in _blow.stream:
+				_blow.stream.loop = false
+			_blow.volume_db = _db(m) - 1.0
+			_blow.pitch_scale = pow(2.0, BeyondSongs.lift(track, int(roundf(from / _bar_of(track)))) / 12.0)
+			_blow.play()
 		_tried = preview != ""
 	_song_from = Time.get_ticks_msec() - int(from * 1000.0)
 	nu.play(from)
