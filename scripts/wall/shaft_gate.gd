@@ -481,14 +481,14 @@ func _forecourt(hw: float) -> void:
 		var rr := r * (0.9 + 0.12 * sin(a * 7.0 + gate_seed) + _rng.randf_range(-0.05, 0.05))
 		var p := Vector3(cos(a) * rr * 1.15, 0.06, cz + sin(a) * rr * 0.75)
 		if i > 0:
-			tm.tri(Vector3(0, 0.06, cz), prev, p, "g_rough")
+			tm.tri(Vector3(0, 0.06, cz), prev, p, "g_rough", [], [Vector3.UP, Vector3.UP, Vector3.UP])
 		prev = p
 	# What you stand on: where the land falls away under the stones, the court
 	# is a low mound with sloping sides you can walk up, not a picture to sink
 	# into. (Buried wherever the ground is level with it.)
 	_mound(r * 1.15, r * 0.75, cz)
 	# strip between the apron and the Wall
-	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough")
+	tm.quad(Vector3(-r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, cz), Vector3(r * 1.15, 0.06, 0.2), Vector3(-r * 1.15, 0.06, 0.2), "g_rough", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 	_lay_stones(r * 1.15 * 1.04, r * 0.75 * 1.04, cz)
 	# Inlaid medallion: the region's sign, worn by every boot that went through.
 	_disc(Vector3(0, 0.15, cz + 3.2), Vector3.UP, 2.45, "g_medal", 28)
