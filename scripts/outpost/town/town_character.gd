@@ -1120,12 +1120,13 @@ static func _bunk_sod(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_post(tm, Vector3(x0, 0, z), 2.75, 0.18, true)
 		_post(tm, Vector3(x1, 0, z), 2.75, 0.18, true)
 		tm.box(Vector3(c, 2.7, z), Vector3(w + 0.3, 0.16, 0.16), "timber", Vector3.ZERO, false)
-		_hammock(p, Vector3(x0 + sx * 0.1, 1.75, z - 0.1), Vector3(x1 - sx * 0.1, 1.75, z - 0.1), "cloth_stripe" if sx < 0 else "cloth_teal")
+		_hammock(p, Vector3(x0, 1.75, z), Vector3(x1, 1.75, z), 0.18, "cloth_stripe" if sx < 0 else "cloth_teal")
 	W.boots(p, Vector3(b.door_x + 2.6, 0, z - 0.5), 30)
 	W.lute(p, Vector3(b.door_x - 1.5, 0, b.hd + 0.35), 0)
 
 
-static func _hammock(p: TownMesh, a: Vector3, b: Vector3, mat: String) -> void:
+## Slung between two square posts (`thick`) standing at a and b, tied to them at that height.
+static func _hammock(p: TownMesh, a: Vector3, b: Vector3, thick: float, mat: String) -> void:
 	var n := 12
 	for i in n:
 		var ts := [float(i) / n, float(i + 1) / n]
@@ -1145,8 +1146,26 @@ static func _hammock(p: TownMesh, a: Vector3, b: Vector3, mat: String) -> void:
 			var up := Vector3(0, 1, -0.5 * (u0 + u1) * 0.5).normalized()
 			p.quad(v[0], v[1], v[2], v[3], mat, uv, [up, up, up, up])
 			p.quad(v[0], v[1], v[2], v[3], mat, uv, [-up, -up, -up, -up])
-	p.tube([a, a.lerp(b, 0.12) - Vector3(0, 0.22, 0)], [0.02, 0.02], "rope", 4)
-	p.tube([b, a.lerp(b, 0.88) - Vector3(0, 0.22, 0)], [0.02, 0.02], "rope", 4)
+	for e in 2:
+		var from := a if e == 0 else b
+		var to := b if e == 0 else a
+		var along := (to - from).normalized()
+		var side := along.cross(Vector3.UP)
+		# three turns round the post, then the end of them runs down to a ring of cord
+		var h := thick / 2.0 + 0.015
+		var pts := []
+		for k in 13:
+			var c: Array = [[1, 1], [-1, 1], [-1, -1], [1, -1]][k % 4]
+			pts.append(from + (along * float(c[0]) + side * float(c[1])) * h + Vector3(0, 0.05 - k * 0.009, 0))
+		var ring := from.lerp(to, 0.075) - Vector3(0, 0.15, 0)
+		pts.append(ring)
+		p.tube(pts, _even(14, 0.019), "rope", 5)
+		p.blob(ring, Vector3(0.032, 0.032, 0.032), "rope", 6, 4)
+		# from there a fan of cords to the hem of the cloth
+		var hem := from.lerp(to, 0.12) - Vector3(0, 0.25, 0)
+		for k in 5:
+			var u := k / 2.0 - 1.0
+			p.tube([ring, hem + Vector3(0, 0.066 * u * u, 0.12 * u) + along * 0.01], [0.008, 0.008], "rope", 3)
 
 
 static func _goat(tm: TownMesh, at: Vector3, yaw: float, _r: RandomNumberGenerator) -> void:
