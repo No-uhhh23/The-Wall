@@ -193,6 +193,8 @@ func _boulders() -> void:
 		# none may break through the turf up in the town, or sit in its falls
 		if y + s * 1.6 > t.arrival.y - 1.0 or absf(x - t.town_falls_x) < 8.0 + s * 1.5:
 			continue
+		if not (_clear(x - s * 1.5, y) and _clear(x + s * 1.5, y) and _clear(x, y + s * 1.3) and _clear(x, y - s * 1.5)):
+			continue   # none leaning into the road
 		var b := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
 		b = b.scaled(Vector3(s * rng.randf_range(0.8, 1.5), s, s))
 		xf[placed % 6].append(Transform3D(b, p + n * s * 0.25 + Vector3(0, s * 0.2, 0)))
@@ -292,7 +294,7 @@ func _cliff_plants() -> void:
 		if n.y < 0.3:
 			continue
 		var p := _face_point(x, y) + Vector3(0, -0.2, -0.3)
-		if trees < 46 and rng.randf() < 0.35:
+		if trees < 46 and rng.randf() < 0.35 and _clear(x, y + 4.0) and _clear(x, y + 9.0) and _clear(x - 3.0, y + 3.0) and _clear(x + 3.0, y + 3.0):
 			var s := rng.randf_range(0.55, 1.2)
 			var b := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * s)
 			pine_xf[trees % 3].append(Transform3D(b, p))
@@ -320,15 +322,17 @@ func _cliff_plants() -> void:
 func _tuft_mesh() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 7:
-		var a := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
-		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.12, 0.3)
-		var h := rng.randf_range(0.35, 0.6)
-		var side := Vector3(-sin(a), 0, cos(a)) * 0.05
-		var base := Vector3(cos(a), 0, sin(a)) * 0.06
-		st.add_vertex(base - side)
-		st.add_vertex(base + lean + Vector3(0, h, 0))
-		st.add_vertex(base + side)
+	for k in 13:
+		var a := TAU * k / 13.0 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var h := rng.randf_range(0.28, 0.6)
+		var reach := rng.randf_range(0.08, 0.26)
+		var side := Vector3(-sin(a), 0, cos(a)) * rng.randf_range(0.013, 0.02)
+		var base := out * rng.randf_range(0.02, 0.10)
+		var knee := base + out * reach * 0.35 + Vector3(0, h * 0.62, 0)
+		var tip := base + out * reach + Vector3(0, h * rng.randf_range(0.85, 1.0), 0)
+		for v: Vector3 in [base - side, knee - side * 0.8, base + side, base + side, knee - side * 0.8, knee + side * 0.8, knee - side * 0.8, tip, knee + side * 0.8]:
+			st.add_vertex(v)
 	st.generate_normals()
 	return st.commit()
 
@@ -368,9 +372,9 @@ func _path_greenery() -> void:
 			var x: float = t.lane_x(i, s)
 			var y: float = t.lane_y(i, s)
 			var z: float = t.cliff_z + t.lane_inner_d(i, s) + rng.randf_range(0.15, 0.7)
-			if t.lane_extra(i, s) > 0.8:
+			if (i > 0 and s < 12.0) or not t.crossing_at(i, s).is_empty() or not t.crossing_at(i, s - 0.8).is_empty() or not t.crossing_at(i, s + 0.8).is_empty():
 				continue
-			var sc := rng.randf_range(0.7, 1.5)
+			var sc := rng.randf_range(0.45, 0.95)
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(x, y, z)))
 			tuft_col.append(Color(0.45, 0.6, 0.28).lerp(Color(0.7, 0.72, 0.35), rng.randf()))
 			if rng.randf() < 0.3:
@@ -378,7 +382,7 @@ func _path_greenery() -> void:
 				flower_col.append(petals[rng.randi() % petals.size()])
 			# The odd tuft at the outer edge too, by the posts.
 			if rng.randf() < 0.25:
-				var zo: float = t.cliff_z + t.lane_inner_d(i, s) + t.lane_width + rng.randf_range(-0.2, 0.1)
+				var zo: float = t.cliff_z + t.lane_outer_d(i, s) - rng.randf_range(0.15, 0.4)
 				tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * 0.8), Vector3(x, y, zo)))
 				tuft_col.append(Color(0.5, 0.62, 0.3))
 	# Shelves on the cliff: grass and flower meadows in miniature.
@@ -403,7 +407,7 @@ func _path_greenery() -> void:
 		if rng.randf() < 0.35:
 			flowers.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.6), p))
 			flower_col.append(petals[rng.randi() % petals.size()])
-	var grass := ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "tip_height": 0.5, "canopy_center": Vector3(0, -2.0, 0), "sphere_normals": 0.6, "wind_strength": 0.18})
+	var grass := ArtStyle.foliage(Color(0.8, 0.85, 0.75), Color(1.08, 1.05, 0.85), {"use_vertex_color": true, "tip_height": 0.5, "canopy_center": Vector3(0, -2.0, 0), "sphere_normals": 0.6, "wind_strength": 0.18})
 	_multimesh(_tuft_mesh(), tufts, grass, "Grass", tuft_col, false)
 	var fl := ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "paint_strength": 0.05})
 	_multimesh(_flower_mesh(), flowers, fl, "Flowers", flower_col, false)

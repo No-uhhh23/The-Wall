@@ -14,6 +14,8 @@ const W := preload("res://scripts/outpost/town/town_wares.gd")
 const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
+const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
+const F := preload("res://scripts/outpost/town/town_furniture.gd")
 
 var b                       # the TownBuilding being dressed
 var tm: TownMesh
@@ -34,10 +36,11 @@ static func dress(building, kind: String, r: Rect2, fire_info: Dictionary) -> vo
 	d.rng.seed = int(building.spec.get("seed", hash(building.spec.name))) * 31 + 7
 	d.room = r
 	d.y = building.FLOOR_TOP
-	d.wx0 = -building.hw + building.T
-	d.wx1 = building.hw - building.T
-	d.wz0 = -building.hd + building.T
-	d.wz1 = building.hd - building.T
+	var skin: float = building.T + Fittings.LINING + 0.001      # to the plaster, not the wall behind it
+	d.wx0 = -building.hw + skin
+	d.wx1 = building.hw - skin
+	d.wz0 = -building.hd + skin
+	d.wz1 = building.hd - skin
 	d.fire = fire_info
 	if building.spec.get("round", false):
 		d._round(kind)
@@ -79,6 +82,8 @@ func wall_free(side: String, u: float, half: float) -> bool:
 				return false
 			if b.floors > 1 and b.spec.get("stairs", false) and not b.spec.get("stairs_side", false):
 				var sr: Dictionary = b._stair_rect()
+				if sr.has("foot"):
+					return false      # it takes that corner, and the wall beyond is a few hands wide
 				if u + half > sr.x0 - 0.3 and u - half < sr.x1 + 0.3:
 					return false
 		"front":
@@ -94,9 +99,11 @@ func wall_free(side: String, u: float, half: float) -> bool:
 					return false
 			if b.floors > 1 and b.spec.get("stairs", false) and b.spec.get("stairs_side", false) and side == "right":
 				return false   # the stair runs up this wall
-			if b.floors > 1 and b.spec.get("stairs", false) and not b.spec.get("stairs_side", false) and side == "left":
+			if b.floors > 1 and b.spec.get("stairs", false) and not b.spec.get("stairs_side", false):
 				var sr2: Dictionary = b._stair_rect()
-				if u - half < sr2.z1 + 0.3:
+				var foot: float = sr2.get("foot", -1.0)
+				var here := (side == "left") == (foot < 0.0)
+				if u - half < sr2.z1 + ((1.1 if sr2.has("foot") else 0.3) if here else 0.05):
 					return false
 	for e: Array in b.window_spots:
 		var p: Vector3 = e[0]
@@ -315,6 +322,7 @@ func _tavern(inn: bool) -> void:
 	if inn:
 		_last_hearth()
 		_inn_rooms()
+		tm = b.tm
 	else:
 		_the_ledge()
 
@@ -459,49 +467,16 @@ func _notice_board(p: Vector3, yaw: float) -> void:
 		W.wall_sheet(tm, p + off + Basis(Vector3.UP, deg_to_rad(yaw)) * Vector3(0, 0, 0.032), yaw + rng.randf_range(-4, 4), Vector2(0.32, 0.26), "parchment", true, rng)
 
 
-## The one room above a home with stairs: somebody sleeps, reads and mends here.
-## p: the floor's middle; hw, hd: inner half sizes; z0: where the stairwell ends.
-static func upstairs(building, p: Vector3, hw: float, hd: float, z0: float) -> void:
-	var t: TownMesh = building.tm
-	var r := RandomNumberGenerator.new()
-	r.seed = int(building.spec.get("seed", hash(building.spec.name))) * 17 + 3
-	W.boots(t, p + Vector3(hw - 1.75, 0, hd - 1.5), 180 + r.randf_range(-25, 25))
-	W.book_stack(t, p + Vector3(hw - 1.6, 0, hd - 0.35), r, 4)
-	# a writing table at the front, left of the bed, with a chair
-	var tx := -hw * 0.45
-	TownFurniture.table(t, p + Vector3(tx, 0, hd - 0.75), 0, Vector2(1.2, 0.7))
-	TownFurniture.chair(t, p + Vector3(tx, 0, hd - 1.5), 0)
-	W.open_book(t, p + Vector3(tx - 0.1, 0.785, hd - 0.75), 180, 0.9, "book_green")
-	W.candle(t, p + Vector3(tx + 0.45, 0.785, hd - 0.6), 0.18)
-	W.inkwell(t, p + Vector3(tx + 0.3, 0.785, hd - 0.85))
-	# one corner says who lives here
-	var c := p + Vector3(-hw + 0.75, 0, maxf(z0 + 0.6, -hd + 0.8))
-	match r.randi() % 4:
-		0:
-			W.spinning_wheel(t, c, 60)
-			W.basket(t, c + Vector3(0.75, 0, 0.2), "yarn", r, 1.2)
-		1:
-			W.backpack(t, c, 100, r)
-			W.bedroll(t, c + Vector3(0.1, 0.1, 0.6), 80)
-			W.rope_coil(t, c + Vector3(0.7, 0, 0.1), 0.18)
-		2:
-			W.lute(t, c, 60)
-			W.basket(t, c + Vector3(0.6, 0, 0.1), "scrolls", r, 1.2)
-		3:
-			W.sack(t, c, 20, "sackcloth", 1.0)
-			W.sack(t, c + Vector3(0.5, 0, 0.1), -30, "sackcloth", 0.85, true)
-			W.basket(t, c + Vector3(0.2, 0, 0.6), "apples", r, 1.2)
-	W.candle_stand(t, p + Vector3(hw - 0.35, 0, hd - 2.6), 1.2)
-
-
 ## The inn's upstairs rooms: a pack and boots by each bed, a candle lit.
 func _inn_rooms() -> void:
+	tm = b.upper      # drawn with the upper floors
 	var yy: float = b.h1 + 0.15
 	var ohw: float = b.hw + b.jetty
 	var ohd: float = b.hd + b.jetty
 	var sr: Dictionary = b._stair_rect()
 	var wall_z: float = sr.z1 + 1.3 + 0.1
 	var room_w: float = (ohw * 2.0 - 2.0 * b.T) / 3.0
+	b.UpperRooms.inn_landing(b, tm, yy, wall_z - 0.09, -ohw + b.T, room_w, ["", "Room 2", "Corner"], 0, rng)
 	for i in 3:
 		var x0: float = -ohw + b.T + i * room_w
 		var rz1: float = ohd - b.T
@@ -816,9 +791,18 @@ func _bakery() -> void:
 	W.sack(tm, op + Vector3(1.6, 0, 0.1), -40)
 	W.sack(tm, op + Vector3(1.25, 0, 0.55), 70, "sackcloth", 0.85)
 	_peel(op + Vector3(-0.6, 0, 1.25), 0)
+	for side: String in ["left", "right", "front"]:      # jam, honey, pickles
+		if side == ("right" if b.yard_side() > 0.0 else "left"):
+			continue      # the big oven's back comes through there
+		var free := wall_spots(side, r.position.y + 1.6, r.end.y - 0.9, 0.3, 0.8, 1) if side != "front" else wall_spots(side, wx0 + 1.0, wx1 - 1.0, 0.3, 0.8, 1)
+		if not free.is_empty():
+			var at: Array = wall_at(side, free[0], 0.0)
+			F.shelf(tm, at[0], at[1], 1.6, "jars", rng)
+			break
 	# kneading: dough and a rolling pin on the little front table if there is one, else on the sacks
-	for u in wall_spots("left", r.get_center().y - 0.4, r.end.y - 0.8, 0.35, 0.12, 3):
-		var at: Array = wall_at("left", u, 1.85)
+	var by_oven := "right" if b.yard_side() < 0.0 else "left"
+	for u in wall_spots(by_oven, r.get_center().y - 0.4, r.end.y - 0.8, 0.35, 0.12, 3):
+		var at: Array = wall_at(by_oven, u, 1.85)
 		W.pan(tm, at[0], at[1], 0.12)
 
 
