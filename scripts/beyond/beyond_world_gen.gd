@@ -22,7 +22,7 @@ extends RefCounted
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const VERSION := 18
+const VERSION := 19
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
 const SPACING := 4.0                     # metres between samples
@@ -384,7 +384,10 @@ static func _carve_row(row: PackedFloat32Array, x0: float, z: float, sp: float, 
 		var d := maxf(sqrt(closest[xi]) - PASS_BED, 0.0)
 		var bank := 0.55 * d + 0.03 * d * d
 		var floor_h := level[xi] / sum[xi]
-		row[xi] = clampf(row[xi], floor_h - bank, floor_h + bank)
+		var was := row[xi]
+		row[xi] = clampf(was, floor_h - bank, floor_h + bank)
+		if sp > SPACING and was < -1.5 and floor_h < 3.0 and row[xi] > was:
+			row[xi] = lerpf(row[xi], was, smoothstep(-1.5, -5.0, was))      # you swim the round lakes: no causeway through them
 	return row
 
 

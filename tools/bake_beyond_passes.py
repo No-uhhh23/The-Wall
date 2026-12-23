@@ -61,6 +61,11 @@ def world(godot, raw):
     return h, {**p["arrivals"], **p["sites"]}, list(p["arrivals"])
 
 
+OUTSIDE = np.ones((ROWS, SIZE), bool)      # of the two squares
+_i, _j = int((-HALF - WX) / SPACING), int((-NORTH - WZ) / SPACING)
+OUTSIDE[_j:_j + int((NORTH + HALF) / SPACING) + 1, _i:_i + int(HALF * 2 / SPACING) + 1] = False
+
+
 def carve(h, lines):
     """Same as BeyondWorldGen.carved."""
     close = np.full(h.shape, np.inf); wsum = np.zeros(h.shape); lev = np.zeros(h.shape)
@@ -81,7 +86,10 @@ def carve(h, lines):
     bank = 0.55 * d + 0.03 * d * d
     f = lev[hit] / wsum[hit]
     out = h.astype(np.float64).copy()
-    out[hit] = np.clip(out[hit], f - bank, f + bank)
+    was = out[hit]; new = np.clip(was, f - bank, f + bank)
+    t = np.clip((-1.5 - was) / 3.5, 0, 1); t = t * t * (3 - 2 * t)      # the round lakes are swum: no causeways
+    new = np.where(OUTSIDE[hit] & (f < 3) & (new > was), new + (was - new) * t, new)
+    out[hit] = new
     return as_drawn(out)
 
 
