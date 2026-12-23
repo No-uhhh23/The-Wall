@@ -53,6 +53,7 @@ static func shape_for(it: Dictionary) -> String:
 	match it.get("kind", ""):
 		"relic": return "gem"
 		"consumable": return "flask"
+		"ammo": return "bow"
 		"map": return "scroll"
 		"loot": return "pouch"
 		"outfit": return "harness" if String(it.get("id", "")).contains("arms") else "pack"

@@ -500,10 +500,10 @@ static func take_all_loot(node: Node) -> Dictionary:
 	if is_local_player(node):
 		# The bag and purse from the menus (PlayerData). Worn gear stays on you.
 		var out := {"items": [], "gold": PlayerData.gold}
-		var kept: Array = []   # quest items (main questline) never drop
+		var kept: Array = []   # quest items (main questline) and arrows never drop
 		for e in PlayerData.bag:
 			var it := PlayerData.item(e.id)
-			if it.get("kind", "") == "quest":
+			if it.get("kind", "") in ["quest", "ammo"]:
 				kept.append(e)
 				continue
 			out.items.append({"id": e.id, "count": e.get("count", 1), "name": it.get("name", str(e.id)), "value": it.get("value", 0)})

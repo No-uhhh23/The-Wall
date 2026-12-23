@@ -234,6 +234,8 @@ func _act(whole_stack := false) -> void:
 			if whole_stack:
 				n = _stack_count("wares", _sel.index)
 				n = mini(n, PlayerData.gold / maxi(ShopCatalog.buy_price(it), 1))
+				if it.kind == "ammo":
+					n = mini(n, ShopCatalog.ARROW_BUNDLE)
 				n = maxi(n, 1)
 			err = ShopCatalog.buy(shop, _sel.id, n)
 			if err == "":
@@ -634,6 +636,9 @@ func _show_detail() -> void:
 			buy.pressed.connect(func(): _act(false))
 			actions.add_child(buy)
 			var afford := mini(count, PlayerData.gold / maxi(price, 1))
+			if it.kind == "ammo":
+				afford = mini(afford, ShopCatalog.ARROW_BUNDLE)
+				actions.add_child(UiTheme.label("You have %d." % PlayerData.count_of(it.id), "Muted", true))
 			if count > 1 and afford > 1:
 				var all := UiTheme.button("BUY %d  ·  %d GOLD" % [afford, afford * price], "GhostButton")
 				all.pressed.connect(func(): _act(true))
