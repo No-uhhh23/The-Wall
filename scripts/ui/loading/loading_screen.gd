@@ -112,7 +112,7 @@ static var _pieces := {}   # path -> how many pieces its last build had, for the
 var _t_phase := 0
 var _prepared := ""        # the vignette picked ahead for the next trip; its painting is read in the background
 var _prepared_tex: Texture2D
-var _prep_job := -1
+var _preparing := false
 var _warm_vp: SubViewport  # the curtain drawn once off screen on the title, so its first real frame is not its first ever
 const PAINT_WAIT := 1.5    # seconds the old scene keeps going while the painting is read, at the most
 
@@ -165,9 +165,6 @@ func _exit_tree() -> void:
 		_toys.wait_to_finish()
 	if _warm:
 		_warm.wait_to_finish()
-	if _prep_job >= 0:
-		WorkerThreadPool.wait_for_task_completion(_prep_job)
-		_prep_job = -1
 
 
 static func _shader_paths(dir := "res://") -> Array:
@@ -201,11 +198,8 @@ func _warm_shaders() -> void:
 ## Picks the next trip's vignette now and reads its painting in the background,
 ## so the curtain can open at once, whole, the next time it is asked for.
 func _prepare_next() -> void:
-	if _prep_job >= 0:
-		if not WorkerThreadPool.is_task_completed(_prep_job):
-			return
-		WorkerThreadPool.wait_for_task_completion(_prep_job)
-		_prep_job = -1
+	if _preparing:
+		return
 	var pool := VIGNETTES.filter(func(n: String) -> bool: return not _last.has(n) and n != _prepared)
 	if pool.is_empty():
 		return
@@ -214,7 +208,15 @@ func _prepare_next() -> void:
 	var art := "res://art/loading/%s.jpg" % _prepared
 	if not ResourceLoader.exists(art):
 		return
-	_prep_job = WorkerThreadPool.add_task(func() -> void: _prepared_tex = load(art), false, "loading: next painting")
+	# Asked of the engine, not loaded in a job of our own: closing the game while
+	# such a job ran crashed it (the engine clears up its own loads).
+	if ResourceLoader.load_threaded_request(art) != OK:
+		return
+	_preparing = true
+	while ResourceLoader.load_threaded_get_status(art) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		await get_tree().process_frame
+	_prepared_tex = ResourceLoader.load_threaded_get(art) as Texture2D   # always taken, or it stays queued
+	_preparing = false
 
 
 ## Draws a whole curtain once, off screen, a moment after the game starts: the
