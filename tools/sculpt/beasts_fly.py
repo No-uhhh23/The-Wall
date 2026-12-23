@@ -1,6 +1,7 @@
 """Flying monsters: moths, birds, a bat, wisps. Origin at the middle of the body."""
 from beast import *
 L = Loft
+lerp = lambda a, b, t: a * (1 - t) + b * t
 
 
 class Fly(Beast):
@@ -146,28 +147,44 @@ def prism_wisp(d):
 
 
 def cinder_wraith(d):
-    s = Fly("cinder_wraith", d); r = s.rng; g, sk = s.c["glow"], s.c["skin"]; s.meta["mouth_on"] = "head"; S = s.span; ch = V3(.10, .075, .07); s.use(ch, STONE, .9); s.ball((0, .02, 0), (.13, .16, .11), "body", (1, 1, 1), surf="glow", seg=12, rings=8)
-    for i in range(5):                                                           # burnt ribs round the ember
-        y = .16 - .085 * i; w = .21 - .02 * abs(i - 1); s.add("body", L([(.0, y + .02, -.13, .035, .025, .025), (w * .8, y + .03, -.07, .026, .024, .024), (w, y, .05, .022, .022, .022), (w * .55, y - .04, .16, .016, .018, .018)]), .012)
-    s.add("body", L([(0, .30, -.10, .05, .05, .05), (0, .05, -.15, .042, .045, .045), (0, -.22, -.11, .03, .035, .035), (0, -.40, -.05, .008, .012, .012)]), .02); s.add("body", L([(.05, .235, -.02, .05, .045, .045), (.20, .235, -.03, .065, .06, .06), (.29, .17, -.02, .045, .05, .05)]), .025)
-    h = V3(0, .36, .05); s.pivot("head", "body", h); s.use(ch, STONE, .5); s.add("head", L([(0, h[1] - .05, -.06, .07, .07, .06), (0, h[1] + .05, .0, .125, .115, .10), (0, h[1] + .01, .11, .10, .10, .07), (0, h[1] - .05, .16, .065, .05, .06)]), .02); s.pivot("jaw", "head", h + [0, -.06, .02]); s.add("jaw", L([(0, h[1] - .115, .02, .07, .022, .025), (0, h[1] - .15, .13, .045, .018, .022)]), .012); s.use((.04, .02, .02), SKIN, 0); s.add("head", L([(.03, h[1] + .02, .19, .02, .02, .025), (.085, h[1] + .045, .15, .025, .018, .025)]), .006, cut=True); s.eye(h + [.055, .03, .115], .030, (.4, .1, 1), pupil=None); s.at_mouth = h + [0, -.08, .2]
-    for x in range(4): s.spike(h + [.012 + .017 * x, -.085, .165 - .012 * x], (0, -1, .1), .008, .04, "head", (.55, .42, .32), mirror=True); s.spike(h + [.012 + .014 * x, -.135, .13 - .012 * x], (0, 1, .1), .007, .03, "jaw", (.55, .42, .32), mirror=True)
-    s.tube([tuple(h + [.09, .09, 0]) + (.038,), tuple(h + [.20, .17, -.05]) + (.030,), tuple(h + [.24, .33, -.02]) + (.018,), tuple(h + [.18, .46, .06]) + (.001,)], "head", (.12, .09, .08), g, STONE, sides=8, n=14, ridge=.12, mirror=True, crack=.6)
-    a = V3(.30, .17, -.02); e = a + [.12, -.17, .02]; w = e + [-.02, -.10, .19]; s.use(ch, STONE, .9)       # thin arms, long burning claws
+    """A burnt robe still standing as if someone were in it. There is only the fire that ate them, and it is nearly out."""
+    s = Fly("cinder_wraith", d); r = s.rng; g, sk = s.c["glow"], s.c["skin"]; s.meta["mouth_on"] = "head"; S = s.span; ash = V3(.42, .39, .37); char = V3(.07, .055, .05); s.use(char, STONE, .8)
+    s.add("body", Ball((0, .02, -.02), (.05, .07, .05)), .02); h = V3(0, .36, .05); s.pivot("head", "body", h); s.add("head", Ball(h + [0, .06, -.11], (.03, .03, .02)), .01); s.pivot("jaw", "head", h + [0, -.06, .02]); s.at_mouth = h + [0, -.08, .2]
+    def burnt(w, v): return mix(mix(sk, ash, ss(.50, .95, v) * w), g, ss(.93, 1., v) * .9)
+    G, C = [], []                                                             # the hood, open in front, and nothing in it
+    prof = ((-.14, .235, .0, .55), (-.05, .205, .0, .62), (.05, .185, .01, .60), (.14, .165, .01, .52), (.22, .115, -.02, .40), (.265, .045, -.06, .20))
+    for y, w, z, op in prof: G.append([h + V3(np.sin(a) * w, y + .03 * np.cos(a), np.cos(a) * w * 1.08 + z + (.03 if abs(a - op) < .01 or abs(a - 6.2832 + op) < .01 else 0)) for a in np.linspace(op, 6.2832 - op, 21)]); C += [mix(sk * r.uniform(.8, 1.2), ash, .25 * r.random()) for _ in range(21)]
+    s.shell(G[::-1], "head", sk, SKIN, edge=ash, thick=.012, C=np.clip(C[::-1], 0, 1), inner=.25); s.tube([tuple(h + V3(0, .245, -.06)) + (.055,), tuple(h + V3(.01, .28, -.15)) + (.035,), tuple(h + V3(.04, .22, -.25)) + (.004,)], "head", sk, ash, SKIN, sides=7, n=7)
+    s.eye(h + [.050, .055, .10], .024, (.3, .1, 1), pupil=None)
+    for i in range(16): p = h + V3(r.normal() * .055, r.uniform(-.13, .13), r.uniform(-.06, .07)); s.ball(p, r.uniform(.004, .010), "head", (1, 1, 1), surf="glow", seg=5, rings=4)          # sparks where a face was
+    for i in range(18): p = V3(r.normal() * .07, r.uniform(-.25, .22), r.normal() * .05 + .02); s.ball(p, r.uniform(.006, .014), "body", (1, 1, 1), surf="glow", seg=5, rings=4)
+    a = V3(.25, .15, -.02); e = a + [.13, -.17, .02]; w = e + [-.02, -.10, .19]
     for sd, sg in (("l", -1), ("r", 1)): M = V3(sg, 1, 1); s.pivot("claw_" + sd, "body", a * M); s.pivot("pincer_" + sd, "claw_" + sd, e * M)
-    s.add("claw_*", L([tuple(a) + (.04,) * 3, tuple(e) + (.028,) * 3]), .015); s.add("pincer_*", L([tuple(e) + (.030,) * 3, tuple((e + w) / 2) + (.030,) * 3, tuple(w) + (.028,) * 3, tuple(w + [0, -.02, .05]) + (.036, .02, .02)]), .012)
-    for k in range(4): x = (k - 1.5) * .022; s.tube([tuple(w + [x, -.02, .07]) + (.012,), tuple(w + [x * 2.2, .0, .14]) + (.011,), tuple(w + [x * 2.8, -.08, .22]) + (.001,)], "pincer_*", (.12, .09, .08), g, STONE, sides=5, n=7, mirror=True)
+    s.use(char, STONE, .9); s.add("claw_*", L([tuple(a) + (.030,) * 3, tuple(e) + (.022,) * 3]), .015); s.add("pincer_*", L([tuple(e) + (.022,) * 3, tuple(w) + (.020,) * 3, tuple(w + [0, -.02, .05]) + (.030, .016, .016)]), .012)
+    for k in range(4): x = (k - 1.5) * .020; s.tube([tuple(w + [x, -.02, .07]) + (.010,), tuple(w + [x * 2.2, .0, .14]) + (.009,), tuple(w + [x * 2.8, -.09, .23]) + (.001,)], "pincer_*", char, g, STONE, sides=5, n=7, mirror=True, crack=.8)
+    for M in (V3(1, 1, 1), V3(-1, 1, 1)):                                      # wide sleeves hanging open from the wrist
+        sd = "r" if M[0] > 0 else "l"
+        for (p0, p1, R0, R1, bn) in ((a + V3(-.06, .03, 0), e, .085, .080, "claw_"), (e, w + V3(0, 0, -.02), .080, .115, "pincer_")):
+            u = unit(p1 - p0); x = unit(np.cross(u, [0, 1, 0])); y = np.cross(x, u); drop = (0, .10) if bn == "pincer_" else (0, 0); rows, CC = [], []
+            for q in np.linspace(-.12, 1.02, 6):
+                for t in np.linspace(0, 6.2832, 13): o = x * np.cos(t) + y * np.sin(t); R_ = lerp(R0, R1, q); rows.append((lerp(p0, p1, q) + o * R_ + V3(0, -max(-np.sin(t), 0) * lerp(drop[0], drop[1], max(q, 0)) * 1.6, 0)) * M); CC.append(burnt(1, q if bn == "pincer_" else .3) * r.uniform(.8, 1.15))
+            s.sheet(np.array(rows).reshape(6, 13, 3), bn + sd, sk, cols=np.clip(CC, 0, 1))
     par = "body"; y0 = -.05
     for i in range(3): s.pivot("tail%d" % i, par, (0, y0 - .02 - .26 * i, -.05 - .05 * i)); par = "tail%d" % i
-    for k in range(13):                                                          # a shroud in burning tatters
-        a = 6.283 * k / 13 + .2; o = V3(np.sin(a), 0, np.cos(a) * .75); ln = r.uniform(.62, .98); wd = r.uniform(.055, .085); t = V3(np.cos(a), 0, -np.sin(a) * .75); G, C = [], []
-        for u in np.linspace(0, 1, 8): c0 = V3(0, .16 - ln * u, -.03 - .12 * u * u) + o * (.23 + .10 * np.sin(u * 2.3)) + V3(0, 0, .02 * np.sin(u * 9 + k)); G.append([c0 + t * wd * v * (1.15 - .8 * u ** 2) for v in (-1, 0, 1)]); C += [mix(mix(sk, (.05, .04, .04), .5), g, ss(.72, 1, u) * (.55 if v else .9)) for v in (1, 0, 1)]
-        B = lambda i, ln=ln: (lambda y: {"body": max(0., 1 - y * 4)} | ({"tail0": min(y * 4, 1) * max(0, min(1, 2 - y * 4))} if y < .5 else {}) | ({"tail1": max(0, 1 - abs(y - .55) * 4)}) | ({"tail2": max(0, min(1, (y - .5) * 4))}))((i // 3) / 7 * ln)
-        s.sheet(np.array(G), lambda i, B=B: {k_: v for k_, v in B(i).items() if v > .01} or {"body": 1}, sk, cols=np.array(C))
+    for lay, (n_, top, R0, R1, l0, l1) in enumerate(((11, .10, .16, .27, .78, 1.02), (10, .22, .20, .30, .55, .86), (9, .27, .17, .33, .26, .46))):          # skirts of it, then a mantle, each hem burning back
+        for k in range(n_):
+            a_ = 6.283 * (k + .5 * (lay % 2)) / n_ + .2
+            if lay == 2 and abs(np.sin(a_)) > .95: continue
+            o = V3(np.sin(a_), 0, np.cos(a_) * .80); ln = r.uniform(l0, l1); wd = 3.6 * lerp(R0, R1, .5) / n_; tt = V3(np.cos(a_), 0, -np.sin(a_) * .80); G, C = [], []; bite = r.uniform(0, .5, 5); ph = r.uniform(0, 6)
+            for u in np.linspace(0, 1, 9):
+                for q, v in enumerate(np.linspace(-1, 1, 5)): uu = min(u, 1 - bite[q] * ss(.5, 1, u) * .5); c0 = V3(0, top - ln * uu, -.03 - .16 * uu * uu) + o * (lerp(R0, R1, uu ** .7) + .018 * np.sin(v * 3 + uu * 5 + ph)); G.append(c0 + tt * wd * v * (1.1 - .45 * uu ** 2)); C.append(burnt(.9, u) * r.uniform(.82, 1.15))
+            B = lambda i, ln=ln, top=top: (lambda y: {"body": max(0., 1 - y * 4)} | ({"tail0": min(y * 4, 1) * max(0, min(1, 2 - y * 4))} if y < .5 else {}) | ({"tail1": max(0, 1 - abs(y - .55) * 4)}) | ({"tail2": max(0, min(1, (y - .5) * 4))}))(max((i // 5) / 8 * ln - top + .10, 0))
+            s.sheet(np.array(G).reshape(9, 5, 3), lambda i, B=B: {k_: v for k_, v in B(i).items() if v > .01} or {"body": 1}, sk, cols=np.clip(C, 0, 1))
+    s.tube([tuple(V3(np.sin(t) * .205, -.04 + .012 * np.sin(t * 3), np.cos(t) * .17)) + (.014,) for t in np.linspace(0, 6.283, 13)], "body", (.30, .22, .13), (.20, .14, .09), SKIN, sides=6, n=24, ridge=.2)          # its rope belt has outlasted it
     s.pivot("orbit", "body", (0, 0, 0)); s.pivot("orbit2", "body", (0, 0, 0))
-    for k in range(7): a = 6.283 * k / 7; o = V3(np.cos(a), 0, np.sin(a)) * S * .80 + V3(0, .12 * np.sin(k * 2.1), 0); q = r.uniform(.035, .06); s.crystal(o, r.normal(size=3), q, q * 2.4, "orbit", (.16, .11, .10), (.55, .20, .06), surf="extra", crack=.95); 
-    for k in range(8): a = 6.283 * k / 8; s.ball(V3(np.cos(a), np.sin(a) * .5, np.sin(a) * .85) * S * .56, r.uniform(.010, .020), "orbit2", (1, 1, 1), surf="glow", seg=6, rings=4)
-    s.go(.0095, 4200, ext=(.52, -.46, .62, -.30, .40)); return s
+    for k in range(9): a = 6.283 * k / 9; o = V3(np.cos(a), 0, np.sin(a)) * S * r.uniform(.45, .8) + V3(0, r.uniform(-.35, .3), 0); q = r.uniform(.020, .040); s.leaf(o, r.normal(size=3), r.normal(size=3), q * 2.6, q * 2, "orbit", mix(sk, ash, r.random()))          # flakes of itself
+    for k in range(9): a = 6.283 * k / 9; s.ball(V3(np.cos(a), np.sin(a) * .7, np.sin(a) * .85) * S * .50, r.uniform(.006, .012), "orbit2", (1, 1, 1), surf="glow", seg=5, rings=4)
+    s.go(.0095, 1800, ext=(.52, -.20, .62, -.30, .40)); return s
 
 
 RECIPES = {f.__name__: f for f in (frostwisp, glassmoth, sunscar_vulture, crag_gryphon, duskwing_bat, prism_wisp, cinder_wraith)}
