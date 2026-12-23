@@ -24,6 +24,7 @@ func _run() -> void:
 			DirAccess.make_dir_recursive_absolute(shots)
 		elif not a.begins_with("--"):
 			only.append_array(a.split(","))
+	RenderingServer.render_loop_enabled = false   # drawn only for a picture
 	await process_frame
 	SaveGame.intro_done = true
 	var main: Node = load("res://scenes/main.tscn").instantiate()
@@ -180,8 +181,11 @@ func _shot(nm: String, of: Node3D) -> void:
 	cam.global_position = at + way.normalized() * 2.3 + Vector3(0, 0.5, 0)
 	cam.look_at(at)
 	cam.fov = 60
+	cam.near = 0.05
+	cam.far = 14.0
 	cam.make_current()
-	for i in 4:
+	for i in 3:
 		await process_frame
+		RenderingServer.force_draw(false)
 	root.get_texture().get_image().save_jpg("%s/%s.jpg" % [shots, nm], 0.9)
 	cam.queue_free()
