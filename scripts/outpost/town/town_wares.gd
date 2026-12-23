@@ -336,7 +336,10 @@ static func cheese(tm: TownMesh, p: Vector3, r := 0.16, cut := false) -> void:
 		if cut:
 			for a: float in [0.0, gone]:
 				var d := Vector3(cos(a), 0, sin(a))
-				t.quad(Vector3.ZERO, d * 0.158, d * 0.158 + Vector3(0, 0.077, 0), Vector3(0, 0.079, 0), "cheese")
+				var face := [Vector3.ZERO, d * 0.158, d * 0.158 + Vector3(0, 0.077, 0), Vector3(0, 0.079, 0)]
+				if a > 0.0:
+					face.reverse()
+				t.quad(face[0], face[1], face[2], face[3], "cheese")
 			var w := PackedVector2Array([Vector2(0.03, 0.0)])      # the wedge, left on the board
 			for k in 5:
 				var a := lerpf(-0.32, 0.32, k / 4.0)
@@ -348,7 +351,7 @@ static func cheese(tm: TownMesh, p: Vector3, r := 0.16, cut := false) -> void:
 				var a1 := lerpf(-0.32, 0.32, (k + 1) / 4.0)
 				var d0 := Vector3(0.03 + cos(a0) * 0.152, 0, sin(a0) * 0.152)
 				var d1 := Vector3(0.03 + cos(a1) * 0.152, 0, sin(a1) * 0.152)
-				t.quad(d0, d1, d1 + Vector3(0, 0.074, 0), d0 + Vector3(0, 0.074, 0), "crust")
+				t.quad(d1, d0, d0 + Vector3(0, 0.074, 0), d1 + Vector3(0, 0.074, 0), "crust")
 			t.pop()
 			# the knife that did it
 			t.tube([Vector3(0.02, 0.09, 0.02), Vector3(-0.075, 0.09, 0.075)], [0.009, 0.0075], "wood_dark", 6)
@@ -542,8 +545,8 @@ static func basket(tm: TownMesh, p: Vector3, contents: String, rng: RandomNumber
 			return Vector3(cos(a) * q[1] * long, q[0] + 0.012 * v * cos(a * 2.0), sin(a) * q[1] / sqrt(long)))
 		J.sheet(t, 12, 2, "wicker", Vector3.UP, Vector2(1.0, 0.18), func(u: float, v: float) -> Vector3:
 			var a := -u * TAU
-			var r := lerpf(0.186, 0.0, v)
-			return Vector3(cos(a) * r * long, lerpf(0.135, 0.075, minf(v * 2.0, 1.0)), sin(a) * r / sqrt(long)))
+			var r := lerpf(0.195, 0.0, v)
+			return Vector3(cos(a) * r * long, lerpf(0.147, 0.075, minf(v * 2.0, 1.0)), sin(a) * r / sqrt(long)))
 		for strand in 2:      # the rim: two canes wound round each other
 			var line := []
 			for k in 41:
@@ -639,13 +642,13 @@ static func _lump(tm: TownMesh, p: Vector3, r: float, turn: float, kind: int, ma
 			for i in 7:
 				var i2 := (i + 1) % 7
 				if j % 2 == 0:
-					t.tri(pts[j][i], pts[j][i2], pts[j + 1][i], mat)
-					t.tri(pts[j][i2], pts[j + 1][i2], pts[j + 1][i], mat)
+					t.tri(pts[j][i2], pts[j][i], pts[j + 1][i], mat)
+					t.tri(pts[j + 1][i2], pts[j][i2], pts[j + 1][i], mat)
 				else:
-					t.tri(pts[j][i], pts[j][i2], pts[j + 1][i2], mat)
-					t.tri(pts[j][i], pts[j + 1][i2], pts[j + 1][i], mat)
+					t.tri(pts[j][i2], pts[j][i], pts[j + 1][i2], mat)
+					t.tri(pts[j + 1][i2], pts[j][i], pts[j + 1][i], mat)
 		for i in 7:
-			t.tri(pts[4][i], pts[4][(i + 1) % 7], Vector3(0, 0.74, 0), mat)
+			t.tri(pts[4][(i + 1) % 7], pts[4][i], Vector3(0, 0.74, 0), mat)
 			t.tri(pts[0][i], pts[0][(i + 1) % 7], Vector3(0, -0.74, 0), mat))
 
 
@@ -964,6 +967,14 @@ static func book(tm: TownMesh, p: Vector3, yaw: float, mat: String, size := Vect
 		J.sheet(t, 6, 1, mat, Vector3.LEFT, Vector2(0.06, 0.24), func(u: float, v: float) -> Vector3:
 			var a := lerpf(-PI / 2, PI / 2, u)
 			return Vector3(-hx + 0.004 - cos(a) * 0.012, hy * 0.5 + sin(a) * hy * 0.5, lerpf(hz, -hz, v)))
+		for sz: float in [-1.0, 1.0]:      # the leaves sewn into the spine, seen from head and tail
+			for i in 6:
+				var a0 := lerpf(-PI / 2, PI / 2, i / 6.0)
+				var a1 := lerpf(-PI / 2, PI / 2, (i + 1) / 6.0)
+				var z := sz * (hz - 0.006)
+				t.tri(Vector3(-hx + 0.005, hy * 0.5, z), Vector3(-hx + 0.004 - cos(a0) * 0.012, hy * 0.5 + sin(a0) * hy * 0.5, z),
+					Vector3(-hx + 0.004 - cos(a1) * 0.012, hy * 0.5 + sin(a1) * hy * 0.5, z), "parchment", [Vector2(0.1, 0), Vector2(0, 0), Vector2(0, 0.02)],
+					[Vector3(0, 0, sz), Vector3(0, 0, sz), Vector3(0, 0, sz)])
 		for k in 4:      # raised bands
 			var z := lerpf(-0.08, 0.08, k / 3.0)
 			var line := []
@@ -1305,7 +1316,10 @@ static func axe(tm: TownMesh, p: Vector3, yaw: float, rot := Vector3.ZERO, lengt
 				var b := Vector3(line[i + 1].x, line[i + 1].y, 0)
 				var ta := Vector3(0, 0, thick[i] * 0.75)
 				var tb := Vector3(0, 0, thick[i + 1] * 0.75)
-				t.quad(a - ta, b - tb, b + tb, a + ta, "steel")
+				if line == top:      # the upper edge faces up, the lower one down
+					t.quad(a + ta, b + tb, b - tb, a - ta, "steel")
+				else:
+					t.quad(a - ta, b - tb, b + tb, a + ta, "steel")
 		t.box(Vector3(-0.045, 0, 0), Vector3(0.008, 0.056, 0.032), "iron", Vector3.ZERO, false)
 		t.box(Vector3(0, 0.06, 0), Vector3(0.028, 0.012, 0.006), "wood_dark", Vector3(0, 0, 4), false))
 	tm.pop()
@@ -1462,6 +1476,12 @@ static func heater_shield(tm: TownMesh, p: Vector3, yaw: float, paint: String, s
 				for e: Vector3 in q:
 					nr.append(Vector3(e.x * 1.5, 0, 1).normalized())
 				t.quad(q[0], q[1], q[2], q[3], field[1] if inside.call(Vector2(c.x, c.y)) else field[0], [], nr)
+		for i in 8:      # its bare wooden back
+			for j in 10:
+				var q := []
+				for e: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+					q.append((at.call(e.x / 8.0, e.y / 10.0) as Vector3) - Vector3(0, 0, 0.012))
+				t.quad(q[0], q[1], q[2], q[3], "wood_dark", q.map(func(v: Vector3) -> Vector2: return Vector2(J.SOLID + v.y, v.x)), [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
 		var rim := []
 		for k in 13:
 			rim.append(at.call(k / 12.0, 1.0))
@@ -1612,7 +1632,7 @@ static func bellows(tm: TownMesh, p: Vector3, yaw: float) -> void:
 		J.beam(t, Vector3(0, 0.03, -0.16), Vector3(0, 0.055, -0.42), 0.03, 0.026, "wood", 4)
 		t.pop()
 		J.beam(t, Vector3(0, 0.012, -0.2), Vector3(0, 0.012, -0.42), 0.034, 0.024, "wood", 5)
-		J.sheet(t, 34, 8, "leather", Vector3.LEFT, Vector2(1.0, 0.2), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 34, 8, "leather", Vector3.BACK, Vector2(1.0, 0.2), func(u: float, v: float) -> Vector3:
 			var i := u * 2.0
 			var z := lerpf(-0.24, 0.24, i) if i <= 1.0 else lerpf(0.24, -0.24, i - 1.0)
 			var sx := 1.0 if i <= 1.0 else -1.0
@@ -1979,7 +1999,7 @@ static func rough_ore(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, mat 
 			for i in 5:
 				var a0 := TAU * i / 5.0
 				var a1 := TAU * (i + 1) / 5.0
-				t.tri(c + (side * cos(a0) + fore * sin(a0)) * r, tip, c + (side * cos(a1) + fore * sin(a1)) * r, stone))
+				t.tri(c + (side * cos(a1) + fore * sin(a1)) * r, tip, c + (side * cos(a0) + fore * sin(a0)) * r, stone))
 
 
 static func skull(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:

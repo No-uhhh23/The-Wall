@@ -687,7 +687,7 @@ func kept_glow() -> void:
 		var glass := func(u: float, r: float) -> Vector2: return Vector2(sin(PI * u) * r * (1.0 + 0.12 * sin(PI * u)), cos(PI * u) * r * 1.12 - 0.6)
 		surf(K(Color("#2f7a68"), "gem"), 14, 28, func(u: float, v: float) -> Vector3:
 			var q: Vector2 = glass.call(u, 3.7)
-			return Vector3(sin(TAU * v) * q.x, q.y, cos(TAU * v) * q.x), 0.8)
+			return Vector3(sin(TAU * v) * q.x, q.y, cos(TAU * v) * q.x), 0.8, {"wrap": true})
 		# What was kept: a small bright thing, curled up asleep.
 		var pts := []
 		for i in 12:
@@ -1268,7 +1268,7 @@ func plate_vane(key: String, o: Vector3, side: Vector3) -> void:
 		surf(key, 8, 3, func(u: float, v: float) -> Vector3:
 			var wide := 1.7 * pow(1.0 - u, 0.5) * minf(1.0, 0.55 + u * 4.0)
 			return UP * lerpf(-10.4, -4.8, u) + o * (0.3 + wide * v) + side * s * 0.07 * (1.0 - v),
-			func(u: float, _v: float) -> float: return 0.8 + 0.12 * sin(u * 40.0), {})
+			func(u: float, _v: float) -> float: return 0.8 + 0.12 * sin(u * 40.0), {"front": false, "flip": s > 0.0})
 
 
 ## Waxed cloth, dried meat, an apple.

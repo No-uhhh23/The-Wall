@@ -267,6 +267,12 @@ func _arch_wall(m: TownMesh, w: float, y: float, rise: float, top: float, z0: fl
 	for i in l.size() - 1:
 		var a: Vector2 = l[i]
 		var b: Vector2 = l[i + 1]
+		if a.y >= top and b.y >= top:      # an arch taller than its wall runs into the ceiling
+			continue
+		if a.y > top:
+			a = a.lerp(b, (a.y - top) / (a.y - b.y))
+		elif b.y > top:
+			b = b.lerp(a, (b.y - top) / (b.y - a.y))
 		for side: Array in [[z0, Vector3.FORWARD], [z1, Vector3.BACK]]:
 			var z: float = side[0]
 			var nn: Vector3 = side[1]
@@ -274,10 +280,13 @@ func _arch_wall(m: TownMesh, w: float, y: float, rise: float, top: float, z0: fl
 		var d := (b - a).normalized()
 		var dn := Vector3(d.y, -d.x, 0)
 		m.quad(Vector3(a.x, a.y, z0), Vector3(b.x, b.y, z0), Vector3(b.x, b.y, z1), Vector3(a.x, a.y, z1), under if under != "" else mat, [], [dn, dn, dn, dn])
+		m.quad(Vector3(a.x, top, z0), Vector3(b.x, top, z0), Vector3(b.x, top, z1), Vector3(a.x, top, z1), mat, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 
 
 ## A raised moulding that follows an arch and runs down its sides to `foot`.
-func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5) -> void:
+## free: it stands in the open, so it has a back as well.
+## back: how far its outer edge runs on behind z, to meet a wall that curves away.
+func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide: float, z: float, proud: float, mat: String, n := 5, free := false, back := 0.0) -> void:
 	var inner := _arch_line(w, y, rise, n)
 	var outer := _arch_line(w + wide, y, rise + wide * 1.25, n)
 	inner.push_front(Vector2(-w, foot))
@@ -294,11 +303,15 @@ func _arch_trim(m: TownMesh, w: float, y: float, rise: float, foot: float, wide:
 		var len := c.distance_to(d)
 		m.quad(Vector3(a.x, a.y, z - proud), Vector3(b.x, b.y, z - proud), Vector3(c.x, c.y, z - proud), Vector3(d.x, d.y, z - proud), mat,
 			[Vector2(along, 0), Vector2(along + len, 0), Vector2(along + len, wide), Vector2(along, wide)], [f, f, f, f])
+		if free:
+			m.quad(Vector3(a.x, a.y, z), Vector3(b.x, b.y, z), Vector3(c.x, c.y, z), Vector3(d.x, d.y, z), mat,
+				[Vector2(along, 0), Vector2(along + len, 0), Vector2(along + len, wide), Vector2(along, wide)], [-f, -f, -f, -f])
 		along += len
 		for e: Array in [[a, b, 1.0], [d, c, -1.0]]:
 			var t: Vector2 = ((e[1] as Vector2) - (e[0] as Vector2)).normalized() * float(e[2])
 			var nn: Vector3 = Vector3(t.y, -t.x, 0)
-			m.quad(Vector3(e[0].x, e[0].y, z - proud), Vector3(e[1].x, e[1].y, z - proud), Vector3(e[1].x, e[1].y, z), Vector3(e[0].x, e[0].y, z), mat, [], [nn, nn, nn, nn])
+			var deep := z + (back if e[2] < 0.0 else 0.0)
+			m.quad(Vector3(e[0].x, e[0].y, z - proud), Vector3(e[1].x, e[1].y, z - proud), Vector3(e[1].x, e[1].y, deep), Vector3(e[0].x, e[0].y, deep), mat, [], [nn, nn, nn, nn])
 
 
 ## A tall window in a wall facing -Z at depth z: coloured glass, a stone frame,
@@ -317,7 +330,7 @@ func _lancet(c: Vector3, w: float, h: float, rich := false) -> void:
 		var b: Vector2 = l[(i + 1) % l.size()]
 		tm.tri(mid, Vector3(c.x + a.x, a.y, mid.z), Vector3(c.x + b.x, b.y, mid.z), pane, [], f)
 	fd.push_at(Vector3(c.x, 0, 0))
-	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4)
+	_arch_trim(fd, hw, c.y + h - rise, rise, c.y, 0.16 + w * 0.09, c.z, 0.22, trim, 4, false, 0.3)
 	fd.box(Vector3(0, c.y - 0.12, c.z - 0.2), Vector3(w + 0.7, 0.24, 0.42), trim, Vector3.ZERO, false)
 	if rich:
 		var bar := 0.07 + w * 0.02
@@ -366,7 +379,7 @@ func _rose(c: Vector3, r: float) -> void:
 ## A square post with a pyramid tip and a gold ball.
 func _pinnacle(p: Vector3, w: float, h: float) -> void:
 	tm.box(p + Vector3(0, h * 0.3, 0), Vector3(w, h * 0.6, w), trim, Vector3.ZERO, false)
-	tm.lathe(p + Vector3(0, h * 0.6, 0), [Vector2(w * 0.95, 0), Vector2(w * 0.95, w * 0.2), Vector2(w * 0.6, w * 0.3), Vector2(0, h * 0.4)], 4, trim, Vector3.ZERO, false, 1.0, PI * 0.25)
+	tm.lathe(p + Vector3(0, h * 0.6, 0), [Vector2(0, 0), Vector2(w * 0.95, 0), Vector2(w * 0.95, w * 0.2), Vector2(w * 0.6, w * 0.3), Vector2(0, h * 0.4)], 4, trim, Vector3.ZERO, false, 1.0, PI * 0.25)
 	fd.blob(p + Vector3(0, h + w * 0.1, 0), Vector3.ONE * w * 0.24, "metal_" + theme, 8, 5)
 
 
@@ -413,10 +426,10 @@ func _merlon(p: Vector3, w: float, d: float) -> void:
 	if th.roof == "dome":
 		# stepped crenels, as the desert builds them
 		for k in 3:
-			tm.box(p + Vector3(0, 0.25 + k * 0.42, 0), Vector3(w * (1.0 - k * 0.3), 0.5, d), stone if k < 2 else trim, Vector3.ZERO, false, 8)
+			tm.box(p + Vector3(0, 0.25 + k * 0.42, 0), Vector3(w * (1.0 - k * 0.3), 0.5, d), stone if k < 2 else trim, Vector3.ZERO, false)
 		return
-	tm.box(p + Vector3(0, 0.6, 0), Vector3(w, 1.25, d), stone, Vector3.ZERO, false, 8)
-	fd.lathe(p + Vector3(0, 1.2, 0), [Vector2(0.78, 0), Vector2(0.78, 0.16), Vector2(0, 0.62)].map(func(q: Vector2) -> Vector2: return Vector2(q.x * w, q.y)), 4, trim, Vector3.ZERO, false, 1.0, PI * 0.25)
+	tm.box(p + Vector3(0, 0.6, 0), Vector3(w, 1.25, d), stone, Vector3.ZERO, false)
+	fd.lathe(p + Vector3(0, 1.2, 0), [Vector2(0, 0), Vector2(0.78, 0), Vector2(0.78, 0.16), Vector2(0, 0.62)].map(func(q: Vector2) -> Vector2: return Vector2(q.x * w, q.y)), 4, trim, Vector3.ZERO, false, 1.0, PI * 0.25)
 	if th.get("snow", false):
 		tm.box(p + Vector3(0, 1.3, 0), Vector3(w * 1.06, 0.2, d * 1.1), "snow_cap", Vector3.ZERO, false)
 
@@ -448,6 +461,8 @@ func _tower(p: Vector3, r: float, h: float, o := {}) -> void:
 		return
 	tm.lathe(p, prof + [Vector2(r - 0.12, h - 1.6)], sides, stone, Vector3.ZERO, false, 1.0, ph)
 	tm.lathe(p, [Vector2(r + 0.06, h - 3.0), Vector2(r + 0.06, h - 2.1)], sides, ("tiles_" if th.get("tiled", false) else "frieze_") + theme, Vector3.ZERO, false, 1.0, ph)
+	for lip: Array in [[r - 0.2, r + 0.06, h - 3.0], [r + 0.06, r - 0.2, h - 2.1]]:      # its two edges
+		tm.lathe(p, [Vector2(lip[0], lip[2]), Vector2(lip[1], lip[2])], sides, stone, Vector3.ZERO, false, 1.0, ph)
 	# the gallery, carried out on corbels
 	tm.lathe(p, [Vector2(r - 0.12, h - 1.7), Vector2(r + 0.25, h - 1.5), Vector2(r + 0.95, h - 0.7), Vector2(r + 0.95, h - 0.1), Vector2(r + 1.1, h), Vector2(r + 1.1, h + 0.3), Vector2(r + 0.95, h + 0.4)], sides, trim, Vector3.ZERO, false, 1.0, ph)
 	tm.lathe(p, [Vector2(r + 0.95, h + 0.4), Vector2(r + 0.95, h + 1.2), Vector2(r + 0.35, h + 1.2), Vector2(r + 0.35, h + 0.4), Vector2(0, h + 0.4)], sides, stone, Vector3.ZERO, false, 1.0, ph)
@@ -524,17 +539,17 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 					_on_round(p, r * 0.80, TAU * (k + 0.5) / 4)
 					tm.box(Vector3(0, tall * 0.13, 0.5), Vector3(1.0, 1.7, 1.4), stone, Vector3.ZERO, false)
 					_lancet(Vector3(0, tall * 0.13 - 0.65, -0.22), 0.55, 1.3)
-					tm.lathe(Vector3(0, tall * 0.13 + 0.8, 0.4), [Vector2(1.05, 0), Vector2(0, 1.7)], 4, tile, Vector3.ZERO, false, 1.0, PI * 0.25)
+					tm.lathe(Vector3(0, tall * 0.13 + 0.8, 0.4), [Vector2(0, 0), Vector2(1.05, 0), Vector2(0, 1.7)], 4, tile, Vector3.ZERO, false, 1.0, PI * 0.25)
 					_pop()
 			if th.get("snow", false):
-				tm.lathe(p, [Vector2(eave + 0.08, 0.02), Vector2(r * 0.93, 0.16 + tall * 0.05), Vector2(r * 0.76, tall * 0.17)], sides, "snow_cap", Vector3.ZERO, false, 1.0, ph)
+				tm.lathe(p, [Vector2(eave - 0.3, 0.02), Vector2(eave + 0.08, 0.02), Vector2(r * 0.93, 0.16 + tall * 0.05), Vector2(r * 0.76, tall * 0.17)], sides, "snow_cap", Vector3.ZERO, false, 1.0, ph)
 				for k in 10:
 					var a := TAU * k / 10 + rng.randf() * 0.4
 					fd.lathe(p + Vector3(cos(a) * eave, -0.2, sin(a) * eave), [Vector2(0, -rng.randf_range(0.6, 1.9)), Vector2(0.11, 0)], 5, "ice_block")
 			_finial(p + Vector3(0, tall, 0) + wry, r)
 		"dome":
 			# a drum of tiles, then an onion
-			tm.lathe(p, [Vector2(r + 0.25, -0.2), Vector2(r + 0.25, 0.1), Vector2(r, 0.15), Vector2(r, 0.95)], 24, "tiles_" + theme)
+			tm.lathe(p, [Vector2(r - 0.35, -0.2), Vector2(r + 0.25, -0.2), Vector2(r + 0.25, 0.1), Vector2(r, 0.15), Vector2(r, 0.95)], 24, "tiles_" + theme)
 			tm.lathe(p, [Vector2(r, 0.95), Vector2(r + 0.22, 1.05), Vector2(r + 0.22, 1.3), Vector2(r, 1.35)], 24, metal)
 			var prof := []
 			var tall := r * 1.9
@@ -553,7 +568,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			_pop()
 		"horns":
 			# a crown of black claws round a burning heart
-			tm.lathe(p, [Vector2(r + 0.4, -0.25), Vector2(r + 0.5, 0.5), Vector2(r * 0.9, 0.9), Vector2(0, r * 0.9)], 8, "obsidian", Vector3.ZERO, false, 1.0, PI / 8.0)
+			tm.lathe(p, [Vector2(r * 0.8, -0.25), Vector2(r + 0.4, -0.25), Vector2(r + 0.5, 0.5), Vector2(r * 0.9, 0.9), Vector2(0, r * 0.9)], 8, "obsidian", Vector3.ZERO, false, 1.0, PI / 8.0)
 			var tall := r * 3.6
 			tm.lathe(p, [Vector2(r * 0.42, r * 0.4), Vector2(r * 0.5, tall * 0.35), Vector2(r * 0.2, tall * 0.7), Vector2(0, tall)], 6, "roofs_ashen")
 			# the heart: cooled crust, the fire showing only in the cracks between
@@ -586,7 +601,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 func _finial(p: Vector3, r: float) -> void:
 	var metal := "metal_" + theme
 	var s := clampf(r / 3.0, 0.5, 1.8)
-	tm.lathe(p + Vector3(0, -0.5 * s, 0), [Vector2(0.24, 0), Vector2(0.1, 0.5), Vector2(0.32, 0.8), Vector2(0.32, 1.0), Vector2(0.08, 1.3), Vector2(0.05, 2.6), Vector2(0, 3.4)].map(func(q: Vector2) -> Vector2: return q * s), 8, metal)
+	tm.lathe(p + Vector3(0, -0.5 * s, 0), [Vector2(0, 0), Vector2(0.24, 0), Vector2(0.1, 0.5), Vector2(0.32, 0.8), Vector2(0.32, 1.0), Vector2(0.08, 1.3), Vector2(0.05, 2.6), Vector2(0, 3.4)].map(func(q: Vector2) -> Vector2: return q * s), 8, metal)
 	var cloth := String(th.banner)
 	var a := p + Vector3(0, 1.9 * s, 0)
 	var long := 2.6 * s
@@ -837,8 +852,8 @@ func _terrace() -> void:
 		var n := 20
 		for k in n:
 			var x := sx * (7.2 + k * 2.05)
-			fd.lathe(Vector3(x, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92)], 8, trim)
-			fd.lathe(Vector3(x + 1.02, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92)], 8, trim)
+			fd.lathe(Vector3(x, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92), Vector2(0, 0.92)], 8, trim)
+			fd.lathe(Vector3(x + 1.02, U, z + 0.4), [Vector2(0.2, 0), Vector2(0.2, 0.12), Vector2(0.09, 0.2), Vector2(0.17, 0.45), Vector2(0.08, 0.8), Vector2(0.2, 0.92), Vector2(0, 0.92)], 8, trim)
 		tm.box(Vector3(sx * 27.4, U + 1.02, z + 0.4), Vector3(41.6, 0.22, 0.5), trim, Vector3.ZERO, false)
 		_solid(Vector3(sx * 27.4, U + 0.6, z + 0.4), Vector3(41.6, 1.2, 0.4))
 	_band(tm, -48.0, -6.2, U - 1.0, 0.9, z - 0.06, "frieze_" + theme)
@@ -958,7 +973,7 @@ func _guardian(p: Vector3, yaw: float, h: float, m := "ancient_statue", mesh: To
 			g.quad(q[0], q[1], q[2], q[3], m, [], [nn, nn, nn, nn])
 	# hood over a shadowed face
 	g.blob(Vector3(0, 8.3, 0.05), Vector3(0.68, 0.86, 0.72), m, 14, 9)
-	g.lathe(Vector3(0, 8.55, 0.1), [Vector2(0.80, -0.75), Vector2(0.84, 0.0), Vector2(0.62, 0.6), Vector2(0, 0.95)], 14, m)
+	g.lathe(Vector3(0, 8.55, 0.1), [Vector2(0, -0.6), Vector2(0.80, -0.75), Vector2(0.84, 0.0), Vector2(0.62, 0.6), Vector2(0, 0.95)], 14, m)
 	g.blob(Vector3(0, 8.15, -0.62), Vector3(0.34, 0.46, 0.14), "ancient_dark", 10, 6)
 	for sx: float in [-1.0, 1.0]:
 		g.blob(Vector3(sx * 1.2, 7.05, 0), Vector3(0.62, 0.5, 0.6), m, 10, 6)
@@ -985,13 +1000,15 @@ func _colonnades() -> void:
 				continue
 			var gone: bool = not th.lived and (k * 3 + (1 if sx > 0.0 else 4) + theme.length()) % 7 == 2 and k > 0 and k < n
 			if gone:      # snapped off: a stump, a wooden prop somebody set in its place, drums on the paving
-				_column(tm, Vector3(x, 0, z), 0.34, 1.05)
+				_column(tm, Vector3(x, 0, z), 0.34, 1.05, true)
 				fd.tube([Vector3(x + 0.5, 0, z + 0.2), Vector3(x + 0.38, 1.6, z + 0.14), Vector3(x + 0.2, 3.2, z)], [0.13, 0.12, 0.11], "timber_old", 7)
 				_broken(Vector3(x - 0.9, 0.3, z - 0.9), Vector3(1.3, 0.62, 0.64), trim, Vector3(4, 33, 8))
 				_broken(Vector3(x + 0.7, 0.28, z - 1.5), Vector3(0.9, 0.56, 0.6), trim, Vector3(-6, -50, 5))
 			else:
 				_column(tm, Vector3(x, 0, z), 0.34, 3.1)
 			_solid_round(Vector3(x, 0, z), 0.4, 0.0, 3.2)
+			# the wall between two arches
+			tm.box(Vector3(x, 4.05, z), Vector3(0.56, 1.9, 0.6), trim, Vector3.ZERO, false)
 			# pilaster and carved panel on the wall behind
 			tm.box(Vector3(x, 2.4, TERRACE_Z - 0.12), Vector3(0.6, 4.8, 0.3), trim, Vector3.ZERO, false)
 			if k == n or absf(x + sx * step) > 47.0:
@@ -1044,9 +1061,13 @@ func _panel(m: TownMesh, at: Vector3, kind := 0) -> void:
 	m.pop()
 
 
-func _column(m: TownMesh, p: Vector3, r: float, h: float) -> void:
+func _column(m: TownMesh, p: Vector3, r: float, h: float, snapped := false) -> void:
+	if snapped:      # no capital: the shaft ends in a rough break
+		m.lathe(p, [Vector2(r * 1.7, 0), Vector2(r * 1.7, r * 0.6), Vector2(r * 1.35, r * 0.9), Vector2(r * 1.4, r * 1.2), Vector2(r, r * 1.5), Vector2(r * 0.96, h - 0.1),
+			Vector2(r * 0.8, h), Vector2(r * 0.42, h - 0.07), Vector2(0, h + 0.05)], 12, trim)
+		return
 	m.lathe(p, [Vector2(r * 1.7, 0), Vector2(r * 1.7, r * 0.6), Vector2(r * 1.35, r * 0.9), Vector2(r * 1.4, r * 1.2), Vector2(r, r * 1.5), Vector2(r * 0.88, h - r * 1.9),
-		Vector2(r * 1.05, h - r * 1.7), Vector2(r * 0.95, h - r * 1.4), Vector2(r * 1.65, h - r * 0.4), Vector2(r * 1.65, h)], 12, trim)
+		Vector2(r * 1.05, h - r * 1.7), Vector2(r * 0.95, h - r * 1.4), Vector2(r * 1.65, h - r * 0.4), Vector2(r * 1.65, h), Vector2(0, h)], 12, trim)
 
 
 # --- The keep ----------------------------------------------------------------------
@@ -1271,7 +1292,7 @@ func _great_hall() -> void:
 		_pinnacle_in(Vector3(sx * 1.25, 0.0, 0.0), 0.36, 6.0)
 		ins.box(Vector3(sx * 0.95, 1.7, -0.7), Vector3(0.3, 0.3, 1.5), trim, Vector3.ZERO, false)
 		ins.blob(Vector3(sx * 0.95, 1.8, -1.45), Vector3.ONE * 0.24, "metal_" + theme, 8, 5)
-	ins.lathe(Vector3(0, 4.8, 0.1), [Vector2(1.3, 0), Vector2(0, 2.0)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
+	ins.lathe(Vector3(0, 4.8, 0.1), [Vector2(0, 0), Vector2(1.3, 0), Vector2(0, 2.0)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
 	_pop()
 	await Pace.rest("castle: great hall")
 	for sx: float in [-1.0, 1.0]:
@@ -1313,7 +1334,7 @@ func _inner_window(c: Vector3, w: float, h: float) -> void:
 
 func _pinnacle_in(p: Vector3, w: float, h: float) -> void:
 	ins.box(p + Vector3(0, h * 0.35, 0), Vector3(w, h * 0.7, w), trim, Vector3.ZERO, false)
-	ins.lathe(p + Vector3(0, h * 0.7, 0), [Vector2(w, 0), Vector2(w * 0.6, w * 0.4), Vector2(0, h * 0.3)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
+	ins.lathe(p + Vector3(0, h * 0.7, 0), [Vector2(0, 0), Vector2(w, 0), Vector2(w * 0.6, w * 0.4), Vector2(0, h * 0.3)], 4, "metal_" + theme, Vector3.ZERO, false, 1.0, PI * 0.25)
 
 
 func _chandelier(p: Vector3, chain: float) -> void:
@@ -1343,7 +1364,7 @@ func _roof_stair() -> void:
 	_push(Vector3(x1, 0, 23.0), _facing(Vector2(1, 0)))
 	for k in 3:
 		fd.push_at(Vector3(-2.0 + k * 5.6, 0, 0))
-		_arch_trim(fd, 1.5, U + 1.2 + k * 3.0, 2.2, U, 0.35, 0.0, 0.16, trim, 5)
+		_arch_trim(fd, 1.5, U + 1.2 + k * 3.0, 2.2, U, 0.35, 0.0, 0.16, trim, 5, false, 0.3)
 		fd.pop()
 	_pop()
 	# back rail of the landing
@@ -1358,6 +1379,8 @@ func _belvedere() -> void:
 	# the shaft
 	tm.lathe(p, [Vector2(r + 1.2, U - 1.0), Vector2(r + 1.0, U), Vector2(r + 0.2, U + 4.0), Vector2(r + 0.35, U + 4.3), Vector2(r + 0.35, U + 4.7), Vector2(r, U + 5.0), Vector2(r, y - 2.6)], sides, stone)
 	tm.lathe(p, [Vector2(r + 0.06, y - 4.0), Vector2(r + 0.06, y - 2.2)], sides, "friezebig_" + theme)
+	for lip: Array in [[r - 0.2, r + 0.06, y - 4.0], [r + 0.06, r - 0.2, y - 2.2]]:
+		tm.lathe(p, [Vector2(lip[0], lip[2]), Vector2(lip[1], lip[2])], sides, stone)
 	tm.lathe(p, [Vector2(r, y - 2.3), Vector2(r + 1.1, y - 0.9), Vector2(r + 1.1, y - 0.3), Vector2(r + 1.25, y - 0.2), Vector2(r + 1.25, y), Vector2(r + 1.1, y + 0.0)], sides, trim)
 	_solid_round(p, r + 1.1, U - 1.0, y)
 	_disc(tm, p + Vector3(0, y + 0.02, 0), r + 1.1, "inlay_" + theme, 24)
@@ -1372,7 +1395,7 @@ func _belvedere() -> void:
 		var a := way_in + TAU * (k + 0.5) / 10
 		var q := p + Vector3(cos(a), 0, sin(a)) * (r + 0.4) + Vector3(0, y, 0)
 		if ruined and k in [1, 2, 7]:
-			_column(tm, q, 0.36, rng.randf_range(1.6, 3.0))
+			_column(tm, q, 0.36, rng.randf_range(1.6, 3.0), true)
 		else:
 			_column(tm, q, 0.36, 5.2)
 		_solid_round(q, 0.42, 0.0, 5.2)
@@ -1473,6 +1496,8 @@ func _chapel() -> void:
 			tm.quad(a, b, c, d, "roofs_" + theme, [Vector2(0, 0), Vector2(z1 - z0, 0), Vector2(z1 - z0, len), Vector2(0, len)], [nn, nn, nn, nn])
 			var dn := Vector3(0, -0.3, 0)
 			ins.quad(a + dn, b + dn, c + dn, d + dn, "wood_dark", [], [-nn, -nn, -nn, -nn])
+			var eave := Vector3(sx, 0, 0)
+			tm.quad(a, b, b + dn, a + dn, trim, [], [eave, eave, eave, eave])
 		for k in 6:
 			var z := z0 + 2.0 + k * 3.8
 			ins.box(Vector3(x, y + h + 0.1, z), Vector3(hw * 2.0 - 1.4, 0.35, 0.35), "timber", Vector3.ZERO, false)
@@ -1481,7 +1506,7 @@ func _chapel() -> void:
 		for k in 5:
 			_push(Vector3(x, y, z0 + 2.4 + k * 4.6))
 			if k != 2:
-				_arch_trim(tm, hw - 0.9, h - 0.2, 7.4, h - 1.0, 0.5, 0.0, 0.5, trim, 6)
+				_arch_trim(tm, hw - 0.9, h - 0.2, 7.4, h - 1.0, 0.5, 0.0, 0.5, trim, 6, true)
 			_pop()
 		_rubble(Vector3(x + 1.6, y, zc + 2.0), 4.0)
 	# inside

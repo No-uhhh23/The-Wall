@@ -125,7 +125,9 @@ static func shape(size: Vector3, seed_value: int, uneven := 0.05, chops := 3, ar
 						var fn := (gp[b] - gp[a]).cross(gp[c] - gp[a])
 						if fn.length_squared() < 1e-14:
 							continue
-						if fn.dot(gn[a] + gn[b] + gn[c]) > 0.0:
+						# away from the middle, not along the shading: on a knocked-off
+						# corner the two can differ, and that left a hole
+						if fn.dot(gp[a] + gp[b] + gp[c]) > 0.0:
 							var sw := b
 							b = c
 							c = sw

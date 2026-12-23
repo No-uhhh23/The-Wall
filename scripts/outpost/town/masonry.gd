@@ -197,7 +197,7 @@ func crystal(xf: Transform3D, radius: float, length: float, sides := 6, double :
 		_facet([a, b, c], [Vector2(0, ha), Vector2(1, hb), Vector2(1, hc)], mid, id)
 		_facet([a, c, d], [Vector2(0, ha), Vector2(1, hc), Vector2(0, hd)], mid, id)
 		_facet([d, c, tip], [Vector2(0, hd), Vector2(1, hc), Vector2(0.5, 1)], mid, id)
-		if double:
+		if double or length > 0.6:      # a big one leans off its bed, and its foot shows
 			_facet([a, b, root], [Vector2(0, ha), Vector2(1, hb), Vector2(0.5, 0)], mid, id)
 
 

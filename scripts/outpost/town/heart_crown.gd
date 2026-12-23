@@ -184,7 +184,7 @@ static func _heart(tree: Node3D, at: Array, looks: float) -> void:
 	for i in RINGS:
 		for j in SIDES:
 			var k := i * (SIDES + 1) + j
-			for n: int in [k, k + 1, k + SIDES + 1, k + 1, k + SIDES + 2, k + SIDES + 1]:
+			for n: int in [k, k + SIDES + 1, k + 1, k + 1, k + SIDES + 1, k + SIDES + 2]:
 				st.add_index(n)
 	st.generate_normals()
 	var m := MeshInstance3D.new()

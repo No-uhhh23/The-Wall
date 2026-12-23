@@ -3,10 +3,10 @@ extends Node
 ## The first thing of a new kind stays unseen until the graphics card is ready for it.
 ##
 ## A mesh with a new shader (or a new form of mesh under a known one) needs drawing
-## programs (pipelines) of its own. Shown at once, the frame waits for them: 0.65 to
-## 1.04 s each on Noah's PC (tests/first_draw.gd, Dec 23), the stops at the wonders
-## near Thornwatch. In the tree but hidden they are made beside the game, and the
-## longest frame in all that time was 19 to 33 ms.
+## programs (pipelines) of its own. Shown at once, the frame waits for them: up to 1.5 s
+## on Noah's PC (tests/first_draw.gd, Dec 23), as at the wonders near Thornwatch. In the
+## tree but hidden they are made beside the game: with Vulkan the longest frame was 7 ms
+## meanwhile and 6 ms on showing it after 3 s.
 ##
 ## So everything drawn in 3D is looked at once, just before its first frame. If its
 ## kind is new, and it is far off or out of the picture, the renderer keeps it back
@@ -17,9 +17,9 @@ extends Node
 ## Tests: -- --no-first-look switches it off, -- --first-look-debug prints what it keeps back.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
-const HOLD := 1.5            # what one kind needs on the PC, with room to spare
-const APART := 0.35          # several new kinds at once are made one after the other
-const LONGEST := 6.0
+const HOLD := 3.0            # Vulkan on the PC: after 1.5 s still up to 0.67 s to wait, after 3 s nothing
+const APART := 0.5           # several new kinds at once are made one after the other
+const LONGEST := 8.0
 const NEAR := 25.0           # nearer than this it must not come late if you are looking
 const BESIDE := 8.0          # and this near never, wherever you look
 const LARGE := 200.0

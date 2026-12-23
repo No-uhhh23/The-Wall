@@ -408,12 +408,13 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
-  but hidden for 1.5 s, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
+  but hidden, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
 - `scripts/essentials/first_look.gd` (added by Essentials, everywhere in the game) does that for everything drawn in 3D.
   It hides only in the renderer; a node's `visible` is never touched. Its head says what it never keeps back (near and in the
   picture, alive, fights, `fx_` shaders, menus, whatever came behind a loading screen).
 - `-- --first-look-debug` prints what is kept back (works headless too), `-- --no-first-look` switches it off.
-  Test: `tests/first_look_test.gd`. On Vulkan 1.5 s is not enough yet (still 490-900 ms), so look here again before a driver switch.
+  Test: `tests/first_look_test.gd`. It waits 3 s: on Vulkan (cold, PC) the worst stop was
+  1543 ms at once, 672 after 1.5 s, 6 after 3 s, and 7 ms while hidden (`first_draw.gd -- --holds=0,1500,3000,6000`).
 
 ## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
 - **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
@@ -4337,3 +4338,25 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - Shop mounts except griffin and drake: `tools/sculpt/steeds.py` (paint, eyes, saddle, bridle and reins in one mesh; bodies of ram, wolf, lizard in
   `beasts.py`), baked by `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` to `models/mounts/<id>.res`; `mount_rig.gd` dresses them in `_dress_steed`,
   manes move in `steed_hair.gdshader`. Rider pictures: `tests/mount_shots.gd -- --id=courser --rider=1 --speed=8 --views=side,three`.
+
+## Nothing may be hollow (Dec 23, thread "Close see-through gaps in objects")
+- Noah looked down into a broken pillar and saw through it: its top faced downwards. The same fault sat in some 150 other things.
+- **The rule for `TownMesh.tri()` / `quad()`:** with normals, the face looks along them. Without, it looks along `cross(b - a, c - a)`.
+  Points at `(cos a, y, sin a)` run clockwise seen from above, so a fan round them without normals looks DOWN. Give normals.
+- `TownMesh.lathe()` / `Joinery.turned()`: the profile runs with the outside on its right (from the bottom outside, up, over the rim, then down
+  inside). A vessel needs the inside too, and a profile that starts or ends off the axis leaves a hole there.
+- `TownMesh.tube()` closes ends thicker than 1.5 cm by itself; `open = true` leaves them (the Warden's horn, which has a throat).
+- `Joinery.sheet()`: the side seen is the one toward `face`, judged in the middle of the sheet; where that says too little and the sheet closes on
+  itself, the room inside it decides. `both = true` for a cloth or plate seen from two sides.
+- `LootKit.surf()` picks one outward side for the whole surface (round things by the room inside, sheets toward +Z). After changing anything in
+  `scripts/loot/loot_*.gd` bake again: `tests/loot_bake.gd`.
+- `BeyondCastles._arch_trim(..., free = true)` for an arch that stands in the open: it has a back.
+- **The check:** `tests/hole_check.gd` paints the back of every one-sided face in a colour of its own and photographs everything from all
+  round (`--scene=outpost|inside|items|beyond|castles|climb`; castles walks all six on their own hills, 11 minutes; `--only=Structures/,Secrets/ --tile=64`
+  narrows beyond; two at once with `--part=0/2` and `1/2`; more than two towns do not fit in 15 GB). Then
+  `python3 tools/holes_report.py <out> --sheet=<picture>` names the surface, how big the hole is and where. Close looks (`--at`) can cut
+  through what stands before the camera: a flat pink area with a straight edge there is not a hole.
+- False alarms: a full pink picture is the camera inside rock or a wall; mirrored pieces (Titan's Ribs, the cave's giant ribs) count as inside out
+  but the engine turns them round by itself (not in a MultiMesh).
+- Found inside out that way and now visible for the first time: the pointed shaft gates' arches (their curve ran past its tip), the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
+- Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.

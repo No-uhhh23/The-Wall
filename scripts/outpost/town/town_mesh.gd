@@ -465,7 +465,8 @@ func cone_roof(c: Vector3, radius: float, height: float, mat: String, sides: int
 
 
 ## Smooth curving tube along points (tree trunks, branches, vines, iron scrolls).
-func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
+## Ends thicker than a finger are closed (open: leave them, there is something inside to see).
+func tube(points: Array, radii: Array, mat: String, sides: int = 7, open := false) -> void:
 	var grain := TownMats.is_grain(mat) or mat.begins_with("boards")
 	if fine > 1.0:
 		sides = ceili(sides * fine)
@@ -509,6 +510,11 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 					var sw := SOLID_WOOD
 					tuv = [Vector2(prev_v + sw, circ * i / sides), Vector2(prev_v + sw, circ * (i + 1) / sides), Vector2(v + sw, circ * (i + 1) / sides), Vector2(v + sw, circ * i / sides)]
 				quad(a0[0], a1[0], b1[0], b0[0], mat, tuv, [a0[1], a1[1], b1[1], b0[1]])
+		if not open and k in [0, n - 1] and float(radii[k]) > 0.015 and (points[0] as Vector3).distance_to(points[n - 1]) > float(radii[k]) * 0.5:
+			var out := -dir if k == 0 else dir
+			var flat := func(q: Array) -> Vector2: return Vector2((SOLID_WOOD if grain else 0.0) + v + (q[1] as Vector3).dot(side) * float(radii[k]), (q[1] as Vector3).dot(up) * float(radii[k]))
+			for i in range(1, sides - 1):
+				tri(ring[0][0], ring[i][0], ring[i + 1][0], mat, [flat.call(ring[0]), flat.call(ring[i]), flat.call(ring[i + 1])], [out, out, out])
 		prev_ring = ring
 		prev_v = v
 
