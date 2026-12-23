@@ -138,7 +138,7 @@ const SURFACES := {
 	"book_blue": [P.PLAIN, Color(0.2, 0.27, 0.35), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "ware": true}],
 	"book_green": [P.PLAIN, Color(0.26, 0.31, 0.18), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "ware": true}],
 	"parchment": [P.PLAIN, Color(0.8, 0.71, 0.53), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
-	"mushroom_cap": [P.PLAIN, Color(0.75, 0.3, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
+	"mushroom_cap": [P.PLAIN, Color(0.54, 0.34, 0.25), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	"mushroom_stem": [P.PLAIN, Color(0.9, 0.86, 0.76), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
 	# wares and props (TownWares): food, hides, leather, glass, metal
 	"bread": [P.PLAIN, Color(0.78, 0.59, 0.35), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -265,7 +265,7 @@ const GLOWS := {
 	"rune_old": [Color(0.42, 0.66, 0.92), 1.25],
 	"spring_old": [Color(0.16, 0.3, 0.55), 0.7],
 	"spring": [Color(0.35, 0.95, 0.85), 2.2],
-	"mushroom_glow": [Color(0.45, 0.95, 0.8), 1.8],
+	"mushroom_glow": [Color(0.62, 0.80, 0.66), 0.9],
 	"lantern": [Color(1.0, 0.7, 0.35), 2.2],
 	"lantern_paper": [Color(0.96, 0.70, 0.44), 0.95],
 	"lantern_blue": [Color(0.5, 0.7, 1.0), 2.4],

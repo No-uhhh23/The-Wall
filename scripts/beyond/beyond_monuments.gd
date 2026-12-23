@@ -3,6 +3,8 @@ extends RefCounted
 ## the crystal Beacon and the rock it broke out of, the Sunscar Arch, the
 ## Titan's Ribs and the rings of standing stones. BeyondLandmarks calls these.
 
+const Carved := preload("res://scripts/outpost/town/ruin_stones.gd")
+const Street := preload("res://scripts/outpost/town/street_art.gd")
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
@@ -77,7 +79,7 @@ static func stone_material(crowned := false) -> ShaderMaterial:
 static func iron_material(dust := Color(0.22, 0.20, 0.20), heat := 0.0) -> ShaderMaterial:
 	var k := "iron%s%.2f" % [dust.to_html(), heat]
 	if not _looks.has(k):
-		_looks[k] = _look(SH_MONUMENT, {"metal": 1.0, "base": Color(0.17, 0.165, 0.175), "band": Color(0.27, 0.135, 0.075),
+		_looks[k] = _look(SH_MONUMENT, {"metal": 1.0, "base": Color(0.27, 0.255, 0.245), "band": Color(0.36, 0.215, 0.135),
 			"deep": Color(0.045, 0.035, 0.035), "dust": dust, "dust_amount": 0.45, "buried": 1.2, "heat": heat})
 	return _looks[k]
 
@@ -174,7 +176,10 @@ func beacon() -> void:
 			"monument: beacon crystal", false, root.get_instance_id())
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://art/shaders/crystal.gdshader")
-	mat.set_shader_parameter("glow", 1.5)
+	mat.set_shader_parameter("glow", 1.05)
+	mat.set_shader_parameter("deep", Color(0.09, 0.15, 0.22))
+	mat.set_shader_parameter("body", Color(0.40, 0.60, 0.74))
+	mat.set_shader_parameter("bright", Color(0.90, 0.94, 0.93))
 	mat.set_shader_parameter("inner_scale", 0.11)
 	mat.set_shader_parameter("tall", 90.0)
 	await Pace.rest("monument: beacon")
@@ -191,8 +196,8 @@ func beacon() -> void:
 	root.get_node("Solid").add_child(cs)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 40, 0)
-	light.light_color = Color(0.6, 0.8, 1.0)
-	light.light_energy = 4.0
+	light.light_color = Color(0.78, 0.88, 0.96)
+	light.light_energy = 2.4
 	light.omni_range = 120.0
 	root.add_child(light)
 
@@ -247,7 +252,7 @@ func _beacon_foot() -> void:
 	var lods: Array = [null]
 	await Pace.on_worker(func() -> void: lods[0] = CrystalCluster._mesh(young), "monument: young crystal lods", false, root.get_instance_id())
 	crystals.mesh = lods[0]
-	crystals.material_override = CrystalCluster.material("blue", 1.1)
+	crystals.material_override = CrystalCluster.material("ice", 0.35)
 	root.add_child(crystals)
 	# pilgrims walk round it
 	var ring := PackedVector2Array()
@@ -259,6 +264,16 @@ func _beacon_foot() -> void:
 func arch() -> void:
 	await Pace.rest("monument: arch")
 	_piece("arch", Transform3D(Basis(Vector3.UP, PI * 0.5).scaled(Vector3(36, 36, 36)), Vector3.ZERO), rock_material())
+	# a lesser arch leaning on its flank, and what fell when the span between them went
+	_piece("arch", Transform3D(Basis(Vector3.UP, PI * 0.5 + 0.55) * Basis(Vector3.BACK, 0.10).scaled(Vector3(19, 15, 21)), Vector3(9.0, _ground(9.0, 27.0) - 1.5, 27.0)), rock_material())
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 901
+	for k in 11:
+		await Pace.rest("monument: arch rubble")
+		var at := Vector3(dice.randfn(3.0, 6.0), 0, 12.0 + dice.randfn(0.0, 7.0))
+		var l := dice.randf_range(1.4, 4.2)
+		at.y = _ground(at.x, at.z) - l * 0.2
+		_piece(["stone1", "stone3", "stone4"][k % 3], Transform3D(Basis.from_euler(Vector3(dice.randf_range(0.9, 1.7), dice.randf() * TAU, dice.randf_range(-0.4, 0.4))).scaled_local(Vector3(l * 2.4, l, l * 2.6)), at), rock_material())
 	await Pace.rest("monument: arch")
 	_finish()
 
@@ -273,7 +288,7 @@ func ribs() -> void:
 		var z := (i - 6) * 9.0
 		var size := 1.0 - absf(i - 5.0) / 8.0
 		var s := 5.0 + 2.6 * size
-		var y := _ground(0, z) + s * 0.16
+		var y := _ground(0, z) - s * 0.10      # the turf has closed over most of the spine
 		await Pace.rest("monument: ribs")
 		_piece("vertebra", Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.08, 0.08), rng.randf_range(-0.12, 0.12))).scaled(Vector3(s, s, 8.0)), Vector3(0, y, z)), bone)
 		for side: float in [-1.0, 1.0]:
@@ -296,10 +311,12 @@ func ribs() -> void:
 
 ## Draws from the landmarks' own dice in the old order, so the isles built after
 ## it stay where they were.
-func circle(dice: RandomNumberGenerator) -> void:
+func circle(dice: RandomNumberGenerator, watchers := false) -> void:
 	var count := dice.randi_range(7, 11)
 	var r := dice.randf_range(12.0, 18.0)
 	var rock := rock_material()
+	var tm := TownMesh.new()
+	var tops := []
 	for i in count:
 		await Pace.rest("monument: circle")
 		var a := i * TAU / count
@@ -316,6 +333,24 @@ func circle(dice: RandomNumberGenerator) -> void:
 		var tilt := Basis.from_euler(Vector3(dice.randf_range(-0.08, 0.08), 0, dice.randf_range(-0.08, 0.08)))
 		await Pace.rest("monument: circle")
 		_piece(kind, Transform3D((tilt * inward).scaled(Vector3(h * 1.15, h, h * 1.15)), at + Vector3(0, _ground(at.x, at.z), 0)), rock)
+		var up := (tilt * inward).y
+		var face_at := at + Vector3(0, _ground(at.x, at.z), 0) + up * h * 0.80 - at.normalized() * h * 0.10
+		if watchers:      # each has a face, worn nearly smooth, eyes shut, turned to the middle
+			tm.push(Transform3D(tilt * Basis.looking_at(at.normalized()), face_at))
+			Carved.face(tm, h * 0.135, 0.35 + 0.5 * absf(sin(i * 2.7)), 400 + i)
+			tm.pop()
+		else:
+			tops.append([a, at + Vector3(0, _ground(at.x, at.z), 0) + up * h * 0.72 - at.normalized() * h * 0.12])
+	# the Old Circle is still kept: ropes of straw and rag from stone to stone, one long since down
+	for i in tops.size() - 1:
+		if tops[i + 1][0] - tops[i][0] > TAU / count * 1.3 or i == 2:
+			continue
+		Street.string_over(tm, tops[i][1], tops[i + 1][1], 1 + i * 3, 1.5)
+	# offerings on the table
+	var gift := _ground(0, 0) + 1.55
+	for k in 6:
+		tm.lathe(Vector3(-0.9 + k * 0.42, gift, -0.5 - 0.3 * sin(k * 2.0)), [Vector2(0.07, 0), Vector2(0.06, 0.04), Vector2(0.05, 0.1 + 0.05 * (k % 3)), Vector2(0, 0.1 + 0.05 * (k % 3))], 7, "wax")
+	BeyondMats.commit(tm, root, "Kept")
 	# a ring trodden inside the stones, a way out to the trail, a bare patch by the table
 	var ring := PackedVector2Array()
 	for k in 17:

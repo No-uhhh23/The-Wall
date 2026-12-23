@@ -127,7 +127,7 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 11
+const PLAN_VERSION := 12
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
@@ -378,7 +378,9 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			elif b == BeyondWorldGen.Biome.EVERFALL:
 				# Groves turn together: gold, then orange, then blood red.
 				var turn := clampf(_cluster.get_noise_2d(x * 0.7 + 900.0, z * 0.7) * 1.7 + 0.5 + _rng.randf_range(-0.22, 0.22), 0.0, 1.0)
-				color = Color(0.80, 0.56, 0.13).lerp(Color(0.76, 0.33, 0.08), smoothstep(0.1, 0.5, turn)).lerp(Color(0.52, 0.10, 0.07), smoothstep(0.55, 0.95, turn))
+				color = Color(0.68, 0.53, 0.21).lerp(Color(0.63, 0.33, 0.14), smoothstep(0.1, 0.5, turn)).lerp(Color(0.44, 0.15, 0.11), smoothstep(0.55, 0.95, turn))
+				if _rng.randf() < 0.16:      # some hold on to summer, some are nearly bare brown
+					color = Color(0.40, 0.43, 0.19) if _rng.randf() < 0.6 else Color(0.40, 0.29, 0.18)
 			shape_key = "trunk"
 		Kind.DEAD:
 			s = _rng.randf_range(0.7, 1.4)
@@ -390,12 +392,12 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			s = _rng.randf_range(0.6, 1.4)
 			color = (BeyondWorldGen.GROUND_COLORS[b] as Color).darkened(0.25).lerp(Color(0.32, 0.42, 0.2), 0.4)
 			if b == BeyondWorldGen.Biome.EVERFALL:
-				color = Color(0.66, 0.24, 0.08).lerp(Color(0.62, 0.45, 0.12), _rng.randf())
+				color = Color(0.50, 0.25, 0.14).lerp(Color(0.50, 0.42, 0.19), _rng.randf())
 			elif b == BeyondWorldGen.Biome.NIGHTFOLD:
-				color = Color(0.09, 0.3, 0.34).lerp(Color(0.26, 0.14, 0.4), _rng.randf())
+				color = Color(0.13, 0.24, 0.23).lerp(Color(0.22, 0.17, 0.26), _rng.randf())
 		Kind.CRYSTAL:
 			s = _rng.randf_range(0.6, 2.4)
-			color = Color.from_hsv(_rng.randf_range(0.5, 0.82), 0.45, 1.0)
+			color = Color.from_hsv(_rng.randf_range(0.5, 0.92), 0.14, _rng.randf_range(0.78, 1.0))
 			basis = basis * Basis(Vector3.RIGHT, _rng.randf_range(-0.35, 0.35))
 			shape_key = "crystal"
 		Kind.BOULDER:
@@ -429,6 +431,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			shape_key = "crystal"
 		Kind.HOODOO:
 			s = _rng.randf_range(0.7, 1.3)
+			color = Color(0.94, 1.16, 1.36)   # takes the shout out of the red photo
 			shape_key = "hoodoo"
 		Kind.SUCCULENT:
 			s = _rng.randf_range(0.7, 1.3)
@@ -437,7 +440,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			basis = BeyondGroundCover._basis_up(nrm) * Basis(Vector3.UP, yaw)
 		Kind.BASALT:
 			s = _rng.randf_range(0.8, 1.4)
-			color = Color(0.82, 0.93, 1.0)   # the photo is brown; basalt is blue-grey
+			color = Color(0.90, 0.95, 0.98)   # the photo is brown; basalt is grey
 			shape_key = "basalt"
 		Kind.VENT:
 			s = size if size > 0.0 else lerpf(0.55, 1.7, pow(_rng.randf(), 1.6))
@@ -451,7 +454,7 @@ func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, 
 			shape_key = "vent"
 		Kind.GLASSTREE:
 			s = _rng.randf_range(0.8, 1.35)
-			color = Color.from_hsv(_rng.randf_range(0.55, 0.72), 0.12, 1.0)
+			color = Color.from_hsv(_rng.randf_range(0.08, 0.6), 0.05, _rng.randf_range(0.85, 1.0))
 			shape_key = "trunk"
 		Kind.POOL:
 			s = 1.0   # the level was read off the ground for this very size
@@ -725,10 +728,10 @@ func _make_meshes() -> void:
 	var obsidian := []
 	for k in 3:
 		var im: ArrayMesh = grown[9 + k]
-		im.surface_set_material(0, CrystalCluster.material("ice", 0.6))
+		im.surface_set_material(0, CrystalCluster.material("ice", 0.3))
 		ice.append(im)
 		var om: ArrayMesh = grown[12 + k]
-		om.surface_set_material(0, CrystalCluster.material("obsidian", 0.35))
+		om.surface_set_material(0, CrystalCluster.material("obsidian", 0.12))
 		obsidian.append(om)
 		await Pace.rest("scatter: crystals")
 	_meshes[Kind.SHARD] = ice
@@ -765,7 +768,7 @@ func _make_meshes() -> void:
 	_meshes[Kind.VENT] = vents
 	var glass_trees := []
 	for k in 4:
-		glass_trees.append(BeyondFeatures.glass_tree(76 + k, BeyondFeatures.material("glass_bark"), CrystalCluster.material(["teal", "violet", "blue", "rose"][k], 0.8)))
+		glass_trees.append(BeyondFeatures.glass_tree(76 + k, BeyondFeatures.material("glass_bark"), CrystalCluster.material(["teal", "violet", "blue", "rose"][k], 0.35)))
 		await Pace.rest("scatter: crystals")
 	_meshes[Kind.GLASSTREE] = glass_trees
 	await Pace.rest("scatter: meshes")
@@ -817,7 +820,8 @@ func _make_north_meshes() -> void:
 	for k in 6:
 		var glow := StandardMaterial3D.new()
 		glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		glow.albedo_color = [Color(0.2, 0.95, 0.9), Color(0.35, 0.6, 1.0), Color(0.75, 0.4, 1.0)][k % 3] * 1.5
+		glow.albedo_color = [Color(0.40, 0.66, 0.56), Color(0.72, 0.62, 0.40), Color(0.50, 0.58, 0.72)][k % 3]
+		glow.vertex_color_use_as_albedo = true      # brightest where the gills meet the stem
 		fungi.append(BeyondNorthShapes.fungus(301 + k, skin, glow))
 		await Pace.rest("scatter: fungi")
 	_meshes[Kind.FUNGUS] = fungi

@@ -20,7 +20,7 @@ const SURFACES := {
 	"stone_black": [P.MASONRY, Color(0.26, 0.245, 0.235), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.38, 0.29, 0.24), "alt_amount": 0.3, "grime": 0.25}],
 	"stone_lilac": [P.MASONRY, Color(0.65, 0.625, 0.625), Color(0.36, 0.34, 0.36), Vector2(0.7, 0.4), {"alt_color": Color(0.62, 0.67, 0.66), "alt_amount": 0.35}],
 	"stone_moss": [P.MASONRY, Color(0.5, 0.52, 0.46), Color(0.28, 0.29, 0.25), Vector2(0.8, 0.45), {"alt_color": Color(0.36, 0.5, 0.26), "alt_amount": 0.7, "grime": 0.25}],
-	"stone_mire": [P.MASONRY, Color(0.46, 0.48, 0.4), Color(0.24, 0.26, 0.2), Vector2(1.0, 0.55), {"alt_color": Color(0.3, 0.42, 0.26), "alt_amount": 0.8, "grime": 0.45}],
+	"stone_mire": [P.MASONRY, Color(0.46, 0.48, 0.4), Color(0.24, 0.26, 0.2), Vector2(1.0, 0.55), {"alt_color": Color(0.36, 0.42, 0.29), "alt_amount": 0.6, "grime": 0.45}],
 	"rubble": [P.COBBLES, Color(0.55, 0.52, 0.47), Color(0.3, 0.28, 0.26), Vector2(0.7, 0.7), {"grime": 0.0}],
 	"sand_floor": [P.MASONRY, Color(0.70, 0.60, 0.47), Color(0.47, 0.38, 0.29), Vector2(1.5, 0.95), {"alt_color": Color(0.76, 0.66, 0.50), "alt_amount": 0.5, "grime": 0.15}],
 	"floor_black": [P.MASONRY, Color(0.28, 0.265, 0.25), Color(0.14, 0.13, 0.12), Vector2(1.7, 1.05), {"alt_color": Color(0.35, 0.32, 0.29), "alt_amount": 0.5, "grime": 0.2}],
@@ -70,9 +70,9 @@ const GLOWS := {
 	"frost_rune": [Color(0.62, 0.84, 0.92), 1.4],
 	"prism": [Color(0.74, 0.66, 0.84), 0.9],
 	"prism_teal": [Color(0.52, 0.80, 0.77), 0.85],
-	"spirit": [Color(0.55, 1.0, 0.75), 2.4],
+	"spirit": [Color(0.66, 0.90, 0.72), 1.1],
 	"pale_apple": [Color(0.74, 0.86, 0.92), 0.75],
-	"bog_glow": [Color(0.6, 1.0, 0.4), 2.0],
+	"bog_glow": [Color(0.62, 0.78, 0.44), 0.9],
 }
 
 ## The rich surfaces of the castles (art/shaders/castle_ornament.gdshader):
