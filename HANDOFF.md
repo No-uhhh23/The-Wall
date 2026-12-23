@@ -4026,9 +4026,14 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
-  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360.
+  Noah's PC, Dec 23 (3060 Ti, Vulkan, 4K, FSR 2 from half scale): 101 fps bare-eyed over the edge (old land 108, +2.6 ms GPU),
+  90-105 through the lens, 78-80 at the two in town; the lens opens in 0.3 s (2.4 s on a first start).
 - `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
   It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- The two in town turn to the longest open view at the first look (`_open_way`) and leave out what is nearer than half the way
+  to the first solid thing (`near` in `_place`), so grass at the lens never fills the picture.
+- `vista_front` folds each square along its ridge (`_bump`) and evens heights a little (`_soften`): one fixed diagonal made saw teeth.
 - Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
   out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
   power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.

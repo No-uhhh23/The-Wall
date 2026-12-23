@@ -12,7 +12,7 @@ extends Node3D
 ##
 ## Everything is worked out on worker threads and kept in user://.
 
-const VERSION := 9
+const VERSION := 10
 const COLS := 640                    # along the bearing
 const HALF_ANGLE := 82.0             # degrees to each side of straight out
 const SECTORS := 8
@@ -165,6 +165,7 @@ func _work() -> void:
 		var heights: PackedFloat32Array = parts[i][0]
 		for j in COLS + 1:
 			_h[i * (COLS + 1) + j] = heights[j]
+	_soften()
 	_cols = parts
 	for s in SECTORS:
 		if _leaving:
@@ -262,7 +263,12 @@ func _sector(s: int) -> Array:
 			var b := a + 1
 			var c := a + n + 1
 			var d := c + 1
-			idx.append_array([a, b, c, b, d, c])
+			# Fold each square along the ridge or gully that crosses it. One fixed
+			# diagonal cut every crest into saw teeth: hard triangles through a lens.
+			if _bump(i, j0 + j + 1, 1) + _bump(i + 1, j0 + j, 1) <= _bump(i, j0 + j, -1) + _bump(i + 1, j0 + j + 1, -1):
+				idx.append_array([a, b, c, b, d, c])
+			else:
+				idx.append_array([a, b, d, a, d, c])
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -272,6 +278,29 @@ func _sector(s: int) -> Array:
 	arr[Mesh.ARRAY_TEX_UV2] = uv
 	arr[Mesh.ARRAY_INDEX] = idx
 	return arr
+
+
+## How sharply the land bends at a point along one diagonal (way = +1: the one
+## that runs out and to the left). The straighter one is the better fold.
+func _bump(i: int, j: int, way: int) -> float:
+	var i0 := maxi(i - 1, 0)
+	var i1 := mini(i + 1, _rows - 1)
+	var w := COLS + 1
+	return absf(_h[i0 * w + clampi(j + way, 0, COLS)] + _h[i1 * w + clampi(j - way, 0, COLS)] - 2.0 * _h[i * w + j])
+
+
+## No point stands alone: every height leans a little on its neighbours, so
+## crests one point wide do not end in needles.
+func _soften() -> void:
+	var w := COLS + 1
+	var was := _h.duplicate()
+	for i in range(1, _rows - 1):
+		if _leaving:
+			return
+		for j in range(1, COLS):
+			var k := i * w + j
+			_h[k] = was[k] * 0.36 + (was[k - 1] + was[k + 1] + was[k - w] + was[k + w]) * 0.11 \
+				+ (was[k - w - 1] + was[k - w + 1] + was[k + w - 1] + was[k + w + 1]) * 0.05
 
 
 ## Height of the fine land under a point of the fan, vista space.

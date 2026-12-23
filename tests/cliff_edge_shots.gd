@@ -132,6 +132,7 @@ func _run() -> void:
 			await create_timer(1.0).timeout
 			await _time("town %d as it opens" % n)
 			await _save("town_%d" % n)
+			print("TOWN %d turned to %.0f (set down at %.0f), sees %.0f m, near %.1f" % [n, other._yaw, other._view.start.x, other._reach(other._cam.global_position, -other._cam.global_basis.z, 400.0), other._cam.near])
 			other._yaw = wrapf(other._yaw + 60.0, -180.0, 180.0)
 			other._zoom_want = 2.5
 			await create_timer(0.8).timeout

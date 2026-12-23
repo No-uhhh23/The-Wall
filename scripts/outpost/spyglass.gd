@@ -50,6 +50,7 @@ var _held: Array = []                # [node, process_mode]
 var _hidden: Array = []              # canvas layers
 var _vista: CliffVista
 var _found := {}
+var _faced := false                   # has turned to the open side of its yard
 
 
 static func register(hosts: Node, tree: SceneTree) -> void:
@@ -174,6 +175,9 @@ func look() -> void:
 	add_child(_cam)
 	ArtStyle.add_post(_cam)
 	_hold(true)
+	if not _view.has("still") and not _faced:
+		_faced = true
+		_yaw = _open_way()
 	_place(0.0)
 	_cam.make_current()
 	if _vista:
@@ -333,6 +337,39 @@ func _place(delta: float) -> void:
 	# over the edge the eye stays put, so the cliff's own lip never swings into view
 	var out := Vector3.BACK if _view.has("still") else Basis(Vector3.UP, -deg_to_rad(_yaw)) * Vector3.BACK
 	_cam.transform = Transform3D(look_at, Vector3(0, PIVOT + 0.1, 0) + out * float(_view.ahead))
+	if not _view.has("still"):
+		# Grass and leaves right before the glass would fill the picture: leave
+		# out what is nearer than half the way to the first solid thing.
+		var free := 14.0
+		for c: Vector2 in [Vector2.ZERO, Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
+			var side := c * tan(deg_to_rad(_cam.fov * 0.5)) * Vector2(1.6, 1.0)
+			free = minf(free, _reach(_cam.global_position, _cam.global_basis * Vector3(side.x, side.y, -1.0), 14.0))
+		_cam.near = clampf(free * 0.5, 0.1, 7.0)
+
+
+## How far one sees from a point before something solid stands in the way.
+func _reach(from: Vector3, dir: Vector3, most: float) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir.normalized() * most)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return from.distance_to(hit.position) if hit else most
+
+
+## The side with the longest view, so a glass in a yard does not open on a wall.
+## The way it was set down wins when that is nearly as good.
+func _open_way() -> float:
+	var best := float(_view.start.x)
+	var most := -1.0
+	for k in 24:
+		var yaw := wrapf(float(_view.start.x) + k * 15.0, -180.0, 180.0)
+		var sum := 0.0
+		for off: Vector2 in [Vector2(0, 0), Vector2(-9, 0), Vector2(9, 0), Vector2(0, -5), Vector2(0, 7)]:
+			var out := Basis(Vector3.UP, -deg_to_rad(yaw + off.x)) * Basis(Vector3.RIGHT, -deg_to_rad(_pitch + off.y)) * Vector3.BACK
+			sum += _reach(global_transform * (Vector3(0, PIVOT + 0.1, 0) + Basis(Vector3.UP, -deg_to_rad(yaw)) * Vector3.BACK * float(_view.ahead)), global_basis * out, 160.0)
+		sum -= absf(wrapf(yaw - float(_view.start.x), -180.0, 180.0)) * 0.5
+		if sum > most:
+			most = sum
+			best = yaw
+	return best
 
 
 ## The land's name, or what the glass has found.
