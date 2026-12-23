@@ -54,14 +54,20 @@ var face_dir: Vector3 = Vector3.ZERO        # if set, face this instead of the w
 ## Unstick (NPCs only): brains may set nav_goal to the point they walk toward;
 ## it is the last-resort teleport spot if the body stays stuck on a rock.
 var nav_goal: Vector3 = Vector3.INF
-## Never hops and is never moved to get unstuck: whoever drives it finds the way (GuideBrain.mannered).
+## Never climbs a ledge and is never moved to get unstuck: whoever drives it finds the way (GuideBrain.mannered).
 var composed := false
 var _stuck_check_pos: Vector3
 var _stuck_check_t: float = 0.0
 var _stuck_time: float = 0.0
 var _detour: Vector3 = Vector3.ZERO
 var _detour_t: float = 0.0
-var _next_hop := 0        # ms; see hop_up
+var _detour_side := 1.0    # the way round that worked last, so they don't dither
+var _next_climb := 0.0    # seconds until the next look for a ledge; see step_up
+var _next_kerb := 0.0
+var _step_top := INF      # height of the ledge they are stepping onto
+var _step_t := 0.0
+var _aside := Vector3.ZERO      # leaning round somebody in the way; see _give_way
+var _aside_t := 0.0
 var _is_npc: bool = true
 ## What falls do to the player; null for everybody else.
 var fall: FallDamage
@@ -197,6 +203,8 @@ func _physics_process(delta: float) -> void:
 			velocity.y = maxf(velocity.y, jump_velocity * 0.8)
 		elif wants_rise and depth > SWIM_DEPTH + 0.1:
 			velocity.y = maxf(velocity.y, 3.0)
+	elif is_stepping():
+		_rise(delta)
 	elif not is_on_floor():
 		velocity += get_gravity() * delta * gravity_scale
 	elif wants_jump and move_scale > 0.0:
@@ -205,17 +213,21 @@ func _physics_process(delta: float) -> void:
 
 	if _is_npc:
 		_unstick(delta)
+		_give_way(delta)
 	var speed := (sprint_speed if wants_sprint else walk_speed) * move_scale
 	if swimming:
 		speed *= 0.5
-	var target := move_intent.limit_length(1.0) * speed
+	elif is_stepping():
+		speed = minf(speed, STEP_PACE)
+	var go := move_intent + _aside * move_intent.length()
+	var target := go.limit_length(minf(move_intent.length(), 1.0)) * speed
 	velocity.x = move_toward(velocity.x, target.x, acceleration * delta)
 	velocity.z = move_toward(velocity.z, target.z, acceleration * delta)
 	if push_weight > 0.0:
 		velocity.x = lerpf(velocity.x, push_velocity.x, push_weight)
 		velocity.z = lerpf(velocity.z, push_velocity.z, push_weight)
 
-	var facing := face_dir if face_dir.length_squared() > 0.01 else move_intent * move_scale
+	var facing := face_dir if face_dir.length_squared() > 0.01 else go * move_scale
 	if facing.length_squared() > 0.01:
 		var yaw := atan2(-facing.x, -facing.z)
 		rotation.y = lerp_angle(rotation.y, yaw, clampf(turn_speed * delta, 0.0, 1.0))
@@ -224,12 +236,15 @@ func _physics_process(delta: float) -> void:
 		velocity *= _lod
 		move_and_slide()
 		velocity /= _lod
+		_kerb(delta)
 	elif fall:
 		fall.before_move(delta)
 		move_and_slide()
 		fall.after_move()
 	else:
 		move_and_slide()
+		if _is_npc:
+			_kerb(delta)
 
 
 ## Sets how fast this person walks and runs on their own feet (level, skills,
@@ -284,16 +299,17 @@ func _unstick(delta: float) -> void:
 	var space := get_world_3d().direct_space_state
 	var from := global_position + Vector3.UP * 0.9
 	for ang in [0.8, -0.8, 1.57, -1.57, 2.4, -2.4]:
-		var d := fwd.rotated(Vector3.UP, ang * (1.0 if randf() < 0.5 else -1.0))
+		var d := fwd.rotated(Vector3.UP, ang * _detour_side)
 		var q := PhysicsRayQueryParameters3D.create(from, from + d * 2.5)
 		q.exclude = [get_rid()]
 		q.collision_mask &= ~TownDoor.LAYER      # shut doors open for whoever walks up
 		if space.intersect_ray(q).is_empty():
 			best = d
+			_detour_side *= signf(ang)
 			break
 	_detour = best if best != Vector3.ZERO else -fwd
 	_detour_t = 0.6 + minf(_stuck_time, 3.0) * 0.3
-	hop_up(fwd)
+	step_up(fwd)
 
 
 ## Ground near p with room to stand. Two people moved to the same spot would be
@@ -319,28 +335,120 @@ func _free_ground(p: Vector3) -> Vector3:
 	return Vector3.INF
 
 
-## A hop, but only where it leads somewhere: up a ledge (a terrace, a kerb) with
-## ground to stand on behind it. Against people, counters and walls nobody jumps;
-## they go round. One try every few seconds.
-func hop_up(dir: Vector3) -> void:
-	var now := Time.get_ticks_msec()
-	if now < _next_hop or not is_on_floor():
-		return
+const KERB := 0.55         # metres: up to this they step up without breaking stride
+const CLIMB := 1.1         # the highest ledge a townsperson clambers onto
+const RISE := 1.8          # metres a second going up
+const STEP_PACE := 1.6     # and forward meanwhile
+
+
+## Up onto a ledge (a kerb, a terrace) with ground to stand on behind it: a high
+## step, never a jump. Against people, counters and walls nothing happens; they go round.
+func step_up(dir: Vector3, highest := CLIMB) -> bool:
+	if _next_climb > 0.0 or is_stepping() or not is_on_floor():
+		return false
+	_next_climb = 0.3
 	var space := get_world_3d().direct_space_state
 	var top := INF
 	for reach: float in [0.7, 1.6]:
 		var at := global_position + dir * reach
-		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 1.3, at + Vector3.UP * 0.1, collision_mask, [get_rid()])
+		var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * (highest + 0.2), at + Vector3.UP * 0.1, collision_mask, [get_rid()])
 		q.hit_from_inside = true
 		var hit := space.intersect_ray(q)
 		if hit.is_empty() or hit.collider is CharacterBody3D or hit.normal == Vector3.ZERO:
-			return
+			return false
 		var h: float = hit.position.y - global_position.y
-		if h < 0.2 or h > 1.1 or (top != INF and absf(h - top) > 0.4):
+		if h < 0.2 or h > highest or (top != INF and absf(h - top) > 0.4):
+			return false
+		if top == INF:
+			top = h
+	_step_top = global_position.y + top + 0.04
+	_step_t = top / RISE + 0.7
+	return true
+
+
+func is_stepping() -> bool:
+	return _step_top != INF
+
+
+## How far the ledge still is above their feet, in metres.
+func step_left() -> float:
+	return maxf(_step_top - global_position.y, 0.0) if is_stepping() else 0.0
+
+
+func _rise(delta: float) -> void:
+	_step_t -= delta
+	var left := _step_top - global_position.y
+	if left < 0.06:      # as good as up: a moment for the feet to get over the edge
+		_step_t = minf(_step_t, 0.18)
+	if _step_t <= 0.0 or push_weight > 0.0 or move_intent == Vector3.ZERO or (left < 0.02 and is_on_floor()):
+		_step_top = INF
+		velocity.y = minf(velocity.y, 0.0)
+		return
+	# Off gently, slower towards the top, and level until the feet are over the edge.
+	velocity.y = move_toward(velocity.y, 0.0 if left <= 0.0 else clampf(left * 10.0, 0.6, RISE), 16.0 * delta)
+
+
+## Walked against a low step: up it at once, without stopping first.
+func _kerb(delta: float) -> void:
+	_next_climb -= delta
+	_next_kerb -= delta
+	if _next_kerb > 0.0 or composed or move_intent.length_squared() < 0.04 or push_weight > 0.0 or not is_on_wall() or not is_on_floor():
+		return
+	var dir := Vector3(move_intent.x, 0, move_intent.z).normalized()
+	if get_wall_normal().dot(dir) < -0.4:
+		_next_kerb = 0.3
+		if not step_up(dir, KERB):
+			_next_climb = 0.0      # leaves the higher look to whoever drives them
+
+
+const PERSONAL := 0.95     # from the middle of one person to the middle of another, passing by
+
+
+## Somebody in the way: lean to one side in good time and pass, instead of
+## walking into them. Looks a few times a second, and only near the camera.
+func _give_way(delta: float) -> void:
+	_aside_t -= delta
+	if _aside_t > 0.0:
+		return
+	_aside_t = 0.15 + randf() * 0.05
+	_aside = Vector3.ZERO
+	if _lod > 1 or composed or is_stepping() or face_dir.length_squared() > 0.01 or move_intent.length_squared() < 0.04 or not is_calm():
+		return
+	var dir := Vector3(move_intent.x, 0, move_intent.z).normalized()
+	var right := dir.cross(Vector3.UP)
+	var near := 2.8
+	var off := 0.0
+	var facing_me := false
+	for n in get_tree().get_nodes_in_group("players"):
+		if n == self or not (n is CharacterBody3D):
+			continue
+		var rel: Vector3 = n.global_position - global_position
+		var ahead := rel.dot(dir)
+		if ahead < 0.0 or ahead > near or absf(rel.y) > 1.5:
+			continue
+		var side := rel.dot(right)
+		if absf(side) < PERSONAL and (n as Node3D).is_visible_in_tree() \
+				and not (nav_goal.is_finite() and n.global_position.distance_to(nav_goal) < PERSONAL):      # or they would circle whoever stands where they are going
+			near = ahead
+			off = side
+			facing_me = (n as CharacterBody3D).velocity.dot(dir) < -0.5
+	if near >= 2.8:
+		return
+	# Two who meet both keep right; round somebody standing, the shorter way.
+	var way := 1.0 if facing_me and absf(off) < 0.5 else (-signf(off) if absf(off) > 0.05 else 1.0)
+	for turn: float in [way, -way]:
+		if _room(right * turn):
+			_aside = right * turn * clampf((PERSONAL - off * -turn) / maxf(near, 0.7), 0.25, 1.4)
 			return
-		top = h
-	_next_hop = now + 4000
-	wants_jump = true
+
+
+## A step to that side: nothing in the way, and ground under it.
+func _room(side: Vector3) -> bool:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 0.6
+	var to := from + side * 1.1
+	return space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, collision_mask, [get_rid()])).is_empty() \
+		and not space.intersect_ray(PhysicsRayQueryParameters3D.create(to, to + Vector3.DOWN * 1.4, collision_mask, [get_rid()])).is_empty()
 
 
 func set_safe_zone(value: bool) -> void:
