@@ -1,14 +1,15 @@
 extends SceneTree
 ## The town's small waters up close, day and night, without building the town:
-## the bathhouse's foot-bath, the stable's trough, the Moonwell.
+## the bathhouse's foot-bath, the stable's trough, the Moonwell,
+## the ruins' rainwater.
 ## With --wade someone crosses the foot-bath first. Under a minute in the cloud:
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --path . \
-##     --script res://tests/town_water_shots.gd -- --out=/tmp/water [--hours=12,23] [--only=bath,trough,well] [--wade]
+##     --script res://tests/town_water_shots.gd -- --out=/tmp/water [--hours=12,23] [--only=bath,trough,well,ruin] [--wade]
 
 const Water := preload("res://scripts/water/water_world.gd")
 const HOUSES := {"bath": "Bathhouse", "trough": "Stables"}
 
-var args := {"out": "/tmp/water", "hours": "12,23", "only": "bath,trough,well"}
+var args := {"out": "/tmp/water", "hours": "12,23", "only": "bath,trough,well,ruin"}
 
 
 func _initialize() -> void:
@@ -20,7 +21,7 @@ func _initialize() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(args.out)
-	root.size = Vector2i(1280, 720)
+	root.size = Vector2i(960, 540)
 	RenderingServer.render_loop_enabled = false
 	WorldTime.frozen = true
 	var world := Node3D.new()
@@ -59,6 +60,14 @@ func _run() -> void:
 			tm.commit(holder, "Well")
 			TownFx.light(holder, sp + Vector3(0, 1.5, 0), Color(0.35, 0.95, 0.85), 2.5, 14.0)
 			spots[what] = [sp + Vector3(3.0, 3.2, 6.0), sp]
+			continue
+		if what == "ruin":      # the sunken court's rainwater, and an islet's pool beyond
+			var tm := TownMesh.new()
+			tm.quad(Vector3(-76, 0.01, 9), Vector3(-60, 0.01, 9), Vector3(-60, 0.01, -3), Vector3(-76, 0.01, -3), "ancient_slab")
+			tm.cyl(Vector3(-69.5, 0.04, 5), 1.5, 0.05, "water", 24)
+			tm.cyl(Vector3(-65.5, 0.05, 5), 1.7, 0.4, "still_water", 28)
+			tm.commit(holder, "Ruin")
+			spots[what] = [Vector3(-67.5, 2.4, 10), Vector3(-67.5, 0, 5)]
 			continue
 		for s: Dictionary in town._building_specs():
 			if s.name == HOUSES[what]:

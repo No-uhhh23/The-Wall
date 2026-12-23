@@ -3371,6 +3371,10 @@ This replaces the MobRig bodies described in the Mounts section above.
 - `WaterWorld` (attached by main.gd and beyond.gd) finds every flat "water"/"spring" surface plus the sea level beyond, tracks players, people, monsters and mounts near the camera, and feeds rings, foam collars and wakes to `water_pbr.gdshader`. Dec 22: everything the shaders share lives in `art/shaders/include/water_touch.gdshaderinc` (`touch_at()`), used by `water_pbr` and the cave's pools (`cave_pool`, found by the surface name `cave_water`). Wakes are the path travelled (`touch_path`, up to 8 trails, 2.8 s), so they curve through turns and fade where they were made. Pictures: `tests/wake_shots.gd`, `tests/pool_shots.gd`. Spray, drips and sounds (`water_sfx.gd`, made at boot) are pooled. Costs nothing while everybody is dry. `event` signal for other code; `WaterWorld.shot()` for projectiles.
 - The outpost stream runs in its own shallow valley now (`stamp_flat` along `stream_pts`); the hills used to bury most of it.
 - Test: `tests/water_test.gd`. The ripples themselves have not been seen in a window.
+- Small pools (Dec 23): `spring` is the Moonwell's own magic glow, nothing else may use it; ordinary pools are `water`
+  (steaming ones too). Water falling from a pipe is `spill` + `splash` (see `TownCharacter._pour`, both drawn after the pool:
+  `render_priority` 1, or the pool covers them). In `water_pbr` the shore foam's reach shrinks with `foam_width`; below 3 cm it
+  used to flip and cover the whole pool in torn strips. Pictures: `tests/town_water_shots.gd` (Vulkan, about a minute a pool).
 
 ## Outpost: terraces, ruins, strangers (2026-12-18)
 - Ground: `town_levels.gd` (terrace heights), `town_terraces.gd` (retaining walls, stairs), `town_ruins.gd` (colossi, broken halls, 8 readable stones in group `town_steles`; texts in `STELES`).

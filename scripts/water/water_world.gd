@@ -242,6 +242,8 @@ func _variant(kind: String) -> ShaderMaterial:
 	m.resource_name = kind
 	m.set_shader_parameter("wave_strength", 0.45)
 	m.set_shader_parameter("foam_width", 0.14)
+	if kind == "pool":      # knee deep at most: its colour has to show sooner
+		m.set_shader_parameter("depth_range", 1.6)
 	if kind == "stream":
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)

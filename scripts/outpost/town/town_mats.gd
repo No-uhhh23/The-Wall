@@ -265,7 +265,6 @@ const GLOWS := {
 	"portal": [Color(0.55, 0.38, 1.0), 3.0],
 	"rune_old": [Color(0.42, 0.66, 0.92), 1.25],
 	"rune_lit": [Color(0.38, 0.70, 0.95), 2.0],
-	"spring_old": [Color(0.16, 0.3, 0.55), 0.7],
 	"spring": [Color(0.35, 0.95, 0.85), 2.2],
 	"mushroom_glow": [Color(0.62, 0.80, 0.66), 0.9],
 	"lantern": [Color(1.0, 0.7, 0.35), 2.2],
@@ -389,9 +388,11 @@ static func get_mat(key: String) -> Material:
 		m.set_shader_parameter("wave_scale", 2.6)
 		m.set_shader_parameter("wave_strength", 0.8)
 		brook(m)
-	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill"]:
+	elif key in ["stained_glass", "stained_light", "bath_water", "bath_steam", "land_map", "spill", "splash"]:
 		var gm := ShaderMaterial.new()
 		gm.shader = load("res://art/shaders/%s.gdshader" % key)
+		if key in ["spill", "splash"]:
+			gm.render_priority = 1      # after the pool it falls into, which would cover it
 		m = gm
 	elif key == "still_water":
 		# a bath or a trough: knee deep, green-blue, hardly a ripple

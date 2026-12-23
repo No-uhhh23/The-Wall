@@ -1261,7 +1261,7 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	p.cyl(Vector3(x, 0.36, 1.75), 1.42, 0.04, "water", 20)
 	b.smoke_points.append(tm.xf * Vector3(x, 0.6, 1.75))
 	p.tube([Vector3(x, 2.0, 0.0), Vector3(x, 2.0, 0.55), Vector3(x, 1.8, 0.72)], [0.09, 0.09, 0.08], "copper", 8)
-	_pour(p, Vector3(x, 1.82, 0.72), Vector3(x, 0.4, 0.94), 0.075)
+	_pour(p, Vector3(x, 1.82, 0.72), Vector3(x, 0.4, 0.98), 0.12)
 	# towels on a rail
 	var t0 := Vector3(x + 1.9, 1.35, 0.5)
 	for k in 2:
@@ -1290,6 +1290,11 @@ static func _pour(p: TownMesh, from: Vector3, to: Vector3, wide: float) -> void:
 			var v1 := float(i + 1) / STEPS
 			p.quad(pts[i] - w0, pts[i] + w0, pts[i + 1] + w1, pts[i + 1] - w1, "spill",
 				[Vector2(0, v0), Vector2(1, v0), Vector2(1, v1), Vector2(0, v1)], [out, out, out, out])
+	var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]      # and where it lands
+	var c := to + Vector3(0, 0.008, 0)
+	var h := wide * 5.2
+	p.quad(c + Vector3(-h, 0, -h), c + Vector3(h, 0, -h), c + Vector3(h, 0, h), c + Vector3(-h, 0, h), "splash",
+		[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)], up)
 
 
 static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: String, windows: bool) -> void:
