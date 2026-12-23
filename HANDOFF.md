@@ -2264,7 +2264,8 @@ the intro use `visible`). While you are outside, the minimap's rim stays red.
 Main asks `Combat.in_safe_zone(player)` every tick, like the rim, so the two
 always agree. The safe ground ends 20 m into the cave: coming home through a gate
 you start outside it, and it says so.
-Test: `tests/zone_name_test.gd [OUTDIR]`, `tests/hud_agree_test.gd [OUTDIR]` (xvfb).
+Test: `tests/zone_name_test.gd [OUTDIR]`, `tests/hud_agree_test.gd [OUTDIR]`,
+`tests/raid_zone_test.gd [OUTDIR]` (the night the Accord fails) (xvfb).
 
 ## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
 
