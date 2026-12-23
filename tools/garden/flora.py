@@ -15,7 +15,7 @@ from carve import noise, smooth, unit, A, TAU
 VARIANTS = 3
 K = dict(leaf=0., petal=1., stem=2., heart=3., spot=4., bell=5.)      # as flora.gdshader reads them
 UP = A([0, 1, 0])
-GREEN = {'fresh': (.36, .52, .20), 'deep': (.20, .37, .17), 'grey': (.46, .55, .42), 'blue': (.27, .43, .31), 'lime': (.52, .63, .24), 'olive': (.36, .43, .19)}
+GREEN = {'fresh': (.45, .63, .25), 'deep': (.31, .50, .24), 'grey': (.56, .66, .52), 'blue': (.37, .55, .42), 'lime': (.60, .72, .30), 'olive': (.47, .56, .27)}
 
 
 def C(name, k=1.): return A(GREEN[name]) * k
@@ -68,7 +68,7 @@ class Body:
         b.sheet(P, cc, 1. if kind != 'leaf' and kind != 'stem' else 0., kind, sway)
 
     def leaf(b, at, d, L, W, col, curl=.5, up=UP, cup=.35, wide=.42, sway=.5, tip=1.2, back=0., ruffle=0., fine=False):
-        r, c = ((7, 5) if fine else (5, 3), (4, 3) if fine else (3, 3), (3, 2))[b.q]
+        r, c = ((6, 5) if fine else (4, 3), (4, 3) if fine else (3, 3), (3, 2))[b.q]
         col = A(col) * b.u(.86, 1.12); b.blade(A(at), d, up, L, W, curl, cup, wide, tip, .12, r, c, 'leaf', col * .80, sway, ruffle, 3, col * 1.10, back)
 
     def stem(b, pts, r0, r1, col, sway=.6, sides=None):
@@ -92,7 +92,7 @@ class Body:
         N = unit(N * (1 - round_) + out * round_)
         H = tall or np.percentile(P[:, 1], 96); rad = np.percentile(np.hypot(P[:, 0], P[:, 2]), 92)
         open_ = np.clip(np.maximum(P[:, 1] / H, np.hypot(P[:, 0], P[:, 2]) / rad * .8), 0, 1); leafy = V[:, 0] != K['petal']
-        C_[:, :3] *= np.where(leafy, shade + (1 - shade) * smooth(0, .85, open_), .80 + .20 * smooth(.1, .7, open_))[:, None]
+        C_[:, :3] *= np.where(leafy, 1 - (1 - shade) * .55 * (1 - smooth(0, .8, open_)), .88 + .12 * smooth(.1, .7, open_))[:, None]
         return P, N, C_, U, V, F
 
 
@@ -131,17 +131,17 @@ def foot(b, k, n, r):
 def lavender(b):
     for k in range(b.some(46, (1, .5, .3))):
         o, a = foot(b, k, 13, .09); b.leaf(o, around(a, b.u(.5, 2.2)), b.u(.16, .26), .012 * b.big, C('grey', 1.02), .25, cup=.2, sway=.4)
-    n = b.some(30, (1, .62, .42))
+    n = b.some(30, (1, .66, .5))
     for k in range(n):
         o, a = foot(b, k, n, .07); h = b.u(.40, .56); l = around(a) * h * b.u(.12, .62); p = curve(b, o, l, h, 4); b.stem(p, .0026, .0018, C('grey', .92), 1.)
         top = p[-1]; d = unit(p[-1] - p[-2]); m = (7, 4, 2)[b.q]; L = b.u(.085, .125)
         if b.q == 2:
             b.blade(top - d * L * .6, d, around(a + 1.5), L * 1.7, .030, 0, 0, .5, .8, .2, 3, 2, 'petal', (.88,) * 3, 1.); b.blade(top - d * L * .6, d, around(a), L * 1.7, .030, 0, 0, .5, .8, .2, 3, 2, 'petal', (.74,) * 3, 1.); continue
         for j in range(m):
-            t = j / (m - 1); at = top + d * L * (t - .25) - d * (.035 if j == 0 else 0); w = (1 - .55 * t) * .0150 * b.big; e = (5, 4)[b.q]
+            t = j / (m - 1); at = top + d * L * (t - .25) - d * (.035 if j == 0 else 0); w = (1 - .50 * t) * .0205 * b.big; e = (5, 4)[b.q]
             for i in range(e):
                 q = TAU * i / e + j * .9; out = unit(frame(d)[1] * np.cos(q) + frame(d)[2] * np.sin(q) + d * .75)
-                b.blade(at, out, d, w * 1.25, w * 1.05, .7, .3, .6, .4, .3, 3, 2 if b.q else 3, 'petal', A([1, 1, 1]) * b.u(.60, .86), 1., col_tip=A([1.12, 1.1, 1.08]) * b.u(.95, 1.1))
+                b.blade(at, out, d, w * 1.25, w * 1.05, .7, .3, .6, .4, .3, 3, 2, 'petal', A([1, 1, 1]) * b.u(.66, .88), 1., col_tip=A([1.12, 1.1, 1.08]) * b.u(.95, 1.1))
     return (0, .10, 0), .55
 
 
@@ -168,16 +168,16 @@ def rosebell(b):
     for k in range((4, 3, 3)[b.q]):
         o, a = foot(b, k, 4, .08); h = b.u(.78, 1.12); p = curve(b, o, around(a) * h * b.u(.04, .20), h, 7, .5); b.stem(p, .0068, .0025, C('fresh', .95), 1.)
         for j in range((5, 3, 0)[b.q]): t = .12 + .07 * j; b.leaf(p[0] + (p[-1] - p[0]) * t, around(a + j * 2.4, .7), .16 - .015 * j, .045, C('fresh'), .6, sway=.5)
-        m = (24, 13, 7)[b.q]; ln = np.linspace(0, 1, 7)
+        m = (24, 14, 8)[b.q]; ln = np.linspace(0, 1, 7)
         for j in range(m):
             t = j / (m - 1); s = .36 + .62 * t; at = A([np.interp(s, ln, p[:, i]) for i in range(3)]); q = a + j * 2.399; z = (1 - t ** 1.6 * .86) * b.big
-            out = unit(around(q, -.35 + .75 * t ** 3)); L, R = .056 * z, .0165 * z
+            out = unit(around(q, -.35 + .75 * t ** 3)); L, R = .078 * z, .0235 * z
             bell(b, at + around(q) * .006, out, L, R)
     return (0, .35, 0), .55
 
 
 def bell(b, at, d, L, R, flare=1.35):
-    d, s, f = frame(d); k, m = ((7, 5), (5, 4), (3, 3))[b.q]; a = np.linspace(0, TAU, k + 1); t = np.linspace(0, 1, m)
+    d, s, f = frame(d); k, m = ((6, 4), (5, 3), (3, 3))[b.q]; a = np.linspace(0, TAU, k + 1); t = np.linspace(0, 1, m)
     r = R * np.interp(t, [0, .12, .5, .82, 1], [.18, .62, .92, 1.0, flare]); lip = np.where(np.abs(np.angle(np.exp(1j * (a + np.pi / 2)))) < .9, .30, 0.) if b.q == 0 else 0 * a
     P = at + d * (L * t)[:, None, None] + (s * np.cos(a)[None, :, None] + f * np.sin(a)[None, :, None]) * r[:, None, None] + (d * (lip * L)[None, :, None] - UP * (lip * L * .35)[None, :, None]) * (t[:, None, None] > .95)
     sh = b.u(.9, 1.06); b.sheet(P, (A([1, 1, 1]) * sh) * np.interp(t, [0, .3, 1], [.74, .94, 1.08])[:, None, None], 1., 'bell', 1.)
@@ -189,7 +189,7 @@ def sunpetal(b):
     for k in range((9, 8, 6)[b.q]):
         o, a = foot(b, k, 9, .10); h = b.u(.38, .66); p = curve(b, o, around(a) * h * b.u(.12, .5), h, 5); b.stem(p, .0040, .0028, C('fresh', .85), 1.)
         for j in range((2, 1, 0)[b.q]): b.leaf(p[1 + j], around(a + 1.6 + j * 2.6, .9), .13, .035, C('fresh', .9), .5, sway=.6)
-        face = unit(UP + around(a) * b.u(.2, .8)); r = b.u(.052, .070)
+        face = unit(UP + around(a) * b.u(.2, .8)); r = b.u(.066, .088)
         bloom(b, p[-1], face, r, (13, 10, 8)[b.q], .55, .55, .35, .22, 1.35, rows=2, grid=((4, 3), (3, 2), (3, 2)), tip=.5)
         b.dome(p[-1] + face * .001, face, r * .33, r * .30, (.30, .17, .08), 1., (9, 6, 4))
     return (0, .16, 0), .55
@@ -199,18 +199,18 @@ def moonbell(b):
     """White lilies: straight leafy stalks, trumpets that open wide and roll their tips back."""
     for k in range((5, 4, 3)[b.q]):
         o, a = foot(b, k, 5, .11); h = b.u(.50, .82); p = curve(b, o, around(a) * h * b.u(.04, .22), h, 6); b.stem(p, .0056, .0036, C('deep', 1.15), .9); ln = np.linspace(0, 1, 6)
-        for j in range((20, 10, 5)[b.q]):
-            t = .04 + .82 * j / (20, 10, 5)[b.q]; at = A([np.interp(t, ln, p[:, i]) for i in range(3)]); b.leaf(at, around(j * 2.4 + a, 1.0 - .5 * t), b.u(.11, .16) * (1.15 - .5 * t) * b.big, .021 * b.big, C('deep', b.u(1.05, 1.3)), .75, cup=.3, sway=.6)
+        for j in range((16, 9, 5)[b.q]):
+            t = .04 + .82 * j / (16, 9, 5)[b.q]; at = A([np.interp(t, ln, p[:, i]) for i in range(3)]); b.leaf(at, around(j * 2.4 + a, 1.0 - .5 * t), b.u(.11, .16) * (1.15 - .5 * t) * b.big, .021 * b.big, C('deep', b.u(1.05, 1.3)), .75, cup=.3, sway=.6)
         for j in range((4, 3, 2)[b.q]):
             q = a + j * 2.2; at = p[-1] - UP * .035 * (j - 1); out = around(q, .30 if j < 3 else 1.2); e = at + out * .055; b.stem([at, at + out * .03 + UP * .012, e], .0026, .0022, C('fresh'), 1., 3 if b.q < 2 else 2)
-            r = b.u(.088, .108); face = unit(out + UP * b.u(-.05, .35))
+            r = b.u(.098, .120); face = unit(out + UP * b.u(.0, .5))
             if j == 3 and b.q == 0: b.blade(e, face, UP, .085, .026, 0, 1.2, .5, .8, .3, 4, 4, 'petal', (.80, .88, .70), 1.); b.blade(e, face, -UP, .085, .026, 0, 1.2, .5, .8, .3, 4, 4, 'petal', (.80, .88, .70), 1.); continue
-            g = ((6, 4), (4, 3), (3, 2))
+            g = ((5, 3), (4, 3), (3, 2))
             d, s, f = frame(face, A([.2, .1, .9])); w0 = b.u(0, 1.)
             for i in range(6):
                 q2 = w0 + TAU * i / 6; o2 = s * np.cos(q2) + f * np.sin(q2); sh = b.u(.96, 1.04)
-                b.blade(e + o2 * .004, unit(o2 * .34 + d), unit(d * .4 - o2), r * 1.18, r * (.52 if i % 2 else .42) * (1.25 if b.q == 2 else 1), -1.55, -.45, .62, .75, .30, g[b.q][0], g[b.q][1], 'spot', A([.86, .92, .74]) * sh, 1., .010 * (b.q == 0), 2, A([1.05, 1.05, 1.03]) * sh)
-            stamens(b, e + d * r * .30, d, r * .22, r * .62, 6, (.80, .86, .62), (.72, .36, .10))
+                b.blade(e + o2 * .004, unit(o2 * .34 + d), unit(d * .4 - o2), r * 1.45, r * (.66 if i % 2 else .54) * (1.2 if b.q == 2 else 1), 2.05, -.40, .60, .70, .30, g[b.q][0], g[b.q][1], 'spot', A([.86, .92, .74]) * sh, 1., .010 * (b.q == 0), 2, A([1.05, 1.05, 1.03]) * sh, .30)
+            stamens(b, e + d * r * .30, d, r * .22, r * .62, 6, (.80, .86, .62), (.86, .46, .12))
     return (0, .32, 0), .55
 
 
@@ -239,10 +239,10 @@ def poppy(b):
         if k > 5 and b.q < 2:                            # a bud, hanging its head
             p = curve(b, o, l * .6, h * .8, 5); hook = p[-1] + around(a) * .022 + UP * .012; e = hook + around(a) * .014 - UP * .028; b.stem(list(p) + [hook, e], .0024, .0020, C('fresh', .85), 1.); b.dome(e - UP * .004, -UP, .0115, .030, C('fresh', .75), 1., (7, 5, 4), 'stem'); continue
         p = curve(b, o, l, h, 6, .1) + (np.sin(np.linspace(0, 5, 6)) * .010)[:, None] * around(a + 1.6); b.stem(p, .0026, .0020, C('fresh', .85), 1.)
-        face = unit(UP + around(a) * b.u(.05, .75)); r = b.u(.052, .072); d, s, f = frame(face, A([.2, .1, .9])); w0 = b.u(0, 1.6)
+        face = unit(UP + around(a) * b.u(.05, .75)); r = b.u(.066, .090); d, s, f = frame(face, A([.2, .1, .9])); w0 = b.u(0, 1.6)
         for i in range(4):
             q = w0 + TAU * i / 4; o2 = s * np.cos(q) + f * np.sin(q); in_ = i % 2; sh = b.u(.92, 1.06)
-            b.blade(p[-1] + d * .002 * in_, o2, d, r * (1. if in_ else 1.08), r * 1.65, -.35, .42, .70, .10, .30, *((6, 6), (4, 4), (3, 3))[b.q], 'petal', A([.34, .16, .16]) * sh, 1., .045 * (b.q < 2), 2.6, A([1.08, 1.04, 1.02]) * sh, .62 + .22 * in_)
+            b.blade(p[-1] + d * .002 * in_, o2, d, r * (1. if in_ else 1.08), r * 1.65, -.35, .42, .70, .10, .30, *((5, 5), (4, 4), (3, 3))[b.q], 'petal', A([.40, .20, .20]) * sh, 1., .045 * (b.q < 2), 2.6, A([1.08, 1.04, 1.02]) * sh, .62 + .22 * in_)
         b.dome(p[-1] + d * .003, d, r * .17, r * .34, (.36, .44, .22), 1., (7, 5, 3)); stamens(b, p[-1] + d * .003, d, r * .34, r * .26, 16, (.12, .08, .12), (.10, .07, .12))
     return (0, .18, 0), .55
 
@@ -252,7 +252,7 @@ def flax(b):
         o, a = foot(b, k, 17, .08); h = b.u(.30, .50); p = curve(b, o, around(a) * h * b.u(.12, .75), h, 5, .5); b.stem(p, .0018, .0012, C('blue', 1.15), 1.)
         for j in range((9, 4, 2)[b.q]):
             t = .10 + .72 * j / (9, 4, 2)[b.q]; at = p[0] + (p[-1] - p[0]) * t; b.leaf(at, around(a + j * 2.4, 1.3), .038 * b.big, .0075 * b.big, C('blue', 1.2), .3, sway=.7)
-        face = unit(p[-1] - p[-2] + UP * .6 + around(a) * .3); r = b.u(.024, .032) * (1 if b.q < 2 else 1.25)
+        face = unit(p[-1] - p[-2] + UP * .6 + around(a) * .3); r = b.u(.032, .042) * (1 if b.q < 2 else 1.25)
         bloom(b, p[-1], face, r, 5, .70, .35, .10, .55, 1.28, tip=.12, grid=((5, 4), (3, 3), (3, 2)), dark=.60); b.dome(p[-1], face, .0045, .008, (.90, .84, .50), 1., (5, 4, 3), 'heart', (2, 2, 2))
         if k % 3 == 0 and b.q == 0: e = p[-2] + around(a + 1.2, .8) * .05; b.stem([p[-2], e], .0012, .001, C('blue', 1.1), 1., 3); b.dome(e, UP, .0055, .013, (.50, .60, .70), 1., (5, 4, 3), 'petal', (2, 2, 2), 1.)
     return (0, .12, 0), .5
@@ -263,11 +263,11 @@ def delphinium(b):
         o, a = foot(b, k, 12, .07); t = o + around(a) * b.u(.08, .20) + UP * b.u(.12, .34); b.stem([o, (o + t) / 2 + UP * .03, t], .0034, .0024, C('fresh', .9), .4)
         for i in range((5, 3, 2)[b.q]): b.leaf(t, rotv(around(a, .15), UP, (i - (2, 1, .5)[b.q]) * .62), b.u(.10, .15) * b.big, .042 * b.big, C('fresh', b.u(.85, 1.05)), .55, wide=.6, tip=1.4, sway=.45)
     for k in range((4, 3, 3)[b.q]):
-        o, a = foot(b, k, 4, .09); h = b.u(.95, 1.35); p = curve(b, o, around(a) * h * b.u(.03, .14), h, 7, .5); b.stem(p, .0070, .0022, C('fresh', .9), 1.); ln = np.linspace(0, 1, 7); m = (34, 18, 9)[b.q]
+        o, a = foot(b, k, 4, .09); h = b.u(.95, 1.35); p = curve(b, o, around(a) * h * b.u(.03, .14), h, 7, .5); b.stem(p, .0070, .0022, C('fresh', .9), 1.); ln = np.linspace(0, 1, 7); m = (38, 24, 13)[b.q]
         for j in range(m):
-            t = j / (m - 1); s = .40 + .59 * t; q = a + j * 2.399; z = (1 - .72 * t ** 1.5) * b.big; at = A([np.interp(s, ln, p[:, i]) for i in range(3)]) + around(q) * .026 * z; face = around(q, .15 + .5 * t); r = .0245 * z
+            t = j / (m - 1); s = .40 + .59 * t; q = a + j * 2.399; z = (1 - .66 * t ** 1.5) * b.big; at = A([np.interp(s, ln, p[:, i]) for i in range(3)]) + around(q) * .034 * z; face = around(q, .15 + .5 * t); r = .0370 * z
             if t > .86: b.dome(at, face, r * .5, r * .9, (.85, .9, .95), 1., (4, 3, 3), 'petal', (2, 2, 2), 1.); continue
-            bloom(b, at, face, r, 5, .62, .15, .25, .25, 1.25, tip=.25, grid=((3, 3), (3, 2), (3, 2)), dark=.66)
+            bloom(b, at, face, r, 5, .62, .15, .25, .25, 1.25, tip=.25, grid=((3, 2), (3, 2), (3, 2)), dark=.66)
             if b.q == 0: b.dome(at + face * .002, face, r * .24, r * .30, (.97, .96, .90), 1., (4, 3, 3), 'heart', (2, 2, 2))
     return (0, .45, 0), .5
 
@@ -277,36 +277,36 @@ def rose_bloom(b, at, face, r, sway=.8, full=1.):
     d, s, f = frame(face, A([.2, .1, .9])); w0 = b.u(0, TAU)
     if b.q == 2:
         bloom(b, at, face, r, 5, .72, .2, .3, .35, 1.4, tip=.1, dark=.75, sway=sway); b.dome(at, face, r * .55, r * .55, (.86,) * 3, sway, (5, 5, 5), 'petal', (2, 2, 2), 1.); return
-    n = int((24, 11)[b.q] * full)
+    n = int((17, 9)[b.q] * full)
     for i in range(n):
         t = i / (n - 1); q = w0 + i * 2.399; o = s * np.cos(q) + f * np.sin(q); sh = (.70 + .36 * t) * b.u(.95, 1.04); L = r * (.52 + .52 * t); W = r * (.62 + .62 * t); st = 1.45 - 1.25 * t ** 1.15
-        b.blade(at + o * r * (.03 + .16 * t) + d * r * .10 * (1 - t), o, d, L, W, .1 + .75 * t, -.55 + .85 * t, .66, .08, .35, *((4, 4), (3, 3))[b.q], 'petal', A([1, 1, 1]) * sh * .78, sway, .015 * t, 1.5, A([1, 1, 1]) * sh, st)
+        b.blade(at + o * r * (.03 + .16 * t) + d * r * .10 * (1 - t), o, d, L, W, .1 + .75 * t, -.55 + .85 * t, .66, .08, .35, *((4, 3), (3, 3))[b.q], 'petal', A([1, 1, 1]) * sh * .78, sway, .015 * t, 1.5, A([1, 1, 1]) * sh, st)
 
 
 def rose(b):
     """A rose bush, about knee high."""
-    for k in range((9, 7, 5)[b.q]):
-        o, a = foot(b, k, 9, .05); h = b.u(.42, .72); l = around(a) * h * b.u(.25, .85); p = curve(b, o, l, h, 5, .35); b.stem(p, .0085, .0040, (.33, .36, .18), .5)
-        for j in range((9, 6, 3)[b.q]):
-            t = .22 + .74 * (j + .5) / (9, 6, 3)[b.q]; at = p[0] + (p[-1] - p[0]) * t + UP * .02 * np.sin(t * 3); d = around(a + j * 2.4, .35); L = b.u(.09, .13)
+    for k in range((11, 9, 7)[b.q]):
+        o, a = foot(b, k, 11, .10); h = b.u(.36, .70); l = around(a) * h * b.u(.15, .75); p = curve(b, o, l, h, 5, .35); b.stem(p, .0075, .0038, (.42, .46, .25), .5)
+        for j in range((9, 7, 5)[b.q]):
+            t = .16 + .80 * (j + .5) / (9, 7, 5)[b.q]; at = p[0] + (p[-1] - p[0]) * t + UP * .02 * np.sin(t * 3); d = around(a + j * 2.4, .35); L = b.u(.09, .13)
             b.stem([at, at + d * L], .0018, .0012, C('fresh', .8), .55, 3 if b.q < 2 else 2)
             for i in range((5, 3, 1)[b.q]):
-                m = A([0, -1, 1, -1, 1][i]) * .95; u = 1. if i == 0 else (.68 if i < 3 else .34); b.leaf(at + d * L * u, rotv(d, UP, m), b.u(.045, .060) * b.big * (1 if b.q < 2 else 1.4), .036 * b.big * (1 if b.q < 2 else 1.4), C('deep', b.u(1., 1.5)), .45, cup=.4, wide=.45, tip=.8, sway=.6)
+                m = A([0, -1, 1, -1, 1][i]) * .95; u = 1. if i == 0 else (.68 if i < 3 else .34); b.leaf(at + d * L * u, rotv(d, UP, m), b.u(.062, .080) * b.big * (1 if b.q < 2 else 1.5), .050 * b.big * (1 if b.q < 2 else 1.5), C('deep', b.u(1., 1.5)), .45, cup=.4, wide=.45, tip=.8, sway=.6)
         for j in range((2, 2, 1)[b.q]):
-            e = p[-1] + (around(a + 2.0 * j, 1.) * .055 if j else 0); face = unit(UP * b.u(.5, 1.2) + around(a) * b.u(.3, .9)); rose_bloom(b, e, face, b.u(.045, .062) * (.80 if j else 1.), .8)
+            e = p[-1] + (around(a + 2.0 * j, .6) * .085 if j else 0); face = unit(UP * b.u(.5, 1.2) + around(a) * b.u(.3, .9)); rose_bloom(b, e, face, b.u(.066, .086) * (.80 if j else 1.), .8)
     return (0, .22, 0), .5
 
 
 def hydrangea(b):
     for k in range((11, 9, 7)[b.q]):
         o, a = foot(b, k, 11, .10); h = b.u(.30, .58); l = around(a) * h * b.u(.2, .95); p = curve(b, o, l, h, 4, .4); b.stem(p, .0065, .0045, (.36, .33, .20), .4)
-        for j in range((6, 4, 3)[b.q]):
-            t = .30 + .66 * j / (6, 4, 3)[b.q]; b.leaf(p[0] + (p[-1] - p[0]) * t, around(a + j * 1.75 + .4, .30), b.u(.13, .18) * (1.25 if b.q == 2 else 1), .10 * (1.25 if b.q == 2 else 1), C('fresh', b.u(.68, .95)), .6, cup=.35, wide=.45, tip=.9, sway=.45, fine=True)
-        c = p[-1]; R = b.u(.082, .112); n = (44, 26, 0)[b.q]; ax = unit(UP + around(a) * .5)
+        for j in range((7, 6, 4)[b.q]):
+            t = .18 + .76 * j / (7, 6, 4)[b.q]; b.leaf(p[0] + (p[-1] - p[0]) * t, around(a + j * 1.75 + .4, .30), b.u(.13, .18) * (1.25 if b.q == 2 else 1), .10 * (1.25 if b.q == 2 else 1), C('fresh', b.u(.68, .95)), .6, cup=.35, wide=.45, tip=.9, sway=.45, fine=True)
+        c = p[-1]; R = b.u(.092, .122); n = (34, 20, 0)[b.q]; ax = unit(UP + around(a) * .5)
         b.dome(c - ax * R * .1, ax, R * (.86 if b.q < 2 else 1.05), R * (.72 if b.q < 2 else .92), (.55, .56, .60) if b.q < 2 else (.92,) * 3, .6, (8, 6, 7), 'petal', (3, 3, 3), 1.)
         for i in range(n):
             z = 1 - 1.15 * (i + .5) / n; q = i * 2.399; rr = np.sqrt(max(0, 1 - z * z)); X, S, F_ = frame(ax, A([.2, .1, .9])); d = unit(X * z + (S * np.cos(q) + F_ * np.sin(q)) * rr); at = c + d * A([1, .86, 1]) * R
-            bloom(b, at, d, .0225 * (1, 1.3)[b.q], 4, .62, .25, .1, .12, 1.12, tip=.2, grid=((3, 3), (3, 2), (3, 2)), dark=.70, sway=.6, shade=b.u(.86, 1.08))
+            bloom(b, at, d, .0275 * (1, 1.3)[b.q], 4, .62, .25, .1, .12, 1.12, tip=.2, grid=((3, 2), (3, 2), (3, 2)), dark=.70, sway=.6, shade=b.u(.86, 1.08))
     return (0, .22, 0), .5
 
 
@@ -315,10 +315,10 @@ def allium(b):
         o, a = foot(b, k, 12, .06); b.leaf(o, around(a, b.u(.6, 1.8)), b.u(.24, .36), .028 * b.big, C('blue', 1.1), 1.2, cup=.5, sway=.35)
     for k in range((4, 3, 3)[b.q]):
         o, a = foot(b, k, 4, .09); h = b.u(.62, 1.0); p = curve(b, o, around(a) * h * b.u(.02, .16), h, 5); b.stem(p, .0044, .0036, C('blue', 1.05), 1.); R = b.u(.050, .070); c = p[-1] + UP * R * .8
-        n = (84, 40, 0)[b.q]; b.dome(c - UP * R * .55, UP, R * (.5 if b.q < 2 else 1.02), R * (1.15 if b.q < 2 else 1.7), (.52,) * 3 if b.q < 2 else (.92,) * 3, 1., (6, 5, 7), 'petal', (3, 3, 4), 1.)
+        n = (52, 28, 0)[b.q]; b.dome(c - UP * R * .55, UP, R * (.5 if b.q < 2 else 1.02), R * (1.15 if b.q < 2 else 1.7), (.52,) * 3 if b.q < 2 else (.92,) * 3, 1., (6, 5, 7), 'petal', (3, 3, 4), 1.)
         for i in range(n):
             z = 1 - 1.9 * (i + .5) / n; q = i * 2.399; rr = np.sqrt(max(0, 1 - z * z)); d = A([np.cos(q) * rr, z, np.sin(q) * rr])
-            bloom(b, c + d * R, d, R * (.235, .33)[b.q], (6, 5)[b.q], .4, .1, 0, .1, 1.0, tip=1.2, grid=((3, 2), (3, 2), (3, 2)), dark=.7, shade=b.u(.82, 1.08))
+            bloom(b, c + d * R, d, R * (.30, .40)[b.q], (6, 5)[b.q], .4, .1, 0, .1, 1.0, tip=1.2, grid=((3, 2), (3, 2), (3, 2)), dark=.7, shade=b.u(.82, 1.08))
     return (0, .40, 0), .45
 
 

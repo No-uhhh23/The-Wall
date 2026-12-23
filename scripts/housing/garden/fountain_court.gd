@@ -26,6 +26,7 @@ const LAMPS := [ENTRY - 0.32, ENTRY + 0.32, ENTRY + PI - 0.46, ENTRY + PI + 0.46
 const STONES := 6
 const FLOOR_UP := 0.012                     # the pebbles' mesh over the ground
 const SOIL_UP := 0.035
+const Flora := preload("res://scripts/housing/garden/flora.gd")
 const Fountain := preload("res://scripts/housing/garden/fountain.gd")
 
 var home: Node3D
@@ -88,6 +89,7 @@ func build() -> void:
 	_soil(mid)
 	await Pace.rest("court: soil")
 	await _trees()
+	_flowers()
 	var tick := Timer.new()
 	tick.wait_time = 2.0
 	tick.autostart = true
@@ -274,6 +276,65 @@ func _trees() -> void:
 		var p := at(e[1], minf(e[2], reach(e[1]) - 0.8))
 		plants.append([e[0], Transform3D(Basis(Vector3.UP, e[1] * 3.0).scaled(Vector3.ONE * float(e[3])), p - Vector3(0, 0.05, 0)), Color(0.96, 0.66, 0.74)])
 	await TownProps.grow(self, plants, func(x: float, z: float) -> float: return _y(x, z))
+
+
+## Borders all round: thyme spilling over the marble, then flowers rising to the
+## wall, in the fountain's own colours: white, blush, lilac and blue.
+func _flowers() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1207
+	var f: Flora = home.flora
+	var reaches := PackedFloat32Array()
+	for k in 180:
+		reaches.append(reach(TAU * k / 180.0))
+	var wall := func(x: float, z: float) -> float:
+		return reaches[posmod(int(atan2(z - MIDDLE.y, x - MIDDLE.x) / TAU * 180.0), 180)]
+	var spot := func(x: float, z: float) -> Variant:
+		var r := MIDDLE.distance_to(Vector2(x, z))
+		var far: float = wall.call(x, z)
+		if r < RING + 0.10 or r > far - 0.38 or way_off(x, z) < 0.78:
+			return null
+		return Vector3(x, _y(x, z) + SOIL_UP + 0.03, z)
+	var depth := func(x: float, z: float) -> float:
+		var r := MIDDLE.distance_to(Vector2(x, z))
+		var front := minf(r - RING, way_off(x, z) - 0.7)
+		return clampf(front / maxf(float(wall.call(x, z)) - 0.4 - RING, 0.5), 0.0, 1.0)
+	var box := Rect2(MIDDLE - Vector2(9.0, 9.2), Vector2(18.0, 18.2))
+	f.plant(box, [[0.0, ["thyme", "violet", "thyme", "hosta"]], [0.20, ["lavender", "flax", "moonbell", "fern", "hosta", "allium"]],
+		[0.46, ["rose", "moonbell", "rosebell", "allium", "hydrangea", "lavender"]], [0.70, ["delphinium", "rosebell", "hydrangea", "rose", "delphinium"]]], spot, depth, rng)
+	# creeping thyme between the stepping stones
+	var way := (MIDDLE - GATE).normalized()
+	var side := Vector2(-way.y, way.x)
+	for i in 34:
+		var p := GATE + way * rng.randf_range(0.4, 4.9) + side * (rng.randf_range(0.40, 0.80) * (1.0 if i % 2 else -1.0))
+		f.add("thyme", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 0.95)), Vector3(p.x, _y(p.x, p.y) + SOIL_UP, p.y)), Flora.tint("thyme", rng.randi(), rng))
+	# roses climb the round gate from both feet, wisteria hangs over its top
+	var g := Transform3D(_facing(ENTRY), Vector3(GATE.x, _y(GATE.x, GATE.y), GATE.y))
+	for face: float in [1.0, -1.0]:
+		for k in 17:
+			var left := k % 2 == 0
+			var a := lerpf(-0.62, 0.95 if left else 0.40, (k + rng.randf()) / 17.0)      # angle above the round's middle
+			var r := 1.38 + rng.randf_range(0.30, 0.44)
+			var out := Vector3(cos(a) * (-1.0 if left else 1.0), sin(a), 0)
+			var b := Basis(Vector3.UP, 0.0 if face > 0.0 else PI) * Basis(Vector3.BACK, rng.randf() * TAU)
+			f.add("ramble", g * Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.62, 0.92)), Vector3(0, 1.42, face * 0.245) + out * r), Flora.tint("ramble", k, rng))
+		for k in 22:
+			var a := lerpf(0.42, PI - 0.60, (k + rng.randf() * 0.8) / 22.0)
+			if absf(a - PI * 0.5) < 0.24:             # the lily on the keystone stays in sight
+				continue
+			var p := Vector3(cos(a), sin(a), 0) * (1.38 + rng.randf_range(0.36, 0.48)) + Vector3(0, 1.42, face * rng.randf_range(0.20, 0.36))
+			f.add("wisteria", g * Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.15)), p), Flora.tint("wisteria", k, rng))
+	# and roses on the old wall, in handfuls
+	for i in range(3, line.size() - 3, 2):
+		var p := line[i]
+		var inward := (MIDDLE - p).normalized()
+		if rng.randf() < 0.25:
+			continue
+		for k in 3:
+			var q := p + inward * 0.27 + Vector2(-inward.y, inward.x) * rng.randf_range(-0.5, 0.5)
+			var b := Basis.looking_at(-Vector3(inward.x, 0.0, inward.y)) * Basis(Vector3.BACK, rng.randf() * TAU)
+			f.add("ramble", Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.8, 1.2)), Vector3(q.x, _y(q.x, q.y) + rng.randf_range(0.35, 0.95), q.y)), Flora.tint("ramble", i, rng))
+	_night.append(Flora.set_night)
 
 
 func _collide(mid: Vector3) -> void:
