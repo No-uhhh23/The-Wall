@@ -4023,9 +4023,12 @@ lie over the legs and stay out of the body, the ground and back weapons.
   `TownDetails.spyglass_spot` (Lookout, stargazer's yard, cartographer's door); `people_outpost.gd` calls
   `Spyglass.register`, which stands one on each with the E prompt. Zoom 2.5 to 12 times (wheel, W/S, stick);
   E, Esc or dodge leaves. Don't name `Spyglass` in town scripts: it needs the autoloads and town_test stops compiling.
-  SWITCHED OFF (Dec 22): `Spyglass.usable` is false, so there is no E prompt. cliff_edge_shots.gd hung on Noah's RTX 3060 Ti
-  about where the lens opens (4K, FSR 2; not reproduced in the cloud). Turn it on once that test runs through there.
+  `Spyglass.usable = false` switches them off. They were off Dec 22-23: a test stopped for good on Noah's PC as the lens opened. The
+  lens needs new pipelines, and the town's reading then filled the lane they are made in ("The game must never wait for itself").
+  It stays dark until the first pictures are drawn, then opens like an eye; turning has weight (`_lead`), sliding tubes blur and click.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `CliffVista.fine = false` (cliff_vista.gd) brings back the far scenery from before Dec 21 (old shaders kept in
+  `scenes/vista/materials/plain/`, no VistaFront). Look at it with `vista_zoom_shots.gd -- --plain`.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
   The coarse land is cut away under it (`cut` in vista_terrain.gdshader).
@@ -4034,9 +4037,14 @@ lie over the legs and stay out of the body, the ground and back weapons.
 - Clouds are thin ray-marched slabs. Their grain only moves with FSR 2, which averages it out; one frame looks speckled.
 - Tests: `tests/spyglass_test.gd` (headless, ~25 s: walks up, looks, zooms, leaves). Pictures without the outpost:
   `tests/vista_zoom_shots.gd -- --out=DIR --views=name:bearing:pitch:fov` (`--sights=6.7`, `--spyglass`, `--avg=3`,
-  `--hour=dusk`), about 25 s a view in the cloud at 640x360. Not yet timed on a real graphics card.
+  `--hour=dusk`), about 25 s a view in the cloud at 640x360.
+  Noah's PC, Dec 23 (3060 Ti, Vulkan, 4K, FSR 2 from half scale): 101 fps bare-eyed over the edge (old land 108, +2.6 ms GPU),
+  90-105 through the lens, 78-80 at the two in town; the lens opens in 0.3 s (2.4 s on a first start).
 - `tests/cliff_edge_shots.gd`: the same in the real outpost on a real card, with timings (`--only-time` for old commits).
   It starts a new save: run it with APPDATA set to a scratch folder. It opens a 4K window: Noah must say yes first.
+- The two in town turn to the longest open view at the first look (`_open_way`) and leave out what is nearer than half the way
+  to the first solid thing (`near` in `_place`), so grass at the lens never fills the picture.
+- `vista_front` folds each square along its ridge (`_bump`) and evens heights a little (`_soften`): one fixed diagonal made saw teeth.
 - Soft looks up close: `vista_front` reads its normals wide and its noise no finer than the mesh (else snow and turf come
   out as paper triangles); snow, turf and rock mix over a wide slope range plus photo grain in `vista_terrain`; the haze
   power (2.2, `vista_haze`) is what sets ridges apart; clouds bisect to their skin, so few steps don't show as stripes.
