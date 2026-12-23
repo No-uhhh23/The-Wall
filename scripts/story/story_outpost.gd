@@ -667,7 +667,6 @@ func _start_raid() -> void:
 		await hosts.show_center(line, 1.8)
 	_set_shrine_light(false)
 	Combat.accord_failing = true
-	_show_zone()
 	hosts.player.global_position = _shrine_pos() + Vector3(0, 0.5, 9)
 	await hosts.fade_to(0.0, 1.2)
 	hosts.toast(L.ACCORD_BROKEN)
@@ -748,15 +747,8 @@ func _vesper_at_shrine() -> void:
 	for line in L.SHRINE_RELIGHTS:
 		await hosts.show_center(line, 1.8)
 	Combat.accord_failing = false
-	_show_zone()
 	_set_shrine_light(true)
 	Journey.complete_step(&"mq8_eyes_open", "face_vesper")
-
-
-## The sign in the corner must not say "safe" on that night.
-func _show_zone() -> void:
-	if main.has_method("_set_zone"):
-		main.call("_set_zone", not Combat.accord_failing)
 
 
 func _set_shrine_light(on: bool) -> void:
