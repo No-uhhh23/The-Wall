@@ -177,6 +177,8 @@ func _material(part: String) -> Material:
 	m.set_shader_parameter("specular_glossiness", 28.0)
 	m.set_shader_parameter("paint_strength", 0.12)
 	m.set_shader_parameter("crack_color", glow)
+	if c.has("sheen"):
+		m.set_shader_parameter("sheen", c.sheen)
 	if rig.def.get("boss", false):
 		m.set_shader_parameter("fineness", 1.8)      # a boss is drawn three times the size
 		m.set_shader_parameter("detail_end", 18.0 * rig.size)

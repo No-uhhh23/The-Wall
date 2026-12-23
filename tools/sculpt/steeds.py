@@ -89,15 +89,20 @@ class Steed(Beast):
         s.tube(rows, bones, np.clip(col, 0, 1), np.clip(tip, 0, 1), FUR, sides=sides, n=n, up=up, flat=flat, surf="hair", open_=.95)
         if soft is not None: q = s.solid["hair"][-1]; q["N"] = q["N"] * .45 + A(soft) * .55; q["N"] /= np.linalg.norm(q["N"], axis=1)[:, None] + 1e-9
 
-    def plait(s, pts, r, bones, col, tip, tie=None, twists=5):
+    def on_skin(s, p):
+        """The weights of the skin nearest p, so that what lies on it stays on it."""
+        i = int(np.argmin(((s.P - A(p)) ** 2).sum(1))); keys = list(s.pivots); return {keys[b]: float(w) for b, w in zip(s.B[i], s.W[i]) if w > .01}
+
+    def plait(s, pts, r, bones, col, tip, tie=None, twists=5, lies=False):
         """Three strands over and under, tied off at the end."""
-        C = spline(pts, 8 * twists); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = len(C); b = bones if callable(bones) else (lambda t: bones)
+        C = spline(pts, 8 * twists); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = len(C); b = bones if callable(bones) else (lambda t: bones); q0 = len(s.solid.get("hair", [])); ln = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
         for k in range(3):
             rows = []
             for i in range(n): t = i / (n - 1); x = unit(np.cross(T_[i], [0, 0, 1]) + 1e-6); y = np.cross(T_[i], x); q = 2 * np.pi * (t * twists * .5 + k / 3); w = r * (1 - .35 * t); rows.append(tuple(C[i] + x * np.sin(q) * w * .85 + y * np.sin(2 * q) * w * .42) + (w * .62,))
-            c = col * (.86 + .14 * k); s.tube(rows, b(.5) if callable(bones) else bones, c, tip, FUR, sides=5, n=n, surf="hair", open_=.95)
+            c = col * (.86 + .14 * k); s.tube(rows, (lambda v: b(v // 5 / (n - 1))), c, tip, FUR, sides=5, n=n, surf="hair", open_=.95)
         if tie is not None: e = C[-1]; s.tube([tuple(e + T_[-1] * -r) + (r * .75,), tuple(e + T_[-1] * r * .8) + (r * .75,)], bones if not callable(bones) else b(1.), tie, None, SKIN, sides=7, n=3, surf="hair")
         for k in range(5): o = s.rng.normal(size=3) * r * .5; s.lock([tuple(C[-1]) + (r * .4,), tuple(C[-1] + T_[-1] * r * 2.5 + o) + (r * .4,), tuple(C[-1] + T_[-1] * r * 5 + o * 1.6) + (.001,)], bones if not callable(bones) else b(1.), col, tip, sides=4, n=5)
+        for j, i in enumerate(s.solid["hair"][q0:]): i["along"] = np.full(len(i["along"]), .10) if lies else i["along"] * .4 if j < 3 else np.full(len(i["along"]), ln * .4)      # `lies`: sewn down, the wind has no hold of it; tie and tuft go with the end they are on
 
     # ------------------------------------------------------------- the saddle
     def tack(s, at, cloth, leather=OAK, trim=BRASS, metal=IRON, long=1., pattern=None, skirt=.50, point=.12, high=1., pad=None, lift=0., stirrup=True, horn=True, seam=None):
@@ -177,9 +182,10 @@ class Steed(Beast):
                 for j in range(len(ts) - 1):
                     if ts[j] <= t <= ts[j + 1]: u = (t - ts[j]) / (ts[j + 1] - ts[j]); o[ks[j]] = 1 - u + 1e-3; o[ks[j + 1]] = u + 1e-3
                 return o
-            s.strap(Q, w, col, up=[(sg, .25, 0)] * n, bones=lambda v: wt(v // 4))
-            if beads is not None:
-                for i in range(4, n - 4, 3): s.ball(Q[i], w * 1.35, wt(i), beads[(i // 3) % len(beads)], HORN, seg=7, rings=4)
+            if sg < 0: continue
+            pts = [[max(wt(i), key=wt(i).get), *map(float, Q[i] * [1, 1, -1])] for i in (0, 9, 18, 25)]           # drawn by scripts/mounts/mount_reins.gd, so they can reach the rider's hands
+            s.rein = {"pts": pts, "end": list(map(float, Q[-1] * [1, 1, -1])), "color": list(map(float, col)), "width": w * s.size}
+            if beads is not None: s.rein.update(beads=13, bead_a=list(map(float, beads[0])), bead_b=list(map(float, beads[1])))
         s.ringlet(s.pommel + V3(0, -.006, .012), .036, (0, 1, .2), w * .7, "body", col, kind=SKIN)
 
     def bridle(s, col, nose=.375, brow=.06, bit=(.50, -.048, .050), metal=IRON, w=.011, cheek=True, **kw):
@@ -205,7 +211,9 @@ class Steed(Beast):
 
     def finish(s, path, tris, at, legs=None):
         if "wing" in s.solid: s.solid.setdefault("hair", []).extend(s.solid.pop("wing"))       # loose cloth moves like a mane
-        s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}; s.write(path, tris)
+        s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}
+        if getattr(s, "rein", None): s.meta["reins"] = s.rein
+        s.write(path, tris)
 
     def measure(s, at):
         """The trunk under the saddle, for the gait and the collision box."""
@@ -415,9 +423,9 @@ def pony():
     s.shade(cream, np.where(s.isin("head"), ss(.030, .012, np.abs(s.P[:, 0]) + .10 * np.abs(s.ht - .22)) * ss(.05, .08, s.ht) * ss(.0, .03, s.hu), 0) * .9)                     # a star and a stripe
     s.measure(.0); s.rng = np.random.default_rng(5)
     fl = lambda p, n: (0, -.55, -.8)
-    s.tufts(380, lambda P, N, b: s.isin("body") * ss(1.35, .95, s.y) * ss(-.7, .3, N[:, 1] + .9), .105, .015, None, light(c, .16), lift=.18, flow=lambda p, n: (0, -1, -.45), seg=3)
-    s.tufts(150, lambda P, N, b: s.isin("neck", "jaw") * ss(.05, -.06, s.ns) + s.isin("jaw") * .5, .125, .014, None, light(tan, .15), lift=.14, flow=lambda p, n: (0, -1, -.25))
-    s.tufts(130, lambda P, N, b: s.isin("fl0", "fr0", "fl1", "fr1", "hl0", "hr0", "hl1", "hr1") * 1., .085, .013, None, None, lift=.15, flow=lambda p, n: (0, -1, -.35))
+    s.tufts(260, lambda P, N, b: s.isin("body") * ss(1.35, .95, s.y) * ss(-.7, .3, N[:, 1] + .9), .115, .019, None, light(c, .16), lift=.18, flow=lambda p, n: (0, -1, -.45), seg=3)
+    s.tufts(105, lambda P, N, b: s.isin("neck", "jaw") * ss(.05, -.06, s.ns) + s.isin("jaw") * .5, .135, .018, None, light(tan, .15), lift=.14, flow=lambda p, n: (0, -1, -.25))
+    s.tufts(95, lambda P, N, b: s.isin("fl0", "fr0", "fl1", "fr1", "hl0", "hr0", "hl1", "hr1") * 1., .090, .016, None, None, lift=.15, flow=lambda p, n: (0, -1, -.35))
     ears(s, c, tan, long=.80); vel, old = V3(.30, .20, .125), V3(.52, .40, .27)
     antler(s, [(.075, .07, .043, .026), (.045, .15, .066, .024), (-.02, .24, .115, .022), (-.05, .33, .150, .019), (-.03, .40, .150, .010)], vel, old, kind=FUR); antler(s, [(.040, .16, .070, .019), (.095, .215, .095, .017), (.115, .275, .098, .008)], vel, old, n=9, kind=FUR)
     M = [cream, V3(.50, .37, .23), V3(.66, .54, .38)]; Tp = [V3(.72, .61, .45), V3(.62, .49, .32)]
@@ -442,9 +450,9 @@ def courser():
     antler(s, [(.075, .07, .043, .021), (.02, .16, .070, .019), (-.10, .25, .125, .017), (-.26, .31, .150, .014), (-.42, .40, .125, .010), (-.52, .52, .085, .002)], horn, tip, n=26, kind=HORN); antler(s, [(-.07, .235, .115, .013), (-.10, .33, .150, .010), (-.17, .41, .155, .002)], horn, tip, n=10, kind=HORN)
     ink, sea = V3(.075, .115, .125), V3(.36, .50, .48); band_ = V3(.60, .47, .22); cr = s.crest; ct = np.gradient(cr, axis=0); ct /= np.linalg.norm(ct, axis=1)[:, None]
     for k in range(10):                                                    # ten plaits, hung on the off side
-        t = .06 + .085 * k; i = int(t * 79); a = cr[i]; ln = .20 + .10 * np.sin(np.pi * t); n0 = V3(.80, .25, -.1); b = on_crest(s, t); w = .086 * .86; nw = np.interp(t, [0, 1], [.120, .062])
+        t = .06 + .085 * k; i = int(t * 79); a = cr[i]; ln = .20 + .10 * np.sin(np.pi * t); n0 = V3(.80, .25, -.1); b = s.on_skin(a); w = .086 * .86; nw = np.interp(t, [0, 1], [.120, .062])
         s.plait([tuple(a + V3(.0, .012, 0)), tuple(a + V3(nw * .85, -.012, -.004)), tuple(a + V3(nw * 1.12, -ln * .45, -.012)), tuple(a + V3(nw * 1.16, -ln, .0))], .0150, b, ink, mix(ink, sea, .55), tie=band_, twists=6)
-    P0 = [tuple(cr[i] + V3(0, .016, 0)) for i in range(2, 78, 6)]; s.plait(P0, .021, {"neck": .5, "neck1": .5}, ink, ink * 1.4, twists=13); q = s.solid["hair"]                       # and one that runs the length of the crest
+    P0 = [tuple(cr[i] + V3(0, .016, 0)) for i in range(2, 78, 6)]; s.plait(P0, .021, lambda t: s.on_skin(cr[int(round(2 + 72 * t))]), ink, ink * 1.4, twists=13, lies=True); q = s.solid["hair"]                       # and one that runs the length of the crest
     for part in q[-9:]: part["B"] = [on_crest(s, float(np.clip((p[1] - cr[0][1]) / (cr[-1][1] - cr[0][1]), 0, 1))) for p in part["P"]]
     forelock(s, [ink], [sea], n=9, ln=1.); brush(s, [ink, ink * 1.3], [sea, mix(ink, sea, .6)], n=85, ln=(.34, .36), r=.95, fall=1.1); feather(s, "f*2", (.16, .20, .292), .10, .009, 7, slate, slate * 1.4); feather(s, "h*2", (.16, .21, -.678), .10, .009, 7, slate, slate * 1.4); barbel(s, slate, jl)
     blue, cr_ = V3(.085, .130, .235), V3(.62, .57, .45)
@@ -608,56 +616,105 @@ def ram():
 
 
 def swiftfang():
-    """An outrider's wolf: brindled, long in the leg, one torn ear, and the red scarf it was given as a pup."""
-    c, pale, black = V3(.215, .185, .155), V3(.50, .445, .37), V3(.050, .044, .042); s = Steed("swiftfang", c, 1.05); other(s, "wolf"); r = s.rng; P, N = s.P, s.N
-    st = np.sin(s.f * 26 + s.noise(5., 1) * 7 + np.abs(P[:, 0]) * 6) * .5 + .5; s.shade(black, (s.isin("body", "hl0", "hr0", "fl0", "fr0", "neck") * ss(.55, .85, st) * ss(-.5, .1, s.lat) * .60)); s.shade(black, np.where(s.isin("body", "tail", "neck"), ss(.55, .95, s.lat), 0) * .75); s.shade(pale, s.m_belly * .85); s.shade(pale, s.m_low * .55)
-    head_ = s.isin("head", "jaw"); x_ = np.abs(P[:, 0]) / s.H.k; on = lambda m: np.where(head_, m, 0)      # a wolf's mask: black down the bridge and round the eyes, white cheeks, chin and brow spots
-    s.shade(c * 1.25, on(.8)); s.shade(pale * 1.55, on(np.maximum(ss(-.018, -.040, s.hu), ss(.17, .24, s.ht) * ss(.018, .034, x_) * ss(.012, -.010, s.hu)))); s.shade(black, on(ss(.056, .030, x_ - .03 * ss(.12, .0, s.ht)) * ss(-.012, .006, s.hu) * .82))
-    s.shade(black, on(ss(.034, .022, np.hypot(s.ht - .170, (s.hu - .014) * 1.5)) * (x_ > .03) * .9)); s.shade(black, on(ss(.014, .006, np.abs(s.hu + .012 + (.17 - s.ht) * .35)) * ss(.15, .11, s.ht) * (x_ > .05) * .75)); s.shade(pale * 1.6, on(ss(.019, .010, np.hypot(s.ht - .128, s.hu - .066)) * (x_ > .035)))
-    s.shade(black, np.where(s.isin("ear"), .75, 0)); s.shade(V3(.30, .20, .165), np.where(s.isin("ear") & (N[:, 2] > .35), .8, 0))
-    s.shade(black * .4, np.maximum(np.where(s.isin("head"), ss(.374, .386, s.ht) * ss(-.050, -.040, s.hu), 0), s.m_rim * .9)); s.shade(black, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
-    sc = np.where(P[:, 0] > .02, 1., 0) * s.isin("head"); q = np.abs((s.ht - .16) * .9 + (s.hu - .02) * .35); s.shade(V3(.38, .24, .21), ss(.008, .003, q) * sc * ss(.10, .06, np.abs(s.hu - .02)))                       # the scar over its right eye
+    """An outrider's wolf, built like the wind it runs with: silver as cloud, charcoal streaks blown back along its flanks,
+    a mane that never lies down, and long feathers at its heels. The red scarf it was given as a pup."""
+    c, pale, black, silver, ink = V3(.47, .455, .435), V3(.72, .70, .66), V3(.060, .058, .064), V3(.80, .79, .77), V3(.105, .105, .120); s = Steed("swiftfang", c, 1.05); other(s, "wolf"); r = s.rng; P, N = s.P, s.N; x_ = np.abs(P[:, 0]) / s.H.k
+    s.mottle(V3(.36, .345, .33), 7., .45, .70, .6); s.shade(pale, s.m_belly * .8); s.shade(black, np.where(s.isin("body", "tail", "neck"), ss(.62, .96, s.lat), 0) * .80); s.shade(ink, s.m_low * .88)
+    trunk_ = s.isin("body", "neck", "hl0", "hr0", "fl0", "fr0")                                    # the streaks: each starts sharp at the shoulder and thins out behind
+    for y0, f0, f1, w in ((1.29, .46, -.40, .024), (1.19, .56, -.56, .032), (1.08, .50, -.24, .024), (.99, .42, .02, .017), (1.32, .0, -.72, .020), (1.15, -.18, -.78, .024), (1.06, -.30, -.74, .018), (.98, -.36, -.66, .012)):
+        t = np.clip((f0 - s.f) / (f0 - f1), 0, 1); y_ = y0 + .05 * np.sin(t * 3.0) + .012 * (s.noise(9., 3) - .5); wd = w * np.sin(np.pi * np.clip(t * .9 + .06, 0, 1)) ** .5 * (1 - t * .65); s.shade(ink, trunk_ * (t > 0) * (t < 1) * ss(1.25, .75, np.abs(P[:, 1] - y_) / (wd + 1e-4)) * .92)
+    head_ = s.isin("head", "jaw"); on = lambda m: np.where(head_, m, 0)      # dark down the bridge and round the eyes, pale cheeks and lips
+    s.shade(c * .9, on(.9)); s.shade(pale * 1.15, on(ss(-.030, -.055, s.hu) * .9)); s.shade(pale * 1.1, on(ss(.10, .02, s.ht) * ss(.045, .065, x_) * ss(.01, -.03, s.hu))); s.shade(black, on(ss(.034, .016, x_) * ss(-.02, .0, s.hu) * .80))
+    s.shade(black, on(ss(.040, .026, np.hypot(s.ht - .156, (s.hu - .014) * 1.4)) * (x_ > .025) * .92)); s.shade(black, on(ss(.013, .006, np.abs(s.hu + .008 + (.17 - s.ht) * .30)) * ss(.15, .11, s.ht) * (x_ > .045) * .8)); s.shade(silver, on(ss(.018, .010, np.hypot(s.ht - .118, s.hu - .060)) * (x_ > .03)))
+    s.shade(black, np.where(s.isin("ear"), .75, 0)); s.shade(V3(.30, .215, .185), np.where(s.isin("ear") & (N[:, 2] > .35), .8, 0))
+    s.shade(black * .45, np.maximum(np.where(s.isin("head"), ss(.366, .376, s.ht) * ss(-.040, -.032, s.hu), 0), s.m_rim * .9)); s.shade(silver, np.where(s.isin("tail3"), .8, 0)); s.measure(.0); s.rng = np.random.default_rng(31); r = s.rng
     for rows, bones, shade, kw in s.horns: hard(s, rows, bones, kw, V3(.10, .09, .085), V3(.24, .22, .20))
-    ruffc = [V3(.155, .13, .11), V3(.27, .225, .18), black, V3(.36, .31, .25)]; tips = [V3(.33, .285, .235), V3(.47, .41, .33), V3(.15, .13, .115), V3(.60, .54, .45)]
+    ruffc = [V3(.36, .35, .34), V3(.52, .505, .48), ink * 1.2, V3(.44, .43, .41)]; tips = [V3(.60, .585, .56), silver, V3(.22, .22, .24), silver * 1.1]
     for i, (rows, bones, shade, kw) in enumerate(s.hairs):
-        if i % 5 == 4 and len(rows) == 4: continue
-        j = r.integers(4) if "neck" in str(bones) else r.integers(3); rows = [tuple(q[:3]) + (q[3] * 1.12,) for q in rows]; s.lock(rows, bones, ruffc[j], tips[j], sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"))
-    s.tufts(300, lambda P, N, b: s.isin("body") * ss(-.6, .4, s.lat), .085, .013, None, None, lift=.22, flow=lambda p, n: (0, -.35, -1)); s.tufts(130, lambda P, N, b: s.isin("hl0", "hr0") * ss(.2, -.7, N[:, 2]) + s.isin("fl1", "fr1") * ss(0, -.8, N[:, 2]) * .7, .13, .015, None, pale, lift=.2, flow=lambda p, n: (0, -1, -.5)); s.tufts(70, lambda P, N, b: s.isin("head", "jaw") * ss(.06, -.02, s.ht) * ss(.3, -.4, s.hu), .10, .014, None, pale, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .4, -.6, -1))
-    pine, fur = V3(.095, .125, .085), V3(.42, .35, .27)
-    s.tack(.0, pine, V3(.155, .092, .055), long=.86, skirt=.36, point=.14, high=.80, seam=V3(.30, .23, .12), pad=fur, lift=.016, horn=False, trim=BRASS); red = V3(.36, .055, .045); scarf(s, .60, .2, .034, (red, red * .85, red * 1.1))
-    e = s.bridle(V3(.13, .08, .05), nose=.245, brow=.02, bit=(.305, -.062, .049), w=.011); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
+        if len(rows) == 4 and (i % 5 == 4 or r.random() < .25): continue
+        b_ = str(bones); j = r.integers(4) if "neck" in b_ else r.integers(3); q0 = A(rows[0][:3])
+        rows = [tuple(q[:3]) + (q[3] * (1.0 if "tail" in b_ else .92),) for q in rows]
+        if "neck" in b_ and q0[1] > 1.36 - .0: rows = [rows[0]] + [tuple(A(q[:3]) + V3(0, .035, -.05) * k) + (q[3],) for k, q in enumerate(rows[1:], 1)]
+        s.lock(rows, bones, ruffc[j], silver if "tail3" in b_ else tips[j], sides=4, n=5, up=kw.get("up", (0, 1, 0)), flat=.55, soft=kw.get("up"))
+    back = lambda p, n: (0, -.12, -1)                                       # everything on it lies the way the wind went
+    s.tufts(330, lambda P, N, b: s.isin("body") * ss(-.5, .4, s.lat), .080, .011, None, None, lift=.16, flow=back)
+    s.tufts(380, lambda P, N, b: s.isin("head", "jaw") * ss(.022, .034, x_) * ss(.345, .28, s.ht) * ss(.0, .06, s.ht) * (np.hypot(s.ht - .152, s.hu - .015) > .036), .040, .0036, None, None, lift=.05, flow=lambda p, n: (np.sign(p[0]) * .15, -.18, -1), jitter=.18)      # short fur all down the snout
+    s.tufts(70, lambda P, N, b: s.isin("head", "jaw") * ss(.08, .0, s.ht) * ss(.2, -.4, s.hu), .12, .013, None, pale, lift=.35, flow=lambda p, n: (np.sign(p[0]) * .4, -.5, -1))
+    line = [p for p in ((0, float(P[(~s.leg_) & s.isin("neck", "body", "neck1") & (np.abs(P[:, 2] - f) < .02) & (np.abs(P[:, 0]) < .03)][:, 1].max()), f) for f in np.linspace(.86, .40, 24))]
+    for k, p in enumerate(line):                                             # the crest, blown flat out behind
+        for j in range(3): x = r.normal() * .022; ln = r.uniform(.20, .32); a = A(p) + V3(x, -.010, 0); s.lock([tuple(a) + (.011,), tuple(a + V3(x * .5, .045, -ln * .35)) + (.017,), tuple(a + V3(x * 1.2, .050 + r.normal() * .012, -ln * .75)) + (.012,), tuple(a + V3(x * 1.8, .030 + r.normal() * .02, -ln * 1.1)) + (.001,)], s.on_skin(p), (ink, ink * 1.5, V3(.45, .44, .43))[j], (V3(.20, .20, .22), V3(.50, .49, .49), silver * 1.1)[j], sides=4, n=7, up=(1, 0, 0), flat=.45)
+    for sg, side in ((-1, "l"), (1, "r")):                                   # feathers at the elbows, heels and wrists: long, layered, trailing like a hawk's
+        for bone, n_, ln, y0, y1 in (("f%s1" % side, 12, .22, .74, .46), ("h%s1" % side, 16, .26, .74, .50), ("h%s2" % side, 13, .24, .46, .22), ("f%s2" % side, 7, .13, .36, .20)):
+            m = np.where((s.dom == bone) if s.dom.dtype.kind in "UO" else s.isin(bone))[0]; Q = P[m]
+            for k in range(n_):
+                t = k / (n_ - 1); y = y0 + (y1 - y0) * t; near = np.where(np.abs(Q[:, 1] - y) < .02)[0]
+                if not len(near): continue
+                j = near[np.argmin(Q[near][:, 2] - .15 * np.abs(Q[near][:, 0]))]; p = Q[j]; L_ = ln * (1 - .45 * t) * r.uniform(.85, 1.1); d = unit(V3(sg * .10 + r.normal() * .06, .10 - .55 * t, -1)); cc = mix(ink, ink * 1.7, r.random())
+                s.lock([tuple(p + V3(0, 0, .010)) + (.008,), tuple(p + d * L_ * .35 + V3(0, .010, 0)) + (.017,), tuple(p + d * L_ * .75) + (.013,), tuple(p + d * L_ + V3(0, -.02, 0)) + (.001,)], bone, cc, mix(cc, silver, .25 + .75 * t), sides=4, n=6, up=(1, 0, 0), flat=.35)
+    pine, fur = V3(.095, .125, .085), V3(.40, .39, .38)
+    s.tack(.0, pine, V3(.155, .092, .055), long=.82, skirt=.34, point=.14, high=.74, seam=V3(.30, .23, .12), pad=fur, lift=.014, horn=False, trim=BRASS); red = V3(.36, .055, .045); scarf(s, .60, .2, .030, (red, red * .85, red * 1.1))
+    e = s.bridle(V3(.13, .08, .05), nose=.235, brow=.02, bit=(.300, -.058, .043), w=.010); s.reins(V3(.14, .085, .055), e, w=.009, sag=.03); s.finish(sys.argv[1] + "/swiftfang.bin", 20000, 0.); return s
+
+
+def crag(s, at, up, size, bone, layers, col, moss, spin=0., tall=1.):
+    """An outcrop: slabs of slate one on another, each a little smaller and shoved aside, moss on the ledges. Returns the ledges."""
+    r = s.rng; up = unit(up); x = unit(np.cross(up, [np.sin(spin), 0, np.cos(spin)])); y = np.cross(up, x); c = A(at); w = size; out = []
+    for l in range(layers):
+        h = size * tall * r.uniform(.26, .46); n = r.integers(6, 9); of = r.uniform(0, 6); tilt = r.normal(size=2) * .10; cc = A(col[l % len(col)]) * r.uniform(.88, 1.12); P, N, I, C = [], [], [], []
+        an = of + (np.arange(n) + r.uniform(-.28, .28, n)) * 2 * np.pi / n; rr = w * r.uniform(.80, 1.12, n); dirs = [x * np.cos(q) * 1.0 + y * np.sin(q) * .86 for q in an]
+        lo = [c + d * q * 1.04 - up * size * .06 for d, q in zip(dirs, rr)]; hi = [c + d * q * .96 + up * (h * .86 + (d @ x * tilt[0] + d @ y * tilt[1]) * q) for d, q in zip(dirs, rr)]; tp = [c + d * q * .84 + up * (h + (d @ x * tilt[0] + d @ y * tilt[1]) * q) for d, q in zip(dirs, rr)]
+        def quad(v, cs):
+            nn = np.cross(v[1] - v[0], v[2] - v[0]); nn = nn if nn @ (sum(v) / len(v) - c - up * h * .5) > 0 else -nn; b = len(P); P.extend(v); N.extend([unit(nn)] * len(v)); C.extend(cs)
+            for q in range(1, len(v) - 1): I.append([b, b + q, b + q + 1])
+        for k in range(n):
+            m = (k + 1) % n; sh = r.uniform(.84, 1.1); quad([lo[k], lo[m], hi[m], hi[k]], [cc * .55, cc * .55, cc * sh, cc * sh]); quad([hi[k], hi[m], tp[m], tp[k]], [light(cc, .10)] * 4); quad([tp[k], tp[m], c + up * h], [cc * 1.05, cc * 1.05, mix(cc, moss, .75)])
+        s.mesh(P, N, I, bone, cc, STONE, cols=np.clip(C, 0, 1))
+        for k in range(r.integers(2, 5)): q = r.integers(n); s.ball(tp[q] * .8 + (c + up * h) * .2, (w * r.uniform(.12, .24), w * .07, w * r.uniform(.12, .22)), bone, moss * r.uniform(.8, 1.25), BARK, seg=7, rings=4)
+        out.append((c + up * h, w * .84, tp)); c = c + up * h * .96 + (x * r.uniform(-.2, .2) + y * r.uniform(-.2, .2)) * w * .55; w *= r.uniform(.68, .84)
+    return out
 
 
 def cragback():
-    """A crag lizard with half the cliff still on its back, and a climber's saddle."""
-    c, belly, slate, lich = V3(.150, .165, .155), V3(.44, .38, .26), V3(.185, .190, .195), V3(.42, .42, .20); throat = V3(.62, .235, .045); s = Steed("cragback", c, 1.); s.use(c, SCALE); other(s, "lizard", .011); s.code[:] = SCALE * 16; r = s.rng; P, N = s.P, s.N
-    s.shade(belly, np.maximum(s.m_belly, np.where(s.leg_, ss(-.2, -.6, N[:, 1]) * .7, 0))); s.mottle(V3(.075, .085, .085), 4.5, .46, .60, .75, on=1 - s.m_belly); s.mottle(V3(.27, .26, .205), 8., .55, .70, .55, on=1 - s.m_belly, seed=4); band_ = .5 + .5 * np.sin(s.f * 13 + s.noise(4.) * 3); s.shade(V3(.070, .078, .080), s.isin("tail", "body") * ss(.6, .85, band_) * ss(-.3, .3, s.lat) * .6)
-    s.shade(throat, np.maximum(np.where(s.isin("jaw", "head"), ss(-.045, -.085, s.hu), 0), s.isin("neck") * ss(-.35, -.8, s.lat)) * .9); s.shade(throat * .75, np.where(s.isin("head"), ss(.045, .030, np.abs(s.hu + .035)) * ss(.0, .12, s.ht) * .0, 0)); st = s.isin("body", "neck") & (s.lat > .35); s.code[st] = STONE * 16; s.shade(slate, st * .75); s.shade(lich, st * ss(.60, .72, s.noise(11., 5)) * .7); s.measure(.0); s.rng = np.random.default_rng(41); r = s.rng
+    """A crag lizard that has stood so long on the cliffs that one grew on its back: an outcrop of slate,
+    and on it a pine bent by the wind, ferns, and a swallow's nest somebody has started again this year."""
+    c, belly, slate, lich = V3(.235, .205, .155), V3(.50, .41, .27), V3(.30, .295, .285), V3(.44, .43, .19); moss = V3(.135, .185, .060); throat = V3(.66, .27, .060); s = Steed("cragback", c, 1.); s.use(c, SCALE); other(s, "lizard", .011); s.code[:] = SCALE * 16; r = s.rng; P, N = s.P, s.N
+    s.shade(belly, np.maximum(s.m_belly, np.where(s.leg_, ss(-.2, -.6, N[:, 1]) * .7, 0))); s.mottle(V3(.115, .105, .085), 4.5, .46, .60, .80, on=1 - s.m_belly); s.mottle(V3(.36, .315, .215), 8., .55, .70, .65, on=1 - s.m_belly, seed=4); band_ = .5 + .5 * np.sin(s.f * 13 + s.noise(4.) * 3); s.shade(V3(.085, .080, .070), (s.isin("tail", "body") * ss(-.3, .3, s.lat) + s.leg_ * .9) * ss(.6, .85, np.where(s.leg_, .5 + .5 * np.sin(P[:, 1] * 34 + s.noise(6.) * 2), band_)) * .7)
+    s.shade(throat, np.maximum(np.where(s.isin("jaw", "head"), ss(-.050, -.085, s.hu), 0), s.isin("neck") * ss(-.35, -.8, s.lat)) * .9); s.shade(V3(.105, .098, .085), np.where(s.isin("head"), ss(.05, .09, s.hu), 0) * .6); st = s.isin("body", "neck") & (s.lat > .35); s.code[st] = STONE * 16; s.shade(slate, st * .55); s.shade(moss * 1.25, st * ss(.50, .66, s.noise(9., 5)) * .85); s.shade(lich, st * ss(.66, .74, s.noise(15., 7)) * .8); s.measure(.0); s.rng = np.random.default_rng(41); r = s.rng
     for rows, bones, shade, kw in s.horns:
-        spine = "up" in kw
-        if spine: continue
-        hard(s, rows, bones, kw, V3(.19, .165, .13), V3(.46, .40, .31))
-    line = [tuple(p[:3]) for p in s.nk[1:][::-1]] + [(0, .84, f) for f in np.linspace(.60, -.80, 6)] + [tuple(t) for t in s.dock]; C = spline(line, 90); ln = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]); at = .06; m_ = ~s.leg_ & ~s.isin("head", "jaw", "ear")
-    while at < ln[-1] - .10:                                              # slabs broken off the mountain
-        i = int(np.searchsorted(ln, at)); q = C[min(i, 89)]; t = at / ln[-1]; big = .22 * np.sin(np.pi * min(t * 1.15 + .12, 1)) ** .8 * (1 - .55 * t); near = m_ & (np.abs(P[:, 2] - q[2]) < .035); step = max(big * .62, .05)
-        for sg in (-1, 0, 1):
-            if abs(q[2]) < .40 and (sg == 0 or abs(q[2]) < .33): continue
-            a = sg * (.42 + .12 * r.random()); idx = np.where(near)[0]
-            if not len(idx): continue
-            v = P[idx] - [0, q[1] if q[1] < .8 else .62, 0]; an = np.arctan2(v[:, 0], v[:, 1]); j = idx[np.argmin(np.abs(an - a) + .02 * (v[:, 1] < 0))]; p, n = P[j], N[j]; h = big * (1. if sg == 0 else .62) * r.uniform(.8, 1.15)
-            if h < .02: continue
-            up = unit(n + V3(0, .3, -.55) + r.normal(size=3) * .12); x = unit(np.cross(up, [0, 0, 1]) + r.normal(size=3) * .15); cc = mix(slate, V3(.27, .25, .22), r.random()); s.crystal(p - n * h * .15, up, h * .40, h, s.dom[j], dark(cc, .35), light(cc, .10), sides=5, surf="extra")
-            q_ = s.solid["extra"][-1]; q_["code"][:] = STONE * 16; ctr = p + up * h * .4; fl = q_["P"] - ctr; q_["P"] = ctr + fl - np.outer(fl @ x, x) * .45
-            if r.random() < .35: s.ball(p + up * h * .55 + x * h * .10, (h * .16, h * .10, h * .16), s.dom[j], lich, BARK, seg=7, rings=4)
-        at += step
+        if "up" in kw: continue
+        hard(s, rows, bones, kw, V3(.19, .165, .13), V3(.52, .45, .34))
+    top = lambda f, x=0.: max((p for p in P[(~s.leg_) & (np.abs(P[:, 2] - f) < .04) & (np.abs(P[:, 0] - x) < .04)]), key=lambda p: p[1])
+    stone = [slate, slate * 1.28 + V3(.02, .01, 0), slate * .74, V3(.40, .345, .27)]
+    big = crag(s, top(-.70) - V3(0, .05, 0), (0, 1, -.22), .25, "body", 4, stone, moss, 0., 1.15); side = crag(s, top(-.52, .16) - V3(.0, .05, 0), (.35, 1, -.1), .115, "body", 2, stone, moss, 1.); crag(s, top(-.60, -.17) - V3(0, .05, 0), (-.4, 1, -.15), .125, "body", 3, stone, moss, 2.); low = crag(s, top(-.92, .03) - V3(0, .04, 0), (0, 1, -.35), .145, "tail0", 2, stone, moss, .6)
+    for f, x, h, b in ((.44, .13, .070, "body"), (.46, -.14, .080, "body"), (.55, .03, .085, "body"), (.64, -.09, .060, "body"), (.70, .08, .055, "neck"), (.80, -.02, .055, "neck"), (.92, .02, .040, "neck1"), (-1.12, -.03, .085, "tail0"), (-1.32, .02, .065, "tail0"), (-1.55, -.01, .050, "tail1"), (-1.78, .0, .036, "tail1"), (-2.05, .0, .026, "tail2")):
+        crag(s, top(f, x) - V3(0, h * .30, 0), (x * 3.5, 1, -.45), h * 1.25, b, 2 if h > .045 else 1, stone, moss, f * 9, 2.4)
+    # the pine: rooted in a crack of the third slab, driven back by the wind
+    bark, green, tipc = V3(.215, .135, .080), V3(.085, .165, .085), V3(.27, .37, .15); root = big[2][0] + V3(.05, -.03, .06); T = [root + V3(0, -.05, .02), root + V3(-.05, .10, .06), root + V3(-.01, .22, .03), root + V3(.05, .31, -.12), root + V3(.03, .36, -.30)]
+    s.tube([tuple(p) + (w,) for p, w in zip(T, (.036, .029, .023, .016, .006))], "body", bark * .7, bark * 1.25, BARK, sides=8, n=18, ridge=.10)
+    for k in range(4): a = 6.28 * k / 4 + .5; s.tube([tuple(root + V3(0, .02, .02)) + (.020,), tuple(root + V3(np.cos(a) * .08, -.005, np.sin(a) * .08)) + (.013,), tuple(root + V3(np.cos(a) * .16, -.09, np.sin(a) * .16)) + (.003,)], "body", bark * .6, bark, BARK, sides=5, n=6)
+    def pad(p, w, h):                                                         # a shelf of needles
+        for k in range(int(26 * w / .10)):
+            a, q = r.uniform(0, 6.28), np.sqrt(r.random()); o = p + V3(np.cos(a) * q * w, (1 - q * q) * h * r.uniform(.3, 1.), np.sin(a) * q * w * 1.15); d = unit(V3(np.cos(a) * q, .85 - q * .5, np.sin(a) * q - .45)); cc = mix(green, tipc, r.random() * .7) * r.uniform(.8, 1.15)
+            for j in range(3): dd = unit(d + r.normal(size=3) * .55); s.leaf(o, dd, np.cross(dd, r.normal(size=3)), r.uniform(.045, .070), .020, "body", cc * .75, cc * 1.5, fold=.1)
+        s.ball(p + V3(0, h * .25, 0), (w * .86, h * .5, w * .95), "body", green * .55, BARK, seg=9, rings=5)
+    for a, b, w in ((T[2], T[2] + V3(-.15, .06, -.06), .095), (T[2], T[2] + V3(.12, .03, .03), .075), (T[3], T[3] + V3(-.10, .07, -.12), .095), (T[3], T[3] + V3(.14, .05, -.10), .10), (T[4], T[4] + V3(.0, .035, -.05), .115)): s.tube([tuple(a) + (.011,), tuple((a + b) / 2 + V3(0, -.012, 0)) + (.008,), tuple(b) + (.004,)], "body", bark * .8, bark, BARK, sides=5, n=7); pad(b, w, w * .55)
+    nest = side[-1][0] + V3(.02, .008, -.01); straw = V3(.50, .39, .22)                                                                                  # the nest, with three eggs
+    for j in range(26): a = r.uniform(0, 6.28); w = .040 + .010 * r.random(); y = r.uniform(0, .024); s.tube([tuple(nest + V3(np.cos(a + q) * w, y + r.normal() * .003, np.sin(a + q) * w)) + (.0032,) for q in np.linspace(0, 1.7, 4)], "body", straw * r.uniform(.55, .9), straw * r.uniform(.9, 1.2), BARK, sides=3, n=5)
+    for q in range(3): s.ball(nest + V3(np.cos(q * 2.1) * .016, .012, np.sin(q * 2.1) * .016), (.012, .015, .012), "body", V3(.62, .74, .76), HORN, seg=8, rings=6)
+    for k in range(13):                                                      # ferns and bellflowers in the cracks
+        l = (big[0], big[1], low[0], side[0], big[0])[k % 5]; q = l[2][r.integers(len(l[2]))]; b = "tail0" if l is low[0] else "body"; o = unit(q - l[0]); g = mix(V3(.20, .30, .085), V3(.36, .42, .14), r.random())
+        if k % 3: 
+            for j in range(3): s.frond(q - o * .02, unit(o + V3(0, .9, 0) + r.normal(size=3) * .35), r.uniform(.10, .16), b, g, n=6, droop=.45)
+        else:
+            for j in range(3): e = q + o * .02 + V3(0, .07, 0) + r.normal(size=3) * .022; s.tube([tuple(q - o * .02) + (.003,), tuple(e) + (.002,)], b, g, g, BARK, sides=3, n=4); s.spike(e + V3(0, .012, 0), (o[0] * .5, -1, o[2] * .5), .013, .030, b, V3(.36, .32, .66), V3(.62, .58, .86), kind=SKIN, sides=6)
     rust, rope = V3(.33, .125, .050), V3(.46, .36, .22)
-    s.tack(.0, rust, V3(.170, .098, .055), long=.95, skirt=.42, high=1.55, seam=V3(.44, .34, .18), lift=.012, trim=IRON, pattern=lambda u, v, a, x, d: V3(.12, .10, .085) if .034 < d < .044 or abs(abs(x) - .33) < .008 else rust); k = 1.
+    s.tack(.0, rust, V3(.170, .098, .055), long=.95, skirt=.42, high=1.55, seam=V3(.44, .34, .18), lift=.012, trim=IRON, pattern=lambda u, v, a, x, d: V3(.12, .10, .085) if .034 < d < .044 or abs(abs(x) - .33) < .008 else rust)
     for sg in (-1, 1):                                                       # straps fore and aft: it will hang from a wall by them
-        for f0, f1 in ((.24, .52), (-.24, -.55)): M = s.feel(min(f0, f1) - .05, max(f0, f1) + .05, "body", "neck", "fl0", "fr0", "hl0", "hr0"); s.strap([s.round(M, f0 + (f1 - f0) * t, sg * (.55 + 1.5 * t), .018) for t in np.linspace(0, 1, 16)], .020, V3(.16, .095, .055))
+        for f0, f1 in ((.24, .52), (-.24, -.55)): M = s.feel(min(f0, f1) - .05, max(f0, f1) + .05, "body", "neck", "fl0", "fr0", "hl0", "hr0"); s.strap([s.round(M, f0 + (f1 - f0) * t, sg * (.55 + 1.15 * t), .018) for t in np.linspace(0, 1, 16)], .020, V3(.16, .095, .055))
     p = s.across(s.M, -.10, .30, .055); ax = unit(p - [0, s.cy, 0])                              # a coil of rope and four pitons
     for j in range(5): s.tube([tuple(p + ax * (.008 + .004 * j) + (V3(0, 0, 1) * np.cos(q) + np.cross(ax, [0, 0, 1]) * np.sin(q)) * (.105 - .010 * (j % 3)) + r.normal(size=3) * .003) + (.0105,) for q in np.linspace(0, 2 * np.pi, 22)], "body", dark(rope, .15), rope, BARK, sides=6, n=30)
     for j in range(4): q = s.across(s.M, -.17 + .055 * j, -.37, .04); s.spike(q + V3(0, .02, 0), (0, -1, 0), .011, .13, "body", IRON, light(IRON, .2), kind=METAL); s.ringlet(q + V3(0, .035, 0), .016, (0, 0, 1), .004, "body", IRON)
-    e = s.bridle(V3(.14, .085, .05), nose=.29, brow=-.03, bit=(.37, -.052, .066), w=.013, cheek=False); s.reins(V3(.15, .09, .055), e, w=.011, sag=.02); s.plan["sprawl"] = True; s.finish(sys.argv[1] + "/cragback.bin", 20000, 0.); return s
+    e = s.bridle(V3(.14, .085, .05), nose=.235, brow=-.03, bit=(.30, -.056, .092), w=.013, cheek=False); s.reins(V3(.15, .09, .055), e, w=.011, sag=.02); s.plan["sprawl"] = True; s.finish(sys.argv[1] + "/cragback.bin", 20000, 0.); return s
 
 
 EYES = {"pony": (V3(.50, .27, .09), "bar"), "courser": (V3(.66, .50, .14), "bar"), "destrier": (V3(.70, .27, .06), "bar"), "starfire": (V3(.62, .76, .90), "bar"),
