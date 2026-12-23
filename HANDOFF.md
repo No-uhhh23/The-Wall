@@ -408,12 +408,13 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
-  but hidden for 1.5 s, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
+  but hidden, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
 - `scripts/essentials/first_look.gd` (added by Essentials, everywhere in the game) does that for everything drawn in 3D.
   It hides only in the renderer; a node's `visible` is never touched. Its head says what it never keeps back (near and in the
   picture, alive, fights, `fx_` shaders, menus, whatever came behind a loading screen).
 - `-- --first-look-debug` prints what is kept back (works headless too), `-- --no-first-look` switches it off.
-  Test: `tests/first_look_test.gd`. On Vulkan 1.5 s is not enough yet (still 490-900 ms), so look here again before a driver switch.
+  Test: `tests/first_look_test.gd`. It waits 3 s: on Vulkan (cold, PC) the worst stop was
+  1543 ms at once, 672 after 1.5 s, 6 after 3 s, and 7 ms while hidden (`first_draw.gd -- --holds=0,1500,3000,6000`).
 
 ## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
 - **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
