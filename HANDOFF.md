@@ -2238,6 +2238,13 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
+
+Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
+"OUTSIDE THE SAFE ZONE" in red for 8 s, then it fades (alpha only: the clock and
+the intro use `visible`). While you are outside, the minimap's rim stays red.
+Test: `tests/zone_name_test.gd [OUTDIR]` (xvfb).
+
 ## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
 
 `QuestCorner` is the one quest panel under the minimap, in both worlds: the
