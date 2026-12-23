@@ -348,9 +348,10 @@ func _flower_mesh() -> Mesh:
 		var a := TAU * k / 5.0
 		var a1 := a + 0.5
 		var a2 := a - 0.5
-		st.add_vertex(c)
-		st.add_vertex(c + Vector3(cos(a2), 0.25, sin(a2)) * 0.09)
-		st.add_vertex(c + Vector3(cos(a1), 0.25, sin(a1)) * 0.09)
+		for side: Array in [[a2, a1], [a1, a2]]:      # from above, and from the road below
+			st.add_vertex(c)
+			for e: float in side:
+				st.add_vertex(c + Vector3(cos(e), 0.25, sin(e)) * 0.09)
 	st.set_color(Color(1.0, 0.85, 0.3))
 	_cone(st, c + Vector3(0, -0.01, 0), c + Vector3(0, 0.03, 0), 0.025, 0.015, 5)
 	st.generate_normals()

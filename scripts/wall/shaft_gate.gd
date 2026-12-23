@@ -440,9 +440,9 @@ func _intrados(hw: float, spring: float) -> Array:
 				var a := PI - PI * i / 16.0
 				pts.append(Vector2(cos(a) * hw, spring + sin(a) * hw))
 		"pointed":
-			var r := hw * 1.7
+			var r := hw * 1.551         # its tip is 1.45 half widths up, as _arch_top() says
 			var cx := r - hw
-			var a_end := acos(cx / r)   # angle at the apex for the left arc
+			var a_end := PI - acos(cx / r)   # where the left arc meets the middle
 			for i in 9:
 				var a := lerpf(PI, a_end, i / 8.0)
 				pts.append(Vector2(cx + cos(a) * r, spring + sin(a) * r))
@@ -639,6 +639,8 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 		var xb := sx * fw
 		var cx := (xa + xb) * 0.5
 		tm.box(Vector3(cx, ft / 2, zf / 2 + 0.05), Vector3(absf(xb - xa), ft, zf), "g_ashlar", Vector3.ZERO, false)
+		# and on behind the jamb, or a slit stays open beside it
+		tm.box(Vector3(sx * (hw + 1.175), spring / 2, zf / 2 + 0.05), Vector3(2.25, spring, zf), "g_ashlar", Vector3.ZERO, false)
 		# rough rock-cut return where the facade meets the Wall
 		tm.box(Vector3(sx * (fw + 0.8), ft * 0.45, 0.3), Vector3(1.8, ft * 0.9, 0.9), "g_rough", Vector3(0, 0, sx * 3.0), false)
 	# Spandrels: from the arch extrados up to the frieze.
@@ -646,14 +648,16 @@ func _facade(hw: float, spring: float, crown: float) -> void:
 	for i in ex.size() - 1:
 		var a: Vector2 = ex[i]
 		var b: Vector2 = ex[i + 1]
-		tm.quad(Vector3(a.x, a.y, zf + 0.05), Vector3(b.x, b.y, zf + 0.05), Vector3(b.x, ft, zf + 0.05), Vector3(a.x, ft, zf + 0.05), "g_ashlar")
+		tm.quad(Vector3(a.x, a.y, zf + 0.05), Vector3(b.x, b.y, zf + 0.05), Vector3(b.x, ft, zf + 0.05), Vector3(a.x, ft, zf + 0.05), "g_ashlar",
+			[], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 	# fill beside the arch above the capitals
 	for sx: float in [-1.0, 1.0]:
 		var e: Vector2 = ex[0] if sx < 0 else ex[ex.size() - 1]
 		var x_in := e.x
 		var x_out := sx * (hw + 2.3)
 		if absf(x_out) > absf(x_in):
-			tm.quad(Vector3(x_in, spring, zf + 0.05), Vector3(x_out, spring, zf + 0.05), Vector3(x_out, ft, zf + 0.05), Vector3(x_in, ft, zf + 0.05), "g_ashlar")
+			tm.quad(Vector3(x_in, spring, zf + 0.05), Vector3(x_out, spring, zf + 0.05), Vector3(x_out, ft, zf + 0.05), Vector3(x_in, ft, zf + 0.05), "g_ashlar",
+				[], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 	# Frieze band and cornice across the top.
 	_stone(Vector3(0, ft + 0.75, 0.75), Vector3(fw * 2 + 0.6, 1.5, 1.2), "g_frieze", Vector3.ZERO, false)
 	_stone(Vector3(0, ft + 1.65, 0.95), Vector3(fw * 2 + 1.2, 0.3, 1.7), "g_ashlar", Vector3.ZERO, false)
@@ -720,15 +724,23 @@ func _arch(hw: float, spring: float) -> void:
 		var key := i == key_i - 1 or i == key_i
 		var zf := z1 + (0.35 if key else 0.0)
 		var mat := "g_frieze" if i % 2 == 0 else "g_carved"
+		var inner := (a + b - c - d).normalized()
+		var under := Vector3(inner.x, inner.y, 0)
+		var along := Vector3(b.x + c.x - a.x - d.x, b.y + c.y - a.y - d.y, 0).normalized()
 		# front
-		tm.quad(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(c.x, c.y, zf), Vector3(d.x, d.y, zf), mat)
+		tm.quad(Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(c.x, c.y, zf), Vector3(d.x, d.y, zf), mat,
+			[], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 		# soffit (underside)
-		tm.quad(Vector3(a.x, a.y, z0), Vector3(b.x, b.y, z0), Vector3(b.x, b.y, zf), Vector3(a.x, a.y, zf), "g_inner")
+		tm.quad(Vector3(a.x, a.y, z0), Vector3(b.x, b.y, z0), Vector3(b.x, b.y, zf), Vector3(a.x, a.y, zf), "g_inner",
+			[], [under, under, under, under])
 		# top
-		tm.quad(Vector3(d.x, d.y, zf), Vector3(c.x, c.y, zf), Vector3(c.x, c.y, z0), Vector3(d.x, d.y, z0), "g_ashlar")
+		tm.quad(Vector3(d.x, d.y, zf), Vector3(c.x, c.y, zf), Vector3(c.x, c.y, z0), Vector3(d.x, d.y, z0), "g_ashlar",
+			[], [-under, -under, -under, -under])
 		# sides (joints)
-		tm.quad(Vector3(a.x, a.y, z0), Vector3(a.x, a.y, zf), Vector3(d.x, d.y, zf), Vector3(d.x, d.y, z0), "g_ashlar")
-		tm.quad(Vector3(b.x, b.y, zf), Vector3(b.x, b.y, z0), Vector3(c.x, c.y, z0), Vector3(c.x, c.y, zf), "g_ashlar")
+		tm.quad(Vector3(a.x, a.y, z0), Vector3(a.x, a.y, zf), Vector3(d.x, d.y, zf), Vector3(d.x, d.y, z0), "g_ashlar",
+			[], [-along, -along, -along, -along])
+		tm.quad(Vector3(b.x, b.y, zf), Vector3(b.x, b.y, z0), Vector3(c.x, c.y, z0), Vector3(c.x, c.y, zf), "g_ashlar",
+			[], [along, along, along, along])
 	# Keystone: a carved mask or the region's sign, standing proud.
 	var top: Vector2 = ex[key_i]
 	_disc(Vector3(0, top.y - 0.55, z1 + 0.42), Vector3.BACK, 0.75, "g_medal", 18)
@@ -747,7 +759,8 @@ func _tympanum(hw: float, spring: float) -> void:
 			continue
 		var ya := maxf(a.y, h)
 		var yb := maxf(b.y, h)
-		_tm.quad(Vector3(a.x, h, z), Vector3(b.x, h, z), Vector3(b.x, yb, z), Vector3(a.x, ya, z), "g_tymp")
+		_tm.quad(Vector3(a.x, h, z), Vector3(b.x, h, z), Vector3(b.x, yb, z), Vector3(a.x, ya, z), "g_tymp",
+			[], [Vector3.BACK, Vector3.BACK, Vector3.BACK, Vector3.BACK])
 	# a carved lintel ledge at the tunnel's top edge
 	if not _st.arch in ["lintel", "pylon"]:
 		_tm.box(Vector3(0, h - 0.15, 0.6), Vector3(mouth_width, 0.3, 0.6), "g_carved", Vector3.ZERO, false)
