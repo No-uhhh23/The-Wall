@@ -7,13 +7,13 @@ extends RefCounted
 const DIR := "res://models/trophies/"
 const BossLook := preload("res://scripts/bosses/boss_look.gd")
 
-## In the order they hang: the middle first. "neck": how much comes along with the
-## head (m, in the body's own space); "size": how large it hangs; "up": how high (m);
+## "front": everything ahead of this (z in the body's own space) comes along with the
+## head, so a mane or a brow is not torn; "half": baked with half the triangles; "size": how large it hangs; "up": how high (m);
 ## "turn": tilt.
 const HEADS := {
-	"old_gnasher": {"size": 1.05}, "rootwarden": {"size": 1.25, "up": 0.10}, "ashmaw": {"size": 1.3}, "hrimgar": {"size": 1.3, "up": 0.06},
-	"hollow_king": {"size": 0.9, "up": 0.08}, "varkhul": {"up": 0.04}, "glasswarden": {}, "sandmaw": {"size": 1.1},
-	"bog_mother": {"size": 1.05}, "kharzul": {"up": 0.03}, "rimecoil": {"size": 1.3}, "sun_scorned": {"size": 0.95, "up": 0.04},
+	"old_gnasher": {"size": 1.2, "front": -0.62, "half": true}, "rootwarden": {"size": 1.25, "up": 0.10}, "ashmaw": {"size": 1.3}, "hrimgar": {"size": 1.3, "up": 0.06},
+	"hollow_king": {"size": 0.9, "up": 0.08}, "varkhul": {"up": 0.04}, "glasswarden": {}, "sandmaw": {"size": 1.1, "half": true},
+	"bog_mother": {"size": 1.15, "front": -0.42, "sunk": 0.16}, "kharzul": {"up": 0.03}, "rimecoil": {"size": 1.3}, "sun_scorned": {"size": 0.95, "up": 0.04},
 }
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
@@ -23,36 +23,45 @@ const WIDE := 0.6                # metres: a head hangs about this wide, whateve
 static var _shield: Mesh
 
 
-## Those of `slain` that make a trophy, in their order on the wall.
+## Those of `slain` that make a trophy, the latest first: it gets the best place.
 static func won(slain: Array) -> Array:
-	return HEADS.keys().filter(func(id: String) -> bool: return slain.has(id) or slain.has(StringName(id)))
+	var out := []
+	for id: Variant in slain:
+		if HEADS.has(String(id)) and not out.has(String(id)):
+			out.push_front(String(id))
+	return out
 
 
-## Where they hang in a house `w` by `d`: high on the wall with the door, seen from
-## the room, then round the corners. [place on the wall, yaw]
+## Where they hang in a house `w` by `d`, best places first: two large ones beside
+## the door, one over it, the rest clear of the windows and round the corners.
+## A shed has room for the six latest.
+## [place on the wall, yaw, how large]
 static func hooks(w: float, d: float, big: bool) -> Array:
 	var x := w * 0.5 - TownBuilding.T - 0.02
 	var z := d * 0.5 - TownBuilding.T - 0.02
 	var out := []
 	if big:
-		for k in 4:
+		out = [[Vector3(3.3, 2.15, z), PI, 1.5], [Vector3(-3.3, 2.15, z), PI, 1.5], [Vector3(0, 3.16, z), PI, 0.95]]
+		for at: float in [1.42, 2.08]:
 			for s: float in [-1.0, 1.0]:
-				out.append([Vector3(s * (1.32 + 0.72 * k), 2.98, z), PI])
-		for at: float in [z - 0.95, z - 1.95]:
+				out.append([Vector3(s * at, 3.1, z), PI, 0.88])
+		for at: float in [z - 0.95, z - 1.7]:
 			for s: float in [-1.0, 1.0]:
-				out.append([Vector3(s * x, 2.98, at), -s * PI * 0.5])
+				out.append([Vector3(s * x, 3.1, at), -s * PI * 0.5, 0.88])
+		out.append([Vector3(-x, 3.1, z - 2.45), PI * 0.5, 0.88])
 	else:
-		for y: float in [2.42, 1.5]:
-			for k in 3:
-				for s: float in [-1.0, 1.0]:
-					out.append([Vector3(s * (1.28 + 0.66 * k), y, z), PI])
+		out = [[Vector3(1.75, 1.98, z), PI, 1.4], [Vector3(-1.75, 1.98, z), PI, 1.4]]
+		for y: float in [2.45, 1.62]:
+			for s: float in [-1.0, 1.0]:
+				out.append([Vector3(s * 2.55, y, z), PI, 0.9])
 	return out
 
 
 ## Hangs them all in the house at `at`. Await it; `on` may be gone by the time the
 ## heads have been read.
 static func hang(on: Node3D, slain: Array, at: Vector3, w: float, d: float, big: bool) -> void:
-	var ids := won(slain)
+	var places := hooks(w, d, big)
+	var ids := won(slain).slice(0, places.size())
 	if ids.is_empty():
 		return
 	var heads := {}
@@ -61,7 +70,6 @@ static func hang(on: Node3D, slain: Array, at: Vector3, w: float, d: float, big:
 			heads[id] = load(DIR + id + ".res"), "home: trophies")
 	if not is_instance_valid(on):
 		return
-	var places := hooks(w, d, big)
 	var boards := MultiMeshInstance3D.new()
 	boards.name = "TrophyShields"
 	boards.multimesh = MultiMesh.new()
@@ -73,7 +81,7 @@ static func hang(on: Node3D, slain: Array, at: Vector3, w: float, d: float, big:
 	boards.visibility_range_end = SEEN
 	on.add_child(boards)
 	for i in ids.size():
-		var where := Transform3D(Basis(Vector3.UP, places[i][1]), places[i][0])
+		var where := Transform3D(Basis(Vector3.UP, places[i][1]).scaled(Vector3.ONE * float(places[i][2])), places[i][0])
 		boards.multimesh.set_instance_transform(i, where)
 		var t := make(ids[i], heads[ids[i]])
 		t.transform = where.translated(at)
@@ -123,7 +131,7 @@ static func _skins(id: String, head: ArrayMesh) -> Array:
 	for i in head.get_surface_count():
 		var part := head.surface_get_name(i)
 		if part in ["eye", "glow", "look_eye", "look_glow"]:
-			out.append(ArtStyle.creature((rig.def.colors.eye as Color).darkened(0.6), {"specular_strength": 1.2, "specular_glossiness": 90.0}))
+			out.append(ArtStyle.creature(Color(0.05, 0.045, 0.04), {"specular_strength": 0.5, "specular_glossiness": 90.0, "rim_strength": 0.0}))
 		elif part.begins_with("look_"):
 			out.append(look._mats[part.substr(5)])
 		else:

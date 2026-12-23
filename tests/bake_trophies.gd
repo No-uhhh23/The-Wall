@@ -17,7 +17,9 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("res://models/trophies")
 	for id: String in Trophies.HEADS:
 		var body: ArrayMesh = load("res://models/mobs/%s.res" % id)
-		var out := cut(body, float(Trophies.HEADS[id].get("neck", 0.0)))
+		var out := cut(body, float(Trophies.HEADS[id].get("front", -INF)))
+		if Trophies.HEADS[id].get("half", false):
+			out = halved(out)
 		worn(StringName(id), out)
 		var err := ResourceSaver.save(out, "res://models/trophies/%s.res" % id, ResourceSaver.FLAG_COMPRESS)
 		var n := 0
@@ -27,15 +29,18 @@ func _run() -> void:
 	OS.kill(OS.get_process_id())
 
 
-## The head alone, its joint at the origin, looking along -Z. `neck` metres of what
-## it sits on come along.
-static func cut(body: ArrayMesh, neck: float) -> ArrayMesh:
+## The head alone, its joint at the origin, looking along -Z. Whatever lies ahead of
+## `front` comes along, but for the legs.
+static func cut(body: ArrayMesh, front: float) -> ArrayMesh:
 	var bones := {}
+	var legs := {}
 	var joint := Vector3.ZERO
 	var piv: Array = body.get_meta("pivots")
 	for i in piv.size():
 		if piv[i][0] in HEAD:
 			bones[i] = true
+		if String(piv[i][0]).begins_with("leg"):
+			legs[i] = true
 		if piv[i][0] in ["head", "face"]:
 			joint = Vector3(piv[i][2][0], piv[i][2][1], piv[i][2][2])
 	var out := ArrayMesh.new()
@@ -52,7 +57,7 @@ static func cut(body: ArrayMesh, neck: float) -> ArrayMesh:
 			for k in 4:
 				if bones.has(b[i * 4 + k]):
 					on += w[i * 4 + k]
-			in_head[i] = 1 if on > 0.5 or v[i].distance_to(joint) < neck else 0
+			in_head[i] = 1 if on > 0.5 or (v[i].z < front and not legs.has(b[i * 4])) else 0
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
@@ -79,6 +84,22 @@ static func cut(body: ArrayMesh, neck: float) -> ArrayMesh:
 		st.index()
 		st.commit(out)
 		out.surface_set_name(out.get_surface_count() - 1, body.surface_get_name(s))
+	return out
+
+
+## Half the triangles, by the engine's own simplifier.
+static func halved(full: ArrayMesh) -> ArrayMesh:
+	var im := ImporterMesh.new()
+	for s in full.get_surface_count():
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, full.surface_get_arrays(s), [], {}, null, full.surface_get_name(s))
+	im.generate_lods(60.0, 25.0, [])
+	var out := ArrayMesh.new()
+	for s in full.get_surface_count():
+		var a := full.surface_get_arrays(s)
+		if im.get_surface_lod_count(s) > 0:
+			a[Mesh.ARRAY_INDEX] = im.get_surface_lod_indices(s, 0)
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_name(s, full.surface_get_name(s))
 	return out
 
 

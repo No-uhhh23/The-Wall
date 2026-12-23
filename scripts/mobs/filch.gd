@@ -20,17 +20,24 @@ const RUN_TIME := 8.0
 const PUFF_TIME := 1.5
 const RUNS := 3
 const DIG_TIME := 2.4
-const COIN_EVERY := 1.1
+const COIN_EVERY := 0.8
 
 const Foley := preload("res://scripts/polish/foley.gd")
 const Coins := preload("res://scripts/mobs/filch_coins.gd")
 const Wares := preload("res://scripts/outpost/town/town_wares.gd")
 
 static var _sack: Mesh
+static var _hood: Mesh
+static var _scarf: Mesh
 
 var mob: Mob
 var player: Node3D
 var phase := LURK
+const KNOT := Vector3(0.04, 0.40, 0.24)      # where the sack hangs from
+var _bag: Node3D
+var _stride := 0.0
+var _sway := Vector2.ZERO
+var _sway_v := Vector2.ZERO
 var _t := 0.0
 var _runs := 0
 var _bend := 0.0
@@ -57,11 +64,14 @@ static func hang(m: Mob, who: Node3D) -> Node3D:
 func _ready() -> void:
 	while mob._built < 4:            # put straight into the world: a child is ready before its parent
 		mob.build_next()
-	var on := MeshInstance3D.new()
-	on.name = "Sack"
-	on.mesh = sack()
-	on.visibility_range_end = 90.0
-	(mob.rig.pivots["torso"] as Node3D).add_child(on)
+	_bag = Node3D.new()
+	_bag.position = KNOT
+	(mob.rig.pivots["torso"] as Node3D).add_child(_bag)
+	_wear(_bag, "Sack", sack()).position = -KNOT
+	var rags := ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "trim_width": 0.0, "inner_color": Color(0.5, 0.45, 0.45),
+		"flutter": 0.012, "paint_strength": 0.3, "paint_scale": 9.0, "translucency": 0.0, "darkest": 0.03})
+	_wear(mob.rig.pivots["head"], "Hood", hood()).material_override = rags
+	_wear(mob.rig.pivots["torso"], "Scarf", scarf()).material_override = rags
 	mob.damaged.connect(func(_a: float, _by: Node) -> void: startle())
 	mob.died.connect(func(_m: Mob) -> void:
 		phase = GONE
@@ -78,6 +88,87 @@ func _ready() -> void:
 	mob.add_sibling.call_deferred(_coins)
 
 
+func _wear(on: Node3D, what: String, mesh: Mesh) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = what
+	mi.mesh = mesh
+	mi.visibility_range_end = 90.0
+	on.add_child(mi)
+	return mi
+
+
+## The sack hangs from its knot: it lags behind each stride and slaps back.
+func _swing(delta: float) -> void:
+	var v := mob.velocity
+	v.y = 0.0
+	var pace := clampf(v.length() / float(mob.def.run), 0.0, 1.0)
+	_stride += delta * lerpf(3.0, 15.0, pace)
+	var goal := Vector2(-0.30 * pace + 0.22 * pace * sin(_stride), 0.20 * pace * sin(_stride * 0.5) + clampf(-mob.rig.turn_rate * 0.08, -0.3, 0.3))
+	_sway_v += ((goal - _sway) * 90.0 - _sway_v * 9.0) * minf(delta, 0.03)
+	_sway += _sway_v * minf(delta, 0.03)
+	_bag.rotation = Vector3(_sway.x, 0.0, _sway.y)
+
+
+const HOOD := Color(0.42, 0.16, 0.13)
+const PATCHES := [Color(0.62, 0.44, 0.17), Color(0.20, 0.34, 0.37), Color(0.54, 0.48, 0.38)]
+
+
+## A weathered red, with squares of other cloth sewn on.
+static func _rag(u: float, v: float, worn: float) -> Color:
+	var c := HOOD.darkened(0.10 * sin(u * 37.0 + v * 23.0) + 0.08 * sin(v * 61.0)).lerp(HOOD.lightened(0.2), worn)
+	for i in PATCHES.size():
+		var at: Vector2 = [Vector2(0.34, 0.27), Vector2(0.55, 0.70), Vector2(0.62, 0.40)][i]
+		var d := Vector2(u - at.x, v - at.y).rotated(0.3 * i - 0.2).abs() / Vector2(0.115, 0.062)
+		var m := maxf(d.x, d.y)
+		if m < 1.0:
+			c = (PATCHES[i] as Color).darkened(0.08 * sin(u * 90.0)) if m < 0.84 else HOOD.darkened(0.55)      # its seam
+	return c.srgb_to_linear()
+
+
+static func _cloth(nu: int, nv: int, at: Callable, worn: Callable) -> Mesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	for i in nu:
+		for k in nv:
+			for e: Array in [[i, k], [i + 1, k + 1], [i + 1, k], [i, k], [i, k + 1], [i + 1, k + 1]]:
+				var u := float(e[0]) / nu
+				var v := float(e[1]) / nv
+				st.set_color(_rag(u, v, worn.call(u, v)))
+				st.add_vertex(at.call(u, v))
+	st.generate_normals()
+	return st.commit()
+
+
+## A hood too big for it, ears and horns through the holes, its point hanging down
+## behind. In the space of the head.
+static func hood() -> Mesh:
+	if _hood == null:
+		_hood = _cloth(30, 40, func(u: float, v: float) -> Vector3:
+			var a := v * TAU
+			var th := lerpf(1.12, PI, u)                       # from the rim round the face to the back
+			var d := Vector3(sin(th) * sin(a), sin(th) * cos(a), -cos(th))
+			var r := Vector3(0.232, 0.262, 0.250) * (1.0 + 0.035 * sin(a * 5.0 + u * 7.0) + 0.09 * smoothstep(0.16, 0.0, u))
+			var tip := pow(maxf(-cos(th), 0.0), 5.0)
+			var p := d * r + Vector3(0.05 * tip * tip, 0.05 * sin(tip * PI) - 0.20 * tip * tip, 0.20 * tip)
+			return p + Vector3(0, 0.215, -0.025),
+			func(u: float, _v: float) -> float: return smoothstep(0.10, 0.0, u))
+	return _hood
+
+
+## Wound round its neck, the ragged ends down over the shoulders. In the space of the chest.
+static func scarf() -> Mesh:
+	if _scarf == null:
+		_scarf = _cloth(16, 44, func(u: float, v: float) -> Vector3:
+			var a := v * TAU
+			var fold := 0.018 * sin(u * 19.0) * (1.0 - u)
+			var r := lerpf(0.150, 0.315, pow(u, 0.8)) + fold + 0.012 * sin(a * 6.0) * u
+			var rag := (0.05 * absf(sin(a * 7.0)) + 0.03 * sin(a * 3.0 + 1.0)) * smoothstep(0.7, 1.0, u)
+			return Vector3(sin(a) * r, 0.505 - 0.17 * pow(u, 1.4) - rag, cos(a) * r * 0.86 - 0.03),
+			func(u: float, _v: float) -> float: return smoothstep(0.85, 1.0, u))
+	return _scarf
+
+
 ## The sack, tied shut over more than it holds, on a rope across the chest. In the
 ## space of the back, where it hangs.
 static func sack() -> Mesh:
@@ -85,13 +176,13 @@ static func sack() -> Mesh:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 7
 		var tm := TownMesh.new()
-		tm.push(Transform3D(Basis.from_euler(Vector3(0.42, 0.6, 0.30)), Vector3(0.0, -0.08, 0.30)))
-		Wares.sack(tm, Vector3.ZERO, 0.0, "sackcloth", 1.02)
+		tm.push(Transform3D(Basis.from_euler(Vector3(0.42, 0.6, 0.30)), Vector3(0.0, -0.17, 0.36)))
+		Wares.sack(tm, Vector3.ZERO, 0.0, "sackcloth", 1.4)
 		tm.pop()
 		tm.tube([Vector3(0.06, 0.42, 0.24), Vector3(0.16, 0.45, 0.06), Vector3(0.14, 0.36, -0.14), Vector3(0.0, 0.22, -0.20),
 			Vector3(-0.15, 0.10, -0.12), Vector3(-0.20, 0.06, 0.05), Vector3(-0.10, 0.12, 0.22)], [0.011, 0.011, 0.011, 0.011, 0.011, 0.011, 0.011], "rope", 6)
 		for i in 5:              # the seam has given
-			tm.push(Transform3D(Basis.from_euler(Vector3(1.2 + rng.randf() * 0.5, i * 1.3, 0.3)), Vector3(-0.05 + i * 0.022, 0.12 + (i % 2) * 0.03, 0.545 - absf(i - 2) * 0.008)))
+			tm.push(Transform3D(Basis.from_euler(Vector3(1.2 + rng.randf() * 0.5, i * 1.3, 0.3)), Vector3(-0.05 + i * 0.022, 0.12 + (i % 2) * 0.03, 0.66 - absf(i - 2) * 0.008)))
 			tm.cyl(Vector3.ZERO, 0.026, 0.007, "gold", 10)
 			tm.pop()
 		_sack = _take(tm)
@@ -109,6 +200,7 @@ static func _take(tm: TownMesh) -> Mesh:
 # ------------------------------------------------------------------ what it does
 
 func steer(delta: float) -> Vector3:
+	_swing(delta)
 	_t += delta
 	if mob.state == Mob.State.STAGGER and mob._state_t > 0.0 or not is_instance_valid(player):
 		return Vector3.ZERO

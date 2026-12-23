@@ -4404,12 +4404,12 @@ what you did. None costs a frame: a timer while nothing happens, shapes made on 
   crossing (health, breath, feet, purse, eye for loot), now and then the coin comes back. The gift is read in `SkillRuntime._recompute` and starts on arrival beyond.
 - **The Filch.** `scripts/mobs/filch_visits.gd` brings one after 2.5-5 quiet minutes beyond, then every 7-12; never in a fight, near a gate, town or lair, or while flying.
   `filch.gd` is its brain (`Mob.brain`: `steer()`, `bonus_loot()`, `gold()`): creeps up, runs when seen, loses coins (`filch_coins.gd`), pants, digs in. Caught, its sack is worth
-  a chest. Body: the cinder imp with `"tint"` and `"doused"` in the catalogue. `-- --no-filch` turns it off.
+  a chest. Body: the cinder imp with `"tint"` and `"doused"` in the catalogue, plus hood, scarf and a sack that swings (`_swing`). `-- --no-filch` turns it off.
 - **The mimic.** One in `LootCache.BITES` (13) of the ordinary chests beyond, others each day, never near the first gate, never the reward of a puzzle, a wonder or a hidden place
   (`may_bite` is set only by `LootCache.attach/populate` and `PlaceFinds`). Its lid stirs every few seconds when you are within 16 m: that is the tell. It holds what a chest one
   tier better would. `scripts/mobs/mimic_body.gd` is a `MobRig.guest`: a body with shapes and poses of its own, handed over with `Mob.wears`; it takes the chest's own
   nodes, so waking costs about 3 ms. Left alone it folds up again.
-- **Trophies.** `scripts/housing/trophies.gd` hangs the heads of beaten bosses (`PlayerData.bosses_slain`) round the door inside your own shed (12, in two rows) or storehouse.
+- **Trophies.** `scripts/housing/trophies.gd` hangs the heads of beaten bosses (`PlayerData.bosses_slain`) round the door inside your own shed (the six latest) or storehouse (all 12), the latest two at half as large again.
   The four mounts that yield are not among them. Heads are cut from the bodies: **after remaking a boss run** `godot --headless --path . --script res://tests/bake_trophies.gd`.
 - `Mob.holds` / `holds_gold`: what a monster has swallowed or stolen, left with its own loot. `Mob.startle_at(who, s)`: awake and after them at once.
 - Tests: `mimic_test`, `filch_test` (`-- --land` for its visits), `well_wish_test`, `mount_test`, `housing_test`. `mob_test` and `rest_test` finish in 2 minutes with `--fixed-fps 60`.

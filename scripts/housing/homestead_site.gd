@@ -88,8 +88,8 @@ func _state_key(i: int) -> String:
 	if Homestead.stage() >= 2:
 		for r in Stash.relics(Stash.HOME).slice(0, 5):
 			relic_ids.append(r.id)
-	var heads := Trophies.won(PlayerData.bosses_slain).size() if Homestead.stage() >= 1 else 0
-	return "own:%d:%d:%s:%d" % [Homestead.stage(), Homestead.building(), ",".join(relic_ids), heads]
+	var heads := ",".join(Trophies.won(PlayerData.bosses_slain)) if Homestead.stage() >= 1 else ""
+	return "own:%d:%d:%s:%s" % [Homestead.stage(), Homestead.building(), ",".join(relic_ids), heads]
 
 
 func _process(delta: float) -> void:
