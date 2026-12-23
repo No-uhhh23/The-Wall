@@ -751,6 +751,12 @@ func _pick_wander() -> void:
 	var r: float = minf(float(def.get("leash", 40.0)) * 0.4, 16.0)
 	var a := _rng.randf() * TAU
 	_wander_to = home + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(r * 0.3, r)
+	if Ways.has_land() and not flying:
+		for i in 4:      # not into the side of a hill
+			if Ways.clear_walk(global_position, _wander_to):
+				break
+			a = _rng.randf() * TAU
+			_wander_to = home + Vector3(cos(a), 0, sin(a)) * _rng.randf_range(r * 0.3, r)
 	_set_state(State.WANDER)
 	_state_t = 12.0
 
@@ -1584,6 +1590,21 @@ func _queue_death_blast() -> void:
 
 var _stuck_t: float = 0.0
 var _side: float = 0.0
+const Ways := preload("res://scripts/world/ways.gd")
+var ways: Ways            # finds a way round slopes and rocks beyond the Wall
+
+
+## Where its feet are taking it, for looking for a way there. INF: nowhere (a blow, a step back).
+func _heading_for() -> Vector3:
+	match state:
+		State.WANDER:
+			return _wander_to
+		State.RETURN:
+			return home
+		State.CHASE:
+			if _backoff_t <= 0.0 and _valid_target(target) and _flat(target.global_position - global_position).length() > _stand_range() + 1.0:
+				return target.global_position
+	return Vector3.INF
 
 
 func _move(desired: Vector3, face: Variant, delta: float) -> void:
@@ -1614,6 +1635,22 @@ func _move(desired: Vector3, face: Variant, delta: float) -> void:
 	else:
 		var hv := Vector3(velocity.x, 0, velocity.z)
 		var dv := Vector3(desired.x, 0, desired.z)
+		if Ways.has_land():
+			var goal := _heading_for() if dv.length() > 0.5 and not _lunging else Vector3.INF
+			if goal.is_finite() and dv.dot(goal - global_position) > 0.0 or (ways != null and ways.is_walking() and goal.is_finite()):
+				if ways == null:
+					ways = Ways.new(self)
+				dv = ways.steer(goal, dv.normalized(), dv.length(), delta) * dv.length()
+				if state == State.RETURN and ways.is_hopeless():      # down a cliff there is no way back up: it settles here
+					home = global_position
+					ways.forget()
+				if ways.is_walking():
+					_stuck_t = 0.0
+					_state_t = maxf(_state_t, 1.0)
+					if state != State.CHASE:
+						face = null
+			elif ways != null and ways.is_busy():
+				ways.forget()
 		# Stuck on a rock: wants to move but barely does -> slide sideways a while.
 		if dv.length() > 1.0 and _flat(get_real_velocity()).length() / _steps < dv.length() * 0.2 and is_on_wall():
 			_stuck_t += delta

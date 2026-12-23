@@ -285,6 +285,7 @@ func _tick_fight(delta: float) -> void:
 		_attack(dist, want, delta)
 		return
 	if dist > want + 0.6:
+		body.way_goal = target.global_position
 		move = dir + side * 0.2
 		body.wants_sprint = dist > 9.0
 	elif dist < want - (2.5 if combatant.uses_aim() else 0.35):

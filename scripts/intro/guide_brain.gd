@@ -193,6 +193,7 @@ func _physics_process(delta: float) -> void:
 			arrived.emit()
 			return
 	var dir := _steer(to.normalized(), minf(to.length(), 2.6))
+	body.way_goal = _target
 	if not mannered and fmod(_best_t, 4.0) > 2.0:      # no way round: is it a terrace to step up on?
 		dir = to.normalized()
 		if body.is_on_wall():
