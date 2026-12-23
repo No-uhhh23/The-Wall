@@ -103,6 +103,8 @@ static func over() -> bool:
 
 
 static func rest(name: String = "") -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return   # work already on a worker (a castle being drawn) has no frames to give
 	mark(name)
 	if not active:
 		return
@@ -115,6 +117,8 @@ static func rest(name: String = "") -> void:
 ## Like rest(), but always lets a frame go by while a screen is up: for work
 ## that leaves more for the end of the frame (a character dresses itself then).
 static func next(name: String = "") -> void:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return
 	mark(name)
 	if not active:
 		return
