@@ -138,7 +138,7 @@ func _shooting() -> void:
 	c.hold_attack = true
 	await _frames(60)
 	ok(c.state == Combatant.State.IDLE and shot[0] == 2, "an empty quiver: the bow is not drawn")
-	ok(notices.size() == 1 and "out of arrows" in notices[0], "said once: %s" % [notices])
+	ok(notices.size() == 1 and "Out of arrows" in notices[0], "said once: %s" % [notices])
 	c.hold_attack = false
 	await _frames(5)
 
