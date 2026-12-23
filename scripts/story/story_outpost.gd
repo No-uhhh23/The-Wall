@@ -339,6 +339,8 @@ func _near(n: Node3D, r: float) -> bool:
 
 
 func _chapter_card(id: StringName) -> void:
+	if QuestCorner.hidden():
+		return
 	var def := MainQuest.def(id)
 	if MainQuest.ACT_STARTS.has(id):
 		await hosts.show_center(MainQuest.ACT_STARTS[id], 2.2, 52)
