@@ -33,7 +33,9 @@ func build() -> void:
 		var t := float(i) / maxi(n - 1, 1)
 		_path.append(from.lerp(to, t) + side * sin(t * 9.0) * 3.0 * sin(t * PI))
 	_ahead = _feet(_path.size())
+	await breathe()
 	_walk(_ahead, _path)
+	await breathe()
 	_behind = _feet(22)
 	await breathe()
 	# The pack: a mound the wind made, straps and a bedroll showing.
@@ -47,7 +49,7 @@ func build() -> void:
 		sculpt("boot_tall", hide, Transform3D(Basis(Vector3.UP, 0.35) * Basis.from_scale(Vector3(s, 1, 1)), Vector3(1.0 + s * 0.13, g(1.0, -0.75) - 0.03, -0.75 + s * 0.04)), null, 60.0)
 	use_spot(Vector3(0, y + 0.4, -0.3), 2.3, func() -> String: return "Look in the pack" if not _dug else "", _dig)
 	await breathe()
-	boulders([[-3.2, 2.2, 0.9], [2.9, 3.4, 1.2], [4.2, 2.3, 0.5]])
+	await boulders([[-3.2, 2.2, 0.9], [2.9, 3.4, 1.2], [4.2, 2.3, 0.5]])
 	chest(Vector3(2.0, g(2.0, 5.2), 5.2), 3, 3.0)
 
 

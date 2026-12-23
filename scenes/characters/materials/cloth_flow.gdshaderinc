@@ -89,10 +89,10 @@ vec3 cloth_ride(vec3 ring, vec3 to, vec3 right, vec3 back, vec3 up, float len, f
 	N = normalize(mix(to, right * hand * sin(a) + up * cos(a), lies));
 	T = normalize(mix(-up, back * on * exp(-len * on / 0.34) * 0.7 + (right * hand * cos(a) - up * sin(a)) * (off + 0.02), lies));
 	float turn = atan(sd, dot(to, back));
-	float deep = 0.034 * smoothstep(0.06, 0.55, len) * (0.12 + 0.88 * smoothstep(0.35, 0.9, off));
+	float fold_deep = 0.034 * smoothstep(0.06, 0.55, len) * (0.12 + 0.88 * smoothstep(0.35, 0.9, off));
 	float wave = turn * 12.0 + sin(turn * 5.0 + 1.0) * 0.9 + sin(t * 1.7 + turn * 3.0) * 0.25;
-	fold = deep * 12.0 * cos(wave) / max(length(ring) + len * 0.45, 0.12);
-	return right * hand * (wide * sin(a) + tail * 0.15) + back * z + up * y + N * deep * (1.0 + sin(wave));
+	fold = fold_deep * 12.0 * cos(wave) / max(length(ring) + len * 0.45, 0.12);
+	return right * hand * (wide * sin(a) + tail * 0.15) + back * z + up * y + N * fold_deep * (1.0 + sin(wave));
 }
 
 // kind: 0 loose (hair, tassels), 1 skirts and coats, 2 capes.

@@ -29,6 +29,12 @@ const TIPS := {
 		"Press {mark_spot} to mark where you are looking. The mark shows on your compass. Press it again close by to clear it."],
 	"map": ["A map fragment",
 		"Open your bag ({menu_inventory}) and use it: it marks an X on your map, over something you haven't found. The rarer the fragment, the greater the find."],
+	"weapon_slots": ["A second weapon",
+		"You hold one weapon at a time and the rest wait in your pack. Gideon, at Rope & Climbing Gear in the outpost, sews harnesses that keep more of them ready to switch to in a fight."],
+	"swap": ["Another weapon slot",
+		"Open your bag ({menu_inventory}) and put a second weapon in the new slot. {swap_weapon} switches between them, even in the middle of a fight."],
+	"pack_full": ["A full pack",
+		"What doesn't fit stays where it lies. Sell something or stash it, or have Bram at Furs & Hides sew you a bigger pack."],
 	"heavy": ["A heavy pack",
 		"Your pack is getting heavy. Sell loot at the Exchange or leave it in your stash."],
 }

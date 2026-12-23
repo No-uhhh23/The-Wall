@@ -47,10 +47,14 @@ func build() -> void:
 	shell.mesh.surface_set_material(1, inner)
 	shell.position = MID
 	add_child(shell)
-	var solid_shell := shell.mesh.create_trimesh_shape()
-	solid_shell.backface_collision = true
-	body_of(solid_shell, Transform3D(Basis(), MID))
 	await breathe()
+	# Its collision in eight parts: the physics engine takes some 50 ms to sort the whole of it.
+	var shell_mesh := shell.mesh
+	var parts: Array = []
+	await Pace.on_worker(_in_parts.bind(shell_mesh, 8, parts), "place: moonfall's shell", true)
+	for part: ConcavePolygonShape3D in parts:
+		body_of(part, Transform3D(Basis(), MID))
+		await breathe()
 	# The missing plates: some hang in the air over the crown, the rest were thrown out.
 	var n := 0
 	for k: int in gone:
@@ -79,7 +83,7 @@ func build() -> void:
 			home.y = g(home.x, home.z) + (0.35 + tip * 0.9 if tip < 1.0 else 0.7)
 		piece.transform = Transform3D(turn, home)
 		if home.y < 30.0:
-			var shape := piece.mesh.create_trimesh_shape()
+			var shape: ConcavePolygonShape3D = await shell_of(piece.mesh)
 			shape.backface_collision = true
 			var b := body_of(shape, Transform3D(), piece)
 			(b as Node).name = "PieceBody"
@@ -89,7 +93,8 @@ func build() -> void:
 	_dirs = PackedVector3Array()
 	_skin.clear()
 	_rims.clear()
-	_caul()
+	await _caul()
+	await breathe()
 	put("Caul", 200.0)
 	await breathe()
 	for p: Array in [[Vector3(0, 19.0, 2), 2.0, 34.0], [Vector3(-10, 4.0, 9), 1.1, 18.0], [Vector3(9, 3.4, 10), 1.1, 18.0]]:
@@ -264,9 +269,21 @@ func _pieces(which: Array, xf: Transform3D, whole: bool) -> ArrayMesh:
 	return am
 
 
+## A mesh's triangles as `count` collision shapes. Runs on a worker.
+static func _in_parts(mesh: Mesh, count: int, out: Array) -> void:
+	var faces := mesh.get_faces()
+	var each := ceili(faces.size() / 3.0 / count) * 3
+	for from in range(0, faces.size(), each):
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces.slice(from, from + each))
+		out.append(shape)
+
+
 ## What held it: dried cords from the roof of the shell, still tied to nothing.
 func _caul() -> void:
 	for i in 11:
+		await breathe()
 		var a := TAU * i / 11.0 + rng.randf() * 0.5
 		var top := (Vector3(cos(a) * rng.randf_range(0.35, 0.85), 1.0, sin(a) * rng.randf_range(0.35, 0.85) + 0.25)).normalized() * (R - THICK - 0.1) + MID
 		var r := rng.randf_range(0.14, 0.44)
@@ -278,7 +295,8 @@ func _caul() -> void:
 			pts.append(top.lerp(Vector3(top.x * 0.75, 0, top.z * 0.75), 0.08 * f) + Vector3(sin(f * 5.0 + i) * 0.45 * f, -long * f, cos(f * 4.0 + i * 2.0) * 0.45 * f))
 			radii.append(r * (2.6 * pow(1.0 - f, 6.0) + 0.75 + 0.30 * sin(f * 19.0 + i)) * lerpf(1.0, 0.25, smoothstep(0.7, 1.0, f)))
 		tm.tube(pts, radii, "caul", 10)
-	for i in 9:                                  # and what lies shrivelled on the floor
+	for i in 9:
+		await breathe()                              # and what lies shrivelled on the floor
 		var a := TAU * i / 9.0 + rng.randf() * 0.3
 		var pts: Array = []
 		var radii: Array = []

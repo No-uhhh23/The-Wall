@@ -13,7 +13,7 @@ var _told := false
 
 
 func build() -> void:
-	boulders([[0.0, 0.0, 0.62], [0.95, 0.5, 0.26]])
+	await boulders([[0.0, 0.0, 0.62], [0.95, 0.5, 0.26]])
 	_foot = on(0, 0, 0.42)
 	for k in 3:
 		tm.tube([_foot + Vector3(0.50, -0.30 + 0.03 * k, 0.1), _foot + Vector3(0.28, 0.04 + 0.03 * k, -0.35), _foot + Vector3(-0.3, 0.05 + 0.02 * k, -0.3), _foot + Vector3(-0.52, -0.28 + 0.02 * k, 0.1)], [0.007, 0.007, 0.007, 0.007], "log", 5)

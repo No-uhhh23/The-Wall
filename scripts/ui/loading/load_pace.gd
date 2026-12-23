@@ -81,8 +81,13 @@ static func done_signal(scene: Node) -> Signal:
 	return Signal(scene, &"built") if scene.has_signal(&"built") else scene.ready
 
 
+static var last := ""           # the last piece named, for FrameLog's stall lines
+
+
 static func mark(name: String) -> void:
 	pieces += 1
+	if name != "":
+		last = name
 	if record:
 		log.append([Time.get_ticks_usec(), name])
 

@@ -8,3 +8,5 @@ Rebuilds `audio/combat/*.wav` from the source packs listed in `audio/combat/CRED
 
 Hits are layered: a recorded flesh impact, a meaty punch body and a synthesized
 sub-bass thump. Edit the recipes in `build.py` to change a sound.
+
+`impacts.py` adds the layers over a blow (what it met, clashing steel, great swings, stamping feet, breath): its download folder holds one folder per OpenGameArt page, named like the page.

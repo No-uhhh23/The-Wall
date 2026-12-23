@@ -4,8 +4,8 @@ extends RefCounted
 
 const HUNTS := ["Thinning the %s", "Too Many %s", "%s on the Road", "The %s Problem"]
 const CARGO := [["Lost Nails", "nails"], ["Somebody's Winter", "blankets"], ["The Tavern's Barrels", "small barrels"],
-	["Chapel Candles", "candle crates"], ["Forge Coal", "coal sacks"], ["A Very Late Delivery", "parcels"]]
-const WHO := ["The Crafts Row", "Ilsabet's kitchen", "The Warden Lodge", "The Chapel", "A worried uncle", "The Stables", "The Loot Exchange"]
+	["Cathedral Candles", "candle crates"], ["Forge Coal", "coal sacks"], ["A Very Late Delivery", "parcels"]]
+const WHO := ["The Crafts Row", "Ilsabet's kitchen", "The Warden Lodge", "The Cathedral", "A worried uncle", "The Stables", "The Loot Exchange"]
 
 
 static func ids(day: int) -> Array:
@@ -35,7 +35,7 @@ static func quest(id: StringName) -> Dictionary:
 			"summary": "A runner dropped %d crates of %s near %s and ran. Very sensible. %s would still like them back." % [n, c[1], place, who],
 			"rewards": {"gold": 48, "xp": 85}, "steps": [
 				{"id": "fetch", "kind": "find", "n": n, "spread": 26.0, "text": "Recover the %s near %s" % [c[1], place], "site": site, "prop": "crate",
-					"verb": "Take the crate", "item": &"q_goods", "guards": ["local", "local", "local"], "each": [], "hint": "Take the shaft to %s." % place},
+					"verb": "Take the crate", "item": &"q_goods", "guards": ["local", "local", "local"], "each": [], "hint": "It's near the arch at %s." % place},
 				back.merged({"take": [&"q_goods"]})]}
 	var pool := locals(spawn)
 	var mob: StringName = pool[rng.randi() % pool.size()]
@@ -46,11 +46,11 @@ static func quest(id: StringName) -> Dictionary:
 			"summary": "%s swears there is a %s near %s the size of a cart. Finch has written 'doubtful' beside it, then crossed that out." % [who, mob_name.to_lower(), place],
 			"rewards": {"gold": 70, "xp": 120}, "steps": [
 				{"id": "hunt", "kind": "kill", "n": 1, "mobs": [mob], "elite": "Cart-Sized %s" % mob_name, "text": "Bring down the great %s near %s" % [mob_name.to_lower(), place],
-					"site": site, "hint": "Take the shaft to %s." % place}, back]}
+					"site": site, "hint": "It's near the arch at %s." % place}, back]}
 	return {"title": HUNTS[rng.randi() % HUNTS.size()] % _plural(mob_name), "giver": "finch", "place": place, "category": "contract",
 		"summary": "%s reports a pack of %s near %s, closer to the arch than anybody likes. Bring the number down." % [who, _plural(mob_name).to_lower(), place],
 		"rewards": {"gold": 50, "xp": 90}, "steps": [
-			{"id": "hunt", "kind": "kill", "n": n2, "mobs": [mob], "text": "Clear %s near %s" % [_plural(mob_name).to_lower(), place], "site": site, "hint": "Take the shaft to %s." % place}, back]}
+			{"id": "hunt", "kind": "kill", "n": n2, "mobs": [mob], "text": "Clear %s near %s" % [_plural(mob_name).to_lower(), place], "site": site, "hint": "It's near the arch at %s." % place}, back]}
 
 
 static func _plural(s: String) -> String:

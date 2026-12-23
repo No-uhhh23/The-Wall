@@ -21,6 +21,7 @@ extends RefCounted
 
 ## Equipment slots in display order.
 const AlchemyItems := preload("res://scripts/alchemy/alchemy_items.gd")
+const Outfitting := preload("res://scripts/items/outfitting.gd")
 const SLOTS := ["head", "chest", "hands", "legs", "feet", "main_hand", "off_hand", "back", "ring", "amulet"]
 const SLOT_NAMES := {
 	"head": "Head", "chest": "Chest", "hands": "Hands", "legs": "Legs", "feet": "Feet",
@@ -206,9 +207,16 @@ static var respecs := 0
 static var bosses_slain: Array = []
 ## [{ "id": StringName, "count": int }] in bag order.
 static var bag: Array = []
-static var bag_capacity := 42
+static var bag_capacity := Outfitting.BASE_ROOM
 static var carry_limit := 60.0
 static var equipment: Dictionary = {}      # slot -> item id
+## Harnesses and packs owned: {"arms": 0..3, "pack": 0..5} (Outfitting).
+static var outfits: Dictionary = {}
+## Weapons kept ready, one entry per open weapon slot: {"main_hand": id,
+## "off_hand": id}. The slot in hand (active_set) is empty here: those two are
+## in `equipment`, where everything else looks for them.
+static var weapon_sets: Array = [{}]
+static var active_set := 0
 static var quests: Array = []              # see add_quest()
 static var tracked_quest: StringName = &""
 static var friends: Array = []             # see add_friend()
@@ -301,6 +309,16 @@ static func add_item(id: StringName, count := 1) -> void:
 	notifier.changed.emit("items")
 
 
+## Room for `count` more of `id`? Stacks only need a space for the first one.
+static func has_room(id: StringName, count := 1) -> bool:
+	var kind: String = item(id).kind
+	if kind == "quest":
+		return true
+	if kind in ["loot", "consumable"]:
+		return count_of(id) > 0 or bag.size() < bag_capacity
+	return bag.size() + count <= bag_capacity
+
+
 static func remove_item(id: StringName, count := 1) -> bool:
 	if count_of(id) < count:
 		return false
@@ -334,29 +352,132 @@ static func carried_weight() -> float:
 		w += item(e.id).weight * e.count
 	for s in equipment:
 		w += item(equipment[s]).weight
+	for worn in weapon_sets:
+		for hand in worn:
+			w += item(worn[hand]).weight
 	return w
 
 
+## Whether you have one anywhere on you: pack, worn, or in a weapon slot.
+static func owns(id: StringName) -> bool:
+	if count_of(id) > 0 or equipment.values().has(id):
+		return true
+	return weapon_sets.any(func(worn: Dictionary) -> bool: return worn.values().has(id))
+
+
+# --- Weapon slots -------------------------------------------------------------
+
+const HANDS := ["main_hand", "off_hand"]
+
+
+## What is in weapon slot `index`: {"main_hand": id, "off_hand": id}, either
+## one missing when empty.
+static func hands_of(index: int) -> Dictionary:
+	if index == active_set:
+		var held := {}
+		for hand in HANDS:
+			if equipment.has(hand):
+				held[hand] = equipment[hand]
+		return held
+	return weapon_sets[index] if index >= 0 and index < weapon_sets.size() else {}
+
+
+## Takes weapon slot `index` in hand; what you held goes to its own slot.
+static func switch_set(index: int) -> bool:
+	if index == active_set or index < 0 or index >= weapon_sets.size():
+		return false
+	var taken: Dictionary = weapon_sets[index]
+	weapon_sets[active_set] = hands_of(active_set)
+	weapon_sets[index] = {}
+	active_set = index
+	for hand in HANDS:
+		equipment.erase(hand)
+		if taken.has(hand):
+			equipment[hand] = taken[hand]
+	notifier.changed.emit("equipment")
+	return true
+
+
+## Two weapon slots trade what they hold.
+static func exchange_sets(a: int, b: int) -> bool:
+	if a == b or mini(a, b) < 0 or maxi(a, b) >= weapon_sets.size():
+		return false
+	var in_a := hands_of(a)
+	_fill_set(a, hands_of(b))
+	_fill_set(b, in_a)
+	notifier.changed.emit("equipment")
+	return true
+
+
+static func _fill_set(index: int, hands: Dictionary) -> void:
+	if index != active_set:
+		weapon_sets[index] = hands
+		return
+	for hand in HANDS:
+		equipment.erase(hand)
+		if hands.has(hand):
+			equipment[hand] = hands[hand]
+
+
+## Weapon slot `index` back into the pack, one hand of it.
+static func empty_set(index: int, hand: String) -> bool:
+	if index == active_set:
+		return unequip(hand)
+	if not hands_of(index).has(hand) or bag.size() >= bag_capacity:
+		return false
+	bag.append({"id": weapon_sets[index][hand], "count": 1})
+	weapon_sets[index].erase(hand)
+	notifier.changed.emit("equipment")
+	return true
+
+
+## Makes the slots and the pack match the harnesses and packs you own. Whatever
+## would not fit goes to the pack, which may run over: nothing is ever lost.
+static func fit_outfits() -> void:
+	bag_capacity = maxi(Outfitting.pack_room(), bag_capacity)
+	var want := Outfitting.weapon_slots()
+	if active_set >= want or active_set < 0:
+		var held := hands_of(active_set)
+		active_set = 0
+		if not weapon_sets.is_empty():
+			for hand in weapon_sets[0]:
+				bag.append({"id": weapon_sets[0][hand], "count": 1})
+			weapon_sets[0] = {}
+		_fill_set(0, held)
+	while weapon_sets.size() > want:
+		var extra: Dictionary = weapon_sets.pop_back()
+		for hand in extra:
+			bag.append({"id": extra[hand], "count": 1})
+	while weapon_sets.size() < want:
+		weapon_sets.append({})
+
+
 ## Equips a bag item into its slot; whatever was there goes back in the bag.
-static func equip(bag_index: int) -> bool:
+## `set_index`: which weapon slot a weapon or shield goes to (-1: the one in hand).
+static func equip(bag_index: int, set_index := -1) -> bool:
 	if bag_index < 0 or bag_index >= bag.size():
 		return false
 	var id: StringName = bag[bag_index].id
 	var slot: String = item(id).slot
 	if slot == "" or not slot in SLOTS:
 		return false
+	var worn := equipment
+	if slot in HANDS and set_index >= 0 and set_index != active_set:
+		if set_index >= weapon_sets.size():
+			return false
+		worn = weapon_sets[set_index]
 	bag.remove_at(bag_index)
-	if equipment.has(slot):
-		bag.insert(bag_index, {"id": equipment[slot], "count": 1})
+	if worn.has(slot):
+		bag.insert(bag_index, {"id": worn[slot], "count": 1})
 	# Two-handed weapons need both hands.
 	var two_handed: bool = item(id).get("two_handed", false)
-	if slot == "main_hand" and two_handed and equipment.has("off_hand"):
-		bag.append({"id": equipment["off_hand"], "count": 1})
-		equipment.erase("off_hand")
-	if slot == "off_hand" and equipment.has("main_hand") and item(equipment["main_hand"]).get("two_handed", false):
-		bag.append({"id": equipment["main_hand"], "count": 1})
-		equipment.erase("main_hand")
-	equipment[slot] = id
+	if slot == "main_hand" and two_handed and worn.has("off_hand"):
+		bag.append({"id": worn["off_hand"], "count": 1})
+		worn.erase("off_hand")
+	if slot == "off_hand" and worn.has("main_hand") and item(worn["main_hand"]).get("two_handed", false):
+		bag.append({"id": worn["main_hand"], "count": 1})
+		worn.erase("main_hand")
+	worn[slot] = id
 	notifier.changed.emit("equipment")
 	return true
 
@@ -678,6 +799,7 @@ static func to_dict() -> Dictionary:
 		"carried_xp": carried_xp, "ability_slots": ability_slots.map(func(x): return String(x)),
 		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
+		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
 		"quests": quests.duplicate(true), "tracked_quest": tracked_quest,
 		"friends": friends.duplicate(true), "requests": requests.duplicate(),
 		"grudges": grudges.duplicate(true), "duel_record": duel_record,
@@ -708,8 +830,13 @@ static func from_dict(d: Dictionary) -> void:
 	respecs = int(d.get("respecs", 0))
 	bosses_slain = d.get("bosses_slain", []).duplicate()
 	bag = d.get("bag", []).duplicate(true)
-	bag_capacity = int(d.get("bag_capacity", bag_capacity))
+	bag_capacity = int(d.get("bag_capacity", Outfitting.BASE_ROOM))
 	equipment = d.get("equipment", {}).duplicate()
+	# Saves from before harnesses and packs have none of these three.
+	outfits = d.get("outfits", {}).duplicate()
+	weapon_sets = d.get("weapon_sets", [{}]).duplicate(true)
+	active_set = int(d.get("active_set", 0))
+	fit_outfits()
 	quests = d.get("quests", []).duplicate(true)
 	tracked_quest = StringName(d.get("tracked_quest", ""))
 	friends = d.get("friends", []).duplicate(true)
@@ -742,7 +869,10 @@ static func _start_fresh(start_gold: int) -> void:
 	ability_slots = [&"", &"", &"", &""]
 	respecs = 0
 	bosses_slain = []
-	bag_capacity = 42
+	bag_capacity = Outfitting.BASE_ROOM
+	outfits = {}
+	weapon_sets = [{}]
+	active_set = 0
 	duel_record = Vector2i.ZERO
 	if catalog_has("all_ids"):
 		var all: Array = Array(catalog().call("all_ids"))
@@ -767,6 +897,10 @@ static func _start_sample() -> void:
 	level = 2
 	xp = 45
 	skill_points = 2
+	outfits = {}
+	weapon_sets = [{}]
+	active_set = 0
+	bag_capacity = Outfitting.BASE_ROOM
 	_seed_items()
 	_seed_quests()
 	_seed_people()
@@ -814,7 +948,7 @@ static func _seed_quests() -> void:
 		"description": "The Outpost gives every newcomer one night's grace. After that, a bed at The Last Hearth costs %d gold. Cross the Wall, bring back something worth selling, and pay your way.\n\nThe Outpost is safe. The other side is not." % lodging_cost(),
 		"objectives": [
 			{"text": "Rest your first night at The Last Hearth", "progress": 1, "goal": 1},
-			{"text": "Cross the Wall through any shaft", "progress": 0, "goal": 1},
+			{"text": "Cross the Wall by the open door in the cave", "progress": 0, "goal": 1},
 			{"text": "Bring back loot from the land beyond", "progress": 0, "goal": 3},
 			{"text": "Sell it at the Loot Exchange", "progress": 0, "goal": 1},
 			{"text": "Pay for a second night (%d gold)" % lodging_cost(), "progress": 0, "goal": 1},

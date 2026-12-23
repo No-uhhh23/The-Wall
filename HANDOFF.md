@@ -6,6 +6,66 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
+
+Four animals asleep far from any trail. Find one, wake it, beat it; it lies down instead of dying, and E makes it your mount: the same body, now with a saddle.
+
+| id | Animal | Lair (xz) | As a mount |
+|---|---|---|---|
+| `aldervane` | autumn dragon | The Ember Hollow, Everfall (284, -3164) | flies, the fastest |
+| `azkar` | manticore | The Red Den, Sunscar Badlands far north-east (1792, -4022) | flies |
+| `hoarking` | winter stag | The Court of First Snow, mountain top (492, -2176) | sure-footed, high jumps |
+| `umbrel` | night cat | The Unlit Ring, Nightfold (-678, -3710) | runs up walls, fastest on the ground |
+
+- One id everywhere: `MobCatalog` (`"yields": true`), `boss_fight_moves.gd` FIGHTS, `MountCatalog`, `HiddenMounts.LAIRS`. `scripts/mounts/hidden_mounts.gd` explains who does what; the lair itself is `scripts/mounts/lairs/hidden_lair.gd`.
+- Bodies: `tools/sculpt/beasts_mount.py` -> `models/mobs/<id>.res`; saddles: `tools/bake_tack.gd` (FIT table) -> `models/mounts/tack_<id>.res`. Bake the tack again after reshaping a back.
+- Riding: `MountRig` kind `"beast"` hosts the monster's own `MobRig` (`mount_beast.gd`). Its saddle, not its middle, stands over the mount's origin; `rig.middle` says where the middle is.
+- Sleeping and yielding: `MobPoses.lie/lie_goal/asleep`, `Mob._rest_or_wake`, `_give_in`, `lie_beaten`. It wakes at about half its "aggro" distance.
+- Found, beaten and owned are kept in the save; a beaten one waits in its lair until you take it. The best treasure map fragments can mark a lair ("Something asleep").
+- Tests: `tests/hidden_mounts_test.gd` (sleep to saddle in the real land, about 100 s; `--only=azkar,umbrel`), `tests/hidden_mount_shots.gd` (bodies), `tests/mount_shots.gd` (with a rider), `tests/place_shots.gd -- --place=azkar` (a lair alone).
+- Cost: 34-45k triangles and 3-4 draws each. Nothing here was timed on a real graphics card.
+
+## Fighting made real (Dec 23, thread "Make fighting feel exciting and real")
+- **Hands hold things.** The base bodies always had finger bones; `HandGrip` (`scripts/characters/anim/hand_grip.gd`, made by
+  `VrmBody`) bends them round whatever is held, from the haft's thickness (`scripts/items/weapons/grip_table.gd`, written by
+  `tests/grip_table.gd`: run it after adding or reshaping weapons). `hold(side, radius)`: radius, 0 = fist, -1 = relaxed.
+- **Weapon in the palm:** `Equipment._place_weapon` seats the haft in the palm, edge toward the knuckles (`HAFT`,
+  `HAFT_POINT`, `STOCK_LINE`). The weapon never turns inside the fist: `Equipment` only says how it should point
+  (`resting_basis`, `carry_weight`, `aim_weight`), `PoseDriver._place_hand` brings hand, wrist and elbow there with
+  human limits (`WRIST_BEND`, `WRIST_TURN`). Second hand: `_second_hand` at the weapon's `OffGrip`.
+- **Carrying:** great weapons on the shoulder, poles upright, blades low, crossbow in both hands (`_carry_basis`, `CARRY_AT`).
+- **Gloves** are painted on the real fingers (`VrmBody.gloved`, UV2 of the body skin, `glove` / `finger_plates` in
+  vrm_toon.gdshaderinc). The `*_hands_*.res` meshes keep only cuffs and hand plates plus metas "glove"/"plates":
+  `tools/sculpt/trim_gloves.gd`, run by `bake_people.sh`. A new base body file needs the standard VRM finger bones, nothing else.
+- **Swings are paths, not poses.** `scripts/characters/anim/swings.gd` holds every blow: `CUTS` (a plane: 0 = level from the right,
+  90 = down, 180 = level from the left, -90 = up; fist angle from/to, body turn, step, hop, spin) and `LINES` (thrusts, punches).
+  `CombatMoves._s()` puts them in the move tables; `PoseDriver.swing()` plays them ("blows" section: planted feet that step, hips that
+  sink, elbows and wrists searched for the wanted blade). A blow HURTS at `contact`, when the blade arrives (`Combatant._land_blow`), not
+  when it sets off; `time_to_strike()` counts to that moment. `Swings.push_of()` = the way a blow shoves.
+- `Combatant.on_weapon_swap()`: pulls the new weapon from the hip or over the shoulder.
+- **Blows land** (`scripts/combat/impact.gd`): `Combatant._hit` marks each blow with `info.at`, `info.push` (the way the blade was going) and
+  `info.met` (flesh, stone, ice, crystal, wood, bone, slime, plate, spirit). `CombatFX.on_hit` throws blood, splinters or sparks along `push`,
+  `PoseDriver` and `MobRig.shove` throw the body that way, `PoseDriver.meet()` lets the weapon bite or bounce off a guard,
+  `PlayerCombatInput._punch_camera` moves the camera with it (setting "Camera shake on hits"). New monster kinds: check `Impact._made_of`.
+- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up.
+- **Sounds in layers:** `CombatSounds.met_event` (what was hit) over `hit_event`; `swing_great`, `swing_thrust`, `stomp`, `breath()`. Built by
+  `tools/sfx/impacts.py`. Nobody has listened to them yet: only levels and pitch were measured.
+- **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),
+  its sound with `tools/sfx/film_sound.py`, then ffmpeg.
+- Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
+
+## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
+Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
+- **Gates:** sixteen doors in one cave behind the crack in the Wall; only Glasswind Steppe's, the first, is open at first. Never "any shaft".
+  `SideQuests.hint()` adds "still sealed, go in by X" by itself, and the outpost marker leads to the nearest open gate.
+- **Death:** you wake in the Moonwell, not at the Shrine. **Church:** the Cathedral. **No tailor** in the outpost. **Emberforge:** east side.
+- **Places:** Ashen Reach and Deepwood (never "Ember Wastes", "Thornwood"). Highcrag Pass lies under the northern mountains, the land goes on past them.
+- **Names:** the lost crossers are Tamsa, Callum and Wick (Callum was "Jory", like Old Jory). The stablemaster is Bess Hale (was Maren).
+- **Kindled:** people look like people, so nobody says you look like a river. Lily is of the Crown of Thorn (`MainQuest.class_id`); running stories keep theirs.
+- **Quarrels end:** scenes take `need.rivals` (only while those two are at odds) and `need.before` (only until that quest is done).
+- After changing a line: dump, render and pack as under "Voices", or nobody says it. In the cloud `HF_HUB_DISABLE_XET=1` gets the
+  Qwen model, and `sig_bak_ovr.onnx` comes in the pip package `speechmos`.
+
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
 
 Noah disliked the flat polygon paving ("fake cobblestone") and the painted hatch lines on stone. Never bring either back:
@@ -38,7 +98,7 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
-  `Chapel`, so quests, people and saves find it. Townspeople's recorded lines still say "the Chapel".
+  `Chapel`, so quests, people and saves find it. People call it "the Cathedral" (the Chapel of Names is Candlewake's own).
 - `great_rooms.gd` keeps the small chapel for the Unfallen's hall. Windows of both: `stained.gdshaderinc` `st_size()`
   (a window's number gives its size; + 100 is the same glass from the street, lit at night).
 - Its sign is a sun; the map's name comes from a nameless node with `Carving.place`.
@@ -265,10 +325,16 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **`BeyondMats.commit_paced`** puts materials that cover under 2 % of a building in `<name>Small`, not drawn past ~330 m.
 - **Building in play**: put `Pace.build_in_play()` / `built_in_play()` round it (every way out), or `Pace.rest()` never waits and it all lands in one frame.
   Reading a mesh back (`get_faces`) or cutting letters goes on a worker.
+- **`tests/wonder_cost.gd`** builds every wonder, small thing and northern place as a ride would and prints the longest frame of each (`--places`: the north only).
+  In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
+  `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
+- **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
+  a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part
   (headless leaves out MultiMeshes; with opengl3 set `LOAD_PACE=0`); `tests/look.gd` prints the engine's draws with each picture.
+- **Shaders** must be compiled by the real renderer before a PC update: `tests/shader_compile_test.gd` (Forward+ on lavapipe; its header says how). Headless and opengl3 miss a local variable in an include named like a uniform of the shader that includes it; that crashed the game on Dec 22 (`deep` in `cloth_flow.gdshaderinc`). lavapipe itself crashes on `carved_logo` and `mirror_door`.
 - **Haze** is only right in Vulkan: `tests/air_shots.gd` with `--rendering-driver vulkan` (apt `mesa-vulkan-drivers`). opengl3 treats `FOG` colours differently.
 - **A crash not explained**: once, on a fresh save, signal 11 on a worker in `beyond_scatter.gd` `_place` (`_plan_all`, only runs when the plan is not in
   `user://cache/built`). Not seen again in 47 fresh loads. Ruled out: reading constant tables from many threads (stress-tested),
@@ -296,17 +362,21 @@ as it was, except the ground under Candlewake and the foot of the northern mount
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
-- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "girth" (written into skin binds, free per frame), shoulders
-  0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
-- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; Dec 22, Noah wanted
-  bigger heads, was 0.29). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
+- **Proportions redone Dec 22: Noah wants the men to come across like the men in Silver Palace** (Elementa's anime action RPG; match the feel, copy
+  nothing). Read off its official pictures: 6.5 to 7.5 heads tall, shoulders about 2 heads wide, waist 0.6 of the shoulders, belt at 59% of the
+  height, slim neck and arms, a man's head no bigger than a woman's, long lean face, calm narrow eyes, soft layered hair with a fringe.
+- Build: `CharacterLook.DIMS["male"]` "size" 1.10, "girth" (written into skin binds, free per frame, so clothes follow without re-baking), shoulders
+  0.171 (the sculpt's own joint stays 0.166), hips at 1.03; flesh under the clothes: `VrmBody.GIRTH`. Crown 1.92 m, as before. Face: `tools/men_face.py`,
+  already applied to base_male.vrm (from the original export: `git show 3b59aead:models/people/base_male.vrm`); run it once on any new export, never twice.
+- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; 0.29, then
+  0.345 when Noah wanted bigger heads, 0.268 since the Silver Palace proportions: the same size as a woman's in the world). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
   helms (`ArmorBuilder.helm_fit`) and the hairline under open hoods (`ArmorBuilder.HOODS`) stretch to the same measurement.
 - **Adding a male model** (VRoid Studio export, VRM 1.0, licence that allows changes):
   1. `python3 tools/slim_vrm.py` it like the others (see its header) and put it at `models/people/<name>.vrm`.
   2. To replace everybody's body: save it as `models/people/base_male.vrm`. To have it beside the current one: add its path to
      `CharacterLook.BASE_MORE["male"]`. Townsfolk then draw among them by `variant`; a named person or player picks with `features = {"body": 1}`
      (0 = base_male; anyone with chosen features and no "body" keeps 0). For one class or person with their own outfit, like Lily, use "vrm" in ClassCatalog.
-  3. Optional: `tools/men_face.py` once, for the squarer jaw. Head size, hair, beards, helms, limbs and clothes fit themselves.
+  3. Optional: `tools/men_face.py` once, for the long lean face. Head size, hair, beards, helms, limbs and clothes fit themselves.
   4. Look at it: `tests/men_shots.gd -- <dir> heads,heads_side,helms,front`. Materials must keep VRoid's names (Face_00_SKIN, HairBack, Hair_00_HAIR).
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
@@ -314,6 +384,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
   Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
   Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
+- Five soft cuts (Parted, Tail, High tail, Windswept, Ruffled) are warped from the VRoid hair by `tools/sculpt/men_hair_warp.gd`; run
+  `people_lods.gd` afterwards. Townsmen draw mostly from `VrmBody.SOFT_HAIR`. After changing the face, re-bake `men_hair.gd` too.
+- Dots of red light on faces with a low sun behind (seen on Noah's card, Vulkan only): the soft shadow's sampling let the sun through.
+  `TOON_SELF_SHADE` in `toon_lighting.gdshaderinc` puts what faces away from the sun in shade; bodies use it. A face is shaded as one piece by where the person faces (`face`).
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.
@@ -2771,7 +2845,7 @@ get rich; other systems call it instead of keeping their own formulas.
 
 You buy a mount in town, and it waits for you beside the arch you come out of in the land beyond.
 - `mount_catalog.gd` (`MountCatalog`): sells the Hill Pony (120 gold), the Wallrunner Courser (380) and the Stonehorn Ram (900, jumps high). It stores which ones you own and which one is active in `SaveGame.extra["mounts"] = {owned, active}`. Each entry holds the riding speeds and a MobRig quadruped def (`rig`) for the animal's body.
-- `mount_stable.gd` (`MountStable`): the stablemaster Maren Hale and a pony at a hitching rail by the `Stables_Door` marker (town north quarter). You buy a mount or switch your active one through the `OutpostHosts` prompt and dialogue. `GameMenu._add_merchants` adds the stable next to `OutpostMerchants`.
+- `mount_stable.gd` (`MountStable`): the stablemaster Bess Hale and a pony at a hitching rail by the `Stables_Door` marker (town north quarter). You buy a mount or switch your active one through the `OutpostHosts` prompt and dialogue. `GameMenu._add_merchants` adds the stable next to `OutpostMerchants`.
 - `mount.gd` (`Mount`): `Mount.attach(self)` in `beyond.gd` `_finish_loading`. The mount is placed from the spawn marker, not from the arch geometry. `WAIT_SPOTS` (marker space, arch behind at z≈+7) are tried in order until one is clear of solid shapes. Controls: E to ride or dismount, Shift to gallop, H (`call_mount`) to whistle it over. Pass `-- --no-mount` to skip it.
 - How riding works: the player's `Adventurer` stays the physics body, so combat, the camera and the network split are unchanged. Riding swaps in the mount's walk, sprint and jump speeds and sets `CharacterLook.seat_height` and `seated`. Those two raise the drawn body onto the saddle and pose the legs astride, with hands on the reins. The animal follows the rider's interpolated look.
 - Test: `godot --headless --path . --script res://tests/mount_test.gd -- --no-mobs --no-loot` (21 checks). After adding class_name scripts, run `--headless --path . --import` once.
@@ -3925,3 +3999,20 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - Off the outpost's cliff: death, the Moonwell, and the pack stays with you (`keeps_pack`; it would lie where nobody can reach). Somebody the
   ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
 - Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
+
+## Weapon slots and backpacks (Dec 23, thread "Unlock weapon slots and backpack space")
+- Noah: "You should be able to unlock extra weapon slots, extra backpack space." How they unlock is Claude's choice.
+- `scripts/items/outfitting.gd` holds every step, price and keeper. Harnesses (slots II to IV) are sewn by Gideon at Rope &
+  Climbing Gear, packs (42 to 84 spaces, plus carry weight) by Bram at Furs & Hides. Gold, hides, and for the later
+  harnesses beaten bosses. Never lost on death.
+- `PlayerData.weapon_sets` / `active_set`: the worn set lives in `equipment`, its own entry stays `{}`; use `hands_of()`,
+  `switch_set()`, `owns()` and `has_room()` instead of reading the arrays. Old saves get one set and the 42 spaces; a bag
+  that is already over-full keeps everything.
+- `WeaponSwap` (on the player, X or 5 to 8, d-pad right) waits for a swing, roll or stagger to end. It calls
+  `Combatant.on_weapon_swap()` if that exists. `WeaponStrip` is the row over the health bar, hidden with one slot.
+- Waiting weapons hang on the body: `Equipment.set_ready_weapons()`, one on the back and one at the hip where free.
+- A full pack is really full: loot that does not fit stays lying in the light (`loot_bag.gd`). Your own fallen pack always
+  comes back whole.
+- The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
+- Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
+  the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.

@@ -553,7 +553,7 @@ func _ask(st: Dictionary) -> void:
 
 
 func give(id: StringName) -> void:
-	if PlayerData.count_of(id) > 0 or PlayerData.equipment.values().has(id):
+	if PlayerData.owns(id):
 		return
 	PlayerData.add_item(id)
 	Sounds.play(self, "gift")

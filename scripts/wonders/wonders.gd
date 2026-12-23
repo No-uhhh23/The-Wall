@@ -147,7 +147,8 @@ func _make(id: String) -> Wonder:
 	Pace.build_in_play()     # what it builds with rest() goes up in slices
 	var little := small.has(id)
 	var d := SmallCatalog.get_def(id) if little else WonderCatalog.get_def(id)
-	var w: Wonder = load("res://scripts/wonders/%s/%s.gd" % ["small" if little else "kinds", d.script]).new()
+	var kind := "res://scripts/wonders/%s/%s.gd" % ["small" if little else "kinds", d.script]
+	var w: Wonder = load(kind).new()
 	if little:
 		(w as SmallWonder).turn_of = int(id.get_slice("#", 1))
 	w.id = id

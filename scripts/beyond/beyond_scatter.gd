@@ -103,7 +103,7 @@ func _plant(title: String, first: int, last: int) -> void:
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
 	var plan: Array = await Pace.cached("beyond_scatter" + ("_north" if first < 0 else ""),
-			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, keep, sizes, hash(TRAILS._mask)],
+			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, _plain(keep), sizes, hash(TRAILS._mask)],
 			func() -> Array: return _plan_all(cells, first, last), "scatter: plan")
 	for cell: Dictionary in plan:
 		if not is_inside_tree():      # you left while the far half was still being planted
@@ -118,6 +118,15 @@ func _plant(title: String, first: int, last: int) -> void:
 	await plants.finish()
 	await Pace.rest("scatter: plants")
 	instance_count += plants.count
+
+
+## The clearings without the nodes some of them carry: a node is a new object
+## on every trip, and would make the stored plan look stale every time.
+static func _plain(keep: Array) -> Array:
+	var out: Array = []
+	for c in keep:
+		out.append((c as Array).filter(func(v) -> bool: return not v is Object) if c is Array else c)
+	return out
 
 
 func _exit_tree() -> void:
@@ -201,8 +210,9 @@ func _build_cell(cell: Dictionary) -> void:
 		n_shapes += 1
 		if n_shapes % 256 == 0:
 			await Pace.rest("scatter: shapes")
-	for key in items:
-		var list: Array = items[key]
+	for part: Array in _portions(items):
+		var key: int = part[0]
+		var list: Array = part[1]
 		var kind: int = key / 16
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -224,14 +234,35 @@ func _build_cell(cell: Dictionary) -> void:
 		if kind == Kind.SUCCULENT or kind == Kind.POOL:
 			far = 500.0
 		# no farther than its biggest stone is still a few pixels high (0.58: length of a scale of 1, 1, 1)
-		far = minf(far, CELL * 0.71 + biggest * 0.58 * mm.mesh.get_aabb().size.length() * IN_SIGHT)
+		far = minf(far, (FINE_SQUARE if kind in FINE else CELL) * 0.71 + biggest * 0.58 * mm.mesh.get_aabb().size.length() * IN_SIGHT)
 		mmi.visibility_range_end = far
 		mmi.visibility_range_end_margin = 100.0
 		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		if kind in [Kind.SHRUB, Kind.LOG, Kind.SUCCULENT, Kind.POOL, Kind.VENT]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mmi)
+		add_child(mmi, true)
 		instance_count += list.size()
+
+
+## [mesh key, its items] for every MultiMesh of a cell. One MultiMesh is drawn
+## at one level of detail, that of its nearest corner. So the finely cut kinds
+## go in smaller squares: only the square you stand in is drawn in full.
+const FINE := [Kind.GLASSTREE, Kind.CRYSTAL, Kind.OBSIDIAN]
+const FINE_SQUARE := 256.0
+
+func _portions(items: Dictionary) -> Array:
+	var out := []
+	for key: int in items:
+		if not key / 16 in FINE:
+			out.append([key, items[key]])
+			continue
+		var squares := {}
+		for item: Array in items[key]:
+			var at: Vector3 = (item[0] as Transform3D).origin
+			squares.get_or_add(Vector2i((Vector2(at.x, at.z) / FINE_SQUARE).floor()), []).append(item)
+		for sq: Vector2i in squares:
+			out.append([key, squares[sq]])
+	return out
 
 
 ## Rock that has come down lies along the foot of every high steep face.

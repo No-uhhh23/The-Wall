@@ -80,6 +80,12 @@ func _run() -> void:
 						var goal: float = rig._phase + 0.25
 						while rig._phase < goal:
 							rig._process(0.004)
+					if rider and rig.kind == "beast":
+						var on: Transform3D = rig.seat_now()
+						rider.look.seat_height = rig.seat_y + 0.05 - float(rider.look._d.hip_y) + on.origin.y
+						rider.look.seat_shift = Vector3(on.origin.x, 0, on.origin.z)
+						rider.look.seat_pitch = on.basis.get_euler().x * 0.8
+						rider.look._follow_smoothly()
 					for i in 3:
 						await process_frame
 					await RenderingServer.frame_post_draw
