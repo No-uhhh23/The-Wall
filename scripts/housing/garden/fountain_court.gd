@@ -29,6 +29,7 @@ const SOIL_UP := 0.035
 const Flora := preload("res://scripts/housing/garden/flora.gd")
 const Fountain := preload("res://scripts/housing/garden/fountain.gd")
 const Seat := preload("res://scripts/housing/garden/fountain_seat.gd")
+const GardenLife := preload("res://scripts/housing/garden/garden_life.gd")
 
 var home: Node3D
 var town: Node3D
@@ -89,8 +90,12 @@ func build() -> void:
 	_collide(mid)
 	_soil(mid)
 	await Pace.rest("court: soil")
-	await _trees()
+	var crowns := await _trees()
 	_flowers()
+	var life := GardenLife.new()
+	life.setup(self)
+	await life.build(crowns)
+	_night.append(life.set_night)
 	var tick := Timer.new()
 	tick.wait_time = 2.0
 	tick.autostart = true
@@ -271,13 +276,17 @@ static func way_off(x: float, z: float) -> float:
 
 
 ## Two blossom trees lean in behind the great bench, shrubs in the corners.
-func _trees() -> void:
+func _trees() -> Array:
 	var plants: Array = []
+	var crowns: Array = []              # where blossom comes down from
 	var back := ENTRY + PI
 	for e: Array in [["blossom", back - 0.62, 7.1, 0.80], ["blossom", back + 0.55, 7.3, 0.92], ["flower_shrub", back - 1.55, 7.2, 0.9], ["flower_shrub", back + 1.45, 7.4, 1.0]]:
 		var p := at(e[1], minf(e[2], reach(e[1]) - 0.8))
 		plants.append([e[0], Transform3D(Basis(Vector3.UP, e[1] * 3.0).scaled(Vector3.ONE * float(e[3])), p - Vector3(0, 0.05, 0)), Color(0.96, 0.66, 0.74)])
+		if e[0] == "blossom":
+			crowns.append(p.lerp(at(0.0, 0.0), 0.22))      # (they lean in over the court)
 	await TownProps.grow(self, plants, func(x: float, z: float) -> float: return _y(x, z))
+	return crowns
 
 
 ## Borders all round: thyme spilling over the marble, then flowers rising to the

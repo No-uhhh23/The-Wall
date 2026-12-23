@@ -15,6 +15,7 @@ global uniform vec4 plant_wind;      // xy = direction, z = strength, w = time
 uniform float supple = 2.6;          // how low down it bends when pushed (1 / metres)
 uniform float hang = 0.0;            // 1: it hangs from its origin instead of standing on it
 uniform float night = 0.0;           // moonlight on pale petals
+uniform float dusk = 0.0;            // 1 at night: eyes lose the reds first
 
 varying vec3 v_col;
 varying vec3 v_nrm;
@@ -99,6 +100,7 @@ void fragment() {
 	} else if (v_kind > 2.5) {
 		c *= 0.72 + 0.6 * sn_noise(UV * vec2(18.0, 14.0));
 	}
+	c = mix(c, vec3(0.80, 0.92, 1.20) * dot(c, vec3(0.16, 0.62, 0.22)), dusk * 0.42);
 	ALBEDO = clamp(c, 0.0, 1.0);
 	NORMAL = normalize((VIEW_MATRIX * vec4(v_nrm, 0.0)).xyz);
 	ROUGHNESS = 1.0;

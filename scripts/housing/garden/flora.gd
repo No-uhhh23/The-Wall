@@ -34,6 +34,8 @@ var _meshes := {}               # square -> MultiMeshes of its three grades
 var _rest := {}                 # where -> its own Transform3D
 var _shade_of := {}             # where -> [MultiMesh of shadows, number in it, Transform3D]
 var count := 0
+var tops: Array[Vector3] = []    # of flowers a butterfly would sit on
+var _soft := {}                 # half metres of ground -> [height, colour, foot] of the tallest plant there
 
 
 static func material(kind: String) -> ShaderMaterial:
@@ -51,6 +53,7 @@ static func material(kind: String) -> ShaderMaterial:
 ## 0 by day .. 1 at night: the moonbells keep a little light in them.
 static func set_night(n: float) -> void:
 	for kind: String in _mats:
+		_mats[kind].set_shader_parameter("dusk", smoothstep(0.3, 1.0, n))
 		_mats[kind].set_shader_parameter("night", smoothstep(0.3, 1.0, n) * (6.0 if kind == "moonbell" else 0.8))
 
 
@@ -68,6 +71,13 @@ func add(kind: String, xf: Transform3D, colour: Color) -> Array:
 	colour.a = fposmod(xf.origin.x * 7.13 + xf.origin.z * 3.71, 1.0)
 	_list[key].append([xf, colour])
 	count += 1
+	var tall: float = KINDS[kind][0]
+	if tall > 0.0:
+		var c := Vector2i(floori(xf.origin.x * 2.0), floori(xf.origin.z * 2.0))
+		if not _soft.has(c) or float(_soft[c][0]) < tall:
+			_soft[c] = [tall, Color(colour, 1.0), xf.origin]
+	if tall > 0.4 and kind != "fern" and count % 3 == 0:
+		tops.append(xf.origin + xf.basis.y * tall * 0.97)
 	return [key, _list[key].size() - 1]
 
 
@@ -152,6 +162,16 @@ func _shadows() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 		mi.visibility_range_end = SHADE
 		add_child(mi)
+
+
+## What stands within a step of a spot (home space): [height, colour, foot], or [].
+func soft_at(p: Vector3) -> Array:
+	var best: Array = []
+	for d: Vector2 in [Vector2.ZERO, Vector2(0.3, 0), Vector2(-0.3, 0), Vector2(0, 0.3), Vector2(0, -0.3)]:
+		var e: Array = _soft.get(Vector2i(floori((p.x + d.x) * 2.0), floori((p.z + d.y) * 2.0)), [])
+		if not e.is_empty() and (best.is_empty() or float(e[0]) > float(best[0])) and Vector2(e[2].x - p.x, e[2].z - p.z).length() < 0.62:
+			best = e
+	return best
 
 
 ## Grows a plant to `size` of itself (0 = picked).
