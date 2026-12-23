@@ -2283,6 +2283,13 @@ Genre-favourites pass, part 1. Plugged in by Essentials (`Chronicle.attach` afte
   - `DayNight._scan_lamps` walks the town a couple of ms per frame (was 40-100 ms on arrival and every 20 s in play).
   - Finding stalls: `tests/load_stall_test.gd -- --only=continue,beyond --top=N --limit=0` plus `--deferred` (names the parent), `--in-order` (pieces in time order, each with the mark before it: an unlabeled gap is whatever ran after that mark), `--probes [--probes_in=beyond.tscn]` (splits the nodes' own _process), `--trace=NamePrefix` (stack of who adds it), `--physics`. Labels drift between runs on the 4-core cloud box: trust repeats.
   - Left (each ~80-130 ms headless): secret places (grotto, shaped, spire), "secrets: place" in the outpost, site hamlet/drowned temple, castle great hall, person body, weapon model, menu pages on arrival.
+- **Shorter loads, Dec 23** (Noah: "loading screens take forever and glitch"; a critic thread checks every change, rules in the shared critic/smooth folder):
+  - The headless trip beyond is ~24 s, but only ~10 s of that is main-thread work; the rest is ~2,300 loading-screen frames. The win is fewer near-empty frames: anything that waits on worker jobs one after another. `load_stall_test --totals` prints FRAMES and LIGHT (frames, and nearly empty frames, by the mark they ended after) to find them.
+  - `Pace.cached` fingerprints must not hold nodes or other Objects: `var_to_bytes` writes object ids, new on every trip, so the scatter plan missed every time (PR 245).
+  - Settle (PR 233, 241): no waiting on worker jobs; a frame where a builder marked a piece doesn't count as calm, at the full budget, within SETTLE_MAX.
+  - PR 249 small places shaped one ahead; PR 251 gate blocks carved as one group task; PR 254 way-back crag arrays on a worker; PR 256 rests in hidden places (buried had none); PR 243 trail props within 80 m and fallen notes in sight are built before the lift; PR 241 shader wait + on_worker spins within the budget + chests at once behind the curtain.
+  - Not fixed: the 30+ s first-start freeze is the driver building pipelines at the first draw (the queue probe doesn't see it); the first-sight warm-up on the title is another thread's work. Castles (biggest builder on the PC, 30-36 s "built" beyond) still shape on the main thread; moving that to a worker means deferring Shape3D/node creation out of the steps.
+
 
 ## The inside of the cave (`tools/cave/`, `models/cave/`, `scripts/wall/cave_model.gd`, Dec 22)
 
