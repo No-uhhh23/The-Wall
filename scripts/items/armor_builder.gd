@@ -28,6 +28,9 @@ const FACE_COVERING := ["bogiron", "crowfoot", "gravewatch", "hollow_choir", "li
 ## stretches them round the skull of the model that wears them (VrmBody.head_box;
 ## hair is put away, VrmBody.hatted), with this much room to spare.
 const HELM_ROOM := {"male": Vector3(1.302, 1.063, 1.08), "female": Vector3(1.10, 1.12, 1.06)}
+## A woman's eyes sit lower in her skull than the sculpted head's, so what covers
+## a face comes down with them (metres).
+const MASK_DROP := {"male": 0.0, "female": 0.030}
 
 
 static func helm_fit(look: CharacterLook) -> Transform3D:
@@ -55,6 +58,8 @@ static func build(item: Dictionary, look: CharacterLook) -> Array[Node3D]:
 	node.name = "Armor_" + slot
 	if slot == "head" and look.has_node("VrmBody"):
 		node.transform = helm_fit(look)
+		if str(item.get("set", "")) in FACE_COVERING:
+			node.position.y -= float(MASK_DROP[look.sex])
 		if str(item.get("set", "")) in HOODS:
 			look.get_node("VrmBody").hairline(node)
 	node.set_meta("armor_slot", slot)

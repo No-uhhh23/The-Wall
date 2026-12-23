@@ -391,10 +391,10 @@ class Outfit:
 
     def hood(s, col, open_=50, peak=.05, off=.020, low=-.34, tc=None, flare=.02, kind="cloth", pat="none", **kw):
         """A deep cowl, its top drawn to a point behind."""
-        b = lambda a: .5 - .5 * np.cos(np.radians(a)); o = lambda a, v: off + peak * ss(.45, .95, v) * b(a) ** 2 + flare * ss(.15, -.3, v) + .010 * ss(.62, .98, v)
-        s.head.wrap(s.Hm, lambda a: low + 0 * a, .985, open_, 360 - open_, off=o, nu=28, nv=13, edges="s", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, pat=pat, back=True, **kw)
+        b = lambda a: .5 - .5 * np.cos(np.radians(a)); o = lambda a, v: off + .62 * peak * np.exp(-((np.asarray(v) - .62) / .24) ** 2) * b(a) ** 2 + flare * ss(.15, -.3, v) + .0035 * np.sin(np.radians(a) * 5 + v * 6) * ss(.8, .2, v)
+        s.head.wrap(s.Hm, lambda a: low + 0 * a, .985, open_, 360 - open_, off=o, nu=34, nv=17, edges="s", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, pat=pat, back=True, **kw)
         s.head.wrap(s.Hm, .80, .985, -open_ - 1, open_ + 1, off=o, nu=14, nv=4, edges="t", col=col, tc=tc, tw=.006 if tc else 0, kind=kind, back=True)
-        s.close(s.Hm, .985, o, rise=.010, col=col, kind=kind, pat=pat, tc=tc)
+        s.close(s.Hm, .985, o, rise=.014, col=col, kind=kind, pat=pat, tc=tc)
 
     def close(s, surf, v, off, a0=-180, a1=180, rise=.006, n=32, **kw):
         """Draws the open top of a hood or helm to a point."""

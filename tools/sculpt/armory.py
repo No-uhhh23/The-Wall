@@ -244,7 +244,7 @@ def outrider(o):
     o.head.wrap(Hm, -.30, lambda a: .40 + 0 * a, 84, 276, off=.010, nu=24, nv=6, col=D, pat="quilt", kind="leather", back=True)
     with both(o.head): o.head.gem(tuple(Hm.at(84, .60, .022)[0][0]), (1, .1, .2), r=.010, col=Br, glow=0., setting=D)
     for i in range(3): o.head.blade([o.hd(-.086, .030 + i * .010, -.01) + (.004, .002), o.hd(-.108 - i * .008, .095 + i * .012, -.07 - i * .02) + (.013, .003), o.hd(-.104 - i * .010, .130 + i * .020, -.16 - i * .03) + (.010, .002), o.hd(-.09, .125 + i * .02, -.20 - i * .03) + (.001, .001)], (-1, .2, 0), col="#5d4630", col2="#d5c6a4", gp=.6, kind="hair", sway=np.tile(.15 * np.linspace(0, 1, 13) ** 2, 8))
-    o.shirt(M, kind="metal", pat="mail", v0=-.18); o.sleeves("#574a3a", v1=1.86, puff=.006, fold=.004, kind="cloth"); o.chest.wrap(o.c.skirt(top=.18, length=.20, flare=.03, off=.008), 0, lambda a: .80 + .20 * peaks(a, 30), off=0, nu=48, nv=5, col=M, pat="mail", kind="metal", back=True, bone=o.SK)
+    o.shirt(M, kind="metal", pat="mail", v0=-.18); o.sleeves("#574a3a", v1=1.86, puff=.006, fold=.004, kind="cloth"); o.chest.wrap(o.c.skirt(top=.18, length=.20, flare=.02, off=.004), 0, lambda a: .80 + .20 * peaks(a, 30), -34, 34, off=0, nu=16, nv=5, col=M, pat="mail", kind="metal", back=True, bone=o.SK)
     for sg in (1, -1): o.chest.panel(o.T, [(sg * 20, .18, 1), (sg * 17, .50), (sg * 24, .80), (sg * 38, .95, 1), (sg * 62, .86), (sg * 78, .62), (sg * 80, .40), (sg * 70, .18, 1)], off=.011, col=L, tc="#8f7a58", tw=.005, tm=0, kind="leather")
     o.chest.wrap(o.T, .16, .94, 74, 286, off=.010, nu=24, nv=9, col=L, kind="leather", edges=""); S = o.coat(L, length=.82, a0=26, flare=.18, folds=11, amp=.038, seed=11, tc="#8f7a58", tw=.005, tm=0, lining="#7d4a30", turn=1., kind="leather", vent=.07, hem=lambda a: .93 + .07 * point(a, 178, 90))
     # the storm cape: a half circle over the shoulders, buttoned down at its points
@@ -682,18 +682,18 @@ def listener(o):
     """They write down what the Wall says. Undyed robes that have stood in ink to the knee, waves stitched up from the hem, one great shell held to the ear, closed books at the belt."""
     I, Ink, Bl, S, Pg = "#a59c8a", "#1d2838", "#2a3d5c", "#77786f", "#a89a78"
     o.wear(.75, .15)
-    o.hood(I, open_=40, peak=.10, off=.016, kind="cloth", low=-.38); o.mask([(0, .40, 1), (22, .41), (46, .44, 1), (42, .16), (24, -.04), (0, -.12, 1)], Bl, tc=S, tm=0, kind="cloth", ridge=.004, off=.009, tw=.0025, pat="wave")
+    o.hood(I, open_=40, peak=.10, off=.016, kind="cloth", low=-.38); dv = -.17 if o.girl else -.10; o.mask([(a_, v_ + dv, c_) for a_, v_, c_ in ((0, .40, 1), (22, .41, 0), (46, .44, 1), (42, .16, 0), (24, -.04, 0), (0, -.12, 1))], Bl, tc=S, tm=0, kind="cloth", ridge=.004, off=.009, tw=.0025, pat="wave")
     # the shell: a whelk as big as a hand over the right ear, bound on with cord, its mouth to the world
     q, n = o.Hm.at(92, .46, .030); q, n = q[0], A([1, .05, .30]); n /= np.linalg.norm(n); u = A([0, 1, 0]); w = np.cross(u, n); P = []
     for i in range(44): t = i * .46; k = i / 43.; r_ = .062 * (1 - k) ** .85; P.append(tuple(q + (u * np.cos(t + 2.4) + w * np.sin(t + 2.4)) * r_ * .62 + n * (.006 + .062 * k ** .8) - u * .010) + (.0245 * (1 - k) ** .9 + .0012,))
     o.head.tube(P, 9, 96, up=tuple(n), col="#7a6a58", col2="#b5a78e", kind="bone"); m = q + (u * np.cos(2.0) + w * np.sin(2.0)) * .050 - u * .010; o.head.tube([tuple(m + n * .004) + (.026,), tuple(m - u * .030 + n * .012) + (.032,), tuple(m - u * .050 + n * .020) + (.030,), tuple(m - u * .044 + n * .018) + (.018,)], 11, 10, up=tuple(n), col="#7a6a58", col2="#c0a894", kind="bone")
-    for v0, v1 in ((.70, .60), (.30, .22)): o.head.line(o.Hm, [(88, v0), (140, (v0 + v1) / 2 + .05), (190, v1 + .06), (250, v1 + .04), (310, v0)], off=.050, r=.0030, col="#54606a", kind="cloth", n=30)
-    q2, n2 = o.Hm.at(-88, .50, .034); o.head.gem(q2[0], n2[0], r=.017, h=.008, col="#9a8e7a", glow=0., setting="#6a6254", sides=12)
+    for v0, v1 in ((.70, .60), (.30, .22)): o.head.line(o.Hm, [(88, v0), (140, (v0 + v1) / 2 + .05), (190, v1 + .06), (250, v1 + .04), (310, v0)], off=.032, r=.0030, col="#54606a", kind="cloth", n=30)
+    q2, n2 = o.Hm.at(-88, .50, .026); o.head.gem(q2[0], n2[0], r=.017, h=.008, col="#9a8e7a", glow=0., setting="#6a6254", sides=12)
     o.shirt(Bl, kind="cloth"); o.sleeves(Bl, v1=1.92, puff=.004, fold=.004, kind="cloth")
     # the outer robe: one lap across, shell clasps, wide sleeves turned back over the blue
     o.chest.panel(o.T, [(-26, .92, 1), (16, .95, 1), (52, .92), (76, .66), (82, .44), (68, .16, 1), (-34, .14, 1), (-38, .50)], off=.0110, col=I, tc=Ink, tw=.005, tm=0, kind="cloth"); o.chest.wrap(o.T, .14, .95, 70, 300, off=.0085, nu=28, nv=9, col=I, kind="cloth", edges="")
     for v in (.34, .56, .78): q3, n3 = o.T.at(-32 + 6 * (v > .7), v, .018); q3, n3 = q3[0], n3[0]; [o.chest.blade([tuple(q3 - [0, .009, 0]) + (.002, .002), tuple(q3 + [np.sin(t) * .008, .001, 0]) + (.0042, .003), tuple(q3 + [np.sin(t) * .014, .011 * np.cos(t), 0]) + (.0024, .0012)], n3, n=5, col="#8f8270", col2="#c0b49a", kind="bone") for t in np.linspace(-1.2, 1.2, 5)]
-    with both(o.chest): o.chest.wrap(o.A, .02, lambda a: 1.40 + .50 * point(a, 180, 120), off=lambda a, v: .010 + .062 * ss(.5, 1.7, v) * (1.15 - .85 * np.cos(np.radians(a))) + .006 * np.sin(np.radians(a) * 5 + 2 * v) * ss(.4, 1.4, v), nu=36, nv=16, col=I, col2=Ink, gp=5., kind="cloth", back=True, inside=Bl, edges="b", bone=lambda P: (lambda t: {"shoulder_*": 1 - t, "elbow_*": t})(ss(.55, 1.05, ((np.abs(P) * [1, 0, 0] + P * [0, 1, 1] - o.H.sh) @ o.H.down) / o.H.d["upper"])))
+    with both(o.chest): o.chest.wrap(o.A, -.14, lambda a: 1.40 + .50 * point(a, 180, 120), off=lambda a, v: .010 + .062 * ss(.5, 1.7, v) * (1.15 - .85 * np.cos(np.radians(a))) + .006 * np.sin(np.radians(a) * 5 + 2 * v) * ss(.4, 1.4, v), nu=36, nv=16, col=I, col2=Ink, gp=5., kind="cloth", back=True, inside=Bl, edges="b", bone=lambda P: (lambda t: {"shoulder_*": 1 - t, "elbow_*": t})(ss(.55, 1.05, ((np.abs(P) * [1, 0, 0] + P * [0, 1, 1] - o.H.sh) @ o.H.down) / o.H.d["upper"])))
     S1 = o.coat(I, col2=Ink, gp=1.7, length=1.0, a0=8, flare=.18, split=False, folds=17, amp=.040, seed=91, nu=54, kind="cloth", hem=lambda a: .97 + 0 * a)
     for k in range(6):                                                                       # waves sewn up from the hem, thinner as they climb
         v = .90 - .085 * k; o.chest.line(S1, [(a, v + (.020 - .001 * k) * np.sin(np.radians(a) * (9 + k) + k * 1.9) - .010 * np.abs(np.sin(np.radians(a) * (4.5 + k * .5)))) for a in range(12, 349, 6)], off=.003, r=.0021 - .0002 * k, col="#7f95a0" if k % 2 == 0 else "#a59c8a", kind="cloth", bone=o.SK, n=190, sides=3)
@@ -710,19 +710,22 @@ def listener(o):
 
 def tollkeeper(o):
     """The ferryman's coat: black-green and long, every fare ever paid sewn along the hem, and on the eyes of the mask the last two coins anybody carries."""
-    K, Lt, Br, Go, Gr, Ln = "#1d2524", "#3a2c20", "#8a6636", "#a8854a", "#4f6a5a", "#3b2420"
+    K, Lt, Br, Go, Gr, Ln = "#1c2421", "#3a2c20", "#8a6636", "#a8854a", "#4f6a5a", "#3b2420"
     o.wear(.95, .55)
     o.hood(K, open_=54, peak=.035, off=.014, tc="#33403c", tm=0, kind="cloth")
     # the mask: a long solemn face in river bronze, green where the water sat, coins for eyes
-    o.mask([(0, .88, 1), (30, .82), (54, .60), (50, .34), (30, .02), (0, -.14, 1)], Br, tc="#5c4426", ridge=.006, off=.012, rw=36, pat="hammer", tw=.003)
-    o.head.blade([tuple(o.Hm.at(0, .74, .016)[0][0]) + (.005, .004), tuple(o.Hm.at(0, .52, .022)[0][0]) + (.0085, .010), tuple(o.Hm.at(0, .32, .029)[0][0]) + (.0125, .013), tuple(o.Hm.at(0, .27, .017)[0][0]) + (.009, .004)], (0, 0, 1), soft=.4, n=12, col=Br, col2="#9a7440", kind="metal")
+    o.mask([(0, .88, 1), (30, .82), (54, .60), (50, .34), (30, .02), (0, -.14, 1)], "#5a4c33", tc="#3f3526", ridge=.005, off=.012, rw=40, tw=.003)
+    o.head.blade([tuple(o.Hm.at(0, .74, .016)[0][0]) + (.005, .004), tuple(o.Hm.at(0, .52, .022)[0][0]) + (.0085, .010), tuple(o.Hm.at(0, .32, .029)[0][0]) + (.0125, .013), tuple(o.Hm.at(0, .27, .017)[0][0]) + (.009, .004)], (0, 0, 1), soft=.4, n=12, col="#5a4c33", col2="#6d5c3e", kind="metal")
     def coin(p, q, n, r=.0095, col=Go, bone=None, face=True, **k):
+        """A worn coin lying flat on n: a rim and a slightly dished face."""
+        n = A(n) / np.linalg.norm(n); q = A(q); u = np.cross(n, [.1, 1, .2]); u /= np.linalg.norm(u); w = np.cross(n, u); m = 11; e = [u * np.cos(t) + w * np.sin(t) for t in np.linspace(0, 2 * np.pi, m, endpoint=False)]; R = ((1., 0., .9), (1., .16, .4), (.80, .17, 0.), (.72, .09, -.15)); P = [q + d * r * x + n * r * y for x, y, _ in R for d in e] + [q + n * r * .11]; N = [(lambda v: v / np.linalg.norm(v))(n + d * z * 1.2) for x, y, z in R for d in e] + [n]
+        I = [t for k_ in range(3) for i in range(m) for t in ([k_ * m + i, (k_ + 1) * m + i, k_ * m + (i + 1) % m], [k_ * m + (i + 1) % m, (k_ + 1) * m + i, (k_ + 1) * m + (i + 1) % m])] + [[3 * m + i, 4 * m, 3 * m + (i + 1) % m] for i in range(m)]
+        p.add(P, N, I, col, kind="metal", **k, **({} if bone is None else {"bone": bone}))
         n = A(n) / np.linalg.norm(n); q = A(q); up = (0, 1, 0) if abs(n[1]) < .8 else (0, 0, 1); kw = dict(k, **({} if bone is None else {"bone": bone})); p.tube([tuple(q) + (r * .2,), tuple(q) + (r,), tuple(q + n * r * .16) + (r,), tuple(q + n * r * .17) + (r * .82,), tuple(q + n * r * .10) + (r * .78,), tuple(q + n * r * .10) + (r * .02,)], 12, 6, up=up, col=col, kind="metal", **kw)
     with both(o.head):
-        q, n = o.Hm.at(21, .525, .021); coin(o.head, q[0], n[0], .0165); q, n = q[0], n[0]; u = np.cross([0, 1, 0], n); u /= np.linalg.norm(u); o.head.tube([tuple(q + n * .0032 + u * np.cos(t) * .0085 + A([0, 1, 0]) * np.sin(t) * .0085) + (.0012,) for t in np.linspace(.6, 5.7, 14)], 4, 18, up=tuple(n), col="#7d6032", kind="metal")
-        o.head.line(o.Hm, [(5, .625), (18, .675), (34, .650), (42, .600)], off=.0150, r=.0042, r1=.0018, col="#9a7440", kind="metal"); o.head.line(o.Hm, [(13, .30), (18, .18), (14, .04)], off=.0165, r=.0018, r1=.0008, col="#5c4426", kind="metal"); o.head.line(o.Hm, [(21, .455), (23, .34), (20, .20), (21, .04)], off=.0150, r=.0030, r1=.0014, col=Gr, kind="cloth")
+        q, n = o.Hm.at(21, .530, .0165); coin(o.head, q[0], n[0], .0200, col="#b08c4c"); o.head.line(o.Hm, [(4, .53), (11, .505), (20, .455), (30, .475), (37, .53)], off=.0140, r=.0026, col="#46392a", kind="metal")
+        o.head.line(o.Hm, [(5, .625), (18, .675), (34, .650), (42, .600)], off=.0150, r=.0042, r1=.0018, col="#4e412c", kind="metal"); o.head.line(o.Hm, [(13, .30), (18, .18), (14, .04)], off=.0165, r=.0018, r1=.0008, col="#5c4426", kind="metal"); o.head.line(o.Hm, [(21, .455), (23, .34), (20, .20), (21, .04)], off=.0150, r=.0030, r1=.0014, col=Gr, kind="cloth")
     o.head.line(o.Hm, [(-15, .165), (-6, .172), (0, .168), (6, .172), (15, .165)], off=.0185, r=.0024, col="#3f2e1a", kind="metal")
-    for i in range(9): a = -80 + 20 * i; t = np.radians(a); coin(o.head, o.Hm.at(a * .62, .885 - .03 * abs(np.sin(t)), .046)[0][0], (np.sin(t * .62), .25, np.cos(t * .62)), .0088, col=[Go, "#8d8f88", Br][i % 3])     # a fringe of small change on the hood
     o.shirt(Ln, kind="cloth"); o.sleeves(K, v1=1.9, puff=.007, fold=.005, kind="cloth")
     for sg, off in ((-1, .0100), (1, .0125)): o.chest.panel(o.T, [(sg * -10, .14, 1), (sg * -9, .52), (sg * 10, .78), (sg * 28, .95, 1), (sg * 56, .91), (sg * 76, .66), (sg * 82, .44), (sg * 70, .15, 1)], off=off, col=K, tc="#33403c", tw=.004, tm=0, kind="cloth")
     o.chest.wrap(o.T, .14, .94, 72, 288, off=.0085, nu=26, nv=9, col=K, kind="cloth", edges="")
@@ -750,7 +753,7 @@ def tollkeeper(o):
 
 def stormcrag(o):
     """Slate split off the mountain and strapped on over storm-wool; copper rods gone green, one of them bent by the last strike, clay insulators, a wolfskin."""
-    W, W2, N, Cu, Ve, F, H = "#4b5058", "#373b42", "#2c313a", "#7a5236", "#567a6a", "#5c5850", "#3a322c"
+    W, W2, N, Cu, Ve, F, H = "#55565a", "#3a3b3f", "#3b3730", "#7a5236", "#567a6a", "#6a6458", "#3a2c22"
     o.wear(.95, .6)
     r = np.random.default_rng(29)
     o.head.wrap(o.Hm, lambda a: .62 - .46 * ss(60, 120, np.abs((a + 180) % 360 - 180)), .985, off=.013, nu=30, nv=9, col=W, kind="bone", pat="bark", edges="t", back=True, tc=Ve, tw=.004); o.close(o.Hm, .985, .013, col=W, kind="bone", pat="bark")
