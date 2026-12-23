@@ -261,6 +261,18 @@ func _run() -> void:
 			else:
 				await _hop("keep trip %d home" % (trip + 1), func() -> void: BeyondTravel.return_to_outpost(self), "main.tscn", 4.0)
 			print("KEEP home after trip %d: land kept %s" % [trip + 1, is_instance_valid(LoadingScreen._kept_land)])
+			if "--kinds" in OS.get_cmdline_user_args() and is_instance_valid(LoadingScreen._kept_land):   # what the kept land holds that could still cost the card
+				var kinds := {}
+				var stack: Array[Node] = [LoadingScreen._kept_land]
+				for pair: Array in LoadingScreen._kept_land.get("_aside"):
+					stack.append(pair[1])
+				while not stack.is_empty():
+					var n: Node = stack.pop_back()
+					stack.append_array(n.get_children(true))
+					for k in ["GPUParticles3D", "CPUParticles3D", "SubViewport", "Camera3D", "ReflectionProbe", "VoxelGI", "LightmapGI", "FogVolume", "Decal", "OmniLight3D", "SpotLight3D", "DirectionalLight3D", "WorldEnvironment", "VisibleOnScreenNotifier3D", "AudioStreamPlayer3D"]:
+						if n.is_class(k):
+							kinds[k] = int(kinds.get(k, 0)) + 1
+				print("KEEP kept land holds: %s" % kinds)
 			_census("outpost, after trip %d" % (trip + 1))
 			if "--town-frames" in OS.get_cmdline_user_args():   # frame time in town with (or without) the land kept
 				await _frames("outpost, after trip %d" % (trip + 1), 10.0)

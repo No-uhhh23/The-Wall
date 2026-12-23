@@ -387,8 +387,16 @@ func put_aside() -> void:
 		for c in n.get_children():
 			if c is Mob or (c is LootBag and not c is PlaceFind):
 				c.free()
-			else:
-				stack.push_back(c)
+				continue
+			# Out of the tree these could still cost the graphics card (a picture
+			# drawn by a SubViewport, particles simulating): rest them till re_enter.
+			if c is SubViewport:
+				c.set_meta("kept_update", c.render_target_update_mode)
+				c.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			elif c is GPUParticles3D and c.emitting:
+				c.set_meta("kept_emitting", true)
+				c.emitting = false
+			stack.push_back(c)
 	player = null
 	# Out of the tree in pieces, so re_enter can put them back a slice at a time:
 	# twenty thousand nodes entering the tree at once held one frame ~0.2 s.
@@ -423,6 +431,16 @@ func re_enter() -> void:
 			(pair[0] as Node).add_child(pair[1])
 		await Pace.rest("keep: land back")
 	_aside.clear()
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():   # what put_aside rested
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n.has_meta("kept_update"):
+			n.set("render_target_update_mode", n.get_meta("kept_update"))
+			n.remove_meta("kept_update")
+		if n.has_meta("kept_emitting"):
+			n.set("emitting", true)
+			n.remove_meta("kept_emitting")
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	spawn_name = BeyondTravel.take_spawn()
 	var m := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
