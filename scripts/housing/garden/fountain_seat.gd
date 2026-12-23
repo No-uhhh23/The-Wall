@@ -278,6 +278,7 @@ func _process(delta: float) -> void:
 	var hours: bool = Input.is_action_pressed("jump") and not hosts.intro_active
 	if hours:
 		WorldTime.advance(delta * HOURS)
+		court._dusk()                        # (its lamps and the water's glow come up smoothly with it)
 	_clock.modulate.a = move_toward(_clock.modulate.a, 1.0 if hours else 0.0, delta * 2.0)
 	_clock.text = WorldTime.clock_text()
 	if _stay > 1.0 and InputMap.has_action("move_forward") and Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() > 0.5:

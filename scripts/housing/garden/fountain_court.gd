@@ -92,6 +92,7 @@ func build() -> void:
 	await Pace.rest("court: soil")
 	var crowns := await _trees()
 	_flowers()
+	await Pace.rest("court: flowers")
 	var life := GardenLife.new()
 	life.setup(self)
 	await life.build(crowns)

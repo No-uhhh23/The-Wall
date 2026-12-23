@@ -5,9 +5,13 @@ extends "res://tests/garden_studio.gd"
 ##   xvfb-run godot --rendering-driver opengl3 --fixed-fps 20 --path . --script res://tests/fountain_seat_test.gd -- --out=/tmp/seat --who=apothecary:female   # with pictures
 ## Set XDG_DATA_HOME to a scratch folder.
 
+class Talk:
+	extends CanvasLayer
+	var is_open := false
+
 class Hosts:
 	extends Node
-	var dialogue: CanvasLayer = CanvasLayer.new()
+	var dialogue: CanvasLayer = Talk.new()
 	var intro_active := false
 	var main: Node
 	var asked: Array = []
