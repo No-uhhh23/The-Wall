@@ -92,12 +92,13 @@ func _cut(key: String, file: String, bend: Callable) -> void:
 			var order: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
 			if turned:      # a mirrored triangle faces inward unless its corners go the other way round
 				order.reverse()
+			var gone := _whole_locks(order, v, func(p: Vector3) -> bool: return bend.call((p - at - from.get_center()) * fit + _to.get_center()) == Vector3.INF)
 			for t in range(0, order.size(), 3):
+				if gone.has(v[order[t]]):
+					continue
 				var at3 := []
 				for c in 3:
 					at3.append(bend.call((v[order[t + c]] - at - from.get_center()) * fit + _to.get_center()))
-				if Vector3.INF in at3:
-					continue
 				for c in 3:
 					var k := order[t + c]
 					st.set_normal(n[k] * Vector3(-1, 1, 1) if turned else n[k])
@@ -107,3 +108,22 @@ func _cut(key: String, file: String, bend: Callable) -> void:
 	st.index()
 	ResourceSaver.save(st.commit(), DIR + "hair_men_" + key + ".res", ResourceSaver.FLAG_COMPRESS)
 	print(key, " ", tris / 3, " triangles")
+
+
+## Every point of the locks that `cut` takes a point of: a lock goes whole, or its root is left as a stub.
+func _whole_locks(order: PackedInt32Array, v: PackedVector3Array, cut: Callable) -> Dictionary:
+	var next := {}
+	for t in range(0, order.size(), 3):
+		for c in 3:
+			next.get_or_add(v[order[t + c]], []).append(v[order[t + (c + 1) % 3]])
+			next.get_or_add(v[order[t + (c + 1) % 3]], []).append(v[order[t + c]])
+	var gone := {}
+	var open: Array = next.keys().filter(cut)
+	for p: Vector3 in open:
+		gone[p] = true
+	while not open.is_empty():
+		for q: Vector3 in next[open.pop_back()]:
+			if not gone.has(q):
+				gone[q] = true
+				open.append(q)
+	return gone

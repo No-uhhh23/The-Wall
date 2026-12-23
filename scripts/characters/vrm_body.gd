@@ -421,7 +421,7 @@ static func _toon_materials(scene: Node3D, state: GLTFState) -> void:
 		var face := String(spec.get("name", "")).contains("_FACE") or String(spec.get("name", "")).contains("_EYE") \
 				or String(spec.get("name", "")).contains("Face_00_SKIN")
 		m.set_shader_parameter("band_offset", 0.9 if face else 0.1)
-		m.set_shader_parameter("cast_shadow_softness", 0.45)   # the edge of a shadow stays soft instead of breaking into dots
+		m.set_shader_parameter("cast_shadow_softness", 0.4)   # the edge of a shadow stays soft instead of breaking into dots
 		m.set_shader_parameter("rim_strength", 0.0 if face else 0.15)
 		m.render_priority = clampi(int(mt.get("renderQueueOffsetNumber", 0)), -9, 9)
 		if String(mt.get("outlineWidthMode", "none")) != "none" and mode != "BLEND":

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reshapes the face of a men's VRoid base (a VRM file) into a manlier one:
-square jaw and chin, lower and heavier brows, eyes a little narrower, longer
-nose. Moves vertices only (file size, morphs, skinning and UVs stay), so run it
+lean cheeks with a clear corner to the jaw, a longer fine chin, longer nose,
+narrower eyes with the outer corners up, stronger brows, ears closer in. Moves vertices only (file size, morphs, skinning and UVs stay), so run it
 ONCE on a fresh export, after slim_vrm.py:
   python3 tools/men_face.py in.vrm out.vrm
 Heights are measured from the head bone, so any export of the same base works.

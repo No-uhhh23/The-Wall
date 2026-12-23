@@ -58,7 +58,7 @@ void light() {
 		? smoothstep(0.5 - cast_shadow_softness - 0.001, 0.5 + cast_shadow_softness + 0.001, ATTENUATION)
 		: ATTENUATION;
 #ifdef TOON_SELF_SHADE   // people: what faces away from the sun is in its own shade. The shadow map alone let the sun through in dots.
-	if (LIGHT_IS_DIRECTIONAL) shadow *= smoothstep(-0.45, -0.1, ndl);
+	if (LIGHT_IS_DIRECTIONAL) shadow *= smoothstep(-0.55, -0.15, ndl);
 #endif
 	float amount = ramp * shadow;
 
