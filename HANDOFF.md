@@ -4350,5 +4350,5 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
   through what stands before the camera: a flat pink area with a straight edge there is not a hole.
 - False alarms: a full pink picture is the camera inside rock or a wall; mirrored pieces (Titan's Ribs, the cave's giant ribs) count as inside out
   but the engine turns them round by itself (not in a MultiMesh).
-- Found inside out that way and now visible for the first time: the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
+- Found inside out that way and now visible for the first time: the pointed shaft gates' arches (their curve ran past its tip), the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
 - Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.
