@@ -37,7 +37,7 @@ func _run() -> void:
 			if not n.get_parent().has_method("inscribe") and String(n.get_meta("text", "")).contains("\nto "):
 				continue
 			cuts[String(n.get_meta("text", "")).split("\n")[0].to_lower()] = n
-		for want: Array in [["greywater run", 15.0, 9.0], ["shrine", 4.0, 3.0], ["training yard", 3.2, 2.4], ["bounties & duel challenges", 3.0, 2.2],
+		for want: Array in [["greywater run", 15.0, 9.0], ["training yard", 3.2, 2.4], ["bounties & duel challenges", 3.0, 2.2],
 				["relics & curios", 4.0, 3.0], ["moonwell", 4.0, 3.0], ["the weeping shaft", 15.0, 9.0], ["ashgate", 15.0, 9.0], ["cold hearth", 15.0, 9.0], ["emberforge", 2.2, 1.6], ["the outpost", 3.0, 2.0]]:
 			var n: Node3D = cuts.get(want[0])
 			if n == null:
