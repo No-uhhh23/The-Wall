@@ -533,7 +533,8 @@ static func post(parent: Node, at: Vector3, yaw: float, text: String, width := 0
 		tm.box(Vector3(sx * (w * 0.5 + 0.045), 0.75, 0), Vector3(0.13, 2.3, 0.13), "timber", Vector3(0, 0, sx * 0.6), true)
 	tm.box(Vector3(0, 1.55 + h * 0.5 + 0.05, 0), Vector3(w + 0.38, 0.07, 0.24), "wood_dark", Vector3.ZERO, false)
 	tm.commit(root, "Legs")
-	board(root, Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(w, h, 0.09), text)
+	# (a little into the legs, so that no chewed end leaves a gap)
+	board(root, Transform3D(Basis(), Vector3(0, 1.55, 0)), Vector3(w + 0.1, h, 0.09), text)
 	return root
 
 

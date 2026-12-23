@@ -147,7 +147,11 @@ no voronoi/polygon stones up close, no strokes drawn on a stone's face.
 - Three versions by distance: the real cut; one flat piece (a single draw); then only the NAME, larger and heavier.
   A line without a capital first letter is small print ("bows & crossbows") and is left out of the last one.
 - Shop boards are 1.8 x 1.1 m (`TownBuilding.SIGN`). After changing letters run `tools/towns/extras.gd` (the towns' are ready cut).
-- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n>`.
+- Pictures: `tests/sign_gallery.gd` (20 s: every kind, close to 60 m, day, dusk, night); in place: `outpost_tour.gd`, `sign <n> [distance] [turn]`.
+- Every board must hang from something (Noah, Dec 23, on the Bunkhouse: "that board is not attached haha"). Look at a new
+  sign from the side: `sign <n> 3 62`. The Bunkhouses' beam lies on the two porch posts beside the door: `_sign_post()` carries
+  the posts of `TownCharacter._bunk_laundry` / `_bunk_sod` on up to it, so move them together (x 1.9 / 1.7, z hd + 1.75 / 1.8).
+  A round tower's sign arm runs back into its wall. In the three towns `TownBody._sign()` adds the iron clasps.
 
 ## The Cathedral (Dec 22, was the Chapel)
 - `scripts/outpost/town/cathedral.gd` (kind `cathedral`): `shell()` outside, `inside()` within. The spec's name is still
