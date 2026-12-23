@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Loading thread: keep-the-land prototype (draft PR 273, 19cf2684), kept vs today's way. Real drawing,
+# Loading thread: keep-the-land prototype (PR 273 at 8874d6c3, critic-passed), kept vs today's way. Real drawing,
 # same warm COPY of the saves for both. Separate clone (worktree vkp). ~25 min.
 set -u
 GODOT="${GODOT:-/c/Godot/Godot_v4.8-stable_win64.exe}"
@@ -7,8 +7,8 @@ W="$(cygpath -u "$TEMP")/wall-perf"; R="$W/results/keep"; mkdir -p "$R"
 K="$W/vkp"
 [ -d "$K" ] || git -C "$W/repo" worktree add -qf --detach "$K" HEAD || exit 2
 cd "$K" || exit 2
-git fetch -q https://github.com/No-uhhh23/The-Wall.git 19cf2684 2>/dev/null || git fetch -q https://github.com/No-uhhh23/The-Wall.git claude/keep-beyond-proto-1797997454 || exit 2
-git checkout -qf --detach 19cf2684 || exit 2
+git fetch -q https://github.com/No-uhhh23/The-Wall.git 8874d6c3 2>/dev/null || git fetch -q https://github.com/No-uhhh23/The-Wall.git claude/keep-beyond-proto-1797997454 || exit 2
+git checkout -qf --detach 8874d6c3 || exit 2
 echo "keep proto $(git log -1 --format=%h)"
 [ -d .godot ] || cp -r "$W/vmain/.godot" .godot; rm -f .godot/global_script_class_cache.cfg
 mkdir -p "$R/imp"; APPDATA="$(cygpath -w "$R/imp")" timeout 900 "$GODOT" --path . --headless --import >"$R/import.txt" 2>&1
