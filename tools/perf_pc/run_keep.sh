@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Loading thread: keep-the-land prototype (draft PR 273, 19cf2684), kept vs today's way. Real drawing,
+# same warm COPY of the saves for both. Separate clone (worktree vkp). ~25 min.
+set -u
+GODOT="${GODOT:-/c/Godot/Godot_v4.8-stable_win64.exe}"
+W="$(cygpath -u "$TEMP")/wall-perf"; R="$W/results/keep"; mkdir -p "$R"
+K="$W/vkp"
+[ -d "$K" ] || git -C "$W/repo" worktree add -qf --detach "$K" HEAD || exit 2
+cd "$K" || exit 2
+git fetch -q https://github.com/No-uhhh23/The-Wall.git 19cf2684 2>/dev/null || git fetch -q https://github.com/No-uhhh23/The-Wall.git claude/keep-beyond-proto-1797997454 || exit 2
+git checkout -qf --detach 19cf2684 || exit 2
+echo "keep proto $(git log -1 --format=%h)"
+[ -d .godot ] || cp -r "$W/vmain/.godot" .godot; rm -f .godot/global_script_class_cache.cfg
+mkdir -p "$R/imp"; APPDATA="$(cygpath -w "$R/imp")" timeout 900 "$GODOT" --path . --headless --import >"$R/import.txt" 2>&1
+rm -rf "$R/ud"; mkdir -p "$R/ud"; cp -r "$(cygpath -u "$APPDATA")/Godot" "$R/ud/Godot"
+for mode in kept today; do
+	if [ $mode = kept ]; then export KEEP_BEYOND=1; else unset KEEP_BEYOND; fi
+	APPDATA="$(cygpath -w "$R/ud")" timeout 1200 "$GODOT" --path . --audio-driver Dummy --windowed --resolution 1920x1080 \
+		--position 12000,12000 --script res://tests/load_stall_test.gd -- --only=keep --trips=3 --town-frames --top=1 --limit=0 --max=150 \
+		>"$R/$mode.txt" 2>&1
+	echo "== $mode (exit $?)"; grep -a -E "^(KEEP|LOAD keep)" "$R/$mode.txt"
+done
