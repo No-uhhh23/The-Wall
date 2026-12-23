@@ -398,6 +398,9 @@ func re_enter() -> void:
 	await _dress()
 	for w in wonders.made.values():
 		w.player = player
+	for c in get_tree().get_nodes_in_group("loot_caches"):
+		if not c.opened and is_ancestor_of(c):
+			c.call("_watch")   # a chest stops looking for the player while the land is put aside
 
 
 ## Fast travel between open gates, only while standing at one (map tab).
