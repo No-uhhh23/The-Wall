@@ -130,7 +130,6 @@ func _init(kind: Dictionary, look_up := 0.45) -> void:
 	multimesh.transform_format = MultiMesh.TRANSFORM_2D
 	multimesh.use_colors = true
 	multimesh.use_custom_data = true
-	multimesh.instance_count = MOST
 	multimesh.visible_instance_count = 0
 	# the mesh holds point numbers, not places: its own bounds mean nothing
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(-1e5, -1e5, 2e5, 2e5))
@@ -148,6 +147,7 @@ func _make(kind: Dictionary) -> void:
 		var img := Image.create_from_data(w, BEATS + 1, false, Image.FORMAT_RGBAF, _bytes)
 		_made[kind] = [_mesh(), ImageTexture.create_from_image(img)]
 	multimesh.mesh = _made[kind][0]
+	multimesh.instance_count = MOST       # after the mesh: birds without one are an error every frame they change
 	(material as ShaderMaterial).set_shader_parameter("poses", _made[kind][1])
 	_ready_to_draw = true
 
@@ -179,7 +179,7 @@ func flat(v: Vector3) -> Vector2:
 ## `haze`: 0 = all ink, 1 = lost in the sky.
 func add(at: Vector2, span: float, yaw: float, pitch: float, bank: float,
 		beat: float, power: float, haze := 0.0, alpha := 1.0) -> void:
-	if _n >= MOST:
+	if _n >= MOST or not _ready_to_draw:
 		return
 	# the body rides up on the downstroke and sinks on the upstroke
 	at.y += cos(beat) * 0.05 * power * span

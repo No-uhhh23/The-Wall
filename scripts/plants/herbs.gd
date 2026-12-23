@@ -76,7 +76,9 @@ func commit(parent: Node) -> void:
 		for i in _list[key].size():
 			mm.set_instance_transform(i, _list[key][i][0])
 			mm.set_instance_color(i, Color.WHITE)
-			mm.set_instance_custom_data(i, _list[key][i][1])
+			var tint: Color = _list[key][i][1]
+			tint.a = 0.0 if kind == "ivy" else 1.0        # (what climbs a wall doesn't lie down when you pass)
+			mm.set_instance_custom_data(i, tint)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
 		mmi.material_override = material()
@@ -97,6 +99,7 @@ static func material() -> ShaderMaterial:
 	if _mat == null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = SHADER
+		preload("res://scripts/plants/plant_wake.gd").join(_mat)
 	return _mat
 
 

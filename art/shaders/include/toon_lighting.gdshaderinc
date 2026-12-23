@@ -45,6 +45,9 @@ varying float v_paint;
 #ifdef TOON_GLOSS   // the surface says how shiny it is, pixel by pixel
 varying float v_gloss;
 #endif
+#ifdef TOON_SHEEN   // with TOON_GLOSS: how small the highlight is, 8 leather .. 90 wet or polished
+varying float v_tight;
+#endif
 
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
@@ -76,10 +79,15 @@ void light() {
 	vec3 spec = vec3(0.0);
 	if (specular_strength > 0.0) {
 		vec3 h = normalize(LIGHT + VIEW);
+#ifdef TOON_SHEEN   // a sheen with a small bright heart: cut hard all round it reads as spilt white paint
+		float s = pow(max(dot(NORMAL, h), 0.0), v_tight);
+		s = (0.45 * s + 0.55 * smoothstep(0.55, 0.95, s)) * v_gloss;
+#else
 		float s = pow(max(dot(NORMAL, h), 0.0), specular_glossiness);
 		s = smoothstep(0.5 - specular_softness, 0.5 + specular_softness, s);
 #ifdef TOON_GLOSS
 		s *= v_gloss;
+#endif
 #endif
 		spec += vec3(s * specular_strength * amount);
 	}

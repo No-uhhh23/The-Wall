@@ -159,6 +159,8 @@ static func _today() -> int:
 
 
 func _restore_opened() -> void:
+	if not is_inside_tree():   # called a moment late: the land beyond was already left
+		return
 	var seen = SaveGame.extra.get("loot_caches")
 	if seen is Dictionary and int(seen.get(save_key(), -1)) == _today():
 		opened = true

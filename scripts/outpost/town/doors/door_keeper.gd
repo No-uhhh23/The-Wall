@@ -45,7 +45,7 @@ static func at_hand() -> Node3D:
 
 static func words() -> String:
 	var d := at_hand()
-	return "" if d == null else ("Close the door" if d.is_open else "Open the door")
+	return "" if d == null else "Try the door" if d.barred() and not d.is_open else ("Close the door" if d.is_open else "Open the door")
 
 
 static func use() -> void:
@@ -55,6 +55,8 @@ static func use() -> void:
 	if d.is_open:
 		d.opened_by_player = true
 		d.close()
+	elif d.barred():
+		d.refuse()
 	else:
 		d.open(_it._player.global_position, true)
 
@@ -168,6 +170,9 @@ func _shoulder(delta: float) -> void:
 				_lean += delta
 				if _lean > 0.22:
 					_lean = 0.0
+					if d.barred():
+						d.refuse()
+						return
 					d.open(_player.global_position, true)
 				return
 	_lean = 0.0

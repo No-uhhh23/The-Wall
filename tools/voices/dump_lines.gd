@@ -78,6 +78,10 @@ func _initialize() -> void:
 		for l: String in shop.get("woken", OutpostMerchants.WOKEN):
 			_add_line([PeopleVoice.bank_voice(shop.keeper)], l)
 
+	# Whoever's house you walk into.
+	for l: Array in (load("res://scripts/outpost/householders_lines.gd") as Script).call("spoken"):
+		_add_line([PeopleVoice.bank_voice(l[0])], l[1])
+
 	# What Dorran, Maren, Hask and Odric say in Lily's romances. Those are whole
 	# lines, recorded by lily_shop.py; they are listed here so --prune keeps them.
 	for l: Array in (load("res://scripts/romance/romance.gd") as Script).call("spoken"):

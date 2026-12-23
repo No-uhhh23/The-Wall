@@ -23,11 +23,8 @@ func _ready() -> void:
 	_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_panel.anchor_left = 1.0
 	_panel.anchor_right = 1.0
-	_panel.anchor_top = 0.5
-	_panel.anchor_bottom = 0.5
 	_panel.offset_left = -330
 	_panel.offset_right = -24
-	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_panel.modulate.a = 0.0
 	root.add_child(_panel)
 	_panel.add_child(_build())
@@ -115,6 +112,9 @@ func _show() -> void:
 		return
 	UiSfx.play("open", 0.9)
 	Minimap.veil(get_tree(), true)   # the quest trackers sit where this card opens
+	# Under the minimap, unless a long tally needs the room.
+	var room := _panel.get_viewport_rect().size
+	_panel.position.y = maxf(minf(Minimap.bottom(room.x), room.y - _panel.size.y - 24.0), 20.0)
 	var tw := create_tween()
 	_panel.position.x += 40.0
 	tw.set_parallel(true)

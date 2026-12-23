@@ -14,6 +14,8 @@ const SHAPES := {"field": 4, "flat": 3, "cope": 3, "round": 3}
 var rng := RandomNumberGenerator.new()
 var ground: Callable         # (x, z) -> height, in the parent's space
 var _list := {}              # kind -> [[Transform3D, Color], ...]
+var _line := PackedVector2Array()       # the stretch being laid, and how far along it each point is
+var _far := PackedFloat32Array()
 
 
 func _init(p_ground: Callable) -> void:
@@ -23,9 +25,17 @@ func _init(p_ground: Callable) -> void:
 
 ## A straight stretch from a to b (x, z).
 func run(tm: TownMesh, a: Vector2, b: Vector2) -> void:
-	var long := a.distance_to(b)
-	var dir := (b - a) / long
-	var turn := Basis(Vector3.UP, atan2(-dir.y, dir.x))      # +X along the wall
+	run_along(tm, PackedVector2Array([a, b]))
+
+
+## A stretch along a line of points (x, z), close enough together that it reads as a curve.
+func run_along(tm: TownMesh, line: PackedVector2Array) -> void:
+	_line = line
+	_far = PackedFloat32Array([0.0])
+	for i in line.size() - 1:
+		_far.append(_far[i] + line[i].distance_to(line[i + 1]))
+	var a := line[0]
+	var long := _far[-1]
 	for face: float in [-1.0, 1.0]:
 		var y := -0.07
 		var course := 0
@@ -38,7 +48,7 @@ func run(tm: TownMesh, a: Vector2, b: Vector2) -> void:
 				x += l
 				if y + ch * 0.6 > HIGH + sin(mx * 0.8 + a.x) * 0.05 or (course > 1 and rng.randf() < 0.02):
 					continue
-				_stone("field" if rng.randf() < 0.65 else "flat", a, dir, turn, mx, y + ch * 0.5, face * (0.185 - y * 0.06) + rng.randf_range(-0.025, 0.025),
+				_stone("field" if rng.randf() < 0.65 else "flat", mx, y + ch * 0.5, face * (0.185 - y * 0.06) + rng.randf_range(-0.025, 0.025),
 					Vector3(l * 1.07, ch * rng.randf_range(1.02, 1.2), rng.randf_range(0.26, 0.34)),
 					Vector3(rng.randfn(0, 2.5), rng.randfn(0, 3.5), rng.randfn(0, 2.4)), 0.42 - y * 0.25 + rng.randf_range(-0.14, 0.14), clampf(0.9 - y * 0.7, 0.2, 1.0))
 			y += ch * 0.95
@@ -48,16 +58,29 @@ func run(tm: TownMesh, a: Vector2, b: Vector2) -> void:
 		var w := rng.randf_range(0.13, 0.23)
 		if rng.randf() > 0.03:
 			var h := rng.randf_range(0.2, 0.3)
-			_stone("cope", a, dir, turn, x + w * 0.5, HIGH + h * 0.3, rng.randf_range(-0.02, 0.02), Vector3(w * 1.12, h, rng.randf_range(0.36, 0.46)),
+			_stone("cope", x + w * 0.5, HIGH + h * 0.3, rng.randf_range(-0.02, 0.02), Vector3(w * 1.12, h, rng.randf_range(0.36, 0.46)),
 				Vector3(rng.randfn(0, 4.0), rng.randfn(0, 5.0), -12.0 + rng.randfn(0, 6.0)), 0.34 + rng.randf_range(-0.2, 0.25), 0.1)
 		x += w
-	# what you bump into: a box every couple of metres, down the slope
-	var n := maxi(1, int(ceil(long / 2.0)))
-	for i in n:
-		var m := a + dir * long * (i + 0.5) / n
-		var s := BoxShape3D.new()
-		s.size = Vector3(long / n + 0.05, 1.3, 0.5)
-		tm.add_shape(s, Transform3D(turn, Vector3(m.x, float(ground.call(m.x, m.y)) + 0.3, m.y)))
+	# what you bump into: a box every couple of metres, down the slope and round the bends
+	for k in line.size() - 1:
+		var part := line[k].distance_to(line[k + 1])
+		var n := maxi(1, int(ceil(part / 2.0)))
+		for i in n:
+			var m := line[k].lerp(line[k + 1], (i + 0.5) / n)
+			var s := BoxShape3D.new()
+			s.size = Vector3(part / n + 0.05, 1.3, 0.5)
+			tm.add_shape(s, Transform3D(_turn(line[k + 1] - line[k]), Vector3(m.x, float(ground.call(m.x, m.y)) + 0.3, m.y)))
+
+
+static func _turn(dir: Vector2) -> Basis:
+	return Basis(Vector3.UP, atan2(-dir.y, dir.x))      # +X along the wall
+
+
+## The spot `along` metres down the line, and which way the wall runs there.
+func _spot(along: float) -> Array:
+	var i := clampi(_far.bsearch(along) - 1, 0, _line.size() - 2)
+	var dir := (_line[i + 1] - _line[i]).normalized()
+	return [_line[i] + dir * (along - _far[i]), dir]
 
 
 ## Two stone posts and a plank wicket standing open into the garden.
@@ -92,8 +115,10 @@ func gate(tm: TownMesh, mid: Vector2, half: float) -> void:
 	tm.pop()
 
 
-func _stone(kind: String, a: Vector2, dir: Vector2, turn: Basis, along: float, y: float, side: float, size: Vector3, rot_deg: Vector3, moss: float, deep: float) -> void:
-	var p := a + dir * along
+func _stone(kind: String, along: float, y: float, side: float, size: Vector3, rot_deg: Vector3, moss: float, deep: float) -> void:
+	var spot := _spot(along)
+	var p: Vector2 = spot[0]
+	var turn := _turn(spot[1])
 	var at := Vector3(p.x, float(ground.call(p.x, p.y)) + y, p.y) + turn.z * side
 	var b := turn * Basis.from_euler(rot_deg * (PI / 180.0))
 	var face := rng.randi() % 4          # the same shape shows another face
@@ -105,20 +130,46 @@ func _stone(kind: String, a: Vector2, dir: Vector2, turn: Basis, along: float, y
 	_list[kind].append([Transform3D(b, at), Color(rng.randf(), clampf(moss, 0.0, 1.0), deep, 0.0)])
 
 
-func commit(parent: Node3D, mid: Vector3) -> void:
+## parts: rectangles (x, z) the stones are sorted into, each drawn on its own from its
+## own middle; what lies in none of them goes to the last. `near`: every stone's true shape
+## out to here from a part's middle.
+func commit(parent: Node3D, parts: Array[Rect2], near := NEAR) -> void:
 	var root := Node3D.new()
 	root.name = "GardenWall"
 	parent.add_child(root)
+	for p in parts.size():
+		var here := {}
+		for kind: String in _list:
+			here[kind] = []
+		for kind: String in _list:
+			for e: Array in _list[kind]:
+				var o := (e[0] as Transform3D).origin
+				var home := parts.size() - 1
+				for q in parts.size():
+					if parts[q].has_point(Vector2(o.x, o.z)):
+						home = q
+						break
+				if home == p:
+					here[kind].append(e)
+		var box := AABB()
+		for kind: String in here:
+			for e: Array in here[kind]:
+				var o := (e[0] as Transform3D).origin
+				box = box.expand(o) if box != AABB() else AABB(o, Vector3.ONE * 0.01)
+		_part(root, here, box.get_center(), near)
+
+
+func _part(root: Node3D, stones: Dictionary, mid: Vector3, near: float) -> void:
 	var all := []
-	for kind: String in _list:
-		var list: Array = _list[kind]
+	for kind: String in stones:
+		var list: Array = stones[kind]
 		var n: int = SHAPES[kind]
 		for i in n:
 			var part := []
 			for k in range(i, list.size(), n):
 				part.append(list[k])
-			_draw(root, part, Stones.mesh(kind, i, 0), mid, 0.0, NEAR)
-		_draw(root, list, Stones.mesh(kind, 0, 1), mid, NEAR, MID)
+			_draw(root, part, Stones.mesh(kind, i, 0), mid, 0.0, near)
+		_draw(root, list, Stones.mesh(kind, 0, 1), mid, near, MID)
 		var fit := Basis.from_scale((Stones.KINDS[kind][0] as Vector3) / (Stones.KINDS["field"][0] as Vector3))
 		for e: Array in list:
 			all.append([Transform3D((e[0] as Transform3D).basis * fit, (e[0] as Transform3D).origin), e[1]])
@@ -144,7 +195,7 @@ func _draw(root: Node3D, list: Array, mesh: Mesh, mid: Vector3, from: float, to:
 	mi.material_override = TownMats.get_mat("drystone")
 	mi.visibility_range_begin = from
 	mi.visibility_range_end = to
-	if from >= NEAR:      # (its soil and the near stones cast it up close)
+	if from > 0.0:      # (its soil and the near stones cast it up close)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 

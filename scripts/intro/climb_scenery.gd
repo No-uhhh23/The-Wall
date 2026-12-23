@@ -193,6 +193,8 @@ func _boulders() -> void:
 		# none may break through the turf up in the town, or sit in its falls
 		if y + s * 1.6 > t.arrival.y - 1.0 or absf(x - t.town_falls_x) < 8.0 + s * 1.5:
 			continue
+		if not (_clear(x - s * 1.5, y) and _clear(x + s * 1.5, y) and _clear(x, y + s * 1.3) and _clear(x, y - s * 1.5)):
+			continue   # none leaning into the road
 		var b := Basis(Vector3.UP, rng.randf() * TAU).rotated(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
 		b = b.scaled(Vector3(s * rng.randf_range(0.8, 1.5), s, s))
 		xf[placed % 6].append(Transform3D(b, p + n * s * 0.25 + Vector3(0, s * 0.2, 0)))
@@ -292,7 +294,7 @@ func _cliff_plants() -> void:
 		if n.y < 0.3:
 			continue
 		var p := _face_point(x, y) + Vector3(0, -0.2, -0.3)
-		if trees < 46 and rng.randf() < 0.35:
+		if trees < 46 and rng.randf() < 0.35 and _clear(x, y + 4.0) and _clear(x, y + 9.0) and _clear(x - 3.0, y + 3.0) and _clear(x + 3.0, y + 3.0):
 			var s := rng.randf_range(0.55, 1.2)
 			var b := Basis(Vector3.UP, rng.randf_range(-0.5, 0.5)).scaled(Vector3.ONE * s)
 			pine_xf[trees % 3].append(Transform3D(b, p))
@@ -303,11 +305,11 @@ func _cliff_plants() -> void:
 			var autumn := rng.randf() < 0.22
 			bush_col.append(Color(0.95, 0.55, 0.28) if autumn else Color(0.45, 0.62, 0.28).lerp(Color(0.32, 0.48, 0.26), rng.randf()))
 			bushes += 1
-	# A few pines by the camp and on the landings' outer corners.
+	# A few pines on the far side of the Warden, clear of the view from the camp.
 	var d0: float = t._legs[0]["dir"]
 	for k in 3:
-		var x := t.start_point.x - d0 * (9.0 + k * 2.6)
-		pine_xf[k % 3].append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(0.7, 1.0)), Vector3(x, t._y0 - 0.1, t.cliff_z + t.face_d(x, t._y0) + 0.6 + k * 0.4)))
+		var x := t.statue_x - d0 * (19.0 + k * 3.4)
+		pine_xf[k % 3].append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * rng.randf_range(0.7, 1.0)), Vector3(x, t._y0 - 3.0 - k * 1.5, t.cliff_z + t._rock_d(x, t._y0 - 3.0 - k * 1.5) - 0.2)))
 	var bark := ArtStyle.toon(Color(0.36, 0.26, 0.18), {"paint_strength": 0.22, "paint_scale": 1.4})
 	var needles := _foliage_mat(Color(0.20, 0.36, 0.24), Color(0.42, 0.58, 0.32), 9.0, 0.05)
 	for v in 3:
@@ -320,15 +322,17 @@ func _cliff_plants() -> void:
 func _tuft_mesh() -> Mesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 7:
-		var a := TAU * k / 7.0 + rng.randf_range(-0.3, 0.3)
-		var lean := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.12, 0.3)
-		var h := rng.randf_range(0.35, 0.6)
-		var side := Vector3(-sin(a), 0, cos(a)) * 0.05
-		var base := Vector3(cos(a), 0, sin(a)) * 0.06
-		st.add_vertex(base - side)
-		st.add_vertex(base + lean + Vector3(0, h, 0))
-		st.add_vertex(base + side)
+	for k in 13:
+		var a := TAU * k / 13.0 + rng.randf_range(-0.3, 0.3)
+		var out := Vector3(cos(a), 0, sin(a))
+		var h := rng.randf_range(0.28, 0.6)
+		var reach := rng.randf_range(0.08, 0.26)
+		var side := Vector3(-sin(a), 0, cos(a)) * rng.randf_range(0.013, 0.02)
+		var base := out * rng.randf_range(0.02, 0.10)
+		var knee := base + out * reach * 0.35 + Vector3(0, h * 0.62, 0)
+		var tip := base + out * reach + Vector3(0, h * rng.randf_range(0.85, 1.0), 0)
+		for v: Vector3 in [base - side, knee - side * 0.8, base + side, base + side, knee - side * 0.8, knee + side * 0.8, knee - side * 0.8, tip, knee + side * 0.8]:
+			st.add_vertex(v)
 	st.generate_normals()
 	return st.commit()
 
@@ -368,9 +372,9 @@ func _path_greenery() -> void:
 			var x: float = t.lane_x(i, s)
 			var y: float = t.lane_y(i, s)
 			var z: float = t.cliff_z + t.lane_inner_d(i, s) + rng.randf_range(0.15, 0.7)
-			if t.lane_extra(i, s) > 0.8:
+			if (i > 0 and s < 12.0) or not t.crossing_at(i, s).is_empty() or not t.crossing_at(i, s - 0.8).is_empty() or not t.crossing_at(i, s + 0.8).is_empty():
 				continue
-			var sc := rng.randf_range(0.7, 1.5)
+			var sc := rng.randf_range(0.45, 0.95)
 			tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(x, y, z)))
 			tuft_col.append(Color(0.45, 0.6, 0.28).lerp(Color(0.7, 0.72, 0.35), rng.randf()))
 			if rng.randf() < 0.3:
@@ -378,7 +382,7 @@ func _path_greenery() -> void:
 				flower_col.append(petals[rng.randi() % petals.size()])
 			# The odd tuft at the outer edge too, by the posts.
 			if rng.randf() < 0.25:
-				var zo: float = t.cliff_z + t.lane_inner_d(i, s) + t.lane_width + rng.randf_range(-0.2, 0.1)
+				var zo: float = t.cliff_z + t.lane_outer_d(i, s) - rng.randf_range(0.15, 0.4)
 				tufts.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * sc * 0.8), Vector3(x, y, zo)))
 				tuft_col.append(Color(0.5, 0.62, 0.3))
 	# Shelves on the cliff: grass and flower meadows in miniature.
@@ -403,7 +407,7 @@ func _path_greenery() -> void:
 		if rng.randf() < 0.35:
 			flowers.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * 1.6), p))
 			flower_col.append(petals[rng.randi() % petals.size()])
-	var grass := ArtStyle.foliage(Color.WHITE, Color(1.25, 1.2, 1.0), {"use_vertex_color": true, "tip_height": 0.5, "canopy_center": Vector3(0, -2.0, 0), "sphere_normals": 0.6, "wind_strength": 0.18})
+	var grass := ArtStyle.foliage(Color(0.8, 0.85, 0.75), Color(1.08, 1.05, 0.85), {"use_vertex_color": true, "tip_height": 0.5, "canopy_center": Vector3(0, -2.0, 0), "sphere_normals": 0.6, "wind_strength": 0.18})
 	_multimesh(_tuft_mesh(), tufts, grass, "Grass", tuft_col, false)
 	var fl := ArtStyle.toon(Color.WHITE, {"use_vertex_color": true, "paint_strength": 0.05})
 	_multimesh(_flower_mesh(), flowers, fl, "Flowers", flower_col, false)
@@ -475,129 +479,65 @@ func _waterfall(x: float, y_top: float, w0: float, w1: float) -> void:
 
 # --------------------------------------------------------------- the Warden
 
-## A colossal hooded figure carved into the cliff, both hands on the pommel
-## of a great sword planted at its feet. Moss on the shoulders and hood,
-## two faint lights where its eyes should be. The climb starts at its feet
-## and the switchbacks rise past its face.
+## A colossal cloaked keeper of the road, carved out of the cliff itself: hood,
+## old bearded face looking down at whoever comes up, both hands on a great
+## sword. Sculpted in tools/sculpt/monuments.py (warden, warden_head,
+## warden_arch; one unit = WARDEN_SIZE metres), wears the cliff's own bands.
+## The climb starts at its feet and the switchbacks rise past its face.
+const WARDEN_SIZE := 10.0
+const WARDEN_HEAD := Vector3(0, 3.76, 0.0)
+
 func _warden() -> void:
-	var sx: float = t.statue_x
-	var by: float = t.statue_base
-	var back: float = t.cliff_z + t.vista_d(sx, by + 24.0) - 1.0
-	var o := Vector3(sx, by, back + 5.5)   # statue origin, centre of its feet
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var face_out := Vector3(0, 0, 1)
-	# Plinth: stepped blocks.
-	_box(st, o + Vector3(0, -1.0, -1.0), Vector3(22, 6, 14))
-	_box(st, o + Vector3(0, 2.6, -1.5), Vector3(18, 1.4, 11))
-	# Robe: wide at the hem, folds running down, flattened front to back.
-	var hem := 2.8
-	var shoulder := 32.0
-	var rings := 18
-	var seg := 28
-	var prev := []
-	for r in rings + 1:
-		var f := float(r) / rings
-		var y := lerpf(hem, shoulder, f)
-		var rad := lerpf(7.2, 4.4, pow(f, 0.8))
-		var ring := []
-		for k in seg + 1:
-			var a := TAU * k / seg
-			var fold := 1.0 + sin(a * 9.0 + y * 0.04) * 0.06 * (1.0 - f * 0.6) + sin(a * 4.0 + 1.3) * 0.03
-			ring.append(o + Vector3(cos(a) * rad * fold, y, sin(a) * rad * fold * 0.62))
-		if r > 0:
-			for k in seg:
-				_q(st, prev[k], prev[k + 1], ring[k + 1], ring[k])
-		prev = ring
-	# Shoulders and cloak hump.
-	_blob(st, o + Vector3(0, shoulder + 0.5, -0.4), Vector3(6.0, 2.6, 3.4), 0.05, 12, 7)
-	# Hood.
-	var hc := o + Vector3(0, shoulder + 5.2, 0.4)
-	_blob(st, hc, Vector3(3.6, 4.4, 3.6), 0.04, 14, 9)
-	_blob(st, hc + Vector3(0, 2.6, -0.8), Vector3(2.2, 2.6, 2.4), 0.04, 10, 6)
-	# Arms from the shoulders down to the hands on the pommel.
-	var hands := o + Vector3(0, 23.0, 5.2)
-	for sgn in [-1.0, 1.0]:
-		var sh := o + Vector3(sgn * 5.2, shoulder - 0.5, 0.6)
-		var el := o + Vector3(sgn * 5.6, 26.0, 3.2)
-		_cone(st, sh, el, 1.7, 1.45, 10)
-		_cone(st, el, hands + Vector3(sgn * 1.1, 0.4, 0), 1.45, 1.2, 10)
-		_blob(st, el, Vector3(1.6, 1.6, 1.6), 0.03, 8, 5)
-		_blob(st, hands + Vector3(sgn * 1.0, 0.3, 0.2), Vector3(1.35, 1.6, 1.3), 0.06, 8, 5)
-	var mat := rock_material(false).duplicate() as ShaderMaterial
-	mat.set_shader_parameter("stone_a", Color(0.70, 0.62, 0.52))
-	mat.set_shader_parameter("stone_b", Color(0.62, 0.55, 0.47))
-	mat.set_shader_parameter("stone_c", Color(0.76, 0.70, 0.60))
-	mat.set_shader_parameter("stone_d", Color(0.56, 0.50, 0.44))
-	mat.set_shader_parameter("band_scale", 0.12)
-	mat.set_shader_parameter("streaks", 0.9)
-	mat.set_shader_parameter("moss_amount", 0.45)
-	_commit(st, mat, "Warden")
-	# The sword: pommel above the hands, guard below, blade into the plinth.
-	var sw := SurfaceTool.new()
-	sw.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var sc := o + Vector3(0, 0, 5.4)
-	_blob(sw, sc + Vector3(0, 26.6, 0), Vector3(1.1, 1.1, 1.1), 0.02, 10, 6)
-	_cone(sw, sc + Vector3(0, 20.6, 0), sc + Vector3(0, 25.8, 0), 0.6, 0.6, 8)
-	_box(sw, sc + Vector3(0, 20.2, 0), Vector3(8.0, 1.0, 1.3))
-	_box(sw, sc + Vector3(0, 19.4, 0), Vector3(2.4, 0.8, 1.0))
-	# Blade: tapering, with a central ridge.
-	var tip := sc + Vector3(0, 3.5, 0)
-	var top := sc + Vector3(0, 19.0, 0)
-	for sgn in [-1.0, 1.0]:
-		_q(sw, top + Vector3(sgn * 1.1, 0, 0), top + Vector3(0, 0, 0.35), tip + Vector3(0, 0, 0.3), tip + Vector3(sgn * 0.8, 0, 0))
-		_q(sw, top + Vector3(sgn * 1.1, 0, 0), tip + Vector3(sgn * 0.8, 0, 0), tip + Vector3(0, 0, -0.3), top + Vector3(0, 0, -0.35))
-	var swm := mat.duplicate() as ShaderMaterial
-	swm.set_shader_parameter("stone_a", Color(0.58, 0.60, 0.62))
-	swm.set_shader_parameter("stone_b", Color(0.52, 0.55, 0.58))
-	swm.set_shader_parameter("stone_c", Color(0.64, 0.66, 0.66))
-	swm.set_shader_parameter("stone_d", Color(0.48, 0.50, 0.52))
-	_commit(sw, swm, "WardenSword")
-	# The dark inside of the hood, and two embers for eyes.
-	var dark := SurfaceTool.new()
-	dark.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_blob(dark, hc + Vector3(0, -0.4, 2.6), Vector3(2.3, 2.9, 1.3), 0.02, 12, 7)
-	_commit(dark, ArtStyle.toon(Color(0.05, 0.05, 0.08), {"rim_strength": 0.0}), "WardenHood", false)
-	var eyes := SurfaceTool.new()
-	eyes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for sgn in [-1.0, 1.0]:
-		_blob(eyes, hc + Vector3(sgn * 0.85, 0.1, 3.75), Vector3(0.38, 0.22, 0.12), 0.0, 8, 5)
-	_commit(eyes, ArtStyle.glow(Color(1.0, 0.78, 0.42), 5.0), "WardenEyes", false)
-	var el := OmniLight3D.new()
-	el.position = hc + Vector3(0, 0, 4.5)
-	el.light_color = Color(1.0, 0.75, 0.4)
-	el.light_energy = 1.2
-	el.omni_range = 8.0
-	root.add_child(el)
+	# He has turned a little towards the camp, where people come up the road.
+	var at := Node3D.new()
+	at.name = "TheWarden"
+	at.position = Vector3(t.statue_x, t.statue_base, t.cliff_z + t.NICHE_FOOT)   # the plinth's foot
+	root.add_child(at)
+	at.rotation.y = 0.22 * t._legs[0]["dir"]
+	var o := Vector3.ZERO
+	var mat := rock_material(true).duplicate() as ShaderMaterial
+	mat.set_shader_parameter("color_is_openness", true)
+	mat.set_shader_parameter("streaks", 0.8)
+	mat.set_shader_parameter("moss_amount", 0.7)
+	for piece: Array in [["warden", Vector3.ZERO, 1.0], ["warden_head", WARDEN_HEAD, 0.41], ["warden_arch", Vector3.ZERO, 1.0]]:
+		var mi := MeshInstance3D.new()
+		mi.name = (piece[0] as String).to_pascal_case()
+		mi.mesh = load("res://models/beyond/%s.res" % piece[0])
+		mi.material_override = mat
+		# sculpts look along -Z; the Warden looks out over the drop, +Z
+		mi.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * WARDEN_SIZE * piece[2]), o + piece[1] * WARDEN_SIZE)
+		at.add_child(mi)
+		if piece[0] == "warden_arch":
+			mi.rotation.y = PI - at.rotation.y
 	# Braziers burning on the plinth's front corners.
 	for sgn in [-1.0, 1.0]:
-		var bp := o + Vector3(sgn * 8.5, 3.3, 4.2)
+		var bp := o + Vector3(sgn * 10.2, 2.7, 7.6)
 		var bst := SurfaceTool.new()
 		bst.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_cone(bst, bp, bp + Vector3(0, 1.4, 0), 0.35, 0.25, 8)
 		_cone(bst, bp + Vector3(0, 1.4, 0), bp + Vector3(0, 2.1, 0), 0.5, 1.0, 10)
-		_commit(bst, ArtStyle.toon(Color(0.22, 0.2, 0.2), {"specular_strength": 0.5}), "Brazier")
+		_commit(bst, ArtStyle.toon(Color(0.22, 0.2, 0.2), {"specular_strength": 0.5}), "Brazier").reparent(at, false)
 		var fire := SurfaceTool.new()
 		fire.begin(Mesh.PRIMITIVE_TRIANGLES)
 		_blob(fire, bp + Vector3(0, 2.4, 0), Vector3(0.7, 0.9, 0.7), 0.15, 8, 5)
-		_commit(fire, ArtStyle.glow(Color(1.0, 0.55, 0.2), 6.0), "BrazierFire", false)
-		root.add_child(TownFx.motes(bp + Vector3(0, 3.2, 0), 0.8, Color(1.0, 0.6, 0.25), 24))
+		_commit(fire, ArtStyle.glow(Color(1.0, 0.55, 0.2), 6.0), "BrazierFire", false).reparent(at, false)
+		at.add_child(TownFx.motes(bp + Vector3(0, 3.2, 0), 0.8, Color(1.0, 0.6, 0.25), 24))
 		var fl := OmniLight3D.new()
 		fl.position = bp + Vector3(0, 3.0, 0.5)
 		fl.light_color = Color(1.0, 0.6, 0.3)
 		fl.light_energy = 2.2
 		fl.omni_range = 16.0
-		root.add_child(fl)
+		at.add_child(fl)
 	var plinth := StaticBody3D.new()
 	plinth.name = "WardenPlinth"
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()
-	bs.size = Vector3(22, 6, 14)
+	bs.size = Vector3(24, 7, 15)
 	cs.shape = bs
-	cs.position = o + Vector3(0, -1.0, -1.0)
+	cs.position = o + Vector3(0, -0.7, 1.7)
 	plinth.add_child(cs)
-	root.add_child(plinth)
-	Carving.board(root, Transform3D(Basis(Vector3.RIGHT, -0.12), o + Vector3(0, 1.4, 5.9)), Vector3(6.4, 1.5, 0.4),
+	at.add_child(plinth)
+	Carving.board(at, Transform3D(Basis(Vector3.RIGHT, -0.12), o + Vector3(0, 0.3, 9.0)), Vector3(6.4, 1.5, 0.4),
 		"The Warden\nwho kept the road before the outpost", false, "slab", "stone_dark", 120.0)
 
 
@@ -762,4 +702,7 @@ func _clouds() -> void:
 		var x := mid + rng.randf_range(-150.0, 150.0)
 		var y: float = rng.randf_range(t._y0 + 8.0, t.arrival.y - 30.0)
 		var z := t.cliff_z + t._rock_d(x, y) + rng.randf_range(10.0, 30.0)
-		_mist_puff(Vector3(x, y, z), rng.randf_range(18.0, 34.0), rng.randf_range(0.25, 0.4))
+		var size := rng.randf_range(18.0, 34.0)
+		var thick := rng.randf_range(0.25, 0.4)
+		if absf(x - t.statue_x) > 32.0:   # flat puffs would cut through the Warden
+			_mist_puff(Vector3(x, y, z), size, thick)

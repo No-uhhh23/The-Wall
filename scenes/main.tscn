@@ -57,7 +57,7 @@ offset_left = 20.0
 offset_top = 16.0
 offset_right = 420.0
 offset_bottom = 50.0
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 21
 text = "OUTPOST - SAFE ZONE"
 
 [node name="MessageLabel" type="Label" parent="HUD"]

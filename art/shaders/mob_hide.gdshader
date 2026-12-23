@@ -37,6 +37,7 @@ uniform float flare : hint_range(0.0, 2.0) = 0.0;
 group_uniforms;
 
 #define TOON_GLOSS
+#define TOON_SHEEN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_obj;
@@ -50,13 +51,27 @@ void vertex() {
 }
 
 // x = height 0..1, y = darkening, z = gloss.
+// Fur lies in locks: each a drop that comes to a point, over the root of the
+// next, combed a little this way and that. Hairs are only lines inside a lock.
 vec3 fur(vec2 q) {
-	float clump = sn_noise(vec2(q.x * 0.30, q.y * 0.10));
-	float bend = (clump - 0.5) * 2.4;
-	float strand = sn_noise(vec2(q.x * 1.1 + bend, q.y * 0.13));
-	float fine = sn_noise(vec2(q.x * 2.7 + bend * 1.6, q.y * 0.21 + 9.0));
-	float h = clump * 0.45 + strand * 0.35 + fine * 0.2;
-	return vec3(h, mix(0.62, 1.16, smoothstep(0.25, 0.72, h)), 0.0);
+	float sway = sn_noise(q * vec2(0.10, 0.045)) - 0.5;
+	q.x += sway * 9.0 + sin(q.y * 0.21 + sway * 7.0) * 0.8;
+	vec2 g = q * vec2(0.36, 0.115);
+	float h = 0.0;
+	float id = 0.0;
+	for (int i = 0; i < 2; i++) {
+		vec2 c = g + vec2(0.5, 0.5) * float(i);
+		float col = floor(c.x);
+		c.y += sn_hash(vec2(col, 7.0 + float(i))) * 3.0;
+		float k = sn_hash(vec2(col, floor(c.y) + 31.0 * float(i)));
+		vec2 f = vec2(fract(c.x) - 0.5, fract(c.y));
+		float wide = mix(0.58, 0.05, f.y * f.y);              // pointed at the tip
+		float lock = smoothstep(wide, wide * 0.3, abs(f.x + (k - 0.5) * 0.3 * f.y)) * smoothstep(0.0, 0.22, f.y) * (1.12 - 0.8 * f.y);
+		if (lock > h) { h = lock; id = k; }
+	}
+	float hair = sn_noise(vec2(q.x * 2.6, q.y * 0.16));
+	h = h * 0.72 + hair * 0.28;
+	return vec3(h, mix(0.72, 1.08, smoothstep(0.12, 0.62, h)) * (0.92 + 0.16 * id), 0.05);
 }
 
 vec3 scales(vec2 q) {
@@ -80,8 +95,8 @@ vec3 chitin(vec2 q, vec3 p, vec3 n) {
 }
 
 // Rock breaks in plates: straight cracks between them, each lying a little
-// higher or lower, paler or darker than the next.
-vec3 stone(vec2 q, vec3 p, vec3 n) {
+// higher or lower, paler or darker than the next. x = way to the crack, y = which plate.
+vec2 plates(vec2 q) {
 	q = q * vec2(0.062, 0.085) + (vec2(sn_noise(q * 0.11), sn_noise(q * 0.11 + 31.0)) - 0.5) * 0.28;
 	vec2 cell = floor(q);
 	float d1 = 9.0;
@@ -96,7 +111,12 @@ vec3 stone(vec2 q, vec3 p, vec3 n) {
 			else if (d < d2) { d2 = d; }
 		}
 	}
-	float crack = (1.0 - smoothstep(0.015, 0.06, d2 - d1)) * step(0.35, sn_noise(q * 1.3 + 4.0));
+	return vec2(d2 - d1, id);
+}
+
+vec3 stone(vec2 q, vec2 pl, vec3 p, vec3 n) {
+	float id = pl.y;
+	float crack = (1.0 - smoothstep(0.015, 0.06, pl.x)) * smoothstep(0.30, 0.42, sn_noise(q * 0.09 + 4.0));
 	float grain = sn_triplanar(p * 34.0, n);
 	float pit = sn_triplanar(p * 15.0 + 3.0, n);
 	float h = id * 0.35 + grain * 0.3 + pit * 0.35 - crack * 0.5;
@@ -151,6 +171,8 @@ void fragment() {
 	q *= 62.0;
 	float dist = length(VERTEX);
 	float near = 1.0 - smoothstep(detail_end * 0.45, detail_end, dist);
+	bool rock = kind > 3.5 && kind < 4.5;
+	vec2 pl = (rock || mask > 0.03) && near > 0.01 ? plates(q) : vec2(1.0, 0.5);
 	vec3 s = vec3(0.5, 1.0, 0.0);
 	float depth = 0.004;
 	if (near < 0.01) { s = vec3(0.5, 0.94, 0.1); }      // too far to see any of it
@@ -158,18 +180,31 @@ void fragment() {
 	else if (kind < 1.5) { s = fur(q); depth = 0.016; }
 	else if (kind < 2.5) { s = scales(q); depth = 0.008; }
 	else if (kind < 3.5) { s = chitin(q, v_obj, an); depth = 0.007; }
-	else if (kind < 4.5) { s = stone(q, v_obj, an); depth = 0.013; }
+	else if (kind < 4.5) { s = stone(q, pl, v_obj, an); depth = 0.013; }
 	else if (kind < 5.5) { s = bark(q); depth = 0.016; }
 	else if (kind < 6.5) { s = horn(vec2(v_obj.x + v_obj.z, v_face.y * fineness) * 62.0); depth = 0.004; }
 	else if (kind < 7.5) { s = metal(v_obj, an); depth = 0.003; }
 	else if (kind < 8.5) { s = slime(v_obj, an); depth = 0.02; }
 
-	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.12);
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.085);
 	c = mix(c, vec3(0.075, 0.072, 0.07) + 0.10 * dot(c, vec3(0.3333)), ash);
 	c *= mix(1.0, s.y, 0.25 + 0.75 * near);
 	c *= mix(0.42, 1.0, v_face.x);
+	if (kind < 3.5 || kind > 7.5) {
+		// Nothing alive is one colour: warmer here, cooler there, paler where the sun
+		// has been at it, darker underneath, and the road on its feet.
+		float drift = sn_triplanar(v_obj * 2.3 + 5.0, an) - 0.5;
+		float lum = dot(c, vec3(0.3, 0.6, 0.1));
+		c *= vec3(1.0) + vec3(0.30, 0.04, -0.26) * drift;
+		c *= 1.0 + 0.34 * (sn_triplanar(v_obj * 5.5, an) - 0.5);
+		vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+		c *= mix(0.80, 1.08, smoothstep(-0.7, 0.7, up.y));
+		float road = v_face.y * (1.0 - smoothstep(0.0, 0.26, v_obj.y + drift * 0.16));
+		c = mix(c, vec3(0.115, 0.085, 0.058) * (0.55 + 0.9 * lum + 0.4 * s.x), road * 0.5 * (1.0 - ash));
+	}
 	v_paint = s.x;
-	v_gloss = s.z;
+	v_gloss = s.z * mix(0.35, 1.0, smoothstep(0.02, 0.30, dot(c, vec3(0.3, 0.6, 0.1))));      // black things glint less, or the glint is all one sees
+	v_tight = kind > 7.5 ? 70.0 : kind > 6.5 ? 46.0 : kind > 5.5 ? 26.0 : kind > 1.5 ? 18.0 : 9.0;
 	if (near > 0.01) {
 		// Bump from the height's own screen slope.
 		vec3 dpx = dFdx(VERTEX);
@@ -183,19 +218,21 @@ void fragment() {
 	}
 	vec3 emit = emission_color.rgb * emission_energy;
 	if (mask > 0.03) {
-		// Glowing cracks: thin, branching, breathing.
-		vec3 q = v_obj * 6.0;
-		float a = sn_triplanar(q, an) - 0.5;
-		float b = sn_triplanar(q * 1.9 + 7.3, an) - 0.5;
-		float line = min(abs(a), abs(b) * 1.6);
-		float width = mask * (0.012 + 0.012 * min(heat, 2.0));
-		float crack = 1.0 - smoothstep(width * 0.45, width, line);
-		float halo = (1.0 - smoothstep(width, width * 4.0, line)) * 0.18;
-		emit += crack_color.rgb * (crack * 1.7 + halo) * heat * (0.85 + 0.15 * sin(TIME * 2.4 + v_obj.y * 5.0)) * mask;
+		// Fire under the skin: it shows where the plates part, more in one place
+		// than the next, white hot in the depth and dull red at the lip.
+		float patch = smoothstep(0.50, 0.80, sn_triplanar(v_obj * 2.6 + 11.0, an) + 0.24 * (mask - 0.4));
+		float deep = 1.0 - v_face.x;
+		float width = 0.02 + 0.10 * mask * patch * patch;
+		float open = (1.0 - smoothstep(width * 0.2, width, pl.x)) * patch;
+		open = max(open, smoothstep(0.35, 0.9, deep) * patch * 0.8);
+		float breath = 0.82 + 0.18 * sin(TIME * 1.7 + v_obj.y * 4.0 + pl.y * 6.0);
+		vec3 hot = mix(crack_color.rgb * vec3(0.75, 0.30, 0.25), crack_color.rgb * 1.5 + vec3(0.12, 0.07, 0.0), open * open);
+		emit += hot * open * heat * breath * near * (0.5 + mask);
+		c *= 1.0 - 0.5 * open;
 	}
 	// A breath of light along the edge of dark hides. Lost in daylight; at night
 	// it is what tells a black hound from black grass.
-	emit += vec3(0.62, 0.78, 1.0) * 0.14 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * exp(-9.0 * dot(COLOR.rgb * base_color.rgb, vec3(0.3, 0.6, 0.1)));
+	emit += vec3(0.62, 0.78, 1.0) * mix(0.05, 0.14, night_amount) * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.2) * exp(-9.0 * max(dot(COLOR.rgb * base_color.rgb, vec3(0.3, 0.6, 0.1)), 0.0));
 	emit += moon_fill(c, dot(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
 	emit += flare_color.rgb * flare * 0.45 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 	ALBEDO = clamp(c, 0.0, 1.0);
