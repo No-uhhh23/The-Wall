@@ -336,6 +336,21 @@ func gate_at_player() -> StringName:
 	return &""
 
 
+## PROTOTYPE (KEEP_BEYOND=1): the land was kept from the last trip; only the
+## player is put at the new gate.
+func re_enter() -> void:
+	ready_to_play = false
+	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
+	spawn_name = BeyondTravel.take_spawn()
+	var m := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
+	if m and m.get_node_or_null("WayBack") == null:
+		await _make_way_back(m)
+	await _place_player(spawn_name)
+	player.process_mode = Node.PROCESS_MODE_INHERIT
+	ready_to_play = true
+	world_ready.emit()
+
+
 ## Fast travel between open gates, only while standing at one (map tab).
 func fast_travel(spawn: StringName) -> bool:
 	if gate_at_player() == &"" or not GateLocks.is_open(spawn):

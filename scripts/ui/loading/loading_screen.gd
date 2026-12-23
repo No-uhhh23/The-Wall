@@ -120,6 +120,9 @@ const PAINT_WAIT := 1.5    # seconds the old scene keeps going while the paintin
 ## Change scene through the loading screen (or directly if it isn't there).
 ## info: destination (String), spawn (StringName beyond spawn), region (tag),
 ## vignette (force one by file name, for previews and tests).
+static var _kept_land: Node = null   # PROTOTYPE (KEEP_BEYOND=1): the land beyond, between trips
+
+
 static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 	var l := tree.root.get_node_or_null(^"Loading")
 	if l != null and l.has_method("change_scene"):
@@ -354,10 +357,21 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		await tree.process_frame
 		await tree.process_frame
 	else:
-		await _take_down(old_scene)
-		var scene := packed.instantiate()
+		var keep := OS.get_environment("KEEP_BEYOND") == "1"
+		if keep and old_scene and old_scene.scene_file_path == BeyondTravel.BEYOND_SCENE:
+			old_scene.get_parent().remove_child(old_scene)   # PROTOTYPE: kept for the next trip
+			_kept_land = old_scene
+		else:
+			await _take_down(old_scene)
+		var again := keep and path == BeyondTravel.BEYOND_SCENE and is_instance_valid(_kept_land)
+		var scene: Node = _kept_land if again else packed.instantiate()
+		if again:
+			_kept_land = null
+			scene.process_mode = Node.PROCESS_MODE_INHERIT
 		await Pace.next("scene: instantiate")
 		tree.root.add_child(scene)
+		if again:
+			scene.call("re_enter")
 		if not "is_built" in scene and scene.get_parent() == tree.root:
 			tree.current_scene = scene   # the outpost says itself when it is fit to be seen
 		await Pace.rest("scene: add")
