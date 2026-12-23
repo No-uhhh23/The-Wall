@@ -16,6 +16,8 @@ const VIEWS := {      # camera, looking at (cave space: floor about 1.3)
 	"pool": [Vector3(3.0, 2.9, -392), Vector3(13, 3.0, -404)],
 	"up": [Vector3(-2, 2.6, -384), Vector3(5, 24, -400)],
 	"door0": [Vector3(3.5, 3.2, -330), Vector3(-10, 4, -339)],
+	"door2": [Vector3(-14, 3.4, -385), Vector3(-26, 4.0, -387)],
+	"door9": [Vector3(-31, 3.2, -504), Vector3(-35.4, 4.0, -514)],
 	"face1": [Vector3(15, 3.0, -391), Vector3(22, 3.2, -392)],
 	"back": [Vector3(2, 3.4, -388), Vector3(0, 7, -350)],
 	"floor": [Vector3(3, 3.0, -383), Vector3(-2, 1.0, -391)],
