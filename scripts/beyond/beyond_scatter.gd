@@ -151,7 +151,7 @@ func _plan_all(cells: int, first: int, last: int) -> Array:
 		lock.lock()
 		out[idx] = cell
 		lock.unlock()
-	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), -1, true, "scatter plan"))
+	WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, out.size(), Pace.crew(), true, "scatter plan"))
 	return out
 
 

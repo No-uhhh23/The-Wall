@@ -191,7 +191,9 @@ func _run() -> void:
 		SaveGame.intro_done = true
 		PlayerData.ensure_started()
 		await _hop("through a shaft, outpost to beyond", func() -> void: BeyondTravel.enter(self, &"verdant_gate"), "beyond.tscn", 4.0)
+		await _survey("beyond")
 		await _hop("beyond to outpost", func() -> void: BeyondTravel.return_to_outpost(self), "main.tscn", 4.0)
+		await _survey("outpost")
 		await _hop("again to beyond", func() -> void: BeyondTravel.enter(self, &"frostpeak_ledge"), "beyond.tscn", 4.0)
 		await _hop("death, home again", func() -> void:
 			Combat.health_of(current_scene.player).take_damage(1.0e9, null, {}), "main.tscn", 4.0)
@@ -201,3 +203,32 @@ func _run() -> void:
 
 func _start_title() -> void:
 	change_scene_to_file("res://scenes/ui/title_menu.tscn")
+
+func _survey(tag: String) -> void:
+	if not "--survey" in OS.get_cmdline_user_args():
+		return
+	await create_timer(6.0).timeout
+	var s := current_scene
+	print("SURVEY %s static mem %.0f MB, nodes %d, objects %d" % [tag, OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT)])
+	for top in ["Landmarks", "Structures", "Scatter", "Trails", "Town", "Outpost"]:
+		var r := s.find_child(top, false, false)
+		if r == null:
+			continue
+		var n := 0
+		var scripts := {}
+		var groups := {}
+		var conns := 0
+		var stack: Array = [r]
+		while not stack.is_empty():
+			var x: Node = stack.pop_back()
+			n += 1
+			stack.append_array(x.get_children())
+			if x.get_script():
+				var k := (x.get_script() as Script).resource_path.get_file()
+				scripts[k] = int(scripts.get(k, 0)) + 1
+			for g in x.get_groups():
+				if not String(g).begins_with("_"):
+					groups[g] = int(groups.get(g, 0)) + 1
+			for sig in x.get_signal_list():
+				conns += x.get_signal_connection_list(sig.name).size()
+		print("SURVEY %s/%s nodes %d conns %d\n   scripts %s\n   groups %s" % [tag, top, n, conns, scripts, groups])

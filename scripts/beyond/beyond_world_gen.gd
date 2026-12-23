@@ -20,6 +20,7 @@ extends RefCounted
 ## Everything is deterministic from SEED: change SEED for a new world.
 ## Bump VERSION whenever the formulas change so stale caches are ignored.
 
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 const VERSION := 15
 const SEED := 20261216
 const SIZE := 1025                       # samples per side (2^n + 1 for Jolt)
@@ -192,7 +193,7 @@ func _noise(offset: int, freq: float, octaves: int) -> FastNoiseLite:
 ## `passes` false leaves out the carved ways through (only for baking them).
 func generate(passes := true) -> void:
 	_rows.resize(ROWS)
-	var task := WorkerThreadPool.add_group_task(_generate_row, ROWS, -1, true, "beyond terrain")
+	var task := WorkerThreadPool.add_group_task(_generate_row, ROWS, Pace.crew(), true, "beyond terrain")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	heights = PackedFloat32Array()
 	ground = PackedByteArray()
@@ -320,7 +321,7 @@ func _carve_passes() -> void:
 				near[zi].append(v)
 	var src := heights
 	_rows.resize(ROWS)
-	var task := WorkerThreadPool.add_group_task(_carve_row.bind(src, near), ROWS, -1, true, "beyond passes")
+	var task := WorkerThreadPool.add_group_task(_carve_row.bind(src, near), ROWS, Pace.crew(), true, "beyond passes")
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var out := PackedFloat32Array()
 	for zi in ROWS:
@@ -431,7 +432,7 @@ func _break_row(zi: int, src: PackedFloat32Array) -> void:
 func _by_rows(job: Callable, what: String) -> void:
 	var src := heights
 	_rows.resize(ROWS)
-	var task := WorkerThreadPool.add_group_task(job.bind(src), ROWS, -1, true, what)
+	var task := WorkerThreadPool.add_group_task(job.bind(src), ROWS, Pace.crew(), true, what)
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	var out := PackedFloat32Array()
 	for row: PackedFloat32Array in _rows:
