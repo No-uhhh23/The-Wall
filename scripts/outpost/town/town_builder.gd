@@ -86,10 +86,12 @@ var stream_pts := PackedVector2Array()
 var buildings: Array = []   # results of TownBuilding.build
 var footprints: Array = []  # [center Vector2, half Vector2, yaw rad]
 var marker_nodes := {}
+var posts: Array = []        # what stands along the streets by itself, when built and not read from the cache: [kind, foot, height] (tests/posts_clear_test.gd)
 
 var _rng := RandomNumberGenerator.new()
 var _shaft_xs: Array = []
 var _stalls: Array = []     # every market stall: {at, yaw, n (away from the street), level, wares, title}
+var _fronts: Array = []     # like footprints: what houses have out in front, see _on_porch()
 var _nav: AStar3D           # streets as a graph, see route()
 
 
@@ -107,6 +109,7 @@ func build(shaft_xs: Array) -> void:
 	buildings.clear()
 	footprints.clear()
 	marker_nodes.clear()
+	posts.clear()
 	_stalls.clear()
 	_nav = null
 	var t0 := Time.get_ticks_msec()
@@ -114,6 +117,7 @@ func build(shaft_xs: Array) -> void:
 	_define_stream()
 	var specs := _building_specs()
 	_claim_footprints(specs)
+	_claim_fronts(specs)
 	_outgrow(specs)
 	_plan_stalls()
 	_map_ways(specs)
@@ -1061,6 +1065,7 @@ func _build_market() -> void:
 		var ga := _gy(pa.x, pa.y)
 		var gb := _gy(pb.x, pb.y)
 		TownProps.MarketStall.pole(tm, Vector3(pa.x, ga - 0.2, pa.y), Vector3(pa.x, ga + ya + 0.2, pa.y), 0.10, 0.06, _rng, "timber", 2.5)
+		posts.append(["string", Vector3(pa.x, ga, pa.y), ya, Vector3(pb.x, gb + ya, pb.y)])
 		TownProps.bunting(tm, Vector3(pa.x, ga + ya, pa.y), Vector3(pb.x, gb + ya, pb.y), _rng, 0.6)
 	await Pace.rest("town: bunting")
 	await tm.pottery.flush(self, "Market")
@@ -1098,9 +1103,30 @@ func _clear_roadside(road: String, s: float, off: float, r: float) -> Vector2:
 	for step: float in [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]:
 		var rp := road_point(road, s + step)
 		var p: Vector2 = rp.p + Vector2(-rp.dir.y, rp.dir.x) * off
-		if not _hits_footprint(p, r) and not in_street(p, 0.4):
+		if not _hits_footprint(p, r) and not in_street(p, 0.4) and not _on_porch(p, r):
 			return p
 	return Vector2.INF
+
+
+## How far a house's porch, washing lines and awnings reach out in front, over its whole width.
+const FRONT_DEEP := {"bunk_laundry": 2.1, "bunk_sod": 2.1, "baker": 1.4}
+
+
+## Is p under or among what a house has out in front? (No post may stand there; the street may run
+## closer than that, so it is not part of the footprints.)
+func _on_porch(p: Vector2, r: float) -> bool:
+	return _fronts.any(func(f: Array) -> bool:
+		var d := (p - (f[0] as Vector2)).rotated(f[2]).abs()
+		return d.x < (f[1] as Vector2).x + r and d.y < (f[1] as Vector2).y + r)
+
+
+func _claim_fronts(specs: Array) -> void:
+	_fronts.clear()
+	for s: Dictionary in specs:
+		var deep: float = FRONT_DEEP.get(s.get("trade_look", ""), 0.0)
+		if deep > 0.0:
+			var at: Vector3 = s.pos + Basis(Vector3.UP, deg_to_rad(s.yaw)) * Vector3(0, 0, (float(s.d) + deep) / 2.0)
+			_fronts.append([Vector2(at.x, at.z), Vector2(float(s.w) / 2.0, deep / 2.0), deg_to_rad(s.yaw)])
 
 
 func _hits_footprint(p: Vector2, r: float) -> bool:
@@ -1582,9 +1608,16 @@ func _build_lamps_and_lanterns() -> void:
 				rp = road_point(name, s + shift)
 				n = Vector2(-rp.dir.y, rp.dir.x) * side
 				p = rp.p + n * (w / 2 + 0.9)
-			if p != Vector2.INF and not in_street(p, 0.4) and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
+			for shift: float in [2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]:      # along the street, clear of a porch
+				if p == Vector2.INF or not _on_porch(p, 0.8):
+					break
+				rp = road_point(name, s + shift)
+				n = Vector2(-rp.dir.y, rp.dir.x) * side
+				p = rp.p + n * (w / 2 + 0.9)
+			if p != Vector2.INF and not in_street(p, 0.4) and not _on_porch(p, 0.8) and not _hits_footprint(p, 0.4 if near_stall(p, 6.0) else 1.0) and ground.is_flat(p.x, p.y):
 				var lp := TownProps.lamp_post(tm, Vector3(p.x, _gy(p.x, p.y), p.y), rad_to_deg(atan2(-n.x, -n.y)) + 90, _rng)
 				lights.append(lp)
+				posts.append(["lamp", Vector3(p.x, _gy(p.x, p.y), p.y), 3.8, lp])
 				await Pace.rest("town: lamp post")
 			s += spacing
 			side = -side
