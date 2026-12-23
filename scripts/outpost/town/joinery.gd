@@ -192,6 +192,7 @@ static func turned(tm: TownMesh, base: Vector3, profile: Array, sides: int, mat:
 	var widest := 0.0
 	for q: Vector2 in profile:
 		widest = maxf(widest, q.x)
+	sides = TownMesh.sides_for(widest, sides)
 	var w := widest * TAU / sides
 	var along := u0 + SOLID if TownMats.is_grain(mat) else u0
 	for k in n - 1:

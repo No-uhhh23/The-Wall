@@ -54,9 +54,9 @@ static func _field_stones(t: TownMesh, width: float, open_w: float, jamb: float,
 			for k in (2 if twice else 1):
 				var w := jamb * (0.52 if twice else 0.98)
 				var x := sx * (open_w * 0.5 + (jamb * (0.27 + 0.48 * k) if twice else jamb * 0.5))
-				t.blob(Vector3(x, y, 0.42), Vector3(w * 0.54, 0.082, 0.2 + r.randf_range(-0.015, 0.02)), _field(r), 12, 7)
+				t.blob(Vector3(x, y, 0.42), Vector3(w * 0.54, 0.082, 0.2 + r.randf_range(-0.015, 0.02)), _field(r), 9, 6)
 			for z: float in [0.12, 0.30]:
-				t.blob(Vector3(sx * (width * 0.5 - 0.09), y + r.randf_range(-0.01, 0.01), z), Vector3(0.115, 0.078, 0.105), _field(r), 9, 6)
+				t.blob(Vector3(sx * (width * 0.5 - 0.09), y + r.randf_range(-0.01, 0.01), z), Vector3(0.115, 0.078, 0.105), _field(r), 7, 5)
 	# the lintel: one long boulder, split
 	J.beam(t, Vector3(-width * 0.5 - 0.03, high + 0.14, 0.33), Vector3(width * 0.5 + 0.03, high + 0.14, 0.33), 0.62, 0.30, "slab_stone", 7, {"arris": 0.07, "rough": 0.022, "parts": 6, "bow": Vector3(0, 0.03, 0)})
 	for sx: float in [-1.0, 1.0]:
@@ -73,7 +73,7 @@ static func _field_stones(t: TownMesh, width: float, open_w: float, jamb: float,
 			var l := minf(r.randf_range(0.11, 0.42), w * 0.5 - x)
 			var c := Vector3(x + l * 0.5, y + r.randf_range(-0.02, 0.02), 0.21 + 0.10 * smoothstep(2.4, 1.6, y) + r.randf_range(-0.015, 0.02))
 			t.push(Transform3D(Basis(Vector3.BACK, r.randf_range(-0.16, 0.16)), c))
-			t.blob(Vector3.ZERO, Vector3(l * 0.54, tall * r.randf_range(0.92, 1.18), 0.135), _field(r), 10, 6)
+			t.blob(Vector3.ZERO, Vector3(l * 0.54, tall * r.randf_range(0.92, 1.18), 0.135), _field(r), 8, 5)
 			t.pop()
 			x += l
 		for sx: float in [-1.0, 1.0]:

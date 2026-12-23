@@ -44,7 +44,7 @@ static func _flat(tm: TownMesh, p: Vector3, rot: Vector3, squash: float) -> void
 ## stack.
 static func _coin(tm: TownMesh, at: Transform3D, mat: String) -> void:
 	J.stamp(tm, "coin/" + mat, at, 0, func(t: TownMesh) -> void:
-		J.turned(t, Vector3.ZERO, [Vector2(0, 0), Vector2(0.0205, 0), Vector2(0.0225, 0.0015), Vector2(0.0225, 0.0045), Vector2(0.0205, 0.006), Vector2(0.018, 0.0058), Vector2(0.0165, 0.0044), Vector2(0, 0.0044)], 9, mat)
+		J.turned(t, Vector3.ZERO, [Vector2(0.0205, 0), Vector2(0.0225, 0.003), Vector2(0.0205, 0.006), Vector2(0.0165, 0.0044), Vector2(0, 0.0044)], 8, mat)
 		# the head struck on it: a brow, a nose and a beard, no more
 		t.blob(Vector3(0.001, 0.0044, 0), Vector3(0.0085, 0.0022, 0.011), mat, 6, 2))
 
@@ -1107,7 +1107,7 @@ static func candle(tm: TownMesh, p: Vector3, h := 0.16, holder := true) -> void:
 			t.tube(_arc(Vector3(0.083, 0.02, 0), 0.02, 0.0, TAU, 12), _radii(13, 0.004, 0.004), "brass", 5))
 		p += Vector3(0, 0.05, 0)
 	J.stamp(tm, "candle", Transform3D(Basis(Vector3.UP, p.x * 9.0) * Basis.from_scale(Vector3(1, h / 0.16, 1)), p), 0, func(t: TownMesh) -> void:
-		J.sheet(t, 14, 6, "wax", Vector3.LEFT, Vector2(0.13, 0.16), func(u: float, v: float) -> Vector3:
+		J.sheet(t, 9, 6, "wax", Vector3.LEFT, Vector2(0.13, 0.16), func(u: float, v: float) -> Vector3:
 			var a := u * TAU
 			var row: Array = [[0.0, 0.0225], [0.05, 0.021], [0.1, 0.0205], [0.142, 0.021], [0.157, 0.0205], [0.153, 0.013], [0.147, 0.0]][roundi(v * 6.0)]
 			var dip := 0.010 * smoothstep(0.12, 0.155, row[0]) * maxf(cos(a - 0.6), 0.0)
@@ -1381,8 +1381,8 @@ static func round_shield(tm: TownMesh, p: Vector3, yaw: float, paint: String, r 
 				2: return (q.x > 0.0) == (q.y > 0.0)        # quarters
 				3: return absf(q.y - 0.055 * sin(q.x * 17.0)) < 0.075 or absf(q.y - 0.055 * sin(q.x * 17.0) - 0.17) < 0.028 or absf(q.y - 0.055 * sin(q.x * 17.0) + 0.17) < 0.028
 				_: return l > 0.62 and l < 0.78 or l < 0.56 * cos(PI / 5.0) / cos(fposmod(a - PI / 2 + PI / 5.0, TAU / 2.5) - PI / 5.0) * 0.8
-		const N := 48
-		const M := 11
+		const N := 40
+		const M := 9
 		for j in M:
 			for i in N:
 				var at := []

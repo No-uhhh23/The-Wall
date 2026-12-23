@@ -263,6 +263,9 @@ void fragment() {
 		float speck = texture(noise_tex, p.xz / 2.1).a;
 		drift *= mix(vec3(1.0), mix(vec3(1.16, 0.84, 0.66), vec3(1.18, 1.10, 0.74), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
+		// Last week's leaves are brown already; only the fresh ones burn.
+		float old_leaf = 0.30 + 0.34 * smoothstep(0.40, 0.62, nb.g * 0.6 + nm.b * 0.4);
+		g.albedo = mix(g.albedo, dot(g.albedo, vec3(0.299, 0.587, 0.114)) * vec3(1.16, 0.98, 0.72), wc.x * old_leaf);
 	}
 	// Saltmirror: a crust of polygons with raised white rims, and broad
 	// shallows where a finger of water makes the whole pan a mirror.
@@ -374,6 +377,9 @@ void fragment() {
 			r.height *= mix(1.0, 0.5 + big.height, cr * 0.6);
 		}
 		r.albedo *= 1.0 + ((st.g - 0.5) * 0.6 + (st.r - 0.5) * 0.5) * strata_strength;
+		// Between two regions the stone takes the dust of the ground it stands in:
+		// no pale slab of the next land's cliff lying in the sand.
+		r.albedo = mix(r.albedo, g.albedo * (0.55 + dot(r.albedo, vec3(0.299, 0.587, 0.114))), (1.0 - sure) * 0.65);
 		result = hblend(g, r, rockiness, edge);
 	}
 

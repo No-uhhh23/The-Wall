@@ -252,7 +252,7 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 			for sx: float in [-1.0, 1.0]:
 				var low := foot + (0.05 if sx > 0.0 else 0.0)
 				var at_v := 0.60 if sx > 0.0 else 0.66
-				J.cloth(t, 19, 9, cloth, weave, Vector2(0.95, top - low), func(u: float, v: float) -> Vector3:
+				J.cloth(t, 18, 7, cloth, weave, Vector2(0.95, top - low), func(u: float, v: float) -> Vector3:
 					var y := lerpf(top + 0.012, low, v)
 					var tie := exp(-pow((v - at_v) / 0.17, 2.0))
 					var wide := lerpf(0.36 + 0.05 * v, 0.11, tie)
@@ -281,14 +281,14 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 					t.tube(ring, [0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003, 0.003], "brass", 5)
 		2:      # one long one swept aside, a scalloped valance over it
 			_pole(t, reach, top, 0.17)
-			J.cloth(t, 34, 16, cloth, weave, Vector2(1.5, top - foot), func(u: float, v: float) -> Vector3:
+			J.cloth(t, 30, 8, cloth, weave, Vector2(1.5, top - foot), func(u: float, v: float) -> Vector3:
 				var tie := exp(-pow((v - 0.7) / 0.22, 2.0))
 				var wide := lerpf(ww + 0.42, 0.16, smoothstep(0.0, 0.7, v) * 0.75 + tie * 0.25)
 				if v > 0.7:
 					wide = lerpf(0.16, 0.34, smoothstep(0.7, 1.0, v))
 				var x := -reach + 0.06 + u * wide
 				return Vector3(x, lerpf(top, foot, v) - 0.10 * u * sin(v * PI), 0.175 + 0.018 * sin(u * 30.0 + v * 2.0) + 0.02 * sin(u * 11.0) * v))
-			J.cloth(t, 40, 5, "cloth_oat" if cloth != "cloth_oat" else "cloth_rust", 0, Vector2(1.7, 0.24), func(u: float, v: float) -> Vector3:
+			J.cloth(t, 36, 3, "cloth_oat" if cloth != "cloth_oat" else "cloth_rust", 0, Vector2(1.7, 0.24), func(u: float, v: float) -> Vector3:
 				var x := lerpf(-reach + 0.03, reach - 0.03, u)
 				var scallop := 0.17 + 0.055 * absf(sin(u * PI * 5.0))
 				return Vector3(x, top + 0.02 - v * scallop, 0.205 + 0.012 * sin(u * PI * 20.0) * (0.4 + v)), "b")
@@ -296,7 +296,7 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 		3:      # a blanket on nails, one corner hooked out of the way
 			for k in 5:
 				t.blob(Vector3(lerpf(-ww * 0.5 - 0.12, ww * 0.5 + 0.12, k / 4.0), top - 0.02 - 0.02 * (k % 2), 0.075), Vector3(0.012, 0.012, 0.012), "iron", 7, 4)
-			J.cloth(t, 26, 18, cloth, weave if weave != 0 else 4, Vector2(ww + 0.3, top - foot), func(u: float, v: float) -> Vector3:
+			J.cloth(t, 18, 12, cloth, weave if weave != 0 else 4, Vector2(ww + 0.3, top - foot), func(u: float, v: float) -> Vector3:
 				# the free corner is drawn up toward the left-hand nail
 				var x := lerpf(-ww * 0.5 - 0.14, ww * 0.5 + 0.14, u)
 				var y := lerpf(top - 0.01, foot + 0.05, v)

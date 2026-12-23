@@ -200,6 +200,20 @@ func box(c: Vector3, size: Vector3, mat: String, rot_deg: Vector3 = Vector3.ZERO
 		_shapes.append([s, xf * Transform3D(b, c), mat])
 
 
+## As many sides as something this thin can show: nobody counts the corners of
+## a coin or a curtain ring, and a room holds hundreds of them.
+static func sides_for(r: float, sides: int) -> int:
+	if r < 0.006:
+		return mini(sides, 4)
+	if r < 0.013:
+		return mini(sides, 5)
+	if r < 0.03:
+		return mini(sides, 8)
+	if r < 0.06:
+		return mini(sides, 11)
+	return sides
+
+
 ## Surface of revolution around local Y, starting at base.
 ## profile: Array of Vector2(radius, height). bend: sideways offset applied
 ## at the top, growing with (height fraction)^2 (droopy hats, crooked chimneys).
@@ -209,6 +223,10 @@ func lathe(base: Vector3, profile: Array, sides: int, mat: String, bend: Vector3
 		sides = ceili(sides * fine)
 		if rounded and profile.size() > 3:
 			profile = _round_off(profile)
+	var widest := 0.0
+	for q: Vector2 in profile:
+		widest = maxf(widest, q.x)
+	sides = sides_for(widest, sides)
 	var top_h: float = (profile[profile.size() - 1] as Vector2).y
 	var bottom_h: float = (profile[0] as Vector2).y
 	var span := maxf(top_h - bottom_h, 0.001)
@@ -302,6 +320,8 @@ func blob(c: Vector3, radii: Vector3, mat: String, sides: int = 8, rings: int = 
 	var prof := []
 	if fine > 1.0:
 		rings = ceili(rings * fine)
+	if maxf(radii.x, radii.y) < 0.03:
+		rings = mini(rings, 4)
 	for k in rings + 1:
 		var a := -PI / 2 + PI * float(k) / rings
 		prof.append(Vector2(cos(a) * radii.x, sin(a) * radii.y))
@@ -419,6 +439,7 @@ func tube(points: Array, radii: Array, mat: String, sides: int = 7) -> void:
 	var grain := TownMats.is_grain(mat) or mat.begins_with("boards")
 	if fine > 1.0:
 		sides = ceili(sides * fine)
+	sides = sides_for((radii.max() as float), sides)
 	var n := points.size()
 	var prev_ring: Array = []
 	var prev_v := 0.0
