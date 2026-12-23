@@ -223,7 +223,7 @@ static func frieze(tm: TownMesh, x0: float, x1: float, y: float, spec: Dictionar
 
 # ---------------------------------------------------------------- curtains
 
-const STUFFS := ["cloth_rust", "cloth_moss", "cloth_slate", "cloth_oat", "cloth_gold", "cloth_brown", "cloth_wine"]
+const STUFFS := ["fresh_orange", "fresh_green", "fresh_blue", "cloth_oat", "fresh_gold", "fresh_teal", "fresh_crimson"]
 
 ## One window's worth, in a frame whose +Z is the room and whose middle is the
 ## window's. style: 0 tied back, 1 short ones on rings, 2 one long one swept

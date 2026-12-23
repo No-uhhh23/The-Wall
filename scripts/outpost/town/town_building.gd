@@ -1433,6 +1433,7 @@ func _fit_rooms() -> void:
 		var r := hw - T
 		tm.cyl(Vector3(0, h1 + 0.2, 0), r, 0.12, "floor_dark", 18)
 		Fittings.ceiling(self, h1 + 0.2, r - 0.02, r - 0.02, Rect2())
+		Fittings.Colour.dress(self)
 		return
 	var hole := Rect2()
 	if up:
@@ -1451,6 +1452,7 @@ func _fit_rooms() -> void:
 			Fittings.railing(tm, e[0], e[1])
 	await Pace.rest("house: ceiling")
 	Fittings.windows(self)
+	Fittings.Colour.dress(self)
 	await Pace.rest("house: windows inside")
 
 
@@ -1760,8 +1762,14 @@ func _bunkhouse(room: Rect2) -> void:
 	var k := 0
 	while x < room.end.x - 0.6:
 		TownFurniture.bunk(tm, Vector3(x, y, room.position.y + 1.1), 0, cols[k % 3])
+		tm.push_at(Vector3(x, y, room.position.y + 1.1), 0)
+		Fittings.Colour.bunk_curtain(tm, k)
+		tm.pop()
 		if room.size.y > 6.5:
 			TownFurniture.bunk(tm, Vector3(x, y, room.end.y - 1.1), 180, cols[(k + 1) % 3])
+			tm.push_at(Vector3(x, y, room.end.y - 1.1), 180)
+			Fittings.Colour.bunk_curtain(tm, k + 3)
+			tm.pop()
 		TownFurniture.chest(tm, Vector3(x, y, room.position.y + 2.6), 0)
 		x += 1.6
 		k += 1
@@ -2011,6 +2019,9 @@ func _stable(room: Rect2) -> void:
 			J.plank(tm, Vector3(x, y + 0.17 + k * 0.215, pz), Vector3(0.045, 0.205, 2.3), "wood", 5 + k + int(x * 3.0), {"arris": 0.012})
 		J.plank(tm, Vector3(x, y + 1.42, pz), Vector3(0.12, 0.08, 2.4), "wood_dark", 12, {"arris": 0.024})
 		Fittings.newel(tm, Vector3(x, y, pz + 1.2), 1.55)
+		tm.push_at(Vector3(x, y + 1.465, pz + 0.35), 0)
+		Fittings.Colour.blanket(tm, roundi(x * 2.0) + 40)
+		tm.pop()
 		J.plank(tm, Vector3(x, y + 0.75, pz - 1.17), Vector3(0.1, 1.5, 0.1), "wood_dark", 14)
 		var s := BoxShape3D.new()
 		s.size = Vector3(0.12, 1.4, 2.4)
