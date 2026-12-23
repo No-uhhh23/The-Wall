@@ -4,6 +4,7 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --audio-driver Dummy --path . \
 ##     --script res://tests/climb_course_shots.gd -- --out=/tmp/climb --hour=12 --only=far,0.1,5.1
 ##   far          the whole climb from over the drop
+##   warden       the statue from the bottom camp, its face, and from below
 ##   L.K          leg L, crossing K, as the player sees it from the ledge before it
 ##   L.K.side     the same from out over the drop;  L.K.down  from its middle, looking down
 ##   L.K.back     looking back along it
@@ -114,6 +115,15 @@ func _run() -> void:
 			await _shot("far", Vector3(-118, -50, 185), Vector3(-112, -56, 50), 62.0)
 			await _shot("far_left", Vector3(-215, -75, 120), Vector3(-110, -55, 50), 60.0)
 			continue
+		if what == "warden":
+			var foot := Vector3(trail.statue_x, trail.statue_base, 0)
+			foot.z = trail.cliff_z + trail.NICHE_FOOT
+			var eye: Vector3 = trail.start_point + Vector3(0, 2.1, 0)
+			await _shot("warden_camp", eye, foot + Vector3(0, 22, 0), 75.0)
+			await _shot("warden_zoom", eye, foot + Vector3(0, 27, 0), 42.0)
+			await _shot("warden_face", foot + Vector3(7, 32, 26), foot + Vector3(0, 36, 0), 45.0)
+			await _shot("warden_all", foot + Vector3(-14, 20, 55), foot + Vector3(0, 22, 0), 55.0)
+			continue
 		var bits := what.split(".")
 		var i := int(bits[0])
 		var c: Dictionary = trail.crossings[i][int(bits[1])]
@@ -124,6 +134,8 @@ func _run() -> void:
 		match bits[2] if bits.size() > 2 else "":
 			"side":
 				await _shot(what, mid + Vector3(-way.x * 7.0, 3.5, 17.0), mid + Vector3(0, -1.0, 0))
+			"under":
+				await _shot(what, mid + Vector3(-way.x * 4.0, 6.0, 20.0), mid + Vector3(0, 14.0, 0))
 			"down":
 				await _shot(what, mid - way * 3.0 + Vector3(0.0, 2.6, -0.4), mid + way * 3.5 + Vector3(0, -5.0, 2.0))
 			"play":

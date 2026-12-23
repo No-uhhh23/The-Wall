@@ -2056,13 +2056,19 @@ New game flow: title, class select, then `GameFlow` loads `scenes/intro/intro.ts
   1 min headless; also checks you can't get up without jumping). Pictures:
   `tests/climb_course_shots.gd` (climb without the town, Vulkan, 1 min;
   `--only=4.1.play` films a player crossing).
+- Every pillar has a stake with a red rag (`ClimbCourse._stake`), because the tops lie
+  below the rim. In sculpts, a `Loft` that runs exactly sideways has no thickness
+  direction and grows a flat slab: give its rows a little slope.
 - Traps: a crossing right after a hairpin has the leg below beside it: no
   pillars there. Collision ends of a deck must follow the road (`at()` past the
   ends) or they make a lip that stops people.
 - `climb_scenery.gd` (`ClimbScenery`, built by ClimbTrail): boulders, cliff
   pines and bushes, grass and flowers along the path, the spring falls beside
   the trail (`falls_x`) and the lower town falls (x = +140), the Warden (a
-  48 m hooded statue in a niche past the bottom camp, `statue_x`), prayer
+  46 m colossus in a niche past the bottom camp, `statue_x`: sculpts `warden`,
+  `warden_head`, `warden_arch` in `tools/sculpt/monuments.py`, bake with
+  `bake_monuments.sh warden warden_head warden_arch`; keep the rock between him
+  and the camp low, `_rock_info`; pictures `--only=warden`), prayer
   flags on the hairpins, circling birds, a cloud sea below. Renders:
   `tests/climb_shots.gd -- <prefix>` (xvfb + lavapipe in the cloud, ~5 min).
 - `intro_director.gd`: climb (thought lines per leg, fall = back to the last

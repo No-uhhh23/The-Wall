@@ -23,6 +23,8 @@ var route: Array = []
 
 var _deck := PackedVector3Array()
 var _rock := PackedVector3Array()
+var _stakes := TimberBag.new()
+var _rags := SurfaceTool.new()
 var _bark := PackedVector3Array()
 var _walls := PackedVector3Array()
 var _rubble: Array = [[], [], []]
@@ -53,6 +55,8 @@ static func post_foot(trail: ClimbTrail, i: int, c: Dictionary, at_start: bool, 
 func build(trail: ClimbTrail) -> void:
 	t = trail
 	rng.seed = t.rock_seed + 301
+	_stakes.rng.seed = t.rock_seed + 77
+	_rags.begin(Mesh.PRIMITIVE_TRIANGLES)
 	root = Node3D.new()
 	root.name = "Course"
 	t.add_child(root)
@@ -105,6 +109,14 @@ func build(trail: ClimbTrail) -> void:
 		mmi.material_override = ClimbScenery.rock_material(false)
 		root.add_child(mmi)
 		await Pace.rest("climb: rubble")
+	_stakes.commit(root, "Stakes", 140.0)
+	_rags.generate_normals()
+	var rags := MeshInstance3D.new()
+	rags.name = "StakeRags"
+	rags.mesh = _rags.commit()
+	rags.material_override = ArtStyle.cloth(Color.WHITE, Color.WHITE, {"use_vertex_color": true, "trim_width": 0.0, "flutter": 0.14})
+	rags.visibility_range_end = 220.0
+	root.add_child(rags)
 	_collision()
 
 
@@ -241,7 +253,7 @@ func _span(i: int, c: Dictionary) -> void:
 		if c.has("mid"):
 			var stone: Vector3 = at.call(g[0] + g[1] * 0.5)
 			var r: float = 1.25
-			_stone(stone, r, i)
+			_stone(stone, r, 8.5)
 			var fwd := ((b - a) * Vector3(1, 0, 1)).normalized()
 			_way(stone, false, i, what)
 			_way(stone + fwd * (r - 0.3), true, i, what + " pillar")
@@ -376,18 +388,57 @@ func _stones(i: int, c: Dictionary) -> void:
 	for k in n:
 		var m := gap + r + k * (gap + 2.0 * r)
 		var p := a.lerp(b, m / length) + lat * (0.7 if (k + i) % 2 == 0 else -0.5)
-		_stone(p, r, i)
+		_stone(p, r)
+		_stake(p - lat * (r * 0.86), fwd, lat)
 		_way(p, false, i, what)
 		_way(p + fwd * (r - 0.3), true, i, what)
 		await Pace.rest("climb: pillar")
 	_way(b + fwd * 0.4, false, i, what)
 
 
+## Whoever climbed here before left a stake with a red rag on every pillar, on
+## the rock's side: the tops lie below the rim, and without it the road just
+## seems to end. Nothing to bump into.
+func _stake(foot: Vector3, fwd: Vector3, lat: Vector3) -> void:
+	var g := _stakes.rng
+	var top := foot + Vector3(0, g.randf_range(2.5, 2.9), 0) + fwd * g.randf_range(-0.2, 0.2) - lat * 0.12
+	_stakes.pole(foot - Vector3(0, 0.35, 0), top, 0.055, wood(g, 0.85))
+	var up := (top - foot).normalized()
+	var knot := top - up * 0.22
+	_stakes.lash(knot, up, 0.05, Color(0.62, 0.52, 0.36), 4)
+	# stones wedged round its foot
+	for k in 4:
+		var an := TAU * (k + g.randf() * 0.5) / 4.0
+		var s := g.randf_range(0.13, 0.22)
+		_rubble[k % 3].append(Transform3D(Basis(Vector3.UP, an * 3.0).scaled(Vector3(s, s, s)), foot + Vector3(cos(an) * 0.17, 0.05, sin(an) * 0.17)))
+	# two tails, torn to different lengths, blowing out over the drop
+	for tail in 2:
+		var red := Color(0.74, 0.17, 0.12) if tail == 0 else Color(0.83, 0.33, 0.13)
+		var away := (lat * 0.9 + fwd * (0.35 if tail == 0 else -0.25)).normalized()
+		var length := g.randf_range(1.15, 1.35) if tail == 0 else g.randf_range(0.7, 0.9)
+		var steps := 7
+		var rows: Array = []
+		for k in steps + 1:
+			var f := float(k) / steps
+			var c := knot - Vector3(0, tail * 0.05 + 0.42 * f * f * length, 0) + away * (0.05 + f * length) + fwd * sin(f * 7.0 + tail) * 0.07 * f
+			var wide := lerpf(0.10, 0.34, smoothstep(0.0, 0.3, f)) * (1.0 - 0.35 * f) * g.randf_range(0.9, 1.08)
+			rows.append([c + Vector3(0, wide, 0) * 0.55, c - Vector3(0, wide, 0) * 0.55 + away * g.randf_range(-0.04, 0.04), f])
+		for k in steps:
+			var a: Array = rows[k]
+			var b: Array = rows[k + 1]
+			_rags.set_color(red * (1.0 - 0.12 * float(k % 2)))
+			for v: Array in [[a[0], 0.0, a[2]], [b[0], 0.0, b[2]], [a[1], 1.0, a[2]], [a[1], 1.0, a[2]], [b[0], 0.0, b[2]], [b[1], 1.0, b[2]]]:
+				_rags.set_uv(Vector2(v[1], v[2]))
+				_rags.add_vertex(v[0])
+
+
 ## A pillar the road broke away from: flat worn top, leaning back into the cliff.
-func _stone(top: Vector3, r: float, _leg: int) -> void:
+## `deep` is how far down it meets the rock; a short one is a horn of rock
+## reaching out, so it does not hang over the leg below.
+func _stone(top: Vector3, r: float, deep := 17.0) -> void:
 	var rings := 20
 	var seg := 20
-	var deep := 17.0
+	var horn := deep < 12.0
 	var drift := rng.randf_range(-0.8, 0.8)
 	# its foot goes well into the cliff, also where a gully runs beside it
 	var foot_d := INF
@@ -399,11 +450,11 @@ func _stone(top: Vector3, r: float, _leg: int) -> void:
 	for k in rings:
 		var f := float(k) / (rings - 1)
 		var y := -deep * pow(f, 1.35)
-		var c := Vector3(top.x + drift * f, top.y + y, lerpf(top.z, foot_d, pow(f, 2.3)))
-		var rad := r * (1.0 + 0.10 * smoothstep(0.0, 0.05, f)) + 2.4 * pow(f, 1.3)
+		var c := Vector3(top.x + drift * f, top.y + y, lerpf(top.z, foot_d, pow(f, 1.25 if horn else 2.0)))
+		var rad := r * (1.0 + 0.10 * smoothstep(0.0, 0.05, f)) + (0.7 if horn else 2.0) * pow(f, 1.3)
 		# beds of harder and softer stone, some standing proud
 		rad += 0.0 if k == 0 else 0.22 * noise.get_noise_2d(y * 9.0, ph * 40.0) + (0.12 if (k * 7 + int(ph * 5.0)) % 5 < 2 else 0.0)
-		rad *= lerpf(1.0, 0.45, smoothstep(0.72, 1.0, f))
+		rad *= lerpf(1.0, 0.35, smoothstep(0.55, 1.0, f))
 		var row := PackedVector3Array()
 		for j in seg:
 			var an := TAU * j / seg
