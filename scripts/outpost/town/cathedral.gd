@@ -413,8 +413,8 @@ static func _roofs(b) -> void:
 	for v: float in [0.3, 0.52, 0.74]:
 		var p := Vector3(0.05, RIDGE - 0.14, 0) + slope * v
 		J.beam(tm, p + Vector3(0, 0, GAP.y - 2.9), p + Vector3(0, 0, GAP.y + (2.9 if v != 0.52 else -0.3)), 0.05, 0.09, "timber_old", int(v * 100.0))
-	_slope_of(tm, Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap, -1.0)
-	_slope_of(tm, Vector3(0.05, RIDGE - 0.08, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.08, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.08, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.08, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap)      # their upper side, where the slates have slid off them
+	_slope_of(tm, Vector3(0.05, RIDGE - 0.22, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.22, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.22, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.22, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap, -1.0)
+	_slope_of(tm, Vector3(0.05, RIDGE - 0.2, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.2, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.2, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.2, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap)      # their upper side, where the slates have slid off them
 	# what the gap lets you see, from the vault below or the hills above: the boards
 	# under the other slope, and the attic's walls
 	var far := slope * Vector3(-1, 1, 1)
@@ -819,7 +819,7 @@ static func inside(b) -> void:
 			_drum(tm, Vector3(s * DRUM_X, y, Z0 - BAY * k), k % 4, k > 0 and k < 5)
 		await Pace.rest("cathedral: drums")
 	for k in 5:
-		_vault(tm, 0.0, Z0 - BAY * k - BAY * 0.5, NAVE, BAY * 0.5, HIGH, RISE, 14, k == 2, k > 0 and k < 4)
+		_vault(tm, 0.0, Z0 - BAY * k - BAY * 0.5, NAVE, BAY * 0.5, HIGH, RISE, 14, k == 2, true)
 		for s: float in [-1.0, 1.0]:
 			_vault(tm, s * (NAVE_OUT + IN) * 0.5, Z0 - BAY * k - BAY * 0.5, (IN - NAVE_OUT) * 0.5, BAY * 0.5, SPRING, AISLE_RISE, 8, false)
 		await Pace.rest("cathedral: vault")

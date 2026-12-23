@@ -382,6 +382,8 @@ func _sculpt(tm: TownMesh, point: Callable, nu: int, nv: int, mat: String) -> vo
 			row.append(point.call(-PI + TAU * i / nu, v))
 		grid.append(row)
 	var nrm: Array = []
+	var turns := 0.0
+	var ends := {}      # points where the skin closes: no direction of their own
 	for j in nv + 1:
 		var row: Array = []
 		for i in nu + 1:
@@ -391,10 +393,17 @@ func _sculpt(tm: TownMesh, point: Callable, nu: int, nv: int, mat: String) -> vo
 			var p: Vector3 = grid[j][i]
 			if nn.length_squared() < 1e-9:
 				nn = p
-			if nn.dot(p) < 0.0:
-				nn = -nn
+				ends[Vector2i(j, i)] = true
+			else:
+				turns += nn.dot(p)
 			row.append(nn.normalized())
 		nrm.append(row)
+	# outward is the same way round everywhere, also in a hollow
+	if turns < 0.0:
+		for j in nv + 1:
+			for i in nu + 1:
+				if not ends.has(Vector2i(j, i)):
+					nrm[j][i] = -nrm[j][i]
 	for j in nv:
 		for i in nu:
 			var uv := []
