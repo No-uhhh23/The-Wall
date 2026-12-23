@@ -8,6 +8,9 @@ const Motions := preload("res://tests/cloth_motions.gd")
 const CLASSES := ["shadow", "life", "metal", "water", "dragon"]
 const SETS := ["wallwarden", "voidweave", "argent_bastion", "tidescale", "wyrmscale", "sunforged", "thornbark", "pilgrim",
 	"gravewatch", "listener", "tollkeeper", "stormcrag", "hollow_choir", "outrider", "traveler", "crowfoot", "bogiron", "hushweave", "wakeglass", "reefbound"]
+## Everyday clothes; the last three are cut for women only.
+const FOLK := ["folk", "folk_smith", "folk_vest", "folk_coat", "folk_greatcoat", "folk_robe", "folk_jacket", "folk_smock", "folk_brigandine",
+	"folk_gown", "folk_shawl", "folk_kirtle"]
 const DEEP := 0.012        # metres of limb through cloth that would show
 const MOST_BAD := 0.004    # share of samples allowed that deep
 
@@ -39,6 +42,9 @@ func _initialize() -> void:
 	for i in SETS.size():
 		for s in ["male", "female"]:
 			all.append("%s:%s:%s" % [SETS[i], CLASSES[i % 5], s])
+	for i in FOLK.size():
+		for s in (["male", "female"] if i < 9 else ["female"]):
+			all.append("%s:metal:%s" % [FOLK[i], s])
 	var w := Motions.world(root)
 	var cam := Camera3D.new()
 	w.add_child(cam)

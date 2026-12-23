@@ -133,7 +133,7 @@ def folk_robe(o):
     for sg, off in ((-1, .0100), (1, .0130)): o.chest.panel(o.T, [(sg * -22, .16, 1), (sg * -10, .50), (sg * 10, .76), (sg * 25, .95, 1), (sg * 56, .91), (sg * 76, .66), (sg * 82, .44), (sg * 70, .14, 1)], off=off, col=WOOL, tc=EDGE, tw=.012, tm=0, kind="cloth")
     o.chest.wrap(o.T, .14, .95, 70, 290, off=lambda a, v: .0095 + .5 * RUCK(a, v), nu=32, nv=22, col=WOOL, kind="cloth", edges="")
     with both(o.chest): o.chest.wrap(o.A, -.12, lambda a: 1.50 + .30 * point(a, 180, 120), off=lambda a, v: .0155 + .044 * ss(.6, 1.7, v) * (1.10 - .80 * np.cos(np.radians(a))) + .005 * np.sin(np.radians(a) * 5 + 2 * v) * ss(.3, 1.3, v), nu=36, nv=16, col=WOOL, tc=EDGE, tw=.014, tm=0, kind="cloth", back=True, inside="#5a5040", edges="b", bone=lambda P: (lambda t: {"shoulder_*": 1 - t, "elbow_*": t})(ss(.55, 1.05, ((np.abs(P) * [1, 0, 0] + P * [0, 1, 1] - o.H.sh) @ o.H.down) / o.H.d["upper"])))
-    o.coat(WOOL, length=.93, a0=6, flare=.15, folds=14, amp=.040, seed=251, nu=52, split=False, kind="cloth", tc=EDGE, tw=.012, tm=0, hem=lambda a: .97 + 0 * a)
+    o.coat(WOOL, length=.93, a0=14, flare=.162, folds=14, amp=.040, seed=251, nu=52, split=False, kind="cloth", tc=EDGE, tw=.012, tm=0, hem=lambda a: .97 + 0 * a)
     for v, t, c in ((.225, .010, "#6d6048"), (.185, -.012, "#5a4e3a")): o.chest.wrap(o.T, lambda a, v=v, t=t: v - .024 + t * np.sin(np.radians(a)), lambda a, v=v, t=t: v + .024 + t * np.sin(np.radians(a)), off=.024, nu=40, nv=3, col=c, kind="cloth", pat="twill")
     # the hood, empty, a soft bag between the shoulder blades
     o.chest.wrap(o.c.collar(low=.875, h=.070, lean=.80, back=.4, r0=.084, rz=.080), -.35, 1.0, 26, 334, off=lambda a, v: .008 + .005 * np.sin(np.radians(a) * 4 + v * 5), nu=36, nv=7, col=WOOL, kind="cloth", back=True, edges="s", bone={"chest": .95, "neck": .05})
@@ -191,7 +191,7 @@ def _strap(o, col="#4a3626", side=1, w=11, off=.031, buckle=BRASS):
 
 def _scarf(o, col, tails=(.20, .15), side=1, off=.0, pat="twill"):
     """Wool wound twice round the neck, the ends hanging as they fell."""
-    for k, (lo, h, le, r0) in enumerate(((.880, .050, .35, .086), (.915, .046, .20, .080))): o.chest.wrap(o.c.collar(low=lo, h=h, lean=le, r0=r0 + off, rz=r0 - .004 + off), -.35, 1.1, off=lambda a, v, k=k: .002 + .013 * np.sin(np.pi * np.clip((v + .35) / 1.45, 0, 1)) + .0040 * np.sin(v * 9 + 2.5 * np.sin(np.radians(a) + k)), nu=36, nv=10, col=col, kind="cloth", pat=pat, back=True, bone={"chest": .75 - .2 * k, "neck": .25 + .2 * k})
+    for k, (lo, h, le, r0) in enumerate(((.880, .052, .30, .083), (.918, .050, .10, .071))): o.chest.wrap(o.c.collar(low=lo, h=h, lean=le, r0=r0 + off, rz=r0 - .004 + off), -.35, 1.1, off=lambda a, v, k=k: .002 + .013 * np.sin(np.pi * np.clip((v + .35) / 1.45, 0, 1)) + .0040 * np.sin(v * 9 + 2.5 * np.sin(np.radians(a) + k)), nu=36, nv=10, col=col, kind="cloth", pat=pat, back=True, bone={"chest": .75 - .2 * k, "neck": .25 + .2 * k})
     q = o.T.at(side * 14, .88, .036)[0][0]
     for i, l in enumerate(tails): a = side * (12 + 11 * i); P = [o.T.at(a + side * 2 * j, .88 - l * j / 3. / o.T.mv, .032 + .004 * i + .004 * (j > 0))[0][0] for j in range(4)]; o.chest.blade([tuple(p) + (w, .0035) for p, w in zip(P, (.012, .021, .023, .022))], (side * .25, .1, 1), n=14, col=col, kind="cloth", pat=pat); [o.chest.tube([tuple(P[-1] + [x, 0, 0]) + (.0018,), tuple(P[-1] + [x * 1.1, -.022, .001]) + (.0014,)], 4, 3, col=col, kind="cloth") for x in np.linspace(-.018, .018, 6)]
 
@@ -244,21 +244,22 @@ def _medal(o, a, v, ribbon="#5a2a2a", col=BRASS, star=True, off=.026):
     o.chest.stud(c + n * .001, n, .0078 if not star else .0058, col=col)
 
 
-def _fur(o, seed, col, col2, rows=3, collar=True, arms=0, l0=.06):
+def _fur(o, seed, col, col2, rows=4, collar=True, arms=0, l0=.06):
     """A collar of fleece or fur in clumps; arms: rows running down on the shoulders."""
     r = np.random.default_rng(seed)
-    def tuft(surf, a, v, l, w, off, bone, down=1.): P, N = surf.at(np.full(4, a) + r.normal() * 6 * np.array([0, .3, .7, 1.]), v + down * l * np.array([0, .35, .75, 1.]) / surf.mv, lambda aa, vv: off + .016 * np.array([0, .7, .9, .5])); o.chest.blade([tuple(q) + (w * f, .006 * f + .001) for q, f in zip(P, (.5, 1., .8, .10))], N[1], n=6, soft=.4, col=col if r.random() > .35 else col2, col2=col2, kind="hair", bone=bone)
+    def tuft(surf, a, v, l, w, off, bone, down=1.): P, N = surf.at(np.full(4, a) + r.normal() * 6 * np.array([0, .3, .7, 1.]), v + down * l * np.array([0, .35, .75, 1.]) / surf.mv, lambda aa, vv: off + .016 * np.array([0, .7, .9, .5])); o.chest.blade([tuple(q) + (w * f, .004 * f + .0008) for q, f in zip(P, (.5, 1., .7, .06))], N[1] + r.normal(size=3) * .25, n=6, soft=.4, col=col if r.random() > .35 else col2, col2=col2, kind="hair", bone=bone)
     if collar:
         C = o.c.collar(low=.87, h=.07, lean=.95, back=.5, r0=.090, rz=.084)
+        o.chest.wrap(C, .0, 1.02, a0=20, a1=340, off=lambda a, v: .008 + .008 * np.sin(np.pi * np.clip(v, 0, 1)) + .002 * np.sin(a * .9) * np.sin(v * 19), nu=60, nv=9, col=col, kind="cloth", back=True, bone={"chest": .9, "neck": .1})
         for k in range(rows):
-            for i in range(24): tuft(C, 24 + 312 * (i + .5 * (k % 2)) / 23.5, .85 - .36 * k, l0 * (.8 + .4 * r.random()), .0135, .010 - .002 * k, {"chest": .9, "neck": .1}, -1.)
+            for i in range(46): tuft(C, 24 + 312 * (i + .5 * (k % 2)) / 45.5 + r.normal() * 1.5, .92 - .26 * k + r.normal() * .05, l0 * (.7 + .5 * r.random()), .0074, .010 - .0015 * k + .003 * r.random(), {"chest": .9, "neck": .1}, -1.)
     if arms:
         with both(o.chest):
             for k in range(arms):
                 for i in range(9): tuft(o.A, -112 + 224 * (i + .5 * (k % 2)) / 8.5 + r.normal() * 4, -.14 + .10 * k, l0 * 1.4 * (.8 + .4 * r.random()), .0165, .026 + .001 * (arms - k), SH)
 
 
-def _hat(o, col, band, brim=.075, crown=.022, droop=.012, wob=.010, kind="cloth", pat="none", v=.72, tall=0., seed=1):
+def _hat(o, col, band, brim=.075, crown=.022, droop=.012, wob=.010, kind="cloth", pat="none", v=.635, tall=0., seed=1):
     """A hat with a real crown and an uneven brim, sitting where ArmorBuilder.HATS cuts the hair."""
     r = np.random.default_rng(seed).random(3) * 6.28; f = lambda a, u: crown + .012 * ss(v + .10, v, u) + .003 * np.sin(np.radians(a) * 3 + r[0]) * ss(.99, .85, u) + tall * 0 * u; o.head.wrap(o.Hm, v, .985, off=f, nu=34, nv=9, col=col, kind=kind, pat=pat, edges="", back=True); o.close(o.Hm, .985, f, rise=-.004, col=col, kind=kind, pat=pat)
     B = Surf(lambda a, u: (lambda P, N: P + (N * [1, 0, 1] / (np.linalg.norm(N * [1, 0, 1], axis=1)[:, None] + 1e-9)) * (brim * u * (1 + .10 * np.sin(2 * a + r[1])))[:, None] + A([0, 1., 0]) * (-droop * np.abs(u) ** 1.4 + wob * u * np.sin(2 * a + r[2]) + .5 * wob * u * np.sin(3 * a))[:, None])(*o.Hm.at(np.degrees(a), np.full(np.shape(a), v), crown + .010)), lambda a, u: np.stack([np.sin(a) * .02, 0 * a + o.H.head + 1.0, np.cos(a) * .02], 1), .14, brim)
@@ -341,7 +342,7 @@ def who_ardan(o):
 
 def who_grenn(o):
     """The Butcher: a bear on his shoulders, its claws on a cord, and on the hip somebody else's scabbard."""
-    o.wear(1., .9); _fur(o, 41, "#4a3424", "#70583c", rows=3, arms=5, l0=.075); r = np.random.default_rng(3)
+    o.wear(1., .9); _fur(o, 41, "#4a3424", "#70583c", rows=4, arms=5, l0=.075); r = np.random.default_rng(3)
     for i in range(9): t = -1 + i / 4.; q, n = o.T.at(34 * t, .62 + .24 * abs(t) ** 1.6, .034); q, n = q[0], n[0]; o.chest.tube([tuple(q) + (.0052,), tuple(q + n * .008 - [0, .018, 0]) + (.0048,), tuple(q + n * .004 - [0, .042 + .008 * r.random(), 0]) + (.0006,)], 6, 8, col="#8a7c62", col2="#3a3026", kind="bone"); o.chest.stud(q, n, .0050, col="#5c3a28", kind="bone")
     o.chest.line(o.T, [(34 * t, .625 + .24 * abs(t) ** 1.6) for t in np.linspace(-1, 1, 13)], off=.032, r=.0022, n=30, col="#3a2a1c", kind="leather")
     q = o.hung(62, .14, .058); d = A([.16, -1, -.42]); d /= np.linalg.norm(d); o.chest.tube([tuple(q - d * .06) + (.015,), tuple(q - d * .056) + (.019,), tuple(q) + (.0165,), tuple(q + d * .40) + (.0125,), tuple(q + d * .44) + (.0140,), tuple(q + d * .47) + (.002,)], 8, 18, up=(1, 0, 0), flat=.45, col="#33405a", kind="leather", bone=HIP); [o.chest.tube([tuple(q + d * y) + (w,) for w, y in ((.019, y0), (.0195, y0 + .012), (.018, y0 + .024))], 8, 5, up=(1, 0, 0), flat=.5, col="#9a9486", kind="metal", bone=HIP) for y0 in (-.05, .10, .40)]
@@ -364,7 +365,7 @@ def who_juno(o):
 
 def who_bastian(o):
     """He walks out past the Wall for the lost: a fleece collar somebody made him, a bell so they hear him coming, rope, a light."""
-    o.wear(.9, .7); _fur(o, 51, "#8f8468", "#a89d82", rows=3, l0=.05); q, n = o.T.at(0, .74, .046); q = q[0]; o.chest.line(o.T, [(-22, .90), (-10, .80), (0, .76), (10, .80), (22, .90)], off=.040, r=.0026, n=18, col="#4a3323", kind="leather"); o.chest.tube([tuple(q + [0, y, 0]) + (w,) for y, w in ((.012, .001), (.010, .007), (-.004, .012), (-.018, .015), (-.026, .019), (-.024, .014))], 11, 12, up=(0, 0, 1), col=BRASS, kind="metal"); _coil(o, -70); o.lantern(o.hung(58, .02, .078), r=.022, h=.066, glow=.35); _strap(o, "#4a3626", side=-1)
+    o.wear(.9, .7); _fur(o, 51, "#7c725c", "#8d836b", rows=5, l0=.034); q, n = o.T.at(0, .74, .046); q = q[0]; o.chest.line(o.T, [(-22, .90), (-10, .80), (0, .76), (10, .80), (22, .90)], off=.040, r=.0026, n=18, col="#4a3323", kind="leather"); o.chest.tube([tuple(q + [0, y, 0]) + (w,) for y, w in ((.012, .001), (.010, .007), (-.004, .012), (-.018, .015), (-.026, .019), (-.024, .014))], 11, 12, up=(0, 0, 1), col=BRASS, kind="metal"); _coil(o, -70); o.lantern(o.hung(58, .02, .078), r=.022, h=.066, glow=.35); _strap(o, "#4a3626", side=-1)
 
 
 def who_cass(o):
@@ -438,7 +439,7 @@ def who_madge(o):
 def who_jory(o):
     """71, a trapper who knows every trail and likes none of them: a hat with last summer's flowers in the band, snares, two rabbit skins."""
     o.wear(1., .8); B = _hat(o, "#7d6d48", "#4a3a28", brim=.080, droop=.020, wob=.014, pat="feather", seed=5); r = np.random.default_rng(2)
-    for i in range(6): a = 60 + 13 * i; q, n = o.Hm.at(a, .79, .034); [_flower(o.head, q[0] + n[0] * .004, n[0] + A([0, .4, 0]), ["#8a5a44", "#8a7844", "#6d5a70"][i % 3], r=.010 + .003 * r.random()), _sprig(o.head, q[0], n[0] * .5 + A([r.normal() * .4, .8, -.3]), .045 + .02 * r.random(), "#6a6440", m=5)]
+    for i in range(6): a = 60 + 13 * i; q, n = o.Hm.at(a, .705, .034); [_flower(o.head, q[0] + n[0] * .004, n[0] + A([0, .4, 0]), ["#8a5a44", "#8a7844", "#6d5a70"][i % 3], r=.010 + .003 * r.random()), _sprig(o.head, q[0], n[0] * .5 + A([r.normal() * .4, .8, -.3]), .045 + .02 * r.random(), "#6a6440", m=5)]
     for a, c in ((60, "#7a6a54"), (74, "#8d8474")): q = o.hung(a, .13, .058); d = np.sin(np.radians(a)); o.chest.blade([tuple(q + [0, .01, 0]) + (.006, .004), tuple(q - [0, .04, 0]) + (.022, .009), tuple(q - [0, .12, .005]) + (.030, .010), tuple(q - [0, .19, .005]) + (.018, .006), tuple(q - [0, .235, .002]) + (.003, .002)], (d, 0, .4), soft=.4, n=12, col=c, col2="#5a4c3a", kind="hair", bone=HIP)
     for i in range(3): q = o.hung(-46 - 9 * i, .07, .056); o.chest.tube([tuple(q + [np.cos(t) * .026, np.sin(t) * .032, .004 * np.sin(2 * t) + .004 * i]) + (.0013,) for t in np.linspace(0, 6.283, 17)] + [tuple(q + [.02, .06, 0]) + (.0013,)], 4, 24, up=(0, 0, 1), col="#6d5a3c", kind="metal", bone=HIP)
     o.patch(o.chest, o.T, -48, .50, 11, .07, "#6d5a42", tilt=5, off=.027)
@@ -485,7 +486,7 @@ def who_vesper(o):
 
 def who_edda(o):
     """A marsh guide: oiled hat with an eel-skin band and a heron's feather, a reed creel on the back, waders' knots, a float on a line."""
-    o.wear(1., 1.); B = _hat(o, "#4a4434", "#2c3430", brim=.085, droop=.030, wob=.012, kind="leather", seed=8); q, n = o.Hm.at(74, .78, .036); q = q[0]; o.head.blade([tuple(q) + (.0016, .001), tuple(q + [.018, .070, -.050]) + (.0085, .0014), tuple(q + [.030, .120, -.115]) + (.006, .001), tuple(q + [.028, .135, -.165]) + (.0006, .0006)], (1, .2, 0), n=12, col="#5a646a", col2="#a59f90", kind="hair")
+    o.wear(1., 1.); B = _hat(o, "#4a4434", "#2c3430", brim=.085, droop=.030, wob=.012, kind="leather", seed=8); q, n = o.Hm.at(74, .70, .036); q = q[0]; o.head.blade([tuple(q) + (.0016, .001), tuple(q + [.018, .070, -.050]) + (.0085, .0014), tuple(q + [.030, .120, -.115]) + (.006, .001), tuple(q + [.028, .135, -.165]) + (.0006, .0006)], (1, .2, 0), n=12, col="#5a646a", col2="#a59f90", kind="hair")
     c0 = o.T.at(180, .52, .086)[0][0]; C2 = Surf(lambda a, v: np.stack([np.sin(a) * .105 * (1 - .12 * v), c0[1] + .115 - .24 * v, c0[2] + np.cos(a) * .062 * (1 - .10 * v)], 1), lambda a, v: np.stack([0 * a + c0[0], c0[1] + .115 - .24 * v, 0 * a + c0[2]], 1), .09, .24); o.chest.wrap(C2, 0, 1, off=lambda a, v: .0022 * np.sin(np.radians(a) * 22) * np.sign(np.sin(v * 44)), nu=88, nv=22, col="#75633e", col2="#54472c", kind="cloth", pat="feather", edges="bt", bone="chest", back=True)
     for v in (0., .5, 1.): o.chest.tube([tuple(C2.at(a, v, .003)[0][0]) + (.0052,) for a in range(-180, 181, 15)], 5, 40, col="#4a3a24", kind="cloth", bone="chest")
     L = C2.at(0, 0., 0)[0][0]; o.chest.blade([(-.092, c0[1] + .122, c0[2], .060, .006), (.092, c0[1] + .122, c0[2], .060, .006)], (0, 1, 0), n=6, col="#6a5836", kind="cloth", bone="chest"); [o.chest.tube([(x, c0[1] + .12, c0[2] + .01, .0036), (x * 1.3, c0[1] + .15, c0[2] - .02, .003), (x * 1.5, c0[1] + .19 + .02 * k, c0[2] - .03, .001)], 4, 8, col="#5a5f3a", kind="cloth", bone="chest") for k, x in enumerate((-.05, -.01, .035, .06))]
@@ -513,12 +514,12 @@ def who_anwen(o):
 def who_rusk(o):
     """He digs at night and says it is honest work: a spade across the back, a shuttered lamp, sacking at the neck, earth to the elbow."""
     o.wear(1., 1.); a, b = o.T.at(150, -.04, .075)[0][0], o.T.at(208, 1.10, .080)[0][0]; d = (b - a) / np.linalg.norm(b - a); u = np.cross(d, (0, 0, -1)); u /= np.linalg.norm(u); k = dict(bone="chest"); o.chest.tube([tuple(a) + (.011,), tuple(b) + (.011,)], 8, 6, col="#5f4a32", kind="bone", **k); o.chest.tube([tuple(b - u * .045) + (.009,), tuple(b + u * .045) + (.009,)], 7, 4, col="#6a5236", kind="bone", **k); o.chest.blade([tuple(a + d * .02) + (.020, .008), tuple(a - d * .02) + (.066, .007), tuple(a - d * .14) + (.062, .004), tuple(a - d * .20) + (.030, .002), tuple(a - d * .215) + (.004, .001)], (0, 0, -1), n=12, col="#57524a", col2="#3f2f20", kind="metal", **k); _strap(o, "#3a2a1c", side=1); _strap(o, "#3a2a1c", side=-1, off=.034, buckle=None)
-    _scarf(o, "#6d6048", (.10, .06), pat="none"); o.lantern(o.hung(-58, .02, .080), r=.024, h=.070, frame="#332f2a", light="#c89a4a", glow=.22)
+    _scarf(o, "#6d6048", (.10, .06), off=.010, pat="none"); o.lantern(o.hung(-58, .02, .080), r=.024, h=.070, frame="#332f2a", light="#c89a4a", glow=.22)
 
 
 def who_marta(o):
     """She is always in the middle of a sentence: a quill through the hair, a manuscript tied up with string, ink on the scarf."""
-    o.wear(.4, .1); q = A(o.hd(.074, .074, -.020)); o.head.blade([tuple(q + [-.040, -.060, .055]) + (.0014, .0014), tuple(q) + (.0020, .0014), tuple(q + [.014, .024, -.022]) + (.0085, .0014), tuple(q + [.030, .058, -.050]) + (.0095, .0012), tuple(q + [.040, .084, -.076]) + (.001, .0006)], (.7, .2, .5), n=14, col="#a59d8a", col2="#5a5650", kind="hair"); p, n, u = _satchel(o, -60, .03, "#573d2a"); _bottle(o, o.hung(40, .11, .050), r=.012, h=.038, col="#232c3c"); q = o.hung(62, .09, .074); y = np.radians(62); n = A([np.sin(y), 0, np.cos(y)]); w = A([np.cos(y), 0, -np.sin(y)]); r = np.random.default_rng(1)
+    o.wear(.4, .1); q = A(o.hd(.092, .012, .000)); o.head.blade([tuple(q + [-.016, -.014, .060]) + (.0014, .0014), tuple(q) + (.0020, .0014), tuple(q + [.006, .012, -.040]) + (.0085, .0014), tuple(q + [.010, .030, -.085]) + (.0095, .0012), tuple(q + [.012, .046, -.125]) + (.001, .0006)], (1, .1, 0), n=14, col="#a59d8a", col2="#5a5650", kind="hair"); p, n, u = _satchel(o, -60, .03, "#573d2a"); _bottle(o, o.hung(40, .11, .050), r=.012, h=.038, col="#232c3c"); q = o.hung(62, .09, .074); y = np.radians(62); n = A([np.sin(y), 0, np.cos(y)]); w = A([np.cos(y), 0, -np.sin(y)]); r = np.random.default_rng(1)
     for i in range(6): o.chest.blade([tuple(q + n * (.0048 * (i - 2.5)) + w * .004 * r.normal() - [0, .046 + .003 * r.random(), 0]) + (.034, .0020), tuple(q + n * (.0048 * (i - 2.5)) + w * .003 * r.normal() + [0, .046 + .003 * r.random(), 0]) + (.034, .0020)], n, n=3, col=["#a89a78", "#94876a"][i % 2], kind="cloth", bone=HIP)
     for h_ in (0,): o.chest.tube([tuple(q + n * np.cos(t) * .017 + w * np.sin(t) * .036) + (.0018,) for t in np.linspace(0, 6.283, 17)], 4, 20, up=(0, 1, 0), col="#6a2f28", kind="cloth", bone=HIP); o.chest.tube([tuple(q + n * np.cos(t) * .017 + A([0, 1, 0]) * np.sin(t) * .049) + (.0018,) for t in np.linspace(0, 6.283, 17)], 4, 20, up=tuple(w), col="#6a2f28", kind="cloth", bone=HIP)
     _scarf(o, "#37435a", (.20, .14), side=-1)

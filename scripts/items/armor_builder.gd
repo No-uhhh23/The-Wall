@@ -17,7 +17,7 @@ extends RefCounted
 const OPEN_HEADS := ["thornbark", "argent_bastion", "wakeglass", "sunforged", "tidescale",
 	"who_mordecai", "who_juno", "who_vesper", "who_marta"]
 ## Wide hats: the hair hangs out under the brim, which sits this far up the skull.
-const HATS := {"hushweave": 0.74, "reefbound": 0.72, "who_jory": 0.72, "who_edda": 0.72, "who_little_hob": 0.72}
+const HATS := {"hushweave": 0.74, "reefbound": 0.72, "who_jory": 0.635, "who_edda": 0.635, "who_little_hob": 0.71}
 ## Open hoods: some hair shows under the front edge.
 const HOODS := ["traveler", "outrider", "stormcrag", "wyrmscale",
 	"who_ottoline", "who_anwen", "who_brigid"]

@@ -307,8 +307,8 @@ def voidweave(o):
     o.chest.panel(o.T, [(-24, .20, 1), (-10, .50), (14, .78), (26, .95, 1), (56, .90), (76, .66), (80, .44), (70, .16, 1)], off=.0125, col=K, tc=M, tw=.0035, tm=0, kind="cloth"); o.chest.panel(o.T, [(26, .20, 1), (12, .50), (-12, .78), (-25, .95, 1), (-56, .90), (-76, .66), (-80, .44), (-70, .16, 1)], off=.0095, col=K, tc=M, tw=.0035, tm=0, kind="cloth")
     o.chest.wrap(o.T, .16, .94, 72, 288, off=.008, nu=26, nv=9, col=K, kind="cloth", edges="")
     for sg, off in ((1, .0165), (-1, .0135)): o.chest.panel(o.T, [(sg * -20, .24, 1), (sg * -7, .52), (sg * 16, .79), (sg * 28, .95, 1), (sg * 44, .93, 1), (sg * 30, .74), (sg * 8, .46), (sg * -8, .23, 1)], off=off, thick=.0022, col="#262338", tc="#9a94b4", tw=0, kind="satin", pat="stars")
-    o.coat(K, length=.88, a0=18, flare=.19, folds=13, amp=.044, seed=17, kind="cloth", tc=M, tw=.003, tm=0, lining="#262338", turn=.9, vent=.08, hem=lambda a: .90 + .10 * ss(20, 170, np.abs((np.asarray(a) + 180) % 360 - 180)))
-    S = o.c.drape(top=.20, length=.88, flare=.19, off=.012, folds=13, amp=.044, seed=17, vent=.08, open_=18, back=.35); F = Folds(13, 17); mid = np.degrees((F.e[1:] + F.e[:-1]) / 2)
+    o.coat(K, length=.88, a0=29, flare=.205, folds=13, amp=.032, seed=17, kind="cloth", tc=M, tw=.003, tm=0, lining="#262338", turn=.9, vent=.08, hem=lambda a: .90 + .10 * ss(20, 170, np.abs((np.asarray(a) + 180) % 360 - 180)))
+    S = o.c.drape(top=.20, length=.88, flare=.205, off=.012, folds=13, amp=.032, seed=17, vent=.08, open_=29, back=.35); F = Folds(13, 17); mid = np.degrees((F.e[1:] + F.e[:-1]) / 2)
     with both(o.chest, o.SK):                                                                       # and in the valleys: a few woven stars
         for e in np.degrees(F.e[1:7]):
             for k in range(7): v = .30 + .62 * r.random(); a = e + r.normal() * 1.6; q, n = S.at(a, v, .0030); (24 < a < 174) and v < .88 and o.chest.stud(q[0], n[0], .0016 + .0022 * r.random() ** 3, col="#cfc8f0", kind="glow", glow=.35, bone=o.SK)
