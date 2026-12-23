@@ -18,6 +18,8 @@ signal closed
 
 const WeaponUpgrade := preload("res://scripts/items/weapon_upgrade.gd")
 const ForgePanel := preload("res://scripts/ui/menus/forge_panel.gd")
+const Outfitting := preload("res://scripts/items/outfitting.gd")
+const OutfitPanel := preload("res://scripts/ui/menus/outfit_panel.gd")
 const InventoryTab := preload("res://scripts/ui/menus/tabs/inventory_tab.gd")
 const BACKDROP_SHADER := "res://scenes/ui/menus/menu_backdrop.gdshader"
 
@@ -37,6 +39,7 @@ var _gold_box: HBoxContainer
 var _wares: VBoxContainer
 var _pack: VBoxContainer
 var _detail: VBoxContainer
+var _detail_foot: VBoxContainer      # stays in sight under the detail, however long that is
 var _note: Label
 var _pack_caption: Label
 var _group := ButtonGroup.new()
@@ -107,7 +110,7 @@ func open(which: Dictionary) -> void:
 	shop = which
 	PlayerData.ensure_started()
 	_sel = {}
-	_forging = false
+	_forging = _has_work() and shop.get("sells", []).is_empty()      # nothing on the counter: straight to the work
 	_keeper.text = String(shop.get("keeper", "Merchant")).to_upper()
 	_title.text = shop.get("title", "")
 	_greeting.text = "\u201c%s\u201d" % shop.get("greeting", "") if shop.get("greeting", "") != "" else ""
@@ -144,7 +147,7 @@ func _input(event: InputEvent) -> void:
 	if k == KEY_ESCAPE or k == KEY_E or k == KEY_TAB:
 		close()
 		get_viewport().set_input_as_handled()
-	elif k == KEY_U and shop.get("forge", false):
+	elif k == KEY_U and _has_work():
 		_set_forging(not _forging)
 		get_viewport().set_input_as_handled()
 	elif k == KEY_ENTER or k == KEY_KP_ENTER or k == KEY_SPACE:
@@ -163,6 +166,29 @@ func _set_forging(on: bool) -> void:
 	_sel = {}
 	_refresh()
 	_focus_first()
+
+
+## Whether this keeper makes things to order: weapon upgrades, harnesses, packs.
+func _has_work() -> bool:
+	return shop.get("forge", false) or shop.has("outfits")
+
+
+func _sew() -> void:
+	var kind: String = shop.outfits
+	if int(_sel.index) != Outfitting.level(kind):
+		_say("That one is yours already." if int(_sel.index) < Outfitting.level(kind) else "First comes the %s." % Outfitting.next(kind).name, false)
+		UiSfx.play("deny")
+		return
+	var err := Outfitting.buy(kind)
+	if err != "":
+		_say(err, false)
+		UiSfx.play("deny")
+		return
+	ShopCatalog._after_trade()
+	_say("%s: %s." % [Outfitting.STEPS[kind][_sel.index].name, Outfitting.gives(kind, _sel.index)], true)
+	UiSfx.play("equip")
+	_pulse_gold()
+	_queue_refresh()
 
 
 func _forge() -> void:
@@ -192,6 +218,9 @@ func _act(whole_stack := false) -> void:
 		return
 	if _sel.side == "forge":
 		_forge()
+		return
+	if _sel.side == "outfit":
+		_sew()
 		return
 	if _sel.side == "locked":
 		_say(_unlock_text(int(_sel.index)), false)
@@ -265,6 +294,8 @@ func _side_ids(side: String) -> Array:
 			return ShopCatalog.buyback(shop).map(func(e): return StringName(e.id))
 		"pack":
 			return PlayerData.bag.map(func(e): return StringName(e.id))
+		"outfit":
+			return Outfitting.STEPS[shop.outfits].map(func(e): return e.id)
 		"forge":
 			return WeaponUpgrade.owned().map(func(e): return StringName(e.id))
 		"locked":
@@ -280,12 +311,16 @@ func _refresh() -> void:
 	_gold_box.add_child(UiTheme.gold_amount(PlayerData.gold, 22))
 
 	_clear(_wares)
-	var can_forge: bool = shop.get("forge", false)
+	var can_forge := _has_work()
+	_tabs.get_child(1).text = {"arms": "HARNESSES", "pack": "PACKS"}.get(shop.get("outfits", ""), "UPGRADE")
 	_tabs.visible = can_forge
 	_tab_hint.visible = can_forge
 	_wares_heading.visible = not can_forge
-	_tabs.get_child(1 if _forging else 0).set_pressed_no_signal(true)
-	if _forging:
+	for i in 2:
+		_tabs.get_child(i).set_pressed_no_signal((i == 1) == _forging)
+	if _forging and shop.has("outfits"):
+		_fill_outfits()
+	elif _forging:
 		_fill_forge()
 	else:
 		_fill_wares()
@@ -317,13 +352,26 @@ func _fill_forge() -> void:
 	for i in list.size():
 		var id: StringName = list[i].id
 		var level := WeaponUpgrade.level_of(id)
-		var tag := "in hand" if list[i].slot != "" else ""
+		var tag := ("ready" if list[i].has("set") else "in hand") if list[i].slot != "" else ""
 		if level >= WeaponUpgrade.MAX_LEVEL:
 			tag = "fully upgraded"
 		elif WeaponUpgrade.blocker(id) == "":
 			tag = "ready for +%d" % (level + 1)
 		var cost := int(WeaponUpgrade.needs(id).get("gold", 0))
 		_wares.add_child(_row("forge", i, PlayerData.item(id), 1, cost, PlayerData.gold >= cost, false, tag))
+
+
+## What Gideon and Bram sew: the ones you have, the next, and the rest.
+func _fill_outfits() -> void:
+	var kind: String = shop.outfits
+	var have := Outfitting.level(kind)
+	for i in Outfitting.STEPS[kind].size():
+		var it := Outfitting.as_item(kind, i)
+		var tag := "yours" if i < have else ("ready to be sewn" if i == have and Outfitting.blocker(kind) == "" else "")
+		var row := _row("outfit", i, it, 1, 0 if i < have else int(it.value), i == have and PlayerData.gold >= int(it.value), false, tag)
+		if i > have:
+			row.modulate = Color(1, 1, 1, 0.55)
+		_wares.add_child(row)
 
 
 func _unlock_text(index: int) -> String:
@@ -418,7 +466,7 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 	names.add_child(nm)
 	var sub := UiTheme.label(_kind_line(it) + ("  ·  " + tag if tag != "" else ""), "Caption")
 	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	if tag.begins_with("best") or tag.begins_with("ready"):
+	if tag.begins_with("best") or tag.begins_with("ready ") or tag == "yours":
 		sub.add_theme_color_override("font_color", UiTheme.C.gold)
 	if side == "locked":
 		b.modulate = Color(1, 1, 1, 0.55)
@@ -431,7 +479,7 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 		if not ok:
 			p.modulate = Color(1.0, 0.55, 0.5, 0.85) if side != "pack" else Color(1, 1, 1, 0.35)
 		h.add_child(p)
-	elif side == "forge":
+	elif side in ["forge", "outfit"]:
 		pass   # fully upgraded: nothing left to pay
 	else:
 		var no := UiTheme.label("not wanted", "Caption")
@@ -457,6 +505,9 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 
 
 static func _kind_line(it: Dictionary) -> String:
+	if it.kind == "outfit":
+		var step := int(String(it.id).right(1)) - 1
+		return Outfitting.gives("arms", step) if String(it.id).contains("arms") else "%d more spaces" % Outfitting.STEPS.pack[step].room
 	var parts: Array = [String(it.rarity).capitalize()]
 	if it.weapon_type != "":
 		parts.append(String(it.weapon_type).capitalize())
@@ -492,6 +543,7 @@ func _focus_first() -> void:
 
 func _show_detail() -> void:
 	_clear(_detail)
+	_clear(_detail_foot)
 	if _sel.is_empty():
 		_detail.add_child(UiTheme.spacer(80))
 		var hint := UiTheme.label("Pick something from either side to see it up close.", "Italic", true)
@@ -501,7 +553,7 @@ func _show_detail() -> void:
 		hint2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_detail.add_child(hint2)
 		return
-	var it := PlayerData.item(_sel.id)
+	var it := PlayerData.item(_sel.id) if _sel.side != "outfit" else Outfitting.as_item(shop.outfits, _sel.index)
 	var rc := UiTheme.rarity_color(it.rarity)
 	var head := UiTheme.hbox(12)
 	var bg := PanelContainer.new()
@@ -517,12 +569,16 @@ func _show_detail() -> void:
 	var t := UiTheme.label(it.name, "Heading", true)
 	t.add_theme_color_override("font_color", rc.lerp(UiTheme.C.ivory, 0.25))
 	names.add_child(t)
-	names.add_child(UiTheme.label(_kind_line(it), "Caption"))
+	if _sel.side != "outfit":
+		names.add_child(UiTheme.label(_kind_line(it), "Caption"))
 	if it.get("two_handed", false):
 		names.add_child(UiTheme.label("Two-handed", "Caption"))
 	head.add_child(names)
 	_detail.add_child(head)
 	_detail.add_child(UiTheme.divider())
+	if _sel.side == "outfit":
+		OutfitPanel.fill(_detail, shop.outfits, _sel.index, func(): _act(false), _detail_foot)
+		return
 	if _sel.side == "forge":
 		ForgePanel.fill(_detail, _sel.id, func(): _act(false))
 		return
@@ -597,6 +653,9 @@ func _show_detail() -> void:
 			var wanted := WeaponUpgrade.wanted_for(it.id)
 			if wanted != "":
 				actions.add_child(UiTheme.label("Needed to upgrade: %s." % wanted, "Muted", true))
+			var sewn := Outfitting.wanted_for(it.id)
+			if sewn != "":
+				actions.add_child(UiTheme.label("Needed for the %s." % sewn, "Muted", true))
 			if price <= 0:
 				actions.add_child(_warn("%s doesn't deal in %s." % [shop.get("keeper", "This merchant"), PlayerData.KIND_NAMES.get(it.kind, "that").to_lower()]))
 				var where := _who_buys(it)
@@ -760,7 +819,12 @@ func _build() -> void:
 	mid.custom_minimum_size.x = 380
 	var mid_scroll := ScrollContainer.new()
 	mid_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	mid.add_child(mid_scroll)
+	mid_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var mid_col := UiTheme.vbox(8)
+	mid.add_child(mid_col)
+	mid_col.add_child(mid_scroll)
+	_detail_foot = UiTheme.vbox(6)
+	mid_col.add_child(_detail_foot)
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var clear_of_bar := MarginContainer.new()
@@ -777,7 +841,7 @@ func _build() -> void:
 	_note = UiTheme.label("", "")
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_note)
-	_tab_hint = UiTheme.key_hint("U", "Wares / upgrade")
+	_tab_hint = UiTheme.key_hint("U", "Turn the page")
 	foot.add_child(_tab_hint)
 	for h in [["Enter", "Buy / sell one"], ["Shift", "Whole stack"], ["Esc", "Leave"]]:
 		foot.add_child(UiTheme.key_hint(h[0], h[1]))

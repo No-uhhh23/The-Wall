@@ -99,8 +99,13 @@ static func shape_mesh(id: StringName) -> ArrayMesh:
 	return _forge(String(id), a[0], a[1], a[2], a[3])
 
 
-static func _forge(id: String, shape: String, c1s: String, c2s: String, glows: String) -> ArrayMesh:
-	var smith := Smith.new()
+## Another bench than Smith's: loot_outfits.gd, for the pictures of harnesses and packs.
+static func build_on(bench: Script, id: String) -> Node3D:
+	return _stand(_forge(id, "", "#ffffff", "#ffffff", "", bench))
+
+
+static func _forge(id: String, shape: String, c1s: String, c2s: String, glows: String, bench: Script = Smith) -> ArrayMesh:
+	var smith: Object = bench.new()
 	smith.setup(id, Color(c1s), Color(c2s), Color(glows) if glows != "" else Color.WHITE, glows != "")
 	smith.make(shape)
 	# One surface per finish; what gives light keeps its colour in its material.

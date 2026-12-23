@@ -181,6 +181,16 @@ static func reach_of(taker: Node) -> float:
 func take(taker: Node3D) -> bool:
 	if _leaving or taker == null or Combat.is_dead(taker) or taker.global_position.distance_to(global_position) > reach_of(taker):
 		return false
+	# A full pack takes what it can and leaves the rest lying. Your own pack
+	# always goes back on your shoulder, whole.
+	var left: Array = []
+	if Combat.is_local_player(taker) and not dropped_by_local_player:
+		left = _leave_what_does_not_fit()
+		if items.is_empty() and gold <= 0 and not left.is_empty():
+			items = left
+			Combat.events.notice.emit("Your pack is full (%d of %d spaces). Drop something, or have %s sew you a bigger one." % [
+					PlayerData.bag.size(), PlayerData.bag_capacity, PlayerData.Outfitting.keeper_text("pack")])
+			return false
 	var got := summary()
 	if dropped_by_local_player and Combat.is_local_player(taker):
 		PlayerData.already_earned(gold)   # your own purse back is not new income
@@ -192,13 +202,41 @@ func take(taker: Node3D) -> bool:
 	elif Combat.is_local_player(taker):
 		Combat.events.notice.emit("You took %s (%s)." % [title.to_lower(), got] if owner_name != Combat.display_name_of(taker) else "You recovered your pack (%s)." % got)
 	Combat.events.loot_taken.emit(self, taker)
-	items = []
+	items = left
 	gold = 0
+	if not left.is_empty():
+		Combat.events.notice.emit("Your pack is full. You leave %d thing%s here." % [left.size(), "" if left.size() == 1 else "s"])
+		return true
 	if fallen_id != "":
 		FallenPack.forget(fallen_id)
 		fallen_id = ""
 	_vanish()
 	return true
+
+
+## Splits off and returns the items the player has no space for.
+func _leave_what_does_not_fit() -> Array:
+	var fits: Array = []
+	var left: Array = []
+	var room := PlayerData.bag_capacity - PlayerData.bag.size()
+	var stacked := {}      # new stacks that already have a space from this pile
+	for it: Dictionary in items:
+		var id := StringName(str(it.get("id", "loot")))
+		var kind: String = PlayerData.item(id).kind
+		var need := int(it.get("count", 1))
+		if kind == "quest" or (kind in ["loot", "consumable"] and (stacked.has(id) or PlayerData.count_of(id) > 0)):
+			need = 0
+		elif kind in ["loot", "consumable"]:
+			need = 1
+			stacked[id] = true
+		if need <= room:
+			room -= need
+			fits.append(it)
+		else:
+			stacked.erase(id)
+			left.append(it)
+	items = fits
+	return left
 
 
 ## Taken: out of every list at once, then the light flares up and is gone.

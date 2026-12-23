@@ -72,6 +72,7 @@ var _blade_v := Vector3.ZERO
 var _edge := Vector3(0, 0, -1)
 
 # grips
+const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
 var _ik_l := 0.0
 var _ik_r := 0.0
 var _health: Node
@@ -104,6 +105,9 @@ func set_pose(p: Dictionary, rate: float) -> void:
 	var name_: String = str(p.get("_name", ""))
 	if p == _target:
 		return
+	if name_.begins_with("guard") and _front == "r" and p.has("thigh_l"):
+		p = _other_foot_first(p)
+	_end_swing()
 	_prev_target = _target
 	_target = p
 	_rate = rate
@@ -133,6 +137,7 @@ func _aims() -> bool:
 
 
 func clear() -> void:
+	_end_swing()
 	_target = {}
 	_prev_target = {}
 	_name = ""
@@ -236,15 +241,32 @@ func _process(delta: float) -> void:
 		delta -= step
 
 
+var _aim_pitch := 0.0
+
+
 func _step(delta: float) -> void:
 	_since += delta
+	var want_pitch := 0.0
+	if _aims() and _seq == "" and not _dead:
+		var eq := body.get_node_or_null("Equipment")
+		if eq and eq.has_method("aim_pitch"):
+			want_pitch = eq.aim_pitch()
+	_aim_pitch = _approach(_aim_pitch, want_pitch, 16.0, delta)
 	var target_w := weight
 	if _dead or _seq != "":
 		target_w = 0.0   # rolls and deaths own the body
 	_w = _approach(_w, target_w, (_rate if target_w > _w else (18.0 if _seq != "" else 6.0)), delta)
 
+	if not _swing.is_empty():
+		_swing_layer(delta)
 	_pose_layer(delta)
-	_hand_layer(delta)
+	if _swing.is_empty():
+		_hand_layer(delta)
+	else:
+		_swing_rig()
+	_step_feet(delta)
+	if not _swing.is_empty():
+		_swing_hand(delta)
 	_sequence_layer(delta)
 	_additive_layer(delta)
 	_grip_layer(delta)
@@ -279,7 +301,7 @@ func _pose_layer(delta: float) -> void:
 		var goal: Vector3 = _x[bone]
 		if in_target:
 			goal = _target[bone]
-			var lag: float = STRIKE_LAG.get(bone, 0.0) if _strike else 0.0
+			var lag: float = STRIKE_LAG.get(bone, 0.0) if _strike and _swing.is_empty() else 0.0
 			if _since < lag and _prev_target.has(bone):
 				goal = _prev_target[bone]
 		_spring_bone(bone, goal, delta)
@@ -294,6 +316,8 @@ func _pose_layer(delta: float) -> void:
 ## Keeps the lowest foot (or a kneeling knee) on the ground while a pose
 ## bends the legs, so stances, lunges and crouches never sink or float.
 func _ground_feet() -> void:
+	if not _swing.is_empty():
+		return      # a blow steps: _step_feet
 	var legw := 0.0
 	for b in ["thigh_l", "thigh_r", "knee_l", "knee_r"]:
 		legw = maxf(legw, float(_bw.get(b, 0.0)))
@@ -335,6 +359,8 @@ func _leg_scale() -> float:
 
 
 func _omega() -> float:
+	if not _swing.is_empty():
+		return _swing.om
 	return _rate * (0.95 if _strike else 0.75)
 
 
@@ -350,7 +376,7 @@ func _group(bone: String) -> String:
 
 func _spring_bone(bone: String, goal: Vector3, delta: float) -> void:
 	var om := _omega()
-	var zeta: float = (ZETA_STRIKE if _strike else ZETA_SOFT)[_group(bone)]
+	var zeta: float = (ZETA_STRIKE if _strike else ZETA_SOFT)[_group(bone)] if _swing.is_empty() else 0.85
 	var x: Vector3 = _x[bone]
 	var v: Vector3 = _v[bone]
 	# Substeps keep stiff springs stable at low frame rates.
@@ -391,6 +417,8 @@ func _sequence_layer(delta: float) -> void:
 	var rig := _rig()
 	if rig == null:
 		return
+	if _seq == "" and not _swing.is_empty():
+		return      # _swing_rig has it
 	if _seq == "":
 		if rig.transform != Transform3D.IDENTITY:
 			rig.transform = rig.transform.interpolate_with(Transform3D.IDENTITY, 1.0 - exp(-14.0 * delta))
@@ -829,22 +857,37 @@ func _grip_layer(delta: float) -> void:
 	var st := _state()
 	# Combatant.State: IDLE 0, ATTACK 1, CAST 2, DRAW 3, RELOAD 4, BLOCK 5, DODGE 6, STAGGER 7, YIELD 8, DEAD 9
 	var free := _seq == "" and not _dead and st not in [6, 8, 9]
-	# Left hand on the haft of two-handers.
 	var main := _weapon_node("main_hand")
-	var off_grip: Node3D = _marker(main, "OffGrip")
-	var carry := 0.0
+	var side := _main_side()
+	var type := str(main.get_meta("weapon_type", "")) if main else ""
 	var eq := body.get_node_or_null("Equipment") if body else null
-	if eq and eq.has_method("carry_weight"):
-		carry = float(eq.carry_weight())
-	var want_l := (1.0 - carry) if (free and off_grip and not (st == 4)) else 0.0
+	var carry := float(eq.carry_weight()) if eq and eq.has_method("carry_weight") else 0.0
+	# Out of a fight the weapon rests: low at the side, on the shoulder, or upright like a walking stick.
+	if main and free and carry > 0.01 and eq.has_method("resting_basis") and look.get("seated") != true:
+		var turn: Basis = (eq.resting_basis() as Basis) * main.transform.basis.orthonormalized().inverse()
+		var spot: Variant = CARRY_AT.get(type)
+		if spot != null:
+			var chest: Node3D = look.get_slot("chest")
+			_place_hand(side, chest.global_position + look.global_basis * ((spot as Vector3) + Vector3(0, 0, 0.35 * look.get_slot("shoulder_l").rotation.x * 0.12)), turn, carry * (1.0 - _w))
+		else:
+			_turn_hand(side, turn, carry * (1.0 - _w))
+	if main and free and side == "r" and not _aims():
+		_keep_tip_above_ground(main, look.get_slot("hand_r"))
+	# The second hand on the haft of two-handers. On the shoulder one hand is enough.
+	var off_grip: Node3D = _marker(main, "OffGrip")
+	var want_l := (1.0 - carry * (0.0 if type == "crossbow" else 1.0)) if (free and off_grip and st != 4) else 0.0
 	_ik_l = _approach(_ik_l, want_l, 14.0 if want_l > _ik_l else 10.0, delta)
 	if _ik_l > 0.01 and off_grip:
-		_solve_arm("l", off_grip.global_position, _ik_l)
+		_second_hand(main, off_grip, _ik_l)
+	# A bow on its way to a shot: the arm out straight behind it.
+	var aim_w := float(eq.aim_weight()) if side == "l" and free and eq and eq.has_method("aim_weight") else 0.0
+	if aim_w > 0.01:
+		var sl: Vector3 = (look.get_slot("shoulder_l") as Node3D).global_position
+		var arm: float = ((look.get_slot("elbow_l") as Node3D).position.length() + (look.get_slot("hand_l") as Node3D).position.length()) * _tall()
+		var bow: Basis = eq.resting_basis()
+		_place_hand("l", sl - bow.z * (arm + _knuckle() * 0.8) * 0.97, bow * main.transform.basis.orthonormalized().inverse(), aim_w)
 	# Right hand on the bow string while drawing.
-	var bow := _weapon_node("off_hand")
-	if bow == null and main and str(main.get_meta("weapon_type", "")) == "bow":
-		bow = main
-	var string: Node3D = _marker(bow, "String")
+	var string: Node3D = _marker(main, "String") if side == "l" else null
 	var want_r := 1.0 if (free and string and st == 3) else 0.0
 	_ik_r = _approach(_ik_r, want_r, 18.0, delta)
 	if _ik_r > 0.01 and string:
@@ -852,10 +895,221 @@ func _grip_layer(delta: float) -> void:
 		var head: Node3D = look.get_slot("head")
 		var anchor := head.global_position + body.global_basis * Vector3(0.06, -0.06, -0.08)
 		_solve_arm("r", string.global_position.lerp(anchor, clampf(draw, 0.0, 1.0)), _ik_r)
+	_close_fingers(main, type, side, off_grip != null and _ik_l > 0.5, st, delta)
+
+
+## Where the weapon hand rests out of a fight, from the chest joint, for weapons
+## that aren't simply carried in a hanging arm.
+const CARRY_AT := {
+	"greatsword": Vector3(0.2, 0.06, -0.24), "greatblade": Vector3(0.2, 0.06, -0.24),
+	"greataxe": Vector3(0.2, 0.06, -0.24), "maul": Vector3(0.2, 0.06, -0.24),
+	"spear": Vector3(0.3, -0.06, -0.26), "halberd": Vector3(0.3, -0.06, -0.26), "staff": Vector3(0.3, -0.06, -0.26),
+	"crossbow": Vector3(0.17, -0.1, -0.23),
+}
+
+
+func _close_fingers(main: Node3D, type: String, side: String, second: bool, st: int, delta: float) -> void:
+	var g: RefCounted = look.hand_grip() if look.has_method("hand_grip") else null
+	if g == null:
+		return
+	var r := -1.0
+	var l := -1.0
+	if main and not _dead:
+		var thick: Vector2 = look.get_meta(&"grip_r", Vector2(0.016, -1.0))
+		if side == "r":
+			r = thick.x
+		else:
+			l = thick.x
+			if st == 3:
+				r = 0.004       # hooked round the string
+		if second:
+			l = thick.y
+	if _weapon_node("off_hand"):
+		l = 0.014
+	if main == null and combatant and _w > 0.3 and _name != "" and st != 9 and not str(_name).begins_with("g_"):
+		r = 0.0                 # bare fists
+		l = 0.0
+	g.hold("r", r)
+	g.hold("l", l)
+	g.tick(delta)
+
+
+## The left hand round the second grip. The fist can sit at any angle round a
+## haft: it takes the one that lets the forearm come in straight.
+func _second_hand(main: Node3D, off_grip: Node3D, w: float) -> void:
+	var q := off_grip.global_position
+	var axis := main.global_basis.y.normalized()
+	if str(main.get_meta("weapon_type", "")) == "crossbow":
+		axis = -main.global_basis.z.normalized()
+	var sh: Node3D = look.get_slot("shoulder_l")
+	var from := sh.global_position + look.global_basis * Vector3(-0.14, -0.3, 0.0)     # about where the elbow hangs
+	_place_hand("l", q, _round_haft("l", axis, from - q), w)
+
+
+## A hand closed round a haft along `axis` (thumb that way), its wrist toward `to`.
+func _round_haft(s: String, axis: Vector3, to: Vector3) -> Basis:
+	var a: Vector3 = Equipment.HAFT
+	var b := (Vector3.UP - a * a.y).normalized()
+	var hand := Basis(a, b, a.cross(b))
+	var up := to - axis * to.dot(axis)
+	if up.length_squared() < 1e-5:
+		up = Vector3.UP - axis * axis.y
+	up = up.normalized()
+	return Basis(axis, up, axis.cross(up)) * hand.transposed()
+
+
+# How far wrists go: bend (radians) and turn of the forearm, shared by elbow and wrist.
+const WRIST_BEND := 1.25
+const WRIST_TURN := 2.0
+
+
+## Brings the middle of a fist to `at` with the hand turned as `turn`, elbow where
+## it strains the wrist least.
+## With `haft` (the weapon's length, in the world) the arm also looks for the elbow
+## and the turn round the haft that hold it without wringing the wrist: a blow
+## goes where it is meant to, whatever the arm has to do for it.
+func _place_hand(s: String, at: Vector3, turn: Basis, w: float, haft := Vector3.ZERO) -> void:
+	var sh: Node3D = look.get_slot("shoulder_" + s)
+	var el: Node3D = look.get_slot("elbow_" + s)
+	var hand: Node3D = look.get_slot("hand_" + s)
+	if sh == null or el == null or hand == null or w < 0.004:
+		return
+	turn = turn.orthonormalized()
+	var k := _tall()
+	var upper := el.position.length() * k
+	var fore := hand.position.length() * k
+	var S := sh.global_position
+	var to := at - turn * _seat(s) * k - S
+	var d := clampf(to.length(), absf(upper - fore) + 0.01, (upper + fore) * 0.998)
+	var n := to.normalized().normalized()
+	var side := -1.0 if s == "l" else 1.0
+	var flat := look.global_basis.orthonormalized() * Basis(Vector3.UP, _spin)
+	var rest := flat * Vector3(side * 0.7, -1.0, 0.35)
+	rest = (rest - n * rest.dot(n)).normalized()
+	var ease := turn.y - n * turn.y.dot(n)
+	var perp := rest + ease * 1.3
+	var inward := perp.dot(flat.x) * side       # an elbow doesn't go through the ribs
+	if inward < -0.25:
+		perp -= flat.x * side * (inward + 0.25)
+	perp = (perp - n * perp.dot(n))
+	perp = perp.normalized() if perp.length_squared() > 1e-4 else rest
+	var a := (upper * upper - fore * fore + d * d) / (2.0 * d)
+	var h := sqrt(maxf(upper * upper - a * a, 0.0))
+	if haft != Vector3.ZERO:
+		var best := INF
+		var best_e := 0.0
+		var was: float = _elbow_at.get(s, 0.0)
+		for i in 9:
+			var e := (-0.8 + i * 0.36)
+			var strain := _strain(n, rest.rotated(n, e * side), a, h, d, upper, flat, turn) + 0.34 * e * e + 0.35 * (e - was) * (e - was)
+			if strain < best:
+				best = strain
+				best_e = e
+		_elbow_at[s] = lerpf(was, best_e, 0.55)
+		haft = haft.normalized()
+		perp = rest.rotated(n, float(_elbow_at[s]) * side)
+		var by := 0.0
+		best = _strain(n, perp, a, h, d, upper, flat, turn)
+		for i: float in [-1.5, -1.0, -0.5, 0.5, 1.0, 1.5]:
+			var strain := _strain(n, perp, a, h, d, upper, flat, Basis(haft, i) * turn) + 0.4 * i * i
+			if strain < best:
+				best = strain
+				by = i
+		_roll_at[s] = lerpf(_roll_at.get(s, 0.0), by, 0.55)
+		turn = Basis(haft, _roll_at[s]) * turn
+	var u := (n * a + perp * h).normalized()
+	var f := (n * d - u * upper).normalized()
+	var fz := f - u * f.dot(u)
+	if fz.length_squared() < 1e-6:
+		fz = -flat.z
+	var z_axis := -fz.normalized()
+	var goal_sh := Basis((-u).cross(z_axis).normalized(), -u, z_axis).orthonormalized()
+	var up := (sh.get_parent() as Node3D).global_basis.orthonormalized()
+	sh.quaternion = sh.quaternion.slerp((up.inverse() * goal_sh).get_rotation_quaternion(), w)
+	_set_forearm(el, hand, goal_sh * Basis(Vector3.RIGHT, u.angle_to(f)), turn, u.angle_to(f), w)
+
+
+var _elbow_at := {}      # "l"/"r" -> how far the elbow is raised from hanging (radians)
+var _roll_at := {}       # ...and how far the fist is turned round the haft
+
+
+## What it costs a wrist to hold `turn` with the elbow on the side of `perp`.
+static func _strain(n: Vector3, perp: Vector3, a: float, h: float, d: float, upper: float, flat: Basis, turn: Basis) -> float:
+	var u := (n * a + perp * h).normalized()
+	var f := (n * d - u * upper).normalized()
+	var fz := f - u * f.dot(u)
+	if fz.length_squared() < 1e-6:
+		fz = -flat.z
+	var z := -fz.normalized()
+	var x := (-u).cross(z).normalized()
+	# the forearm's own frame, then how far the hand is bent and rolled from it
+	var y := -f
+	var rel := Basis(x, y, x.cross(y)).orthonormalized().inverse() * turn
+	var q := rel.get_rotation_quaternion()
+	var roll := absf(wrapf(2.0 * atan2(q.y, q.w), -PI, PI))
+	var tilt := acos(clampf(rel.y.y, -1.0, 1.0))
+	return pow(maxf(roll - 0.9, 0.0), 2.0) * 2.0 + pow(maxf(tilt - 0.95, 0.0), 2.0) * 5.0 + roll * 0.05
+
+
+## Only the wrist and forearm: for a weapon carried in a hanging arm.
+func _turn_hand(s: String, turn: Basis, w: float) -> void:
+	var el: Node3D = look.get_slot("elbow_" + s)
+	var hand: Node3D = look.get_slot("hand_" + s)
+	if el == null or hand == null or w < 0.004:
+		return
+	_set_forearm(el, hand, el.global_basis.orthonormalized(), turn.orthonormalized(), INF, w)
+
+
+## Splits what the hand has to turn: rolling is shared along the forearm, as
+## bones do it, and the wrist bends no further than a wrist can.
+func _set_forearm(el: Node3D, hand: Node3D, fore: Basis, turn: Basis, bend: float, w: float) -> void:
+	var rel := (fore.inverse() * turn).get_rotation_quaternion()
+	var roll := 2.0 * atan2(rel.y, rel.w)
+	roll = wrapf(roll, -PI, PI)
+	var tilt := rel * Quaternion(Vector3.UP, -roll)
+	var ang := tilt.get_angle()
+	if ang > PI:
+		ang = TAU - ang
+	var most := WRIST_BEND if _swing.is_empty() else 1.45
+	if ang > most:
+		tilt = Quaternion.IDENTITY.slerp(tilt, most / ang)
+	roll = clampf(roll, -WRIST_TURN, WRIST_TURN)
+	var shared := roll * 0.55
+	var el_q := (Quaternion(Vector3.RIGHT, bend) if bend != INF else el.quaternion) * Quaternion(Vector3.UP, shared)
+	var hand_q := Quaternion(Vector3.UP, -shared) * tilt * Quaternion(Vector3.UP, roll)
+	el.quaternion = el.quaternion.slerp(el_q, w)
+	hand.quaternion = hand.quaternion.slerp(hand_q.normalized(), w)
+
+
+## The middle of a closed fist, seen from the hand pivot.
+func _seat(s: String) -> Vector3:
+	var thick: Vector2 = look.get_meta(&"grip_r", Vector2(0.016, -1.0))
+	return HandGrip.seat(s, thick.x if s == _main_side() else maxf(thick.y, 0.014), _knuckle())
+
+
+func _knuckle() -> float:
+	var g: RefCounted = look.hand_grip() if look.has_method("hand_grip") else null
+	return g.knuckle if g else 0.075
+
+
+## Two-handed: the weapon comes only as far out as the second hand can follow.
+func _within_reach(s: String, at: Vector3, turn: Basis) -> Vector3:
+	if s != "r" or _ik_l < 0.3:
+		return at
+	var main := _weapon_node("main_hand")
+	var off := _marker(main, "OffGrip")
+	if off == null:
+		return at
+	var q := at + turn * (main.transform.basis.orthonormalized() * off.position) * _tall()
+	var sh: Vector3 = (look.get_slot("shoulder_l") as Node3D).global_position
+	var el: Node3D = look.get_slot("elbow_l")
+	var far := (el.position.length() + (look.get_slot("hand_l") as Node3D).position.length()) * _tall() + 0.03
+	var v := q - sh
+	return at - v.normalized() * maxf(v.length() - far, 0.0) if v.length() > far else at
 
 
 ## Two-bone IK for a leg: knee forward, shin bending back (negative knee angle).
-func _solve_leg(s: String, target: Vector3, w: float) -> void:
+func _solve_leg(s: String, target: Vector3, w: float, ahead := Vector3.ZERO) -> void:
 	var th: Node3D = look.get_slot("thigh_" + s)
 	var kn: Node3D = look.get_slot("knee_" + s)
 	var an: Node3D = look.get_slot("ankle_" + s)
@@ -866,7 +1120,7 @@ func _solve_leg(s: String, target: Vector3, w: float) -> void:
 	var to := target - S
 	var d := clampf(to.length(), absf(upper - lower) + 0.01, (upper + lower) * 0.999)
 	var n := to.normalized()
-	var pole := look.global_basis * Vector3(0, 0, -1)   # knees point ahead
+	var pole := look.global_basis * Vector3(0, 0, -1) if ahead == Vector3.ZERO else ahead   # knees point ahead
 	var a := (upper * upper - lower * lower + d * d) / (2.0 * d)
 	var h := sqrt(maxf(upper * upper - a * a, 0.0))
 	var perp := pole - n * pole.dot(n)
@@ -931,6 +1185,295 @@ func _solve_arm(s: String, target: Vector3, w: float) -> void:
 	hand.rotation = Vector3(lerp_angle(hr.x, -0.2, w), hr.y * (1.0 - w), hr.z * (1.0 - w))
 
 
+# --- blows --------------------------------------------------------------------------
+#
+# Swings knows where fist, blade, body and hips are at every moment of a blow; here
+# they are followed, the feet step under them and the arms are solved to them.
+#
+#   driver.swing("down_left", 0.09, 0.16)      wind up for 0.09 s, then cut for 0.16 s
+
+const Swings := preload("res://scripts/characters/anim/swings.gd")
+const STANCE_X := 0.13
+const FEET_AHEAD := 0.36      # the front foot, metres before the hips
+const FEET_BEHIND := 0.34
+const STRIDE := 0.8           # a planted foot is left no further behind than this
+var _swing: Dictionary = {}   # {name, wind, cut, t, om, now: the sample}; empty = no blow
+var _spin := 0.0              # how far a whirl has turned the body (radians)
+var _front := "l"             # the foot that stands ahead
+var _feet: Dictionary = {}    # "l"/"r" -> {p: where it stands, from, u: 0..1 of its step, len, lift}
+var _feet_w := 0.0
+var _sunk := Vector2.ZERO     # hips: down and forward
+var _heel := 0.0              # the back heel, off the ground
+
+
+func swing(name_: String, wind: float, cut: float) -> void:
+	var rig := _rig()
+	if _spin != 0.0 and rig:
+		rig.transform = Transform3D.IDENTITY
+	_prev_target = {}
+	_since = 0.0
+	_name = "swing"
+	_strike = false
+	_spin = 0.0
+	_swing = {"name": name_, "wind": maxf(wind, 0.03), "cut": maxf(cut, 0.03), "t": 0.0, "om": 30.0, "stepped": false, "now": {}}
+	_rate = 30.0
+	for s: String in ["l", "r"]:
+		var a: Node3D = look.get_slot("ankle_" + s)
+		if a == null:
+			_swing = {}
+			return
+		if _feet_w < 0.3 or not _feet.has(s):
+			_feet[s] = {"p": _on_ground(a.global_position), "from": Vector3.ZERO, "u": 1.0, "len": 0.1, "lift": 0.0}
+
+
+func is_swinging() -> bool:
+	return not _swing.is_empty()
+
+
+func _end_swing() -> void:
+	if _swing.is_empty():
+		return
+	var h: Dictionary = _hand.get(_swing.get("side", "r"), {})
+	if h.has("pos"):
+		h["x"] = _to_cyl(h.pos)
+		h["v"] = Vector3.ZERO
+	_blade_v = Vector3.ZERO
+	_swing = {}
+	if absf(_spin) > PI:      # nearly round: no turning back
+		var rig := _rig()
+		if rig:
+			rig.transform = Transform3D(Basis(Vector3.UP, wrapf(_spin, -PI, PI)), rig.position)
+	_spin = 0.0
+
+
+## Guarding with the right foot ahead: the same stance in the mirror.
+static func _other_foot_first(p: Dictionary) -> Dictionary:
+	var out := p.duplicate()
+	for part: String in ["thigh", "knee", "ankle"]:
+		for s: Array in [["_l", "_r"], ["_r", "_l"]]:
+			if p.has(part + s[1]):
+				var v: Vector3 = p[part + s[1]]
+				out[part + s[0]] = Vector3(v.x, -v.y, -v.z)
+	if p.has("hips"):
+		out["hips"] = (p.hips as Vector3) * Vector3(1, -0.6, -1)
+	return out
+
+
+func _swing_layer(delta: float) -> void:
+	var sw := _swing
+	sw.t = float(sw.t) + delta
+	var wind: float = sw.wind
+	var s: float = (sw.t - wind) / wind if sw.t < wind else (sw.t - wind) / float(sw.cut)
+	sw["s"] = s
+	# Slow blows are hauled back slowly; the cut itself is followed closely.
+	sw.om = clampf(4.6 / wind, 9.0, 55.0) if s < 0.0 else 62.0
+	_rate = maxf(sw.om, 14.0)
+	var now := Swings.sample(sw.name, s, _weapon_node("off_hand") != null)
+	sw.now = now
+	sw["side"] = now._hand
+	_spin = now._spin
+	_target = now
+
+
+## The whole figure during a blow: a leap off the ground, a turn on the heel.
+func _swing_rig() -> void:
+	var rig := _rig()
+	if rig == null or _seq != "":
+		return
+	var hop: float = _swing.now._hop
+	var up := 0.0
+	if hop > 0.0:
+		var a: float = _swing.wind * 0.3
+		var b: float = _swing.wind + _swing.cut * Swings.contact(_swing.name) * 0.95
+		var u := clampf((_swing.t - a) / maxf(b - a, 0.01), 0.0, 1.0)
+		up = hop * 4.0 * u * (1.0 - u)
+	_swing["up"] = up
+	rig.transform = Transform3D(Basis(Vector3.UP, _spin), Vector3(0, up, 0))
+
+
+func _on_ground(p: Vector3) -> Vector3:
+	return Vector3(p.x, look.global_position.y, p.z)
+
+
+## Where a foot belongs under the body as it stands now.
+func _stand(s: String, ahead: bool) -> Vector3:
+	var x := STANCE_X if s == "r" else -STANCE_X
+	return _on_ground(look.global_transform * (Basis(Vector3.UP, _spin) * Vector3(x, 0, -FEET_AHEAD if ahead else FEET_BEHIND)))
+
+
+func _begin_step(s: String, secs: float, lift: float) -> void:
+	var f: Dictionary = _feet[s]
+	if float(f.u) >= 1.0:
+		f.from = f.p
+		f.u = 0.0
+		f.len = maxf(secs, 0.05)
+		f.lift = lift
+
+
+func _step_feet(delta: float) -> void:
+	var airborne: bool = body != null and not body.is_on_floor() and not body.has_meta(&"planted")
+	var on := not _swing.is_empty() and _seq == "" and not _dead and not airborne
+	var walks := body != null and Vector2(body.velocity.x, body.velocity.z).length() > 1.2
+	_feet_w = _approach(_feet_w, 1.0 if on else 0.0, 24.0 if on else (16.0 if walks else 8.0), delta)
+	if _feet_w < 0.01 or _feet.size() < 2 or _dead or _seq != "" or airborne:
+		if not on:
+			_feet_w = 0.0 if _feet_w < 0.01 else _feet_w
+		return
+	var k := _tall()
+	var back := "r" if _front == "l" else "l"
+	if on:
+		var sw := _swing
+		var c: float = Swings.contact(sw.name)
+		var start: float = sw.wind * (0.3 if float(sw.now._hop) > 0.0 else 0.45)
+		var land: float = sw.wind + float(sw.cut) * c
+		if not sw.stepped:
+			# from a run or a turn: first get the feet under the body
+			for s: String in ["l", "r"]:
+				if (_feet[s].p as Vector3).distance_to(_stand(s, s == _front)) > 0.3 * k:
+					_begin_step(s, 0.09, 0.05)
+			if sw.t >= start:
+				sw.stepped = true
+				match str(sw.now._step):
+					"pass":
+						_feet[back].u = 1.0
+						_begin_step(back, land - start, 0.13)
+						_front = back
+						back = "r" if _front == "l" else "l"
+					"in":
+						_feet[_front].u = 1.0
+						_begin_step(_front, land - start, 0.08)
+		elif sw.t > land + 0.02 and float(_feet[_front].u) >= 1.0:
+			if not sw.get("landed", false):
+				sw["landed"] = true
+				stepped.emit(_feet[_front].p, float(sw.now._hop) > 0.0)
+			# the foot left behind is drawn up after the blow
+			if (_feet[back].p as Vector3).distance_to(_stand(back, false)) > 0.16 * k:
+				_begin_step(back, 0.16, 0.05)
+	var up: float = _swing.get("up", 0.0) if on else 0.0
+	var w := _feet_w * (_w if on else 1.0)
+	var hips: Node3D = look.get_slot("hips")
+	if on:
+		_sunk = Vector2(float(_swing.now._drop), 0.07 * clampf(float(_swing.s) + 0.3, -0.6, 1.0))
+		_heel = clampf(float(_swing.s), 0.0, 1.0) * 0.55
+	# after the blow it all eases back into the guard
+	hips.position.y -= _sunk.x * w
+	hips.position.z -= _sunk.y * w      # weight onto the front foot
+	for s: String in ["l", "r"]:
+		var f: Dictionary = _feet[s]
+		var goal := _stand(s, s == _front)
+		var lift := 0.0
+		if float(f.u) < 1.0:
+			f.u = minf(float(f.u) + delta / float(f.len), 1.0)
+			var e := smoothstep(0.0, 1.0, float(f.u))
+			f.p = (f.from as Vector3).lerp(goal, e)
+			lift = sin(float(f.u) * PI) * float(f.lift)
+		elif on:
+			var gone: Vector3 = f.p - goal
+			if gone.length() > STRIDE * k:
+				f.p = goal + gone.limit_length(STRIDE * k)
+		var ahead := s == _front
+		var out := (0.12 if ahead else 0.6) * (-1.0 if s == "r" else 1.0)
+		var way := look.global_basis.orthonormalized() * Basis(Vector3.UP, _spin + out)
+		# off the ground both knees come up; spent, the back heel does
+		var tuck := 0.16 * clampf(up * 4.0, 0.0, 1.0) * (1.0 if ahead else 0.5)
+		var heel := 0.0 if ahead else _heel
+		var at: Vector3 = f.p + Vector3.UP * (0.072 + up + tuck + lift + heel * 0.1) * k
+		if up > 0.0:
+			at = at.lerp(goal + Vector3.UP * (0.072 + up + tuck) * k, clampf(up * 3.0, 0.0, 1.0))
+		_solve_leg(s, at, w, -way.z)
+		var ankle: Node3D = look.get_slot("ankle_" + s)
+		var sole := way * Basis(Vector3.RIGHT, -heel - lift * 2.0)
+		ankle.global_basis = ankle.global_basis.orthonormalized().slerp(sole, w).scaled(Vector3.ONE * k)
+
+
+## A foot has come down in a blow (heavy = out of a leap).
+signal stepped(at: Vector3, heavy: bool)
+
+
+func _swing_hand(delta: float) -> void:
+	var now: Dictionary = _swing.now
+	var s: String = now._hand
+	var other := "l" if s == "r" else "r"
+	var root := look.global_transform * Transform3D(Basis(Vector3.UP, _spin), Vector3(0, _swing.get("up", 0.0), 0))
+	var cutting: bool = _swing.s >= 0.0
+	var pos := _follow_hand(s, now.at, cutting, root, delta)
+	var w: float = float(_hand[s].w) * _w
+	var at := root * (pos - Vector3(0, _sunk.x * 0.85 * _feet_w, 0))      # the arms sink with the body
+	var model := _weapon_node("main_hand")
+	if model and s == _main_side():
+		var blade := _swing_blade(root, at, cutting, delta)
+		var turn := blade * model.transform.basis.orthonormalized().inverse()
+		_place_hand(s, _within_reach(s, at, turn), turn, w, blade.y)
+	else:      # a fist: the wrist straight behind it
+		_solve_arm(s, at, w)
+		var hand: Node3D = look.get_slot("hand_" + s)
+		hand.quaternion = hand.quaternion.slerp(Quaternion.IDENTITY, w)
+	if now.has("rh_free"):
+		var p := _follow_hand(other, now.rh_free, false, root, delta)
+		_solve_arm(other, root * p, float(_hand[other].w) * _w)
+	elif _hand.has(other):
+		_hand.erase(other)
+
+
+## Moves a fist after its goal (body space) and says where it is.
+func _follow_hand(s: String, goal: Vector3, close: bool, root: Transform3D, delta: float) -> Vector3:
+	var h: Dictionary = _hand.get(s, {})
+	if h.is_empty() or float(h.get("w", 0.0)) < 0.02:
+		h = {"pos": root.affine_inverse() * (look.get_slot("hand_" + s) as Node3D).global_position, "v": Vector3.ZERO, "w": 0.0, "x": Vector3.ZERO}
+	h.w = _approach(float(h.w), 1.0, 30.0, delta)
+	var x: Vector3 = h.pos
+	var was := x
+	if not _swing.has("hv_" + s):
+		_swing["hv_" + s] = Vector3.ZERO
+	var v: Vector3 = _swing["hv_" + s]
+	var om: float = _swing.om
+	# Far to go: round the front of the chest and face, not through them.
+	var far := smoothstep(0.22, 0.5, Vector2(goal.x - x.x, goal.y - x.y).length())
+	if not close:
+		goal.z = lerpf(goal.z, minf(goal.z, -0.36), far)
+	if close:      # as close behind as the blade is, or the two would come apart
+		x = x.lerp(goal, 1.0 - exp(-95.0 * delta))
+		v = (x - was) / maxf(delta, 0.001)
+	else:
+		var steps := int(ceil(om * delta / 0.3))
+		var dt := delta / float(steps)
+		for i in steps:
+			v += ((goal - x) * (om * om) - v * (2.0 * om)) * dt
+			x += v * dt
+	_swing["hv_" + s] = v
+	h.pos = x
+	h["vel"] = (x - was) / maxf(delta, 0.001)
+	_hand[s] = h
+	return x
+
+
+## The blade during a blow, in the world.
+func _swing_blade(root: Transform3D, at: Vector3, cutting: bool, delta: float) -> Basis:
+	var now: Dictionary = _swing.now
+	var goal: Vector3 = now.rb
+	if Swings.LINES.has(_swing.name):
+		var lt = combatant.get("lock_target") if combatant else null
+		if lt is Node3D and is_instance_valid(lt):
+			var to := root.basis.inverse() * (Combat.aim_point_of(lt) - at)
+			if to.length_squared() > 0.09 and to.normalized().dot(Swings.AHEAD) > 0.5:
+				goal = goal.lerp(to.normalized(), 0.8).normalized()
+	var blade := _blade_x.normalized() if _blade_x.length_squared() > 0.001 else goal
+	var om: float = 95.0 if cutting else float(_swing.om) * 0.9
+	if blade.dot(goal) < -0.4 and not cutting:      # the long way round goes over the top
+		goal = (goal + Vector3(0, 1.6, -0.4)).normalized()
+	blade = blade.slerp(goal, 1.0 - exp(-om * delta)).normalized() if blade.dot(goal) > -0.999 else goal
+	_blade_x = blade
+	var edge: Vector3 = now.re
+	edge -= blade * edge.dot(blade)
+	if edge.length_squared() > 0.001:
+		_edge = _edge.lerp(edge.normalized(), 1.0 - exp(-(60.0 if cutting else 24.0) * delta))
+	_edge -= blade * _edge.dot(blade)
+	if _edge.length_squared() < 0.0001:
+		_edge = blade.cross(Vector3.UP if absf(blade.y) < 0.9 else Vector3.RIGHT)
+	_edge = _edge.normalized()
+	return (root.basis.orthonormalized() * Basis(_edge, blade, _edge.cross(blade))).orthonormalized()
+
+
 # --- hand targets -------------------------------------------------------------------
 #
 # Attack poses place the weapon hand rather than bend the arm: "rh" is
@@ -989,9 +1532,41 @@ func _hand_layer(delta: float) -> void:
 		var w := hw * _w
 		if w < 0.004:
 			continue
-		_solve_arm(s, root * pos, w)
-		if s == "r" and not _aims():
-			_orient_weapon(root, vel, w, delta)
+		var at := root * _pitched(pos)
+		var turn: Variant = _weapon_turn(root, vel, delta) if s == _main_side() else null
+		if turn == null:
+			_solve_arm(s, at, w)
+		else:
+			_place_hand(s, _within_reach(s, at, turn), turn, w)
+
+
+## The hand that holds the weapon: bows sit in the left.
+func _main_side() -> String:
+	var model := _weapon_node("main_hand")
+	return "l" if model and str(model.get_meta("weapon_type", "")) == "bow" else "r"
+
+
+## Aimed weapons follow the aim up and down: the hands turn round the shoulders.
+func _pitched(pos: Vector3) -> Vector3:
+	if absf(_aim_pitch) < 0.01:
+		return pos
+	var mid := Vector3(0, 1.4, 0)
+	return mid + Basis(Vector3.RIGHT, _aim_pitch) * (pos - mid)
+
+
+## How the weapon hand has to be turned (in the world) for the weapon to point
+## where this moment wants it. null: nothing to say about it.
+func _weapon_turn(root: Transform3D, vel: Vector3, delta: float) -> Variant:
+	var model := _weapon_node("main_hand")
+	if model == null or not model.is_inside_tree():
+		return null
+	var grip := model.transform.basis.orthonormalized()
+	if not _aims() and _target.has("rb"):
+		return _swung(root, vel, delta) * grip.inverse()
+	var eq := body.get_node_or_null("Equipment")
+	if eq and eq.has_method("resting_basis"):
+		return (eq.resting_basis() as Basis) * grip.inverse()
+	return null
 
 
 static func _to_cyl(p: Vector3) -> Vector3:
@@ -1002,12 +1577,12 @@ static func _from_cyl(c: Vector3) -> Vector3:
 	return Vector3(-sin(c.x) * c.z, c.y, -cos(c.x) * c.z)
 
 
-## Turns the right hand so the weapon's blade (+Y) points along "rb" and its
-## edge (+X) leads the swing.
-func _orient_weapon(root: Transform3D, vel: Vector3, w: float, delta: float) -> void:
+## The weapon in the world with its blade (+Y) along "rb" and its edge (+X)
+## leading the swing.
+func _swung(root: Transform3D, vel: Vector3, delta: float) -> Basis:
 	var goal_b: Vector3 = _target.get("rb", _blade_x)
 	if goal_b.length_squared() < 0.0001:
-		return
+		goal_b = Vector3(0, 0.7, -0.7)
 	if _name.begins_with("thrust"):
 		var lt = combatant.get("lock_target") if combatant else null
 		if lt is Node3D and is_instance_valid(lt):
@@ -1038,22 +1613,7 @@ func _orient_weapon(root: Transform3D, vel: Vector3, w: float, delta: float) -> 
 	if _edge.length_squared() < 0.0001:
 		_edge = blade.cross(Vector3.UP if absf(blade.y) < 0.9 else Vector3.RIGHT)
 	_edge = _edge.normalized()
-	var weapon := _weapon_node("main_hand")
-	var hand: Node3D = look.get_slot("hand_r")
-	if weapon == null or hand == null or not weapon.is_inside_tree():
-		return
-	# Weapon axes as seen from the hand.
-	var hb := hand.global_basis.orthonormalized()
-	var wb := weapon.global_basis.orthonormalized()
-	var blade_l := hb.inverse() * wb.y
-	var edge_l := hb.inverse() * wb.x
-	var m_local := Basis(edge_l, blade_l, edge_l.cross(blade_l)).orthonormalized()
-	var bw := root.basis * blade
-	var ew := root.basis * _edge
-	var m_world := Basis(ew, bw, ew.cross(bw)).orthonormalized()
-	var goal := (m_world * m_local.inverse()).orthonormalized()
-	hand.global_basis = hb.slerp(goal, w).scaled(Vector3.ONE * _tall())
-	_keep_tip_above_ground(weapon, hand)
+	return (root.basis.orthonormalized() * Basis(_edge, blade, _edge.cross(blade))).orthonormalized()
 
 
 ## However a pose is authored, a blade or hammer head never goes into the floor:

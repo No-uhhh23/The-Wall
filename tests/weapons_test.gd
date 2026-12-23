@@ -401,7 +401,7 @@ func _thrust_check(tag: String, a: Adventurer, c: Combatant, eq: Equipment) -> v
 	var best := -1.0
 	for i in 90:
 		await physics_frame
-		if c.state == Combatant.State.ATTACK and str(c._move.get("strike", "")).begins_with("thrust") and c._phase == 2:
+		if c.state == Combatant.State.ATTACK and CombatMoves.Swings.LINES.has(c._move.get("swing", "")) and c._phase == 2:
 			var node := eq.get_weapon_node("main_hand")
 			var tip := node.get_node("Tip") as Node3D
 			best = maxf(best, (tip.global_position - node.global_position).normalized().dot(c.forward()))
