@@ -44,7 +44,6 @@ var art_material: ShaderMaterial
 ## and out very slowly and leans a little away from the cursor.
 var _stage: Control
 var _art: TextureRect
-var _stage_lean := Vector2.ZERO
 var _bg: ColorRect
 var _fx_mix: Control
 var _fx_add: Control
@@ -53,7 +52,7 @@ var _fx_add: Control
 const ART_ASPECT := 16.0 / 9.0
 const ZOOM := 1.045          # overscan, so breathing and leaning never show an edge
 const BREATHE := 0.012
-const LEAN := 0.009          # of the screen height, at the screen's edge
+const LEAN := 0.009          # of the screen height: the slow drift's reach
 
 static var _glow_tex: Texture2D
 static var _shaders := {}   # code -> Shader: each compiles once a game, not once a showing
@@ -327,14 +326,12 @@ func _process(delta: float) -> void:
 		bg_material.set_shader_parameter("mouse", Vector2(mouse.x / maxf(size.x, 1.0), 1.0 - mouse.y / maxf(size.y, 1.0)))
 	if art_material:
 		art_material.set_shader_parameter("t", t)
-	# breathe and lean (the painting and its particles together)
-	var lean := Vector2.ZERO
-	if size.x > 1.0:
-		lean = (mouse / size - Vector2(0.5, 0.5)) * -2.0
-	_stage_lean = _stage_lean.lerp(lean.clamp(Vector2(-1, -1), Vector2(1, 1)), 1.0 - exp(-delta * 1.2))
+	# breathe and drift slowly (the painting and its particles together). It no
+	# longer leans after the mouse: clicking around shifted the whole picture,
+	# and with the world building behind it the shift came in jerks (Noah, Dec 23).
 	var z := ZOOM + BREATHE * sin(t * 0.12)
 	_stage.scale = Vector2(z, z)
-	_stage.position = (_stage_lean + Vector2(sin(t * 0.05), cos(t * 0.04)) * 0.25) * size.y * LEAN
+	_stage.position = Vector2(sin(t * 0.05), cos(t * 0.04)) * 0.25 * size.y * LEAN
 	_tick(delta)
 	_fx_mix.queue_redraw()
 	_fx_add.queue_redraw()

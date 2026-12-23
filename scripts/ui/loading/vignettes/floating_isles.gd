@@ -101,8 +101,9 @@ func _setup() -> void:
 
 
 func _tick(delta: float) -> void:
-	var target := (uv_of(mouse) - Vector2(0.5, 0.5)) * Vector2(-1.0, -1.0)
-	_par = _par.lerp(target, 1.0 - exp(-delta * 2.0))
+	# The cloud layers drift on their own: following the mouse shifted the whole
+	# sky with every click, in jerks while the world built behind it.
+	_par = Vector2(sin(t * 0.03), cos(t * 0.023)) * 0.3
 	bg_material.set_shader_parameter("par", _par)
 	_auto -= delta
 	if _auto <= 0.0:
