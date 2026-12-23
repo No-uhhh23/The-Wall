@@ -91,13 +91,33 @@ func build(world: BeyondWorldGen, avoid: Array) -> void:
 	await Pace.on_worker(func() -> void: spots.append_array(_choose_spots(avoid)), "structures: choose spots")
 	await Pace.rest("structures: choose spots")
 	var per_region := {}
+	var todo: Array = []   # [root, region, kind, seed], marked out in the same order as always
 	for s in spots:
 		var b: int = gen.biome_at(s.x, s.y)
 		var list: Array = KINDS[b]
 		var n: int = per_region.get(b, 0)
 		per_region[b] = n + 1
-		await _build_one(s, b, list[n % list.size()], n)
-		await Pace.rest("structure: %s" % list[n % list.size()])
+		var kind: String = list[n % list.size()]
+		var root := _mark_out(s, kind)
+		todo.append([root, b, kind, rng.randi()])
+	# The next place is shaped on a worker while this one is dressed here, so
+	# the loading screen's frames go to building, not to waiting on a worker.
+	var ahead: Array = _shape_aside(todo[0]) if not todo.is_empty() else []
+	for i in todo.size():
+		var now: Array = ahead
+		ahead = _shape_aside(todo[i + 1]) if i + 1 < todo.size() else []
+		while not WorkerThreadPool.is_task_completed(now[1]):
+			await get_tree().process_frame
+		WorkerThreadPool.wait_for_task_completion(now[1])
+		if not is_inside_tree():   # you left while these were going up
+			if not ahead.is_empty():
+				WorkerThreadPool.wait_for_task_completion(ahead[1])
+			return
+		await _stand(todo[i][0], now[0])
+		await Pace.rest("structure: %s" % todo[i][2])
+	var _pp := ""
+	for c in get_children(): _pp += "%s %s %d;" % [c.name, c.position.snapped(Vector3.ONE * 0.01), c.get_child_count()]
+	print("POIHASH ", hash(_pp), " ", get_child_count())
 	# The far north: only marked out now (the trails, the map and the monsters
 	# need to know), built when you come near.
 	rng.seed = BeyondWorldGen.SEED + 1900
@@ -228,9 +248,20 @@ func _mark_out(xz: Vector2, kind: String) -> Node3D:
 	return root
 
 
+## Starts shaping a marked-out place on a worker: [plan, task id].
+func _shape_aside(w: Array) -> Array:
+	var place := SmallPlaces.plan(gen, (w[0] as Node3D).transform, w[1], LOOK[w[1]], w[3])
+	return [place, WorkerThreadPool.add_task(place.shape.bind(w[2]), false, "structure: %s" % w[2])]
+
+
 func _raise(root: Node3D, b: int, kind: String, seed_value: int) -> void:
 	var place := SmallPlaces.plan(gen, root.transform, b, LOOK[b], seed_value)
 	await Pace.on_worker(func() -> void: place.shape(kind), "structure: %s" % kind)
+	await _stand(root, place)
+
+
+## Dresses a shaped place and puts it up, a slice at a time.
+func _stand(root: Node3D, place: RefCounted) -> void:
 	if not is_instance_valid(root):
 		return
 	root.set_meta("finds", place.finds)
