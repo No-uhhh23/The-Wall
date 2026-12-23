@@ -59,7 +59,7 @@ static func _load_masks() -> Texture2D:
 		var t: Texture2D = load(MASKS)
 		if t != null:
 			return t
-	var img := Image.load_from_file(ProjectSettings.globalize_path(MASKS))
+	var img := Image.load_from_file(MASKS)
 	if img == null or img.is_empty():
 		push_warning("TitleBackdrop: %s missing; the painting shows without its effects" % MASKS)
 		img = Image.create(4, 4, false, Image.FORMAT_RGBA8)   # all zero: no effects

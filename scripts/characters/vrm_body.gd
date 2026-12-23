@@ -102,7 +102,7 @@ static func _parse(path: String) -> void:
 	var doc := GLTFDocument.new()
 	var state := GLTFState.new()
 	var scene: Node3D = null
-	if doc.append_from_file(ProjectSettings.globalize_path(path), state) == OK:
+	if doc.append_from_file(path, state) == OK:
 		for gm: GLTFMesh in state.get_meshes():   # the files bring no levels of detail: 30,000 triangles at any distance
 			gm.mesh.generate_lods(60.0, 25.0, [])
 		scene = doc.generate_scene(state) as Node3D

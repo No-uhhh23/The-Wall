@@ -6,6 +6,16 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
+- `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
+  be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
+- Claude's cloud sessions may not create GitHub releases (403), so the zips are handed over in the project.
+- Files that aren't Godot resources (vpack, vrm, json, bin) only get in through the preset's `include_filter`: a new kind of file needs a line there. Read them by their
+  `res://` path; `ProjectSettings.globalize_path("res://...")` points nowhere in an exported game (that was the one thing to fix, in `vrm_body.gd` and `title_backdrop.gd`).
+- Scripts are exported as text on purpose: the town's cache key hashes the `.gd` files.
+- An exported game ignores `--script`. To drive one, export a copy of the project with an extra autoload.
+- The Windows build runs in the cloud under Wine: `mkdir -p /run/user/0` first (or Wine aborts), and `WINEDLLOVERRIDES=dinput8=` (Wine's own fault, not the game's).
+
 ## Two hundred tacky things refurbished (Dec 23, thread "Refurbish 200 tacky-looking things")
 The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things to refurbish" (link in project memory).
 - **Shared pieces to reuse before inventing new ones:** `scripts/outpost/town/street_art.gd` (`Street.gonfalon` woven banners,
@@ -572,7 +582,7 @@ Dec 20 polish: game toon light on her surfaces (`scenes/characters/materials/vrm
 running doesn't stream hair flat), arms hang 0.36 rad out to clear her skirt, armour never drawn on a VRM look
 (Noah: she always wears her own outfit, player and NPC), bunny tail hidden (`LEFT_OFF`), file read on a worker thread
 at boot (`Journey._ready` -> `warm`). Noah's model: his own VRoid build (his licence allows redistribution).
-When an export preset is made, add `*.vrm` to its non-resource include filter or she falls back to the sculpt.
+The export presets carry `*.vrm`; an export made without her file falls back to the sculpt.
 **Shared base bodies (Dec 20, Noah):** `CharacterLook.BASE_VRM` = Noah's VRoid base models (his licence, in git):
 `models/people/base_female.vrm` (Female Model 2), `base_male.vrm` (Male Model; men lose their starter "head" garb, which is sculpted hair). Missing file = old sculpted body.
 Every look without its own class "vrm" wears the base under its class garb, cloak and armour (`VrmBody.wear(.., own=false)`
