@@ -343,7 +343,7 @@ func color(x: float, y: float, s: Vector3) -> Color:
 # ---------------------------------------------------------------- mesh
 
 ## Builds the face as mesh arrays. Returns
-## { upper: Array (mesh arrays), lower: Array (mesh arrays), strips: Array of [x centre, PackedVector3Array faces] }
+## { upper: Array of mesh arrays, lower: Array of mesh arrays, strips: Array of [x centre, PackedVector3Array faces] }
 ## `lower` is the bottom band (casts shadows on the forest); `upper` is the
 ## rest (no cast shadows, or the town would sit in darkness all day).
 func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> Dictionary:
@@ -387,8 +387,14 @@ func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> D
 	var split_row := 0
 	while split_row < ny - 1 and ys[split_row] < shadow_split_y:
 		split_row += 1
-	var lower := _grid_part(verts, norms, cols, xs, ys, nx, 0, split_row)
-	var upper := _grid_part(verts, norms, cols, xs, ys, nx, split_row, ny - 1)
+	# In pieces side by side, so only those in view are drawn: the back of the
+	# Wall is nine kilometres wide and most of it is behind you.
+	var lower := []
+	var upper := []
+	for i0 in range(0, nx - 1, PIECE):
+		var i1 := mini(i0 + PIECE, nx - 1)
+		lower.append(_grid_part(verts, norms, cols, xs, ys, nx, 0, split_row, i0, i1))
+		upper.append(_grid_part(verts, norms, cols, xs, ys, nx, split_row, ny - 1, i0, i1))
 	var strips := _collision_strips(verts, xs, ys, nx, split_row, collide_top)
 	return {"upper": upper, "lower": lower, "strips": strips}
 
@@ -398,6 +404,7 @@ func build_arrays(shadow_split_y: float = 130.0, collide_top: float = 90.0) -> D
 ## whole face took Jolt over a second to build on the main thread (a visible
 ## freeze); strips are small enough to add one per frame near the player.
 const COLLISION_STRIP := 24.0
+const PIECE := 64          # columns
 
 func _collision_strips(verts: PackedVector3Array, xs: PackedFloat32Array, ys: PackedFloat32Array,
 		nx: int, j_end: int, collide_top: float) -> Array:
@@ -435,20 +442,21 @@ func _collision_strips(verts: PackedVector3Array, xs: PackedFloat32Array, ys: Pa
 
 
 func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: PackedColorArray,
-		xs: PackedFloat32Array, ys: PackedFloat32Array, nx: int, j0: int, j1: int) -> Array:
+		xs: PackedFloat32Array, ys: PackedFloat32Array, nx: int, j0: int, j1: int, i0: int, i1: int) -> Array:
 	var pv := PackedVector3Array()
 	var pn := PackedVector3Array()
 	var pc := PackedColorArray()
 	var puv := PackedVector2Array()
-	var count := (j1 - j0 + 1) * nx
+	var w := i1 - i0 + 1
+	var count := (j1 - j0 + 1) * w
 	pv.resize(count)
 	pn.resize(count)
 	pc.resize(count)
 	puv.resize(count)
 	for j in range(j0, j1 + 1):
-		for i in nx:
+		for i in range(i0, i1 + 1):
 			var k := j * nx + i
-			var o := (j - j0) * nx + i
+			var o := (j - j0) * w + i - i0
 			pv[o] = verts[k]
 			pn[o] = norms[k]
 			pc[o] = cols[k]
@@ -457,13 +465,13 @@ func _grid_part(verts: PackedVector3Array, norms: PackedVector3Array, cols: Pack
 	var hw := shaft_width * 0.5
 	for j in range(j0, j1):
 		var ymid := (ys[j] + ys[j + 1]) * 0.5
-		for i in nx - 1:
+		for i in range(i0, i1):
 			var xmid := (xs[i] + xs[i + 1]) * 0.5
 			if ymid < shaft_height and _in_mouth(xmid, hw):
 				continue   # leave the shaft mouths open
-			var a := (j - j0) * nx + i
+			var a := (j - j0) * w + i - i0
 			var b := a + 1
-			var c := a + nx
+			var c := a + w
 			var d := c + 1
 			# The fissure is cut per triangle along vertices snapped to its edge
 			# (_snap_fissure), so its outline follows the crack, not the grid.

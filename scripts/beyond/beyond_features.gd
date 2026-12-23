@@ -568,9 +568,64 @@ static func glass_tree(seed_value: int, bark: Material, leaf: Material) -> Array
 	arr[Mesh.ARRAY_NORMAL] = leaves.n
 	arr[Mesh.ARRAY_TEX_UV] = leaves.uv
 	arr[Mesh.ARRAY_TEX_UV2] = leaves.id
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _far_leaves(arr), [], _far_sets)
 	out.surface_set_material(1, leaf)
 	return out
+
+
+## A crown is some 600 leaves of eight faces. Far away: the same leaves flat,
+## then every second one a good deal bigger, then every fourth. Adds those to
+## the arrays and leaves which corners belong to which distance in _far_sets
+## ({edge length: corners}, as a mesh wants its detail levels).
+static var _far_sets := {}
+static func _far_leaves(arr: Array) -> Array:
+	const EACH := 24         # corners of one leaf, see _glass_leaf
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var id: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2]
+	var leaves := v.size() / EACH
+	_far_sets = {}
+	for far: Array in [[0.03, 1, 1.0], [0.13, 2, 1.38], [0.3, 4, 1.85]]:
+		var set_ := PackedInt32Array()
+		for l in range(0, leaves, far[1]):
+			var o := l * EACH
+			var at := v[o]
+			var tip := v[o + 3]
+			# the two corners of its widest line: the first of ring 0 and of ring 2
+			var a := _ring_corner(v, o, 0)
+			var b := _ring_corner(v, o, 2)
+			var mid := (at + tip) * 0.5
+			var up := (tip - at).cross(b - a).normalized()
+			for side: float in [1.0, -1.0]:
+				for t: Array in [[at, a, b, 0.25], [tip, b, a, 1.0]]:
+					var p := [t[0], t[1], t[2]]
+					if ((p[1] as Vector3) - p[0]).cross((p[2] as Vector3) - p[0]).dot(up * side) > 0.0:
+						p = [t[0], t[2], t[1]]
+					for q in 3:
+						set_.append(v.size())
+						v.append(mid + ((p[q] as Vector3) - mid) * float(far[2]))
+						n.append(up * side)
+						uv.append(Vector2(0.5, t[3]) if q == 0 else Vector2(0.0 if (p[q] as Vector3).is_equal_approx(a) else 1.0, 0.6))
+						id.append(id[o])
+		_far_sets[far[0]] = set_
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = n
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_TEX_UV2] = id
+	var near := PackedInt32Array()
+	for i in leaves * EACH:
+		near.append(i)
+	arr[Mesh.ARRAY_INDEX] = near
+	return arr
+
+
+## Corner `k` of the ring round a leaf's middle: face k starts with it (u 0).
+static func _ring_corner(v: PackedVector3Array, o: int, k: int) -> Vector3:
+	# faces k and k + 1 both hold corner k + 1, so corner k is what face k and k - 1 share
+	var mine := [v[o + k * 6 + 1], v[o + k * 6 + 2]]
+	var before := (k + 3) % 4 * 6 + o
+	return mine[0] if (mine[0] as Vector3).is_equal_approx(v[before + 1]) or (mine[0] as Vector3).is_equal_approx(v[before + 2]) else mine[1]
 
 
 ## The trunk: wrung like wet cloth, its ridges winding up round it.
