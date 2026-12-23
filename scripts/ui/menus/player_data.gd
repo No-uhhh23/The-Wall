@@ -332,7 +332,8 @@ static func _first_arrows() -> bool:
 	if not mine.any(func(id): return item(StringName(str(id))).weapon_type in WeaponData.RANGED_KINDS):
 		return false
 	arrows_given = true
-	add_item(ARROW, FIRST_ARROWS)
+	bag.insert(maxi(bag.size() - 1, 0), {"id": ARROW, "count": FIRST_ARROWS})      # what was just added stays last
+	notifier.changed.emit("items")
 	return true
 
 

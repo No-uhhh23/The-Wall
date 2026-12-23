@@ -4097,3 +4097,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
 - Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
   the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.
+
+## Arrows (Dec 23, thread "Make bows and crossbows use arrows")
+- Noah: arrows have to be bought, about 1 gold each, and count as bolts too for now. The rest here is Claude's choice.
+- Item `PlayerData.ARROW`, kind "ammo" (stacks: `PlayerData.STACKING`). `Combatant.has_arrows()` / `_use_arrow()` spend one per shot, for the
+  local player only; rivals, companions and duel partners never run out. Staves and wands use none.
+- Sold by the Grey Goose, Bolts & Strings, Rush & Sole, Kiln & Tongs and the Good Measure. Shift buys 20. No shop buys them back: at 1 gold
+  each way they would count as gold earned and open the smiths' racks.
+- The first bow or crossbow a character owns brings 30, once (`arrows_given` in the save); older saves with one get them on loading.
+- They stay on you when you die, and don't count as loot in the homecoming tally.
+- Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
+- Test: `tests/arrows_test.gd` (headless, 20 s).

@@ -631,6 +631,8 @@ func _show_detail() -> void:
 			if _sel.side == "back":
 				var bb := ShopCatalog.buyback(shop)
 				price = int(bb[_sel.index].price) if _sel.index < bb.size() else price
+			if it.kind == "ammo":
+				actions.add_child(UiTheme.label("You have %d." % PlayerData.count_of(it.id), "Muted", true))
 			var buy := UiTheme.button(("BUY BACK" if _sel.side == "back" else "BUY") + "  ·  %d GOLD" % price, "PrimaryButton")
 			buy.disabled = PlayerData.gold < price
 			buy.pressed.connect(func(): _act(false))
@@ -638,7 +640,6 @@ func _show_detail() -> void:
 			var afford := mini(count, PlayerData.gold / maxi(price, 1))
 			if it.kind == "ammo":
 				afford = mini(afford, ShopCatalog.ARROW_BUNDLE)
-				actions.add_child(UiTheme.label("You have %d." % PlayerData.count_of(it.id), "Muted", true))
 			if count > 1 and afford > 1:
 				var all := UiTheme.button("BUY %d  ·  %d GOLD" % [afford, afford * price], "GhostButton")
 				all.pressed.connect(func(): _act(true))
