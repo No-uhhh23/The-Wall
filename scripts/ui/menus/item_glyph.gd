@@ -15,6 +15,18 @@ var ghost_shape := "":
 	set(v):
 		ghost_shape = v
 		queue_redraw()
+## Small marks on the icon: a star for a favourite, a green arrow for gear that
+## beats what you wear.
+var starred := false:
+	set(v):
+		if v != starred:
+			starred = v
+			queue_redraw()
+var better := false:
+	set(v):
+		if v != better:
+			better = v
+			queue_redraw()
 var tint := Color(0.95, 0.91, 0.82)
 
 var _tex: Texture2D
@@ -66,7 +78,38 @@ static func shape_for_slot(slot: String) -> String:
 			"amulet": "amulet"}.get(slot, "pouch")
 
 
+## Sets both marks for one of the player's things, or one they might take.
+func mark(id: StringName, mine := true) -> void:
+	starred = mine and PlayerData.is_favorite(id)
+	better = GearCompare.beats_worn(id)
+
+
 func _draw() -> void:
+	_draw_icon()
+	var k := clampf(minf(size.x, size.y) / 38.0, 0.8, 1.4)
+	if starred:
+		_draw_star(Vector2(size.x - 1.0, 1.0), 6.0 * k)
+	if better:
+		_draw_arrow(Vector2(1.0, size.y - 3.0), 5.5 * k)
+
+
+func _draw_star(at: Vector2, r: float) -> void:
+	for pass_i in 2:
+		var pts := PackedVector2Array()
+		for i in 10:
+			pts.append(at + Vector2.UP.rotated(TAU * i / 10.0) * (r + (1.8 if pass_i == 0 else 0.0)) * (1.0 if i % 2 == 0 else 0.48))
+		draw_colored_polygon(pts, Color(0.03, 0.025, 0.05, 0.9) if pass_i == 0 else UiTheme.C.gold_bright)
+
+
+func _draw_arrow(at: Vector2, r: float) -> void:
+	for grow: float in [1.6, 0.0]:
+		var q := r + grow
+		draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q * 1.2), at + Vector2(q, 0), at + Vector2(q * 0.42, 0),
+				at + Vector2(q * 0.42, q), at + Vector2(-q * 0.42, q), at + Vector2(-q * 0.42, 0), at + Vector2(-q, 0)]),
+				Color(0.03, 0.025, 0.05, 0.9) if grow > 0.0 else UiTheme.C.good)
+
+
+func _draw_icon() -> void:
 	var s := minf(size.x, size.y)
 	var o := (size - Vector2(s, s)) * 0.5
 	if _tex != null:

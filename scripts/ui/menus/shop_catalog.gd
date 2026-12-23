@@ -489,6 +489,8 @@ static func sell(shop: Dictionary, bag_index: int, n := 1) -> String:
 		return "Nothing to sell."
 	var id: StringName = PlayerData.bag[bag_index].id
 	var it := PlayerData.item(id)
+	if PlayerData.is_favorite(id):
+		return PlayerData.favorite_error(id)
 	var price := sell_price(shop, it)
 	if price <= 0:
 		return "%s doesn't deal in that." % shop.keeper

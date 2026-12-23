@@ -47,7 +47,20 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Dbl-click", "Equip / use"], ["Drag", "Move"], ["Tab", "Close bag"]]
+	return [["Dbl-click", "Equip / use"], ["Drag", "Move"], ["{favorite}", "Favourite"], ["Tab", "Close bag"]]
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_visible_in_tree() and PlayerData.is_favorite_key(event):
+		_star_selected()
+		get_viewport().set_input_as_handled()
+
+
+func _star_selected() -> void:
+	var it := _selected_item()
+	if not it.is_empty():
+		PlayerData.toggle_favorite(it.id)
+		UiSfx.play("click")
 
 
 func _process(delta: float) -> void:
@@ -330,7 +343,7 @@ func _build_detail() -> Control:
 	_detail = UiTheme.vbox(8)
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_detail)
-	_detail_actions = UiTheme.vbox(0)
+	_detail_actions = UiTheme.vbox(6)
 	col.add_child(_detail_actions)
 	return card
 
@@ -415,6 +428,10 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 					diff.add_theme_color_override("font_color", UiTheme.C.good if better else UiTheme.C.bad)
 			grid.add_child(diff)
 		_detail.add_child(grid)
+		if not equipped and _selected_role == "bag" and GearCompare.beats_worn(it.id):
+			var up := UiTheme.label("Better than what you wear" if not other.is_empty() else "You wear nothing there yet", "Caption", true)
+			up.add_theme_color_override("font_color", UiTheme.C.good)
+			_detail.add_child(up)
 		if not other.is_empty():
 			var cmp := UiTheme.label("Compared with your %s" % other.name, "Muted", true)
 			cmp.add_theme_font_size_override("font_size", 13)
@@ -465,7 +482,11 @@ func _show_detail(it: Dictionary, equipped: bool) -> void:
 		var b := UiTheme.button("USE", "PrimaryButton")
 		b.pressed.connect(func(): _read_selected())
 		actions.add_child(b)
-	if not equipped and _selected_role == "bag":
+	var star := UiTheme.button("FAVOURITE" if not PlayerData.is_favorite(it.id) else "NOT A FAVOURITE", "GhostButton")
+	star.tooltip_text = "No shop or store takes a favourite, and you can't drop it."
+	star.pressed.connect(_star_selected)
+	_detail_actions.add_child(star)
+	if not equipped and _selected_role == "bag" and not PlayerData.is_favorite(it.id):
 		# Two presses: the first asks, the second leaves it on the ground in a
 		# pack you (or anyone) can pick back up.
 		var drop := UiTheme.button("DROP", "GhostButton")
@@ -605,6 +626,7 @@ func refresh() -> void:
 		s.locked = w[0] == -2
 		s.set_item(w[1], maxi(w[2], 1))
 		s.is_new = not w[1].is_empty() and PlayerData.is_new(w[1].id)
+		s.mark()
 		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() and not s.locked else Control.CURSOR_POINTING_HAND
 		s.is_selected = _selected_role == "bag" and _selected_key == w[0] and w[0] >= 0
 
@@ -822,7 +844,7 @@ func _read_selected() -> void:
 ## LootBag) at the player's feet, so a misclick can be undone by picking it up.
 func _drop_selected() -> void:
 	var it := _selected_item()
-	if it.is_empty() or _selected_role != "bag":
+	if it.is_empty() or _selected_role != "bag" or PlayerData.is_favorite(it.id):
 		return
 	var count: int = PlayerData.bag[_selected_key].count
 	var body := _player_body() as Node3D

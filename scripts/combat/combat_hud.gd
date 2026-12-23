@@ -13,6 +13,8 @@ const HP_COL := Color(0.74, 0.10, 0.13)
 const ST_COL := Color(0.86, 0.60, 0.16)
 const MP_COL := Color(0.10, 0.56, 0.60)
 var _hp: VitalBar
+var _vitals: Control
+var _calm := CalmFade.new()
 var _st: VitalBar
 var _mp: VitalBar
 var _danger: ColorRect
@@ -83,6 +85,7 @@ func _build() -> void:
 	vit.add_theme_constant_override("separation", 5)
 	vit.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(vit)
+	_vitals = vit
 	_weapon_label = _font_label(16, ArtStyle.PALETTE.gold)
 	vit.add_child(_weapon_label)
 	# The gems hang in one line, the bars step back like a blade's edge.
@@ -190,7 +193,7 @@ func _build() -> void:
 	_death.add_child(_death_label)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _combatant == null:
 		return
 	_hp.value = _health.ratio()
@@ -211,7 +214,9 @@ func _process(_delta: float) -> void:
 	_weapon_label.modulate = Color(1.0, 0.45, 0.38) if shoots and arrows == 0 else Color.WHITE
 	if _combatant.offhand:
 		wt += "  +  " + _combatant.offhand.display_name
+	var news := _weapon_label.text != wt       # a weapon switched, arrows found
 	_weapon_label.text = wt
+	_vitals.modulate.a = _calm.step(delta, news or CalmFade.fighting(_combatant))
 	if _target and is_instance_valid(_target) and (Time.get_ticks_msec() < _target_until or _combatant.lock_target == _target) and not Combat.is_dead(_target):
 		_target_box.visible = true
 		_target_name.text = Combat.display_name_of(_target)

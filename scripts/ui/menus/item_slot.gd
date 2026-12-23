@@ -79,6 +79,12 @@ func look() -> void:
 		PlayerData.look_at(item.id)
 
 
+## The star and the arrow on the icon.
+func mark(worn := false) -> void:
+	_glyph.starred = not item.is_empty() and PlayerData.is_favorite(item.id)
+	_glyph.better = not worn and not item.is_empty() and GearCompare.beats_worn(item.id)
+
+
 func set_item(it: Dictionary, n := 1) -> void:
 	if n == count and it.get("id") == item.get("id") and it.size() == item.size() and (not it.is_empty() or not item.is_empty() or _glyph.ghost_shape != "" or slot_name == ""):
 		item = it

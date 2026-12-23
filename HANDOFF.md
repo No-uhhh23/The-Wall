@@ -416,6 +416,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
   card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
+## One of every kind of material stays alive (Dec 23)
+Godot throws the shader of a StandardMaterial3D or ParticleProcessMaterial away with the last material that uses it, so an effect
+that comes and goes was compiled again each time (cloud: spark 38 ms, puff 450 ms; 3 to 6 ms with one kept).
+`scripts/essentials/kept_looks.gd` keeps one of each kind; FirstLook shows it everything new. It also makes the five kinds of world
+text ready behind a loading screen: a Label3D with a new mix of shaded / double sided / no depth test / fixed size / billboard
+belongs in its TEXTS list. `--kept-looks-debug` prints every kind that comes, and whether the last one had gone.
+Measure with a renderer: tests/kept_looks_test.gd.
+
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
@@ -2329,6 +2337,13 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - **New dot**: `PlayerData.is_new(id)` until `look_at(id)`. By kind of thing, so a second Wraith Ash is no news. Saved as `looked`.
 - **Sell all loot** in shops: `ShopCatalog.loot_for/sell_loot`. Uses `Journey.sellable()`, so maps and the parts of your next upgrade stay. Says so when Quillon pays more. Buy back holds 40 kinds.
 - Tests: `notices_test`, `key_words_test`, `bag_news_test` (headless, seconds), `raid_zone_test` (window).
+
+## Favourites, the green arrow, bars that may fade (Dec 23)
+
+- **Favourites**: F (Y on a controller) in the bag, a shop's "yours" list or the storehouse puts a star on a thing. `PlayerData.is_favorite/toggle_favorite`, by kind of thing, an upgraded weapon stays one, saved as `favorites`. Shops, "Sell all loot", the storehouse, "Store all loot" and DROP leave favourites alone. New ways to sell or store must ask `PlayerData.favorite_error(id)`. Dying, quests, crafting costs and gifts you pick yourself still take them.
+- **Green arrow**: `GearCompare.beats_worn(id)`. Weapons against the best of the same family in any weapon slot (`WeaponBalance` power, 5% better or more), armour by its armour value, anything for an empty place. `ItemGlyph.mark(id)` draws both marks: bag, shop rows, storehouse, picked-up loot.
+- **Fading bars**: setting "Fade health and ability bars when nothing is happening" (`bars_fade`, off at first). `CalmFade`: gone 4 s after you are whole, rested and out of a fight, back at once.
+- Test: `bag_care_test` (headless, seconds).
 
 ## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
 

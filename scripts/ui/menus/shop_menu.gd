@@ -143,6 +143,11 @@ func close() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_open and PlayerData.is_favorite_key(event) and _sel.get("side", "") == "pack":
+		PlayerData.toggle_favorite(_sel.id)
+		_queue_refresh()
+		get_viewport().set_input_as_handled()
+		return
 	if not is_open or not event is InputEventKey or not event.pressed or event.echo:
 		return
 	var k: int = event.physical_keycode
@@ -346,7 +351,7 @@ func _refresh() -> void:
 	for i in PlayerData.bag.size():
 		var e: Dictionary = PlayerData.bag[i]
 		var it := PlayerData.item(e.id)
-		var price := ShopCatalog.sell_price(shop, it)
+		var price := 0 if PlayerData.is_favorite(it.id) else ShopCatalog.sell_price(shop, it)
 		if price > 0:
 			sellable += 1
 		_pack.add_child(_row("pack", i, it, int(e.count), price, price > 0, true,
@@ -477,6 +482,8 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 	g.item = it
 	g.custom_minimum_size = Vector2(36, 36)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if side in ["pack", "wares", "back"]:
+		g.mark(it.id, side == "pack")
 	h.add_child(g)
 	var names := UiTheme.vbox(-2)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -505,7 +512,7 @@ func _row(side: String, index: int, it: Dictionary, count: int, price: int, ok: 
 	elif side in ["forge", "outfit"]:
 		pass   # fully upgraded: nothing left to pay
 	else:
-		var no := UiTheme.label("not wanted", "Caption")
+		var no := UiTheme.label("favourite" if side == "pack" and PlayerData.is_favorite(it.id) else "not wanted", "Caption")
 		no.add_theme_color_override("font_color", UiTheme.C.faint)
 		h.add_child(no)
 		b.modulate = Color(1, 1, 1, 0.6)
@@ -684,7 +691,9 @@ func _show_detail() -> void:
 			var sewn := Outfitting.wanted_for(it.id)
 			if sewn != "":
 				actions.add_child(UiTheme.label("Needed for the %s." % sewn, "Muted", true))
-			if price <= 0:
+			if PlayerData.is_favorite(it.id):
+				actions.add_child(UiTheme.label(PlayerData.favorite_error(it.id), "Muted", true))
+			elif price <= 0:
 				actions.add_child(_warn("%s doesn't deal in %s." % [shop.get("keeper", "This merchant"), PlayerData.KIND_NAMES.get(it.kind, "that").to_lower()]))
 				var where := _who_buys(it)
 				if where != "":
@@ -879,7 +888,7 @@ func _build() -> void:
 	foot.add_child(_note)
 	_tab_hint = UiTheme.key_hint("U", "Turn the page")
 	foot.add_child(_tab_hint)
-	for h in [["Enter", "Buy / sell one"], ["Shift", "Whole stack"], ["Esc", "Leave"]]:
+	for h in [["Enter", "Buy / sell one"], ["Shift", "Whole stack"], ["{favorite}", "Favourite"], ["Esc", "Leave"]]:
 		foot.add_child(UiTheme.key_hint(h[0], h[1]))
 	col.add_child(foot)
 
