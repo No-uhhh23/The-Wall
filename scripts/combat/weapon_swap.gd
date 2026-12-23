@@ -144,8 +144,9 @@ func _switch(c: Combatant) -> void:
 		c.loaded = false       # the Combatant winds it as soon as it is idle
 	if c.has_method("on_weapon_swap"):
 		c.call("on_weapon_swap")
-	CombatSounds.play("draw", body.global_position + Vector3(0, 1.0, 0),
-			{"weapon_type": PlayerData.item(StringName(str(PlayerData.equipment.get("main_hand", "")))).weapon_type})
+	if not c.arms_away():      # in the outpost it goes from sheath to sheath
+		CombatSounds.play("draw", body.global_position + Vector3(0, 1.0, 0),
+				{"weapon_type": PlayerData.item(StringName(str(PlayerData.equipment.get("main_hand", "")))).weapon_type})
 	switched.emit(to)
 
 

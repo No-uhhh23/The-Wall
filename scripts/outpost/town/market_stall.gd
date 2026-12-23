@@ -210,6 +210,7 @@ static func pole(tm: TownMesh, a: Vector3, b: Vector3, r0: float, r1: float, rng
 		pts.append(a.lerp(b, t) + u * (cos(ph) * off + rng.randf_range(-wob, wob)) + v * (sin(ph) * off + rng.randf_range(-wob, wob)))
 		rad.append(lerpf(r0, r1, t) * (rng.randf_range(1.1, 1.22) if rng.randf() < 0.22 else rng.randf_range(0.94, 1.05)))
 	tm.tube(pts, rad, mat, 4)      # (x fine)
+	tm.note_pole(pts, rad)
 	for e: int in [0, n]:       # the axed ends
 		var c: Vector3 = pts[e]
 		var out := ax * (-1.0 if e == 0 else 1.0)
@@ -219,9 +220,15 @@ static func pole(tm: TownMesh, a: Vector3, b: Vector3, r0: float, r1: float, rng
 			tm.tri(c + out * 0.018, p0, p1, "wood", [], [out, out, out])
 
 
-## Rope wound round a joint, with a knot and a loose end.
-static func lash(tm: TownMesh, at: Vector3, axis: Vector3, r: float, rng: RandomNumberGenerator, turns := 4, rope := 0.011) -> void:
+## Rope wound round a joint, with a knot and a loose end. A pole is crooked: the rope goes
+## where the pole really is, and as tight as it is thick (snug = false: round r at `at`).
+static func lash(tm: TownMesh, at: Vector3, axis: Vector3, r: float, rng: RandomNumberGenerator, turns := 4, rope := 0.011, snug := true) -> void:
 	axis = axis.normalized()
+	var on := tm.on_pole(at, axis) if snug else []
+	if not on.is_empty():
+		at = on[0]
+		axis = on[1]
+		r = minf(r, float(on[2]) + rope * 0.4)
 	var u := axis.cross(Vector3.RIGHT if absf(axis.x) < 0.8 else Vector3.UP).normalized()
 	var v := axis.cross(u)
 	var pts := []
@@ -611,7 +618,7 @@ static func curtain(tm: TownMesh, px: float, side: float, dye: Color, style: int
 			q.append(minf(minf(k, 1.0 - k) * 1.1 + 0.004, run - q[1]))
 		grid.append(col)
 	Sheet.sew(tm, grid, rng.randf() * 9.0, dye, style, 1.1)
-	lash(tm, knot + Vector3(side * 0.03, 0, 0), Vector3.UP, 0.115, rng, 3)
+	lash(tm, knot + Vector3(side * 0.03, 0, 0), Vector3.UP, 0.115, rng, 3, 0.011, false)
 	for k in 6:
 		lash(tm, Vector3(side * (px + 0.08), 2.41, lerpf(0.46, BEAM_Z - 0.1, k / 5.0)), Vector3.BACK, 0.045, rng, 1, 0.008)
 

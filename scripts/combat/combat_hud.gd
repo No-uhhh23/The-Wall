@@ -254,7 +254,7 @@ func _draw_overlay() -> void:
 	var vp := _overlay.get_viewport_rect().size
 	var c := vp * 0.5
 	var gold: Color = ArtStyle.PALETTE.gold
-	if _combatant.uses_aim() and not _combatant.is_dead():
+	if _combatant.uses_aim() and not _combatant.is_dead() and not _combatant.arms_away():
 		# Four hairlines round an open middle, and a pinpoint. A faint dark edge
 		# keeps it readable against snow and sky.
 		var gap := 3.0 if _combatant.want_block else 5.0

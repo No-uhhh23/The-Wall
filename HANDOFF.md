@@ -4081,6 +4081,14 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
   ground let through is still put back unhurt (`went_over_the_edge`). Beyond the Wall a deadly fall is a normal death.
 - Tests: `tests/fall_test.gd` (small world), `-- --town` (the real cliff), `-- --land` (real hills and cliffs beyond), about a minute each.
 
+## Weapons do nothing in the outpost (Dec 23)
+
+Noah could still fire an unseen crossbow in town: the model was sheathed, the attack was not. `Combat.arms_away(who)` (safe ground, no duel, Accord standing)
+is now the one answer both for what is in the hand (Equipment) and what it may do (Combatant). While it is true: no blow, shot, spell, guard, aim zoom,
+crosshair or reloading; what was under way is dropped (`_keep_peace`); rolling, lock-on and switching weapons still work. New ways to attack must go
+through the Combatant's intents or ask `arms_away` themselves. Class abilities (keys 1-4) still go off in town and hurt nobody. On the night the Accord
+fails weapons are now drawn (they stayed on the back before). Test: tests/outpost_peace_test.gd (real mouse buttons, needs xvfb).
+
 ## Weapon slots and backpacks (Dec 23, thread "Unlock weapon slots and backpack space")
 - Noah: "You should be able to unlock extra weapon slots, extra backpack space." How they unlock is Claude's choice.
 - `scripts/items/outfitting.gd` holds every step, price and keeper. Harnesses (slots II to IV) are sewn by Gideon at Rope &
@@ -4097,6 +4105,17 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
 - Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
   the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.
+
+## Rope and rings that follow the wood (Dec 23, thread "Fix rope floating off wooden posts")
+- Posts are bowed and poles crooked (up to 9 cm), while ropes, straps and rings were drawn round the straight line, so they
+  hung in the air beside the wood.
+- Squared beams: `Joinery.beam()` and `sweep()` return their rings. `Joinery.wind()` lays rope round them, `collar()` fits a
+  band, `skin()` gives the point on the face. Use these for anything tied to a beam with a `bow`.
+- Round poles: `MarketStall.pole()` and `PlaceKit.pole()` note where they stand (`TownMesh.note_pole`), and `lash()` /
+  `lashing()` move onto the one pole running their way (`on_pole`). Draw the pole first, then its rope. Bundles of several
+  poles are tied as before; `lash(..., snug = false)` leaves a rope where it is asked for.
+- `Joinery.cloth()` with one column (`nu` = 1) and torn sides ("l" and "r" in `free`) is torn away entirely: pass "b".
+- Pictures: `tests/room_shots.gd -- --street=lamp_dress,lamp_rope,lamp_rope_behind,lamp_ribbons,lamp_heads`.
 
 ## Arrows (Dec 23, thread "Make bows and crossbows use arrows")
 - Noah: arrows have to be bought, about 1 gold each, and count as bolts too for now. The rest here is Claude's choice.
