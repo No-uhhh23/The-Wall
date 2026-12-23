@@ -169,7 +169,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		for i in DEV_ARSENAL.size():
 			if event.is_action_pressed("practice_weapon_%d" % i):
 				combatant.equip(WeaponData.make(DEV_ARSENAL[i]))
-				hud.notice("Practice weapon: %s" % combatant.weapon.display_name)
+				Notices.quick("Practice weapon: %s" % combatant.weapon.display_name)
 
 
 func _physics_process(delta: float) -> void:
@@ -220,7 +220,7 @@ func _say_sheathed() -> void:
 	var now := Time.get_ticks_msec()
 	if now - _sheathed_said_at >= SHEATHED_GAP_MS:
 		_sheathed_said_at = now
-		hud.notice("Weapons stay sheathed here. Press G to offer a duel.")
+		Notices.quick("Weapons stay sheathed here. Press %s to offer a duel." % Controls.key("duel_challenge"))
 
 
 func _process(delta: float) -> void:
@@ -240,7 +240,7 @@ func _toggle_aim_view() -> void:
 	var fp := not bool(GameSettings.get_value("aim_first_person"))
 	GameSettings.set_value("aim_first_person", fp)
 	GameSettings.save()
-	hud.notice("Aim view: %s" % ("first person" if fp else "over the shoulder"))
+	Notices.quick("Aim view: %s" % ("first person" if fp else "over the shoulder"))
 
 
 ## Aiming a bow, crossbow or spell (right mouse) zooms in and pulls the camera
@@ -436,13 +436,13 @@ func _challenge() -> void:
 	if t == null or Combat.faction_of(t) != &"player":
 		t = _best_target(null, Combat.DUEL_OFFER_RANGE)
 	if t == null or Combat.faction_of(t) != &"player":
-		hud.notice("Face someone to challenge them.")
+		Notices.quick("Face someone to challenge them.")
 		return
 	var name := Combat.display_name_of(t)
 	var reclaim := not Combat.grudge_against(name).is_empty()
 	var why := Combat.challenge(body, t, reclaim)
 	if why != "":
-		hud.notice(why)
+		Notices.quick(why)
 	elif reclaim:
 		hud.notice("You challenge %s for your pack. Win and it's yours again; lose and they keep it." % name)
 	else:
@@ -535,7 +535,7 @@ func _on_hit_landed(attacker: Node, target: Node, amount: float, info: Dictionar
 		if attacker == body and target is Node3D and not info.get("refused", false):
 			hud.show_target(target)
 		if attacker == body and info.get("refused", false) and Combat.in_safe_zone(body):
-			hud.notice("No fighting here. Press G to offer a duel.")
+			Notices.quick("No fighting here. Press %s to offer a duel." % Controls.key("duel_challenge"))
 
 
 func _on_challenge_offered(challenger: Node, target: Node, reclaim: bool) -> void:
@@ -543,9 +543,9 @@ func _on_challenge_offered(challenger: Node, target: Node, reclaim: bool) -> voi
 		return
 	var n := Combat.display_name_of(challenger)
 	if reclaim:
-		hud.prompt("%s wants their pack back and challenges you!  [Y] accept   [N] decline" % n)
+		hud.prompt("%s wants their pack back and challenges you!  [%s] accept   [%s] decline" % [n, Controls.key("duel_accept"), Controls.key("duel_decline")])
 	else:
-		hud.prompt("%s challenges you to a duel.  [Y] accept   [N] decline" % n)
+		hud.prompt("%s challenges you to a duel.  [%s] accept   [%s] decline" % [n, Controls.key("duel_accept"), Controls.key("duel_decline")])
 
 
 func _on_challenge_declined(challenger: Node, target: Node) -> void:
@@ -646,4 +646,4 @@ func _after_arrival() -> void:
 				label.text = g.killer_name
 		await get_tree().create_timer(3.5).timeout
 		if is_inside_tree():
-			hud.notice("%s, who took your pack, is somewhere in the outpost. Face them and press G." % g.killer_name)
+			hud.notice("%s, who took your pack, is somewhere in the outpost. Face them and press %s." % [g.killer_name, Controls.key("duel_challenge")])

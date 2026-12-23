@@ -244,7 +244,7 @@ const MOBS := {
 	# filch_visits.gd brings it now and then). Never fights.
 	&"filch": {
 		"name": "Filch", "plan": "biped", "biomes": [], "size": 0.72, "model": "cinder_imp",
-		"tint": Color(2.3, 4.6, 3.0), "doused": true,
+		"tint": Color(3.2, 5.8, 3.9), "doused": true,
 		"death_fx": "dust",
 		"health": 60.0, "walk": 2.6, "run": 8.3, "aggro": 0.0, "leash": 400.0,
 		"temperament": "passive", "poise": 30.0, "pack": [1, 1], "weight": 0.0,

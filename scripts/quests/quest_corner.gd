@@ -78,7 +78,7 @@ func _init() -> void:
 	_purse = _line(12, Color(UiTheme.C.gold, 0.9))
 	_purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_purse)
-	var hint := UiTheme.key_hint("Z", "Hide quests")
+	var hint := UiTheme.key_hint("{%s}" % ACTION, "Hide quests")
 	_key = hint.get_child(0)
 	_what = hint.get_child(1)
 	_what.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.04, 0.7))   # it stands bare when quests are away
@@ -151,16 +151,13 @@ func _refresh() -> void:
 
 
 static func key_text() -> String:
-	var s := Controls.binding_text(ACTION).split(" / ")[0]
-	if not Input.get_connected_joypads().is_empty():
-		s += " / " + Controls.pad_text(ACTION)
-	return s
+	return Controls.key(ACTION)
 
 
 func _process(delta: float) -> void:
 	_duel = _duel_offered()
 	_t -= delta
-	if _t <= 0.0:       # a key bound anew, a controller plugged in
+	if _t <= 0.0:       # a key bound anew, a controller picked up
 		_t = 0.5
 		var k := key_text()
 		if _key.text != k:

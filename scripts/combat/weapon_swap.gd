@@ -152,4 +152,4 @@ func _switch(c: Combatant) -> void:
 
 func _say(text: String) -> void:
 	UiSfx.play("deny")
-	Combat.events.notice.emit(text)
+	Notices.quick(text)

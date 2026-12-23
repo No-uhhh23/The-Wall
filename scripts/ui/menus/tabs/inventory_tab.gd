@@ -604,6 +604,7 @@ func refresh() -> void:
 		s.key = w[0]
 		s.locked = w[0] == -2
 		s.set_item(w[1], maxi(w[2], 1))
+		s.is_new = not w[1].is_empty() and PlayerData.is_new(w[1].id)
 		s.mouse_default_cursor_shape = Control.CURSOR_ARROW if w[1].is_empty() and not s.locked else Control.CURSOR_POINTING_HAND
 		s.is_selected = _selected_role == "bag" and _selected_key == w[0] and w[0] >= 0
 
@@ -703,6 +704,7 @@ func _on_slot_selected(s: ItemSlot) -> void:
 		return
 	if _selected_role == s.role and _selected_key == s.key:
 		return
+	s.look()
 	_selected_role = s.role
 	_selected_key = s.key
 	_mark_selected()

@@ -17,8 +17,6 @@ var _st: VitalBar
 var _mp: VitalBar
 var _danger: ColorRect
 var _weapon_label: Label
-var _notice: Label
-var _prompt: Label
 var _banner: VBoxContainer
 var _banner_title: Label
 var _banner_sub: Label
@@ -31,7 +29,6 @@ var _target_until := 0
 var _overlay: Control
 var _death: ColorRect
 var _death_label: Label
-var _notice_tw: Tween
 var _banner_tw: Tween
 var _target_stance: VitalBar
 var _target_tag: Label
@@ -145,15 +142,6 @@ func _build() -> void:
 	_target_box.add_child(_target_known)
 
 	# Messages.
-	_notice = _font_label(20)
-	_place(_notice, Vector4(0.5, 0.7, 0.5, 0.7), Vector4(-450, 0, 450, 60))
-	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	root.add_child(_notice)
-	_prompt = _font_label(22, ArtStyle.PALETTE.gold)
-	_place(_prompt, Vector4(0.5, 0.6, 0.5, 0.6), Vector4(-450, 0, 450, 40))
-	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	root.add_child(_prompt)
 	_banner = VBoxContainer.new()
 	_place(_banner, Vector4(0.5, 0.24, 0.5, 0.24), Vector4(-400, 0, 400, 120))
 	_banner.pivot_offset = Vector2(400, 60)
@@ -175,18 +163,19 @@ func _build() -> void:
 	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	_hint.text = "\n".join([
-		"LMB attack   hold for a heavy blow",
-		"RMB block   parry on the flash   feint in a heavy",
-		"Ctrl dodge",
-		"Q lock on / let go   Wheel other target",
+	Controls.say(_hint, "\n".join([
+		"{attack} attack   hold for a heavy blow",
+		"{block} block   parry on the flash   feint in a heavy",
+		"{dodge} dodge",
+		"{lock_on} lock on / let go   {lock_next} other target",
 		"Hit an Exposed foe for a riposte",
-		"E take pack   G duel"])
+		"{loot_pickup} take pack   {duel_challenge} duel"]))
 	root.add_child(_hint)
 	var tw := _hint.create_tween()
 	tw.tween_interval(14.0)
 	tw.tween_property(_hint, "self_modulate:a", 0.0, 2.0)    # `modulate` is for Minimap.veil
 	_hint.add_to_group(Minimap.VEILED)
+	_hint.add_to_group("fight_keys")         # LootFeed takes this corner over
 
 	_death = ColorRect.new()
 	_death.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -240,7 +229,7 @@ func _process(_delta: float) -> void:
 		else:
 			var tb := _target.get_node_or_null("NpcCombatBrain") as NpcCombatBrain
 			if tb and tb.is_begging():
-				tag = "Begging for mercy  -  [Y] spare"
+				tag = "Begging for mercy  -  [%s] spare" % Controls.key("duel_accept")
 		_target_tag.text = tag
 		_target_tag.modulate = Color(1.0, 0.35, 0.3) if tag.begins_with("!") else Color.WHITE
 		_target_known.text = CombatDepth.known_line(_target)
@@ -288,17 +277,11 @@ func show_target(t: Node3D) -> void:
 
 
 func notice(text: String) -> void:
-	_notice.text = text
-	_notice.modulate.a = 1.0
-	if _notice_tw:
-		_notice_tw.kill()
-	_notice_tw = _notice.create_tween()
-	_notice_tw.tween_interval(3.5)
-	_notice_tw.tween_property(_notice, "modulate:a", 0.0, 0.8)
+	Notices.tell(text)
 
 
 func prompt(text: String) -> void:
-	_prompt.text = text
+	Notices.ask(self, "", text, 5)
 
 
 ## Big centred title: "En garde", "Victory", "Defeat".

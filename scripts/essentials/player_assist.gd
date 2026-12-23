@@ -135,7 +135,7 @@ func quick_heal() -> float:
 		return -1.0
 	var missing := h.max_health - h.health
 	if missing < 1.0:
-		Combat.events.notice.emit("You are not hurt.")
+		Notices.quick("You are not hurt.")
 		return -1.0
 	var best := -1
 	var best_heal := 0.0
@@ -156,7 +156,7 @@ func quick_heal() -> float:
 			cover = i
 	var pick := cover if cover >= 0 else best
 	if pick < 0:
-		Combat.events.notice.emit("Nothing in your pack heals.")
+		Notices.quick("Nothing in your pack heals.")
 		if hud:
 			hud.tip("no_heal", Tips.title("no_heal"), Tips.text("no_heal"))
 		return -1.0
@@ -167,7 +167,7 @@ func quick_heal() -> float:
 	for e in PlayerData.bag:
 		if PlayerData.item(e.id).kind == "consumable" and float(PlayerData.item(e.id).stats.get("heal", 0)) > 0.0:
 			left += int(e.count)
-	Combat.events.notice.emit("%s  +%d health  (%d left)" % [name, int(round(healed)), left])
+	Notices.quick("%s  +%d health  (%d left)" % [name, int(round(healed)), left])
 	return healed
 
 
@@ -189,10 +189,10 @@ func mark_spot() -> void:
 			target = hit.position
 	if hud.pin is Vector3 and (hud.pin as Vector3).distance_to(target) < 10.0:
 		hud.pin = null
-		Combat.events.notice.emit("Mark cleared.")
+		Notices.quick("Mark cleared.")
 		return
 	hud.pin = target
-	Combat.events.notice.emit("Marked a spot %d m away." % int(body.global_position.distance_to(target)))
+	Notices.quick("Marked a spot %d m away." % int(body.global_position.distance_to(target)))
 
 
 # --- Things that happen to you ------------------------------------------------

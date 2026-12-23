@@ -38,6 +38,8 @@ var _greeting: Label
 var _gold_box: HBoxContainer
 var _wares: VBoxContainer
 var _pack: VBoxContainer
+var _sell_loot: Button
+var _more_for_loot: Label      # Quillon pays more
 var _detail: VBoxContainer
 var _detail_foot: VBoxContainer      # stays in sight under the detail, however long that is
 var _note: Label
@@ -213,6 +215,18 @@ func _forge() -> void:
 
 # --- Trading ----------------------------------------------------------------
 
+func _sell_all_loot() -> void:
+	var sold := ShopCatalog.sell_loot(shop)
+	if sold[0] == 0:
+		return
+	_say("Sold %d piece%s of loot for %d gold." % [sold[0], "" if sold[0] == 1 else "s", sold[1]], true)
+	UiSfx.play("coin")
+	_pulse_gold()
+	if not _sel.is_empty():
+		_keep_selection()
+	_queue_refresh()
+
+
 func _act(whole_stack := false) -> void:
 	if _sel.is_empty():
 		return
@@ -340,6 +354,13 @@ func _refresh() -> void:
 				else ("collector's bounty" if ShopCatalog.collector_bounty(shop, it) else "")))
 	if PlayerData.bag.is_empty():
 		_pack.add_child(_empty("Your pack is empty."))
+	var loot := ShopCatalog.loot_for(shop)
+	_sell_loot.visible = not loot.is_empty()
+	var here: int = loot.reduce(func(sum: int, e: Dictionary) -> int: return sum + e.gold, 0)
+	var there: int = loot.reduce(func(sum: int, e: Dictionary) -> int: return sum + int(PlayerData.item(e.id).value) * e.count, 0)
+	_sell_loot.text = "SELL ALL LOOT  ·  %d GOLD" % here
+	_more_for_loot.visible = there > here
+	_more_for_loot.text = "Quillon at the Loot Exchange gives %d for it." % there
 	_pack_caption.text = "%d / %d slots  ·  %s" % [PlayerData.bag.size(), PlayerData.bag_capacity,
 			("%d %s will buy" % [sellable, "thing they" if sellable == 1 else "things they"]) if sellable > 0 else "nothing they want"]
 
@@ -556,6 +577,7 @@ func _show_detail() -> void:
 		_detail.add_child(hint2)
 		return
 	var it := PlayerData.item(_sel.id) if _sel.side != "outfit" else Outfitting.as_item(shop.outfits, _sel.index)
+	PlayerData.look_at(it.id)
 	var rc := UiTheme.rarity_color(it.rarity)
 	var head := UiTheme.hbox(12)
 	var bg := PanelContainer.new()
@@ -841,6 +863,14 @@ func _build() -> void:
 	body.add_child(mid)
 	_pack_caption = UiTheme.label("", "Caption")
 	_pack = _list_panel(body, "Your pack", _pack_caption)
+	_sell_loot = UiTheme.button("", "GhostButton")
+	_sell_loot.tooltip_text = "Keeps your maps, and the parts your next upgrade needs. All of it can be bought back today."
+	_sell_loot.pressed.connect(_sell_all_loot)
+	var under := _pack.get_parent().get_parent()      # below the list, always in reach
+	under.add_child(_sell_loot)
+	_more_for_loot = UiTheme.label("", "Caption", true)
+	_more_for_loot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	under.add_child(_more_for_loot)
 
 	# Footer: last trade, key hints.
 	var foot := UiTheme.hbox(18)

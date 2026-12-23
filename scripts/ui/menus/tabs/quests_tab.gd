@@ -67,7 +67,7 @@ func _ready() -> void:
 
 
 func hints() -> Array:
-	return [["Click", "Read"], ["T", "Track"], [Controls.binding_text(QuestCorner.ACTION).split(" / ")[0], "Hide / show on screen"]]
+	return [["Click", "Read"], ["T", "Track"], ["{%s}" % QuestCorner.ACTION, "Hide / show on screen"]]
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

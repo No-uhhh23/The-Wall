@@ -304,6 +304,30 @@ static func register_items(items: Dictionary) -> void:
 		extra_items[StringName(id)] = items[id]
 
 
+## Kinds of things you have had a look at. The bag puts a dot on the others.
+static var looked := {}
+
+
+static func is_new(id: StringName) -> bool:
+	return id != &"" and not looked.has(String(id))
+
+
+static func look_at(id: StringName) -> void:
+	looked[String(id)] = true
+
+
+## Everything you carry and wear is old news: a new climber's kit, an old save.
+static func _know_it_all() -> void:
+	looked = {}
+	for e in bag:
+		look_at(StringName(str(e.id)))
+	for slot in equipment:
+		look_at(StringName(str(equipment[slot])))
+	for worn: Dictionary in weapon_sets:
+		for hand in worn:
+			look_at(StringName(str(worn[hand])))
+
+
 static func add_item(id: StringName, count := 1) -> void:
 	var it := item(id)
 	var stacks: bool = it.kind in STACKING
@@ -804,8 +828,9 @@ static func ensure_started() -> void:
 			gold = SaveGame.gold
 			return
 		_start_fresh(SaveGame.gold)
-		return
-	_start_sample()
+	else:
+		_start_sample()
+	_know_it_all()
 
 
 ## Writes everything into SaveGame.extra (and to disk if to_disk).
@@ -828,7 +853,7 @@ static func to_dict() -> Dictionary:
 		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
 		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
-		"arrows_given": arrows_given,
+		"arrows_given": arrows_given, "looked": looked.duplicate(),
 		"quests": quests.duplicate(true), "tracked_quest": tracked_quest,
 		"friends": friends.duplicate(true), "requests": requests.duplicate(),
 		"grudges": grudges.duplicate(true), "duel_record": duel_record,
@@ -873,6 +898,10 @@ static func from_dict(d: Dictionary) -> void:
 	grudges = d.get("grudges", []).duplicate(true)
 	duel_record = d.get("duel_record", Vector2i.ZERO)
 	arrows_given = bool(d.get("arrows_given", false))
+	if d.has("looked"):
+		looked = d.looked.duplicate()
+	else:
+		_know_it_all()
 	_first_arrows()
 	notifier.changed.emit("all")
 

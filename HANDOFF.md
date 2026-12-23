@@ -2315,6 +2315,21 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
   page shows the forest and the trail to the fissure too.
 - Test + pictures: `tests/minimap_shots.gd -- town|beyond OUTDIR` (opengl3, ~1-2 min).
 
+## One place for passing words, real keys, loot at the side (Dec 23)
+
+- **`Notices`** (`scripts/ui/notices.gd`, made by Essentials) is the only thing that shows passing words. Three rows low in the middle: short notices, spoken lines, the key prompt. Don't add a label of your own; call
+  - `Notices.tell(text, seconds, title, sound)`: news, one at a time, in turn (deeds and companions' news come here too),
+  - `Notices.quick(text)`: the answer to a key press ("Not enough mana."), now or never,
+  - `Notices.say(who, text)`: story lines, never dropped; `Notices.shout(who, text)`: what people call out, waits for the story, forgotten after 5 s,
+  - `Notices.ask(self, "interact", "Sit with Tam", rank)`: the prompt; `""` takes it back. The highest rank shows.
+  - The old doors still work and lead there: `Combat.events.notice`, `CombatHud.notice/prompt`, `hosts.toast/subtitle`, `StoryBeyond.toast/thought`, `Secrets.notice`, `PeopleHud.notice/bubble`, `QuestHud.note`, `Mount.toast`.
+  - They wait behind menus, shops and the loading screen. Big titles (`show_center`, banners) are still their own. Tip cards wait until nothing is being said; "The outpost is safe" also waits until the Accord holds.
+- **Keys in text**: never write "E". `Controls.key("interact")` is the key the player bound, or the controller's button while they use one. `Controls.fill("Press {quick_heal}")` for sentences, `Controls.say(label, "{interact}  continue")` for a label that stays up. `call_mount` (H) can be rebound now.
+- **`LootFeed.took(items, gold)`** (`scripts/ui/loot_feed.gd`): icons and names slide in at the right, best first. Used by packs and satchels.
+- **New dot**: `PlayerData.is_new(id)` until `look_at(id)`. By kind of thing, so a second Wraith Ash is no news. Saved as `looked`.
+- **Sell all loot** in shops: `ShopCatalog.loot_for/sell_loot`. Uses `Journey.sellable()`, so maps and the parts of your next upgrade stay. Says so when Quillon pays more. Buy back holds 40 kinds.
+- Tests: `notices_test`, `key_words_test`, `bag_news_test` (headless, seconds), `raid_zone_test` (window).
+
 ## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
 
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows

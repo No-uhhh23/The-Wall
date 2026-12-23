@@ -28,7 +28,7 @@ func _initialize() -> void:
 		if n.velocity.length() > 0.1 or n.get_node("NpcBrain")._wait > 0.0:
 			moved += 1
 	print("npcs active=", moved)
-	print("message=", main.get_node("HUD/MessageLabel").text.replace("\n", " | "))
+	print("message=", Notices.told)
 	quit()
 
 

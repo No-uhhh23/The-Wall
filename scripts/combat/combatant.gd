@@ -511,7 +511,7 @@ func _start_cast(heavy_: bool) -> void:
 	_buffer = ""
 	if mana < cost:
 		if Combat.is_local_player(body):
-			Combat.events.notice.emit("Not enough mana.")
+			Notices.quick("Not enough mana.")
 		return
 	mana -= cost
 	_begin_move(move, State.CAST)

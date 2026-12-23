@@ -64,7 +64,7 @@ func _run() -> void:
 	p.rotation.y = 0.6
 	await create_timer(1.5).timeout
 	hosts._update_prompt()
-	ok(hosts._prompt.text.contains("Toss a coin in"), "at the rim: %s" % hosts._prompt.text)
+	ok(Notices.asking().contains("Toss a coin in"), "at the rim: %s" % Notices.asking())
 	var cam := Camera3D.new()
 	main.add_child(cam)
 	cam.fov = 50
@@ -80,7 +80,7 @@ func _run() -> void:
 		shot("toss_%d" % i, cam)
 	await create_timer(2.0).timeout
 	ok(seen[0] == 1, "the coin lands in the water, with a splash")
-	ok(Gifts.data().day == WorldTime.day() and hosts._toast.text != "" and PlayerData.gold != purse, "told: %s" % hosts._toast.text)
+	ok(Gifts.data().day == WorldTime.day() and not Notices.told.is_empty() and PlayerData.gold != purse, "told: %s" % str(Notices.told))
 	ok(not ww._ready_to_wish(), "one coin a day")
 	Gifts.data().gift = "hardy"
 	PlayerData.notifier.changed.emit("skills")

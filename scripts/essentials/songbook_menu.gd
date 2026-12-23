@@ -65,6 +65,7 @@ func _build_plate() -> void:
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.position = Vector2(28, 152)      # under the day and hour
 	add_child(_plate)
+	_plate.add_to_group("now_playing")
 	var h := UiTheme.hbox(12)
 	_plate.add_child(h)
 	_bars = SoundBars.new()
@@ -76,7 +77,7 @@ func _build_plate() -> void:
 	_plate_title = UiTheme.label("", "")
 	_plate_title.add_theme_color_override("font_color", UiTheme.C.ivory)
 	v.add_child(_plate_title)
-	var k := UiTheme.key_hint("B", "Change the music")
+	var k := UiTheme.key_hint("{songbook}", "Change the music")
 	_plate_key = k.get_child(0)
 	(k.get_child(1) as Label).add_theme_color_override("font_color", UiTheme.C.gold_bright)
 	v.add_child(k)
@@ -99,7 +100,7 @@ func _process(delta: float) -> void:
 	_shown_song = s
 	_plate_t = PLATE_TIME
 	_plate_title.text = BeyondSongs.title(s) if wild else Songbook.title(s)
-	_plate_key.text = Controls.binding_text("songbook").split(" / ")[0]
+	_plate_key.text = Controls.key("songbook")
 	if _glow:
 		_glow.kill()
 	_plate.modulate = Color(1.7, 1.5, 1.15)     # a new song: catch the eye, then settle

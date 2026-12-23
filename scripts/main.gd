@@ -14,7 +14,6 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 @onready var player: Adventurer = $Player
 @onready var spawn_point: Marker3D = $PlayerSpawn
 @onready var zone_label: Label = $HUD/ZoneLabel
-@onready var message_label: Label = $HUD/MessageLabel
 @onready var outpost: OutpostBuilder = $Outpost
 
 const ZONE_IN := 0.4
@@ -73,12 +72,12 @@ func _ready() -> void:
 		_place_returning_player()
 	for shaft in get_tree().get_nodes_in_group("shafts"):
 		shaft.player_reached.connect(_on_shaft_reached)
-		shaft.player_left.connect(func(_s: ShaftEntrance) -> void: message_label.text = "")
 		_seal_if_locked(shaft)
 	await _spawn_npcs()
 	# The basic keys: for newcomers, and only for a little while.
 	var keys := $HUD.get_node_or_null("HelpLabel") as Label
 	if keys:
+		Controls.say(keys, "{move} move   {sprint} run   {jump} jump   {look} look   {menu} settings")
 		keys.visible = SaveGame.nights_slept <= 1
 		var tw := keys.create_tween()
 		tw.tween_interval(25.0)
@@ -174,7 +173,7 @@ func _on_shaft_reached(shaft: ShaftEntrance) -> void:
 	if _travelling or not GateLocks.is_open(shaft.spawn):
 		return
 	_travelling = true
-	message_label.text = "%s\nto %s" % [shaft.shaft_name, shaft.destination_title]
+	Notices.tell("%s, to %s" % [shaft.shaft_name, shaft.destination_title])
 	var fade := ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
 	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -246,10 +245,7 @@ func _place_returning_player() -> void:
 
 
 func _flash(text: String) -> void:
-	message_label.text = text
-	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(message_label) and message_label.text == text:
-		message_label.text = ""
+	Notices.tell(text)
 
 
 func _setup_input() -> void:
