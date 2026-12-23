@@ -1,5 +1,5 @@
 extends SceneTree
-## Pictures of one hand-made place (scripts/beyond/places/) on an empty flat, in
+## Pictures of one hand-made place (scripts/beyond/places/) or hidden mount's lair on an empty flat, in
 ## well under a minute. In the real land: tests/look.gd --scene=beyond.
 ##   LOAD_PACE=0 xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
 ##     --script res://tests/place_shots.gd -- --place=wreck_field --out=/tmp/w/p --biome=11 \
@@ -51,7 +51,7 @@ func _run() -> void:
 	scene.add_child(at)
 	at.position = Vector3(0, scene.gen.height_at(0, 0), 0)
 	var t0 := Time.get_ticks_msec()
-	var p := await BeyondPlace.raise(load(BeyondPlaces.FOLDER + str(args.place) + ".gd"), StringName(args.place), at, scene.gen, scene)
+	var p := await BeyondPlace.raise(load(HiddenMounts.LAIR if HiddenMounts.LAIRS.has(StringName(args.place)) else BeyondPlaces.FOLDER + str(args.place) + ".gd"), StringName(args.place), at, scene.gen, scene)
 	p.set_process(false)
 	var tris := 0
 	for mi: MeshInstance3D in p.find_children("*", "MeshInstance3D", true, false):

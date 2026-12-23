@@ -99,7 +99,7 @@ func refresh() -> void:
 			if _selected == "":
 				_selected = String(id)
 		var bs: Array = d.get("biomes", [])
-		var g: int = 8 if d.get("garrison", false) or bs.is_empty() else clampi(int(bs[0]), 0, 7)
+		var g: int = REGIONS.size() if d.get("garrison", false) or bs.is_empty() else clampi(int(bs[0]), 0, REGIONS.size() - 1)
 		(groups[g][1] as Array).append(String(id))
 	_count.text = "CREATURES MET   %d OF %d" % [known, total]
 	for g: Array in groups:
@@ -162,7 +162,7 @@ func _show_detail() -> void:
 	_detail.add_child(UiTheme.label(String(d.name) if met else "Not met yet", "Heading"))
 	var place: Array = []
 	for b in d.get("biomes", []):
-		place.append(REGIONS[clampi(int(b), 0, 7)])
+		place.append(REGIONS[clampi(int(b), 0, REGIONS.size() - 1)])
 	var where := ", ".join(place) if not place.is_empty() else "Castles and ruins"
 	_detail.add_child(UiTheme.label(("A lord of " if d.get("boss", false) else "Lives in ") + where, "Muted", true))
 	if not met:

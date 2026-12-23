@@ -6,6 +6,25 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
+
+Four animals asleep far from any trail. Find one, wake it, beat it; it lies down instead of dying, and E makes it your mount: the same body, now with a saddle.
+
+| id | Animal | Lair (xz) | As a mount |
+|---|---|---|---|
+| `aldervane` | autumn dragon | The Ember Hollow, Everfall (284, -3164) | flies, the fastest |
+| `azkar` | manticore | The Red Den, Sunscar Badlands far north-east (1792, -4022) | flies |
+| `hoarking` | winter stag | The Court of First Snow, mountain top (492, -2176) | sure-footed, high jumps |
+| `umbrel` | night cat | The Unlit Ring, Nightfold (-678, -3710) | runs up walls, fastest on the ground |
+
+- One id everywhere: `MobCatalog` (`"yields": true`), `boss_fight_moves.gd` FIGHTS, `MountCatalog`, `HiddenMounts.LAIRS`. `scripts/mounts/hidden_mounts.gd` explains who does what; the lair itself is `scripts/mounts/lairs/hidden_lair.gd`.
+- Bodies: `tools/sculpt/beasts_mount.py` -> `models/mobs/<id>.res`; saddles: `tools/bake_tack.gd` (FIT table) -> `models/mounts/tack_<id>.res`. Bake the tack again after reshaping a back.
+- Riding: `MountRig` kind `"beast"` hosts the monster's own `MobRig` (`mount_beast.gd`). Its saddle, not its middle, stands over the mount's origin; `rig.middle` says where the middle is.
+- Sleeping and yielding: `MobPoses.lie/lie_goal/asleep`, `Mob._rest_or_wake`, `_give_in`, `lie_beaten`. It wakes at about half its "aggro" distance.
+- Found, beaten and owned are kept in the save; a beaten one waits in its lair until you take it. The best treasure map fragments can mark a lair ("Something asleep").
+- Tests: `tests/hidden_mounts_test.gd` (sleep to saddle in the real land, about 100 s; `--only=azkar,umbrel`), `tests/hidden_mount_shots.gd` (bodies), `tests/mount_shots.gd` (with a rider), `tests/place_shots.gd -- --place=azkar` (a lair alone).
+- Cost: 34-45k triangles and 3-4 draws each. Nothing here was timed on a real graphics card.
+
 ## Fighting made real (Dec 23, thread "Make fighting feel exciting and real")
 - **Hands hold things.** The base bodies always had finger bones; `HandGrip` (`scripts/characters/anim/hand_grip.gd`, made by
   `VrmBody`) bends them round whatever is held, from the haft's thickness (`scripts/items/weapons/grip_table.gd`, written by

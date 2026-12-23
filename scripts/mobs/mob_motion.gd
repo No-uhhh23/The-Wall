@@ -36,6 +36,7 @@ var _duty := 0.6             # share of the stride a foot is down
 var _gallop := 0.0
 var _trot := 0.0
 var _heavy := 0.0            # 0 light .. 1 huge
+var poses: MobPoses          # wings, flight, lying down: the hidden mounts only
 
 
 func _init(to: MobRig) -> void:
@@ -61,6 +62,8 @@ func _init(to: MobRig) -> void:
 		for l in legs:
 			_hip += (l.hip as Vector3).y + float(l.up)
 		_hip = maxf(_hip / legs.size(), 0.15)
+	if rig.sculpt and rig.def.get("yields", false):
+		poses = MobPoses.new(self)
 
 
 # --- The attack's clock ----------------------------------------------------
@@ -245,7 +248,12 @@ func _step(delta: float, reach: float, quick: float) -> void:
 		_duty = lerpf(0.62, 0.36, _trot)
 	else:
 		_duty = lerpf(0.62, 0.45, smoothstep(0.8, 2.5, fr))
-	_stride = minf(_hip * (0.45 + 0.75 * fr) * reach, _hip * 1.35 * reach)
+	var longest := 1.35
+	if poses and poses.ridden:           # three times as fast as it ever ran at you: long bounds, not a blur of legs
+		var flat_out := smoothstep(2.6, 7.0, fr)
+		_duty = lerpf(_duty, 0.20, flat_out)
+		longest = lerpf(longest, 1.7, flat_out)
+	_stride = minf(_hip * (0.45 + 0.75 * fr) * reach, _hip * longest * reach)
 	beat = fposmod(beat + delta * pace * _duty / maxf(_stride, 0.05) * quick, 1.0)
 	rig._phase = beat * TAU
 	var dir := rig.move_dir
@@ -561,6 +569,8 @@ func quadruped(delta: float) -> void:
 		rig._pose(rig._tail[i], Vector3(tail.x / (i + 1.0) + sin(beat * TAU * 2.0 - i) * 0.05 * g, (tail.y if i == 0 else tail.y * 0.5) + lag + whip, 0.0))
 	if variant != "tongue" and rig.pivots.has("tongue"):
 		_tongue(0.0)
+	if poses:
+		poses.pose(delta)
 	_plant()
 
 
