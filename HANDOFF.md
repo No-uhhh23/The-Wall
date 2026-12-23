@@ -416,6 +416,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
   card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
+## One of every kind of material stays alive (Dec 23)
+Godot throws the shader of a StandardMaterial3D or ParticleProcessMaterial away with the last material that uses it, so an effect
+that comes and goes was compiled again each time (cloud: spark 38 ms, puff 450 ms; 3 to 6 ms with one kept).
+`scripts/essentials/kept_looks.gd` keeps one of each kind; FirstLook shows it everything new. It also makes the five kinds of world
+text ready behind a loading screen: a Label3D with a new mix of shaded / double sided / no depth test / fixed size / billboard
+belongs in its TEXTS list. `--kept-looks-debug` prints every kind that comes, and whether the last one had gone.
+Measure with a renderer: tests/kept_looks_test.gd.
+
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
