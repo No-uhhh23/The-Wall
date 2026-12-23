@@ -106,6 +106,7 @@ var _hold_mouse := false   # the toy needs the pointer: note what the new scene 
 var _mouse_wanted := -1
 static var _kept: Array = []     # every script and shader, loaded once
 static var _scripts_ready := false
+static var shaders_loaded := false   # _warm_shaders is through (FirstSight waits for it)
 var _warm: Thread
 var _toys: Thread          # holds the loaded vignette scripts until the game closes
 static var _pieces := {}   # path -> how many pieces its last build had, for the bar
@@ -196,6 +197,7 @@ func _warm_shaders() -> void:
 			var sh: Resource = load(todo.pop_back())
 			if sh:
 				_kept.append(sh)
+	shaders_loaded = true
 
 
 ## Picks the next trip's vignette now and reads its painting in the background,
