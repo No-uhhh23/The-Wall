@@ -4152,6 +4152,12 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
 - Test: `tests/arrows_test.gd` (headless, 20 s).
 
+## Posts keep clear of porches (Dec 23)
+- Footprints stop at the house wall and doorstep, so a lamp post stood through a bunkhouse hammock. `TownBuilder.FRONT_DEEP`
+  says how far porches, washing lines and awnings reach out; lamps and string poles ask `_on_porch()`. A new house look with
+  something out in front needs its line there.
+- `tests/posts_clear_test.gd` (headless, 1 min) builds the town and checks lamps, strings, stall posts and trees against every mesh.
+
 ## Cloth on tables (Dec 23, thread "Fix cloth sinking through stall tables")
 - The boards of a stall's counter bowed up to 1.5 cm, the cloth lay less than 1 cm over them: wood showed through it.
 - `MarketStall.plank()` takes `max_bow`; counter tops use 1 mm. The cloth lies at `MarketStall.CLOTH_Y`. Goods are written at the height
