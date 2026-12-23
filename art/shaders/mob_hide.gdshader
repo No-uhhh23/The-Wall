@@ -26,6 +26,8 @@ uniform float relief : hint_range(0.0, 3.0) = 1.0;
 uniform float fineness = 1.0;
 // Metres from the camera where the fine relief is gone.
 uniform float detail_end = 26.0;
+// 0 alive .. 1 dying: emission_color only shows in seams that tear open.
+uniform float burst : hint_range(0.0, 1.0) = 0.0;
 // Burnt out: the paint gives way to ash.
 uniform float ash : hint_range(0.0, 1.0) = 0.0;
 group_uniforms cracks;
@@ -217,6 +219,17 @@ void fragment() {
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(slope, det));
 	}
 	vec3 emit = emission_color.rgb * emission_energy;
+	if (burst > 0.001) {
+		// Dying: the light breaks out along seams that widen and run together. What
+		// lies between them stays stone, iron and shadow.
+		vec3 bq = v_obj * 3.2;
+		float seam = abs(sn_triplanar(bq, an) - 0.5);
+		float where = smoothstep(0.38, 0.66, sn_triplanar(bq * 0.37 + 21.0, an) + 0.10 * burst);
+		float open_to = 0.003 + 0.042 * burst * burst * where;
+		float core = (1.0 - smoothstep(open_to * 0.3, open_to, seam)) * where;
+		emit *= core * core * 1.2 + 0.16 * where * exp(-seam * 16.0) * burst;
+		c *= 1.0 - 0.45 * burst * (1.0 - core);
+	}
 	if (mask > 0.03) {
 		// Fire under the skin: it shows where the plates part, more in one place
 		// than the next, white hot in the depth and dull red at the lip.
