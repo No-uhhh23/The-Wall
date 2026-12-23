@@ -1,0 +1,7 @@
+== d3d12_1_town (exit 0), 15 pictures
+== d3d12_1_beyond (exit 0), 15 pictures
+== d3d12_2_town (exit 0), 15 pictures
+== d3d12_2_beyond (exit 0), 15 pictures
+== vulkan_town (exit 0), 15 pictures
+== vulkan_beyond (exit 0), 15 pictures
+pictures: /tmp/wall-perf/results/slot4b/driver_pictures

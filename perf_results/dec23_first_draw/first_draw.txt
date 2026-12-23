@@ -1,0 +1,58 @@
+main 735ca35e
+== d3d12_1 (exit 0)
+FIRST DRAW wonder_ware    at once       shown: longest frame  881.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_grave   hidden first  shown: longest frame   18.6 ms, while hidden   18.7 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_sitter  at once       shown: longest frame  698.0 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_puff    hidden first  shown: longest frame   18.5 ms, while hidden   19.1 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_rain    at once       shown: longest frame  754.6 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_page    hidden first  shown: longest frame   18.5 ms, while hidden   18.5 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_halo    at once       shown: longest frame   31.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_cloth   hidden first  shown: longest frame   18.3 ms, while hidden   18.6 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_ware    hidden first  shown: longest frame   18.5 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_grave   at once       shown: longest frame  869.9 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_sitter  hidden first  shown: longest frame   33.1 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_puff    at once       shown: longest frame   65.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_rain    hidden first  shown: longest frame   18.5 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_page    at once       shown: longest frame  654.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_halo    hidden first  shown: longest frame   18.5 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_cloth   at once       shown: longest frame  659.6 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW RESULT at once       median 698.0 ms, worst 881.7 ms, 8 kinds
+FIRST DRAW RESULT hidden first  median 19.0 ms, worst 33.1 ms, 8 kinds
+== d3d12_2 (exit 0)
+FIRST DRAW wonder_ware    at once       shown: longest frame 1039.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_grave   hidden first  shown: longest frame   18.6 ms, while hidden   19.9 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_sitter  at once       shown: longest frame  762.3 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_puff    hidden first  shown: longest frame   33.3 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_rain    at once       shown: longest frame  756.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_page    hidden first  shown: longest frame   18.4 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_halo    at once       shown: longest frame   35.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_cloth   hidden first  shown: longest frame   18.3 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_ware    hidden first  shown: longest frame   18.5 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_grave   at once       shown: longest frame  916.3 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_sitter  hidden first  shown: longest frame   18.4 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_puff    at once       shown: longest frame  145.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_rain    hidden first  shown: longest frame   18.4 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_page    at once       shown: longest frame  679.6 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_halo    hidden first  shown: longest frame   33.3 ms, while hidden   19.5 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_cloth   at once       shown: longest frame  735.9 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW RESULT at once       median 756.5 ms, worst 1039.7 ms, 8 kinds
+FIRST DRAW RESULT hidden first  median 19.0 ms, worst 33.3 ms, 8 kinds
+== vulkan_1 (exit 0)
+FIRST DRAW wonder_ware    at once       shown: longest frame 1558.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_grave   hidden first  shown: longest frame  805.5 ms, while hidden    2.2 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_sitter  at once       shown: longest frame 1241.8 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_puff    hidden first  shown: longest frame    1.1 ms, while hidden    1.7 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_rain    at once       shown: longest frame 1329.6 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_page    hidden first  shown: longest frame  645.0 ms, while hidden    2.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_halo    at once       shown: longest frame   54.1 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_cloth   hidden first  shown: longest frame  488.6 ms, while hidden    2.3 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_ware    hidden first  shown: longest frame  846.2 ms, while hidden    2.2 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_grave   at once       shown: longest frame 1579.8 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_sitter  hidden first  shown: longest frame  567.1 ms, while hidden    1.7 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_puff    at once       shown: longest frame  121.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_rain    hidden first  shown: longest frame  895.5 ms, while hidden    2.0 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_page    at once       shown: longest frame 1193.9 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_halo    hidden first  shown: longest frame    1.2 ms, while hidden    1.4 ms, made when shown (surface/draw/special) 0/0/1
+FIRST DRAW wonder_cloth   at once       shown: longest frame 1183.1 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW RESULT at once       median 1241.8 ms, worst 1579.8 ms, 8 kinds
+FIRST DRAW RESULT hidden first  median 645.0 ms, worst 895.5 ms, 8 kinds

@@ -1,0 +1,29 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -26.1, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+WARNING: Attempting to use a shader (res://art/shaders/toon_soft.gdshader) that requires tangents with a mesh  that doesn't contain tangents. Ensure that meshes are imported with the 'ensure_tangents' option. If creating your own meshes, add an `ARRAY_TANGENT` array (when using ArrayMesh) or call `generate_tangents()` (when using SurfaceTool).
+   at: _geometry_instance_add_surface_with_material (servers/rendering/renderer_rd/forward_clustered/render_forward_clustered.cpp:4418)
+[stall] 1210 ms in Main at (-150.0, -107.0, 60.0) | builders 825.6, scripts 18.5, physics 19.7, late 6.6, rest (drawing, graphics card, OS) 339.7 ms, last piece "wall: collision strip", objects 38754, memory 917 MB
+[stall] 422 ms in Main at (-149.0, -108.0, 60.0) | builders 23.4, scripts 6.9, physics 7.0, late 1.7, rest (drawing, graphics card, OS) 382.9 ms, objects 39424, memory 934 MB
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+   at: _multimesh_re_create_aabb (servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:1861)
+LOOK ready after 29 s
+LOOK square_12h eye 8,6.0,11  3554 draws  10.7M tris  t=31 s
+LOOK r7_00_12h eye -15,2.6,-21  3528 draws  10.6M tris  t=32 s
+LOOK r7_01_12h eye 38,2.5,-4  2041 draws  6.8M tris  t=34 s
+LOOK r7_02_12h eye 80,2.8,-80  2539 draws  6.8M tris  t=35 s
+LOOK r7_03_12h eye 73,2.3,-58  2426 draws  6.2M tris  t=37 s
+LOOK square_18.5h eye 8,6.0,11  3626 draws  10.6M tris  t=38 s
+LOOK r7_00_18.5h eye -15,2.6,-21  5190 draws  15.1M tris  t=40 s
+LOOK r7_01_18.5h eye 38,2.5,-4  3220 draws  10.3M tris  t=41 s
+LOOK r7_02_18.5h eye 80,2.8,-80  3182 draws  9.2M tris  t=43 s
+LOOK r7_03_18.5h eye 73,2.3,-58  3909 draws  10.9M tris  t=45 s
+LOOK square_23h eye 8,6.0,11  4266 draws  12.1M tris  t=46 s
+LOOK r7_00_23h eye -15,2.6,-21  3687 draws  11.1M tris  t=48 s
+LOOK r7_01_23h eye 38,2.5,-4  1943 draws  6.6M tris  t=49 s
+LOOK r7_02_23h eye 80,2.8,-80  2848 draws  7.9M tris  t=51 s
+LOOK r7_03_23h eye 73,2.3,-58  2587 draws  7.3M tris  t=52 s

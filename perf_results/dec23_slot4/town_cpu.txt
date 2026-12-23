@@ -1,0 +1,75 @@
+main b6e7ec17
+== run 1 (exit 0)
+SHOT town  14.7 ms  3266 draws  9.8M tris
+WHERE normal               frame 17.6 | process 49.1 physics 4.1 render-cpu 6.5 gpu 11.2 ms
+WHERE npcs stopped         frame 13.3 | process 21.3 physics 5.7 render-cpu 5.9 gpu 11.4 ms
+WHERE all scripts stopped  frame 11.7 | process 17.7 physics 1.9 render-cpu 4.3 gpu 11.5 ms
+FX all on: gpu 11.47 ms, frame 11.73 ms, render-cpu 4.39 ms
+FX ssao                   saves gpu 2.39, frame 2.42, render-cpu 0.21 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.21, frame 0.22, render-cpu 0.12 ms
+FX fog                    saves gpu 0.08, frame 0.08, render-cpu 0.05 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.18, frame 0.32, render-cpu -2.36 ms
+FX painterly post         saves gpu 0.27, frame -0.56, render-cpu -3.19 ms
+FX grass + ground cover   saves gpu 0.78, frame -1.02, render-cpu -3.52 ms
+FX omni lights            saves gpu 0.12, frame 0.01, render-cpu -1.98 ms
+FX sun 2 splits           saves gpu 0.25, frame 0.23, render-cpu -1.07 ms
+FX sun max 120 m          saves gpu 0.02, frame -0.00, render-cpu -0.66 ms
+SHOT overlook  10.2 ms  3602 draws  7.6M tris
+WHERE normal               frame 10.6 | process 23.1 physics 0.1 render-cpu 5.6 gpu 9.9 ms
+WHERE npcs stopped         frame 10.2 | process 52.8 physics 0.2 render-cpu 4.7 gpu 10.0 ms
+WHERE all scripts stopped  frame 10.4 | process 12.0 physics 0.2 render-cpu 5.1 gpu 9.9 ms
+FX all on: gpu 9.94 ms, frame 10.14 ms, render-cpu 4.89 ms
+FX ssao                   saves gpu 2.02, frame 1.96, render-cpu 0.30 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.27, frame 0.28, render-cpu 0.09 ms
+FX fog                    saves gpu 0.12, frame -0.45, render-cpu -0.81 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.27, frame 1.25, render-cpu 0.98 ms
+FX painterly post         saves gpu 0.16, frame 0.06, render-cpu -0.20 ms
+FX grass + ground cover   saves gpu 0.34, frame -0.05, render-cpu -0.16 ms
+FX omni lights            saves gpu 0.10, frame 0.03, render-cpu 0.09 ms
+FX sun 2 splits           saves gpu 0.34, frame 0.26, render-cpu 0.34 ms
+FX sun max 120 m          saves gpu 0.33, frame 0.27, render-cpu 0.33 ms
+== run 2 (exit 0)
+SHOT town  15.7 ms  3208 draws  9.8M tris
+WHERE normal               frame 15.9 | process 48.3 physics 4.7 render-cpu 6.2 gpu 11.3 ms
+WHERE npcs stopped         frame 12.2 | process 21.9 physics 3.8 render-cpu 5.3 gpu 11.6 ms
+WHERE all scripts stopped  frame 11.9 | process 18.3 physics 2.8 render-cpu 4.7 gpu 11.7 ms
+FX all on: gpu 11.67 ms, frame 11.91 ms, render-cpu 4.73 ms
+FX ssao                   saves gpu 2.41, frame 2.15, render-cpu -0.18 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.31, frame 0.27, render-cpu 0.33 ms
+FX fog                    saves gpu 0.09, frame 0.07, render-cpu 0.35 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.81, frame 1.74, render-cpu 0.49 ms
+FX painterly post         saves gpu 0.15, frame 0.13, render-cpu 0.28 ms
+FX grass + ground cover   saves gpu 0.69, frame 0.67, render-cpu 0.41 ms
+FX omni lights            saves gpu 0.21, frame 0.18, render-cpu -0.27 ms
+FX sun 2 splits           saves gpu 0.34, frame 0.32, render-cpu 0.76 ms
+FX sun max 120 m          saves gpu -0.00, frame -0.01, render-cpu 0.26 ms
+SHOT overlook  10.3 ms  3693 draws  7.7M tris
+WHERE normal               frame 10.3 | process 32.0 physics 0.2 render-cpu 5.0 gpu 10.1 ms
+WHERE npcs stopped         frame 10.8 | process 48.2 physics 0.1 render-cpu 6.0 gpu 10.0 ms
+WHERE all scripts stopped  frame 10.4 | process 14.4 physics 0.2 render-cpu 5.1 gpu 10.1 ms
+FX all on: gpu 10.10 ms, frame 10.74 ms, render-cpu 5.59 ms
+FX ssao                   saves gpu 2.03, frame 2.41, render-cpu 0.73 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.28, frame 0.61, render-cpu 0.37 ms
+FX fog                    saves gpu 0.08, frame 0.26, render-cpu 0.05 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.42, frame 1.08, render-cpu 0.39 ms
+FX painterly post         saves gpu 0.12, frame 0.56, render-cpu 0.62 ms
+FX grass + ground cover   saves gpu 0.35, frame 0.72, render-cpu 0.64 ms
+FX omni lights            saves gpu 0.15, frame -0.02, render-cpu -0.31 ms
+FX sun 2 splits           saves gpu 0.32, frame 0.64, render-cpu 0.41 ms
+FX sun max 120 m          saves gpu 0.32, frame 0.71, render-cpu 0.68 ms

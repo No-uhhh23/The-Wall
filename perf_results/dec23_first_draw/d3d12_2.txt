@@ -1,0 +1,32 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+D3D12 12_0 - Forward+ - Using Device #0: NVIDIA - NVIDIA GeForce RTX 3060 Ti
+
+[frames] screen (3840, 2160) at 60 Hz, vsync mailbox, fps cap 0, window (1152, 648), NVIDIA GeForce RTX 3060 Ti, d3d12
+[audio] driver Dummy, device 'Default' of ["Default"], 44100 Hz, mood '', playing false | Master 0.0dB peak -200.0, Music -3.1dB peak -200.0, Voice -4.0dB peak -200.0
+[stall] 502 ms in ? at (0.0, 3.0, 14.0) | builders 497.7, scripts 0.2, physics 0.0, late 2.7, rest (drawing, graphics card, OS) 1.0 ms, objects 5857, memory 463 MB
+ERROR: Condition "multimesh->mesh.is_null()" is true.
+   at: _multimesh_re_create_aabb (servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:1861)
+[stall] 1040 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 1039.6 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_ware    at once       shown: longest frame 1039.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_grave   hidden first  shown: longest frame   18.6 ms, while hidden   19.9 ms, made when shown (surface/draw/special) 0/0/3
+[stall] 762 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 762.2 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_sitter  at once       shown: longest frame  762.3 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_puff    hidden first  shown: longest frame   33.3 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/1
+[stall] 756 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 756.3 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_rain    at once       shown: longest frame  756.5 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_page    hidden first  shown: longest frame   18.4 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_halo    at once       shown: longest frame   35.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_cloth   hidden first  shown: longest frame   18.3 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_ware    hidden first  shown: longest frame   18.5 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+[stall] 916 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 916.2 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_grave   at once       shown: longest frame  916.3 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_sitter  hidden first  shown: longest frame   18.4 ms, while hidden   19.0 ms, made when shown (surface/draw/special) 0/0/3
+FIRST DRAW wonder_puff    at once       shown: longest frame  145.7 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 1/0/1
+FIRST DRAW wonder_rain    hidden first  shown: longest frame   18.4 ms, while hidden   18.9 ms, made when shown (surface/draw/special) 0/0/1
+[stall] 680 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 679.4 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_page    at once       shown: longest frame  679.6 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW wonder_halo    hidden first  shown: longest frame   33.3 ms, while hidden   19.5 ms, made when shown (surface/draw/special) 0/0/1
+[stall] 736 ms in ? at (0.0, 3.0, 14.0) | builders 0.0, scripts 0.1, physics 0.0, late 0.0, rest (drawing, graphics card, OS) 735.8 ms, objects 7242, memory 513 MB
+FIRST DRAW wonder_cloth   at once       shown: longest frame  735.9 ms, while hidden    0.0 ms, made when shown (surface/draw/special) 3/0/3
+FIRST DRAW RESULT at once       median 756.5 ms, worst 1039.7 ms, 8 kinds
+FIRST DRAW RESULT hidden first  median 19.0 ms, worst 33.3 ms, 8 kinds

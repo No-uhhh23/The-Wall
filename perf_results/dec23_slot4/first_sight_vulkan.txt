@@ -1,0 +1,29 @@
+== fresh_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 376 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 5803 ms, median 172 ms, all together 92.6 s; pipelines made on the spot 252, waited for 0
+   5803 ms town_surface.gdshader mesh
+   2369 ms mob_hide.gdshader skin
+   2019 ms door.gdshader mesh
+   1833 ms remains.gdshader multi10
+   1786 ms crystal.gdshader multi10
+   1722 ms lava_vent.gdshader multi10
+== again_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 340 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 45 ms, median 5 ms, all together 1.1 s; pipelines made on the spot 252, waited for 0
+   45 ms town_surface.gdshader mesh
+   44 ms remains.gdshader multi10
+   19 ms mob_hide.gdshader skin
+   18 ms shadow_cloak.gdshader mesh
+   17 ms door.gdshader mesh
+   16 ms water_pbr.gdshader mesh
+== third_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 313 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 48 ms, median 5 ms, all together 1.1 s; pipelines made on the spot 252, waited for 0
+   48 ms town_surface.gdshader mesh
+   21 ms mob_hide.gdshader skin
+   18 ms door.gdshader mesh
+   17 ms plant_bark_toon.gdshader multi11
+   16 ms cobbles.gdshader mesh
+   16 ms ice_fall.gdshader mesh
+Godot's store:
+-rw-r--r-- 1 user 197609 64627127 Dec 22 21:20 /tmp/wall-perf/results/slot4/first_sight_vulkan/ud/Godot/app_userdata/The Wall/vulkan/pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache

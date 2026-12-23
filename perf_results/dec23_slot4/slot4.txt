@@ -1,0 +1,294 @@
+#### 1 town CPU (0 s)
+main b6e7ec17
+== run 1 (exit 0)
+SHOT town  14.7 ms  3266 draws  9.8M tris
+WHERE normal               frame 17.6 | process 49.1 physics 4.1 render-cpu 6.5 gpu 11.2 ms
+WHERE npcs stopped         frame 13.3 | process 21.3 physics 5.7 render-cpu 5.9 gpu 11.4 ms
+WHERE all scripts stopped  frame 11.7 | process 17.7 physics 1.9 render-cpu 4.3 gpu 11.5 ms
+FX all on: gpu 11.47 ms, frame 11.73 ms, render-cpu 4.39 ms
+FX ssao                   saves gpu 2.39, frame 2.42, render-cpu 0.21 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.21, frame 0.22, render-cpu 0.12 ms
+FX fog                    saves gpu 0.08, frame 0.08, render-cpu 0.05 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.18, frame 0.32, render-cpu -2.36 ms
+FX painterly post         saves gpu 0.27, frame -0.56, render-cpu -3.19 ms
+FX grass + ground cover   saves gpu 0.78, frame -1.02, render-cpu -3.52 ms
+FX omni lights            saves gpu 0.12, frame 0.01, render-cpu -1.98 ms
+FX sun 2 splits           saves gpu 0.25, frame 0.23, render-cpu -1.07 ms
+FX sun max 120 m          saves gpu 0.02, frame -0.00, render-cpu -0.66 ms
+SHOT overlook  10.2 ms  3602 draws  7.6M tris
+WHERE normal               frame 10.6 | process 23.1 physics 0.1 render-cpu 5.6 gpu 9.9 ms
+WHERE npcs stopped         frame 10.2 | process 52.8 physics 0.2 render-cpu 4.7 gpu 10.0 ms
+WHERE all scripts stopped  frame 10.4 | process 12.0 physics 0.2 render-cpu 5.1 gpu 9.9 ms
+FX all on: gpu 9.94 ms, frame 10.14 ms, render-cpu 4.89 ms
+FX ssao                   saves gpu 2.02, frame 1.96, render-cpu 0.30 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.27, frame 0.28, render-cpu 0.09 ms
+FX fog                    saves gpu 0.12, frame -0.45, render-cpu -0.81 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.27, frame 1.25, render-cpu 0.98 ms
+FX painterly post         saves gpu 0.16, frame 0.06, render-cpu -0.20 ms
+FX grass + ground cover   saves gpu 0.34, frame -0.05, render-cpu -0.16 ms
+FX omni lights            saves gpu 0.10, frame 0.03, render-cpu 0.09 ms
+FX sun 2 splits           saves gpu 0.34, frame 0.26, render-cpu 0.34 ms
+FX sun max 120 m          saves gpu 0.33, frame 0.27, render-cpu 0.33 ms
+== run 2 (exit 0)
+SHOT town  15.7 ms  3208 draws  9.8M tris
+WHERE normal               frame 15.9 | process 48.3 physics 4.7 render-cpu 6.2 gpu 11.3 ms
+WHERE npcs stopped         frame 12.2 | process 21.9 physics 3.8 render-cpu 5.3 gpu 11.6 ms
+WHERE all scripts stopped  frame 11.9 | process 18.3 physics 2.8 render-cpu 4.7 gpu 11.7 ms
+FX all on: gpu 11.67 ms, frame 11.91 ms, render-cpu 4.73 ms
+FX ssao                   saves gpu 2.41, frame 2.15, render-cpu -0.18 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.31, frame 0.27, render-cpu 0.33 ms
+FX fog                    saves gpu 0.09, frame 0.07, render-cpu 0.35 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.81, frame 1.74, render-cpu 0.49 ms
+FX painterly post         saves gpu 0.15, frame 0.13, render-cpu 0.28 ms
+FX grass + ground cover   saves gpu 0.69, frame 0.67, render-cpu 0.41 ms
+FX omni lights            saves gpu 0.21, frame 0.18, render-cpu -0.27 ms
+FX sun 2 splits           saves gpu 0.34, frame 0.32, render-cpu 0.76 ms
+FX sun max 120 m          saves gpu -0.00, frame -0.01, render-cpu 0.26 ms
+SHOT overlook  10.3 ms  3693 draws  7.7M tris
+WHERE normal               frame 10.3 | process 32.0 physics 0.2 render-cpu 5.0 gpu 10.1 ms
+WHERE npcs stopped         frame 10.8 | process 48.2 physics 0.1 render-cpu 6.0 gpu 10.0 ms
+WHERE all scripts stopped  frame 10.4 | process 14.4 physics 0.2 render-cpu 5.1 gpu 10.1 ms
+FX all on: gpu 10.10 ms, frame 10.74 ms, render-cpu 5.59 ms
+FX ssao                   saves gpu 2.03, frame 2.41, render-cpu 0.73 ms
+FX ssil                   (not used here)
+FX sdfgi                  (not used here)
+FX glow                   saves gpu 0.28, frame 0.61, render-cpu 0.37 ms
+FX fog                    saves gpu 0.08, frame 0.26, render-cpu 0.05 ms
+FX volumetric fog         (not used here)
+FX ssr                    (not used here)
+FX sun shadows            saves gpu 1.42, frame 1.08, render-cpu 0.39 ms
+FX painterly post         saves gpu 0.12, frame 0.56, render-cpu 0.62 ms
+FX grass + ground cover   saves gpu 0.35, frame 0.72, render-cpu 0.64 ms
+FX omni lights            saves gpu 0.15, frame -0.02, render-cpu -0.31 ms
+FX sun 2 splits           saves gpu 0.32, frame 0.64, render-cpu 0.41 ms
+FX sun max 120 m          saves gpu 0.32, frame 0.71, render-cpu 0.68 ms
+#### 2 rides beyond (208 s)
+main b6e7ec17
+== ride 0 (exit 0, 343 s)
+    worker job Mesh: surfaces                            2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              4 ms
+[frames] Beyond at (2.0, 43.0, 1385.0): 50 fps, 1% low 19 fps, worst 476 ms, 37 frames over 50 ms, gpu 12.4 ms, 2278 draws, 912 MB
+RIDE 456 frames, median 16.6, 95% 25.2, 99% 32.2, worst 130.0 ms; over 25 ms: 23
+RIDE draws 2259, triangles 3.07M
+RIDE  mob_rig.gd                             0.654 ms a frame, 18 calls a frame, worst 0.4 ms
+RIDE  mob.gd (physics)                       0.316 ms a frame, 19 calls a frame, worst 0.4 ms
+RIDE  pose_driver.gd                         0.247 ms a frame, 3 calls a frame, worst 0.8 ms
+RIDE  vrm_body.gd                            0.233 ms a frame, 4 calls a frame, worst 0.3 ms
+RIDE  secret_place.gd                        0.215 ms a frame, 32 calls a frame, worst 0.1 ms
+RIDE  character_look.gd                      0.201 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  secrets.gd                             0.198 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  mob_spawner.gd                         0.197 ms a frame, 0 calls a frame, worst 17.1 ms
+RIDE  beyond_groundcover.gd                  0.157 ms a frame, 0 calls a frame, worst 1.7 ms
+RIDE  cloth_driver.gd                        0.137 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  beyond_atmosphere.gd                   0.108 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  day_night.gd                           0.095 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  beyond_terrain.gd                      0.092 ms a frame, 0 calls a frame, worst 6.9 ms
+RIDE  equipment.gd                           0.085 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  plant_motion.gd                        0.078 ms a frame, 0 calls a frame, worst 1.9 ms
+RIDE  wildlife.gd                            0.071 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  shaft_gate.gd                          0.071 ms a frame, 15 calls a frame, worst 0.3 ms
+RIDE  adventurer.gd (physics)                0.061 ms a frame, 1 calls a frame, worst 0.1 ms
+RIDE  quest_beyond.gd                        0.060 ms a frame, 0 calls a frame, worst 0.2 ms
+RIDE  essentials_hud.gd                      0.057 ms a frame, 0 calls a frame, worst 7.2 ms
+RIDE  player_combat_input.gd (physics)       0.049 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  combatant.gd (physics)                 0.049 ms a frame, 2 calls a frame, worst 0.2 ms
+RIDE LONG 130.0 ms at 0,1428 nodes +47: beyond_terrain.gd 2.2, mob.gd (physics) 1.5, mob_rig.gd 1.2, boss_look.gd 1.1   CAME head/petal0, petal0/lip0, head/petal1   BUILT 
+RIDE LONG 78.6 ms at 0,1433 nodes +0: mob_spawner.gd 8.8, beyond_terrain.gd 5.9, mob.gd (physics) 1.5, mob_rig.gd 1.5   CAME    BUILT 
+RIDE LONG 40.6 ms at 0,1474 nodes +7: mob_rig.gd 0.4, secret_place.gd 0.4, mob.gd (physics) 0.4, vrm_body.gd 0.3   CAME Signpost_511/Fine, Signpost_511/Rocks, Signpost_511/Carving   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes, trail prop: a word
+RIDE LONG 38.5 ms at 0,1474 nodes +5: mob_rig.gd 0.7, mob.gd (physics) 0.5, plant_motion.gd 0.3, vrm_body.gd 0.2   CAME Signpost_511/@Node3D@12624, @Node3D@12624/@MeshInstance3D@12625, @Node3D@12624/@MeshInstance3D@12626   BUILT trail prop: a word
+RIDE LONG 32.2 ms at 0,1396 nodes +0: mob_spawner.gd 16.3, mob_rig.gd 0.9, mob.gd (physics) 0.6, secrets.gd 0.4   CAME    BUILT 
+RIDE LONG 32.1 ms at 0,1473 nodes +0: mob_rig.gd 0.8, mob.gd (physics) 0.5, secret_place.gd 0.3, vrm_body.gd 0.3   CAME    BUILT carving: line
+RIDE LONG 32.1 ms at 0,1451 nodes +0: mob_spawner.gd 17.1, pose_driver.gd 0.5, mob_rig.gd 0.5, vrm_body.gd 0.3   CAME    BUILT 
+RIDE LONG 31.5 ms at 0,1401 nodes +0: mob_spawner.gd 17.1, mob_rig.gd 0.8, mob.gd (physics) 0.4, vrm_body.gd 0.2   CAME    BUILT 
+RIDE LONG 31.5 ms at 0,1471 nodes +15: mob.gd (physics) 0.7, mob_rig.gd 0.5, vrm_body.gd 0.2, secret_place.gd 0.2   CAME Signpost_511/@Node3D@12627, @Node3D@12627/@MeshInstance3D@12628, @Node3D@12627/@MeshInstance3D@12629   BUILT carving: hand-cut line, trail prop: a word, trail prop: a word, trail 
+RIDE LONG 30.9 ms at 0,1430 nodes +11: essentials_hud.gd 7.2, beyond_groundcover.gd 1.7, mob_rig.gd 0.9, boss_look.gd 0.4   CAME GC_1_56/@MultiMeshInstance3D@12726, GC_1_56/@MultiMeshInstance3D@12727, GC_1_56/@MultiMeshInstance3D@12728   BUILT 
+RIDE LONG 30.1 ms at 0,1406 nodes +2: mob_rig.gd 0.9, beyond_groundcover.gd 0.6, mob.gd (physics) 0.5, vrm_body.gd 0.2   CAME Cairn_183/Rocks, GroundCover/GC_1_55   BUILT place: rocks, place: nodes
+RIDE LONG 29.6 ms at 0,1484 nodes +0: mob_rig.gd 1.0, beyond_groundcover.gd 0.5, mob.gd (physics) 0.4, beyond_terrain.gd 0.3   CAME    BUILT 
+RIDE LONG 29.0 ms at 0,1434 nodes +0: mob_spawner.gd 14.9, plant_motion.gd 0.3, mob_rig.gd 0.3, vrm_body.gd 0.2   CAME    BUILT 
+RIDE LONG 28.3 ms at 0,1432 nodes +32: mob_spawner.gd 1.4, pose_driver.gd 1.0, mob_rig.gd 1.0, mob.gd (physics) 0.5   CAME Mobs/sandmaw_4513004022756, sandmaw_4513004022756/Rig, Rig/root   BUILT 
+== ride 0 (exit 0, 488 s)
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      18 ms
+    worker job place: rocks                              4 ms
+[frames] Beyond at (-102.0, 49.0, 1031.0): 56 fps, 1% low 27 fps, worst 69 ms, 5 frames over 50 ms, gpu 12.5 ms, 2168 draws, 914 MB
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job place: rocks                              2 ms
+RIDE 2347 frames, median 16.7, 95% 21.4, 99% 30.6, worst 49.8 ms; over 25 ms: 47
+RIDE draws 2111, triangles 2.71M
+RIDE  mob_rig.gd                             0.659 ms a frame, 20 calls a frame, worst 0.5 ms
+RIDE  mob.gd (physics)                       0.334 ms a frame, 20 calls a frame, worst 0.5 ms
+RIDE  beyond_groundcover.gd                  0.286 ms a frame, 0 calls a frame, worst 3.0 ms
+RIDE  vrm_body.gd                            0.237 ms a frame, 3 calls a frame, worst 2.2 ms
+RIDE  secret_place.gd                        0.231 ms a frame, 32 calls a frame, worst 0.4 ms
+RIDE  pose_driver.gd                         0.229 ms a frame, 3 calls a frame, worst 0.6 ms
+RIDE  secrets.gd                             0.208 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  character_look.gd                      0.203 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  cloth_driver.gd                        0.142 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  beyond_atmosphere.gd                   0.117 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  beyond_terrain.gd                      0.113 ms a frame, 0 calls a frame, worst 6.1 ms
+RIDE  plant_motion.gd                        0.111 ms a frame, 0 calls a frame, worst 10.1 ms
+RIDE  day_night.gd                           0.103 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  player_assist.gd                       0.088 ms a frame, 0 calls a frame, worst 3.8 ms
+RIDE  wildlife.gd                            0.082 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  equipment.gd                           0.077 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  shaft_gate.gd                          0.075 ms a frame, 15 calls a frame, worst 0.3 ms
+RIDE  mob_spawner.gd                         0.073 ms a frame, 0 calls a frame, worst 18.2 ms
+RIDE  quest_beyond.gd                        0.064 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  player_combat_input.gd (physics)       0.054 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  essentials_hud.gd                      0.053 ms a frame, 0 calls a frame, worst 6.1 ms
+RIDE  unfallen.gd                            0.045 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE LONG 49.8 ms at -61,1226 nodes +2: plant_motion.gd 7.4, mob_rig.gd 0.8, mob.gd (physics) 0.8, secret_place.gd 0.3   CAME Cairn_196/Rocks, Plants/Near_dead_1_0   BUILT place: rocks, place: nodes
+RIDE LONG 47.0 ms at -8,1463 nodes +-21: mob_rig.gd 0.8, mob.gd (physics) 0.6, secret_place.gd 0.3, character_look.gd 0.3   CAME Signpost_511/Fine, Signpost_511/Rocks, Signpost_511/Carving   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes, trail prop: a word
+RIDE LONG 43.0 ms at -40,1320 nodes +0: mob.gd (physics) 1.7, mob_rig.gd 1.3, music_director.gd 0.6, vrm_body.gd 0.6   CAME    BUILT 
+RIDE LONG 42.3 ms at -93,1083 nodes +2: player_assist.gd 3.0, mob_rig.gd 0.4, mob.gd (physics) 0.4, secret_place.gd 0.3   CAME Cairn_197/Fine, Cairn_197/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 41.9 ms at -40,1321 nodes +1: mob_rig.gd 1.3, pose_driver.gd 0.7, character_look.gd 0.4, vrm_body.gd 0.4   CAME Cairn_194/Rocks   BUILT place: rocks, place: nodes
+RIDE LONG 36.3 ms at -24,1391 nodes +0: mob_spawner.gd 17.9, mob_rig.gd 1.1, secret_place.gd 0.3, vrm_body.gd 0.3   CAME    BUILT 
+RIDE LONG 35.8 ms at -61,1225 nodes +0: beyond_terrain.gd 1.3, mob.gd (physics) 0.6, mob_rig.gd 0.5, secrets.gd 0.2   CAME    BUILT 
+RIDE LONG 35.7 ms at -9,1460 nodes +15: mob.gd (physics) 0.9, mob_rig.gd 0.6, beyond_groundcover.gd 0.5, secret_place.gd 0.2   CAME Signpost_511/@Node3D@12564, @Node3D@12564/@MeshInstance3D@12565, @Node3D@12564/@MeshInstance3D@12566   BUILT carving: hand-cut line, trail prop: a word, trail prop: a w
+RIDE LONG 35.6 ms at -99,1052 nodes +0: mob_spawner.gd 18.2, mob_rig.gd 1.1, mob.gd (physics) 0.5, vrm_body.gd 0.2   CAME    BUILT 
+RIDE LONG 35.5 ms at -8,1462 nodes +33: mob_spawner.gd 1.2, mob.gd (physics) 0.6, mob_rig.gd 0.4, character_look.gd 0.3   CAME Mobs/glassblade_mantis_4413062159915, glassblade_mantis_4413062159915/Rig, Rig/root   BUILT carving: line
+RIDE LONG 35.0 ms at -19,1416 nodes +-7: mob_rig.gd 0.7, mob.gd (physics) 0.5, vrm_body.gd 0.3, character_look.gd 0.2   CAME    BUILT 
+RIDE LONG 35.0 ms at -31,1361 nodes +3: mob.gd (physics) 1.1, mob_rig.gd 1.0, pose_driver.gd 0.3, secrets.gd 0.3   CAME Chest/Cloak, Cloak/Sheet, Cloak/Petals   BUILT 
+RIDE LONG 34.5 ms at -42,1312 nodes +2: mob_rig.gd 0.9, mob.gd (physics) 0.8, secret_place.gd 0.3, vrm_body.gd 0.2   CAME Cairn_182/Fine, Cairn_182/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 33.8 ms at -42,1311 nodes +1: beyond_terrain.gd 1.5, mob_rig.gd 0.7, beyond_groundcover.gd 0.7, mob.gd (physics) 0.6   CAME GroundCover/GC_-1_51   BUILT 
+== ride 0 (exit 0, 632 s)
+    worker job Mesh: surfaces                            2 ms
+    worker job town mesh: surfaces                      27 ms
+    worker job place: rocks                              2 ms
+[stall] 520 ms in Beyond at (818.0, 36.0, 1182.0) | builders 14.1, scripts -0.0, physics 527.5, late 7.6, rest (drawing, graphics card, OS) 0.0 ms, objects 51096, memory 926 MB
+[stall] 321 ms in Beyond at (818.0, 5.0, 1023.0) | builders 19.9, scripts -0.0, physics 326.0, late 6.2, rest (drawing, graphics card, OS) 0.0 ms, objects 50827, memory 918 MB
+    worker job chest: shape                             57 ms
+[frames] Beyond at (818.0, 12.0, 984.0): 50 fps, 1% low 22 fps, worst 520 ms, 20 frames over 50 ms, gpu 12.5 ms, 2329 draws, 917 MB
+RIDE 1983 frames, median 18.4, 95% 27.3, 99% 38.5, worst 527.4 ms; over 25 ms: 198
+RIDE draws 2613, triangles 4.31M
+RIDE  mob.gd (physics)                       1.409 ms a frame, 46 calls a frame, worst 2.7 ms
+RIDE  mob_rig.gd                             1.062 ms a frame, 38 calls a frame, worst 0.9 ms
+RIDE  beyond_groundcover.gd                  0.362 ms a frame, 0 calls a frame, worst 3.8 ms
+RIDE  pose_driver.gd                         0.279 ms a frame, 3 calls a frame, worst 0.7 ms
+RIDE  vrm_body.gd                            0.233 ms a frame, 3 calls a frame, worst 2.9 ms
+RIDE  secret_place.gd                        0.230 ms a frame, 32 calls a frame, worst 0.3 ms
+RIDE  secrets.gd                             0.208 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  character_look.gd                      0.202 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  cloth_driver.gd                        0.142 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  beyond_terrain.gd                      0.132 ms a frame, 0 calls a frame, worst 5.8 ms
+RIDE  plant_motion.gd                        0.117 ms a frame, 0 calls a frame, worst 10.0 ms
+RIDE  beyond_atmosphere.gd                   0.117 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  day_night.gd                           0.106 ms a frame, 0 calls a frame, worst 2.2 ms
+RIDE  wildlife.gd                            0.096 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  equipment.gd                           0.076 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  shaft_gate.gd                          0.075 ms a frame, 15 calls a frame, worst 0.2 ms
+RIDE  player_assist.gd                       0.068 ms a frame, 0 calls a frame, worst 3.7 ms
+RIDE  quest_beyond.gd                        0.064 ms a frame, 0 calls a frame, worst 0.3 ms
+RIDE  essentials_hud.gd                      0.057 ms a frame, 0 calls a frame, worst 7.1 ms
+RIDE  player_combat_input.gd (physics)       0.057 ms a frame, 1 calls a frame, worst 0.2 ms
+RIDE  mob_telegraphs.gd (physics)            0.055 ms a frame, 1 calls a frame, worst 16.3 ms
+RIDE  mob_spawner.gd                         0.051 ms a frame, 0 calls a frame, worst 14.7 ms
+RIDE LONG 527.4 ms at 816,1181 nodes +7: mob.gd (physics) 10.3, mob_rig.gd 1.7, beyond_groundcover.gd 1.6, pose_driver.gd 0.4   CAME OwnGrave30/@MeshInstance3D@13737, OwnGrave30/@MeshInstance3D@13738, OwnGrave30/@Label3D@13739   BUILT 
+RIDE LONG 325.7 ms at 816,1022 nodes +9: mob.gd (physics) 8.3, beyond_terrain.gd 3.2, beyond_groundcover.gd 2.5, mob_rig.gd 1.1   CAME TheShipThatCameOverland/@Node3D@14196, @Node3D@14196/@MeshInstance3D@14197, TheShipThatCameOverland/@StaticBody3D@14199   BUILT 
+RIDE LONG 300.9 ms at 816,1339 nodes +1: mob.gd (physics) 5.4, mob_rig.gd 1.5, secret_place.gd 0.4, secrets.gd 0.3   CAME TheStandingRain/Crowns   BUILT 
+RIDE LONG 106.9 ms at 816,1358 nodes +22: mob.gd (physics) 3.7, beyond_groundcover.gd 2.5, mob_rig.gd 2.2, mob_spawner.gd 1.1   CAME TheStandingRain/@MultiMeshInstance3D@13230, GroundCover/GC_36_54, Mobs/prism_wisp_4700237758202   BUILT 
+RIDE LONG 80.5 ms at 816,1326 nodes +1: mob.gd (physics) 2.0, mob_projectile.gd (physics) 1.8, mob_rig.gd 0.9, wonders.gd 0.4   CAME Beyond/@CPUParticles3D@13329, Beyond/@CPUParticles3D@13330, Beyond/@Label3D@13331   BUILT 
+RIDE LONG 67.0 ms at 816,1364 nodes +0: mob.gd (physics) 3.2, mob_rig.gd 2.2, water_world.gd (physics) 0.4, secret_place.gd 0.3   CAME    BUILT 
+RIDE LONG 57.2 ms at 816,1021 nodes +-15: mob.gd (physics) 6.6, player_assist.gd 2.5, beyond_groundcover.gd 1.8, mob_rig.gd 0.7   CAME @Node3D@14196/@Node3D@14204, @Node3D@14204/@MeshInstance3D@14205, @Node3D@14204/Lanyard   BUILT 
+RIDE LONG 53.8 ms at 816,1275 nodes +0: mob.gd (physics) 2.9, mob_rig.gd 1.9, mob_voices.gd 0.8, pose_driver.gd 0.4   CAME    BUILT 
+RIDE LONG 44.8 ms at 816,1361 nodes +-17: mob_spawner.gd 9.3, mob_rig.gd 2.1, mob.gd (physics) 2.1, beyond_groundcover.gd 1.8   CAME GroundCover/GC_33_53   BUILT 
+RIDE LONG 44.7 ms at 816,1345 nodes +0: plant_motion.gd 10.0, mob.gd (physics) 1.7, mob_rig.gd 1.3, mob_voices.gd 0.8   CAME Wheel_228/Mesh, Mesh/Shadow, Plants/Near_blossom_1_0   BUILT Mesh: slivers, Mesh: material, Mesh: material, Mesh: material, Mesh: material, Mesh: material
+RIDE LONG 44.3 ms at 816,1339 nodes +-21: mob.gd (physics) 2.9, beyond_groundcover.gd 1.1, mob_rig.gd 1.0, pose_driver.gd 0.4   CAME TheStandingRain/@MultiMeshInstance3D@13267, TheStandingRain/@MeshInstance3D@13268, GroundCover/GC_34_52   BUILT 
+RIDE LONG 44.2 ms at 816,1263 nodes +2: mob.gd (physics) 2.6, mob_rig.gd 1.1, pose_driver.gd 0.5, vrm_body.gd 0.3   CAME Milestone_230/Fine, Milestone_230/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 43.6 ms at 816,1363 nodes +1: mob.gd (physics) 3.2, player_assist.gd 2.6, beyond_groundcover.gd 2.1, mob_rig.gd 1.2   CAME GroundCover/GC_34_53   BUILT 
+RIDE LONG 43.4 ms at 816,1272 nodes +2: mob.gd (physics) 2.5, mob_rig.gd 2.0, pose_driver.gd 0.5, secret_place.gd 0.4   CAME Cairn_229/Fine, Cairn_229/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+== ride 0 (exit 0, 783 s)
+    worker job place: rocks                              1 ms
+    worker job Mesh: slivers                             1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job Mesh: surfaces                            1 ms
+    worker job town mesh: surfaces                       2 ms
+    worker job place: rocks                              1 ms
+[frames] Beyond at (-1105.0, 30.0, 300.0): 54 fps, 1% low 23 fps, worst 456 ms, 16 frames over 50 ms, gpu 12.5 ms, 983 draws, 898 MB
+RIDE 2370 frames, median 16.7, 95% 19.6, 99% 24.5, worst 38.2 ms; over 25 ms: 22
+RIDE draws 1274, triangles 1.72M
+RIDE  mob_rig.gd                             0.841 ms a frame, 27 calls a frame, worst 0.5 ms
+RIDE  mob.gd (physics)                       0.464 ms a frame, 28 calls a frame, worst 0.5 ms
+RIDE  beyond_groundcover.gd                  0.290 ms a frame, 0 calls a frame, worst 2.9 ms
+RIDE  vrm_body.gd                            0.244 ms a frame, 4 calls a frame, worst 0.4 ms
+RIDE  pose_driver.gd                         0.243 ms a frame, 3 calls a frame, worst 0.8 ms
+RIDE  secret_place.gd                        0.233 ms a frame, 32 calls a frame, worst 0.3 ms
+RIDE  character_look.gd                      0.214 ms a frame, 3 calls a frame, worst 0.5 ms
+RIDE  secrets.gd                             0.210 ms a frame, 0 calls a frame, worst 0.6 ms
+RIDE  cloth_driver.gd                        0.151 ms a frame, 3 calls a frame, worst 0.3 ms
+RIDE  beyond_atmosphere.gd                   0.118 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  beyond_terrain.gd                      0.107 ms a frame, 0 calls a frame, worst 6.3 ms
+RIDE  day_night.gd                           0.107 ms a frame, 0 calls a frame, worst 2.1 ms
+RIDE  plant_motion.gd                        0.092 ms a frame, 0 calls a frame, worst 6.1 ms
+RIDE  wildlife.gd                            0.088 ms a frame, 0 calls a frame, worst 0.5 ms
+RIDE  equipment.gd                           0.087 ms a frame, 3 calls a frame, worst 0.4 ms
+RIDE  player_assist.gd                       0.084 ms a frame, 0 calls a frame, worst 3.5 ms
+RIDE  shaft_gate.gd                          0.077 ms a frame, 15 calls a frame, worst 0.3 ms
+RIDE  quest_beyond.gd                        0.064 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE  essentials_hud.gd                      0.053 ms a frame, 0 calls a frame, worst 6.5 ms
+RIDE  mob_spawner.gd                         0.053 ms a frame, 0 calls a frame, worst 17.8 ms
+RIDE  player_combat_input.gd (physics)       0.052 ms a frame, 1 calls a frame, worst 0.4 ms
+RIDE  unfallen.gd                            0.047 ms a frame, 0 calls a frame, worst 0.4 ms
+RIDE LONG 38.2 ms at -775,300 nodes +2: mob.gd (physics) 1.0, mob_rig.gd 0.8, secret_place.gd 0.2, pose_driver.gd 0.2   CAME Cairn_21/Fine, Cairn_21/Rocks   BUILT town mesh: surfaces, place: small goods, place: rocks, place: nodes
+RIDE LONG 36.0 ms at -756,300 nodes +1: mob.gd (physics) 1.2, mob_rig.gd 0.8, vrm_body.gd 0.3, secret_place.gd 0.3   CAME Cairn_2/Rocks   BUILT place: rocks, place: nodes
+RIDE LONG 34.9 ms at -757,300 nodes +0: mob_rig.gd 0.9, mob.gd (physics) 0.9, secret_place.gd 0.3, secrets.gd 0.2   CAME    BUILT 
+RIDE LONG 34.5 ms at -708,300 nodes +2: mob_rig.gd 0.9, mob.gd (physics) 0.8, vrm_body.gd 0.3, character_look.gd 0.2   CAME Restack28/@Node3D@12944, @Node3D@12944/@MeshInstance3D@12945   BUILT 
+RIDE LONG 32.6 ms at -1001,300 nodes +0: mob_spawner.gd 17.8, mob_rig.gd 1.0, mob.gd (physics) 0.7, vrm_body.gd 0.2   CAME    BUILT 
+RIDE LONG 32.5 ms at -708,300 nodes +3: wonders.gd 4.5, mob.gd (physics) 1.0, mob_rig.gd 1.0, secret_place.gd 0.2   CAME Wonders/Restack28, Restack28/@Node3D@12942, @Node3D@12942/@MeshInstance3D@12943   BUILT 
+RIDE LONG 32.5 ms at -712,300 nodes +1: mob_rig.gd 1.2, mob.gd (physics) 0.5, cloth_driver.gd 0.3, vrm_body.gd 0.3   CAME Restack28/@MeshInstance3D@12964   BUILT 
+RIDE LONG 32.2 ms at -739,300 nodes +3: mob_rig.gd 1.3, beyond_groundcover.gd 1.1, mob.gd (physics) 1.0, vrm_body.gd 0.3   CAME Chest/Cloak, Cloak/Sheet, Cloak/Drips   BUILT 
+RIDE LONG 32.2 ms at -776,300 nodes +0: mob.gd (physics) 1.3, mob_rig.gd 0.9, day_night.gd 0.3, pose_driver.gd 0.3   CAME    BUILT 
+RIDE LONG 32.1 ms at -711,300 nodes +2: mob_rig.gd 1.4, mob.gd (physics) 1.2, vrm_body.gd 0.4, secret_place.gd 0.2   CAME Restack28/@Node3D@12962, @Node3D@12962/@MeshInstance3D@12963   BUILT 
+RIDE LONG 32.1 ms at -955,300 nodes +4: mob_spawner.gd 15.6, mob_rig.gd 0.9, mob.gd (physics) 0.8, beyond_groundcover.gd 0.7   CAME GC_-43_10/@MultiMeshInstance3D@13683, GC_-43_10/@MultiMeshInstance3D@13684, GC_-43_10/@MultiMeshInstance3D@13685   BUILT 
+RIDE LONG 32.0 ms at -933,300 nodes +1: plant_motion.gd 5.8, mob.gd (physics) 1.0, mob_rig.gd 0.9, wonders.gd 0.3   CAME Plants/Near_spruce_0_0   BUILT 
+RIDE LONG 30.4 ms at -953,300 nodes +0: mob_spawner.gd 15.6, mob_rig.gd 1.0, mob.gd (physics) 0.8, secrets.gd 0.3   CAME    BUILT 
+RIDE LONG 28.1 ms at -1249,300 nodes +-26: mob_spawner.gd 11.9, beyond_groundcover.gd 1.3, mob_rig.gd 0.9, pose_driver.gd 0.7   CAME GroundCover/GC_-56_12   BUILT 
+#### 3 Vulkan first-sight store (783 s)
+vfs 9910bb92
+== fresh_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 376 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 5803 ms, median 172 ms, all together 92.6 s; pipelines made on the spot 252, waited for 0
+   5803 ms town_surface.gdshader mesh
+   2369 ms mob_hide.gdshader skin
+   2019 ms door.gdshader mesh
+   1833 ms remains.gdshader multi10
+   1786 ms crystal.gdshader multi10
+   1722 ms lava_vent.gdshader multi10
+== again_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 340 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 45 ms, median 5 ms, all together 1.1 s; pipelines made on the spot 252, waited for 0
+   45 ms town_surface.gdshader mesh
+   44 ms remains.gdshader multi10
+   19 ms mob_hide.gdshader skin
+   18 ms shadow_cloak.gdshader mesh
+   17 ms door.gdshader mesh
+   16 ms water_pbr.gdshader mesh
+== third_without (exit 0)
+WAITED 5 s: 0 specks laid, longest frame meanwhile 313 ms, pipelines ahead 16
+SHOWN WITHOUT: 134 kinds, longest frame 48 ms, median 5 ms, all together 1.1 s; pipelines made on the spot 252, waited for 0
+   48 ms town_surface.gdshader mesh
+   21 ms mob_hide.gdshader skin
+   18 ms door.gdshader mesh
+   17 ms plant_bark_toon.gdshader multi11
+   16 ms cobbles.gdshader mesh
+   16 ms ice_fall.gdshader mesh
+Godot's store:
+-rw-r--r-- 1 user 197609 64627127 Dec 22 21:20 /tmp/wall-perf/results/slot4/first_sight_vulkan/ud/Godot/app_userdata/The Wall/vulkan/pipelines.forward_plus.nvidia_geforce_rtx_3060_ti.cache
+#### done; logs in C:\Users\user\AppData\Local\Temp\wall-perf\results\slot4 (948 s)
