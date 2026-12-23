@@ -192,10 +192,10 @@ def rows_of(s, parts, line, n, across, spread, fn, taper=lambda t: 1.):
 
 def leaf_tile(s, p, n, f, ln, w, bone, c, e, lift=.10, notch=0.):
     """One leaf: ribbed, pointed, its edge a brighter colour."""
-    n = unit(n); f = unit(f - n * (f @ n)); x = np.cross(n, f); vs = (0, .20, .45, .70, .88, 1.); wd = (.45, .92, 1.02, .78, .42, .02); P_, N_, C_, I_ = [], [], [], []
+    n = unit(n); f = unit(f - n * (f @ n)); x = np.cross(n, f); vs = (0, .36, .74, 1.); wd = (.45, 1.02, .72, .02); P_, N_, C_, I_ = [], [], [], []
     for i, v in enumerate(vs):
         for u in (-1, 0, 1): P_.append(p + f * ln * (v - .20 - notch * abs(u) * (i % 2) * .06) + x * u * w * wd[i] + n * (.008 + .22 * w * (1 - abs(u)) * (1 - v * .5) + lift * ln * v)); N_.append(unit(n + x * u * .45 - f * lift)); C_.append(mix(c * (.30 + .78 * v) * (1.35 if u == 0 else 1.), e, max(ss(.60, 1.0, v) * .9, .65 * (abs(u) == 1) * ss(.2, .7, v))))
-    for i in range(5):
+    for i in range(len(vs) - 1):
         for j in range(2): k = i * 3 + j; I_ += [[k, k + 1, k + 3], [k + 1, k + 4, k + 3]]
     s.mesh(P_, N_, I_, bone, c, SKIN, cols=np.clip(C_, 0, 1), open_=.95)
 

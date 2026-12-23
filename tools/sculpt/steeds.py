@@ -423,9 +423,9 @@ def pony():
     s.shade(cream, np.where(s.isin("head"), ss(.030, .012, np.abs(s.P[:, 0]) + .10 * np.abs(s.ht - .22)) * ss(.05, .08, s.ht) * ss(.0, .03, s.hu), 0) * .9)                     # a star and a stripe
     s.measure(.0); s.rng = np.random.default_rng(5)
     fl = lambda p, n: (0, -.55, -.8)
-    s.tufts(380, lambda P, N, b: s.isin("body") * ss(1.35, .95, s.y) * ss(-.7, .3, N[:, 1] + .9), .105, .015, None, light(c, .16), lift=.18, flow=lambda p, n: (0, -1, -.45), seg=3)
-    s.tufts(150, lambda P, N, b: s.isin("neck", "jaw") * ss(.05, -.06, s.ns) + s.isin("jaw") * .5, .125, .014, None, light(tan, .15), lift=.14, flow=lambda p, n: (0, -1, -.25))
-    s.tufts(130, lambda P, N, b: s.isin("fl0", "fr0", "fl1", "fr1", "hl0", "hr0", "hl1", "hr1") * 1., .085, .013, None, None, lift=.15, flow=lambda p, n: (0, -1, -.35))
+    s.tufts(260, lambda P, N, b: s.isin("body") * ss(1.35, .95, s.y) * ss(-.7, .3, N[:, 1] + .9), .115, .019, None, light(c, .16), lift=.18, flow=lambda p, n: (0, -1, -.45), seg=3)
+    s.tufts(105, lambda P, N, b: s.isin("neck", "jaw") * ss(.05, -.06, s.ns) + s.isin("jaw") * .5, .135, .018, None, light(tan, .15), lift=.14, flow=lambda p, n: (0, -1, -.25))
+    s.tufts(95, lambda P, N, b: s.isin("fl0", "fr0", "fl1", "fr1", "hl0", "hr0", "hl1", "hr1") * 1., .090, .016, None, None, lift=.15, flow=lambda p, n: (0, -1, -.35))
     ears(s, c, tan, long=.80); vel, old = V3(.30, .20, .125), V3(.52, .40, .27)
     antler(s, [(.075, .07, .043, .026), (.045, .15, .066, .024), (-.02, .24, .115, .022), (-.05, .33, .150, .019), (-.03, .40, .150, .010)], vel, old, kind=FUR); antler(s, [(.040, .16, .070, .019), (.095, .215, .095, .017), (.115, .275, .098, .008)], vel, old, n=9, kind=FUR)
     M = [cream, V3(.50, .37, .23), V3(.66, .54, .38)]; Tp = [V3(.72, .61, .45), V3(.62, .49, .32)]

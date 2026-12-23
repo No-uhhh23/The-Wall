@@ -655,7 +655,7 @@ func biped(delta: float) -> void:
 	var strain := _strain()
 	var guard: bool = "shield" in rig.features
 	if guard:
-		arm[0] = Vector3(0.75, 0.25, 0.05) + arm[0] * 0.25
+		arm[0] = Vector3(0.75, -0.85, 0.05) + arm[0] * 0.25
 		elbow[0] = 1.15
 	var r := ready()
 	var b := blow()

@@ -91,30 +91,82 @@ def bog_lurker(d):
     return s
 
 
-def ooze(name, d, plates, big):
-    """Lava under its own cold skin: black rafts of crust sliding over a slow fire, a split for a mouth."""
-    s = Blob(name, d, SLIME); c, b = s.c["skin"], s.c["belly"]; R = s.R; r = s.rng; hot = V3(.62, .13, .03); s.c["skin"] = hot; s.heap(1.18, .90, 8, (.18, .32), .55); s.maw(.50 if big else .34, .70, 0, .20, .050 if big else .040, .93, dark(c, .55), (1., .66, .18), .02); s.peepers(.32 if big else .30, 1.08, .085 if big else .13, None, .8, .82); s.go(.021, 5000); P, N = s.P, s.N; s.C = s.C * (.70 + .5 * ss(.1, 1.0, P[:, 1] / R))[:, None]; s.shade((1., .70, .20), ss(.45, .1, s.open) * .85); s.mottle((.95, .38, .07), 6. / R * .6, .5, .66, .6); s.shade((.33, .07, .025), s.isin("mouth") * ss(.18, .42, s.open) * .9); s.shade(dark(c, .1), ss(.34, .12, P[:, 1] / R + (s.noise(8.) - .5) * .25) * .95)
-    ex = .32 if big else .30; w = s.isin("body", "face", "mouth") * (np.linalg.norm((np.abs(P) - s.q(ex, 1.08, .9)) * [1, 1, .6], axis=1) > (.27 if big else .30) * R) * ss(-.55, .2, N[:, 1]) * ~((P[:, 2] > .55 * R) & (np.abs(P[:, 1] - .80 * R) < .30 * R) & (np.abs(P[:, 0]) < (.62 if big else .46) * R)); taken = []
-    for i in r.choice(len(P), min(2600, int((w > 0).sum())), replace=False, p=w / w.sum()):
-        if len(taken) >= plates: break
-        q = r.uniform(.12, .27) * R * (1 - .4 * (len(taken) > plates * .6))
-        if all(np.linalg.norm(P[i] - t) > (q + v) * .80 for t, v in taken): taken.append((P[i], q))
-    lids = [(s.q(sg * ex, 1.08 + (.155 if big else .20), .955), (.19 if big else .22) * R) for sg in (-1, 1)]
-    for li, (p, q) in enumerate(lids + taken):
-        i = np.linalg.norm(P - p, axis=1).argmin(); n = N[i] if li > 1 else unit(V3(np.sign(p[0]) * .15, .75, 1)); x = unit(np.cross(n, r.normal(size=3) if li > 1 else [0, 1, 0])); y = np.cross(n, x); m = r.integers(6, 10); bone = s.dom[i] if li > 1 else "face"; bone = "body" if bone == "mouth" else bone; an = np.sort((np.arange(m) + r.uniform(-.28, .28, m)) / m * 6.283); ring = [(x * np.cos(a) + y * np.sin(a) * (1 if li > 1 else .55)) * q * r.uniform(.86, 1.14) for a in an]; Pp, Nn, I, C = [], [], [], []; cc = c * r.uniform(.75, 1.35); tilt = r.normal(size=2) * .10; curve = lambda v: -n * (v @ v) / (R * 1.9) + n * (v @ x * tilt[0] + v @ y * tilt[1])
-        def face(v, col, nn): k = len(Pp); Pp.extend(v); Nn.extend([nn] * len(v)); C.extend([col] * len(v)); I.extend([k, k + j, k + j + 1] if np.cross(v[1] - v[0], v[2] - v[0]) @ nn > 0 else [k, k + j + 1, k + j] for j in range(1, len(v) - 1))
-        th = r.uniform(.045, .085)
-        for j in range(m):
-            a, e = ring[j], ring[(j + 1) % m]; f = lambda v, h, z: p + v * z + curve(v * z) + n * h * R; face([f(a, -.02, 1.), f(e, -.02, 1.), f(e, th * .8, .93), f(a, th * .8, .93)], mix(cc, (.60, .13, .03), .55), unit(a + e)); face([f(a, th * .8, .93), f(e, th * .8, .93), f(e, th, .55), f(a, th, .55)], np.clip(cc * r.uniform(.8, 1.3), 0, 1), unit(n + (a + e) * .22 / R)); face([f(a, th, .55), f(e, th, .55), p + n * th * .92 * R], np.clip(cc * r.uniform(.9, 1.5), 0, 1), unit(n + (a + e) * .06 / R))
-        s.mesh(Pp, Nn, I, bone, cc, STONE, cols=C)
-    s.bubbles(7 if big else 3, (.04, .09), (1., .52, .12))
-    if big:
-        for i in range(3): a = 2.1 + i * 1.0; p = s.q(np.sin(a) * .50, 1.46, np.cos(a) * .50); u = unit(V3(np.sin(a) * .5, 1, np.cos(a) * .5)); s.tube([tuple(p - u * .14) + (.17 * R,), tuple(p + u * .03) + (.12 * R,), tuple(p + u * .13) + (.085 * R,), tuple(p + u * .15) + (.060 * R,)], "body", dark(c, .2), light(c, .06), STONE, sides=9, n=7, ridge=.14); s.ball(p + u * .150, (.058 * R, .02 * R, .058 * R), "body", (1, 1, 1), surf="glow", seg=9, rings=4)          # small vents, not horns
-    return s
+def crust(s, seeds, bare, size, gap, th, tint, hot):
+    """Cold plates that fit each other: one for each seed, cut where it meets its neighbours, the seams left open on the fire.
+    The first `bare` seeds stay without a plate: those are the holes it looks and roars through."""
+    from scipy.spatial import cKDTree
+    P, N, R, r = s.P, s.N, s.R, s.rng; at = [P[i] for i in seeds]; nn = [N[i] for i in seeds]; tree = cKDTree(P); near = cKDTree(at)
+    for k in range(bare, len(at)):
+        p, n = at[k], unit(nn[k]); x = unit(np.cross(n, [.2, 1, .1])); y = np.cross(n, x); poly = [V3(np.cos(a), np.sin(a), 0)[:2] * size * 1.25 for a in np.linspace(0, 6.283, 11)[:-1]]
+        for o in near.query_ball_point(p, size * 3.2):
+            if o == k: continue
+            v = at[o] - p; dv = np.array([v @ x, v @ y]); l = np.linalg.norm(dv)
+            if l < 1e-4: continue
+            dv /= l; lim = np.linalg.norm(v) * (.78 if o < bare else .5) - gap; out = []
+            for a, b in zip(poly, poly[1:] + poly[:1]):
+                da, db = a @ dv - lim, b @ dv - lim
+                if da <= 0: out.append(a)
+                if da * db < 0: out.append(a + (b - a) * da / (da - db))
+            poly = out
+            if len(poly) < 3: break
+        if len(poly) < 3: continue
+        poly = [q for i, q in enumerate(poly) if np.linalg.norm(q - poly[i - 1]) > size * .10]; m = len(poly)
+        if m < 3: continue
+        poly = [q * r.uniform(.93, 1.) for q in poly]; c0 = sum(poly) / m; tilt = r.normal(size=2) * .10
+        def put(q, h):
+            w = p + x * q[0] + y * q[1]; i = tree.query(w)[1]; return w + n * ((P[i] - w) @ n + h * R + (q @ tilt))
+        Pp, Nn, I, C = [], [], [], []; cc = tint(p) * r.uniform(.75, 1.3); hh = th * r.uniform(.75, 1.3); bone = s.dom[seeds[k]]; bone = "face" if bone == "mouth" else bone
+        def face(v, col, nrm):
+            b = len(Pp); Pp.extend(v); Nn.extend([nrm] * len(v)); C.extend(col); f = np.cross(v[1] - v[0], v[2] - v[0]) @ nrm > 0; I.extend([b, b + j, b + j + 1] if f else [b, b + j + 1, b + j] for j in range(1, len(v) - 1))
+        for i in range(m):
+            a, b = poly[i], poly[(i + 1) % m]; e = unit(x * (a + b)[0] + y * (a + b)[1]); ia, ib = c0 + (a - c0) * .80, c0 + (b - c0) * .80; jc = cc * r.uniform(.8, 1.35)
+            face([put(a, -.03), put(b, -.03), put(b, hh * .75), put(a, hh * .75)], [hot, hot, mix(cc, hot, .22), mix(cc, hot, .22)], unit(e + n * .15)); face([put(a, hh * .75), put(b, hh * .75), put(ib, hh), put(ia, hh)], [jc * 1.25] * 2 + [jc] * 2, unit(n + e * .8)); face([put(ia, hh), put(ib, hh), put(c0, hh * r.uniform(.95, 1.15))], [jc, jc, cc * 1.15], unit(n + e * .10))
+        s.mesh(Pp, Nn, I, bone, cc, STONE, cols=np.clip(C, 0, 1))
 
 
-def magma_ooze(d): return ooze("magma_ooze", d, 135, True)
-def ooze_droplet(d): return ooze("ooze_droplet", d, 70, False)
+def spread(s, first, size, on):
+    """Seeds no closer than `size`, the given places first."""
+    from scipy.spatial import cKDTree
+    P = s.P; t = cKDTree(P); got = [t.query(q)[1] for q in first]
+    for i in s.rng.permutation(np.where(on)[0])[:9000]:
+        if min(np.linalg.norm(P[i] - P[g]) for g in got) > size: got.append(i)
+    return got
+
+
+HOT, FIRE = V3(.80, .23, .035), V3(1., .60, .14)
+
+
+def magma_ooze(d):
+    """A small volcano that went for a walk: plates of its own cold skin ride on the fire, it looks out through two holes in them
+    and roars through a split, and the crater on its head runs over."""
+    s = Blob("magma_ooze", d, SLIME); c = s.c["skin"]; R = s.R; r = s.rng; s.c["skin"] = HOT * .62; s.heap(1.24, .84, 6, (.16, .28), .0)
+    s.use(HOT * .62, SLIME); s.add("body", L([(0, 1.2 * R, -.06 * R, .62 * R, .3 * R, .60 * R), (.03 * R, 1.78 * R, -.10 * R, .36 * R, .2 * R, .36 * R)]), .14 * R); s.add("face", Chain([s.row(-.42, 1.22, .72, .14)[:4], s.row(0, 1.16, .86, .16)[:4], s.row(.42, 1.22, .72, .14)[:4]]), .12 * R)
+    mw = [(x, .74 + .075 * (-1) ** i - .13 * abs(x) ** 1.5) for i, x in enumerate(np.linspace(-.56, .56, 7))]; pt = lambda x, y, z=0.: tuple(s.q(x, y, .94 - .42 * x * x + z))
+    s.use((.98, .50, .10), SKIN, 0, 0); s.add("mouth", Chain([pt(x, y, .0) + (.085 * R * (1.25 - 1.0 * abs(x)),) for x, y in mw]), .02 * R, cut=True); s.add("mouth", Ball(pt(0, .74, -.18), (.40 * R, .12 * R, .24 * R)), .03 * R, cut=True)
+    s.go(.021, 5000); P, N = s.P, s.N; low = ss(.40, .10, P[:, 1] / R); s.mottle(HOT, 5. / R * .6, .45, .62, .8); s.mottle(FIRE, 7. / R * .6, .54, .68, .8, None, 2); s.shade((.26, .05, .02), low * .75); s.shade((1., .72, .26), s.isin("mouth") * ss(.62, .30, s.open)); s.shade((.30, .06, .02), s.isin("face", "mouth") * ss(.62, .8, s.open) * .7); s.shade((1., .72, .26), ss(1.62, 1.80, P[:, 1] / R) * .9)
+    eyes = [(sg * .34, 1.13, .84) for sg in (-1, 1)]; first = [s.q(*e) for e in eyes] + [A(pt(x, y)) for x, y in mw]
+    seeds = spread(s, first, .255 * R, (P[:, 1] > .07 * R) & (N[:, 1] > -.5) & ~((np.linalg.norm((P - s.q(.03, 1.9, -.1))[:, [0, 2]], axis=1) < .33 * R) & (P[:, 1] > 1.6 * R)))
+    crust(s, seeds, 9, .30 * R, .017 * R, .085, lambda p: mix(c, V3(.20, .185, .18), .75 * r.random() ** 2), HOT)
+    for i, e in enumerate(eyes): q = s.q(*e); i_ = np.linalg.norm(P - q, axis=1).argmin(); o = unit(N[i_] + V3(0, 0, .6)); sg = np.sign(e[0]); y = unit(V3(sg * .42, 1, 0) - o * (V3(sg * .42, 1, 0) @ o)); s.ball(P[i_] - o * .01 * R, (.115 * R, .062 * R, .05 * R), "face", (1, 1, 1), surf="glow", seg=9, rings=5, basis=A([np.cross(y, o), y, o]))          # holes, not eyeballs: a slant of white heat
+    top = s.q(.03, 1.80, -.10)                                                  # the crater, its rim broken low on one side, and what runs out of it
+    G = [[top + V3(np.sin(a) * rr, y - (.10 if abs((a - .55 + 3.14) % 6.283 - 3.14) < .5 else 0) * (y > 0) + .03 * np.sin(a * 5 + 1), np.cos(a) * rr) * R for a in np.linspace(0, 6.283, 17)] for y, rr in ((-.26, .47), (-.02, .37), (.12, .30), (.10, .22), (-.06, .17))]; s.shell(G, "body", c, STONE, edge=HOT, thick=.03 * R, C=np.clip([mix(c, V3(.22, .20, .19), r.random()) * (1.2 if k_ // 17 == 2 else 1.) for k_ in range(85)], 0, 1)); s.ball(top + V3(0, .02, 0) * R, (.25 * R, .05 * R, .25 * R), "body", (1, 1, 1), surf="glow", seg=12, rings=4)
+    for a, l in ((.55, 9), (.30, 6), (3.6, 5)):
+        rows = []; q = top + V3(np.sin(a) * .30, .06, np.cos(a) * .30) * R; dv = V3(np.sin(a), 0, np.cos(a))
+        for t in range(l): i_ = np.linalg.norm(P - q, axis=1).argmin(); rows.append(tuple(P[i_] + N[i_] * (.10 if t else .16) * R) + (.052 * R * (1 - .45 * t / l) * (1.25 if t == l - 1 else 1),)); q = P[i_] + (dv * .06 + V3(r.normal() * .03, -.15, 0)) * R
+        s.tube(rows, "body", FIRE, HOT, SLIME, sides=7, n=l * 3)
+    for x, up_, l in ((-.30, 1, .13), (-.06, 1, .19), (.20, 1, .11), (.36, -1, .12), (-.18, -1, .16), (.10, -1, .10)): s.spike(pt(x, .74 + .11 * up_ - .1 * abs(x), -.03), (.1 * r.normal(), -up_, .05), .040 * R, l * R, "mouth", c * .9, mix(c, HOT, .5), kind=STONE, sides=4)      # splinters of crust left hanging in the split
+    s.bubbles(5, (.035, .07), FIRE); return s
+
+
+def ooze_droplet(d):
+    """What is left when it bursts: one round coal, white with ash on top, cracked right across, rolling after you."""
+    s = Blob("ooze_droplet", d, SLIME); c = s.c["skin"]; R = s.R; r = s.rng; s.c["skin"] = HOT * .7; s.use(HOT * .7, SLIME); s.add("body", Ball((0, .86 * R, 0), (.93 * R, .86 * R, .93 * R)), .05 * R)
+    for i in range(5): n = unit(r.normal(size=3) + V3(0, .3, -.3)); s.add("body", Ball(V3(0, .86 * R, 0) + n * R * .72, V3(1, 1, 1) * r.uniform(.26, .38) * R), .10 * R)
+    pt = lambda x, y, z=0.: tuple(s.q(x, y, np.sqrt(max(.88 - x * x, .02)) + z)); mw = [(x, .66 + .28 * x + .06 * (-1) ** i) for i, x in enumerate(np.linspace(-.66, .60, 6))]; s.use((1., .58, .14), SKIN, 0, 0); s.add("mouth", Chain([pt(x, y) + (.075 * R * (1.2 - abs(x)),) for x, y in mw]), .02 * R, cut=True)
+    s.go(.024, 3200); P, N = s.P, s.N; s.mottle(FIRE, 6., .50, .66, .8); s.shade((1., .76, .30), s.isin("mouth") * ss(.5, .1, s.open)); eyes = [(-.30, 1.16, .84, .125), (.36, 1.22, .80, .085)]; first = [s.q(*e[:3]) for e in eyes] + [A(pt(x, y)) for x, y in mw]
+    seeds = spread(s, first, .37 * R, (P[:, 1] > .10 * R)); ash = V3(.44, .41, .39); crust(s, seeds, 8, .46 * R, .020 * R, .10, lambda p: mix(c * .85, ash, ss(.95, 1.6, p[1] / R + r.normal() * .15) * .8), HOT)
+    for x, y, z, w in eyes: q = s.q(x, y, z); i_ = np.linalg.norm(P - q, axis=1).argmin(); o = unit(N[i_] + V3(0, 0, .4)); u = unit(V3(0, 1, 0) - o * o[1]); s.ball(P[i_] - o * .01 * R, (w * R, w * .85 * R, .05 * R), "face", (1, 1, 1), surf="glow", seg=9, rings=5, basis=A([np.cross(u, o), u, o]))
+    s.tufts(26, lambda P, N, b: ss(.6, .95, N[:, 1]), .10 * R, .035 * R, ash, light(ash, .2), lift=.6, kind=STONE); return s
 
 
 # ---------------------------------------------------------------- long bodies
