@@ -62,6 +62,7 @@ func _process(delta: float) -> void:
 
 
 func _show(what: Dictionary) -> void:
+	get_tree().call_group("fight_keys", "hide")     # the first keys stand here for a few seconds
 	var holder := Control.new()              # stays put in the list while its row slides
 	holder.custom_minimum_size.y = 32.0
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -401,11 +401,14 @@ func tip(id: String, title: String, body: String, force := false) -> bool:
 
 
 func _next_tip() -> void:
+	if not is_inside_tree():
+		return
 	if _tip_queue.is_empty():
 		_tip_busy = false
 		return
 	_tip_busy = true
-	if Notices.busy():        # one thing to read at a time
+	# One thing to read at a time, and the song's name stands where a long card would.
+	if Notices.busy() or get_tree().get_nodes_in_group("now_playing").any(func(n: Control) -> bool: return n.is_visible_in_tree()):
 		get_tree().create_timer(0.8).timeout.connect(_next_tip)
 		return
 	var t: Array = _tip_queue.pop_front()

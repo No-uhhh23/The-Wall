@@ -175,6 +175,7 @@ func _build() -> void:
 	tw.tween_interval(14.0)
 	tw.tween_property(_hint, "self_modulate:a", 0.0, 2.0)    # `modulate` is for Minimap.veil
 	_hint.add_to_group(Minimap.VEILED)
+	_hint.add_to_group("fight_keys")         # LootFeed takes this corner over
 
 	_death = ColorRect.new()
 	_death.set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -65,6 +65,7 @@ func _build_plate() -> void:
 	_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plate.position = Vector2(28, 152)      # under the day and hour
 	add_child(_plate)
+	_plate.add_to_group("now_playing")
 	var h := UiTheme.hbox(12)
 	_plate.add_child(h)
 	_bars = SoundBars.new()

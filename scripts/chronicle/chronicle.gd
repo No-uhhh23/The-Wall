@@ -127,7 +127,7 @@ static func award(id: String) -> bool:
 	data().deeds[id] = Time.get_unix_time_from_system()
 	fresh_deeds.append(id)
 	var d: Array = DEEDS[id]
-	Notices.tell("%s. %s%s" % [d[0], d[1], "  Title earned: %s." % d[2] if d[2] != "" else ""], 4.2, "Deed earned", &"coin")
+	Notices.tell("%s. %s%s" % [d[0], d[1], "\nTitle earned: %s." % d[2] if d[2] != "" else ""], 4.2, "Deed earned", &"coin")
 	return true
 
 
