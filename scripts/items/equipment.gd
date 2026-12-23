@@ -185,13 +185,18 @@ const CARRIED := {
 }
 var _show_only := false
 
-func carry(kind: String) -> void:
+## Which one of its kind this person has.
+static func carried(kind: String, who: String) -> String:
 	var some: Array = CARRIED.get(kind, [])
-	if some.is_empty():
+	return some[posmod((who + kind).hash(), some.size())] if not some.is_empty() else ""
+
+
+func carry(kind: String) -> void:
+	var id := carried(kind, str(get_parent().get("display_name")) if get_parent() else "")
+	if id == "":
 		return
-	var who := str(get_parent().get("display_name")) if get_parent() else ""
 	_show_only = true
-	equip(some[posmod((who + kind).hash(), some.size())])
+	equip(id)
 	_show_only = false
 
 

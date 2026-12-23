@@ -86,7 +86,7 @@ func _build_half(north: bool) -> void:
 			lock.lock()
 			made[k] = arrays
 			lock.unlock()
-		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, count, -1, true, "terrain blocks")),
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(job, count, Pace.crew(), true, "terrain blocks")),
 		"terrain: far land")
 	for k in count:
 		if not is_inside_tree():

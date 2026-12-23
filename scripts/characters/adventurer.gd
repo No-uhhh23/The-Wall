@@ -66,6 +66,9 @@ var _is_npc: bool = true
 ## What falls do to the player; null for everybody else.
 var fall: FallDamage
 
+## Set before adding: the body is not there until look.build_in_steps() is done.
+var built_in_steps := false
+
 @onready var _mesh: MeshInstance3D = $Body
 @onready var _name_label: Label3D = $NameLabel
 
@@ -131,6 +134,7 @@ func _setup_look() -> void:
 		look.features = PeopleRoster.look_of(display_name)
 	look.walk_speed = walk_speed
 	look.run_speed = sprint_speed
+	look.in_steps = built_in_steps
 	add_child(look)
 
 

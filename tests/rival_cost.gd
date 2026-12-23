@@ -85,7 +85,7 @@ func _rivals() -> void:
 		var reading := 0.0
 		var before := Time.get_ticks_usec()
 		var frames := 0
-		while spawner._next.is_empty() or not spawner._read:
+		while not is_instance_valid(spawner._waits):
 			await process_frame
 			frames += 1
 			reading = maxf(reading, (Time.get_ticks_usec() - before) / 1000.0)
@@ -101,7 +101,7 @@ func _rivals() -> void:
 		var on := Equipment.of(npc).get_all().size()
 		if on < 1 or npc.look.get_node_or_null("VrmBody") == null:
 			bad += 1
-		print("%-7s %-7s read in %3d frames, longest %5.1f ms   appears %5.1f ms, longest frame after %5.1f ms   %d pieces" % [npc.class_id, npc.sex, frames, reading, add, worst, on])
+		print("%-7s %-7s built in %3d frames, longest %5.1f ms (body piece %4.1f)   appears %5.1f ms, longest frame after %5.1f ms   %d pieces" % [npc.class_id, npc.sex, frames, reading, npc.look.longest_step, add, worst, on])
 		spawner.rivals.erase(npc)
 		npc.queue_free()
 		for i in 4:
