@@ -3632,6 +3632,7 @@ People you know come home breathing and do not wake; they lie on biers at the Sh
 - **Shrine of Accord:** `scripts/outpost/town/shrine.gd`, built from `masonry.gd` (bevelled blocks, turned bowls, boulders, crystals; UV.x = 0 on
   an arris) with `art/shaders/masonry.gdshader`, `crystal.gdshader`, `spill.gdshader`. The "crystal" town material uses the same crystal shader.
   The node name `ShrineCrystal` is used by the story; keep it.
+  It has no name stone (Noah, Dec 23: "this sign is not necessary"). The nameless node `ShrineNamed` keeps it on the map.
 - **Grass:** `art/shaders/include/turf_paint.gdshaderinc` paints ground between blades (strokes, clover, worn earth, leaves) for the town ground,
   the forest floor and the forest trails. Bend strokes by shifting, never by turning world coordinates (that gives static).
   `scripts/outpost/wallwood/forest_floor.gd` lays the forest floor and its blades; the blades' mask there has one channel.
