@@ -167,6 +167,9 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: menus")
 	await _place_player(spawn_name)
 	await Pace.rest("beyond: near ground")
+	var props := trails.get_node_or_null("Props")
+	if props and props.has_method("build_close"):
+		await props.build_close(Vector2(player.global_position.x, player.global_position.z))
 	Unfallen.attach(self)  # the frozen wave over the mountains, seen from everywhere (scripts/beyond/unfallen/)
 	await Pace.rest("beyond: the unfallen")
 	MobSpawner.attach(self)  # monsters (scripts/mobs/); run with -- --no-mobs to skip
