@@ -239,8 +239,12 @@ func _scan() -> void:
 	# Anything else that wants a marker (your land: scripts/housing/).
 	for n in get_tree().get_nodes_in_group("compass_markers"):
 		if n is Node3D and n.is_inside_tree():
-			_markers.append({"kind": String(n.get_meta("compass_kind", "pin")), "pos": (n as Node3D).global_position,
-				"label": String(n.get_meta("compass_label", ""))})
+			var label := String(n.get_meta("compass_label", ""))
+			# Two quests through the same gate, or to the same person: one mark will do.
+			if n.get_meta("compass_kind", "pin") == "pin" and label != "" and _markers.any(func(m: Dictionary) -> bool: return m.label == label):
+				continue
+			_markers.append({"kind": String(n.get_meta("compass_kind", "pin")),
+				"pos": n.get_meta("compass_at", (n as Node3D).global_position), "label": label})
 	var best_d := INF
 	var best: Node3D = null
 	for s in get_tree().get_nodes_in_group("shafts"):

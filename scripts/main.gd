@@ -22,6 +22,10 @@ const ZONE_HOLD := 4.0
 const ZONE_HOLD_DANGER := 8.0      # leaving the safe zone matters more than coming home
 const ZONE_OUT := 1.2
 
+const ZONE_GRACE := 0.4
+
+var _zone_seen := false
+var _zone_still := 0.0
 var _zone_words := ""
 var _zone_age := 0.0
 var _zone_hold := 0.0
@@ -67,14 +71,11 @@ func _ready() -> void:
 		player.global_position = MoonwellWake.well_point(outpost.town)
 	else:
 		_place_returning_player()
-	$Outpost/SafeZone.player_entered.connect(func() -> void: _set_zone(true))
-	$Outpost/SafeZone.player_exited.connect(func() -> void: _set_zone(false))
 	for shaft in get_tree().get_nodes_in_group("shafts"):
 		shaft.player_reached.connect(_on_shaft_reached)
 		shaft.player_left.connect(func(_s: ShaftEntrance) -> void: message_label.text = "")
 		_seal_if_locked(shaft)
 	await _spawn_npcs()
-	_set_zone(true)
 	# The basic keys: for newcomers, and only for a little while.
 	var keys := $HUD.get_node_or_null("HelpLabel") as Label
 	if keys:
@@ -98,7 +99,8 @@ func _ready() -> void:
 	built.emit()
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	_watch_zone(delta)
 	if player.global_position.y < fall_limit and not player.is_dead() \
 			and not (player.fall.went_over_the_edge() and player.fall.kill()):
 		player.global_position = spawn_point.global_position
@@ -127,6 +129,19 @@ func _spawn_npcs() -> void:
 		brain.stillness = float(Wardrobe.stranger(npc, rng).still)
 		$NPCs.add_child(npc)
 		await Pace.next("main: townsperson")
+
+
+## Asks the same question as the minimap's rim and the fighting rules, so all
+## three agree: coming home through a gate you stand deep in the cave, still
+## outside. A moment's grace, or a load or a step back over the line would flicker.
+func _watch_zone(delta: float) -> void:
+	var safe := Combat.in_safe_zone(player)
+	if safe != _zone_seen:
+		_zone_seen = safe
+		_zone_still = 0.0
+	_zone_still += delta
+	if _zone_still >= ZONE_GRACE:
+		_set_zone(safe)
 
 
 ## The zone's name comes up when it changes, then fades. Only its alpha goes:
