@@ -104,6 +104,20 @@ func _run() -> void:
 	cam.position = Vector3(0, 0, -45)
 	ok(await red() and look.holding() == 0, "a jump right up to it: there at once")
 	e.free()
+	cam.position = Vector3.ZERO
+	var many := MultiMeshInstance3D.new()
+	many.multimesh = MultiMesh.new()
+	many.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	many.multimesh.mesh = BoxMesh.new()
+	many.multimesh.instance_count = 1
+	many.multimesh.set_instance_transform(0, Transform3D(Basis(), far))
+	world.add_child(many)
+	await RenderingServer.frame_post_draw
+	ok(look.holding() == 1, "one of many waits too")
+	many.multimesh.mesh = null
+	await wait(0.3)
+	ok(look.holding() == 0, "emptied while it waits: let go")
+	many.free()
 	print("first_look_test: %d checks, %d failed" % [checks, failed])
 	OS.kill(OS.get_process_id())
 

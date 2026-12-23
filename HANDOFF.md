@@ -107,6 +107,20 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
   its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
+## Upper floors and whose house it is (Dec 23, thread "Build real upper floors in outpost")
+Noah: buildings of two or three stories must have those stories inside, all of it walkable, and owners get upset in private rooms, above all at night.
+- **Stairs:** `town/town_stairs.gd` `plan()` gives one flight per upper floor: straight (inn, tavern, armoury), corner (three steps, a landing, then
+  along the back wall; stands in the corner away from the chimney) or spiral (round towers, needs `w` of 6.4 or more: a body is 0.8 wide).
+  Every building with `floors` > 1 gets them; spec `"stairs": false` leaves the upper floors shut. `path()` is the way up, for tests and people.
+- **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
+  `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
+  Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
+- **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
+  upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player
+  until 6 (`TownDoor.bar()`). Shops: only private rooms; the night bell still works. They read the building node's meta `house`.
+- **Checks:** `tests/stairs_walk_test.gd` (every stair up and down, every floor reachable, 20 s; `--map` prints a floor),
+  `tests/householders_test.gd` (all 21 households, takes names), `tests/upper_floors_shots.gd` (pictures and cost of every floor).
+
 ## Dialogue checked against the world (Dec 23, thread "Check dialogue against the world's changes")
 Every spoken line, quest, hint and tip was read against the game as it is. What the words must agree with now:
 - **Gates:** sixteen doors in one cave behind the crack in the Wall; only Glasswind Steppe's, the first, is open at first. Never "any shaft".
@@ -271,6 +285,13 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
   1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
   to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
   20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
+- Nobody stays trapped (Noah, Dec 23: people stuck by slopes beyond). `scripts/world/ways.gd`, one per walking body
+  (`Adventurer.ways`, `Mob.ways`), wakes after 1.4 s without getting nearer: AStarGrid2D over the land's heights round the
+  walker, steep ground dear but open, things standing there felt with a ball cast and remembered. All searches share 350 us a tick.
+  Where only steep ground is left they scramble (1.7 m/s, pose `_climb` in CharacterLook); 78 degrees and up is shut.
+  Beyond and the town each call `Ways.set_land`. Brains that walk somewhere set `nav_goal`, or `way_goal` every tick for a goal that
+  moves. Strolls pick spots one can walk to (`Ways.somewhere`, `clear_walk`), rivals arrive on level ground. A monster that cannot
+  get back up a cliff settles where it is; a companion left below one catches up unseen. Test: `tests/trapped_test.gd` (1.5 min; `--town`).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.

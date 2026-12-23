@@ -67,7 +67,10 @@ func _physics_process(delta: float) -> void:
 	body.nav_goal = _target
 	body.wants_sprint = false
 	# Walked into something: step up a ledge, go round or elsewhere otherwise.
-	if body.is_on_wall() and body.is_on_floor():
+	if body.is_finding_way():
+		_stuck = 0.0
+		_give_up += delta * 0.5
+	elif body.is_on_wall() and body.is_on_floor():
 		_stuck += delta
 		if _stuck > 0.35:
 			body.step_up(body.move_intent)
@@ -127,8 +130,13 @@ func _pick_target() -> void:
 		_target = _path[0]
 		_give_up = 20.0
 		return
-	if randf() < 0.15:
+	if randf() < 0.15 and (not Adventurer.Ways.has_land() or Adventurer.Ways.flatness(shaft_point.x, shaft_point.z) > Adventurer.Ways.STAND):
 		_target = shaft_point
+	elif Adventurer.Ways.has_land():      # a walk they can walk, not into the side of a hill
+		_target = Adventurer.Ways.somewhere(body.global_position, func() -> Vector3: return Vector3(
+			randf_range(area_min.x, area_max.x), 0.0, randf_range(area_min.y, area_max.y)))
+		if not _target.is_finite():      # nothing but cliffs: stay a while
+			_target = body.global_position
 	else:
 		_target = Vector3(
 			randf_range(area_min.x, area_max.x), 0.0,
