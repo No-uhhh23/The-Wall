@@ -41,6 +41,7 @@ var _trees: Array = []               # [sector][species] -> MultiMesh buffer
 var _meshes_up := 0
 var _task := -1
 var _done := false
+var _leaving := false
 var _lens: Node3D                    # trees and sights, built at the first look
 var _want_lens := false
 var _noise_img: Image
@@ -74,6 +75,7 @@ func start(v: CliffVista, mat: Material, detail: Texture2D) -> void:
 
 
 func _exit_tree() -> void:
+	_leaving = true      # the worker stops at its next row, so leaving never waits for the whole land
 	if _task != -1:
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
@@ -157,14 +159,20 @@ func _work() -> void:
 	var parts: Array = []
 	parts.resize(_rows)
 	for i in _rows:      # about 2 s in all, on this one worker: a group job in here never came back
+		if _leaving:
+			return
 		parts[i] = _row(i)
 		var heights: PackedFloat32Array = parts[i][0]
 		for j in COLS + 1:
 			_h[i * (COLS + 1) + j] = heights[j]
 	_cols = parts
 	for s in SECTORS:
+		if _leaving:
+			return
 		_sectors.append(_sector(s))
 	for s in SECTORS:
+		if _leaving:
+			return
 		_trees.append(_sector_trees(s))
 	if vista.use_cache:
 		var f := FileAccess.open(_cache_path(), FileAccess.WRITE)

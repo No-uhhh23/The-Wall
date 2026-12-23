@@ -108,6 +108,11 @@ func _initialize() -> void:
 		s._zoom_want = s._zoom
 		GameSettings.set_value("camera_shake", false)      # hold still for --avg
 		s._shade.visible = false
+		var m: ShaderMaterial = s._lens.material
+		if args.has("mid"):          # halfway through opening, and out of focus
+			s.set_process(false)
+			m.set_shader_parameter("blur", float(args.mid))
+			m.set_shader_parameter("iris", 0.55)
 		root.disable_3d = false
 		for i in 2:
 			await process_frame

@@ -10,7 +10,7 @@ var args := {"out": "/tmp/cliff", "scale": "0.5", "mode": "fsr2", "zooms": "12,5
 
 var _stage := "starting"
 var _since := 0
-var _allowed := 120000               # ms; loading takes longest
+var _allowed := 240000               # ms; loading takes longest
 
 
 func _initialize() -> void:
@@ -30,7 +30,7 @@ var _dog := Thread.new()
 func _watch() -> void:
 	while true:
 		OS.delay_msec(500)
-		if Time.get_ticks_msec() - _since > _allowed or Time.get_ticks_msec() > 300000:
+		if Time.get_ticks_msec() - _since > _allowed * (5 if args.has("slow") else 1) or Time.get_ticks_msec() > (2400000 if args.has("slow") else 480000):
 			print("STUCK at: %s (%d ms). Ending." % [_stage, Time.get_ticks_msec() - _since])
 			OS.kill(OS.get_process_id())
 			return
@@ -39,7 +39,7 @@ func _watch() -> void:
 func _at(stage: String) -> void:
 	_stage = stage
 	_since = Time.get_ticks_msec()
-	_allowed = 25000
+	_allowed = 30000
 	print("AT ", stage)
 
 
@@ -96,7 +96,7 @@ func _run() -> void:
 		var asked := Time.get_ticks_msec()
 		while glass._lens == null or not glass._lens.visible:
 			await process_frame
-			if Time.get_ticks_msec() - asked > 15000:      # never sit on somebody's screen
+			if Time.get_ticks_msec() - asked > 15000 * (8 if args.has("slow") else 1):      # never sit on somebody's screen
 				print("STUCK opening the spyglass: is_open %s, layer %s, lens %s, shade %s, paused %s" % [glass.is_open, glass._layer, glass._lens, glass._shade.color.a if glass._shade else -1.0, paused])
 				OS.kill(OS.get_process_id())
 				return
@@ -110,6 +110,33 @@ func _run() -> void:
 				glass._zoom = glass._zoom_want
 				await _time("%s x%s" % [r[0], z])
 				await _save("%s_x%s" % [r[0], z])
+	if glass and not args.has("only-time"):      # step away, then the ones in town
+		glass.close()
+		while glass._layer:
+			await process_frame
+		var n := 0
+		for spot in get_nodes_in_group("spyglass_spots"):
+			var other: Node = spot.get_node_or_null("Spyglass")
+			if other == null or other == glass:
+				continue
+			n += 1
+			if root.get_node_or_null("Main/Player"):
+				root.get_node("Main/Player").global_position = spot.global_position - spot.global_basis.z * 1.3 + Vector3.UP * 0.4
+			await create_timer(1.5).timeout
+			_at("opening the spyglass in town %d" % n)
+			other.look()
+			while other._lens == null or not other._lens.visible:
+				await process_frame
+			await create_timer(1.0).timeout
+			await _time("town %d as it opens" % n)
+			await _save("town_%d" % n)
+			other._yaw = wrapf(other._yaw + 60.0, -180.0, 180.0)
+			other._zoom_want = 2.5
+			await create_timer(0.8).timeout
+			await _save("town_%d_right" % n)
+			other.close()
+			while other._layer:
+				await process_frame
 	print("DONE")
 	OS.kill(OS.get_process_id())
 
