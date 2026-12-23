@@ -366,6 +366,12 @@ func settled() -> bool:
 ## used again on the same game day).
 func put_aside() -> void:
 	ready_to_play = false
+	var secrets := get_node_or_null("Secrets")
+	if secrets and secrets.has_meta("whole"):   # the hidden places are land too, once whole (Secrets reuses them)
+		_static_kids[secrets] = true
+		var stashes := get_node_or_null("HiddenStashes")
+		if stashes:
+			_static_kids[stashes] = true
 	for c in get_children():
 		if not _static_kids.has(c):
 			c.free()

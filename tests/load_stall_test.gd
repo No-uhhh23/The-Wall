@@ -212,6 +212,8 @@ func _run() -> void:
 				var moved: bool = await current_scene.fast_travel(&"verdant_gate")
 				print("KEEP fast travel to verdant_gate: %s" % moved)
 			await _wait_settled()
+			await create_timer(8.0).timeout   # the plug-ins and hidden places that come after the curtain
+			_census("beyond, trip %d, settled" % (trip + 1))
 			if trip == 2:
 				await _hop("keep trip %d, death home" % (trip + 1), func() -> void:
 					Combat.health_of(current_scene.player).take_damage(1.0e9, null, {}), "main.tscn", 4.0)
@@ -262,6 +264,13 @@ func _census(tag: String) -> void:
 	if s:
 		for c in s.get_children():
 			dup[c.name.rstrip("0123456789@")] = int(dup.get(c.name.rstrip("0123456789@"), 0)) + 1
+	if "--names" in OS.get_cmdline_user_args():
+		print("KEEP %s names: %s" % [tag, dup])
+		var parents := {}
+		for c in get_nodes_in_group("loot_caches"):
+			var k := String(c.get_parent().name) if c.get_parent() else "-"
+			parents[k] = int(parents.get(k, 0)) + 1
+		print("KEEP %s chest parents: %s" % [tag, parents])
 	var two := dup.keys().filter(func(k) -> bool: return dup[k] > 1 and k != "Find_")
 	var mobs := 0
 	for n in get_nodes_in_group("mobs"):
