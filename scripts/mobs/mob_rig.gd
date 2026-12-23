@@ -63,6 +63,8 @@ var mat_dark: ShaderMaterial
 var _flash_mats: Array = []
 var _eye_energy := 2.5
 
+## A body with shapes and moves of its own (mimic_body.gd): build(rig), pose(delta).
+var guest: RefCounted
 ## The sculpted skin, when this monster has one (null: a body of parts).
 var sculpt: MobBody
 var motion: MobMotion
@@ -120,6 +122,13 @@ func setup(mob_def: Dictionary) -> void:
 	size = def.get("size", 1.0)
 	_rng.seed = hash(String(def.get("id", "mob")))
 	_make_materials()
+	if guest == null and def.has("own_body"):
+		guest = load(String(def.own_body)).new()
+	if guest:
+		guest.build(self)
+		motion = MobMotion.new(self)
+		scale = Vector3.ONE * size
+		return
 	if MobBody.build(self):
 		motion = MobMotion.new(self)
 		scale = Vector3.ONE * size
@@ -364,7 +373,8 @@ func _process(delta: float) -> void:
 		position.y += rest.local_lift()
 		basis = rest.local_tilt() * Basis.from_scale(scale)
 
-	match plan:
+	match plan if guest == null else "":
+		"": guest.pose(delta)
 		"quadruped": motion.quadruped(delta)
 		"biped": motion.biped(delta)
 		"blob": _anim_blob(delta)
@@ -373,7 +383,7 @@ func _process(delta: float) -> void:
 		"arachnid": motion.arachnid(delta)
 	_blend(delta)
 	_beat_attack()
-	if dead:
+	if dead and guest == null:
 		MobDeath.pose(self)
 	if sculpt:
 		sculpt.follow()

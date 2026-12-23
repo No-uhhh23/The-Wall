@@ -75,6 +75,16 @@ var _swish_t := 3.0
 var _swish := 0.0
 var _rng := RandomNumberGenerator.new()
 var _spawn := 1.0
+## Something hidden is near (Mount.sense): the head comes round to it, ears up.
+## `scent_yaw` is where it lies, from straight ahead, left positive.
+var scent := false
+var scent_yaw := 0.0
+var _scent := 0.0
+var _pat := 0.0          # seconds of being stroked still to go
+var _pat_w := 0.0
+
+## How far round the head goes for something it smells.
+const SCENT_TURN := 0.95
 
 
 func setup(p_look: Dictionary) -> void:
@@ -230,6 +240,9 @@ func _process(delta: float) -> void:
 		_spawn = minf(_spawn + delta * 1.8, 1.0)
 		var e := 1.0 + 2.70158 * pow(_spawn - 1.0, 3.0) + 1.70158 * pow(_spawn - 1.0, 2.0)
 		scale = Vector3.ONE * size * maxf(e, 0.01)
+	_scent = move_toward(_scent, float(scent), delta * 1.6)
+	_pat = maxf(_pat - delta, 0.0)
+	_pat_w = move_toward(_pat_w, float(_pat > 0.0), delta * 1.8)
 	if _ray:
 		_speed = lerpf(_speed, move_speed, 1.0 - exp(-4.0 * delta))
 		_ray.swim(_speed, vert_speed if fly > 0.1 else 0.0, turn_rate, clampf(fly, 0.0, 1.0), delta)
@@ -261,7 +274,8 @@ func _process(delta: float) -> void:
 	if _look_t <= 0.0:
 		_look_t = _rng.randf_range(2.5, 6.0)
 		_look_goal = _rng.randf_range(-0.6, 0.6) if _rng.randf() < 0.6 else 0.0
-	_look_yaw = lerpf(_look_yaw, _look_goal * (1.0 - moving), 1.0 - exp(-2.0 * delta))
+	var gaze := lerpf(_look_goal * (1.0 - moving), clampf(scent_yaw, -SCENT_TURN, SCENT_TURN) * lerpf(1.0, 0.55, _gallop), _scent)
+	_look_yaw = lerpf(_look_yaw, gaze * (1.0 - _pat_w), 1.0 - exp(-(2.0 + 1.5 * _scent) * delta))
 	_ear_t -= delta
 	if _ear_t <= 0.0:
 		_ear_t = _rng.randf_range(1.0, 4.0)
@@ -291,15 +305,17 @@ func _process(delta: float) -> void:
 
 	# Neck and head: counter the rock, nod in the walk, look about at rest.
 	var nod := sin(_phase * TAU * 2.0) * 0.06 * (1.0 - _gallop) * moving + sin(_phase * TAU) * 0.12 * _gallop * moving
-	_pose("neck", Vector3(-rock * 1.4 + nod + fw * -0.2 - _gallop * 0.15 * moving, _look_yaw * 0.6, 0))
-	_pose("head", Vector3(-nod * 0.6 + breath * 0.02 + fw * 0.25, _look_yaw * 0.4, 0))
+	var bow := smoothstep(0.0, 1.0, _pat_w)           # stroked: the head sinks and leans into the hand
+	var lean := sin(_t * 2.6) * 0.05 * bow
+	_pose("neck", Vector3(-rock * 1.4 + nod + fw * -0.2 - _gallop * 0.15 * moving - 0.34 * bow, _look_yaw * 0.6, lean))
+	_pose("head", Vector3(-nod * 0.6 + breath * 0.02 + fw * 0.25 + 0.16 * bow, _look_yaw * 0.4, lean * 2.0))
 	if _p.has("jaw"):
 		_pose("jaw", Vector3(-0.05 - maxf(breath, 0.0) * 0.04, 0, 0))
 	for s: String in ["l", "r"]:
 		var e2 := "ear_" + s
 		if _p.has(e2):
 			var flick := sin(_ear * PI) * 0.5 * (1.0 if (s == "r") == (int(_t) % 2 == 0) else 0.0)
-			_pose(e2, Vector3(-flick - _gallop * 0.35 * moving, 0, 0))
+			_pose(e2, Vector3(-flick * (1.0 - _scent) - _gallop * 0.35 * moving * (1.0 - _scent) + 0.22 * _scent - 0.4 * bow, 0, 0))
 
 	if _p.has("neck1"):
 		_pose("neck1", Vector3(-rock * 0.5 + nod * 0.5, _look_yaw * 0.35, 0))
@@ -335,6 +351,9 @@ func _drive_beast(delta: float) -> void:
 	poses.rise = vert_speed if fly > 0.1 or airborne else 0.0
 	poses.leap = airborne and fly < 0.1
 	_beast.drive(delta)
+	if _scent > 0.0 and poses.lie < 0.1 and fly < 0.5:      # over the pose it has just taken
+		for part: Array in [["neck", 0.45], ["head", 0.4]]:
+			(rig.pivots[part[0]] as Node3D).rotation.y += clampf(scent_yaw, -SCENT_TURN, SCENT_TURN) * float(part[1]) * smoothstep(0.0, 1.0, _scent)
 	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
 	_gallop = rig.motion._gallop
 	_trot = rig.motion._trot
@@ -357,6 +376,12 @@ func seat_now() -> Transform3D:
 ## Whether its back moves enough that the rider has to go with it.
 func carries() -> bool:
 	return _beast != null or _sprawl != null
+
+
+## Somebody strokes its neck for a while.
+func pat(seconds := 2.6) -> void:
+	_pat = seconds
+	_swish = 1.0
 
 
 ## Lying down (1) or on its feet (0). `at_once` skips the way there.

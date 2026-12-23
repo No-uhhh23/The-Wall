@@ -153,7 +153,7 @@ func _material(part: String) -> Material:
 	match part:
 		"eye":
 			return rig.mat_eye
-		"glow":
+		"glow" when not rig.def.get("doused", false):
 			return rig.mat_glow
 		"crystal":
 			var g := ArtStyle.creature(Color.WHITE, {"use_vertex_color": true, "emission_color": c.get("detail", glow), "emission_energy": 0.13,
@@ -170,7 +170,9 @@ func _material(part: String) -> Material:
 			return w
 	var m := ShaderMaterial.new()
 	m.shader = HIDE
-	m.set_shader_parameter("base_color", _tint(c))
+	m.set_shader_parameter("base_color", _tint(c) * (rig.def.get("tint", Color.WHITE) as Color))   # "tint": another kind in this one's skin
+	if part == "glow":            # "doused": its flames are out, charred ends
+		m.set_shader_parameter("base_color", Color(0.055, 0.045, 0.04))
 	m.set_shader_parameter("rim_strength", 0.3)
 	m.set_shader_parameter("shadow_fill", 0.55)   # they often come at you with the sun behind them
 	m.set_shader_parameter("specular_strength", 0.5)

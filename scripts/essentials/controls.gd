@@ -23,7 +23,7 @@ const ACTIONS := [
 	["move_right", "Move right", "Moving", [["key", KEY_D], ["key", KEY_RIGHT]], ["+lx"]],
 	["jump", "Jump", "Moving", [["key", KEY_SPACE]], [JOY_BUTTON_A]],
 	["sprint", "Sprint", "Moving", [["key", KEY_SHIFT]], [JOY_BUTTON_LEFT_STICK]],
-	["call_mount", "Whistle for your mount", "Moving", [["key", KEY_H]], []],
+	["call_mount", "Whistle for your mount, or stroke it", "Moving", [["key", KEY_H]], []],
 	["interact", "Talk / use", "Moving", [["key", KEY_E]], [JOY_BUTTON_Y]],
 	["attack", "Attack (hold: heavy)", "Fighting", [["mouse", MOUSE_BUTTON_LEFT]], [JOY_BUTTON_RIGHT_SHOULDER, "+rt"]],
 	["block", "Block / parry / aim", "Fighting", [["mouse", MOUSE_BUTTON_RIGHT]], [JOY_BUTTON_LEFT_SHOULDER, "+lt"]],
