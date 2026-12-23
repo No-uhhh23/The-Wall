@@ -17,6 +17,7 @@ extends Node
 ## floors and stairs in the meta "house" (TownBuilding._house_facts).
 
 const Lines := preload("res://scripts/outpost/householders_lines.gd")
+const NightWatch := preload("res://scripts/polish/night_watch.gd")
 const Wardrobe := preload("res://scripts/characters/wardrobe.gd")
 const NIGHT_FROM := 22.0
 const NIGHT_UNTIL := 6.0
@@ -61,6 +62,7 @@ var _ear: Voice                   # speaks for a keeper who has no body just now
 var _way := PackedVector3Array()
 var _after: Callable
 var _stuck := 0.0
+var _lamp: OmniLight3D            # carried by whoever was got out of bed
 var _maps := {}                   # house/floor -> AStarGrid2D
 
 
@@ -501,6 +503,11 @@ func _refuse(h: Dictionary) -> void:
 func _come() -> void:
 	if not is_instance_valid(owner_) or _in_bed:
 		return
+	if night() and not is_instance_valid(_lamp):
+		_lamp = NightWatch.lantern_in_hand(owner_.look)
+		if _lamp:
+			_lamp.light_energy = 1.1
+			_lamp.omni_range = 6.0
 	var h := here
 	var a := owner_
 	var from := floor_at(h, a.global_position)
@@ -528,6 +535,8 @@ func _come() -> void:
 func _go_back() -> void:
 	if not is_instance_valid(owner_) or _in_bed or here.is_empty() or _kind(here) != "home" or night():
 		return
+	if is_instance_valid(_lamp):      # put away by day
+		_lamp.get_parent().queue_free()
 	var h := here
 	var a := owner_
 	var from := floor_at(h, a.global_position)
@@ -556,6 +565,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(owner_) or _in_bed or not owner_.visible or not is_instance_valid(player) or here.is_empty():
 		return
 	var a := owner_
+	NightWatch.hang_straight(_lamp, a)
 	var me := player.global_position
 	var to_me := Vector2(me.x - a.global_position.x, me.z - a.global_position.z)
 	var close := to_me.length() < 1.5 and absf(me.y - a.global_position.y) < 0.8

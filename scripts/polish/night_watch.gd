@@ -139,9 +139,14 @@ func _seen(p: Vector3) -> bool:
 
 ## An iron lantern hanging from the left fist.
 func _hold_lantern() -> void:
-	var hand: Node3D = watch.look.get_slot("hand_l") if watch.look else null
+	_light = lantern_in_hand(watch.look)
+
+
+## Anybody's lantern: its light, whose parent is the lantern. Call hang_straight() every frame.
+static func lantern_in_hand(look: CharacterLook) -> OmniLight3D:
+	var hand: Node3D = look.get_slot("hand_l") if look else null
 	if hand == null:
-		return
+		return null
 	var root := Node3D.new()
 	root.name = "Lantern"
 	hand.add_child(root)
@@ -162,22 +167,27 @@ func _hold_lantern() -> void:
 		var a := k * PI / 2.0
 		var rod := _piece(root, _cyl(0.005, 0.005, 0.13), iron, -0.255)
 		rod.position += Vector3(cos(a), 0, sin(a)) * 0.062
-	_light = OmniLight3D.new()
-	_light.light_color = Color(1.0, 0.68, 0.36)
-	_light.light_energy = 1.6
-	_light.omni_range = 9.0
-	_light.position.y = -0.25
-	_light.distance_fade_enabled = true
-	_light.distance_fade_begin = 70.0
-	root.add_child(_light)
+	var light := OmniLight3D.new()
+	light.light_color = Color(1.0, 0.68, 0.36)
+	light.light_energy = 1.6
+	light.omni_range = 9.0
+	light.position.y = -0.25
+	light.distance_fade_enabled = true
+	light.distance_fade_begin = 70.0
+	root.add_child(light)
+	return light
 
 
 ## Gravity holds the lantern upright whatever the arm does.
 func _physics_process(_delta: float) -> void:
-	if is_instance_valid(_light) and _light.is_inside_tree():
-		var root := _light.get_parent() as Node3D
+	hang_straight(_light, watch)
+
+
+static func hang_straight(light: OmniLight3D, who: Node3D) -> void:
+	if is_instance_valid(light) and light.is_inside_tree():
+		var root := light.get_parent() as Node3D
 		var sway := sin(Time.get_ticks_msec() * 0.0034) * 0.09
-		root.global_basis = Basis(Vector3.UP, watch.rotation.y) * Basis(Vector3.RIGHT, sway)
+		root.global_basis = Basis(Vector3.UP, who.rotation.y) * Basis(Vector3.RIGHT, sway)
 
 
 static func _cyl(top: float, bottom: float, h: float) -> CylinderMesh:

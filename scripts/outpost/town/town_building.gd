@@ -100,7 +100,7 @@ var upper_windows := {}            # floor -> the same, upstairs
 
 
 const INSIDE_RANGE := 48.0
-const UPPER_RANGE := 20.0      # upstairs shows through the stairwell only
+const UPPER_RANGE := 6.0       # past the house's own corners: upstairs shows through the stairwell only
 const ROOMS_LAYER := 1 << 14   # the walls round an "open" house's rooms, and everything in them
 const ROOMS_RANGE := 34.0      # nearer than this you look in through an "open" house's windows
 
@@ -166,7 +166,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 		inside.visibility_range_end = INSIDE_RANGE if kind != "cathedral" else 44.0      # (from its middle: nobody sees in from further)
 	var above := await upper.commit_paced(node, "MeshUpper", false, 12.0)
 	if above:
-		above.visibility_range_end = UPPER_RANGE
+		above.visibility_range_end = Vector2(w, d).length() * 0.5 + UPPER_RANGE
 	var panes := far_panes.commit(node, "FarPanes", false)
 	if panes:
 		panes.visibility_range_begin = ROOMS_RANGE
