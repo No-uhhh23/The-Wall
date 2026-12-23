@@ -65,6 +65,14 @@ func _on_scene_ready(s: Node, beyond: bool) -> void:
 	in_beyond = beyond
 	places.clear()
 	stashes = null
+	var kept := s.get_node_or_null("Secrets") if beyond else null
+	if kept and kept.has_meta("whole"):   # the land beyond was kept from the last trip, these with it
+		for p in kept.get_children():
+			if p is SecretPlace:
+				places.append(p)
+		stashes = s.get_node_or_null("HiddenStashes") as HiddenStashes
+		_refresh_markers()
+		return
 	if beyond and s.get("ready_to_play") == false and s.has_signal("world_ready"):
 		await s.world_ready
 	else:
@@ -443,6 +451,7 @@ func _build_beyond(s: Node) -> void:
 		stashes = await HiddenStashes.build_all(s, gen, s.get("landmarks"), _stash_avoid(spots))
 		if not is_instance_valid(s) or s != scene or not s.is_inside_tree():
 			return
+	root.set_meta("whole", true)   # all of it stands (a kept land beyond reuses it: Beyond.put_aside)
 	_refresh_markers()
 
 

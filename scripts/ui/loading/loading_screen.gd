@@ -120,6 +120,32 @@ const PAINT_WAIT := 1.5    # seconds the old scene keeps going while the paintin
 ## Change scene through the loading screen (or directly if it isn't there).
 ## info: destination (String), spawn (StringName beyond spawn), region (tag),
 ## vignette (force one by file name, for previews and tests).
+## Keeping the land beyond between trips (prototype, off unless the
+## environment says KEEP_BEYOND=1): coming home puts the built land aside
+## instead of freeing it, and the next trip beyond the same game day puts it
+## back with a new player, monsters and plug-ins (Beyond.put_aside/re_enter).
+## Costs about 0.5 GB of memory and 1 GB of meshes on the graphics card while
+## in town, so it lets go when free memory runs short.
+static var _kept_land: Node = null
+const MAIN_SCENE := "res://scenes/main.tscn"
+const KEEP_FREE_MB := 2048   # let go of the land below this much free memory
+
+
+static func _keeping() -> bool:
+	return OS.get_environment("KEEP_BEYOND") == "1"
+
+
+static func _room_to_keep() -> bool:
+	var free_b := int(OS.get_memory_info().get("available", -1))
+	return free_b < 0 or free_b > KEEP_FREE_MB * 1024 * 1024   # -1: the OS won't say
+
+
+static func _drop_kept_land() -> void:
+	if is_instance_valid(_kept_land):
+		_kept_land.call("let_go")   # with the pieces it took out of the tree
+	_kept_land = null
+
+
 static func go(tree: SceneTree, path: String, info: Dictionary = {}) -> void:
 	var l := tree.root.get_node_or_null(^"Loading")
 	if l != null and l.has_method("change_scene"):
@@ -347,6 +373,7 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	_status_label.text = "Entering %s" % _dest_label.text if _dest_label.text != "" else "Entering"
 	Pace.begin()
 	if packed == null or not Pace.active:
+		_drop_kept_land()
 		await tree.process_frame
 		await tree.process_frame
 		if packed:
@@ -356,10 +383,36 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 		await tree.process_frame
 		await tree.process_frame
 	else:
-		await _take_down(old_scene)
-		var scene := packed.instantiate()
+		var keep := _keeping()
+		var from_land := old_scene != null and old_scene.scene_file_path == BeyondTravel.BEYOND_SCENE
+		var from_town := old_scene != null and old_scene.scene_file_path == MAIN_SCENE   # read before it goes
+		if keep and from_land and path == MAIN_SCENE:   # a place still going up may finish behind the curtain
+			var t0 := Time.get_ticks_msec()
+			while is_instance_valid(old_scene) and not bool(old_scene.call("settled")) and Time.get_ticks_msec() - t0 < 3000:
+				await tree.process_frame
+		if keep and from_land and path == MAIN_SCENE and bool(old_scene.call("settled")) and _room_to_keep():
+			old_scene.call("put_aside")
+			old_scene.get_parent().remove_child(old_scene)   # kept for the next trip
+			_drop_kept_land()
+			_kept_land = old_scene
+			print("[keep] the land beyond is kept for the next trip")
+		else:
+			await _take_down(old_scene)
+		var again: bool = keep and from_town and path == BeyondTravel.BEYOND_SCENE and is_instance_valid(_kept_land) \
+				and bool(_kept_land.call("fits_again")) and _room_to_keep()
+		if not again and path != MAIN_SCENE:
+			_drop_kept_land()   # the title, another save, a death in town: start afresh
+		var scene: Node = _kept_land if again else packed.instantiate()
+		if again:
+			_kept_land = null
+			scene.process_mode = Node.PROCESS_MODE_INHERIT   # it was stopped while the curtain came up
+			print("[keep] the land beyond is used again")
+		elif keep and path == BeyondTravel.BEYOND_SCENE:
+			print("[keep] building the land beyond afresh")
 		await Pace.next("scene: instantiate")
 		tree.root.add_child(scene)
+		if again:
+			scene.call("re_enter")
 		if not "is_built" in scene and scene.get_parent() == tree.root:
 			tree.current_scene = scene   # the outpost says itself when it is fit to be seen
 		await Pace.rest("scene: add")

@@ -138,6 +138,8 @@ func _ready() -> void:
 
 
 func _watch() -> void:
+	if not is_inside_tree():   # put aside with the land beyond (Beyond.re_enter starts it again)
+		return
 	await get_tree().create_timer(randf() * 0.25, false).timeout   # spread the chests over the quarter second
 	while is_inside_tree() and not opened:
 		_check()
@@ -178,6 +180,8 @@ func _mark_opened() -> void:
 
 ## Sits the chest on whatever floor is under it (terrain, a temple step, a castle floor).
 func _settle() -> void:
+	if not is_inside_tree():
+		return
 	await get_tree().physics_frame
 	if not is_inside_tree():   # the beyond scene was left before the first physics step
 		return
