@@ -424,7 +424,6 @@ func _open_layer() -> void:
 	_layer.add_child(_shade)
 
 
-## The key as this player has bound it.
 func _label(size: int, y: float) -> Label:
 	var l := Label.new()
 	l.theme = UiTheme.get_theme()
