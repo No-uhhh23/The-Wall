@@ -93,6 +93,9 @@ func _run() -> void:
 				print("no view ", n)
 				continue
 			await _look(n)
+			if args.film != "":
+				await _film("%s_%s" % [n, h])
+				continue
 			_shoot("%s_%s" % [n, h])
 			if args.has("cost"):
 				_cost()
@@ -107,6 +110,41 @@ func _look(n: String) -> void:
 	cam.make_current()
 	for i in 4:
 		await process_frame
+
+
+## A strip of `frames` pictures of one view, a tenth of a second between them (run with
+## --fixed-fps 10), somebody walking from --walk=x,z to x,z (home space) at 3 m/s.
+func _film(n: String) -> void:
+	var who := CharacterBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = CapsuleShape3D.new()
+	who.add_child(shape)
+	var mi := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.22
+	cm.height = 1.7
+	mi.mesh = cm
+	mi.position.y = 0.85
+	mi.material_override = ArtStyle.toon(Color(0.75, 0.62, 0.5))
+	who.add_child(mi)
+	who.add_to_group("damageable")
+	home.get_parent().add_child(who)
+	var ends: PackedStringArray = args.walk.split(":")
+	var a := ends[0].split_floats(",")
+	var b := ends[1].split_floats(",")
+	var from := Vector2(a[0], a[1])
+	var to := Vector2(b[0], b[1])
+	who.global_position = home.to_global(home._on(from.x, from.y))
+	for i in 10:
+		await process_frame
+	for i in int(args.film):
+		var t := minf(i * 0.1 * 3.0 / from.distance_to(to), 1.0)
+		var p := from.lerp(to, t)
+		who.global_position = home.to_global(home._on(p.x, p.y))
+		await process_frame
+		RenderingServer.force_draw(false)
+		root.get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [args.out, n, i], 0.92)
+	who.queue_free()
 
 
 ## What each part of the garden adds to this view.
