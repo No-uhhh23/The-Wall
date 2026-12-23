@@ -6,6 +6,22 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## Two hundred tacky things refurbished (Dec 23, thread "Refurbish 200 tacky-looking things")
+The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things to refurbish" (link in project memory).
+- **Shared pieces to reuse before inventing new ones:** `scripts/outpost/town/street_art.gd` (`Street.gonfalon` woven banners,
+  `string_over` lines of rags, pennants or charms, `_beast_head`, `_owl`, `_bud` carved tops), `room_art.gd` (painted friezes, curtains, counters),
+  `room_pieces.gd` (four hearths), `town_character.gd` (what makes each house its own).
+- **Dyes:** cloth is rust, moss, slate, oat, wine, brown (`cloth_*`; `old_cloth_*` is the same after years outside). Bright red, blue, purple and
+  orange are gone from the land beyond (LOOK tables in `beyond_structures.gd`, `beyond_trail_props.gd`; DYES in `trail_pieces.gd`).
+- **Glow:** magic glows softly or not at all (`rune_old`, `mushroom_glow`, crystals at 0.6). Fire, candles and windows carry the light.
+- **`BeyondMats` lost vertex colours** when it wrote its meshes, so every cloth beyond came out white. Fixed in `commit_paced` / `_fill`: keep passing `s.c`.
+- **Ground:** trails take the colour of black sand, ash, salt and snow (`trail_blend`), the crystal land's turf is silver sage, autumn's old leaves are brown,
+  stone at a border takes the dust of the ground it stands in. `BeyondScatter.PLAN_VERSION` and `TownBuilder.CACHE_VERSION` must go up when shapes change.
+- **Cheap small things:** `TownMesh.sides_for(radius, sides)` caps the corners of anything thin. Do not raise it: a room holds hundreds of coins, rings and candles.
+- **Castles:** each theme has its own arches, braziers, courtyard order and beasts (`beyond_castles.gd`: `_panel`, `_beast`, `_brazier`, `_banner`).
+- Quick pictures: `tests/small_places_shots.gd --kinds=trail:signpost,camp --seeds=3`, `tests/chest_shots.gd`, `tests/room_shots.gd`, `tests/look.gd --scene=beyond --serve=DIR`.
+- Tests that already failed before this work, still open: `beyond_arch_test` (gate seals stand in the mouth, 14), `trails_test` ("built nothing", 36: the test expects the old props).
+
 ## Hidden mounts (Dec 23, thread "Add hidden mounts to defeat and ride")
 
 Four animals asleep far from any trail. Find one, wake it, beat it; it lies down instead of dying, and E makes it your mount: the same body, now with a saddle.

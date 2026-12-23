@@ -367,7 +367,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			col = g.lightened(0.12).lerp(Color(0.44, 0.56, 0.28), 0.15)
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.SHIMMER:
-				col = Color(0.40, 0.46, 0.50).lerp(Color(0.54, 0.54, 0.56), rng.randf())   # silver sage, gone to seed
+				col = Color(0.37, 0.41, 0.58).lerp(Color(0.52, 0.51, 0.68), rng.randf())   # silver sage, gone to seed
 			elif b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
 			elif b == B.EVERFALL:

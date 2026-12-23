@@ -118,3 +118,20 @@ Checked by: **each builder fills in their own part**. How to fill this in: [READ
 | clover, leaves and pebbles | todo |  | good |
 | men's heads | todo |  | good; open helm edge in profile left |
 | Lily's customers | review | all ten and Old Garrick's head seen in the shop, day and dusk; they walk out instead of hopping | good; side beards look scaly |
+
+## The 200 refurbished things (Dec 23)
+
+Checked by: **Refurbish 200 tacky-looking things**. What was wrong with each is in the doc "200 tacky things to refurbish"; how it was mended is in HANDOFF.md.
+
+| Asset | State | Checker's note | Critic |
+|---|---|---|---|
+| outpost: signs, banners, lanterns, stalls and wares | review | muted dyes, woven banners, no two stalls alike | |
+| outpost: house fronts, roofs, shutters | review | each front has its own carving and weathering | |
+| outpost: rooms (hearths, friezes, curtains, counters) | review | four hearths, painted bands by trade, five kinds of curtain | |
+| outpost: plaza, stage, shrine, duelling ground, cliff wall | review | | |
+| beyond: castles | review | arches, beasts, braziers and courtyards by theme; cloth was white by a fault, now dyed | |
+| beyond: landmarks | review | Elder Tree with three storeys of limbs, colossus sunk, temple overgrown, ribs half buried | |
+| beyond: ground and trails | review | trails take the land's own colour, crystal turf silver, autumn browner | |
+| beyond: trees, cacti, fungi, crystals | review | dead snags, muted colours, glow nearly gone | |
+| beyond: signposts, way poles, milestones, cairns, camps, barns, towers | review | carved heads, rag lines, ivy, thatch | |
+| beyond: chests | review | aged brass instead of plain gold, alabaster panes instead of neon | |

@@ -177,37 +177,41 @@ func _elder_tree() -> void:
 	var crown := pts[7] as Vector3
 	var leaves := []
 	var tints := [Color(0.3, 0.42, 0.2), Color(0.36, 0.48, 0.22), Color(0.26, 0.38, 0.2), Color(0.46, 0.52, 0.24)]
-	for k in 7:
+	# Three storeys of limbs, each reaching out under its own flat cloud, so the
+	# sky shows between them: low ones long and heavy, the leader leaning away.
+	for k in 12:
 		await Pace.rest("site: elder_tree")
-		var a := TAU * k / 7.0 + rng.randf() * 0.4
+		var storey: int = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2][k]
+		var a: float = [0.2, 1.5, 2.6, 4.1, 5.3, 0.9, 2.2, 3.5, 5.0, 0.4, 2.5, 4.6][k] + rng.randfn(0.0, 0.12)
 		var d := Vector3(cos(a), 0, sin(a))
-		var start := crown + Vector3(0, -rng.randf_range(4.0, 14.0), 0)
-		var tip := start + d * rng.randf_range(16.0, 26.0) + Vector3(0, rng.randf_range(4.0, 10.0), 0)
-		var bend := start.lerp(tip, 0.5) + Vector3(0, 3.0, 0)
-		tm.tube([start, bend, tip], [1.6, 1.0, 0.5], "bark", 7)
-		# side boughs, each ending in leaves
-		for j in 2:
-			var from := start.lerp(bend, 0.6 + j * 0.3)
-			var side := d.rotated(Vector3.UP, (0.9 if j == 0 else -0.9)) * rng.randf_range(7.0, 10.0)
-			var end := from + side + Vector3(0, rng.randf_range(2.0, 5.0), 0)
-			tm.tube([from, from.lerp(end, 0.5) + Vector3(0, 1.0, 0), end], [0.7, 0.45, 0.2], "bark", 6)
-			leaves.append([end + Vector3(0, -1.0, 0), rng.randf_range(2.6, 3.4)])
-		for j in 4:
-			var off := Vector3(rng.randf_range(-4, 4), rng.randf_range(-1.5, 2.5), rng.randf_range(-4, 4))
-			leaves.append([tip + off + d * 2.0 - Vector3(0, 2.0, 0), rng.randf_range(3.2, 4.4)])
-	for k in 34:
-		var y := 1.0 - 1.2 * (k + 0.5) / 34.0
+		var reach: float = [27.0, 19.0, 11.0][storey] * rng.randf_range(0.82, 1.22) * (1.25 if k in [0, 6] else 1.0)
+		var start := crown + Vector3(0, [-17.0, -8.0, -1.5][storey] + rng.randf_range(-2.0, 1.5), 0)
+		var tip := start + d * reach + Vector3(0, [3.0, 6.0, 9.0][storey] + rng.randf_range(-1.5, 2.5), 0)
+		var knee := start.lerp(tip, 0.38) + Vector3(0, -1.2 if storey == 0 else 1.5, 0) + d.cross(Vector3.UP) * rng.randf_range(-2.5, 2.5)
+		var over := start.lerp(tip, 0.75) + Vector3(0, 1.8, 0)
+		var thick: float = [1.9, 1.35, 1.0][storey]
+		tm.tube([start - d * 1.2, knee, over, tip], [thick, thick * 0.72, thick * 0.42, thick * 0.16], "bark", 8)
+		if k == 3:      # lightning had this one: bare, broken off, claws at the end
+			for j in 4:
+				var q := over.lerp(tip, 0.3 * j)
+				tm.tube([q, q + d.rotated(Vector3.UP, 1.1 if j % 2 else -1.0) * 2.5 + Vector3(0, 1.2, 0), q + d.rotated(Vector3.UP, 0.7 if j % 2 else -0.6) * 5.0 + Vector3(0, 0.6 + j, 0)], [0.32, 0.18, 0.04], "bark", 5)
+			continue
+		for j in 2:      # side boughs, each under leaves of its own
+			var from := knee.lerp(over, 0.35 + j * 0.55)
+			var end := from + d.rotated(Vector3.UP, 0.95 if j == 0 else -0.9) * reach * rng.randf_range(0.28, 0.42) + Vector3(0, rng.randf_range(1.0, 3.5), 0)
+			tm.tube([from, from.lerp(end, 0.5) + Vector3(0, 0.9, 0), end], [thick * 0.42, thick * 0.26, 0.12], "bark", 6)
+			leaves.append([end + Vector3(0, -0.4, 0), rng.randf_range(2.6, 3.5)])
+		for j in 4:      # the cloud: wide, flat underneath, thickest over the tip
+			var spread := d.rotated(Vector3.UP, j * 1.7 + 0.4) * rng.randf_range(2.5, 5.0) * (1.2 if storey == 0 else 0.9)
+			leaves.append([tip + spread * (0.0 if j == 0 else 1.0) + Vector3(0, 0.6 if j == 0 else -0.8, 0), rng.randf_range(3.4, 4.6) * (1.12 if j == 0 else 0.85)])
+	var away := Vector3(4.5, 0, -3.0)
+	for k in 9:
 		var a := k * 2.39996
-		var rr := sqrt(maxf(0.0, 1.0 - y * y))
-		# not a dome: storms have opened it on one side and it has grown out on the other
-		var wide := 18.0 + 5.0 * sin(a * 2.0 + 0.8) + 2.5 * sin(a * 5.0)
-		if sin(a * 2.0 + 0.8) < -0.8 and y > -0.1:
-			wide *= 0.6
-		leaves.append([crown + Vector3(cos(a) * rr * wide, 1.0 + y * (10.0 + 3.0 * cos(a + 1.0)), sin(a) * rr * wide), rng.randf_range(3.0, 5.2)])
+		leaves.append([crown + away + Vector3(cos(a), 0, sin(a)) * 2.1 * sqrt(k) + Vector3(0, 7.5 - 0.7 * k + rng.randf_range(-0.6, 0.6), 0), rng.randf_range(3.0, 4.2)])
 	var field := []
 	for i in leaves.size():
 		var l: Array = leaves[i]
-		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * float(l[1])), l[0]), tints[i % tints.size()]])
+		field.append(["crown", Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(1.0, 0.68, 1.0) * float(l[1])), l[0]), tints[i % tints.size()]])
 	await TownProps.grow(root, field)
 	# Glowing mushrooms in rings round the roots.
 	for k in 26:
