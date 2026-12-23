@@ -14,6 +14,7 @@ const VrmFace := preload("res://scripts/characters/vrm_face.gd")
 const PROMPT := "Sit by the fountain"
 const SEAT_R := 4.24              # hips, metres from the fountain's middle
 const FEET_R := 3.42              # where they stand before they sit
+const SEAT_UP := 0.46             # the top of the seat, over the paving
 const HEAD := 1.12                # of somebody sitting, over the paving
 const AWAY := Vector2(0, 100000)  # (see ScenePlayer: moved off the screen, not hidden)
 const KEEP := ["ColorFilter", "LoadingScreen"]
@@ -128,6 +129,7 @@ func sit(a: float) -> void:
 	tw.tween_property(player, "rotation:y", player.rotation.y + angle_difference(player.rotation.y, turn), 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
 	_pose(0.0, 4.2)
+	_tails(true)
 	tw = create_tween()
 	tw.tween_property(player, "global_position", Vector3(low.x, player.global_position.y, low.z), 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
@@ -164,6 +166,7 @@ func _stand() -> void:
 	tw.tween_property(player, "global_position", Vector3(up.x, player.global_position.y, up.z), 0.6).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 	_through(false)
+	_tails(false)
 	while _k < 1.0 and is_inside_tree():
 		await get_tree().process_frame
 	if not is_inside_tree():
@@ -220,6 +223,14 @@ func _hold(on: bool) -> void:
 		player.set_meta(&"planted", true)
 	else:
 		player.remove_meta(&"planted")
+
+
+## Coat tails and cloaks lie on the seat instead of hanging down through it.
+func _tails(on: bool) -> void:
+	var cloth: Node = player.look.get_node_or_null("ClothDriver")
+	if cloth:
+		cloth.seat_y = spot(0.0, 0.0, SEAT_UP).y
+		cloth.seat_back = 0.13 if on else 0.0
 
 
 ## Hips on the seat, feet on the ground: the marble must not push them off.

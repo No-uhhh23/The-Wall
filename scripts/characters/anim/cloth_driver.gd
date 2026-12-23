@@ -38,6 +38,8 @@ const STRAP_A := &"cloth_strap_a"
 const STRAP_B := &"cloth_strap_b"
 
 var look: CharacterLook
+var seat_y := 0.0              # on a bench: the height of its seat (world), so coat tails and cloaks lie on it
+var seat_back := 0.0           # and how far behind the hips its back is; 0 = not on one
 var lean := Vector3.ZERO       # the springs, world space: cloth hangs along DOWN + lean
 var hem := Vector3.ZERO
 var _lean_v := Vector3.ZERO
@@ -245,10 +247,10 @@ func _keep_clear(g: GeometryInstance3D, up: Vector3, floor_y: float, hl: Vector3
 		hr: Vector3, kr: Vector3, ar: Vector3, astride: float) -> void:
 	g.set_instance_shader_parameter(BODY, Vector4(up.x, up.y, up.z, floor_y if astride <= 0.0 else -1000.0))
 	g.set_instance_shader_parameter(HIP_L, Vector4(hl.x, hl.y, hl.z, 1.0))
-	g.set_instance_shader_parameter(KNEE_L, Vector4(kl.x, kl.y, kl.z, 0.0))
+	g.set_instance_shader_parameter(KNEE_L, Vector4(kl.x, kl.y, kl.z, seat_back))
 	g.set_instance_shader_parameter(ANKLE_L, Vector4(al.x, al.y, al.z, 0.0))
 	g.set_instance_shader_parameter(HIP_R, Vector4(hr.x, hr.y, hr.z, astride))
-	g.set_instance_shader_parameter(KNEE_R, Vector4(kr.x, kr.y, kr.z, 0.0))
+	g.set_instance_shader_parameter(KNEE_R, Vector4(kr.x, kr.y, kr.z, seat_y))
 	g.set_instance_shader_parameter(ANKLE_R, Vector4(ar.x, ar.y, ar.z, 0.0))
 
 

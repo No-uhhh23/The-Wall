@@ -355,6 +355,11 @@ func _flow(v: Vector3, n: Vector3, kind: int, free: float, model: Transform3D, t
 		var over: float = q.dot(sd) + absf(U.strap_b.w) + (0.004 if n.dot(to) < 0.0 else 0.0)
 		over -= maxf((q - sd * q.dot(sd)).length() - U.strap_a.w, 0.0) * 1.3
 		v -= sd * maxf(over, 0.0) * gate
+	if U.knee_l.w > 0.0:
+		var aft := (v - pc).dot(back)
+		var sunk: float = U.knee_r.w + 0.010 + gap * 0.3 - (model * v).y
+		v += Vector3(model.basis.x.y, model.basis.y.y, model.basis.z.y) * maxf(sunk, 0.0) * smoothstep(-0.10, 0.02, aft)
+		v -= back * maxf(aft - U.knee_l.w + gap * 0.3, 0.0)
 	var high: float = (model * v).y - U.body.w - 0.015 - gap * 0.3
 	if high < 0.0:
 		v -= Vector3(model.basis.x.y, model.basis.y.y, model.basis.z.y) * high
