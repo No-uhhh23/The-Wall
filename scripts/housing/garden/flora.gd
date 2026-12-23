@@ -23,7 +23,7 @@ const KINDS := {
 	"lavender": [0.55, ["9c80e0", "8a6fd6", "b19be8"]], "sage": [0.50, ["7d68d8", "9a7be0", "6a62cf"]], "rosebell": [1.05, ["e57fae", "f0b3c4", "f5dcd2", "c98ad8"]],
 	"sunpetal": [0.62, ["ffc433", "ffb02a", "ffd666"]], "moonbell": [0.80, ["fbf8ee", "fff6f0", "fbeee6"]], "violet": [0.18, ["7547cc", "8d63dd", "5d3bb8"]],
 	"poppy": [0.62, ["f0461f", "f86a35", "e83324"]], "flax": [0.45, ["7299f7", "8db0fb", "5f86ee"]], "delphinium": [1.20, ["4a5cea", "6f7df2", "8f7be8", "a8c0fa"]],
-	"rose": [0.70, ["f8b4b8", "fbd3cb", "f08ea0", "fdeee2"]], "hydrangea": [0.60, ["8fa4f2", "b49cee", "e6a8d6", "a9c8f8"]], "allium": [0.90, ["a868d8", "c18ae6", "8f58cc"]],
+	"rose": [0.70, ["f79dab", "fbc2c4", "ef7391", "fde6dc"]], "hydrangea": [0.60, ["8fa4f2", "b49cee", "e6a8d6", "a9c8f8"]], "allium": [0.90, ["a868d8", "c18ae6", "8f58cc"]],
 	"fern": [0.45, ["ffffff"]], "thyme": [0.09, ["dc96d2", "c9a0e8", "f0c0dc"]], "hosta": [0.40, ["d3c2f0"]], "ramble": [0.0, ["fbdcd0", "f9c2c4", "fff0e4"]],
 	"wisteria": [0.0, ["a886f0", "b89cf4", "9474e6"]]}
 

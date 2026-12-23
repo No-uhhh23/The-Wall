@@ -13,12 +13,12 @@ global uniform vec4 plant_wind;     // w = time (the garden's one clock)
 
 uniform sampler2D normal_tex : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D mask_tex : filter_linear_mipmap_anisotropic, repeat_disable;
-uniform vec4 stone : source_color = vec4(0.82, 0.795, 0.75, 1.0);
-uniform vec4 cloud : source_color = vec4(0.65, 0.65, 0.66, 1.0);
+uniform vec4 stone : source_color = vec4(0.855, 0.838, 0.80, 1.0);
+uniform vec4 cloud : source_color = vec4(0.735, 0.735, 0.75, 1.0);
 uniform vec4 vein : source_color = vec4(0.50, 0.49, 0.50, 1.0);
 uniform vec4 vein_gold : source_color = vec4(0.78, 0.60, 0.34, 1.0);
 uniform vec4 gold : source_color = vec4(1.0, 0.74, 0.32, 1.0);
-uniform vec4 soot : source_color = vec4(0.40, 0.36, 0.30, 1.0);
+uniform vec4 soot : source_color = vec4(0.49, 0.45, 0.39, 1.0);
 uniform vec4 moss : source_color = vec4(0.30, 0.36, 0.16, 1.0);
 // World height of the pool's water; stone under it and just over it is wet.
 uniform float water_y = -1000.0;
@@ -75,7 +75,7 @@ void fragment() {
 	c = mix(c, c * soot.rgb * 1.6, cut * (0.55 + 0.3 * grain));
 	float low = 1.0 - smoothstep(0.0, 0.38, p.y - ground_y);
 	float green = low * smoothstep(0.42, 0.75, n3(p * 4.3 + 5.0) + (1.0 - m.r) * 0.55 - 0.1 + (grain - 0.5) * 0.3) * step(ground_y, p.y);
-	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.6);
+	c = mix(c, moss.rgb * (0.7 + 0.6 * grain), green * 0.5);
 
 	// what people walk on is never quite white
 	float trodden = (1.0 - smoothstep(0.03, 0.13, p.y - ground_y)) * step(ground_y, p.y) * smoothstep(0.6, 0.95, wn.y);
@@ -88,11 +88,11 @@ void fragment() {
 	float run = clamp(v_wet * smoothstep(0.30, 0.62, film * 0.5 + v_wet * 0.45), 0.0, 1.0);
 	float wet = max(line, run);
 	wn = normalize(wn + vec3(film - 0.5, 0.0, n3(vec3(p.z * 9.0, p.y * 3.2 + t * 1.7, p.x * 9.0 + 9.0)) - 0.5) * 0.30 * run);
-	c *= mix(1.0, 0.74, wet * (1.0 - gild));
+	c *= mix(1.0, 0.84, wet * (1.0 - gild));
 
 	c = mix(c, gold.rgb * mix(0.62, 1.06, smoothstep(0.2, 0.8, m.r)) * (0.9 + 0.2 * grain), gild);
 	ALBEDO = clamp(c, 0.0, 1.0);
-	AO = mix(m.r, 1.0, 0.12);
+	AO = mix(m.r, 1.0, 0.35);
 	AO_LIGHT_AFFECT = 0.35;
 	METALLIC = gild * 0.55;
 	v_gloss = mix(mix(0.38, 1.0, wet), 1.4, gild);
@@ -112,14 +112,14 @@ void fragment() {
 void light() {
 	float ndl = dot(NORMAL, LIGHT);
 	float lit = smoothstep(-0.10, 0.16, ndl + 0.06);
-	float half_lit = smoothstep(-0.55, -0.35, ndl) * 0.42;
+	float half_lit = smoothstep(-0.70, -0.30, ndl) * 0.50;
 	float ramp = max(lit * mix(0.60, 1.0, smoothstep(0.0, 0.85, ndl)), half_lit);
 	float fade = LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION;
 	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.25, 0.75, ATTENUATION) : ATTENUATION;
 	float amount = ramp * shadow;
 	vec3 lc = LIGHT_COLOR / PI;
 	float bleed = lit * (1.0 - lit) * 4.0;
-	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.36, 0.38, 0.52) * 0.34 * fade * (1.0 - amount) * v_open
+	DIFFUSE_LIGHT += lc * (vec3(amount) + vec3(0.47, 0.46, 0.51) * 0.62 * fade * (1.0 - amount) * (0.25 + 0.75 * v_open)
 			+ vec3(0.55, 0.26, 0.10) * bleed * 0.22 * shadow);
 	float through = clamp(-ndl, 0.0, 1.0) * v_thin;
 	DIFFUSE_LIGHT += lc * vec3(1.0, 0.80, 0.55) * through * 0.55 * mix(shadow, fade, 0.35);

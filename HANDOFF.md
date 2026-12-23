@@ -528,7 +528,7 @@ Model files are slimmed with `tools/slim_vrm.py` (Dec 20): style files keep only
 
 (The Dec 20 interior, `apothecary_whimsy.gd` and `lily_finish.gd`, is gone.) Renders of the house in the real game: `tests/lily_house_shots.gd -- <out> [shot,shot]` (~8 min all shots, opengl3 + xvfb).
 Town-wide in the same commit: chimney stacks get a stone shoulder to the wall; front/back door leaves now swing in against the inner wall (they pointed out through the wall before); each building gets a door-apron footprint so ruins/lamps never block a doorway (the moved Emberforge had a ruin in its door; town_test 40/40).
-**Lily's garden (Dec 20):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
+**Lily's garden (Dec 20; its flowers and the fountain since Dec 23: see "Lily's garden: the fountain court"):** `scripts/housing/apothecary_garden.gd`: path wanders (`path_x(z)`, used by soil + planting), pebbles (MultiMesh) + stepping stones, a dug mound under every plant (`mounds`), rows wave (`ApothecaryHome._row_wave`), wall dressing (`dress_wall`: cope flowers, trailing vines, ivy, clay pots, lanterns), birdhouse, two fairy doors. Render: tests/garden_shots.gd. (Herbs render black under opengl3 in the cloud; same before this change.)
 **Lily's look is hers alone (Noah):** `ClassCatalog.NPC_IDS` (no apothecary) for random/friend classes; `CharacterLook.is_lily` must be true to wear the Apothecary look (player who chose her, select screen, her shop keeper "Lily"); any other apothecary NPC is shown as another class.
 **Ages (Noah: anyone old in the lore must look old):** `PeopleRoster` entries carry "age" (Odric 82, Aurel 74, Jory 71, Maren 66, Dorran 63...); `Adventurer` sets `CharacterLook.age` from `PeopleRoster.age_of(display_name)`. `VrmBody.vary`: grey/white hair + brows (`grey`), wrinkles drawn on VRoid's face-skin UV layout (`age_mask` in vrm_toon.gdshaderinc), stubble for men, men 52+ often balding (75+ always: hair discarded above a receding line, `bald_y/bald_z`, kept in rest space by `bald_xf` per frame), slight shrink; `CharacterLook` adds a stoop to BEARING past 50 (leaning forward is minus). The bare skull is drawn in under the painted scalp (blue vertex colour, `skull_tuck`), but never on a bald man unless he wears a helm: that was Old Garrick's "concave head" (Dec 22). The fringe's shape is in `vrm_bald.gdshaderinc`, shared by the hair and its ink line.
 **Voices in space (Dec 21, Noah: voices not directional, a bit loud):** you hear from `PlayerEars` (scripts/polish/player_ears.gd, AudioListener3D added by PlayerController): camera's facing, character's head position, steps aside when another camera is current. Dialogue lines play from the speaker's body (`PeopleVoice._talk_player_for`: nearest "npcs" node within 14 m matching people_key or display_name; else 2D): unit 3.5 m, -1 dB, pan 0.55, no muffling. Barks: unit 2.5 m, -3 dB, max_db 0, 26 m, muffled with distance (were unit 7 +3 dB). "Voice" bus at -4 dB (clips are ~-19 dBFS RMS; games anchor speech ~-24 LUFS); Music ducks -5 dB while anyone speaks (AudioEffectAmplify "VoiceDuck"). Test: tests/voice_space_test.gd (headless, --audio-driver Dummy, ~10 s).
@@ -2475,6 +2475,38 @@ puts `scripts/housing/lily/lily_rooms.gd` inside. In every game, not only hers.
   `station:mending_draught` brews one at the bench).
 - Not seen: from inside, the other floor is hidden except round the stair; past
   38 m the whole inside is, and the town's lit panes stand in the windows.
+
+## Lily's garden: the fountain court and living flowers (Dec 23)
+
+Noah: "Extend the garden to include a stunning fountain at the end where you have the option to
+sit and look at it [...] carved from high quality material and be intricate. The water should look
+sooooo good. The garden should be impossibly beautiful. Currently the plants dont even react".
+All of it is in the home's own space (`ApothecaryHome`, +Z out of the front door): world x = -14.5 + z,
+world z = -66 - x. In every game, not only hers.
+
+- **Where**: a walled round behind the old end wall, `fountain_court.gd` (MIDDLE, RING, BENCHES, LAMPS). The
+  ground under it is levelled by `TownBuilder.COURT_AT/COURT_R/COURT_NECK`; move both together. `at(angle, r)`.
+- **Stone** is sculpted in Python (numpy, no Blender): `tools/garden/carve.py` (the library), `fountain.py` (about
+  a minute to /tmp/gf), `court.py` (gate, bench, lamp, slabs), `paving.py` (an eighth of the pebble floor). Each writes raw
+  meshes and one sheet (normal, and mask r = shade in the hollows, g = gilding, b = height). `tools/garden/bake.gd` packs them
+  into `models/garden/*.res` with LODs (none on pieces under 800 triangles: they lose their shape). `fountain.json`
+  holds the places the water needs (lips of the petals, bills, rims).
+- **Water**: `fountain.gd` builds the streams from those marks; `fountain_pool` (rings from each stream, bent view
+  of the mosaic, a short mirror through the depth picture), `fountain_fall`, `fountain_floor`, `fountain_spray`. All by
+  `plant_wind.w`, no scripts. Anything see-through over the pool needs render_priority 1 or more.
+- **Flowers**: `tools/garden/flora.py` sculpts 17 kinds (3 plants of each, 3 grades of detail), `bake_flora.gd` packs them into
+  `models/garden/flora/`. `flora.gd`: `add(kind, xf, tint)`, `plant(...)` (drifts, low in front), `fill(...)`, `commit()`,
+  `resize(where, size)`. Colours are in KINDS. Squares of 5.6 m; shadows are separate, in double squares with
+  the plain grade, only for kinds over 50 cm: they were 308 draws before that, 44 after.
+- **Plants spring back** (`scripts/plants/plant_wake.gd`, shader include `plant_wake`): a 64x64 texture that repeats every
+  16 m keeps which way and when each 25 cm were trodden on; plants lean, stay while touched, then sway out.
+  `PlantWake.join(material)` and `wake_lean` / `wake_bend` in the shader. The town's herbs (`herbs.gdshader`) use it too.
+- **Sitting**: `fountain_seat.gd`, three benches. SHOTS is the camera's way round, measured from the bench. Mouse looks about,
+  held jump lets the hours pass (`WorldTime.advance`), walking or E stands up. Test: `tests/fountain_seat_test.gd`.
+- **Life**: `garden_life.gd`: butterflies, fireflies, koi, blossom are one MultiMesh each, moved in their shaders. Only the
+  rustling (`audio/garden/rustle_*`, cut by `tools/garden/rustle.py`) is a script, eleven times a second, near you.
+- **Pictures**: `tests/garden_studio.gd` builds the garden without the town in about 40 s (views, `--hours`, `--cost=1`,
+  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces.
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 

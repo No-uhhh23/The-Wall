@@ -118,7 +118,7 @@ void light() {
 	float shadow = LIGHT_IS_DIRECTIONAL ? smoothstep(0.2, 0.8, ATTENUATION) : ATTENUATION;
 	float amount = ramp * shadow;
 	vec3 lc = LIGHT_COLOR / PI;
-	DIFFUSE_LIGHT += lc * (vec3(amount) + mix(vec3(0.34, 0.42, 0.44) * 0.42, vec3(0.36, 0.36, 0.52) * 0.32, v_petal) * fade * (1.0 - amount));
+	DIFFUSE_LIGHT += lc * (vec3(amount) + mix(vec3(0.34, 0.42, 0.44) * 0.42, vec3(0.46, 0.39, 0.46) * 0.50, v_petal) * fade * (1.0 - amount));
 	float back = clamp(dot(VIEW, -LIGHT) * 0.6 + 0.4, 0.0, 1.0);
 	back = back * back * clamp(0.75 - ndl, 0.0, 1.0);
 	DIFFUSE_LIGHT += lc * mix(vec3(0.80, 1.0, 0.40), vec3(1.0, 0.90, 0.84), v_petal) * back * mix(0.45, 0.80, v_petal) * mix(shadow, fade, 0.25);

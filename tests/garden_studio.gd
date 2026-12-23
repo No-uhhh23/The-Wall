@@ -89,7 +89,7 @@ func _run() -> void:
 	for h in args.hours.split(","):
 		WorldTime.set_time(2, float(h))
 		for n: String in (names if not names.is_empty() else ["door", "gate", "court", "over"]):
-			if not views.has(n):
+			if not views.has(n) and n != "butterfly":
 				print("no view ", n)
 				continue
 			await _look(n)
@@ -103,6 +103,15 @@ func _run() -> void:
 
 
 func _look(n: String) -> void:
+	if n == "butterfly":             # up close to the first of them
+		var life: Node3D = home.court.get_node("GardenLife")
+		var at: Vector3 = (life.get_node("Butterflies") as MultiMeshInstance3D).multimesh.get_instance_transform(int(args.get("which", "0"))).origin
+		cam.global_position = home.to_global(at + Vector3(0.5, 0.45, 0.8))
+		cam.look_at(home.to_global(at))
+		cam.make_current()
+		for i in 4:
+			await process_frame
+		return
 	var a: Vector3 = views[n][0]
 	var b: Vector3 = views[n][1]
 	cam.global_position = home.to_global(home._on(a.x, a.z) + Vector3(0, a.y, 0))
