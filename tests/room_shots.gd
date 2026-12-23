@@ -227,7 +227,8 @@ func _street(only: PackedStringArray) -> void:
 				Carved.foot(t, Vector3(sx * 1.3, 0, 0), 2.7, -sx)
 				Carved.leg(t, Vector3(sx * 1.3, 0.55, -0.18), 5.4 if sx < 0.0 else 2.9, 1.0, 5 if sx < 0.0 else 9), Vector3(2.6, 1.8, 7.5), Vector3(0, 2.6, 0)],
 		"flags": [func(t: TownMesh) -> void:
-			Street.bunting(t, Vector3(-4, 4.6, 0), Vector3(5, 4.6, 1), 5, 0.6), Vector3(0, 1.7, 6.0), Vector3(-0.3, 3.0, 0)],
+			for k in 3:      # rags, pennants, charms
+				Street.bunting(t, Vector3(-4, 4.6 - k * 0.9, 0), Vector3(5, 4.6 - k * 0.9, 1), 3 + k, 0.4), Vector3(0, 1.7, 6.0), Vector3(-0.3, 3.0, 0)],
 	}
 	for name: String in kinds:
 		if not only.is_empty() and not name in only:

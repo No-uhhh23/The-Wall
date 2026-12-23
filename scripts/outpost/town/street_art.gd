@@ -51,7 +51,7 @@ static func _rag(tm: TownMesh, p: Vector3, along: Vector3, across: Vector3, r: R
 		var swing := r.randf_range(-0.14, 0.16)
 		var ph := r.randf() * TAU
 		J.cloth(tm, 1, 4, DYES[r.randi() % DYES.size()], [0, 0, 4, 1][r.randi() % 4], Vector2(w, long), func(u: float, v: float) -> Vector3:
-			return q + along * ((u - 0.5) * w * lerpf(0.45, 1.0, minf(v * 3.0, 1.0)) + 0.03 * sin(v * 5.0 + ph) * v) + Vector3(0, -v * long + 0.02, 0) + across * (swing * v * v + 0.025 * sin(v * 7.0 + ph)))
+			return q + along * ((u - 0.5) * w * lerpf(0.45, 1.0, minf(v * 3.0, 1.0)) + 0.03 * sin(v * 5.0 + ph) * v) + Vector3(0, -v * long + 0.02, 0) + across * (swing * v * v + 0.025 * sin(v * 7.0 + ph)), "b")
 	return r.randf_range(1.5, 3.4)
 
 
