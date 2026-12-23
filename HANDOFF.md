@@ -16,6 +16,8 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
 - Rules for new code: never queue many scenes with `load_threaded_request()` at once (one or two in flight are fine, sounds are fine). On the main
   thread never stand still for a job (`wait_for_task_completion()`, a plain `load()` of a file a worker is reading) that may still need the renderer
   or the end of a frame: poll it frame by frame, as `Pace.on_worker` does. `load_threaded_get()` is safe, it keeps answering the renderer.
+- Never give a group job every worker (`add_group_task(..., -1, true)`): Godot sorts out what is in view on the workers too, so the picture stands
+  still until the job is done. Pass `Pace.crew()` instead (all but two behind the curtain, a third in play). `tests/crew_test.gd`: 1016 ms against 20.
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - OPEN: closing the game in the middle of a load still hangs now and then (1 of 6; before the change 1 of 3).
 - `tests/stop_hunt.gd` plays by itself (town, menus, rides beyond, fights, death, home) and names every frame over 100 ms and what was

@@ -166,6 +166,15 @@ static func on_worker(job: Callable, name: String = "", pump := false, owner_id 
 
 
 
+## How many workers a group job may take, for add_group_task()'s third argument.
+## Never all of them (-1): Godot also sorts out what is in view on the workers, so
+## the picture stands still until the job is done (tests/crew_test.gd). In play a
+## third of them, the rest is needed for the game.
+static func crew() -> int:
+	var all := OS.get_processor_count()
+	return maxi(all - 2 if screen else all / 3, 1)
+
+
 ## True while a worker is inside one of this object's methods: freeing it now
 ## would pull the ground from under that thread.
 static func held(who: Object) -> bool:
