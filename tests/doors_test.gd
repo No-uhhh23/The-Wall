@@ -141,7 +141,11 @@ func _initialize() -> void:
 	folk.look.features["height"] = 1.05
 	folk.look.rebuild()
 	var low: Node3D = doors.LastHearthInn.get_parent().get_node("Room1")
+	var cam := Camera3D.new()      # people nobody sees rest, and do not bend
+	world.add_child(cam)
+	cam.make_current()
 	for d: Node3D in [low, door]:
+		cam.look_at_from_position(d.global_transform * Vector3(0, 1.6, 3.0), d.global_transform * Vector3(0, 1.4, 0.3))
 		folk.set_physics_process(false)      # no floor up there
 		player.set_physics_process(false)
 		folk.global_position = d.global_transform * Vector3(0, 0, 0.3)

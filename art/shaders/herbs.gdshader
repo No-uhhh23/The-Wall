@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque, world_vertex_coords;
 
 #include "res://art/shaders/include/plant_motion.gdshaderinc"
+#include "res://art/shaders/include/plant_wake.gdshaderinc"
 #include "res://art/shaders/include/style_noise.gdshaderinc"
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
@@ -26,6 +27,8 @@ void vertex() {
 	vec3 w = vec3(plant_wind.x, 0.0, plant_wind.y);
 	VERTEX += w * UV.y * (0.012 + 0.035 * g) * sin(t * 1.9 + foot.x * 0.7 + foot.z)
 			+ vec3(sin(t * 3.1 + ph), sin(t * 2.6 + ph * 1.3) * 0.6, cos(t * 2.8 + ph)) * 0.006 * UV.y * (0.4 + g);
+	// they give way to whoever walks through them, and spring back (what hangs or climbs stays put)
+	VERTEX = wake_bend(VERTEX, foot, wake_lean(foot) * step(0.5, INSTANCE_CUSTOM.a), 3.4);
 }
 
 void fragment() {

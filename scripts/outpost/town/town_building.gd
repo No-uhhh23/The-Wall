@@ -22,9 +22,10 @@ extends RefCounted
 ##   goods           shelf contents for shops (books, potions, goods, jars)
 ##   title           text on the hanging sign ("" = no sign)
 ##   turret          -1 left, 1 right, 0 none          chimney  bool
-##   porch           bool                              stairs   bool (upper floor walkable)
+##   porch           bool                              stairs   bool: false leaves the upper floors shut (they are walked on otherwise)
 ##   stairs_side     bool: the stair climbs along the right (+X) wall, front to back, instead of
 ##                   along the back wall (for houses with a back door in the way)
+##   roof_walk       bool: a round tower's stair goes on up to its open top
 ##   door_x          door offset along the front       jetty    overhang per upper floor
 ##   ivy, flowers    bool                              seed     int
 ##   back_door       bool: a second doorway in the middle of the back (-Z) wall
@@ -42,6 +43,8 @@ const DoorDesigns := preload("res://scripts/outpost/town/doors/door_designs.gd")
 const Hours := preload("res://scripts/outpost/town/town_hours.gd")
 const Great := preload("res://scripts/outpost/town/great_rooms.gd")
 const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
+const Stairs := preload("res://scripts/outpost/town/town_stairs.gd")
+const UpperRooms := preload("res://scripts/outpost/town/upper_rooms.gd")
 const Cathedral := preload("res://scripts/outpost/town/cathedral.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
@@ -60,6 +63,8 @@ const DH := 2.75         # doorway height
 const STAIR_RUN := 5.8
 
 var tm := TownMesh.new()
+var upper := TownMesh.new()       # what is inside the upper floors: a mesh of its own, seen from near by only
+var flights: Array = []           # one stair for every upper floor (TownStairs.plan)
 var trade := TownMesh.new()       # TownCharacter's props
 var far_panes := TownMesh.new()   # what stands in the open windows from afar
 var _open := false                # spec "rooms": its inside is made elsewhere (Lily's: LilyRooms), and its windows are holes
@@ -91,9 +96,11 @@ var top_hd: float
 ## Every window's middle and the way it faces, for tests (building space).
 var window_spots: Array = []
 var inner_windows: Array = []      # [frame, x, middle height, width, height] of those with a room behind (Fittings.windows)
+var upper_windows := {}            # floor -> the same, upstairs
 
 
 const INSIDE_RANGE := 48.0
+const UPPER_RANGE := 6.0       # past the house's own corners: upstairs shows through the stairwell only
 const ROOMS_LAYER := 1 << 14   # the walls round an "open" house's rooms, and everything in them
 const ROOMS_RANGE := 34.0      # nearer than this you look in through an "open" house's windows
 
@@ -116,11 +123,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	h1 = s.get("h1", 3.8)
 	hu = s.get("hu", 3.0)
 	jetty = s.get("jetty", 0.45 if floors > 1 else 0.0)
-	if s.get("stairs_side", false):
-		if d < 2.0 * T + STAIR_RUN + 0.9:
-			spec["stairs"] = false
-	elif w < 2.0 * T + 1.6 + 5.8 + 1.5:
-		spec["stairs"] = false   # too small for a walkable stair; upper floors are lofts
+	spec["stairs"] = floors > 1 and s.get("stairs", true)
 	door_x = s.get("door_x", 0.0)
 	_night.seed = hash(s.name) + 41
 	light_window(false)
@@ -161,6 +164,9 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	var inside := await tm.commit_paced(node, "MeshInside", false, 25.0)
 	if inside:
 		inside.visibility_range_end = INSIDE_RANGE if kind != "cathedral" else 44.0      # (from its middle: nobody sees in from further)
+	var above := await upper.commit_paced(node, "MeshUpper", false, 12.0)
+	if above:
+		above.visibility_range_end = Vector2(w, d).length() * 0.5 + UPPER_RANGE
 	var panes := far_panes.commit(node, "FarPanes", false)
 	if panes:
 		panes.visibility_range_begin = ROOMS_RANGE
@@ -176,6 +182,8 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	# kept on the node so a town loaded from the build cache can rebuild this result
 	node.set_meta("town_door", door)
 	node.set_meta("town_markers", gm)
+	if not flights.is_empty():
+		node.set_meta("house", _house_facts())
 	var ws := []
 	for e: Array in window_spots:
 		ws.append([node.to_global(e[0]), node.global_basis * (e[1] as Vector3)])
@@ -186,6 +194,7 @@ func _build(parent: Node3D, s: Dictionary) -> Dictionary:
 	return {"node": node, "door": door, "markers": gm}
 
 
+var private_rooms: Array = []     # [floor, Rect2] of rooms let or lived in, in houses where the rest is open to all
 var _inner_doors: Array = []     # [name, local spot, yaw, design] of doors between rooms
 
 
@@ -288,8 +297,9 @@ func _free(p: Vector3, along: Vector3, half: float) -> bool:
 
 func _shell() -> void:
 	_plan_towers()
+	_plan_stairs()
 	var wall: String = spec.get("wall", "plaster")
-	var upper: String = spec.get("upper", wall)
+	var above: String = spec.get("upper", wall)
 	# plinth band (stone) with a gap for the door
 	_ring_walls(0.0, 0.55, hw + 0.08, hd + 0.08, 0.2, "stone_dark", true)
 	# ground floor
@@ -317,13 +327,13 @@ func _shell() -> void:
 		var nhw := cur_hw + jetty
 		var nhd := cur_hd + jetty
 		_joists(y, cur_hw, cur_hd, nhw, nhd)
-		_floor_slab(y, nhw - 0.02, nhd - 0.02, "floor_dark", spec.get("stairs", false) and f == 1)
+		_floor_slab(y, nhw - 0.02, nhd - 0.02, "floor_dark", spec.get("stairs", false), f)
 		if _open:
 			var mark := window_spots.size()
 			_windows(y + 0.15, hu, nhw, nhd, false)
-			_ring_walls(y + 0.15, hu, nhw, nhd, T, upper, false, _holes(mark, 1.15))
+			_ring_walls(y + 0.15, hu, nhw, nhd, T, above, false, _holes(mark, 1.15))
 		else:
-			_ring_walls(y + 0.15, hu, nhw, nhd, T, upper, false)
+			_ring_walls(y + 0.15, hu, nhw, nhd, T, above, false)
 			_windows(y + 0.15, hu, nhw, nhd, false)
 		if spec.get("timber", true):
 			_timber(y + 0.15, hu, nhw, nhd, false)
@@ -334,7 +344,7 @@ func _shell() -> void:
 	top_y = y
 	top_hw = cur_hw
 	top_hd = cur_hd
-	_roof(upper)
+	_roof(above)
 	await Pace.rest("house: roof")
 	if spec.get("turret", 0) != 0:
 		_turret(int(spec.turret))
@@ -352,8 +362,6 @@ func _shell() -> void:
 	await Pace.rest("house: details")
 	# interior lights
 	lights.append([Vector3(0, h1 - 0.6, 0), Color(1.0, 0.74, 0.45), 0.4 if spec.get("kind", "") == "vault" else 1.5, maxf(w, d) * 0.95])
-	if floors > 1 and spec.get("stairs", false):
-		lights.append([Vector3(0, h1 + hu - 0.4, 0), Color(1.0, 0.74, 0.45), 1.2, maxf(w, d)])
 
 
 ## The windows put in since `from`, as openings to leave in the walls: [middle, width, height].
@@ -438,7 +446,7 @@ func _ring_walls(y0: float, h: float, ohw: float, ohd: float, t: float, mat: Str
 		_pierced(Vector3(door_x, (DH + top) / 2, fz), Vector3(DW, top - DH, t), mat, holes)
 
 
-func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool) -> void:
+func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool, f := 1) -> void:
 	if _open:
 		_hidden_slab(y, ihw, ihd, mat, stair_hole)
 		return
@@ -450,11 +458,11 @@ func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool
 		tm.box(Vector3(0, y + t / 2, 0), Vector3(ihw * 2, t, ihd * 2), mat)
 		return
 	# hole over the stair run (a rectangle; the floor is laid in up to four pieces round it)
-	var sr := _stair_rect()
-	var x0: float = maxf(sr.x0, -ihw)
-	var x1: float = minf(sr.x1, ihw)
-	var z0: float = maxf(sr.z0, -ihd)
-	var z1: float = minf(sr.z1, ihd)
+	var hole: Rect2 = flights[f - 1].hole
+	var x0: float = maxf(hole.position.x, -ihw)
+	var x1: float = minf(hole.end.x, ihw)
+	var z0: float = maxf(hole.position.y, -ihd)
+	var z1: float = minf(hole.end.y, ihd)
 	if z1 < ihd:
 		tm.box(Vector3(0, y + t / 2, (z1 + ihd) / 2), Vector3(ihw * 2, t, ihd - z1), mat)
 	if z0 > -ihd:
@@ -464,22 +472,20 @@ func _floor_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: bool
 	if x1 < ihw:
 		tm.box(Vector3((x1 + ihw) / 2, y + t / 2, (z0 + z1) / 2), Vector3(ihw - x1, t, z1 - z0), mat)
 	# railing along the hole's open edges
-	if sr.get("side", false):
-		_railing(Vector3(x0 - 0.04, y + t, z0), Vector3(x0 - 0.04, y + t, z1 + 0.04))
-		# and across the front end, where the stair comes up through the floor
-		_railing(Vector3(x0 - 0.04, y + t, z1 + 0.04), Vector3(x1 - 0.06, y + t, z1 + 0.04))
-		return
-	_railing(Vector3(x0, y + t, z1 + 0.04), Vector3(x1, y + t, z1 + 0.04))
+	_railing(Vector3(x0, y + t, z1 + 0.04), Vector3(x1, y + t, z1 + 0.04), f)
+	var low := x0 if flights[f - 1].get("side", -1.0) < 0.0 else x1      # the end where the stair is still far below
+	if flights[f - 1].form == "corner" or f > 1:
+		_railing(Vector3(low, y + t, z0), Vector3(low, y + t, z1 + 0.04), f)
 
 
-var _railings: Array = []
+var _railings := {}      # floor -> [[from, to]...]
 
 
-func _railing(a: Vector3, b: Vector3) -> void:
-	_railings.append([a, b])
+func _railing(a: Vector3, b: Vector3, f: int) -> void:
+	_railings[f] = _railings.get(f, []) + [[a, b]]
 	var s := BoxShape3D.new()
-	s.size = (b - a).abs() + Vector3(0.08, 0.08, 0.08)
-	tm.add_shape(s, Transform3D(Basis(), (a + b) * 0.5 + Vector3(0, 0.95, 0)), "wood")
+	s.size = (b - a).abs() + Vector3(0.08, 0.98, 0.08)
+	tm.add_shape(s, Transform3D(Basis(), (a + b) * 0.5 + Vector3(0, 0.49, 0)), "wood")
 
 
 ## Under the boards of an "open" house (LilyRooms lays those): what one stands
@@ -502,42 +508,38 @@ func _hidden_slab(y: float, ihw: float, ihd: float, mat: String, stair_hole: boo
 		tm.box(c - Vector3(0, 0.05, 0), Vector3(r.size.x, 0.05, r.size.y), mat, Vector3.ZERO, false)
 
 
+## Which way up fits this house (needs to know where the chimney is).
+## What householders.gd needs to know: floors, how wide they are, the way up each stair, private rooms.
+func _house_facts() -> Dictionary:
+	var ys := []
+	var half := []
+	for f in floors:
+		ys.append(floor_y(f))
+		half.append(Vector2(hw + jetty * f - T, hd + jetty * f - T))
+	return {"floors": ys, "half": half, "top": top_y, "round": spec.get("round", false), "rooms": private_rooms,
+		"ways": flights.slice(0, floors - 1).map(func(fl: Dictionary) -> Array: return Stairs.path(self, fl))}
+
+
+func _plan_stairs() -> void:
+	if spec.get("stairs", false) and not _open:
+		flights = Stairs.plan(self)
+
+
+## How high floor f lies: 0 is the ground floor.
+func floor_y(f: int) -> float:
+	if f == 0:
+		return FLOOR_TOP
+	if spec.get("round", false):
+		return h1 + (floors - 1) * hu if f == floors else h1 + 0.15 + (f - 1) * hu
+	return h1 + 0.15 + (f - 1) * (hu + 0.15)
+
+
 func _stair_rect() -> Dictionary:
-	var run := STAIR_RUN
-	if spec.get("stairs_side", false):
-		# up the right wall from near the front (foot at z1) to the back (top at z0)
-		var foot := hd - T - 0.9
-		return {"x0": hw - T - 1.4, "x1": hw - T, "z0": foot - run, "z1": foot, "run": run, "side": true}
-	var x0 := -hw + T + 1.6
-	return {"x0": x0, "x1": x0 + run, "z0": -hd + T, "z1": -hd + T + 1.5, "run": run}
-
-
-func _stairs() -> void:
-	var sr := _stair_rect()
-	var rise := h1 + 0.15
-	var run: float = sr.run
-	var ang := atan2(rise, run)
-	var len := sqrt(rise * rise + run * run)
-	var s := BoxShape3D.new()
-	if sr.get("side", false):
-		# climbing toward -Z along the right wall
-		var xc: float = (sr.x0 + sr.x1) / 2
-		var foot: float = sr.z1
-		s.size = Vector3(1.4, 0.2, len)
-		var cz := Vector3(xc, rise / 2 - 0.1, foot - run / 2)
-		tm.add_shape(s, Transform3D(Basis(Vector3.RIGHT, ang), cz), "=bridge")
-		tm.push_at(Vector3(xc, 0, foot), 90.0)
-		Fittings.stairs(tm, run, rise, 1.4, FLOOR_TOP, -1.0)
-		tm.pop()
-		return
-	var zc: float = (sr.z0 + sr.z1) / 2
-	# walkable ramp (collision) with visible steps on top
-	s.size = Vector3(len, 0.2, 1.4)
-	var c := Vector3(sr.x0 + run / 2, rise / 2 - 0.1, zc)
-	tm.add_shape(s, Transform3D(Basis(Vector3.BACK, ang), c), "=bridge")
-	tm.push_at(Vector3(sr.x0, 0, zc))
-	Fittings.stairs(tm, run, rise, 1.4, FLOOR_TOP, 1.0)
-	tm.pop()
+	if not flights.is_empty():
+		return Stairs.rect(self, flights[0])
+	# Lily's: up the right wall from near the front (foot at z1) to the back (top at z0)
+	var foot := hd - T - 0.9
+	return {"x0": hw - T - 1.4, "x1": hw - T, "z0": foot - STAIR_RUN, "z1": foot, "run": STAIR_RUN, "side": true}
 
 
 func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void:
@@ -624,8 +626,11 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 				_flower_box(Vector3(x, wy - wh / 2 - 0.2, 0.22), ww + 0.2)
 			if _open:
 				continue
-			if y0 < h1 or (spec.get("stairs", false) and y0 < h1 + 1.0):
+			if y0 < h1:
 				inner_windows.append([tm.xf, x, wy, ww, wh])
+			elif spec.get("stairs", false):
+				var up := roundi((y0 - h1 - 0.15) / (hu + 0.15)) + 1
+				upper_windows[up] = upper_windows.get(up, []) + [[tm.xf, x, wy, ww, wh]]
 		tm.pop()
 
 
@@ -1322,20 +1327,27 @@ func _round_tower() -> void:
 		tm.box(p + Vector3(0, h / 2, 0), Vector3(seg_w, h, T), wall, Vector3(0, yaw, 0))
 		tm.box(dir * r + Vector3(0, 0.25, 0), Vector3(TAU * (r + 0.15) / segs + 0.05, 0.6, 0.3), "stone_dark", Vector3(0, yaw, 0), false)      # its foot, all round but the doorway
 	# window slits
+	_plan_stairs()
 	for k in floors:
 		for i in 5:
 			var a := TAU * (i + 1.5) / 6.0 + k * 0.4
 			var p := Vector3(sin(a), 0, cos(a)) * (r + 0.02)
 			if k == 0 and Vector2(p.x, p.z - r).length() < 1.4:
 				continue
+			if not flights.is_empty():
+				upper_windows[k] = upper_windows.get(k, []) + [[rad_to_deg(a), h1 * 0.55 + k * hu]]
 			tm.push_at(p + Vector3(0, h1 * 0.55 + k * hu, 0), rad_to_deg(a))
 			light_window(k == 0)
 			_slit(0.42, 1.0)
 			tm.pop()
 			window_spots.append([p + Vector3(0, h1 * 0.55 + k * hu, 0), Vector3(sin(a), 0, cos(a))])
 	tm.cyl(Vector3(0, FLOOR_TOP - 0.2, 0), r - T, 0.2, "floor_stone", segs, -1.0, true)
-	tm.cyl(Vector3(0, h - 0.2, 0), r + 0.25, 0.35, "stone_dark", segs)
-	tm.cyl(Vector3(0, h - 0.6, 0), r - T, 0.12, "wood_dark", segs)   # ceiling
+	if spec.get("roof_walk", false):      # a ring: the stair comes up through the middle
+		tm.lathe(Vector3(0, h - 0.2, 0), [Vector2(r - T, 0), Vector2(r + 0.25, 0), Vector2(r + 0.25, 0.35), Vector2(r - T, 0.35), Vector2(r - T, 0)], segs, "stone_dark")
+	else:
+		tm.cyl(Vector3(0, h - 0.2, 0), r + 0.25, 0.35, "stone_dark", segs)
+		if flights.is_empty():
+			tm.cyl(Vector3(0, h - 0.6, 0), r - T, 0.12, "wood_dark", segs)   # ceiling
 	var bend := Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2))
 	if spec.get("roof_form", "") != "open":      # open: TownCharacter builds the top
 		tm.cone_roof(Vector3(0, h, 0), r + 0.25, r * 2.2, spec.get("roof", "shingle_blue"), segs, bend, 0.5)
@@ -1380,17 +1392,13 @@ func _interior() -> void:
 		tm.add_shape(ramp, Transform3D(Basis(Vector3.RIGHT, atan2(rise, STAIR_RUN)), Vector3((st.x0 + st.x1) / 2, rise / 2 - 0.1, st.z1 - STAIR_RUN / 2)), "=bridge")
 		markers["Shopkeeper"] = Vector3(-0.2, FLOOR_TOP, -1.0)
 		return
-	if floors > 1 and spec.get("stairs", false):
-		_stairs()
+	if not flights.is_empty():
+		Stairs.build(self, flights[0])
 		await Pace.rest("house: furnishing")
-		if spec.get("stairs_side", false):
-			ix1 = _stair_rect().x0 - 0.2
-		else:
+		if not spec.get("round", false):
 			iz0 = _stair_rect().z1 + 0.2
 	var fire_side: Vector3 = markers.get("_fire_side", Vector3.ZERO)
 	var fire_info := {}
-	if fire_side.x > 0 and floors > 1 and spec.get("stairs", false) and spec.get("stairs_side", false):
-		fire_side = Vector3.ZERO   # that wall is all stair: no hearth buried under the steps
 	if fire_side != Vector3.ZERO and not spec.get("round", false):
 		var fx := fire_side.x * (hw - T)
 		var fz := clampf(fire_side.z, iz0 + 1.2, iz1 - 1.6)
@@ -1401,17 +1409,27 @@ func _interior() -> void:
 			ix1 -= 1.0
 		else:
 			ix0 += 1.0
+	if not flights.is_empty() and flights[0].form == "corner":      # room to reach the first step
+		if flights[0].side < 0.0:
+			ix0 += Stairs.WIDE + 0.1
+		else:
+			ix1 -= Stairs.WIDE + 0.1
 	if spec.get("round", false) and String(spec.get("wall", "")).begins_with("shingle"):
 		# shingles are for the weather side: indoors the wall is laid stone, tarred beams above
 		var segs := 18
-		for i in range(1, segs - 1):
+		for i in segs:
 			var a := TAU * (i + 0.5) / segs
 			var seg_w := TAU * (hw - T) / segs + 0.03
-			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, h1 + 1.2, 0), Vector3(seg_w, h1 * 2.0 + 2.4, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
+			var foot := DH if i == 0 or i == segs - 1 else 0.0      # over the door
+			tm.box(Vector3(sin(a), 0, cos(a)) * (hw - T - 0.015) + Vector3(0, (foot + top_y) * 0.5, 0), Vector3(seg_w, top_y - foot, 0.05), "stone", Vector3(0, rad_to_deg(a), 0), false)
 	await Pace.rest("house: furnishing")
 	var room := Rect2(ix0, iz0, ix1 - ix0, iz1 - iz0)
 	match kind:
-		"home": await _home(room)
+		"home":
+			if flights.is_empty():
+				await _home(room)
+			else:
+				await UpperRooms.parlour(self, room, fire_info)
 		"shop": await _shop(room, spec.get("goods", "goods"))
 		"tavern": await _tavern(room, false)
 		"inn": await _tavern(room, true)
@@ -1433,39 +1451,30 @@ func _interior() -> void:
 		_: await _home(room)
 	await Pace.rest("house: furnishing")
 	# the small things that say what this place is for (TownDressing)
-	TownDressing.dress(self, kind, room, fire_info)
+	if kind != "home" or flights.is_empty():
+		TownDressing.dress(self, kind, room, fire_info)
 	await Pace.rest("house: furnishing")
-	if floors > 1 and spec.get("stairs", false) and kind != "inn":
-		_upstairs_simple()
-		await Pace.rest("house: furnishing")
 	await _fit_rooms()
+	if not flights.is_empty():
+		await UpperRooms.build(self)
 
 
 ## Walls, ceilings, windows and railings seen from inside (after the furniture:
 ## no curtains go up behind a shelf).
 func _fit_rooms() -> void:
-	var up: bool = floors > 1 and spec.get("stairs", false)
 	if spec.get("round", false):
 		var r := hw - T
-		tm.cyl(Vector3(0, h1 + 0.2, 0), r, 0.12, "floor_dark", 18)
-		Fittings.ceiling(self, h1 + 0.2, r - 0.02, r - 0.02, Rect2())
+		if flights.is_empty():
+			tm.cyl(Vector3(0, h1 + 0.2, 0), r, 0.12, "floor_dark", 18)
+			Fittings.ceiling(self, h1 + 0.2, r - 0.02, r - 0.02, Rect2())
+		else:
+			Stairs.round_joists(self, floor_y(1) - 0.15, flights[0])
 		Fittings.Colour.dress(self)
 		return
-	var hole := Rect2()
-	if up:
-		var sr := _stair_rect()
-		hole = Rect2(sr.x0, sr.z0, sr.x1 - sr.x0, sr.z1 - sr.z0)
 	Fittings.walls(self, FLOOR_TOP, h1 - FLOOR_TOP, hw - T, hd - T, true)
 	await Pace.rest("house: room walls")
 	if floors > 1:
-		Fittings.ceiling(self, h1, hw - T, hd - T, hole)
-	if up:
-		Fittings.walls(self, h1 + 0.15, hu, hw + jetty - T, hd + jetty - T, false)
-		await Pace.rest("house: room walls")
-		if floors > 2:
-			Fittings.ceiling(self, h1 + 0.15 + hu, hw + jetty - T, hd + jetty - T, Rect2())
-		for e: Array in _railings:
-			Fittings.railing(tm, e[0], e[1])
+		Fittings.ceiling(self, h1, hw - T, hd - T, Rect2() if flights.is_empty() else flights[0].hole)
 	await Pace.rest("house: ceiling")
 	Fittings.windows(self)
 	Fittings.Colour.dress(self)
@@ -1508,8 +1517,14 @@ func _shop(room: Rect2, goods: String) -> void:
 	await Pace.rest("house: furnishing")
 	markers["Shopkeeper"] = Vector3(room.get_center().x, y, cz - 0.9)
 	await Pace.rest("house: furnishing")
-	var x := room.position.x + 0.9
-	while x < room.end.x - 0.9:
+	var from := room.position.x
+	var to := room.end.x
+	if not flights.is_empty():
+		var tall := Stairs.tall_end(self, 1.95)
+		from = maxf(from, tall.x)
+		to = minf(to, tall.y)
+	var x := from + 0.9
+	while x < to - 0.8:
 		TownFurniture.shelf(tm, Vector3(x, y, room.position.y), 0, 1.6, goods, rng)
 		x += 1.75
 	TownFurniture.bottles(tm, Vector3(room.get_center().x - 0.8, y + 1.1, cz), rng, 3)
@@ -1573,6 +1588,8 @@ func _tavern(room: Rect2, inn: bool) -> void:
 ## The Last Hearth upstairs: a corridor over the stairs, rooms along the front.
 ## One small room is the newcomer's free first night (markers for the intro).
 func _inn_upstairs() -> void:
+	var down := tm      # drawn with the upper floors
+	tm = upper
 	var y := h1 + 0.15
 	var ohw := hw + jetty
 	var ohd := hd + jetty
@@ -1614,24 +1631,16 @@ func _inn_upstairs() -> void:
 		# a night table, a little lower than the others
 		J.stamp(tm, "table/0.60/0.50/%d" % (i % 3), Transform3D(Basis(Vector3.UP, PI / 2), Vector3(x0 + 0.38, y - 0.07, rz1 - 1.6)), i * 7, TownFurniture._draw_table.bind(Vector2(0.6, 0.5), i % 3))
 		TownWares.candle(tm, Vector3(x0 + 0.35, y + 0.73, rz1 - 1.6), 0.14)
-		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5])
+		lights.append([Vector3(x0 + room_w / 2, y + h - 0.5, (rz0 + rz1) / 2), Color(1.0, 0.72, 0.42), 0.9, 4.5, 5.5])
+		if not first:
+			private_rooms.append([1, Rect2(x0 + 0.1, wall_z + 0.15, room_w - 0.2, ohd - T - wall_z)])
 		if first:
 			markers["FirstNightRoomDoor"] = Vector3(dxc, y, wall_z - 0.6)
 			markers["FirstNightBed"] = bed_pos + Vector3(-0.9, 0, 0)
 			labels.append([Vector3(dxc, y + 2.62, wall_z - 0.12), 180.0, "Room 1\nfor newcomers", "plaque"])
 	markers["InnUpstairs"] = Vector3(sr.x1 + 0.8, y, (sr.z0 + sr.z1) / 2)
 	markers["InnStairsFoot"] = Vector3(sr.x0 - 0.8, FLOOR_TOP, (sr.z0 + sr.z1) / 2)
-
-
-func _upstairs_simple() -> void:
-	var y := h1 + 0.15
-	var ohw := hw + jetty
-	var ohd := hd + jetty
-	TownFurniture.bed(tm, Vector3(ohw - T - 0.8, y, ohd - T - 1.2), 180, "rug_blue")
-	TownFurniture.chest(tm, Vector3(ohw - T - 2.2, y, ohd - T - 0.5), 180)
-	TownFurniture.rug(tm, Vector3(0, y, ohd * 0.4), Vector2(2.0, 1.6), "rug_green")
-	TownFurniture.shelf(tm, Vector3(-ohw + T + 0.2, y, 0.5), 90, 1.6, "books", rng)
-	TownDressing.upstairs(self, Vector3(0, y, 0), ohw - T, ohd - T, _stair_rect().z1 + 0.3)
+	tm = down
 
 
 func _smithy(room: Rect2) -> void:
@@ -1818,10 +1827,10 @@ func _cartographer(room: Rect2) -> void:
 	await Pace.rest("house: furnishing")
 	for k in 3:
 		await Pace.rest("house: furnishing")
-		var a := deg_to_rad([352.0, 188.0, 270.0][k])      # clear of the door
+		var a := deg_to_rad(([352.0, 188.0, 270.0] if flights.is_empty() else [245.0, 200.0, 132.0])[k])      # clear of the door, and where the stair is high
 		var r := hw - T - 0.36
 		TownFurniture.shelf(tm, Vector3(c.x + cos(a) * r, y, c.y + sin(a) * r), rad_to_deg(-a) - 90, 1.4, "books", rng)
-	Trade.globe(tm, Vector3(c.x + 1.55, y, c.y + 1.25))
+	Trade.globe(tm, Vector3(c.x + 1.55, y, c.y + 1.25) if flights.is_empty() else Vector3(0.65, y, -1.85))
 
 func _vault(room: Rect2) -> void:
 	var y := FLOOR_TOP
@@ -1959,8 +1968,7 @@ func _bakery(room: Rect2) -> void:
 	for k in 5:
 		await Pace.rest("house: furnishing")
 		TownWares.loaf(tm, Vector3(room.get_center().x - 0.45 + k * 0.27, y + 1.12, room.get_center().y + 0.03 * sin(k * 2.0)), k * 13 % 25 - 10, 1.05)
-	TownFurniture.shelf(tm, Vector3(room.end.x - 1.2, y, room.position.y), 0, 1.6, "jars", rng)
-	await Pace.rest("house: furnishing")
+	# (the jar shelf hangs where TownDressing finds a wall)
 	# a bread rack: three wicker trays of round loaves
 	var rp := Vector3(room.end.x - 0.6, y, room.end.y - 1.0)
 	for sx: float in [-1.0, 1.0]:
@@ -2008,7 +2016,7 @@ func _mill(room: Rect2) -> void:
 		J.plank(tm, Vector3(0, 0.62 + 0.04 * sin(k * 2.7), 0), Vector3(TAU * r / 30.0 + 0.01, 1.24 + 0.08 * sin(k * 2.7), 0.04), "wood", 40 + k)
 		tm.pop()
 	await Pace.rest("house: furnishing")
-	var c := Vector3(0, y, -0.35)
+	var c := Vector3(0, y, 0)
 	J.stamp(tm, "mill", Transform3D(Basis(), c), 0, Pieces.mill)
 	var s := CylinderShape3D.new()
 	s.radius = 0.8
@@ -2017,13 +2025,14 @@ func _mill(room: Rect2) -> void:
 	await Pace.rest("house: furnishing")
 	TownWares.sack(tm, c + Vector3(0.02, 0, 1.0), 20, "sackcloth", 1.0, true)
 	for k in 6:
-		var a := [1.25, 1.62, 2.0, 4.3, 4.68, 5.02][k] as float
+		var a: float = [3.5, 3.85, 4.2, 4.55, 5.25, 5.55][k]      # under the high end of the stair and beside the door
 		TownWares.sack(tm, Vector3(sin(a) * (hw - T - 0.42), y, cos(a) * (hw - T - 0.42)), k * 71.0, "sackcloth", 1.0 + 0.12 * (k % 3))
 	TownFurniture.barrel(tm, Vector3(sin(2.5) * (hw - T - 0.5), y, cos(2.5) * (hw - T - 0.5)))
 
 
 func _stable(room: Rect2) -> void:
 	if spec.get("name", "") == "Windmill":
+		markers["OwnerDown"] = Vector3(-1.9, FLOOR_TOP, 1.1)
 		await _mill(room)
 		return
 	var y := FLOOR_TOP
@@ -2076,8 +2085,8 @@ func _finish() -> void:
 		ol.omni_attenuation = 1.2
 		ol.shadow_enabled = false
 		ol.distance_fade_enabled = true
-		ol.distance_fade_begin = 70.0
-		ol.distance_fade_length = 20.0
+		ol.distance_fade_begin = l[4] if l.size() > 4 else 70.0
+		ol.distance_fade_length = 6.0 if l.size() > 4 else 20.0
 		node.add_child(ol)
 	for lb in labels:
 		var b := Basis(Vector3.UP, deg_to_rad(float(lb[1])))

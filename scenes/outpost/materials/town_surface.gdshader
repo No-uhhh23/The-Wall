@@ -739,10 +739,10 @@ void fragment() {
 			float trod = sn_fbm(v_world_pos.xz * 0.55 + 17.0) + (sn_noise(uv * vec2(2.0, 19.0)) - 0.5) * 0.16;
 			float flat_up = smoothstep(0.8, 0.98, wn.y);
 			c = mix(c, mix(grey * 1.12, c * 1.2, 0.45), flat_up * smoothstep(0.42, 0.66, trod) * 0.75);
-			c *= 1.0 - flat_up * smoothstep(0.52, 0.30, trod) * 0.34;
+			c *= 1.0 - flat_up * smoothstep(0.52, 0.30, trod) * 0.15;
 			// spilt ale, wax and lamp oil
 			float spill = sn_fbm(v_world_pos.xz * 1.9 + 41.0);
-			c *= 1.0 - flat_up * smoothstep(0.66, 0.90, spill + (sn_noise(v_world_pos.xz * 9.0) - 0.5) * 0.12) * 0.22 * near;
+			c *= 1.0 - flat_up * smoothstep(0.66, 0.90, spill + (sn_noise(v_world_pos.xz * 9.0) - 0.5) * 0.12) * 0.1 * near;
 		}
 		c = mix(c, grey, clamp(silver_amount * (wm.z * 0.85 + up * 0.4 + (slab ? 0.45 : 0.0)), 0.0, 1.0));
 		c = mix(c, c * vec3(1.08, 1.06, 1.03) + 0.02, up * 0.25);

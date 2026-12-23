@@ -9,6 +9,7 @@ extends RefCounted
 
 const J := preload("res://scripts/outpost/town/joinery.gd")
 const W := preload("res://scripts/outpost/town/town_wares.gd")
+const Stairs := preload("res://scripts/outpost/town/town_stairs.gd")
 
 const TALL := 3.0           # a chapel window with its round head (the shaders' `tall`)
 const STEAM := Vector2(2.4, 1.9)      # a card of steam (bath_steam.gdshader)
@@ -459,8 +460,18 @@ static func warden(b, _room: Rect2) -> void:
 	var y: float = b.FLOOR_TOP
 	var hw: float = b.hw - b.T
 	var hd: float = b.hd - b.T
-	_land_map(tm, Vector3(0, y + 2.1, -hd + 0.03))
-	_north_map(tm, Vector3(0.1, y + 3.24, -hd + 0.05))
+	if b.flights.is_empty():
+		_land_map(tm, Vector3(0, y + 2.1, -hd + 0.03))
+		_north_map(tm, Vector3(0.1, y + 3.24, -hd + 0.05))
+	else:      # on the boards under the stair, where it is tall enough
+		var tall := Stairs.tall_end(b, 2.2)
+		var s := 0.74
+		var x := clampf(tall.y - 1.2 if b.flights[0].side < 0.0 else tall.x + 1.2, -hw + 1.2, hw - 1.2)
+		x = clampf(x, b._stair_rect().x0 + 1.08, b._stair_rect().x1 - 1.08)
+		tm.push(Transform3D(Basis.from_scale(Vector3(s, s, 1.0)), Vector3(x, y + 1.3, float(b._stair_rect().z1) + 0.03)))
+		_land_map(tm, Vector3.ZERO)
+		_north_map(tm, Vector3(0.1 * float(b.flights[0].side) * -1.0, 1.16, 0.02))
+		tm.pop()
 	_gate_board(b, Vector3(-hw + 0.03, y + 1.72, -0.18))
 	# the wardens' cloaks, boots beneath, on a rail left of the door
 	var at := Vector3(-2.55, y + 1.78, hd - 0.03)
@@ -477,7 +488,7 @@ static func warden(b, _room: Rect2) -> void:
 	tm.pop()
 	# spears and shields under the windows at the back
 	for sx: float in [-1.0, 1.0]:
-		if sx > 0.0:
+		if sx > 0.0 or not b.flights.is_empty():      # (upstairs there is a barrel of them)
 			continue
 		var c := Vector3(sx * 2.75, y, -hd + 0.2)
 		for h: float in [0.42, 1.18]:
