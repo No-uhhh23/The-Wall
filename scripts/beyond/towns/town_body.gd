@@ -364,7 +364,16 @@ func keep_shut(_door: String) -> bool:
 
 func _sign(s: Dictionary) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(s.yaw)), v(s.p))
-	Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	var board := Carving.board(self, xf, Vector3(s.w, s.h, 0.07), s.text)
+	# The town's model has the beam and two thin rods. A clasp holds each rod to the board, whose
+	# edge is chewed; Stillreed's gate hangs lower under its beam than its rods are long,
+	# and the Ember Hives' board is nailed to its two posts.
+	var up: float = {"Stillreed": 0.66, "Ember Hives": 0.0}.get(s.text, 0.12)
+	var tm := TownMesh.new()
+	for x: float in [-0.36, 0.36]:
+		tm.box(Vector3(x * s.w, s.h * 0.5 + up * 0.5 - 0.04, 0), Vector3(0.03, up + 0.08, 0.03), "iron", Vector3.ZERO, false)
+		tm.box(Vector3(x * s.w, s.h * 0.5 - 0.04, 0), Vector3(0.05, 0.1, 0.095), "iron", Vector3.ZERO, false)
+	tm.commit(board, "Clasps")
 	var o := OmniLight3D.new()           # so that it can be read by night
 	o.omni_range = 2.2 + float(s.w) * 0.5
 	o.light_color = Color(1.0, 0.8, 0.55) if id != "stillreed" else Color(0.75, 1.0, 0.65)

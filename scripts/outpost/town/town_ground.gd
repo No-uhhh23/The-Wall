@@ -226,6 +226,27 @@ func stamp_carve(x: float, z: float, r: float) -> void:
 				carve[k] = v
 
 
+## Firm, dry ground under both ends of a bridge from a to b, however slantwise
+## the stream runs under it. Call once the stream is carved: between its arch and
+## its ends the bank is filled in again, and slopes to the water on either side.
+func stamp_abutments(a: Vector2, b: Vector2, half: float) -> void:
+	var mid := (a + b) / 2.0
+	var along := (b - a).normalized()
+	var reach := a.distance_to(b) / 2.0
+	var r := reach + 4.0
+	for j in range(maxi(0, int(mid.y - r - Z0)), mini(SZ - 1, int(mid.y + r - Z0) + 1) + 1):
+		for i in range(maxi(0, int(mid.x - r - X0)), mini(SX - 1, int(mid.x + r - X0) + 1) + 1):
+			var d := Vector2(X0 + i, Z0 + j) - mid
+			var m := absf(d.dot(along))
+			var side := absf(d.cross(along))
+			var fill := smoothstep(reach * 0.66, reach - 0.9, m) * (1.0 - smoothstep(reach + 1.0, r, m)) * (1.0 - smoothstep(half + 1.0, half + 3.6, side))
+			if fill <= 0.0:
+				continue
+			var k := j * SX + i
+			carve[k] *= 1.0 - fill
+			paint[k * 4 + 3] = int(paint[k * 4 + 3] * (1.0 - fill))
+
+
 # ---------------------------------------------------------------- queries
 
 func _cell(grid: PackedFloat32Array, x: float, z: float) -> float:
@@ -282,8 +303,8 @@ func paint_texture() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-## Ground meshes: one per CHUNK metres. Chunks with a terrace edge use the
-## full 1 m grid, the rest 2 m; where a fine chunk meets a coarse one its odd
+## Ground meshes: one per CHUNK metres. Chunks with a terrace edge or a stretch
+## of the stream use the full 1 m grid, the rest 2 m; where a fine chunk meets a coarse one its odd
 ## border vertices sit on the coarse line, so they meet without cracks. Outer
 ## edges get a skirt.
 func build_meshes(mat: Material, parent: Node3D) -> void:
@@ -317,6 +338,8 @@ func _steep(i0: int, j0: int, i1: int, j1: int) -> bool:
 	for j in range(j0, j1):
 		for i in range(i0, i1):
 			var k := j * SX + i
+			if carve[k] > 0.3:      # the waterline is drawn by the bank: no long straight cuts
+				return true
 			if absf(hgt[k] - hgt[k + 1]) > 0.7 or absf(hgt[k] - hgt[k + SX]) > 0.7:
 				return true
 	return false
