@@ -295,7 +295,7 @@ func _tick_fight(delta: float) -> void:
 		body.wants_sprint = false
 	body.move_intent = move.limit_length(1.0)
 	if body.is_on_wall() and body.is_on_floor() and dist > want + 1.0:
-		body.wants_jump = true
+		body.step_up(body.move_intent.normalized(), 1.4)
 
 	_defend(dist, delta)
 	_attack(dist, want, delta)
@@ -482,7 +482,7 @@ func _tick_flee(delta: float) -> void:
 	body.move_intent = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
 	body.wants_sprint = true
 	if body.is_on_wall() and body.is_on_floor():
-		body.wants_jump = true
+		body.step_up(body.move_intent.normalized(), 1.4)
 	# Cornered and caught: roll away from the swing.
 	if Combat.is_winding_up(target) and away.length() < 3.5 and combatant.stamina > 20.0:
 		combatant.want_dodge = true

@@ -66,11 +66,11 @@ func _physics_process(delta: float) -> void:
 	body.move_intent = to_target.normalized()
 	body.nav_goal = _target
 	body.wants_sprint = false
-	# Walked into something: hop up a ledge, go round or elsewhere otherwise.
+	# Walked into something: step up a ledge, go round or elsewhere otherwise.
 	if body.is_on_wall() and body.is_on_floor():
 		_stuck += delta
 		if _stuck > 0.35:
-			body.hop_up(body.move_intent)
+			body.step_up(body.move_intent)
 		if _stuck > 1.6:
 			_stuck = 0.0
 			body.move_intent = Vector3.ZERO

@@ -265,11 +265,12 @@ rooms, streets and ruins were rebuilt. All in `scripts/outpost/town/`:
 - Rooms where people are still up get brighter with the dark (`EVENING` in
   `day_night.gd`); inn and tavern have candlelight over the tables
   (`town_dressing.gd`). Small goods inside houses fade out at 25 m.
-- Townspeople hopping on the spot at night (fixed Dec 22): `Adventurer._unstick` made
-  everyone jump whenever something blocked them. Now `hop_up(dir)` jumps only at a ledge
-  0.2 to 1.1 m high with ground behind it. People who stay stuck are moved to their next
-  corner only out of view and onto free ground (`_free_ground`); before, two of them could land
-  inside each other. Fights and companions still jump at walls in their own code.
+- Nobody but the player jumps (Noah, Dec 23: "make it smoother not just leaping"). `Adventurer.step_up(dir, highest)`
+  replaced `hop_up`: a high step onto a ledge with ground behind it, 1.8 m/s up, posed in CharacterLook (`_step*`: one foot up,
+  hands on the edge when it is high). Ledges up to 0.55 m are taken in stride (`_kerb`), up to 1.1 m when a brain asks,
+  1.4 m for companions and fighters. `_give_way` leans round people ahead in good time, near the camera only. People who stay stuck are moved
+  to their next corner only out of view and onto free ground (`_free_ground`); the guide and regulars too, except after
+  20 s, because story scenes wait for them. Test: `tests/smooth_people_test.gd` (20 s; `--town` 1 to 2 min).
 - Streets stay clear (Noah, Dec 22: a wall and a sign stood in the street). Before placing anything solid ask
   `TownBuilder.in_street(p, margin)` (streets and door paths); terrace walls, lamps and rubble do. Test:
   `tests/street_clear_test.gd` (a minute, headless) walks every street and door path, and checks signs.
@@ -376,6 +377,16 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
+## New kinds of things stay unseen until the card is ready (Dec 23)
+- The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
+  650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
+  but hidden for 1.5 s, the pipelines are made in the background: longest frame 19-33 ms, waiting included.
+- `scripts/essentials/first_look.gd` (added by Essentials, everywhere in the game) does that for everything drawn in 3D.
+  It hides only in the renderer; a node's `visible` is never touched. Its head says what it never keeps back (near and in the
+  picture, alive, fights, `fx_` shaders, menus, whatever came behind a loading screen).
+- `-- --first-look-debug` prints what is kept back (works headless too), `-- --no-first-look` switches it off.
+  Test: `tests/first_look_test.gd`. On Vulkan 1.5 s is not enough yet (still 490-900 ms), so look here again before a driver switch.
+
 ## The land beyond, drawn with half the draws (Dec 22, PR 215 and after)
 - **`BeyondReach.fit(root, times)`** (`scripts/beyond/beyond_reach.gd`): call it once on anything new that stands in the open land. Whatever
   has no visibility range gets one by its size, lights get a distance fade. Meta `seen_from_afar` keeps a node as it is.
@@ -454,7 +465,11 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
   cloth_test never exits within 280 s, on main too, so it has no verdict. The real town was run once with the new men, no script errors; first_area_test passes.
 - After the merge: "Tied back" strands no longer run down the forehead (`tied`'s "over" sends them over the crown); townsfolk never draw
   "Long fringe" (it hides the eyes; players can still pick it). Saves store indices into HAIR_STYLES/BEARDS: only append to them.
-- Women's chests: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
+- Women's bust, made smaller Dec 23 (Noah: "a bit much"). Three places that must agree: the clothes and armour are cut over the one bust
+  `Ball` in `Human._torso()` (tools/sculpt/human.py; after a change: `bash tools/sculpt/bake_people.sh --sex=female --slot=chest`, 1-2 min);
+  the base body under them is flattened by `VrmBody.BUST_FLAT`, `BUST_BACK` and `GIRTH` (too big and it shows through gowns);
+  Lily's own model by `BUST_OWN`, `BUST_BACK_OWN`. Her bust chains no longer sway.
+- Women's chests, earlier: `VrmBody.BUST_FLAT` shrinks the base body's bust under the clothes. The old PC-only refit of the clothes
   (modest_fit.gd, +4.5 cm forward) is gone: with the new body fit it made chests stick out and tore the side seams.
 - The last dark specks (elbows, shoulder fronts) went with `TUCK` 0.026 and full tuck down to mid forearm.
 - Town: people leave face-covering helms off (`ArmorBuilder.covers_face`, `Wardrobe._in_town`; meta "story_mask" keeps one). Closer play camera: `REST_ARM_K` in player_combat_input.gd.

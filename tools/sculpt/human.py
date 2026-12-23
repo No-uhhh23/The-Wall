@@ -68,7 +68,7 @@ class Human:
         n = len(rows)
         for bone, i, j in (("hips", 0, 5), ("spine", 3, 8), ("chest", 6, n)): a.add(bone, L(rows[i:j]), .02)
         if F:
-            a.add("chest", Ball((.056, Y(.293), .068), (.052, .050, .046), .1), .028)
+            a.add("chest", Ball((.054, Y(.296), .053), (.052, .052, .040), .1), .032)      # small (Noah); every chest piece is cut over it
             a.add("hips", Ball((.068, Y(-.055), -.052), (.074, .078, .064)), .05)
         else:
             a.add("chest", Ball((.056, Y(.325), .044), (.092, .066, .046), .1), .05)      # one flat plane, not two rounds
