@@ -178,6 +178,7 @@ static func get_mat(key: String) -> Material:
 		m = CrystalCluster.material(key.trim_prefix("crystal_"), 0.35) if key == "crystal_obsidian" else CrystalCluster.material(key.trim_prefix("crystal_"))
 	elif key.begins_with("old_"):      # cloth that has hung outdoors for years
 		var dye: Color = (SURFACES[key.trim_prefix("old_")][1] if SURFACES.has(key.trim_prefix("old_")) else TownMats.CLOTHS.get(key.trim_prefix("old_"), TownMats.CLOTHS["cloth_oat"])[0])
+		dye = TownMats.old_dye(dye).lerp(Color(0.62, 0.57, 0.49), 0.14).lightened(0.08)      # sun and rain have had most of it
 		var cm := ShaderMaterial.new()
 		cm.shader = preload("res://art/shaders/weathered_cloth.gdshader")
 		cm.set_shader_parameter("dye", dye)
