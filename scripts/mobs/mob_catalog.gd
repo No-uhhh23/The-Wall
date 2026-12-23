@@ -850,6 +850,7 @@ const MOBS := {
 		"shape": {"body": Vector3(0.5, 0.5, 0.8), "leg_len": 0.5, "leg_r": 0.1,
 			"neck": 0.18, "head": Vector3(0.22, 0.22, 0.3), "snout": 0.15, "tail": 0.35},
 		"features": ["horns_straight", "mane", "seams"],
+		"death_fx": "dust",      # storm in its horns, no fire: it simply falls
 		"attacks": [
 			{"id": "charge", "anim": "gore", "damage": 28.0, "range": 12.0, "min_range": 4.0, "lunge": 10.0, "windup": 0.8,
 				"strike": 0.3, "hold": 0.2, "recover": 0.8, "cooldown": 5.0, "type": &"blunt", "knockback": 14.0,

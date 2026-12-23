@@ -49,6 +49,7 @@ var _duck_msec := 0
 var seated: bool = false
 var seat_width := 0.32     # half the width of the mount behind the saddle: clothes drape over it
 ## Lean of the rider with the mount (radians, + leans back): wall climbs, dives.
+var astride: Array = []       # right knee and ankle from the seat, metres, on a back too broad for the usual seat
 var seat_pitch: float = 0.0
 var seat_roll: float = 0.0
 var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
@@ -958,6 +959,8 @@ func _process(delta: float) -> void:
 			legs["thigh_" + s] = Vector3(1.2, 0, side * 0.42)
 			legs["knee_" + s] = Vector3(-1.35, 0, 0)
 			legs["ankle_" + s] = Vector3(0.3, 0, 0)
+			if astride.size() == 2:
+				_leg_over(legs, s, side)
 		deficit = 0.0
 		run_drop = 0.0
 	for k in legs:
@@ -1114,6 +1117,26 @@ func _blend_bone(bone: String, rot: Vector3, w: float) -> void:
 
 static func lead_arm(side: float) -> float:
 	return 1.0 if side > 0 else 0.0
+
+
+## Lays a leg over a broad back: thigh and shin point where the saddle says
+## (`astride`), the knee bending in the plane the two of them span.
+func _leg_over(legs: Dictionary, s: String, side: float) -> void:
+	var out := Vector3(side, 1, 1)
+	var knee := (astride[0] as Vector3) * out
+	var ankle := (astride[1] as Vector3) * out
+	var down := -(knee - Vector3(0.084 * side, 0.01, 0)).normalized()
+	var shin := (ankle - knee).normalized()
+	var hinge := (-down).cross(shin)
+	hinge = -hinge.normalized() if hinge.length() > 0.05 else Vector3.RIGHT
+	if hinge.x < 0.0:
+		hinge = -hinge
+	var b := Basis(hinge, down, hinge.cross(down))
+	var bend := b.inverse() * shin                  # in the thigh's own frame the shin is only turned about the hinge
+	legs["thigh_" + s] = b.get_euler()
+	legs["knee_" + s] = Vector3(atan2(-bend.z, -bend.y), 0, 0)
+	var foot := b * Basis(Vector3.RIGHT, legs["knee_" + s].x)
+	legs["ankle_" + s] = (foot.inverse() * Basis(Vector3.UP, -side * 0.35)).get_euler()      # soles level, toes a little out
 
 
 func _pose_bone(bone: String, rot: Vector3) -> void:
