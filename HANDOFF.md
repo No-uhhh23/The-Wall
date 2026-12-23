@@ -6,6 +6,16 @@ game keeps its own section; update yours when you change it.
 **Before building anything a player sees or hears:** read `docs/QUALITY_BAR.md` (what Noah calls good). Which asset has
 been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`.
 
+## The full playtest: run it before merging (Dec 23, thread "Build an automatic playtest")
+- `tools/playtest.sh` (headless, about 6 minutes, 15 lines or fewer, exit code 0 or 1). For changes to how the game plays, loads or saves; not for small looks, text or sound.
+- A bot (`tests/playtest.gd`) goes title, new game, climb, tour, first night, every menu page, through the first gate, a real fight, loot, home, selling,
+  out again, dying, waking, then a NEW process: Continue, and name, gold, level, bag, gear, quests and lost packs must be the same. Any script error also fails it.
+- After a failure, `tools/playtest.sh --skip-intro` (4 minutes) starts after the first night. The full logs are kept in the folder it prints.
+- Checked by breaking the game on purpose: a bag that isn't loaded and a script error in `loot_bag.gd` were both caught.
+- Does not see: pictures, sound, framerate, freezes that need real drawing, real key presses (headless can't catch the mouse), each jump of the
+  climb (`climb_course_test.gd`), the other 15 gates, bosses, Lily's own start. The bot is healed in the fight and hops the tour's long stretches.
+- In `--script` tests a lambda can't assign to a local outside it (it gets a copy): fill an array instead.
+
 ## Playing without Godot: the Windows download (Dec 23, thread "Make a downloadable Windows version")
 - `export_presets.cfg` (Windows, and Linux for tests). `tools/windows/pack.sh OUT` exports and packs three zips under 500 MB, the most one shared project file may
   be (a bigger one is cut off without an error). `SET UP FIRST.bat` joins the parts on the player's PC. Finished zips: project files, `windows-build/`.
