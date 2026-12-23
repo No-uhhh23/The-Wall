@@ -11,6 +11,7 @@ var rig: MobRig
 var poses: MobPoses
 var seat_at := Vector3.ZERO      # top of the saddle at rest, in the rig's units
 var rump := 0.3
+var reins: Dictionary            # where they run (MountReins)
 var _size := 1.0
 var _seat: Node3D
 
@@ -31,6 +32,7 @@ func setup(look: Dictionary, mats: Dictionary) -> void:
 	var mesh: ArrayMesh = load(TACK % String(look.beast))
 	seat_at = mesh.get_meta("seat")
 	rump = float(mesh.get_meta("rump"))
+	reins = mesh.get_meta("reins", {})
 	position.z = -seat_at.z              # the rider is always over the middle, wherever its saddle is
 	var body: Node3D = rig.pivots["body"]
 	var home: Vector3 = rig.sculpt.rest["body"]

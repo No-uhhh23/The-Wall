@@ -113,9 +113,56 @@ func _make(id: String) -> void:
 	out = _join(out)
 	out.set_meta("seat", seat)
 	out.set_meta("rump", wide)
+	out.set_meta("reins", _neck_rope(mesh, f))
 	var path := "res://models/mounts/tack_%s.res" % id
 	ResourceSaver.save(out, path, ResourceSaver.FLAG_COMPRESS)
 	print("%s  seat %.2f m up, %.2f m wide, %d surfaces" % [id, seat.y * s, wide * 2.0 * s, out.get_surface_count()])
+
+
+## None of them has ever worn a bit. A braided rope lies round the neck instead,
+## and its two ends come up to the rider's hands (scripts/mounts/mount_reins.gd):
+## from the throat round one side, measured on the skin.
+func _neck_rope(mesh: ArrayMesh, f: Dictionary) -> Dictionary:
+	var at := {}
+	var names: Array = []
+	for e: Array in mesh.get_meta("pivots"):
+		names.append(e[0])
+		at[e[0]] = Vector3(e[2][0], e[2][1], e[2][2])
+	if names[0] == "root" and not mesh.get_meta("shape").get("root_bone", false):
+		names.remove_at(0)
+	var from: Vector3 = at.neck
+	var to: Vector3 = at.head
+	var axis := (to - from).normalized()
+	var here := from.lerp(to, float(f.get("rope", 0.35)))
+	var up := (Vector3.UP - axis * axis.y).normalized()
+	var on := []
+	for i in mesh.get_surface_count():
+		if mesh.surface_get_name(i) != "hide":
+			continue
+		var arr := mesh.surface_get_arrays(i)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var b: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+		var per := b.size() / v.size()
+		for k in v.size():
+			if absf((v[k] - here).dot(axis)) > 0.05:
+				continue
+			for j in per:
+				if w[k * per + j] > 0.3 and String(names[b[k * per + j]]).begins_with("neck"):
+					on.append(v[k] - here)
+					break
+	var pts := []
+	for a: float in [PI, PI * 0.72, PI * 0.45, PI * 0.24]:
+		var d := Vector3(sin(a), 0, 0) + up * cos(a)
+		var far := 0.0
+		for p: Vector3 in on:
+			var q := p - axis * p.dot(axis)
+			if q.length() > 0.001 and q.normalized().dot(d) > 0.95:
+				far = maxf(far, q.length())
+		var p := here + d * (far + (0.014 + float(f.get("lift", 0.0))) / s)
+		pts.append(["neck", p.x, p.y, p.z])
+	var end := _at(-0.20, 0.09, 0.09)
+	return {"pts": pts, "end": [absf(end.x), end.y, end.z], "color": f.get("rope_color", [0.42, 0.33, 0.20]), "width": 0.013, "thick": 0.012}
 
 
 # --- the animal's back ------------------------------------------------------------

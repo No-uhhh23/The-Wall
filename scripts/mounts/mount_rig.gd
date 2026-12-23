@@ -54,6 +54,7 @@ var _hair_mat: ShaderMaterial
 var _rest := {}      # pivot name -> Vector3 rest rotation
 var _wings: Array = []       # MountWing, flyers only
 var _ray: Node3D             # kind "ray": the whole body
+var _reins: MeshInstance3D   # MountReins
 var _beast: Node3D           # kind "beast": the same
 var hooved := false
 var _legs: Array = []   # [name prefix, side, front(bool), phase offset index]
@@ -116,6 +117,7 @@ func setup(p_look: Dictionary) -> void:
 		add_child(_ray)
 		_ray.setup()
 		saddle_point = Vector3(0, _ray.HOVER + 0.44, 0)
+		_add_reins(_ray.REINS, _ray.holds(), func(k: String) -> Vector3: return _ray.rest[k], size)
 		seat_y = (saddle_point.y + 0.06) * size
 		half_size = Vector3(0.75, 0.68, 1.2) * size
 		scale = Vector3.ONE * size
@@ -126,6 +128,9 @@ func setup(p_look: Dictionary) -> void:
 		_beast = preload("res://scripts/mounts/mount_beast.gd").new()
 		add_child(_beast)
 		_beast.setup(look, {"cloth": m_cloth, "leather": m_leather, "metal": m_metal, "trim": m_gold})
+		if _beast.reins:
+			var rest: Dictionary = _beast.rig.sculpt.rest
+			_add_reins(_beast.reins, _beast.rig.pivots, func(k: String) -> Vector3: return rest[k], size)
 		saddle_point = Vector3(0, _beast.seat_at.y, 0)
 		middle = _beast.position.z * size
 		seat_y = saddle_point.y * size
@@ -350,6 +355,11 @@ func _dress_steed(mi: MeshInstance3D, mesh: ArrayMesh, shape: Dictionary) -> voi
 	saddle_point = Vector3(shape.seat[0], shape.seat[1], shape.seat[2])
 	seat_y = saddle_point.y * size
 	half_size = Vector3(P.W * 1.1, P.H * 0.5, P.L * 0.7) * size
+	if shape.has("reins"):
+		var home := {}
+		for e: Array in mesh.get_meta("pivots"):
+			home[e[0]] = Vector3(e[2][0], e[2][1], e[2][2])
+		_add_reins(shape.reins, _p, func(k: String) -> Vector3: return home[k], size)
 	if shape.get("sprawl", false):
 		_legs = [["fl", -1.0, true], ["fr", 1.0, true], ["hl", -1.0, false], ["hr", 1.0, false]]
 	else:
@@ -441,9 +451,12 @@ func _process(delta: float) -> void:
 		_ray.swim(_speed, vert_speed if fly > 0.1 else 0.0, turn_rate, clampf(fly, 0.0, 1.0), delta)
 		_phase = fmod(_phase + delta * _speed / 5.0, 1000.0)
 		_pitch = _ray.rotation.x
+		_reins.follow(delta)
 		return
 	if _beast:
 		_drive_beast(delta)
+		if _reins:
+			_reins.follow(delta)
 		return
 	_speed = lerpf(_speed, move_speed, 1.0 - exp(-8.0 * delta))
 	var g_goal := clampf((_speed - walk_speed * 0.9) / maxf(gallop_speed - walk_speed, 0.5), 0.0, 1.0)
@@ -586,14 +599,23 @@ func _finish(delta: float) -> void:
 	if _hair_mat:
 		_hair_mat.set_shader_parameter("drift", _drift * (1.0 if kind == "kirin" else 0.3))   # fur is shorter than a mane
 	_follow_bones()
+	if _reins:
+		_reins.follow(delta)
 
 
-## Who holds the reins (their look), or null. Only a ray's reins follow the hands.
+## The reins, if the sculpt says where they run (mesh meta "reins").
+func _add_reins(way: Dictionary, pivots: Dictionary, rest_of: Callable, scl: float) -> void:
+	_reins = preload("res://scripts/mounts/mount_reins.gd").new()
+	add_child(_reins)
+	_reins.setup(way, pivots, rest_of, scl)
+
+
+## Who holds the reins (their look), or null.
 func held_by(look: Node3D) -> void:
 	if look:
 		look.seat_width = minf(_beast.rump * size, 0.6) if _beast else float(RUMP.get(kind, 0.3)) * size
-	if _ray:
-		_ray.hands = [look.get_slot("hand_l"), look.get_slot("hand_r")] if look else []
+	if _reins:
+		_reins.held_by(look)
 
 
 func _pose(key: String, rot: Vector3) -> void:

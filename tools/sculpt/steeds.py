@@ -89,15 +89,20 @@ class Steed(Beast):
         s.tube(rows, bones, np.clip(col, 0, 1), np.clip(tip, 0, 1), FUR, sides=sides, n=n, up=up, flat=flat, surf="hair", open_=.95)
         if soft is not None: q = s.solid["hair"][-1]; q["N"] = q["N"] * .45 + A(soft) * .55; q["N"] /= np.linalg.norm(q["N"], axis=1)[:, None] + 1e-9
 
-    def plait(s, pts, r, bones, col, tip, tie=None, twists=5):
+    def on_skin(s, p):
+        """The weights of the skin nearest p, so that what lies on it stays on it."""
+        i = int(np.argmin(((s.P - A(p)) ** 2).sum(1))); keys = list(s.pivots); return {keys[b]: float(w) for b, w in zip(s.B[i], s.W[i]) if w > .01}
+
+    def plait(s, pts, r, bones, col, tip, tie=None, twists=5, lies=False):
         """Three strands over and under, tied off at the end."""
-        C = spline(pts, 8 * twists); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = len(C); b = bones if callable(bones) else (lambda t: bones)
+        C = spline(pts, 8 * twists); T_ = np.gradient(C, axis=0); T_ /= np.linalg.norm(T_, axis=1)[:, None]; n = len(C); b = bones if callable(bones) else (lambda t: bones); q0 = len(s.solid.get("hair", [])); ln = np.linalg.norm(np.diff(C, axis=0), axis=1).sum()
         for k in range(3):
             rows = []
             for i in range(n): t = i / (n - 1); x = unit(np.cross(T_[i], [0, 0, 1]) + 1e-6); y = np.cross(T_[i], x); q = 2 * np.pi * (t * twists * .5 + k / 3); w = r * (1 - .35 * t); rows.append(tuple(C[i] + x * np.sin(q) * w * .85 + y * np.sin(2 * q) * w * .42) + (w * .62,))
-            c = col * (.86 + .14 * k); s.tube(rows, b(.5) if callable(bones) else bones, c, tip, FUR, sides=5, n=n, surf="hair", open_=.95)
+            c = col * (.86 + .14 * k); s.tube(rows, (lambda v: b(v // 5 / (n - 1))), c, tip, FUR, sides=5, n=n, surf="hair", open_=.95)
         if tie is not None: e = C[-1]; s.tube([tuple(e + T_[-1] * -r) + (r * .75,), tuple(e + T_[-1] * r * .8) + (r * .75,)], bones if not callable(bones) else b(1.), tie, None, SKIN, sides=7, n=3, surf="hair")
         for k in range(5): o = s.rng.normal(size=3) * r * .5; s.lock([tuple(C[-1]) + (r * .4,), tuple(C[-1] + T_[-1] * r * 2.5 + o) + (r * .4,), tuple(C[-1] + T_[-1] * r * 5 + o * 1.6) + (.001,)], bones if not callable(bones) else b(1.), col, tip, sides=4, n=5)
+        for j, i in enumerate(s.solid["hair"][q0:]): i["along"] = np.full(len(i["along"]), .10) if lies else i["along"] * .4 if j < 3 else np.full(len(i["along"]), ln * .4)      # `lies`: sewn down, the wind has no hold of it; tie and tuft go with the end they are on
 
     # ------------------------------------------------------------- the saddle
     def tack(s, at, cloth, leather=OAK, trim=BRASS, metal=IRON, long=1., pattern=None, skirt=.50, point=.12, high=1., pad=None, lift=0., stirrup=True, horn=True, seam=None):
@@ -177,9 +182,10 @@ class Steed(Beast):
                 for j in range(len(ts) - 1):
                     if ts[j] <= t <= ts[j + 1]: u = (t - ts[j]) / (ts[j + 1] - ts[j]); o[ks[j]] = 1 - u + 1e-3; o[ks[j + 1]] = u + 1e-3
                 return o
-            s.strap(Q, w, col, up=[(sg, .25, 0)] * n, bones=lambda v: wt(v // 4))
-            if beads is not None:
-                for i in range(4, n - 4, 3): s.ball(Q[i], w * 1.35, wt(i), beads[(i // 3) % len(beads)], HORN, seg=7, rings=4)
+            if sg < 0: continue
+            pts = [[max(wt(i), key=wt(i).get), *map(float, Q[i] * [1, 1, -1])] for i in (0, 9, 18, 25)]           # drawn by scripts/mounts/mount_reins.gd, so they can reach the rider's hands
+            s.rein = {"pts": pts, "end": list(map(float, Q[-1] * [1, 1, -1])), "color": list(map(float, col)), "width": w * s.size}
+            if beads is not None: s.rein.update(beads=13, bead_a=list(map(float, beads[0])), bead_b=list(map(float, beads[1])))
         s.ringlet(s.pommel + V3(0, -.006, .012), .036, (0, 1, .2), w * .7, "body", col, kind=SKIN)
 
     def bridle(s, col, nose=.375, brow=.06, bit=(.50, -.048, .050), metal=IRON, w=.011, cheek=True, **kw):
@@ -205,7 +211,9 @@ class Steed(Beast):
 
     def finish(s, path, tris, at, legs=None):
         if "wing" in s.solid: s.solid.setdefault("hair", []).extend(s.solid.pop("wing"))       # loose cloth moves like a mane
-        s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}; s.write(path, tris)
+        s.meta = {"steed": True, "seat": [0., float(s.seat[1]), -float(s.seat[2])], "saddle_z": -at, "plan": s.plan, "rump": s.rump, "sprawl": s.plan.get("sprawl", False)}
+        if getattr(s, "rein", None): s.meta["reins"] = s.rein
+        s.write(path, tris)
 
     def measure(s, at):
         """The trunk under the saddle, for the gait and the collision box."""
@@ -442,9 +450,9 @@ def courser():
     antler(s, [(.075, .07, .043, .021), (.02, .16, .070, .019), (-.10, .25, .125, .017), (-.26, .31, .150, .014), (-.42, .40, .125, .010), (-.52, .52, .085, .002)], horn, tip, n=26, kind=HORN); antler(s, [(-.07, .235, .115, .013), (-.10, .33, .150, .010), (-.17, .41, .155, .002)], horn, tip, n=10, kind=HORN)
     ink, sea = V3(.075, .115, .125), V3(.36, .50, .48); band_ = V3(.60, .47, .22); cr = s.crest; ct = np.gradient(cr, axis=0); ct /= np.linalg.norm(ct, axis=1)[:, None]
     for k in range(10):                                                    # ten plaits, hung on the off side
-        t = .06 + .085 * k; i = int(t * 79); a = cr[i]; ln = .20 + .10 * np.sin(np.pi * t); n0 = V3(.80, .25, -.1); b = on_crest(s, t); w = .086 * .86; nw = np.interp(t, [0, 1], [.120, .062])
+        t = .06 + .085 * k; i = int(t * 79); a = cr[i]; ln = .20 + .10 * np.sin(np.pi * t); n0 = V3(.80, .25, -.1); b = s.on_skin(a); w = .086 * .86; nw = np.interp(t, [0, 1], [.120, .062])
         s.plait([tuple(a + V3(.0, .012, 0)), tuple(a + V3(nw * .85, -.012, -.004)), tuple(a + V3(nw * 1.12, -ln * .45, -.012)), tuple(a + V3(nw * 1.16, -ln, .0))], .0150, b, ink, mix(ink, sea, .55), tie=band_, twists=6)
-    P0 = [tuple(cr[i] + V3(0, .016, 0)) for i in range(2, 78, 6)]; s.plait(P0, .021, {"neck": .5, "neck1": .5}, ink, ink * 1.4, twists=13); q = s.solid["hair"]                       # and one that runs the length of the crest
+    P0 = [tuple(cr[i] + V3(0, .016, 0)) for i in range(2, 78, 6)]; s.plait(P0, .021, lambda t: s.on_skin(cr[int(round(2 + 72 * t))]), ink, ink * 1.4, twists=13, lies=True); q = s.solid["hair"]                       # and one that runs the length of the crest
     for part in q[-9:]: part["B"] = [on_crest(s, float(np.clip((p[1] - cr[0][1]) / (cr[-1][1] - cr[0][1]), 0, 1))) for p in part["P"]]
     forelock(s, [ink], [sea], n=9, ln=1.); brush(s, [ink, ink * 1.3], [sea, mix(ink, sea, .6)], n=85, ln=(.34, .36), r=.95, fall=1.1); feather(s, "f*2", (.16, .20, .292), .10, .009, 7, slate, slate * 1.4); feather(s, "h*2", (.16, .21, -.678), .10, .009, 7, slate, slate * 1.4); barbel(s, slate, jl)
     blue, cr_ = V3(.085, .130, .235), V3(.62, .57, .45)
