@@ -76,6 +76,8 @@ var gen
 var _notes: Array = []          # {pos, text, name, fate, id, purse}
 var _card: CanvasLayer
 var _done := false   # every cairn is built (tests wait on this)
+var _gathered := false
+var _later: Array = []          # notes out of sight of the arrival, built in play
 var _card_body: Label
 var _card_sign: Label
 var _card_tw: Tween
@@ -96,18 +98,39 @@ func _run() -> void:
 		if scene.get("ready_to_play") == true:
 			break
 		await get_tree().create_timer(0.2).timeout
+	if not _gathered:
+		build_near()
 	await get_tree().create_timer(4.0).timeout
 	if not is_inside_tree():
 		return
-	gen = scene.get("gen")
-	_gather()
-	for n in _notes:
+	for n in _later:
 		await get_tree().process_frame
 		if not is_inside_tree():
 			return
 		if _ground(n):
 			_build_cairn(n)
 	_done = true
+
+
+## Right after the land is ready, while the loading screen is still settling:
+## the cairns in sight of the arrival go up at once, so none appears in front
+## of you after the curtain lifts. The rest follow a few seconds into play.
+func build_near(reach := 120.0) -> void:
+	if _gathered or not is_inside_tree():
+		return
+	_gathered = true
+	gen = scene.get("gen")
+	_gather()
+	var player = scene.get("player")
+	var eye := Vector2.INF
+	if player is Node3D and player.is_inside_tree():
+		eye = Vector2(player.global_position.x, player.global_position.z)
+	for n in _notes:
+		if eye != Vector2.INF and Vector2(n.pos.x, n.pos.z).distance_to(eye) < reach:
+			if _ground(n):
+				_build_cairn(n)
+		else:
+			_later.append(n)
 
 
 # --- Where notes go ----------------------------------------------------------------

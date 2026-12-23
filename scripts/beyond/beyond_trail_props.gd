@@ -286,6 +286,46 @@ func update_near(here: Vector2) -> void:
 		_queue.append(n[1])
 
 
+## Behind the loading screen: every prop within `reach` of the arrival is
+## built before the land counts as whole, so no signpost or cart appears in
+## front of the player once the curtain is gone.
+func build_close(here: Vector2, reach := 80.0) -> void:
+	var near := []
+	for i in props.size():
+		var d: float = props[i].xz.distance_to(here)
+		if d < reach and not _built.has(i):
+			near.append([d, i])
+	near.sort_custom(func(a, b) -> bool: return a[0] < b[0])
+	for n in near:
+		var i: int = n[1]
+		while _busy and is_inside_tree():   # one at a time: `at` and `turn` are shared
+			await get_tree().process_frame
+		if not is_inside_tree() or _built.has(i):
+			continue
+		var p: Dictionary = props[i]
+		if p.kind == "bones":
+			_build(i, false)
+			await Pace.rest("trail prop: bones")
+			continue
+		rng.seed = int(p.seed)
+		var root := Node3D.new()
+		root.name = "%s_%d" % [String(p.kind).capitalize(), i]
+		at = Vector3(p.xz.x, gen.height_at(p.xz.x, p.xz.y), p.xz.y)
+		turn = Basis(Vector3.UP, p.yaw)
+		root.transform = Transform3D(turn, at)
+		add_child(root)
+		_built[i] = root
+		var biome: int = gen.biome_at(p.xz.x, p.xz.y)
+		var piece = Pieces.plan(gen, root.transform, biome, LOOK[biome], int(p.seed))
+		_busy = true
+		await Pace.on_worker(piece.shape.bind(p), "trail prop: shape", false, get_instance_id())
+		_busy = false
+		if not is_instance_valid(root) or not root.is_inside_tree():
+			return
+		await _stand(root, piece)
+		await Pace.rest("trail prop: near")
+
+
 ## Builds prop i now (also used by tests). Returns its root. In play the shapes
 ## are worked out on another thread, so a cart coming into sight costs no frame.
 func _build(i: int, aside := false) -> Node3D:
