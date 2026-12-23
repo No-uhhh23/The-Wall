@@ -278,18 +278,29 @@ func _commit_crag(mat: Material) -> void:
 		sm.vertex_color_use_as_albedo = true
 		mi.material_override = sm
 	add_child(mi)
+	await Pace.rest("way back: crag mesh")
+	if not is_inside_tree():
+		return
 	var body := StaticBody3D.new()
 	body.name = "CragBody"
-	var cs := CollisionShape3D.new()
+	add_child(body)
 	var faces := PackedVector3Array()
 	faces.resize(_idx.size())
 	for i in _idx.size():
+		if i % 6000 == 0:
+			await Pace.rest("way back: crag faces")
 		faces[i] = _verts[_idx[i]]
-	var shape := ConcavePolygonShape3D.new()
-	shape.set_faces(faces)
-	cs.shape = shape
-	body.add_child(cs)
-	add_child(body)
+	# Added whole, the engine builds all 27,000 triangles in one go (33 ms).
+	var each := 3000 * 3
+	for from in range(0, faces.size(), each):
+		var cs := CollisionShape3D.new()
+		var shape := ConcavePolygonShape3D.new()
+		shape.set_faces(faces.slice(from, from + each))
+		cs.shape = shape
+		body.add_child(cs)
+		await Pace.rest("way back: crag shape")
+		if not is_inside_tree():
+			return
 
 
 static var _ico_cache := {}

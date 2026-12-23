@@ -54,11 +54,13 @@ func setup() -> void:
 		return
 	match String(def.form):
 		"grotto", "vault":
-			_make_seal(String(def.get("seal", "open")))
+			await _make_seal(String(def.get("seal", "open")))
 			await Pace.rest("secret: seal")
 			if not is_inside_tree():
 				return
-			_make_chest(anchors.chest)
+			await _make_chest(anchors.chest)
+			if not is_inside_tree():
+				return
 			await Pace.rest("secret: chest")
 			if not is_inside_tree():
 				return
@@ -68,15 +70,17 @@ func setup() -> void:
 			await Pace.rest("secret: puzzle")
 			if not is_inside_tree():
 				return
-			_make_chest(anchors.casket, true)
+			await _make_chest(anchors.casket, true)
 		"spire", "shelf":
-			_make_chest(anchors.chest)
+			await _make_chest(anchors.chest)
 		"buried":
-			_make_dig()
+			await _make_dig()
 		"crack":
 			_make_crack()
 		"moonstone":
 			_make_moonstone()
+	if not is_inside_tree():
+		return
 	set_process(true)
 
 
@@ -131,7 +135,10 @@ func _make_chest(xf: Transform3D, casket := false) -> void:
 		var sk := ChestModels.pick(clampi(int(def.tier) + 2, 3, 5), String(def.theme), ChestModels.seed_at(xf.origin))
 		if sk == "casket":
 			sk = "reliquary"   # _set_lid swings lids; the casket's slab slides
-		var ci := ChestModels.make(_chest, sk, ChestModels.seed_at(xf.origin))
+		var its := ChestModels.seed_at(xf.origin)
+		var ci := await ChestModels.make_beside(_chest, sk, its) if Pace.active else ChestModels.make(_chest, sk, its)      # one dug up is there at once
+		if ci.is_empty():
+			return
 		_lid = ci.pivot
 		var cshape := CollisionShape3D.new()
 		var cbs := BoxShape3D.new()
@@ -316,7 +323,12 @@ func _make_seal(seal: String) -> void:
 			for k in 12:
 				var out := _rng.randf()
 				heap.append([Vector3(_rng.randf_range(-hw, hw), 0.12, 0.4 + out * 0.9), Vector3.ONE * lerpf(0.34, 0.12, out), BeyondRocks.Cut.SPLIT])
-			SecretShapes.stones(b, heap, _rng, "Rubble")
+			var rubble: Array = []
+			var dice := _rng      # nothing of this place itself on the worker: it may be left meanwhile
+			await Pace.on_worker(func() -> void: rubble.append(SecretShapes.stones_mesh(heap, dice)), "secret: rubble")
+			if not is_inside_tree():
+				return
+			SecretShapes._add(b, rubble[0], SecretShapes.material("wall", ""), "Rubble")
 			var cs := CollisionShape3D.new()
 			var bs := BoxShape3D.new()
 			bs.size = Vector3(hw * 2.0 + 0.4, 3.4, 1.0)
@@ -342,12 +354,18 @@ func _make_seal(seal: String) -> void:
 			var face := func(x: float, y: float) -> Vector3: return Vector3(x, y, 0.262)
 			var dice := SecretShapes.J.dice(hash(String(def.id)) % 9999)
 			for sx: float in [-1.0, 1.0]:
+				await Pace.rest("secret: door")
+				if not is_inside_tree():
+					return
 				SecretShapes.Stones.block(tm, Vector3(sx * w * 0.25, h * 0.5, 0), Vector3(w * 0.5 - 0.02, h, 0.5), SecretShapes.Stones.cut_key(String(th.stone)), Vector3.ZERO, 10, 0.012)
 				var a := sx * 0.09
 				var c := sx * (w * 0.5 - 0.1)
 				SecretShapes.RuinStones.cut(tm, face, [[Vector2(a, 0.15), Vector2(a, h * 0.4), Vector2(a, h - 0.15)], [Vector2(c, 0.15), Vector2(c, h * 0.4), Vector2(c, h - 0.15)],
 					[Vector2(a, 0.16), Vector2((a + c) * 0.5, 0.17), Vector2(c, 0.16)], [Vector2(a, h - 0.16), Vector2((a + c) * 0.5, h - 0.15), Vector2(c, h - 0.16)]], 0.035)
 				for k in (3 if seal == "moon" else 6):
+					await Pace.rest("secret: door")
+					if not is_inside_tree():
+						return
 					SecretShapes.RuinStones.cut(tm, face, SecretShapes.RuinStones.sign_of(dice.randi() % 11, Vector2((a + c) * 0.5, 0.5 + k * 0.62), 0.36), 0.026)
 			_mesh(tm, door, "Slab")
 			var cs := CollisionShape3D.new()
@@ -801,7 +819,9 @@ func _hint_stone(seq: Array) -> void:
 func _make_dig() -> void:
 	var dug: bool = st.get("seal_open", false)
 	var xf: Transform3D = anchors.chest
-	_make_chest(xf)
+	await _make_chest(xf)
+	if _chest_spot == null:
+		return
 	if not dug:
 		_chest.position.y -= 1.3
 		_chest.visible = false

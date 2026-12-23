@@ -329,6 +329,8 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
   In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
   `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
 - Many of one small thing (the Black Orchard's 1,236 apples) go in a MultiMesh per 20 m square, never a node each: 2,493 -> 53 pieces. Headless runs don't keep MultiMesh transforms; check them in a rendered run.
+- **Chests, stashes, hidden places, far gates**: `ChestModels.make_beside` works a chest's shape out on a worker (13-46 ms of it was the top cause of long frames on the PC, Dec 23); `SecretMats.commit_beside` does the same for a place's stone. `Secrets` builds between `Pace.build_in_play/built_in_play`, so it stays sliced after the loading screen stops counting (60 s).
+- **Collision made of triangles** is built by the physics engine the moment its node is added, whichever thread filled it: about 1.2 ms per 1,000 triangles. Add big ones in parts of 3,000 or so (`beyond_arch.gd`, `moonfall.gd`).
 - **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
   a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
