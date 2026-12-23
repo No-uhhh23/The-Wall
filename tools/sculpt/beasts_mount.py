@@ -527,7 +527,7 @@ def drake(d):
         for v in (0, .4, .8, 1.0):
             for u in np.linspace(-1, 1, 11):
                 x_ = u * hw * (1 - .05 * v); p = ctr + dn * (v * .135 - .03 - .035 * u * u + (.018 * r.random() if v == 1. else 0)) + V3(x_, 0, 0); far_ = (P - p) @ out; side_ = np.linalg.norm(P - p - far_[:, None] * out, axis=1); near_ = np.where(mm & (N @ out > .1) & (np.abs(far_) < .22))[0]; d_ = far_[near_[np.argmin(side_[near_])]]
-                G.append(p + out * (d_ + .010 + .022 * v)); C.append(mix(horn, pale, ss(.35, 1., v) * .75 + .10 * r.random()) * (1 - .25 * abs(u)))
+                G.append(p + out * (d_ + .028 + .030 * v)); C.append(mix(horn, pale, ss(.10, .9, v) * .85 + .10 * r.random()) * (1.12 - .22 * abs(u)))
         G = nd.gaussian_filter(A(G).reshape(4, 11, 3), (.6, 1.2, 0), mode="nearest"); s.shell(G, "neck" if t < .40 else "body", horn, HORN, C=np.clip(C, 0, 1), thick=.012)
     # horns: two great ones swept back and out, one with its tip gone; smaller ones down the jaw
     def hn(rows, n=20, tip_=pale, m=True, ridge=.07): s.tube([tuple(H(*q[:3])) + (q[3],) for q in rows], "head", dark(horn, .35), tip_, HORN, sides=9, n=n, ridge=ridge, mirror=m)
