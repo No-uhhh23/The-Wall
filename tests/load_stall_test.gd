@@ -200,6 +200,9 @@ func _run() -> void:
 	if only.call("keep"):   # KEEP_BEYOND=1: several trips with the land kept, a death, a fast travel, a save switch
 		SaveGame.intro_done = true
 		PlayerData.ensure_started()
+		if "--town-frames" in OS.get_cmdline_user_args():
+			RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
+			OS.low_processor_usage_mode_sleep_usec = 0
 		var gates := [&"verdant_gate", &"frostpeak_ledge", &"verdant_gate", &"frostpeak_ledge", &"verdant_gate"].slice(0, int(_opt("trips", "5")))
 		for trip in gates.size():
 			await _hop("keep trip %d to beyond" % (trip + 1), func() -> void: BeyondTravel.enter(self, gates[trip]), "beyond.tscn", 4.0)
@@ -216,6 +219,8 @@ func _run() -> void:
 				await _hop("keep trip %d home" % (trip + 1), func() -> void: BeyondTravel.return_to_outpost(self), "main.tscn", 4.0)
 			print("KEEP home after trip %d: land kept %s" % [trip + 1, is_instance_valid(LoadingScreen._kept_land)])
 			_census("outpost, after trip %d" % (trip + 1))
+			if "--town-frames" in OS.get_cmdline_user_args():   # frame time in town with (or without) the land kept
+				await _frames("outpost, after trip %d" % (trip + 1), 10.0)
 		SaveGame.slot = 1 if SaveGame.slot != 1 else 2   # another save: the kept land must not be used
 		await _hop("keep, another save to beyond", func() -> void: BeyondTravel.enter(self, &"verdant_gate"), "beyond.tscn", 4.0)
 		_census("beyond, another save")
@@ -225,6 +230,22 @@ func _run() -> void:
 		_census("title")
 	print("load_stall_test: ", "PASS" if _bad == 0 else "FAILED (%d loads over %d ms)" % [_bad, _limit])
 	quit(0 if _bad == 0 else 1)
+
+
+func _frames(tag: String, secs: float) -> void:
+	await create_timer(3.0).timeout   # past the curtain fading
+	var ms: Array = []
+	var t := Time.get_ticks_usec()
+	var t0 := t
+	while Time.get_ticks_usec() - t0 < secs * 1e6:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		ms.append((now - t) / 1000.0)
+		t = now
+	ms.sort()
+	var mean: float = ms.reduce(func(a, b): return a + b, 0.0) / maxf(ms.size(), 1)
+	print("KEEP %s: %d frames, mean %.1f ms, 95%% %.1f ms, worst %.1f ms, GPU %.1f ms" % [tag, ms.size(), mean,
+			ms[int(ms.size() * 0.95)], ms[-1], RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())])
 
 
 func _wait_settled() -> void:
@@ -245,6 +266,8 @@ func _census(tag: String) -> void:
 	var mobs := 0
 	for n in get_nodes_in_group("mobs"):
 		mobs += 1
+	print("KEEP %s: video mem %.0f MB (textures %.0f, buffers %.0f)" % [tag, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0])
 	print("KEEP %s: static mem %.0f MB, nodes %d, objects %d, resources %d, chests %d, mobs %d, children %d, doubled %s" % [tag,
 			OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 			Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
