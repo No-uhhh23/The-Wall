@@ -237,7 +237,7 @@ func _assemble() -> void:
 	_light = OmniLight3D.new()
 	_light.light_color = _col("glow", Color(1, 0.8, 0.5))
 	_light.omni_range = 4.5 * rig.size
-	_light.light_energy = 0.6
+	_light.light_energy = 0.2
 	_light.distance_fade_enabled = true
 	_light.distance_fade_begin = 45.0
 	_light.distance_fade_length = 20.0
@@ -290,11 +290,11 @@ func _make_materials() -> void:
 	else:
 		rig._flash_mats.clear()
 	_mats.body = _matter({"paint_strength": 0.24, "paint_scale": 7.0})
-	_mats.metal = _matter({"paint_strength": 0.16, "paint_scale": 11.0, "wear": 0.55, "specular_strength": 0.45,
-		"specular_glossiness": 60.0, "rim_strength": 0.6, "crack_scale": 8.0})
-	_mats.crystal = _matter({"paint_strength": 0.1, "specular_strength": 1.4, "specular_glossiness": 90.0, "rim_strength": 1.0,
-		"rim_sun_bias": 0.2, "rim_color": glow.lightened(0.5), "emission_color": glow, "emission_energy": 0.22,
-		"translucency": 0.5, "translucency_color": glow.lightened(0.4), "crack_scale": 3.5}, 1.4)
+	_mats.metal = _matter({"paint_strength": 0.16, "paint_scale": 11.0, "wear": 0.6, "matter": 1, "specular_strength": 0.65,
+		"rim_strength": 0.35, "crack_scale": 8.0})
+	_mats.crystal = _matter({"paint_strength": 0.1, "matter": 2, "specular_strength": 1.3, "rim_strength": 0.45,
+		"rim_sun_bias": 0.4, "rim_color": glow.lightened(0.6), "emission_color": glow, "emission_energy": 0.035,
+		"translucency": 0.45, "translucency_color": glow.lightened(0.4), "crack_scale": 3.5}, 1.4)
 	var core := ShaderMaterial.new()
 	core.shader = SHADER_CORE
 	core.set_shader_parameter("core_color", glow)
@@ -308,7 +308,7 @@ func _make_materials() -> void:
 	# Wing skin: seen from below against the sky most of the time, so the light
 	# has to come through it.
 	_mats.web = ArtStyle.creature_cloth(Color.WHITE, Color.WHITE, {"trim_width": 0.0, "use_vertex_color": true, "inner_color": Color(0.95, 0.9, 0.9),
-		"flutter": 0.012, "flutter_frequency": 5.0, "darkest": 0.18, "shadow_fill": 0.75, "translucency": 1.1, "translucency_color": Color(1.0, 0.5, 0.28), "paint_strength": 0.2, "paint_scale": 5.0})
+		"flutter": 0.012, "flutter_frequency": 5.0, "darkest": 0.09, "shadow_fill": 0.35, "translucency": 0.8, "translucency_color": Color(1.0, 0.42, 0.16), "paint_strength": 0.2, "paint_scale": 5.0})
 	_set_heat(0.35, 0.0)
 
 
@@ -517,7 +517,7 @@ func _animate(delta: float) -> void:
 		_heat = h
 		_flare = fl
 		_set_heat(h, fl)
-		_light.light_energy = 0.2 + h * 0.4 + fl * 0.8
+		_light.light_energy = 0.08 + h * 0.22 + fl * 0.8
 	# Asleep until a fight starts.
 	_sleep = move_toward(_sleep, 0.0 if (_awake or dead) else 1.0, delta * (0.9 if _awake else 0.5))
 	if not dead:

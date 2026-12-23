@@ -59,18 +59,18 @@ static func _quad_legs(f: RefCounted, s: Dictionary, col: Color, claw: Color, ro
 # split and drop as it heats, and at the end its ribs stand open like a grate.
 static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 	var B: Vector3 = s.B
-	var hide := Color(0.20, 0.105, 0.10)
-	var plate := Color(0.125, 0.115, 0.125)
-	var belly := Color(0.46, 0.24, 0.14)
-	var horn := Color(0.22, 0.19, 0.18)
+	var hide := Color(0.135, 0.092, 0.082)
+	var plate := Color(0.092, 0.086, 0.086)
+	var belly := Color(0.15, 0.075, 0.05)
+	var horn := Color(0.13, 0.108, 0.10)
 	var hot := Color(1, 0.85, 0.6)
 	f.use("body", "glow")
 	f.blob(_v(B, 0, -0.35, -0.1), B * Vector3(0.66, 0.52, 0.72), hot, {"rough": 0.05})
-	# Side plates: the first coat falls at stage 2, the second at 3.
+	# Slag that dries over the ribs between fights: it goes at stage 2 and 3.
 	f.crack = 0.5
-	for layer: Array in [["", 3, -0.15, 0.85, 0.85], ["-2", 3, -0.9, -0.2, 1.1], ["-3", 2, 0.2, 0.6, 1.3]]:
+	for layer: Array in [["-2", 3, -0.75, -0.15, 1.05], ["-3", 2, 0.25, 0.55, 1.25]]:
 		f.use("body", "body", layer[0])
-		P.scales(f, Vector3(0, 0, 0.02), B * Vector3(1.04, 1.04, 1.02), layer[1], 6, layer[4], Vector2(B.x * 0.3, B.z * 0.26), plate, {"from": layer[2], "to": layer[3], "ridge": 0.3})
+		P.scales(f, Vector3(0, 0, 0.02), B * Vector3(1.0, 1.0, 1.0), layer[1], 7, layer[4], Vector2(B.x * 0.24, B.z * 0.20), plate, {"from": layer[2], "to": layer[3], "ridge": 0.3})
 	f.crack = 0.0
 	# Grate of ribs behind the shoulder.
 	f.use("body", "body", "+3")
@@ -91,7 +91,7 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 		f.crack = 0.0
 		f.spike(elbow, Vector3(sx * 0.2, 0.5, -1), 0.035, 0.22, horn, {"bend": Vector3(0, -0.05, 0)})
 		f.use("wing_" + e[1], "web")
-		_web(f, [Vector3(0, 0, 0), elbow], [Vector3(0, -0.03, B.z * 0.75), Vector3(elbow.x * 0.95, -0.08, span * 0.46)], 12, hide.lightened(0.2), belly.lightened(0.12))
+		_web(f, [Vector3(0, 0, 0), elbow], [Vector3(0, -0.03, B.z * 0.75), Vector3(elbow.x * 0.95, -0.08, span * 0.46)], 12, hide.darkened(0.1), belly)
 		var key: String = "wing_" + e[1] + "_tip"
 		var fingers := []
 		for k in 4:
@@ -103,9 +103,9 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 			f.spike(fingers[k], fingers[k], 0.014, 0.1, horn, {"sides": 4})
 			f.use(key, "web")
 			if k > 0:
-				_web(f, [Vector3.ZERO, fingers[k - 1]], [Vector3.ZERO, fingers[k]], 12, hide.lightened(0.2), belly.lightened(0.12))
+				_web(f, [Vector3.ZERO, fingers[k - 1]], [Vector3.ZERO, fingers[k]], 12, hide.darkened(0.1), belly)
 		f.use(key, "web")
-		_web(f, [Vector3.ZERO, fingers[3]], [Vector3.ZERO, Vector3(sx * -span * 0.03, -0.1, span * 0.42)], 12, hide.lightened(0.2), belly.lightened(0.12))
+		_web(f, [Vector3.ZERO, fingers[3]], [Vector3.ZERO, Vector3(sx * -span * 0.03, -0.1, span * 0.42)], 12, hide.darkened(0.1), belly)
 
 
 ## Wing skin between two bones, with a scalloped burnt hem.
@@ -143,57 +143,51 @@ static func _web(f: RefCounted, a: Array, b: Array, n: int, c0: Color, c1: Color
 static func _old_gnasher(f: RefCounted, s: Dictionary) -> void:
 	var B: Vector3 = s.B
 	var hide := Color(0.27, 0.195, 0.16)
-	var bristle := Color(0.13, 0.095, 0.085)
-	var iron := Color(0.33, 0.33, 0.35)
-	var rust := Color(0.45, 0.25, 0.14)
+	var bristle := Color(0.09, 0.07, 0.062)
+	var iron := Color(0.20, 0.195, 0.19)
+	var rust := Color(0.20, 0.125, 0.085)
 	var ivory := Color(0.86, 0.79, 0.62)
-	var wood := Color(0.40, 0.28, 0.17)
-	# Plates of dead knights, hammered into the hide.
-	for q: Array in [["-2", 0.95, 0.35, -0.55, 0.95, 0.15], ["", -0.95, 0.4, -0.5, 0.9, -0.2], ["-2", -0.95, 0.1, 0.25, 0.8, 0.25], ["-3", 0.95, 0.15, 0.3, 0.85, -0.1], ["-3", 0.5, 0.9, 0.1, 0.7, 0.4]]:
+	var wood := Color(0.23, 0.17, 0.115)
+	# Two plates of dead knights are still in him, crushed out of any shape.
+	for q: Array in [["-2", 0.86, 0.62, -0.42, 0.62, 0.35], ["-3", -0.90, 0.50, 0.32, 0.55, -0.5]]:
 		f.use("body", "metal", q[0])
-		var n := Vector3(q[1], q[2], 0.0).normalized()
-		var fat := 1.22 if q[3] < -0.2 else 1.05
-		f.plate(Transform3D(f.face(n) * Basis(Vector3.BACK, q[5]), Vector3(n.x * B.x * fat, n.y * B.y * fat + B.y * 0.4, q[3] * B.z)), B.z * 0.36 * q[4], B.y * 0.95 * q[4], 0.07, iron, {"cols": 6, "rows": 5, "nick": 0.45, "trim": rust, "rivets": 4, "ridge": 0.02, "thick": 0.022})
-	# Spears, arrows, and one good sword.
-	for q: Array in [[0.5, 0.95, -0.25, 0.5, 1.0, 0.5, 0.95], [-0.6, 0.85, 0.05, -0.7, 0.9, 0.55, 0.8], [-0.3, 1.0, 0.45, -0.25, 1.0, 0.9, 0.7], [0.75, 0.55, 0.35, 1.0, 0.6, 0.6, 0.6]]:
+		var n := Vector3(q[1], q[2], 0.1).normalized()
+		f.plate(Transform3D(f.face(n) * Basis(Vector3.BACK, q[5]), Vector3(n.x * B.x * 1.12, n.y * B.y * 1.12 + B.y * 0.25, q[3] * B.z)), B.z * 0.34 * q[4], B.y * 0.95 * q[4], 0.05, iron, {"cols": 7, "rows": 6, "nick": 1.0, "ridge": 0.02, "thick": 0.022, "taper": 0.7, "rivets": 3, "trim": iron.darkened(0.3)})
+	# Whaling harpoons, because spears had not been enough. Some still trail rope.
+	var spots := [[0.55, 0.92, -0.22, 0.45, 1.0, 0.55, 0.92, 1], [-0.62, 0.85, 0.08, -0.60, 0.9, 0.60, 0.74, 1], [-0.25, 1.0, 0.50, -0.20, 1.0, 0.95, 0.56, 0], [0.82, 0.50, 0.42, 1.0, 0.62, 0.7, 0.60, 1], [-0.88, 0.45, -0.30, -1.0, 0.75, 0.25, 0.42, 0]]
+	for k in spots.size():
+		var q: Array = spots[k]
 		var at := _v(B, q[0], q[1], q[2])
 		var d := Vector3(q[3], q[4], q[5]).normalized()
+		var ln: float = q[6]
 		f.use("body")
-		f.tube([at - d * 0.05, at + d * float(q[6]) * 0.5, at + d * float(q[6])], [0.017, 0.016, 0.015], wood, {"sides": 6, "smooth": 1})
-		f.spike(at + d * float(q[6]), d + Vector3(0.2, 0, 0.1), 0.015, 0.05, wood.lightened(0.25), {"sides": 4})
-		f.use("body", "metal", "~")
-		f.ring(Transform3D(f.aim(d), at + d * 0.1), 0.02, 0.006, rust, {"seg": 8, "sides": 4})
-	f.use("body", "cloth")
-	f.cloth(Transform3D(Basis.IDENTITY, _v(B, 0.5, 0.95, -0.25) + Vector3(0.5, 1.0, 0.5).normalized() * 0.82), 0.08, 0.07, 0.34, 3, Color(0.52, 0.12, 0.10), {"rows": 5, "ragged": 0.5})
-	f.use("body", "body", "~")
-	for k in 9:
-		var a: float = f.rng.randf_range(-1.2, 1.2)
-		var z: float = f.rng.randf_range(-0.3, 0.8)
-		var at := _v(B, sin(a), cos(a), z)
-		var d := Vector3(sin(a), cos(a), f.rng.randf_range(0.2, 1.0)).normalized()
-		f.tube([at, at + d * 0.24], [0.007, 0.006], wood, {"sides": 4, "smooth": 1})
-		for j in 3:
-			var b: Basis = f.aim(d) * Basis(Vector3.UP, TAU * j / 3.0)
-			f.tri(at + d * 0.16, at + d * 0.24 + b.x * 0.03, at + d * 0.26, Color(0.85, 0.82, 0.75))
-			f.tri(at + d * 0.16, at + d * 0.26, at + d * 0.24 + b.x * 0.03, Color(0.85, 0.82, 0.75))
+		var sag := Vector3(0.012 * (k - 2), -0.02, 0.01)
+		f.tube([at + d * 0.12, at + d * ln * 0.55 + sag, at + d * ln], [0.019, 0.018, 0.015], wood.lightened(0.04 * (k % 3)), {"sides": 7, "smooth": 3, "rough": 0.08})
+		for j in 3:          # the splintered end
+			f.spike(at + d * ln * 0.99, d + Vector3(0.25 * (j - 1), 0.1 * j, 0.2 * (j % 2)), 0.008, 0.05 + 0.02 * j, wood.lightened(0.18), {"sides": 4})
+		f.use("body", "metal")
+		f.tube([at - d * 0.06, at + d * 0.10, at + d * 0.20], [0.013, 0.014, 0.024], iron, {"sides": 6, "smooth": 1})
+		if q[7] == 1:
+			var key := "rope%d" % k
+			f.use("body", "body", "~")
+			for j in 4:
+				f.ring(Transform3D(f.aim(d), at + d * (0.21 + 0.014 * j)), 0.022, 0.007, Color(0.34, 0.27, 0.17), {"seg": 8, "sides": 4})
+			f.pivot(key, "body", at + d * 0.24, Vector3.ZERO, "swing", {"stiff": 18.0, "gain": 0.06, "damp": 1.6})
+			f.use(key)
+			var out := Vector3(signf(q[0]) * 0.10, 0, 0.03)
+			f.tube([Vector3.ZERO, Vector3(0, -0.10, 0) + out, Vector3(0, -0.34, 0.02) + out * 1.6, Vector3(0, -0.58 - 0.06 * k, 0.05) + out * 1.4], [0.011, 0.011, 0.011, 0.006], Color(0.34, 0.27, 0.17), {"sides": 5, "smooth": 7, "ridge": 0.22})
+	# One good sword, up to the hilt.
 	f.use("body", "metal")
 	f.push(Transform3D(f.aim(Vector3(-0.5, 1, 0.1)), _v(B, -0.45, 1.15, -0.45)))
-	f.blade(Transform3D.IDENTITY, [[-0.05, -0.035, 0.035], [0.32, -0.04, 0.04]], 0.016, iron.lightened(0.2), iron.lightened(0.4))
-	f.slab(Transform3D.IDENTITY.translated(Vector3(0, 0.33, 0)), Vector3(0.2, 0.03, 0.035), rust, 0.2)
-	f.tube([Vector3(0, 0.33, 0), Vector3(0, 0.48, 0)], [0.014, 0.014], bristle, {"sides": 6, "ridge": 0.2, "smooth": 5})
-	f.blob(Vector3(0, 0.5, 0), Vector3.ONE * 0.026, rust, {"seg": 7, "rings": 5})
+	f.blade(Transform3D.IDENTITY, [[-0.05, -0.032, 0.032], [0.20, -0.036, 0.036]], 0.016, iron.lightened(0.15), iron.lightened(0.35))
+	for sd: float in [-1.0, 1.0]:
+		f.tube([Vector3(0, 0.21, 0), Vector3(sd * 0.06, 0.215, 0), Vector3(sd * 0.105, 0.18, 0)], [0.018, 0.014, 0.009], rust.lightened(0.12), {"sides": 6})
+	f.tube([Vector3(0, 0.21, 0), Vector3(0, 0.35, 0)], [0.014, 0.013], bristle, {"sides": 6, "ridge": 0.18, "smooth": 7})
+	f.blob(Vector3(0, 0.365, 0), Vector3(0.026, 0.022, 0.02), rust.lightened(0.12), {"seg": 8, "rings": 5})
 	f.pop()
-	# Neck: collar and the chain he broke.
+	# The chain he was once held by. He took it with him when he left.
 	var H: Vector3 = s.H
-	f.use("neck", "metal")
-	f.ring(Transform3D(Basis(Vector3.RIGHT, PI * 0.5 - 0.4), Vector3(0, 0.0, 0.0)), H.x * 1.42, 0.035, iron, {"seg": 20, "flatten": Vector2(0.7, 1.8)})
-	for k in 10:
-		var a := TAU * k / 10.0
-		f.spike(Basis(Vector3.RIGHT, -0.4) * Vector3(cos(a) * H.x * 1.42, sin(a) * H.x * 1.42, 0), Basis(Vector3.RIGHT, -0.4) * Vector3(cos(a), sin(a), 0), 0.03, 0.13, iron.lightened(0.05))
-	P.pendant(f, "leash", "neck", Vector3(H.x * 0.8, -H.x * 1.0, 0), 0.5, 0.035, rust, func() -> void: pass)
-	# A war helm's visor rusted to the brow; knocked off at stage 2.
-	f.use("head", "metal", "-2")
-	f.plate(Transform3D(f.face(Vector3(0, 0.8, -1)), Vector3(0, H.y * 1.22, -H.z * 0.02)), H.x * 0.70, H.z * 0.95, 0.09, iron, {"cols": 6, "rows": 5, "taper": 0.55, "point": 0.05, "trim": rust, "rivets": 4, "ridge": 0.035, "nick": 0.3})
+	P.pendant(f, "leash", "neck", Vector3(H.x * 0.75, -H.x * 1.05, 0), 0.62, 0.042, iron.lightened(0.04), func() -> void: pass)
 	f.use("body", "metal", "+3")
 	for k in 11:
 		var z := -0.8 + k * 0.15
@@ -226,12 +220,9 @@ static func _worm_parts(s: Dictionary) -> Array:
 static func _sandmaw(f: RefCounted, s: Dictionary) -> void:
 	var r: float = s.r
 	var sp: float = s.sp
-	var hide := Color(0.50, 0.32, 0.19)
-	var belly := Color(0.74, 0.58, 0.38)
-	var chitin := Color(0.29, 0.165, 0.115)
-	var sandstone := Color(0.76, 0.64, 0.46)
-	var gum := Color(0.55, 0.16, 0.15)
-	var tooth := Color(0.92, 0.85, 0.68)
+	var chitin := Color(0.19, 0.12, 0.088)
+	var gum := Color(0.30, 0.10, 0.09)
+	var tooth := Color(0.74, 0.66, 0.50)
 	for q: Array in _worm_parts(s):
 		var rr: float = q[1]
 		var i: int = q[2]
@@ -251,21 +242,6 @@ static func _sandmaw(f: RefCounted, s: Dictionary) -> void:
 				f.plate(Transform3D(f.face(n, Vector3(0, 0, -1)), Vector3(sin(a) * rr * 1.02, cos(a) * rr * 0.97, -sp * 0.42)), rr * 0.33, sp * 0.62, rr * 0.1, chitin.lightened(0.05 * (k % 2)), {"cols": 3, "rows": 3, "taper": 0.82, "point": sp * 0.16, "ridge": rr * 0.07, "thick": rr * 0.05})
 			f.crack = 0.0
 			f.use(q[0])
-		# The swallowed city.
-		if i in [1, 3, 5, 7]:
-			var sx := -1.0 if i % 4 == 1 else 1.0
-			f.push(Transform3D(Basis(Vector3.BACK, -sx * (0.5 + 0.1 * i)) * Basis(Vector3.RIGHT, 0.35), Vector3(sx * rr * 0.45, rr * 0.75, sp * 0.1)))
-			if i != 5:
-				f.tube([Vector3(0, -0.05, 0), Vector3(0, rr * 1.7, 0)], [rr * 0.24, rr * 0.2], sandstone, {"sides": 10, "smooth": 6, "ridge": 0.07})
-				f.slab(Transform3D.IDENTITY.translated(Vector3(0, rr * 1.75, 0)), Vector3(0.62, 0.2, 0.62) * rr, sandstone.lightened(0.06), 0.2, 0.1)
-				f.slab(Transform3D(Basis(Vector3.BACK, 0.3), Vector3(rr * 0.05, rr * 1.95, 0)), Vector3(0.45, 0.22, 0.4) * rr, sandstone.darkened(0.08), 0.3, 0.4)
-			else:
-				# The colossus' hand.
-				f.blob(Vector3(0, rr * 0.5, 0), Vector3(0.4, 0.55, 0.22) * rr, sandstone, {"rough": 0.04})
-				for k in 4:
-					f.tube([Vector3((k - 1.5) * rr * 0.2, rr * 0.9, 0), Vector3((k - 1.5) * rr * 0.25, rr * 1.35, -0.02), Vector3((k - 1.5) * rr * 0.24, rr * (1.6 - 0.1 * absf(k - 1.5)), -rr * 0.2)], [rr * 0.1, rr * 0.09, rr * 0.075], sandstone, {"sides": 6})
-				f.tube([Vector3(-rr * 0.35, rr * 0.5, 0), Vector3(-rr * 0.62, rr * 0.85, -0.02)], [rr * 0.1, rr * 0.08], sandstone, {"sides": 6, "smooth": 1})
-			f.pop()
 		f.pop()
 	# The petals round the mouth.
 	for k in 6:
@@ -304,89 +280,47 @@ static func _sandmaw(f: RefCounted, s: Dictionary) -> void:
 static func _rimecoil(f: RefCounted, s: Dictionary) -> void:
 	var r: float = s.r
 	var sp: float = s.sp
-	var hide := Color(0.30, 0.43, 0.58)
-	var belly := Color(0.78, 0.87, 0.94)
-	var ice := Color(0.60, 0.82, 0.96)
-	var deep := Color(0.17, 0.27, 0.42)
+	var ice := Color(0.44, 0.57, 0.64)
 	for q: Array in _worm_parts(s):
 		var rr: float = q[1]
 		var i: int = q[2]
-		f.use(q[0])
-		f.crack = 0.5
-		f.tube([Vector3(0, 0, sp * 0.8), Vector3(0, 0, sp * 0.3), Vector3(0, 0, -sp * 0.2), Vector3(0, 0, -sp * 0.65)], [rr * 0.78, rr * 0.95, rr * 0.98, rr * 0.82], hide, {"sides": 13, "smooth": 2, "rough": 0.025, "flatten": Vector2(0.92, 1.0)})
-		f.crack = 0.0
-		for k in 3:
-			f.tube([Vector3(-rr * 0.55, -rr * 0.72, sp * (0.3 - 0.3 * k)), Vector3(0, -rr * 1.0, sp * (0.34 - 0.3 * k)), Vector3(rr * 0.55, -rr * 0.72, sp * (0.3 - 0.3 * k))], [rr * 0.08, rr * 0.15, rr * 0.08], belly, {"sides": 6, "smooth": 3})
-		# Fish-scale rows.
-		for j in 2:
-			for k in 6:
-				var a := (k - 2.5 + 0.5 * j) * 0.52
-				f.plate(Transform3D(f.face(Vector3(sin(a), cos(a), -0.2), Vector3(0, 0, -1)), Vector3(sin(a) * rr * 0.93, cos(a) * rr, sp * (-0.45 + 0.42 * j))), rr * 0.27, sp * 0.4, rr * 0.06, deep.lerp(hide, 0.5 * (k % 2)), {"cols": 2, "rows": 2, "point": sp * 0.12, "taper": 0.85, "ridge": rr * 0.04, "thick": rr * 0.03})
-		# Frozen spray: a crest swept back, icicles below the flank.
+		# Frozen spray along the back: the wave broke to the left there, to the right
+		# here, and between two crests there is only a little rime.
+		var crest := 0.45 + 0.55 * maxf(sin(i * 1.25 + 0.4), -0.35)
+		var side := sin(i * 0.8) * 0.5
 		f.use(q[0], "crystal", "-2" if i % 3 == 0 else "")
-		for k in 3:
-			f.crystal(Vector3((k - 1) * rr * 0.28, rr * 0.82, sp * 0.1 * (k - 1)), Vector3((k - 1) * 0.45, 1, 0.85), rr * 0.15, rr * (1.5 if k == 1 else 0.95) * (1.0 + 0.25 * sin(i * 1.7)), ice, {"sides": 5})
+		for k in 7:
+			var u: float = (k - 3) / 3.0
+			var h: float = rr * (0.45 + 1.55 * crest * (1.0 - absf(u) * 0.55)) * f.rng.randf_range(0.7, 1.15)
+			f.crystal(Vector3(u * rr * 0.42, rr * (0.86 - 0.18 * u * u), sp * f.rng.randf_range(-0.38, 0.38)), Vector3(u * 0.55 + side, 1.0, 1.15), rr * f.rng.randf_range(0.08, 0.15), h, ice.darkened(0.16 * f.rng.randf()), {"sides": 5})
+		# Icicles under the flanks, in runs like the edge of a roof.
 		f.use(q[0], "crystal")
 		for e: Array in P.SIDES:
-			for k in 3:
-				f.crystal(Vector3(e[0] * rr * 0.82, -rr * 0.22, sp * (-0.35 + 0.32 * k)), Vector3(e[0] * 0.35, -1, 0.25), rr * 0.085, rr * f.rng.randf_range(0.4, 0.85), ice.lightened(0.15), {"sides": 4})
-		# Side fins every other ring.
-		if i % 2 == 0 and i < 9:
-			f.use(q[0], "cloth")
-			for e: Array in P.SIDES:
-				f.cloth(Transform3D(f.face(Vector3(e[0] * 0.3, 1, 0), Vector3(-e[0], 0.3, -0.35)), Vector3(e[0] * rr * 0.85, rr * 0.15, 0)), sp * 0.38, sp * 0.5, rr * 1.7, 5, Color(0.45, 0.66, 0.86), {"rows": 5, "curve": 0.0, "flare": -rr * 0.3, "ragged": 0.35})
+			for k in 6:
+				var run := 0.35 + 0.65 * absf(sin(i * 2.1 + k * 0.7 + e[0]))
+				f.crystal(Vector3(e[0] * rr * 0.86, -rr * 0.20, sp * (-0.45 + 0.17 * k)), Vector3(e[0] * 0.12, -1, 0.10), rr * 0.055, rr * 0.80 * run, ice.lightened(0.15), {"sides": 4})
 	var last := "b%d" % (int(s.n) - 5)
 	f.use(last, "crystal")
-	for k in 7:
-		var u := (k - 3) / 3.0
-		f.crystal(Vector3(0, 0, sp * 0.35), Vector3(u * 0.9, 0.15, 1.2 - absf(u) * 0.4), r * 0.1, sp * (1.5 - 0.6 * absf(u)), ice)
-	# Head: a long dragon skull under clear ice.
-	f.use("head")
-	f.crack = 0.4
-	f.tube([Vector3(0, 0, sp * 0.45), Vector3(0, r * 0.15, 0), Vector3(0, r * 0.1, -r * 0.9), Vector3(0, -r * 0.08, -r * 1.9), Vector3(0, -r * 0.18, -r * 2.5)], [r * 0.8, r * 1.02, r * 0.85, r * 0.52, r * 0.3], hide, {"sides": 13, "smooth": 4, "rough": 0.03, "flatten": Vector2(1, 0.74)})
-	f.crack = 0.0
-	for e: Array in P.SIDES:
-		var sx: float = e[0]
-		f.tube([Vector3(sx * r * 0.28, r * 0.35, -r * 1.9), Vector3(sx * r * 0.65, r * 0.66, -r * 1.05), Vector3(sx * r * 0.85, r * 0.5, -r * 0.2)], [r * 0.09, r * 0.17, r * 0.1], deep, {"sides": 6})
-		f.blob(Vector3(sx * r * 0.16, r * 0.1, -r * 2.42), Vector3(0.09, 0.07, 0.1) * r, deep.darkened(0.3), {"seg": 7, "rings": 4})
-		for k in 8:
-			f.spike(Vector3(sx * r * (0.72 - k * 0.06), -r * 0.28, -r * (0.75 + k * 0.23)), Vector3(sx * 0.12, -1, 0.05), r * 0.06, r * (0.26 + 0.2 * float(k % 3 == 2) + 0.12 * float(k == 7)), belly, {"sides": 5})
-		# Catfish whiskers of frozen water.
-		f.tube([Vector3(sx * r * 0.35, -r * 0.1, -r * 2.2), Vector3(sx * r * 1.3, r * 0.1, -r * 2.5), Vector3(sx * r * 2.1, -r * 0.25, -r * 1.9), Vector3(sx * r * 2.6, 0, -r * 0.9)], [r * 0.08, r * 0.06, r * 0.04, 0.0], ice.darkened(0.15), {"sides": 6, "smooth": 5})
+	for k in 9:
+		var u := (k - 4) / 4.0
+		f.crystal(Vector3(0, 0, sp * 0.35), Vector3(u * 0.9, 0.15 + 0.1 * (k % 2), 1.2 - absf(u) * 0.4), r * 0.085, sp * (1.5 - 0.7 * absf(u)) * (1.0 if k % 2 else 0.8), ice)
+	# Antlers of rime: branched like frost on a window, one side longer.
 	f.use("head", "crystal")
 	for e: Array in P.SIDES:
 		var sx: float = e[0]
-		f.horn(Vector3(sx * r * 0.5, r * 0.75, -r * 0.1), Vector3(sx * 0.7, 0.9, 0.7), r * 3.2, r * 0.17, Vector3(1, 0, sx * 0.4), -0.6, ice.darkened(0.1), {"tip": Color(0.96, 1, 1), "ridge": 0.12})
-		for k in 5:
-			var v := 0.5 + 0.45 * k
-			f.branch(Vector3(sx * r * (0.5 + v * 0.5), r * (0.75 + v * 0.62), r * (-0.1 + v * 0.55)), Vector3(sx * (1.0 if k % 2 else 0.1), 1.0, -0.7 if k % 2 else 0.1), r * (1.05 - 0.1 * k), r * 0.085, ice, 1, {"lift": 0.1, "tip": Color(0.95, 1, 1), "rough": 0.0})
+		var ln := 3.3 if sx < 0 else 2.6
+		f.horn(Vector3(sx * r * 0.44, r * 0.80, -r * 0.05), Vector3(sx * 0.55, 0.8, 0.95), r * ln, r * 0.15, Vector3(1, 0, sx * 0.4), -0.75, ice.darkened(0.25), {"steps": 9, "tip": Color(0.72, 0.80, 0.84), "ridge": 0.08})
+		for k in (6 if sx < 0 else 4):
+			var v := 0.45 + 0.42 * k
+			f.branch(Vector3(sx * r * (0.46 + v * 0.42), r * (0.82 + v * 0.58), r * (-0.05 + v * 0.66)), Vector3(sx * (0.9 if k % 2 else 0.05), 1.0, -0.8 if k % 2 else 0.0), r * (0.95 - 0.09 * k), r * 0.065, ice.darkened(0.08), 1, {"lift": 0.1, "tip": Color(0.72, 0.80, 0.84), "rough": 0.0})
 		# Beard of icicles at the cheek.
-		for k in 5:
-			f.crystal(Vector3(sx * r * (0.9 - 0.06 * k), -r * 0.1, r * (0.2 - 0.25 * k)), Vector3(sx * 0.5, -0.6, 0.9), r * 0.11, r * (1.35 - 0.15 * k), ice, {"sides": 5})
-	f.crystal(Vector3(0, r * 0.3, -r * 2.0), Vector3(0, 1, 0.5), r * 0.12, r * 0.6, ice)
-	f.use("head", "eye")
-	for e: Array in P.SIDES:
-		f.blob(Vector3(e[0] * r * 0.72, r * 0.36, -r * 1.0), Vector3(0.1, 0.1, 0.17) * r, Color.WHITE, {"seg": 8, "rings": 5})
-	f.use("jaw")
-	f.tube([Vector3(0, 0, r * 0.2), Vector3(0, -r * 0.12, -r * 1.0), Vector3(0, 0.0, -r * 2.2)], [r * 0.7, r * 0.55, r * 0.26], deep, {"sides": 10, "smooth": 4, "flatten": Vector2(1, 0.42)})
-	for e: Array in P.SIDES:
-		for k in 7:
-			f.spike(Vector3(e[0] * r * (0.56 - k * 0.05), r * 0.08, -r * (0.7 + k * 0.23)), Vector3(e[0] * 0.15, 1, 0), r * 0.055, r * (0.24 + 0.16 * float(k % 2)), belly, {"sides": 5})
-	f.use("jaw", "crystal")
-	for k in 9:
-		f.crystal(Vector3(((k % 3) - 1) * r * 0.22, -r * 0.2, -r * (0.5 + 0.19 * k)), Vector3(((k % 3) - 1) * 0.2, -1, 0.35), r * 0.09, r * (1.15 - 0.07 * k), ice.lightened(0.1), {"sides": 4})
-	f.use("jaw", "glow")
-	f.blob(Vector3(0, r * 0.06, -r * 0.9), Vector3(0.36, 0.05, 0.8) * r, Color(0.8, 0.97, 1), {"seg": 9, "rings": 5})
-	# Frill: two fans of ice blades. At stage 3 a third opens above.
-	for e: Array in P.SIDES:
-		f.use("frill_" + e[1], "crystal")
-		for k in 7:
-			var a := -0.9 + k * 0.36
-			f.crystal(Vector3.ZERO, Vector3(e[0] * cos(a), sin(a), 0.45), r * 0.11, r * (2.1 if k % 2 == 0 else 1.5), ice)
-		f.use("frill_" + e[1], "cloth")
 		for k in 6:
-			var a := -0.72 + k * 0.36
-			f.cloth(Transform3D(f.face(Vector3(0, 0, -1), Vector3(-e[0] * cos(a), -sin(a), -0.4)), Vector3.ZERO), r * 0.1, r * 0.42, r * 1.5, 1, Color(0.40, 0.60, 0.84), {"rows": 4, "curve": 0.0, "flare": 0.0, "ragged": 0.2})
+			f.crystal(Vector3(sx * r * (0.86 - 0.07 * k), -r * 0.35, r * (0.25 - 0.28 * k)), Vector3(sx * 0.18, -1.0, 0.55), r * 0.075, r * (1.3 - 0.15 * k) * f.rng.randf_range(0.7, 1.1), ice, {"sides": 5})
+	f.use("jaw", "crystal")
+	for k in 11:
+		f.crystal(Vector3(((k % 3) - 1) * r * 0.20, -r * 0.22, -r * (0.35 + 0.17 * k)), Vector3(((k % 3) - 1) * 0.12, -1, 0.25), r * 0.065, r * (1.25 - 0.085 * k) * f.rng.randf_range(0.6, 1.1), ice.lightened(0.1), {"sides": 4})
+	f.use("jaw", "glow")
+	f.blob(Vector3(0, -r * 0.10, -r * 0.7), Vector3(0.28, 0.04, 0.7) * r, Color(0.8, 0.97, 1), {"seg": 9, "rings": 5})
 	f.use("head", "crystal", "+3")
 	for k in 11:
 		var a := (k - 5) * 0.26
@@ -400,34 +334,12 @@ static func _bog_mother(f: RefCounted, R: float) -> void:
 	var mud := Color(0.17, 0.20, 0.115)
 	var slime := Color(0.33, 0.41, 0.17)
 	var stone := Color(0.42, 0.45, 0.38)
-	var dead := Color(0.50, 0.55, 0.42)
-	var lily := Color(0.24, 0.42, 0.18)
+	var dead := Color(0.36, 0.375, 0.30)
+	var lily := Color(0.135, 0.19, 0.085)
 	var wood := Color(0.24, 0.17, 0.11)
 	var pale := Color(0.80, 0.82, 0.62)
-	# The sunken shrine on her back: steps, four pillars, a broken roof, a bell.
-	f.push(Transform3D(Basis(Vector3.BACK, -0.14) * Basis(Vector3.RIGHT, 0.2), _v(E, 0.1, 0.86, 0.28)))
-	f.use("body")
-	for k in 3:
-		f.slab(Transform3D.IDENTITY.translated(Vector3(0, -0.02 + k * 0.055, 0)), Vector3(0.82 - k * 0.12, 0.07, 0.72 - k * 0.12), stone.darkened(0.12 - k * 0.03), 0.2, 0.15)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			var broken := sx > 0 and sz < 0
-			var h := 0.28 if broken else 0.58
-			f.tube([Vector3(sx * 0.21, 0.13, sz * 0.17), Vector3(sx * 0.21, 0.13 + h, sz * 0.17)], [0.05, 0.042], stone, {"sides": 9, "smooth": 6, "ridge": 0.06})
-			if not broken:
-				f.slab(Transform3D.IDENTITY.translated(Vector3(sx * 0.21, 0.72, sz * 0.17)), Vector3(0.14, 0.04, 0.14), stone.lightened(0.05), 0.2)
-	f.slab(Transform3D.IDENTITY.translated(Vector3(-0.02, 0.77, 0.02)), Vector3(0.64, 0.06, 0.52), stone, 0.2, 0.2)
-	for e: Array in P.SIDES:
-		f.slab(Transform3D(Basis(Vector3.BACK, -e[0] * 0.62), Vector3(e[0] * 0.17 - 0.02, 0.9, 0.02)), Vector3(0.46, 0.05, 0.6), wood.lightened(0.05), 0.2, 0.2)
-		for k in 5:
-			f.slab(Transform3D(Basis(Vector3.BACK, -e[0] * 0.62), Vector3(e[0] * 0.18 - 0.02, 0.935, -0.22 + k * 0.12)), Vector3(0.48, 0.025, 0.09), Color(0.30, 0.36, 0.20).darkened(0.12 * (k % 2)), 0.3, 0.3)
-	f.spike(Vector3(-0.02, 1.02, -0.26), Vector3(0, 1, -0.5), 0.03, 0.2, wood, {"bend": Vector3(0, 0.05, 0.05)})
-	f.spike(Vector3(-0.02, 1.02, 0.3), Vector3(0, 1, 0.5), 0.03, 0.2, wood, {"bend": Vector3(0, 0.05, -0.05)})
-	for k in 9:
-		f.tube([Vector3(-0.32 + k * 0.08, 0.74, -0.25), Vector3(-0.32 + k * 0.08, 0.58, -0.27), Vector3(-0.3 + k * 0.08, 0.46 - 0.1 * (k % 3), -0.25)], [0.012, 0.011, 0.0], lily, {"sides": 4})
-	f.pop()
-	var bell_at := _v(E, 0.1, 0.86, 0.28) + Basis(Vector3.BACK, -0.14) * Basis(Vector3.RIGHT, 0.2) * Vector3(0, 0.74, 0)
-	var bronze := Color(0.30, 0.40, 0.30)
+	var bell_at := _v(E, 0.1, 0.86, 0.28) + Vector3(-0.03, 0.74, 0.14)
+	var bronze := Color(0.21, 0.215, 0.16)
 	P.pendant(f, "bell", "body", bell_at, 0.1, 0.03, bronze, func() -> void:
 		f.tube([Vector3(0, 0, 0), Vector3(0, -0.04, 0), Vector3(0, -0.15, 0), Vector3(0, -0.22, 0)], [0.03, 0.075, 0.095, 0.13], bronze, {"sides": 12, "smooth": 3, "ridge": 0.03})
 		f.use("bell", "glow")
@@ -447,12 +359,13 @@ static func _bog_mother(f: RefCounted, R: float) -> void:
 			for k in 10:
 				var a := TAU * k / 10.0
 				f.spike(p + n * 0.03, b * Vector3(cos(a), 0.7 + 0.8 * float(k % 2), sin(a)), 0.018, 0.08, Color(0.90, 0.80, 0.86), {"sides": 4}), 0.05, 0.75)
-	f.scatter(Vector3.ZERO, E * 0.98, 26, func(p: Vector3, n: Vector3, i: int) -> void:
+	f.scatter(Vector3.ZERO, E * 0.98, 20, func(p: Vector3, n: Vector3, i: int) -> void:
 		var h: float = f.rng.randf_range(0.3, 0.62)
 		var up := (n * 0.5 + Vector3(f.rng.randf_range(-0.2, 0.2), 1.2, f.rng.randf_range(-0.2, 0.2))).normalized()
-		f.tube([p, p + up * h * 0.6, p + up * h + n * h * 0.2], [0.011, 0.009, 0.003], Color(0.40, 0.46, 0.22), {"sides": 4})
+		var bow: Vector3 = n * h * f.rng.randf_range(0.10, 0.45)
+		f.tube([p, p + up * h * 0.6 + bow * 0.3, p + up * h + bow], [0.008, 0.0065, 0.002], Color(0.27, 0.29, 0.14), {"sides": 4, "smooth": 3})
 		if i % 2 == 0:
-			f.tube([p + up * h * 0.72, p + up * h * 0.95], [0.02, 0.02], Color(0.32, 0.20, 0.11), {"sides": 6, "smooth": 1}), 0.25, 1.0)
+			f.tube([p + up * h * 0.70 + bow * 0.42, p + up * h * 0.80 + bow * 0.60, p + up * h * 0.90 + bow * 0.8], [0.012, 0.017, 0.012], Color(0.17, 0.11, 0.07), {"sides": 7, "smooth": 2}), 0.25, 1.0)
 	for k in 9:
 		var a := -1.9 + k * 0.47
 		var d := Vector3(sin(a), 0, cos(a))
@@ -464,7 +377,7 @@ static func _bog_mother(f: RefCounted, R: float) -> void:
 	# Boils; they burst at stage 2 and leave pits of light.
 	f.use("body", "body", "-2")
 	for q: Array in [[0.9, 0.2, -0.45, 0.17], [-0.92, 0.05, -0.4, 0.2], [0.8, 0.5, 0.3, 0.14], [-0.75, 0.55, 0.2, 0.15], [0.95, -0.25, 0.1, 0.2], [-0.97, -0.2, 0.25, 0.17]]:
-		f.blob(Vector3(q[0], q[1], q[2]) * E * 0.97, Vector3.ONE * R * q[3], Color(0.52, 0.56, 0.24), {"rough": 0.05, "seg": 12, "rings": 8})
+		f.blob(Vector3(q[0], q[1], q[2]) * E * 0.97, Vector3.ONE * R * q[3], Color(0.30, 0.31, 0.15), {"rough": 0.05, "seg": 12, "rings": 8})
 	f.use("body", "glow")
 	for q: Array in [[0.9, 0.2, -0.45, 0.17], [-0.92, 0.05, -0.4, 0.2], [0.8, 0.5, 0.3, 0.14], [-0.75, 0.55, 0.2, 0.15], [0.95, -0.25, 0.1, 0.2], [-0.97, -0.2, 0.25, 0.17]]:
 		f.blob(Vector3(q[0], q[1], q[2]) * E * 0.96, Vector3.ONE * R * q[3] * 0.72, Color(0.9, 1, 0.5), {"rough": 0.1, "seg": 9, "rings": 6})

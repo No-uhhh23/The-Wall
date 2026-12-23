@@ -6,6 +6,7 @@ extends SceneTree
 ## One picture each: three quarters, side, back, and the head from ahead and aside. About 2 s apiece.
 ##   --hour=12        time of day (23: night)     --env=beyond_day|outpost_day
 ##   --ground=RRGGBB  colour of the ground
+##   --aim=x,y,z,size the two close pictures look at this spot instead of the head
 
 const Motions := preload("res://tests/cloth_motions.gd")
 const BIG := 900
@@ -81,6 +82,8 @@ func _mob(id: String) -> Array:
 	var head := box.get_center() + Vector3(0, box.size.y * 0.3, -box.size.z * 0.4)
 	if r.mouth:
 		head = r.mouth.global_position
+	if def.plan == "serpent" and box.size.z > c.y * 3.0:      # the front half; the tail may leave the picture
+		return [r, Vector3(0, head.y * 0.55, box.position.z * 0.52), 0.42 * box.size.z, head]
 	return [r, Vector3(0, r.position.y + c.y * 0.5, 0) if box.size.y > c.y * 2.5 else Vector3(0, box.get_center().y, box.get_center().z), 0.74 * maxf(box.size.y, minf(box.size.z, c.y * 2.6)), head]
 
 
@@ -138,6 +141,10 @@ func _box(n: Node3D) -> AABB:
 func _shoot(name: String, _node: Node, mid: Vector3, tall: float, head: Vector3) -> void:
 	# [yaw of the camera from straight ahead, pitch, aim, metres in the picture, pixels, where]
 	var h := maxf(tall * 0.5, 0.3)
+	if opt.has("aim"):
+		var q := String(opt.aim).split_floats(",")
+		head = Vector3(q[0], q[1], q[2])
+		h = q[3]
 	var views := [[0.62, 0.16, mid, tall * 1.18, BIG, Vector2i(0, 0)], [PI * 0.5, 0.06, mid, tall * 1.25, BIG / 2, Vector2i(BIG, 0)],
 		[PI + 0.55, 0.25, mid, tall * 1.25, BIG / 2, Vector2i(BIG + BIG / 2, 0)], [0.12, 0.02, head, h, BIG / 2, Vector2i(BIG, BIG / 2)],
 		[1.1, 0.05, head, h, BIG / 2, Vector2i(BIG + BIG / 2, BIG / 2)]]

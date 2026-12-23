@@ -19,6 +19,8 @@ uniform float paint_strength : hint_range(0.0, 1.0) = 0.2;
 uniform float paint_scale : hint_range(0.01, 60.0) = 7.0;
 // Long scratches and pits: 0 for skin, ~0.5 for metal.
 uniform float wear : hint_range(0.0, 1.0) = 0.0;
+// 0 stone, bark, horn  1 forged metal  2 ice and glass.
+uniform int matter = 0;
 group_uniforms cracks;
 uniform vec4 crack_color : source_color = vec4(1.0, 0.5, 0.15, 1.0);
 uniform float crack_scale : hint_range(0.5, 40.0) = 6.0;
@@ -27,6 +29,8 @@ uniform vec4 flare_color : source_color = vec4(1.0, 0.8, 0.4, 1.0);
 uniform float flare : hint_range(0.0, 2.0) = 0.0;
 group_uniforms;
 
+#define TOON_GLOSS
+#define TOON_SHEEN
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 
 varying vec3 v_obj;
@@ -38,18 +42,62 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, 0.12);
+	vec3 c = dark_floor(base_color.rgb * COLOR.rgb, matter == 1 ? 0.07 : 0.10);
 	vec3 an = normalize(v_obj_n);
 	float n = sn_triplanar(v_obj * paint_scale, an);
-	v_paint = n;
 	float k = (n - 0.5) * 2.0 * paint_strength;
+	float near = 1.0 - smoothstep(12.0, 30.0, length(VERTEX));
+	float facing = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float h = n;            // relief
+	float depth = 0.012;
+	v_gloss = 0.05;
+	v_tight = 9.0;
 	c *= 1.0 + k;
-	c = mix(c, c * vec3(1.06, 1.0, 0.9), clamp(k, -1.0, 1.0));
-	if (wear > 0.0) {
-		float pit = sn_noise(v_obj.xy * 38.0 + v_obj.z * 23.0);
-		float scratch = sn_noise(vec2(v_obj.x * 90.0 + v_obj.z * 70.0, v_obj.y * 7.0));
-		c *= 1.0 - wear * 0.45 * smoothstep(0.62, 0.8, pit);
-		c += wear * 0.10 * smoothstep(0.78, 0.92, scratch);
+	if (matter == 1) {
+		// Beaten by hand: shallow hammer marks, pits where the rust got in, and
+		// bare bright scratches where something hit it.
+		float beat = sn_triplanar(v_obj * 21.0, an);
+		float old = smoothstep(0.52, 0.74, sn_triplanar(v_obj * 5.0 + 3.0, an));
+		float pit = smoothstep(0.60, 0.78, sn_noise(v_obj.xy * 47.0 + v_obj.z * 29.0));
+		float scratch = smoothstep(0.84, 0.94, sn_noise(vec2(v_obj.x * 95.0 + v_obj.z * 70.0, v_obj.y * 9.0)));
+		float lum = dot(c, vec3(0.3, 0.6, 0.1));
+		c *= 0.72 + 0.42 * beat;
+		c = mix(c, vec3(0.105, 0.058, 0.034) + c * 0.35, wear * old * (0.45 + 0.55 * pit));
+		c *= 1.0 - wear * 0.55 * pit;
+		c += (0.06 + lum * 0.35) * scratch * wear * near;
+		h = beat * 0.7 - pit * 0.3;
+		depth = 0.010;
+		v_gloss = (1.0 - 0.75 * old) * (1.0 - pit);
+		v_tight = 38.0;
+	} else if (matter == 2) {
+		// You look into it: dark and deep where it faces you, milky where it
+		// thins out at the edge, with old cracks and bubbles hanging inside.
+		vec3 inside = v_obj * 7.0 - VIEW * 0.55;
+		float veil = sn_triplanar(inside, an);
+		float seam = 1.0 - smoothstep(0.0, 0.045, abs(sn_triplanar(inside * 0.7 + 9.0, an) - 0.5));
+		float thin = pow(1.0 - facing, 1.6);
+		float lum = dot(c, vec3(0.3, 0.6, 0.1));
+		c = mix(c * c * 0.75, c, 0.30 + 0.55 * thin + 0.30 * smoothstep(0.45, 0.8, veil));
+		c = mix(c, mix(c, vec3(0.80, 0.86, 0.90), 0.6) * (0.55 + lum), seam * 0.45 + 0.35 * thin);
+		h = 0.5;
+		v_gloss = 1.0;
+		v_tight = 80.0;
+	} else {
+		float grain = sn_triplanar(v_obj * 30.0, an);
+		c *= 0.80 + 0.40 * mix(0.5, grain, near);
+		c *= vec3(1.0) + vec3(0.16, 0.02, -0.14) * (sn_triplanar(v_obj * 2.6 + 5.0, an) - 0.5);
+		h = n * 0.6 + grain * 0.4;
+	}
+	v_paint = n;
+	if (near > 0.01) {
+		vec3 dpx = dFdx(VERTEX);
+		vec3 dpy = dFdy(VERTEX);
+		float hs = h * depth * near;
+		vec3 r1 = cross(dpy, NORMAL);
+		vec3 r2 = cross(NORMAL, dpx);
+		float det = dot(dpx, r1);
+		vec3 slope = sign(det) * (dFdx(hs) * r1 + dFdy(hs) * r2);
+		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(slope, det));
 	}
 	vec3 emit = emission_color.rgb * emission_energy;
 	float mask = COLOR.a;
