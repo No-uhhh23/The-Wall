@@ -229,37 +229,16 @@ func _carve(v: Vector3) -> Vector3:
 
 
 func _commit_crag(mat: Material) -> void:
-	# Smooth normals from the faces.
-	var nrm := PackedVector3Array()
-	nrm.resize(_verts.size())
-	for t in range(0, _idx.size(), 3):
-		if t % 1500 == 0:
-			await Pace.rest("way back: crag normals")
-		var a := _verts[_idx[t]]
-		var b := _verts[_idx[t + 1]]
-		var c := _verts[_idx[t + 2]]
-		var fn := (c - a).cross(b - a)   # clockwise from outside (Godot front faces)
-		for k in 3:
-			nrm[_idx[t + k]] += fn
-	var cols := PackedColorArray()
-	cols.resize(_verts.size())
+	# Normals, colours and the collision faces are worked out on a worker: the
+	# other fifteen gates go up while you play, and this was 40 ms in a frame.
 	var tb := global_transform.basis if is_inside_tree() else basis
-	for i in _verts.size():
-		if i % 500 == 0:
-			await Pace.rest("way back: crag colours")
-		var n := nrm[i].normalized() if nrm[i].length_squared() > 1e-10 else Vector3.UP
-		nrm[i] = n
-		var wn := (tb * n).normalized()
-		var stash := _cols[i]
-		# Rock on the faces, the land's own ground on anything flat enough
-		# to hold soil; recesses darker, ridges and ledge lips lighter.
-		var rk := _rock * (0.78 + stash.r * 0.4)
-		rk = rk.lerp(_rock.lightened(0.25), clampf(stash.g - 0.55, 0.0, 1.0) * 0.8)
-		var cover := smoothstep(0.62, 0.8, wn.y + (stash.r - 0.5) * 0.25)
-		# the foot of the rock fades into the ground it stands in
-		cover = maxf(cover, smoothstep(1.2, -0.6, _verts[i].y) * 0.85)
-		var col := rk.lerp(_ground, cover)
-		cols[i] = Color(col.r, col.g, col.b).srgb_to_linear()
+	var out: Array = []
+	await Pace.on_worker(_crag_arrays.bind(_verts, _cols, _idx, tb, _rock, _ground, out), "way back: crag arrays")
+	if out.is_empty():
+		return
+	var nrm: PackedVector3Array = out[0]
+	var cols: PackedColorArray = out[1]
+	var faces: PackedVector3Array = out[2]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -284,12 +263,6 @@ func _commit_crag(mat: Material) -> void:
 	var body := StaticBody3D.new()
 	body.name = "CragBody"
 	add_child(body)
-	var faces := PackedVector3Array()
-	faces.resize(_idx.size())
-	for i in _idx.size():
-		if i % 6000 == 0:
-			await Pace.rest("way back: crag faces")
-		faces[i] = _verts[_idx[i]]
 	# Added whole, the engine builds all 27,000 triangles in one go (33 ms).
 	var each := 3000 * 3
 	for from in range(0, faces.size(), each):
@@ -301,6 +274,41 @@ func _commit_crag(mat: Material) -> void:
 		await Pace.rest("way back: crag shape")
 		if not is_inside_tree():
 			return
+
+
+## Smooth normals, colours and collision faces of the crag: [normals, colours, faces].
+static func _crag_arrays(verts: PackedVector3Array, stash_cols: PackedColorArray, idx: PackedInt32Array,
+		tb: Basis, rock: Color, ground: Color, out: Array) -> void:
+	var nrm := PackedVector3Array()
+	nrm.resize(verts.size())
+	for t in range(0, idx.size(), 3):
+		var a := verts[idx[t]]
+		var b := verts[idx[t + 1]]
+		var c := verts[idx[t + 2]]
+		var fn := (c - a).cross(b - a)   # clockwise from outside (Godot front faces)
+		for k in 3:
+			nrm[idx[t + k]] += fn
+	var cols := PackedColorArray()
+	cols.resize(verts.size())
+	for i in verts.size():
+		var n := nrm[i].normalized() if nrm[i].length_squared() > 1e-10 else Vector3.UP
+		nrm[i] = n
+		var wn := (tb * n).normalized()
+		var stash := stash_cols[i]
+		# Rock on the faces, the land's own ground on anything flat enough
+		# to hold soil; recesses darker, ridges and ledge lips lighter.
+		var rk := rock * (0.78 + stash.r * 0.4)
+		rk = rk.lerp(rock.lightened(0.25), clampf(stash.g - 0.55, 0.0, 1.0) * 0.8)
+		var cover := smoothstep(0.62, 0.8, wn.y + (stash.r - 0.5) * 0.25)
+		# the foot of the rock fades into the ground it stands in
+		cover = maxf(cover, smoothstep(1.2, -0.6, verts[i].y) * 0.85)
+		var col := rk.lerp(ground, cover)
+		cols[i] = Color(col.r, col.g, col.b).srgb_to_linear()
+	var faces := PackedVector3Array()
+	faces.resize(idx.size())
+	for i in idx.size():
+		faces[i] = verts[idx[i]]
+	out.append_array([nrm, cols, faces])
 
 
 static var _ico_cache := {}

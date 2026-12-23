@@ -290,7 +290,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		# a worn portal of dressed stones: jambs laid block on block, a heavy
 		# lintel, a capstone, every stone a little off true
 		for sx in [-1.0, 1.0]:
-			await Pace.rest("secret: grotto")
+			await Pace.rest("secret: grotto door")
 			tm.push(Transform3D(Basis(Vector3.FORWARD, sx * -0.04), Vector3(sx * (hw + 0.45), 0, fz)))
 			tm.hewn(Vector3(0, 1.85, 0), Vector3(0.95, 3.7, 1.05), st, Vector3.ZERO, false, 0.15)
 			_glyph(Vector3(0, 2.3, 0.56), 0.2, String(th.glow))
@@ -302,12 +302,12 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 		tm.hewn(Vector3(0, 4.55, fz - 0.2), Vector3(hw * 2.0 + 1.2, 0.5, 0.95), st, Vector3(0, 0, -2.0), false, 0.3)
 		_glyph(Vector3(0, 3.98, fz + 0.72), 0.24, String(th.glow))
 	# approach ramp down to the ground outside
-	await Pace.rest("secret: grotto")
+	await Pace.rest("secret: grotto door")
 	var gz := _g(0, mouth_z + 4.5)
 	if gz < -0.25 and seal == "sigils":
 		var steps := ceili(absf(gz) / 0.32)
 		for k in steps:
-			await Pace.rest("secret: grotto")
+			await Pace.rest("secret: grotto steps")
 			var y := -0.32 * (k + 1)
 			tm.hewn(Vector3(rng.randf_range(-0.1, 0.1), y + 0.16 - 0.3, mouth_z + 2.9 + k * 0.62), Vector3(hw * 2.0 + 1.6 - k * 0.1, 0.6, 0.7), "ancient", Vector3(0, rng.randf_range(-1.5, 1.5), 0), true, 0.15)
 	else:
@@ -323,7 +323,7 @@ func _grotto(R: float, hw: float, seal: String, big := false) -> void:
 			var tilt := Basis(Vector3.RIGHT, atan2(a.y - b.y, b.z - a.z))
 			tm.add_shape(sh, Transform3D(tilt, (a + b) * 0.5 - tilt.y * 0.25), "stone")
 		for k in steps:
-			await Pace.rest("secret: grotto")
+			await Pace.rest("secret: grotto steps")
 			var t := (k + 0.5) / steps
 			var z := lerpf(mouth_z + 0.5, far, t)
 			var y := lerpf(0.05, gz + 0.05, t) if gz < -0.25 else _g(0, z) + 0.05
@@ -1137,6 +1137,7 @@ func _buried() -> void:
 		var a := TAU * (k + rng.randf()) / 5.0
 		loose.append([cp + Vector3(cos(a) * 0.75, 0.04, sin(a) * 0.75), Vector3.ONE * rng.randf_range(0.12, 0.26), BeyondRocks.Cut.SPLIT])
 	# marker: a leaning stake with a rag, or a crooked witch-stake with charms
+	await Pace.rest("secret: buried")
 	var mp := Vector3(-1.8, 0, -1.6)
 	mp.y = _g(mp.x, mp.z)
 	tm.push(Transform3D(Basis(Vector3.FORWARD, 0.16), mp))
@@ -1169,7 +1170,9 @@ func _buried() -> void:
 		return
 	var g0 := _g(0, 0)
 	SecretShapes.earth(root, Vector3.ZERO, 1.6, 0.17, _g, _noise.seed)
+	await Pace.rest("secret: buried")
 	SecretShapes.earth(root, Vector3(1.35, 0, 1.0), 0.7, 0.34, _g, _noise.seed + 1)      # the spoil beside it
+	await Pace.rest("secret: buried")
 	for k in 16:
 		var a := rng.randf() * TAU
 		loose.append([Vector3(cos(a) * rng.randf_range(0.5, 1.7), g0 + 0.08, sin(a) * rng.randf_range(0.5, 1.5)), Vector3.ONE * rng.randf_range(0.04, 0.1), BeyondRocks.Cut.SPLIT])

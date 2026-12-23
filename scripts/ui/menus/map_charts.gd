@@ -235,6 +235,12 @@ static func capture_outpost(host: Node, px_width := 1536) -> Texture2D:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	cam.environment = env
 	vp.add_child(cam)
+	# The whole town in one picture: every shader it uses must be ready, or
+	# this frame waits for them all (34 s on the PC after an update).
+	await preload("res://scripts/ui/loading/load_pace.gd").shaders_compiled()
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		vp.free()
+		return null
 	host.add_child(vp)
 	cam.current = true
 	# The painterly post quad lives in the world: hide it for this one frame.
