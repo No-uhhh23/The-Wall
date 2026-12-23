@@ -82,6 +82,7 @@ def old_gnasher(d):
     s.tufts(720, lambda P, N, b: s.isin("body", "neck") * ss(.30, .80, N[:, 1]) * ss(-1.0, .2, P[:, 2] / bz + .35), .33, .015, bris, (.27, .20, .155), lift=.95, seg=4)
     s.tufts(120, lambda P, N, b: s.isin("head") * ss(.45, .9, N[:, 1]) * (P[:, 2] < s.P0[2] + .06), .17, .013, bris, (.25, .185, .145), lift=.8)
     s.tufts(520, lambda P, N, b: s.isin("body", "neck", "fl_u", "fr_u", "hl_u", "hr_u") * ss(.5, .0, N[:, 1]), .13, .014, None, dark(hide, .15), lift=.18)
+    s.tufts(300, lambda P, N, b: s.isin("head") * ss(.35, -.2, N[:, 1]) * ss(.62 * hz + .9 * sn, .62 * hz + .55 * sn, (P - s.P0) @ s.fd), .085, .012, dark(hide, .25), (.25, .185, .145), lift=.22, flow=lambda p, n: (0, -.6, -1)); s.tufts(26, lambda P, N, b: s.isin("head", "jaw") * ss(.62 * hz + .3 * sn, .62 * hz + .7 * sn, (P - s.P0) @ s.fd) * (np.abs(N[:, 1]) < .6), .15, .0028, (.55, .48, .38), lift=.9)      # cheeks and chin are hairy too, with whiskers
     s.tufts(150, lambda P, N, b: s.isin("jaw", "neck") * ss(-.1, -.7, N[:, 1]), .19, .013, bris, (.25, .185, .145), lift=.2, flow=lambda p, n: (0, -1, -.3)); s.tufts(40, lambda P, N, b: s.isin("tail2"), .20, .012, bris, lift=.3); return s
 
 

@@ -30,6 +30,7 @@ func build() -> void:
 	# On the sails: one to every other bar, looking out.
 	for k in 4:
 		for j in 6:
+			await breathe()
 			var turn := Basis(Vector3.BACK, TAU * k / 4.0 + 0.12)
 			var at := turn * Vector3(1.05 + 0.28 * (j % 2), 2.7 + j * 1.25, -0.16)
 			var m := _mask(at, 0.0, rng.randf_range(0.42, 0.60), _sails, true)
@@ -37,6 +38,7 @@ func build() -> void:
 	await breathe()
 	# On the tower's front.
 	for i in 13:
+		await breathe()
 		var a := rng.randf_range(-1.25, 1.25)
 		var h := 3.6 + i * 0.62
 		var r := _r(h) + 0.10
@@ -49,6 +51,7 @@ func build() -> void:
 	put("Posts", 260.0)
 	var shade := stone("masks_crowd", Color(0.10, 0.09, 0.09), Color(0.06, 0.055, 0.06), Color(0.2, 0.15, 0.1), 0.1, 0.1)
 	for i in 11:
+		await breathe()
 		var a := TAU * i / 11.0
 		var n := sculpt("onlooker%d" % (i % 4), shade, Transform3D(Basis(Vector3.UP, PI - a), Vector3.ZERO), null, 120.0)
 		var f := figure(KINDS[i % 3], _wood[i % 4], Transform3D(Basis.from_scale(Vector3.ONE * 0.185), Vector3(0, 1.66, -0.24)), false, n)

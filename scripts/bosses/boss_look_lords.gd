@@ -315,7 +315,7 @@ static func _hollow_king(f: RefCounted, s: Dictionary) -> void:
 	P.tassets(f, s, tarnish.darkened(0.25), gold, 8, 0.8)
 	f.use("hips", "metal")
 	f.ring(Transform3D(Basis.IDENTITY, Vector3(0, T.y * 0.18, 0)).scaled_local(Vector3(T.x * 0.82, 1, T.z * 0.9)), 1.0, 0.028, gold, {"seg": 18})
-	P.cape(f, s, green, T.y * 4.4, {"wide": 1.35, "ragged": 0.6, "back": 1.02})
+	P.cape(f, s, green, T.y * 4.6, {"wide": 1.95, "ragged": 0.6, "back": 1.02})
 	f.pivot("tabard", "hips", Vector3(0, T.y * 0.15, -T.z * 0.95), Vector3.ZERO, "swing", {"stiff": 24.0, "gain": 0.04})
 	f.use("tabard", "cloth")
 	f.cloth(Transform3D(f.face(Vector3(0, 0, -1)), Vector3.ZERO), T.x * 0.42, T.x * 0.5, s.ll * 0.95, 4, green.lightened(0.08), {"rows": 8, "ragged": 0.5})
@@ -808,6 +808,14 @@ static func _sun_scorned(f: RefCounted, s: Dictionary) -> void:
 		var a := TAU * k / 12.0
 		var d := Vector3(cos(a), 0, sin(a))
 		f.tube([d * R * 0.46, d * R * 0.62, d * R * 0.86], [R * 0.012, R * 0.045, R * 0.016], Color(1, 0.80, 0.45), {"sides": 4, "smooth": 1})
+	# The whole wheel, rim and rays, so that he carries a sunrise you can read across a valley.
+	f.ring(Transform3D.IDENTITY, R * 1.0, R * 0.105, Color(1.0, 0.66, 0.26), {"seg": 40, "sides": 6, "flatten": Vector2(1.0, 0.8)})
+	for k in 26:
+		var a := TAU * (k + 0.5) / 26.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var side := Vector3(-d.z, 0, d.x)
+		var far: float = [0.34, 0.60, 0.42, 0.78, 0.36, 0.52][k % 6]
+		f.tube([d * R * 1.02, d * R * (1.0 + far * 0.4) + side * 0.03, d * R * (1.0 + far * 0.75) - side * 0.025, d * R * (1.0 + far)], [R * 0.075, R * 0.070, R * 0.035, 0.0], Color(1.0, 0.56, 0.18).lerp(Color(1, 0.84, 0.46), 0.5 * (k % 3)), {"sides": 5, "smooth": 3, "flatten": Vector2(1.0, 0.45)})
 	f.use("arm_l", "glow", "+2")
 	for k in 9:
 		var a: float = TAU * k / 9.0
@@ -820,7 +828,7 @@ static func _sun_scorned(f: RefCounted, s: Dictionary) -> void:
 		var a := TAU * (k + 0.5) / 18.0
 		var d := Vector3(cos(a), 0, sin(a))
 		var side := Vector3(-d.z, 0, d.x)
-		f.tube([d * R * 1.0, d * R * (1.25 + 0.1 * (k % 3)) + side * 0.07, d * R * (1.5 + 0.22 * (k % 2)) - side * 0.05], [0.040, 0.030, 0.0], Color(1, 0.9, 0.7), {"sides": 5})
+		f.tube([d * R * 1.0, d * R * (1.45 + 0.1 * (k % 3)) + side * 0.09, d * R * (1.9 + 0.3 * (k % 2)) - side * 0.06], [0.055, 0.045, 0.0], Color(1, 0.9, 0.7), {"sides": 5})
 
 
 static func _greatsword_sun(f: RefCounted, s: Dictionary, bronze: Color, gold: Color) -> void:

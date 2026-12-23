@@ -28,6 +28,7 @@ var _proc_from := 0      # usec, when this frame's _process calls began
 var _pf := 0             # usec, when SceneTree.process_frame was emitted
 var _proc_end := 0       # usec, when the last _process (ours) ran
 var _last_piece := ""
+var parts: PackedFloat32Array = []   # ms of the last whole frame: builders, scripts, physics, late, rest
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 
 
@@ -95,14 +96,15 @@ func _on_pre_draw() -> void:
 		_gpu += g
 		_gpu_n += 1
 	var piece := Pace.last
+	var build := (_proc_from - _pf) / 1000.0 if _pf > 0 and _proc_from >= _pf else 0.0
+	var scripts := (_proc_end - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
+	var late := (now - _proc_end) / 1000.0
+	parts = [build, scripts, phys_ms, late, maxf(ms - build - scripts - phys_ms - late, 0.0)]
 	if ms > STALL_MS:
-		var build := (_proc_from - _pf) / 1000.0 if _pf > 0 and _proc_from >= _pf else 0.0
-		var scripts := (_proc_end - _proc_from) / 1000.0 if _proc_from > 0 else 0.0
-		var late := (now - _proc_end) / 1000.0
 		print("[stall] %.0f ms in %s%s%s | builders %.1f, scripts %.1f, physics %.1f, late %.1f, rest (drawing, graphics card, OS) %.1f ms%s, objects %d, memory %d MB" % [
 			ms, _where(), " (loading screen up)" if _loading() else "",
 			"" if get_window().has_focus() else " (window not focused)",
-			build, scripts, phys_ms, late, maxf(ms - build - scripts - phys_ms - late, 0.0),
+			build, scripts, phys_ms, late, parts[4],
 			", last piece \"%s\"" % piece if piece != _last_piece and piece != "" else "",
 			Performance.get_monitor(Performance.OBJECT_COUNT),
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0])

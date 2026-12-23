@@ -551,7 +551,7 @@ func _follow_rider(delta: float) -> void:
 	rig.position = s - R * s
 	if look and is_instance_valid(look):
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6
-		if rig.kind == "beast":          # a big back moves: the rider goes with the saddle
+		if rig.carries():          # a big back moves: the rider goes with the saddle
 			var on := rig.seat_now()
 			var lean := on.basis.get_euler()
 			look.seat_height = _seat_height_for(rider) + on.origin.y

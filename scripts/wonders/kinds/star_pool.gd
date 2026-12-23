@@ -74,7 +74,7 @@ func build() -> void:
 	bank.material_override = look("bank", "wonder_ware", {"base": soil.lerp(Color(0.16, 0.125, 0.085), 0.36), "deep": Color(0.035, 0.032, 0.03), "high": soil.lerp(Color(0.26, 0.21, 0.14), 0.6), "spot": soil.lerp(Color(0.13, 0.11, 0.07), 0.45), "spots": 0.35, "grain": Vector3.ONE * 13.0, "grain_amount": 0.3, "gloss": 0.18})
 	add_child(bank)
 	await breathe()
-	body_of(bank.mesh.create_trimesh_shape(), Transform3D())
+	body_of(await shell_of(bank.mesh), Transform3D())
 	await breathe()
 	var stones: Array = []
 	for i in 15:

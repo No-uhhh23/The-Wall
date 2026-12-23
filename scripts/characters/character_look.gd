@@ -52,6 +52,7 @@ var seat_width := 0.32     # half the width of the mount behind the saddle: clot
 var seat_pitch: float = 0.0
 var seat_roll: float = 0.0
 var seat_shift := Vector3.ZERO     # where a big animal's back has carried the saddle
+var holds_reins := ""              # the hands ("l", "r", "lr") closed on the reins, set by MountReins
 
 ## Body proportions, in metres. The bodies themselves are sculpted
 ## (tools/sculpt/human.py, whose DIMS must carry the same joints); the girths
@@ -262,6 +263,20 @@ func get_slot(slot_name: String) -> Node3D:
 func hand_grip() -> RefCounted:
 	var b := get_node_or_null("VrmBody")
 	return b.grip if b else null
+
+
+## Which hands have no weapon or shield in them: [left, right].
+func free_hands() -> Array:
+	var eq := get_parent().get_node_or_null("Equipment") if get_parent() else null
+	if eq == null or not eq.has_method("is_drawn") or not eq.is_drawn():
+		return [true, true]
+	return [eq.get_weapon_node("off_hand") == null, eq.get_weapon_node("main_hand") == null]
+
+
+## The middle of a closed fist, from the hand's pivot.
+func fist(side: String) -> Vector3:
+	var g := hand_grip()
+	return preload("res://scripts/characters/anim/hand_grip.gd").seat(side, 0.007, float(g.get("knuckle")) if g else 0.075)
 
 
 func set_cloak_visible(value: bool) -> void:
@@ -982,9 +997,9 @@ func _process(delta: float) -> void:
 			if side > 0 and armed > 0.0:
 				continue
 			var s := "l" if side < 0 else "r"
-			_pose_bone("shoulder_" + s, Vector3(0.45, 0, 0.12 * side))
-			_pose_bone("elbow_" + s, Vector3(1.05, 0, 0))
-			_pose_bone("hand_" + s, Vector3(-0.2, 0, -0.1 * side))
+			_pose_bone("shoulder_" + s, Vector3(0.38, 0.34 * side, 0.12 * side))
+			_pose_bone("elbow_" + s, Vector3(1.02, 0, 0))
+			_pose_bone("hand_" + s, Vector3(-0.12, 0, -0.06 * side))
 
 
 	_swim = move_toward(_swim, 1.0 if in_water and not seated else 0.0, delta * 2.5)

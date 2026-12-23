@@ -48,6 +48,8 @@ func _run() -> void:
 		var rider: Adventurer = null
 		if o.rider == "1":
 			rider = Motions.person(Motions.world(w), o.wear, "ride")
+			rider.look.seated = true
+			rig.held_by(rider.look)
 			for f in 40:
 				Motions.drive(rider, "ride", f)
 				rider.look.seat_height = rig.seat_y + 0.05 - float(rider.look._d.hip_y)
@@ -56,7 +58,6 @@ func _run() -> void:
 			rider.process_mode = Node.PROCESS_MODE_DISABLED
 			rider.global_position = Vector3.ZERO
 			rider.look.global_rotation.y = 0.0
-			rig.held_by(rider.look)
 		rig.fly = float(o.fly)
 		for sp: String in String(o.speeds).split(","):
 			var shots := 1 if float(sp) == 0.0 else 4

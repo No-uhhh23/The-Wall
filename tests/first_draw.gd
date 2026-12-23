@@ -7,11 +7,14 @@ extends SceneTree
 ## first; both halves take turns, and swap shaders in the second round.
 ## -- --holds=0,1500,3000,6000 compares those waiting times (ms) instead, each kind with each of
 ## them in turn, and tells the first four frames after showing.
+## -- --crowd=3000 puts that many plain boxes in the scene: over 1000 the engine sorts what it draws on
+## its worker threads, where the pipelines are made too. "nothing new" is the longest frame without a new kind.
 ## Only a real card answers this: the cloud's lavapipe compiles once more when it draws.
 
 const KINDS := ["wonder_ware", "wonder_grave", "wonder_sitter", "wonder_puff", "wonder_rain", "wonder_page", "wonder_halo", "wonder_cloth"]
 
 var _holds := [0, 1500]
+var _crowd := 0
 
 var _w := Node3D.new()
 
@@ -44,6 +47,8 @@ func _run() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--holds="):
 			_holds = Array(a.get_slice("=", 1).split(",")).map(func(h: String) -> int: return int(h))
+		elif a.begins_with("--crowd="):
+			_crowd = int(a.get_slice("=", 1))
 	root.add_child(_w)
 	var cam := Camera3D.new()
 	_w.add_child(cam)
@@ -58,8 +63,20 @@ func _run() -> void:
 	ground.mesh = plane
 	ground.material_override = StandardMaterial3D.new()
 	_w.add_child(ground)
+	var box := BoxMesh.new()
+	for i in _crowd:
+		var b := MeshInstance3D.new()
+		b.mesh = box
+		b.material_override = ground.material_override
+		b.position = Vector3(i % 60 - 30, 0.5, -(i / 60))
+		b.scale = Vector3.ONE * 0.5
+		_w.add_child(b)
 	await _longest(12000)        # the title's own work, off this scene's clock
 	var got := {}
+	var calm := []
+	for i in 6:
+		calm.append(await _longest(500))
+	print("FIRST DRAW nothing new, %d boxes: longest frames %s" % [_crowd, calm.map(func(v: float) -> String: return "%.0f" % v)])
 	var rng := RandomNumberGenerator.new()
 	for turn in KINDS.size() * _holds.size():
 		var kind: String = KINDS[turn % KINDS.size()]
