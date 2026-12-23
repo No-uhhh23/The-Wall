@@ -140,14 +140,15 @@ class Worm(Beast):
             q = i / (n - 1); t, w = t1 + (t0 - t1) * q, w1 + (w0 - w1) * q ** .7; l = ln * (fang if i == 1 else 1 - .3 * q) * k; s.spike(s.H(t, uu, w), (.06, -1, .02), min(l * .20, ln * .34 * k), l, "head", TOOTH, bend=(0, 0, -l * .22), mirror=True)
             if i != 1: s.spike(s.H(t - .05, ul, w * .92), (.05, 1, .05), ln * .22 * k, ln * .95 * k, "jaw", TOOTH, bend=(0, 0, -l * .1), mirror=True)
 
-    def fan(s, at, ln, a0, a1, col, edge, ribs=6, back=.55, web=.80):
+    def fan(s, at, ln, a0, a1, col, edge, ribs=6, back=.55, web=.80, torn=0.):
         """The neck frill: bony ribs with skin between."""
         o = s.H(*at); k = s.r
         for sd, sg in (("l", -1), ("r", 1)): s.pivot("frill_" + sd, "head", o * A([sg, 1, 1]))
         tip = [o + V3(np.cos(a) * ln * (1 - .18 * abs(j - ribs / 2.2) / ribs * 2), np.sin(a) * ln, -back * ln) * k for j, a in enumerate(np.linspace(a0, a1, ribs))]
         for t in tip: s.tube([tuple(o + (t - o) * .05) + (.10 * k,), tuple((o + t) / 2 + V3(0, 0, .10 * k)) + (.06 * k,), tuple(t) + (.004,)], "frill_*", dark(s.c["skin"], .15), light(col, .3), HORN, sides=5, n=7, mirror=True)
         for a, b in zip(tip[:-1], tip[1:]):
-            G = [[o * (1 - r) + (a * (1 - v) + b * v) * r * (1 - (1 - web) * 4 * v * (1 - v) * r) * 1.0 + o * r * (1 - web) * 4 * v * (1 - v) * r + V3(0, 0, .07 * k * np.sin(np.pi * v) * r) for v in np.linspace(0, 1, 5)] for r in np.linspace(.04, .96, 7)]; rr = np.repeat(np.linspace(0, 1, 7), 5); C = A(col)[None] * (.55 + .45 * rr)[:, None] * (1 - .35 * (np.sin(rr * 17) > .55))[:, None]; C[rr > .9] = A(edge); s.sheet(G, "frill_*", col, cols=np.clip(C, 0, 1), mirror=True)
+            web_ = web; web = web - torn * s.rng.random() ** 1.5
+            G = [[o * (1 - r) + (a * (1 - v) + b * v) * r * (1 - (1 - web) * 4 * v * (1 - v) * r) * 1.0 + o * r * (1 - web) * 4 * v * (1 - v) * r + V3(0, 0, .07 * k * np.sin(np.pi * v) * r) for v in np.linspace(0, 1, 5)] for r in np.linspace(.04, .96, 7)]; rr = np.repeat(np.linspace(0, 1, 7), 5); C = A(col)[None] * (.55 + .45 * rr)[:, None] * (1 - .35 * (np.sin(rr * 17) > .55))[:, None]; C[rr > .9] = A(edge); s.sheet(G, "frill_*", col, cols=np.clip(C, 0, 1), mirror=True); web = web_
 
     def bone_at(s, z): return min(s.keys, key=lambda q: abs(q[1] - z))[0]
 
@@ -164,16 +165,17 @@ def mire_serpent(d):
     s = Worm("mire_serpent", d, SCALE, .96, .10); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; s.tube_(); s.use(c, SCALE)
     s.headed((-.7, .02, .85, .72, .70), (.2, .12, 1.18, .72, .60), (.95, .10, 1.02, .58, .42), (1.75, -.02, .66, .40, .26), (2.35, -.12, .42, .28, .18)); s.headed((.0, .02, .30, .42, .42, .85), (.55, -.05, .30, .34, .34, .82)); s.jawed((-.1, -.52, .92, .26, .30), (.95, -.58, .80, .18, .22), (1.75, -.54, .52, .14, .16), (2.25, -.50, .28, .10, .12)); s.gape(.1, 3.0, -.38, 1.5, .035)
     s.look(1.02, .40, .62, .17); s.use(NOSE, SKIN); s.add("head", Ball(s.H(2.32, .08, .16), (.05 * s.r, .05 * s.r, .08 * s.r)), .004, cut=True); s.go(.0125, 8500); s.ventral(); z = s.P[:, 2]; long = ~s.isin("jaw")
-    s.shade(dark(c, .6), ss(.25, .6, np.sin(z * 11 + 1.2 * np.sin(np.arctan2(s.P[:, 0], s.P[:, 1] - s.r) * 2))) * ss(-.1, .4, s.N[:, 1]) * .8 * long); s.shade(mix(b, c, .3), ss(.75, .95, np.sin(z * 11 + 1.6)) * ss(-.2, .3, s.N[:, 1]) * .55 * long)
-    s.teeth(.5, 2.15, .72, .30, -.30, -.52, .20, 8, 2.9); s.fan((-.15, .1, .78), 2.3, -1.0, 1.15, k, light(k, .45), 7, .55); s.crest(26, .10, s.z0 * .8, s.z1 * .8, k, light(k, .4), w=.28); s.tube([tuple(s.H(.8, -.40)) + (.03,), tuple(s.H(1.9, -.38)) + (.022,), tuple(s.H(2.9, -.42)) + (.012,)], "jaw", (.40, .08, .12), (.70, .20, .24), SLIME, sides=6, n=8, flat=.4)
+    up = s.N[:, 1]; w_ = (s.noise(6.) - .5) * 1.6; s.shade((.27, .32, .19), long * ss(-.35, .1, up) * ss(.75, .35, up) * .85); bl = np.sin(z * 8.2 + w_)
+    s.shade(dark(c, .65), long * ss(.15, .45, bl) * ss(-.45, -.1, up) * ss(.85, .55, up)); s.shade((.62, .50, .22), long * ss(.10, -.02, np.abs(bl - .08)) * ss(-.45, -.1, up) * ss(.85, .55, up) * .8); s.shade(dark(c, .35), long * ss(.60, .85, up) * .9); s.shade(b, ss(-.25, -.55, up)); s.shade((.44, .17, .13), s.isin("head", "jaw", "f2") * ss(-.35, -.7, up) * .5)          # an eel's back, a python's flank, a pale belly
+    s.teeth(.5, 2.15, .72, .30, -.30, -.52, .20, 8, 2.9); s.fan((-.15, .1, .78), 2.3, -1.0, 1.15, k, mix(k, b, .6), 7, .55, .80, .5); s.crest(26, .10, s.z0 * .8, s.z1 * .8, k, light(k, .4), w=.28); s.tube([tuple(s.H(.8, -.40)) + (.03,), tuple(s.H(1.9, -.38)) + (.022,), tuple(s.H(2.9, -.42)) + (.012,)], "jaw", (.40, .08, .12), (.70, .20, .24), SLIME, sides=6, n=8, flat=.4)
     for sg in (-1, 1): s.tube([tuple(s.H(2.88, -.42)) + (.011,), tuple(s.H(3.15, -.40, sg * .12)) + (.007,), tuple(s.H(3.4, -.34, sg * .30)) + (.001,)], "jaw", (.62, .16, .20), None, SLIME, sides=5, n=5)
-    s.tube([tuple(s.H(2.2, -.02, .34)) + (.012,), tuple(s.H(2.5, -.25, .95)) + (.009,), tuple(s.H(2.2, -.75, 1.6)) + (.001,)], "head", dark(c, .2), b, SKIN, sides=5, n=9, mirror=True); g = V3(.30, .40, .18); s.tufts(90, lambda P, N, bb: ss(.2, .8, N[:, 1]) * ~s.isin("jaw", "head"), .13, .013, g, light(g, .2), lift=.3, flow=lambda p, n: (n[0], -.4, -.8), kind=SKIN, seg=4); return s
+    s.tube([tuple(s.H(2.2, -.02, .34)) + (.012,), tuple(s.H(2.5, -.25, .95)) + (.009,), tuple(s.H(2.2, -.75, 1.6)) + (.001,)], "head", dark(c, .2), b, SKIN, sides=5, n=9, mirror=True); g = V3(.22, .27, .11); s.tufts(150, lambda P, N, bb: ss(.2, .8, N[:, 1]) * ~s.isin("jaw", "head"), .13, .013, g, light(g, .2), lift=.3, flow=lambda p, n: (n[0], -.4, -.8), kind=SKIN, seg=4); return s
 
 
 def glacier_wyrm(d):
     s = Worm("glacier_wyrm", d, SCALE, 1.0, .12); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; s.tube_(); s.use(c, SCALE)
     s.headed((-.7, .05, .82, .78, .74), (.1, .22, 1.05, .82, .66), (.85, .16, .84, .62, .46), (1.6, .0, .58, .44, .30), (2.45, -.06, .52, .40, .24), (2.75, -.14, .34, .24, .16)); s.headed((.2, -.05, .32, .40, .40, .72), (.8, -.12, .24, .30, .30, .66)); s.headed((2.2, .34, .16, .14, .14, .28), (2.55, .30, .18, .14, .14, .30)); s.jawed((-.2, -.55, .80, .28, .32), (.9, -.64, .64, .22, .26), (2.0, -.58, .44, .17, .20), (2.6, -.52, .28, .12, .16)); s.gape(.2, 3.3, -.36, 1.4, .04)
-    s.look(.90, .42, .60, .15, 1.3); s.use(NOSE, SKIN); s.add("head", Ball(s.H(2.68, .22, .28), (.07 * s.r, .07 * s.r, .10 * s.r)), .005, cut=True); s.go(.0155, 8500); s.ventral(); s.shade(light(c, .6), ss(.3, .8, np.sin(s.P[:, 2] * 7 + 2 * np.sin(s.P[:, 1] * 9)) * s.N[:, 1]) * .5)
+    s.look(.90, .42, .60, .15, 1.3); s.use(NOSE, SKIN); s.add("head", Ball(s.H(2.68, .22, .28), (.07 * s.r, .07 * s.r, .10 * s.r)), .005, cut=True); s.go(.0155, 8500); s.ventral(); up = s.N[:, 1]; s.shade((.17, .24, .33), ss(.0, .7, up) * .75); s.mottle((.62, .74, .80), 3., .46, .62, .7, ss(-.4, .3, up), 2, (1, 1, .45)); s.mottle((.10, .16, .25), 5., .56, .64, .7, ss(-.2, .4, up), 4); s.shade((.88, .91, .93), ss(.55, .95, up) * ss(.45, .62, s.noise(5., 6)) * .85); s.shade(b, ss(-.2, -.6, up))
     s.teeth(.5, 2.6, .60, .36, -.28, -.52, .24, 9, 1.8); s.fan((-.1, .15, .72), 2.2, -.9, 1.1, mix(k, c, .2), light(k, .55), 6, .8); H = s.H; hc = mix(k, (.28, .40, .58), .5)
     for (t, u, x), l, w, (dx, dy, dz), (bx, by, bz) in (((.15, .82, .48), 2.5, .22, (.30, .75, -1), (.25, .55, -.3)), ((-.15, .40, .92), 1.5, .15, (.75, .1, -1), (0, -.2, -.5)), ((.45, .85, .22), .9, .12, (.1, .9, -.6), (0, .2, -.2))): a = H(t, u, x); dd = unit(V3(dx, dy, dz)) * l * s.r; q = V3(bx, by, bz) * l * s.r * .4; s.tube([tuple(a - dd * .06) + (w * s.r,), tuple(a + dd * .4) + (w * .82 * s.r,), tuple(a + dd * .78 + q * .5) + (w * .45 * s.r,), tuple(a + dd + q) + (.002,)], "head", dark(hc, .35), light(k, .4), sides=8, n=16, ridge=.12, mirror=True)
     for i in range(44):                                                                         # a ridge of ice down the whole back
@@ -183,13 +185,16 @@ def glacier_wyrm(d):
 
 
 def chitinous(name, d, hot=False):
-    s = Worm(name, d, CHITIN, .74, .42, cr=.5 if hot else 0.); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; R = s.r; s.y = R; s.tube_(-.13); g = s.c.get("glow"); s.use(k, CHITIN); s.headed((-.6, .0, 1.05, .50, .50), (.2, .10, 1.32, .60, .46), (.95, .06, 1.12, .48, .34), (1.45, -.04, .60, .26, .2)); s.use(dark(c, .1), CHITIN); s.jawed((-.1, -.42, .75, .20, .22), (.7, -.50, .62, .16, .18), (1.2, -.46, .34, .10, .12)); s.gape(.4, 2.0, -.30, 1.1, .04)
-    s.look(.98, .28, .72, .15, .7, None); s.go(.0125, 6500)
-    for x, t in ((.45, 1.22), (.88, .62)): s.eye(s.H(t, .26 + .06 * (x < .5), x), .085 * R, (.4, .4, .8), pupil=None)
-    s.tube([tuple(s.H(.3, -.30, .78)) + (.24 * R,), tuple(s.H(1.15, -.38, 1.18)) + (.22 * R,), tuple(s.H(2.0, -.36, .92)) + (.13 * R,), tuple(s.H(2.45, -.34, .30)) + (.004,)], "head", k, (.10, .07, .05) if not hot else (1., .5, .15), CHITIN, sides=8, n=14, mirror=True)                       # poison claws
-    s.spike(s.H(1.55, -.38, .88), (-1, 0, .3), .06 * R, .30 * R, "head", k, mirror=True); s.tube([tuple(s.H(1.25, .22, .38)) + (.075 * R,), tuple(s.H(2.6, .95, 1.1)) + (.055 * R,), tuple(s.H(3.7, 1.0, 2.3)) + (.035 * R,), tuple(s.H(4.3, .5, 3.4)) + (.002,)], "head", dark(k, .3), light(k, .25), CHITIN, sides=6, n=24, ridge=.22, mirror=True)
+    s = Worm(name, d, CHITIN, .74, .42, cr=.5 if hot else 0.); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; R = s.r; s.y = R; s.tube_(-.13); g = s.c.get("glow"); s.use(k, CHITIN); s.headed((-.55, .10, .92, .34, .40), (-.1, .16, 1.20, .40, .42), (.45, .15, 1.24, .36, .36), (.95, .08, 1.02, .28, .28), (1.25, .02, .66, .18, .18)); s.headed((.55, .40, .20, .10, .1, .40), (1.0, .28, .18, .09, .1, .34), k=.05); s.use(dark(c, .1), CHITIN); s.jawed((-.1, -.30, .70, .16, .18), (.55, -.34, .58, .13, .15), (1.0, -.30, .30, .08, .09)); s.use(MOUTH, SKIN, 0, 0); s.add("head", L([s.R(.2 + .3 * i, -.17, 1.1, .035) for i in range(5)]), .01, cut=True); s.use(c, CHITIN)
+    s.go(.0125, 7000)                                                                              # a flat shield, a cluster of bead eyes at each corner, and under it the hooks that were once its first legs
+    for t_, u, x, w in ((.72, .26, 1.00, .115), (.50, .33, 1.10, .085), (.92, .22, .84, .080), (.66, .40, .92, .062)): s.eye(s.H(t_, u, x), w * R, (.8, .4, .5), pupil=None)
+    for x, l in ((.10, .34), (.26, .30), (.40, .22)): s.spike(s.H(1.05, -.14, x), (-.15, -.4, 1), .06 * R, l * R, "head", dark(k, .3), (.60, .48, .34), mirror=True, sides=5, n=4)
+    s.tube([tuple(s.H(-.05, -.34, .80)) + (.30 * R,), tuple(s.H(.65, -.52, 1.46)) + (.29 * R,), tuple(s.H(1.45, -.55, 1.42)) + (.20 * R,), tuple(s.H(2.05, -.50, .85)) + (.10 * R,), tuple(s.H(2.18, -.46, .22)) + (.004,)], "head", mix(k, (.42, .14, .06), .55), (.05, .035, .03) if not hot else (1., .45, .12), CHITIN, sides=9, n=18, mirror=True)
+    s.spike(s.H(1.1, -.50, 1.30), (-1, 0, .3), .07 * R, .34 * R, "head", k, mirror=True); s.tube([tuple(s.H(1.25, .22, .38)) + (.075 * R,), tuple(s.H(2.6, .95, 1.1)) + (.055 * R,), tuple(s.H(3.7, 1.0, 2.3)) + (.035 * R,), tuple(s.H(4.3, .5, 3.4)) + (.002,)], "head", dark(k, .3), light(k, .25), CHITIN, sides=6, n=24, ridge=.22, mirror=True)
     for n_, (key, z) in enumerate(s.keys):                                                          # overlapping back plates and a pair of legs each
-        rr = s.rad(z); y = s.yc(z); cc = np.clip(k * (.86 if n_ % 2 else 1.08), 0, 1); wd = 1.22; G = [[(np.sin(a) * rr * wd * (1 + .05 * v), y + rr * (-.10 + .90 * np.cos(a) * (1 + .10 * v * v)) * .92, z + s.sp * (.52 - 1.16 * v) - .06 * np.sin(abs(a)) * rr) for a in np.linspace(-1.62, 1.62, 11)] for v in np.linspace(0, 1, 5)]; C = np.array([cc * (.72 + .36 * v) * (1 - .12 * (abs(j - 5) == 2)) for v in np.linspace(0, 1, 5) for j in range(11)]); C[-11:] = g if hot else light(k, .28); s.shell(G, key, cc, CHITIN, C=np.clip(C, 0, 1))
+        rr = s.rad(z); y = s.yc(z); cc = np.clip(k * (.86 if n_ % 2 else 1.08), 0, 1); wd = 1.22 + (.10 if n_ % 2 else 0); lobes = .10 * (0 if hot else 1); G = [[(np.sin(a) * rr * wd * (1 + .05 * v), y + rr * (-.10 + .90 * np.cos(a) * (1 + .10 * v * v)) * .92, z + s.sp * (.52 - 1.16 * v) - .06 * np.sin(abs(a)) * rr + lobes * s.sp * np.sin(a * 9 + n_ * 1.7) * v ** 3 - (.16 * s.sp * v ** 2 * (np.cos(a * 5 + n_) > .2) if hot else 0)) for a in np.linspace(-1.62, 1.62, 11)] for v in np.linspace(0, 1, 5)]; C = np.array([cc * (.72 + .36 * v) * (1 - .12 * (abs(j - 5) == 2)) for v in np.linspace(0, 1, 5) for j in range(11)]); C[-11:] = (.62, .20, .05) if hot else mix(k, [(.56, .30, .12), (.50, .42, .16), (.34, .30, .14)][n_ % 3], .8)
+        if not hot: C = np.where((np.abs(np.tile(np.linspace(-1.62, 1.62, 11), 5)) < .1)[:, None], C * 1.7, C); C = mix(C, np.tile([(.40, .22, .10), (.36, .31, .12), (.24, .22, .12)][n_ % 3], (55, 1)), .45)      # each one a leaf from another autumn
+        s.shell(G, key, cc, CHITIN, C=np.clip(C, 0, 1))
         for x in (.0, .55): s.spike((x * rr, y + rr * .80 * np.cos(x), z - s.sp * .42), (x * .7, .8, -1), .12 * rr, (.36 if not hot else .55) * rr, key, cc, light(k, .3) if not hot else (1., .5, .15), mirror=x > 0)
         if key in ("f2",) or key == s.keys[0][0]: continue
         lr = max(rr, R * .62); hip = V3(rr * .80, y - rr * .10, z)
@@ -200,28 +205,33 @@ def chitinous(name, d, hot=False):
 
 
 def rotback_centipede(d):
-    s = chitinous("rotback_centipede", d); r = s.rng; g = V3(.52, .60, .24)
+    s = chitinous("rotback_centipede", d); r = s.rng; g = V3(.36, .40, .18)
     for i in range(34): key, z = s.keys[r.integers(0, len(s.keys))]; rr = s.rad(z); a = r.uniform(-1.1, 1.1); p = V3(np.sin(a) * rr * 1.18, s.yc(z) + rr * .84 * np.cos(a), z + r.uniform(-.4, .3) * s.sp); q = r.uniform(.10, .26) * rr; s.ball(p, (q, q * .55, q), key, mix(g, (.74, .70, .46), r.random()), SLIME if i % 3 else SKIN, seg=8, rings=5)
     for i in range(16): key, z = s.keys[r.integers(1, len(s.keys))]; rr = s.rad(z); a = r.uniform(-.9, .9); p = V3(np.sin(a) * rr * 1.1, s.yc(z) + rr * .84 * np.cos(a), z); u = unit(V3(np.sin(a) * .6, 1, -.2)); l = r.uniform(.04, .09); s.tube([tuple(p) + (.010,), tuple(p + u * l) + (.008,)], key, (.78, .74, .60), None, SKIN, sides=5, n=3); s.ball(p + u * l, (.030, .017, .030), key, (.46, .30, .40), SKIN, seg=8, rings=4)
     return s
 
 
 def cinderback_centipede(d):
-    s = chitinous("cinderback_centipede", d, True); s.fan((-.2, .25, .85), 1.9, -.4, 1.2, (.55, .14, .05), (1., .6, .2), 5, .9); r = s.rng
-    for key, z in s.keys[1:]: rr = s.rad(z); s.ball((0, s.yc(z) + rr * .86, z - s.sp * .05), (.13 * rr, .10 * rr, .30 * rr), key, (1, 1, 1), surf="glow", seg=8, rings=5)
+    s = chitinous("cinderback_centipede", d, True); r = s.rng
+    for x, l in ((.25, 1.1), (.62, .85), (.95, .6)): s.crystal(s.H(-.1, .38 - .2 * x, x), (x * .7, .75, -1.), .17 * s.r, l * s.r, "head", (.10, .09, .11), (.30, .28, .34), sides=5, mirror=True)      # obsidian horns
+    for i in range(26): key, z = s.keys[r.integers(1, len(s.keys))]; rr = s.rad(z); a = r.uniform(-1., 1.); s.crystal((np.sin(a) * rr * 1.1, s.yc(z) + rr * .84 * np.cos(a), z), (np.sin(a), 1, -1.), r.uniform(.07, .14) * rr, r.uniform(.3, .65) * rr, key, (.09, .08, .10), (.34, .31, .38), sides=4)
+    for key, z in s.keys[1:]: rr = s.rad(z); [s.ball((x * rr, s.yc(z) + rr * (.80 - .32 * x * x), z - s.sp * .60), (.17 * rr, .035 * rr, .09 * rr), key, (1, 1, 1), surf="glow", seg=8, rings=4, mirror=x > 0) for x in (0, .42, .80)]          # embers in the gap between two plates
     return s
 
 
 def dunecarver(d):
     s = Worm("dunecarver", d, SCALE, .92, .14); c, b, k = s.c["skin"], s.c["belly"], s.c["detail"]; r = s.rng; R = s.r; s.tube_(-.07); s.use(c, SCALE)
     s.headed((-.7, .02, .92, .80, .78), (.1, .10, 1.12, .80, .72), (.85, .04, .92, .66, .56), (1.45, -.02, .66, .48, .42), (1.75, -.04, .40, .30, .26)); s.use(k, HORN); s.headed((.0, .72, .62, .22, .20), (.9, .62, .52, .20, .18), (1.65, .34, .34, .16, .14), (2.15, .02, .06, .05, .05), k=.012); s.headed((-.2, .30, .22, .34, .34, .98), (.6, .24, .18, .28, .28, .92), (1.25, .08, .10, .16, .16, .70), k=.012)
-    s.use(c, SCALE); s.jawed((-.2, -.58, .84, .28, .30), (.8, -.66, .66, .22, .24), (1.6, -.50, .34, .16, .18)); s.gape(.0, 2.6, -.32, 1.5, .06); s.look(.88, .36, .74, .13, 1.2); s.go(.0150, 8000); s.ventral(); s.shade(mix(c, k, .8), ss(.2, .8, np.sin(s.P[:, 2] * 9.5 + np.sin(s.P[:, 0] * 8))) * ss(.0, .6, s.N[:, 1]) * .6)
+    s.use(c, SCALE); s.jawed((-.2, -.58, .84, .28, .30), (.8, -.66, .66, .22, .24), (1.6, -.50, .34, .16, .18)); s.gape(.0, 2.6, -.32, 1.5, .06); s.look(.88, .36, .74, .13, 1.2); s.go(.0150, 8000); s.ventral(); s.mottle(mix(c, k, .6), 4., .48, .64, .7, ss(-.2, .4, s.N[:, 1])); s.shade((.90, .80, .60), s.isin('head', 'jaw') * ss(.75, 1., s.open) * .6); s.shade((.40, .16, .11), s.isin('head', 'jaw', 'f2') * ss(-.2, -.7, s.N[:, 1]) * .55)
     for row, (n, ln, w0, rad_) in enumerate(((14, .34, .62, 1.), (12, .28, .50, .7))):                               # rings of teeth in the gullet
         for i in range(n // 2 + 1): a = np.pi * i / (n // 2); up = np.cos(a) > 0; p = s.H(1.35 - row * .45, -.32 + np.cos(a) * .10, np.sin(a) * w0); s.spike(p, (-np.sin(a) * .5, -np.sign(np.cos(a) + 1e-6), .25), .05 * R, ln * R, "head" if up else "jaw", TOOTH, bend=(0, 0, -.06 * R), mirror=True)
-    for u, l, x in ((-.25, 1.75, 1.0), (-.62, 1.2, .72)): s.tube([tuple(s.H(.7, u, x * .85)) + (.24 * R,), tuple(s.H(1.6, u - .06, x * 1.45)) + (.21 * R,), tuple(s.H(1.4 + l * .75, u - .08, x * 1.1)) + (.12 * R,), tuple(s.H(1.55 + l, u - .05, x * .30)) + (.003,)], "head" if u > -.5 else "jaw", dark(k, .25), light(k, .35), HORN, sides=8, n=14, ridge=.06, mirror=True)
-    s.fan((-.35, .2, .85), 2.0, -.8, 1.1, mix(k, (.75, .42, .20), .5), light(c, .35), 6, .9, .7)
+    for u, l, x in ((-.25, 1.45, 1.05), (-.62, .95, .75)): s.tube([tuple(s.H(.7, u, x * .85)) + (.24 * R,), tuple(s.H(1.6, u - .06, x * 1.45)) + (.21 * R,), tuple(s.H(1.4 + l * .75, u - .08, x * 1.1)) + (.12 * R,), tuple(s.H(1.55 + l, u - .05, x * .30)) + (.003,)], "head" if u > -.5 else "jaw", dark(k, .2), (.72, .60, .42), HORN, sides=8, n=18, ridge=.16, mirror=True)
+    for i in range(26):                                                                       # feelers round the mouth: it hunts by the tremble of the sand
+        a = 6.283 * i / 26; at = s.H(1.05 + .25 * abs(np.sin(a)), -.25 + np.cos(a) * .52, np.sin(a) * .86); dv = unit(V3(np.sin(a) * .9, np.cos(a) * .7, .9)); l = r.uniform(.55, 1.05) * R; s.tube([tuple(at) + (.050 * R,), tuple(at + dv * l * .5 + V3(0, .05 * R, 0)) + (.036 * R,), tuple(at + dv * l + V3(0, -.22 * R, .1 * R)) + (.004,)], "head" if np.cos(a) > -.2 else "jaw", mix(c, k, .4), (.74, .36, .22), SKIN, sides=5, n=7)
+    s.fan((-.35, .2, .85), 1.9, -.8, 1.1, (.52, .24, .14), light(c, .35), 7, 1.0, .72, .45)
     for key, z in s.keys:                                                                      # a shield on every ring of the body, sand-worn at the edge
-        rr = s.rad(z); y = s.yc(z); G = [[(np.sin(a) * rr * (1.05 + .10 * v), y + rr * .92 * np.cos(a) * (1.02 + .13 * v), z + s.sp * (.40 - .92 * v) - .14 * rr * np.cos(a * 1.6) * v) for a in np.linspace(-1.15, 1.15, 11)] for v in np.linspace(0, 1, 5)]; C = np.array([np.clip(k * (.8 + .5 * v) * r.uniform(.94, 1.06), 0, 1) for v in np.linspace(0, 1, 5) for j in range(11)]); C[-11:] = light(c, .25); s.shell(G, key, k, HORN, C=C)
+        rr = s.rad(z); y = s.yc(z); G = [[(np.sin(a) * rr * (1.05 + .10 * v), y + rr * .92 * np.cos(a) * (1.02 + .13 * v), z + s.sp * (.40 - .92 * v) - .14 * rr * np.cos(a * 1.6) * v) for a in np.linspace(-1.15, 1.15, 11)] for v in np.linspace(0, 1, 5)]; C = np.array([np.clip(mix(k, c, .75 * ss(.35, 1., v)) * (1 - .35 * (abs(np.sin(j * 2.1 + z * 9)) > .8)) * r.uniform(.9, 1.1), 0, 1) for v in np.linspace(0, 1, 5) for j in range(11)]); C[-11:] = light(c, .35)
+        if key not in ('f1', 'f2'): s.shell(G, key, k, HORN, C=C)
         for x in (0., .5, .85): p = V3(np.sin(x) * rr * 1.10, y + rr * 1.0 * np.cos(x), z - s.sp * .30); s.spike(p, (np.sin(x), .75, -1), .13 * rr, (.70 - .25 * x) * rr, key, k, light(k, .45), mirror=x > 0)
     return s
 
@@ -233,13 +243,19 @@ def ember_salamander(d):
         rr = s.rad(z); hip = V3(rr * .75, s.yc(z) - .1 * rr, z)
         for sd, sg in (("l", -1), ("r", 1)): s.pivot("%s_leg%s" % (key, sd), key, hip * A([sg, 1, 1]))
         kn = V3(rr + .20, .26, z + .05); ft = V3(rr + .30, .045, z + .13); T = lambda p, w, u=None: tuple(p) + (w * R, (u or w) * R, (u or w) * R); m = key + "_leg*"; s.use(c, SKIN, .3, 1); s.add(m, L([T(hip - V3(.06, 0, 0), .50, .52), T((hip + kn) / 2 + V3(0, .02, 0), .42, .44), T(kn, .30)]), .04); s.add(m, L([T(kn, .31), T((kn + ft) / 2, .27), T(ft + V3(0, .02, 0), .26, .22)]), .03)
-        for i in range(4): a = -.55 + .42 * i; e = ft + V3(np.sin(a) * .15, -.015, np.cos(a) * .15); s.add(m, L([T(ft, .14), T((ft + e) / 2 + V3(0, .02, 0), .10), T(e, .10, .08)]), .012, floor=True); s.ball(e, (.026, .018, .026), m, k, SKIN, seg=7, rings=4, mirror=True)
-    s.go(.0125, 8000); s.tail_top = None; P = s.P; v = np.sin(P[:, 2] * 8 + 2.2 * np.sin(P[:, 0] * 11)) * np.sin(P[:, 0] * 13 + P[:, 2] * 5); s.shade(mix(k, b, .55), ss(.30, .48, v) * ss(-.1, .5, s.N[:, 1]) * .95); s.shade(b, ss(-.05, -.5, s.N[:, 1]) * .8)
+        for i in range(4): a = -.55 + .42 * i; e = ft + V3(np.sin(a) * .15, -.015, np.cos(a) * .15); s.add(m, L([T(ft, .14), T((ft + e) / 2 + V3(0, .02, 0), .10), T(e, .10, .08)]), .012, floor=True); s.ball(e, (.022, .015, .022), m, (.62, .34, .09), SKIN, seg=7, rings=4, mirror=True)
+    s.go(.0125, 8000); s.tail_top = None; P = s.P; up = s.N[:, 1]; blot = s.noise(5.2) * .7 + s.noise(12., 2) * .3; on = ss(-.25, .1, up) * (1 - s.isin('head', 'jaw') * ss(.9, 1.3, (P[:, 2] - s.P0[2]) / R)); s.C[:] = s.C * 0 + c; s.shade((.36, .10, .04), on * ss(.555, .575, blot)); s.shade(b, on * ss(.575, .60, blot)); s.shade((.96, .72, .22), on * ss(.63, .70, blot) * .8)          # a real fire salamander's warning
+    s.shade((.20, .10, .07), ss(-.1, -.6, up) * .8); s.shade((.80, .34, .08), ss(-.3, -.7, up) * ss(.55, .62, s.noise(8., 4)) * .8)
     s.teeth(.6, 1.75, .92, .42, -.28, -.42, .12, 9, 1.3); fl = lambda t: .55 + .9 * np.sin(np.pi * min(t * 1.25, 1))
     n = 34                                                                                    # a sail of flame-coloured skin from nape to tail
     for key, z in s.keys:
-        zz = np.linspace(z + s.sp * .5, z - s.sp * .5, 7); hgt = lambda q: R * (.75 + .5 * np.sin((q - s.z0) / (s.z1 - s.z0) * 3.1)) * (.45 + .55 * s.rad(q) / R) * (1 + .22 * np.sin(q * 44)); G = [[(0, s.yc(q) + s.rad(q) * .72 * s.flat + hgt(q) * v, q - hgt(q) * v * .45) for q in zz] for v in np.linspace(0, 1, 5)]; s.sheet(G, key, mix(k, c, .45), light(b, .25))
-    s.crest(30, .085, s.z0 * .7, s.z1 * .7, k, light(b, .4), x=.62, w=.3); s.fan((-.35, .15, .95), 1.35, -.9, .9, k, light(b, .35), 6, .9, .55)
+        zz = np.linspace(z + s.sp * .5, z - s.sp * .5, 7); hgt = lambda q: R * (.75 + .5 * np.sin((q - s.z0) / (s.z1 - s.z0) * 3.1)) * (.45 + .55 * s.rad(q) / R) * (1 + .22 * np.sin(q * 44)); G = [[(0, s.yc(q) + s.rad(q) * .72 * s.flat + hgt(q) * v, q - hgt(q) * v * .45) for q in zz] for v in np.linspace(0, 1, 5)]; s.sheet(G, key, (.16, .05, .045), (.86, .34, .08))
+    s.crest(30, .085, s.z0 * .7, s.z1 * .7, k, light(b, .4), x=.62, w=.3); s.fan((-.35, .15, .95), .75, -.6, .6, k, b, 4, .9, .4)
+    for i in range(5):                                                                        # feathered gills that breathe the fire
+        a = -.65 + .42 * i; o_ = s.H(-.25 - .05 * i, .05 + .34 * np.sin(a), .86); dv = unit(V3(.85, np.sin(a) * 1.1 + .25, -.75)); l = (1.25 - .16 * abs(i - 2)) * R; q0, q1, q2 = o_, o_ + dv * l * .5 + V3(0, .12 * R, 0), o_ + dv * l + V3(0, .30 * R, -.15 * R); s.tube([tuple(q0) + (.085 * R,), tuple(q1) + (.055 * R,), tuple(q2) + (.004,)], "frill_*", (.95, .42, .10), (.40, .07, .05), SKIN, sides=5, n=8, mirror=True)
+        for j in range(9):
+            t_ = .18 + .8 * j / 9; q = q0 * (1 - t_) ** 2 + q1 * 2 * t_ * (1 - t_) + q2 * t_ * t_; x_ = unit(np.cross(dv, [0, 0, 1]))
+            for sg in (1, -1): s.tube([tuple(q) + (.016 * R,), tuple(q + (x_ * sg * .8 + dv * .55 + V3(0, -.15, 0)) * R * .30 * (1.1 - t_ * .7)) + (.002,)], "frill_*", (.82, .24, .10), (.42, .06, .06), SKIN, sides=3, n=2, mirror=True)
     for i in r.choice(len(P), 26, p=(lambda w: w / w.sum())(ss(.1, .5, s.N[:, 1]) * ~s.isin("jaw", "head"))): q = r.uniform(.012, .030); s.ball(P[i], q, s.dom[i], (1, 1, 1), surf="glow", seg=7, rings=5)
     return s
 

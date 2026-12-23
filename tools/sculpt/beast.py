@@ -156,6 +156,23 @@ class Beast(Animal):
             face([at + a * r + d * ya, at + b * r + d * yb, tp], [hi, hi, A(tip)[:3]])
         s.mesh(P, N, I, bones, col, 0, cols=np.clip(C, 0, 1), surf=kw.pop("surf", "crystal"), **kw)
 
+    def box(s, at, h, bones, col, kind=STONE, basis=None, edge=None, chip=.0, **kw):
+        """A brick, a plank, a book: half sizes h along the rows of basis; chip knocks its corners about."""
+        M = np.eye(3) if basis is None else A(basis); h = A(h); K = {(x, y, z): (V3(x, y, z) * h * (1 - chip * s.rng.random(3))) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)}; P, N, I, C = [], [], [], []
+        for ax in range(3):
+            for sg in (-1, 1):
+                a, b_ = [j for j in range(3) if j != ax]; q = []
+                for u, v in ((-1, -1), (1, -1), (1, 1), (-1, 1)): e = [0, 0, 0]; e[ax] = sg; e[a] = u; e[b_] = v; q.append(A(at) + K[tuple(e)] @ M)
+                n = unit(np.cross(q[1] - q[0], q[2] - q[0])); out = M[ax] * sg; f = n @ out > 0; b0 = len(P); P += q; N += [n if f else -n] * 4; C += [A(col)[:3] * s.rng.uniform(.88, 1.1)] * 4; I += [[b0, b0 + 1, b0 + 2], [b0, b0 + 2, b0 + 3]] if f else [[b0, b0 + 2, b0 + 1], [b0, b0 + 3, b0 + 2]]
+        s.mesh(P, N, I, bones, col, kind, cols=np.clip(C, 0, 1), **kw)
+
+    def wrap(s, a, b, ra, rb, bones, col, turns=5, w=None, mirror=False, loose=.0):
+        """Linen or cord wound round a limb from a to b."""
+        a, b = A(a), A(b); d = unit(b - a); x = unit(np.cross(d, [.2, .1, 1])); y = np.cross(d, x); n = int(turns * 7) + 1; w = np.linalg.norm(b - a) / turns * .62 if w is None else w; rows = []
+        for i in range(n): t = i / (n - 1); g = 6.283 * turns * t; R = ra + (rb - ra) * t; rows.append(tuple(a + (b - a) * t + (x * np.cos(g) + y * np.sin(g)) * (R + s.rng.uniform(0, loose))) + (w * .55,))
+        s.tube(rows, bones, dark(col, .12), light(col, .08), SKIN, sides=5, n=n, flat=.45, up=tuple(d), mirror=mirror)
+        if loose: e = A(rows[-1][:3]); s.tube([tuple(e) + (w * .5,), tuple(e + V3(.01, -w * 3, .01)) + (w * .4,), tuple(e + V3(.02, -w * 6, -.01)) + (w * .1,)], bones, col, dark(col, .3), SKIN, sides=4, n=5, flat=.3, mirror=mirror)
+
     def ball(s, at, r, bones, col, kind=HORN, seg=10, rings=6, basis=None, flat=False, **kw):
         r = np.broadcast_to(A(r), 3); P, N, I = [], [], []; M = np.eye(3) if basis is None else A(basis)
         for j in range(rings + 1):
@@ -208,10 +225,20 @@ class Beast(Animal):
         for i in pick:
             p, nn = s.P[i], s.N[i]; fl = A(flow(p, nn)) if flow else (V3(0, -1, -.1) if s.lim[i] > .5 else V3(0, -.35, -1))
             fl = fl + s.rng.normal(size=3) * jitter; fl = unit(fl - nn * (fl @ nn)); L = ln * s.rng.uniform(.65, 1.25) * (w[i] / area[i]) ** .5; d = unit(nn * lift + fl)
-            e = p + d * L * .55 + nn * L * .05; t = p + unit(d + fl * .3 - nn * curl) * L; rr = r * s.rng.uniform(.8, 1.3) * (1.35 if kind == FUR else 1.); sh = s.rng.uniform(.82, 1.12)
+            e = p + d * L * .55 + nn * L * .05; t = p + unit(d + fl * .3 - nn * curl) * L; t = t + V3(0, -.10 * L, 0) if kind == FUR else t; rr = r * s.rng.uniform(.8, 1.3) * (1.35 if kind == FUR else 1.); sh = s.rng.uniform(.82, 1.12)
             b = {keys[s.B[i, j]]: s.W[i, j] for j in range(4) if s.W[i, j] > .05}
             base = s.C[i] if col is None else A(col)[:3]
             s.tube([tuple(p - nn * rr * .6) + (rr,), tuple(e) + (rr * .72,), tuple(t) + (.0008,)], b, np.clip(base * sh * .85, 0, 1), np.clip((A(tip)[:3] if tip is not None else light(base, .18)) * sh, 0, 1), kind, sides=sides, n=seg, flat=flat, up=tuple(nn), open_=.95, surf='hair' if kind == FUR else 'extra')
+            if kind == FUR: q = s.solid['hair'][-1]; q['N'] = q['N'] * .22 + nn * .78; q['N'] /= np.linalg.norm(q['N'], axis=1)[:, None] + 1e-9      # a lock takes the light of the coat it lies in
+
+    def regrow(s, keys, at, k, tint=None, amount=.8):
+        """Grow or shrink one limb of a finished animal about a point: skin, hard parts and joints. For a crab's one great claw."""
+        at = A(at); names = list(s.pivots); own = np.array([n in keys for n in names]); w = (own[s.B[:, :4]] * s.W[:, :4]).sum(1); s.P = s.P + (s.P - at) * (k - 1) * w[:, None]
+        if tint is not None: s.C = s.C * (1 - (w * amount)[:, None]) + s.C * 0 + A(tint) * (w * amount)[:, None] * (.6 + .4 * s.C.mean(1) / max(s.C.mean(), .01))[:, None]
+        for parts in s.solid.values():
+            for m in parts:
+                u = np.array([sum(v for b, v in q.items() if b in keys) for q in m["B"]]); m["P"] = m["P"] + (m["P"] - at) * (k - 1) * u[:, None]
+        for n in keys: par, q = s.pivots[n][:2]; s.pivots[n] = (par, at + (A(q) - at) * k) + tuple(s.pivots[n][2:])
 
     # -- finish -----------------------------------------------------------------
     def sculpt(s, h, lo, hi):
