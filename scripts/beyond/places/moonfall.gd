@@ -48,10 +48,13 @@ func build() -> void:
 	shell.position = MID
 	add_child(shell)
 	await breathe()
-	var solid_shell: ConcavePolygonShape3D = await shell_of(shell.mesh)
-	solid_shell.backface_collision = true
-	body_of(solid_shell, Transform3D(Basis(), MID))
-	await breathe()
+	# Its collision in eight parts: the physics engine takes some 50 ms to sort the whole of it.
+	var shell_mesh := shell.mesh
+	var parts: Array = []
+	await Pace.on_worker(_in_parts.bind(shell_mesh, 8, parts), "place: moonfall's shell", true)
+	for part: ConcavePolygonShape3D in parts:
+		body_of(part, Transform3D(Basis(), MID))
+		await breathe()
 	# The missing plates: some hang in the air over the crown, the rest were thrown out.
 	var n := 0
 	for k: int in gone:
@@ -264,6 +267,17 @@ func _pieces(which: Array, xf: Transform3D, whole: bool) -> ArrayMesh:
 		arr[Mesh.ARRAY_COLOR] = cc[s]
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return am
+
+
+## A mesh's triangles as `count` collision shapes. Runs on a worker.
+static func _in_parts(mesh: Mesh, count: int, out: Array) -> void:
+	var faces := mesh.get_faces()
+	var each := ceili(faces.size() / 3.0 / count) * 3
+	for from in range(0, faces.size(), each):
+		var shape := ConcavePolygonShape3D.new()
+		shape.backface_collision = true
+		shape.set_faces(faces.slice(from, from + each))
+		out.append(shape)
 
 
 ## What held it: dried cords from the roof of the shell, still tied to nothing.
