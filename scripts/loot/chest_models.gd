@@ -87,6 +87,8 @@ static func make(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
 ## make(), with the shape worked out on a worker (13 to 46 ms of it), so a chest
 ## may arrive while somebody is riding by. Await it; empty when `parent` is gone.
 static func make_beside(parent: Node3D, kind: String, seed_value: int) -> Dictionary:
+	if Pace.screen:          # behind a loading screen a worker only costs frames: hundreds of chests, seconds in all
+		return make(parent, kind, seed_value)
 	var b := TownMesh.new()
 	var l := TownMesh.new()
 	var out: Array = [{}]
