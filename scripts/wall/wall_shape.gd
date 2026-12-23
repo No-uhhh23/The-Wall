@@ -158,7 +158,7 @@ func crest(x: float) -> float:
 ## curves back on both sides so it never seems to end).
 func bend(x: float) -> float:
 	var e := maxf(absf(x) - flat_half, 0.0)
-	return -e * e / 1500.0
+	return -e * e / (420.0 if crags else 1500.0)      # beyond it ends with the mountain, at the rim
 
 
 ## How far the face leans out at height y.

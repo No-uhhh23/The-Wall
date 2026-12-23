@@ -209,7 +209,7 @@ static func attach_back(beyond: Node3D, gen: BeyondWorldGen) -> TheWall:
 	w.name = "WallBack"
 	w.wall_seed = 23
 	w.flat_half = half + 60.0
-	w.half_extent = half + 1500.0      # runs on past the edges of the land and bends away
+	w.half_extent = half + 660.0       # runs on to the rim of the world and bends away over it
 	w.near_step = 7.0
 	w.crags = true
 	w.base_depth = (hi - lo) + 30.0

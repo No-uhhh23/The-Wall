@@ -60,7 +60,7 @@ func _run() -> void:
 		root.add_child(scene)
 		current_scene = scene
 		await scene.world_ready
-		while not scene.north_ready:      # the land north of the mountains follows
+		while not scene.north_ready or not scene.rim_ready:      # the land further off follows
 			await process_frame
 	else:
 		scene = load("res://scenes/main.tscn").instantiate()
@@ -323,6 +323,7 @@ func _shoot(nm: String, eye: Vector3, target: Vector3, hour: float, act := Calla
 		p.global_position = eye + cam.global_basis.z * 3.0
 	if args.scene == "beyond":
 		scene.terrain.viewer = cam
+		scene.rim_land.viewer = cam
 		scene.terrain.refresh_now(eye)
 		var gc := scene.get_node_or_null("GroundCover")
 		if gc:

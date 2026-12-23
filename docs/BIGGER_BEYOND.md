@@ -14,12 +14,13 @@ When this page and the code differ, the code is right.
 - The new land lies to the north, behind the old north mountains: x -2048 to 2048, z -2048 to -6144.
   North is -Z. Open walking ground: 20.9 km2 (it was 8.4 before the north).
 - The old north ring becomes a real range, **the Hushback Mountains**, with three ways through.
-- West and east stay mountains. The far north is open sea to the horizon: the end of the world.
+- West, east and far north used to end in mountains and open sea. Since Dec 23 the two squares lie in a round world, the tip of one huge
+  mountain: lakes and capes round them, then a rim of cliffs that drops into cloud (HANDOFF.md, "The rim of the world"). The sea is now Wreckers' Lake.
 - Same generator, height grid and trail network, but the new scenery is built after the loading screen
   lifts, and hand-made places only when someone gets near.
 
 ```
-                    open sea, islands, fog
+                    Wreckers' Lake, islands, fog, then the rim
  z -5450  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
           THE WRECKERS' SHORE                 Widow's Light
           Singing Stacks                          Wreck Field
@@ -45,7 +46,7 @@ When this page and the code differ, the code is right.
 | 8 `EVERFALL` | The Everfall | Wonder. Warm, golden, a little sad | An autumn that never ends: crimson and gold trees, leaves always falling, soft hills |
 | 9 `SALTMIRROR` | The Saltmirror | Awe, exposure. Nowhere to hide | A high, dead flat white pan with polygon ridges, a crater, huge sky |
 | 10 `NIGHTFOLD` | The Nightfold | Terror and beauty | The sun does not reach it. Always night under giant glowing fungi, blue-black earth, a sinkhole |
-| 11 `SHORE` | The Wreckers' Shore | Mystery, loneliness | Black sand, sea stacks, drowned ships, fog, the open sea |
+| 11 `SHORE` | The Wreckers' Shore | Mystery, loneliness | Black sand, sea stacks, drowned ships, fog, a lake too wide to see across |
 
 Ids 0 to 7 keep their numbers. Any table indexed by biome needs entries 8 to 11. The new land also holds a
 second Mirefen (round Stillreed) and a second stretch of Sunscar Badlands (round Nevertide).

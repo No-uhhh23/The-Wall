@@ -59,7 +59,7 @@ func _initialize() -> void:
 	for s: Array in spots:
 		count["%s %d" % [String(s[0]).get_slice("/", 0), s[1]]] = int(count.get("%s %d" % [String(s[0]).get_slice("/", 0), s[1]], 0)) + 1
 		ok(not TreasureMaps.is_found(s[0]), "%s starts unfound" % s[0])
-		ok(MapCharts.beyond_rect().has_point(Vector2(s[3], s[4])), "%s is on the chart" % s[0])
+		ok(MapCharts.world_rect().has_point(Vector2(s[3], s[4])), "%s is on the chart" % s[0])
 	print("finds by kind and rank: ", count)
 	ok(count.get("stash 1", 0) == HiddenStashes.total(), "every hidden chest is known")
 	ok(count.get("castle 4", 0) == 6 and count.get("secret 4", 0) == 1, "six kings' weapons and the Vault")

@@ -20,6 +20,8 @@ static var outpost_rect := Rect2()
 static var land_ground: Texture2D
 static var land_heights: Texture2D
 static var land_trails: Texture2D
+static var rim_ground: Texture2D      # round the squares: colour, and in alpha how far inside the rim
+static var rim_heights: Texture2D
 
 
 static func make_outpost(host: Node) -> void:
@@ -103,7 +105,24 @@ static func make_beyond(gen: BeyondWorldGen) -> void:
 		var rows := BeyondWorldGen.ROWS
 		out.h = Image.create_from_data(n, rows, false, Image.FORMAT_RF, heights.to_byte_array())
 		out.g = Image.create_from_data(n, rows, false, Image.FORMAT_RGB8, ground)
+		var r := gen.rim
+		var made := PackedByteArray()
+		made.resize(r.size.x * r.size.y * 4)
+		for zi in r.size.y:
+			for xi in r.size.x:
+				var x := r.origin.x + (xi + 0.5) * r.step
+				var z := r.origin.y + (zi + 0.5) * r.step
+				var c: Color = BeyondRim.colours(r.biome_at(x, z), r.height_at(x, z), 0.0)[0]
+				var i := (zi * r.size.x + xi) * 4
+				made[i] = c.r8
+				made[i + 1] = c.g8
+				made[i + 2] = c.b8
+				made[i + 3] = clampi(int(128.0 + r.inside_by(x, z)), 0, 255)
+		out.rg = Image.create_from_data(r.size.x, r.size.y, false, Image.FORMAT_RGBA8, made)
+		out.rh = Image.create_from_data(r.width, r.rows, false, Image.FORMAT_RF, r.heights.to_byte_array())
 		out.t = _trail_image(lines), "minimap: land")
+	rim_ground = ImageTexture.create_from_image(out.rg)
+	rim_heights = ImageTexture.create_from_image(out.rh)
 	land_ground = ImageTexture.create_from_image(out.g)
 	land_trails = ImageTexture.create_from_image(out.t)
 	land_heights = ImageTexture.create_from_image(out.h)

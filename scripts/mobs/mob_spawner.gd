@@ -260,7 +260,7 @@ func _populate(c: Vector2i) -> void:
 	var centre := Vector2.INF
 	for attempt in 6:
 		var c2 := _cell_centre(c) + Vector2(rng.randf_range(-0.42, 0.42), rng.randf_range(-0.42, 0.42)) * CELL
-		if not BeyondWorldGen.inside(c2.x, c2.y, 120.0):
+		if not gen.on_land(c2.x, c2.y, 120.0):
 			continue
 		if player and c2.distance_to(Vector2(player.global_position.x, player.global_position.z)) < NOT_IN_VIEW:
 			continue

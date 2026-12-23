@@ -9,6 +9,7 @@ extends Node3D
 
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const CELL := 512.0
+const ACROSS := int(BeyondWorldGen.HALF * 2.0 / CELL)      # cells across the two squares
 const GRID := 8.0            # one placement attempt per GRID x GRID metres
 const REMAINS := preload("res://scripts/beyond/beyond_remains.gd")
 const TREE_RANGE := 1500.0   # trees and shrubs fade out beyond this
@@ -77,17 +78,47 @@ func build(world: BeyondWorldGen, keep_clear: Array = []) -> void:
 	_cluster.frequency = 1.0 / 180.0
 	await _make_meshes()
 	await Pace.rest("scatter: meshes")
-	await _plant("Plants", 0, int(BeyondWorldGen.HALF * 2.0 / CELL))
+	await _plant("Plants", _rows(0, ACROSS))
 
 
 ## The land north of the mountains, once you are out in the world.
 func build_north() -> void:
 	await _make_north_meshes()
-	await _plant("PlantsNorth", -int(BeyondWorldGen.HALF * 2.0 / CELL), 0)
+	await _plant("PlantsNorth", _rows(-ACROSS, 0))
 
 
-## Rows of cells from `first` up to `last` (row 0 starts at z = -HALF).
-func _plant(title: String, first: int, last: int) -> void:
+## The land round the two squares: every cell that has dry ground inside the rim.
+func build_rim() -> void:
+	var cells: Array[Vector2i] = []
+	var r := gen.rim.rect()
+	var from := Vector2i(((r.position + Vector2.ONE * BeyondWorldGen.HALF) / CELL).round())
+	var to := Vector2i(((r.end + Vector2.ONE * BeyondWorldGen.HALF) / CELL).round())
+	for cz in range(from.y, mini(to.y, ACROSS)):
+		for cx in range(from.x, to.x):
+			if cx >= 0 and cx < ACROSS and cz >= -ACROSS:
+				continue
+			var o := Vector2(cx, cz) * CELL - Vector2.ONE * BeyondWorldGen.HALF
+			var dry := false
+			for k in 64:
+				var p := o + Vector2(k % 8 + 0.5, k / 8 + 0.5) * CELL / 8.0
+				if gen.on_land(p.x, p.y, 10.0) and gen.height_at(p.x, p.y) > 0.6:
+					dry = true
+					break
+			if dry:
+				cells.append(Vector2i(cx, cz))
+	await _plant("PlantsRim", cells)
+
+
+## The squares' cells, rows `first` up to `last` (row 0 starts at z = -HALF).
+static func _rows(first: int, last: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for cz in range(first, last):
+		for cx in ACROSS:
+			out.append(Vector2i(cx, cz))
+	return out
+
+
+func _plant(title: String, cells: Array[Vector2i]) -> void:
 	plants = PlantField.new()
 	plants.name = title
 	plants.tree_range = TREE_RANGE
@@ -96,15 +127,14 @@ func _plant(title: String, first: int, last: int) -> void:
 	add_child(plants)
 	# Where everything stands is worked out on all cores (each cell with its own
 	# dice) and kept in user://cache; here only the nodes are made, a cell a slice.
-	var cells := int(BeyondWorldGen.HALF * 2.0 / CELL)
 	var keep := clearings.duplicate(true)
 	var sizes: Array = []
 	for kind in Kind.size():
 		sizes.append((_meshes[kind] as Array).size() if _meshes.has(kind) else 1)
 	_mesh_counts = sizes
-	var plan: Array = await Pace.cached("beyond_scatter" + ("_north" if first < 0 else ""),
-			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, cells, _plain(keep), sizes, hash(TRAILS._mask)],
-			func() -> Array: return _plan_all(cells, first, last), "scatter: plan")
+	var plan: Array = await Pace.cached("beyond_scatter" + String({"PlantsNorth": "_north", "PlantsRim": "_rim"}.get(title, "")),
+			[PLAN_VERSION, BeyondWorldGen.VERSION, BeyondWorldGen.SEED, ACROSS, _plain(keep), sizes, hash(TRAILS._mask)],
+			func() -> Array: return _plan_all(cells), "scatter: plan")
 	for cell: Dictionary in plan:
 		if not is_inside_tree():      # you left while the far half was still being planted
 			return
@@ -136,18 +166,18 @@ func _exit_tree() -> void:
 
 
 ## Bump when the placement rules below change (the plan is cached).
-const PLAN_VERSION := 12
+const PLAN_VERSION := 13
 
 
 ## Every cell's plan: {cx, cz, items: {mesh key: [[xf, colour]]}, plants:
 ## [[species, xf, colour]], shapes: [[shape key, scale, position, basis]]}.
 ## Pure data work: runs on the worker threads, one cell per task.
-func _plan_all(cells: int, first: int, last: int) -> Array:
+func _plan_all(cells: Array[Vector2i]) -> Array:
 	var out: Array = []
-	out.resize(cells * (last - first))
+	out.resize(cells.size())
 	var lock := Mutex.new()       # one array filled from many threads
 	var job := func(idx: int) -> void:
-		var cell := _plan_cell(idx % cells, first + idx / cells)
+		var cell := _plan_cell(cells[idx].x, cells[idx].y)
 		lock.lock()
 		out[idx] = cell
 		lock.unlock()
@@ -323,7 +353,7 @@ func _fall(x: float, z: float, r: float) -> Vector2:
 
 
 func _place(_rng: RandomNumberGenerator, kind: int, b: int, x: float, z: float, cell: Dictionary, size := 0.0) -> void:
-	if BeyondPlaces.WAVE.has_point(Vector2(x, z)):
+	if BeyondPlaces.WAVE.has_point(Vector2(x, z)) or not gen.on_land(x, z, 7.0):
 		return
 	for c in clearings:
 		if Vector2(x, z).distance_to(c[0]) < c[1]:
