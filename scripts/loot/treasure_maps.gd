@@ -20,7 +20,7 @@ extends RefCounted
 ## SaveGame.extra["treasure_spots"] = [[key, rank, region, x, z], ...]
 ## SaveGame.extra["treasure_marks"] = [{key, rank, region, x, z}, ...]
 ## Keys are "stash/<key>", "secret/<id>", "wonder/<id>", "place/<key>",
-## "town/<id>", "castle/<name>".
+## "town/<id>", "castle/<name>", "beast/<id>" (HiddenMounts).
 ##
 ## Nothing here runs by itself. EssentialsHud calls sweep() with its compass
 ## scan, twice a second: a few dictionary lookups per X.
@@ -64,8 +64,8 @@ static func promise(id: StringName) -> String:
 		HIDDEN:
 			return "Use it to mark an X on your map, over a hidden place or a wonder in %s." % _the(BeyondWorldGen.BIOME_NAMES[MAPS[id][1]])
 		GREAT:
-			return "Use it to mark an X on your map, over one of the great finds: a guarded hoard, a lost town, a place out of legend."
-	return "Use it to mark an X on your map, over the rarest finds of all: a dead king's weapon, or the Wardens' own Vault."
+			return "Use it to mark an X on your map, over one of the great finds: a guarded hoard, a lost town, a place out of legend, a great beast asleep."
+	return "Use it to mark an X on your map, over the rarest finds of all: a dead king's weapon, the Wardens' own Vault, or the bed of a dragon."
 
 
 ## What an X says about itself. Never the name: that is for you to find.
@@ -76,6 +76,7 @@ static func label(m: Dictionary) -> String:
 		"town": return "Lost town"
 		"place": return "Place of legend"
 		"castle": return "A king's weapon"
+		"beast": return "Something asleep"
 	return "Sealed vault" if int(m.rank) == CROWN else ("Guarded hoard" if int(m.rank) == GREAT else "Hidden place")
 
 
@@ -102,6 +103,8 @@ static func remember(gen: BeyondWorldGen, wonder_spots: Dictionary, secret_spots
 		add.call("town/" + id, GREAT, Vector2(o.x, o.z))
 	for c: String in BeyondWorldGen.CASTLES:
 		add.call("castle/" + c, CROWN, BeyondWorldGen.CASTLES[c][0])
+	for id: StringName in HiddenMounts.LAIRS:
+		add.call("beast/" + String(id), CROWN if id == &"aldervane" else GREAT, HiddenMounts.LAIRS[id].at)
 	SaveGame.extra["treasure_spots"] = out
 	_mend(out)
 
@@ -158,6 +161,7 @@ static func is_found(key: String) -> bool:
 		"wonder": return bool(_saved("wonders", id).get("found", false))
 		"place": return BeyondPlaceKeeper.is_found(StringName(id))
 		"town": return BeyondTowns.is_found(id)
+		"beast": return HiddenMounts.is_found(StringName(id))
 		"castle": return bool(_saved("castle_secrets", id).get("taken", false))
 	return true
 

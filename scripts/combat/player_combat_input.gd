@@ -247,6 +247,8 @@ func _update_aim_camera(delta: float) -> void:
 		var k := lerpf(REST_ARM_K, AIM_ARM_K, _aim_k)
 		if combatant.in_duel() and not aiming:
 			k = minf(k, REST_ARM_K * 0.85)
+		if body is Adventurer and body.mount:      # further back from a dragon than from a pony
+			k *= body.mount.camera_room()
 		_arm.spring_length = lerpf(_arm.spring_length, _arm_length * k, 1.0 - exp(-6.0 * delta)) * (1.0 - fp)
 	if _pc:
 		if "aim_sens_scale" in _pc:

@@ -100,7 +100,7 @@ const MOUNTS := [
 		"walk": 10.0, "gallop": 33.0, "jump": 10.0, "ability": "climb", "climb_speed": 11.0,
 		"look": {"id": "umbrel", "kind": "beast", "beast": "umbrel", "voice": "beast", "size": 1.7,
 			"colors": {"saddle": Color(0.13, 0.12, 0.17), "cloth": Color(0.17, 0.15, 0.33), "metal": Color(0.62, 0.65, 0.74)}}},
-	{"id": "hoarking", "name": "The Hoarking", "price": 0, "tag": "Sure-footed, and leaps highest of all", "hidden": true,
+	{"id": "hoarking", "name": "Hoarking", "price": 0, "tag": "Sure-footed, and leaps highest of all", "hidden": true,
 		"blurb": "Lord of First Snow. It has never gone round a mountain in its life. Hold on when it jumps.",
 		"walk": 9.0, "gallop": 26.0, "jump": 15.0, "ability": "surefoot",
 		"look": {"id": "hoarking", "kind": "beast", "beast": "hoarking", "voice": "bellow", "hooved": true, "size": 1.45,
@@ -123,6 +123,11 @@ static func get_mount(id: String) -> Dictionary:
 		if m.id == id:
 			return m
 	return {}
+
+
+## "Your Hill Kirin", but Aldervane is nobody's Aldervane.
+static func called(m: Dictionary) -> String:
+	return String(m.name) if m.look.has("beast") else "Your %s" % m.name
 
 
 static func owned() -> Array:

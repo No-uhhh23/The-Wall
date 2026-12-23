@@ -89,6 +89,8 @@ static func attach(beyond: Node3D) -> MobSpawner:
 		var place: Dictionary = BeyondPlaces.PLACES[k]
 		if place.kind != "pass":
 			s.clear_points.append([place.xz, float(place.radius) + 8.0])
+	for c: Array in HiddenMounts.clearings():
+		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	for c: Array in beyond.wonders.clearings():   # nobody lies in wait inside a wonder
 		s.clear_points.append([c[0], float(c[1]) + 14.0])
 	beyond.add_child(s)
@@ -97,6 +99,9 @@ static func attach(beyond: Node3D) -> MobSpawner:
 
 
 func _ready() -> void:
+	for id: StringName in HiddenMounts.LAIRS:
+		var at: Vector2 = HiddenMounts.LAIRS[id].at
+		_lairs[id] = Vector3(at.x, gen.height_at(at.x, at.y), at.y)
 	for id in MobCatalog.bosses():
 		var d: Dictionary = MobCatalog.MOBS[id]
 		var lair: Dictionary = d.get("lair", {})
@@ -369,16 +374,22 @@ func _update_bosses(p: Vector3) -> void:
 		if b != null and not is_instance_valid(b):
 			_bosses.erase(id)
 			b = null
+		var kept: bool = HiddenMounts.LAIRS.has(id)
+		if kept and b == null and not HiddenMounts.at_home(id):
+			continue
 		if near and b == null and _time >= float(_boss_dead_until.get(id, -1.0)):
 			b = Mob.create(id, EconomyBalance.boss_level(EconomyBalance.zone_t(Vector2(lair.x, lair.z))))
 			if not _built_lairs.has(id):
 				b.ground_height = gen.height_at
 			b.position = lair + Vector3(0, 0.5, 0)
 			b.home = lair
-			let_in(b)
+			if kept:
+				b.rotation.y = float(HiddenMounts.LAIRS[id].yaw)
+			let_in(b, HiddenMounts.meet.bind(b, get_parent()) if kept else Callable())
 			_bosses[id] = b
-			b.died.connect(func(_m: Mob) -> void: _boss_dead_until[id] = _time + BOSS_RESPAWN_TIME)
-		elif not near and b != null and Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS and not b.is_dead():
+			if not kept:
+				b.died.connect(func(_m: Mob) -> void: _boss_dead_until[id] = _time + BOSS_RESPAWN_TIME)
+		elif not near and b != null and Vector2(lair.x, lair.z).distance_to(Vector2(p.x, p.z)) > DESPAWN_RADIUS and (kept or not b.is_dead()):
 			b.queue_free()
 			_bosses.erase(id)
 

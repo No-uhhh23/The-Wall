@@ -87,8 +87,36 @@ static func attach(beyond: Node) -> Mount:
 		m.wait_at_arch(marker)
 	elif m.player:
 		m.call_to(m.player.global_position)
-	m.toast("Your %s is waiting by the arch.   E  ride   ·   H  whistle" % m.info.name, 6.0)
+	m.toast("%s is waiting by the arch.   E  ride   ·   H  whistle" % MountCatalog.called(m.info), 6.0)
 	return m
+
+
+## A hidden mount just given in (HiddenMounts.take): saddled, still lying where
+## the fight ended (`where`: the monster's transform). It takes the place of the
+## one you came with.
+static func tamed(beyond: Node, id: String, where: Transform3D) -> Mount:
+	var old := beyond.get_node_or_null("Mount") as Mount
+	if old:
+		if old.is_ridden():
+			old.dismount()
+		beyond.remove_child(old)
+		old.queue_free()
+	var m := Mount.new()
+	m.name = "Mount"
+	m.info = MountCatalog.get_mount(id)
+	m.player = beyond.get("player")
+	m.gen = beyond.get("gen")
+	beyond.add_child(m)
+	m.rotation.y = where.basis.get_euler().y
+	var p := where.origin - m.basis.z * m.rig.middle
+	m.global_position = Vector3(p.x, m.ground_y(p.x, p.z), p.z)
+	m.rig.lie(1.0, true)
+	return m
+
+
+func get_up() -> void:
+	rig.lie(0.0)
+	toast("E  ride   ·   H  whistle it over, wherever you are", 7.0)
 
 
 func _ready() -> void:
@@ -181,12 +209,17 @@ func ground_y(x: float, z: float) -> float:
 
 # ------------------------------------------------------------------ riding
 
+## How much further back the camera stands than on foot: 1 for all but the great ones.
+func camera_room() -> float:
+	return 1.0 + clampf((_half.z - 1.15) * 0.45, 0.0, 0.7) if rig.kind == "beast" else 1.0
+
+
 func is_ridden() -> bool:
 	return rider != null
 
 
 func can_ride() -> bool:
-	return rider == null and player != null and is_instance_valid(player) and not player.is_dead() \
+	return rider == null and rig.lying() < 0.1 and player != null and is_instance_valid(player) and not player.is_dead() \
 		and player.global_position.distance_to(global_position) < RIDE_RANGE + _half.x
 
 
@@ -516,9 +549,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("call_mount") and rider == null and player and is_instance_valid(player):
 		if player.global_position.distance_to(global_position) > CALL_DISTANCE:
 			call_to(player.global_position)
-			toast("Your %s %s." % [info.name, "swoops down to you" if ability() == "fly" else "comes at a run"])
+			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
 		else:
-			toast("Your %s is right here." % info.name)
+			toast("%s is right here." % MountCatalog.called(info))
 		get_viewport().set_input_as_handled()
 
 
