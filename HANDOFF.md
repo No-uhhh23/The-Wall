@@ -2597,8 +2597,15 @@ world z = -66 - x. In every game, not only hers.
   held jump lets the hours pass (`WorldTime.advance`), walking or E stands up. Test: `tests/fountain_seat_test.gd`.
 - **Life**: `garden_life.gd`: butterflies, fireflies, koi, blossom are one MultiMesh each, moved in their shaders. Only the
   rustling (`audio/garden/rustle_*`, cut by `tools/garden/rustle.py`) is a script, eleven times a second, near you.
+- **Seen from afar**: from outside a bed (`flora.beds`) each kind is one draw, which hides its squares through
+  `visibility_parent` (`Flora._from_afar`). `resize` finds every copy of a plant by itself. The garden wall is drawn in four parts.
+- **Marble in shade**: Forward+ skips `light()` where the sun's shadow is full, so anything a shader adds there for the shady
+  side is lost; `garden_marble` adds a little EMISSION by `night_amount` instead. Judge it with `--rendering-driver vulkan`.
+- **Sitting in a cloak**: `ClothDriver.seat_back` (metres behind the hips) and `seat_y` (world) keep tails and cloaks on a
+  bench; set them for any other seat too, and seat_back = 0 when they get up.
 - **Pictures**: `tests/garden_studio.gd` builds the garden without the town in about 40 s (views, `--hours`, `--cost=1`,
-  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces.
+  `--film=N --walk=x,z:x,z` with `--fixed-fps 10`); `tests/fountain_shots.gd`, `tests/flora_shots.gd` show single pieces;
+  `tests/garden_film.gd` films Lily walking through and sitting down (24 s, about 12 minutes in the cloud).
 
 ## Lily's house: living in it (`scripts/housing/lily/`, Dec 21)
 
