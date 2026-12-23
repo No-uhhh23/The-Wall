@@ -241,8 +241,21 @@ static func _sandmaw(f: RefCounted, s: Dictionary) -> void:
 				var n := Vector3(sin(a), cos(a), -0.15)
 				f.plate(Transform3D(f.face(n, Vector3(0, 0, -1)), Vector3(sin(a) * rr * 1.02, cos(a) * rr * 0.97, -sp * 0.42)), rr * 0.33, sp * 0.62, rr * 0.1, chitin.lightened(0.05 * (k % 2)), {"cols": 3, "rows": 3, "taper": 0.82, "point": sp * 0.16, "ridge": rr * 0.07, "thick": rr * 0.05})
 			f.crack = 0.0
+			# Where the plates were the flesh is torn open to the fire.
+			f.use(q[0], "glow", "+2")
+			for j in 3:
+				var pts := []
+				var wide := []
+				for k in 13:
+					var a := -1.75 + 3.5 * k / 12.0
+					pts.append(Vector3(sin(a) * rr * 1.0, cos(a) * rr * 0.96, sp * (-0.24 + 0.24 * j) + sp * 0.07 * sin(k * 2.7 + j * 1.9)))
+					wide.append(rr * (0.085 if j == 1 else 0.05) * sin(PI * (k + 0.4) / 12.8) * (1.0 + 0.4 * sin(k * 1.9 + j)))
+				f.tube(pts, wide, Color(1.0, 0.52, 0.18) if j != 1 else Color(1.0, 0.74, 0.36), {"sides": 4, "smooth": 1})
 			f.use(q[0])
 		f.pop()
+	# The colossus in its side has one eye open. At stage 2 it lights.
+	f.use("b0", "glow", "+2")
+	f.blob(Vector3(0.335, 0.202, 0.020), Vector3(0.052, 0.030, 0.052), Color(1.0, 0.85, 0.5), {"seg": 9, "rings": 5})
 	# The petals round the mouth.
 	for k in 6:
 		var a := TAU * k / 6.0
@@ -263,7 +276,7 @@ static func _sandmaw(f: RefCounted, s: Dictionary) -> void:
 			for sd: float in [-1.0, 1.0]:
 				f.spike(Vector3(sd * r * 0.5 * lerpf(1.0, 0.32, v), -r * (0.1 + 0.5 * v * v), -L * 0.8 * v), Vector3(sd * -0.15, -1, -0.35), r * 0.06, r * 0.34 * (1.15 - 0.4 * v), tooth, {"sides": 5})
 	f.use("jaw", "glow")
-	f.blob(Vector3(0, r * 0.35, -r * 0.3), Vector3(0.3, 0.3, 0.12) * r, Color(1, 0.7, 0.35), {"seg": 9, "rings": 5})
+	f.blob(Vector3(0, r * 0.35, r * 0.55), Vector3(0.24, 0.24, 0.10) * r, Color(0.95, 0.42, 0.14), {"seg": 9, "rings": 5})      # far down, something still burns
 	# Stage 3: long feelers whip out between the petals.
 	for k in 6:
 		var a := TAU * (k + 0.5) / 6.0
@@ -297,8 +310,31 @@ static func _rimecoil(f: RefCounted, s: Dictionary) -> void:
 		f.use(q[0], "crystal")
 		for e: Array in P.SIDES:
 			for k in 6:
-				var run := 0.35 + 0.65 * absf(sin(i * 2.1 + k * 0.7 + e[0]))
+				var run: float = 0.35 + 0.65 * absf(sin(i * 2.1 + k * 0.7 + e[0]))
 				f.crystal(Vector3(e[0] * rr * 0.86, -rr * 0.20, sp * (-0.45 + 0.17 * k)), Vector3(e[0] * 0.12, -1, 0.10), rr * 0.055, rr * 0.80 * run, ice.lightened(0.15), {"sides": 4})
+		# Stage 2: the water inside starts to run again, a bright line down each
+		# flank, and the crest it threw off grows back twice as tall.
+		if i < int(s.n) - 2:
+			f.use(q[0], "glow", "+2")
+			for e: Array in P.SIDES:
+				var pts := []
+				var wide := []
+				for k in 7:
+					var z := sp * (0.5 - k / 6.0)
+					var along: float = (float(i) + k / 6.0) * 2.2 + e[0]
+					pts.append(Vector3(e[0] * rr * 1.0, rr * (0.16 + 0.30 * sin(along)), z))
+					wide.append(rr * (0.055 + 0.035 * sin(along * 2.3)))
+				f.tube(pts, wide, Color(0.62, 0.92, 1.0), {"sides": 4, "smooth": 1})
+		if i % 3 == 0:
+			f.use(q[0], "crystal", "+2")
+			for k in 5:
+				f.crystal(Vector3((k - 2) * rr * 0.20, rr * 0.80, sp * (k % 2 - 0.5) * 0.5), Vector3((k - 2) * 0.35, 1.0, 0.55), rr * (0.26 - 0.04 * absf(k - 2)), rr * (2.7 - 0.55 * absf(k - 2)), ice.lightened(0.25), {"sides": 5, "tip": ice.lightened(0.6)})
+	# Pack ice has grown over the brow and down the nose, sheet over sheet.
+	f.use("head", "crystal")
+	for k in 6:
+		var v := k / 5.0
+		for e: Array in P.SIDES:
+			f.plate(Transform3D(f.face(Vector3(e[0] * 0.55, 1.0, -0.25), Vector3(e[0] * 0.25, 0.1, 1.0)), Vector3(e[0] * r * lerpf(0.42, 0.16, v), r * lerpf(0.98, 0.42, v), -r * lerpf(0.10, 1.85, v))), r * lerpf(0.36, 0.17, v), r * lerpf(0.62, 0.40, v), r * 0.05, ice.darkened(0.28 - 0.10 * (k % 2)), {"cols": 2, "rows": 3, "taper": 0.7, "point": r * 0.16, "thick": r * 0.05, "nick": 0.6})
 	var last := "b%d" % (int(s.n) - 5)
 	f.use(last, "crystal")
 	for k in 9:

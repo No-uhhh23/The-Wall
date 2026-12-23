@@ -151,7 +151,7 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 	f.use("torso", "crystal", "-2")
 	for q: Array in [[-0.52, 1.82, 0.62, 0.05], [-0.30, 1.86, 0.36, 0.04], [0.30, 1.86, 0.30, 0.04], [0.50, 1.80, 0.86, 0.055]]:
 		f.crystal(_v(T, q[0], q[1], -1.12), Vector3(0, -1, 0.04), T.x * q[3] * 1.5, T.y * q[2], ice.lightened(0.12), {"sides": 6})
-	P.cape(f, s, Color(0.13, 0.15, 0.185), T.y * 3.2, {"ragged": 0.5, "back": 1.05})
+	_hrimgar_guard(f, s, ice, iron)
 	P.tassets(f, s, iron, gold, 7, 0.75)
 	P.limb_plates(f, s, iron, gold)
 	# Glaciers for shoulders, leaning with the wind that made them; the right one
@@ -182,11 +182,113 @@ static func _hrimgar(f: RefCounted, s: Dictionary) -> void:
 	for e: Array in P.SIDES:
 		f.horn(Vector3(e[0] * 0.72, 0.95, 0.15), Vector3(e[0], 0.15, 0.65), 2.5, 0.27, Vector3(0.25, e[0] * -0.4, e[0]), 1.7, Color(0.20, 0.215, 0.235), {"steps": 12, "tip": Color(0.50, 0.58, 0.64), "ridge": 0.13})
 	f.pop()
+	# Stage 2: the giant splits. Cold light runs out of the hole in its chest and
+	# down over its belly, and spears of new ice break through its left side.
+	f.use("torso", "glow", "+2")
+	f.blob(_v(T, 0, 1.12, -0.88), T * Vector3(0.58, 0.60, 0.10), Color(0.42, 0.78, 1.0), {"seg": 14, "rings": 7})
+	for q: Array in [[-0.55, 0.62, -0.92, 0.10], [-0.18, 0.40, -0.42, -0.30], [0.22, 0.42, 0.10, -0.25], [0.50, 0.60, 0.95, 0.20], [0.72, 1.00, 1.05, 0.70], [-0.72, 1.05, -1.08, 0.80], [-0.40, 1.75, -0.75, 1.98]]:
+		var from := Vector2(q[0], q[1])
+		var to := Vector2(q[2], q[3])
+		var pts := []
+		var wide := []
+		for j in 7:
+			var at: Vector2 = from.lerp(to, j / 6.0) + (to - from).orthogonal().normalized() * f.rng.randf_range(-0.09, 0.09) * (1.0 if j > 0 else 0.0)
+			pts.append(_v(T, at.x, at.y, -1.10 * sqrt(maxf(1.0 - pow(at.x / 1.22, 2.0), 0.02))))
+			wide.append(T.x * 0.055 * (1.0 - j / 6.2))
+		f.tube(pts, wide, Color(0.72, 0.93, 1.0), {"sides": 4, "smooth": 1})
+	f.use("arm_l", "crystal", "+2")
+	for q: Array in [[0.4, 0.0, 0.50, 5.6], [1.2, 0.5, 0.40, 4.4], [1.3, -0.6, 0.36, 3.8], [0.5, 1.0, 0.36, 4.2], [1.9, 0.0, 0.32, 3.2]]:
+		f.crystal(Vector3(-s.ar * q[0], s.ar * 0.2, s.ar * q[1]), Vector3(-(0.30 + 0.50 * q[0]), 1.0, 0.45 * q[1] - 0.1), s.ar * q[2], s.ar * q[3], ice.lightened(0.22), {"sides": 6, "tip": ice.lightened(0.55)})
 	# Stage 3: a halo of ice blades rises behind the throne in its chest.
 	f.use("torso", "crystal", "+3")
 	for k in 13:
 		var a := -1.45 + 2.9 * k / 12.0
 		f.crystal(_v(T, sin(a) * 0.55, 1.45, 0.75), Vector3(sin(a), cos(a) * 1.05 + 0.15, 0.35), T.x * 0.14, T.x * (2.2 if k % 2 == 0 else 1.4), ice.lightened(0.15))
+
+
+# His guard froze back to back with him: three men, a wall of painted shields
+# and their spears, still facing whatever was coming up behind. When the ice
+# splits at stage 2 their eyes open.
+static func _hrimgar_guard(f: RefCounted, s: Dictionary, ice: Color, iron: Color) -> void:
+	var T: Vector3 = s.T
+	var wine := Color(0.36, 0.11, 0.10)
+	var bone := Color(0.56, 0.53, 0.45)
+	var wood := Color(0.27, 0.195, 0.13)
+	# [x, y, z, radius, turn, tilt] of each shield; the lower two are kneeling.
+	var men := [[-0.62, 0.84, 1.36, 0.42, 0.2, -0.10], [0.02, 1.00, 1.56, 0.46, 0.9, 0.04], [0.65, 0.80, 1.34, 0.42, 0.5, 0.12], [-0.32, 0.26, 1.46, 0.40, 1.3, -0.05], [0.38, 0.22, 1.44, 0.40, 0.1, 0.09]]
+	for k in men.size():
+		var m: Array = men[k]
+		var at := _v(T, m[0], m[1], m[2])
+		var out := Vector3(float(m[0]) * 0.45, 0.10, 1.0).normalized()
+		var R: float = T.x * float(m[3])
+		if k < 3:                            # helm, face plate, mail collar, shoulders
+			f.push(Transform3D(f.face(out), at + Vector3(0, R * 1.15, -R * 0.35)))
+			f.use("torso")
+			f.blob(Vector3(0, -R * 0.42, -R * 0.12), Vector3(0.74, 0.40, 0.42) * R, iron.lightened(0.04), {"seg": 10, "rings": 6})
+			f.blob(Vector3(0, 0.0, 0.02), Vector3(0.23, 0.30, 0.25) * R, Color(0.40, 0.44, 0.48), {"seg": 9, "rings": 6})
+			f.use("torso", "metal")
+			f.tube([Vector3(0, -R * 0.02, 0), Vector3(0, R * 0.22, 0), Vector3(0, R * 0.40, 0), Vector3(0, R * 0.58, -R * 0.02)], [R * 0.31, R * 0.29, R * 0.17, 0.0], iron.lightened(0.14), {"sides": 10, "smooth": 3})
+			f.ring(Transform3D(Basis.IDENTITY, Vector3(0, R * 0.02, 0)), R * 0.30, R * 0.035, Color(0.40, 0.32, 0.19), {"seg": 12, "sides": 5})
+			f.slab(Transform3D(Basis.IDENTITY, Vector3(0, -R * 0.08, R * 0.29)), Vector3(0.09, 0.28, 0.05) * R, iron.lightened(0.18))
+			f.use("torso", "glow", "+2")
+			for e: Array in P.SIDES:
+				f.blob(Vector3(e[0] * R * 0.115, -R * 0.03, R * 0.245), Vector3(0.055, 0.034, 0.03) * R, Color(0.75, 0.93, 1.0), {"seg": 7, "rings": 4})
+			f.pop()
+			# A spear, no two at one slant; the left one lost its head to somebody.
+			var lean := Vector3([-0.34, 0.10, 0.30][k], 1.0, [0.26, 0.42, 0.20][k])
+			var foot := at + Vector3(R * [-0.6, 0.55, 0.7][k], -R * 0.9, -R * 0.15)
+			var ln: float = T.y * [1.65, 2.25, 2.05][k]
+			f.use("torso")
+			f.tube([foot, foot + lean.normalized() * ln], [R * 0.055, R * 0.048], wood, {"sides": 6, "smooth": 2})
+			if k > 0:
+				f.use("torso", "metal")
+				f.blade(Transform3D(f.aim(lean) * Basis(Vector3.UP, 0.4 * k), foot + lean.normalized() * ln), [[-0.04, -0.012, 0.012], [0.05, -0.052, 0.052], [0.24, -0.002, 0.002]], 0.022, iron.lightened(0.22), Color(0.58, 0.61, 0.64))
+		# The shield: boards painted in quarters, an iron rim, a boss, frost in the paint.
+		f.push(Transform3D(f.face(out + Vector3(0, float(m[5]), 0)) * Basis(Vector3.BACK, m[4]), at))
+		f.use("torso")
+		for i in 16:
+			var a0 := TAU * i / 16.0
+			var a1 := TAU * (i + 1) / 16.0
+			var paint: Color = (wine if int(i / 4.0) % 2 == 0 else bone) if k % 2 == 0 else (iron.lightened(0.10) if i % 4 < 2 else bone.darkened(0.12))
+			for j in 3:
+				var r0 := R * j / 3.0
+				var r1 := R * (j + 1) / 3.0
+				var z0 := R * 0.20 * (1.0 - pow(j / 3.0, 2.0))
+				var z1 := R * 0.20 * (1.0 - pow((j + 1) / 3.0, 2.0))
+				var c: Color = paint.lerp(Color(0.70, 0.76, 0.80), 0.30 * f.rng.randf() * (j + 1) / 3.0)
+				var q0 := Vector3(cos(a0) * r0, sin(a0) * r0, z0)
+				var q1 := Vector3(cos(a0) * r1, sin(a0) * r1, z1)
+				var q2 := Vector3(cos(a1) * r1, sin(a1) * r1, z1)
+				var q3 := Vector3(cos(a1) * r0, sin(a1) * r0, z0)
+				if j == 0:
+					f.tri(q0, q2, q1, c)
+				else:
+					f.quad(q0, q3, q2, q1, c)
+		f.use("torso", "metal")
+		f.ring(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), R, R * 0.055, iron.lightened(0.10), {"seg": 20, "sides": 5})
+		f.blob(Vector3(0, 0, R * 0.20), Vector3(0.21, 0.21, 0.15) * R, iron.lightened(0.16), {"seg": 10, "rings": 6})
+		f.pop()
+	# The ice they stand in: it climbs over the rims and hangs from them.
+	f.use("torso", "crystal")
+	for k in 24:
+		var u: float = f.rng.randf_range(-1.0, 1.0)
+		var low := k < 13
+		if not low:
+			u = signf(u) * f.rng.randf_range(0.85, 1.05)
+		f.crystal(_v(T, u, -0.06 + 0.10 * f.rng.randf() if low else f.rng.randf_range(0.10, 0.90), 1.18 - 0.40 * u * u), Vector3(u * (0.5 if low else 1.3), f.rng.randf_range(0.3, 0.8), 0.75), T.x * f.rng.randf_range(0.07, 0.15), T.x * f.rng.randf_range(0.22, 0.42) * (1.0 if low else 1.6), ice.darkened(f.rng.randf() * 0.22), {"sides": 5})
+	for k in 13:
+		var u := (k - 6) / 6.0
+		f.crystal(_v(T, u * 0.95, -0.02, 1.34 - 0.35 * u * u), Vector3(0, -1, 0.05), T.x * 0.065, T.x * f.rng.randf_range(0.25, 0.80), ice.lightened(0.12), {"sides": 4})
+	# The slab that shut them in, gone at stage 2.
+	f.use("torso", "crystal", "-2")
+	for q: Array in [[-0.36, 0.30, 1.50, 0.22, 0.75, -0.55], [0.36, 0.05, 1.66, 0.20, 0.55, 0.30], [0.86, 0.30, 1.24, 0.24, 0.95, 0.45], [-0.98, 0.30, 1.12, 0.24, 0.90, -0.5]]:
+		f.crystal(_v(T, q[0], q[1], q[2]), Vector3(q[5], 1.0, 0.42), T.x * q[3], T.y * q[4], ice.lightened(0.05), {"sides": 6})
+	# What is left of the king's own cloak, dragged out of the ice behind them.
+	for k in 2:
+		var key := "cape%d" % k
+		f.pivot(key, "torso", _v(T, -0.12 + 0.3 * k, 0.02 - 0.05 * k, 1.06 + 0.12 * k), Vector3(0.10, 0, 0), "swing", {"stiff": 16.0, "gain": 0.05, "damp": 2.6})
+		f.use(key, "cloth")
+		f.cloth(Transform3D.IDENTITY, T.x * (1.25 - 0.55 * k), T.x * (1.55 - 0.8 * k), s.ll * (1.0 - 0.25 * k), 9 - 4 * k, wine.darkened(0.22 - 0.12 * k), {"rows": 9, "curve": T.z * 0.10, "ragged": 0.5})
 
 
 # A suit of armour that outlived its king: there is nobody inside, only the
@@ -697,6 +799,21 @@ static func _sun_scorned(f: RefCounted, s: Dictionary) -> void:
 		f.tube([Vector3(x, 0, z - R * 0.1), Vector3(x + 0.006, 0, z + ln2 * 0.5), Vector3(x, 0, z + ln2 * 0.9), Vector3(x, 0, z + ln2)], [0.030, 0.010, 0.017, 0.0], gold.darkened(0.05), {"sides": 6, "smooth": 2})
 	f.use("disc", "glow")
 	f.ring(Transform3D.IDENTITY, R * 0.61, R * 0.018, Color.WHITE, {"seg": 32, "sides": 4})
+	# Stage 2: the sun behind him comes up. The molten side runs white hot, and his
+	# burnt shoulder starts to burn again.
+	f.use("disc", "glow", "+2")
+	f.ring(Transform3D.IDENTITY, R * 0.90, R * 0.070, Color(1, 0.86, 0.55), {"seg": 36, "sides": 5, "flatten": Vector2(1.0, 0.6)})
+	f.blob(Vector3.ZERO, Vector3(R * 0.41, R * 0.05, R * 0.41), Color(1, 0.93, 0.72), {"seg": 20, "rings": 4})
+	for k in 12:
+		var a := TAU * k / 12.0
+		var d := Vector3(cos(a), 0, sin(a))
+		f.tube([d * R * 0.46, d * R * 0.62, d * R * 0.86], [R * 0.012, R * 0.045, R * 0.016], Color(1, 0.80, 0.45), {"sides": 4, "smooth": 1})
+	f.use("arm_l", "glow", "+2")
+	for k in 9:
+		var a: float = TAU * k / 9.0
+		var foot := Vector3(-s.ar * 0.5 + cos(a) * s.ar * 0.85, s.ar * 0.9, sin(a) * s.ar * 0.85)
+		var h: float = s.ar * (3.6 + 2.2 * sin(k * 2.4))
+		f.tube([foot, foot + Vector3(-0.06, h * 0.35, 0.05), foot + Vector3(0.03, h * 0.7, 0.10), foot + Vector3(-0.05, h, 0.20)], [s.ar * 0.24, s.ar * 0.34, s.ar * 0.17, 0.0], Color(1.0, 0.62, 0.22).lerp(Color(1, 0.86, 0.5), 0.5 * (k % 3)), {"sides": 5, "smooth": 3})
 	# Stage 3: it catches fire.
 	f.use("disc", "glow", "+3")
 	for k in 18:

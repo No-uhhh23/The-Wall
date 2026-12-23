@@ -4,8 +4,12 @@ extends SceneTree
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --rendering-driver vulkan --audio-driver Dummy --path . \
 ##     --resolution 640x480 --script res://tests/cast_shots.gd -- --out=/tmp/cast --who=bog_lurker,mount:pony,set:pilgrim:female,garb:shadow:male
 ## One picture each: three quarters, side, back, and the head from ahead and aside. About 2 s apiece.
+## boss:sandmaw:2 is the boss in its second stage, boss:sandmaw:tell with a blow
+## wound up, boss:sandmaw:dead2.5 that many seconds into its death.
 ##   --hour=12        time of day (23: night)     --env=beyond_day|outpost_day
 ##   --ground=RRGGBB  colour of the ground
+##   --from=yaw,pitch where the first of them stands
+##   --close=1.5      metres in the two close pictures
 ##   --aim=x,y,z,size the two close pictures look at this spot instead of the head
 
 const Motions := preload("res://tests/cloth_motions.gd")
@@ -55,6 +59,8 @@ func _run() -> void:
 				made = await _mount(p[1])
 			"set", "garb":
 				made = await _person(p)
+			"boss":
+				made = await _mob(p[1], p[2])
 			_:
 				made = await _mob(p[0])
 		await _shoot(who.replace(":", "_"), made[0], made[1], made[2], made[3])
@@ -64,15 +70,37 @@ func _run() -> void:
 
 
 ## [node, middle of the body, how much must fit in the picture, the head]
-func _mob(id: String) -> Array:
+func _mob(id: String, moment := "") -> Array:
 	var def: Dictionary = MobCatalog.get_def(StringName(id))
 	var r := MobRig.new()
 	world.add_child(r)
 	r.setup(def)
 	MobDetail.dress(r)
 	r.set_process(false)
+	var look := r.get_node_or_null("BossLook")
+	if look and moment != "":
+		look.set_process(false)
+		look._awake = true
+		look._sleep = 0.0
+		if moment == "2" or moment == "3" or moment.begins_with("dead"):
+			look.set_phase(2)
+		if moment == "3" or moment.begins_with("dead"):
+			look.set_phase(3)
+		if moment == "tell":
+			look.telegraph(&"slam", 1.0)
+		if moment.begins_with("dead"):
+			for i in 60:
+				look._process(0.03)
+			r.die()
+			for i in int(float(moment.trim_prefix("dead")) / 0.03):
+				r._process(0.03)
+				look._process(0.03)
+		else:
+			for i in 33 if moment == "tell" else 90:
+				look._process(0.03)
 	for i in 24:
-		r._process(0.03)
+		if not moment.begins_with("dead") and moment != "tell":
+			r._process(0.03)
 	if def.plan == "flyer":
 		r.position.y = float(def.get("hover", 1.0))
 	if r.sculpt:
@@ -145,8 +173,10 @@ func _shoot(name: String, _node: Node, mid: Vector3, tall: float, head: Vector3)
 		var q := String(opt.aim).split_floats(",")
 		head = Vector3(q[0], q[1], q[2])
 		h = q[3]
+	h = float(opt.get("close", h))
+	var side := String(opt.get("from", "0.12,0.02")).split_floats(",")
 	var views := [[0.62, 0.16, mid, tall * 1.18, BIG, Vector2i(0, 0)], [PI * 0.5, 0.06, mid, tall * 1.25, BIG / 2, Vector2i(BIG, 0)],
-		[PI + 0.55, 0.25, mid, tall * 1.25, BIG / 2, Vector2i(BIG + BIG / 2, 0)], [0.12, 0.02, head, h, BIG / 2, Vector2i(BIG, BIG / 2)],
+		[PI + 0.55, 0.25, mid, tall * 1.25, BIG / 2, Vector2i(BIG + BIG / 2, 0)], [side[0], side[1], head, h, BIG / 2, Vector2i(BIG, BIG / 2)],
 		[1.1, 0.05, head, h, BIG / 2, Vector2i(BIG + BIG / 2, BIG / 2)]]
 	var sheet := Image.create(BIG * 2, BIG, false, Image.FORMAT_RGB8)
 	var ports := []

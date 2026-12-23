@@ -14,6 +14,8 @@ group_uniforms surface;
 uniform vec4 base_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform vec4 emission_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float emission_energy : hint_range(0.0, 16.0) = 0.0;
+// 0 alive .. 1 dying: emission_color only shows in seams that tear open.
+uniform float burst : hint_range(0.0, 1.0) = 0.0;
 uniform float paint_strength : hint_range(0.0, 1.0) = 0.2;
 // Noise per unit in part space (bosses are built at size 1, then scaled).
 uniform float paint_scale : hint_range(0.01, 60.0) = 7.0;
@@ -100,6 +102,17 @@ void fragment() {
 		NORMAL = normalize(abs(det) * NORMAL - sn_tilt(slope, det));
 	}
 	vec3 emit = emission_color.rgb * emission_energy;
+	if (burst > 0.001) {
+		// Dying: the light breaks out along seams that widen and run together. What
+		// lies between them stays stone, iron and shadow.
+		vec3 bq = v_obj * paint_scale * 0.45;
+		float seam = abs(sn_triplanar(bq, an) - 0.5);
+		float where = smoothstep(0.38, 0.66, sn_triplanar(bq * 0.37 + 21.0, an) + 0.10 * burst);
+		float open_to = 0.003 + 0.042 * burst * burst * where;
+		float core = (1.0 - smoothstep(open_to * 0.3, open_to, seam)) * where;
+		emit *= core * core * 1.2 + 0.16 * where * exp(-seam * 16.0) * burst;
+		c *= 1.0 - 0.45 * burst * (1.0 - core);
+	}
 	float mask = COLOR.a;
 	if (mask > 0.01) {
 		// Cracks follow the zero line of two noises: thin, branching, closed.

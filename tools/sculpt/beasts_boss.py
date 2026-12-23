@@ -134,13 +134,21 @@ def sandmaw(d):
         for q in (.28, .40): s.add(key, L([(0, y, z - s.sp * q - .016, rr * .94, rr * .90, rr * .84), (0, y, z - s.sp * q + .016, rr * .94, rr * .90, rr * .84)]), .02)
         s.use(bel, SKIN)
         for q in (.18, -.16): s.add(key, Chain([(x * rr * .60, y - rr * (.93 - .30 * x * x), z + s.sp * q, rr * (.17 - .06 * x * x)) for x in np.linspace(-1, 1, 7)]), .03)
-    s.use(hide, SKIN); s.headed((-.9, .0, .92, .90, .88), (-.3, .0, 1.10, 1.06, 1.02), (.25, .0, 1.12, 1.08, 1.05), (.55, .0, .98, .96, .94)); s.use((.12, .03, .035), SKIN); s.add("head", Ball(s.H(.62, 0), (.80 * R_, .80 * R_, .42 * R_)), .02, cut=True)
+    s.use(hide, SKIN); s.headed((-.9, .0, .92, .90, .88), (-.3, .0, 1.10, 1.06, 1.02), (.25, .0, 1.12, 1.08, 1.05), (.55, .0, .98, .96, .94)); gul = lambda t: .30 + .56 * ss(-.75, 1.05, t)
+    s.use((.25, .062, .055), SKIN); s.add("head", L([s.R(t, 0, gul(t) * (1.06 if k % 2 else .94), gul(t) * (1.06 if k % 2 else .94)) for k, t in enumerate(np.linspace(-.75, 1.75, 11))]), .02, cut=True)      # a gullet one could walk down, ringed like a windpipe
     for k in range(8): a = 6.283 * (k + .5) / 8; s.use(dark(hide, .15), SKIN); s.add("head", Ball(s.H(.20, np.sin(a) * 1.05, np.cos(a) * 1.05), (.17 * R_,) * 3), .05, mirror=False)                                  # a knuckle round every eye
-    s.go(.0145, 13000); s.ventral(); z = s.P[:, 2]; s.shade(dark(hide, .5), ss(.3, .8, np.sin(z * 15 + 2 * np.sin(s.P[:, 0] * 14))) * ss(-.2, .4, s.N[:, 1]) * .45); s.shade((.80, .68, .46), ss(.35, .1, s.open) * .5)
+    s.go(.0145, 13000); s.ventral(); z = s.P[:, 2]; s.shade(dark(hide, .5), ss(.3, .8, np.sin(z * 15 + 2 * np.sin(s.P[:, 0] * 14))) * ss(-.2, .4, s.N[:, 1]) * .45); t_ = (z - s.P0[2]) / R_; ax_ = np.linalg.norm(s.P[:, :2] - s.P0[:2], axis=1) / R_; into = s.isin("head", "f2") * (np.einsum("ij,ij->i", s.N[:, :2], s.P[:, :2] - s.P0[:2]) < .10 * R_) * (ax_ < gul(t_) * 1.12) * (t_ > -1.4)
+    s.shade((.80, .68, .46), ss(.35, .1, s.open) * .5 * (1 - into)); s.shade((.30, .075, .06), into * 1.); s.shade((.012, .008, .010), into * ss(.95, -.15, t_))
     for k in range(8): a = 6.283 * (k + .5) / 8; o = V3(np.cos(a), np.sin(a), .35); s.eye(s.H(.26, np.sin(a) * 1.15, np.cos(a) * 1.15), .095 * R_, o, pupil="round", mirror=False)
-    for ring in range(3):                                                                            # teeth all the way down the gullet
-        n = 18 - ring * 4
-        for k in range(n): a = 6.283 * (k + .5 * (ring % 2)) / n; u = V3(np.cos(a), np.sin(a), 0); s.spike(s.H(.60 - ring * .16, 0) + u * R_ * (.88 - ring * .17), -u * .8 + V3(0, 0, .6), R_ * .065, R_ * (.36 - ring * .05), "head", dark(tooth, .2), light(tooth, .3), sides=6)
+    for ring in range(6):                                                                            # teeth all the way down it, each ring further into the dark
+        n = 20 - ring * 2; t0 = .98 - ring * .24; g_ = gul(t0); dim = .85 ** ring * (1 - .10 * ring)
+        for k in range(n): a = 6.283 * (k + .5 * (ring % 2)) / n + r.normal() * .04; u = V3(np.cos(a), np.sin(a), 0); s.spike(s.H(t0, 0) + u * R_ * g_ * 1.05, -u + V3(0, 0, -.25), R_ * .070 * (1 - .07 * ring), R_ * (.42 - ring * .035) * r.uniform(.75, 1.1), "head", dark(tooth, .35) * dim, light(tooth, .2) * dim, bend=(0, 0, -.10 * R_), sides=6)
+    # the colossus's other hand has come all the way up, and holds on to the lip
+    stone = V3(.46, .385, .28); q = R_ * .30; w0 = s.H(-.55, -.02, .05); w1 = s.H(.35, -.25, -.12); pl = s.H(.78, -.42, -.18); fwd = unit(V3(-.15, -.35, 1)); xh = unit(np.cross([0, 1, 0], fwd)); up_ = np.cross(fwd, xh)
+    s.tube([tuple(w0) + (q * .62,), tuple(lerp(w0, w1, .5)) + (q * .60,), tuple(w1) + (q * .50,), tuple(pl - fwd * q * .45) + (q * .72,)], "head", stone * .12, stone * .72, STONE, sides=10, n=9, flat=.72, up=tuple(up_))
+    s.tube([tuple(pl - fwd * q * .55) + (q * .72,), tuple(pl) + (q * .92,), tuple(pl + fwd * q * .55) + (q * .86,)], "head", stone * .72, stone * .95, STONE, sides=10, n=6, flat=.45, up=tuple(up_))
+    for j in range(4): b = pl + fwd * q * .55 + xh * (j - 1.5) * q * .46; ln = q * (.82, 1.0, .95, .70)[j]; e1 = b + unit(fwd + xh * (j - 1.5) * .14 + up_ * .15) * ln; e2 = e1 + unit(fwd * .55 - up_ * .9) * ln * .85; finger(s, [b, e1, e2, e2 + unit(-fwd * .45 - up_) * ln * .62], q * .19, "head", stone * r.uniform(.9, 1.1))
+    b = pl - fwd * q * .1 - xh * q * .85; finger(s, [b, b + unit(-xh + fwd * .5) * q * .7, b + unit(-xh * .6 + fwd) * q * 1.35], q * .22, "head", stone)
     for n_, (key, z) in enumerate(s.keys[::-1]):                                                    # lapped plates, split and sand-worn; every third set is regalia, it breaks off
         if n_ % 3 == 1 and n_ < len(s.keys): pass
         else:
