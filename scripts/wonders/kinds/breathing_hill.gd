@@ -70,9 +70,10 @@ func build() -> void:
 		var kind: String = ["shrub", "fern", "shrub", "flower_shrub", "fern"][rng.randi() % 5]
 		plants.append([kind, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.5, 1.05)), Vector3(p.x, _h(p.x, p.y) - 0.05, p.y)), green.lightened(rng.randf() * 0.12)])
 	TownProps.grow(_hill, plants)
-	_overgrow(green)
 	await breathe()
-	boulders([[11.5, -13.5, 1.3], [13.2, -11.8, 0.7], [-12.5, -12.0, 1.1], [-14.0, -10.0, 0.5], [21.0, 2.0, 1.2], [-21.5, 4.0, 0.9], [8.6, -17.2, 0.45]])
+	await _overgrow(green)
+	await breathe()
+	await boulders([[11.5, -13.5, 1.3], [13.2, -11.8, 0.7], [-12.5, -12.0, 1.1], [-14.0, -10.0, 0.5], [21.0, 2.0, 1.2], [-21.5, 4.0, 0.9], [8.6, -17.2, 0.45]])
 	# Under the oak on its back, where only the curious climb.
 	chest(Vector3(11.2, _h(11.2, 10.4) + 0.02, 10.4), 2, 2.2)
 	use_spot(Vector3(5.6, 1.0, -19.4), 3.0, func() -> String: return "Pick up the tear" if is_instance_valid(_tear) else "", func() -> void:
@@ -91,6 +92,8 @@ func _overgrow(green: Color) -> void:
 	var used: Array[Vector3] = []
 	var face := _face.transform
 	for attempt in 5200:
+		if attempt % 64 == 0:
+			await breathe()
 		var i := rng.randi() % v.size()
 		var at := face * v[i]
 		var up := (face.basis * n[i]).normalized()
@@ -104,6 +107,7 @@ func _overgrow(green: Color) -> void:
 			bush.append([["shrub", "fern", "flower_shrub"][rng.randi() % 3], Transform3D(b.scaled(Vector3.ONE * rng.randf_range(0.45, 0.85)), at - up * 0.08), green.lightened(rng.randf() * 0.1)])
 		elif tuft.size() < 900:
 			tuft.append(Transform3D(b.scaled(Vector3(1, rng.randf_range(0.7, 1.35), 1) * rng.randf_range(0.8, 1.25)), at - up * 0.05))
+	await breathe()
 	for i in 1100:                            # and all over its back
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * 1.02
@@ -111,8 +115,11 @@ func _overgrow(green: Color) -> void:
 		if p.distance_to(Vector2(EYE_AT.x, EYE_AT.z)) < 6.0:
 			continue
 		tuft.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.4)), Vector3(p.x, _h(p.x, p.y) - 0.04, p.y)))
+	await breathe()
 	TownProps.grow(_hill, bush)
+	await breathe()
 	_grass(tuft, _hill)
+	await breathe()
 	# A fringe on the upper lid, that lifts with it.
 	var fringe: Array = []
 	for i in 34:

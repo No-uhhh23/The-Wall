@@ -43,6 +43,15 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
   sink, elbows and wrists searched for the wanted blade). A blow HURTS at `contact`, when the blade arrives (`Combatant._land_blow`), not
   when it sets off; `time_to_strike()` counts to that moment. `Swings.push_of()` = the way a blow shoves.
 - `Combatant.on_weapon_swap()`: pulls the new weapon from the hip or over the shoulder.
+- **Blows land** (`scripts/combat/impact.gd`): `Combatant._hit` marks each blow with `info.at`, `info.push` (the way the blade was going) and
+  `info.met` (flesh, stone, ice, crystal, wood, bone, slime, plate, spirit). `CombatFX.on_hit` throws blood, splinters or sparks along `push`,
+  `PoseDriver` and `MobRig.shove` throw the body that way, `PoseDriver.meet()` lets the weapon bite or bounce off a guard,
+  `PlayerCombatInput._punch_camera` moves the camera with it (setting "Camera shake on hits"). New monster kinds: check `Impact._made_of`.
+- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up.
+- **Sounds in layers:** `CombatSounds.met_event` (what was hit) over `hit_event`; `swing_great`, `swing_thrust`, `stomp`, `breath()`. Built by
+  `tools/sfx/impacts.py`. Nobody has listened to them yet: only levels and pitch were measured.
+- **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),
+  its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")
@@ -304,6 +313,11 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **`BeyondMats.commit_paced`** puts materials that cover under 2 % of a building in `<name>Small`, not drawn past ~330 m.
 - **Building in play**: put `Pace.build_in_play()` / `built_in_play()` round it (every way out), or `Pace.rest()` never waits and it all lands in one frame.
   Reading a mesh back (`get_faces`) or cutting letters goes on a worker.
+- **`tests/wonder_cost.gd`** builds every wonder, small thing and northern place as a ride would and prints the longest frame of each (`--places`: the north only).
+  In a wonder or place: `await breathe()` in every long loop, always `await boulders(...)` (it is a coroutine: without await the dice get mixed up),
+  `await hull(mesh)` / `await shell_of(mesh)` instead of `create_convex_shape` / `create_trimesh_shape`.
+- **Detail levels**: laid stones (`carved_block.gd`), glass leaves and the Wall's face have far versions. A mesh drawn many times needs them:
+  a MultiMesh is drawn at the level of its nearest corner, so finely cut kinds sit in 256 m squares (`FINE` in `beyond_scatter.gd`).
 - **Shaders**: `terrain_pbr` drops its metre-sized noise past 420-700 m, `rock_prop_pbr` uses one lookup past `far_start` (160 m).
   No gain could be measured in the cloud (software renderer); needs a real graphics card.
 - **Probes**: `tests/ride_probe.gd` rides through the land and names every long frame (headless, 2 min); `tests/draw_count.gd` counts draws by part

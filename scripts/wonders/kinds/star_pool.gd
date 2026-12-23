@@ -40,6 +40,7 @@ func build() -> void:
 	mi.position.y = _y
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	await breathe()
 	# Its bank: dark wet earth, rising a hand's width and falling away outside.
 	st = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -57,12 +58,14 @@ func build() -> void:
 				p.y = lerpf(_y + 0.06, land, 0.72) if j == 4 else land - 0.35
 			row.append(p)
 		rows.append(row)
+		await breathe()
 	for j in 5:
 		for i in N:
 			for q: Array in [[j, i], [j + 1, i], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j, i + 1]]:
 				var c: float = [0.15, 0.25, 0.55, 0.75, 0.9, 1.0][q[0]]
 				st.set_color(Color(c, c, c))
 				st.add_vertex(rows[q[0]][q[1]])
+	await breathe()
 	st.generate_normals()
 	st.index()
 	var bank := MeshInstance3D.new()
@@ -70,6 +73,7 @@ func build() -> void:
 	var soil := earth()
 	bank.material_override = look("bank", "wonder_ware", {"base": soil.lerp(Color(0.16, 0.125, 0.085), 0.36), "deep": Color(0.035, 0.032, 0.03), "high": soil.lerp(Color(0.26, 0.21, 0.14), 0.6), "spot": soil.lerp(Color(0.13, 0.11, 0.07), 0.45), "spots": 0.35, "grain": Vector3.ONE * 13.0, "grain_amount": 0.3, "gloss": 0.18})
 	add_child(bank)
+	await breathe()
 	body_of(bank.mesh.create_trimesh_shape(), Transform3D())
 	await breathe()
 	var stones: Array = []
@@ -79,10 +83,12 @@ func build() -> void:
 			continue                                 # left open on the side of the trail
 		var r: float = wob.call(a) + rng.randf_range(0.5, 1.1)
 		stones.append([cos(a) * r, sin(a) * r, rng.randf_range(0.35, 0.95)])
-	boulders(stones)
+	await boulders(stones)
 	# Grass leans in all the way round, thickest at the water, thinning outward.
 	var tufts: Array = []
 	for i in 1300:
+		if i % 64 == 0:
+			await breathe()
 		var a := rng.randf() * TAU
 		var o := 0.22 + pow(rng.randf(), 1.25) * 3.0
 		if absf(angle_difference(a, -PI * 0.5)) < 0.20 and o < 1.6:

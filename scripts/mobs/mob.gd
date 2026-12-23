@@ -247,7 +247,7 @@ func take_damage(amount: float, source: Node = null, info: Dictionary = {}) -> v
 	var hurt := clampf(amount / maxf(max_health * 0.3, 1.0), 0.0, 0.65)
 	rig.hit(hurt)
 	if source is Node3D and is_instance_valid(source) and not info.get("dot", false):
-		rig.shove(global_position - (source as Node3D).global_position, hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
+		rig.shove(info.get("push", global_position - (source as Node3D).global_position), hurt + (0.35 if info.get("heavy", false) or info.get("crit", false) else 0.0))
 	damaged.emit(amount, source)
 	_show_plate()
 	if health <= 0.0:
