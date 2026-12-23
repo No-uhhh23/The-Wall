@@ -2,7 +2,8 @@ extends SceneTree
 ## What the outpost's people cost each frame, on the street among them, and which
 ## of their scripts takes it. No pictures and no graphics card: scripts, physics
 ## and skeletons only. One physics tick a frame, as on a 60 Hz screen.
-##   LOAD_PACE=0 godot --headless --fixed-fps 60 --path . --script res://tests/crowd_cost.gd [-- --at=0,-20 --kinds --gather]
+## --view: look north from --at itself (the street picture of tools/perf_pc) instead of finding the fullest one.
+##   LOAD_PACE=0 godot --headless --fixed-fps 60 --path . --script res://tests/crowd_cost.gd [-- --at=0,-20 --view --kinds --gather]
 
 var _people := []
 
@@ -48,6 +49,8 @@ func _run() -> void:
 			if c > best:
 				best = c
 				from = cam.global_transform
+	if "--view" in OS.get_cmdline_user_args():
+		from = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-3.0)), me.global_position + Vector3(0, 1.4, 0))
 	cam.global_transform = from
 	me.global_position = from.origin + from.basis.z * 3.0
 	if "--gather" in OS.get_cmdline_user_args():      # a dozen of them in front of you, 5 to 20 m away, standing or walking by
@@ -67,6 +70,8 @@ func _run() -> void:
 			seen[0 if d < 12.0 else (1 if d < 25.0 else (2 if d < 50.0 else 3))] += 1
 		if n is CharacterBody3D and n.velocity.length() < 0.05:
 			still += 1
+	var here := _people.filter(func(n: Node3D) -> bool: return n.is_visible_in_tree() and Vector2(n.global_position.x, n.global_position.z).distance_to(at) < 30.0)
+	print("CROWD %d people within 30 m of %s, on any side" % [here.size(), at])
 	print("CROWD %d people, %d standing still; in the picture %d nearer than 12 m, %d than 25, %d than 50, %d farther" % [_people.size(), still, seen[0], seen[1], seen[2], seen[3]])
 	# not process_mode: taking bodies in and out of physics costs more than they do
 	var busy := []
