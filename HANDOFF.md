@@ -2261,7 +2261,10 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
 "OUTSIDE THE SAFE ZONE" in red for 8 s, then it fades (alpha only: the clock and
 the intro use `visible`). While you are outside, the minimap's rim stays red.
-Test: `tests/zone_name_test.gd [OUTDIR]` (xvfb).
+Main asks `Combat.in_safe_zone(player)` every tick, like the rim, so the two
+always agree. The safe ground ends 20 m into the cave: coming home through a gate
+you start outside it, and it says so.
+Test: `tests/zone_name_test.gd [OUTDIR]`, `tests/hud_agree_test.gd [OUTDIR]` (xvfb).
 
 ## Quests put away with one key (`scripts/quests/quest_corner.gd`, Dec 23)
 
