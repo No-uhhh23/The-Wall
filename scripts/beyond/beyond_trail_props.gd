@@ -289,18 +289,25 @@ func update_near(here: Vector2) -> void:
 ## Behind the loading screen: every prop within `reach` of the arrival is
 ## built before the land counts as whole, so no signpost or cart appears in
 ## front of the player once the curtain is gone.
-func build_close(here: Vector2, reach := 80.0) -> void:
+func build_close(here: Vector2, reach := 150.0) -> void:
 	var near := []
 	for i in props.size():
 		var d: float = props[i].xz.distance_to(here)
-		if d < reach and not _built.has(i):
+		if d < reach:
 			near.append([d, i])
 	near.sort_custom(func(a, b) -> bool: return a[0] < b[0])
 	for n in near:
 		var i: int = n[1]
+		var tree := get_tree()
 		while _busy and is_inside_tree():   # one at a time: `at` and `turn` are shared
-			await get_tree().process_frame
-		if not is_inside_tree() or _built.has(i):
+			await tree.process_frame
+		if not is_inside_tree():
+			return
+		if _built.has(i):
+			# the streamer may have it half way (its shape still on a worker)
+			var held: Node3D = _built[i]
+			while is_instance_valid(held) and held.is_inside_tree() and not held.get_meta("up", true):
+				await tree.process_frame
 			continue
 		var p: Dictionary = props[i]
 		if p.kind == "bones":
@@ -313,6 +320,7 @@ func build_close(here: Vector2, reach := 80.0) -> void:
 		at = Vector3(p.xz.x, gen.height_at(p.xz.x, p.xz.y), p.xz.y)
 		turn = Basis(Vector3.UP, p.yaw)
 		root.transform = Transform3D(turn, at)
+		root.set_meta("up", false)
 		add_child(root)
 		_built[i] = root
 		var biome: int = gen.biome_at(p.xz.x, p.xz.y)
@@ -323,6 +331,8 @@ func build_close(here: Vector2, reach := 80.0) -> void:
 		if not is_instance_valid(root) or not root.is_inside_tree():
 			return
 		await _stand(root, piece)
+		if is_instance_valid(root):
+			root.set_meta("up", true)
 		await Pace.rest("trail prop: near")
 
 
@@ -336,9 +346,11 @@ func _build(i: int, aside := false) -> Node3D:
 	at = Vector3(p.xz.x, gen.height_at(p.xz.x, p.xz.y), p.xz.y)
 	turn = Basis(Vector3.UP, p.yaw)
 	root.transform = Transform3D(turn, at)
+	root.set_meta("up", not aside)
 	add_child(root)
 	_built[i] = root
 	if p.kind == "bones":
+		root.set_meta("up", true)
 		Remains.lay(root, p.who, p.biome, _g, DROP_AT - 10.0, p.size)
 		return root
 	var biome: int = gen.biome_at(p.xz.x, p.xz.y)
@@ -362,6 +374,8 @@ func _raise(root: Node3D, piece: RefCounted, p: Dictionary) -> void:
 		Pace.build_in_play()       # a few milliseconds a frame, not all in one
 		await _stand(root, piece)
 		Pace.built_in_play()
+		if is_instance_valid(root):
+			root.set_meta("up", true)
 
 
 func _stand(root: Node3D, piece: RefCounted) -> void:
