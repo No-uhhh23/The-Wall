@@ -95,6 +95,7 @@ func _show(what: Dictionary) -> void:
 		name_l.text = what.item.name + ("  ×%d" % what.count if what.count > 1 else "")
 		var g := ItemGlyph.new()
 		g.item = what.item
+		g.mark(what.item.id)
 		box.add_child(g)
 	name_l.add_theme_color_override("font_color", edge.lerp(UiTheme.C.ivory, 0.3))
 	box.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.025, 0.05, 0.72), Color(edge, 0.6), 1, 3, Vector4(4, 4, 4, 4)))

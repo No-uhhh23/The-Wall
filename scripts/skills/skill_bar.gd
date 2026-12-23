@@ -18,6 +18,8 @@ var _banner_tw: Tween
 var _flash: Dictionary = {}     # skill id -> 0..1
 var _deny: Dictionary = {}      # skill id -> {t, text}
 var _time := 0.0
+var _calm := CalmFade.new()
+var _last := []
 
 
 func _ready() -> void:
@@ -107,6 +109,10 @@ func _process(delta: float) -> void:
 		_deny[k].t = float(_deny[k].t) - delta * 1.4
 		if _deny[k].t <= 0.0:
 			_deny.erase(k)
+	var c := caster.combatant if caster else null
+	var now := [PlayerData.xp, PlayerData.carried_xp, PlayerData.level, PlayerData.ability_slots.hash()]
+	_draw.modulate.a = _calm.step(delta, now != _last or not _flash.is_empty() or not _deny.is_empty() or CalmFade.fighting(c))
+	_last = now
 	_draw.queue_redraw()
 
 

@@ -228,6 +228,7 @@ func _row(side: String, index: int, it: Dictionary, count: int) -> Button:
 	g.custom_minimum_size = Vector2(36, 36)
 	g.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.mark(it.id)
 	h.add_child(g)
 	var names := UiTheme.vbox(-2)
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -247,7 +248,14 @@ func _row(side: String, index: int, it: Dictionary, count: int) -> Button:
 	arrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(arrow)
 	b.pressed.connect(func(): _move(side, index, Input.is_key_pressed(KEY_SHIFT)))
+	b.mouse_entered.connect(b.grab_focus)      # so the star key means the row under the mouse
 	b.gui_input.connect(func(ev: InputEvent):
+		if PlayerData.is_favorite_key(ev):
+			_focus_key = "%s:%d" % [side, index]
+			PlayerData.toggle_favorite(it.id)
+			_refresh()
+			get_viewport().set_input_as_handled()
+			return
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			_move(side, index, true)
 		elif ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_X:
@@ -412,7 +420,7 @@ func _build() -> void:
 	_note = UiTheme.label("", "")
 	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(_note)
-	for h in [["Click", "Move one"], ["Shift / right-click", "Whole stack"], ["Esc", "Leave"]]:
+	for h in [["Click", "Move one"], ["Shift / right-click", "Whole stack"], ["{favorite}", "Favourite"], ["Esc", "Leave"]]:
 		foot.add_child(UiTheme.key_hint(h[0], h[1]))
 	col.add_child(foot)
 

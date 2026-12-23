@@ -316,6 +316,34 @@ static func look_at(id: StringName) -> void:
 	looked[String(id)] = true
 
 
+## Things you marked to keep: no shop or store takes them until you unmark them.
+## An upgraded weapon stays the same favourite.
+static var favorites := {}
+
+
+static func is_favorite(id: StringName) -> bool:
+	return favorites.has(ItemCatalog.base_id(id))
+
+
+static func toggle_favorite(id: StringName) -> void:
+	var key := ItemCatalog.base_id(id)
+	if key == "":
+		return
+	if not favorites.erase(key):
+		favorites[key] = true
+	notifier.changed.emit("items")
+
+
+static func favorite_error(id: StringName) -> String:
+	return "%s is a favourite. Press %s to take the star off first." % [item(id).name, "Y" if Controls.on_pad else "F"] if is_favorite(id) else ""
+
+
+## F, or Y on a controller, while a list of your things is open.
+static func is_favorite_key(ev: InputEvent) -> bool:
+	return (ev is InputEventKey and ev.pressed and not ev.echo and ev.physical_keycode == KEY_F) \
+			or (ev is InputEventJoypadButton and ev.pressed and ev.button_index == JOY_BUTTON_Y)
+
+
 ## Everything you carry and wear is old news: a new climber's kit, an old save.
 static func _know_it_all() -> void:
 	looked = {}
@@ -830,6 +858,7 @@ static func ensure_started() -> void:
 		_start_fresh(SaveGame.gold)
 	else:
 		_start_sample()
+	favorites = {}
 	_know_it_all()
 
 
@@ -853,7 +882,7 @@ static func to_dict() -> Dictionary:
 		"respecs": respecs, "bosses_slain": bosses_slain.duplicate(),
 		"bag": bag.duplicate(true), "bag_capacity": bag_capacity, "equipment": equipment.duplicate(),
 		"outfits": outfits.duplicate(), "weapon_sets": weapon_sets.duplicate(true), "active_set": active_set,
-		"arrows_given": arrows_given, "looked": looked.duplicate(),
+		"arrows_given": arrows_given, "looked": looked.duplicate(), "favorites": favorites.duplicate(),
 		"quests": quests.duplicate(true), "tracked_quest": tracked_quest,
 		"friends": friends.duplicate(true), "requests": requests.duplicate(),
 		"grudges": grudges.duplicate(true), "duel_record": duel_record,
@@ -898,6 +927,7 @@ static func from_dict(d: Dictionary) -> void:
 	grudges = d.get("grudges", []).duplicate(true)
 	duel_record = d.get("duel_record", Vector2i.ZERO)
 	arrows_given = bool(d.get("arrows_given", false))
+	favorites = d.get("favorites", {}).duplicate()
 	if d.has("looked"):
 		looked = d.looked.duplicate()
 	else:

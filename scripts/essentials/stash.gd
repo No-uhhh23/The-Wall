@@ -78,6 +78,8 @@ static func deposit(bag_index: int, count := 1, where := STASH) -> String:
 	var e: Dictionary = PlayerData.bag[bag_index]
 	var id: StringName = e.id
 	var n := mini(count, int(e.count))
+	if PlayerData.is_favorite(id):
+		return PlayerData.favorite_error(id)
 	if not _can_take(id, where):
 		return "No room: %d of %d spaces used." % [used(where), capacity(where)]
 	if not _stacks(id):

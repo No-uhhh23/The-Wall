@@ -2330,6 +2330,13 @@ accessibility > "Round minimap" (`EssentialsSettings` "minimap").
 - **Sell all loot** in shops: `ShopCatalog.loot_for/sell_loot`. Uses `Journey.sellable()`, so maps and the parts of your next upgrade stay. Says so when Quillon pays more. Buy back holds 40 kinds.
 - Tests: `notices_test`, `key_words_test`, `bag_news_test` (headless, seconds), `raid_zone_test` (window).
 
+## Favourites, the green arrow, bars that may fade (Dec 23)
+
+- **Favourites**: F (Y on a controller) in the bag, a shop's "yours" list or the storehouse puts a star on a thing. `PlayerData.is_favorite/toggle_favorite`, by kind of thing, an upgraded weapon stays one, saved as `favorites`. Shops, "Sell all loot", the storehouse, "Store all loot" and DROP leave favourites alone. New ways to sell or store must ask `PlayerData.favorite_error(id)`. Dying, quests, crafting costs and gifts you pick yourself still take them.
+- **Green arrow**: `GearCompare.beats_worn(id)`. Weapons against the best of the same family in any weapon slot (`WeaponBalance` power, 5% better or more), armour by its armour value, anything for an empty place. `ItemGlyph.mark(id)` draws both marks: bag, shop rows, storehouse, picked-up loot.
+- **Fading bars**: setting "Fade health and ability bars when nothing is happening" (`bars_fade`, off at first). `CalmFade`: gone 4 s after you are whole, rested and out of a fight, back at once.
+- Test: `bag_care_test` (headless, seconds).
+
 ## The zone name fades (`scripts/main.gd` `_set_zone`, Dec 23)
 
 Coming into the outpost's safe zone shows its name for 4 s, leaving it shows
