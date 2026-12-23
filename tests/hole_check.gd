@@ -3,12 +3,12 @@ extends SceneTree
 ## bottom, a wall drawn from one side only. Every one-sided surface is drawn black from its front and in a colour of
 ## its own from its back, and pictures are taken of everything from all round. Any colour is a hole a player can look through.
 ##   LOAD_PACE=0 XDG_DATA_HOME=/tmp/save xvfb-run -a godot --rendering-driver opengl3 --audio-driver Dummy --path . \
-##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|trail|items --out=/tmp/holes [--part=0/3] [--only=name]
+##     --script res://tests/hole_check.gd -- --scene=outpost|inside|beyond|trail|items --out=/tmp/holes [--part=0/3] [--only=name] [--at=x,y,z --size=m] [--tile=m]
 ##   then: python3 tools/holes_report.py /tmp/holes      (what, where, how big; --sheet draws the worst)
 ## --part=k/n does every n-th view, so that several can run side by side.
 
 const PX := 1024
-const TILE := 32.0
+var TILE := 32.0
 const SHADER := """shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
 uniform vec3 id;
@@ -57,6 +57,7 @@ func _initialize() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	part = int(args.part.get_slice("/", 0))
 	own = part
+	TILE = float(args.get("tile", "32"))
 	parts = int(args.part.get_slice("/", 1))
 	_run.call_deferred()
 
@@ -100,6 +101,11 @@ func _scene_outpost() -> void:
 	await _load_town()
 	var town := scene.find_child("Town", true, false) as TownBuilder
 	_dress(scene)
+	if args.has("at"):      # a closer look at some places: --at=x,y,z/x,y,z --size=3
+		for at: String in args.at.split("/"):
+			var f := at.split_floats(",")
+			await _all_round(Vector3(f[0], f[1], f[2]), float(args.get("size", "3")), [15.0, 50.0])
+		return
 	var spots: Array[Vector2] = []
 	for x in range(-168, 169, int(TILE)):
 		for z in range(-290, 97, int(TILE)):
@@ -147,7 +153,8 @@ func _scene_beyond() -> void:
 	for area: Node in scene.get_children():
 		if String(area.name) in ["Terrain", "GroundCover", "Mobs", "HUD", "Player"]:
 			area.process_mode = Node.PROCESS_MODE_DISABLED
-			_dress(area)
+			if area is Node3D:      # hills would stand in the way
+				area.visible = false
 			continue
 		_dress(area)
 		for thing: Node in area.get_children():
@@ -167,12 +174,17 @@ func _thing(nm: String, thing: Node, seen: Dictionary) -> void:
 			var mm: MultiMesh = g.multimesh
 			if seen.has(mm.mesh) or mm.instance_count == 0:
 				continue
+			if args.has("count"):
+				continue
 			seen[mm.mesh] = true
 			for i in [0, mm.instance_count / 2]:
 				var b: AABB = g.global_transform * mm.get_instance_transform(i) * mm.mesh.get_aabb()
 				await _all_round(b.get_center(), clampf(b.size.length(), 0.4, 60.0), [28.0, 60.0], 4)
+	if args.has("count"):      # how much there is to look at, without looking
+		print("HOLES %5d tiles  %s" % [tiles.size(), nm])
+		return
 	for c: Vector3 in tiles.values():
-		await _all_round(c, TILE)
+		await _all_round(c, TILE, [28.0, 62.0], 4)
 
 
 func _tile(tiles: Dictionary, b: AABB) -> void:
@@ -362,7 +374,7 @@ func _all_round(c: Vector3, size: float, pitches := [28.0, 62.0], sides := 8) ->
 			var from := Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = size * 1.05
-			await _take(c + from * (130.0 if size >= TILE else maxf(size * 1.5, 6.0)), c)      # far enough off that no roof is cut open
+			await _take(c + from * (130.0 if size >= TILE else maxf(size * 1.5, 1.5 if args.has("at") else 6.0)), c)      # far enough off that no roof is cut open
 
 
 func _look(_name: String, from: Vector3, to: Vector3, fov: float) -> void:

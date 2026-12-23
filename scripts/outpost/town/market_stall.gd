@@ -726,6 +726,9 @@ static func _counter(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator)
 		for sx: float in [-1.0, 1.0]:
 			for k in 3:
 				plank(tm, Vector3(sx * (w * 0.5 - 0.05), 0.0, 0.64 + k * 0.24), Vector3(sx * (w * 0.5 - 0.05), 1.0, 0.64 + k * 0.24), Vector3(sx, 0, 0), 0.23, 0.03, "boards_grey", rng)
+	if kind in ["upright", "panels", "rails"]:      # the dark behind the gaps
+		var b := Vector3.BACK
+		tm.quad(Vector3(-w * 0.49, 0.03, f - 0.045), Vector3(w * 0.49, 0.03, f - 0.045), Vector3(w * 0.49, 1.0, f - 0.045), Vector3(-w * 0.49, 1.0, f - 0.045), "wood_dark", [], [b, b, b, b])
 	match kind:
 		"upright", "panels":
 			var x := -w * 0.5
@@ -883,6 +886,7 @@ static func cask(tm: TownMesh, pos: Vector3, r: float, h: float, rng: RandomNumb
 					uv.append(o + Vector2(c.y * h, c.x * r))
 				tm.quad(q[0], q[1], q[2], q[3], "boards", uv, n)
 	tm.cyl(Vector3(0, 0.02, 0), r * 0.97, h - 0.07, "timber", 10)
+	tm.lathe(Vector3.ZERO, [Vector2(r * 0.985, h - 0.004), Vector2(r * 0.94, h - 0.004), Vector2(r * 0.94, h - 0.06)], 13, "boards")      # the staves' ends and inner side
 	for y: float in [0.10, 0.27, 0.73, 0.90]:
 		var rr: float = at.call(y, 1.0) + 0.006
 		var tilt := rng.randf_range(-0.008, 0.008)

@@ -214,6 +214,8 @@ static func _stone_bridge(tm: TownMesh, length: float, width: float, line: Calla
 			return Vector3(sx * out, lerpf(under.call(t), line.call(t) + 0.62, v), t * length))
 		J.sheet(tm, 24, 2, "stone", Vector3(-sx, 0, 0), Vector2(length, 0.7), func(u: float, v: float) -> Vector3:
 			return Vector3(sx * half, line.call(u) - 0.05 + 0.69 * v, u * length))
+		J.sheet(tm, 1, 24, "stone", Vector3.UP, Vector2(0.3, length), func(u: float, v: float) -> Vector3:      # its top, under the coping's joints
+			return Vector3(sx * lerpf(half, out, u), line.call(v) + 0.62, v * length))
 		# the coping: long stones laid end to end over the hump
 		var z := 0.1
 		while z < length - 0.5:

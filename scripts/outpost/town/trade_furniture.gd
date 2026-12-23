@@ -252,9 +252,10 @@ static func oven(tm: TownMesh, p: Vector3) -> void:
 		tm.pop()
 	for sx: float in [-1.0, 1.0]:
 		tm.hewn(Vector3(sx * 0.43, 1.04, 0.86), Vector3(0.15, 0.2, 0.34), "stone", Vector3.ZERO, false)
-	J.sheet(tm, 14, 5, "stone_dark", Vector3.DOWN, Vector2(1.2, 0.8), func(u: float, v: float) -> Vector3:
-		var a := PI * u
-		return Vector3(cos(a) * 0.37, 1.13 + sin(a) * 0.31, lerpf(1.0, 0.15, v)))
+	J.sheet(tm, 16, 5, "stone_dark", Vector3.DOWN, Vector2(1.5, 0.8), func(u: float, v: float) -> Vector3:      # the vault and the walls it stands on
+		var k := u * 16.0 - 1.0
+		var a := PI * clampf(k / 14.0, 0.0, 1.0)
+		return Vector3(cos(a) * 0.37, 0.94 if k < -0.5 or k > 14.5 else 1.13 + sin(a) * 0.31, lerpf(1.0, 0.15, v)))
 	var back := J.disc(0.37, 18)
 	for k in 18:
 		tm.tri(Vector3(0, 1.13, 0.16), Vector3(back[k].x, 1.13 + back[k].y * 0.85, 0.16), Vector3(back[(k + 1) % 18].x, 1.13 + back[(k + 1) % 18].y * 0.85, 0.16), "void", [], [Vector3.BACK, Vector3.BACK, Vector3.BACK])

@@ -414,6 +414,14 @@ static func _roofs(b) -> void:
 		var p := Vector3(0.05, RIDGE - 0.14, 0) + slope * v
 		J.beam(tm, p + Vector3(0, 0, GAP.y - 2.9), p + Vector3(0, 0, GAP.y + (2.9 if v != 0.52 else -0.3)), 0.05, 0.09, "timber_old", int(v * 100.0))
 	_slope_of(tm, Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap, -1.0)
+	# what the gap lets you see, from the vault below or the hills above: the boards
+	# under the other slope, and the attic's walls
+	var far := slope * Vector3(-1, 1, 1)
+	_slope_of(tm, Vector3(-0.05, RIDGE - 0.3, GAP.y + 7.5), Vector3(-0.05, RIDGE - 0.3, GAP.y - 7.5), Vector3(-0.05, RIDGE - 0.3, GAP.y + 7.5) + far, Vector3(-0.05, RIDGE - 0.3, GAP.y - 7.5) + far, 15, 6, "boards_grey", 0.0, Callable(), -1.0)
+	for s: float in [-1.0, 1.0]:
+		var x := s * (NAVE_OUT - 0.1)
+		var into := Vector3(-s, 0, 0)
+		tm.quad(Vector3(x, 12.3, GAP.y + 7.5), Vector3(x, 12.3, GAP.y - 7.5), Vector3(x, EAVE, GAP.y - 7.5), Vector3(x, EAVE, GAP.y + 7.5), STONE, [], [into, into, into, into])
 	# the gable over the round end
 	var n := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
 	tm.tri(Vector3(-NAVE_OUT, EAVE - 0.2, APSE - 0.45), Vector3(NAVE_OUT, EAVE - 0.2, APSE - 0.45), Vector3(0, RIDGE - 0.1, APSE - 0.45), STONE, [], n)
@@ -807,7 +815,7 @@ static func inside(b) -> void:
 			_drum(tm, Vector3(s * DRUM_X, y, Z0 - BAY * k), k % 4, k > 0 and k < 5)
 		await Pace.rest("cathedral: drums")
 	for k in 5:
-		_vault(tm, 0.0, Z0 - BAY * k - BAY * 0.5, NAVE, BAY * 0.5, HIGH, RISE, 14, k == 2)
+		_vault(tm, 0.0, Z0 - BAY * k - BAY * 0.5, NAVE, BAY * 0.5, HIGH, RISE, 14, k == 2, k > 0 and k < 4)
 		for s: float in [-1.0, 1.0]:
 			_vault(tm, s * (NAVE_OUT + IN) * 0.5, Z0 - BAY * k - BAY * 0.5, (IN - NAVE_OUT) * 0.5, BAY * 0.5, SPRING, AISLE_RISE, 8, false)
 		await Pace.rest("cathedral: vault")
@@ -978,7 +986,7 @@ static func _drum(tm: TownMesh, p: Vector3, cut: int, solid: bool) -> void:
 
 
 ## One bay of ribbed vault: two pointed barrels crossing.
-static func _vault(tm: TownMesh, cx: float, cz: float, a: float, c: float, y0: float, rise: float, n: int, gap: bool) -> void:
+static func _vault(tm: TownMesh, cx: float, cz: float, a: float, c: float, y0: float, rise: float, n: int, gap: bool, topped := false) -> void:
 	var at := func(u: float, v: float) -> Vector3:
 		return Vector3(cx + u * a, y0 + _pt(minf(absf(u), absf(v))) * rise, cz + v * c)
 	var line := func(u: float, half: float) -> float:      # length along the arch, for the courses
@@ -1017,6 +1025,9 @@ static func _vault(tm: TownMesh, cx: float, cz: float, a: float, c: float, y0: f
 						ns.append(Vector3(0, -1.0, _slope(q.y) * rise / c).normalized())
 						uv.append(Vector2(q.x * a + cx, line.call(q.y, c)))
 				tm.tri(p[0], p[1], p[2], WEB, uv, ns)
+				if topped:      # its rough back, seen through the hole in the roof
+					var lift := Vector3(0, 0.2, 0)
+					tm.tri(p[0] + lift, p[1] + lift, p[2] + lift, CUT, uv, ns.map(func(q: Vector3) -> Vector3: return -q))
 	var big := a > 2.5
 	var r := 0.1 if big else 0.07
 	for s: float in [-1.0, 1.0]:      # ribs corner to corner

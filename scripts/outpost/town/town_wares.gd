@@ -545,8 +545,8 @@ static func basket(tm: TownMesh, p: Vector3, contents: String, rng: RandomNumber
 			return Vector3(cos(a) * q[1] * long, q[0] + 0.012 * v * cos(a * 2.0), sin(a) * q[1] / sqrt(long)))
 		J.sheet(t, 12, 2, "wicker", Vector3.UP, Vector2(1.0, 0.18), func(u: float, v: float) -> Vector3:
 			var a := -u * TAU
-			var r := lerpf(0.186, 0.0, v)
-			return Vector3(cos(a) * r * long, lerpf(0.135, 0.075, minf(v * 2.0, 1.0)), sin(a) * r / sqrt(long)))
+			var r := lerpf(0.195, 0.0, v)
+			return Vector3(cos(a) * r * long, lerpf(0.147, 0.075, minf(v * 2.0, 1.0)), sin(a) * r / sqrt(long)))
 		for strand in 2:      # the rim: two canes wound round each other
 			var line := []
 			for k in 41:
@@ -1468,6 +1468,12 @@ static func heater_shield(tm: TownMesh, p: Vector3, yaw: float, paint: String, s
 				for e: Vector3 in q:
 					nr.append(Vector3(e.x * 1.5, 0, 1).normalized())
 				t.quad(q[0], q[1], q[2], q[3], field[1] if inside.call(Vector2(c.x, c.y)) else field[0], [], nr)
+		for i in 8:      # its bare wooden back
+			for j in 10:
+				var q := []
+				for e: Vector2i in [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]:
+					q.append((at.call(e.x / 8.0, e.y / 10.0) as Vector3) - Vector3(0, 0, 0.012))
+				t.quad(q[0], q[1], q[2], q[3], "wood_dark", q.map(func(v: Vector3) -> Vector2: return Vector2(J.SOLID + v.y, v.x)), [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
 		var rim := []
 		for k in 13:
 			rim.append(at.call(k / 12.0, 1.0))

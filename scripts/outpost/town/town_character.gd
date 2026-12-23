@@ -1593,7 +1593,13 @@ static func _wardens(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var t := i / 12.0
 		pts.append(Vector3(cx - 0.5 + t * 0.8, y + 1.2 + t * t * 0.7, hz + 0.1 + t * 1.4))
 		rs.append(lerpf(0.05, 0.32, t * t))
-	tm.tube(pts, rs, "old_bone", 10)
+	tm.tube(pts, rs, "old_bone", 10, true)
+	var mouth: Vector3 = pts[12]
+	var blow := (mouth - (pts[11] as Vector3)).normalized()
+	var wide := blow.cross(Vector3.RIGHT).normalized()
+	for i in 10:      # its throat
+		var rim := func(k: int) -> Vector3: return mouth + wide.rotated(blow, TAU * k / 10.0) * float(rs[12])
+		tm.tri(pts[8], rim.call(i), rim.call(i + 1), "wood_dark", [], [blow, blow, blow])
 	for i in [4, 9]:
 		p.tube([pts[i], (pts[i] as Vector3).lerp(pts[i + 1], 0.35)], [rs[i] + 0.025, rs[i] + 0.035], "brass", 10)
 	# sixteen arms

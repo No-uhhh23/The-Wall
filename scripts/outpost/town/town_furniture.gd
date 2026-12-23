@@ -428,6 +428,8 @@ static func _shelf_book(tm: TownMesh, p: Vector3, size: Vector3, mat: String, le
 			t.quad(Vector3(x, 0, -0.5), Vector3(x, 0, 0.42), Vector3(x, h, 0.42), Vector3(x, h, -0.5), mat, [], [Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0)])
 		t.quad(Vector3(-0.5, h, -0.5), Vector3(0.5, h, -0.5), Vector3(0.5, h, 0.42), Vector3(-0.5, h, 0.42), mat, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		t.quad(Vector3(-0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, 0.4), Vector3(-0.38, h + 0.004, 0.4), "parchment", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		var cap := func(x: float, z: float) -> Vector3: return Vector3(x, h, z)
+		t.quad(cap.call(-0.5, 0.42), cap.call(0.5, 0.42), cap.call(0.25, 0.42 + 0.0693), cap.call(-0.25, 0.42 + 0.0693), mat, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])      # the head of the spine
 		var ys := [0.0, 0.17, 0.20, 0.23, 0.77, 0.80, 0.83, 1.0] if n % 2 else [0.0, 0.31, 0.34, 0.37, 1.0]
 		for k in ys.size() - 1:
 			var proud0 := 0.05 if k % 3 == 2 else 0.0

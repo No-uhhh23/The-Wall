@@ -352,6 +352,19 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 	# all one way round: decided in the middle, where the cloth is plainest
 	var mid: Vector3 = norm[(nv / 2) * (nu + 1) + nu / 2]
 	var sign_ := 1.0 if mid.dot(face) >= 0.0 else -1.0
+	if absf(mid.dot(face)) < 0.2:      # that says too little: a round thing goes by the room inside it
+		var room := 0.0
+		var c: Vector3 = p[0]
+		for j in nv:
+			for i in nu:
+				var a: Vector3 = p[j * (nu + 1) + i] - c
+				var d: Vector3 = p[(j + 1) * (nu + 1) + i + 1] - c
+				room += a.dot((p[j * (nu + 1) + i + 1] - c).cross(d)) + a.dot(d.cross(p[(j + 1) * (nu + 1) + i] - c))
+		var shut := true
+		for j in nv + 1:
+			shut = shut and (p[j * (nu + 1)] as Vector3).is_equal_approx(p[j * (nu + 1) + nu])
+		if shut:
+			sign_ = 1.0 if room >= 0.0 else -1.0
 	for turn: float in ([sign_, -sign_] if both else [sign_]):
 		for j in nv:
 			for i in nu:
@@ -359,7 +372,12 @@ static func sheet(tm: TownMesh, nu: int, nv: int, mat: String, face: Vector3, uv
 				var uv := []
 				for e: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
 					uv.append(Vector2(e.x / nu, e.y / nv) * uv_size)
-				tm.quad(p[q[0]], p[q[1]], p[q[2]], p[q[3]], mat, uv, [norm[q[0]] * turn, norm[q[1]] * turn, norm[q[2]] * turn, norm[q[3]] * turn])
+				var ns := [norm[q[0]] * turn, norm[q[1]] * turn, norm[q[2]] * turn, norm[q[3]] * turn]
+				# in a sharp fold the smooth normals can point through the face: it keeps its own
+				var own: Vector3 = (p[q[2]] - p[q[0]]).cross(p[q[3]] - p[q[1]]).normalized() * turn
+				if own != Vector3.ZERO and own.dot(ns[0] + ns[1] + ns[2] + ns[3]) < 0.4:
+					ns = [own, own, own, own]
+				tm.quad(p[q[0]], p[q[1]], p[q[2]], p[q[3]], mat, uv, ns)
 
 
 ## Loomed cloth (market_cloth.gdshader): at.call(u, v) with v running down it.
