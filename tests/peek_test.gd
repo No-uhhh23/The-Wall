@@ -28,6 +28,7 @@ func _run() -> void:
 	var peek: SubViewport = loading._peek
 	if old and peek:   # before its first frame
 		peek.free()
+		loading.get_node("PeekWarm").free()
 		loading._peek = null
 		peek = null
 	for i in 30:
@@ -76,6 +77,7 @@ func _run() -> void:
 		await process_frame
 		worst = maxi(worst, Time.get_ticks_msec() - t)
 	var shown := _surfaces() - before - hidden
+	print("video memory %d MB" % (RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) >> 20))
 	print("%s: %d surface pipelines ordered behind the curtain, %d after it; longest frame after it %d ms, first 12 frames %d ms" % [
 		"PASS" if shown * 2 < hidden else "FAIL", hidden, shown, worst, Time.get_ticks_msec() - t0])
 	quit()

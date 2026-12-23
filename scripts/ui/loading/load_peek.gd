@@ -11,20 +11,35 @@ extends SubViewport
 ## It also uses what the game uses (ambient occlusion, a lamp with a shadow, the
 ## upscaler, a reflection probe): the first use of each makes Godot get EVERY
 ## surface ready again, so that has to happen before a place is there, not after.
+## warm_up() does that on the title with a picture of its own: Godot sets aside
+## 480 MB of video memory in any world that has a probe, until that world is gone.
 
 const Peek := preload("res://scripts/ui/loading/load_peek.gd")
 const WARM_FRAMES := 12   # a reflection probe draws one side a frame
 
-var _loading := false
 
-
-static func make() -> SubViewport:
+static func make(with_probe := false) -> SubViewport:
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() != "forward_plus":
 		return null   # nothing to get ready there
-	return Peek.new()
+	return Peek.new(with_probe)
 
 
-func _init() -> void:
+## A few frames on the title, so that a feature's first frame is not in a load.
+static func warm_up(under: Node) -> void:
+	var p := make(true)
+	if p == null:
+		return
+	p.name = "PeekWarm"
+	under.add_child(p)
+	p.start()
+	for i in WARM_FRAMES:
+		await under.get_tree().process_frame
+		if not is_instance_valid(p):   # the game is closing
+			return
+	p.queue_free()
+
+
+func _init(with_probe := false) -> void:
 	name = "Peek"
 	size = Vector2i(64, 64)
 	own_world_3d = true
@@ -48,6 +63,8 @@ func _init() -> void:
 	lamp.position = Vector3(1, 1, 2)
 	lamp.shadow_enabled = true
 	add_child(lamp)
+	if not with_probe:
+		return
 	var probe := ReflectionProbe.new()
 	probe.size = Vector3.ONE * 4.0
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
@@ -56,11 +73,6 @@ func _init() -> void:
 
 ## Draws every frame, the way the player's screen is set up right now.
 func start() -> void:
-	_loading = true
-	_draw()
-
-
-func _draw() -> void:
 	var root := get_tree().root
 	scaling_3d_mode = root.scaling_3d_mode
 	scaling_3d_scale = root.scaling_3d_scale
@@ -69,14 +81,4 @@ func _draw() -> void:
 
 
 func stop() -> void:
-	_loading = false
 	render_target_update_mode = SubViewport.UPDATE_DISABLED
-
-
-## A few frames on the title, so that its own first frame is not in a load.
-func warm() -> void:
-	_draw()
-	for i in WARM_FRAMES:
-		await get_tree().process_frame
-	if not _loading:   # else a load has begun meanwhile and it goes on
-		stop()

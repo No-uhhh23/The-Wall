@@ -145,7 +145,7 @@ func _ready() -> void:
 	_peek = Peek.make()
 	if _peek:
 		add_child(_peek)
-		_peek.warm()
+		Peek.warm_up(self)
 	_warm_shaders()
 
 

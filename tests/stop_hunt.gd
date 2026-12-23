@@ -265,6 +265,7 @@ func _run() -> void:
 	_loading = root.get_node("Loading")
 	if "--no-peek" in OS.get_cmdline_user_args() and _loading.get("_peek"):
 		_loading._peek.free()
+		_loading.get_node("PeekWarm").free()
 		_loading._peek = null
 	print("PEEK ", _loading.get("_peek") != null)
 	var flow: Script = load("res://scripts/ui/game_flow.gd")
