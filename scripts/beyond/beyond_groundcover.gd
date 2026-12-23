@@ -364,12 +364,12 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 		Item.GRASS, Item.GRASS_TALL:
 			s = rng.randf_range(0.75, 1.35)
 			# Match the ground, a touch brighter and greener so tufts read.
-			col = g.lightened(0.12).lerp(Color(0.45, 0.62, 0.25), 0.15)
+			col = g.lightened(0.12).lerp(Color(0.44, 0.56, 0.28), 0.15)
 			col = col.lerp(col * Color(1.0, 1.05, 0.8), rng.randf())
 			if b == B.BADLANDS or b == B.ASHEN:
 				col = g.lerp(Color(0.62, 0.55, 0.36), 0.5)   # dry, straw-coloured
 			elif b == B.EVERFALL:
-				col = g.lerp(Color(0.72, 0.5, 0.2), 0.45)   # gone gold
+				col = g.lerp(Color(0.60, 0.50, 0.28), 0.5)   # gone gold
 			elif b == B.NIGHTFOLD:
 				col = g.lerp(Color(0.13, 0.26, 0.3), 0.6)
 			elif b == B.SHORE:
@@ -383,7 +383,7 @@ func _place(item: int, b: int, x: float, y: float, z: float, rng: RandomNumberGe
 			s = rng.randf_range(0.7, 1.4)
 			col = Color(0.3, 0.42, 0.18).lerp(Color(0.46, 0.46, 0.2), rng.randf())
 			if b == B.EVERFALL:
-				col = Color(0.62, 0.32, 0.1).lerp(Color(0.7, 0.5, 0.16), rng.randf())   # rusting
+				col = Color(0.50, 0.30, 0.15).lerp(Color(0.56, 0.45, 0.21), rng.randf())   # rusting
 			elif b == B.NIGHTFOLD:
 				col = Color(0.1, 0.3, 0.32).lerp(Color(0.22, 0.2, 0.4), rng.randf())
 		Item.REEDS:

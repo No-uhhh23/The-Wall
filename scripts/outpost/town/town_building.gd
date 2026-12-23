@@ -45,6 +45,7 @@ const Fittings := preload("res://scripts/outpost/town/room_fittings.gd")
 const Cathedral := preload("res://scripts/outpost/town/cathedral.gd")
 const Trade := preload("res://scripts/outpost/town/trade_furniture.gd")
 const J := preload("res://scripts/outpost/town/joinery.gd")
+const StreetArt := preload("res://scripts/outpost/town/street_art.gd")
 const Pieces := preload("res://scripts/outpost/town/room_pieces.gd")
 const TownCharacter := preload("res://scripts/outpost/town/town_character.gd")
 ## These hang something big on the wall over the door (TownCharacter), so no window there.
@@ -546,7 +547,8 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 		[Vector3(ohw, 0, 0), 90.0, ohd * 2, false],
 		[Vector3(-ohw, 0, 0), -90.0, ohd * 2, false],
 	]
-	var shutter_mat: String = spec.get("shutters", ["boards_blue", "boards_red", "boards", "wood_dark"][rng.randi() % 4])
+	var shutter_mat: String = spec.get("shutters", ["shutter_slate", "shutter_clay", "shutter_bare", "shutter_moss"][rng.randi() % 4])
+	var hole := absi(hash(spec.get("name", ""))) % 4      # what the joiner cut through them: one mark per house
 	var wall_mat: String = spec.get("wall", "plaster") if ground else spec.get("upper", spec.get("wall", "plaster"))
 	var stone_wall := wall_mat.begins_with("stone") or wall_mat == "brick"
 	var barred: bool = ground and spec.get("kind", "") in ["vault", "stash"]
@@ -616,7 +618,7 @@ func _windows(y0: float, h: float, ohw: float, ohd: float, ground: bool) -> void
 					if wh > 2.0:
 						continue      # nobody shutters a church window
 					tm.push_at(Vector3(x + sx * (ww / 2 + 0.08), wy, 0.06), ang)
-					tm.box(Vector3(sx * 0.27, 0, 0), Vector3(0.52, wh + 0.05, 0.05), shutter_mat, Vector3.ZERO, false)
+					StreetArt.shutter(tm, 0.52, wh + 0.05, sx, shutter_mat, hole, i + int(f[1]))
 					tm.pop()
 			if spec.get("flowers", true) and (spec.get("flowers_all", false) or rng.randf() < 0.5):
 				_flower_box(Vector3(x, wy - wh / 2 - 0.2, 0.22), ww + 0.2)

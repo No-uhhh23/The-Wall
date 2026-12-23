@@ -31,8 +31,8 @@ const MOODS := {
 		"sun": Color(0.95, 0.93, 0.80), "sun_energy": 0.95, "ambient": 0.85, "fx": {"fireflies": 1.0}},
 	B.ASHEN: {"fog": Color(0.42, 0.33, 0.31), "density": 0.0014, "horizon": Color(0.62, 0.46, 0.40),
 		"sun": Color(1.0, 0.72, 0.52), "sun_energy": 1.05, "ambient": 0.8, "fx": {"ash": 0.9, "embers": 0.6}},
-	B.SHIMMER: {"fog": Color(0.74, 0.76, 0.96), "density": 0.0005, "horizon": Color(0.80, 0.80, 0.98),
-		"sun": Color(0.98, 0.94, 1.0), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
+	B.SHIMMER: {"fog": Color(0.74, 0.80, 0.90), "density": 0.0005, "horizon": Color(0.82, 0.86, 0.94),
+		"sun": Color(1.0, 0.96, 0.92), "sun_energy": 1.3, "ambient": 1.05, "fx": {"motes": 1.0}},
 	B.HIGHLANDS: {"fog": Color(0.72, 0.80, 0.88), "density": 0.0004, "horizon": Color(0.76, 0.84, 0.92),
 		"sun": Color(1.0, 0.95, 0.86), "sun_energy": 1.3, "ambient": 1.0, "fx": {"pollen": 0.25}},
 	# North of the Hushback Mountains.
@@ -42,8 +42,8 @@ const MOODS := {
 		"sun": Color(1.0, 0.95, 0.92), "sun_energy": 1.4, "ambient": 1.1, "fx": {"dust": 0.2}},
 	# Day never comes here: "dark" 1 turns the sky to midnight (DayNight.gloom),
 	# and the rest is measured against that.
-	B.NIGHTFOLD: {"fog": Color(0.56, 0.72, 1.20), "density": 0.0011, "horizon": Color(0.66, 0.78, 1.25),
-		"sun": Color(0.90, 0.98, 1.0), "sun_energy": 2.1, "ambient": 2.1, "fx": {"spores": 1.0}, "dark": 1.0},
+	B.NIGHTFOLD: {"fog": Color(0.66, 0.78, 1.02), "density": 0.0011, "horizon": Color(0.74, 0.84, 1.08),
+		"sun": Color(1.0, 0.98, 0.94), "sun_energy": 3.2, "ambient": 3.1, "fx": {"spores": 1.0}, "dark": 1.0},
 	B.SHORE: {"fog": Color(0.56, 0.62, 0.68), "density": 0.0015, "horizon": Color(0.68, 0.72, 0.76),
 		"sun": Color(0.90, 0.92, 0.95), "sun_energy": 0.95, "ambient": 0.92, "fx": {"spray": 0.8}, "moonlit": 2.4},
 }

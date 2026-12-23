@@ -495,12 +495,12 @@ static func _draw_barrel(t: TownMesh, style := 0) -> void:
 		var am := (a0 + a1) * 0.5
 		var proud := r.randf_range(-0.004, 0.004)
 		var last := []
-		for j in 7:
-			var y := j / 6.0
+		for j in 5:
+			var y := j / 4.0
 			var rad: float = hoop.call(y) + proud
 			var row := []
 			for a: float in [a0, am, a1]:
-				row.append(Vector3(cos(a) * rad, y + (proud if j in [0, 6] else 0.0), sin(a) * rad))
+				row.append(Vector3(cos(a) * rad, y + (proud if j in [0, 4] else 0.0), sin(a) * rad))
 			if j > 0:
 				for q in 2:
 					var n0 := Vector3(cos([a0, am, a1][q]), 0, sin([a0, am, a1][q]))
@@ -508,9 +508,9 @@ static func _draw_barrel(t: TownMesh, style := 0) -> void:
 					# a stave is a board of its own: its edges fall away a little
 					var m0 := (n0 + Vector3(-sin(am), 0, cos(am)) * (-0.3 if q == 0 else 0.0)).normalized()
 					var m1 := (n1 + Vector3(-sin(am), 0, cos(am)) * (0.3 if q == 1 else 0.0)).normalized()
-					var u0 := J.SOLID + k * 2.6 + (j - 1) / 6.0
+					var u0 := J.SOLID + k * 2.6 + (j - 1) / 4.0
 					var v := k * 0.31 + q * 0.09
-					t.quad(last[q], last[q + 1], row[q + 1], row[q], "wood", [Vector2(u0, v), Vector2(u0, v + 0.09), Vector2(u0 + 1.0 / 6.0, v + 0.09), Vector2(u0 + 1.0 / 6.0, v)], [m0, m1, m1, m0])
+					t.quad(last[q], last[q + 1], row[q + 1], row[q], "wood", [Vector2(u0, v), Vector2(u0, v + 0.09), Vector2(u0 + 1.0 / 4.0, v + 0.09), Vector2(u0 + 1.0 / 4.0, v)], [m0, m1, m1, m0])
 			last = row
 	var bands: Array = [[0.05, 0.24, 0.72, 0.91], [], [0.03, 0.10, 0.86, 0.925], [0.05, 0.90]][style]
 	for y: float in bands:

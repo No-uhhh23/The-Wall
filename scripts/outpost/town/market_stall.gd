@@ -502,6 +502,8 @@ class Sheet:
 		var srf := tm._surf("canvas")
 		if not srf.has("c"):
 			srf.c = PackedColorArray()
+		# vegetable dyes, a few summers old: no colour is left quite itself
+		dye = dye.lerp(Color(0.5, 0.45, 0.37), 0.3)
 		var c := Color(pow(dye.r, 0.74), pow(dye.g, 0.74), pow(dye.b, 0.74)).srgb_to_linear()
 		var pts := []
 		var nrm := []
@@ -653,6 +655,8 @@ static func _back(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator) ->
 	if plan.back == "planks":
 		for y: float in [0.45, 2.0]:
 			plank(tm, Vector3(-w * 0.5 - 0.06, y + rng.randfn(0, 0.02), z - 0.04), Vector3(w * 0.5 + 0.06, y + rng.randfn(0, 0.02), z - 0.04), Vector3.FORWARD, 0.11, 0.035, "timber", rng)
+	if plan.back != "cloth":
+		_hanging(tm, plan, rng)
 	# three little shelves on brackets cut from forked branches
 	for i in 3:
 		var x := -1.1 + i * 1.1
@@ -701,9 +705,9 @@ static func _counter(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator)
 	var f := 1.27
 	var kind: String = plan.front
 	if kind == "cart":
-		tm.box(Vector3(0, 0.74, 0.92), Vector3(w - 0.14, 0.54, 0.6), "void", Vector3.ZERO, false, 4)
+		_shelves(tm, w, 0.47, rng)
 	elif kind != "trestle" and kind != "barrels":     # you can't see through the rest
-		tm.box(Vector3(0, 0.5, 0.92), Vector3(w - 0.14, 1.0, 0.6), "void", Vector3.ZERO, false, 4 + 8)
+		_shelves(tm, w, 0.0, rng)
 		for sx: float in [-1.0, 1.0]:
 			for k in 3:
 				plank(tm, Vector3(sx * (w * 0.5 - 0.05), 0.0, 0.64 + k * 0.24), Vector3(sx * (w * 0.5 - 0.05), 1.0, 0.64 + k * 0.24), Vector3(sx, 0, 0), 0.23, 0.03, "boards_grey", rng)
@@ -781,6 +785,55 @@ static func _counter(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator)
 	for k in 2:
 		var x := lerpf(-w * 0.44, w * 0.44, float(k))
 		tm.tube([Vector3(x, 1.083, 1.30), Vector3(x, 1.085, 1.42), Vector3(x, 1.07, 1.452), Vector3(x, 0.98, 1.45)], [0.012, 0.012, 0.012, 0.011], "iron", 4)
+
+
+## The keeper's side of a counter: a lining of odd boards, a shelf or two, and
+## what is kept there, out of the customer's sight.
+static func _shelves(tm: TownMesh, w: float, y0: float, rng: RandomNumberGenerator) -> void:
+	var own := RandomNumberGenerator.new()      # its own dice: the rest of the stall stays as it was
+	own.seed = roundi(w * 100.0) + int(rng.state % 997)
+	tm.box(Vector3(0, (y0 + 1.0) * 0.5, 1.2), Vector3(w - 0.12, 1.0 - y0, 0.02), "boards_grey", Vector3.ZERO, false, 16 + 4 + 8)
+	var levels := [y0 + 0.05, 0.54] if y0 < 0.1 else [y0 + 0.05]
+	for y: float in levels:
+		plank(tm, Vector3(-w * 0.5 + 0.08, y, 0.93), Vector3(w * 0.5 - 0.08, y + own.randfn(0, 0.008), 0.93), Vector3.UP, 0.5, 0.032, "boards_grey", own, 0.6)
+		var x := -w * 0.5 + 0.3
+		while x < w * 0.5 - 0.3:
+			var at := Vector3(x, y + 0.016, own.randf_range(0.86, 1.0))
+			match own.randi() % 6:
+				0:
+					TownWares.sack(tm, at, own.randf() * 360.0, "sackcloth", 0.62)
+				1:
+					TownWares.bucket(tm, at, false)
+				2:
+					for k in 3:      # cloth folded and put by
+						tm.box(at + Vector3(own.randf_range(-0.01, 0.01), 0.025 + k * 0.05, 0), Vector3(0.34, 0.044, 0.28), ["sackcloth", "leather", "sackcloth"][k], Vector3(0, own.randf_range(-6, 6), 0), false)
+				3:
+					tm.lathe(at, [Vector2(0.09, 0), Vector2(0.14, 0.08), Vector2(0.13, 0.2), Vector2(0.07, 0.26), Vector2(0.085, 0.3), Vector2(0, 0.29)], 9, "clay")
+				4:
+					TownFurniture.crate(tm, at, 0.3, own.randf_range(-9, 9))
+			x += own.randf_range(0.42, 0.75)
+	for x: float in [-w * 0.17, w * 0.18]:
+		plank(tm, Vector3(x, y0 + 0.02, 0.72), Vector3(x, 1.0, 0.72), Vector3.FORWARD, 0.075, 0.05, "timber", own, 0.6)
+
+
+## A length of the keeper's own weaving pinned up behind them, edges uneven, a
+## charm or a coil hung on the pegs beside it.
+static func _hanging(tm: TownMesh, plan: Dictionary, rng: RandomNumberGenerator) -> void:
+	var own := RandomNumberGenerator.new()
+	own.seed = roundi(plan.w * 77.0) + hash(plan.front)
+	var c := lerpf((plan.throw[0] as Color).v, 0.4, 0.5)
+	var dye := (plan.throw[0] as Color).lerp(Color(c, c * 0.92, c * 0.8), 0.3)
+	var wide := own.randf_range(0.7, 0.95)
+	var x0 := own.randf_range(-0.5, 0.0)
+	var grid := []
+	for i in 9:
+		var u := i / 8.0
+		var col := []
+		for j in 7:
+			var t := j / 6.0
+			col.append([Vector3(x0 + u * wide, 1.42 - t * 0.78 - 0.03 * sin(u * 6.0) * t, -0.955 + 0.022 * sin(u * 9.0 + t * 2.0) * (0.3 + t)), t * 0.78, minf(minf(u, 1.0 - u) * wide, (1.0 - t) * 0.78) + 0.002])
+		grid.append(col)
+	Sheet.sew(tm, grid, own.randf() * 8.0, dye, 5, wide)
 
 
 static func _nail(tm: TownMesh, at: Vector3) -> void:

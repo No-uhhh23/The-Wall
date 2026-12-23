@@ -371,40 +371,15 @@ static func tent(tm: TownMesh, base: Vector3, yaw: float, cloth: String, rng: Ra
 	tm.pop()
 
 
-## A smith's fire bowl on three wrought legs, burning. `floor_y` (optional) gives
-## the ground's height, in tm's frame, under a point there: every foot is set on it.
+## A carved stone cresset, burning (street_art.gd). `floor_y` (optional) gives
+## the ground's height, in tm's frame, under a point there: its foot goes down to it.
 static func fire_bowl(tm: TownMesh, at: Vector3, seed_value: int, floor_y := Callable()) -> void:
-	var r := RandomNumberGenerator.new()
-	r.seed = seed_value
-	var turn := r.randf() * TAU
-	# the bowl, beaten a little out of round, with a rolled rim
-	tm.lathe(at, [Vector2(0.03, 0.85), Vector2(0.17, 0.865), Vector2(0.32, 0.93), Vector2(0.44, 1.04), Vector2(0.515, 1.17), Vector2(0.55, 1.255),
-		Vector2(0.585, 1.262), Vector2(0.605, 1.29), Vector2(0.59, 1.318), Vector2(0.555, 1.315), Vector2(0.52, 1.25), Vector2(0.46, 1.17), Vector2(0.0, 1.14)], 28, "iron", Vector3.ZERO, true)
-	# a collar that holds the legs together at the waist
-	tm.lathe(at, [Vector2(0.125, 0.50), Vector2(0.165, 0.505), Vector2(0.175, 0.53), Vector2(0.165, 0.555), Vector2(0.125, 0.56)], 18, "iron")
-	for k in 3:
-		var a := turn + TAU * k / 3.0
-		var d := Vector3(cos(a), 0, sin(a))
-		var foot := d * 0.47
-		foot.y = float(floor_y.call(at + foot)) - at.y - 0.045 if floor_y.is_valid() else 0.0
-		var pts := [d * 0.60 + Vector3(0, 1.21, 0), d * 0.575 + Vector3(0, 1.10, 0), d * 0.48 + Vector3(0, 0.96, 0), d * 0.33 + Vector3(0, 0.83, 0), d * 0.20 + Vector3(0, 0.70, 0),
-			d * 0.145 + Vector3(0, 0.53, 0), d * 0.18 + Vector3(0, 0.36, 0), d * 0.29 + Vector3(0, lerpf(0.18, foot.y + 0.12, 0.6), 0), foot + Vector3(0, 0.02, 0),
-			foot + d * 0.10 + Vector3(0, 0.025, 0), foot + d * 0.145 + Vector3(0, 0.075, 0), foot + d * 0.10 + Vector3(0, 0.11, 0)]
-		for i in pts.size():
-			pts[i] += at
-		tm.tube(pts, [0.012, 0.024, 0.027, 0.028, 0.028, 0.028, 0.028, 0.029, 0.03, 0.026, 0.02, 0.012], "iron", 8)
-		tm.blob(at + d * 0.585 + Vector3(0, 1.17, 0), Vector3(0.026, 0.026, 0.026), "iron", 8, 4)
-	# what burns in it: a glowing bed, coals and charred ends of logs
-	tm.blob(at + Vector3(0, 1.17, 0), Vector3(0.46, 0.07, 0.46), "fire", 16, 4)
-	for k in 13:
-		var a := k * 2.4 + turn
-		var away := 0.115 * sqrt(float(k)) + 0.03
-		tm.blob(at + Vector3(cos(a) * away, 1.225, sin(a) * away), Vector3(r.randf_range(0.07, 0.1), 0.055, r.randf_range(0.07, 0.1)), "coal", 7, 4)
-	for k in 3:
-		var a := turn + 0.6 + TAU * k / 3.0
-		var d := Vector3(cos(a), 0, sin(a))
-		tm.tube([at + d * 0.40 + Vector3(0, 1.25, 0), at + d * 0.16 + Vector3(0, 1.33, 0), at - d * 0.10 + Vector3(0, 1.44 + 0.03 * k, 0)], [0.052, 0.05, 0.03], "coal", 8)
-	tm.flame(at + Vector3(0, 1.24, 0), 1.25, 1.35)
+	var lo := 0.0
+	if floor_y.is_valid():
+		for k in 6:
+			var d := Vector3(cos(TAU * k / 6.0), 0, sin(TAU * k / 6.0)) * 0.44
+			lo = minf(lo, float(floor_y.call(at + d)) - at.y)
+	Street.Art.cresset(tm, at, absi(seed_value), -lo)
 
 
 static func campfire(tm: TownMesh, base: Vector3) -> void:

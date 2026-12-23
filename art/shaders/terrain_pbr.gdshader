@@ -189,7 +189,7 @@ void fragment() {
 	// On cliffs it wanders far more, in one wide sweep: seen from the front it
 	// would otherwise run straight up a wall hundreds of metres high.
 	vec2 stray = (nb.rg - 0.5) * 260.0 * smoothstep(0.85, 0.5, wn.y);
-	biome_weights(p.xz, bw * 60.0 + (nm.rg - 0.5) * 5.0 + stray, wa, wb, wc);
+	biome_weights(p.xz, bw * 72.0 + (nm.rg - 0.5) * 26.0 + tear * 0.8 + stray, wa, wb, wc);
 
 	// Which ground goes where follows the land's slope over ~12 m (the baked
 	// map, blurred), not the tilt of single 4 m triangles: borders then run
@@ -253,12 +253,12 @@ void fragment() {
 	// Everfall: the litter lies in drifts of crimson, rust and gold.
 	if (wc.x > 0.02) {
 		float hue = smoothstep(0.36, 0.64, nm.r * 0.55 + nb.b * 0.45 + (nf.g - 0.5) * 0.35);
-		vec3 drift = mix(vec3(0.97, 0.82, 0.70), vec3(1.0, 1.04, 0.82), hue);
+		vec3 drift = mix(vec3(0.98, 0.84, 0.74), vec3(1.0, 1.02, 0.86), hue);
 		// Bare brown earth and moss between the drifts.
 		float bare = smoothstep(0.50, 0.66, nm.b * 0.5 + nb.g * 0.5 + (nf.g - 0.5) * 0.3);
 		drift = mix(drift, mix(vec3(0.62, 0.62, 0.62), vec3(0.62, 0.95, 0.62), smoothstep(0.4, 0.6, nm.g)), bare);
 		float speck = texture(noise_tex, p.xz / 2.1).a;
-		drift *= mix(vec3(1.0), mix(vec3(1.20, 0.80, 0.56), vec3(1.22, 1.16, 0.64), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
+		drift *= mix(vec3(1.0), mix(vec3(1.16, 0.84, 0.66), vec3(1.18, 1.10, 0.74), step(0.5, fract(speck * 7.3))), detail * step(0.62, speck) * 0.8);
 		g.albedo *= mix(vec3(1.0), drift, wc.x);
 	}
 	// Saltmirror: a crust of polygons with raised white rims, and broad

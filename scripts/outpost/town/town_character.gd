@@ -16,9 +16,12 @@ extends RefCounted
 const W := preload("res://scripts/outpost/town/town_wares.gd")
 const F := preload("res://scripts/outpost/town/town_furniture.gd")
 const Stones := preload("res://scripts/outpost/town/stones.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
+const Art := preload("res://scripts/outpost/town/street_art.gd")
+const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const DW := 1.9
 const DH := 2.75
-const DYES := ["cloth_rose", "cloth_gold", "cloth_teal", "cloth_purple", "cloth_red", "cloth_blue"]
+const DYES := ["cloth_wine", "cloth_oat", "cloth_moss", "cloth_slate", "cloth_rust", "cloth_brown"]
 
 
 static func build(b: TownBuilding) -> void:
@@ -131,41 +134,27 @@ static func _on_line(pts: Array, t: float) -> Vector3:
 
 ## A cloth hung over a line between two of its points, with folds in it.
 static func _hung(tm: TownMesh, a: Vector3, b: Vector3, drop: float, mat: String, r: RandomNumberGenerator) -> void:
-	var n := 6
 	var side := (b - a).cross(Vector3.UP).normalized()
 	var ph := r.randf() * TAU
 	var low := drop * r.randf_range(0.9, 1.05)
-	for i in n:
-		var t0 := float(i) / n
-		var t1 := float(i + 1) / n
-		var p0 := a.lerp(b, t0)
-		var p1 := a.lerp(b, t1)
-		var o0 := side * sin(t0 * 9.0 + ph) * 0.07
-		var o1 := side * sin(t1 * 9.0 + ph) * 0.07
-		for s: float in [1.0, -1.0]:
-			var e := side * 0.006 * s
-			tm.quad(p0 + e, p1 + e, p1 + o1 + e - Vector3(0, low, 0), p0 + o0 + e - Vector3(0, low, 0), mat,
-				[Vector2(t0, 0), Vector2(t1, 0), Vector2(t1, 1), Vector2(t0, 1)], [side * s, side * s, side * s, side * s])
+	var w := a.distance_to(b)
+	var weave: int = [0, 5, 4, 0, 2][int(ph * 7.0) % 5] if mat != "parchment" else 0
+	J.cloth(tm, 6, 5, mat, weave, Vector2(w, low), func(u: float, v: float) -> Vector3:
+		return a.lerp(b, u + 0.02 * sin(v * 4.0 + ph)) - Vector3(0, low * v + 0.05 * v * sin(u * 4.0 + ph) + 0.03 * sin(PI * u) * (1.0 - v), 0) + side * (0.03 + 0.06 * v) * sin(u * 9.0 + ph))
 
 
 ## A striped or plain awning over a window or counter. Call in a wall's frame.
 static func _awning(tm: TownMesh, y: float, x: float, width: float, depth: float, cloths: Array, fall := 0.55) -> void:
-	var n := maxi(2, int(width / 0.42))
-	var up := Vector3(0, depth, fall).normalized()
-	for i in n:
-		var x0 := x - width / 2 + width * i / n
-		var x1 := x - width / 2 + width * (i + 1) / n
-		var m: String = cloths[i % cloths.size()]
-		var uv := [Vector2(0.2, 0), Vector2(0.4, 0), Vector2(0.4, 0.6), Vector2(0.2, 0.6)]
-		tm.quad(Vector3(x0, y, 0.04), Vector3(x1, y, 0.04), Vector3(x1, y - fall, depth), Vector3(x0, y - fall, depth), m, uv, [up, up, up, up])
-		tm.quad(Vector3(x0, y - 0.02, 0.04), Vector3(x1, y - 0.02, 0.04), Vector3(x1, y - fall - 0.02, depth), Vector3(x0, y - fall - 0.02, depth), m, uv, [-up, -up, -up, -up])
-		# scalloped edge
-		var mid := Vector3((x0 + x1) / 2, y - fall - 0.26, depth + 0.01)
-		for s: float in [1.0, -1.0]:
-			tm.tri(Vector3(x0, y - fall, depth + 0.01 * s), Vector3(x1, y - fall, depth + 0.01 * s), mid, m,
-				[Vector2(0.2, 0.5), Vector2(0.4, 0.5), Vector2(0.3, 0.6)], [Vector3(0, 0, s), Vector3(0, 0, s), Vector3(0, 0, s)])
+	var ph := x * 3.0 + y
+	# one cloth, sagging between its two irons, its front edge cut in soft dags
+	J.cloth(tm, 10, 7, cloths[0], 1 if cloths.size() > 1 else 0, Vector2(width, depth + fall + 0.3), func(u: float, v: float) -> Vector3:
+		var on := minf(v / 0.78, 1.0)
+		var over := maxf(v - 0.78, 0.0) / 0.22
+		var sag := 0.10 * sin(PI * u) * sin(PI * on * 0.8) + 0.02 * sin(u * 13.0 + ph)
+		return Vector3(x + (u - 0.5) * width, y - fall * on - sag * on - over * (0.16 + 0.07 * absf(sin(u * PI * 5.0))), 0.04 + (depth - 0.04) * on + 0.03 * over * sin(u * 11.0 + ph)))
+	Art.J.beam(tm, Vector3(x - width * 0.5 - 0.08, y - fall - 0.02, depth - 0.02), Vector3(x + width * 0.5 + 0.08, y - fall + 0.01, depth - 0.02), 0.045, 0.045, "timber", int(absf(ph) * 9.0), {"arris": 0.012, "rough": 0.006})
 	for sx: float in [-1.0, 1.0]:
-		tm.tube([Vector3(x + sx * width / 2, y - fall - 0.5, 0.03), Vector3(x + sx * width / 2, y - fall, depth)], [0.02, 0.02], "iron", 4)
+		tm.tube([Vector3(x + sx * width / 2, y - fall - 0.5, 0.03), Vector3(x + sx * width / 2, y - fall - 0.24, depth * 0.45), Vector3(x + sx * width / 2, y - fall, depth)], [0.018, 0.016, 0.016], "iron_rust", 4)
 
 
 ## A dormer window in the front or back slope. x along the ridge, t up the slope (0 eave, 1 ridge).
@@ -312,7 +301,7 @@ static func _baker(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for sx: float in [-1.0, 1.0]:
 		var wx := sx * (b.hw - 1.45)
 		p.push_at(Vector3(wx, 0, b.hd + 0.1))
-		_awning(p, 3.15, 0, 2.0, 0.85, ["cloth_red", "cloth_cream"], 0.4)
+		_awning(p, 3.15, 0, 2.0, 0.85, ["cloth_rust", "cloth_oat"], 0.4)
 		p.box(Vector3(0, 0.78, 0.3), Vector3(1.7, 0.07, 0.5), "wood", Vector3(12, 0, 0), false)
 		for sy: float in [-0.7, 0.7]:
 			p.box(Vector3(sy, 0.38, 0.4), Vector3(0.08, 0.78, 0.08), "wood_dark", Vector3.ZERO, false)
@@ -385,7 +374,7 @@ static func _tailor(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	tm.pop()
 	# buttons down the front corner, and a bolt of cloth over the door
 	p.push_at(Vector3(b.door_x, 0, b.hd))
-	_awning(p, 3.55, 0, 2.9, 1.1, ["cloth_purple", "cloth_cream"], 0.45)
+	_awning(p, 3.55, 0, 2.9, 1.1, ["cloth_slate", "cloth_oat"], 0.45)
 	p.pop()
 	for k in 5:
 		var q := Vector3(b.hw + 0.02 - 0.32, 0.85 + k * 0.6, b.hd + 0.06)
@@ -414,17 +403,21 @@ static func _scribe(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var tm := b.tm
 	var p := b.trade
 	_stepped_gable(b, "brick")
-	# the open book, on two brackets above the door
-	_zoom(p, Vector3(b.door_x, 3.75, b.hd + b.jetty + 0.55), 0, 5.2, Vector3(58, 0, 0))
-	W.open_book(p, Vector3.ZERO, 0, 1.0, "book_red")
-	_unzoom(p)
-	for sx: float in [-0.7, 0.7]:
-		p.tube([Vector3(b.door_x + sx, 2.95, b.hd), Vector3(b.door_x + sx, 3.1, b.hd + 0.5), Vector3(b.door_x + sx, 3.35, b.hd + 0.95)], _even(3, 0.035), "iron", 5)
-	# inkwell and quill at the top of the front gable
+	# an open book of lime wood, hung in the smith's hoop over the way in
+	var c := Art.sign_arm(p, Vector3(b.door_x - 1.5, 3.75, b.hd + b.jetty), 0.95, 0.42)
+	_hoop(p, c, 0.42, 0.024, "iron_rust", 0, 6, 20)
+	p.push_at(c + Vector3(0, -0.12, 0), 90.0)
+	for sx: float in [-1.0, 1.0]:
+		for k in 3:
+			J.sheet(p, 5, 1, "wood" if k else "leather_dark", Vector3.BACK, Vector2(0.3, 0.4), func(u: float, v: float) -> Vector3:
+				return Vector3(sx * u * (0.33 - 0.015 * k), 0.14 * sin(u * PI * 0.8) - 0.17 + (0.37 - 0.02 * k) * v, 0.012 * k), true)
+	p.pop()
+	# what turns on the gable with the wind is a quill
 	var ry: float = (b.markers._ridge as Vector3).y
-	var at := Vector3(0, ry + 0.75, b.top_hd - 0.1)
-	tm.lathe(at, [Vector2(0.5, 0), Vector2(0.58, 0.3), Vector2(0.5, 0.62), Vector2(0.24, 0.74), Vector2(0.3, 0.9), Vector2(0.22, 0.9), Vector2(0, 0.8)], 12, "glass_dark")
-	_feather(tm, at + Vector3(0.05, 0.7, 0), Vector3(1.15, 2.9, 0.0), 0.42, "feather")
+	var at := Vector3(0, ry + 0.72, b.top_hd - 0.1)
+	tm.lathe(at, [Vector2(0.19, 0), Vector2(0.23, 0.12), Vector2(0.17, 0.26), Vector2(0.08, 0.32), Vector2(0.11, 0.4), Vector2(0, 0.38)], 9, "ancient_smooth")
+	tm.tube([at + Vector3(0, 0.3, 0), at + Vector3(0, 1.25, 0)], [0.022, 0.014], "iron_rust", 5)
+	_feather(tm, at + Vector3(-0.62, 0.98, 0), Vector3(1.35, 0.42, 0.0), 0.17, "verdigris")
 	# an oriel full of books on each side of the door
 	for sx: float in [-1.0, 1.0]:
 		var x := sx * (b.hw - 1.35)
@@ -569,8 +562,11 @@ static func _exchange(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		tm.lathe(Vector3(x, 0.36, b.hd + out - 0.4), [Vector2(0.42, 0), Vector2(0.42, 0.12), Vector2(0.34, 0.2), Vector2(0.36, 1.4), Vector2(0.3, top - 1.0), Vector2(0.42, top - 0.75), Vector2(0.46, top - 0.6), Vector2(0, top - 0.6)], 14, "stone_warm", Vector3.ZERO, true)
 		tm.box(Vector3(x, top - 0.15, b.hd + out - 0.4), Vector3(1.0, 0.24, 1.0), "stone_big", Vector3.ZERO, false)
 	tm.box(Vector3(x0, top + 0.28, b.hd + out / 2), Vector3(half * 2 + 0.5, 0.62, out + 0.5), "stone_warm")
-	for k in 13:      # a row of coins along the frieze
-		_disc(p, Vector3(x0 + (k - 6) * 0.58, top + 0.28, b.hd + out + 0.25), 0.2, 0.06, "gold", 14)
+	for k in 9:      # bosses along the frieze, a mason's idea of fruit and flowers
+		var bx := x0 + (k - 4) * 0.84
+		tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(bx, top + 0.28, b.hd + out + 0.23)))
+		tm.lathe(Vector3.ZERO, [Vector2(0.2, 0), Vector2(0.21, 0.05), Vector2(0.15, 0.06), Vector2(0.13, 0.1), Vector2(0.05, 0.13), Vector2(0, 0.13)] if k % 2 else [Vector2(0.16, 0), Vector2(0.17, 0.07), Vector2(0.08, 0.15), Vector2(0, 0.16)], 10, "ancient_smooth")
+		tm.pop()
 	# pediment
 	var y := top + 0.6
 	var rise := 1.9
@@ -578,24 +574,30 @@ static func _exchange(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	tm.push_at(Vector3(x0, 0, b.hd + out / 2 - 0.4), 90.0)
 	tm.gable_roof(Vector3.ZERO, out + 1.3, half * 2 + 0.3, y, rise / (half + 0.15), b.spec.roof, 0.2, 0.0, 0.0, 0.2, "stone_warm", false)
 	tm.pop()
-	_disc(p, Vector3(x0, y + 0.72, fz - 0.02), 0.62, 0.12, "gold", 26)
-	_hoop(p, Vector3(x0, y + 0.72, fz + 0.1), 0.5, 0.035, "brass", 2)
-	W.skull(p, Vector3(x0, y + 0.42, fz + 0.1), 0, 3.4)
-	# the scales
-	_zoom(tm, Vector3(x0, y + rise + 0.1, b.hd + out - 0.3), 0, 6.0)
-	W.balance_scale(tm, Vector3.ZERO)
-	_unzoom(tm)
-	p.push_at(Vector3(x0 - 1.2, y + rise + 0.1 + 1.26, b.hd + out - 0.3))
-	W.coin_heap(p, Vector3.ZERO, 0.3, r)
-	p.pop()
-	W.skull(p, Vector3(x0 + 1.2, y + rise + 1.15, b.hd + out - 0.3), 20, 2.6)
+	# scales carved in the gable, a wreath of laurel round them
+	var mid := Vector3(x0, y + 0.72, fz + 0.02)
+	for k in 22:
+		var a := TAU * (k + 0.5) / 22.0
+		var d := Vector3(cos(a), sin(a), 0)
+		var along := Vector3(-d.y, d.x, 0) * (1.0 if d.x > 0.0 else -1.0)
+		p.tube([mid + d * 0.55, mid + d * 0.6 + along * 0.09 + Vector3(0, 0, 0.05), mid + d * 0.62 + along * 0.19], [0.02, 0.042, 0.006], "ancient_smooth", 5)
+	_hoop(p, mid, 0.55, 0.03, "ancient_smooth", 2, 5, 22)
+	p.tube([mid + Vector3(0, -0.34, 0.02), mid + Vector3(0, 0.3, 0.04)], [0.034, 0.026], "verdigris", 6)
+	p.tube([mid + Vector3(-0.33, 0.16, 0.04), mid + Vector3(0, 0.27, 0.05), mid + Vector3(0.33, 0.2, 0.04)], [0.016, 0.028, 0.016], "verdigris", 5)
+	for sx: float in [-1.0, 1.0]:
+		var pan := mid + Vector3(sx * 0.33, -0.12 + 0.02 * sx, 0.05)
+		for e: float in [-0.11, 0.11]:
+			p.tube([mid + Vector3(sx * 0.33, 0.18 + 0.02 * sx, 0.04), pan + Vector3(e, 0, 0)], [0.007, 0.007], "verdigris", 3)
+		p.lathe(pan - Vector3(0, 0.06, 0), [Vector2(0, 0), Vector2(0.08, 0.01), Vector2(0.13, 0.06), Vector2(0.11, 0.05), Vector2(0, 0.02)], 9, "verdigris")
+	# an old griffin keeps watch on the peak
+	Art._beast_head(tm, Transform3D(Basis(), Vector3(x0, y + rise + 0.05, b.hd + out - 0.35)), 1.15, "ancient_smooth", 1)
 	# what came in today, chained by the columns
 	for sx: float in [-1.0, 1.0]:
 		var at := Vector3(x0 + sx * (half + 0.9), 0, b.hd + 0.9)
 		F.crate(p, at, 0.8, r.randf_range(-10, 10))
 		F.crate(p, at + Vector3(sx * 0.9, 0, 0.1), 0.7, r.randf_range(-10, 10))
 		W.strongbox(p, at + Vector3(0.1, 0.8, 0), r.randf_range(-12, 12), 1.4)
-		W.round_shield(p, at + Vector3(-sx * 0.1, 0.45, 0.62), 0, "boards_red" if sx < 0 else "boards_blue", 0.42, -14)
+		W.round_shield(p, at + Vector3(-sx * 0.1, 0.45, 0.62), 0, "shutter_clay" if sx < 0 else "shutter_slate", 0.42, -14)
 
 
 ## The Last Hearth: windows lit in the roof for whoever is still out there,
@@ -629,7 +631,7 @@ static func _inn(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for k in 3:
 		var qx: float = [x0 + 1.5, x0 + 5.6, x1 - 2.6][k]
 		var a := Vector3(qx, y + 1.08, z0 + out + 0.03)
-		_hung(p, a, a + Vector3(1.4, 0, 0), 1.0, ["cloth_blue", "cloth_stripe", "cloth_gold"][k], r)
+		_hung(p, a, a + Vector3(1.4, 0, 0), 1.0, ["cloth_slate", "cloth_oat", "cloth_rust"][k], r)
 	# lanterns along the balcony's foot, one for each room
 	for k in 7:
 		F.lantern(p, Vector3(lerpf(x0 + 0.5, x1 - 0.5, k / 6.0), y - 0.2, z0 + out + 0.02), "lantern", 1.1)
@@ -662,20 +664,21 @@ static func _runesmith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var a := TAU * k / 6.0
 		var d := Vector3(cos(a), 0, sin(a))
 		tm.tube([c + d * (tr + 0.1) + Vector3(0, y + 0.1, 0), c + d * (tr + 0.45) + Vector3(0, y + 1.1, 0), c + d * (tr + 0.2) + Vector3(0, y + 2.2, 0), c + d * (tr - 0.45) + Vector3(0, y + 3.0, 0)], [0.32, 0.26, 0.17, 0.03], "stone_dark", 6)
+	# (raw as it came out of the rock: seven long faces, a broken tip)
 	var shard := TownMesh.new()
-	shard.lathe(Vector3.ZERO, [Vector2(0, -1.5), Vector2(0.62, -0.3), Vector2(0.55, 0.35), Vector2(0, 1.9)], 6, "crystal")
+	_raw_shard(shard, Vector3(0, -1.5, 0), 0.52, 3.1, r)
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.5
-		shard.lathe(Vector3(cos(a) * 0.85, -0.6 + 0.3 * k, sin(a) * 0.85), [Vector2(0, -0.3), Vector2(0.12, 0), Vector2(0, 0.4)], 5, "crystal")
+		_raw_shard(shard, Vector3(cos(a) * 0.8, -1.0 + 0.3 * k, sin(a) * 0.8), 0.1, r.randf_range(0.4, 0.8), r)
 	_spin(b, "Shard", c + Vector3(0, y + 2.1, 0), shard, Vector3(0, 0.35, 0))
 	var ring := TownMesh.new()
-	_hoop(ring, Vector3.ZERO, tr + 0.95, 0.07, "brass", 1, 6, 28)
+	_hoop(ring, Vector3.ZERO, tr + 0.95, 0.06, "verdigris", 1, 6, 28)
 	for k in 12:
 		var a := TAU * k / 12.0
-		ring.box(Vector3(cos(a), 0, sin(a)) * (tr + 0.95), Vector3(0.12, 0.42, 0.26), "stone_dark", Vector3(0, -rad_to_deg(a), 0), false)
-		ring.box(Vector3(cos(a), 0, sin(a)) * (tr + 1.02), Vector3(0.04, 0.24, 0.07), "rune", Vector3(0, -rad_to_deg(a), 20 if k % 2 else -20), false)
+		ring.box(Vector3(cos(a), 0, sin(a)) * (tr + 0.95), Vector3(0.12, 0.36 + 0.14 * r.randf(), 0.26), "stone_dark", Vector3(r.randf_range(-6, 6), -rad_to_deg(a), 0), false)
+		ring.box(Vector3(cos(a), 0, sin(a)) * (tr + 1.02), Vector3(0.04, 0.2, 0.035), "rune_old", Vector3(0, -rad_to_deg(a), 20 if k % 2 else -20), false)
 	_spin(b, "RuneRing", c + Vector3(0, y + 1.7, 0), ring, Vector3(0, -0.5, 0))
-	b.lights.append([c + Vector3(0, y + 2.0, 0), Color(0.45, 0.78, 1.0), 1.6, 11.0])
+	b.lights.append([c + Vector3(0, y + 2.0, 0), Color(0.62, 0.78, 0.86), 0.8, 9.0])
 	# runes winding up the tower
 	for k in 26:
 		var t := k / 25.0
@@ -700,15 +703,35 @@ static func _runesmith(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_yard_crystals(b, p, r)
 
 
+## One long crystal as the miners find them: uneven faces, a tip that broke once.
+static func _raw_shard(tm: TownMesh, foot: Vector3, rad: float, long: float, r: RandomNumberGenerator) -> void:
+	const N := 7
+	var ring := [[], [], []]
+	for k in N:
+		var a := TAU * (k + r.randf_range(-0.25, 0.25)) / N
+		var w := rad * r.randf_range(0.75, 1.1)
+		ring[0].append(foot + Vector3(cos(a) * w * 0.8, long * r.randf_range(0.14, 0.26), sin(a) * w * 0.8))
+		ring[1].append(foot + Vector3(cos(a) * w, long * r.randf_range(0.42, 0.56), sin(a) * w))
+		ring[2].append(foot + Vector3(cos(a) * w * 0.82, long * r.randf_range(0.7, 0.84), sin(a) * w * 0.82))
+	var tip := foot + Vector3(rad * r.randf_range(-0.4, 0.4), long, rad * r.randf_range(-0.4, 0.4))
+	for k in N:
+		var j := (k + 1) % N
+		var m := "gem_clear"
+		tm.tri(foot, ring[0][k], ring[0][j], m)
+		tm.quad(ring[0][j], ring[0][k], ring[1][k], ring[1][j], m)
+		tm.quad(ring[1][j], ring[1][k], ring[2][k], ring[2][j], m)
+		tm.tri(ring[2][j], ring[2][k], tip, m)
+
+
 static func _yard_crystals(b: TownBuilding, p: TownMesh, r: RandomNumberGenerator) -> void:
 	for k in 3:
 		_zoom(p, Vector3(-b.hw - 0.75, 0, -b.hd + 1.2 + k * 2.1), 0, r.randf_range(2.6, 4.2))
-		W.crystal_cluster(p, Vector3.ZERO, r, 1.0, "crystal")
+		W.crystal_cluster(p, Vector3.ZERO, r, 1.0, "gem_clear")
 		_unzoom(p)
 
 
 ## Two to four strokes of light.
-static func _rune(p: TownMesh, c: Vector3, r: RandomNumberGenerator, s: float, mat := "rune") -> void:
+static func _rune(p: TownMesh, c: Vector3, r: RandomNumberGenerator, s: float, mat := "rune_old") -> void:
 	p.box(c, Vector3(0.06, 1.0, 0.03) * Vector3(s, s, 1), mat, Vector3.ZERO, false)
 	for k in r.randi_range(1, 3):
 		var side := 1.0 if r.randf() < 0.5 else -1.0
@@ -804,9 +827,14 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 			for k in 3:
 				var a := atan2(sz, sx) + (k - 1) * 0.8
 				tm.box(c + Vector3(cos(a) * 0.95, b.top_y + 0.2, sin(a) * 0.95), Vector3(0.05, 0.8, 0.14), "ancient_dark", Vector3(0, -rad_to_deg(a), 0), false)
-			tm.cyl(c + Vector3(0, b.top_y + 3.6, 0), 0.025, 1.1, "iron", 4)
-			for s: float in [1.0, -1.0]:
-				p.tri(c + Vector3(0, b.top_y + 4.65, 0.01 * s), c + Vector3(1.0, b.top_y + 4.4, 0.01 * s), c + Vector3(0, b.top_y + 4.1, 0.01 * s), "cloth_blue", [Vector2(0, 0), Vector2(1, 0.5), Vector2(0, 1)], [Vector3(0, 0, s), Vector3(0, 0, s), Vector3(0, 0, s)])
+			# a pennon on a crooked staff, one to a corner, no two of a length
+			var lean := Vector3(r.randf_range(-0.12, 0.12), 0, r.randf_range(-0.12, 0.12))
+			var mast := c + Vector3(0, b.top_y + 3.5, 0)
+			tm.tube([mast, mast + Vector3(0, 0.8, 0) + lean * 0.3, mast + Vector3(0, 1.7, 0) + lean], [0.035, 0.028, 0.016], "timber_old", 5)
+			var long := r.randf_range(0.9, 1.5)
+			var ph := r.randf() * TAU
+			J.cloth(p, 7, 3, ["cloth_wine", "cloth_slate"][int(sx * sz) % 2], 0, Vector2(long, 0.46), func(u: float, v: float) -> Vector3:
+				return mast + lean + Vector3(u * long, 1.62 - 0.22 * u - (0.46 * v + 0.0) * (1.0 - 0.72 * u) - 0.12 * u * u, 0.13 * sin(u * 5.0 + ph) * u), "rtb")
 	# portcullis teeth in the head of the door
 	for k in 6:
 		var x := b.door_x + (k - 2.5) * 0.31
@@ -814,18 +842,12 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		p.lathe(Vector3(x, DH - 0.46, b.hd + 0.12), [Vector2(0, 0), Vector2(0.05, 0.18), Vector2(0, 0.18)], 4, "iron")
 	for y: float in [0.0, 0.3]:
 		p.box(Vector3(b.door_x, DH + y, b.hd + 0.12), Vector3(DW, 0.07, 0.05), "iron", Vector3.ZERO, false)
-	# the great shield on the front, two swords behind it
-	var z := b.hd + b.jetty + 0.1
-	var cy := b.h1 + b.hu * 0.62
-	for s: float in [-1.0, 1.0]:
-		_zoom(p, Vector3(b.door_x + s * 1.2, cy + 0.9, z + 0.2), 0, 4.2, Vector3(0, 0, s * 134.0))
-		W.sword(p, Vector3.ZERO, 0)
-		_unzoom(p)
-	_zoom(p, Vector3(b.door_x, cy, z + 0.34), 0, 2.6)
-	W.heater_shield(p, Vector3.ZERO, 0, "boards_red", 1.0)
-	_unzoom(p)
+	# carved over the way in: a warden's shield with his two blades behind it
+	var z := b.hd + b.jetty + 0.04
+	var cy := b.h1 + b.hu * 0.58
+	_arms(p, Vector3(b.door_x, cy, z))
 	# a row of shields along the first floor's foot
-	var paints := ["boards_red", "boards_blue", "boards_grey", "boards"]
+	var paints := ["shutter_clay", "shutter_slate", "boards_grey", "shutter_moss"]
 	for k in 7:
 		var x := lerpf(-b.hw + 0.6, b.hw - 0.6, k / 6.0)
 		if absf(x - b.door_x) < 1.5:
@@ -837,7 +859,7 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_post(p, at, 1.25, 0.1)
 		p.box(at + Vector3(0, 0.05, 0), Vector3(0.7, 0.1, 0.5), "wood_dark", Vector3.ZERO, false)
 		W.cuirass(p, at + Vector3(0, 0.85, 0), 0, "steel")
-		W.helmet(p, at + Vector3(0, 1.5, 0), 0, "steel", "cloth_blue" if sx < 0 else "cloth_red")
+		W.helmet(p, at + Vector3(0, 1.5, 0), 0, "steel", "cloth_slate" if sx < 0 else "cloth_wine")
 	_yard(b, p)
 	W.spear_bundle(p, Vector3(_along(b, 0.6), 0, 0.5), r, 7)
 	for k in 3:
@@ -845,6 +867,30 @@ static func _armourer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		W.heater_shield(p, Vector3.ZERO, 0, paints[(k + 1) % 4], 1.0)
 		_unzoom(p)
 	p.pop()
+
+
+## A coat of arms in stone: a dressed panel in a rough frame, a shield standing
+## out of it, two swords of old iron laid across behind.
+static func _arms(p: TownMesh, c: Vector3) -> void:
+	Stones.block(p, c + Vector3(0, 0, 0.02), Vector3(1.75, 1.95, 0.14), "ancient_smooth", Vector3.ZERO, 4, 0.02)
+	Stones.block(p, c + Vector3(0, 1.08, 0.06), Vector3(2.15, 0.24, 0.3), "ancient_cut", Vector3(0, 0, 0.6), 4, 0.04)
+	Stones.block(p, c + Vector3(0, -1.06, 0.05), Vector3(2.0, 0.2, 0.26), "ancient_cut", Vector3(0, 0, -0.8), 4, 0.04)
+	for s: float in [-1.0, 1.0]:
+		var d := Vector3(s * 0.6, 0.75, 0).normalized()
+		p.tube([c - d * 0.92 + Vector3(0, 0, 0.12), c + d * 0.42 + Vector3(0, 0, 0.12 + 0.01 * s), c + d * 0.94 + Vector3(0, 0, 0.12)], [0.012, 0.045, 0.034], "iron_rust", 4)
+		var hilt := c - d * -0.62 + Vector3(0, 0, 0.13)
+		var side := Vector3(-d.y, d.x, 0)
+		p.tube([hilt - side * 0.17, hilt + side * 0.17], [0.026, 0.026], "verdigris", 5)
+		p.blob(c + d * 0.97 + Vector3(0, 0, 0.13), Vector3(0.05, 0.05, 0.05), "verdigris", 6, 4)
+	# the shield swells toward you: a rim, a ridge down the middle, a tower on it
+	J.sheet(p, 12, 12, "stone_warm_cut", Vector3.BACK, Vector2(1.0, 1.2), func(u: float, v: float) -> Vector3:
+		var half := 0.5 * (1.0 if v < 0.42 else sqrt(maxf(1.0 - pow((v - 0.42) / 0.58, 2.0), 0.0)))
+		var x := (u - 0.5) * 2.0
+		var rim := 0.05 if maxf(absf(x), absf(v - 0.5) * 2.0) > 0.82 else 0.0
+		return c + Vector3(x * half, 0.6 - v * 1.2 + 0.05 * absf(x), 0.13 + 0.11 * (1.0 - x * x) * (1.0 - pow(absf(v - 0.45) * 1.7, 2.0)) + rim))
+	for e: Array in [[Vector3(0, -0.16, 0.25), Vector3(0.34, 0.12, 0.08)], [Vector3(0, 0.04, 0.25), Vector3(0.24, 0.32, 0.08)], [Vector3(0, 0.23, 0.25), Vector3(0.32, 0.08, 0.09)],
+			[Vector3(-0.12, 0.31, 0.24), Vector3(0.07, 0.09, 0.08)], [Vector3(0, 0.31, 0.24), Vector3(0.07, 0.09, 0.08)], [Vector3(0.12, 0.31, 0.24), Vector3(0.07, 0.09, 0.08)]]:
+		Stones.block(p, c + e[0], e[1], "stone_warm_cut", Vector3.ZERO, 2, 0.03)
 
 
 ## The Stash House: squat, buttressed, strapped in iron, with a padlock the
@@ -865,25 +911,34 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for y: float in [1.0, 2.95]:
 		for f: Array in [[Vector3(0, 0, -b.hd), 180.0, b.hw], [Vector3(b.hw, 0, 0), 90.0, b.hd], [Vector3(-b.hw, 0, 0), -90.0, b.hd]]:
 			p.push_at(f[0], f[1])
-			p.box(Vector3(0, y, 0.02), Vector3(float(f[2]) * 2.0, 0.16, 0.06), "iron", Vector3.ZERO, false)
+			p.box(Vector3(0, y, 0.02), Vector3(float(f[2]) * 2.0, 0.13, 0.05), "iron_rust", Vector3.ZERO, false)
 			var x: float = -f[2] + 0.4
 			while x < f[2]:
-				p.blob(Vector3(x, y, 0.06), Vector3(0.05, 0.05, 0.035), "iron", 6, 3)
+				p.blob(Vector3(x, y, 0.06), Vector3(0.05, 0.05, 0.035), "iron_rust", 6, 3)
 				x += 0.6
 			p.pop()
 	_stash_watch(b)
-	# the padlock, chained to the eave above the door
-	var c := Vector3(b.door_x, b.h1 + 0.75, b.hd + 1.0)
-	tm.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), c + Vector3(0, 0, -0.22)))
-	tm.lathe(Vector3.ZERO, [Vector2(0, 0), Vector2(0.72, 0), Vector2(0.8, 0.08), Vector2(0.8, 0.34), Vector2(0.72, 0.42), Vector2(0, 0.42)], 18, "brass")
-	tm.pop()
-	tm.tube(_ring(c + Vector3(0, 0.62, 0), 0.5, 2, 12, 0.0, PI), _even(13, 0.1), "iron", 7)
-	for sx: float in [-0.5, 0.5]:
-		tm.tube([c + Vector3(sx, 0.35, 0), c + Vector3(sx, 0.64, 0)], [0.1, 0.1], "iron", 7)
-	_disc(p, c + Vector3(0, 0.08, 0.2), 0.16, 0.03, "coal", 12)
-	p.lathe(c + Vector3(0, -0.36, 0.215), [Vector2(0.15, 0), Vector2(0.06, 0.4)], 4, "coal", Vector3.ZERO, false, 1.0, PI / 4)
+	# over the door a lintel with the house's own lock let into it: plate, wards and
+	# two bolts, each as long as an arm, worn bright where the watch puts a hand
+	var c := Vector3(b.door_x, DH + 0.62, b.hd + 0.08)
+	Stones.block(tm, c + Vector3(0, 0.02, 0.02), Vector3(2.7, 0.72, 0.3), "ancient_cut", Vector3(0, 0, 0.5), 5, 0.05)
+	p.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), c + Vector3(0, 0, 0.17)))
+	p.lathe(Vector3.ZERO, [Vector2(0.31, 0), Vector2(0.32, 0.03), Vector2(0.27, 0.045), Vector2(0.24, 0.035), Vector2(0.1, 0.05), Vector2(0.085, 0.085), Vector2(0, 0.09)], 16, "verdigris")
+	p.pop()
+	for k in 8:
+		var a := TAU * k / 8.0 + 0.2
+		p.blob(c + Vector3(cos(a) * 0.285, sin(a) * 0.285, 0.21), Vector3(0.02, 0.02, 0.016), "iron_rust", 5, 3)
+	p.tube([c + Vector3(0, 0.03, 0.262), c + Vector3(0, -0.055, 0.262)], [0.024, 0.014], "coal", 5)
 	for sx: float in [-1.0, 1.0]:
-		_chain(tm, c + Vector3(sx * 0.35, 1.05, 0), Vector3(sx * 2.6, b.h1 + 0.75, b.hd - 0.3), 0.25, 9)
+		p.tube([c + Vector3(sx * 0.34, 0.0, 0.2), c + Vector3(sx * 0.95, 0.0, 0.2)], [0.038, 0.034], "iron_rust", 7)
+		for q: float in [0.5, 0.82]:
+			p.tube([c + Vector3(sx * q, -0.1, 0.16), c + Vector3(sx * q, -0.05, 0.24), c + Vector3(sx * q, 0.05, 0.24), c + Vector3(sx * q, 0.1, 0.16)], [0.02, 0.022, 0.022, 0.02], "iron_rust", 5)
+		p.tube([c + Vector3(sx * 0.98, 0.0, 0.2), c + Vector3(sx * 1.08, 0.06, 0.2), c + Vector3(sx * 1.06, 0.14, 0.2), c + Vector3(sx * 0.98, 0.12, 0.2)], [0.03, 0.022, 0.016, 0.008], "iron_rust", 5)
+	for sx: float in [-1.0, 1.0]:      # two stone hounds lying on the buttress heads either side
+		tm.push_at(Vector3(b.door_x + sx * 1.55, 0, b.hd + 0.5), sx * -16.0)
+		Stones.block(tm, Vector3(0, 0.2, 0), Vector3(0.6, 0.42, 0.95), "ancient_cut", Vector3.ZERO, 4, 0.05)
+		_hound(tm, Vector3(0, 0.4, 0), 0.62)
+		tm.pop()
 	# keys on hooks by the door, one for every box inside
 	for k in 4:
 		_zoom(p, Vector3(b.door_x - 1.55 - 0.34 * k, 2.3 - 0.2 * (k % 2), b.hd + 0.02), 0, 2.0)
@@ -894,7 +949,21 @@ static func _stash(b: TownBuilding, r: RandomNumberGenerator) -> void:
 
 
 ## The night watch's cupola astride the ridge: stone piers, bars, a lamp that is
-## never put out, and a brass key for a weathervane.
+## never put out, and a green copper cockerel for a weathervane.
+## Lying with its head up, front paws out, as they carved them for tombs.
+static func _hound(tm: TownMesh, at: Vector3, s: float) -> void:
+	var m := "ancient_smooth"
+	tm.push(Transform3D(Basis.from_scale(Vector3.ONE * s), at))
+	tm.tube([Vector3(0, 0.2, -0.72), Vector3(0, 0.27, -0.45), Vector3(0, 0.27, -0.05), Vector3(0, 0.33, 0.25), Vector3(0, 0.55, 0.42), Vector3(0, 0.74, 0.5)], [0.12, 0.25, 0.22, 0.24, 0.17, 0.12], m, 9)
+	tm.tube([Vector3(0, 0.76, 0.42), Vector3(0, 0.78, 0.58), Vector3(0, 0.71, 0.76), Vector3(0, 0.68, 0.87)], [0.09, 0.14, 0.085, 0.05], m, 8)
+	for sx: float in [-1.0, 1.0]:
+		tm.tube([Vector3(sx * 0.17, 0.2, 0.25), Vector3(sx * 0.16, 0.07, 0.55), Vector3(sx * 0.15, 0.06, 0.88)], [0.1, 0.07, 0.065], m, 6)
+		tm.tube([Vector3(sx * 0.2, 0.2, -0.6), Vector3(sx * 0.29, 0.16, -0.35), Vector3(sx * 0.27, 0.06, -0.1)], [0.15, 0.14, 0.06], m, 6)
+		tm.tube([Vector3(sx * 0.1, 0.88, 0.5), Vector3(sx * 0.17, 0.8, 0.46), Vector3(sx * 0.16, 0.64, 0.5)], [0.03, 0.05, 0.015], m, 5)
+	tm.tube([Vector3(0, 0.12, -0.75), Vector3(0.24, 0.06, -0.78), Vector3(0.38, 0.05, -0.5)], [0.07, 0.05, 0.02], m, 5)
+	tm.pop()
+
+
 static func _stash_watch(b: TownBuilding) -> void:
 	var tm := b.tm
 	var p := b.trade
@@ -917,13 +986,11 @@ static func _stash_watch(b: TownBuilding) -> void:
 		p.pop()
 	TownFurniture.lantern(p, Vector3(0, 1.9, 0), "lantern", 1.7)
 	tm.cone_roof(Vector3(0, 2.1, 0), 1.25, 1.35, "shingle_teal", 8, Vector3.ZERO, 0.22)
-	# the key turns with the wind, bow to it, bit behind
-	p.tube([Vector3(0, 3.3, 0), Vector3(0, 4.05, 0)], [0.035, 0.025], "iron", 6)
-	p.push_at(Vector3(0, 4.05, 0), 35.0)
-	p.tube([Vector3(-0.5, 0, 0), Vector3(0.62, 0, 0)], [0.04, 0.035], "brass", 8)
-	p.tube(_ring(Vector3(-0.68, 0, 0), 0.19, 2, 16), _even(17, 0.04), "brass", 7)
-	for x: float in [0.42, 0.56]:
-		p.box(Vector3(x, -0.12, 0), Vector3(0.09, 0.24, 0.045), "brass", Vector3.ZERO, false)
+	# the bird that wakes the watch turns with the wind
+	p.tube([Vector3(0, 3.3, 0), Vector3(0, 4.05, 0)], [0.03, 0.018], "iron_rust", 6)
+	p.push_at(Vector3(0, 2.5, 0), 35.0)
+	TownDetails._plate(p, [Vector2(0.34, 1.86), Vector2(0.25, 1.92), Vector2(0.24, 2.02), Vector2(0.18, 1.95), Vector2(0.13, 2.03), Vector2(0.1, 1.93), Vector2(0.05, 1.78), Vector2(-0.12, 1.72), Vector2(-0.22, 1.95), Vector2(-0.38, 2.05),
+		Vector2(-0.52, 1.98), Vector2(-0.4, 1.9), Vector2(-0.5, 1.8), Vector2(-0.36, 1.74), Vector2(-0.38, 1.62), Vector2(-0.2, 1.5), Vector2(-0.03, 1.46), Vector2(0.12, 1.52), Vector2(0.21, 1.66), Vector2(0.22, 1.8)], "verdigris")
 	p.pop()
 	p.pop()
 	tm.pop()
@@ -965,7 +1032,7 @@ static func _miller(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var fan := TownMesh.new()
 	for k in 8:
 		fan.push(Transform3D(Basis(Vector3.RIGHT, k * TAU / 8.0), Vector3.ZERO))
-		fan.box(Vector3(0, 0.6, 0), Vector3(0.05, 1.1, 0.3), "cloth_red" if k % 2 else "cloth_cream", Vector3(0, 25, 0), false)
+		fan.box(Vector3(0, 0.6, 0), Vector3(0.05, 1.1, 0.3), "boards_grey" if k % 3 else "boards", Vector3(0, 25, 0), false)
 		fan.pop()
 	_spin(b, "TailFan", Vector3(0, b.top_y + 1.1, -rr - 2.1), fan, Vector3(0.9, 0, 0))
 	# millstones leaning by the door, sacks of flour going white at the seams
@@ -1107,10 +1174,12 @@ static func _tavern(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	_yard(b, tm)
 	_yard(b, p)
 	var x := _along(b, 0.35)
-	tm.push(Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, PI / 2), Vector3(x, 1.75, -0.2)))
-	tm.lathe(Vector3.ZERO, [Vector2(1.45, 0), Vector2(1.68, 1.0), Vector2(1.72, 1.5), Vector2(1.6, 2.4), Vector2(1.5, 2.75), Vector2(1.38, 2.75), Vector2(1.38, 2.6), Vector2(0, 2.6)], 22, "wood", Vector3.ZERO, true)
-	for e: Vector2 in [Vector2(0.5, 1.6), Vector2(1.25, 1.73), Vector2(2.0, 1.68), Vector2(2.55, 1.58)]:
-		tm.cyl(Vector3(0, e.x, 0), e.y, 0.13, "iron", 22, -1.0, false, false)
+	tm.push(Transform3D(Basis(Vector3.UP, 0.0) * Basis(Vector3.RIGHT, PI / 2), Vector3(x, 1.42, -0.2)))
+	tm.push(Transform3D(Basis.from_scale(Vector3(0.78, 1, 0.78)), Vector3.ZERO))
+	tm.lathe(Vector3.ZERO, [Vector2(1.42, 0), Vector2(1.62, 0.7), Vector2(1.7, 1.35), Vector2(1.62, 2.0), Vector2(1.46, 2.55), Vector2(1.36, 2.55), Vector2(1.35, 2.42), Vector2(0, 2.42)], 22, "timber_old", Vector3.ZERO, true)
+	for e: Vector2 in [Vector2(0.45, 1.58), Vector2(0.95, 1.69), Vector2(1.72, 1.70), Vector2(2.36, 1.55)]:
+		tm.cyl(Vector3(0, e.x, 0), e.y, 0.1, "iron_rust", 22, -1.0, false, false)
+	tm.pop()
 	tm.pop()
 	tm.box(Vector3(x, 0.12, 1.5), Vector3(2.6, 0.24, 0.3), "timber", Vector3.ZERO, false)
 	for sx: float in [-1.0, 1.0]:
@@ -1119,21 +1188,31 @@ static func _tavern(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	p.box(Vector3(x, 1.12, 2.62), Vector3(0.3, 0.07, 0.07), "brass", Vector3.ZERO, false)
 	p.tube([Vector3(x, 0.95, 2.62), Vector3(x, 1.12, 2.62)], _even(2, 0.035), "brass", 6)
 	W.bucket(p, Vector3(x, 0, 2.95), true)
-	p.push_at(Vector3(x, 1.95, 2.42))
-	_zoom(p, Vector3(0, -0.25, 0.03), 0, 3.6)
-	W.tankard(p, Vector3.ZERO)
-	_unzoom(p)
-	p.pop()
+	# hop leaves carved round the tap, and a little roof to keep the sun off it
+	for k in 7:
+		var a := lerpf(0.15, PI - 0.15, k / 6.0)
+		var d := Vector3(cos(a), sin(a), 0)
+		p.tube([Vector3(x, 1.42, 2.23) + d * 0.52, Vector3(x, 1.42, 2.28) + d * 0.68, Vector3(x, 1.42, 2.23) + d * 0.86], [0.02, 0.075, 0.01], "wood", 5)
+	for sx: float in [-1.0, 1.0]:
+		J.beam(tm, Vector3(x + sx * 1.42, 0, 2.25), Vector3(x + sx * 1.36, 2.72, 2.25), 0.13, 0.12, "timber", 31 + int(sx), {"arris": 0.02, "rough": 0.01, "up": Vector3.BACK})
+	tm.box(Vector3(x, 2.98, 1.2), Vector3(3.3, 0.12, 2.85), "shingle_wood", Vector3(14, 0, 0), false)
 	tm.pop()
 	p.pop()
-	# the tankard over the street
-	var at := Vector3(b.door_x - 2.9, b.h1 + 0.9, b.hd + b.jetty)
-	tm.box(at + Vector3(0, 1.75, 0.75), Vector3(0.12, 0.14, 1.7), "timber", Vector3.ZERO, false)
-	tm.box(at + Vector3(0, 1.35, 0.45), Vector3(0.1, 0.1, 1.1), "timber", Vector3(-42, 0, 0), false)
-	_chain(tm, at + Vector3(0, 1.7, 1.25), at + Vector3(0, 1.25, 1.25), 0.0, 2, 0.07)
-	_zoom(tm, at + Vector3(0, -0.12, 1.25), 90, 7.4)
-	W.tankard(tm, Vector3.ZERO)
-	_unzoom(tm)
+	# over the street a bush of hops in an iron hoop, a tankard in the middle of it:
+	# the oldest sign there is for new ale
+	var at := Art.sign_arm(tm, Vector3(b.door_x - 2.9, b.h1 + 2.1, b.hd + b.jetty), 1.35, 0.5)
+	_hoop(tm, at, 0.5, 0.024, "iron_rust", 0, 6, 22)
+	for k in 26:
+		var a := TAU * k / 26.0
+		var d := Vector3(0, sin(a), cos(a))
+		var q := at + d * (0.5 + 0.03 * sin(k * 2.3)) + Vector3(0.05 * sin(k * 1.7), 0, 0)
+		if k % 2:
+			p.lathe(q - Vector3(0, 0.1, 0), [Vector2(0, 0), Vector2(0.036, 0.03), Vector2(0.042, 0.07), Vector2(0, 0.12)], 6, "paint_green")
+		else:
+			p.herb("ivy", q, 0.3, a)
+	_zoom(p, at + Vector3(0, -0.2, 0), 90, 2.7)
+	W.tankard(p, Vector3.ZERO)
+	_unzoom(p)
 	# two tables out front, not cleared yet
 	for sx: float in [-1.0, 1.0]:
 		var c := Vector3(b.door_x + sx * 4.1, 0, b.hd + 1.25)
@@ -1145,7 +1224,7 @@ static func _tavern(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	# lanterns strung corner to corner under the jetty
 	var l := _line(p, Vector3(-b.hw - 0.3, b.h1 + 0.55, b.hd + 1.0), Vector3(b.hw + 0.3, b.h1 + 0.55, b.hd + 1.0), 0.3, "rope", 0.015, 12)
 	for k in 9:
-		F.lantern(p, _on_line(l, (k + 0.5) / 9.0) - Vector3(0, 0.12, 0), "lantern" if k % 3 else "lantern_rose", 0.8)
+		F.lantern(p, _on_line(l, (k + 0.5) / 9.0) - Vector3(0, 0.12, 0), "lantern", 0.8)
 	tm.tube([Vector3(-b.hw - 0.3, b.h1 + 0.55, b.hd), Vector3(-b.hw - 0.3, b.h1 + 0.55, b.hd + 1.05)], [0.04, 0.04], "iron", 5)
 	tm.tube([Vector3(b.hw + 0.3, b.h1 + 0.55, b.hd), Vector3(b.hw + 0.3, b.h1 + 0.55, b.hd + 1.05)], [0.04, 0.04], "iron", 5)
 
@@ -1155,10 +1234,10 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var tm := b.tm
 	var p := b.trade
 	var y := b.top_y + 1.5
-	_dome(b, Vector3(0, y, 0), 2.75, 0.9, "shingle_teal", true)
+	_dome(b, Vector3(0, y, 0), 2.75, 0.72, "copper_old", true)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			_dome(b, Vector3(sx * (b.hw - 1.15), b.top_y + 0.15, sz * (b.hd - 1.15)), 1.0, 0.85, "shingle_teal", false)
+			_dome(b, Vector3(sx * (b.hw - 1.15), b.top_y + 0.15, sz * (b.hd - 1.15)), 1.0, 0.7, "copper_old", false)
 	b.smoke_points.append(Vector3(0, y + 4.6, 0))
 	b.smoke_points.append(Vector3(b.hw - 1.15, b.top_y + 2.7, b.hd - 1.15))
 	# a pillared porch in blue and white
@@ -1167,7 +1246,7 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	tm.box(Vector3(b.door_x, 3.2, b.hd + 0.95), Vector3(4.1, 0.3, 1.9), "stone_blue", Vector3.ZERO, false)
 	tm.push_at(Vector3(b.door_x, 3.35, b.hd + 0.95))
 	tm.push(Transform3D(Basis.from_scale(Vector3(1.75, 1.0, 0.85)), Vector3.ZERO))
-	tm.lathe(Vector3.ZERO, [Vector2(1.0, 0), Vector2(0.94, 0.4), Vector2(0.7, 0.75), Vector2(0.35, 0.95), Vector2(0, 1.0)], 16, "shingle_teal")
+	tm.lathe(Vector3.ZERO, [Vector2(1.0, 0), Vector2(0.94, 0.4), Vector2(0.7, 0.75), Vector2(0.35, 0.95), Vector2(0, 1.0)], 16, "copper_old")
 	tm.pop()
 	tm.pop()
 	# the foot-bath, open to anybody
@@ -1189,7 +1268,7 @@ static func _baths(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		_post(p, Vector3(t0.x, 0, 0.5 + k * 2.0), 1.4, 0.08)
 	p.tube([t0, t0 + Vector3(0, 0, 2.0)], [0.03, 0.03], "wood", 5)
 	for k in 3:
-		_hung(p, t0 + Vector3(0, 0, 0.1 + k * 0.62), t0 + Vector3(0, 0, 0.62 + k * 0.62), 0.75, ["cloth_cream", "cloth_teal", "cloth_blue"][k], r)
+		_hung(p, t0 + Vector3(0, 0, 0.1 + k * 0.62), t0 + Vector3(0, 0, 0.62 + k * 0.62), 0.75, ["cloth_oat", "cloth_moss", "cloth_slate"][k], r)
 	tm.pop()
 	p.pop()
 
@@ -1210,7 +1289,13 @@ static func _dome(b: TownBuilding, c: Vector3, rad: float, tall: float, mat: Str
 		prof.append(Vector2(rad * 1.02 * pow(cos(a), 0.85), rad * tall * sin(a)))
 	prof[10] = Vector2(0, rad * tall)
 	tm.lathe(c + Vector3(0, drum + 0.14, 0), prof, 20, mat)
-	tm.lathe(c + Vector3(0, drum + 0.1 + rad * tall, 0), [Vector2(rad * 0.2, 0), Vector2(rad * 0.09, rad * 0.12), Vector2(rad * 0.14, rad * 0.24), Vector2(0.02, rad * 0.42), Vector2(0, rad * 0.62)], 10, "brass")
+	for k in 10:      # standing seams where the sheets were folded together
+		var a := TAU * k / 10.0
+		var seam := []
+		for q in range(0, 11, 2):
+			seam.append(c + Vector3(cos(a) * (prof[q] as Vector2).x, drum + 0.14 + (prof[q] as Vector2).y, sin(a) * (prof[q] as Vector2).x))
+		tm.tube(seam, _even(seam.size(), 0.045 * rad / 2.75 + 0.012), mat, 4)
+	tm.lathe(c + Vector3(0, drum + 0.08 + rad * tall, 0), [Vector2(rad * 0.2, 0), Vector2(rad * 0.22, rad * 0.05), Vector2(rad * 0.08, rad * 0.1), Vector2(rad * 0.13, rad * 0.2), Vector2(rad * 0.05, rad * 0.3), Vector2(0, rad * 0.5)], 9, "verdigris")
 
 
 # ---------------------------------------------------------------- the north
@@ -1257,14 +1342,21 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	# compass rose on the front of the tower
 	var y := b.h1 + 2.1
 	p.push_at(Vector3(0, y, rr + 0.08))
-	_disc(p, Vector3(0, 0, -0.05), 1.15, 0.08, "parchment", 26)
-	_hoop(p, Vector3(0, 0, 0.05), 1.15, 0.06, "brass", 2, 5, 26)
+	# a wheel of old oak set in the wall, the winds let into it in green copper
+	p.push(Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0, -0.14)))
+	J.slab(p, J.disc(1.02, 26, 0.012, 5), 0.0, 0.14, "timber_old", 9, 0.02)
+	p.pop()
+	_hoop(p, Vector3(0, 0, 0.02), 1.04, 0.055, "iron_rust", 2, 6, 26)
+	_hoop(p, Vector3(0, 0, 0.02), 0.5, 0.018, "verdigris", 2, 4, 24)
 	for k in 8:
-		var long := 1.05 if k % 2 == 0 else 0.62
-		p.push(Transform3D(Basis(Vector3.BACK, k * PI / 4), Vector3(0, 0, 0.05 + 0.02 * (1 - k % 2))))
-		for s: float in [-1.0, 1.0]:
-			p.tri(Vector3(0, long, 0), Vector3(s * 0.17, 0.17, 0), Vector3(0, 0, 0.05), "book_red" if s < 0 and k == 0 else ("book_blue" if s < 0 else "brass"), [], [Vector3.BACK, Vector3.BACK, Vector3.BACK])
+		var long := 0.92 if k % 2 == 0 else 0.6
+		p.push(Transform3D(Basis(Vector3.BACK, k * PI / 4), Vector3(0, 0, 0.012)))
+		for q: float in [-1.0, 1.0]:
+			p.tri(Vector3(0, long, 0.012), Vector3(q * 0.13, 0.15, 0.004), Vector3(0, 0, 0.075), "verdigris" if k else "copper")
 		p.pop()
+	for k in 16:
+		var a := TAU * k / 16.0 + PI / 16.0
+		p.blob(Vector3(cos(a), sin(a), 0) * 0.86 + Vector3(0, 0, 0.012), Vector3(0.022, 0.022, 0.014), "iron_rust", 5, 3)
 	p.pop()
 	# maps pinned out to dry
 	var l := _line(p, Vector3(-rr - 0.2, 2.6, 1.2), Vector3(-rr - 0.2 - 1.6, 2.3, -1.2), 0.1)
@@ -1389,13 +1481,14 @@ static func _stables(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	var dy := tm.gable_roof(Vector3.ZERO, 3.6, wide, foot + 2.4, 0.95, b.spec.roof, 0.4, 0.05, 0.1, 0.16, "boards", false)
 	tm.pop()
 	p.box(Vector3(b.door_x, foot + 1.25, z + 0.02), Vector3(2.0, 1.9, 0.05), "ancient_dark", Vector3.ZERO, false)
-	for k in 9:
-		p.blob(Vector3(b.door_x + r.randf_range(-0.8, 0.8), foot + 0.5 + r.randf_range(0, 0.6), z + 0.05), Vector3(0.4, 0.3, 0.22), "straw", 8, 5)
+	for k in 34:      # hay spilling over the sill, some of it on its way down
+		var hx := b.door_x + r.randf_range(-0.92, 0.92)
+		var hy := foot + 0.32 + r.randf_range(0.0, 0.75) * (1.0 - absf(hx - b.door_x) * 0.5)
+		var way := Vector3(r.randf_range(-0.5, 0.5), r.randf_range(-0.5, 0.2), 0.35)
+		p.tube([Vector3(hx, hy, z - 0.05) - way * 0.4, Vector3(hx, hy + 0.05, z + 0.08), Vector3(hx, hy, z + 0.02) + way * 0.6 - Vector3(0, 0.12, 0)], [0.03, 0.085, 0.01], "straw", 5)
 	for sx: float in [-1.0, 1.0]:
 		p.push_at(Vector3(b.door_x + sx * 1.02, foot + 1.25, z + 0.05), sx * 62.0)
-		p.box(Vector3(sx * 0.5, 0, 0), Vector3(1.0, 1.9, 0.07), "boards_red", Vector3.ZERO, false)
-		for a: float in [-1.0, 1.0]:
-			p.box(Vector3(sx * 0.5, 0, 0.05), Vector3(0.11, 2.0, 0.04), "cloth_bed", Vector3(0, 0, a * 27.0), false)
+		_leaf_door(p, sx, 1.0, 1.9, int(sx) + 5)
 		p.pop()
 	tm.box(Vector3(b.door_x, dy - 0.35, z + 0.7), Vector3(0.18, 0.2, 2.2), "timber", Vector3.ZERO, false)
 	p.tube([Vector3(b.door_x + 0.0, dy - 0.45, z + 1.55), Vector3(b.door_x + 0.0, foot + 1.0, z + 1.55)], [0.025, 0.025], "rope", 4)
@@ -1406,7 +1499,7 @@ static func _stables(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		for s: float in [-1.0, 1.0]:
 			_horse_head(tm, Vector3(sx * (b.top_hw + 0.62), ry - 0.35, -s * 0.18), s)
 	# horseshoe over the door, for luck, points up
-	_zoom(p, Vector3(b.door_x, DH + 0.72, b.hd + 0.12), 0, 6.5, Vector3(0, 0, 180))
+	_zoom(p, Vector3(b.door_x, DH + 0.42, b.hd + 0.12), 0, 2.6, Vector3(0, 0, 180))
 	W.horseshoe(p, Vector3.ZERO, 0)
 	_unzoom(p)
 	# trough, saddles on the rail, a hitching post
@@ -1417,7 +1510,7 @@ static func _stables(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for sz: float in [-1.0, 1.0]:
 		tm.box(Vector3(x, 0.5, 1.0 + sz * 0.38), Vector3(2.6, 0.5, 0.1), "wood", Vector3.ZERO, false)
 		tm.box(Vector3(x + sz * 1.28, 0.42, 1.0), Vector3(0.12, 0.7, 0.85), "wood", Vector3.ZERO, false)
-	p.box(Vector3(x, 0.62, 1.0), Vector3(2.45, 0.04, 0.7), "rug_blue", Vector3.ZERO, false)
+	p.box(Vector3(x, 0.62, 1.0), Vector3(2.45, 0.04, 0.7), "water", Vector3.ZERO, false)
 	for k in 3:
 		_post(tm, Vector3(x - 2.4 + k * 2.4, 0, 2.9), 1.15, 0.16, true)
 	tm.box(Vector3(x, 1.1, 2.9), Vector3(5.0, 0.13, 0.13), "timber", Vector3.ZERO, false)
@@ -1430,11 +1523,31 @@ static func _stables(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for sx: float in [-1.0, 1.0]:      # stable doors, top half open, down the front
 		var dx := b.door_x + sx * 3.4
 		p.push_at(Vector3(dx, 0, b.hd + 0.06))
-		p.box(Vector3(0, 0.72, 0.03), Vector3(1.4, 1.35, 0.08), "boards_red", Vector3.ZERO, false)
-		for a: float in [-1.0, 1.0]:
-			p.box(Vector3(0, 0.72, 0.09), Vector3(0.12, 1.75, 0.04), "cloth_bed", Vector3(0, 0, a * 45.0), false)
+		p.box(Vector3(0, 1.95, 0.0), Vector3(1.36, 1.05, 0.03), "ancient_dark", Vector3.ZERO, false)      # the top half stands open
+		for q: float in [-1.0, 1.0]:
+			J.beam(p, Vector3(q * 0.75, 0, 0.05), Vector3(q * 0.75, 2.55, 0.05), 0.13, 0.12, "timber", 7 + int(q), {"arris": 0.02, "rough": 0.01, "up": Vector3.BACK})
+		J.beam(p, Vector3(-0.92, 2.55, 0.06), Vector3(0.92, 2.58, 0.06), 0.17, 0.14, "timber", 12, {"arris": 0.024, "rough": 0.01, "up": Vector3.BACK})
+		p.push_at(Vector3(-0.68, 0.74, 0.05))
+		_leaf_door(p, 1.0, 1.36, 1.3, 9)
+		p.pop()
 		p.box(Vector3(0, 1.42, 0.06), Vector3(1.55, 0.12, 0.16), "timber", Vector3.ZERO, false)
 		p.pop()
+
+
+## A ledged and braced door leaf of silvered boards. Hinge at x 0, reaching to way * w.
+static func _leaf_door(p: TownMesh, way: float, w: float, h: float, n: int) -> void:
+	var r := J.dice(n + 900)
+	var x := 0.0
+	while x < w - 0.02:
+		var bw: float = minf(r.randf_range(0.15, 0.27), w - x)
+		if w - x - bw < 0.09:
+			bw = w - x
+		p.box(Vector3(way * (x + bw * 0.5), r.randf_range(-0.02, 0.02), 0.004 * r.randf()), Vector3(bw - 0.014, h * r.randf_range(0.97, 1.02), 0.045), "boards_barn" if r.randf() < 0.7 else "boards_grey", Vector3(0, 0, r.randf_range(-0.4, 0.4)), false)
+		x += bw
+	for y: float in [-0.36, 0.36]:
+		J.beam(p, Vector3(way * 0.03, y * h, 0.045), Vector3(way * (w - 0.03), y * h, 0.045), 0.13, 0.045, "timber_old", n + int(y * 10.0), {"arris": 0.016, "rough": 0.006, "up": Vector3.BACK})
+		p.box(Vector3(way * w * 0.34, y * h, 0.075), Vector3(w * 0.66, 0.045, 0.014), "iron_rust", Vector3.ZERO, false)
+	J.beam(p, Vector3(way * 0.08, -0.29 * h, 0.045), Vector3(way * (w - 0.08), 0.29 * h, 0.045), 0.11, 0.04, "timber_old", n + 3, {"arris": 0.016, "rough": 0.006, "up": Vector3.BACK})
 
 
 static func _horse_head(tm: TownMesh, foot: Vector3, s: float) -> void:
@@ -1877,7 +1990,7 @@ static func _quilter(b: TownBuilding, r: RandomNumberGenerator) -> void:
 static func _quilt(p: TownMesh, top: Vector3, w: float, h: float, r: RandomNumberGenerator) -> void:
 	var nx := 6
 	var ny := maxi(4, int(h / w * nx))
-	var pal := ["cloth_red", "cloth_cream", "cloth_blue", "cloth_gold", "cloth_teal", "cloth_rose"]
+	var pal := ["cloth_rust", "cloth_oat", "cloth_slate", "cloth_brown", "cloth_moss", "cloth_wine"]
 	var o := r.randi() % 6
 	var n := [Vector3.BACK, Vector3.BACK, Vector3.BACK]
 	for i in nx:
@@ -1887,7 +2000,7 @@ static func _quilt(p: TownMesh, top: Vector3, w: float, h: float, r: RandomNumbe
 			var uv := [Vector2(0.3, 0.3), Vector2(0.5, 0.3), Vector2(0.5, 0.5)]
 			# four triangles to a block, turned to make pinwheels, plain blocks between
 			var dye: String = pal[(i / 2 * 5 + j / 2 * 3 + o) % 6]
-			var ground := "cloth_cream" if dye != "cloth_cream" else "cloth_blue"
+			var ground := "cloth_oat" if dye != "cloth_oat" else "cloth_slate"
 			var tr := Vector3(c.x, a.y, a.z)
 			var bl := Vector3(a.x, c.y, a.z)
 			if (i + j) % 2 == 0:

@@ -223,7 +223,7 @@ func _drum(tm: TownMesh, at: Transform3D, h: float, r0: float, r1: float, own: R
 	var wild := own.randf() * 9.0
 	var drop := minf(h * 0.42, r0 * 1.1) if snapped else 0.0
 	var top := func(a: float, k: float) -> float:      # k: how far out, 0 the middle
-		return h - drop * (0.5 - 0.5 * cos(a - lean) * k) - (0.16 * r0 * k * (sin(a * 3.0 + wild) + 0.6 * sin(a * 7.0 + wild * 2.0) + 0.5 * sin(a * 13.0)) if snapped else 0.0)
+		return h - drop * (0.5 - 0.5 * cos(a - lean) * k) - (0.16 * r0 * k * (sin(a * 3.0 + wild) + 0.6 * sin(a * 7.0 + wild * 2.0) + 0.15 * sin(a * 13.0)) if snapped else 0.0)
 	var rows := [[0.0, 0.965, 0.0], [0.025, 1.0, 0.0], [0.0, 1.0, 0.5], [-0.03, 1.0, 1.0], [0.0, 0.955 if not snapped else 0.97, 1.0]]
 	var pt := func(row: Array, i: int) -> Vector3:
 		var a := TAU * i / N

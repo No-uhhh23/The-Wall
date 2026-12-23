@@ -252,7 +252,7 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 			for sx: float in [-1.0, 1.0]:
 				var low := foot + (0.05 if sx > 0.0 else 0.0)
 				var at_v := 0.60 if sx > 0.0 else 0.66
-				J.cloth(t, 26, 16, cloth, weave, Vector2(0.95, top - low), func(u: float, v: float) -> Vector3:
+				J.cloth(t, 19, 9, cloth, weave, Vector2(0.95, top - low), func(u: float, v: float) -> Vector3:
 					var y := lerpf(top + 0.012, low, v)
 					var tie := exp(-pow((v - at_v) / 0.17, 2.0))
 					var wide := lerpf(0.36 + 0.05 * v, 0.11, tie)
@@ -270,7 +270,7 @@ static func _draw_curtains(t: TownMesh, ww: float, wh: float, style: int, cloth:
 			for sx: float in [-1.0, 1.0]:
 				var w := ww * (0.46 if sx > 0.0 else 0.38)
 				var x0 := ww * 0.5 + 0.03
-				J.cloth(t, 24, 8, cloth, weave, Vector2(w * 1.7, y0 - foot), func(u: float, v: float) -> Vector3:
+				J.cloth(t, 18, 4, cloth, weave, Vector2(w * 1.7, y0 - foot), func(u: float, v: float) -> Vector3:
 					var a := (u if sx > 0.0 else 1.0 - u)
 					return Vector3(sx * (x0 - a * w), lerpf(y0 - 0.03, foot + 0.10, v) - 0.012 * absf(sin(a * PI * 5.0)) * (1.0 - v), 0.13 + (0.014 + 0.014 * v) * sin(a * PI * 10.0 + v * 1.4) + 0.006 * sin(a * 9.0)))
 				for k in 6:
