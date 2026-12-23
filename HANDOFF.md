@@ -4330,3 +4330,10 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
 - Cloth on monsters: `mob_body.gd` gives bipeds and defs with `"rags": true` a dark, hardly see-through cloth. Real wings keep the light through them.
 - After any change of body or size: `godot --headless --path . --fixed-fps 60 --script res://tests/mob_distance.gd -- --bake`.
 - Judge colours only in Vulkan (`tests/cast_shots.gd --who=id,mount:x,set:x:female,garb:x:male`), opengl3 lies about them.
+- `cast_shots` also does `boss:<id>:2|3|tell|dead2.5` (a stage, a wound-up blow, seconds into its death), `--from=yaw,pitch`, `--close=metres`, `--aim=x,y,z,size`.
+- Bosses: flesh in `tools/sculpt/beasts_boss.py`, armour and stages in `scripts/bosses/boss_look_lords.gd` / `_beasts.gd` (layers "-2" breaks off, "+2" appears).
+  Dying bodies split along glowing seams: `burst` in `mob_hide.gdshader` and `boss_matter.gdshader`, set by `MobDeath._seams`.
+- Budget check counts a boss with its armour on since Dec 23; numbers before that were too low.
+- Shop mounts except griffin and drake: `tools/sculpt/steeds.py` (paint, eyes, saddle, bridle and reins in one mesh; bodies of ram, wolf, lizard in
+  `beasts.py`), baked by `GODOT=godot bash tools/sculpt/bake_steeds.sh [ids]` to `models/mounts/<id>.res`; `mount_rig.gd` dresses them in `_dress_steed`,
+  manes move in `steed_hair.gdshader`. Rider pictures: `tests/mount_shots.gd -- --id=courser --rider=1 --speed=8 --views=side,three`.
