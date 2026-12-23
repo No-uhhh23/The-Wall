@@ -266,7 +266,7 @@ static func apply_stats(c: Combatant) -> void:
 	var spd := 1.0 + total("move_speed_pct")
 	if body.has_method("set_foot_speeds"):   # never the speeds of a mount being ridden
 		body.set_foot_speeds(float(b.walk) * spd, float(b.sprint) * spd)
-	PlayerData.carry_limit = 60.0 + total("carry")
+	PlayerData.carry_limit = 60.0 + total("carry") + PlayerData.Outfitting.carry_bonus()
 	if c.get_meta("skill_fill", false):
 		c.set_meta("skill_fill", false)
 		h.health = h.max_health

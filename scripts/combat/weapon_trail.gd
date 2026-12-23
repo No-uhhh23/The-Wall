@@ -198,7 +198,7 @@ func _rebuild() -> void:
 static func _round_off(p: PackedVector3Array) -> PackedVector3Array:
 	var out := p.duplicate()
 	for i in p.size():
-		var r := mini(mini(i, p.size() - 1 - i), SUBDIV + 2)
+		var r := mini(mini(i, p.size() - 1 - i), SUBDIV * 2)
 		var sum := Vector3.ZERO
 		for k in range(i - r, i + r + 1):
 			sum += p[k]

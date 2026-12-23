@@ -169,10 +169,19 @@ func _build() -> void:
 	_banner.add_child(_banner_sub)
 
 	_hint = _font_label(14, Color(ArtStyle.PALETTE.ivory, 0.8))
-	_place(_hint, Vector4(1, 1, 1, 1), Vector4(-620, -130, -24, -58))   # above the experience bar
+	# A narrow column that ends above the ability slots and the experience bar and
+	# grows upwards, so it meets neither them nor the health bars at any interface size.
+	_place(_hint, Vector4(1, 1, 1, 1), Vector4(-364, -260, -24, -134))
+	_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint.text = "LMB attack (hold: heavy)   RMB block, parry on the flash   Ctrl dodge\nQ lock on / let go   Wheel switches target while locked on   RMB during a heavy: feint\nHit Exposed foes for a riposte   G duel   E take pack"
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_hint.text = "\n".join([
+		"LMB attack   hold for a heavy blow",
+		"RMB block   parry on the flash   feint in a heavy",
+		"Ctrl dodge",
+		"Q lock on / let go   Wheel other target",
+		"Hit an Exposed foe for a riposte",
+		"E take pack   G duel"])
 	root.add_child(_hint)
 	var tw := _hint.create_tween()
 	tw.tween_interval(14.0)

@@ -55,6 +55,7 @@ static func shape_for(it: Dictionary) -> String:
 		"consumable": return "flask"
 		"map": return "scroll"
 		"loot": return "pouch"
+		"outfit": return "harness" if String(it.get("id", "")).contains("arms") else "pack"
 	return "pouch"
 
 
@@ -210,6 +211,16 @@ class Glyph:
 			"flask":
 				shape([V.call(0.44, 0.14), V.call(0.56, 0.14), V.call(0.56, 0.36), V.call(0.74, 0.6), V.call(0.68, 0.86), V.call(0.32, 0.86), V.call(0.26, 0.6), V.call(0.44, 0.36)])
 				fill([V.call(0.29, 0.62), V.call(0.71, 0.62), V.call(0.66, 0.83), V.call(0.34, 0.83)], 0.6)
+			"pack":
+				line([V.call(0.38, 0.2), V.call(0.42, 0.1), V.call(0.58, 0.1), V.call(0.62, 0.2)])
+				shape([V.call(0.3, 0.2), V.call(0.7, 0.2), V.call(0.78, 0.36), V.call(0.78, 0.86), V.call(0.22, 0.86), V.call(0.22, 0.36)])
+				line([V.call(0.22, 0.46), V.call(0.5, 0.54), V.call(0.78, 0.46)], false, 0.012)
+				shape([V.call(0.34, 0.6), V.call(0.66, 0.6), V.call(0.66, 0.78), V.call(0.34, 0.78)], 0.4)
+			"harness":
+				line([V.call(0.2, 0.14), V.call(0.78, 0.8)], false, 0.07)
+				line([V.call(0.8, 0.14), V.call(0.22, 0.8)], false, 0.07)
+				line([V.call(0.14, 0.84), V.call(0.86, 0.84)], false, 0.06)
+				circle(0.5, 0.48, 0.1)
 			"scroll":
 				shape([V.call(0.22, 0.24), V.call(0.74, 0.24), V.call(0.78, 0.76), V.call(0.26, 0.76)])
 				circle(0.22, 0.24, 0.05)
