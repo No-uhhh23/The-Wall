@@ -61,10 +61,11 @@ func build() -> void:
 	_meal()
 	await breathe()
 	_eaten.visible = false
-	_candles()
+	await _candles()
 	commit("Candles", _flames, 160.0, false)
 	await breathe()
 	_tree()
+	await breathe()
 	use_spot(Vector3(HALF_LEN + 0.7, 1.0, 0.1), 2.2, func() -> String:
 		return "" if _sat or _dark > 0.0 else "Sit down and eat", _eat)
 
@@ -169,6 +170,7 @@ func _runner(strips: Array) -> void:
 func _candles() -> void:
 	var y := TOP + 0.012
 	for x: float in [-4.9, -3.35, -2.1, -0.95, 0.85, 2.45, 3.95, 4.8]:
+		await breathe()
 		_candle(Vector3(x, y, rng.randf_range(-0.10, 0.10)), rng.randf_range(0.10, 0.24))
 	for x: float in [-3.4, 0.2, 3.7]:
 		_lamps.append(lamp(Vector3(x, TOP + 0.75, 0), Color(1.0, 0.68, 0.34), 1.5, 6.5, _flames))

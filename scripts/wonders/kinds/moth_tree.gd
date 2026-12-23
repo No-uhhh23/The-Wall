@@ -37,6 +37,8 @@ func build() -> void:
 	mm.mesh = _wings()
 	mm.instance_count = COUNT
 	for i in COUNT:
+		if i % 64 == 0:
+			await breathe()
 		var p: Transform3D = _perch[rng.randi() % _perch.size()]
 		var b := p.basis * Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.9, 0.9)) * Basis(Vector3.BACK, rng.randf_range(-0.7, 0.7))
 		var at := p.origin + Vector3(rng.randfn(), rng.randfn(), rng.randfn()) * 0.16
@@ -54,7 +56,7 @@ func build() -> void:
 	tm.blob(hollow + Vector3(-0.08, 0, 0.13), Vector3(0.12, 0.22, 0.05), "coal", 14, 10)
 	commit("Hollow", null, 60.0, false)
 	chest(Vector3(1.0, g(1.0, 2.3), 2.3), 2, 0.4)
-	boulders([[3.6, -2.4, 0.6], [4.3, -1.8, 0.3], [-3.9, 2.2, 0.75], [-1.8, 4.6, 0.35]])
+	await boulders([[3.6, -2.4, 0.6], [4.3, -1.8, 0.3], [-3.9, 2.2, 0.75], [-1.8, 4.6, 0.35]])
 
 
 func _limb(from: Vector3, dir: Vector3, length: float, r: float, level: int) -> void:

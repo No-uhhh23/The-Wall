@@ -70,7 +70,7 @@ func build() -> void:
 		mi.visible = false
 		add_child(mi)
 		_rings.append({"node": mi, "mat": m, "t": 9.0})
-	boulders([[-3.4, 5.6, 0.8], [-4.2, 4.7, 0.4], [3.9, 8.0, 0.6]])
+	await boulders([[-3.4, 5.6, 0.8], [-4.2, 4.7, 0.4], [3.9, 8.0, 0.6]])
 	chest(Vector3(-4.1, g(-4.1, 6.9), 6.9), 2, 1.9)       # behind the stone they all walked past
 
 

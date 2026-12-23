@@ -5,6 +5,8 @@ extends RefCounted
 ## (used until the armour and weapons thread's Equipment node is present).
 ## Colours follow art/STYLE_GUIDE.md: white-hot core, gold edge, crimson ink.
 
+const Impact := preload("res://scripts/combat/impact.gd")
+
 static var _duel := {}
 static var _saved_env: Environment
 static var _env_owner: WorldEnvironment
@@ -46,12 +48,17 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 		d.y = 0.0
 		if d.length() > 0.01:
 			at += d.normalized() * 0.35
+	at = info.get("at", at)
+	var marked := info.has("push")
 	var text := ""
 	var col: Color = ArtStyle.PALETTE.ivory
 	if info.get("parried", false):
 		text = "Parried!"
 		col = ArtStyle.PALETTE.gold
-		spark(parent, at, ArtStyle.PALETTE.gold, 1.6)
+		if marked:      # the two blades meet
+			Impact.sparks(parent, at, (Vector3.UP - (info.push as Vector3)).normalized(), Color(1.0, 0.8, 0.42), 2.0, true)
+		else:
+			spark(parent, at, ArtStyle.PALETTE.gold, 1.6)
 	elif info.get("dodged", false):
 		text = "Perfect dodge" if info.get("perfect_dodge", false) else "Dodged"
 		col = Color(0.7, 0.85, 1.0)
@@ -60,7 +67,10 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 	elif dealt <= 0.0:
 		text = "Blocked"
 		col = Color(0.75, 0.75, 0.8)
-		spark(parent, at, Color(1, 0.9, 0.7), 0.7)
+		if marked:
+			Impact.sparks(parent, at, (Vector3.UP * 0.6 - (info.push as Vector3)).normalized(), Color(1.0, 0.76, 0.42), 1.3 if info.get("heavy", false) else 0.9, true)
+		else:
+			spark(parent, at, Color(1, 0.9, 0.7), 0.7)
 	else:
 		text = str(roundi(dealt))
 		if info.get("crit", false):
@@ -68,8 +78,14 @@ static func on_hit(target: Node3D, attacker: Node, dealt: float, info: Dictionar
 			col = ArtStyle.PALETTE.gold
 		if info.get("blocked", false):
 			col = Color(0.75, 0.75, 0.8)
-		spark(parent, at, ArtStyle.PALETTE.crimson if not info.get("blocked", false) else Color(1, 0.9, 0.7),
-				1.4 if info.get("heavy", false) or info.get("crit", false) else 0.9)
+		var big: bool = info.get("heavy", false) or info.get("crit", false)
+		if marked and not info.get("blocked", false):
+			if target.has_method("collision_size"):
+				info["tint"] = (target.get("def") as Dictionary).get("colors", {}).get("belly", Color(0.45, 0.7, 0.3))
+			Impact.burst(parent, info, (1.5 if big else 1.0) * (1.25 if info.get("killed", false) else 1.0))
+		else:
+			spark(parent, at, ArtStyle.PALETTE.crimson if not info.get("blocked", false) else Color(1, 0.9, 0.7),
+					1.4 if big else 0.9)
 		# CombatDepth tags: what made this hit special, said in one word.
 		if info.get("riposte", false):
 			text = "Riposte " + text

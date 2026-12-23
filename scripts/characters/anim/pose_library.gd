@@ -158,6 +158,10 @@ const HANDS := {
 	"guard": {"rh": Vector3(-0.45, 1.12, 0.36), "rb": Vector3(-0.15, 0.8, -0.58)},
 	"guard_2h": {"rh": Vector3(-0.2, 1.05, 0.34), "rb": Vector3(-0.2, 0.72, -0.66)},
 	"guard_staff": {"rh": Vector3(-0.75, 1.05, 0.3), "rb": Vector3(0.0, 1.0, -0.1)},
+	"pull_hip": {"rh": Vector3(0.55, 0.98, 0.26), "rb": Vector3(-0.35, -0.55, 0.75),
+		"spine": Vector3(-0.12, 0.45, 0), "chest": Vector3(0, 0.15, 0), "head": Vector3(0.05, -0.45, 0)},
+	"pull_back": {"rh": Vector3(-0.75, 1.72, 0.24), "rb": Vector3(-0.35, -0.6, 0.72),
+		"spine": Vector3(-0.05, -0.4, 0), "chest": Vector3(0, -0.1, 0), "head": Vector3(0, 0.4, 0)},
 	"guard_fists": {"rh": Vector3(-0.18, 1.42, 0.3), "lh": Vector3(0.22, 1.48, 0.34)},
 
 	"sweep_wind": {"rh": Vector3(-1.35, 1.55, 0.36), "rb": Vector3(0.35, 0.5, 0.8),
