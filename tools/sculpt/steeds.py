@@ -129,7 +129,7 @@ class Steed(Beast):
         s.strap([s.round(M, at + .07 * k, q, (.012 + lift) * k) for q in np.linspace(.55, 2 * np.pi - .55, 50)], .032 * k, dark(lea, .15))      # the girth
         if stirrup:
             for sg in (-1, 1):
-                pts = [up(-.06, sg * x, .040) for x in np.linspace(.14, .60, 12)]; s.strap(pts, .015 * k, dark(lea, .1)); e = pts[-1]
+                pts = [up(-.06 - .17 * ss(.2, .6, x), sg * x, .040) for x in np.linspace(.14, .60, 12)]; s.strap(pts, .015 * k, dark(lea, .1)); e = pts[-1]
                 s.tube([tuple(e + V3(0, max(np.cos(q) * .085 - .085, -.150), np.sin(q) * .07) * k) + (.0085 * k,) for q in np.linspace(0, 2 * np.pi, 25)], "body", metal, light(metal, .1), METAL, sides=6, n=25, up=(1, 0, 0)); b0 = e + V3(0, -.150, 0) * k; s.box(b0, V3(.022, .006, .055) * k, "body", metal, METAL)
         s.seat = up(.02, 0, base + .057); s.pommel = up(-.255 * long, 0, base + .012 + .13 * high)
         if horn: g = s.pommel; s.tube([tuple(g - V3(0, .03, 0) * k) + (.017 * k,), tuple(g + V3(0, .04, .006) * k) + (.015 * k,), tuple(g + V3(0, .062, .012) * k) + (.024 * k,), tuple(g + V3(0, .075, .014) * k) + (.004 * k,)], "body", trim, light(trim, .1), METAL if trim is not OAK else HORN, sides=9, n=10)
