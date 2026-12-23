@@ -25,6 +25,10 @@ extends RefCounted
 ##   stairs (local points: foot, top step, on the wall), wardflames, crypt.
 
 const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const J := preload("res://scripts/outpost/town/joinery.gd")
+const Stones := preload("res://scripts/outpost/town/stones.gd")
+const Street := preload("res://scripts/outpost/town/street_art.gd")
+const Crystals := preload("res://scripts/beyond/crystal_cluster.gd")
 const Secret := preload("res://scripts/beyond/castle_secret.gd")
 
 const FINE_RANGE := 260.0
@@ -34,19 +38,19 @@ const ROOM_RANGE := 130.0
 ## many faces a tower has; r, h = tower size factors; spire = height of the
 ## great tower; broken = curtain towers and walls that have fallen in.
 const THEMES := {
-	"vale": {"stone": "stone_warm", "dark": "stone", "floor": "cobble", "banner": "cloth_red", "rug": "woven_red",
+	"vale": {"stone": "stone_warm", "dark": "stone", "floor": "floor_vale", "banner": "cloth_wine", "rug": "woven_red",
 		"roof": "spire", "sides": 20, "r": 1.0, "h": 1.0, "spire": 27.0, "broken": [3, 5], "gaps": [3, 5], "ivy": 1.0, "lived": false, "trees": ["oak", "autumn"]},
-	"highlands": {"stone": "stone_moss", "dark": "stone_dark", "floor": "rubble", "banner": "cloth_green", "rug": "woven_green",
+	"highlands": {"stone": "stone_moss", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_moss", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.22, "h": 0.92, "spire": 20.0, "broken": [2], "gaps": [2], "ivy": 1.0, "lived": false, "trees": ["pine", "silver"]},
 	"frost": {"stone": "stone_frost", "dark": "stone_blue", "floor": "floor_frost", "banner": "cloth_blue", "rug": "woven_blue",
 		"roof": "needle", "sides": 8, "r": 0.88, "h": 1.25, "spire": 32.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "snow": true, "trees": ["pine", "pine"]},
-	"ashen": {"stone": "stone_black", "dark": "stone_black", "floor": "floor_black", "banner": "cloth_crimson", "rug": "woven_red",
+	"ashen": {"stone": "stone_black", "dark": "stone_black", "floor": "floor_black", "banner": "minster_cloth", "rug": "woven_red",
 		"roof": "horns", "sides": 8, "r": 1.05, "h": 1.15, "spire": 36.0, "broken": [5], "gaps": [], "ivy": 0.0, "lived": true, "embers": true, "trees": []},
-	"shimmer": {"stone": "stone_lilac", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_purple", "rug": "woven_blue",
+	"shimmer": {"stone": "stone_lilac", "dark": "stone_blue", "floor": "floor_lilac", "banner": "cloth_oat", "rug": "woven_blue",
 		"roof": "crystal", "sides": 16, "r": 0.85, "h": 1.15, "spire": 34.0, "broken": [4], "gaps": [], "ivy": 0.5, "lived": false, "thorns": true, "trees": ["blossom", "silver"]},
-	"badlands": {"stone": "stone_sand", "dark": "sandstone_red", "floor": "sand_floor", "banner": "cloth_orange", "rug": "woven_red",
+	"badlands": {"stone": "stone_sand", "dark": "sandstone_red", "floor": "sand_floor", "banner": "cloth_rust", "rug": "woven_red",
 		"roof": "dome", "sides": 20, "r": 1.05, "h": 0.95, "spire": 22.0, "broken": [], "gaps": [], "ivy": 0.0, "lived": true, "tiled": true, "trees": ["poplar", "poplar"]},
-	"mire": {"stone": "stone_mire", "dark": "stone_dark", "floor": "rubble", "banner": "cloth_green", "rug": "woven_green",
+	"mire": {"stone": "stone_mire", "dark": "stone_dark", "floor": "floor_moss", "banner": "cloth_brown", "rug": "woven_green",
 		"roof": "cap", "sides": 20, "r": 1.0, "h": 0.9, "spire": 20.0, "broken": [2, 5], "gaps": [2, 5], "ivy": 1.0, "lived": false, "trees": ["silver"]},
 }
 
@@ -498,11 +502,13 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			for k in range(1, 9):
 				var t := k / 8.0
 				prof.append(Vector2(r * (1.0 - t) + 0.7 * pow(1.0 - t, 5.0) - r * 0.10 * sin(t * PI), tall * t))
-			tm.lathe(p, prof, sides, tile, Vector3.ZERO, false, 1.0, ph)
+			# old carpentry: every one leans its own way, a little
+			var wry := Vector3(sin(p.x * 1.7 + p.z), 0, cos(p.z * 2.3 + p.x)) * r * (0.16 if kind != "needle" else 0.07)
+			tm.lathe(p, prof, sides, tile, wry, false, 1.0, ph)
 			if sides == 8:
 				for k in 8:     # crisp ridges
 					var a := TAU * k / 8 + ph
-					fd.tube([p + Vector3(cos(a) * r, 0.1, sin(a) * r), p + Vector3(cos(a) * r * 0.42, tall * 0.5, sin(a) * r * 0.42), p + Vector3(0, tall, 0)], [0.10, 0.08, 0.04], metal, 5)
+					fd.tube([p + Vector3(cos(a) * r, 0.1, sin(a) * r), p + Vector3(cos(a) * r * 0.42, tall * 0.5, sin(a) * r * 0.42) + wry * 0.25, p + Vector3(0, tall, 0) + wry], [0.10, 0.08, 0.04], metal, 5)
 			if r > 2.6 and kind != "needle":
 				for k in 4:     # lucarnes
 					_on_round(p, r * 0.80, TAU * (k + 0.5) / 4)
@@ -515,7 +521,7 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 				for k in 10:
 					var a := TAU * k / 10 + rng.randf() * 0.4
 					fd.lathe(p + Vector3(cos(a) * eave, -0.2, sin(a) * eave), [Vector2(0, -rng.randf_range(0.6, 1.9)), Vector2(0.11, 0)], 5, "ice_block")
-			_finial(p + Vector3(0, tall, 0), r)
+			_finial(p + Vector3(0, tall, 0) + wry, r)
 		"dome":
 			# a drum of tiles, then an onion
 			tm.lathe(p, [Vector2(r + 0.25, -0.2), Vector2(r + 0.25, 0.1), Vector2(r, 0.15), Vector2(r, 0.95)], 24, "tiles_" + theme)
@@ -540,7 +546,11 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			tm.lathe(p, [Vector2(r + 0.4, -0.25), Vector2(r + 0.5, 0.5), Vector2(r * 0.9, 0.9), Vector2(0, r * 0.9)], 8, "obsidian", Vector3.ZERO, false, 1.0, PI / 8.0)
 			var tall := r * 3.6
 			tm.lathe(p, [Vector2(r * 0.42, r * 0.4), Vector2(r * 0.5, tall * 0.35), Vector2(r * 0.2, tall * 0.7), Vector2(0, tall)], 6, "roofs_ashen")
-			tm.lathe(p, [Vector2(r * 0.56, r * 0.55), Vector2(r * 0.60, r * 0.95), Vector2(r * 0.52, r * 1.3)], 8, "ember_seam")
+			# the heart: cooled crust, the fire showing only in the cracks between
+			tm.lathe(p, [Vector2(r * 0.50, r * 0.55), Vector2(r * 0.54, r * 0.95), Vector2(r * 0.46, r * 1.3)], 8, "ember_seam")
+			for k in 11:
+				var a := TAU * k / 11.0 + 0.2 * sin(k * 3.7)
+				tm.blob(p + Vector3(cos(a) * r * 0.50, r * (0.74 + 0.34 * absf(sin(k * 2.3))), sin(a) * r * 0.50), Vector3(r * 0.17, r * (0.26 + 0.1 * sin(k * 1.9)), r * 0.17), "obsidian", 7, 5)
 			for k in 8:
 				var a := TAU * k / 8 + PI / 8.0
 				var d := Vector3(cos(a), 0, sin(a))
@@ -559,11 +569,8 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			for k in 5:
 				var a := TAU * k / 5
 				var lean := Vector3(cos(a), 0, sin(a)) * (0.42 if k > 0 else 0.0)
-				var dir := (Vector3.UP + lean).normalized()
 				var long := r * (1.9 if k == 0 else rng.randf_range(0.7, 1.15))
-				tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir)), c))
-				tm.lathe(Vector3.ZERO, [Vector2(long * 0.09, 0), Vector2(long * 0.14, long * 0.3), Vector2(long * 0.11, long * 0.72), Vector2(0, long)], 6, "prism" if k % 2 == 0 else "prism_teal")
-				tm.pop()
+				Crystals.into_town_mesh(tm, c, (Vector3.UP + lean).normalized(), long * 0.12, long, "violet" if k % 2 == 0 else "teal", int(p.x * 13.0 + k))
 
 
 func _finial(p: Vector3, r: float) -> void:
@@ -573,10 +580,8 @@ func _finial(p: Vector3, r: float) -> void:
 	var cloth := String(th.banner)
 	var a := p + Vector3(0, 1.9 * s, 0)
 	var long := 2.6 * s
-	for side: float in [1.0, -1.0]:
-		var n := Vector3(0, 0, side)
-		tm.quad(a, a + Vector3(long * 0.6, -0.12 * s, 0.12), a + Vector3(long * 0.6, -0.8 * s, 0.12), a + Vector3(0, -1.0 * s, 0), cloth, [Vector2(0, 1), Vector2(0.6, 1), Vector2(0.6, 0.2), Vector2(0, 0)], [n, n, n, n])
-		tm.tri(a + Vector3(long * 0.6, -0.12 * s, 0.12), a + Vector3(long, -0.5 * s, 0.0), a + Vector3(long * 0.6, -0.8 * s, 0.12), cloth, [Vector2(0.6, 1), Vector2(1, 0.5), Vector2(0.6, 0.2)], [n, n, n])
+	J.cloth(tm, 5, 2, cloth, 0, Vector2(long, 1.0 * s), func(u: float, v: float) -> Vector3:
+		return a + Vector3(long * u, -0.10 * s * u - 1.0 * s * lerpf(v, 0.42, u * u * 0.9), 0.16 * s * sin(u * 5.0 + p.x) * u))
 
 
 ## A thorned stem winding up a tower.
@@ -836,7 +841,7 @@ func _terrace() -> void:
 	_band_floor(-13.0, z, -1.7, 1.7)
 	_pop()
 	for sx: float in [-1.0, 1.0]:
-		tm.box(Vector3(sx * 6.7, 0.9, -12.6), Vector3(1.8, 2.8, 1.8), trim)
+		_plinth(Vector3(sx * 6.7, 0.0, -12.6), 2.3)
 		_beast(Vector3(sx * 6.7, 2.3, -12.6), sx)
 		_sloped_rail(sx * 6.7, -11.7, z)
 		_brazier(Vector3(sx * 9.4, U, z + 3.2))
@@ -854,7 +859,7 @@ func _band_floor(x0: float, x1: float, z0: float, z1: float) -> void:
 		var y := (k + 1) * U / n
 		var x := x0 + k * dx - 0.045
 		var nn: Vector3 = Vector3(-1, 0, 0)
-		fd.quad(Vector3(x, y - 0.3, z0), Vector3(x, y - 0.3, z1), Vector3(x, y - 0.1, z1), Vector3(x, y - 0.1, z0), "tiles_" + theme,
+		fd.quad(Vector3(x, y - 0.3, z0), Vector3(x, y - 0.3, z1), Vector3(x, y - 0.1, z1), Vector3(x, y - 0.1, z0), "frieze_" + theme,
 			[Vector2(z0, 0), Vector2(z1, 0), Vector2(z1, 0.2), Vector2(z0, 0.2)], [nn, nn, nn, nn])
 
 
@@ -865,24 +870,60 @@ func _sloped_rail(x: float, z0: float, z1: float) -> void:
 	tm.box(Vector3(x, U * 0.25, (z0 + z1) * 0.5 + (z1 - z0) * 0.25), Vector3(1.0, U * 0.5, (z1 - z0) * 0.5), stone, Vector3.ZERO, false)
 
 
-## A crouching stone beast, looking down the way you came.
+## What guards a stair: lion before, eagle behind the eyes, lying up on its
+## block with one paw over the edge. The two of a pair look toward each other.
 func _beast(p: Vector3, sx: float) -> void:
 	var m := "ancient_statue"
-	tm.push_at(p, sx * 8.0)
-	tm.tube([Vector3(0, 0.55, 0.75), Vector3(0, 0.85, 0.2), Vector3(0, 1.25, -0.35), Vector3(0, 1.75, -0.6)], [0.5, 0.52, 0.5, 0.36], m, 10)
-	tm.blob(Vector3(0, 2.0, -0.78), Vector3(0.36, 0.38, 0.46), m, 10, 7)
-	tm.blob(Vector3(0, 1.88, -1.18), Vector3(0.2, 0.17, 0.24), m, 8, 5)
+	tm.push_at(p, sx * 9.0)
+	# haunches, a long back, a deep chest rising into the neck
+	tm.tube([Vector3(0, 0.42, 1.0), Vector3(0, 0.62, 0.78), Vector3(0, 0.74, 0.35), Vector3(0, 0.80, -0.15), Vector3(0, 1.05, -0.5), Vector3(0.0, 1.45, -0.68), Vector3(-sx * 0.05, 1.82, -0.72)], [0.12, 0.46, 0.44, 0.42, 0.47, 0.38, 0.27], m, 12)
+	# the head, turned a little; a hooked beak, a heavy brow
+	var h := Vector3(-sx * 0.10, 2.0, -0.82)
+	var look := Vector3(-sx * 0.32, -0.10, -1.0).normalized()
+	var side := look.cross(Vector3.UP).normalized()
+	tm.tube([h - look * 0.28 + Vector3(0, -0.02, 0), h, h + look * 0.24 + Vector3(0, -0.02, 0), h + look * 0.42 + Vector3(0, -0.10, 0), h + look * 0.50 + Vector3(0, -0.24, 0)], [0.18, 0.27, 0.2, 0.11, 0.02], m, 10)
+	tm.tube([h + look * 0.2 + Vector3(0, -0.17, 0), h + look * 0.38 + Vector3(0, -0.23, 0)], [0.10, 0.03], m, 6)
 	for s: float in [-1.0, 1.0]:
-		tm.tube([Vector3(s * 0.32, 1.1, -0.45), Vector3(s * 0.36, 0.5, -0.65), Vector3(s * 0.36, 0.08, -0.72)], [0.22, 0.17, 0.2], m, 8)
-		tm.blob(Vector3(s * 0.36, 0.1, -0.85), Vector3(0.2, 0.12, 0.28), m, 8, 4)
-		tm.blob(Vector3(s * 0.42, 0.42, 0.6), Vector3(0.3, 0.44, 0.55), m, 8, 6)
-		tm.tube([Vector3(s * 0.2, 2.25, -0.7), Vector3(s * 0.42, 2.6, -0.55), Vector3(s * 0.4, 2.95, -0.25)], [0.12, 0.09, 0.02], m, 6)
-		tm.tube([Vector3(s * 0.3, 1.45, -0.1), Vector3(s * 0.8, 2.2, 0.35), Vector3(s * 0.75, 2.1, 1.3)], [0.14, 0.12, 0.03], m, 6)
-		var tip := [Vector3(s * 0.75, 2.1, 1.3), Vector3(s * 0.55, 1.2, 1.15), Vector3(s * 0.3, 1.0, 0.4)]
-		for side: float in [1.0, -1.0]:
-			var nn: Vector3 = Vector3(side * s, 0.2, 0).normalized()
-			tm.quad(Vector3(s * 0.8, 2.2, 0.35), tip[0], tip[1], tip[2], m, [], [nn, nn, nn, nn])
+		tm.tube([h + look * 0.30 + side * s * 0.05 + Vector3(0, 0.10, 0), h + look * 0.1 + side * s * 0.19 + Vector3(0, 0.15, 0), h - look * 0.16 + side * s * 0.2 + Vector3(0, 0.17, 0)], [0.03, 0.06, 0.03], m, 5)
+		tm.blob(h + look * 0.15 + side * s * 0.18 + Vector3(0, 0.05, 0), Vector3(0.045, 0.04, 0.05), "ancient_dark", 6, 4)
+		tm.tube([h - look * 0.12 + side * s * 0.16 + Vector3(0, 0.18, 0), h - look * 0.22 + side * s * 0.23 + Vector3(0, 0.46, 0)], [0.08, 0.015], m, 5)
+		# forelegs stretched out, one paw over the edge
+		var far := -1.36 if s * sx > 0.0 else -1.12
+		tm.tube([Vector3(s * 0.27, 0.8, -0.45), Vector3(s * 0.34, 0.36, -0.52), Vector3(s * 0.32, 0.15, -0.8), Vector3(s * 0.3, 0.11, far)], [0.24, 0.19, 0.13, 0.12], m, 8)
+		for c in 3:
+			tm.tube([Vector3(s * 0.3 + (c - 1) * 0.08, 0.14, far + 0.05), Vector3(s * 0.3 + (c - 1) * 0.095, 0.09, far - 0.15), Vector3(s * 0.3 + (c - 1) * 0.1, 0.01, far - 0.2)], [0.055, 0.05, 0.015], m, 5)
+		# hind legs folded
+		tm.tube([Vector3(s * 0.26, 0.6, 0.7), Vector3(s * 0.47, 0.42, 0.5), Vector3(s * 0.45, 0.13, 0.78), Vector3(s * 0.42, 0.10, 0.25)], [0.28, 0.27, 0.13, 0.09], m, 8)
+		# wings, half shut: a strong leading edge and seven feathers behind it
+		var root_ := Vector3(s * 0.36, 1.12, -0.3)
+		var wrist := Vector3(s * 0.62, 1.86, 0.1)
+		tm.tube([root_, root_.lerp(wrist, 0.5) + Vector3(s * 0.12, 0.05, -0.12), wrist, wrist + Vector3(-s * 0.02, -0.05, 0.25)], [0.16, 0.13, 0.12, 0.05], m, 7)
+		for q in 7:
+			var t := q / 6.0
+			var from := root_.lerp(wrist, t) + Vector3(s * 0.04, 0, 0.02)
+			var long := lerpf(0.75, 1.35, t)
+			var dir := Vector3(-s * 0.06, lerpf(-0.12, 0.05, t), 1.0).normalized()
+			tm.tube([from, from + dir * long * 0.55 + Vector3(s * 0.05, 0, 0), from + dir * long - Vector3(s * 0.05, 0.14, 0)], [0.07, 0.11, 0.015], m, 5)
+	for q in 9:      # the ruff
+		var a := lerpf(-2.0, 2.0, q / 8.0)
+		var o := Vector3(sin(a) * 0.30, 0, -cos(a) * 0.28)
+		tm.tube([Vector3(0, 1.72, -0.7) + o * 0.8, Vector3(0, 1.5, -0.68) + o * 1.35, Vector3(0, 1.18, -0.62) + o * 1.45], [0.05, 0.10, 0.015], m, 5)
+	tm.tube([Vector3(0, 0.35, 1.05), Vector3(sx * 0.5, 0.12, 1.1), Vector3(sx * 0.72, 0.1, 0.6), Vector3(sx * 0.66, 0.14, 0.2)], [0.08, 0.06, 0.05, 0.09], m, 6)
 	tm.pop()
+
+
+## The block under a statue: a stepped foot, a die with a carved band, a cap.
+func _plinth(p: Vector3, h: float) -> void:
+	tm.box(p + Vector3(0, 0.05, 0), Vector3(2.5, 0.5, 3.3), dark, Vector3.ZERO, false)
+	tm.box(p + Vector3(0, 0.42, 0), Vector3(2.2, 0.26, 3.0), trim, Vector3.ZERO, false)
+	tm.box(p + Vector3(0, h * 0.5 - 0.1, 0), Vector3(1.9, h - 0.4, 2.7), trim)
+	tm.box(p + Vector3(0, h - 0.14, 0), Vector3(2.2, 0.28, 3.0), trim, Vector3.ZERO, false)
+	for s in 4:
+		var d := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)][s] as Vector2
+		_push(p + Vector3(d.x * 0.96, 0, d.y * 1.36), _facing(d))
+		var half := 0.94 if s % 2 == 0 else 1.34
+		_band(fd, -half, half, h - 0.95, 0.6, 0.0, "frieze_" + theme)
+		_pop()
 
 
 ## A robed warden in stone, h metres tall, both hands on a sword. Faces -Z.
@@ -934,7 +975,14 @@ func _colonnades() -> void:
 			var x := sx * (9.0 + k * step)
 			if absf(x) > 47.0:
 				continue
-			_column(tm, Vector3(x, 0, z), 0.34, 3.1)
+			var gone: bool = not th.lived and (k * 3 + (1 if sx > 0.0 else 4) + theme.length()) % 7 == 2 and k > 0 and k < n
+			if gone:      # snapped off: a stump, a wooden prop somebody set in its place, drums on the paving
+				_column(tm, Vector3(x, 0, z), 0.34, 1.05)
+				fd.tube([Vector3(x + 0.5, 0, z + 0.2), Vector3(x + 0.38, 1.6, z + 0.14), Vector3(x + 0.2, 3.2, z)], [0.13, 0.12, 0.11], "timber_old", 7)
+				_broken(Vector3(x - 0.9, 0.3, z - 0.9), Vector3(1.3, 0.62, 0.64), trim, Vector3(4, 33, 8))
+				_broken(Vector3(x + 0.7, 0.28, z - 1.5), Vector3(0.9, 0.56, 0.6), trim, Vector3(-6, -50, 5))
+			else:
+				_column(tm, Vector3(x, 0, z), 0.34, 3.1)
 			_solid_round(Vector3(x, 0, z), 0.4, 0.0, 3.2)
 			# pilaster and carved panel on the wall behind
 			tm.box(Vector3(x, 2.4, TERRACE_Z - 0.12), Vector3(0.6, 4.8, 0.3), trim, Vector3.ZERO, false)
@@ -945,7 +993,7 @@ func _colonnades() -> void:
 			_pop()
 			var mid := x + sx * step * 0.5
 			if absf(mid - CRYPT_DOOR.x) > 1.6:
-				_panel(tm, Vector3(mid, 0.0, TERRACE_Z - 0.05))
+				_panel(tm, Vector3(mid, 0.0, TERRACE_Z - 0.05), (k * 2 + (0 if sx > 0.0 else 1)) % 3)
 		var xa := sx * 8.6
 		var xb := sx * 47.2
 		var up := Vector3(0, 1, -0.25).normalized()
@@ -959,9 +1007,33 @@ func _colonnades() -> void:
 
 
 ## The carved panel between two pilasters (the crypt's door wears one too).
-func _panel(m: TownMesh, at: Vector3) -> void:
-	m.quad(at + Vector3(-1.35, 0.15, 0), at + Vector3(1.35, 0.15, 0), at + Vector3(1.35, 3.45, 0), at + Vector3(-1.35, 3.45, 0), "tracery_" + theme,
-		[Vector2(0, 0), Vector2(3.3, 0), Vector2(3.3, 4.4), Vector2(0, 4.4)], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
+func _panel(m: TownMesh, at: Vector3, kind := 0) -> void:
+	m.push_at(at)
+	var f := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
+	m.quad(Vector3(-1.35, 0.15, 0), Vector3(1.35, 0.15, 0), Vector3(1.35, 3.6, 0), Vector3(-1.35, 3.6, 0), dark, [], f)
+	# a blind arch on two slim shafts, its sill worn by people sitting on it
+	_arch_trim(m, 0.92, 1.95, 1.2, 0.5, 0.2, 0.0, 0.17, trim, 4)
+	m.box(Vector3(0, 0.36, -0.2), Vector3(2.6, 0.26, 0.5), trim, Vector3.ZERO, false)
+	match kind:
+		0:      # the moon over a stone, cut deep
+			m.push(Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 2.0, 0.0)))
+			m.lathe(Vector3.ZERO, [Vector2(0.56, 0), Vector2(0.55, 0.1), Vector2(0.47, 0.12), Vector2(0.43, 0.04), Vector2(0.2, 0.05), Vector2(0.15, 0.12), Vector2(0, 0.14)], 16, trim)
+			m.pop()
+			for k in 7:
+				var a := TAU * k / 7.0 + 0.3
+				m.tube([Vector3(cos(a) * 0.2, 2.0 + sin(a) * 0.2, -0.05), Vector3(cos(a + 0.35) * 0.32, 2.0 + sin(a + 0.35) * 0.32, -0.12), Vector3(cos(a + 0.5) * 0.42, 2.0 + sin(a + 0.5) * 0.42, -0.05)], [0.02, 0.05, 0.015], trim, 4)
+		1:      # a tree with its roots showing
+			m.tube([Vector3(0.04, 0.5, -0.03), Vector3(-0.03, 1.1, -0.08), Vector3(0.02, 1.7, -0.07)], [0.13, 0.08, 0.06], trim, 6)
+			for k in 7:
+				var a := lerpf(0.25, PI - 0.25, k / 6.0)
+				var tip := Vector3(cos(a) * 0.62, 1.65 + sin(a) * 0.82, -0.04)
+				m.tube([Vector3(0, 1.35 + 0.04 * k, -0.07), Vector3(cos(a) * 0.3, 1.6 + sin(a) * 0.3, -0.1), tip], [0.045, 0.04, 0.02], trim, 4)
+				m.blob(tip, Vector3(0.12, 0.13, 0.07), trim, 6, 4)
+			for sx: float in [-1.0, 1.0]:
+				m.tube([Vector3(sx * 0.05, 0.7, -0.05), Vector3(sx * 0.3, 0.58, -0.08), Vector3(sx * 0.6, 0.62, -0.03)], [0.06, 0.045, 0.012], trim, 4)
+		2:      # an urn on the sill
+			m.lathe(Vector3(0, 0.49, -0.12), [Vector2(0.14, 0), Vector2(0.16, 0.06), Vector2(0.09, 0.14), Vector2(0.24, 0.4), Vector2(0.27, 0.62), Vector2(0.15, 0.82), Vector2(0.13, 0.92), Vector2(0.2, 1.0), Vector2(0, 0.97)], 12, "ancient_statue")
+	m.pop()
 
 
 func _column(m: TownMesh, p: Vector3, r: float, h: float) -> void:
@@ -1476,9 +1548,12 @@ func _ward() -> void:
 	# the arena: a great inlaid round
 	var c := Vector3(0, 0.02, -27)
 	_disc(tm, c, 13.0, trim, 40)
-	_disc(tm, c + Vector3(0, 0.015, 0), 12.2, "inlay_" + theme, 40)
+	var grown: bool = theme in ["vale", "highlands", "mire"]      # nobody has weeded it since
+	_disc(tm, c + Vector3(0, 0.015, 0), 12.2, "sod" if grown else "inlay_" + theme, 40)
+	if grown:
+		_disc(tm, c + Vector3(0, 0.022, 0), 8.6, "inlay_" + theme, 40)
 	tm.lathe(c + Vector3(0, 0.03, 0), [Vector2(11.6, 0), Vector2(10.7, 0.004)], 40, "frieze_" + theme)
-	tm.lathe(c + Vector3(0, 0.035, 0), [Vector2(3.6, 0), Vector2(2.7, 0.004)], 32, "metal_" + theme)
+	tm.lathe(c + Vector3(0, 0.035, 0), [Vector2(3.6, 0), Vector2(2.9, 0.004)], 32, "frieze_" + theme)
 	tm.box(Vector3(0, 0.012, -43.0), Vector3(7.0, 0.03, 9.0), "inlay_" + theme, Vector3.ZERO, false)
 	for k in 4:
 		await Pace.rest("castle: ward piece")
@@ -1486,24 +1561,28 @@ func _ward() -> void:
 		_brazier(c + Vector3(cos(a), 0, sin(a)) * 14.6)
 	await Pace.rest("castle: ward piece")
 	# who holds it now: a camp by the left wall, a well and stores by the right
-	TownProps.campfire(tm, Vector3(-30, 0, -22))
-	_lights.append([Vector3(-30, 1.6, -22), Color(1.0, 0.6, 0.3), 13.0])
+	# (which wall, how deep in and how many depends on the castle)
+	var way := -1.0 if theme in ["highlands", "ashen", "badlands"] else 1.0
+	var deep: float = {"vale": 0.0, "highlands": -9.0, "frost": 5.0, "ashen": -5.0, "shimmer": -12.0, "badlands": 6.0, "mire": -3.0}[theme]
+	TownProps.campfire(tm, Vector3(-30 * way, 0, -22 + deep))
+	_lights.append([Vector3(-30 * way, 1.6, -22 + deep), Color(1.0, 0.6, 0.3), 13.0])
 	await Pace.rest("castle: ward piece")
-	TownProps.tent(tm, Vector3(-37.0, 0, -18), 100.0, String(th.banner), rng)
+	TownProps.tent(tm, Vector3(-37.0 * way, 0, -18 + deep), 100.0 * way, String(th.banner), rng)
 	await Pace.rest("castle: ward piece")
-	TownProps.tent(tm, Vector3(-34.0, 0, -11.5), 40.0, String(th.banner), rng)
+	if theme not in ["shimmer", "mire"]:
+		TownProps.tent(tm, Vector3(-34.0 * way, 0, -11.5 + deep), 40.0 * way, String(th.banner), rng)
 	await Pace.rest("castle: ward piece")
-	TownProps.well(tm, Vector3(29, 0, -20), func(_x: float, _z: float) -> float: return 0.0)
+	TownProps.well(tm, Vector3(29 * way, 0, -20 - deep * 0.7), func(_x: float, _z: float) -> float: return 0.0)
 	await Pace.rest("castle: ward piece")
 	for k in 7:
-		var p := Vector3(rng.randf_range(35, 42), 0, rng.randf_range(-24, -10))
+		var p := Vector3(rng.randf_range(35, 42) * way, 0, rng.randf_range(-24, -10) - deep * 0.6)
 		if k % 2 == 0:
 			TownFurniture.crate(tm, p, rng.randf_range(0.8, 1.3), rng.randf() * 90.0)
 		else:
 			TownFurniture.barrel(tm, p)
 	await Pace.rest("castle: ward piece")
 	for k in 6:
-		tm.pot(POTS[k % POTS.size()], Vector3(rng.randf_range(38, 45), 0, rng.randf_range(-16, -4)), rng.randi() % 9999, rng.randf_range(1.0, 1.6))
+		tm.pot(POTS[k % POTS.size()], Vector3(rng.randf_range(38, 45) * way, 0, rng.randf_range(-16, -4)), rng.randi() % 9999, rng.randf_range(1.0, 1.6))
 	await Pace.rest("castle: ward piece")
 	_garrison.append([Vector3(-26, 0.2, -19), false])
 	_garrison.append([Vector3(24, 0.2, -14), false])
@@ -1534,17 +1613,13 @@ func _region() -> void:
 				var p := Vector3(rng.randf_range(-44, 44), 0, rng.randf_range(-42, -14))
 				if Vector2(p.x, p.z + 27).length() > 14.0 and absf(p.x) > 5.0:
 					tm.blob(p, Vector3(rng.randf_range(1.5, 3.6), rng.randf_range(0.2, 0.5), rng.randf_range(1.5, 3.2)), "snow_cap", 14, 5)
-			_crystals([Vector3(-16, 0, -10), Vector3(16, 0, -10), Vector3(-41, 0, -30), Vector3(41, 0, -32)], ["ice_block", "ice_block"], 4.6)
+			_crystals([Vector3(-16, 0, -10), Vector3(16, 0, -10), Vector3(-41, 0, -30), Vector3(41, 0, -32)], ["ice"], 4.6)
 		"ashen":
 			# fire runs in channels down both sides of the ward
 			for sx: float in [-1.0, 1.0]:
-				tm.box(Vector3(sx * 19.0, 0.18, -28), Vector3(2.6, 0.4, 26.0), trim)
-				tm.box(Vector3(sx * 19.0, 0.30, -28), Vector3(1.7, 0.2, 25.0), "lava", Vector3.ZERO, false)
+				_fissure(sx, -28.0, 26.0)
 				_lights.append([Vector3(sx * 19.0, 1.6, -20), Color(1.0, 0.4, 0.12), 14.0])
 				_lights.append([Vector3(sx * 19.0, 1.6, -36), Color(1.0, 0.4, 0.12), 14.0])
-				for k in 26:     # crust riding on it
-					var q := Vector3(sx * 19.0 + rng.randf_range(-0.7, 0.7), 0.4, -40.0 + k * 0.96)
-					tm.blob(q, Vector3(rng.randf_range(0.2, 0.55), rng.randf_range(0.06, 0.14), rng.randf_range(0.3, 0.65)), "basalt", 7, 4)
 				_crystals([Vector3(sx * 24.0, 0, -39), Vector3(sx * 25.5, 0, -28), Vector3(sx * 23.5, 0, -16)], ["obsidian"], 5.5)
 			for i in RING.size():
 				if i == 7:
@@ -1559,9 +1634,9 @@ func _region() -> void:
 					fd.tube([Vector3(0, y, -2.02), Vector3(rng.randf_range(-0.4, 0.4), y + 1.0, -2.02), Vector3(rng.randf_range(-0.7, 0.7), y + 2.4, -2.02)], [0.03, 0.07, 0.02], "ember_seam", 4)
 					_pop()
 		"shimmer":
-			_crystals([Vector3(-17, 0, -11), Vector3(18, 0, -13), Vector3(-40, 0, -30), Vector3(40, 0, -34), Vector3(-26, U, 12), Vector3(34, U, 20), Vector3(-20, 0, -44)], ["prism", "prism_teal"], 6.5)
-			_lights.append([Vector3(-17, 3.0, -11), Color(0.7, 0.55, 1.0), 14.0])
-			_lights.append([Vector3(18, 3.0, -13), Color(0.4, 0.95, 0.9), 14.0])
+			_crystals([Vector3(-17, 0, -11), Vector3(18, 0, -13), Vector3(-40, 0, -30), Vector3(40, 0, -34), Vector3(-26, U, 12), Vector3(34, U, 20), Vector3(-20, 0, -44)], ["violet", "teal"], 5.0)
+			_lights.append([Vector3(-17, 3.0, -11), Color(0.86, 0.74, 0.88), 12.0])
+			_lights.append([Vector3(18, 3.0, -13), Color(0.70, 0.86, 0.82), 12.0])
 		"badlands":
 			for sx: float in [-1.0, 1.0]:
 				_pool(Vector3(sx * 20.0, 0, -28), 4.4, 22.0)
@@ -1583,6 +1658,31 @@ func _region() -> void:
 				tm.lathe(Vector3(0, -2.4, 0), [Vector2(0.75, 0), Vector2(0.75, 0.4), Vector2(0.52, 0.7), Vector2(0.48, 4.6), Vector2(0, 4.6)], 12, trim)
 				tm.add_shape(_box_shape(Vector3(1.0, 4.8, 1.0)), Transform3D.IDENTITY)
 				tm.pop()
+
+
+## The paving has split and the mountain's fire shows in the gap: a crooked
+## crack, wide here and pinched shut there, with the flags heaved up beside it.
+func _fissure(sx: float, zc: float, long: float) -> void:
+	var n := 26
+	var left: Array[Vector3] = []
+	var right: Array[Vector3] = []
+	for k in n + 1:
+		var t := float(k) / n
+		var z := zc + (t - 0.5) * long
+		var mid := sx * 19.0 + 1.1 * sin(t * 9.0 + sx) + 0.45 * sin(t * 23.0)
+		var w := (0.12 + 0.62 * absf(sin(t * 7.3 + sx * 0.8))) * sin(PI * clampf(t, 0.02, 0.98)) + 0.03
+		left.append(Vector3(mid - w - rng.randf() * 0.12, 0.05, z))
+		right.append(Vector3(mid + w + rng.randf() * 0.12, 0.05, z))
+	var up := [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP]
+	for k in n:
+		tm.quad(left[k], left[k + 1], right[k + 1], right[k], "lava", [], up)
+		for s: float in [-1.0, 1.0]:
+			var e: Vector3 = left[k] if s < 0.0 else right[k]
+			var size := Vector3(rng.randf_range(0.5, 1.15), rng.randf_range(0.22, 0.5), rng.randf_range(0.8, 1.3))
+			Stones.block(tm, e + Vector3(s * size.x * 0.42, 0.06, 0.45), size, "basalt", Vector3(rng.randf_range(-7, 7), rng.randf_range(-24, 24), s * rng.randf_range(4, 17)), 3, 0.12)
+	for k in 9:     # crust riding on it
+		var q: Vector3 = left[2 + k * 2].lerp(right[2 + k * 2], rng.randf_range(0.3, 0.7))
+		tm.blob(q + Vector3(0, 0.03, 0), Vector3(rng.randf_range(0.15, 0.4), 0.07, rng.randf_range(0.25, 0.5)), "basalt", 7, 4)
 
 
 func _ivy(n: int) -> void:
@@ -1613,14 +1713,12 @@ func _ivy(n: int) -> void:
 		_pop()
 
 
-func _crystals(spots: Array, mats: Array, size: float) -> void:
+func _crystals(spots: Array, palettes: Array, size: float) -> void:
 	for p: Vector3 in spots:
-		for j in 7:
-			var dir := Vector3(rng.randf_range(-0.6, 0.6), 1.0, rng.randf_range(-0.6, 0.6)).normalized()
-			var len := size * rng.randf_range(0.35, 1.0)
-			tm.push(Transform3D(Basis(Quaternion(Vector3.UP, dir)), p + Vector3(rng.randf_range(-1.2, 1.2), -0.4, rng.randf_range(-1.2, 1.2))))
-			tm.lathe(Vector3.ZERO, [Vector2(len * 0.09, 0), Vector2(len * 0.13, len * 0.2), Vector2(len * 0.11, len * 0.76), Vector2(0, len)], 6, mats[j % mats.size()])
-			tm.pop()
+		for j in 6:
+			var out := Vector3.ZERO if j == 0 else Vector3(rng.randf_range(-0.75, 0.75), 0, rng.randf_range(-0.75, 0.75))
+			var long := size * (1.0 if j == 0 else rng.randf_range(0.25, 0.62))
+			Crystals.into_town_mesh(tm, p + out * 1.3 + Vector3(0, -0.4, 0), (Vector3.UP + out * 0.8).normalized(), long * 0.13, long, palettes[absi(int(p.x)) % palettes.size()], int(p.x * 31.0 + p.z * 7.0) + j)
 		_solid_round(p, 1.5, 0.0, size * 0.6)
 
 
@@ -1645,24 +1743,23 @@ func _pool(p: Vector3, w: float, d: float) -> void:
 
 
 func _awning(p: Vector3, sx: float) -> void:
-	var up := Vector3(-sx * 0.35, 1, 0).normalized()
-	for side: float in [1.0, -1.0]:
-		tm.quad(p + Vector3(sx * 2.0, 4.2, -2.5), p + Vector3(sx * 2.0, 4.2, 2.5), p + Vector3(-sx * 1.6, 3.0, 2.5), p + Vector3(-sx * 1.6, 3.0, -2.5), "cloth_stripe",
-			[Vector2(0, 1), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0)], [up * side, up * side, up * side, up * side])
-	for z: float in [-2.4, 2.4]:
-		tm.box(p + Vector3(-sx * 1.5, 1.5, z), Vector3(0.12, 3.0, 0.12), "timber", Vector3.ZERO, false)
+	# lengths of old cloth sewn together, slack between the poles
+	var n := int(absf(p.z))
+	J.cloth(tm, 9, 6, ["cloth_rust", "cloth_oat", "cloth_brown"][n % 3], 2, Vector2(5.2, 3.9), func(u: float, v: float) -> Vector3:
+		return p + Vector3(sx * lerpf(2.0, -1.7, v), 4.2 - 1.2 * v - 0.34 * sin(PI * v) * (0.6 + 0.4 * sin(u * 9.0 + n)) - 0.22 * absf(sin(u * PI)) * v, (u - 0.5) * 5.2))
+	for z: float in [-2.45, 2.45]:
+		tm.tube([p + Vector3(-sx * 1.75, -0.1, z), p + Vector3(-sx * 1.6, 1.5, z * 1.02), p + Vector3(-sx * 1.7, 3.12, z)], [0.09, 0.075, 0.06], "timber_old", 6)
+		tm.tube([p + Vector3(-sx * 1.7, 3.05, z), p + Vector3(-sx * 2.3, 1.4, z * 1.1), p + Vector3(-sx * 2.7, 0.0, z * 1.15)], [0.015, 0.015, 0.015], "rope", 4)
 
 
 # --- Small pieces --------------------------------------------------------------------------------
 
 func _brazier(p: Vector3, m: TownMesh = null) -> void:
 	var g := tm if m == null else m
-	g.lathe(p, [Vector2(0.45, 0), Vector2(0.46, 0.06), Vector2(0.42, 0.13), Vector2(0.24, 0.2), Vector2(0.13, 0.34), Vector2(0.1, 0.6), Vector2(0.11, 0.86), Vector2(0.2, 0.95), Vector2(0.21, 1.0), Vector2(0.14, 1.05),
-		Vector2(0.34, 1.12), Vector2(0.54, 1.26), Vector2(0.67, 1.45), Vector2(0.71, 1.58), Vector2(0.69, 1.62), Vector2(0.63, 1.59), Vector2(0.5, 1.45), Vector2(0, 1.4)], 24, "iron")
-	g.lathe(p, [Vector2(0.69, 1.46), Vector2(0.715, 1.47), Vector2(0.73, 1.55), Vector2(0.71, 1.56)], 24, "metal_" + theme)
-	_solid_round(p, 0.4, 0.0, 1.6)
+	J.stamp(g, "castle_cresset/%d" % (absi(int(p.x + p.z)) % 2), Transform3D(Basis(Vector3.UP, p.x).scaled(Vector3.ONE * 1.22), p), 0, Street._draw_cresset.bind(absi(int(p.x + p.z)) % 2))
+	_solid_round(p, 0.5, 0.0, 1.6)
 	if th.lived or m == ins:
-		g.flame(p + Vector3(0, 1.42, 0), 1.0, 1.5)
+		g.flame(p + Vector3(0, 1.45, 0), 1.0, 1.5)
 		if m == null:
 			_lights.append([p + Vector3(0, 2.6, 0), Color(1.0, 0.6, 0.3), 12.0])
 
@@ -1678,38 +1775,31 @@ func _torch(p: Vector3, side: float) -> void:
 ## An iron fire basket on an arm, out from a wall that faces -Z. It burns in the
 ## castle's own colour.
 func _cresset(p: Vector3) -> void:
-	tm.tube([p + Vector3(0, -0.9, 0.2), p + Vector3(0, -0.75, -0.6), p + Vector3(0, -0.2, -1.15), p + Vector3(0, 0.1, -1.2)], [0.07, 0.06, 0.05, 0.05], "iron", 7)
+	# the arm is a beast's neck in wrought iron, holding the basket in its jaws
+	tm.tube([p + Vector3(0, -0.95, 0.25), p + Vector3(0, -0.95, -0.35), p + Vector3(0, -0.55, -0.85), p + Vector3(0, -0.12, -1.1), p + Vector3(0, 0.05, -1.2)], [0.09, 0.075, 0.06, 0.055, 0.05], "iron_rust", 7)
+	tm.tube([p + Vector3(0, -0.2, 0.2), p + Vector3(0, -0.28, -0.5), p + Vector3(0, -0.62, -0.72), p + Vector3(0, -0.82, -0.5), p + Vector3(0, -0.68, -0.34)], [0.05, 0.045, 0.04, 0.03, 0.015], "iron_rust", 6)
 	var c := p + Vector3(0, 0.1, -1.2)
-	tm.lathe(c, [Vector2(0.0, -0.02), Vector2(0.2, 0.0), Vector2(0.34, 0.16), Vector2(0.3, 0.16), Vector2(0.0, 0.08)], 12, "iron")
-	for k in 7:
-		var d := Vector3(cos(TAU * k / 7.0), 0, sin(TAU * k / 7.0))
-		tm.tube([c + d * 0.32 + Vector3(0, 0.12, 0), c + d * 0.42 + Vector3(0, 0.42, 0), c + d * 0.36 + Vector3(0, 0.72, 0)], [0.028, 0.026, 0.012], "iron", 5)
-	tm.lathe(c + Vector3(0, 0.5, 0), [Vector2(0.4, 0.0), Vector2(0.44, 0.03), Vector2(0.4, 0.06)], 14, "iron")
-	tm.flame(c + Vector3(0, 0.1, 0), 1.0, 1.9, "flame_" + theme)
+	tm.lathe(c, [Vector2(0.0, -0.10), Vector2(0.10, -0.06), Vector2(0.24, 0.03), Vector2(0.36, 0.18), Vector2(0.31, 0.18), Vector2(0.0, 0.08)], 12, "iron_rust")
+	for k in 8:      # thorn leaves curling round the fire, no two bent alike
+		var a := TAU * k / 8.0
+		var d := Vector3(cos(a), 0, sin(a))
+		var up := 0.62 + 0.22 * absf(sin(k * 2.1))
+		tm.tube([c + d * 0.32 + Vector3(0, 0.12, 0), c + d * 0.45 + Vector3(0, up * 0.55, 0), c + d * 0.38 + Vector3(0, up, 0), c + d * 0.52 + Vector3(0, up + 0.12, 0)], [0.03, 0.055, 0.03, 0.008], "iron_rust", 5)
+	for k in 5:
+		tm.blob(c + Vector3(cos(k * 2.4), 0, sin(k * 2.4)) * 0.16 + Vector3(0, 0.2, 0), Vector3(0.12, 0.09, 0.12), "coal", 6, 4)
+	tm.flame(c + Vector3(0, 0.14, 0), 0.85, 1.35, "flame_" + theme)
 	_lights.append([c + Vector3(0, 1.0, -0.4), BeyondMats.LAMPS[theme], 15.0])
 
 
 ## A long banner hanging in front of a wall that faces -Z.
 func _banner(top: Vector3, w: float, h: float, m: TownMesh = null) -> void:
 	var g := tm if m == null else m
-	var cloth := String(th.banner)
-	g.box(top + Vector3(0, 0.08, -0.2), Vector3(w + 0.5, 0.12, 0.12), "iron", Vector3.ZERO, false)
-	var rows := 5
-	for k in rows:
-		var t0 := k / float(rows)
-		var t1 := (k + 1) / float(rows)
-		var z0 := -0.2 - 0.12 * sin(t0 * 5.0)
-		var z1 := -0.2 - 0.12 * sin(t1 * 5.0)
-		var n := Vector3(0, 0.0, -1)
-		g.quad(top + Vector3(-w * 0.5, -h * t0, z0), top + Vector3(w * 0.5, -h * t0, z0), top + Vector3(w * 0.5, -h * t1, z1), top + Vector3(-w * 0.5, -h * t1, z1), cloth,
-			[Vector2(0, 1.0 - t0 * 0.9), Vector2(1, 1.0 - t0 * 0.9), Vector2(1, 1.0 - t1 * 0.9), Vector2(0, 1.0 - t1 * 0.9)], [n, n, n, n])
-	var ze := -0.2 - 0.12 * sin(5.0)
-	for sx: float in [-1.0, 1.0]:      # swallow tail
-		g.tri(top + Vector3(sx * w * 0.5, -h, ze), top + Vector3(0, -h, ze), top + Vector3(sx * w * 0.5, -h - w * 0.55, ze), cloth, [Vector2(0, 0.1), Vector2(0.5, 0.1), Vector2(0, 0)], [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD])
-	var e := top + Vector3(0, -h * 0.42, -0.42)
-	var s := w * 0.26
-	var f := Vector3.FORWARD
-	g.quad(e + Vector3(0, s * 1.4, 0), e + Vector3(s, 0, 0), e + Vector3(0, -s * 1.4, 0), e + Vector3(-s, 0, 0), "metal_" + theme, [], [f, f, f, f])
+	var n := absi(int(top.x * 7.0 + top.y * 3.0 + w * 11.0))
+	g.tube([top + Vector3(-w * 0.5 - 0.3, 0.10, -0.32), top + Vector3(0, 0.05, -0.33), top + Vector3(w * 0.5 + 0.3, 0.11, -0.32)], [0.055, 0.06, 0.05], "timber_old", 6)
+	for sx: float in [-1.0, 1.0]:
+		g.tube([top + Vector3(sx * w * 0.4, 0.22, 0.05), top + Vector3(sx * w * 0.4, 0.2, -0.36), top + Vector3(sx * w * 0.4, 0.02, -0.38)], [0.035, 0.03, 0.02], "iron_rust", 5)
+	# woven in one piece, a border in it, the foot cut and long since frayed
+	Street.gonfalon(g, top + Vector3(0, 0.02, -0.34), Vector3.LEFT, w, h * (1.0 + 0.08 * (n % 3)), String(th.banner), n, 1 + n % 3)
 
 
 func _banner_in(top: Vector3, w: float, h: float) -> void:

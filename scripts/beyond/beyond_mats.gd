@@ -15,26 +15,28 @@ enum P { PLAIN, MASONRY, PLANKS, SHINGLES, COBBLES, THATCH, PLASTER, BRICK, FLAG
 
 ## key -> [pattern, base colour, gap colour, tile size (m), extra opts]
 const SURFACES := {
-	"stone_sand": [P.MASONRY, Color(0.80, 0.62, 0.44), Color(0.48, 0.34, 0.24), Vector2(0.9, 0.45), {"alt_color": Color(0.86, 0.5, 0.32), "alt_amount": 0.35, "grime": 0.2}],
-	"stone_frost": [P.MASONRY, Color(0.62, 0.66, 0.72), Color(0.32, 0.35, 0.42), Vector2(0.8, 0.42), {"alt_color": Color(0.85, 0.9, 0.96), "alt_amount": 0.5}],
-	"stone_black": [P.MASONRY, Color(0.27, 0.24, 0.25), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.45, 0.25, 0.18), "alt_amount": 0.35, "grime": 0.25}],
-	"stone_lilac": [P.MASONRY, Color(0.68, 0.64, 0.74), Color(0.38, 0.34, 0.45), Vector2(0.7, 0.4), {"alt_color": Color(0.58, 0.72, 0.8), "alt_amount": 0.35}],
+	"stone_sand": [P.MASONRY, Color(0.74, 0.62, 0.48), Color(0.48, 0.34, 0.24), Vector2(0.9, 0.45), {"alt_color": Color(0.77, 0.55, 0.41), "alt_amount": 0.35, "grime": 0.2}],
+	"stone_frost": [P.MASONRY, Color(0.62, 0.625, 0.63), Color(0.34, 0.35, 0.37), Vector2(0.8, 0.42), {"alt_color": Color(0.80, 0.82, 0.83), "alt_amount": 0.4}],
+	"stone_black": [P.MASONRY, Color(0.26, 0.245, 0.235), Color(0.12, 0.1, 0.1), Vector2(0.9, 0.5), {"alt_color": Color(0.38, 0.29, 0.24), "alt_amount": 0.3, "grime": 0.25}],
+	"stone_lilac": [P.MASONRY, Color(0.65, 0.625, 0.625), Color(0.36, 0.34, 0.36), Vector2(0.7, 0.4), {"alt_color": Color(0.62, 0.67, 0.66), "alt_amount": 0.35}],
 	"stone_moss": [P.MASONRY, Color(0.5, 0.52, 0.46), Color(0.28, 0.29, 0.25), Vector2(0.8, 0.45), {"alt_color": Color(0.36, 0.5, 0.26), "alt_amount": 0.7, "grime": 0.25}],
 	"stone_mire": [P.MASONRY, Color(0.46, 0.48, 0.4), Color(0.24, 0.26, 0.2), Vector2(1.0, 0.55), {"alt_color": Color(0.3, 0.42, 0.26), "alt_amount": 0.8, "grime": 0.45}],
 	"rubble": [P.COBBLES, Color(0.55, 0.52, 0.47), Color(0.3, 0.28, 0.26), Vector2(0.7, 0.7), {"grime": 0.0}],
-	"sand_floor": [P.FLAGSTONE, Color(0.78, 0.64, 0.48), Color(0.5, 0.38, 0.28), Vector2(1.2, 1.2), {"grime": 0.0}],
-	"floor_black": [P.FLAGSTONE, Color(0.3, 0.27, 0.27), Color(0.14, 0.12, 0.12), Vector2(1.1, 1.1), {"grime": 0.0}],
-	"floor_frost": [P.FLAGSTONE, Color(0.66, 0.7, 0.76), Color(0.36, 0.4, 0.46), Vector2(1.0, 1.0), {"grime": 0.0}],
-	"floor_lilac": [P.FLAGSTONE, Color(0.7, 0.66, 0.76), Color(0.4, 0.36, 0.48), Vector2(1.0, 1.0), {"grime": 0.0}],
+	"sand_floor": [P.MASONRY, Color(0.70, 0.60, 0.47), Color(0.47, 0.38, 0.29), Vector2(1.5, 0.95), {"alt_color": Color(0.76, 0.66, 0.50), "alt_amount": 0.5, "grime": 0.15}],
+	"floor_black": [P.MASONRY, Color(0.28, 0.265, 0.25), Color(0.14, 0.13, 0.12), Vector2(1.7, 1.05), {"alt_color": Color(0.35, 0.32, 0.29), "alt_amount": 0.5, "grime": 0.2}],
+	"floor_frost": [P.MASONRY, Color(0.63, 0.645, 0.65), Color(0.46, 0.48, 0.50), Vector2(1.3, 0.8), {"alt_color": Color(0.74, 0.76, 0.77), "alt_amount": 0.45, "grime": 0.1}],
+	"floor_lilac": [P.MASONRY, Color(0.64, 0.62, 0.61), Color(0.40, 0.39, 0.38), Vector2(1.35, 0.9), {"alt_color": Color(0.58, 0.61, 0.58), "alt_amount": 0.5, "grime": 0.15}],
+	"floor_vale": [P.MASONRY, Color(0.60, 0.545, 0.455), Color(0.34, 0.32, 0.22), Vector2(1.4, 0.85), {"alt_color": Color(0.53, 0.52, 0.44), "alt_amount": 0.5, "grime": 0.25}],
+	"floor_moss": [P.MASONRY, Color(0.47, 0.475, 0.415), Color(0.25, 0.28, 0.18), Vector2(1.2, 1.0), {"alt_color": Color(0.40, 0.45, 0.31), "alt_amount": 0.6, "grime": 0.35}],
 	"roof_rust": [P.SHINGLES, Color(0.45, 0.22, 0.16), Color(0.16, 0.08, 0.06), Vector2(0.36, 0.24), {"alt_color": Color(0.3, 0.28, 0.26), "alt_amount": 0.4}],
-	"roof_ice": [P.SLATE, Color(0.5, 0.62, 0.74), Color(0.22, 0.28, 0.36), Vector2(0.4, 0.28), {"alt_color": Color(0.9, 0.94, 1.0), "alt_amount": 0.55}],
-	"roof_dome": [P.SHINGLES, Color(0.3, 0.55, 0.56), Color(0.12, 0.22, 0.24), Vector2(0.3, 0.2), {"alt_color": Color(0.85, 0.7, 0.4), "alt_amount": 0.2}],
-	"rock_lilac": [P.PLAIN, Color(0.6, 0.56, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.1, "paint_strength": 0.3, "paint_scale": 0.3}],
-	"sandstone_smooth": [P.PLAIN, Color(0.78, 0.5, 0.32), Color(0, 0, 0), Vector2.ONE, {"grime": 0.25, "paint_strength": 0.3, "paint_scale": 0.15}],
-	"sand_plain": [P.PLAIN, Color(0.86, 0.66, 0.44), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.15}],
+	"roof_ice": [P.SLATE, Color(0.47, 0.54, 0.60), Color(0.22, 0.28, 0.36), Vector2(0.4, 0.28), {"alt_color": Color(0.9, 0.94, 1.0), "alt_amount": 0.55}],
+	"roof_dome": [P.SHINGLES, Color(0.34, 0.48, 0.45), Color(0.14, 0.21, 0.2), Vector2(0.3, 0.2), {"alt_color": Color(0.62, 0.54, 0.36), "alt_amount": 0.2}],
+	"rock_lilac": [P.PLAIN, Color(0.57, 0.555, 0.57), Color(0, 0, 0), Vector2.ONE, {"grime": 0.1, "paint_strength": 0.3, "paint_scale": 0.3}],
+	"sandstone_smooth": [P.PLAIN, Color(0.70, 0.51, 0.37), Color(0, 0, 0), Vector2.ONE, {"grime": 0.25, "paint_strength": 0.3, "paint_scale": 0.15}],
+	"sand_plain": [P.PLAIN, Color(0.77, 0.64, 0.47), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.15}],
 	"rock_frost": [P.PLAIN, Color(0.56, 0.6, 0.68), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0, "paint_strength": 0.3, "paint_scale": 0.12}],
 	"bone": [P.PLAIN, Color(0.86, 0.82, 0.7), Color(0, 0, 0), Vector2.ONE, {"grime": 0.15}],
-	"sandstone_red": [P.MASONRY, Color(0.74, 0.42, 0.26), Color(0.5, 0.27, 0.17), Vector2(2.4, 0.9), {"alt_color": Color(0.82, 0.58, 0.38), "alt_amount": 0.4, "gap_width": 0.03, "bump_strength": 0.6}],
+	"sandstone_red": [P.MASONRY, Color(0.66, 0.445, 0.33), Color(0.44, 0.28, 0.2), Vector2(2.4, 0.9), {"alt_color": Color(0.82, 0.58, 0.38), "alt_amount": 0.4, "gap_width": 0.03, "bump_strength": 0.6}],
 	"basalt": [P.PLAIN, Color(0.3, 0.3, 0.33), Color(0.14, 0.14, 0.16), Vector2(1.4, 1.2), {"grime": 0.0}],
 	"ice_block": [P.PLAIN, Color(0.72, 0.86, 0.95), Color(0, 0, 0), Vector2.ONE, {"specular_strength": 1.0, "reflectivity": 0.35, "roughness": 0.25, "grime": 0.0}],
 	"snow_cap": [P.PLAIN, Color(0.92, 0.95, 1.0), Color(0, 0, 0), Vector2.ONE, {"grime": 0.0}],
@@ -65,9 +67,9 @@ const SURFACES := {
 const GLOWS := {
 	"lava": [Color(1.0, 0.42, 0.1), 3.2],
 	"ember_seam": [Color(1.0, 0.5, 0.15), 2.4],
-	"frost_rune": [Color(0.5, 0.85, 1.0), 2.6],
-	"prism": [Color(0.75, 0.55, 1.0), 2.4],
-	"prism_teal": [Color(0.35, 0.95, 0.9), 2.2],
+	"frost_rune": [Color(0.62, 0.84, 0.92), 1.4],
+	"prism": [Color(0.74, 0.66, 0.84), 0.9],
+	"prism_teal": [Color(0.52, 0.80, 0.77), 0.85],
 	"spirit": [Color(0.55, 1.0, 0.75), 2.4],
 	"pale_apple": [Color(0.74, 0.86, 0.92), 0.75],
 	"bog_glow": [Color(0.6, 1.0, 0.4), 2.0],
@@ -83,25 +85,25 @@ enum O { FRIEZE, TILE, GLASS, FLOOR, SCALES, TRIM, METAL, TRACERY }
 ## roof (light, dark), glass (three hues). Keys are "<what>_<theme>", as in
 ## "frieze_frost", "roofs_ashen", "glass_vale" (see _ornament()).
 const PALETTES := {
-	"vale": [Color(0.80, 0.72, 0.58), Color(0.42, 0.34, 0.25), Color(0.86, 0.66, 0.28), Color(0.62, 0.17, 0.14), Color(0.18, 0.32, 0.5),
-		Color(0.60, 0.23, 0.17), Color(0.38, 0.14, 0.12), Color(0.85, 0.2, 0.15), Color(0.95, 0.7, 0.2), Color(0.15, 0.35, 0.8)],
-	"highlands": [Color(0.66, 0.67, 0.58), Color(0.30, 0.32, 0.26), Color(0.72, 0.55, 0.3), Color(0.17, 0.42, 0.34), Color(0.62, 0.52, 0.24),
-		Color(0.22, 0.38, 0.36), Color(0.13, 0.22, 0.22), Color(0.15, 0.6, 0.4), Color(0.9, 0.75, 0.3), Color(0.15, 0.45, 0.6)],
-	"frost": [Color(0.86, 0.90, 0.96), Color(0.42, 0.50, 0.62), Color(0.78, 0.84, 0.92), Color(0.18, 0.40, 0.72), Color(0.45, 0.72, 0.9),
-		Color(0.24, 0.42, 0.66), Color(0.14, 0.24, 0.42), Color(0.25, 0.6, 1.0), Color(0.75, 0.92, 1.0), Color(0.45, 0.4, 0.95)],
-	"ashen": [Color(0.40, 0.35, 0.35), Color(0.13, 0.10, 0.11), Color(0.78, 0.46, 0.2), Color(0.58, 0.10, 0.08), Color(0.24, 0.17, 0.2),
-		Color(0.30, 0.13, 0.13), Color(0.13, 0.09, 0.10), Color(1.0, 0.28, 0.08), Color(1.0, 0.62, 0.15), Color(0.7, 0.06, 0.1)],
-	"shimmer": [Color(0.86, 0.80, 0.90), Color(0.46, 0.38, 0.58), Color(0.88, 0.74, 0.5), Color(0.44, 0.24, 0.62), Color(0.2, 0.62, 0.64),
-		Color(0.44, 0.27, 0.58), Color(0.25, 0.15, 0.38), Color(0.75, 0.35, 1.0), Color(0.3, 0.95, 0.9), Color(1.0, 0.5, 0.75)],
-	"badlands": [Color(0.92, 0.80, 0.62), Color(0.55, 0.36, 0.24), Color(0.90, 0.68, 0.28), Color(0.10, 0.44, 0.52), Color(0.12, 0.25, 0.52),
-		Color(0.13, 0.52, 0.56), Color(0.08, 0.30, 0.42), Color(0.1, 0.65, 0.75), Color(1.0, 0.65, 0.2), Color(0.85, 0.25, 0.2)],
-	"mire": [Color(0.62, 0.62, 0.48), Color(0.26, 0.28, 0.2), Color(0.6, 0.5, 0.26), Color(0.3, 0.42, 0.2), Color(0.42, 0.3, 0.2),
-		Color(0.3, 0.36, 0.2), Color(0.16, 0.2, 0.12), Color(0.5, 0.8, 0.2), Color(0.9, 0.8, 0.3), Color(0.2, 0.5, 0.4)],
+	"vale": [Color(0.76, 0.69, 0.57), Color(0.42, 0.35, 0.27), Color(0.66, 0.53, 0.30), Color(0.47, 0.22, 0.18), Color(0.27, 0.34, 0.40),
+		Color(0.50, 0.31, 0.24), Color(0.31, 0.20, 0.17), Color(0.62, 0.26, 0.19), Color(0.80, 0.66, 0.38), Color(0.26, 0.38, 0.52)],
+	"highlands": [Color(0.63, 0.63, 0.55), Color(0.30, 0.32, 0.26), Color(0.58, 0.48, 0.30), Color(0.26, 0.38, 0.31), Color(0.52, 0.46, 0.28),
+		Color(0.30, 0.36, 0.32), Color(0.17, 0.21, 0.19), Color(0.28, 0.48, 0.35), Color(0.76, 0.68, 0.42), Color(0.28, 0.43, 0.48)],
+	"frost": [Color(0.75, 0.76, 0.76), Color(0.42, 0.45, 0.49), Color(0.62, 0.65, 0.66), Color(0.28, 0.38, 0.48), Color(0.50, 0.62, 0.68),
+		Color(0.35, 0.41, 0.46), Color(0.19, 0.23, 0.28), Color(0.42, 0.60, 0.74), Color(0.80, 0.86, 0.86), Color(0.44, 0.46, 0.66)],
+	"ashen": [Color(0.38, 0.35, 0.33), Color(0.14, 0.12, 0.115), Color(0.55, 0.38, 0.23), Color(0.40, 0.14, 0.11), Color(0.26, 0.21, 0.20),
+		Color(0.27, 0.185, 0.165), Color(0.13, 0.105, 0.10), Color(0.80, 0.32, 0.13), Color(0.86, 0.58, 0.24), Color(0.48, 0.12, 0.11)],
+	"shimmer": [Color(0.77, 0.745, 0.72), Color(0.42, 0.40, 0.42), Color(0.66, 0.59, 0.45), Color(0.36, 0.30, 0.42), Color(0.33, 0.47, 0.47),
+		Color(0.37, 0.35, 0.41), Color(0.21, 0.20, 0.25), Color(0.58, 0.44, 0.66), Color(0.46, 0.68, 0.66), Color(0.78, 0.58, 0.60)],
+	"badlands": [Color(0.80, 0.70, 0.56), Color(0.50, 0.37, 0.27), Color(0.68, 0.53, 0.29), Color(0.21, 0.38, 0.39), Color(0.22, 0.29, 0.39),
+		Color(0.30, 0.44, 0.42), Color(0.18, 0.28, 0.29), Color(0.24, 0.52, 0.55), Color(0.84, 0.60, 0.30), Color(0.66, 0.30, 0.23)],
+	"mire": [Color(0.60, 0.60, 0.48), Color(0.26, 0.28, 0.2), Color(0.52, 0.45, 0.27), Color(0.3, 0.38, 0.23), Color(0.40, 0.32, 0.23),
+		Color(0.3, 0.34, 0.23), Color(0.16, 0.19, 0.13), Color(0.48, 0.62, 0.28), Color(0.78, 0.70, 0.36), Color(0.26, 0.45, 0.38)],
 }
 
 ## Light in the castles' rooms after dark ("lamp_<theme>": glass_<theme>, lit).
 const LAMPS := {"vale": Color(1.0, 0.56, 0.2), "highlands": Color(0.45, 1.0, 0.5), "frost": Color(0.42, 0.74, 1.0), "ashen": Color(1.0, 0.4, 0.12),
-	"shimmer": Color(0.78, 0.45, 1.0), "badlands": Color(1.0, 0.72, 0.26), "mire": Color(0.55, 1.0, 0.36)}
+	"shimmer": Color(0.92, 0.66, 0.86), "badlands": Color(1.0, 0.72, 0.26), "mire": Color(0.55, 1.0, 0.36)}
 
 static var _cache := {}
 
@@ -175,7 +177,7 @@ static func get_mat(key: String) -> Material:
 	elif key.begins_with("crystal_") and CrystalCluster.PALETTES.has(key.trim_prefix("crystal_")):
 		m = CrystalCluster.material(key.trim_prefix("crystal_"), 0.35) if key == "crystal_obsidian" else CrystalCluster.material(key.trim_prefix("crystal_"))
 	elif key.begins_with("old_"):      # cloth that has hung outdoors for years
-		var dye: Color = (SURFACES[key.trim_prefix("old_")][1] if SURFACES.has(key.trim_prefix("old_")) else TownMats.CLOTHS[key.trim_prefix("old_")][0])
+		var dye: Color = (SURFACES[key.trim_prefix("old_")][1] if SURFACES.has(key.trim_prefix("old_")) else TownMats.CLOTHS.get(key.trim_prefix("old_"), TownMats.CLOTHS["cloth_oat"])[0])
 		var cm := ShaderMaterial.new()
 		cm.shader = preload("res://art/shaders/weathered_cloth.gdshader")
 		cm.set_shader_parameter("dye", dye)
@@ -256,6 +258,8 @@ static func commit_paced(tm: TownMesh, parent: Node, node_name: String, split :=
 				arr[Mesh.ARRAY_VERTEX] = s.v
 				arr[Mesh.ARRAY_NORMAL] = s.n
 				arr[Mesh.ARRAY_TEX_UV] = s.uv
+				if s.has("c"):      # dyed cloth carries its colour in the vertices
+					arr[Mesh.ARRAY_COLOR] = s.c
 				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 				am.surface_set_material(am.get_surface_count() - 1, mats[key])
 				am.surface_set_name(am.get_surface_count() - 1, key)
@@ -308,6 +312,8 @@ static func _fill(tm: TownMesh, am: ArrayMesh, renames: Dictionary) -> void:
 		arr[Mesh.ARRAY_VERTEX] = s.v
 		arr[Mesh.ARRAY_NORMAL] = s.n
 		arr[Mesh.ARRAY_TEX_UV] = s.uv
+		if s.has("c"):      # dyed cloth carries its colour in the vertices
+			arr[Mesh.ARRAY_COLOR] = s.c
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var real: String = renames.get(key, key)
 		am.surface_set_material(am.get_surface_count() - 1, get_mat(real))
