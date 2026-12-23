@@ -337,7 +337,7 @@ func circle(dice: RandomNumberGenerator, watchers := false) -> void:
 		var face_at := at + Vector3(0, _ground(at.x, at.z), 0) + up * h * 0.80 - at.normalized() * h * 0.10
 		if watchers:      # each has a face, worn nearly smooth, eyes shut, turned to the middle
 			tm.push(Transform3D(tilt * Basis.looking_at(at.normalized()), face_at))
-			Carved.face(tm, h * 0.135, 0.35 + 0.5 * absf(sin(i * 2.7)), 400 + i)
+			Carved.face(tm, h * 0.135, 0.35 + 0.5 * absf(sin(i * 2.7)), 400 + i, 0.55)      # (big as a cart, but rain has had the fine lines)
 			tm.pop()
 		else:
 			tops.append([a, at + Vector3(0, _ground(at.x, at.z), 0) + up * h * 0.72 - at.normalized() * h * 0.12])

@@ -550,13 +550,13 @@ func _roof(p: Vector3, r: float, kind: String) -> void:
 			tm.lathe(p, [Vector2(r * 0.50, r * 0.55), Vector2(r * 0.54, r * 0.95), Vector2(r * 0.46, r * 1.3)], 8, "ember_seam")
 			for k in 11:
 				var a := TAU * k / 11.0 + 0.2 * sin(k * 3.7)
-				tm.blob(p + Vector3(cos(a) * r * 0.50, r * (0.74 + 0.34 * absf(sin(k * 2.3))), sin(a) * r * 0.50), Vector3(r * 0.17, r * (0.26 + 0.1 * sin(k * 1.9)), r * 0.17), "obsidian", 7, 5)
+				tm.blob(p + Vector3(cos(a) * r * 0.50, r * (0.74 + 0.34 * absf(sin(k * 2.3))), sin(a) * r * 0.50), Vector3(r * 0.17, r * (0.26 + 0.1 * sin(k * 1.9)), r * 0.17), "obsidian", 6, 3)
 			for k in 8:
 				var a := TAU * k / 8 + PI / 8.0
 				var d := Vector3(cos(a), 0, sin(a))
 				var long := tall * (0.62 if k % 2 == 0 else 0.42)
 				tm.tube([p + d * r * 0.95, p + d * r * 1.32 + Vector3(0, long * 0.3, 0), p + d * r * 1.12 + Vector3(0, long * 0.68, 0), p + d * r * 0.5 + Vector3(0, long, 0)],
-					[r * 0.19, r * 0.17, r * 0.11, 0.02], "obsidian", 6)
+					[r * 0.19, r * 0.17, r * 0.11, 0.02], "obsidian", 5)
 		"crystal":
 			var tall := r * 2.3
 			var prof := [Vector2(0, -0.25), Vector2(r + 0.6, -0.25), Vector2(r + 0.6, 0.0)]
@@ -608,7 +608,7 @@ func _vine(p: Vector3, r: float, h: float) -> void:
 			out = out.normalized()
 			var side := out.rotated(Vector3.UP, rng.randf_range(-0.7, 0.7)) + Vector3(0, rng.randf_range(-0.2, 0.7), 0)
 			fd.push(Transform3D(Basis(Quaternion(Vector3.UP, side.normalized())), pts[k]))
-			fd.lathe(Vector3.ZERO, [Vector2(0.13, 0), Vector2(0, rng.randf_range(0.5, 1.0))], 5, "bark")
+			fd.lathe(Vector3.ZERO, [Vector2(0.13, 0), Vector2(0, rng.randf_range(0.5, 1.0))], 3, "bark")
 			fd.pop()
 			# leaves in sprays, a rose here and there
 			for q in 5:
@@ -618,7 +618,7 @@ func _vine(p: Vector3, r: float, h: float) -> void:
 				var f := Vector3(0, 0.3, -1).normalized()
 				tm.quad(Vector3(-sz, 0, 0), Vector3(0, -sz * 0.8, -0.05), Vector3(sz, 0, 0), Vector3(0, sz, -0.12), "ivy", [Vector2(0, 0.5), Vector2(0.5, 0), Vector2(1, 0.5), Vector2(0.5, 1)], [f, f, f, f])
 				tm.pop()
-			if rng.randf() < 0.3:
+			if rng.randf() < 0.14:
 				_briar_rose(pts[k] + out * 0.45, out)
 
 
@@ -627,8 +627,8 @@ func _briar_rose(at: Vector3, out: Vector3) -> void:
 	for ring in 2:
 		for k in 5:
 			var a := TAU * (k + ring * 0.5) / 5.0
-			fd.blob(Vector3(cos(a), 0.12 * ring, sin(a)) * (0.24 - ring * 0.1), Vector3(0.2, 0.09, 0.2) * (1.0 - ring * 0.25), "cloth_crimson" if ring else "cloth_red", 5, 3)
-	fd.blob(Vector3(0, 0.16, 0), Vector3(0.09, 0.1, 0.09), "gold", 5, 3)
+			fd.blob(Vector3(cos(a), 0.12 * ring, sin(a)) * (0.24 - ring * 0.1), Vector3(0.2, 0.09, 0.2) * (1.0 - ring * 0.25), "cloth_wine" if ring else "cloth_rust", 5, 2)
+	fd.blob(Vector3(0, 0.16, 0), Vector3(0.09, 0.1, 0.09), "straw", 4, 2)
 	fd.pop()
 
 
@@ -1715,7 +1715,7 @@ func _ivy(n: int) -> void:
 
 func _crystals(spots: Array, palettes: Array, size: float) -> void:
 	for p: Vector3 in spots:
-		for j in 6:
+		for j in 4:
 			var out := Vector3.ZERO if j == 0 else Vector3(rng.randf_range(-0.75, 0.75), 0, rng.randf_range(-0.75, 0.75))
 			var long := size * (1.0 if j == 0 else rng.randf_range(0.25, 0.62))
 			Crystals.into_town_mesh(tm, p + out * 1.3 + Vector3(0, -0.4, 0), (Vector3.UP + out * 0.8).normalized(), long * 0.13, long, palettes[absi(int(p.x)) % palettes.size()], int(p.x * 31.0 + p.z * 7.0) + j)

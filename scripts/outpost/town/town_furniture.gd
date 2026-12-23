@@ -439,13 +439,13 @@ static func _shelf_book(tm: TownMesh, p: Vector3, size: Vector3, mat: String, le
 			t.quad(Vector3(x, 0, -0.5), Vector3(x, 0, 0.42), Vector3(x, h, 0.42), Vector3(x, h, -0.5), mat, [], [Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0), Vector3(sx, 0, 0)])
 		t.quad(Vector3(-0.5, h, -0.5), Vector3(0.5, h, -0.5), Vector3(0.5, h, 0.42), Vector3(-0.5, h, 0.42), mat, [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
 		t.quad(Vector3(-0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, -0.47), Vector3(0.38, h + 0.004, 0.4), Vector3(-0.38, h + 0.004, 0.4), "parchment", [], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
-		var ys := [0.0, 0.16, 0.18, 0.21, 0.23, 0.76, 0.78, 0.81, 0.83, 1.0] if n % 2 else [0.0, 0.3, 0.32, 0.35, 0.37, 1.0]
+		var ys := [0.0, 0.17, 0.20, 0.23, 0.77, 0.80, 0.83, 1.0] if n % 2 else [0.0, 0.31, 0.34, 0.37, 1.0]
 		for k in ys.size() - 1:
-			var proud0 := 0.05 if (k % 4) in [2, 3] else 0.0
-			var proud1 := 0.05 if ((k + 1) % 4) in [2, 3] else 0.0
-			for q in 4:
-				var a0 := PI * q / 4.0
-				var a1 := PI * (q + 1) / 4.0
+			var proud0 := 0.05 if k % 3 == 2 else 0.0
+			var proud1 := 0.05 if (k + 1) % 3 == 2 else 0.0
+			for q in 3:
+				var a0 := PI * q / 3.0
+				var a1 := PI * (q + 1) / 3.0
 				var d0 := Vector3(-cos(a0), 0, sin(a0))
 				var d1 := Vector3(-cos(a1), 0, sin(a1))
 				var c := func(d: Vector3, y: float, proud: float) -> Vector3: return Vector3(d.x * (0.5 + proud * 0.6), y, 0.42 + d.z * (0.08 + proud * 0.5))

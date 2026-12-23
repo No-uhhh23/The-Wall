@@ -231,7 +231,7 @@ func _elder_tree() -> void:
 	tm.hewn(sp + Vector3(0, 0.4, 0), Vector3(2.6, 0.8, 1.8), "stone", Vector3(0, 4, 0), true)
 	tm.hewn(sp + Vector3(0, 1.6, 0.5), Vector3(1.6, 1.6, 0.5), "stone", Vector3(0, 4, -2), true, 0.3)
 	tm.push_at(sp + Vector3(0, 1.65, 0.2), 180.0)      # somebody's old face, and the lights people still bring it
-	Carved.face(tm, 0.62, 0.5, 31)
+	Carved.face(tm, 0.62, 0.5, 31, 0.5)
 	tm.pop()
 	for k in 7:
 		var q := sp + Vector3(rng.randf_range(-1.1, 1.1), 0.8, rng.randf_range(-0.75, -0.2))
@@ -387,7 +387,7 @@ func _drowned_temple() -> void:
 		var p := Vector3(sx * 17.0, g + 0.4, -18.0)
 		var size := 3.0
 		tm.push_at(p, 180.0 + sx * 14.0, Vector3(-16, 0, sx * 7.0))
-		Carved.face(tm, size, 0.8, 7 + int(sx))
+		Carved.face(tm, size, 0.8, 7 + int(sx), 0.75)
 		for ex: float in [-1.0, 1.0]:
 			tm.blob(Vector3(ex * 0.27, 0.05, 0.79) * size, Vector3(0.3, 0.07, 0.12), "bog_glow", 12, 5)
 		tm.pop()

@@ -451,7 +451,7 @@ static func old_dye(c: Color) -> Color:
 static func dye(key: String) -> Color:
 	var c := Color(0.56, 0.465, 0.33)
 	if CLOTHS.has(key):
-		c = old_dye(CLOTHS[key][0])
+		c = old_dye(CLOTHS[key][0]).lightened(0.13)      # (a room at noon still shows what colour the curtains were)
 	elif SURFACES.has(key):
 		c = SURFACES[key][1]
 	c = c.srgb_to_linear()
