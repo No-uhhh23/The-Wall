@@ -182,6 +182,13 @@ static func _chips(parent: Node3D, at: Vector3, tint: Color, amount: int, k: flo
 		"spread": 80.0, "radius": 0.35 * k, "scale": Vector2(0.25, 0.7) * sqrt(k), "spin": 420.0})
 
 
+## Splinters knocked off by a blow, flying along `dir`.
+static func chips(parent: Node3D, at: Vector3, tint: Color, amount: int, dir: Vector3, speed: float, size: float) -> void:
+	var mat := _mat("splinter " + tint.to_html(false), func() -> Material: return ArtStyle.toon(tint))
+	_burst(parent, at, {"amount": amount, "life": 0.9, "mesh": SpellArt.missile_mesh("shard"), "mat": mat, "vel": Vector2(speed * 0.4, speed),
+		"dir": dir, "spread": 38.0, "radius": 0.08, "gravity": Vector3(0, -13.0, 0), "scale": Vector2(size * 0.4, size), "spin": 540.0})
+
+
 ## A boss's soul leaving: a column of light motes rising and a flare.
 static func soul_release(parent: Node3D, at: Vector3, color: Color, size: float) -> void:
 	if parent == null:
