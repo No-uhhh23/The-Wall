@@ -23,6 +23,7 @@ const HEAVY := "heavy"
 # The pose shapes live in res://scripts/characters/anim/pose_library.gd
 # (PoseLibrary, owned by the animation work). Names used below keep working.
 
+const Swings := preload("res://scripts/characters/anim/swings.gd")
 const STANCE := PoseLibrary.STANCE
 const LUNGE := PoseLibrary.LUNGE
 
@@ -44,53 +45,72 @@ static func _m(wind: String, strike: String, windup: float, active: float, hold:
 	return m
 
 
+## A blow that is a path through space (Swings). `cut` is how long the weapon
+## travels; it lands `contact` seconds in, and the picture is held until
+## windup + active + hold are over.
+static func _s(swing: String, windup: float, cut: float, hold: float, recover: float, mult: float, arc: float, opts: Dictionary = {}) -> Dictionary:
+	var c := cut * Swings.contact(swing)
+	var m := _m(swing, swing, windup, c + 0.01, hold + cut - c - 0.01, recover, mult, arc, Swings.roll_of(swing), opts)
+	m["swing"] = swing
+	m["cut"] = cut
+	m["contact"] = c
+	return m
+
+
 static func light_combo(kind: String) -> Array:
 	match kind:
 		"fists":
 			return [
-				_m("guard_fists", "jab_l", 0.06, 0.05, 0.08, 0.16, 1.0, 50, 200, {"lunge": 1.5}),
-				_m("thrust_wind", "thrust_strike", 0.08, 0.05, 0.1, 0.2, 1.1, 50, 160, {"lunge": 2.0}),
-				_m("thrust_wind", "uppercut", 0.1, 0.06, 0.16, 0.26, 1.4, 60, 90, {"poise": 1.6}),
+				_s("jab_left", 0.05, 0.09, 0.05, 0.16, 1.0, 50, {"lunge": 1.5}),
+				_s("cross_right", 0.07, 0.1, 0.06, 0.18, 1.05, 50, {"lunge": 2.0}),
+				_s("hook_left", 0.08, 0.13, 0.06, 0.2, 1.1, 90, {"lunge": 1.0}),
+				_s("uppercut", 0.1, 0.14, 0.1, 0.26, 1.45, 60, {"poise": 1.6}),
 			]
 		"dagger":
 			return [
-				_m("thrust_wind", "thrust_strike", 0.06, 0.05, 0.08, 0.16, 1.0, 45, 170, {"lunge": 3.0}),
-				_m("sweep_wind", "sweep_strike", 0.07, 0.05, 0.1, 0.18, 1.0, 110, 180),
-				_m("thrust_wind", "thrust_strike", 0.08, 0.05, 0.14, 0.22, 1.3, 45, 170, {"lunge": 4.0, "legs": LUNGE}),
+				_s("stab", 0.05, 0.1, 0.04, 0.16, 1.0, 45, {"lunge": 3.0}),
+				_s("down_left", 0.06, 0.12, 0.04, 0.16, 1.0, 110),
+				_s("up_right", 0.05, 0.12, 0.05, 0.18, 1.0, 110),
+				_s("lunge_stab", 0.08, 0.12, 0.08, 0.22, 1.35, 45, {"lunge": 4.0}),
 			]
 		"greatsword", "axe":
 			return [
-				_m("sweep_wind", "sweep_strike", 0.2, 0.08, 0.16, 0.34, 1.0, 150, 200, {"lunge": 2.0}),
-				_m("back_wind", "back_strike", 0.18, 0.08, 0.16, 0.34, 1.05, 150, 20, {"lunge": 2.0}),
-				_m("over_wind", "over_strike", 0.24, 0.08, 0.22, 0.4, 1.35, 70, -80, {"lunge": 3.0, "poise": 1.5, "legs": LUNGE}),
+				_s("great_down_left", 0.18, 0.2, 0.08, 0.34, 1.0, 150, {"lunge": 2.0}),
+				_s("great_right", 0.16, 0.2, 0.08, 0.34, 1.05, 150, {"lunge": 2.0}),
+				_s("great_spin", 0.17, 0.36, 0.1, 0.4, 1.4, 300, {"lunge": 1.2, "poise": 1.5}),
 			]
 		"hammer":
 			return [
-				_m("slam_wind", "slam_strike", 0.28, 0.08, 0.22, 0.42, 1.0, 70, -90, {"lunge": 1.5, "poise": 1.3, "legs": LUNGE}),
-				_m("sweep_wind", "sweep_strike", 0.24, 0.09, 0.2, 0.4, 1.1, 160, 190, {"lunge": 1.5}),
+				_s("great_chop", 0.26, 0.2, 0.14, 0.42, 1.0, 70, {"lunge": 1.5, "poise": 1.3}),
+				_s("great_up", 0.2, 0.22, 0.1, 0.36, 1.0, 80, {"lunge": 1.5}),
+				_s("great_flat_left", 0.22, 0.22, 0.12, 0.4, 1.15, 160, {"lunge": 1.5}),
 			]
 		"mace":
 			return [
-				_m("over_wind", "over_strike", 0.14, 0.06, 0.14, 0.28, 1.0, 70, -85, {"lunge": 2.5}),
-				_m("sweep_wind", "sweep_strike", 0.14, 0.06, 0.14, 0.28, 1.0, 130, 190),
-				_m("slam_wind", "slam_strike", 0.2, 0.07, 0.2, 0.34, 1.3, 70, -90, {"poise": 1.5, "legs": LUNGE}),
+				_s("down_left", 0.12, 0.17, 0.06, 0.28, 1.0, 90, {"lunge": 2.5}),
+				_s("flat_right", 0.12, 0.17, 0.06, 0.28, 1.0, 130),
+				_s("chop", 0.18, 0.17, 0.12, 0.34, 1.3, 70, {"poise": 1.5}),
 			]
 		"spear":
 			return [
-				_m("thrust_wind", "thrust_strike", 0.1, 0.06, 0.12, 0.24, 1.0, 30, 170, {"lunge": 4.0, "reach": 0.3, "legs": LUNGE}),
-				_m("thrust_wind", "thrust_strike", 0.1, 0.06, 0.12, 0.24, 1.0, 30, 170, {"lunge": 4.0, "reach": 0.3, "legs": LUNGE}),
-				_m("sweep_wind", "sweep_strike", 0.16, 0.07, 0.18, 0.32, 1.2, 170, 190, {"lunge": 1.5, "poise": 1.4}),
+				_s("pole_stab", 0.09, 0.12, 0.07, 0.24, 1.0, 30, {"lunge": 4.0, "reach": 0.3}),
+				_s("pole_stab_high", 0.09, 0.12, 0.07, 0.24, 1.0, 30, {"lunge": 4.0, "reach": 0.3}),
+				_s("pole_sweep", 0.14, 0.19, 0.08, 0.3, 1.15, 170, {"lunge": 1.5, "poise": 1.4}),
 			]
 		"staff":
 			# Staff melee is a bonk; spells come from the cast moves.
-			return [_m("sweep_wind", "sweep_strike", 0.14, 0.06, 0.12, 0.26, 0.6, 120, 190)]
+			return [
+				_s("pole_sweep", 0.12, 0.16, 0.04, 0.26, 0.6, 120),
+				_s("pole_back", 0.12, 0.16, 0.04, 0.26, 0.6, 120),
+			]
 		"wand", "crossbow", "bow", "shield":
 			return [_m("guard_fists", "jab_l", 0.06, 0.05, 0.08, 0.2, 0.5, 50, 200, {"lunge": 1.5})]
 		_:  # sword and anything unknown
 			return [
-				_m("sweep_wind", "sweep_strike", 0.1, 0.06, 0.13, 0.24, 1.0, 130, 195),
-				_m("back_wind", "back_strike", 0.09, 0.06, 0.13, 0.24, 1.0, 130, 15),
-				_m("over_wind", "over_strike", 0.13, 0.06, 0.2, 0.32, 1.3, 70, -85, {"lunge": 3.5, "poise": 1.4, "legs": LUNGE}),
+				_s("down_left", 0.08, 0.15, 0.06, 0.24, 1.0, 130),
+				_s("up_right", 0.07, 0.15, 0.06, 0.24, 1.0, 130),
+				_s("flat_left", 0.09, 0.16, 0.05, 0.24, 1.05, 160),
+				_s("chop", 0.12, 0.16, 0.12, 0.32, 1.35, 70, {"lunge": 3.5, "poise": 1.4}),
 			]
 
 
@@ -98,19 +118,19 @@ static func heavy(kind: String) -> Dictionary:
 	var h := {}
 	match kind:
 		"fists":
-			h = _m("thrust_wind", "uppercut", 0.24, 0.07, 0.24, 0.36, 2.0, 60, 90, {"poise": 2.5})
+			h = _s("leap_uppercut", 0.24, 0.16, 0.18, 0.36, 2.0, 60, {"poise": 2.5})
 		"dagger":
-			h = _m("thrust_wind", "thrust_strike", 0.22, 0.06, 0.2, 0.32, 2.2, 40, 170, {"lunge": 9.0, "legs": LUNGE})
+			h = _s("lunge_stab", 0.22, 0.12, 0.14, 0.32, 2.2, 40, {"lunge": 9.0})
 		"hammer":
-			h = _m("slam_wind", "slam_strike", 0.5, 0.1, 0.32, 0.5, 2.0, 360, -90, {"lunge": 0.5, "poise": 2.5, "shockwave": 3.2, "legs": LUNGE})
+			h = _s("great_leap", 0.48, 0.2, 0.26, 0.5, 2.0, 360, {"lunge": 0.5, "poise": 2.5, "shockwave": 3.2})
 		"greatsword", "axe":
-			h = _m("slam_wind", "slam_strike", 0.42, 0.09, 0.3, 0.46, 2.0, 80, -90, {"lunge": 3.0, "poise": 2.3, "legs": LUNGE})
+			h = _s("great_leap", 0.4, 0.2, 0.22, 0.46, 2.0, 80, {"lunge": 3.0, "poise": 2.3})
 		"mace":
-			h = _m("slam_wind", "slam_strike", 0.34, 0.08, 0.26, 0.4, 1.9, 80, -90, {"poise": 2.4, "shockwave": 2.2, "legs": LUNGE})
+			h = _s("leap_chop", 0.32, 0.18, 0.2, 0.4, 1.9, 80, {"poise": 2.4, "shockwave": 2.2})
 		"spear":
-			h = _m("thrust_wind", "thrust_strike", 0.3, 0.07, 0.24, 0.38, 2.0, 30, 170, {"lunge": 10.0, "reach": 0.8, "legs": LUNGE})
+			h = _s("pole_charge", 0.3, 0.13, 0.18, 0.38, 2.0, 30, {"lunge": 10.0, "reach": 0.8})
 		_:
-			h = _m("over_wind", "over_strike", 0.3, 0.07, 0.26, 0.4, 1.9, 80, -85, {"lunge": 5.0, "poise": 2.0, "legs": LUNGE})
+			h = _s("leap_chop", 0.28, 0.18, 0.18, 0.4, 1.9, 80, {"lunge": 5.0, "poise": 2.0})
 	h.heavy = true
 	h.stamina = 1.8
 	return h

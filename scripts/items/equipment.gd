@@ -550,7 +550,7 @@ const FOREARM_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0
 const STOCK_LINE := Basis(Vector3(1, 0, 0), Vector3(0, 0.695, -0.719), Vector3(0, 0.719, 0.695))
 ## How a haft lies across a closed fist, in the hand's frame: out at the thumb
 ## and a little toward the fingertips, from the heel of the hand to the forefinger.
-const HAFT := Vector3(0.0, -0.2588, -0.9659)
+const HAFT := Vector3(0.0, -0.4695, -0.8829)
 ## Blades made to thrust lie more along the arm.
 const HAFT_POINT := Vector3(0.0, -0.6, -0.8)
 const HandGrip := preload("res://scripts/characters/anim/hand_grip.gd")
