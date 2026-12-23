@@ -12,7 +12,8 @@ git checkout -qf --detach 19cf2684 || exit 2
 echo "keep proto $(git log -1 --format=%h)"
 [ -d .godot ] || cp -r "$W/vmain/.godot" .godot; rm -f .godot/global_script_class_cache.cfg
 mkdir -p "$R/imp"; APPDATA="$(cygpath -w "$R/imp")" timeout 900 "$GODOT" --path . --headless --import >"$R/import.txt" 2>&1
-rm -rf "$R/ud"; mkdir -p "$R/ud"; cp -r "$(cygpath -u "$APPDATA")/Godot" "$R/ud/Godot"
+: "${WARM:?set WARM to an earlier TEST user folder that has a save, never the real APPDATA}"
+rm -rf "$R/ud"; cp -r "$WARM" "$R/ud"
 for mode in kept today; do
 	if [ $mode = kept ]; then export KEEP_BEYOND=1; else unset KEEP_BEYOND; fi
 	APPDATA="$(cygpath -w "$R/ud")" timeout 1200 "$GODOT" --path . --audio-driver Dummy --windowed --resolution 1920x1080 \
