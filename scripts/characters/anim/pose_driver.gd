@@ -934,7 +934,12 @@ func _close_fingers(main: Node3D, type: String, side: String, second: bool, st: 
 			l = thick.y
 	if _weapon_node("off_hand"):
 		l = 0.014
-	if main == null and combatant and _w > 0.3 and _name != "" and st != 9 and not str(_name).begins_with("g_"):
+	var reins := str(look.get("holds_reins")) if look.get("seated") == true else ""
+	if "r" in reins:
+		r = 0.007
+	if "l" in reins:
+		l = 0.007
+	if reins == "" and main == null and combatant and _w > 0.3 and _name != "" and st != 9 and not str(_name).begins_with("g_"):
 		r = 0.0                 # bare fists
 		l = 0.0
 	g.hold("r", r)

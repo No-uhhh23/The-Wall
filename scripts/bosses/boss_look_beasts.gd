@@ -76,7 +76,7 @@ static func _ashmaw(f: RefCounted, s: Dictionary) -> void:
 	f.use("body", "body", "+3")
 	for k in 5:
 		for e: Array in P.SIDES:
-			f.rib(_v(B, e[0] * 0.15, 0.95, -0.25 + k * 0.2), _v(B, e[0] * 0.35, -0.85, -0.3 + k * 0.2), B.x * 1.25, e[0], 0.022, horn.lightened(0.15), 0.5)
+			f.rib(_v(B, e[0] * 0.15, 0.95, -0.25 + k * 0.2), _v(B, e[0] * 0.35, -0.85, -0.3 + k * 0.2), B.x * (0.98 + 0.04 * (k % 2)), e[0], 0.030 - 0.003 * k, horn.lightened(0.15), 0.5)   # half sunk in the burnt flank, not hoops round it
 	f.use("body", "glow", "+3")
 	for e: Array in P.SIDES:
 		f.blob(_v(B, e[0] * 0.62, 0.0, 0.1), B * Vector3(0.42, 0.55, 0.45), hot, {"rough": 0.14})

@@ -137,9 +137,14 @@ func lay(length: float, place: Callable, thick: float, top: Variant, holes := []
 					var size := Vector3(l, ch - (rng.randf_range(0.0, 0.1) if last else 0.0), thick + proud)
 					var xf: Transform3D = place.call(m, mid)
 					stone(xf, size, key, 0.10 if last else 0.055, (-1.0 / bend if bend > 0.0 else 0.0))
-					# what you would see through the joints
+					# what you would see through the joints: it reaches into them where another
+					# stone follows and stays inside the stone where the wall ends
+					var from := -l * 0.5 + (-0.03 if m - l * 0.5 > u + 0.01 and y + ch * 0.55 <= stands.call(m - l * 0.5 - 0.35) else 0.05)
+					var to := l * 0.5 + (0.03 if x < cut.x - 0.02 and y + ch * 0.55 <= stands.call(x + 0.35) else -0.05)
+					var under := -ch * 0.5 - 0.03
+					var over := size.y * 0.5 - 0.05 if last else ch * 0.5 + 0.03
 					tm.push(xf)
-					tm.box(Vector3.ZERO, Vector3(l + 0.06, ch + (0.0 if last else 0.06), thick * 0.5), key, Vector3.ZERO, false, 15)
+					tm.box(Vector3((from + to) * 0.5, (under + over) * 0.5, 0), Vector3(to - from, over - under, thick * 0.5), key, Vector3.ZERO, false, 11)
 					tm.pop()
 					if last:
 						tops.append([xf * Transform3D(Basis(), Vector3(0, size.y * 0.5, 0)), size])
@@ -450,6 +455,10 @@ func roof(w: float, d: float, eave: float, rise: float, over: float, mat: String
 				var deep := norm * (la + 0.05 if j == 0 else la * 0.8)
 				var out := Vector3(0, -0.35, side).normalized()
 				tm.quad(a, b, b - deep, a - deep, mat, [Vector2(x0, 0.02), Vector2(x1, 0.02), Vector2(x1, 0.10), Vector2(x0, 0.10)], [out, out, out, out])
+				# the gable end shows how thick it is
+				for tip: Array in [[x0 <= -hw + 0.001, x0, a, e, Vector3.LEFT], [x1 >= hw - 0.001, x1, b, c, Vector3.RIGHT]]:
+					if tip[0]:
+						tm.quad(tip[2], tip[3], spot.call(tip[1], s1, side, -0.03), spot.call(tip[1], s0, side, -0.03), mat, [Vector2(0, v0), Vector2(0.1, v0), Vector2(0.1, v0 + 0.1), Vector2(0, v0 + 0.1)], [tip[4], tip[4], tip[4], tip[4]])
 		# the underside, and the rafters that carry it
 		var under := 0.0
 		for k in 6:
@@ -459,6 +468,8 @@ func roof(w: float, d: float, eave: float, rise: float, over: float, mat: String
 				continue
 			for q in 3:
 				tm.quad(spot.call(x0, q / 3.0, side, -0.03), spot.call(x1, q / 3.0, side, -0.03), spot.call(x1, (q + 1) / 3.0, side, -0.03), spot.call(x0, (q + 1) / 3.0, side, -0.03), "wood_dark", [], [-norm, -norm, -norm, -norm])
+				# the same boards from above, where a shingle is gone
+				tm.quad(spot.call(x0, q / 3.0, side, -0.01), spot.call(x1, q / 3.0, side, -0.01), spot.call(x1, (q + 1) / 3.0, side, -0.01), spot.call(x0, (q + 1) / 3.0, side, -0.01), "wood_dark", [], [norm, norm, norm, norm])
 		for k in maxi(3, int(w / 1.3)) + 1:
 			var x := lerpf(-hw + 0.12, hw - 0.12, float(k) / maxi(3, int(w / 1.3)))
 			pole(spot.call(x, 0.02, side, -0.13), spot.call(x, 1.0, side, -0.13), 0.075, 0.06, "pole_grey", null, 6, 0.012)

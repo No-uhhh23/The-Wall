@@ -116,7 +116,7 @@ class Coat extends BeyondRocks.Shell:
 			col.append(c1)
 			for k in sides:
 				idx.append_array(PackedInt32Array([(pts.size() - 1) * sides + k, (pts.size() - 1) * sides + (k + 1) % sides, v.size() - 1]))
-		paint(v, idx, col)
+		paint(v, idx, col, PackedFloat32Array(), 0.0, true)
 
 
 # --- Sunscar Badlands ----------------------------------------------------------

@@ -261,6 +261,10 @@ static func _lobe(st: SurfaceTool, top: Vector3, radius: float, length: float, n
 	for i in sides:
 		var j := (i + 1) % sides
 		_tri(st, grid[rings - 1][i], tip, grid[rings - 1][j], _strata(tip.y, r, n, tip))
+	# its shoulder: where the island tapers in above, the top stands clear of it
+	var peak := top + Vector3(0, radius * 0.7, 0)
+	for i in sides:
+		_tri(st, peak, grid[0][i], grid[0][(i + 1) % sides], _strata(peak.y, r, n, peak))
 
 
 ## Trees, crystals, a ruin on the big ones, and a waterfall off the rim.
