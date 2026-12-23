@@ -197,8 +197,58 @@ func _run() -> void:
 		await _hop("again to beyond", func() -> void: BeyondTravel.enter(self, &"frostpeak_ledge"), "beyond.tscn", 4.0)
 		await _hop("death, home again", func() -> void:
 			Combat.health_of(current_scene.player).take_damage(1.0e9, null, {}), "main.tscn", 4.0)
+	if only.call("keep"):   # KEEP_BEYOND=1: several trips with the land kept, a death, a fast travel, a save switch
+		SaveGame.intro_done = true
+		PlayerData.ensure_started()
+		var gates := [&"verdant_gate", &"frostpeak_ledge", &"verdant_gate", &"frostpeak_ledge", &"verdant_gate"].slice(0, int(_opt("trips", "5")))
+		for trip in gates.size():
+			await _hop("keep trip %d to beyond" % (trip + 1), func() -> void: BeyondTravel.enter(self, gates[trip]), "beyond.tscn", 4.0)
+			_census("beyond, trip %d" % (trip + 1))
+			if trip == 1:
+				GateLocks.mark(&"verdant_gate", "open")
+				var moved: bool = await current_scene.fast_travel(&"verdant_gate")
+				print("KEEP fast travel to verdant_gate: %s" % moved)
+			await _wait_settled()
+			if trip == 2:
+				await _hop("keep trip %d, death home" % (trip + 1), func() -> void:
+					Combat.health_of(current_scene.player).take_damage(1.0e9, null, {}), "main.tscn", 4.0)
+			else:
+				await _hop("keep trip %d home" % (trip + 1), func() -> void: BeyondTravel.return_to_outpost(self), "main.tscn", 4.0)
+			print("KEEP home after trip %d: land kept %s" % [trip + 1, is_instance_valid(LoadingScreen._kept_land)])
+			_census("outpost, after trip %d" % (trip + 1))
+		SaveGame.slot = 1 if SaveGame.slot != 1 else 2   # another save: the kept land must not be used
+		await _hop("keep, another save to beyond", func() -> void: BeyondTravel.enter(self, &"verdant_gate"), "beyond.tscn", 4.0)
+		_census("beyond, another save")
+		await _hop("keep, to the title", func() -> void: GF.to_title(self), "title_menu", 2.0)
+		await create_timer(1.0).timeout
+		print("KEEP at the title: land kept %s" % is_instance_valid(LoadingScreen._kept_land))
+		_census("title")
 	print("load_stall_test: ", "PASS" if _bad == 0 else "FAILED (%d loads over %d ms)" % [_bad, _limit])
 	quit(0 if _bad == 0 else 1)
+
+
+func _wait_settled() -> void:
+	var t0 := Time.get_ticks_msec()
+	while current_scene.has_method("settled") and not current_scene.settled() and Time.get_ticks_msec() - t0 < 180000:
+		await process_frame
+	print("KEEP settled after %.1f s more: %s" % [(Time.get_ticks_msec() - t0) / 1000.0, current_scene.settled() if current_scene.has_method("settled") else "-"])
+
+
+## How much is alive, and how many of each per-trip thing (a second copy = a leak).
+func _census(tag: String) -> void:
+	var s := current_scene
+	var dup := {}
+	if s:
+		for c in s.get_children():
+			dup[c.name.rstrip("0123456789@")] = int(dup.get(c.name.rstrip("0123456789@"), 0)) + 1
+	var two := dup.keys().filter(func(k) -> bool: return dup[k] > 1 and k != "Find_")
+	var mobs := 0
+	for n in get_nodes_in_group("mobs"):
+		mobs += 1
+	print("KEEP %s: static mem %.0f MB, nodes %d, objects %d, resources %d, chests %d, mobs %d, children %d, doubled %s" % [tag,
+			OS.get_static_memory_usage() / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+			Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+			get_nodes_in_group("loot_caches").size(), mobs, s.get_child_count() if s else 0, two])
 
 
 func _start_title() -> void:

@@ -39,6 +39,13 @@ var _region := -1
 var _region_candidate := -1
 var _region_timer := 0.0
 var _beacon: Node3D
+var wall: Node3D                # the back of the Wall, behind the land
+var structures: BeyondStructures
+var _clear: Array = []           # kept clear of grass (the ground cover holds this same list)
+var _static_kids := {}           # children that are the land, not the trip (keeping the land)
+var _gates_done := false         # all sixteen gates stand
+var _kept_day := -1              # game day the land was put aside (keeping the land)
+var _kept_slot := -1
 var _art: Script = load("res://art/art_style.gd") if ResourceLoader.exists("res://art/art_style.gd") else null
 
 
@@ -106,7 +113,7 @@ func _exit_tree() -> void:
 func _finish_loading() -> void:
 	await terrain.setup(gen)
 	# The Wall's back face (scripts/wall/): a worker sculpts it while the rest goes up.
-	var wall := TheWall.attach_back(self, gen)
+	wall = TheWall.attach_back(self, gen)
 	await Pace.rest("beyond: wall back")
 	await landmarks.build(gen)
 	_beacon = landmarks.get_node_or_null("BeaconofAster")
@@ -131,7 +138,7 @@ func _finish_loading() -> void:
 			trails.avoid.append([f[0], minf(f[1], 24.0)])
 	await Pace.rest("beyond: secret clearings")
 	# Smaller places between the landmarks: camps, towers, shrines, farms (beyond_structures.gd).
-	var structures := BeyondStructures.new()
+	structures = BeyondStructures.new()
 	structures.name = "Structures"
 	add_child(structures)
 	await structures.build(gen, clear.duplicate())
@@ -153,6 +160,16 @@ func _finish_loading() -> void:
 	for l in landmarks.get_children():
 		BeyondReach.fit(l)
 		await Pace.rest("beyond: toonify")
+	_clear = clear
+	for c in get_children():
+		_static_kids[c] = true   # the land itself; whatever comes after is this trip's
+	await _dress()
+	_build_north(clear)
+
+
+## Everything that belongs to one trip and not to the land: the player, the
+## monsters, the menus, the towns' people, the mount. Made on every trip.
+func _dress() -> void:
 	player = PLAYER_SCENE.instantiate()
 	if Pace.active:
 		player.process_mode = Node.PROCESS_MODE_DISABLED   # until the land is whole
@@ -176,7 +193,7 @@ func _finish_loading() -> void:
 	await Pace.rest("beyond: atmosphere")
 	HiddenMounts.attach(self)  # great animals asleep, to beat and ride
 	BeyondPlaceKeeper.attach(self)  # hand-placed wonders of the north (beyond_places.gd)
-	BeyondGroundCover.attach(self, clear)  # grass, flowers, reeds near the player
+	BeyondGroundCover.attach(self, _clear)  # grass, flowers, reeds near the player
 	await Pace.rest("beyond: ground cover")
 	Mount.attach(self)  # your mount waits by the arch you came out of (scripts/mounts/); -- --no-mount skips
 	await Pace.rest("beyond: mount")
@@ -194,7 +211,6 @@ func _finish_loading() -> void:
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	ready_to_play = true
 	world_ready.emit()
-	_build_north(clear)
 
 
 ## Everything north of the Hushback Mountains. You always arrive south of them,
@@ -249,6 +265,7 @@ func _make_other_gates(here: Marker3D) -> void:
 			continue
 		await _make_way_back(marker)
 		await Pace.rest("beyond: way back")
+	_gates_done = true
 
 
 ## The way back: a grand carved gate cut into a crag of the land's own rock
@@ -336,19 +353,51 @@ func gate_at_player() -> StringName:
 	return &""
 
 
-## PROTOTYPE (KEEP_BEYOND=1): the land was kept from the last trip; only the
-## player is put at the new gate.
-func re_enter() -> void:
+## Keeping the land between trips (KEEP_BEYOND=1, off by default; see
+## LoadingScreen). True once nothing is still going up, so the land can be
+## put aside whole: a builder that finds itself out of the tree stops.
+func settled() -> bool:
+	return ready_to_play and north_ready and _gates_done
+
+
+## Leaving: take away what belongs to this trip and keep the land. Monsters,
+## loose loot bags, the player and every plug-in go; chests and finds stay
+## (they keep their own "emptied today" in the save, and the land is only
+## used again on the same game day).
+func put_aside() -> void:
 	ready_to_play = false
+	for c in get_children():
+		if not _static_kids.has(c):
+			c.free()
+	var stack: Array[Node] = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			if c is Mob or (c is LootBag and not c is PlaceFind):
+				c.free()
+			else:
+				stack.push_back(c)
+	player = null
+	_kept_day = WorldTime.day()
+	_kept_slot = SaveGame.slot
+
+
+## Whether the land put aside still fits: same save, same game day.
+func fits_again() -> bool:
+	return _kept_day == WorldTime.day() and _kept_slot == SaveGame.slot
+
+
+## Back on the tree after put_aside(): the trip is made again around the land.
+func re_enter() -> void:
 	Adventurer.water_level = BeyondWorldGen.SEA_LEVEL
 	spawn_name = BeyondTravel.take_spawn()
 	var m := spawns_root.get_node_or_null(String(spawn_name)) as Marker3D
 	if m and m.get_node_or_null("WayBack") == null:
 		await _make_way_back(m)
-	await _place_player(spawn_name)
-	player.process_mode = Node.PROCESS_MODE_INHERIT
-	ready_to_play = true
-	world_ready.emit()
+	ready.emit()   # the plug-ins (Essentials, Secrets, Journey, People) hook the scene's ready
+	await _dress()
+	for w in wonders.made.values():
+		w.player = player
 
 
 ## Fast travel between open gates, only while standing at one (map tab).
