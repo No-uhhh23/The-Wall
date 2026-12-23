@@ -141,7 +141,7 @@ func _unlit_ring() -> void:
 	_lay("hound", Vector2(_r * 0.60, _r * 0.42), 2.9)
 	for s: float in [-1.0, 1.0]:
 		lamp(Vector3(s * _r * 0.8, g(s * _r * 0.8, 3.0) + 1.4, 3.0), Color(0.45, 0.62, 1.0), 2.2, 15.0)
-	lamp(Vector3(2.5, g(0, 3.0) + 6.5, 4.0), Color(0.62, 0.74, 1.0), 3.6, 17.0)   # starlight falls in here: a black cat has to be seen
+	lamp(Vector3(2.5, g(0, 3.0) + 6.5, 4.0), Color(0.62, 0.74, 1.0), 9.0, 19.0)   # starlight falls in here: a black cat has to be seen
 
 
 # --- pieces --------------------------------------------------------------------------
