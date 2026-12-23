@@ -384,12 +384,18 @@ func change_scene(path: String, info: Dictionary = {}) -> void:
 	# jobs still out don't hold it (they don't hold the frame either). Waiting
 	# for them always ran into SETTLE_MAX: 2.5 s more on every trip.
 	Pace.budget = Pace.PLAY_BUDGET_USEC
+	# A screen at 30 Hz (or a frame limit) shows a frame every 33 ms or more:
+	# calm there is a little over one refresh, or no frame would ever count.
+	var hz := DisplayServer.screen_get_refresh_rate()
+	if Engine.max_fps > 0:
+		hz = minf(hz, Engine.max_fps) if hz > 0.0 else float(Engine.max_fps)
+	var smooth_ms := maxf(SMOOTH_MS, 1300.0 / hz) if hz > 0.0 else SMOOTH_MS
 	var smooth := 0
 	var waited := Time.get_ticks_msec()
 	while smooth < SETTLE_FRAMES and Time.get_ticks_msec() - waited < SETTLE_MAX * 1000.0:
 		var t := Time.get_ticks_usec()
 		await tree.process_frame
-		var calm := Time.get_ticks_usec() - t < SMOOTH_MS * 1000.0
+		var calm := Time.get_ticks_usec() - t < smooth_ms * 1000.0
 		smooth = smooth + 1 if calm else 0
 	_phase("settled")
 	while Time.get_ticks_msec() - started < (MIN_SHOW - FADE_OUT) * 1000.0:
