@@ -3879,6 +3879,8 @@ lie over the legs and stay out of the body, the ground and back weapons.
   lens needs new pipelines, and the town's reading then filled the lane they are made in ("The game must never wait for itself").
   It stays dark until the first pictures are drawn, then opens like an eye; turning has weight (`_lead`), sliding tubes blur and click.
   The lens is `art/shaders/spyglass_lens.gdshader`. Another one anywhere in town: one `spyglass_spot` line.
+- `CliffVista.fine = false` (cliff_vista.gd) brings back the far scenery from before Dec 21 (old shaders kept in
+  `scenes/vista/materials/plain/`, no VistaFront). Look at it with `vista_zoom_shots.gd -- --plain`.
 - `scripts/vista/vista_front.gd`: finer land for the front 164 degrees (2.3 to 24 km), built by a worker after the vista
   and cached in `user://vista_front_v*.bin`. Bump `VERSION` after changing its shape or `CliffVista._sample`.
   The coarse land is cut away under it (`cut` in vista_terrain.gdshader).

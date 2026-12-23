@@ -50,6 +50,8 @@ func _run() -> void:
 	SaveGame.mark_intro_done()
 	SaveGame.loaded = true
 	WorldTime.set_time(2, 14.0)
+	if args.has("plain"):      # the far land as it was before Dec 21, to compare
+		CliffVista.fine = false
 	root.disable_3d = true
 	if ResourceLoader.exists("res://scripts/outpost/spyglass.gd"):
 		var spy: GDScript = load("res://scripts/outpost/spyglass.gd")
@@ -62,11 +64,11 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t0 < 90000:
 		await create_timer(0.5).timeout
-		var land_ready: bool = vista.get("front") == null or vista.front.is_ready
+		var land_ready: bool = args.has("plain") or vista.get("front") == null or vista.front.is_ready
 		for s in get_nodes_in_group("spyglass_spots"):
 			if s.get_meta("view") == "lookout":
 				glass = s.get_node_or_null("Spyglass")
-		if land_ready and Time.get_ticks_msec() - t0 > 20000 and (glass or vista.get("front") == null):
+		if land_ready and Time.get_ticks_msec() - t0 > 20000 and (glass or not args.has("plain") and vista.get("front") == null):
 			break
 	print("READY %.1f s, spyglass %s" % [(Time.get_ticks_msec() - t0) / 1000.0, glass != null])
 	_at("setting up the view")

@@ -28,6 +28,7 @@ func _initialize() -> void:
 	w.add_child(sun)
 	root.add_child(w)
 	current_scene = w
+	CliffVista.fine = not args.has("plain")
 	var vista: CliffVista = load("res://scenes/vista/cliff_vista.tscn").instantiate()
 	vista.position = Vector3(0, 0, 40)
 	vista.name = "Vista"
@@ -43,13 +44,14 @@ func _initialize() -> void:
 	while not vista.is_built():
 		await process_frame
 	print("BUILT ", Time.get_ticks_msec() - t0, " ms")
-	while not vista.front.is_ready:
+	while vista.front and not vista.front.is_ready:
 		await process_frame
 	print("FRONT ", Time.get_ticks_msec() - t0, " ms")
 	root.disable_3d = false
 	t0 = Time.get_ticks_msec()
 	vista.set_lens(true)
-	print("LENS ", Time.get_ticks_msec() - t0, " ms, trees ", vista.front._lens.find_children("Trees*", "", true, false).map(func(t): return t.multimesh.instance_count))
+	if vista.front:
+		print("LENS ", Time.get_ticks_msec() - t0, " ms, trees ", vista.front._lens.find_children("Trees*", "", true, false).map(func(t): return t.multimesh.instance_count))
 	for n: String in str(args.get("hide", "")).split(",", false):
 		vista.find_child(n, true, false).visible = false
 	var list: Array = Array(args.views.split(",", false))
