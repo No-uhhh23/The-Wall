@@ -4068,3 +4068,6 @@ Street-level survey (`tests/town_shots.gd`, new shot `duel_seats`) found the wor
 - The fighting hints at the lower right are a narrow column above the ability slots (`combat_hud.gd`).
 - Tests: `tests/outfits_test.gd` (headless, 20 s), `tests/outfits_shots.gd` (all pictures; `-- hud` only the lower edge of
   the screen at 1080p, 4K and the largest interface). Icons: `tests/loot_icons.gd -- outfits`.
+
+## Keep the land beyond between trips (PROTOTYPE, Dec 23, draft PR 273)
+Off unless the environment has KEEP_BEYOND=1, and not to be merged before Noah says yes. Coming home puts the built land aside (Beyond.put_aside frees every child added after the land was built, plus Mobs and loose LootBags). The next trip the same game day on the same save puts it back (Beyond.re_enter replays `ready` for the autoload hooks, then _dress makes the trip's parts). LoadingScreen keeps the land only when Beyond.settled() is true and more than 2 GB is free. Trips 2 to 5 took 2.6 to 4.5 s headless, where today's take about 25 to 33 s. Test: load_stall_test --only=keep [--trips=N] [--town-frames]. Still to do if Noah wants it: spread putting the land back over several frames, and keep the hidden places and towns instead of rebuilding them. PC video memory numbers have been requested.
