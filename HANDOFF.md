@@ -4127,3 +4127,10 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - They stay on you when you die, and don't count as loot in the homecoming tally.
 - Count and warnings: weapon line over the health bar (`combat_hud.gd`), a notice at 10 and at the last one, the "arrows" tip.
 - Test: `tests/arrows_test.gd` (headless, 20 s).
+
+## Cloth on tables (Dec 23, thread "Fix cloth sinking through stall tables")
+- The boards of a stall's counter bowed up to 1.5 cm, the cloth lay less than 1 cm over them: wood showed through it.
+- `MarketStall.plank()` takes `max_bow`; counter tops use 1 mm. The cloth lies at `MarketStall.CLOTH_Y`. Goods are written at the height
+  of the bare boards; `TownWares._zoom()` and `on_cloth()` raise what stands on the cloth. New goods on a counter: go through one of them.
+- Runners on tables indoors (`RoomPieces.runner`) had the same fault, and cut through the ends of the boards: they now fold just past them.
+- Test: `tests/stall_cloth_test.gd` (headless, 20 s) measures the air between wood and cloth. Pictures: `tests/stall_shots.gd -- --view=counter`.

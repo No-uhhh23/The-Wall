@@ -372,15 +372,25 @@ static func painted_head(t: TownMesh, w: float, y0: float, tall: float, z: float
 
 # ---------------------------------------------------------------- tables
 
+## How far a runner lies above the table's 0.8 m: its boards come up to 5 mm over that.
+const RUNNER_LIFT := 0.008
+
 ## A woven runner down the middle of a table, its fringe over both ends.
 static func runner(t: TownMesh, hx: float, y: float, wide: float, stuff: String, weave: int) -> void:
 	var drop := 0.21
 	var l := hx + drop
-	J.cloth(t, 30, 5, stuff, weave, Vector2(l * 2.0, wide), func(u: float, v: float) -> Vector3:
-		var s := (u * 2.0 - 1.0) * l
-		var over := maxf(absf(s) - hx - 0.022, 0.0)
+	# a fold just past the ends of the boards, or the cloth cuts through their corners
+	var bend := hx + 0.022
+	var fall := 3
+	var flat := ceili(2.0 * bend * fall / (l - bend))
+	var n := flat + 2 * fall
+	J.cloth(t, n, 5, stuff, weave, Vector2(l * 2.0, wide), func(u: float, v: float) -> Vector3:
+		var k := (u - 0.5) * n
+		var out := absf(k) - flat * 0.5
+		var s := k / (flat * 0.5) * bend if out <= 0.001 else signf(k) * (bend + out / fall * (l - bend))
+		var over := maxf(absf(s) - bend, 0.0)
 		var x := s if over <= 0.0 else signf(s) * (hx + 0.03 + 0.006 * sin(v * 9.0))
-		return Vector3(x, y + 0.004 + 0.003 * sin(s * 7.0 + v * 4.0) - over, (v - 0.5) * wide + 0.012 * sin(s * 2.1)), "tb")
+		return Vector3(x, y + RUNNER_LIFT + 0.0015 * sin(s * 7.0 + v * 4.0) - over, (v - 0.5) * wide + 0.012 * sin(s * 2.1)), "tb")
 	for e: float in [-1.0, 1.0]:
 		for k in 12:
 			var z := (k - 5.5) / 12.0 * wide + 0.012 * sin(e * l * 2.1)
