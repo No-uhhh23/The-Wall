@@ -6,6 +6,7 @@ shader_type spatial;
 //   UV      metres across the piece;  UV2 x metres to the nearest edge, y pattern + 16 * drape
 //   CUSTOM0 rgb trim colour, a trim width / 2 cm
 //   CUSTOM1 r sway (metres hanging free), g 1 = the trim is metal, b glow, a openness (0 = crease)
+//           g also carries how worn it is: 0 .. 0.39 cloth trim, 1 .. 0.61 metal trim (new .. old)
 // Lighting is the shared toon model (art/shaders/include/toon_lighting) with
 // the highlight set per point instead of per material. Keep the two alike.
 render_mode cull_back, depth_draw_opaque;
@@ -34,8 +35,8 @@ varying float v_spec;    // highlight strength
 varying float v_rim;
 
 // metres one tile of each pattern covers, and how deep it is cut (metres)
-const float TILE[10] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16, 0.075, 0.07);
-const float DEEP[10] = float[](0.0, 0.0011, 0.0022, 0.0014, 0.0005, 0.0022, 0.0013, 0.0034, 0.0011, 0.0011);
+const float TILE[16] = float[](1.0, 0.13, 0.075, 0.036, 0.11, 0.085, 0.10, 0.16, 0.075, 0.07, 0.42, 0.055, 0.085, 0.085, 0.17, 0.30);
+const float DEEP[16] = float[](0.0, 0.0011, 0.0022, 0.0014, 0.0005, 0.0022, 0.0013, 0.0034, 0.0011, 0.0011, 0.0, 0.00035, 0.00035, 0.0010, 0.0005, 0.0002);
 
 void vertex() {
 	finery_sway(VERTEX, NORMAL, UV2.y, CUSTOM1.r, MODEL_MATRIX, TIME);
@@ -60,6 +61,11 @@ float relief(vec2 uv, float d, float tw, int pat) {
 void fragment() {
 	int kind = int(v_kind + 0.5);
 	int pat = int(v_pat + 0.5);
+	float trim_metal = step(0.5, v_more.g);
+	float worn = clamp((trim_metal > 0.5 ? 1.0 - v_more.g : v_more.g) / 0.39, 0.0, 1.0);
+	if (pat == 0 && worn > 0.02 && (kind == 1 || kind == 2)) {
+		pat = kind == 1 ? 11 : 12;   // plain cloth shows its weave, plain leather its grain
+	}
 	vec3 base = dark_floor(pow(max(COLOR.rgb, 0.0), vec3(2.2)), 0.065);
 	if (dye.a > 0.0 && kind == 1) {
 		float top = max(max(COLOR.r, COLOR.g), max(COLOR.b, 0.001));
@@ -78,10 +84,12 @@ void fragment() {
 	if (pat > 0) {
 		vec2 p = texture(patterns, vec3(UV / TILE[pat], float(pat))).rg;
 		float clear = smoothstep(0.0, 0.003, d - tw - 0.002);   // patterns stop short of the edge
-		if (pat == 1 || pat == 4 || pat == 9) {
+		if (pat == 1 || pat == 4 || pat == 9 || pat >= 13) {
 			float a = p.g * clear;
 			c = mix(c, trim, a * (kind == 0 ? 0.85 : 0.6));
-			metal = max(metal, a * v_more.g * 0.8);
+			metal = max(metal, a * trim_metal * 0.8);
+		} else if (pat >= 11) {
+			c *= mix(1.0, mix(0.84, 0.74, float(pat == 11)) + mix(0.22, 0.38, float(pat == 11)) * p.r, clear * near);
 		} else {
 			c *= mix(1.0, 0.62 + 0.5 * p.r, clear);
 			c = mix(c, trim, p.g * clear * 0.55);
@@ -90,7 +98,7 @@ void fragment() {
 	if (tw > 0.0005) {
 		// The edge: a raised, rounded band, then a fine dark line.
 		c = mix(c, trim, on_trim);
-		metal = mix(metal, v_more.g, on_trim);
+		metal = mix(metal, trim_metal, on_trim);
 		float seam = 1.0 - smoothstep(0.0, 0.0007 + px, abs(d - tw - 0.0006));
 		c *= 1.0 - 0.6 * seam * near;
 		// and a second, hairline echo inside it
@@ -98,6 +106,16 @@ void fragment() {
 		c = mix(c, trim, echo * 0.65 * near * step(0.0025, tw));
 	} else if (kind == 0) {
 		c *= 1.0 + 0.35 * (1.0 - smoothstep(0.0, 0.0018 + px, d));   // a worn, bright edge
+	}
+	float shine = 1.0;
+	if (worn > 0.02) {
+		// Nothing worn is one flat colour: metal clouds over and is scratched, cloth fades in patches, edges rub pale.
+		vec2 w = texture(patterns, vec3(UV / TILE[10], 10.0)).rg;
+		c *= mix(1.0, mix(0.80 + 0.34 * w.r, 0.62 + 0.56 * w.r, metal), worn);
+		c += c * w.g * near * worn * metal * 0.8;
+		float rub = (1.0 - smoothstep(0.0, 0.014, d - tw)) * w.r * worn * near * step(d, 0.5);
+		c = mix(c, c * 1.35 + 0.012, rub * (kind == 7 ? 0.0 : 0.7) * (1.0 - on_trim));
+		shine = mix(1.0, 0.30 + 0.75 * w.r, worn);
 	}
 	if (near > 0.01 && (pat > 0 || d < tw + 0.004)) {
 		// Slopes from neighbouring points of the pattern, not of the screen:
@@ -129,14 +147,15 @@ void fragment() {
 		float y = wr.y;
 		vec3 env = mix(ground_color.rgb, horizon_color.rgb, smoothstep(-0.45, -0.02, y));
 		env = mix(env, sky_color.rgb, smoothstep(0.05, 0.6, y));
+		env = mix(env, vec3(dot(env, vec3(0.3, 0.6, 0.1))) * vec3(1.02, 1.0, 0.97), worn * 0.7);   // old metal gives back light, not a blue sky
 		float hy = (y - 0.05) * 7.0;
 		float line = exp(-hy * hy);
-		vec3 m = c * (env * 1.2 + horizon_color.rgb * line * 0.65);
+		vec3 m = c * (env * 1.2 + horizon_color.rgb * line * 0.65 * shine);
 		c = mix(c, m, metal);
-		emit += c * line * 0.10 * metal;
+		emit += c * line * 0.10 * metal * shine;
 		v_gloss = mix(v_gloss, 80.0, metal);
 		// Blackened metal glints less, or the glint reads as white paint.
-		v_spec = mix(v_spec, mix(0.3, 1.3, smoothstep(0.02, 0.25, dot(c, vec3(0.3, 0.6, 0.1)))), metal);
+		v_spec = mix(v_spec, mix(0.3, 1.3, smoothstep(0.02, 0.25, dot(c, vec3(0.3, 0.6, 0.1)))) * shine, metal);
 		v_rim = mix(v_rim, 0.5, metal);
 	}
 	if (kind == 4) {
@@ -148,7 +167,7 @@ void fragment() {
 		v_rim = 0.55;
 	} else if (kind == 2) {
 		v_gloss = 26.0;
-		v_spec = 0.16 * (1.0 - metal);
+		v_spec = mix(0.16, 0.10 * shine, worn) * (1.0 - metal);
 		v_spec += 1.2 * metal;
 	} else if (kind == 7) {
 		// Satin: a slow sheen toward the edges.
@@ -160,8 +179,8 @@ void fragment() {
 		v_gloss = 120.0;
 		v_spec = 2.0;
 	} else if (kind == 6) {
-		v_gloss = 40.0;
-		v_spec = 0.5;
+		v_gloss = mix(40.0, 14.0, worn);
+		v_spec = mix(0.5, 0.10 * shine, worn);
 	}
 	c *= mix(vec3(0.24, 0.20, 0.30), vec3(1.0), smoothstep(0.15, 0.95, v_more.a));
 	emit += base * v_more.b * glow_energy * (0.85 + 0.15 * sin(TIME * 2.0 + UV.y * 30.0));

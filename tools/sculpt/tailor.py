@@ -21,7 +21,7 @@ from scipy.spatial import Delaunay, cKDTree
 from human import *
 
 KIND = dict(metal=0, cloth=1, leather=2, glow=3, hair=4, gem=5, bone=6, satin=7)
-PAT = dict(none=0, filigree=1, scale=2, mail=3, brocade=4, quilt=5, feather=6, bark=7, hammer=8, wave=9)
+PAT = dict(none=0, filigree=1, scale=2, mail=3, brocade=4, quilt=5, feather=6, bark=7, hammer=8, wave=9, knot=13, ivy=14, stars=15)   # 10-12: the shader's own wear, weave and grain
 
 
 def kept(name, fn):
@@ -48,6 +48,7 @@ def ss(a, b, x):
 class Surf:
     """fn(a radians, v) -> points; inner(a, v) -> a point behind the surface (tells outside from inside)."""
     up = False      # v climbs the body (patterns are laid the right way up)
+    shade = None    # fn(a radians, v): how dark the valleys of its folds are
 
     def __init__(s, fn, inner, ma, mv, two=False):
         s.fn, s.inner, s.ma, s.mv, s.two = fn, inner, ma, mv, two
@@ -70,6 +71,24 @@ class Surf:
         n = np.cross(P(a + ea, v) - P(a - ea, v), P(a, v + ev) - P(a, v - ev)); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12
         n[np.einsum('ij,ij->i', n, p - s.inner(np.radians(a), v)) < 0] *= -1
         return p, n
+
+
+class Folds:
+    """How cloth hangs: rounded ridges, narrow valleys, no two alike."""
+    def __init__(s, n, seed, gather=.15, spread=2 * np.pi):
+        r = np.random.default_rng(seed); w = .55 + r.random(n); c = np.cumsum(w); s.e = np.concatenate([[0], c / c[-1]]) * spread; s.spread = spread; s.d = .45 + .55 * r.random(n); s.d[r.integers(n)] = 1.; s.t = r.random(n) * .40; s.g = gather
+
+    def _at(s, a):
+        x = (np.asarray(a, float) + np.pi / 2) if s.spread < 6 else np.asarray(a, float) % (2 * np.pi)
+        x = np.clip(x, 0, s.spread - 1e-6); i = np.clip(np.searchsorted(s.e, x, side="right") - 1, 0, len(s.d) - 1); f = (x - s.e[i]) / (s.e[i + 1] - s.e[i]); return i, np.sqrt(np.sin(np.pi * f) ** 2 + .03) - .17
+
+    def _deep(s, i, v): return s.g + (1 - s.g) * ss(s.t[i] - .25, .95, np.clip(v, 0, 1))
+
+    def lift(s, a, v):
+        i, h = s._at(a); f = s.d[i]; return (h * f - .45) * s._deep(i, v)
+
+    def shade(s, a, v):
+        i, h = s._at(a); return 1 - .58 * np.clip(1 - h * 1.45, 0, 1) * s.d[i] * s._deep(i, v)
 
 
 class Fit(Surf):
@@ -179,6 +198,19 @@ class Cut:
             return np.stack([np.sin(a) * R, y0 - v * length, np.cos(a) * R], 1)
         return Surf(fn, lambda a, v: np.stack([0 * a, y0 - v * length, 0 * a], 1), .15, length)
 
+    def drape(s, top=.20, length=.6, flare=.14, off=.012, folds=11, amp=.034, seed=1, vent=0., open_=0., back=.35, pw=1.25, gather=.15, side=1.):
+        """Heavy cloth from the belt: every fold its own width, depth and starting height, valleys sharp and dark.
+        vent: how far the cloth tucks in at the middle of the back (radians, 3.14); open_: the front edge (degrees) turns outward."""
+        T = s.torso; y0 = s.H.hip + top * s.L; F = Folds(folds, seed, gather=gather)
+        def fn(a, v):
+            vt = top - np.clip(v, -.2, 9) * length / s.L; r = T.rad(a, np.maximum(vt, -.02)); rt = np.maximum(r, T.rad(a, np.full(len(a), top)))
+            b = .5 - .5 * np.cos(a); vv = np.clip(v, 0, 2); q = np.abs((a + np.pi) % (2 * np.pi) - np.pi)
+            R = rt + off + flare * vv ** pw * (1 + back * b) * (np.abs(np.sin(a)) * (side - 1) + 1) + amp * F.lift(a, vv) + .004 * ss(.93, 1., vv)
+            if vent: R = R - vent * ss(.18, .60, vv) * np.exp(-((np.pi - q) / .13) ** 2)
+            if open_: R = R + .014 * ss(.1, .9, vv) * np.exp(-((q - np.radians(open_)) / .10) ** 2)
+            return np.stack([np.sin(a) * R, y0 - v * length, np.cos(a) * R], 1)
+        S = Surf(fn, lambda a, v: np.stack([0 * a, y0 - v * length, 0 * a], 1), .15, length); S.shade = F.shade; return S
+
     def collar(s, low=.93, h=.09, lean=.25, r0=.066, rz=.062, back=0.):
         """A standing collar: v 0 at the neck base, 1 at its lip; leans outward, taller behind by `back`."""
         H = s.H; y0 = H.hip + low * s.L; q = .88 if H.F else 1.
@@ -187,30 +219,40 @@ class Cut:
             return np.stack([np.sin(a) * (r0 * q + flare), y0 + g * hh, np.cos(a) * (rz * q + flare) - .012 + .010 * g], 1)
         srf = Surf(fn, lambda a, v: np.stack([0 * a, y0 + v * h, 0 * a - .012], 1), .07, h); srf.up = True; return srf
 
-    def cape(s, top=.90, length=1.0, width=.20, flare=.12, depth=.10, trail=.16, folds=5, amp=.014, shift=0.):
+    def cape(s, top=.90, length=1.0, width=.20, flare=.12, depth=.10, trail=.16, folds=5, amp=.014, shift=0., seed=0):
         """A sheet down the back: a -90..90 across it (0 the middle), v 0 at the shoulders."""
         H = s.H; y0 = H.hip + top * s.L
+        F = Folds(folds, seed, spread=np.pi) if seed else None
         def fn(a, v):
             u = a / (np.pi / 2); vv = np.clip(v, 0, 2); w = width + flare * vv
+            if F:                                         # it hangs in folds that start at the shoulders and deepen, not in one sheet
+                x = shift + u * w; z = -(depth + .02 * ss(0, .25, vv) + trail * vv ** 1.4) + .075 * np.abs(u) ** 2.2 * (1 - .4 * vv) - amp * F.lift(a, vv)
+                return np.stack([x, y0 - length * v + .028 * (1 - np.abs(u) ** 2) * (1 - ss(0, .2, vv)), z], 1)
             x = shift + u * w; z = -(depth + .02 * ss(0, .25, vv) + trail * vv ** 1.4) + .075 * np.abs(u) ** 2.2 * (1 - .4 * vv) + amp * np.sin(u * folds * np.pi) * ss(.05, .6, vv)
             return np.stack([x, y0 - length * v + .028 * (1 - np.abs(u) ** 2) * (1 - ss(0, .2, vv)), z], 1)
-        return Surf(fn, lambda a, v: np.stack([shift + a * width / 1.6, y0 - length * v, 0 * a + .2], 1), width / (np.pi / 2), length, two=True)
+        S = Surf(fn, lambda a, v: np.stack([shift + a * width / 1.6, y0 - length * v, 0 * a + .2], 1), width / (np.pi / 2), length, two=True)
+        if F: S.shade = F.shade
+        return S
 
 
 class Piece:
     """One slot of one outfit, growing as things are laid on it."""
     def __init__(s, cut, name, rigid=None):
         s.cut, s.name, s.rigid = cut, name, rigid; s.q = []; s.n = 0; s.mir = False; s.bone = None
+        s.worn, s.mud, s.tone = 0., 0., 0.     # 0 new .. 1 old (weave, grain, scratches, fading); road dust below the knee
 
-    def add(s, P, N, I, col="#888888", kind="cloth", uv=None, d=None, pat="none", tc=None, tw=0., tm=1, glow=0., sway=0., bone=None, one=False, drape=0):
+    def add(s, P, N, I, col="#888888", kind="cloth", uv=None, d=None, pat="none", tc=None, tw=0., tm=1, glow=0., sway=0., bone=None, one=False, drape=0, worn=None):
         n = len(P); P, N, I = A(P), A(N), np.asarray(I, int)
         g = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); I = I[(g * g).sum(1) > 1e-16]
         arr = lambda x, m=None: np.broadcast_to(np.asarray(x, float), (n,) if m is None else (n, m)).copy()
         bone = bone or s.bone
         if getattr(bone, "skirt", False): drape = 1; sway = bone.free(P) * STIFF.get(kind, 1.)
         C = np.concatenate([arr(rgb(col) if isinstance(col, str) else col, 3), arr(KIND[kind] / 8.)[:, None]], 1)
+        w = (s.worn if worn is None else worn) * (.35 if kind in ("glow", "gem", "hair") else 1.); mu = 0. if not s.mud or s.rigid else s.mud * ss(.44, .06, P[:, 1] + .035 * np.sin(P[:, 0] * 31 + P[:, 2] * 23) + .02 * np.sin(P[:, 0] * 77)) * (kind not in ("glow", "gem"))
+        if s.tone and kind not in ("glow", "gem"): lum = C[:, :3] @ A([.3, .6, .1]); C[:, :3] = (lum[:, None] + (C[:, :3] - lum[:, None]) * (1 - .26 * s.tone)) * (1 - .16 * s.tone)     # dyes that have seen weather
+        if s.mud and not s.rigid: C[:, :3] += (C[:, :3] * .42 + rgb("#6e5c48") * .30 - C[:, :3]) * mu[:, None]
         T = np.concatenate([arr(rgb(tc) if tc is not None else [0, 0, 0], 3), arr(min(tw / .02, 1))[:, None]], 1)
-        X = np.stack([arr(sway), arr(tm), arr(glow), np.ones(n)], 1)
+        X = np.stack([arr(sway), np.where(arr(tm) > .5, 1 - .39 * w, .39 * w), arr(glow), np.ones(n)], 1)
         U = arr(0, 2) if uv is None else A(uv); U2 = np.stack([arr(1. if d is None else d), arr(PAT[pat] + 16 * drape)], 1)
         for side in ((1, -1) if s.mir and not one else (1,)):
             p, nn = P * [side, 1, 1], N * [side, 1, 1]
@@ -225,7 +267,7 @@ class Piece:
         return s
 
     # cloth and plate -------------------------------------------------------------
-    def wrap(s, surf, v0, v1, a0=-180, a1=180, off=.004, nu=28, nv=8, col="#888888", col2=None, tc=None, tw=0., thick=.003, back=False, edges="tb", lip=True, sway=0., gp=1., **kw):
+    def wrap(s, surf, v0, v1, a0=-180, a1=180, off=.004, nu=28, nv=8, col="#888888", col2=None, tc=None, tw=0., thick=.003, back=False, edges="tb", lip=True, sway=0., gp=1., inside=None, **kw):
         """A fitted band from v0 to v1 (numbers or fn(a)), a0..a1 round. col2 fades in toward v1."""
         f0 = v0 if callable(v0) else (lambda a: 0 * a + v0); f1 = v1 if callable(v1) else (lambda a: 0 * a + v1)
         full = abs(a1 - a0) >= 359.9; ln = max(abs(np.mean(f1(np.linspace(a0, a1, 9)) - f0(np.linspace(a0, a1, 9)))) * surf.mv, .004); e = min(max(tw, .003) / ln, .3)
@@ -248,10 +290,11 @@ class Piece:
         if "s" in edges and not full: d = np.minimum(d, np.minimum(uu, 1 - uu) * w)
         I = [[i * m + j, i * m + j + 1, (i + 1) * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j] for i in range(len(rows) - 1) for j in range(m - 1)]; I = np.array(I).reshape(-1, 3)
         c = rgb(col) if col2 is None else rgb(col) + (rgb(col2) - rgb(col)) * (tt ** gp)[:, None]
+        if surf.shade is not None: ab = np.tile(a, len(rows)); c = c * surf.shade(np.radians(ab), f0(ab) + (f1(ab) - f0(ab)) * tt)[:, None]
         uv = np.stack([(uu - .5) * w, tt * ln * (-1 if surf.up else 1)], 1); sw = sway(uu, tt) if callable(sway) else sway
         s.add(P, N, I, c, uv=uv, d=d, tc=tc, tw=tw, sway=sw, **kw)
         if back or surf.two:
-            kw2 = {**kw, "pat": "none"}; s.add(P - N * .0022, -N, I, c * .55, uv=uv, d=d, tc=tc, tw=tw, sway=sw, **kw2)
+            kw2 = {**kw, "pat": "none"}; s.add(P - N * .0022, -N, I, c * .55 if inside is None else np.broadcast_to(rgb(inside), (len(P), 3)) * .8, uv=uv, d=d, tc=tc, tw=tw, sway=sw, **kw2)
         return s
 
     def panel(s, surf, pts, off=.007, thick=.0035, bulge=0., ridge=0., rw=14., res=.013, sym=False, col="#888888", col2=None, tc=None, tw=0., back=False, lift=None, uv0=None, gp=1., **kw):

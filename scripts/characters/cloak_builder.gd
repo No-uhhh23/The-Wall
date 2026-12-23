@@ -6,19 +6,19 @@ extends RefCounted
 ## armour replaces it. Collars, pauldrons, hair and hoods belong to the starter
 ## clothes (tools/sculpt/armory.py, garb_*), not here.
 ##
-##   shadow  Veil of the Hollow  hem dissolves into smoke and embers
-##   life    Bloomcloak          shingled leaves, falling petals
-##   metal   Aegis Mantle        silver feather-plate cape
-##   water   Tidecloak           falling-water sheet, drips
-##   dragon  Wingmantle          wing membranes on bone ribs, embers
+##   shadow  Veil of the Hollow  charcoal wool that thins into smoke at the hem
+##   life    Bloomcloak          moss wool, leaves of every size turning toward the hem
+##   metal   Aegis Mantle        heavy blue wool, steel-thread border, lined with mail
+##   water   Tidecloak           a slow dark river, thin foam lines along the hem
+##   dragon  Wingmantle          veined wing leather on finger bones, a breathing ember edge
 ##   apothecary Herbwife's Shawl  short linen shawl, embroidered sprigs
 
 const SHEETS := {
 	"apothecary": {"length": 0.62, "flare_x": 0.05, "flare_z": 0.2, "folds": 5.0, "fold_amp": 0.014, "span": 1.3},
-	"shadow": {"length": 1.22, "flare_x": 0.09, "flare_z": 0.34, "folds": 8.0, "fold_amp": 0.026, "span": 1.5},
-	"life": {"length": 0.9, "flare_x": 0.06, "flare_z": 0.24, "folds": 6.0, "fold_amp": 0.018, "span": 1.4},
-	"metal": {"length": 1.02, "flare_x": 0.04, "flare_z": 0.28, "folds": 5.0, "fold_amp": 0.012, "span": 1.35},
-	"water": {"length": 1.12, "flare_x": 0.07, "flare_z": 0.3, "folds": 9.0, "fold_amp": 0.022, "span": 1.45},
+	"shadow": {"length": 1.22, "flare_x": 0.09, "flare_z": 0.34, "folds": 9.0, "fold_amp": 0.030, "span": 1.5, "gather": 5, "cols": 64},
+	"life": {"length": 0.9, "flare_x": 0.06, "flare_z": 0.24, "folds": 7.0, "fold_amp": 0.026, "span": 1.4, "gather": 9, "cols": 56},
+	"metal": {"length": 1.02, "flare_x": 0.04, "flare_z": 0.28, "folds": 7.0, "fold_amp": 0.032, "span": 1.35, "gather": 3, "cols": 56},
+	"water": {"length": 1.12, "flare_x": 0.07, "flare_z": 0.3, "folds": 11.0, "fold_amp": 0.026, "span": 1.45, "gather": 14, "cols": 72},
 	"dragon": {"length": 1.08, "flare_x": 0.16, "flare_z": 0.3, "folds": 0.0, "fold_amp": 0.03, "span": 1.6},
 }
 
@@ -83,17 +83,17 @@ static func build(look: CharacterLook, class_id: String, sex: String) -> Node3D:
 	var hem_y: float = p.top_y - p.length
 	match class_id:
 		"shadow":
-			_particles(cloak, "VoidEmbers", Color(0.7, 0.45, 1.0), 3.0, hem_y + 0.25, 0.24, 0.2,
-					28, 1.8, Vector3(0, 0.6, 0.15), 0.25, 0.01)
+			_particles(cloak, "Smoke", Color(0.11, 0.10, 0.13), 0.0, hem_y + 0.25, 0.24, 0.2,
+					10, 2.4, Vector3(0, 0.22, 0.12), 0.4, 0.012)
 		"life":
-			_particles(cloak, "Petals", Color(1.0, 0.62, 0.75), 1.2, hem_y + 0.4, 0.24, 0.18,
-					6, 3.5, Vector3(0, -0.35, 0.1), 0.5, 0.014)
+			_particles(cloak, "Leaves", Color(0.42, 0.25, 0.08), 0.0, hem_y + 0.4, 0.24, 0.18,
+					4, 3.5, Vector3(0, -0.35, 0.1), 0.5, 0.012)
 		"water":
-			_particles(cloak, "Drips", Color(0.55, 0.88, 1.0), 1.6, hem_y + 0.12, 0.26, 0.2,
-					16, 0.7, Vector3(0, -2.0, 0.0), 0.1, 0.009, Vector3(0, -6.0, 0))
+			_particles(cloak, "Drips", Color(0.40, 0.55, 0.56), 0.1, hem_y + 0.12, 0.26, 0.2,
+					7, 0.7, Vector3(0, -2.0, 0.0), 0.1, 0.006, Vector3(0, -6.0, 0))
 		"dragon":
 			_particles(cloak, "Embers", Color(1.0, 0.5, 0.15), 3.0, hem_y + 0.3, 0.3, 0.2,
-					14, 1.6, Vector3(0, 0.8, 0.2), 0.3, 0.009)
+					6, 1.8, Vector3(0, 0.6, 0.2), 0.3, 0.006)
 	return cloak
 
 

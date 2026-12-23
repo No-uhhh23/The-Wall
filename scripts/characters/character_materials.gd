@@ -52,12 +52,12 @@ const BODY_TOON := {
 
 const CLOAK_TOON := {
 	"shadow": {"rim_strength": 0.0, "specular_strength": 0.0},
-	"life": {"translucency": 0.9, "translucency_color": Color(0.85, 1.0, 0.45), "rim_strength": 0.3},
-	"metal": {"specular_strength": 1.4, "specular_glossiness": 80.0, "rim_strength": 0.5},
-	"water": {"translucency": 0.6, "translucency_color": Color(0.4, 0.9, 1.0), "specular_strength": 1.2,
-		"specular_glossiness": 120.0},
-	"dragon": {"translucency": 1.2, "translucency_color": Color(1.0, 0.45, 0.12), "rim_strength": 0.4,
-		"rim_color": Color(1.0, 0.6, 0.3)},
+	"life": {"translucency": 0.35, "translucency_color": Color(0.85, 0.9, 0.45), "rim_strength": 0.15},
+	"metal": {"specular_strength": 0.25, "specular_glossiness": 60.0, "rim_strength": 0.2},
+	"water": {"translucency": 0.2, "translucency_color": Color(0.5, 0.8, 0.8), "specular_strength": 0.5,
+		"specular_glossiness": 70.0},
+	"dragon": {"translucency": 0.5, "translucency_color": Color(1.0, 0.45, 0.2), "rim_strength": 0.2,
+		"rim_color": Color(1.0, 0.7, 0.5)},
 	"apothecary": {"rim_strength": 0.2, "specular_strength": 0.2},
 }
 
@@ -121,6 +121,8 @@ static func cloak(class_id: String, params := {}) -> ShaderMaterial:
 	if not _cache.has(key):
 		var base := _shader_mat(CLOAK_SHADERS.get(class_id, CLOAK_SHADERS["shadow"]))
 		_apply(base, CLOAK_TOON.get(class_id, {}))
+		if class_id == "metal":
+			base.set_shader_parameter("patterns", (finery() as ShaderMaterial).get_shader_parameter("patterns"))
 		_cache[key] = base
 	var mat: ShaderMaterial = _cache[key].duplicate()
 	_apply(mat, params)
