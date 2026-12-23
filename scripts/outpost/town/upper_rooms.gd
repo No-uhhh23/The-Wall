@@ -324,14 +324,23 @@ func _in(at: Variant, draw: Callable) -> bool:
 ## Its head to the wall. The first one is the owner's.
 func bed(blanket: String, wide := false, o := {}) -> bool:
 	var half := 0.83 if wide else 0.58
+	if o.has("curtains"):
+		half += 0.06
+		o["high"] = true
 	o.merge({"sides": ["front", "right", "left"], "at": ["", "end"][rng.randi() % 2], "walk": 0.55})
 	var at = wall(half, 2.2, o)
+	if at == null and o.has("curtains"):      # no wall is free of windows
+		o.erase("curtains")
+		o.erase("high")
+		return bed(blanket, wide, o)
 	if at == null and wide:
 		return bed(blanket, false, o)
 	if at == null:
 		return false
 	tm.push(at)
 	F.bed(tm, Vector3(0, 0, 1.12), 0, blanket, wide)
+	if o.has("curtains"):
+		Things.bed_curtains(tm, 1.5 if wide else 1.0, o.curtains)
 	tm.pop()
 	if not b.markers.has("OwnerBed"):
 		b.markers["OwnerBed"] = (at as Transform3D) * Vector3(0, 0, 1.1)
@@ -410,6 +419,45 @@ func rug(mat: String, size := Vector2(2.4, 1.7)) -> void:
 	F.rug(tm, Vector3(c.x + 0.2, y, lerpf(hole.end.y if f > 0 and not b.spec.get("round", false) else c.y, area.end.y, 0.5)), size, mat, rng.randf_range(-7, 7))
 
 
+## What the room is about, in the middle of it: draw() round the middle, on a rug.
+func centre(size: Vector2, mat: String, draw: Callable) -> bool:
+	var hole: Rect2 = b.flights[f - 1].hole
+	var t = middle(size, Vector2(area.get_center().x + 0.3, lerpf(hole.end.y, area.end.y, 0.48)), 0.72)
+	if t == null:
+		if mat != "":
+			rug(mat)
+		return false
+	if mat != "":
+		F.rug(tm, t, size + Vector2(1.1, 0.9), mat, rng.randf_range(-6, 6))
+	tm.push_at(t)
+	draw.call()
+	tm.pop()
+	return true
+
+
+## A small round table and somebody to share it with.
+func tea(mat: String, top: Callable) -> void:
+	centre(Vector2(2.0, 1.1), mat, func() -> void:
+		F.table(tm, Vector3.ZERO, 0, Vector2(0.85, 0.85), true)
+		F.chair(tm, Vector3(-0.78, 0, 0.08), 84)
+		F.chair(tm, Vector3(0.76, 0, -0.12), -102)
+		tm.push_at(Vector3(0, 0.79, 0))
+		top.call()
+		tm.pop())
+
+
+## A folding screen between the bed and the rest of the room.
+func screen(cloth: String) -> void:
+	var by: Vector3 = b.markers.get("OwnerSpot", Vector3(area.get_center().x, y, area.get_center().y))
+	var c := area.get_center()
+	var near := Vector2(by.x, by.z).lerp(c, 0.35)
+	var t = middle(Vector2(1.6, 0.4), near, 0.6)
+	if t != null:
+		tm.push_at(t, 0)
+		Things.folding_screen(tm, cloth)
+		tm.pop()
+
+
 ## A hide laid on the floor, following it.
 func _hide(at: Vector3, yaw: float, mat: String, s: float) -> void:
 	W._market().hide(tm, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, -PI / 2), at + Vector3(0, 0.006, 0)), s, mat, rng)
@@ -452,6 +500,10 @@ func _furnish() -> void:
 
 func _up_anybody() -> void:
 	bed(["rug_red", "rug_blue", "rug_green"][rng.randi() % 3])
+	tea("rug_green", func() -> void:
+		W.tankard(tm, Vector3(-0.2, 0, 0.05), 40, "clay")
+		W.tankard(tm, Vector3(0.2, 0, -0.08), 200, "clay")
+		W.candle(tm, Vector3(0.02, 0, -0.2), 0.16))
 	desk(func() -> void:
 		W.open_book(tm, Vector3(-0.1, 0, 0), 8, 0.9, "book_green")
 		W.candle(tm, Vector3(0.45, 0, -0.1), 0.18))
@@ -459,12 +511,15 @@ func _up_anybody() -> void:
 	chest()
 	pegs(["cloth_blue", "hat"])
 	washstand()
-	rug("rug_green")
 
 
 ## Asleep by eight, up at three: a deep bed, tomorrow's flour where it stays dry.
 func _up_baker() -> void:
-	bed("rug_red", true)
+	bed("rug_red", true, {"curtains": "cloth_cream"})
+	tea("rug_red", func() -> void:      # tomorrow's loaf is judged up here first
+		W.round_loaf(tm, Vector3(-0.05, 0, 0.02), 1.1)
+		W.tankard(tm, Vector3(0.25, 0, 0.1), 60, "clay")
+		W.jar(tm, Vector3(0.05, 0, -0.26), "clay", 0.7))
 	corner(0.95, 0.95, func() -> void:
 		for k in 4:
 			W.sack(tm, Vector3(-0.68 + k * 0.44, 0, 0.36 + 0.26 * (k % 2)), k * 47.0, "sackcloth", 1.0 + 0.1 * (k % 3), k == 1)
@@ -481,7 +536,7 @@ func _up_baker() -> void:
 		picture(0.12, 1.9, func() -> void: W.herb_braid(tm, Vector3(0, 0.25, 0.03), rng, k % 2 == 0))
 	chest()
 	washstand()
-	rug("rug_red")
+
 
 
 ## Open to whoever wants to read: books along every wall, two chairs and a
@@ -532,6 +587,7 @@ func _up_runesmith() -> void:
 		Things.lens(tm, Vector3(0.36, 0, -0.16))
 		W.hammer(tm, Vector3(-0.38, 0.03, 0.1), 40, Vector3(-90, 0, 0), 0.3, 0.04)
 		tm.pop()
+	screen("cloth_purple")
 	corner(0.4, 0.7, func() -> void: W.crystal_cluster(tm, Vector3(0, 0, 0.38), rng, 1.3))
 	corner(0.35, 0.55, func() -> void: W.book_stack(tm, Vector3(0, 0, 0.28), rng, 7))
 	wardrobe()
@@ -593,6 +649,19 @@ func _up_tavern() -> void:
 		W.candle(tm, Vector3(0.7, 0, 0.0), 0.2)
 		tm.pop()
 		F.candle_ring(tm, t + Vector3(0, high - 1.0, 0), 0.5)
+	var u = middle(Vector2(1.7, 1.7), Vector2(px - 2.0, area.end.y - 1.6), 0.6)
+	if u != null:      # and a smaller one, for cards nobody should see
+		F.table(tm, u, 0, Vector2(0.95, 0.95), true)
+		for k in 3:
+			F.stool(tm, u + Vector3(cos(k * 2.1), 0, sin(k * 2.1)) * 0.74)
+		W.tankard(tm, u + Vector3(0.2, 0.79, 0.1), 30)
+		W.coins(tm, u + Vector3(-0.15, 0.79, 0.12), rng, 3)
+		W.candle(tm, u + Vector3(0, 0.79, -0.2), 0.14)
+	var cut = middle(Vector2(1.6, 0.4), Vector2(px - 3.2, area.end.y - 2.2), 0.55)
+	if cut != null:
+		tm.push_at(cut, 0)
+		Things.folding_screen(tm, "cloth_wine")
+		tm.pop()
 	corner(0.55, 0.75, func() -> void: F.barrel(tm, Vector3(0, 0, 0.42)))
 	shelf("jars", 1.4)
 	for k in 2:
@@ -693,6 +762,9 @@ func _up_lamplighter() -> void:
 
 func _up_woodcutter() -> void:
 	bed("rug_green", true)
+	centre(Vector2(1.5, 0.8), "", func() -> void:      # the big one, for his sister's girl
+		_hide(Vector3(0, 0.02, 0.1), 24, "fur_dark", 1.7)
+		Things.toy_horse(tm, Vector3.ZERO, 14, 4.2))
 	corner(0.75, 0.6, func() -> void: Things.log_stack(tm, 1.3))
 	desk(func() -> void:      # toys, for the children on the street
 		for k in 3:
@@ -706,12 +778,14 @@ func _up_woodcutter() -> void:
 	chest()
 	pegs(["cloth_moss", "hat"])
 	washstand()
-	var c := area.get_center()
-	_hide(Vector3(c.x, y + 0.01, area.end.y - 1.8), 24, "fur_dark", 1.6)
 
 
 func _up_beekeeper() -> void:
 	bed("rug_red")
+	centre(Vector2(1.5, 1.0), "rug_red", func() -> void:      # a new hive, half its straw still in the basket
+		Char._skep(tm, Vector3(0.1, 0, 0), 1.25)
+		F.stool(tm, Vector3(-0.6, 0, 0.2))
+		W.basket(tm, Vector3(0.62, 0, 0.3), "wool", rng, 1.1))
 	shelf("jars", 1.6)
 	desk(func() -> void:      # wax from the last comb
 		for k in 5:
@@ -726,12 +800,16 @@ func _up_beekeeper() -> void:
 	wardrobe()
 	pegs(["cloth_cream", "hat"])
 	chest()
-	rug("rug_red")
 
 
 ## The best ones are not for sale. She sleeps beside them.
 func _up_potter() -> void:
 	bed("rug_green", false, {"sides": ["left", "right", "front"]})
+	centre(Vector2(1.5, 1.1), "rug_green", func() -> void:      # the one she has been painting since spring
+		F.table(tm, Vector3.ZERO, 0, Vector2(0.8, 0.8), true)
+		tm.pot("amphora", Vector3(0, 0.79, 0), 52, 0.9, {"moss": 0.0, "collide": false}, 0.4)
+		F.stool(tm, Vector3(-0.62, 0, 0.3))
+		W.jar(tm, Vector3(0.62, 0, 0.32), "paint_blue", 0.9, false))
 	for k in 2:
 		_in(wall(0.78, 0.5, {"high": true}), func() -> void: Things.pot_shelf(tm, 1.5, rng.randi()))
 	corner(0.7, 0.8, func() -> void:
@@ -744,11 +822,15 @@ func _up_potter() -> void:
 	wardrobe()
 	chest()
 	pegs(["cloth_rust"])
-	rug("rug_green")
+
 
 
 func _up_quilter() -> void:
 	bed("rug_red", true)
+	centre(Vector2(1.95, 1.25), "rug_blue", func() -> void:
+		Things.quilt_frame(tm, func() -> void: Char._quilt(tm, Vector3.ZERO, 1.78, 1.1, rng))
+		W.scissors(tm, Vector3(0.55, 0.87, 0.3), 120)
+		F.stool(tm, Vector3(-0.3, 0, 0.88)))
 	corner(0.6, 0.95, func() -> void:
 		W.spinning_wheel(tm, Vector3(-0.1, 0, 0.5), 20)
 		W.basket(tm, Vector3(0.45, 0, 0.3), "yarn", rng, 1.1), {"walk": 0.8})
@@ -761,7 +843,7 @@ func _up_quilter() -> void:
 	chest()
 	corner(0.32, 0.55, func() -> void: W.basket(tm, Vector3(0, 0, 0.3), "wool", rng, 1.3))
 	wardrobe()
-	rug("rug_blue")
+
 
 
 ## Awake when everybody sleeps: a telescope at the window, the sky on the walls.
@@ -784,7 +866,10 @@ func _up_stargazer() -> void:
 
 
 func _up_birds() -> void:
-	bed("rug_green", false, {"sides": ["left", "right", "front"]})
+	bed("rug_green", false, {"sides": ["left", "right", "front"], "curtains": "cloth_moss"})
+	tea("rug_green", func() -> void:      # breakfast is shared
+		W.basket(tm, Vector3(-0.12, 0, 0), "eggs", rng, 0.8)
+		Char._dove(tm, Vector3(0.24, 0, 0.1), 130, 0.85))
 	for k in 3:      # the ones that cannot fly yet, or any more
 		var at := Vector3(lerpf(area.position.x + 1.4, area.end.x - 1.4, k * 0.5), y + high, area.end.y - 0.75 - 0.3 * (k % 2))
 		if _in_tower(Rect2(at.x - 0.3, at.z - 0.3, 0.6, 0.6)):
@@ -804,11 +889,17 @@ func _up_birds() -> void:
 	wardrobe()
 	chest()
 	pegs(["cloth_oat", "hat"])
-	rug("rug_green")
+
 
 
 func _up_cider() -> void:
 	bed("rug_green", true)
+	centre(Vector2(1.6, 1.4), "rug_green", func() -> void:      # a cask for a table
+		F.barrel(tm, Vector3.ZERO)
+		for k in 3:
+			var d := Vector3(cos(k * 2.1 + 0.4), 0, sin(k * 2.1 + 0.4))
+			F.stool(tm, d * 0.72)
+			W.tankard(tm, d * 0.2 + Vector3(0, 1.0, 0), k * 90.0))
 	corner(1.0, 0.8, func() -> void:
 		for k in 3:
 			W.basket(tm, Vector3(-0.62 + k * 0.62, 0, 0.4), "apples", rng, 1.35))
@@ -824,12 +915,23 @@ func _up_cider() -> void:
 	chest()
 	pegs(["cloth_orange", "hat"])
 	washstand()
-	rug("rug_green")
+
 
 
 ## Been everywhere, kept something from each of them.
 func _up_adventurer() -> void:
-	bed("rug_red", true, {"sides": ["left", "right", "front"]})
+	bed("rug_red", true, {"sides": ["left", "right", "front"], "curtains": "cloth_rust"})
+	centre(Vector2(1.9, 1.3), "", func() -> void:      # where next
+		_hide(Vector3(0, 0.02, 0.2), 70, "fur", 2.1)
+		F.table(tm, Vector3.ZERO, 0, Vector2(1.5, 0.9))
+		F.chair(tm, Vector3(-0.2, 0, 0.78), 172)
+		tm.push(Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(-0.05, 0.796, 0)))
+		W.wall_sheet(tm, Vector3.ZERO, 0, Vector2(1.0, 0.7), "parchment", true, rng)
+		tm.pop()
+		W.dividers(tm, Vector3(0.2, 0.81, 0.1), 40)
+		W.candle(tm, Vector3(0.62, 0.79, -0.28), 0.18)
+		W.coins(tm, Vector3(-0.62, 0.79, 0.26), rng, 3))
+	screen("cloth_slate")
 	chest(true)
 	for k in 5:
 		picture([0.5, 0.45, 0.42, 0.5, 0.4][k], 1.85, _keepsake.bind(k))
@@ -845,7 +947,6 @@ func _up_adventurer() -> void:
 		W.rope_coil(tm, Vector3(0.1, 0, 0.5), 0.17))
 	corner(0.45, 0.9, func() -> void: Trade.armour_stand(tm, Vector3(0, 0, 0.5), 8, 3, "cloth_crimson"), {"walk": 0.6})
 	wardrobe()
-	_hide(Vector3(area.get_center().x, y, 1.2), 70, "fur", 1.7)
 
 
 func _keepsake(k: int) -> void:
@@ -884,7 +985,7 @@ func _up_musician() -> void:
 
 ## The beds up here are for the cats. One of them is lent to her.
 func _up_cats() -> void:
-	bed("rug_red", true)
+	bed("rug_red", true, {"curtains": "cloth_rose"})
 	var coats := ["fur_dark", "cloth_orange", "fur_pale", "coal", "fur"]
 	var home: Vector3 = b.markers.get("OwnerBed", Vector3(0, y, 0))
 	Char._cat(tm, home + Vector3(0.25, 0.56, 0.3), 40, coats[1], false, 1.1)
@@ -988,11 +1089,39 @@ func _inn_top() -> void:
 		F.rug(tm, Vector3(area.get_center().x, y, area.get_center().y), Vector2(1.7, 1.4), ["rug_red", "rug_blue", "rug_green"][i], 3)
 		lamp(Vector3(area.get_center().x, y + high - 0.5, area.get_center().y), 0.9, 4.5)
 	area = whole
+	inn_landing(b, tm, y, wall_z - 0.09, ix0, room_w, ["Ilsabet", "Room 4", "Room 5"], 1, rng)
 	lamp(Vector3(up.x0 + up.run + 1.0, y + high - 0.5, up.z + 0.6), 0.8, 6.0)
 	# a bench where the corridor is widest, a lamp over the stair
 	tm.push_at(Vector3(whole.position.x + 0.3, y, up.z + 1.0), 90)
 	F.bench(tm, Vector3.ZERO, 0, 1.2)
 	tm.pop()
+
+
+## What one sees at the head of the inn's stairs: a runner, names on the doors,
+## and signs that the rooms are lived in. z: the face of the wall with the doors in it.
+static func inn_landing(b_, t: TownMesh, y0: float, z: float, x0: float, room_w: float, names: Array, story: int, r: RandomNumberGenerator) -> void:
+	for k in 2:
+		F.rug(t, Vector3(x0 + room_w * (0.78 + k * 1.45), y0, z - 0.72), Vector2(room_w * 1.3, 0.85), ["rug_blue", "rug_red"][story], 0.0)
+	for i in 3:
+		var door := x0 + i * room_w + 1.4
+		if names[i] != "":
+			b_.labels.append([Vector3(door, y0 + 2.62, z - 0.03), 180.0, names[i], "plaque"])
+		# a lantern on a bracket by each door
+		var at := Vector3(door + 0.86, y0 + 1.95, z)
+		t.tube([at, at + Vector3(0, 0.05, -0.12), at + Vector3(0, 0.0, -0.22)], [0.014, 0.012, 0.008], "iron", 5)
+		F.lantern(t, at + Vector3(0, -0.06, -0.22), "lantern", 0.6)
+		t.push(Transform3D(Basis(Vector3.UP, PI), Vector3(door + room_w * 0.5 + 0.12, y0, z)))
+		match i + story * 3:
+			0:
+				W.cloak_on_peg(t, Vector3(-0.28, 1.75, 0.02), 0, "cloth_slate")
+				W.cloak_on_peg(t, Vector3(0.28, 1.75, 0.02), 0, "cloth_wine")
+			1: W.wall_sheet(t, Vector3(0, 1.6, 0.012), 0, Vector2(1.1, 0.75), "parchment", true, r)
+			2: W.antlers(t, Vector3(0, 1.8, 0.02), 0)
+			3: W.wall_sheet(t, Vector3(0, 1.6, 0.012), 0, Vector2(0.8, 0.6), "parchment", true, r)
+			4: W.round_shield(t, Vector3(0, 1.65, 0.05), 0, "boards_green", 0.36)
+		t.pop()
+	W.boots(t, Vector3(x0 + room_w + 0.62, y0, z - 0.2), 184)      # outside somebody's door, to be cleaned
+	W.tankard(t, Vector3(x0 + room_w * 2.0 + 0.6, y0 + 0.0, z - 0.17), 30)
 
 
 # ---------------------------------------------------------------- downstairs, in homes that sleep upstairs

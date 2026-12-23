@@ -338,3 +338,52 @@ static func mill_gears(tm: TownMesh, p: Vector3) -> void:
 	for k in 10:
 		var d := Vector3(0.24, 0, 0).rotated(Vector3.UP, TAU * k / 10.0)
 		tm.tube([p + d - Vector3(0, 0.7, 0), p + d - Vector3(0, 0.42, 0)], [0.022, 0.022], "wood_dark", 6)
+
+
+## Three panels of stretched cloth, standing in a zigzag. 1.5 m wide.
+static func folding_screen(tm: TownMesh, cloth: String) -> void:
+	for k in 3:
+		tm.push(Transform3D(Basis(Vector3.UP, 0.42 * (1.0 if k % 2 else -1.0)), Vector3((k - 1) * 0.5, 0, 0)))
+		for sx: float in [-0.255, 0.255]:
+			J.beam(tm, Vector3(sx, 0, 0), Vector3(sx, 1.62, 0), 0.036, 0.036, "wood_dark", 11 + k, {"up": Vector3.BACK, "arris": 0.006})
+		for h: float in [0.14, 1.02, 1.56]:
+			J.beam(tm, Vector3(-0.25, h, 0), Vector3(0.25, h, 0), 0.028, 0.05, "wood_dark", 17 + k, {"arris": 0.005})
+		for sz: float in [1.0, -1.0]:
+			J.sheet(tm, 6, 8, cloth, Vector3(0, 0, sz), Vector2(0.48, 1.42), func(u: float, v: float) -> Vector3:
+				return Vector3((u - 0.5) * 0.48, 1.55 - v * 1.4, sz * (0.006 + 0.012 * sin(u * PI) * sin(v * PI))))
+		tm.add_shape(TownMesh.box_shape(Vector3(0.54, 1.6, 0.1)), Transform3D(Basis(), Vector3(0, 0.8, 0)), "wood")
+		tm.pop()
+
+
+## Posts, rails and drawn-back curtains round a bed `w` wide whose head is at z 0. Stands in the bed's wall frame.
+static func bed_curtains(tm: TownMesh, w: float, cloth: String) -> void:
+	var hw := w * 0.5 + 0.1
+	var foot := 2.24
+	for sx: float in [-1.0, 1.0]:
+		for z: float in [0.05, foot]:
+			J.beam(tm, Vector3(sx * hw, 0, z), Vector3(sx * hw, 2.08, z), 0.07, 0.07, "wood_dark", 21 + int(sx + z), {"up": Vector3.BACK, "arris": 0.012})
+		J.beam(tm, Vector3(sx * hw, 2.06, 0.02), Vector3(sx * hw, 2.06, foot + 0.03), 0.06, 0.09, "wood_dark", 31 + int(sx), {"arris": 0.01})
+		# gathered at the head and at the foot, the middle left open
+		for part: Vector2 in [Vector2(0.1, 0.62), Vector2(foot - 0.36, foot - 0.04)]:
+			for face: float in [1.0, -1.0]:
+				J.sheet(tm, 22, 7, cloth, Vector3(face, 0, 0), Vector2(1.0, 1.75), func(u: float, v: float) -> Vector3:
+					var pull := 1.0 - 0.32 * sin(clampf(v / 0.72, 0.0, 1.0) * PI * 0.5)
+					var from := part.x if part.x < 1.0 else part.y
+					return Vector3(sx * (hw - 0.01) + 0.035 * sin(u * TAU * 4.0) * (0.5 + 0.5 * v) + face * 0.004, 2.02 - v * 1.72, lerpf(from, lerpf(part.x, part.y, u), pull)))
+	J.beam(tm, Vector3(-hw, 2.06, foot), Vector3(hw, 2.06, foot), 0.06, 0.09, "wood_dark", 41, {"arris": 0.01})
+	J.sheet(tm, 20, 3, cloth, Vector3.BACK, Vector2(w, 0.25), func(u: float, v: float) -> Vector3:
+		return Vector3((u - 0.5) * hw * 2.0, 2.02 - v * (0.2 + 0.05 * absf(sin(u * PI * 5.0))), foot + 0.036 + 0.008 * sin(u * 40.0)))
+
+
+## A quilt stretched to be sewn, on two trestles. 1.9 by 1.2.
+static func quilt_frame(tm: TownMesh, quilt: Callable) -> void:
+	for sx: float in [-0.86, 0.86]:
+		for sz: float in [-1.0, 1.0]:
+			J.beam(tm, Vector3(sx, 0, sz * 0.42), Vector3(sx, 0.79, sz * 0.16), 0.05, 0.05, "wood", 5 + int(sx + sz * 2.0), {"up": Vector3.RIGHT, "arris": 0.008})
+		J.beam(tm, Vector3(sx, 0.79, -0.6), Vector3(sx, 0.79, 0.6), 0.05, 0.05, "wood", 9 + int(sx), {"arris": 0.008})
+	for sz: float in [-0.56, 0.56]:
+		J.beam(tm, Vector3(-0.95, 0.835, sz), Vector3(0.95, 0.835, sz), 0.045, 0.045, "wood_dark", 13 + int(sz * 2.0), {"arris": 0.008})
+	tm.push(Transform3D(Basis(Vector3.RIGHT, -PI / 2), Vector3(0, 0.848, -0.56)))
+	quilt.call()
+	tm.pop()
+	tm.add_shape(TownMesh.box_shape(Vector3(1.9, 0.8, 1.15)), Transform3D(Basis(), Vector3(0, 0.44, 0)), "wood")
