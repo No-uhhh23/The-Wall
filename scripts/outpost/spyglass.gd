@@ -346,7 +346,7 @@ func _open_layer() -> void:
 	_layer.add_child(_lens)
 	_caption = _label(30, -92.0)
 	_hint = _label(18, -44.0)
-	_hint.text = "Mouse  look around      Wheel or W / S  zoom      E  step away"
+	Controls.say(_hint, "{look}  look around      Wheel or {move_forward} / {move_back}  zoom      {interact}  step away")
 	_hint.modulate = Color(0.85, 0.8, 0.7, 0.75)
 	_shade = ColorRect.new()
 	_shade.color = Color(0, 0, 0, 0)

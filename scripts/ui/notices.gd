@@ -1,0 +1,321 @@
+class_name Notices
+extends CanvasLayer
+## Everything the game says in passing, in one place and one style: low in the
+## middle of the screen, three rows that never cover each other.
+##
+##   tell(text)         short notices ("You made it home."). One at a time, in turn.
+##   quick(text)        answers to a key press ("Not enough mana."). Shown at once or
+##                      not at all: late, they would only confuse.
+##   say(who, text)     story lines. In turn, none is ever dropped.
+##   shout(who, text)   what people around you call out. Waits for the story, and is
+##                      forgotten if that takes too long.
+##   ask(from, ...)     "E  Sit with Tam". One at a time, the most important one.
+##
+## Notices wait while a menu, a shop or the loading screen would hide them, and
+## move up out of the way of the dialogue box. Essentials owns the one instance.
+
+const Pace := preload("res://scripts/ui/loading/load_pace.gd")
+const LOW := -128.0              # above the ability slots
+const OVER_TALK := -300.0        # above the dialogue box
+const TEXT_SIZE := 18
+const WIDEST := 460.0           # then it wraps
+const FADE_IN := 0.2
+const FADE_OUT := 0.45
+const QUICK_LIFE := 1.6          # a quick answer older than this is not shown any more
+const SHOUT_LIFE := 5.0
+const LONGEST_QUEUE := 8
+
+static var _it: Notices
+static var told: Array[String] = []      # tests: the last things shown, newest last
+
+var _notice := {}                # {text, title, for, quick, until, sound}
+var _notices: Array[Dictionary] = []
+var _notice_t := 0.0             # how long it has been up
+var _line := {}                  # {who, text, for, shout, until}
+var _lines: Array[Dictionary] = []
+var _line_t := 0.0
+var _asks := {}                  # instance id -> [rank, key, words]
+var _scene: Node
+
+var _rows: VBoxContainer
+var _card: PanelContainer
+var _plate: StyleBoxFlat
+var _title: Label
+var _text: Label
+var _speech: RichTextLabel
+var _prompt: HBoxContainer
+var _prompt_key: Label
+var _prompt_words: Label
+
+
+# --- What the rest of the game calls ------------------------------------------------
+
+## `seconds` 0: as long as it takes to read. `title` goes over it in small gold letters.
+static func tell(text: String, seconds := 0.0, title := "", sound := &"") -> void:
+	if _it and text != "":
+		_it._add_notice({"text": text, "title": title, "for": seconds if seconds > 0.0 else _reading(text), "quick": false, "sound": sound})
+
+
+static func quick(text: String) -> void:
+	if _it and text != "":
+		_it._add_notice({"text": text, "title": "", "for": minf(_reading(text), 2.6), "quick": true, "until": _now() + QUICK_LIFE, "sound": &""})
+
+
+static func say(who: String, text: String, seconds := 0.0) -> void:
+	if _it and text != "":
+		_it._lines.append({"who": who, "text": text, "for": seconds if seconds > 0.0 else 1.0 + _reading(text), "shout": false})
+
+
+static func shout(who: String, text: String, seconds := 3.2) -> void:
+	if _it == null or text == "":
+		return
+	# Of everything people call out while they wait for a turn, only the newest counts.
+	_it._lines = _it._lines.filter(func(l: Dictionary) -> bool: return not l.shout)
+	_it._lines.append({"who": who, "text": text, "for": seconds, "shout": true, "until": _now() + SHOUT_LIFE})
+
+
+## Offers a key press for as long as it is asked for; empty words take it back.
+## `action` "" when the words name their own keys. The highest rank is the one shown.
+static func ask(from: Object, action: String, words: String, rank := 1) -> void:
+	if _it == null:
+		return
+	if words == "":
+		_it._asks.erase(from.get_instance_id())
+	else:
+		_it._asks[from.get_instance_id()] = [rank, action, words]
+
+
+static func asking() -> String:
+	return _it._best_ask()[2] if _it and not _it._best_ask().is_empty() else ""
+
+
+## Something is being told or said, or waits for its turn.
+static func busy() -> bool:
+	return _it != null and not (_it._notice.is_empty() and _it._notices.is_empty() and _it._line.is_empty() and _it._lines.is_empty())
+
+
+static func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+static func _reading(text: String) -> float:
+	return clampf(1.8 + text.length() * 0.045, 2.6, 7.0)
+
+
+# --- Taking turns -------------------------------------------------------------------
+
+func _add_notice(n: Dictionary) -> void:
+	if n.text == _notice.get("text", ""):
+		_notice_t = minf(_notice_t, FADE_IN)        # said again: stays a little longer
+		return
+	for q in _notices:
+		if q.text == n.text:
+			return
+	if n.quick:
+		_notices = _notices.filter(func(q: Dictionary) -> bool: return not q.quick)
+		_notices.push_front(n)
+	else:
+		_notices.append(n)
+		if _notices.size() > LONGEST_QUEUE:
+			_notices.pop_front()
+
+
+func _process(delta: float) -> void:
+	if get_tree().current_scene != _scene:
+		_scene = get_tree().current_scene
+		if _scene:
+			_scene.tree_exiting.connect(_leave)
+	var hidden := _covered()
+	_rows.visible = not hidden
+	if hidden:
+		return
+	_rows.offset_bottom = OVER_TALK if DialogueBox.speaking > 0 else LOW
+	_tick_notice(delta)
+	_tick_line(delta)
+	_show_ask()
+
+
+## Words and offers belong to the place you left; news may still be news.
+func _leave() -> void:
+	_scene = null
+	_lines.clear()
+	_line = {}
+	_asks.clear()
+
+
+## A menu, a shop or the loading screen is in front.
+func _covered() -> bool:
+	if Pace.screen or _scene == null:
+		return true
+	for n in get_tree().get_nodes_in_group("modal_ui") + get_tree().get_nodes_in_group("game_menu"):
+		if n.get("is_open"):
+			return true
+	return false
+
+
+func _tick_notice(delta: float) -> void:
+	if not _notice.is_empty():
+		_notice_t += delta
+		var stay: float = _notice["for"]
+		if not _notices.is_empty():         # others wait: only as long as it takes to read fast
+			stay = 0.0 if _notice.quick and _notices[0].quick else minf(stay, 1.0 + _notice.text.length() * 0.028)
+		_card.modulate.a = _alpha(_notice_t, stay)
+		if _notice_t < stay + FADE_OUT:
+			return
+		_notice = {}
+	while not _notices.is_empty():
+		var n: Dictionary = _notices.pop_front()
+		if n.has("until") and _now() > n.until:
+			continue
+		_notice = n
+		_notice_t = 0.0
+		_title.text = String(n.title).to_upper()
+		_title.visible = n.title != ""
+		_text.text = n.text
+		var wide := _text.get_theme_font("font").get_string_size(n.text, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x > WIDEST
+		_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wide else TextServer.AUTOWRAP_OFF
+		_text.custom_minimum_size.x = WIDEST if wide else 0.0
+		_plate.bg_color.a = 0.85 if EssentialsSettings.get_value("text_contrast") else 0.45
+		_remember(n.text)
+		if n.sound != &"":
+			UiSfx.play(n.sound, 0.8)
+		return
+	_card.modulate.a = 0.0
+
+
+func _tick_line(delta: float) -> void:
+	if not _line.is_empty():
+		_line_t += delta
+		var stay: float = _line["for"]
+		if _line.shout and not _lines.is_empty():
+			stay = minf(stay, 1.2)
+		_speech.modulate.a = _alpha(_line_t, stay)
+		if _line_t < stay + FADE_OUT:
+			return
+		_line = {}
+	while not _lines.is_empty():
+		var l: Dictionary = _lines.pop_front()
+		if l.has("until") and _now() > l.until:
+			continue
+		_line = l
+		_line_t = 0.0
+		var words := String(l.text).replace("[", "(")
+		_speech.text = "[center]%s[/center]" % (words if l.who == "" else "[color=#e3b566]%s[/color]   %s" % [String(l.who).replace("[", ""), words])
+		_remember(l.text)
+		return
+	_speech.modulate.a = 0.0
+
+
+static func _alpha(t: float, stay: float) -> float:
+	return clampf(t / FADE_IN, 0.0, 1.0) if t < stay else clampf(1.0 - (t - stay) / FADE_OUT, 0.0, 1.0)
+
+
+static func _remember(text: String) -> void:
+	told.append(text)
+	if told.size() > 40:
+		told.pop_front()
+
+
+func _best_ask() -> Array:
+	var best := []
+	for id: int in _asks.keys():
+		if not is_instance_id_valid(id):
+			_asks.erase(id)
+		elif best.is_empty() or _asks[id][0] > best[0]:
+			best = _asks[id]
+	return best
+
+
+func _show_ask() -> void:
+	var a := _best_ask()
+	_prompt.modulate.a = 0.0 if a.is_empty() else 1.0      # keeps its room, so nothing above it jumps
+	if a.is_empty():
+		return
+	var k := Controls.key(a[1]) if a[1] != "" else ""
+	if _prompt_words.text != a[2]:
+		_prompt_words.text = a[2]
+	if _prompt_key.text != k:
+		_prompt_key.text = k
+		_prompt_key.visible = k != ""
+
+
+# --- The three rows -----------------------------------------------------------------
+
+func _ready() -> void:
+	_it = self
+	layer = 15
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_rows = VBoxContainer.new()
+	_rows.theme = UiTheme.get_theme()
+	_rows.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_rows.offset_left = 60.0
+	_rows.offset_right = -60.0
+	_rows.offset_bottom = LOW
+	_rows.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_rows.add_theme_constant_override("separation", 8)
+	_rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_rows)
+
+	_card = PanelContainer.new()
+	_card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_plate = StyleBoxFlat.new()
+	_plate.bg_color = Color(0.05, 0.045, 0.06, 0.45)
+	_plate.set_corner_radius_all(6)
+	_plate.content_margin_left = 16
+	_plate.content_margin_right = 16
+	_plate.content_margin_top = 5
+	_plate.content_margin_bottom = 6
+	_card.add_theme_stylebox_override("panel", _plate)
+	_card.modulate.a = 0.0
+	_rows.add_child(_card)
+	var col := UiTheme.vbox(0)
+	_card.add_child(col)
+	_title = _words(12, UiTheme.C.gold)
+	_title.add_theme_font_override("font", UiTheme.font("heading"))
+	col.add_child(_title)
+	_text = _words(TEXT_SIZE, UiTheme.C.ivory)
+	col.add_child(_text)
+
+	_speech = RichTextLabel.new()
+	_speech.bbcode_enabled = true
+	_speech.fit_content = true
+	_speech.scroll_active = false
+	_speech.custom_minimum_size = Vector2(720, 56)
+	_speech.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_speech.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_speech.add_theme_font_size_override("normal_font_size", 20)
+	_speech.add_theme_color_override("default_color", Color(1.0, 0.96, 0.86))
+	_speech.add_theme_color_override("font_outline_color", Color(0.08, 0.05, 0.04, 0.9))
+	_speech.add_theme_constant_override("outline_size", 6)
+	_speech.modulate.a = 0.0
+	_rows.add_child(_speech)
+
+	_prompt = UiTheme.hbox(9)
+	_prompt.alignment = BoxContainer.ALIGNMENT_CENTER
+	_prompt.custom_minimum_size.y = 32.0
+	_prompt.modulate.a = 0.0
+	_rows.add_child(_prompt)
+	_prompt_key = UiTheme.label("E", "KeyCap")
+	_prompt_key.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_prompt_key.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_prompt.add_child(_prompt_key)
+	_prompt_words = _words(20, Color(1, 0.93, 0.78))
+	_prompt.add_child(_prompt_words)
+	for c: Control in _rows.find_children("*", "Control", true, false):
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _words(size: int, color: Color) -> Label:
+	var l := UiTheme.label("")
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.05, 0.04, 0.05, 0.85))
+	l.add_theme_constant_override("outline_size", 6)
+	return l
+
+
+func _exit_tree() -> void:
+	if _it == self:
+		_it = null

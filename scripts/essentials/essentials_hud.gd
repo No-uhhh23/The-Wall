@@ -105,7 +105,9 @@ func _ready() -> void:
 	_tip.anchor_bottom = 0.5
 	_tip.offset_left = 28
 	_tip.offset_right = 28 + 380
-	_tip.offset_top = -40
+	_tip.offset_top = 0
+	_tip.offset_bottom = 0         # and up from there: under it is where Notices speaks
+	_tip.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_tip.custom_minimum_size.x = 380
 	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tip.modulate.a = 0.0
@@ -403,6 +405,9 @@ func _next_tip() -> void:
 		_tip_busy = false
 		return
 	_tip_busy = true
+	if Notices.busy():        # one thing to read at a time
+		get_tree().create_timer(0.8).timeout.connect(_next_tip)
+		return
 	var t: Array = _tip_queue.pop_front()
 	_tip_title.text = t[0].to_upper()
 	_tip_body.text = t[1]

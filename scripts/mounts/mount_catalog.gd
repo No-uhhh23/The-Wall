@@ -54,7 +54,7 @@ const MOUNTS := [
 		"walk": 10.0, "gallop": 30.0, "jump": 8.0, "ability": "",
 		"look": {"id": "starfire", "kind": "kirin", "model": "res://models/mounts/starfire.res", "size": 1.05, "mane_glow": 0.22}},
 	{"id": "griffin", "name": "Skyreaver Griffin", "price": 6000, "tag": "Flies",
-		"blurb": "Eagle before, lion behind, and wings that blot out the sun. Space to climb, Ctrl to dive, steer with the camera.",
+		"blurb": "Eagle before, lion behind, and wings that blot out the sun. Jump to climb, dodge to dive, steer with the camera.",
 		"walk": 8.5, "gallop": 18.0, "jump": 7.0, "ability": "fly", "fly": {"speed": 16.0, "boost": 30.0, "climb": 9.0},
 		"look": {"id": "griffin", "kind": "griffin", "model": "res://models/mounts/griffin.res", "size": 1.1, "scaled": 0.0, "sheen": 0.1,
 			"colors": {"coat": Color(0.74, 0.56, 0.32), "belly": Color(0.86, 0.72, 0.5), "legs": Color(0.93, 0.7, 0.22), "hoof": Color(0.98, 0.76, 0.2), "muzzle": Color(0.95, 0.94, 0.9),
@@ -69,7 +69,7 @@ const MOUNTS := [
 				"saddle": Color(0.25, 0.14, 0.08), "cloth": Color(0.6, 0.15, 0.06)}}},
 	# Never sold (hidden): it follows you home at the end of Nevertide's story.
 	{"id": "tideray", "name": "Tide Ray", "price": 5200, "tag": "Flies: swims through dry air", "hidden": true,
-		"blurb": "It remembers a sea that isn't there any more, and swims in it. Space to climb, Ctrl to dive. It likes to show you things.",
+		"blurb": "It remembers a sea that isn't there any more, and swims in it. Jump to climb, dodge to dive. It likes to show you things.",
 		"walk": 8.0, "gallop": 17.0, "jump": 6.5, "ability": "fly", "fly": {"speed": 15.0, "boost": 28.0, "climb": 8.0},
 		"look": {"id": "tideray", "kind": "ray", "model": "res://models/quest/tideray.res", "size": 1.0}},
 	# The hidden four (HiddenMounts): find one asleep in the land beyond, beat it, and

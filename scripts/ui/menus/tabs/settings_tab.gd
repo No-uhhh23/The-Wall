@@ -48,11 +48,12 @@ func _ready() -> void:
 	grid.columns = 4   # two pairs a row: in one column Quit fell off the screen
 	grid.add_theme_constant_override("h_separation", 10)
 	grid.add_theme_constant_override("v_separation", 5)
-	for k in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Mouse", "Look"],
-			["Tab  /  I", "Inventory"], ["J", "Quests"], ["K", "Skills"], ["M", "Map"], ["L", "Creatures"],
-			["U", "Chronicle"], ["O", "Friends"], ["Q  /  E", "Switch tab"], ["1 - 8", "Jump to page"],
-			["Esc", "This menu"]]:
-		var cap := UiTheme.label(k[0], "KeyCap")
+	for k in [["{move}", "Move"], ["{sprint}", "Sprint"], ["{jump}", "Jump"], ["{look}", "Look"],
+			["{menu_inventory}", "Inventory"], ["{menu_quests}", "Quests"], ["{menu_skills}", "Skills"], ["{menu_map}", "Map"], ["{menu_creatures}", "Creatures"],
+			["{menu_chronicle}", "Chronicle"], ["{menu_friends}", "Friends"], ["{pages}", "Switch tab"], ["1 - 8", "Jump to page"],
+			["{menu}", "This menu"]]:
+		var cap := UiTheme.label("", "KeyCap")
+		Controls.say(cap, k[0])
 		cap.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		grid.add_child(cap)
 		grid.add_child(UiTheme.label(k[1], "Caption"))

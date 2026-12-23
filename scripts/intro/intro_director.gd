@@ -79,9 +79,9 @@ func _start_climb(arrive: Vector3) -> void:
 	await get_tree().create_timer(0.4).timeout
 	hosts.fade_to(0.0, 2.5)
 	await hosts.show_center(L.PROLOGUE_TITLE, 1.6, 54)
-	await hosts.toast(L.CLIMB_HINT)
+	await hosts.toast(Controls.fill(L.CLIMB_HINT))
 	if _stage == "climb":
-		hosts.toast(L.CLIMB_HINT_JUMP)
+		hosts.toast(Controls.fill(L.CLIMB_HINT_JUMP))
 
 
 func _start_at_top(arrive: Vector3) -> void:
@@ -317,7 +317,7 @@ func _inn() -> void:
 		hosts.set_waypoint(p, "Room 1" if m != "FirstNightBed" else "Your bed")
 		while _dist_xz_y(player.global_position, p) > (2.6 if m == "FirstNightBed" else 1.8):
 			await get_tree().physics_frame
-	hosts._prompt.visible = false
+	Notices.ask(hosts, "", "")
 	hosts.set_waypoint(null)
 	await _sleep()
 

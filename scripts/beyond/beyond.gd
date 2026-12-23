@@ -21,7 +21,6 @@ const Pace := preload("res://scripts/ui/loading/load_pace.gd")
 @onready var loading: Control = $HUD/Loading
 @onready var region_label: Label = $HUD/RegionLabel
 @onready var compass_label: Label = $HUD/CompassLabel
-@onready var message_label: Label = $HUD/MessageLabel
 
 var gen := BeyondWorldGen.new()
 var trails: Node3D = preload("res://scripts/beyond/beyond_trails.gd").new()   # rough trails between places
@@ -401,10 +400,7 @@ func _update_compass() -> void:
 
 
 func _flash(text: String) -> void:
-	message_label.text = text
-	await get_tree().create_timer(3.0).timeout
-	if is_instance_valid(message_label) and message_label.text == text:
-		message_label.text = ""
+	Notices.tell(text)
 
 
 func _setup_input() -> void:

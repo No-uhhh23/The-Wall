@@ -264,7 +264,7 @@ func _open_chest() -> void:
 	bag.global_position = _chest.global_transform * Vector3(0, 0.0, 1.0)
 	bag.title = "Cache: " + String(def.name).trim_prefix("The ")
 	Combat.events.loot_dropped.emit(bag)
-	_secrets().notice("You open the cache. Take what you can carry (E).")
+	_secrets().notice("You open the cache. Take what you can carry (%s)." % Controls.key("loot_pickup"))
 	_secrets().save_soon()
 	if first and def.has("guards"):
 		get_tree().create_timer(1.2).timeout.connect(_release_guards)

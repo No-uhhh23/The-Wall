@@ -29,14 +29,11 @@ var places: Array = []            # SecretPlace nodes in the current scene
 var stashes: HiddenStashes        # hidden chests in the land beyond (scripts/secrets/hidden_stashes.gd)
 
 var _layer: CanvasLayer
-var _prompt: Label
 var _status: Label
-var _notice: Label
 var _banner: Control
 var _banner_title: Label
 var _banner_name: Label
 var _banner_lore: Label
-var _notice_tw: Tween
 var _spot: SecretSpot
 var _spots_cache := {}            # gen instance id -> {id: [Vector3 pos, yaw]}
 
@@ -586,8 +583,7 @@ func _process(_delta: float) -> void:
 					best_d = d
 					_spot = sp
 					text = t
-	_prompt.text = ("E   " + text) if text != "" else ""
-	_prompt.visible = text != ""
+	Notices.ask(self, "interact", text)
 
 
 func _modal_open() -> bool:
@@ -626,26 +622,12 @@ func _build_ui() -> void:
 	_layer = CanvasLayer.new()
 	_layer.layer = 30
 	add_child(_layer)
-	_prompt = _label(24, Color(0.97, 0.93, 0.82))
-	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_prompt.offset_top = -210
-	_prompt.offset_bottom = -170
-	_prompt.offset_left = -400
-	_prompt.offset_right = 400
 	_status = _label(22, Color(1.0, 0.7, 0.4))
 	_status.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_status.offset_top = 96
 	_status.offset_bottom = 130
 	_status.offset_left = -300
 	_status.offset_right = 300
-	_notice = _label(22, Color(0.92, 0.9, 0.84))
-	_notice.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_notice.offset_top = -300
-	_notice.offset_bottom = -220
-	_notice.offset_left = -520
-	_notice.offset_right = 520
-	_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_notice.modulate.a = 0.0
 	_banner = VBoxContainer.new()
 	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_banner.offset_top = 150
@@ -675,15 +657,7 @@ func _label(size: int, col: Color, parent: Node = null) -> Label:
 
 
 func notice(text: String, seconds := 4.5) -> void:
-	if text == "":
-		return
-	_notice.text = text
-	_notice.modulate.a = 1.0
-	if _notice_tw:
-		_notice_tw.kill()
-	_notice_tw = create_tween()
-	_notice_tw.tween_interval(seconds)
-	_notice_tw.tween_property(_notice, "modulate:a", 0.0, 0.8)
+	Notices.tell(text, seconds)
 
 
 func set_status(text: String) -> void:

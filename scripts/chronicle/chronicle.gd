@@ -75,7 +75,6 @@ static var fresh_deeds: Array = []
 ## Card waiting for the outpost to load: the finished trip.
 static var pending_card: Dictionary = {}
 
-static var _toast: Node
 
 
 # --- Data -------------------------------------------------------------------
@@ -127,8 +126,8 @@ static func award(id: String) -> bool:
 		return false
 	data().deeds[id] = Time.get_unix_time_from_system()
 	fresh_deeds.append(id)
-	if _toast and is_instance_valid(_toast):
-		_toast.call("show_deed", id)
+	var d: Array = DEEDS[id]
+	Notices.tell("%s. %s%s" % [d[0], d[1], "  Title earned: %s." % d[2] if d[2] != "" else ""], 4.2, "Deed earned", &"coin")
 	return true
 
 
@@ -170,10 +169,6 @@ static func _thousands(n: int) -> String:
 ## Called by Essentials when a play scene is ready.
 static func attach(scene: Node, player: Node3D, beyond: bool) -> void:
 	data()
-	var toast: Node = load("res://scripts/chronicle/chronicle_toast.gd").new()
-	toast.name = "ChronicleToast"
-	scene.add_child(toast)
-	_toast = toast
 	var watch: Node = load("res://scripts/chronicle/chronicle_watch.gd").new()
 	watch.name = "ChronicleWatch"
 	watch.set("player", player)

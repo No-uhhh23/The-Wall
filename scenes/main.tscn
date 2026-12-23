@@ -60,15 +60,6 @@ offset_bottom = 50.0
 theme_override_font_sizes/font_size = 21
 text = "OUTPOST - SAFE ZONE"
 
-[node name="MessageLabel" type="Label" parent="HUD"]
-anchors_preset = 10
-anchor_right = 1.0
-offset_top = 160.0
-offset_bottom = 260.0
-grow_horizontal = 2
-theme_override_font_sizes/font_size = 30
-horizontal_alignment = 1
-
 [node name="HelpLabel" type="Label" parent="HUD"]
 anchors_preset = 2
 anchor_top = 1.0
