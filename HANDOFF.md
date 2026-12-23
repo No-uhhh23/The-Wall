@@ -114,6 +114,8 @@ Noah: buildings of two or three stories must have those stories inside, all of i
   Every building with `floors` > 1 gets them; spec `"stairs": false` leaves the upper floors shut. `path()` is the way up, for tests and people.
 - **Rooms:** `town/upper_rooms.gd`, one `_up_<trade_look>()` per household, things in `upper_things.gd`. Place with `wall()`, `middle()`, `corner()`,
   `picture()`: they keep off windows, stairs and landings. All in `TownBuilding.upper` ("MeshUpper", drawn within 20 m; goods 12 m).
+  Every room has something of its own in the middle (`centre()`, `tea()`), some a curtained bed (`bed(..., {"curtains": cloth})`) or a `screen()`.
+  The inn's landings: `inn_landing()`. Carved signs can't hold a 3 (the font's glyph breaks), so that room is called Corner.
   Homes with a stair have a kitchen below (`parlour()`), the bed is upstairs. Dormers and the solid corner turrets are outside only: no rooms.
 - **Owners:** `scripts/outpost/householders.gd` (rules, patience, body, walking) and `householders_lines.gd` (names, looks, every line). By day a greeting,
   upstairs they ask twice and then show you out; from 22 to 6 they wake, come down, show you out and the door is bolted to the player

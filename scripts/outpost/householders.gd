@@ -62,6 +62,7 @@ var _ear: Voice                   # speaks for a keeper who has no body just now
 var _way := PackedVector3Array()
 var _after: Callable
 var _stuck := 0.0
+var _blanket: MeshInstance3D
 var _lamp: OmniLight3D            # carried by whoever was got out of bed
 var _maps := {}                   # house/floor -> AStarGrid2D
 
@@ -314,6 +315,38 @@ func _lie_down(h: Dictionary) -> void:
 	var d := _driver()
 	if d:
 		d.begin_wake(true)
+	_tuck_in(bed, owner_.rotation.y)
+
+
+## The blanket over a sleeper, up to the chest.
+func _tuck_in(bed: Vector3, yaw: float) -> void:
+	var nu := 20
+	var nv := 16
+	var lie := func(u: float, v: float) -> Vector3:
+		var x := (u - 0.5) * 1.04
+		var z := lerpf(-0.3, 0.99, v)
+		var body := exp(-pow(x / lerpf(0.33, 0.24, v), 4.0)) * (0.27 + 0.05 * exp(-pow((z - 0.8) / 0.12, 2.0)) - 0.07 * exp(-pow((z - 0.35) / 0.3, 2.0)))
+		var fold := 0.012 * sin(z * 11.0 + x * 9.0) + 0.009 * sin(x * 27.0 - z * 5.0)
+		return Vector3(x, 0.585 + body * smoothstep(1.0, 0.94, v) + fold * smoothstep(0.0, 0.1, minf(u, 1.0 - u)), z)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nv:
+		for i in nu:
+			for c: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var q := Vector2(float(i + c.x) / nu, float(j + c.y) / nv)
+				st.set_smooth_group(0)
+				st.set_uv(q)
+				st.add_vertex(lie.call(q.x, q.y))
+	st.index()
+	st.generate_normals()
+	st.generate_tangents()
+	_blanket = MeshInstance3D.new()
+	_blanket.mesh = st.commit()
+	_blanket.material_override = TownMats.get_mat(["cloth_wine", "cloth_moss", "cloth_slate", "cloth_rust", "cloth_oat"][absi(hash(here.get("name", ""))) % 5])
+	_blanket.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	get_parent().add_child(_blanket)
+	_blanket.global_transform = Transform3D(Basis(Vector3.UP, yaw + PI), bed)
+	owner_.tree_exiting.connect(_blanket.queue_free)
 
 
 ## Sits up, and stands beside the bed.
@@ -325,6 +358,9 @@ func _get_up() -> void:
 	var d := _driver()
 	if d:
 		d.release_wake()
+	if is_instance_valid(_blanket):      # thrown back to the foot of the bed
+		var to := _blanket.global_transform * Transform3D(Basis.from_scale(Vector3(1, 0.42, 0.26)), Vector3(0, 0.36, 0.72))
+		create_tween().tween_property(_blanket, "global_transform", to, 0.7).set_trans(Tween.TRANS_SINE)
 	for i in 150:
 		await get_tree().process_frame
 		if not is_instance_valid(a) or d == null or d._wake_cued >= 2:
