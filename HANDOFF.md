@@ -43,6 +43,8 @@ The two lists (100 in the outpost, 100 beyond) are in the doc "200 tacky things 
   or the end of a frame: poll it frame by frame, as `Pace.on_worker` does. `load_threaded_get()` is safe, it keeps answering the renderer.
 - Never give a group job every worker (`add_group_task(..., -1, true)`): Godot sorts out what is in view on the workers too, so the picture stands
   still until the job is done. Pass `Pace.crew()` instead (all but two behind the curtain, a third in play). `tests/crew_test.gd`: 1016 ms against 20.
+- A builder that waits for ever also keeps everything it holds: before PR 261 every trip beyond and back kept 1 to 2 GB. `tests/trip_memory_test.gd`
+  (headless; `--trips= --stay= --how=walk|travel|death`) fails above 30 MB a trip; main is at about 1 MB.
 - Headless never shows this. Test with real drawing: `tests/town_read_test.gd` (Vulkan or D3D12, 30 s; `-- --old` hangs).
 - Closing the game: a worker job of ours that is still in a `load()` when the game closes crashes it (the next loading picture did, every time the
   game was closed right after a loading screen). Ask the engine with `load_threaded_request()` and look once a frame, it clears up its own loads.
