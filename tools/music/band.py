@@ -7,7 +7,7 @@ black-and-green-guitars, growlybass and war-tuba."""
 import glob, os, re
 import numpy as np
 from scipy.fft import rfft, irfft
-from scipy.ndimage import uniform_filter1d, maximum_filter1d
+from scipy.ndimage import uniform_filter1d, maximum_filter1d, minimum_filter1d
 from engine import SR, Track, Stem, hz, limit_gain, loudness, subsonic
 import engine as synth
 import samples as real
@@ -296,7 +296,7 @@ class Song(Track):
     """A Track written in note names, whose stems belong to layers of heat."""
     def __init__(t, bpm, bpb, nbars, tonic, mode, seed, **k):
         super().__init__(bpm, bpb, nbars, tonic, mode, seed, **k)
-        t.arc, t.lines, t.later = None, [], []
+        t.arc, t.lines, t.later, t.rooms = None, [], [], []
 
     def stem(t, name, inst, lvl=0, rev=.25, dly=0., lo=40, hi=17000, pan=0., hum=.007, heat=1, fx=None, arc=None):
         s = super().stem(name, inst, lvl, rev, dly, lo, hi, pan, hum)
@@ -338,6 +338,11 @@ class Song(Track):
         t.later = []
         return t
 
+    def room(t, a, b, leads, up=2.0, down=3.0):
+        """From the start of bar a to the end of bar b (counted from 1) these players have
+        the tune: they step forward and everybody who plays in their range steps back."""
+        t.rooms.append((a, b + 1, leads.split(), up, down))
+
     def layers(t):
         """Mixes each heat apart (one room, one balance), softest first."""
         out, all_ = [], t.stems
@@ -349,6 +354,11 @@ class Song(Track):
                 if s.arc is not None:
                     b = np.arange(t.N, dtype=np.float32) / SR / t.spb / t.bpb + 1
                     s.buf = s.buf * (10 ** (np.interp(b, *zip(*s.arc)) / 20))[:, None].astype(np.float32)
+                b = np.arange(t.N, dtype=np.float32) / SR / t.spb / t.bpb + 1
+                for a, z, leads, up, down in t.rooms:
+                    d = up if n in leads else 0 if isinstance(s.inst, Drum) or s.lo < 45 else -down
+                    e = .25 / t.spb / t.bpb       # a quarter of a second to step forward or back
+                    if d: s.buf = s.buf * (10 ** (d * np.interp(b, (a - e, a, z - e, z), (0, 1, 1, 0)) / 20))[:, None].astype(np.float32)
                 t.stems[n] = s
             x = t.mixdown()
             if t.arc:   # the shape of the whole piece, in decibels by bar
@@ -382,6 +392,19 @@ def voiced(name, lo, n=None):
     return v[:n] if n else v
 
 
+def ride(x, lo, hi):
+    """A hand on the fader, slow as a conductor's: passages louder than `hi` LUFS come down to
+    it and quieter than `lo` come up. Moves take about ten seconds, so nothing is squashed."""
+    fr = np.fft.rfftfreq(len(x), 1 / SR)
+    ear = (fr ** 2 / (fr ** 2 + 60 ** 2)) * (1 + .58 / (1 + (1700 / np.maximum(fr, 1)) ** 2))
+    p = sum(irfft(rfft(x[:, c]) * ear, len(x)) ** 2 for c in (0, 1))
+    e = 10 * np.log10(uniform_filter1d(p, int(4 * SR), mode="wrap").clip(1e-9)) - .7
+    want = np.where(e > hi, hi - e, np.where(e < lo, np.minimum(lo - e, 9), 0)).astype(np.float32)
+    want = minimum_filter1d(want, int(3 * SR), mode="wrap")
+    for _ in range(2): want = uniform_filter1d(want, int(3 * SR), mode="wrap")
+    return 10 ** (want / 20)
+
+
 def desk(layers, target, glue=.35, bright=0.0):
     """Mastering: one glue curve and one limiter, read from everything at once, so the
     layers still add up. target is the loudness with every layer playing."""
@@ -395,7 +418,7 @@ def desk(layers, target, glue=.35, bright=0.0):
     for _ in range(2):   # the limiter costs a little loudness: aim twice
         g = 10 ** ((target - loudness(sum(layers))) / 20)
         pk = np.maximum.reduce([np.abs(sum(layers[:k + 1])).max(1) for k in range(len(layers))]) * g
-        c = limit_gain(pk, .8) * g
+        c = limit_gain(pk, .77) * g
         layers = [x * c[:, None] for x in layers]
     return layers
 

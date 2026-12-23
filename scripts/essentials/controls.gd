@@ -47,7 +47,7 @@ const ACTIONS := [
 	["duel_decline", "Decline a duel", "Duels", [["key", KEY_N]], [JOY_BUTTON_DPAD_RIGHT]],
 	["mark_spot", "Mark a spot on the compass", "Finding your way", [["key", KEY_T]], [JOY_BUTTON_DPAD_DOWN]],
 	["toggle_quests", "Hide / show quests", "Finding your way", [["key", KEY_Z]], [JOY_BUTTON_DPAD_LEFT]],
-	["songbook", "Change the outpost's music", "Finding your way", [["key", KEY_B]], []],
+	["songbook", "Change the music", "Finding your way", [["key", KEY_B]], []],
 	["photo_mode", "Photo mode", "Finding your way", [["key", KEY_P]], []],
 	["menu_creatures", "Creatures", "Menus", [["key", KEY_L]], []],
 	["menu_inventory", "Inventory", "Menus", [["key", KEY_TAB], ["key", KEY_I]], [JOY_BUTTON_BACK]],

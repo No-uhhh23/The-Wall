@@ -120,17 +120,17 @@ def teeth_and_torchlight():
     t = Song(156, 3.5, 84, 62, "dorian", 41, rev=1.5, dly=0)
     R = 3.5
     # --- the fight
-    fi = t.stem("fiddle", FIDDLES, -2.5, .22, 0, 180, pan=-.12)
-    so = t.stem("solo", FIDDLE, -4, .3, 0, 180, pan=-.05)
-    vi = t.stem("violins", VIOLINS, -6, .32, 0, 200, pan=.2)
+    fi = t.stem("fiddle", FIDDLES, -1.5, .22, 0, 180, pan=-.12)
+    so = t.stem("solo", FIDDLE, -3, .3, 0, 180, pan=-.05)
+    vi = t.stem("violins", VIOLINS, -5, .32, 0, 200, pan=.2)
     lead = t.stem("horncall", HORNS, -6, .32, 0, 90, pan=.12)
     bn = t.stem("bones", BONES, -9, .25, 0, 70, pan=.22)
-    ri = t.stem("riff", STRSHORT, -8, .14, 0, 60, pan=.1)
-    tu = t.stem("basses", BASSES, -9.5, .14, 0, 38)
+    ri = t.stem("riff", STRSHORT, -9, .14, 0, 60, pan=.1)
+    tu = t.stem("basses", BASSES, -12.5, .14, 0, 38)
     ou = t.stem("strum", real.STRUM, -9.5, .14, 0, 120, pan=-.35)
     lf = t.stem("lowflute", real.TENREC, -8, .4, 0, 180, pan=.15)
     pad = t.stem("violas", real.STRINGS, -15, .35, 0, 140)
-    bd = t.stem("bigdrum", BIGDRUM, -9, .16, 0, 36)
+    bd = t.stem("bigdrum", BIGDRUM, -12, .16, 0, 36)
     fs = t.stem("field", FIELD, -13, .16, 0, 150, pan=.1)
     dk = t.stem("doum", real.DOUM, -9.5, .12, 0, 70, pan=-.22)
     tk = t.stem("tek", real.TEK, -12.5, .14, 0, 250, pan=.3)
@@ -138,9 +138,9 @@ def teeth_and_torchlight():
     cy = t.stem("clash", CLASH, -14, .25, 0, 500)
     rs = t.stem("rise", RISE, -15, .2, 0, 800)
     # --- when it turns against you
-    kk = t.stem("kick", KICK, -9.5, .05, 0, 38, heat=2, fx=squash(.4))
+    kk = t.stem("kick", KICK, -12, .05, 0, 38, heat=2, fx=squash(.4))
     sn = t.stem("snare", RIM, -8, .14, 0, 130, heat=2, fx=squash(.5))
-    tm = t.stem("toms", TOM3, -9, .14, 0, 55, pan=-.2, heat=2)
+    tm = t.stem("toms", TOM3, -11, .14, 0, 55, pan=-.2, heat=2)
     be = t.stem("bell", BELL, -17, .12, 0, 1500, pan=-.35, heat=2)
     ch = t.stem("china", CHINA, -16, .18, 0, 800, pan=.3, heat=2)
     tp = t.stem("trumpets", TRUMPETS, -7, .28, 0, 200, pan=.15, heat=2)
@@ -279,30 +279,30 @@ def everything_you_carry():
     a third, twice as fast underneath. Heat 2 is guitars, bass, choir and the second bass drum."""
     t = Song(168, 4, 92, 64, "aeolian", 42, rev=1.9, dly=0)
     B = 4
-    st = t.stem("strings", STRMARC, -4, .28, 0, 150, pan=-.1)
-    hn = t.stem("horns", HORNS, -6, .32, 0, 90, pan=.12)
-    tp = t.stem("trumpets", TRUMPETS, -7, .28, 0, 200, pan=.2)
+    st = t.stem("strings", STRMARC, -2.5, .28, 0, 150, pan=-.1)
+    hn = t.stem("horns", HORNS, -4.5, .32, 0, 90, pan=.12)
+    tp = t.stem("trumpets", TRUMPETS, -6, .28, 0, 200, pan=.2)
     bn = t.stem("bones", BONES, -8.5, .24, 0, 65, pan=.25)
-    tu = t.stem("tuba", TUBAS, -11, .2, 0, 36)
-    ri = t.stem("riff", STRSHORT, -8, .13, 0, 60, pan=.08)
+    tu = t.stem("tuba", TUBAS, -13.5, .2, 0, 36)
+    ri = t.stem("riff", STRSHORT, -9, .13, 0, 60, pan=.08)
     up = t.stem("runs", real.SPICC, -10, .2, 0, 250, pan=-.3)
     vc = t.stem("cello", CELLO1, -5, .38, 0, 70, pan=.05)
     pi = t.stem("piano", real.PIANO, -12, .35, 0, 60, pan=-.15)
     pad = t.stem("pad", real.STRINGS, -13, .4, 0, 140)
-    ti = t.stem("timpani", TIMP, -9, .22, 0, 45)
-    bd = t.stem("bigdrum", BIGDRUM, -8.5, .16, 0, 36)
-    kk = t.stem("kick", KICK, -9, .04, 0, 38, fx=squash(.4))
-    sn = t.stem("snare", RIM, -7, .15, 0, 130, fx=squash(.5))
-    tm = t.stem("toms", TOM2, -10, .14, 0, 60, pan=-.2)
+    ti = t.stem("timpani", TIMP, -11.5, .22, 0, 45)
+    bd = t.stem("bigdrum", BIGDRUM, -12, .16, 0, 36)
+    kk = t.stem("kick", KICK, -10.5, .04, 0, 38, heat=2, fx=squash(.4))
+    sn = t.stem("snare", RIM, -7.5, .15, 0, 130, fx=squash(.5))
+    tm = t.stem("toms", TOM2, -9, .14, 0, 60, pan=-.2, heat=2)
     ha = t.stem("hat", HAT, -17, .08, 0, 2000, pan=.35, heat=2)
-    rd = t.stem("bell", BELL, -17.5, .12, 0, 1500, pan=-.35)
+    rd = t.stem("bell", BELL, -17.5, .12, 0, 1500, pan=-.35, heat=2)
     cr = t.stem("crash", CRASHK, -14, .22, 0, 500, pan=-.2)
     rs = t.stem("rise", RISE, -14, .2, 0, 800)
-    gl = t.stem("guitar_l", GUITAR_L, -7.5, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
-    gr = t.stem("guitar_r", GUITAR_R, -8, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
-    eb = t.stem("bassgtr", EBASS, -8, .02, 0, 36, heat=2, fx=growl(.45, 5))
-    ch = t.stem("choir", CHOIR_A, -10, .45, 0, 200, heat=2)
-    k2 = t.stem("kick2", KICK, -15, .04, 0, 38, heat=2)
+    gl = t.stem("guitar_l", GUITAR_L, -8, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
+    gr = t.stem("guitar_r", GUITAR_R, -8.5, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
+    eb = t.stem("bassgtr", EBASS, -11.5, .02, 0, 36, heat=2, fx=growl(.45, 5))
+    ch = t.stem("choir", CHOIR_A, -11, .45, 0, 200, heat=2)
+    k2 = t.stem("kick2", KICK, -17.5, .04, 0, 38, heat=2)
     cn = t.stem("china", CHINA, -15, .15, 0, 800, pan=.3, heat=2)
 
     H = HOOKS["everything_you_carry"][4].replace("-:.5", "").rstrip()          # 31.5 beats: the last note is held over
@@ -425,6 +425,7 @@ def everything_you_carry():
     # four bars of the bare engine: somewhere to breathe, and to lean from
     low(88, "Em Em Em B", [R1, R2, R1, [(0, "r", .2), (.5, "r", .2), (.75, "r", .2), (1.25, "r", .2), (1.75, "5", .4), (2.5, "3", .4), (3, "r", .4), (3.5, 4, .4)]], .9)
     guitars(88, "Em Em Em B", [G1, G2], .75); war(88, 4, .9); groove(sn, 88, 4, ["....X..o.o..X...", "....X..o.o..X..o"], vel=.8, fill=["xxxxxxxxXXXXXXXX"], every=4); groove(kk, 88, 4, KA, vel=.9); timps(88, "Em Em Em B")
+    t.room(65, 80, "strings horns trumpets", 0, 3); t.room(65, 80, "strings", 5, 0); t.room(13, 20, "strings", 4, 3); t.room(37, 44, "strings horns", 1, 2)
     t.arc = [(1, -1.5), (4.9, -1.5), (5, -1.5), (12.9, -1.5), (13, -.8), (20.9, -1), (21, -1.5), (28.5, 0), (29, -.8), (36.9, -.8), (37, .3), (44.9, .3), (45, -.5), (48.9, -1), (49, 1), (60, 1), (61, -3), (64.9, 0), (65, 2), (80.9, 2), (81, .5), (88.9, 0), (89, -2), (93, -1)]
     return t.finish()
 
@@ -451,7 +452,7 @@ def whirl(s, bar, names, lo, order, step=.25, vel=.6, n=3, beats=None):
 def steel_before_breakfast():
     """G minor, 152, at a gallop. Somebody has kicked your boots awake. Fiddle and trumpet
     cross swords; the middle is a real duel, one stroke each; then up a tone and at them."""
-    t = Song(152, 4, 72, 67, "aeolian", 61, rev=1.6, dly=0)
+    t = Song(152, 4, 70, 67, "aeolian", 61, rev=1.6, dly=0)
     B = 4
     fi = t.stem("fiddle", FIDDLES, -3, .24, 0, 180, pan=-.12)
     vi = t.stem("strings", STRMARC, -5, .28, 0, 170, pan=.1)
@@ -493,51 +494,55 @@ def steel_before_breakfast():
         drums(bar, n, v, (fs, FS, FF), (bd, BD, ["X.X.X.X.X.X.X.XX"]), (tb, ["....x.......x...", "..x.x...x.x.x..."]), (kk, KA, ["X...X...X.X.X.X."]), (sn, SA, ["....X.xxX.xxXXXX", "X..X..X..XxXXxXX"]), (be, ["X...x...X...x.x.", "X...x.x.X...x..."]), (tm, ["................"], ["........xxx.X.X.", "x.x...x.x...xxxx"]))
         roots(ti, bar, c, ["X.......x.....x.", "X.....x.X......."], v); cy.at(bar * B, 60, 1, v)
     # boots, buckles, where is my other sword
-    fs.hits(0, "X.xxX.xx........X.xxX.xxX.......X.xxX.xxX.xxX.xxXxxXxxXxXXXXXXXX", .25, .9); bd.hits(0, "X...............X.......X.......X.......X.......X.......X.X.X.X.", .25, .9)
-    for q, m in ((0, "Gm"), (4, "Eb"), (6, "Eb"), (8, "F"), (12, "D")): [bn.at(q, x, .4, .95) for x in voiced(m, 48, 3)]; [h2.at(q, x, .4, .9) for x in voiced(m, 62, 3)]
-    t.tune(fi, 0, "-:2 D5:.5 D5:.25 C5 Bb4:.5 A4 | G4:1 -:3 | -:2 F5:.5 F5:.25 Eb5 D5:.5 C5 | D5:.25 Eb5 D5 C5 D5 Eb5 F#5 G5 A5:1 F#5:.5 A5", vel=.9)
-    t.tune(fi, 4 * B, H, vel=.92); t.tune(vi, 4 * B, H, tr=-12, vel=.7); band(4, cA, .8)
-    t.tune(tp, 12 * B, H, vel=.82); t.tune(fi, 12 * B, H, tr=12, vel=.75); band(12, cA2, .88); hold(pad, 12, cA2, 55, .5, 3)
-    t.tune(hn, 12 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", vel=.7); stab(h2, 12, cA2, 62, [[], [3, 3.5], [], [2, 2.75, 3.5]], .8, 3)
+    fs.hits(0, "X.xxX.xxX.xxX.xxXxxXxxXxXXXXXXXX", .25, .95); bd.hits(0, "X.....X.X...X...X.....X.X.X.X.X.", .25, 1); cy.at(0, 60, 1, 1); cy.at(4, 60, 1, .8)
+    for q, m, d in ((0, "Gm", .9), (1.5, "Gm", .4), (4, "Eb", .9), (5.5, "F", .4), (6, "D", .4), (7, "D", .8)):
+        for x, lo in ((bn, 48), (vi, 55), (h2, 62)): [x.at(q, y, d, 1) for y in voiced(m, lo, 3)]
+        for x, lo in ((ba, 31), (ri, 43), (ti, 40)): x.at(q, above(lo, chord(m)[0]), d, 1)
+    for x, k, v in ((fi, 0, 1), (tp, 0, .95), (hn, -12, .95)): t.tune(x, 0, "D5:.5 D5:.25 C5 Bb4:.5 C5 D5:1 G5 | Eb5:.5 Eb5:.25 D5 C5:.5 F5 F#5:.25 G5 A5 F#5 D5 F#5 A5 C6", tr=k, vel=v)
+    kk.hits(0, "X.....X.X.x.X...X.....X.X.X.X.X.", .25, .95); sn.hits(0, "....X..o....X.oo....X..oX.xxXXXX", .25, .95)
+    t.tune(fi, 2 * B, H, vel=.92); t.tune(vi, 2 * B, H, tr=-12, vel=.7); band(2, cA, .8)
+    t.tune(tp, 10 * B, H, vel=.82); t.tune(fi, 10 * B, H, tr=12, vel=.75); band(10, cA2, .88); hold(pad, 10, cA2, 55, .5, 3)
+    t.tune(hn, 10 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", vel=.7); stab(h2, 10, cA2, 62, [[], [3, 3.5], [], [2, 2.75, 3.5]], .8, 3)
     # the road, at speed: four notes, each time from higher up
     cB = "Bb7 Eb Cm7 F Dm7 G Eb7 D7"
-    t.tune(hn, 20 * B, "Bb3:1.5 F4:.5 Ab4:1.5 Eb4:4.5 | C4:1.5 G4:.5 Bb4:1.5 F4:4.5 | D4:1.5 A4:.5 C5:1.5 G4:4.5 | Eb4:1.5 Bb4:.5 Db5:1.5 Ab4:.5 A4:2 F#4:2", vel=.95)
-    t.tune(vi, 20 * B, "-:2 F5:2 G5:3 F5:1 | Eb5:2 G5 A5:3 G5:.5 F5 | F5:2 A5 B5:3 D6:1 | Db6:2 Bb5 A5 F#5", vel=.85)
-    band(20, cB, .88, False); hold(pad, 20, cB, 55, .55, 4); whirl(up, 20, cB, 62, [0, 1, 2, 3, 2, 1, 2, 1], .25, .6); hold(bn, 20, cB, 46, .6, 3)
+    t.tune(hn, 18 * B, "Bb3:1.5 F4:.5 Ab4:1.5 Eb4:4.5 | C4:1.5 G4:.5 Bb4:1.5 F4:4.5 | D4:1.5 A4:.5 C5:1.5 G4:4.5 | Eb4:1.5 Bb4:.5 Db5:1.5 Ab4:.5 A4:2 F#4:2", vel=.95)
+    t.tune(vi, 18 * B, "-:2 F5:2 G5:3 F5:1 | Eb5:2 G5 A5:3 G5:.5 F5 | F5:2 A5 B5:3 D6:1 | Db6:2 Bb5 A5 F#5", vel=.85)
+    band(18, cB, .88, False); hold(pad, 18, cB, 55, .55, 4); whirl(up, 18, cB, 62, [0, 1, 2, 3, 2, 1, 2, 1], .25, .6); hold(bn, 18, cB, 46, .6, 3)
     # the big tune
     C = "D5:2 G5:3.5 F5:.5 D5:1 Bb4:1 | C5:3 Eb5:1.5 D5:.5 C5:1 A4 F4 | Bb4:2 D5 Eb5:2.5 G5:.5 F5:1 | A5:2.5 G5:.5 F#5:1 G5:3 -:1"
     cC = "Gm Gm/F Cm F7 Bb Eb D7 Gm"
-    t.tune(vi, 28 * B, C, vel=.95); t.tune(hn, 28 * B, C, tr=-12, vel=.85); t.tune(fi, 28 * B, C, tr=0, vel=.7); band(28, cC, .95); hold(pad, 28, cC, 55, .6, 4)
-    whirl(up, 28, cC, 67, [0, 1, 2, 3, 2, 1, 0, 2, 3, 4, 3, 2, 1, 2, 3, 1], .25, .55); stab(h2, 28, cC, 60, [[0, 1.5, 3], [.5, 1, 2.5, 3.5]], .75, 3, .35); stab(bn, 28, cC, 48, [[0, 1.5, 3], [0, 2.5, 3.5]], .85, 3, .35)
+    t.tune(vi, 26 * B, C, vel=.95); t.tune(hn, 26 * B, C, tr=-12, vel=.85); t.tune(fi, 26 * B, C, tr=0, vel=.7); band(26, cC, .95); hold(pad, 26, cC, 55, .6, 4)
+    whirl(up, 26, cC, 67, [0, 2, 1, 3, 2, 4, 3, 5, 4, 2, 3, 1], .25, .55); stab(h2, 26, cC, 60, [[0, 1.5, 3], [.5, 1, 2.5, 3.5]], .75, 3, .35); stab(bn, 26, cC, 48, [[0, 1.5, 3], [0, 2.5, 3.5]], .85, 3, .35)
     # one stroke each
-    cy.at(36 * B, 60, 1, .7)
-    t.tune(fi, 36 * B, "G4:.5 Bb4 D5 G5 F#5 D5 Bb4 G4 A4:1 -:3 | Eb4:.5 Gb4 Bb4 Eb5 D5 Bb4 Gb4 Eb4 F4:1 -:3 | Bb4:.5 Db5 F5 Bb5 A5 F5 Db5 Bb4 C5:1 -:3 | D5:.25 Eb5 D5 C5 D5 F#5 A5 C6 -:2 -:2 D5:.25 F#5 A5 D6 C6 A5 F#5 D5", vel=.95)
-    t.tune(cl, 36 * B, "-:4 -:1 D4:.5 G4 Bb4 D5 C#5 Bb4 | -:4 -:1 Bb3:.5 Eb4 Gb4 Bb4 A4 Gb4 | -:4 -:1 F4:.5 Bb4 Db5 F5 E5 Db5 | -:2 D4:.25 F#4 A4 C5 Eb5 C5 A4 F#4 D4 F#4 A4 C5 D5 C5 A4 F#4 -:2", vel=.95)
-    stab(gu, 36, "Gm Gm Ebm Ebm Bbm Bbm D7 D7", 50, [[0, 2.5], [0]], .75, 3, .4); bassline(ba, 36, "Gm Gm Ebm Ebm Bbm Bbm D7 D7", 31, [[(0, "r", .4), (2.5, "r", .4)], [(0, "r", .4)]], .8)
-    groove(fs, 36, 8, ["o.oo..o.o.oo..o.", "o.oo..o...o.o.oo"], vel=.6); groove(tb, 36, 8, ["....x.......x..."], vel=.6); bd.hits(42 * B, "x.......x.......x...x...x.x.x.x.", .25, .8)
+    cy.at(34 * B, 60, 1, .7)
+    t.tune(fi, 34 * B, "G4:.5 Bb4 D5 G5 F#5 D5 Bb4 G4 A4:1 -:3 | Eb4:.5 Gb4 Bb4 Eb5 D5 Bb4 Gb4 Eb4 F4:1 -:3 | Bb4:.5 Db5 F5 Bb5 A5 F5 Db5 Bb4 C5:1 -:3 | D5:.25 Eb5 D5 C5 D5 F#5 A5 C6 -:2 -:2 D5:.25 F#5 A5 D6 C6 A5 F#5 D5", vel=.95)
+    t.tune(cl, 34 * B, "-:4 -:1 D4:.5 G4 Bb4 D5 C#5 Bb4 | -:4 -:1 Bb3:.5 Eb4 Gb4 Bb4 A4 Gb4 | -:4 -:1 F4:.5 Bb4 Db5 F5 E5 Db5 | -:2 D4:.25 F#4 A4 C5 Eb5 C5 A4 F#4 D4 F#4 A4 C5 D5 C5 A4 F#4 -:2", vel=.95)
+    stab(gu, 34, "Gm Gm Ebm Ebm Bbm Bbm D7 D7", 50, [[0, 2.5], [0]], .75, 3, .4); bassline(ba, 34, "Gm Gm Ebm Ebm Bbm Bbm D7 D7", 31, [[(0, "r", .4), (2.5, "r", .4)], [(0, "r", .4)]], .8)
+    groove(fs, 34, 8, ["o.oo..o.o.oo..o.", "o.oo..o...o.o.oo"], vel=.6); groove(tb, 34, 8, ["....x.......x..."], vel=.6); bd.hits(40 * B, "x.......x.......x...x...x.x.x.x.", .25, .8)
     # again, all of you, and louder
     cU = "Ebmaj7 F F#dim7 E7"
-    hold(pad, 44, cU, 57, .65, 4); t.tune(hn, 44 * B, "Bb3:1.5 D4:.5 G4:2 | A4:1.5 C5:.5 F5:2 | F#4:1 A4 C5 Eb5 | D5:1 E5 G#5:2", vel=.9)
-    bassline(ri, 44, cU, 43, [[(q * .5, "r", .2) for q in range(8)], [(q * .25, "r", .2) for q in range(16)]], .8); fs.hits(44 * B, "x...x...x...x...x.x.x.x.x.x.x.x.xxxxxxxxxxxxxxxxXxxXxxXxXXXXXXXX", .25, .85); groove(bd, 44, 4, ["X.......X.......", "X...X...X...X...", "X.X.X.X.X.X.X.X.", "XXXXXXXXXXXX...."], vel=.85)
-    sn.hits(46 * B, "x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX", .25, .85); rs.at(48 * B - 2.71 / t.spb, 60, 1, .95)
+    hold(pad, 42, cU, 57, .65, 4); t.tune(hn, 42 * B, "Bb3:1.5 D4:.5 G4:2 | A4:1.5 C5:.5 F5:2 | F#4:1 A4 C5 Eb5 | D5:1 E5 G#5:2", vel=.9)
+    bassline(ri, 42, cU, 43, [[(q * .5, "r", .2) for q in range(8)], [(q * .25, "r", .2) for q in range(16)]], .8); fs.hits(42 * B, "x...x...x...x...x.x.x.x.x.x.x.x.xxxxxxxxxxxxxxxxXxxXxxXxXXXXXXXX", .25, .85); groove(bd, 42, 4, ["X.......X.......", "X...X...X...X...", "X.X.X.X.X.X.X.X.", "XXXXXXXXXXXX...."], vel=.85)
+    sn.hits(44 * B, "x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX", .25, .85); rs.at(46 * B - 2.71 / t.spb, 60, 1, .95)
     k = 2; c = shift_chords(cC, k)
-    t.tune(vi, 48 * B, C, tr=k, vel=1); t.tune(tp, 48 * B, C, tr=k, vel=.85); t.tune(hn, 48 * B, C, tr=k - 12, vel=.95); band(48, c, 1); hold(pad, 48, c, 57, .6, 4)
-    whirl(up, 48, c, 69, [0, 1, 2, 3, 2, 1, 0, 2, 3, 4, 3, 2, 1, 2, 3, 1], .25, .6); stab(bn, 48, c, 48, [[0, 1.5, 3], [0, 2.5, 3.5]], .9, 3, .35)
+    t.tune(vi, 46 * B, C, tr=k, vel=1); t.tune(tp, 46 * B, C, tr=k, vel=.85); t.tune(hn, 46 * B, C, tr=k - 12, vel=.95); band(46, c, 1); hold(pad, 46, c, 57, .6, 4)
+    whirl(up, 46, c, 69, [0, 2, 1, 3, 2, 4, 3, 5, 4, 2, 3, 1], .25, .6); stab(bn, 46, c, 48, [[0, 1.5, 3], [0, 2.5, 3.5]], .9, 3, .35)
     c = shift_chords(cA2, k)
-    t.tune(fi, 56 * B, H, tr=k + 12, vel=.95); t.tune(tp, 56 * B, H, tr=k, vel=.9); t.tune(pc, 56 * B, H, tr=k + 12, vel=.6); band(56, c, 1)
-    t.tune(hn, 56 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", tr=k, vel=.95); t.tune(bn, 56 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", tr=k - 12, vel=.85); hold(pad, 56, c, 57, .6, 4)
+    whirl(fi, 54, c, 67, [0, 2, 1, 3, 2, 4, 3, 1], .5, .55); t.tune(tp, 54 * B, H, tr=k, vel=.9); t.tune(pc, 54 * B, H, tr=k + 12, vel=.6); band(54, c, 1)
+    t.tune(hn, 54 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", tr=k, vel=.95); t.tune(bn, 54 * B, "D4:3 G4:1 | Eb4:3 C4:1 | C4:2 A4:2 | Bb4:3 F4:1 | D4:2 F4:2 | G4:3 Bb4:1 | A4:2 F#4:2 | G4:3 -:1", tr=k - 12, vel=.85); hold(pad, 54, c, 57, .6, 4)
     # and back down to where it started
     cT = "Am F Bb Eb Gm/Bb Cm D D7"
-    band(64, cT, .9); t.tune(vi, 64 * B, "E5:1.5 C5:.5 A4:1 E5 | F5:3 E5:1 | D5:1.5 F5:.5 Bb5:1 F5 | G5:3 F5:1 | D5:1.5 Bb4:.5 G4:1 D5 | Eb5:3 D5:1 | C5:1.5 A4:.5 F#4:1 A4 | C5:2 A4:1 F#4", vel=.85)
-    t.tune(hn, 64 * B, "A3:4 C4 D4 Bb3 | G3:4 Eb4 D4 D4:3 -:1", vel=.8); stab(h2, 64, cT, 62, [[0], [2, 2.75, 3.5]], .8, 3)
-    t.arc = [(1, 0), (5, -1.5), (13, -1), (21, -1), (29, .5), (36.9, .5), (37, -2.5), (44, -2), (45, -2.5), (48.9, 0), (49, 2), (64.9, 2), (65, 0), (73, -.5)]
+    band(62, cT, .9); t.tune(vi, 62 * B, "E5:1.5 C5:.5 A4:1 E5 | F5:3 E5:1 | D5:1.5 F5:.5 Bb5:1 F5 | G5:3 F5:1 | D5:1.5 Bb4:.5 G4:1 D5 | Eb5:3 D5:1 | C5:1.5 A4:.5 F#4:1 A4 | C5:2 A4:1 F#4", vel=.85)
+    t.tune(hn, 62 * B, "A3:4 C4 D4 Bb3 | G3:4 Eb4 D4 D4:3 -:1", vel=.8); stab(h2, 62, cT, 62, [[0], [2, 2.75, 3.5]], .8, 3)
+    t.room(55, 62, "trumpet", 5, 3.5); t.room(11, 18, "trumpet fiddle", 3, 3); t.room(27, 34, "strings horns fiddle", 1, 2)
+    t.arc = [(1, 1), (2.9, 1), (3, -1.5), (11, -1), (19, -1), (27, .5), (34.9, .5), (35, -2.5), (42, -2), (43, -2.5), (46.9, 0), (47, 2), (62.9, 2), (63, 0), (71, -.5)]
     return t.finish()
 
 
 def blood_on_the_map():
     """C sharp minor, a tarantella at 198, in threes that keep being cut in two. Quick, low,
     lit from underneath; one bar in the tune stamps three equal feet."""
-    t = Song(198, 3, 120, 61, "harmonic", 62, rev=1.7, dly=0)
+    t = Song(198, 3, 116, 61, "harmonic", 62, rev=1.7, dly=0)
     B = 3
     fi = t.stem("fiddle", FIDDLES, -3, .25, 0, 180, pan=-.12)
     so = t.stem("solo", FIDDLE, -3, .36, 0, 180)
@@ -578,17 +583,19 @@ def blood_on_the_map():
               (kk, KA, ["X..X..X.X.X."]), (sn, SA, ["X..X..XxXXXX", "..xX.xX.XXXX"]), (be, ["X..x..X..x..", "X..x..X.x.x."]), (fl, ["............"], ["....x.xxX.X."]))
         cy.at(bar * B, 60, 1, v)
     # torches going out one at a time
-    groove(dk, 0, 8, ["X..x..x..x..", "X..x..x.x.x.", "X.x.x.x.x.xx"], vel=.85, fill=["X.xXx.XxXXXX"]); groove(tb, 0, 8, ["....x.....x."], vel=.7); bassline(vc, 0, "C#m C#m D C#m C#m C#m D G#", 42, RUN, .85)
-    bd.hits(0, "X..................................." "X.......................X...X...X...", .25, .9); t.tune(fi, 0, "C#4:.5 D4 C#4 C4 C#4 G#3 C#4:2 -:1 | D4:.5 C#4 D4 F#4 A4 F#4 G#4:2 -:1 | C#5:.5 D5 C#5 C5 C#5 G#4 C#5:2 -:1 | D5:.5 C#5 D5 F#5 A5 F#5 G#5:1 F#5:.5 D#5 C5 G#4", vel=.8)
-    stab(tp, 1, "C#m", 61, [[1]], .85, 3); stab(tp, 5, "C#m", 61, [[1]], .9, 3)
-    t.tune(fi, 8 * B, H, vel=.95); t.tune(cl, 8 * B, H, vel=.7); band(8, cA, .8)
-    t.tune(vi, 16 * B, H2, tr=12, vel=.85); t.tune(fi, 16 * B, H2, vel=.85); band(16, cA2, .9); hold(pad, 16, cA2, 56, .5, 3)
-    t.tune(hn, 16 * B, "E4:3 F#4 G#4 E4 | C#4:3 A4 F#4 D#4", vel=.8); stab(tp, 16, cA2, 63, [[], [1, 2], [], [0, 1, 2]], .8, 3)
+    for x, lo in ((hn, 56), (vi, 61), (tp, 61), (bn, 49)):      # a shout: the first bars of the tune, by everybody
+        for b, c in ((0, "C#m"), (9, "G#"), (10, "G#"), (11, "G#")): [x.at(b, m, .7, 1) for m in voiced(c, lo, 3)]
+    for x, k in ((fi, 0), (vi, 12), (hn, 0), (tp, 0)): t.tune(x, 0, "C#4:1 G#4:.5 B4:1.5 F#4:1 A4:.5 G#4:1 F#4:.5 E4:1 F#4:.5 D4:1 E4:.5", tr=k, vel=1)
+    cy.at(0, 60, 1, 1); bd.hits(0, "X.....X.....X...........X.....X.....X...X...X...", .25, 1); fr.hits(0, "X..x..X..x..X..x..X.x.x.X..x..X..x..X.xxX.xxX.xx", .25, .95); dk.hits(0, "X.xxX.xxX.xxX.xxX.xxX.xxX.xxX.xxX.xxX.xxXxXxXXXX", .25, .9)
+    kk.hits(0, "X.....X.....X...x.X.....X.....X.....X...X...X...", .25, .95); sn.hits(0, "......X.....o...X.o.......X.....o.X.X.xxX.xxXXXX", .25, .95); bassline(vc, 0, "C#m F#m D G#", 42, RUN, .95); bassline(ba, 0, "C#m F#m D G#", 30, SIX, .95)
+    t.tune(fi, 4 * B, H, vel=.95); t.tune(cl, 4 * B, H, vel=.7); band(4, cA, .8)
+    t.tune(vi, 12 * B, H2, tr=12, vel=.85); t.tune(fi, 12 * B, H2, vel=.85); band(12, cA2, .9); hold(pad, 12, cA2, 56, .5, 3)
+    t.tune(hn, 12 * B, "E4:3 F#4 G#4 E4 | C#4:3 A4 F#4 D#4", vel=.8); stab(tp, 12, cA2, 63, [[], [1, 2], [], [0, 1, 2]], .8, 3)
     # the road, with something running beside it
     cB = "E Bm7 A A G Dm7 C C Bb Fm7 Eb Eb G# D#m7 G# G#7"
-    t.tune(hn, 24 * B, "E4:2 B4:1 D5:2 A4:7 | G4:2 D5:1 F5:2 C5:7 | Bb4:2 F5:1 Ab5:2 Eb5:7 | G#4:2 D#5:1 F#5:2 C#5:1 C5:6", vel=.9); t.tune(bn, 24 * B, "E3:2 B3:1 D4:2 A3:7 | G3:2 D4:1 F4:2 C4:7 | Bb3:2 F4:1 Ab4:2 Eb4:7 | G#3:2 D#4:1 F#4:2 C#4:1 C4:6", vel=.85)
-    t.tune(fi, 24 * B, "-:6 C#5:.5 E5 A5 E5 C#5 A4 B4 C#5 E5 C#5 B4 A4 | -:6 E5:.5 G5 C6 G5 E5 C5 D5 E5 G5 E5 D5 C5 | -:6 G4:.5 Bb4 Eb5 Bb4 G4 Bb4 F5 G5 Bb5 G5 F5 Eb5 | -:6 D#5:.5 G#5 C6 G#5 D#5 C5 F#5 G#5 A5 G#5 F#5 D#5", vel=.85)
-    band(24, cB, .87); hold(pad, 24, cB, 56, .5, 3)
+    t.tune(hn, 20 * B, "E4:2 B4:1 D5:2 A4:7 | G4:2 D5:1 F5:2 C5:7 | Bb4:2 F5:1 Ab5:2 Eb5:7 | G#4:2 D#5:1 F#5:2 C#5:1 C5:6", vel=.9); t.tune(bn, 20 * B, "E3:2 B3:1 D4:2 A3:7 | G3:2 D4:1 F4:2 C4:7 | Bb3:2 F4:1 Ab4:2 Eb4:7 | G#3:2 D#4:1 F#4:2 C#4:1 C4:6", vel=.85)
+    t.tune(fi, 20 * B, "-:6 C#5:.5 E5 A5 E5 C#5 A4 B4 C#5 E5 C#5 B4 A4 | -:6 E5:.5 G5 C6 G5 E5 C5 D5 E5 G5 E5 D5 C5 | -:6 G4:.5 Bb4 Eb5 Bb4 G4 Bb4 F5 G5 Bb5 G5 F5 Eb5 | -:6 D#5:.5 G#5 C6 G#5 D#5 C5 F#5 G#5 A5 G#5 F#5 D#5", vel=.85)
+    band(20, cB, .87); hold(pad, 20, cB, 56, .5, 3)
     # the long tune over the top of it
     C = "G#5:6 E5:3 F#5 | D#5:4.5 C#5:1.5 C5:3 G#4 | A5:6 F#5:3 G#5 | E5:3 D#5 C#5:6"
     cC = "C#m C#m A F#m G# G# G#7/C G# F#m D B E A G# C#m C#m"
@@ -596,33 +603,39 @@ def blood_on_the_map():
         c = shift_chords(cC, k) if k else cC
         t.tune(vi, bar * B, C, tr=k + top, vel=v); t.tune(hn, bar * B, C, tr=k - 12, vel=v * .95); t.tune(tp, bar * B, C, tr=k - (12 if not k else 0), vel=v * .85)
         band(bar, c, v, True); cy.at((bar + 8) * B, 60, 1, v); hold(pad, bar, c, 56, .6, 4); hold(ch, bar, c, 59, .65, 4); stab(bn, bar, c, 47, [[0, 1.5], [0, 1, 2]], v * .9, 3, .35)
-        whirl(up, bar, c, 66, [0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 1], .25, .6 * v)
-    chorus(40, 0, .93)
-    # by candle: what you came for, and what it costs
-    cS = "C#m Dmaj7 G#/C G# F#m B7 E C#m A F#m G# C#m D D G# G#7"
-    cy.at(56 * B, 60, 1, .6); t.tune(so, 56 * B, "C#5:4.5 D5:1.5 C5:3 G#4 | A4:4.5 B4:1.5 G#4:6 | E5:4.5 F#5:1.5 D#5:3 C#5 | D5:4.5 C#5:1.5 C5:6", vel=.9)
-    hold(pad, 56, cS, 54, .5, 4); bassline(ba, 56, cS, 30, [[(0, "r", 2.8)]], .7); wd.hits(56 * B, "x..........." * 8 + "x.....x....." * 4 + "x..x..x..x.." * 4, .25, .6); groove(fr, 60, 12, ["x...........", "x.....o....."], vel=.5)
-    t.tune(cl, 60 * B, "C#4:3 D#4 E4 G#3 | C#4:3 A3 C4 E4 | F#4:3 A4 G#4 F#4", vel=.6)
-    # go go go
-    cU = "A A B B C C D B7"
-    band(72, cU, .7); t.tune(fi, 72 * B, "E5:.5 C#5 A4 C#5 E5 A5 E5 C#5 A4 C#5 E5 A5 | F#5 D#5 B4 D#5 F#5 B5 F#5 D#5 B4 D#5 F#5 B5 | G5 E5 C5 E5 G5 C6 G5 E5 C5 E5 G5 C6 | A5 F#5 D5 F#5 A5 D6 B5 A5 F#5 D#5 F#5 B5", vel=.85)
-    t.tune(hn, 72 * B, "A3:1.5 E4:.5 G4:1 E4:3 | B3:1.5 F#4:.5 A4:1 F#4:3 | C4:1.5 G4:.5 Bb4:1 G4:3 | D4:1.5 A4:.5 C5:1 D#5:3", vel=.9); bd.hits(76 * B, "X.....X.....X.....X.....X..X..X..X..XXXXXXXXXXXX", .25, .85); rs.at(80 * B - 2.71 / t.spb, 60, 1, .95)
-    chorus(80, 3, 1)
-    for b, c, h, o in ((96, cA, H, 0), (104, cA2, H2, 12)):
-        c = shift_chords(c, 3); t.tune(fi, b * B, h, tr=3 + o, vel=.97); t.tune(vi, b * B, h, tr=3 + 12, vel=.9); t.tune(tp, b * B, h, tr=3 + (12 if o == 0 else 0), vel=.85); band(b, c, 1); hold(ch, b, c, 59, .6, 3)
+        whirl(up, bar, c, 66, [3, 2, 1, 0, 1, 2, 4, 3, 2, 1, 0, 2], .25, .6 * v)
+    chorus(36, 0, .93)
+    # one rider, a long way ahead
+    cH5, ck = shift_chords(cA, 5), shift_chords(cA2, -4)
+    cy.at(52 * B, 60, 1, .6); t.tune(so, 52 * B, H, tr=5, vel=.95); bassline(vc, 52, cH5, 42, [[(0, "r", .4), (1.5, "5", .4), (2, "8", .4)], [(0, "r", .4), (1, "5", .4), (2.5, "r", .4)]], .7)
+    drums(52, 8, .75, (fr, FR), (dk, ["x.xxx.xxx.xx", "x.xxx.x.x.xx"]), (kk, ["X..x..X..x..", "X..x..X.xx.."]), (tb, ["....x.....x."])); wd.hits(52 * B, "x..x..x..x.x" * 8, .25, .6)
+    # and the ones behind, who are not alone
+    for x, k, v in ((hn, -4, .97), (bn, -16, .95), (tp, -4, .85)): t.tune(x, 60 * B, H2, tr=k, vel=v)
+    band(60, ck, .9); whirl(fi, 60, ck, 69, [3, 2, 1, 0, 1, 2, 4, 3, 2, 1, 0, 2], .5, .6)
+    # neck and neck: the same tune, a bar apart
+    cN = "C#m C#m F#m G# C#m A"
+    t.tune(fi, 68 * B, " | ".join(H.split(" | ")[:2]) + " | E5:2 D#5 A4", tr=12, vel=.95); t.tune(tp, 69 * B, " | ".join(H.split(" | ")[:2]) + " | E5:2 D#5:1", vel=.92); t.tune(hn, 69 * B, " | ".join(H.split(" | ")[:2]) + " | E5:2 D#5:1", vel=.9)
+    band(68, cN, .95); fr.hits(74 * B - 1.5, "XXXXXX", .25, .9)
+    # over the edge. a whole bar of nothing
+    for x, lo in ((hn, 59), (tp, 65), (bn, 47), (vi, 66)): [x.at(75 * B + b, m, d, 1) for b, d in ((0, .8), (1.5, .3), (2, .8)) for m in voiced("B7", lo, 3)]
+    for x in (bd, fl, cy, sn): [x.at(75 * B + b, 60, 1, 1) for b in (0, 1.5, 2)]
+    chorus(76, 3, 1)
+    for b, c, h, o in ((92, cA, H, 0), (100, cA2, H2, 12)):
+        c = shift_chords(c, 3); t.tune(fi, b * B, h, tr=3 + o, vel=.97); t.tune(vi, b * B, h, tr=3 + 12, vel=.9); t.tune(tp, b * B, h, tr=3 + (12 if o == 0 else 0), vel=.85); band(b, c, 1); (hold(ch, b, c, 47, .5, 3))
         t.tune(hn, b * B, "G4:3 E4 D#4 G4 | E4:3 A4:1.5 F#4 A4:3 G4" if o == 0 else "E4:3 F#4 G#4 E4 | C#4:3 A4 F#4 D#4", tr=0 if o == 0 else 3, vel=.9); stab(bn, b, c, 47, [[0], [1, 2], [0, 1.5], [0, 1, 2]], .9, 3)
     # down, down, and round again
     cT = "Em Em C C A F#m G# G#7"
-    band(112, cT, .92); t.tune(fi, 112 * B, "E5:.5 F5 E5 D#5 E5 B4 G4 B4 E5 G5 F#5 E5 | C5 D5 C5 B4 C5 G4 E4 G4 C5 E5 D5 C5 | A4 B4 A4 G#4 A4 E4 F#4 A4 C#5 F#5 E5 C#5 | G#4 A4 G#4 F#4 G#4 D#4 C4 D#4 F#4 G#4 A4 F#4", vel=.95)
-    t.tune(hn, 112 * B, "B4:6 G4 | E4:3 F#4 D#4:6", vel=.85); stab(tp, 112, cT, 62, [[0], [0, 1, 2]], .85, 3)
-    t.arc = [(1, -1), (9, -1.5), (17, -.7), (25, -.8), (40.9, -.3), (41, .8), (56.9, .8), (57, -3), (72, -2), (73, -3), (80.9, 0), (81, 2), (112.9, 2), (113, .3), (121, -.3)]
+    band(108, cT, .92); t.tune(fi, 108 * B, "E5:.5 F5 E5 D#5 E5 B4 G4 B4 E5 G5 F#5 E5 | C5 D5 C5 B4 C5 G4 E4 G4 C5 E5 D5 C5 | A4 B4 A4 G#4 A4 E4 F#4 A4 C#5 F#5 E5 C#5 | G#4 A4 G#4 F#4 G#4 D#4 C4 D#4 F#4 G#4 A4 F#4", vel=.95)
+    t.tune(hn, 108 * B, "B4:6 G4 | E4:3 F#4 D#4:6", vel=.85); stab(tp, 108, cT, 62, [[0], [0, 1, 2]], .85, 3)
+    t.room(13, 20, "fiddle strings", 1, 2); t.room(37, 52, "strings horns", 1.5, 2); t.room(77, 92, "strings horns trumpets", 1.5, 2.5); t.room(93, 108, "fiddle strings trumpets", 2.5, 4)
+    t.arc = [(1, 1.5), (4.9, 1.5), (5, -1.5), (13, -.7), (21, -.8), (36.9, -.3), (37, .8), (52.9, .8), (53, -2.5), (60.9, -2), (61, -.5), (69, .3), (74.9, .8), (76, 1), (77, 2), (108.9, 2), (109, .5), (117, .3)]
     return t.finish()
 
 
 def big_ugly_things():
     """B minor, a limp: twelve and then nine. It is much bigger than you and it has all day.
     Tubas, bones, anything made of iron. In the middle you run between its feet."""
-    t = Song(318, 21, 29, 47, "aeolian", 63, rev=1.9, dly=0)
+    t = Song(318, 21, 28, 47, "aeolian", 63, rev=1.9, dly=0)
     B = 21
     tu = t.stem("tuba", TUBAS, -7, .22, 0, 36)
     bo = t.stem("bones", BONES, -5, .26, 0, 65, pan=.15)
@@ -664,49 +677,52 @@ def big_ugly_things():
     def ch3(s, bar, c, lo, v, n=3, d=2.6): hold(s, bar, c, lo, v, n, 3, 3 - d)
     def hits(s, bar, c, lo, v, every=2): [s.at(bar * B + i * 3 + (2 if i % 7 in (2, 5) else 0), m, .7, v) for i, q in enumerate(c.split()) if i % every == 0 for m in voiced(q, lo, 3)]
     # the ground first
-    for b, v in ((0, .8), (6, .85), (12, .9), (21, .9), (27, .95), (33, 1), (36, .9), (39, 1)): bd.at(b, 60, 1, v); ti.at(b, 46 if b in (33, 36, 39) else 47, 2, v)
-    go.at(0, 60, 1, .7); t.tune(tu, 0, "B1:9 -:3 F2:6 -:3 | B1:6 C2:3 D2:3 A#1:9", vel=.9); t.tune(bs, 0, "-:9 B2:1 C3 D3 -:6 F3:1 E3 C3 | -:9 D3:1 C3 A#2 F#2:3 A#2 C#3", vel=.8); br.hits(B, "...x.....x.....X..X..", 1, .7)
+    for b, v in ((0, 1), (3, .8), (6, 1), (9, .8), (12, 1), (15, 1), (18, 1)): bd.at(b, 60, 1, v); fl.at(b, 60, 1, v); ti.at(b, 47 if b < 12 else 48 if b < 15 else 42, 2, v)
+    go.at(0, 60, 1, .8); cy.at(0, 60, 1, 1); br.hits(0, "X..X..X..X..X..X..XXX", 1, .8); fs.hits(12, "x.xx.xXXX", 1, .9); t.tune(bs, 0, "-:3 B2:1 C3 D3 -:6 D3:1 C3 A#2 F#2:3 A#2:1 C#3 E3", vel=.9)
+    for x, k in ((tu, 0), (bo, 12), (hn, 24), (tp, 24)): t.tune(x, 0, "B2:2 B2:1 F3:3 E3:2 C3:1 D3:3 C3:3 A#2:2 A#2:1 F#2:3", tr=k, vel=1)
+    for b, m in ((0, "Bm"), (3, "F"), (6, "C"), (9, "D"), (12, "C"), (15, "F#"), (18, "F#")): [ri.at(b + q, above(35, chord(m)[0]) + o, .6, .95) for q in (0, 1, 2) for o in (0, 12)]
     # it has seen you
-    t.tune(tu, 2 * B, H, vel=.95); t.tune(bo, 2 * B, H, vel=.8); t.tune(bs, 2 * B, H, vel=.8); under(2, cA, .8)
-    t.tune(bo, 4 * B, H, tr=12, vel=.95); t.tune(tu, 4 * B, H, vel=.95); under(4, cA, .9); hits(tp, 4, cA, 62, .85, 3)
-    t.tune(vi, 4 * B, "-:3 C5:2 B4:1 A4:3 -:3 D5:2 C#5:1 F#5:3 D5 | -:3 C5:2 A4:1 G4:3 E5 F#5:2 A5:1 C#5:3 D5", vel=.8)
+    t.tune(tu, 1 * B, H, vel=.95); t.tune(bo, 1 * B, H, vel=.8); t.tune(bs, 1 * B, H, vel=.8); under(1, cA, .8)
+    t.tune(bo, 3 * B, H, tr=12, vel=.95); t.tune(tu, 3 * B, H, vel=.95); under(3, cA, .9); hits(tp, 3, cA, 62, .85, 3)
+    t.tune(vi, 3 * B, "-:3 C5:2 B4:1 A4:3 -:3 D5:2 C#5:1 F#5:3 D5 | -:3 C5:2 A4:1 G4:3 E5 F#5:2 A5:1 C#5:3 D5", vel=.8)
     # how small the road looks from up there
     M = "B4:6 D5:3 F#5 E5:6 C5:3 | D5:6 F#5:3 A5 G5:4 F#5:2 E5:3 | G5:6 B5:3 A5 F#5:6 D5:3 | E5:6 G5:3 F5 E5 C#5 A#4"
-    t.tune(vi, 6 * B, M, vel=.92); t.tune(hn, 6 * B, M, tr=-12, vel=.85); under(6, cB, .85); ch3(pad, 6, cB, 55, .55, 4, 3); ch3(ch, 6, cB, 59, .6, 3, 3)
-    t.tune(tu, 6 * B, "G2:6 F#2:3 B2 C2:6 F2:3 | D2:6 B1:3 D2 E2:3 B1 E2 | E2:6 G2:3 F#2 B1:6 G2:3 | C2:6 E2:3 F2 F#2:9", vel=.85); whirl(up, 6, cB, 66, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
-    t.tune(tp, 10 * B, H, tr=24, vel=.85); t.tune(bo, 10 * B, H, tr=12, vel=1); t.tune(tu, 10 * B, H, vel=1); under(10, cA, 1); hits(hn, 10, cA, 54, .85, 2); ch3(ch, 10, cA, 59, .6, 3)
+    t.tune(vi, 5 * B, M, vel=.92); t.tune(hn, 5 * B, M, tr=-12, vel=.85); under(5, cB, .85); ch3(pad, 5, cB, 55, .55, 4, 3); ch3(ch, 5, cB, 59, .6, 3, 3)
+    t.tune(tu, 5 * B, "G2:6 F#2:3 B2 C2:6 F2:3 | D2:6 B1:3 D2 E2:3 B1 E2 | E2:6 G2:3 F#2 B1:6 G2:3 | C2:6 E2:3 F2 F#2:9", vel=.85); whirl(up, 5, cB, 66, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
+    t.tune(tp, 9 * B, H, tr=24, vel=.85); t.tune(bo, 9 * B, H, tr=12, vel=1); t.tune(tu, 9 * B, H, vel=1); under(9, cA, 1); hits(hn, 9, cA, 54, .85, 2); ch3(ch, 9, cA, 59, .6, 3)
     # between its feet
     cR = "D D A A Bm Bm F#  G G D D Em A A  Bm Bm F F Em C F#7  G A Bm Bm C F#7 F#7"
-    t.tune(cl, 12 * B, "F#5:1 A5 F#5 D5:2 F#5:1 E5 C#5 A4 E5:2 C#5:1 D5 F#5 B5 A5:2 F#5:1 C#5 E5 A#4 | B4 D5 G5 D5:2 B4:1 A4 D5 F#5 A5:2 F#5:1 G5 E5 B4 C#5:2 E5:1 A5 G5 E5 | "
+    t.tune(cl, 11 * B, "F#5:1 A5 F#5 D5:2 F#5:1 E5 C#5 A4 E5:2 C#5:1 D5 F#5 B5 A5:2 F#5:1 C#5 E5 A#4 | B4 D5 G5 D5:2 B4:1 A4 D5 F#5 A5:2 F#5:1 G5 E5 B4 C#5:2 E5:1 A5 G5 E5 | "
                       "D5 F#5 B5 D6:2 B5:1 C6 A5 F5 C6:2 A5:1 G5 B5 G5 E5:2 G5:1 F#5 E5 C#5 | B5 G5 D5 C#5:2 E5:1 F#5 D5 B4 D5:2 F#5:1 E5 G5 C6 A#5:2 F#5:1 E5 C#5 A#4", vel=.9)
-    t.tune(xy, 14 * B, "D5 F#5 B5 D6:2 B5:1 C6 A5 F5 C6:2 A5:1 G5 B5 G5 E5:2 G5:1 F#5 E5 C#5 | B5 G5 D5 C#5:2 E5:1 F#5 D5 B4 D5:2 F#5:1 E5 G5 C6 A#5:2 F#5:1 E5 C#5 A#4".replace("D5 F#5", "D5:1 F#5", 1), vel=.7)
-    for i, q in enumerate(cR.split()): pz.at(12 * B + i * 3, above(40, chord(q)[0]), .5, .7); [pz.at(12 * B + i * 3 + a, m, .4, .5) for a in (1, 2) for m in voiced(q, 57, 2)]
-    for b in (12, 13, 14, 15): bd.at(b * B, 60, 1, .85); bd.at(b * B + 12, 60, 1, .9); ti.at(b * B + 12, above(40, chord(cR.split()[(b - 12) * 7 + 4])[0]), 2, .75); fs.hits(b * B, "..o..o..o..o..o..o.oo", 1, .5)
-    t.tune(tu, 14 * B, "-:12 E2:3 C2 F#2 | -:12 C2:3 F#2:6", vel=.85)
+    t.tune(xy, 13 * B, "D5 F#5 B5 D6:2 B5:1 C6 A5 F5 C6:2 A5:1 G5 B5 G5 E5:2 G5:1 F#5 E5 C#5 | B5 G5 D5 C#5:2 E5:1 F#5 D5 B4 D5:2 F#5:1 E5 G5 C6 A#5:2 F#5:1 E5 C#5 A#4".replace("D5 F#5", "D5:1 F#5", 1), vel=.7)
+    for i, q in enumerate(cR.split()): pz.at(11 * B + i * 3, above(40, chord(q)[0]), .5, .7); [pz.at(11 * B + i * 3 + a, m, .4, .5) for a in (1, 2) for m in voiced(q, 57, 2)]
+    for b in (11, 12, 13, 14): bd.at(b * B, 60, 1, .85); bd.at(b * B + 12, 60, 1, .9); ti.at(b * B + 12, above(40, chord(cR.split()[(b - 11) * 7 + 4])[0]), 2, .75); fs.hits(b * B, "..o..o..o..o..o..o.oo", 1, .5)
+    t.tune(tu, 13 * B, "-:12 E2:3 C2 F#2 | -:12 C2:3 F#2:6", vel=.85)
     # it turns round
     cU = "G G G A A A A  Bb Bb C C C#dim7 A7 A7"
-    under(16, cU, .8); t.tune(hn, 16 * B, "G3:2 D4:1 F4:3 D4:6 A3:2 E4:1 G4:3 E4 | Bb3:2 F4:1 Ab4:3 C5 G4 E4 G4 C#5", vel=.95); ch3(pad, 16, cU, 57, .65, 4, 3); fs.hits(17 * B, "x.xx.xx.xx.xxxxxxxxxx", 1, .85); rs.at(18 * B - 2.71 / t.spb, 60, 1, .95); go.at(18 * B, 60, 1, .7)
+    under(15, cU, .8); t.tune(hn, 15 * B, "G3:2 D4:1 F4:3 D4:6 A3:2 E4:1 G4:3 E4 | Bb3:2 F4:1 Ab4:3 C5 G4 E4 G4 C#5", vel=.95); ch3(pad, 15, cU, 57, .65, 4, 3); fs.hits(16 * B, "x.xx.xx.xx.xxxxxxxxxx", 1, .85); rs.at(17 * B - 2.71 / t.spb, 60, 1, .95); go.at(17 * B, 60, 1, .7)
     # bigger, and somehow faster; D minor
     c = shift_chords(cA, 3); k = 3
-    for b in (18, 20):
+    for b in (17, 19):
         t.tune(bo, b * B, H, tr=k + 12, vel=1); t.tune(tu, b * B, H, tr=k, vel=1); t.tune(tp, b * B, H, tr=k + 24, vel=.9); under(b, c, 1); ch3(ch, b, c, 60, .7, 3)
-    t.tune(vi, 18 * B, "D5:6 C5:3 F5 A5:3 F5 D5 | D5:3 C5 Bb4 G5 A5 C#5 D5", vel=.9); t.tune(hn, 18 * B, "A4:3 F4 G4 A4 F4:3 A4 F4 | A4:3 C5 Bb4 G4 F4 A4 D4", vel=.85)
-    t.tune(vi, 20 * B, "A5:3 Ab5 G5 F5 A5:3 C6 A5 | D6:3 C6 Bb5 G5 F5 E5 D5", vel=.95); t.tune(hn, 20 * B, "A4:3 F4 G4 A4 F4:3 A4 F4 | A4:3 C5 Bb4 G4 F4 A4 D4", vel=.9); whirl(up, 18, c + " " + c, 69, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
+    t.tune(vi, 17 * B, "D5:6 C5:3 F5 A5:3 F5 D5 | D5:3 C5 Bb4 G5 A5 C#5 D5", vel=.9); t.tune(hn, 17 * B, "A4:3 F4 G4 A4 F4:3 A4 F4 | A4:3 C5 Bb4 G4 F4 A4 D4", vel=.85)
+    t.tune(vi, 19 * B, "A5:3 Ab5 G5 F5 A5:3 C6 A5 | D6:3 C6 Bb5 G5 F5 E5 D5", vel=.95); t.tune(hn, 19 * B, "A4:3 F4 G4 A4 F4:3 A4 F4 | A4:3 C5 Bb4 G4 F4 A4 D4", vel=.9); whirl(up, 17, c + " " + c, 69, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
     c = shift_chords(cB, 3)
-    t.tune(vi, 22 * B, M, tr=3, vel=1); t.tune(tp, 22 * B, M, tr=3, vel=.85); t.tune(hn, 22 * B, M, tr=-9, vel=.95); under(22, c, 1); ch3(ch, 22, c, 60, .75, 4, 3); ch3(pad, 22, c, 57, .6, 4, 3); whirl(up, 22, c, 69, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
-    t.tune(tu, 22 * B, "G2:6 F#2:3 B2 C2:6 F2:3 | D2:6 B1:3 D2 E2:3 B1 E2 | E2:6 G2:3 F#2 B1:6 G2:3 | C2:6 E2:3 F2 F#2:9", tr=3, vel=.95)
+    t.tune(vi, 21 * B, M, tr=3, vel=1); t.tune(tp, 21 * B, M, tr=3, vel=.85); t.tune(hn, 21 * B, M, tr=-9, vel=.95); under(21, c, 1); ch3(ch, 21, c, 60, .75, 4, 3); ch3(pad, 21, c, 57, .6, 4, 3); whirl(up, 21, c, 69, [0, 1, 2, 3, 2, 1], .5, .6, 3, 3)
+    t.tune(tu, 21 * B, "G2:6 F#2:3 B2 C2:6 F2:3 | D2:6 B1:3 D2 E2:3 B1 E2 | E2:6 G2:3 F#2 B1:6 G2:3 | C2:6 E2:3 F2 F#2:9", tr=3, vel=.95)
     # and settles its weight
     cT = "Dm Dm Bb Bb C C A  Bm Bm G G C C F#7"
-    under(26, cT, .9); t.tune(bo, 26 * B, "D3:2 D3:1 A3:3 Bb3:2 A3:1 F3:3 G3:2 E3:1 G3:3 E3 | B2:2 B2:1 F#3:3 G3:2 F#3:1 D3:3 E3:2 C3:1 G3:3 F#3", tr=12, vel=.95); t.tune(tu, 26 * B, "D2:6 Bb1 C2 A1:3 | B1:6 G2 C2 F#2:3", vel=.95); hits(tp, 26, cT, 62, .85, 2)
-    ti.hits(28 * B, "X..x..X..x..X..X..XXX", 1, .85, 47); bd.hits(28 * B, "X..x..X..x..X..X..XXX", 1, .9); br.hits(28 * B, "...X.....X.....X.....", 1, .8); t.tune(bs, 28 * B, "-:3 B2:1 C3 D3 -:3 F3:1 E3 C3 D3:3 C3 A#2", vel=.85)
-    t.arc = [(1, -1), (3, -1), (5, -.5), (7, 0), (10.9, 0), (11, .5), (12.9, .5), (13, -3), (16.9, -2), (17, -2.5), (18.9, 0), (19, 2), (26.9, 2), (27, .5), (29, -.5), (30, -1)]
+    under(25, cT, .9); t.tune(bo, 25 * B, "D3:2 D3:1 A3:3 Bb3:2 A3:1 F3:3 G3:2 E3:1 G3:3 E3 | B2:2 B2:1 F#3:3 G3:2 F#3:1 D3:3 E3:2 C3:1 G3:3 F#3", tr=12, vel=.95); t.tune(tu, 25 * B, "D2:6 Bb1:2 -:4 C2:6 A1:3 | B1:6 G2:2 -:4 C2:6 F#2:3", vel=.95); hits(tp, 25, cT, 62, .85, 2)
+    ti.hits(27 * B, "X..x..X..x.......X..X", 1, .85, 47); bd.hits(27 * B, "X..x..X..x..X..X..XXX", 1, .9); br.hits(27 * B, "...X.....X.....X.....", 1, .8); t.tune(bs, 27 * B, "-:3 B2:1 C3 D3 -:3 F3:1 E3 C3 D3:3 C3 A#2", vel=.85)
+    t.room(6, 9, "strings horns", 1.5, 2.5); t.room(12, 15, "clarinet xylo", 2, 1); t.room(22, 25, "strings horns trumpets", 1, 2)
+    t.arc = [(1, .5), (1.95, .5), (2, -1), (4, -.5), (6, 0), (9.9, 0), (10, .5), (11.9, .5), (12, -3), (15.9, -2), (16, -2.5), (17.9, 0), (18, 2), (25.9, 2), (26, .5), (28, -.5), (29, -1)]
     return t.finish()
 
 
 def not_today():
     """F minor in five, 176. You, a cliff, no potions, and a decision. The Wall motif is the
     big tune; heat 2 is guitars, choir and both feet. A lone trumpet says it quietly first."""
-    t = Song(176, 5, 68, 65, "aeolian", 64, rev=1.9, dly=0)
+    t = Song(176, 5, 65, 65, "aeolian", 64, rev=1.9, dly=0)
     B = 5
     st = t.stem("strings", STRMARC, -4, .28, 0, 160, pan=-.1)
     hn = t.stem("horns", HORNS, -5.5, .33, 0, 90, pan=.13)
@@ -720,14 +736,15 @@ def not_today():
     pad = t.stem("pad", real.STRINGS, -13, .4, 0, 140)
     ti = t.stem("timpani", TIMP, -11.5, .22, 0, 45)
     bd = t.stem("bigdrum", BIGDRUM, -12, .16, 0, 36)
-    kk = t.stem("kick", KICK, -11.5, .04, 0, 38, fx=squash(.4))
+    kk = t.stem("kick", KICK, -10.5, .04, 0, 38, heat=2, fx=squash(.4))
     sn = t.stem("snare", RIM, -7.5, .15, 0, 130, fx=squash(.5))
-    tm = t.stem("toms", TOM2, -10, .14, 0, 60, pan=-.2)
-    be = t.stem("bell", BELL, -17.5, .12, 0, 1500, pan=-.35)
+    tm = t.stem("toms", TOM2, -9, .14, 0, 60, pan=-.2, heat=2)
+    be = t.stem("bell", BELL, -17.5, .12, 0, 1500, pan=-.35, heat=2)
+    field = t.stem("hands", FIELD, -12, .3, 0, 200, pan=.15)
     cr = t.stem("crash", CRASHK, -14, .22, 0, 500, pan=-.2)
     rs = t.stem("rise", RISE, -14, .2, 0, 800)
-    gl = t.stem("guitar_l", GUITAR_L, -8.5, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
-    gr = t.stem("guitar_r", GUITAR_R, -9, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
+    gl = t.stem("guitar_l", GUITAR_L, -7.5, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
+    gr = t.stem("guitar_r", GUITAR_R, -8, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
     eb = t.stem("bassgtr", EBASS, -11, .02, 0, 36, heat=2, fx=growl(.45, 5))
     ch = t.stem("choir", CHOIR_A, -11, .45, 0, 200, heat=2)
     k2 = t.stem("kick2", KICK, -17, .04, 0, 38, heat=2)
@@ -754,39 +771,43 @@ def not_today():
         cr.at(bar * B, 60, 1, v)
     T5 = ["X.....x.....X...x...", "X...........X.x.X.x."]
     # no
-    [s.at(q, m, d, .95) for q, c, d in ((0, "Fm", .4), (5, "Fm", .4), (6.5, "Fm", .4), (10, "Fm", .4), (15, "Gb", .4), (16.5, "Gb", .4), (18, "Gb", .4), (19, "C", .4)) for s, lo in ((bn, 48), (tp, 61)) for m in voiced(c, lo, 3)]
-    low(0, "Fm Fm Fm Fm", [R1, R2], .95); guitars(0, "Fm Fm Fm Fm", [R1, R2], .9); kit(0, 4, .95)
-    t.tune(st, 4 * B, H, vel=.92); t.tune(hn, 4 * B, H, tr=-12, vel=.8); low(4, cA, [R1, G1], .8); guitars(4, cA, [G1], .75); kit(4, 8, .85); roots(ti, 4, cA, T5, .8); hold(pad, 4, cA, 53, .5, 3)
-    t.tune(st, 12 * B, H, tr=12, vel=.9); t.tune(tp, 12 * B, H, vel=.82); low(12, cA2, [G1], .87); guitars(12, cA2, [G1, R1], .82); kit(12, 8, .93); roots(ti, 12, cA2, T5, .85); hold(ch, 12, cA2, 58, .6, 3)
-    t.tune(hn, 12 * B, "-:2 Ab3:1.5 C4:1.5 | Db4:3 Bb3:2 | -:2 C4:1.5 F4:1.5 | F4:3 Db4:2 | -:2 Ab4:1.5 F4:1.5 | Eb4:3 C4:2 | Db4:2.5 F4 | E4:2.5 G4", vel=.85); stab(bn, 12, cA2, 48, [[0, 1.5], [0, 3, 4]], .85, 3)
+    for s, lo in ((bn, 48), (tp, 61), (hn, 56), (st, 65)): [s.at(q, m, d, 1) for q, d in ((0, 1.4), (3, .4), (4, .4)) for m in voiced("Fm", lo, 3)]
+    low(0, "Fm Fm", [R1, R2], 1); guitars(0, "Fm Fm", [R1, R2], .95); kit(0, 1, 1); bd.at(0, 60, 1, 1); cr.at(0, 60, 1, 1); ti.hits(0, T5[0], .25, .95, 41)
+    # the tune, at half the speed, from the bottom of the horns; hands and low strings
+    cH = "Fm Fm Fm/Eb Eb7 Fm/Ab Fm/C Db C7"
+    for x, k, v in ((hn, -12, .92), (bn, -12, .75)): t.tune(x, B, "F4:3 C5:1 Eb5:3 Bb4:6 G4:1 Bb4 Db5:3 Ab4:2 | F4:3 C5:1 Eb5:3 F5:5 Eb5:1 C5 Db5:2 C5:2 Bb4:2", tr=k, vel=v)
+    low(2, " ".join(cH.split()[1:]), [R1, R2], .75); clap = field; groove(clap, 1, 8, ["....X.......X...X...", "....X.......X...X.x."], vel=.75); groove(bd, 1, 8, ["X.........x.........", "X.........x...x....."], vel=.8); groove(tm, 5, 4, ["x...x...x.x.x...x...", "x.x.x...x.x.x.x.x.x."], vel=.6)
+    hold(pad, 5, " ".join(cH.split()[4:]), 53, .45, 3); guitars(5, " ".join(cH.split()[4:]), [PUSH], .7, "-"); sn.hits(8 * B, "....X.......X.xxXXXX", .25, .85)
+    # up on one knee
+    t.tune(st, 9 * B, H, vel=.92); t.tune(hn, 9 * B, "C4:2.5 F4 G4:3 F4:2 | Ab4:2.5 F4 Ab4:3 F4:2 | C4:2.5 F4 Eb4:3 Ab4:2 | Db4:2.5 F4 E4 G4", vel=.65); low(9, cA, [R1, G1], .82); guitars(9, cA, [G1], .78); kit(9, 8, .87); roots(ti, 9, cA, T5, .8); hold(pad, 9, cA, 53, .45, 3); groove(clap, 9, 8, ["....X.......X...X..."], vel=.7)
+    # standing
+    t.tune(tp, 17 * B, H, vel=.9); t.tune(st, 17 * B, H, tr=12, vel=.9); low(17, cA2, [G1], .87); guitars(17, cA2, [G1, R1], .82); kit(17, 8, .93); roots(ti, 17, cA2, T5, .85); hold(ch, 17, cA2, 53, .5, 3)
+    t.tune(hn, 17 * B, "-:2 Ab3:1.5 C4:1.5 | Db4:3 Bb3:2 | -:2 C4:1.5 F4:1.5 | F4:3 Db4:2 | -:2 Ab4:1.5 F4:1.5 | Eb4:3 C4:2 | Db4:2.5 F4 | E4:2.5 G4", vel=.8); stab(bn, 17, cA2, 48, [[0, 1.5], [0, 3, 4]], .85, 3)
     cB = "Fm7 Bb F#m7 B G#m7 C"
     RD = "F3:1.5 C4:.5 Eb4:1.5 Bb3:6.5 | Gb3:1.5 Db4:.5 E4:1.5 B3:6.5 | Ab3:1.5 Eb4:.5 Gb4:1.5 Db4:1.5 C4:5"
-    t.tune(hn, 20 * B, RD, vel=.95); t.tune(bn, 20 * B, RD, vel=.95); t.tune(tu, 20 * B, RD, tr=-12, vel=.85); low(20, cB, [G1], .85); guitars(20, cB, [PUSH, G1], .85, "-"); kit(20, 6, .92); hold(ch, 20, cB, 58, .65, 3); whirl(up, 20, cB, 68, [0, 1, 2, 3, 2, 1, 2, 1], .25, .65)
-    t.tune(st, 21 * B, "D5:2.5 F5 | -:5 | D#5:2.5 F#5 | -:5 | G5:2.5 C6", vel=.85)
+    t.tune(hn, 25 * B, RD, vel=.95); t.tune(bn, 25 * B, RD, vel=.95); t.tune(tu, 25 * B, RD, tr=-12, vel=.85); low(25, cB, [G1], .85); guitars(25, cB, [PUSH, G1], .85, "-"); kit(25, 6, .92); hold(ch, 25, cB, 58, .65, 3); whirl(up, 25, cB, 68, [0, 1, 2, 3, 2, 1, 2, 1], .25, .65)
+    t.tune(st, 26 * B, "D5:2.5 F5 | -:5 | D#5:2.5 F#5 | -:5 | G5:2.5 C6", vel=.85)
 
     def chorus(bar, k, v, both=False):
         c = shift_chords(cC, k) if k else cC
         t.tune(st, bar * B, C, tr=k, vel=v); t.tune(hn, bar * B, C, tr=k - 12, vel=v * .92); t.tune(tp, bar * B, C, tr=k - (0 if both else 12), vel=v * .82)
         low(bar, c, [G1], v * .8); guitars(bar, c, [PUSH], v * .88, "-"); kit(bar, 8, v, both); cr.at((bar + 4) * B, 60, 1, v); roots(ti, bar, c, T5, v); hold(ch, bar, c, 60, .75, 4); hold(pad, bar, c, 56, .6, 4)
         stab(bn, bar, c, 47, [[0, 1.5, 3], [0, 1.5, 3, 4]], v * .85, 3, .4); whirl(up, bar, c, 68, [0, 1, 2, 3, 2, 1, 2, 3, 4, 3, 2, 1], .25, .55)
-    chorus(26, 0, .94)
-    # by yourself
-    cS = "Fm Eb/G Db C Ab Bbm Ab/C C7"
-    cr.at(34 * B, 60, 1, .7); t.tune(so, 34 * B, "F4:2.5 C5 Eb5 Bb4 Db5 Ab4 G4:5 | Ab4:2.5 Eb5 F5:3.5 Eb5:.5 Db5:1 C5:5 Bb4:2.5 G4:1.5 -:1", vel=.8)
-    for i, c in enumerate(cS.split()):
-        v = voiced(c, 53, 3); pi.at((34 + i) * B, above(29, chord(c)[0]), 4.8, .6); [pi.at((34 + i) * B + q, v[x], 1.4, .45) for q, x in ((1, 0), (1.5, 1), (2, 2), (3, 1), (4, 2))]; bd.hits((34 + i) * B, "x..o............", .25, .6)
-    hold(pad, 36, " ".join(cS.split()[2:]), 53, .5, 3); hold(ch, 38, " ".join(cS.split()[4:]), 58, .45, 3)
+    # a fourth higher, one voice against all of it
+    c = shift_chords(cA, 5); t.tune(so, 31 * B, H, tr=5, vel=.95); t.tune(st, 31 * B, "Db5:2.5 F5 Gb5:3 Eb5:2 | Db5:2.5 F5 Bb5:3 Gb5:2 | F5:2.5 Db5 Ab5:3 F5:2 | Gb5:2.5 Bb5 A5 C6", tr=0, vel=.8)
+    low(31, c, [G1, R2], .9); guitars(31, c, [PUSH, G1], .85, "-"); kit(31, 8, .96, True); roots(ti, 31, c, T5, .9); hold(ch, 31, c, 53, .5, 3); stab(bn, 31, c, 47, [[0, 3, 4], [0, 1.5]], .85, 3)
     # up
     cU = "Db Eb F D7"
-    low(42, cU, [[(q * .5, "r", .2) for q in range(10)], [(q * .25, "r", .2) for q in range(20)]], .8); hold(pad, 42, cU, 57, .7, 4); t.tune(hn, 42 * B, "Db4:1.5 Ab4:.5 F4:3 | Eb4:1.5 Bb4:.5 G4:3 | F4:1.5 C5:.5 A4:3 | F#4:1 A4 C5 D5 F#5", vel=.92)
-    sn.hits(42 * B, "x...x...x...x...x...x.x.x.x.x.x.x.x.x.x.xxxxxxxxxxxxxxxxxxxxXxxxXxxxXXXXXXXXXXXX", .25, .85); groove(bd, 42, 4, ["X.........X.........", "X...X...X...X...X...", "X.X.X.X.X.X.X.X.X.X.", "XXXXXXXXXXXXXXXX...."], vel=.85); rs.at(46 * B - 2.71 / t.spb, 60, 1, .95)
-    chorus(46, 2, 1, True); drums(46, 16, .85, (cn, ["X...........X......."]))
+    low(39, cU, [[(q * .5, "r", .2) for q in range(10)], [(q * .25, "r", .2) for q in range(20)]], .8); hold(pad, 39, cU, 57, .7, 4); t.tune(hn, 39 * B, "Db4:1.5 Ab4:.5 F4:3 | Eb4:1.5 Bb4:.5 G4:3 | F4:1.5 C5:.5 A4:3 | F#4:1 A4 C5 D5 F#5", vel=.92)
+    sn.hits(39 * B, "x...x...x...x...x...x.x.x.x.x.x.x.x.x.x.xxxxxxxxxxxxxxxxxxxxXxxxXxxxXXXXXXXXXXXX", .25, .85); groove(bd, 39, 4, ["X.........X.........", "X...X...X...X...X...", "X.X.X.X.X.X.X.X.X.X.", "XXXXXXXXXXXXXXXX...."], vel=.85); rs.at(43 * B - 2.71 / t.spb, 60, 1, .95)
+    chorus(43, 2, 1, True); drums(43, 16, .85, (cn, ["X...........X......."]))
     c = shift_chords(cA2, 2)      # the first tune again, on top of everything
-    t.tune(st, 54 * B, H, tr=14, vel=.98); t.tune(tp, 54 * B, H, tr=2, vel=.92); t.tune(hn, 54 * B, "C5:2.5 Ab4 G4:3 Eb4:2 F4:2.5 Ab4 F4:3 Db4:2 | F4:2.5 Ab4 Eb4:3 C4:2 Db4:2.5 F4 E4 G4", tr=2, vel=.95)
-    low(54, c, [G1], .9); guitars(54, c, [PUSH, G1], .9, "-"); kit(54, 8, 1, True); roots(ti, 54, c, T5, .95); hold(ch, 54, c, 60, .72, 4); stab(bn, 54, c, 47, [[0, 1.5, 3], [0, 1.5, 3, 4]], .9, 3, .4)
+    t.tune(st, 51 * B, H, tr=14, vel=.98); t.tune(tp, 51 * B, H, tr=2, vel=.92); t.tune(hn, 51 * B, "C5:2.5 Ab4 G4:3 Eb4:2 F4:2.5 Ab4 F4:3 Db4:2 | F4:2.5 Ab4 Eb4:3 C4:2 Db4:2.5 F4 E4 G4", tr=2, vel=.95)
+    low(51, c, [G1], .9); guitars(51, c, [PUSH, G1], .9, "-"); kit(51, 8, 1, True); roots(ti, 51, c, T5, .95); hold(ch, 51, c, 60, .72, 4); stab(bn, 51, c, 47, [[0, 1.5, 3], [0, 1.5, 3, 4]], .9, 3, .4)
     cT = "Gm Eb Cm Ab Db C7"
-    low(62, cT, [G1], .9); guitars(62, cT, [PUSH, G1], .85, "-"); kit(62, 6, .93); hold(ch, 62, cT, 58, .6, 3); roots(ti, 62, cT, T5, .85); t.tune(st, 62 * B, "D5:3 Bb4:1 D5 G5:3 F5:1 Eb5 | Eb5:3 C5:1 Eb5 C5:3 Bb4:1 Ab4 | F5:3 Db5:1 F5 E5:2.5 Bb4", vel=.9); t.tune(hn, 62 * B, "G4:5 Eb4 | G4:5 Eb4 | F4:5 E4:4 -:1", vel=.8)
-    t.arc = [(1, -.3), (5, -1.5), (13, -.8), (21, -1), (26.9, -.3), (27, .7), (34.9, .7), (35, -1), (42, -1), (43, -3), (46.9, 0), (47, 2), (62.9, 2), (63, .3), (69, -.5)]
+    low(59, cT, [G1], .9); guitars(59, cT, [PUSH, G1], .85, "-"); kit(59, 6, .93); hold(ch, 59, cT, 58, .6, 3); roots(ti, 59, cT, T5, .85); t.tune(st, 59 * B, "D5:3 Bb4:1 D5 G5:3 F5:1 Eb5 | Eb5:3 C5:1 Eb5 C5:3 Bb4:1 Ab4 | F5:3 Db5:1 F5 E5:2.5 Bb4", vel=.9); t.tune(hn, 59 * B, "G4:5 Eb4 | G4:5 Eb4 | F4:5 E4:4 -:1", vel=.8)
+    t.room(2, 9, "horns bones", 1.5, 2); t.room(10, 17, "strings", 5, 4); t.room(18, 25, "trumpets strings", 5, 4); t.room(32, 39, "trumpet", 4, 4); t.room(44, 51, "strings trumpets horns", 2.5, 3); t.room(52, 59, "strings trumpets", 5, 4)
+    t.arc = [(1, 1), (1.9, 1), (2, -5.5), (9.9, -4), (10, -3), (18, -1.8), (26, -1.2), (32, -.6), (39.9, -.2), (40, -2), (43.9, .5), (44, 2.2), (59.9, 2.2), (60, 0), (65, -1)]
     return t.finish()
 
 
@@ -794,13 +815,13 @@ def what_the_wall_was_for():
     """D minor, 144: the bosses. Somebody built that wall, and this is the reason. Three
     layers, one for each time it stops holding back. First horns and drums over a crawling
     bass; then the kit, guitars and trumpets; then a choir and a second tune nobody had heard."""
-    t = Song(144, 4, 84, 62, "harmonic", 65, rev=2.3, dly=0)
+    t = Song(144, 4, 82, 62, "harmonic", 65, rev=2.3, dly=0)
     B = 4
     hn = t.stem("horns", HORNS, -4, .36, 0, 90, pan=.1)
     bn = t.stem("bones", BONES, -6, .27, 0, 60, pan=.2)
     tu = t.stem("tuba", TUBAS, -10, .22, 0, 36)
     st = t.stem("strings", STRMARC, -5, .32, 0, 160, pan=-.12)
-    ri = t.stem("riff", STRSHORT, -7.5, .15, 0, 50, pan=.08)
+    ri = t.stem("riff", STRSHORT, -8.5, .15, 0, 50, pan=.08)
     vc = t.stem("cello", CELLO1, -5, .42, 0, 60)
     tr = t.stem("trem", real.TREM, -13, .4, 0, 150)
     ti = t.stem("timpani", TIMP, -9.5, .24, 0, 45)
@@ -814,15 +835,18 @@ def what_the_wall_was_for():
     sn = t.stem("snare", RIM, -7, .15, 0, 130, heat=2, fx=squash(.5))
     be = t.stem("bell", BELL, -17, .12, 0, 1500, pan=-.35, heat=2)
     tp = t.stem("trumpets", TRUMPETS, -6.5, .3, 0, 200, pan=.2, heat=2)
-    gl = t.stem("guitar_l", GUITAR_L, -9, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
-    gr = t.stem("guitar_r", GUITAR_R, -9.5, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
-    eb = t.stem("bassgtr", EBASS, -11.5, .02, 0, 36, heat=2, fx=growl(.45, 5))
+    gl = t.stem("guitar_l", GUITAR_L, -10, .06, 0, 80, pan=-.85, heat=2, fx=amp(10, 0))
+    gr = t.stem("guitar_r", GUITAR_R, -10.5, .06, 0, 80, pan=.85, heat=2, fx=amp(8, 1))
+    eb = t.stem("bassgtr", EBASS, -13, .02, 0, 36, heat=2, fx=growl(.45, 5))
     ch = t.stem("choir", CHOIR_A, -8, .5, 0, 180, heat=3)
-    hv = t.stem("highstrings", VIOLINS, -5, .4, 0, 300, pan=-.2, heat=3)
+    hv = t.stem("highstrings", VIOLINS, -6, .4, 0, 300, pan=-.2, heat=3)
     h3 = t.stem("shout", HIBRASS, -7.5, .3, 0, 130, pan=.25, heat=3)
-    up = t.stem("runs", real.SPICC, -9.5, .22, 0, 280, pan=.3, heat=3)
-    k2 = t.stem("kick2", KICK, -16, .04, 0, 38, heat=3)
+    up = t.stem("runs", real.SPICC, -10.5, .22, 0, 280, pan=.3, heat=3)
+    k2 = t.stem("kick2", KICK, -17.5, .04, 0, 38, heat=3)
     cn = t.stem("china", CHINA, -14.5, .16, 0, 800, pan=.3, heat=3)
+    d3 = t.stem("wardrum", BIGDRUM, -10, .2, 0, 34, heat=3)
+    f3 = t.stem("warfield", FIELD, -12, .2, 0, 150, pan=.1, heat=3)
+    c3 = t.stem("chant", CHOIR_A, -9, .5, 0, 120, heat=3)
     H = HOOKS["what_the_wall_was_for"][4]
     cA = "Dm A7 C G7 Bb A7 Bb A"
     D = "F5:4 E5:3 D5:1 | E5:4 D5:3 F5:1 | D5:2 F5 G5:3 Bb5:1 | Bb5:2 A5:1 G5 A5:4"          # what only the last stage knows
@@ -842,22 +866,24 @@ def what_the_wall_was_for():
 
     def kit(bar, n, v, fast=False):
         drums(bar, n, v, (bd, ["X.....x.X.......", "X..x....X.....x.", "X.....x...X..x.."], ["X...X...X.X.X.XX"]), (fl, ["x.xxx.x.x.xxx.xx", "x.xxx.xxx.x.x.xx", "x..xx..xx..xx.xx"], ["X.xxX.xxXxxxXXXX"]), (br, ["....X.......X...", "....X.......X..x"]),
-              (kk, ["X..x..x.X..x....", "X.....xxX.x...x.", "X..x..x...x.X..."] if not fast else ["X.x.X.x.X.x.X.x.", "X.xxX.x.X.xxX.x."], ["X.x.X.x.X.X.X.X."]), (sn, ["....X..o.o..X...", "....X.o..o..X..o", "....X..oo...X.o."], ["....X.xxX.xxXXXX", "X..X..X.XxXxXXXX"]), (be, ["X...x...X...x...", "X...x.x.X...x..."]), (k2, ["......xx......xx", "..xx......xx...."] if not fast else ["xxxxxxxxxxxxxxxx"]), (cn, ["X.......X......."]))
+              (kk, ["X.x.X.x.X.x.X.x.", "X.xxX.x.X.xxX.x.", "X.x.X.xxX.x.X.x."], ["X.x.X.x.X.X.X.X."]), (sn, ["..X...X...X...X.", "..X..oX...X..oX.", "..X...X.o.X...X."], ["..X...X.X.xxXXXX", "X..X..X.XxXxXXXX"]), (be, ["X...x...X...x...", "X...x.x.X...x..."]), (k2, ["......xx......xx", "..xx......xx...."] if not fast else ["xxxxxxxxxxxxxxxx"]), (cn, ["X.......X......."]))
         cy.at(bar * B, 60, 1, v)
     T4 = ["X.....x.X.......", "X...x...X.x.x.x."]
+    def secret(bar, v=1.0):      # only when it has stopped holding back: everybody below keeps out of this octave
+        t.tune(h3, bar * B, D, vel=v); t.tune(ch, bar * B, D, vel=v); t.tune(hv, bar * B, D, tr=12, vel=v * .8)
     # it opens an eye
-    go.at(0, 60, 1, .9); low(0, "Dm Dm Dm Dm", .9, CRAWL, "Dm"); kit(0, 4, .85); roots(ti, 0, "Dm Dm Dm Dm", T4, .9); guitars(0, "Dm Dm Dm Dm", .85, CH)
-    [s.at(q, m, d, .95) for q, c, d in ((0, "Dm", 1), (8, "Eb", 1), (12, "A", .4), (13.5, "A", .4), (15, "A", .8)) for s, lo in ((bn, 45), (hn, 57), (h3, 62)) for m in voiced(c, lo, 3)]
-    t.tune(hn, 4 * B, H, tr=-12, vel=.92); t.tune(bn, 4 * B, H, tr=-12, vel=.85); low(4, cA, .8); guitars(4, cA, .75); kit(4, 8, .82); roots(ti, 4, cA, T4, .8); t.tune(hv, 4 * B, D, vel=.85); hold(ch, 4, cA, 57, .65, 4)
-    t.tune(tp, 4 * B, "-:4 -:2 A4:.5 Bb4 C#5 E5 | -:4 -:2 G4:.5 Ab4 B4 D5 | -:4 -:2 E5:.5 G5 E5 C#5 | -:4 -:1 A4:.5 C#5 E5:1 A5", vel=.85)
+    go.at(0, 60, 1, .9); low(0, "Dm A", .98, CRAWL, "Dm"); kit(0, 2, .95); roots(ti, 0, "Dm A", T4, 1); guitars(0, "Dm A", .9, CH); cy.at(0, 60, 1, 1)
+    [s.at(q, m, d, .95) for q, c, d in ((0, "Dm", 1.6), (2.5, "Eb", .4), (3, "Eb", .8), (4, "A", .4), (5.5, "A", .4), (7, "A", .8)) for s, lo in ((bn, 45), (hn, 57), (st, 62), (tp, 62), (h3, 65)) for m in voiced(c, lo, 3)]
+    t.tune(hn, 2 * B, H, tr=-12, vel=.92); t.tune(bn, 2 * B, H, tr=-12, vel=.85); low(2, cA, .8); guitars(2, cA, .75); kit(2, 8, .82); roots(ti, 2, cA, T4, .8); secret(2)
+    t.tune(tp, 2 * B, "-:4 -:2 A4:.5 Bb4 C#5 E5 | -:4 -:2 G4:.5 Ab4 B4 D5 | -:4 -:2 E5:.5 G5 E5 C#5 | -:4 -:1 A4:.5 C#5 E5:1 A5", vel=.85)
     cA2 = "Dm/F C#dim7 C/E Bdim7 Gm A7/C# Bb A7"
-    t.tune(hn, 12 * B, H, vel=.95); t.tune(st, 12 * B, H, vel=.9); t.tune(bn, 12 * B, "D3:4 E3:2 G3 | C3:4 D3:2 F3 | G3:3 Bb3:1 C#4:2 A3 | Bb3:2 D4 C#4:4", vel=.85); low(12, cA2, .88); guitars(12, cA2, .85); kit(12, 8, .9); roots(ti, 12, cA2, T4, .85)
-    t.tune(tp, 12 * B, H, tr=0, vel=.8); t.tune(hv, 12 * B, D, tr=0, vel=.95); hold(ch, 12, cA2, 57, .7, 4)
+    t.tune(hn, 10 * B, H, tr=-12, vel=.95); t.tune(st, 10 * B, H, tr=-12, vel=.9); t.tune(bn, 10 * B, "D3:4 E3:2 G3 | C3:4 D3:2 F3 | G3:3 Bb3:1 C#4:2 A3 | Bb3:2 D4 C#4:4", vel=.85); low(10, cA2, .88); guitars(10, cA2, .85); kit(10, 8, .9); roots(ti, 10, cA2, T4, .85)
+    t.tune(tp, 10 * B, "A4:1.5 D4:.5 F4:2 E4:1.5 G4:.5 Bb4:2 | G4:1.5 C4:.5 E4:2 F4:1.5 Ab4:.5 D5:2 | D4:1.5 G4:.5 Bb4:2 E4:1.5 G4:.5 A4:2 | F4:1.5 Bb4:.5 D5:2 C#5:4", vel=.92); secret(10)
     # the Road, from the other end
     cB = "Dm7 G Fm7 Bb G#m7 C# Bb A7"
     RD = "D3:1.5 A3:.5 C4:1.5 G3:4.5 | F3:1.5 C4:.5 Eb4:1.5 Bb3:4.5 | Ab3:1.5 Eb4:.5 Gb4:1.5 Db4:4.5 | D4:1.5 Bb3:.5 F4:2 E4:2 C#4"
-    t.tune(bn, 20 * B, RD, vel=.95); t.tune(tu, 20 * B, RD, tr=-12, vel=.9); t.tune(hn, 20 * B, RD, vel=.9); low(20, cB, .85); guitars(20, cB, .85, PUSH); kit(20, 8, .9); roots(ti, 20, cB, T4, .85)
-    t.tune(st, 21 * B, "B4:.5 D5 G5:3 | -:4 | D5:.5 F5 Bb5:3 | -:4 | F5:.5 Ab5 Db6:3 | -:4 | C#5:.5 E5 A5:3", vel=.9); hold(ch, 20, cB, 57, .7, 4); whirl(up, 20, cB, 65, [0, 1, 2, 3, 2, 1, 2, 1], .25, .65)
+    t.tune(bn, 18 * B, RD, vel=.95); t.tune(tu, 18 * B, RD, tr=-12, vel=.9); t.tune(hn, 18 * B, RD, vel=.9); low(18, cB, .85); guitars(18, cB, .85, PUSH); kit(18, 8, .9); roots(ti, 18, cB, T4, .85)
+    t.tune(st, 19 * B, "B4:.5 D5 G5:3 | -:4 | D5:.5 F5 Bb5:3 | -:4 | F5:.5 Ab5 Db6:3 | -:4 | C#5:.5 E5 A5:3", vel=.9); hold(ch, 18, cB, 57, .7, 4); whirl(up, 18, cB, 65, [0, 1, 2, 3, 2, 1, 2, 1], .25, .65)
 
     def big(bar, k, v, fast=False):
         for b, a, c in ((bar, C, cC), (bar + 8, C_, cC_)):
@@ -866,18 +892,22 @@ def what_the_wall_was_for():
             low(b, c, v * .82); guitars(b, c, v * .88, PUSH); kit(b, 8, v, fast); cy.at((b + 4) * B, 60, 1, v); roots(ti, b, c, T4, v); stab(bn, b, c, 46, [[0, 1.5, 3], [0, 2, 3]], v * .9, 3, .5); hold(ch, b, c, 55, .55, 3)
             whirl(up, b, c, 67, [0, 1, 2, 3, 2, 1, 0, 2, 3, 4, 3, 2, 1, 2, 3, 1], .25, .6); stab(h3, b, c, 60, [[.5, 1, 2.5], [1.5, 2, 3.5]], v * .75, 3)
             t.tune(hv, b * B, a, tr=k + 12, vel=.7 * v)
-    big(28, 0, .93)
+    big(26, 0, .93)
     # it stops. so do you. something older than either of you is singing
     cS = "Dm Dm Eb Eb Cm Cm D D7 Gm Gm E7 A"
-    go.at(44 * B, 60, 1, .8); t.tune(vc, 44 * B, "A3:3 Bb3:1 A3:4 | G3:3 Bb3:1 Eb4:4 | D4:3 C4:1 G3:4 | F#3:3 A3:1 C4:4 | Bb3:2 D4 G3:4 | G#3:2 B3 A3 C#4", vel=.95); hold(tr, 44, cS, 57, .42, 3)
-    bassline(tu, 44, cS, 26, [[(0, "r", 3.8)]], .65); bd.hits(44 * B, "x..o............" * 12, .25, .65); t.tune(ch, 48 * B, "C5:4 D5 | A4:4 F#5 | D5:4 Bb4 | B4 A4", vel=.7); br.hits(44 * B, "............x..................." * 6, .25, .5)
+    go.at(42 * B, 60, 1, .8); t.tune(vc, 42 * B, "A3:3 Bb3:1 A3:4 | G3:3 Bb3:1 Eb4:4 | D4:3 C4:1 G3:4 | F#3:3 A3:1 C4:4 | Bb3:2 D4 G3:4 | G#3:2 B3 A3 C#4", vel=.95); hold(tr, 42, cS, 57, .42, 3)
+    bassline(tu, 42, cS, 26, [[(0, "r", 3.8)]], .65); bd.hits(42 * B, "x..o............" * 12, .25, .65); t.tune(ch, 46 * B, "C5:4 D5 | A4:4 F#5 | D5:4 Bb4 | B4 A4", vel=.7); br.hits(42 * B, "............x..................." * 6, .25, .5)
+    # the last stage gives you no such rest: drums all the way through it, and a crowd singing
+    drums(42, 12, 1, (d3, ["X..X..X.X..X....", "X..X..X.X.X.X.xx"], ["X.X.X.X.XXXXXXXX"]), (f3, ["x..xx.xxx..xx.xx", "x..xx.xxx.x.xxxx"], ["xxxxXXXXxxxxXXXX"]), every=4); hold(c3, 42, cS, 50, .95, 4); hold(h3, 42, cS, 57, .8, 3)
+    t.tune(hv, 42 * B, "D5:3 E5:1 F5:4 | G5:3 F5:1 Eb5:4 | Eb5:3 D5:1 C5:4 | A5:3 G5:1 F#5:4 | G5:3 A5:1 Bb5:4 | B5:2 G#5 A5 C#6", vel=1)
     cU = "Bb C D E7"
-    low(56, cU, .8, [[(q * .5, "r", .2) for q in range(8)], [(q * .25, "r", .2) for q in range(16)]]); hold(tr, 56, cU, 58, .6, 4); t.tune(hn, 56 * B, "Bb3:1.5 F4:.5 D4:2 | C4:1.5 G4:.5 E4:2 | D4:1.5 A4:.5 F#4:2 | E4:1 G#4 B4 D5", vel=.95); t.tune(tp, 58 * B, "A4:1 D5 F#5 A5 | G#5:1 B5 G#5 E5", vel=.85)
-    fl.hits(56 * B, "X...X...X...X...X.X.X.X.X.X.X.X.xxxxxxxxxxxxxxxxXXXXXXXXXXXXXXXX", .25, .9); groove(bd, 56, 4, ["X.......X.......", "X...X...X...X...", "X.X.X.X.X.X.X.X.", "XXXXXXXXXXXX...."], vel=.9); sn.hits(58 * B, "x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX", .25, .9); rs.at(60 * B - 2.71 / t.spb, 60, 1, .95)
-    go.at(60 * B, 60, 1, .9); big(60, 2, 1, True)
+    low(54, cU, .8, [[(q * .5, "r", .2) for q in range(8)], [(q * .25, "r", .2) for q in range(16)]]); hold(tr, 54, cU, 58, .6, 4); t.tune(hn, 54 * B, "Bb3:1.5 F4:.5 D4:2 | C4:1.5 G4:.5 E4:2 | D4:1.5 A4:.5 F#4:2 | E4:1 G#4 B4 D5", vel=.95); t.tune(tp, 56 * B, "A4:1 D5 F#5 A5 | G#5:1 B5 G#5 E5", vel=.85)
+    fl.hits(54 * B, "X...X...X...X...X.X.X.X.X.X.X.X.xxxxxxxxxxxxxxxxXXXXXXXXXXXXXXXX", .25, .9); groove(bd, 54, 4, ["X.......X.......", "X...X...X...X...", "X.X.X.X.X.X.X.X.", "XXXXXXXXXXXX...."], vel=.9); sn.hits(56 * B, "x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX", .25, .9); rs.at(58 * B - 2.71 / t.spb, 60, 1, .95)
+    go.at(58 * B, 60, 1, .9); big(58, 2, 1, True)
     # and then it says its name once more, all the way down
-    low(76, cA, .92); guitars(76, cA, .9); kit(76, 8, .95); roots(ti, 76, cA, T4, .9); t.tune(hn, 76 * B, H, vel=1); t.tune(bn, 76 * B, H, tr=-12, vel=1); t.tune(st, 76 * B, H, tr=0, vel=.9); t.tune(tp, 76 * B, H, tr=0, vel=.85); t.tune(hv, 76 * B, D, vel=1); hold(ch, 76, cA, 57, .75, 4)
-    t.arc = [(1, 0), (5, -1.5), (13, -.8), (21, -1), (28.9, -.3), (29, .7), (44.9, .7), (45, -1.5), (56, -1.5), (57, -3), (60.9, 0), (61, 2), (76.9, 2), (77, .3), (85, -.3)]
+    low(74, cA, .92); guitars(74, cA, .9); kit(74, 8, .95); roots(ti, 74, cA, T4, .9); t.tune(hn, 74 * B, H, tr=-12, vel=1); t.tune(bn, 74 * B, H, tr=-12, vel=1); t.tune(st, 74 * B, H, tr=-12, vel=.9); t.tune(tp, 74 * B, "A4:1.5 D4:.5 F4:2 E4:1.5 G4:.5 Bb4:2 | G4:1.5 C4:.5 E4:2 F4:1.5 G4:.5 B4:2 | D4:1.5 F4:.5 Bb4:2 E4:1.5 G4:.5 A4:2 | F4:1.5 Bb4:.5 D5:2 C#5:4", vel=.9); secret(74)
+    [t.room(a, b, "shout choir highstrings horns bones strings trumpets", 0, 4) or t.room(a, b, "shout choir", 7, 0) for a, b in ((3, 18), (75, 82))]; t.room(27, 42, "strings horns", 1.5, 2); t.room(43, 54, "cello choir", 2.5, 2.5); t.room(59, 74, "strings horns trumpets choir", 1.5, 2)
+    t.arc = [(1, 0), (3, -1.5), (11, -.8), (19, -1), (26.9, -.3), (27, .7), (42.9, .7), (43, -1.5), (54, -1.5), (55, -3), (58.9, 0), (59, 2), (74.9, 2), (75, .3), (83, -.3)]
     return t.finish()
 
 
@@ -962,6 +992,7 @@ def past_the_last_lantern():
     # alone again, further on; the last note leans home
     t.tune(hs, 50 * B, "D4:1.5 A4:.5 C5:1.5 G4:4.5 | -:8 | D4:1.5 A4:.5 C5:1.5 E4:3 -:1.5", vel=.7)
     picked(ha, 50, "D5 C/D G/B Gm/Bb D5 A7", 50, HP, .5, .5); hold(st, 50, "D5 C/D G/B Gm/Bb D5 A7", 55, .4, 4); t.tune(fl, 52 * B, "-:1 D5:.5 G5 B5:2 Bb5:3 A5:.5 G5", vel=.55); bassline(ce, 50, "D5 C/D G/B Gm/Bb D5 A7", 38, WALK, .5)
+    t.room(13, 20, "violins fiddle", 5.5, 4); t.room(21, 28, "violins horns", 1.5, 2.5); t.room(21, 28, "fiddle", 1, 0); t.room(29, 36, "bassoon flute", 1.5, 2); t.room(41, 50, "violins horns trumpets", 1.5, 2)
     t.arc = [(1, -3), (5, -2), (13, -1.5), (21, 0), (28.9, 0), (29, -3), (36, -3), (41, 1.5), (50.9, 1.5), (51.5, -2), (57, -3)]
     return t.finish()
 
@@ -1096,6 +1127,7 @@ def fireflies_and_bad_ideas():
     hold(st, 74, " ".join(cZ.split()[:10]), 57, .4, 3)
     picked(ha, 84, " ".join(cZ.split()[10:]), 52, [[0, 1, 2, 3, 4, 3]], .5, .5); t.tune(ch, 84 * B, "B4:1 E5:.5 D#5 G#5:1 G5:3 -:6 | B4:1 E5:.5 D#5 B5:1 G5:3 -:6 | C5:3 B4 -:3 G5:3 -:6 A4:1.5 B4:.5 D#5:1", vel=.6)
     t.tune(ce, 84 * B, "E2:3 C3 E2 C3 | E2 C3 E2 C3 A2 B2 | E2 C3 E2 C3 B2", vel=.45)
+    t.room(5, 14, "flute", 6, 4); t.room(15, 24, "flute clarinet", 6, 4); t.room(25, 32, "violins", 8, 4); t.room(33, 39, "violins", 10, 5); t.room(55, 74, "violins flute", 4, 3); t.room(75, 84, "clarinet", 2, 2)
     t.arc = [(1, -4), (5, -2), (15, -1), (25, 0), (39.9, 0), (40, -4), (52, -2), (55, 1.5), (74.9, 2), (75, -1.5), (85, -3), (100, -4)]
     return t.finish()
 
@@ -1158,6 +1190,7 @@ def the_long_grass_moves():
     # past. probably
     walk(43, "Am Am Gm/Bb Am F E", .6, .5); t.tune(lf, 43 * B, "-:5 | E5:2.5 Eb5:.5 D5 C5 A4:1 | Bb4:4 -:1 | -:5 | A4:1.5 C5:.5 F5:3 | G#4:3 -:2", vel=.7); hold(st, 45, "Gm/Bb Am F E", 55, .4, 3)
     walk(49, "E7", .6, .5)
+    t.room(5, 10, "lowflute", 1.5, 2); t.room(13, 18, "oboe", 7, 4); t.room(19, 26, "violins", 3, 3); t.room(32, 43, "violins horns", 1.5, 2)
     t.arc = [(1, -4), (5, -2.5), (13, -1.5), (19, 0), (26.9, 0), (27, -5), (30, -3), (32, .5), (38, 2), (43.9, 2), (44, -2.5), (51, -4)]
     return t.finish()
 
@@ -1228,6 +1261,7 @@ def crown_of_the_far_hills():
     cZ = "E E F#/E F#/E A A Am Am  E E C#m C#m F#m F#m B B  E F#/E A B"
     t.tune(ob, 84 * B, "B4:1.5 G#4 E4:3 | A#4:1.5 F#4 E4:3 | C#5:1.5 A4 E4:3 | C5:1.5 A4 E4:3", vel=.7); t.tune(tp, 92 * B, "E5:1 B4:.5 E5 F#5 G#5 A#4:1.5 B4 | G#4:3 E4 | F#4:1 C#4:.5 F#4 G#4 A4 A#4:3 | B4:6", vel=.6)
     ride(84, cZ, .5); hold(st, 84, cZ, 55, .42, 4)
+    t.room(5, 12, "trumpet", 1, 2); t.room(13, 20, "violins", 1.5, 2.5); t.room(21, 28, "oboe", 6, 4); t.room(29, 36, "violins", 5, 4); t.room(61, 84, "violins trumpet", 1.5, 2)
     t.arc = [(1, -4), (5, -2.5), (13, -1), (21, -1.5), (29, -.5), (36.9, 0), (37, -4), (52, -3), (60, 0), (61, 1), (77, 2), (84.9, 2), (85, -2), (105, -4)]
     return t.finish()
 
@@ -1252,18 +1286,66 @@ def night_without_walls():
     ch.at(4 * B + 2.5, 89, 1, .4)
     c = "F#m D/F# E/G# A Bm Bm/A G C#7"
     t.tune(pi, 6 * B, "C#5:3.5 F#4:.5 A4:1.5 B4:.5 E5:3 D5:.5 C#5:1.5 A4:.5 E5:4 -:.5 | D5:3 E5:.5 F#5 A4:3.5 B4:.5 | D5:2 B4:1 A4 F4:4", vel=.75)
-    hold(st, 6, c, 54, .42, 4); picked(ha, 6, c, 45, [0, None, 2, 3, None, 2, 1, None], .5, .42, 4, 3); [ba.at((6 + i) * B, above(30, chord(q)[0]), 3.9, .55) for i, q in enumerate(c.split())]
+    hold(st, 8, " ".join(c.split()[2:]), 54, .36, 3); picked(ha, 6, c, 45, [0, None, 2, 3, None, 2, 1, None], .5, .42, 4, 3); [ba.at((6 + i) * B, above(30, chord(q)[0]), 3.9, .55) for i, q in enumerate(c.split())]
     # the cello takes the Road upside down
     c = "F#m Em/G A Fdim7 F#m D Bm6 C#7"
     t.tune(vc, 14 * B, "F#3:3 C#4:1 B3:2.5 G3:1.5 | E4:3 C#4:1 D4:3 B3:1 | C#4:1.5 F#3:.5 A3:4 F#4:1.5 E4:.5 | D4:2 G#3:1 B3 F3:3 -:1", vel=.85)
-    hold(st, 14, c, 54, .5, 4); t.tune(vi, 16 * B, "E6:4 D6:4 | C#6:4 F#6 | D6:4 B5:3 -:1", vel=.4); picked(ha, 14, c, 45, [0, 2, 3, None, 4, 3, 2, None], .5, .45, 4, 3); [ba.at((14 + i) * B, above(30, chord(q)[0]), 3.9, .6) for i, q in enumerate(c.split())]
+    t.tune(vi, 16 * B, "E6:4 D6:4 | C#6:4 F#6 | D6:4 B5:3 -:1", vel=.4); picked(ha, 14, c, 45, [0, 2, 3, None, 4, 3, 2, None], .5, .45, 4, 3); [ba.at((14 + i) * B, above(30, chord(q)[0]), 3.9, .6) for i, q in enumerate(c.split())]
     # something breathes that is not the wind
     dr.hits(22 * B, "x.o.....x.o.....x.o.....x.o.....", .5, .6); hold(st, 22, "F#m G F#m G", 48, .4, 3); t.tune(ba, 22 * B, "F#1:4 G1:4 F#1:4 G1:4", vel=.6); t.tune(fl, 22 * B, "-:4.5 D4:1.5 C#4:2 | -:4.5 A4:1 G4:.5 D4:2", vel=.7)
     pi.at(24 * B + 2, 85, 3, .4); pi.at(25 * B + 3, 79, 3, .35)
     c = "F#m A/E D F#m/C# Bm C#7"
     t.tune(pi, 26 * B, "C#5:3.5 F#4:.5 A4:1.5 B4:.5 E5:2 A5:3 F#5:.5 D5 C#5:4 | B4:3 C#5:.5 A4 F4:4", vel=.72); t.tune(vc, 26 * B, "-:4 C#4:2 A3 F#3:4 A3:3 F#3:1 | D3:4 C#3:3 -:1", vel=.65)
     hold(st, 26, c, 54, .45, 4); [ba.at((26 + i) * B, above(30, chord(q)[0]), 3.9, .55) for i, q in enumerate(c.split())]; ch.at(31 * B + 2.5, 89, 1, .4); ch.at(32 * B + 2, 85, 1, .3)
-    t.arc = [(1, -1), (7, -1), (15, 1), (22, 1), (23, -3), (26, -3), (27, 0), (33, -2), (35, -2)]
+    t.arc = [(1, -1), (7, -1), (15, 0), (22, 0), (23, -3), (26, -3), (27, 0), (33, -2), (35, -2)]
+    return t.finish()
+
+
+# ============================================================== AROUND THE FIGHTS
+def hunted(name):
+    """What you hear while something is only looking at you: the coming fight's own beat and
+    key, almost without music. About twenty-five seconds, round and round."""
+    bpm, bpb, tonic, _, _ = HOOKS[name]
+    bars = 2 * max(1, round(12.5 / (bpb * 60 / bpm)))
+    t = Song(bpm, bpb, bars, tonic, "aeolian", 70 + len(name), rev=2.6, dly=0)
+    lo = above(33, tonic % 12); six = bpb == 21; u = 3 if six else 1          # u: what a foot taps
+    tr = t.stem("trem", real.TREM, -9, .45, 0, 80); ba = t.stem("bass", real.BASS, -11, .3, 0, 34)
+    hb = t.stem("heart", BIGDRUM, -8, .3, 0, 34); ri = t.stem("pulse", STRSHORT, -10, .25, 0, 50, pan=.1)
+    wd = t.stem("sticks", real.WOOD, -21, .4, 0, 300, pan=-.4); hn = t.stem("horn", HORNS, -12, .6, 0, 80, pan=.2)
+    for i in range(bars):
+        b = i * bpb; hb.at(b, 60, 1, .7); hb.at(b + .5 * u, 60, 1, .45)
+        if six: hb.at(b + 12, 60, 1, .65); hb.at(b + 13.5, 60, 1, .4)
+        q = 0
+        while q < bpb - .01:
+            ri.at(b + q, lo + 12 + (1 if q >= bpb - u - .01 and i % 4 == 3 else 0), .3 * u, .5 if q == 0 else .34); q += u if bpm < 190 or six else 1
+        wd.hits(b, "".join(t.rng.choice(list("......xo")) for _ in range(int(bpb / u * 2))), .5 * u, .5)
+    half = bars * bpb / 2
+    for k, (up, v) in enumerate(((0, .5), (1, .6))):
+        ba.at(k * half, lo, half - .2, .6)
+        for m in (lo + 12, lo + 19 - (k == 1), lo + 24 + up): tr.at(k * half, m, half - .1, v)
+    f = bpm / 60       # the Road, twice, from a long way off
+    for b, up in ((half * .3, 0), (half * 1.3, 1)):
+        for at, m, d in ((0, 0, .8), (.8, 7, .3), (1.1, 10, .9), (2.0, 6 if up else 5, 2.2)): hn.at(b + at * f, lo + 12 + m, d * f, .45)
+    return t.finish()
+
+
+def ending(name):
+    """The last word, for when they are down and you are not: played on a barline in place of
+    the next bar. Two blows and a long major chord that nobody expected to hear."""
+    bpm, bpb, tonic, _, _ = HOOKS[name]
+    u = 3 if bpb == 21 else 1.5 if bpb == 3.5 else 1
+    t = Song(bpm, bpb, int(np.ceil(7.5 / (bpb * 60 / bpm))), tonic, "ionian", 90, rev=2.6, dly=0)
+    F = "C Db D Eb E F F# G Ab A Bb B".split(); n = lambda k: F[(tonic + k) % 12]
+    br = t.stem("brass", HIBRASS, -5, .4, 0, 120, pan=.1); bo = t.stem("low", LOWBRASS, -7, .35, 0, 50); hn = t.stem("horns", HORNS, -5, .45, 0, 90)
+    st = t.stem("strings", real.STRINGS, -9, .4, 0, 130); ba = t.stem("basses", BASSES, -10, .3, 0, 36)
+    ti = t.stem("timpani", TIMP, -9, .3, 0, 45); bd = t.stem("bigdrum", BIGDRUM, -9, .3, 0, 34); cy = t.stem("clash", CLASH, -13, .4, 0, 400)
+    long = 3.4 * bpm / 60
+    for at, c, d, v in ((0, n(8), .8 * u, .85), (u, n(10), .8 * u, .92), (2 * u, n(0), long, 1)):      # flat six, flat seven, home
+        for s, lo, k in ((br, 60, 3), (st, 55, 4)): [s.at(at, m, d, v * .9) for m in voiced(c, lo, k)]
+        r = above(33, chord(c)[0]); bo.at(at, r + 12, d, v); bo.at(at, r + 19, d, v * .9); ba.at(at, r, d, v); ti.at(at, above(40, chord(c)[0]), 2, v); bd.at(at, 60, 1, v)
+    cy.at(2 * u, 60, 1, .8)
+    r = above(52, tonic % 12); hn.at(0, r + 3, .8 * u, .8); hn.at(u, r + 5, .8 * u, .85); hn.at(2 * u, r + 7, long, .95)
+    ti.hits(2 * u + long * .25, "ooooxxxx", long / 16, .5, above(40, tonic % 12))
     return t.finish()
 
 
