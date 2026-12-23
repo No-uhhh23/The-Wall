@@ -331,17 +331,21 @@ as it was, except the ground under Candlewake and the foot of the northern mount
 ## OPEN WORK (Dec 19 pause)
 **Men's build, hair, and the "double legs" (Dec 21; merged with PR 46).**
 Noah: men had small heads, were short, wanted masculine + styled hair; then saw black legs trailing the clothed ones.
-- Build: `CharacterLook.DIMS["male"]` "size" 1.07, "girth" (written into skin binds, free per frame), shoulders
-  0.196 (the sculpt's own joint stays 0.166, on purpose). Jaw/brows: `tools/men_face.py`, already applied to base_male.vrm; run it once on any new export.
-- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; Dec 22, Noah wanted
-  bigger heads, was 0.29). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
+- **Proportions redone Dec 22: Noah wants the men to come across like the men in Silver Palace** (Elementa's anime action RPG; match the feel, copy
+  nothing). Read off its official pictures: 6.5 to 7.5 heads tall, shoulders about 2 heads wide, waist 0.6 of the shoulders, belt at 59% of the
+  height, slim neck and arms, a man's head no bigger than a woman's, long lean face, calm narrow eyes, soft layered hair with a fringe.
+- Build: `CharacterLook.DIMS["male"]` "size" 1.10, "girth" (written into skin binds, free per frame, so clothes follow without re-baking), shoulders
+  0.171 (the sculpt's own joint stays 0.166), hips at 1.03; flesh under the clothes: `VrmBody.GIRTH`. Crown 1.92 m, as before. Face: `tools/men_face.py`,
+  already applied to base_male.vrm (from the original export: `git show 3b59aead:models/people/base_male.vrm`); run it once on any new export, never twice.
+- **Men's head size is one number: `CharacterLook.DIMS["male"]["head_tall"]`** (metres, chin to crown, before "size"; 0.29, then
+  0.345 when Noah wanted bigger heads, 0.268 since the Silver Palace proportions: the same size as a woman's in the world). `VrmBody._measure_head` measures the worn model's own skull and scales it to that, and hair, beards (`_hair_fit`),
   helms (`ArmorBuilder.helm_fit`) and the hairline under open hoods (`ArmorBuilder.HOODS`) stretch to the same measurement.
 - **Adding a male model** (VRoid Studio export, VRM 1.0, licence that allows changes):
   1. `python3 tools/slim_vrm.py` it like the others (see its header) and put it at `models/people/<name>.vrm`.
   2. To replace everybody's body: save it as `models/people/base_male.vrm`. To have it beside the current one: add its path to
      `CharacterLook.BASE_MORE["male"]`. Townsfolk then draw among them by `variant`; a named person or player picks with `features = {"body": 1}`
      (0 = base_male; anyone with chosen features and no "body" keeps 0). For one class or person with their own outfit, like Lily, use "vrm" in ClassCatalog.
-  3. Optional: `tools/men_face.py` once, for the squarer jaw. Head size, hair, beards, helms, limbs and clothes fit themselves.
+  3. Optional: `tools/men_face.py` once, for the long lean face. Head size, hair, beards, helms, limbs and clothes fit themselves.
   4. Look at it: `tests/men_shots.gd -- <dir> heads,heads_side,helms,front`. Materials must keep VRoid's names (Face_00_SKIN, HairBack, Hair_00_HAIR).
 - Double legs / black patches (both sexes): base VRM limbs were shorter and sloped differently from the clothes' skeleton.
   `VrmBody._limbs` moves arm/leg joints onto our pivots, `_fit` stretches flesh to match (+ `GIRTH`), `_setup` aligns rest directions,
@@ -349,6 +353,10 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Hair: 7 styles + 4 beards grown by `tools/sculpt/men_hair.gd` (headless, ~5 s) as plain meshes on the head pivot: no springs.
   Under a helm all hair is hidden and the painted scalp is drawn in by `SCALP_TUCK` (`VrmBody.hatted`), so no style can poke through.
   Circlets in `ArmorBuilder.OPEN_HEADS` keep the hair.
+- Five soft cuts (Parted, Tail, High tail, Windswept, Ruffled) are warped from the VRoid hair by `tools/sculpt/men_hair_warp.gd`; run
+  `people_lods.gd` afterwards. Townsmen draw mostly from `VrmBody.SOFT_HAIR`. After changing the face, re-bake `men_hair.gd` too.
+- Dots of red light on faces with a low sun behind (seen on Noah's card, Vulkan only): the soft shadow's sampling let the sun through.
+  `TOON_SELF_SHADE` in `toon_lighting.gdshaderinc` puts what faces away from the sun in shade; bodies use it. A face is shaded as one piece by where the person faces (`face`).
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.

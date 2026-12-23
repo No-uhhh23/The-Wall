@@ -55,7 +55,7 @@ const WHO := {
 		"helps": [["ember_shard", 1], ["poppy", 3], ["sunpetal", 2]],
 	},
 	"bastian": {
-		"features": {"hair_style": 9, "hair_color": Color(0.2, 0.13, 0.09), "eye_color": Color(0.62, 0.42, 0.27), "skin": 2, "beard": 2, "height": 1.05},
+		"features": {"hair_style": 12, "hair_color": Color(0.2, 0.13, 0.09), "eye_color": Color(0.62, 0.42, 0.27), "skin": 2, "beard": 2, "height": 1.05},
 		"wear": ["outrider_chest", "traveler_legs", "outrider_feet", "traveler_hands"],
 		"haunts": [[6.5, 10.0, "wallgate"], [10.0, 15.0, "chapel"], [15.0, 19.0, "lodge"], [19.0, 22.0, "lookout"]],
 		"where": "Mornings at the Wall gate, then the chapel, the lodge, and the lookout at dusk.",
