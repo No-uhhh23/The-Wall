@@ -738,7 +738,7 @@ func s_jelly() -> void:
 		var a := v * TAU
 		var q := 6.8 * cos(u * PI * 0.5) + 0.54 * (1.0 - u) * sin(a * 5.0 + 1.0) + 1.8 * pow(1.0 - u, 6.0)
 		return Vector3(sin(a) * q, sin(u * PI * 0.5) * 8.6 - 3.6, cos(a) * q * 0.86),
-		func(u: float, v: float) -> float: return 0.6 + 0.45 * u + 0.2 * ns(Vector3(u * 3.0, v * 6.0, 0)), {"wrap": true})
+		func(u: float, v: float) -> float: return 0.6 + 0.45 * u + 0.2 * ns(Vector3(u * 3.0, v * 6.0, 0)), {"wrap": true, "cap": true})
 	for i in 9:
 		var a := rng.randf_range(-PI, PI) * 0.45
 		var y := rng.randf_range(-2.0, 3.0)

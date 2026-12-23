@@ -1678,7 +1678,14 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 				var a := TAU * j / N
 				var rad: float = (prof[row] as Vector2).x * (0.86 if j % 2 else 1.0)      # the pleats
 				return Vector3(cos(a) * rad, (prof[row] as Vector2).y, sin(a) * rad)
-			t.quad(pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1), "lantern_paper")
+			t.quad(pt.call(i + 1, k), pt.call(i, k), pt.call(i, k + 1), pt.call(i + 1, k + 1), "lantern_paper")
+	for row in [0, prof.size() - 1]:      # a sheet across each end, or you look right through it
+		var rim: Vector2 = prof[row]
+		var up := Vector3.UP if row else Vector3.DOWN
+		for i in 8:
+			var a := TAU * i / 8.0
+			var c := TAU * (i + 1) / 8.0
+			t.tri(Vector3(0, rim.y, 0), Vector3(cos(a) * rim.x, rim.y, sin(a) * rim.x), Vector3(cos(c) * rim.x, rim.y, sin(c) * rim.x), "lantern_paper", [], [up, up, up])
 
 
 var _stairs_gone: Array[int] = []      # where in footprints the stairs that were taken out are

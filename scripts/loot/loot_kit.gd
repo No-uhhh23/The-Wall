@@ -102,22 +102,44 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 			tr.append(tone.call(u, v) if tone is Callable else float(tone))
 		p.append(row)
 		t.append(tr)
-	# The middle of a wrapped surface says which way is out.
+	# Which way is out, for the whole of it at once. A sheet is seen from the front:
+	# most of it says which side that is, so an edge that curls over keeps its own two
+	# sides. Round things go by the room inside: a cup's inside looks into the cup.
+	var way := 1.0
+	var closed: bool = wrap
+	if not wrap and o.get("front", true):
+		var seen := 0.0
+		var area := 0.0
+		for i in nu:
+			for j in nv:
+				var q: Vector3 = (p[i + 1][j + 1] - p[i][j]).cross(p[i + 1][j] - p[i][j + 1])
+				seen += q.z
+				area += q.length()
+		way = -1.0 if seen < 0.0 else 1.0
+		closed = absf(seen) < area * 0.15
+	if closed:
+		var room := 0.0
+		var o0: Vector3 = p[nu / 2][0]
+		for i in nu:
+			for j in nv:
+				var a: Vector3 = p[i][j] - o0
+				var c: Vector3 = p[i + 1][j + 1] - o0
+				room += a.dot((p[i][j + 1] - o0).cross(c)) + a.dot(c.cross(p[i + 1][j] - o0))
+		for e: int in [0, nu]:
+			var c := Vector3.ZERO
+			for j in nv:
+				c += p[e][j]
+			c = c / nv - o0
+			for j in nv:
+				room += c.dot((p[e][j] - o0).cross(p[e][j + 1] - o0)) * (1.0 if e == nu else -1.0)
+		way = -1.0 if room < 0.0 else 1.0
 	var fn := []
 	for i in nu:
 		var row := PackedVector3Array()
-		var mid := Vector3.ZERO
-		if wrap:
-			for j in nv:
-				mid += p[i][j] + p[i + 1][j]
-			mid /= nv * 2.0
 		for j in nv:
 			var a: Vector3 = p[i][j]
 			var nr: Vector3 = (p[i + 1][j + 1] - a).cross(p[i + 1][j] - p[i][j + 1])
-			if wrap and nr.dot((a + p[i + 1][j + 1]) * 0.5 - mid) < 0.0:
-				nr = -nr
-			elif not wrap and nr.z < 0.0 and o.get("front", true):
-				nr = -nr
+			nr *= way
 			if o.get("flip", false):
 				nr = -nr
 			row.append(nr.normalized())
@@ -139,9 +161,9 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 	var bb := b(key)
 	# The far side of a two-sided skin lies a little behind the near one, or the
 	# two shade and outline each other in black specks. They meet at the rim.
-	var closed: bool = p[nu][0].distance_to(p[nu][nv]) < 0.01 or wrap
+	var tube: bool = p[nu][0].distance_to(p[nu][nv]) < 0.01 or wrap
 	var back := func(i: int, j: int, n: Vector3) -> Vector3:
-		var rim := i == nu or (i == 0 and not closed) or (not closed and (j == 0 or j == nv))
+		var rim := i == nu or (i == 0 and not tube) or (not tube and (j == 0 or j == nv))
 		return p[i][j] if rim else p[i][j] - n * 0.28
 	for i in nu:
 		for j in nv:
@@ -171,9 +193,7 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 			c /= nv
 			if c.distance_to(p[e][0]) < 0.05:
 				continue
-			var d: Vector3 = c - p[1 if e == 0 else nu - 1][0]
-			var nrm: Vector3 = (p[e][0] - c).cross(p[e][nv / 3] - c)
-			var out := nrm if nrm.dot(c - (p[nu / 2][0] + p[nu / 2][nv / 2]) * 0.5) > 0.0 or (nu < 2 and nrm.dot(d) > 0.0) else -nrm
+			var out: Vector3 = (p[e][0] - c).cross(p[e][nv / 3] - c) * (way if e == nu else -way) * (-1.0 if o.get("flip", false) else 1.0)
 			for j in nv:
 				bb.tri(c, p[e][j], p[e][j + 1], out, grey(t[e][j]), grey(t[e][j]), grey(t[e][j + 1]))
 

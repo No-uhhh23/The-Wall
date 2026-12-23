@@ -131,7 +131,7 @@ func heaps(all: Array) -> void:
 			for i in ROUND:
 				var a := first + j * ROUND + i
 				var b := first + j * ROUND + (i + 1) % ROUND
-				idx.append_array([a, b, a + ROUND, b, b + ROUND, a + ROUND])
+				idx.append_array([a, a + ROUND, b, b, a + ROUND, b + ROUND])   # seen from above
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v

@@ -259,7 +259,7 @@ static func _turn(c: Clay, d: Dictionary, fine: bool) -> void:
 	for j in steps + 2:
 		for i in sides + 1:
 			var top := minf(h, limit[i])
-			var yy := top if j < 2 else lerpf(top, minf(bottom, top), float(j - 1) / steps)
+			var yy := top if j < 2 else lerpf(top, minf(bottom, top), pow(float(j - 1) / steps, 1.8))      # close steps at the neck, or it cuts through
 			var q := _at(p, yy)
 			var dir := dirs[i]
 			var out := Vector3(dir.x, -q.y, dir.z).normalized()
@@ -275,7 +275,7 @@ static func _turn(c: Clay, d: Dictionary, fine: bool) -> void:
 		var yy := minf(bottom, limit[i])
 		c.put(dirs[i] * maxf(_at(p, yy).x - wall * 0.8, 0.003) + shift * yy + Vector3(0, yy, 0), Vector3.UP, Vector2(float(i) / sides, bottom), Vector2(code2, 0), 0.6 if soil > 0.0 else 0.15)
 	for i in sides:
-		c.idx.append_array([mid, edge + i + 1, edge + i])
+		c.idx.append_array([mid, edge + i, edge + i + 1])
 	if d.lid:
 		_lid(c, d, sides)
 	_handles(c, d, fine)

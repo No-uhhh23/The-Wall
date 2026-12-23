@@ -402,7 +402,7 @@ static func _great_scales(b, hook: Vector3, r: RandomNumberGenerator) -> void:
 		for k in 4:
 			var a := TAU * k / 4.0 + PI / 4
 			_chain(tm, top, pan + Vector3(cos(a) * 0.58, 0.13, sin(a) * 0.58), 0.0)
-		tm.lathe(pan, [Vector2(0, 0), Vector2(0.3, 0.015), Vector2(0.52, 0.07), Vector2(0.63, 0.15), Vector2(0.65, 0.15), Vector2(0.54, 0.045), Vector2(0.3, -0.02), Vector2(0, -0.035)], 28, "brass")
+		tm.lathe(pan, [Vector2(0, -0.035), Vector2(0.3, -0.02), Vector2(0.54, 0.045), Vector2(0.65, 0.15), Vector2(0.63, 0.15), Vector2(0.52, 0.07), Vector2(0.3, 0.015), Vector2(0, 0)], 28, "brass")
 		var s := CylinderShape3D.new()
 		s.radius = 0.6
 		s.height = 1.3

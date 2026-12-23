@@ -641,7 +641,7 @@ func _arch_head(x: float, y: float, r: float, trim: String) -> void:
 	for i in n:
 		var a0 := PI * i / n
 		var a1 := PI * (i + 1) / n
-		tm.tri(c, c + Vector3(cos(a1) * r, sin(a1) * r, 0), c + Vector3(cos(a0) * r, sin(a0) * r, 0), "pane")
+		tm.tri(c, c + Vector3(cos(a0) * r, sin(a0) * r, 0), c + Vector3(cos(a1) * r, sin(a1) * r, 0), "pane")
 		var am := (a0 + a1) * 0.5
 		tm.box(Vector3(x + cos(am) * (r + 0.07), y + sin(am) * (r + 0.07), 0.04), Vector3(0.15, PI * (r + 0.14) / n, 0.11), trim, Vector3(0, 0, rad_to_deg(am)), false)
 	tm.box(Vector3(x, y + r * 0.5, 0.04), Vector3(0.04, r, 0.03), "wood_dark", Vector3.ZERO, false)
@@ -818,9 +818,10 @@ func _roof(gable_mat: String) -> void:
 	var dip := 0.35 * (s0 - s0 * s0) * (deep + 0.6) * pitch + sag * s0
 	markers["_dip"] = dip
 	for sx: float in [-1.0, 1.0]:
-		var lift := maxf(sx * wide * tan(deg_to_rad(lean)), 0.0)      # the end a leaning roof rides high at
-		var at := Vector3(sx * (wide - 0.15), top_y + (dip + lift) / 2, 0)
-		var size := Vector3(0.3, dip + lift + 0.02, deep * 2 - 0.5)
+		# the roof leans, so on one side its gable starts higher: follow it, or light falls in through the slit
+		var tall := dip + maxf(sx * (1.0 if along_x else -1.0) * wide * sin(deg_to_rad(lean)), 0.0)
+		var at := Vector3(sx * (wide - 0.15), top_y + tall / 2, 0)
+		var size := Vector3(0.3, tall + 0.02, deep * 2 - 0.5)
 		if not along_x:
 			at = Vector3(0, at.y, at.x)
 			size = Vector3(size.z, size.y, size.x)
@@ -1324,6 +1325,7 @@ func _round_tower() -> void:
 			tm.box(p + Vector3(0, (DH + h) / 2, 0), Vector3(seg_w, h - DH, T), wall, Vector3(0, yaw, 0))
 			continue
 		tm.box(p + Vector3(0, h / 2, 0), Vector3(seg_w, h, T), wall, Vector3(0, yaw, 0))
+		tm.box(dir * r + Vector3(0, 0.25, 0), Vector3(TAU * (r + 0.15) / segs + 0.05, 0.6, 0.3), "stone_dark", Vector3(0, yaw, 0), false)      # its foot, all round but the doorway
 	# window slits
 	_plan_stairs()
 	for k in floors:
@@ -1340,9 +1342,8 @@ func _round_tower() -> void:
 			tm.pop()
 			window_spots.append([p + Vector3(0, h1 * 0.55 + k * hu, 0), Vector3(sin(a), 0, cos(a))])
 	tm.cyl(Vector3(0, FLOOR_TOP - 0.2, 0), r - T, 0.2, "floor_stone", segs, -1.0, true)
-	tm.cyl(Vector3(0, -0.05, 0), r + 0.15, 0.6, "stone_dark", segs, -1.0, false, false)
 	if spec.get("roof_walk", false):      # a ring: the stair comes up through the middle
-		tm.lathe(Vector3(0, h - 0.2, 0), [Vector2(r - T, 0), Vector2(r + 0.25, 0), Vector2(r + 0.25, 0.35), Vector2(r - T, 0.35)], segs, "stone_dark")
+		tm.lathe(Vector3(0, h - 0.2, 0), [Vector2(r - T, 0), Vector2(r + 0.25, 0), Vector2(r + 0.25, 0.35), Vector2(r - T, 0.35), Vector2(r - T, 0)], segs, "stone_dark")
 	else:
 		tm.cyl(Vector3(0, h - 0.2, 0), r + 0.25, 0.35, "stone_dark", segs)
 		if flights.is_empty():
