@@ -347,7 +347,7 @@ Noah: men had small heads, were short, wanted masculine + styled hair; then saw 
 - Five soft cuts (Parted, Tail, High tail, Windswept, Ruffled) are warped from the VRoid hair by `tools/sculpt/men_hair_warp.gd`; run
   `people_lods.gd` afterwards. Townsmen draw mostly from `VrmBody.SOFT_HAIR`. After changing the face, re-bake `men_hair.gd` too.
 - Dots of red light on faces with a low sun behind (seen on Noah's card, Vulkan only): the soft shadow's sampling let the sun through.
-  `TOON_SELF_SHADE` in `toon_lighting.gdshaderinc` puts what faces away from the sun in shade; bodies use it.
+  `TOON_SELF_SHADE` in `toon_lighting.gdshaderinc` puts what faces away from the sun in shade; bodies use it. A face is shaded as one piece by where the person faces (`face`).
 - `CharacterLook.features` = a person's own choices (hair_style, hair_color, eye_color, skin, beard) for the character select thread;
   sizes and names: `VrmBody.HAIR_STYLES/HAIR_NAMES/BEARDS/BEARD_NAMES/SKIN`.
 - Checked: `tests/men_shots.gd` renders (opengl3), combat, items, mount, people tests and walk_metrics pass; npc_cost no dearer than main.

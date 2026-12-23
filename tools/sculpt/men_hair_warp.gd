@@ -42,7 +42,8 @@ func _windswept(p: Vector3) -> Vector3:
 	p = _fuller(p, 0.10)
 	var front := smoothstep(0.02, 0.10, p.z) * smoothstep(0.17, 0.05, p.y)
 	p.x += 0.010 * front
-	p.y += (0.014 + 0.012 * smoothstep(-0.02, 0.05, absf(p.x))) * front
+	p.y += (0.028 + 0.012 * smoothstep(-0.02, 0.05, absf(p.x))) * front
+	p.x += signf(p.x) * 0.022 * smoothstep(0.02, 0.08, p.z) * smoothstep(0.11, 0.05, p.y) * smoothstep(0.0, 0.03, absf(p.x))   # long locks beside the eyes, not over them
 	return p
 
 
@@ -50,7 +51,7 @@ func _ruffled(p: Vector3) -> Vector3:
 	p.x = -p.x
 	p = _fuller(p, 0.08)
 	var front := smoothstep(0.02, 0.10, p.z)
-	p.y += 0.016 * front * smoothstep(0.16, 0.04, p.y)      # the fringe a little shorter, the brow open
+	p.y += 0.034 * front * smoothstep(0.16, 0.04, p.y)      # the fringe a little shorter, the brow open
 	p.x *= 1.0 + 0.10 * front
 	return p
 

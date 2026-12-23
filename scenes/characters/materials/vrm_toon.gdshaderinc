@@ -49,13 +49,18 @@ uniform vec4 finger_plates : source_color = vec4(0.0);
 varying float v_suit;
 varying vec2 v_hand;
 varying vec3 v_model;
-#define TOON_SELF_SHADE
+// Faces are shaded mostly as one piece, by the way the person faces: by its own
+// normals, a face with the sun behind it had a bright band across the nose.
+uniform float face = 0.0;
+varying vec3 v_ahead;
+#define TOON_SELF_SHADE normalize(mix(NORMAL, v_ahead, face * 0.75))
 #include "res://art/shaders/include/toon_lighting.gdshaderinc"
 #include "res://scenes/characters/materials/vrm_bald.gdshaderinc"
 
 void vertex() {
 	UV = UV * uv_scale + uv_offset;
 	v_suit = COLOR.r * suit;
+	v_ahead = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz);   // a VRM model faces +Z
 	v_hand = UV2;
 	VERTEX += NORMAL * 0.0011 * step(0.5, UV2.x) * step(0.5, glove.a);
 	VERTEX -= NORMAL * (tuck * COLOR.g + skull_tuck * COLOR.b + helm_tuck * (1.0 - COLOR.a));
