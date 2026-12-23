@@ -13,7 +13,7 @@ Four animals asleep far from any trail. Find one, wake it, beat it; it lies down
 | id | Animal | Lair (xz) | As a mount |
 |---|---|---|---|
 | `aldervane` | autumn dragon | The Ember Hollow, Everfall (284, -3164) | flies, the fastest |
-| `azkar` | manticore | The Red Den, Sunscar Badlands (1090, 1672) | flies |
+| `azkar` | manticore | The Red Den, Sunscar Badlands far north-east (1792, -4022) | flies |
 | `hoarking` | winter stag | The Court of First Snow, mountain top (492, -2176) | sure-footed, high jumps |
 | `umbrel` | night cat | The Unlit Ring, Nightfold (-678, -3710) | runs up walls, fastest on the ground |
 

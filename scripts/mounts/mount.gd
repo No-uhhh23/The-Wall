@@ -489,7 +489,7 @@ func _follow_rider(delta: float) -> void:
 	var climb_pitch := _climb_w * 1.25
 	var s := Vector3(0, _seat_y, 0)
 	var R := Basis(Vector3.RIGHT, climb_pitch)
-	rig.basis = R
+	rig.basis = R.scaled_local(rig.scale)        # turning it must not undo its size
 	rig.position = s - R * s
 	if look and is_instance_valid(look):
 		look.seat_pitch = climb_pitch * 0.85 + rig._pitch * 0.6

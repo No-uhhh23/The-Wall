@@ -116,6 +116,8 @@ func _one(id: StringName) -> void:
 	mount.ride()
 	await _frames(10)
 	ok(mount.is_ridden() and p.look.seated, "you sit on it (%.2f m up)" % p.look.seat_height)
+	var saddle: float = mount.rig._beast._seat.global_position.y - mount.global_position.y
+	ok(absf(saddle - mount.rig.seat_y) < 0.35 and absf(p.look.seat_height + 1.0 - saddle) < 0.4, "the saddle is under you (%.2f m up)" % saddle)
 	var a := p.global_position
 	var slip := 0.0
 	for i in 150:

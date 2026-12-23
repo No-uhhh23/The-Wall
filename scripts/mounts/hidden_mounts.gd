@@ -30,7 +30,7 @@ const FOUND_XP := 400
 ## the voice and how low it speaks.
 const LAIRS := {
 	&"aldervane": {"title": "The Ember Hollow", "at": Vector2(284, -3164), "yaw": 0.0, "room": 34.0, "voice": "rumble", "pitch": 0.8},
-	&"azkar": {"title": "The Red Den", "at": Vector2(1090, 1672), "yaw": -0.785, "room": 28.0, "voice": "beast", "pitch": 0.75},
+	&"azkar": {"title": "The Red Den", "at": Vector2(1792, -4022), "yaw": 1.571, "room": 28.0, "voice": "beast", "pitch": 0.75},
 	&"hoarking": {"title": "The Court of First Snow", "at": Vector2(492, -2176), "yaw": 1.963, "room": 28.0, "voice": "bellow", "pitch": 0.7},
 	&"umbrel": {"title": "The Unlit Ring", "at": Vector2(-678, -3710), "yaw": 2.75, "room": 28.0, "voice": "beast", "pitch": 0.9},
 }

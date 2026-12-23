@@ -5,6 +5,7 @@ extends BeyondPlace
 ## in the middle; the floor is kept clear, because this is where you fight it.
 
 const Remains := preload("res://scripts/beyond/beyond_remains.gd")
+const Monuments := preload("res://scripts/beyond/beyond_monuments.gd")
 const CrystalCluster := preload("res://scripts/beyond/crystal_cluster.gd")
 const Masonry := preload("res://scripts/outpost/town/masonry.gd")
 const FLOOR := {&"aldervane": 21.0, &"azkar": 16.5, &"hoarking": 16.5, &"umbrel": 16.0}
@@ -90,7 +91,7 @@ func _first_snow() -> void:
 		await _tall(BeyondRocks.outcrop(40 + i, rock), rock, [0.62, 1.32, 1.95, 2.7][i], _r + 7.0, [4.0, 5.4, 6.0, 4.4][i])
 	var m := Masonry.new()
 	m.rng.seed = 77
-	var grey := stone("first_snow", Color(0.36, 0.39, 0.44), Color(0.28, 0.31, 0.37), Color(0.80, 0.85, 0.92), 0.8, 1.2)
+	var grey := Monuments.rock_material()
 	for i in 9:
 		var a := lerpf(-PI * 0.5 + 0.70, PI * 1.5 - 0.70, i / 8.0) + rng.randf_range(-0.07, 0.07)
 		var p := Vector3(cos(a), 0, sin(a)) * (_r + rng.randf_range(0.0, 1.6))
@@ -139,7 +140,8 @@ func _unlit_ring() -> void:
 	_lay("mantis", Vector2(-_r * 0.62, _r * 0.44), 0.7)
 	_lay("hound", Vector2(_r * 0.60, _r * 0.42), 2.9)
 	for s: float in [-1.0, 1.0]:
-		lamp(Vector3(s * _r * 0.8, g(s * _r * 0.8, 3.0) + 1.4, 3.0), Color(0.45, 0.62, 1.0), 1.5, 14.0)
+		lamp(Vector3(s * _r * 0.8, g(s * _r * 0.8, 3.0) + 1.4, 3.0), Color(0.45, 0.62, 1.0), 2.2, 15.0)
+	lamp(Vector3(2.5, g(0, 3.0) + 6.5, 4.0), Color(0.62, 0.74, 1.0), 3.6, 17.0)   # starlight falls in here: a black cat has to be seen
 
 
 # --- pieces --------------------------------------------------------------------------
