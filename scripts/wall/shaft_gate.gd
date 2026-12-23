@@ -211,19 +211,33 @@ func _sculpt() -> void:
 	_near_node.name = "Sculpted"
 	_near_node.visible = false
 	add_child(_near_node)
-	for i in _blocks.size():
-		var b: Array = _blocks[i]
+	# every block carved at once, spread over the cores, while the screen plays
+	var blocks := _blocks.duplicate()
+	var got: Array = []
+	for i in blocks.size():
+		got.append([])
+	var carve := func(i: int) -> void:
+		var b: Array = blocks[i]
+		var step := 0.065 if (b[0] as Transform3D).origin.y < 7.5 else 0.13
+		(got[i] as Array).append(Block.mesh(b[1], step, PANELS.get(b[2], Vector2.ZERO), b[3]))
+	await Pace.on_worker(func() -> void:
+		WorkerThreadPool.wait_for_group_task_completion(
+				WorkerThreadPool.add_group_task(carve, blocks.size(), Pace.crew(), true, "gate: sculpted blocks")), "gate: sculpted blocks")
+	if not is_inside_tree():
+		return
+	for i in blocks.size():
+		var b: Array = blocks[i]
 		var at: Transform3D = b[0]
-		var step := 0.065 if at.origin.y < 7.5 else 0.13
-		var m: Array = []
-		await Pace.on_worker(func() -> void: m.append(Block.mesh(b[1], step, PANELS.get(b[2], Vector2.ZERO), b[3])), "gate: sculpted block")
 		var mi := MeshInstance3D.new()
-		mi.mesh = m[0]
+		mi.mesh = got[i][0]
 		mi.transform = at
 		mi.material_override = _mat(b[2])
 		mi.set_instance_shader_parameter("sculpted", 1.0)
 		mi.set_instance_shader_parameter("gate_seed", float((gate_seed * 7 + i * 13) % 97) * 1.7)
 		_near_node.add_child(mi)
+		await Pace.rest("gate: sculpted block in")
+		if not is_instance_valid(_near_node):
+			return
 
 
 ## A mesh of its own in the gate's stone (heads, boulders).

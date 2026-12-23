@@ -230,9 +230,7 @@ static func solid(tm: TownMesh, c: Vector3, size: Vector3, mat: String, rot_deg 
 		courses(tm, Vector3(0, -size.y * 0.5, 0), size, key, rng, course, crumble, 3)
 		tm.pop()
 	if collide:
-		var s := BoxShape3D.new()
-		s.size = size
-		tm.add_shape(s, Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), c), mat)
+		tm.add_shape(TownMesh.box_shape(size), Transform3D(Basis.from_euler(rot_deg * (PI / 180.0)), c), mat)
 
 
 static func cut_key(mat: String) -> String:

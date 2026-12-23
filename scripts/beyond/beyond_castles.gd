@@ -88,6 +88,8 @@ var _stairs: Array = []
 var _lamp := RandomNumberGenerator.new()      # which windows are lit after dark
 var _lit := 0.34                  # how many of them
 var _flames: Array = []           # local positions of the three wardflames
+var _yaw := 0.0                   # the castle's own turn in the world
+var _later: Array[Callable] = []  # nodes the drawing asks for, put in on the main thread
 
 
 ## Builds a castle under `node`, already placed on its hill with the gate
@@ -109,10 +111,15 @@ static func build(node: Node3D, world: BeyondWorldGen, theme_key: String, seed_v
 
 func _build() -> void:
 	tm.plants = []
-	for step: Callable in [_ground_works, _curtain, _corner_towers, _gatehouse, _terrace, _colonnades, _keep, _keep_top,
-			_great_hall, _roof_stair, _belvedere, _chapel, _crypt, _ward, _region]:
-		await step.call()
-		await Pace.rest("castle: " + String(step.get_method()))
+	_yaw = root.global_rotation.y
+	# The whole castle is drawn on a worker while the loading screen plays (it
+	# was the longest builder on the main thread); only the meshes, shapes and
+	# nodes are made here. The steps keep their order: they share one rng.
+	await Pace.on_worker(_draw_all, "castle: draw", false, get_instance_id())
+	for put in _later:
+		put.call()
+	_later.clear()
+	await Pace.rest("castle: drawn")
 	await BeyondMats.commit_paced(tm, root, "Castle")
 	await BeyondMats.commit_paced(fd, root, "CastleFine", false)
 	await BeyondMats.commit_paced(ins, root, "CastleRooms", false)
@@ -177,14 +184,24 @@ func _pop() -> void:
 
 
 ## Yaw that turns local -Z towards `out`.
+func _draw_all() -> void:
+	for step: Callable in [_ground_works, _curtain, _corner_towers, _gatehouse, _terrace, _colonnades, _keep, _keep_top,
+			_great_hall, _roof_stair, _belvedere, _chapel, _crypt, _ward, _region]:
+		await step.call()
+		await Pace.rest("castle: " + String(step.get_method()))
+	if TownMesh._aside():   # a shape made here would have been made off the physics server's thread
+		for m: TownMesh in [tm, fd, ins]:
+			for sh in m._shapes:
+				if sh[0] is Shape3D:
+					push_warning("Castle: a %s was made on a worker; use TownMesh.box_shape() and the others" % sh[0].get_class())
+
+
 static func _facing(out: Vector2) -> float:
 	return rad_to_deg(atan2(-out.x, -out.y))
 
 
-static func _box_shape(size: Vector3) -> BoxShape3D:
-	var s := BoxShape3D.new()
-	s.size = size
-	return s
+static func _box_shape(size: Vector3) -> Variant:
+	return TownMesh.box_shape(size)
 
 
 func _solid(c: Vector3, size: Vector3, mat := "") -> void:
@@ -192,10 +209,7 @@ func _solid(c: Vector3, size: Vector3, mat := "") -> void:
 
 
 func _solid_round(p: Vector3, r: float, y0: float, y1: float) -> void:
-	var s := CylinderShape3D.new()
-	s.radius = r
-	s.height = y1 - y0
-	tm.add_shape(s, Transform3D(Basis(), p + Vector3(0, (y0 + y1) * 0.5, 0)))
+	tm.add_shape(TownMesh.cyl_shape(r, y1 - y0), Transform3D(Basis(), p + Vector3(0, (y0 + y1) * 0.5, 0)))
 
 
 ## A convex slab over the outline `pts` (xz), from y0 up to y1.
@@ -204,9 +218,7 @@ func _solid_slab(pts: Array, y0: float, y1: float, mat := "") -> void:
 	for p: Vector2 in pts:
 		v.append(Vector3(p.x, y0, p.y))
 		v.append(Vector3(p.x, y1, p.y))
-	var s := ConvexPolygonShape3D.new()
-	s.points = v
-	tm.add_shape(s, Transform3D.IDENTITY, mat)
+	tm.add_shape(TownMesh.hull_shape(v), Transform3D.IDENTITY, mat)
 
 
 ## Paving over a convex outline.
@@ -375,9 +387,7 @@ func _flight(x0: float, y0: float, x1: float, y1: float, z0: float, z1: float, f
 	for z: float in [z0, z1]:
 		for q: Vector2 in [Vector2(x0 - dx * 0.6, y0), Vector2(x1 - dx * 0.6, y1), Vector2(x1, y1), Vector2(x1, foot), Vector2(x0 - dx * 0.6, foot)]:
 			v.append(Vector3(q.x, q.y, z))
-	var s := ConvexPolygonShape3D.new()
-	s.points = v
-	tm.add_shape(s, Transform3D.IDENTITY)
+	tm.add_shape(TownMesh.hull_shape(v), Transform3D.IDENTITY)
 
 
 ## A run of battlements along local X at height y on a wall face at z (outside
@@ -643,9 +653,7 @@ func _ground_works() -> void:
 	for x: float in [-7.0, 7.0]:
 		for q: Vector2 in [Vector2(-49, 0), Vector2(-57, 0), Vector2(-64, -0.75), Vector2(-64, -4), Vector2(-49, -4)]:
 			v.append(Vector3(x, q.y, q.x))
-	var s := ConvexPolygonShape3D.new()
-	s.points = v
-	tm.add_shape(s, Transform3D.IDENTITY, String(th.floor))
+	tm.add_shape(TownMesh.hull_shape(v), Transform3D.IDENTITY, String(th.floor))
 	var up := Vector3.UP
 	tm.quad(Vector3(-7, 0.01, -49), Vector3(7, 0.01, -49), Vector3(7, 0.01, -57), Vector3(-7, 0.01, -57), String(th.floor), [], [up, up, up, up])
 	tm.quad(Vector3(-7, 0.01, -57), Vector3(7, 0.01, -57), Vector3(7, -0.75, -64), Vector3(-7, -0.75, -64), String(th.floor), [], [up, up, up, up])
@@ -1398,9 +1406,9 @@ func _belvedere() -> void:
 	spot.position = Vector3(p.x + 3.6, y + 0.1, p.z + 1.2)
 	spot.rotation.y = deg_to_rad(-90.0)
 	spot.set_meta("loot_tier", 4)
-	spot.set_meta("loot_yaw", root.global_rotation.y - PI * 0.5)
+	spot.set_meta("loot_yaw", _yaw - PI * 0.5)
 	spot.add_to_group("loot_spots")
-	root.add_child(spot)
+	_later.append(root.add_child.bind(spot))
 
 
 # --- The chapel ----------------------------------------------------------------------------
@@ -1730,16 +1738,17 @@ func _pool(p: Vector3, w: float, d: float) -> void:
 		var n := Vector3(-sx, 0, 0)
 		tm.quad(p + Vector3(sx * w * 0.5, 0.0, -d * 0.5), p + Vector3(sx * w * 0.5, 0.0, d * 0.5), p + Vector3(sx * w * 0.5, 0.5, d * 0.5), p + Vector3(sx * w * 0.5, 0.5, -d * 0.5), "tiles_" + theme, [], [n, n, n, n])
 	tm.box(p + Vector3(0, 0.03, 0), Vector3(w, 0.05, d), "tiles_" + theme, Vector3.ZERO, false)
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(w, d)
-	mi.mesh = pm
-	mi.name = "Pool"
-	mi.position = p + Vector3(0, 0.38, 0)
-	mi.material_override = ArtStyle.water()
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 220.0
-	root.add_child(mi)
+	_later.append(func() -> void:
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(w, d)
+		mi.mesh = pm
+		mi.name = "Pool"
+		mi.position = p + Vector3(0, 0.38, 0)
+		mi.material_override = ArtStyle.water()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 220.0
+		root.add_child(mi))
 
 
 func _awning(p: Vector3, sx: float) -> void:

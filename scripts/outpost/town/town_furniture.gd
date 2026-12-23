@@ -34,18 +34,13 @@ static func table(tm: TownMesh, pos: Vector3, yaw: float = 0.0, size: Vector2 = 
 	var n := J.seed_at(tm, Vector3.ZERO)
 	if round_top:
 		J.stamp(tm, "table_round/%.2f/%d" % [size.x, n % 3], Transform3D(Basis(Vector3.UP, (n % 7) * 0.9), Vector3.ZERO), n, _draw_round_table.bind(size.x * 0.5, n % 3))
-		var s := CylinderShape3D.new()
-		s.radius = size.x / 2
-		s.height = 0.8
-		tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
+		tm.add_shape(TownMesh.cyl_shape(size.x / 2, 0.8), Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
 	else:
 		J.stamp(tm, "table/%.2f/%.2f/%d" % [size.x, size.y, n % 3], Transform3D(Basis(Vector3.UP, PI * (n % 2)), Vector3.ZERO), n, _draw_table.bind(size, n % 3))
 		if n % 5 < 2 and size.y >= 0.7:
 			var stuff: String = RoomArt.STUFFS[n % RoomArt.STUFFS.size()]
 			J.stamp(tm, "runner/%.2f/%s" % [size.x, stuff], Transform3D(Basis(), Vector3(0, 0, 0.03 * sin(n))), n, Pieces.runner.bind(size.x * 0.5, 0.8, 0.34, stuff, [1, 4, 5][n % 3]))
-		var s := BoxShape3D.new()
-		s.size = Vector3(size.x, 0.8, size.y)
-		tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
+		tm.add_shape(TownMesh.box_shape(Vector3(size.x, 0.8, size.y)), Transform3D(Basis(), Vector3(0, 0.4, 0)), "wood")
 	# a few things on top
 	if rng:
 		for i in rng.randi_range(1, 3):
@@ -212,9 +207,7 @@ static func bed(tm: TownMesh, pos: Vector3, yaw: float, blanket: String = "rug_r
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
 	J.stamp(tm, "bed/%s/%d" % [wide, n % 5], Transform3D.IDENTITY, n, _draw_bed.bind(1.5 if wide else 1.0, blanket, n % 5))
-	var s := BoxShape3D.new()
-	s.size = Vector3(1.5 if wide else 1.0, 0.4, 2.1)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.25, 0)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(1.5 if wide else 1.0, 0.4, 2.1)), Transform3D(Basis(), Vector3(0, 0.25, 0)), "wood")
 	tm.pop()
 
 
@@ -286,9 +279,7 @@ static func bunk(tm: TownMesh, pos: Vector3, yaw: float, blanket: String) -> voi
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
 	J.stamp(tm, "bunk/%s" % blanket, Transform3D.IDENTITY, n, _draw_bunk.bind(blanket))
-	var s := BoxShape3D.new()
-	s.size = Vector3(1.0, 0.4, 2.0)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.22, 0)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(1.0, 0.4, 2.0)), Transform3D(Basis(), Vector3(0, 0.22, 0)), "wood")
 	tm.pop()
 
 
@@ -325,9 +316,7 @@ static func shelf(tm: TownMesh, pos: Vector3, yaw: float, width: float, kind: St
 	var n := J.seed_at(tm, Vector3.ZERO)
 	J.stamp(tm, "shelf/%.2f/%d" % [width, n % 3], Transform3D.IDENTITY, n, _draw_shelf.bind(width, h, n % 3))
 	tm.tall.append(tm.xf * Vector3(0, 1.1, 0))
-	var s := BoxShape3D.new()
-	s.size = Vector3(width, h, 0.42)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, h / 2, 0.2)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(width, h, 0.42)), Transform3D(Basis(), Vector3(0, h / 2, 0.2)), "wood")
 	var own := J.dice(n)
 	for k in 4:
 		var y := 0.1 + k * 0.55
@@ -463,9 +452,7 @@ static func counter(tm: TownMesh, pos: Vector3, yaw: float, length: float, top: 
 	if top != "wood":      # one long slab
 		var h := Vector2(length * 0.5 + 0.06, 0.42)
 		J.slab(tm, PackedVector2Array([Vector2(-h.x, -h.y + 0.03), Vector2(-h.x + 0.05, -h.y), Vector2(h.x - 0.02, -h.y + 0.01), Vector2(h.x, -h.y + 0.05), Vector2(h.x - 0.01, h.y - 0.02), Vector2(h.x - 0.05, h.y), Vector2(-h.x + 0.03, h.y - 0.01), Vector2(-h.x + 0.01, h.y - 0.06)]), 1.03, 1.12, "slab_stone", n, 0.02)
-	var s := BoxShape3D.new()
-	s.size = Vector3(length, 1.04, 0.7)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.52, 0)), "boards")
+	tm.add_shape(TownMesh.box_shape(Vector3(length, 1.04, 0.7)), Transform3D(Basis(), Vector3(0, 0.52, 0)), "boards")
 	tm.pop()
 
 
@@ -474,10 +461,7 @@ static func barrel(tm: TownMesh, pos: Vector3, upright: bool = true) -> void:
 	var turn := Basis(Vector3.UP, (n % 63) * 0.1)
 	if upright:
 		J.stamp(tm, "barrel/%d" % (n % 4), Transform3D(turn, pos), n, _draw_barrel.bind(n % 4))
-		var s := CylinderShape3D.new()
-		s.radius = 0.43
-		s.height = 1.0
-		tm.add_shape(s, Transform3D(Basis(), pos + Vector3(0, 0.5, 0)), "wood")
+		tm.add_shape(TownMesh.cyl_shape(0.43, 1.0), Transform3D(Basis(), pos + Vector3(0, 0.5, 0)), "wood")
 	else:
 		J.stamp(tm, "barrel/%d" % (n % 4), Transform3D(Basis(Vector3.FORWARD, PI / 2) * turn, pos + Vector3(0.5, 0.42, 0)), n, _draw_barrel.bind(n % 4))
 
@@ -596,9 +580,7 @@ static func crate(tm: TownMesh, pos: Vector3, s: float = 0.8, yaw: float = 0.0) 
 		var lean := 45.0 if r.randf() < 0.5 else -45.0
 		tm.box(Vector3(0, 0, sz * (h + t * 0.45)), Vector3(s * 1.28, t * 1.5, t * 0.9), "wood_dark", Vector3(0, 0, lean), false)
 	tm.pop()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(s, s, s)
-	tm.add_shape(sh, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos + Vector3(0, h, 0)))
+	tm.add_shape(TownMesh.box_shape(Vector3(s, s, s)), Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos + Vector3(0, h, 0)))
 
 
 static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0) -> Vector3:
@@ -621,9 +603,7 @@ static func fireplace(tm: TownMesh, pos: Vector3, yaw: float, width: float = 2.0
 		0: TownWares.book_stack(tm, Vector3(-width * 0.12, 1.6, 0.34), J.dice(n), 3)
 		1: TownWares.goblet(tm, Vector3(width * 0.12, 1.6, 0.36))
 		2: TownWares.jar(tm, Vector3(width * 0.14, 1.6, 0.36), "stone_warm", 0.55)
-	var s := BoxShape3D.new()
-	s.size = Vector3(width, 1.5, 0.62)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.75, 0.31)), "stone")
+	tm.add_shape(TownMesh.box_shape(Vector3(width, 1.5, 0.62)), Transform3D(Basis(), Vector3(0, 0.75, 0.31)), "stone")
 	var fire := tm.xf * Vector3(0, 0.6, 0.8)
 	tm.pop()
 	return fire
@@ -665,19 +645,13 @@ static func cauldron(tm: TownMesh, pos: Vector3, brew: String = "potion_green") 
 		tm.tube([pos + d * 0.1 + Vector3(0, 0.09, 0), pos + d * 0.42 + Vector3(0, 0.045, 0)], [0.035, 0.042], "wood_dark", 7)
 	for i in 4:
 		tm.blob(pos + Vector3(cos(i * 1.7) * 0.1, 0.04, sin(i * 1.7) * 0.1), Vector3(0.07, 0.04, 0.06), "fire", 6, 3)
-	var s := CylinderShape3D.new()
-	s.radius = 0.53
-	s.height = 0.9
-	tm.add_shape(s, Transform3D(Basis(), pos + Vector3(0, 0.46, 0)), "iron")
+	tm.add_shape(TownMesh.cyl_shape(0.53, 0.9), Transform3D(Basis(), pos + Vector3(0, 0.46, 0)), "iron")
 
 
 static func anvil(tm: TownMesh, pos: Vector3, yaw: float) -> void:
 	_at(tm, pos, yaw)
 	J.stamp(tm, "anvil", Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), _draw_anvil)
-	var s := CylinderShape3D.new()
-	s.radius = 0.4
-	s.height = 0.6
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.3, 0)), "log")
+	tm.add_shape(TownMesh.cyl_shape(0.4, 0.6), Transform3D(Basis(), Vector3(0, 0.3, 0)), "log")
 	tm.pop()
 
 
@@ -808,9 +782,7 @@ static func pot_plant(tm: TownMesh, pos: Vector3, leaf: String = "leaf") -> void
 static func map_table(tm: TownMesh, pos: Vector3, yaw: float, shrink := 1.0) -> void:
 	tm.push(Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_scale(Vector3(shrink, 1.0, shrink)), pos))
 	J.stamp(tm, "map_table", Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), _draw_map_table)
-	var s := BoxShape3D.new()
-	s.size = Vector3(2.4, 0.9, 1.4)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.45, 0)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(2.4, 0.9, 1.4)), Transform3D(Basis(), Vector3(0, 0.45, 0)), "wood")
 	J.stamp(tm, "map_wall", Transform3D.IDENTITY, 0, Pieces.carved_wall)
 	tm.pop()
 
@@ -873,9 +845,7 @@ static func bench(tm: TownMesh, pos: Vector3, yaw: float, length: float = 2.0) -
 	_at(tm, pos, yaw)
 	var n := J.seed_at(tm, Vector3.ZERO)
 	J.stamp(tm, "bench/%.2f/%d" % [length, n % 2], Transform3D(Basis(Vector3.UP, PI * (n / 2 % 2)), Vector3.ZERO), n, _draw_bench.bind(length, n % 2))
-	var s := BoxShape3D.new()
-	s.size = Vector3(length, 0.49, 0.42)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.245, 0)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(length, 0.49, 0.42)), Transform3D(Basis(), Vector3(0, 0.245, 0)), "wood")
 	tm.pop()
 
 
@@ -907,9 +877,7 @@ static func _draw_bench(t: TownMesh, length: float, style: int) -> void:
 static func pew(tm: TownMesh, pos: Vector3, yaw: float, length: float = 3.0, wood := "wood", dark := "wood_dark") -> void:
 	_at(tm, pos, yaw)
 	J.stamp(tm, "pew/%.2f/%s" % [length, wood], Transform3D.IDENTITY, J.seed_at(tm, Vector3.ZERO), _draw_pew.bind(length, wood, dark))
-	var s := BoxShape3D.new()
-	s.size = Vector3(length, 0.49, 0.45)
-	tm.add_shape(s, Transform3D(Basis(), Vector3(0, 0.245, 0)), "wood")
+	tm.add_shape(TownMesh.box_shape(Vector3(length, 0.49, 0.45)), Transform3D(Basis(), Vector3(0, 0.245, 0)), "wood")
 	tm.pop()
 
 

@@ -216,10 +216,7 @@ static func cresset(tm: TownMesh, at: Vector3, seed_value: int, drop := 0.0) -> 
 	J.stamp(tm, "cresset/%d" % (seed_value % 2), Transform3D(Basis(Vector3.UP, seed_value % 7), at), 0, _draw_cresset.bind(seed_value % 2))
 	if drop > 0.02:      # sloping ground: the foot goes on down
 		tm.hewn(at + Vector3(0, -drop * 0.5, 0), Vector3(0.8, drop + 0.12, 0.8), "ancient", Vector3(0, seed_value % 90, 0), false)
-	var cs := CylinderShape3D.new()
-	cs.radius = 0.5
-	cs.height = 1.3
-	tm.add_shape(cs, Transform3D(Basis(), at + Vector3(0, 0.65, 0)))
+	tm.add_shape(TownMesh.cyl_shape(0.5, 1.3), Transform3D(Basis(), at + Vector3(0, 0.65, 0)))
 	tm.flame(at + Vector3(0, 1.2, 0), 1.1, 1.25)
 
 
@@ -403,9 +400,7 @@ static func standing_stones(tm: TownMesh, c: Vector3, radius: float) -> void:
 			Stones.block(tm, Vector3(x, 0.06, 0.45 if j % 2 else -0.45), Vector3(0.45, 0.3, 0.36), "ancient_cut", Vector3(r.randf_range(-12, 12), r.randf() * 90, r.randf_range(-12, 12)), 3, 0.12)
 		tm.pop()
 		tops.append(c + out * radius + Vector3(0, tall, 0))
-		var s := BoxShape3D.new()
-		s.size = Vector3(wide, tall, 0.6)
-		tm.add_shape(s, Transform3D(Basis(Vector3.UP, PI / 2 - a), c + out * radius + Vector3(0, tall * 0.5, 0)))
+		tm.add_shape(TownMesh.box_shape(Vector3(wide, tall, 0.6)), Transform3D(Basis(Vector3.UP, PI / 2 - a), c + out * radius + Vector3(0, tall * 0.5, 0)))
 		tm.herb("ivy", c + out * (radius - 0.36) + Vector3(0, 0.35, 0), r.randf_range(0.7, 1.0), r.randf() * TAU)
 	var a: Vector3 = tops[0]
 	var b: Vector3 = tops[1]
