@@ -4370,6 +4370,16 @@ fails weapons are now drawn (they stayed on the back before). Test: tests/outpos
 - `opengl3` draws some stones of the wall white once the town comes from its cache (it did before this too); the saved data are right. Not seen in play.
 
 ## The 150: characters, creatures and armor (Dec 23, thread "Refurbish 150 characters, creatures and armor")
+**PAUSED Dec 23 16:30 UTC on Noah's word. PR 330 (armor, outfits, people) is open; do not merge before Noah says go on.** The critic's verdict: good, after three faults.
+Runs and rides of every set and outfit as they were BEFORE the repairs: `/mnt/project-files/refurbish-150/motion/` (91 of 100, not looked through yet). Made with `tests/cloth_shots.gd` in Vulkan.
+1. Pilgrim running: the veil blows into the head and leaves a black hole. Cause: `sway=.16*t**2` on the veil in `armory.py pilgrim()`. Plan: about .02. NOT done.
+2. Water outfit's ribbon floating behind short hair: done in `vrm_body.gd`, not yet pictured (women kept the sculpted "head" garb under their real hair; it is taken off for both sexes now, which also
+   removes the Life outfit's two twigs that looked like feelers).
+3. Gravewatch riding: the capelet stands off the back like a board. It is an `o.cape` (drape kind 2), which the riding cloth lays over the mount. Plan: make it no cape for the shader. NOT done.
+Then film those three again, look through all the others, send the critic the films, merge. After merging: a new outline for Gravewatch or Tollkeeper (alike from behind), hair showing under wyrmscale and
+stormcrag on women, Life cloak too dark from behind, Juno's goggles float before the hair, stirrup straps hang far below the foot on Azkar, Aldervane and Hoarking, Lantern Toad's leg over its eye,
+one idea of its own each for Mire Serpent and Tide Ray, nothing more on wakeglass (122k of 125k triangles). `mob_hide` drawing both sides needs a fight timing in the next PC round.
+
 Noah asked for 150 tacky or bad looking monsters, people, mounts, armor sets and player looks to be listed and remade,
 with a second thread as critic. The list with what was wrong and what each becomes: `docs/quality/refurbish_150.md`.
 Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts, 4 armor and the player, 5 people.
