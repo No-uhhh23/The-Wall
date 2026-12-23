@@ -189,6 +189,19 @@ func _run() -> void:
 	ok(_footprint_clear(main, site, 3), "storehouse doesn't overlap the town")
 	for i in 4:
 		ok(_footprint_clear(main, site, i, true), "%s yard is clear of town buildings" % Homestead.PLOTS[i].name)
+	# The heads of beaten bosses hang by the door, and only of those beaten.
+	PlayerData.bosses_slain = ["ashmaw", "azkar", "sandmaw"]
+	SaveGame.extra["homestead"].stage = 2
+	site.rebuild_all()
+	var hung := []
+	for i in 200:
+		await process_frame
+		hung = site.find_children("Trophy_*", "Node3D", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion())
+		if hung.size() == 2:
+			break
+	ok(hung.size() == 2, "two trophies for two beaten bosses (%d)" % hung.size())
+	PlayerData.bosses_slain = []
+
 	# Every plot, every stage: you can walk from the gate to the storage.
 	for i in 4:
 		for st in [0, 1, 2]:

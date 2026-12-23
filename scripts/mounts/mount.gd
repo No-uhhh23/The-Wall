@@ -7,7 +7,12 @@ extends Node3D
 ## marker (where you arrive, facing into the land; the arch stands behind
 ## you), not from the arch's own geometry, so the arch can change shape
 ## freely. Walk up and press E to ride, E again to get down. Shift gallops.
-## H whistles it over when you have wandered off on foot.
+## H whistles it over when you have wandered off on foot; beside it, H strokes
+## its neck.
+##
+## Any animal smells a hidden chest you have not found (HiddenStashes) from
+## SCENT_RANGE: it pricks its ears, turns its head to it and gives a low call
+## (MountSounds, on `sensed`). No marker and no words, only the once.
 ##
 ## Abilities (MountCatalog "ability"):
 ##   surefoot  walks up slopes to ~68 degrees (a horse stops at 45)
@@ -35,6 +40,12 @@ const WAIT_SPOTS := [Vector3(3.6, 0, 1.2), Vector3(-3.6, 0, 1.2), Vector3(3.8, 0
 	Vector3(-3.8, 0, -1.8), Vector3(2.8, 0, -4.8), Vector3(-2.8, 0, -4.8), Vector3(6.0, 0, -3.0)]
 const WAIT_TURN := 0.5   # turned a little toward you
 const CALL_DISTANCE := 7.0
+const SCENT_RANGE := 60.0
+const SCENT_CLOSE := 5.0     # you are standing on it: enough said
+const PAT_TIME := 2.6
+
+signal sensed
+signal stroked
 const SUREFOOT_ANGLE := 68.0
 ## Highest a flyer goes above the ground under it.
 const FLY_CEILING := 320.0
@@ -63,6 +74,8 @@ var _land_t := 0.0
 var _off_floor := 0.0
 var _hud: CanvasLayer
 var _hint: Label
+var _scent_t := 0.0
+var _pat_until := 0
 
 
 ## Called by the beyond scene once the world and the player exist.
@@ -450,6 +463,51 @@ func _process(delta: float) -> void:
 		rig.turn_rate = 0.0
 		rig.fly = move_toward(rig.fly, 0.0, delta * 2.0)
 		Notices.ask(self, "interact", "Ride %s" % info.name if can_ride() else "")
+	_scent_t -= delta
+	if _scent_t <= 0.0:
+		_scent_t = 0.5
+		_sense()
+
+
+## Twice a second: the nearest hidden chest still to be found.
+func _sense() -> void:
+	var secrets := get_node_or_null("/root/Secrets")
+	var hidden: Variant = secrets.get("stashes") if secrets else null
+	var best := Vector3.INF
+	if hidden is HiddenStashes and is_instance_valid(hidden) and not flying:
+		best = (hidden as HiddenStashes).nearest_hidden(global_position, SCENT_RANGE)
+	var on := best != Vector3.INF and Vector2(best.x - global_position.x, best.z - global_position.z).length() > SCENT_CLOSE
+	if on:
+		var to := global_basis.orthonormalized().inverse() * (best - global_position)
+		rig.scent_yaw = atan2(-to.x, -to.z)
+		if not rig.scent:
+			sensed.emit()
+			var ess := get_node_or_null("/root/Essentials")
+			if ess and is_instance_valid(ess.get("hud")):
+				ess.hud.tip("mount_scent", Tips.title("mount_scent"), Tips.text("mount_scent"))
+	rig.scent = on
+
+
+## A hand along its neck. The animal leans into it.
+func stroke() -> void:
+	if Time.get_ticks_msec() < _pat_until or player.is_dead() or rig.lying() > 0.1:
+		return
+	_pat_until = Time.get_ticks_msec() + int(PAT_TIME * 1000.0)
+	rig.pat(PAT_TIME)
+	stroked.emit()
+	var at := global_transform * Vector3(0, 0, rig.middle - _half.z * 0.9)
+	var to := at - player.global_position
+	if Vector2(to.x, to.z).length() > 0.2:
+		var yaw := player.rotation.y + wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+		create_tween().tween_property(player, "rotation:y", yaw, 0.35).set_trans(Tween.TRANS_SINE)
+	var cb := player.get_node_or_null("Combatant") as Combatant
+	for i in 4:
+		if cb == null or not is_instance_valid(cb) or player.is_dead():
+			return
+		cb.gesture(PoseLibrary.pose("stroke_up" if i % 2 == 0 else "stroke_down"), PAT_TIME / 4.0 + 0.1)
+		await get_tree().create_timer(PAT_TIME / 4.0, false).timeout
+		if not is_inside_tree() or rider:
+			return
 
 
 func _follow_rider(delta: float) -> void:
@@ -542,7 +600,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			call_to(player.global_position)
 			toast("%s %s." % [MountCatalog.called(info), "swoops down to you" if ability() == "fly" else "comes at a run"])
 		else:
-			toast("%s is right here." % MountCatalog.called(info))
+			stroke()
 		get_viewport().set_input_as_handled()
 
 

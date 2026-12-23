@@ -416,6 +416,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
   card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
+## One of every kind of material stays alive (Dec 23)
+Godot throws the shader of a StandardMaterial3D or ParticleProcessMaterial away with the last material that uses it, so an effect
+that comes and goes was compiled again each time (cloud: spark 38 ms, puff 450 ms; 3 to 6 ms with one kept).
+`scripts/essentials/kept_looks.gd` keeps one of each kind; FirstLook shows it everything new. It also makes the five kinds of world
+text ready behind a loading screen: a Label3D with a new mix of shaded / double sided / no depth test / fixed size / billboard
+belongs in its TEXTS list. `--kept-looks-debug` prints every kind that comes, and whether the last one had gone.
+Measure with a renderer: tests/kept_looks_test.gd.
+
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
@@ -4412,3 +4420,23 @@ Work goes in batches: 1-2 the 51 ordinary monsters (merged), 3 bosses and mounts
   but the engine turns them round by itself (not in a MultiMesh).
 - Found inside out that way and now visible for the first time: the pointed shaft gates' arches (their curve ran past its tip), the silt banks round the Drowned Temple and the dunes against the Sunken Colossus.
 - Left as they are, all under about 2 cm wide: the crack under a chest's lid, a few folds in sacks, the backs of far-away tree trunks inside their leaves.
+
+## Five small things to find (Dec 23, thread "Make the game more fun")
+Picked from what players praise and miss in games like this one: things that surprise you, an animal that is good for something, and proof at home of
+what you did. None costs a frame: a timer while nothing happens, shapes made on a worker, one of each at a time.
+- **Mounts smell hidden chests.** `Mount._sense()` looks every half second for a hidden chest within `SCENT_RANGE` (`HiddenStashes.nearest_hidden`); `MountRig.scent`
+  brings the head and ears round to it. Beside your mount, H strokes its neck (`Mount.stroke`, `Combatant.gesture`) instead of calling it; H can be rebound now.
+- **A coin in the Moonwell.** `scripts/polish/well_wish.gd` (prompt, throw, splash), `well_gifts.gd` (what it does): one coin a day, one small gift for your next
+  crossing (health, breath, feet, purse, eye for loot), now and then the coin comes back. The gift is read in `SkillRuntime._recompute` and starts on arrival beyond.
+- **The Filch.** `scripts/mobs/filch_visits.gd` brings one after 2.5-5 quiet minutes beyond, then every 7-12; never in a fight, near a gate, town or lair, or while flying.
+  `filch.gd` is its brain (`Mob.brain`: `steer()`, `bonus_loot()`, `gold()`): creeps up, runs when seen, loses coins (`filch_coins.gd`), pants, digs in. Caught, its sack is worth
+  a chest. Body: the cinder imp with `"tint"` and `"doused"` in the catalogue, plus hood, scarf and a sack that swings (`_swing`). `-- --no-filch` turns it off.
+- **The mimic.** One in `LootCache.BITES` (13) of the ordinary chests beyond, others each day, never near the first gate, never the reward of a puzzle, a wonder or a hidden place
+  (`may_bite` is set only by `LootCache.attach/populate` and `PlaceFinds`). Its lid stirs every few seconds when you are within 16 m: that is the tell. It holds what a chest one
+  tier better would. `scripts/mobs/mimic_body.gd` is a `MobRig.guest`: a body with shapes and poses of its own, handed over with `Mob.wears`; it takes the chest's own
+  nodes, so waking costs about 3 ms. Left alone it folds up again.
+- **Trophies.** `scripts/housing/trophies.gd` hangs the heads of beaten bosses (`PlayerData.bosses_slain`) round the door inside your own shed (the six latest) or storehouse (all 12), the latest two at half as large again.
+  The four mounts that yield are not among them. Heads are cut from the bodies: **after remaking a boss run** `godot --headless --path . --script res://tests/bake_trophies.gd`.
+- `Mob.holds` / `holds_gold`: what a monster has swallowed or stolen, left with its own loot. `Mob.startle_at(who, s)`: awake and after them at once.
+- Tests: `mimic_test`, `filch_test` (`-- --land` for its visits), `well_wish_test`, `mount_test`, `housing_test`. `mob_test` and `rest_test` finish in 2 minutes with `--fixed-fps 60`.
+- Bigger ideas, written down for Noah and not built: `docs/IDEAS_FUN.md`.

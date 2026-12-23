@@ -27,6 +27,7 @@ const LARGE := 200.0
 var debug := false
 var _new: Array[GeometryInstance3D] = []
 var _noted: Array[GeometryInstance3D] = []      # came behind a loading screen
+var _to_keep: Array[GeometryInstance3D] = []    # their materials are still to be shown to KeptLooks
 var _ready_at := {}          # kind -> second from which it may be seen
 var _pairs := {}             # Vector4i of ids -> kinds, so the same mesh is not looked at twice
 var _held: Array = []        # [node, second]
@@ -40,6 +41,12 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	debug = "--first-look-debug" in args
+	KeptLooks.debug = "--kept-looks-debug" in args
+	if DisplayServer.get_name() != "headless" or KeptLooks.debug:
+		get_tree().node_added.connect(func(n: Node) -> void:
+			if n is GeometryInstance3D:
+				_to_keep.append(n))
+		get_tree().process_frame.connect(_keep_looks)
 	if "--no-first-look" in args or (DisplayServer.get_name() == "headless" and not debug):
 		return
 	get_tree().node_added.connect(func(n: Node) -> void:
@@ -49,6 +56,17 @@ func _ready() -> void:
 		get_tree().process_frame.connect(_before_draw)      # nothing is drawn there, the list still tells
 	else:
 		RenderingServer.frame_pre_draw.connect(_before_draw)
+
+
+## One of every kind of material stays alive (KeptLooks). Newest first, because a spark is soon gone.
+func _keep_looks() -> void:
+	var from := Time.get_ticks_usec()
+	while not _to_keep.is_empty() and Time.get_ticks_usec() - from < 500:
+		var g: Variant = _to_keep.pop_back()
+		if is_instance_valid(g):
+			KeptLooks.see(g)
+	if Pace.screen and Engine.get_process_frames() % 12 == 0:
+		KeptLooks.ready_text(self)
 
 
 ## How many things are being kept back now.

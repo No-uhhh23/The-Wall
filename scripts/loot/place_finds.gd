@@ -87,6 +87,7 @@ static func fill(place: Node3D, spots: Array = [], opts := {}) -> void:
 				if tier == 0 and r <= float(t[0]):
 					tier = t[1]
 			var c := LootCache.spawn(place, at, theme, tier)
+			c.may_bite = true
 			c.settle_from = 1.0
 			c.global_rotation.y = yaw
 		else:
