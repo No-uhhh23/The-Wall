@@ -1312,7 +1312,7 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 	for k in 18:
 		var a := TAU * k / 18.0
 		tm.lathe(Vector3(cos(a), 0, sin(a)) * (rr + 1.05) + Vector3(0, top, 0), [Vector2(0.09, 0), Vector2(0.13, 0.25), Vector2(0.06, 0.6), Vector2(0.1, 0.9)], 6, "stone_warm")
-	tm.lathe(Vector3(0, top + 0.88, 0), [Vector2(rr + 0.9, 0), Vector2(rr + 1.2, 0), Vector2(rr + 1.2, 0.14), Vector2(rr + 0.9, 0.14)], 18, "stone_warm")
+	tm.lathe(Vector3(0, top + 0.88, 0), [Vector2(rr + 0.9, 0), Vector2(rr + 1.2, 0), Vector2(rr + 1.2, 0.14), Vector2(rr + 0.9, 0.14), Vector2(rr + 0.9, 0)], 18, "stone_warm")
 	# a small lantern room, and the sphere on it
 	tm.cyl(Vector3(0, top, 0), 1.45, 2.2, "stone", 12)
 	for k in 6:
@@ -1352,7 +1352,8 @@ static func _cartographer(b: TownBuilding, r: RandomNumberGenerator) -> void:
 		var long := 0.92 if k % 2 == 0 else 0.6
 		p.push(Transform3D(Basis(Vector3.BACK, k * PI / 4), Vector3(0, 0, 0.012)))
 		for q: float in [-1.0, 1.0]:
-			p.tri(Vector3(0, long, 0.012), Vector3(q * 0.13, 0.15, 0.004), Vector3(0, 0, 0.075), "verdigris" if k else "copper")
+			var side := [Vector3(q * 0.13, 0.15, 0.004), Vector3(0, 0, 0.075)] if q < 0.0 else [Vector3(0, 0, 0.075), Vector3(q * 0.13, 0.15, 0.004)]
+			p.tri(Vector3(0, long, 0.012), side[0], side[1], "verdigris" if k else "copper")
 		p.pop()
 	for k in 16:
 		var a := TAU * k / 16.0 + PI / 16.0

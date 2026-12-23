@@ -1633,7 +1633,7 @@ func _paper_lantern(t: TownMesh, kind: int) -> void:
 				var a := TAU * j / N
 				var rad: float = (prof[row] as Vector2).x * (0.86 if j % 2 else 1.0)      # the pleats
 				return Vector3(cos(a) * rad, (prof[row] as Vector2).y, sin(a) * rad)
-			t.quad(pt.call(i, k), pt.call(i + 1, k), pt.call(i + 1, k + 1), pt.call(i, k + 1), "lantern_paper")
+			t.quad(pt.call(i + 1, k), pt.call(i, k), pt.call(i, k + 1), pt.call(i + 1, k + 1), "lantern_paper")
 
 
 ## A house that outgrew its plot ("old" in its spec: how big it was) must not send

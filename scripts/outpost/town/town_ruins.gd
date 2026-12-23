@@ -256,12 +256,13 @@ func _drum(tm: TownMesh, at: Transform3D, h: float, r0: float, r1: float, own: R
 			var mid := Vector3(0, top.call(0.0, 0.0), 0)
 			# one flat stone, not a fan of them
 			var flat := [e0, e1, m1, m0].map(func(p: Vector3) -> Vector2: return Vector2(p.x, p.z))
-			tm.quad(e0, e1, m1, m0, "ancient_smooth", flat)
-			tm.tri(m0, m1, mid, "ancient_smooth", [flat[3], flat[2], Vector2.ZERO])
+			# (tri() draws the side from which the corners run anticlockwise, and `a` runs clockwise seen from above)
+			tm.quad(e1, e0, m0, m1, "ancient_smooth", [flat[1], flat[0], flat[3], flat[2]])
+			tm.tri(m1, m0, mid, "ancient_smooth", [flat[2], flat[3], Vector2.ZERO])
 			if closed:
 				var u0: Vector3 = pt.call(rows[0], i)
 				var u1: Vector3 = pt.call(rows[0], i + 1)
-				tm.tri(u1, u0, Vector3.ZERO, "ancient_smooth", [Vector2(u1.x, u1.z), Vector2(u0.x, u0.z), Vector2.ZERO])
+				tm.tri(u0, u1, Vector3.ZERO, "ancient_smooth", [Vector2(u0.x, u0.z), Vector2(u1.x, u1.z), Vector2.ZERO])
 	tm.pop()
 
 
@@ -328,7 +329,8 @@ func _obelisk(at: Vector3, h: float, w: float, lean: float, whole: bool, yaw: fl
 			var a1 := a0 + PI / 2
 			var p: Vector2 = prof[k]
 			var q: Vector2 = prof[k + 1]
-			var nn := Vector3(cos(a0 + PI / 4), (p.x - q.x) / maxf(absf(q.y - p.y), 0.05), sin(a0 + PI / 4)).normalized()
+			var way := 1.0 if q.y > p.y else -1.0      # the break falls in towards the middle
+			var nn := Vector3(cos(a0 + PI / 4) * way, (p.x - q.x) / maxf(absf(q.y - p.y), 0.05), sin(a0 + PI / 4) * way).normalized()
 			tm.quad(Vector3(cos(a0) * p.x, p.y, sin(a0) * p.x), Vector3(cos(a1) * p.x, p.y, sin(a1) * p.x),
 				Vector3(cos(a1) * q.x, q.y, sin(a1) * q.x), Vector3(cos(a0) * q.x, q.y, sin(a0) * q.x), "ancient_smooth", [], [nn, nn, nn, nn])
 	# a column of cut signs on two faces, a few still faintly alight

@@ -275,7 +275,7 @@ static func _turn(c: Clay, d: Dictionary, fine: bool) -> void:
 		var yy := minf(bottom, limit[i])
 		c.put(dirs[i] * maxf(_at(p, yy).x - wall * 0.8, 0.003) + shift * yy + Vector3(0, yy, 0), Vector3.UP, Vector2(float(i) / sides, bottom), Vector2(code2, 0), 0.6 if soil > 0.0 else 0.15)
 	for i in sides:
-		c.idx.append_array([mid, edge + i + 1, edge + i])
+		c.idx.append_array([mid, edge + i, edge + i + 1])
 	if d.lid:
 		_lid(c, d, sides)
 	_handles(c, d, fine)

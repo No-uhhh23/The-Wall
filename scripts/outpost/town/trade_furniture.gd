@@ -42,7 +42,7 @@ static func forge(tm: TownMesh, p: Vector3, top: float) -> void:
 			var c0: Vector2 = [Vector2(1, 1), Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1)][q]
 			var c1: Vector2 = [Vector2(-1, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1)][q]
 			var mat := "iron" if k < 4 else "stone"
-			tm.quad(Vector3(c0.x * a[1], a[0], c0.y * a[2]), Vector3(c1.x * a[1], a[0], c1.y * a[2]), Vector3(c1.x * b[1], b[0], c1.y * b[2]), Vector3(c0.x * b[1], b[0], c0.y * b[2]), mat)
+			tm.quad(Vector3(c1.x * a[1], a[0], c1.y * a[2]), Vector3(c0.x * a[1], a[0], c0.y * a[2]), Vector3(c0.x * b[1], b[0], c0.y * b[2]), Vector3(c1.x * b[1], b[0], c1.y * b[2]), mat)
 			if k < 4:
 				tm.tube([Vector3(c0.x * a[1], a[0], c0.y * a[2]), Vector3(c0.x * b[1], b[0], c0.y * b[2])], [0.02, 0.02], "iron", 5)
 				for e in 3:

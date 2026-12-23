@@ -336,7 +336,10 @@ static func cheese(tm: TownMesh, p: Vector3, r := 0.16, cut := false) -> void:
 		if cut:
 			for a: float in [0.0, gone]:
 				var d := Vector3(cos(a), 0, sin(a))
-				t.quad(Vector3.ZERO, d * 0.158, d * 0.158 + Vector3(0, 0.077, 0), Vector3(0, 0.079, 0), "cheese")
+				var face := [Vector3.ZERO, d * 0.158, d * 0.158 + Vector3(0, 0.077, 0), Vector3(0, 0.079, 0)]
+				if a > 0.0:
+					face.reverse()
+				t.quad(face[0], face[1], face[2], face[3], "cheese")
 			var w := PackedVector2Array([Vector2(0.03, 0.0)])      # the wedge, left on the board
 			for k in 5:
 				var a := lerpf(-0.32, 0.32, k / 4.0)
@@ -348,7 +351,7 @@ static func cheese(tm: TownMesh, p: Vector3, r := 0.16, cut := false) -> void:
 				var a1 := lerpf(-0.32, 0.32, (k + 1) / 4.0)
 				var d0 := Vector3(0.03 + cos(a0) * 0.152, 0, sin(a0) * 0.152)
 				var d1 := Vector3(0.03 + cos(a1) * 0.152, 0, sin(a1) * 0.152)
-				t.quad(d0, d1, d1 + Vector3(0, 0.074, 0), d0 + Vector3(0, 0.074, 0), "crust")
+				t.quad(d1, d0, d0 + Vector3(0, 0.074, 0), d1 + Vector3(0, 0.074, 0), "crust")
 			t.pop()
 			# the knife that did it
 			t.tube([Vector3(0.02, 0.09, 0.02), Vector3(-0.075, 0.09, 0.075)], [0.009, 0.0075], "wood_dark", 6)
@@ -639,13 +642,13 @@ static func _lump(tm: TownMesh, p: Vector3, r: float, turn: float, kind: int, ma
 			for i in 7:
 				var i2 := (i + 1) % 7
 				if j % 2 == 0:
-					t.tri(pts[j][i], pts[j][i2], pts[j + 1][i], mat)
-					t.tri(pts[j][i2], pts[j + 1][i2], pts[j + 1][i], mat)
+					t.tri(pts[j][i2], pts[j][i], pts[j + 1][i], mat)
+					t.tri(pts[j + 1][i2], pts[j][i2], pts[j + 1][i], mat)
 				else:
-					t.tri(pts[j][i], pts[j][i2], pts[j + 1][i2], mat)
-					t.tri(pts[j][i], pts[j + 1][i2], pts[j + 1][i], mat)
+					t.tri(pts[j][i2], pts[j][i], pts[j + 1][i2], mat)
+					t.tri(pts[j + 1][i2], pts[j][i], pts[j + 1][i], mat)
 		for i in 7:
-			t.tri(pts[4][i], pts[4][(i + 1) % 7], Vector3(0, 0.74, 0), mat)
+			t.tri(pts[4][(i + 1) % 7], pts[4][i], Vector3(0, 0.74, 0), mat)
 			t.tri(pts[0][i], pts[0][(i + 1) % 7], Vector3(0, -0.74, 0), mat))
 
 
@@ -1979,7 +1982,7 @@ static func rough_ore(tm: TownMesh, p: Vector3, rng: RandomNumberGenerator, mat 
 			for i in 5:
 				var a0 := TAU * i / 5.0
 				var a1 := TAU * (i + 1) / 5.0
-				t.tri(c + (side * cos(a0) + fore * sin(a0)) * r, tip, c + (side * cos(a1) + fore * sin(a1)) * r, stone))
+				t.tri(c + (side * cos(a1) + fore * sin(a1)) * r, tip, c + (side * cos(a0) + fore * sin(a0)) * r, stone))
 
 
 static func skull(tm: TownMesh, p: Vector3, yaw: float, s := 1.0) -> void:

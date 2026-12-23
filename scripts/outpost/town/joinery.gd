@@ -258,12 +258,17 @@ static func slab(tm: TownMesh, outline: PackedVector2Array, y0: float, y1: float
 	var v0 := float(seed_value % 31) * 0.37
 	var u0 := (SOLID if TownMats.is_grain(mat) else 0.0) + float(seed_value % 13) * 2.3
 	var uv := func(p: Vector2, drop: float) -> Vector2: return Vector2(u0 + p.x, v0 + p.y + drop)
+	# which side of an edge is outside: from the way round the outline runs, so that a hollow in it counts too
+	var area := 0.0
+	for i in n:
+		area += outline[i].cross(outline[(i + 1) % n])
+	var way := signf(area)
 	var ring := []      # [inner top, outer top, outer bottom], outward normal
+	var fan := true     # whether every corner can be seen from the middle
 	for i in n:
 		var p := outline[i]
-		var out := ((p - outline[(i - 1 + n) % n]).normalized().orthogonal() + (outline[(i + 1) % n] - p).normalized().orthogonal()).normalized()
-		if out.dot(p - mid) < 0.0:
-			out = -out
+		fan = fan and (p - mid).cross(outline[(i + 1) % n] - mid) * area > 0.0
+		var out := ((p - outline[(i - 1 + n) % n]).normalized().orthogonal() + (outline[(i + 1) % n] - p).normalized().orthogonal()).normalized() * way
 		ring.append([p - out * worn, p, Vector3(out.x, 0, out.y)])
 	for i in n:
 		var a: Array = ring[i]
@@ -275,10 +280,20 @@ static func slab(tm: TownMesh, outline: PackedVector2Array, y0: float, y1: float
 		var b1: Vector3 = top.call(b[1], y1 - worn)
 		var a2: Vector3 = top.call(a[1], y0)
 		var b2: Vector3 = top.call(b[1], y0)
-		tm.tri(top.call(mid, y1), a0, b0, mat, [uv.call(mid, 0.0), uv.call(a[0], 0.0), uv.call(b[0], 0.0)], [Vector3.UP, Vector3.UP, Vector3.UP])
+		if fan:
+			tm.tri(top.call(mid, y1), a0, b0, mat, [uv.call(mid, 0.0), uv.call(a[0], 0.0), uv.call(b[0], 0.0)], [Vector3.UP, Vector3.UP, Vector3.UP])
 		tm.quad(a0, b0, b1, a1, mat, [uv.call(a[0], 0.0), uv.call(b[0], 0.0), uv.call(b[1], worn), uv.call(a[1], worn)], [Vector3.UP, Vector3.UP, b[2], a[2]])
 		tm.quad(a1, b1, b2, a2, mat, [uv.call(a[1], worn), uv.call(b[1], worn), uv.call(b[1], y1 - y0), uv.call(a[1], y1 - y0)], [a[2], b[2], b[2], a[2]])
-		tm.tri(top.call(mid, y0), b2, a2, mat, [uv.call(mid, 0.5), uv.call(b[1], 0.5), uv.call(a[1], 0.5)], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
+		if fan:
+			tm.tri(top.call(mid, y0), b2, a2, mat, [uv.call(mid, 0.5), uv.call(b[1], 0.5), uv.call(a[1], 0.5)], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
+	if not fan:
+		var cut := Geometry2D.triangulate_polygon(outline)
+		for k in range(0, cut.size(), 3):
+			for side in 2:
+				var q := [cut[k], cut[k + 1], cut[k + 2]].map(func(i: int) -> Vector2: return ring[i][side])
+				var up := Vector3.UP if side == 0 else Vector3.DOWN
+				tm.tri(Vector3(q[0].x, y1 if side == 0 else y0, q[0].y), Vector3(q[1].x, y1 if side == 0 else y0, q[1].y), Vector3(q[2].x, y1 if side == 0 else y0, q[2].y), mat,
+					q.map(func(p: Vector2) -> Vector2: return uv.call(p, 0.5 * side)), [up, up, up])
 
 
 ## Turned on a lathe: like TownMesh.lathe, but round along the profile too,

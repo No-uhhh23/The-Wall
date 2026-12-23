@@ -673,7 +673,7 @@ static func _draw_anvil(t: TownMesh) -> void:
 			ring.append(Vector3(signf(cos(a)) * pow(absf(cos(a)), e) * rows[k][1], rows[k][0], signf(sin(a)) * pow(absf(sin(a)), e) * rows[k][2]))
 		if k > 0:
 			for q in 16:
-				t.quad(last[q], last[(q + 1) % 16], ring[(q + 1) % 16], ring[q], "iron")
+				t.quad(last[(q + 1) % 16], last[q], ring[q], ring[(q + 1) % 16], "iron")
 		last = ring
 	for q in 16:
 		t.tri(Vector3(0, 0.93, 0), last[q], last[(q + 1) % 16], "steel", [], [Vector3.UP, Vector3.UP, Vector3.UP])
