@@ -205,7 +205,8 @@ func _begin(goal: Vector3) -> void:
 	var from := _cell_of(here)
 	_inside = false
 	var place := _place_at(here)
-	if not place.is_empty():
+	var on_ground := absf(here.y - float(height.call(here.x, here.z))) < 1.0
+	if not place.is_empty() and not (on_ground and _spot_by(place, here, false) < 0):      # (a pocket at the foot of the walls is not on it)
 		_ask_map(place, goal)
 		return
 	if absf(here.y - float(height.call(here.x, here.z))) > 2.5:
@@ -363,7 +364,10 @@ func _follow(goal: Vector3, wish: Vector3, pace: float, delta: float) -> Vector3
 			return wish
 	while not _points.is_empty():
 		var to := _points[0] - here
-		if Vector2(to.x, to.z).length() > (0.55 if _inside else 1.3):
+		var near := 1.3
+		if _inside:      # off the metre grid: the middle of a door
+			near = 0.55 if absf(_points[0].x - roundf(_points[0].x)) < 0.005 else 0.25
+		if Vector2(to.x, to.z).length() > near:
 			break
 		_points.remove_at(0)
 		_best = INF
@@ -484,6 +488,17 @@ func _spot_by(place: Dictionary, p: Vector3, or_any := true) -> int:
 			skip -= 1
 	if good >= 0 or not or_any:
 		return good
+	# In a corner the map leaves out, as under a stair: out over the same floor.
+	var out := Vector2(INF, -1)
+	for x in range(-6, 7):
+		for z in range(-6, 7):
+			for i: int in place.columns.get(c + Vector2i(x, z), PackedInt32Array()):
+				var at := map.get_point_position(i)
+				var d := at.distance_squared_to(p)
+				if absf(at.y - p.y) < 0.7 and d < out.x and not _meets(space, p, at):
+					out = Vector2(d, i)
+	if out.y >= 0.0:
+		return int(out.y)
 	if not near.is_empty():
 		return int(near[0].y)
 	return map.get_closest_point(p)
@@ -533,7 +548,7 @@ func _feel_step(space: PhysicsDirectSpaceState3D, p: Vector3, to: Vector3) -> fl
 	if hit.is_empty() or hit.normal.y < 0.6 or hit.position.y - p.y > 1.0:
 		return NAN
 	to.y = hit.position.y
-	return NAN if _meets(space, p, to) or _meets(space, p, to, 1.4) else to.y      # and room for the head, under stairs
+	return NAN if _meets(space, p, to, 0.96) or _meets(space, p, to, 1.4) else to.y      # from a rail too high to step over to the head, under stairs
 
 
 ## Straight on to a later point of the way when nothing is between.

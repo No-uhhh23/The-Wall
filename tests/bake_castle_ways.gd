@@ -78,7 +78,7 @@ func _run() -> void:
 						break
 				if steps.size() < 5:
 					print("CASTLE WAYS    no way through the door of ", d.name, " after ", steps.size())
-				_lead(steps, c[0], c[3])
+				_lead(steps, c[0], c[3], 0.2)      # straight through the middle, not past the jamb
 		assert(spots.size() < 0xffff)
 		var cells := PackedInt32Array()
 		var high := 0
@@ -124,11 +124,11 @@ func _flood(i: int, middle: Vector2, reach: float) -> void:
 
 
 ## Along steps somebody can take: what the map lacks of them is added, and all that lies beyond.
-func _lead(steps: Array[Vector3], middle: Vector2, reach: float) -> void:
+func _lead(steps: Array[Vector3], middle: Vector2, reach: float, near := 0.75) -> void:
 	var last := -1
 	var added := false
 	for p in steps:
-		var at := _spot_at(p)
+		var at := _spot_at(p, near)
 		var here := at < 0
 		if here:
 			at = spots.size()
@@ -136,7 +136,9 @@ func _lead(steps: Array[Vector3], middle: Vector2, reach: float) -> void:
 			joins.append(PackedInt32Array())
 			var beside := Vector3(roundf(p.x), p.y, roundf(p.z))
 			beside.y = ways._feel_step(space, p, beside)
-			if not is_nan(beside.y) and not ids.has(_key(beside)):
+			if not is_nan(beside.y) and ids.has(_key(beside)):
+				_join(at, ids[_key(beside)])
+			elif not is_nan(beside.y):
 				ids[_key(beside)] = spots.size()
 				spots.append(beside)
 				joins.append(PackedInt32Array())
@@ -158,10 +160,10 @@ func _join(a: int, b: int) -> void:
 		joins[b].append(a)
 
 
-func _spot_at(p: Vector3) -> int:
+func _spot_at(p: Vector3, near := 0.75) -> int:
 	for i in spots.size():
 		var q := spots[i]
-		if absf(q.y - p.y) < 0.7 and Vector2(q.x - p.x, q.z - p.z).length() < 0.75 and not ways._meets(space, p, q):
+		if absf(q.y - p.y) < 0.7 and Vector2(q.x - p.x, q.z - p.z).length() < near and not ways._meets(space, p, q):
 			return i
 	return -1
 

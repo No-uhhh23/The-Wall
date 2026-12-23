@@ -86,7 +86,7 @@ func _catch_up(lp: Vector3, back: Vector3, whatever: bool) -> bool:
 		var spot: Vector3 = lp + back * behind
 		if whatever or not Adventurer.in_view(body, spot):
 			spot = body._free_ground(spot)
-			if spot.is_finite() and (whatever or body.ways == null or body.ways.is_joined(spot, lp)):
+			if spot.is_finite() and (whatever or spot.y > lp.y - 2.5) and (whatever or body.ways == null or body.ways.is_joined(spot, lp)):
 				body.global_position = spot
 				body.velocity = Vector3.ZERO
 				if body.ways:
