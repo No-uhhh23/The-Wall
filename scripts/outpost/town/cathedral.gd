@@ -414,6 +414,7 @@ static func _roofs(b) -> void:
 		var p := Vector3(0.05, RIDGE - 0.14, 0) + slope * v
 		J.beam(tm, p + Vector3(0, 0, GAP.y - 2.9), p + Vector3(0, 0, GAP.y + (2.9 if v != 0.52 else -0.3)), 0.05, 0.09, "timber_old", int(v * 100.0))
 	_slope_of(tm, Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.1, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.1, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap, -1.0)
+	_slope_of(tm, Vector3(0.05, RIDGE - 0.08, GAP.y + 3.2), Vector3(0.05, RIDGE - 0.08, GAP.y - 3.2), Vector3(0.05, RIDGE - 0.08, GAP.y + 3.2) + slope, Vector3(0.05, RIDGE - 0.08, GAP.y - 3.2) + slope, 13, 14, "boards_grey", 0.0, _roof_gap)      # their upper side, where the slates have slid off them
 	# what the gap lets you see, from the vault below or the hills above: the boards
 	# under the other slope, and the attic's walls
 	var far := slope * Vector3(-1, 1, 1)
@@ -422,6 +423,9 @@ static func _roofs(b) -> void:
 		var x := s * (NAVE_OUT - 0.1)
 		var into := Vector3(-s, 0, 0)
 		tm.quad(Vector3(x, 12.3, GAP.y + 7.5), Vector3(x, 12.3, GAP.y - 7.5), Vector3(x, EAVE, GAP.y - 7.5), Vector3(x, EAVE, GAP.y + 7.5), STONE, [], [into, into, into, into])
+		# and the last of the high wall outside, up behind the eaves
+		var top := EAVE + 0.45
+		tm.quad(Vector3(x + s * 0.07, 12.3, FRONT - 0.3), Vector3(x + s * 0.07, 12.3, APSE - 0.4), Vector3(x + s * 0.07, top, APSE - 0.4), Vector3(x + s * 0.07, top, FRONT - 0.3), STONE, [], [-into, -into, -into, -into])
 	# the gable over the round end
 	var n := [Vector3.FORWARD, Vector3.FORWARD, Vector3.FORWARD]
 	tm.tri(Vector3(-NAVE_OUT, EAVE - 0.2, APSE - 0.45), Vector3(NAVE_OUT, EAVE - 0.2, APSE - 0.45), Vector3(0, RIDGE - 0.1, APSE - 0.45), STONE, [], n)

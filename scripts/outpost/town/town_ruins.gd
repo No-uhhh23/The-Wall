@@ -486,7 +486,7 @@ func _site_hand(c: Vector2, yaw: float) -> void:
 		var out := cos(u) * deep
 		var x := sin(u) * wide
 		if cos(u) > 0.0:      # the palm's hollow, the ball of the thumb, two cords and a crease at the wrist
-			out -= 0.34 * _bump(x, 0.75) * _bump(y - 3.5, 0.8)
+			out -= minf(0.34 * _bump(x, 0.75) * _bump(y - 3.5, 0.8), out * 0.6)   # never through to the back
 			out += 0.2 * _bump(x - 0.85, 0.5) * _bump(y - 2.75, 0.75)
 			out += 0.07 * (_bump(x - 0.2, 0.1) + _bump(x + 0.2, 0.1)) * _bump(y - 0.8, 1.0)
 			out -= 0.05 * _bump(y - 1.95, 0.07)
