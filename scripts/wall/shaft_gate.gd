@@ -222,7 +222,7 @@ func _sculpt() -> void:
 		(got[i] as Array).append(Block.mesh(b[1], step, PANELS.get(b[2], Vector2.ZERO), b[3]))
 	await Pace.on_worker(func() -> void:
 		WorkerThreadPool.wait_for_group_task_completion(
-				WorkerThreadPool.add_group_task(carve, blocks.size(), -1, true, "gate: sculpted blocks")), "gate: sculpted blocks")
+				WorkerThreadPool.add_group_task(carve, blocks.size(), Pace.crew(), true, "gate: sculpted blocks")), "gate: sculpted blocks")
 	if not is_inside_tree():
 		return
 	for i in blocks.size():
