@@ -161,7 +161,7 @@ func _wall(n: int, small: float, big: float, out: float) -> void:
 			var rr := r - size * rng.randf_range(0.75, 0.98)
 			all.append([cos(b) * rr, sin(b) * rr, foot])
 	for i in range(0, all.size(), 3):
-		boulders(all.slice(i, i + 3))
+		await boulders(all.slice(i, i + 3))
 		await breathe()
 
 
