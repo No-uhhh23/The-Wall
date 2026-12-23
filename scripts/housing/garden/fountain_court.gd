@@ -28,6 +28,7 @@ const FLOOR_UP := 0.012                     # the pebbles' mesh over the ground
 const SOIL_UP := 0.035
 const Flora := preload("res://scripts/housing/garden/flora.gd")
 const Fountain := preload("res://scripts/housing/garden/fountain.gd")
+const Seat := preload("res://scripts/housing/garden/fountain_seat.gd")
 
 var home: Node3D
 var town: Node3D
@@ -96,6 +97,7 @@ func build() -> void:
 	tick.timeout.connect(_dusk)
 	add_child(tick)
 	_dusk()
+	Seat.new().setup(self)
 
 
 ## A spot `r` from the fountain's middle at angle a (from +X towards +Z), on the ground.
