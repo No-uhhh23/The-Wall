@@ -39,6 +39,8 @@ const MAX_VOICES_2D := 10   # the local player's own hits, kills, whizzes
 static var _cache: Dictionary = {}       # event -> Array[AudioStream]
 static var _paths: Dictionary = {}       # event -> Array[String], filled by warm()
 static var _pending: Dictionary = {}     # path -> true while a threaded load runs
+static var _made: Dictionary = {}        # event -> takes a worker has synthesised (_synth_ahead)
+static var _lock := Mutex.new()          # for _made
 static var _holder: Node
 static var _pool3d: Array = []
 static var _pool2d: Array = []
@@ -48,6 +50,34 @@ static var _pool2d: Array = []
 ## for the whole run. So a sound never waits on disk, on a new node entering
 ## the tree, or on a free slot: when the pool is full the oldest sound is cut
 ## and the new one (usually the one you just caused) plays at once.
+
+
+## What _synth can make.
+const SYNTHESISED: Array[String] = [
+	"swing_light", "swing_heavy", "hit_slash", "hit_pierce", "hit_blunt", "hit_crit", "hit_magic", "spell_hit",
+	"block_metal", "block_wood", "parry", "guard_break", "bow_draw", "bow_release", "crossbow_fire",
+	"crossbow_reload", "cast", "cast_heavy", "nova", "arrow_stick", "draw", "sheathe", "perilous", "exposed",
+	"riposte", "perfect_dodge", "feint",
+]
+
+
+## Those without a recording are made on a worker at boot. Made on the spot, the warning before an
+## unblockable blow stopped the first one of every session for 20 to 31 ms.
+static func _synth_ahead(events: Array) -> void:
+	for event: String in events:
+		var takes := _synth_takes(event)
+		_lock.lock()
+		_made[event] = takes
+		_lock.unlock()
+
+
+static func _synth_takes(event: String) -> Array:
+	var out: Array = []
+	for i in 3:
+		var s := _synth(event, i)
+		if s:
+			out.append(s)
+	return out
 
 
 ## Starts loading every take in res://audio/combat/ on loader threads.
@@ -69,6 +99,8 @@ static func warm() -> void:
 		_paths[event].append(path)
 		if ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
 			_pending[path] = true
+	var bare := SYNTHESISED.filter(func(e: String) -> bool: return not _paths.has(e))
+	WorkerThreadPool.add_task(_synth_ahead.bind(bare), false, "combat sounds: synthesise")
 
 
 static func play(event: String, at: Vector3, ctx: Dictionary = {}) -> void:
@@ -230,10 +262,11 @@ static func streams(event: String) -> Array:
 		if s is AudioStream:
 			out.append(s)
 	if out.is_empty():
-		for i in 3:
-			var s := _synth(event, i)
-			if s:
-				out.append(s)
+		_lock.lock()
+		out = _made.get(event, [])
+		_lock.unlock()
+		if out.is_empty():      # asked for in the first moments, before the worker got to it
+			out = _synth_takes(event)
 	_cache[event] = out
 	return out
 

@@ -423,6 +423,12 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
   card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
 
+## Hitches past Thornwatch on the PC: what is known (Dec 23, Vulkan)
+- 50 to 105 ms frames ("sort", the engine setting the picture up) come in the first few starts after an update and were gone from
+  the 4th ride in the same folder: worst 35 to 42 ms in the last four of seven rides. So time a change on the 4th start or later.
+- `rendering_device/pipeline_cache/enable` on or off made no difference to them. Leave it on.
+- Warm rides differ by themselves: 19 to 44 frames over 25 ms. One ride proves nothing.
+
 ## One of every kind of material stays alive (Dec 23)
 Godot throws the shader of a StandardMaterial3D or ParticleProcessMaterial away with the last material that uses it, so an effect
 that comes and goes was compiled again each time (cloud: spark 38 ms, puff 450 ms; 3 to 6 ms with one kept).
