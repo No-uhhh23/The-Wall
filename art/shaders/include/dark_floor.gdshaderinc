@@ -4,6 +4,7 @@
 // and leaves everything brighter alone. Apply it to the plain paint, before
 // creases and patterns darken it, so those still show.
 vec3 dark_floor(vec3 c, float lowest) {
+	c = max(c, vec3(0.0));      // paint runs below zero on the rim of a shape (MSAA), and exp() of that is a white flash
 	float l = dot(c, vec3(0.3, 0.6, 0.1));
 	vec3 tint = mix((c + 0.006) / (l + 0.006), vec3(1.0), 0.55);
 	return c + tint * lowest * exp(-l / lowest);
@@ -16,6 +17,7 @@ global uniform float night_amount;
 // grass is dark blue with a back and flanks, not a hole. Add it to EMISSION.
 // c = the finished paint, up = how far the surface faces the sky (-1..1).
 vec3 moon_fill(vec3 c, float up) {
+	c = max(c, vec3(0.0));
 	float l = dot(c, vec3(0.3, 0.6, 0.1));
 	return mix(vec3(l), c, 0.5) * vec3(0.62, 0.8, 1.0) * night_amount * 2.4 * exp(-4.0 * l) * mix(0.3, 1.0, smoothstep(-0.4, 0.9, up));
 }

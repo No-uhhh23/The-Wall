@@ -476,6 +476,7 @@ func _inn_rooms() -> void:
 	var sr: Dictionary = b._stair_rect()
 	var wall_z: float = sr.z1 + 1.3 + 0.1
 	var room_w: float = (ohw * 2.0 - 2.0 * b.T) / 3.0
+	b.UpperRooms.inn_landing(b, tm, yy, wall_z - 0.09, -ohw + b.T, room_w, ["", "Room 2", "Corner"], 0, rng)
 	for i in 3:
 		var x0: float = -ohw + b.T + i * room_w
 		var rz1: float = ohd - b.T
