@@ -29,12 +29,12 @@ for f in glob.glob(out + "/views_*.jsonl"):
 
 
 def raw(name):
-    return np.frombuffer(zlib.decompress(open(f"{out}/{name}", "rb").read()), np.uint8).reshape(PX, PX, 3).astype(np.int32)
+    return np.frombuffer(zlib.decompress(open(f"{out}/{name}", "rb").read()), np.uint8).reshape(PX * PX, 3)
 
 
-def depth(name):
-    d = raw(name)
-    return (d[..., 0] + d[..., 1] / 255 + d[..., 2] / 65025) / 255 * 1024
+def depth(name, where):
+    d = raw(name)[where].astype(np.float64) - 64
+    return np.where(d[:, 0] < 0, 0.0, (d[:, 0] + d[:, 1] / 190 + d[:, 2] / 36100) / 190 * 1024)      # nothing there: 0
 
 
 # (surface, 2 m cell) -> [cm2, view, pixel box, place]
@@ -43,11 +43,18 @@ found = {}
 
 def one(v):
     a = raw(v["view"] + ".bin")
-    n = (a[..., 0] >> 2) | (a[..., 1] >> 2) << 6 | (a[..., 2] >> 2) << 12
-    n[a.sum(-1) == 0] = 0
+    where = np.flatnonzero(a.max(1))
+    if not len(where):
+        return []
+    c = (a[where].astype(np.int32) - 65).clip(0) // 3
+    n = np.zeros(PX * PX, np.int32)
+    n[where] = c[:, 0] | c[:, 1] << 6 | c[:, 2] << 12
     # a back with the right side just behind it (an inner skin poking through the outer one) can't be seen in the game
-    far, beh = depth(v["view"] + ".far"), depth(v["view"] + ".beh")
-    n[(beh > 0) & (beh - far < gap)] = 0
+    dist, beh = depth(v["view"] + ".far", where), depth(v["view"] + ".beh", where)
+    n[where[(beh > 0) & (beh - dist < gap)]] = 0
+    far = np.zeros(PX * PX)
+    far[where] = dist
+    n, far = n.reshape(PX, PX), far.reshape(PX, PX)
     # only pixels in a 2 x 2 block of the same surface: a line one pixel wide is an edge, not a hole
     q = (n[:-1, :-1] > 0) & (n[:-1, :-1] == n[1:, :-1]) & (n[:-1, :-1] == n[:-1, 1:]) & (n[:-1, :-1] == n[1:, 1:])
     fy, fx = np.nonzero(q)
@@ -76,7 +83,7 @@ def one(v):
     return res
 
 
-with multiprocessing.Pool() as pool:
+with multiprocessing.Pool(2) as pool:
     for res in pool.imap_unordered(one, views, 8):
         for key, e in res:
             if key not in found or found[key][0] < e[0]:

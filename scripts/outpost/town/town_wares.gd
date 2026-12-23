@@ -1308,7 +1308,10 @@ static func axe(tm: TownMesh, p: Vector3, yaw: float, rot := Vector3.ZERO, lengt
 				var b := Vector3(line[i + 1].x, line[i + 1].y, 0)
 				var ta := Vector3(0, 0, thick[i] * 0.75)
 				var tb := Vector3(0, 0, thick[i + 1] * 0.75)
-				t.quad(a - ta, b - tb, b + tb, a + ta, "steel")
+				if line == top:      # the upper edge faces up, the lower one down
+					t.quad(a + ta, b + tb, b - tb, a - ta, "steel")
+				else:
+					t.quad(a - ta, b - tb, b + tb, a + ta, "steel")
 		t.box(Vector3(-0.045, 0, 0), Vector3(0.008, 0.056, 0.032), "iron", Vector3.ZERO, false)
 		t.box(Vector3(0, 0.06, 0), Vector3(0.028, 0.012, 0.006), "wood_dark", Vector3(0, 0, 4), false))
 	tm.pop()

@@ -102,20 +102,33 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 			tr.append(tone.call(u, v) if tone is Callable else float(tone))
 		p.append(row)
 		t.append(tr)
-	# The middle of a wrapped surface says which way is out.
+	# The room inside a wrapped surface says which way is out, for the whole of it
+	# at once: the inside of a cup looks into the cup, a flat rim up.
+	var way := 1.0
+	if wrap:
+		var room := 0.0
+		var o0: Vector3 = p[nu / 2][0]
+		for i in nu:
+			for j in nv:
+				var a: Vector3 = p[i][j] - o0
+				var c: Vector3 = p[i + 1][j + 1] - o0
+				room += a.dot((p[i][j + 1] - o0).cross(c)) + a.dot(c.cross(p[i + 1][j] - o0))
+		for e: int in [0, nu]:
+			var c := Vector3.ZERO
+			for j in nv:
+				c += p[e][j]
+			c = c / nv - o0
+			for j in nv:
+				room += c.dot((p[e][j] - o0).cross(p[e][j + 1] - o0)) * (1.0 if e == nu else -1.0)
+		way = -1.0 if room < 0.0 else 1.0
 	var fn := []
 	for i in nu:
 		var row := PackedVector3Array()
-		var mid := Vector3.ZERO
-		if wrap:
-			for j in nv:
-				mid += p[i][j] + p[i + 1][j]
-			mid /= nv * 2.0
 		for j in nv:
 			var a: Vector3 = p[i][j]
 			var nr: Vector3 = (p[i + 1][j + 1] - a).cross(p[i + 1][j] - p[i][j + 1])
-			if wrap and nr.dot((a + p[i + 1][j + 1]) * 0.5 - mid) < 0.0:
-				nr = -nr
+			if wrap:
+				nr *= way
 			elif not wrap and nr.z < 0.0 and o.get("front", true):
 				nr = -nr
 			if o.get("flip", false):
@@ -171,9 +184,7 @@ func surf(key: String, nu: int, nv: int, f: Callable, tone: Variant = 0.85, o :=
 			c /= nv
 			if c.distance_to(p[e][0]) < 0.05:
 				continue
-			var d: Vector3 = c - p[1 if e == 0 else nu - 1][0]
-			var nrm: Vector3 = (p[e][0] - c).cross(p[e][nv / 3] - c)
-			var out := nrm if nrm.dot(c - (p[nu / 2][0] + p[nu / 2][nv / 2]) * 0.5) > 0.0 or (nu < 2 and nrm.dot(d) > 0.0) else -nrm
+			var out: Vector3 = (p[e][0] - c).cross(p[e][nv / 3] - c) * (way if e == nu else -way) * (-1.0 if o.get("flip", false) else 1.0)
 			for j in nv:
 				bb.tri(c, p[e][j], p[e][j + 1], out, grey(t[e][j]), grey(t[e][j]), grey(t[e][j + 1]))
 

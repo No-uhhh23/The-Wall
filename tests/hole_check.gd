@@ -8,34 +8,35 @@ extends SceneTree
 ## --part=k/n does every n-th view, so that several can run side by side.
 
 const PX := 1024
-const TILE := 24.0
+const TILE := 32.0
 const SHADER := """shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
-uniform vec3 id : source_color;
+uniform vec3 id;
 global uniform float hole_mode;
-vec3 lin(vec3 c) { return pow((c + 0.055) / 1.055, vec3(2.4)); }      // opengl3 turns it back this way
 void fragment() {
 	if (hole_mode < -0.5 && !FRONT_FACING) {
 		discard;
 	}
 	if (hole_mode > 1.5) {
 		float l = 0.25 + 0.6 * abs(dot(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), normalize(vec3(0.3, 0.8, 0.5))));
-		ALBEDO = FRONT_FACING ? lin(vec3(l)) : vec3(1.0, 0.0, 0.7);
+		ALBEDO = FRONT_FACING ? vec3(l) : vec3(1.0, 0.0, 0.7);
 	} else if (FRONT_FACING && hole_mode > -0.5) {
 		ALBEDO = vec3(0.0);
 	} else if (hole_mode == 0.0) {
 		ALBEDO = id;
-	} else {      // how far away, in 24 bits: this back (1), or what the game shows in its place (-1)
-		float d = clamp(-VERTEX.z / 1024.0, 0.0, 0.99999) * 255.0;
+	} else {      // how far away: this back (1), or what the game shows in its place (-1)
+		// three digits of 190 steps, all above 64: opengl3 gives darker ones back a little off
+		float d = clamp(-VERTEX.z / 1024.0, 0.0, 0.99999) * 190.0;
 		float r = floor(d);
-		float g = floor(fract(d) * 255.0);
-		float b = floor(fract(fract(d) * 255.0) * 255.0);
-		ALBEDO = lin((vec3(r, g, b) + 0.5) / 255.0);      // in the middle of its step, or it falls to the one below
+		float g = floor(fract(d) * 190.0);
+		float b = floor(fract(fract(d) * 190.0) * 190.0);
+		ALBEDO = (vec3(r, g, b) + 64.0) / 255.0;
 	}
 }"""
 
 var args := {"scene": "outpost", "out": "/tmp/holes", "part": "0/1", "only": ""}
 var part := 0
+var own := 0            # which of them this is, in the names of the files
 var parts := 1
 var turn := 0
 var scene: Node
@@ -55,6 +56,7 @@ func _initialize() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 	part = int(args.part.get_slice("/", 0))
+	own = part
 	parts = int(args.part.get_slice("/", 1))
 	_run.call_deferred()
 
@@ -105,7 +107,7 @@ func _scene_outpost() -> void:
 	for p in spots:
 		if args.only != "" and not Rect2(p - Vector2.ONE * TILE * 0.5, Vector2.ONE * TILE).has_point(_xz(args.only)):
 			continue
-		await _all_round(Vector3(p.x, town.ground.height(p.x, p.y) + 3.0, p.y), TILE)
+		await _all_round(Vector3(p.x, town.ground.height(p.x, p.y) + 3.0, p.y), TILE, [28.0, 62.0], 4)
 
 
 ## Inside every house of the town, from many spots at eye height.
@@ -228,7 +230,7 @@ func _scene_items() -> void:
 		part = 0
 		await _all_round(box.get_center(), maxf(box.size.length(), 0.05), [20.0, 60.0] if id.begins_with("chest") else [20.0, -50.0], 6)
 		parts = all
-		part = int(args.part.get_slice("/", 0))
+		part = own
 		n.free()
 
 
@@ -304,7 +306,7 @@ func _paint(m: Material, what: String) -> Material:
 	var n := ids.size()
 	var out := ShaderMaterial.new()
 	out.shader = shader
-	out.set_shader_parameter("id", Color8((n & 63) * 4 + 2, ((n >> 6) & 63) * 4 + 2, ((n >> 12) & 63) * 4 + 2))
+	out.set_shader_parameter("id", Vector3((n & 63) * 3 + 66, ((n >> 6) & 63) * 3 + 66, ((n >> 12) & 63) * 3 + 66) / 255.0)
 	log_file.store_line(JSON.stringify({"id": n, "what": what}))
 	return out
 
@@ -360,7 +362,7 @@ func _all_round(c: Vector3, size: float, pitches := [28.0, 62.0], sides := 8) ->
 			var from := Vector3(sin(yaw) * cos(up), sin(up), cos(yaw) * cos(up))
 			cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 			cam.size = size * 1.05
-			await _take(c + from * maxf(size * 1.5, 45.0 if size >= TILE else 6.0), c)
+			await _take(c + from * (130.0 if size >= TILE else maxf(size * 1.5, 6.0)), c)      # far enough off that no roof is cut open
 
 
 func _look(_name: String, from: Vector3, to: Vector3, fov: float) -> void:
@@ -393,18 +395,18 @@ func _take(from: Vector3, to: Vector3) -> void:
 	var behind := _picture()
 	RenderingServer.global_shader_parameter_set("hole_mode", 2.0)
 	RenderingServer.force_draw(false)
-	root.get_texture().get_image().save_jpg("%s/v%d_%05d.jpg" % [args.out, part, shots], 0.8)
-	var f := FileAccess.open("%s/v%d_%05d.bin" % [args.out, part, shots], FileAccess.WRITE)
+	root.get_texture().get_image().save_jpg("%s/v%d_%05d.jpg" % [args.out, own, shots], 0.8)
+	var f := FileAccess.open("%s/v%d_%05d.bin" % [args.out, own, shots], FileAccess.WRITE)
 	f.store_buffer(what.compress(FileAccess.COMPRESSION_DEFLATE))
 	f.close()
-	f = FileAccess.open("%s/v%d_%05d.far" % [args.out, part, shots], FileAccess.WRITE)
+	f = FileAccess.open("%s/v%d_%05d.far" % [args.out, own, shots], FileAccess.WRITE)
 	f.store_buffer(far.compress(FileAccess.COMPRESSION_DEFLATE))
 	f.close()
-	f = FileAccess.open("%s/v%d_%05d.beh" % [args.out, part, shots], FileAccess.WRITE)
+	f = FileAccess.open("%s/v%d_%05d.beh" % [args.out, own, shots], FileAccess.WRITE)
 	f.store_buffer(behind.compress(FileAccess.COMPRESSION_DEFLATE))
 	f.close()
 	var t := cam.global_transform
-	log_file.store_line(JSON.stringify({"view": "v%d_%05d" % [part, shots], "part": part, "ortho": cam.size if cam.projection == Camera3D.PROJECTION_ORTHOGONAL else 0.0, "fov": cam.fov,
+	log_file.store_line(JSON.stringify({"view": "v%d_%05d" % [own, shots], "part": own, "ortho": cam.size if cam.projection == Camera3D.PROJECTION_ORTHOGONAL else 0.0, "fov": cam.fov,
 		"o": [t.origin.x, t.origin.y, t.origin.z], "x": [t.basis.x.x, t.basis.x.y, t.basis.x.z], "y": [t.basis.y.x, t.basis.y.y, t.basis.y.z], "z": [t.basis.z.x, t.basis.z.y, t.basis.z.z]}))
 	log_file.flush()
 
