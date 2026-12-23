@@ -904,7 +904,7 @@ const CARRY_AT := {
 	"greatsword": Vector3(0.2, 0.06, -0.24), "greatblade": Vector3(0.2, 0.06, -0.24),
 	"greataxe": Vector3(0.2, 0.06, -0.24), "maul": Vector3(0.2, 0.06, -0.24),
 	"spear": Vector3(0.3, -0.06, -0.26), "halberd": Vector3(0.3, -0.06, -0.26), "staff": Vector3(0.3, -0.06, -0.26),
-	"crossbow": Vector3(0.14, -0.1, -0.24),
+	"crossbow": Vector3(0.17, -0.1, -0.23),
 }
 
 

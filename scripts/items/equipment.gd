@@ -367,9 +367,10 @@ static func _carry_basis(type: String, fwd: Vector3, ready := 0.0) -> Basis:
 			return _point(Vector3.UP + fwd * lerpf(0.1, 0.28, ready), fwd)
 		"wand":
 			return _point(fwd * 0.9 + Vector3.UP * lerpf(-0.35, 0.7, ready), Vector3.DOWN + fwd * 0.3)
-		"bow":      # held level at the side; on guard the limbs come up
-			var along := (fwd + Vector3.UP * lerpf(0.12, 1.6, ready)).normalized()
-			var shot := (fwd * ready + Vector3.DOWN * (1.0 - ready)).normalized()
+		"bow":      # slanting past the leg, the lower limb out to the side, clear of skirt and cloak; on guard it comes up
+			var right := fwd.cross(Vector3.UP)
+			var along := (fwd + Vector3.UP * lerpf(0.95, 1.6, ready) + right * lerpf(0.42, 0.0, ready)).normalized()
+			var shot := (fwd * lerpf(0.5, 1.0, ready) + (Vector3.DOWN * 0.4 - right * 0.75) * (1.0 - ready)).normalized()
 			shot = (shot - along * shot.dot(along)).normalized()
 			return Basis(along.cross(-shot).normalized(), along, -shot)
 		"crossbow":

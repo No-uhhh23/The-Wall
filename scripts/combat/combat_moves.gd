@@ -64,7 +64,7 @@ static func light_combo(kind: String) -> Array:
 				_s("jab_left", 0.05, 0.09, 0.05, 0.16, 1.0, 50, {"lunge": 1.5}),
 				_s("cross_right", 0.07, 0.1, 0.06, 0.18, 1.05, 50, {"lunge": 2.0}),
 				_s("hook_left", 0.08, 0.13, 0.06, 0.2, 1.1, 90, {"lunge": 1.0}),
-				_s("uppercut", 0.1, 0.14, 0.1, 0.26, 1.45, 60, {"poise": 1.6}),
+				_s("uppercut", 0.1, 0.14, 0.1, 0.26, 1.7, 60, {"poise": 1.6}),
 			]
 		"dagger":
 			return [
@@ -77,7 +77,7 @@ static func light_combo(kind: String) -> Array:
 			return [
 				_s("great_down_left", 0.18, 0.2, 0.08, 0.34, 1.0, 150, {"lunge": 2.0}),
 				_s("great_right", 0.16, 0.2, 0.08, 0.34, 1.05, 150, {"lunge": 2.0}),
-				_s("great_spin", 0.17, 0.36, 0.1, 0.4, 1.4, 300, {"lunge": 1.2, "poise": 1.5}),
+				_s("great_spin", 0.17, 0.36, 0.1, 0.4, 1.6, 300, {"lunge": 1.2, "poise": 1.5}),
 			]
 		"hammer":
 			return [
@@ -89,7 +89,7 @@ static func light_combo(kind: String) -> Array:
 			return [
 				_s("down_left", 0.12, 0.17, 0.06, 0.28, 1.0, 90, {"lunge": 2.5}),
 				_s("flat_right", 0.12, 0.17, 0.06, 0.28, 1.0, 130),
-				_s("chop", 0.18, 0.17, 0.12, 0.34, 1.3, 70, {"poise": 1.5}),
+				_s("chop", 0.18, 0.17, 0.12, 0.34, 1.4, 70, {"poise": 1.5}),
 			]
 		"spear":
 			return [
