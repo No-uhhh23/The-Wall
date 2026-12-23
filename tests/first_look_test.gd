@@ -98,6 +98,12 @@ func _run() -> void:
 	d.free()
 	await wait(FirstLook.HOLD + 1.0)
 	ok(look.holding() == 0, "freed while it waits: forgotten")
+	var e := thing(6, far)
+	await RenderingServer.frame_post_draw
+	ok(look.holding() == 1, "kept back, far off")
+	cam.position = Vector3(0, 0, -45)
+	ok(await red() and look.holding() == 0, "a jump right up to it: there at once")
+	e.free()
 	print("first_look_test: %d checks, %d failed" % [checks, failed])
 	OS.kill(OS.get_process_id())
 

@@ -31,6 +31,7 @@ var _ready_at := {}          # kind -> second from which it may be seen
 var _pairs := {}             # Vector4i of ids -> kinds, so the same mesh is not looked at twice
 var _held: Array = []        # [node, second]
 var _last := 0.0
+var _screen := false
 var longest := 0             # usec
 static var _switches: PackedStringArray = []
 
@@ -66,12 +67,17 @@ func _before_draw() -> void:
 
 func _look() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
+	if Pace.screen != _screen:
+		_screen = Pace.screen
+		if _screen:
+			_pairs.clear()       # some 4,000 meshes a trip; their kinds stay known
+	var cam := get_viewport().get_camera_3d()
 	if not _held.is_empty():
 		var still := []
 		for h: Array in _held:
 			if not is_instance_valid(h[0]) or not h[0].is_inside_tree():
 				continue
-			if now < float(h[1]):
+			if now < float(h[1]) and (cam == null or not _in_sight(h[0], cam)):
 				still.append(h)
 			else:
 				RenderingServer.instance_set_visible(h[0].get_instance(), h[0].is_visible_in_tree())
@@ -85,7 +91,6 @@ func _look() -> void:
 				_ready_at[kind] = 0.0
 	if _new.is_empty():
 		return
-	var cam := get_viewport().get_camera_3d()
 	for n: Variant in _new:
 		if not is_instance_valid(n) or not n.is_inside_tree():
 			continue
@@ -113,13 +118,7 @@ func _look() -> void:
 func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 	if cam == null or g.get_viewport() != cam.get_viewport():
 		return false
-	var box := g.global_transform * g.get_aabb()
-	var r := box.size.length() * 0.5
-	if r > LARGE * 0.5:
-		return false
-	var mid := box.get_center()
-	var away := mid.distance_to(cam.global_position) - r
-	if away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid)):
+	if (g.global_transform * g.get_aabb()).size.length() > LARGE or _in_sight(g, cam):
 		return false
 	if g.material_override is ShaderMaterial and g.material_override.shader and "/fx_" in g.material_override.shader.resource_path:
 		return false                 # a spell or a warning on the ground must never come late
@@ -129,6 +128,15 @@ func _may_wait(g: GeometryInstance3D, cam: Camera3D) -> bool:
 			return false
 		up = up.get_parent()
 	return true
+
+
+## So near that it must be there, whether its programs are ready or not. Asked again every
+## frame while it waits: a fast mount or a jump must not meet a hole.
+static func _in_sight(g: GeometryInstance3D, cam: Camera3D) -> bool:
+	var box := g.global_transform * g.get_aabb()
+	var mid := box.get_center()
+	var away := mid.distance_to(cam.global_position) - box.size.length() * 0.5
+	return away < BESIDE or (away < NEAR and cam.is_position_in_frustum(mid))
 
 
 ## What decides which drawing programs a thing needs, for each of its surfaces:
