@@ -37,6 +37,7 @@ func _initialize() -> void:
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.62, 0.66, 0.8)
 	e.ambient_light_energy = 0.9
+	var vulkan := RenderingServer.get_rendering_device() != null      # it lights cloth more than the compatibility renderer the weapons were taken in
 	env.environment = e
 	world.add_child(env)
 	var sun := DirectionalLight3D.new()
@@ -69,9 +70,12 @@ func _initialize() -> void:
 		# The game's AgX curve sinks dark cloth and leather to black at this size.
 		var clothes: bool = it.kind == "armor"
 		e.tonemap_mode = Environment.TONE_MAPPER_FILMIC if clothes else game_curve
-		e.tonemap_exposure = 1.7 if clothes else game_exposure
-		e.ambient_light_energy = 1.25 if clothes else 0.9
-		fill.light_energy = 0.9 if clothes else 0.35
+		e.tonemap_exposure = (0.95 if vulkan else 1.7) if clothes else game_exposure
+		e.ambient_light_energy = (0.6 if vulkan else 1.25) if clothes else 0.9
+		fill.light_energy = (0.45 if vulkan else 0.9) if clothes else 0.35
+		e.adjustment_enabled = clothes and vulkan
+		e.adjustment_contrast = 1.12
+		e.adjustment_saturation = 1.35
 		var holder := Node3D.new()
 		world.add_child(holder)
 		var model := ItemVisuals.build(id)
