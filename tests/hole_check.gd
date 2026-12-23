@@ -159,7 +159,7 @@ func _scene_beyond() -> void:
 		_dress(area)
 		for thing: Node in area.get_children():
 			var nm := "%s/%s" % [area.name, thing.name]
-			if args.only != "" and not nm.contains(args.only):
+			if args.only != "" and not Array(args.only.split(",")).any(func(o: String) -> bool: return nm.contains(o)):
 				continue
 			await _thing(nm, thing, seen)
 
@@ -167,9 +167,11 @@ func _scene_beyond() -> void:
 ## Whatever a node and its children draw: the whole of it in tiles, scattered things one of each.
 func _thing(nm: String, thing: Node, seen: Dictionary) -> void:
 	var tiles := {}
+	var whole := AABB()
 	for g: Node in [thing] + thing.find_children("*", "GeometryInstance3D", true, false):
 		if g is MeshInstance3D and g.mesh and g.is_visible_in_tree():
 			_tile(tiles, g.global_transform * g.get_aabb())
+			whole = g.global_transform * g.get_aabb() if not whole.has_volume() else whole.merge(g.global_transform * g.get_aabb())
 		elif g is MultiMeshInstance3D and g.multimesh and g.multimesh.mesh and g.is_visible_in_tree():
 			var mm: MultiMesh = g.multimesh
 			if seen.has(mm.mesh) or mm.instance_count == 0:
@@ -182,6 +184,9 @@ func _thing(nm: String, thing: Node, seen: Dictionary) -> void:
 				await _all_round(b.get_center(), clampf(b.size.length(), 0.4, 60.0), [28.0, 60.0], 4)
 	if args.has("count"):      # how much there is to look at, without looking
 		print("HOLES %5d tiles  %s" % [tiles.size(), nm])
+		return
+	if whole.has_volume() and whole.size.length() < TILE:      # small enough to see all of it closer by
+		await _all_round(whole.get_center(), whole.size.length(), [28.0, 62.0], 4)
 		return
 	for c: Vector3 in tiles.values():
 		await _all_round(c, TILE, [28.0, 62.0], 4)

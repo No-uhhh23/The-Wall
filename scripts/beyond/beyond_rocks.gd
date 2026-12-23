@@ -147,7 +147,9 @@ static func stack(seed_value: int, mat: Material) -> ArrayMesh:
 	while y < h:
 		var thick := rng.randf_range(0.8, 3.4)
 		var hard := rng.randf_range(0.8, 1.12)
-		var top := minf(y + thick, h)
+		if y + thick > h - 0.8:      # the last bed ends at the top, or its rows would fold back down
+			thick = h - y
+		var top := y + thick
 		rows.append([y + 0.06, hard * 0.97, 0.5])
 		rows.append([y + thick * 0.2, hard, 0.0])
 		if thick > 1.8:

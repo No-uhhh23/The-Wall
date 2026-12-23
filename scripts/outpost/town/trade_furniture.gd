@@ -47,7 +47,7 @@ static func forge(tm: TownMesh, p: Vector3, top: float) -> void:
 				tm.tube([Vector3(c0.x * a[1], a[0], c0.y * a[2]), Vector3(c0.x * b[1], b[0], c0.y * b[2])], [0.02, 0.02], "iron", 5)
 				for e in 3:
 					tm.blob(Vector3(c0.x * a[1], a[0], c0.y * a[2]).lerp(Vector3(c1.x * a[1], a[0], c1.y * a[2]), (e + 0.5) / 3.0), Vector3(0.018, 0.018, 0.018), "iron", 6, 3)
-	tm.quad(Vector3(-1.14, 1.98, 0.86), Vector3(1.14, 1.98, 0.86), Vector3(1.14, 1.98, -0.86), Vector3(-1.14, 1.98, -0.86), "void", [], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
+	tm.quad(Vector3(-1.16, 1.962, 0.88), Vector3(1.16, 1.962, 0.88), Vector3(1.16, 1.962, -0.88), Vector3(-1.16, 1.962, -0.88), "void", [], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN])
 	# tools along the front rail
 	tm.tube([Vector3(-1.05, 1.5, 0.84), Vector3(1.05, 1.5, 0.84)], [0.014, 0.014], "iron", 6)
 	for k in 3:
@@ -112,16 +112,18 @@ static func _draw_armour(t: TownMesh, metal: String, cloth: String) -> void:
 	ring.call(1.0, 0.172, 0.014, "leather")
 	t.box(Vector3(0, 1.0, 0.128), Vector3(0.05, 0.05, 0.012), "brass", Vector3.ZERO, false)
 	# gorget, then the skirt of lames, each lapping the one above
-	J.turned(t, Vector3(0, 1.47, 0), [Vector2(0.115, 0), Vector2(0.085, 0.03), Vector2(0.075, 0.09), Vector2(0.082, 0.1)], 14, metal)
+	J.turned(t, Vector3(0, 1.47, 0), [Vector2(0.115, 0), Vector2(0.085, 0.03), Vector2(0.075, 0.09), Vector2(0.082, 0.1), Vector2(0.074, 0.1), Vector2(0.066, 0.05), Vector2(0, 0.05)], 14, metal)
 	for k in 3:
 		t.push(Transform3D(Basis.from_scale(Vector3(1, 1, 0.76)), Vector3(0, 0.93 - k * 0.062, 0)))
 		J.turned(t, Vector3.ZERO, [Vector2(0.195 + k * 0.014, -0.075), Vector2(0.196 + k * 0.014, -0.068), Vector2(0.18 + k * 0.014, 0.0)], 20, metal)
+		if k == 2:      # no light through it from below
+			J.turned(t, Vector3.ZERO, [Vector2(0, -0.03), Vector2(0.17, -0.03), Vector2(0.223, -0.075)], 20, "leather_dark")
 		t.pop()
 	for sx: float in [-1.0, 1.0]:
 		# tasset over the thigh
 		J.sheet(t, 6, 6, metal, Vector3.BACK, Vector2(0.2, 0.25), func(u: float, v: float) -> Vector3:
 			var x := (u - 0.5) * (0.17 - 0.05 * v * v)
-			return Vector3(sx * 0.1 + x, 0.79 - v * 0.22 - 0.02 * sin(u * PI), 0.165 + 0.03 * v - x * x * 2.6))
+			return Vector3(sx * 0.1 + x, 0.79 - v * 0.22 - 0.02 * sin(u * PI), 0.165 + 0.03 * v - x * x * 2.6), true)
 		# pauldron: three lames down the shoulder
 		for k in 3:
 			t.push(Transform3D(Basis(Vector3.BACK, sx * (-0.55 - k * 0.3)), Vector3(sx * (0.235 + k * 0.03), 1.415 - k * 0.052, 0)))
@@ -129,7 +131,7 @@ static func _draw_armour(t: TownMesh, metal: String, cloth: String) -> void:
 			t.pop()
 		# the upper arm hangs from it; gauntlets and greaves stand on the foot board
 		t.tube([Vector3(sx * 0.29, 1.34, 0), Vector3(sx * 0.31, 1.22, 0.0), Vector3(sx * 0.315, 1.1, 0.01)], [0.056, 0.053, 0.058], metal, 12)
-		J.turned(t, Vector3(sx * 0.17, 0.03, 0.06), [Vector2(0.05, 0), Vector2(0.046, 0.06), Vector2(0.062, 0.2), Vector2(0.066, 0.27), Vector2(0.074, 0.31), Vector2(0.066, 0.315), Vector2(0.056, 0.26)], 12, metal)
+		J.turned(t, Vector3(sx * 0.17, 0.03, 0.06), [Vector2(0.05, 0), Vector2(0.046, 0.06), Vector2(0.062, 0.2), Vector2(0.066, 0.27), Vector2(0.074, 0.31), Vector2(0.066, 0.315), Vector2(0.056, 0.26), Vector2(0, 0.24)], 12, metal)
 		t.blob(Vector3(sx * 0.17, 0.05, 0.13), Vector3(0.046, 0.035, 0.09), metal, 10, 5)
 	W.helmet(t, Vector3(0, 1.6, 0.01), 0.0, metal, "feather_red" if cloth != "" else "")
 	if cloth != "":
