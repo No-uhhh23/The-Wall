@@ -408,6 +408,14 @@ Nobody asks anything until the town is found (`BeyondTowns.is_found`), so an old
 - **Reins** of the ray follow the rider's hands (`MountRay._rein`, `MountRig.held_by`).
   Pictures: `tests/town_things_shots.gd`, `tests/mount_shots.gd -- --id=tideray --rider=1`, `tests/weapons_closeup.gd`.
 
+## Made ahead, not on the spot (Dec 23)
+- Attack markers (`mob_telegraphs.gd`): all shapes and colours are painted on a worker when the player arrives. Never call
+  `get_image()` on a texture in play, it waits for the graphics card; the picture is in the texture's "img" meta.
+- Trees and low plants near you (`plant_mesh.gd` `prepare`): modelled one after the other on a worker once a field stands.
+- Wonders: use `await cut_rock(...)`, `await shell_of(mesh)` and `solid(...)`; collision goes in parts of 3,000 triangles.
+- `tests/ride_probe.gd` prints for each long frame its parts (builders, scripts, physics, late, rest), the drawing, and what the
+  card was given. `tests/first_draw.gd -- --crowd=3000` tries first drawing in a full scene.
+
 ## New kinds of things stay unseen until the card is ready (Dec 23)
 - The first thing with a new shader (or a new form of mesh under it) used to stop the frame while its pipelines were made:
   650-1040 ms each on Noah's PC (D3D12, `tests/first_draw.gd`), the stops at three wonders near Thornwatch. In the tree
