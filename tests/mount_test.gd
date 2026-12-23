@@ -64,7 +64,7 @@ func _initialize() -> void:
 		r.setup(m.look)
 		var meshes := r.find_children("*", "MeshInstance3D", true, false).size()
 		var beast: bool = m.look.kind == "beast"      # one body and a saddle; its wings are part of it
-		var wings: bool = "wings" in MobCatalog.get_def(StringName(m.look.beast)).features if beast else r.find_child("wing_r", true, false) != null
+		var wings: bool = "wings" in load("res://scripts/mounts/mount_bodies.gd").get_def(StringName(m.look.beast)).features if beast else r.find_child("wing_r", true, false) != null
 		var flyer: bool = m.get("ability", "") == "fly"
 		_check(meshes > (1 if beast else 0 if m.look.has("model") else 5) and r.seat_y > 0.7 and r.seat_y < (3.4 if beast else 2.6) and wings == flyer,
 			"%-20s builds: %d parts, saddle %.2f m%s" % [m.name, meshes, r.seat_y, ", wings" if wings else ""])

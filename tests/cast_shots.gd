@@ -60,7 +60,7 @@ func _run() -> void:
 			"set", "garb":
 				made = await _person(p)
 			"boss":
-				made = await _mob(p[1], p[2])
+				made = await _mob(p[1], p[2] if p.size() > 2 else "")
 			_:
 				made = await _mob(p[0])
 		await _shoot(who.replace(":", "_"), made[0], made[1], made[2], made[3])

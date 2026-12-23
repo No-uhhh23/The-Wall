@@ -506,6 +506,23 @@ def tideray():
         x = .55 + i * .103; f = np.interp(x, [.1, .55, 1.10, 1.45, 1.92, 2.25, 2.62], [1.0, .88, .56, .25, -.15, -.53, -1.02]); w = np.interp(x, [.1, .55, 1.1, 1.92, 2.62], [.92, .82, .62, .31, .06])
         s.ball(q(x, f - .12 * w - .05), A([1.2, .45, 1]) * (.022 - .0006 * i), bone(x), (1, 1, 1), surf="glow", seg=8, rings=5, mirror=True)
         if i % 2 == 0 and x < 2.3: s.ball(q(x, f - w * 1.15), A([1, .4, 1]) * .017, bone(x), (1, 1, 1), surf="glow", seg=7, rings=5, mirror=True)
+    # the night sky on its back: thick along the spine and out over the wings, with one drawn wave of brighter ones
+    top = np.where((N[:, 1] > .45) & (P[:, 2] > -1.3) & (P[:, 2] < 1.35) & (P[:, 0] > .02) & ~s.isin("tail1", "tail2", "tail3"))[0]; got = []; w_ = .15 + ss(.40, .10, np.abs(P[top, 2] - .10 - .30 * np.sin(ax[top] * 2.6) + .30 * ax[top]))
+    for i in r.choice(top, 900, replace=False, p=w_ / w_.sum()):
+        if len(got) >= 150: break
+        if got and np.min(np.linalg.norm(A(got) - P[i], axis=1)) < (.15 if len(got) < 14 else .038): continue
+        got.append(P[i]); big = len(got) <= 14; k = r.uniform(.013, .018) if big else r.uniform(.0035, .0075)
+        for sg in (1, -1): s.ball(P[i] * V3(sg, 1, 1) + N[i] * V3(sg, 1, 1) * .001, (k, k * .4, k), s.dom[i] if sg > 0 else s.dom[i].replace("wr", "wl"), (1, 1, 1) if big else (.80, .90, .96), HORN, seg=6 if big else 5, rings=3 if big else 2, surf="glow")
+    # veils: long pale fins that trail from the back of the wings, the shoulders and the tail
+    def veil(at, d, ln, wd, bone, c0, c1, k, mirror=True):
+        at, d = V3(*at), unit(d); G, C = [], []; sd = unit(np.cross(d, (0, 1, 0)))
+        for v in np.linspace(0, 1, 15):
+            c_ = at + d * ln * v + V3(0, 1, 0) * (.045 * np.sin(v * 8. + k) * v - .10 * v * v) * ln + sd * .10 * np.sin(v * 5.5 + k * 1.7) * ln * v
+            for u in (-1, -.35, .35, 1): G.append(c_ + sd * u * wd * (.45 + .75 * np.sin(np.pi * min(v * 1.05, 1.)) ** .7) * (1 - .72 * v ** 3) + V3(0, .012 * np.sin(v * 21 + u * 2.2) * abs(u), 0)); C.append(A(c0) * (1 - v) + A(c1) * v if abs(u) < .9 else A(c1))
+        s.shell(A(G).reshape(15, 4, 3), bone, c0, SKIN, thick=.004, C=A(C), inner=.95, mirror=mirror)
+    for x, ln, wd, k in ((2.28, .95, .050, 0.), (1.92, 1.15, .062, 1.3), (1.50, .90, .055, 2.4), (1.10, .70, .050, 3.6), (.72, .52, .045, 4.9)):
+        f = np.interp(x, [.1, .55, 1.10, 1.45, 1.92, 2.25, 2.62], [1.0, .88, .56, .25, -.15, -.53, -1.02]) - 1.9 * np.interp(x, [.1, .55, 1.1, 1.92, 2.62], [.92, .82, .62, .31, .06]); p = q(x, f); veil(p + V3(0, .0, .06), (.18, .02, -1), ln, wd, bone(x), (.22, .52, .66), (.90, .93, .90), k)
+    veil((.06, .03, -2.5), (.10, .02, -1), 1.15, .060, "tail2", (.13, .24, .40), (.95, .70, .42), .7); veil((.02, .05, -3.6), (.05, .03, -1), 1.05, .075, "tail3", (.22, .52, .66), (.95, .78, .55), 2.)
     for i in range(5): z = .42 - .09 * i; p = q(.30, z, -1); s.tube([(.20, p[1] - .002, z + .02, .008), (.29, p[1] - .010, z, .011), (.40, p[1] + .004, z - .03, .006)], "body", (.35, .38, .42), kind=SKIN, sides=5, n=6, mirror=True)
     e, o = V3(.375, .03, .93), unit((.9, .25, .25)); s.ball(e, .050, "head", (.02, .03, .05), HORN, seg=14, rings=10, mirror=True); s.ball(e - o * .012, A([.060, .056, .060]), "head", (.80, .62, .30), HORN, seg=14, rings=10, mirror=True); s.ball(e + o * .045 + V3(0, .018, .01), .010, "head", (1, 1, 1), surf="glow", seg=7, rings=5, mirror=True)
     for i in range(7): t = i / 6; z = -.98 - .5 * t; s.spike((0, float(q(0, z)[1]) + .01, z), (0, 1, -.7), .016, .07 - .03 * t, "tail0", b, g)
