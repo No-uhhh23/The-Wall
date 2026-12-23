@@ -8,6 +8,7 @@ set -u
 : "${GODOT:?}" "${OUT:?}"
 mkdir -p "$OUT"
 one() {   # name, user folder, extra
+	case " ${WANT:-$1} " in *" $1 "*) ;; *) return ;; esac   # WANT="2_new_first 4_new_second": only those
 	APPDATA="$(cygpath -w "$OUT/$2")" timeout 560 "$GODOT" --path . --audio-driver Dummy --windowed --resolution 1920x1080 --position 12000,12000 \
 		--script res://tests/stop_hunt.gd -- --only=${4:-cliff,town} --leg=15 --ms=60 $3 > "$OUT/$1.log" 2>&1
 	echo "== $1, exit $?"
