@@ -24,6 +24,15 @@ been checked: `docs/quality/`. Pictures of any spot in the game: `tests/look.gd`
   sink, elbows and wrists searched for the wanted blade). A blow HURTS at `contact`, when the blade arrives (`Combatant._land_blow`), not
   when it sets off; `time_to_strike()` counts to that moment. `Swings.push_of()` = the way a blow shoves.
 - `Combatant.on_weapon_swap()`: pulls the new weapon from the hip or over the shoulder.
+- **Blows land** (`scripts/combat/impact.gd`): `Combatant._hit` marks each blow with `info.at`, `info.push` (the way the blade was going) and
+  `info.met` (flesh, stone, ice, crystal, wood, bone, slime, plate, spirit). `CombatFX.on_hit` throws blood, splinters or sparks along `push`,
+  `PoseDriver` and `MobRig.shove` throw the body that way, `PoseDriver.meet()` lets the weapon bite or bounce off a guard,
+  `PlayerCombatInput._punch_camera` moves the camera with it (setting "Camera shake on hits"). New monster kinds: check `Impact._made_of`.
+- `Combatant._room()`: lunges stop at the weapon's best distance, and a fighter chest to chest takes a step back while winding up.
+- **Sounds in layers:** `CombatSounds.met_event` (what was hit) over `hit_event`; `swing_great`, `swing_thrust`, `stomp`, `breath()`. Built by
+  `tools/sfx/impacts.py`. Nobody has listened to them yet: only levels and pitch were measured.
+- **Film a fight:** `tests/fight_film.gd --mode=film --items=arming_sword+heater_shield:iron_maul --secs=6` (the other side may be a monster id),
+  its sound with `tools/sfx/film_sound.py`, then ffmpeg.
 - Quick pictures (30 s): `tests/fight_film.gd --mode=grips --items=... --poses=guard,rest,block,draw_bow` and `--mode=moves`.
 
 ## Carved stone everywhere (Dec 22, thread "Redo all stone as carved stone")

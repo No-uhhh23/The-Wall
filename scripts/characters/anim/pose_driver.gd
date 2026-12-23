@@ -193,7 +193,15 @@ func _on_damaged(amount: float, source: Node, info: Dictionary) -> void:
 		s *= 1.4
 	if info.get("blocked", false):
 		s *= 0.4
-	kick(_last_hit_dir, s)
+	var from := _last_hit_dir
+	if info.has("push"):      # thrown the way the blade was going, not only backward
+		var way: Vector3 = body.global_basis.orthonormalized().inverse() * (info.push as Vector3)
+		s *= 1.25
+		from = (from * 0.5 - Vector3(way.x, 0, way.z)).normalized()
+		_kick_bone("chest", Vector3(0, way.x * s * 4.5, 0))
+		_kick_bone("head", Vector3(way.y * s * 7.0, way.x * s * 6.0, -way.x * s * 3.0))
+		_kick_bone("hips", Vector3(0, way.x * s * 2.0, 0))
+	kick(from, s)
 
 
 func _on_died(_killer: Node) -> void:
@@ -1226,6 +1234,15 @@ func swing(name_: String, wind: float, cut: float) -> void:
 			_feet[s] = {"p": _on_ground(a.global_position), "from": Vector3.ZERO, "u": 1.0, "len": 0.1, "lift": 0.0}
 
 
+## The weapon has met something in mid-blow: it bites (slows), or a guard or a
+## shield throws it back the way it came.
+func meet(thrown_back: bool, heavy: bool) -> void:
+	if _swing.is_empty():
+		return
+	_swing["held"] = 0.11 if thrown_back else (0.09 if heavy else 0.05)
+	_swing["pace"] = -0.75 if thrown_back else 0.2
+
+
 func is_swinging() -> bool:
 	return not _swing.is_empty()
 
@@ -1261,7 +1278,11 @@ static func _other_foot_first(p: Dictionary) -> Dictionary:
 
 func _swing_layer(delta: float) -> void:
 	var sw := _swing
-	sw.t = float(sw.t) + delta
+	# In the body it slows for a moment; off a guard it springs back.
+	var held: float = sw.get("held", 0.0)
+	if held > 0.0:
+		sw["held"] = held - delta
+	sw.t = maxf(float(sw.t) + delta * (float(sw.get("pace", 1.0)) if held > 0.0 else 1.0), float(sw.wind) + 0.001 if held > 0.0 else 0.0)
 	var wind: float = sw.wind
 	var s: float = (sw.t - wind) / wind if sw.t < wind else (sw.t - wind) / float(sw.cut)
 	sw["s"] = s
